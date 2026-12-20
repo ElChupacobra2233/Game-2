@@ -18,6 +18,7 @@ var _left: Array
 var _last := -1.
 
 func _ready() -> void:
+	set_process(false)
 	model = MODEL.instantiate()
 	add_child(model)
 	spine = model.get_node("Spine")
@@ -145,11 +146,27 @@ const COVER_START := 1.116
 const COVER_END := 1.592
 var cupped := 0.
 var _voice := -1.
+var _mixed:Callable
+
+func follow_mixer(position_of:Callable)->void:
+	# The host sets the pose immediately on entry, restoration and skips.
+	# In a busy frame the hardware clock can advance several mix blocks
+	# while the room and its reflections update. Re-sample after the mixer.
+	_mixed=position_of
+	process_priority=100
+
+func _process(_delta:float)->void:
+	if not is_visible_in_tree() or _voice<0. or _voice>=4.21 or not _mixed.is_valid():
+		set_process(false)
+		return
+	var now:float=_mixed.call()
+	if now>_voice: visitor(now)
 
 func visitor(seconds:float)->void:
 	var t:=clampf(seconds,0.,4.21)
 	if _voice==t or not is_instance_valid(head): return
 	_voice=t
+	if _mixed.is_valid() and t<4.21 and not is_processing(): set_process(true)
 	_last=-1.
 	var turn:=smoothstep(.17,1.59,t)
 	var glancing:=smoothstep(1.71,2.56,t)

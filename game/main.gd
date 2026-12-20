@@ -104,6 +104,7 @@ func _ready() -> void:
 	storm.bind_return(video.view)
 	sound = preload("res://sound/sound.gd").new()
 	world.add_child(sound)
+	station.replacement.follow_mixer(sound.visitor_elapsed)
 	world.add_child(closing)
 	if desk.has_signal("dub_marked"): desk.connect("dub_marked",_dub_mark)
 	if desk.has_signal("digit_requested"): desk.connect("digit_requested",_digit)
