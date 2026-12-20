@@ -1,9 +1,12 @@
 extends MeshInstance3D
-## A reusable indexed tube. Only plug positions change once the receiver leaves its cradle.
+## A reusable indexed tube. The coil pays out along a supported guide as the receiver lifts.
 
 const LEAD := preload("res://desk/receiver_lead.gdshader")
 const PATHS := preload("res://desk/lead_paths.png")
 const SIDES := 10
+const INTERVALS := 96 # Keep in step with the shader's inverse table.
+const STEPS := INTERVALS*3
+const REST_WEIGHT := .07
 const SHADE := preload("res://desk/lead_contact.gdshader")
 
 var material := ShaderMaterial.new()
@@ -11,6 +14,16 @@ var shade := MeshInstance3D.new()
 var _contact := ShaderMaterial.new()
 var _ground := true
 var _rim := Vector3.ZERO
+var _red: bool
+var _end := Vector3.INF
+var _outlet := Vector3.ZERO
+var _left := Vector3.ZERO
+var _lift := -1.
+var _pin: Vector3
+var _body: Transform3D
+var _rest := PackedVector3Array()
+var _distance := PackedFloat32Array()
+var _positions := PackedVector2Array()
 
 static func head(red: bool) -> Vector3:
 	return Vector3(-.1045,.0145,.142) if red else Vector3(-.094,.021,.046)
@@ -32,9 +45,13 @@ func _init(jack: Vector3, side: float, align: Basis) -> void:
 	_shared("red",side>0.)
 	_shared("path_table",PATHS)
 	_shared("align",align)
-	_shared("return_pin",jack+align*(Vector3(-.138,.079,-.069)-socket))
+	_pin = jack+align*(Vector3(-.138,.079,-.069)-socket)
+	_shared("return_pin",_pin)
+	_body = Transform3D(align,jack-align*socket).inverse()
+	_red = side>0.
+	_trace(jack,align,socket)
 	material_override = material
-	mesh = _tube(48 if side>0. else 44,side>0.)
+	mesh = _tube(48 if side>0. else 44)
 
 func _notification(what: int) -> void:
 	# The desk and monitor each place the shade on their own render layer.
@@ -55,13 +72,23 @@ func stretch(plug: Vector3, rim: Vector3, strain: Vector3, screen_left: Vector3,
 	if _ground:
 		_ground = false
 		_contact.set_shader_parameter("stowed",false)
+	# Skip the entire remap while a modal view holds the receiver still.
+	var outlet := strain.normalized()
+	var left := screen_left.normalized()
+	if plug==_end and outlet==_outlet and left==_left and lift==_lift and rim==_rim:
+		return
+	_end = plug
+	_outlet = outlet
+	_left = left
+	_lift = lift
 	if _rim!=rim:
 		_rim = rim
 		_shared("rim",rim)
 	_shared("plug", plug)
-	_shared("outlet", strain.normalized())
-	_shared("left",screen_left.normalized())
+	_shared("outlet",outlet)
+	_shared("left",left)
 	_shared("lift",lift)
+	_wind(plug,outlet,left,lift)
 
 # A contact strip samples the very same centreline as the stretched lead.
 # Its support is the oak surface. It fades under a lifted segment of coil.
@@ -87,41 +114,119 @@ func _ribbon() -> ArrayMesh:
 	strip.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	return strip
 
-# Model the relaxed and extended winding once. The extended phone
-# borrows turns from its shoulders as the middle of the spring stretches.
-# The derivative travels with the phase so the outer normal stays radial.
-static func _turn(t: float, lo: float, hi: float) -> Vector2:
-	var u := clampf((t-lo)/(hi-lo),0.,1.)
-	return Vector2(u*u*(3.-2.*u),6.*u*(1.-u)/(hi-lo))
+# Trace the same 16-bit path that the shader uses for the resting cord.
+# The table is tiny enough to sample once, during equipment assembly.
+static func _decode(image: Image, row: int, x: int) -> Vector3:
+	var high := image.get_pixel(x,row)
+	var low := image.get_pixel(x,row+1)
+	return (Vector3(high.r,high.g,high.b)*256.+Vector3(low.r,low.g,low.b))*(.5/257.)-Vector3.ONE*.25
 
-static func _loaded(t: float, red: bool) -> Vector2:
-	if not red:
-		return Vector2(t,1.)*.719+_turn(t,.398,.845)*.281
-	return (Vector2(t,1.)*.47+_turn(t,.42,.79)*.2385
-			+_turn(t,.62,.803)*.1961+_turn(t,.0,.38)*.0954)
+func _trace(jack: Vector3, align: Basis, socket: Vector3) -> void:
+	var image := PATHS.get_image()
+	var row := 0 if _red else 3
+	_rest.resize(STEPS+1)
+	_distance.resize(STEPS+1)
+	_positions.resize(INTERVALS+1)
+	for i in STEPS+1:
+		var t := float(i)/STEPS
+		var offset := t*1023.
+		var index := mini(1022,int(offset))
+		var pt := _decode(image,row,index).lerp(_decode(image,row,index+1),offset-index)
+		_rest[i] = jack+align*(pt-socket)
+	for i in INTERVALS+1:
+		_positions[i] = Vector2(float(i)/INTERVALS,1./INTERVALS)
+	material.set_shader_parameter("winding",_positions)
 
-func _tube(turns: int, red: bool) -> ArrayMesh:
-	var rings := turns*(20 if red else 16)
+# A small section of guide can descend the entire front of the desk.
+# Pay out the turns by distance, including that vertical drop. Only the
+# pitch is estimated here. The GPU still handles all local clearances
+# and uses the same supported curve for the rubber and its soft contact.
+func _wind(plug: Vector3, outlet: Vector3, left: Vector3, lift: float) -> void:
+	var delta := plug-_pin
+	var tension := smoothstep(.11,1.04,delta.length())
+	var delay := lerpf(.45,.11,tension)
+	var moving := smoothstep(.0,.42,lift)
+	var sag := Vector3(0.,-.168-.11*tension,.081+.075*tension)*moving
+	var hold := smoothstep(.19,.81,lift)
+	var top := .77286 if _red else .76931
+	var set_x := .314 if _red else -.686
+	var front := .493 if _red else .065
+	var prev := _rest[0]
+	var length := .0
+	for i in range(1,STEPS+1):
+		var t := float(i)/STEPS
+		var q := smoothstep(delay,1.,t)
+		var p := _rest[i]+delta*q+sag*sin(PI*q)
+		if t>.60:
+			var f := minf(1.,(1.-t)/.32)
+			var collar := outlet*(.078*f)
+			if _red: collar += (left*.020-Vector3.UP*(.035*f))*f*f
+			p = p.lerp(plug+collar,smoothstep(.60,.774,t)*hold)
+		if p.y<top:
+			var support := (1.-smoothstep(.5292,.5812,absf(p.z)))*(1.-smoothstep(1.33,1.375,absf(p.x)))
+			p.y += (top-p.y)*support*(1.-smoothstep(.88,1.,t))
+		# On diagonal reaches, the flex rides over the keyplate. Follow
+		# that short climb as well so the end turns do not open up.
+		if p.y<.939 and p.z<front and absf(p.x-set_x)<.174:
+			var casing := 1.-smoothstep(.103,.174,absf(p.x-set_x))
+			var below := 1.-smoothstep(.847,.939,p.y)
+			p.z += (front-p.z)*casing*below*smoothstep(.18,.46,t)*(1.-smoothstep(.72,1.,t))*moving
+		if p.x>-.23 and p.y<1.07 and p.z<.46:
+			var d := p-_rim
+			var near := smoothstep(-.369,-.158,d.z)*(1.-smoothstep(.082,.284,absf(d.x)))
+			p.z += maxf(0.,.121-d.z)*near*(1.-smoothstep(.02,.16,d.y))*(1.-smoothstep(.84,1.,t))
+			var lip := 1.-smoothstep(.081,.124,Vector2(d.x,p.z-_rim.z).length())
+			p.y += maxf(0.,_rim.y+.024-p.y)*lip*(1.-smoothstep(.962,1.,t))
+		if _red and t>.045 and t<.995 and p.y<.904:
+			var local := _body*p
+			var edge := maxf(absf(local.x)-.095,absf(local.z-.010)-.120)
+			if edge<.046:
+				var slip := Vector2(p.x-_rest[i].x,p.z-_rest[i].z).length()
+				var touch := (1.-smoothstep(.013,.046,edge))*smoothstep(.0007,.0032,slip)
+				touch *= smoothstep(.045,.099,t)*(1.-smoothstep(.943,.995,t))
+				var across := 1.-smoothstep(.053,.092,absf(local.x))
+				var roof := clampf(.106-.471*local.z,.047,.115)+.015+across*.009
+				p.y += maxf(.0,roof-local.y)*touch
+		length += prev.distance_to(p)
+		_distance[i] = length
+		prev = p
+	_invert(length,smoothstep(0.,.12,lift))
+
+# Each knot holds a path coordinate and a monotone cubic tangent. A small
+# contribution from the relaxed spacing keeps the bend ordered when two
+# guide samples meet on the desk. Both ends stay locked to their sockets.
+func _invert(length: float, blend: float) -> void:
+	var total := length/(1.-REST_WEIGHT)
+	var step := total/INTERVALS
+	var bias := total*REST_WEIGHT/STEPS
+	var high := 1
+	var last := .0
+	var incoming := .0
+	for i in range(1,INTERVALS+1):
+		var target := step*i
+		while high<STEPS and _distance[high]+bias*high<target:
+			high += 1
+		var x := _distance[high-1]+bias*(high-1)
+		var y := _distance[high]+bias*high
+		var u := (high-1.+clampf((target-x)/maxf(.000001,y-x),0.,1.))/STEPS
+		var position_on_path := lerpf(float(i)/INTERVALS,u,blend) if i<INTERVALS else 1.
+		var outgoing := position_on_path-last
+		var slope := outgoing if i==1 else 2.*incoming*outgoing/maxf(.000001,incoming+outgoing)
+		_positions[i-1] = Vector2(last,slope)
+		last = position_on_path
+		incoming = outgoing
+	_positions[INTERVALS] = Vector2(1.,incoming)
+	material.set_shader_parameter("winding",_positions)
+
+func _tube(turns: int) -> ArrayMesh:
+	var rings := turns*16
 	material.set_shader_parameter("turns",float(turns))
 	var xyz := PackedVector3Array()
 	var coords := PackedVector2Array()
 	var triangles := PackedInt32Array()
-	var strain := PackedVector2Array()
-	# Spend a few extra sections on the longest sweep. The sample
-	# order is identical on both skins, with no remesh at runtime.
-	var density := PackedFloat32Array()
 	for i in rings+1:
 		var t := float(i)/rings
-		density.append(lerpf(t,_loaded(t,true).x,.404) if red else t)
-	var low := 0
-	for i in rings+1:
-		var s := float(i)/rings
-		while low<rings-1 and density[low+1]<s:
-			low += 1
-		var t := (low+inverse_lerp(density[low],density[low+1],s))/rings
-		var extended := _loaded(t,red)
 		for j in SIDES:
-			strain.append(extended)
 			var angle := TAU * j / SIDES
 			coords.append(Vector2(t, angle))
 			xyz.append(Vector3(.003*cos(angle),.003*sin(angle),t))
@@ -135,7 +240,6 @@ func _tube(turns: int, red: bool) -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = xyz
 	arrays[Mesh.ARRAY_TEX_UV] = coords
 	arrays[Mesh.ARRAY_INDEX] = triangles
-	arrays[Mesh.ARRAY_TEX_UV2] = strain
 	var tube := ArrayMesh.new()
 	tube.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	return tube

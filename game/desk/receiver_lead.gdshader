@@ -8,8 +8,26 @@ uniform bool mains = true;
 varying vec3 world;
 varying float occlusion;
 
+// Inverse arc length at equal intervals. Both travel and its derivative
+// are continuous, so the highlight follows a coil across interval edges.
+uniform vec2 winding[97];
+vec2 unroll(float turn) {
+	float q = turn*96.;
+	int i = min(95,int(q));
+	float f = q-float(i);
+	vec2 a = winding[i];
+	vec2 b = winding[i+1];
+	float dx = b.x-a.x;
+	float cubic = a.y+b.y-2.*dx;
+	float quad = dx-a.y-cubic;
+	float t = a.x+f*(a.y+f*(quad+f*cubic));
+	float speed = (a.y+f*(2.*quad+3.*f*cubic))*96.;
+	return vec2(t,max(.001,speed));
+}
+
 void vertex() {
-	float t = UV.x;
+	vec2 sample_at = unroll(UV.x);
+	float t = sample_at.x;
 	float v = red ? 2.5/6. : 5.5/6.;
 	vec3 upright = align*(textureLod(path_table,vec2((t*1023.+.5)/1024.,v),0.).rgb*2.-1.);
 	vec3 a = line_at(t-.0025);
@@ -27,14 +45,13 @@ void vertex() {
 	// A suspended length takes some turns off the tightly bunched loops
 	// at both ends. Preserve the pitch and the two fixed endpoints at rest.
 	float taut = smoothstep(.05,.39,length(plug-return_pin))*smoothstep(.0,.65,lift);
-	float travel = mix(t,UV2.x,taut);
-	float phase = TAU*turns*travel;
+	float phase = TAU*turns*UV.x;
 	vec3 radial = u*cos(phase) + z*sin(phase);
 	vec3 crook = z*cos(phase) - u*sin(phase);
 	float coil = smoothstep(.036,.113,t)*(1.-smoothstep(.82,.90,t));
 	float slack = 1.-smoothstep(.34,1.96,length(plug-jack));
 	float radius = mix(.004,red?.00848:.0074,slack)*coil*(red?1.:.785);
-	float rate = mix(1.,UV2.y,taut);
+	float rate = 1./sample_at.y;
 	vec3 tangent = normalize(forward+.005*rate*TAU*turns*crook*radius+axis*.00001);
 	vec3 around = normalize(cross(tangent,radial));
 	NORMAL = radial*cos(UV.y)+around*sin(UV.y);

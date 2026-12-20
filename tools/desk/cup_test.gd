@@ -56,7 +56,7 @@ func lead_position(t: float, base: Vector3, shift: Vector3, red: bool, plug: Vec
 	if red:
 		collar -= camera.global_basis.x*.020*f*f+Vector3.UP*.035*f*f*f
 	p = p.lerp(plug+collar,smoothstep(.60,.774,t)*smoothstep(.19,.81,amount))
-	var support := (1.-smoothstep(.525,.577,absf(p.z)))*(1.-smoothstep(1.33,1.375,absf(p.x)))
+	var support := (1.-smoothstep(.5292,.5812,absf(p.z)))*(1.-smoothstep(1.33,1.375,absf(p.x)))
 	var resting := .77286 if red else .76931
 	p.y += maxf(0.,resting-p.y)*support*(1.-smoothstep(.88,1.,t))
 	var casing := 1.-smoothstep(.103,.174,absf(p.x-(.314 if red else -.686)))
@@ -78,6 +78,16 @@ func lead_position(t: float, base: Vector3, shift: Vector3, red: bool, plug: Vec
 		var roof := .7605+minf(.115,maxf(.047,.106-.471*local.z))+.015+across*.009
 		p.y += maxf(.0,roof-p.y)*touch
 	return p
+
+# Envelope of the sloped plate, key bed and cradle feet in red-set space.
+func red_plate_gap(local: Vector3, radius: float) -> float:
+	var edge := maxf(absf(local.x)-.095,absf(local.z-.010)-.120)
+	var roof := clampf(.093-.471*local.z,.031,.099)
+	if absf(local.x)<.044 and local.z>.022 and local.z<.125:
+		roof = maxf(roof,.105-.471*local.z)
+	if absf(local.x)<.056 and local.z<-.026:
+		roof = maxf(roof,.122)
+	return maxf(edge,local.y-roof)-radius
 
 func check_pickup(state: Dictionary, side: String, where: Vector3) -> void:
 	camera.position = where
@@ -127,15 +137,8 @@ func check_pickup(state: Dictionary, side: String, where: Vector3) -> void:
 			# the sloped plate. Allow for the teeth of the cradle too.
 			if red and j>4:
 				var local: Vector3 = yaw.inverse()*phone.body.to_local(p)
-				var edge := maxf(absf(local.x)-.095,absf(local.z-.010)-.120)
-				var roof := maxf(.031,minf(.099,.093-.471*local.z))
-				if absf(local.x)<.044 and local.z>.022 and local.z<.125:
-					roof = maxf(roof,.105-.471*local.z)
-				if absf(local.x)<.056 and local.z<-.026:
-					roof = maxf(roof,.122)
 				var coil := smoothstep(.036,.113,t)*(1.-smoothstep(.82,.90,t))
-				var gap := maxf(edge,local.y-roof)-(.00384+.00848*coil)
-				clearance_to_set = minf(clearance_to_set,gap)
+				clearance_to_set = minf(clearance_to_set,red_plate_gap(local,.00384+.00848*coil))
 			if j==128:
 				attached = attached and p.distance_to(plug)<.001
 	var target := "%s from %s with cup at %s" % [side,where,coffee._cup.position]

@@ -24,17 +24,20 @@ func strikes(id: String, start: float, period: float, delay: float, count: int) 
 	var sides: int = phone.lead.SIDES
 	check(cable.surface_get_array_len(0)==(turns*16+1)*sides,id+" resting and raised turns agree")
 	var tube: Mesh = phone.lead.mesh
-	var winding: PackedVector2Array = tube.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+	var winding: PackedVector2Array = phone.lead.material.get_shader_parameter("winding").duplicate()
 	var base: PackedVector2Array = tube.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
-	check(winding[0].x==.0 and winding[-1].x==1.,id+" tips retain their angle")
+	check(base.size()==cable.surface_get_array_len(0),id+" matching cross sections at lift-off")
+	var aligned: bool = winding.size()==phone.lead.INTERVALS+1
+	for i in winding.size():
+		aligned = aligned and is_equal_approx(winding[i].x,float(i)/phone.lead.INTERVALS) and winding[i].y>0.
+	check(aligned,id+" relaxed turn spacing matches the resting winding")
 	var pitch := .0
 	var ordered := true
 	for i in range(sides,base.size(),sides):
-		var before := base[i].x-base[i-sides].x
-		var after := winding[i].x-winding[i-sides].x
-		ordered = ordered and before>.0 and after>.0 and winding[i].y>.0
-		pitch = maxf(pitch,maxf(before,after)*turns)
-	check(ordered and pitch<.122,id+" every turn has enough sides in both states")
+		var advance := base[i].x-base[i-sides].x
+		ordered = ordered and advance>.0
+		pitch = maxf(pitch,advance*turns)
+	check(ordered and pitch<.063,id+" each turn keeps sixteen divisions during stretch")
 	var grip: Mesh = phone.handset.mesh
 	var pressure := .0
 	for surface in grip.get_surface_count():
@@ -75,12 +78,17 @@ func strikes(id: String, start: float, period: float, delay: float, count: int) 
 	desk.sync({"hands":true,"sway":1.,"receiver":id})
 	for i in 74: desk._process(1./120.)
 	check(phone.lift==1.,id+" grasped")
+	var hanging: PackedVector2Array = phone.lead.material.get_shader_parameter("winding")
+	var unwound := hanging.size()==winding.size() and hanging[0].x==.0 and hanging[-1].x==1.
+	for i in range(1,hanging.size()):
+		unwound = unwound and hanging[i].x>hanging[i-1].x and hanging[i].y>.0
+	check(unwound and winding!=hanging,id+" suspended turns redistribute without slipping either socket")
 	var contact: ShaderMaterial = phone.lead.shade.material_override
 	check(phone.lead.shade.is_visible_in_tree() and not contact.get_shader_parameter("stowed"),id+" raised cord releases contact")
 	for setting in ["plug","rim","align","return_pin","lift","jack","entry"]:
 		check(phone.lead.material.get_shader_parameter(setting)==contact.get_shader_parameter(setting),id+" shadow follows "+setting)
 	var tail: Vector3 = phone.lead.material.get_shader_parameter("plug")
-	check(phone.handset.to_global(phone.plug).distance_to(tail)<.00001,id+" live lead follows earpiece")
+	check(phone.handset.to_global(phone.plug).distance_to(tail)<.00001,id+" live lead follows mouthpiece")
 	desk.sync({"hands":true,"sway":1.})
 	var touched := false
 	var held := false

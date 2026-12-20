@@ -46,7 +46,8 @@ vec3 pull(float t, vec3 baseline) {
 	vec3 collar = outlet*(.078*f);
 	if (red) { collar += left*.020*f*f-vec3(0.,.035,0.)*f*f*f; }
 	p = mix(p,plug+collar,smoothstep(.60,.774,t)*smoothstep(.19,.81,lift));
-	float support = (1.-smoothstep(.525,.577,abs(p.z)))*(1.-smoothstep(1.33,1.375,abs(p.x)));
+	// Carry the turn across the 8 mm roundover before it falls away.
+	float support = (1.-smoothstep(.5292,.5812,abs(p.z)))*(1.-smoothstep(1.33,1.375,abs(p.x)));
 	float rest = red ? .77286 : .76931;
 	// The final path to the socket is allowed to leave the desk.
 	p.y += max(0.,rest-p.y)*support*(1.-smoothstep(.88,1.,t));
