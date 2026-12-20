@@ -95,9 +95,14 @@ func _validate() -> void:
         for line in catalog[scene_id]:
             _check(not line.text.strip_edges().is_empty(), "Empty caption " + scene_id)
             if line.speaker.is_empty():
-                _check(line.has("cue") and line.text.begins_with("[") and line.text.ends_with("]"), "Unidentified sound " + scene_id)
+                var close: int = line.text.find("]")
+                var background: String = line.text.substr(close+1).strip_edges()
+                var quoted := background.begins_with("“") and background.ends_with("”") and background.length() > 2
+                _check(line.has("cue") and line.text.begins_with("[") and close > 1 and (background.is_empty() or quoted), "Unidentified sound " + scene_id)
             if scene_id == "bus_river" and line.has("cue"):
                 bus_cues.append(line.cue)
+                if line.cue == "glass":
+                    _check("Children cry" in line.text and "I can’t get up!" in line.text, "Child missing from bus caption")
     for cue in ["rail", "water", "glass", "crying", "siren"]:
         _check(cue in bus_cues, "Missing bridge cue " + cue)
 
