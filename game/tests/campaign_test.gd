@@ -41,6 +41,7 @@ func _initialize() -> void:
     _old_access()
     _road_advice()
     _personal()
+    _lyle_aftermath()
     _working_lines()
     _passenger()
     _suggestions()
@@ -765,6 +766,37 @@ func _personal() -> void:
     F.acts(s,["mailbox","mail:c4_check_quinn","mail_back"])
     verify(s.state.voice=="c4_check_quinn_1","the sheriff's earlier answer stays on tape")
     _same("radio interview")
+
+func _lyle_aftermath() -> void:
+    # The 03:25:45 siren changes Lyle's opinion of the dispatcher. It
+    # cannot change whether he lost Mena on the tower or Mari in the lot.
+    var topic := "c4_check_lyle"
+    for tower in [true,false]:
+        s.restore(snapshots.tower)
+        F.route(s,"booth",{"tower": F.BEST.tower if tower else []})
+        var lot: Dictionary = s.dump()
+        for booth in [true,false]:
+            s.restore(lot)
+            F.route(s,"warning",{"booth": F.BEST.booth if booth else []})
+            verify((s.state.results.tower=="saved")==tower and (s.state.results.booth=="saved")==booth,"Lyle's two rescues committed")
+            var take := topic + ("_2" if not booth else "_0" if tower else "_1")
+            var pending: Dictionary = s.dump()
+            for warn in [true,false]:
+                s.restore(pending)
+                F.respond(s,"warning",["carrier"] if warn else ["unplug:1","unplug:5","unplug:6"])
+                F.respond(s,"last",["on"])
+                F.until(s,s._deadline("warning")+1.)
+                verify((s.state.results.warning=="saved")==warn,"siren route at final stamp")
+                F.acts(s,["patch:6:6","patch:5:5"])
+                F.receive(s)
+                s.act("dial:5036")
+                verify("personal:"+topic in s.options("call"),"late question available on Lyle's handset")
+                s.act("personal:"+topic)
+                verify(s.state.voice==take,"first answer after the siren remembers both women "+take)
+                F.acts(s,["heard:"+take+"_0","hangup"])
+                _same("Lyle's answer "+take)
+                F.acts(s,["mailbox","mail:"+topic,"mail_back"])
+                verify(s.state.voice==take and not s.state.checkins[topic].get("partial",false),"archive preserves Lyle's direct answer")
 
 func _passenger() -> void:
     for prior in [false,true]:

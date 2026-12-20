@@ -178,7 +178,8 @@
     "variants": [
       {
         "when": [
-          "trust:Lyle:2"
+          "flag:booth_safe",
+          "flag:tower_live"
         ],
         "scene": "c4_check_lyle_0"
       },

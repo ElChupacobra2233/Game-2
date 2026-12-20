@@ -95,6 +95,8 @@ On the same late route, dialing each idle number three times repeated five greet
 
 On a successful standby route thirteen personal topics stay on file. The fourteenth requires matching the testimony on the county cassette. Cal and Tess depend on earlier rescues. A live order can temporarily occupy a line. A missed ordinary call stays in Messages. Neither method postpones a rescue deadline.
 
+Ask Lyle about Mari for the first time after 03:25:45. Losing the siren used to make him grieve Mena even if the tower crew got her down. His answer now depends on what happened to those two women. The [shift test](../../game/tests/campaign_test.gd) checks all eight combinations of tower, booth and siren, saves each answer, then reloads and plays it from Messages.
+
 An interrupted call used to look complete. Dropping Bea’s first sentence even put Sol’s name into the journal before she gave the message. The CRT now counts partial recordings separately, names Bea beside the market number and distinguishes two stories recorded from the same person in one minute. A final spoken sentence or an explicit caption skip clears the partial mark. A subsequent interrupted replay cannot put it back. The player can still pass on a known message immediately. A first hearing after the packing deadline creates no new errand.
 
 June mentions her blue dress at 00:27:30. A caller tests that memory at 02:18:30, long after the next handover used to erase the clue. Messages now keeps all five field tapes at their original times. The first still ends with June noticing a card over Tess’s name if Tess died. Replaying it leaves the live order, rescue clock and physical cues alone.
