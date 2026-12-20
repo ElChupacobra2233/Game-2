@@ -187,7 +187,7 @@ func run()->void:
 	game.shift.tick(2460.-game.shift.time)
 	game.dialogue.clear()
 	game.use("red")
-	game.dialogue.tick(.01)
+	game.dialogue.tick(.17)
 	expect(game.dialogue.current.get("id","")=="self_0","Warning")
 	game.dialogue.skip()
 	var warned:float=game.shift.time

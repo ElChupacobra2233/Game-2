@@ -1191,6 +1191,10 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 				var incoming:bool = shift.ringing==id
 				var incoming_code:String = shift.incoming_number if full_shift else "6211"
 				shift.act(id)
+				# The first word and its caption land at the pickup click.
+				# Claim the circuit immediately, even at the last second.
+				if incoming and dialogue.busy():
+					dialogue.gap = 1. / preload("res://desk/desk.gd").REACH_SPEED
 				if id=="beige":
 					items.number = incoming_code
 					modal = "call"
