@@ -100,7 +100,10 @@ func restore(data: Dictionary) -> void:
     state.merge(fields, true)
     time = clampf(float(data_copy.time), 0.0, FINISH)
     history = data_copy.history
-    # Keep superseded recordings in saves made before the relief projection.
+    # Preserve superseded takes from saves made before the cup and relief
+    # variations. A finished case always keeps the recording it stamped.
+    if "self" in state.active and state.records.get("self")!=_future("self"):
+        _reevaluate(true)
     if "last" in state.active and state.records.get("last")!=_future("last"):
         _reevaluate()
     _refresh()
@@ -401,7 +404,7 @@ func _message(key: String) -> void:
         state.incoming = {}
     _clip(message.scene)
 
-func _reevaluate() -> void:
+func _reevaluate(quiet:=false) -> void:
     _update_camp_approach()
     var changed := []
     for id in state.active:
@@ -416,6 +419,7 @@ func _reevaluate() -> void:
         _log(_label(id) + "   /   red tape revised")
     if changed.size() > 0:
         state.page = 0
+        if quiet: return
         alert.emit("Tape revised   /   " + ", ".join(changed))
         effect.emit("beep")
 
@@ -845,7 +849,7 @@ func _objective() -> String:
     if "self" in state.active and state.door_reply == "" and state.read.has("self"):
         if not _seen("knocked"):
             return "Listen."
-        return "Decide who takes relief at the door." if _seen("double") else "Look through the peephole at the end of the hall."
+        return "Decide who takes relief at the door." if _seen("double") else "Check the door or use the peephole at the end of the hall."
     if ringing == "red":
         return "Answer the red telephone."
     for id in state.active:
@@ -1493,7 +1497,9 @@ func act(id: String) -> void:
                     _reevaluate()
             _:
                 super.act(id)
-                _reevaluate()
+                # Preserve the prior recording on the CRT without a beep
+                # or dispatch notice over the two sides of the door.
+                _reevaluate(id=="peephole")
     _refresh()
 
 func _finish() -> void:

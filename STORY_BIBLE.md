@@ -21,6 +21,10 @@ The evidence is split between the cabinet register, the auxiliary tape, the reli
 | 5 · Nine Minutes | The dispatcher hears her own warning. Three seconds after the whisper someone knocks. Through the peephole the hall leads back to the desk. The visitor can put a second feed through a wall already wet inside. A saved driver, deputy or firefighter can give the dispatcher time to prove she was at work. |
 | 6 · The Last Call | Send the crest down a channel the earlier shift left clear. Move the shelter uphill. The warning and the last call overlap. A pair doing one job cannot do the other until the sirens finish. Decide who will take the calls the county leaves off its sheet. |
 
+## Kit’s cup
+
+Kit warms the cup before he pours. He mentions it on the handover tape as a small apology. Three hours later, the player can keep the bolt on without looking outside. On the revised tape her own voice remembers doing the same small kindness for someone who never came to the door. The coffee on the desk stays cold. If she looks through the peephole, it moves and gives off steam again. She can keep both versions of the call.
+
 ## Kit’s ticket
 
 The Glover’s repair stub hangs from a brass snap on Kit’s amber slicker. Only the dispatcher cuts the larger desk half. The little stub on the coat keeps all its corners. Her half goes in the drawer. After the visitor arrives, a wet copy of the desk half slips under the door, bearing her private cuts. Hold both pieces to the light. The coat left the desk nine minutes after the wet ticket came back.

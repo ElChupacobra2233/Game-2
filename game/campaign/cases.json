@@ -1058,7 +1058,7 @@
     "flag": "door_held",
     "victim": "",
     "count": 0,
-    "goal": "The voice is yours. Check the peephole and decide who takes the desk.",
+    "goal": "Check the door or use the peephole at the end of the hall.",
     "won": "Door held. A second key turns outside.",
     "lost": "Second desk on the return circuit.",
     "proof": [
@@ -1083,6 +1083,20 @@
           "door:open"
         ],
         "scene": "c5_self_opened"
+      },
+      {
+        "when": [
+          "door:hold",
+          "!seen:double"
+        ],
+        "scene": "c5_self_cold"
+      },
+      {
+        "when": [
+          "door:readback",
+          "!seen:double"
+        ],
+        "scene": "c5_self_cold"
       }
     ],
     "report": "c5_self_report",

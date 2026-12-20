@@ -212,6 +212,47 @@ func interruption(hang_up:bool) -> void:
     check(game.dialogue.current.get("id")==first and game.dialogue.queue.size()==1,"entire answer still in mailbox")
     game._close()
 
+func cup() -> void:
+    var point:=source.duplicate(true)
+    point.shift=self_call.duplicate(true)
+    game.begin(point)
+    var coffee=game.desk._coffee
+    check(not coffee._second and coffee._heat==0.,"the first cup has been cold for hours")
+    game.use("red")
+    step(10.)
+    game._close()
+    check(game.shift._seen("knocked") and not game.shift._seen("double"),"the bolt is still a real choice")
+    game.use("door")
+    game._panel_command("act|hold")
+    words.clear()
+    game.use("crt")
+    game._panel_command("act|replay:self")
+    game._close()
+    step(.5)
+    check(game.dialogue.current.get("id")=="c5_self_cold_0" and game.sound._speech.playing,
+        "the closed-door voice plays on the terminal")
+    check(game._save("manual"),"save in the cold cup recording")
+    game._load_slot("manual",true)
+    for _frame in 64:
+        if game.dialogue.current.get("id")=="c5_self_cold_1": break
+        step(DT)
+    check(game.dialogue.current.get("id")=="c5_self_cold_1" and not coffee._second,"Kit’s phrase before viewing")
+    step(4.)
+    check(words==["c5_self_cold_0","c5_self_cold_1"] and coffee._heat==0.,"the unseen cup stayed cold")
+    game.use("peephole")
+    step(.375)
+    check(coffee._second and coffee._heat>.95 and coffee.visible,"the visitor moved and warmed the actual cup")
+    check(game.dialogue.current.get("id")=="behind_0" and game.shift.state.records.self=="c5_self_safe",
+        "the glass take replaces it without interrupting the visitor")
+    step(7.)
+    game._close()
+    game.use("crt")
+    check(game.console.current_options.has("earlier:self:1"),"retain both copies on the real CRT")
+    game._panel_command("act|earlier:self:1")
+    step(.5)
+    check(game.dialogue.current.get("id")=="c5_self_cold_0" and coffee._second,"replay leaves the physical cup alone")
+    game._close()
+
 func run() -> void:
     setup()
     for reply in ["open","hold","readback","silent"]:
@@ -220,6 +261,7 @@ func run() -> void:
     redial()
     interruption(false)
     interruption(true)
+    cup()
     print("Acoustic return in host • %d checks • %d failures"%[checked,errors])
     game.quitting=true
     for slot in ["casebook","settings","manual","auto","checkpoint","campaign_auto","campaign_manual","campaign_checkpoint"]:
