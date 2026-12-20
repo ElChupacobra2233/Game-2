@@ -116,7 +116,7 @@ func _ready() -> void:
 	_phone("Red",1.0)
 	_phone("Beige",-1.0)
 	add_child(_dialer)
-	_dialer.equip(_phones.beige.body)
+	_dialer.equip(_phones.beige.body,[_mats.IvoryResin,_mats.IvoryBed])
 	_dialer.digit_requested.connect(digit_requested.emit)
 	_dialer.feedback_requested.connect(feedback_requested.emit)
 	_dialer.close_requested.connect(close_requested.emit)
@@ -389,6 +389,7 @@ func sync(state: Dictionary) -> void:
 	if _hands and _grip_script==null:
 		# Cache the mesh before the first pickup without instancing either arm.
 		_grip_script = load("res://desk/hand.gd")
+	_dialer.show_hands(_hands,_sway)
 	_dialer.connected(str(state.get("number","")) if _hand=="beige" else "")
 	_reduce_flashes = state.get("reduced_flashes",false)
 	var ring := str(state.get("ringing",""))
@@ -442,7 +443,7 @@ func _set_power() -> void:
 		_knock.illuminate(false,_overhead)
 	_mats.LevelGlass.set_shader_parameter("brightness",.79 if _power else .39)
 	_vhf.power(_power)
-	_dialer.illumination(_lamp)
+	_dialer.illumination(_lamp,_overhead)
 	_fixture.power(_lamp)
 	_mats.Wood.set_shader_parameter("lamp_on",_lamp and _power)
 	_spill.light_energy = .054 if _power else .022

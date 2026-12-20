@@ -40,3 +40,30 @@ def repair(field,low,step):
     if list(crossings(field)):
         raise ValueError('Unresolved pad seam')
     return field
+
+
+def refine(vertices,n,f):
+    """Retain the orientation of every triangle after adding small wrinkles."""
+    from model import unit
+    # In the narrow web between index and thumb, correct any thin slivers
+    # displaced through the opposite surface by the knuckle relief.
+    # Limit the slope of deep wrinkles on the inside of the grip. A
+    # shaded normal can cross a face before the geometry folds over.
+    for _ in range(32):
+        faces = np.cross(vertices[f[:,1]]-vertices[f[:,0]],vertices[f[:,2]]-vertices[f[:,0]])
+        refined = np.zeros_like(n)
+        for i in range(3):
+            np.add.at(refined,f[:,i],faces)
+        refined = unit(.48*n+.52*unit(refined))
+        failing = (np.einsum('ij,ij->i',faces,n[f].mean(axis=1))<=1e-6)
+        failing |= (np.einsum('ij,ij->i',faces,refined[f].mean(axis=1))<=1e-6)
+        if not failing.any():
+            n=refined
+            break
+        for i in np.unique(f[failing]):
+            linked = f[np.any(f==i,axis=1)]
+            neighbours = np.unique(linked)
+            vertices[i] += (vertices[neighbours].mean(axis=0)-vertices[i])*.41
+    else:
+        raise ValueError("Creases fold through the skin")
+    return n

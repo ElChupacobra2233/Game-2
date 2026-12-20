@@ -12,6 +12,8 @@ uniform bool valid = false;
 uniform bool focused = false;
 uniform bool steady = false;
 uniform bool dim = false;
+#include "res://desk/tap_shade.gdshaderinc"
+varying vec3 world;
 varying float pad;
 varying float selected;
 varying float travel;
@@ -27,6 +29,7 @@ void vertex() {
 	selected = (cursor==id) ? 1. : 0.;
 	ready = (valid && id==11) ? 1. : 0.;
 	VERTEX += up_axis*(selected*.00055 - travel*.0054);
+	world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 
 void fragment() {
@@ -44,4 +47,7 @@ void fragment() {
 	EMISSION = front * (amber*(flash*rim + flash*.09) + dye*(focused ? (dim ? .38 : .119) : .038));
 	EMISSION += dye*(1.-pad)*.092;
 	EMISSION += vec3(.073,.92,.48)*ready*(.75*rim+.071);
+	float shade=tap_shade(world);
+	ALBEDO*=shade;
+	EMISSION*=mix(.32,1.,shade);
 }

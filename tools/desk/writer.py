@@ -10,7 +10,7 @@ from scipy.ndimage import gaussian_filter
 from scipy.interpolate import CubicSpline, PchipInterpolator
 import grip as g
 import tailor
-from closed_skin import repair
+from closed_skin import refine, repair
 from model import unit, node, objects, joins, write, OUT
 from PIL import Image, ImageDraw
 
@@ -298,27 +298,7 @@ def skin(draft):
     repair(g.FIELD,g.LOW,g.STEP)
     v,n,f = g.polygonize()
     vertices, color = detail(v,n)
-    # In the narrow web between index and thumb, correct any thin slivers
-    # displaced through the opposite surface by the knuckle relief.
-    # Limit the slope of deep wrinkles on the inside of the grip. A
-    # shaded normal can cross a face before the geometry folds over.
-    for _ in range(32):
-        faces = np.cross(vertices[f[:,1]]-vertices[f[:,0]],vertices[f[:,2]]-vertices[f[:,0]])
-        refined = np.zeros_like(n)
-        for i in range(3):
-            np.add.at(refined,f[:,i],faces)
-        refined = unit(.48*n+.52*unit(refined))
-        failing = (np.einsum('ij,ij->i',faces,n[f].mean(axis=1))<=1e-6)
-        failing |= (np.einsum('ij,ij->i',faces,refined[f].mean(axis=1))<=1e-6)
-        if not failing.any():
-            n=refined
-            break
-        for i in np.unique(f[failing]):
-            linked = f[np.any(f==i,axis=1)]
-            neighbours = np.unique(linked)
-            vertices[i] += (vertices[neighbours].mean(axis=0)-vertices[i])*.41
-    else:
-        raise ValueError("Creases fold through the skin")
+    n = refine(vertices,n,f)
     if not draft:
         shade = g.occlusion(vertices*.00155,n,f)
         color *= 1.-shade[:,None]*[.66,.71,.74]

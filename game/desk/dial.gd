@@ -48,6 +48,15 @@ var _travel := PackedFloat32Array()
 var _hold := PackedFloat32Array()
 var _animating := false
 var _dim := false
+var _sculpt: GDScript
+var _index: Node3D
+var _settled := false
+var _age := 0.
+var _start := Vector3.ZERO
+var _struck := -1
+var _show_hands := false
+var _mouldings: Array = [switches]
+var _ceiling := false
 
 func _init() -> void:
 	switches.shader = PAD_SHADER
@@ -66,7 +75,8 @@ func _init() -> void:
 	_hold.resize(12)
 	_travel.resize(12)
 
-func equip(body: MeshInstance3D) -> void:
+func equip(body: MeshInstance3D, shells: Array = []) -> void:
+	_mouldings.append_array(shells)
 	_body = body
 	_card = body.get_node("DialCard")
 	_card_origin = _card.position
@@ -109,6 +119,7 @@ func leave() -> void:
 	if not focused:
 		return
 	focused = false
+	_withdraw()
 	if is_instance_valid(_return_camera):
 		_return_camera.make_current()
 	else:
@@ -225,6 +236,7 @@ func _process(delta: float) -> void:
 		_frame()
 	if _animating:
 		_animate(delta)
+	_finger(delta)
 
 func _animate(delta: float) -> void:
 	_animating = false
@@ -246,7 +258,9 @@ func _device(controller: bool) -> void:
 	if controller and (_focus<0 or _focus>=12):
 		_focus_key(4)
 
-func illumination(bright: bool) -> void:
+func illumination(bright: bool, ceiling := false) -> void:
+	_ceiling = ceiling
+	_settled = false
 	_dim = not bright
 	switches.set_shader_parameter("dim",_dim)
 	_tint_card()
@@ -283,6 +297,7 @@ func _activate(index: int) -> void:
 		return
 	if index<0 or index>=12:
 		return
+	_strike(index)
 	_hold[index] = .088
 	_travel[index] = .39
 	_animating = true
@@ -361,3 +376,91 @@ func handle(event: InputEvent) -> bool:
 			_: return false
 		return true
 	return false
+
+## The person on the return line can depress the switches. Only a real
+## input in the dial close-up ever calls _strike or places a finger.
+func show_hands(enabled: bool, movement: float) -> void:
+	var active := enabled and movement>0.
+	if active==_show_hands:
+		return
+	_show_hands = active
+	if not active:
+		_withdraw()
+	elif _sculpt==null:
+		# Load with the picking hand at shift start. Instancing waits for
+		# the close-up so the idle desk has no extra moving shadow casters.
+		_sculpt = load("res://desk/press.gd")
+
+func _withdraw() -> void:
+	_settled = false
+	_struck = -1
+	if _index!=null and _index.visible:
+		_index.visible = false
+		for material in _mouldings:
+			material.set_shader_parameter("pad_shadow",0.)
+
+func _strike(id: int) -> void:
+	if not _show_hands or _index==null or not _index.visible:
+		return
+	_settled = false
+	_struck = id
+	_age = 0.
+	_start = _index.global_position
+
+func _keytop(id: int) -> Vector3:
+	var y := PLANE-.00027+(.00055 if id==_focus else 0.)-.0054*_travel[id]
+	var local := Vector3((id%3-1)*.034+.0016,y,(id/3)*.026+.0026)
+	return _body.to_global(CENTER+_axes*local)
+
+func _finger(delta: float) -> void:
+	if not _show_hands or _entry>0.:
+		return
+	if _index==null:
+		_index = _sculpt.new()
+		add_child(_index)
+	var frame := _body.global_basis*_axes
+	var x := frame.x.normalized()
+	var z := frame.z.normalized()
+	var axes := Basis(x,z.cross(x),z)
+	var rest := _body.to_global(CENTER+_axes*Vector3(.073,.064,.105))
+	var hovering := _focus>=0 and _focus<12
+	if hovering:
+		rest += axes*Vector3(-.004,.004,(_focus/3-3)*.0074)
+	if _settled and _index.global_position.is_equal_approx(rest):
+		return
+	_settled = false
+	if not _index.visible:
+		_start = rest + axes*Vector3(.062,.007,.047)
+		_age = 0.
+	_age += delta
+	var flex := 1.
+	var press := 0.
+	var tip: Vector3
+	var reach := .0
+	if _struck>=0:
+		var down := smoothstep(.0,.052,_age)
+		var up := smoothstep(.103,.249,_age)
+		var cap := _keytop(_struck)
+		reach = down*(1.-up)
+		var chord := _start.distance_to(cap)
+		var crown := clampf(.24*chord,.009,.024)
+		tip = _start.lerp(cap,down).lerp(rest,up)
+		tip += axes.y*crown*(4.*down*(1.-down)+3.*up*(1.-up))
+		press = _travel[_struck]*reach
+		flex = 1.-reach
+		if _age>=.249:
+			_struck = -1
+	else:
+		var from: Vector3 = _index.global_position if _index.visible else _start
+		tip = from.lerp(rest,1.-exp(-24.*delta))
+		if from.distance_squared_to(rest)<.00000001:
+			tip = rest
+			_settled = true
+	var center := _body.to_global(CENTER+_axes.y*PLANE)
+	var angle := -1.052+.139*clampf((tip-center).dot(x)/.058,-1.,1.)
+	flex *= smoothstep(.004,.016,(tip-center).dot(axes.y))
+	_index.place(tip,axes,angle,flex,press,not _dim,_ceiling)
+	var inverse := _index.global_transform.affine_inverse()
+	for material in _mouldings:
+		material.set_shader_parameter("tap_space",inverse)
+		material.set_shader_parameter("pad_shadow",.12+.88*reach)

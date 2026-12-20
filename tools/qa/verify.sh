@@ -72,7 +72,7 @@ verify kit_keys --fixed-fps 60 -s ../tools/desk/kit_test.gd
 verify kit_table --fixed-fps 60 -s ../tools/desk/kit_host.gd
 verify kit_stick --fixed-fps 60 -s ../tools/desk/kit_host.gd -- --pad
 verify outros --fixed-fps 60 -s ../tools/qa/outros.gd
-for script in map/verify map/inspect map/road_test map/desk_test map/field_test map/lens_test map/reach_test duty/test fixtures/test storm/sedan/test storm/test_storm storm/test_relay audio/test_audio audio/test_mix audio/test_encounter audio/test_score desk/test desk/telemetry_test desk/hand_test desk/cuff_test desk/dial_test desk/vhf_test desk/cup_test desk/knock_test station/strike station/equipment_check station/breakroom station/tracks station/chair station/watch station/validate station/test_patch station/stencil_save station/archive_access; do
+for script in map/verify map/inspect map/road_test map/desk_test map/field_test map/lens_test map/reach_test duty/test fixtures/test storm/sedan/test storm/test_storm storm/test_relay audio/test_audio audio/test_mix audio/test_encounter audio/test_score desk/test desk/telemetry_test desk/hand_test desk/cuff_test desk/press_test desk/dial_test desk/vhf_test desk/cup_test desk/knock_test station/strike station/equipment_check station/breakroom station/tracks station/chair station/watch station/validate station/test_patch station/stencil_save station/archive_access; do
   if [[ -e "tools/$script.gd" ]]; then
     verify "${script//\//_}" -s "../tools/$script.gd"
   fi
@@ -84,6 +84,8 @@ verify seated_pad --fixed-fps 60 -s ../tools/qa/player/first.gd -- --seated --pa
 verify plate_pad --fixed-fps 60 -s ../tools/qa/player/entry.gd -- --pad --size=1280x800
 verify switch_inputs --fixed-fps 60 -s ../tools/qa/player/change_device.gd
 verify handset_turn --fixed-fps 60 -s ../tools/desk/turning.gd
+verify dial_keys --fixed-fps 60 -s ../tools/qa/player/keypad.gd -- --size=1280x720
+verify dial_stick --fixed-fps 60 -s ../tools/qa/player/keypad.gd -- --pad --size=1280x800
 verify reach_switch --fixed-fps 60 -s ../tools/qa/player/receiver.gd
 verify reach_switch_pad --fixed-fps 60 -s ../tools/qa/player/receiver.gd -- --pad --size=1280x800
 verify reach_switch_flat --fixed-fps 60 -s ../tools/qa/player/receiver.gd -- --flat

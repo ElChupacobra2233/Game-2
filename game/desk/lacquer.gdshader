@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 #include "res://desk/resin_light.gdshaderinc"
+#include "res://desk/tap_shade.gdshaderinc"
 
 uniform sampler2D wear : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D polish : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -223,4 +224,7 @@ void fragment(){
 		}
 	}
 	EMISSION = return_light + strength*highlights*(1.-.885*damage)*contact*(1.-.858*cradle);
+	float stroke=tap_shade(world);
+	ALBEDO*=stroke;
+	EMISSION*=stroke;
 }
