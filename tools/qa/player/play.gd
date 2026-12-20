@@ -1,0 +1,826 @@
+extends SceneTree
+## Drive the production scene through the input queue. Only the save directory and test
+## window size are assigned. Camera movement, walking, decisions and loads use player inputs.
+const Game = preload("res://main.tscn")
+const POINTS := {
+	"crt": Vector3(0,1.08,-0.23), "red": Vector3(.49,.86,.26), "beige": Vector3(-.49,.86,.26),
+	"radio": Vector3(.73,.95,-.17), "tape": Vector3(-.53,.83,-.11), "directory": Vector3(-.8,.78,.25),
+	"notes": Vector3(.815,.78,.27), "photo": Vector3(-.82,.90,-.13), "lamp": Vector3(-1.04,1.18,-.2),
+	"fan": Vector3(1.11,1.06,-.20), "drawer": Vector3(.98,.59,.52), "clock": Vector3(0,2.42,-1.49),
+	"map": Vector3(3.61,1.60,.4), "breaker": Vector3(3.57,1.4,2.64), "switch": Vector3(-1.2,1.30,3.88),
+	"cabinet": Vector3(2.21,1.03,3.3), "archive": Vector3(2.86,1.03,3.3),
+	"door": Vector3(0,1.02,7.92), "peephole": Vector3(0,1.54,7.92), "window": Vector3(-3.7,1.5,1.05)
+}
+var game
+var checks := 0
+var failures := 0
+var captures := ""
+var verbose := false
+var pad := false
+var native_pointer := false
+var steps := 0
+var sent := 0
+
+func _init() -> void:
+	run.call_deferred()
+
+func state() -> String:
+	return "%s/%s/%s  %s  at %s  ray=%s  focus=%s" % [game.mode,game.menu.active,game.modal,game.clock_text(),game.player.position,game.player.target,focus()]
+
+func check(ok: bool, title: String) -> bool:
+	checks += 1
+	if not ok:
+		failures += 1
+		print("FAIL ", title, "   ", state())
+	elif verbose:
+		print("ok   ", title)
+	return ok
+
+func focus() -> String:
+	var node := root.gui_get_focus_owner()
+	if node == null: return "(none)"
+	return node.get_meta("command",node.get_class())
+
+func frames(n: int = 2) -> void:
+	for _i in n:
+		await process_frame
+
+func send(event: InputEvent) -> void:
+	sent += 1
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func key(code: Key, pressed: bool, letter: int = 0) -> void:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.physical_keycode = code
+	e.unicode = letter
+	e.pressed = pressed
+	send(e)
+
+func tap(code: Key, letter: int = 0) -> void:
+	key(code,true,letter)
+	await frames(1)
+	key(code,false,letter)
+	await frames(2)
+
+func type_text(text: String) -> void:
+	for letter in text:
+		await tap(letter.to_upper().unicode_at(0),letter.unicode_at(0))
+
+func button(code: JoyButton, pressed: bool) -> void:
+	var e := InputEventJoypadButton.new()
+	e.device = 0
+	e.button_index = code
+	e.pressed = pressed
+	e.pressure = 1.0 if pressed else 0.0
+	send(e)
+
+func press(code: JoyButton) -> void:
+	button(code,true)
+	await frames(1)
+	button(code,false)
+	await frames(2)
+
+func axis(code: JoyAxis, value: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.device = 0
+	e.axis = code
+	e.axis_value = value
+	send(e)
+
+func motion(pos: Vector2, delta: Vector2 = Vector2.ZERO, mask: int = 0) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = root.get_final_transform() * pos
+	e.global_position = e.position
+	e.relative = root.get_final_transform().basis_xform(delta)
+	e.screen_relative = e.relative
+	if native_pointer and Input.mouse_mode==Input.MOUSE_MODE_VISIBLE:
+		DisplayServer.warp_mouse(e.position)
+	e.button_mask = mask
+	send(e)
+
+func mouse(pos: Vector2, code: MouseButton, pressed: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = code
+	e.position = root.get_final_transform() * pos
+	e.global_position = e.position
+	e.pressed = pressed
+	e.button_mask = (1 << (code-1)) if pressed else 0
+	send(e)
+
+func click(pos: Vector2, code: MouseButton = MOUSE_BUTTON_LEFT) -> void:
+	motion(pos)
+	await frames(1)
+	mouse(pos,code,true)
+	await frames(1)
+	mouse(pos,code,false)
+	await frames(2)
+
+func control(command: String) -> Button:
+	for panel in [game.menu,game.documents,game.console,game.feed]:
+		if not panel.visible: continue
+		for b in panel.actions:
+			if b.get_meta("command","") == command and b.is_visible_in_tree():
+				return b
+	return null
+
+func choose(command: String) -> void:
+	var b := control(command)
+	if check(b != null, "Clickable "+command):
+		await click(b.get_global_rect().get_center())
+
+func navigate(code: JoyButton, count: int = 1) -> void:
+	for _i in count:
+		await press(code)
+
+func activate(command: String) -> bool:
+	if not check(focus() == command, "Focus reaches "+command):
+		return false
+	await press(JOY_BUTTON_A)
+	return true
+
+func use() -> void:
+	if pad: await press(JOY_BUTTON_A)
+	else: await tap(KEY_E)
+
+func dismiss() -> void:
+	if pad: await press(JOY_BUTTON_B)
+	else: await tap(KEY_ESCAPE)
+
+func glance(dir: Vector3) -> void:
+	# Aim with observed angular error. Use physical relative mouse events or a
+	# closed-loop stick movement, never set a transform or a raycast target.
+	var yaw := atan2(-dir.x,-dir.z)
+	var pitch := atan2(dir.y,Vector2(dir.x,dir.z).length())
+	for _i in (155 if pad else 8):
+		var err := Vector2(wrapf(game.player.rotation.y-yaw,-PI,PI),game.player.pitch-pitch)
+		if game.prefs.invert: err.y *= -1.0
+		if err.length() < (0.023 if pad else 0.003):
+			break
+		if pad:
+			axis(JOY_AXIS_RIGHT_X,clampf(err.x*17,-1,1))
+			axis(JOY_AXIS_RIGHT_Y,clampf(err.y*17,-1,1))
+			await frames(1)
+		else:
+			var factor: float = game.player.sensitivity * .00175 * game.player.camera.fov / 63.0
+			motion(root.get_visible_rect().get_center(),(err/factor).limit_length(380.0))
+			await frames(1)
+	if pad:
+		axis(JOY_AXIS_RIGHT_X,0)
+		axis(JOY_AXIS_RIGHT_Y,0)
+	await frames(3)
+
+func look_at_object(id: String) -> bool:
+	await glance(POINTS[id]-game.player.camera.global_position)
+	return check(game.player.target == id, "Can aim at "+id)
+
+func interact(id: String) -> bool:
+	if not await look_at_object(id): return false
+	await use()
+	return true
+
+func walk(x: float, z: float) -> bool:
+	var goal := Vector3(x,game.player.position.y,z)
+	await glance(goal-game.player.position)
+	if pad: axis(JOY_AXIS_LEFT_Y,-1)
+	else: key(KEY_W,true)
+	var distance := 100.0
+	for _i in 255:
+		await frames(1)
+		var current := goal.distance_to(game.player.position)
+		if current < .14 or current > distance+.003:
+			break
+		distance = current
+	if pad: axis(JOY_AXIS_LEFT_Y,0)
+	else: key(KEY_W,false)
+	await frames(14)
+	return check(game.player.position.distance_to(goal) < .155, "Walk to (%.2f, %.2f)" % [x,z])
+
+func capture(id: String) -> void:
+	if captures.is_empty() or DisplayServer.get_name() == "headless":
+		return
+	await frames(2)
+	RenderingServer.force_draw(false)
+	RenderingServer.force_draw(false)
+	var result := root.get_texture().get_image()
+	check(result != null and result.save_png(captures.path_join(id+".png")) == OK, "Capture "+id)
+
+func keyboard_menus() -> bool:
+	check(focus()=="new","Default title action")
+	await tap(KEY_DOWN)
+	check(focus()=="settings","Arrow down to settings")
+	await tap(KEY_ENTER)
+	if not check(game.menu.active=="settings", "Enter opens settings"): return false
+	await tap(KEY_RIGHT)
+	check(game.prefs.master > .86,"Master volume keyboard adjustment")
+	await tap(KEY_DOWN)
+	await tap(KEY_LEFT)
+	check(game.prefs.speech < 1,"Speech volume keyboard adjustment")
+	await capture("settings")
+	await choose("defaults")
+	check(game.prefs.master == .86 and game.prefs.speech == 1,"Defaults via mouse")
+	await choose("back")
+	if not check(game.menu.active=="title","Mouse returns to menu"): return false
+	await choose("help")
+	check(game.menu.active=="help","Controls")
+	await tap(KEY_ESCAPE)
+	await choose("credits")
+	check(game.menu.active=="credits","Credits")
+	await tap(KEY_ESCAPE)
+	await choose("new")
+	if not check(game.mode=="play","Click new game"): return false
+	await frames(65)
+	return true
+
+func keyboard_basics() -> void:
+	print("Keyboard movement and optics")
+	await capture("start")
+	var center := root.get_visible_rect().get_center()
+	mouse(center,MOUSE_BUTTON_RIGHT,true)
+	await frames(15)
+	check(game.player.camera.fov < 48,"Right mouse zooms")
+	mouse(center,MOUSE_BUTTON_RIGHT,false)
+	await frames(22)
+	check(game.player.camera.fov > 60,"Right mouse release")
+	key(KEY_CTRL,true)
+	await frames(18)
+	check(game.player.crouch and game.player.head.position.y < 1.15,"Ctrl lowers eye")
+	key(KEY_CTRL,false)
+	await frames(30)
+	await tap(KEY_F)
+	check(game.player.torch.visible,"Flashlight keyboard on")
+	await tap(KEY_F)
+	key(KEY_W,true)
+	await frames(52)
+	key(KEY_W,false)
+	await frames(12)
+	check(game.player.position.z > .75 and game.player.position.z < .8,"Desk blocks forward walking")
+	key(KEY_S,true)
+	await frames(15)
+	key(KEY_S,false)
+	await frames(15)
+	check(absf(game.player.position.z-1.24)<.06,"Back away from desk")
+	key(KEY_D,true)
+	await frames(30)
+	key(KEY_D,false)
+	await frames(15)
+	check(game.player.position.x > .87,"Strafe right")
+	if await interact("drawer"):
+		check(game.items.drawer,"Open desk drawer")
+		await frames(32)
+		await glance(Vector3(.98,.6,.78)-game.player.camera.global_position)
+		await use()
+		check(not game.items.drawer,"Shut desk drawer")
+	key(KEY_A,true)
+	await frames(30)
+	key(KEY_A,false)
+	await frames(15)
+	check(absf(game.player.position.x)<.05,"Strafe back")
+	for target in ["lamp","fan"]:
+		if await interact(target):
+			check(not game.items[target],"Switch off "+target)
+			await use()
+			check(game.items[target],"Switch on "+target)
+	await interact("clock")
+	check(game.hud.alert_timer > 0 and game.hud.alert.text.contains("NOV"),"Wall clock time")
+	await interact("photo")
+	if check(game.modal=="photo","Photograph in hand"):
+		await tap(KEY_EQUAL)
+		check(game.documents.zoom_factor>1,"Photo zoom via key")
+		await tap(KEY_E)
+	await interact("notes")
+	if check(game.modal=="notes","Notes editor opens"):
+		await type_text("pine rest 6")
+		check(game.items.notes == "pine rest 6","Text accepts movement, pause and use letters")
+		check(game.mode=="play","Typing p does not pause")
+		await capture("notes")
+		await dismiss()
+	await tap(KEY_TAB)
+	check(game.modal=="notes" and game.documents.editor.text=="pine rest 6","Reopen shift notes")
+	await tap(KEY_TAB)
+	check(game.modal=="","Tab closes notes")
+
+func pad_menus() -> bool:
+	print("Controller menu focus")
+	check(focus()=="new","Default title command")
+	await press(JOY_BUTTON_DPAD_DOWN)
+	if not await activate("settings"): return false
+	if not check(game.menu.active=="settings","Controller accepted settings"): return false
+	await press(JOY_BUTTON_DPAD_RIGHT)
+	check(game.prefs.master > .86,"D-pad adjusts master volume")
+	await press(JOY_BUTTON_DPAD_DOWN)
+	await press(JOY_BUTTON_DPAD_LEFT)
+	check(game.prefs.speech < 1,"D-pad adjusts speech volume")
+	await navigate(JOY_BUTTON_DPAD_DOWN,7)
+	var old_size: int = game.prefs.caption_size
+	await press(JOY_BUTTON_DPAD_RIGHT)
+	check(game.prefs.caption_size==old_size+1,"D-pad increases captions")
+	await press(JOY_BUTTON_DPAD_LEFT)
+	for id in ["subtitles","invert","guide","flash_reduce","grain","fullscreen","shadows","msaa"]:
+		await press(JOY_BUTTON_DPAD_DOWN)
+		if not check(focus()=="toggle|"+id,"Scroll to "+id): break
+		if id in ["subtitles","invert","guide","flash_reduce"]:
+			var was: bool = game.prefs[id]
+			await press(JOY_BUTTON_A)
+			check(game.prefs[id]!=was,"Toggle "+id)
+			await press(JOY_BUTTON_A)
+			check(game.prefs[id]==was,"Reset "+id)
+	await capture("controller-settings")
+	await dismiss()
+	check(game.menu.active=="title","Pad backs out of settings")
+	await navigate(JOY_BUTTON_DPAD_DOWN,2)
+	await activate("help")
+	check(game.menu.active=="help","Pad opens controls")
+	await dismiss()
+	if not await activate("new"): return false
+	await frames(65)
+	if not check(game.mode=="play","Controller started shift"): return false
+	await press(JOY_BUTTON_Y)
+	check(game.player.torch.visible,"Controller flashlight")
+	await press(JOY_BUTTON_Y)
+	axis(JOY_AXIS_TRIGGER_LEFT,1.0)
+	await frames(25)
+	check(game.player.camera.fov < 48,"Trigger zoom")
+	axis(JOY_AXIS_TRIGGER_LEFT,0.0)
+	await frames(25)
+	check(game.player.camera.fov > 60,"Trigger release")
+	button(JOY_BUTTON_LEFT_STICK,true)
+	await frames(20)
+	check(game.player.crouch,"Stick crouch")
+	button(JOY_BUTTON_LEFT_STICK,false)
+	await frames(25)
+	await press(JOY_BUTTON_BACK)
+	check(game.modal=="notes","View opens log")
+	await press(JOY_BUTTON_BACK)
+	check(game.modal=="","View closes log")
+	await press(JOY_BUTTON_START)
+	check(game.mode=="pause","Start pauses")
+	var paused_time: float = game.shift.time
+	await frames(40)
+	check(paused_time==game.shift.time,"Pause freezes simulated time")
+	await press(JOY_BUTTON_START)
+	return check(game.mode=="play","Start resumes")
+
+func inspect_transcript() -> void:
+	if pad: await press(JOY_BUTTON_Y)
+	else: await tap(KEY_T)
+	if not check(game.documents.reading and game.documents.reader.is_visible_in_tree(),"Read plain-text map"): return
+	var initial: int = game.documents.transcript_scale
+	for _i in 4:
+		if pad: await press(JOY_BUTTON_RIGHT_SHOULDER)
+		else: await tap(KEY_EQUAL)
+	check(game.documents.transcript_scale==initial+8,"Increase document type size")
+	if pad:
+		axis(JOY_AXIS_RIGHT_Y,1)
+		await frames(33)
+		axis(JOY_AXIS_RIGHT_Y,0)
+	else:
+		for _i in 3: await click(game.documents.reader.get_global_rect().get_center(),MOUSE_BUTTON_WHEEL_DOWN)
+	check(game.documents.reader.scroll_vertical>0,"Scroll accessible map")
+	if await select_action("pin|Quarry"):
+		check(game.items.markers.size()==1 and game.shift.state.pin=="Quarry","Pin Quarry via transcript")
+		await capture("transcript")
+		await select_action("pin|Quarry")
+		check(game.items.markers.is_empty(),"Lift transcript pin")
+	for _i in 4:
+		if pad: await press(JOY_BUTTON_LEFT_SHOULDER)
+		else: await tap(KEY_MINUS)
+	check(game.documents.transcript_scale==initial,"Decrease document type size")
+	if pad: await press(JOY_BUTTON_Y)
+	else: await choose("read")
+	check(not game.documents.reading and game.documents.sheet.is_visible_in_tree(),"Return to paper")
+
+func inspect_map() -> void:
+	if not await interact("map"): return
+	if not check(game.modal=="map","Map opens from station"): return
+	await capture("map")
+	await inspect_transcript()
+	if pad:
+		await press(JOY_BUTTON_RIGHT_SHOULDER)
+		check(game.documents.zoom_factor > 1.0,"Right bumper zooms map")
+		var before: Vector2 = game.documents.sheet.position
+		axis(JOY_AXIS_RIGHT_X,1)
+		await frames(6)
+		axis(JOY_AXIS_RIGHT_X,0)
+		check(game.documents.sheet.position.x < before.x,"Map pans with right stick")
+		await press(JOY_BUTTON_LEFT_SHOULDER)
+		var goal: Vector2 = game.documents.sheet.position + game.documents.sheet.size * Vector2(.64,.38)
+		for _i in 90:
+			var delta: Vector2 = goal - game.documents.cursor
+			if delta.length() < 5.0: break
+			axis(JOY_AXIS_LEFT_X,clampf(delta.x/25,-1,1))
+			axis(JOY_AXIS_LEFT_Y,clampf(delta.y/25,-1,1))
+			await frames(1)
+		axis(JOY_AXIS_LEFT_X,0)
+		axis(JOY_AXIS_LEFT_Y,0)
+		await frames(2)
+		check(game.documents.cursor.distance_to(goal)<12,"Map cursor reaches motel")
+		await use()
+	else:
+		var point: Vector2 = game.documents.sheet.global_position + game.documents.sheet.size * Vector2(.64,.38)
+		await click(point,MOUSE_BUTTON_WHEEL_UP)
+		check(game.documents.zoom_factor > 1.0,"Scroll wheel zoom")
+		var before: Vector2 = game.documents.sheet.position
+		mouse(point,MOUSE_BUTTON_LEFT,true)
+		await frames()
+		var drag := Vector2(-38,-25)
+		motion(point + drag,drag,MOUSE_BUTTON_MASK_LEFT)
+		await frames()
+		mouse(point + drag,MOUSE_BUTTON_LEFT,false)
+		await frames()
+		check(game.documents.sheet.position.distance_to(before)>25,"Drag pans map")
+		check(game.items.markers.is_empty(),"Dragging does not pin")
+		await click(game.documents.sheet.global_position+game.documents.sheet.size*Vector2(.64,.38))
+	check(game.items.markers.size()==1 and game.shift.state.pin=="Pine","Pine Rest pin")
+	await capture("pin")
+	var pan: Vector2 = game.documents.sheet.position
+	var zoom: float = game.documents.zoom_factor
+	await quicksave()
+	await dismiss()
+	await load_manual()
+	check(game.modal=="map" and game.documents.zoom_factor==zoom and game.documents.sheet.position.is_equal_approx(pan),"Restore physical map camera")
+	check(game.items.markers.size()==1 and game.shift.state.pin=="Pine","Restore Pine marker")
+	await dismiss()
+	check(game.modal=="","Map closed")
+
+func tour() -> void:
+	print("Walk between physical stations")
+	await walk(2.07,1.29)
+	await inspect_map()
+	if await interact("breaker"):
+		var power: bool = game.shift.power
+		await use()
+		check(game.shift.power!=power,"Breaker changes power")
+	await walk(2.18,2.08)
+	if await interact("cabinet"):
+		check(game.modal=="cabinet" and game.items.cabinet,"Cabinet opens")
+		if pad: await activate("act|archive")
+		else: await choose("act|archive")
+		check(game.modal=="archive","Archive reachable from cabinet")
+		await capture("archive")
+		await dismiss()
+	await frames(28)
+	if await interact("cabinet"):
+		check(game.modal=="" and not game.items.cabinet,"Cabinet closes")
+	if await interact("archive"):
+		check(game.modal=="archive","Direct file inspection")
+		await dismiss()
+	await walk(.04,2.57)
+	if await interact("switch"):
+		check(not game.items.lights,"Wall switch turns lights off")
+		await use()
+		check(game.items.lights,"Wall switch turns lights on")
+	await walk(0,6.75)
+	if await interact("door"):
+		check(game.modal=="","Front door locked during handover")
+	if await interact("peephole"):
+		check(game.modal=="peephole" and game.player.cinematic,"Look through peephole")
+		await frames(35)
+		await capture("peephole")
+		await use()
+		check(game.modal=="" and not game.player.cinematic,"Exit peephole")
+	var prior: float = game.player.rotation.y
+	if pad: await press(JOY_BUTTON_RIGHT_STICK)
+	else: await tap(KEY_R)
+	await frames(30)
+	check(absf(wrapf(game.player.rotation.y-prior-PI,-PI,PI)) < .05 and not game.player.turning,"Turn around in hall")
+	await walk(0,1.28)
+	await walk(-2.57,1.24)
+	if await interact("window"):
+		check(game.modal=="window","Side window")
+		await frames(34)
+		await capture("window")
+		await dismiss()
+		check(game.modal=="","Return from window")
+	await walk(0,1.24)
+	check(steps>=20,"Traversed the station")
+	await capture("back-at-desk")
+
+func select_action(id: String) -> bool:
+	# Choose only visible widgets. Controller navigation follows the displayed
+	# positions via D-pad taps, including commands inside scrolling lists.
+	var b := control(id)
+	if not check(is_instance_valid(b),"Offered "+id): return false
+	if pad:
+		for _i in 12:
+			if focus()==id: break
+			var origin := root.gui_get_focus_owner()
+			if origin == null: break
+			var d := b.get_global_rect().get_center()-origin.get_global_rect().get_center()
+			if absf(d.y) > 15:
+				await press(JOY_BUTTON_DPAD_DOWN if d.y>0 else JOY_BUTTON_DPAD_UP)
+			else:
+				await press(JOY_BUTTON_DPAD_RIGHT if d.x>0 else JOY_BUTTON_DPAD_LEFT)
+		return await activate(id)
+	var pos := b.get_global_rect().get_center()
+	await click(pos)
+	return true
+
+func dial(number: String, edit: bool = false) -> bool:
+	if not await interact("beige"): return false
+	if not check(game.modal=="dial","Beige keypad opens"): return false
+	if edit:
+		if pad:
+			await select_action("digit|9")
+			await select_action("digit|CALL")
+			await select_action("digit|DEL")
+		else:
+			await tap(KEY_KP_9)
+			await tap(KEY_KP_ENTER)
+			await tap(KEY_BACKSPACE)
+		check(game.modal=="dial" and game.console.digits=="","Reject short number and delete")
+	for digit in number:
+		if pad or number=="6211":
+			if not await select_action("digit|"+digit): return false
+		else:
+			await tap(KEY_0 + int(digit))
+	if not check(game.console.digits==number,"Dialed "+number): return false
+	await capture("number-"+number)
+	if pad or number=="6211": await select_action("digit|CALL")
+	else: await tap(KEY_ENTER)
+	return check(game.modal=="call" and game.items.number==number,"Connected "+number)
+
+func finish_line() -> void:
+	if pad: await press(JOY_BUTTON_X)
+	else: await tap(KEY_SPACE)
+
+func skip_speech() -> void:
+	for _i in 20:
+		if not game.dialogue.busy(): break
+		if not game.dialogue.current.is_empty(): await finish_line()
+		await frames(12)
+
+func radio(frequency: String, action: String) -> bool:
+	if not await interact("radio"): return false
+	if not check(game.modal=="radio","Radio opens"): return false
+	if not await select_action("tune|"+frequency): return false
+	if not check(game.items.frequency==frequency,"Tune "+frequency): return false
+	await capture("radio-"+frequency)
+	if not await select_action("act|"+action): return false
+	await dismiss()
+	return check(game.modal=="","Close radio")
+
+func quicksave() -> void:
+	if pad:
+		await press(JOY_BUTTON_START)
+		await select_action("save")
+	else:
+		await tap(KEY_F5)
+	check(game.mode=="play" and not game.record.read("manual").is_empty(),"Manual save")
+
+func load_manual(cancel: bool = false) -> void:
+	if pad:
+		await press(JOY_BUTTON_START)
+		await select_action("load")
+	else:
+		await tap(KEY_F9)
+	if not check(game.menu.active=="confirm","Load asks before replacing session"): return
+	if cancel:
+		await dismiss()
+		check(game.mode=="pause","Cancel load returns to pause")
+		await dismiss()
+	else:
+		await select_action("yes|load")
+	check(game.mode=="play","Resume after load prompt")
+
+func watch_cameras() -> void:
+	var previous: Vector3 = game.player.camera.global_position
+	if not await select_action("act|feeds"): return
+	if not check(game.modal=="feeds" and game.player.cinematic and game.feed.visible,"Cameras take over"): return
+	check(game.feed.channel==0 and focus()=="view|0","Motor pool camera")
+	if pad: await press(JOY_BUTTON_RIGHT_SHOULDER)
+	else: await tap(KEY_2)
+	await frames(25)
+	check(game.feed.channel==1 and game.feed.camera_name.text.contains("SOUTH ENTRY"),"Entry camera")
+	check(game.player.camera.global_position.distance_to(previous)>5.0,"Lens at physical camera")
+	if pad: await press(JOY_BUTTON_RIGHT_SHOULDER)
+	else: await choose("view|2")
+	await frames(25)
+	check(game.feed.channel==2,"Switch to dispatch")
+	await capture("dispatch-cam")
+	await quicksave()
+	await dismiss()
+	await load_manual()
+	check(game.modal=="feeds" and game.feed.channel==2 and focus()=="view|2","Restore surveillance channel and focus")
+	if pad: await press(JOY_BUTTON_RIGHT_SHOULDER)
+	else: await tap(KEY_1)
+	check(game.feed.channel==0,"Cycle back to first camera")
+	await dismiss()
+	await frames(25)
+	check(game.modal=="crt" and not game.player.cinematic and not game.feed.visible,"Return to terminal")
+	check(game.player.camera.global_position.distance_to(previous)<.05,"Camera restored to player")
+
+func partial_dial() -> void:
+	if not await interact("beige"): return
+	if not check(game.modal=="dial","Start partial number"): return
+	await select_action("digit|2")
+	await select_action("digit|1")
+	check(game.console.digits=="21","Typed two digits")
+	await quicksave()
+	await dismiss()
+	await load_manual()
+	check(game.modal=="dial","Restored halfway dial")
+	check(game.console.digits=="21","Restore in-progress digits")
+	check(focus().begins_with("digit|"),"Restore keypad focus")
+	await dismiss()
+	await interact("red")
+	check(game.items.receiver=="red" and game.modal=="","Red in hand, free movement")
+	await quicksave()
+	await dismiss()
+	await load_manual()
+	check(game.items.receiver=="red" and game.modal=="","Restore free movement on red line")
+	await use()
+	check(game.items.receiver=="","Hang up red line with use")
+	if game.items.receiver!="": await dismiss()
+
+func prepare_shift() -> bool:
+	print("Shift handover and equipment")
+	if not await interact("tape"): return false
+	if not check(game.dialogue.current.get("id","")=="handover_0","Play tape"): return false
+	await finish_line()
+	await frames(13)
+	check(game.dialogue.current.get("id","")=="handover_1","Skip exactly one line")
+	# The cassette should continue while a player consults the directory.
+	if not await interact("directory"): return false
+	check(game.modal=="directory" and game.dialogue.busy(),"Consult directory while listening")
+	await capture("directory")
+	await dismiss()
+	await skip_speech()
+	if not await radio("155.7","checkin"): return false
+	check(game.shift.state.seen.has("checkin"),"Sheriff acknowledges check-in")
+	await skip_speech()
+	if not await dial("6211",true): return false
+	check(game.shift.state.seen.has("motel"),"Motel contact")
+	await select_action("act|motel_patient")
+	check(str(game.dialogue.current.get("id","")).begins_with("motel_patient"),"Branching conversation with Ora")
+	await dismiss()
+	if not await interact("crt"): return false
+	await watch_cameras()
+	if not await select_action("act|file"): return false
+	if not check(game.shift.state.warmup,"File room count"): return false
+	await capture("filed")
+	if not await select_action("act|advance"): return false
+	return check(game.shift.ringing=="red" and game.modal=="","Standby to 00:03")
+
+func answer_red(id: String) -> bool:
+	if not await interact("red"): return false
+	if not check(game.items.receiver=="red" and game.shift.state.read.has(id),"Answer future "+id): return false
+	await frames(42)
+	check(game.dialogue.busy(),"Incoming speech for "+id)
+	await capture("line-"+id)
+	if id=="self":
+		for _i in 720:
+			if game.shift.horror>=5: break
+			await frames(1)
+		check(game.shift.horror==5,"Self call followed by three knocks")
+	else:
+		await skip_speech()
+	await dismiss()
+	return check(game.items.receiver=="" and game.modal=="","Hang up red")
+
+func trace_incident() -> bool:
+	print("Bus call, replay, checkpoint and recovery")
+	if not await answer_red("bus"): return false
+	if not await interact("clock"): return false
+	await walk(2.0,1.28)
+	if not await interact("map"): return false
+	# The default cursor points near the middle of Cider Bridge.
+	if pad: await use()
+	else: await click(game.documents.sheet.get_global_rect().get_center())
+	check(game.shift.state.pin=="Cider","Mark threatened bridge")
+	await dismiss()
+	await walk(0,1.24)
+	if not await interact("directory"): return false
+	await dismiss()
+	if not await dial("2174"): return false
+	if not await select_action("act|bus_clue"): return false
+	await capture("cal")
+	if not await select_action("act|bus_warn"): return false
+	check(game.shift.state.records.bus=="bus_saved","Warn Cal changes the future")
+	await quicksave()
+	await dismiss()
+	await load_manual(true)
+	check(game.items.receiver=="","Cancel keeps handset down")
+	await load_manual()
+	if not check(game.items.receiver=="beige" and game.modal=="call" and game.items.number=="2174","Restore active phone"): return false
+	check(game.shift.state.records.bus=="bus_saved" and game.items.markers.size()==2,"Restore revised recording and map")
+	if not pad: check(game.items.notes=="pine rest 6","Restore notes")
+	check(root.gui_get_focus_owner()!=null,"Restore call navigation focus")
+	await dismiss()
+	if pad: await press(JOY_BUTTON_START)
+	else: await tap(KEY_P)
+	await select_action("retry")
+	await select_action("yes|retry")
+	check(game.items.receiver=="" and game.shift.ringing=="red" and game.shift.state.records.bus=="bus_river","Retry before bus warning")
+	await load_manual()
+	await dismiss()
+	if not await interact("crt"): return false
+	if not await select_action("act|earlier:bus:0"): return false
+	check(game.dialogue.current.get("id","")=="bus_river_0","Original emergency tape plays")
+	if not await select_action("act|replay:bus"): return false
+	check(game.dialogue.current.get("id","")=="bus_saved_0","Revised tape plays")
+	await capture("revised")
+	await skip_speech()
+	if not await select_action("act|advance"): return false
+	return check(game.shift.ringing=="red" and game.shift.state.records.get("medic")=="medic_blocked","Ambulance consequences")
+
+func advance() -> bool:
+	if not await interact("crt"): return false
+	if not await select_action("act|advance"): return false
+	return check(game.modal=="" and game.shift.ringing=="red","Next incoming call")
+
+func rescue() -> bool:
+	print("Medic, exchange, self and door")
+	if not await answer_red("medic"): return false
+	if not await radio("154.3","fire_run"): return false
+	if not check(game.shift.state.medic_route=="catwalk","Fire 2 dispatched"): return false
+	await skip_speech()
+	if not await advance(): return false
+	if not await answer_red("relay"): return false
+	if not await radio("155.7","relay_police"): return false
+	if not check(game.shift.state.relay_eta > 0.0,"Sheriff dispatched"): return false
+	await skip_speech()
+	if not await interact("photo"): return false
+	check(game.documents.active=="photo_late","Photograph changed")
+	await capture("photo-late")
+	await dismiss()
+	if not await advance(): return false
+	if not await answer_red("self"): return false
+	await walk(0,6.8)
+	if not await interact("peephole"): return false
+	await frames(82)
+	await capture("double")
+	await dismiss()
+	if not await interact("door"): return false
+	if not await select_action("act|hold"): return false
+	for _i in 600:
+		if game.mode=="ending": break
+		await frames(1)
+	await capture("ending")
+	if not check(game.mode=="ending" and game.shift.ending_id=="nine_minutes","Survivor ending"): return false
+	if not await select_action("retry"): return false
+	if not check(game.mode=="play" and game.shift.ringing=="red","Return from ending to final call"): return false
+	if not await answer_red("self"): return false
+	await walk(0,6.8)
+	if not await interact("door"): return false
+	if not await select_action("act|open"): return false
+	check(game.dialogue.busy(),"Last line plays before ending")
+	for _i in 900:
+		if game.mode=="ending": break
+		await frames(1)
+	if not check(game.mode=="ending" and game.shift.ending_id=="relief","Alternate ending"): return false
+	await select_action("title")
+	return check(game.mode=="title" and game.menu.active=="title","Back to main menu")
+
+func run() -> void:
+	var size := Vector2i(1280,720)
+	for argument in OS.get_cmdline_user_args():
+		if argument=="--verbose": verbose = true
+		if argument=="--pad": pad = true
+		if argument=="--native-pointer": native_pointer = DisplayServer.get_name()!="headless"
+		if argument.begins_with("--capture="):
+			captures = argument.trim_prefix("--capture=")
+			DirAccess.make_dir_recursive_absolute(captures)
+		if argument.begins_with("--size="):
+			var pair := argument.trim_prefix("--size=").split("x")
+			size = Vector2i(int(pair[0]),int(pair[1]))
+	root.size = size
+	game = Game.instantiate()
+	game.record.directory="user://qa-input-%d-%d" % [OS.get_process_id(),Time.get_ticks_usec()]
+	if DirAccess.make_dir_recursive_absolute(game.record.directory) != OK:
+		push_error("Unable to isolate test saves")
+		quit(1)
+		return
+	root.add_child(game)
+	game.player.footfall.connect(func(): steps += 1)
+	await frames(6)
+	print("Input QA ", "controller" if pad else "mouse and keyboard", " / ", DisplayServer.get_name()," ",root.size)
+	var ready := false
+	var complete := false
+	if pad:
+		ready = await pad_menus()
+	elif await keyboard_menus():
+		await keyboard_basics()
+		ready = true
+	if ready:
+		await partial_dial()
+		await tour()
+		if await prepare_shift() and await trace_incident():
+			complete = await rescue()
+	check(complete,"Complete shift and return to title")
+	await finish()
+
+func finish() -> void:
+	print("Input events ",sent," / footsteps ",steps," / checks ",checks," / failures ",failures)
+	for slot in ["manual","checkpoint","auto","settings"]:
+		game.record.erase(slot)
+	DirAccess.remove_absolute(game.record.directory)
+	game.sound.shutdown()
+	game.queue_free()
+	# Fixed simulation ticks can outpace the audio thread. Give the dummy mixer
+	# real time to release its last streams before ending this process.
+	var until := Time.get_ticks_msec() + 240
+	while Time.get_ticks_msec() < until:
+		await process_frame
+	quit(1 if failures else 0)
