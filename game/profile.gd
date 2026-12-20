@@ -9,6 +9,7 @@ const BADGES := {
 	"PINPOINT":["One bell, two sirens","Mark the crossing and complete an interception."],
 	"CATWALK":["Six minutes on foot","Get oxygen across the pipe catwalk."],
 	"NO_VACANCY":["No vacancy","Turn over all three dry rooms to a field clinic."],
+	"IDLE_PAIR":["Off the hook","Compare both sets of tones in a line exception."],
 	"PARTY_LINE":["Collect call","Hear someone who shouldn’t be at the payphone."],
 	"SEEN":["No reflection","See the visitor at the flooded motor pool."],
 	"ARCHIVIST":["File copy","Trace the old register to its test pair."],

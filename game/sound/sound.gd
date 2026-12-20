@@ -419,6 +419,14 @@ func fx(id: String) -> void:
 			_shot(_take(id, 3), 0.69, where, 13.0, natural, "weather")
 		"knock":
 			_shot(id, 1.03, DOOR, 5.5)
+		"punch":
+			_shot(id, 0.52, Vector3(.786,1.46,6.88), 3.2)
+		"slip":
+			_shot(id, 0.55, Vector3(-.21,.031,7.663), 3.6)
+		"snip":
+			_shot(id, 0.39, Vector3.INF, 1.0, natural)
+		"line_breath":
+			_shot("breath", 0.5, BEIGE, 3.6)
 		"locked":
 			_shot(id, 0.72, DOOR, 2.4)
 		"step":
@@ -475,6 +483,8 @@ func fx(id: String) -> void:
 		_:
 			if id.begins_with("dial_"):
 				_shot(id, 0.44)
+			elif id.begins_with("echo_") and id.length()==6 and id[-1].is_valid_int():
+				_shot("dial_"+id[-1], 0.34, BEIGE, 3.5)
 			else:
 				push_warning("Unknown station effect %s" % id)
 

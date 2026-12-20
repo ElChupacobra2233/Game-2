@@ -111,6 +111,8 @@ func _ready() -> void:
 		if node.shadow_enabled: shadows.append(node)
 	director.sound.connect(sound.fx)
 	director.caption.connect(hud.message)
+	director.pair.filed.connect(_exception_logged)
+	director.pair.compared.connect(profile.unlock.bind("IDLE_PAIR"))
 	profile.setup(record)
 	profile.write_failed.connect(hud.message.bind("Case file could not be written."))
 	prefs.merge(record.read("settings"),true)
@@ -204,6 +206,8 @@ func _sync() -> void:
 	state.chapter = shift.state.get("chapter",1)
 	state.context = shift.state
 	state.director_memory = director.memory
+	state.echo_digits = director.pair.digits
+	state.echo_press = director.pair.key
 	state.panel = shift.state.get("panel",{})
 	state.patch = shift.state.get("patch",[])
 	state.revisions = int(shift.state.changed)
@@ -252,6 +256,7 @@ func _mouse() -> void:
 func _title() -> void:
 	get_tree().paused = false
 	mode = "title"
+	director.restore()
 	full_shift = false
 	in_game = false
 	dialogue.clear()
@@ -361,7 +366,7 @@ func _restore_view(view:Dictionary) -> void:
 		"radio":
 			_radio_focus()
 			_refresh_panel(true)
-		"crt","units":
+		"crt","units","pair":
 			_terminal_focus()
 			_refresh_panel(true)
 		"call","cabinet","door": _refresh_panel(true)
@@ -412,7 +417,7 @@ func _has(slot:String,extended:Variant=null) -> bool:
 
 func _save(slot:String, clean:bool=false) -> bool:
 	if not in_game or shift.ending!="": return false
-	var data := {"full_shift":full_shift,"last_sheet":last_sheet,"director":director.memory.duplicate(),"view":{} if clean else _store_view(),"shift":shift.dump(),"items":items.duplicate(true),"player":player.store(),"queue":dialogue.dump(),"silence":silence}
+	var data := {"full_shift":full_shift,"last_sheet":last_sheet,"director":director.memory.duplicate(true),"view":{} if clean else _store_view(),"shift":shift.dump(),"items":items.duplicate(true),"player":player.store(),"queue":dialogue.dump(),"silence":silence}
 	data.standby = standing_by and not clean
 	if clean:
 		data.items.receiver = ""
@@ -452,7 +457,7 @@ func _resume() -> void:
 	mode = "play"
 	get_tree().paused = false
 	menu.clear()
-	if modal in ["dial","radio","crt","units"] and bool(prefs.physical)!=(equipment_view!=""):
+	if modal in ["dial","radio","crt","units","pair"] and bool(prefs.physical)!=(equipment_view!=""):
 		_leave_device()
 		if modal=="dial": _open_dial(console.digits)
 		else:
@@ -636,7 +641,7 @@ func _input(event:InputEvent) -> void:
 		_pause()
 	elif key==KEY_TAB or pad==JOY_BUTTON_BACK:
 		if modal=="notes" or reference_open: _close()
-		elif modal in ["","call","dial","radio","crt","units"]:
+		elif modal in ["","call","dial","radio","crt","units","pair"]:
 			under_log = _store_view()
 			if equipment_view!="": _leave_device()
 			console.exit()
@@ -964,7 +969,8 @@ func _return_terminal() -> void:
 	_refresh_panel(true)
 
 func _close() -> void:
-	if modal=="units":
+	if modal in ["units","pair"]:
+		if modal=="pair": director.pair.stop()
 		modal = "crt"
 		_refresh_panel(true)
 		return
@@ -1040,12 +1046,22 @@ func _prioritize_tapes(choices:Dictionary) -> Dictionary:
 	for id in choices:
 		if id!="skip_request": sorted[id]=choices[id]
 	if not full_shift: sorted.merge(controls)
+	if director.pair.shown:
+		sorted["pair"]="Line 1   /   Review an exception"
 	if choices.has("skip_request"): sorted.skip_request=choices.skip_request
 	return sorted
 
 func _refresh_panel(force:bool=false) -> void:
 	if equipment_view=="crt" and not shift.history.is_empty() and console.last_log!=str(shift.history.back()):
 		console.add_traffic(shift.history)
+	if modal=="pair" and not director.pair.shown: modal="crt"
+	if modal=="pair":
+		if force or console.active!="pair":
+			_terminal(director.pair.page(shift),{"set":"Play the outgoing keys","repeat":"Play the second set of keys","back_log":"[ Return to call records ]"},"LINE TEST")
+			console.active="pair"
+			console.visible=mode=="play"
+			console.focus_first()
+		return
 	if modal=="units":
 		var board:Dictionary = console.field_options(shift)
 		if force or not console.active=="units" or board.keys()!=console.current_options.keys():
@@ -1117,8 +1133,15 @@ func _panel_command(id:String) -> void:
 			_refresh_panel(true)
 		"act":
 			if not console.current_options.has(arg): return
-			if arg=="units" or arg=="back_log":
-				modal = "units" if arg=="units" else "crt"
+			if modal=="pair" and arg in ["set","repeat"]:
+				if shift.ringing!="" or dialogue.busy():
+					hud.message("Test deferred   /   Line in use.")
+					return
+				director.pair.audition(shift.time,arg=="repeat")
+				return
+			if arg in ["units","pair","back_log"]:
+				director.pair.stop()
+				modal = "crt" if arg=="back_log" else arg
 				sound.fx("key")
 				_refresh_panel(true)
 				return
@@ -1190,6 +1213,11 @@ func _standby_frame(dt:float) -> void:
 	standing_by=false
 	if shift.options("crt").has("advance"): _watch("advance")
 
+func _exception_logged(number:String,at:float) -> void:
+	items.log.append({"at":shift._clock(at,true),"who":"Line 1","words":"[ "+number+" dialled. Receiver in cradle. See CRT line test. ]","cue":"line_exception"})
+	if items.log.size()>250: items.log.pop_front()
+	if documents.active=="notes" and documents.log_voices: documents.refresh_log()
+
 func _digit(digit:String) -> void:
 	if modal!="dial": return
 	if digit=="DEL":
@@ -1201,6 +1229,7 @@ func _digit(digit:String) -> void:
 			return
 		hud.alert_timer = 0
 		items.number = console.digits
+		director.pair.submit(items.number,shift.time)
 		if equipment_view!="": _leave_device()
 		modal = "call"
 		sound.fx("click")
@@ -1208,6 +1237,7 @@ func _digit(digit:String) -> void:
 		_refresh_panel(true)
 		return
 	elif console.digits.length()<4:
+		director.pair.key_time(console.digits.length(),shift.time)
 		console.digits += digit
 		sound.fx("dial_"+digit)
 	console.update_digits()
@@ -1323,7 +1353,8 @@ func _process(dt:float) -> void:
 		last_ringing = shift.ringing
 		if modal=="photo" and documents.routing and shift.options("photo").is_empty():
 			documents.update_approach(shift.state.get("approach","none"),false)
-	if modal in ["crt","units"]: console.current_time.text = clock_text()
+	if modal in ["crt","units","pair"]: console.current_time.text = clock_text()
+	if modal=="pair": console.screen_text.text=director.pair.page(shift)
 	if modal in ["feeds","remote"]:
 		feed.update_frame(dt,shift,_camera_echo())
 		if _camera_echo() and feed.age>1.25: profile.unlock("MONITOR")
@@ -1337,9 +1368,9 @@ func _process(dt:float) -> void:
 	# Caption changes must not move the target between pointer down and up.
 	if not documents.dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		documents.reserve(reserve if documents.active!="" else 0.0)
-		console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units"] else 0.0)
+		console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units","pair"] else 0.0)
 	_sync()
-	hud.reading = documents.active!="" or modal in ["crt","units"]
+	hud.reading = documents.active!="" or modal in ["crt","units","pair"]
 	hud.frame(dt,player.target,items.receiver,shift.ringing,shift.objective,prefs.guide,modal=="",dialogue.busy() or standing_by)
 	if standing_by:
 		hud.hook.text = "B  End standby     X  Skip line" if gamepad else "Esc  End standby     Space  Skip line"

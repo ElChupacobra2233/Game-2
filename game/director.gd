@@ -3,14 +3,22 @@ extends RefCounted
 signal sound(id:String)
 signal caption(text:String)
 var memory := {}
+var pair := preload("res://incidents/return_pair.gd").new()
 var quiet := 0.0
 var distance := 0
 var echo := -1.0
 var still := 0.0
 var start_yaw := 0.0
 
+func _init() -> void:
+	pair.tone.connect(sound.emit)
+	pair.noise.connect(caption.emit)
+	restore()
+
 func restore(data:Dictionary={}) -> void:
-	memory = data.duplicate()
+	memory = data.duplicate(true)
+	if not memory.has("pair"): memory.pair={}
+	pair.setup(memory.pair)
 	quiet = 0
 	still = 0
 	distance = 0
@@ -28,6 +36,7 @@ func footfall(shift,position:Vector3) -> void:
 		memory.pursuit=true
 
 func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool) -> void:
+	pair.frame(dt,shift,modal=="" and items.receiver=="",modal=="pair",speech)
 	var calm:bool = shift.ringing.is_empty() and not speech and items.receiver=="" and shift.horror<4
 	quiet = quiet+dt if calm else 0.0
 	if not calm:
