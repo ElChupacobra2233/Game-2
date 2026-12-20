@@ -16,6 +16,9 @@ uniform vec3 stop_right;
 uniform vec4 reserve = vec4(.0);
 uniform vec4 wake = vec4(.0);
 uniform vec4 caller = vec4(.0);
+uniform vec4 west_posts;
+uniform vec4 east_posts;
+uniform vec2 post_line;
 varying vec3 point;
 varying vec3 eye_world;
 void vertex(){
@@ -179,6 +182,20 @@ void fragment(){
         float strength = smoothstep(9.,19.,-point.z)*(1.-smoothstep(63.,76.,-point.z));
         strength *= 1.-smoothstep(.54,.89,abs(view.x));
         water = mix(water,long_water(water,view,t,mask),strength);
+    }
+    // Tidal eddies where the apron chains pass below the surface.
+    // Widen the wake along the current to keep it legible at grazing angles.
+    float cross_row = point.z-post_line.x-point.x*post_line.y;
+    if(abs(cross_row)<.94){
+        vec4 posts = min(abs(point.x-west_posts),abs(point.x-east_posts));
+        float offset = min(min(posts.x,posts.y),min(posts.z,posts.w));
+        float radius = length(vec2(offset,cross_row*.436))+.027*(a.r-.5);
+        float rim = exp(-67.*abs(radius-.088));
+        float ripple_out = pow(.5+.5*sin(radius*68.-t*7.17+.63*b.r),3.);
+        float band = (1.-smoothstep(.119,.366,radius))*smoothstep(.057,.102,radius);
+        float churn = rim*.42+band*ripple_out*(.22+.46*rain);
+        water *= .644+.356*smoothstep(.071,.159,radius);
+        water += vec3(.246,.308,.37)*churn*(.57+.86*flash+.59*b.g);
     }
     // The boots disturb the flood and the line enters it at the right.
     // There is no reflected body, even when the caller holds perfectly still.

@@ -35,6 +35,12 @@ void fragment(){
         vec3 gold = vec3(.29,.127,.043)*lit;
         EMISSION = mix(EMISSION,veil+gold*(.66+n.g*.54)*electricity,hazy);
         ALBEDO *= 1.-.64*hazy;
+        if(world.z> -66. && world.y>.061){
+            // Galvanized crash rails and drain posts return thin wet edges.
+            float rim_light = (.37+.38*facing+.25*grain.g)*hazy;
+            vec3 glint = vec3(.147,.173,.199)+vec3(.321,.137,.058)*lit*electricity;
+            EMISSION += glint*COLOR.rgb*rim_light*(.56+flash*.47);
+        }
         if(world.z< -67. && world.y<.52){
             // Rain draining off the raised shoulder catches the same lamp
             // as the water below. The moving fringe breaks up the seam.

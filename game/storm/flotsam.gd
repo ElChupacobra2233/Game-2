@@ -28,6 +28,11 @@ func make() -> ArrayMesh:
 			Vector3(1.94,0.,-6.92), Vector3(-6.55,0.,-.16),
 			Vector3(-6.95,0.,1.99), Vector3(.03,0.,11.86), Vector3(.75,0.,13.88)]:
 		_leaves(center)
+	# A trapped branch on the inside of the guide chain and a small
+	# catch of leaves by the open bay. Follow the same stage as the crate.
+	_branch(Vector3(-4.284,.0,-21.161),-.133,1.27)
+	_leaves(Vector3(-4.591,.0,-21.027))
+	_leaves(Vector3(2.537,.0,-20.419))
 	return _all.mesh()
 
 func _rand(low: float, high: float) -> float:

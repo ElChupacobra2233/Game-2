@@ -6,6 +6,7 @@ signal thunder
 signal witnessed
 
 const Batch = preload("res://storm/batch.gd")
+const Apron = preload("res://storm/apron.gd")
 const County = preload("res://storm/county.gd")
 const Patrol = preload("res://storm/patrol.gd")
 const Pane = preload("res://storm/pane.gd")
@@ -468,7 +469,7 @@ func _lamp(batch: Batch, pos: Vector3, tint: Color, angle: float) -> void:
 		batch.box(pos+Vector3.UP*.128,Vector3(.41,.18,.61),IRON,Basis(Vector3.UP,angle))
 		batch.box(pos+Vector3.UP*.23,Vector3(.29,.061,.48),TAR,Basis(Vector3.UP,angle))
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = tint
+	mat.albedo_color = Color("fff2c9") if bent else tint
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.emission_enabled = true
 	mat.emission = tint
@@ -518,14 +519,7 @@ func _parking_lot() -> void:
 		park.box(a+Vector3(1.09,.82,.02),Vector3(2.27,.045,.054), PAINT)
 		if i%2 == 1:
 			park.box(a+Vector3(0,.85,.067),Vector3(.17,.105,.042), OCHRE)
-	# Wheel stops and a guardrail separate the flooded lot from the shoulder.
-	for x: float in [-5.01,-3.96,-2.01,1.28,2.35,3.69,6.0,7.08]:
-		var p := Vector3(x,ASPHALT,-20.915+x*.135)
-		var top := p+Vector3.UP*1.091
-		park.rod(p,top,.076,Color("28251e"),10)
-		park.rod(top-Vector3.UP*.028,top,.079,Color("a78532"),10,.074)
-		for y in [.021,.427]:
-			park.rod(top-Vector3.UP*y,top-Vector3.UP*(y+.273),.077,Color("dca048"),10)
+	Apron.mark(park,ASPHALT)
 	for x in [-14.4,-12.6,-8.,-6.2,-4.4]:
 		var p := Vector3(x,ASPHALT,-49.28)
 		var cap := p+Vector3.UP*2.45
@@ -550,6 +544,7 @@ func _parking_lot() -> void:
 	apron.size = Vector2(204.,194.)
 	_water = _weather("water",true)
 	_water.render_priority = -9
+	Apron.contact(_water)
 	_flood = _add(apron, "High water", _water, Vector3(.0,-.42,-14.))
 
 func _vehicle() -> void:
