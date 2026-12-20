@@ -228,6 +228,7 @@ func _message(key: String) -> void:
     _clip(message.scene)
 
 func _reevaluate() -> void:
+    _update_camp_approach()
     var changed := []
     for id in state.active:
         var now := _future(id)
@@ -298,6 +299,12 @@ func tick(delta: float) -> void:
         for order in state.orders.values():
             if order.eta > time and order.eta < next:
                 next = order.eta
+        # A unit can clear a scene at a fraction of a second. Its status
+        # display must agree with the command validation and with a reload.
+        for duty in state.units.values():
+            if time < duty.until and duty.until <= next:
+                _second = -1
+                break
         time = next
         _advance_schedule()
     if int(time) != _second:
@@ -429,12 +436,17 @@ func _town() -> Dictionary:
     if _flag("shelter_empty") and _flag("bus_saved"):
         cal = "Mountain Hwy"
     var routes := {"Quarry":"closed", "Cider":"collapsed", "Ridge":"open", "catwalk":"foot only"}
-    if _flag("ridge_wet") or state.panel.gate == 1:
+    var crest: bool = "release" in state.active or "slope" in state.active
+    if _flag("ridge_wet") or (crest and state.panel.gate == 1):
         routes.Ridge = "flooded"
     elif time < 2520 and _flag("bus_saved"):
         routes.Ridge = "blocked"
-    routes["Spur"] = "closed" if state.panel.gate == 2 or _flag("train") else "open"
+    var track_blocked: bool = _flag("train") or state.results.get("spur") == "lost"
+    routes["Spur"] = "closed" if track_blocked else "open"
+    if _flag("mill_wet") or (crest and state.panel.gate == 2):
+        routes.Spur = "flooded"
     routes["Ford"] = "flooded"
+    routes["Fir Bend"] = "flooded" if _flag("camp_wet") or (crest and state.panel.gate == 3) else "open"
     var future := {}
     for id in state.active:
         future[id] = {"deadline": _deadline(id), "scene": state.records[id]}
@@ -442,7 +454,11 @@ func _town() -> Dictionary:
     for unit in UNITS:
         avail[unit] = _free(unit)
     var casualties: Dictionary = state.people.duplicate()
-    casualties.merge({"bus":state.bus_result, "Amos":state.medic_result, "Tess":state.relay_result})
+    casualties.merge({"bus":state.bus_result, "Cal":state.bus_result, "children":state.bus_result,
+        "Amos":state.medic_result, "Tess":state.relay_result})
+    var wren := "Pine Rest" if _flag("wren_found") else "missing"
+    if _flag("child_home"):
+        wren = "Mountain Hwy" if _flag("shelter_empty") else "Grange"
     return {
         "weather": rain, "flood_m": state.water, "bridge_integrity": 0.0,
         "power": power, "tower": _flag("beacon_upper"), "local_line": true,
@@ -452,7 +468,9 @@ func _town() -> Dictionary:
         "responders": {"Vega":_field_location("police"), "Lenora":_field_location("medic"), "Fire 2":_field_location("fire")},
         "available":avail,
         "civilians": {"children":cal,"Cal":cal,"Amos":"Pine Rest","Tess":"Fire 2" if _flag("tess_alive") else "Exchange",
-            "Wren":"Pine Rest" if _flag("wren_found") else "missing", "Bea":"East Ridge", "June":"Dam"},
+            "Wren":wren, "Bea":"East Ridge", "June":"Dam", "Nita":"East Ridge" if _flag("camp_clear") else "Fir Bend",
+            "Sol":"Packing office" if _flag("word_delivered") else "Packing shed",
+            "Mari":"West Bench" if _flag("booth_safe") else "West lot"},
         "survival":casualties, "timeline":future, "decisions":state.choices.duplicate(true), "trust":state.trust.duplicate()
     }
 
@@ -575,9 +593,27 @@ func _delivery_available() -> bool:
 
 func _travel(route: Dictionary) -> float:
     var duration: float = route.get("eta",0.0)
-    if route.has("wet_penalty") and (_flag("camp_wet") or ("release" in state.active and state.panel.gate == 3)):
-        duration += route.wet_penalty
+    if route.has("wet_penalty"):
+        var predicted: bool = "release" in state.active and (state.panel.gate == 3 or not _solved("release"))
+        if _flag("camp_wet") or predicted:
+            duration += route.wet_penalty
     return duration
+
+func _update_camp_approach() -> void:
+    # Fir Bend is dispatched before the first crest commits. SOUTH or a
+    # missed release slows the engine, even when the driver has left already.
+    if "camp" not in state.active or not state.orders.has("camp"):
+        return
+    var job: Dictionary = state.orders.camp
+    for route in book.camp.choices:
+        if route.id != job.id or not route.has("wet_penalty"):
+            continue
+        var arrival: float = job.at + _travel(route)
+        if arrival != job.eta:
+            job.eta = arrival
+            state.units[job.unit].until = arrival + route.busy
+            _log("Fire 2   /   revised Fir Bend ETA " + _clock(arrival,true))
+        return
 
 func _offers(via: String) -> Dictionary:
     var menu := {}
