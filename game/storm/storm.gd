@@ -53,6 +53,7 @@ var _glass: ShaderMaterial
 var _side_glass: ShaderMaterial
 var _panes: Array[Pane] = []
 var _reflections := true
+var _reflection_quality := 0
 var _update_glass := true
 var _room_lamp := true
 var _next_pane := 0
@@ -693,6 +694,7 @@ func sync(state: Dictionary) -> void:
 	if _window_reserved:
 		_watched = .0
 	_reflections = state.get("reflections",true)
+	_reflection_quality = clampi(int(state.get("reflection_quality",0)),0,1)
 	_update_glass = _watching or state.get("title",false)
 	_room_lamp = state.get("lamp",true)
 	_quiet = bool(state.get("silence",false))
@@ -861,10 +863,10 @@ func _refresh_windows(delta: float) -> void:
 		var lighting := _reflected_lights+2.*_electricity+(4. if _room_lamp else .0)
 		# At most one mirror update per frame, even when facing the corner.
 		var first := _next_pane
-		var changed := _panes[first].tick(camera,delta,_reflections,lighting,false)
+		var changed := _panes[first].tick(camera,delta,_reflections,lighting,false,_reflection_quality)
 		if changed:
 			_next_pane = 1-first
-		_panes[1-first].tick(camera,delta,_reflections,lighting,changed)
+		_panes[1-first].tick(camera,delta,_reflections,lighting,changed,_reflection_quality)
 
 func _process(delta: float) -> void:
 	_age += delta

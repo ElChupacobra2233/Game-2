@@ -17,6 +17,7 @@ var _dirty := true
 var active := false
 var in_frame := false
 var captures := 0
+var quality := 0
 var _last_light := -1.
 
 func _init(host: Node3D, surface: MeshInstance3D, span: float) -> void:
@@ -31,7 +32,7 @@ func _init(host: Node3D, surface: MeshInstance3D, span: float) -> void:
 		return
 	view = SubViewport.new()
 	view.name = "Return on " + surface.name
-	view.size = Vector2i(roundi(96.*width/height),96)
+	_set_resolution(0)
 	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	view.canvas_cull_mask = 0
 	view.gui_disable_input = true
@@ -48,6 +49,20 @@ func _init(host: Node3D, surface: MeshInstance3D, span: float) -> void:
 	lens.current = true
 	view.add_child(lens)
 	glass.set_shader_parameter("room",view.get_texture())
+
+## Only grow a visible return. A disabled or hidden pane neither allocates
+## the larger target nor renders a stale corner of the station. Preserve
+## the angular mesh budget when doubling linear resolution.
+func _set_resolution(mode: int) -> void:
+	quality = clampi(mode,0,1)
+	if view:
+		view.size = target_size(quality)
+		view.mesh_lod_threshold = 2. if quality==1 else 1.
+	_dirty = true
+
+func target_size(mode: int) -> Vector2i:
+	var rows := 192 if mode>=1 else 96
+	return Vector2i(roundi(rows*width/height),rows)
 
 func _seen(cam: Camera3D) -> bool:
 	var p := cam.global_position
@@ -72,10 +87,12 @@ func _seen(cam: Camera3D) -> bool:
 			return false
 	return true
 
-func tick(cam: Camera3D, delta: float, mirrors: bool, room_light: float, busy: bool) -> bool:
+func tick(cam: Camera3D, delta: float, mirrors: bool, room_light: float, busy: bool, detail := 0) -> bool:
 	if not view:
 		return false
 	if not mirrors or not cam:
+		if quality==1:
+			_set_resolution(0)
 		if active:
 			glass.set_shader_parameter("reflection",false)
 			active = false
@@ -84,10 +101,14 @@ func tick(cam: Camera3D, delta: float, mirrors: bool, room_light: float, busy: b
 	_timer += delta
 	if busy or not in_frame:
 		return false
+	if quality!=detail:
+		_set_resolution(detail)
 	var p := cam.global_position
 	var movement := eye.distance_squared_to(p)
+	var refresh := .142 if quality==1 else .218
+	var step2 := .0009 if quality==1 else .0036
 	if not _dirty and _last_light == room_light and movement < .36 and (
-			_timer < .218 or movement < .0036):
+			_timer < refresh or movement < step2):
 		return false
 	_dirty = false
 	_last_light = room_light

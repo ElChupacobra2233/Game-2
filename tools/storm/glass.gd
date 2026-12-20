@@ -8,6 +8,8 @@ extends SceneTree
 ## culling. Use --disable-render-loop --resolution 640x360 for this check.
 ## "sighting" frames the unannounced lightning figure from the chair, floor
 ## and inspection lens. "force" supports sparse shots with --disable-render-loop.
+## "profile" measures the same short tracking shot in all three reflection
+## modes. Use --disable-render-loop and optionally "deep" for 120 samples.
 ## Add "msaa" after the output path to enable 2x sample smoothing.
 
 var camera := Camera3D.new()
@@ -57,6 +59,10 @@ func _run() -> void:
 	camera.current = true
 	state.reflections = not "off" in args
 	_sync()
+	if "profile" in args:
+		await _profile()
+		quit(failed)
+		return
 	if "frustum" in args:
 		await _frustum()
 		quit(failed)
@@ -388,3 +394,93 @@ func _frustum() -> void:
 			push_error("Frame mismatch in "+pose[0])
 			failed = 1
 		print("Storm ",pose[0]," / saved draws ",spared," / saved triangles ",fewer," / identical ",same)
+
+func _profile() -> void:
+	# Force a synchronized read after each frame. These timings intentionally
+	# include readback and exclude interaction, audio and post processing.
+	weather.set_process(false)
+	state.seat_blend = 1.
+	state.rain = 1.
+	camera.rotation = Vector3(-.061,.0,.0)
+	camera.fov = 44.5
+	var width := root.size.x
+	var frames := 120 if "deep" in args else 6
+	var north = weather._panes[0]
+	print("Storm motion / ",root.size," / ",RenderingServer.get_video_adapter_name(),
+			" / ",frames," synchronized frames per mode")
+	for mode in [-1,0,1]:
+		var label: String = ["off","standard","high"][mode+1]
+		state.reflections = mode>=0
+		state.reflection_quality = maxi(0,mode)
+		state.watching = true
+		camera.position = Vector3(.49,1.015,1.085)
+		_sync()
+		for warm in range(3):
+			# Arrive on the start mark on the last warm-up, with both
+			# presets on the same capture clock for the tracking shot.
+			if warm == 2:
+				camera.position.x = -.21
+			await process_frame
+			weather._refresh_windows(1./12.)
+			RenderingServer.force_draw(false,.0)
+		var count := _captures()
+		var start := Time.get_ticks_usec()
+		var draws := .0
+		var mirror_draws := .0
+		var elapsed := .0
+		var samples: Array[float] = []
+		var img: Image
+		for k in range(frames):
+			await process_frame
+			var frame := k%12
+			camera.position.x = -.21+.07*(frame+1 if frame<6 else 11-frame)
+			var before := _captures()
+			start = Time.get_ticks_usec()
+			weather._refresh_windows(1./12.)
+			RenderingServer.force_draw(false,.0)
+			img = root.get_texture().get_image()
+			var ms := (Time.get_ticks_usec()-start)*.001
+			elapsed += ms
+			samples.append(ms)
+			var n := _captures()-before
+			if n>1 or (mode<0 and n>0):
+				push_error("Reflection budget exceeded in "+label)
+				failed = 1
+			if n==1:
+				mirror_draws += north.view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,
+						Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+			draws += root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+		var captures := _captures()-count
+		if not img or img.get_width()!=width or img.save_png(output.path_join(label+".png"))!=OK:
+			push_error("Missing profile frame "+label)
+			failed = 1
+		if mode>=0:
+			var pane: Image = north.view.get_texture().get_image()
+			if pane.get_size()!=north.target_size(mode) or pane.save_png(output.path_join(label+"_return.png"))!=OK:
+				push_error("Missing reflected frame "+label)
+				failed = 1
+			if captures<1 or captures>=frames or not north.active or north.lens.cull_mask!=1:
+				push_error("Stale or unbounded reflection in "+label)
+				failed = 1
+		samples.sort()
+		print("Storm ",label," / visible draws %.1f / pane %.1f per frame" % [draws/frames,mirror_draws/frames],
+				" / ",captures," updates / %.1f ms avg / %.1f ms median" %
+				[elapsed/frames,samples[frames>>1]]," / ",north.view.size,
+				" / engine static %.1f MiB" % (OS.get_static_memory_usage()/1048576.))
+		if frames>=100:
+			var slow := .0
+			var n := maxi(1,roundi(.01*frames))
+			for j in range(n):
+				slow += samples[frames-j-1]
+			print("Storm ",label," / synchronized 1%% low %.2f fps" % (1000.*n/slow))
+		# Held view, looking away, and overlay should never spend a camera.
+		for check in ["held","away","overlay"]:
+			camera.rotation.y = PI if check=="away" else .0
+			state.watching = check!="overlay"
+			if check!="held":
+				camera.position.x += .11
+			_sync()
+			weather._refresh_windows(.25)
+			if _captures()!=count+captures:
+				push_error("Unexpected refresh in "+check)
+				failed = 1

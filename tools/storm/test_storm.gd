@@ -117,6 +117,7 @@ func _test() -> void:
 	_check_carrier_routes(weather)
 	_check_views(weather,cam)
 	_check_valley(weather,cam)
+	_check_quality(weather)
 	print("Storm regression: ", failed, " failure(s).")
 	quit(failed)
 
@@ -539,3 +540,17 @@ func _check_valley(weather: Node3D, cam: Camera3D) -> void:
 	_check(weather.approach_clear(),"Window stayed blocked after the thunder")
 	weather.strike()
 	_check(weather.thunder_origin()!=origin,"Different strike shared an audio source")
+
+func _check_quality(weather: Node3D) -> void:
+	for pane in weather._panes:
+		_check(pane.target_size(0).y==96 and pane.target_size(1).y==192,"Reflection size changed")
+		var width: float = pane.width/pane.height
+		for mode in [0,1]:
+			var size: Vector2i = pane.target_size(mode)
+			_check(absf(float(size.x)/size.y-width)<.006,"Reflection stretched the room")
+	for sample in [[true,1,1],[false,0,0],[true,8,1],[true,false,0],[true,-1,0]]:
+		weather.sync({"reflections":sample[0],"reflection_quality":sample[1]})
+		_check(weather._reflections==sample[0] and weather._reflection_quality==sample[2],
+				"Reflection settings were coupled or invalid")
+	weather.sync({})
+	_check(weather._reflection_quality==0,"An older profile forced high-resolution reflections")
