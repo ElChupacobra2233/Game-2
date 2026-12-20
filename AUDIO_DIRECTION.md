@@ -96,6 +96,9 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 | `cal_early_1` | `jacket_prechannel.wav` | Reassure the boy while reporting to dispatch. Let the smile come through on “jacket.” |
 | `bus_present_0` | `wheel_prechannel.wav` | Ask Mercer to hang on in one breath. Turn away from the handset and rub the rim of the wheel. |
 | `bus_present_1` | `route_prechannel.wav` | Count nine. Come back to the line to ask about the route. Keep the final consonant of “change” audible over the idle motor. |
+| `cross_cider_0` | `crossing_prechannel.wav` | Recognize Cider from the tracks. Give “road” a lift and wait for an answer before turning. |
+| `bus_warn_0` | `climb_prechannel.wav` | Repeat “Cider” lower. Take the turn wide, then remember to tell traffic about the climb. |
+| `cal_ridge_0` | `question_prechannel.wav` | Give the unit number quietly. Listen for the reason dispatch called back. |
 | `bus_river_1` | `panic_prechannel.wav` | Let the two mentions of the bridge rise at different rates. Keep the L in “whole” clear of the next word. The final cry runs into the glass. Keep all 110,869 samples, the same duration as the first trailer. |
 | `bus_river_2` | `passenger_prechannel.wav` | Two close breaths frame a distant child saying “I can’t get up!” at 0.81 s. Keep her words captioned as part of the glass cue, even with dialogue off. |
 | `bus_river_3` | `effort_prechannel.wav` | Keep “Seven to dispatch” distinct above the water. Give “please” one sustained effort. Ease the vowel peak while keeping the P and the final consonant audible over the water. The release of the T in “can’t” comes from a separate take by the same synthetic Cal. Rush through “get” and lean into the door. `tools/audio/passenger.py` adds the latch and its two surrounding sound beds. |
@@ -119,9 +122,15 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 | `c5_sign_0_0` | `label_prechannel.wav` | Remember the boy who asked about the rabbit. Tell dispatch about his tag as a small favor, with a pause before “Said he had room.” |
 | `c6_slope_danger_1` to `_3` | `bank`, `clear`, `south` | June calls over the spillway. Count six lights. Take a breath before asking for a clear route. Drop the level on “again.” |
 
+### Speaker and caption QA
+
+With default levels, the live desk played all three revised bus cues before the window warning. The open red line also carried the warning. On a separate door run, the knock alert followed the warning by three simulation seconds. The chair caption survived with speech subtitles off. With them on, the speaker label moved from the door to the desk.
+
+Folding the mixer capture to mono cost at most 0.1 dB on speech and 0.6 dB on the chair. In a 380–3650 Hz speaker simulation the measured speech sections averaged at least 19 dB above the other sounds in each section. The chair cleared the background by 15.9 dB. These are Godot capture measurements. Physical laptop speakers and phones still need a listening pass. `test_signals.py` checks the encoded speech in this frequency band. `test_encounter.gd` checks mono cancellation in the live mix.
+
 ### Human pickup priorities
 
-Cast Cal first. The two consecutive readings of “Cider” still have a similar attack, and his unit number sometimes starts a fresh sentence when it should answer the person on the other end. Have another reader play dispatch. Record the scene straight through before cutting individual files. Keep one actor across the school pickup, the emergency, the detour and the later calls.
+Cast Cal first. The revised readings of “Cider” distinguish the question from the turn. His repeated unit number can still sound rehearsed, the plea rises evenly, and Kit’s checklist sometimes falls on a regular beat. Have another reader play dispatch. Record the scene straight through before cutting individual files. Keep one actor across the school pickup, the emergency, the detour and the later calls.
 
 | Session | What to listen for |
 | --- | --- |

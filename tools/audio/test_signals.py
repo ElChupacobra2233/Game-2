@@ -271,8 +271,33 @@ def rear_latch():
     print(f"PASSENGER QA  Both impacts line up, callback {gain:.1f} dB below first call")
 
 
+def small_speaker():
+    # Check a restricted passband before spatialization. test_encounter.gd
+    # checks the actual stereo mix for cancellation when folded to mono.
+    sos = signal.butter(3, [380., 3650.], "bandpass", fs=SR, output="sos")
+
+    def level(key, start=0., end=None):
+        x = read("vo/" + key)
+        speech = x[round(start*SR):None if end is None else round(end*SR)]
+        filtered = signal.sosfilt(sos, speech)
+        db = 20*np.log10(max(1.e-9, filtered.std()))
+        assert db > -30., f"Lost speech band in {key} at {start}s"
+        return db
+
+    cal = [level(key) for key in ("cross_cider_0", "bus_warn_0", "cal_ridge_0",
+                                  "bus_saved_0", "bus_saved_1", "bus_saved_2")]
+    window = [level("window_warning_0", .19, 1.84), level("window_warning_0", 2.17, 4.06)]
+    visitor = [level("behind_0", .21, 1.25), level("behind_0", 2.55, 3.96)]
+    assert np.ptp(cal) < 4., "Driver level jumps between phone and revised recording"
+    assert cal[-1] - min(window) < 9., "Whisper disappears after the driver's report"
+    assert np.ptp(visitor) < 6., "One half of the visitor's reply disappears"
+    quietest = min(window + visitor + [level("self_0")])
+    print(f"SPEAKER QA  380–3650 Hz, driver spread {np.ptp(cal):.1f} dB, quietest voice {quietest:.1f} dBFS")
+
+
 def demo():
     rear_latch()
+    small_speaker()
     seated()
     survey()
     equipment()
