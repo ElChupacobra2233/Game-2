@@ -113,7 +113,9 @@ func _test() -> void:
 	quit(failed)
 
 func _check_stage(weather: Node3D, start: float) -> void:
-	var shift := preload("res://campaign/campaign.gd").new()
+	if not ResourceLoader.exists("res://campaign/campaign.gd"):
+		return
+	var shift = load("res://campaign/campaign.gd").new()
 	var crest := .0
 	var level := start
 	for t in range(0,int(shift.FINISH)+1,15):

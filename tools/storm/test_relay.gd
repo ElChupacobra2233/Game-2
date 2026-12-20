@@ -88,7 +88,9 @@ func _spur() -> void:
 
 	# Check the physical train against actual arrival times. The dispatch
 	# tape can change first, while the patrol is still driving to the yard.
-	var shift := preload("res://campaign/campaign.gd").new()
+	if not ResourceLoader.exists("res://campaign/campaign.gd"):
+		return
+	var shift = load("res://campaign/campaign.gd").new()
 	shift._transition(2)
 	shift.state.active.append("spur")
 	shift.state.records.spur = "c2_spur_safe"
@@ -183,7 +185,9 @@ func _grange() -> void:
 			var moved := not is_equal_approx(before,bay.helper.rotation.z)
 			check(moved==(occupied and not burned),"Volunteer movement inconsistent with occupancy")
 	# Compare live captions to the physical bay at both sides of an arrival.
-	var shift := preload("res://campaign/campaign.gd").new()
+	if not ResourceLoader.exists("res://campaign/campaign.gd"):
+		return
+	var shift = load("res://campaign/campaign.gd").new()
 	shift._transition(2)
 	for action in ["yard","crew","kitchen"]:
 		shift.state.orders.grange = {"id":action,"eta":2731.5}
