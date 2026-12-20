@@ -414,8 +414,8 @@ def transport_key(x,j):
     # Record is locked out on the dispatch copy. The other five symbols
     # are cut into the caps so that the marks follow the moving key.
     keys = ['Record','Back','Forward','Play','Stop','Pause']
-    coating=[('a43d21','Enamel'),grease,grease,('aea384','Enamel'),grease,grease][j]
-    ink=('ded3b7','Ink')
+    coating=[('a43d21','Enamel'),grease,grease,('898775','Enamel'),grease,grease][j]
+    ink=('aaa892','Ink')
     moving = j in [1,3,4]
     hinge = node('Kit'+keys[j],(x,.037,.051)) if moving else contextlib.nullcontext()
     block((x,.0325,.074),(.030,.003,.052),shoe)
@@ -496,11 +496,11 @@ def vcr():
                 cylinder((xx,.0387,-.018),.015,.0014,('332b25','Rubber'),.0005,sides=36)
                 cylinder((xx,.03935,-.018),.01322,.001,('8b7757','Metal'),.00035,sides=32)
                 with node('Takeup' if xx>0 else 'Supply',(xx,.039,-.018)):
-                    cylinder((xx,.03995,-.018),.012,.0028,cream,.0006,sides=32)
+                    cylinder((xx,.03995,-.018),.012,.0028,'b4a589',.0006,sides=32)
                     cylinder((xx,.041,-.018),.009,.002,grease,.0005,sides=24)
                     for a in np.arange(6)*pi/3:
                         with frame((xx,.0425,-.018),rot_y(a)):
-                            solid((0,0,.00843),(.0033,.0024,.005),paper,.00057,.00073,segments=2)
+                            solid((0,0,.00843),(.0033,.0024,.005),('bbb19b','Ink'),.00057,.00073,segments=2)
                     # A factory witness mark and two imbalanced pips reveal spin.
                     with frame((xx,.04158,-.018),rot_y(.37 if xx<0 else 1.)):
                         block((0,.00012,.01056),(.004,.00042,.0028),('97382a','Enamel'))
