@@ -1,8 +1,9 @@
-// Shared by the indexed tube and its soft contact ribbon. The flexible
-// section of the lead begins 94 mm to the left of the set's centre.
+// The flexible section of each lead starts at the tip of the strain
+// relief. The tube and the soft contact ribbon share that socket.
 uniform sampler2D path_table : filter_linear, repeat_disable;
 uniform vec3 plug;
 uniform vec3 jack;
+uniform vec3 entry;
 uniform vec3 rim;
 uniform vec3 return_pin;
 uniform vec3 outlet;
@@ -25,8 +26,7 @@ vec3 line_at(float t) {
 	float u = clamp(t,0.,1.)*1023.;
 	ivec2 index = ivec2(min(int(u),1022),red?0:3);
 	vec3 local = mix(station_at(index),station_at(index+ivec2(1,0)),u-float(index.x));
-	vec3 start = vec3(-.094,.021,red?.066:.046);
-	return jack+align*(local-start);
+	return jack+align*(local-entry);
 }
 
 vec3 pull(float t, vec3 baseline) {
@@ -47,7 +47,7 @@ vec3 pull(float t, vec3 baseline) {
 	if (red) { collar += left*.064*f*f-vec3(0.,.173,0.)*f*f*f; }
 	p = mix(p,plug+collar,smoothstep(.60,.774,t)*smoothstep(.19,.81,lift));
 	float support = (1.-smoothstep(.525,.577,abs(p.z)))*(1.-smoothstep(1.33,1.375,abs(p.x)));
-	float rest = red ? .77145 : .76931;
+	float rest = red ? .77286 : .76931;
 	// The final path to the socket is allowed to leave the desk.
 	p.y += max(0.,rest-p.y)*support*(1.-smoothstep(.88,1.,t));
 	float casing = 1.-smoothstep(.103,.174,abs(p.x-(red?.314:-.697)));
@@ -60,6 +60,18 @@ vec3 pull(float t, vec3 baseline) {
 		p.z += max(0.,.121-d.y)*front*low*(1.-smoothstep(.84,1.,t));
 		float lip = 1.-smoothstep(.081,.124,length(p.xz-rim.xz));
 		p.y += max(0.,rim.y+.024-p.y)*lip*(1.-smoothstep(.962,1.,t));
+	}
+	// On a diagonal pickup the slack can run across the dial.
+	// Bridge the sloped face and both cradle horns, then release at
+	// the far edge. Preserve the stationary portion beside the jack.
+	if (red && t>.045 && t<.995 && p.y<.904) {
+		vec3 local = transpose(align)*(p-jack)+entry;
+		float edge = max(abs(local.x)-.095,abs(local.z-.010)-.120);
+		float touch = (1.-smoothstep(.013,.046,edge))*smoothstep(.0007,.0032,length(p.xz-baseline.xz));
+		touch *= smoothstep(.045,.099,t)*(1.-smoothstep(.943,.995,t));
+		float across = 1.-smoothstep(.053,.092,abs(local.x));
+		float roof = clamp(.106-.471*local.z,.047,.115)+.015+across*.009;
+		p.y += max(.0,roof-local.y)*touch;
 	}
 	return p;
 }

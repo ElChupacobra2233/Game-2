@@ -22,15 +22,16 @@ void fragment() {
 	float crown = smoothstep(.421,.82,COLOR.r);
 	// The second shot of plastic sits only on the upper mould. Never
 	// extrude the neighbouring legend down a tall cap's drafted wall.
-	vec3 plastic = red ? vec3(.761,.686,.557) : vec3(.672,.594,.468);
+	vec3 plastic = red ? vec3(.815,.727,.587) : vec3(.672,.594,.468);
 	vec3 dye = mix(plastic,texture(logos,UV).rgb,pad)*(COLOR.rgb*.77+.23);
 	float soil = smoothstep(.43,.68,polish.r);
 	vec3 tint = mix(vec3(.86,.807,.703),vec3(.995,.978,.967),pad);
-	ALBEDO = dye*tint*(red?.888:.813)*(.785+.301*polish.g-.265*soil);
+	ALBEDO = dye*tint*(red?.859:.813)*(.785+.301*polish.g-.265*soil);
 	float rough = .356+.178*polish.b-.081*crown+.076*soil;
 	ROUGHNESS = rough;
 	SPECULAR = .384;
 	vec3 ray = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
 	vec3 sheen = reflected_station(world,ray,dot(VIEW,NORMAL),.292,lamp,mains);
-	EMISSION = ALBEDO*station_bounce(lamp,mains)*mix(.779,.401,pad)+sheen*(.025+.077*crown);
+	float pickup = red ? mix(1.22,.424,pad) : mix(.779,.401,pad);
+	EMISSION = ALBEDO*station_bounce(lamp,mains)*pickup+sheen*(.025+.077*crown);
 }

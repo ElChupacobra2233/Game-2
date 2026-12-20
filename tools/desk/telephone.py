@@ -8,13 +8,17 @@ from PIL import Image, ImageDraw
 from model import *
 from surface_net import polygonize
 import finishes
+import polish
 
 DIAL = math.atan(.448)
+SCARLET_DIAL = math.atan(.471)
 ORIGIN = (0,.0696,-.0085)
 BASE = ('110e0e','Rubber')
 Y_UP = rot_x(-pi/2)
 X_AX = rot_z(pi/2)
 WHITE = 'ffffff'
+RED_JACK = (-.1045,.0145,.142)
+BEIGE_JACK = (-.094,.021,.046)
 
 def rolled(planes,r,finish):
     """Offset each plane then connect facets, rolled edges and corner fans."""
@@ -109,8 +113,10 @@ def receiver(shell,trim,lead):
     surface(v,n,f,shell)
     for j in [-1,1]:
         with frame((j*.094,.150,0),rot_z(-j*.262)):
-            cylinder((0,-.0021,0),.03734,.0018,trim,.00036,sides=56)
-            cylinder((0,-.0146,0),.0383,.0236,shell,.00398,sides=56,fillets=4,taper=-.005)
+            # Scuffed split ring and the rounded shoulder of the threaded cap.
+            cylinder((0,-.0021,0),.03734,.00157,trim,.00032,sides=56)
+            cylinder((0,-.00286,0),.03782,.00089,shell,.00042,sides=56)
+            cylinder((0,-.0146,0),.0383,.0236,shell,.00344,sides=56,fillets=5,taper=-.005)
             cylinder((0,-.026,0),.0338,.0063,shell,.0026,sides=48)
             cylinder((0,-.0291,0),.0234,.0015,trim,.00046,sides=36)
             cylinder((0,-.0298,0),.0226,.0013,shell,.00046,sides=36)
@@ -135,11 +141,14 @@ def _spline(red):
     # A true pitched helix around a distance-resampled spline. The final turns
     # rise off the desk toward the strain relief on the left earpiece.
     if red:
-        route=[(.164,.011,.402),(.104,.011,.403),(.057,.011,.365),(.077,.011,.312),
-               (.135,.011,.291),(.185,.013,.273),(.205,.034,.253),(.218,.069,.231)]
-        knots=[(-.094,.021,.066)]+[rot_y(.632)@(np.array(k)-[.314,.0,.349]) for k in route]+[(-.138,.079,-.069)]
+        # The front corner boot aims the rubber out past the lip
+        # before it starts to wind. Its final rib seats the first seal.
+        route=[(.104,.0124,.421),(.053,.0124,.381),(.076,.0124,.317),
+               (.135,.0124,.291),(.185,.014,.273),(.205,.034,.253),(.218,.069,.231)]
+        knots=[RED_JACK,(-.113,.01286,.152),(-.119,.01238,.165)]
+        knots+=[rot_y(.632)@(np.array(k)-[.314,.0,.349]) for k in route]+[(-.138,.079,-.069)]
     else:
-        knots=[(-.094,.021,.046),(-.115,.011,.083),(-.163,.011,.097),
+        knots=[BEIGE_JACK,(-.115,.011,.083),(-.163,.011,.097),
                (-.194,.011,.037),(-.163,.011,-.01),(-.155,.024,-.041),
                (-.157,.063,-.058),(-.138,.079,-.069)]
     length=np.r_[0,np.cumsum(np.linalg.norm(np.diff(knots,axis=0),axis=1))]
@@ -147,7 +156,7 @@ def _spline(red):
     points=spline(np.linspace(0,length[-1],800))
     dist=np.r_[0,np.cumsum(np.linalg.norm(np.diff(points,axis=0),axis=1))]
     path=CubicSpline(dist,points,axis=0)
-    turns=round(dist[-1]/.00762)
+    turns=round(dist[-1]/(.00884 if red else .00762))
     t=np.linspace(0,1,turns*16+1)
     p=path(dist[-1]*t)
     tangent=unit(path(dist[-1]*t,1))
@@ -177,11 +186,26 @@ def spring(red,lead):
     phase=(t*turns*2*pi)[:,None]
     amount=np.clip(np.minimum((t-.036)/.077,(.90-t)/.08),0,1)[:,None]
     coil=amount*amount*(3.-2.*amount)
-    p+=.0074*coil*(np.cos(phase)*u+np.sin(phase)*v)
+    p+=(.00848 if red else .0074)*coil*(np.cos(phase)*u+np.sin(phase)*v)
     # Compression where the rubber rests on the laminate.
-    dy=p[:,1]-.00346
-    p[:,1]=.00346+.5*(dy+np.sqrt(dy*dy+.00023**2))
-    rope(p,.00346,lead,10)
+    gauge=.00384 if red else .00346
+    dy=p[:,1]-gauge
+    p[:,1]=gauge+.5*(dy+np.sqrt(dy*dy+.00023**2))
+    rope(p,gauge,lead,10)
+
+def strain_boot(coat,trim):
+    """Five concentric bellows moulded around the cable outlet."""
+    end=np.asarray(RED_JACK)
+    axis=unit(np.array([-.66,-.13,.74]))
+    left=unit(np.cross(axis,[0.,0.,1.]))
+    turn=np.column_stack([left,axis,np.cross(left,axis)])
+    with frame(end,turn):
+        cylinder((0,-.0195,0),.0088,.008,trim,.0014,sides=24)
+        cylinder((0,-.0172,0),.0081,.0046,coat,.00078,sides=24)
+        cylinder((0,-.0077,0),.0052,.0173,coat,.00071,sides=20,taper=-.164)
+        for i in range(5):
+            radius=.00712-i*.000479
+            cylinder((0,-.0137+.00296*i,.0),radius,.00196,coat,.00076,sides=22)
 
 def phone(kind,x,z,yaw,dial,indicator,legend):
     red=kind=='Red'
@@ -192,13 +216,26 @@ def phone(kind,x,z,yaw,dial,indicator,legend):
         with node(kind+'Body'):
             for i in [-1,1]:
                 for j in [-1,1]:
-                    cylinder((i*.070,.0035,j*.084),.0095,.0068,BASE,.0011,sides=15)
-            solid((0,.008,.0),(.181,.01,.212),BASE,.0024,.013,segments=6)
-            solid((0,.0207,-.003),(.185,.021,.215),shell,.0046,.011,segments=7,fillets=4)
-            rolled([(0,-1,0,-.010),(0,1,0,.098),
-                    (1,.197,.0,.094),(-1,.197,.0,.094),
-                    (0,.148,1,.111),(0,.396,-1,.060),
-                    (0,1,.448,.0896)],.0055,shell)
+                    z=j*.084+(.024 if red and j>0 else 0.)
+                    cylinder((i*.070,.0035,z),.0095,.0068,BASE,.0011,sides=15)
+            if red:
+                # A longer skirt supports the raised four-row keypad.
+                # Keep the rear face and fork anchored under the receiver.
+                solid((0,.008,.0115),(.186,.01,.236),BASE,.0024,.013,segments=6)
+                solid((0,.0184,.010),(.19,.0174,.241),shell,.0046,.011,segments=7,fillets=4)
+                rolled([(0,-1,0,-.010),(0,1,0,.098),
+                        (1,.216,.0,.096),(-1,.216,.0,.096),
+                        (0,.148,1,.136),(0,.396,-1,.060),
+                        (0,1,.471,.0896)],.0064,shell)
+                solid((0,.029,-.064),(.18,.042,.073),shell,.007,.010,segments=5,taper=-.037)
+                solid((0,.095,-.053),(.073,.013,.048),shell,.0045,.006,segments=6,fillets=4)
+            else:
+                solid((0,.008,.0),(.181,.01,.212),BASE,.0024,.013,segments=6)
+                solid((0,.0207,-.003),(.185,.021,.215),shell,.0046,.011,segments=7,fillets=4)
+                rolled([(0,-1,0,-.010),(0,1,0,.098),
+                        (1,.197,.0,.094),(-1,.197,.0,.094),
+                        (0,.148,1,.111),(0,.396,-1,.060),
+                        (0,1,.448,.0896)],.0055,shell)
             solid((0,.058,-.061),(.111,.078,.092),shell,.007,.011,segments=6,fillets=4,taper=-.019)
             for j in [-1,1]:
                 solid((j*.077,.035,-.068),(.029,.022,.066),shell,.005,.008)
@@ -209,29 +246,35 @@ def phone(kind,x,z,yaw,dial,indicator,legend):
                 # plungers return by spring when the receiver clears the hook.
                 cylinder((j*.045,.099,-.069),.0065,.0066,trim,.001,sides=22)
                 cylinder((j*.045,.102,-.069),.0055,.0016,BASE,.0005,sides=22)
-                cylinder((j*.026,.098,-.069),.0034,.0017,('76684e','Metal'),.00036,sides=12)
-                solid((j*.026,.09894,-.069),(.0046,.00045,.00074),BASE,.00012,rot=rot_y(.65*j))
+                cover=.1016 if red else .098
+                cylinder((j*.026,cover,-.069),.0034,.0017,('76684e','Metal'),.00036,sides=12)
+                solid((j*.026,cover+.00094,-.069),(.0046,.00045,.00074),BASE,.00012,rot=rot_y(.65*j))
             with node(kind+'Hook',(0,.099,-.069),kind+'Body'):
                 for j in [-1,1]:
                     cylinder((j*.045,.095,-.069),.0037,.0195,('888576','Chrome'),.00055,sides=20)
                     cylinder((j*.045,.104,-.069),.0045,.0055,('cec3a9','Chrome'),.0012,sides=24)
                     cylinder((j*.045,.1066,-.069),.0029,.0007,('9e9278','Enamel'),.00029,sides=20)
-            with frame(ORIGIN,rot_x(DIAL)):
+            with frame(ORIGIN,rot_x(SCARLET_DIAL if red else DIAL)):
                 if red:
-                    finishes.keyface((0,.0218,.043),(.146,.0019,.123),"RedBed",.008,(0.,.053))
-                    round_seam(np.array([0.,.0226,.043]),.147,.124,.008,.00052,trim)
+                    # A polished raised return sits inside the fine dark gasket.
+                    finishes.keyface((0,.021125,.058),(.148,.00325,.149),"RedBed",.008,(0.,.0695))
+                    round_seam(np.array([0.,.02242,.058]),.148,.149,.008,.00031,trim)
+                    round_seam(np.array([0.,.02256,.058]),.1444,.1454,.0069,.00056,shell)
                     for i,digit in enumerate("123456789*0#"):
                         xx=(i%3-1)*.024
-                        zz=(i//3-1.5)*.023+.053
+                        zz=(i//3-1.5)*.0242+.0695
                         solid((xx,.02296,zz),(.0198,.0021,.0193),trim,.00056,.0017)
                         from printshop import uv
                         age=.942+.031*math.sin(i*7.11)
-                        finishes.cap((xx,.0285,zz),.01845,.0181,.0119,"RedKeys",uv["keyr"+digit],
+                        finishes.cap((xx,.02793,zz),.01845,.0181,.01082,"RedKeys",uv["keyr"+digit],
                                      [age,age*.972,age*.92],radius=.00152,taper=.063,dish=.00028)
                 else:
                     dial(yaw,trim)
                 indicator((.062,.024,-.007),.0033,kind+'Ring',I)
-            cylinder((-.09,.021,.066 if red else .046),.0053,.012,trim,.001,X_AX,sides=14)
+            if red:
+                strain_boot(lead,trim)
+            else:
+                cylinder((-.09,.021,.046),.0053,.012,trim,.001,X_AX,sides=14)
             solid((0,.023,-.109),(.021,.016,.012),trim,.002,.002)
             if red:
                 wire=[(.416,.012,.184),(.498,.004,.137),(.588,.004,.106),(.639,.004,.021),(.599,.004,-.171),(.566,.004,-.422),(.557,.004,-.533),(.552,-.077,-.546)]
@@ -251,6 +294,7 @@ def phone(kind,x,z,yaw,dial,indicator,legend):
 
 def lacquer():
     finishes.worn_lacquer()
+    polish.make()
 
 if __name__=='__main__':
     lacquer()

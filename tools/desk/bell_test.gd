@@ -18,6 +18,31 @@ func strikes(id: String, start: float, period: float, delay: float, count: int) 
 	var phone: Dictionary = desk._phones[id]
 	var state := {"hands":true,"sway":1.,"ringing":id,"reduced_flashes":false}
 	desk.sync(state)
+	# Both leads are regenerated from the same winding at lift-off.
+	var turns: int = int(phone.lead.material.get_shader_parameter("turns"))
+	var cable: Mesh = phone.cord.mesh
+	var sides: int = phone.lead.SIDES
+	check(cable.surface_get_array_len(0)==(turns*16+1)*sides,id+" resting and raised turns agree")
+	var tube: Mesh = phone.lead.mesh
+	var winding: PackedVector2Array = tube.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+	var base: PackedVector2Array = tube.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	check(winding[0].x==.0 and winding[-1].x==1.,id+" tips retain their angle")
+	var pitch := .0
+	var ordered := true
+	for i in range(sides,base.size(),sides):
+		var before := base[i].x-base[i-sides].x
+		var after := winding[i].x-winding[i-sides].x
+		ordered = ordered and before>.0 and after>.0 and winding[i].y>.0
+		pitch = maxf(pitch,maxf(before,after)*turns)
+	check(ordered and pitch<.122,id+" every turn has enough sides in both states")
+	var grip: Mesh = phone.handset.mesh
+	var pressure := .0
+	for surface in grip.get_surface_count():
+		if grip.surface_get_material(surface).resource_name not in ["RedLacquer","IvoryResin"]: continue
+		var uv: PackedVector2Array = grip.surface_get_arrays(surface)[Mesh.ARRAY_TEX_UV]
+		for touch in uv:
+			pressure = maxf(pressure,touch.x*touch.y)
+	check(pressure>.991,id+" handled surface keeps the polished area")
 	var pin: Vector3 = phone.rest*phone.plug
 	desk._process(start)
 	check(phone.handset.transform==phone.rest,id+" steady before impact")
@@ -52,7 +77,7 @@ func strikes(id: String, start: float, period: float, delay: float, count: int) 
 	check(phone.lift==1.,id+" grasped")
 	var contact: ShaderMaterial = phone.lead.shade.material_override
 	check(phone.lead.shade.is_visible_in_tree() and not contact.get_shader_parameter("stowed"),id+" raised cord releases contact")
-	for setting in ["plug","rim","align","return_pin","lift","jack"]:
+	for setting in ["plug","rim","align","return_pin","lift","jack","entry"]:
 		check(phone.lead.material.get_shader_parameter(setting)==contact.get_shader_parameter(setting),id+" shadow follows "+setting)
 	var tail: Vector3 = phone.lead.material.get_shader_parameter("plug")
 	check(phone.handset.to_global(phone.plug).distance_to(tail)<.00001,id+" live lead follows earpiece")

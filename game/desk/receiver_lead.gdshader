@@ -27,19 +27,18 @@ void vertex() {
 	// A suspended length takes some turns off the tightly bunched loops
 	// at both ends. Preserve the pitch and the two fixed endpoints at rest.
 	float taut = smoothstep(.05,.39,length(plug-return_pin))*smoothstep(.0,.65,lift);
-	float travel = mix(t,smoothstep(.398,.845,t),.281*taut);
+	float travel = mix(t,UV2.x,taut);
 	float phase = TAU*turns*travel;
 	vec3 radial = u*cos(phase) + z*sin(phase);
 	vec3 crook = z*cos(phase) - u*sin(phase);
 	float coil = smoothstep(.036,.113,t)*(1.-smoothstep(.82,.90,t));
 	float slack = 1.-smoothstep(.34,1.96,length(plug-jack));
-	float radius = mix(.004,.0074,slack)*coil*(red?1.:.785);
-	float progress = clamp((t-.398)/.447,.0,1.);
-	float rate = mix(1.,6.*progress*(1.-progress)/.447,.281*taut);
+	float radius = mix(.004,red?.00848:.0074,slack)*coil*(red?1.:.785);
+	float rate = mix(1.,UV2.y,taut);
 	vec3 tangent = normalize(forward+.005*rate*TAU*turns*crook*radius+axis*.00001);
 	vec3 around = normalize(cross(tangent,radial));
 	NORMAL = radial*cos(UV.y)+around*sin(UV.y);
-	VERTEX = center+radius*radial+NORMAL*(red?.00346:.00272);
+	VERTEX = center+radius*radial+NORMAL*(red?.00384:.00272);
 	world = VERTEX;
 	// Darken the valleys between adjacent turns, relaxing the contact as
 	// the operator stretches the lead.
@@ -49,11 +48,11 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 coat = red?vec3(.491,.088,.062):vec3(.672,.531,.37);
+	vec3 coat = red?vec3(.473,.104,.083):vec3(.672,.531,.37);
 	vec3 ray = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
 	vec3 highlights = reflected_station(world,ray,dot(VIEW,NORMAL),.742,lamp,mains);
 	ALBEDO = coat*occlusion;
-	EMISSION = ALBEDO*station_bounce(lamp,mains)*(red?1.07:.625)+highlights*occlusion*.744;
+	EMISSION = ALBEDO*station_bounce(lamp,mains)*(red?1.24:.663)+highlights*occlusion*.744;
 	SPECULAR = .568;
 	ROUGHNESS = .249;
 }

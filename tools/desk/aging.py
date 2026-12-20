@@ -72,6 +72,12 @@ def bake():
                    "RedBed","IvoryBed","Iron","Rim"]:
             curve=finishes.bevel_wear(pos,normal,triangles)
             exposure=np.column_stack([1.-.77*factor[:,0],curve,np.clip(1.-factor[:,0],.0,1.)])
+            if node in ("RedSet","BeigeSet") and mat in ("RedLacquer","IvoryResin"):
+                # Repeated use polishes the waist and wipes dust from
+                # the handle. UV is otherwise unused on the casting.
+                across = np.linalg.norm(pos,axis=1)
+                touch = np.clip((.084-across)/.041,0.,1.)
+                uv = np.column_stack([touch*touch*(3.-2.*touch),np.ones(len(pos))])
             items[i]=(pos,normal,exposure,uv,triangles)
             continue
         if mat in ["RedKeys","Keytops","DialPad"]:

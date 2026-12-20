@@ -144,6 +144,7 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 					var resin := ShaderMaterial.new()
 					resin.shader = preload("res://desk/lacquer.gdshader")
 					resin.set_shader_parameter("wear",preload("res://desk/lacquer.png"))
+					resin.set_shader_parameter("polish",preload("res://desk/polish.png"))
 					resin.set_shader_parameter("red",key.begins_with("Red"))
 					resin.set_shader_parameter("lead",key.ends_with("Cable"))
 					resin.set_shader_parameter("computer",key.begins_with("Case"))
@@ -272,11 +273,14 @@ func _phone_hit(id: String, center: Vector3, yaw: float, size: Vector3) -> void:
 	var grip := ConvexPolygonShape3D.new()
 	var footprint := PackedVector3Array()
 	var arch := PackedVector3Array()
+	# Only the scarlet set has the longer, steeper front casting.
+	var front := .131 if id=="red" else .106
+	var span := .095 if id=="red" else .093
 	for sign_x in [-1.,1.]:
 		var side := size*Vector3(sign_x,1.,1.)
 		for pt in [
-			Vector3(.093,.001,-.109), Vector3(.093,.001,.106),
-			Vector3(.093,.031,-.109), Vector3(.093,.031,.106),
+			Vector3(span,.001,-.109), Vector3(span,.001,front),
+			Vector3(span,.031,-.109), Vector3(span,.031,front),
 			Vector3(.085,.047,.105), Vector3(.069,.064,.083),
 			Vector3(.073,.094,.004), Vector3(.057,.101,-.021),
 			Vector3(.054,.101,-.107), Vector3(.086,.051,-.103)
@@ -314,7 +318,7 @@ func _phone(kind: String, side: float) -> void:
 	if side<0.:
 		body.scale = Vector3(.785,.85,.785)
 		fixed_cord.scale = body.scale
-	var jack := body.position + body.basis * cable_yaw * Vector3(-.094,.021,.066 if side>0. else .046)
+	var jack := body.position + body.basis * cable_yaw * ReceiverLead.head(side>0.)
 	var lead := ReceiverLead.new(jack,side,body.basis*cable_yaw)
 	add_child(lead)
 	add_child(lead.shade)

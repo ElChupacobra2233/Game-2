@@ -27,6 +27,7 @@ godot --headless --path game --editor --import
 | `printshop.py` | Paper, legends, keycaps, terminal glyphs and walnut grain |
 | `aging.py` | Bakelite tint and wear |
 | `telephone.py` | Scuffed enamel and the packed centreline and winding direction for both telephone leads |
+| `polish.py` | Cloth fibres, cleaning arcs, oil and fine orange-peel relief in the telephone finish |
 | `finishes.py` | Double-shot keys, button wells, convex wear, stamped vents and the CRT return |
 | `stoneware.py` | Dipped glaze and original cherry illustration |
 | `props.py` | Desk, chrome hook switches, Kit's cassette, VHF plate, controls and hinged guides |
@@ -41,6 +42,8 @@ godot --headless --path game --editor --import
 The lamp and microphone come from `game/fixtures`. `game/duty` supplies the stained oak veneer and paper log. The survey art and annotations live in `game/art`.
 
 The modelling axes are metres, +Y up and +Z facing the operator. The hand authoring field uses millimetres internally. Both receiver leads use a six-row, lossless path texture for the moving rubber and its soft desk contact. The resting meshes use the original spline directly. Keep the data texture uncompressed and out of sRGB conversion. Preserve node and material names when changing a mesh. The runtime uses names to bind animated components, and the two reflected grips use the same right-hand source. Changing the receiver spine also requires updating the contact mould in `grip.py`, plug offset and wrist pose.
+
+The red cord has 48 turns and the beige cord has 44. The red cord enters the front left boot at (-.1045, .0145, .142). Keep that socket aligned with `receiver_lead.gd`. UV2 holds the winding phase and its derivative as the lead rises over the slope. Rebuild `lead_paths.png` and `polish.png` with `telephone.py` before running `props.py`. If the base dimensions change, update `_phone_hit` and the footprint used by `tools/duty/mill.py` to generate `grain.png`. Keep moving cords out of the baked oak shadows.
 
 The VHF guide seats between the VU meter and rear vents. Keep the diagram in `vhf_art.py`, the card in `props.py` and the printed-column targets in `vhf.gd` aligned. At 720p the stowed gooseneck should land between keys 1 and 2. Check mains, battery, keyboard and controller using `vhf_capture.gd`.
 

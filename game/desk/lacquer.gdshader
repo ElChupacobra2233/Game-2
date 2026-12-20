@@ -4,6 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://desk/resin_light.gdshaderinc"
 
 uniform sampler2D wear : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D polish : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool red = true;
 uniform bool lead = false;
 uniform bool computer = false;
@@ -47,14 +48,15 @@ vec3 relief(vec3 n, vec3 point, float height) {
 }
 
 float switch_shadow(vec2 point) {
-	vec2 pitch = red ? vec2(.024,.023) : vec2(.034,.026);
+	vec2 pitch = red ? vec2(.024,.0242) : vec2(.034,.026);
 	vec2 cell = round(point/pitch+vec2(.0,.5))-vec2(.0,.5);
 	vec2 key = point - pitch*clamp(cell,vec2(-1.,-1.5),vec2(1.,1.5));
 	vec2 extent = red ? vec2(.0097,.00945) : vec2(.01495,.01148);
 	vec2 offset = key+vec2(.00104,-.00093);
 	vec2 inner = abs(offset)-extent+vec2(.00132);
 	float d = length(max(inner,vec2(.0)))+min(max(inner.x,inner.y),.0)-.00132;
-	return .639+.361*smoothstep(-.001,.0042,d);
+	if (red) { return .326+.674*smoothstep(-.00053,.0053,d); }
+	return .597+.403*smoothstep(-.001,.0042,d);
 }
 
 // The reflected window and work light fade where the pads touch the handle.
@@ -76,24 +78,50 @@ float coverage(vec3 point) {
 
 void fragment(){
 	vec4 finish = texture(wear,p.xy)*wt.z+texture(wear,p.xz)*wt.y+texture(wear,p.zy)*wt.x;
+	bool enamel = !(iron || computer || lead);
+	bool grip = enamel && UV.y>.99;
+	float worn = grip ? UV.x : .0;
+	// A cloth runs obliquely across the receiver, so short threads can
+	// continue from the bezel over its rounded edge. Sample in local
+	// coordinates. The film rides with the telephone during pickup.
+	vec2 cloth = vec2(p.x+.569*p.y,p.z-.611*p.y)*1.1085;
+	vec4 marks = enamel ? texture(polish,cloth) : vec4(.0,.0,.4,.55);
 	float foot = 1.-smoothstep(.765,.806,world.y);
 	float curve = COLOR.g;
+	if (bed) {
+		// The broad cap is triangulated from the return. Interpolating
+		// the bevel from its outside vertices alone would polish the
+		// whole plate, even at the centre of a protected key well.
+		vec2 span = red ? vec2(.066,.0665) : vec2(.0625,.0615);
+		vec2 point = UV+vec2(.0,red?.0115:.013);
+		float arc = length(max(vec2(.0),abs(point)-span))-(red?.008:.006);
+		curve = mix(.138,curve,smoothstep(-.0036,-.00061,arc));
+	}
 	float recess = 1.-COLOR.b;
 	float contact = COLOR.r;
-	if (bed) { contact *= switch_shadow(UV); }
+	float collar = grip ? smoothstep(.059,.143,-p.y) : .0;
+	contact *= 1.-.15*collar;
+	float well = bed ? switch_shadow(UV) : 1.;
+	contact *= well;
 	// The broad faces show hand oils and long cuts. Primer loss follows
 	// outer edges. The darker, recessed seams retain a film of dirt.
 	float rub_height = 1.-smoothstep(.769,.781,world.y);
 	float chilled = red?.137:.024;
+	float shoe = red && enamel ? .014*foot+.009*rub_height : .0;
 	float exposure = finish.r+.114*curve+(red?.082:.043)*foot+chilled*rub_height;
+	if (enamel) {
+		// Frequent handling burnishes the grip. Oxide appears first
+		// on the exposed lower casting and along the return of a rim.
+		exposure += shoe+.062*curve+marks.g*.142-.104*worn-(red?.039:.0);
+	}
 	float chips = smoothstep(.517,.643,exposure);
 	float rub = smoothstep(.394,.597,exposure);
 	float damage = lead?.0:min(1.,.89*chips+.197*rub);
 	float stain = smoothstep(.458,.639,finish.r+.117*recess);
-	vec3 coat = red?vec3(.518,.096,.071):vec3(.72,.61,.48);
-	vec3 dust = red?vec3(.682,.546,.35):vec3(.217,.144,.082);
+	vec3 coat = red?vec3(.461,.143,.094):vec3(.72,.61,.48);
+	vec3 dust = red?vec3(.548,.426,.302):vec3(.247,.172,.112);
 	if (computer) { coat = brown?vec3(.377,.309,.212):vec3(.557,.471,.351); }
-	if (lead) { coat = red?vec3(.491,.088,.062):vec3(.672,.531,.37); }
+	if (lead) { coat = red?vec3(.473,.104,.083):vec3(.672,.531,.37); }
 	if (iron) {
 		coat = rim?vec3(.373,.325,.252):vec3(.271,.264,.247);
 		dust = vec3(.603,.479,.306);
@@ -111,17 +139,31 @@ void fragment(){
 		shade = clasp*coverage(fingers);
 		contact *= 1.-shade;
 	}
-	ALBEDO = mix(coat,dust,damage)*contact;
-	float base = lead?.157:(red?.109:.181);
+	vec3 up = mat3(INV_VIEW_MATRIX)*NORMAL;
+	float recess_film = 1.+recess*.47+(1.-well)*2.7;
+	float collect = .53+.37*curve+.17*foot;
+	float lint = marks.r*(.303+.377*max(.0,up.y))*recess_film*collect*(1.-.73*worn);
+	float film = clamp(lint*(red?1.29:.907),.0,.649);
+	vec3 residue = red?vec3(.758,.637,.478):vec3(.224,.147,.071);
+	vec3 colour = mix(coat,dust,damage);
+	if (enamel) {
+		// Fine cuts break the lacquer; the deepest reveal their pale lip.
+		colour = mix(colour,residue,clamp(film+.171*marks.g,.0,.739));
+	}
+	ALBEDO = colour*contact;
+	float base = lead?.157:(red?.144:.181);
 	if (computer) { base = brown?.359:.265; }
 	if (iron) { base = rim?.141:.235; }
 	float cradle = (1.-smoothstep(.068,.118,abs(world.x-.316)))*(1.-smoothstep(.32,.379,world.z));
 	cradle *= (1.-smoothstep(.858,.87,world.y))*float(!lead);
 	float rough = base+.204*finish.b+.269*damage+.083*recess-.03*curve;
+	if (enamel) { rough += .235*film+.11*marks.g-.027*worn+.20*(marks.b-.375); }
 	ROUGHNESS = clamp(rough+.33*cradle,.091,.95);
-	SPECULAR = lead?.568:(.51-.44*cradle)*(1.-shade);
+	SPECULAR = lead?.568:mix((red?.421:.51),.07,cradle)*(1.-shade);
 	METALLIC = iron?(rim?.52:.243):.0;
-	vec3 normal = relief(NORMAL,VERTEX,(finish.a-.5)*(lead?.000024:.000179));
+	float height = (finish.a-.5)*(lead?.000024:.000179);
+	if (enamel) { height += (marks.a-.55)*(.000157-.000036*worn); }
+	vec3 normal = relief(NORMAL,VERTEX,height);
 	NORMAL = normal;
 	vec3 ray = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,normal);
 	float gloss = 1.-smoothstep(.19,.59,rough);
@@ -143,6 +185,42 @@ void fragment(){
 		vec3 table = vec3(.072,.042,.028)*(.25+.75*float(lamp))*(1.-upward);
 		return_light += (sky+table)*contact*mix(.65,1.,finish.g);
 		return_light += coat*vec3(.248,.176,.112)*contact*max(.0,dot(to_key,ray))*float(lamp);
+	}
+	if (enamel) {
+		// Both slivers are responses to the station, neither is a
+		// permanent painted stripe. The crease goes dark under a hand.
+		vec3 lamp_dir = normalize(vec3(.485,1.1032,-.149)-world);
+		float direct = max(.0,dot(ray,lamp_dir));
+		float edge = pow(max(.0,1.-dot(VIEW,normal)),2.);
+		float hot = smoothstep(.61,.997,direct);
+		float bright = float(lamp);
+		vec3 bronze = vec3(1.,.714,.433)*bright;
+		vec3 cool = vec3(.026,.048,.061)*float(mains);
+		float grazing = pow(max(.0,1.-dot(VIEW,normal)),.73);
+		float to_lamp = max(.0,dot(up,lamp_dir));
+		vec3 rim_light = (bronze*(.036+.158*hot)*(.37+.63*to_lamp)+cool*grazing)*curve;
+		rim_light += bronze*(.311*hot+.059)*edge;
+		rim_light += bronze*(.115*film+.041*marks.g)*(.51+hot);
+		// A protected gap is dark even when the end cap is polished.
+		float joint = smoothstep(.0,.67,recess);
+		float protected_area = max(joint,.89*(1.-well));
+		return_light += rim_light*contact*(1.-damage*.707)*(1.-.754*shade);
+		highlights *= 1.-.59*protected_area;
+		if (red) {
+			// Warm reflected oak below the handle. Leave the cooler
+			// window reflection along the top of the shell.
+			float down = 1.-smoothstep(.054,.58,up.y);
+			float rim_hit = pow(max(.0,dot(ray,normalize(vec3(.486,1.122,-.101)-world))),26.);
+			highlights *= vec3(.913,.817,.701);
+			highlights += bronze*(.151*rim_hit+.065*down*edge);
+			return_light += ALBEDO*vec3(.019,.039,.015)*bright;
+			// The rolled thread line shades the outside of each cap.
+			float shoulder = grip ? smoothstep(.11,.17,abs(p.x)+abs(p.z)) : .0;
+			float falloff = shoulder*(1.-worn)*(1.-collar);
+			vec3 ceiling = normalize(vec3(.62,2.68,.65)-world);
+			float sweep = pow(max(.0,dot(ray,ceiling)),78.);
+			highlights += vec3(.23,.211,.176)*float(mains)*sweep*falloff;
+		}
 	}
 	EMISSION = return_light + strength*highlights*(1.-.885*damage)*contact*(1.-.858*cradle);
 }

@@ -6,6 +6,7 @@ from PIL import Image
 import model
 import telephone
 import printshop
+import polish
 
 
 class Telephone(TestCase):
@@ -31,14 +32,14 @@ class Telephone(TestCase):
                 telephone.spring(red, ("ffffff", "lead"))
             points, normals, _, _, _ = model.objects["test_coil"]["lead"][0]
             centre = points.reshape((-1, 10, 3)).mean(axis=1)
-            np.testing.assert_allclose(centre[0], [-.094, .021, .066 if red else .046], atol=.0001)
+            np.testing.assert_allclose(centre[0], telephone.RED_JACK if red else telephone.BEIGE_JACK, atol=.0001)
             np.testing.assert_allclose(centre[-1], [-.138, .079, -.069], atol=.0001)
             np.testing.assert_allclose(np.linalg.norm(normals, axis=1), 1., atol=.0002)
             self.assertGreaterEqual(points[:, 1].min(), -.00005)
             self.assertLess(np.linalg.norm(np.diff(centre, axis=0), axis=1).max(), .004)
             np.testing.assert_allclose(
                 np.linalg.norm(points.reshape((-1, 10, 3)) - centre[:, None], axis=2),
-                .00346, atol=.00002
+                .00384 if red else .00346, atol=.00002
             )
             # Both instruments use a separate articulated lead when off hook.
             # The desk lead has to end inside the moulded strain relief.
@@ -49,6 +50,43 @@ class Telephone(TestCase):
             self.assertTrue(np.all(tail.min(0) <= centre[-1]))
             self.assertTrue(np.all(tail.max(0) >= centre[-1]))
 
+    def test_log_clearance(self):
+        # Project the actual scarlet coil into the coordinate system of
+        # the clip board. Even its upper-right curled leaf stays clear.
+        with model.node("desk_lead"), model.frame((.314,.7605,.349),model.rot_y(-.632)):
+            telephone.spring(True, ("ffffff", "lead"))
+        wire = model.objects["desk_lead"]["lead"][0][0]
+        local = (wire-[.012,.7602,.142]) @ model.rot_y(.225)
+        return_distance = np.max(np.abs(local)-[.112,.025,.145],axis=1)
+        self.assertGreater(return_distance.min(),.007)
+        self.assertGreater(wire[:,1].min(),.76019)
+        self.assertLess(wire[:,1].min(),.761)
+        self.assertLess(wire[:,2].max(),.498)
+        # Check the entire outside of the coil from its socket collar, not
+        # just its centreline. Every turn must stay outside the housing.
+        local = (wire-[.314,.7605,.349]) @ model.rot_y(-.632)
+        shoulder = np.abs(local-[0.,.030,.011])-[.095,.035,.119]
+        self.assertGreater(np.min(np.max(shoulder,axis=1)),0.)
+
+    def test_surface_sample(self):
+        with Image.open(model.OUT/"polish.png") as image:
+            rgba = np.asarray(image)
+        self.assertEqual(rgba.shape,(polish.SIDE,polish.SIDE,4))
+        # Sparse fibres and scratches. The broader oil and levelling
+        # fields remain continuous, without a seam along the tile edge.
+        for channel in [0,1]:
+            occupied = np.mean(rgba[:,:,channel]>51)
+            self.assertGreater(occupied,.001)
+            self.assertLess(occupied,.085)
+        for channel in [2,3]:
+            pixels = rgba[:,:,channel].astype(float)
+            edge = np.abs(pixels[0]-pixels[-1]).mean()
+            inside = np.abs(np.diff(pixels,axis=0)).mean()
+            self.assertLess(edge,inside*1.75)
+        settings=(model.OUT/"polish.png.import").read_text()
+        self.assertIn("mipmaps/generate=true",settings)
+        self.assertIn("process/fix_alpha_border=false",settings)
+
     def test_lead_rest_positions(self):
         table = telephone.lead_paths()
         self.assertEqual(table.shape, (6, 1024, 3))
@@ -56,7 +94,7 @@ class Telephone(TestCase):
             np.testing.assert_array_equal(table, np.asarray(actual))
         for red in [True, False]:
             positions, vertical, _, progress, turns = telephone._spline(red)
-            self.assertEqual(turns, 63 if red else 44)
+            self.assertEqual(turns, 48 if red else 44)
             row = 0 if red else 3
             packed = table[row].astype(float)*256. + table[row+1].astype(float)
             xyz = (packed / 65535. - .5)*.5
@@ -84,13 +122,13 @@ class Telephone(TestCase):
             points.append(vertices[-2])
         points = np.array(points)
         self.assertTrue(np.all(np.diff(points[::3, 1]) < 0.))
-        cap_plane = (points-telephone.ORIGIN) @ model.rot_x(telephone.DIAL)
-        np.testing.assert_allclose(cap_plane[:, 1], .03417, atol=.00001)
+        cap_plane = (points-telephone.ORIGIN) @ model.rot_x(telephone.SCARLET_DIAL)
+        np.testing.assert_allclose(cap_plane[:, 1], .03306, atol=.00001)
         # Verify finger clearance and predictable spacing independently of yaw.
         for row in range(4):
             np.testing.assert_allclose(np.diff(cap_plane[3*row:3*row+3, 0]), .024, atol=.00001)
         for column in range(3):
-            np.testing.assert_allclose(np.diff(cap_plane[column::3, 2]), .023, atol=.00001)
+            np.testing.assert_allclose(np.diff(cap_plane[column::3, 2]), .0242, atol=.00001)
 
 
 if __name__ == "__main__":

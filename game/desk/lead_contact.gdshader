@@ -15,7 +15,7 @@ void vertex() {
 	vec2 forward = support(t+.019).xz-support(t-.019).xz;
 	vec2 transverse = vec2(-forward.y,forward.x)/max(.000002,length(forward));
 	float coil = smoothstep(.026,.114,t)*(1.-smoothstep(.82,.915,t));
-	float radius = (.008+.012*coil)*(red?1.:.805);
+	float radius = (.008+(red?.014:.012)*coil)*(red?1.:.805);
 	float contact = 1.-smoothstep(.771,.801,center.y);
 	vec2 on_wood = 1.-smoothstep(vec2(1.295,.491),vec2(1.317,.499),abs(center.xz));
 	opacity = contact*on_wood.x*on_wood.y;

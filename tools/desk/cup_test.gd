@@ -30,7 +30,7 @@ func rest_wire(index: int, row: int) -> Vector3:
 	return (Vector3(high.r,high.g,high.b)*256.+Vector3(low.r,low.g,low.b))*(.5/257.)-Vector3.ONE*.25
 
 # Centreline mirror of receiver_lead.gdshader for checking the new cup against
-# the actual authored path. The 11 mm margin includes the round cable section.
+# the actual authored path. The 12.5 mm margin includes the round cable section.
 func lead_position(t: float, base: Vector3, shift: Vector3, red: bool, plug: Vector3, outlet: Vector3, amount: float) -> Vector3:
 	var tension := smoothstep(.11,1.04,shift.length())
 	var q := smoothstep(lerpf(.45,.11,tension),1.,t)
@@ -44,7 +44,7 @@ func lead_position(t: float, base: Vector3, shift: Vector3, red: bool, plug: Vec
 		collar -= camera.global_basis.x*.064*f*f+Vector3.UP*.173*f*f*f
 	p = p.lerp(plug+collar,smoothstep(.60,.774,t)*smoothstep(.19,.81,amount))
 	var support := (1.-smoothstep(.525,.577,absf(p.z)))*(1.-smoothstep(1.33,1.375,absf(p.x)))
-	var resting := .77145 if red else .76931
+	var resting := .77286 if red else .76931
 	p.y += maxf(0.,resting-p.y)*support*(1.-smoothstep(.88,1.,t))
 	var casing := 1.-smoothstep(.103,.174,absf(p.x-(.314 if red else -.697)))
 	var below := 1.-smoothstep(.847,.939,p.y)
@@ -56,18 +56,32 @@ func lead_position(t: float, base: Vector3, shift: Vector3, red: bool, plug: Vec
 		p.z += maxf(0.,.121-d.z)*front*low*(1.-smoothstep(.84,1.,t))
 		var lip := 1.-smoothstep(.081,.124,Vector2(d.x,p.z-coffee.rim.z).length())
 		p.y += maxf(.0,coffee.rim.y+.024-p.y)*lip*(1.-smoothstep(.962,1.,t))
+	if red and t>.045 and t<.995 and p.y<.904:
+		var local := Basis(Vector3.UP,.632)*(p-Vector3(.314,.7605,.349))
+		var edge := maxf(absf(local.x)-.095,absf(local.z-.010)-.120)
+		var touch := (1.-smoothstep(.013,.046,edge))*smoothstep(.0007,.0032,Vector2(p.x-base.x,p.z-base.z).length())
+		touch *= smoothstep(.045,.099,t)*(1.-smoothstep(.943,.995,t))
+		var across := 1.-smoothstep(.053,.092,absf(local.x))
+		var roof := .7605+minf(.115,maxf(.047,.106-.471*local.z))+.015+across*.009
+		p.y += maxf(.0,roof-p.y)*touch
 	return p
 
 func check_pickup(state: Dictionary, side: String, where: Vector3) -> void:
 	camera.position = where
 	var phone: Dictionary = desk._phones[side]
 	camera.look_at(phone.handset.global_position)
+	if where.x==.0 and where.y<1.1:
+		camera.rotation=Vector3(-.061,0.,0.)
+		camera.fov=44.5
+	else:
+		camera.fov=63.
 	state.receiver = side
 	desk.sync(state)
 	var palm := INF
 	var cord := INF
 	var attached := true
 	var receiver := INF
+	var clearance_to_set := INF
 	var yaw: Basis = phone.axis
 	var jack: Vector3 = phone.lead.material.get_shader_parameter("jack")
 	var mat: ShaderMaterial = phone.lead.material
@@ -77,8 +91,8 @@ func check_pickup(state: Dictionary, side: String, where: Vector3) -> void:
 	var row := 0 if red else 3
 	var first := rest_wire(0,row)
 	var wire := PackedVector3Array()
-	for j in 34:
-		wire.append(jack+mount*(rest_wire(j*31,row)-first))
+	for j in 129:
+		wire.append(jack+mount*(rest_wire(roundi(j*1023./128.),row)-first))
 	attached = attached and pin.distance_to(wire[-1])<.00003
 	for i in 36:
 		desk._process(1./60.)
@@ -93,12 +107,27 @@ func check_pickup(state: Dictionary, side: String, where: Vector3) -> void:
 		var outlet: Vector3 = mat.get_shader_parameter("outlet")
 		var amount: float = mat.get_shader_parameter("lift")
 		for j in wire.size():
-			var t := float(j)/33.
+			var t := float(j)/128.
 			var p := lead_position(t,wire[j],plug-pin,red,plug,outlet,amount)
-			cord = minf(cord,clearance(p,.011))
-			if j==33:
+			cord = minf(cord,clearance(p,.0125 if red else .011))
+			# A low approach from the right pulls the rubber across
+			# the sloped plate. Allow for the teeth of the cradle too.
+			if red and j>4:
+				var local: Vector3 = yaw.inverse()*phone.body.to_local(p)
+				var edge := maxf(absf(local.x)-.095,absf(local.z-.010)-.120)
+				var roof := maxf(.031,minf(.099,.093-.471*local.z))
+				if absf(local.x)<.044 and local.z>.022 and local.z<.125:
+					roof = maxf(roof,.105-.471*local.z)
+				if absf(local.x)<.056 and local.z<-.026:
+					roof = maxf(roof,.122)
+				var coil := smoothstep(.036,.113,t)*(1.-smoothstep(.82,.90,t))
+				var gap := maxf(edge,local.y-roof)-(.00384+.00848*coil)
+				clearance_to_set = minf(clearance_to_set,gap)
+			if j==128:
 				attached = attached and p.distance_to(plug)<.001
 	var target := "%s from %s with cup at %s" % [side,where,coffee._cup.position]
+	if red:
+		verify(clearance_to_set>.0,"%s coil clears the front and switch plate by %.3f m" % [target,clearance_to_set])
 	verify(palm>0.,"%s arm clearance %.3f m" % [target,palm])
 	verify(receiver>0.,"%s handset clearance %.3f m" % [target,receiver])
 	verify(attached,target+" cord endpoint preserved")
