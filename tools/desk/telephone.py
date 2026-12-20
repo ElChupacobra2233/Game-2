@@ -7,6 +7,7 @@ from scipy.ndimage import gaussian_filter
 from PIL import Image, ImageDraw
 from model import *
 from surface_net import polygonize
+import finishes
 
 DIAL = math.atan(.448)
 ORIGIN = (0,.0696,-.0085)
@@ -99,8 +100,8 @@ def crown():
     v=(s-.094)*sin(.262)+(y-.150)*cos(.262)
     dome=((np.sqrt(u*u+z*z)/.0381)**2.35+(np.maximum(.0,v+.002)/.0388)**2.35)**(1./2.35)*.0381-.0381
     dome=np.maximum(dome,-v-.002)
-    result=blend(band,dome,.016)
-    result=gaussian_filter(result,.48)
+    result=blend(band,dome,.0172)
+    result=gaussian_filter(result,.74)
     return polygonize(result,low,step)
 
 def receiver(shell,trim,lead):
@@ -217,14 +218,16 @@ def phone(kind,x,z,yaw,dial,indicator,legend):
                     cylinder((j*.045,.1066,-.069),.0029,.0007,('9e9278','Enamel'),.00029,sides=20)
             with frame(ORIGIN,rot_x(DIAL)):
                 if red:
-                    solid((0,.0218,.043),(.146,.0019,.123),shell,.00067,.008,segments=7)
+                    finishes.keyface((0,.0218,.043),(.146,.0019,.123),"RedBed",.008,(0.,.053))
                     round_seam(np.array([0.,.0226,.043]),.147,.124,.008,.00052,trim)
                     for i,digit in enumerate("123456789*0#"):
                         xx=(i%3-1)*.024
                         zz=(i//3-1.5)*.023+.053
                         solid((xx,.02296,zz),(.0198,.0021,.0193),trim,.00056,.0017)
-                        solid((xx,.0282,zz),(.0184,.011,.0179),('c0a576','Enamel'),.0011,.00154,segments=5,taper=-.065)
-                        legend((xx,.03376,zz),.015,.0148,'keyr'+digit,Y_UP)
+                        from printshop import uv
+                        age=.942+.031*math.sin(i*7.11)
+                        finishes.cap((xx,.0285,zz),.01845,.0181,.0119,"RedKeys",uv["keyr"+digit],
+                                     [age,age*.972,age*.92],radius=.00152,taper=.063,dish=.00028)
                 else:
                     dial(yaw,trim)
                 indicator((.062,.024,-.007),.0033,kind+'Ring',I)
@@ -237,8 +240,8 @@ def phone(kind,x,z,yaw,dial,indicator,legend):
                 wire=[(-.804,.005,-.176),(-.893,.005,-.271),(-.922,.005,-.472),(-.871,.005,-.536),(-.844,-.12,-.546)]
                 cable=[(0,.021,-.11),(.003,.012,-.132)]
                 for k in wire:
-                    pt=rot_y(-.833)@(np.array(k)-[-.697,0,-.055])
-                    cable.append(pt/[.72,.82,.72])
+                    pt=rot_y(-yaw)@(np.array(k)-[-.697,0,-.055])
+                    cable.append(pt/[.785,.85,.785])
             rope(cable,.00356,('391611','Rubber') if red else ('5b5343','Rubber'),9,6)
         with frame((0,-.064,-.069)):
             with node(kind+'Set',(0,.17,0),kind+'Body'):
@@ -247,33 +250,7 @@ def phone(kind,x,z,yaw,dial,indicator,legend):
             spring(red,lead)
 
 def lacquer():
-    rng=np.random.default_rng(1997)
-    w=1024
-    def noise(scale):
-        x=gaussian_filter(rng.normal(size=(w,w)),scale,mode="wrap")
-        return x/x.std()
-    grit=noise(.62)
-    pores=noise(1.56)
-    skin=noise(3.7)
-    cloud=noise(11.1)
-    age=noise(46.)
-    # The channels are independent controls for shed finish, base colour,
-    # roughness and height, sampled in object space during handling.
-    furrow=Image.new("L",(w,w))
-    tool=ImageDraw.Draw(furrow)
-    for i in range(324):
-        x,y=rng.integers(0,w,2)
-        a=rng.uniform(-.41,.62)+rng.choice([0.,1.51])
-        r=rng.uniform(5,70)
-        arc=[(x+r*t*cos(a+.06*t),y+r*t*sin(a+.12*t)) for t in np.linspace(0,1,6)]
-        tool.line(arc,fill=int(rng.integers(39,187)),width=int(rng.choice([1,1,1,2])))
-    scratch=gaussian_filter(np.array(furrow,dtype=float),.52)
-    wear=67.+grit*12.+pores*29.+skin*17.+cloud*11.+age*11.+scratch*.46
-    tone=188.+grit*9.+pores*4.3+skin*5.+cloud*5.+age*12.-scratch*.12
-    rough=114.+grit*8.+pores*15.+skin*13.+cloud*16.+age*14.+scratch*.48
-    relief=132.+grit*9.+pores*9.+skin*5.+cloud*4.-scratch*.33-np.maximum(.0,wear-162.)*2.
-    packed=np.dstack([wear,tone,rough,relief])
-    Image.fromarray(np.clip(packed,0,255).astype('uint8')).save(OUT/'lacquer.png')
+    finishes.worn_lacquer()
 
 if __name__=='__main__':
     lacquer()

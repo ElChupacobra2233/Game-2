@@ -200,8 +200,20 @@ def make_keys():
     for x,y,w,h,key,mod,col in keyboard():
         if key.strip():
             dark=mod and not key.startswith('F')
-            size=[31,24,21,18,16,14][min(5,len(key)-1)]
-            slab('kbd%d_%d'%(int(y),col),14+col*66,1402+int(y)*55,58,45,key,'#b9ad97' if dark else '#e7ddc8','#39332d',size)
+            size=[22,19,14,12,11,10][min(5,len(key)-1)]
+            im=Image.new('RGB',(58,45),'#ae9e81' if dark else '#d8c39d')
+            d=ImageDraw.Draw(im)
+            if key=='ESC':
+                d.rectangle((0,0,57,44),fill='#9b5135')
+                txt(d,(29,22),key,16,sans,'#f0d9ac')
+            elif len(key)==1 and key.isalnum() and x<15.35:
+                txt(d,(17,17),key,size,mono,'#42372e')
+            else:
+                txt(d,(29,21),key,size,sans,'#42372e')
+            print_on(im,(14+col*66,1402+int(y)*55),'kbd%d_%d'%(int(y),col),.44)
+    print_on(Image.new('RGB',(38,38),'#ccba96'),(1443,1610),'blank_cap')
+    slab('terminal_badge',1520,1724,235,54,'NORTH COAST  /  82','#40392e','#c5af7f',21,sans,True)
+    slab('city_badge',1520,1794,206,64,'COUNTY     0186','#b3a07a','#332c20',19,mono,True)
     im=Image.new('RGB',(477,119),'#ebdcb3')
     d=ImageDraw.Draw(im)
     for i in range(61):

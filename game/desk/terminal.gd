@@ -14,6 +14,7 @@ func _init(is_radio := false) -> void:
 	shader = PHOSPHOR
 	set_shader_parameter("radio", is_radio)
 	set_shader_parameter("glyphs", ROM)
+	set_shader_parameter("surface_marks",preload("res://desk/lacquer.png"))
 	set_shader_parameter("phosphor", Color("ffac46") if is_radio else Color("ed8c39"))
 
 func write(value: String, field_view := false) -> void:

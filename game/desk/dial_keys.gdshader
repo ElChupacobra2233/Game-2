@@ -12,12 +12,14 @@ uniform bool valid = false;
 uniform bool focused = false;
 uniform bool steady = false;
 uniform bool dim = false;
+varying float pad;
 varying float selected;
 varying float travel;
 varying float ready;
 const vec2 grid = vec2(3.,4.);
 
 void vertex() {
+	pad = smoothstep(.12,.78,dot(NORMAL,up_axis));
 	ivec2 cell = ivec2(floor(UV*grid));
 	int id = cell.x + 3*cell.y;
 	vec3 stroke = (cell.y==3) ? row_3 : ((cell.y==2) ? row_2 : ((cell.y==1) ? row_1 : row_0));
@@ -29,15 +31,17 @@ void vertex() {
 
 void fragment() {
 	vec2 p = abs(fract(UV*grid)-.5);
-	vec3 dye = texture(keyprint,UV).rgb*COLOR.rgb;
+	vec3 stock = vec3(.319,.274,.214);
+	vec3 dye = mix(stock,texture(keyprint,UV).rgb,pad)*(.32+.68*COLOR.rgb);
 	float edge = max(p.x,p.y);
 	float rim = smoothstep(.336,.363,edge) * (1.-smoothstep(.404,.452,edge));
 	float flash = selected*.78 + travel*(focused ? .82 : (steady ? .0 : .32));
 	vec3 amber = vec3(1.,.57,.12);
-	ALBEDO = mix(dye,dye*vec3(1.2,.89,.51),selected*.75+travel*.24)*(focused ? (dim ? .91 : .755) : .45);
-	ROUGHNESS = .47;
+	ALBEDO = mix(dye,dye*vec3(1.2,.89,.51),selected*.75+travel*.24)*(focused ? (dim ? 1. : .964) : .926);
+	ROUGHNESS = .394;
 	SPECULAR = .36;
-	float front = smoothstep(.44,.91,COLOR.r);
-	EMISSION = front * (amber*(flash*rim + flash*.09) + dye*(focused ? (dim ? .33 : .107) : .0));
+	float front = pad;
+	EMISSION = front * (amber*(flash*rim + flash*.09) + dye*(focused ? (dim ? .38 : .119) : .038));
+	EMISSION += dye*(1.-pad)*.092;
 	EMISSION += vec3(.073,.92,.48)*ready*(.75*rim+.071);
 }

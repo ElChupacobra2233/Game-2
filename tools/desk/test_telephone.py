@@ -5,6 +5,7 @@ from PIL import Image
 
 import model
 import telephone
+import printshop
 
 
 class Telephone(TestCase):
@@ -69,15 +70,22 @@ class Telephone(TestCase):
             np.testing.assert_allclose(at(u), vertical, atol=.005)
 
     def test_sloping_keybed(self):
-        strike = []
-        def legend(point, width, depth, key, _angle):
-            strike.append((key, model.R @ point + model.T, width, depth))
-        telephone.phone("Red", 0., 0., 0., None, lambda *_: None, legend)
-        self.assertEqual([k[4:] for k, *_ in strike], list("123456789*0#"))
-        points = np.array([p for _, p, *_ in strike]) - [0., .7605, 0.]
+        printshop.make_keys()
+        telephone.phone("Red", 0., 0., 0., None, lambda *_: None, None)
+        parts = model.objects["RedBody"]["RedKeys"]
+        self.assertEqual(len(parts), 12)
+        # Check the registration of the actual moulded cap, including the
+        # ink at its centre and the taper of its four rounded sides.
+        points = []
+        for digit, (vertices, _, _, uv, _) in zip("123456789*0#", parts):
+            x0, y0, x1, y1 = printshop.uv["keyr" + digit]
+            np.testing.assert_allclose(uv[-2], [(x0+x1)*.5,(y0+y1)*.5])
+            self.assertTrue(np.all((uv >= [x0,y0]) & (uv <= [x1,y1])))
+            points.append(vertices[-2])
+        points = np.array(points)
         self.assertTrue(np.all(np.diff(points[::3, 1]) < 0.))
         cap_plane = (points-telephone.ORIGIN) @ model.rot_x(telephone.DIAL)
-        np.testing.assert_allclose(cap_plane[:, 1], .03376, atol=.00001)
+        np.testing.assert_allclose(cap_plane[:, 1], .03417, atol=.00001)
         # Verify finger clearance and predictable spacing independently of yaw.
         for row in range(4):
             np.testing.assert_allclose(np.diff(cap_plane[3*row:3*row+3, 0]), .024, atol=.00001)

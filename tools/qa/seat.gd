@@ -57,6 +57,30 @@ func coverage()->void:
 	DirAccess.make_dir_recursive_absolute(where)
 	image.save_png(where.path_join("seat-hits.png"))
 
+# An old literal mouse delta looked into the gap between the two assemblies
+# after the monitor swivel changed. Aim by the angular error to visible
+# equipment, still passing through the input queue and the gameplay ray.
+func face(point:Vector3,id:String)->void:
+	var player=game.player
+	var dir:=point-camera.global_position
+	var aim:=Vector2(atan2(-dir.x,-dir.z),atan2(dir.y,Vector2(dir.x,dir.z).length()))
+	for i in 4:
+		var error:=Vector2(wrapf(player.rotation.y-aim.x,-PI,PI),player.pitch-aim.y)
+		if error.length()<.001: break
+		var rate:float=player.sensitivity*.00175*camera.fov/63.
+		if game.prefs.invert: error.y=-error.y
+		var mouse:=InputEventMouseMotion.new()
+		mouse.position=root.get_final_transform()*root.get_visible_rect().get_center()
+		mouse.global_position=mouse.position
+		mouse.relative=root.get_final_transform().basis_xform((error/rate).limit_length(360.))
+		mouse.screen_relative=mouse.relative
+		Input.parse_input_event(mouse)
+		Input.flush_buffered_events()
+		await frames(1)
+	await frames(3)
+	check(player.target==id and game.hud.prompt_bg.visible,"Look at "+id+" and see its prompt")
+	check(camera.global_position.distance_to(View.EYE)<.004,"Reach "+id+" without sliding")
+
 func run()->void:
 	root.size=View.RESOLUTION
 	game=preload("res://main.tscn").instantiate()
@@ -89,8 +113,17 @@ func run()->void:
 		check(sample(camera.global_position,ray)==station,"Reach "+station+" in the chair")
 		check(hits.get(station,0)>=7,"Forgiving aim at "+station)
 	var original:Dictionary=player.store()
-	player.look(Vector2(-393.,57.))
-	await frames(3)
+	# Test both sides of the handset, both sides of the phosphor and the
+	# original centre rays. All points have to be reachable from the chair.
+	var handset:Node3D=game.desk._phones.beige.handset
+	var handset_axis:Basis=game.desk._phones.beige.axis
+	for x in [-.093,.093]:
+		await face(handset.to_global(handset_axis*Vector3(x,-.018,.0)),"beige")
+	await face(Points.beige,"beige")
+	var screen_axis:Vector3=game.console.CRT_UP.cross(game.console.CRT_NORMAL)
+	for x in [-.118,.118]:
+		await face(game.console.CRT_SURFACE+screen_axis*x,"crt")
+	await face(Points.crt,"crt")
 	check(player.oriented and game.hud.prompt_bg.visible,"A deliberate look reveals the equipment prompt")
 	var post:Dictionary=player.store()
 	check(camera.global_position.distance_to(View.EYE)<.004,"Look without sliding")

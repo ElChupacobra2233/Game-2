@@ -50,6 +50,10 @@ func strikes(id: String, start: float, period: float, delay: float, count: int) 
 	desk.sync({"hands":true,"sway":1.,"receiver":id})
 	for i in 74: desk._process(1./120.)
 	check(phone.lift==1.,id+" grasped")
+	var contact: ShaderMaterial = phone.lead.shade.material_override
+	check(phone.lead.shade.is_visible_in_tree() and not contact.get_shader_parameter("stowed"),id+" raised cord releases contact")
+	for setting in ["plug","rim","align","return_pin","lift","jack"]:
+		check(phone.lead.material.get_shader_parameter(setting)==contact.get_shader_parameter(setting),id+" shadow follows "+setting)
 	var tail: Vector3 = phone.lead.material.get_shader_parameter("plug")
 	check(phone.handset.to_global(phone.plug).distance_to(tail)<.00001,id+" live lead follows earpiece")
 	desk.sync({"hands":true,"sway":1.})
@@ -62,6 +66,7 @@ func strikes(id: String, start: float, period: float, delay: float, count: int) 
 			held = held or pin.distance_to(phone.handset.transform*phone.plug)>.00001
 	check(touched and not held,id+" settling motion keeps socket connected")
 	check(phone.handset.transform==phone.rest and phone.seat==0.,id+" settles precisely")
+	check(contact.get_shader_parameter("stowed"),id+" resting lead contact restored")
 
 func run() -> void:
 	var eye := Camera3D.new()
@@ -81,6 +86,11 @@ func run() -> void:
 	desk.sync({"power":false})
 	var backup: float = glass.get_shader_parameter("brightness")
 	check(backup>0. and backup<active,"Signal lamps dim on battery")
+	check(desk._bounce.light_energy==.0,"No paper bounce without light")
+	for name in ["RedBed","IvoryBed","RedKeys","Keytops","Iron","Rim","Case"]:
+		var material: ShaderMaterial = desk._mats[name]
+		check(not material.get_shader_parameter("mains") and not material.get_shader_parameter("lamp"), name+" reflections extinguished")
+	check(not desk._display.get_shader_parameter("lamp"),"Amber glass stops reflecting the lamp")
 	desk.queue_free()
 	await process_frame
 	print("Bell checks: %d, failures: %d" % [checks,failures])

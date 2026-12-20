@@ -163,10 +163,10 @@ func field_options(shift) -> Dictionary:
 
 # Position the live console at the measured surface of the convex desk screen.
 # Interactive glyphs stay in viewport coordinates for native focus and pointer routing.
-const CRT_SURFACE := Vector3(-0.472538093,0.987603617,-0.208792580)
-const CRT_NORMAL := Vector3(0.717419210,0.041987653,0.695375233)
-const CRT_UP := Vector3(-0.030149337,0.999118130,-0.029222945)
-const CRT_HEIGHT := .184
+const CRT_SURFACE := Vector3(-0.436670792,1.004636388,-0.171752617)
+const CRT_NORMAL := Vector3(0.555870385,0.041987653,0.830207897)
+const CRT_UP := Vector3(-0.023360294,0.999118130,-0.034889249)
+const CRT_HEIGHT := .1978
 const STANDOFF := .394
 const FACE_HEIGHT := 624.
 const FACE_Y := 335.

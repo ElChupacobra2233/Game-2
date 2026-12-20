@@ -1,63 +1,12 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
-uniform sampler2D path_table : filter_linear, repeat_disable;
-uniform vec3 plug;
-uniform vec3 jack;
-uniform vec3 rim;
-uniform vec3 return_pin;
-uniform vec3 outlet;
-uniform vec3 left;
-uniform mat3 align;
-uniform float turns;
-uniform float lift;
-uniform bool red = true;
-uniform vec3 tint : source_color;
-
-vec3 line_at(float t) {
-	float u = (clamp(t,0.,1.)*1023.+.5)/1024.;
-	float v = red ? .5/6. : 3.5/6.;
-	vec3 whole = textureLod(path_table,vec2(u,v),0.).rgb;
-	vec3 fine = textureLod(path_table,vec2(u,v+1./6.),0.).rgb;
-	vec3 local = ((whole*256.+fine)/257.-.5)*.5;
-	vec3 start = vec3(-.094,.021,red?.066:.046);
-	return jack+align*(local-start);
-}
-
-vec3 pull(float t, vec3 baseline) {
-	// Pull slack from the earpiece end first. Preserve the wound loop
-	// on the wood until the tension reaches that part of the spring.
-	vec3 delta = plug-return_pin;
-	float tension = smoothstep(.11,1.04,length(delta));
-	float delay = mix(.45,.11,tension);
-	float q = smoothstep(delay,1.,t);
-	float open = smoothstep(.0,.42,lift);
-	vec3 p = baseline+delta*q;
-	p.y -= (.168+.11*tension)*sin(PI*q)*open;
-	p.z += (.081+.075*tension)*sin(PI*q)*open;
-	// Lead out of the strain relief in the correct direction. At the right
-	// ear the cord must come over the cap, then descend beside the shoulder.
-	float f = clamp((1.-t)/.32,0.,1.);
-	vec3 collar = outlet*(.078*f);
-	if (red) { collar += left*.064*f*f-vec3(0.,.173,0.)*f*f*f; }
-	p = mix(p,plug+collar,smoothstep(.60,.774,t)*smoothstep(.19,.81,lift));
-	float support = (1.-smoothstep(.525,.577,abs(p.z)))*(1.-smoothstep(1.33,1.375,abs(p.x)));
-	float rest = red ? .77145 : .76931;
-	// The final path to the socket is allowed to leave the desk.
-	p.y += max(0.,rest-p.y)*support*(1.-smoothstep(.88,1.,t));
-	float casing = 1.-smoothstep(.103,.174,abs(p.x-(red?.314:-.697)));
-	float below = 1.-smoothstep(.847,.939,p.y);
-	p.z += max(0.,(red?.493:.065)-p.z)*casing*below*smoothstep(.18,.46,t)*(1.-smoothstep(.72,1.,t))*open;
-	if (p.x>-.23 && p.y<1.07 && p.z<.46) {
-		vec2 d = p.xz-rim.xz;
-		float front = smoothstep(-.369,-.158,d.y)*(1.-smoothstep(.082,.284,abs(d.x)));
-		float low = 1.-smoothstep(.02,.16,d.y);
-		p.z += max(0.,.121-d.y)*front*low*(1.-smoothstep(.84,1.,t));
-		float lip = 1.-smoothstep(.081,.124,length(p.xz-rim.xz));
-		p.y += max(0.,rim.y+.024-p.y)*lip*(1.-smoothstep(.962,1.,t));
-	}
-	return p;
-}
+#include "res://desk/lead_curve.gdshaderinc"
+#include "res://desk/resin_light.gdshaderinc"
+uniform bool lamp = true;
+uniform bool mains = true;
+varying vec3 world;
+varying float occlusion;
 
 void vertex() {
 	float t = UV.x;
@@ -84,18 +33,27 @@ void vertex() {
 	vec3 crook = z*cos(phase) - u*sin(phase);
 	float coil = smoothstep(.036,.113,t)*(1.-smoothstep(.82,.90,t));
 	float slack = 1.-smoothstep(.34,1.96,length(plug-jack));
-	float radius = mix(.004,.0074,slack)*coil*(red?1.:.764);
+	float radius = mix(.004,.0074,slack)*coil*(red?1.:.785);
 	float progress = clamp((t-.398)/.447,.0,1.);
 	float rate = mix(1.,6.*progress*(1.-progress)/.447,.281*taut);
 	vec3 tangent = normalize(forward+.005*rate*TAU*turns*crook*radius+axis*.00001);
 	vec3 around = normalize(cross(tangent,radial));
 	NORMAL = radial*cos(UV.y)+around*sin(UV.y);
-	VERTEX = center+radius*radial+NORMAL*(red?.00346:.00265);
+	VERTEX = center+radius*radial+NORMAL*(red?.00346:.00272);
+	world = VERTEX;
+	// Darken the valleys between adjacent turns, relaxing the contact as
+	// the operator stretches the lead.
+	float outside = .5+.5*dot(NORMAL,radial);
+	occlusion = 1.-(.54-.34*taut)*coil*(1.-outside);
+	occlusion *= .74+.26*smoothstep(.761,.779,world.y);
 }
 
 void fragment() {
-	ALBEDO = tint;
-	EMISSION = tint*.059;
-	SPECULAR = .59;
-	ROUGHNESS = .262;
+	vec3 coat = red?vec3(.491,.088,.062):vec3(.672,.531,.37);
+	vec3 ray = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
+	vec3 highlights = reflected_station(world,ray,dot(VIEW,NORMAL),.742,lamp,mains);
+	ALBEDO = coat*occlusion;
+	EMISSION = ALBEDO*station_bounce(lamp,mains)*(red?1.07:.625)+highlights*occlusion*.744;
+	SPECULAR = .568;
+	ROUGHNESS = .249;
 }

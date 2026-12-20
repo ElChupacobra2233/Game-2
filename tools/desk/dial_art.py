@@ -27,22 +27,22 @@ def letters():
     for j,s in enumerate('123456789*0#'):
         i=j%3
         y=j//3
-        im=Image.new('RGB',(288,224),IVORY if j not in (9,11) else RED if j==9 else TEAL)
+        im=Image.new('RGB',(288,224),'#524940' if j not in (9,11) else RED if j==9 else TEAL)
         d=ImageDraw.Draw(im)
-        text=INK if j not in (9,11) else '#fff4d9'
+        text='#f8dfb3' if j not in (9,11) else '#fff4d9'
         note=['','ABC','DEF','GHI','JKL','MNO','PRS','TUV','WXY','DEL','OPER','CALL'][j]
         if j in (9,11):
             txt(d,(144,94),note,65 if j==9 else 61,sans,text)
             txt(d,(144,164),s,60,title,text)
         else:
-            txt(d,(144,91),s,134,title,text)
+            txt(d,(144,91),s,133,reg,text)
             txt(d,(144,166),note,35,sans,text)
-        d.rounded_rectangle((15,15,272,208),18,outline='#cbbfa7' if j not in (9,11) else '#a86d5a' if j==9 else '#4b6f5e',width=2)
+        d.rounded_rectangle((15,15,272,208),18,outline='#746450' if j not in (9,11) else '#a86d5a' if j==9 else '#4b6f5e',width=2)
         # Scuffs across the front edge of the keys.
         rng=np.random.default_rng(j+1)
         for _ in range(9+j%5):
             x,y0=rng.integers((15,181),(269,210))
-            d.line((x,y0,x+rng.integers(-14,16),y0+rng.integers(0,10)),fill='#d3c7b3' if j not in (9,11) else '#9b6452' if j==9 else '#426051',width=2)
+            d.line((x,y0,x+rng.integers(-14,16),y0+rng.integers(0,10)),fill='#837463' if j not in (9,11) else '#9b6452' if j==9 else '#426051',width=2)
         keys.paste(im,(i*288,y*224))
     texture(keys,119,3.4,1.9,[]).save(OUT/'dial_keys.png')
 

@@ -36,6 +36,7 @@ var _display := Display.new()
 var _tuner := Display.new(true)
 var _fixture := preload("res://fixtures/lamp.gd").new()
 var _task: SpotLight3D
+var _bounce: OmniLight3D
 var _spill: OmniLight3D
 var _drawer: MeshInstance3D
 var _drawer_handle: StaticBody3D
@@ -89,7 +90,7 @@ var _swing := 0.0
 func _ready() -> void:
 	_model = CONSOLE.instantiate()
 	add_child(_model)
-	_model.get_node("Keyboard").scale = Vector3.ONE*.763
+	_model.get_node("Keyboard").scale = Vector3.ONE*.859
 	# Keep material state independent between saves and in-editor previews.
 	for mesh in _model.find_children("*","MeshInstance3D",true,false):
 		_apply_materials(mesh)
@@ -139,7 +140,7 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 					mat.roughness_texture = WEAR
 					mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
 					mat.roughness = minf(1.,mat.roughness*1.3+.065)
-				"RedLacquer","RedCable","IvoryResin","IvoryCable","Case","CaseDark":
+				"RedLacquer","RedCable","IvoryResin","IvoryCable","Case","CaseDark","RedBed","IvoryBed","Iron","Rim":
 					var resin := ShaderMaterial.new()
 					resin.shader = preload("res://desk/lacquer.gdshader")
 					resin.set_shader_parameter("wear",preload("res://desk/lacquer.png"))
@@ -147,7 +148,17 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 					resin.set_shader_parameter("lead",key.ends_with("Cable"))
 					resin.set_shader_parameter("computer",key.begins_with("Case"))
 					resin.set_shader_parameter("brown",key=="CaseDark")
+					resin.set_shader_parameter("bed",key.ends_with("Bed"))
+					resin.set_shader_parameter("iron",key in ["Iron","Rim"])
+					resin.set_shader_parameter("rim",key=="Rim")
 					_mats[key] = resin
+				"RedKeys","Keytops":
+					var keys := ShaderMaterial.new()
+					keys.shader = preload("res://desk/keytops.gdshader")
+					keys.set_shader_parameter("logos",PRINTS)
+					keys.set_shader_parameter("red",key=="RedKeys")
+					keys.set_shader_parameter("wear",preload("res://desk/lacquer.png"))
+					_mats[key] = keys
 				"Wood":
 					mat.albedo_texture = WALNUT
 				"Atlas", "Meter":
@@ -158,6 +169,7 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 					mat.albedo_color = Color(.83,.83,.83)
 				"Ceramic":
 					mat.albedo_texture = preload("res://desk/cherries.png")
+					mat.albedo_color = Color(.779,.762,.731)
 					mat.roughness_texture = mat.albedo_texture
 					mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
 					mat.roughness = 1.
@@ -210,6 +222,14 @@ func _lights() -> void:
 	_spill.position = Vector3(-.395,.972,.042)
 	_spill.omni_range = .644
 	_spill.light_specular = 0.
+	# Diffuse return from the paper, close to the lacquered radio face.
+	_bounce = OmniLight3D.new()
+	add_child(_bounce)
+	_bounce.position = Vector3(.091,1.004,.10)
+	_bounce.omni_range = .616
+	_bounce.omni_attenuation = .74
+	_bounce.light_specular = .55
+	_bounce.light_color = Color("ffc07c")
 	_spill.light_color = Color("ff9734")
 	_spill.omni_attenuation = .86
 
@@ -230,9 +250,9 @@ func _hit(center: Vector3, size: Vector3, action := "", yaw := 0.) -> StaticBody
 
 func _collision() -> void:
 	_hit(Vector3(0,.38,0),Vector3(2.65,.76,1.05))
-	_hit(Vector3(-.579,.934,-.313),Vector3(.307,.348,.302),"crt",.801)
-	_hit(Vector3(-.409,.787,-.048),Vector3(.314,.057,.12),"crt",.468)
-	_phone_hit("beige",Vector3(-.697,.7605,-.055),.833,Vector3(.72,.82,.72))
+	_hit(Vector3(-.526,.948,-.305),Vector3(.327,.376,.317),"crt",.59)
+	_hit(Vector3(-.393,.788,-.033),Vector3(.352,.061,.135),"crt",.304)
+	_phone_hit("beige",Vector3(-.697,.7605,-.055),.851,Vector3(.785,.85,.785))
 	_phone_hit("red",Vector3(.314,.7605,.349),-.632,Vector3.ONE)
 	_hit(Vector3(-.035,.819,-.318),Vector3(.393,.119,.328),"radio",-.048)
 	_hit(Vector3(-.038,.858,-.072),Vector3(.106,.205,.096),"radio")
@@ -287,13 +307,17 @@ func _phone(kind: String, side: float) -> void:
 	var handset: MeshInstance3D = body.get_node(kind+"Set")
 	var hook: MeshInstance3D = body.get_node(kind+"Hook")
 	var fixed_cord: MeshInstance3D = _model.get_node(kind+"Cord")
-	var cable_yaw := Basis(Vector3.UP,-.632 if side>0. else .833)
+	# The projected contact follows the winding whether real-time
+	# shadows are enabled or not. An 8 mm coil aliases in the room map.
+	fixed_cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var cable_yaw := Basis(Vector3.UP,-.632 if side>0. else .851)
 	if side<0.:
-		body.scale = Vector3(.72,.82,.72)
+		body.scale = Vector3(.785,.85,.785)
 		fixed_cord.scale = body.scale
 	var jack := body.position + body.basis * cable_yaw * Vector3(-.094,.021,.066 if side>0. else .046)
 	var lead := ReceiverLead.new(jack,side,body.basis*cable_yaw)
 	add_child(lead)
+	add_child(lead.shade)
 	# A small pool of spill from the message lamp, masked by the cradle.
 	var glow := OmniLight3D.new()
 	body.add_child(glow)
@@ -401,20 +425,26 @@ func _set_power() -> void:
 	_fixture.ceiling(_overhead)
 	_suspension.set_shader_parameter("mains",_overhead)
 	_suspension.set_shader_parameter("lamp",_lamp)
-	for name in ["RedLacquer","RedCable","IvoryResin","IvoryCable","Case","CaseDark"]:
+	for name in ["RedLacquer","RedCable","IvoryResin","IvoryCable","Case","CaseDark","RedBed","IvoryBed","Iron","Rim","Keytops","RedKeys"]:
 		if _mats.has(name):
 			_mats[name].set_shader_parameter("lamp",_lamp)
 			_mats[name].set_shader_parameter("mains",_overhead)
+	for p in _phones.values():
+		p.lead.material.set_shader_parameter("lamp",_lamp)
+		p.lead.material.set_shader_parameter("mains",_overhead)
 	_mats.LevelGlass.set_shader_parameter("brightness",.79 if _power else .39)
 	_vhf.power(_power)
 	_dialer.illumination(_lamp)
 	_fixture.power(_lamp)
 	_mats.Wood.set_shader_parameter("lamp_on",_lamp and _power)
-	_spill.light_energy = .045 if _power else .022
+	_spill.light_energy = .054 if _power else .022
+	_bounce.light_energy = .112 if _lamp else (.022 if _overhead else .0)
 	_mats.RadioLed.emission_energy_multiplier = .54 if _power else .28
 	_mats.SystemLed.emission_energy_multiplier = .61 if _power else .3
 	_mats.Meter.emission_energy_multiplier = .46 if _power else .26
 	_display.set_shader_parameter("brightness",1.0 if _power else .62)
+	_display.set_shader_parameter("lamp",_lamp)
+	_display.set_shader_parameter("mains",_overhead)
 	_tuner.set_shader_parameter("brightness",1.0 if _power else .5)
 
 func _process(delta: float) -> void:
@@ -628,6 +658,7 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 	p.cord.visible = not up
 	p.lead.visible = up
 	if not up:
+		p.lead.on_hook()
 		if _hands and not picked:
 			p.seat = .151
 		handset.transform = rest

@@ -3,6 +3,7 @@ import subprocess
 from hashlib import blake2b
 from tempfile import TemporaryDirectory
 import numpy as np
+import finishes
 from pathlib import Path
 from model import objects,origins,ROOT
 from PIL import Image,ImageDraw
@@ -44,7 +45,19 @@ def bake():
         for mat,items in mats.items():
             for i,(pos,normal,colors,uv,triangles) in enumerate(items):
                 groups.append((node,mat,items,i))
-                v.append(pos+origins[node])
+                # Match the real stowed scale. Baking an unscaled receiver
+                # darkens the cap where it would cut into the monitor.
+                world=pos+origins[node]
+                if node.startswith("Beige"):
+                    pivot=origins["BeigeBody"]
+                    world=pivot+(world-pivot)*[.785,.85,.785]
+                if node=="DialCard":
+                    # Its open position overlaps the resting handset. The
+                    # guide can be extended only once that handset is off.
+                    world=world+[0.,1.5,0.]
+                if node=="Keyboard":
+                    world=origins[node]+pos*.859
+                v.append(world)
                 n.append(normal)
                 f.append(triangles+offset)
                 offset+=len(pos)
@@ -55,7 +68,16 @@ def bake():
         pos,normal,colors,uv,triangles=items[i]
         factor=occ[offset:offset+len(pos),None]
         offset+=len(pos)
-        if mat in ['RedLacquer','IvoryResin','RedCable','IvoryCable','Case','CaseDark','Ceramic']:
+        if mat in ["RedLacquer","IvoryResin","RedCable","IvoryCable","Case","CaseDark",
+                   "RedBed","IvoryBed","Iron","Rim"]:
+            curve=finishes.bevel_wear(pos,normal,triangles)
+            exposure=np.column_stack([1.-.77*factor[:,0],curve,np.clip(1.-factor[:,0],.0,1.)])
+            items[i]=(pos,normal,exposure,uv,triangles)
+            continue
+        if mat in ["RedKeys","Keytops","DialPad"]:
+            items[i]=(pos,normal,colors*(1.-.48*factor),uv,triangles)
+            continue
+        if mat=="Ceramic":
             items[i]=(pos,normal,colors*(1.-.68*factor),uv,triangles)
             continue
         if mat not in ['Enamel','Metal','Rubber','Chrome','Gloss','Ink']:

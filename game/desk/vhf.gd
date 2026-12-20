@@ -53,7 +53,7 @@ func _init() -> void:
 		m.emission = Color("fff1d0")
 	ink.albedo_texture = PLATE
 	ink.emission_texture = PLATE
-	ink.albedo_color = Color(.79,.79,.79)
+	ink.albedo_color = Color(.859,.859,.859)
 	_guide_art()
 
 func equip(model: Node3D, materials: Dictionary) -> void:
@@ -79,7 +79,7 @@ func equip(model: Node3D, materials: Dictionary) -> void:
 	set_process(false)
 
 func _guide_art() -> void:
-	legend.albedo_color = Color(.79,.79,.79) if focused else Color(.56,.56,.56)
+	legend.albedo_color = Color(.859,.859,.859) if focused else Color(.56,.56,.56)
 	legend.albedo_texture = (PAD if _controller else KEYS) if focused else LABEL
 	legend.emission_texture = legend.albedo_texture
 
@@ -96,7 +96,7 @@ func _fold() -> void:
 
 func _display() -> void:
 	_line.emission_energy_multiplier = .99 if _hover==KNOB else .62
-	ink.emission_energy_multiplier = (.57 if _battery else .34) if focused else .068
+	ink.emission_energy_multiplier = (.57 if _battery else .34) if focused else .143
 	legend.emission_energy_multiplier = (.46 if _battery else .19) if focused else .02
 	for i in 4:
 		var active := i==_selected

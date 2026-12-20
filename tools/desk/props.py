@@ -6,6 +6,7 @@ from keycaps import keyboard
 import dial_art
 import vhf_art
 import telephone
+import finishes
 import stoneware
 top = rot_x(-pi/2)
 front = rot_x(pi/2)
@@ -125,7 +126,7 @@ def table():
 def dial(yaw,trim):
     # A four-place account register in the sloping case, with a recessed LCD.
     solid((0,.022,.026),(.142,.004,.139),trim,.0019,.007)
-    solid((0,.024,.026),(.137,.005,.135),'ae9f85',.0019,.006)
+    finishes.keyface((0,.024,.026),(.137,.005,.135),"IvoryBed",.006,(0.,.039))
     solid((0,.027,-.027),(.11,.006,.024),shoe,.002,.004)
     solid((0,.030,-.027),(.103,.002,.021),trim,.0008,.003)
     quad((0,.0311,-.027),.097,.0177,(white,'DialWindow'),rot=top)
@@ -138,18 +139,13 @@ def dial(yaw,trim):
         solid((xx,.026,zz),(.030,.005,.023),shoe,.001,.0024,segments=2)
     # One surface for all movable keycaps. The projected UV identifies each switch.
     with node('BeigePad',(0,.0315,.039),'BeigeBody'):
-        caps=objects['BeigePad']['DialPad']
         for i in range(12):
             col,row=i%3,i//3
             x,z=(col-1)*.034,(row-1.5)*.026
-            solid((x,.0315,z+.039),(.027,.012,.021),(white,'DialPad'),.0017,.0028,segments=3,taper=-.075)
-            pos,n,c,uv,f=caps[-1]
-            local=pos@rot_y(yaw)@rot_x(telephone.DIAL)
-            uv[:,0]=((local[:,0]-x)/.0278+col+.5)/3
-            uv[:,1]=((local[:,2]-z)/.0216+row+.5)/4
-            # A little more dirt at the low edge.
-            shade=np.clip(.68+local[:,1:2]*56.,.36,1.)
-            caps[-1]=(pos,n,c*shade,uv,f)
+            rect=((col+.009)/3,(row+.011)/4,(col+.991)/3,(row+.989)/4)
+            tint=.957+.04*math.sin(4.54*i)
+            finishes.cap((x,.0315,z+.039),.027,.021,.012,"DialPad",rect,
+                         [tint,tint,tint],radius=.00208,taper=.067,dish=.00031)
     # Pull-out extension card. It stows beneath the left side of the faceplate.
     with node('DialCard',(-.157,.011,.028),'BeigeBody'):
         solid((-.153,.012,.028),(.114,.003,.132),trim,.0013,.004)
@@ -163,17 +159,20 @@ def dial(yaw,trim):
 def monitor():
     case=(white,'Case')
     rim=(white,'CaseDark')
-    with frame((-.611,.7605,-.343),rot_y(.801)):
+    with frame((-.552,.7605,-.344),rot_y(.59)), node("Computer"):
         with frame((0.,0.,.044)):
             foots(.121,.117)
         solid((0,.029,.044),(.299,.046,.288),rim,.004,.008)
         solid((0,.034,.17),(.300,.046,.041),case,.005,.006)
+        for side in [-1,1]:
+            finishes.service_screw((.138*side,.043,.191),.52*side,.00232)
         solid((-.037,.04,.191),(.132,.019,.004),rim,.001)
         block((-.037,.039,.1935),(.103,.004,.001),shoe)
         block((-.086,.034,.195),(.018,.006,.004),cream)
         lamp_led((.074,.034,.194),.002,'DiskLed')
-        for i in range(8):
-            block((.089+.006*i,.035,.191),(.002,.018,.001),grease)
+        for i in range(7):
+            with frame((.089+.0067*i,.032,.1905),rot_z(pi*.5)):
+                finishes.vents(.021,.0038,rim,shoe)
         for j in [-1,1]:
             block((j*.078,.035,-.11),(.032,.019,.018),shoe)
             cord((j*.078,.036,-.11),[(j*.063,.014,-.131),(.083*j,.007,-.195),(.062*j,.007,-.303),(.058*j,-.082,-.359),(.109*j,-.27,-.382)],cable,.0045)
@@ -191,37 +190,70 @@ def monitor():
             solid((0,0,.021),(.279,.225,.249),rim,.009,.016,segments=6)
             solid((0,0,.071),(.29,.237,.174),case,.008,.012,segments=5)
             for side in [-1,1]:
-                for j in range(9):
-                    block((side*.1454,-.056+.008*j,.045),(.001,.0039,.104),grease)
-                    block((side*.1455,-.055+.008*j,.045),(.001,.001,.102),shoe)
-                for j in range(9):
-                    block((side*.1397,.022,-.088+j*.007),(.001,.09,.0035),pepper)
+                with frame((side*.1451,0.,.058),rot_y(side*pi*.5)):
+                    for j in range(11):
+                        for row in [-1.,1.]:
+                            with frame((row*.027,-.049+.0073*j,0.)):
+                                finishes.vents(.049,.0045,case,shoe)
+                    for i in [-1,1]:
+                        for j in [-1,1]:
+                            finishes.service_screw((i*.058,j*.086,0.),i*.52+j*.11)
+                with frame((side*.1397,0.,-.061),rot_y(side*pi*.5)@rot_z(pi*.5)):
+                    for j in range(9):
+                        with frame((.021,-.029+j*.007,.0)):
+                            finishes.vents(.092,.0044,rim,shoe)
             for j in range(20):
-                block((-.094+j*.01,.119,.038),(.005,.001,.083),grease)
+                with frame((-.094+j*.01,.1186,.038),rot_x(-pi*.5)@rot_z(pi*.5)):
+                    finishes.vents(.084,.0046,case,shoe)
             solid((0,0,.138),(.296,.026,.244),rim,.003,.005,front)
             solid((0,.0,.162),(.296,.041,.245),case,.005,.008,front,segments=6,fillets=4)
-            # A wide, softly rounded reveal around a slightly convex leaded tube.
-            solid((0,.0,.182),(.284,.008,.229),case,.0026,.006,front,segments=6)
-            solid((0,0,.185),(.264,.007,.210),rim,.0025,.010,front,segments=6)
-            solid((0,0,.188),(.252,.006,.197),'5a4834',.0024,.012,front,segments=6)
-            solid((0,0,.191),(.244,.003,.191),'201d16',.0012,.014,front,segments=6)
+            finishes.reveal(case,rim,shoe)
             quad((0,.0,.193),.236,.184,(white,'Terminal'),sub=28,bulge=.008)
-            lamp_led((.123,-.105,.188),.0026,'SystemLed')
+            solid((-.095,-.107,.201),(.049,.002,.0115),rim,.00065,.00136,front)
+            label((-.095,-.107,.20212),.045,.0096,'terminal_badge')
+            solid((.102,-.106,.201),(.043,.002,.0107),shoe,.00064,.00141,front)
+            block((.094,-.106,.2023),(.021,.007,.002),rim)
+            lamp_led((.114,-.106,.202),.00241,'SystemLed')
             for j in range(3):
-                block((.068+.016*j,-.105,.188),(.012,.006,.005),rim)
+                block((.025+.015*j,-.106,.2017),(.011,.0058,.004),rim)
+        with frame((-.1451,.219,.065),rot_y(-pi*.5)):
+            label((.004,-.080,.0026),.060,.018,'city_badge')
+    # This CRT is the 13-inch chassis. Bake its actual glass position into
+    # the mesh for matching collision, desk reflections and terminal framing.
+    for sections in objects["Computer"].values():
+        for i,(pos,n,c,uv,f) in enumerate(sections):
+            sections[i]=(pos*1.075,n,c,uv,f)
     # Sloped 1980s terminal board with a full numeric block.
-    with frame((-.409,.785,-.048),rot_y(.468)@rot_x(.235)), node("Keyboard"):
+    with frame((-.393,.787,-.033),rot_y(.304)@rot_x(.223)), node("Keyboard"):
         solid((0,0,0),(.41,.026,.157),rim,.004,.008)
-        solid((0,.007,0),(.409,.023,.156),case,.004,.007,segments=4)
+        solid((0,.007,0),(.409,.023,.156),case,.00455,.009,segments=6,fillets=3)
+        solid((0,-.003,0),(.410,.002,.157),rim,.0009,.008,segments=6)
+        for side in [-1.,1.]:
+            for j in range(4):
+                solid((.2044*side,.0094,-.046+.007*j),(.001,.0064,.00288),shoe,.00043,.00046,segments=2)
+            finishes.service_screw((side*.19,.0007,.0785),side*.35,.0019)
         solid((0,.018,0),(.389,.006,.137),grease,.002,.004)
         for x,y,w,h,key,mod,col in keyboard():
             px=(x-11.35)*.01664
             pz=(y-2.5)*.0193+(.004 if y>0 else -.002)
             ww,hh=.01664*w-.0014,.0193*h-.0021
             dark=mod and not key.startswith("F")
-            solid((px,.025,pz),(ww,.013,hh),rim if dark else case,.001,.0013,segments=2,fillets=1,taper=-.134)
             if key.strip():
-                label((px,.03156,pz),ww-.0037,.0126,'kbd%d_%d'%(int(y),col),top)
+                rect=shop.uv['kbd%d_%d'%(int(y),col)]
+            else:
+                rect=shop.uv['blank_cap']
+            # Stepped profiles under a slightly concave double-shot legend.
+            row=int(y)
+            slope=[.069,.031,-.021,-.064,-.117,-.138][row]
+            difference=.00026*math.sin(col*1.73+row*7.63)
+            finger=.00094 if key in "FJ" else .0
+            tint=.883+.054*math.sin(col*11.46+row*.923)
+            yellow=.088*math.cos(row*2.65+col*6.68)
+            finishes.cap((px,.0258+difference,pz),ww,hh,.0136,"Keytops",rect,
+                         [tint,tint*.972,tint*(.93+yellow)],radius=.00153,
+                         slope=slope,taper=.107,dish=.00043 if w<3. else .00019)
+            if finger>.0:
+                block((px,.0325,pz+.00462),(.0046,.00078,.00083),case)
         for j in range(3):
             lamp_led((.137+.018*j,.018,-.054),.0018,'SystemLed' if j==0 else 'DiskLed',I)
         for x in [-.162,.162]:
@@ -235,11 +267,13 @@ def vhf():
     # Front-panel instrument. Four milled stops, a detent wheel and numbered presets.
     vhf_label('face',0,.161,.1613,.36,.092)
     # An extruded frame connects a smoked signal bar and the frequency readout.
-    solid((-.004,.183,.164),(.178,.045,.005),alum,.0018)
-    solid((-.004,.183,.167),(.175,.042,.004),shoe,.0013)
+    solid((-.002,.183,.164),(.182,.045,.005),alum,.0018)
+    solid((-.002,.183,.167),(.179,.042,.004),shoe,.0013)
     quad((-.047,.183,.1691),.083,.038,(white,'LevelGlass'))
-    quad((.039,.183,.1691),.084,.034,(white,'Frequency'))
-    block((-.004,.183,.1693),(.002,.036,.001),grease)
+    quad((.049,.183,.1691),.072,.034,(white,'Frequency'))
+    block((.004,.183,.1693),(.017,.036,.001),grease)
+    for i in range(5):
+        solid((.004,.198-.0071*i,.16984),(.012,.00174,.0016),(white,'Rim'),.00047,.00047,segments=2,fillets=1)
     for sx in [-.177,.18]:
         for sy in [.116,.204]:
             cylinder((sx,sy,.163),.0034,.004,alum,.0008,front,sides=14)
@@ -247,15 +281,24 @@ def vhf():
                 with frame((sx,sy,.1651),rot_z(.401+angle)):
                     block((0.,0.,0.),(.001,.005,.0004),grease)
     # The speaker plate is stamped with rows of staggered vents.
-    solid((.134,.182,.163),(.079,.004,.044),('252c2a','Metal'),.0011,.0026,front)
+    shell=('ffffff','Iron')
+    rim=('ffffff','Rim')
+    solid((.134,.182,.163),(.083,.0041,.045),rim,.0011,.0026,front)
+    solid((.134,.182,.165),(.079,.002,.0418),shell,.00082,.0026,front)
     for j in range(7):
-        for i in range(9):
-            x=.100+i*.008+(j%2)*.004
-            y=.165+j*.0055
-            solid((x,y,.165),(.0062,.0011,.0038),('161917','Rubber'),.00052,.0018,front,segments=2,fillets=1)
-            block((x,y-.002,.165),(.0036,.00041,.0005),('676759','Metal'))
+        for i in range(11):
+            x=.1003+i*.00645+(j%2)*.00321
+            y=.1659+j*.00537
+            cylinder((x,y,.16637),.00285,.00084,rim,.0003,front,sides=10,fillets=1)
+            cylinder((x,y,.1668),.00235,.00047,shoe,.00016,front,sides=10,fillets=1)
+            # The woven grille is just visible through each aperture.
+            with frame((x,y,.16706),rot_z(.59)):
+                for k in [-1.,1.]:
+                    quad((k*.00089,0,0),.00029,.00361,('63594a','Ink'))
     # The bezel sits at the pointer's depth so parallax doesn't hide the first stop.
-    cylinder((-.137,.164,.179),.042,.035,alum,.002,front,sides=52)
+    cylinder((-.137,.164,.177),.0432,.0325,rim,.0015,front,sides=52)
+    cylinder((-.137,.164,.183),.0422,.027,shell,.0015,front,sides=52)
+    arc((-.137,.164,.196),.0414,(0.,2.*pi),.00083,rim,steps=64,sides=7)
     a=np.arange(52)*2*pi/52
     x1,y1,x2,y2=vhf_art.REGIONS['ring']
     v=np.stack((.0405*np.cos(a)-.137,.0405*np.sin(a)+.164,np.full(52,.1967)),axis=-1)
@@ -263,20 +306,23 @@ def vhf():
     f=np.stack((np.zeros(50,dtype=int),np.arange(1,51),np.arange(2,52)),-1)
     surface(v,np.tile([0,0,1],(52,1)),f,(white,'RadioInk'),uv)
     with node('TuningMark',(-.137,.164,.204)):
-        cylinder((-.137,.164,.201),.023,.013,shoe,.001,front)
-        cylinder((-.137,.164,.207),.019,.004,alum,.001,front)
-        cylinder((-.137,.164,.209),.014,.003,('707464','Metal'),.0007,front)
+        cylinder((-.137,.164,.201),.023,.013,shell,.0016,front,sides=48)
+        cylinder((-.137,.164,.2045),.0224,.003,rim,.00094,front,sides=48)
+        cylinder((-.137,.164,.207),.019,.004,rim,.001,front,sides=48)
+        cylinder((-.137,.164,.209),.015,.003,shell,.0007,front,sides=48)
         for a in np.arange(30)*pi/15:
             with frame((-.137,.164,.202),rot_z(a)):
-                block((0,.0235,0),(.002,.002,.009),('868876','Metal'))
+                solid((0,.0231,.0005),(.0031,.00266,.0113),rim,.00081,.00082,segments=2,fillets=1)
         block((-.137,.179,.211),(.003,.018,.001),(white,'IndexLamp'))
-        cylinder((-.137,.164,.211),.0036,.002,steel,.0004,front,sides=12)
+        finishes.service_screw((-.137,.164,.2105),.53,.0032)
     for i in range(4):
         x=-.062+.063*i
         solid((x,.135,.167),(.059,.036,.014),shoe,.0035)
         with node('Preset'+str(i),(x,.135,.175)):
             solid((x,.135,.177),(.053,.031,.018),('827258','Enamel'),.003,.004)
             vhf_label('preset'+str(i),x,.135,.1862,.047,.025)
+        for side in [-1.,1.]:
+            finishes.service_screw((x+side*.0265,.155,.162),x*17,.00174)
         block((x,.155,.164),(.043,.006,.004),black)
         block((x,.155,.166),(.04,.004,.002),(white,'Band'+str(i)))
     # The guide pivots up from its flat rest on top of the transformer.
@@ -304,14 +350,33 @@ def radio():
                 block((0,-.002,.0026),(.001,.025,.001),shoe)
         for i in range(3):
             lamp_led((-.176+i*.014,.213,.131),.0034,['SystemLed','RadioLed','DiskLed'][i],I)
-        solid((0,.16,-.009),(.376,.102,.276),('343b3a','Metal'),.006,.011)
-        solid((0,.16,.13),(.388,.106,.052),shoe,.006,.009)
-        solid((0,.16,.157),(.378,.097,.008),('484a45','Metal'),.003,.004)
+        solid((0,.16,-.009),(.376,.102,.276),(white,'Iron'),.006,.011)
+        solid((0,.16,.13),(.388,.106,.052),(white,'Iron'),.006,.009)
+        for j in range(5):
+            solid((-.140,.2138,-.008+.0072*j),(.077,.0034,.00262),(white,'Rim'),.00095,.00114)
+        with frame((-.141,.2127,-.029),top):
+            vhf_label('badge',0.,0.,0.,.077,.019)
+            for side in [-1.,1.]:
+                finishes.service_screw((side*.036,0.,.0),side*.5,.0019)
+        solid((0,.16,.157),(.378,.097,.008),(white,'Rim'),.003,.004)
+        for side in [-1.,1.]:
+            for h in [.114,.206]:
+                solid((side*.143,h,.164),(.059,.002,.005),(white,'Rim'),.0009)
+            for h in [.136,.177]:
+                with frame((side*.1884,h,-.077),rot_y(side*pi*.5)):
+                    finishes.vents(.086,.017,(white,'Iron'),shoe)
+            for h in [.129,.189]:
+                for z in [-.123,.077]:
+                    with frame((side*.1882,h,z),rot_y(side*pi*.5)):
+                        finishes.service_screw((0,0,0),z*14.,.00277)
         vhf()
         for s in [-1,1]:
-            rope([(s*.187,.124,.156),(s*.187,.124,.177),(s*.187,.135,.181),(s*.187,.191,.181),(s*.187,.197,.176),(s*.187,.197,.155)],.004,alum,8,4)
+            for h in [.124,.197]:
+                cylinder((s*.187,h,.161),.0062,.006,(white,'Rim'),.0011,front,sides=20)
+            rope([(s*.187,.124,.156),(s*.187,.124,.177),(s*.187,.135,.181),(s*.187,.191,.181),(s*.187,.197,.176),(s*.187,.197,.155)],.00372,(white,'Rim'),12,5)
         for j in range(17):
-            block((-.154+j*.019,.211,-.063),(.011,.001,.104),shoe)
+            with frame((-.154+j*.019,.211,-.063),rot_x(-pi*.5)@rot_z(pi*.5)):
+                finishes.vents(.101,.0085,(white,'Iron'),shoe)
         cord((.13,.126,-.111),[(.171,.107,-.19),(.119,.05,-.245),(.101,-.117,-.242),(.12,-.382,-.245)],cable,.0044)
 def transport_key(x,j):
     # Record is locked out on the dispatch copy. The other five symbols
@@ -507,7 +572,7 @@ def make():
     vhf_art.make()
     table()
     telephone.phone('Red',.314,.349,-.632,dial,lamp_led,label)
-    telephone.phone('Beige',-.697,-.055,.833,dial,lamp_led,label)
+    telephone.phone('Beige',-.697,-.055,.851,dial,lamp_led,label)
     monitor()
     radio()
     vcr()

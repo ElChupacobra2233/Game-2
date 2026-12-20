@@ -13,6 +13,7 @@ python tools/desk/aging.py
 python tools/desk/telephone.py
 python tools/desk/stoneware.py
 python tools/desk/props.py
+python tools/duty/mill.py
 python tools/desk/hydro.py
 python tools/desk/grip.py
 python tools/desk/writer.py
@@ -26,6 +27,7 @@ godot --headless --path game --editor --import
 | `printshop.py` | Paper, legends, keycaps, terminal glyphs and walnut grain |
 | `aging.py` | Bakelite tint and wear |
 | `telephone.py` | Scuffed enamel and the packed centreline and winding direction for both telephone leads |
+| `finishes.py` | Double-shot keys, button wells, convex wear, stamped vents and the CRT return |
 | `stoneware.py` | Dipped glaze and original cherry illustration |
 | `props.py` | Desk, chrome hook switches, Kit's cassette, VHF plate, controls and hinged guides |
 | `hydro.py` | Line room relief selector, route keys, annunciators and scales |
@@ -37,7 +39,9 @@ godot --headless --path game --editor --import
 
 The lamp and microphone come from `game/fixtures`. `game/duty` supplies the stained oak veneer and paper log. The survey art and annotations live in `game/art`.
 
-The modelling axes are metres, +Y up and +Z facing the operator. The hand authoring field uses millimetres internally. The two receiver leads share their authored path between the static geometry and a six-row, lossless texture sampled only during handling. Keep the data texture uncompressed and out of sRGB conversion. Preserve node and material names when changing a mesh. The runtime uses names to bind animated components, and the two reflected grips use the same right-hand source. Changing the receiver spine also requires updating the contact mould in `grip.py`, plug offset and wrist pose.
+The modelling axes are metres, +Y up and +Z facing the operator. The hand authoring field uses millimetres internally. Both receiver leads use a six-row, lossless path texture for the moving rubber and its soft desk contact. The resting meshes use the original spline directly. Keep the data texture uncompressed and out of sRGB conversion. Preserve node and material names when changing a mesh. The runtime uses names to bind animated components, and the two reflected grips use the same right-hand source. Changing the receiver spine also requires updating the contact mould in `grip.py`, plug offset and wrist pose.
+
+The 13-inch CRT swivels 0.59 radians to the operator. `game/ui/console.gd` aligns the native interaction targets with the phosphor perimeter. A change to the mounting angle or glass size needs matching geometry constants there and in the physics colliders. The keyboard and beige set are scaled at runtime. Bake their occlusion at the same proportions, stow the extension card and update the footprints in `tools/duty/mill.py`. The polished resin shader reads exposure from convex edges and the dirt held in recessed seams. Its four texture channels carry coating loss, tint, roughness and relief.
 
 ## Verify changes
 
@@ -46,6 +50,7 @@ python tools/desk/test_bake.py
 python tools/desk/test_grip.py
 python tools/desk/test_writer.py
 python tools/desk/test_telephone.py
+python tools/desk/test_finishes.py
 for script in test bell_test kit_test hand_test writing_test knock_test cup_test pad_test dial_test echo_test vhf_test telemetry_test dub_test
 do
   godot --headless --path game --script "../tools/desk/$script.gd" || exit 1
@@ -72,6 +77,12 @@ godot --path game --audio-driver Dummy --script ../tools/desk/dial_capture.gd
 godot --path game --audio-driver Dummy --disable-render-loop --script ../tools/desk/dial_capture.gd -- --echo
 godot --path game --audio-driver Dummy --script ../tools/desk/vhf_capture.gd
 godot --path game --audio-driver Dummy --script ../tools/desk/telemetry_capture.gd
+```
+
+Review the live scene in the same seated lens, then compare the extra viewing angles in `build/desk/equipment`. The capture uses an isolated shift. `clear` disables film grain for inspection. Remove that argument for the regular picture.
+
+```sh
+godot --path game --resolution 1920x1080 --audio-driver Dummy --disable-render-loop --fixed-fps 60 --script ../tools/desk/equipment_capture.gd -- seat standing red beige keyboard housing survey zoom crt radio dial dark clear
 ```
 
 Check that the cuff slopes below the grip, the cord clears the front edge of the desk, the LCD and instructions stay legible, and the analog selector agrees with the illuminated route. The capture scenes omit the game's weather and HUD. Use the full game for final lighting, motion and interface review.
