@@ -393,6 +393,7 @@ func sync(state: Dictionary) -> void:
 		# Cache the mesh before the first pickup without instancing either arm.
 		_grip_script = load("res://desk/hand.gd")
 	_dialer.show_hands(_hands,_sway)
+	_vhf.styling(_hands and _sway>0.,_lamp,_overhead)
 	_dialer.connected(str(state.get("number","")) if _hand=="beige" else "")
 	_reduce_flashes = state.get("reduced_flashes",false)
 	var ring := str(state.get("ringing",""))

@@ -17,9 +17,9 @@ const PITCH := .063
 const CARD_PITCH := .06716
 const CARD_OFFSET := .00455
 const KNOB := 4
-const DEPTH := .618
+const DEPTH := .74
 const DURATION := .235
-const POSITION := Vector3(.064,.579,.813)
+const POSITION := Vector3(-.608,.442,.857)
 const DRAG := 32.
 var ink := StandardMaterial3D.new()
 var legend := StandardMaterial3D.new()
@@ -46,6 +46,26 @@ var _moved := false
 var _anchor := Vector2.ZERO
 var _twist := .0
 var preview := .0
+var _reach: Node3D
+var _mark: MeshInstance3D
+var _hands := false
+var _lamp := false
+var _overhead := false
+
+func styling(hands: bool, lamp: bool, overhead: bool) -> void:
+	_hands = hands
+	_lamp = lamp
+	_overhead = overhead
+	if not hands and _reach!=null:
+		_reach.hide_finger()
+
+func _touch(index: int) -> void:
+	if not _hands or _entry>0.: return
+	if _reach==null:
+		_reach = load("res://desk/radio_reach.gd").new()
+		add_child(_reach)
+	_reach.reach(index,_mark.basis)
+
 
 func _init() -> void:
 	for m in [ink,legend]:
@@ -60,6 +80,7 @@ func _init() -> void:
 	_guide_art()
 
 func equip(model: Node3D, materials: Dictionary) -> void:
+	_mark = model.get_node("TuningMark")
 	_guide = model.get_node("RadioGuide")
 	_line = materials.IndexLamp
 	_line.emission_enabled = true
@@ -125,6 +146,7 @@ func _notification(what: int) -> void:
 		_twist = .0
 		preview = .0
 		_hovered(-1)
+		if _reach!=null: _reach.hide_finger()
 
 func power(mains: bool) -> void:
 	_battery = not mains
@@ -162,6 +184,7 @@ func leave() -> void:
 	if not focused:
 		return
 	focused = false
+	if _reach!=null: _reach.hide_finger()
 	_dragging = false
 	_twist = .0
 	preview = .0
@@ -180,9 +203,9 @@ func leave() -> void:
 func _frame() -> void:
 	_last_size = get_viewport().get_visible_rect().size
 	# Dialogue occupies the other half of the 1280-wide design canvas.
-	var density := clampf((_last_size.x*.5-54.)/.416,560.,1400.)
-	var offset := minf(_last_size.x*.25,320.)/density
-	var center := to_global(ORIGIN+_axes*Vector3(offset,.17,.167))
+	var density := clampf((_last_size.x*.5-54.)/.454,560.,1290.)
+	var offset := minf(_last_size.x*.215,275.)/density
+	var center := to_global(ORIGIN+_axes*Vector3(offset,.171,.161))
 	_camera.global_position = center+global_basis*_axes*POSITION.normalized()*DEPTH
 	_camera.look_at(center,global_basis.y)
 	_camera.fov = rad_to_deg(2.*atan(_last_size.y*.5/(density*DEPTH)))+3.*pow(_entry/DURATION,2.)
@@ -207,6 +230,8 @@ func _process(delta: float) -> void:
 	# channel change or audio event until the physical detent is reached.
 	preview = move_toward(preview,_twist,delta*11.4)
 	_motion(delta)
+	if _reach!=null and _reach.target>=0:
+		_reach.advance(delta,global_basis*_axes,to_global(ORIGIN+_axes*WHEEL),_keys,_mark.basis,_dragging,_lamp,_overhead)
 
 func _pick(pixel: Vector2) -> int:
 	var eye := _camera.project_ray_origin(pixel)
@@ -232,10 +257,18 @@ func _pick(pixel: Vector2) -> int:
 			return clampi(floori(point.x/CARD_PITCH+2.),0,3)
 	return -1
 
-func _choose(index: int, preset: bool) -> void:
+func _choose(index: int, preset: bool, dragging := false) -> void:
+	# A deliberate new input takes the knob out of the mouse's custody.
+	# Releasing the old mouse press must not advance one more channel.
+	if not dragging and _dragging:
+		_dragging = false
+		_twist = .0
+		preview = .0
 	var n := posmod(index,4)
 	_pressed = n if preset else -1
 	_hold = .106 if preset else 0.
+	if not dragging:
+		_touch(n if preset else KNOB)
 	feedback_requested.emit("radio_preset" if preset else "radio_knob")
 	tune_requested.emit(CHANNELS[n])
 
@@ -256,7 +289,7 @@ func handle(event: InputEvent) -> bool:
 				_twist = .0
 				preview = .0
 				_anchor = event.position
-				_choose(_selected+signi(roundi(movement)),false)
+				_choose(_selected+signi(roundi(movement)),false,true)
 			return true
 		return _hover>=0
 	if event is InputEventMouseButton:
@@ -276,6 +309,7 @@ func handle(event: InputEvent) -> bool:
 		if event.button_index==MOUSE_BUTTON_LEFT:
 			var index := _pick(event.position)
 			if index==KNOB:
+				_touch(KNOB)
 				_dragging = true
 				_twist = .0
 				_moved = false

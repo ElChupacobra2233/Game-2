@@ -88,6 +88,9 @@ verify plate_pad --fixed-fps 60 -s ../tools/qa/player/entry.gd -- --pad --size=1
 verify switch_inputs --fixed-fps 60 -s ../tools/qa/player/change_device.gd
 verify handset_turn --fixed-fps 60 -s ../tools/desk/turning.gd
 verify other_dispatcher --fixed-fps 60 -s ../tools/station/cam03.gd
+verify tuning_contact --fixed-fps 60 -s ../tools/desk/radio_reach_test.gd
+verify tuning_keys --fixed-fps 60 -s ../tools/qa/player/detent.gd -- --size=1280x720
+verify tuning_pad --fixed-fps 60 -s ../tools/qa/player/detent.gd -- --pad --size=1280x800
 verify dial_keys --fixed-fps 60 -s ../tools/qa/player/keypad.gd -- --size=1280x720
 verify dial_stick --fixed-fps 60 -s ../tools/qa/player/keypad.gd -- --pad --size=1280x800
 verify reach_switch --fixed-fps 60 -s ../tools/qa/player/receiver.gd

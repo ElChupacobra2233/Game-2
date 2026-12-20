@@ -22,7 +22,8 @@ var return_light := OmniLight3D.new()
 var _mats: Dictionary = {}
 var _neck: Array[ShaderMaterial] = []
 var _fold := 0.0
-const FOLD_ANGLE := 1.7056
+# Clears the cuff at the tuning collar without grounding the basket.
+const FOLD_ANGLE := 1.919
 var _button: Node3D
 var _switch: Node3D
 var _button_rest := 0.0

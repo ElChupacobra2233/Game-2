@@ -41,9 +41,11 @@ U = unit(WRIST - MCP)
 V = unit(np.cross(U, [.0, 1., -.118]))
 W = np.cross(V, U)
 
-def form(step=.99):
+def form(step=.99, *,digits=DIGITS, pinching=False):
     g.STEP = step
     g.LOW, high = np.array([-15., -6., -77.]), np.array([197., 82., 50.])
+    if pinching:
+        g.LOW,high = np.array([-24.,-26.,-77.]),np.array([197.,94.,53.])
     g.SIZE = np.ceil((high - g.LOW)/step).astype(int)
     g.AXES = [np.arange(k, dtype='f')*step+lo for k,lo in zip(g.SIZE,g.LOW)]
     coords = [a.reshape([-1 if i==j else 1 for j in range(3)]) for i,a in enumerate(g.AXES)]
@@ -62,7 +64,7 @@ def form(step=.99):
     shape = ((np.abs(v/rv)**2.47+np.abs(w/rw)**2.28)**.43-1.)*rw
     g.FIELD = np.maximum(shape,np.maximum(-19.-u-.259*v,u+.259*v-105.)).astype('f')
     del rv,rw,shape,u,v,w
-    for digit in DIGITS:
+    for digit in digits:
         spline = CubicSpline(np.arange(len(digit)),digit)
         g.segment(spline(np.linspace(0,2,5)),4.16)
         g.segment(spline(np.linspace(2,8,26)),1.41)
@@ -74,15 +76,21 @@ def form(step=.99):
                (75,31,6,7.4)],5.34)
     g.segment([(138,36,-37,16.8),(117,36,-44,12.94),(98,35,-53,9.1)],4.2)
     g.segment([(131,38,-14,17.62),(114,29,-2,17.11),(100,29,9,14.1)],5.1)
-    # Narrow the index at the flexor tendons and square the distal joint.
-    g.segment([(34.,35.7,-2.,8.85),(29.,35.,2.2,8.72)],1.54)
-    g.segment([(12.86,21.4,-2.,7.47),(11.67,20.82,2.04,7.39)],1.28)
-    g.FIELD[:] = gaussian_filter(g.FIELD,.76)
-    g.FIELD[:] = -g.blend(-g.FIELD,coords[1],1.12)
+    if pinching:
+        # The open thumb web and the side of the first metacarpal.
+        g.segment([(108,37,7,14.),(91,31,14,11.),(78,24,16,8.8)],4.5)
+        g.segment([(88,39,8,10.),(77,36,10,7.8),(71,32,11,7.1)],4.)
+        g.FIELD[:] = gaussian_filter(g.FIELD,.76)
+    else:
+        # Narrow the index at the flexor tendons and square the distal joint.
+        g.segment([(34.,35.7,-2.,8.85),(29.,35.,2.2,8.72)],1.54)
+        g.segment([(12.86,21.4,-2.,7.47),(11.67,20.82,2.04,7.39)],1.28)
+        g.FIELD[:] = gaussian_filter(g.FIELD,.76)
+        g.FIELD[:] = -g.blend(-g.FIELD,coords[1],1.12)
     repair(g.FIELD,g.LOW,g.STEP)
 
 
-def sculpt(v,n):
+def sculpt(v,n,*,digits=DIGITS,plates=PLATES,pinching=False):
     x,y,z = v.T
     tint = np.tile([.674,.486,.389],(len(x),1))
     rng = np.random.default_rng(179912)
@@ -99,13 +107,13 @@ def sculpt(v,n):
     depth = np.clip(-n[:,1]+.16,0.,1.)
     tint_at(depth,[.011,.012,.021])
     tint_at(top,[-.016,.004,.019])
-    for i,digit in enumerate(DIGITS):
+    for i,digit in enumerate(digits):
         for j in (2,4,6):
             point = digit[j,:3]
             radius = digit[j,3]
             spot(point,[radius*1.42]*3,[.066,-.042,-.037],.51)
             bone = unit(digit[j+1,:3]-digit[j-1,:3])
-            side = unit(np.cross(bone,PLATES[i][0] if i==4 else [0.,1.,0.]))
+            side = unit(np.cross(bone,plates[i][0] if i==4 else [0.,1.,0.]))
             across = (v-point)@side
             along = (v-point)@bone
             # Irregular arcs track each joint rather than forming rings.
@@ -135,29 +143,30 @@ def sculpt(v,n):
     tint += (.018*broad+rng.normal(0.,.006,len(v)))[:,None]*[1.,.77,.57]
     # Preserve the contact patch and leave each nail bed under its plate.
     pads = np.ones_like(relief)
-    for digit in DIGITS:
+    for digit in digits:
         d = np.linalg.norm(v-digit[-1,:3],axis=1)
         pads = np.minimum(pads,np.clip((d-12.)/6.,0.,1.))
     relief *= pads
     out = v+n*relief[:,None]
-    out[:,1] -= out[:,1].min()*np.clip(1.-out[:,1]/4.,0.,1.)
+    if not pinching:
+        out[:,1] -= out[:,1].min()*np.clip(1.-out[:,1]/4.,0.,1.)
     return out,tint
 
 
-def skin(draft=False):
-    form()
+def skin(draft=False,*,digits=DIGITS,plates=PLATES,pinching=False):
+    form(digits=digits,pinching=pinching)
     v,n,f = g.polygonize()
-    vertices,tint = sculpt(v,n)
+    vertices,tint = sculpt(v,n,digits=digits,plates=plates,pinching=pinching)
     n = refine(vertices,n,f)
     if not draft:
         shade = g.occlusion(vertices*.00153,n,f)
         tint *= 1.-shade[:,None]*[.69,.72,.76]
     with node("Grip"):
         g.mesh("Grip","Palm",vertices,n,f,tint)
-        for i,(digit,plate) in enumerate(zip(DIGITS,PLATES)):
+        for i,(digit,plate) in enumerate(zip(digits,plates)):
             # The index pad is spread against the cap. Use the distal
             # bone axis for its cuticle rather than the flattened pulp.
-            path = np.delete(digit,-2,0) if i==0 else digit
+            path = np.delete(digit,-2,0) if i==0 and not pinching else digit
             g.nail(path,*plate,oval=True,loaded=True)
 
 

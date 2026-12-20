@@ -6,6 +6,8 @@ import press
 
 
 class FingertipStudy(TestCase):
+    digits = press.DIGITS
+
     @classmethod
     def setUpClass(cls):
         press.skin(True)
@@ -37,7 +39,7 @@ class FingertipStudy(TestCase):
 
     def test_cuticle_seating(self):
         self.assertEqual(len(self.nails),5)
-        for digit,(points,n,_,uv,_) in zip(press.DIGITS,self.nails):
+        for digit,(points,n,_,uv,_) in zip(self.digits,self.nails):
             coords = ((points*1000.-press.g.LOW)/press.g.STEP).T
             signed = map_coordinates(press.g.FIELD,coords,order=1)
             visible = signed[uv[:,1]>=0.]
