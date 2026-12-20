@@ -821,7 +821,8 @@ func _speech_started(id:String,who:String,words:String) -> void:
 
 func _heard(id:String) -> void:
 	director.window.heard(id)
-	if id=="self_0": shift.act("heard:self_0")
+	if id in ["self_0","c5_lights_danger_2","c5_lights_danger_3","c5_lights_isolate_0"]:
+		shift.act("heard:"+id)
 	if id=="motel_1":
 		shift.act("heard:motel_1")
 		if modal=="call": _refresh_panel()
