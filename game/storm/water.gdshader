@@ -7,6 +7,7 @@ uniform float flash = 0.;
 uniform float rain = .63;
 uniform float electricity = 1.;
 uniform float payphone = 0.;
+uniform vec4 cruiser = vec4(.0);
 uniform vec4 wake = vec4(.0);
 varying vec3 point;
 void vertex(){
@@ -97,6 +98,12 @@ void fragment(){
     vec3 sodium = vec3(1., .56, .19) * lamps;
     vec3 mercury = vec3(.42, .72, .81) * far;
     water += (sodium * .85 + mercury * .72) * electricity * (1. - .57*mask);
+    if(cruiser.z+cruiser.w>.0 && point.z< -1.) {
+        float bar = specular_trail(vec3(cruiser.x-.296,1.919,cruiser.y),view,ripple);
+        float headlights = specular_trail(vec3(cruiser.x+3.11,.996,cruiser.y),view,ripple);
+        water += (vec3(.95,.071,.027)*cruiser.z+vec3(.038,.193,1.)*cruiser.w)*bar*.91;
+        water += vec3(.97,.73,.42)*(cruiser.z+cruiser.w)*headlights*.2;
+    }
     if(point.x < -3. && abs(point.z) < 6.) {
         float handset = specular_trail(vec3(-7.23,1.53,1.22),view,ripple);
         float beacon = specular_trail(vec3(-7.34,2.02,1.22),view,ripple);

@@ -3,7 +3,7 @@ extends SceneTree
 ## From game/ run godot --audio-driver Dummy --fixed-fps 24 --script ../tools/storm/glass.gd -- /output/path
 ## Add "off" for the fallback, "hold" for the witness, "reply" for the lamp test,
 ## "booth" for the rescue route and the lost call, "staff" for road depth, or
-## "bench" for alternating movement/turning and hidden-pane timings.
+## "patrol" for the Exchange response. Use "bench" for hidden-pane timings.
 ## "frustum" compares frozen images pixel for pixel with and without indoor
 ## culling. Use --disable-render-loop --resolution 640x360 for this check.
 ## Add "msaa" after the output path to enable 2x sample smoothing.
@@ -61,6 +61,30 @@ func _run() -> void:
 		return
 	if "bench" in args:
 		await _benchmark()
+		quit(failed)
+		return
+	if "patrol" in args:
+		state.context = {"choices":[{"id":"relay_police","time":1900.}],
+				"relay_unit":"police","relay_eta":2140.,"approach":"orchard"}
+		state.time = 1942.
+		state.rain = .89
+		_sync()
+		camera.rotation.x = -.035
+		await _shot("desk_pass")
+		camera.fov = 57.
+		camera.position = Vector3(.0,1.58,-1.29)
+		camera.look_at(Vector3(-2.,.8,-12.))
+		for age in [0.,38.,40.,42.,43.2,45.]:
+			state.time = 1900.+age
+			_sync()
+			await _shot("pass"+str(age))
+		state.time = 1942.
+		state.reduced_flashes = true
+		_sync()
+		camera.fov = 65.
+		camera.position = Vector3(3.52,2.5,-2.08)
+		camera.look_at(Vector3(-.36,.55,-9.2))
+		await _shot("motor_pass")
 		quit(failed)
 		return
 	if "staff" in args:

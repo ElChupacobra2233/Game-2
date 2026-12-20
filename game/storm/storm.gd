@@ -6,6 +6,7 @@ signal thunder
 signal witnessed
 
 const Batch = preload("res://storm/batch.gd")
+const Patrol = preload("res://storm/patrol.gd")
 const Pane = preload("res://storm/pane.gd")
 const WEATHER := preload("res://storm/weather.png")
 const GLASS := preload("res://storm/glass.png")
@@ -30,6 +31,7 @@ var _shimmer: Array[ShaderMaterial] = []
 var _mirrors: Array[MeshInstance3D] = []
 var _coats: Array[ShaderMaterial] = []
 var _reflection := ShaderMaterial.new()
+var _patrol := Patrol.new()
 var _yard := preload("res://storm/yard.gd").new()
 var _atmosphere := preload("res://storm/atmosphere.gd").new()
 var _scenery := Node3D.new()
@@ -184,6 +186,7 @@ func _forest() -> void:
 				origin *= 1.43
 			if a > -1.42 and a < -.98 and row == 0:
 				tall *= 1.53
+			origin = Patrol.clear_lane(origin)
 			origin.y = _rand(-1.25, 1.17)
 			var side := Vector3(cos(a), 0., sin(a)) * tall * _rand(.125,.22)
 			var tip := origin + Vector3(_rand(-.44,.40), tall, .0)
@@ -220,11 +223,15 @@ func _forest() -> void:
 			facing * (r+.55) + Vector3.UP * top,
 			facing * (r+3.2) + Vector3.UP * (top+_rand(-.24,.34)),
 			facing * (r+15.) + Vector3.UP * (top+.58)]
+		for j in current.size():
+			if current[j].z < -15.:
+				current[j].y = minf(current[j].y,Patrol.PAVEMENT-.061)
 		if i > 0:
 			for j in range(3):
 				bank.quad(previous[j],current[j],current[j+1],previous[j+1], Color.WHITE)
 		previous = current
 		var shrub := facing * (r+_rand(.21,3.51)) + Vector3.UP*(top-.47)
+		shrub = Patrol.clear_lane(shrub)
 		var width := Vector3(cos(a),0.,sin(a))*_rand(.39,1.02)
 		var tip := shrub + Vector3.UP * _rand(.84,2.24)
 		var u := (i%4)*.25
@@ -346,6 +353,7 @@ func _lamp(batch: Batch, pos: Vector3, tint: Color, angle: float) -> void:
 
 func _parking_lot() -> void:
 	var park := Batch.new()
+	Patrol.road(park)
 	preload("res://storm/staff.gd").new().mount(park,LOT_GAUGE,.054)
 	_lamp(park, Vector3(-4.2,3.75,-10.), SODIUM, .73)
 	_lamp(park, Vector3(-13.,3.8,3.65), SODIUM, 2.42)
@@ -521,6 +529,7 @@ func sync(state: Dictionary) -> void:
 	_room_lamp = state.get("lamp",true)
 	_quiet = bool(state.get("silence",false))
 	_reduced_flash = bool(state.get("reduced_flashes",false)) or not state.get("flicker",true)
+	_patrol.sync(self,state,now,_reduced_flash)
 	_yard.payphone(bool(state.get("payphone",false)),_reduced_flash)
 	var context: Dictionary = state.get("context",{})
 	_reply.sync(context.get("flags",{}))

@@ -107,6 +107,7 @@ func _test() -> void:
 	weather.strike()
 	weather._process(.1)
 	_check(not weather._atmosphere._fork[0].visible, "Reduced flash failed to suppress lightning channel.")
+	_check_patrol(weather)
 	_check_staff(weather,cam)
 	_check_lamps(weather,cam)
 	_check_booth(weather)
@@ -336,3 +337,72 @@ func _check_staff(weather: Node3D, cam: Camera3D) -> void:
 		weather.sync({"time":mark[0],"context":{"water":mark[1]}})
 		var feet: float = (weather._water_level-weather.LOT_GAUGE.y)/FOOT
 		_check(floori(feet)==mark[2],"Flood obscures wrong number on road gauge")
+
+func _check_patrol(weather: Node3D) -> void:
+	# A public dispatch command is the start of travel, not the earlier
+	# future call or the eventual arrival of the deputy at the Exchange.
+	var patrol = weather._patrol
+	_check(patrol.body==null and patrol.lamps==null,"Built Vega before a vehicle was dispatched")
+	var shift := preload("res://sim/shift.gd").new()
+	for id in ["tape","radio:155.7","checkin","map","directory","dial:6211",
+			"heard:motel_1","hangup","file_count","file"]:
+		shift.act(id)
+	shift.tick(960.)
+	for id in ["red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"]:
+		shift.act(id)
+	shift.tick(360.)
+	for id in ["red","hangup","radio:154.3","fire_run"]:
+		shift.act(id)
+	shift.tick(570.875)
+	for id in ["red","hangup","radio:154.3","relay_guide","photo"]:
+		shift.act(id)
+	var before := shift.dump()
+	var order := shift.time
+	for approach in ["meter","orchard"]:
+		shift.restore(before)
+		for id in ["approach:"+approach,"radio:155.7","relay_police"]:
+			shift.act(id)
+		_check(shift.state.relay_unit=="police","Vega declined a valid dispatch")
+		shift.tick(42.)
+		var state := {"time":shift.time,"context":shift.state}
+		weather.sync(state)
+		var passing: bool = approach=="orchard"
+		_check((state.patrol_elapsed>=.0)==passing,"Vega drove the route she walks")
+		_check((patrol.body!=null)==passing,"Passing vehicle missing or detour built the wrong one")
+	if not patrol.body:
+		return
+	var save := shift.dump()
+	shift.tick(43.)
+	var state := {"time":shift.time,"context":shift.state}
+	weather.sync(state)
+	_check(not patrol.body.visible and not patrol.lamps.visible,"Headlights left in the road")
+	_check(weather._water.get_shader_parameter("cruiser")==Vector4.ZERO,"Light bar left in water")
+	shift.restore(save)
+	state = {"time":shift.time,"context":shift.state,"reduced_flashes":true}
+	weather.sync(state)
+	var center: Transform3D = patrol.body.transform
+	_check(is_equal_approx(state.patrol_elapsed,10.) and is_zero_approx(center.origin.x),
+			"Restored car did not pass the station on time")
+	_check(patrol.body.mesh.get_surface_count()==1 and patrol.lamps.mesh.get_surface_count()==1,
+			"Patrol detail fragmented into extra draws")
+	var previous := -INF
+	for i in range(0,1201):
+		state.time = order+32.+i/60.
+		weather.sync(state)
+		_check(patrol.body.position.x>previous,"Deputy failed to move east")
+		_check(state.patrol_position==patrol.body.position and state.patrol_position==patrol.lamps.position,
+				"Audio position, body and headlamps split")
+		_check(patrol.last.z==patrol.last.w,"Emergency lamps flashed in reduced mode")
+		if i==600:
+			_check(center==patrol.body.transform,"Low frame-rate position drifted")
+		previous = patrol.body.position.x
+	state.reduced_flashes = false
+	for age in [31.999,32.,42.,52.,52.001,42.]:
+		state.time = order+age
+		weather.sync(state)
+		var passing: bool = age>=32. and age<=52.
+		_check(patrol.body.visible==passing and patrol.lamps.visible==passing,"Pass boundaries shifted")
+		if age==42.:
+			_check(patrol.last.z!=patrol.last.w,"Normal roof lights stopped rotating")
+	weather.sync({})
+	_check(not patrol.body.visible and not patrol.lamps.visible,"Restart retained a passing car")
