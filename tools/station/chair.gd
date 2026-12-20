@@ -114,6 +114,36 @@ func _approaches() -> void:
 		_check(nearest>.535,"Operator passed through the back.")
 	print("48 pushes, peak %.2f m/s, closest centre %.3f m"%[peak,nearest])
 
+func _read_the_meter(fps: int) -> void:
+	# The walk from the handover cassette past the VHF dial to
+	# the desk originally let the cushion pass 18 cm into the cabinet.
+	var route := [Vector2(0.,1.24),Vector2(-.622,2.012),Vector2(-2.254,1.272),
+			Vector2(-2.255,1.912),Vector2(-2.398,.223),Vector2(-2.354,1.236)]
+	state.operator_position=Vector3(0.,.005,1.24)
+	state.seat_blend=0.
+	rig.sync(state,true)
+	var clearance := INF
+	var nearest := INF
+	var peak := .0
+	for k in range(1,route.size()):
+		var start: Vector2 = route[k-1]
+		var finish: Vector2 = route[k]
+		var steps := ceili(fps*start.distance_to(finish)/1.91)
+		for i in range(1,steps+fps+1):
+			var at := start.lerp(finish,minf(1.,float(i)/steps))
+			state.operator_position=Vector3(at.x,.005,at.y)
+			var last: Vector2 = rig._loose
+			_step(1./fps)
+			var edge: Vector2 = rig._loose-rig.RECEIVER_EDGE
+			var gap := Vector2(maxf(edge.x,0.),minf(edge.y,0.)).length()
+			clearance=minf(clearance,gap)
+			nearest=minf(nearest,rig._loose.distance_to(at))
+			peak=maxf(peak,last.distance_to(rig._loose)*fps)
+	_check(clearance>=rig.RECEIVER_GAP-.001,"The operator chair penetrated the supply cabinet at %d Hz."%fps)
+	_check(nearest>.534,"The chair got pinned under the west window at %d Hz."%fps)
+	_check(peak<3.21,"Swivel jumped while passing the receiver.")
+	print("West corner at %d Hz, closest cabinet %.3f m, operator %.3f m, peak %.2f m/s"%[fps,clearance,nearest,peak])
+
 func _visitors() -> void:
 	room.visitor_turned.connect(func(): turns+=1)
 	camera.global_position=Vector3(.0,1.51,1.24)
@@ -188,6 +218,7 @@ func _run() -> void:
 		_check(absf(wheel.position.y)<.001,"Caster separated from carpet.")
 	for fps in [15,30,60,144]:
 		_exercise(fps)
+		_read_the_meter(fps)
 	_approaches()
 	_visitors()
 	print("Chair motion: ",checks," checks. Total failures: ",failures)

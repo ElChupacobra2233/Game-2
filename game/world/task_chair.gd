@@ -6,14 +6,21 @@ const MODEL := preload("res://world/task_chair.glb")
 const PARK := Vector2(-.448,1.683)
 const HOME := Vector2(0.,1.06)
 const CLEARANCE := .594
-const MIN_EDGE := Vector2(-2.81,.902)
+const MIN_EDGE := Vector2(-3.006,.902)
 const MAX_EDGE := Vector2(2.966,2.868)
 const VISITOR := Vector2(-2.055,2.626)
 const MIN_GAP := .702
+const RECEIVER_EDGE := Vector2(-2.944,2.004)
+const RECEIVER_GAP := .404
 const CART := Vector2(-1.256,2.716)
 const CART_GAP := .764
 const IDLE_YAW := -.365
 const FAR := Vector2(12.,12.)
+# A chair cannot fit between the fixed visitor and the west receiver.
+# Follow the common tangent of the two clearance circles. Treating them
+# separately wedges the caster between the cabinet and the visitor.
+var _west_normal := Vector2.from_angle((VISITOR-RECEIVER_EDGE).angle()+
+	acos((MIN_GAP-RECEIVER_GAP)/VISITOR.distance_to(RECEIVER_EDGE)))
 var _vinyl := ShaderMaterial.new()
 var wool := ShaderMaterial.new()
 var _lap: Node3D
@@ -132,11 +139,16 @@ func advance(delta: float) -> void:
 	_body=end
 	_place(dt)
 
+func _west_margin(at: Vector2) -> float:
+	if at.x>VISITOR.x-MIN_GAP*_west_normal.x:
+		return INF
+	return (VISITOR-at).dot(_west_normal)-MIN_GAP
+
 func _margin(at: Vector2) -> float:
 	var low := at-MIN_EDGE
 	var high := MAX_EDGE-at
 	var furniture:=minf(at.distance_to(VISITOR)-MIN_GAP,at.distance_to(CART)-CART_GAP)
-	return minf(minf(minf(low.x,low.y),minf(high.x,high.y)),furniture)
+	return minf(minf(minf(low.x,low.y),minf(high.x,high.y)),minf(furniture,_west_margin(at)))
 
 func _yield_to_operator(travel: Vector2, dt:=0.) -> void:
 	var offset := _loose-_body
@@ -170,6 +182,10 @@ func _yield_to_operator(travel: Vector2, dt:=0.) -> void:
 	_loose=bounded
 	_skirt(CART,CART_GAP)
 	_skirt(VISITOR,MIN_GAP)
+	var excess := _west_margin(_loose)
+	if excess<0.:
+		_loose+=_west_normal*excess
+		_speed=_speed.slide(_west_normal)
 
 func _skirt(point: Vector2, gap: float) -> void:
 	var away := _loose-point
