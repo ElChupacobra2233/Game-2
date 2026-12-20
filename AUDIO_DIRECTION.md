@@ -33,7 +33,7 @@ The roof, windows and gutter have separate positions. The fan bearing rattles ne
 | --- | --- | ---: | ---: |
 | `game/sim/lines.json` | `game/sound/vo/` | 157 | 14 |
 | `game/sound/coda.json` | `game/sound/coda/` | 4 | 0 |
-| `game/campaign/lines.json` | `game/sound/campaign/vo/` | 459 | 36 |
+| `game/campaign/lines.json` | `game/sound/campaign/vo/` | 461 | 36 |
 
 The shared opening includes Cal's crossing corrections and five radio lines about the service wire at the exchange. The campaign bank covers chapters two through six, including 38 answers to 14 optional personal questions and seven ending calls. Bea’s penny dish and Lenora’s envelope each get two lines, with a different reading for each rescue outcome. The four aftermaths belong to the demo.
 
@@ -46,6 +46,8 @@ The 1965 cassette alternates three callers with supervisor Jean Parr. Keep the n
 Seven's rear emergency latch sticks, then hits the steel twice. Both impacts return quietly after Cal mentions August. The two bus recordings have different engine and water beds. The latch itself has the same timing and waveform, about 13 dB quieter on the safe callback. Its two captions stay available with dialogue subtitles off. Keep the air on the line afterward.
 
 The window warning is an optional 4.17-second whisper on an open line. Dispatch traffic cuts it off. The door warning remains a distinct recording. The silence after the door warning belongs to the three knocks.
+
+Keeping the bolt closed without looking through the glass leaves a memory of cold coffee. Let the caller pause after “here.” Keep that whisper on the same line and at the same distance as the version about the glass.
 
 One 4.20-second visitor cue keeps the transcript and restart point together. The first sentence runs from 0.18 to 1.21 s. A palm covers the mouthpiece at 1.30 s. The effects bus plays the real chair at 1.64 s. At 2.45 s the second sentence starts at that chair, dry on the speech bus. The captions and the hand at the mouthpiece follow the live playback position. Looking away leaves the sound intact. A skip clears both sources.
 

@@ -21,6 +21,7 @@ from mix import MANIFEST, LONG_MANIFEST, CODA_MANIFEST, digest, dry_take, route
 REVISIONS = {
     "c2_camp_south": "The dispatcher sent the water south through Fir Bend.",
     "c4_gravel_brother": "Sol stayed by the phone to talk to his sister.",
+    "c5_self_cold": "The dispatcher kept the bolt shut and never looked through the glass.",
     "c5_self_opened": "The dispatcher let you into the office.",
     "c6_warning_old": "The dispatcher gave the old exchange control of the tower.",
     "c6_last_stay": "The dispatcher will stay behind to keep the calls on tape.",
@@ -126,6 +127,7 @@ DIRECTION = {
     "relay_shock": "Warn dispatch about the live feed before the water reaches the cabinet.",
     "relay_grief": "Make the report despite what you have just seen.",
     "self": "Extremely close. Spend as little air as possible.",
+    "c5_self_cold": "Kit always warms the cup. Waiting outside the door, you are tired enough to start sounding like him.",
     "window_warning": "Keep your voice low enough that the person outside cannot hear. Take a small breath between sentences.",
     "behind": "Speak through a closed door. Cover the mouthpiece. At 2.45 seconds, finish softly at the listener's ear.",
     "coda_vega": "The good news lands first. Then recognize the person in the lot.",

@@ -1995,6 +1995,16 @@
     "source": "56e5172fa289f54625785b8acdc9b966bfc86d2d82c4ef07f73e7853a741cd88",
     "speaker": "Ira"
   },
+  "c5_self_cold_0": {
+    "frames": 87661,
+    "source": "54e14eb2956b90aa2abaa566b870e89d5e74eb86fb6c7870d889cf72fa2e96fb",
+    "speaker": "You"
+  },
+  "c5_self_cold_1": {
+    "frames": 67619,
+    "source": "c588cf0b49b43200635d854769457e60565cf1245622c14f072d0daaf4ac315c",
+    "speaker": "You"
+  },
   "c5_self_loss_0": {
     "frames": 136608,
     "source": "7394c704d6a7e7b4add94200bae3b48070fd7b8bc31b810b1256156b6603c5cc",
