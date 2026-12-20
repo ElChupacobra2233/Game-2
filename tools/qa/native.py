@@ -101,7 +101,12 @@ def click(x,y):
     d.sync()
 
 capture('boot', title)
-key('Return')
+if '--extended' in sys.argv:
+    click(430,400)
+    capture('extended',lambda im: not title(im) and area(im,(75,125,544,201),lit)>.115 and area(im,(80,222,568,257),amber)>.02)
+    click(212,485)
+else:
+    key('Return')
 capture('start', desk)
 key('e')
 capture('terminal',terminal)
