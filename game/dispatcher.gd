@@ -1,0 +1,169 @@
+extends CharacterBody3D
+## Metres, +Y up. Pitch belongs to the camera head. Walking never tilts the collision hull.
+signal footfall
+
+const EYE := 1.51
+const REACH := 2.05
+const REMOTE := {"clock":3.7,"map":3.2,"window":2.8}
+const START := Vector3(0,0.005,1.24)
+const SPEED := 1.92
+var head := Node3D.new()
+var camera := Camera3D.new()
+var torch := SpotLight3D.new()
+var sensitivity := 1.0
+var invert := false
+var sway := 0.75
+var field := 63.0
+var look_speed := 1.0
+var walking := false
+var zoom := false
+var crouch := false
+var tether := false
+var pitch := -0.41
+var travel := 0.0
+var bob := 0.0
+var target := ""
+var cinematic := false
+var turn_target := 0.0
+var turning := false
+var menu_clock := 0.0
+
+func _ready() -> void:
+	name = "Dispatcher"
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.24
+	capsule.height = 1.64
+	var body := CollisionShape3D.new()
+	body.shape = capsule
+	body.position.y = 0.82
+	add_child(body)
+	floor_snap_length = 0.14
+	add_child(head)
+	head.position.y = EYE
+	head.add_child(camera)
+	camera.near = 0.027
+	camera.far = 300.0
+	camera.fov = field
+	camera.current = true
+	camera.add_child(torch)
+	torch.position = Vector3(0.14, -0.13, -0.08)
+	torch.spot_range = 13.0
+	torch.spot_attenuation = 1.1
+	torch.spot_angle = 22.0
+	torch.spot_angle_attenuation = 1.55
+	torch.light_color = Color("fff0ca")
+	torch.light_energy = 3.15
+	torch.shadow_enabled = true
+	torch.shadow_bias = 0.06
+	torch.visible = false
+	reset()
+
+func reset() -> void:
+	cinematic = false
+	turning = false
+	position = START
+	rotation = Vector3.ZERO
+	pitch = -0.41
+	head.rotation.x = pitch
+	head.position.y = EYE
+	camera.transform = Transform3D.IDENTITY
+	camera.fov = field
+	torch.visible = false
+	zoom = false
+	crouch = false
+	travel = 0.0
+	bob = 0.0
+	velocity = Vector3.ZERO
+
+func title_camera(delta:float) -> void:
+	menu_clock += delta
+	camera.global_position = Vector3(0.84 + 0.05*sin(menu_clock*0.15), 1.066, 0.942)
+	camera.look_at(Vector3(0.28,0.948,-0.063))
+	camera.fov = 41.5
+
+func turn_back() -> void:
+	turn_target = rotation.y + PI
+	turning = true
+
+func look(motion:Vector2) -> void:
+	if not walking or cinematic:
+		return
+	turning = false
+	var factor := sensitivity * 0.00175 * camera.fov / 63.0
+	rotate_y(-motion.x * factor)
+	pitch = clampf(pitch - motion.y * factor * (-1 if invert else 1),-1.49,1.47)
+	head.rotation.x = pitch
+
+func _axis(axis:JoyAxis) -> float:
+	var raw := Input.get_joy_axis(0,axis)
+	return signf(raw) * pow(maxf(0,absf(raw)-0.16)/0.84,1.6)
+
+func _physics_process(delta:float) -> void:
+	if cinematic:
+		return
+	var move := Vector2.ZERO
+	if walking:
+		var stick := Vector2(_axis(JOY_AXIS_RIGHT_X),_axis(JOY_AXIS_RIGHT_Y))
+		if stick.length_squared() > 0.001:
+			look(stick*delta*1460.0*look_speed/sensitivity)
+		if turning:
+			rotation.y = move_toward(rotation.y,turn_target,delta*9)
+			turning = is_equal_approx(rotation.y,turn_target) == false
+		move = Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
+		move += Vector2(_axis(JOY_AXIS_LEFT_X),_axis(JOY_AXIS_LEFT_Y))
+		move = move.limit_length()
+		zoom = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Input.get_joy_axis(0,JOY_AXIS_TRIGGER_LEFT)>0.45
+		crouch = Input.is_physical_key_pressed(KEY_CTRL) or Input.is_joy_button_pressed(0,JOY_BUTTON_LEFT_STICK)
+	var stride := (0.48 if crouch or zoom else 1.0)
+	var direction := transform.basis * Vector3(move.x,0,move.y)
+	var goal := direction * SPEED * stride
+	velocity.x = move_toward(velocity.x,goal.x,delta*14.0)
+	velocity.z = move_toward(velocity.z,goal.z,delta*14.0)
+	velocity.y = maxf(velocity.y - 10*delta,-6.0)
+	if tether:
+		var horizontal := Vector2(position.x,position.z)
+		var out := Vector2(velocity.x, velocity.z)
+		if horizontal.length()>1.95 and horizontal.dot(out)>0:
+			out = out.slide(horizontal.normalized())
+			velocity.x = out.x
+			velocity.z = out.y
+	move_and_slide()
+	if position.y < -1:
+		reset()
+	var dist := Vector2(get_position_delta().x,get_position_delta().z).length()
+	travel += dist
+	if travel > (0.48 if crouch else 0.75):
+		travel = 0
+		footfall.emit()
+	bob = lerpf(bob, minf(1,dist/maxf(delta,0.001)/SPEED),1-exp(-10*delta))
+	head.position.y = lerpf(head.position.y,1.04 if crouch else EYE,1-exp(-9*delta))
+	camera.position.y = (sin(travel*TAU/0.75)*0.013*bob+sin(Time.get_ticks_msec()*0.00175)*0.0022)*sway
+	camera.rotation.z = lerpf(camera.rotation.z,-move.x*0.009*sway,1-exp(-6*delta))
+	camera.fov = lerpf(camera.fov,field * (0.57 if zoom else 1.0),1-exp(-12*delta))
+	if walking:
+		target = ray_target()
+
+func ray_target() -> String:
+	var space := get_world_3d().direct_space_state
+	var origin := camera.global_position
+	var query := PhysicsRayQueryParameters3D.create(origin,origin-camera.global_basis.z*3.8,0xffffffff,[get_rid()])
+	query.collide_with_areas = true
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return ""
+	var collider:Node = hit.collider
+	var id := str(collider.get_meta("action",""))
+	if origin.distance_to(hit.position) > float(REMOTE.get(id,REACH)):
+		return ""
+	return id
+
+func store() -> Dictionary:
+	return {"at":position,"yaw":rotation.y,"pitch":pitch,"torch":torch.visible}
+
+func restore(data:Dictionary) -> void:
+	reset()
+	position = data.at
+	rotation.y = data.yaw
+	pitch = data.pitch
+	head.rotation.x = pitch
+	torch.visible = data.torch
