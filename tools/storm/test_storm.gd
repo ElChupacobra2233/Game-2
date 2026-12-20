@@ -1,0 +1,57 @@
+extends SceneTree
+## Deterministic headless regression. From game/ after import:
+## godot --headless --script ../tools/storm/test_storm.gd
+
+var thunder_count := 0
+var sighting_count := 0
+var failed := 0
+
+func _initialize() -> void:
+	call_deferred("_test")
+
+func _check(condition: bool, description: String) -> void:
+	if not condition:
+		failed += 1
+		push_error(description)
+
+func _test() -> void:
+	var weather := preload("res://storm/storm.gd").new()
+	root.add_child(weather)
+	weather.set_process(false)
+	weather.thunder.connect(func(): thunder_count += 1)
+	weather.witnessed.connect(func(): sighting_count += 1)
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	cam.position = Vector3(-1.37,1.5,-1.)
+	cam.current = true
+	cam.look_at(Vector3(0.,1.,4.))
+	weather.sync({"time":0.,"rain":.35,"horror":0})
+	var level0 := weather._flood.position.y
+	weather.sync({"time":1800.,"rain":.95,"horror":2,"power":false})
+	_check(weather._flood.position.y > level0, "Flood did not rise.")
+	_check(not weather._lamps[0].visible, "Power cut left yard lights on.")
+	for i in range(30):
+		weather._process(.1)
+	_check(sighting_count == 0, "A sighting behind the player was consumed.")
+	cam.look_at(weather.WATCHER + Vector3.UP*1.4)
+	for i in range(14):
+		weather._process(.1)
+	_check(sighting_count == 1 and weather._figure.visible, "Lightning failed to reveal the figure.")
+	_check(thunder_count == 0, "Thunder too early.")
+	for i in range(70):
+		weather._process(.1)
+	_check(thunder_count == 1 and not weather._figure.visible, "Delayed thunder or fade failed.")
+	_check(sighting_count == 1, "Repeated sighting without rewinding.")
+	weather.sync({"time":1822.,"horror":2,"reduced_flashes":true})
+	weather.strike()
+	weather._process(.1)
+	_check(weather._lightning.light_energy < 1., "Reduced flash did not cap light energy.")
+	weather.sync({"time":1830.,"silence":true,"horror":2})
+	for i in range(60):
+		weather._process(.1)
+	_check(thunder_count == 1 and weather._lightning.light_energy == 0., "Silence left a queued strike.")
+	weather.sync({"time":0.,"horror":0,"power":true})
+	_check(weather._lamps[0].visible and weather._flood.position.y == level0, "Rewind missed power or water.")
+	_check(not weather._witnessed, "Rewind retained completed sighting.")
+	print("Storm regression: ", failed, " failure(s).")
+	quit(failed)
