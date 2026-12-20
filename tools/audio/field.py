@@ -131,6 +131,23 @@ def gong(t, freq, length=.27):
             + .64 * d.noise(t, 640, 5520) * np.exp(-t * 430))
 
 
+def crossing_bell(t, shift):
+    # The open rim of the cast bell rings longer than the metal dome.
+    x = np.zeros_like(t)
+    partials = [(739.5, .72, .271), (746.1, .42, .232), (1124, .45, .306),
+                (1485, .31, .201), (1742, .49, .159), (2290, .39, .113),
+                (2838, .34, .155), (3381, .29, .142), (3965, .25, .085),
+                (4423, .135, .074), (5160, .13, .041)]
+    bend = 1. + .007*np.exp(-t*39)
+    for hz, gain, decay in partials:
+        frequency = (hz + shift)*d.random(.998, 1.002)
+        mode = d.wave(t, frequency*bend, d.random(-.15, .15))
+        x += mode * np.exp(-t / (decay*d.random(.93, 1.12))) * gain
+    x += .74*d.noise(t, 926, 7520) * np.exp(-t/.0023)
+    x += .285*tap(t, 273, .028, .54)
+    return x * d.ramp(t, .0006, .06)
+
+
 def red():
     """Two spring bells. Nine paired strokes and a reverse bloom before contact."""
     t = d.ticks(2.43)

@@ -45,7 +45,7 @@ def drawbars():
     t = d.ticks(3.42)
     x = d.noise(t, 62, 298) * .21
     for at in np.arange(.15, 3.13, .382):
-        d.add(x, field.gong(d.ticks(.96), 739.5, .295), at, 1.38)
+        d.add(x, field.crossing_bell(d.ticks(.96), 0.), at, 1.31)
     for at, gain in ((.79, .43), (1.34, .71), (1.86, .87), (2.41, .61)):
         d.add(x, field.tap(d.ticks(.73), 106, .085, .83), at, 1.6*gain)
         metal = d.modes(d.ticks(.81), [268, 481, 765, 1654, 2033, 3640], .12, .02)
