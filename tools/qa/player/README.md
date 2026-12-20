@@ -63,9 +63,9 @@ godot --headless --path game --fixed-fps 60 -s ../tools/map/typewriter.gd
 
 The notebook routes type a two-line personal note during handover, enlarge older testimony, follow the phone book link and save on the linked paper. Returning after load must restore the same position on the Voices page and focus the phone book link. Ctrl and plus or minus, the two shoulder buttons or the printed A− and A+ buttons adjust text. The controller route uses a keyboard for free text. Both paths open Kit’s duty carbon with the arrow keys or D-pad, save in the enlarged transcript and check that closing the reader restores the tab, note and caret. The mouse also passes over the carbon button while typing.
 
-`notes_pad.gd` chooses Write with a controller during Kit’s handover. It enters a number, adds a line, changes case and corrects the note without a physical keyboard. It pauses, saves and loads with the keys in use. It checks the active key, caret, paper copy and the first hardware keystroke when switching inputs. B, Escape and Done return focus to Write. The final visit appends to the note.
+`notes_pad.gd` chooses Write with a controller during Kit’s handover. It enters a number, adds a line, changes case and corrects the note without a physical keyboard. It pauses, saves and loads with the keys in use. It checks the active key, caret, paper copy and the first hardware keystroke when switching inputs. B, Escape and Done return focus to Write. The final visit appends to the note. Add `--contrast` after `--` to enable high contrast, 34 px captions and 32 px notebook text through the menu and shoulder buttons.
 
-`typewriter.gd` checks all 55 keys, four aspect ratios, caption clearance, movement through wrapped text and the 8,000-character limit. Tests include an oversized paste in the middle of a full notebook and a save made before the keyboard was introduced.
+`typewriter.gd` checks all 55 keys, legend contrast at both ends of each key’s shading, four aspect ratios, caption clearance, movement through wrapped text and the 8,000-character limit. Tests include an oversized paste in the middle of a full notebook and a save made before the keyboard was introduced.
 
 ## First shift with default controls
 

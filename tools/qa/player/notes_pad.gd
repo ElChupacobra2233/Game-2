@@ -10,6 +10,7 @@ func keyboard(tag:String) -> bool:
 	if not check(game.modal=="notes" and tray and tray.is_visible_in_tree(),"Show controller keys "+tag): return false
 	check(book.editor.has_focus() and not book.journal_scroll.visible,"Editor retains the caret "+tag)
 	check(root.get_visible_rect().encloses(tray.get_global_rect()),"Whole tray visible "+tag)
+	if game.prefs.contrast:check(not game.hud.prompt_bg.visible,"No high-contrast prompt over the keys "+tag)
 	return check("B / Esc" in book.journal_help.text and "Erase" in book.journal_help.text,"Display dismissal and erase controls "+tag)
 
 func folded(tag:String) -> bool:
@@ -30,8 +31,21 @@ func digit(n:int) -> void:
 	await navigate(JOY_BUTTON_DPAD_RIGHT if signed_distance>0 else JOY_BUTTON_DPAD_LEFT,absi(signed_distance))
 	await press(JOY_BUTTON_A)
 
+func large_captions() -> bool:
+	if not await select_action("settings"):return false
+	await navigate(JOY_BUTTON_RIGHT_SHOULDER,3)
+	if not await select_action("toggle|contrast"):return false
+	await navigate(JOY_BUTTON_DPAD_DOWN,2)
+	if not check(game.menu.widgets.caption_size.has_focus(),"Adjust caption size"):return false
+	await navigate(JOY_BUTTON_DPAD_RIGHT,12)
+	if not check(game.prefs.caption_size==34 and game.prefs.contrast,"Use high contrast and largest captions"):return false
+	await dismiss()
+	return check(focus()=="new","Return from Settings")
+
 func exercise_scene() -> void:
 	if not check(pad,"Use --pad for the controller route"):return
+	var large:bool="--contrast" in OS.get_cmdline_user_args()
+	if large and not await large_captions():return
 	if "--extended" in OS.get_cmdline_user_args():
 		if not await enter_extended():return
 	else:
@@ -66,6 +80,10 @@ func exercise_scene() -> void:
 	if not check(game.items.notes=="2174 M","Controller letter, space and backspace"):return
 	await press(JOY_BUTTON_RIGHT_SHOULDER)
 	check(book.journal_size==20,"Enlarge text without closing the keypad")
+	if large:
+		await navigate(JOY_BUTTON_RIGHT_SHOULDER,6)
+		check(book.journal_size==32 and book.editor.get_theme_font_size("font_size")==32,"Maximum notebook text size")
+		check(not book.journal_help.get_global_rect().intersects(game.hud.caption_bg.get_global_rect()),"Large captions clear the writing controls")
 	await capture("writing")
 	await navigate(JOY_BUTTON_DPAD_DOWN,2)
 	await press(JOY_BUTTON_A) # Return

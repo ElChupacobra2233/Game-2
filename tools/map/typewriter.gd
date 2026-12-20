@@ -40,6 +40,13 @@ func start(text:String="",saved:Dictionary={}) -> void:
 func verify_layout() -> void:
 	await start("Pine Rest 6211\nBuckets of rocks  /  3 rooms")
 	var tray:=book.note_keys
+	for i in tray._caps.size():
+		var ink:Color=Color.WHITE if i>=3 else book.INK
+		var text:=ink.srgb_to_linear().get_luminance()
+		for edge in [Board.KEY_LIGHT,Board.KEY_BASE]:
+			var face:=tray._caps[i].bg_color.blend(edge).srgb_to_linear().get_luminance()
+			var ratio:=(maxf(text,face)+.05)/(minf(text,face)+.05)
+			expect(ratio>=4.5,"Key legend contrast on finish "+str(i))
 	for row in 6:
 		for col in range(0,10,2 if row==5 else 1):
 			var key:=tray._rect(col,row)
@@ -72,6 +79,8 @@ func verify_layout() -> void:
 		await process_frame
 		await process_frame
 		for fs in [0,23,34]:
+			speech.controls(preload("res://controls.gd").names(preload("res://controls.gd").STANDARD),fs==34,true)
+			speech.frame(.1,"","","","",true,false)
 			speech.caption(line.speaker,line.text if fs else "",maxi(fs,18))
 			book.reserve(62.+2.5*fs if fs else 0.)
 			await process_frame
@@ -82,6 +91,8 @@ func verify_layout() -> void:
 			var detail:="%s / caption %d"%[dims,fs]
 			expect(root.get_visible_rect().grow(.5).encloses(board),"Tray inside viewport "+detail)
 			expect(root.get_visible_rect().grow(.5).encloses(hint),"Help inside viewport "+detail)
+			expect(not speech.prompt_bg.visible,"Hide free-view prompts while writing "+detail)
+			expect(book.journal_help.get_minimum_size().x<=1240.,"Whole controller hint fits "+detail)
 			expect(not book.editor.get_global_rect().intersects(board),"Write outside keys "+detail)
 			expect(not book.journal_task.get_global_rect().intersects(board),"Read task "+detail)
 			for b in book.actions:

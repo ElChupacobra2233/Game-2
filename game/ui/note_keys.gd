@@ -13,8 +13,10 @@ const DIRECTIONS := {
 }
 const INTERVAL := .108
 const DELAY := .35
+const KEY_LIGHT := Color("fff5d52d")
+const KEY_BASE := Color("2f170016")
 const FRAME := Rect2(550,21,478,460)
-const HINT := "D-pad / L  Keys    A  Type    X  Erase    Y  Space    R  Caret    LB / RB  Size    B / Esc  Done"
+const HINT := "D-pad / L  Choose    A  Type    X  Erase    Y  Space    R  Move cursor    LB / RB  Size    B / Esc  Done"
 
 var editor:TextEdit
 var cursor := Vector2i.ZERO
@@ -36,10 +38,13 @@ func _ready() -> void:
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	_rim=_finish("171b18","0a0e0e")
 	_rim.set_corner_radius_all(13)
-	_rim.shadow_size=8
-	_rim.shadow_offset=Vector2(2,7)
-	_rim.shadow_color=Color("2619055c")
-	_shell=_finish("3b4340","252b29")
+	_rim.shadow_size=13
+	_rim.shadow_offset=Vector2(3,10)
+	_rim.shadow_color=Color("26190563")
+	_shell=_finish("3b4340","232825")
+	_shell.shadow_size=5
+	_shell.shadow_offset=Vector2(1,5)
+	_shell.shadow_color=Color("100f0ca5")
 	_shell.set_corner_radius_all(10)
 	_caps=[_finish("e8dfc6","908774"), _finish("d4c5a5","887458"),
 		_finish("c5d0c3","74847b"), _finish("a23225","631a13"), _finish("85291f","501912")]
@@ -80,11 +85,42 @@ func _letter(col:int,row:int) -> String:
 	var glyph:String=LETTERS[row][col]
 	return glyph.to_lower() if lower else glyph
 
-func _draw() -> void:
-	if not editor: return
+# Draw the moulded case in journal coordinates, preserving crisp key legends
+# and exact hit areas as the book moves to make room for captions.
+func _shade(rect:Rect2,top:Color,bottom:Color) -> void:
+	var a:=rect.position
+	var b:=rect.end
+	draw_polygon(PackedVector2Array([a,Vector2(b.x,a.y),b,Vector2(a.x,b.y)]),PackedColorArray([top,top,bottom,bottom]))
+
+func _case() -> void:
 	draw_style_box(_rim,Rect2(Vector2.ZERO,size))
 	draw_style_box(_shell,Rect2(3,2,size.x-6,size.y-7))
-	draw_rect(Rect2(15,14,448,43),Color("252d2a"))
+	_shade(Rect2(6,5,466,442),Color("f8ecd71f"),Color("110f0b20"))
+	draw_line(Vector2(12,3),Vector2(465,3),Color("fff0cf73"),2.)
+	# Raised retaining lips and a couple of marks in the old finish.
+	for x in [7.,468.]:
+		draw_rect(Rect2(x,66,3,324),Color("232c26"))
+		draw_line(Vector2(x+1.,67),Vector2(x+1.,388),Color("e7e6ca63"))
+	draw_line(Vector2(8,210),Vector2(8,223),Color("f7e1b8a9"))
+	draw_line(Vector2(469,356),Vector2(469,375),Color("eadfbd93"))
+	draw_line(Vector2(48,4),Vector2(72,4),Color("fcefd799"))
+	# Recessed readout with a dark lip and a weak reflected strip.
+	draw_rect(Rect2(14,13,450,46),Color("8d9181"))
+	draw_rect(Rect2(13,12,450,46),Color("181a17"))
+	_shade(Rect2(16,16,446,41),Color("131c1a"),Color("29342e"))
+	_shade(Rect2(16,17,446,12),Color("dce9d51a"),Color("dce9d504"))
+	draw_rect(Rect2(13,70,452,318),Color("1c201dc9"))
+	draw_line(Vector2(14,389),Vector2(464,389),Color("b9bfa758"))
+	for center in [Vector2(25,424),Vector2(453,424)]:
+		draw_circle(center+Vector2(0,1),5.,Color("ffffff45"),true,-1.,true)
+		draw_circle(center,5.,Color("1c211f"),true,-1.,true)
+		draw_circle(center,3.5,Color("676b60"),true,-1.,true)
+		var slot:=Vector2(3,1 if center.x<100 else -2)
+		draw_line(center-slot,center+slot,Color("252825"),1.4,true)
+
+func _draw() -> void:
+	if not editor: return
+	_case()
 	draw_string(Prints.MONO,Vector2(28,42),"NIGHT DESK",HORIZONTAL_ALIGNMENT_LEFT,-1,18,Prints.CREAM)
 	var used:=editor.text.length()
 	var count:="FULL    /    ERASE" if used>=LIMIT else "%d / %d"%[used,LIMIT]
@@ -103,8 +139,17 @@ func _draw() -> void:
 				key.position.y+=2.
 				key.size.y-=2.
 			draw_style_box(_caps[style],key)
-			var sheen:=Color("ffffff4a")
-			draw_line(key.position+Vector2(4.,1.),key.position+Vector2(key.size.x-4.,1.),sheen)
+			_shade(key.grow_individual(-2,-2,-2,-5),KEY_LIGHT,KEY_BASE)
+			var sheen:=Color("fffff0a4")
+			draw_line(key.position+Vector2(4.,1.),key.position+Vector2(key.size.x-4.,1.),sheen,1.5)
+			draw_line(key.position+Vector2(1.,4.),key.end-Vector2(key.size.x-1.,7.),Color("fff5d878"),1.5)
+			draw_line(key.position+Vector2(key.size.x-2.,4.),key.end-Vector2(2.,7.),Color("43280945"),2.)
+			draw_line(key.end-Vector2(key.size.x-3.,5.),key.end-Vector2(3.,5.),Color("4328094b"),2.)
+			if row==2 and col in [3,6]:
+				# Worn index ridges on F and J.
+				var ridge:=key.end-Vector2(25.,10.)
+				draw_line(ridge,ridge+Vector2(9.,0.),Color("3d2c1e6a"),1.5)
+				draw_line(ridge-Vector2(0.,1.),ridge+Vector2(9.,-1.),sheen)
 			var wide:=row==5
 			var font:Font=Prints.BOLD if wide else Prints.MONO
 			var baseline:=27. if wide else 29.
