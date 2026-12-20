@@ -1,0 +1,31 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
+// Two staggered banks of water vapour crossing the ditches and treeline.
+uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
+uniform float rain = .65;
+uniform vec3 lightning_dir = vec3(.033,.0,-.999);
+uniform float flash = .0;
+uniform float electricity = 1.;
+varying vec3 p;
+varying float glow;
+void vertex(){
+    p = VERTEX;
+    glow = .23+.77*smoothstep(-.63,.84,dot(normalize(VERTEX.xz),lightning_dir.xz));
+}
+void fragment(){
+    float t = TIME*(.61+.39*rain);
+    vec2 flow = vec2(p.x-p.z*.71,p.y);
+    vec2 uv = flow * vec2(.067,.187);
+    float a = texture(weather,uv - t*vec2(.037,.005)).r;
+    float b = texture(weather,uv*vec2(1.71,2.36)-t*vec2(.079,.007)+vec2(.19,a*.21)).r;
+    float layer = smoothstep(13.,24.,length(p.xz));
+    float density = a*.68+b*.46;
+    float shape = smoothstep(-.86,.41,p.y)*(1.-smoothstep(.15,1.24+3.73*density+layer,p.y));
+    float lamp = min(distance(p,vec3(-4.2,3.75,-10.)),distance(p,vec3(-13.,3.8,3.65)));
+    lamp = min(lamp,distance(p,vec3(-.79,3.69,16.4)));
+    vec3 fog = mix(vec3(.125,.21,.253),vec3(.242,.341,.391),layer);
+    fog += vec3(.33,.165,.046) * max(.0,1.-lamp*.147) * electricity;
+    fog += vec3(.35,.44,.49)*flash*glow;
+    ALBEDO = fog;
+    ALPHA = clamp(shape*smoothstep(.173,.89,density)*(.37+.12*layer)*(.73+.27*rain),.0,.54);
+}

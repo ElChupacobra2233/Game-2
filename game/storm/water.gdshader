@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_always;
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
 uniform sampler2D backdrop : hint_screen_texture, repeat_disable, filter_linear;
+uniform vec3 lightning_dir = vec3(.033,.0,-.999);
 uniform float flash = 0.;
 uniform float rain = .63;
 uniform float electricity = 1.;
@@ -22,6 +23,23 @@ float specular_trail(vec3 loc, vec3 view, vec2 ripple) {
     float soft = pow(trail, 7.) * .31;
     return reach * (sharp + soft) * (1. + ripple.y*.88) / (1. + dist * .12) + .75 / (1. + (dist * dist)*1.31);
 }
+// Resolve a few of the large drops at the window and beneath the yard cameras.
+// Fine wavelets in the weather texture carry the rest at greater distances.
+vec3 impact(vec2 location, float t) {
+    vec2 cell = floor(location);
+    float cycle = fract(dot(cell,vec2(.78193,.45731))*dot(cell,vec2(.0564,.1137)));
+    float when = t*(.67+.53*cycle) + cycle*5.731;
+    vec3 h = fract(vec3(cell,floor(when)) * vec3(.1031,.1030,.0973));
+    h += dot(h,h.yxz + 33.33);
+    vec3 seed = fract((h.xxy+h.yxx)*h.zyx);
+    float age = fract(when);
+    vec2 delta = fract(location)-(.263+.474*seed.xy);
+    float radius = length(delta);
+    float ridge = (radius-age*(.133+.064*seed.z))*16.;
+    float wave = (1.-smoothstep(.0,1.,abs(ridge)))*(1.-age)*(.34+.66*seed.z);
+    float core = (1.-smoothstep(.0,.074,radius))*(1.-smoothstep(.0,.159,age));
+    return vec3((delta/max(radius,.008))*wave*(ridge+.36), wave*.37+core*.61);
+}
 void fragment(){
     vec3 view = normalize(CAMERA_POSITION_WORLD - point);
     float t = TIME * (.58 + .42 * rain);
@@ -32,9 +50,21 @@ void fragment(){
     float crowns = wave + (texture(weather, uv * .612).b-.5) * cos(t * 11.);
     float motion = .45 + rain*.82;
     vec2 ripple = vec2((a.r + .83 * b.g - .9) * .84, (a.g + b.g - 1.) * 1.79) * motion + (crowns * .48);
+    vec3 ring = vec3(.0);
+    float near_rain = (1.-smoothstep(6.,14.,length(point-CAMERA_POSITION_WORLD)))*rain;
+    if (near_rain>.001) {
+        vec2 skew = mat2(vec2(.84,.54),vec2(-.54,.84))*uv + .023*(a.rg-.5);
+        ring = impact(skew*2.65,t*1.87)*near_rain;
+        ripple += ring.xy*.85;
+    }
     float fresnel = pow(1. - abs(view.y), 2.);
     vec3 water = vec3(.037,.063,.077) + vec3(.077,.123,.143) * fresnel * (.64 + .32 * ripple.y + .52 * a.r);
-    water += vec3(.165,.26,.31) * flash * (1. + .28 * ripple.y);
+    if (flash>.001) {
+        float facing = dot(normalize(-view.xz+vec2(.001)),lightning_dir.xz);
+        float sky = .32+.596*smoothstep(-.61,.87,facing);
+        float streak = .374*pow(clamp(facing+.07*ripple.x,.0,1.),48.);
+        water += vec3(.165,.26,.31)*flash*(sky+streak)*(1.+.28*ripple.y);
+    }
     // The frame behind the flood contains reflected proxies for nearby objects.
     // Bending their silhouettes in screen space keeps a rapidly moving response
     // to wind without needing a second camera or a full scene render.
@@ -62,6 +92,7 @@ void fragment(){
         water += vec3(.27,.52,.65) * handset * .38;
         water += vec3(1.,.58,.22) * beacon * payphone;
     }
+    water += ring.z * (vec3(.197,.245,.29)*(.79+flash*.88) + (sodium+mercury)*.49*electricity);
     // Mist skimming the surface near the tree line.
     float mist = smoothstep(13.,34.,length(uv - vec2(.0,max(.0,min(uv.y,9.))))) * (.55 + a.r*.45);
     water = mix(water,vec3(.084,.133,.157)*(1.+flash*.76),mist);

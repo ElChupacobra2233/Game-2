@@ -30,6 +30,7 @@ var _mirrors: Array[MeshInstance3D] = []
 var _coats: Array[ShaderMaterial] = []
 var _reflection := ShaderMaterial.new()
 var _yard := preload("res://storm/yard.gd").new()
+var _atmosphere := preload("res://storm/atmosphere.gd").new()
 var _flood: MeshInstance3D
 var _spill: MeshInstance3D
 var _drift: ShaderMaterial
@@ -98,6 +99,8 @@ func _weather(name_: String, cloud_map := false) -> ShaderMaterial:
 	mat.shader = load("res://storm/" + name_ + ".gdshader")
 	if cloud_map:
 		mat.set_shader_parameter("weather", WEATHER)
+	if name_ in ["sky","valley","fir","groundmist","water"]:
+		_atmosphere.reflect_flash(mat)
 	_weather_materials.append(mat)
 	return mat
 
@@ -135,7 +138,10 @@ func _skyline() -> void:
 	sky.height = 294.
 	sky.radial_segments = 32
 	sky.rings = 12
-	_add(sky, "November", _weather("sky", true))
+	var overcast := _weather("sky", true)
+	overcast.render_priority = -20
+	_add(sky, "November", overcast)
+	_atmosphere.build(self)
 	var mountains := Batch.new()
 	var noise := FastNoiseLite.new()
 	noise.seed = 1952
@@ -473,6 +479,7 @@ func sync(state: Dictionary) -> void:
 		_strike = -1.
 		_thunder_delay = -1.
 		_next = 17.5
+		_atmosphere.reset()
 		_set_flash(.0)
 	_mission_time = now
 	var tension := int(state.get("horror",0))
@@ -502,6 +509,7 @@ func sync(state: Dictionary) -> void:
 		for mat: ShaderMaterial in [_water,_spray,_glass,_side_glass,_fir,_drift]:
 			mat.set_shader_parameter("rain",_storm)
 	var power := 1. if state.get("power",true) else .0
+	_atmosphere.weather(_storm,power)
 	if _electricity != power:
 		_electricity = power
 		for mat: ShaderMaterial in [_water,_spray]:
@@ -549,6 +557,7 @@ func _in_sight() -> bool:
 
 func _set_flash(intensity: float) -> void:
 	var strength := intensity * (.21 if _reduced_flash else 1.)
+	_atmosphere.flash(strength)
 	_lightning.light_energy = strength * 4.1
 	for mat in _weather_materials:
 		mat.set_shader_parameter("flash",strength)
@@ -556,6 +565,7 @@ func _set_flash(intensity: float) -> void:
 ## Start a lightning event. Optional sighting is one-shot per visit.
 func strike(reveal := false) -> void:
 	_strike = .0
+	_lightning.position = _atmosphere.begin(reveal or _fixed_witness,_reduced_flash)
 	_next = _rand(32.,69.) / (.57 + _storm*.74)
 	_thunder_delay = _rand(1.8, 4.7)
 	if reveal and not _witnessed and not _fixed_witness:

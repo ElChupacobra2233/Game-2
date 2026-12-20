@@ -95,6 +95,10 @@ func _run() -> void:
 	state.rain = .945
 	_sync()
 	await _shot("sill")
+	weather.strike()
+	await _shot("ridge")
+	weather.sync({"time":0.})
+	_sync()
 	weather.strike(true)
 	await _shot("witness",3)
 	weather.sync({"time":0.})
@@ -141,10 +145,10 @@ func _sample_frame() -> void:
 	await RenderingServer.frame_post_draw
 
 func _benchmark() -> void:
-	print("Rendered root resolution = ", root.get_texture().get_size())
 	camera.rotation.x = -.035
 	for i in range(4):
 		await _sample_frame()
+	print("Rendered root resolution = ", root.get_texture().get_image().get_size())
 	# Same active camera and clock path, alternating ABBA to reduce bias from
 	# other workloads. Warm the shader and initial capture before each pass.
 	var modes := ["move","static"] if "brief" in args else ["static","move","rotate","away","overlay"]
