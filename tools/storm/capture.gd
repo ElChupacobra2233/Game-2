@@ -162,19 +162,42 @@ func _still(state: Dictionary, stem: String) -> Image:
 		push_error("Could not save "+stem)
 	return frame
 
-func _signal_delta(a: Image, b: Image, world: Vector3) -> float:
-	if not a or not b or not camera.is_position_in_frustum(world):
+# A break in mains power must extinguish the yard light, while both
+# lenses on the independently powered cruiser stay visibly red.
+func _lens_peak(frame: Image, world: Vector3, previous: Image=null) -> float:
+	if not frame or not camera.is_position_in_frustum(world):
 		return .0
-	var size := b.get_size()
+	var size := frame.get_size()
 	var uv := camera.unproject_position(world)/root.get_visible_rect().size
 	var center := Vector2i(uv*Vector2(size))
 	var radius := maxi(2,roundi(size.y*.004))
 	var peak := .0
 	for y in range(maxi(0,center.y-radius),mini(size.y,center.y+radius+1)):
 		for x in range(maxi(0,center.x-radius),mini(size.x,center.x+radius+1)):
-			var gain := b.get_pixel(x,y)-a.get_pixel(x,y)
-			peak = maxf(peak,minf(gain.g,gain.b))
+			var lit := frame.get_pixel(x,y)
+			if not previous:
+				peak = maxf(peak,lit.r-maxf(lit.g,lit.b))
+			else:
+				var gain := lit-previous.get_pixel(x,y)
+				peak = maxf(peak,minf(gain.g,gain.b))
 	return peak
+
+func _signal_delta(a: Image, b: Image, world: Vector3) -> float:
+	return _lens_peak(b,world,a) if a else .0
+
+func _check_power(lit: Image, dark: Image) -> void:
+	var lamp := _signal_delta(dark,lit,scene.LAMP)
+	print("Apron light / grid lift ",snappedf(lamp,.001))
+	if lamp<.15:
+		failed = 1
+		push_error("Sodium light hidden or still on after grid failure")
+	for key in ["stop_left","stop_right"]:
+		var bulb: Vector3 = scene._water.get_shader_parameter(key)
+		var battery := minf(_lens_peak(lit,bulb),_lens_peak(dark,bulb))
+		print(key," / red lift before and after blackout ",snappedf(battery,.001))
+		if battery<.17:
+			failed = 1
+			push_error("Battery lamp hidden at "+key)
 
 func _check_pair(state: Dictionary, mesh: MeshInstance3D, key: String, label: String) -> void:
 	state.context.flags = {}
@@ -215,6 +238,7 @@ func _signals() -> void:
 		failed = 1
 		push_error("Side return hidden or still lit after cancellation")
 	state.power = false
+	_check_power(end,_still(state,"reserve_blackout"))
 	state.time = 6020.
 	state.context.water = 7.1
 	for x: float in [-1.565,-.4875,.6175]:
