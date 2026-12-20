@@ -1,14 +1,35 @@
 # Timeline rules
 
-The authoritative model is `game/sim/shift.gd`. All offsets are seconds after Nov 15, 1997 at 23:47:00 in Bellwether local time. Midnight is second 780. The host advances the introduction at 4× and runs the emergencies at 1×. A continuous run reaches the fourth call in 29 real minutes before menus, pauses or standby. The actual player duration needs human testing.
+[Shift](game/sim/shift.gd) owns the standalone chapter. [Campaign](game/campaign/campaign.gd) uses the same opening, then transfers at the exchange stamp. All offsets are seconds after Saturday, November 15, 1997 at 23:47:00 in Bellwether local time. Midnight is second 780.
 
-1. **The stamp is fixed.** Each red forecast is transmitted exactly 540 seconds before its stamp. Answering late consumes part of that window. Replaying a tape never restarts its deadline.
-2. **History is append-only.** An action changes the live recording for each affected, uncommitted incident. The CRT retains every distinct take for comparison. A later revision can restore an earlier take. Rewinding the save restores its own evidence.
-3. **Travel consumes time.** A unit must be uncommitted and able to arrive by the stamped second. Arrival exactly on that second succeeds. After the time is committed, a new action cannot reverse that outcome.
-4. **Commit decisions separately from predictions.** A rerouted bus can change the medic forecast before either result becomes final. A power cut can remove a future shock and restoring the feed can put it back. If the feed is dark at 00:27:30, rerouted valley calls stay on the old board.
-5. **A missed call cannot stall the night.** The oldest live call rings first. An occupied red handset holds the next call. Standby crosses each intervening event in timestamp order. Waiting with unresolved work requires a second selection. Automatic checkpoints precede answering each new red call.
-6. **The knock comes from the present.** A single knock sequence occurs three simulation seconds after the warning finishes. If the player cuts off playback, the eight-second pickup fallback keeps the finale reachable. The open decision times out at 00:37.
+| Offset | Clock | Boundary |
+| --- | --- | --- |
+| 0 | 23:47:00 | The Wrong Time |
+| 960 | 00:03:00 | First red call. Host changes from 4× to 1× |
+| 2430 | 00:27:30 | Extended shift enters The Water Rises |
+| 2460 | 00:28:00 | Standalone shift alone receives the self call, ending by 00:37 |
+| 4620 | 01:04:00 | Dead Air |
+| 7140 | 01:46:00 | The Other Dispatcher |
+| 9660 | 02:28:00 | Nine Minutes |
+| 11760 | 03:03:00 | The Last Call |
+| 13500 | 03:32:00 | Extended shift closes |
+
+The first four minutes of real time cover sixteen minutes on the desk clock. Without standby or pauses, the standalone warning arrives at 29 minutes and the extended shift ends at 3 hours 33 minutes. Those figures are arithmetic. Human completion times and the amount of time players spend on standby are unmeasured.
+
+## Commit and replay
+
+1. Each red call transmits exactly 540 seconds before its stamp. Answering late consumes part of the window. Replaying never resets it. A new forecast clears an open skip confirmation.
+2. Commands immediately recalculate every affected active recording. Each distinct version remains on the CRT. A deadline fixes the result permanently in that save. Ordinary callbacks preserve the take chosen when the message arrived, including messages passed over on standby.
+3. The oldest unread active emergency rings first. An occupied red receiver holds the next call. Beige messages ring briefly when work permits and stay in the CRT mailbox. The game may progress even if nobody answers.
+4. A unit must be free and able to arrive by the stamp. Arrival on the stamped second succeeds. Actions taken after that instant cannot reverse it. In the extended shift unit availability includes time on scene. Changing the first crest can reroute Fire 2 after it departs for Fir Bend.
+5. The selector sends one channel at a time. The first crest fixes the wet approach. A missed spill affects all three. A switchboard source takes at most one destination. Reusing a destination displaces its old lead. Controls held at the stamp count, even if they were set before the call.
+6. The breaker can prevent a shock and restoring power can put it back. A dark feed at 00:27:30 transfers valley calls to 0009. Local radio and field control stay on battery. Camera 4 latches the fault at the start of each tower incident. Its lower lamp selects the available supply.
+7. A single knock occurs three simulation seconds after the whisper completes. Cutting playback short leaves an eight-second fallback from pickup. In the extended shift the door choice locks, the phone stays live and an admitted visitor can energize a second feed.
+8. Standby traverses crossed events in order. Unresolved work needs confirmation. During the final overlap a ready warning lets the desk hold through 03:25:45 while leaving the last call open. Keep the warning lead connected until that boundary. The remaining 375 seconds are for repatching.
+9. Automatic decision checkpoints precede answering each red call. Loading a save restores its own contacts, orders, evidence, tape history and previous decisions. Campaign and standalone saves use separate slots.
 
 ## Verification
 
-Run `godot --headless --path game --script res://tests/shift_smoke.gd` for the direct rescue route. Run `godot --headless --path game --script res://tests/shift_test.gd` for deadline boundaries, overlapping emergencies, replay, occupied handsets, evidence, typed round trips, ending reachability, 240 authored combinations and 100 seeded walks. These checks use the simulation API. They do not establish pacing, voice quality or emotional impact.
+From the repository root run `godot --headless --path game --script res://tests/campaign_test.gd`. The companion `campaign_smoke.gd` follows a clean route. The test suite covers full timelines, typed saves, standby, delayed outcomes and the ending matrix.
+
+`campaign_fairness.gd` checks every legal six-line routing, departure cutoffs and local fallback routes with busy units. It injects historical conditions to isolate each puzzle. It does not enumerate every sequence of play. `campaign_authoring.gd` tests public action reachability and emitted captions. The corresponding standalone checks are `shift_test.gd`, `shift_smoke.gd` and `shift_authoring.gd`. Rendering, recorded audio and human pacing need separate checks.

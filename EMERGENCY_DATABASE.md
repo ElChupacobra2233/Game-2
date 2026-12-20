@@ -1,13 +1,13 @@
 # Emergency database
 
-**Puzzle spoilers.** Times use the station's 24-hour clock. The [map](game/art/map.png), [directory](game/art/directory.png) and [register](game/art/archive.png) carry the player's evidence.
+**Puzzle spoilers.** Both modes share the first three calls. Times use the station's 24-hour clock. The [map](game/art/map.png), [directory](game/art/directory.png) and [register](game/art/archive.png) carry the player's evidence.
 
 | Red line | Stamp | Evidence | Intervention and consequence |
 | --- | --- | --- | --- |
 | 00:03 · Bus 7 | 00:12 | Rail bell, double fire siren, apple packing. Cider is the only matching crossing. Quarry is closed. | Call Cal at 2174 to warn him or direct him onto the Ridge. For an escort, pin Cider on the map and call Vega on 155.7 by 00:10. He needs two minutes. A safe bus blocks the one-lane cut. A Quarry diversion leaves him on the low road until corrected. |
 | 00:09 · Medic 3 | 00:18 | Room 6 at the Pine Rest needs oxygen. The map shows a six-minute pipe catwalk from Fire 2. Lenora and Ora can confirm foot access. | Dispatch Fire 2 at 154.3 by 00:12. If the Ridge is free, Lenora at 3103 can drive it in five minutes if sent by 00:13. A later bus diversion can defeat that plan. At 00:12 the East Ridge clinic van arrives. If necessary, authorize Ora on 6211 to open the motel to the clinic by 00:16:30. This takes the last beds from the children. |
 | 00:18:30 · Old exchange | 00:27:30 | A rising hum, a live switch and a shared feed. The directory and Tess explain the breaker. | Send a free deputy by 00:23:30 or a free fire crew by 00:22:30. Otherwise leave the breaker off through the switch. Local communications stay on battery. The valley transfers to board 0009. |
-| 00:28 · Dispatch | 00:37 | The caller's voice, the bolt, the glass, the 1965 report and the old test circuit after 00:03. | Inspect the peephole. Hold, open or request a readback if both historical clues were found. |
+| 00:28 · Dispatch, standalone | 00:37 | The caller's voice, the bolt, the glass, the 1965 report and the old test circuit after 00:03. | Inspect the peephole. Hold, open or request a readback if both historical clues were found. |
 
 The last map pin is the point sent to Vega. A misplaced pin elicits a correction and does not spend the cruiser. The optional payphone call to 0188 after diverting the bus preserves a voice from the overwritten emergency.
 
@@ -24,10 +24,84 @@ The last map pin is the point sent to Vega. A misplaced pin elicits a correction
 | `folding_chairs` | Hold after saving everyone with the clinic and keeping the tower online at transfer time. |
 | `nine_minutes` | Hold after saving everyone with the tower online at transfer time and the motel still open to the children. |
 
+## Extended shift
+
+Use [the case file](game/campaign/cases.json) for exact predicates, victim counts, labels, departure times and unit commitments. The [clue transcripts](game/art/transcripts.json) include the six field binder sheets. Times below show transmission followed by the immutable stamp. Keep a switch or cord in place until its stamp.
+
+### 2 · The Water Rises
+
+| Case | Time | Evidence and approach |
+| --- | --- | --- |
+| `grange` | 00:28:15 → 00:37:15 | Routes shows the kitchen north and fire west. Send Maris on 4170 through the south exit to the stock pens. Fire 2 takes six minutes. |
+| `spur` | 00:34:50 → 00:43:50 | Camera 1 and Routes identify the truck and triangle lever. Ira on 6550 can put four runaway cars in the sand drag. Patrol or SPUR → SHERIFF also works. |
+| `release` | 00:42:00 → 00:51:00 | June on 4820 explains Gates. MILL needs the freight stopped. NORTH wets the Ridge. SOUTH slows Fire 2 at Fir Bend. HOLD floods all three roads. A late freight intervention can revise both tapes. |
+| `camp` | 00:49:15 → 00:58:15 | The map and Routes show the cemetery trail. Ask Bea on 4419 for the flower van in five minutes, or send Fire 2 in six. Add a minute to the engine trip if the south road floods. |
+| `wren` | 00:54:45 → 01:03:45 | Ask Maris about the tree sign. The machine making “rocks” by room six is at the Pine Rest. Ora on 6211 can check behind it. The market has bagged ice. |
+
+**Optional favor.** After saving the campers, hear Bea’s 01:01:20 call or replay it from the beige mailbox. Tell Ira on 6550 to keep Sol upstairs before 02:02. Ira then accounts for him on the later tape without needing a crew.
+
+### 3 · Dead Air
+
+| Case | Time | Evidence and approach |
+| --- | --- | --- |
+| `tower` | 01:04:15 → 01:13:15 | Use Camera 4 and Line Pairs. Lower lamp lit means DESK → TOWER. Both dark means DAM → TOWER. Lyle on 5036 can explain the fault. |
+| `ward` | 01:10:50 → 01:19:50 | Lenora on 3103 can clear the rear stairs. Fire 2 can pump. June explains a third route using HOLD with mains on. |
+| `party` | 01:16:55 → 01:25:55 | Lyle identifies the flood party line. Patch OLD → MEDIC or send Medic 3 to West Bench. Ansel is Lenora’s father. |
+| `sign` | 01:22:50 → 01:31:50 | Ask Bea what the store phone says. EAST → FIRE lets the crew talk Nell out. A free engine can drive. |
+| `carbon` | 01:29:20 → 01:38:20 | Route OLD → TAPE to preserve Ruth’s sworn testimony before it is filed as a test. |
+| `masons` | 01:36:45 → 01:45:45 | Alice’s chair can go via a dry Ridge, a clear Grange, the motel clinic or a saved store. If all fail, have Lenora hold her above the drain with the selector on HOLD. |
+
+### 4 · The Other Dispatcher
+
+| Case | Time | Evidence and approach |
+| --- | --- | --- |
+| `badge` | 01:46:15 → 01:55:15 | The relief procedure uses the first register entry. Dial 0037, then challenge the second dispatcher with Vega on 155.7. Alternatively, DESK → TAPE and have him sign the recall. |
+| `gravel` | 01:53:00 → 02:02:00 | Ira can lead Sol behind the bins. The spur needs stopped cars and a dry mill road. Patrol can escort. Bea’s earlier message gives him a reason to stay upstairs. |
+| `booth` | 02:00:00 → 02:09:00 | Get the booth number from the west window or Lyle. Dial 0188 and release Mari. Alternatively ask Lyle to hold the splice and patch OLD → SHUNT. |
+| `ident` | 02:07:00 → 02:16:00 | Ask Maris about the rabbit’s ear if Ora found Wren. Otherwise use GRANGE → TAPE and have Maris compare voices. Both girls know the song. |
+| `register` | 02:13:40 → 02:22:40 | Dial 0037. Read Exhibit C and patch OLD → TAPE. A saved sworn tape plus Lyle’s witness order can replace the exhibit and cord. |
+| `return` | 02:18:30 → 02:27:30 | June wore blue at handover. Reject the false order with HOLD or have her set the brake with mains on. Dean needs the gate shut. |
+
+### 5 · Nine Minutes
+
+| Case | Time | Evidence and approach |
+| --- | --- | --- |
+| `self` | 02:28:15 → 02:37:15 | Listen, then look through the glass. Keep the bolt on or challenge the visitor with the test code or both original clues. Opening the door creates a second feed. Silence forfeits the verified handoff. |
+| `lights` | 02:34:20 → 02:43:20 | Kit reports a shock at the dispatcher’s own address. Switch the mains off. If the visitor is inside, also patch DESK → SHUNT. |
+| `rescue` | 02:41:00 → 02:50:00 | Cal and Quinn can help if saved. Otherwise the packing crew can reach the wall phone. Patch SPUR → SHERIFF. |
+| `hush` | 02:47:00 → 02:56:00 | The horn was removed decades ago. A surviving Tess can countermand the call on 154.3. Otherwise isolate OLD → SHUNT. |
+| `copy` | 02:53:45 → 03:02:45 | DESK → TAPE and the relief code or a successful door readback prove who worked the shift. |
+
+### 6 · The Last Call
+
+| Case | Time | Evidence and approach |
+| --- | --- | --- |
+| `slope` | 03:03:15 → 03:12:15 | Ask June which road stayed clear. NORTH requires dry Ridge, MILL needs stopped cars, SOUTH requires saved campers. If all failed, give Ira three minutes to empty the yard for MILL. |
+| `roll` | 03:10:05 → 03:19:05 | Maris can walk four residents up the highway in six minutes. A saved bus or market convoy can take them. GRANGE → FIRE reaches a high truck. |
+| `warning` | 03:16:45 → 03:25:45 | Recheck Camera 4. Apply the tower test or accept OLD → TOWER, which leaves the line in the Operator’s hands. The CRT can hold a working warning through the stamp. |
+| `last` | 03:23:00 → 03:32:00 | Consult Relief and Lyle. Keep mains on, DESK → TAPE and OLD → SHUNT for a county record. Reverse these cords to stay on duty. OLD carrying the warning with six recovered names can open a party line. |
+
+## Campaign endings
+
+The first matching rule wins. Evidence counts the original register, verified code, sworn carbon tape, restored six names and authenticated desk recording. A protected valley requires both the lower bank and the shelter saved. The count of losses uses the case weights, including ten for Bus 7. A disputed child handoff costs proof of identity without declaring a child dead.
+
+| ID | Conditions and consequence |
+| --- | --- |
+| `low_count` | At least fifteen losses, or both the lower bank and shelter lost. The county count no longer matches the lights. |
+| `relief` | Visitor admitted without desk proof. The other dispatcher signs for the shift. |
+| `staffed` | Protected valley, reverse cords and at least two evidence items. The dispatcher remains on the line. |
+| `chorus` | OLD carried the warning and the six names survive. Every house gets a second number. |
+| `long_book` | Protected valley, warning sent, county circuit live. Hold the door, recover Wren, restore the six names and authenticate the desk with at least four evidence items and at most two losses. The missing page returns. |
+| `county_line` | Protected valley, warning sent and live county circuit without the full record. The dispatcher keeps the carbon. |
+| `county_line` or `relief` | In remaining cases with a shelter rescue or successful warning, proof of the live desk decides who goes home. |
+| `lost_station` | Remaining paths. A washed-out road still takes calls. |
+
 ## Authoring
 
-Each scene in `game/sim/lines.json` is an ordered array of speaker and caption pairs with optional sound cues. The voice file key is the scene name followed by an underscore and its zero-based line index. A blank speaker indicates a sound caption. Preserve stable line indices for existing takes. Regenerate changed takes through `tools/audio/`.
+The [opening](game/sim/lines.json) and [extended script](game/campaign/lines.json) use ordered takes. Preserve stable `scene_index` keys. Each take has `speaker` and `text`. A blank speaker needs a bracketed caption and matched `cue`. Campaign takes may specify delivery and channel. Regenerate edited audio with the tools in `tools/audio`.
 
-When adding an incident, define its forecast and stamp in the shift model, add each crossed threshold to the event index, supply the initial and revised scenes, and expose choices through the appropriate equipment. Include an in-world source for every clue. Test a clean solution, a late response, a busy unit, a changed recording and a restore during the decision.
+Add a case with a unique `id` and start `at`, in seconds from shift start. Chapter bounds must contain its stamp 540 seconds later. List physical evidence in `proof`. Supply both future tapes, a post-stamp report and a failed report when appropriate. Each `rules` row is a sufficient route. Every predicate on that row must hold. `versions` evaluates in order before the default prediction. A negated term starts with `!`. Reference earlier cases only.
 
-After editing, run `godot --headless --path game --script res://tests/shift_authoring.gd`. This visits choices and outgoing numbers from representative shift snapshots and checks the accessible paper clues. A scene without an observed route fails the check. Extend the test with a reachable play sequence before committing new dialogue. It checks scene emissions, while `tools/audio/test_audio.gd` checks the rendered audio and subtitle timing.
+A choice uses `via` for the number or frequency, `ask` for repeatable questions, `needs` for prerequisites and `eta` for travel. An assigned `unit` also needs `busy` seconds after arrival. Always include a route without a responder. Use [callbacks](game/campaign/callbacks.json) for optional ordinary calls with a final unconditional variant.
+
+Run the checks in [Timeline rules](TIMELINE_RULES.md) and add public action sequences for new lines. An unreachable scene, invalid predicate or missing clue fails authoring checks. Verify rendered takes and subtitle timing separately with the audio tools.

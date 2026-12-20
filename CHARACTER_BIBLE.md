@@ -1,17 +1,26 @@
 # Bellwether · character bible
 
-A character should be identifiable by the detail they attend to under pressure. The recording key in `game/sim/lines.json` doubles as the speaker label.
+**Production spoilers.** Use the speaker field in [opening lines](game/sim/lines.json) and [campaign lines](game/campaign/lines.json) as the recording key. A subtitle identifies the voice. It cannot authenticate a caller.
 
-| Speaker | Place in the shift | Direction and continuity |
+| Key | Contact | Direction and continuity |
 | --- | --- | --- |
-| You | Night dispatcher | Female, early thirties. The one audible warning should sound uncomfortably close. Personal notes can provoke a remark over the old line. |
-| Kit | Outgoing dispatcher and bulletin reader | Dry, observant. Notices a cold cup before a bad clock. Left instructions on the tape and the directory. |
-| Vega | County sheriff, 155.7 MHz | Exhausted, protective of his people. He owes Kit for catching a washout. One cruiser can escort Cal or reach the exchange. |
-| Cal | Cal Mercer, Bus 7, 2174 | Calm school driver, also a father. His daughter is among nine passengers. Remembers mustard and a rabbit before disaster. Ask about the children after a successful diversion. |
-| Lenora | Lenora Pike, Medic 3, 3103 | Measures a trip in corners and shoulders. Knows how the fire crew gets over the river. Reports a death by its exact time. |
-| Ora | Ora Bell, Pine Rest, 6211 | Motel manager. Loves Amos too much to admit how quickly his breathing is getting worse. Recognizes a dispatcher who filed the bed count. Can turn the motel over to the clinic. Remembers her father's coffee service for the telephone girls. |
-| Tess | Volunteer with Fire 2, 154.3 MHz | In the field at the old exchange. Her two colleagues can carry oxygen or come back for her. Checks a test lamp and apologizes about a ruined coat. |
-| Ruth | Ruth Rowe, recorded relief operator, 0009 or 150.9 MHz | A careful woman with two entries in the 1965 register. Her method for challenging an impostor is ordinary dispatch procedure. |
-| Operator | The return circuit | Speaks with the dispatcher's voice. Polite. Knows which words were crossed out and what the player just handled. Distinguish it from the surviving tape of Ruth. |
+| You | Night dispatcher, 14 West Bench | Early thirties. The first warning is close enough to feel breath on the receiver. Later she doubts she can prove she worked the night. The pencil, her name and the sound of writing finally happen together. In Night Relief her last line is an ordinary welcome. |
+| Kit | Outgoing dispatcher, tape and weather | Dry, observant. Warms the cup, circles Ora’s number and remembers the coat. A voice at the station and a man still out on the road. He owes the dispatcher coffee. |
+| Vega | Sheriff, 155.7 MHz | Exhausted, protective. He owes Kit for catching a washout. When two women start using the same call sign, a signed recall means more than knowing his deputy’s name. |
+| Cal | Cal Mercer, Bus 7, 2174 | Father to one of the nine passengers. Sees mustard on the wheel before he sees danger. Counts the children twice. Will take his bus back for strangers. A second Cal can answer at the west booth. |
+| Lenora | Lenora Pike, Medic 3, 3103 | Measures a trip in corners and shoulders. She can hear pain in the way her father Ansel says hello. Dean at the gatehouse is her cousin. In grief she asks for one minute and comes back on duty. |
+| Ora | Ora Bell, Pine Rest, 6211 | Knows how thin the walls are. Loves Amos too much to admit how quickly his breathing is getting worse. Can take the clinic and lose the last beds. Her father made coffee for the telephone girls. |
+| Tess | Fire 2 volunteer, 154.3 MHz | Checks the test lamp and apologizes about a ruined coat. If she lives she can contradict the report of children at the exchange. If she dies, Vega covers the channel. A call on 0009 is a different matter. |
+| June | June Han, hydro control, 4820 | Arrived straight from her sister’s wedding. Blue dress, loose hem, shoes under one arm. Her professional precision cracks when someone uses her name to lift SOUTH. Count the porch lights with her. |
+| Ira | Ira Cole, packing and rail, 6550 | Keeps the shed keys in his teeth. Knows where a step is missing. Sol is on his crew, Vic Ford is his brother. He can walk the crew to high ground or give a boy a reason to stay by the phone. |
+| Bea | Bea Levin, East Ridge Market, 4419 | Teenage night clerk. Her boss’s van, her aunt Nita, the baby, the cash drawer. Speaks fast enough to outrun the part where she asks permission. Her brother Sol carries her number in his shoe. |
+| Maris | Maris Snow, school secretary at the Grange, 4170 | Wren’s mother. A box of golf pencils and the habit of taking attendance. She can count a whole room but cannot pick her daughter from two versions of the same song. |
+| Lyle | Lyle Fitch, retired telephone technician, 5036 | Ran outside cable in 1965. Remembers a hand behind a curtain. Slightly hard of hearing. Explains a circuit in the time it takes to untangle the cord. His apprentice Mari Peck still hears her mother reading the scores. |
+| Ruth | Ruth Rowe, Board 2, 0009 or 150.9 MHz | The recorded relief operator. Two entries, nine minutes apart. Wants a copy of the tape for her sister so someone will know she was there. Ask for an entry, listen to the date she chooses. |
+| Operator | Return circuit | Borrows the dispatcher’s voice. Courteous, even when erasing her name. Notices the height of the chair, where the pencil is, which calls were changed. Can offer the whole valley a conversation with its dead. |
 
-Amos Bell, the children and the initials J.P. in the register have no spoken dialogue. Their lives reach the player through someone else's report.
+## The names on paper
+
+Jean Parr signed as **J.P.** She authorized the 1965 release and gave instructions for filing the calls. Keep the six Fir Bend names in this order in the testimony, carbon and coda. **Tomás Ríos, Pete Ames, Wesley Du, Joe Lim, Manny Romero, Glen Yates.** Tomás made her spell his name twice. The post office used to return his money.
+
+Wren Snow is six. She calls ice “rocks” and carries a bag with a loose rabbit ear. The boy asking Cal about a rabbit is a different child. Deputy Quinn’s first name is Howard. Hugo Marr has two R’s. Cecil Downs keeps his prize ribbon. The sign falls at Nell Mercer’s end of the store. Mena Cho loses a glove. Alice Dunn’s driver hands back the keys. Pat Loomis is at the junction outside dispatch.

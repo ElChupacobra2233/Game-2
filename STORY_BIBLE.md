@@ -1,35 +1,32 @@
 # High Water Hotline · story bible
 
-**Production spoilers.** The playable chapter is *The Wrong Time*. Later chapters below are proposals.
+**Production spoilers.** Both playable modes open in Bellwether, Washington at 23:47 on Saturday, November 15, 1997. The shorter shift gives the door scene its own ending. The extended shift saves that encounter for chapter five. They are two tellings of the same night.
 
-## The Wrong Time
+## The flood file
 
-Bellwether, Washington. Saturday, November 15, 1997, 11:47 PM. Kit has left the desk warm. The last school bus is carrying nine children out of a gym with a buckling roof. The shelter has folding chairs. Ora Bell can offer three dry rooms at the Pine Rest.
+On November 16, 1965, water reached the bottom step of the Bellwether Telephone Exchange. Board 2 lost mains at 00:37. At 00:42 supervisor Jean Parr authorized a SOUTH release to spare the packing floor. The evacuation list covered the cabins at Fir Bend. It omitted six men in the bunkhouse.
 
-At 12:03 AM a bus driver calls from the river. The tape bears a 12:12 AM stamp. Call him now and he is cleaning mustard off the steering wheel. Change his route and the tape changes with it. The boy with the rabbit still remembers the back door being forced open. Extension 0188 on the western payphone leads to the Cal who opened it.
+The men got through to the board. Parr had their names. She instructed Ruth Rowe to file the traffic as a test. At 00:51 a fire took the board and Ruth was entered as presumed dead. At 00:55 the east pair had no dial tone. Ruth signed in for relief at 01:00, wet through. Three minutes later a second woman had the same key.
 
-The Ridge Cut that saves the bus can trap an ambulance. Sending the fire crew over the pipe catwalk saves time at the motel but leaves Tess without her crew. Miss the narrow window and Ora can turn the Pine Rest into a clinic, giving up the children's last dry beds. At the old exchange a trapped volunteer follows a telephone cord into floodwater. Cutting power can save her and give the old switchboard the whole valley.
+The evidence is split between the cabinet register, the auxiliary tape, the relief procedure, the inquest and the return circuit. Keep the gap between the 00:51 fire and the 01:00 signature visible. Let the player decide whether the recovered handwriting implicates Parr, Ruth, or whoever gave the county its copy.
 
-At 12:28 AM the night dispatcher hears her own warning. Three seconds after the whisper, someone knocks. Through the peephole the hall leads back to her desk.
+## The night
 
-## The withheld register
-
-The county exchange burned during the flood of November 16, 1965. The surviving register records a power failure at 00:37, Ruth Rowe presumed dead at 00:51, a broken telephone pair at 00:55 and Ruth taking relief at 01:00. The second name was to be struck before filing. Her note tells the next dispatcher to bolt the door and ask for the first entry. The crossed-out test pair, extension 0009 or 150.9 MHz, still carries her voice.
+| Chapter | What the player carries forward |
+| --- | --- |
+| 1 · The Wrong Time | Kit left the desk warm. At 00:03 a drowning driver calls from 00:12. Call him now and he is cleaning mustard off the steering wheel. Saving his nine passengers fills the one-lane Ridge Cut. Ora can house the clinic at the expense of the children's beds. Saving Tess at the exchange can cost the valley its board. |
+| 2 · The Water Rises | The Grange fills with smoke. Four freight cars roll loose. The dam selector passes to the player, who now faces Parr’s choice with a map of the people downstream. A family rescue at Fir Bend opens a small favor for Bea. A child asks for two ice buckets. |
+| 3 · Dead Air | Lyle talks the dispatcher through battery service. Repairing a tower changes the light in his kitchen. The hospital, Lenora's father and the store compete for lines. Ruth asks to have her own name on a sworn recording. Alice Dunn needs a dry room the player may have given away. |
+| 4 · The Other Dispatcher | Two dispatchers share a call sign. One knows a deputy’s first name. A woman hears her mother reading sports scores at a payphone. Two girls know the same private song. Recover the six names before another order goes out in June’s voice. |
+| 5 · Nine Minutes | The dispatcher hears her own warning. Three seconds after the whisper someone knocks. Through the peephole the hall leads back to the desk. The visitor can put a second feed through a wall already wet inside. A saved driver, deputy or firefighter can give the dispatcher time to prove she was at work. |
+| 6 · The Last Call | Send the crest down a channel the earlier shift left clear. Move the shelter uphill. The warning and the last call overlap. A pair doing one job cannot do the other until the sirens finish. Decide who will take the calls the county leaves off its sheet. |
 
 ## The Operator
 
-Treat this as a writer's rule. Someone has to take the calls that no longer happened. The Operator remembers them, hears through open circuits and can borrow a voice already on the board. It wants to be given the desk. It can offer relief, assume a transferred line and stand outside the bolted door. The player can hand over the shift. Whether it is warning or replacing the dispatcher stays unresolved.
+Every interrupted death leaves someone waiting for an answer. The Operator hears open circuits and retains overwritten calls. It borrows a voice, a habit, a private memory. It can offer a genuine rescue. The cost is often a line that stays open.
 
-Let work intrude on the horror. Use the operator's concern about handwriting, the cup, the coat and the chair. Keep the withheld document and Ruth's test recording independently discoverable. The contradiction in the peephole is the first undeniable encounter.
+A voice alone cannot authenticate a caller. Look for another witness, an old entry or a sound captured on an independent circuit. The voice on the 1965 tape, the person outside the door and the woman answering the next call need not be the same person. The first unmistakable physical contradiction is the view through the glass. Earlier traces can have ordinary explanations.
 
-## Proposed continuation
+Preserve the small contradictions. Cal opens the bus door and watches himself drive past. A boy has a rabbit, while Wren has one stitched to her bag. June remembers SOUTH even on a night when the player never selected it. Ruth says she had both hands in her pockets and never knocked.
 
-| Chapter | Dramatic test |
-| --- | --- |
-| 2 · The Water Rises | Which stranded road crew gets the last engine when the control gate sticks? Carry forward who can answer. |
-| 3 · Dead Air | Trace the recorded names to the fire inquest while rebuilding a radio link on battery. |
-| 4 · The Other Dispatcher | Two people claim the same chair and each can prove the other is dead. |
-| 5 · Nine Minutes | Work backward from the warning at the door to its sender. Put an actual caller at the station. |
-| 6 · The Last Call | Resolve who will take the calls still waiting on the old board. Let earlier rescues and evidence limit the options. |
-
-The eight current outcomes conclude the demo. They are not a completed six-chapter campaign.
+[Character notes](CHARACTER_BIBLE.md) · [Case solutions and ending conditions](EMERGENCY_DATABASE.md) · [Clock and persistence](TIMELINE_RULES.md)
