@@ -470,6 +470,43 @@ func overdue(path:String, mains:bool) -> void:
     check(sounds.is_empty() and chimes.size()==int(path!="drop"),label+" no echo or duplicate")
     game._close()
 
+func overlap(reload:bool) -> void:
+    # Pat's tape can be reached ahead of an unanswered red handset. With
+    # that line clear there is no other ring to mask a late contact.
+    var route:=Campaign.new()
+    route.restore(self_call)
+    F.until(route,route.book.lights.at)
+    F.acts(route,["replay:lights","heard:c5_lights_danger_2","heard:c5_lights_danger_3","breaker"])
+    F.until(route,STAMP-DT)
+    var point:=source.duplicate(true)
+    point.shift=route.dump()
+    game.begin(point)
+    words.clear()
+    sounds.clear()
+    game.use("red")
+    for _i in 48:
+        if game.shift._seen("heard_self"): break
+        step(DT)
+    game._close()
+    var contact:float=game.shift.state.knock_eta
+    check(contact>STAMP+Campaign.SELF_REPORT_GAP-Campaign.KNOCK_CLEARANCE and game.shift.ringing=="",
+        "overlap route has a late knock on a clear circuit")
+    step(contact-game.shift.time)
+    check(game.shift._seen("late_knock") and door_audio()==1,"one late contact")
+    if reload:
+        check(game._save("manual"),"save on last knock")
+        game._load_slot("manual",true)
+    step(11.)
+    check(words==["self_0"] and sounds.is_empty(),"no automatic voice or return over the last knock")
+    check(game.shift.state.results.self=="lost" and not game.shift.state.self_report_pending,
+        "stamp unchanged and no deferred cue")
+    game.use("crt")
+    check(game.console.current_options.has("debrief:self"),"late contact still files a report")
+    game._panel_command("act|debrief:self")
+    step(.5)
+    check(words==["self_0","c5_self_loss_0"],"audible on request")
+    game._close()
+
 func junction() -> void:
     var route:=Campaign.new()
     route.restore(self_call)
@@ -734,6 +771,8 @@ func run() -> void:
     for path in ["skip","finish","drop"]:
         overdue(path,true)
         overdue(path,false)
+    overlap(false)
+    overlap(true)
     junction()
     cup()
     passenger_log(false)

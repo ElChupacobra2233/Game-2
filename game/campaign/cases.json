@@ -1076,8 +1076,12 @@
     "victim": "",
     "count": 0,
     "goal": "Front door at the end of the hall • peephole optional.",
-    "won": "Door held. A second key turns outside.",
-    "lost": "Second desk on the return circuit.",
+    "won": "Night relief   /   bolt held.",
+    "lost": "Night relief   /   door unbolted.",
+    "ledger": [
+      {"when": ["door:readback"], "entry": "Night relief   /   first entry read back. Bolt held."},
+      {"when": ["door:silent"], "entry": "Night relief   /   no reply logged."}
+    ],
     "proof": [
       "archive",
       "relief"
@@ -1129,7 +1133,11 @@
     "count": 1,
     "goal": "Replay WEST BENCH 14 at the CRT or call Lyle.",
     "won": "Station feed isolated. Pat clear.",
-    "lost": "Second circuit live. Pat Loomis burned at the junction.",
+    "lost": "Mains live. Pat Loomis burned at the junction.",
+    "ledger": [
+      {"when": ["door:open", "!patch:5:6", "power"], "entry": "Mains and desk feed live. Pat Loomis burned at the junction."},
+      {"when": ["door:open", "!patch:5:6", "!power"], "entry": "Desk feed live. Pat Loomis burned at the junction."}
+    ],
     "proof": [
       "pairs",
       "directory"
@@ -1294,8 +1302,8 @@
     "victim": "",
     "count": 0,
     "goal": "Record the live desk and authenticate it with the relief test.",
-    "won": "A live desk signature survives the second voice.",
-    "lost": "Only the duplicate signed the desk sheet.",
+    "won": "Duty sheet verified against the live desk tape.",
+    "lost": "No local recording matched the duty sheet.",
     "proof": [
       "relief",
       "pairs",
@@ -1486,7 +1494,7 @@
     "count": 3,
     "goal": "Restore the warning carrier. Read Camera 4 and keep the feed through 03:25:45.",
     "won": "All downstream sirens heard.",
-    "lost": "Three households missed the all clear and the slide warning.",
+    "lost": "Three homes below the dam received no slide warning.",
     "proof": [
       "pairs",
       "roster"

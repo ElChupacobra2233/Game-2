@@ -118,6 +118,8 @@ Add a case with a unique `id` and start `at`, in seconds from shift start. Chapt
 
 Each ordinary warning in chapters 2–6 includes a `lead` with a fallback number or radio channel in `via`. Set `after` to the caption ID that establishes the danger in each relevant version. Until that sentence finishes, the desk gives the source, stamp or callback. Listening never gates a dispatch action. The visitor, junction and final handover have their own prompts.
 
+The stamp files `won` or `lost` in the journal. For a result with more than one explanation, add `ledger` rows using the same conditions in `when` and the replacement text in `entry`. The first match wins and changes only the journal. The front door records a readback, a held bolt, an admission or no reply. The junction records which feed remained live.
+
 A choice uses `via` for the number or frequency, `ask` for repeatable questions, `needs` for prerequisites and `eta` for travel. An assigned `unit` also needs `busy` seconds after arrival. Always include a route without a responder. Use [callbacks](game/campaign/callbacks.json) for optional ordinary calls with a final unconditional variant. [Personal questions](game/campaign/checkins.json) unlock after a case commits. At a number or channel awaiting dispatch, defer unrelated stories. List a live case in `during` only if the answer gives useful evidence on that line. The first matching answer can depend on earned trust and past decisions. Store that exact answer in the CRT mailbox.
 
 Run the checks in [Timeline rules](TIMELINE_RULES.md) and add public action sequences for new lines. An unreachable scene, invalid predicate or missing clue fails authoring checks. Verify rendered takes and subtitle timing separately with the audio tools.

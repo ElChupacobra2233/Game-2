@@ -10,6 +10,7 @@ var s := Campaign.new()
 var e := Echo.new()
 var voices := []
 var cues := []
+var alerts := []
 var checked := 0
 var errors := 0
 var original := {}
@@ -225,6 +226,50 @@ func _cup() -> void:
     F.acts(s,["door","open"])
     verify(s.state.records.self=="c5_self_opened" and not s._seen("double"),"admitting without looking remains distinct")
 
+func _ledger() -> void:
+    # The release and duty-sheet entries must never guess about someone
+    # behind the glass. Each trial uses the same shift before pickup.
+    for reply in ["hold","readback","open","silent"]:
+        for mains in [false,true]:
+            for shunt in [false,true]:
+                s.restore(self_call)
+                F.receive(s)
+                s.tick(3.)
+                cues.clear()
+                alerts.clear()
+                if reply!="silent":
+                    F.acts(s,["door",reply])
+                verify("beep" not in cues and alerts.is_empty(),"no door verdict over "+reply)
+                if reply!="silent":
+                    verify("REVISED" in s.options("crt")["replay:self"],"changed recording findable "+reply)
+                F.respond(s,"lights",[])
+                if not mains: s.act("breaker")
+                if shunt: s.act("patch:5:6")
+                F.until(s,STAMP-85.)
+                if reply=="silent" and not mains:
+                    verify("Reply by 02:37:15." in s.objective,"last chance to acknowledge relief")
+                F.until(s,STAMP)
+                var note := {"hold":"bolt held.", "readback":"first entry read back. Bolt held.",
+                        "open":"door unbolted.", "silent":"no reply logged."}
+                verify(s.history.back().ends_with(note[reply]),"front door entry "+reply)
+                s.restore(bytes_to_var(var_to_bytes(s.dump())))
+                F.until(s,s._deadline("lights"))
+                var desk:bool=reply=="open" and not shunt
+                var wire: String = "Mains and desk feed" if mains and desk else ("Mains" if mains else "Desk feed")
+                var result: String = wire+" live. Pat Loomis burned at the junction." if desk or mains else "Station feed isolated. Pat clear."
+                verify(s.history.back().ends_with(result),"actual feed recorded "+result)
+                verify(s._flag("desk_dry")==(not (mains or desk)),"no change to Pat's rescue")
+    # Breaker first, then the door. Pat's revised forecast still needs an
+    # audible warning even though the dispatcher's own change stays quiet.
+    s.restore(self_call)
+    F.receive(s)
+    F.respond(s,"lights",["off"])
+    alerts.clear()
+    cues.clear()
+    F.acts(s,["door","open"])
+    verify(cues.count("beep")==1 and alerts==["Tape revised   /   WEST BENCH 14"],"only the new hazard announced")
+    verify(not s._solved("lights") and s.state.records.self=="c5_self_opened","both revisions recorded")
+
 func _stamp() -> void:
     # On a clear circuit, a deliberately skipped whisper can become due
     # right on the nine-minute return. Preserve the knock over the optional
@@ -343,11 +388,13 @@ func _endings() -> void:
 func _initialize() -> void:
     s.line.connect(func(id,_speaker,_caption): voices.append(id))
     s.effect.connect(func(id): cues.append(id))
+    s.alert.connect(func(text): alerts.append(text))
     original = s.dump()
     _source()
     _transfer()
     _field_clock()
     _cup()
+    _ledger()
     _stamp()
     _endings()
     print("Acoustic stamp • %d checks • %d failures" % [checked,errors])

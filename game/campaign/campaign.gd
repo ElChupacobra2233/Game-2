@@ -23,6 +23,7 @@ const BUS_UNLOAD := 2520.0 # 00:29
 const BOARDING := 45.0
 const DRIVE_BY := 12.0
 const SELF_REPORT_GAP := 8.0
+const KNOCK_CLEARANCE := 3.0 # Leaves room for the 2.56 s recording of the three knocks.
 const FINISH := 13500.0 # 03:32
 const ROSTER := ["4820","6550","4419","4170","5036","0037","1406"]
 const GREETINGS := {
@@ -435,7 +436,7 @@ func _heard_message(clip: String) -> void:
 
 func _reevaluate(quiet:=false) -> void:
     _update_camp_approach()
-    var changed := []
+    var notices := PackedStringArray()
     for id in state.active:
         var now := _future(id)
         if now == state.records[id]:
@@ -444,12 +445,14 @@ func _reevaluate(quiet:=false) -> void:
         if not now in state.originals[id]:
             state.originals[id].append(now)
         state.changed += 1
-        changed.append(_label(id))
-        _log(_label(id) + "   /   red tape revised")
-    if changed.size() > 0:
         state.page = 0
-        if quiet: return
-        alert.emit("Tape revised   /   " + ", ".join(changed))
+        _log(_label(id) + "   /   red tape revised")
+        # Leave Ruth's readback and the visitor alone. If admitting the
+        # visitor also puts Pat in danger, that separate warning still rings.
+        if id!="self":
+            notices.append(_label(id))
+    if not quiet and not notices.is_empty():
+        alert.emit("Tape revised   /   " + ", ".join(notices))
         effect.emit("beep")
 
 func _retire_fallback() -> void:
@@ -490,7 +493,13 @@ func _resolve(id: String) -> void:
         state.flags.old_carrier = state.patch[5] == 3
     if c.has("bond"):
         state.trust[c.bond] = state.trust.get(c.bond, 0) + (1 if saved else -1)
-    _log(c.won if saved else c.lost)
+    # File only what this desk could verify on the stamped second.
+    var note: String = c.won if saved else c.lost
+    for row in c.get("ledger",[]):
+        if _all(row.when,id):
+            note = row.entry
+            break
+    _log(note)
     var outcome: String = c.get("report" if saved else "loss", "")
     if id=="self" and not _waiting:
         # Stamp the result immediately. Give the optional acoustic return
@@ -578,7 +587,9 @@ func _advance_schedule() -> void:
         _resolve(_due[time])
     if state.self_report_pending and time==_deadline("self")+SELF_REPORT_GAP:
         state.self_report_pending = false
-        if not _waiting and state.contact=="" and _next_ring()=="":
+        # A late pickup may have let the knock spill past the stamp. The
+        # dispatcher can still retrieve the report on the CRT in this case.
+        if time-state.knock_eta>=KNOCK_CLEARANCE and not _waiting and state.contact=="" and _next_ring()=="":
             _clip(state.voice_log.self)
     if time == FINISH:
         _finish()
@@ -900,7 +911,10 @@ func _objective() -> String:
             return Guidance.next_step(self,"lights")
         if not _seen("knocked"):
             return "Listen."
-        return "Decide who takes relief at the door." if _seen("double") else book.self.goal
+        var choice: String = "Decide who takes relief at the door." if _seen("double") else book.self.goal
+        if time>=_deadline("self")-90.:
+            choice += " Reply by "+_clock(_deadline("self"),true)+"."
+        return choice
     if ringing == "beige":
         return "Answer the beige line or check the call log."
     var missed := ""

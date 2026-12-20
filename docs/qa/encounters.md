@@ -48,6 +48,23 @@ The [continuous run at 1c9c71ff](extended-1c9c71ff.txt) went from 23:47 to 03:32
 | 01:41:06–01:45:44 | A player who checks the cassette has just heard Lyle admit the bus could have backed out. The register and the two voices are still there to compare. A dispatcher can also check in with Bea or use standby. | Leave space for the admission. Watch for uncertainty about whether the private ambulance still needs orders. |
 | 03:25:45–03:32 | The known route leaves 371.4 seconds after the siren report. The side route returned the ticket to Kit, called Lyle and Ruth, tried both patch combinations and replayed both forecasts. It left about 149 ordinary seconds. | Can players say whose voice each connection preserves? If they choose early, can they find standby without taking the cable back out? |
 
+### After two in the morning
+
+The accelerated encounter route measured the following ordinary stretches over 90 seconds. The first row includes the accelerated handover. The last stops at the stamp, before the closing voice.
+
+| Local time | Play minutes | Stretches | Longest |
+| --- | ---: | ---: | ---: |
+| 23:47–00:27:30 | 28.5 | 2 | 169 s |
+| 02:00–02:28 | 28 | 6 | 158 s |
+| 02:28–03:03 | 35 | 8 | 212 s |
+| 03:03–03:32 | 29 | 6 | 169 s |
+
+The first stretch of the night fills the desk with names, routes and procedures. By 02:00, Lyle can leave a jumper in his pocket, Maris can notice which hand holds the pencil and Ruth can read six names without explaining what happened. Keep those intervals. The player has time to doubt a familiar person. In the finale the same space has a practical use while the siren occupies the line.
+
+On this route, 212 seconds of ordinary watch followed the glass recording. Another 120 led up to the 02:37:15 stamp. The front door now changes the dispatcher’s tape quietly. The journal records the bolt or the readback, without inventing a second key. If opening the door also changes Pat’s forecast, WEST BENCH 14 still sounds a warning. The log distinguishes a live main from the desk feed.
+
+One late answer used to crowd the last knock. Playing Pat’s tape first and taking the handset 0.125 seconds before the stamp put the knock at +6.125 seconds. Its 2.56 seconds overlapped the report at +8. [The host test](../../game/tests/campaign_afterimage_host.gd) now verifies that this report remains available on request, both continuously and after a reload. In a blind session, watch for recognition of the earlier hand movements at the stamp. Avoid prompting the player to listen.
+
 ### Returning to a conversation
 
 On a successful standby route thirteen personal topics stay on file. The fourteenth requires matching the testimony on the county cassette. Cal and Tess depend on earlier rescues. A live order can temporarily occupy a line. A missed ordinary call stays in Messages. Neither method postpones a rescue deadline.

@@ -134,6 +134,10 @@ func _schema() -> void:
         for version in c.get("versions",[]):
             _terms(version.when,id,earlier,flags,orders)
             verify(catalog.has(version.scene),"missing replacement "+id)
+        for note in c.get("ledger",[]):
+            _terms(note.when,id,earlier,flags,orders)
+            verify(not note.when.is_empty() and note.entry is String and note.entry.length() in range(1,86),
+                "invalid result entry "+id)
         earlier.append(id)
         flags.append(c.flag)
         last[deadline]=id
