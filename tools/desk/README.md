@@ -12,6 +12,7 @@ python tools/desk/aging.py
 python tools/desk/props.py
 python tools/desk/hydro.py
 python tools/desk/grip.py
+python tools/desk/dub.py
 godot --headless --path game --editor --import
 ```
 
@@ -22,6 +23,7 @@ godot --headless --path game --editor --import
 | `props.py` | Desk and equipment, VHF plate, controls and hinged guides |
 | `hydro.py` | Line room relief selector, route keys, annunciators and scales |
 | `grip.py` | Receiver hand, gathered sleeves, nails, pores and knit texture |
+| `dub.py` | C–2 case, removable two-track review head, mechanical counter and transcript stock |
 
 `props.py` and `hydro.py` use Blender's BVH for a short-range ambient occlusion pass. The baked vertex colors travel with each mesh. Geometry, normals, faces and the baker script identify each cache entry under `build/desk/occlusion`. Removing the cache forces fresh bakes.
 
@@ -31,7 +33,7 @@ The modelling axes are metres, +Y up and +Z facing the operator. The hand author
 
 ```sh
 python tools/desk/test_bake.py
-for script in test hand_test dial_test vhf_test telemetry_test
+for script in test hand_test dial_test vhf_test telemetry_test dub_test
 do
   godot --headless --path game --script "../tools/desk/$script.gd" || exit 1
 done
@@ -43,9 +45,12 @@ Use a graphical display for captures. The following scripts write to `build/desk
 ```sh
 godot --path game --audio-driver Dummy --script ../tools/desk/hand_capture.gd -- --bench --framing
 godot --path game --audio-driver Dummy --script ../tools/desk/hand_capture.gd -- --stress --only red20 red32 beige32 dial
+godot --path game --audio-driver Dummy --disable-render-loop --script ../tools/desk/dub_capture.gd
 godot --path game --audio-driver Dummy --script ../tools/desk/dial_capture.gd
 godot --path game --audio-driver Dummy --script ../tools/desk/vhf_capture.gd
 godot --path game --audio-driver Dummy --script ../tools/desk/telemetry_capture.gd
 ```
 
 Check that the cuff slopes below the grip, the cord clears the front edge of the desk, the LCD and instructions stay legible, and the analog selector agrees with the illuminated route. The capture scenes omit the game's weather and HUD. Use the full game for final lighting, motion and interface review.
+
+C–2 uses three matched six-second windows. The `c3_dub_line1` through `c3_dub_line3` and `c3_dub_desk1` through `c3_dub_desk3` takes in the campaign script drive the printed excerpts and matching speech. Keep each take under six seconds. The in-memory counter is seconds, and the mechanical display shows tenths. The save retains the counter, track, reviewed passages and match. Restore always starts stopped.

@@ -6,6 +6,7 @@ signal digit_requested(digit: String)
 signal tune_requested(frequency: String)
 signal feedback_requested(id: String)
 signal close_requested
+signal dub_marked
 
 const CONSOLE := preload("res://desk/console.glb")
 const PRINTS := preload("res://desk/printshop.png")
@@ -28,6 +29,8 @@ const LEDs := {
 var _dialer := preload("res://desk/dial.gd").new()
 var _vhf := preload("res://desk/vhf.gd").new()
 var _telemetry
+var _dub
+var _dub_case: StaticBody3D
 var _model: Node3D
 var _mats := {}
 var _display := Display.new()
@@ -233,6 +236,16 @@ func _phone(kind: String, side: float) -> void:
 	}
 
 func sync(state: Dictionary) -> void:
+	if state.get("dub_available",false):
+		_load_dub()
+		_dub.illuminate(state.get("power",true) and state.get("lamp",true),state.get("dub",{}))
+	elif _dub!=null:
+		dub_leave()
+		_dub_case.collision_layer = 0
+		_dub_case.queue_free()
+		_dub.queue_free()
+		_dub_case = null
+		_dub = null
 	if state.get("campaign",false):
 		if _telemetry == null:
 			_telemetry = load("res://desk/telemetry.gd").new()
@@ -274,7 +287,7 @@ func sync(state: Dictionary) -> void:
 		_ring = ring
 		_bell_time = 0.
 	_display.write(str(state.get("screen","BELLWETHER     23:47:00\nNIGHT DISPATCH\n--------------------------\nTOWER ON  /  RIVER 2.1 m\n\nQUARRY CLOSED / BANK LOST\n\nFIRE TWO 154.3    SO 155.7\nMEDIC 3            EXT3103")))
-	var playing: bool = state.get("tape_playing",false)
+	var playing: bool = state.get("tape_playing",false) or (_dub!=null and _dub.playing)
 	if not _initialized or playing != _tape_playing:
 		_tape_playing = playing
 		_mats.TapeLed.emission_energy_multiplier = .79 if playing else 0.
@@ -457,7 +470,35 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 	handset.global_transform = move
 	p.lead.stretch(to_local(handset.to_global(p.plug)))
 
+func _load_dub() -> void:
+	if _dub!=null:
+		return
+	_dub = load("res://desk/dub/transport.gd").new()
+	add_child(_dub)
+	_dub_case = _hit(Vector3(-.295,.801,.055),Vector3(.124,.098,.081),"dub",.168)
+	_dub.marked.connect(dub_marked.emit)
+	_dub.close_requested.connect(close_requested.emit)
+	_dub.feedback_requested.connect(feedback_requested.emit)
+
+func dub_enter(camera: Camera3D, memo: Dictionary, pad: bool, prefs: Dictionary) -> void:
+	_load_dub()
+	for reel in _reels: reel.visible = false
+	_dub.enter(camera,memo,pad,prefs)
+
+func dub_leave() -> void:
+	if _dub!=null:
+		_dub.leave()
+		for reel in _reels: reel.visible = true
+
+func dub_handle(event: InputEvent) -> bool:
+	return _dub!=null and _dub.handle(event)
+
+func dub_update(delta: float) -> void:
+	if _dub!=null and _dub.focused:
+		_dub.update(delta)
+
 func prompt(id: String) -> String:
+	if id=="dub" and _dub!=null: return "Review the Fir Bend cassette"
 	return _telemetry.prompt() if _telemetry != null and id=="telemetry" else ""
 
 func enter(camera: Camera3D) -> void:
