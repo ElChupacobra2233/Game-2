@@ -1480,6 +1480,16 @@
     "source": "aae3fd89067ca383403ef7ab5c3c3ece4c99b5c481e33825a7bcace6572703b3",
     "speaker": "Ira"
   },
+  "c4_gravel_word_0": {
+    "frames": 111716,
+    "source": "d231bdc0850860185df603a42dc643df0e907ca0863323b7301d412a26c6d427",
+    "speaker": "Ira"
+  },
+  "c4_gravel_word_1": {
+    "frames": 62865,
+    "source": "1c77f2f95533adb3052f5afa415e88eba3d56bfeb9d9fd7c0192a9d6f5ee96c1",
+    "speaker": "Ira"
+  },
   "c4_ident_bag_0": {
     "frames": 107978,
     "source": "62e0b3f35f21e4749cb7484fd3314b0f8a4837094f20009f3f4dbacd45f82ffb",

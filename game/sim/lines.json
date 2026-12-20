@@ -139,6 +139,11 @@
     {
       "speaker": "Cal",
       "text": "I'm partway up the Ridge. There's a set of lights trying to pass. There's nowhere to pull off."
+    },
+    {
+      "speaker": "",
+      "text": "[An air horn behind them. A thermos rolls.]",
+      "cue": "aisle"
     }
   ],
   "intercept": [

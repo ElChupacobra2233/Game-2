@@ -13,6 +13,7 @@ from scipy import ndimage, signal
 import soundfile as sf
 
 from actors import Studio, cue_sheet
+from inventory import digest
 import dsp as d
 import field
 import distress
@@ -168,16 +169,41 @@ cries = distress.cries
 glass = distress.shatter
 
 
+def medic_horn():
+    # Both ends of the obstruction hear the same three air horns and release.
+    s = d.ticks(1.11)
+    horn = sum(d.wave(s, f*n) / n for f in [311., 369., 466.] for n in range(1, 8))
+    return horn * d.ramp(s, .046, .26)
+
+
 def engine():
     t = d.ticks(2.61)
     cycles = d.shape(t,[0,.41,1.04,1.66,2.61],[38.,46.,68.,53.,39.])
     x = d.noise(t, 58, 329)*.46
     for n in range(1, 13):
         x += d.wave(t, cycles*n) / n**.6
-    s = d.ticks(1.11)
-    horn = sum(d.wave(s, f*n) / n for f in [311., 369., 466.] for n in range(1, 8))
-    d.add(x, horn*d.ramp(s,.046,.26), 1.094, .84)
+    d.add(x, medic_horn(), 1.094, .84)
     return d.wet(x, .075, .18)
+
+
+def bus_aisle():
+    """Hear Medic Three through rear glass. A bottle rolls under a seat."""
+    t = d.ticks(2.96)
+    x = .19*d.noise(t, 74, 283) + .12*d.wave(t, 103*d.contour(t, 1., .94, 1.07))
+    x += .029*d.noise(t, 623, 3530)
+    # Preserve horn intervals through the glass and the driver's handset.
+    d.add(x, d.band(medic_horn(), 190., 864., 3), .151, .33)
+    # Ribbed aisle mat, then the loose cup ringing against a steel seat post.
+    roll = d.ticks(1.05)
+    contact = d.noise(roll, 197, 982) * d.contour(roll, 54., .18, .87)
+    contact *= 1.+.41*d.wave(roll, d.shape(roll, [0., 1.05], [38., 23.]))
+    d.add(x, contact*d.ramp(roll, .29, .08), 1.183, .28)
+    for at, gain in ((1.212, .44), (1.338, .22), (2.197, 1.), (2.339, .36), (2.408, .14)):
+        s = d.ticks(.35)
+        shell = d.modes(s, [543., 1027., 1613., 2387.], .064, .004)
+        d.add(x, field.tap(s, 217., .049), at, .92*gain)
+        d.add(x, shell, at+.006, .68*gain)
+    return d.wet(x, .018, .193)
 
 
 def reel():
@@ -236,6 +262,8 @@ def payphone():
 def nonverbal(scene, cue):
     if scene.startswith(CHAPTERS) and cue in campaign.FOLEY:
         return campaign.FOLEY[cue]()
+    if scene == "bus_saved" and cue == "aisle":
+        return bus_aisle()
     if scene == "booth" and cue == "water":
         return payphone()
     if scene == "relay_shock" and cue == "disconnect":
@@ -317,6 +345,19 @@ def perform(scene, line, raw, recorded=False):
     return np.concatenate((d.zero(before), x, d.zero(.17)))
 
 
+def gravel_message(studio, scene, line):
+    """Ira speaks into the phone, then lifts it away to call across the steps."""
+    close, _, distant = line["text"].partition(". ")
+    if not distant.startswith("Sol,"):
+        raise ValueError("Review the turn towards Sol in c4_gravel_word_0")
+    # Use the same voice throughout. Give Ira time to catch Sol's eye.
+    first = perform(scene, line, studio.take(scene, dict(line, say=close + ".")))
+    call = studio.take(scene, dict(line, say=distant.replace("Sol, your", "Sol! Your")))
+    second = perform(scene, line, call)
+    second = d.wet(d.band(second, 154., 3060.), .043, .21) * d.db(-2.7)
+    return np.concatenate((first, d.zero(.142), second))
+
+
 def route(scene, line):
     """Share monitoring and script directions with the recording sheets."""
     if line.get("channel"):
@@ -334,6 +375,8 @@ def channel(scene, line, x):
     speaker = line["speaker"]
     if not speaker:
         gain = -31. if scene == "line_dead" else -21.5
+        if scene == "bus_saved":
+            gain = -24.
         return d.master(d.band(x, 130., 4740.), gain)
     t = np.arange(len(x)) / d.SR
     feed = route(scene, line)
@@ -389,10 +432,6 @@ def channel(scene, line, x):
     return d.master(x, gain)
 
 
-def digest(line):
-    return hashlib.sha256(json.dumps(line, sort_keys=True).encode()).hexdigest()
-
-
 def dry_take(performance):
     raw, rate = sf.read(performance)
     if raw.ndim != 1 or not raw.size or not np.isfinite(raw).all() or np.std(raw) < .002:
@@ -415,6 +454,8 @@ def mix(studio, scene, key, line, performance=None):
             samples = channel(scene, line, master)
             if key in PICKUP_TRIM:
                 samples *= d.db(PICKUP_TRIM[key])
+    elif not performance and key == "c4_gravel_word_0":
+        samples = channel(scene, line, gravel_message(studio, scene, line))
     elif not performance and key in passenger.DIRECTED:
         samples = channel(scene, line, passenger.direct(studio, key, line))
     elif not performance and scene == "behind":

@@ -11,6 +11,7 @@ import campaign
 import distress
 import dsp as d
 import field
+from inventory import REVERSE
 
 
 def write_time(x, at, digits, stretch=1., pressure=1.):
@@ -208,9 +209,6 @@ def dead_starter():
 
 # The reversal must be the actual preceding voice, including any replacement
 # performance. Include its recording digest when deciding to skip a render.
-REVERSE = {"c3_carbon_danger_3": "c3_carbon_danger_2"}
-
-
 def previous(key):
     return d.RES / "campaign/vo" / (REVERSE[key] + ".ogg")
 

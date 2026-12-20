@@ -358,10 +358,26 @@ def small_speaker():
     print(f"SPEAKER QA  380–3650 Hz, driver spread {np.ptp(cal):.1f} dB, quietest voice {quietest:.1f} dBFS")
 
 
+def ridge_cut():
+    bus = read("vo/bus_saved_3")
+    medic = read("vo/medic_blocked_0")
+    brighter = []
+    for clip, start in ((bus, .151), (medic, 1.094)):
+        horn = spectrum(clip, start+.1, start+.85)
+        for note in (311, 369, 466):
+            assert horn[note] > 8*np.median(horn[290:510]), f"Missing ambulance horn at {note} Hz"
+        brighter.append(horn[1320:3200].max()/horn[280:500].max())
+    assert brighter[0] < .35*brighter[1], "No glass between children and horn"
+    assert bus.std() < .85*medic.std(), "Aisle should be quieter than Medic Three"
+    assert interval(bus, 2.19, 2.30).std() > 2*interval(bus, 1.41, 2.10).std(), "No thermos landing"
+    print("RIDGE QA  Same three horn pitches across the detour, rolled bottle and stop")
+
+
 def demo():
     # Ora holds the thought after "keep" as the view moves into the hall.
     speech_pause("coda/coda_ora_0", 160431, (4.98, 5.09), (5.17, 5.51), (5.62, 5.89))
     rear_latch()
+    ridge_cut()
     small_speaker()
     seated()
     survey()
