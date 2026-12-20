@@ -119,6 +119,16 @@ func latest_forecast() -> Dictionary:
         "time":_clock(stamp,true), "answered":state.read.has(id),
         "changed":not takes.is_empty() and state.records[id]!=takes[0]}
 
+func revised_end(key:String) -> String:
+    # A voluntary listen is complete only at the last caption of the
+    # selected revision. A preserved copy or another clip ends the request.
+    var versions:Array=state.originals.get(key,[])
+    var take:String=state.records.get(key,"")
+    if versions.size()<2 or take==versions[0] or take!=state.voice or take not in versions:
+        return ""
+    var lines:Array=_clips.get(take,[])
+    return "%s_%d" % [take,lines.size()-1] if not lines.is_empty() else ""
+
 func speaker_label(name: String) -> String:
     # The recordings retain their cast IDs. Before the encounter the
     # dispatcher can identify the circuit without knowing who is on it.

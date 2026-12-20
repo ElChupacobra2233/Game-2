@@ -24,6 +24,13 @@ func setup(snapshot:Variant={})->Dictionary:
 		elapsed=0.
 		source=""
 	data={"stage":stage,"source":source,"elapsed":clampf(elapsed,0.,60.),"seen":row.get("seen") is bool and row.seen}
+	if armed() and source=="tape":
+		if row.get("key") is String and row.get("last") is String and row.get("finished") is bool and not row.last.is_empty():
+			data.key=row.key
+			data.last=row.last
+			data.finished=row.finished
+		else:
+			_to("idle")
 	return data
 
 func reconcile(shift,items:Dictionary,dialogue)->void:
@@ -32,6 +39,8 @@ func reconcile(shift,items:Dictionary,dialogue)->void:
 	if not shift.state.seen.has(WARNING):
 		if active() or data.stage=="done" or _queued(dialogue):
 			_release(dialogue)
+			_to("idle")
+		elif armed() and data.source=="tape" and not _same_take(shift,dialogue):
 			_to("idle")
 		return
 	var expected:="red" if data.source=="red" else ""
@@ -45,6 +54,10 @@ func reconcile(shift,items:Dictionary,dialogue)->void:
 func _to(stage:String)->void:
 	data.stage=stage
 	data.elapsed=0.
+	if stage!="armed":
+		data.erase("key")
+		data.erase("last")
+		data.erase("finished")
 	if stage in ["idle","done"]:
 		data.source=""
 		data.seen=false
@@ -56,20 +69,32 @@ func active()->bool:
 	return data.stage in ["voice","pending","look","avoid"]
 
 func request(shift,source:String,key:="")->void:
+	# A new voluntary return supersedes an unfinished request.
+	if armed(): _to("idle")
 	if data.stage!="idle" or not shift.window_open(): return
 	if source=="tape":
-		# Only the new recording, selected by the player from the log.
-		# The preserved earlier version must always end in the usual way.
-		var options:Array=shift.state.originals.get(key,[])
-		if options.size()<2 or shift.state.records.get(key,"")==options[0]: return
+		var last:String=shift.revised_end(key)
+		if last.is_empty(): return
+		data.key=key
+		data.last=last
+		data.finished=false
 	elif source!="red": return
 	data.source=source
 	_to("armed")
 
-func heard()->void:
+func heard(id:String=CLIP)->void:
 	# The same edge is delivered by a natural finish and by Skip. Closing
 	# a circuit early or replacing its speech clears it without a finish.
-	if data.stage=="voice": _to("pending")
+	if data.stage=="voice" and id==CLIP: _to("pending")
+	elif armed() and data.source=="tape" and id==data.last: data.finished=true
+
+func _same_take(shift,dialogue)->bool:
+	if shift.revised_end(data.key)!=data.last: return false
+	if not dialogue.busy(): return data.finished
+	# A newer message behind the listener takes priority even if its
+	# first line has not started yet. Leave the new playback intact.
+	var tail=dialogue.queue.back() if not dialogue.queue.is_empty() else dialogue.current
+	return not data.finished and tail is Dictionary and tail.get("id") is String and tail.id==data.last
 
 func _queued(dialogue)->bool:
 	return dialogue.current.get("id","")==CLIP or (not dialogue.queue.is_empty() and dialogue.queue[0].id==CLIP)
@@ -97,6 +122,9 @@ func frame(dt:float,shift,items:Dictionary,dialogue,can_listen:bool,view:bool,cl
 	var may_speak:bool=connected and can_listen and shift.window_present()
 	if armed():
 		if not may_speak or not shift.window_open() or (line and dialogue.busy()):
+			_to("idle")
+			return
+		if not line and not _same_take(shift,dialogue):
 			_to("idle")
 			return
 		if dialogue.busy():

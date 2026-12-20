@@ -266,6 +266,7 @@ func response(point:Dictionary,path:String,replay:bool,resume:bool,skip:bool,qui
     var lens=g.storm._window
     step(2.1)
     mix("headlights")
+    test(g.hud.keep_task or not g.hud.objective.visible,"no temporary objective over the light")
     test(g.storm._window_reserved and lens.mist.visible and lens.spill.visible,"active local and exterior lamps")
     test(lens.shoulder.visible==look,"wet contour only for an observer")
     test(lens.spill.global_basis.z.y<.0 if look else lens.spill.global_basis.z.y>.0,"ceiling or desk bounce")
@@ -394,6 +395,62 @@ func exclusions(point:Dictionary) -> void:
         listen()
         g._close()
         test(started.count(CUE)==1 and "look" not in stages and "avoid" not in stages,"no interruption on the new line")
+
+func switch_take(point:Dictionary,finished:bool) -> void:
+    restore(point,"compare completed take" if finished else "replace cut-off take")
+    g.use("crt")
+    choose("replay:bus")
+    step(.6)
+    if finished: listen()
+    test(stage()=="armed" and ("bus_saved_2" in ended)==finished,"the return belongs to the revised tape")
+    choose("earlier:bus:0")
+    g._close()
+    # This also exercises a manual save between the command and next tick.
+    if finished:
+        save()
+        g._load_slot("manual")
+    listen()
+    step(6.)
+    test("bus_river_7" in ended and CUE not in started and stage()=="idle",
+        "the original retains its own ending")
+    test(g.shift.window_open(),"comparing recordings never spends the opportunity")
+    if finished and request(true):
+        listen()
+        wait_for(["done"],8.)
+        test(started.count(CUE)==1,"deliberately replaying the changed take still works")
+
+func resume_take(point:Dictionary,finished:bool) -> void:
+    restore(point,"restore take gap" if finished else "restore middle of take")
+    g.use("crt")
+    choose("replay:bus")
+    step(.6)
+    g._close()
+    if finished: listen()
+    var original:=save()
+    g._load_slot("manual")
+    test(stage()=="armed","same pending revision after reload")
+    if wait_for(["voice"],32.):
+        tick()
+        test(cue()==CUE and started.count(CUE)==1 and ended.count("bus_saved_2")==1,
+            "the exact last sentence completed before the afterword")
+    if finished:
+        for invalid in [{"key":"bus","last":"bus_river_7","finished":true},
+                {"key":"bus","last":"bus_saved_2","finished":"yes"},{}]:
+            var bad:=original.duplicate(true)
+            bad.director.window={"stage":"armed","source":"tape","elapsed":1.}
+            bad.director.window.merge(invalid)
+            g.begin(bad)
+            step(4.)
+            test(stage()=="idle" and not g.shift._seen("window_warning"),
+                "an unverified old revision is discarded quietly")
+    else:
+        g.begin(original.duplicate(true))
+        # A fast lift and replace clears the line without playing a new take.
+        g.use("beige")
+        g._close()
+        step(5.)
+        test(stage()=="idle" and not g.shift._seen("window_warning"),
+            "clearing unfinished speech alone cannot earn an afterword")
 
 func monitor(point:Dictionary,enlarged:bool) -> void:
     restore(point,"enlarged monitor" if enlarged else "physical monitor")
@@ -572,6 +629,10 @@ func run() -> void:
     late_glance(demo,false)
     late_glance(demo,true)
     exclusions(demo)
+    switch_take(demo,false)
+    switch_take(demo,true)
+    resume_take(demo,false)
+    resume_take(demo,true)
     monitor(demo,true)
     monitor(demo,false)
     if g._campaign_ready():
