@@ -33,6 +33,48 @@ func press(k:int)->void:
 		action.pressed=down
 		root.push_input(action,true)
 
+func pad(key:JoyButton)->void:
+	for down in [true,false]:
+		var event:=InputEventJoypadButton.new()
+		event.button_index=key
+		event.pressed=down
+		root.push_input(event,true)
+
+func stick(axis:JoyAxis,value:float)->void:
+	var event:=InputEventJoypadMotion.new()
+	event.axis=axis
+	event.axis_value=value
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func read_card()->void:
+	var doc=game.documents
+	var id:String=doc.active
+	for i in 8: pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(is_equal_approx(doc.zoom_factor,4.2),id+" maximum paper size")
+	var from:Vector2=doc.sheet.position
+	stick(JOY_AXIS_RIGHT_X,1.)
+	stick(JOY_AXIS_RIGHT_Y,1.)
+	for i in 6: await process_frame
+	stick(JOY_AXIS_RIGHT_X,0.)
+	stick(JOY_AXIS_RIGHT_Y,0.)
+	check(doc.sheet.position.x<from.x and doc.sheet.position.y<from.y,id+" pans in both axes")
+	pad(JOY_BUTTON_Y)
+	for i in 8: pad(JOY_BUTTON_RIGHT_SHOULDER)
+	for i in 4: await process_frame
+	check(doc.reading and doc.transcript_scale==36,id+" maximum transcript size")
+	var bar:VScrollBar=doc.reader.get_v_scroll_bar()
+	check(bar.max_value>bar.page,id+" has text below the fold")
+	stick(JOY_AXIS_RIGHT_Y,1.)
+	for i in 40: await process_frame
+	stick(JOY_AXIS_RIGHT_Y,0.)
+	check(doc.reader.scroll_vertical>0 and bar.value>=bar.max_value-bar.page-1.,id+" scrolls to final line")
+	stick(JOY_AXIS_LEFT_Y,-1.)
+	for i in 40: await process_frame
+	stick(JOY_AXIS_LEFT_Y,0.)
+	check(doc.reader.scroll_vertical==0,id+" scrolls back to header")
+	pad(JOY_BUTTON_Y)
+
 func card()->void:
 	game.use("timecard")
 	check(game.modal=="timecard","Time card opened")
@@ -66,6 +108,7 @@ func run()->void:
 	card()
 	check(game.documents.active=="timecard","No second entry before change")
 	await capture("first_stamp")
+	await read_card()
 	game._close()
 	game.shift.tick(1893)
 	while game.shift.ringing=="red":
@@ -85,6 +128,7 @@ func run()->void:
 	card()
 	check(game.documents.active=="timecard_late" and game.profile.earned.has("PAYROLL"),"Second entry")
 	await capture("second_stamp")
+	await read_card()
 	game._panel_command("card_copy|timecard")
 	press(KEY_T)
 	game._save("manual")

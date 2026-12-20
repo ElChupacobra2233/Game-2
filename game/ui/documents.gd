@@ -67,7 +67,7 @@ const FILE_LABELS := ["Carbon 2","Motel","Line 52174","Packing"]
 const IMPRINTS := {"carbon":"carbon_named","wren":"wren_late","sol":"sol_late"}
 const CHANGES := {"carbon":"names_saved","wren":"child_home","sol":"word_delivered"}
 const EVIDENCE := INDEX + ["carbon_named","wren_late","sol_late"]
-const SHEETS := ["timecard","archive","photo","photo_late","directory","map","crossings","duty"] + BINDER + EVIDENCE
+const SHEETS := CARDS + ["archive","photo","photo_late","directory","map","crossings","duty"] + BINDER + EVIDENCE
 const TABS := ["Roster","Routes","Spillway","Lines","Inquest","Relief"]
 const PIN_SPOTS := {"Pine Rest":Vector2(0.64,0.38),"Cider":Vector2(0.537,0.50),"Quarry":Vector2(0.57,0.754),"Ridge":Vector2(0.506,0.235)}
 # Both surveys and the transcript use the same index. Include the lettering
