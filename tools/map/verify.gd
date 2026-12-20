@@ -1,5 +1,23 @@
 extends SceneTree
 ## Headless import and dial-plan smoke checks. Run from the game directory.
+const PAPER_IDS := ["map", "photo", "photo_late", "directory", "archive",
+	"roster", "routes", "gates", "pairs", "inquest", "relief"]
+
+# These are authored observations, independent of the raster generator. Keep the
+# complete puzzle readable without colour or a usable picture of the paper.
+const FACTS := {
+	"roster": ["4820   June Han", "6550   Ira Cole", "4419   Bea Levin", "4170   Maris Snow", "5036   Lyle Fitch", "E1", "D3", "H2", "G2", "A4"],
+	"routes": ["Kitchen to the north", "Breaker room to the west", "south exit", "stock pens", "Triangle lever • Sand drag", "White diamond lever • Through road",
+		"Forest Service Road", "old cemetery", "ford west of camp is unsafe", "Room 6", "ice machine", "6 min east", "4 min west", "4 min local", "5 min via Ridge if clear"],
+	"gates": ["10.5 m   AMBER", "11.2 m   SPILL", "0   HOLD", "1   NORTH", "2   MILL", "3   SOUTH", "Ridge Cut shoulder", "Stop freight", "Fir Bend Camp", "Confirm evacuation"],
+	"pairs": ["01   DAM", "02   SPUR", "03   GRANGE", "04   EAST", "05   DESK", "06   OLD",
+		"01   SHERIFF", "02   FIRE", "03   TOWER", "04   MEDIC", "05   TAPE", "06   SHUNT",
+		"Upper dark and lower lit • solid line to source 05 DESK", "Both dark • dashed line to source 01 DAM", "03 TOWER", "through the incident time"],
+	"inquest": ["Jean Parr", "SOUTH release at 00:42", "packing floor", "Fir Bend Camp", "bunkhouse", "Six orchard hands", "board fire at 00:51", "spell his twice", "Warning sheet erased"],
+	"archive": ["Board No. 2", "00:37", "Water over bottom step. Mains out."],
+	"relief": ["time of the first entry", "Board No. 2", "14:06 becomes 1406", "beige phone", "06 OLD to 06 SHUNT", "05 DESK to 05 TAPE"]
+}
+
 func _init() -> void:
 	var failed := false
 	var entries = JSON.parse_string(FileAccess.get_file_as_string("res://art/transcripts.json"))
@@ -7,7 +25,7 @@ func _init() -> void:
 		push_error("Missing plain-text copies")
 		quit(1)
 		return
-	for item in ["map", "photo", "photo_late", "directory", "archive"]:
+	for item in PAPER_IDS:
 		if str(entries.get(item, "")).strip_edges().is_empty():
 			push_error("Missing accessible text for " + item)
 			failed = true
@@ -18,6 +36,20 @@ func _init() -> void:
 			failed = true
 		elif not tex.get_image().has_mipmaps():
 			push_error("Missing mipmaps for " + item)
+			failed = true
+	var observations := 0
+	for id in FACTS:
+		for clue in FACTS[id]:
+			observations += 1
+			if not str(entries.get(id,"")).contains(clue):
+				push_error("Missing plain text on %s: %s" % [id, clue])
+				failed = true
+	if str(entries.get("relief","")).contains("0037"):
+		push_error("The format example reveals the first register entry")
+		failed = true
+	for prop in ["directory","roster"]:
+		if str(entries.get(prop,"")).contains("0188"):
+			push_error("The west payphone should be unlisted")
 			failed = true
 	var shift := FileAccess.get_file_as_string("res://sim/shift.gd")
 	for dial in ["2174", "3103", "6211", "0009", "154.3", "155.7", "162.4", "150.9"]:
@@ -35,5 +67,5 @@ func _init() -> void:
 		push_error("The two photographs need different descriptions")
 		failed = true
 	if not failed:
-		print("Loaded five 3:2 paper assets with mipmaps, confirmed transcripts and found eight directory contacts.")
+		print("Loaded %d 3:2 mipmapped papers, validated %d accessible clues and eight demo contacts." % [PAPER_IDS.size(), observations])
 	quit(1 if failed else 0)

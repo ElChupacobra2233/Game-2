@@ -28,12 +28,29 @@ func run() -> void:
 	var panel := Papers.new()
 	panel.pin_at.connect(func(uv: Vector2): placed.append(uv))
 	root.add_child(panel)
-	for item in ["directory", "archive", "photo", "photo_late", "map"]:
+	for item in panel.transcripts:
 		panel.document(item, [])
 		await process_frame
 		expect(panel.active == item, item + " open")
 		var sheet: TextureRect = panel.sheet
 		expect(sheet.texture == load("res://art/" + item + ".png"), item + " resource")
+		panel.toggle_read()
+		await process_frame
+		var label: Label = panel.reader.get_child(0).get_child(0)
+		expect(panel.reading and panel.reader.is_visible_in_tree() and not sheet.visible, item + " paper to text")
+		expect(not label.text.is_empty() and label.text == panel.transcripts[item], item + " full text")
+		for _i in 8: panel.change_zoom(1.25)
+		await process_frame
+		await process_frame
+		expect(panel.transcript_scale == 36 and label.get_theme_font_size("font_size") == 36, item + " large print")
+		var bar := panel.reader.get_v_scroll_bar()
+		if bar.max_value > bar.page:
+			panel.reader.scroll_vertical = ceili(bar.max_value)
+			await process_frame
+			expect(panel.reader.scroll_vertical > 0, item + " scroll to last line")
+		for _i in 7: panel.change_zoom(.8)
+		panel.toggle_read()
+		expect(sheet.visible and not panel.reading and panel.transcript_scale == 22, item + " resume paper")
 		var initial := sheet.get_rect()
 		var center := initial.get_center()
 		panel.change_zoom(2.0, center)
