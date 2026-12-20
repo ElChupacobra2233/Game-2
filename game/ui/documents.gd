@@ -12,6 +12,8 @@ var editor:TextEdit
 var reading := false
 var transcript:Panel
 var reader:ScrollContainer
+var instructions:Label
+var use_pad := false
 var paper_toggle:Button
 var transcript_scale := 22
 const PIN_SPOTS := {"Pine Rest":Vector2(0.64,0.38),"Cider":Vector2(0.537,0.50),"Quarry":Vector2(0.57,0.754),"Ridge":Vector2(0.506,0.235)}
@@ -42,10 +44,7 @@ func document(id:String,marks:Array) -> void:
 	fill(self,Rect2(-2000,662,5500,1200),Color("111817"))
 	button(self,"zoom_out","−",Rect2(46,672,42,36),"dark",22,true)
 	button(self,"zoom_in","+",Rect2(94,672,42,36),"dark",21,true)
-	var hint := "Wheel zoom    /    Drag to pan"
-	if id=="map":
-		hint += "    /    Click to pin"
-	label(self,hint,Rect2(144,664,782,50),16,CREAM,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+	instructions = label(self,"",Rect2(144,664,782,50),16,CREAM,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	paper_toggle = button(self,"read","Read text  [T]",Rect2(940,672,157,36),"dark",17,true)
 	button(self,"close","Put down",Rect2(1112,672,125,36),"dark",17,true)
 	transcript = card(self,Rect2(111,32,1058,625),DARK,4)
@@ -64,7 +63,7 @@ func toggle_read() -> void:
 	reading = not reading
 	transcript.visible = reading
 	sheet.visible = not reading
-	paper_toggle.text = "View paper  [T]" if reading else "Read text  [T]"
+	hints()
 	if reading: reader.scroll_vertical = 0
 	paper_toggle.grab_focus()
 	queue_redraw()
@@ -119,9 +118,19 @@ func change_zoom(factor:float, anchor:Vector2=Vector2(640,345)) -> void:
 func confine() -> void:
 	sheet.position = sheet.position.clamp(Vector2(1109,657)-sheet.size,Vector2(171,32))
 
+func hints() -> void:
+	if use_pad:
+		instructions.text = ("LB/RB  Text size     Stick  Scroll" if reading else "LB/RB  Zoom     R  Pan")
+		if active=="map" and not reading: instructions.text += "     L  Aim    A  Pin"
+	else:
+		instructions.text = ("+ / −  Text size      Wheel  Scroll" if reading else "Wheel  Zoom      Drag to pan")
+		if active=="map" and not reading: instructions.text += "      Click to pin"
+	paper_toggle.text = ("View paper" if reading else "Read text")+("  [Y]" if use_pad else "  [T]")
+
 func _process(dt:float) -> void:
 	if active not in ["archive","photo","photo_late","directory","map"]:
 		return
+	hints()
 	var pan := Vector2(Input.get_joy_axis(0,JOY_AXIS_RIGHT_X),Input.get_joy_axis(0,JOY_AXIS_RIGHT_Y))
 	var stick := Vector2(Input.get_joy_axis(0,JOY_AXIS_LEFT_X),Input.get_joy_axis(0,JOY_AXIS_LEFT_Y))
 	if reading:

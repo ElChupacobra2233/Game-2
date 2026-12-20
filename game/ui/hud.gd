@@ -26,6 +26,7 @@ var shown_task := ""
 var prompt_id := ""
 var help_timer := 0.0
 var use_pad := false
+var reading := false
 var hook:Label
 
 func _ready() -> void:
@@ -76,7 +77,9 @@ func caption(who:String,text:String,fs:int) -> void:
 
 func place_caption() -> void:
 	caption_bg.reset_size()
-	caption_bg.position = Vector2(640-caption_bg.size.x/2,651-caption_bg.size.y).round()
+	var base := 651.0
+	if reading: base = 718.0
+	caption_bg.position = Vector2(640-caption_bg.size.x/2,base-caption_bg.size.y).round()
 
 func message(text:String,seconds:float=4.1) -> void:
 	alert.text = text
@@ -111,7 +114,7 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	bell.position.y = 30 if free else -3
 	bell.visible = free or alert_timer<=0
 	dot.visible = free
-	prompt_bg.visible = free and id!="" and receiver==""
+	prompt_bg.visible = free and id!="" and receiver=="" and intro_timer<=0
 	var name_text:String = VERBS.get(id,id)
 	if id in ["red","beige"] and id==ringing:
 		name_text = "Answer "+id+" phone"
@@ -121,7 +124,7 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	hint.text = "L  Move     R  Look     A  Interact     View  Log" if use_pad else "WASD  Move      Mouse  Look      E  Interact      Tab  Log      F  Flashlight"
 	hook.visible = free
 	if receiver!="":
-		hook.text = "B  Hang up" if use_pad else "E  Hang up"
+		hook.text = "B  Hang up     X  Skip" if use_pad else "E  Hang up     Space  Skip"
 	elif caption_bg.visible:
 		hook.text = "X  Skip" if use_pad else "Space  Skip"
 	else:

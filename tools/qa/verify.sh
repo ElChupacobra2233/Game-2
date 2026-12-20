@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -eu
+# Each failure stops the build. Catch script-load failures even when Godot returns zero.
+cd "$(dirname "$0")/../.."
+mkdir -p build/qa
+verify() {
+  local name="$1" logfile=build/qa/"$1".log
+  shift
+  printf "%-26s" "$name"
+  if ! timeout 180 godot --headless --path game "$@" >"$logfile" 2>&1 || grep -Eq 'SCRIPT ERROR:|ERROR:|[Ll]eaked at exit|Missing station sound|No recorded take' "$logfile"; then
+    echo "FAIL"
+    tail -36 "$logfile"
+    exit 1
+  fi
+  echo PASS
+}
+verify import --import
+verify record -s res://tests/record_test.gd
+verify shift -s res://tests/shift_test.gd
+verify smoke -s res://tests/shift_smoke.gd
+verify authoring -s res://tests/shift_authoring.gd
+verify integrated -s res://tests/integration.gd
+for script in map/verify map/inspect storm/test_storm audio/test_audio audio/test_mix desk/test station/validate; do
+  if [[ -e "tools/$script.gd" ]]; then
+    verify "${script//\//_}" -s "../tools/$script.gd"
+  fi
+done
+if [[ -f tools/qa/player/play.gd ]]; then
+  verify player_keyboard --fixed-fps 60 -s ../tools/qa/player/play.gd -- --size=1280x720
+  verify player_pad --fixed-fps 60 -s ../tools/qa/player/play.gd -- --pad --size=1280x800
+fi

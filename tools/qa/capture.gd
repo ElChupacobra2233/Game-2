@@ -23,6 +23,9 @@ func run() -> void:
 	game.record.erase("settings")
 	root.add_child(game)
 	await snap("title")
+	game._command("credits")
+	await snap("credits")
+	game._command("back")
 	game._command("settings")
 	await snap("settings")
 	game._command("back")
@@ -34,6 +37,10 @@ func run() -> void:
 	game.hud.intro_timer = 0
 	game.hud.task_timer = 0
 	await snap("desk")
+	game.use("peephole")
+	game.curtain = 0
+	await snap("porch")
+	game._close()
 	game.use("tape")
 	await snap("handover")
 	game.dialogue.clear()
@@ -46,6 +53,9 @@ func run() -> void:
 	for id in ["map","directory","notes","archive","photo"]:
 		game.use(id)
 		await snap(id)
+		if id=="map":
+			game.documents.toggle_read()
+			await snap("survey")
 		game._close()
 	game.use("beige")
 	game._digit("6")
@@ -73,6 +83,12 @@ func run() -> void:
 	game._close()
 	game.use("crt")
 	await snap("revised")
+	game._panel_command("act|feeds")
+	for i in range(3):
+		game._feed(i)
+		game.feed.roll = 0
+		await snap("monitor"+str(i))
+	game._close()
 	game._close()
 	game.use("window")
 	game.curtain = 0
@@ -97,7 +113,10 @@ func run() -> void:
 	game.shift.tick(10)
 	game.use("peephole")
 	game.curtain = 0
+	game.lens_time = 0.35
 	await snap("peephole")
+	game.lens_time = 5.5
+	await snap("double")
 	game._close()
 	game.use("door")
 	await snap("door")

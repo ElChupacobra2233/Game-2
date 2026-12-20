@@ -25,6 +25,7 @@ var menu := Menu.new()
 var hud := Hud.new()
 var console := Console.new()
 var documents := Documents.new()
+var feed := preload("res://ui/surveillance.gd").new()
 var dialogue := Dialogue.new()
 var storm
 var station
@@ -68,6 +69,8 @@ func _ready() -> void:
 	world.add_child(desk)
 	sound = preload("res://sound/sound.gd").new()
 	world.add_child(sound)
+	if sound.has_signal("leak_impact") and station.has_method("leak_impact"):
+		sound.connect("leak_impact",Callable(station,"leak_impact"))
 	player.footfall.connect(_step)
 	storm.thunder.connect(_effect.bind("thunder"))
 	storm.witnessed.connect(func(): items.witnessed = true)
@@ -108,7 +111,7 @@ func _interface() -> void:
 	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vignette.shader = preload("res://ui/surface.gdshader")
 	film.material = vignette
-	for panel in [console,documents,hud,menu]:
+	for panel in [console,documents,feed,hud,menu]:
 		layer.add_child(panel)
 		panel.command.connect(_command)
 		panel.adjustment.connect(_adjust)
@@ -153,8 +156,9 @@ func _sync() -> void:
 	state.tape_playing = tape
 	state.radio_playing = dialogue.busy() and items.receiver=="" and not tape
 	state.payphone = items.receiver=="beige" and items.number=="0188"
-	state.double = modal=="peephole" and shift.horror>=5
-	state.double_time = lens_time
+	state.double = (modal=="peephole" and shift.horror>=5) or _camera_echo()
+	state.afterimage = shift.state.seen.has("double") and modal!="peephole"
+	state.double_time = minf(1.23,feed.age) if modal=="feeds" else lens_time
 	state.merge({"time":shift.time,"power":shift.power,"rain":shift.rain,"screen":shift.screen,
 		"ringing":shift.ringing if items.receiver!=shift.ringing else "","horror":shift.horror,
 		"title":mode=="title","watching":mode=="play" and modal in ["","window"],"silent":silence>0,"silence":silence>0,"reduced_flashes":prefs.flash_reduce,"flicker":not prefs.flash_reduce})
@@ -173,6 +177,7 @@ func _mouse() -> void:
 	console.visible = mode=="play" and console.active!=""
 	documents.visible = mode=="play" and documents.active!=""
 	hud.visible = mode=="play"
+	feed.visible = mode=="play" and modal=="feeds"
 
 func _title() -> void:
 	get_tree().paused = false
@@ -227,12 +232,7 @@ func begin(data:Dictionary={}) -> void:
 		player.restore(data.player)
 		dialogue.queue = data.get("queue",[]).duplicate(true)
 		silence = data.get("silence",0.0)
-		if items.receiver!="":
-			modal = "call" if items.number!="" or items.receiver=="red" or dialogue.busy() else "dial"
-			if modal=="dial":
-				console.dial()
-			else:
-				_refresh_panel(true)
+		_restore_view(data.get("view",{}))
 		hud.message("Shift restored   /   "+clock_text())
 	last_ringing = shift.ringing
 	_sync()
@@ -242,13 +242,51 @@ func begin(data:Dictionary={}) -> void:
 	else:
 		_save("auto")
 
+func _restore_view(view:Dictionary) -> void:
+	modal = view.get("modal","")
+	if items.receiver=="red": modal = ""
+	if items.receiver=="beige": modal = "dial" if items.number.is_empty() else "call"
+	_mouse()
+	match modal:
+		"dial":
+			console.dial()
+			console.digits = view.get("digits","")
+			console.update_digits()
+			console.focus_first.call_deferred()
+			if console.digits.is_empty(): sound.fx("dial")
+		"crt","radio","call","cabinet","door": _refresh_panel(true)
+		"feeds": _feed(int(view.get("channel",0)))
+		"window","peephole":
+			_lens(true)
+			lens_time = view.get("lens",0.0)
+		"notes":
+			documents.visible = true
+			documents.journal(items.notes,shift.history,shift.objective,clock_text(),false)
+		"map","photo","archive","directory":
+			documents.visible = true
+			var path := "photo_late" if modal=="photo" and shift.horror>=2 else modal
+			documents.document(path,items.markers)
+			documents.change_zoom(view.get("zoom",1.0))
+			documents.sheet.position = view.get("pan",documents.sheet.position)
+			documents.confine()
+			if view.get("reading",false): documents.toggle_read()
+		_: modal = ""
+
+func _store_view() -> Dictionary:
+	var view := {"modal":modal,"digits":console.digits,"channel":feed.channel,"lens":lens_time}
+	if modal in ["map","photo","directory","archive"] and is_instance_valid(documents.sheet):
+		view.zoom = documents.zoom_factor
+		view.pan = documents.sheet.position
+		view.reading = documents.reading
+	return view
+
 func _has(slot:String) -> bool:
 	var data := record.read(slot)
 	return data.has_all(["shift","player","items"]) and data.shift is Dictionary and data.shift.has_all(["time","state","history"]) and data.items is Dictionary and data.player is Dictionary and data.player.has_all(["at","yaw","pitch","torch"])
 
 func _save(slot:String, clean:bool=false) -> bool:
 	if not in_game or shift.ending!="": return false
-	var data := {"shift":shift.dump(),"items":items.duplicate(true),"player":player.store(),"queue":dialogue.dump(),"silence":silence}
+	var data := {"view":{} if clean else _store_view(),"shift":shift.dump(),"items":items.duplicate(true),"player":player.store(),"queue":dialogue.dump(),"silence":silence}
 	if clean:
 		data.items.receiver = ""
 		data.items.number = ""
@@ -282,6 +320,7 @@ func _resume() -> void:
 	menu.clear()
 	_mouse()
 	if console.active!="": console.focus_first()
+	if modal=="feeds": feed.actions[feed.channel].grab_focus()
 
 func _back_menu() -> void:
 	if menu.active=="settings":
@@ -378,6 +417,7 @@ func _input(event:InputEvent) -> void:
 	elif event is InputEventKey or event is InputEventMouseButton:
 		gamepad = false
 	hud.use_pad = gamepad
+	documents.use_pad = gamepad
 	if mode=="play" and event is InputEventMouseMotion and modal=="":
 		player.look(event.relative)
 		return
@@ -438,6 +478,11 @@ func _input(event:InputEvent) -> void:
 		elif key==KEY_MINUS or pad==JOY_BUTTON_LEFT_SHOULDER: documents.change_zoom(0.8,documents.cursor)
 		elif pad==JOY_BUTTON_A and not documents.reading: documents.map_pin(documents.cursor)
 		elif key==KEY_E: _close()
+		else: return
+	elif modal=="feeds":
+		if key in [KEY_1,KEY_2,KEY_3]: _feed(key-KEY_1)
+		elif pad==JOY_BUTTON_LEFT_SHOULDER: _feed(feed.channel-1)
+		elif pad==JOY_BUTTON_RIGHT_SHOULDER: _feed(feed.channel+1)
 		else: return
 	elif modal in ["peephole","window"]:
 		if key==KEY_E or mouse==MOUSE_BUTTON_LEFT or pad==JOY_BUTTON_A: _close()
@@ -520,7 +565,30 @@ func use(id:String,typing:bool=true) -> void:
 	_refresh_panel(true)
 	_sync()
 
+func _camera_echo() -> bool:
+	return modal=="feeds" and feed.channel==2 and shift.power and shift.horror>=2 and shift.state.changed>0
+
+func _feed(index:int) -> void:
+	sound.fx("static")
+	console.exit()
+	modal = "feeds"
+	player.cinematic = true
+	player.velocity = Vector3.ZERO
+	feed.tune(player.camera,index,prefs.flash_reduce)
+	feed.update_frame(0,shift,_camera_echo())
+	_mouse()
+
+func _return_terminal() -> void:
+	_lens(false)
+	modal = "crt"
+	feed.visible = false
+	_mouse()
+	_refresh_panel(true)
+
 func _close() -> void:
+	if modal=="feeds":
+		_return_terminal()
+		return
 	if modal in ["window","peephole"]: hud.alert_timer = 0
 	if items.receiver!="":
 		items.receiver = ""
@@ -546,6 +614,7 @@ func _refresh_panel(force:bool=false) -> void:
 	if modal not in ["radio","crt","door","cabinet","call"]: return
 	var context:String = "radio:"+items.frequency if modal=="radio" else modal
 	var choices:Dictionary = shift.options(context)
+	if modal=="crt" and not shift.state.skip: choices["feeds"] = "Security monitors   /   CCTV"
 	if not force and console.active==modal and choices==console.current_options:
 		if modal=="crt": console.screen_text.text = shift.screen
 		return
@@ -562,6 +631,8 @@ func _panel_command(id:String) -> void:
 	var arg := id.get_slice("|",1)
 	match id.get_slice("|",0):
 		"close": _close()
+		"view": _feed(int(arg))
+		"return_crt": _return_terminal()
 		"read": documents.toggle_read()
 		"pin":
 			if documents.PIN_SPOTS.has(arg):
@@ -578,6 +649,9 @@ func _panel_command(id:String) -> void:
 			_refresh_panel(true)
 		"act":
 			if not console.current_options.has(arg): return
+			if arg=="feeds":
+				_feed(0)
+				return
 			if arg=="archive":
 				_close()
 				use("archive")
@@ -602,6 +676,7 @@ func _digit(digit:String) -> void:
 		if console.digits.length()!=4:
 			hud.message("Dial four digits.",2.5)
 			return
+		hud.alert_timer = 0
 		items.number = console.digits
 		modal = "call"
 		sound.fx("click")
@@ -654,9 +729,9 @@ func _lens(on:bool) -> void:
 				cam.look_at(Vector3(0,1.35,0))
 				cam.fov = 41
 			else:
-				cam.global_position = Vector3(0,1.53,-1.94)
-				cam.look_at(Vector3(-1,1,-12))
-				cam.fov = 86
+				cam.global_position = Vector3(0,1.54,8.19)
+				cam.look_at(Vector3(0,0.90,13.7))
+				cam.fov = 78
 		else:
 			if player.position.x< -2.28:
 				cam.global_position = Vector3(-3.31,1.58,1.01)
@@ -685,6 +760,7 @@ func _process(dt:float) -> void:
 			console.exit()
 			documents.close()
 			player.walking = false
+			feed.visible = false
 			hud.frame(0,"","","","",false,false)
 			hud.alert_timer = 0
 		if dialogue.busy():
@@ -718,7 +794,9 @@ func _process(dt:float) -> void:
 		_refresh_panel()
 		last_ringing = shift.ringing
 	if modal=="crt": console.current_time.text = clock_text()
+	if modal=="feeds": feed.update_frame(dt,shift,_camera_echo())
 	_sync()
+	hud.reading = documents.active!="" or modal=="crt"
 	hud.frame(dt,player.target,items.receiver,shift.ringing,shift.objective,prefs.guide,modal=="")
 	curtain = maxf(0,curtain-dt*1.4)
 	vignette.set_shader_parameter("fade",curtain)

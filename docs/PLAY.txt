@@ -1,0 +1,34 @@
+HIGH WATER HOTLINE
+The Wrong Time   /   private development build
+
+Extract the entire archive. Keep the executable and HighWaterHotline.pck
+in the same directory. Run {executable}. Linux may need execute permission.
+No engine install, account, network connection or microphone is required.
+
+Headphones recommended. The story involves flooding, children in peril,
+implied deaths and medical distress. Reduced flashing is in Settings.
+
+Start with the cassette behind the beige phone. The long table is yours.
+Press Tab to see the current assignment or make a note.
+
+WASD       Walk                      Mouse       Look
+E / click  Use or pick up            Right hold  Look closer
+Esc        Back, hang up or pause    Ctrl        Lower viewpoint
+F          Flashlight                R           Turn around
+Space      Skip current clip         P           Pause from equipment
+F5 / F9    Quick save / restore      T           Read a document in large print
+Wheel      Zoom paper                Left drag   Pan paper
+Map click  Set or lift a pin         Tab         Shift log
+
+Use a four-digit number and CALL on the beige telephone. On the two-way
+radio, choose a channel and a request. Use the computer to replay a call,
+compare versions or wait for a report. The clock runs during conversations
+and while you examine papers. Pause the game to stop it.
+
+Retry returns to the most recent incoming incident. The game keeps
+a local autosave and a separate manual save. New shift replaces both.
+Interrupted dialogue restarts at the beginning of the current sentence.
+
+This is a work of fiction. The voice performances are temporary synthetic
+reads. A photograph and its altered version were generated for this story.
+This build is for private evaluation. Please do not redistribute it.
