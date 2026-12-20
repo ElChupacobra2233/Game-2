@@ -144,7 +144,7 @@ class Survey(Sheet):
         for x,y,angle in walk(pts,period):
             self.line([(x,y),(x+period*.58*math.cos(angle),y+period*.58*math.sin(angle))],tone,width)
 
-    def high_water(self):
+    def high_water(self, labels=True):
         r=self.rng
         # Channels and braided shallows.
         for pts in [
@@ -181,7 +181,8 @@ class Survey(Sheet):
             if r.random()>.17:continue
             dx=r.choice([-33,-30,28,34])
             self.polygon([(x+dx,y-22),(x+dx+7,y-6),(x+dx+3,y+12),(x+dx-5,y+23),(x+dx-4,y+1)],PARCHMENT)
-        self.type(1556,256,"Reservoir",27,"italic",INK,52,0)
+        if labels:
+            self.type(1556,256,"Reservoir",27,"italic",INK,52,0)
 
     def farmland(self,x,y,w,h,angle=0):
         a,b=math.cos(angle),math.sin(angle)

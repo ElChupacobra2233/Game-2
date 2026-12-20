@@ -1,15 +1,14 @@
 """Bellwether County's 1997 flood operations map, at 700 dots per mile."""
 import sys
-from math import cos, sin
+from math import cos, sin, pi
 import survey
-from PIL import Image
+from PIL import Image, ImageFilter
 from printshop import Sheet, BLACK, GREEN, BLUE, RED, DARK, PAPER, spline, walk, font
 
 sheet = Sheet()
 draw, rng = sheet.draw, sheet.rng
 label,line,circle,box = sheet.label, sheet.line, sheet.circle, sheet.box
-water, shoal = "#70a5ac","#91bcc0"
-field = "#dce1b8"
+water, shoal = "#467e8b","#87adb1"
 rim = "#4a5550"
 road_color,road_casing = "#fff6d6","#5a5846"
 gold = "#edb766"
@@ -20,52 +19,93 @@ def terrain():
     # Lane colours and emergency notes remain visible under the route acetate.
     relief = survey.Survey()
     relief.tracts()
-    sheet.img.paste(Image.blend(sheet.img, relief.wall_relief(), .72))
+    relief.orchard_ink()
+    relief.high_water(labels=False)
+    plate = relief.wall_relief().filter(ImageFilter.UnsharpMask(radius=2.,percent=76,threshold=6))
+    sheet.img.paste(Image.blend(sheet.img, plate, .81))
+
+def roof(x,y,w,h,tone):
+    # Small offset and ridge line reproduce the roof prints on the aerial.
+    shade = "#887a60"
+    box((x+3,y+3,x+w+3,y+h+3),shade)
+    box((x,y,x+w,y+h),tone,"#514b3d",1)
+    line([(x+1,y+1),(x+w-1,y+1)],"#bbab87",2)
+    if w>18:
+        line([(x+1,y+h*.47),(x+w-1,y+h*.47)],"#6a604e",2)
+    if w>25:
+        for i in range(6,w-2,11):
+            line([(x+i,y+2),(x+i,y+h-2)],shade,1)
+
+def crown(x,y,size):
+    circle(x+2,y+3,size,"#9b9061")
+    circle(x,y,size,"#505d42")
+    circle(x-1,y-1,size*.65,rng.choice(["#849259","#768354","#93995e"]))
 
 def blocks(x,y,cols,rows,w,h):
     for i in range(cols):
         for j in range(rows):
             X,Y = x+i*w,y+j*h
-            box((X+7,Y+7,X+w-7,Y+h-7),"#e1ccae")
-            for k in range(8):
-                u=X+16+(k%4)*(w-23)/4+rng.randint(-3,3)
-                v=Y+15+(k//4)*(h-42)+rng.randint(-4,4)
-                box((u,v,u+rng.randint(7,15),v+rng.randint(6,12)),"#bfa88b")
+            # Narrow street lots at the edge of the valley, larger footprints
+            # and loading yards on the main drag. Keep vacant parcels.
+            commercial = 965<=Y+h*.5<=1055
+            lots = 3 if commercial else rng.choice((3,4,4,5))
+            box((X+4,Y+4,X+w-5,Y+h-5),rng.choice(["#d7c8ad","#e2d6b8","#d8cdb0"]),"#b6a484",2)
+            line([(X+5,Y+h*.51),(X+w-6,Y+h*.51)],"#ae987a",1)
+            for k in range(lots):
+                lot=(w-12)/lots
+                start=X+6+lot*k
+                if k:line([(start,Y+6),(start,Y+h-6)],"#b1a483",1)
+                for s in (0,1):
+                    y0=Y+7+s*(h-14)*.5
+                    if rng.random()<.15:
+                        for _ in range(rng.randint(1,3)):
+                            crown(start+lot*rng.uniform(.26,.72),y0+h*rng.uniform(.08,.28),rng.uniform(3,5))
+                        continue
+                    a=min(lot-5,rng.choice((19,22,25)) if commercial else rng.randint(10,18))
+                    b=19 if commercial else rng.randint(8,15)
+                    u=start+2+rng.random()*(lot-a-4)
+                    v=y0+3+rng.random()*max(0,(h-14)*.5-b-5)
+                    if lot-a>7 and rng.random()>.44:
+                        line([(u+a*.5,v+b*.45),(u+a*.5,Y+5+s*(h-10))],"#a89476",2)
+                    roof(u,v,a,b,rng.choice(["#8e7b62","#726856","#9a876e","#7b6954"]))
     for j in range(rows+1):
-        line([(x,y+j*h),(x+w*cols,y+j*h)],road_casing,3)
+        road([(x,y+j*h),(x+w*cols,y+j*h)],5,path_casing="#958769",casing=3)
     for i in range(cols+1):
-        line([(x+i*w,y),(x+i*w,y+h*rows)],road_casing,3)
+        road([(x+i*w,y),(x+i*w,y+h*rows)],5,path_casing="#958769",casing=3)
 
 def orchards(x,y,w,h):
-    box((x,y,x+w,y+h),field,"#9eaa78",3)
-    for i in range(11,w-4,22):
-        for j in range(12,h-4,23):
-            circle(x+i,y+j,4,"#80915c")
-    line([(x+w/2,y),(x+w/2,y+h)],PAPER,8)
+    for u,v in [(x,x+w*.43),(x+w*.43+10,x+w)]:
+        box((u,y,v,y+h),rng.choice(["#d5cc97","#d1cb9c","#c8c095"]),"#878655",2)
+        for i in range(round(u)+11,round(v)-5,18):
+            line([(i,y+5),(i,y+h-5)],"#a5a373",2)
+            for j in range(12,h-5,18):
+                if rng.random()<.046: continue
+                crown(i+rng.uniform(-1,1),y+j+rng.uniform(-1,1),rng.choice([5,6]))
 
 def river():
     # Bellwether River, north reservoir to south canyon.
-    line(spline([(90,1773),(341,1602),(410,1555),(715,1522),(1098,1558),
-                 (1290,1620),(1350,1670),(1410,1635),(1620,1615)]),water,13)
-    bank = spline([(1530,200),(1520,460),(1548,524),(1605,580),(1610,744),
-                   (1667,867),(1610,1000),(1585,1112),(1630,1190),(1690,1322),
-                   (1670,1404),(1710,1510),(1620,1615),(1705,1740),(1560,1840)])
-    dam = [(1389,196),(1366,290),(1439,331),(1416,385),(1475,415),(1464,484),
-           (1587,484),(1588,436),(1655,388),(1673,342),(1638,307),(1706,202)]
-    draw.polygon(dam,water,outline=BLUE,width=3)
-    line(bank,BLUE,82)
-    line(bank,water,78)
-    line(bank,shoal,50)
-    for x,y,a in walk(bank,29):
-        line([(x-10,y),(x+10,y)],water,2)
+    creek = spline([(67,1744),(259,1630),(412,1562),(692,1522),(898,1598),(1177,1601),(1430,1667)])
+    line(creek,water,12)
+    line(creek,shoal,6)
+    bank = spline(survey.RIVER)
+    for width,color in [(102,BLUE),(97,shoal),(73,water),(56,"#467684")]:
+        line(bank,color,width)
+    for x,y,a in walk(bank,5):
+        # One side of each shelf holds pale sand after the spring runoff.
+        for s in (-1,1):
+            spread=rng.randint(28,43)
+            line([(x-s*spread*sin(a),y+s*spread*cos(a)),
+                  (x+9*cos(a)-s*34*sin(a),y+9*sin(a)+s*34*cos(a))],water,2)
+        if rng.random()<.13:
+            line([(x,y),(x+12*cos(a),y+12*sin(a))],shoal,2)
     for x in range(1420,1640,35):
         line([(x,433),(x,508)],BLACK,10)
     box((1410,438,1630,498),rim,BLACK,4)
 
-def road(path,width=17,fill=road_color,path_casing=road_casing,curve=False):
+def road(path,width=17,fill=road_color,path_casing=road_casing,curve=False,casing=8):
     if curve:
         path = spline(path)
-    line(path,path_casing,width+8)
+    line(path,path_casing,width+casing)
     line(path,fill,width)
 
 def dashed(path,c,width,period=22):
@@ -75,6 +115,11 @@ def dashed(path,c,width,period=22):
 def bridge(x,y,length):
     line([(x-length,y),(x+length,y)],BLACK,55)
     line([(x-length-14,y),(x+length+14,y)],gold,30)
+    for i in range(x-length+6,x+length-8,15):
+        line([(i,y-20),(i+7,y-23),(i+14,y-20)],"#9b9683",2)
+        line([(i,y+22),(i+7,y+19),(i+14,y+22)],"#928978",2)
+    for i in range(x-length+4,x+length-12,28):
+        line([(i,y),(i+11,y)],PAPER,2)
     for s in (-1,1):
         for t in (-1,1):
             line([(x+length*s,y+25*t),(x+(length+13)*s,y+36*t)],BLACK,8)
@@ -135,9 +180,9 @@ def buildings():
               [(363,1130),(465,1130),(475,1180)],
               [(1927,720),(1990,720),(2060,720)],
               [(1230,700),(1310,700),(1310,746)],
-              [(1355,1250),(1415,1242),(1460,1190)]]:
+              [(1355,1250),(1415,1242),(1283,1288)]]:
         for x,y in p:
-            box((x,y,x+rng.randint(35,65),y+rng.randint(23,42)),"#817864")
+            roof(x,y,rng.randint(35,65),rng.randint(23,42),"#736854")
             box((x+8,y+5,x+19,y+16),"#b3a086")
 
 def pin(x,y,code="",color=GREEN,r=28):
@@ -188,6 +233,7 @@ def places():
     pin(726,1340,"D",RED)
     sign(923,1330,"DISPATCH",54,PAPER,RED)
     sheet.scribble([(930,1373),(913,1404),(852,1416),(771,1411)],BLUE,4)
+    sheet.scribble([(790,1421),(771,1411),(792,1406)],BLUE,5)
     sheet.label(833,1442,"you are here",47,"ink",BLUE,angle=2,halo=3)
     name(386,1440,"WEST BENCH",39,GREEN)
     name(339,1707,"BELL CREEK",35,BLUE,-19,"italic")
@@ -218,7 +264,7 @@ def places():
     sheet.scribble([(1570,1473),(1825,1554)],width=9)
     sheet.scribble([(1809,1472),(1568,1567)],width=9)
     sheet.label(1903,1592,"CLOSED   11/15",58,"ink",RED,angle=6,halo=4)
-    name(1714,1720,"Bellwether River",45,BLUE,-22,"italic")
+    name(1487,1718,"Bellwether River",43,BLUE,26,"italic")
     # East bank.
     pin(1920,762,"M")
     sign(2100,655,"PINE REST",52)
@@ -243,10 +289,15 @@ def places():
     name(2583,1243,"EAST CUT",32,BLACK,-55)
     # Compass on the southeast hillside.
     x,y=2620,1695
-    circle(x,y,77,PAPER,DARK,3)
+    circle(x,y,84,PAPER,DARK,3)
+    circle(x,y,71,None,DARK,2)
+    for degree in range(0,360,5):
+        t=degree*pi/180
+        r=63 if degree%30==0 else 72
+        line([(x+r*cos(t),y+r*sin(t)),(x+81*cos(t),y+81*sin(t))],DARK,3 if degree%30==0 else 1)
     draw.polygon([(x,y-70),(x+29,y+36),(x,y+21),(x-29,y+36)],DARK)
     draw.polygon([(x,y-50),(x+19,y+26),(x,y+13)],PAPER)
-    label(x,y-106,"N",48,"serif",DARK)
+    label(x,y-112,"N",48,"serif",DARK,halo=4)
 
 def frame():
     # Crop the geographical artwork to the survey grid.
@@ -292,7 +343,7 @@ def frame():
 def render():
     terrain()
     orchards(125,478,416,138)
-    orchards(725,1588,532,170)
+    orchards(725,1622,532,150)
     orchards(872,1063,238,87)
     orchards(1910,1235,297,171)
     blocks(180,726,4,4,99,67)

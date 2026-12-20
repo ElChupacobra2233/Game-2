@@ -65,6 +65,11 @@ func crossing_ink(img: Image, at: Vector2i, field: bool) -> Color:
 func correct_layout(id: String, img: Image) -> bool:
 	# Sample the imported texture, independently of the plain-text description.
 	if id in ["map","desk_survey"]:
+		# The channel turns west below Quarry. Check off-crossing points too
+		# so the two maps agree on which bank each orchard lies on.
+		for knot in [Vector2i(1507,574),Vector2i(1504,1147),Vector2i(1692,1325),Vector2i(1462,1663),Vector2i(1325,1701)]:
+			var channel:=crossing_ink(img,knot,id=="desk_survey")
+			if channel.g-channel.r<.047 or channel.b-channel.r<.035: return false
 		# All three marked lanes cross water at the same county coordinates.
 		# Only the current duty chart has a red closure at Quarry.
 		for at in [Vector2i(1520,468),Vector2i(1610,1000),Vector2i(1710,1508)]:
