@@ -17,7 +17,7 @@ void vertex() {
 }
 void fragment() {
     float t = TIME * (.36 + .64 * rain);
-    vec2 uv = meters * 1.19;
+    vec2 uv = meters * 1.43;
     vec2 flow = vec2(uv.x, uv.y - t * .244);
     // Shear the film at a different speed in each column, keeping lines coherent.
     flow.y += .25 * sin(uv.x * 10.) + .14 * sin(uv.x * 17. + .65 * t);
@@ -25,22 +25,22 @@ void fragment() {
     vec2 stream_normal = texture(condensation, flow * vec2(1.3, .69)).ba - 0.502;
     vec2 coarse_normal = texture(condensation, uv * .565 - vec2(.5, t * .045)).ba - .502;
     float grit = texture(weather, meters * .64).r;
-    vec2 slope = static_normal * .77 + stream_normal * rain * 1.7 + coarse_normal * .81;
+    vec2 slope = static_normal * .77 + stream_normal * rain * 1.5 + coarse_normal * .66;
     float mask = min(1., length(slope) * 2.7);
     vec3 refracted = texture(view_tex, clamp(SCREEN_UV + slope * .025, vec2(.001), vec2(.999))).rgb;
 
     // Dim, soft strips reflected from the fluorescent fixtures above the console.
     vec3 eye = normalize(world - CAMERA_POSITION_WORLD);
     vec3 refl = reflect(eye, abs(world.z + 1.7) < .04 ? vec3(0.,0.,1.) : vec3(1.,0.,0.));
-    vec2 overhead = (world.xz + refl.xz * (2.7 - world.y) / max(.015, refl.y));
-    vec2 light = abs(overhead - vec2(-.05, .68)) - vec2(.83, .09);
+    vec2 overhead = (world.xz + refl.xz * (2.75 - world.y) / max(.015, refl.y));
+    vec2 light = min(abs(overhead - vec2(.617, .865)),abs(overhead - vec2(-1.85,2.575))) - vec2(.58,.21);
     float fixture = exp(-max(light.x, 0.)*10. - max(light.y,0.)*12.) * step(.01, refl.y);
     float rim = pow(1.-max(dot(NORMAL, VIEW), .0), 3.);
     float glint = clamp(slope.y * 2.75 + slope.x * .42, 0., 1.);
-    float cold = (.26 + .24 * grit + flash * .45);
-    vec3 drop = refracted * (.60 + .13*grit) + vec3(.68, .86, .96)*cold*glint;
+    float cold = (.30 + .29 * grit + flash * .38);
+    vec3 drop = refracted * (.75 + .11*grit) + vec3(.68, .86, .96)*cold*glint;
     vec3 veil = vec3(.18, .265, .32) * (.7 + .38*grit + flash*.28);
     veil += vec3(.47, .48, .39) * fixture * electricity;
     ALBEDO = mix(veil, drop, mask);
-    ALPHA = clamp(.043 + abs(grit - .46) * .12 + mask * .90 + rim * .32 + fixture*.138*electricity, 0., .93);
+    ALPHA = clamp(.045 + abs(grit - .46) * .136 + mask * .79 + rim * .32 + fixture*.138*electricity, 0., .93);
 }

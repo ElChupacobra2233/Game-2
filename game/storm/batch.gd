@@ -50,7 +50,7 @@ func rod(a: Vector3, b: Vector3, radius: float, color: Color, sides := 8,
 	var prev := x
 	for i in range(1,sides+1):
 		var dir := x * cos(TAU*i/sides) + z * sin(TAU*i/sides)
-		quad(b+prev*r, b+dir*r, a+dir*radius, a+prev*radius, color)
+		quad(b+dir*r, b+prev*r, a+prev*radius, a+dir*radius, color)
 		_point(a,-axis,color,Vector2.ZERO)
 		_point(a+dir*radius,-axis,color,Vector2.ZERO)
 		_point(a+prev*radius,-axis,color,Vector2.ZERO)

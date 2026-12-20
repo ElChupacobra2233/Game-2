@@ -34,6 +34,11 @@ func _test() -> void:
 		weather._process(.1)
 	_check(sighting_count == 0, "A sighting behind the player was consumed.")
 	cam.look_at(weather.WATCHER + Vector3.UP*1.4)
+	weather.sync({"time":1802.,"horror":2,"watching":false})
+	for i in range(20):
+		weather._process(.1)
+	_check(sighting_count == 0, "A UI panel consumed the sighting.")
+	weather.sync({"time":1804.,"horror":2,"watching":true})
 	for i in range(14):
 		weather._process(.1)
 	_check(sighting_count == 1 and weather._figure.visible, "Lightning failed to reveal the figure.")
@@ -53,5 +58,15 @@ func _test() -> void:
 	weather.sync({"time":0.,"horror":0,"power":true})
 	_check(weather._lamps[0].visible and weather._flood.position.y == level0, "Rewind missed power or water.")
 	_check(not weather._witnessed, "Rewind retained completed sighting.")
+	weather.sync({"time":1890.,"horror":2,"witnessed":true})
+	for i in range(30):
+		weather._process(.1)
+	_check(sighting_count == 1, "Reload repeated an already seen apparition.")
+	weather.sync({"time":1700.,"horror":2,"witnessed":false})
+	for i in range(14):
+		weather._process(.1)
+	_check(sighting_count == 2, "Rewinding to before the sighting failed to rearm it.")
+	weather.sync({"time":0.,"horror":0})
+	_check(not weather._figure.visible, "Restart left the figure in the parking lot.")
 	print("Storm regression: ", failed, " failure(s).")
 	quit(failed)

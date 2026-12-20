@@ -18,13 +18,15 @@ const PAINT := Color("#c6c7b8")
 const SODIUM := Color("#ffad61")
 const MERCURY := Color("#8ed8ea")
 const ASPHALT := -.61
-const WATCHER := Vector3(-4.37, ASPHALT, -12.6)
+const WATCHER := Vector3(-3.46, ASPHALT, -9.89)
 
 var _rng := RandomNumberGenerator.new()
 var _weather_materials: Array[ShaderMaterial] = []
 var _lamps: Array[OmniLight3D] = []
 var _bulbs: Array[MeshInstance3D] = []
 var _shimmer: Array[ShaderMaterial] = []
+var _mirrors: Array[MeshInstance3D] = []
+var _reflection := ShaderMaterial.new()
 var _flood: MeshInstance3D
 var _figure: MeshInstance3D
 var _lightning: OmniLight3D
@@ -34,8 +36,10 @@ var _spray: ShaderMaterial
 var _water: ShaderMaterial
 var _fir: ShaderMaterial
 var _static_mat := StandardMaterial3D.new()
-var _electricity := 1.
-var _storm := .6
+var _electricity := -1.
+var _reflected_lights := -1.
+var _storm := -1.
+var _water_level := -1.
 var _dread := 0
 var _mission_time := 0.
 var _age := 0.
@@ -47,6 +51,7 @@ var _reduced_flash := false
 var _witnessed := false
 var _reveal_armed := false
 var _watched := 0.
+var _watching := true
 
 func _ready() -> void:
 	_rng.seed = 199711
@@ -55,7 +60,7 @@ func _ready() -> void:
 	_static_mat.roughness = .59
 	_static_mat.metallic = .14
 	_static_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_weather_materials.clear()
+	_reflection.shader = preload("res://storm/reflection.gdshader")
 	_skyline()
 	_forest()
 	_tower()
@@ -91,6 +96,11 @@ func _add(mesh: Mesh, label: String, material: Material=null,
 	obj.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(obj)
 	return obj
+
+func _mirror(mesh: Mesh) -> void:
+	var mirror := _add(mesh,"Broken reflection",_reflection)
+	mirror.scale = Vector3(1.,-1.,1.)
+	_mirrors.append(mirror)
 
 func _light(label: String, pos: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D:
 	var light := OmniLight3D.new()
@@ -137,17 +147,17 @@ func _forest() -> void:
 	var index := 0
 	for row in range(5):
 		var r := 23. + row * 8.7
-		var count := 29 + row * 19
+		var count := 37 + row * 24
 		for i in range(count):
 			var a := lerpf(-2.55, 1.49, (i + _rand(-.65,.65))/count)
 			var origin := Vector3(sin(a), 0., -cos(a)) * (r + _rand(-2.,2.))
 			var tall := _rand(6., 16.) + row * 2.
 			if a > -.46 and a < .33:
-				tall *= .54
-				origin *= 1.31
+				tall *= _rand(.51,.88)
+				origin *= 1.43
 			if a > -1.42 and a < -.98 and row == 0:
 				tall *= 1.53
-			origin.y = _rand(-2.1, -.5)
+			origin.y = _rand(-1.25, 1.17)
 			var side := Vector3(cos(a), 0., sin(a)) * tall * _rand(.125,.22)
 			var tip := origin + Vector3(_rand(-.44,.40), tall, .0)
 			var u := (index % 4) * .25
@@ -155,6 +165,29 @@ func _forest() -> void:
 			if row == 0 and tall > 8.:
 				grove.rod(origin, tip.lerp(origin,.49), .157, WOOD, 5, .042)
 			index += 1
+	# Set the treeline on an uneven alluvial bank with brush at its foot.
+	var bank := Batch.new()
+	var previous: Array[Vector3] = []
+	for i in range(226):
+		var a := -2.65 + 4.3 * i / 225.
+		var facing := Vector3(sin(a),0.,-cos(a))
+		var r := 19.72 + .47*sin(a*4.) + .21*cos(a*11.)
+		var top := _rand(.32,.88) + .28 * sin(a*9.)
+		var current: Array[Vector3] = [
+			facing * (r-.83) + Vector3.DOWN*.67,
+			facing * (r+.55) + Vector3.UP * top,
+			facing * (r+3.2) + Vector3.UP * (top+_rand(-.24,.34)),
+			facing * (r+15.) + Vector3.UP * (top+.58)]
+		if i > 0:
+			for j in range(3):
+				bank.quad(previous[j],current[j],current[j+1],previous[j+1], Color.WHITE)
+		previous = current
+		var shrub := facing * (r+_rand(.21,3.51)) + Vector3.UP*(top-.47)
+		var width := Vector3(cos(a),0.,sin(a))*_rand(.39,1.02)
+		var tip := shrub + Vector3.UP * _rand(.84,2.24)
+		var u := (i%4)*.25
+		trees.quad(tip-width,tip+width,shrub+width,shrub-width,Color.WHITE,u,u+.25)
+	_add(bank.mesh(),"Drainage channel",_weather("bank",true))
 	_fir = _weather("fir")
 	_fir.set_shader_parameter("tree", FIR)
 	_add(trees.mesh(), "Second growth", _fir)
@@ -217,7 +250,7 @@ func _poles() -> void:
 			lines.rod(p+Vector3.UP*.32,p+Vector3.UP*.42,.29,IRON,12)
 			lines.cable(p+Vector3.UP*.39,top,.22,.026,TAR)
 		prev = top
-	_add(lines.mesh(), "Cedar poles")
+	_mirror(_add(lines.mesh(), "Cedar poles").mesh)
 
 func _glow(pos: Vector3, color: Color, size: float) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
@@ -251,6 +284,15 @@ func _lamp(batch: Batch, pos: Vector3, tint: Color, angle: float) -> void:
 	bulb.rotation.y = angle
 	_bulbs.append(bulb)
 	_shimmer.append(_glow(pos-Vector3.UP*.041,tint, 4.6))
+	var mist := ShaderMaterial.new()
+	mist.shader = preload("res://storm/mist.gdshader")
+	mist.set_shader_parameter("tint",tint)
+	mist.set_shader_parameter("weather",WEATHER)
+	mist.render_priority = -2
+	var veil := QuadMesh.new()
+	veil.size = Vector2(6.5, 4.4)
+	_add(veil,"Light shaft", mist, pos - Vector3.UP*2.2)
+	_shimmer.append(mist)
 	var lamp := _light("Yard light",pos-Vector3.UP*.21,tint,2.77,9.7)
 	lamp.light_cull_mask = 2
 	lamp.omni_attenuation = .78
@@ -283,10 +325,11 @@ func _parking_lot() -> void:
 	park.box(Vector3(-11.0,.4,-.97),Vector3(2.53,.28,.11),PAINT)
 	for i in range(8):
 		park.box(Vector3(-12.04+i*.3,.4,-.90),Vector3(.163,.29,.05),OCHRE,Basis(Vector3.BACK,.42))
-	_add(park.mesh(), "County works")
+	_mirror(_add(park.mesh(), "County works").mesh)
 	var apron := PlaneMesh.new()
 	apron.size = Vector2(178.,148.)
 	_water = _weather("water",true)
+	_water.render_priority = -9
 	_flood = _add(apron, "High water", _water, Vector3(.0,-.42,-14.))
 
 func _vehicle() -> void:
@@ -330,10 +373,12 @@ func _vehicle() -> void:
 	van.box(Vector3(0.,.54,2.357),Vector3(2.01,.162,.16),ZINC)
 	van.box(Vector3(0.,.555,2.446),Vector3(.328,.16,.018),PAINT)
 	van.bar(Vector3(-.76,1.20,1.46),Vector3(-.77,2.44,1.358),.014,TAR)
-	_add(van.mesh(), "Unit 21")
+	_mirror(_add(van.mesh(), "Unit 21").mesh)
 
 func _watcher() -> void:
 	# Each form is built in real space. The figure is glimpsed from several angles.
+	# Deliberate omission from the mirrored props. Every barrel and pole
+	# above the floodline reflects except this one.
 	var person := Batch.new()
 	var oilskin := Color("#0a1214")
 	var black := Color("#070b0d")
@@ -390,30 +435,61 @@ func _windows() -> void:
 
 ## Update from gameplay. "time" is dispatch time in seconds since 23:47.
 func sync(state: Dictionary) -> void:
-	_storm = clampf(float(state.get("rain", .63)), .0, 1.)
-	_mission_time = float(state.get("time", .0))
+	var now := float(state.get("time",.0))
+	var rewound := now < _mission_time - 1.
+	if rewound:
+		_figure.visible = false
+		_witnessed = false
+		_reveal_armed = false
+		_strike = -1.
+		_thunder_delay = -1.
+		_next = 17.5
+		_set_flash(.0)
+	_mission_time = now
 	var tension := int(state.get("horror",0))
 	if tension < 2:
 		_witnessed = false
 		_reveal_armed = false
-	elif tension >= 2 and _dread < 2 and not _witnessed:
+	elif state.get("witnessed",false):
+		_witnessed = true
+		_reveal_armed = false
+	elif (_dread < 2 or rewound) and not _witnessed:
 		_reveal_armed = true
 		_watched = 0.
 	_dread = tension
+	_watching = state.get("watching",true)
 	_quiet = bool(state.get("silence",false))
 	_reduced_flash = bool(state.get("reduced_flashes",false)) or not state.get("flicker",true)
-	_electricity = 1. if state.get("power",true) else .0
-	for mat: ShaderMaterial in [_water,_spray,_glass,_fir]:
-		mat.set_shader_parameter("rain",_storm)
-	for mat: ShaderMaterial in [_water,_spray,_glass]:
-		mat.set_shader_parameter("electricity",_electricity)
-	for light in _lamps:
-		light.visible = _electricity > .5
-	for obj in _bulbs:
-		obj.visible = _electricity > .5
-	for mat in _shimmer:
-		mat.set_shader_parameter("strength",_electricity)
-	_flood.position.y = lerpf(-.446,-.071,clampf(_mission_time / 2900., .0, 1.))
+
+	# Inputs arrive every game frame. Only mutate render objects when a perceptible
+	# change occurs. The small quantization also avoids noise near exact save times.
+	var intensity := snappedf(clampf(float(state.get("rain",.63)),.0,1.),.001)
+	if _storm != intensity:
+		_storm = intensity
+		for mat: ShaderMaterial in [_water,_spray,_glass,_fir]:
+			mat.set_shader_parameter("rain",_storm)
+	var power := 1. if state.get("power",true) else .0
+	if _electricity != power:
+		_electricity = power
+		for mat: ShaderMaterial in [_water,_spray]:
+			mat.set_shader_parameter("electricity",power)
+		for light in _lamps:
+			light.visible = power > .5
+		for obj in _bulbs:
+			obj.visible = power > .5
+		for mat in _shimmer:
+			mat.set_shader_parameter("strength",power)
+	var reflected := power if state.get("lights",true) else .0
+	if reflected != _reflected_lights:
+		_reflected_lights = reflected
+		_glass.set_shader_parameter("electricity",reflected)
+	var waterline := snappedf(lerpf(-.446,-.071,clampf(now/2900.,.0,1.)),.0005)
+	if waterline != _water_level:
+		_water_level = waterline
+		_flood.position.y = waterline
+		_reflection.set_shader_parameter("waterline",waterline)
+		for mirror in _mirrors:
+			mirror.position.y = waterline * 2.
 
 func _in_sight() -> bool:
 	var cam := get_viewport().get_camera_3d()
@@ -422,6 +498,11 @@ func _in_sight() -> bool:
 	var eyes := cam.global_position
 	var head := WATCHER + Vector3.UP * 1.7
 	if eyes.z <= -1.7 or not cam.is_position_in_frustum(head):
+		return false
+	var frame := get_viewport().get_visible_rect()
+	var on_screen := cam.unproject_position(head)
+	if not frame.grow_individual(-frame.size.x*.077,-frame.size.y*.094,
+			-frame.size.x*.077,-frame.size.y*.193).has_point(on_screen):
 		return false
 	var p := eyes.lerp(head, (-1.7 - eyes.z)/(head.z - eyes.z))
 	if absf(p.x) > 3.28 or p.y < 1.02 or p.y > 2.39:
@@ -461,7 +542,7 @@ func _process(delta: float) -> void:
 			thunder.emit()
 	_next -= delta
 	if _reveal_armed and _strike < .0:
-		if _in_sight():
+		if _watching and _in_sight():
 			_watched += delta
 			if _watched > 1.15:
 				strike(true)

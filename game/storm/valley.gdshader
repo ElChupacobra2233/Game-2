@@ -8,11 +8,11 @@ void vertex(){
 }
 void fragment(){
     float height = world.y;
-    float depth = clamp((length(world.xz) - 50.) * .013, 0., 1.);
-    float rock = texture(weather, vec2((world.x - world.z) * .013, height * .008)).r;
-    float cloud = texture(weather, vec2(world.x * .009 + world.z * .011 + TIME*.005, height * .046)).r;
-    vec3 dark = vec3(.040, .091, .116);
-    vec3 fog = vec3(.174, .27, .351);
-    float mist = .22 + depth * .48 + rock * .14 + cloud * .22;
-    ALBEDO = mix(dark, fog, mist) * (1. + 1.7 * flash);
+    float depth = clamp((length(world.xz) - 52.) * .014, 0., 1.);
+    float rock = texture(weather, vec2((world.x - world.z) * .017, height * .013)).r;
+    float cloud = texture(weather, vec2(world.x * .009 + world.z * .011 - TIME*.004, height * .072)).r;
+    vec3 dark = vec3(.051, .088, .106);
+    vec3 fog = vec3(.189, .253, .279);
+    float mist = .10 + depth * .39 + rock * .16 + cloud * .34 + (1. - smoothstep(.0,14.,height))*.24;
+    ALBEDO = mix(dark, fog, mist) * (1. + 1.65 * flash);
 }
