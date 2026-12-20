@@ -58,6 +58,19 @@ func radio(frequency:String,options:Dictionary) -> void:
 	button(shell,"close","Return",Rect2(360,431,142,43),"plain",18,true)
 	focus_first()
 
+func radiogram(frequency:String,options:Dictionary) -> void:
+	clear()
+	active = "radio"
+	current_options = options.duplicate()
+	var selected := CHANNELS.find(frequency)
+	var shell := card(self,Rect2(674,112,539,422),Color("101615f0"),5)
+	fill(shell,Rect2(0,0,4,422),Color("c48743"))
+	label(shell,"VHF    /    "+CHANNEL_NAMES[selected],Rect2(28,16,285,44),19,AMBER,MONO)
+	label(shell,frequency+" MHz",Rect2(290,16,218,44),19,AMBER,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
+	choice_list(shell,options,Rect2(26,80,486,246),"dark",19,48)
+	button(shell,"close","Step back",Rect2(345,350,167,46),"plain",19,true)
+	focus_first()
+
 func telephone(receiver:String,options:Dictionary,number:String="") -> void:
 	clear()
 	active = "call"

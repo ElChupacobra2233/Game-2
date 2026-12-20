@@ -23,6 +23,7 @@ verify smoke -s res://tests/shift_smoke.gd
 verify authoring -s res://tests/shift_authoring.gd
 verify integrated -s res://tests/integration.gd
 verify reference --fixed-fps 60 -s ../tools/qa/reference.gd
+verify equipment --fixed-fps 60 -s ../tools/qa/equipment.gd
 for script in map/verify map/inspect storm/test_storm storm/test_relay audio/test_audio audio/test_mix audio/test_score desk/test desk/telemetry_test station/validate station/test_patch; do
   if [[ -e "tools/$script.gd" ]]; then
     verify "${script//\//_}" -s "../tools/$script.gd"

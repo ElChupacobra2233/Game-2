@@ -41,6 +41,7 @@ var relay
 var checkpoint_data := {}
 var last_sheet := "roster"
 var reference_open := false
+var equipment_view := ""
 var under_log := {}
 var tail_space := 0.0
 var vignette := ShaderMaterial.new()
@@ -83,6 +84,8 @@ func _ready() -> void:
 	world.add_child(desk)
 	sound = preload("res://sound/sound.gd").new()
 	world.add_child(sound)
+	if desk.has_signal("digit_requested"): desk.connect("digit_requested",_digit)
+	if desk.has_signal("tune_requested"): desk.connect("tune_requested",_tune_requested)
 	for controls in [station,desk]:
 		if controls.has_signal("action_requested"): controls.connect("action_requested",_field_input)
 		if controls.has_signal("feedback_requested"): controls.connect("feedback_requested",sound.fx)
@@ -183,7 +186,8 @@ func _adjust(id:String,value:float) -> void:
 
 func _sync() -> void:
 	var state := items.duplicate()
-	var tape:bool = str(dialogue.current.get("id","")).begins_with("handover_")
+	var cue:String = dialogue.current.get("id","")
+	var tape:bool = sound.is_tape(cue) if sound.has_method("is_tape") else cue.begins_with("handover_")
 	state.campaign = full_shift
 	state.reflections = prefs.reflections
 	state.chapter = shift.state.get("chapter",1)
@@ -220,7 +224,7 @@ func _mouse() -> void:
 	var capture := free or (mode=="play" and modal in ["peephole","window"])
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
 	menu.visible = mode!="play"
-	console.visible = mode=="play" and console.active!=""
+	console.visible = mode=="play" and console.active!="" and equipment_view!="dial"
 	documents.visible = mode=="play" and documents.active!=""
 	hud.visible = mode=="play"
 	feed.visible = mode=="play" and modal in ["feeds","remote"]
@@ -327,12 +331,12 @@ func _restore_view(view:Dictionary) -> void:
 	_mouse()
 	match modal:
 		"dial":
-			console.dial()
-			console.digits = view.get("digits","")
-			console.update_digits()
-			console.focus_first.call_deferred()
+			_open_dial(view.get("digits",""))
 			if console.digits.is_empty(): sound.fx("dial")
-		"crt","radio","call","cabinet","door","units": _refresh_panel(true)
+		"radio":
+			_radio_focus()
+			_refresh_panel(true)
+		"crt","call","cabinet","door","units": _refresh_panel(true)
 		"feeds": _feed(int(view.get("channel",0)))
 		"remote": _remote(int(view.get("channel",0)),false)
 		"telemetry","patch": _control(modal,false)
@@ -414,6 +418,12 @@ func _resume() -> void:
 	mode = "play"
 	get_tree().paused = false
 	menu.clear()
+	if modal in ["dial","radio"] and bool(prefs.physical)!=(equipment_view!=""):
+		_leave_device()
+		if modal=="dial": _open_dial(console.digits)
+		else:
+			_radio_focus()
+			_refresh_panel(true)
 	_mouse()
 	if console.active!="": console.focus_first()
 	if modal in ["feeds","remote"]: feed.actions[feed.channel].grab_focus()
@@ -539,6 +549,11 @@ func _input(event:InputEvent) -> void:
 	if mode=="play" and event is InputEventMouseMotion and modal=="":
 		player.look(event.relative)
 		return
+	if mode=="play" and shift.ending=="" and equipment_view!="":
+		var handled:bool = desk.dial_handle(event) if equipment_view=="dial" else desk.radio_handle(event)
+		if handled:
+			get_viewport().set_input_as_handled()
+			return
 	if mode=="play" and shift.ending=="" and modal in ["patch","telemetry"]:
 		var equipment = station if modal=="patch" else desk
 		if not (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT) and equipment.handle(event):
@@ -577,6 +592,7 @@ func _input(event:InputEvent) -> void:
 		if modal=="notes" or reference_open: _close()
 		elif modal in ["","call","dial","radio","crt","units"]:
 			under_log = _store_view()
+			if equipment_view!="": _leave_device()
 			console.exit()
 			use("notes",false)
 	elif typing: return
@@ -639,9 +655,7 @@ func use(id:String,typing:bool=true) -> void:
 			items.number = ""
 			sound.fx("pickup")
 			if id=="beige" and shift.ringing!=id:
-				modal = "dial"
-				console.dial()
-				console.focus_first.call_deferred()
+				_open_dial("")
 				sound.fx("dial")
 			else:
 				var incoming:bool = shift.ringing==id
@@ -658,7 +672,9 @@ func use(id:String,typing:bool=true) -> void:
 		"crt","radio":
 			modal = id
 			sound.fx("key" if id=="crt" else "static")
-			if id=="radio": shift.act("radio:"+items.frequency)
+			if id=="radio":
+				shift.act("radio:"+items.frequency)
+				_radio_focus()
 		"notes":
 			sound.fx("paper")
 			shift.act(id)
@@ -701,6 +717,30 @@ func use(id:String,typing:bool=true) -> void:
 	_refresh_panel(true)
 	_sync()
 
+func _open_dial(digits:String) -> void:
+	modal = "dial"
+	console.dial()
+	console.digits = digits
+	console.update_digits()
+	if prefs.physical and desk.has_method("dial_enter"):
+		equipment_view = "dial"
+		player.cinematic = true
+		player.velocity = Vector3.ZERO
+		desk.dial_enter(player.camera,digits,gamepad)
+	else: console.focus_first.call_deferred()
+	_mouse()
+
+func _radio_focus() -> void:
+	if prefs.physical and desk.has_method("radio_enter"):
+		equipment_view = "radio"
+		player.cinematic = true
+		player.velocity = Vector3.ZERO
+		desk.radio_enter(player.camera,items.frequency,gamepad)
+
+func _tune_requested(value:String) -> void:
+	if modal=="radio" and value in Console.CHANNELS:
+		_panel_command("tune|"+value)
+
 func _references() -> Array:
 	var available := []
 	var seen:Dictionary = shift.state.seen
@@ -739,6 +779,9 @@ func _field_input(id:String) -> void:
 	_sync()
 
 func _leave_device() -> void:
+	if equipment_view=="dial": desk.dial_leave()
+	if equipment_view=="radio": desk.radio_leave()
+	equipment_view = ""
 	if modal=="telemetry": desk.leave()
 	elif modal=="patch": station.leave()
 	elif modal=="remote" and is_instance_valid(relay): relay.off()
@@ -803,7 +846,7 @@ func _close() -> void:
 		_mouse()
 		_sync()
 		return
-	if modal in ["patch","telemetry"]: _leave_device()
+	if modal in ["patch","telemetry"] or equipment_view!="": _leave_device()
 	if modal in ["window","peephole"]: hud.alert_timer = 0
 	if items.receiver!="" and not reference_open:
 		items.receiver = ""
@@ -859,7 +902,9 @@ func _refresh_panel(force:bool=false) -> void:
 		if modal=="crt": console.screen_text.text = shift.screen
 		return
 	match modal:
-		"radio": console.radio(items.frequency,choices)
+		"radio":
+			if equipment_view=="radio": console.radiogram(items.frequency,choices)
+			else: console.radio(items.frequency,choices)
 		"crt": console.terminal(shift.screen,shift.history,choices)
 		"door": console.decisions(modal,choices,"EXTERIOR   /   BOLTED")
 		"cabinet": console.decisions(modal,choices,"ARCHIVE   /   B–64")
@@ -943,6 +988,7 @@ func _digit(digit:String) -> void:
 			return
 		hud.alert_timer = 0
 		items.number = console.digits
+		if equipment_view!="": _leave_device()
 		modal = "call"
 		sound.fx("click")
 		shift.act("dial:"+items.number)
@@ -952,6 +998,7 @@ func _digit(digit:String) -> void:
 		console.digits += digit
 		sound.fx("dial_"+digit)
 	console.update_digits()
+	if equipment_view=="dial": desk.dial_update(console.digits)
 
 func _record_pin() -> void:
 	var area := "none"
@@ -1068,7 +1115,7 @@ func _process(dt:float) -> void:
 		feed.update_frame(dt,shift,_camera_echo())
 		if _camera_echo() and feed.age>1.25: profile.unlock("MONITOR")
 	_sync()
-	hud.instrument = modal
+	hud.instrument = "base" if equipment_view=="radio" else modal
 	if hud.caption_bg.visible:
 		tail_space = 0.45
 	else:

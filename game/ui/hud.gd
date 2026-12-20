@@ -91,7 +91,7 @@ func place_caption() -> void:
 	var base := 651.0
 	if reading: base = 716.0
 	if instrument in ["remote","feeds"]: base = 513.0
-	if instrument in ["patch","telemetry"]: base = 710.0
+	if instrument in ["patch","telemetry","base"]: base = 710.0
 	var center := 942 if instrument in ["call","dial","radio","cabinet","door"] else 640
 	caption_bg.position = Vector2(center-caption_bg.size.x/2,base-caption_bg.size.y).round()
 
