@@ -89,6 +89,9 @@ def seated():
         low = band(sound, 64, 354)**2
         return np.sum(low*np.arange(len(low)))/(low.sum()*SR)
     assert weight_time(rise) > weight_time(seat)+.094, "Caster weight no longer follows standing"
+    turn = read("field/turn")
+    assert len(turn)==len(rise) and turn.std()<.70*rise.std(), "Empty chair gained the weight of an occupant"
+    assert interval(turn,.47,.51).std() > 3*interval(turn,.56,.6).std(), "No swivel stop"
     leaf = read("field/page_down")
     assert interval(leaf,.131,.256).std() > 1.8*interval(leaf,.311,.43).std(), "Page does not settle"
     nibs = [read(f"field/graphite_{i}") for i in (1,2,3)]
@@ -97,7 +100,7 @@ def seated():
         assert .085 < len(nib)/SR < .125, "Graphite exceeds the 125 ms writing interval"
         assert nib.std() < leaf.std() and abs(nib).max()<.32, "Pencil competes with the page"
         assert band(nib,1870,7110).std() > 5*band(nib,77,390).std(), "Lost graphite texture"
-    print("SEATED QA  Chair load, page contact and three distinct fast graphite strokes")
+    print("SEATED QA  Chair load, empty spindle, page contact and three fast graphite strokes")
 
 
 def orchard():

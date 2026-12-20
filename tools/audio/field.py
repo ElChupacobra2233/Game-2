@@ -710,9 +710,10 @@ EFFECTS.update({f"reply_{i}": (lambda i=i: door_contact(i, True)) for i in range
 EFFECTS.update({"teletype": teletype, "cruiser": cruiser})
 EFFECTS.update({"lamp_relay": lamp_relay, "lamp_glass": lamp_glass})
 EFFECTS.update({"punch": punch, "slip": slip, "snip": snip})
-EFFECTS.update({"sit": chair, "rise": lambda: chair(True), "page_down": page_down})
+EFFECTS.update({"sit": chair, "rise": lambda: chair(True), "page_down": page_down,
+                "turn": lambda: chair(True, empty=True)})
 EFFECTS.update({f"graphite_{i}": (lambda i=i: graphite(i)) for i in range(1,4)})
-DESK_LEVELS = {"rise": -23.5, "sit": -23.5, "page_down": -24.5,
+DESK_LEVELS = {"rise": -23.5, "sit": -23.5, "turn": -29., "page_down": -24.5,
                "graphite_1": -27.3, "graphite_2": -30.2, "graphite_3": -29.1}
 EFFECTS.update({"file_open": lambda: filing_cabinet(False), "file_shut": lambda: filing_cabinet(True)})
 EFFECTS.update({k: (lambda k=k: clack(k)) for k in ("switch","pickup","hangup","key","click","locked","dial_key","radio_preset")})
