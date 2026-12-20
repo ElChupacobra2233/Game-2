@@ -359,6 +359,12 @@ func _check_views(weather: Node3D, cam: Camera3D) -> void:
 func _check_staff(weather: Node3D, cam: Camera3D) -> void:
 	const FOOT := preload("res://storm/staff.gd").FOOT
 	_check(is_equal_approx(weather.LOT_GAUGE.y,weather.ASPHALT),"Road gauge shifted off ground")
+	# The last wide view needs an unbroken outline from the handset to
+	# the cord disappearing below the surface, including the lower legs.
+	var last_eye := Vector3(-1.35,1.47,-1.28)
+	var crossing: Vector3 = last_eye.lerp(weather.WATCHER,
+			(weather.LOT_GAUGE.z-last_eye.z)/(weather.WATCHER.z-last_eye.z))
+	_check(absf(weather.LOT_GAUGE.x-crossing.x)>.39,"Gauge blocks the last parking lot call")
 	for motor in [false,true]:
 		cam.position = Vector3(3.52,2.5,-2.08) if motor else Vector3(.0,1.58,-1.29)
 		cam.look_at(Vector3(-.36,.55,-9.2) if motor else Vector3(-2.,.8,-12.))

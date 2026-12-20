@@ -21,7 +21,7 @@ const SODIUM := Color("#ffad61")
 const MERCURY := Color("#8ed8ea")
 const ASPHALT := -.61
 const LAMP := Vector3(-3.98,5.298,-38.)
-const LOT_GAUGE := Vector3(-2.38, ASPHALT, -5.834)
+const LOT_GAUGE := Vector3(.828, ASPHALT, -5.834)
 const WATCHER := Vector3(-3.46, ASPHALT, -9.89)
 
 var _rng := RandomNumberGenerator.new()
@@ -91,6 +91,14 @@ func _ready() -> void:
 	_coats.append(_orchard)
 	_add(row.get_node("AppleRow").mesh,"Winter apples",_orchard)
 	row.free()
+	# Only the old forked trunks are large enough to carry through the ripples.
+	var trunks := Batch.new()
+	for p: Vector3 in [Vector3(-8.39,-.68,-11.51),Vector3(-6.79,-.68,-13.12)]:
+		var fork := p+Vector3(.03,2.13,.13)
+		trunks.rod(p,fork,.156,WOOD,7,.091)
+		trunks.rod(fork,fork+Vector3(.16,1.6,.0),.089,WOOD,6,.037)
+		trunks.rod(fork,fork+Vector3(.71,1.21,-.18),.071,WOOD,6,.03)
+	_mirror(trunks.mesh())
 	_tower()
 	_parking_lot()
 	_vehicle()
