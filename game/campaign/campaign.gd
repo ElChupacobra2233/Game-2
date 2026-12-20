@@ -171,14 +171,34 @@ func _transition(which: int) -> void:
     _play_handover(which)
     checkpoint.emit()
 
-func _play_handover(which: int) -> void:
+func _handover_scenes(which: int) -> Array:
     # Kit's opening belongs to the physical tape. Every field transfer
     # starts on its own immutable clock edge, after the exchange stamps.
     if which<2 or which>chapter:
-        return
-    _clip(HANDOVER[which-1])
+        return []
+    var scenes := [HANDOVER[which-1]]
     if which==2 and state.relay_result=="lost":
-        _clip("c2_transfer_loss")
+        scenes.append("c2_transfer_loss")
+    return scenes
+
+func _play_handover(which: int) -> void:
+    for scene in _handover_scenes(which):
+        _clip(scene)
+
+func checkpoint_briefing() -> Array:
+    # Build only the incoming speech. Re-entering _transition would stamp
+    # a second handover and reset dispatch orders and assignments.
+    if chapter<2 or time!=TRANSITIONS[chapter-1]:
+        return []
+    var scenes := _handover_scenes(chapter)
+    if state.voice!=scenes.back():
+        return []
+    var rows := []
+    for scene in scenes:
+        for index in _clips[scene].size():
+            var clip: Dictionary = _clips[scene][index]
+            rows.append({"id":"%s_%d" % [scene,index], "speaker":clip.speaker, "text":clip.text})
+    return rows
 
 func _assign(unit: String, id: String, until: float) -> void:
     state.units[unit] = {"until": until, "place": _label(id), "case": id}
