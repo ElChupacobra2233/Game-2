@@ -882,7 +882,10 @@ func _heard(id:String) -> void:
 	director.window.heard(id)
 	if id in ["self_0","c5_lights_danger_2","c5_lights_danger_3","c5_lights_isolate_0"]:
 		shift.act("heard:"+id)
-	if shift.listens_for(id): shift.act("heard:"+id)
+	if shift.listens_for(id):
+		shift.act("heard:"+id)
+		# Caption skips can occur between clock updates.
+		_refresh_traffic()
 	if id=="motel_1":
 		shift.act("heard:motel_1")
 		if modal=="call": _refresh_panel()
@@ -1533,9 +1536,12 @@ func _prioritize_tapes(choices:Dictionary) -> Dictionary:
 	if choices.has("skip_request"): sorted.skip_request=choices.skip_request
 	return sorted
 
+func _refresh_traffic() -> void:
+	if modal in ["crt","units","pair","entry"] and not shift.history.is_empty() and console.last_log!=str(shift.history.back()):
+		console.add_traffic(shift.history,equipment_view=="crt")
+
 func _refresh_panel(force:bool=false) -> void:
-	if equipment_view=="crt" and not shift.history.is_empty() and console.last_log!=str(shift.history.back()):
-		console.add_traffic(shift.history)
+	_refresh_traffic()
 	if modal=="entry" and not director.entry.available(): modal="crt"
 	if modal=="entry":
 		var responses:Dictionary=director.entry.options()

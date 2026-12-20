@@ -925,9 +925,40 @@ func ridge_access(extended:bool) -> void:
     check(not game.shift._seen("oxygen_call") and "oxygen" not in game.shift.objective,
         "Lenora's earlier answer does not supply any dropped emergency detail")
 
-func archive_priority(extended:bool) -> void:
+func traffic_text() -> String:
+    return game.console.history_scroller.get_child(0).get_child(0).text
+
+func archive_traffic(extended:bool,glass:bool) -> void:
     var physical:bool=game.prefs.physical
-    game.prefs.physical=extended
+    game.prefs.physical=glass
+    game.begin({},extended)
+    var route=game.shift.get_script().new()
+    F.until(route,960.)
+    F.acts(route,["red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"])
+    F.until(route,1095.)
+    F.acts(route,["replay:bus","dial:3103","ridge_access","hangup"])
+    game.shift.restore(route.dump())
+    game.use("crt")
+    check((game.equipment_view=="crt")==glass,"Requested terminal style")
+    var old=game.console.first
+    game._panel_command("act|ridge_recording")
+    wait_for_sentence("ridge_access_1")
+    check("pipe walk" not in traffic_text(),"No route before the recovered sentence")
+    if extended:
+        game.dialogue.skip()
+    else:
+        for i in 80:
+            step(DT)
+            if game.shift._seen("pipe_walk"): break
+    check("pipe walk" in traffic_text() and traffic_text()==game.shift.history.back(),
+        "The log receives Lenora’s note on the same tick as the phone record")
+    check(is_same(old,game.console.first),"Refresh only the traffic column")
+    game._close()
+    game.prefs.physical=physical
+
+func archive_priority(extended:bool,glass:bool) -> void:
+    var physical:bool=game.prefs.physical
+    game.prefs.physical=glass
     game.begin({},extended)
     var route=game.shift.get_script().new()
     F.until(route,960.)
@@ -950,10 +981,14 @@ func archive_priority(extended:bool) -> void:
     step(DT)
     check(game.shift.ringing=="red" and game.console.first.get_meta("command")=="act|replay:medic" and
         not game.console.current_options.has("advance"),"A new call displaces the archived copy on the exact second")
+    check(traffic_text()==game.shift.history.back() and "MEDIC 3" in traffic_text(),
+        "Incoming call reaches the traffic column at the same instant")
     game._panel_command("act|replay:medic")
     wait_for_sentence("medic_blocked_0")
     check(game.shift.ringing=="" and game.shift.state.read.has("medic"),
         "Pick up the live report from the log during comparison")
+    check(traffic_text()==game.shift.history.back() and "00:12" in traffic_text(),
+        "The foot departure cutoff is visible upon picking up")
     game._close()
     game.prefs.physical=physical
 
@@ -1083,8 +1118,10 @@ func run() -> void:
     desk_departures(true)
     ridge_access(false)
     ridge_access(true)
-    archive_priority(false)
-    archive_priority(true)
+    for extended in [false,true]:
+        for glass in [false,true]:
+            archive_traffic(extended,glass)
+            archive_priority(extended,glass)
     field_departures()
     grange_call()
     relief_call()

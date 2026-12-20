@@ -103,12 +103,9 @@ func terminal(screen:String, history:Array, options:Dictionary, heading:String="
 	fill(p,Rect2(36,63,941,2),Color("528361"))
 	screen_text = label(p,screen,Rect2(35,74,448,236),18,GREEN,MONO)
 	screen_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	var rows := history.slice(maxi(0,history.size()-70))
-	rows.reverse()
 	var logs := scroll_stack(p,Rect2(36,334,425,135))
 	history_scroller=logs.get_parent()
-	for row in rows:
-		label(logs,str(row),Rect2(0,0,419,27),14,Color("7fc48a"),MONO,HORIZONTAL_ALIGNMENT_LEFT,true)
+	add_traffic(history,false)
 	choice_list(p,options,Rect2(485,81,493,327),"green",17,41)
 	button(p,"close","[ Exit ]",Rect2(820,429,156,41),"green",17,true)
 	for i in range(123):
@@ -202,7 +199,7 @@ func on_glass(screen:String,history:Array,options:Dictionary,heading:String="CAL
 	_phosphor("RECENT TRAFFIC",Rect2(271,357,300,26),15)
 	var list:=scroll_stack(self,Rect2(271,391,307,142),9)
 	history_scroller=list.get_parent()
-	add_traffic(history)
+	add_traffic(history,true)
 	choice_list(self,options,Rect2(597,116,413,417),"glass",17,42)
 	if actions.size()>0:
 		action_scroller=actions.front().get_parent().get_parent()
@@ -213,15 +210,17 @@ func on_glass(screen:String,history:Array,options:Dictionary,heading:String="CAL
 		fill(self,Rect2(263,60+i*4,753,1),Color(.08,.017,.001,.055))
 	focus_first()
 
-func add_traffic(history:Array) -> void:
+func add_traffic(history:Array,glass:bool) -> void:
 	if not is_instance_valid(history_scroller): return
 	last_log=str(history.back()) if not history.is_empty() else ""
 	var list:=history_scroller.get_child(0)
 	for child in list.get_children():
 		list.remove_child(child)
 		child.queue_free()
+	var row:=Rect2(0,0,292,24) if glass else Rect2(0,0,419,27)
+	var ink:=Color("eab778") if glass else Color("7fc48a")
 	for index in range(history.size()-1,maxi(history.size()-71,-1),-1):
-		label(list,str(history[index]),Rect2(0,0,292,24),15,Color("eab778"),MONO,HORIZONTAL_ALIGNMENT_LEFT,true)
+		label(list,str(history[index]),row,15 if glass else 14,ink,MONO,HORIZONTAL_ALIGNMENT_LEFT,true)
 
 func _process(dt:float) -> void:
 	if active in ["crt","units","pair"] and is_visible_in_tree() and is_instance_valid(history_scroller):
