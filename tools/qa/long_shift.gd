@@ -29,9 +29,15 @@ func elapsed() -> float:
 func log_event(event:String) -> void:
 	print("%7.2f   %s   %s" % [elapsed(),game.clock_text(),event])
 
+func watch_time() -> float:
+	# Convert the live game clock to the operator's schedule. A slow machine
+	# can drop simulation time on a long frame. Do not answer an unlit phone
+	# based on the OS clock. The wall timestamp remains in every log line.
+	return game.shift.time*.25 if game.shift.time<=960 else game.shift.time-720.
+
 func wait_until(t:float) -> void:
-	while elapsed()<t:
-		if elapsed()>1830:
+	while watch_time()<t:
+		if elapsed()>1970:
 			push_error("Exceeded time budget")
 			quit(3)
 			return
@@ -39,7 +45,10 @@ func wait_until(t:float) -> void:
 		if last_ring!=game.shift.ringing:
 			last_ring=game.shift.ringing
 			log_event("Ringing "+last_ring)
-			if last_ring=="red": events.append(game.shift.time)
+			if last_ring=="red":
+				events.append(game.shift.time)
+				var schedule:=[960.,1320.,1890.,2460.]
+				expect(events.size()<=4 and absf(schedule[events.size()-1]-game.shift.time)<.2,"Incoming timestamp")
 		if last_objective!=game.shift.objective:
 			last_objective=game.shift.objective
 			log_event("Task "+last_objective)

@@ -7,7 +7,7 @@ verify() {
   local name="$1" logfile=build/qa/"$1".log
   shift
   printf "%-26s" "$name"
-  if ! timeout 600 godot --headless --path game "$@" >"$logfile" 2>&1 || grep -Eq 'SCRIPT ERROR:|ERROR:|[Ll]eaked at exit|Missing station sound|No recorded take|Unknown station effect' "$logfile"; then
+  if ! timeout 600 "${GODOT:-godot}" --headless --path game "$@" >"$logfile" 2>&1 || grep -Eq 'SCRIPT ERROR:|ERROR:|[Ll]eaked at exit|Missing station sound|No recorded take|Unknown station effect' "$logfile"; then
     echo "FAIL"
     tail -36 "$logfile"
     exit 1
@@ -26,6 +26,8 @@ verify reference --fixed-fps 60 -s ../tools/qa/reference.gd
 verify guidance --fixed-fps 60 -s ../tools/qa/guidance.gd
 verify equipment --fixed-fps 60 -s ../tools/qa/equipment.gd
 verify terminal --fixed-fps 60 -s ../tools/qa/terminal.gd
+verify timecard --fixed-fps 60 -s ../tools/qa/claim_host.gd
+verify time_clock --fixed-fps 60 -s ../tools/station/payroll.gd
 verify line_echo --fixed-fps 60 -s ../tools/qa/pair.gd
 verify handset_echo --fixed-fps 60 -s ../tools/desk/echo_test.gd
 verify outros --fixed-fps 60 -s ../tools/qa/outros.gd
@@ -45,6 +47,10 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify full_cases -s res://tests/campaign_test.gd
   verify full_authoring -s res://tests/campaign_authoring.gd
   verify full_fairness -s res://tests/campaign_fairness.gd
+  verify claims -s res://tests/campaign_claim.gd
+  verify lamp_test -s res://tests/campaign_lamp.gd
+  verify tower_carrier --fixed-fps 60 -s ../tools/station/test_carrier.gd
+  verify receipts --fixed-fps 60 -s res://tests/campaign_ticket.gd
   verify full_replay -s res://tests/campaign_replay.gd
   verify documents --fixed-fps 60 -s ../tools/qa/files.gd
   verify deck --fixed-fps 60 -s ../tools/desk/dub_test.gd

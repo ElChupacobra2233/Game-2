@@ -44,12 +44,25 @@ def main():
         if not (stage/"game/campaign/campaign.gd").is_file():
             raise RuntimeError("Choose --edition demo for a revision before the extended shift.")
     print("Building",args.edition,rev,flush=True)
-    subprocess.run(["bash", "tools/qa/verify.sh"],cwd=stage,check=True)
+    # Each staged build owns its editor state and test saves. Only the
+    # installed engine templates are shared across archive runs.
+    settings = stage/"profile"
+    templates=Path(os.environ.get("XDG_DATA_HOME",Path.home()/".local"/"share"))/"godot"/"export_templates"
+    env = dict(os.environ,GODOT=args.engine)
+    for name in ("data","config","cache"):
+        path=settings/name
+        path.mkdir(parents=True,exist_ok=True)
+        env["XDG_"+name.upper()+"_HOME"]=str(path)
+    if templates.is_dir():
+        dest=settings/"data"/"godot"/"export_templates"
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        dest.symlink_to(templates.resolve(),target_is_directory=True)
+    subprocess.run(["bash", "tools/qa/verify.sh"],cwd=stage,env=env,check=True)
     target = stage/"build"
     def godot(*arguments,log):
         path = target/(log+".log")
         with path.open("wb") as f:
-            result=subprocess.run([args.engine,"--headless","--path","game",*arguments],cwd=stage,stdout=f,stderr=subprocess.STDOUT)
+            result=subprocess.run([args.engine,"--headless","--path","game",*arguments],cwd=stage,env=env,stdout=f,stderr=subprocess.STDOUT)
         output=path.read_text(errors="replace")
         if result.returncode or "ERROR:" in output or "Failed loading" in output:
             raise RuntimeError("Build failed in "+str(path)+"\n"+output[-3200:])
