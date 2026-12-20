@@ -25,6 +25,7 @@ func _run() -> void:
 	_spur()
 	_dam()
 	_grange()
+	_traffic()
 	_mast()
 	for index in [3,1,4,2,4]:
 		relay.tune(cam,index,{})
@@ -158,14 +159,14 @@ func _grange() -> void:
 	for bus in [false,true]:
 		for burned in [false,true]:
 			relay.sync({"flags":{"bus_at_grange":bus,"grange_burned":burned}})
-			for obj in scene.coach:
+			for obj in scene.coach.parts:
 				check(obj.visible==bus,"Bus and district markings disagree")
 			for obj in scene.intact:
 				check(obj.visible!=burned,"Intact and burned sash overlapped")
 			for obj in scene.burned:
 				check(obj.visible==burned,"Burnout or smoke on wrong route")
 
-	var coach: MeshInstance3D = scene.coach[1]
+	var coach: MeshInstance3D = scene.coach.parts[1]
 	var vehicle := coach.get_aabb()
 	check(absf(vehicle.position.y-.0015)<.01,"Bus wheels missed road surface")
 	check(coach.mesh.get_surface_count()==1,"School bus body fragmented into multiple draws")
@@ -222,3 +223,75 @@ func _mast() -> void:
 	scene.pulse(.0,true)
 	scene.pulse(1.27,true)
 	check(is_equal_approx(peak,scene.upper.material_override.emission_energy_multiplier),"Reduced beacon fluctuated")
+
+func _traffic() -> void:
+	for feed in [1,3]:
+		relay.tune(cam,feed,{})
+		var bus = relay._active.coach
+		var pickup: bool = feed == 1
+		var key := "spur" if pickup else "grange"
+		var previous := INF if pickup else -INF
+		for phase in [-1.,-.62,-.09,.0,.000001,.53,1.]:
+			var traffic := {}
+			traffic[key] = phase
+			relay.sync({"traffic":traffic})
+			var pos: Vector3 = bus.parts[1].position
+			check(bus.visible and bus.lamps.visible==(pickup or phase!=.0),"Wrong bus lights")
+			check(bus.parts[2].position==pos and bus.lamps.position==pos,
+					"School district livery or headlights detached")
+			check(bus.parts[0].position.is_equal_approx(bus._stand.origin+Vector3.UP*.044+pos),
+					"Bus moved without ground contact")
+			check(pos.x<previous if pickup and phase<=.0 else pos.x>previous,"Coach failed to turn back")
+			if pickup:
+				var water: ShaderMaterial = relay._active.water
+				check(is_equal_approx(water.get_shader_parameter("bus_x"),bus.DOCK.x+pos.x),
+						"Headlamp reflection lagged on the flooded apron")
+			previous = pos.x
+		relay.sync({"traffic":{},"flags":{"bus_at_grange":true}})
+		for part in bus.parts+[bus.lamps]:
+			check(not part.visible,"Ghost coach after dispatch")
+		if pickup:
+			check(relay._active.water.get_shader_parameter("bus_x")==-100.,"Ghost reflection")
+		# Jump directly to the target pose. Rendering a passage at 60 frames
+		# per second must give the exact same transform as a slow CCTV or load.
+		var traffic := {}
+		traffic[key] = .5
+		relay.sync({"traffic":traffic})
+		var goal: Transform3D = bus.parts[1].transform
+		relay.sync({})
+		for i in range(-720,361):
+			traffic[key] = i/720.
+			relay.sync({"traffic":traffic})
+		check(bus.parts[1].transform==goal,"Arrival or departure depends on simulated frame count")
+	if not ResourceLoader.exists("res://campaign/campaign.gd"):
+		return
+	var shift = load("res://campaign/campaign.gd").new()
+	shift._transition(2)
+	shift.state.flags.bus_saved = true
+	for t in [2507.99,2508.,2519.999,2520.,10440.,10452.,10452.01,
+			10728.,10740.,10785.,10797.,10797.01,11073.,11085.,12185.,12197.,12198.,2512.]:
+		shift.time = t
+		shift.state.orders.clear()
+		if t>=10440.:
+			shift.state.orders.rescue = {"id":"bus","at":10440.,"eta":10740.}
+		if t>=12185.:
+			shift.state.orders.roll = {"id":"bus","at":12185.,"eta":12365.}
+		shift._instruments()
+		var count := 0
+		for feed in [1,3]:
+			relay.tune(cam,feed,shift.state.merged({"time":t}))
+			var coach = relay._active.coach
+			var caption: String = shift.camera_caption(feed)
+			check(caption.contains("Bus 7")==coach.visible,"Caption and physical coach disagree")
+			if coach.visible:
+				count += 1
+				var action := "arriving" if coach.phase<.0 else ("leaving" if coach.phase>.0 else "outside")
+				check(caption.contains(action),"Wrong movement caption")
+			if feed==3:
+				check((coach.visible and coach.phase==.0)==shift.state.flags.bus_at_grange,
+						"Vehicle disagrees with dispatch roll")
+		check(count<=1,"Bus visible in two places")
+	shift.state.flags.bus_saved = false
+	shift._instruments()
+	relay.tune(cam,3,shift.state)
+	check(not relay._active.coach.visible,"A lost bus reached Grange Hall")

@@ -1,12 +1,11 @@
 extends "res://storm/relay/site.gd"
 ## East Bank evacuation shelter. The bus and damage are separate observations.
 
-const YELLOW := Color("e4a22e")
 const PLANK := Color("b6aa8b")
 const TREAD := Color("53504a")
 const CHAR := Color("231e18")
 const EAST := Vector3(3.68,4.84,-2.88)
-var coach: Array[MeshInstance3D] = []
+var coach := preload("res://storm/relay/coach.gd").new()
 var burned: Array[MeshInstance3D] = []
 var intact: Array[MeshInstance3D] = []
 var burn_light: OmniLight3D
@@ -19,7 +18,7 @@ func model() -> void:
 	_hall()
 	_porch()
 	_drive()
-	_school_bus()
+	coach.build(self,"grange")
 	_damage()
 	var bulb := Vector3(1.79,3.51,-1.26)
 	area_light(bulb,ORANGE,2.26,8.91)
@@ -119,20 +118,6 @@ func _drive() -> void:
 			for z in [-.79,0.,.79]:
 				site.cable(p+Vector3(.0,8.26,z),p+Vector3(18.76,8.26,z),.73,.029,INK,15)
 
-func _school_bus() -> void:
-	var b := preload("res://storm/relay/chassis.gd").new()
-	var tag := Batch.new()
-	var pose := Transform3D(Basis(Vector3.UP,-.052),Vector3(-4.592,-.03,4.07))
-	b.local = pose
-	tag.local = pose
-	b.school(YELLOW)
-	sign_id(tag,18,Vector3(3.755,2.892,0.),Vector2(1.512,.352),Basis(Vector3.UP,PI*.5))
-	sign_id(tag,19,Vector3(-.395,1.356,1.217),Vector2(2.673,.432))
-	sign_id(tag,20,Vector3(1.603,1.359,1.218),Vector2(1.028,.463))
-	coach.append(contact(pose.translated(Vector3.UP*.044),Vector2(11.89,4.621)))
-	coach.append(add(b.mesh(),"Route seven",wet))
-	coach.append(add(tag.mesh(),"District livery",letters))
-
 func _damage() -> void:
 	var before := Batch.new()
 	_window(before,EAST,Color("6b6547"))
@@ -159,8 +144,7 @@ func _damage() -> void:
 
 func conditions(state: Dictionary) -> void:
 	var flags: Dictionary = state.get("flags",{})
-	for item in coach:
-		item.visible = flags.get("bus_at_grange",false)
+	coach.sync(state)
 	var lost: bool = flags.get("grange_burned",false)
 	waiting.occupied(flags.get("grange_waiting",false),lost)
 	for item in intact:

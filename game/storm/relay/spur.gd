@@ -8,6 +8,7 @@ const IMPACT := 3410.
 const FRUIT := Color("a53f2a")
 const BOX := Color("b99b67")
 const PAINT := Color("407d79")
+var coach := preload("res://storm/relay/coach.gd").new()
 var train: MeshInstance3D
 var trailing: MeshInstance3D
 var debris: MeshInstance3D
@@ -37,6 +38,7 @@ func model() -> void:
 	area_light(Vector3(-1.46,6.72,-12.75),CYAN,3.49,12.92)
 	area_light(Vector3(4.93,4.251,-6.21),ORANGE,3.36,9.024)
 	channel_surface(key,ORANGE)
+	coach.build(self,"spur")
 
 func _yard() -> void:
 	site.box(Vector3(.0,-.361,-5.01),Vector3(53.,.254,38.),SAND)
@@ -75,6 +77,9 @@ func _yard() -> void:
 		site.cable(p,p+Vector3(19.,1.228,-5.84),.834,.029,INK,18)
 
 func _warehouse() -> void:
+	# The concrete service apron is a little higher than the plank crossing.
+	site.box(Vector3(11.602,.038,-3.171),Vector3(20.874,.282,3.503),METAL)
+	site.box(Vector3(11.609,.164,-1.42),Vector3(20.776,.049,.09),ROAD)
 	var front := Vector3(7.84,.0,-8.67)
 	site.box(front+Vector3(.0,2.66,-8.49),Vector3(11.94,5.68,16.98),SAND)
 	for k in range(44):
@@ -201,6 +206,7 @@ func _flatbed() -> void:
 	debris = add(spill.mesh(),"Scattered apples",wet)
 
 func conditions(state: Dictionary) -> void:
+	coach.sync(state)
 	var flags: Dictionary = state.get("flags",{})
 	var t := float(state.get("time",.0))
 	var result: String = state.get("results",{}).get("spur","")
