@@ -19,6 +19,11 @@ Extract an entire desktop archive and run `HighWaterHotline.exe` or `./HighWater
 | Inspect, lower viewpoint | Hold right click, Ctrl | LT, left stick press |
 | Turn around, flashlight | R, F | Right stick press, Y |
 | Log and notes | Tab | View |
+| Change notebook text size | Ctrl + minus or plus | LB or RB |
+| Erase digit, place call | Backspace, Enter | LB, RB |
+| Radio presets | 1–4 | LB or RB |
+| Change security camera | 1–3 | LB or RB |
+| Stop handover while pointing at deck | Backspace | RB |
 | Skip a line | Space | X |
 | Pause, settings | Esc or P | Menu |
 | Save, restore | F5, F9 | Pause menu |
