@@ -86,22 +86,31 @@ func run() -> void:
 			check(current(theme) == "", "Spoiled the warning")
 		else:
 			check(current(theme).begins_with("risk"), "Missing risk cue")
+			check(theme.volume_linear < .16, "Risk cue drowns out the room")
 		theme.stop()
 		mixer.sync(state)
 		score.tick(2.0, false)
 		check(current(theme) == "", "Sustained risk repeated")
 		state.danger = 0.2
+		score.tick(.4, true)
 		state.revisions += 1
 		mixer.sync(state)
 		score.tick(.8, false)
+		check(current(revision) == "", "Musical response on the edit")
+		score.tick(3., false)
 		if chapter == 5:
 			check(current(revision) == "", "Spoiled the knock")
 		else:
 			check(current(revision).begins_with("revision"), "Missing revision")
+			check(revision.volume_linear < .09, "Edit louder than the source")
 		revision.stop()
 		mixer.sync(state)
 		score.tick(.8, false)
 		check(current(revision) == "", "Duplicate revision")
+		state.revisions += 1
+		mixer.sync(state)
+		score.tick(5., false)
+		check(current(revision) == "", "Second intervention got a second accent")
 		score.tick(280., false)
 		if chapter == 5:
 			check(current(theme) == "", "Unwanted trace")

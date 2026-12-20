@@ -14,6 +14,7 @@ var _revision := 0
 var _pending := ""
 var _pending_delay := 0.0
 var _pending_revision := 0.0
+var _revision_wait := 0.0
 var _risk := false
 var _risk_wait := 0.0
 var _risk_until := 0.0
@@ -43,6 +44,7 @@ func reset() -> void:
 	_revision = 0
 	_pending = ""
 	_pending_revision = 0.0
+	_revision_wait = 0.0
 	_risk = false
 	_risk_wait = 0.0
 	_risk_until = 0.0
@@ -66,6 +68,7 @@ func sync(state: Dictionary) -> void:
 		_pending = "c%d" % chapter
 		_pending_delay = 12.0 if chapter == 5 else 2.6
 		_pending_revision = 0.0
+		_revision_wait = 0.0
 		_risk = false
 		_risk_until = 0.0
 		_risk_wait = 54.0
@@ -84,7 +87,7 @@ func sync(state: Dictionary) -> void:
 		return
 	if edits > _revision:
 		_revision = edits
-		_pending_revision = 8.0 if chapter != 5 else 0.0
+		_pending_revision = 8.0 if chapter != 5 and _revision_wait <= 0.0 else 0.0
 	var danger := float(state.get("danger", 0.0))
 	if danger >= 0.64 and not _risk:
 		_risk = true
@@ -113,6 +116,7 @@ func tick(delta: float, occupied: bool) -> void:
 		return
 	_quiet = 0.0 if occupied else _quiet + delta
 	_pending_revision = maxf(_pending_revision - delta, 0.0)
+	_revision_wait = maxf(_revision_wait - delta, 0.0)
 	_risk_wait = maxf(_risk_wait - delta, 0.0)
 	_risk_until = maxf(_risk_until - delta, 0.0)
 	_trace_wait = maxf(_trace_wait - delta, 0.0)
@@ -125,7 +129,7 @@ func tick(delta: float, occupied: bool) -> void:
 		if fade and _score.volume_linear < 0.002:
 			_score.stop()
 	if _accent.playing:
-		_accent.volume_linear = move_toward(_accent.volume_linear, 0.022 if occupied else 0.21, delta * 1.35)
+		_accent.volume_linear = move_toward(_accent.volume_linear, 0.008 if occupied else 0.084, delta * 1.35)
 	if occupied:
 		return
 	if _pending != "":
@@ -135,16 +139,21 @@ func tick(delta: float, occupied: bool) -> void:
 		return
 	if ending != "":
 		return
-	if _pending_revision > 0 and not _accent.playing and _quiet > 0.62:
+	if _score.playing or _accent.playing or _quiet < 3.5:
+		return
+	# The changed line is the evidence. Give edits and emergency cues room
+	# to pass without a musical confirmation after each intervention.
+	if _pending_revision > 0.:
 		_pending_revision = 0.0
-		_play(_accent, "revision%d" % (_revision % 3), 0.21)
-	if _score.playing or _accent.playing or _quiet < 3.0:
+		_revision_wait = 218.
+		_risk_until = 0.
+		_play(_accent, "revision%d" % (_revision % 3), 0.084)
 		return
 	if _risk_until > 0.0:
-		_risk_wait = 127.0
+		_risk_wait = 213.0
 		_risk_until = 0.0
 		_risk_index = (_risk_index + 1) % 3
-		_play(_score, "risk%d" % _risk_index, 0.218)
+		_play(_score, "risk%d" % _risk_index, 0.15)
 	elif _trace_wait <= 0.0 and chapter != 5 and _revision > 0 and _quiet >= 11.0:
 		_trace_index = (_trace_index + 2) % 5
-		_play(_score, "trace%d" % _trace_index, 0.145)
+		_play(_score, "trace%d" % _trace_index, 0.112)
