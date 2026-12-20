@@ -917,6 +917,13 @@
     },
     "choices": [
       {
+        "id": "test",
+        "via": "4170",
+        "label": "Ask how to compare the two callers",
+        "voice": "c4_ident_test",
+        "ask": true
+      },
+      {
         "id": "bag",
         "via": "4170",
         "label": "Ask what only her bag would show",
@@ -933,16 +940,23 @@
         ]
       },
       {
-        "id": "voices",
-        "via": "4170",
-        "label": "Compare both voices on tape",
-        "voice": "c4_ident_voices"
-      },
-      {
         "id": "song",
         "via": "4170",
-        "label": "Choose the girl who knows the song",
-        "voice": "c4_ident_song"
+        "label": "Does the song sound different?",
+        "voice": "c4_ident_song",
+        "ask": true
+      },
+      {
+        "id": "voices",
+        "via": "4170",
+        "label": "Maris • open the kitchen door",
+        "voice": "c4_ident_wait"
+      },
+      {
+        "id": "yard",
+        "via": "4170",
+        "label": "Maris • open the stockyard door",
+        "voice": "c4_ident_wait"
       }
     ],
     "lead": {"via": "4170", "after": ["c4_ident_danger_2"]},
@@ -1038,16 +1052,29 @@
     },
     "choices": [
       {
+        "id": "slicker",
+        "via": "4820",
+        "label": "Ask A what she’s wearing",
+        "voice": "c4_return_slicker",
+        "ask": true
+      },
+      {
         "id": "dress",
         "via": "4820",
-        "label": "Ask what she wore to the wedding",
+        "label": "Ask B what she’s wearing",
         "voice": "c4_return_dress",
         "ask": true
       },
       {
+        "id": "yellow",
+        "via": "4820",
+        "label": "Put caller A through to Dean",
+        "voice": "c4_return_yellow"
+      },
+      {
         "id": "deny",
         "via": "4820",
-        "label": "Reject the order • select HOLD at the desk",
+        "label": "Put caller B through to Dean",
         "voice": "c4_return_deny"
       },
       {
@@ -1056,12 +1083,6 @@
         "label": "Energize the local brake",
         "voice": "c4_return_brake",
         "eta": 90
-      },
-      {
-        "id": "yellow",
-        "via": "4820",
-        "label": "Honor the yellow raincoat order",
-        "voice": "c4_return_yellow"
       }
     ],
     "lead": {"via": "4820", "after": ["c4_return_danger_1"]},

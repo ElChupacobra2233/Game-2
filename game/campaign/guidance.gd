@@ -108,8 +108,10 @@ static func next_step(s,id: String) -> String:
             if s._flag("lamp_trace"):
                 return "Mari’s in the booth you traced. Reach 0188 or call Lyle."
         "ident":
-            if order=="voices":
+            if not s._test("patch:3:5",id) and (order in ["voices","yard"] or s._seen("asked:recorder")):
                 return "Maris is listening. Send the Grange line to the recorder."
+            if s.Evidence.can_compare(s):
+                return "Play both returns on 4170 or the CRT. Compare the pause after the taps."
             if not s._flag("wren_found"):
                 return "Ora didn’t find Wren. Ask Maris how to compare the two voices."
         "register":
@@ -122,6 +124,8 @@ static func next_step(s,id: String) -> String:
                 return "Order rejected. Set the spillway to HOLD by "+s._clock(s._deadline(id),true)+"."
             if order=="brake":
                 return "June needs mains power for the brake. Reset the hall breaker."
+            if s._seen("order:return:dress") or s._seen("order:return:slicker"):
+                return "Compare the two callers with June’s handover at the CRT."
         "lights":
             if not s._seen("lights_main") or (not s.state.power and not s._seen("lights_feeds")):
                 return s.book.lights.goal

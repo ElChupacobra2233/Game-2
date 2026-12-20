@@ -953,6 +953,11 @@ func _effect(id:String) -> void:
 
 func _speech_started(id:String,who:String,words:String) -> void:
 	if id=="window_warning_0" and hud.alert.text=="[ Open line ]": hud.alert_timer=0.
+	# Avoid printing the measured delay in the log before it is played.
+	if id in dialogue.PENCIL: return
+	_append_transcript(id,who,words)
+
+func _append_transcript(id:String,who:String,words:String) -> void:
 	if not in_game: return
 	items.log.append({"at":clock_text(),"who":"Sound" if who.is_empty() else shift.speaker_label(who),"words":words,"cue":id})
 	if items.log.size()>250: items.log.pop_front()
@@ -961,6 +966,9 @@ func _speech_started(id:String,who:String,words:String) -> void:
 func _heard(id:String) -> void:
 	director.window.heard(id)
 	shift.finish_take(id)
+	if id in dialogue.PENCIL:
+		var scene := id.left(id.rfind("_"))
+		_append_transcript(id,"",shift._clips[scene][0].text)
 	if id in ["self_0","c5_lights_danger_2","c5_lights_danger_3","c5_lights_isolate_0"]:
 		shift.act("heard:"+id)
 	if shift.listens_for(id):
@@ -1603,7 +1611,7 @@ func _prioritize_tapes(choices:Dictionary) -> Dictionary:
 			if choices.has(earlier) and not items.audited.has(versions[i]):
 				sorted[earlier]=choices[earlier]
 	if director.entry.data.stage in ["invited","armed","local"] and shift.ringing=="": sorted.entry=director.entry.brief()
-	for key in ["file_count","advance"]:
+	for key in ["file_count","sample:kitchen","sample:stockyard","june_handover","ruth_readback","advance"]:
 		if choices.has(key): sorted[key]=choices[key]
 	if full_shift and choices.has("mailbox"): sorted.mailbox=choices.mailbox
 	if full_shift and choices.has("followups"): sorted.followups=choices.followups
@@ -1803,7 +1811,7 @@ func _panel_command(id:String) -> void:
 				items.audited[shift.state.originals[arg.get_slice(":",1)][int(arg.get_slice(":",2))]]=true
 			if arg not in ["file","file_count","file:4","file_back","skip_request","skip_cancel"]:
 				dialogue.clear()
-			if arg in ["advance","skip_accept"]:
+			if arg in ["advance","skip_accept","ruth_readback"]:
 				_watch(arg)
 				_close()
 				return
@@ -1815,7 +1823,8 @@ func _panel_command(id:String) -> void:
 			elif shift.ending=="":
 				# Leave the cursor on the tape the operator just played.
 				# New records, priorities and page changes still rebuild the list.
-				_refresh_panel(modal!="crt")
+				# Leave the operator on the selected return between listens.
+				_refresh_panel(modal!="crt" and not arg.begins_with("sample:") and not arg.begins_with("order:return:"))
 	_sync()
 
 func _watch(command:String) -> void:

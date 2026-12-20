@@ -1,0 +1,175 @@
+extends SceneTree
+## Public commands for the two doors, the order at Hydro and the last name.
+const Campaign = preload("res://campaign/campaign.gd")
+const F = preload("res://tests/campaign_fixture.gd")
+const Dialogue = preload("res://dialogue.gd")
+var s := Campaign.new()
+var calls := []
+var checks := 0
+var failed := 0
+var opening := {}
+
+func check(ok:bool, note:String) -> void:
+    checks+=1
+    if not ok:
+        failed+=1
+        push_error(note)
+
+func reload_run() -> void:
+    var data := s.dump()
+    var previous := [s.screen,s.objective,s.options("call"),s.options("crt")]
+    s.restore(bytes_to_var(var_to_bytes(data)))
+    check(data==s.dump() and previous==[s.screen,s.objective,s.options("call"),s.options("crt")],
+        "Preserve comparisons, choices and active deadline at "+s._clock(s.time,true))
+
+func _initialize() -> void:
+    s.line.connect(func(id,_who,_body): calls.append(id))
+    F.opening(s)
+    opening=s.dump()
+    test_grange()
+    test_hydro()
+    test_book()
+    print("Two callers, two orders and the last name • %d checks • %d failures"%[checks,failed])
+    quit(int(failed>0))
+
+func test_grange() -> void:
+    s.restore(opening)
+    F.route(s,"ident",{"wren":[],"carbon":[]})
+    F.receive(s)
+    s.act("dial:4170")
+    var start:=s.dump()
+    var first:=s.options("call")
+    check(not first.has("order:ident:ear"),"No secondhand witness when Ora was absent")
+    check("kitchen" in first["order:ident:voices"] and "stockyard" in first["order:ident:yard"],"Both doors available before listening")
+    s.act("order:ident:song")
+    check(not s.state.orders.has("ident") and s.state.voice=="c4_ident_song","Asking about the song makes no selection")
+    s.act("order:ident:test")
+    check(s.state.voice=="c4_ident_voices" and not s.options("call").has("sample:kitchen"),"Explain the recorder before it is wired")
+    F.acts(s,["hangup","patch:3:5","dial:4170","order:ident:test"])
+    check(s.state.voice=="c4_ident_test" and not s._solved("ident"),"Same pencil, no automatic choice")
+    var test:=s.dump()
+    for src in ["kitchen","stockyard"]:
+        s.restore(test)
+        var other: String="stockyard" if src=="kitchen" else "kitchen"
+        var cue:String="c4_ident_"+src+"_0"
+        var second:String="c4_ident_"+other+"_0"
+        var delay: String="%.2f"%Dialogue.PENCIL[cue]
+        var later: String="%.2f"%Dialogue.PENCIL[second]
+        check(delay!=later and delay+" s" in s._clips["c4_ident_"+src][0].text,"Delay agrees with sound caption")
+        check("sample:"+src in s.options("call"),"Live return from "+src)
+        s.act("sample:"+src)
+        check(calls.back()==cue and s.listens_for(cue),"Play "+cue)
+        check(delay not in s.screen and later not in s.screen,"No result on selection")
+        reload_run()
+        s.act("heard:"+cue)
+        check(delay in s.screen and later not in s.screen,"Only delivered time on the log")
+        s.act("hangup")
+        reload_run()
+        check("sample:"+other in s.options("crt"),"Replay other return at the terminal")
+        s.act("sample:"+other)
+        check(calls.back()==second,"Other recorded line")
+        s.act("heard:"+second)
+        var copy:=s.history.duplicate()
+        F.acts(s,["sample:"+src,"heard:"+cue])
+        check(copy==s.history and delay in s.screen and later in s.screen,"Compare both without duplicates")
+        check(not s._solved("ident") and s.screen.split("\n").size()<=9,"Recorder alone cannot identify her")
+        F.acts(s,["dial:4170","order:ident:yard"])
+        check(not s._solved("ident") and s.state.voice=="c4_ident_wait","Opening the later door leaves the handoff unresolved")
+        s.act("order:ident:voices")
+        check(s._solved("ident") and s.state.voice=="c4_ident_wait","Kitchen response arrives first")
+        s.act("hangup")
+        F.until(s,s.book.register.at)
+        F.receive(s)
+        check(s._grange_recording() and "GRANGE" in s.objective,"Protect Grange on the Exhibit C overlap")
+        reload_run()
+        var cross:=s.dump()
+        s.act("patch:6:5")
+        check(not s._solved("ident") and not s.options("crt").has("sample:kitchen"),"TAPE cannot record two sources")
+        var blocked:=calls.size()
+        s.act("sample:kitchen")
+        check(calls.size()==blocked,"No phantom return on an unplugged line")
+        s.restore(cross)
+        F.until(s,s._deadline("ident"))
+        check(s._flag("child_home") and not "sample:"+src in s.options("crt"),"Close live test at 02:16")
+        F.acts(s,["inquest","patch:6:5"])
+        check(s._solved("register"),"Time left to recover Exhibit C")
+    s.restore(start)
+    F.acts(s,["order:ident:voices","hangup","patch:3:5"])
+    check(s._solved("ident") and not s._seen("order:ident:test"),"Prior knowledge still works")
+    s.restore(opening)
+    F.route(s,"ident")
+    F.respond(s,"ident",["ear"])
+    check(s._solved("ident") and s.state.patch[2]!=5,"Ora identifies the repaired ear without occupying the recorder")
+
+func test_hydro() -> void:
+    s.restore(opening)
+    F.route(s,"return")
+    F.receive(s)
+    var start:=s.dump()
+    var at:=s.time
+    for first in ["slicker","dress"]:
+        s.restore(start)
+        var other: String="dress" if first=="slicker" else "slicker"
+        s.act("dial:4820")
+        var menu:String=str(s.options("call").values())
+        check("blue" not in menu and "yellow" not in menu and "Reject" not in menu,"Menu gives away neither answer")
+        for code in [first,other]:
+            s.act("order:return:"+code)
+            var cue:String="c4_return_"+code+"_0"
+            check(calls.back()==cue and not s._seen("heard:"+cue),"No evidence from choosing the question")
+            s.act("heard:"+cue)
+            reload_run()
+        check("SLICKER" in s.screen and "BLUE DRESS" in s.screen,"Both later claims on the board")
+        F.acts(s,["hangup","june_handover"])
+        check("c2_transfer_3" in calls and "june_handover" in s.options("crt"),"June can repeat the original credential")
+        s.act("heard:c2_transfer_3")
+        var count:=s.history.size()
+        F.acts(s,["june_handover","heard:c2_transfer_3"])
+        check(s.history.size()==count and "blue dress" in str(s.history),"Wedding detail recorded only once")
+        check(not s.state.orders.has("return") and s.time==at and s.state.panel.gate==2,"Interviews neither touch the selector nor jump the clock")
+        F.acts(s,["telemetry:0","dial:4820","order:return:yellow","hangup"])
+        check(not s._solved("return"),"Caller A cannot verify the order")
+        check(F.command(s,"return","deny") and s._solved("return"),"B plus the physical hold")
+        F.until(s,s._deadline("return"))
+        check(s._flag("latch_held"),"Dean clear")
+    s.restore(start)
+    check(F.command(s,"return","brake") and s._solved("return"),"Local brake remains a separate timed intervention")
+
+func test_book() -> void:
+    s.restore(opening)
+    # DAM carries the warning so neither of the last two cords is occupied.
+    F.route(s,"warning")
+    F.respond(s,"warning",["patch:1:3","on","patch:5:5","patch:6:6"])
+    F.until(s,s.book.last.at)
+    var prepared:=s.dump()
+    check(s.state.records.last=="c6_last_safe","Pre-positioned county route")
+    calls.clear()
+    F.until(s,s.FINISH)
+    check(s.ending_id=="long_book" and s.state.casualties==0 and not s.state.read.has("last"),"Prepared absence protects the valley")
+    check("c6_end_unattended_1" in calls and "second witness" in s.ending,"Ruth hears no reply")
+    var unattended:String=s.ending
+    s.restore(prepared)
+    s.act("red")
+    s.act("hangup")
+    s.act("ruth_readback")
+    check(s.ending=="" and not s._seen("ruth:readback"),"No premature readback")
+    F.until(s,s._deadline("warning"))
+    check(not s.options("crt").has("ruth_readback"),"A pickup is not a completed comparison")
+    s.act("replay:last")
+    s.finish_take("c6_last_safe_2")
+    check("ruth_readback" in s.options("crt") and "advance" in s.options("crt"),"Listen, then choose to answer or file")
+    reload_run()
+    var heard:=s.dump()
+    calls.clear()
+    s.act("advance")
+    check(s.ending_id=="long_book" and s.ending!=unattended and calls==["c6_end_long_book_0"],"A listener may leave the question open")
+    s.restore(heard)
+    calls.clear()
+    s.act("ruth_readback")
+    check(s.ending_id=="long_book" and s.time==s.FINISH and "Tomás Ríos" in s.ending,"The name reaches the carbon")
+    check(calls==["c6_end_long_book_0","c6_readback_0"],"Ruth asks before the operator speaks")
+    check(s.state.casualties==0,"No survival tax for personal participation")
+    s.restore(heard)
+    s.act("unplug:5")
+    s.act("ruth_readback")
+    check(s.ending_id=="" and not "ruth_readback" in s.options("crt"),"Stale choice cannot sign a disconnected record")

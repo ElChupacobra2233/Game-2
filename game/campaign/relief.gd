@@ -37,6 +37,20 @@ static func verdict(s) -> String:
         return "county_line" if s._flag("dispatch_proof") else "relief"
     return "lost_station"
 
+# This choice concerns the person on the other end. The casualty and
+# circuit ruling is exactly the same if a prepared operator walks away.
+static func can_read_back(s) -> bool:
+    return "last" in s.state.active and s.state.results.has("warning") and (
+        s._seen("listened:last:c6_last_safe") and verdict(s)=="long_book")
+
+static func attendance(s) -> String:
+    if s._seen("ruth:readback"):
+        return "readback"
+    for take in s.state.originals.get("last",[]):
+        if s._seen("listened:last:"+take):
+            return "listened"
+    return "unattended"
+
 static func wiring(s) -> String:
     var lines := PackedStringArray()
     for idx in [4,5]:
@@ -76,6 +90,8 @@ static func dispatch_hint(s) -> String:
             return "Two records needed. Check the old register and relief test, or call 5036."
         return "Choose which voice to record. Read Relief or call Lyle on 5036 before 03:32."
     var projected := verdict(s)
+    if can_read_back(s):
+        return "The county copy is ready. Stay on the CRT to read a name back, or file it as it stands."
     if projected=="low_count":
         return "The valley roll is still short. You can choose which voice goes on tape at 03:32."
     if s.state.door_reply=="open" and not s._flag("dispatch_proof"):

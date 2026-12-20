@@ -36,6 +36,7 @@ func _initialize() -> void:
     _sweep(true)
     _sweep(false)
     _special()
+    _evidence()
     _personal()
     _cassette()
     for scene in catalog:
@@ -376,6 +377,31 @@ func _special() -> void:
             s.act("hangup")
         F.until(s,13125)
         s.act("replay:last")
+
+func _evidence() -> void:
+    s.restore(blank)
+    F.opening(s)
+    var data:Dictionary=s.dump()
+    F.route(s,"ident",{"wren":[]})
+    F.receive(s)
+    F.acts(s,["patch:3:5","dial:4170","order:ident:test"])
+    _menu("call")
+    s.act("hangup")
+    _menu("crt")
+    F.route(s,"return")
+    F.receive(s)
+    F.command(s,"return","slicker")
+    _menu("crt")
+    s.restore(data)
+    F.route(s,"warning")
+    F.respond(s,"warning",["patch:1:3","on","patch:5:5","patch:6:6"])
+    F.until(s,s._deadline("warning"))
+    var last:Dictionary=s.dump()
+    F.until(s,s.FINISH)
+    s.restore(last)
+    s.act("replay:last")
+    s.finish_take("c6_last_safe_2")
+    _menu("crt")
 
 func _personal() -> void:
     # Help Ora and Quinn without building familiarity in the handover.

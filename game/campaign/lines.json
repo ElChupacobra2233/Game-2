@@ -1398,6 +1398,35 @@
       "text": "Run the Grange to your recorder. One of the girls is waiting for the other to start."
     }
   ],
+  "c4_ident_test": [
+    {
+      "speaker": "Maris",
+      "text": "I’ll tap my pencil twice. Both lines, at the same time. Listen for her to come in."
+    }
+  ],
+  "c4_ident_kitchen": [
+    {
+      "speaker": "",
+      "cue": "crying",
+      "channel": "phone",
+      "text": "[Kitchen • Two taps. 0.25 s. A breath, a sob, one hummed note.]"
+    }
+  ],
+  "c4_ident_stockyard": [
+    {
+      "speaker": "",
+      "cue": "crying",
+      "channel": "phone",
+      "text": "[Stockyard • Two taps. 1.15 s. A breath, a sob, one hummed note.]"
+    }
+  ],
+  "c4_ident_wait": [
+    {
+      "speaker": "Maris",
+      "text": "All right. I’ve got my hand on the bolt. Keep the tape running till I get her inside.",
+      "delivery": "whisper"
+    }
+  ],
   "c4_ident_song": [
     {
       "speaker": "Maris",
@@ -1525,12 +1554,12 @@
     },
     {
       "speaker": "June",
-      "text": "I didn’t call you. She said what about my yellow raincoat?",
+      "text": "I was on the deck. I heard my own voice come over the speaker.",
       "delivery": "panic"
     },
     {
       "speaker": "June",
-      "text": "I don’t own a yellow raincoat!",
+      "text": "Which call did you put through?",
       "delivery": "panic"
     }
   ],
@@ -1550,6 +1579,13 @@
     {
       "speaker": "June",
       "text": "I’m at the panel with my shoes under my arm. Somebody’s signed my name to a south release."
+    }
+  ],
+  "c4_return_slicker": [
+    {
+      "speaker": "June",
+      "text": "Yellow slicker. I’ve got the hood up. Can you hear me all right?",
+      "channel": "phone"
     }
   ],
   "c4_return_dress": [
@@ -1573,7 +1609,7 @@
   "c4_return_yellow": [
     {
       "speaker": "June",
-      "text": "Listen to me. I wouldn’t have worn a raincoat to my sister’s wedding!"
+      "text": "That’s my name all right. It even sounds like me."
     }
   ],
   "c4_return_report": [
@@ -2319,10 +2355,29 @@
       "delivery": "whisper"
     }
   ],
+  "c6_end_unattended": [
+    {
+      "speaker": "Ruth",
+      "text": "I’ll spell it again.",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Ruth",
+      "text": "Are you still there?",
+      "delivery": "whisper"
+    }
+  ],
+  "c6_readback": [
+    {
+      "speaker": "You",
+      "text": "Tomás Ríos. I’ve got him on both copies.",
+      "delivery": "tired"
+    }
+  ],
   "c6_end_long_book": [
     {
       "speaker": "Ruth",
-      "text": "Could you read that last one back to me? I want to be sure I’ve got it right.",
+      "text": "The one he made me spell twice. Could you read it back to me?",
       "delivery": "relief"
     }
   ],

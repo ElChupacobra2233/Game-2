@@ -88,6 +88,9 @@ func begin(game) -> void:
 	kind = game.shift.ending_id
 	if kind=="relief" and game.full_shift: kind="late_relief"
 	cuts = CUTS.get(kind,CUTS.lost_station)
+	if kind=="long_book" and game.shift.Relief.attendance(game.shift)=="unattended":
+		# Same rescued names. Stay on the cradle after Ruth tries again.
+		cuts = [["form",5.4],["photo",2.3],["phone",3.8]]
 	duration = 0
 	for cut in cuts: duration+=cut[1]
 	played.clear()

@@ -6,6 +6,7 @@ signal chapter_changed(index: int, title: String)
 const LampTest := preload("res://campaign/lamp_test.gd")
 const Claim := preload("res://campaign/claim.gd")
 const Guidance := preload("res://campaign/guidance.gd")
+const Evidence := preload("res://campaign/evidence.gd")
 const Relief := preload("res://campaign/relief.gd")
 const CASES := "res://campaign/cases.json"
 const VOICES := "res://campaign/lines.json"
@@ -1078,6 +1079,8 @@ func _screen() -> String:
             rows.append("CLAIM 582   COAT OR DRAWER")
     elif _grange_recording() and state.read.has("register") and rows.size()<9:
         rows.append("GRANGE > TAPE THRU " + _clock(_deadline("ident"),true))
+    elif not Evidence.reading(self).is_empty() and rows.size()<9:
+        rows.append(Evidence.reading(self))
     elif not prompt.is_empty() and rows.size() < 9:
         rows.append("CHECK ON  %s  /  %s" % [prompt.bond.to_upper(), prompt.via])
     return "\n".join(rows)
@@ -1128,6 +1131,13 @@ func _crt_options() -> Dictionary:
                 summary = "%s  %s  %s" % [_clock(item.time,true),item.number,CONTACTS.get(item.number,"LOCAL")]
             menu["mail:" + key] = "%-31s %4s" % [summary,status]
         return menu
+    if Relief.can_read_back(self):
+        menu["ruth_readback"] = "Read a name back to Ruth at 03:32"
+    if Evidence.can_compare(self):
+        menu.merge(Evidence.SAMPLES)
+    if "return" in state.active and (_seen("order:return:dress") or _seen("order:return:slicker")):
+        menu["june_handover"] = ("00:27:30  /  Replay June’s wedding detail" if _seen("heard:c2_transfer_3") else
+            "00:27:30  /  June Han’s handover")
     if _ready_to_wait():
         menu["advance"] = _wait_label()
     else:
@@ -1254,9 +1264,16 @@ func _holding_siren() -> bool:
 
 func _offers(via: String) -> Dictionary:
     var menu := {}
+    var comparing := via=="4170" and Evidence.can_compare(self)
+    if comparing:
+        menu.merge(Evidence.SAMPLES)
     for id in state.active:
         var prior: Dictionary = state.orders.get(id, {})
-        for route in book[id].choices:
+        var choices: Array = book[id].choices
+        if id=="ident" and comparing:
+            # The two returns and both decisions fit together on a handset.
+            choices = choices.filter(func(c):return c.id in ["voices","yard"]) + choices.filter(func(c):return c.id not in ["voices","yard"])
+        for route in choices:
             if route.via != via or not _all(route.get("needs", []),id):
                 continue
             var ask: bool = route.get("ask", false)
@@ -1266,7 +1283,9 @@ func _offers(via: String) -> Dictionary:
             if not ask and (prior.get("id") == route.id or (prior.has("unit") and not recall) or _solved(id)):
                 continue
             var label: String = route.label
-            if id=="register" and route.id=="file" and _grange_recording():
+            if id=="ident" and route.id=="test" and _test("patch:3:5",id):
+                label = "Ask Maris to tap on both lines"
+            elif id=="register" and route.id=="file" and _grange_recording():
                 label = "Ask about the recorder after " + _clock(_deadline("ident"),true)
             elif id=="last" and route.id in ["live","sacrifice"] and _holding_siren():
                 # The desk may request instructions without waiting. Preserve
@@ -1465,6 +1484,10 @@ func _place_order(code: String) -> void:
     for route in book[id].choices:
         if route.id != parts[2]:
             continue
+        if code=="order:ident:test" and not _test("patch:3:5",id):
+            _mark("asked:recorder")
+            _clip("c4_ident_voices")
+            return
         if route.get("ask", false) or _yard_blocked(id,route):
             _mark(code)
             _clip("c4_wait_register" if code=="order:register:file" and _grange_recording() else route.voice)
@@ -1596,13 +1619,16 @@ func _review(code: String) -> void:
             _clip(state.voice_log[id])
 
 func listens_for(clip:String) -> bool:
-    return _mail_ends.has(clip) or _leads.has(clip) or super.listens_for(clip)
+    return Evidence.NOTES.has(clip) or _mail_ends.has(clip) or _leads.has(clip) or super.listens_for(clip)
 
 func act(id: String) -> void:
     if ending != "":
         return
     if id.begins_with("heard:"):
         var clip := id.trim_prefix("heard:")
+        if Evidence.NOTES.has(clip):
+            Evidence.heard(self,clip)
+            return
         if _mail_ends.has(clip):
             _heard_message(clip)
             return
@@ -1660,6 +1686,11 @@ func act(id: String) -> void:
         state.skip = false
     if id.begins_with("order:"):
         _place_order(id)
+    elif id.begins_with("sample:"):
+        Evidence.sample(self,id)
+    elif id=="june_handover" and _crt_options().has(id):
+        _mark("hydro:compare")
+        _play_handover(2)
     elif id.begins_with("dub:"):
         _cassette(id.trim_prefix("dub:"))
     elif id.begins_with("personal:"):
@@ -1733,6 +1764,11 @@ func act(id: String) -> void:
                 _reevaluate()
             "skip_request":
                 state.skip = true
+            "ruth_readback":
+                if Relief.can_read_back(self) and _crt_options().has(id):
+                    _mark("ruth:readback")
+                    _choice(id,"Stay on the line with Ruth until the final stamp.")
+                    _standby()
             "advance", "skip_accept":
                 if id == "skip_accept" or _ready_to_wait():
                     _standby()
@@ -1768,12 +1804,24 @@ func _finish() -> void:
     var take := "c6_end_" + outcome
     if _clips.has(take):
         _clip(take)
+    if outcome=="long_book":
+        match Relief.attendance(self):
+            "readback": _clip("c6_readback")
+            "unattended": _clip("c6_end_unattended")
     _refresh()
 
 func _ending_text(id: String) -> String:
     match id:
         "long_book":
-            return "THE LONG BOOK\n\nThe inquest acquires a new page. Six men from Fir Bend, each in his own hand.\nOne has written his name twice.\nWren asks if she can borrow your pencil."
+            var page := "THE LONG BOOK\n\nThe inquest acquires a new page. Six men from Fir Bend, each in his own hand.\n"
+            if Relief.attendance(self)=="unattended":
+                return page + "Ruth waits for a voice to confirm the spelling.\nOn the line for the second witness she writes the time."
+            if _seen("ruth:readback"):
+                page += "Tomás Ríos. The accent comes through on the carbon.\n"
+            else:
+                page += "One has written his name twice.\n"
+            return page + ("Wren asks if she can borrow your pencil." if _flag("child_home") else
+                "Maris has left both doors open.")
         "staffed":
             return "NIGHT RELIEF\n\nThe valley gets a dial tone. All the old calls are on tape.\nKit finds your shoes under the desk.\nWhen he calls to tell your family, you answer."
         "chorus":
