@@ -123,5 +123,27 @@ func run() -> void:
 	for i in 25:
 		desk._process(1./60.)
 	verify(beige.rest.is_equal_approx(beige.handset.transform),"Earlier save resets echo")
+	var seated: Transform3D = red.handset.transform
+	desk.sync({"lift_red":.5})
+	desk._process(.01)
+	verify(is_equal_approx(red.handset.position.y-seated.origin.y,.06),"Red rises half distance on cue")
+	desk.sync({"lift_red":1.2})
+	desk._process(.01)
+	await physics_frame
+	await physics_frame
+	verify(is_equal_approx(red.handset.position.y-seated.origin.y,.12),"Red rise limited to 120 mm")
+	verify(red.handset.basis.x.y<0.,"Cord end droops")
+	verify(red.cord.visible and not red.lead.visible and red.lift==0.,"Rising handset stays at desk")
+	var offset: Vector3 = red.handset.transform*red.plug-seated*red.plug
+	verify(offset.is_equal_approx(desk._suspension.get_shader_parameter("pull")),"Cord plug follows raised red receiver")
+	verify(ray(origin,red.handset.global_position)=="red","Raised handset is directly usable")
+	desk.sync({"receiver":"red"})
+	desk._process(.001)
+	verify(red.handset.position.y>seated.origin.y+.11,"Manual pickup takes off from the raised position")
+	desk._process(.55)
+	verify(red.lift==1. and red.lead.visible and desk._red_grip.collision_layer==0,"Manual pickup supersedes red cue")
+	desk.sync({})
+	desk._process(.55)
+	verify(red.handset.transform.is_equal_approx(seated) and red.cord.material_override==null,"Red cue clears fully across saves")
 	print("Desk checks: %d, failures: %d" % [checks,errors])
 	quit(1 if errors else 0)

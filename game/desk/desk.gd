@@ -59,6 +59,10 @@ var _running := 1.0
 var _open := false
 var _hand := ""
 var _ring := ""
+var _lift_red := 0.
+var _elevation := 0.
+var _suspension := ShaderMaterial.new()
+var _red_grip: StaticBody3D
 var _initialized := false
 var _elapsed := 0.0
 var _swing := 0.0
@@ -77,6 +81,10 @@ func _ready() -> void:
 	_drawer = _model.get_node("RightDrawer0")
 	_lights()
 	_collision()
+	_red_grip = _hit(Vector3.ZERO,Vector3(.264,.091,.074),"red")
+	_red_grip.collision_layer = 0
+	_suspension.shader = preload("res://desk/raised_cord.gdshader")
+	_suspension.set_shader_parameter("finish",WEAR)
 	_phone("Red",1.0)
 	_phone("Beige",-1.0)
 	add_child(_dialer)
@@ -227,6 +235,7 @@ func sync(state: Dictionary) -> void:
 		_missing = missing
 		_mats.Photo.albedo_texture = LATE_PHOTO if missing else PHOTO
 	_afterimage = state.get("afterimage",false)
+	_lift_red = clampf(float(state.get("lift_red",0.)),0.,1.)
 	var mains: bool = state.get("power",true)
 	var lamp: bool = mains and state.get("lamp",true)
 	if not _initialized or mains != _power or lamp != _lamp:
@@ -308,6 +317,30 @@ func _update_instruments(delta: float) -> void:
 		for spindle in _reels:
 			spindle.basis = Basis(TAPE_AXIS.normalized(),_reel_clock)
 
+func _raised_red(p: Dictionary, picked: bool) -> Transform3D:
+	# Retain the takeoff height during a pickup even if the story resets the cue.
+	var rest: Transform3D = p.rest
+	if not picked:
+		_elevation = _lift_red
+	elif p.lift>=1.:
+		_elevation = 0.
+	var active := not picked and _elevation>0.
+	_red_grip.collision_layer = int(active)
+	if _elevation<=0.:
+		if p.cord.material_override:
+			p.cord.material_override = null
+		return rest
+	var axis := Basis(Vector3.UP,-.244)
+	var tilt := Basis(axis.z,-.214*_elevation)*Basis(axis.x,.095*_elevation)
+	rest.basis = tilt*Basis(Vector3.UP,.081*_elevation)
+	rest.origin += Vector3(.004,.120,-.008)*_elevation
+	if active:
+		_red_grip.transform = p.body.transform*rest*Transform3D(axis,Vector3.ZERO)
+		if not p.cord.material_override:
+			p.cord.material_override = _suspension
+		_suspension.set_shader_parameter("pull",rest*p.plug-p.rest*p.plug+p.body.position-p.home)
+	return rest
+
 func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) -> void:
 	var buzz := false
 	if ringing:
@@ -336,6 +369,8 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 	elif not picked and p.lift <= 0.:
 		p.skew = minf(1.,p.skew+delta*.34)
 	var rest: Transform3D = p.rest
+	if p.side>0. and (_lift_red>0. or _elevation>0. or _red_grip.collision_layer!=0):
+		rest = _raised_red(p,picked)
 	if p.skew > 0.:
 		var ease := smoothstep(0.,1.,p.skew)
 		rest.basis = Basis(Vector3.UP,-.296*ease) * Basis(Vector3.BACK,.147*ease)

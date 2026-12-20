@@ -52,6 +52,9 @@ func _run() -> void:
 	await capture("red",Vector3(.36,1.256,.72),Vector3(.484,.864,.245),37.)
 	await capture("beige",Vector3(-.45,1.432,.84),Vector3(-.695,.832,.147),48.)
 	await capture("crt",Vector3(-.092,1.245,.817),Vector3(.021,1.077,-.11),35.)
+	desk.sync({"lift_red":1.})
+	desk._process(.033)
+	await capture("raised",Vector3(.104,1.169,.986),Vector3(.54,.941,.248),34.)
 	desk.sync({"receiver":"red","drawer":true})
 	for j in 6:
 		desk._process(.09)
