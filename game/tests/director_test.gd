@@ -101,7 +101,19 @@ func run() -> void:
 	check(not waiting.memory.has("punched"),"Allow nine seconds away")
 	waiting.frame(.1,story,player,items,"",false,true)
 	check(waiting.at_clock==.0,"A pause resets unattended time")
-	waiting.frame(9.1,story,player,items,"",false)
-	check(waiting.memory.has("punched") and waiting.memory.hold>9.,"Silent punch is independent of audio cooldown")
+	waiting.frame(9.1,story,player,items,"",false,false,true)
+	check(waiting.memory.has("punched") and waiting.memory.hold>9.,"Physical stamp is independent of audio cooldown")
+	check(waiting.quiet==.0,"The power-cut hush does not count toward the next sound")
+	story.state.campaign=true
+	story.state.coat={"stage":"floor"}
+	for hushed in [false,true]:
+		var hall:=preload("res://director.gd").new()
+		hall.sound.connect(func(id): fired.append(id))
+		fired.clear()
+		hall.frame(.1,story,player,items,"",false,false,hushed)
+		check(hall.memory.has("returned"),"Paper arrives on time even in silence")
+		check(fired==([] if hushed else ["slip"]),"A slide is audible only in a quiet room")
+		hall.frame(.1,story,player,items,"",false)
+		check(fired.size()==(0 if hushed else 1),"No late or duplicate slide")
 	print("Director ",total," checks, ",failed," failures")
 	quit(int(failed>0))

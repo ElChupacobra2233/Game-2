@@ -71,24 +71,25 @@ func _drawer_hidden(camera:Camera3D,archived:bool)->bool:
 		if plane.distance_to(center)>plane.normal.abs().dot(extent): return true
 	return false
 
-func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool,occupied:=false) -> void:
+func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool,occupied:=false,muted:=false) -> void:
 	routine.sample(dt,player.camera,modal,player.oriented)
 	memory.hold=maxf(0.,memory.hold-dt)
 	var other:=window.active() or window.armed()
 	var viewing:=routine.showing()
-	var space:bool=not occupied and not viewing and not other and memory.hold<=0. and echo<0.
+	var space:bool=not occupied and not muted and not viewing and not other and memory.hold<=0. and echo<0.
 	pair.frame(dt,shift,modal=="" and items.receiver=="" and space,modal=="pair",speech)
 	if other:
+		at_clock=0.
 		quiet=0.
 		still=0.
 		echo=-1.
 		return
 	var free:bool=modal=="" and not speech and items.receiver=="" and shift.ringing=="" and not pair.playing
-	# Cooldowns protect the mix. The timecard takes no audio slot, and its
-	# established nine seconds away from the clock remain real work time.
+	# Nine seconds away marks the card even while other cues have the room.
+	# The host rechecks the mix when the arm strikes the paper.
 	_payroll(dt,shift,free and not occupied and not viewing,free and space,player)
 	entry.listening(shift,free,modal=="strike")
-	var calm:bool = not occupied and shift.ringing.is_empty() and not speech and items.receiver=="" and shift.horror<4 and not pair.playing
+	var calm:bool = not occupied and not muted and shift.ringing.is_empty() and not speech and items.receiver=="" and shift.horror<4 and not pair.playing
 	quiet = quiet+dt if calm else 0.0
 	if not calm:
 		echo=-1.
@@ -137,7 +138,6 @@ func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool,occup
 		postpone(37.)
 
 func _payroll(dt:float,shift,free:bool,audible:bool,player) -> void:
-	if memory.has("punched"): return
 	var state:Dictionary=shift.state
 	if state.get("campaign",false):
 		var stage:String=state.get("coat",{}).get("stage","blank")
@@ -151,6 +151,7 @@ func _payroll(dt:float,shift,free:bool,audible:bool,player) -> void:
 		if not slipped and state.get("door_reply","")=="" and not state.get("results",{}).has("self"): return
 	else:
 		if shift.horror>=4 or not state.read.has("relay") or not shift._relay_safe(): return
+	if memory.has("punched"): return
 	if free and (player.target=="timecard" or player.camera.is_position_in_frustum(Vector3(.811,1.48,7.172))):
 		free=false
 	at_clock=at_clock+dt if free else 0.

@@ -833,7 +833,7 @@ func _heard(id:String) -> void:
 	director.window.heard(id)
 	if id in ["self_0","c5_lights_danger_2","c5_lights_danger_3","c5_lights_isolate_0"]:
 		shift.act("heard:"+id)
-	if id.begins_with("bus_river_"): shift.act("heard:"+id)
+	if shift.listens_for(id): shift.act("heard:"+id)
 	if id=="motel_1":
 		shift.act("heard:motel_1")
 		if modal=="call": _refresh_panel()
@@ -1223,10 +1223,12 @@ func _sheet(id:String) -> void:
 	_sync()
 
 func _clock_strike() -> void:
-	if mode!="play" or shift.ending!="": return
+	# The mechanism can reach bottom just as a caller comes on the line.
+	# Its paper persists even if the sound would interfere with the call.
+	if not _background_clear() or modal!="": return
+	director.postpone(18.)
 	sound.fx("punch")
-	if modal=="" and not dialogue.busy() and shift.ringing=="":
-		hud.message("[ The punch clock in the hall stamps a card. ]")
+	_acoustic_caption("[ A metallic clack down the hall. ]")
 
 func _timecard(path:String) -> void:
 	if path not in Documents.CARDS: return
@@ -1834,7 +1836,7 @@ func _process(dt:float) -> void:
 	var replay:=director.reprise.frame(shift,not director.window.active() and not standing_by and not dialogue.busy() and shift.ringing=="" and items.receiver=="" and not director.pair.playing and silence<=0. and modal in ["","notes","atlas","window","crt"])
 	if not replay.is_empty() and sound.play_memory(replay,shift.state.get("door_reply","")=="open"):
 		director.postpone(24.)
-	director.frame(dt,shift,player,items,modal,dialogue.busy(),standing_by or silence>0. or sound.memory_playing())
+	director.frame(dt,shift,player,items,modal,dialogue.busy(),standing_by or sound.memory_playing(),silence>0.)
 	_watch_frame(dt)
 	autosave += dt
 	silence = maxf(0,silence-dt)

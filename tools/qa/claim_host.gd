@@ -140,7 +140,8 @@ func coat()->void:
 	game.shift.tick(10216.-game.shift.time)
 	game.dialogue.clear()
 	game._process(.1)
-	check(game.shift.state.coat.stage=="floor" and slips==1,"Slip at deadline, even on silence")
+	check(game.shift.state.coat.stage=="floor" and game.director.memory.get("returned",false),"Slip at deadline during silence")
+	check(game.shift.ringing=="red" and slips==0,"Paper never competes with the red line")
 	game.use("ticket")
 	check(cloth.visible,"Wet ticket")
 	await capture("wet_return")
@@ -177,7 +178,7 @@ func coat()->void:
 	check(game.shift.state.coat.stage=="matched","Read impossible out time")
 	press(KEY_ESCAPE)
 	game._process(1.1)
-	check(game.profile.earned.has("OVERCOAT") and slips==1,"One discovery, no duplicate movement")
+	check(game.profile.earned.has("OVERCOAT") and slips==0,"One discovery, no duplicate movement")
 	check(game.shift.state.coat.out==game.shift.state.coat.returned+540,"Nine minutes")
 	for id in ["timecard","manual","archive","photo","directory","map"]:
 		game.use(id)
