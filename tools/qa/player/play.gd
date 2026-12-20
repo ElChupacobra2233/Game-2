@@ -794,6 +794,34 @@ func advance() -> bool:
 	if not await select_action("act|advance"): return false
 	return check(game.modal=="" and game.shift.ringing=="red","Next incoming call")
 
+func wait_end_card(outcome: String) -> bool:
+	var kind := "late_relief" if outcome=="relief" and game.full_shift else outcome
+	var seen: Array[String] = []
+	var skip := "--skip-epilogues" in OS.get_cmdline_user_args()
+	var pressed := false
+	for _i in 1200:
+		if game.mode=="ending": break
+		await frames(1)
+		var closing = game.closing
+		if not closing.running: continue
+		if closing.seconds>=1.5 and skip and not pressed:
+			var key := "X" if pad else "Space"
+			check(game.hud.hook.visible and game.hud.hook.text.begins_with(key),"Prompt the correct scene skip")
+			pressed=true
+			await finish_line()
+			continue
+		if closing.shot not in seen and closing.blend>.45:
+			if not check(game.player.cinematic and game.player.camera.current and closing.kind==kind,"Watch "+kind+" / "+closing.shot): return false
+			seen.append(closing.shot)
+			await capture("epilogue-"+kind+"-"+closing.shot)
+	if not check(game.mode=="ending" and game.shift.ending_id==outcome,"Reached "+outcome+" end card"): return false
+	check(not game.closing.running and not game.dialogue.busy(),"Scene and speech released")
+	if skip:
+		check(pressed and game.closing.seconds<2.0,"Skip during opening shot")
+	else:
+		check(seen.size()==game.closing.cuts.size(),"See every shot in "+kind)
+	return true
+
 func rescue() -> bool:
 	print("Medic, exchange, self and door")
 	if not await answer_red("medic"): return false
@@ -818,22 +846,16 @@ func rescue() -> bool:
 	await dismiss()
 	if not await interact("door"): return false
 	if not await select_action("act|hold"): return false
-	for _i in 1200:
-		if game.mode=="ending": break
-		await frames(1)
+	if not await wait_end_card("nine_minutes"): return false
 	await capture("ending")
-	if not check(game.mode=="ending" and game.shift.ending_id=="nine_minutes","Survivor ending"): return false
 	if not await select_action("retry"): return false
-	if not check(game.mode=="play" and game.shift.ringing=="red","Return from ending to final call"): return false
+	if not check(game.mode=="play" and game.shift.ringing=="red" and not game.player.cinematic,"Return from ending to final call"): return false
 	if not await answer_red("self"): return false
 	await walk(0,6.8)
 	if not await interact("door"): return false
 	if not await select_action("act|open"): return false
 	check(game.dialogue.busy(),"Last line plays before ending")
-	for _i in 1200:
-		if game.mode=="ending": break
-		await frames(1)
-	if not check(game.mode=="ending" and game.shift.ending_id=="relief","Alternate ending"): return false
+	if not await wait_end_card("relief"): return false
 	await select_action("title")
 	return check(game.mode=="title" and game.menu.active=="title","Back to main menu")
 

@@ -44,3 +44,19 @@ godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/campaign.gd --
 The campaign smoke test begins with the Extended shift menu and checks the binder’s six sheets, accessible transcripts, notebook references, physical line room and spillway lock before the transfer. It explicitly accepts the terminal’s warnings about unresolved incidents to reach Chapter 2. It tests all four remote cameras, switching cameras while dialogue plays, the physical gate selector and patchboard, lost connections when a destination is reused, and the Grange evacuation. Both modes save and restore occupied equipment, move between campaign and demo profiles and confirm independent auto and manual saves.
 
 The campaign tests use the same keyboard, controller and render flags as the demo. They need a complete imported project including the line room and remote cameras.
+
+## Entire campaign and endings
+
+```sh
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/night.gd
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/night.gd -- --branches
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/night.gd -- --branches --pad --size=1280x800
+```
+
+The full shift test drives the production scene from the menu to 03:32. It resolves the three opening rescues and every additional campaign case, reads the notebook on an open line, restores that conversation, asks for an unlisted number, verifies the tower lamps through the live county camera and uses the desk, breaker and line room. Standby stops at the earlier of the last two deadlines. It verifies a zero-casualty ending with every response recorded.
+
+`--branches` also checks that passing along a missed message changes a later emergency. It retries the last call three times and reloads the isolated Chapter 5 save three times. These routes exercise all seven campaign end cards, including the warnings for deliberately abandoned incidents. The expected casualties on each route are part of the assertions. These are accelerated input tests with known solutions, so playthrough duration and puzzle clarity still require human testing.
+
+## Epilogue controls
+
+The default demo and campaign walkthroughs wait up to 1,200 fixed frames per end card. They check that the expected camera shots play, pending speech finishes and in-game retry returns control. Add `--skip-epilogues` after `--` to press Space or controller X during each opening shot instead. In rendered mode the full route captures a frame inside each shot as well as the end card.
