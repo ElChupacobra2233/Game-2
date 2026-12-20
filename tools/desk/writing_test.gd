@@ -124,6 +124,13 @@ func run() -> void:
 	verify(CIDER.is_equal_approx(pen.global_position),"Immediate stroke on the first input")
 	update(8)
 	verify(pen._pressure==1.,"Pads close around the pencil")
+	desk.write(CIDER,true,true,.267)
+	update()
+	verify(absf(pen.global_basis.x.y-sin(.267))<.0001,"Angle follows the highest contacted fold")
+	verify(pen.global_position.is_equal_approx(CIDER),"Lifting the knuckles preserves contact at the point")
+	desk.write(CIDER,true,true)
+	update()
+	verify(pen.global_basis.x.y<.03,"A flat section releases the hand")
 	stroke()
 	state.power = false
 	state.hands = false

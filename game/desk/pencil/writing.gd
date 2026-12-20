@@ -17,6 +17,7 @@ var _tip := Vector3.ZERO
 var _last := Vector3.ZERO
 var _pressure := .0
 var _held := false
+var _clearance := .0
 var _down := false
 var _clock := .0
 var _incline := Vector2.ZERO
@@ -49,7 +50,7 @@ func _ready() -> void:
 			_materials[key] = mat
 			part.set_surface_override_material(i,mat)
 
-func place(tip: Vector3, down: bool, active: bool) -> void:
+func place(tip: Vector3, down: bool, active: bool, clearance := .0) -> void:
 	if not active:
 		visible = false
 		_held = false
@@ -62,6 +63,7 @@ func place(tip: Vector3, down: bool, active: bool) -> void:
 		_held = true
 	_tip = tip
 	_down = down
+	_clearance = clearance if is_finite(clearance) else .0
 	visible = true
 
 func advance(delta: float, hands: bool, motion: float, lit: bool) -> void:
@@ -96,7 +98,8 @@ func _pose() -> void:
 	var twist := yaw + _incline.y*_motion + breath
 	var cant := maxf(.0,(.771-_tip.y)*1.58)
 	var tilt := cant+.051*(1.-_pressure)-_incline.x*_motion
-	global_basis = Basis(Vector3.UP,twist)*Basis(Vector3.BACK,tilt)
+	# The survey supplies the minimum wrist angle over its local ridges.
+	global_basis = Basis(Vector3.UP,twist)*Basis(Vector3.BACK,maxf(tilt,_clearance))
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return

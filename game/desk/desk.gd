@@ -632,13 +632,13 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 	var exit: Vector3 = -(handset.global_basis*(p.axis as Basis).x)
 	p.lead.stretch(to_local(handset.to_global(p.plug)),_coffee.rim,exit,-camera.global_basis.x,t)
 
-func write(tip: Vector3, down: bool, active: bool) -> void:
+func write(tip: Vector3, down: bool, active: bool, clearance := .0) -> void:
 	if _writer==null:
 		if not active:
 			return
 		_writer = load("res://desk/pencil/writing.gd").new()
 		add_child(_writer)
-	_writer.place(tip,down,active)
+	_writer.place(tip,down,active,clearance)
 	if active:
 		_writer.advance(.0,_hands,_sway,_lamp)
 
