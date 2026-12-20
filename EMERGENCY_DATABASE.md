@@ -52,6 +52,8 @@ Reopen the drawer to see which papers and brass fittings remain. A missing wet c
 
 **Personal questions.** During a lull, choose *Mark a personal call* at the CRT to review open invitations, including those missed on standby. Mark a name for a reminder, then use the beige phone or radio to reach them. A new red call clears the reminder. Unasked questions stay on file while the caller remains available. Afterward, replay their answer under Messages. A partial conversation is marked PART until its last caption completes. Personal recordings include the topic so two calls to the same person remain distinct.
 
+**Paired directions.** North and south at the Grange, both levers at the spur, both ways out of camp, the two coolers, stairs and lift at County and the two walking routes out of the last shelter all show the same time for a decision within each pair. A caller who objects does not set a crew in motion. Only an actual departure is entered as an ETA.
+
 ### 2 · The Water Rises
 
 | Case | Time | Evidence and approach |
@@ -86,9 +88,9 @@ Reopen the drawer to see which papers and brass fittings remain. A missing wet c
 | `badge` | 01:46:15 → 01:55:15 | The relief procedure uses the first register entry. Dial 0037, then challenge the second dispatcher with Vega on 155.7. Alternatively, DESK → TAPE and have him sign the recall. |
 | `gravel` | 01:53:00 → 02:02:00 | Ira can lead Sol behind the bins. The spur needs stopped cars and a dry mill road. Patrol can escort. Bea’s earlier message gives him a reason to stay upstairs. |
 | `booth` | 02:00:00 → 02:09:00 | Get the booth number from the west window or Lyle. Dial 0188 and release Mari. Alternatively ask Lyle to hold the splice and patch OLD → SHUNT. |
-| `ident` | 02:07:00 → 02:16:00 | Ask Maris about the rabbit’s ear if Ora found Wren. Otherwise use GRANGE → TAPE and have Maris compare voices. Both girls know the song. |
+| `ident` | 02:07:00 → 02:16:00 | Ask Maris about the rabbit’s ear if Ora found Wren. Both girls know the song. Put GRANGE on TAPE, ask Maris for two taps and play the returns on 4170 or the CRT. The kitchen answers in 0.25 seconds. The stockyard repeats that sound after 1.15 seconds. Choose a door and keep the recorder connected through the stamp. |
 | `register` | 02:13:40 → 02:22:40 | Dial 0037. Read Exhibit C and patch OLD → TAPE. If Maris is identifying Wren by voice, leave GRANGE on tape through 02:16 first. The CRT can wait for her report. A saved sworn tape plus Lyle’s witness order can replace the exhibit and cord. |
-| `return` | 02:18:30 → 02:27:30 | June wore blue at handover. Reject the false order on 4820 and set HOLD at the desk. June confirms only when all gates are shut. The other option is a local brake with mains on. Dean needs the gate shut. |
+| `return` | 02:18:30 → 02:27:30 | Ask A and B on 4820 what they wore. The yellow slicker conflicts with June’s 00:27:30 handover. Replay it at the CRT. Put B through to Dean and set HOLD. The selector can be set before or after the order. The independent brake takes 90 seconds with mains on. |
 
 ### 5 · Nine Minutes
 
@@ -105,7 +107,7 @@ Reopen the drawer to see which papers and brass fittings remain. A missing wet c
 | Case | Time | Evidence and approach |
 | --- | --- | --- |
 | `slope` | 03:03:15 → 03:12:15 | Ask June which road stayed clear. NORTH requires dry Ridge, MILL needs stopped cars, SOUTH requires saved campers. If all failed, give Ira three minutes to empty the yard for MILL. |
-| `roll` | 03:10:05 → 03:19:05 | Maris can walk four residents up the highway in six minutes. A saved bus or market convoy can take them. GRANGE → FIRE reaches a high truck. |
+| `roll` | 03:10:05 → 03:19:05 | Maris can walk four residents up the highway in six minutes. A saved bus or market convoy can take them. GRANGE → FIRE reaches a high truck. If Ansel and Dean survived, complete Lenora’s family call on 3103. Her offer adds the lift van on the same number. Allow 150 seconds and a free Medic 3. |
 | `warning` | 03:16:45 → 03:25:45 | Recheck Camera 4. Apply the tower test or accept OLD → TOWER, which leaves the line in the Operator’s hands. The CRT can hold a working warning through the stamp. |
 | `last` | 03:23:00 → 03:32:00 | If DESK or OLD is carrying the siren, Lyle on 5036 asks you to leave that cord until 03:25:45. DAM leaves both free immediately. Consult Relief. Keep mains on, DESK → TAPE and OLD → SHUNT for a county record. Reverse these cords to stay on duty. OLD carrying the warning with six recovered names can open a party line. |
 
@@ -119,7 +121,7 @@ The first matching rule wins. During the final overlap, the tape projects the co
 | `relief` | Visitor admitted without desk proof. The other dispatcher signs for the shift. |
 | `staffed` | Protected valley, reverse cords and at least two evidence items. The dispatcher remains on the line. |
 | `chorus` | OLD carried the warning and the six names survive. Every house gets a second number. |
-| `long_book` | Protected valley, warning sent, county circuit live. Hold the door, recover Wren, restore the six names and authenticate the desk with at least four evidence items and at most two losses. The missing page returns. |
+| `long_book` | Protected valley, warning sent, county circuit live. Hold the door, recover Wren, restore the six names and authenticate the desk with at least four evidence items and at most two losses. The missing page returns. After the warning stamp, a completed safe forecast also lets the dispatcher read Tomás Ríos back to Ruth. Filing without answering and leaving the line unattended keep their own final exchange. |
 | `county_line` | Protected valley, warning sent and live county circuit without the full record. The dispatcher keeps the carbon. |
 | `county_line` or `relief` | In remaining cases with a shelter rescue or successful warning, proof of the live desk decides who goes home. |
 | `lost_station` | Remaining paths. A washed-out road still takes calls. |

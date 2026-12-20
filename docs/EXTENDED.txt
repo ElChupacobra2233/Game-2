@@ -20,6 +20,10 @@ Video           Open county links at the CRT. Use 1–4 or LB and RB.
 Standby         Waiting on unresolved work may cost lives. Read the
                 warning before accepting. Escape returns to the desk.
 
+On a live return test, play either line on the telephone or at the CRT.
+The taps and the pause are also in print. Keep the source on the recorder
+while it is in use. Check Messages for earlier handovers and missed calls.
+
 For the county dub, listen to the caller on LINE. Stop on a passage and
 switch to DESK at the same counter. Space plays, the arrows move between
 passages, Tab switches tracks and Enter marks a reply. On a controller
