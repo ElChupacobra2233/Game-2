@@ -12,7 +12,7 @@ Use a 60 Hz simulation for the scripted stick, mouse, collision and walking timi
 
 ## Coverage
 
-Both paths set the optional flat keypad and radio controls in an isolated QA save folder before the scene starts. They open on the title, press actual menu controls, walk between objects and finish the night twice by retrying the last decision. They send native Godot input events through `Input.parse_input_event`. The script reads the camera, player location and UI focus to steer. It never teleports the player, injects a selected object, emits button signals directly or calls a gameplay action. The shift clock only advances through regular gameplay and the terminal’s standby command.
+Both `play.gd` paths set the optional flat keypad and radio controls in an isolated QA save folder before the scene starts. They open on the title, press actual menu controls, walk between objects and finish the night twice by retrying the last decision. They send native Godot input events through `Input.parse_input_event`. The script reads the camera, player location and UI focus to steer. It never teleports the player, injects a selected object, emits button signals directly or calls a gameplay action. The shift clock only advances through regular gameplay and the terminal’s standby command.
 
 - Keyboard and mouse exercise WASD, desk collisions, aiming, zoom, flashlight, crouch, controls, settings, notes, document drag and keypad entry.
 - Controller exercises both sticks, analog and D-pad navigation, triggers, menu focus, setting toggles, map cursor, document reader, numeric keypad and all incident choices used on the route.
@@ -21,6 +21,19 @@ Both paths set the optional flat keypad and radio controls in an isolated QA sav
 Camera and recovery checks repeat turns across the ±π boundary, resume from pause, restore a scrolled transcript and peephole, and test Continue after canceling a request to overwrite the shift.
 
 The scripted route knows puzzle solutions, skips most speech and uses the terminal to wait. It measures reachability and input behavior. It cannot establish human comprehension, emotional impact, duration of a first playthrough, device pairing, voice quality or real-time rendering performance.
+
+## First shift with default controls
+
+```sh
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --verbose
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --verbose --pad --size=1280x800
+```
+
+`first.gd` starts with a fresh profile and keeps the physical telephone, radio and CRT. It lets the briefing, calls and survivor reports play in full. It checks that objectives wait for speech and handset return, files Ora’s occupancy count, compares both clocks, marks the crossing, verifies Cal’s readback and hears the altered call before dispatching aid. The script follows the archive clue through the final door decision. Verbose logs show fixed-frame seconds next to station time and individual cues. The route knows the answers and uses standby between incidents, so these times measure scripted interactions only.
+
+`play.gd` also attempts the wrong room count and crossing, corrects each and saves during the driver’s readback. It interrupts automatic standby, replays a field report and restores standby from the middle of that report.
+
+Both routes inspect the exchange photograph. The fresh route asks Tess where the wire fell and marks the orchard steps directly on the print. The flat-control route marks the service meter, saves during the accessible transcript, restores, clears the mark and corrects it before calling Vega. The marker should remain on the print after dispatch without changing the wall map.
 
 ## Rendered regression captures
 

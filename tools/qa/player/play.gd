@@ -414,6 +414,28 @@ func inspect_transcript() -> void:
 	else: await choose("read")
 	check(not game.documents.reading and game.documents.sheet.is_visible_in_tree(),"Return to paper")
 
+func steer_pin(uv: Vector2) -> bool:
+	var goal: Vector2 = game.documents.sheet.position + game.documents.sheet.size * uv
+	for _i in 150:
+		var delta: Vector2 = goal - game.documents.cursor
+		if delta.length() < 5.0: break
+		axis(JOY_AXIS_LEFT_X,clampf(delta.x/25,-1,1))
+		axis(JOY_AXIS_LEFT_Y,clampf(delta.y/25,-1,1))
+		await frames(1)
+	axis(JOY_AXIS_LEFT_X,0)
+	axis(JOY_AXIS_LEFT_Y,0)
+	await frames(2)
+	return check(game.documents.cursor.distance_to(goal)<12,"Move the marker cursor to a landmark")
+
+func mark_paper(uv: Vector2) -> bool:
+	if pad:
+		if not await steer_pin(uv): return false
+		await use()
+	else:
+		var paper: Rect2 = game.documents.sheet.get_global_rect()
+		await click(paper.position+paper.size*uv)
+	return true
+
 func inspect_map() -> void:
 	if not await interact("map"): return
 	if not check(game.modal=="map","Map opens from station"): return
@@ -428,17 +450,7 @@ func inspect_map() -> void:
 		axis(JOY_AXIS_RIGHT_X,0)
 		check(game.documents.sheet.position.x < before.x,"Map pans with right stick")
 		await press(JOY_BUTTON_LEFT_SHOULDER)
-		var goal: Vector2 = game.documents.sheet.position + game.documents.sheet.size * Vector2(.64,.38)
-		for _i in 90:
-			var delta: Vector2 = goal - game.documents.cursor
-			if delta.length() < 5.0: break
-			axis(JOY_AXIS_LEFT_X,clampf(delta.x/25,-1,1))
-			axis(JOY_AXIS_LEFT_Y,clampf(delta.y/25,-1,1))
-			await frames(1)
-		axis(JOY_AXIS_LEFT_X,0)
-		axis(JOY_AXIS_LEFT_Y,0)
-		await frames(2)
-		check(game.documents.cursor.distance_to(goal)<12,"Map cursor reaches motel")
+		if not await steer_pin(Vector2(.64,.38)): return
 		await use()
 	else:
 		var paper: Rect2 = game.documents.sheet.get_global_rect()
@@ -533,6 +545,20 @@ func tour() -> void:
 	await capture("back-at-desk")
 
 func select_action(id: String) -> bool:
+	if not await select_control(id): return false
+	if id not in ["act|advance","act|skip_accept"]: return true
+	return await listen_through_standby()
+
+func listen_through_standby() -> bool:
+	if not game.standing_by: return true
+	# The player can leave the terminal, but any interaction would interrupt
+	# automatic standby. Let each result play in full on the way to the call.
+	for _i in 7200:
+		if not game.standing_by: break
+		await frames(1)
+	return check(not game.standing_by,"Standby releases after intermediate reports")
+
+func select_control(id: String) -> bool:
 	# Choose only visible widgets. Controller navigation follows the displayed
 	# positions via D-pad taps, including commands inside scrolling lists.
 	var b := control(id)
@@ -716,11 +742,18 @@ func prepare_shift() -> bool:
 	await skip_speech()
 	if not await dial("6211",true): return false
 	check(game.shift.state.seen.has("motel"),"Motel contact")
-	await select_action("act|motel_patient")
+	check(control("act|motel_patient")==null,"No personal follow-up before it is mentioned")
+	await skip_speech()
+	if not await select_action("act|motel_patient"): return false
 	check(str(game.dialogue.current.get("id","")).begins_with("motel_patient"),"Branching conversation with Ora")
 	await dismiss()
 	if not await interact("crt"): return false
 	await watch_cameras()
+	if not await select_action("act|file_count"): return false
+	if not await select_action("act|file:4"): return false
+	check(not game.shift.state.warmup and control("act|file")!=null,"An occupied suite cannot be filed as a spare room")
+	if not await select_action("act|file_back"): return false
+	if not await select_action("act|file_count"): return false
 	if not await select_action("act|file"): return false
 	if not check(game.shift.state.warmup,"File room count"): return false
 	await capture("filed")
@@ -743,15 +776,42 @@ func answer_red(id: String) -> bool:
 	await dismiss()
 	return check(game.items.receiver=="" and game.modal=="","Hang up red")
 
+func warn_cal(correction: bool=false) -> bool:
+	if not check(control("act|bus_warn")==null,"Cal needs a location before he reroutes"): return false
+	if not await select_action("act|bus_hazard"): return false
+	for place in ["Cider","Quarry","Ridge"]:
+		check(control("act|crossing:"+place)!=null,"Offer "+place+" as a crossing")
+	await capture("crossings")
+	if correction:
+		if not await select_action("act|crossing:Quarry"): return false
+		check(game.shift.state.records.bus=="bus_river","Quarry does not prevent the collapse")
+		await capture("crossing-disputed")
+		await skip_speech()
+		if control("act|crossing:Cider")==null:
+			if not await select_action("act|bus_back"): return false
+		if control("act|crossing:Cider")==null:
+			if not await select_action("act|bus_hazard"): return false
+	if not await select_action("act|crossing:Cider"): return false
+	check(game.shift.state.records.bus=="bus_river","Identifying the site is separate from dispatch")
+	if correction:
+		await capture("crossing-confirm")
+		await quicksave()
+		await dismiss()
+		await load_manual()
+		check(game.modal=="call" and game.items.number=="2174" and control("act|bus_warn")!=null,"Recover a pending crossing readback")
+	return await select_action("act|bus_warn")
+
 func trace_incident() -> bool:
 	print("Bus call, replay, checkpoint and recovery")
 	if not await answer_red("bus"): return false
 	if not await interact("clock"): return false
 	await walk(2.0,1.28)
 	if not await interact("map"): return false
-	# The default cursor points near the middle of Cider Bridge.
-	if pad: await use()
-	else: await click(game.documents.sheet.get_global_rect().get_center())
+	var crossing := Vector2(.537,.5)
+	if pad:
+		var initial: Vector2 = (game.documents.cursor-game.documents.sheet.position)/game.documents.sheet.size
+		check(not Rect2(.48,.43,.12,.1).has_point(initial),"Neutral map cursor does not reveal Cider")
+	if not await mark_paper(crossing): return false
 	check(game.shift.state.pin=="Cider","Mark threatened bridge")
 	await dismiss()
 	await walk(0,1.24)
@@ -760,7 +820,7 @@ func trace_incident() -> bool:
 	if not await dial("2174"): return false
 	if not await select_action("act|bus_clue"): return false
 	await capture("cal")
-	if not await select_action("act|bus_warn"): return false
+	if not await warn_cal(true): return false
 	check(game.shift.state.records.bus=="bus_saved","Warn Cal changes the future")
 	await quicksave()
 	await dismiss()
@@ -794,6 +854,30 @@ func advance() -> bool:
 	if not await select_action("act|advance"): return false
 	return check(game.modal=="" and game.shift.ringing=="red","Next incoming call")
 
+func interrupt_standby() -> bool:
+	if not await interact("crt"): return false
+	if not await select_control("act|advance"): return false
+	await frames(65)
+	if not check(game.standing_by and game.modal=="" and game.dialogue.current.get("id")=="bus_confirm_0","Cal reports from the road at his original stamp"): return false
+	check(game.hud.hook.visible and "End standby" in game.hud.hook.text,"Offer a way out of standby")
+	await capture("standby")
+	await quicksave()
+	await dismiss()
+	check(not game.standing_by and game.mode=="play","Interrupt standby without pausing")
+	await skip_speech()
+	await frames(72)
+	if not check(game.shift.time<1560 and game.shift.ringing=="","Remain at the desk after ending standby"): return false
+	if not await interact("crt"): return false
+	if not await select_action("act|debrief:bus"): return false
+	check(game.dialogue.current.get("id")=="bus_confirm_0","Replay the road report from the log")
+	await capture("replay-report")
+	await dismiss()
+	await load_manual()
+	await frames(20)
+	if not check(game.standing_by and game.dialogue.current.get("id")=="bus_confirm_0","Restore interrupted report with standby still active"): return false
+	if not await listen_through_standby(): return false
+	return check(game.modal=="" and game.shift.ringing=="red" and game.shift.state.voice_log.size()==2,"Continue through both results without duplicate reports")
+
 func wait_end_card(outcome: String) -> bool:
 	var kind := "late_relief" if outcome=="relief" and game.full_shift else outcome
 	var seen: Array[String] = []
@@ -822,20 +906,54 @@ func wait_end_card(outcome: String) -> bool:
 		check(seen.size()==game.closing.cuts.size(),"See every shot in "+kind)
 	return true
 
+func tag_exchange(correction: bool=false) -> bool:
+	if not check(game.modal=="photo" and game.documents.active=="photo_late","The woman on the orchard steps is missing"): return false
+	if not check(game.shift.state.approach=="none","Nobody has chosen the crew’s approach"): return false
+	var map_pins: Array = game.items.markers.duplicate(true)
+	if correction:
+		if not await mark_paper(Vector2(.616,.462)): return false
+		check(game.shift.state.approach=="meter" and game.documents.approach=="meter","Mark the service meter by the truck")
+		await capture("meter")
+		if pad: await press(JOY_BUTTON_Y)
+		else: await tap(KEY_T)
+		if not check(game.documents.reading and control("aim|meter")!=null,"Accessible photo routes available"): return false
+		await quicksave()
+		await dismiss()
+		await load_manual()
+		if not check(game.modal=="photo" and game.documents.reading and game.documents.approach=="meter","Restore the marked exchange transcript"): return false
+		await capture("meter-text")
+		if not await select_action("aim|none"): return false
+		check(game.shift.state.approach=="none" and game.documents.approach=="none","Clear the unsafe approach")
+		if not await select_action("aim|orchard"): return false
+		if pad: await press(JOY_BUTTON_Y)
+		else: await tap(KEY_T)
+	else:
+		if not await mark_paper(Vector2(.304,.768)): return false
+	check(game.shift.state.approach=="orchard" and game.documents.approach=="orchard","Tag the steps alongside the apple tree")
+	check(game.items.markers==map_pins,"Photo marker leaves the town map unchanged")
+	await capture("orchard")
+	await dismiss()
+	return check(game.modal=="" and game.shift.state.relay_eta<=0,"Radio confirmation is still required")
+
 func rescue() -> bool:
 	print("Medic, exchange, self and door")
 	if not await answer_red("medic"): return false
 	if not await radio("154.3","fire_run"): return false
 	if not check(game.shift.state.medic_route=="catwalk","Fire 2 dispatched"): return false
 	await skip_speech()
-	if not await advance(): return false
+	if not await interrupt_standby(): return false
 	if not await answer_red("relay"): return false
+	if not await interact("photo"): return false
+	if not await tag_exchange(true): return false
 	if not await radio("155.7","relay_police"): return false
 	if not check(game.shift.state.relay_eta > 0.0,"Sheriff dispatched"): return false
 	await skip_speech()
 	if not await interact("photo"): return false
-	check(game.documents.active=="photo_late","Photograph changed")
+	check(game.documents.active=="photo_late" and game.documents.approach=="orchard","The old photo keeps the chosen approach")
 	await capture("photo-late")
+	if pad: await press(JOY_BUTTON_Y)
+	else: await tap(KEY_T)
+	check(game.documents.reading and control("aim|meter")==null,"Cannot redirect a crew already in transit")
 	await dismiss()
 	if not await advance(): return false
 	if not await answer_red("self"): return false
@@ -859,6 +977,9 @@ func rescue() -> bool:
 	await select_action("title")
 	return check(game.mode=="title" and game.menu.active=="title","Back to main menu")
 
+func default_controls() -> bool:
+	return false
+
 func run() -> void:
 	var size := Vector2i(1280,720)
 	for argument in OS.get_cmdline_user_args():
@@ -878,14 +999,14 @@ func run() -> void:
 		push_error("Unable to isolate test saves")
 		quit(1)
 		return
-	# The physical control tests cover the in-world equipment separately. This
-	# route tests the available flat keypad and radio alongside the same station.
-	if not game.record.write("settings",{"physical":false}):
+	# Fresh-shift routes leave the production defaults untouched. Other paths
+	# use the same scene and explicitly select the accessible flat controls.
+	if not default_controls() and not game.record.write("settings",{"physical":false}):
 		push_error("Could not write isolated QA preferences")
 		quit(1)
 		return
 	root.add_child(game)
-	check(not game.prefs.get("physical",true),"Use optional flat controls")
+	check(game.prefs.get("physical",false)==default_controls(),"Requested physical or flat controls")
 	game.player.footfall.connect(func(): steps += 1)
 	await frames(6)
 	print("Input QA ", "controller" if pad else "mouse and keyboard", " / ", DisplayServer.get_name()," ",root.size)

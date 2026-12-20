@@ -115,7 +115,7 @@ func standby() -> bool:
 
 func chapter_two() -> bool:
 	print("Use terminal standby through the chapter handover")
-	for _i in 6:
+	for _i in 12:
 		if game.shift.state.chapter==2: break
 		if not await standby(): return false
 		await frames(20)

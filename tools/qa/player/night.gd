@@ -33,13 +33,15 @@ func opening() -> bool:
 	if not await prepare_shift(): return false
 	if not await answer_red("bus"): return false
 	if not await dial("2174"): return false
-	if not await select_action("act|bus_warn"): return false
+	if not await warn_cal(): return false
 	await dismiss()
 	if not await advance(): return false
 	if not await answer_red("medic"): return false
 	if not await radio("154.3","fire_run"): return false
 	if not await advance(): return false
 	if not await answer_red("relay"): return false
+	if not await interact("photo"): return false
+	if not await tag_exchange(): return false
 	if not await radio("155.7","relay_police"): return false
 	if not await wait_for_report(): return false
 	return check(game.shift.chapter==2 and game.shift.state.casualties==0,"All three opening rescues carried forward")
@@ -272,7 +274,7 @@ func alt_last(expected: String) -> bool:
 	await load_manual()
 	if not check(game.shift.chapter==5 and "copy" in game.shift.state.active,"Restore the earlier chapter before testimony"): return false
 	if not check(game.shift.state.casualties==0 and not game.shift.state.results.has("copy"),"Later losses and reports discarded on load"): return false
-	for _i in 12:
+	for _i in 24:
 		if not game.shift.ending.is_empty(): break
 		if not await standby(): return false
 		await frames(4)
