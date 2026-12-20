@@ -24,6 +24,8 @@ verify smoke -s res://tests/shift_smoke.gd
 verify authoring -s res://tests/shift_authoring.gd
 verify integrated -s res://tests/integration.gd
 verify seat --fixed-fps 60 -s ../tools/qa/seat.gd
+verify visitor --fixed-fps 60 -s ../tools/qa/visitor.gd
+verify chair_body --fixed-fps 60 -s ../tools/station/seat_camera.gd
 verify reference --fixed-fps 60 -s ../tools/qa/reference.gd
 verify guidance --fixed-fps 60 -s ../tools/qa/guidance.gd
 verify preferences --fixed-fps 60 -s ../tools/qa/options.gd
@@ -36,7 +38,7 @@ verify passing_cruiser -s ../tools/qa/patrol.gd
 verify line_echo --fixed-fps 60 -s ../tools/qa/pair.gd
 verify handset_echo --fixed-fps 60 -s ../tools/desk/echo_test.gd
 verify outros --fixed-fps 60 -s ../tools/qa/outros.gd
-for script in map/verify map/inspect map/road_test map/desk_test duty/test fixtures/test storm/sedan/test storm/test_storm storm/test_relay audio/test_audio audio/test_mix audio/test_score desk/test desk/telemetry_test desk/hand_test desk/dial_test desk/vhf_test desk/cup_test desk/knock_test station/strike station/watch station/validate station/test_patch station/stencil_save station/archive_access; do
+for script in map/verify map/inspect map/road_test map/desk_test duty/test fixtures/test storm/sedan/test storm/test_storm storm/test_relay audio/test_audio audio/test_mix audio/test_score desk/test desk/telemetry_test desk/hand_test desk/dial_test desk/vhf_test desk/cup_test desk/knock_test station/strike station/chair station/watch station/validate station/test_patch station/stencil_save station/archive_access; do
   if [[ -e "tools/$script.gd" ]]; then
     verify "${script//\//_}" -s "../tools/$script.gd"
   fi
@@ -45,6 +47,8 @@ verify audio_overlap --fixed-fps 60 -s ../tools/audio/test_overlap.gd
 verify first_entry --fixed-fps 60 -s ../tools/qa/player/first.gd
 verify plate_pad --fixed-fps 60 -s ../tools/qa/player/entry.gd -- --pad --size=1280x800
 verify switch_inputs --fixed-fps 60 -s ../tools/qa/player/change_device.gd
+verify desk_sheet --fixed-fps 60 -s ../tools/qa/player/field.gd -- --size=1280x720
+verify desk_pins --fixed-fps 60 -s ../tools/qa/player/field.gd -- --pad --size=1280x800
 verify road_sheet --fixed-fps 60 -s ../tools/qa/player/roads.gd -- --size=1280x720
 verify road_overlay --fixed-fps 60 -s ../tools/qa/player/roads.gd -- --pad --size=1280x800
 if [[ -f tools/qa/player/play.gd ]]; then

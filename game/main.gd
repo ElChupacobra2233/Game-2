@@ -109,6 +109,7 @@ func _ready() -> void:
 	if sound.has_signal("leak_impact") and station.has_method("leak_impact"):
 		sound.connect("leak_impact",Callable(station,"leak_impact"))
 	sound.car_passing.connect(_hear_car)
+	station.visitor_turned.connect(_chair_turned)
 	player.footfall.connect(_step)
 	player.chair_moved.connect(func(sitting:bool): sound.fx("sit" if sitting else "rise"))
 	storm.thunder.connect(_effect.bind("thunder"))
@@ -277,6 +278,11 @@ func _sync() -> void:
 	state.chapter = shift.state.get("chapter",1)
 	state.context = shift.state
 	state.director_memory = director.memory
+	state.visitor_has_turned=director.memory.has("visitor")
+	state.visitor_allowed=(mode=="play" and not state.visitor_has_turned and modal=="" and
+		not standing_by and shift.ending.is_empty() and shift.ringing.is_empty() and
+		items.receiver=="" and not dialogue.busy() and not director.pair.playing and
+		hud.alert_timer<=0. and director.quiet>4. and silence<=0. and shift.horror<4)
 	state.echo_digits = director.pair.digits
 	state.echo_press = director.pair.key
 	state.panel = shift.state.get("panel",{})
@@ -286,6 +292,8 @@ func _sync() -> void:
 	state.ending_id = shift.ending_id
 	state.listener_position = player.head.global_position
 	state.seat_blend=player.seat_blend
+	state.lap_allowed=(prefs.hands and player.seated and player.seat_blend>.99 and mode=="play" and
+		modal=="" and not player.cinematic and not closing.running and items.receiver=="")
 	state.operator_position=player.global_position
 	state.operator_heading=player.rotation.y
 	state.tape_playing = tape
@@ -672,6 +680,15 @@ func clock_text() -> String:
 func _step() -> void:
 	sound.fx("step")
 	director.footfall(shift,player.position)
+
+func _chair_turned()->void:
+	# The station checks the actual camera frustum. A load restores just the
+	# position of the chair. Never replay the sound from a discarded timeline.
+	if director.memory.has("visitor"): return
+	director.memory.visitor=true
+	director.quiet=0.
+	sound.fx("turn")
+	hud.message("[ A chair swivels across the room. ]",2.9)
 
 func _hear_car()->void:
 	if mode=="play" and modal in ["","window"] and not dialogue.busy() and hud.alert_timer<=0 and not standing_by:

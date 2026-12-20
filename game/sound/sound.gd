@@ -449,6 +449,8 @@ func fx(id: String) -> void:
 			_shot(id,.58,Vector3(-.263,1.298,7.851),2.4)
 		"reply_1","reply_2","reply_3":
 			_shot(id,.96,DOOR,5.6)
+		"turn":
+			_shot(id,.46,Vector3(-2.055,.43,2.626),3.35)
 		"rise", "sit":
 			_shot(id, .42)
 		"page_down":
