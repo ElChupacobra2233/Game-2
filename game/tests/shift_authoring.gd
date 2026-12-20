@@ -129,6 +129,8 @@ func _initialize() -> void:
         1160,"replay:bus","window_warning"])
     _route(["dial:6211","heard:motel_1","hangup","file_count","file",1320,
         "radio:154.3","fire_run",1890,"lamp","dial:0009","operator"])
+    _route([960,"red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup",
+        "replay:bus","dial:3103","ridge_access","heard:ridge_access_1","hangup","?"])
     _route([2200,"red","hangup","photo","approach:orchard","radio:155.7","relay_police"])
     for dispatch in ["relay_fire","relay_police"]:
         _route([1890,"red","hangup","relay_guide","photo","approach:meter","?",2150,dispatch])

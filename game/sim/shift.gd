@@ -11,6 +11,7 @@ signal checkpoint
 const LEAD := 540.0
 const BUS := 960.0          # 00:03 -> 00:12
 const MEDIC := 1320.0       # 00:09 -> 00:18
+const ACCESS_CUTOFF := MEDIC - 20.0 # Room to finish Lenora's two lines before the alarm.
 const RELAY := 1890.0       # 00:18:30 -> 00:27:30
 const SELF := 2460.0        # 00:28 -> 00:37
 const WHEN := {"bus": BUS, "medic": MEDIC, "relay": RELAY, "self": SELF}
@@ -26,6 +27,7 @@ const BUS_CLUES := {
     "heard:bus_river_5":"apple bins by the tracks"
 }
 const OPENING_DETAILS := {
+    "ridge_access_1":"pipe_walk",
     "medic_blocked_2":"oxygen_call", "medic_bridge_1":"oxygen_call",
     "motel_alarm_1":"oxygen_call", "motel_recognizes_1":"oxygen_call",
     "medic_ridge_1":"foot_route", "medic_taken_1":"foot_route",
@@ -192,6 +194,13 @@ func listens_for(clip:String) -> bool:
 
 func _detail(clip:String) -> void:
     var detail:String=OPENING_DETAILS[clip]
+    if detail=="pipe_walk":
+        # This is ordinary route knowledge. It cannot identify a patient,
+        # start a dispatch or mark the emergency instructions as heard.
+        if _seen("ridge_access") and _mark(detail):
+            _log("Fire 2   /   pipe walk for supplies. No stretcher.")
+            _refresh()
+        return
     var incident:="medic" if detail in ["oxygen_call","foot_route"] else "relay"
     # A later archive replay still has its transcript. Never add a new
     # request for oxygen or a live relay hazard after the result is in.
@@ -681,6 +690,18 @@ func _objective() -> String:
         return "Trace the old exchange • 150.9 or 0009"
     return "On watch. Review the log or wait at the CRT."
 
+func _ridge_window() -> bool:
+    return time<ACCESS_CUTOFF and state.records.get("bus")=="bus_saved" and _seen("compare")
+
+func _access_tape(menu: Dictionary) -> void:
+    if not _seen("ridge_access"):
+        return
+    # Do not crowd the next incoming call. The original field check
+    # returns below the emergency tapes after pickup or a missed stamp.
+    if time>=ACCESS_CUTOFF and time<MEDIC+LEAD and not state.read.has("medic"):
+        return
+    menu["ridge_recording"] = _clock(state.seen.ridge_access,true)+"  /  Ridge access • 3103"
+
 func _screen() -> String:
     var rows := PackedStringArray()
     rows.append("BELLWETHER   %s" % _clock(time, true))
@@ -714,6 +735,8 @@ func _screen() -> String:
             rows.append("RELAY ON BATTERY")
         else:
             rows.append("LOCAL  /  0009")
+        if _ridge_window() and not _seen("ridge_access") and state.contact=="" and ringing=="":
+            rows.append("RIDGE ACCESS   MEDIC 3 3103")
         # Wait until Cal has reported in and an oxygen route is covered.
         # Add a desk entry without replacing the archive or a deadline.
         if BUS + LEAD + 20. <= time and time < MEDIC + LEAD - 30.:
@@ -828,6 +851,7 @@ func _crt_options() -> Dictionary:
                 menu["earlier:%s:%d" % [id, i]] = prefix + "  /  COPY %d" % [i + 1]
         if state.voice_log.has(id):
             menu["debrief:" + id] = prefix + "  /  REPORT"
+    _access_tape(menu)
     if _seen("tape"):
         menu["tape"] = "Replay Kit's handover"
     return menu
@@ -921,6 +945,8 @@ func _call_options() -> Dictionary:
             if time < MEDIC or state.medic_result == "saved":
                 menu["motel_past"] = "Ask about the old exchange"
         "3103":
+            if _ridge_window():
+                menu["ridge_access"] = "Replay Lenora’s access check" if _seen("ridge_access") else "Can a vehicle pass the bus on Ridge Cut?"
             if _active("medic") and not _medic_safe():
                 if _foot_available():
                     menu["medic_explain"] = "Ask about emergency foot access"
@@ -1343,6 +1369,13 @@ func act(id: String) -> void:
             "operator":
                 if time >= MEDIC:
                     _operator()
+            "ridge_access":
+                if options("call").has(id):
+                    _mark(id)
+                    _clip(id)
+            "ridge_recording":
+                if options("crt").has(id):
+                    _clip("ridge_access")
             "booth_replay":
                 if options("call").has(id):
                     _clip("booth")

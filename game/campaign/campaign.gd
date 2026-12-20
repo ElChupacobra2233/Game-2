@@ -1131,6 +1131,8 @@ func _crt_options() -> Dictionary:
                 menu["earlier:%s:%d" % [id,i]] = caption + " / COPY %d" % [i+1]
         if state.voice_log.has(id):
             menu["debrief:" + id] = caption + " / REPORT"
+        if id=="bus":
+            _access_tape(menu)
     if page + 1 < pages:
         menu["page:%d" % [page+1]] = "Older calls • %d of %d" % [page+2,pages]
     if page > 1:
@@ -1566,7 +1568,7 @@ func act(id: String) -> void:
                 _mark("lights_feeds")
             _refresh()
         return
-    if id in [WINDOW_WARNING,"cal_aftermath","booth_replay"]:
+    if id in [WINDOW_WARNING,"cal_aftermath","booth_replay","ridge_recording"]:
         super.act(id)
         return
     if id in ["hangup","red","beige"] or id.begins_with("dial:"):

@@ -38,6 +38,7 @@ func _initialize() -> void:
     _mail()
     _quiet_hours()
     _quiet_dials()
+    _old_access()
     _road_advice()
     _personal()
     _working_lines()
@@ -622,6 +623,30 @@ func _quiet_hours() -> void:
     F.until(s,s._deadline("party"))
     s.act("dial:3103")
     verify(s.town.available.medic and s.state.voice=="c2_idle_3103","uninterrupted service when Ansel lives")
+
+func _old_access() -> void:
+    s.restore(init_save)
+    F.until(s,960.)
+    F.receive(s)
+    F.acts(s,["dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup","replay:bus"])
+    F.until(s,1080.)
+    F.acts(s,["dial:3103","ridge_access","hangup","advance"])
+    verify(s.time==1320. and s.ringing=="red" and not s._seen("pipe_walk"),"interrupted access check, no automatic reply")
+    F.receive(s)
+    F.acts(s,["radio:154.3","fire_run"])
+    F.until(s,2430.)
+    F.route(s,"ident")
+    F.receive(s)
+    verify("ridge_recording" not in s.options("crt"),"ordinary call does not crowd the live desk")
+    for i in 5:
+        if "ridge_recording" in s.options("crt"):
+            break
+        s.act("page:"+str(i+1))
+    verify("00:05:00" in s.options("crt").get("ridge_recording",""),"original time still beside the bus")
+    var board:Dictionary=s.town.duplicate(true)
+    _same("older access tape")
+    F.acts(s,["ridge_recording","heard:ridge_access_1"])
+    verify(s.state.voice=="ridge_access" and s._seen("pipe_walk") and s.town==board,"recover Lenora without another dispatch")
 
 func _quiet_dials() -> void:
     s.restore(snapshots.grange)

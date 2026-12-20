@@ -213,6 +213,18 @@
       "text": "County’s asking me to confirm his time of death. You want me to put him on?"
     }
   ],
+  "ridge_access": [
+    {
+      "speaker": "Lenora",
+      "channel": "phone",
+      "text": "Dad made me pull my elbow in at the bend up top. We had both windows shut."
+    },
+    {
+      "speaker": "Lenora",
+      "channel": "phone",
+      "text": "Fire Two’s got that walk under the pipes. Put it on the sheet. We can get supplies across. No stretcher."
+    }
+  ],
   "medic_present": [
     {
       "speaker": "Lenora",

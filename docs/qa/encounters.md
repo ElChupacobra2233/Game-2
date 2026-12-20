@@ -65,6 +65,12 @@ On this route, 212 seconds of ordinary watch followed the glass recording. Anoth
 
 One late answer used to crowd the last knock. Playing Pat’s tape first and taking the handset 0.125 seconds before the stamp put the knock at +6.125 seconds. Its 2.56 seconds overlapped the report at +8. [The host test](../../game/tests/campaign_afterimage_host.gd) now verifies that this report remains available on request, both continuously and after a reload. In a blind session, watch for recognition of the earlier hand movements at the stamp. Avoid prompting the player to listen.
 
+### A few minutes at County
+
+The controller watch on `de9dda42` finished the revised bus tape 252.7 seconds before the next alarm. The comparable stretch before the last ring lasted 251.3 seconds, immediately after the door contact test. Leave the second one alone. In the first, a player still at the CRT can now check passing room with Lenora. She remembers her father asking her to pull her elbow in. The walk under the pipes goes on the sheet only after her second line. She has no reason yet to mention oxygen.
+
+There is no outgoing task, extra ring or time change. The two recorded lines last 4.61 and 6.82 seconds. The invitation ends 20 seconds before Medic 3 calls. An interrupted check can be replayed from 3103 while the invitation is open or from Bus 7’s page in the call log. The report remains separate from the emergency instructions.
+
 ### Who has the wire
 
 The [full clock](extended-1c9c71ff.txt) shows the relief test at 01:47:17. Twenty seconds later, Vega asked for the same test again even though he had accepted the recall. He now calls Quinn back directly when the desk already has proof. Lyle signs without asking for a second test under the same conditions. Either man still gives instructions when the equipment is missing.

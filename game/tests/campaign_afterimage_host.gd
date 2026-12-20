@@ -864,6 +864,67 @@ func desk_departures(extended:bool) -> void:
     check(is_same(tape,game.console.first),"unchanged CRT rows stay in place")
     game._close()
 
+func ridge_access(extended:bool) -> void:
+    game.begin({},extended)
+    var route = game.shift.get_script().new()
+    F.until(route,960.)
+    F.acts(route,["red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"])
+    if extended:
+        route.act("breaker")
+    F.until(route,1095.)
+    game.shift.restore(route.dump())
+    game.use("crt")
+    words.clear()
+    game._panel_command("act|replay:bus")
+    step(22.)
+    check("RIDGE ACCESS" in game.console.screen_text.text and "3103" in game.console.screen_text.text,
+        "passive access number available on the revised call")
+    check("ridge_access_0" not in words and game.shift.ringing=="" and "On watch" in game.shift.objective,
+        "no new interruption")
+    check(game._save("manual"),"save ordinary watch with the invitation visible")
+    game._panel_command("act|advance")
+    check(game.shift.time==1320. and game.shift.ringing=="red" and "ridge_access_0" not in words,
+        "standby passes a discretionary call")
+    game._load_slot("manual",extended)
+    game._close()
+    call_line("3103")
+    wait_for_sentence("medic_present_0")
+    check(game.console.current_options.has("ridge_access"),"Lenora's ordinary access question")
+    game._panel_command("act|ridge_access")
+    wait_for_sentence("ridge_access_1")
+    check(not game.shift._seen("pipe_walk") and game._save("manual"),"no route before second sentence finishes")
+    game._close()
+    step(8.)
+    check(not game.shift._seen("pipe_walk"),"drop at the route leaves no knowledge")
+    game._load_slot("manual",extended)
+    wait_for_sentence("ridge_access_1")
+    step(8.)
+    check(game.shift._seen("pipe_walk") and "pipe walk" in game.shift.history.back() and not game.shift._seen("oxygen_call"),
+        "full answer adds only ordinary knowledge")
+    check("Replay" in game.console.current_options.get("ridge_access",""),"repeat on same call")
+    game._close()
+    game.use("crt")
+    check("RIDGE ACCESS" not in game.console.screen_text.text and "ridge_recording" in game.console.current_options,
+        "archive replaces the invitation")
+    game._close()
+    game.shift.tick(game.shift.ACCESS_CUTOFF-DT-game.shift.time)
+    call_line("3103")
+    check(game.console.current_options.has("ridge_access"),"last available frame")
+    step(DT)
+    check(not game.console.current_options.has("ridge_access"),"no stale access action at cutoff")
+    game._panel_command("act|ridge_access")
+    step(20.)
+    check(game.shift.time==1320. and game.shift.ringing=="red" and not game.dialogue.busy() and game.modal=="call",
+        "a quiet held receiver never covers the alert")
+    check("medic_go" in game.console.current_options and "ridge_access" not in game.console.current_options,
+        "response choices replace optional inquiry on the same line")
+    game._close()
+    game.use("red")
+    wait_for_sentence("medic_blocked_2")
+    game._close()
+    check(not game.shift._seen("oxygen_call") and "oxygen" not in game.shift.objective,
+        "Lenora's earlier answer does not supply any dropped emergency detail")
+
 func field_departures() -> void:
     game.begin({},true)
     var route:=Campaign.new()
@@ -988,6 +1049,8 @@ func run() -> void:
     response_log(true)
     desk_departures(false)
     desk_departures(true)
+    ridge_access(false)
+    ridge_access(true)
     field_departures()
     grange_call()
     relief_call()
