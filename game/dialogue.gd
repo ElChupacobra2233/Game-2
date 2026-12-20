@@ -15,6 +15,10 @@ var _duration := 0.
 var _elapsed := 0.
 var _caption_phase := -1
 var _start_frame := -1
+var _sample := -1.
+var _advanced := -1.
+const LIVE_LIMIT := .60
+const STALL_LIMIT := .34
 
 const WINDOW := "window_warning_0"
 const VISITOR := "behind_0"
@@ -44,6 +48,8 @@ func tick(dt:float) -> void:
 		if remaining <= 0: remaining = clampf(current.text.length()/15.0,1.5,8)
 		_duration = remaining
 		_elapsed = 0.
+		_sample = -1.
+		_advanced = -1.
 		refresh_caption()
 	else:
 		_elapsed += dt
@@ -54,7 +60,15 @@ func tick(dt:float) -> void:
 		if Engine.get_process_frames() != _start_frame and (remaining <= 0. or current.id in REAR_LATCH):
 			var playback:float = sound.voice_elapsed()
 			var grace := minf(1.8,_duration*.34)
-			if playback > 0. and playback >= _elapsed*.60 and _elapsed < _duration + grace:
+			# A live mixer can still be emitting the final word beyond
+			# startup grace. Extend only on measured forward progress,
+			# never on the first sample of a stalled or missing device.
+			# The rate floor also caps elapsed time at duration / .60.
+			if _sample>=0. and playback>_sample:
+				_advanced=_elapsed
+			_sample=playback
+			var moving:=_advanced>=.0 and _elapsed-_advanced<STALL_LIMIT
+			if playback>0. and playback>=_elapsed*LIVE_LIMIT and (_elapsed<_duration+grace or moving):
 				remaining = maxf(remaining,_duration-playback)
 		if remaining<=0: skip()
 		elif _caption_phase != _phase():

@@ -61,6 +61,30 @@ func control_checks() -> void:
 	check(feed.busy() and not clock.stopped and not caption_text.is_empty(),"Lost final word")
 	feed.tick(1.35)
 	check(not feed.busy() and clock.stopped,"A stalled audio clock held the line")
+	# The final word of a six-second line was being cut when the running
+	# audio device delivered 5.57 seconds during 7.74 seconds of UI time.
+	for moving in [true,false]:
+		begin_line()
+		await process_frame
+		clock.position=2.93
+		feed.tick(4.08)
+		for i in 14:
+			if moving: clock.position+=.070
+			feed.tick(.1)
+		check(feed.busy()==moving,"Follow only the moving device beyond startup grace")
+		if moving:
+			clock.position=4.
+			feed.tick(.18)
+		check(not feed.busy() and clock.stopped,"Release once the slow device has completed")
+	begin_line()
+	await process_frame
+	clock.position=3.39
+	feed.tick(4.85)
+	clock.position=3.86
+	feed.tick(.56)
+	feed.tick(.48)
+	check(not feed.busy() and clock.stopped,"A word frozen during the extension must still release")
+	clock.position=3.76
 	begin_line()
 	await process_frame
 	feed.tick(4.08)
@@ -141,16 +165,25 @@ func run() -> void:
 	begin_line()
 	var rate := AudioServer.get_mix_rate()
 	var duration := feed.remaining
+	var stressed := "--slow-output" in OS.get_cmdline_user_args()
 	var time := 0.
+	var wall_start:=Time.get_ticks_msec()
 	while feed.busy():
 		await process_frame
 		# The UI is moving a little faster than the audio device under load.
 		var dt := root.get_process_delta_time()*1.10
+		# Reproduce 5.57 s of captured output in 7.74 s of UI time. The
+		# normal 10% wall-clock test above remains independent of this case.
+		if stressed:
+			dt=maxf(.0,tap.get_frames_available()*1.39/rate-time)
 		time += dt
 		feed.tick(dt)
-		if time>duration+2.: break
+		if time>(duration/Dialogue.LIVE_LIMIT+.1 if stressed else duration+2.) or Time.get_ticks_msec()-wall_start>20000: break
 	check(not feed.busy() and ends.back()==LINE,"Late handover line remained active")
-	check(time>=duration and time<duration+1.91,"Caption outside bounded grace")
+	if stressed:
+		check(time>duration+1.8 and time<duration*1.49,"The slow output never crossed the old cutoff or did not release")
+	else:
+		check(time>=duration and time<duration+1.91,"Caption outside bounded grace")
 	var actual := tap.get_buffer(tap.get_frames_available())
 	check(tap.get_discarded_frames()==0,"Recording overrun")
 	AudioServer.remove_bus_effect(bus,slot)
