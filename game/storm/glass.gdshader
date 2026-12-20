@@ -1,7 +1,9 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
 
-uniform sampler2D condensation : repeat_enable, filter_linear_mipmap;
+uniform sampler2D runoff : repeat_enable, filter_linear_mipmap;
+uniform vec3 lamp = vec3(-3.98,5.298,-38.);
+uniform vec2 sheet_size = vec2(3.31,1.358);
 uniform sampler2D traces : repeat_enable, filter_linear_mipmap;
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
 uniform sampler2D view_tex : hint_screen_texture, repeat_disable, filter_linear;
@@ -27,61 +29,64 @@ vec2 room_sample(vec3 normal, bool north, vec3 eye, vec2 base_uv) {
     float old_dist = max(.05,dot(captured,normal));
     float dist = max(.05,dot(eye,normal));
     vec3 diff = (captured-eye*(old_dist/dist)) * (3.6 / (old_dist+3.6));
-    vec2 projected = vec2(dot(diff,side)/(north ? 6.72 : 3.02),-diff.y/1.52);
+    vec2 projected = vec2(dot(diff,side),-diff.y)/sheet_size;
     return vec2(1.-base_uv.x,base_uv.y)+projected;
 }
 
 void fragment() {
-    float t = TIME * (.36+.64*rain);
-    float distance_to_sill = distance(CAMERA_POSITION_WORLD,world);
-    float far = smoothstep(.36,2.1,distance_to_sill);
-    vec2 uv = meters*1.43;
-    vec2 flow = vec2(uv.x,uv.y-t*.244);
-    flow.y += .25*sin(uv.x*10.)+.14*sin(uv.x*17.+.65*t);
-    vec2 beads = texture(condensation,uv).rg-.502;
-    vec2 film = texture(condensation,flow*vec2(1.3,.69)).ba-.502;
-    float grit = texture(weather,meters*.64).r;
-
-    // Alternating thin trails and heavier abrupt runs. Preserve fine glints
-    // at the desk, where opposite surface normals cancel at lower mip levels.
-    float column = meters.x*7.61;
-    vec2 slow = meters*vec2(.81,.759)-vec2(.0,t*.112+.031*sin(1.2*t+column));
-    vec2 fast = meters*vec2(.523,.614)+vec2(.415,-t*.201-.068*sin(t*1.72+column*.42));
-    vec4 a = texture(traces,slow);
-    vec4 b = texture(traces,fast);
-    float body = clamp(.95*a.a+.77*b.a,.0,1.)*(.37+.63*rain);
-    float ridge = (.88*a.b+.74*b.b)*(.37+.63*rain);
-    vec2 trail = a.rg-.502+(b.rg-.502)*.86;
-    vec2 slope = beads*.747+film*rain*1.1+trail*(.69+rain*.69);
-    // Nearby drops soften so the service number can be read through the pane.
-    slope *= mix(.47,1.,smoothstep(.32,1.27,distance_to_sill));
-    float mask = min(1.,length(slope)*2.7+body*(.41+.35*far));
-    vec3 refracted = texture(view_tex,clamp(SCREEN_UV+slope*.025,vec2(.001),vec2(.999))).rgb;
-    float shine = clamp(slope.y*2.3+slope.x*.48+ridge*(.67+1.38*far),.0,1.);
-    vec3 drop = refracted*(.74+.17*grit)+vec3(.744,.833,.866)*(.211+.154*grit+flash*.346)*shine;
-    drop += vec3(.088,.123,.133)*body*(.39+.8*far);
-
     bool north = abs(world.z+1.7)<.04;
     vec3 n = north ? vec3(0.,0.,1.) : vec3(1.,0.,0.);
     vec3 eye = normalize(CAMERA_POSITION_WORLD-world);
+    float dist = distance(CAMERA_POSITION_WORLD,world);
+    float far = smoothstep(.48,2.25,dist);
+    float t = TIME*(.36+.64*rain);
+    float wet = .41+.59*rain;
+
+    // Sparse mobile beads and the meniscus along the upper transom.
+    // Water breaks into silver beads under the sky, amber around the lamp.
+    vec2 coords = vec2(UV.x*.98+.01,clamp(UV.y*.887+(north?-.066:.0),.001,.991));
+    vec4 held = texture(runoff,coords,-.35);
+    vec2 stagger = vec2(.04,.022)*sin(vec2(.8,.63)*t+meters.x*14.);
+    vec2 slow = meters*vec2(.96,.81)-vec2(.0,t*.126+stagger.x);
+    vec2 fast = meters*vec2(.773,.71)+vec2(.415,-t*.251+stagger.y);
+    vec4 a = texture(traces,slow,-.19);
+    vec4 b = texture(traces,fast,-.19);
+    vec2 slope = held.rg-.502 + ((a.rg-.502)+.77*(b.rg-.502))*wet;
+    float run = max(a.a,b.a*.89)*wet;
+    float glaze = max(held.b,run);
+    float ridge = max(held.a,(a.b+.77*b.b)*1.52*wet);
+    float margin = min(.5-abs(UV.x-.5),.5-abs(UV.y-.5));
+    float intensity = (.38+.62*far)*(.81+.19*wet);
+    float feature = clamp((glaze*.96+ridge*.58)*intensity,.0,.96);
+    vec3 refracted = texture(view_tex,clamp(SCREEN_UV+slope*.031,vec2(.001),vec2(.999))).rgb;
     float rim = pow(1.-clamp(dot(eye,n),.0,1.),3.);
-    vec3 veil = vec3(.18,.265,.32)*(.72+.38*grit+flash*.28);
-    float coverage = .035+abs(grit-.46)*.13+rim*.23;
-    if (reflection) {
+    float grit = texture(weather,meters*.874).r;
+    vec3 source = north ? lamp : vec3(-13.,3.8,3.65);
+    float d = length(-eye-normalize(source-world));
+    float amber = exp(-8.86*d)*electricity;
+    vec3 light = mix(vec3(.405,.579,.754),vec3(.94,.566,.243),min(1.,amber*2.56));
+    float gleam = clamp(ridge*1.64+max(.0,slope.y*1.32+slope.x*.15)+run*.107,.0,1.);
+    float glow = .71+.29*smoothstep(.0,.237,-eye.y)+.386*flash+amber*1.27;
+    float edge = 1.-smoothstep(.0,.029,margin);
+    vec3 drop = refracted*(.48+.27*grit)+vec3(.018,.035,.071);
+    drop += light*(gleam*.575+ridge*.41)*glow*(.61+.66*grit);
+    // Faint, physically projected return of the room behind the player.
+    vec3 veil = vec3(.126,.221,.314)*(.72+.38*grit+flash*.28);
+    float haze = .021+abs(grit-.46)*.073+rim*.172+edge*.11;
+    if(reflection){
         vec2 sample_uv = room_sample(n,north,CAMERA_POSITION_WORLD-world,UV);
-        vec3 interior = texture(room,clamp(sample_uv+slope*.021,vec2(.001),vec2(.999))).rgb;
-        float return_light = (.032+.113*far+.063*rim)*(1.-flash*.77);
-        veil = mix(veil,interior,return_light/(coverage+return_light));
-        coverage += return_light;
+        vec3 interior = texture(room,clamp(sample_uv+slope*.013,vec2(.001),vec2(.999))).rgb;
+        float strength = (.016+.051*far+.064*rim)*(1.-flash*.77);
+        veil = mix(veil,interior,strength/(haze+strength));
+        haze += strength;
     } else {
-        // Low-cost ceiling reflections for backends without a second render.
         vec3 ray = reflect(-eye,n);
         vec2 overhead = world.xz+ray.xz*(2.75-world.y)/max(.015,ray.y);
-        vec2 light = min(abs(overhead-vec2(.617,.865)),abs(overhead-vec2(-1.85,2.575)))-vec2(.58,.21);
-        float fixture = exp(-max(light.x,.0)*10.-max(light.y,.0)*12.)*step(.01,ray.y)*electricity;
-        veil += vec3(.47,.48,.39)*fixture;
-        coverage += fixture*.138;
+        vec2 fixture = min(abs(overhead-vec2(.617,.865)),abs(overhead-vec2(-1.85,2.575)))-vec2(.58,.21);
+        float bulb = exp(-max(fixture.x,.0)*10.-max(fixture.y,.0)*12.)*step(.01,ray.y)*electricity;
+        veil += vec3(.19,.207,.193)*bulb;
+        haze += bulb*.034;
     }
-    ALBEDO = mix(veil,drop,mask);
-    ALPHA = clamp(coverage+mask*.79+ridge*.22,.0,.94);
+    ALBEDO = mix(veil,drop,feature);
+    ALPHA = clamp(haze+feature*.85,.0,.957);
 }

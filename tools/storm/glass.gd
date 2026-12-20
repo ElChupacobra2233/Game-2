@@ -133,7 +133,7 @@ func _run() -> void:
 		state.context = {"water":7.1,"flags":{"ridge_reply":true}}
 		_sync()
 		camera.fov = 57.
-		for x in [-2.688,-1.344,.0,1.344,2.688]:
+		for x in [-1.565,-.4875,.6175]:
 			camera.position = Vector3(x,1.58,-1.29)
 			camera.look_at(Vector3(-2.,.8,-12.))
 			await _shot("ridge"+str(int(x*1000)))
@@ -233,7 +233,7 @@ func _shot(stem: String,count:=3) -> void:
 				failed = 1
 				push_error("Missing mirror capture")
 			var calls: int = pane.view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
-			if pane.width>6. and calls<86:
+			if pane.normal.z>.9 and calls<48:
 				push_error("Opaque interior surfaces missing from the north reflection")
 				failed = 1
 	var img := root.get_texture().get_image()

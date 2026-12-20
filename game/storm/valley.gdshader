@@ -1,27 +1,27 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
+uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
 uniform vec3 lightning_dir = vec3(.033,.0,-.999);
 uniform float flash = 0.;
-varying vec3 world;
 varying float glow;
 void vertex(){
-    world = VERTEX;
     glow = .23+.77*smoothstep(-.63,.84,dot(normalize(VERTEX.xz),lightning_dir.xz));
 }
 void fragment(){
-    float height = world.y;
-    float depth = clamp((length(world.xz) - 52.) * .014, 0., 1.);
-    float rock = texture(weather, vec2((world.x - world.z) * .017, height * .013)).r;
-    float cloud = texture(weather, vec2(world.x * .009 + world.z * .011 - TIME*.004, height * .072)).r;
-    vec3 dark = vec3(.051, .088, .106);
-    vec3 fog = vec3(.189, .253, .279);
-    float mist = .10 + depth * .39 + rock * .16 + cloud * .34 + (1. - smoothstep(.0,14.,height))*.24;
-    // Narrow gullies catch the oblique discharge before the cloud bank closes.
-    vec2 face = vec2((world.x-world.z)*.044+height*.014, height*.026);
-    float gully = texture(weather,face+vec2(.126*rock,.0)).r;
-    float slope = (.75+rock*.52) * (.63+.76*gully);
-    float haze = smoothstep(.6,1.09,mist);
-    vec3 rockface = mix(dark,fog,mist)*mix(slope,1.,haze);
-    ALBEDO = rockface*(1.+glow*flash*(1.267+.82*gully));
+    vec4 g = texture(relief,UV);
+    if(g.a<.51) discard;
+    vec2 p = (UV-vec2(.5,.0))*vec2(11.53,1.946);
+    float speed = TIME*.00185;
+    float mist = texture(weather,p*vec2(.61,1.43)-vec2(speed,.0)).r;
+    float run = texture(weather,p*vec2(1.482,3.86)-vec2(speed*.716,.0)).r;
+    float clouds = .3*mist+.7*run;
+    float snow = g.g*(1.-smoothstep(.34,.68,UV.y));
+    vec3 stone = vec3(.037,.074,.107)+vec3(.058,.087,.123)*g.r;
+    vec3 ice = vec3(.284,.417,.532);
+    vec3 base = mix(stone,ice,min(1.,snow*1.26));
+    float haze = smoothstep(.37,.73,UV.y+.19*clouds);
+    float veil = .057+.31*clouds*clouds+.31*haze+.083*g.b;
+    vec3 fog = vec3(.176,.264,.354);
+    ALBEDO = mix(base,fog,veil)*(1.+glow*flash*(1.43+.54*g.r));
 }

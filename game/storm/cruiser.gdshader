@@ -9,7 +9,7 @@ varying vec3 local;
 varying vec3 world;
 void vertex() {
     if(COLOR.a>.3 && COLOR.a<.6){
-        float phase = -MODEL_MATRIX[3].x/.342;
+        float phase = -MODEL_MATRIX[3].x/(.342*length(MODEL_MATRIX[0].xyz));
         vec2 axle = vec2(VERTEX.x<.0 ? -1.478 : 1.423, .342);
         mat2 spin = mat2(vec2(cos(phase),sin(phase)),vec2(-sin(phase),cos(phase)));
         VERTEX.xy = spin*(VERTEX.xy-axle)+axle;

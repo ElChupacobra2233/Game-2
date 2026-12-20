@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
 uniform sampler2D tree : filter_linear_mipmap;
 uniform float rain = .7;
+uniform bool valley = false;
 uniform vec3 lightning_dir = vec3(.033,.0,-.999);
 uniform float flash = 0.;
 varying vec3 world;
@@ -17,6 +18,16 @@ void vertex(){
 void fragment(){
     vec4 twig = texture(tree, UV);
     if (twig.a < .387) discard;
+    if(valley && world.z< -27.){
+        float r = length(world.xz);
+        float f = smoothstep(79.,118.,r);
+        float low_branch = 1.-smoothstep(1.,8.,world.y);
+        vec3 trunk = vec3(.012,.027,.041) + vec3(.029,.055,.074)*twig.r;
+        vec3 cloud = vec3(.139,.209,.284);
+        float fog = (.091+.568*f+.163*low_branch)*vapor;
+        ALBEDO = mix(trunk,cloud,fog)+vec3(.184,.277,.366)*(flash*glow*(.31+fog));
+    }
+    else {
     float haze = smoothstep(14., 72., length(world.xz));
     float low = 1. - smoothstep(-4., 5., world.y);
     float mist = (.13 + haze * .86 + low * .79) * vapor;
@@ -24,4 +35,5 @@ void fragment(){
     vec3 cloud = vec3(.125, .196, .219);
     float strike = glow * flash * (.15 + .88*min(1.,mist)) * (.51 + .28 * twig.r);
     ALBEDO = mix(pine, cloud, clamp(mist,.0,.92)) + vec3(.27,.396,.419) * strike;
+    }
 }

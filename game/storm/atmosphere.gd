@@ -19,13 +19,13 @@ func reflect_flash(material: ShaderMaterial) -> void:
 
 func build(world) -> void:
 	var arcs := Batch.new()
-	for r in [21.61,13.05]:
+	for r in [21.61,13.05,98.5,112.31,54.392]:
 		var prev := Vector3.ZERO
 		for i in range(81):
 			var a := TAU*i/80.
 			var foot := Vector3(sin(a)*r,-.88,-cos(a)*r)
 			if i:
-				var h := Vector3.UP*7.02
+				var h := Vector3.UP*(29.17 if r>72. else 7.02)
 				arcs.quad(prev+h,foot+h,foot,prev,Color.WHITE)
 			prev = foot
 	_mist = world._weather("groundmist",true)
@@ -80,8 +80,8 @@ func begin(from_lot: bool, reduced: bool) -> Vector3:
 	_live = -1
 	if not from_lot and not reduced and _last%3==0:
 		_live = (_last/3)%_fork.size()
-		_fork[_live].position = direction*102.0
-		_fork[_live].scale = Vector3.ONE*2.35
+		_fork[_live].position = direction*137.0
+		_fork[_live].scale = Vector3.ONE*3.03
 		_fork[_live].rotation.y = -angle
 	_last += 1
 	return Vector3(-4.06,2.19,.874) if angle < -1. else Vector3(4.68*direction.x,2.38,-2.13)

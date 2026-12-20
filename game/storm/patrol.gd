@@ -5,6 +5,7 @@ extends RefCounted
 const Batch := preload("res://storm/batch.gd")
 const LANE := -20.65
 const PAVEMENT := .327
+const DEPTH := 3.2
 const INK := Color("10161e")
 const NAVY := Color("253341")
 const IVORY := Color("ded8be")
@@ -39,10 +40,17 @@ static func patrol_position(elapsed: float) -> Vector3:
 static func road(park: Batch) -> void:
 	# The local access road stands above the drainage ditch. Its markings
 	# and edging share the existing county works draw and flood reflection.
+	var old := park.local
+	park.local = _extension()
 	park.box(Vector3(.0,PAVEMENT-.504,-21.97),Vector3(83.,1.008,6.223),NAVY)
 	park.box(Vector3(.0,PAVEMENT+.003,-19.14),Vector3(82.,.008,.081),IVORY)
 	for i in range(19):
 		park.box(Vector3(i*4.18-37.62,PAVEMENT+.003,-21.94),Vector3(2.05,.008,.079),GOLD)
+
+	park.local = old
+
+static func _extension() -> Transform3D:
+	return Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*DEPTH),Vector3.DOWN*PAVEMENT*(DEPTH-1.))
 
 static func clear_lane(p: Vector3) -> Vector3:
 	if p.z< -18.32 and p.z> -25.82:
@@ -70,7 +78,7 @@ func sync(world, state: Dictionary, now: float, reduced: bool) -> void:
 	lamps.position = origin
 	var phase := .0 if reduced else .415*cos(elapsed*TAU*.804)
 	var falloff := 1.-smoothstep(25.,34.,absf(origin.x))
-	last = Vector4(origin.x,origin.z,(.625+phase)*falloff,(.625-phase)*falloff)
+	last = Vector4(origin.x*DEPTH,origin.z*DEPTH,(.625+phase)*falloff,(.625-phase)*falloff)
 	world._water.set_shader_parameter("cruiser",last)
 	body.material_override.set_shader_parameter("rotor",Vector2(last.z,last.w))
 	lamps.material_override.set_shader_parameter("rotor",Vector3(last.z,last.w,falloff))
@@ -95,6 +103,12 @@ func _build(world) -> void:
 	scattering.set_shader_parameter("weather",world.WEATHER)
 	scattering.render_priority = -2
 	lamps = world._add(glows.mesh(),"Through the rain",scattering)
+	var carriage := Node3D.new()
+	carriage.name = "Exchange frontage"
+	world._scenery.add_child(carriage)
+	carriage.transform = _extension()
+	body.reparent(carriage,false)
+	lamps.reparent(carriage,false)
 
 func _halo(b: Batch, pos: Vector3, size: Vector2, color: Color, code: float) -> void:
 	var x := Vector3.RIGHT*size.x*.5

@@ -91,16 +91,16 @@ void fragment(){
         lamps = specular_trail(vec3(-.79,3.697,16.408),view,ripple);
         lamps += .29 * specular_trail(vec3(0.,2.47,9.86),view,ripple);
     } else {
-        lamps = specular_trail(vec3(-4.2, 3.75,-10.), view, ripple);
+        lamps = specular_trail(vec3(-3.98,5.298,-38.), view, ripple);
         lamps += specular_trail(vec3(-13., 3.8,3.65), view, ripple);
-        far = specular_trail(vec3(10.6, 4.2, -18.0), view, ripple);
+        far = specular_trail(vec3(15.6,4.2,-12.), view, ripple);
     }
     vec3 sodium = vec3(1., .56, .19) * lamps;
     vec3 mercury = vec3(.42, .72, .81) * far;
     water += (sodium * .85 + mercury * .72) * electricity * (1. - .57*mask);
     if(cruiser.z+cruiser.w>.0 && point.z< -1.) {
-        float bar = specular_trail(vec3(cruiser.x-.296,1.919,cruiser.y),view,ripple);
-        float headlights = specular_trail(vec3(cruiser.x+3.11,.996,cruiser.y),view,ripple);
+        float bar = specular_trail(vec3(cruiser.x-.948,5.416,cruiser.y),view,ripple);
+        float headlights = specular_trail(vec3(cruiser.x+9.952,2.467,cruiser.y),view,ripple);
         water += (vec3(.95,.071,.027)*cruiser.z+vec3(.038,.193,1.)*cruiser.w)*bar*.91;
         water += vec3(.97,.73,.42)*(cruiser.z+cruiser.w)*headlights*.2;
     }
@@ -114,7 +114,7 @@ void fragment(){
     if (point.z< -2. && point.y< -.17) {
         // Faded parking stripes are just visible through shallow water in
         // the first hour. Align the bays to the truck's parked heading.
-        vec2 ground = point.xz-vec2(4.38,-8.28)-view.xz*(point.y+.61)*.74+ripple*.06;
+        vec2 ground = point.xz-vec2(7.81,-5.92)-view.xz*(point.y+.61)*.74+ripple*.06;
         float cross_lot = dot(ground,vec2(.563,.827));
         float heading = dot(ground,vec2(-.827,.563));
         float strip = abs(fract(cross_lot/2.842)-.5)*2.842;
@@ -127,7 +127,7 @@ void fragment(){
         }
     }
     // Mist skimming the surface near the tree line.
-    float mist = smoothstep(13.,34.,length(uv - vec2(.0,max(.0,min(uv.y,9.))))) * (.55 + a.r*.45);
+    float mist = smoothstep(48.,94.,length(uv - vec2(.0,max(.0,min(uv.y,9.))))) * (.55 + a.r*.45);
     water = mix(water,vec3(.084,.133,.157)*(1.+flash*.76),mist);
     ALBEDO = max(vec3(.0),water + vec3(.074,.136,.177)*swell + vec3(.044,.061,.07) * crowns * rain);
     ALPHA = 1.;

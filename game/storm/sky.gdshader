@@ -23,5 +23,6 @@ void fragment(){
     float near = pow(center,34.);
     sky += vec3(.57,.79,.88)*halo*.27*cloud;
     sky += vec3(.61,.775,.91)*flash*(.161+.566*front+.536*near)*cloud*(.484+.805*n);
+    sky *= vec3(.859,.911,1.193);
     ALBEDO = sky;
 }

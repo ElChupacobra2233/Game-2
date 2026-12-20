@@ -124,7 +124,7 @@ func _check_lamps(weather: Node3D, cam: Camera3D) -> void:
 			"context":{"flags":{"ridge_reply":true}}}
 	weather.sync(state)
 	cam.fov = 57.
-	for x in [-2.688,-1.344,.0,1.344,2.688]:
+	for x in [-1.565,-.4875,.6175]:
 		cam.position = Vector3(x,1.58,-1.29)
 		cam.look_at(Vector3(-2.,.8,-12.))
 		_check(cam.is_position_in_frustum(reply.ridge.get_aabb().get_center()),"Ridge lamps out of view")
@@ -307,7 +307,7 @@ func _check_views(weather: Node3D, cam: Camera3D) -> void:
 				cam.fov = 17. if z<.0 else 72.
 				for pane in weather._panes:
 					for uv in [Vector2.ZERO,Vector2(-1.,-1.),Vector2(-1.,1.),Vector2(1.,-1.),Vector2(1.,1.)]:
-						var target: Vector3 = pane.center+pane.side*(pane.width*.498*uv.x)+Vector3.UP*(.747*uv.y)
+						var target: Vector3 = pane.center+pane.side*(pane.width*.498*uv.x)+Vector3.UP*(pane.height*.493*uv.y)
 						cam.look_at(target)
 						weather._frame(cam)
 						_check(pane.in_frame and weather._scenery.visible,"Exterior clipped at "+str(cam.position))

@@ -10,6 +10,7 @@ var center: Vector3
 var normal: Vector3
 var side: Vector3
 var width: float
+var height: float
 var eye := Vector3.INF
 var _timer := .0
 var _dirty := true
@@ -23,12 +24,14 @@ func _init(host: Node3D, surface: MeshInstance3D, span: float) -> void:
 	normal = surface.global_basis.z
 	side = -surface.global_basis.x
 	width = span
+	height = surface.mesh.size.y
 	glass = surface.material_override
+	glass.set_shader_parameter("sheet_size",Vector2(width,height))
 	if DisplayServer.get_name() == "headless":
 		return
 	view = SubViewport.new()
 	view.name = "Return on " + surface.name
-	view.size = Vector2i(roundi(96.*width/1.52),96)
+	view.size = Vector2i(roundi(96.*width/height),96)
 	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	view.canvas_cull_mask = 0
 	view.gui_disable_input = true
@@ -64,7 +67,7 @@ func _seen(cam: Camera3D) -> bool:
 	# Project the whole pane onto each frustum plane. Checking only the
 	# pane's centre or corners would miss close views through a side light.
 	for plane in cam.get_frustum():
-		var extent := absf(plane.normal.dot(side))*width*.5 + absf(plane.normal.y)*.76
+		var extent := absf(plane.normal.dot(side))*width*.5 + absf(plane.normal.y)*height*.5
 		if plane.distance_to(center) > extent+.01:
 			return false
 	return true
@@ -94,7 +97,7 @@ func tick(cam: Camera3D, delta: float, mirrors: bool, room_light: float, busy: b
 	lens.global_position = eye-2.*normal*d
 	lens.look_at(lens.global_position+normal,Vector3.UP)
 	var offset := Vector2((center-eye).dot(side),center.y-eye.y)
-	lens.set_frustum(1.52,offset,d,24.)
+	lens.set_frustum(height,offset,d,24.)
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	captures += 1
 	glass.set_shader_parameter("capture_eye",eye)

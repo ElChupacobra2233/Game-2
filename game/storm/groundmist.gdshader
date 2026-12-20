@@ -21,11 +21,17 @@ void fragment(){
     float layer = smoothstep(13.,24.,length(p.xz));
     float density = a*.68+b*.46;
     float shape = smoothstep(-.86,.41,p.y)*(1.-smoothstep(.15,1.24+3.73*density+layer,p.y));
-    float lamp = min(distance(p,vec3(-4.2,3.75,-10.)),distance(p,vec3(-13.,3.8,3.65)));
+    float lamp = min(distance(p,vec3(-3.98,5.298,-38.)),distance(p,vec3(-13.,3.8,3.65)));
     lamp = min(lamp,distance(p,vec3(-.79,3.69,16.4)));
     vec3 fog = mix(vec3(.125,.21,.253),vec3(.242,.341,.391),layer);
     fog += vec3(.33,.165,.046) * max(.0,1.-lamp*.147) * electricity;
     fog += vec3(.35,.44,.49)*flash*glow;
     ALBEDO = fog;
     ALPHA = clamp(shape*smoothstep(.173,.89,density)*(.37+.12*layer)*(.73+.27*rain),.0,.54);
+    float far = length(p.xz);
+    if(far>73.){
+        float band = 1.-smoothstep(.0,10.46,abs(p.y-15.31-9.*(a-.5)));
+        ALBEDO = vec3(.255,.376,.498)*(1.+flash*glow*.94);
+        ALPHA = band*smoothstep(.163,.843,density)*.63;
+    }else if(p.z< -4.){ ALPHA *= far>34.?.42:.11; }
 }

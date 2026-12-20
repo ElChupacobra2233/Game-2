@@ -20,6 +20,7 @@ const PAINT := Color("#c6c7b8")
 const SODIUM := Color("#ffad61")
 const MERCURY := Color("#8ed8ea")
 const ASPHALT := -.61
+const LAMP := Vector3(-3.98,5.298,-38.)
 const LOT_GAUGE := Vector3(.828, ASPHALT, -5.834)
 const WATCHER := Vector3(-3.46, ASPHALT, -9.89)
 
@@ -141,38 +142,58 @@ func _light(label: String, pos: Vector3, color: Color, energy: float, reach: flo
 
 func _skyline() -> void:
 	var sky := SphereMesh.new()
-	sky.radius = 147.
-	sky.height = 294.
+	sky.radius = 192.
+	sky.height = 384.
 	sky.radial_segments = 32
 	sky.rings = 12
 	var overcast := _weather("sky", true)
 	overcast.render_priority = -20
 	_add(sky, "November", overcast)
 	_atmosphere.build(self)
+	# Cylindrical angular relief over the real, nearer fir stands.
 	var mountains := Batch.new()
-	var noise := FastNoiseLite.new()
-	noise.seed = 1952
-	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	noise.fractal_type = FastNoiseLite.FRACTAL_FBM
-	noise.fractal_octaves = 6
-	noise.fractal_gain = .54
-	noise.frequency = .026
-	for radius in [122., 84., 54.]:
-		var previous := Vector3.ZERO
-		for i in range(782):
-			var a := -PI*.96 + TAU*i/781.
-			var p := Vector3(sin(a)*radius,0.,-cos(a)*radius)
-			var h := noise.get_noise_2d(p.x,p.z)
-			p.y = radius * (.16 + .17*h + .062 * cos(a * 5. + radius * .07)) + .10*radius - 4.
-			if i > 0:
-				var down := Vector3.DOWN * 57.
-				mountains.quad(previous, p, p+down, previous+down, Color.WHITE)
-			previous = p
-	_add(mountains.mesh(), "Cascade foothills", _weather("valley",true))
+	var relief := _weather("valley",true)
+	relief.set_shader_parameter("relief",preload("res://storm/relief.png"))
+	for i in range(256):
+		var a := TAU*i/256.-PI
+		var b := a+TAU/256.
+		var p := Vector3(sin(a)*127.,.0,-cos(a)*127.)
+		var q := Vector3(sin(b)*127.,.0,-cos(b)*127.)
+		var up := Vector3.UP*58.42
+		var down := Vector3.DOWN*10.795
+		mountains.quad(p+up,q+up,q+down,p+down,Color.WHITE,i/256.,(i+1)/256.)
+	_add(mountains.mesh(), "Cascade foothills", relief)
+
+func _headland(trees: Batch, grove: Batch) -> void:
+	# Deep timber on the high bench. Keep a notch under the relay site and
+	# irregular gaps for the passing veils of fog.
+	var backup := _rng.state
+	_rng.seed = 2947116
+	for row in range(4):
+		var count := 74+row*42
+		for i in count:
+			var a := lerpf(-1.045,1.037,(i+_rand(-.48,.48))/count)
+			var r := 83.4+row*9.73+_rand(-1.54,1.54)
+			var brow := .11+.022*sin(a*14.7-.3)+.024*cos(a*8.62+row*1.4)
+			brow += row*.021+.023*_rand(-1.,1.)
+			brow -= .027*exp(-.5*pow((a-.184)*14.,2.))
+			if row==0:
+				brow = .13+.037*cos(a*15.+2.)+.026*sin(a*19.)+_rand(-.034,.031)
+			var base := _rand(-.61,.51)+row*1.45
+			var origin := Vector3(sin(a)*r,base,-cos(a)*r)
+			var tall := maxf(4.,brow*r+1.48-base)
+			var side := Vector3(cos(a),.0,sin(a))*_rand(.112,.167)*tall
+			var tip := origin+Vector3(_rand(-.44,.39),tall,.0)
+			var u := ((i+row)%4)*.25
+			trees.quad(tip-side,tip+side,origin+side,origin-side,Color.WHITE,u,u+.25)
+			if tall>9. and row<1:
+				grove.rod(origin,tip.lerp(origin,.59),.175,WOOD,5,.071)
+	_rng.state = backup
 
 func _forest() -> void:
 	var trees := Batch.new()
 	var grove := Batch.new()
+	_headland(trees,grove)
 	var index := 0
 	for row in range(5):
 		var r := 23. + row * 8.7
@@ -191,6 +212,9 @@ func _forest() -> void:
 			var side := Vector3(cos(a), 0., sin(a)) * tall * _rand(.125,.22)
 			var tip := origin + Vector3(_rand(-.44,.40), tall, .0)
 			var u := (index % 4) * .25
+			if absf(a)<.886:
+				index += 1
+				continue
 			trees.quad(tip-side, tip+side, origin+side, origin-side, Color.WHITE,u,u+.25)
 			if row == 0 and tall > 8.:
 				grove.rod(origin, tip.lerp(origin,.49), .157, WOOD, 5, .042)
@@ -218,6 +242,7 @@ func _forest() -> void:
 		var facing := Vector3(sin(a),0.,-cos(a))
 		var r := 19.72 + .47*sin(a*4.) + .21*cos(a*11.)
 		var top := _rand(.32,.88) + .28 * sin(a*9.)
+		r += 62.7*(1.-smoothstep(.71,1.18,absf(wrapf(a,-PI,PI))))
 		var current: Array[Vector3] = [
 			facing * (r-.83) + Vector3.DOWN*.67,
 			facing * (r+.55) + Vector3.UP * top,
@@ -239,12 +264,13 @@ func _forest() -> void:
 	_add(bank.mesh(),"Drainage channel",_weather("bank",true))
 	_fir = _weather("fir")
 	_fir.set_shader_parameter("tree", FIR)
+	_fir.set_shader_parameter("valley",true)
 	_add(trees.mesh(), "Second growth", _fir)
 	_add(grove.mesh(), "Wet bark")
 
 func _tower() -> void:
 	var tower := Batch.new()
-	var center := Vector3(5.7,-.72,-63.)
+	var center := Vector3(21.64,5.85,-101.15)
 	var base_width := 1.18
 	var prev: Array[Vector3] = []
 	for i in range(19):
@@ -273,14 +299,14 @@ func _tower() -> void:
 	tower.rod(top+Vector3(0,-4.,0.),top+Vector3(-1.5,-4.,.56),.77,PAINT,16,.98)
 	_reply.mount_tower(self,tower,top)
 	_add(tower.mesh(), "County relay 4")
-	_beacon = _glow(top+Vector3.UP*2.15,Color("#ff2819"),3.8)
+	_beacon = _glow(top+Vector3.UP*2.15,Color("#ff1821"),3.042)
 	_poles()
 
 func _poles() -> void:
 	var lines := Batch.new()
 	var submerged := Batch.new()
 	var run := [Vector3(-36.,-.65,4.),Vector3(-17.,-.65,-10.7),
-		Vector3(-7.8,-.65,-13.8),Vector3(9.12,-.65,-16.5),Vector3(29.,-.65,-17.1)]
+		Vector3(-20.8,-.65,-20.7),Vector3(22.12,-.65,-20.5),Vector3(29.,-.65,-17.1)]
 	var prev := Vector3.ZERO
 	for point: Vector3 in run:
 		var top := point + Vector3.UP*6.38
@@ -291,9 +317,9 @@ func _poles() -> void:
 			var p := top + Vector3(0.,-.13,d)
 			lines.rod(p-Vector3.UP*.15,p,.075,TAR)
 			lines.rod(p-Vector3.UP*.085,p-Vector3.UP*.024,.108,IRON)
-			if prev != Vector3.ZERO:
+			if prev != Vector3.ZERO and prev.x*point.x>0.:
 				lines.cable(prev+Vector3(0.,-.13,d),p,.57,.023,TAR,16)
-		if prev != Vector3.ZERO:
+		if prev != Vector3.ZERO and prev.x*point.x>0.:
 			lines.cable(prev-Vector3.UP*1.3,top-Vector3.UP*1.3,.83,.046,TAR,16)
 			lines.cable(prev-Vector3.UP*1.44,top-Vector3.UP*1.55,1.12,.028,TAR,16)
 		if top.x > -10.:
@@ -355,12 +381,12 @@ func _parking_lot() -> void:
 	var park := Batch.new()
 	Patrol.road(park)
 	preload("res://storm/staff.gd").new().mount(park,LOT_GAUGE,.054)
-	_lamp(park, Vector3(-4.2,3.75,-10.), SODIUM, .73)
+	_lamp(park, LAMP, SODIUM, 1.23)
 	_lamp(park, Vector3(-13.,3.8,3.65), SODIUM, 2.42)
-	_lamp(park, Vector3(10.6,4.2,-18.), MERCURY, -1.27)
+	_lamp(park, Vector3(15.6,4.2,-12.), MERCURY, -1.27)
 	# Crash barrier at the edge of the drainage channel.
 	for i in range(16):
-		var a := Vector3(-17.+2.21*i,ASPHALT,-18.6)
+		var a := Vector3(-40.+2.21*i,ASPHALT,-58.6)
 		park.bar(a,a+Vector3.UP*.96,.125,IRON)
 		park.box(a+Vector3(1.09,.74,0),Vector3(2.27,.23,.046), ZINC)
 		park.box(a+Vector3(1.09,.82,.02),Vector3(2.27,.045,.054), PAINT)
@@ -380,7 +406,7 @@ func _parking_lot() -> void:
 	_coats.append(coating)
 	_mirror(_add(park.mesh(),"County works",coating).mesh)
 	var apron := PlaneMesh.new()
-	apron.size = Vector2(178.,148.)
+	apron.size = Vector2(204.,194.)
 	_water = _weather("water",true)
 	_water.render_priority = -9
 	_flood = _add(apron, "High water", _water, Vector3(.0,-.42,-14.))
@@ -388,7 +414,7 @@ func _parking_lot() -> void:
 func _vehicle() -> void:
 	var van := preload("res://storm/rescue.glb").instantiate()
 	van.name = "County radio service"
-	van.transform = Transform3D(Basis(Vector3.UP,-.973),Vector3(4.38, ASPHALT, -8.28))
+	van.transform = Transform3D(Basis(Vector3.UP,-.973),Vector3(7.81, ASPHALT, -5.92))
 	_scenery.add_child(van)
 	var truck: MeshInstance3D = van.get_node("RadioTruck")
 	truck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -467,12 +493,13 @@ func _rain() -> void:
 
 func _windows() -> void:
 	_glass = _weather("glass",true)
-	_glass.set_shader_parameter("condensation", GLASS)
+	_glass.set_shader_parameter("runoff",preload("res://storm/runoff.png"))
+	_glass.set_shader_parameter("lamp",LAMP)
 	_glass.set_shader_parameter("traces",preload("res://storm/traces.png"))
 	_glass.render_priority = 1
 	var north := QuadMesh.new()
-	north.size = Vector2(6.72,1.52)
-	var pane := _add(north,"North glass",_glass,Vector3(0.,1.69,-1.7))
+	north.size = Vector2(3.31,1.358)
+	var pane := _add(north,"North glass",_glass,Vector3(-.46,1.501,-1.7))
 	_panes.append(Pane.new(self,pane,north.size.x))
 	_side_glass = _glass.duplicate()
 	_weather_materials.append(_side_glass)
@@ -585,9 +612,9 @@ func _in_sight() -> bool:
 			-frame.size.x*.077,-frame.size.y*.193).has_point(on_screen):
 		return false
 	var p := eyes.lerp(head, (-1.7 - eyes.z)/(head.z - eyes.z))
-	if absf(p.x) > 3.28 or p.y < 1.02 or p.y > 2.39:
+	if p.x < -2.058 or p.x > 1.14 or p.y < .88 or p.y > 2.12:
 		return false
-	return absf(wrapf(p.x,-.672,.672)) < .587
+	return absf(p.x+1.025)>.054 and absf(p.x-.05)>.054
 
 func _set_flash(intensity: float) -> void:
 	var strength := intensity * (.21 if _reduced_flash else 1.)
