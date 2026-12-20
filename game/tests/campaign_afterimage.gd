@@ -226,6 +226,24 @@ func _cup() -> void:
     verify(s.state.records.self=="c5_self_opened" and not s._seen("double"),"admitting without looking remains distinct")
 
 func _stamp() -> void:
+    # On a clear circuit, a deliberately skipped whisper can become due
+    # right on the nine-minute return. Preserve the knock over the optional
+    # echo even if no handset is in use by then.
+    for margin in [3.,2.,.5]:
+        s.restore(self_call)
+        e.setup(source.duplicate(true))
+        F.until(s,STAMP-margin)
+        F.receive(s)
+        F.receive(s)
+        if s.power: s.act("breaker")
+        F.until(s,STAMP-.125)
+        e.frame(s,true)
+        cues.clear()
+        F.until(s,STAMP)
+        verify(s._ready_to_wait() and s.ringing=="" and s.state.contact=="","clear line at cutoff")
+        verify(e.frame(s,true).is_empty() and e.data.done,"knock takes the quiet interval")
+        F.until(s,STAMP+3.)
+        verify(cues.count("knock")==1 and s._seen("late_knock"),"only the door")
     for reply in ["hold","open","silent","late","readback"]:
         _approach(reply)
         var issued: Dictionary = bytes_to_var(var_to_bytes({"shift":s.dump(),"echo":e.data}))

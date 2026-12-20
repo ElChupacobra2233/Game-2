@@ -324,6 +324,9 @@ func resume_whisper(queue: Array) -> void:
 func _arm_whisper() -> void:
     if not state.read.has("self") or _seen("heard_self") or _seen("knocked") or time>=_deadline("self"):
         return
+    # A live sentence may finish on the far side of the stamp. A tape
+    # first played after the incident closes is an ordinary recording.
+    _mark("whisper_pending")
     # A player who hung up early can hear the full whisper at the CRT.
     # Allow one extra fallback interval total, even across repeated loads.
     # For legacy saves recover the original pickup from its existing ETA.
@@ -409,7 +412,8 @@ func _at_time() -> void:
             elif state.medic_route == "clinic":
                 _clip("clinic_confirm")
     _exchange_arrival()
-    if time == state.knock_eta and _mark("knocked"):
+    if time == state.knock_eta and time < _deadline("self") and _mark("knocked"):
+        state.seen.erase("whisper_pending")
         effect.emit("knock")
         _log("CONTACT   /   FRONT DOOR")
         _refresh()
@@ -1169,6 +1173,8 @@ func act(id: String) -> void:
                 if ringing == "beige":
                     _dial("6211")
             "hangup":
+                if state.contact == "red":
+                    state.seen.erase("whisper_pending")
                 state.contact = ""
                 state.bus_readback = ""
             "tape":
@@ -1267,8 +1273,10 @@ func act(id: String) -> void:
                     effect.emit("silence")
                 _rewrite()
             "heard:self_0":
-                if state.read.has("self") and not _seen("knocked") and _mark("heard_self"):
+                var live := time < _deadline("self") or _seen("whisper_pending")
+                if live and state.read.has("self") and not _seen("knocked") and _mark("heard_self"):
                     state.knock_eta = time + 3.0
+                state.seen.erase("whisper_pending")
             "door":
                 if not _seen("knocked"):
                     alert.emit("Bolted from inside.")

@@ -103,6 +103,8 @@ func restore(data: Dictionary) -> void:
     state.merge(fields, true)
     time = clampf(float(data_copy.time), 0.0, FINISH)
     history = data_copy.history
+    if "self" in state.results:
+        _retire_fallback()
     # Preserve superseded takes from saves made before the cup and relief
     # variations. A finished case always keeps the recording it stamped.
     if "self" in state.active and state.records.get("self")!=_future("self"):
@@ -426,6 +428,12 @@ func _reevaluate(quiet:=false) -> void:
         alert.emit("Tape revised   /   " + ", ".join(changed))
         effect.emit("beep")
 
+func _retire_fallback() -> void:
+    # No unfinished pickup can summon a visitor after the stamp. A sentence
+    # already playing can still finish and set its own three-second timer.
+    if not _seen("knocked") and not _seen("heard_self"):
+        state.knock_eta = -1.0
+
 func _resolve(id: String) -> void:
     var c: Dictionary = book[id]
     var saved := _solved(id)
@@ -449,9 +457,11 @@ func _resolve(id: String) -> void:
     if id in ["wren","ident"]:
         state.flags.wren_found = saved
         state.people["Wren Snow"] = "saved" if saved else "unconfirmed"
-    if id == "self" and state.door_reply == "":
-        state.door_reply = "silent"
-        Claim.deliver(self)
+    if id == "self":
+        _retire_fallback()
+        if state.door_reply == "":
+            state.door_reply = "silent"
+            Claim.deliver(self)
     if id == "warning":
         state.flags.old_carrier = state.patch[5] == 3
     if c.has("bond"):
@@ -531,10 +541,15 @@ func _advance_schedule() -> void:
         elif time==_bus_return(pickup):
             _log("Bus 7   /   back at the Grange")
             _second = -1
-    if time == state.knock_eta and _mark("knocked"):
-        effect.emit("knock")
-        _log("CONTACT   /   FRONT DOOR")
-        _second = -1
+    if time == state.knock_eta:
+        if time < _deadline("self") and _mark("knocked"):
+            state.seen.erase("whisper_pending")
+            effect.emit("knock")
+            _log("CONTACT   /   FRONT DOOR")
+            _second = -1
+        elif time >= _deadline("self") and _seen("heard_self") and not _seen("knocked") and _mark("late_knock"):
+            # Sound only. Do not re-open the decision or populate the hall.
+            effect.emit("knock")
     if _due.has(time):
         _resolve(_due[time])
     if state.self_report_pending and time==_deadline("self")+SELF_REPORT_GAP:
@@ -1354,6 +1369,8 @@ func _review(code: String) -> void:
         return
     var parts := code.split(":")
     var id := parts[1]
+    if id == "self" and id not in state.active:
+        state.seen.erase("whisper_pending")
     match parts[0]:
         "page":
             state.page = int(id)

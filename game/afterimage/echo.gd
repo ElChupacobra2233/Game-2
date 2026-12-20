@@ -107,6 +107,9 @@ func frame(shift,free:bool) -> Array:
     data.recent = []
     if previous<0. or previous>=stamp or t-previous>LAST_TICK or not free:
         return []
+    # Keep the door clear for a completed whisper right at the cutoff.
+    if shift.state.get("knock_eta",-1.) >= stamp and shift.state.seen.has("heard_self"):
+        return []
     if shift.state.flags.get("self_standby",false) or not shift.state.results.has("self"):
         return []
     if shift.ringing!="" or shift.state.contact!="" or not shift._ready_to_wait():
