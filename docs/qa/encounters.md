@@ -23,8 +23,19 @@
 - The full encounter clock added the window warning at 00:06:52. It finished 362 cues. At 02:37:15 the closed door returned a page, two lamp switches and a cassette with offsets of 0, 1, 2.2 and 3.6 seconds. All 50 long pauses remain. The host test also checks a player who never looks. Her tape remembers Kit’s cup until the first look or the stamp.
 - Pat’s call overlaps the unanswered door by 175 seconds. The red line takes precedence. A player who hangs up halfway through Kit’s warning gets the next instruction from replay or a call to Lyle. The deadline and host tests save before the ring and restore partway through the warning. Check in a blind session whether someone who admitted the visitor understands why the breaker alone cannot save Pat.
 - The two fixed wet steps at 00:05:30 and 00:20:30 used to play over calls and standby. Only reactive steps remain. The bus journal now records the crossing bell, siren and packing bins as the captions finish. The host test hangs up before the first clue, plays the CRT copy and restores midway through the siren in each edition.
+- In the extended route, the incident source and stamp can appear before the explanation. Maris’s second distress call is labeled M. SNOW. The call itself establishes what she hears. [Dropped-call tests](../../game/tests/campaign_deadlines.gd) verify the fallback for each ordinary case, how to recover it on tape and that a dispatcher who already knows the route can still act immediately.
 - In blind play, watch for the first unprompted glance behind the chair, recognition of Cal’s latch, and whether someone who ignores the window still notices a change in the desk light. Separately check whether they can state which feed to isolate and when the 03:25:45 siren lead can be moved. Do not explain any anomaly in advance.
 
+
+## Measuring an uneventful desk
+
+Use `godot --headless --path game -s ../tools/qa/optional_clock.gd -- --encounters` for the fast rehearsal. For a continuous run with the audio device clock, use `godot --headless --max-fps 20 --path game -s ../tools/qa/optional_clock.gd -- --encounters --realtime`. Both routes avoid the terminal wait action. Search the log for **QUIET AUDIT**.
+
+[The sampler](../../tools/qa/quiet_audit.gd) uses play seconds from the opening through the last stamp. The station clock runs four times faster before 00:03. Intervals list local times and elapsed play seconds. A sampling gap over one second breaks a span. A new event closes it at the preceding frame. Counting resumes after three quiet seconds.
+
+- **ORDINARY** excludes voices, rings, receivers, interacting with equipment or a menu, revised tapes, director sounds, active returns, the window encounter, either lit test pair, the occupied monitor, the lot figure, door contact, visitor, punch and changes to the claim, tracks, coat and photograph. Rain and ordinary building sounds continue. A prop that has changed stays changed.
+- **UNSCORED** additionally excludes the music and accent players and live mixer speech or carrier tails. This count requires real time. In rehearsal the accelerated captions can finish before the audio device reaches the last sample.
+- Gaps between lines count silent work at the desk. A gap can contain a revision, an equipment test or a silent sighting. Compare those gaps with the narrower counts above. One automated route can establish timing. It cannot establish what a listener notices or how long a pause feels.
 
 ## After the verdict
 

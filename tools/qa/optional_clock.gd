@@ -12,6 +12,7 @@ extends "campaign_clock.gd"
 ## for a production-speed run. Neither route calls the terminal’s wait command.
 
 var encounters := "--encounters" in OS.get_cmdline_user_args()
+var quiet_audit := preload("quiet_audit.gd").new()
 var sequence := []
 var returned := []
 var warnings := 0
@@ -31,8 +32,15 @@ func next() -> void:
 		game.sound._process(.20)
 		game.storm._process(.20)
 	await super.next()
+	if encounters and not quiet_audit.ended:
+		quiet_audit.sample(game,chronometer())
+		if game.shift.ending!="":
+			quiet_audit.finish()
+			check(quiet_audit.events.get("utterance",0)==played,"Audited every spoken cue")
+			check(quiet_audit.events.get("outside",0)==3,"Audited each returned tap")
 
 func seed_gesture() -> void:
+	quiet_audit.begin(game,rehearsal)
 	if rehearsal:
 		game.sound.set_process(false)
 		game.storm.set_process(false)
