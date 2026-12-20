@@ -286,6 +286,10 @@ func sync(state: Dictionary) -> void:
 	if _ring != ring:
 		_ring = ring
 		_bell_time = 0.
+	if _hand=="" and _ring=="" and _phones.beige.lift<=0. and _phones.beige.reach<=0.:
+		_dialer.echo(state.get("echo_digits",""),int(state.get("echo_press",-1)),_reduce_flashes)
+	else:
+		_dialer.clear_echo()
 	_display.write(str(state.get("screen","BELLWETHER     23:47:00\nNIGHT DISPATCH\n--------------------------\nTOWER ON  /  RIVER 2.1 m\n\nQUARRY CLOSED / BANK LOST\n\nFIRE TWO 154.3    SO 155.7\nMEDIC 3            EXT3103")))
 	var playing: bool = state.get("tape_playing",false) or (_dub!=null and _dub.playing)
 	if not _initialized or playing != _tape_playing:
@@ -336,6 +340,7 @@ func _process(delta: float) -> void:
 	if (disk.emission_energy_multiplier > 0.) != blink:
 		disk.emission_energy_multiplier = .69 if blink else 0.
 	_update_instruments(delta)
+	_dialer.tick_echo(delta)
 	for key in _phones:
 		var phone: Dictionary = _phones[key]
 		var picked: bool = key==_hand
@@ -353,7 +358,7 @@ func _process(delta: float) -> void:
 			var dialing: bool = _dialer.focused and key=="beige"
 			phone.arm.breathe(delta,phone.lift,0. if dialing else _sway,_danger,_quiet)
 		var lifting: bool = picked and (not _hands or phone.reach>=1.)
-		_animate_phone(phone, lifting, key==_ring,delta*(1.23 if _hands else 1.))
+		_animate_phone(phone, lifting, key==_ring,delta)
 		if phone.arm!=null:
 			phone.arm.grip(phone,get_viewport().get_camera_3d())
 
@@ -399,16 +404,17 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 	var buzz := false
 	if ringing:
 		var red := _ring == "red"
-		if _bell_time >= (5.65 if red else 6.):
-			_bell_time = 0.
+		_bell_time = fmod(_bell_time,5.65 if red else 6.)
 		buzz = _bell_time < (1.25 if red else 1.32)
 		_bell_time += delta
-	var echo: bool = _afterimage and p.side < 0.
+	var skewed: bool = _afterimage and p.side < 0.
 	var ember := 0.
 	if ringing:
 		ember = .76 if _reduce_flashes else (1.5 if buzz else 0.)
-	elif echo and not picked:
+	elif skewed and not picked:
 		ember = .42 if _reduce_flashes else .44 + .31*sin(_elapsed*1.46)
+	elif p.side<0.:
+		ember = _dialer.echo_ember
 	if not is_equal_approx(p.led.emission_energy_multiplier,ember):
 		p.led.emission_energy_multiplier = ember
 		p.glow.visible = ember > 0.
@@ -418,7 +424,7 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 	# Once the second desk has been seen, the earpiece rests on one cradle horn.
 	# Pivot around the fixed cord jack so the cable stays attached. Manual pickup
 	# still follows the usual path, and the handset settles back after replacement.
-	if not echo or p.lift >= 1.:
+	if not skewed or p.lift >= 1.:
 		p.skew = 0.
 	elif not picked and p.lift <= 0.:
 		p.skew = minf(1.,p.skew+delta*.34)
@@ -433,7 +439,7 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 		if p.handset.transform != rest:
 			p.handset.transform = rest
 		return
-	p.lift = move_toward(p.lift, 1. if picked else 0., delta*2.47)
+	p.lift = move_toward(p.lift, 1. if picked else 0., delta*2.47*(1.23 if _hands else 1.))
 	var camera := get_viewport().get_camera_3d()
 	var handset: MeshInstance3D = p.handset
 	var up: bool = p.lift > 0. and camera != null

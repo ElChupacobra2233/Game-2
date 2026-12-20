@@ -33,7 +33,7 @@ The modelling axes are metres, +Y up and +Z facing the operator. The hand author
 
 ```sh
 python tools/desk/test_bake.py
-for script in test hand_test dial_test vhf_test telemetry_test dub_test
+for script in test hand_test dial_test echo_test vhf_test telemetry_test dub_test
 do
   godot --headless --path game --script "../tools/desk/$script.gd" || exit 1
 done
@@ -47,10 +47,13 @@ godot --path game --audio-driver Dummy --script ../tools/desk/hand_capture.gd --
 godot --path game --audio-driver Dummy --script ../tools/desk/hand_capture.gd -- --stress --only red20 red32 beige32 dial
 godot --path game --audio-driver Dummy --disable-render-loop --script ../tools/desk/dub_capture.gd
 godot --path game --audio-driver Dummy --script ../tools/desk/dial_capture.gd
+godot --path game --audio-driver Dummy --disable-render-loop --script ../tools/desk/dial_capture.gd -- --echo
 godot --path game --audio-driver Dummy --script ../tools/desk/vhf_capture.gd
 godot --path game --audio-driver Dummy --script ../tools/desk/telemetry_capture.gd
 ```
 
 Check that the cuff slopes below the grip, the cord clears the front edge of the desk, the LCD and instructions stay legible, and the analog selector agrees with the illuminated route. The capture scenes omit the game's weather and HUD. Use the full game for final lighting, motion and interface review.
+
+With both lines idle, `echo_digits` shows up to four digits and `echo_press` depresses one numbered key on the beige set. A value of −1 releases the key. Clear both fields to restore the resting display. The host schedules the tones and controls the timing. These visual gestures never send a dial request.
 
 C–2 uses three matched six-second windows. The `c3_dub_line1` through `c3_dub_line3` and `c3_dub_desk1` through `c3_dub_desk3` takes in the campaign script drive the printed excerpts and matching speech. Keep each take under six seconds. The in-memory counter is seconds, and the mechanical display shows tenths. The save retains the counter, track, reviewed passages and match. Restore always starts stopped.

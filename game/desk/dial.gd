@@ -36,6 +36,10 @@ var _controller := false
 var _focus := -1
 var _digits := ""
 var _connected := ""
+var _echo_digits := ""
+var _echo_key := -1
+var _echo_reduced := false
+var echo_ember := 0.
 var _last_size := Vector2.ZERO
 var _entry := 0.
 var _stick := Vector2.ZERO
@@ -70,6 +74,7 @@ func equip(body: MeshInstance3D) -> void:
 	set_process(false)
 
 func enter(camera: Camera3D, digits: String, controller := false) -> void:
+	clear_echo()
 	if not focused:
 		focused = true
 		_return_camera = camera
@@ -117,6 +122,7 @@ func leave() -> void:
 func connected(number: String) -> void:
 	if _connected == number:
 		return
+	clear_echo()
 	_connected = number
 	if not focused:
 		_show_connection()
@@ -124,19 +130,75 @@ func connected(number: String) -> void:
 func _show_connection() -> void:
 	if not _connected.is_empty():
 		update_digits(_connected)
+	else:
+		lcd.set_shader_parameter("values",Vector4i(-1,-1,-1,-1))
 	lcd.set_shader_parameter("active",not _connected.is_empty())
 	lcd.set_shader_parameter("ready",not _connected.is_empty())
 
+func _register(digits: String) -> Vector4i:
+	var values := Vector4i(-1,-1,-1,-1)
+	for i in digits.length():
+		values[i] = digits.unicode_at(i)-48
+	return values
+
 func update_digits(digits: String) -> void:
 	_digits = digits.left(4)
-	var values := Vector4i(-1,-1,-1,-1)
-	for i in _digits.length():
-		values[i] = _digits.unicode_at(i)-48
-	lcd.set_shader_parameter("values",values)
+	lcd.set_shader_parameter("values",_register(_digits))
 	lcd.set_shader_parameter("cursor",float(_digits.length()))
 	var complete := _digits.length()==4
 	lcd.set_shader_parameter("ready",complete)
 	switches.set_shader_parameter("valid",complete and focused)
+
+## The line repeats a gesture without ever going off hook. It shares the moving
+## switches and LCD with the dialer, never its input, digit buffer or signals.
+func echo(digits: String, press: int, steady: bool) -> void:
+	if focused or not _connected.is_empty():
+		return
+	var key := (10 if press==0 else press-1) if press>=0 and press<=9 else -1
+	if digits.is_empty() and key<0:
+		clear_echo()
+		return
+	if digits==_echo_digits and key==_echo_key and steady==_echo_reduced:
+		return
+	if digits.length()>4:
+		clear_echo()
+		return
+	for i in digits.length():
+		if digits.unicode_at(i)<48 or digits.unicode_at(i)>57:
+			clear_echo()
+			return
+	if key>=0 and (key!=_echo_key or digits!=_echo_digits):
+		_travel[key] = .24
+	if key!=_echo_key or key>=0:
+		_animating = true
+	_echo_digits = digits
+	_echo_key = key
+	_echo_reduced = steady
+	lcd.set_shader_parameter("echoing",true)
+	lcd.set_shader_parameter("active",true)
+	lcd.set_shader_parameter("ready",false)
+	lcd.set_shader_parameter("values",_register(digits))
+	switches.set_shader_parameter("steady",steady)
+
+func clear_echo() -> void:
+	if _echo_key<0 and _echo_digits.is_empty():
+		return
+	_echo_key = -1
+	_echo_digits = ""
+	echo_ember = 0.
+	lcd.set_shader_parameter("echoing",false)
+	_show_connection()
+	_travel.fill(0.)
+	_animate(0.)
+
+func tick_echo(delta: float) -> void:
+	if _echo_key<0 and _echo_digits.is_empty():
+		return
+	if _animating:
+		_animate(delta)
+	var target := .14 if _echo_reduced else (.29 if _echo_key>=0 else .082)
+	var rate := 32. if target>echo_ember else 9.
+	echo_ember = lerpf(echo_ember,target,1.-exp(-delta*rate))
 
 func _frame() -> void:
 	_last_size = get_viewport().get_visible_rect().size
@@ -161,10 +223,10 @@ func _process(delta: float) -> void:
 func _animate(delta: float) -> void:
 	_animating = false
 	for i in 12:
-		var down := _hold[i]>0.
+		var down := _hold[i]>0. or i==_echo_key
 		_hold[i] = maxf(0.,_hold[i]-delta)
 		_travel[i] = move_toward(_travel[i],1. if down else 0.,delta*(35. if down else 18.))
-		if down or _travel[i]>.0:
+		if _hold[i]>.0 or (i==_echo_key and _travel[i]<1.) or (i!=_echo_key and _travel[i]>.0):
 			_animating = true
 	for j in 4:
 		switches.set_shader_parameter(ROWS[j],Vector3(_travel[j*3],_travel[j*3+1],_travel[j*3+2]))

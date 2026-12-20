@@ -43,6 +43,10 @@ func run() -> void:
 	camera.global_position = Vector3(-.197,1.51,1.24)
 	camera.look_at(Vector3(-.451,.87,.27))
 	camera.fov = 63.
+	if "--echo" in OS.get_cmdline_user_args():
+		await echo_views()
+		quit()
+		return
 	desk.sync(state)
 	desk.digit_requested.connect(digit)
 	desk.dial_enter(camera,"")
@@ -91,6 +95,30 @@ func run() -> void:
 	await capture("closed")
 	quit()
 
+func echo_views() -> void:
+	state.receiver = ""
+	camera.global_position = Vector3(-.279,1.51,.795)
+	camera.look_at(Vector3(-.45,.881,.267))
+	camera.fov = 29.
+	desk.sync(state)
+	desk._process(.25)
+	await capture("idle")
+	state.echo_digits = "0037"
+	state.echo_press = 7
+	desk.sync(state)
+	desk._process(.097)
+	await capture("echo")
+	state.power = false
+	if room:
+		room.sync(state)
+	desk.sync(state)
+	desk._process(.05)
+	await capture("echo_dark")
+	state.echo_press = -1
+	desk.sync(state)
+	desk._process(.41)
+	await capture("echo_rest")
+
 func digit(value: String) -> void:
 	print("Press   ",value)
 	if value=="DEL":
@@ -101,7 +129,7 @@ func digit(value: String) -> void:
 
 func capture(id: String) -> void:
 	await process_frame
-	await RenderingServer.frame_post_draw
+	RenderingServer.force_draw(true)
 	var filename := destination+"dial_"+id+".png"
 	var status := root.get_texture().get_image().save_png(filename)
 	if status != OK:

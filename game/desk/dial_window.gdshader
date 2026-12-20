@@ -3,6 +3,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform ivec4 values = ivec4(-1);
 uniform bool active = false;
+uniform bool echoing = false;
 uniform bool focused = false;
 uniform bool reduced = false;
 uniform bool ready = false;
@@ -55,7 +56,7 @@ void fragment() {
 	vec3 film = mix(green,vec3(.085,.139,.092),min(1.,mask));
 	float reflection = .052*max(0.,1.-abs((uv.y-.33)+uv.x*.94)*6.);
 	ALBEDO = film*(active ? .47 : .27)+vec3(reflection);
-	EMISSION = film*(active ? .56 : .035)*(.62+.38*bevel);
+	EMISSION = film*(echoing ? .3 : (active ? .56 : .035))*(.62+.38*bevel);
 	SPECULAR = .24;
 	ROUGHNESS = .29;
 }
