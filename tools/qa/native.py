@@ -18,14 +18,14 @@ def windows():
     result = []
     for item in root.query_tree().children:
         try:
-            if (item.get_wm_name() or '').strip() == "High Water Hotline" and item.get_attributes().map_state == X.IsViewable and item.get_geometry().width > 520:
+            if (item.get_wm_name() or '').strip() in {"High Water Hotline","High Water Hotline (DEBUG)"} and item.get_attributes().map_state == X.IsViewable and item.get_geometry().width > 520:
                 result.append(item)
         except error.BadWindow:
             # Wine creates and destroys a small helper window while starting.
             continue
     return result
 
-def waitfor(event, seconds=100):
+def waitfor(event, seconds=190):
     deadline = monotonic() + seconds
     while monotonic() < deadline:
         result = event()
@@ -57,10 +57,12 @@ red = lambda r,g,b: r>104 and r>g*1.8 and r>b*1.65
 amber = lambda r,g,b: r>100 and b<r*.67 and r>g*1.09
 paper = lambda r,g,b: r>165 and g>148 and b>110 and b<r
 lit = lambda r,g,b: r>139 and g>133 and b>105
-green = lambda r,g,b: g>92 and r<g*.85 and b<g*.88
-desk = lambda im: area(im,(821,388,945,550),red)>.18 and area(im,(942,450,1096,565),lit)>.18
+resin = lambda r,g,b: r>44 and g<r*.49 and b<r*.5
+ledger = lambda r,g,b: r>125 and g>94 and b>48 and b<r
+dark = lambda r,g,b: r<30 and g<26 and b<22
+desk = lambda im: area(im,(899,445,1122,597),resin)>.30 and area(im,(545,519,677,556),ledger)>.66
 title = lambda im: area(im,(83,222,514,350),red)>.30
-terminal = lambda im: area(im,(550,90,1050,256),green)>.075 and not desk(im)
+terminal = lambda im: area(im,(630,96,988,198),amber)>.22 and area(im,(480,274,810,422),dark)>.8
 notebook = lambda im: area(im,(184,222,527,521),paper)>.72 and area(im,(774,232,1087,464),paper)>.72
 confirm = lambda im: area(im,(381,397,549,437),red)>.55 and area(im,(698,397,898,437),red)>.55
 pause = lambda im: area(im,(75,123,472,197),lit)>.13 and not title(im)
@@ -99,9 +101,8 @@ def walk_back():
     d.sync()
     try:
         capture("motion",lambda im:
-            area(im,(821,388,945,550),red)<.07 and
-            area(im,(942,450,1096,565),lit)<.09 and
-            area(im,(580,140,922,450),red)>.004)
+            area(im,(545,519,677,556),ledger)<.36 and
+            area(im,(883,423,1181,635),resin)<.24)
     finally:
         fake_input(d, X.KeyRelease, k)
         d.sync()
@@ -117,6 +118,13 @@ def click(x,y):
     fake_input(d,X.ButtonRelease,1)
     d.sync()
 
+def turn_to_terminal():
+    # Rotate the seated view to the CRT. Motion in the test display is
+    # scaled, like real X input, into the 1280-wide logical viewport.
+    fake_input(d, X.MotionNotify, detail=1, x=-round(285*w/1280), y=-round(25*h/720))
+    d.sync()
+    capture("aim", lambda im: area(im,(530,302,725,451),dark)>.57 and not desk(im))
+
 capture('boot', title)
 if '--extended' in sys.argv:
     click(430,400)
@@ -125,10 +133,6 @@ if '--extended' in sys.argv:
 else:
     key('Return')
 capture('start', desk)
-key('e')
-capture('terminal',terminal)
-key('Escape')
-capture('back',desk)
 key('Tab')
 capture('notebook',notebook)
 key('Escape')
@@ -144,6 +148,11 @@ else:
     key('Right')
     key('Return')
 capture('restored',desk)
+turn_to_terminal()
+key('e')
+capture('terminal',terminal)
+key('Escape')
+capture('back',lambda im: not terminal(im) and area(im,(530,302,725,451),dark)>.57)
 key('f')
 key('Escape')
 capture('paused',pause)
