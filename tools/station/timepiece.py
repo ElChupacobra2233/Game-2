@@ -71,6 +71,24 @@ def plaque():
     age(im,'payroll_badges',.61)
 
 
+def claim_ink():
+    # Two impressions of the mechanical date die and eleven glyphs for
+    # printing the original issue time. The hidden OUT has no digits.
+    im=Image.new('L',(704,384),0)
+    d=ImageDraw.Draw(im)
+    for i,ch in enumerate("0123456789:"):
+        d.text((i*64+32,47),ch,anchor="mm",font=font(69,'SansMono-Bold'),fill=255)
+    for i,text in enumerate(["IN   15 NOV 97","IN   16 NOV 97","OUT"]):
+        y=96+i*96
+        d.rectangle((12,y+4,691,y+91),outline=243,width=3)
+        d.text((58,y+19),text,font=font(26,'SansMono-Bold'),anchor='lm',fill=255)
+    ink=np.asarray(im).astype('float32')
+    grain=gaussian_filter(rng.standard_normal(ink.shape),.5)
+    tone=(.904+.21*grain+.17*gaussian_filter(grain,1.4))
+    Image.fromarray(np.clip(tone*ink,0,255).astype('uint8')).save(out/'claim_ink.png',optimize=True)
+
+
 if __name__=='__main__':
     dial()
     plaque()
+    claim_ink()

@@ -26,7 +26,9 @@ Run `godot --path game --script ../tools/station/cue.gd -- suite` to inspect the
 
 ## Beyond the glass
 
-The flooded parking lot, conifers, generator yard, light shafts, rain and road markings use original procedural textures and Godot geometry. The county wagon is an original glTF model. Regenerate from the repository root using `tools/storm/weather_maps.py`, `tools/storm/rescue.py`, `tools/storm/lettering.py` and `tools/storm/rivulets.py`. From `game/`, run `godot --headless --script ../tools/storm/test_storm.gd` and `godot --audio-driver Dummy --script ../tools/storm/capture.gd -- ../build/storm` on a display for the pictures. Check both the storm and the dark intervals between lightning strikes. The three indoor additive halos render after the paper and contact decals so hiding the outdoor fog does not change their brightness on the compatibility renderer. Compare the moving rivulets and reflected office with `godot --audio-driver Dummy --fixed-fps 24 --script ../tools/storm/glass.gd -- /absolute/path` from `game/`. Append `off`, `bench` or `frustum` for a comparison.
+The flooded parking lot, conifers, generator yard, light shafts, rain and road markings use original procedural textures and Godot geometry. The county wagon is an original glTF model. Regenerate from the repository root using `tools/storm/weather_maps.py`, `tools/storm/rescue.py`, `tools/storm/lettering.py` and `tools/storm/rivulets.py`. From `game/`, run `godot --headless --script ../tools/storm/test_storm.gd` and `godot --audio-driver Dummy --script ../tools/storm/capture.gd -- ../build/storm` on a display for the pictures. Check both the storm and the dark intervals between lightning strikes. The three indoor additive halos render after the paper and contact decals so hiding the outdoor fog does not change their brightness on the compatibility renderer. Compare the moving rivulets and reflected office with `godot --audio-driver Dummy --fixed-fps 24 --script ../tools/storm/glass.gd -- /absolute/path` from `game/`. Append `off`, `bench` or `frustum` for a comparison. Other glass views include `reply` for the ridge and booth, `booth` for Mari’s rescue, `staff` for local road depth, `patrol` for Vega and `hold` for the Operator.
+
+Check the four county cameras with `godot --headless --script ../tools/storm/test_relay.gd` from `game/`. Capture the feeds using `godot --audio-driver Dummy --fixed-fps 24 --script ../tools/storm/capture_relay.gd -- /absolute/path`. Append `raw` to bypass the CRT pass.
 
 ## Campaign line room
 
@@ -48,9 +50,9 @@ The centre tray carries routine incidents. The brown cabinet carries the dead fi
 
 ## Payroll recorder and coat claim
 
-The green time clock hangs opposite the sconce, past the line room. Its hands follow the main office clock. The side rack holds the dispatcher's card. Only `director_memory.punched` supplies the second impression. A stroke sends one `punch_impact` at 190 ms and releases at 520 ms. A restored card appears silently. The campaign claim hangs beside the slicker, leaving a small stub when torn. The loose receipt lies on the ribbed mat without blocking the door.
+The green time clock hangs opposite the sconce, past the line room. Its hands follow the main office clock. The side rack holds the dispatcher's card. Only `director_memory.punched` supplies the second impression. A stroke sends one `punch_impact` at 190 ms and releases at 520 ms. A restored card appears silently. The campaign claim hangs beside the slicker, leaving a small stub when torn. The loose receipt lies on the ribbed mat without blocking the door. The cuts follow the desk copy onto the wet sheet and back to the coat pocket if the dispatcher returns it. The tied stub keeps four square corners. The second stamp stays hidden until the two copies are compared.
 
-Use `python tools/station/timepiece.py` for the dial and plates. Run `godot --headless --path game --script ../tools/station/payroll.gd` to check timing, both impressions and claim stages. Inspect the corridor with `inspect.gd -- --only payroll transfer second pay_outage coatcheck claim stub threshold`.
+Use `python tools/station/timepiece.py` for the dial and plates. Run `godot --headless --path game --script ../tools/station/payroll.gd` to check timing, both impressions and claim stages. Inspect the corridor with `inspect.gd -- --only payroll transfer second pay_outage coatcheck claim notched stub pocket pinned soaked threshold`.
 
 ## Entry contact
 

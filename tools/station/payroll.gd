@@ -88,14 +88,17 @@ func _run() -> void:
 	_check(hits==3,"A slower frame skipped the impact.")
 	_paper(true)
 	state.campaign=true
-	for stage in ["blank","cut","floor","taken","matched","kept","sent","filed","kit","other"]:
+	for stage in ["blank","cut","floor","taken","paired","matched","kept","sent","filed","kit","other"]:
 		state.context.coat.stage=stage
 		room.sync(state)
 		await physics_frame
 		var on_hook: bool = stage in ["blank","cut","matched","kept","sent","filed","kit"]
 		_check((_aim(hook,tag)=="ticket")==on_hook,"Peg action incorrect at "+stage)
 		_check((_aim(mat,slip)=="ticket")==(stage=="floor"),"Mat action incorrect at "+stage)
-		_check(clock._whole.visible==(stage in ["blank","kit"]),"Full claim incorrectly visible at "+stage)
+		_check(clock._whole.visible==(stage=="blank"),"Full claim incorrectly visible at "+stage)
+		_check(clock._stub.visible==(stage not in ["blank","other"]),"Missing or extra stub at "+stage)
+		_check((_aim(hook,clock.PIN_AT)=="ticket")==(stage=="kit"),"Dry copy target incorrect at "+stage)
+		_check(clock._pinned.visible==(stage=="kit"),"Dry copy incorrectly pinned at "+stage)
 		_check(clock._wet.visible==(stage=="floor"),"Wet slip incorrectly visible at "+stage)
 		_check(_aim(mat,Vector3(0,1.54,7.883))=="peephole","Clue blocked the peephole.")
 		_check(_aim(mat,Vector3(.386,1.203,7.863))=="door","Clue blocked the bolt.")
@@ -108,9 +111,21 @@ func _run() -> void:
 				var blocked: bool = player.test_move(origin,Vector3(0,0,1.73),collision)
 				_check(blocked and collision.get_collider().get_meta("action","") in ["door","peephole"],"An item blocks the walk to the door.")
 				_check(blocked and collision.get_travel().z>1.30,"Door clearance was reduced.")
+	for cuts in 16:
+		state.context.coat.cuts=cuts
+		state.context.coat.issued=(0. if cuts%2 else 1980.086)
+		state.context.coat.stage="kit" if cuts%2 else "floor"
+		room.sync(state)
+		var stamp := Vector4(23,47,0,0) if cuts%2 else Vector4(0,20,0,1)
+		for copy in clock._copies:
+			_check(copy.get_shader_parameter("issued")==stamp,"Desk copy has the wrong issue time.")
+			var mask: Vector4=copy.get_shader_parameter("cuts")
+			for corner in 4:
+				_check(bool(mask[corner])==bool(cuts&(1<<corner)),"One physical copy has a mismatched cut.")
 	state.title=true
 	room.sync(state)
 	_paper(false)
 	_check(not clock._string.visible,"Ticket string leaked into the title.")
+	_check(not clock._pinned.visible and clock._pocket.collision_layer==0,"Held ticket leaked into title.")
 	print("Payroll and claims: ",checks," checks. Total failures: ",failures)
 	quit(1 if failures else 0)

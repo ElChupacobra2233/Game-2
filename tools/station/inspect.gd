@@ -61,6 +61,10 @@ func _run() -> void:
 		"pay_outage":[Vector3(.019,1.51,6.558),Vector3(.82,1.431,6.98),49.],
 		"coatcheck":[Vector3(.029,1.51,5.989),Vector3(-.778,1.567,5.937),49.],
 		"claim":[Vector3(-.224,1.51,6.21),Vector3(-.72,1.627,6.113),28.],
+		"notched":[Vector3(-.224,1.51,6.21),Vector3(-.72,1.627,6.113),28.],
+		"pocket":[Vector3(-.038,1.51,5.94),Vector3(-.715,1.26,5.833),46.],
+		"pinned":[Vector3(-.267,1.34,5.821),Vector3(-.68,1.204,5.776),23.],
+		"soaked":[Vector3(-.118,.62,7.33),Vector3(-.21,.031,7.663),17.],
 		"stub":[Vector3(-.224,1.51,6.21),Vector3(-.72,1.627,6.113),28.],
 		"strike":[Vector3.ZERO,Vector3.RIGHT],
 		"impact":[Vector3.ZERO,Vector3.RIGHT],
@@ -84,9 +88,9 @@ func _run() -> void:
 			state = {"horror":3}
 		elif key == "register":
 			state = {"horror":3,"cabinet":true,"context":{"seen":{"archive":true}}}
-		elif key in ["payroll","transfer","second","pay_outage","coatcheck","claim","stub","threshold"]:
-			var item_state = "cut" if key=="stub" else ("floor" if key=="threshold" else "blank")
-			state={"time":1980.,"campaign":true,"power":key!="pay_outage","director_memory":{"punched":key in ["transfer","second","pay_outage"]},"context":{"coat":{"stage":item_state}}}
+		elif key in ["payroll","transfer","second","pay_outage","coatcheck","claim","notched","stub","pocket","pinned","soaked","threshold"]:
+			var item_state: String = {"stub":"paired","threshold":"floor","soaked":"floor","pocket":"kit","pinned":"kit"}.get(key,"blank")
+			state={"time":1980.,"campaign":true,"power":key!="pay_outage","director_memory":{"punched":key in ["transfer","second","pay_outage"]},"context":{"coat":{"stage":item_state,"cuts":0 if key=="claim" else 5,"issued":1980. if item_state!="blank" else -1.}}}
 		elif key in ["dark","no_mains"]:
 			state = {"power":false,"horror":4}
 		station.set_process(not room_only and key not in ["transfer","impact"])
