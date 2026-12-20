@@ -47,11 +47,21 @@ func _spur() -> void:
 	var state := {"time":2870.,"water":2.1,"flags":{"train":true}}
 	relay.tune(cam,1,state)
 	var scene = relay._active
+	const FOOT := preload("res://storm/staff.gd").FOOT
+	for foot in [1.,2.,3.]:
+		var p := cam.unproject_position(scene.to_global(scene.GAUGE+Vector3.UP*FOOT*foot))
+		var uv := p/root.get_visible_rect().size
+		# Match the analog feed shader, including at square headless resolution.
+		var size := root.get_visible_rect().size
+		var horizontal := absf(uv.x-.5)*(size.x/size.y)*.75
+		check(horizontal<.45 and uv.y>.14 and uv.y<.716,
+				"SPUR gauge hidden by caption, timestamp or CRT crop.")
 	var body: AABB = scene.truck.get_aabb()
 	check(absf(body.position.y-.027)<.01,"Truck floating above road or buried in asphalt")
 	check(scene.truck.mesh.get_surface_count()==1,"Farm truck fragmented into multiple draws")
 	var start: float = scene.train.position.z
 	var low: float = scene.flood.position.y
+	check(low<scene.GAUGE.y,"Spur gauge submerged before initial release")
 	var raised: float = scene.barrier.rotation.x
 	state.time = 2872.
 	relay.sync(state)
@@ -131,6 +141,8 @@ func _spur() -> void:
 		relay.sync(shift.state.merged({"time":t}))
 		check(is_equal_approx(scene.flood.position.y,scene.debris.position.y),"Apples sank below water")
 		check(scene.inundated and scene.wreck,"Flooded wreck disappeared after release")
+		var depth: float = (scene.flood.position.y-scene.GAUGE.y)/FOOT
+		check(depth>1.0 and depth<2.0,"Flood failed to cover one foot on the road staff")
 		if crest>.0:
 			check(scene.flood.position.y<crest,"Packing house water did not recede")
 		crest = scene.flood.position.y

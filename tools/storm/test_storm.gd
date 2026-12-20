@@ -107,6 +107,7 @@ func _test() -> void:
 	weather.strike()
 	weather._process(.1)
 	_check(not weather._atmosphere._fork[0].visible, "Reduced flash failed to suppress lightning channel.")
+	_check_staff(weather,cam)
 	_check_lamps(weather,cam)
 	_check_booth(weather)
 	_check_stage(weather,level0)
@@ -319,3 +320,19 @@ func _check_views(weather: Node3D, cam: Camera3D) -> void:
 	cam.look_at(Vector3(-.51,.61,14.1))
 	weather._frame(cam)
 	_check(weather._scenery.visible, "Service camera did not restore its exterior.")
+
+
+func _check_staff(weather: Node3D, cam: Camera3D) -> void:
+	const FOOT := preload("res://storm/staff.gd").FOOT
+	_check(is_equal_approx(weather.LOT_GAUGE.y,weather.ASPHALT),"Road gauge shifted off ground")
+	for motor in [false,true]:
+		cam.position = Vector3(3.52,2.5,-2.08) if motor else Vector3(.0,1.58,-1.29)
+		cam.look_at(Vector3(-.36,.55,-9.2) if motor else Vector3(-2.,.8,-12.))
+		cam.fov = 65. if motor else 57.
+		for foot in [1.,2.,3.]:
+			_check(cam.is_position_in_frustum(weather.LOT_GAUGE+Vector3.UP*FOOT*foot),
+					"Lot gauge out of frame at %s feet."%foot)
+	for mark in [[.0,2.1,0],[2430.,6.47,1],[12315.,7.86,1],[13500.,7.06,0],[.0,2.1,0]]:
+		weather.sync({"time":mark[0],"context":{"water":mark[1]}})
+		var feet: float = (weather._water_level-weather.LOT_GAUGE.y)/FOOT
+		_check(floori(feet)==mark[2],"Flood obscures wrong number on road gauge")

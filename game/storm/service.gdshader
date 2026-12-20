@@ -26,6 +26,7 @@ void fragment(){
     EMISSION = slick * (rim * .47 + .34*facing) * wet;
     // The county markings and bands return more light to their source.
     EMISSION += COLOR.rgb*reflector_gain*(.18+.42*electricity+.68*flash);
+    EMISSION += COLOR.rgb*(1.-COLOR.a)*(.075+.217*electricity+.123*flash);
     ROUGHNESS = clamp(.66 - wet*.5, .16, .76);
     METALLIC = .18;
 }

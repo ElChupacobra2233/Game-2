@@ -19,6 +19,7 @@ const PAINT := Color("#c6c7b8")
 const SODIUM := Color("#ffad61")
 const MERCURY := Color("#8ed8ea")
 const ASPHALT := -.61
+const LOT_GAUGE := Vector3(.828, ASPHALT, -5.834)
 const WATCHER := Vector3(-3.46, ASPHALT, -9.89)
 
 var _rng := RandomNumberGenerator.new()
@@ -345,6 +346,7 @@ func _lamp(batch: Batch, pos: Vector3, tint: Color, angle: float) -> void:
 
 func _parking_lot() -> void:
 	var park := Batch.new()
+	preload("res://storm/staff.gd").new().mount(park,LOT_GAUGE,.054)
 	_lamp(park, Vector3(-4.2,3.75,-10.), SODIUM, .73)
 	_lamp(park, Vector3(-13.,3.8,3.65), SODIUM, 2.42)
 	_lamp(park, Vector3(10.6,4.2,-18.), MERCURY, -1.27)

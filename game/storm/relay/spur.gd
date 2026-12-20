@@ -2,6 +2,7 @@ extends "res://storm/relay/site.gd"
 ## Viewed from the weigh-house roof. Four unpowered reefers, the west sand
 ## drag, and a fruit truck on Low Road. The line is single-track standard gauge.
 
+const GAUGE := Vector3(-5.59,.027,3.665)
 const TRACK := -1.33
 const START := 2870.
 const IMPACT := 3410.
@@ -41,6 +42,7 @@ func model() -> void:
 	coach.build(self,"spur")
 
 func _yard() -> void:
+	preload("res://storm/staff.gd").new().mount(site,GAUGE,.754)
 	site.box(Vector3(.0,-.361,-5.01),Vector3(53.,.254,38.),SAND)
 	site.box(Vector3(.0,-.177,.0),Vector3(53.,.408,6.62),METAL)
 	for s in [-1.,1.]:

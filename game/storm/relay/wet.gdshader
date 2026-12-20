@@ -22,4 +22,5 @@ void fragment(){
     ROUGHNESS = clamp(.61-.41*wet,.16,.71);
     METALLIC = .08;
     EMISSION = sheen + painted*(.126+up*.062);
+    EMISSION += painted*(1.-COLOR.a)*.35;
 }
