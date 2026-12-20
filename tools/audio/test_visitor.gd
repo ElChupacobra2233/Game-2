@@ -30,11 +30,33 @@ func listening() -> void:
 	rate = AudioServer.get_mix_rate()
 	for channel in ["master","speech","room"]:
 		var bus: int = 0 if channel=="master" else game.sound._index(channel)
+		# In the stress case, let the first two taps acquire real audio
+		# before the third one is attached (e.g. a busy software renderer).
+		if channel=="room" and "--stagger" in OS.get_cmdline_user_args():
+			var deadline:=Time.get_ticks_msec()+1800
+			while probes.master.tap.get_frames_available()<4096 and Time.get_ticks_msec()<deadline:
+				await process_frame
 		var probe := AudioEffectCapture.new()
 		probe.buffer_length = 7.
 		var slot := AudioServer.get_bus_effect_count(bus)
 		AudioServer.add_bus_effect(bus,probe)
 		probes[channel] = {"bus":bus,"slot":slot,"tap":probe}
+
+	# Bus effects are added serially. Start the three captures at a common
+	# mix boundary so time spent adding an effect is not measured as an
+	# acoustic delay. Do not change the signal, search window or tolerances.
+	var master:AudioEffectCapture=probes.master.tap
+	var voice:AudioEffectCapture=probes.speech.tap
+	var room:AudioEffectCapture=probes.room.tap
+	AudioServer.lock()
+	var lead:=master.get_frames_available()-room.get_frames_available()
+	master.clear_buffer()
+	voice.clear_buffer()
+	room.clear_buffer()
+	AudioServer.unlock()
+	print("Pre-roll before room probe ",lead," samples")
+	if "--stagger" in OS.get_cmdline_user_args():
+		check(lead>=4096,"No staggered input to test")
 
 func pcm(channel: String) -> PackedVector2Array:
 	var tap: AudioEffectCapture = probes[channel].tap
@@ -259,7 +281,7 @@ func run() -> void:
 	model=game.station.replacement
 	check("cupped" in model,"Missing grip")
 	if await warning():
-		listening()
+		await listening()
 		await watch()
 		for d in probes.values(): AudioServer.remove_bus_effect(d.bus,d.slot)
 		await interrupt()

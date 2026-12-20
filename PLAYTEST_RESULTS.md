@@ -2,6 +2,12 @@
 
 ## Automated
 
+The first post-survey archive at `84200fd7` exposed a timecard delay during the power-cut hush. The physical clock now counts unattended time separately from the pause and sound gates. A clean local host run passed 48 timecard and coat checks, 29 director checks, 643 player checks at 720p, 168 acoustic return checks and 508 window checks.
+
+At `14781c71` a loaded machine exposed 149.3 ms of lag between a visitor pose and voice playback. The final live animation pass resamples the mix clock after the station updates. Three repeated real-time checks with this change reported zero observable pose delta at their sampled frames. The separate timing test also reproduced a 4,096-sample offset between capture starts. Starting all three probes at a common audio block recovered the chair squeak 1.672 s into the line. The speech, room and output thresholds remain unchanged.
+
+The CAM 03 pickup test at `e3f0130` samples 4,320 poses at 24 and 120 Hz. The 1,884 lifted poses stayed within 0.5 mm of their intended grip. The shuttered and restored beige route passed 64 keyboard and 81 controller assertions. Both checks use scripted input. The central choice and the elapsed time between calls are staged.
+
 The private checkpoint at `03434f29` passed 82 Demo and 102 Extended verification stages from separate Git archives, including the two desktop exports. The packaged players were then driven through their own menus and save files on Linux and Windows under Wine. Both editions reached the desk, notebook, save confirmation, restore and terminal, then quit cleanly on both platforms. SHA-256 digests were checked again after staging the private archives. Playback on native Windows remains untested.
 
 After that checkpoint, a 1080p run of `tools/qa/player/double.gd` reached the physical trolley and large return, resumed a gesture from disk, observed the empty room and left again. All 61 checks passed. Keyboard and controller repeats also passed. These are scripted player inputs with the dispatch clock and rescue preconditions staged. The 508-check window host exercise independently checks approaching the window, looking away, interrupted lines, reduced flashes, restored states and neither monitor falsely registering as a look.
