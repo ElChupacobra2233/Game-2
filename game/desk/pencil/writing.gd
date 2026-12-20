@@ -45,11 +45,14 @@ func _ready() -> void:
 		for i in part.mesh.get_surface_count():
 			var key: String = part.mesh.surface_get_material(i).resource_name
 			var mat := ShaderMaterial.new()
-			mat.shader = preload("res://desk/pencil/writing.gdshader")
-			mat.set_shader_parameter("fibers",FIBERS)
-			mat.set_shader_parameter("part",PARTS.find(key))
-			mat.set_shader_parameter("dermis",DERMIS)
-			mat.set_shader_parameter("marbling",SKIN)
+			if key=="Vellus":
+				mat.shader=preload("res://desk/pencil/vellus.gdshader")
+			else:
+				mat.shader = preload("res://desk/pencil/writing.gdshader")
+				mat.set_shader_parameter("fibers",FIBERS)
+				mat.set_shader_parameter("part",PARTS.find(key))
+				mat.set_shader_parameter("dermis",DERMIS)
+				mat.set_shader_parameter("marbling",SKIN)
 			_materials[key] = mat
 			part.set_surface_override_material(i,mat)
 
@@ -120,5 +123,5 @@ func _pose() -> void:
 		_materials[key].set_shader_parameter("direction",dir)
 		_materials[key].set_shader_parameter("elbow",curve)
 		_materials[key].set_shader_parameter("reach",clampf(forearm.length()+.062,.317,1.16))
-	for key in ["Palm","Nail","Vellus"]:
+	for key in ["Palm","Nail"]:
 		_materials[key].set_shader_parameter("pressure",_pressure)

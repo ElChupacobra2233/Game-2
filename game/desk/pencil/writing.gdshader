@@ -23,7 +23,7 @@ void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	weights = pow(abs(NORMAL),vec3(3.));
 	weights /= max(.001,dot(weights,vec3(1.)));
-	if (part<=1 || part==6) {
+	if (part<=1) {
 		float squeeze = 1.-smoothstep(.032,.061,skin.x);
 		vec3 barrel = normalize(vec3(.727,.647,.227));
 		vec3 radial = VERTEX - barrel*dot(VERTEX,barrel);
@@ -151,7 +151,11 @@ void fragment() {
 		ALBEDO -= vec3(.024,.012,.003)*heel*hill;
 		if (part==1) {
 			ALBEDO = mix(ALBEDO,vec3(.857,.701,.575),.34*crest) + ridges*.008;
-			ALBEDO += vec3(.127,.103,.082)*(1.-smoothstep(.63,1.,abs(UV.x)));
+			float side = smoothstep(.44,.987,abs(UV.x));
+			float bed = (1.-smoothstep(.0,.39,UV.y))*(1.-side);
+			ALBEDO *= 1.-.126*side;
+			ALBEDO += vec3(.094,.069,.051)*(1.-side);
+			ALBEDO += vec3(.047,.034,.031)*bed;
 		}
 		float edge = pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),2.);
 		if (part==1) { ALBEDO*=mix(.37,1.,edge_fold); }
@@ -185,15 +189,6 @@ void fragment() {
 		}
 		SPECULAR = (part==0?.399:.382)*mix(.21,1.,edge_fold);
 		ROUGHNESS = part==0?.499+.202*pores+.082*line-.194*oil.b:.418+.061*pores;
-	} else if (part==6) {
-		ALBEDO=base*vec3(1.142,1.291,1.401)+vec3(.099,.071,.047);
-		SPECULAR=.033;
-		ROUGHNESS=.716;
-		if (lit) {
-			vec3 H=normalize(VIEW+mat3(VIEW_MATRIX)*normalize(vec3(.76,.68,-.23)));
-			float glint=pow(max(.0,dot(NORMAL,H)),4.);
-			EMISSION = base*.39+vec3(.037,.024,.015)*glint+vec3(.061,.046,.027);
-		}
 	} else if (part==5) {
 		// Most of the lacquer is gone on the ridges, leaving dull wood
 		// between thin patches of polished red and the two brass bands.

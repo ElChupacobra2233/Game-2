@@ -10,9 +10,10 @@ signal cue(id:String)
 const Survey=preload("res://art/desk_map.gd")
 const Styles=preload("res://ui/skin.gd")
 const Keys=preload("res://controls.gd")
-const EYE:=Vector3(-.308,1.239,1.117)
-const ANGLES:=Vector3(-.457,-.008,0)
-const ANGLE:=29.375
+const EYE:=Vector3(-.438,1.294,1.245)
+const NEAR_EYE:=Vector3(-.343,1.228,1.092)
+const ANGLES:=Vector3(-.451,-.218,0)
+const ANGLE:=28.875
 const NEUTRAL:=Vector2(.765,.625)
 const DRAW_TIME:=.51
 # The writing rig lifts the point into the air by HOVER. Use the full
@@ -125,12 +126,15 @@ func _fit() -> void:
 	# would slide a pin out from under a mouse click after zooming.
 	lens_size=camera.get_viewport().get_visible_rect().size
 	lens_zoom=zoom
-	camera.global_position=EYE
+	var fraction:=clampf((zoom-1.)/.60,.0,1.)
+	# Only the player-operated magnifier leans closer. This transform
+	# stays fixed during marking and follows a saved zoom exactly.
+	var eye:=EYE.lerp(NEAR_EYE,fraction)
+	camera.global_position=eye
 	camera.global_rotation=ANGLES
 	var look_at_index:=camera.global_transform.looking_at(survey.to_global(survey.point(Vector2(.48,.58))),Vector3.UP)
-	var fraction:=clampf((zoom-1.)/.60,.0,1.)
 	var axis:=camera.global_basis.slerp(look_at_index.basis,fraction)
-	fitted=Transform3D(axis,EYE)
+	fitted=Transform3D(axis,eye)
 	# The entire index stays reachable even at 4:3 and 16:10. The desk may
 	# extend out of view but all corners of the 1997 chart must remain in it.
 	var cone:=tan(deg_to_rad(ANGLE/zoom)*.5)

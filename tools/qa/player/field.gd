@@ -273,6 +273,8 @@ func exercise_scene() -> void:
 		await capture("pins")
 		await quicksave()
 	var stored:Dictionary=game.items.get("field",{}).duplicate(true)
+	var saved_lens:Transform3D=game.player.camera.global_transform
+	var saved_fov:float=game.player.camera.fov
 	await dismiss()
 	if not await aim_field("Cider"): return
 	await capture("ink")
@@ -297,7 +299,8 @@ func exercise_scene() -> void:
 		var expected:=Vector2(stored.bus[0],stored.bus[1])
 		check(game.papers.survey.bus_at.distance_to(expected)<.0001,"Restore miniature")
 		check(absf(field.zoom-stored.zoom)<.001 and field.cursor.distance_to(TARGETS.Cider)<.005,"Restore zoom and pointer")
-		check(field.visible and field.camera.global_position.distance_to(field.EYE)<.005,"Reopen close perspective")
+		check(field.visible and field.camera.global_transform.is_equal_approx(saved_lens),"Reopen the same close perspective")
+		check(absf(field.camera.fov-saved_fov)<.001,"Restore the survey lens")
 	await dismiss()
 	check(game.papers.clipboard.model.get_node("Pencil").visible and not game.player.cinematic,"Return pencil and player control")
 	for area in TARGETS:
