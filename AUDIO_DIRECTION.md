@@ -4,6 +4,8 @@ The station should be legible with your eyes closed. Glass takes the bright hits
 
 The beige bell is fast and even. The red phone inhales before nine descending pairs of strikes. Keep this sound for the physical instrument. The crossing bell has a slower, constant pulse. Fire Two sounds twice with a clear gap. The signature on the title screen, *Nine, Then the Water*, runs in eight nine-second phrases.
 
+The time clock (`punch`) strikes within ten milliseconds. A brief ballast buzz gives way to the metal return. The ticket pliers (`snip`) cut sharply and spring open. Paper at the foot of the door (`slip`) catches once and slides softly into the room.
+
 ## Runtime
 
 - The game ships local Ogg Vorbis files. No network, microphone, AI runtime or account is required.

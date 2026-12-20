@@ -243,6 +243,75 @@ def paper():
     return x
 
 
+def punch():
+    """A steel time clock stamps dry card as its solenoid hits the stop."""
+    t = d.ticks(.409)
+    x = np.zeros_like(t)
+    # Put the platen at the point of contact. The return spring catches twice.
+    for at, gain in ((.002, 1.), (.009, .56), (.031, .28), (.119, .53), (.131, .46), (.173, .14), (.209, .094)):
+        s = d.ticks(.25)
+        steel = d.modes(s, [174, 291, 486, 792, 1326, 2463, 3485], .021, .029, .22)
+        edge = d.noise(s, 534, 8188) * np.exp(-s / .0058)
+        d.add(x, steel * .49 + 1.21*edge, at, gain)
+    # The casing transmits the impact to the wall. The paper muzzles the die.
+    d.add(x, tap(d.ticks(.39), 85, .049, .93), .002, .86)
+    d.add(x, tap(d.ticks(.26), 133, .029, .82), .121, .38)
+    card = d.noise(t, 1570, 7430) * d.contour(t, 180, .32, 1.)
+    x += card * d.shape(t, [0, .002, .017, .035, .099, .151, .187, .268], [0, .84, .51, .12, .02, .13, .09, 0])
+    # A short 120 Hz ballast buzz ends when the relay opens.
+    relay = d.wave(t, 120) + .54*d.wave(t, 240) + .31*d.wave(t, 480)
+    relay += .32*d.noise(t, 831, 4400) * (.4 + .6*d.wave(t, 120))
+    x += relay * d.shape(t, [0, .013, .043, .114, .123], [0, .29, .181, .164, 0])
+    d.add(x, d.modes(d.ticks(.21), [767, 1543, 3157, 4672], .036, .009), .135, .189)
+    # A few loose parts chatter as the die retracts.
+    chatter = d.impact(len(t), 721, 1.84)
+    carriage = d.ring(chatter, 938, .002) + .58*d.ring(chatter, 2198, .0013)
+    carriage += d.noise(t, 504, 3128) * .32
+    x += carriage * d.shape(t, [0, .013, .033, .073, .103, .128, .164, .237], [0, .6, .52, .037, .24, .58, .28, 0])
+    return d.wet(d.band(x, 49, 8870), .011, .097)
+
+
+def slip():
+    """A sheet bows at the bottom of a door, then skates onto the linoleum."""
+    t = d.ticks(.842)
+    speed = d.shape(t, [0, .054, .125, .229, .308, .43, .507, .679, .764, .842],
+                    [0, .26, .5, .31, .075, .87, 1., .34, .13, 0])
+    # Broad floor friction, the vibrating edge and a handful of paper fibres.
+    grain = d.noise(t, 244, 956) * .29 + d.noise(t, 1271, 4990) * .17
+    grain += .15*d.noise(t, 123, 436)
+    grain += d.band(d.impact(len(t), 1420, 2.), 826, 5370) * 2.1
+    x = grain * speed * d.contour(t, 91., .48, 1.)
+    for at, rate, level in ((.279, 372, .29), (.316, 438, .28), (.656, 342, .17)):
+        s = d.ticks(.109)
+        curl = tap(s, rate, .017, .32) + .38*d.noise(s, 1068, 5813) * np.exp(-s * 68)
+        d.add(x, curl, at, level)
+    crackle = d.impact(len(t), 421, 2.1)
+    ripple = d.ring(crackle, 740, .0032) + .72*d.ring(crackle, 2130, .0021)
+    x += ripple * np.sqrt(speed) * .29
+    for at in (.061, .078, .172, .305, .408, .529, .559, .669):
+        s = d.ticks(.045)
+        d.add(x, d.noise(s, 1820, 6900)*np.exp(-s*128), at, d.random(.11,.22))
+    return d.wet(d.band(x, 124, 5550), .027, .081)
+
+
+def snip():
+    """A handheld ticket plier shears card, then its spring opens the jaws."""
+    t = d.ticks(.289)
+    x = d.noise(t, 1480, 8180) * d.shape(t, [0, .019, .036, .052, .071, .126, .165],
+                                        [0, .14, .86, .23, 0, .089, 0])
+    # A small crackling tear just before the jaws meet.
+    teeth = d.band(d.impact(len(t), 2850, 1.8), 1260, 8570)
+    x += teeth * d.shape(t, [0, .021, .039, .047], [0, 0, 3.25, 0])
+    for at, level in ((.004, .26), (.035, 1.), (.041, .76), (.053, .27), (.123, .35), (.128, .19), (.147, .12)):
+        s = d.ticks(.124)
+        tine = d.modes(s, [552, 1268, 2488, 3691, 6768], .008, .05, .21)
+        tine = .67*tine + 1.14*d.noise(s, 1450, 8730) * np.exp(-s / .005)
+        d.add(x, tine, at, level)
+    d.add(x, tap(d.ticks(.121), 252, .012, .84), .037, .77)
+    d.add(x, d.modes(d.ticks(.134), [1630, 3326, 5611], .012, .008), .13, .095)
+    return d.band(x, 159, 9190)
+
+
 def step(wet=False, lino=False):
     t = d.ticks(.48)
     x = np.zeros_like(t)
@@ -393,6 +462,7 @@ EFFECTS = {"tick": tick, "breaker": breaker, "red": red, "beige": beige, "knock"
            "drip": drip, "creak": creak, "dial": dial, "beep": beep, "static": static,
            "clear": clear, "disconnect": disconnect, "breath": breath, "buzz": buzz,
            "siren": distant_siren, "downspout": downspout, "radio_knob": radio_knob}
+EFFECTS.update({"punch": punch, "slip": slip, "snip": snip})
 EFFECTS.update({"file_open": lambda: filing_cabinet(False), "file_shut": lambda: filing_cabinet(True)})
 EFFECTS.update({k: (lambda k=k: clack(k)) for k in ("switch","pickup","hangup","key","click","locked","dial_key","radio_preset")})
 EFFECTS.update({f"dial_{i}": (lambda i=i: dtmf(str(i))) for i in range(10)})
@@ -410,6 +480,7 @@ if __name__ == "__main__":
         if opts.only and key not in opts.only:
             continue
         d.seed(key)
-        audio = d.master(build(), -19 if key in LOOPS else -21, loop=key in LOOPS or key == "dial")
+        rms = {"slip": -26.5, "snip": -22.5}.get(key, -19 if key in LOOPS else -21)
+        audio = d.master(build(), rms, loop=key in LOOPS or key == "dial")
         d.write(d.RES / "field" / f"{key}.ogg", audio)
         print(f"{key:15s} {len(audio)/d.SR:.2f}s  {np.std(audio):.3f}", flush=True)

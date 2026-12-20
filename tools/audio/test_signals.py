@@ -66,7 +66,21 @@ def fire_two(name):
     assert horn[24:31].mean() < horn.max()*.23, f"Lost gap in {name}"
 
 
+def paperwork():
+    stamp = read("field/punch")
+    page = read("field/slip")
+    cut = read("field/snip")
+    onset = np.flatnonzero(np.abs(stamp) > .25 * np.max(np.abs(stamp)))[0] / SR
+    assert onset < .010 and interval(stamp, 0., .01).std() > .12, "Late time clock impact"
+    assert interval(stamp, .118, .146).std() > 1.5 * interval(stamp, .082, .109).std(), "No metal return"
+    assert page.std() < .8 * min(stamp.std(), cut.std()), "Paper too loud beside the tools"
+    assert interval(page, .4, .58).std() > 1.4 * interval(page, .11, .24).std(), "Missing paper slide"
+    assert interval(cut, .032, .049).std() > 2. * interval(cut, .117, .142).std(), "Weak ticket cut"
+    print(f"PAPER QA  Time clock at {1000*onset:.2f} ms, spring return, paper slide and ticket cut")
+
+
 def demo():
+    paperwork()
     ringing()
     crossing("vo/bus_river_0", .20)
     fire_two("vo/bus_river_4")
