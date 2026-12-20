@@ -26,6 +26,7 @@ var _lamps: Array[OmniLight3D] = []
 var _bulbs: Array[MeshInstance3D] = []
 var _shimmer: Array[ShaderMaterial] = []
 var _mirrors: Array[MeshInstance3D] = []
+var _coats: Array[ShaderMaterial] = []
 var _reflection := ShaderMaterial.new()
 var _flood: MeshInstance3D
 var _figure: MeshInstance3D
@@ -228,12 +229,14 @@ func _tower() -> void:
 
 func _poles() -> void:
 	var lines := Batch.new()
+	var submerged := Batch.new()
 	var run := [Vector3(-36.,-.65,4.),Vector3(-17.,-.65,-10.7),
 		Vector3(-7.8,-.65,-13.8),Vector3(9.12,-.65,-16.5),Vector3(29.,-.65,-17.1)]
 	var prev := Vector3.ZERO
 	for point: Vector3 in run:
 		var top := point + Vector3.UP*6.38
 		lines.rod(point,top,.168,WOOD,10,.106)
+		submerged.bar(point,point+Vector3.UP*3.9,.26,WOOD)
 		lines.box(top-Vector3.UP*.33,Vector3(.15,.15,1.82),WOOD)
 		for d in [-.76,0.,.76]:
 			var p := top + Vector3(0.,-.13,d)
@@ -250,7 +253,8 @@ func _poles() -> void:
 			lines.rod(p+Vector3.UP*.32,p+Vector3.UP*.42,.29,IRON,12)
 			lines.cable(p+Vector3.UP*.39,top,.22,.026,TAR)
 		prev = top
-	_mirror(_add(lines.mesh(), "Cedar poles").mesh)
+	_add(lines.mesh(), "Cedar poles")
+	_mirror(submerged.mesh())
 
 func _glow(pos: Vector3, color: Color, size: float) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
@@ -333,47 +337,34 @@ func _parking_lot() -> void:
 	_flood = _add(apron, "High water", _water, Vector3(.0,-.42,-14.))
 
 func _vehicle() -> void:
-	var van := Batch.new()
-	van.local = Transform3D(Basis(Vector3.UP,-.56),Vector3(3.9, ASPHALT, -7.6))
-	var blue := Color("#1a4b65")
-	var rubber := Color("#0f1214")
-	var windshield := Color("#1b343e")
-	van.box(Vector3(0.,.765,-.01),Vector3(1.95,.73,4.68),PAINT)
-	van.box(Vector3(0.,1.067,-.07),Vector3(1.97,.17,4.45),blue)
-	van.box(Vector3(0.,1.15,1.42),Vector3(1.88,.14,1.68),PAINT)
-	van.box(Vector3(0.,1.425,-.63),Vector3(1.81,.61,2.99),windshield)
-	van.box(Vector3(0.,1.748,-.61),Vector3(1.89,.10,3.15),PAINT)
-	van.box(Vector3(0.,1.808,-.61),Vector3(1.70,.052,2.99),PAINT)
-	var tilt := Basis(Vector3.RIGHT,.54)
-	van.box(Vector3(0.,1.43,1.004),Vector3(1.83,.715,.052),windshield,tilt)
-	for side in [-1.,1.]:
-		for z in [-2.11,-1.21,-.37]:
-			van.box(Vector3(side*.91,1.43,z),Vector3(.095,.59,.104),PAINT)
-		van.box(Vector3(side*.916,1.43,1.012),Vector3(.082,.738,.082),PAINT,tilt)
-		van.bar(Vector3(side*.152,1.21,1.21),Vector3(side*.68,1.29,1.157),.018,rubber)
-		van.box(Vector3(side*.989,.61,-.02),Vector3(.045,.059,4.48),rubber)
-		for z in [-1.42,1.42]:
-			var p := Vector3(side*.92,.391,z)
-			van.rod(p-Vector3.RIGHT*.137,p+Vector3.RIGHT*.137,.412,rubber,20)
-			van.rod(p+Vector3.RIGHT*side*.132,p+Vector3.RIGHT*side*.159,.235,ZINC,16)
-			van.rod(p+Vector3.RIGHT*side*.149,p+Vector3.RIGHT*side*.188,.125,IRON,10)
-		for z in [-1.12,-.237]:
-			van.box(Vector3(side*.995,1.009,z),Vector3(.045,.049,.24),ZINC)
-		van.box(Vector3(side*1.01,1.28,.85),Vector3(.22,.052,.085),rubber)
-		van.box(Vector3(side*1.119,1.33,.81),Vector3(.169,.15,.118),rubber)
-		van.box(Vector3(side*.742,.943,2.344),Vector3(.38,.247,.085),ZINC)
-		van.box(Vector3(side*.742,.935,2.387),Vector3(.322,.18,.035), Color("#e1dfcb"))
-		van.box(Vector3(side*.742,.756,2.361),Vector3(.334,.073,.04), OCHRE)
-		van.box(Vector3(side*.54,1.912,-.18),Vector3(.32,.136,.264),
-				Color("#9b231e") if side > 0. else blue)
-	van.box(Vector3(0.,1.844,-.18),Vector3(1.49,.081,.3),rubber)
-	van.box(Vector3(0.,.916,2.34),Vector3(1.09,.32,.042),rubber)
-	for j in range(6):
-		van.box(Vector3(0.,.772+j*.054,2.364),Vector3(1.10,.018,.04),ZINC)
-	van.box(Vector3(0.,.54,2.357),Vector3(2.01,.162,.16),ZINC)
-	van.box(Vector3(0.,.555,2.446),Vector3(.328,.16,.018),PAINT)
-	van.bar(Vector3(-.76,1.20,1.46),Vector3(-.77,2.44,1.358),.014,TAR)
-	_mirror(_add(van.mesh(), "Unit 21").mesh)
+	var van := preload("res://storm/rescue.glb").instantiate()
+	van.name = "County radio service"
+	van.transform = Transform3D(Basis(Vector3.UP,-.973),Vector3(4.38, ASPHALT, -8.28))
+	add_child(van)
+	var truck: MeshInstance3D = van.get_node("RadioTruck")
+	truck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	truck.layers = 2
+	for i in truck.mesh.get_surface_count():
+		var paint := _weather("unit",true)
+		paint.set_shader_parameter("condensation",GLASS)
+		paint.set_shader_parameter("stencils",preload("res://storm/motor_pool.png"))
+		match truck.mesh.surface_get_material(i).resource_name:
+			"Glass":
+				paint.set_shader_parameter("finish",1)
+			"Stencils":
+				paint.set_shader_parameter("finish",2)
+		truck.set_surface_override_material(i,paint)
+		_coats.append(paint)
+
+	# Only the overall body shape is discernible in the water.
+	var shell := Batch.new()
+	shell.local = van.transform
+	shell.box(Vector3(0.,.802,-.01),Vector3(1.88,.747,4.68),PAINT)
+	shell.box(Vector3(0.,1.40,-.724),Vector3(1.76,.63,3.06),TAR)
+	shell.box(Vector3(0.,1.808,.159),Vector3(1.46,.225,.26),IRON)
+	for z in [-1.425,1.425]:
+		shell.rod(Vector3(-.98,.383,z),Vector3(.98,.383,z),.389,TAR,12)
+	_mirror(shell.mesh())
 
 func _watcher() -> void:
 	# Each form is built in real space. The figure is glimpsed from several angles.
@@ -473,6 +464,8 @@ func sync(state: Dictionary) -> void:
 		_electricity = power
 		for mat: ShaderMaterial in [_water,_spray]:
 			mat.set_shader_parameter("electricity",power)
+		for paint in _coats:
+			paint.set_shader_parameter("electricity",power)
 		for light in _lamps:
 			light.visible = power > .5
 		for obj in _bulbs:
