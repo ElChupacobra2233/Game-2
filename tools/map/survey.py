@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 import printshop
-from printshop import Sheet, spline, walk
+from printshop import Sheet, spline, walk, font
 
 SIZE = (3000, 2000)
 FIELD = (4500, 3000)
@@ -112,6 +112,12 @@ def terrain(size=FIELD,offset=OFFSET):
     return Image.fromarray(pixels)
 
 
+# Measured on the original 4500 × 3000 printing plate, in dots.
+CAP_HEIGHT={"BELLWETHER":66,"CIDER BRIDGE":54,"RIDGE CUT":55,"QUARRY BRIDGE":48,
+            "PINE REST":50,"FIRE NO. 2":48,"SCHOOL":47,"RAIL XING":45,
+            "PACKING CO.":43,"EXCHANGE":39,"FIR BEND":46,"SHELTER":45,"GRANGE":41}
+
+
 class Survey(Sheet):
     def __init__(self):
         # Methods below place authored road and settlement coordinates in the
@@ -145,7 +151,26 @@ class Survey(Sheet):
         self.draw.polygon([(x+tx,y+ty) for x,y in points],*args,**kwargs)
 
     def type(self,x,y,text,size=19,face="reg",color=INK,angle=0,halo=2):
-        self.label(x,y,text,size,face,color,angle=angle,halo=halo,background=PARCHMENT)
+        # Larger, condensed metal type for the dispatcher's first approaches.
+        # Preserve the clear zones over the truss, sidings and orchard keys.
+        if text not in CAP_HEIGHT:
+            self.label(x,y,text,size,face,color,angle=angle,halo=halo,background=PARCHMENT)
+            return
+        old=font(face,size)
+        w=old.getlength(text)
+        _,top,_,bottom=old.getbbox("H")
+        f=font(face,round(size*CAP_HEIGHT[text]/(bottom-top)))
+        scale=w/f.getlength(text)
+        x0,y0,x1,y1=f.getbbox(text,anchor="mm")
+        a,b=max(-x0,x1)+halo+5,max(-y0,y1)+halo+5
+        letters=Image.new("RGBA",(a*2,b*2))
+        ImageDraw.Draw(letters).text((a,b),text,font=f,anchor="mm",stroke_fill=PARCHMENT,
+                                     stroke_width=halo,fill=color)
+        letters=letters.resize((round(a*scale)*2,b*2),Image.Resampling.LANCZOS)
+        if angle:
+            letters=letters.rotate(angle,Image.Resampling.BICUBIC,expand=True)
+        self.img.paste(letters,(round(x+self.offset[0]-letters.width*.5),
+                                round(y+self.offset[1]-letters.height*.5)),letters)
 
     def dashed(self,pts,tone,width,period=19):
         for x,y,angle in walk(pts,period):
@@ -229,7 +254,7 @@ class Survey(Sheet):
         for col in range(n):
             for row in range(m):
                 a,b=x+col*w,y+row*h
-                self.box((a+4,b+4,a+w-4,b+h-4),r.choice(("#d7bfa0","#dac5a7","#ccbb9d")))
+                self.box((a+4,b+4,a+w-4,b+h-4),r.choice(("#dcc9ab","#decaad","#d4c1a3")))
                 bays=max(2,min(w//17,density//2))
                 for side in (0,1):
                     for lot in range(bays):
@@ -237,7 +262,7 @@ class Survey(Sheet):
                         d=b+6+side*(h-12)*.5
                         width=(w-12)/bays
                         depth=(h-12)*.5
-                        if r.random()<.12:
+                        if r.random()<.22:
                             for _ in range(r.randint(1,4)):
                                 self.circle(c+r.uniform(4,width-4),d+r.uniform(4,depth-4),r.uniform(1.4,3.8),"#738054")
                             continue
@@ -245,12 +270,12 @@ class Survey(Sheet):
                         u=c+r.uniform(1,3)
                         v=d+r.uniform(1.,depth*.22)
                         ru=u+width*r.uniform(.55,.83)
-                        rv=v+depth*r.uniform(.4,.71)
+                        rv=v+depth*r.uniform(.37,.66)
                         self.line([((u+ru)*.5,(v+rv)*.5),((u+ru)*.5,street)],"#b09471",2)
-                        self.box((c,d,c+width,d+depth),None,"#af9276",1)
+                        self.box((c,d,c+width,d+depth),None,"#bca788",1)
                         self.box((u+2,v+3,ru+3,rv+3),"#8d7c5e")
-                        self.box((u,v,ru,rv),r.choice((INK,DARK,LEAD,"#745943")))
-                        self.line([(u+1,v+2),(ru-1,v+2)],"#ab8662",2)
+                        self.box((u,v,ru,rv),r.choice(("#544538","#3c372e","#73553f","#755f4c")))
+                        self.line([(u+1,v+2),(ru-1,v+2)],"#ba9674",2)
                         if width>15:self.line([(u+1,(v+rv)*.5),(ru-1,(v+rv)*.5)],"#8a7459",2)
         for i in range(n+1):self.street([(x+w*i,y),(x+w*i,y+m*h)])
         for i in range(m+1):self.street([(x,y+h*i),(x+w*n,y+h*i)])
@@ -472,15 +497,15 @@ class Survey(Sheet):
                 (782,134,"W E S T   D I V I D E",27,-7),(580,353,"BELL PEAK    2,610",28,4),
                 (338,528,"Mill Orchards",37,-5),(837,498,"NORTH FORK",28,15),
                 (1107,640,"Spur tunnel",23,-78),(1297,387,"DAM",29,8),
-                (1876,385,"RIDGE CUT",66,0),(2584,326,"RADIO   2,405",28,12),
+                (1876,387,"RIDGE CUT",74,0),(2584,326,"RADIO   2,405",28,12),
                 (2140,244,"U P P E R    B A S I N",30,-14),(1904,121,"M A S O N    R I D G E",27,27),
                 (367,685,"BELLWETHER",82,0),(778,1409,"County Dispatch",41,-2),
-                (342,932,"SCHOOL",45,0),(883,960,"LOW   RD",23,1),
-                (1017,1105,"COUNTY",26,0),(1292,656,"FIRE NO. 2",51,0),
-                (1316,928,"RAIL XING",42,0),(1218,1207,"PACKING CO.",50,0),
-                (1288,1281,"EXCHANGE",39,0),(1653,874,"CIDER BRIDGE",64,0),
-                (1656,1430,"QUARRY BRIDGE",57,0),(1642,726,"Catwalk",37,0),
-                (2040,677,"PINE REST",48,-4),(2167,963,"GRANGE",39,0),
+                (342,922,"SCHOOL",54,0),(883,960,"LOW   RD",23,1),
+                (1017,1105,"COUNTY",26,0),(1292,647,"FIRE NO. 2",58,0),
+                (1316,918,"RAIL XING",46,0),(1218,1232,"PACKING CO.",54,0),
+                (1288,1290,"EXCHANGE",43,0),(1645,871,"CIDER BRIDGE",67,0),
+                (1656,1424,"QUARRY BRIDGE",60,0),(1642,726,"Catwalk",37,0),
+                (2040,662,"PINE REST",58,-4),(2167,963,"GRANGE",39,0),
                 (2204,851,"SHELTER",40,0),(2664,837,"F A I R V I E W",33,0),
                 (2547,596,"East Ridge",33,-2),(2802,1099,"MOUNTAIN   HWY",30,0),
                 (2142,1190,"MASON HEIGHTS",33,-3),(2148,1398,"Orchard Terrace",33,0),

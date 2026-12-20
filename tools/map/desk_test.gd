@@ -169,6 +169,47 @@ func dispatcher_checks() -> void:
 			actor.camera.look_at(sample[1])
 			require(actor.ray_target()==sample[0],"Keep %s accessible at %s" % [sample[0],eye])
 
+func under_bus(local:Vector3) -> float:
+	var toe:Vector3=survey.bus.transform*local
+	var uv:=Vector2(.5+toe.x/survey.width,.5+toe.z/survey.depth)
+	return toe.y-survey.sheet_point(uv).y
+
+func inspect_loading() -> void:
+	# Include each emergency approach and the tight pleat near the reservoir.
+	var sites:=[survey.DEFAULT_BUS,Vector2(.537,.5),Vector2(.506,.235),Vector2(.57,.754),Vector2(.3272,.094)]
+	for y in 17:
+		for x in 22:
+			sites.append(survey.BUS_LIMITS.position+survey.BUS_LIMITS.size*Vector2(x/21.,y/16.))
+	var least:=INF
+	var air:=.0
+	for site in sites:
+		survey.place_bus(site)
+		var under:=INF
+		for x in range(-36,31,4):
+			for z in [-6,0,6]:
+				under=minf(under,under_bus(Vector3(x,.0,z)*.001+Vector3.UP*.0031))
+		require(under>.0,"3.1 mm chassis clears the folded print at "+str(site))
+		least=minf(least,under)
+		var highest:=-INF
+		var lowest:=INF
+		for axle:float in [-.022,.0293]:
+			for rim:float in [-.0087,.0087]:
+				var wheel:=INF
+				# Rounded footprint of a 4.38 mm tyre across the axle.
+				for dx:float in [-.001,.0,.001]:
+					for dz:float in [-.001,.0,.001]:
+						var y:=.00431-sqrt(.00438*.00438-dx*dx)
+						wheel=minf(wheel,under_bus(Vector3(axle+dx,y,rim+dz)))
+				highest=maxf(highest,wheel)
+				lowest=minf(lowest,wheel)
+		require(lowest>-.0005 and lowest<.0004,"The bus rests against the print at "+str(site))
+		require(highest<.0021,"The remote axle can bridge a short pleat at "+str(site))
+		if site in [survey.DEFAULT_BUS,Vector2(.537,.5),Vector2(.506,.235),Vector2(.57,.754)]:
+			require(highest<.00032,"All tyres touch the incident route at "+str(site))
+		air=maxf(air,highest)
+	survey.place_bus(survey.DEFAULT_BUS)
+	print("Bus 7 • %d placements • chassis clearance %.2f mm • peak wheel gap %.2f mm"%[sites.size(),least*1000.,air*1000.])
+
 func inspect_casting() -> void:
 	var model:MeshInstance3D=survey.bus.get_node("Stationery")
 	var size:=model.get_aabb().size
@@ -202,6 +243,7 @@ func run() -> void:
 	await physics_frame
 	inspect_sheet()
 	inspect_casting()
+	inspect_loading()
 	await shot("survey-hero")
 	camera.position=Vector3(-.285,1.344,.925)
 	camera.look_at(survey.position)

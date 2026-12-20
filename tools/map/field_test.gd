@@ -71,6 +71,28 @@ func drag(pos:Vector2) -> void:
 func tick(seconds:float) -> void:
 	for i in roundi(seconds*60.): view.advance(1./60.)
 
+func guides() -> void:
+	# A remapped interact key can be much longer than the default E.
+	# Keep the rest of the buttons stationary on a live device change.
+	for binding in [KEY_E,KEY_BRACKETRIGHT,KEY_PAGEDOWN,KEY_APOSTROPHE]:
+		prefs.keys_map={"use":binding}
+		view.enter(camera,survey,hand,{},false,prefs)
+		var boxes:=view.hotspots.duplicate()
+		require(boxes[0].position.x>=446.,"Room for the clock on the left")
+		for is_pad in [false,true]:
+			view.use_pad=is_pad
+			for carrying in [false,true]:
+				view.held=carrying
+				var legends:=view._labels()
+				for i in legends.size():
+					var width:=view.Styles.BOLD.get_string_size(legends[i],HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
+					require(width<=boxes[i].size.x-8.,"Unclipped label "+legends[i])
+					require(view._hit_bar(boxes[i].get_center())==i,"Point to "+legends[i])
+				require(view.hotspots==boxes,"All seven actions stay in place")
+		view.held=false
+		view.leave()
+	prefs.erase("keys_map")
+
 func projections() -> void:
 	# Every known site and >1600 points on the folded sheet at each scale.
 	for level in 3:
@@ -104,6 +126,7 @@ func run() -> void:
 	await physics_frame
 	var pose:=camera.transform
 	var fov:=camera.fov
+	guides()
 	view.enter(camera,survey,hand,items,false,prefs)
 	tick(.1)
 	require(camera.global_position.is_equal_approx(view.EYE) and camera.fov==view.ANGLE,"Camera over survey")

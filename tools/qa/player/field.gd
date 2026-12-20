@@ -105,6 +105,56 @@ func pencil_contact(drawing:bool) -> bool:
 	var offset:Vector3=point-survey.stroke_end(mark)
 	return check(Vector2(offset.x,offset.z).length()<.0001 and offset.y>.0029 and offset.y<.0061,"Hold the pencil just over the last stroke")
 
+func glass_point(glass:MeshInstance3D,arrays:Array,cell:Vector2) -> Vector2:
+	# Invert the rounded screen in desk/phosphor.gdshader, then evaluate
+	# the actual glass triangle under a character in the two-line log.
+	var cells:Vector2=game.desk._display.get_shader_parameter("cells")
+	var offset:=(cell/cells*2.-Vector2.ONE)/Vector2(1.086,1.153)
+	var xy:=offset
+	for i in 5: xy=offset/(1.+.022*xy.length_squared())
+	var uv:=xy*.5+Vector2(.5,.5)
+	var points:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	var texels:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV]
+	var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
+	for j in range(0,indices.size(),3):
+		var u:=indices[j]
+		var v:=indices[j+1]
+		var w:=indices[j+2]
+		var a:=texels[u]
+		var b:=texels[v]-a
+		var c:=texels[w]-a
+		var d:=b.cross(c)
+		if absf(d)<1.e-10: continue
+		var x:float=(uv-a).cross(c)/d
+		var y:float=b.cross(uv-a)/d
+		if x>=-.001 and y>=-.001 and x+y<=1.001:
+			var point:=points[u]*(1.-x-y)+points[v]*x+points[w]*y
+			return game.player.camera.unproject_position(glass.to_global(point))
+	return Vector2.INF
+
+func clock_clearance() -> bool:
+	var view=game.field_view
+	var screen:=Rect2(Vector2.ZERO,view.size)
+	var controls:Rect2=view.hotspots.front().merge(view.hotspots.back())
+	var cells:Vector2=game.desk._display.get_shader_parameter("cells")
+	if not check(view._bar_active(),"Inspect clock with guides expanded"): return false
+	for glass in game.desk.find_children("*","MeshInstance3D",true,false):
+		if not glass.is_visible_in_tree() or glass.mesh==null: continue
+		for i in glass.mesh.get_surface_count():
+			if glass.get_active_material(i)!=game.desk._display: continue
+			var arrays:Array=glass.mesh.surface_get_arrays(i)
+			for row in 2:
+				var area:=Rect2()
+				for col in [.18,8.5,13.,17.82]:
+					for h in [.14,.86]:
+						var p:=glass_point(glass,arrays,Vector2(col,cells.y-2+row+h))
+						if not p.is_finite(): return check(false,"Both times printed on the glass")
+						area=area.expand(p) if area.has_area() else Rect2(p,Vector2.ONE)
+				if not check(screen.encloses(area),"Clock row %d inside camera"%row): return false
+				if not check(not controls.intersects(area) and not view.help_rect.intersects(area),"Clock row %d clear of prompts"%row): return false
+			return true
+	return check(false,"Find the physical CRT")
+
 func inspect_atlas() -> bool:
 	var view=game.field_view
 	var model=game.papers.survey
@@ -112,6 +162,7 @@ func inspect_atlas() -> bool:
 	if not check(view.camera.global_position.distance_to(view.EYE)<.005,"Camera stays over desk after entry"): return false
 	if not check(game.papers.clipboard.model.get_node("Pencil").visible==not game.prefs.hands,"Pencil leaves clipboard"): return false
 	if not await reconcile([]): return false
+	if forecast and not clock_clearance(): return false
 	if not forecast: await capture("chart")
 	await frames(380)
 	if not await mark_field("Cider"): return false

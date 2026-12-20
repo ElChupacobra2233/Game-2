@@ -22,7 +22,7 @@ const FULL_LIFT:=.013
 const IDLE_LIFT:=.0045
 const INVALID:=Vector2(-10.,-10.)
 const COMMANDS:=["mark","bus","zoom","map","crossings","text","close"]
-const WIDTHS:=[139,158,171,162,146,109,99]
+const WIDTHS:=[92,110,118,132,114,75,94]
 
 var camera:Camera3D
 var survey:Survey
@@ -71,10 +71,17 @@ func _ready() -> void:
 func _arrange() -> void:
 	hotspots.clear()
 	help_rect=Rect2(size.x-136.,12.,118.,35.)
-	var left:=(size.x-984.)*.5
-	for width in WIDTHS:
-		hotspots.append(Rect2(left,11,width,42))
-		left+=width
+	# Keep both times clear on the upper left of the physical screen.
+	# Build from the right so long bindings can widen the first control
+	# without shifting the rest under a moving mouse.
+	var right:=size.x-18.
+	var legend:=Keys.name_of(_interact_key())+"  Place"
+	var wide:=Styles.BOLD.get_string_size(legend,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+16.
+	for i in range(WIDTHS.size()-1,-1,-1):
+		var width:float=WIDTHS[i]
+		if i==0: width=clampf(wide,width,172.)
+		right-=width
+		hotspots.push_front(Rect2(right,11,width,42))
 	queue_redraw()
 
 func enter(cam:Camera3D,sheet:Node3D,write:Callable=Callable(),items:Dictionary={},pad:bool=false,prefs:Dictionary={}) -> void:
@@ -88,6 +95,7 @@ func enter(cam:Camera3D,sheet:Node3D,write:Callable=Callable(),items:Dictionary=
 	last_tip=Vector3.INF
 	minimum_wrist=.0
 	settings=prefs
+	_arrange()
 	if not items.get("field") is Dictionary: items.field={}
 	field=items.field
 	old_view=cam.transform
@@ -478,20 +486,23 @@ func advance(dt:float) -> void:
 	_apply_camera()
 	_hand(dt)
 
+func _labels() -> Array:
+	var first:="A" if use_pad else Keys.name_of(_interact_key())
+	var second:="X" if use_pad else "M"
+	var mark:=first+("  Place" if held else "  Mark")
+	var bus:=second+("  Drop bus" if held else "  Move bus")
+	if use_pad: return [mark,bus,"RS  Zoom","RB  Road index","↑  Crossings","Y  Read","B  Back"]
+	return [mark,bus,"Wheel  Zoom","Space  Index","Q  Crossings","T  Read","Esc  Back"]
+
 func _draw() -> void:
 	if not camera: return
 	if _bar_active():
-		var pad:=["A  Mark","X  Move bus","RS  Zoom","RB  Road index","↑  Crossings","Y  Read","B  Back"]
-		var key_label:=Keys.name_of(_interact_key())
-		var keyboard:=[key_label+"  Mark","M  Move bus","Wheel  Zoom","Space  Index","Q  Crossings","T  Read","Esc  Back"]
-		var labels:=pad if use_pad else keyboard
-		if held:
-			labels[0]="A  Place" if use_pad else key_label+"  Place"
-			labels[1]="X  Drop bus" if use_pad else "M  Drop bus"
+		var labels:=_labels()
 		for i in hotspots.size():
 			var rect:=hotspots[i]
 			var color:=Color("111817fa") if settings.get("contrast",false) else Color("111817d9")
 			draw_rect(rect,Color("723521") if hover==i else color)
+			if i>0: draw_rect(Rect2(rect.position+Vector2(0,11),Vector2(1,20)),Color("e1d8b43d"))
 			draw_string(Styles.BOLD,rect.position+Vector2(0,27),labels[i],HORIZONTAL_ALIGNMENT_CENTER,rect.size.x,18,Styles.CREAM)
 	elif settings.get("guide",true) and stroke_at==INVALID:
 		draw_rect(help_rect,Color("131817c9"))

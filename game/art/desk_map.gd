@@ -153,7 +153,12 @@ func _position_at(u:float,v:float) -> Vector3:
 	var ripples:=ripple+cockle
 	ridge*=1.-.45*palm
 	ripples*=1.-.82*palm
-	var y:=.004+ridge+folds+ripples+curl
+	# Where the toy can roll, retain the long crease and ease the sharp
+	# pleat. A high kink here would pass through its 3.1 mm undercarriage.
+	var worked:=(1.-smoothstep(.31,.365,absf(u-.62)))*(1.-smoothstep(.412,.498,absf(v-.5)))
+	var rounded:=.0125*exp(-7.*absf(fold))+.0038*exp(-15.*crease2)
+	var soft:=rounded*(1.-.35*palm)+ripples*.46
+	var y:=.004+lerpf(ridge+folds+ripples,soft,worked)+curl
 	y=maxf(.00065,y*(1.-.25*smoothstep(.87,1.,v)))
 	# Allow the keyboard to hold down the far edge without hiding the print.
 	var at:=Vector2(x,z).rotated(-rotation.y)+Vector2(position.x,position.z)
