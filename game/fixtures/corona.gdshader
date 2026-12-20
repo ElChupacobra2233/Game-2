@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded,blend_add,depth_draw_never,cull_disabled,fog_disabled,shadows_disabled;
-uniform vec3 tint : source_color = vec3(1.,.624,.256);
+uniform vec3 tint : source_color = vec3(1.,.688,.334);
 varying float show;
 void vertex(){
 	vec3 eye=CAMERA_POSITION_WORLD-NODE_POSITION_WORLD;
@@ -15,8 +15,14 @@ void fragment(){
 	vec2 coord=2.*(UV-vec2(.5));
 	float radius=dot(coord,coord);
 	float fall=max(0.,1.-radius);
-	float haze=fall*fall/(1.+radius*10.);
+	// The small hot core falls away quickly. Scattered light pools
+	// under the shade, while the metal above it stays in silhouette.
+	float skirt=smoothstep(-.19,.26,coord.y);
+	float haze=fall*fall/(1.+radius*6.3);
+	vec2 slot=coord*vec2(.86,2.45);
+	float lip=exp(-dot(slot,slot)*8.);
+	float scatter=skirt*exp(-dot(coord-vec2(0.,.19),coord-vec2(0.,.19))*5.);
 	float filament=exp(-radius*61.);
 	ALBEDO=tint;
-	ALPHA=show*(.145*haze+.127*filament);
+	ALPHA=show*(.082*haze+.107*filament+.138*lip+.198*scatter*fall);
 }

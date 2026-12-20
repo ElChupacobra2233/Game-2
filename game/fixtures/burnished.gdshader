@@ -70,8 +70,8 @@ void fragment() {
     float tube=smoothstep(.34,.69,ray.y)*band(ray.z-.25,.01,.07+gloss*.16);
     float bounce=smoothstep(.08,.59,-ray.y);
     float pool=smoothstep(.79,.995,dot(ray,normalize(vec3(-.42,-.58,.45))));
-    vec3 refl=vec3(.24,.34,.47)*pane + vec3(.34,.38,.42)*tube*ceiling_on;
-    refl+=vec3(.52,.28,.108)*lamp_on*(pool+.28*bounce);
+    vec3 refl=vec3(.259,.388,.559)*pane + vec3(.39,.44,.54)*tube*ceiling_on;
+    refl+=vec3(.473,.267,.132)*lamp_on*(.91*pool+.23*bounce);
     refl+=vec3(.15,.125,.083)*smoothstep(.84,1.,ray.x);
     // Broad amber return from the varnished table. It catches the inward
     // facing channels of the arm, and vanishes if the task lamp goes out.
@@ -85,11 +85,20 @@ void fragment() {
     float hot=pow(max(0.,dot(ray,direct)),mix(51.,13.,gloss));
     float bench=pow(max(0.,dot(ray,lower)),10.);
     float diffuse=.75*lobe+.44*max(0.,dot(nw,lower));
-    refl+=vec3(1.,.59,.29)*lamp_on*near_arm*(.82*diffuse+1.35*hot+1.76*bench);
+    refl+=vec3(1.,.64,.318)*lamp_on*near_arm*(.89*diffuse+1.54*hot+2.08*bench);
+    // Cold strips rake the top of the shade and warm light catches
+    // on the two polished channels facing the work surface.
+    float hood=1.-smoothstep(.111,.174,range);
+    float ribbon=band(ray.x+.35,.024,.115)*smoothstep(.29,.84,ray.y);
+    float bright_edge=band(ray.y+.48,.009,.068)*near_arm*smoothstep(.16,.72,ray.x);
+    refl+=vec3(.89,.909,.98)*ribbon*hood*ceiling_on*.54;
+    refl+=vec3(1.,.758,.483)*bright_edge*lamp_on*1.68;
     refl*=reflectance*(.46+bright*.94)*clamp(1.38-1.46*gloss,.12,1.);
     // The thin oxide darkens the brass in broken islands while clean
     // tool marks stay visible at a distance through mipmapped roughness.
     vec3 body=mix(color,color*vec3(.35,.45,.44),oxide);
+    body*=mix(vec3(1.),vec3(.816,.789,.871),hood*metal);
+    refl*=mix(vec3(1.),vec3(.851,.881,.942),hood*metal);
     ALBEDO=body*(.86+.29*fine);
     METALLIC=metal*(1.-.69*oxide);
     ROUGHNESS=gloss;
@@ -99,7 +108,7 @@ void fragment() {
         // White porcelain reflector warmed by the bulb in its recess.
         float radial=distance(pos,vec3(-.206,.343,-.009));
         float inner=1.-smoothstep(.044,.118,radial);
-        EMISSION+=lamp_on*vec3(1.166,.723,.286)*(.96+inner*.58)*(.98-.32*oxide);
+        EMISSION+=lamp_on*vec3(1.188,.731,.384)*(.885+inner*.516)*(.98-.32*oxide);
     }
     if(kind==2) {
         // Frosted glass. At grazing angles a warmer shell surrounds the hot core.

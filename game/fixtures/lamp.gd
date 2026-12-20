@@ -7,7 +7,7 @@ const SHEET = preload("res://fixtures/mill.png")
 const SURFACE = preload("res://fixtures/burnished.gdshader")
 const FINISH := {
     # metal, roughness, wear, reflected light, emissive role
-    "Brass":[.68,.32,.72,.85,0], "Edge":[.72,.24,.45,.97,4],
+    "Brass":[.68,.38,.72,.79,0], "Edge":[.72,.24,.45,.97,4],
     "Bronze":[.62,.37,1.22,.86,0], "Steel":[.69,.28,.84,.85,0],
     "Rubber":[.03,.62,.38,.12,0], "Japan":[.22,.26,.72,.46,0],
     "Ceramic":[.06,.35,.42,.23,0], "Reflector":[.14,.39,.50,.17,1],
@@ -78,8 +78,8 @@ func _ready() -> void:
     task.spot_range = 1.69
     task.spot_attenuation = .95
     task.spot_angle = 60.
-    task.spot_angle_attenuation = .89
-    task.light_specular = .76
+    task.spot_angle_attenuation = .773
+    task.light_specular = .529
     task.shadow_enabled = true
     task.shadow_bias = .026
     task.shadow_normal_bias = .34
@@ -88,25 +88,25 @@ func _ready() -> void:
     bounce.name = "OakBounce"
     bounce.position = Vector3(-.108,.171,.171)
     bounce.light_color = Color("fcb374")
-    bounce.light_specular = .78
+    bounce.light_specular = .593
     bounce.omni_range = .751
     bounce.omni_attenuation = .74
     lamp.add_child(bounce)
     # A soft second reflection from the lip of the varnished table. The
     # point source cannot shine directly onto the shadowed face of a phone.
     return_light.name = "SeatReturn"
-    return_light.position = Vector3(-.741,.590,1.19)
-    return_light.light_color = Color("ffcb93")
-    return_light.omni_range = 1.86
+    return_light.position = Vector3(-.325,.439,1.142)
+    return_light.light_color = Color("ffd4ae")
+    return_light.omni_range = 1.58
     return_light.omni_attenuation = .66
-    return_light.light_specular = .23
+    return_light.light_specular = .294
     lamp.add_child(return_light)
     var haze := ShaderMaterial.new()
     haze.shader = preload("res://fixtures/corona.gdshader")
     haze.render_priority = 7
     lip.name = "BulbScatter"
     lip.mesh = QuadMesh.new()
-    lip.mesh.size = Vector2(.652,.609)
+    lip.mesh.size = Vector2(.676,.651)
     lip.material_override = haze
     lip.position = Vector3(-.207,.334,-.002)
     lip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -126,9 +126,9 @@ func _reflect() -> void:
 
 func _apply_light() -> void:
     lip.visible = _on
-    return_light.light_energy = .063 if _on else 0.
-    task.light_energy = .365 if _on else 0.
-    bounce.light_energy = .138 if _on else 0.
+    return_light.light_energy = .192 if _on else 0.
+    task.light_energy = .309 if _on else 0.
+    bounce.light_energy = .141 if _on else 0.
     for mat in _mats.values()+_neck:
         mat.set_shader_parameter("lamp_on",float(_on))
     if _switch:
