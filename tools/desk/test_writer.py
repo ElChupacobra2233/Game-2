@@ -41,13 +41,45 @@ class PencilStudy(TestCase):
             self.assertGreater(visible.mean(), .23)
             self.assertLess(signed[uv[:,1]<0.].max(), -.66)
 
+    def test_nails_face_away_from_wrist(self):
+        # The rounded free edges at t=1 should point towards their own
+        # fingertips, including on the opposed thumb. Only its nail is
+        # fully visible from the normal elevated desk angle.
+        eye = np.array([-.036, .59, .81])
+        for i, (points, normals, _, uv, _) in enumerate(self.nails):
+            distal = writer.NAILS[i][0]
+            axis = writer.unit(distal[-1,:3]-distal[-2,:3])
+            tip = points[uv[:,1]>.91].mean(axis=0)
+            bed = points[(uv[:,1]>=0.) & (uv[:,1]<.11)].mean(axis=0)
+            self.assertGreater(float((tip-bed)@axis), .005)
+            facing = float(normals[uv[:,1]>=0.].mean(axis=0)@eye)
+            if i==0:
+                self.assertGreater(facing, .18)
+                self.assertLess(facing, .60)
+            else:
+                self.assertLess(facing, .0)
+
+    def test_fingertips_are_distinct(self):
+        points = self.palm[0]*1000.
+        tips = np.array([path[-1,:3] for path in writer.DIGITS[1:]])
+        # The curled fingers have separate tapered ends under the thumb.
+        for tip in tips:
+            d = np.linalg.norm(points-tip,axis=1)
+            self.assertGreater(np.count_nonzero(d<7.), 20)
+        for a,b in zip(tips,tips[1:]):
+            gap = ((a+b)*.5-writer.g.LOW)/writer.g.STEP
+            self.assertGreater(float(map_coordinates(writer.g.FIELD,gap[:,None],order=1)[0]), .0)
+
     def test_barrel_clearance_and_grip(self):
         points = self.palm[0]*1000.
         along = points@writer.PENCIL
         radius = np.linalg.norm(points-along[:,None]*writer.PENCIL, axis=1)
-        # The rear length must clear the knuckle. The pads compress only at
-        # the gripping end. The last two fingers rest on the paper.
-        self.assertGreater(float(radius[along>77.].min()), 6.)
+        # The thumb and forefinger grasp the sharpened end. The rear
+        # settles in the crook of the index knuckle, then clears the skin.
+        support = (along>96.) & (along<115.) & (radius<4.5)
+        self.assertGreater(np.count_nonzero(support), 32)
+        self.assertGreater(float(radius[(along>73.) & (along<87.)].min()), 6.)
+        self.assertGreater(float(radius[along>120.].min()), 6.)
         self.assertGreater(float(radius.min()), 3.66)
         for bone in [writer.THUMB, *writer.DIGITS[:2]]:
             close = np.linalg.norm(points-bone[-1,:3], axis=1)<18.

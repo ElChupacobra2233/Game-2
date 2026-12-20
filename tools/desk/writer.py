@@ -9,6 +9,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter
 from scipy.interpolate import CubicSpline, PchipInterpolator
 import grip as g
+from closed_skin import repair
 from model import unit, node, objects, joins, write, OUT
 from PIL import Image, ImageDraw
 
@@ -21,35 +22,35 @@ V = unit(np.array([-30., 48., 21.]))
 V = unit(V - U * (V @ U))
 W = unit(np.cross(V, U))
 THUMB = np.array([
-    (125., 28., 46., 16.5), (107., 30., 40., 17.),
-    (91., 27., 35., 15.7), (76., 28., 34., 12.2),
-    (64., 32., 31., 10.7), (54., 36., 27., 11.1),
-    (44., 38., 23., 9.8), (34., 36., 20., 9.3)])
+    (126., 26., 46., 17.6), (111., 27., 51., 17.8),
+    (94., 29., 51., 16.7), (78., 36., 44., 13.31),
+    (62., 41., 38., 11.18), (49., 43., 35., 11.4),
+    (43.25, 39.4, 28.7, 10.16), (34., 34., 19., 9.25)])
 DIGITS = [np.array(p) for p in [
-    [(109., 56., 16., 14.), (96., 62., 2., 12.8), (83., 69., -5., 11.8),
-     (63., 71., -6., 10.3), (48., 67., -2., 10.1), (38., 59., .4, 8.8),
-     (31., 51., 2., 8.7), (25., 42., 4., 7.8), (22., 35., 5., 7.4)],
+    [(110., 56., 16., 14.2), (95., 66., 11., 13.), (80., 74., 8.2, 11.89),
+     (64., 72.5, 1., 10.52), (47., 70., -6., 10.67), (39., 61., -2., 8.45),
+     (33., 51., 2., 8.68), (26., 42., 5., 7.35), (21., 35., 6., 6.95)],
     [(114., 53., 8., 14.), (105., 55., -7., 12.6), (95., 54., -17., 11.),
-     (77., 47., -21., 10.), (58., 39., -20., 9.8), (46., 36., -13., 8.2),
-     (37., 27., -3., 8.2), (33., 20., 5., 7.7), (31., 13., 16., 7.2)],
+     (77., 47., -21., 10.), (57., 39., -20., 9.85), (45., 36., -13., 8.2),
+     (34., 28., -3., 8.12), (30., 20., 7., 7.57), (27.8, 13., 18., 6.34)],
     [(119., 46., 1., 13.), (114., 44., -15., 11.), (107., 38., -26., 10.6),
-     (88., 31., -31., 9.8), (70., 24., -32., 9.4), (54., 16., -22., 8.1),
-     (46., 11., -9., 8.), (44., 10., 8., 7.8), (46., 10., 24., 7.)],
+     (85., 31., -31., 9.7), (67., 24., -32., 9.4), (51., 16., -22., 8.),
+     (45., 11., -8., 7.46), (43., 10., 10., 7.21), (40.85, 9.2, 27.45, 5.94)],
     [(129., 32., 3., 12.), (121., 27., -13., 11.2), (113., 22., -23., 9.4),
-     (97., 17., -30., 8.3), (81., 11., -29., 7.9), (67., 9., -17., 7.1),
-     (61., 8.6, -4., 7.3), (60., 8., 13., 6.6), (61., 8.2, 29., 6.2)]
+     (94., 17., -30., 8.3), (76., 11., -29., 7.9), (63., 9., -17., 7.1),
+     (58., 8.6, -4., 6.89), (56.5, 8.4, 15., 6.46), (52.72, 8.2, 34.95, 5.5)]
 ]]
 NAILS = [
-    (THUMB, (-.41, .63, 1.), 13.5, 14.4),
-    (DIGITS[0], (-1., .49, .03), 10.9, 12.1),
+    (THUMB, (-.76, .57, .54), 12.88, 12.4),
+    (DIGITS[0], (-.91, .54, -.68), 10.3, 11.6),
     (DIGITS[1], (-.61, -1., .1), 9.84, 11.4),
     (DIGITS[2], (-.18, -1., .04), 9.9, 11.2),
     (DIGITS[3], (-.29, -1., .14), 9.3, 10.7)]
 rng = np.random.default_rng(781972)
 
-def form(step=1.27):
+def form(step=1.18):
     g.STEP = step
-    g.LOW, high = np.array([8., -7., -52.]), np.array([203., 88., 103.])
+    g.LOW, high = np.array([8., -7., -52.]), np.array([203., 96., 103.])
     g.SIZE = np.ceil((high - g.LOW) / step).astype(int)
     g.FIELD = np.full(tuple(g.SIZE), 64., 'f')
     g.AXES = [np.arange(s, dtype='f')*step+lo for s,lo in zip(g.SIZE,g.LOW)]
@@ -74,15 +75,25 @@ def form(step=1.27):
     def curve(path, start):
         points = CubicSpline(np.arange(len(path)),path,axis=0)
         g.segment(points(np.linspace(0,start,2*start+1)),4.85)
-        g.segment(points(np.linspace(start,len(path)-1,23)),2.6)
+        g.segment(points(np.linspace(start,len(path)-1,23)),1.34)
     for digit in DIGITS:
         curve(digit, 2)
     curve(THUMB,3)
+    # Narrow bridge under the thenar eminence, leaving the thumb free
+    # from the curled digits and a triangular web at its root.
+    g.segment([(130.,26.,44.,14.),(112.,27.,45.,20.),
+               (95.,26.,41.,17.),(80.,29.,39.,13.)],4.6)
+    g.segment([(112.,45.,33.,12.),(102.,46.,25.,13.),
+               (98.,42.,18.,11.),(88.,37.,22.,11.)],4.7)
+    # Broad metacarpal heads and narrower condyles at the two joints.
+    g.segment([(87.,70.,10.,9.),(78.,73.,8.46,10.34)],2.3)
+    g.segment([(50.,71.,-.8,7.92),(47.,71.,-6.,9.45)],1.96)
+    g.segment([(54.,43.,39.,9.),(48.,45.,36.,9.2)],1.75)
     # First dorsal interosseous and the pad beneath the thumb opposes the barrel.
-    g.segment([(114.,48.,26.,16.),(102.,48.,20.,15.),(91.,49.,13.,11.6),
-               (82.,50.,7.,9.4),(79.,58.,.8,8.6)],5.1)
+    g.segment([(114.,48.,26.,16.),(102.,48.,20.,15.),(91.,53.,14.,11.6),
+               (83.,52.,12.,8.8),(79.,61.,5.8,8.6)],5.1)
     g.segment([(119.,25.,19.,17.),(106.,27.,23.,17.),(86.,31.,23.,15.),
-               (73.,35.,18.,11.),(65.,39.,13.,9.8)],5.3)
+               (79.,34.,16.,9.),(73.,35.,12.,8.8)],5.3)
     g.segment([(133.,18.,20.,13.),(116.,17.,8.,14.),
                (107.,16.,-5.,13.5),(106.,21.,-18.,10.1)],4.9)
     g.FIELD[:] = gaussian_filter(g.FIELD,.64)
@@ -121,14 +132,14 @@ def detail(points, normals):
                 wave = t-offset+.037*b*b-.33*np.sin(.64*b+k)-.26*np.sin(1.24*b-2*k)
                 line = np.exp(-(wave/(.68+.16*(j==2)))**2-(b/7.21)**4)
                 fine = line*weight*(1.-k*.14)
-                add(fine,[-.134,-.121,-.093],-.56)
+                add(fine,[-.177,-.138,-.108],-.39)
         pad = np.exp(-np.sum((points-path[-1,:3])**2,axis=1)/179.)
         add(pad,[.047,-.012,-.022])
     # Extensor tendons running under the skin, with faint returning veins.
     for r in [29.,9.7,-9.,-27.]:
         d = v-r*(1.-.0045*u)-.74*np.sin(u*.14+r*.45)
         tendon = np.exp(-(d/4.3)**2-((u-29.)/42.)**4)*dorsal
-        add(tendon,[.052,.042,.029],.71)
+        add(tendon,[.059,.044,.036],1.04)
     for line in [
         [(5.,14.),(17.,14.),(28.,10.),(46.,9.),(65.,4.),(81.,6.)],
         [(17.,-1.),(28.,-3.),(36.,2.),(46.,9.)],
@@ -138,15 +149,15 @@ def detail(points, normals):
         add(dorsal*np.exp(-(dist/2.12)**2),[-.117,-.033,.004],.61)
     # Deeper folds along the flexed thumb, merging at the joint.
     for k,offset in enumerate([-3.5,-1.,1.3,3.1]):
-        t = x-53.+.027*(y-35.)**2+.24*(y-35.)+offset+.23*np.cos(z*.69+k)
-        seam = np.exp(-(t/.68)**2-((y-35.)/9.)**4)*np.clip(normals[:,2]+.43*normals[:,1],.0,1.)
-        add(seam,[-.133,-.122,-.104],-.66)
-    for j,(cx,cy,d) in enumerate([(48.,67.,.41),(33.,54.,1.52),(85.,67.,-.03)]):
+        t = x-47.+.031*(y-40.)**2+.41*(y-40.)+offset+.23*np.cos(z*.69+k)
+        seam = np.exp(-(t/.68)**2-((y-40.)/10.)**4)*np.clip(normals[:,2]+.43*normals[:,1],.0,1.)
+        add(seam,[-.111,-.086,-.061],-.32)
+    for j,(cx,cy,d) in enumerate([(46.,72.,.41),(33.,54.,1.52),(85.,67.,-.03)]):
         for k,offset in enumerate([-3.2,-.9,1.7]):
             a = (x-cx)+d*(y-cy)+offset+.44*np.sin(z*.57+k)
-            seam = np.exp(-(a/.96)**2-((z+.4)/11.)**4-((y-cy)/12.)**4)
+            seam = np.exp(-(a/.96)**2-((z+2.)/12.)**4-((y-cy)/12.)**4)
             seam *= np.clip(.79*normals[:,1]+.62*normals[:,2],.0,1.)
-            add(seam,[-.095,-.078,-.058],-.44)
+            add(seam,[-.142,-.106,-.081],-.33)
     # The short, shifting diagonal folds across the thumb saddle.
     for i,r in enumerate([-6.,-2.,1.,4.]):
         depth = np.exp(-((x-94.)/24.)**4)*np.clip(normals[:,2],.0,1.)
@@ -159,15 +170,58 @@ def detail(points, normals):
     radius = np.linalg.norm(points - (points @ PENCIL)[:,None]*PENCIL,axis=1)
     dark = np.clip((10.-radius)/6.,0.,1.)+np.clip((9.-y)/8.,0.,1.)*.63
     add(dark,[-.221,-.156,-.125])
-    return points+normals*relief[:,None], tone
+    # A narrow shadow traces the grip, from second pad to index knuckle.
+    support = np.exp(-((radius-5.)/5.)**2-((x-74.)/13.)**2)
+    add(support,[-.155,-.133,-.102])
+    # Form and occlusion beneath the thumb. Each pad turns inward at an
+    # individual angle, from the low arch to the end of the distal crease.
+    for i, digit in enumerate(DIGITS[1:]):
+        point = digit[-1,:3]
+        center = digit[-2,:3]
+        direction = unit(point-center)
+        length = (point-points)@direction
+        delta = points-point
+        radial = delta + length[:,None]*direction
+        width = np.linalg.norm(radial,axis=1)
+        distal = np.exp(-((length-6.)/16.)**4-(width/8.35)**6)
+        outside = np.clip((normals[:,0]+.12),.0,1.)
+        sheltered = .56 + .35*np.clip((y-8.)/12.,.0,1.)+.52*outside
+        add(distal*sheltered,[-.152,-.118,-.093])
+        for k in [6.2,8.6,10.01]:
+            crease = length-k+.42*np.cos(.53*x+i)
+            add(distal*np.exp(-(crease/.58)**2),[-.13,-.105,-.076],-.16)
+    # Amber task light cannot reach behind the barrel. The curled middle
+    # and ring fingers still collect a little of the diffuse paper bounce.
+    under = np.clip((.88*x+5.-y)/18.,.0,1.)
+    saddle = np.exp(-((x-56.)/25.)**4-((y-36.)/23.)**4)*under
+    depth = np.clip((18.-z)/15.,.0,1.)
+    add(saddle*depth,[-.294,-.194,-.176])
+    concave = np.exp(-((x-64.)/27.)**2-((y-43.)/14.)**2)*np.clip((31.-z)/29.,0.,1.)
+    add(concave,[-.144,-.119,-.097])
+    knuckle = np.exp(-((x-50.)/13.)**2-((y-68.)/18.)**2-((z-4.)/10.)**4)
+    for distance in (-6.1,-3.3,-1.4,.33,4.2):
+        curve = (x-51.)+.35*(y-72.)+distance+.039*(z-5.)**2+.23*np.sin(z*1.73)
+        add(knuckle*np.exp(-(curve/.73)**2),[-.094,-.078,-.056],-.26)
+    for j,distance in enumerate((-8.2,-4.2,-2.1,.08,3.,5.3,7.1)):
+        # The upper side of the thumb pad folds round a raised extensor.
+        arc = x-51. + (y-40.)*.68 + (z-36.)*.42 + distance + .234*np.sin(z*.83+j)
+        weight = np.exp(-(arc/.69)**2-((y-43.)/11.)**2-((z-39.)/9.)**2)
+        add(weight,[-.078,-.062,-.047],-.18)
+    add(np.exp(-((x-82.)/12.)**2-((y-33.)/11.)**2-((z-63.)/11.)**2),[.056,.021,.001],.62)
+    vertices = points+normals*relief[:,None]
+    base = (vertices@PENCIL)[:,None]*PENCIL
+    delta = vertices-base
+    radius = np.linalg.norm(delta,axis=1)
+    return base+unit(delta)*np.maximum(radius,3.91)[:,None],tone
 
 def skin(draft):
     form()
+    repair(g.FIELD,g.LOW,g.STEP)
     v,n,f = g.polygonize()
     vertices, color = detail(v,n)
     # In the narrow web between index and thumb, correct any thin slivers
     # displaced through the opposite surface by the knuckle relief.
-    for _ in range(12):
+    for _ in range(27):
         faces = np.cross(vertices[f[:,1]]-vertices[f[:,0]],vertices[f[:,2]]-vertices[f[:,0]])
         facing = np.einsum("ij,ij->i",faces,n[f].mean(axis=1))
         if facing.min() > 0.:
@@ -183,7 +237,7 @@ def skin(draft):
     n = unit(.45*n+.55*unit(refined))
     if not draft:
         shade = g.occlusion(vertices*.00155,n,f)
-        color *= 1.-shade[:,None]*[.36,.45,.46]
+        color *= 1.-shade[:,None]*[.66,.71,.74]
     with node('Grip'):
         g.mesh("Grip","Palm",vertices,n,f,color)
         for args in NAILS:
@@ -192,8 +246,12 @@ def skin(draft):
             pos,norm,tone,uv,tri = plate[-1]
             # A bright free edge sits just above the displaced pad. Keep
             # the underside tucked under the new edge at every angle.
-            lip = .00053*(uv[:,1]>=0.)
-            plate[-1] = (pos+norm*lip[:,None],norm,np.clip(tone*[1.09,1.17,1.23],.0,.99),uv,tri)
+            side,along = uv.T
+            lip = .00039*(along>=0.)+.000085*np.clip((along-.80)/.18,0.,1.)
+            # Subtle cuticle and a cool crescent only on the trimmed free tip.
+            border = np.clip(.12-along+side**4*.091,.0,.27)*3.1
+            tone *= (1.-border[:,None]*[.113,.188,.162])
+            plate[-1] = (pos+norm*lip[:,None],norm,np.clip(tone*[.91,.97,1.02],.0,.99),uv,tri)
 
 def wax():
     # Short hexagonal lacquered pencil with eased flats and a hand-cut point.
