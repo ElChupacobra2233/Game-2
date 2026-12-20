@@ -606,6 +606,21 @@ func _rain() -> void:
 		var streak := Vector3(.159,-1.,.034)*_rand(.044,.217)
 		var data := Color(_rand(.0,1.),_rand(.0,1.),_rand(.15,.87))
 		drops.quad(p-side,p+side,p+side+streak,p-side+streak,data)
+	# Raindrop impacts along the distant waterline are too small for
+	# individual mesh rings. Keep them in the existing rain draw.
+	var backup := _rng.state
+	_rng.seed = 1170623
+	for i in range(2472):
+		var d := _rand(18.,59.)
+		var x := _rand(-.75,.714)*d
+		if i>2146:
+			x = _rand(-.194,-.024)*d
+		var point := Vector3(x,.0,-d)
+		var side := Vector3.RIGHT*_rand(.00091,.00214)*d
+		var arc := Vector3.UP*_rand(.00103,.00291)*d
+		var seed_ := Color(_rand(.0,1.),_rand(.0,1.),_rand(.136,.99),.0)
+		drops.quad(point-side+arc,point+side+arc,point+side,point-side,seed_)
+	_rng.state = backup
 	_spray = _weather("spray")
 	_spray.render_priority = -3
 	var obj := _add(drops.mesh(), "Downpour", _spray)
@@ -693,6 +708,8 @@ func sync(state: Dictionary) -> void:
 	_atmosphere.weather(_storm,power)
 	if _electricity != power:
 		_electricity = power
+		_glass.set_shader_parameter("street_power",power)
+		_side_glass.set_shader_parameter("street_power",power)
 		for mat: ShaderMaterial in [_water,_spray]:
 			mat.set_shader_parameter("electricity",power)
 		for paint in _coats:
@@ -714,6 +731,7 @@ func sync(state: Dictionary) -> void:
 		_flood.position.y = waterline
 		_spill.position.y = waterline
 		_reflection.set_shader_parameter("waterline",waterline)
+		_spray.set_shader_parameter("waterline",waterline)
 		_figure.material_override.set_shader_parameter("waterline",waterline)
 		for mirror in _mirrors:
 			mirror.position.y = waterline * 2.
@@ -743,7 +761,7 @@ func _set_flash(intensity: float) -> void:
 	_atmosphere.flash(strength)
 	if _haze.visible and not _fixed_witness:
 		_haze.material_override.set_shader_parameter("strength",.643+strength*.49)
-	_lightning.light_energy = strength * 4.1
+	_lightning.light_energy = strength * 2.89
 	for mat in _weather_materials:
 		mat.set_shader_parameter("flash",strength)
 

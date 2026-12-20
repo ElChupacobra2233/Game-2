@@ -43,7 +43,7 @@ void fragment(){
         float grate = .82+.18*sin(local.y*179.);
         finish += (vec3(.573,.013,.007)+vec3(.792,.117,.078)*lens)*grate*red*COLOR.r;
     }
-    if(part==8) finish += vec3(.527,.196,.026)*max(.0,red);
+    if(part==8) finish += vec3(.974,.439,.051);
     float taillight = smoothstep(1.12,2.62,-local.z)*max(.0,normal.y+.17);
     gloss += vec3(.12,.013,.007)*taillight;
     vec3 haze = vec3(.034,.053,.066)*(.82+.35*cloud);

@@ -13,6 +13,7 @@ uniform vec3 capture_eye = vec3(.0);
 uniform float rain = .63;
 uniform float flash = .0;
 uniform float electricity = 1.;
+uniform float street_power = 1.;
 varying vec2 meters;
 varying vec3 world;
 
@@ -33,6 +34,33 @@ vec2 room_sample(vec3 normal, bool north, vec3 eye, vec2 base_uv) {
     return vec2(1.-base_uv.x,base_uv.y)+projected;
 }
 
+// Millimetre-scale tracks stay on the pane as a heavy bead gains speed.
+// Each run leaves a narrowing meniscus instead of moving its whole trail.
+vec4 rivulet(vec2 p,float t,float grit) {
+    float channel = p.x*17.31;
+    float lane = floor(channel)+19.;
+    vec3 random = fract(lane*vec3(.271,.483,.373));
+    random += dot(random,random.zxy+27.59);
+    vec3 seed = fract((random.xxy+random.yxx)*random.zyx);
+    float phase = fract(t*(.047+.121*seed.y) + seed.z);
+    float tip = phase*2.441-.171+.017*sin(phase*63.+seed.x*4.)+.026*sin(phase*16.+seed.y*3.);
+    float behind = tip-p.y;
+    float weave = sin(p.y*17.35+seed.y*9.)*2.73+sin(p.y*53.1+seed.x*37.)*.92;
+    float offset = (fract(channel)-.5+.596*(seed.x-.5))*57.77+weave+(grit-.5)*6.97;
+    float x = abs(offset);
+    float extent = .116+seed.z*.441;
+    float width = 2.19+seed.y*2.44;
+    float bead = length(vec2(x,behind*721.))/width;
+    float cap = 1.-smoothstep(.54,1.18,bead);
+    float trace = (1.-smoothstep(.017,extent,behind))*smoothstep(.0,.007,behind);
+    float stroke = 1.-smoothstep(.0,.38+trace*1.96,x);
+    float body = max(cap,trace*stroke);
+    vec2 grad = vec2(offset/width,clamp(behind*631./width,-1.,1.));
+    float highlight = (1.-smoothstep(.0,.49,abs(bead-.76)))*(.24+.76*smoothstep(-.001,.004,behind));
+    float edge = trace*stroke*min(1.,.19+abs(grit-.5)*4.19);
+    return vec4((grad-.28)*body*.74,body,highlight+edge*.48);
+}
+
 void fragment() {
     bool north = abs(world.z+1.7)<.04;
     vec3 n = north ? vec3(0.,0.,1.) : vec3(1.,0.,0.);
@@ -45,34 +73,42 @@ void fragment() {
     // Sparse mobile beads and the meniscus along the upper transom.
     // Water breaks into silver beads under the sky, amber around the lamp.
     vec2 coords = vec2(UV.x*.98+.0243,UV.y*.887);
+    float grit = texture(weather,meters*.874).r;
     // More water accumulates just below the upper weather strip. Gather
     // that band into the top of the glass without stretching a clamped texel.
     if(north){
-        float shelf = smoothstep(.0,.158,UV.y);
-        coords.y -= shelf*.066;
+        coords.y = min(UV.y,.168)*.393+1.026*max(.0,UV.y-.168);
     }
-    vec4 held = texture(runoff,coords,-.326);
+    vec4 held = texture(runoff,coords,-.883);
     vec2 stagger = vec2(.04,.022)*sin(vec2(.8,.63)*t+meters.x*14.);
     vec2 slow = meters*vec2(.96,.81)-vec2(.0,t*.126+stagger.x);
     vec2 fast = meters*vec2(.773,.71)+vec2(.415,-t*.251+stagger.y);
     vec4 a = texture(traces,slow,-.19);
     vec4 b = texture(traces,fast,-.19);
-    vec2 slope = held.rg-.502 + ((a.rg-.502)+.77*(b.rg-.502))*wet;
-    float run = max(a.a,b.a*.89)*wet;
+    vec4 line = rivulet(UV*sheet_size,t,grit);
+    vec2 slope = held.rg-.502 + ((a.rg-.502)+.77*(b.rg-.502)+line.rg)*wet;
+    float run = max(line.b,max(a.a,b.a*.89))*wet;
     float glaze = max(held.b,run);
-    float ridge = max(held.a,(a.b+.77*b.b)*1.52*wet);
+    float ridge = max(held.a,max(line.a,(a.b+.77*b.b)*1.52)*wet);
     float margin = min(.5-abs(UV.x-.5),.5-abs(UV.y-.5));
     float intensity = (.38+.62*far)*(.81+.19*wet);
-    float feature = clamp((glaze*.84+ridge*.72)*intensity,.0,.96);
+    float channel = smoothstep(.884,.962,UV.y);
+    float streak = .42*line.b*(1.-line.a);
+    float feature = clamp((glaze*.97+ridge*.93)*intensity+channel*.145+streak,.0,.971);
     vec3 refracted = texture(view_tex,clamp(SCREEN_UV+slope*.031,vec2(.001),vec2(.999))).rgb;
     float rim = pow(1.-clamp(dot(eye,n),.0,1.),3.);
-    float grit = texture(weather,meters*.874).r;
     vec3 source = north ? lamp : vec3(-13.,3.8,3.65);
     float d = length(-eye-normalize(source-world));
-    float amber = exp(-10.86*d)*electricity;
+    float amber = exp(-10.86*d)*street_power;
     vec3 light = mix(vec3(.439,.568,.674),vec3(.971,.479,.184),min(1.,amber*2.56));
+    if(north){
+        // The reserve unit remains on its own battery during a grid cut.
+        vec3 tail = normalize(vec3(15.4,.92,-56.5)-world);
+        float brake = 1.-smoothstep(.0,.072,length((-eye-tail)*vec3(.77,1.18,.77)));
+        light = mix(light,vec3(.943,.119,.052),brake*.72);
+    }
     float gleam = clamp(ridge*1.64+max(.0,slope.y*1.32+slope.x*.15)+run*.107,.0,1.);
-    float glow = .56+.34*smoothstep(.0,.237,-eye.y)+.386*flash+amber*1.821;
+    float glow = .672+.43*smoothstep(.0,.237,-eye.y)+.386*flash+amber*1.821;
     float edge = 1.-smoothstep(.0,.029,margin);
     vec3 drop = refracted*(.48+.27*grit)+vec3(.018,.035,.071);
     drop += light*(gleam*.575+ridge*.41)*glow*(.61+.66*grit);
@@ -94,5 +130,5 @@ void fragment() {
         haze += bulb*.034;
     }
     ALBEDO = mix(veil,drop,feature);
-    ALPHA = clamp(haze+feature*.76,.0,.957);
+    ALPHA = clamp(haze+feature*.818,.0,.957);
 }

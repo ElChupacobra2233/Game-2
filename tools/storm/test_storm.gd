@@ -163,6 +163,13 @@ func _check_approach(weather: Node3D) -> void:
 	for i in trim.mesh.get_surface_count():
 		var mat: ShaderMaterial = trim.get_surface_override_material(i)
 		_check(mat.get_shader_parameter("part")>=0,"Unknown reserve unit finish")
+	weather.sync({"time":.0,"lights":false,"power":true})
+	for mat in [weather._glass,weather._side_glass]:
+		_check(mat.get_shader_parameter("electricity")==.0,"Room lamp remained after switch-off")
+		_check(mat.get_shader_parameter("street_power")==1.,"Room switch killed street reflections")
+	weather.sync({"time":.0,"lights":true,"power":false})
+	for mat in [weather._glass,weather._side_glass]:
+		_check(mat.get_shader_parameter("street_power")==.0,"Grid cut left a street reflection")
 	# The parked unit is on a lower apron. The tail lights stay on while the
 	# county mains fail. Flash and rewinds must not move their reflected paths.
 	var seat := Vector3(.0,1.015,1.085)
