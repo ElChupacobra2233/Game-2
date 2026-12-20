@@ -19,7 +19,7 @@ const DEFAULTS := {
 	"flash_reduce":false,"reflections":true,"hq_glass":false,"physical":true,"hands":true,"grain":true,"fullscreen":false,"shadows":true,"msaa":true
 }
 const INITIAL := {"lamp":true,"fan":true,"drawer":false,"lights":true,"cabinet":false,
-	"frequency":"162.4","receiver":"","markers":[],"trace":"","notes":"","log":[],"number":"","witnessed":false,"audited":{},"tray":"records","files":{},"last_file":"carbon","photo_print":false,"cards":{},
+	"frequency":"162.4","receiver":"","field":{},"markers":[],"trace":"","notes":"","log":[],"number":"","witnessed":false,"audited":{},"tray":"records","files":{},"last_file":"carbon","photo_print":false,"cards":{},
 	"dub":{"counter":0.0,"track":0,"marked":false,"read":0},"dub_notified":false}
 var prefs := DEFAULTS.duplicate(true)
 var items := INITIAL.duplicate(true)
@@ -33,6 +33,7 @@ var menu := Menu.new()
 var hud := Hud.new()
 var console := Console.new()
 var documents := Documents.new()
+var field_view := preload("res://art/field_view.gd").new()
 var feed := preload("res://ui/surveillance.gd").new()
 var dialogue := Dialogue.new()
 var storm
@@ -175,6 +176,11 @@ func _interface() -> void:
 	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vignette.shader = preload("res://ui/surface.gdshader")
 	film.material = vignette
+	layer.add_child(field_view)
+	field_view.pin_at.connect(_pin)
+	field_view.close_requested.connect(_close)
+	field_view.request_page.connect(_index_sheet)
+	field_view.cue.connect(sound.fx)
 	var panels:=[console,documents,feed,hud,menu]
 	if ResourceLoader.exists(TICKET):
 		ticket=load(TICKET).new()
@@ -282,6 +288,8 @@ func _sync() -> void:
 	state.campaign = full_shift
 	state.dub_available = _dub_ready()
 	state.hands = prefs.hands
+	state.field_view = modal=="atlas"
+	state.writing = state.field_view and prefs.hands and desk.has_method("write")
 	state.sway = prefs.sway
 	hud.left_receiver = prefs.hands and items.receiver=="beige"
 	state.reflections = prefs.reflections
@@ -351,6 +359,7 @@ func _mouse() -> void:
 	menu.visible = mode!="play"
 	console.visible = mode=="play" and console.active!="" and equipment_view!="dial"
 	documents.visible = mode=="play" and documents.active!=""
+	field_view.visible = mode=="play" and modal=="atlas"
 	hud.visible = mode=="play"
 	feed.visible = mode=="play" and modal in ["feeds","remote"]
 	if ticket: ticket.visible=mode=="play" and modal=="ticket"
@@ -481,6 +490,7 @@ func _restore_view(view:Dictionary) -> void:
 		"call","cabinet","door": _refresh_panel(true)
 		"feeds": _feed(int(view.get("channel",0)))
 		"remote": _remote(int(view.get("channel",0)),false)
+		"atlas": _atlas()
 		"dub": _county_dub()
 		"ticket": _claim(view.get("ticket",{}).get("origin","ticket"),view.get("ticket",{}))
 		"telemetry","patch": _control(modal,false)
@@ -579,6 +589,7 @@ func _resume() -> void:
 		_sync()
 		desk.knock_leave()
 		desk.knock_enter(player.camera)
+	if modal=="atlas" and not prefs.physical: _index_sheet("map")
 	if modal in ["dial","radio","crt","units","pair","entry"] and bool(prefs.physical)!=(equipment_view!=""):
 		_leave_device()
 		if modal=="dial": _open_dial(console.digits)
@@ -773,6 +784,9 @@ func _input(event:InputEvent) -> void:
 		if Engine.get_process_frames()>recaptured+1:
 			player.look(event.relative)
 		return
+	if mode=="play" and shift.ending=="" and modal=="atlas" and field_view.handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	if mode=="play" and shift.ending=="" and modal=="ticket" and ticket and ticket.handle(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -950,6 +964,10 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 			if full_shift: _sheet(last_sheet)
 		"telemetry","patch":
 			if full_shift: _control(id)
+		"atlas":
+			sound.fx("paper")
+			shift.act("map")
+			_atlas()
 		"directory","photo","map","archive":
 			sound.fx("paper")
 			shift.act(id)
@@ -992,6 +1010,29 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 		_: shift.act(id)
 	_mouse()
 	_refresh_panel(true)
+	_sync()
+
+func _atlas()->void:
+	if not prefs.physical:
+		modal="map"
+		_inspect_paper("map")
+		return
+	modal="atlas"
+	player.cinematic=true
+	player.velocity=Vector3.ZERO
+	var hand:=Callable(desk,"write") if desk.has_method("write") else Callable()
+	field_view.enter(player.camera,papers.survey,hand,items,gamepad,prefs)
+
+func _index_sheet(page:String)->void:
+	if modal!="atlas": return
+	_leave_device()
+	modal="map"
+	documents.visible=true
+	_inspect_paper("map")
+	if page=="crossings": documents.county_input(KEY_Q,-1)
+	elif page=="text": documents.toggle_read()
+	sound.fx("paper")
+	_mouse()
 	_sync()
 
 func _open_dial(digits:String) -> void:
@@ -1152,6 +1193,7 @@ func _field_input(id:String) -> void:
 	_sync()
 
 func _leave_device() -> void:
+	if modal=="atlas": field_view.leave()
 	if equipment_view=="dial": desk.dial_leave()
 	if equipment_view=="radio": desk.radio_leave()
 	if equipment_view=="crt":
@@ -1227,7 +1269,7 @@ func _close() -> void:
 		_mouse()
 		_sync()
 		return
-	if modal in ["patch","telemetry","dub"] or equipment_view!="": _leave_device()
+	if modal in ["patch","telemetry","dub","atlas"] or equipment_view!="": _leave_device()
 	if modal=="ticket" and ticket: ticket.close()
 	if modal in ["window","peephole","strike"]: hud.alert_timer = 0
 	if items.receiver!="" and not reference_open:
@@ -1559,7 +1601,8 @@ func _record_pin() -> void:
 func _pin(uv:Vector2) -> void:
 	sound.fx("click")
 	for mark in items.markers:
-		if Vector2(mark[0],mark[1]).distance_to(uv)<0.023/documents.zoom_factor:
+		var scale:float = field_view.zoom if modal=="atlas" else documents.zoom_factor
+		if Vector2(mark[0],mark[1]).distance_to(uv)<0.023/scale:
 			items.markers.erase(mark)
 			_record_pin()
 			_sync()
@@ -1630,6 +1673,7 @@ func _process(dt:float) -> void:
 	director.frame(dt,shift,player,items,modal,dialogue.busy())
 	autosave += dt
 	silence = maxf(0,silence-dt)
+	if modal=="atlas": field_view.advance(dt)
 	if modal in ["window","peephole","strike"]:
 		lens_time += dt
 		if modal=="peephole" and shift.horror>=5:
@@ -1663,7 +1707,7 @@ func _process(dt:float) -> void:
 		documents.reserve(reserve if documents.active!="" else 0.0)
 		console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units","pair","entry"] else 0.0)
 	_sync()
-	hud.reading = documents.active!="" or modal in ["crt","units","pair","entry","ticket"]
+	hud.reading = documents.active!="" or modal in ["atlas","crt","units","pair","entry","ticket"]
 	hud.frame(dt,player.target if player.oriented else "",items.receiver,shift.ringing,_goal(),prefs.guide,modal=="",dialogue.busy() or standing_by)
 	hud.on_plate(director.entry,modal=="strike")
 	if standing_by:

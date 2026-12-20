@@ -4,7 +4,7 @@ extends SceneTree
 const Points:=preload("player/play.gd").POINTS
 const Keys:=preload("res://controls.gd")
 const View:=preload("res://duty/view.gd")
-const COLORS:={"tape":"f7b848","red":"ae1430","lamp":"73563c","notes":"c4b688","crt":"409ce5","beige":"e8e1da","map":"937644","radio":"5dce8a","fan":"adbab9","directory":"ba68be","photo":"778aae","clock":"e4ccaa","window":"152032"}
+const COLORS:={"tape":"f7b848","red":"ae1430","lamp":"73563c","notes":"c4b688","crt":"409ce5","beige":"e8e1da","map":"937644","atlas":"937644","radio":"5dce8a","fan":"adbab9","directory":"ba68be","photo":"778aae","clock":"e4ccaa","window":"152032"}
 var game
 var camera:Camera3D
 var checks:=0
@@ -75,8 +75,8 @@ func run()->void:
 	await frames(262)
 	check(not game.hud.prompt_bg.visible and not player.oriented,"The idle radio does not compete with the opening task")
 	check(game.hud.objective.visible and "cassette" in game.hud.objective.text,"Handover direction is legible from the seat")
-	for station in ["tape","red","beige","radio","crt","notes","lamp","fan","directory","photo","clock","map"]:
-		var point:Vector3=Points[station] if station!="map" else Vector3(-.414,.78,.382)
+	for station in ["tape","red","beige","radio","crt","notes","lamp","fan","directory","photo","clock","atlas"]:
+		var point:Vector3=Points[station] if station!="atlas" else Vector3(-.414,.78,.382)
 		var ray:Vector3=(point-camera.global_position).normalized()
 		var hits:={}
 		var point2:Vector2=root.get_final_transform()*camera.unproject_position(point)

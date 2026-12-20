@@ -65,7 +65,7 @@ func run() -> void:
 	ray("photo",at,Vector3(1.084,.863,-.326))
 	ray("lamp",at,Vector3(.485,1.112,-.149))
 	ray("fan",at,Vector3(-1.143,1.022,-.258))
-	ray("map",at,Vector3(-.414,.77,.382))
+	ray("atlas",at,Vector3(-.414,.77,.382))
 	ray("drawer",Vector3(.96,0,1.27),Vector3(.96,.59,.52))
 	ray("clock",at,game.station.CLOCK_CENTER)
 	ray("map",Vector3(1.92,0,1.2),Vector3(3.61,1.60,.40))

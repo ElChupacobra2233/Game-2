@@ -8,7 +8,7 @@ const VERBS := {
 	"notes":"Write a note","photo":"Inspect photograph","tape":"Play handover tape",
 	"drawer":"Desk drawer","clock":"Check time","door":"Front door","peephole":"Look through",
 	"cabinet":"Records cabinet","archive":"Read file","switch":"Ceiling lights",
-	"breaker":"Main breaker","window":"Look outside","map":"County map"
+	"breaker":"Main breaker","window":"Look outside","map":"County map","atlas":"Mark desk map"
 }
 var keys:Dictionary = preload("res://controls.gd").names({})
 var keep_task := false
@@ -181,7 +181,7 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	else:
 		if help_timer>0: intro_timer = 0
 	alert_timer = maxf(0,alert_timer-dt)
-	alert.position.y = 89 if free else -9
+	alert.position.y = 89 if free else (57 if instrument=="atlas" else -9)
 	alert.visible = alert_timer>0
 	alert.modulate.a = minf(alert_timer*2,1.0)
 	intro.visible = free and intro_timer>0 and not caption_bg.visible
