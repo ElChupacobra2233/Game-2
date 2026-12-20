@@ -228,6 +228,25 @@ func rescue_bus() -> bool:
 	if not await speech(): return false
 	return check("bus_saved_2" in spoken,"Hear what the detour means to Medic 3")
 
+func ask_about_access() -> bool:
+	# Only the logging terminal suggests this call. Complete it before
+	# standby and leave the normal Medic 3 timing and priorities in place.
+	var offer:String=game.console.screen_text.text
+	if not check("RIDGE ACCESS" in offer and "3103" in offer,"Offer on the revised call"): return false
+	var start:float=game.shift.time
+	await dismiss()
+	if not await phone("3103"): return false
+	if not await select_action("act|ridge_access"): return false
+	if not await speech(): return false
+	if not check("ridge_access_1" in spoken and game.shift._seen("pipe_walk"),"Lenora’s answer goes on the sheet"): return false
+	await dismiss()
+	if not await terminal(): return false
+	if not check("RIDGE ACCESS" not in game.console.screen_text.text,"The notice has cleared"): return false
+	print("Ridge access and back at CRT ",game.clock_text()," in ",snappedf(game.shift.time-start,.01)," s")
+	if not await select_action("act|ridge_recording"): return false
+	if not await speech(): return false
+	return check(spoken.count("ridge_access_1")==2,"One requested replay on the CRT")
+
 func compare_keys() -> bool:
 	if not await select_action("act|pair"): return false
 	var before: int = game.shift.state.choices.size()
@@ -340,6 +359,7 @@ func last_call() -> bool:
 func exercise_scene() -> void:
 	if not check(await handover(),"Complete handover with fresh defaults"): return
 	if not check(await rescue_bus(),"Identify the crossing and reroute the bus"): return
+	if "--ridge-access" in OS.get_cmdline_user_args() and not await ask_about_access(): return
 	if desk_route:
 		check(game.player.seated and (details or steps==0),"Solve the opening calls from the dispatch chair")
 	if not check(await rescue_units(),"Assist Amos and Tess"): return

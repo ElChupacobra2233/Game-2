@@ -925,6 +925,38 @@ func ridge_access(extended:bool) -> void:
     check(not game.shift._seen("oxygen_call") and "oxygen" not in game.shift.objective,
         "Lenora's earlier answer does not supply any dropped emergency detail")
 
+func archive_priority(extended:bool) -> void:
+    var physical:bool=game.prefs.physical
+    game.prefs.physical=extended
+    game.begin({},extended)
+    var route=game.shift.get_script().new()
+    F.until(route,960.)
+    F.acts(route,["red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"])
+    F.until(route,1320.-1.)
+    game.shift.restore(route.dump())
+    game.use("crt")
+    var before:Dictionary=game.console.current_options.duplicate()
+    check(game.console.first.get_meta("command")=="act|replay:bus","Offer latest version first")
+    game._panel_command("act|replay:bus")
+    check(game.console.current_options==before and game.console.first.get_meta("command")=="act|earlier:bus:0",
+        "Promote the unheard copy even when all labels are unchanged")
+    game._panel_command("act|earlier:bus:0")
+    var old=game.console.first
+    check(old.get_meta("command")=="act|advance","Resume watch available after both copies")
+    game._panel_command("act|earlier:bus:0")
+    step(1.-DT)
+    check(is_same(old,game.console.first) and game.dialogue.busy() and game.shift.ringing=="",
+        "An unchanged replay leaves every control in place")
+    step(DT)
+    check(game.shift.ringing=="red" and game.console.first.get_meta("command")=="act|replay:medic" and
+        not game.console.current_options.has("advance"),"A new call displaces the archived copy on the exact second")
+    game._panel_command("act|replay:medic")
+    wait_for_sentence("medic_blocked_0")
+    check(game.shift.ringing=="" and game.shift.state.read.has("medic"),
+        "Pick up the live report from the log during comparison")
+    game._close()
+    game.prefs.physical=physical
+
 func field_departures() -> void:
     game.begin({},true)
     var route:=Campaign.new()
@@ -1051,6 +1083,8 @@ func run() -> void:
     desk_departures(true)
     ridge_access(false)
     ridge_access(true)
+    archive_priority(false)
+    archive_priority(true)
     field_departures()
     grange_call()
     relief_call()

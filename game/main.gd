@@ -1576,8 +1576,12 @@ func _refresh_panel(force:bool=false) -> void:
 	if modal=="crt" and not shift.state.skip:
 		choices = _prioritize_tapes(choices)
 	if not force and console.active==modal and choices==console.current_options:
-		if modal=="crt": console.screen_text.text = shift.screen
-		return
+		if modal!="crt": return
+		# Dictionary equality ignores order. An unheard copy can move to
+		# the top even when every tape still has exactly the same label.
+		if choices.keys()==console.current_options.keys():
+			console.screen_text.text = shift.screen
+			return
 	match modal:
 		"radio":
 			if equipment_view=="radio": console.radiogram(items.frequency,choices)
@@ -1719,9 +1723,9 @@ func _panel_command(id:String) -> void:
 			if full_shift and modal=="door" and arg in ["hold","open","readback"]:
 				_close()
 			elif shift.ending=="":
-				# Playing an archived handover leaves its choices intact. Keep the
-				# focused tape and the scrolled page in reach on both displays.
-				_refresh_panel(not (modal=="crt" and arg.begins_with("transfer:")))
+				# Leave the cursor on the tape the operator just played.
+				# New records, priorities and page changes still rebuild the list.
+				_refresh_panel(modal!="crt")
 	_sync()
 
 func _watch(command:String) -> void:

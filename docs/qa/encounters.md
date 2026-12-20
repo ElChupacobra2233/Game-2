@@ -71,6 +71,8 @@ The controller watch on `de9dda42` finished the revised bus tape 252.7 seconds b
 
 There is no outgoing task, extra ring or time change. The two recorded lines last 4.61 and 6.82 seconds. The invitation ends 20 seconds before Medic 3 calls. An interrupted check can be replayed from 3103 while the invitation is open or from Bus 7’s page in the call log. The report remains separate from the emergency instructions.
 
+On the [controller route](../../tools/qa/player/first.gd) the extra trip from the terminal to the phone and back took 20.82 seconds. The operator played Lenora’s answer a second time at the CRT, took standby and heard Medic 3 at 00:09. All 221 checks passed through the final door decision. Run `godot --headless --fixed-fps 60 --path game -s ../tools/qa/player/first.gd -- --pad --size=1280x800 --ridge-access` to repeat those scripted inputs. Native 720p captures showed the invitation on the glass terminal, the phone choice, Lenora’s supply advice and the filed note in the flat terminal.
+
 ### Who has the wire
 
 The [full clock](extended-1c9c71ff.txt) shows the relief test at 01:47:17. Twenty seconds later, Vega asked for the same test again even though he had accepted the recall. He now calls Quinn back directly when the desk already has proof. Lyle signs without asking for a second test under the same conditions. Either man still gives instructions when the equipment is missing.
@@ -90,6 +92,8 @@ An interrupted call used to look complete. Dropping Bea’s first sentence even 
 June mentions her blue dress at 00:27:30. A caller tests that memory at 02:18:30, long after the next handover used to erase the clue. Messages now keeps all five field tapes at their original times. The first still ends with June noticing a card over Tess’s name if Tess died. Replaying it leaves the live order, rescue clock and physical cues alone.
 
 At 03:21:55, with fourteen callbacks and fourteen personal conversations on file, reaching June took 32 wheel turns on the flat 720p terminal. The full log still opens first. *Field handovers only* appears once the inbox holds more than eight recordings. Press Down once and Enter to show all five tapes. Six more Down taps reach June. Enter plays her tape and keeps that row selected. Automated mouse, keyboard and controller inputs verified the route, mid-sentence restore and return to the chronological list.
+
+Comparing the bus call and its revision on a later page used to send the cursor back to Messages every time a tape played. The list now keeps its position for unchanged records. It still moves the unheard copy up after the first comparison and puts Medic 3 at the top if the phone rings during a replay. The input fixture compares the bus versions, the crew report, Lenora’s earlier access check and the current handover before returning to the open gate request.
 
 The [input fixture](../../tools/qa/duty_tapes.gd) seeds a seated operator at each decision. Run `godot --headless --fixed-fps 60 --path game -s ../tools/qa/duty_tapes.gd` for the mouse route, append `-- --arrows` for keyboard selection or `-- --pad --physical --size=1280x800` for the physical terminal on controller.
 
