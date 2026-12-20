@@ -72,6 +72,7 @@ godot --headless --path game --script ../tools/audio/test_audio.gd
 godot --headless --path game --script ../tools/audio/test_encounter.gd
 godot --headless --path game --max-fps 60 --script ../tools/audio/test_visitor.gd
 godot --headless --path game --max-fps 60 --script ../tools/audio/test_survey.gd
+godot --headless --path game --max-fps 30 --script ../tools/audio/test_playback.gd
 godot --headless --path game --script ../tools/audio/test_mix.gd
 ```
 
@@ -127,6 +128,8 @@ The score uses brief phrases separated by minutes of room tone. Keep the opening
 `verify.py` checks script correspondence, decoded lengths, peak margin and signal presence. The Godot caption test checks the loaded resource path, looping, subtitle text and reading time for each take. It also exercises pickups, emitters, menu score, silence and bus teardown. The real-time mix test captures the master bus internally to measure bell direction, dial frequencies, pause and resume, the last warning, silence, knocks and peak levels.
 
 `test_visitor.gd` stages a real-time final warning and a view through the glass. It checks the deadline, right wrist, covered mouthpiece, speech bus, chair, master output, captions, two interrupted restores and a second look. The output comparison measures the in-engine mix before device latency. Use a normal frame cap such as 24 or 60 for this test. A fixed simulation rate can run ahead of audio playback.
+
+`test_playback.gd` compares Kit’s final “wall map” against the actual speech bus at 15, 24, 30 or 60 fps. Run at normal speed. When audio trails the caption timer, keep the caption up until the line finishes. The extra time is limited to 34% of the line or 1.8 s, whichever comes first. A silent or disconnected output keeps the original timer. The latch captions follow a delayed recording too. Explicit skips and hang-ups still stop a line immediately.
 
 `test_signals.py` measures the encoded bell strikes, radio tones and recurring evidence in the sound files. The overlap test exercises rapid playback, clock reversals and three mixer lifetimes. Use `await sound.drain()` before quitting a live scene. It lets the audio device release stopped streams even when simulated time runs faster than the speakers.
 

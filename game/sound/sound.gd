@@ -102,6 +102,7 @@ var _spooling := 0.0
 var _carrier := 0.0
 var _rng := RandomNumberGenerator.new()
 var _vol_weather := 1.0
+var _voice_enabled := true
 var _duck := 1.0
 var _stopped := false
 var _silence := 0.0
@@ -228,6 +229,7 @@ func _level(channel: String, value: float) -> void:
 
 func levels(master: float, ambience: float, speech: float, effects := 1.0) -> void:
 	_vol_weather = clampf(ambience, 0.0, 1.0)
+	_voice_enabled = master > 0. and speech > 0.
 	_level("output", master)
 	_level("weather", _vol_weather * _duck)
 	_level("speech", speech)
@@ -515,6 +517,15 @@ func stop_voice() -> void:
 		_creak.stop()
 		_creak.queue_free()
 	_creak = null
+
+func voice_elapsed() -> float:
+	# With no audible device the caption timer owns the line. A silent
+	# device can still report a playing stream with a frozen position.
+	if _stopped or not _voice_enabled or not _speech.playing:
+		return -1.
+	if AudioServer.is_bus_mute(0) or AudioServer.is_bus_mute(_index("output")) or AudioServer.is_bus_mute(_index("speech")):
+		return -1.
+	return _speech.get_playback_position()
 
 func visitor_elapsed() -> float:
 	if _speech != _local or not _local.playing:

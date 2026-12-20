@@ -12,6 +12,7 @@ var remaining := 0.0
 var gap := 0.0
 var prefs:Dictionary
 var _duration := 0.
+var _elapsed := 0.
 var _caption_phase := -1
 var _start_frame := -1
 
@@ -42,9 +43,19 @@ func tick(dt:float) -> void:
 			current.logged = true
 		if remaining <= 0: remaining = clampf(current.text.length()/15.0,1.5,8)
 		_duration = remaining
+		_elapsed = 0.
 		refresh_caption()
 	else:
-		remaining -= dt
+		_elapsed += dt
+		remaining = _duration - _elapsed
+		# Driver startup or a busy mixer can leave a syllable in the player
+		# when the nominal caption ends. Follow a moving audio clock for the
+		# latch and line ending, without advancing captions ahead of schedule.
+		if Engine.get_process_frames() != _start_frame and (remaining <= 0. or current.id in REAR_LATCH):
+			var playback:float = sound.voice_elapsed()
+			var grace := minf(1.8,_duration*.34)
+			if playback > 0. and playback >= _elapsed*.60 and _elapsed < _duration + grace:
+				remaining = maxf(remaining,_duration-playback)
 		if remaining<=0: skip()
 		elif _caption_phase != _phase():
 			refresh_caption()
