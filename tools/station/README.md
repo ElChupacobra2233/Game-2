@@ -21,15 +21,18 @@ Reimport after changing textures or meshes. Preserve roughness in the alpha chan
 
 ### CAM 03
 
+The monitor uses `python tools/look/watch.py` for its body and lettering. Rebuild the service markings with `python tools/look/service.py`. The rear connector legends register to the existing sockets at two pixels per millimetre. Preserve mipmaps and alpha on `service.png`. The rail holes are 45 mm apart. Each edge of the cart and chair catches the two windows without another reflection pass.
+
 Rebuild the ceiling assembly with `python tools/look/overhead.py` after adjusting `MOUNT` or `AIM` in `game/watch/monitor.gd`. The local origin is the entrance pupil. The coax and ceiling clamp follow the room grid. The assembly uses the cart material and layer with shadow casting off. Rebuild the listener with `python tools/look/raincape.py`. The chair back, folded slicker and operator use `tools/station/relief.py`.
 
 ```sh
 godot --headless --path game --fixed-fps 60 -s ../tools/station/cam03.gd
 godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 1280x720 -s ../tools/station/cam03.gd -- watch large quiet line ceiling bracket emergency outage restored
+python tools/station/check_cam03.py
 godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 1280x720 -s ../tools/station/signal.gd
 ```
 
-The first command samples five gestures at both glance limits, checks the safe image area, tests settings changes during pause and returns to a saved pose. The second checks the tube, its enlarged return, both work lamps off, loss at the breaker and recovery. For the bare 4:3 return use `--resolution 640x480` and `-- empty ivory left right listen write turn reach lean after`. Both display scripts accept `--dir=/absolute/folder` after `--`. In reduced mode the phosphor stays still while the rain, tower signals and train remain live.
+The first command samples five gestures at both glance limits, checks the safe image area, tests settings changes during pause and returns to a saved pose. The second checks the tube, its enlarged return, both work lamps off, loss at the breaker and recovery. Keep `watch`, `emergency` and `outage` at 16:9 for the pixel check. Use `idle ports ports_out vents` to see the powered and unpowered cabinet from the room. For the bare 4:3 return use `--resolution 640x480` and `-- empty ivory left right listen write turn reach lean after`. Both display scripts accept `--dir=/absolute/folder` after `--`. The signal test compares static fields on both displays. In reduced mode the phosphor stays still while the rain, tower signals and train remain live.
 
 ### Lighting
 

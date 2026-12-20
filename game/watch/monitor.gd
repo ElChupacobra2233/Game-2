@@ -68,6 +68,7 @@ func _ready()->void:
 					var mat:=ShaderMaterial.new()
 					mat.shader=FINISH
 					mat.set_shader_parameter("patina",PATINA)
+					mat.set_shader_parameter("service",preload("res://watch/service.png"))
 					mat.set_shader_parameter("bare",.68 if id=="Steel" else (.37 if id=="Rail" else .061))
 					mat.set_shader_parameter("loss",1.24 if id=="Rail" else .85)
 					paint[id]=mat

@@ -4,6 +4,11 @@ extends SceneTree
 const Wire:=preload("res://desk/receiver_lead.gd")
 const Video:=preload("res://watch/monitor.gd")
 const Routine:=preload("res://afterimage/routine.gd")
+const CART_VIEWS:={
+	"idle":[Vector3(0.,1.51,1.24),Vector3(0.,1.47,4.),63.],
+	"ports":[Vector3(-2.05,1.41,1.76),Vector3(-1.256,1.153,2.716),56.],
+	"vents":[Vector3(-.504,1.51,1.711),Vector3(-1.24,1.11,2.711),56.]
+}
 var game
 var cart
 var cam:Camera3D
@@ -88,6 +93,7 @@ func _run()->void:
 		"reach":["right",5.115],"lean":["right",5.83],"after":["right",7.35],
 		"watch":["right",5.83],"large":["right",5.83],"quiet":["right",5.83],
 		"line":["right",2.11],"still":["right",5.83],"aisle":["",.0],
+		"idle":["",.0],"ports":["",.0],"ports_out":["",.0],"vents":["",.0],
 		"ceiling":["",.0],"bracket":["",.0],"behind":["",.0],
 		"emergency":["right",5.83],"outage":["right",5.83],"restored":["right",5.83]
 	}
@@ -96,10 +102,11 @@ func _run()->void:
 		var state:=_cue(shots[key][0],shots[key][1])
 		# The breaker takes the cart down. Turning both ordinary light
 		# switches off leaves the cart and battery sconces alive.
-		var work:bool=key not in ["emergency","outage"]
+		var outage:bool=key in ["outage","ports_out"]
+		var work:bool=key!="emergency" and not outage
 		state.lights=work
 		state.lamp=work
-		state.power=key!="outage"
+		state.power=not outage
 		if game.items.lights!=work or game.shift.power!=state.power:
 			game.items.lights=work
 			game.items.lamp=work
@@ -118,6 +125,12 @@ func _run()->void:
 			game.feed.visible=true
 			game.feed.tune(cam,2,state.reduced_flashes)
 			game.feed.update_frame(1.,game.shift,true)
+		elif String(key).trim_suffix("_out") in CART_VIEWS:
+			state.enlarged=false
+			var where:Array=CART_VIEWS[String(key).trim_suffix("_out")]
+			cam.global_position=where[0]
+			cam.look_at(where[1])
+			cam.fov=where[2]
 		elif key in ["ceiling","bracket","behind"]:
 			state.enlarged=false
 			cam.global_position={
@@ -133,10 +146,11 @@ func _run()->void:
 		else:
 			_check(cart.live and cart.actor.visible,"Absent actor "+key)
 			_check((cam.cull_mask&Video.GHOST!=0)==state.enlarged,"Wrong actor layer")
-		if key in ["emergency","outage","restored"]:
+		if key in ["watch","emergency","outage","ports_out","restored"]:
 			_check(cart.material.get_shader_parameter("powered")==state.power,"Tube power disagrees with breaker")
 			_check(is_zero_approx(game.station._main.light_energy)!=work,"Overhead status wrong")
 			_check(is_zero_approx(game.station._fallback.light_energy)==work,"Backup status wrong")
+			_check(game.station.operator_chair._vinyl.get_shader_parameter("lit")==work,"Vinyl lighting differs during "+key)
 		if DisplayServer.get_name()=="headless":continue
 		await process_frame
 		RenderingServer.force_draw(true)

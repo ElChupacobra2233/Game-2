@@ -46,6 +46,57 @@ func _reference()->void:
 	plate.queue_free()
 	await process_frame
 
+# Feed the physical CRT two flat fields. Advancing its interlace index is
+# allowed to disturb a steady image only with ordinary effects enabled.
+func _tube()->void:
+	feed.visible=false
+	var camera:=Camera3D.new()
+	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+	camera.size=1.
+	root.add_child(camera)
+	camera.current=true
+	var face:=MeshInstance3D.new()
+	var quad:=QuadMesh.new()
+	quad.size=Vector2(1.33,1.)
+	face.mesh=quad
+	face.position=Vector3(0.,0.,-1.)
+	var glass:=ShaderMaterial.new()
+	glass.shader=preload("res://watch/tube.gdshader")
+	glass.set_shader_parameter("osd",preload("res://watch/cam03.png"))
+	glass.set_shader_parameter("wear",preload("res://watch/patina.png"))
+	var frame:=Image.create(640,480,false,Image.FORMAT_RGB8)
+	frame.fill(Color("1d2824"))
+	var source:=ImageTexture.create_from_image(frame)
+	glass.set_shader_parameter("video_feed",source)
+	face.material_override=glass
+	root.add_child(face)
+	await process_frame
+	for reduced in [false,true]:
+		glass.set_shader_parameter("reduced",reduced)
+		glass.set_shader_parameter("frame_index",3.)
+		var a:=_draw(.1)
+		glass.set_shader_parameter("frame_index",76.)
+		var b:=_draw(.1)
+		_check((a.get_data()==b.get_data())==reduced,"Wrong physical tracking with reduced "+str(reduced))
+		if reduced:
+			var center:=a.get_size()/2
+			frame.fill_rect(Rect2i(260,200,120,80),Color("aaa991"))
+			source.update(frame)
+			var c:=_draw(.1)
+			_check(c.get_pixelv(center).g>a.get_pixelv(center).g+.28,"Reduced motion froze the tube")
+			glass.set_shader_parameter("powered",false)
+			var dark:=_draw(.1)
+			_check(dark.get_pixelv(center).g<c.get_pixelv(center).g*.27,"Static on dead cart")
+			frame.fill(Color.WHITE)
+			source.update(frame)
+			glass.set_shader_parameter("reduced",false)
+			glass.set_shader_parameter("frame_index",98.)
+			_check(dark.get_data()==_draw(.1).get_data(),"Spill from disabled return")
+	camera.queue_free()
+	face.queue_free()
+	feed.visible=true
+	await process_frame
+
 func _relay()->void:
 	var environment:=Environment.new()
 	environment.background_mode=Environment.BG_COLOR
@@ -113,6 +164,7 @@ func _run()->void:
 		if arg.begins_with("--dir="):out=arg.trim_prefix("--dir=")
 	if out!="":DirAccess.make_dir_recursive_absolute(out)
 	await _reference()
+	await _tube()
 	await _relay()
 	print("Live return / ",checks," checks / ",failed," failures")
 	quit(int(failed>0))

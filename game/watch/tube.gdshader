@@ -50,6 +50,14 @@ void fragment(){
 	float glint=.06*exp(-length(reflected.xy-vec2(.19,.53))*7.);
 	float sheen=.014+.016*grime.r+.027*smoothstep(.22,.56,length(p));
 	vec3 glass=vec3(.68,.87,.79)*(sheen+glint)+.04*smoothstep(.44,.7,grime.b);
+	// Without the high picture level, the oval wash of the room
+	// reappears in the faceplate. It carries no electronic signal.
+	if(!powered){
+		float angle=1.-clamp(dot(VIEW,NORMAL),0.,1.);
+		float frost=.028+.044*grime.g+.035*smoothstep(.31,.61,length(p));
+		float air=.062*smoothstep(-.51,.39,reflected.y);
+		glass+=vec3(.74,.81,.91)*(frost+air+.164*angle);
+	}
 	float feed=powered?turn_on*drive*ramp:0.;
 	vec3 phosphor=vec3(.817,1.,.939)*max(lum,0.)+vec3(.004,.018,.017);
 	ALBEDO=glass+feed*phosphor;

@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
 uniform sampler2D vinyl : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float pressure = 0.;
+uniform bool lit = true;
 varying vec3 p;
 
 varying vec3 room;
@@ -63,7 +64,7 @@ void fragment() {
 		shine=clamp(shine+.26*grain,.32,.98);
 		if(kind==5) spec=.158;
 	}
-	// Broad, broken highlights on rounded hardware from the north bank
+	// Broad, broken highlights on rounded hardware from the windows
 	// and the high fluorescent. No additional lights or reflection pass.
 	vec3 r=(INV_VIEW_MATRIX*vec4(reflect(-VIEW,NORMAL),0.)).xyz;
 	float depth=max(.034,-r.z);
@@ -72,13 +73,22 @@ void fragment() {
 			(1.-smoothstep(.44,.83,abs(aperture.y-1.48)))*step(0.,-r.z);
 	float edge=pow(1.-abs(dot(VIEW,NORMAL)),3.);
 	float ceiling=(r.y-.761)*6.;
-	float high=exp(-ceiling*ceiling);
+	float high=lit ? exp(-ceiling*ceiling) : 0.;
 	float metal=kind==1 ? 1. : .0;
 	float base=smoothstep(.0,.18,room.y);
 	float surface=.73+.27*base;
 	float reflected=(.041+.31*metal+.081*edge)*(.6+.87*wear);
 	EMISSION=surface*reflected*(vec3(.44,.67,.83)*bay+vec3(.71,.75,.71)*high);
+	// The west light reaches the edge of the seat and the rolled
+	// corner of the back, even after losing the overhead circuit.
+	vec3 n=(INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz;
+	vec2 west=room.zy+(room.x+3.7)*(r.zy/max(.034,-r.x));
+	float side=(1.-smoothstep(.61,1.89,abs(west.x-.24))) *
+			(1.-smoothstep(.32,1.17,abs(west.y-1.69)))*step(0.,-r.x);
+	float skim=smoothstep(-.09,.77,dot(n,vec3(-.90,.342,-.263)));
+	float soft=(.024+.103*skim+.041*edge)*smoothstep(.2,.81,room.y);
 	EMISSION+=surface*(.039+.092*metal)*ink;
+	EMISSION+=vec3(.62,.826,.944)*(soft*ink+.835*reflected*side);
 	ALBEDO=ink*surface;
 	SPECULAR=spec;
 	ROUGHNESS=shine;
