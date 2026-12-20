@@ -97,6 +97,43 @@ func _lock()->void:
 		room._process(.018)
 		_check(is_equal_approx(room._bolt.rotation.z,angle),"Ending shot lost the sampled angle.")
 
+func _fittings()->void:
+	var guide:ArrayMesh=room.threshold._barrel()
+	var grip:ArrayMesh=room.threshold._service_pull()
+	var bore:=1.
+	for mesh:ArrayMesh in [guide,grip]:
+		var data:=mesh.surface_get_arrays(0)
+		var points:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+		var normals:PackedVector3Array=data[Mesh.ARRAY_NORMAL]
+		var faces:PackedInt32Array=data[Mesh.ARRAY_INDEX]
+		var consistent:=true
+		for i in range(0,faces.size(),3):
+			var a:=faces[i]
+			var b:=faces[i+1]
+			var c:=faces[i+2]
+			var normal:Vector3=(points[c]-points[a]).cross(points[b]-points[a])
+			if normal.dot(normals[a]+normals[b]+normals[c])<=0.: consistent=false
+			if mesh==guide:
+				# The straight segments of a polygonal bore cut slightly
+				# inside the nominal internal diameter.
+				var side:=Vector2(points[a].y,points[a].z)
+				var next:=Vector2(points[b].y,points[b].z)
+				bore=minf(bore,((side+next)*.5).length())
+		_check(consistent,"A fixture is degenerate or turned inside out.")
+	_check(bore>.0142 and bore<.015,"The crossbar binds or is loose inside the keeper.")
+	_check(grip.get_aabb().end.z<.068 and grip.get_aabb().end.z>.049,"Gloved grip no longer clears the files.")
+	var skin:StandardMaterial3D=room._mat.ink_file_end
+	var panels:=0
+	var draws:=0
+	for part:MeshInstance3D in room.find_children("*","MeshInstance3D",true,false):
+		if part.material_override==skin:
+			draws+=part.mesh.get_surface_count()
+			panels+=part.mesh.surface_get_array_len(0)
+	_check(draws==1 and panels>=20,"The four road files and their end panel should use one material.")
+	_check(skin.albedo_texture.get_size()==Vector2(2176,800),"The steel cabinet atlas has the wrong dimensions.")
+	var forms:Node3D=room.get_node("RoadFiles")
+	_check(forms.global_position.z<5.1 and forms.global_position.x>.658,"The records entered the path.")
+
 func _clearance()->void:
 	for key in ["RainShell","SpareShell"]:
 		var mount:Node3D=room.find_child(key,true,false)
@@ -166,6 +203,7 @@ func _run()->void:
 	await physics_frame
 	_weather()
 	_lock()
+	_fittings()
 	_clearance()
 	for campaign in [false,true]:
 		if campaign and not ResourceLoader.exists("res://campaign/campaign.gd"): continue

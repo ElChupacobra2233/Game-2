@@ -79,6 +79,14 @@ func _capture()->void:
 		"slot":[Vector3(.118,1.537,6.911),Vector3(.715,1.469,6.88),53.,-1.],
 		"morning":[EYE,AIM,FOV,-1.],
 		"cage":[Vector3(-.282,1.507,5.649),Vector3(.658,1.59,6.628),55.,2.81],
+		"cases":[Vector3(-.241,1.432,4.227),Vector3(.635,1.208,4.868),53.,-1.],
+		"pull":[Vector3(.051,1.322,4.746),Vector3(.568,1.263,4.879),39.,-1.],
+		"plinth":[Vector3(-.016,1.198,4.083),Vector3(.46,.0,4.934),51.,-1.],
+		"landing":[Vector3(.032,1.39,2.293),Vector3(.0,.091,5.137),59.,-1.],
+		"landing_clean":[Vector3(.032,1.39,2.293),Vector3(.0,.091,5.137),59.,-1.],
+		"landing_dry":[Vector3(.032,1.39,2.293),Vector3(.0,.091,5.137),59.,-1.],
+		"bore":[Vector3(.014,1.336,7.511),Vector3(.422,1.172,7.881),24.,-1.],
+		"withdrawn":[Vector3(.014,1.336,7.511),Vector3(.422,1.172,7.881),24.,-1.],
 		"bolt":[Vector3(-.073,1.507,7.307),Vector3(.34,1.15,7.925),42.,2.81],
 		"unbolt":[Vector3(-.073,1.507,7.307),Vector3(.34,1.15,7.925),42.,-1.],
 		"sill":[Vector3(.185,1.042,6.296),Vector3(-.082,.097,7.781),51.,2.81],
@@ -102,14 +110,14 @@ func _capture()->void:
 		camera.look_at(pose[1])
 		camera.fov=pose[2]
 		if name=="strike": room.strike_pose(camera)
-		room.sync({"time":2478.,"water_time":32.691,"power":name not in ["dark","outage"],"rain":.91,"flood":.19 if name=="recede" else .79,
-			"lightning":.93 if name=="bright" else 0.,"threshold_age":pose[3],"horror":0 if name=="morning" else 5,
+		room.sync({"time":2478.,"water_time":32.691,"power":name not in ["dark","outage"],"rain":.91,"flood":.19 if name in ["recede","landing_dry"] else .79,
+			"lightning":.93 if name=="bright" else 0.,"threshold_age":pose[3],"horror":0 if name in ["morning","landing_clean"] else 5,
 			"visitor_has_turned":true,"director_memory":{"stencil":name in ["shroud","returned"]},
 			"campaign":name in ["extended","service","claim","clasp"],
 			"context":{"coat":{"stage":"kit" if name in ["claim","clasp"] else "blank"}},
 			"operator_position":camera.position,"listener_position":camera.position,
 			"reduced_flashes":false,"flicker":false})
-		if name=="unbolt": room.sync({"bolt_turn":-.5*PI,"rain":.91,"horror":5,"water_time":32.691})
+		if name in ["unbolt","withdrawn"]: room.sync({"bolt_turn":-.5*PI,"rain":.91,"flood":.79,"horror":5,"water_time":32.691})
 		room._process(.012)
 		await process_frame
 		if DisplayServer.get_name()=="headless": continue

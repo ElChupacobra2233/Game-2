@@ -206,6 +206,41 @@ func set_bolt(lever: Node3D,angle: float) -> void:
 	# travel at each end so a partially turned lever still bars entry.
 	crossbar.position.x=.081*smoothstep(.071,.941,clampf(-angle*2./PI,.0,1.))
 
+func _barrel() -> ArrayMesh:
+	# A turned sleeve with a through-bore. Once the bolt withdraws,
+	# the worn edge and the dark inside of the keeper are both visible.
+	const RADIAL:=22
+	var profile:=[Vector2(-.017,.0158),Vector2(-.017,.02),Vector2(-.015,.0219),
+		Vector2(-.013,.0219),Vector2(-.012,.021),Vector2(.012,.021),
+		Vector2(.013,.0219),Vector2(.015,.0219),Vector2(.017,.02),
+		Vector2(.017,.0158),Vector2(.014,.0147),Vector2(-.014,.0147)]
+	var vertices:=PackedVector3Array()
+	var normals:=PackedVector3Array()
+	var faces:=PackedInt32Array()
+	for i in profile.size():
+		var j:=(i+1)%profile.size()
+		var p:Vector2=profile[i]
+		var q:Vector2=profile[j]
+		var normal:=Vector2(p.y-q.y,q.x-p.x).normalized()
+		var first:=vertices.size()
+		for k in RADIAL:
+			var phase:=TAU*k/RADIAL
+			var axis:=Vector3(.0,sin(phase),cos(phase))
+			for point in [p,q]:
+				vertices.append(Vector3.RIGHT*point.x+axis*point.y)
+				normals.append(Vector3.RIGHT*normal.x+axis*normal.y)
+			var a:=first+2*k
+			var b:=first+2*((k+1)%RADIAL)
+			faces.append_array([a,b,a+1,b,b+1,a+1])
+	var data:=[]
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX]=vertices
+	data[Mesh.ARRAY_NORMAL]=normals
+	data[Mesh.ARRAY_INDEX]=faces
+	var sleeve:=ArrayMesh.new()
+	sleeve.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	return sleeve
+
 func _latch(s,front:Node3D) -> void:
 	# A rectangular brass keeper extends across the inner stile. The
 	# operating cylinder retains its pivot for both door outcomes.
@@ -213,35 +248,48 @@ func _latch(s,front:Node3D) -> void:
 	s._b(front,Vector3(-.35,1.177,.069),Vector3(.287,.094,.036),"grille")
 	s._piece(front,s._rounded(Vector3(.278,.084,.014)),Vector3(-.35,1.177,.086),"oxidized")
 	s._b(front,Vector3(-.544,1.177,.089),Vector3(.075,.094,.024),"iron")
+	var guide:=_barrel()
 	for x in [-.536,-.468,-.275,-.229]:
-		s._piece(front,s._rounded(Vector3(.038,.084,.014)),Vector3(x,1.17,.101),"oxidized")
+		s._piece(front,s._rounded(Vector3(.038,.084,.009)),Vector3(x,1.17,.096),"oxidized")
 		# Cast knuckles bridge the bar. The bearing edges have worn
 		# through to bright metal on the side that takes the load.
-		var guide:MeshInstance3D=s._c(front,Vector3(x,1.168,.116),.021,.034,"oxidized")
-		guide.rotation.z=PI*.5
-		guide.mesh.radial_segments=22
+		s._piece(front,guide,Vector3(x,1.168,.116),"oxidized")
 		for j in [-1.,1.]:
-			s._c(front,Vector3(x+.015*j,1.168,.116),.0219,.0028,"oxidized").rotation.z=PI*.5
-			var head:=Vector3(x,1.17+j*.032,.109)
+			var head:=Vector3(x,1.17+j*.032,.102)
+			s._b(front,Vector3(x,1.168+j*.019,.102),Vector3(.034,.009,.011),"oxidized")
 			s._c(front,head,.0063,.002,"grille",true)
 			s._c(front,head+Vector3.BACK*.0014,.0055,.0026,"steel",true)
 			s._b(front,head+Vector3.BACK*.0032,Vector3(.0088,.0014,.0007),"rubber").rotation.z=17.28*x+j*.83
 	crossbar=s._at(front,Vector3.ZERO,0,true)
-	s._c(crossbar,Vector3(-.381,1.168,.116),.014,.364,"oxidized").rotation.z=PI*.5
+	var rod:MeshInstance3D=s._c(crossbar,Vector3(-.381,1.168,.116),.014,.364,"oxidized")
+	rod.rotation.z=PI*.5
+	rod.mesh.radial_segments=32
 	for x in [-.198,-.209]:
 		s._c(crossbar,Vector3(x,1.168,.116),.016,.003,"oxidized").rotation.z=PI*.5
+	# The polished travel marks are on the sliding member.
+	for x in [-.548,-.522,-.438,-.429,-.358,-.353,-.346,-.307,-.299]:
+		s._c(crossbar,Vector3(x,1.168,.116),.01425,.0016,"oxidized").rotation.z=PI*.5
+	s._c(crossbar,Vector3(-.196,1.168,.116),.013,.006,"oxidized").rotation.z=PI*.5
 	s._batch_unit(crossbar)
 	s._c(front,Vector3(-.386,1.206,.09),.045,.052,"oxidized",true).mesh.radial_segments=44
 	s._ring(front,Vector3(-.386,1.206,.119),.037,.005,"chrome").rotation.x=PI/2.
-	s._c(front,Vector3(-.386,1.206,.121),.028,.021,"grille",true)
+	s._c(front,Vector3(-.386,1.206,.126),.028,.03,"grille",true)
+	s._c(front,Vector3(-.386,1.206,.138),.023,.017,"oxidized",true)
+	# Scars on the stop ring indicate the available quarter turn. The
+	# last two are rubbed wider by use.
+	for i in 9:
+		var a:=i*PI/16.
+		var middle:=Vector3(-.386,1.206,.123)+Vector3(-cos(a),sin(a),.0)*.036
+		var scale:=1.291 if i in [0,8] else .721
+		s._b(front,middle,Vector3(.005*scale,.00145,.0016),"grille").rotation.z=-a
 	s._bolt=s._at(front,Vector3(-.386,1.206,.133),0,true)
-	s._piece(s._bolt,s._rounded(Vector3(.078,.027,.055)),Vector3.ZERO,"oxidized")
-	s._b(s._bolt,Vector3(0,0,.028),Vector3(.057,.006,.004),"iron")
+	s._piece(s._bolt,s._rounded(Vector3(.078,.027,.026)),Vector3(0.,.0,.018),"oxidized")
+	s._b(s._bolt,Vector3(0,0,.031),Vector3(.057,.006,.003),"iron")
 	for x in [-.033,.033]:
-		var collar:MeshInstance3D=s._c(s._bolt,Vector3(x,0.,.005),.012,.044,"oxidized",true)
+		var collar:MeshInstance3D=s._c(s._bolt,Vector3(x,0.,.016),.012,.026,"oxidized",true)
 		collar.mesh.radial_segments=16
 	for i in range(-3,4):
-		s._b(s._bolt,Vector3(i*.007,-.0085,.028),Vector3(.001,.0035,.0015),"grille")
+		s._b(s._bolt,Vector3(i*.007,-.0085,.031),Vector3(.001,.0035,.0015),"grille")
 	s._c(front,Vector3(-.381,.994,.069),.064,.044,"grille",true).mesh.radial_segments=48
 	s._c(front,Vector3(-.381,.994,.09),.053,.007,"oxidized",true).mesh.radial_segments=44
 	for i in 3:
@@ -469,31 +517,111 @@ func _outgoing(s,filing:Node3D) -> void:
 	carton.scale=Vector3(.736,.677,.489)
 	s._box_file(carton)
 
-func _drawer_pull(s,box:Node3D,i:int) -> void:
+func _service_pull() -> ArrayMesh:
+	# Cast drawer bow with broad polished flats and tight return bends.
+	# Straight slats do not leave enough space for a gloved grip.
+	const RADIAL:=16
+	var vertices:=PackedVector3Array()
+	var normals:=PackedVector3Array()
+	var faces:=PackedInt32Array()
+	for side in [-1.,1.]:
+		for j in 8:
+			var step:int=j if side<0. else 7-j
+			var angle:=.5*PI*maxi(0,step-1)/6.
+			var x:float=side*(.038+.018*cos(angle))
+			var z:float=.038+.018*sin(angle) if step>0 else .021
+			var axis:=Vector3(side*cos(angle),.0,sin(angle))
+			var first:=vertices.size()
+			for i in RADIAL:
+				var a:=TAU*i/RADIAL
+				var c:=cos(a)
+				var h:=sin(a)
+				var arc:Vector3=axis*signf(c)*pow(absf(c),.604)*.0071
+				arc+=Vector3.UP*signf(h)*pow(absf(h),.604)*.0116
+				vertices.append(Vector3(x,.0,z)+arc)
+				normals.append((axis*c*1.27+Vector3.UP*h).normalized())
+				if first:
+					var u:=first+i
+					var v:=first+(i+1)%RADIAL
+					faces.append_array([u-RADIAL,v-RADIAL,u,v-RADIAL,v,u])
+	var arrays:=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=vertices
+	arrays[Mesh.ARRAY_NORMAL]=normals
+	arrays[Mesh.ARRAY_INDEX]=faces
+	var mesh:=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return mesh
+
+func _drawer_pull(s,box:Node3D,i:int,bow:ArrayMesh) -> void:
 	# The face is pressed from a single sheet. Each surviving card stock
 	# has slipped slightly inside a narrow turned metal lip.
-	var sleeve:Node3D=s._at(box,Vector3(.001*sin(i*2.49),.066,.017))
+	var sleeve:Node3D=s._at(box,Vector3(.0014*sin(i*2.49),.066,.018))
 	sleeve.rotation.z=.008*sin(i*3.93)
 	s._b(sleeve,Vector3.ZERO,Vector3(.148,.049,.005),"grille")
 	s._b(sleeve,Vector3(.0,.0,.0031),Vector3(.142,.042,.002),"khaki")
+	s._shade(sleeve,Vector3(.0,-.007,-.0019),Vector2(.198,.087),true,true)
 	s._insert(sleeve,Vector3(.0,.001,.0048),Vector2(.137,.036),[3,26,25,1][i],.492*sin(i*4.31))
 	for side in [-1.,1.]:
 		s._b(sleeve,Vector3(.072*side,.0,.005),Vector3(.005,.049,.006),"steel")
 		s._b(sleeve,Vector3(.0,.023*side,.005),Vector3(.141,.004,.005),"steel")
-		var tab:=Vector3(.052*side,-.041,.019)
+		s._b(sleeve,Vector3(-.002,.021*side,.0072),Vector3(.137,.0011,.002),"chrome")
+		s._c(sleeve,Vector3(.071*side,.0,.008),.0029,.002,"oxidized",true)
+		var tab:=Vector3(.056*side,-.041,.019)
 		s._b(box,tab,Vector3(.025,.034,.007),"grille")
-		s._b(box,tab+Vector3(.0,.0,.014),Vector3(.014,.016,.032),"steel")
+		s._b(box,tab+Vector3(.0,.0,.004),Vector3(.019,.027,.008),"steel")
 		for end in [-1.,1.]:
-			s._c(box,tab+Vector3(.0,.012*end,.004),.0029,.002,"steel",true)
-	var grip:MeshInstance3D=s._b(box,Vector3(.0,-.041,.051),Vector3(.126,.02,.017),"steel")
-	grip.rotation.x=-.122
-	s._b(box,Vector3(.0,-.035,.059),Vector3(.117,.003,.0017),"chrome")
-	s._shade(box,Vector3(.0,-.057,.016),Vector2(.189,.079),true,true)
+			s._c(box,tab+Vector3(.0,.014*end,.0049),.0026,.002,"chrome",true)
+			s._b(box,tab+Vector3(.0,.014*end,.006),Vector3(.0036,.0008,.0007),"grille").rotation.z=side*.731+end
+	s._piece(box,bow,Vector3(.0,-.041,.0),"pewter")
+	s._b(box,Vector3(.0,-.032,.0609),Vector3(.077,.001,.001),"chrome")
+	s._shade(box,Vector3(.0,-.062,.016),Vector2(.211,.083),true,true)
+	if i==3:
+		# Only the top bin has a keyed lock. Two nicks in the escutcheon
+		# are bright where the key has missed it in the dark.
+		s._c(box,Vector3(.142,.115,.018),.017,.005,"grille",true)
+		s._ring(box,Vector3(.142,.115,.021),.0138,.0023,"steel").rotation.x=PI*.5
+		s._c(box,Vector3(.142,.115,.022),.012,.004,"oxidized",true)
+		s._b(box,Vector3(.142,.115,.024),Vector3(.0025,.013,.001),"rubber")
+		for n in 2:
+			s._b(box,Vector3(.135,.106+n*.004,.0238),Vector3(.008,.0008,.0009),"chrome").rotation.z=.428+n*.069
+
+func _steel(s,group:Node3D,drawer:=-1) -> void:
+	# Four stamped faces over the transposed endcap in the same atlas.
+	# Crop the blank border so that mip levels outside the lip stay clean.
+	var panel:=drawer<0
+	var size:=Vector2(.292,1.341) if panel else Vector2(.363,.316)
+	var origin:=Vector3.ZERO if panel else Vector3(.0,.0,.015)
+	var skin:MeshInstance3D=s._card(group,origin,size,"file_end")
+	var stock:QuadMesh=skin.mesh
+	var data:=stock.get_mesh_arrays()
+	var uv:PackedVector2Array=data[Mesh.ARRAY_TEX_UV]
+	for i in uv.size():
+		var point:=uv[i]
+		var at:=Vector2(.0,480.)+Vector2(point.y,point.x)*Vector2(1536.,320.)
+		if not panel:
+			at=(Vector2(drawer+.016,.016)+point*.968)*Vector2(544.,480.)
+		uv[i]=at/Vector2(2176.,800.)
+	data[Mesh.ARRAY_TEX_UV]=uv
+	var face:=ArrayMesh.new()
+	face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	skin.mesh=face
+	var finish:StandardMaterial3D=skin.material_override
+	finish.roughness=.926
+	finish.roughness_texture=finish.albedo_texture
+	finish.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
+	finish.metallic=.369
+	finish.emission_enabled=true
+	finish.emission_texture=finish.albedo_texture
+	finish.emission_energy_multiplier=.074
 
 func _shelves(s) -> void:
 	# Dispatch copies and road circulars are stored outside the service
 	# opening. The clear path continues past the extinguisher and the drain.
 	var filing:Node3D=s._at(s,Vector3(.711,.0,4.892),-90.)
+	filing.name="RoadFiles"
+	var grip:=_service_pull()
+	s._finish("pewter","b9ad97",.328,.484,"paint",.197)
 	s._hit(filing,Vector3(.0,.791,.0),Vector3(.395,1.582,.327))
 	s._shade(filing,Vector3(.0,.003,.0),Vector2(.771,.707))
 	s._b(filing,Vector3(.0,.711,.0),Vector3(.392,1.39,.296),"iron")
@@ -502,15 +630,7 @@ func _shelves(s) -> void:
 	# A single folded, riveted side faces north. The old paint picks up
 	# cool light from the dispatch windows as the player enters the hall.
 	var side:Node3D=s._at(filing,Vector3(-.197,.724,.0),-90.)
-	var end:MeshInstance3D=s._card(side,Vector3.ZERO,Vector2(.292,1.341),"file_end")
-	var steel:StandardMaterial3D=end.material_override
-	steel.roughness=.92
-	steel.roughness_texture=steel.albedo_texture
-	steel.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
-	steel.metallic=.371
-	steel.emission_enabled=true
-	steel.emission_texture=steel.albedo_texture
-	steel.emission_energy_multiplier=.129
+	_steel(s,side)
 	for x in [-.147,.147]:
 		s._b(side,Vector3(x,.0,.002),Vector3(.008,1.348,.008),"grille")
 	for x in [-.083,.079]:
@@ -520,8 +640,9 @@ func _shelves(s) -> void:
 	for i in 4:
 		var box:Node3D=s._at(filing,Vector3(.0,.251+.328*i,.154))
 		s._b(box,Vector3.ZERO,Vector3(.375,.321,.029),"arch")
-		s._card(box,Vector3(.0,.0,.015),Vector2(.363,.316),"archive",180. if i in [0,3] else .0)
-		_drawer_pull(s,box,i)
+		_steel(s,box,i)
+		s._b(box,Vector3(.0,.158,.014),Vector3(.359,.002,.002),"steel")
+		_drawer_pull(s,box,i,grip)
 	_outgoing(s,filing)
 	var ledge:Node3D=s._at(s,Vector3(-.734,.0,4.834),180.)
 	ledge.name="FormsShelf"

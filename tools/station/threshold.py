@@ -202,7 +202,77 @@ def endcap():
     plate=np.asarray(sign,dtype='float32')/255.
     mask=(plate[:,:,0]>.01)*(.9-.28*wear-.036*abrade)
     colors=[base*(1.-mask)+mask*plate[:,:,i] for i,base in enumerate((rr,gg,bb))]
-    pack('file_end',*colors,profile-.112*mask)
+    return np.dstack((*colors,profile-.112*mask))
+
+
+def fronts(end):
+    """Four worn drawers of one shallow steel cabinet.
+
+    The lip of the label frame leaves a dark contact, the grip is cleaner
+    where touched and the lowest bin catches mud from the corridor floor.
+    """
+    rng=np.random.default_rng(125972)
+    h,w=480,544
+    v,u=np.mgrid[:h,:w].astype('float32')
+    # Match the 1.6% edge gutter in the stock UV layout.
+    x=(u/w-.5)*(.363/.968)
+    y=(.5-v/h)*(.316/.968)
+    # Keep all five steel faces in one material. Transpose the tall
+    # end panel into the unused strip below the pulls, at native pitch.
+    sheet=np.zeros((h+end.shape[1],w*4,4),dtype='float32')
+    sheet[h:,:end.shape[0]]=end.transpose(1,0,2)
+    for i in range(4):
+        def blob(cx,cy,rx,ry):
+            return np.exp(-((x-cx)/rx)**2-((y-cy)/ry)**2)
+        haze=fog(rng,(h,w),53)
+        wear=fog(rng,(h,w),14)
+        grit=fog(rng,(h,w),2.7)
+        chips=fog(rng,(h,w),1.)
+        stains=fog(rng,(h,w),3.2,10.)
+        edge=np.minimum(.1815-np.abs(x),.158-np.abs(y))
+        trough=np.exp(-((edge-.0081)/.0024)**2)
+        fold=np.exp(-((edge-.0111)/.0013)**2)
+        frame=np.maximum(np.abs(x)-.074,np.abs(y-.066)-.0245)
+        tag=1.-fade(-.002,.0072,frame)
+        # Old beige label and vanished pull hidden beneath the replacement.
+        imprint=np.maximum(np.abs(x+.018)-.061,np.abs(y-.053)-.017)
+        ghost=.051*(1.-fade(-.002,.003,imprint+grit*.0006))
+        smear=blob(.009,-.041,.065,.037)*(1.+.12*wear-.06*grit)
+        pits=np.zeros_like(x)
+        run=np.zeros_like(x)
+        for side in [-1.,1.]:
+            pits+=blob(.052*side,-.041,.018,.026)
+            run+=blob(.05*side,-.084,.007,.056)
+            run+=blob(.068*side,.027,.004,.044)
+            for yy in [-.027,-.054]:
+                pits+=blob(.052*side,yy,.007,.007)
+        # Thin combs of worn paint on each corner. Damaged enamel is
+        # grey along a recent score, orange where water has got under it.
+        scars=Image.new('L',(w,h))
+        pen=ImageDraw.Draw(scars)
+        for j in range(387):
+            px,py=rng.uniform(0,w),rng.uniform(0,h)
+            if j<125: px,py=rng.normal(w*.51,52),rng.normal(h*.62,21)
+            if j<68: py=rng.uniform(0,h)*.153+h*.834
+            size=min(80.,rng.exponential(5.7))
+            pen.line((px,py,px+rng.normal(.1,.84)*size,py+rng.normal(.09,.29)*size),
+                     fill=int(rng.integers(29,192)),width=1+int(j%51==0))
+        scuff=np.asarray(scars,dtype='float32')/255.
+        oxide=.84*np.exp(-edge.clip(0)/.0088)+.32*(1.-fade(-.142,-.096,y))
+        oxide+=.21*run+.19*stains+.13*wear+.2*grit+.124*chips+.054*haze
+        rust=fade(.57,1.07,oxide+scuff*.69)
+        damage=fade(1.13,1.67,oxide+.44*chips+.78*scuff)
+        patina=.381-.018*i+.03*haze+.014*wear-.016*stains+.013*chips+.024*grit
+        patina+=.088*smear+ghost-.127*pits-.060*run-.124*trough+.091*fold-.109*tag
+        shadow=1.-.34*np.exp(-np.maximum(frame,0.)/.0064)-.41*np.exp(-edge.clip(0)/.0031)
+        tint=patina*shadow
+        r=tint*.974+.049*rust+.175*damage+.27*scuff
+        g=tint*1.121-.137*rust+.216*damage+.24*scuff
+        b=tint*.948-.146*rust+.231*damage+.241*scuff
+        rough=.559+.043*stains+.065*grit+.174*rust-.12*smear-.246*scuff-.106*damage
+        sheet[:h,i*w:(i+1)*w]=np.dstack((r,g,b,rough))
+    pixels=np.clip(sheet*255.,0.,255.).astype('uint8')&252
+    Image.fromarray(pixels).save(OUTPUT/'file_end.png',compress_level=7)
 
 
 def seepage():
@@ -254,5 +324,5 @@ if __name__=='__main__':
     hand()
     surface()
     brass()
-    endcap()
+    fronts(endcap())
     seepage()

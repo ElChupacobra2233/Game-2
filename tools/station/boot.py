@@ -61,17 +61,29 @@ def boot(right,step):
     wet=np.maximum(.14*gaussian_filter(full,6.),gaussian_filter(blocks,(3.7*slip,1.9)))
     puddle=gaussian_filter(wet,7.)
     pool=np.clip(1.43*wet+(.22*field(8)+.08*field(.7))*puddle,0.,1.)
-    print_ink=np.maximum(.23*pool,blocks*pressure)
+    # Water squeezed forward by the toe breaks across individual lugs,
+    # while the heel leaves a small smear on the change of surface.
+    drift=4.6+step*3.14+2.26*field(16.)
+    blur=map_coordinates(blocks,[Y-drift,X-dx*2.21],order=1)
+    glaze=np.clip(1.33*field(17.)+.78*field(3.)+.17,0.,1.)
+    sweep=np.clip((Y-327.)/173.,0.,1.)
+    smear=gaussian_filter(blur,(6.9,1.61))*glaze*(.56+.52*sweep)
+    soak=gaussian_filter(full*pressure,11.3)
+    wick=np.maximum(gaussian_filter(wet,4.),soak*.816)*np.clip(field(8.)*.47+.379,.0,1.)
+    pool=np.maximum(pool,.973*smear+.42*wick)
+    pressure*=np.clip(.941+.063*field(8.)-.17*sweep*(1.-glaze),.46,1.)
+    print_ink=np.maximum(.24*pool+smear*.42,blocks*pressure)
     # A few fine droplets where a boot twisted under load.
     droplets=Image.new("L",(W,H))
     d=ImageDraw.Draw(droplets)
     for i in range(89):
         x=R.choice([R.uniform(9,83),R.uniform(183,242)])
         y=R.uniform(14,483)
-        r=R.uniform(.74,2.1)
+        r=R.uniform(.74,2.38)+(1.21 if i%19==13 else 0.)
         d.ellipse((x-r,y-r,x+r,y+1.31*r),fill=R.integers(112,254).item())
     dots=np.asarray(droplets).astype("float32")/255.
-    wet=np.maximum(.86*wet,dots)
+    wet=np.maximum(.78*wet+.31*smear+.283*wick,dots)
+    wet*=np.clip(.84+.18*field(6.4)+.13*field(1.9),.51,1.23)
     grad=np.gradient(gaussian_filter(wet,.91))
     edge=np.clip((np.maximum(0.,grad[0]+.53*grad[1])*7.2+.31*dots),0.,1.)
     packed=np.dstack((print_ink,np.maximum(pool,dots),edge))

@@ -22,6 +22,65 @@ RIGHT /= np.linalg.norm(RIGHT)
 UP = np.cross(RIGHT, FWD)
 
 
+def check_tread():
+    """Every carrier has one notched right lug and one worn left heel."""
+    path = Path(__file__).resolve().parents[2] / 'game/world/finishes/boot.png'
+    with Image.open(path) as file:
+        sheet = np.asarray(file, dtype='float32')
+    assert sheet.shape == (1024,512,3)
+    for pair in (sheet[:512],sheet[512:]):
+        # Mirror the left impressions back into the common boot last.
+        left = pair[:,255::-1,0]
+        right = pair[:,256:,0]
+        lug = np.s_[228:240,174:201]
+        heel = np.s_[455:475,82:102]
+        assert right[lug].mean() < left[lug].mean() * .55, 'Broken right lug filled up'
+        assert left[heel].mean() < right[heel].mean() * .5, 'Left heel lost its wear'
+    assert np.abs(sheet[:512] - sheet[512:]).mean() > 4., 'Identical pairs of bootprints'
+
+
+def check_landing(read):
+    """Compare matching, occupied and undisturbed views at the rug edge."""
+    step, clean, dry = map(read, ('landing','landing_clean','landing_dry'))
+    h, w = step.shape
+    assert step.shape == clean.shape == dry.shape
+    eye = np.array((.032,1.39,2.293))
+    direction = np.array((.0,.091,5.137)) - eye
+    direction /= np.linalg.norm(direction)
+    lateral = np.cross(direction, (0.,1.,0.))
+    lateral /= np.linalg.norm(lateral)
+    up = np.cross(lateral, direction)
+    focal = .5*h/tan(radians(29.5))
+
+    def patch(x,z,dx,dz):
+        corners = np.array([(x+sx*dx,.005,z+sz*dz) for sx in [-1.,1.] for sz in [-1.,1.]]) - eye
+        scale = focal/(corners@direction)
+        u = w*.5 + scale*(corners@lateral)
+        v = h*.5 - scale*(corners@up)
+        return np.s_[max(0,round(v.min())):min(h,round(v.max())),
+                     max(0,round(u.min())):min(w,round(u.max()))]
+
+    # Project the first nine heel centres. The ninth is on the dark rug.
+    hits = []
+    for i in range(9):
+        side = 1 if i%2==0 else -1
+        x = (.102+.021*np.sin(i*.847))*side+.032*np.sin(i*1.339+.091)
+        z = 7.477-i*.492+.03*np.sin(i*.847)+.012*np.sin(i*2.73)
+        inside = patch(x,z,.073,.162)
+        delta = np.abs(step[inside]-clean[inside])
+        hits.append(np.quantile(delta,.868))
+    rug = patch(.0,3.75,.254,.119)
+    case = patch(.458,4.85,.101,.193)
+    spill = np.abs(step[case]-dry[case])
+    change = np.abs(step[rug]-dry[rug])
+    print(f'{w}x{h} tread contrast {np.rint(hits).astype(int)}, change under records '
+          f'{np.quantile(spill,.90):.1f}, change on rug {np.quantile(change,.95):.1f}')
+    assert np.count_nonzero(np.array(hits)>5.)>=7, 'Trail lost the route through the hall'
+    assert hits[-1]>3., 'Final visible print vanished at the rug edge'
+    assert np.quantile(spill,.9)>4., 'Standing water ignored the records cabinet'
+    assert np.quantile(change,.95)<4., 'Flood sheen leaked onto the carpet'
+
+
 def verify(folder):
     def read(name):
         with Image.open(folder / f'{name}.png') as image:
@@ -98,8 +157,24 @@ def verify(folder):
         print(f'{w}x{h} {mode} · four fingers at {hits}/10 probe heights, '
               f'palm {mean(image, palm, .018):.1f} against {mean(clean, palm, .018):.1f}')
 
+    # The half-millimetre clearance cannot be measured in a wide shot.
+    # Sample the exposed mouth of the actual keeper barrel in its own
+    # lens. Its centre should become dark when the rod leaves it.
+    if all((folder / f'{key}.png').exists() for key in ['bore','withdrawn']):
+        closed, opened = map(read, ('bore','withdrawn'))
+        assert closed.shape == opened.shape == clean.shape
+        u,v = round(.371*w),round(.4375*h)
+        r = round(.0125*h)
+        keeper = np.s_[v-r:v+r,u-r:u+r]
+        assert closed[keeper].mean() > opened[keeper].mean()+23, 'Rod failed to clear jamb'
+        assert opened[keeper].mean()<25, 'The empty keeper did not reveal a bore'
+        print(f'{w}x{h} keeper: {closed[keeper].mean():.1f} closed, {opened[keeper].mean():.1f} open')
+
     # Optional matched lenses test the weathered stencil below BELLWETHER
     # and the glint in the dial with and without the wire cage circuit.
+    if all((folder / f'{key}.png').exists() for key in ['landing','landing_clean','landing_dry']):
+        check_tread()
+        check_landing(read)
     if all((folder / f'{key}.png').exists() for key in ['stamp','returned']):
         old, new = map(read, ('stamp', 'returned'))
         assert old.shape == new.shape == clean.shape
