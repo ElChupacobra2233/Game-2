@@ -12,6 +12,7 @@ const SHADOW := preload("res://world/finishes/impression.png")
 var pane := ShaderMaterial.new()
 var lino := ShaderMaterial.new()
 var gasket := ShaderMaterial.new()
+var enamel := ShaderMaterial.new()
 var spray := ShaderMaterial.new()
 var shell: ShaderMaterial
 var brass: ShaderMaterial
@@ -53,6 +54,7 @@ func sync(state: Dictionary) -> void:
 		pane.set_shader_parameter("storm",storm)
 		lino.set_shader_parameter("storm",storm)
 		gasket.set_shader_parameter("storm",storm)
+		enamel.set_shader_parameter("storm",storm)
 		hall.set_shader_parameter("storm",storm)
 		spill.light_energy=.234+.086*rain+.364*sky
 		sill.light_energy=.082+.068*flood+.172*sky
@@ -95,34 +97,36 @@ func build(s) -> void:
 	sill.omni_attenuation=1.03
 	sill.light_specular=.139
 
+func _skin_panel(skin:SurfaceTool,r:Rect2,shoe:=false) -> void:
+	# Viewed from inside, each face runs clockwise and the normal points
+	# into the hall. The second UV set selects the separate steel finish.
+	for u in [Vector2.ZERO,Vector2.ONE,Vector2.RIGHT,Vector2.ZERO,Vector2.DOWN,Vector2.ONE]:
+		var p:Vector2=r.position+u*r.size
+		skin.set_normal(Vector3.BACK)
+		skin.set_uv(Vector2(.5+p.x/1.01,1.-p.y/2.145))
+		skin.set_uv2(Vector2(1.+u.x,1.-u.y) if shoe else Vector2.ZERO)
+		skin.add_vertex(Vector3(p.x,p.y,.055 if shoe else .041))
+
 func _leaf(s, front:Node3D) -> void:
-	# Full-thickness mortised stiles with a continuous outer skin.
+	# Four mortised stiles and their raised kick plate share one surface.
 	var skin:=SurfaceTool.new()
 	skin.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for r in [Rect2(-.505,.0,1.01,1.212), Rect2(-.505,1.996,1.01,.149),
 			Rect2(-.505,1.212,.114,.784),Rect2(.391,1.212,.114,.784)]:
 		s._b(front,Vector3(r.get_center().x,r.get_center().y,-.018),Vector3(r.size.x,r.size.y,.116),"iron")
-		for u in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
-			var p:Vector2=r.position+u*r.size
-			skin.set_normal(Vector3.BACK)
-			skin.set_uv(Vector2(.5+p.x/1.01,1.-p.y/2.145))
-			skin.add_vertex(Vector3(p.x,p.y,.041))
-	var finish:=StandardMaterial3D.new()
-	finish.albedo_texture=preload("res://world/finishes/door_enamel.png")
-	finish.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	finish.roughness=.935
-	finish.roughness_texture=finish.albedo_texture
-	finish.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
-	finish.metallic=.149
-	finish.emission_enabled=true
-	finish.emission_texture=finish.albedo_texture
-	finish.emission_energy_multiplier=.144
-	finish.cull_mode=BaseMaterial3D.CULL_DISABLED
-	var plate:=MeshInstance3D.new()
-	plate.mesh=skin.commit()
-	plate.material_override=finish
-	plate.set_meta("movable",true)
-	front.add_child(plate)
+		_skin_panel(skin,r)
+	_skin_panel(skin,Rect2(-.4635,.043,.927,.208),true)
+	enamel.shader=preload("res://world/entry_skin.gdshader")
+	enamel.set_shader_parameter("surface",preload("res://world/finishes/door_enamel.png"))
+	enamel.set_shader_parameter("plate",preload("res://world/finishes/kick.png"))
+	enamel.set_shader_parameter("runoff",preload("res://storm/runoff.png"))
+	enamel.set_shader_parameter("pools",preload("res://world/finishes/seepage.png"))
+	var face:=MeshInstance3D.new()
+	face.name="Enamel"
+	face.mesh=skin.commit()
+	face.material_override=enamel
+	face.set_meta("movable",true)
+	front.add_child(face)
 	var sheet:=MeshInstance3D.new()
 	sheet.name="WiredGlass"
 	var mesh:=QuadMesh.new()
@@ -181,12 +185,6 @@ func _frame(s,front:Node3D) -> void:
 		s._c(front,Vector3(x,.03,.1),.006,.005,"steel")
 		s._b(front,Vector3(x,.0326,.1),Vector3(.008,.0007,.0012),"seal").rotation.y=13.04*x
 	s._b(front,Vector3(0,.147,.047),Vector3(.946,.213,.014),"grille")
-	var plate:MeshInstance3D=s._card(front,Vector3(0,.147,.055),Vector2(.927,.208),"kick")
-	plate.material_override.roughness=.512
-	plate.material_override.metallic=.351
-	plate.material_override.emission_enabled=true
-	plate.material_override.emission_texture=plate.material_override.albedo_texture
-	plate.material_override.emission_energy_multiplier=.084
 	for x in [-.443,-.219,0.,.219,.443]:
 		for y in [.059,.235]:
 			s._c(front,Vector3(x,y,.056),.005,.005,"steel",true)

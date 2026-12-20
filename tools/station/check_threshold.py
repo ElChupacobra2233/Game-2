@@ -81,6 +81,44 @@ def check_landing(read):
     assert np.quantile(change,.95)<4., 'Flood sheen leaked onto the carpet'
 
 
+def check_plate(read):
+    """Compare the same steel at high water and after the lot has drained."""
+    wet,dry=map(read,('sill','sill_dry'))
+    assert dry.shape==wet.shape
+    h,w=wet.shape
+    eye=np.array([.185,1.042,6.296])
+    front=np.array([-.082,.097,7.781])-eye
+    front/=np.linalg.norm(front)
+    side=np.cross(front,(0.,1.,0.))
+    side/=np.linalg.norm(side)
+    up=np.cross(side,front)
+    focal=.5*h/tan(radians(25.5))
+
+    def panel(y,z,width,height):
+        # Stay inside the ten mounting screws and the returned lip.
+        j,i=np.mgrid[:56,:352]
+        x=(i/352.-.5)*width
+        y=y+(j/56.-.5)*height
+        d=np.dstack([x,y,np.full_like(x,z)])-eye
+        scale=focal/(d@front)
+        u=np.rint(w*.5+scale*(d@side)).astype(int)
+        v=np.rint(h*.5-scale*(d@up)).astype(int)
+        assert min(v.min(),u.min())>=0 and u.max()<w and v.max()<h
+        return wet[v,u],dry[v,u]
+
+    plate,drained=panel(.147,7.945,.839,.149)
+    paint,clear=panel(.544,7.959,.724,.129)
+    steel=np.quantile(plate,[.5,.95,.99])
+    change=np.quantile(np.abs(plate-drained),.9)
+    upper=np.quantile(np.abs(paint-clear),.9)
+    print(f'{w}x{h} plate median {steel[0]:.1f}, highlight {steel[2]:.1f}, '
+          f'wet change {change:.1f} on zinc and {upper:.1f} on enamel')
+    assert 9.<steel[0]<45., 'The lower sheet is black or self-lit'
+    assert steel[1]-steel[0]>8., 'No scattered water visible on the kick plate'
+    assert steel[2]<116., 'The zinc is glaring through the shadow'
+    assert change>upper+1., 'Rising water should affect the kick plate before the paint'
+
+
 def verify(folder):
     def read(name):
         with Image.open(folder / f'{name}.png') as image:
@@ -175,6 +213,8 @@ def verify(folder):
     if all((folder / f'{key}.png').exists() for key in ['landing','landing_clean','landing_dry']):
         check_tread()
         check_landing(read)
+    if all((folder / f'{key}.png').exists() for key in ['sill','sill_dry']):
+        check_plate(read)
     if all((folder / f'{key}.png').exists() for key in ['stamp','returned']):
         old, new = map(read, ('stamp', 'returned'))
         assert old.shape == new.shape == clean.shape

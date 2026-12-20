@@ -56,11 +56,11 @@ Use a graphical display. The hall fixture shots isolate the room with fixed weat
 
 ```sh
 godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 1672x941 -s ../tools/qa/duty.gd -- seat standing wide reverse
-godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 1920x1080 -s ../tools/station/hall.gd -- before knock dark trace bore withdrawn landing landing_clean landing_dry stamp returned payroll outage
+godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 1920x1080 -s ../tools/station/hall.gd -- before knock dark trace bore withdrawn sill sill_dry landing landing_clean landing_dry stamp returned payroll outage
 python tools/station/check_threshold.py
 ```
 
-Repeat the second and third commands at 1280×720, with distinct output folders when retaining both resolutions. Use `--dir=/absolute/path` after `--` and pass that folder to `check_threshold.py`. The first four views test the sweep, reflection, wire cage, four fingers and withdrawal. The remaining pairs test the keeper, nine wet prints, the water boundary, stencil and time dial.
+Repeat the second and third commands at 1280×720, with distinct output folders when retaining both resolutions. Use `--dir=/absolute/path` after `--` and pass that folder to `check_threshold.py`. The first four views test the sweep, reflection, wire cage, four fingers and withdrawal. The additional views test the keeper, wet zinc below the enamel, nine prints, the water boundary, the stencil and the time dial. The kick plate shares one clockwise mesh with the inner paint. Keep it 14 mm proud of the leaf and let the same flood value drive its damp sheen and the floor beneath it.
 
 | Script | Arguments following `--` |
 |---|---|

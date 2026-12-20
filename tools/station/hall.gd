@@ -89,6 +89,7 @@ func _capture()->void:
 		"withdrawn":[Vector3(.014,1.336,7.511),Vector3(.422,1.172,7.881),24.,-1.],
 		"bolt":[Vector3(-.073,1.507,7.307),Vector3(.34,1.15,7.925),42.,2.81],
 		"unbolt":[Vector3(-.073,1.507,7.307),Vector3(.34,1.15,7.925),42.,-1.],
+		"sill_dry":[Vector3(.185,1.042,6.296),Vector3(-.082,.097,7.781),51.,-1.],
 		"sill":[Vector3(.185,1.042,6.296),Vector3(-.082,.097,7.781),51.,2.81],
 		"papers":[Vector3(-.106,1.53,4.058),Vector3(.71,1.38,4.921),51.,-1.],
 		"cylinder":[Vector3(.057,1.228,4.512),Vector3(-.754,.998,4.407),44.,-1.],
@@ -110,7 +111,8 @@ func _capture()->void:
 		camera.look_at(pose[1])
 		camera.fov=pose[2]
 		if name=="strike": room.strike_pose(camera)
-		room.sync({"time":2478.,"water_time":32.691,"power":name not in ["dark","outage"],"rain":.91,"flood":.19 if name in ["recede","landing_dry"] else .79,
+		room.sync({"time":2478.,"water_time":32.691,"power":name not in ["dark","outage"],"rain":.14 if name=="sill_dry" else .91,
+			"flood":.19 if name in ["recede","landing_dry","sill_dry"] else .79,
 			"lightning":.93 if name=="bright" else 0.,"threshold_age":pose[3],"horror":0 if name in ["morning","landing_clean"] else 5,
 			"visitor_has_turned":true,"director_memory":{"stencil":name in ["shroud","returned"]},
 			"campaign":name in ["extended","service","claim","clasp"],

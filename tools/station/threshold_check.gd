@@ -69,6 +69,7 @@ func _weather() -> void:
 		_check(coat.get_shader_parameter("lit")==true,"Repaired light missing from cloakroom.")
 	_check(threshold.storm.y==1. and threshold.sill.light_energy>receded,"Spill ignored rising water.")
 	room.sync({"threshold_age":3.01,"power":true,"rain":.37,"flood":.16,"lightning":.99,"reduced_flashes":true,"reflections":false})
+	_check(threshold.enamel.get_shader_parameter("storm")==threshold.storm,"Rain and receding flood did not reach the lower door.")
 	_check(threshold.contact==q and is_equal_approx(threshold.sill.light_energy,receded),"Receding water or reflections changed the clue.")
 	room.sync({"horror":5,"power":true,"director_memory":{}})
 	_check(threshold.contact==Vector4.ZERO,"A legacy save fabricated a visitor.")
@@ -96,6 +97,36 @@ func _lock()->void:
 		room.sync({"bolt_turn":angle})
 		room._process(.018)
 		_check(is_equal_approx(room._bolt.rotation.z,angle),"Ending shot lost the sampled angle.")
+
+func _door_skin()->void:
+	var leaf:MeshInstance3D=room.find_child("Enamel",true,false)
+	if not leaf:
+		_check(false,"Missing enamel or kick plate.")
+		return
+	_check(leaf.mesh.get_surface_count()==1,"The door finish uses more than one draw.")
+	_check(leaf.material_override==room.threshold.enamel,"The leaf is not receiving weather.")
+	var data:=leaf.mesh.surface_get_arrays(0)
+	var points:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var normals:PackedVector3Array=data[Mesh.ARRAY_NORMAL]
+	var second:PackedVector2Array=data[Mesh.ARRAY_TEX_UV2]
+	_check(points.size()==30 and second.size()==30,"Wrong door panel count.")
+	if points.size()!=30 or second.size()!=30: return
+	var area:=.0
+	var plate:=.0
+	for i in range(0,points.size(),3):
+		var normal:Vector3=(points[i+2]-points[i]).cross(points[i+1]-points[i])
+		_check(normal.dot(normals[i])>0.,"The exposed face of the door points outside.")
+		_check((leaf.global_transform.basis*normal).z<.0,"Enamel must face the hall.")
+		var raised:=second[i].x>.5
+		for j in range(i,i+3):
+			_check(is_equal_approx(points[j].z,.055 if raised else .041),"The plating lost its raised lip.")
+			_check(raised==(second[j].x>.5),"A single triangle spans two materials.")
+		if raised:
+			plate+=.5*normal.length()
+		else:
+			area+=.5*normal.length()
+	_check(is_equal_approx(plate,.927*.208),"The steel plate changed dimensions.")
+	_check(is_equal_approx(area,1.01*2.145-.782*.784),"Paint was lost or overlapped the glass.")
 
 func _fittings()->void:
 	var guide:ArrayMesh=room.threshold._barrel()
@@ -204,6 +235,7 @@ func _run()->void:
 	_weather()
 	_lock()
 	_fittings()
+	_door_skin()
 	_clearance()
 	for campaign in [false,true]:
 		if campaign and not ResourceLoader.exists("res://campaign/campaign.gd"): continue
