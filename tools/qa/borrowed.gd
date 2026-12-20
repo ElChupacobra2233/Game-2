@@ -1,0 +1,86 @@
+extends SceneTree
+## Sample every step of both pickups at two frame rates. Large CAM 03 uses
+## the cart logic even in a headless build. It must never take a real call.
+var checked:=0
+var failed:=0
+
+func _init()->void: run.call_deferred()
+
+func check(ok:bool,label:String)->void:
+	checked+=1
+	if not ok:
+		failed+=1
+		if failed<=5: push_error(label)
+
+func run()->void:
+	var game=preload("res://main.tscn").instantiate()
+	game.record.directory="user://qa-watch-instruments"
+	DirAccess.make_dir_recursive_absolute(game.record.directory)
+	root.add_child(game)
+	game.set_process(false)
+	game.player.set_physics_process(false)
+	var v=game.video
+	var rig=v.instruments
+	var cam:Camera3D=game.player.camera
+	var phones:Dictionary=game.desk._phones
+	var events:=0
+	var worst:=.0
+	var fastest:=.0
+	var raised:=0
+	for hz in [24,120]:
+		for motion in ["right","left"]:
+			var id:="beige" if motion=="left" else "red"
+			var device:Dictionary=phones[id]
+			var opposite:Dictionary=phones["red" if motion=="left" else "beige"]
+			var actual:Transform3D=device.handset.global_transform
+			for bias in [-.57,.0,.57]:
+				var state:={"enlarged":true,"watching":false,"occupied":true,"gesture":motion,"glance":bias}
+				var last_elbow:=Vector3.ZERO
+				for frame in range(5*hz):
+					events+=1
+					state.acted=float(frame)/hz
+					v.sync(state,cam,1./hz)
+					var a=v.actor
+					var elbow:Vector3=(a._left[1] if motion=="left" else a._right[1]).global_position
+					if frame>0:
+						fastest=maxf(fastest,last_elbow.distance_to(elbow)*hz)
+					last_elbow=elbow
+					check(actual.is_equal_approx(device.handset.global_transform),"Live receiver shifted")
+					check(opposite.handset.layers==1 and opposite.lead.shade.layers==1,"Other line hidden")
+					check(rig.active==(a.lift_phone>.0002),"Receiver pickup disagrees with grip")
+					if not rig.active:
+						check(device.handset.layers==1 and device.cord.layers==1 and device.lead.shade.layers==1,"Residual layers")
+						continue
+					raised+=1
+					check(rig.picked==id,"Wrong line")
+					var left:bool=motion=="left"
+					var offset:=Vector3(-.005,.037,.078) if left else Vector3(.005,.038,.079)
+					var hand:Node3D=a._left[2] if left else a._right[2]
+					var joint:Vector3=a.phone_pose*offset
+					var distance:=hand.position.distance_to(joint)
+					worst=maxf(distance,worst)
+					check(distance<.0005,"Wrist lost the grip at %s %.4fs, %.3f mm"%[id,state.acted,distance*1000.])
+					check(rig.phone.global_basis.is_finite() and rig.phone.global_basis.determinant()>.5,"Singular receiver")
+					var plug:Vector3=game.desk.to_local(rig.phone.to_global(device.plug))
+					check(plug.is_equal_approx(rig.lead.material.get_shader_parameter("plug")),"Disconnected cord")
+					if a.lift_phone>.995:
+						check(rig.phone.global_position.distance_to(a.head.global_position)<.22,"Handset missed ear")
+						check(rig.phone.global_basis.get_scale().distance_to(Vector3.ONE)<.003,"Handset recalled at display scale")
+				# Directly restore an unrelated action over the previous one.
+				state.acted=2.15
+				v.sync(state,cam,.0)
+				check(rig.active,"Direct restore")
+				state.power=false
+				v.sync(state,cam,.0)
+				check(not rig.active and not rig.phone.visible and not rig.lead.visible and not rig.lead.shade.visible,"Phantom load while unpowered")
+				check(not v.actor.visible and device.hook.layers==1 and device.handset.layers==1,"Physical return after loss of power")
+	check(raised>1000 and rig._sets.size()==2,"Both sets exercised and reused")
+	check(game.items.receiver=="" and game.shift.state.contact=="","No invented call")
+	check(fastest<3.1,"Elbow jumps between successive poses")
+	print("Peak elbow motion ",snappedf(fastest,.001)," m/s")
+	print("CAM 03, ",events," frames / ",raised," lifted / largest error ",snappedf(worst*1000.,.0001)," mm / ",checked," checks / ",failed," failures")
+	game.quitting=true
+	await game.sound.drain()
+	game.queue_free()
+	await process_frame
+	quit(int(failed!=0))

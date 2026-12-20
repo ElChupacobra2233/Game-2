@@ -12,6 +12,7 @@ const ANGLE:=.68
 const BODY:=8
 const GHOST:=16
 const CHAIR:=32
+const STOOL:=Vector3(0.,0.,.887)
 const MOUNT:=Vector3(-.612,2.228,2.774)
 const AIM:=Vector3(.092,.905,.706)
 const LENS:=37.5
@@ -150,7 +151,7 @@ func _stand_in()->void:
 	add_child(actor)
 	actor.top_level=true
 	actor.model.get_node("Drape").visible=false
-	actor.global_transform=Transform3D(Basis.IDENTITY,Vector3(0.,0.,.887))
+	actor.global_transform=Transform3D(Basis.IDENTITY,STOOL)
 	for part:GeometryInstance3D in actor.find_children("*","GeometryInstance3D",true,false):
 		part.layers=GHOST
 		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -224,15 +225,16 @@ func sync(state:Dictionary,cam:Camera3D,dt:float)->void:
 	# The large accessible return and the physical tube use the same mount
 	# and mutually exclusive actors. Never let the cart see its own feed.
 	cam.cull_mask=(3|(GHOST if occupied else CHAIR)) if enlarged else normal_mask
+	var gesture:String=state.get("gesture","")
 	if occupied:
 		_stand_in()
-		var gesture:String=state.get("gesture","")
+		actor.global_position=STOOL+actor.roll(state.get("acted",.54),gesture)
 		if gesture=="":
 			actor.pose(state.get("acted",.54))
 		else:
-			var rest:Transform3D=actor.global_transform.affine_inverse()*instruments.rest
+			var rest:Transform3D=actor.global_transform.affine_inverse()*instruments.cradle(gesture)
 			actor.imitate(state.acted,gesture,state.glance,rest)
-	instruments.hand(actor,occupied)
+	instruments.hand(actor,occupied,gesture)
 	if actor: actor.visible=occupied
 	_listen(state.get("lean",.0) if occupied else .0)
 	var change:=live!=occupied

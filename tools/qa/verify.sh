@@ -40,6 +40,8 @@ verify visitor --fixed-fps 60 -s ../tools/qa/visitor.gd
 verify glass_voice --fixed-fps 60 -s ../tools/look/through.gd
 verify camera_memory --fixed-fps 60 -s ../tools/qa/player/double.gd
 verify camera_memory_pad --fixed-fps 60 -s ../tools/qa/player/double.gd -- --flat --pad --size=1280x800
+verify camera_ordinary --fixed-fps 60 -s ../tools/qa/player/double.gd -- --ivory
+verify camera_reach --fixed-fps 60 -s ../tools/qa/borrowed.gd
 verify playback --max-fps 30 -s ../tools/audio/test_playback.gd
 verify visitor_audio --max-fps 60 -s ../tools/audio/test_visitor.gd
 verify chair_body --fixed-fps 60 -s ../tools/station/seat_camera.gd
