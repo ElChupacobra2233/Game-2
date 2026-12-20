@@ -309,10 +309,15 @@ func _bridge_reported() -> bool:
     # what collapsed. Older saves have only the later siren and bins.
     return _seen("heard:bus_river_1") or _seen("heard:bus_river_4") or _seen("heard:bus_river_5")
 
+func _checked_crossings() -> bool:
+    # A route marked before the first ring is usable evidence. The usual
+    # Pine Rest practice pin still leaves the road card to investigate.
+    return _seen("map_after") or (_seen("map") and state.pin in APPROACH_GRID)
+
 func _can_read_mark() -> bool:
     # A local witness and three sounds are enough to read a pin directly.
     # Offer the same shortcut on every crossing. Cal can still disagree.
-    return (state.pin in APPROACH_GRID and _seen("map_after") and
+    return (state.pin in APPROACH_GRID and _checked_crossings() and
         _seen("heard:bus_river_0") and _seen("heard:bus_river_4") and _seen("heard:bus_river_5") and
         (_seen("heard:bus_clue_0") or _seen("heard:bridge_radio_0") or _seen("heard:vega_bus_1")))
 
@@ -690,7 +695,7 @@ func _objective() -> String:
         return "Answer the red telephone."
     if time < BUS:
         if not _seen("tape"):
-            return "Play the handover cassette on the desk."
+            return "Play Kit’s handover cassette behind the red phone."
         if not _seen("checkin"):
             return "Check in with Vega on the radio • 155.7"
         if not _seen("map"):
@@ -724,14 +729,14 @@ func _objective() -> String:
                 return "Pin a crossing on the map for Vega by 00:10."
             return "Give Vega your map mark on 155.7 by 00:10."
         if not _bridge_reported():
-            if not _seen("map_after"):
+            if not _checked_crossings():
                 return "Replay Bus 7 at the CRT or check the wall map • 00:12."
             if not _seen("directory_after"):
                 return "Replay Bus 7 at the CRT or use the desk directory. Call by 00:12."
             if not _patrol_in_time():
                 return "Call the driver directly by 00:12. Replay Bus 7 at the CRT if needed."
             return "Replay Bus 7 at the CRT • Sheriff 155.7 by 00:10 • Driver by 00:12."
-        if not _seen("map_after"):
+        if not _checked_crossings():
             if not _patrol_in_time():
                 return "Check the bridge on the map. Call Bus 7 before 00:12."
             return "Match the sounds to a bridge. Both maps have a road card."
@@ -1066,7 +1071,7 @@ func _call_options() -> Dictionary:
                         crossings.push_front(state.pin)
                     for point in crossings:
                         var pin := " • map pin" if state.pin == point else ""
-                        var grid:String = APPROACH_GRID[point]+"  /  " if _seen("map_after") else ""
+                        var grid:String = APPROACH_GRID[point]+"  /  " if _checked_crossings() else ""
                         menu["crossing:" + point] = grid + MAP_POINTS[point] + pin
                     menu["bus_back"] = "Ask Cal another question"
                     return menu

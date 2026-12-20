@@ -107,6 +107,22 @@ func survey() -> void:
     check("PIN " not in s.screen and "ON FOOT" in s.screen,"make room for the live clock")
     readable()
 
+func first_pin() -> void:
+    for point in ["Cider","Quarry","Pine"]:
+        fresh()
+        send(["map","pin:"+point])
+        at(960.)
+        send(RIVER)
+        var crossing:bool=point!="Pine"
+        check(("road card" in s.objective)!=crossing,"keep tutorial guidance for the motel "+point)
+        send(["dial:2174","bus_clue","heard:bus_clue_0"])
+        check(not s._seen("map_after") and ("bus_mark" in s.options("call"))==crossing,
+            "an earlier route mark still counts "+point)
+        round_trip()
+        if crossing:
+            s.act("bus_mark")
+            check(s.state.voice=="cross_"+point.to_lower() and not s._bus_safe(),"early mark waits for an order")
+
 func personal() -> void:
     for asked in [true,false]:
         fresh()
@@ -183,6 +199,7 @@ func _initialize() -> void:
         edition=path
         data=load(path)
         survey()
+        first_pin()
         personal()
         return_line()
         print("Bus 7 evidence • ",edition," • cumulative checks ",checks," • failures ",failures)
