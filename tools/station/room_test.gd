@@ -20,9 +20,10 @@ func _sheet(wet: bool, label: String) -> void:
 	_check(room._submerged==wet,label+" state")
 	_check(room._mat.ink_field_trip.uv1_offset.x==(.5 if wet else .0),label+" paper")
 
-func _round_trip() -> void:
+func _round_trip(extended: bool) -> void:
 	# Start with the real seat. A peripheral view should not count.
-	game.begin()
+	game.begin({},extended)
+	_check(game.full_shift==extended,"Wrong edition at the clock")
 	game.set_process(false)
 	game.player.set_physics_process(false)
 	game._sync()
@@ -31,7 +32,7 @@ func _round_trip() -> void:
 	game._sync()
 	_check(game.director.memory.get("field_trip",0)==1,"Glance at the clock missed the picture")
 	_sheet(false,"First glance")
-	var sim := Shift.new()
+	var sim: Shift = game.shift.get_script().new()
 	var cues: Array[String] = []
 	sim.line.connect(func(id: String, _actor: String, _caption: String): cues.append(id))
 	sim.tick(Shift.BUS)
@@ -58,7 +59,7 @@ func _round_trip() -> void:
 	_check(game.storm._high_bench.get_shader_parameter("traffic")==traffic,"Wrong lights on the spur")
 	game.prefs.flash_reduce=true
 	game.prefs.reflections=false
-	var battery_shift := Shift.new()
+	var battery_shift: Shift = game.shift.get_script().new()
 	battery_shift.restore(sim.dump())
 	battery_shift.act("breaker")
 	game.shift.restore(battery_shift.dump())
@@ -92,6 +93,15 @@ func _round_trip() -> void:
 		_sheet(wet,"Restored drawing")
 		_check(game.storm._traffic==traffic,"Loading moved the rescue lights")
 		_check(game.director.memory.get("field_trip",0)==(2 if wet else 1),"Saved state mismatch")
+	if extended:
+		# Let the actual chapter break take the vehicles off this stretch
+		# of road while the same dispatcher remains in the same room.
+		sim.tick(2431.-sim.time)
+		game.shift.restore(sim.dump())
+		game._sync()
+		_check(game.shift.state.chapter==2 and game.storm._traffic==Vector4.ZERO,
+				"Ridge lights returned on the next chapter")
+		_sheet(true,"Handover")
 	game._title()
 	_check(game.storm._traffic==Vector4.ZERO,"Title carried rescue lights")
 	_sheet(false,"Fresh shift")
@@ -187,10 +197,15 @@ func _run() -> void:
 	root.add_child(game)
 	room=game.station
 	lens=game.player.camera
-	_round_trip()
+	_round_trip(false)
+	if game._campaign_ready():
+		_round_trip(true)
 	_views()
 	_lights()
-	for slot in ["auto","manual","checkpoint","settings","casebook","school_before","school_after"]:
+	for slot in ["auto","manual","checkpoint","school_before","school_after"]:
+		game.record.erase(slot)
+		game.record.erase(game._slot(slot,true))
+	for slot in ["settings","casebook"]:
 		game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
 	game.quitting=true
