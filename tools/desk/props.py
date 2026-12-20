@@ -600,12 +600,20 @@ def papers():
         block((0,0,0),(.122,.001,.097),paper)
         label((0,.00061,0),.121,.096,'motel',top)
     # Ceramic diner cup and standing coffee.
-    with frame((1.13,.76,.208),rot_y(-.324)):
+    with frame((1.13,.7605,.208),rot_y(-.324)), node('ShiftCup'):
         mug=('cfbb92','Gloss')
         lathe([(.035,0),(.041,.001),(.045,.007),(.047,.028),(.05,.105),(.05,.113),(.048,.115),(.045,.114),(.045,.11),(.043,.023),(.038,.017),(.0001,.015)],mug,48)
         for y in [.089,.099,.025]:
             arc((0,y,0),.0498 if y>.03 else .0471,(0,pi*2),.0018,'2f554b',top,48)
-        cylinder((0,.093,0),.045,.003,('251308','Gloss'),.001,sides=48)
+        # Irregular tide mark, meniscus and a few pin bubbles at the lip.
+        arc((0,.099,.0004),.0449,(-.57,3.86),.00049,('754a2c','Gloss'),top,35)
+        cylinder((0,.093,0),.045,.003,('251308','Brew'),.001,sides=48)
+        arc((0,.0946,0),.0432,(0,pi*2),.00093,('4c2a12','Gloss'),top,48)
+        for i in range(14):
+            a=-.81+i*.089+.016*sin(i*7.1)
+            r=.0412-.0017*sin(2.3*i)**2
+            size=.00062+.00058*cos(i*1.4)
+            arc((r*cos(a),.0946,r*sin(a)),size,(0,2*pi),.00019,('b38a5f','Gloss'),top,7,sides=4)
         arc((.052,.057,0),.031,(-1.95,1.88),.0074,mug,steps=20,sides=9)
         # Ceramic county logo wraps the curved surface.
         u,v=np.meshgrid(np.linspace(0,1,16),np.linspace(0,1,3))

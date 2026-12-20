@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform vec3 plug = vec3(.25,1.21,1.13);
+uniform vec3 rim = vec3(1.15,.876,.214);
 uniform vec3 jack = vec3(.63,.79,.29);
 uniform float outward = 1.;
 uniform vec3 tint : source_color;
@@ -22,6 +23,16 @@ vec3 centerline(float t, vec3 wind_u, vec3 wind_v, float slack) {
 	p.z += max(0.,.462-p.z)*case_edge*below_hook*smoothstep(.18,.31,t)*(1.-smoothstep(.86,1.,t));
 	float support = (1. - smoothstep(.535,.57,abs(p.z))) * (1. - smoothstep(1.335,1.38,abs(p.x)));
 	p.y += max(0., .775 - p.y)*support;
+	// As the receiver goes around the right edge, the loose lead folds
+	// in front of the cup and rises over the rim on the return stroke.
+	if (p.x>.77 && p.y<1.07 && p.z<.46) {
+		vec2 d = p.xz-rim.xz;
+		float front = smoothstep(-.369,-.158,d.y)*(1.-smoothstep(.082,.284,abs(d.x)));
+		float low = 1.-smoothstep(.02,.16,p.y-rim.y);
+		p.z += max(0.,.121-d.y)*front*low*(1.-smoothstep(.84,1.,u));
+		float lip = 1.-smoothstep(.081,.124,length(p.xz-rim.xz));
+		p.y += max(0.,rim.y+.024-p.y)*lip*(1.-smoothstep(.962,1.,u));
+	}
 	// A stretched spring loses coil radius as its pitch increases.
 	float theta = TAU*22.*t;
 	float radius = (.003 + .005*slack) * smoothstep(0.,.067,t) * (1.-smoothstep(.906,1.,t));

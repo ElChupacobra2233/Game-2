@@ -11,6 +11,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	directory = args[0] if args.size() > 0 else OS.get_environment("PWD")
+	DirAccess.make_dir_recursive_absolute(directory)
 	root.size = Vector2i(1440,810)
 	var world := WorldEnvironment.new()
 	world.environment = Environment.new()
@@ -47,6 +48,20 @@ func _run() -> void:
 	rear.light_energy = .94
 	rear.omni_attenuation = 1.38
 	rear.light_color = Color("c3ddd9")
+	if "--cup" in args:
+		desk.set_process(false)
+		var origin := Vector3(.942,1.22,.835)
+		var target := Vector3(1.09,.913,.163)
+		for i in 83: desk._process(1./60.)
+		await capture("hot",origin,target,34.)
+		desk.sync({"time":960.})
+		desk._process(.016)
+		await capture("cold",origin,target,34.)
+		desk.sync({"time":1981.,"context":{"seen":{"double":1972.}}})
+		for i in 189: desk._process(1./60.)
+		await capture("refill",origin,target,34.)
+		quit()
+		return
 	await capture("wide",Vector3(0,1.51,1.24),Vector3(0,.98,0),63.)
 	await capture("title",Vector3(.84,1.066,.942),Vector3(.28,.948,-.063),41.5)
 	await capture("red",Vector3(.36,1.256,.72),Vector3(.484,.864,.245),37.)
@@ -78,7 +93,7 @@ func capture(id: String, origin: Vector3, at: Vector3, fov: float) -> void:
 	camera.look_at(at)
 	camera.fov = fov
 	await process_frame
-	await RenderingServer.frame_post_draw
+	RenderingServer.force_draw(true)
 	var image := root.get_texture().get_image()
 	if image.save_png(directory.path_join("desk_"+id+".png")) != OK:
 		quit(1)

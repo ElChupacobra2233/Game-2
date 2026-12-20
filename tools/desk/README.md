@@ -34,7 +34,7 @@ The modelling axes are metres, +Y up and +Z facing the operator. The hand author
 ```sh
 python tools/desk/test_bake.py
 python tools/desk/test_grip.py
-for script in test hand_test dial_test echo_test vhf_test telemetry_test dub_test
+for script in test hand_test cup_test dial_test echo_test vhf_test telemetry_test dub_test
 do
   godot --headless --path game --script "../tools/desk/$script.gd" || exit 1
 done
@@ -47,6 +47,7 @@ Use a graphical display for captures. The following scripts write to `build/desk
 godot --path game --audio-driver Dummy --script ../tools/desk/hand_capture.gd -- --bench --framing
 godot --path game --audio-driver Dummy --script ../tools/desk/hand_capture.gd -- --stress --only red20 red32 beige32 dial
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/hand_capture.gd -- --bench --profile --only red32 dial
+godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/inspect.gd -- "$PWD/build/desk" --cup
 godot --path game --audio-driver Dummy --disable-render-loop --script ../tools/desk/dub_capture.gd
 godot --path game --audio-driver Dummy --script ../tools/desk/dial_capture.gd
 godot --path game --audio-driver Dummy --disable-render-loop --script ../tools/desk/dial_capture.gd -- --echo
@@ -57,6 +58,8 @@ godot --path game --audio-driver Dummy --script ../tools/desk/telemetry_capture.
 Check that the cuff slopes below the grip, the cord clears the front edge of the desk, the LCD and instructions stay legible, and the analog selector agrees with the illuminated route. The capture scenes omit the game's weather and HUD. Use the full game for final lighting, motion and interface review.
 
 The hand profile prints rendering calls and primitives at 1280 × 720. Compare the same poses and options under the same rendering backend. The counts include the desk and shadow geometry. They do not measure frame rate.
+
+Kit’s cup cools on the shift clock. The timestamp in `context.seen.double` moves it and starts its second cooling interval. Save games need no separate prop state. Check for clearance from the notes, fan base, operator’s grip and moving receiver leads in both positions.
 
 With both lines idle, `echo_digits` shows up to four digits and `echo_press` depresses one numbered key on the beige set. A value of −1 releases the key. Clear both fields to restore the resting display. The host schedules the tones and controls the timing. These visual gestures never send a dial request.
 

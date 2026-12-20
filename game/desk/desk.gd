@@ -53,6 +53,7 @@ var _afterimage := false
 var _reel_clock := 0.0
 var _seek := 0.
 var _chatter := .0
+var _coffee := preload("res://desk/cup.gd").new()
 var _fan: MeshInstance3D
 var _blades: MeshInstance3D
 var _phones := {}
@@ -91,6 +92,8 @@ func _ready() -> void:
 	_dial = _model.get_node("TuningMark")
 	_reels.assign([_model.get_node("Supply"),_model.get_node("Takeup")])
 	_fan = _model.get_node("FanHead")
+	add_child(_coffee)
+	_coffee.equip(_model.get_node("ShiftCup"))
 	_blades = _fan.get_node("Blades")
 	_drawer = _model.get_node("RightDrawer0")
 	_lights()
@@ -134,6 +137,8 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 				"Photo":
 					mat.albedo_texture = PHOTO
 					mat.albedo_color = Color(.83,.83,.83)
+				"Brew":
+					_mats[key] = _coffee.brew
 				"DialPad":
 					_mats[key] = _dialer.switches
 				"DialWindow":
@@ -270,6 +275,7 @@ func sync(state: Dictionary) -> void:
 		_power = mains
 		_lamp = lamp
 		_set_power()
+	_coffee.sync(float(state.get("time",0.)),state.get("context",{}).get("seen",{}),_afterimage,_power)
 	_spinning = _power and state.get("fan",true)
 	_open = state.get("drawer",false)
 	_hand = state.get("receiver","")
@@ -331,6 +337,7 @@ func _process(delta: float) -> void:
 	if _running > 0.:
 		_fan.rotation.y = -.31 + .585*sin(_swing)
 		_blades.rotation.z -= _running*delta*12.47
+	_coffee.drift(delta,_fan,_running)
 	var destination := .273 if _open else -.01
 	if not is_equal_approx(_drawer.position.z,destination):
 		_drawer.position.z = move_toward(_drawer.position.z,destination,delta*.81)
@@ -360,7 +367,7 @@ func _process(delta: float) -> void:
 		var lifting: bool = picked and (not _hands or phone.reach>=1.)
 		_animate_phone(phone, lifting, key==_ring,delta)
 		if phone.arm!=null:
-			phone.arm.grip(phone,get_viewport().get_camera_3d())
+			phone.arm.grip(phone,get_viewport().get_camera_3d(),_coffee)
 
 func _update_instruments(delta: float) -> void:
 	_seek = maxf(0., _seek-delta)
@@ -473,8 +480,18 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 	var move: Transform3D = p.body.global_transform * rest
 	move = move.interpolate_with(Transform3D(basis,near_right),t)
 	move.origin.y += (.119 if _hands else .224)*sin(PI*t)
+	# A crouched player can reach over the right end of the desk. Raise the
+	# receiver at the side of the mug instead of pushing the hand through it.
+	if move.origin.x>.61 and move.origin.y<1.21:
+		var clearance := _coffee.clear_by(move*Vector3(0.,.024,0.),.137)
+		clearance = maxf(clearance,_coffee.clear_by(move*p.plug,.093))
+		var yaw := Basis(Vector3.UP,-p.side*.244)
+		for sign_x in [-1.,1.]:
+			var cup: Vector3 = move*(yaw*Vector3(.094*sign_x,-.024,0.))
+			clearance = maxf(clearance,_coffee.clear_by(cup,.055))
+		move.origin.y += clearance
 	handset.global_transform = move
-	p.lead.stretch(to_local(handset.to_global(p.plug)))
+	p.lead.stretch(to_local(handset.to_global(p.plug)),_coffee.rim)
 
 func _load_dub() -> void:
 	if _dub!=null:

@@ -241,6 +241,19 @@ def wood():
         f=np.sqrt((x-cx)**2*1.4+(y-cy)**2)+grime*.07
         tint-=(np.exp(-(f/r)**2)*87+np.exp(-(f/r*.55)**2)*31)[:,:,None]
     wear=np.exp(-np.minimum(np.minimum(x,w-x),np.minimum(y,h-y))/8)*(grime*2+15)
+    # A fresh deposit under Kit's cup. The cup and its soft contact shadow
+    # can move, leaving these broken rings behind on the laminate.
+    sx=(x/w-.5)*2.633-1.13
+    sz=(y/h-.5)*1.034-.208
+    angle=np.arctan2(sz,sx)
+    distance=np.hypot(sx,sz)
+    ring=distance-.041-.00052*np.cos(angle*5.)-.000058*grime
+    trail=np.exp(-(ring/.00215)**2)+.42*np.exp(-((ring-.0037)/.0014)**2)
+    wet=.45+.44*np.cos(angle*3.1)+.22*np.sin(angle*7.)+.06*grime
+    tint-=(trail*np.clip(wet,.18,1.)*51.+(distance<.042)*8.)[:,:,None]*[.98,.91,.73]
+    for dx,dz,r in [(.031,.039,.004),(.039,.037,.0019),(.047,.052,.0031),(-.036,.013,.008)]:
+        spot=np.hypot(sx-dx,sz-dz)+.000036*grime
+        tint-=(np.exp(-(spot/r)**4)*32.+np.exp(-((spot-r)/.0012)**2)*26.)[:,:,None]*[.88,.89,.86]
     # Short, soft contact shadows stay grounded when mains are lost.
     contact=Image.new('L',(w,h),0)
     shade=ImageDraw.Draw(contact)
@@ -255,7 +268,7 @@ def wood():
             zw=cz-.5*i*dx*math.sin(a)+.5*j*dz*math.cos(a)
             corners.append(((xw/2.633+.5)*w,(zw/1.034+.5)*h))
         shade.polygon(corners,fill=255)
-    for xw,zw,r in [(1.13,.208,.046),(-1.146,-.285,.119),(1.121,-.228,.110),(-1.174,-.044,.04)]:
+    for xw,zw,r in [(-1.146,-.285,.119),(1.121,-.228,.110),(-1.174,-.044,.04)]:
         cx=(xw/2.633+.5)*w
         cy=(zw/1.034+.5)*h
         rx=r/2.633*w

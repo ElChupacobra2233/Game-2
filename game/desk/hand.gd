@@ -1,5 +1,6 @@
 extends Node3D
 ## Bind the wrist to each handset and aim the sleeve below the view while reaching.
+const CUP := preload("res://desk/cup.gd")
 const MODEL := preload("res://desk/grip.glb")
 const SURFACE := preload("res://desk/grip.gdshader")
 const FIBERS := preload("res://desk/hand_fibers.png")
@@ -55,7 +56,7 @@ func breathe(delta: float, lift: float, motion: float, danger: float, quiet: boo
 	tilt = scale_by*(.0075*sin(_phase-.51)+.003*sin(_phase*.625))
 	_pressure = scale_by*clampf(.21+.47*_stress+.17*(1.-_air)+.139*sin(_phase*.875+.36),0.,1.)
 
-func grip(phone: Dictionary, camera: Camera3D) -> void:
+func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 	var contact: float = phone.reach
 	visible = contact>0. and camera!=null
 	if not visible:
@@ -68,6 +69,7 @@ func grip(phone: Dictionary, camera: Camera3D) -> void:
 		var approach := smoothstep(0.,1.,contact)
 		var start := camera.project_position(screen*Vector2(.5+side*.38,1.28),.437)
 		target.origin = start.lerp(target.origin,approach)+Vector3.UP*.063*sin(PI*approach)
+		target.origin.y += coffee.clear_by(target.origin,.137)
 		target.basis = Basis(camera.global_basis.z,-.29*side*(1.-approach))*target.basis
 	global_transform = target
 	_rig.scale = Vector3(side,1.,1.)

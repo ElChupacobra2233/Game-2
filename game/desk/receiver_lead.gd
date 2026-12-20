@@ -6,6 +6,7 @@ const RINGS := 22 * 10
 const SIDES := 6
 
 var material := ShaderMaterial.new()
+var _rim := Vector3.ZERO
 
 func _init(jack: Vector3, side: float) -> void:
 	visible = false
@@ -18,7 +19,10 @@ func _init(jack: Vector3, side: float) -> void:
 	material_override = material
 	mesh = _tube()
 
-func stretch(plug: Vector3) -> void:
+func stretch(plug: Vector3, rim: Vector3) -> void:
+	if _rim!=rim:
+		_rim = rim
+		material.set_shader_parameter("rim",rim)
 	material.set_shader_parameter("plug", plug)
 
 func _tube() -> ArrayMesh:
