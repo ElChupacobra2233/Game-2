@@ -45,6 +45,8 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify full_fairness -s res://tests/campaign_fairness.gd
   verify full_replay -s res://tests/campaign_replay.gd
   verify documents --fixed-fps 60 -s ../tools/qa/files.gd
+  verify deck --fixed-fps 60 -s ../tools/desk/dub_test.gd
+  verify cassette --fixed-fps 60 -s ../tools/qa/dub.gd
   verify clock --fixed-fps 60 -s ../tools/qa/campaign_clock.gd -- --rehearsal
   verify night -s ../tools/qa/night.gd
   if [[ -f tools/qa/player/campaign.gd ]]; then

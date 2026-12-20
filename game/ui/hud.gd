@@ -1,6 +1,6 @@
 extends "res://ui/skin.gd"
 const VERBS := {
-	"patch":"Emergency tie lines","manual":"Field binder","telemetry":"Spillway selector",
+	"dub":"Review county dub","patch":"Emergency tie lines","manual":"Field binder","telemetry":"Spillway selector",
 	"red":"Red telephone","beige":"Beige telephone","crt":"Dispatch terminal",
 	"radio":"VHF radio","lamp":"Desk lamp","fan":"Desk fan","directory":"Telephone directory",
 	"notes":"Write a note","photo":"Inspect photograph","tape":"Play handover tape",

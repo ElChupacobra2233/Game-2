@@ -16,7 +16,8 @@ const DEFAULTS := {
 	"flash_reduce":false,"reflections":true,"physical":true,"hands":true,"grain":true,"fullscreen":false,"shadows":true,"msaa":true
 }
 const INITIAL := {"lamp":true,"fan":true,"drawer":false,"lights":true,"cabinet":false,
-	"frequency":"162.4","receiver":"","markers":[],"notes":"","log":[],"number":"","witnessed":false,"audited":{},"tray":"records","files":{},"last_file":"carbon","photo_print":false}
+	"frequency":"162.4","receiver":"","markers":[],"notes":"","log":[],"number":"","witnessed":false,"audited":{},"tray":"records","files":{},"last_file":"carbon","photo_print":false,
+	"dub":{"counter":0.0,"track":0,"marked":false,"read":0},"dub_notified":false}
 var prefs := DEFAULTS.duplicate()
 var items := INITIAL.duplicate(true)
 var record := Record.new()
@@ -88,6 +89,7 @@ func _ready() -> void:
 	sound = preload("res://sound/sound.gd").new()
 	world.add_child(sound)
 	world.add_child(closing)
+	if desk.has_signal("dub_marked"): desk.connect("dub_marked",_dub_mark)
 	if desk.has_signal("digit_requested"): desk.connect("digit_requested",_digit)
 	if desk.has_signal("tune_requested"): desk.connect("tune_requested",_tune_requested)
 	for controls in [station,desk]:
@@ -194,6 +196,7 @@ func _sync() -> void:
 	var cue:String = dialogue.current.get("id","")
 	var tape:bool = sound.is_tape(cue) if sound.has_method("is_tape") else cue.begins_with("handover_")
 	state.campaign = full_shift
+	state.dub_available = _dub_ready()
 	state.hands = prefs.hands
 	state.sway = prefs.sway
 	hud.left_receiver = prefs.hands and items.receiver=="beige"
@@ -364,6 +367,7 @@ func _restore_view(view:Dictionary) -> void:
 		"call","cabinet","door": _refresh_panel(true)
 		"feeds": _feed(int(view.get("channel",0)))
 		"remote": _remote(int(view.get("channel",0)),false)
+		"dub": _county_dub()
 		"telemetry","patch": _control(modal,false)
 		"window","peephole":
 			_lens(true)
@@ -584,6 +588,9 @@ func _input(event:InputEvent) -> void:
 		if Engine.get_process_frames()>recaptured+1:
 			player.look(event.relative)
 		return
+	if mode=="play" and shift.ending=="" and modal=="dub" and desk.dub_handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	if mode=="play" and shift.ending=="" and equipment_view in ["radio","dial"]:
 		var handled:bool = desk.dial_handle(event) if equipment_view=="dial" else desk.radio_handle(event)
 		if handled:
@@ -728,6 +735,7 @@ func use(id:String,typing:bool=true) -> void:
 			modal = id
 			documents.visible = true
 			documents.journal(items.notes,shift.history,shift.objective,clock_text(),typing and not gamepad,_references(),items.log)
+		"dub": _county_dub()
 		"manual":
 			if full_shift: _sheet(last_sheet)
 		"telemetry","patch":
@@ -845,6 +853,42 @@ func _sheet(id:String) -> void:
 	_mouse()
 	_sync()
 
+func _dub_ready() -> bool:
+	return full_shift and desk.has_method("dub_enter") and shift.state.results.has("carbon") and shift.state.seen.has("archive")
+
+func _county_dub() -> void:
+	if not _dub_ready() or not shift.ringing.is_empty() or dialogue.busy() or items.receiver!="":
+		if _dub_ready(): hud.message("C–2   /   Wait for a clear line.")
+		if modal=="dub":
+			modal=""
+			_mouse()
+		return
+	modal="dub"
+	player.cinematic=true
+	player.velocity=Vector3.ZERO
+	items.dub_notified=true
+	items.dub.marked=bool(shift.state.flags.get("dub_matched",false))
+	_sync()
+	_mouse()
+	desk.dub_enter(player.camera,items.dub,gamepad,prefs.merged({"speech_bus":sound._buses.speech},true))
+	sound.fx("key")
+
+func _dub_mark() -> void:
+	if mode!="play" or modal!="dub" or not _dub_ready() or not items.dub.marked: return
+	shift.act("dub:matched")
+	if shift.state.flags.get("dub_matched",false):
+		profile.unlock("C2")
+
+func _county_frame(dt:float) -> void:
+	if modal=="dub":
+		if shift.ringing!="" or dialogue.busy() or not _dub_ready():
+			_close()
+		else:
+			desk.dub_update(dt)
+	elif not items.dub_notified and _dub_ready() and modal=="" and items.receiver=="" and not dialogue.busy() and shift.ringing=="" and hud.alert_timer<=0 and hud.intro_timer<=0:
+		items.dub_notified=true
+		hud.message("Exhibit C–2   /   Review the county cassette beside the monitor.",6.0)
+
 func _control(id:String,observe:bool=true) -> void:
 	if not full_shift: return
 	if observe: shift.act(id)
@@ -868,7 +912,8 @@ func _leave_device() -> void:
 		player.camera.transform=Transform3D.IDENTITY
 		player.camera.fov=player.field
 	equipment_view = ""
-	if modal=="telemetry": desk.leave()
+	if modal=="dub": desk.dub_leave()
+	elif modal=="telemetry": desk.leave()
 	elif modal=="patch": station.leave()
 	elif modal=="remote" and is_instance_valid(relay): relay.off()
 	player.cinematic = false
@@ -935,7 +980,7 @@ func _close() -> void:
 		_mouse()
 		_sync()
 		return
-	if modal in ["patch","telemetry"] or equipment_view!="": _leave_device()
+	if modal in ["patch","telemetry","dub"] or equipment_view!="": _leave_device()
 	if modal in ["window","peephole"]: hud.alert_timer = 0
 	if items.receiver!="" and not reference_open:
 		if items.receiver=="red":
@@ -1260,6 +1305,7 @@ func _process(dt:float) -> void:
 	shift.tick(step)
 	dialogue.tick(dt)
 	_standby_frame(dt)
+	if full_shift: _county_frame(dt)
 	director.frame(dt,shift,player,items,modal,dialogue.busy())
 	autosave += dt
 	silence = maxf(0,silence-dt)

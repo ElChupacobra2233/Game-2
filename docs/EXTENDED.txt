@@ -20,5 +20,11 @@ Video           Open county links at the CRT. Use 1–4 or LB and RB.
 Standby         Waiting on unresolved work may cost lives. Read the
                 warning before accepting. Escape returns to the desk.
 
+For the county dub, listen to the caller on LINE. Stop on a passage and
+switch to DESK at the same counter. Space plays, the arrows move between
+passages, Tab switches tracks and Enter marks a reply. On a controller
+use A, D-pad, Y and RB. The transcript works even with the sound muted.
+Incoming calls take priority. Your counter position is kept.
+
 There is no penalty for pausing. You may resume an in-progress call from
 the start of the interrupted line. The game is entirely offline.
