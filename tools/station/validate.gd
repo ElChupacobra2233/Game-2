@@ -62,6 +62,12 @@ func _check_station() -> void:
 	_expect(room._ripples[0].visible and room._splashes[4].visible,"Drip onset did not disturb the basin.")
 	room._process(.92)
 	_expect(not room._ripples[0].visible and not room._splashes[4].visible,"Basin disturbance did not settle.")
+	room.sync({"chair_yaw":.673,"bolt_turn":-PI*.5})
+	_expect(is_equal_approx(room._chair.rotation.y,.673),"Chair override was ignored.")
+	_expect(is_equal_approx(room._bolt.rotation.z,-PI*.5),"Door bolt cue was ignored.")
+	room.sync({})
+	_expect(is_equal_approx(room._chair.rotation.y,initial_chair),"Cinematic chair state leaked.")
+	_expect(is_zero_approx(room._bolt.rotation.z),"Cinematic bolt state leaked.")
 	var actor = room.replacement
 	_expect(not actor.visible,"The relief dispatcher is visible in ordinary play.")
 	room.sync({"double":true,"double_time":0.})

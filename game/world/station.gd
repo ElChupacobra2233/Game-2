@@ -21,6 +21,8 @@ var _campaign := false
 var _clock_hands: Array[Node3D] = []
 var _footprints: Node3D
 var _chair: Node3D
+var _chair_direction := deg_to_rad(-134.)
+var _bolt: Node3D
 var _drawer: Node3D
 var _trip: Node3D
 var _toggle: Node3D
@@ -61,7 +63,7 @@ func _ready() -> void:
 	_basin()
 	_seat()
 	_trail()
-	for unit in [_drawer,_chair,_footprints,_sealed]:
+	for unit in [_drawer,_chair,_footprints,_sealed,_bolt]:
 		_batch_unit(unit)
 	_batch_static()
 	replacement.name = "Relief"
@@ -90,9 +92,12 @@ func sync(state: Dictionary) -> void:
 	# The swivel chair only changes direction when it has left the player's field of view.
 	var camera := get_viewport().get_camera_3d()
 	if _fear < 3:
-		_chair.rotation.y = deg_to_rad(-134.)
+		_chair_direction = deg_to_rad(-134.)
 	elif not _initialized or not camera or not camera.is_position_in_frustum(_chair.global_position + Vector3.UP*.27):
-		_chair.rotation.y = deg_to_rad(47.)
+		_chair_direction = deg_to_rad(47.)
+	# Cinematic cues are sampled, never integrated into world state.
+	_chair.rotation.y = state.get("chair_yaw",_chair_direction)
+	_bolt.rotation.z = state.get("bolt_turn",0.)
 	if not _initialized:
 		_trip.rotation.x = -.56 if _line else .56
 		_toggle.rotation.x = -.42 if _work else .42
@@ -534,7 +539,9 @@ func _entry() -> void:
 	_b(front,Vector3(.232,2.015,.087),Vector3(.335,.101,.091),"iron")
 	_b(front,Vector3(.309,2.089,.129),Vector3(.312,.028,.042),"steel").rotation.z=.145
 	_c(front,Vector3(-.386,1.206,.075),.052,.063,"steel",true)
-	_b(front,Vector3(-.386,1.206,.125),Vector3(.078,.027,.055),"brass")
+	_bolt = _at(front,Vector3(-.386,1.206,.133),0,true)
+	_b(_bolt,Vector3.ZERO,Vector3(.078,.027,.055),"brass")
+	_b(_bolt,Vector3(0,0,.028),Vector3(.057,.006,.004),"iron")
 	_c(front,Vector3(0,1.54,.065),.046,.051,"seal",true)
 	_c(front,Vector3(0,1.54,.089),.039,.024,"brass",true)
 	_c(front,Vector3(0,1.54,.106),.028,.018,"iron",true)
