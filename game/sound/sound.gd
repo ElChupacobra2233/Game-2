@@ -80,6 +80,7 @@ var _recall_at := 0.
 var _recall_here := false
 var _recall_players: Array = []
 var _ringer: AudioStreamPlayer3D
+var _rumble: AudioStreamPlayer3D
 var _patrol: AudioStreamPlayer3D
 var _patrol_age := -1.0
 var _dialtone := AudioStreamPlayer.new()
@@ -359,6 +360,7 @@ func reset_timeline() -> void:
 			player.queue_free()
 	_dialtone.stop()
 	_ringer = null
+	_rumble = null
 	_ring = ""
 	_pass_car(-1.0, Vector3.ZERO)
 	_score.reset()
@@ -590,11 +592,24 @@ func _memory_tick(delta: float) -> void:
 			var place := "At the desk" if _recall_here else "Beyond the door"
 			sound_caption.emit("[ %s, %s. ]" % [place, MEMORY_NAMES[entry.id]])
 
+func _speaking() -> bool:
+	# Bridge the short gaps between consecutive recordings on one circuit.
+	return _speech.playing or _carrier > 0. or _spooling > 0.
+
 func thunder_at(origin: Vector3) -> void:
-	if _stopped or _muted or _brief_quiet or _silence > 0.:
+	if _stopped or _muted or _brief_quiet or _silence > 0. or memory_playing() or _speech == _local:
 		return
-	var gain := .32 if _speech.playing else .69
-	_shot(_take("thunder",3), gain, origin, 13., _rng.randf_range(.954,1.045), "weather")
+	var gain := .17 if _speaking() else .69
+	_rumble = _shot(_take("thunder",3), gain, origin, 13., _rng.randf_range(.954,1.045), "weather")
+
+func _soften_thunder(delta: float, quiet: bool, speaking: bool) -> void:
+	# The sound can have started several seconds before a call. Pull the tail
+	# down smoothly and let it die there, even if the player skips the line.
+	if not is_instance_valid(_rumble) or not _rumble.playing:
+		return
+	var gain := .045 if quiet else (.17 if speaking else .69)
+	if _rumble.volume_linear > gain:
+		_rumble.volume_linear = lerpf(_rumble.volume_linear, gain, 1. - exp(-delta/.047))
 
 func _take(id: String, count: int, first := 0) -> String:
 	var last := int(_variant.get(id, 0))
@@ -805,9 +820,12 @@ func _process(delta: float) -> void:
 		_memory_tick(delta)
 	_silence = maxf(0.0, _silence - delta)
 	var silent := _muted or _silence > 0
-	var target := 0.0 if silent else (0.55 if _speech.playing else 1.0)
+	var speaking := _speaking()
+	var target := 0.0 if silent else (0.55 if speaking else 1.0)
 	var recalling := memory_playing()
-	if _brief_quiet or _speech == _local or recalling:
+	var quiet: bool = _brief_quiet or _speech == _local or recalling
+	_soften_thunder(delta, quiet or silent, speaking)
+	if quiet:
 		target = minf(.36, target)
 	var duration := 0.055 if target < _duck else 0.68
 	if absf(_duck - target) > 0.0001:
@@ -839,7 +857,7 @@ func _process(delta: float) -> void:
 	_mix("reel", 0.21 if _spooling > 0 else 0.0, delta)
 	_mix("line", 0.11 if _receiver != "" or _carrier > 0 else 0.0, delta)
 	_mix("undertow", minf(_horror, 5) * 0.012 if _score.chapter == 0 and not _brief_quiet else 0.0, delta)
-	var busy: bool = _speech.playing or _ring != "" or (_receiver != "" and _score.ending == "")
+	var busy: bool = speaking or _ring != "" or (_receiver != "" and _score.ending == "")
 	_score.tick(delta, silent or busy or _brief_quiet or recalling or (_held and _score.ending == ""))
 	_ring_interval -= delta
 	if _ring != "" and _ring_interval <= 0:
