@@ -1454,7 +1454,7 @@ func act(id: String) -> void:
                             _answer(entry)
                             break
                 else:
-                    _clip("exchange")
+                    _idle_return()
             "beige":
                 if ringing == "beige":
                     state.contact = state.incoming.number

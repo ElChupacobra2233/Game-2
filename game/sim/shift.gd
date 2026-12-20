@@ -908,7 +908,20 @@ func _operator() -> void:
         if _mark(take):
             _clip(take)
             return
+    _mark("idle_exchange")
     _clip("exchange")
+
+func _idle_return() -> void:
+    # Leave Chapter 2’s open receiver free for the parked-car encounter,
+    # including lifts just before an officer's return or the Grange stamp.
+    # The old desk may answer once between calls. Listening deliberately
+    # through 0009 or the spare frequency remains available afterwards.
+    var quiet: bool = time >= RELAY and state.get("chapter",1)!=2 and not state.records.has("self")
+    if quiet and ringing=="" and _ready_to_wait() and _next_incident()-time>WINDOW_LEAD:
+        if absf(state.relay_eta-time)>15. and _mark("idle_exchange"):
+            _clip("exchange")
+            return
+    effect.emit("static")
 
 func _check_fire() -> void:
     state.seen["tess_checked"] = time
@@ -1059,10 +1072,8 @@ func act(id: String) -> void:
                         if _active(entry) and not state.read.has(entry):
                             _answer(entry)
                             break
-                elif time >= RELAY:
-                    _clip("exchange")
                 else:
-                    effect.emit("static")
+                    _idle_return()
             "beige":
                 if ringing == "beige":
                     _dial("6211")

@@ -150,6 +150,26 @@ func _second() -> void:
     echo.record(s,"lamp")
     verify(echo.data.recent.is_empty() and echo.frame(s,true).is_empty(),"no campaign sounds in standalone")
 
+func _open_receiver() -> void:
+    fresh("call")
+    run([1320,"red","hangup","radio:154.3","fire_run",1890,"red","hangup",1920])
+    voices.clear()
+    run(["red","hangup"])
+    verify(voices.is_empty(),"the unanswered rescue needs the line")
+    run(["photo","approach:orchard","radio:155.7","relay_police",1990])
+    voices.clear()
+    run(["red","hangup"])
+    verify(voices.size()==3 and voices[0][0]=="exchange_0","the other desk answers once")
+    s.restore(bytes_to_var(var_to_bytes(s.dump())))
+    voices.clear()
+    run(["red","hangup",2000,"red","hangup"])
+    verify(voices.is_empty(),"quiet returns across a save")
+    run(["dial:0009","operator"])
+    verify(voices.size()>0 and voices.back()[1]=="Operator","0009 still reaches the other desk")
+    voices.clear()
+    run(["hangup","radio:150.9","operator"])
+    verify(not voices.is_empty() and voices.back()[1]=="Operator","VHF still reaches the other desk")
+
 func _endings() -> void:
     var reports := {}
     for route in ["call","wrong"]:
@@ -180,6 +200,7 @@ func _initialize() -> void:
     _display()
     _first()
     _second()
+    _open_receiver()
     _endings()
     print("Window eligibility • %d checks • %d failures" % [checked, errors])
     quit(int(errors>0))
