@@ -159,17 +159,42 @@ func latest_forecast() -> Dictionary:
             id = key
     if id=="":
         return {}
-    var takes: Array = state.originals.get(id,[])
     return {"id":id, "label":_label(id), "at":stamp-LEAD, "stamp":stamp,
         "time":_clock(stamp,true), "answered":state.read.has(id),
-        "changed":not takes.is_empty() and state.records[id]!=takes[0]}
+        "changed":is_revised(id)}
+
+func is_revised(id: String) -> bool:
+    # The breaker and patch cords can bring the original back. The number
+    # of archived takes records history, not which one is playing now.
+    var versions: Array = state.originals.get(id,[])
+    return not versions.is_empty() and state.records.get(id,versions[0]) != versions[0]
+
+func finish_take(cue: String) -> void:
+    # Called by the dialogue queue on completion or an explicit caption
+    # skip, never on selection or hang-up. A second call can be queued
+    # while this one plays, so use the delivered cue rather than state.voice.
+    var take := cue.left(cue.rfind("_"))
+    var lines: Array = _clips.get(take,[])
+    if lines.is_empty() or cue != "%s_%d" % [take,lines.size()-1]:
+        return
+    for id in state.originals:
+        var versions: Array = state.originals[id]
+        if take not in versions:
+            continue
+        var prefix := "listened:%s:" % id
+        if _mark(prefix+take):
+            for other in versions:
+                if other != take and _seen(prefix+other):
+                    _mark("compared:"+id)
+                    break
+        return
 
 func revised_end(key:String) -> String:
     # A voluntary listen is complete only at the last caption of the
     # selected revision. A preserved copy or another clip ends the request.
     var versions:Array=state.originals.get(key,[])
     var take:String=state.records.get(key,"")
-    if versions.size()<2 or take==versions[0] or take!=state.voice or take not in versions:
+    if not is_revised(key) or take!=state.voice or take not in versions:
         return ""
     var lines:Array=_clips.get(take,[])
     return "%s_%d" % [take,lines.size()-1] if not lines.is_empty() else ""
@@ -390,7 +415,7 @@ func _rewrite() -> void:
         if not fresh in state.originals[id]:
             state.originals[id].append(fresh)
         state.changed += 1
-        var change := "%s tape changed. Compare on CRT." % NAMES[id]
+        var change := "%s tape changed. Compare on CRT." % NAMES[id] if is_revised(id) else "%s   /   original tape back on line." % NAMES[id]
         _log(change)
         alert.emit(change)
         effect.emit("beep")
@@ -752,7 +777,7 @@ func _objective() -> String:
         if not _seen("relay_feed"):
             return "Hall breaker off. Check the Exchange tape or call Fire 2 on 154.3."
         return "Keep the breaker off until 00:27:30. Check the CRT."
-    if state.changed > 0 and not _seen("compare"):
+    if not _seen("compare") and state.records.keys().any(is_revised):
         return "The tape has changed. Compare it at the CRT."
     if time >= MEDIC and not _seen("archive"):
         return "Check the cabinet for old dispatch records."
@@ -810,14 +835,16 @@ func _screen() -> String:
         rows.append("NIGHT DESK   /   KIT")
         rows.append("LOG FILED" if state.warmup else "ROOM COUNT PENDING")
     else:
+        var changed := false
         for id in state.records:
-            var mark := "*" if state.records[id] != state.originals[id][0] else " "
+            var mark := "*" if is_revised(id) else " "
+            changed = changed or mark=="*"
             if id == "bus" and state.records.size() == 1:
                 rows.append(mark + "BUS 7  /  RECORD 01")
                 rows.append("RCD %s  STAMP %s" % [_clock(BUS,true),_clock(BUS+LEAD,true)])
             else:
                 rows.append("%s%s  %s" % [mark, _clock(WHEN[id] + LEAD, true), NAMES[id]])
-        rows.append("* TAPE HAS CHANGED" if state.changed > 0 else "RED / INCOMING LOG")
+        rows.append("* TAPE HAS CHANGED" if changed else "RED / INCOMING LOG")
         if _clinic_available():
             if _ridge_available():
                 rows.append("RIDGE    3103 BY 00:13")
@@ -945,7 +972,7 @@ func _crt_options() -> Dictionary:
     for id in ordered:
         var prefix := "%s  %s" % [_clock(WHEN[id] + LEAD, true), NAMES[id]]
         var versions: Array = state.originals[id]
-        menu["replay:" + id] = prefix + ("  • REVISED" if versions.size() > 1 else "  • PLAY")
+        menu["replay:" + id] = prefix + ("  • REVISED" if is_revised(id) else "  • PLAY")
         for i in versions.size():
             if versions[i] != state.records[id]:
                 menu["earlier:%s:%d" % [id, i]] = prefix + "  /  COPY %d" % [i + 1]

@@ -35,6 +35,14 @@ func dial(num:String) -> void:
 	button("digit|CALL")
 	verify(game.items.number==num and game.modal=="call","Dial "+num)
 
+func read_captions() -> void:
+	for i in 20:
+		if not game.dialogue.busy(): break
+		game.dialogue.tick(.2)
+		game.dialogue.skip()
+	verify(not game.dialogue.busy(),"All sentences delivered")
+	game.profile.observe(game.shift,game.items)
+
 func run() -> void:
 	game = preload("res://main.tscn").instantiate()
 	game.record.directory = "user://qa-integration-"+str(OS.get_process_id())
@@ -134,8 +142,22 @@ func run() -> void:
 	game.use("crt")
 	button("act|earlier:bus:0")
 	verify(game.dialogue.queue.front().id=="bus_river_0","Hear original")
+	game.prefs.master=0.
+	game.prefs.subtitles=true
+	game.prefs.caption_size=34
+	game._apply()
+	game.dialogue.tick(.2)
+	game.dialogue.skip()
 	button("act|replay:bus")
 	verify(game.dialogue.queue.front().id=="bus_saved_0","Hear revised")
+	read_captions()
+	verify(not game.profile.earned.has("OVERDUB"),"An interrupted original and one complete revision are insufficient")
+	button("act|earlier:bus:0")
+	game.dialogue.tick(.2)
+	verify(game._save("manual"),"Save during muted tape comparison")
+	game._load_slot("manual")
+	read_captions()
+	verify(game.profile.earned.has("OVERDUB"),"Read both takes using captions across a reload")
 	button("act|advance")
 	verify(game.shift.ringing=="red","Medic call")
 	game.use("red")

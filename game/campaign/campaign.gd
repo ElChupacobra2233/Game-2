@@ -469,6 +469,7 @@ func _heard_message(clip: String) -> void:
 func _reevaluate(quiet:=false) -> void:
     _update_camp_approach()
     var notices := PackedStringArray()
+    var restored := PackedStringArray()
     for id in state.active:
         var now := _future(id)
         if now == state.records[id]:
@@ -478,13 +479,18 @@ func _reevaluate(quiet:=false) -> void:
             state.originals[id].append(now)
         state.changed += 1
         state.page = 0
-        _log(_label(id) + "   /   red tape revised")
+        var revised := is_revised(id)
+        _log(_label(id) + ("   /   red tape revised" if revised else "   /   original tape back on line"))
         # Leave Ruth's readback and the visitor alone. If admitting the
         # visitor also puts Pat in danger, that separate warning still rings.
         if id!="self":
-            notices.append(_label(id))
-    if not quiet and not notices.is_empty():
-        alert.emit("Tape revised   /   " + ", ".join(notices))
+            if revised: notices.append(_label(id))
+            else: restored.append(_label(id))
+    if not quiet and not (notices.is_empty() and restored.is_empty()):
+        var updates := PackedStringArray()
+        if not notices.is_empty(): updates.append("Tape revised   /   " + ", ".join(notices))
+        if not restored.is_empty(): updates.append("Original tape   /   " + ", ".join(restored))
+        alert.emit(" • ".join(updates))
         effect.emit("beep")
 
 func _retire_fallback() -> void:
@@ -1037,7 +1043,7 @@ func _watch_note(id: String) -> String:
         if time<job.eta:
             return "%s • response due %s. Hold settings through %s." % [name,_clock(job.eta,true),stamp]
         return "%s • response logged. Report due at %s." % [name,stamp]
-    if state.originals[id].size()==1:
+    if not is_revised(id):
         return "%s • already covered. Hold settings through %s." % [name,stamp]
     if _seen("compare:"+id):
         return "%s • hold settings through %s or wait at the CRT." % [name,stamp]
@@ -1052,14 +1058,17 @@ func _screen() -> String:
     rows.append("TOWER %s    RIVER %.1f m" % ["ON " if _flag("beacon_upper") else "OFF", state.water])
     rows.append("--------------------------")
     for id in state.active:
-        var mark := "*" if state.records[id] != state.originals[id][0] else " "
+        var mark := "*" if is_revised(id) else " "
         var status := ""
         if Guidance.closed(self,id) != "":
             status = "  OPEN" if id=="self" else "  LATE"
         rows.append("%s%s  %s%s" % [mark, _clock(_deadline(id), true), _label(id),status])
     if state.active.is_empty():
         rows.append("ON WATCH")
-    rows.append("RED / %02d   COPIES / %02d" % [state.records.size(), state.changed])
+    var copies := 0
+    for versions in state.originals.values():
+        copies += versions.size()-1
+    rows.append("RED / %02d   COPIES / %02d" % [state.records.size(), copies])
     rows.append("BOARD %s / %s" % [state.original_board.left(4).to_upper(), "AC" if power else "BATTERY"])
     var prompt := _quiet_contact()
     if "last" in state.active and state.read.has("last") and rows.size()<9:
@@ -1151,8 +1160,7 @@ func _crt_options() -> Dictionary:
     for id in ordered.slice(page * 4, page * 4 + 4):
         var caption := "%s  %s" % [_clock(_deadline(id), true), _label(id)]
         var takes: Array = state.originals[id]
-        var revised: bool = takes.size() > 1 and state.records[id] != takes[0]
-        menu["replay:" + id] = caption + (" • REVISED" if revised else " • PLAY")
+        menu["replay:" + id] = caption + (" • REVISED" if is_revised(id) else " • PLAY")
         for i in takes.size():
             if takes[i] != state.records[id]:
                 menu["earlier:%s:%d" % [id,i]] = caption + " / COPY %d" % [i+1]

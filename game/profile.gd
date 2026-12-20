@@ -77,7 +77,13 @@ func unlock(id:String) -> void:
 func observe(shift,items:Dictionary) -> void:
 	var state:Dictionary = shift.state
 	if state.warmup: unlock("ON_DUTY")
-	if state.changed>0 and state.seen.has("compare"): unlock("OVERDUB")
+	# Older saves use "compare" for opening one tape on the CRT. Keep
+	# that navigation history independent of the two-take discovery.
+	if not earned.has("OVERDUB"):
+		for id in state.originals:
+			if state.seen.has("compared:"+id):
+				unlock("OVERDUB")
+				break
 	if state.seen.has("intercepted"): unlock("PINPOINT")
 	if state.medic_route=="catwalk" and state.seen.has("oxygen"): unlock("CATWALK")
 	if state.medic_route=="clinic" and state.seen.has("oxygen"): unlock("NO_VACANCY")

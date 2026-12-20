@@ -170,6 +170,10 @@ func _overlap_forecasts() -> void:
     verify(s.state.records.camp=="c2_camp_south" and not s._flag("camp_wet"),"SOUTH reaches tape before road closes")
     s.act("telemetry:1")
     verify(s.state.records.camp==dry,"Fir Bend forecast can return to original")
+    verify(not s.latest_forecast().changed and "PLAY" in s.options("crt")["replay:camp"],
+        "the restored original agrees on both displays")
+    verify("earlier:camp:1" in s.options("crt") and "REVISED" not in s.options("crt")["replay:camp"],
+        "the other version remains available as a copy")
     s.act("telemetry:3")
     _same("reversible south flood")
     var count:int=s.state.changed
