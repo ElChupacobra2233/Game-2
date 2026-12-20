@@ -51,6 +51,20 @@ func _ready() -> void:
 			_materials[key] = mat
 			part.set_surface_override_material(i,mat)
 
+func fit(casting: float) -> void:
+	# The fingers wrap further around the smaller beige set. Keep the
+	# operator's hand, cuff and wrist the same physical size for both.
+	for key in ["Palm","Nail"]:
+		_materials[key].set_shader_parameter("casting",casting)
+
+func reset() -> void:
+	_phase = .0
+	_stress = .0
+	_pressure = .0
+	_air = 1.
+	offset = Vector3.ZERO
+	tilt = .0
+
 func illuminate(lamp: bool, overhead: bool) -> void:
 	for key in _materials:
 		var material: ShaderMaterial = _materials[key]
@@ -96,35 +110,71 @@ func _set_cuff(orientation: Basis) -> void:
 	for key in ["Palm","Nail"]:
 		_materials[key].set_shader_parameter("hem",orientation)
 
+func _roll(phone: Dictionary) -> float:
+	# The right hand turns inward to take the weight. The left leaves
+	# its index clear to pull the telephone away for a call back.
+	var side: float = phone.side
+	var hold := HOLD_ROLL.x if side>0. else HOLD_ROLL.y
+	return lerpf(-2.105 if side>0. else -1.09,hold-.067*_pressure,smoothstep(.045,.826,phone.lift))
+
+static func _pose(phone: Dictionary, receiver: Transform3D, roll: float) -> Transform3D:
+	var target := receiver*Transform3D(phone.axis,Vector3(0,.024,0))
+	# With the speaker by the index finger, the plug trails below
+	# both hands. Only the right hand approaches over the bridge.
+	if phone.side>0.: target.basis*=Basis(Vector3.UP,PI)
+	target.basis = target.basis.orthonormalized()*Basis(Vector3.RIGHT,roll)
+	return target
+
+static func _over_table(point: Vector3) -> float:
+	return (1.-smoothstep(.579,.795,absf(point.z)))*(1.-smoothstep(1.38,1.56,absf(point.x)))
+
+static func _support(pose: Transform3D, side: float) -> float:
+	var wrist := pose*(WRIST*Vector3(side,1.,1.))
+	return maxf(.0,.871-wrist.y)*_over_table(wrist)
+
+func clear_by(phone: Dictionary, receiver: Transform3D) -> float:
+	# A downward glance can put the elbow-side fold below the desk
+	# while the plug still clears it. Lift hand and receiver together.
+	return _support(_pose(phone,receiver,_roll(phone)),phone.side)
+
 func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 	var contact: float = phone.reach
 	visible = contact>0. and camera!=null
 	if not visible:
 		return
 	var side: float = phone.side
-	var target: Transform3D = phone.handset.global_transform*Transform3D(phone.axis,Vector3(0,.024,0))
-	# The right hand turns inward to take the weight. The left leaves
-	# its index clear to pull the telephone away for a call back.
-	var hold := HOLD_ROLL.x if side>0. else HOLD_ROLL.y
-	# With the speaker by the index finger, the plug trails below
-	# both hands. Only the right hand approaches over the bridge.
-	if side>0.: target.basis*=Basis(Vector3.UP,PI)
-	var roll := lerpf(-2.105 if side>0. else -1.09,hold-.067*_pressure,smoothstep(.045,.826,phone.lift))
-	target.basis = target.basis.orthonormalized()*Basis(Vector3.RIGHT,roll)
+	var roll := _roll(phone)
+	var target := _pose(phone,phone.handset.global_transform,roll)
 	var screen := get_viewport().get_visible_rect().size
 	if contact<1.:
 		var approach := smoothstep(0.,1.,contact)
 		var start := camera.project_position(screen*Vector2(.5+side*.38,1.28),.437)
+		# In the keypad lens the bottom of the screen can be below the
+		# worktop. Start closer along an off-screen ray, above the keys.
+		if absf(start.z)<.98 and absf(start.x)<1.52 and start.y<.88:
+			var from := camera.global_position
+			var height := lerpf(.932,.867,smoothstep(.19,.53,absf(start.z)))
+			var near := camera.project_position(screen*Vector2(.5+side*.76,1.65),.437)
+			var t := clampf((from.y-height)/maxf(.001,from.y-near.y),.26,1.)
+			var support := (1.-smoothstep(.66,.98,absf(start.z)))*(1.-smoothstep(.81,.88,start.y))
+			start = start.lerp(from.lerp(near,t),support*(1.-smoothstep(1.37,1.52,absf(start.x))))
 		target.origin = start.lerp(target.origin,approach)+Vector3.UP*.063*sin(PI*approach)
-		target.origin.y += coffee.clear_by(target.origin,.137)
 		target.basis = Basis(camera.global_basis.z,-.29*side*(1.-approach))*target.basis
+		target.origin.y += _support(target,side)
+		target.origin.y += coffee.clear_by(target.origin,.137)
 	global_transform = target
 	_rig.scale = Vector3(side,1.,1.)
 	var joint := _sleeve.global_position
 	# Aim the proximal cuff toward the floor before the elbow takes over.
 	var rest_axis := Basis(Vector3.UP,.419)
 	var down := _rig.global_basis.inverse()*camera.global_basis*Vector3(.24*side,-.76,.20).normalized()
-	var elbow := camera.to_global(Vector3(.285*side,minf(-.53,camera.to_local(joint).y-.14),.12))
+	# While reaching across the desk, support the forearm above its front
+	# edge. Let the elbow drop close to the ribs as the hand comes back.
+	var supported := _over_table(joint)*(1.-smoothstep(.92,1.15,joint.y))
+	var returning := smoothstep(.18,.84,phone.lift)*(1.-supported)
+	var low := lerpf(-.229,-.53,returning)
+	var below := camera.to_local(joint).y-lerpf(.075,.14,returning)
+	var elbow := camera.to_global(Vector3(.285*side,minf(low,below),.12))
 	var desired := (_rig.global_basis.inverse()*(elbow-joint)).normalized()
 	var tangent := rest_axis.z.lerp(down,.52).normalized()
 	# Avoid folding the cuff back on itself if the operator turns during a release.
@@ -132,7 +182,8 @@ func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 	_set_cuff(Basis(Quaternion(rest_axis.z,tangent))*rest_axis)
 	var axis := _sleeve.global_basis.inverse()*(elbow-joint)-Vector3.BACK*.062
 	var dir := axis.normalized()
-	var curve := _sleeve.global_basis.inverse()*camera.global_basis*Vector3(.012*side,lerpf(-.135,-.034,phone.lift),.046)
+	var sag := camera.global_basis*Vector3(.012*side,lerpf(-.024,-.034,returning),.046)
+	var curve := _sleeve.global_basis.inverse()*(sag + Vector3.UP*.026*supported)
 	for key in ["Palm","Nail"]:
 		_materials[key].set_shader_parameter("looseness",1.-smoothstep(.64,1.,contact))
 		_materials[key].set_shader_parameter("pressure",_pressure)

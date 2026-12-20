@@ -43,7 +43,9 @@ The lamp and microphone come from `game/fixtures`. `game/duty` supplies the stai
 
 The modelling axes are metres, +Y up and +Z facing the operator. The hand authoring field uses millimetres internally. Both receiver leads use a six-row, lossless path texture for the moving rubber and its soft desk contact. The resting meshes use the original spline directly. Keep the data texture uncompressed and out of sRGB conversion. Preserve node and material names when changing a mesh. The runtime uses names to bind animated components, and the two reflected grips use the same right-hand source. Changing the receiver spine also requires updating the contact mould in `grip.py`, plug offset and wrist pose.
 
-The red cord has 48 turns and the beige cord has 44. The red cord enters the front left boot at (-.1045, .0145, .142). Keep that socket aligned with `receiver_lead.gd`. Each turn has 16 cross sections. The raised cord redistributes these along a 288-segment estimate of the supported path. A monotone cubic inverse with 96 intervals maps turn progress to a point along the guide. The first 11% stays at the jack, so its measured length can be reused until the cup or bus moves. `winding_test.gd` verifies that starting the integration at the jack gives identical turns. The physical cable and soft contact share the exact guide in `lead_curve.gdshaderinc`. Rebuild `lead_paths.png` and `polish.png` with `telephone.py` before running `props.py`. If the base dimensions change, update `_phone_hit` and the footprint used by `tools/duty/mill.py` to generate `grain.png`. Keep moving cords out of the baked oak shadows.
+The red handset has 188 mm between ear cap centres. The beige handset is a uniformly smaller casting with 147.58 mm between centres. Its cabinet has a different vertical scale, compensated at the socket by `desk.gd`. Keep the same dimensions on the hook, during the lift and at the ear. `grip.gdshader` wraps one hand size around either mould. `receiver_fit.gd` checks the sockets and the pickup click at 24, 40, 60 and 120 Hz. Its sampled sleeve clearance follows the vertex bend in `pencil/writing.gdshader`, including the cuff and the lowest fold.
+
+The red cord has 48 turns and the beige cord has 44. The red cord enters the front left boot at (-.1045, .0145, .142). Keep that socket aligned with `receiver_lead.gd`. Each turn has 16 cross sections. The raised cord redistributes these along a 288-segment estimate of the supported path. A monotone cubic inverse with 96 intervals maps turn progress to a point along the guide. The first 11% stays at the jack. Once the flex has cleared the keyplate, the solver can retain more of the stationary turns up to the first movement. A change to the cup, bus or retained span invalidates that measurement. `winding_test.gd` verifies that starting the integration at the jack gives identical turns. The physical cable and soft contact share the exact guide in `lead_curve.gdshaderinc`. Rebuild `lead_paths.png` and `polish.png` with `telephone.py` before running `props.py`. If the base dimensions change, update `_phone_hit` and the footprint used by `tools/duty/mill.py` to generate `grain.png`. Keep moving cords out of the baked oak shadows.
 
 The folded route sheet supports the active cable. After edits to its mesh or placement, run `godot --headless --path game -s ../tools/desk/folds.gd` and import the changed texture. Its red and green channels carry a 16-bit rolling clearance and blue follows the sheet for soft shadows. Leave the data texture lossless. The movable diecast bus uses `desk_bus` in both the room and CAM 03. Check reproducibility with `godot --headless --path game -s ../tools/desk/folds.gd -- --check`.
 
@@ -59,7 +61,7 @@ python tools/desk/test_grip.py
 python tools/desk/test_writer.py
 python tools/desk/test_telephone.py
 python tools/desk/test_finishes.py
-for script in test bell_test kit_test hand_test writing_test knock_test cup_test winding_test fold_test turning pad_test dial_test echo_test vhf_test telemetry_test dub_test
+for script in test bell_test kit_test hand_test receiver_fit writing_test knock_test cup_test winding_test fold_test turning pad_test dial_test echo_test vhf_test telemetry_test dub_test
 do
   godot --headless --path game --script "../tools/desk/$script.gd" || exit 1
 done
@@ -70,6 +72,8 @@ godot --headless --path game --fixed-fps 60 --script ../tools/desk/drawer_test.g
 ```
 
 The movement fixture sends keyboard and stick events to the dispatcher on a bare floor at 60 Hz. It measures the eye when a player starts to sit from the side and then walks away, reverses direction, crouches or turns. It also checks slow diagonal aim just outside the configured dead zone. Follow it with `tools/qa/seat.gd` and `tools/station/seat_camera.gd` in the furnished office.
+
+Loading a shift rebuilds the receiver, its lead and the operator’s hand at the saved line. A return to title closes both hook switches immediately. The drawer uses the same change of director memory to reset its position.
 
 The top steel drawer has 283 mm of travel. The handle and sides move as one collider. When the operator stands close, the travel limit follows the capsule around the near corner. Leave the handle slightly forward of the work surface even with the tray closed, so a ray can reach it from above. `drawer_test.gd` checks the side of the extended tray, interruption and knee clearance.
 

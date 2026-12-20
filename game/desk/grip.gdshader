@@ -9,6 +9,7 @@ uniform sampler2D dermis : filter_linear_mipmap,repeat_enable;
 uniform bool lamp = false;
 uniform bool ceiling = false;
 uniform float roll = -2.793;
+uniform float casting = 1.;
 uniform int part = 0;
 uniform float looseness = 0.;
 uniform float pressure = 0.;
@@ -74,17 +75,18 @@ void vertex() {
 		float angle = sin(roll);
 		float cosine = cos(roll);
 		vec3 grip = rotate_about(VERTEX,vec3(1.,0.,0.),angle,cosine);
-		float taper = smoothstep(.018,.091,abs(grip.x));
-		float arch = -.030*pow(abs(grip.x)/.116,2.)-.012*taper*taper;
-		vec2 radius = vec2(.016+.0041*taper,.022+.009*taper);
+		float from_center = abs(grip.x)/casting;
+		float taper = smoothstep(.018,.091,from_center);
+		float arch = (-.030*pow(from_center/.116,2.)-.012*taper*taper)*casting;
+		vec2 radius = vec2(.016+.0041*taper,.022+.009*taper)*casting;
 		vec2 delta = grip.yz-vec2(arch,.0);
 		vec2 profile = pow(abs(delta/radius),vec2(3.1));
 		float depth = pow(max(profile.x+profile.y,.001),1./3.1);
-		float tight = (1.-smoothstep(.047,.065,abs(grip.x))) *
-			(1.-smoothstep(1.003,1.49,depth))*(1.-smoothstep(.0,.34,looseness));
+		float tight = (1.-smoothstep(.047,.065,from_center)) *
+			(1.-smoothstep(1.003,1.49,depth*casting))*(1.-smoothstep(.0,.34,looseness));
 		// The bent pads lose reflected oak and overhead fill along the
 		// cradle. Preserve the edge of each nail facing the desk lamp.
-		contact = tight*(1.-smoothstep(1.01,1.53,depth));
+		contact = tight*(1.-smoothstep(1.01,1.53,depth*casting));
 		grip.yz += delta*(1.001/depth-1.)*tight;
 		VERTEX = rotate_about(grip,vec3(1.,0.,0.),-angle,cosine);
 	}

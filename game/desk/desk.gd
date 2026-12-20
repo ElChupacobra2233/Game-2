@@ -17,6 +17,8 @@ const WEAR := preload("res://desk/bakelite.png")
 const Display := preload("res://desk/terminal.gd")
 const ReceiverLead := preload("res://desk/receiver_lead.gd")
 const RADIO_FACE := Vector3(-.047982,0.,.998848)
+const IVORY_CASE := Vector3(.785,.85,.785)
+const REACH_SPEED := 6.2 # Grip closes at the pickup click, 161 ms after input.
 const DRAWER_SHUT := -.01
 const DRAWER_OPEN := .273
 const DRAWER_FRONT := .537
@@ -47,7 +49,7 @@ var _drawer: MeshInstance3D
 var _drawer_handle: StaticBody3D
 var _drawer_speed := .0
 var _drawer_limit := DRAWER_OPEN
-var _drawer_memory: Dictionary
+var _timeline: Dictionary
 var _vu: MeshInstance3D
 var _dial: MeshInstance3D
 var _reels: Array[MeshInstance3D] = []
@@ -263,7 +265,7 @@ func _collision() -> void:
 	_hit(Vector3(0,.38,0),Vector3(2.65,.76,1.05))
 	_hit(Vector3(-.526,.948,-.305),Vector3(.327,.376,.317),"crt",.59)
 	_hit(Vector3(-.393,.788,-.033),Vector3(.352,.061,.135),"crt",.304)
-	_phone_hit("beige",Vector3(-.686,.7605,-.078),.851,Vector3(.785,.85,.785))
+	_phone_hit("beige",Vector3(-.686,.7605,-.078),.851,IVORY_CASE)
 	_phone_hit("red",Vector3(.314,.7605,.349),-.632,Vector3.ONE)
 	_hit(Vector3(-.035,.819,-.318),Vector3(.393,.119,.328),"radio",-.048)
 	_hit(Vector3(-.038,.858,-.072),Vector3(.106,.205,.096),"radio")
@@ -282,7 +284,7 @@ func _set_tray(z: float) -> void:
 	_drawer.position.z = z
 	_drawer_handle.position.z = .5 + z
 
-func _drawer_sync(state: Dictionary) -> void:
+func _drawer_sync(state: Dictionary, restored: bool) -> void:
 	_open = state.get("drawer",false)
 	_drawer_limit = DRAWER_OPEN
 	var feet: Vector3 = state.get("operator_position",Vector3.INF)
@@ -292,9 +294,6 @@ func _drawer_sync(state: Dictionary) -> void:
 		# air so the moving handle cannot push the player away from the desk.
 		var front := feet.z - sqrt(KNEE_CLEARANCE*KNEE_CLEARANCE-gap*gap)
 		_drawer_limit = clampf(front-DRAWER_FRONT,DRAWER_SHUT,DRAWER_OPEN)
-	var restored := state.has("director_memory") and not is_same(state.director_memory,_drawer_memory)
-	if restored:
-		_drawer_memory = state.director_memory
 	if restored or not _initialized or _drawer.position.z>_drawer_limit+.00001:
 		_drawer_speed = 0.
 		_set_tray(_drawer_limit if _open else DRAWER_SHUT)
@@ -337,7 +336,7 @@ func _phone_hit(id: String, center: Vector3, yaw: float, size: Vector3) -> void:
 			footprint.append(pt*side)
 		# The origins of both ear caps are 94 mm from the centre.
 		for sign_z in [-1.,1.]:
-			var radial := side*Vector3(1.,1.,sign_z)
+			var radial := size.x*Vector3(sign_x,1.,sign_z)
 			for pt in [
 				Vector3(.02,.041,.019),Vector3(.048,.036,.023),
 				Vector3(.069,.029,.026),Vector3(.094,.018,.031),
@@ -364,9 +363,17 @@ func _phone(kind: String, side: float) -> void:
 	# shadows are enabled or not. An 8 mm coil aliases in the room map.
 	fixed_cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var cable_yaw := Basis(Vector3.UP,-.632 if side>0. else .851)
+	var plug := cable_yaw * Vector3(-.138,-.027,0.)
+	var hull: CollisionShape3D = _receiver_shapes[kind.to_lower()]
 	if side<0.:
-		body.scale = Vector3(.785,.85,.785)
+		body.scale = IVORY_CASE
 		fixed_cord.scale = body.scale
+		# Only the cabinet is deeper vertically. Compensate at the plug
+		# so the shorter receiver is rigid from the first frame onwards.
+		var socket := handset.transform * plug
+		handset.scale.y = body.scale.x/body.scale.y
+		handset.position = socket-handset.basis*plug
+		hull.position.y = body.scale.y*handset.position.y
 	var jack := body.position + body.basis * cable_yaw * ReceiverLead.head(side>0.)
 	var lead := ReceiverLead.new(jack,side,body.basis*cable_yaw)
 	add_child(lead)
@@ -381,9 +388,9 @@ func _phone(kind: String, side: float) -> void:
 	glow.light_color = Color("ff5f23" if side > 0. else "ffad38")
 	glow.visible = false
 	_phones[kind.to_lower()] = {
-		"hook":hook,"closed":hook.position,"body":body, "handset":handset, "hull":_receiver_shapes[kind.to_lower()], "side":side, "cord":fixed_cord,
+		"hook":hook,"closed":hook.position,"body":body, "handset":handset, "hull":hull, "side":side, "cord":fixed_cord,
 		"lead":lead, "rest":handset.transform, "home":body.position,
-		"axis":cable_yaw, "plug":cable_yaw * Vector3(-.138,-.027,0),
+		"axis":cable_yaw, "plug":plug, "casting":body.scale.x,
 		"seat":.0,"reach":.0,"arm":null,"clasp":.0,"lift":0.0, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
 	}
 
@@ -427,7 +434,11 @@ func sync(state: Dictionary) -> void:
 		_set_power()
 	_coffee.sync(float(state.get("time",0.)),state.get("context",{}).get("seen",{}),_afterimage,_power)
 	_spinning = _power and state.get("fan",true)
-	_drawer_sync(state)
+	# Director memory is replaced on a load or return to title. An ordinary
+	# clue updates the same dictionary and must not interrupt a gesture.
+	var restored := state.has("director_memory") and not is_same(state.director_memory,_timeline)
+	if restored: _timeline = state.director_memory
+	_drawer_sync(state,restored)
 	if _field_view and not state.get("field_view",false):
 		write(Vector3.ZERO,false,false)
 	_field_view = state.get("field_view",false)
@@ -444,9 +455,11 @@ func sync(state: Dictionary) -> void:
 	_dialer.connected(str(state.get("number","")) if _hand=="beige" else "")
 	_reduce_flashes = state.get("reduced_flashes",false)
 	var ring := str(state.get("ringing",""))
-	if _ring != ring:
+	if _ring != ring or restored:
 		_ring = ring
 		_bell_time = 0.
+	if restored:
+		_receivers(.0,true)
 	if _hand=="" and _ring=="" and _phones.beige.lift<=0. and _phones.beige.reach<=0.:
 		_dialer.echo(state.get("echo_digits",""),int(state.get("echo_press",-1)),_reduce_flashes)
 	else:
@@ -527,25 +540,43 @@ func _process(delta: float) -> void:
 		disk.emission_energy_multiplier = .69 if blink else 0.
 	_update_instruments(delta)
 	_dialer.tick_echo(delta)
+	_receivers(delta)
+
+func _receivers(delta: float, restored := false) -> void:
 	for key in _phones:
 		var phone: Dictionary = _phones[key]
 		var picked: bool = key==_hand
+		if restored:
+			# Rebuild the pose from the saved line. No release, pickup
+			# or spring rebound from the discarded shift belongs here.
+			phone.lift = 1. if picked else 0.
+			phone.reach = .0
+			phone.seat = .0
+			phone.skew = 1. if key=="beige" and not picked and _afterimage else 0.
+			phone.cord.visible = true
+			phone.lead.visible = false
+			phone.lead.on_hook()
+			if phone.arm!=null: phone.arm.reset()
 		if _hands and picked and phone.arm==null:
 			phone.arm = _grip_script.new()
 			add_child(phone.arm)
+			phone.arm.fit(phone.casting)
 			phone.arm.illuminate(_lamp,_overhead)
+		var reaching := 0.
 		if not _hands:
 			phone.reach = .0
 		elif picked:
 			if phone.lift>0.: phone.reach = 1.
-			phone.reach = move_toward(phone.reach,1.,delta*6.2)
+			# Only the time left after the fingers close can move the set.
+			reaching = minf(delta,(1.-phone.reach)/REACH_SPEED)
+			phone.reach = move_toward(phone.reach,1.,delta*REACH_SPEED)
 		elif phone.lift<=0.:
 			phone.reach = move_toward(phone.reach,.0,delta*6.6)
 		if _hands and phone.arm!=null:
 			var dialing: bool = _dialer.focused and key=="beige"
 			phone.arm.breathe(delta,phone.lift,0. if dialing else _sway,_danger,_quiet)
 		var lifting: bool = picked and (not _hands or phone.reach>=1.)
-		_animate_phone(phone, lifting, key==_ring,delta)
+		_animate_phone(phone,lifting,key==_ring,delta,reaching)
 		_plungers(phone)
 		if phone.arm!=null:
 			phone.arm.grip(phone,get_viewport().get_camera_3d(),_coffee)
@@ -649,7 +680,22 @@ static func _striker(red: bool, elapsed: float) -> float:
 			kick -= gain*.83*exp(-47.*b)*cos(138.*b)
 	return kick
 
-func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) -> void:
+static func _cant(p: Dictionary, turn: Basis) -> Transform3D:
+	# Rotate in physical space so the cabinet scale cannot shear the grip.
+	var rest: Transform3D = p.rest
+	var anchor: Vector3 = rest*p.plug
+	var cabinet: Basis = p.body.basis
+	rest.basis = cabinet.inverse()*turn*cabinet*rest.basis
+	rest.origin = anchor-rest.basis*p.plug
+	return rest
+
+static func _table_rise(point: Vector3, minimum: float) -> float:
+	# Fade the support past the edge. A hard cutoff here can jerk the
+	# mouthpiece up or down several centimetres during a head turn.
+	var top := 1.-smoothstep(.59,.79,absf(point.z))
+	return maxf(.0,minimum-point.y)*top*(1.-smoothstep(1.384,1.56,absf(point.x)))
+
+func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float, reaching := .0) -> void:
 	var buzz := false
 	var impulse := .0
 	if ringing:
@@ -686,8 +732,7 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 		rest = _raised_red(p,picked or (_hands and _hand=="red"))
 	if p.skew > 0.:
 		var ease := smoothstep(0.,1.,p.skew)
-		rest.basis = Basis(Vector3.UP,-.296*ease) * Basis(Vector3.BACK,.147*ease)
-		rest.origin += p.plug - rest.basis*p.plug
+		rest = _cant(p,Basis(Vector3.UP,-.296*ease) * Basis(Vector3.BACK,.147*ease))
 	p.seat = maxf(.0,p.seat-delta)
 	if not picked and p.lift<=.0 and p.skew<=.0 and (p.side<0. or _elevation<=.0):
 		var bounce := .0
@@ -699,21 +744,22 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 		if impulse!=.0 or bounce>.0:
 			var axis: Basis = p.axis
 			var cant := bounce+.0049*absf(impulse)
-			rest.basis = Basis(axis.z,cant)*Basis(Vector3.UP,.0044*impulse)
-			rest.origin += p.plug-rest.basis*p.plug
+			rest = _cant(p,Basis(axis.z,cant)*Basis(Vector3.UP,.0044*impulse))
 	var hull: CollisionShape3D = p.hull
 	var away: bool = picked or p.lift>0. or (p.side>0. and _elevation>0.)
+	var reissued := hull.disabled and not away
 	if hull.disabled!=away:
 		hull.disabled = away
 	if not picked and p.lift <= 0.:
-		if p.side<0. and p.handset.transform!=rest and impulse==.0 and p.seat<=.0:
+		if p.side<0. and (reissued or (p.handset.transform!=rest and impulse==.0 and p.seat<=.0)):
 			var axis: Basis = p.axis
-			hull.transform = Transform3D(axis.inverse()*rest.basis*axis,p.body.scale*(axis.inverse()*rest.origin))
+			var angle: Basis = axis.inverse()*p.body.basis*rest.basis*axis
+			hull.transform = Transform3D(angle.orthonormalized(),p.body.scale*(axis.inverse()*rest.origin))
 		if p.handset.transform != rest:
 			p.handset.transform = rest
 		return
 	var prior := smoothstep(.0,1.,p.lift)
-	p.lift = move_toward(p.lift, 1. if picked else 0., delta*2.47*(1.23 if _hands else 1.))
+	p.lift = move_toward(p.lift, 1. if picked else 0., (delta-reaching)*2.47*(1.23 if _hands else 1.))
 	var camera := get_viewport().get_camera_3d()
 	var handset: MeshInstance3D = p.handset
 	var up: bool = p.lift > 0. and camera != null
@@ -749,16 +795,7 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 	# of how the instrument is turned on the desk.
 	basis = basis*Basis(Vector3.UP,-p.side*.244)
 	if p.side>0.: basis = basis*Basis(Vector3.UP,PI)
-	basis = basis*(p.axis as Basis).inverse()
-	if _hands and not _dialer.focused and camera.global_position.y<1.31:
-		# In the low seated view, account for both the earpiece rim and jack.
-		for end in [-1.,1.]:
-			var cup: Vector3 = near_right+basis*(p.axis as Basis)*Vector3(.098*end,-.026,0.)
-			if absf(cup.z)<.59 and absf(cup.x)<1.384:
-				near_right.y += maxf(0.,.819-cup.y)
-		var tail: Vector3 = near_right+basis*p.plug
-		if absf(tail.z)<.59 and absf(tail.x)<1.384:
-			near_right.y += maxf(0.,.785-tail.y)
+	basis = (basis*(p.axis as Basis).inverse()).scaled(Vector3.ONE*p.casting)
 	var t := smoothstep(0.,1.,p.lift)
 	var move: Transform3D = p.body.global_transform * rest
 	# Clear the horns before carrying the mouth end across the set.
@@ -776,6 +813,15 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 		var end:=Transform3D(basis,near_right) if picked else move
 		move.basis=handset.global_transform.interpolate_with(end,clampf(fraction,.0,1.)).basis
 	move.origin.y += (.119 if _hands else .224)*sin(PI*t)
+	if move.origin.y<.98 and not _field_view:
+		# Both ear caps and the jack must clear the worktop even if the
+		# operator has disabled hands in accessibility settings.
+		var rise := _table_rise(move*p.plug,.785)
+		for sign_x in [-1.,1.]:
+			var cup: Vector3 = move*((p.axis as Basis)*Vector3(.098*sign_x,-.026,0.))
+			rise = maxf(rise,_table_rise(cup,.819))
+		if _hands and p.arm!=null: rise = maxf(rise,p.arm.clear_by(p,move))
+		move.origin.y += rise
 	# A crouched player can reach over the right end of the desk. Raise the
 	# receiver at the side of the mug instead of pushing the hand through it.
 	if move.origin.x>-.31 and move.origin.y<1.21:
