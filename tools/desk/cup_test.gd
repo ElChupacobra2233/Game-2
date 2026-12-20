@@ -54,7 +54,7 @@ func lead_position(t: float, base: Vector3, shift: Vector3, red: bool, plug: Vec
 	var f := clampf((1.-t)/.32,.0,1.)
 	var collar := outlet*(.078*f)
 	if red:
-		collar -= camera.global_basis.x*.064*f*f+Vector3.UP*.173*f*f*f
+		collar -= camera.global_basis.x*.020*f*f+Vector3.UP*.035*f*f*f
 	p = p.lerp(plug+collar,smoothstep(.60,.774,t)*smoothstep(.19,.81,amount))
 	var support := (1.-smoothstep(.525,.577,absf(p.z)))*(1.-smoothstep(1.33,1.375,absf(p.x)))
 	var resting := .77286 if red else .76931

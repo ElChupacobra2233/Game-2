@@ -665,6 +665,7 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 		if p.handset.transform != rest:
 			p.handset.transform = rest
 		return
+	var prior := smoothstep(.0,1.,p.lift)
 	p.lift = move_toward(p.lift, 1. if picked else 0., delta*2.47*(1.23 if _hands else 1.))
 	var camera := get_viewport().get_camera_3d()
 	var handset: MeshInstance3D = p.handset
@@ -699,7 +700,9 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 		near_right = camera.global_position+Vector3(.485 if p.side>0. else -.42,-.103,-.067)
 	# Keep the lifted grip aligned with the original wrist pose, regardless
 	# of how the instrument is turned on the desk.
-	basis = basis*Basis(Vector3.UP,-p.side*.244)*(p.axis as Basis).inverse()
+	basis = basis*Basis(Vector3.UP,-p.side*.244)
+	if p.side>0.: basis = basis*Basis(Vector3.UP,PI)
+	basis = basis*(p.axis as Basis).inverse()
 	if _hands and not _dialer.focused and camera.global_position.y<1.31:
 		# In the low seated view, account for both the earpiece rim and jack.
 		for end in [-1.,1.]:
@@ -711,7 +714,20 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 			near_right.y += maxf(0.,.785-tail.y)
 	var t := smoothstep(0.,1.,p.lift)
 	var move: Transform3D = p.body.global_transform * rest
-	move = move.interpolate_with(Transform3D(basis,near_right),t)
+	# Clear the horns before carrying the mouth end across the set.
+	var turn := t
+	if p.side>0.:
+		turn *= smoothstep(.0,.216,t)
+		prior *= smoothstep(.0,.216,prior)
+	move.origin = move.origin.lerp(near_right,turn)
+	if turn>=1.:
+		move.basis=basis
+	elif turn>.0:
+		# Continue from the last actual pose. Resolving a new shortest arc
+		# from the cradle each frame flips sides when the operator turns.
+		var fraction:float = (turn-prior)/maxf(1.-prior,.0000001) if picked else (prior-turn)/maxf(prior,.0000001)
+		var end:=Transform3D(basis,near_right) if picked else move
+		move.basis=handset.global_transform.interpolate_with(end,clampf(fraction,.0,1.)).basis
 	move.origin.y += (.119 if _hands else .224)*sin(PI*t)
 	# A crouched player can reach over the right end of the desk. Raise the
 	# receiver at the side of the mug instead of pushing the hand through it.

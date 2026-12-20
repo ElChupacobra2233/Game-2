@@ -91,7 +91,10 @@ func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 	# The right hand turns inward to take the weight. The left leaves
 	# its index clear to pull the telephone away for a call back.
 	var hold := HOLD_ROLL.x if side>0. else HOLD_ROLL.y
-	var roll := lerpf(-1.09,hold-.067*_pressure,smoothstep(.045,.826,phone.lift))
+	# With the speaker by the index finger, the plug trails below
+	# both hands. Only the right hand approaches over the bridge.
+	if side>0.: target.basis*=Basis(Vector3.UP,PI)
+	var roll := lerpf(-2.105 if side>0. else -1.09,hold-.067*_pressure,smoothstep(.045,.826,phone.lift))
 	target.basis = target.basis.orthonormalized()*Basis(Vector3.RIGHT,roll)
 	var screen := get_viewport().get_visible_rect().size
 	if contact<1.:

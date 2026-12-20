@@ -30,7 +30,7 @@ vec3 line_at(float t) {
 }
 
 vec3 pull(float t, vec3 baseline) {
-	// Pull slack from the earpiece end first. Preserve the wound loop
+	// Pull slack from the mouthpiece end first. Preserve the wound loop
 	// on the wood until the tension reaches that part of the spring.
 	vec3 delta = plug-return_pin;
 	float tension = smoothstep(.11,1.04,length(delta));
@@ -40,11 +40,11 @@ vec3 pull(float t, vec3 baseline) {
 	vec3 p = baseline+delta*q;
 	p.y -= (.168+.11*tension)*sin(PI*q)*open;
 	p.z += (.081+.075*tension)*sin(PI*q)*open;
-	// Lead out of the strain relief in the correct direction. At the right
-	// ear the cord must come over the cap, then descend beside the shoulder.
+	// Lead out of the strain relief in the correct direction. At the mouth
+	// the cord now hangs straight down, clearing the wrist as it turns.
 	float f = clamp((1.-t)/.32,0.,1.);
 	vec3 collar = outlet*(.078*f);
-	if (red) { collar += left*.064*f*f-vec3(0.,.173,0.)*f*f*f; }
+	if (red) { collar += left*.020*f*f-vec3(0.,.035,0.)*f*f*f; }
 	p = mix(p,plug+collar,smoothstep(.60,.774,t)*smoothstep(.19,.81,lift));
 	float support = (1.-smoothstep(.525,.577,abs(p.z)))*(1.-smoothstep(1.33,1.375,abs(p.x)));
 	float rest = red ? .77286 : .76931;
