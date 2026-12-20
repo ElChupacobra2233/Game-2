@@ -178,6 +178,7 @@ func _valley() -> void:
 	_fir.shader = preload("res://storm/fir.gdshader")
 	_fir.set_shader_parameter("tree",preload("res://storm/fir.png"))
 	_fir.set_shader_parameter("valley",true)
+	_fir.set_shader_parameter("relay",true)
 	add(forest.mesh(),"Hillside",_fir)
 	var valley := ShaderMaterial.new()
 	valley.shader = preload("res://storm/timber.gdshader")

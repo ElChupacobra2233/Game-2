@@ -31,13 +31,13 @@ void fragment(){
     ALPHA = clamp(shape*smoothstep(.173,.89,density)*(.37+.12*layer)*(.73+.27*rain),.0,.54);
     float far = length(p.xz);
     if(far>74. && far<82.){
-        float shelf = 1.-smoothstep(.0,10.81,abs(p.y-6.19-4.12*(b-.51)));
+        float shelf = 1.-smoothstep(.0,8.69,abs(p.y-6.19-4.12*(b-.51)));
         ALBEDO = vec3(.146,.216,.271)*(1.+flash*glow*.91);
         ALPHA = shelf*smoothstep(.0,.94,density)*.349;
     }else if(far>82.){
-        float band = 1.-smoothstep(.0,7.23,abs(p.y-15.73-5.2*(a-.5)));
+        float band = 1.-smoothstep(.0,6.87,abs(p.y-15.36-4.3*(a-.5)));
         ALBEDO = vec3(.267,.342,.423)*(1.+flash*glow*.94);
-        ALPHA = band*smoothstep(.163,.843,density)*.414;
+        ALPHA = band*smoothstep(.093,.873,density)*.469;
     }else if(p.z< -4. && far>34.){
         vec2 flow2 = vec2(flow.x*.032,flow.y*.43)-vec2(t*.031,.0);
         float w = texture(weather,flow2).g;

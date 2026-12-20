@@ -41,19 +41,19 @@ void fragment() {
     vec3 pigment;
     if(UV.x>3.5){
         float blush = (.5+.5*cos(UV.x*18.85+twig.r*1.4))*sin(UV.y*3.141);
-        vec3 red = vec3(.207,.019,.043);
+        vec3 red = vec3(.253,.023,.047);
         vec3 ochre = vec3(.233,.103,.028);
         pigment = mix(red,ochre,smoothstep(.536,.774,spray.r+.061*blush));
         pigment *= .83+.14*blush+.19*twig.b;
         light *= .911;
     }else if(UV.x>1.5){
-        vec3 green = vec3(.041,.068,.034);
+        vec3 green = vec3(.052,.092,.055);
         vec3 autumn = vec3(.212,.128,.031);
-        float turn = smoothstep(.47,.73,spray.g*.34+spray.r*.69);
+        float turn = smoothstep(.512,.768,spray.g*.34+spray.r*.69);
         pigment = mix(green,autumn,turn);
         float vein = 1.-smoothstep(.0,.044,abs(UV.x-2.5));
         pigment += vec3(.035,.041,.037)*vein;
-        light *= .68+.46*twig.g;
+        light *= .77+.54*twig.g;
     }else{
         pigment = vec3(.052,.034,.021)*(.55+.69*spray.r);
         light *= .29;

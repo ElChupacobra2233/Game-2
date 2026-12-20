@@ -186,6 +186,16 @@ func _skyline() -> void:
 		var up := Vector3.UP*58.42
 		var down := Vector3.DOWN*10.795
 		mountains.quad(p+up,q+up,q+down,p+down,Color.WHITE,i/256.,(i+1)/256.)
+		# A second, softer rim lies across the pass to the east. Use the
+		# reverse slope of the range, with its own depth and atmosphere.
+		if absf(a)<.81:
+			var near := p*(151./127.)
+			var far := q*(151./127.)
+			var west := Vector3.UP*151.*(.321+.139*exp(-.5*pow((a-.184)*8.,2.)))
+			var east := Vector3.UP*151.*(.321+.139*exp(-.5*pow((b-.184)*8.,2.)))
+			var low := Vector3.DOWN*13.1
+			mountains.quad(near+west,far+east,far+low,near+low,Color.BLACK,
+					.688-.61*i/256.,.688-.61*(i+1)/256.)
 	_add(mountains.mesh(), "Cascade foothills", relief)
 
 func _headland(trees: Batch, grove: Batch) -> void:
@@ -212,7 +222,9 @@ func _headland(trees: Batch, grove: Batch) -> void:
 			var side := Vector3(cos(a),.0,sin(a))*_rand(.112,.167)*tall
 			var tip := origin+Vector3(_rand(-.44,.39),tall,.0)
 			var u := ((i+row)%4)*.25
-			trees.quad(tip-side,tip+side,origin+side,origin-side,Color.WHITE,u,u+.25)
+			var swap := row%2==1
+			trees.quad(tip-side,tip+side,origin+side,origin-side,Color.WHITE,
+					u+.25 if swap else u,u if swap else u+.25)
 			if tall>9. and row<1:
 				grove.rod(origin,tip.lerp(origin,.59),.175,WOOD,5,.071)
 	# A band of small trees marks the far bank beneath the snow line. The
@@ -225,6 +237,10 @@ func _headland(trees: Batch, grove: Batch) -> void:
 			var r := 92.1 if bank==0 else 122.1
 			var angle := .071+.014*cos(a*14.3)+.003*sin(a*52.) if bank==0 else .177+.014*cos(a*19.)-.007*cos(a*38.)
 			angle -= .026*exp(-.5*pow((a-.187)*17.,2.))
+			if bank==1:
+				angle += .021*exp(-.5*pow((a+.284)*16.,2.))
+				angle += .012*exp(-.5*pow((a+.133)*19.,2.))
+				angle += .007*cos(a*35.+.71)+.003*cos(a*68.+.86)
 			var point := Vector3(sin(a)*r,1.3+r*angle,-cos(a)*r)
 			var roots := Vector3(sin(a)*(r-1.78),point.y-.18,-cos(a)*(r-1.78))
 			if i:
@@ -238,6 +254,21 @@ func _headland(trees: Batch, grove: Batch) -> void:
 				var side := Vector3(cos(a),.0,sin(a))*_rand(.315,.531)
 				var u := (i%4)*.25
 				trees.quad(top-side,top+side,foot+side,foot-side,Color.WHITE,u,u+.25)
+	# Scattered hemlocks on the near bank break the horizon in small
+	# families, with gaps over the bridge road and both tower beacons.
+	for family in [[-.486,.141],[-.342,.149],[-.278,.116],[-.169,.173],
+			[-.131,.148],[-.044,.131],[.061,.111],[.146,.143],[.249,.156],[.314,.176],[.421,.128]]:
+		var n := _rng.randi_range(2,5)
+		for i in n:
+			var a: float = family[0]+i*_rand(.008,.017)
+			var r := _rand(80.725,82.316)
+			var h: float = (family[1] if i==0 else family[1]*_rand(.577,.864))*r+1.241
+			var root := Vector3(sin(a)*r,-.64,-cos(a)*r)
+			var tip := root+Vector3(_rand(-.29,.37),h,.0)
+			var width := Vector3(cos(a),.0,sin(a))*h*_rand(.097,.179)
+			var u := _rng.randi_range(0,3)*.25
+			trees.quad(tip-width,tip+width,root+width,root-width,Color.WHITE,u,u+.25)
+			grove.rod(root,root.lerp(tip,.521),.142,WOOD,6,.059)
 	_add(shelf.mesh(),"High bench",_weather("timber",true))
 	_rng.state = backup
 

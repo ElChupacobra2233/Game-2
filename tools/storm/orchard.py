@@ -200,6 +200,29 @@ for start,tip in [
         end = anchor+np.array([rand(-.29,.34),rand(-.2,.31),rand(-.11,.37)])
         shoot(anchor,end,rng.randint(6,11),rng.random()<.09)
 
+# Storm-bent laterals and water shoots fill the gap between the crowns.
+# Keep the tips inside the western light and clear of the tower sightline.
+rng.seed(728612)
+for start,end,ripe in [
+    ((-8.32,1.65,-11.33),(-8.84,2.32,-11.66),True),
+    ((-8.38,2.25,-11.34),(-7.91,2.11,-11.00),False),
+    ((-8.53,2.84,-11.39),(-7.98,3.04,-11.09),True),
+    ((-6.60,1.76,-12.89),(-7.49,1.92,-12.98),True),
+    ((-6.70,2.43,-12.95),(-7.62,2.99,-12.83),False),
+    ((-6.70,2.43,-12.95),(-6.06,2.37,-12.56),False),
+    ((-6.47,3.01,-13.03),(-6.74,3.6,-12.78),False),
+]:
+    a,b = np.array(start),np.array(end)
+    crotch = a*.48+b*.52+np.array([.061,.117,-.159])
+    limb([(a,.026),(crotch,.018),(b,.008)])
+    if ripe:
+        fruit(crotch,rand(.071,.092))
+    for i in range(5):
+        u = .21*i
+        base = crotch+(b-crotch)*u
+        tip = base+np.array([rand(-.31,.28),rand(-.21,.48),rand(-.17,.39)])
+        shoot(base,tip,rng.randint(6,10),False,1.14)
+
 # glTF 2.0, indexed positions, normals and atlas coordinates.
 blob = bytearray()
 views, accessors = [], []

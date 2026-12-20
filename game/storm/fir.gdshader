@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled, fog_disabled;
 uniform sampler2D tree : filter_linear_mipmap;
 uniform float rain = .7;
 uniform bool valley = false;
+uniform bool relay = false;
 uniform vec3 lightning_dir = vec3(.033,.0,-.999);
 uniform float flash = 0.;
 varying vec3 world;
@@ -20,14 +21,14 @@ void vertex(){
 void fragment(){
     vec4 twig = texture(tree, UV);
     if (twig.a < .387) discard;
-    if(valley && world.z< -27.){
+    if(valley && (world.z< -27. || relay)){
         float r = length(world.xz);
-        float f = smoothstep(79.,118.,r);
+        float f = relay ? smoothstep(22.,64.,r) : smoothstep(79.,118.,r);
         float low_branch = 1.-smoothstep(1.,8.,world.y);
         vec3 trunk = vec3(.022,.039,.052) + vec3(.029,.055,.074)*twig.r;
         vec3 cloud = vec3(.141,.188,.244);
-        float fog = (.093+.511*f+.089*low_branch)*vapor;
-        ALBEDO = mix(trunk,cloud,fog)+vec3(.184,.277,.366)*(flash*glow*(.31+fog));
+        float fog = (.071+.469*f+.059*low_branch)*vapor;
+        ALBEDO = mix(trunk,cloud,fog)+vec3(.155,.241,.305)*(flash*glow*(.257+fog));
     }
     else {
     float haze = smoothstep(14., 72., length(world.xz));

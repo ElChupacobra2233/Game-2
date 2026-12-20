@@ -9,7 +9,7 @@ void vertex(){
     glow = .23+.77*smoothstep(-.63,.84,dot(normalize(VERTEX.xz),lightning_dir.xz));
 }
 void fragment(){
-    vec4 g = texture(relief,UV);
+    vec4 g = texture(relief,UV,-.573);
     if(g.a<.51) discard;
     vec2 p = (UV-vec2(.5,.0))*vec2(11.53,1.946);
     float speed = TIME*.00185;
@@ -17,11 +17,21 @@ void fragment(){
     float run = texture(weather,p*vec2(1.482,3.86)-vec2(speed*.716,.0)).r;
     float clouds = .3*mist+.7*run;
     float snow = g.g*(1.-smoothstep(.34,.68,UV.y));
-    vec3 stone = vec3(.041,.074,.103)+vec3(.058,.087,.123)*g.r;
-    vec3 ice = vec3(.313,.391,.486);
+    vec3 stone = vec3(.025,.046,.068)+vec3(.071,.093,.128)*g.r;
+    vec3 ice = vec3(.239,.327,.424);
     vec3 base = mix(stone,ice,min(1.,snow*1.26));
     float haze = smoothstep(.37,.73,UV.y+.19*clouds);
-    float veil = .057+.31*clouds*clouds+.31*haze+.083*g.b;
+    float veil = .049+.243*clouds*clouds+.286*haze+.078*g.b;
     vec3 fog = vec3(.224,.271,.311);
-    ALBEDO = mix(base,fog,veil)*(1.+glow*flash*(1.43+.54*g.r));
+    // A side-light picks out wet stone and the snow-filled gullies
+    // at different angles as the strike moves along the range.
+    float rock = (.41+.68*g.r)*(.63+.37*clouds);
+    vec3 scatter = vec3(.061,.091,.132)*rock;
+    vec3 burst = base*(.81+.86*g.r)+scatter;
+    ALBEDO = mix(base,fog,veil)+burst*glow*flash;
+    if(COLOR.r<.5){
+        vec3 shelf = vec3(.134,.191,.261)+base*.388;
+        shelf = mix(shelf,vec3(.243,.316,.369),clouds*.49);
+        ALBEDO = shelf+glow*flash*(vec3(.164,.233,.307)+burst*.447);
+    }
 }

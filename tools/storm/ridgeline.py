@@ -84,17 +84,44 @@ for i in range(W):
     pixels[:,i,1] = np.rint(255*cover[indices,i])
     pixels[:,i,2] = np.rint(255*dist[indices,0])
     pixels[:,i,3] = 255*coverage
-# Trace the edge of the hanging snow fields down either face of each
-# spine. Sampling relative to the summit keeps the skyline undisturbed.
-summit = gaussian_filter1d(np.argmax(pixels[...,3],axis=0).astype(float),4.,mode="wrap")
-slope = .872*np.cos(19.*a+1.75)
+# Down-cutting on the steep cirque walls. Follow the fall line from
+# each crag rather than warping an entire valley by one amount. Fine
+# fractured seams take separate paths across strata of harder stone.
+summit = gaussian_filter1d(np.argmax(pixels[...,3],axis=0).astype(float),2.1,mode="wrap")
+slope = np.clip(.661*np.cos(19.*a+1.75)+.244*line(74.)+.136*line(24.),-.93,.94)
 rows,columns = np.indices((H,W),dtype=np.float32)
-delta = (rows-224.).clip(-38.,42.)
-cross = np.mod(columns-delta*slope, W)
+h = np.maximum(.0,rows-summit)
+cross = columns - (h*96./(h+96.))*slope
+cross += 2.41*field(cross,rows,19.,21.) + .97*field(cross,rows,5.,6.)
+cross = np.mod(cross,W)
 head = map_coordinates(summit,[cross],order=1,mode="grid-wrap")
-elevation = (rows+.21*(head-summit)).clip(0.,H-1.)
-for channel in (0,1):
-    warped = map_coordinates(pixels[...,channel],[elevation,cross],order=1,mode="grid-wrap")
-    mix = .88*sat((rows-summit)/12.)
-    pixels[...,channel] = np.rint(pixels[...,channel]*(1.-mix)+warped*mix)
+elevation = np.clip(rows+.29*(head-summit)+field(columns,rows,3.,7.)*.62,.0,H-1.)
+aperture = sat(h/7.)
+def surface(n):
+    plane = pixels[...,n].astype(np.float32)/255.
+    warped = map_coordinates(plane,[elevation,cross],order=1,mode="grid-wrap")
+    return plane*(1.-aperture)+warped*aperture
+
+# Intersect rough strata with clean snow gullies. Wind scours the high
+# lips, leaving tapering tongues of snow under exposed ledges. Retain a
+# sharp transition between snow and rock even at small apparent sizes.
+fold = field(cross,rows,4.,14.)+.43*field(cross,rows,1.97,3.36)
+bedding = field(columns,rows+.246*cross,9.,2.46)
+talus = field(columns,rows,1.46,1.57)
+face = surface(0)
+glacier = surface(1)
+shade = sat(.031+.842*face+.043*bedding+.067*fold+.049*talus)
+height = sat((302.-rows)/71.)
+thaw = (.148*bedding+.132*talus-.193*fold)*height
+mask = sat((glacier+thaw-.23)*2.08)*(.63+.34*height)
+mask *= .78+.22*shade
+# Low crevices gather enough spindrift to catch the first thunderhead.
+run = sat((.78-height)*4.)*sat((height-.039)*3.)
+mask += .34*sat((-fold-.9)*1.18)*run
+# Restrict the high-frequency material pass to exposed rock. Preserve
+# the deep valleys beyond the timber line and clear untouched sky texels.
+exposed = sat((413.-rows)/52.)
+pixels[...,0] = np.rint(255*shade*exposed+pixels[...,0]*(1.-exposed))
+pixels[...,1] = np.rint(255*sat(mask))
+pixels[pixels[...,3]==0] = 0
 Image.fromarray(pixels).save(OUT)
