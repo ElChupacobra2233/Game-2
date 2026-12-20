@@ -47,6 +47,7 @@ verify camera_memory_pad --fixed-fps 60 -s ../tools/qa/player/double.gd -- --fla
 verify camera_ordinary --fixed-fps 60 -s ../tools/qa/player/double.gd -- --ivory
 verify camera_pencil --fixed-fps 60 -s ../tools/qa/player/double.gd -- --pencil --pad --size=1280x800
 verify camera_reach --fixed-fps 60 -s ../tools/qa/borrowed.gd
+verify shadow_sweep --fixed-fps 60 -s ../tools/storm/test_cart.gd
 verify playback --max-fps 30 -s ../tools/audio/test_playback.gd
 verify mixer_lag --max-fps 30 -s ../tools/audio/test_playback.gd -- --slow-output
 verify visitor_audio --max-fps 60 -s ../tools/audio/test_visitor.gd -- --stagger
@@ -81,6 +82,11 @@ verify seated_first --fixed-fps 60 -s ../tools/qa/player/first.gd -- --seated
 verify seated_pad --fixed-fps 60 -s ../tools/qa/player/first.gd -- --seated --pad --size=1280x800
 verify plate_pad --fixed-fps 60 -s ../tools/qa/player/entry.gd -- --pad --size=1280x800
 verify switch_inputs --fixed-fps 60 -s ../tools/qa/player/change_device.gd
+verify handset_turn --fixed-fps 60 -s ../tools/desk/turning.gd
+verify reach_switch --fixed-fps 60 -s ../tools/qa/player/receiver.gd
+verify reach_switch_pad --fixed-fps 60 -s ../tools/qa/player/receiver.gd -- --pad --size=1280x800
+verify reach_switch_flat --fixed-fps 60 -s ../tools/qa/player/receiver.gd -- --flat
+verify pause_return --fixed-fps 60 -s ../tools/qa/player/navigation.gd -- --pad --size=1280x720
 verify desk_sheet --fixed-fps 60 -s ../tools/qa/player/field.gd -- --size=1280x720
 verify map_caption --fixed-fps 60 -s ../tools/qa/player/field.gd -- --art --forecast --size=1280x720
 verify live_fold --fixed-fps 60 -s ../tools/qa/player/field.gd -- --live --size=1280x720
@@ -99,6 +105,7 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify full_authoring -s res://tests/campaign_authoring.gd
   verify acoustic_stamp -s res://tests/campaign_afterimage.gd
   verify acoustic_return --fixed-fps 60 -s res://tests/campaign_afterimage_host.gd
+  verify handover_paths --fixed-fps 60 -s res://tests/campaign_handover.gd
   verify pressure -s res://tests/campaign_pressure.gd
   verify full_fairness -s res://tests/campaign_fairness.gd
   verify last_departures -s res://tests/campaign_deadlines.gd

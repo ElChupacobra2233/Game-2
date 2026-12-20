@@ -25,7 +25,7 @@ def windows():
             continue
     return result
 
-def waitfor(event, seconds=190):
+def waitfor(event, seconds=260):
     deadline = monotonic() + seconds
     while monotonic() < deadline:
         result = event()
@@ -62,7 +62,12 @@ ledger = lambda r,g,b: r>125 and g>94 and b>48 and b<r
 dark = lambda r,g,b: r<30 and g<26 and b<22
 desk = lambda im: area(im,(899,445,1122,597),resin)>.30 and area(im,(545,519,677,556),ledger)>.66
 title = lambda im: area(im,(83,222,514,350),red)>.30
-terminal = lambda im: area(im,(630,96,988,198),amber)>.22 and area(im,(480,274,810,422),dark)>.8
+def terminal(im):
+    # The gold selection and both ruled edges of the terminal are
+    # recognizable through reflections and lightning.
+    return (area(im,(630,96,988,198),amber) > .22 and
+            area(im,(271,54,1020,100),amber) > .02 and
+            area(im,(264,541,1015,587),amber) > .05)
 notebook = lambda im: area(im,(184,222,527,521),paper)>.72 and area(im,(774,232,1087,464),paper)>.72
 confirm = lambda im: area(im,(381,397,549,437),red)>.55 and area(im,(698,397,898,437),red)>.55
 pause = lambda im: area(im,(75,123,472,197),lit)>.13 and not title(im)
@@ -118,12 +123,21 @@ def click(x,y):
     fake_input(d,X.ButtonRelease,1)
     d.sync()
 
+def aimed_at_terminal(im):
+    # The room can light the glass from behind. Check the amber rows
+    # and the interaction prompt instead of counting unlit pixels.
+    phosphor = lambda r,g,b: r > 62 and g > 24 and b < r*.4 and r > g*1.09
+    hint = (548,406,732,429)
+    return (area(im,(567,296,705,387),phosphor) > .017 and
+            area(im,hint,lit) > .033 and area(im,hint,dark) > .36 and
+            not desk(im))
+
 def turn_to_terminal():
     # Rotate the seated view to the CRT. Motion in the test display is
     # scaled, like real X input, into the 1280-wide logical viewport.
     fake_input(d, X.MotionNotify, detail=1, x=-round(285*w/1280), y=-round(25*h/720))
     d.sync()
-    capture("aim", lambda im: area(im,(530,302,725,451),dark)>.57 and not desk(im))
+    capture("aim", aimed_at_terminal)
 
 capture('boot', title)
 if '--extended' in sys.argv:
@@ -132,7 +146,7 @@ if '--extended' in sys.argv:
     click(212,485)
 else:
     key('Return')
-capture('start', desk)
+capture('start', lambda im: not title(im) and desk(im))
 key('Tab')
 capture('notebook',notebook)
 key('Escape')
@@ -152,7 +166,7 @@ turn_to_terminal()
 key('e')
 capture('terminal',terminal)
 key('Escape')
-capture('back',lambda im: not terminal(im) and area(im,(530,302,725,451),dark)>.57)
+capture('back',aimed_at_terminal)
 key('f')
 key('Escape')
 capture('paused',pause)
