@@ -22,6 +22,7 @@ verify director -s res://tests/director_test.gd
 verify shift -s res://tests/shift_test.gd
 verify smoke -s res://tests/shift_smoke.gd
 verify authoring -s res://tests/shift_authoring.gd
+verify warning_windows -s res://tests/shift_afterimage.gd
 verify integrated -s res://tests/integration.gd
 verify seat --fixed-fps 60 -s ../tools/qa/seat.gd
 verify visitor --fixed-fps 60 -s ../tools/qa/visitor.gd
@@ -61,6 +62,7 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify full_shift -s res://tests/campaign_smoke.gd
   verify full_cases -s res://tests/campaign_test.gd
   verify full_authoring -s res://tests/campaign_authoring.gd
+  verify acoustic_stamp -s res://tests/campaign_afterimage.gd
   verify full_fairness -s res://tests/campaign_fairness.gd
   verify last_departures -s res://tests/campaign_deadlines.gd
   verify claims -s res://tests/campaign_claim.gd
