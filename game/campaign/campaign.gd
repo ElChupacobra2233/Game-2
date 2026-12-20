@@ -17,6 +17,8 @@ const HANDOVER := ["handover", "c2_transfer", "c3_transfer",
     "c4_transfer", "c5_transfer", "c6_transfer"]
 const MIDNIGHT := 780.0
 const LAST_CREST := 12315.0 # 03:12:15
+const BUS_UNLOAD := 2520.0 # 00:29
+const BOARDING := 45.0
 const FINISH := 13500.0 # 03:32
 const ROSTER := ["4820","6550","4419","4170","5036","0037","1406"]
 const CONTACTS := {
@@ -373,6 +375,12 @@ func tick(delta: float) -> void:
         for order in state.orders.values():
             if order.eta > time and order.eta < next:
                 next = order.eta
+        # Cal stops to load the road crew. The return uses the same route.
+        var pickup: Dictionary = state.orders.get("rescue",{})
+        if pickup.get("id")=="bus":
+            for stop in [pickup.eta + BOARDING, _bus_return(pickup)]:
+                if time < stop and stop < next:
+                    next = stop
         # A unit can clear a scene at a fraction of a second. Its status
         # display must agree with the command validation and with a reload.
         for duty in state.units.values():
@@ -390,6 +398,14 @@ func _advance_schedule() -> void:
         var order: Dictionary = state.orders.get(id, {})
         if order.get("eta", -1) == time and _mark("arrived:" + id):
             _log(_label(id) + "   /   response arrived")
+            _second = -1
+    var pickup: Dictionary = state.orders.get("rescue",{})
+    if pickup.get("id")=="bus":
+        if time==pickup.eta+BOARDING:
+            _log("Bus 7   /   three county workers aboard")
+            _second = -1
+        elif time==_bus_return(pickup):
+            _log("Bus 7   /   back at the Grange")
             _second = -1
     if time == state.knock_eta and _mark("knocked"):
         effect.emit("knock")
@@ -461,6 +477,45 @@ func _river(t: float) -> float:
         return lerpf(6.474,7.86,inverse_lerp(TRANSITIONS[1],LAST_CREST,t))
     return lerpf(7.86,7.06,inverse_lerp(LAST_CREST,FINISH,t))
 
+func _bus_return(order:Dictionary) -> float:
+    return order.eta + BOARDING + (order.eta-order.at)
+
+func _bus_position() -> String:
+    if not _flag("bus_saved"):
+        return "river"
+    if time < BUS_UNLOAD:
+        return "Ridge Cut"
+    var pickup:Dictionary = state.orders.get("rescue",{})
+    if pickup.get("id")=="bus":
+        if time < pickup.eta:
+            return "To packing"
+        if time < pickup.eta+BOARDING:
+            return "Packing road"
+        if time < _bus_return(pickup):
+            return "To Grange"
+    var last:Dictionary = state.orders.get("roll",{})
+    if last.get("id")=="bus":
+        return "To highway" if time < last.eta else "Mountain Hwy"
+    return "Mountain Hwy" if _flag("shelter_empty") else "Grange"
+
+func _children() -> String:
+    # The nine were checked in hours before Cal went back out for the crew.
+    if not _flag("bus_saved") or time < BUS_UNLOAD:
+        return _bus_position()
+    if not state.room_cost:
+        return "Pine Rest"
+    if _flag("grange_waiting"):
+        return "Grange"
+    return "Fairground"
+
+func _mari() -> String:
+    if _flag("booth_safe"):
+        return "West Bench"
+    var effort:Dictionary = state.orders.get("booth",{})
+    if effort.get("id")=="sleeve" and time>=effort.eta:
+        return "West shoulder"
+    return "West lot"
+
 func _instruments() -> void:
     var t := float(int(time))
     state.water = snappedf(_river(t), 0.01)
@@ -475,7 +530,7 @@ func _instruments() -> void:
         flags.bus_saved = state.bus_result == "saved"
         flags.tower_live = state.power and not state.rolled_over
     LampTest.sync(self)
-    flags.bus_at_grange = _flag("bus_saved") and t >= 2520 and not _flag("shelter_empty")
+    flags.bus_at_grange = _bus_position()=="Grange"
     var evacuation: Dictionary = state.orders.get("grange",{})
     var moved: bool = evacuation.get("id","") in ["yard","crew"] and evacuation.eta <= time
     flags.grange_waiting = not moved and not state.results.has("grange")
@@ -547,14 +602,12 @@ func _refresh() -> void:
 func _town() -> Dictionary:
     if state.get("chapter", 1) == 1:
         return super._town()
-    var cal := "river" if not _flag("bus_saved") else ("Grange" if _flag("bus_at_grange") else "Ridge Cut")
-    if _flag("shelter_empty") and _flag("bus_saved"):
-        cal = "Mountain Hwy"
+    var cal := _bus_position()
     var routes := {"Quarry":"closed", "Cider":"collapsed", "Ridge":"open", "catwalk":"foot only"}
     var crest: bool = "release" in state.active or "slope" in state.active
     if _flag("ridge_wet") or (crest and state.panel.gate == 1):
         routes.Ridge = "flooded"
-    elif time < 2520 and _flag("bus_saved"):
+    elif time < BUS_UNLOAD and _flag("bus_saved"):
         routes.Ridge = "blocked"
     var track_blocked: bool = _flag("train") or state.results.get("spur") == "lost"
     routes["Spur"] = "closed" if track_blocked else "open"
@@ -579,13 +632,13 @@ func _town() -> Dictionary:
         "power": power, "tower": _flag("beacon_upper"), "local_line": true,
         "dispatch_board": "0009" if _flag("old_carrier") else state.original_board,
         "clinic": "Pine Rest", "motel_rooms_requisitioned": state.room_cost, "roads": routes,
-        "vehicles": {"Bus 7": cal, "Medic 3":_field_location("medic"), "Sheriff":_field_location("police")},
+        "vehicles": {"Bus 7": cal, "Medic 3":_field_location("medic"), "Sheriff":_field_location("police"), "Fire 2":_field_location("fire")},
         "responders": {"Vega":_field_location("police"), "Lenora":_field_location("medic"), "Fire 2":_field_location("fire")},
         "available":avail,
-        "civilians": {"children":cal,"Cal":cal,"Amos":"Pine Rest","Tess":"Fire 2" if _flag("tess_alive") else "Exchange",
+        "civilians": {"children":_children(),"Cal":cal,"Amos":"Pine Rest","Tess":"Fire 2" if _flag("tess_alive") else "Exchange",
             "Wren":wren, "Bea":"East Ridge", "June":"Dam", "Nita":"East Ridge" if _flag("camp_clear") else "Fir Bend",
             "Sol":"Packing office" if _flag("word_delivered") else "Packing shed",
-            "Mari":"West Bench" if _flag("booth_safe") else "West lot",
+            "Mari":_mari(),
             "Cecil":"Grange" if _flag("grange_waiting") or _flag("grange_burned") else "Fairground"},
         "survival":casualties, "timeline":future, "decisions":state.choices.duplicate(true), "trust":state.trust.duplicate()
     }
