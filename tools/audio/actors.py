@@ -54,8 +54,15 @@ def performance(scene, line):
     elif scene == "bus_saved":
         speed = 1.015
         text = text.replace("All nine. ", "All nine... ")
+    elif scene == "relay_advice":
+        speed = .954
     elif scene == "relay_shock":
-        speed = 1.125
+        speed = 1.125 if "!" in text else .995
+    elif scene == "relay_grief":
+        speed = .85
+        text = text.replace("Bellwether, ", "Bellwether... ")
+    elif scene == "fire_safe":
+        speed = .98
     elif scene == "bus_lost":
         speed = .88
     return text, speed, blend

@@ -39,10 +39,11 @@ def main():
         assert len(x) == meta[key]["frames"], f"Wrong duration {key}"
         frames += len(x)
         peak_cps = max(peak_cps, len(line["text"]) * SR / len(x))
+    assert peak_cps <= 18.01, f"Fast caption {peak_cps:.2f} chars/s"
     actual = {p.stem for p in (RES / "vo").glob("*.ogg")}
     assert actual == expected == set(meta), f"Unexpected voice files {actual - expected}"
     field = {p.stem for p in (RES / "field").glob("*.ogg")}
-    assert field == set(EFFECTS) | set(LOOPS)
+    assert field == set(EFFECTS) | set(LOOPS) | {"title"}
     for name in field:
         inspect(RES / "field" / f"{name}.ogg")
     print(f"Verified {len(expected)} captioned takes ({frames / SR:.2f}s) and {len(field)} field sounds.")

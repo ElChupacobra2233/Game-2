@@ -21,6 +21,7 @@ var _vol_weather := 1.0
 var _duck := 1.0
 var _silence := 0.0
 var _muted := false
+var _in_title := false
 var _ring := ""
 var _receiver := ""
 var _ring_interval := 0.0
@@ -63,6 +64,7 @@ func _ready() -> void:
 	_loop("hum", "hum", Vector3(0.2, 2.68, 1.55), 1.45)
 	_loop("line", "line")
 	_loop("undertow", "undertow")
+	_loop("title", "title")
 
 func _add_bus(channel: String, target := "") -> void:
 	var idx := AudioServer.bus_count
@@ -130,7 +132,8 @@ func _loop(id: String, file: String, at := Vector3.INF, reach := 1.0, offset := 
 	player.name = "Bed_" + id
 	player.stream = stream
 	player.volume_db = -80.0
-	player.play(offset)
+	if id != "title":
+		player.play(offset)
 	_tracks[id] = player
 
 func _mix(id: String, gain: float, delta: float) -> void:
@@ -153,6 +156,11 @@ func _shot(id: String, gain: float, at := Vector3.INF, reach := 1.0, pitch := 1.
 	return player
 
 func sync(state: Dictionary) -> void:
+	var title: bool = state.get("title", false)
+	if title != _in_title and _tracks.has("title"):
+		_in_title = title
+		if title:
+			_tracks.title.play()
 	_power = state.get("power", true)
 	_lights = state.get("lights", true)
 	_fan = state.get("fan", true)
@@ -240,6 +248,10 @@ func _process(delta: float) -> void:
 	if absf(_duck - target) > 0.0001:
 		_duck = lerpf(_duck, target, 1.0 - exp(-delta/duration))
 		_level("weather", _vol_weather * _duck)
+	if _tracks.has("title"):
+		_mix("title", 0.47 if _in_title else 0.0, delta * (1.0 if _in_title else 0.42))
+		if not _in_title and _tracks.title.playing and _tracks.title.volume_linear < 0.0002:
+			_tracks.title.stop()
 	_mix("roof", 0.28 * _rain, delta)
 	_mix("pane", 0.245 * _rain, delta)
 	_mix("side", 0.23 * _rain, delta)

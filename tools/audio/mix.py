@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import hashlib
 import json
 from pathlib import Path
@@ -138,6 +139,11 @@ def intercept():
 def nonverbal(scene, cue):
     if scene == "relay_shock" and cue == "disconnect":
         return snap()
+    if scene == "line_dead" and cue == "static":
+        x = d.noise(d.ticks(2.56), 340, 2340)*.084
+        d.add(x, field.clack("click"), .72, 1.)
+        d.add(x, field.clack("click"), 1.72, .82)
+        return x
     if scene == "archive" and cue == "static":
         return reel()
     if scene == "bus_river" and cue == "static":
@@ -204,7 +210,8 @@ def perform(scene, line, raw):
 def channel(scene, line, x):
     speaker = line["speaker"]
     if not speaker:
-        return d.master(d.band(x, 130., 4740.), -21.5)
+        gain = -31. if scene == "line_dead" else -21.5
+        return d.master(d.band(x, 130., 4740.), gain)
     t = np.arange(len(x)) / d.SR
     tape = scene in ("handover", "archive")
     hall = scene == "behind"
@@ -250,17 +257,30 @@ def digest(line):
     return hashlib.sha256(json.dumps(line, sort_keys=True).encode()).hexdigest()
 
 
-def mix(studio, scene, key, line):
+def mix(studio, scene, key, line, performance=None):
     d.seed(key)
-    raw = studio.take(scene, line)
+    if performance:
+        raw, rate = sf.read(performance)
+        if raw.ndim != 1 or not line["speaker"] or np.std(raw) < .002:
+            raise ValueError(f"Expected one dry mono spoken line at {performance}")
+        raw = signal.resample_poly(raw, d.SR, rate)
+    else:
+        raw = studio.take(scene, line)
     if raw is None:
         x = nonverbal(scene, line["cue"])
     else:
         x = perform(scene, line, raw)
     samples = channel(scene, line, x)
+    # Keep fast lines on screen long enough to read. The host uses clip duration.
+    hold = math.ceil(max(1.72, len(line["text"]) / 18.) * d.SR)
+    if len(samples) < hold:
+        samples = np.pad(samples, (0, hold-len(samples)))
     target = DUBS / f"{key}.ogg"
     d.write(target, samples, .70)
-    return {"source": digest(line), "frames": len(samples), "speaker": line["speaker"]}
+    result = {"source": digest(line), "frames": len(samples), "speaker": line["speaker"]}
+    if performance:
+        result["recording"] = hashlib.sha256(performance.read_bytes()).hexdigest()
+    return result
 
 
 if __name__ == "__main__":
@@ -268,6 +288,7 @@ if __name__ == "__main__":
     parser.add_argument("models", type=Path)
     parser.add_argument("--only", nargs="+", default=[])
     parser.add_argument("--changed", action="store_true")
+    parser.add_argument("--performances", type=Path, help="Directory of optional dry, mono WAV takes")
     args = parser.parse_args()
     studio = Studio(args.models)
     meta = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
@@ -277,9 +298,18 @@ if __name__ == "__main__":
         expected.add(key)
         if args.only and scene not in args.only and key not in args.only:
             continue
-        if args.changed and meta.get(key, {}).get("source") == digest(line) and (DUBS/f"{key}.ogg").exists():
+        performance = args.performances / f"{key}.wav" if args.performances else None
+        if performance and not performance.is_file():
+            performance = None
+        previous = meta.get(key, {})
+        same = previous.get("source") == digest(line) and (DUBS/f"{key}.ogg").exists()
+        if performance:
+            same &= previous.get("recording") == hashlib.sha256(performance.read_bytes()).hexdigest()
+        if args.changed and same:
             continue
-        meta[key] = mix(studio, scene, key, line)
+        if previous.get("recording") and not performance:
+            raise ValueError(f"Missing recording for {key}. Supply --performances to preserve it.")
+        meta[key] = mix(studio, scene, key, line, performance)
         print(f"{key:24s} {meta[key]['frames']/d.SR:.2f}s", flush=True)
     stale = set(meta) - expected
     if stale:

@@ -144,4 +144,8 @@ def write(path, samples, quality=.65):
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(f".{os.getpid()}.part")
     sf.write(temp, samples, SR, format="OGG", subtype="VORBIS", compression_level=1.-quality)
-    os.replace(temp, path)
+    # Vorbis assigns a fresh stream serial on every encode. Preserve identical prior takes.
+    if path.exists() and np.array_equal(sf.read(temp)[0], sf.read(path)[0]):
+        temp.unlink()
+    else:
+        os.replace(temp, path)

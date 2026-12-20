@@ -27,8 +27,10 @@ func run() -> void:
 	var mixer = Mixer.new()
 	root.add_child(mixer)
 	check(AudioServer.bus_count == initial + 4, "Mixer setup failed")
-	check(mixer._tracks.size() == 9, "Missing ambience layers")
+	check(mixer._tracks.size() == 10, "Missing ambience layers")
 	mixer.levels(0.75, 0.5, 1.0)
+	mixer.sync({"title":true})
+	check(mixer._tracks.title.playing, "No menu music")
 	mixer.sync({"ringing":"red"})
 	await process_frame
 	await process_frame
@@ -51,6 +53,9 @@ func run() -> void:
 		for i in range(script[scene].size()):
 			var line = script[scene][i]
 			var id = scene + "_" + str(i)
+			if not ResourceLoader.exists(Mixer.LINES % id):
+				check(false, "Missing recording " + id)
+				continue
 			dialogue.enqueue(id, line.speaker, line.text)
 			dialogue.tick(1.0)
 			var duration: float = dialogue.remaining
@@ -82,8 +87,9 @@ func run() -> void:
 	dialogue.tick(1.)
 	check(captions[-1][1] == cue.text, "Audio clue lost with dialogue subtitles off")
 	dialogue.clear()
+	await process_frame
 	mixer.shutdown()
-	await create_timer(.16).timeout
+	await create_timer(.28).timeout
 	mixer.queue_free()
 	await process_frame
 	check(AudioServer.bus_count == initial, "Mixer leaked buses")
