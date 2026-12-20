@@ -20,5 +20,15 @@ void fragment(){
     float rain = .74 + .26*sin(local.x*97.+local.y*13.);
     vec3 rim = vec3(.057,.113,.15) * edge * rain;
     if(held) rim += vec3(.047,.086,.115) * edge;
-    ALBEDO = COLOR.rgb * ((held ? .84 : .57)+flash*.67) + rim*(.27+flash*.73);
+    vec3 oilskin = COLOR.rgb*((held ? .84 : .57)+flash*.67)+rim*(.27+flash*.73);
+    if (held) {
+        vec3 n = (INV_VIEW_MATRIX*vec4(NORMAL,.0)).xyz;
+        float seam = smoothstep(.57,.99,dot(n,normalize(vec3(-.363,.941,-.147))));
+        oilskin += vec3(.073,.092,.087)*seam*rain;
+    }
+    // The red caps of the receiver stay visible against the unlit hood.
+    if (COLOR.r>.217) {
+        oilskin += vec3(.075,.035,.027)*edge;
+    }
+    ALBEDO = oilskin;
 }

@@ -6,7 +6,7 @@ const Batch = preload("res://storm/batch.gd")
 const OILSKIN := Color("#071217")
 const TROUSER := Color("#080d0f")
 const LINING := Color("#030608")
-const LACQUER := Color("#29120e")
+const LACQUER := Color("#4c1412")
 
 var _shape := Batch.new()
 
@@ -60,6 +60,9 @@ func _fold(center: Vector3, size: Vector3, color: Color) -> void:
 		if not last.is_empty():
 			_seam(last,row,color)
 		last = row
+
+func _grip(mouth: Vector3, ear: Vector3, t: float) -> Vector3:
+	return mouth.lerp(ear,t)+Vector3(.047,.0,.013)*sin(PI*t)
 
 func make() -> ArrayMesh:
 	for side: float in [-1.,1.]:
@@ -128,19 +131,29 @@ func make() -> ArrayMesh:
 	_shape.rod(wrist,Vector3(.189,1.658,.173),.044,TROUSER,10,.048)
 	# Handset, earpiece, mouthpiece and the long cord. It crosses the waterline
 	# and continues below it even at the start of the night.
-	var mouth := Vector3(.178,1.528,.258)
-	var ear := Vector3(.178,1.721,.13)
+	var mouth := Vector3(.128,1.519,.262)
+	var ear := Vector3(.178,1.719,.132)
+	var glove := Color("#10181b")
 	for k in range(4):
-		var knuckle := mouth.lerp(ear,.296+k*.106)
-		_shape.rod(knuckle+Vector3(.047,0.,.025),knuckle+Vector3(-.016,.003,.025),.012,TROUSER,7,.009)
-		_shape.rod(knuckle+Vector3(-.016,.003,.025),knuckle+Vector3(-.021,.01,-.006),.009,TROUSER,7,.008)
-	_shape.rod(mouth,ear,.021,LACQUER,9)
-	for p: Vector3 in [mouth,ear]:
-		_shape.rod(p-Vector3.RIGHT*.032,p+Vector3.RIGHT*.045,.051,LACQUER,12,.035)
+		var knuckle := _grip(mouth,ear,.347+k*.093)
+		_shape.rod(knuckle+Vector3(.038,.0,.023),knuckle+Vector3(-.016,.003,.025),.011,glove,7,.009)
+		_shape.rod(knuckle+Vector3(-.016,.003,.025),knuckle+Vector3(-.021,.01,-.006),.009,glove,7,.008)
 	var last := mouth
+	for k in range(1,13):
+		var t := k/12.
+		var next := _grip(mouth,ear,t)
+		_shape.rod(last,next,.017,LACQUER,9)
+		last = next
+	for p: Vector3 in [mouth,ear]:
+		var axis := Vector3(.759,-.08,.648) if p==mouth else Vector3.RIGHT
+		_shape.rod(p-axis*.022,p+axis*.013,.044,LACQUER,16,.04)
+		_shape.rod(p+axis*.013,p+axis*.034,.04,LACQUER,16,.024)
+		_shape.rod(p-axis*.031,p-axis*.019,.043,Color("#601615"),16,.046)
+		_shape.rod(p-axis*.034,p-axis*.031,.033,LINING,14)
+	last = mouth
 	for k in range(1,45):
 		var t := k/44.
-		var x := .191+.236*(1.-exp(-6.8*t))+.074*t
+		var x := .134+.293*(1.-exp(-6.8*t))+.074*t
 		var pos := Vector3(x,1.527*(1.-t),.279+.046*t)
 		_shape.rod(last,pos,.008,LINING,5)
 		last = pos

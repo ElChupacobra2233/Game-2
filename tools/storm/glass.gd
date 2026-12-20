@@ -67,6 +67,18 @@ func _run() -> void:
 		state.power = true
 		_sync()
 		await _shot("hold_power")
+		# Exact lens and zoom endpoints from the nine-minute ending.
+		state.time = 13500.
+		state.context = {"water":7.06}
+		state.rain = .45
+		state.power = false
+		_sync()
+		camera.position = Vector3(-1.35,1.47,-1.28)
+		camera.look_at(Vector3(-3.43,.48,-9.89))
+		camera.fov = 22.
+		await _shot("hold_lot")
+		camera.fov = 13.
+		await _shot("hold_receiver")
 		quit(failed)
 		return
 	await _shot("desk")
