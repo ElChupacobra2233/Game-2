@@ -20,7 +20,7 @@ def gasp(length, voice=1.):
     return throat * env * d.contour(t, 82, .59, 1.12)
 
 
-def project(x, pitch, stretch, harshness=.14):
+def project(x, pitch, stretch, harshness=.14, flutter=1.):
     """Redraw pitch and emphasis on a take with PSOLA. Preserve the mouth formants."""
     import parselmouth as pm
     from parselmouth.praat import call
@@ -44,7 +44,7 @@ def project(x, pitch, stretch, harshness=.14):
         offsets = np.interp(times * ratio, xx, yy) * .79
     jitter = d.random(-1,1,n) * offsets * .061
     shake = np.sin(times * 6.9 * d.TAU) * offsets * .069
-    for at, frequency in zip(times, np.clip(hz + offsets + jitter + shake, 78., 366.)):
+    for at, frequency in zip(times, np.clip(hz + offsets + jitter * flutter + shake * flutter, 78., 366.)):
         call(tier, "Add point", at, frequency)
     call([tier,obj],"Replace pitch tier")
     if not stretch:
@@ -78,6 +78,39 @@ def project(x, pitch, stretch, harshness=.14):
 
 
 def direct(key, x):
+    if key == "handover_0":
+        # A familiar greeting, then a small smile about the warmed cup.
+        x = project(x, [(0, -4), (.4, -16), (1.11, -8), (1.54, -2), (1.76, 3),
+                        (2.37, -7), (2.73, -14), (3.07, -2), (3.38, 13),
+                        (3.66, 7), (3.91, -7), (4.2, -8)],
+                    [(0, 1.), (.73, .94), (1.43, .97), (1.81, 1.07), (2.26, .94),
+                     (2.94, .96), (3.4, 1.02), (3.71, 1.18), (4.2, .85)], .022)
+        t = np.arange(len(x))/d.SR
+        x *= d.shape(t, [0, 1.2, 1.84, 2.39, 3.03, 3.29, 3.79, 4.2],
+                        [.92, .93, .8, 1., .92, .88, .67, .62])
+        inhale = d.ticks(.226)
+        air = d.noise(inhale, 386, 993) + .56*d.noise(inhale, 1530, 2640)
+        d.add(x, air*d.ramp(inhale, .097, .14), 1.947, .033)
+    if key == "handover_6" and len(x) > 3*d.SR:
+        # A hesitation after "Oh". Borrow the time back from the pause before
+        # "The clock" and the tape tail, keeping the original sample count.
+        pause = round(.196*d.SR)
+        start, reset = round(.369*d.SR), round(2.578*d.SR)
+        y = x.copy()
+        y[start:start+pause] = 0.
+        y[start+pause:reset+pause] = x[start:reset]
+        tail = round(.064*d.SR)
+        y[reset+pause:] = x[reset+pause-tail:-tail]
+        fade = round(.027*d.SR)
+        y[start-fade:start] *= np.linspace(1., 0., fade)
+        y[start+pause:start+pause+fade] *= np.linspace(0., 1., fade)
+        x = project(y, [(0, -5), (.16, 0), (.23, -29), (.318, -76),
+                        (.377, -87), (.563, -36), (.648, -15),
+                        (.94, -8), (1.34, -12), (2.08, -5), (2.5, -1), (2.97, -17),
+                        (3.15, -15), (3.59, -12), (3.88, -8), (4.34, -3)], None, .017)
+        t = np.arange(len(x))/d.SR
+        x *= d.shape(t, [0, .31, .58, .96, 2.04, 2.32, 2.77, 3.12, 4.25],
+                        [.79, .58, .89, 1., .98, 1., .81, .83, .68])
     if key == "coda_ora_0":
         # The last sentence costs her some breath.
         x = project(x,
@@ -88,27 +121,28 @@ def direct(key, x):
         d.add(x, gasp(.189, 1.11), 5.116, .117)
     if key == "bus_river_1":
         x = project(x,
-            [(0,152),(.18,185),(.29,250),(.39,243),(.52,188),(.60,167),(.68,235),(.76,278),(.84,267),(.90,210),(1.05,184),
-             (1.35,220),(1.50,273),(1.68,305),(1.81,261),(1.95,177),(2.07,229),(2.2,254),(2.34,188),(2.47,261),(2.56,293),(2.70,268),(2.83,180),
+            [(0,152),(.18,185),(.29,250),(.39,243),(.52,188),(.60,167),(.68,235),(.76,257),(.84,250),(.90,210),(1.05,184),
+             (1.35,220),(1.50,273),(1.68,292),(1.81,261),(1.95,177),(2.07,229),(2.2,254),(2.34,188),(2.47,261),(2.56,293),(2.70,268),(2.83,180),
              (3.17,179),(3.32,229),(3.46,213),(3.64,227),(3.78,188),(3.92,202),(4.04,250),(4.13,290),(4.24,273),(4.3,248),(4.4,200)],
             [(0,.77),(.55,.64),(.73,2.08),(.92,1.34),(1.12,.43),(1.34,.69),(1.57,1.49),
              (1.77,1.16),(1.93,.72),(2.32,.77),(2.59,2.1),(2.76,1.1),(2.91,.46),
-             (3.21,.79),(3.66,.85),(3.99,1.25),(4.24,1.76),(4.32,1.86),(4.4,.82)],.249)
+             (3.21,.79),(3.66,.85),(3.99,1.25),(4.24,1.76),(4.32,1.86),(4.4,.82)],.201, flutter=.79)
         d.add(x,gasp(.204,.81),1.02,.35)
         d.add(x,gasp(.195,.77),2.91,.36)
     if key == "bus_river_3":
         x = project(x,
-            [(0,176),(.19,233),(.37,247),(.58,204),(.83,248),(1.04,228),(1.13,170),(1.46,181),(1.64,251),(1.77,283),(1.92,270),(2.06,162),
+            [(0,176),(.19,233),(.37,247),(.58,204),(.83,248),(1.04,228),(1.13,170),(1.46,181),(1.64,251),(1.77,266),(1.92,253),(2.06,162),
              (2.37,187),(2.63,266),(2.78,247),(2.85,192),(3.09,258),(3.22,236),(3.35,195),(3.55,232),(3.71,224),(3.88,185)],
             [(0,.83),(.43,.93),(.75,.77),(.98,1.33),(1.41,.61),(1.62,1.57),(1.83,1.47),
-             (2.19,.87),(2.48,.97),(2.78,1.13),(3.17,1.04),(3.56,.99),(3.83,.81)],.216)
+             (2.19,.87),(2.48,.97),(2.78,1.13),(3.17,1.04),(3.56,.99),(3.83,.81)],.178, flutter=.79)
         d.add(x,gasp(.26,.73),1.12,.39)
         d.add(x,gasp(.175,1.16),2.14,.21)
     if key == "bus_river_5":
         x = project(x,
-            [(0,28),(.43,48),(1.13,53),(1.47,39),(1.78,29),(2.18,42),(2.46,55),
+            [(0,44),(.43,69),(1.13,65),(1.47,39),(1.78,29),(2.18,42),(2.46,55),
              (2.72,29),(3.25,37),(3.67,44),(4.31,46),(4.65,19)],None,.088)
-        d.add(x,gasp(.14,1.26),1.305,.13)
+        d.add(x,gasp(.128,.84),.007,.24)
+        d.add(x,gasp(.14,1.26),1.305,.22)
         d.add(x,gasp(.191,.73),2.481,.22)
     if key == "bus_river_6":
         x = project(x,
