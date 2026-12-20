@@ -1,0 +1,46 @@
+# HIGH WATER HOTLINE
+
+**November 1997.** The beige line takes calls from Bellwether. The red one takes calls from Bellwether nine minutes from now.
+
+A private first-person horror game for Windows and Linux. The opening chapter, **The Wrong Time**, runs offline. The desk, electronics, clocks, street map and evidence are part of the playable space. Voices are temporary synthetic performances. The extended campaign is in development.
+
+## Play
+
+Extract an entire desktop archive and run `HighWaterHotline.exe` or `./HighWaterHotline.x86_64`. Leave the adjacent PCK in place. Start with the cassette behind the beige telephone. Use headphones. The story involves children in peril, flooding, implied deaths, and medical distress. A reduced-flash option is available.
+
+| Action | Keyboard and mouse | Controller |
+|---|---|---|
+| Walk, look | WASD, mouse | Left stick, right stick |
+| Use, pick up, put down | E or click | A |
+| Step away | Esc or right click | B |
+| Inspect, lower viewpoint | Hold right click, Ctrl | LT, left stick press |
+| Turn around, flashlight | R, F | Right stick press, Y |
+| Log and notes | Tab | View |
+| Skip a line | Space | X |
+| Pause, settings | Esc or P | Menu |
+| Save, restore | F5, F9 | Pause menu |
+| Paper size, pan | Wheel, drag | LB/RB, right stick |
+| Pin, read transcript | Click, T | Left stick + A, Y |
+
+Use four digits and CALL. The map is on the right wall. The CRT can play an old version of a call, compare it to a revision and wait for the next report. The clock runs while using equipment. Retry restores the last incident. A manual save is independent of autosave. Interrupted speech repeats from the start of the sentence.
+
+## Run from source
+
+Godot 4.7.2 was used for development and export. Use the matching stable desktop templates to package. No Blender or Python install is required to play. Open `game/project.godot`, or run from this directory.
+
+```sh
+godot --headless --path game --import
+godot --path game
+tools/qa/verify.sh
+python3 tools/package.py
+```
+
+The packager requires Python 3.12+, Bash, Git and a Linux build host. It builds a clean Git revision, tests it and verifies both archives under `build/packages`. Uncommitted changes are deliberately excluded. For a real-time, headless shift run `godot --headless --max-fps 30 --path game -s ../tools/qa/long_shift.gd`. Use `tools/qa/capture.sh` with a private display for scripted frame captures. See [QA](PLAYTEST_RESULTS.md) and [limitations](KNOWN_ISSUES.md).
+
+The Godot compatibility renderer keeps the room testable with software OpenGL. [Art](ART_DIRECTION.md), [sound](AUDIO_DIRECTION.md) and [printed evidence](tools/map/README.md) have offline source pipelines. The shipped package contains their outputs. The opening simulation lives in `game/sim`, spatial presentation in `game/desk`, `game/world`, `game/storm` and `game/sound`. `game/main.gd` connects the player, devices and saves.
+
+## Production
+
+[Design](GAME_DESIGN.md) · [Roadmap](ROADMAP.md) · [Writing](STORY_BIBLE.md) · [Characters](CHARACTER_BIBLE.md) · [Timeline](TIMELINE_RULES.md) · [Incidents](EMERGENCY_DATABASE.md) · [Steam research](docs/MARKET.md) · [Log](DEVELOPMENT_LOG.md) · [Handoff](NEXT_SESSION.md)
+
+Keep the repository and builds private. Engine and font notices ship alongside the game. Do not publish or distribute without owner approval. No Steam SDK, telemetry service, online account, microphone or paid runtime service is needed.

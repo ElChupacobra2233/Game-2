@@ -269,7 +269,9 @@ func _restore_view(view:Dictionary) -> void:
 			documents.change_zoom(view.get("zoom",1.0))
 			documents.sheet.position = view.get("pan",documents.sheet.position)
 			documents.confine()
-			if view.get("reading",false): documents.toggle_read()
+			if view.get("reading",false):
+				documents.toggle_read()
+				documents.reader.set_deferred("scroll_vertical",int(view.get("scroll",0)))
 		_: modal = ""
 
 func _store_view() -> Dictionary:
@@ -278,6 +280,7 @@ func _store_view() -> Dictionary:
 		view.zoom = documents.zoom_factor
 		view.pan = documents.sheet.position
 		view.reading = documents.reading
+		view.scroll = documents.reader.scroll_vertical
 	return view
 
 func _has(slot:String) -> bool:
@@ -321,6 +324,8 @@ func _resume() -> void:
 	_mouse()
 	if console.active!="": console.focus_first()
 	if modal=="feeds": feed.actions[feed.channel].grab_focus()
+	if documents.reading: documents.paper_toggle.grab_focus()
+	elif modal=="notes": documents.focus_first()
 
 func _back_menu() -> void:
 	if menu.active=="settings":

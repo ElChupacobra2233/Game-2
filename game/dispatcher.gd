@@ -24,7 +24,7 @@ var travel := 0.0
 var bob := 0.0
 var target := ""
 var cinematic := false
-var turn_target := 0.0
+var turn_left := 0.0
 var turning := false
 var menu_clock := 0.0
 
@@ -82,7 +82,7 @@ func title_camera(delta:float) -> void:
 	camera.fov = 41.5
 
 func turn_back() -> void:
-	turn_target = rotation.y + PI
+	turn_left = PI
 	turning = true
 
 func look(motion:Vector2) -> void:
@@ -107,8 +107,10 @@ func _physics_process(delta:float) -> void:
 		if stick.length_squared() > 0.001:
 			look(stick*delta*1460.0*look_speed/sensitivity)
 		if turning:
-			rotation.y = move_toward(rotation.y,turn_target,delta*9)
-			turning = is_equal_approx(rotation.y,turn_target) == false
+			var amount := minf(turn_left,delta*9)
+			rotate_y(amount)
+			turn_left -= amount
+			turning = turn_left>0.0
 		move = Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 		move += Vector2(_axis(JOY_AXIS_LEFT_X),_axis(JOY_AXIS_LEFT_Y))
 		move = move.limit_length()
