@@ -34,7 +34,12 @@ var use_pad := false
 var paper_toggle:Button
 var transcript_scale := 22
 const BINDER := ["roster","routes","gates","pairs","inquest","relief"]
-const SHEETS := ["archive","photo","photo_late","directory","map"] + BINDER
+const INDEX := ["carbon","wren","booth","sol"]
+const FILE_LABELS := ["Carbon 2","Motel","Line 52174","Packing"]
+const IMPRINTS := {"carbon":"carbon_named","wren":"wren_late","sol":"sol_late"}
+const CHANGES := {"carbon":"names_saved","wren":"child_home","sol":"word_delivered"}
+const EVIDENCE := INDEX + ["carbon_named","wren_late","sol_late"]
+const SHEETS := ["archive","photo","photo_late","directory","map"] + BINDER + EVIDENCE
 const TABS := ["Roster","Routes","Spillway","Lines","Inquest","Relief"]
 const PIN_SPOTS := {"Pine Rest":Vector2(0.64,0.38),"Cider":Vector2(0.537,0.50),"Quarry":Vector2(0.57,0.754),"Ridge":Vector2(0.506,0.235)}
 var transcripts:Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/transcripts.json"))
@@ -101,6 +106,33 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 	# supply the right bridge without the dispatcher moving the pencil.
 	cursor = sheet.position+sheet.size*Vector2(.41,.59) if id=="map" else BOUNDS.get_center()
 
+static func original(id:String) -> String:
+	return str(IMPRINTS.find_key(id)) if id in IMPRINTS.values() else id
+
+static func latest(id:String,flags:Dictionary) -> String:
+	var base:=original(id)
+	if CHANGES.has(base) and flags.get(CHANGES[base],false):
+		return IMPRINTS[base]
+	return base
+
+func add_file_tabs(flags:Dictionary,previous:Dictionary) -> void:
+	if active not in EVIDENCE: return
+	var original_id:=original(active)
+	var current:=latest(original_id,flags)
+	for i in INDEX.size():
+		var id:String=INDEX[i]
+		var selected:=original_id==id
+		var printed:String=FILE_LABELS[i]
+		if previous.has(id) and not previous.has(latest(id,flags)): printed+=" *"
+		var tab:=button(self,"supplement|"+id,printed,Rect2(5 if selected else 2,144+58*i,103,51),"primary" if selected else "paper",16,true)
+		if selected: first=tab
+	if current!=original_id and previous.has(original_id):
+		var historical:=active==original_id
+		button(self,"revision|"+(current if historical else original_id),"Current" if historical else "Earlier",Rect2(4,415,103,49),"dark",16,true)
+		label(self,"Filed at" if historical else "Changed",Rect2(3,478,104,28),15,AMBER,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+		label(self,previous[active],Rect2(3,504,104,28),15,CREAM,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+	if use_pad: focus_first()
+
 func toggle_read() -> void:
 	reading = not reading
 	transcript.visible = reading
@@ -163,14 +195,16 @@ func paper_input(event:InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			dragging = event.pressed
 			if dragging:
-				drag_start = get_local_mouse_position()
+				# Click positions belong to the sheet at event time. Querying the
+				# current OS cursor here can pick up a later queued motion.
+				drag_start = event.position+sheet.position
 				origin = sheet.position
-			elif drag_start.distance_to(get_local_mouse_position()) < 5:
-				map_pin(get_local_mouse_position())
+			elif drag_start.distance_to(event.position+sheet.position) < 5:
+				map_pin(event.position+sheet.position)
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-			change_zoom(1.25 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 0.8,get_local_mouse_position())
+			change_zoom(1.25 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 0.8,event.position+sheet.position)
 	elif event is InputEventMouseMotion and dragging:
-		sheet.position = origin + get_local_mouse_position()-drag_start
+		sheet.position = origin+event.position+sheet.position-drag_start
 		confine()
 
 func change_zoom(factor:float, anchor:Vector2=Vector2(640,345)) -> void:
@@ -201,7 +235,7 @@ func hints() -> void:
 		var current:String = {"orchard":"Front steps","meter":"Office windows"}.get(approach,"No approach marked")
 		var control:="L  Aim    A  Mark" if use_pad else "Click the approach"
 		instructions.text = control+"      /      "+current if not reading else "Crew approach    /    "+current
-	if active in BINDER: instructions.text += "     D-pad  Pages" if use_pad else "     ← / →  Pages"
+	if active in BINDER or active in EVIDENCE: instructions.text += "     D-pad  Pages" if use_pad else "     ← / →  Pages"
 	paper_toggle.text = ("View paper" if reading else "Read text")+("  [Y]" if use_pad else "  [T]")
 
 func _process(dt:float) -> void:
@@ -260,16 +294,19 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	editor.add_theme_color_override("font_placeholder_color",Color("686a6b"))
 	editor.add_theme_color_override("caret_color",INK)
 	editor.add_theme_color_override("selection_color",Color("9fbaaf"))
-	place(editor,book,Rect2(43,248,445,284))
+	place(editor,book,Rect2(43,248,445,246 if reference.size()>4 else 284))
 	editor.text_changed.connect(func():
 		if editor.text.length() > 8000:
 			editor.text = editor.text.left(8000)
 		changed_notes.emit(editor.text)
 	)
-	for i in mini(reference.size(),4):
+	for i in mini(reference.size(),6):
 		var key:String = reference[i]
-		var caption:String = {"roster":"Field binder","archive":"Exhibit B","directory":"Phone book","map":"County map"}.get(key,key.capitalize())
-		button(book,"review|"+key,caption,Rect2(43+i*113,537,108,36),"paper",15,true)
+		var caption:String = {"roster":"Field binder","archive":"Exhibit B","directory":"Phone book","map":"County map","evidence":"Effects file","photo":"Exchange print"}.get(key,key.capitalize())
+		var pos:=Rect2(43+i*113,537,108,36)
+		if reference.size()>4:
+			pos=Rect2(43+(i%3)*150,498+(i/3)*39,145,36)
+		button(book,"review|"+key,caption,pos,"paper",15,true)
 	journal_rows = scroll_stack(book,Rect2(561,80,455,397),14)
 	journal_scroll = journal_rows.get_parent()
 	refresh_log()

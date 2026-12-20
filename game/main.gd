@@ -16,7 +16,7 @@ const DEFAULTS := {
 	"flash_reduce":false,"reflections":true,"physical":true,"hands":true,"grain":true,"fullscreen":false,"shadows":true,"msaa":true
 }
 const INITIAL := {"lamp":true,"fan":true,"drawer":false,"lights":true,"cabinet":false,
-	"frequency":"162.4","receiver":"","markers":[],"notes":"","log":[],"number":"","witnessed":false,"audited":{}}
+	"frequency":"162.4","receiver":"","markers":[],"notes":"","log":[],"number":"","witnessed":false,"audited":{},"tray":"records","files":{},"last_file":"carbon","photo_print":false}
 var prefs := DEFAULTS.duplicate()
 var items := INITIAL.duplicate(true)
 var record := Record.new()
@@ -313,6 +313,7 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 	else:
 		shift.restore(data.shift)
 		items.merge(data.items.duplicate(true),true)
+		if not data.items.has("tray") and shift.state.seen.has("archive"): items.tray="archive"
 		player.restore(data.player)
 		dialogue.queue = data.get("queue",[]).duplicate(true)
 		silence = data.get("silence",0.0)
@@ -653,7 +654,12 @@ func _input(event:InputEvent) -> void:
 		elif key in [KEY_ENTER,KEY_KP_ENTER] and not console.digits.is_empty(): _digit("CALL")
 		else: return
 	elif modal in Documents.SHEETS:
-		if modal in Documents.BINDER and (key in [KEY_Q,KEY_LEFT] or pad==JOY_BUTTON_DPAD_LEFT):
+		if modal in Documents.EVIDENCE and (key in [KEY_Q,KEY_LEFT,KEY_X,KEY_RIGHT] or pad in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]):
+			var by:=-1 if key in [KEY_Q,KEY_LEFT] or pad==JOY_BUTTON_DPAD_LEFT else 1
+			var i:=Documents.INDEX.find(Documents.original(modal))
+			_supplement(Documents.INDEX[posmod(i+by,Documents.INDEX.size())])
+		elif modal in Documents.EVIDENCE and key>=KEY_1 and key<=KEY_4: _supplement(Documents.INDEX[key-KEY_1])
+		elif modal in Documents.BINDER and (key in [KEY_Q,KEY_LEFT] or pad==JOY_BUTTON_DPAD_LEFT):
 			_sheet(Documents.BINDER[posmod(Documents.BINDER.find(modal)-1,Documents.BINDER.size())])
 		elif modal in Documents.BINDER and (key in [KEY_X,KEY_RIGHT] or pad==JOY_BUTTON_DPAD_RIGHT):
 			_sheet(Documents.BINDER[posmod(Documents.BINDER.find(modal)+1,Documents.BINDER.size())])
@@ -661,7 +667,8 @@ func _input(event:InputEvent) -> void:
 		elif key==KEY_T or pad==JOY_BUTTON_Y: documents.toggle_read()
 		elif key in [KEY_EQUAL,KEY_PLUS] or pad==JOY_BUTTON_RIGHT_SHOULDER: documents.change_zoom(1.25,documents.cursor)
 		elif key==KEY_MINUS or pad==JOY_BUTTON_LEFT_SHOULDER: documents.change_zoom(0.8,documents.cursor)
-		elif pad==JOY_BUTTON_A and not documents.reading: documents.map_pin(documents.cursor)
+		elif pad==JOY_BUTTON_A and not documents.reading and (modal=="map" or documents.routing):
+			documents.map_pin(documents.cursor)
 		elif key==KEY_E: _close()
 		else: return
 	elif modal in ["feeds","remote"]:
@@ -729,7 +736,11 @@ func use(id:String,typing:bool=true) -> void:
 			sound.fx("paper")
 			shift.act(id)
 			modal = id
-			if id=="archive": items.cabinet = true
+			if id=="photo": items.photo_print=true
+			if id=="archive" and not reference_open:
+				if items.cabinet and items.tray=="records": sound.fx("file_drawer")
+				items.tray="archive"
+				items.cabinet=true
 			var path := id
 			if id=="photo" and shift.horror>=2 and ResourceLoader.exists("res://art/photo_late.png"):
 				path = "photo_late"
@@ -738,9 +749,13 @@ func use(id:String,typing:bool=true) -> void:
 		"drawer","cabinet","lamp","fan","switch":
 			var item := "lights" if id=="switch" else id
 			items[item] = not items[item]
-			sound.fx("desk_drawer" if id=="drawer" else ("file_drawer" if id=="cabinet" else "switch"))
+			if id=="cabinet":
+				if items.cabinet:
+					items.tray="records"
+					modal=id
+				if items.tray=="records": sound.fx("file_drawer")
+			else: sound.fx("desk_drawer" if id=="drawer" else "switch")
 			shift.act(id)
-			if id=="cabinet" and items.cabinet: modal = id
 		"breaker": shift.act(id)
 		"clock":
 			shift.act(id)
@@ -794,7 +809,28 @@ func _references() -> Array:
 	if full_shift and seen.has(last_sheet): available.append("roster")
 	for id in ["archive","map","directory"]:
 		if seen.has(id): available.append(id)
+	if items.photo_print: available.append("photo")
+	if full_shift and not items.files.is_empty(): available.append("evidence")
 	return available
+
+func _supplement(id:String,exact:bool=false) -> void:
+	if not full_shift or id not in Documents.EVIDENCE: return
+	var path:=id if exact else Documents.latest(id,shift.state.flags)
+	var clean:bool=documents.reading
+	var base:=Documents.original(path)
+	if path!=base and items.files.has(base) and not items.files.has(path):
+		sound.fx("breath")
+		hud.message("The copy in the file has changed.",3.7)
+	if not items.files.has(path): items.files[path]=clock_text()
+	items.last_file=base
+	modal=path
+	sound.fx("paper")
+	console.exit()
+	documents.visible=true
+	_inspect_paper(path)
+	if clean: documents.toggle_read()
+	_mouse()
+	_sync()
 
 func _sheet(id:String) -> void:
 	if id not in Documents.BINDER or not full_shift: return
@@ -982,6 +1018,8 @@ func _refresh_panel(force:bool=false) -> void:
 	if modal not in ["radio","crt","door","cabinet","call"]: return
 	var context:String = "radio:"+items.frequency if modal=="radio" else modal
 	var choices:Dictionary = shift.options(context)
+	if modal=="cabinet" and full_shift:
+		choices["effects"]="Personal effects and supplemental records"
 	if modal=="crt" and not shift.state.skip:
 		choices = _prioritize_tapes(choices)
 	if not force and console.active==modal and choices==console.current_options:
@@ -1004,10 +1042,17 @@ func _panel_command(id:String) -> void:
 		"close": _close()
 		"view": _view(int(arg))
 		"page": _sheet(arg)
+		"supplement":
+			if modal in Documents.EVIDENCE: _supplement(arg)
+		"revision":
+			if modal in Documents.EVIDENCE and Documents.original(arg)==Documents.original(modal) and items.files.has(arg):
+				_supplement(arg,true)
+				profile.unlock("DUPLICATE")
 		"review":
 			if arg not in _references(): return
 			reference_open = true
-			use("manual" if arg=="roster" else arg)
+			if arg=="evidence": _supplement(items.last_file)
+			else: use("manual" if arg=="roster" else arg)
 		"return_crt": _return_terminal()
 		"aim": _approach(arg)
 		"read": documents.toggle_read()
@@ -1046,6 +1091,9 @@ func _panel_command(id:String) -> void:
 				return
 			if arg=="feeds":
 				_feed(0)
+				return
+			if arg=="effects" and full_shift:
+				_supplement(items.last_file)
 				return
 			if arg=="archive":
 				_close()
@@ -1125,6 +1173,7 @@ func _inspect_paper(path:String) -> void:
 		documents.document(path,items.markers,shift.options("photo"),shift.state.get("approach","none"))
 	else:
 		documents.document(path,items.markers)
+		if path in Documents.EVIDENCE: documents.add_file_tabs(shift.state.flags,items.files)
 
 func _approach(route:String) -> void:
 	if modal!="photo" or not documents.routing: return
@@ -1239,8 +1288,10 @@ func _process(dt:float) -> void:
 		tail_space = maxf(0,tail_space-dt)
 	# Reserve space throughout one conversation, including the short gaps between lines.
 	var reserve := 62.0+2.5*int(prefs.caption_size) if tail_space>0 else 0.0
-	documents.reserve(reserve if documents.active!="" else 0.0)
-	console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units"] else 0.0)
+	# Caption changes must not move the target between pointer down and up.
+	if not documents.dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		documents.reserve(reserve if documents.active!="" else 0.0)
+		console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units"] else 0.0)
 	_sync()
 	hud.reading = documents.active!="" or modal in ["crt","units"]
 	hud.frame(dt,player.target,items.receiver,shift.ringing,shift.objective,prefs.guide,modal=="",dialogue.busy() or standing_by)

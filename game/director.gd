@@ -65,6 +65,6 @@ func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool) -> v
 	if items.cabinet and shift.horror>=3 and not memory.has("filed") and quiet>16 and not player.camera.is_position_in_frustum(Vector3(2.6,1.03,3.5)):
 		items.cabinet=false
 		memory.filed=true
-		sound.emit("drawer")
+		if items.get("tray","records")!="archive": sound.emit("drawer")
 		caption.emit("[ A file drawer slides shut. ]")
 		quiet=0

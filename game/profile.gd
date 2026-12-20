@@ -16,6 +16,7 @@ const BADGES := {
 	"RELIEF":["Taking relief","Look back into the building from the wrong side."],
 	"ALL_CLEAR":["All accounted for","Bring the passengers, the patient and the volunteer through."],
 	"READBACK":["First entry","Finish the incident with a readback and no losses."],
+	"DUPLICATE":["Two originals","Compare both copies of a record in Personal Effects."],
 	"EXHIBITS":["County property","Read all six sheets in the flood duty binder."],
 	"CROSSBAR":["Second board","Bridge a line to the tower."],
 	"FIELDWORK":["Watch commander","See the spur, the grange, the dam and the tower."],
