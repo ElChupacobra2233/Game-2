@@ -76,12 +76,12 @@ func _run() -> void:
 		"notched":[Vector3(-.224,1.51,6.21),Vector3(-.72,1.627,6.113),28.],
 		"pocket":[Vector3(-.038,1.51,5.94),Vector3(-.715,1.26,5.833),46.],
 		"pinned":[Vector3(-.267,1.34,5.821),Vector3(-.68,1.204,5.776),23.],
-		"soaked":[Vector3(-.118,.62,7.33),Vector3(-.21,.031,7.663),17.],
+		"soaked":[Vector3(-.118,.62,7.33),station.timeclock.WET_AT,17.],
 		"stub":[Vector3(-.224,1.51,6.21),Vector3(-.72,1.627,6.113),28.],
 		"strike":[Vector3.ZERO,Vector3.RIGHT],
 		"impact":[Vector3.ZERO,Vector3.RIGHT],
 		"no_mains":[Vector3.ZERO,Vector3.RIGHT],
-		"threshold":[Vector3(.046,1.51,6.822),Vector3(-.161,.032,7.614),43.],
+		"threshold":[Vector3(.046,1.51,6.822),station.timeclock.WET_AT,43.],
 		"switch":[Vector3(2.52,1.6,1.878),Vector3(3.649,1.351,2.61)],
 		"dark":[Vector3(0,1.5,1.12),Vector3(0,1.27,4.)]
 	}

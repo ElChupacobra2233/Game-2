@@ -9,6 +9,7 @@ const LATE := "res://art/timecard_late.png"
 const TICKET := "res://art/ticket.png"
 const RECEIPT := "res://art/coat_ticket.png"
 const RECEIPT_SIZE := Vector2(.198,.1152)
+const WET_AT := Vector3(-.237,.006,7.58)
 const PIN_AT := Vector3(-.685,1.202,5.776)
 const SLOT := Vector3(.292,.02,.079)
 const CLAIM_SIZE := Vector2(.118,.177)
@@ -273,10 +274,10 @@ func _claim() -> void:
 	_paper(_stub,"stub")
 	_peg = _hit(peg,Vector3(0,.026,0),Vector3(.29,.385,.112),"ticket")
 	# The loose paper settles on wet tile clear of the drain and door sweep.
-	_wet = _at(self,Vector3(-.237,.006,7.58),168.)
+	_wet = _at(self,WET_AT,168.)
 	_paper(_wet,"wet")
 	_shade(_wet,Vector3(.004,-.001,.003),Vector2(.263,.179))
-	_floor = _hit(self,Vector3(-.237,.023,7.58),Vector3(.362,.045,.364),"ticket")
+	_floor = _hit(self,WET_AT+Vector3.UP*.017,Vector3(.362,.045,.364),"ticket")
 	# The original stays on the garment only if the dispatcher put it there.
 	# A folded lip supports the pin. The receipt remains clear of the sleeve.
 	_pinned=_at(self,PIN_AT,90.)

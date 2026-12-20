@@ -43,7 +43,7 @@ func _run() -> void:
 	var hook := Vector3(.029,1.51,5.989)
 	var tag := Vector3(-.716,1.62,6.11)
 	var tile := Vector3(.046,1.51,6.822)
-	var slip := Vector3(-.21,.031,7.663)
+	var slip:Vector3=clock.WET_AT
 	_check(_aim(pair,sheet)=="timecard","The rack is out of reach.")
 	_check(_aim(pair,Vector3(.82,1.438,6.98))=="timecard","The dial is out of reach.")
 	_check(_aim(hook,tag)!="ticket","The campaign clue leaked into the short shift.")

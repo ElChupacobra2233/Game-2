@@ -2,7 +2,7 @@ extends "evidence.gd"
 ## Optional long-shift detour through Kit's coat. No command is sent directly
 ## to the claim panel or the town. The two copies are compared under a lamp.
 const HANGING := Vector3(-.716,1.62,6.11)
-const UNDER_DOOR := Vector3(-.21,.032,7.663)
+const UNDER_DOOR := preload("res://world/timeclock.gd").WET_AT
 var chosen := 0
 
 func control(id: String) -> Button:
