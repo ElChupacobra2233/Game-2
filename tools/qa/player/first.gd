@@ -2,6 +2,7 @@ extends "play.gd"
 ## Unskipped first shift, beginning with an empty profile and the production
 ## controls. This measures scripted interactions, not a human solving time.
 var details := "--details" in OS.get_cmdline_user_args()
+var desk_route := "--seated" in OS.get_cmdline_user_args()
 var first_frame: int
 var spoken: Array[String] = []
 
@@ -42,17 +43,43 @@ func hands_on(id: String) -> bool:
 	await frames(24)
 	return true
 
+func desk_chart(location: String) -> bool:
+	if not check(game.player.seated,"Consult the field copy without standing"): return false
+	var survey=game.papers.survey
+	var target:Vector3=survey.to_global(survey.point(Vector2(.46,.54)))
+	await glance(target-game.player.camera.global_position)
+	await frames(35)
+	if not check(game.player.target=="map" and game.hud.prompt_bg.visible,"Reach the folded survey from the chair"): return false
+	await use()
+	await frames(24)
+	if not check(game.modal=="map" and game.documents.active=="map","Read the desk copy"): return false
+	if location=="Cider":
+		if pad: await press(JOY_BUTTON_DPAD_UP)
+		else: await tap(KEY_Q)
+		if not check(game.documents.active=="crossings","Consult the crossing drawings"): return false
+		await frames(185)
+		await snapshot("crossing-card")
+		if pad: await press(JOY_BUTTON_DPAD_UP)
+		else: await tap(KEY_Q)
+		if pad: await navigate(JOY_BUTTON_DPAD_RIGHT,2)
+		else: await choose("road|E2")
+		if not check(game.documents.trace=="E2" and game.shift.state.pin=="Pine","Trace the rail crossing before changing the marker"): return false
+	return true
+
 func read_map(location: String, point: Vector2) -> bool:
-	if not await walk(2.08,1.30): return false
-	if not await hands_on("map"): return false
-	if not check(game.modal=="map","Read the wall map"): return false
+	if desk_route:
+		if not await desk_chart(location): return false
+	else:
+		if not await walk(2.08,1.30): return false
+		if not await hands_on("map"): return false
+		if not check(game.modal=="map","Read the wall map"): return false
 	await frames(224)
 	if not await mark_paper(point): return false
 	if not check(game.shift.state.pin==location,"Place a marker at "+location): return false
 	await snapshot("pin-"+location)
 	await dismiss()
 	await frames(25)
-	if not await walk(0,1.24): return false
+	if not desk_route and not await walk(0,1.24): return false
 	if not await hands_on("directory"): return false
 	await frames(180)
 	await snapshot("directory-"+location)
@@ -148,6 +175,10 @@ func handover() -> bool:
 		if not await walk(.08,6.87): return false
 		if not await clock_card(false): return false
 		if not await walk(0,1.24): return false
+		if desk_route:
+			if pad: await press(JOY_BUTTON_DPAD_DOWN)
+			else: await tap(KEY_C)
+			await frames(50)
 	if not await phone("6211"): return false
 	await dismiss()
 	await frames(20)
@@ -276,6 +307,8 @@ func last_call() -> bool:
 func exercise_scene() -> void:
 	if not check(await handover(),"Complete handover with fresh defaults"): return
 	if not check(await rescue_bus(),"Identify the crossing and reroute the bus"): return
+	if desk_route:
+		check(game.player.seated and (details or steps==0),"Solve the opening calls from the dispatch chair")
 	if not check(await rescue_units(),"Assist Amos and Tess"): return
 	check(await last_call(),"Resolve the shift with the old register")
 	print("Complete foreground lines ",spoken.size()," / fixed simulation seconds ",snappedf(elapsed(),.1))

@@ -38,11 +38,15 @@ godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/roads.gd -- --
 ```sh
 godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --verbose
 godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --verbose --pad --size=1280x800
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --seated
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --seated --pad --size=1280x800
 godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --details
 godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --details --pad --size=1280x800
 ```
 
 `first.gd` starts with a fresh profile and keeps the physical telephone, radio and CRT. It lets the briefing, calls and survivor reports play in full. It checks that objectives wait for speech and handset return, files Ora’s occupancy count, compares both clocks, marks the crossing, verifies Cal’s readback and hears the altered call before dispatching aid. The script follows the archive clue through the final door decision. Verbose logs show fixed-frame seconds next to station time and individual cues. The route knows the answers and uses standby between incidents, so these times measure scripted interactions only.
+
+`--seated` uses the folded survey, checks the crossing illustrations and traces E2 before changing the Pine Rest marker. The opening through Cal’s successful detour must work without taking a step. Combining `--seated` and `--details` adds the scheduled hall visits and returns to the chair with C or D-pad down.
 
 `--details` takes two detours down the hall. The dispatcher checks the single punch, comes back after the clock stamps the card again, compares the two copies in large print and plays the two sets of four digits on the terminal. Playback must leave the receiver down and the town’s dispatch decisions unchanged.
 
