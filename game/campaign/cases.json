@@ -1058,7 +1058,7 @@
     "flag": "door_held",
     "victim": "",
     "count": 0,
-    "goal": "Check the door or use the peephole at the end of the hall.",
+    "goal": "Front door at the end of the hall • peephole optional.",
     "won": "Door held. A second key turns outside.",
     "lost": "Second desk on the return circuit.",
     "proof": [

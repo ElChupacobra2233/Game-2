@@ -36,7 +36,6 @@ static func deliver(s) -> void:
     c.returned = s.time
     c.out = s.time + s.LEAD
     c.stage = "floor"
-    s._log("Front door   /   paper under the sill")
 
 static func hint(s) -> String:
     var c: Dictionary = s.state.coat
@@ -56,8 +55,6 @@ static func hint(s) -> String:
             var later: bool = 3585<=s.time and s.time<3710 and "release" in s.state.active and s._solved("release")
             if first or later:
                 return "Optional • Kit left a claim ticket on his coat in the hall."
-        "floor":
-            return "Optional • Something slipped under the front door."
         "taken":
             return "Optional • Fetch the dry copy from the desk drawer."
         "paired":
@@ -127,7 +124,7 @@ static func act(s,code:String) -> void:
             s._choice(code, "Coat 582   /   desk copy in drawer. Cuts at "+corners(c.cuts)+".")
         "take":
             c.stage = "taken"
-            s._log("Wet ticket   /   No. 582")
+            s._log("Front door   /   wet ticket No. 582")
         "pair":
             c.stage = "paired"
             s._log("Two copies   /   check against light")

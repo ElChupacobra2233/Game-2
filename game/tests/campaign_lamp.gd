@@ -66,6 +66,9 @@ func route(src:int,cal:bool) -> void:
     check(s.history.size()==log_count,"one logged observation")
     s.act(test)
     stage("lot","release contact")
+    check("light" not in alerts.back().to_lower() and "0188" not in s.objective,
+        "test switch cannot tell you what is outside")
+    check("unchecked" in s.history.back() and not s._flag("lamp_trace"),"no false sighting in the log")
     s.act("window:north")
     check("Only the red" in alerts.back(),"the tower went out")
     s.act("unplug:"+str(src))

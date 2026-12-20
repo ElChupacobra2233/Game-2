@@ -72,7 +72,7 @@ func _display() -> void:
 func _first() -> void:
     fresh("call")
     run([1154.99])
-    opportunity(false,"wet step guard")
+    opportunity(false,"opening investigation window")
     run([1155])
     opportunity(true,"first opportunity")
     var save := s.dump()

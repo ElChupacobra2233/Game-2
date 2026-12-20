@@ -16,9 +16,14 @@ const SELF := 2460.0        # 00:28 -> 00:37
 const WHEN := {"bus": BUS, "medic": MEDIC, "relay": RELAY, "self": SELF}
 const NAMES := {"bus": "BUS 7", "medic": "MEDIC 3", "relay": "EXCHANGE", "self": "DISPATCH"}
 const INDEX := [
-    360.0, 720.0, BUS, 1110.0, MEDIC, 1460.0, BUS + LEAD,
-    MEDIC + LEAD, RELAY, 2010.0, RELAY + LEAD, SELF, SELF + LEAD
+    360.0, 720.0, BUS, MEDIC, 1460.0, BUS + LEAD,
+    MEDIC + LEAD, RELAY, RELAY + LEAD, SELF, SELF + LEAD
 ]
+const BUS_CLUES := {
+    "heard:bus_river_0":"railroad crossing bell",
+    "heard:bus_river_4":"double fire siren",
+    "heard:bus_river_5":"apple bins by the tracks"
+}
 const SOURCE := "res://sim/lines.json"
 const MAP_POINTS := {
     "Cider": "Cider Bridge", "Quarry": "Quarry Bridge", "Ridge": "Ridge Cut",
@@ -268,8 +273,6 @@ func _answer(id: String) -> void:
         return
     if not state.read.has(id):
         match id:
-            "bus":
-                _log("Bus 7   /   bell, double siren, apple bins")
             "medic":
                 if time < BUS + LEAD:
                     _log("Room 6   /   Fire 2 departs by 00:12")
@@ -387,8 +390,6 @@ func _at_time() -> void:
         _log("Quarry Bridge CLOSED   /   bank failure")
     elif time == BUS:
         _new_record("bus")
-    elif time == 1110.0 and state.read.has("bus"):
-        effect.emit("wet_step")
     elif time == MEDIC:
         _new_record("medic")
     elif time == BUS + LEAD:
@@ -409,8 +410,6 @@ func _at_time() -> void:
         _report("medic","medic_confirm" if _medic_safe() else "medic_lost")
     elif time == RELAY:
         _new_record("relay")
-    elif time == 2010.0:
-        effect.emit("wet_step")
     elif time == RELAY + LEAD:
         state.relay_result = "saved" if _relay_safe() else "lost"
         state.rolled_over = not state.power
@@ -494,7 +493,7 @@ func _objective() -> String:
     if _seen("knocked"):
         if _seen("double"):
             return "Decide who takes the next shift at the door."
-        return "Check the peephole at the end of the hall."
+        return "Front door at the end of the hall • peephole optional."
     if state.read.has("self"):
         return "Listen."
     if state.contact == "red":
@@ -524,7 +523,7 @@ func _objective() -> String:
             if state.bus_readback == "Cider":
                 return "Confirm a detour with Cal before 00:12."
             if state.bus_readback == "choose":
-                return "Name the crossing by the freight bell and double horn."
+                return "Which crossing is in danger? Check the call and the map."
             return "Ask about his route and warn him about the crossing."
         if _seen("fix_requested") and time <= BUS + LEAD - PATROL_TIME:
             if state.pin != "Cider":
@@ -622,8 +621,8 @@ func _ready_to_wait() -> bool:
     return true
 
 func _window_until() -> float:
-    # Let the wet step at 00:05:30 clear. Protect the next forecast,
-    # Cal's confirmation, and Lenora's or the crew's actual arrival.
+    # Leave the first 195 seconds of the bus call to the road investigation.
+    # Protect the next forecast, Cal's confirmation and the oxygen delivery.
     if time>=BUS+195. and time<MEDIC:
         return MEDIC
     if time<BUS+LEAD+45. or time>=MEDIC+LEAD or not _medic_safe():
@@ -734,7 +733,7 @@ func _radio_options(channel: String) -> Dictionary:
                 menu["intercept"] = "Intercept Bus 7 • %s [2 min]" % point
                 if time + PATROL_TIME > BUS + LEAD:
                     menu["intercept"] = "Check ETA • interception too late"
-                menu["vega_bus"] = "Ask about the packing house"
+                menu["vega_bus"] = "Ask about the packing house" if _seen("heard:bus_river_5") else "Ask about the low road"
             _relay_choices(menu,true)
             if time >= MEDIC:
                 menu["vega_tower"] = "Ask about losing the tower"
@@ -746,7 +745,7 @@ func _radio_options(channel: String) -> Dictionary:
                     menu["fire_run"] = "Check ETA • foot crew too late"
             _relay_choices(menu,false)
             if time < BUS + LEAD and state.read.has("bus"):
-                menu["bridge_radio"] = "Ask which alarm sounded twice"
+                menu["bridge_radio"] = "Ask which alarm sounded twice" if _seen("heard:bus_river_4") else "Ask about local warning signals"
             if _active("relay"):
                 menu["relay_advice"] = "Ask about the common feed"
             menu["fire_check"] = "Speak to Tess • Fire 2"
@@ -829,7 +828,7 @@ func options(context: String) -> Dictionary:
             return _call_options()
         "door":
             if _seen("knocked"):
-                var menu := {"hold": "Keep the bolt on", "open": "Let the other dispatcher in"}
+                var menu := _door_choices()
                 if _has_evidence():
                     menu["readback"] = "Ask for the first entry • 1965"
                 return menu
@@ -842,6 +841,10 @@ func options(context: String) -> Dictionary:
         "cabinet":
             return {"archive": "Read the 1965 exchange report"}
     return {}
+
+func _door_choices() -> Dictionary:
+    return {"hold":"Keep the bolt on",
+        "open":"Let the other dispatcher in" if _seen("double") else "Unbolt the door and let them in"}
 
 func _dial(number: String) -> void:
     state.bus_readback = ""
@@ -1036,6 +1039,16 @@ func _dispatch(id: String) -> void:
 
 func act(id: String) -> void:
     if ending != "":
+        return
+    if id.begins_with("heard:bus_river_"):
+        # Accept completed captions, including deliberate line skips. A
+        # hang-up clears the queue without revealing the remaining clues.
+        # A preserved copy might be the first time the player hears them.
+        if id in BUS_CLUES and "bus_river" in state.originals.get("bus",[]) and _mark(id):
+            for row in history:
+                if str(row).ends_with("Bus 7   /   bell, double siren, apple bins"):
+                    return # Combined clue entry from an older save.
+            _log("Bus 7   /   " + BUS_CLUES[id])
         return
     if id==WINDOW_WARNING:
         if window_open() and _mark(id):

@@ -42,8 +42,12 @@ func issue(mask:int) -> void:
 func retrieve() -> void:
     var c:Dictionary = s.state.coat
     check(c.stage=="floor" and c.out==c.returned+540,"future stamp")
+    check("slipped" not in s.objective and "under the sill" not in str(s.history),
+        "an unseen delivery leaves no journal entry or extra objective")
     restored()
-    F.acts(s,["coat:take","coat:pair","coat:align:x:5","coat:align:30:12"])
+    s.act("coat:take")
+    check("wet ticket No. 582" in s.history.back(),"receipt logged at collection")
+    F.acts(s,["coat:pair","coat:align:x:5","coat:align:30:12"])
     check(s.state.coat.stage=="paired" and s.state.coat.offset==[30,12],"compare through light")
     restored()
     F.acts(s,["coat:align:2:-7","coat:kept","coat:kit"])

@@ -219,6 +219,37 @@ func wait_for_sentence(id:String) -> void:
         step(DT)
     check(false,"missing sentence "+id)
 
+func passenger_log(extended:bool) -> void:
+    game.begin({},extended)
+    game.shift.tick(960.)
+    var pickup:int=game.shift.history.size()
+    game.use("red")
+    wait_for_sentence("bus_river_0")
+    check(game.shift.history.size()==pickup,"no future sound in the journal on pickup")
+    game._close()
+    step(3.)
+    check(game.shift.history.size()==pickup,"no unheard clue after hanging up")
+    game.use("crt")
+    game._panel_command("act|replay:bus")
+    game._close()
+    wait_for_sentence("bus_river_0")
+    game.dialogue.skip()
+    wait_for_sentence("bus_river_3")
+    check(game.shift.history.size()==pickup+1 and "railroad" in game.shift.history.back(),
+        "the first caption can be read and skipped without losing the bell")
+    wait_for_sentence("bus_river_4")
+    check("twice" not in game.shift.options("radio:154.3").bridge_radio,"no siren count before it finishes")
+    check(game._save("manual"),"save during the siren")
+    game._load_slot("manual",extended)
+    wait_for_sentence("bus_river_5")
+    check(game.shift.history.size()==pickup+2 and "double fire siren" in game.shift.history.back(),
+        "finish restored siren without giving away the shed")
+    wait_for_sentence("bus_river_6")
+    check(game.shift.history.size()==pickup+3 and "apple bins" in game.shift.history.back(),
+        "heard the landmark on the player's own replay")
+    check(game.shift.time<1380. and "packing" in game.shift.options("radio:155.7").vega_bus,
+        "time to cross-reference both dispatch routes")
+
 func whisper(replay:bool) -> void:
     var point:=source.duplicate(true)
     point.shift=self_call.duplicate(true)
@@ -347,6 +378,8 @@ func run() -> void:
     whisper(false)
     junction()
     cup()
+    passenger_log(false)
+    passenger_log(true)
     print("Acoustic return in host • %d checks • %d failures"%[checked,errors])
     game.quitting=true
     for slot in ["casebook","settings","manual","auto","checkpoint","campaign_auto","campaign_manual","campaign_checkpoint"]:

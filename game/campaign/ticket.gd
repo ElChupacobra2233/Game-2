@@ -144,12 +144,10 @@ func _description() -> String:
             if _comparing():
                 if reading or use_pad:
                     return "Set the wet ticket against the dry one and compare the corner cuts."
-                return "Drag the wet one over the dry one. The cuts should line up."
+                return "Drag the wet ticket over the dry one to compare the cuts."
             return "Hold both to the window or a lit desk lamp. There are marks under the ink."
         "matched":
-            if not _availability.is_empty():
-                return "Both copies have your cuts. The wet one was claimed nine minutes after it came under the door."
-            return "Under the ink, a second stamp. The coat was claimed at %s. The paper came under the door at %s." % [shift._clock(c.out,true), shift._clock(c.returned,true)]
+            return "The wet copy came under the door at %s. The stamp reads OUT %s." % [shift._clock(c.returned,true), shift._clock(c.out,true)]
         "kept","sent":
             if _availability.is_empty():
                 return "You kept both copies in the drawer." if c.wet=="kept" else "You left the wet copy for the next dispatcher. Only the dry one remains."

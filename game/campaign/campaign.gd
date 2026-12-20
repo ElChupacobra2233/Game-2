@@ -912,7 +912,8 @@ func _watch_note(id: String) -> String:
     if id=="masons" and state.results.has("carbon") and _seen("archive") and not _flag("dub_matched"):
         return "Optional • Compare both sides of Exhibit C–2 on the county cassette."
     if id=="self":
-        return "The bolt is set. Listen to the new recording at the CRT before "+stamp+"."
+        var lock := "Door unbolted" if state.door_reply=="open" else "Bolt set"
+        return lock+" • dispatch tape stamped "+stamp+"."
     var job: Dictionary = state.orders.get(id,{})
     var name := _label(id)
     if job.has("eta") and job.eta>job.at:
@@ -1159,7 +1160,7 @@ func options(context: String) -> Dictionary:
                 return {}
             if not "self" in state.active or not _seen("knocked") or state.door_reply != "":
                 return {}
-            var door := {"hold":"Keep the bolt on","open":"Let the other dispatcher in"}
+            var door := _door_choices()
             if _flag("code") or _has_evidence():
                 door["readback"] = "Ask for the first entry • 1965"
             return door
@@ -1382,7 +1383,7 @@ func act(id: String) -> void:
                 _mark("lights_feeds")
             _refresh()
         return
-    if id in [WINDOW_WARNING,"cal_aftermath"]:
+    if id in [WINDOW_WARNING,"cal_aftermath"] or id.begins_with("heard:bus_river_"):
         super.act(id)
         return
     if id in ["hangup","red","beige"] or id.begins_with("dial:"):

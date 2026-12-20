@@ -40,9 +40,9 @@ static func test(s,src:int) -> bool:
         "seen":
             probe.darkened = s.time
             probe.stage = "lot"
-            s._log("Tower test off   /   light on the west wall")
+            s._log("Tower test off   /   west pair unchecked")
             s.effect.emit("lamp_relay")
-            s.alert.emit("Test off. Light against the west window.")
+            s.alert.emit("Tower test off.")
         _:
             return false
     return true
@@ -81,6 +81,6 @@ static func hint(s) -> String:
     match probe.stage:
         "ridge": return "Tower test • Look through the north window behind the desk."
         "seen": return "Two white lamps. Press TEST %02d again to switch them off." % probe.source
-        "lot": return "The test is off. Check the west window by the parking lot."
-        "booth": return "Optional • Dial the empty booth on 0188."
+        "lot": return "Tower test off • west window unchecked."
+        "booth": return "West lot • pay phone 0188."
     return ""
