@@ -44,7 +44,8 @@
         "id": "kitchen",
         "via": "4170",
         "label": "Move residents through the north exit",
-        "voice": "c2_grange_kitchen"
+        "voice": "c2_grange_kitchen",
+        "depart_with": "yard"
       },
       {
         "id": "crew",
@@ -112,7 +113,8 @@
         "id": "through",
         "via": "6550",
         "label": "Pull the right lever • white diamond",
-        "voice": "c2_spur_through"
+        "voice": "c2_spur_through",
+        "depart_with": "drag"
       },
       {
         "id": "patrol",
@@ -223,15 +225,16 @@
       {
         "id": "trail",
         "via": "4419",
-        "label": "Take the cemetery trail above Fir Bend",
+        "label": "Use the cemetery trail",
         "voice": "c2_camp_trail",
         "eta": 300
       },
       {
         "id": "ford",
         "via": "4419",
-        "label": "Use the river ford below the camp",
-        "voice": "c2_camp_ford"
+        "label": "Use the ford by the boat rental",
+        "voice": "c2_camp_ford",
+        "depart_with": "trail"
       },
       {
         "id": "engine",
@@ -302,7 +305,8 @@
         "id": "cooler",
         "via": "4419",
         "label": "Search the drink cooler at East Ridge",
-        "voice": "c2_wren_cooler"
+        "voice": "c2_wren_cooler",
+        "depart_with": "ice"
       },
       {
         "id": "name",
@@ -421,7 +425,8 @@
         "id": "lift",
         "via": "3103",
         "label": "Clear the west elevator for both",
-        "voice": "c3_ward_lift"
+        "voice": "c3_ward_lift",
+        "depart_with": "stairs"
       },
       {
         "id": "pump",
@@ -737,7 +742,7 @@
       {
         "id": "continue",
         "via": "155.7",
-        "label": "Trust the voice that knows his name",
+        "label": "Confirm the earlier clearance",
         "voice": "c4_badge_continue"
       }
     ],
@@ -1434,6 +1439,12 @@
     "count": 4,
     "goal": "Move the last shelter group above East Ridge. Call the Grange or a driver.",
     "won": "Last group on high ground.",
+    "ledger": [
+      {
+        "when": ["order:pikes"],
+        "entry": "Dean Pike • four aboard Ansel’s van. Lenora reached the man below the hill."
+      }
+    ],
     "lost": "Four people cut off behind the Grange.",
     "proof": [
       "routes",
@@ -1452,6 +1463,9 @@
         "order:convoy"
       ],
       [
+        "order:pikes"
+      ],
+      [
         "patch:3:2"
       ]
     ],
@@ -1464,15 +1478,16 @@
       {
         "id": "walk",
         "via": "4170",
-        "label": "Climb the Mountain Highway on foot",
+        "label": "Walk the Mountain Highway",
         "voice": "c6_roll_walk",
         "eta": 360
       },
       {
         "id": "low",
         "via": "4170",
-        "label": "Take the flat road toward the river",
-        "voice": "c6_roll_low"
+        "label": "Walk the hospital road",
+        "voice": "c6_roll_low",
+        "depart_with": "walk"
       },
       {
         "id": "bus",
@@ -1492,6 +1507,20 @@
         "eta": 240,
         "needs": [
           "flag:store_safe"
+        ]
+      },
+      {
+        "id": "pikes",
+        "via": "3103",
+        "label": "Send Dean’s van and Medic 3",
+        "voice": "c6_roll_pikes",
+        "unit": "medic",
+        "eta": 150,
+        "busy": 270,
+        "needs": [
+          "flag:west_safe",
+          "flag:latch_held",
+          "flag:pike_van"
         ]
       },
       {

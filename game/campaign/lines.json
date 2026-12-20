@@ -1409,7 +1409,7 @@
       "speaker": "",
       "cue": "crying",
       "channel": "phone",
-      "text": "[Kitchen • Two taps. 0.25 s. A breath, a sob, one hummed note.]"
+      "text": "[Kitchen • Two taps. 0.25 s. Breath, sob, hummed note.]"
     }
   ],
   "c4_ident_stockyard": [
@@ -1417,7 +1417,7 @@
       "speaker": "",
       "cue": "crying",
       "channel": "phone",
-      "text": "[Stockyard • Two taps. 1.15 s. A breath, a sob, one hummed note.]"
+      "text": "[Stockyard • Two taps. 1.15 s. Breath, sob, hummed note.]"
     }
   ],
   "c4_ident_wait": [
@@ -2131,6 +2131,12 @@
     {
       "speaker": "Bea",
       "text": "We’ll meet them at the Grange. I’ve got four empty seats in the first two cars."
+    }
+  ],
+  "c6_roll_pikes": [
+    {
+      "speaker": "Lenora",
+      "text": "Dean’s taking the four. I’ll get the man at the bottom of the hill."
     }
   ],
   "c6_roll_fallback": [
@@ -3021,6 +3027,10 @@
       "speaker": "Lenora",
       "text": "Dad wants to buy Dean a drink. They haven’t spoken in nine years. I’m taking them both to breakfast.",
       "delivery": "relief"
+    },
+    {
+      "speaker": "Lenora",
+      "text": "Dean’s got Dad’s van. He says if anybody needs the chair lift, call me."
     }
   ],
   "c4_check_lenora_1": [

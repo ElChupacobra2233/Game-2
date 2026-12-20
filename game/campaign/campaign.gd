@@ -459,7 +459,14 @@ func _message(key: String) -> void:
 func _heard_message(clip: String) -> void:
     var key: String = _mail_ends[clip]
     var row: Dictionary = state.messages.get(key,state.checkins.get(key,{}))
-    if not row.get("partial",false) or row.scene != clip.left(clip.rfind("_")):
+    if row.get("scene","") != clip.left(clip.rfind("_")):
+        return
+    # The earlier edition filed the breakfast line by itself. Replaying
+    # that message now can still deliver the offer on its second line.
+    if clip=="c4_check_lenora_0_1" and _can_send_van() and _mark("dean_offer"):
+        state.flags.pike_van = true
+        _log("Lenora   /   3103. Dean can drive. Ansel’s van has a chair lift.")
+    elif not row.get("partial",false):
         return
     row.erase("partial")
     if key=="c2_baby" and _delivery_available() and _mark("word_requested"):
@@ -1223,6 +1230,21 @@ func _travel(route: Dictionary) -> float:
         duration += route.wet_penalty
     return duration
 
+func _can_send_van() -> bool:
+    for route in book.roll.choices:
+        if route.id=="pikes":
+            return _flag("west_safe") and _flag("latch_held") and time<=_deadline("roll")-_travel(route)
+    return false
+
+func _required_lead(id: String, route: Dictionary) -> float:
+    # Two directions for the same crew have one decision window. An
+    # objection on the phone does not send a vehicle or invent an ETA.
+    if route.has("depart_with"):
+        for other in book[id].choices:
+            if other.id==route.depart_with:
+                return _travel(other)
+    return _travel(route)
+
 func _update_camp_approach() -> void:
     # Fir Bend is dispatched before the first crest commits. SOUTH or a
     # missed release slows the engine, even when the driver has left already.
@@ -1296,8 +1318,8 @@ func _offers(via: String) -> Dictionary:
                 label = "Check the freight yard • crossing closed"
             elif route.has("unit") and not _free(route.unit):
                 label = "%s • busy until %s" % [UNITS[route.unit],_clock(state.units[route.unit].until,true)]
-            elif _travel(route) > 0:
-                var latest: float = _deadline(id) - _travel(route)
+            elif _required_lead(id,route) > 0:
+                var latest: float = _deadline(id) - _required_lead(id,route)
                 if time > latest:
                     label += " • too late"
                 else:
@@ -1497,8 +1519,9 @@ func _place_order(code: String) -> void:
             _clip("c2_hold")
             return
         var eta: float = time + _travel(route)
-        if eta > _deadline(id):
-            alert.emit("Arrival %s • too late for %s" % [_clock(eta,true), _label(id)])
+        var arrival := time + _required_lead(id,route)
+        if arrival > _deadline(id):
+            alert.emit("Arrival %s • too late for %s" % [_clock(arrival,true), _label(id)])
             return
         if id == "camp" and _predicted("ridge_wet"):
             _recall_engine()

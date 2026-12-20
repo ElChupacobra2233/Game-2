@@ -8,7 +8,7 @@ static func timely(s, id: String, action: String) -> bool:
         return true
     for route in s.book[id].choices:
         if route.id == action:
-            return not s._yard_blocked(id,route) and s._all(route.get("needs",[]),id) and s.time <= s._deadline(id)-s._travel(route)
+            return not s._yard_blocked(id,route) and s._all(route.get("needs",[]),id) and s.time <= s._deadline(id)-s._required_lead(id,route)
     push_error("Unknown dispatch route: "+id+"/"+action)
     return false
 
@@ -145,6 +145,8 @@ static func next_step(s,id: String) -> String:
                     return "Ira is clearing the yard. Select MILL before the crest."
                 return "Every channel is at risk. Ask Ira to clear the packing yard."
         "roll":
+            if timely(s,id,"pikes") and s._free("medic"):
+                return "Lenora mentioned a chair lift on 3103. Maris has the rest of the list on 4170."
             if not timely(s,id,"bus") and not timely(s,id,"convoy"):
                 if timely(s,id,"walk"):
                     return "No cars available. Ask the Grange about the high sidewalk."

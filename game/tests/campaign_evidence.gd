@@ -29,6 +29,8 @@ func _initialize() -> void:
     test_grange()
     test_hydro()
     test_book()
+    test_pikes()
+    test_decision_windows()
     print("Two callers, two orders and the last name • %d checks • %d failures"%[checks,failed])
     quit(int(failed>0))
 
@@ -173,3 +175,77 @@ func test_book() -> void:
     s.act("unplug:5")
     s.act("ruth_readback")
     check(s.ending_id=="" and not "ruth_readback" in s.options("crt"),"Stale choice cannot sign a disconnected record")
+
+func test_pikes() -> void:
+    for dad in [false,true]:
+        for dean in [false,true]:
+            s.restore(opening)
+            F.route(s,"hush",{"party":F.BEST.party if dad else [],"return":F.BEST["return"] if dean else []})
+            F.receive(s)
+            check(s._flag("west_safe")==dad and s._flag("latch_held")==dean,"Pike family outcome")
+            F.acts(s,["dial:3103","personal:c4_check_lenora"])
+            check(s.state.checkins.has("c4_check_lenora"),"Family check-in on Lenora’s own line")
+            if not s.state.checkins.has("c4_check_lenora"):
+                continue
+            var take:String=s.state.voice
+            check(not s._flag("pike_van"),"No credit for asking")
+            var end:String="%s_%d"%[take,s._clips[take].size()-1]
+            if dad and dean:
+                F.acts(s,["heard:c4_check_lenora_0_0","hangup"])
+                check(not s._flag("pike_van"),"Interrupt the offer at breakfast")
+                reload_run()
+                var previous:=s.dump()
+                s.act("mail:c4_check_lenora")
+                check(s.state.voice==take,"Recover the interrupted family call")
+                s.act("heard:"+end)
+                check(s._flag("pike_van"),"Finishing the recovered offer counts")
+                previous.state.checkins.c4_check_lenora.erase("partial")
+                s.restore(previous)
+                check(not s._flag("pike_van"),"An old single-sentence take has no automatic credit")
+                s.act("mail:c4_check_lenora")
+            F.acts(s,["heard:"+end,"hangup"])
+            check(s._flag("pike_van")== (dad and dean),"Only the offered vehicle can be sent")
+            var count:=s.history.size()
+            F.acts(s,["mail:c4_check_lenora","heard:"+end])
+            check(s.history.size()==count,"No second log for the same vehicle")
+            F.route(s,"roll")
+            F.receive(s)
+            reload_run()
+            check(F.command(s,"roll","pikes")== (dad and dean),"Crew and chair lift required")
+            if not (dad and dean):
+                check(not s.state.orders.has("roll") and F.command(s,"roll","walk"),"Evacuation still possible on foot")
+                continue
+            check(s._solved("roll") and s.state.orders.roll.eta==s.time+150.,"Dispatch van and Medic 3")
+            check(not s._free("medic") and s.state.units.medic.until==s.time+420.,"Medic 3 committed until clear")
+            F.until(s,s._deadline("roll"))
+            check(s.state.results.roll=="saved" and "Ansel’s van" in str(s.history),"Pike rescue filed at the stamp")
+
+func test_decision_windows() -> void:
+    var pairs:=0
+    for id in s.book:
+        for route in s.book[id].choices:
+            if not route.has("depart_with"):
+                continue
+            pairs+=1
+            s.restore(opening)
+            F.route(s,id)
+            F.receive(s)
+            var latest:float=s._deadline(id)-s._required_lead(id,route)
+            F.until(s,latest)
+            var before:=s.dump()
+            for late in [false,true]:
+                s.restore(before)
+                if late: s.tick(.01)
+                var menu:={}
+                for choice in s.book[id].choices:
+                    if choice.id in [route.id,route.depart_with]:
+                        menu.merge(s._offers(choice.via))
+                var note:String=" • too late" if late else " • by "+s._clock(latest,true)
+                for action in [route.id,route.depart_with]:
+                    var code:String="order:"+id+":"+action
+                    check(menu.get(code,"").ends_with(note),"Same cutoff for "+code+" at "+s._clock(s.time,true))
+                check(F.command(s,id,route.id),"Reach both responses for "+id)
+                check(s.state.orders.has(id)!=late,"Shared cutoff enforced for "+id)
+                if s.state.orders.has(id):
+                    check(s.state.orders[id].eta==s.time and not s._solved(id),"No invented journey for "+id)
+    check(pairs==6,"Audit all six paired directions")

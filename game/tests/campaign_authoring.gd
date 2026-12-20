@@ -6,7 +6,7 @@ const F = preload("res://tests/campaign_fixture.gd")
 const NUMBERS := ["4820","6550","4419","4170","5036","3103","2174","6211","0009","0188","0037","1406"]
 const CHANNELS := ["154.3","155.7","162.4","150.9"]
 const SPECIAL := ["dark_pair","final_dark","clinic","word_delivered","camp_wet","ridge_wet","mill_wet",
-    "bus_saved","tess_alive","code","old_carrier","medic_saved","dub_matched"]
+    "bus_saved","tess_alive","code","old_carrier","medic_saved","dub_matched","pike_van"]
 var s
 var catalog: Dictionary
 var messages: Array
@@ -130,6 +130,9 @@ func _schema() -> void:
                 verify(not choice.get("ask",false) and choice.voice!=choice.confirmed_voice and catalog.has(choice.confirmed_voice),
                     "bad confirmation "+id+"/"+choice.id)
             verify(choice.get("eta",0)+choice.get("wet_penalty",0)<Campaign.LEAD,"infeasible travel "+id+"."+choice.id)
+            if choice.has("depart_with"):
+                verify(s._required_lead(id,choice)>0. and not choice.has("eta") and not choice.get("ask",false),
+                    "missing shared departure "+id+"/"+choice.id)
             if choice.has("unit"):
                 verify(Campaign.UNITS.has(choice.unit),"unknown responder "+id)
                 verify(choice.eta>0 and choice.busy>0,"missing resource time "+id)
@@ -392,6 +395,13 @@ func _evidence() -> void:
     F.receive(s)
     F.command(s,"return","slicker")
     _menu("crt")
+    s.restore(data)
+    F.route(s,"hush")
+    F.acts(s,["dial:3103","personal:c4_check_lenora","heard:c4_check_lenora_0_1","hangup"])
+    F.route(s,"roll")
+    F.receive(s)
+    s.act("dial:3103")
+    _menu("call")
     s.restore(data)
     F.route(s,"warning")
     F.respond(s,"warning",["patch:1:3","on","patch:5:5","patch:6:6"])
