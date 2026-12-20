@@ -15,7 +15,8 @@ var map_view:={}
 const CARDS := ["timecard","timecard_late"]
 const JOURNAL := preload("res://art/journal.png")
 const PRINTS := ["photo","photo_late"]
-const AIM_MARKS := {"orchard":Vector2(.304,.568),"meter":Vector2(.722,.391)}
+const Glass := preload("res://art/exchange_glass.gd")
+const AIM_MARKS := Glass.POINTS
 # UV regions refer to the same negative in both versions of the exchange print.
 const STEPS := Rect2(.191,.252,.238,.608)
 const TREE := Rect2(.023,.089,.168,.592)
@@ -33,6 +34,7 @@ var origin := Vector2.ZERO
 var editor:TextEdit
 var journal_rows:VBoxContainer
 var journal_toggle:Button
+var journal_write:Button
 var journal_scroll:ScrollContainer
 var journal_heading:Label
 var journal_time:Label
@@ -62,7 +64,7 @@ const FILE_LABELS := ["Carbon 2","Motel","Line 52174","Packing"]
 const IMPRINTS := {"carbon":"carbon_named","wren":"wren_late","sol":"sol_late"}
 const CHANGES := {"carbon":"names_saved","wren":"child_home","sol":"word_delivered"}
 const EVIDENCE := INDEX + ["carbon_named","wren_late","sol_late"]
-const SHEETS := ["timecard","archive","photo","photo_late","directory","map","crossings"] + BINDER + EVIDENCE
+const SHEETS := ["timecard","archive","photo","photo_late","directory","map","crossings","duty"] + BINDER + EVIDENCE
 const TABS := ["Roster","Routes","Spillway","Lines","Inquest","Relief"]
 const PIN_SPOTS := {"Pine Rest":Vector2(0.64,0.38),"Cider":Vector2(0.537,0.50),"Quarry":Vector2(0.57,0.754),"Ridge":Vector2(0.506,0.235)}
 # Both surveys and the transcript use the same index. Include the lettering
@@ -129,7 +131,7 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 	var texture = load("res://art/"+id+".png")
 	zoom_factor = 1
 	rest=Rect2(171,32,938,625)
-	if active in CARDS:
+	if active in CARDS or active=="duty":
 		rest.size.x=625.0*texture.get_width()/texture.get_height()
 		rest.position.x=640.-rest.size.x*.5
 	_mount_print(texture)
@@ -341,17 +343,9 @@ func draw_marks() -> void:
 		child.queue_free()
 	if active in PRINTS:
 		if AIM_MARKS.has(approach):
-			var here:Vector2=AIM_MARKS[approach]*sheet.size
-			# A pair of grease-pencil loops, offset by hand on the print.
-			for pass_number in 2:
-				var label_mark:=Line2D.new()
-				label_mark.antialiased=true
-				label_mark.width=2.7 if pass_number else 4.4
-				label_mark.default_color=Color("b0261bba") if pass_number else Color("dc3327ed")
-				for i in 67:
-					var a:=TAU*i/61.+pass_number*1.6
-					label_mark.add_point(here+Vector2(44+pass_number*3,32-pass_number*3)*Vector2(cos(a),sin(a)).rotated(-.2)+Vector2(sin(a*3.),cos(a*4.)))
-				sheet.add_child(label_mark)
+			var spot := Glass.bounds(approach)
+			var mark := picture(sheet,Glass.WAX,Rect2(spot.position*sheet.size,spot.size*sheet.size))
+			mark.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		return
 	_pin_labels()
 	if trace!="": sheet.add_child(RoadCard.new(trace))
@@ -414,10 +408,14 @@ func hints() -> void:
 	else:
 		instructions.text = ("+ / −  Text size      Wheel  Scroll" if reading else "Wheel  Zoom      Drag to pan")
 		if active=="map" and not reading: instructions.text += "      Click to pin"
-	if routing:
+	if active in PRINTS and (routing or AIM_MARKS.has(approach)):
 		var current:String = {"orchard":"Front steps","meter":"Office windows"}.get(approach,"No approach marked")
-		var control:="L  Aim    A  Mark" if use_pad else "Click the approach"
-		instructions.text = control+"      /      "+current if not reading else "Crew approach    /    "+current
+		if routing and not reading:
+			var control:="LB/RB  Zoom    R  Pan    L  Aim    A  Mark" if use_pad else "Wheel  Zoom    Drag to pan    Click the approach"
+			instructions.text=control+"    /    "+current
+		else:
+			# Once the crew has left, its mark is still visible in large print.
+			instructions.text+="    /    "+("Crew approach  " if routing else "Marked  ")+current
 	if active in COUNTY:
 		road_flap.text=("Road card" if active=="map" else "Road map")+("\nD-pad ↑" if use_pad and not reading else ("" if use_pad else "\n[Q]"))
 		# In text mode arrows belong to the focus graph and the transcript.
@@ -463,7 +461,7 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	active = "notes"
 	shade()
 	var book := card(self,Rect2(115,64,1050,587),PAPER,6)
-	picture(book,JOURNAL,Rect2(0,0,1050,587))
+	picture(book,JOURNAL,Rect2(0,0,1050,587)).texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	journal_time = label(book,"DISPATCH   /   "+time,Rect2(43,22,452,45),19,INK,MONO)
 	journal_heading = label(book,"SHIFT LOG",Rect2(562,23,260,42),20,INK,MONO)
 	log_history = history
@@ -471,8 +469,17 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	log_voices = voices
 	journal_toggle = button(book,"listen_log","Voices",Rect2(830,26,178,39),"paper",17,true)
 	journal_task = label(book,objective,Rect2(43,78,450,96),22,Color("7e2823"),BOLD,HORIZONTAL_ALIGNMENT_LEFT,true)
-	label(book,"PERSONAL NOTES",Rect2(43,207,390,24),15,INK,MONO)
+	label(book,"PERSONAL NOTES",Rect2(43,207,165,24),15,INK,MONO)
+	journal_write=button(book,"write_notes","Write",Rect2(216,200,96,38),"paper",17,true)
+	var copy := button(book,"review|duty","Duty form",Rect2(323,200,165,38),"paper",17,true)
+	# A direct path across the fold keeps arrow and D-pad navigation
+	# clear of the text editor when reading the filed copy.
+	journal_toggle.focus_neighbor_left=journal_toggle.get_path_to(copy)
+	copy.focus_neighbor_right=copy.get_path_to(journal_toggle)
 	editor = TextEdit.new()
+	# The journal has an explicit Write action. Moving the D-pad between
+	# the log and the tabs must never divert the next arrows into typing.
+	editor.focus_mode=Control.FOCUS_CLICK
 	editor.text = notes
 	editor.placeholder_text = "Write here…"
 	editor.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -506,6 +513,8 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	_fit_task()
 	refresh_log(bookmark)
 	first = button(book,"close","Close log",Rect2(842,504,167,42),"paper",19,true)
+	first.focus_neighbor_top=first.get_path_to(journal_toggle)
+	journal_toggle.focus_neighbor_bottom=journal_toggle.get_path_to(first)
 	if typing:
 		editor.grab_focus()
 		editor.set_caret_line(editor.get_line_count()-1)
@@ -513,6 +522,8 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	else:
 		focus_first()
 	journal_help=footer(_journal_hint())
+	editor.focus_entered.connect(_writing_hint)
+	editor.focus_exited.connect(_writing_hint)
 	if not bookmark.is_empty():
 		var at=bookmark.get("caret")
 		if at is Vector2i:
@@ -526,8 +537,16 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 				b.grab_focus()
 				break
 
+func _writing_hint()->void:
+	if active=="notes" and is_instance_valid(journal_help):
+		journal_help.text=_journal_hint()
+
 func _journal_hint()->String:
-	return "B  /  Close     •     R  Scroll the log     •     LB / RB  Text size" if use_pad else "Esc  /  Close     •     Ctrl + / −  Text size     •     Notes are kept with your shift"
+	var typing:=is_instance_valid(editor) and editor.has_focus()
+	if use_pad:
+		return "B  /  Close     •     R  Scroll the log     •     LB / RB  Text size"+("     •     D-pad  Done writing" if typing else "")
+	if typing: return "Esc  /  Close     •     Ctrl + / −  Text size     •     Shift + Tab  Done writing"
+	return "Esc  /  Close     •     Ctrl + / −  Text size     •     Notes are kept with your shift"
 
 func _fit_task() -> void:
 	# Long dispatch instructions share a fixed space with the writing area.

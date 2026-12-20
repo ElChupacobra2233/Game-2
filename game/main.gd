@@ -963,6 +963,9 @@ func _input(event:InputEvent) -> void:
 		documents.journal_zoom(2 if pad==JOY_BUTTON_RIGHT_SHOULDER else -2)
 	elif modal=="notes" and event is InputEventKey and event.is_command_or_control_pressed() and key in [KEY_EQUAL,KEY_PLUS,KEY_KP_ADD,KEY_MINUS,KEY_KP_SUBTRACT]:
 		documents.journal_zoom(-2 if key in [KEY_MINUS,KEY_KP_SUBTRACT] else 2)
+	elif typing and ((event is InputEventKey and key==KEY_TAB and event.shift_pressed) or
+			pad in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]):
+		documents.journal_write.grab_focus()
 	elif pad==JOY_BUTTON_START or (not typing and action=="pause"):
 		_pause()
 	elif (not typing and action=="log") or (typing and key==KEY_TAB) or pad==JOY_BUTTON_BACK:
@@ -1614,14 +1617,22 @@ func _panel_command(id:String) -> void:
 				_supplement(arg,true)
 				profile.unlock("DUPLICATE")
 		"review":
-			if arg not in _references(): return
+			if modal!="notes" or (arg!="duty" and arg not in _references()): return
 			reference_place=documents.journal_place(id)
 			reference_open = true
-			if arg=="evidence": _supplement(items.last_file)
+			if arg=="duty":
+				# The duplicate is already tucked into the notebook. No new
+				# station visit or clue is recorded when reading it.
+				sound.fx("paper")
+				modal=arg
+				_inspect_paper(arg)
+			elif arg=="evidence": _supplement(items.last_file)
 			else: use("manual" if arg=="roster" else arg)
 		"return_crt": _return_terminal()
 		"aim": _approach(arg)
 		"read": documents.toggle_read()
+		"write_notes":
+			if modal=="notes": documents.editor.grab_focus()
 		"listen_log": documents.toggle_log()
 		"notes_smaller": documents.journal_zoom(-2)
 		"notes_larger": documents.journal_zoom(2)

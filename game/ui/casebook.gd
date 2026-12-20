@@ -55,7 +55,7 @@ func _show(m,focus_id:String="")->void:
 	report_text=null
 	reports=profile.report_ids(night)
 	var book=m.card(m,Rect2(73,44,1134,632),m.PAPER,6,25)
-	m.picture(book,LEDGER,Rect2(0,0,1134,632))
+	m.picture(book,LEDGER,Rect2(0,0,1134,632)).texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	m.label(book,"DISPATCH   /   BELLWETHER COUNTY",Rect2(55,21,412,30),15,IRON,m.MONO)
 	m.label(book,"PERSONNEL FILE",Rect2(52,45,360,65),43,m.INK,m.DISPLAY)
 	m.label(book,"%02d / %02d"%[count,badges.size()],Rect2(413,60,107,36),18,BLUE,m.MONO,HORIZONTAL_ALIGNMENT_RIGHT)

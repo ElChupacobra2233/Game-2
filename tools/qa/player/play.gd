@@ -1031,7 +1031,12 @@ func tag_exchange(correction: bool=false) -> bool:
 	if correction:
 		if not await mark_paper(Vector2(.616,.462)): return false
 		check(game.shift.state.approach=="meter" and game.documents.approach=="meter","Mark the service meter by the truck")
+		check(game.hud.alert_timer>0. and game.hud.alert.text==game.Shift.METER_WARNING,"See the meter detour warning")
+		if not await mark_paper(Vector2(.304,.568)): return false
+		check(game.shift.state.approach=="orchard" and not game.hud.alert.visible,"A quick correction removes the obsolete detour warning")
+		if not await mark_paper(Vector2(.616,.462)): return false
 		await capture("meter")
+		check(game.desk._mats.Photo.next_pass.route=="meter","Leave wax on the glass by the meter")
 		if pad: await press(JOY_BUTTON_Y)
 		else: await tap(KEY_T)
 		if not check(game.documents.reading and control("aim|meter")!=null,"Accessible photo routes available"): return false
@@ -1040,8 +1045,10 @@ func tag_exchange(correction: bool=false) -> bool:
 		await load_manual()
 		if not check(game.modal=="photo" and game.documents.reading and game.documents.approach=="meter","Restore the marked exchange transcript"): return false
 		await capture("meter-text")
+		check(game.desk._mats.Photo.next_pass.route=="meter","Reload the same mark in the physical frame")
 		if not await select_action("aim|none"): return false
 		check(game.shift.state.approach=="none" and game.documents.approach=="none","Clear the unsafe approach")
+		check(game.desk._mats.Photo.next_pass.route=="none","Remove the mark from the glass")
 		if not await select_action("aim|orchard"): return false
 		if pad: await press(JOY_BUTTON_Y)
 		else: await tap(KEY_T)
@@ -1050,6 +1057,7 @@ func tag_exchange(correction: bool=false) -> bool:
 	check(game.shift.state.approach=="orchard" and game.documents.approach=="orchard","Tag the steps alongside the apple tree")
 	check(game.items.markers==map_pins,"Photo marker leaves the town map unchanged")
 	await capture("orchard")
+	check(game.desk._mats.Photo.next_pass.route=="orchard","Pencil loop over orchard doors in the physical frame")
 	await dismiss()
 	return check(game.modal=="" and game.shift.state.relay_eta<=0,"Radio confirmation is still required")
 
@@ -1069,6 +1077,7 @@ func rescue() -> bool:
 	if not await interact("photo"): return false
 	check(game.documents.active=="photo_late" and game.documents.approach=="orchard","The old photo keeps the chosen approach")
 	await capture("photo-late")
+	check(game.desk._mats.Photo.next_pass.route=="orchard","Preserve the dispatch mark after radio confirmation")
 	if pad: await press(JOY_BUTTON_Y)
 	else: await tap(KEY_T)
 	check(game.documents.reading and control("aim|meter")==null,"Cannot redirect a crew already in transit")

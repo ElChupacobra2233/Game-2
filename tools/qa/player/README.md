@@ -56,7 +56,7 @@ godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/notebook.gd --
 godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/notebook.gd -- --extended --pad --size=1024x768
 ```
 
-The notebook routes type a two-line personal note during handover, enlarge older testimony, follow the phone book link and save on the linked paper. Returning after load must restore the same position on the Voices page and focus the phone book link. Ctrl and plus or minus, the two shoulder buttons or the printed A− and A+ buttons adjust text. The controller route uses a keyboard for free text.
+The notebook routes type a two-line personal note during handover, enlarge older testimony, follow the phone book link and save on the linked paper. Returning after load must restore the same position on the Voices page and focus the phone book link. Ctrl and plus or minus, the two shoulder buttons or the printed A− and A+ buttons adjust text. The controller route uses a keyboard for free text. Both paths open Kit’s duty carbon with the arrow keys or D-pad, save in the enlarged transcript and check that closing the reader restores the tab, note and caret. The mouse also passes over the carbon button while typing.
 
 ## First shift with default controls
 

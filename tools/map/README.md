@@ -1,6 +1,6 @@
 # Bellwether print shop
 
-The fifteen 3000 × 2000 paper assets, four 1536 × 1024 photographs, two portrait timecards, three repair claim textures, folded terrain survey and open journal in `game/art/` are final textures for offline play. The generators need Python 3.12, Pillow, NumPy and Debian's fonts-liberation and fonts-urw-base35. Nimbus Sans Narrow and Liberation faces are rasterized using the system installation. The handwriting is [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat) by the Caveat Project Authors, bundled under the [SIL OFL 1.1](fonts/OFL.txt). From the repository root, run
+The fifteen 3000 × 2000 paper assets, four 1536 × 1024 photographs, two portrait timecards, the duty carbon, three repair claim textures, folded terrain survey and open journal in `game/art/` are final textures for offline play. The generators need Python 3.12, Pillow, NumPy and Debian's fonts-liberation and fonts-urw-base35. Nimbus Sans Narrow and Liberation faces are rasterized using the system installation. The handwriting is [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat) by the Caveat Project Authors, bundled under the [SIL OFL 1.1](fonts/OFL.txt). From the repository root, run
 
 ```sh
 python tools/map/roads.py
@@ -22,7 +22,7 @@ All seven generators accept `--proof` for a quick plain-stock pass. For roads an
 
 The survey grid has 700 image pixels per mile and columns A–H from the west, rows 1–4 from the north. The in-game directory uses the grid cells of the circular map pins. Keep numbers and radio channels aligned with `game/sim/shift.gd`. Preserve the distinction between Cider Bridge and the foot-only pipe crossing. Texture mipmaps support inspection on the wall as well as up close.
 
-`game/art/transcripts.json` carries the large-print text for each prop, including the original and revised versions of each photograph. Keep the map cells and distances synchronized with the printed map. The verification script checks resource dimensions, mipmaps and key text. The interaction script opens all 21 documents using the game's viewer, tests full-size transcripts, the zoom pivot and margins, and checks seven map locations through multiple zoom levels. It also samples eight landmarks on both exchange prints. The apple tree, doors and steps indicate the orchard approach. The meter and windows indicate the truck side. The sign and remaining telephonist should leave both routes unselected. The script calls the viewer directly. See `tools/qa/player` for full scene input tests.
+`game/art/transcripts.json` carries the large-print text for each prop, including the original and revised versions of each photograph. Keep the map cells and distances synchronized with the printed map. The verification script checks resource dimensions, mipmaps and key text. The interaction script opens all 22 documents using the game's viewer, tests full-size transcripts, the zoom pivot and margins, and checks seven map locations through multiple zoom levels. It also samples eight landmarks on both exchange prints. The apple tree, doors and steps indicate the orchard approach. The meter and windows indicate the truck side. The sign and remaining telephonist should leave both routes unselected. The script calls the viewer directly. See `tools/qa/player` for full scene input tests.
 
 The reader uses spare height on 4:3 and 16:10 displays before shrinking a document to make room for speech. The 32-point strip above the page carries status messages. The interaction script tests controller focus, the upper strip and the lower caption margin at 1024 × 768, 1280 × 800 and 1280 × 720. To measure every line in the installed dialogue banks at the default and largest caption sizes, run
 
@@ -45,7 +45,7 @@ godot --headless --fixed-fps 60 --path game -s ../tools/map/inspect.gd -- --capt
 | `inquest` | Read Jean Parr’s testimony against the 1965 duty register. |
 | `relief` | Apply a time format to the first entry on `archive`, then isolate duplicate traffic. The example uses an unrelated time. |
 
-The import test checks 153 observations across the page transcripts. The player still needs the original register to complete the relief test. Review the landscape pages at 938 × 625 and the timecards at 417 × 625 before committing changes to a puzzle. The interaction test checks the aspect ratio and initial position of each page.
+The import test checks 164 observations across the page transcripts. The player still needs the original register to complete the relief test. Review the landscape pages at 938 × 625 and the timecards at 417 × 625 before committing changes to a puzzle. The interaction test checks the aspect ratio and initial position of each page.
 
 `python tools/map/check_binder.py` traces the actual lettering calls, compares 57 clues with the large-print text, checks each new contact against the original survey grid, and follows the phone and VHF inputs for calls, dispatch decisions and callback variants. It checks that the unlisted payphone can be located through Lyle’s dialogue. Add `--pixels` to rebuild the six sheets in temporary storage and compare them pixel for pixel with the shipped PNGs. Exact reproduction depends on the rasterizer and font versions.
 
@@ -66,7 +66,11 @@ The 1600 × 2400 timecards occupy a 112 × 168 mm rack with a bottom lip. Both s
 
 Glover’s uniform repair claim is a separate item for Kit’s slicker. The physical No. 582 claim check uses a 2:3 hanging card with an eyelet at (0.5, 0.065) and a perforation at 25% from the top. The movable receipt is 1100 × 640 with a blank lower section for two live stamps. Its companion stub is 1100 × 210. The game applies the cutouts, return time and wet state to the clean faces.
 
-The open journal backing is drawn at twice the 1050 × 587 control size. It contains only paper, rules, thread and wear. All text and buttons stay live in the scene.
+The open journal backing is drawn at twice the 1050 × 587 control size. It contains only paper, rules, thread and wear. All text and buttons stay live in the scene. Both notebook views filter the horizontal rules with mipmaps.
+
+The notebook’s **Duty form** opens a 1100 × 1390 canary duplicate of Kit’s handover. Rebuild the white original, yellow copy, transcription and clipboard with `python tools/duty/daybook.py`. The sheet was detached at relief. Only the white original on the desk receives the last eight lines of live player notes. Inspect the copy in the game at 495 × 625 and with the text reader.
+
+The same grease-pencil impression appears on the framed Exchange print and in the inspection view. Generate it with `python tools/map/print_marker.py`. Its normalised centre and size come from `exchange_glass.gd` for both print versions. Keep the interior transparent. Placing a loop neither dispatches the crew nor alters the town map.
 
 
 ## Road approaches

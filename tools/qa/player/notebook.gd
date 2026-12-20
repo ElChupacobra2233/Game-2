@@ -28,6 +28,73 @@ func voice_place(offset:int,tag:String) -> void:
 	check(book.journal_size==32 and book.editor.get_theme_font_size("font_size")==32,"Restore large print "+tag)
 	check(book.journal_rows.get_child(0).get_child(1).get_theme_font_size("font_size")==33,"Readable speech "+tag)
 
+func duty_copy(written:String) -> bool:
+	var book=game.documents
+	var caret:=Vector2i(book.editor.get_caret_column(),book.editor.get_caret_line())
+	var duty:=control("review|duty")
+	if not check(duty!=null and not duty.get_global_rect().intersects(book.editor.get_global_rect()),"Carbon copy beside the writing area"): return false
+	if pad:
+		await press(JOY_BUTTON_DPAD_UP)
+		await press(JOY_BUTTON_DPAD_LEFT)
+		if not await activate("review|duty"): return false
+	else:
+		await tap(KEY_UP)
+		await tap(KEY_LEFT)
+		if not check(focus()=="review|duty","Arrow keys reach Kit’s carbon"): return false
+		await tap(KEY_ENTER)
+	if not check(game.modal=="duty" and game.reference_open,"Open the duplicate"): return false
+	check(book.sheet.texture==load("res://art/duty.png") and absf(book.sheet.size.aspect()-1100./1390.)<.001,"Portrait aspect and carbon stock")
+	await capture("duty")
+	if pad: await press(JOY_BUTTON_RIGHT_SHOULDER)
+	else: await tap(KEY_EQUAL)
+	check(book.zoom_factor>1.,"Enlarge the report")
+	if pad: await press(JOY_BUTTON_Y)
+	else: await tap(KEY_T)
+	check(book.reading and "Leave one line free." in book.typescript.text and written not in book.typescript.text,"Read only the filed log")
+	await quicksave()
+	await dismiss()
+	if not check(game.modal=="notes" and focus()=="review|duty","Return to the same tab"): return false
+	await load_manual()
+	if not check(game.modal=="duty" and game.reference_open and book.reading and book.zoom_factor>1.,"Resume in the enlarged carbon reader"): return false
+	await dismiss()
+	check(focus()=="review|duty" and not book.editor.has_focus(),"Resume on the button instead of typing")
+	check(caret==Vector2i(book.editor.get_caret_column(),book.editor.get_caret_line()) and book.editor.text==written,"Preserve writing and caret while reading the carbon")
+	if pad:
+		await press(JOY_BUTTON_DPAD_LEFT)
+		if not await activate("write_notes"):return false
+	else:
+		await tap(KEY_LEFT)
+		if not check(focus()=="write_notes","Reach Write from the carbon copy"):return false
+		await tap(KEY_ENTER)
+	if not check(book.editor.has_focus(),"Start a note with the focused button"):return false
+	motion(control("review|duty").get_global_rect().get_center())
+	await frames(3)
+	await type_text("pe")
+	check(book.editor.has_focus() and book.editor.text.length()==written.length()+2 and game.mode=="play","Pointer across duty copy keeps typing")
+	await tap(KEY_BACKSPACE)
+	await tap(KEY_BACKSPACE)
+	check(book.editor.text==written,"Keep editing after returning to the ledger")
+	if pad:
+		await press(JOY_BUTTON_DPAD_UP)
+	else:
+		for down in [true,false]:
+			var event:=InputEventKey.new()
+			event.physical_keycode=KEY_TAB
+			event.keycode=KEY_TAB
+			event.pressed=down
+			event.shift_pressed=true
+			send(event)
+			await frames(2)
+	check(focus()=="write_notes" and game.modal=="notes","Exit the editor without closing the book")
+	if not pad:
+		await tap(KEY_TAB)
+		await tap(KEY_TAB)
+		if not await select_action("review|duty"):return false
+		if not check(game.modal=="duty","Mouse opens yellow carbon"):return false
+		await tap(KEY_E)
+		check(game.modal=="notes" and focus()=="review|duty","Use key returns to the ledger")
+	return true
+
 func exercise_scene() -> void:
 	if full:
 		if not await enter_extended(): return
@@ -94,3 +161,8 @@ func exercise_scene() -> void:
 	await capture("restored")
 	await dismiss()
 	check(game.modal=="","Close the notebook")
+	if pad: await press(JOY_BUTTON_BACK)
+	else: await tap(KEY_TAB)
+	if not await duty_copy(written):return
+	await dismiss()
+	check(game.modal=="","Close the notebook after reading the duplicate")

@@ -68,6 +68,31 @@ func drag_paper(panel: Papers) -> void:
 	pointer(panel, start, MOUSE_BUTTON_WHEEL_DOWN, true)
 	expect(panel.zoom_factor == 1.0, "wheel restores minimum zoom")
 
+func verify_wax(sheet: TextureRect, route: String) -> void:
+	# Measure the mark relative to the actual photographic negative after
+	# drawing and zooming it. It must never intercept a click on the doors.
+	var mark := sheet.get_child(0) as TextureRect
+	expect(mark != null, "photographic pencil impression")
+	if not mark: return
+	var center := Vector2(.304,.568) if route == "orchard" else Vector2(.722,.391)
+	expect((mark.get_rect().get_center()/sheet.size).distance_to(center)<.001, "pencil centered on "+route)
+	expect((mark.size/sheet.size).distance_to(Vector2(.126,.145))<.001, "pencil grows with the print")
+	expect(mark.texture == Papers.Glass.WAX and mark.mouse_filter == Control.MOUSE_FILTER_IGNORE, "pencil is dry and click-through")
+
+func glass_state() -> void:
+	var layer := Papers.Glass.new()
+	var page := {"context":{"approach":"meter"}}
+	for site in ["meter","orchard","none","missing"]:
+		page.context.approach = site
+		for hide in [false,true]:
+			page.title = hide
+			layer.sync(page, not hide)
+			var spot := Papers.Glass.bounds(site)
+			var expected := Vector2(-1,-1) if hide or not spot.has_area() else spot.position
+			expect(layer.get_shader_parameter("origin") == expected, "glass follows "+site+" and clears on title")
+			expect(layer.get_shader_parameter("lamp") == (not hide), "glass reads task light")
+			expect(layer.get_shader_parameter("wax") == Papers.Glass.WAX, "same wax on the desk and in hand")
+
 func print_clues(panel: Papers, id: String) -> void:
 	var options := {"approach:orchard":"Front steps","approach:meter":"Windows","approach:none":"Clear"}
 	panel.document(id, [], options)
@@ -89,7 +114,11 @@ func print_clues(panel: Papers, id: String) -> void:
 		expect(sheet.get_rect().is_equal_approx(initial), "photo zoom reset")
 		if point[1] == "miss": continue
 		panel.update_approach(point[1], true)
-		expect(sheet.get_child_count() > 0, "visual pencil mark on " + point[2])
+		expect(sheet.get_child_count() == 1, "visual pencil mark on " + point[2])
+		verify_wax(sheet, point[1])
+		panel.change_zoom(4.2, anchor)
+		verify_wax(sheet, point[1])
+		panel.change_zoom(.1, anchor)
 		panel.map_pin(anchor)
 		expect(approaches == ["none"], "marking the same approach removes the mark")
 		approaches.clear()
@@ -98,6 +127,20 @@ func print_clues(panel: Papers, id: String) -> void:
 	panel.update_approach("orchard", false)
 	panel.map_pin(initial.position + Vector2(.72,.40) * initial.size)
 	expect(approaches.is_empty() and sheet.get_child_count() > 0, "read-only print keeps the original mark")
+	panel.toggle_read()
+	for pad in [true,false]:
+		panel.use_pad=pad
+		panel.hints()
+		expect("Front steps" in panel.instructions.text and "Text size" in panel.instructions.text, "retain the visible mark in readable text")
+		for choice in ["meter","orchard","none"]:
+			panel.update_approach(choice,true)
+			for paper in [true,false]:
+				panel.toggle_read()
+				var line := panel.instructions
+				var width:=line.get_theme_font("font").get_string_size(line.text,HORIZONTAL_ALIGNMENT_LEFT,-1,line.get_theme_font_size("font_size")).x
+				expect(width<=line.size.x, "reader controls fit in one line")
+				expect(("Zoom" if paper else "Text size") in line.text, "keep magnification hints with the warning")
+		panel.update_approach("orchard",false)
 	panel.close()
 
 func caption_catalog(panel: Papers, hud: Hud, size: int) -> void:
@@ -208,7 +251,44 @@ func reading_clearance(panel: Papers) -> void:
 	fixed.queue_free()
 	hud.queue_free()
 
+func ledger_focus(panel: Papers) -> void:
+	var refs:=["roster","archive","map","directory","photo","evidence","timecard"]
+	for count in [0,1,4,5,7]:
+		var note:=" with %d references"%count
+		panel.journal_size=32
+		panel.journal("An entry",[],"Listen to the recorded handover.","23:47",false,refs.slice(0,count))
+		await process_frame
+		var paths:={}
+		for b in panel.actions:
+			var id:String=b.get_meta("command")
+			var choices:=[]
+			expect(not b.get_global_rect().intersects(panel.editor.get_global_rect()),id+" clears the writing area"+note)
+			for key in [KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]:
+				b.grab_focus()
+				for down in [true,false]:
+					var arrow:=InputEventKey.new()
+					arrow.keycode=key
+					arrow.pressed=down
+					root.push_input(arrow)
+				var target:=root.gui_get_focus_owner()
+				expect(target in panel.actions,"arrow from "+id+" keeps button focus"+note)
+				if target in panel.actions: choices.append(target.get_meta("command"))
+			paths[id]=choices
+		# The log grows from no references to three rows of them.
+		# Follow the actual focus edges in both directions at each size.
+		for start in paths:
+			var reached:=[start]
+			var index:=0
+			while index<reached.size():
+				for id in paths[reached[index]]:
+					if id not in reached: reached.append(id)
+				index+=1
+			expect(reached.size()==paths.size(),"all controls reachable from "+start+note)
+		expect("write_notes" in paths and "review|duty" in paths,"writing and carbon controls"+note)
+		panel.close()
+
 func run() -> void:
+	glass_state()
 	var panel := Papers.new()
 	panel.pin_at.connect(func(uv: Vector2): placed.append(uv))
 	panel.approach_at.connect(func(id: String): approaches.append(id))
@@ -222,6 +302,8 @@ func run() -> void:
 		# A clock card is portrait. A single landscape frame would stretch both
 		# IN stamps and make the two copies impossible to compare at a glance.
 		var ratio := 2.0 / 3.0 if item in ["timecard","timecard_late"] else 1.5
+		if item=="duty": ratio=1100./1390.
+		if item=="duty": ratio=1100./1390.
 		expect(absf(sheet.size.aspect() - ratio) < .002, item + " paper ratio")
 		expect(sheet.get_rect().get_center().distance_to(Vector2(640,344.5)) < 1, item + " centered on opening")
 		panel.toggle_read()
@@ -270,6 +352,7 @@ func run() -> void:
 			expect(sheet.get_rect().is_equal_approx(initial), location + " zoom reset")
 		panel.close()
 		expect(panel.active.is_empty(), "map closed")
+	await ledger_focus(panel)
 	await reading_clearance(panel)
 	panel.queue_free()
 	await process_frame

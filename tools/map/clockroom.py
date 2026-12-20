@@ -206,7 +206,7 @@ def journal():
         for row in range(19):
             y = 142 + 55*row
             path = [point(u,y) for u in range(15,1016,7)]
-            book.line(path,"#95a59e" if row==0 else "#b9c2ac",2)
+            book.line(path,"#879d99" if row==0 else "#b3bfaf",3)
             if row==0:
                 book.line([point(u,y+6) for u in range(15,1016,7)],"#b1b7a0",1)
         for x in (mid+side*982,mid+side*975):
@@ -215,11 +215,21 @@ def journal():
     a = np.asarray(book.img,dtype=np.float32)
     y,x = np.ogrid[:h,:w]
     d = abs(x - mid + 1.15*np.sin(y/68))
-    relief = -19*np.exp(-d/54.) -62*np.exp(-d/11.) -39*np.exp(-d/3.)
+    relief = -24*np.exp(-d/73.) -70*np.exp(-d/12.) -45*np.exp(-d/2.7)
+    relief += 8*np.exp(-((d-79.)/37.)**2) - 7*np.exp(-((d-118.)/39.)**2)
     relief += 17*np.exp(-((d-45.)/22.)**2) + 4*np.exp(-((d-127.)/87.)**2)
     relief += 5*np.exp(-((d-969)/16.)**2) - 13*np.exp(-((d-1019)/5.)**2)
     relief += (2*np.cos(x/42.+y/245)+np.sin(x/19.+y/102.)) * np.clip((d-766)/160.,0.,1.)
-    a += relief[:,:,None]*np.array([1.,1.,.95])
+    # Yellowing follows the exposed edge. Butter marks, shallow ripples and
+    # creases fade away completely before reaching the large-print columns.
+    lip = np.minimum(np.minimum(x,w-1-x),np.minimum(y,h-1-y))
+    gutter = np.exp(-np.maximum(0,lip-16)*.039)
+    waves = .79+.17*np.sin(.024*x+.027*y)+.13*np.cos(.08*x-.045*y)
+    relief -= 28*gutter*waves
+    relief += 9*np.exp(-((lip-34.)/9.)**2)
+    relief -= 12*np.exp(-np.hypot(x-61,y-1096)/77.)
+    relief -= 10*np.exp(-np.hypot(x-2030,y-1025)/95.)
+    a += relief[:,:,None]*np.array([.90,1.,1.18])
     book.img=Image.fromarray(np.clip(a,0,255).astype(np.uint8))
     book.draw=ImageDraw.Draw(book.img)
     # Nine paired needle holes and short lengths of waxed linen thread.
@@ -233,11 +243,23 @@ def journal():
         for t in range(6,65,8):
             book.line([(mid-2,y+t),(mid+2,y+t+2)],"#94815c",1)
     # The lower right corner is dog-eared, outside the log and button rectangles.
+    # A curved paper edge, sharp and bright where it creases and casting a
+    # wide shadow near the free corner. The bottom line meets the fold.
+    shadow=Image.new("L",(w,h))
+    ImageDraw.Draw(shadow).polygon([(1948,1146),(2057,1037),(1955,1044)],104)
+    book.img.paste((62,45,23),(0,0,w,h),shadow.filter(ImageFilter.GaussianBlur(9)))
     dog=[(1959,1148),(2072,1039),(2071,1148)]
     book.draw.polygon(dog,"#ae9167")
     pen(book,1977,1143,2067,"#d9c798",3)
-    book.draw.polygon([(1967,1146),(2065,1047),(1970,1058)],"#756043")
-    book.draw.polygon([(1959,1148),(2072,1039),(1965,1051)],"#f3e8c4")
+    for k in range(118):
+        r=k/117.
+        x1=round(1965.-6.*r-2.5*np.sin(r*np.pi))
+        y1=round(1051.+97.*r)
+        x2=round(1965.+107.*r)
+        y2=round(1051.-12.*r)
+        tint=int(8*np.sin(r*5.)-16*np.exp(-((r-.9)/.15)**2))
+        book.line([(x1,y1),(x2,y2)],(239+tint,225+tint,187+tint),2)
+    book.line([(1959,1148),(1962,1072),(1965,1051),(2072,1039)],"#fef0c5",2)
     book.line([(1960,1146),(2071,1039)],"#c8af81",3)
     book.line([(1968,1141),(2065,1048)],"#fdf2c9",2)
     book.stain(50,1060,163,strength=.34)

@@ -5,6 +5,7 @@ The pencil is shared with the hand, including its moving shadow.
 Geometry uses the station's +y up convention. Cotton bond is generated at
 about 130 dpi. The last eight lines of a player's notes are applied in-engine.
 """
+import json
 import sys
 from pathlib import Path
 from math import pi,cos,sin
@@ -14,6 +15,7 @@ base=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(base/'tools'/'desk'))
 from model import solid, cylinder, quad, rope, frame, node, surface, joins, unit, rot_x,rot_y,rot_z,write,objects
 out=base/'game/duty'
+files=base/'game/art'
 rng=np.random.default_rng(47114)
 metal=('c7bb99','Chrome')
 brass=('927948','Metal')
@@ -22,6 +24,30 @@ black=('35302a','Rubber')
 pad=('eae2cc','Ink')
 top=rot_x(-pi/2.)
 horizontal=rot_z(-pi/2)
+
+# The sheriff's duplicate was torn off at relief. Its empty call-back field
+# lets the desk accept new notes without rewriting Kit's filed record.
+ROWS=[
+    ('21.15','Works','Low road  •  4 in. standing','watch'),
+    ('22.30','Vega','Downtown cleared','10-8'),
+    ('23.25','K.','Bring up the night desk','relief'),
+    ('23.47','K.','Leave one line free.','')
+]
+
+def carbon_text():
+    entries=[]
+    for time,who,what,status in ROWS:
+        row=time.replace('.',':')+'   '+who+'   /   '+what
+        if status:
+            row+='   •   '+status
+        entries.append(row)
+    return ("BELLWETHER COUNTY    /    DISPATCH DUTY LOG\n"
+            "Communications, Sheriff’s Office   •   Desk BW–02\n"
+            "Night shift, November 15, 1997   •   Form 14, rev. 6/89   •   No. 0582\n\n"
+            +"\n\n".join(entries)
+            +"\n\n“Relief” is circled. Kit underlined “Leave one line free.”\n"
+            "The space for callbacks is blank on this carbon.\n\n"
+            "White   Desk      /      Canary   Sheriff’s Office      /      Pink   Records")
 
 def letterpress():
     ratio=2
@@ -57,32 +83,46 @@ def letterpress():
     text(208,146,"DISPATCH  •  DUTY LOG",59,'display',black)
     text(211,223,"COMMUNICATIONS     /     SHERIFF'S OFFICE",17,'mono',blue)
     rect(828,134,1040,240,red,3)
-    text(849,146,"  NIGHT SHIFT",21,'mono',red)
-    text(849,174,"11 / 15 / 97",30,'mono',red)
+    text(860,141,"NIGHT SHIFT",22,'mono',red)
+    text(851,174,"11/15/97",35,'mono',red)
     text(840,70,"Form 14   REV. 6/89",17,'mono',blue)
     line(51,267,1042,267,blue,4)
-    line(51,274,1042,274)
-    for row in [275,325,403,478,553,628]:line(51,row,1042,row)
-    for x in [51,190,455,859,1042]:line(x,274,x,628)
-    for x,s in [(65,'TIME'),(205,'REPORTING PARTY'),(476,'LOCATION  /  DETAILS'),(871,'STATUS')]:text(x,288,s,19,'mono',blue)
-    for i,(t,who,what,status) in enumerate([
-        ('21.15','Works','Low road   •  4 in. standing','watch'),
-        ('22.30','Vega','Downtown cleared','10-8'),
-        ('23.25','K.','Bring up the night desk','relief'),
-        ('23.47','K.','Leave one line free.','')]):
+    for row in [275,325,403,478,553,628]:line(51,row,1042,row,blue,2)
+    for x in [51,190,455,859,1042]:line(x,274,x,628,blue,2)
+    for x,s in [(65,'TIME'),(205,'REPORTING PARTY'),(476,'LOCATION  /  DETAILS'),(871,'STATUS')]:text(x,288,s,20,'mono',blue)
+    # Vary the pressure and drift of the four lines with the writer's wrist.
+    def note(x,y,s,pt,roll,dx=0):
+        if not s:return
+        face=ImageFont.truetype(str(fonts['pen']),pt*2)
+        key=Image.new('L',(round(face.getlength(s))+28,pt*3))
+        ImageDraw.Draw(key).text((8,0),s,font=face,fill=246,stroke_width=1)
+        ink=key.rotate(roll,resample=Image.Resampling.BICUBIC)
+        im.paste(pencil,(round((x+dx)*2),round(y*2),round((x+dx)*2)+key.width,round(y*2)+key.height),ink)
+    for i,(t,who,what,status) in enumerate(ROWS):
         y=330+75*i
-        text(66,y+1,t,38,'pen',pencil)
-        text(210,y,who,43,'pen',pencil)
-        text(471,y+6,what,35,'pen',pencil)
-        text(876,y+4,status,36,'pen',pencil)
-    pp.ellipse((1752,1018,2019,1104),outline=red,width=5)
+        lean=[-.6,1.2,-.4,.6][i]
+        note(61,y+2,t,44,lean)
+        note(202,y-1,who,48,lean-1.4,[2,5,-3,6][i])
+        note(463,y+3,what,41 if i!=3 else 44,lean)
+        note(879,y+3,status,43,lean-1.1)
+    # Wax skips on turns. Relief and the final instruction are Kit's own marks.
+    for i in range(113):
+        def loop(t):
+            return (round(1853+119*cos(t)+3*sin(t*3.)),
+                    round(1027+56*sin(t)-8*cos(t)+2*cos(t*5.)))
+        a=-.97+i*.064
+        pp.line([loop(a),loop(a+.065)],fill=red,width=6+(i//5)%3)
+    for first,last in [(951,1479),(1214,1451)]:
+        off=0 if first==951 else 7
+        pp.line([(v,1223+off+round(sin(v*.017)*1.8+(v-1270)*.009)) for v in range(first,last,4)],
+                fill=pencil,width=4 if not off else 2)
     text(58,650,'NOTES   /   CALL BACK, UNIT AND TIME SENT',18,'mono',blue)
     text(850,650,'DESK  BW–02',18,'mono',blue)
     rect(51,690,1042,1285,blue,2)
     line(93,690,93,1285,red,2)
     for i in range(1,9):
         y=690+73*i
-        line(51,y,1042,y,faded,1)
+        line(51,y,1042,y,faded,2)
     text(54,1309,'WHITE   DESK        CANARY   S.O.        PINK   RECORDS',16,'mono',blue)
     text(841,1301,'No.   0582',24,'mono',red)
     im=im.resize((W,H),Image.Resampling.LANCZOS)
@@ -101,9 +141,39 @@ def letterpress():
     for xx,yy,r in [(1026,330,161), (1056,291,145), (692,196,93), (92,1257,104), (1032,927,72)]:
         s=np.hypot(x-xx,y-yy)+1.7*fray+4*weather-r
         n-=np.clip(1.-s*.08,0.,1.)*2.8+np.exp(-(s*.26)**2)*7.3
+    # Oil, carbon transfer at the edge of the form and one very old cup ring.
+    # The eight lines inside the personal writing area stay unobstructed.
+    rub=np.exp(-lip*.021)*np.clip(.82+.21*weather+.16*fray,0.,1.34)
+    n-=21*rub
+    corner=np.minimum(np.hypot(x-25,y-1275),np.hypot(x-1054,y-1095))
+    n-=np.exp(-corner*.011)*np.clip(7.7+1.9*weather+2.1*fray,0.,15.)
+    setting=np.hypot(x-1161,y-831)+1.8*weather+.61*fray
+    wet=np.clip(.55+weather*.23+fray*.12,0.,1.)
+    n-=wet*(11.*np.exp(-((setting-236)/9)**2)+13.*np.exp(-((setting-228)/2.)**2))
     # Keep the paper clean when the pencil is lifted.
     stock+=n[:,:,None]*np.array([.69,.91,1.16],np.float32)
     Image.fromarray(np.uint8(np.clip(stock,0,255))).save(out/'docket.png',compress_level=7)
+    # The canary sheet travelled folded in half. Carbon strokes have a
+    # violet cast, a pale second edge, and tiny breaks along the main crease.
+    tint=np.clip(1.-((stock[:,:,0]-76.)/143.),0.,1.)
+    press=np.clip(.90+.09*fray+.02*weather,.55,1.)
+    ridge=y-726.-np.sin(x*.012)*1.9-fray*.21
+    canary=stock*np.array([1.,.957,.806],dtype=np.float32)
+    oxide=(stock[:,:,0]-stock[:,:,1]>45.) & (tint>.15)
+    blue_ink=np.array([64.,54.,95.],dtype=np.float32)
+    cool=blue_ink[None,None,:]+np.clip(1.-press,0.,1.)[:,:,None]*132.
+    hard=(np.minimum(tint,np.clip((stock[:,:,2]-stock[:,:,0]+3.)/31.,0.,1.))
+          *np.clip((y-321.)/14.,0.,1.)*np.clip((630.-y)/14.,0.,1.))
+    hard=np.where(oxide,0.,hard)
+    carbon=np.roll(hard,shift=(1,-2),axis=(0,1))
+    canary=canary*(1.-.48*hard[:,:,None])+cool*.48*hard[:,:,None]
+    grain=np.exp(-((ridge+2.)*.45)**2)*15.-14.*np.exp(-((ridge-1.)*.71)**2)-7.*np.exp(-abs(ridge)*.056)
+    canary+=(grain-.14*carbon*press*112.)[:,:,None]
+    Image.fromarray(np.uint8(np.clip(canary,0,255))).save(files/'duty.png',compress_level=7)
+    path=files/'transcripts.json'
+    captions=json.loads(path.read_text()) if path.exists() else {}
+    captions["duty"]=carbon_text()
+    path.write_text(json.dumps(captions,ensure_ascii=False,indent=2)+"\n")
 
 def paper(w,d,y,curl):
     count,col=29,24

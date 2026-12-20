@@ -3,9 +3,10 @@ extends SceneTree
 const PAPER_IDS := ["map", "crossings", "photo", "photo_late", "directory", "archive",
 	"roster", "routes", "gates", "pairs", "inquest", "relief",
 	"carbon", "carbon_named", "wren", "wren_late", "booth", "sol", "sol_late",
-	"timecard", "timecard_late"]
-const PROPS := ["coat_ticket","coat_stub","ticket","journal","desk_survey"]
+	"timecard", "timecard_late", "duty"]
+const PROPS := ["coat_ticket","coat_stub","ticket","journal","desk_survey","print_marker"]
 const UNUSUAL_SIZES := {
+	"duty": Vector2i(1100,1390), "print_marker": Vector2i(512,390),
 	"timecard": Vector2i(1600, 2400), "timecard_late": Vector2i(1600, 2400),
 	"coat_ticket": Vector2i(1100, 640), "coat_stub": Vector2i(1100, 210),
 	"ticket": Vector2i(1200, 1800), "journal": Vector2i(2100, 1174)
@@ -14,6 +15,7 @@ const UNUSUAL_SIZES := {
 # These are authored observations, independent of the raster generator. Keep the
 # complete puzzle readable without colour or a usable picture of the paper.
 const FACTS := {
+	"duty": ["November 15, 1997", "21:15", "Low road", "22:30", "Vega", "23:25", "relief", "23:47", "Leave one line free.", "0582", "blank on this carbon"],
 	"map": ["passes under North Fork", "Desk copy • County survey", "High water • Nov. 16, 1965", "11 / 65", "red pencil rings"],
 	"crossings": ["E1   North Fork", "11 ft wide • One lane", "No shoulder", "E2   Main highway", "bell and two lights",
 		"fire house marked 2", "co-op on the right", "Upper apron off the west road", "E4   South turn", "Closed by supper.",
@@ -100,6 +102,16 @@ func correct_layout(id: String, img: Image) -> bool:
 		if first < .08 or ink_density(img, Rect2i(820,870,664,242)) > .01: return false
 		if ink_density(img, Rect2i(820,1142,664,242)) > .01: return false
 		return second > .08 if id=="timecard_late" else second < .01
+	if id=="duty":
+		# The top four log entries are already present at handover.
+		# Personal writing belongs only on the white sheet at the desk.
+		for y in [331,406,481,556]:
+			if ink_density(img,Rect2i(462,y,372,61)) < .035: return false
+		return ink_density(img,Rect2i(111,709,894,539)) < .012
+	if id=="print_marker":
+		if img.get_pixel(253,193).a>.001: return false
+		for corner in [Vector2i(0,0),Vector2i(506,380),Vector2i(0,380),Vector2i(506,0)]:
+			if img.get_pixelv(corner).a>.001: return false
 	if id=="coat_ticket":
 		# Both dates are applied at runtime. No type should underlie either stamp.
 		for x in [110,594]:

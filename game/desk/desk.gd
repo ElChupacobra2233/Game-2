@@ -65,6 +65,7 @@ var _power := true
 var _overhead := true
 var _lamp := false
 var _missing := false
+var _print_glass := preload("res://art/exchange_glass.gd").new()
 var _spinning := true
 var _running := 1.0
 var _open := false
@@ -167,6 +168,7 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 					mat.albedo_color = Color(.72,.72,.72) if key == "Atlas" else Color(.53,.49,.46)
 				"Photo":
 					mat.albedo_texture = PHOTO
+					mat.next_pass = _print_glass
 					mat.albedo_color = Color(.83,.83,.83)
 				"Ceramic":
 					mat.albedo_texture = preload("res://desk/cherries.png")
@@ -370,6 +372,7 @@ func sync(state: Dictionary) -> void:
 	var mains: bool = state.get("power",true)
 	var overhead: bool = mains and state.get("lights",true)
 	var lamp: bool = mains and state.get("lamp",true)
+	_print_glass.sync(state,lamp)
 	if not _initialized or mains != _power or lamp != _lamp or overhead != _overhead:
 		_overhead = overhead
 		_power = mains
