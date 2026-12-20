@@ -98,7 +98,7 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 | `bus_river_2` | `passenger_prechannel.wav` | Two close breaths frame a distant child saying “I can’t get up!” at 0.81 s. Keep her words captioned as part of the glass cue, even with dialogue off. |
 | `bus_river_3` | `effort_prechannel.wav` | Give “please” one sustained effort. The release of the T in “can’t” comes from a separate take by the same synthetic Cal. Rush through “get” and lean into the door. `tools/audio/passenger.py` adds the latch and its two surrounding sound beds. |
 | `bus_river_5` | `bins_prechannel.wav` | Find the bins first. Put the weight of the next thought on the tracks. |
-| `bus_river_6` | `light_prechannel.wav` | Turn from the phone to a child. Let the second “light” fall almost to a whisper. |
+| `bus_river_6` | `light_prechannel.wav` | Turn from the phone to a child. Get her attention and tell her to keep her chin up in one breath. Catch briefly after the last “at.” Let the second “light” fall almost to a whisper, keeping the final consonant. |
 | `bus_saved_0` | `mirror_prechannel.wav` | The mirror catches Cal’s eye mid-report. Take a moment to work out where those children would have been. |
 | `bus_saved_1` | `count_prechannel.wav` | Count for dispatch, then count for yourself. Let the last part of “thank you” fall away. Keep the nasal release of the second “nine.” |
 | `cal_aftermath_0` | `rabbit_prechannel.wav` | Start telling the story as if the dispatcher already knows the boy. Let “Funny thing” run on into the thought. |
