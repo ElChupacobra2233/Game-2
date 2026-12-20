@@ -1,9 +1,9 @@
 extends SceneTree
 ## Actual self-call delivery, skipped warning fallback, both door paths,
 ## save and reload of the fogged pane. Use a unique local save directory.
-const F=preload("res://tests/campaign_fixture.gd")
+const FIXTURE:="res://tests/campaign_fixture.gd"
 const Shift=preload("res://sim/shift.gd")
-const Campaign=preload("res://campaign/campaign.gd")
+const CAMPAIGN:="res://campaign/campaign.gd"
 var checks:=0
 var failures:=0
 var game
@@ -24,9 +24,10 @@ func _read()-> Vector4:
 func _shift(extended:bool) -> void:
 	var s
 	if extended:
-		s=Campaign.new()
-		F.opening(s)
-		F.route(s,"self")
+		var fixture=load(FIXTURE)
+		s=load(CAMPAIGN).new()
+		fixture.opening(s)
+		fixture.route(s,"self")
 	else:
 		s=Shift.new()
 		s.tick(Shift.SELF)
@@ -83,7 +84,11 @@ func _run()->void:
 	root.add_child(game)
 	game.set_process(false)
 	_shift(false)
-	_shift(true)
+	# A staged demo deliberately omits both campaign scripts.
+	if ResourceLoader.exists(CAMPAIGN):
+		var has_fixture:=ResourceLoader.exists(FIXTURE)
+		_check(has_fixture,"Missing extended shift fixture.")
+		if has_fixture: _shift(true)
 	for slot in ["casebook","settings"]: game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
 	game.quitting=true

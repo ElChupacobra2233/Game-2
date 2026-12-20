@@ -110,6 +110,7 @@ func _run()->void:
 	await physics_frame
 	_weather()
 	for campaign in [false,true]:
+		if campaign and not ResourceLoader.exists("res://campaign/campaign.gd"): continue
 		_phases(campaign)
 		await _walk(campaign)
 	print("Wired pane, flood and path: ",checks," checks. Total failures: ",failures)
