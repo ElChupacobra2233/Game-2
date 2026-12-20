@@ -30,8 +30,9 @@ func stash() -> bool:
 	return check(game.modal=="" and not game.ticket.visible,"Put down the ticket")
 
 func turn_over() -> bool:
-	if pad:
-		if not await select_action("read"): return false
+	var read := control("read")
+	if not check(read!=null and ("[Y]" if pad else "[T]") in read.text,"Show the binding used for the transcript"): return false
+	if pad: await press(JOY_BUTTON_Y)
 	else: await tap(KEY_T)
 	if not check(game.ticket.reading,"Read the claim in large print"): return false
 	var c: Dictionary = game.shift.state.coat
@@ -92,6 +93,11 @@ func match_tickets() -> bool:
 	if not await interact("lamp"): return false
 	await frames(20)
 	if not check(game.ticket.visible and game.ticket.origin=="lamp","Hold both tickets to the light"): return false
+	var comparison_hint := false
+	for label in game.ticket.find_children("*","Label",true,false):
+		if label.is_visible_in_tree() and ("D-pad" if pad else "drag") in label.text:
+			comparison_hint=true
+	check(comparison_hint and game.ticket.use_pad==pad,"Comparison instructions follow the active device")
 	await capture("claim-light")
 	if pad:
 		if not await select_action("coat:align:0:0"): return false
