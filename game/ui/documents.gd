@@ -65,6 +65,9 @@ var pad_mode := false
 var cursor := Vector2(640,345)
 const BOUNDS := Rect2(135,24,1010,625)
 
+func _init() -> void:
+	use_top_margin=true
+
 func close() -> void:
 	active = ""
 	reading = false

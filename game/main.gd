@@ -1872,6 +1872,7 @@ func _process(dt:float) -> void:
 	_sync(dt)
 	hud.reading = documents.active!="" or modal in ["atlas","crt","units","pair","entry","ticket"]
 	hud.frame(dt,player.target if player.oriented else "",items.receiver,shift.ringing,_goal(),prefs.guide,modal=="",dialogue.busy() or standing_by or (director.window.active() and not hud.keep_task))
+	if documents.active!="": hud.paper_notices(documents)
 	hud.on_plate(director.entry,modal=="strike")
 	if standing_by:
 		hud.hook.text = "B  End standby     X  Skip line" if gamepad else "Esc  End standby     "+hud.keys.skip+"  Skip line"

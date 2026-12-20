@@ -154,6 +154,13 @@ func message(text:String,seconds:float=4.1) -> void:
 	alert.text = text
 	alert_timer = seconds
 
+func paper_notices(paper:Control) -> void:
+	# The first 32 points above a document are clear of print. Follow that
+	# strip as captions lift the sheet, keeping notices at full font size.
+	var center := roundf(paper.position.y + 16.0*paper.scale.y - position.y)
+	alert.position.y = center - alert.size.y*.5
+	bell.position.y = center - bell.size.y*.5
+
 func chapter(index:int,heading:String,at:String) -> void:
 	dateline.text = ("C H A P T E R    %02d       /       "%index)+at
 	title.text = heading

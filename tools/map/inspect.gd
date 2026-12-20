@@ -1,6 +1,8 @@
 extends SceneTree
 ## Exercise the production paper viewer and map-to-wall coordinate convention.
 const Papers = preload("res://ui/documents.gd")
+const Hud = preload("res://ui/hud.gd")
+const UiBase = preload("res://ui/skin.gd")
 const MAP_SIZE := Vector2(3000, 2000)
 const PRINT_SIZE := Vector2(1536, 1024)
 # Independent samples from the original photograph in texture pixels.
@@ -98,6 +100,64 @@ func print_clues(panel: Papers, id: String) -> void:
 	expect(approaches.is_empty() and sheet.get_child_count() > 0, "read-only print keeps the original mark")
 	panel.close()
 
+func reading_clearance(panel: Papers) -> void:
+	var hud := Hud.new()
+	var fixed := UiBase.new()
+	root.add_child(hud)
+	root.add_child(fixed)
+	hud.instrument = "map"
+	hud.reading = true
+	panel.document("map", [])
+	panel.toggle_read()
+	var focal: Button
+	for b in panel.actions:
+		if b.get_meta("command") == "pin|Cider": focal = b
+	focal.grab_focus()
+	var lines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://sim/lines.json"))
+	var line: Dictionary = lines.bridge_radio[0]
+	for display in [Vector2i(1280,720), Vector2i(1280,800), Vector2i(1024,768)]:
+		root.size = display
+		await process_frame
+		await process_frame
+		var bounds := root.get_visible_rect()
+		var margin := (bounds.size.y-720.)*.5
+		for fs in [23,34]:
+			var note := "%s at %d pt" % [display,fs]
+			var reserve: float = 62.+2.5*fs
+			panel.reserve(reserve)
+			fixed.reserve(reserve)
+			hud.caption(line.speaker,line.text,fs)
+			await process_frame
+			await process_frame
+			hud.message("Last marker   /   Cider")
+			hud.frame(0.,"","","","",true,false,true)
+			hud.paper_notices(panel)
+			var rect := panel.get_global_rect()
+			var caption := hud.caption_bg.get_global_rect()
+			expect(bounds.grow(.5).encloses(rect) and bounds.encloses(caption), "document and caption on screen " + note)
+			expect(absf(rect.end.y-(margin+720.-reserve)) < .51, "fixed caption baseline " + note)
+			expect(absf(rect.size.y-minf(720.,720.+margin-reserve)) < .01, "use spare reading height " + note)
+			expect(fixed.position.y == roundf(margin) and is_equal_approx(fixed.scale.y,1.-reserve/720.), "camera panels keep their origin " + note)
+			expect(hud.speaker.visible and hud.speech.get_visible_line_count() >= hud.speech.get_line_count(), "full spoken line " + note)
+			expect(not panel.reader.get_global_rect().intersects(caption), "transcript above caption " + note)
+			for b in panel.actions:
+				if not b.is_visible_in_tree(): continue
+				var target: Rect2 = b.get_global_rect()
+				expect(bounds.encloses(target) and not caption.intersects(target), "readable " + b.get_meta("command") + " " + note)
+			expect(root.gui_get_focus_owner() == focal, "keep pin focus when speech begins " + note)
+			for label in [hud.alert,hud.bell]:
+				if label == hud.bell:
+					hud.frame(5.,"","","red","",true,false,true)
+					hud.paper_notices(panel)
+				var y: float = label.get_global_rect().get_center().y
+				var first_row := panel.transcript.get_global_rect().position.y
+				expect(label.visible and y >= 12. and y+12. <= first_row, "notice clear of paper " + note)
+			panel.reserve(0)
+			expect(root.gui_get_focus_owner() == focal and panel.scale == Vector2.ONE, "keep focus and restore the full sheet " + note)
+	panel.close()
+	fixed.queue_free()
+	hud.queue_free()
+
 func run() -> void:
 	var panel := Papers.new()
 	panel.pin_at.connect(func(uv: Vector2): placed.append(uv))
@@ -160,6 +220,7 @@ func run() -> void:
 			expect(sheet.get_rect().is_equal_approx(initial), location + " zoom reset")
 		panel.close()
 		expect(panel.active.is_empty(), "map closed")
+	await reading_clearance(panel)
 	panel.queue_free()
 	await process_frame
 	print("Document interaction checks ", checks, " / failures ", failures)

@@ -19,6 +19,7 @@ var first:Control
 var actions := []
 var active := ""
 var dock := 0.0
+var use_top_margin := false
 
 func _ready() -> void:
 	# Ship a deterministic fallback for arrows and check marks even when a
@@ -36,8 +37,14 @@ func reserve(px:float) -> void:
 	recenter()
 
 func recenter() -> void:
-	scale = Vector2.ONE*(1.0-dock/size.y)
-	position = ((get_viewport_rect().size - Vector2(size.x*scale.x,size.y))/2).round()
+	# Let printed sheets occupy spare space above the centred layout on
+	# taller screens before reducing type size. Keep the same bottom edge
+	# above speech. Camera-aligned panels keep their original origin.
+	var frame := get_viewport_rect().size
+	var top := (frame.y-size.y)*.5
+	var rise := minf(dock,maxf(top,0.)) if use_top_margin else 0.
+	scale = Vector2.ONE*(1.0-(dock-rise)/size.y)
+	position = Vector2((frame.x-size.x*scale.x)*.5,top-rise).round()
 
 func clear() -> void:
 	first = null
