@@ -1,0 +1,529 @@
+{
+  "handover": [
+    {
+      "speaker": "Kit",
+      "text": "Saturday night handover. It's Kit. I warmed the cup first this time."
+    },
+    {
+      "speaker": "Kit",
+      "text": "That bang every few seconds is the downspout. Try not to let it get to you."
+    },
+    {
+      "speaker": "Kit",
+      "text": "Quarry Bridge is shut. County says the bank's coming out in slices."
+    },
+    {
+      "speaker": "Kit",
+      "text": "Check in with Sheriff Vega on one fifty-five point seven. Then find the Pine Rest on the wall map."
+    },
+    {
+      "speaker": "Kit",
+      "text": "Give Ora a call. The number's in the directory. Beige phone. Ask how many rooms she can spare."
+    },
+    {
+      "speaker": "Kit",
+      "text": "Write it up on the computer. You can file everything from there."
+    },
+    {
+      "speaker": "Kit",
+      "text": "Oh. If the red one rings, take down the time. The clock on that thing runs fast."
+    }
+  ],
+  "checkin": [
+    {
+      "speaker": "Vega",
+      "text": "Bellwether, I've got you. They moved the kids out of the school gym after the roof started bowing."
+    },
+    {
+      "speaker": "Vega",
+      "text": "Cal's taking the last nine over in Seven. See if the Pine Rest has beds for them. Shelter's down to folding chairs."
+    }
+  ],
+  "motel": [
+    {
+      "speaker": "Ora",
+      "text": "Pine Rest Motor Court. If it's for a room, I've got three dry ones and the suite above the office."
+    },
+    {
+      "speaker": "Ora",
+      "text": "Well, it was a suite. My husband sleeps there now. You can have the other three."
+    },
+    {
+      "speaker": "Ora",
+      "text": "Bring the kids round the side. There's glass in the lobby rug."
+    }
+  ],
+  "bus_river": [
+    {
+      "speaker": "",
+      "text": "[Rushing water. A railroad crossing bell cuts through.]",
+      "cue": "rail"
+    },
+    {
+      "speaker": "Cal",
+      "text": "The bridge is gone! Oh God, the whole bridge is gone! We're going into the river!",
+      "cue": "water"
+    },
+    {
+      "speaker": "",
+      "text": "[A window gives way. Children crying.]",
+      "cue": "glass"
+    },
+    {
+      "speaker": "Cal",
+      "text": "Seven to dispatch! Please, I can't get the back door open!",
+      "cue": "crying"
+    },
+    {
+      "speaker": "",
+      "text": "[A fire siren sounds twice in quick succession.]",
+      "cue": "siren"
+    },
+    {
+      "speaker": "Cal",
+      "text": "I can't see the sign. There's apple bins. That packing place, right by the tracks."
+    },
+    {
+      "speaker": "Cal",
+      "text": "Sweetheart, you keep that chin up. Look up at the light. Look at the light."
+    },
+    {
+      "speaker": "",
+      "text": "[The line fills with water.]",
+      "cue": "static"
+    }
+  ],
+  "bus_present": [
+    {
+      "speaker": "Cal",
+      "text": "Mercer. Hang on. I'm getting mustard off the wheel."
+    },
+    {
+      "speaker": "Cal",
+      "text": "I've got nine little ones out of the gym. Just passed the school. Is there a change?"
+    }
+  ],
+  "bus_repeat": [
+    {
+      "speaker": "Cal",
+      "text": "Seven. Go ahead, I'm listening."
+    }
+  ],
+  "bus_clue": [
+    {
+      "speaker": "Cal",
+      "text": "I'll take the low road under the packing shed. Railroad arm's still working. Why?"
+    }
+  ],
+  "bus_warn": [
+    {
+      "speaker": "Cal",
+      "text": "Cider? All right. I'll swing wide and take the Ridge. Tell traffic I'm slow on that climb."
+    }
+  ],
+  "bus_wrong": [
+    {
+      "speaker": "Cal",
+      "text": "Quarry? They've got the barricades up. I'll stick to the low road unless you tell me different."
+    }
+  ],
+  "bus_saved": [
+    {
+      "speaker": "Cal",
+      "text": "Seven to dispatch. Just saw the bridge go out in my mirror. Right where we would've been."
+    },
+    {
+      "speaker": "Cal",
+      "text": "All nine aboard. All nine. I don't know who called it in, but you tell them thank you."
+    },
+    {
+      "speaker": "Cal",
+      "text": "I'm partway up the Ridge. There's a set of lights trying to pass. There's nowhere to pull off."
+    }
+  ],
+  "intercept": [
+    {
+      "speaker": "Vega",
+      "text": "Copy. Two minutes to the school turn. I'll walk him up the Ridge. You won't have me for anything else."
+    }
+  ],
+  "too_late": [
+    {
+      "speaker": "Vega",
+      "text": "Can't get in front of him from here. Call his cab direct."
+    }
+  ],
+  "bus_lost": [
+    {
+      "speaker": "Vega",
+      "text": "Bellwether. I need lights at Cider. Bring everything. There's a yellow roof down there."
+    }
+  ],
+  "bus_confirm": [
+    {
+      "speaker": "Cal",
+      "text": "Seven on the Ridge. There's a piece of the bridge floating down by the turn. You called it."
+    }
+  ],
+  "medic_blocked": [
+    {
+      "speaker": "",
+      "text": "[A diesel engine surges. An air horn.]",
+      "cue": "engine"
+    },
+    {
+      "speaker": "Lenora",
+      "text": "Medic Three. That school bus owns the whole cut. I've had my lights on him for a mile."
+    },
+    {
+      "speaker": "Lenora",
+      "text": "Pine Rest, room six. The man's out of oxygen. There's no shoulder. Can you send somebody over on foot?"
+    },
+    {
+      "speaker": "",
+      "text": "[The radio on her belt crackles.]",
+      "cue": "static"
+    },
+    {
+      "speaker": "Lenora",
+      "text": "Oh, Ora. She says he's gone. I could see the place from here."
+    }
+  ],
+  "medic_bridge": [
+    {
+      "speaker": "Lenora",
+      "text": "Medic Three. Low road's a dead end. Where the hell did you put the bridge?"
+    },
+    {
+      "speaker": "Lenora",
+      "text": "Room six at the Pine Rest ran out of oxygen. We had a tank in the back."
+    },
+    {
+      "speaker": "Lenora",
+      "text": "We could've gone round by the Ridge. I'd have made it."
+    }
+  ],
+  "medic_saved": [
+    {
+      "speaker": "Lenora",
+      "text": "Room six is breathing easy. Ora put a towel under the door. Said the sound of the rain was scaring him."
+    },
+    {
+      "speaker": "Lenora",
+      "text": "When did you get the call? It came in after we got here."
+    }
+  ],
+  "medic_present": [
+    {
+      "speaker": "Lenora",
+      "text": "Medic Three. I'm still at County. You need me on a run?"
+    }
+  ],
+  "medic_taken": [
+    {
+      "speaker": "Lenora",
+      "text": "The Ridge? With that bus up there I'll spend all night looking at a yellow bumper."
+    },
+    {
+      "speaker": "Lenora",
+      "text": "Fire Two has a spare bottle. Get one of them to walk it across."
+    }
+  ],
+  "medic_go": [
+    {
+      "speaker": "Lenora",
+      "text": "Copy, Pine Rest. I'll take the Ridge. Put us down for five minutes."
+    }
+  ],
+  "medic_late": [
+    {
+      "speaker": "Lenora",
+      "text": "That's five minutes even if I take the corners sideways. Can you find somebody closer?"
+    }
+  ],
+  "medic_explain": [
+    {
+      "speaker": "Lenora",
+      "text": "Fire Two keeps a bottle for smoke jobs. They've got that little footbridge under the pipes. Six minutes to the Pine Rest."
+    }
+  ],
+  "motel_alarm": [
+    {
+      "speaker": "Ora",
+      "text": "It's my husband. He wouldn't go upstairs after all. He's in six, right under me."
+    },
+    {
+      "speaker": "Ora",
+      "text": "His tank's almost empty. I thought the driver was bringing a new one. Please tell me he's coming."
+    }
+  ],
+  "motel_hall": [
+    {
+      "speaker": "Ora",
+      "text": "There's an empty one by the ice machine. That's the only other one."
+    },
+    {
+      "speaker": "Ora",
+      "text": "Those firemen sometimes walk over on the little bridge. Try them."
+    }
+  ],
+  "motel_saved": [
+    {
+      "speaker": "Ora",
+      "text": "We're all right for now. He says to tell you he's sorry for being a bother."
+    }
+  ],
+  "motel_lost": [
+    {
+      "speaker": "Ora",
+      "text": "I'm going to put the phone down now. His sister's going to want to call."
+    }
+  ],
+  "fire_check": [
+    {
+      "speaker": "Tess",
+      "text": "Two on the air. We've got a pair of boots here if you need them. I'm out at the old exchange."
+    }
+  ],
+  "fire_run": [
+    {
+      "speaker": "Tess",
+      "text": "Sending my two across the catwalk with oxygen. Six minutes. That's the whole crew, so shout if you need me."
+    }
+  ],
+  "fire_late": [
+    {
+      "speaker": "Tess",
+      "text": "That's a six minute walk, dispatch. Water's coming through the slats."
+    }
+  ],
+  "fire_busy": [
+    {
+      "speaker": "Tess",
+      "text": "My two are still at the motel. I can't raise anybody else."
+    }
+  ],
+  "fire_safe": [
+    {
+      "speaker": "Tess",
+      "text": "Our guys are with him. They've got a good seal. They'll stay till the ambulance gets in."
+    }
+  ],
+  "medic_lost": [
+    {
+      "speaker": "Lenora",
+      "text": "Call the coroner for the Pine Rest. Amos Bell. November sixteenth, twelve eighteen."
+    }
+  ],
+  "medic_confirm": [
+    {
+      "speaker": "Lenora",
+      "text": "Pine Rest is stable. You can clear that one."
+    }
+  ],
+  "relay_shock": [
+    {
+      "speaker": "",
+      "text": "[Water beats against metal. A steady electrical hum.]",
+      "cue": "buzz"
+    },
+    {
+      "speaker": "Tess",
+      "text": "Fire Two, I'm downstairs in the old exchange. Somebody's got a phone off the hook."
+    },
+    {
+      "speaker": "Tess",
+      "text": "I followed the cord. It goes under the water."
+    },
+    {
+      "speaker": "Tess",
+      "text": "Dispatch, the main's coming back on! Cut the feed! Cut the feed!"
+    },
+    {
+      "speaker": "",
+      "text": "[A hard snap. The humming stops.]",
+      "cue": "disconnect"
+    }
+  ],
+  "relay_dark": [
+    {
+      "speaker": "Tess",
+      "text": "Fire Two. My test lamp went dark. The water's at my waist. I can get out."
+    },
+    {
+      "speaker": "Tess",
+      "text": "There's a woman up on the landing. She's got her hand out for the receiver."
+    }
+  ],
+  "relay_crew": [
+    {
+      "speaker": "Tess",
+      "text": "I'm out. They had to take the hinges off. Tell whoever you sent I'll replace that coat."
+    },
+    {
+      "speaker": "Tess",
+      "text": "You can clear the exchange. I think it's empty now."
+    }
+  ],
+  "relay_call": [
+    {
+      "speaker": "Tess",
+      "text": "I got a report of a woman trapped in the old telephone building. The door swelled shut behind me."
+    },
+    {
+      "speaker": "Tess",
+      "text": "They're switching the mains back on at the half minute. Get me a crew. Or kill the feed from your end."
+    }
+  ],
+  "relay_advice": [
+    {
+      "speaker": "Tess",
+      "text": "That big breaker in dispatch. It's a common feed. You'll lose the tower too."
+    },
+    {
+      "speaker": "Tess",
+      "text": "Radio's on battery for local. Valley calls will roll to the next board."
+    }
+  ],
+  "relay_fire": [
+    {
+      "speaker": "Tess",
+      "text": "I got hold of the crew. Five minutes. They'll get the door off."
+    }
+  ],
+  "relay_police": [
+    {
+      "speaker": "Vega",
+      "text": "Exchange. I've got a bar in the trunk. Give me four minutes."
+    }
+  ],
+  "relay_late": [
+    {
+      "speaker": "Tess",
+      "text": "I can see the relay warming up. Pull your breaker. Please."
+    }
+  ],
+  "relay_grief": [
+    {
+      "speaker": "Vega",
+      "text": "Bellwether, can you raise Tess? I had her till the lights came back."
+    }
+  ],
+  "relay_thanks": [
+    {
+      "speaker": "Tess",
+      "text": "I'm outside. I think I left a shoe in there."
+    },
+    {
+      "speaker": "Tess",
+      "text": "Who was that doing your calls while you were gone?"
+    }
+  ],
+  "relay_busy": [
+    {
+      "speaker": "Vega",
+      "text": "I've got the school bus behind me. Nobody's passing anybody up here."
+    }
+  ],
+  "weather": [
+    {
+      "speaker": "Kit",
+      "text": "Bellwether County. Flood warning in effect until eight A.M."
+    },
+    {
+      "speaker": "Kit",
+      "text": "Avoid Quarry Bridge. Report obstructions to the county sheriff. Next bulletin at one."
+    }
+  ],
+  "bridge_radio": [
+    {
+      "speaker": "Tess",
+      "text": "That's us on the double horn. The single up north is One. Our bell gets mixed up with the train crossing down by the packing house."
+    }
+  ],
+  "archive": [
+    {
+      "speaker": "",
+      "text": "[A tape spools backward, then catches.]",
+      "cue": "static"
+    },
+    {
+      "speaker": "Ruth",
+      "text": "Test for the county board. November sixteenth, nineteen sixty-five. Ruth Rowe on relief."
+    },
+    {
+      "speaker": "Ruth",
+      "text": "It's coming through nine minutes ahead of us. Every time I change the sheet, I can still hear the one I crossed out."
+    },
+    {
+      "speaker": "Ruth",
+      "text": "If you get two of me, keep the bolt on. Ask the other one to read back the first entry."
+    }
+  ],
+  "exchange": [
+    {
+      "speaker": "",
+      "text": "[Someone breathes in time with you.]",
+      "cue": "breath"
+    },
+    {
+      "speaker": "Operator",
+      "text": "Bellwether. I can take your calls."
+    },
+    {
+      "speaker": "Operator",
+      "text": "You can put your coat on now."
+    }
+  ],
+  "exchange_bus": [
+    {
+      "speaker": "Operator",
+      "text": "I wrote down nine names. Shall I keep them for you?"
+    }
+  ],
+  "exchange_grief": [
+    {
+      "speaker": "Operator",
+      "text": "I have a little boy here. He wants you to tell his mother it was quick."
+    }
+  ],
+  "self": [
+    {
+      "speaker": "You",
+      "text": "Whatever you do, don't open the door."
+    }
+  ],
+  "behind": [
+    {
+      "speaker": "Operator",
+      "text": "Give me the book. You can go home."
+    }
+  ],
+  "readback": [
+    {
+      "speaker": "Ruth",
+      "text": "First entry. Eleven forty-seven. You came in wet."
+    },
+    {
+      "speaker": "Ruth",
+      "text": "You hung your coat on the back of the chair."
+    },
+    {
+      "speaker": "Ruth",
+      "text": "I was still wearing it."
+    }
+  ],
+  "operator_open": [
+    {
+      "speaker": "Operator",
+      "text": "Thank you. You can take the next one from outside."
+    }
+  ],
+  "wrong": [
+    {
+      "speaker": "",
+      "text": "[Three falling tones. Check the local directory.]",
+      "cue": "disconnect"
+    }
+  ]
+}
