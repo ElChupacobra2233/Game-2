@@ -14,6 +14,7 @@ import soundfile as sf
 from actors import Studio, cue_sheet
 import dsp as d
 import field
+import distress
 
 DUBS = d.RES / "vo"
 MANIFEST = Path(__file__).parent / "takes.json"
@@ -47,44 +48,8 @@ def alarm():
     return d.wet(x, .082, .18)
 
 
-def cries(seconds):
-    """Distant nonverbal distress, modeled as unstable glottal and mouth modes."""
-    x = d.zero(seconds)
-    for _ in range(3):
-        pitch = d.random(328, 504)
-        start = d.random(-.3,.53)
-        while start < seconds:
-            length = d.random(.44,1.4)
-            t = d.ticks(length)
-            contour = d.shape(t, length*np.array([0.,.13,.39,.72,1.]), [.76,1.18,1.13,.96,.73])
-            fundamental = pitch * contour * d.contour(t, 21., .965, 1.037)
-            fundamental *= 1 + .024*d.wave(t, 6.44)
-            source = np.zeros_like(t)
-            for partial in range(1, 9):
-                f = fundamental * partial
-                response = np.exp(-((f-860)/370)**2) + .43*np.exp(-((f-1630)/310)**2)
-                source += d.wave(t, f) * (response + .38 / partial)
-            consonance = d.noise(t, 633, 2430) * d.contour(t, 27., .23, .64)
-            cry = d.ramp(t, .113, length*.39) * (.67*source + .34*consonance)
-            d.add(x, cry, start, d.random(.14,.72))
-            start += length + d.random(.15,.64)
-    return d.wet(x, .057, .26)
-
-
-def glass():
-    x = .35*flood(d.ticks(2.98))
-    d.add(x, field.tap(d.ticks(.38),116,.09), .061, 2.4)
-    shatter = d.ticks(.73)
-    crack = d.noise(shatter, 1470, 7350) * np.exp(-shatter*9.3)
-    d.add(x, crack, .08, 3.05)
-    for _ in range(113):
-        length = d.random(.021, .263)
-        t = d.ticks(length)
-        f = d.random(1040, 5160)
-        splinter = (d.wave(t, f) + .36*d.wave(t, f*1.76)) * np.exp(-t * 5 / length)
-        d.add(x, splinter, .09 + d.random() ** 2 * 1.34, d.random(.42,1.7))
-    d.add(x, cries(2.4), .41, 1.15)
-    return x
+cries = distress.cries
+glass = distress.shatter
 
 
 def engine():
@@ -257,10 +222,7 @@ def channel(scene, line, x):
         x += .102*d.noise(t, 74, 283)
         x += .047*d.wave(t, 103*d.contour(t, 1., .94, 1.07))
     if scene == "bus_river":
-        x += flood(t) * (.21 if line.get("cue") == "water" else .147)
-        if line.get("cue") == "crying":
-            x += .167*d.norm(cries(len(t) / d.SR))
-        x += .056*d.noise(t, 73, 140) * d.contour(t, 4.)
+        x = distress.cabin(x, line, flood(t))
     elif scene == "booth":
         x += flood(t)*.122 + .051*d.noise(t, 73, 140)
         d.add(x, field.drip(), .921, .39)
@@ -274,7 +236,7 @@ def channel(scene, line, x):
         d.add(x, delayed, .032, .16 if operator else .081)
         d.add(x, x.copy(), -.116, -.123 if speaker == "Operator" else -.054)
     x = d.band(x, 72, high * 1.23)
-    return d.master(x, -17.6 if not hall else -18.8)
+    return d.master(x, -16.65 if scene=="bus_river" and line.get("cue") else (-17.6 if not hall else -18.8))
 
 
 def digest(line):
@@ -294,6 +256,8 @@ def mix(studio, scene, key, line, performance=None):
         x = nonverbal(scene, line["cue"])
     else:
         x = perform(scene, line, raw, bool(performance))
+    if not performance:
+        x = distress.direct(key, x)
     samples = channel(scene, line, x)
     # Keep fast lines on screen long enough to read. The host uses clip duration.
     hold = math.ceil(max(1.72, len(line["text"]) / 18.) * d.SR)

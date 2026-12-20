@@ -2,6 +2,8 @@ extends Node
 ## The speaker is a close, centered feed. The bells, weather and hallway use world
 ## coordinates so turning away changes their direction, never the call's clarity.
 
+signal leak_impact
+
 const RED := Vector3(0.49, 0.86, 0.26)
 const BEIGE := Vector3(-0.49, 0.86, 0.26)
 const RADIO := Vector3(0.73, 0.95, -0.17)
@@ -287,6 +289,7 @@ func fx(id: String) -> void:
 		"breath":
 			_shot(id, 0.55)
 		"drip":
+			leak_impact.emit()
 			_shot(id, 0.32, Vector3(-2.85, 0.1, 2.65), 2.5, natural)
 		"siren":
 			_shot(id, 0.16, Vector3(-5, 1.5, -5.5), 5.7, natural, "weather")
