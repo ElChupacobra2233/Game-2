@@ -23,9 +23,15 @@ func exercise_scene()->void:
 	else: await choose("new")
 	await frames(315)
 	if not check(game.mode=="play" and game.player.seated,"New shift at the desk"): return
-	if pad: await press(JOY_BUTTON_Y)
+	var torch := "--flash" in OS.get_cmdline_user_args()
+	if torch:
+		if pad: await press(JOY_BUTTON_Y)
+		else: await tap(KEY_F)
+	if pad: await press(JOY_BUTTON_RIGHT_STICK)
 	else: await tap(KEY_R)
 	await frames(42)
+	check(game.player.torch.visible==torch,"Inspection lighting preserved")
+	check(game.player.camera.global_basis.z.z<-.9,"Seat turned to the south wall")
 	await view("at-seat")
 	if pad: await press(JOY_BUTTON_DPAD_DOWN)
 	else: await tap(KEY_C)
