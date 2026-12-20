@@ -80,9 +80,18 @@ godot --headless --path game --script ../tools/audio/test_mix.gd
 
 Kit’s seven handover clips share one synthetic voice. `tools/audio/opening.py` sets pitch, pace and distance by hand while preserving the length of each recorded line. The cup, Vega and Ora instructions use individually recorded phrases. Say “VAY-guh” and keep “one fifty-five point seven” together. Hold the silence after “Oh.” The most audible intake comes just before “The clock.” Rebuild with `python tools/audio/mix.py "$MODELS" --only handover`. The approved Ogg files preserve the selected takes. Resynthesis may change the fine texture of unvoiced consonants.
 
-The selected synthetic performance for `bus_river_1` uses a private, syllable-directed master (`panic_prechannel.wav`). Its final cry runs up to the window break. The first trailer uses all 110,869 samples at 24 kHz. In `bus_river_2`, two nearby breaths frame a distant child saying “I can’t get up!” at 0.81 seconds. The phrase is part of the window sound cue, so its caption stays available with dialogue off. The private mix is `passenger_prechannel.wav`. Cal strains against the latch on `bus_river_3` (`effort_prechannel.wav`). The later exchange (`c4_ident_danger_0`) plays the same child’s sob twice from `two_lines_prechannel.wav`, with a switch between the two copies.
+Cal uses one synthetic timbre in the moving bus, the river and the rescue. Eight selected synthetic masters receive their final filtering and mix in `tools/audio/mix.py`. They are stored as 24 kHz mono WAVs in `$MODELS/selected_sources/audio`. The studio checks their hashes against `$MODELS/selected_sources/SHA256SUMS` and compares the words with the cue sheet. Preserve the selected Ogg files when working without the private masters. A forced mix from the standard synthesizer alone produces alternate performances.
 
-The authoring studio reads these four synthetic pre-channel takes from `$MODELS/selected_sources/audio` and verifies them against `$MODELS/selected_sources/SHA256SUMS`. Keep the four checked-in Ogg files when using the standard synthesizer alone. A forced mix without these private masters produces alternate readings. The latch and its two surrounding beds are reproducible with `tools/audio/passenger.py`.
+| Cue | Private master | Direction |
+| --- | --- | --- |
+| `bus_present_0` | `wheel_prechannel.wav` | Leave a pause after “Mercer.” Turn away from the handset and rub the rim of the wheel. |
+| `bus_present_1` | `route_prechannel.wav` | Count nine. Come back to the line to ask about the route. |
+| `bus_river_1` | `panic_prechannel.wav` | Let the two mentions of the bridge rise at different rates. The final cry runs into the glass. Keep all 110,869 samples, the same duration as the first trailer. |
+| `bus_river_2` | `passenger_prechannel.wav` | Two close breaths frame a distant child saying “I can’t get up!” at 0.81 s. Keep her words captioned as part of the glass cue, even with dialogue off. |
+| `bus_river_3` | `effort_prechannel.wav` | Give “please” one sustained effort. The release of the T in “can’t” comes from a separate take by the same synthetic Cal. Rush through “get” and lean into the door. `tools/audio/passenger.py` adds the latch and its two surrounding sound beds. |
+| `bus_river_5` | `bins_prechannel.wav` | Find the bins first. Put the weight of the next thought on the tracks. |
+| `bus_river_6` | `light_prechannel.wav` | Turn from the phone to a child. Let the second “light” fall almost to a whisper. |
+| `c4_ident_danger_0` | `two_lines_prechannel.wav` | Play exactly the same child’s sob twice. A switch separates the two copies. |
 
 ### Priority pickups
 

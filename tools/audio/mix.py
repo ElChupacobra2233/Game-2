@@ -33,9 +33,13 @@ CHAPTERS = tuple(f"c{i}_" for i in range(2,7))
 # The private studio can supply these approved pre-channel masters without
 # installing a synthesis model. Do not silently pair a new script with old audio.
 MASTERS = {
+    "bus_present_0": ("wheel", "Mercer. Hang on. I'm getting mustard off the wheel."),
+    "bus_present_1": ("route", "I've got nine little ones out of the gym. Just passed the school. Is there a change?"),
     "bus_river_1": ("panic", "The bridge is gone! Oh God, the whole bridge is gone! We're going into the river!"),
     "bus_river_2": ("passenger", "[Glass breaks. Children cry.] “I can’t get up!”"),
     "bus_river_3": ("effort", "Seven to dispatch! Please, I can't get the back door open!"),
+    "bus_river_5": ("bins", "I can't see the sign. There's apple bins. That packing place, right by the tracks."),
+    "bus_river_6": ("light", "Sweetheart, you keep that chin up. Look up at the light. Look at the light."),
     "c4_ident_danger_0": ("two_lines", "[A child sobs. The very same sob follows on another line.]"),
 }
 

@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -61,6 +62,30 @@ class Sessions(unittest.TestCase):
         for call in json.loads((actors.CAMPAIGN.parent / "callbacks.json").read_text()):
             for branch in call["variants"]:
                 self.assertIn(branch["number"], rows[branch["scene"]]["prompt"])
+
+    def test_selected_directions(self):
+        cues = {f"{scene}_{i}": entry for scene, i, entry in actors.cue_sheet()}
+        if actors.CAMPAIGN.exists():
+            cues.update({f"{scene}_{i}": entry for scene, i, entry in actors.cue_sheet(True)})
+        for key, (_, words) in mix.MASTERS.items():
+            if key.startswith("c4_") and not actors.CAMPAIGN.exists():
+                continue
+            self.assertEqual(words, cues[key]["text"], key)
+        studio = SimpleNamespace(folder=self.folder)
+        key = "bus_river_3"
+        root = self.folder / "selected_sources"
+        source = f"audio/{mix.MASTERS[key][0]}_prechannel.wav"
+        self.assertIsNone(mix.master_take(studio, key, cues[key]))
+        (root / "audio").mkdir(parents=True)
+        sf.write(root / source, self.tone, d.SR, subtype="DOUBLE")
+        digest = hashlib.sha256((root / source).read_bytes()).hexdigest()
+        (root / "SHA256SUMS").write_text(f"{digest}  {source}\n")
+        np.testing.assert_array_equal(mix.master_take(studio, key, cues[key]), self.tone)
+        with self.assertRaisesRegex(ValueError, "changed line"):
+            mix.master_take(studio, key, {"text": "A different call."})
+        sf.write(root / source, self.tone*.5, d.SR)
+        with self.assertRaisesRegex(ValueError, "private master"):
+            mix.master_take(studio, key, cues[key])
 
     def test_offline_replacement(self):
         with patch.object(mix, "CODA_DUBS", self.folder), \
