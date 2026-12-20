@@ -12,7 +12,7 @@ const BACK := {
         "sent":"A second signature pushes through the envelope from inside. It is on the carbon side."
     },
     "kit": {
-        "kept":"You pin the dry ticket to Kit’s pocket. A brass snap drops into the drawer with the wet one.",
+        "kept":"You pin the dry ticket to Kit’s pocket. From the desk, the sound of a brass snap dropping into the drawer.",
         "sent":"You put your copy in Kit’s pocket. Two corners of dry paper press back against your fingers."
     },
     "other": {

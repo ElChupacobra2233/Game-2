@@ -12,6 +12,17 @@ const AIM := Vector2(1100,640)
 const HINTS := ["1   Upper left","2   Upper right","3   Lower right","4   Lower left"]
 
 var shift
+var _explanation:Label
+var _controls:Label
+var use_pad := false:
+    set(enabled):
+        if use_pad==enabled:
+            return
+        use_pad = enabled
+        if use_pad:
+            dragging = false
+        if shift and visible:
+            _hint_keys()
 var origin := "ticket"
 var reading := false
 var dragging := false
@@ -131,7 +142,9 @@ func _description() -> String:
         "taken": return "The dry copy is in the desk drawer. Check both pieces against the light."
         "paired":
             if _comparing():
-                return "Drag the wet one over the dry one. The cuts should line up." if not reading else "Set the wet piece against the dry one and compare the corner cuts."
+                if reading or use_pad:
+                    return "Set the wet ticket against the dry one and compare the corner cuts."
+                return "Drag the wet one over the dry one. The cuts should line up."
             return "Hold both to the window or a lit desk lamp. There are marks under the ink."
         "matched":
             if not _availability.is_empty():
@@ -290,6 +303,17 @@ func _button(id:String,text:String,box:Rect2,style:String="dark",fs:int=19) -> B
     _buttons[id]=key
     return key
 
+func _hint_keys() -> void:
+    if is_instance_valid(_explanation):
+        _explanation.text = _description()
+    if is_instance_valid(_controls):
+        _controls.text = "D-pad   /   A to compare" if use_pad else "W A S D   /   drag"
+    if _buttons.has("read"):
+        var format := "See ticket" if reading else "Read text"
+        _buttons.read.text = format + ("  [Y]" if use_pad else "  [T]")
+    if _buttons.has("close"):
+        _buttons.close.text = "Put down  [B]" if use_pad else "Put down"
+
 func _menu() -> void:
     var x := 908.0
     var width := 303.0
@@ -301,6 +325,8 @@ func _menu() -> void:
     var copy := label(self,_description(),Rect2(x,202,width,151),20,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
     copy.vertical_alignment = VERTICAL_ALIGNMENT_TOP
     shadow(copy)
+    _explanation = copy
+    _controls = null
     if _stage()=="blank" and _can_act() and not _availability.is_empty():
         for i in 4:
             var code := "coat:notch:"+str(i)
@@ -315,6 +341,7 @@ func _menu() -> void:
         if not reading:
             var instructions := label(self,"W A S D   /   drag",Rect2(x,319,width,38),16,AMBER,MONO)
             shadow(instructions)
+            _controls = instructions
         first = _button("coat:align:0:0","Line up the cut corners",Rect2(x,373,width,52),"paper")
     elif _can_act():
         var i := 0
@@ -353,6 +380,7 @@ func _rebuild() -> void:
     shade(.77)
     _scene()
     _menu()
+    _hint_keys()
     focus_first()
 
 func _snip(index:int) -> void:
@@ -402,6 +430,7 @@ func send(code:String) -> void:
         "close": command.emit("close")
         "ordinary": command.emit("use|"+origin)
         "read":
+            dragging = false
             reading = not reading
             feedback_requested.emit("paper")
             _rebuild()
@@ -446,6 +475,9 @@ func _align(offset:Vector2) -> void:
 func handle(event:InputEvent) -> bool:
     if not visible or not shift:
         return false
+    if event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_Y:
+        send("read")
+        return true
     if event is InputEventKey and event.pressed:
         var key:Key = event.keycode if event.keycode!=KEY_NONE else event.physical_keycode
         if not event.echo:

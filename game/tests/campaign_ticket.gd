@@ -132,6 +132,17 @@ func run() -> void:
     verify(commands.back()=="use|lamp","lamp still usable")
     panel.reserve(90)
     await frame("align")
+    var focused:Control = panel.first
+    panel.use_pad = true
+    verify("[Y]" in panel._buttons.read.text and "D-pad" in panel._controls.text,"controller hints")
+    verify("Drag" not in panel._explanation.text and panel.first==focused,"input handover preserves focus")
+    var y:=InputEventJoypadButton.new()
+    y.button_index=JOY_BUTTON_Y
+    y.pressed=true
+    verify(panel.handle(y) and panel.reading,"controller opens transcript")
+    verify(panel.handle(y) and not panel.reading,"controller returns to aligned papers")
+    panel.use_pad=false
+    verify("[T]" in panel._buttons.read.text and "drag" in panel._controls.text,"keyboard hints restored")
     pointer(panel.CENTER+panel.delta,true)
     drag(panel.CENTER+Vector2(45,17))
     reload_panel()
