@@ -5,6 +5,7 @@ signal caption(text:String)
 var memory := {}
 var at_clock:=0.0
 var pair := preload("res://incidents/return_pair.gd").new()
+var entry:=preload("res://incidents/entry_contact.gd").new()
 var quiet := 0.0
 var distance := 0
 var echo := -1.0
@@ -20,6 +21,8 @@ func restore(data:Dictionary={}) -> void:
 	memory = data.duplicate(true)
 	if not memory.has("pair"): memory.pair={}
 	pair.setup(memory.pair)
+	if not memory.has("entry"): memory.entry={}
+	entry.setup(memory.entry)
 	at_clock=0.
 	quiet = 0
 	still = 0
@@ -39,7 +42,9 @@ func footfall(shift,position:Vector3) -> void:
 
 func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool) -> void:
 	pair.frame(dt,shift,modal=="" and items.receiver=="",modal=="pair",speech)
-	_payroll(dt,shift,modal=="" and not speech and items.receiver=="" and shift.ringing=="" and not pair.playing)
+	var free:bool=modal=="" and not speech and items.receiver=="" and shift.ringing=="" and not pair.playing
+	_payroll(dt,shift,free)
+	entry.listening(shift,free,modal=="strike")
 	var calm:bool = shift.ringing.is_empty() and not speech and items.receiver=="" and shift.horror<4
 	quiet = quiet+dt if calm else 0.0
 	if not calm:

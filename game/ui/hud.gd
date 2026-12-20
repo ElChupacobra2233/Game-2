@@ -1,5 +1,6 @@
 extends "res://ui/skin.gd"
 const VERBS := {
+	"strike":"Entry contact plate",
 	"timecard":"Check time card","ticket":"Inspect claim ticket",
 	"dub":"Review county dub","patch":"Emergency tie lines","manual":"Field binder","telemetry":"Spillway selector",
 	"red":"Red telephone","beige":"Beige telephone","crt":"Dispatch terminal",
@@ -38,6 +39,10 @@ var instrument := ""
 var handover_playing := false
 var left_receiver := false
 var hook:Label
+var plate:Panel
+var plate_label:Label
+var plate_help:Label
+var impacts:Array[ColorRect]
 
 func _ready() -> void:
 	super()
@@ -88,6 +93,22 @@ void fragment() {
 	shadow(dateline)
 	shadow(title)
 	intro.visible = false
+	plate=card(self,Rect2(240,52,800,104),Color("0c1111ed"),3,10)
+	plate_label=label(plate,"",Rect2(12,15,776,42),21,CREAM,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	plate_help=label(plate,"",Rect2(16,54,768,36),16,AMBER,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+	for i in 3: impacts.append(fill(plate,Rect2(320+i*58,9,43,3),PALE))
+	plate.visible=false
+
+func on_plate(entry,enabled:bool)->void:
+	plate.visible=enabled
+	if not enabled: return
+	plate.position.y=53 if alert.visible or bell.text!="" else 28
+	plate_label.text=entry.status()
+	for i in 3:
+		impacts[i].color=AMBER if entry.data.taps.size()>i else Color("4b554e")
+	if entry.data.stage=="armed" and not entry.data.auto:
+		plate_help.text="A  Tap     Y  Assisted pattern     B  Step back" if use_pad else "%s or Click  Tap     %s  Assisted pattern     Esc  Step back"%[keys.use,keys.light]
+	else: plate_help.text="B   Step back" if use_pad else "Esc   Step back"
 
 func controls(labels:Dictionary,strong:bool,stay:bool) -> void:
 	keys=labels

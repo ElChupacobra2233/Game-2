@@ -18,6 +18,7 @@ const BADGES := {
 	"ALL_CLEAR":["All accounted for","Bring the passengers, the patient and the volunteer through."],
 	"READBACK":["First entry","Finish the incident with a readback and no losses."],
 	"DUPLICATE":["Two originals","Compare both copies of a record in Personal Effects."],
+	"CONTACT":["No transmission","Hear the outside plate answer a private test."],
 	"PAYROLL":["Double time","Compare two different punches on your time card."],
 	"OVERCOAT":["Claim 582","Hold the wet and dry copies up to the light."],
 	"C2":["Same counter","Match a question on the Fir Bend line to a reply at the exchange."],

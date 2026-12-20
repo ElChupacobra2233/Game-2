@@ -119,6 +119,10 @@ func _ready() -> void:
 	director.sound.connect(sound.fx)
 	director.caption.connect(hud.message)
 	director.pair.filed.connect(_exception_logged)
+	director.entry.strike.connect(_personal_tap)
+	director.entry.reply.connect(_outside_tap)
+	director.entry.text_arrived.connect(_entry_invitation)
+	director.entry.matched.connect(profile.unlock.bind("CONTACT"))
 	director.pair.compared.connect(profile.unlock.bind("IDLE_PAIR"))
 	profile.setup(record)
 	profile.write_failed.connect(hud.message.bind("Case file could not be written."))
@@ -296,7 +300,7 @@ func _sync() -> void:
 func _mouse() -> void:
 	var free := mode=="play" and modal==""
 	player.walking = free
-	var capture := free or (mode=="play" and modal in ["peephole","window"])
+	var capture := free or (mode=="play" and modal in ["peephole","window","strike"])
 	if capture and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
 		# A recentering event can arrive one frame after closing a dialog.
 		recaptured=Engine.get_process_frames()
@@ -327,6 +331,8 @@ func _title() -> void:
 	menu.front(_has("auto",false),not profile.earned.is_empty(),_campaign_ready())
 
 func _reset_views() -> void:
+	if modal=="strike": desk.knock_leave()
+	hud.plate.visible=false
 	_leave_device()
 	reference_open = false
 	standing_by = false
@@ -422,7 +428,7 @@ func _restore_view(view:Dictionary) -> void:
 		"radio":
 			_radio_focus()
 			_refresh_panel(true)
-		"crt","units","pair":
+		"crt","units","pair","entry":
 			_terminal_focus()
 			_refresh_panel(true)
 		"call","cabinet","door": _refresh_panel(true)
@@ -431,13 +437,13 @@ func _restore_view(view:Dictionary) -> void:
 		"dub": _county_dub()
 		"ticket": _claim(view.get("ticket",{}).get("origin","ticket"),view.get("ticket",{}))
 		"telemetry","patch": _control(modal,false)
-		"window","peephole":
+		"window","peephole","strike":
 			if modal=="window": window_pane=view.get("window_pane","west" if player.position.x< -2.28 else "north")
 			_lens(true)
 			lens_time = view.get("lens",0.0)
 		"notes":
 			documents.visible = true
-			documents.journal(items.notes,shift.history,shift.objective,clock_text(),false,_references(),items.log,view.get("voices",false))
+			documents.journal(items.notes,shift.history,_goal(),clock_text(),false,_references(),items.log,view.get("voices",false))
 			documents.journal_scroll.set_deferred("scroll_vertical",int(view.get("scroll",0)))
 		_ when modal in Documents.SHEETS:
 			documents.visible = true
@@ -512,13 +518,17 @@ func _pause() -> void:
 	mode = "pause"
 	get_tree().paused = true
 	_mouse()
-	menu.pause_menu(_has("manual"),_has("checkpoint"),clock_text(),shift.objective)
+	menu.pause_menu(_has("manual"),_has("checkpoint"),clock_text(),_goal())
 
 func _resume() -> void:
 	mode = "play"
 	get_tree().paused = false
 	menu.clear()
-	if modal in ["dial","radio","crt","units","pair"] and bool(prefs.physical)!=(equipment_view!=""):
+	if modal=="strike":
+		_sync()
+		desk.knock_leave()
+		desk.knock_enter(player.camera)
+	if modal in ["dial","radio","crt","units","pair","entry"] and bool(prefs.physical)!=(equipment_view!=""):
 		_leave_device()
 		if modal=="dial": _open_dial(console.digits)
 		else:
@@ -643,9 +653,30 @@ func _step() -> void:
 	sound.fx("step")
 	director.footfall(shift,player.position)
 
+func _entry_invitation()->void:
+	hud.message("[ Text terminal chimes. A service message from L. Fitch. ]")
+	sound.fx("teletype")
+
+func _personal_tap(index:int)->void:
+	station.strike_hit()
+	desk.knock_tap()
+	sound.fx("strike_"+str(index))
+
+func _outside_tap(index:int)->void:
+	station.strike_hit()
+	sound.fx("reply_"+str(index))
+	var text:="One tap on the outside plate."
+	if index==2: text="A second tap outside."
+	if index==3: text="Three knocks outside. The same rhythm you tapped."
+	hud.message("[ "+text+" ]",4.2)
+
+func _goal()->String:
+	return director.entry.task(shift.objective)
+
 func _effect(id:String) -> void:
 	if id=="silence": silence = 7.0
 	if id=="knock":
+		if director.entry.return_signal(shift): return
 		hud.message("[ Three knocks at the front door ]")
 	if id=="wet_step": hud.message("[ A wet footstep in the hall ]",2.6)
 	sound.fx(id)
@@ -734,7 +765,7 @@ func _input(event:InputEvent) -> void:
 		_pause()
 	elif (not typing and action=="log") or (typing and key==KEY_TAB) or pad==JOY_BUTTON_BACK:
 		if modal=="notes" or reference_open: _close()
-		elif modal in ["","call","dial","radio","crt","units","pair"]:
+		elif modal in ["","call","dial","radio","crt","units","pair","entry"]:
 			under_log = _store_view()
 			if equipment_view!="": _leave_device()
 			console.exit()
@@ -780,6 +811,12 @@ func _input(event:InputEvent) -> void:
 		if key in [KEY_1,KEY_2,KEY_3] or (modal=="remote" and key==KEY_4): _view(key-KEY_1)
 		elif pad==JOY_BUTTON_LEFT_SHOULDER: _view(feed.channel-1)
 		elif pad==JOY_BUTTON_RIGHT_SHOULDER: _view(feed.channel+1)
+		else: return
+	elif modal=="strike":
+		if action=="use" or mouse==MOUSE_BUTTON_LEFT or pad==JOY_BUTTON_A:
+			if director.entry.data.stage=="armed": director.entry.tap(shift)
+			else: _close()
+		elif action=="light" or pad==JOY_BUTTON_Y: director.entry.tap(shift,true)
 		else: return
 	elif modal in ["peephole","window"]:
 		if action=="use" or mouse==MOUSE_BUTTON_LEFT or pad==JOY_BUTTON_A: _close()
@@ -836,7 +873,7 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 			shift.act(id)
 			modal = id
 			documents.visible = true
-			documents.journal(items.notes,shift.history,shift.objective,clock_text(),typing and not gamepad,_references(),items.log)
+			documents.journal(items.notes,shift.history,_goal(),clock_text(),typing and not gamepad,_references(),items.log)
 		"dub": _county_dub()
 		"ticket": _claim("ticket")
 		"timecard":
@@ -878,7 +915,7 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 		"door":
 			shift.act(id)
 			if not shift.options("door").is_empty(): modal = id
-		"window","peephole":
+		"window","peephole","strike":
 			shift.act(id)
 			modal = id
 			if id=="window": window_pane=station.window_side(player.camera)
@@ -1105,7 +1142,7 @@ func _return_terminal() -> void:
 	_refresh_panel(true)
 
 func _close() -> void:
-	if modal in ["units","pair"]:
+	if modal in ["units","pair","entry"]:
 		if modal=="pair": director.pair.stop()
 		modal = "crt"
 		_refresh_panel(true)
@@ -1124,7 +1161,7 @@ func _close() -> void:
 		return
 	if modal in ["patch","telemetry","dub"] or equipment_view!="": _leave_device()
 	if modal=="ticket" and ticket: ticket.close()
-	if modal in ["window","peephole"]: hud.alert_timer = 0
+	if modal in ["window","peephole","strike"]: hud.alert_timer = 0
 	if items.receiver!="" and not reference_open:
 		if items.receiver=="red":
 			hud.shown_task=""
@@ -1134,7 +1171,7 @@ func _close() -> void:
 		dialogue.clear()
 		sound.fx("hangup")
 		shift.act("hangup")
-	elif modal in ["peephole","window"]:
+	elif modal in ["peephole","window","strike"]:
 		_lens(false)
 	elif documents.active!="":
 		sound.fx("paper")
@@ -1173,6 +1210,7 @@ func _prioritize_tapes(choices:Dictionary) -> Dictionary:
 			var earlier:="earlier:%s:%d"%[newest,i]
 			if choices.has(earlier) and not items.audited.has(versions[i]):
 				sorted[earlier]=choices[earlier]
+	if director.entry.data.stage in ["invited","armed","local"] and shift.ringing=="": sorted.entry=director.entry.brief()
 	for key in ["file_count","advance"]:
 		if choices.has(key): sorted[key]=choices[key]
 	if full_shift and choices.has("mailbox"): sorted.mailbox=choices.mailbox
@@ -1183,6 +1221,7 @@ func _prioritize_tapes(choices:Dictionary) -> Dictionary:
 	for id in choices:
 		if id!="skip_request": sorted[id]=choices[id]
 	if not full_shift: sorted.merge(controls)
+	if director.entry.available(): sorted.entry=director.entry.brief()
 	if director.pair.shown:
 		sorted["pair"]="Line 1   /   Review an exception"
 	if choices.has("skip_request"): sorted.skip_request=choices.skip_request
@@ -1191,6 +1230,16 @@ func _prioritize_tapes(choices:Dictionary) -> Dictionary:
 func _refresh_panel(force:bool=false) -> void:
 	if equipment_view=="crt" and not shift.history.is_empty() and console.last_log!=str(shift.history.back()):
 		console.add_traffic(shift.history)
+	if modal=="entry" and not director.entry.available(): modal="crt"
+	if modal=="entry":
+		var responses:Dictionary=director.entry.options()
+		if force or console.active!="entry" or console.current_options!=responses:
+			_terminal(director.entry.page(shift),responses,"ENTRY CONTACT")
+			console.active="entry"
+			console.visible=mode=="play"
+			console.focus_first()
+		else: console.screen_text.text=director.entry.page(shift)
+		return
 	if modal=="pair" and not director.pair.shown: modal="crt"
 	if modal=="pair":
 		if force or console.active!="pair":
@@ -1276,13 +1325,22 @@ func _panel_command(id:String) -> void:
 			_refresh_panel(true)
 		"act":
 			if not console.current_options.has(arg): return
+			if modal=="entry" and arg.begins_with("entry:"):
+				sound.fx("key")
+				if arg=="entry:go":
+					modal="crt"
+					_close()
+				else:
+					director.entry.select(arg,shift)
+					_refresh_panel(true)
+				return
 			if modal=="pair" and arg in ["set","repeat"]:
 				if shift.ringing!="" or dialogue.busy():
 					hud.message("Test deferred   /   Line in use.")
 					return
 				director.pair.audition(shift.time,arg=="repeat")
 				return
-			if arg in ["units","pair","back_log"]:
+			if arg in ["units","pair","entry","back_log"]:
 				director.pair.stop()
 				modal = "crt" if arg=="back_log" else arg
 				sound.fx("key")
@@ -1439,6 +1497,10 @@ func _lens(on:bool) -> void:
 	var cam := player.camera
 	if on:
 		curtain = 0.75
+		if modal=="strike":
+			station.strike_pose(cam)
+			desk.knock_enter(cam)
+			return
 		if modal=="peephole":
 			vignette.set_shader_parameter("aperture",1.0)
 			if shift.horror>=5:
@@ -1459,6 +1521,10 @@ func _lens(on:bool) -> void:
 			cam.fov = 57
 		hud.message("A   /   Step back" if gamepad else hud.keys.use+"   /   Step back",2.2)
 	else:
+		if modal=="strike":
+			director.entry.leave_plate()
+			desk.knock_leave()
+			hud.plate.visible=false
 		vignette.set_shader_parameter("aperture",0.0)
 		cam.transform = Transform3D.IDENTITY
 		cam.fov = player.field
@@ -1483,7 +1549,7 @@ func _process(dt:float) -> void:
 	director.frame(dt,shift,player,items,modal,dialogue.busy())
 	autosave += dt
 	silence = maxf(0,silence-dt)
-	if modal in ["window","peephole"]:
+	if modal in ["window","peephole","strike"]:
 		lens_time += dt
 		if modal=="peephole" and shift.horror>=5:
 			player.camera.fov = 41.0-14.0*smoothstep(0.4,5.4,lens_time)
@@ -1497,7 +1563,7 @@ func _process(dt:float) -> void:
 		last_ringing = shift.ringing
 		if modal=="photo" and documents.routing and shift.options("photo").is_empty():
 			documents.update_approach(shift.state.get("approach","none"),false)
-	if modal in ["crt","units","pair"]: console.current_time.text = clock_text()
+	if modal in ["crt","units","pair","entry"]: console.current_time.text = clock_text()
 	if modal=="pair": console.screen_text.text=director.pair.page(shift)
 	if modal in ["feeds","remote"]:
 		feed.update_frame(dt,shift,_camera_echo())
@@ -1514,10 +1580,11 @@ func _process(dt:float) -> void:
 		ticket.reserve(reserve)
 	if not documents.dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		documents.reserve(reserve if documents.active!="" else 0.0)
-		console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units","pair"] else 0.0)
+		console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units","pair","entry"] else 0.0)
 	_sync()
-	hud.reading = documents.active!="" or modal in ["crt","units","pair","ticket"]
-	hud.frame(dt,player.target,items.receiver,shift.ringing,shift.objective,prefs.guide,modal=="",dialogue.busy() or standing_by)
+	hud.reading = documents.active!="" or modal in ["crt","units","pair","entry","ticket"]
+	hud.frame(dt,player.target,items.receiver,shift.ringing,_goal(),prefs.guide,modal=="",dialogue.busy() or standing_by)
+	hud.on_plate(director.entry,modal=="strike")
 	if standing_by:
 		hud.hook.text = "B  End standby     X  Skip line" if gamepad else "Esc  End standby     "+hud.keys.skip+"  Skip line"
 	curtain = maxf(0,curtain-dt*1.4)
@@ -1525,6 +1592,8 @@ func _process(dt:float) -> void:
 
 func _fade_out(dt:float) -> void:
 	if not closing.running:
+		if modal=="strike": desk.knock_leave()
+		hud.plate.visible=false
 		profile.observe(shift,items)
 		_leave_device()
 		modal = ""

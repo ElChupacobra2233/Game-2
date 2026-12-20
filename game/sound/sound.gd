@@ -417,6 +417,12 @@ func fx(id: String) -> void:
 		"thunder":
 			var where := Vector3(_rng.randf_range(-9, 9), 4.2, -12.0)
 			_shot(_take(id, 3), 0.69, where, 13.0, natural, "weather")
+		"strike_1","strike_2","strike_3":
+			_shot(id,.58,Vector3(-.263,1.298,7.851),2.4)
+		"reply_1","reply_2","reply_3":
+			_shot(id,.96,DOOR,5.6)
+		"teletype":
+			_shot(id,.39,Vector3(0.,1.08,-.23),3.8)
 		"knock":
 			_shot(id, 1.03, DOOR, 5.5)
 		"lamp_relay":

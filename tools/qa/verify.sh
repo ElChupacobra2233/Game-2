@@ -29,10 +29,11 @@ verify equipment --fixed-fps 60 -s ../tools/qa/equipment.gd
 verify terminal --fixed-fps 60 -s ../tools/qa/terminal.gd
 verify timecard --fixed-fps 60 -s ../tools/qa/claim_host.gd
 verify time_clock --fixed-fps 60 -s ../tools/station/payroll.gd
+verify contact --fixed-fps 60 -s ../tools/qa/entry_contact.gd
 verify line_echo --fixed-fps 60 -s ../tools/qa/pair.gd
 verify handset_echo --fixed-fps 60 -s ../tools/desk/echo_test.gd
 verify outros --fixed-fps 60 -s ../tools/qa/outros.gd
-for script in map/verify map/inspect storm/test_storm storm/test_relay audio/test_audio audio/test_mix audio/test_score desk/test desk/telemetry_test desk/hand_test desk/dial_test desk/vhf_test station/validate station/test_patch station/stencil_save station/archive_access; do
+for script in map/verify map/inspect storm/test_storm storm/test_relay audio/test_audio audio/test_mix audio/test_score desk/test desk/telemetry_test desk/hand_test desk/dial_test desk/vhf_test desk/cup_test desk/knock_test station/strike station/validate station/test_patch station/stencil_save station/archive_access; do
   if [[ -e "tools/$script.gd" ]]; then
     verify "${script//\//_}" -s "../tools/$script.gd"
   fi
