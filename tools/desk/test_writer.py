@@ -10,8 +10,7 @@ class PencilStudy(TestCase):
     def setUpClass(cls):
         # Omit only the optional Blender occlusion pass. No assets written.
         writer.skin(True)
-        writer.g.sleeve()
-        writer.stitches()
+        writer.tailor.sleeve()
         writer.wax()
         cls.palm = writer.objects["Grip"]["Palm"][0]
         cls.nails = writer.objects["Grip"]["Nail"]

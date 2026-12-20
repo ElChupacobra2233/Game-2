@@ -4,7 +4,8 @@ extends Node3D
 const MODEL := preload("res://desk/pencil/writing.glb")
 const FIBERS := preload("res://desk/hand_fibers.png")
 const DERMIS := preload("res://desk/pencil/dermis.png")
-const PARTS := ["Palm","Nail","Shirt","Cuff","Wool","Wax"]
+const SKIN := preload("res://desk/pencil/surface.png")
+const PARTS := ["Palm","Nail","Shirt","Cuff","Wool","Wax","Vellus"]
 const WRIST := Vector3(.143,.030,.046)
 const MCP := Vector3(.100,.043,-.011)
 const HOVER := .013
@@ -30,8 +31,9 @@ func _ready() -> void:
 	_rig = MODEL.instantiate()
 	add_child(_rig)
 	_hand = _rig.get_node("Grip")
-	_hand.lod_bias = .57
+	_hand.lod_bias = 2.39
 	_sleeve = _rig.get_node("Sleeve")
+	_sleeve.lod_bias = 1.48
 	_sleeve.position = WRIST
 	_sleeve.custom_aabb = AABB(Vector3.ONE*-.94,Vector3.ONE*1.88)
 	var axis := (WRIST-MCP).normalized()
@@ -47,6 +49,7 @@ func _ready() -> void:
 			mat.set_shader_parameter("fibers",FIBERS)
 			mat.set_shader_parameter("part",PARTS.find(key))
 			mat.set_shader_parameter("dermis",DERMIS)
+			mat.set_shader_parameter("marbling",SKIN)
 			_materials[key] = mat
 			part.set_surface_override_material(i,mat)
 
@@ -117,5 +120,5 @@ func _pose() -> void:
 		_materials[key].set_shader_parameter("direction",dir)
 		_materials[key].set_shader_parameter("elbow",curve)
 		_materials[key].set_shader_parameter("reach",clampf(forearm.length()+.062,.317,1.16))
-	for key in ["Palm","Nail"]:
+	for key in ["Palm","Nail","Vellus"]:
 		_materials[key].set_shader_parameter("pressure",_pressure)
