@@ -76,6 +76,7 @@ var _lift_red := 0.
 var _elevation := 0.
 var _suspension := ShaderMaterial.new()
 var _red_grip: StaticBody3D
+var _receiver_shapes := {}
 var _initialized := false
 var _elapsed := 0.0
 var _swing := 0.0
@@ -103,6 +104,7 @@ func _ready() -> void:
 	_collision()
 	_red_grip = _hit(Vector3.ZERO,Vector3(.264,.091,.074),"red")
 	_red_grip.collision_layer = 0
+	_red_grip.get_child(0).shape = _receiver_shapes.red.shape
 	_suspension.shader = preload("res://desk/raised_cord.gdshader")
 	_suspension.set_shader_parameter("finish",WEAR)
 	_phone("Red",1.0)
@@ -214,8 +216,8 @@ func _collision() -> void:
 	_hit(Vector3(0,.38,0),Vector3(2.65,.76,1.05))
 	_hit(Vector3(-.579,.934,-.313),Vector3(.307,.348,.302),"crt",.801)
 	_hit(Vector3(-.409,.787,-.048),Vector3(.314,.057,.12),"crt",.468)
-	_hit(Vector3(-.697,.819,-.055),Vector3(.174,.122,.156),"beige",.833)
-	_hit(Vector3(.314,.834,.349),Vector3(.231,.149,.218),"red",-.632)
+	_phone_hit("beige",Vector3(-.697,.7605,-.055),.833,Vector3(.72,.82,.72))
+	_phone_hit("red",Vector3(.314,.7605,.349),-.632,Vector3.ONE)
 	_hit(Vector3(-.035,.819,-.318),Vector3(.393,.119,.328),"radio",-.048)
 	_hit(Vector3(-.038,.858,-.072),Vector3(.106,.205,.096),"radio")
 	_hit(Vector3(.373,.826,-.168),Vector3(.266,.132,.224),"tape",-.128)
@@ -225,6 +227,44 @@ func _collision() -> void:
 	_hit(Vector3(.49,1.138,-.144),Vector3(.211,.203,.216),"lamp")
 	_hit(Vector3(.691,.831,-.14),Vector3(.203,.148,.203),"lamp")
 	_drawer_handle = _hit(Vector3(.986,.593,.49),Vector3(.555,.184,.074),"drawer")
+
+func _phone_hit(id: String, center: Vector3, yaw: float, size: Vector3) -> void:
+	# The seated line of sight to the logger grazes the left earpiece.
+	# Keep its actual rolled shoulder separate from the sloping keypad.
+	var body := _hit(center,Vector3.ONE,id,yaw)
+	var base := ConvexPolygonShape3D.new()
+	var grip := ConvexPolygonShape3D.new()
+	var footprint := PackedVector3Array()
+	var arch := PackedVector3Array()
+	for sign_x in [-1.,1.]:
+		var side := size*Vector3(sign_x,1.,1.)
+		for pt in [
+			Vector3(.093,.001,-.109), Vector3(.093,.001,.106),
+			Vector3(.093,.031,-.109), Vector3(.093,.031,.106),
+			Vector3(.085,.047,.105), Vector3(.069,.064,.083),
+			Vector3(.073,.094,.004), Vector3(.057,.101,-.021),
+			Vector3(.054,.101,-.107), Vector3(.086,.051,-.103)
+		]:
+			footprint.append(pt*side)
+		# The origins of both ear caps are 94 mm from the centre.
+		for sign_z in [-1.,1.]:
+			var radial := side*Vector3(1.,1.,sign_z)
+			for pt in [
+				Vector3(.02,.041,.019),Vector3(.048,.036,.023),
+				Vector3(.069,.029,.026),Vector3(.094,.018,.031),
+				Vector3(.121,.010,.022),Vector3(.133,-.009,.011),
+				Vector3(.127,-.038,.019),Vector3(.094,-.052,.034),
+				Vector3(.07,-.047,.026),Vector3(.094,-.024,.039)
+			]:
+				arch.append(pt*radial)
+	base.points = footprint
+	body.get_child(0).shape = base
+	grip.points = arch
+	var held := CollisionShape3D.new()
+	held.shape = grip
+	held.position = size*Vector3(.0,.106,-.069)
+	body.add_child(held)
+	_receiver_shapes[id] = held
 
 func _phone(kind: String, side: float) -> void:
 	var body: MeshInstance3D = _model.get_node(kind+"Body")
@@ -247,7 +287,7 @@ func _phone(kind: String, side: float) -> void:
 	glow.light_color = Color("ff5f23" if side > 0. else "ffad38")
 	glow.visible = false
 	_phones[kind.to_lower()] = {
-		"body":body, "handset":handset, "side":side, "cord":fixed_cord,
+		"body":body, "handset":handset, "hull":_receiver_shapes[kind.to_lower()], "side":side, "cord":fixed_cord,
 		"lead":lead, "rest":handset.transform, "home":body.position,
 		"axis":cable_yaw, "plug":cable_yaw * Vector3(-.138,-.027,0),
 		"reach":.0,"arm":null,"lift":0.0, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
@@ -465,7 +505,14 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 		var ease := smoothstep(0.,1.,p.skew)
 		rest.basis = Basis(Vector3.UP,-.296*ease) * Basis(Vector3.BACK,.147*ease)
 		rest.origin += p.plug - rest.basis*p.plug
+	var hull: CollisionShape3D = p.hull
+	var away: bool = picked or p.lift>0. or (p.side>0. and _elevation>0.)
+	if hull.disabled!=away:
+		hull.disabled = away
 	if not picked and p.lift <= 0.:
+		if p.side<0. and p.handset.transform!=rest:
+			var axis: Basis = p.axis
+			hull.transform = Transform3D(axis.inverse()*rest.basis*axis,p.body.scale*(axis.inverse()*rest.origin))
 		if p.handset.transform != rest:
 			p.handset.transform = rest
 		return

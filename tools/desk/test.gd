@@ -46,6 +46,14 @@ func run() -> void:
 	for key in spots:
 		var id := ray(origin,spots[key])
 		verify(id==key, "Spawn ray to "+key+" hit "+id)
+	var seated_eye := preload("res://duty/view.gd").EYE
+	for name in ["red","beige","tape","crt","radio","notes"]:
+		var touched := ray(seated_eye,spots[name])
+		verify(touched==name,"Seated ray to "+name+" hit "+touched)
+	verify(ray(seated_eye,Vector3(.278,.876,-.152))=="tape","Briefing label remains reachable from the chair")
+	for x in [.292,.334,.373,.402]:
+		var tape := ray(seated_eye,Vector3(x,.854,-.168))
+		verify(tape=="tape","Seated briefing controls at x="+str(x)+" hit "+tape)
 	for x in [-.24,0.,.24]:
 		var eye := origin + Vector3(x,0,0)
 		var tape := ray(eye,Vector3(.373,.854,-.168))
