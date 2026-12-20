@@ -47,13 +47,14 @@ func _finish(model: Node3D) -> void:
                     mat.set_shader_parameter(["metal","rough","age","reflectance","kind"][j],params[j])
                 _mats[key] = mat
             var finish:ShaderMaterial = _mats[key]
-            if model.get_parent()==mic and part.name=="Stationery" and key!="Live":
-                # The lamp and paddle retain fixed pivots and shared finishes.
-                # Only the microphone shell carries the gooseneck parameter.
+            if model.get_parent()==mic and key!="Live":
+                # The foot and paddle see the oak, without changing the lamp.
+                # All paddle vertices stay below the gooseneck bend.
                 finish = finish.duplicate()
                 _neck.append(finish)
+                finish.set_shader_parameter("microphone",true)
                 finish.set_shader_parameter("neck_angle",FOLD_ANGLE*_fold)
-                part.extra_cull_margin=.11
+                if part.name=="Stationery": part.extra_cull_margin=.11
             part.set_surface_override_material(i,finish)
 
 func _ready() -> void:

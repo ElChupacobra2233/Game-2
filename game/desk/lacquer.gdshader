@@ -87,7 +87,9 @@ void fragment(){
 	// coordinates. The film rides with the telephone during pickup.
 	vec2 cloth = vec2(p.x+.569*p.y,p.z-.611*p.y)*1.1085;
 	vec4 marks = enamel ? texture(polish,cloth) : vec4(.0,.0,.4,.55);
-	float foot = 1.-smoothstep(.765,.806,world.y);
+	// Only fixed castings develop the chipped band where they meet
+	// the desk. Lowering a receiver cannot age its mouthpiece.
+	float foot = grip?.0:1.-smoothstep(.765,.806,world.y);
 	float curve = COLOR.g;
 	if (bed) {
 		// The broad cap is triangulated from the return. Interpolating
@@ -106,7 +108,7 @@ void fragment(){
 	contact *= well;
 	// The broad faces show hand oils and long cuts. Primer loss follows
 	// outer edges. The darker, recessed seams retain a film of dirt.
-	float rub_height = 1.-smoothstep(.769,.781,world.y);
+	float rub_height = grip?.0:1.-smoothstep(.769,.781,world.y);
 	float chilled = red?.137:.024;
 	float shoe = red && enamel ? .014*foot+.009*rub_height : .0;
 	float exposure = finish.r+.114*curve+(red?.082:.043)*foot+chilled*rub_height;
@@ -124,7 +126,7 @@ void fragment(){
 	if (computer) { coat = brown?vec3(.377,.309,.212):vec3(.557,.471,.351); }
 	if (lead) { coat = red?vec3(.473,.104,.083):vec3(.672,.531,.37); }
 	if (iron) {
-		coat = rim?vec3(.373,.325,.252):vec3(.271,.264,.247);
+		coat = rim?vec3(.391,.329,.222):vec3(.259,.237,.213);
 		dust = vec3(.603,.479,.306);
 	}
 	coat *= .347+.936*finish.g+.059*curve;
@@ -143,7 +145,10 @@ void fragment(){
 	vec3 up = mat3(INV_VIEW_MATRIX)*NORMAL;
 	float recess_film = 1.+recess*.47+(1.-well)*2.7;
 	float collect = .53+.37*curve+.17*foot;
-	float lint = marks.r*(.303+.377*max(.0,up.y))*recess_film*collect*(1.-.73*worn);
+	// Dust settled while the phone was on its hook. Pick up the
+	// grain and the dust together when the player turns away.
+	float shelf = grip ? dot(up,normalize(MODEL_MATRIX[1].xyz)) : up.y;
+	float lint = marks.r*(.303+.377*max(.0,shelf))*recess_film*collect*(1.-.73*worn);
 	float film = clamp(lint*(red?1.29:.907),.0,.649);
 	vec3 residue = red?vec3(.758,.637,.478):vec3(.224,.147,.071);
 	vec3 colour = mix(coat,dust,damage);
@@ -154,9 +159,9 @@ void fragment(){
 	ALBEDO = colour*contact;
 	float base = lead?.157:(red?.144:.181);
 	if (computer) { base = brown?.359:.265; }
-	if (iron) { base = rim?.141:.235; }
+	if (iron) { base = rim?.178:.263; }
 	float cradle = (1.-smoothstep(.068,.118,abs(world.x-.316)))*(1.-smoothstep(.32,.379,world.z));
-	cradle *= (1.-smoothstep(.858,.87,world.y))*float(!lead);
+	cradle *= (1.-smoothstep(.858,.87,world.y))*float(red && !lead);
 	float rough = base+.204*finish.b+.269*damage+.083*recess-.03*curve;
 	if (enamel) { rough += .235*film+.11*marks.g-.027*worn+.20*(marks.b-.375); }
 	ROUGHNESS = clamp(rough+.33*cradle,.091,.95);
@@ -174,7 +179,8 @@ void fragment(){
 	if (red && !lead && !bed && lamp) {
 		// A low, dark-red return from the varnish separates the bottom
 		// casting from the table edge, including its exposed undercoat.
-		float kick = 1.-smoothstep(.788,.831,world.y);
+		float kick = smoothstep(.721,.775,world.y)*(1.-smoothstep(.788,.831,world.y));
+		kick *= 1.-smoothstep(.53,.676,abs(world.z));
 		return_light += ALBEDO*vec3(.267,.172,.118)*kick;
 	}
 	if (iron) {
@@ -182,10 +188,18 @@ void fragment(){
 		// Upturned sheet metal sees the panes and a narrow strip of the
 		// fluorescent. The drawn front returns the light from the oak.
 		float upward = clamp((INV_VIEW_MATRIX*vec4(normal,.0)).y,.0,1.);
-		vec3 sky = vec3(.031,.058,.091)*upward*(.45+.55*float(mains));
-		vec3 table = vec3(.072,.042,.028)*(.25+.75*float(lamp))*(1.-upward);
+		vec3 sky = vec3(.026,.042,.058)*upward*(.45+.55*float(mains));
+		vec3 table = vec3(.089,.052,.028)*(.12+.88*float(lamp))*(1.-upward);
 		return_light += (sky+table)*contact*mix(.65,1.,finish.g);
-		return_light += coat*vec3(.248,.176,.112)*contact*max(.0,dot(to_key,ray))*float(lamp);
+		// Touch-polished returns catch the same task lamp as the enamel.
+		// Leave recessed slots dark and keep sharp trim in the rain light.
+		float roll = smoothstep(.06,.44,max(abs(up.x),abs(up.y)));
+		float burnish = (rim?.24:.113)+curve*(.138+.41*roll);
+		float catch_light = max(.0,dot(to_key,ray));
+		float face = max(.0,dot(up,to_key));
+		vec3 warmth = vec3(.267,.163,.092)*burnish*(.41*face+.59*catch_light);
+		highlights *= mix(vec3(1.),vec3(1.,.888,.729),float(lamp));
+		return_light += warmth*contact*(1.-damage*.58)*float(lamp);
 	}
 	if (enamel) {
 		// Both slivers are responses to the station, neither is a

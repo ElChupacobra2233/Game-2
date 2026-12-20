@@ -12,6 +12,7 @@ uniform float lamp_on : hint_range(0.,1.) = 0.;
 uniform float ceiling_on : hint_range(0.,1.) = 1.;
 uniform float press : hint_range(0.,1.) = 0.;
 uniform float neck_angle = 0.;
+uniform bool microphone = false;
 uniform int kind = 0;
 uniform vec3 bulb_world;
 varying vec3 location;
@@ -104,6 +105,27 @@ void fragment() {
     ROUGHNESS=gloss;
     SPECULAR=.52;
     EMISSION=refl*mix(vec3(1.),sqrt(max(vec3(.001),color)),.53)+body*.028;
+    if(microphone && metal>.1) {
+        // The broad cheek of the lacquered steel foot faces the oak.
+        // The rounded lip and basket pick up the paper and the lamp.
+        float crown=smoothstep(.034,.084,pos.y);
+        float clear=smoothstep(.7632,.7752,location.y);
+        float up=max(0.,nw.y);
+        float low=.62*max(0.,nw.z)+.38*up;
+        float rake=max(0.,dot(nw,normalize(vec3(.52,-.22,.48))));
+        float rim=band(pos.y-.022,.001,.0025)*smoothstep(.042,.052,length(pos.xz));
+        float line=pow(max(0.,dot(ray,direct)),10.);
+        vec3 table=vec3(.162,.097,.046)*(.41*low+.48*rake+.22*bounce);
+        vec3 glass=vec3(.053,.084,.114)*(.47*low+.43*pane+.32*up);
+        vec3 warm=vec3(1.,.624,.306)*(.176*line+.16*rim*rake+.091*crown*diffuse);
+        // Fine transverse ridges on the talk paddle wear through
+        // faster than the broad flat of the cast foot.
+        float cap=1.-smoothstep(.008,.012,pos.y);
+        float ridges=cap*smoothstep(.42,.66,metal);
+        warm+=vec3(.091,.059,.033)*ridges*up;
+        float cured=clear*(.39+.57*fine)*(1.-oxide*.73);
+        EMISSION+=cured*(lamp_on*(table+warm)+glass*(.31+.69*ceiling_on));
+    }
     if(kind==1) {
         // White porcelain reflector warmed by the bulb in its recess.
         float radial=distance(pos,vec3(-.206,.343,-.009));

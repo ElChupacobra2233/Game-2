@@ -16,6 +16,18 @@ func verify(result: bool, description: String) -> void:
 		errors += 1
 		push_error(description)
 
+# The vertical tag separates the movable receiver from the desk-height
+# band of chips on the casting. Both share the same enamel material.
+func tagged_for_grip(part: MeshInstance3D, material: Material, expected: bool) -> bool:
+	var found := false
+	for i in part.mesh.get_surface_count():
+		if part.get_surface_override_material(i)!=material: continue
+		var uv: PackedVector2Array = part.mesh.surface_get_arrays(i)[Mesh.ARRAY_TEX_UV]
+		for point in uv:
+			if (point.y>.99)!=expected: return false
+		found = not uv.is_empty()
+	return found
+
 func ray(origin: Vector3, target: Vector3) -> String:
 	var query := PhysicsRayQueryParameters3D.create(origin,target+(target-origin).normalized()*.25)
 	var hit := root.world_3d.direct_space_state.intersect_ray(query)
@@ -86,8 +98,18 @@ func run() -> void:
 		var gain: float = screen.get_shader_parameter("brightness")
 		verify(gain>0. and gain<1.,"Battery-backed display brightness")
 	verify(desk._chatter<.4,"Radio quiet")
+	for metal in [desk._mats.Iron,desk._mats.Rim]:
+		verify(metal.get_shader_parameter("iron") and not metal.get_shader_parameter("red"),"Radio metal outside the red hook shadow")
+		verify(not metal.get_shader_parameter("lamp") and not metal.get_shader_parameter("mains"),"Metal loses both lamp reflections")
+	var dim: bool = not desk._fixture._neck.is_empty()
+	for material in desk._fixture._neck:
+		dim = dim and material.get_shader_parameter("microphone") and material.get_shader_parameter("lamp_on")==0.
+	verify(dim and not desk._fixture._mats.Steel.get_shader_parameter("microphone"),"The microphone has its own finish on backup power")
 	for id in ["red","beige"]:
 		var phone: Dictionary = desk._phones[id]
+		var enamel: Material = desk._mats.RedLacquer if id=="red" else desk._mats.IvoryResin
+		verify(tagged_for_grip(phone.handset,enamel,true),id+" wear follows receiver")
+		verify(tagged_for_grip(phone.body,enamel,false),id+" chips stay on fixed casting")
 		var rest: Transform3D = phone.handset.global_transform
 		desk.sync({"ringing":id})
 		desk._process(.016)
