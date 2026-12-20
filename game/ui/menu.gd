@@ -18,6 +18,8 @@ const SETTINGS := [
 	["fullscreen","Full screen"],
 	["shadows","Dynamic shadows"],
 	["msaa","Edge smoothing"],
+	["reflections","Window reflections"],
+	["physical","Use physical keypads"],
 ]
 const HELP := [
 	["Walk","W A S D","Left stick"],

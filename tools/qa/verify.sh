@@ -22,6 +22,7 @@ verify shift -s res://tests/shift_test.gd
 verify smoke -s res://tests/shift_smoke.gd
 verify authoring -s res://tests/shift_authoring.gd
 verify integrated -s res://tests/integration.gd
+verify reference --fixed-fps 60 -s ../tools/qa/reference.gd
 for script in map/verify map/inspect storm/test_storm storm/test_relay audio/test_audio audio/test_mix audio/test_score desk/test desk/telemetry_test station/validate station/test_patch; do
   if [[ -e "tools/$script.gd" ]]; then
     verify "${script//\//_}" -s "../tools/$script.gd"
@@ -32,6 +33,7 @@ if [[ -f tools/qa/player/play.gd ]]; then
   verify player_pad --fixed-fps 60 -s ../tools/qa/player/play.gd -- --pad --size=1280x800
 fi
 if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
+  verify full_shift -s res://tests/campaign_smoke.gd
   verify night -s ../tools/qa/night.gd
   if [[ -f tools/qa/player/campaign.gd ]]; then
     verify night_keyboard --fixed-fps 60 -s ../tools/qa/player/campaign.gd -- --size=1280x720

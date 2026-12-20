@@ -1,6 +1,7 @@
 extends RefCounted
 ## Serialized speech queue. A restored shift repeats the interrupted sentence from its start.
 signal heard(id:String)
+signal started(id:String,speaker:String,words:String)
 signal finished
 var sound
 var hud
@@ -22,6 +23,9 @@ func tick(dt:float) -> void:
 		if queue.is_empty() or gap>0: return
 		current = queue.pop_front()
 		remaining = sound.voice(current.id)
+		if not current.get("logged",false):
+			started.emit(current.id,current.speaker,current.text)
+			current.logged = true
 		if remaining <= 0: remaining = clampf(current.text.length()/15.0,1.5,8)
 		if prefs.subtitles or current.speaker.is_empty():
 			hud.caption(current.speaker,current.text,prefs.caption_size)

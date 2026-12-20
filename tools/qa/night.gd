@@ -26,7 +26,7 @@ func grab(id:String,frames:int=4) -> void:
 	if not capture: return
 	game.dialogue.clear()
 	for _i in frames: await process_frame
-	await RenderingServer.frame_post_draw
+	RenderingServer.force_draw(true)
 	check(root.get_texture().get_image().save_png(target.path_join(id+".png"))==OK,id)
 	print("Saved ",id)
 
@@ -149,5 +149,6 @@ func run() -> void:
 	print("Night checks: ",count," errors: ",errors)
 	game.sound.shutdown()
 	game.queue_free()
-	await create_timer(.35).timeout
+	var drain := Time.get_ticks_msec()+350
+	while Time.get_ticks_msec()<drain: await process_frame
 	quit(int(errors>0))

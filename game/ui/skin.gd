@@ -17,6 +17,7 @@ const DARK := Color("0e1515f8")
 var first:Control
 var actions := []
 var active := ""
+var dock := 0.0
 
 func _ready() -> void:
 	size = Vector2(1280,720)
@@ -24,8 +25,14 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(recenter)
 	recenter()
 
+func reserve(px:float) -> void:
+	if is_equal_approx(px,dock): return
+	dock = px
+	recenter()
+
 func recenter() -> void:
-	position = ((get_viewport_rect().size - size)/2).round()
+	scale = Vector2.ONE*(1.0-dock/size.y)
+	position = ((get_viewport_rect().size - Vector2(size.x*scale.x,size.y))/2).round()
 
 func clear() -> void:
 	first = null

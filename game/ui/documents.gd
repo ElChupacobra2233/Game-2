@@ -9,6 +9,13 @@ var dragging := false
 var drag_start := Vector2.ZERO
 var origin := Vector2.ZERO
 var editor:TextEdit
+var journal_rows:VBoxContainer
+var journal_toggle:Button
+var journal_scroll:ScrollContainer
+var journal_heading:Label
+var log_voices := false
+var log_history := []
+var log_lines := []
 var reading := false
 var transcript:Panel
 var reader:ScrollContainer
@@ -140,8 +147,12 @@ func hints() -> void:
 	paper_toggle.text = ("View paper" if reading else "Read text")+("  [Y]" if use_pad else "  [T]")
 
 func _process(dt:float) -> void:
-	if active not in SHEETS or not is_visible_in_tree():
+	if not is_visible_in_tree(): return
+	if active=="notes" and is_instance_valid(journal_scroll):
+		var y := Input.get_joy_axis(0,JOY_AXIS_RIGHT_Y)
+		if absf(y)>.15: journal_scroll.scroll_vertical+=roundi(dt*y*550)
 		return
+	if active not in SHEETS: return
 	hints()
 	var pan := Vector2(Input.get_joy_axis(0,JOY_AXIS_RIGHT_X),Input.get_joy_axis(0,JOY_AXIS_RIGHT_Y))
 	var stick := Vector2(Input.get_joy_axis(0,JOY_AXIS_LEFT_X),Input.get_joy_axis(0,JOY_AXIS_LEFT_Y))
@@ -164,7 +175,7 @@ func _draw() -> void:
 		draw_circle(cursor,11,CREAM,false,1.5,true)
 		draw_circle(cursor,3,RED)
 
-func journal(notes:String,history:Array,objective:String,time:String,typing:bool,reference:Array=[]) -> void:
+func journal(notes:String,history:Array,objective:String,time:String,typing:bool,reference:Array=[],lines:Array=[],voices:bool=false) -> void:
 	close()
 	active = "notes"
 	shade()
@@ -172,7 +183,11 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	fill(book,Rect2(14,16,4,552),Color("a64034"))
 	fill(book,Rect2(525,0,2,587),Color("b2a98f"))
 	label(book,"DISPATCH   /   "+time,Rect2(43,22,452,45),19,INK,MONO)
-	label(book,"SHIFT LOG",Rect2(562,23,437,42),20,INK,MONO)
+	journal_heading = label(book,"SHIFT LOG",Rect2(562,23,260,42),20,INK,MONO)
+	log_history = history
+	log_lines = lines
+	log_voices = voices
+	journal_toggle = button(book,"listen_log","Voices",Rect2(830,26,178,39),"paper",17,true)
 	label(book,objective,Rect2(43,78,450,96),22,Color("7e2823"),BOLD,HORIZONTAL_ALIGNMENT_LEFT,true)
 	label(book,"PERSONAL NOTES",Rect2(43,207,390,24),15,INK,MONO)
 	editor = TextEdit.new()
@@ -197,14 +212,10 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 		var key:String = reference[i]
 		var caption:String = {"roster":"Field binder","archive":"Exhibit B","directory":"Phone book","map":"County map"}.get(key,key.capitalize())
 		button(book,"review|"+key,caption,Rect2(43+i*113,537,108,36),"paper",15,true)
-	var list := scroll_stack(book,Rect2(561,80,455,397),14)
-	var rows := history.duplicate()
-	rows.reverse()
-	if rows.is_empty():
-		rows.append("23:47   Shift opened.")
-	for row in rows:
-		label(list,str(row),Rect2(0,0,430,36),18,INK,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
-	button(book,"close","Close log",Rect2(842,504,167,42),"paper",19,true)
+	journal_rows = scroll_stack(book,Rect2(561,80,455,397),14)
+	journal_scroll = journal_rows.get_parent()
+	refresh_log()
+	first = button(book,"close","Close log",Rect2(842,504,167,42),"paper",19,true)
 	if typing:
 		editor.grab_focus()
 		editor.set_caret_line(editor.get_line_count()-1)
@@ -212,3 +223,30 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	else:
 		focus_first()
 	footer("Esc  /  Close     •     Notes are kept with your shift")
+
+func refresh_log() -> void:
+	if active!="notes": return
+	journal_heading.text = "VOICE LOG" if log_voices else "SHIFT LOG"
+	journal_toggle.text = "Shift log" if log_voices else "Voices"
+	for child in journal_rows.get_children():
+		journal_rows.remove_child(child)
+		child.queue_free()
+	var rows := log_lines if log_voices else log_history
+	if rows.is_empty():
+		label(journal_rows,"No audio logged." if log_voices else "23:47   Shift opened.",Rect2(0,0,430,36),18,INK,BODY)
+	for i in range(rows.size()-1,maxi(rows.size()-251,-1),-1):
+		var row = rows[i]
+		if log_voices:
+			var entry := VBoxContainer.new()
+			journal_rows.add_child(entry)
+			label(entry,str(row.at)+"   "+str(row.who).to_upper(),Rect2(0,0,430,22),15,Color("7e2823"),MONO,HORIZONTAL_ALIGNMENT_LEFT,true)
+			label(entry,str(row.words),Rect2(0,0,430,26),19,INK,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+		else:
+			label(journal_rows,str(row),Rect2(0,0,430,36),18,INK,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+
+func toggle_log() -> void:
+	if active!="notes": return
+	log_voices = not log_voices
+	journal_scroll.scroll_vertical = 0
+	refresh_log()
+	journal_toggle.grab_focus()

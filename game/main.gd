@@ -13,10 +13,10 @@ const Dialogue = preload("res://dialogue.gd")
 const DEFAULTS := {
 	"master":0.86,"speech":1.0,"ambience":0.82,"sensitivity":1.0,"invert":false,"look_speed":1.0,
 	"field":63.0,"sway":0.72,"brightness":1.05,"subtitles":true,"caption_size":23,"guide":true,
-	"flash_reduce":false,"grain":true,"fullscreen":false,"shadows":true,"msaa":true
+	"flash_reduce":false,"reflections":true,"physical":true,"grain":true,"fullscreen":false,"shadows":true,"msaa":true
 }
 const INITIAL := {"lamp":true,"fan":true,"drawer":false,"lights":true,"cabinet":false,
-	"frequency":"162.4","receiver":"","markers":[],"notes":"","number":"","witnessed":false}
+	"frequency":"162.4","receiver":"","markers":[],"notes":"","log":[],"number":"","witnessed":false}
 var prefs := DEFAULTS.duplicate()
 var items := INITIAL.duplicate(true)
 var record := Record.new()
@@ -41,6 +41,8 @@ var relay
 var checkpoint_data := {}
 var last_sheet := "roster"
 var reference_open := false
+var under_log := {}
+var tail_space := 0.0
 var vignette := ShaderMaterial.new()
 var mode := "title"
 var in_game := false
@@ -94,6 +96,7 @@ func _ready() -> void:
 	dialogue.sound = sound
 	dialogue.hud = hud
 	dialogue.heard.connect(_heard)
+	dialogue.started.connect(_speech_started)
 	_bind_shift()
 	for node in world.find_children("*","Light3D",true,false):
 		if node.shadow_enabled: shadows.append(node)
@@ -182,6 +185,7 @@ func _sync() -> void:
 	var state := items.duplicate()
 	var tape:bool = str(dialogue.current.get("id","")).begins_with("handover_")
 	state.campaign = full_shift
+	state.reflections = prefs.reflections
 	state.chapter = shift.state.get("chapter",1)
 	state.context = shift.state
 	state.panel = shift.state.get("panel",{})
@@ -241,6 +245,10 @@ func _title() -> void:
 func _reset_views() -> void:
 	_leave_device()
 	reference_open = false
+	under_log = {}
+	tail_space = 0
+	console.reserve(0)
+	documents.reserve(0)
 	console.exit()
 	documents.close()
 	menu.clear()
@@ -312,8 +320,10 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 func _restore_view(view:Dictionary) -> void:
 	modal = view.get("modal","")
 	reference_open = view.get("reference",false)
-	if items.receiver=="red": modal = ""
-	if items.receiver=="beige": modal = "dial" if items.number.is_empty() else "call"
+	under_log = view.get("under",{})
+	if modal!="notes" and not reference_open:
+		if items.receiver=="red": modal = ""
+		if items.receiver=="beige": modal = "dial" if items.number.is_empty() else "call"
 	_mouse()
 	match modal:
 		"dial":
@@ -331,7 +341,8 @@ func _restore_view(view:Dictionary) -> void:
 			lens_time = view.get("lens",0.0)
 		"notes":
 			documents.visible = true
-			documents.journal(items.notes,shift.history,shift.objective,clock_text(),false,_references())
+			documents.journal(items.notes,shift.history,shift.objective,clock_text(),false,_references(),items.log,view.get("voices",false))
+			documents.journal_scroll.set_deferred("scroll_vertical",int(view.get("scroll",0)))
 		_ when modal in Documents.SHEETS:
 			documents.visible = true
 			var path := "photo_late" if modal=="photo" and shift.horror>=2 else modal
@@ -346,6 +357,10 @@ func _restore_view(view:Dictionary) -> void:
 
 func _store_view() -> Dictionary:
 	var view := {"modal":modal,"digits":console.digits,"channel":feed.channel,"lens":lens_time,"reference":reference_open}
+	if not under_log.is_empty(): view.under = under_log
+	if modal=="notes":
+		view.voices = documents.log_voices
+		view.scroll = documents.journal_scroll.scroll_vertical
 	if modal in Documents.SHEETS and is_instance_valid(documents.sheet):
 		view.zoom = documents.zoom_factor
 		view.pan = documents.sheet.position
@@ -503,6 +518,12 @@ func _effect(id:String) -> void:
 	if id=="wet_step": hud.message("[ A wet footstep in the hall ]",2.6)
 	sound.fx(id)
 
+func _speech_started(id:String,who:String,words:String) -> void:
+	if not in_game: return
+	items.log.append({"at":clock_text(),"who":"Sound" if who.is_empty() else who,"words":words,"cue":id})
+	if items.log.size()>250: items.log.pop_front()
+	if documents.active=="notes" and documents.log_voices: documents.refresh_log()
+
 func _heard(id:String) -> void:
 	if id=="self_0": shift.act("heard:self_0")
 	if id=="booth_1": profile.unlock("PARTY_LINE")
@@ -553,8 +574,11 @@ func _input(event:InputEvent) -> void:
 	elif pad==JOY_BUTTON_START or (not typing and key==KEY_P):
 		_pause()
 	elif key==KEY_TAB or pad==JOY_BUTTON_BACK:
-		if modal=="notes": _close()
-		elif modal=="" and items.receiver=="": use("notes",false)
+		if modal=="notes" or reference_open: _close()
+		elif modal in ["","call","dial","radio","crt","units"]:
+			under_log = _store_view()
+			console.exit()
+			use("notes",false)
 	elif typing: return
 	elif key==KEY_SPACE or pad==JOY_BUTTON_X:
 		if dialogue.busy(): dialogue.skip()
@@ -640,7 +664,7 @@ func use(id:String,typing:bool=true) -> void:
 			shift.act(id)
 			modal = id
 			documents.visible = true
-			documents.journal(items.notes,shift.history,shift.objective,clock_text(),typing and not gamepad,_references())
+			documents.journal(items.notes,shift.history,shift.objective,clock_text(),typing and not gamepad,_references(),items.log)
 		"manual":
 			if full_shift: _sheet(last_sheet)
 		"telemetry","patch":
@@ -770,9 +794,18 @@ func _close() -> void:
 	if modal in ["feeds","remote"]:
 		_return_terminal()
 		return
+	if modal=="notes" and not under_log.is_empty():
+		var back := under_log
+		under_log = {}
+		documents.close()
+		sound.fx("paper")
+		_restore_view(back)
+		_mouse()
+		_sync()
+		return
 	if modal in ["patch","telemetry"]: _leave_device()
 	if modal in ["window","peephole"]: hud.alert_timer = 0
-	if items.receiver!="":
+	if items.receiver!="" and not reference_open:
 		items.receiver = ""
 		items.number = ""
 		dialogue.clear()
@@ -846,6 +879,7 @@ func _panel_command(id:String) -> void:
 			use("manual" if arg=="roster" else arg)
 		"return_crt": _return_terminal()
 		"read": documents.toggle_read()
+		"listen_log": documents.toggle_log()
 		"pin":
 			if documents.PIN_SPOTS.has(arg):
 				_pin(documents.PIN_SPOTS[arg])
@@ -1035,6 +1069,14 @@ func _process(dt:float) -> void:
 		if _camera_echo() and feed.age>1.25: profile.unlock("MONITOR")
 	_sync()
 	hud.instrument = modal
+	if hud.caption_bg.visible:
+		tail_space = 0.45
+	else:
+		tail_space = maxf(0,tail_space-dt)
+	# Reserve space throughout one conversation, including the short gaps between lines.
+	var reserve := 62.0+2.5*int(prefs.caption_size) if tail_space>0 else 0.0
+	documents.reserve(reserve if documents.active!="" else 0.0)
+	console.reserve(maxf(0.0,reserve-101.0) if modal in ["crt","units"] else 0.0)
 	hud.reading = documents.active!="" or modal in ["crt","units"]
 	hud.frame(dt,player.target,items.receiver,shift.ringing,shift.objective,prefs.guide,modal=="")
 	curtain = maxf(0,curtain-dt*1.4)

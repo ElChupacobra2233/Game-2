@@ -77,16 +77,23 @@ func caption(who:String,text:String,fs:int) -> void:
 	speech.add_theme_font_size_override("font_size",fs)
 	caption_bg.visible = text!=""
 	if text!="":
-		speech.custom_minimum_size.x = clampf(BOLD.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x+12,280,964)
+		set_caption_width()
 		place_caption.call_deferred()
 
+func set_caption_width() -> void:
+	var width := 572.0 if instrument in ["call","dial","radio","cabinet","door"] else 1136.0
+	var fs := speech.get_theme_font_size("font_size")
+	speech.custom_minimum_size.x = clampf(BOLD.get_string_size(speech.text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x+12,280,width)
+
 func place_caption() -> void:
+	set_caption_width()
 	caption_bg.reset_size()
 	var base := 651.0
 	if reading: base = 716.0
 	if instrument in ["remote","feeds"]: base = 513.0
 	if instrument in ["patch","telemetry"]: base = 710.0
-	caption_bg.position = Vector2(640-caption_bg.size.x/2,base-caption_bg.size.y).round()
+	var center := 942 if instrument in ["call","dial","radio","cabinet","door"] else 640
+	caption_bg.position = Vector2(center-caption_bg.size.x/2,base-caption_bg.size.y).round()
 
 func message(text:String,seconds:float=4.1) -> void:
 	alert.text = text
@@ -139,7 +146,7 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	hint.text = "L  Move     R  Look     A  Interact     View  Log" if use_pad else "WASD  Move      Mouse  Look      E  Interact      Tab  Log      F  Flashlight"
 	hook.visible = free
 	if receiver!="":
-		hook.text = "B  Hang up     X  Skip" if use_pad else "E  Hang up     Space  Skip"
+		hook.text = "B  Hang up   X  Skip   View  Log" if use_pad else "E  Hang up   Space  Skip   Tab  Log"
 	elif caption_bg.visible:
 		hook.text = "X  Skip" if use_pad else "Space  Skip"
 	else:
