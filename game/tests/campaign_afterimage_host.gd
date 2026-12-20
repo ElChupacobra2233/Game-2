@@ -807,6 +807,95 @@ func verify_dress(relay:String) -> void:
     check(game.shift.state.knock_eta<0. and not game.director.window.armed(),"no borrowed warning")
     game._close()
 
+func desk_departures(extended:bool) -> void:
+    # Frame boundaries land on the last legal instant and then 125 ms past.
+    # Both frames have the same displayed second.
+    game.begin({},extended)
+    var route = game.shift.get_script().new()
+    F.until(route,1500.25)
+    F.acts(route,["red","heard:medic_bridge_1","hangup","beige","hangup"])
+    for number in ["3103","6211"]:
+        var ridge:bool=number=="3103"
+        var action:="medic_go" if ridge else "motel_clinic"
+        var last:=1560. if ridge else 1770.
+        F.until(route,last-2.*DT)
+        game.shift.restore(route.dump())
+        call_line(number)
+        step(DT)
+        check(game.modal=="call" and game.console.current_options.has(action),"order before cutoff "+action)
+        var first:Button=game.console.first
+        step(DT)
+        check(game.shift.time==last and game.console.current_options.has(action),"exact cutoff included "+action)
+        check(is_same(first,game.console.first),"keep focus at legal second "+action)
+        check(game._save("manual"),"hold on the last departure")
+        step(DT)
+        check(not game.console.current_options.has(action) and game.console.current_options==game.shift.options("call"),
+            "no stale order one frame after cutoff "+action)
+        game._panel_command("act|"+action)
+        check(game.shift.state.medic_route=="","queued late click rejected "+action)
+        game._load_slot("manual",extended)
+        check(game.shift.time==last and game.console.current_options.has(action),"restore exact departure")
+        game._panel_command("act|"+action)
+        check(game.shift.state.medic_eta==1860.,"exact departure can still succeed "+action)
+        game._close()
+    route=game.shift.get_script().new()
+    F.until(route,1500.-DT)
+    F.acts(route,["red","hangup","red","heard:medic_bridge_1","hangup"])
+    game.shift.restore(route.dump())
+    game.use("radio")
+    game._panel_command("tune|154.3")
+    step(DT)
+    check("oxygen" in game.console.current_options.get("fire_run",""),"Fire 2 can leave on the last frame")
+    step(DT)
+    check("too late" in game.console.current_options.get("fire_run",""),"radio now offers only an ETA check")
+    game._close()
+    # Keep the recording controls and position while the CRT advice changes.
+    route=game.shift.get_script().new()
+    F.until(route,1560.-DT)
+    F.acts(route,["red","hangup","beige","hangup"])
+    game.shift.restore(route.dump())
+    game.use("crt")
+    step(DT)
+    var tape:Button=game.console.first
+    check("3103 BY 00:13" in game.console.screen_text.text,"live Ridge on CRT")
+    step(DT)
+    check("3103 BY 00:13" not in game.console.screen_text.text and "6211" in game.console.screen_text.text,
+        "expired Ridge retires from CRT on next frame")
+    check(is_same(tape,game.console.first),"unchanged CRT rows stay in place")
+    game._close()
+
+func field_departures() -> void:
+    game.begin({},true)
+    var route:=Campaign.new()
+    F.opening(route,"call","clinic","patrol")
+    F.until(route,route.book.grange.at+3.*DT)
+    F.receive(route)
+    var sample:=route.dump()
+    F.until(route,route._deadline("grange")-60.-DT)
+    game.shift.restore(route.dump())
+    call_line("4170")
+    step(DT)
+    var key:="order:grange:yard"
+    check("by" in game.console.current_options.get(key,""),"yard exit on final second")
+    step(DT)
+    check("too late" in game.console.current_options.get(key,""),"yard exit expires while the call is open")
+    game._close()
+    route.restore(sample)
+    check(F.command(route,"grange","crew"),"dispatch a crew a fraction past a second")
+    var frees:float=route.state.units.fire.until
+    F.until(route,frees-2.*DT)
+    game.shift.restore(route.dump())
+    game.use("crt")
+    game._panel_command("act|units")
+    step(DT)
+    check(not game.shift._free("fire") and game.last_second==int(frees),"both firefighters on duty")
+    var display:String=game.console.screen_text.text
+    step(DT)
+    check(game.shift.time==frees and game.shift._free("fire"),"firefighters return between displayed seconds")
+    check(display!=game.console.screen_text.text and game.console.screen_text.text==game.console.dispatch_summary(game.shift),
+        "unit panel follows the fractional return")
+    game._close()
+
 func run() -> void:
     setup()
     for reply in ["open","hold","readback","silent"]:
@@ -828,6 +917,9 @@ func run() -> void:
     passenger_log(true)
     response_log(false)
     response_log(true)
+    desk_departures(false)
+    desk_departures(true)
+    field_departures()
     double_call()
     held_receiver(false)
     held_receiver(true)

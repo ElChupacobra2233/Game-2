@@ -1911,6 +1911,7 @@ func _process(dt:float) -> void:
 		return
 	var rate:float = 4.0 if shift.time < 960 else 1.0
 	var step:float = minf(dt*rate,960-shift.time) if rate>1 else dt
+	var previous_town:Dictionary = shift.town
 	shift.tick(step)
 	dialogue.tick(dt)
 	_standby_frame(dt)
@@ -1936,6 +1937,10 @@ func _process(dt:float) -> void:
 		last_ringing = shift.ringing
 		if modal=="photo" and documents.routing and shift.options("photo").is_empty():
 			documents.update_approach(shift.state.get("approach","none"),false)
+	elif not is_same(previous_town,shift.town) and modal in ["call","radio","crt","units"]:
+		# A new town snapshot can land inside a second when a unit returns
+		# or a last departure just expired. Keep unchanged controls in place.
+		_refresh_panel()
 	if modal in ["crt","units","pair","entry"]: console.current_time.text = clock_text()
 	if modal=="pair": console.screen_text.text=director.pair.page(shift)
 	if modal in ["feeds","remote"]:
