@@ -65,6 +65,8 @@ foam = paint("Foam","232826",.81)
 coal = paint("Twill","292e33",.84)
 leather = paint("Shoe","302b25",.48)
 webbing = paint("Chair","384543",.79)
+vinyl = paint("Padded vinyl","394d47",.46)
+welting = paint("Binding","283a37",.48)
 amber = paint("Slicker","905b25",.78)
 
 body=paint("Relief","ffffff")
@@ -80,6 +82,8 @@ def finish_key(material,node):
         return 4
     if material==red:
         return 5
+    if material in (vinyl,welting):
+        return 8
     if material==eye:
         return 7
     return 6
@@ -751,6 +755,40 @@ def sleeve(side):
     p.orb((-side*.065,.092,-.022),(.0035,.0074,.005),skin,9,5,spin(-.4,'X'))
     p.finish()
 
+def chair(p):
+    # Bent steel pressed flat around the bolt at the small of the back.
+    # The center line runs under the upper cushion, clear of the draped coat.
+    p.tube([(0,-.203,.412),(0,-.239,.424),(0,-.264,.459),(0,-.281,.546),
+            (0,-.302,.659),(0,-.317,.748)],[(.024,.029),(.022,.028),
+            (.012,.028),(.011,.026),(.011,.024),(.012,.024)],iron,12)
+    p.tube([(0,-.293,.679),(0,-.312,.73),(0,-.317,.766)],
+           [(.013,.031),(.014,.043),(.014,.042)],black,12)
+    p.orb((0,-.332,.739),(.016,.004,.016),iron,12,6)
+    p.orb((0,-.336,.739),(.007,.003,.007),steel,9,5)
+
+    # A pair of rolled corners around the plywood insert and a piped seam
+    # where the two vinyl panels meet. The leading edge curves forwards.
+    def signed(x):
+        return (1. if x>=0 else -1.)*abs(x)**.51
+    def point(u,v,d):
+        return V((u*(.233+.012*v),-.249+.028*u*u-.021*v+d,.803+.177*v))
+    rings=[]
+    for radius,depth in [(.042,-.065),(.41,-.064),(.763,-.061),(.848,-.06),
+                         (.89,-.058),(.927,-.052),(.956,-.043),(.981,-.032),
+                         (.995,-.016),(1.,0.),(.989,.018),(.966,.034),
+                         (.922,.05),(.832,.057),(.661,.064),(.19,.066)]:
+        rings.append([point(radius*signed(sin(a*pi/24)),radius*signed(-cos(a*pi/24)),depth)
+                      for a in range(48)])
+    p.stitch(rings,vinyl)
+    for edge,r,mat in [(6,.0029,welting),(4,.00138,vinyl),(11,.0021,welting)]:
+        path=rings[edge]
+        p.tube(path+[path[0]],r,mat,6)
+    for side in [-1.,1.]:
+        bolt=point(.66*side,.439,-.06)
+        p.orb(bolt,(.01,.0036,.01),welting,10,5)
+        p.orb(bolt+V((0.,-.003,0.)),(.0048,.0023,.0048),iron,8,5)
+    p.tube(arc((0,0,.471),(.266,.25),0.,2*pi,44),.0031,welting,5)
+
 def lower():
     p=Part("Base")
     # Weighted star base and rubbed black casters.
@@ -763,8 +801,7 @@ def lower():
         p.orb((.305*sin(a),.305*cos(a),.037),(.031,.036,.036),foam)
     p.orb((0,0,.429),(.268,.249,.061),iron,20,8)
     p.orb((0,0,.469),(.267,.25,.065),webbing,24,10)
-    p.tube([(0,-.21,.408),(0,-.25,.442),(0,-.275,.582),(0,-.29,.808)],.032,iron,10)
-    p.orb((0,-.266,.811),(.228,.069,.177),webbing,22,12,spin(.147,'X'))
+    chair(p)
     for s in [-1,1]:
         p.tube([(s*.12,.01,.55),(s*.114,.237,.551),(s*.105,.39,.512),(s*.087,.435,.472)], [.108,.095,.081,.071],coal,14)
         p.tube([(s*.087,.435,.495),(s*.09,.42,.396),(s*.103,.4,.333),(s*.114,.38,.141),(s*.115,.38,.106)], [.08,.074,.074,.061,.063],coal,14)

@@ -6,11 +6,14 @@ const MODEL := preload("res://world/relief.glb")
 const FIGURE_LAYER := 4
 const UPPER := .293
 const LOWER := .251
+var under_glass:=false
 var model: Node3D
 var spine: Node3D
 var head: Node3D
 var _lead := ShaderMaterial.new()
 var _eyes := StandardMaterial3D.new()
+var _face:ShaderMaterial
+var _cover:=.0
 var _throat := ShaderMaterial.new()
 var _digits := {}
 var _right: Array
@@ -26,6 +29,8 @@ func _ready() -> void:
 	var fabric := ShaderMaterial.new()
 	fabric.shader = preload("res://world/relief.gdshader")
 	fabric.set_shader_parameter("grain",preload("res://world/finishes/grain.png"))
+	fabric.set_shader_parameter("under_glass",under_glass)
+	_face=fabric
 	var upholstery:ShaderMaterial=fabric.duplicate()
 	upholstery.set_shader_parameter("plaid",false)
 	for part in model.find_children("*","MeshInstance3D",true,false):
@@ -51,6 +56,7 @@ func _ready() -> void:
 				part.set_surface_override_material(n,canvas)
 			if m.resource_name == "Return":
 				_eyes = m.duplicate()
+				if under_glass: _eyes.albedo_color=Color("302f29")
 				_eyes.emission_enabled = true
 				_eyes.emission = Color("b8dfca")
 				part.set_surface_override_material(n,_eyes)
@@ -77,6 +83,15 @@ func _ready() -> void:
 	_spill(Vector3(.42,1.39,.36),"ffb075",.202,.88)
 	_spill(Vector3(-.18,1.55,.61),"b8d5d7",.36,1.07)
 	pose(0.)
+
+func oilskin_shadow(approach:float)->void:
+	# The hood intercepts the task light as it crosses over her temple.
+	# Only the return actor sees it. There is no shadow in the real room.
+	var coverage:=smoothstep(.48,.932,approach)
+	if _cover==coverage or not under_glass: return
+	_cover=coverage
+	_face.set_shader_parameter("cover",coverage)
+	_throat.set_shader_parameter("cover",coverage)
 
 func _spill(point: Vector3, color: String, energy: float, reach: float) -> void:
 	var lamp := OmniLight3D.new()
@@ -135,7 +150,10 @@ func pose(seconds: float) -> void:
 	var headset := Basis.looking_at(Vector3(-.148,.99,-.057).normalized(),Vector3.RIGHT)
 	var hand := keyboard.slerp(headset,reach).slerp(Basis.from_euler(Vector3(-1.04,.16,-1.26)),lower)
 	_arm(_right,1.,target,hand)
-	_arm(_left,-1.,Vector3(-.188,.8102-tap,-.425),Basis.from_euler(Vector3(-.049,.184,-.046)))
+	if under_glass:
+		_arm(_left,-1.,Vector3(-.188,.8154-tap,-.418),Basis.from_euler(Vector3(-.039,.184,-.032)))
+	else:
+		_arm(_left,-1.,Vector3(-.188,.8102-tap,-.425),Basis.from_euler(Vector3(-.049,.184,-.046)))
 	_cable(turn)
 
 # Every second here belongs to the one visitor take. The lens itself has
@@ -337,10 +355,12 @@ func imitate(t:float,gesture:String,glance:float,rest:Transform3D)->void:
 	_throat.set_shader_parameter("neck_axis",spine.basis.inverse()*head.basis.y)
 	_throat.set_shader_parameter("neck_lift",lift)
 	var typing:=1.-t0+smoothstep(7.28,7.64,t)
+	# On the old recording, fingertips come to rest before the head moves.
+	var rest_hands:=smoothstep(4.108,4.62,t)-smoothstep(6.896,7.281,t)
 	var pen_at:=Vector3(.007,.809,-.474)
 	var pen_basis:=Basis.from_euler(Vector3(-.029,.095,.017))
-	var palm_at:=Vector3(-.188,.81,-.425)
-	var palm_basis:=Basis.from_euler(Vector3(-.049,.184,-.046))
+	var palm_at:=Vector3(-.188,.8154,-.418)
+	var palm_basis:=Basis.from_euler(Vector3(-.039,.184,-.032))
 	var r_fingers:=_typing(t)*typing
 	var l_fingers:=_typing(t+.114)*typing
 	lift_phone=.0
@@ -367,9 +387,10 @@ func imitate(t:float,gesture:String,glance:float,rest:Transform3D)->void:
 		var grip:=phone_pose*offset
 		palm_at=palm_at.lerp(grip,set_down)
 		palm_at.y+=.128*sin(PI*set_down)
+		palm_at.y+=.012*(smoothstep(.21,.51,t)-smoothstep(.55,.94,t))
 		palm_basis=palm_basis.slerp(phone_pose.basis*clasp(-1.,listen)*Basis(Vector3.RIGHT,-.146),set_down)
 		l_fingers+=Vector4(.69,.76,.79,.71)*(smoothstep(1.06,1.215,t)-smoothstep(3.35,3.56,t))
-		pen_at+=Vector3(.072,.003,.031)*set_down
+		pen_at+=Vector3(.072,.011,.031)*set_down
 	elif gesture=="listen":
 		var ear:=head.transform*Vector3(-.144,.059,.038)
 		var hold:=smoothstep(.598,1.64,t)*(1.-smoothstep(2.55,3.62,t))
@@ -398,6 +419,16 @@ func imitate(t:float,gesture:String,glance:float,rest:Transform3D)->void:
 		l_fingers+=Vector4(.24,.29,.34,.36)*settle
 		writing_pose=rest
 		writing=t>1.08 and t<3.34
+	# Clear the lip of the folded survey, slide the right hand back
+	# past the red coil and settle on the same two creases every time.
+	palm_at+=Vector3(-.008,-.001,.013)*rest_hands
+	palm_at.y+=.0014*sin(PI*rest_hands)
+	pen_at.y+=.0022*sin(PI*rest_hands)
+	pen_at+=Vector3(.035,.0018,.142)*rest_hands
+	pen_basis=pen_basis.slerp(Basis.from_euler(Vector3(-.046,.325,.012)),rest_hands)
+	palm_basis=palm_basis.slerp(Basis.from_euler(Vector3(-.044,.095,-.05)),rest_hands)
+	l_fingers+=Vector4(.028,.024,.061,.107)*rest_hands
+	r_fingers+=Vector4(.035,.026,.043,.102)*rest_hands
 	_arm(_right,1.,pen_at,pen_basis,listen if gesture=="right" else .0,set_down if gesture=="write" else .0)
 	_arm(_left,-1.,palm_at,palm_basis,listen if gesture in ["left","listen"] else .0)
 	_digits[1].set_shader_parameter("bend",r_fingers)

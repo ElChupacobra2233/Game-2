@@ -3,6 +3,8 @@ render_mode cull_disabled, specular_schlick_ggx;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform vec3 neck_axis = vec3(0.,1.,0.);
 uniform bool plaid=true;
+uniform bool under_glass=false;
+uniform float cover=0.;
 uniform float neck_lift = 0.;
 uniform float hand_side = 0.;
 uniform vec4 bend = vec4(0.);
@@ -64,11 +66,22 @@ void fragment() {
 		float selvedge=1.-smoothstep(.015,.046,min(abs(square.x-.073),abs(square.y-.073)));
 		float down=texture(grain,check_uv*19.4).g;
 		vec3 band=vec3(.24,.222,.176)*stitch;
-		color*=.452+.529*(warp+weft);
-		color+=band*.323;
+		float relief=under_glass ? .51 : 1.;
+		color*=mix(.924,.452+.529*(warp+weft),relief);
+		color+=band*(.323*relief);
 		color*=vec3(1.55,1.02,.809)*(.71+.43*down+.17*fibers.g-.23*selvedge);
+		if(under_glass) {
+			// No strobing high-contrast check under a two-line interlace.
+			// Catch the amber spill at the yoke, cut by hair at the nape.
+			float shadow=shade(vec2(.015,.519),vec2(.131,.109));
+			color*=.84-.355*shadow;
+		}
 		surface=.966;
 		gloss=.088;
+	} else if(under_glass && plaid && fabric==0) {
+		// Shirt edge folded underneath the heavy collar.
+		color*=.602-.213*shade(vec2(.049,.571),vec2(.081,.053));
+		gloss=.084;
 	} else if(fabric==1) {
 		float r = atan(p.x,p.z+.013);
 		float hair = texture(grain,vec2(r*.41+p.y*.87+.028*fibers.g,p.y*1.86)).r;
@@ -127,6 +140,13 @@ void fragment() {
 	} else if(fabric==6) {
 		METALLIC = clamp((fract(UV.x)-.125)*2.,0.,1.);
 		gloss = .50;
+	} else if(fabric==8) {
+		// Rubbed vinyl. The top edge has polished under many hands.
+		float surface_wear=smoothstep(.919,.987,p.y+.023*(fibers.g-.5));
+		float grain_y=texture(grain,flat_uv*9.8).r;
+		color*=.718+.29*fibers.g+.18*grain_y+.143*surface_wear;
+		surface=clamp(.411+.151*grain_y-.194*surface_wear,.196,.65);
+		gloss=.415+.285*surface_wear;
 	} else if(fabric==7) {
 		// Clouded sclera, a dark limbus and deep dilated pupils. Only
 		// the reflected highlights have their own light response.
@@ -145,6 +165,19 @@ void fragment() {
 		float wear = texture(grain,flat_uv*1.3).g;
 		color *= (.46 + .47*wear+.54*fibers.b);
 		surface = min(1.,roughness+.043*fibers.g);
+	}
+	if(under_glass) {
+		if(fabric==2) {
+			float brim=smoothstep(.058,.133,p.y+.015*fibers.g);
+			float brow=shade(vec2(.047,.129),vec2(.07,.031));
+			color*=mix(.812,.39,cover)*(1.-.345*brim)*(1.-.324*brow);
+			gloss*=.64-.317*cover;
+		} else if(fabric==7) {
+			color*=.34-.21*cover;
+			gloss*=.25;
+		} else if(fabric==3 && p.y>.52) {
+			color*=1.-.37*cover;
+		}
 	}
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;

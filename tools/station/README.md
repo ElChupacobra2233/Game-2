@@ -19,6 +19,18 @@ Use `python tools/station/north.py` for a Python generator and `blender -b --fac
 
 Reimport after changing textures or meshes. Preserve roughness in the alpha channel of the plaster, boards, metal and door. Keep mipmaps on printed matter. The hanging slicker stores ambient visibility in red and cage visibility in green. The folded coat uses the same atlas. The relief dispatcher packs finishes into vertex colours and UVs.
 
+### CAM 03
+
+Rebuild the ceiling assembly with `python tools/look/overhead.py` after adjusting `MOUNT` or `AIM` in `game/watch/monitor.gd`. The local origin is the entrance pupil. The coax and ceiling clamp follow the room grid. The assembly uses the cart material and layer with shadow casting off. Rebuild the listener with `python tools/look/raincape.py`. The chair back, folded slicker and operator use `tools/station/relief.py`.
+
+```sh
+godot --headless --path game --fixed-fps 60 -s ../tools/station/cam03.gd
+godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 1280x720 -s ../tools/station/cam03.gd -- watch large quiet line ceiling bracket emergency outage restored
+godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 1280x720 -s ../tools/station/signal.gd
+```
+
+The first command samples five gestures at both glance limits, checks the safe image area, tests settings changes during pause and returns to a saved pose. The second checks the tube, its enlarged return, both work lamps off, loss at the breaker and recovery. For the bare 4:3 return use `--resolution 640x480` and `-- empty ivory left right listen write turn reach lean after`. Both display scripts accept `--dir=/absolute/folder` after `--`. In reduced mode the phosphor stays still while the rain, tower signals and train remain live.
+
 ### Lighting
 
 A shadow-casting overhead spotlight works alongside localized fixtures. The 96-slice field stores ambient contact in red, work and standby visibility in green and blue, and inverted wet-window bounce in alpha. Spill stays below 95 cm and within 91 cm of the glass. Keep this volume linear with mipmaps and alpha border correction off. The bake includes the annex, trolley, desktop supports and hanging garments in 6.25 cm sections. Keep the operator chair and its caster shadows mobile.

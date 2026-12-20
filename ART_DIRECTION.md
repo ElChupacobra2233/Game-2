@@ -30,6 +30,8 @@ Twelve wet impressions lead **in** from the drain. Leave the outer lug missing o
 
 The operator’s five-caster chair settles 25 mm under weight. Let it roll clear and yield when brushed. Show the dispatcher’s knees and wool cardigan only in the seated hands view. A long glance brings the chair and hips around with the head.
 
+The trolley and enlarged dispatch view share the pupil of the wired box camera above the aisle. The lower-right portion of the real room should still show the empty chair. On glass, keep the remembered movement legible before anything crosses behind the dispatcher. Leave a strip of open desk or floor beside the wet shoulder. Preserve the shadow inside the hood and reserve a direct look from the other dispatcher for the door.
+
 Keep the other dispatcher confined to impossible views. Identify her by the headset, collar and chart before showing her eyes. In the silent pose she reaches the earpiece at 2.05 seconds and turns between 2.15 and 3.38. In the voiced encounter the mixer drives her shoulder, head and hand. The palm closes over the microphone between 1.116 and 1.592 seconds. Looking away leaves the real chair empty. Returning to the lens cannot restart the performance.
 
 See the [station rebuild and inspection guide](tools/station/README.md) and [renderer measurements](docs/qa/performance.md).

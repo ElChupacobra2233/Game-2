@@ -30,10 +30,13 @@ void fragment(){
 	float water=clamp(rolls*.37+beads+.74*wet.b,.0,1.);
 	float skin=.72+.51*dirt.g+.22*wet.b;
 	vec3 c=COLOR.rgb;
+	if(OUTPUT_IS_SRGB) {
+		c=mix(1.055*pow(c,vec3(1./2.4))-.055,c*12.92,lessThanEqual(c,vec3(.0031308)));
+	}
 	if(!FRONT_FACING) NORMAL=-NORMAL;
 	vec3 normal=NORMAL;
 	normal.xy+=vec2(.18*(wet.r-.48),.088*(wet.g-.48))*water+.084*(dirt.rg-.47);
-	float rim=1.-max(0.,dot(normalize(normal),VIEW));
+	float rim=clamp(1.-dot(normalize(normal),VIEW),0.,1.);
 	vec3 reflected=reflect(-VIEW,normalize(normal));
 	float rib=pow(max(0.,dot(reflected,normalize(vec3(.75,.67,.39)))),12.);
 	float spill=pow(max(0.,dot(reflected,normalize(vec3(-.72,.51,.13)))),7.);
@@ -42,10 +45,13 @@ void fragment(){
 	// Diffuse ceiling spill catches droplets between the broad reflections.
 	float ridge=pow(max(0.,dot(reflected,normalize(vec3(.21,.957,-.14)))),4.);
 	float crown=pow(max(0.,dot(reflected,normalize(vec3(-.56,.467,.61)))),8.);
-	float glint=(bounce+.14*ridge+.13*crown)*(.184+fleck*1.42);
+	// The long fluorescent and a small copper edge on the sleeve. Water
+	// sits in the grooves while raised stitching catches the desk lamp.
+	float high=pow(max(0.,dot(reflected,normalize(vec3(.135,.91,.24)))),4.);
+	float glint=(bounce+.23*ridge+.145*crown+.116*high)*(.253+fleck*1.19);
 	float scatter=.016+.029*dirt.g+.011*beads+.017*water;
 	glint+=scatter+rim*(.019+.056*water);
-	ALBEDO=c*skin*.97;
+	ALBEDO=c*skin*.826;
 	EMISSION=vec3(.76,.934,1.)*glint;
 	ROUGHNESS=clamp(.538-.271*water-.041*rim,.175,.64);
 	METALLIC=.08;

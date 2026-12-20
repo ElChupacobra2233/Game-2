@@ -13,9 +13,11 @@ const BODY:=8
 const GHOST:=16
 const CHAIR:=32
 const STOOL:=Vector3(0.,0.,.887)
-const MOUNT:=Vector3(-1.075,2.363,2.299)
-const AIM:=Vector3(.005,.894,.560)
-const LENS:=35.4
+# Optical centre of the box camera under the hall lintel. Keep the
+# bracket on its ceiling strip when moving these two vectors.
+const MOUNT:=Vector3(-.811,2.66,3.314)
+const AIM:=Vector3(.149,1.108,.61)
+const LENS:=31.0
 const SCREEN:=Vector3(0,1.463,.208)
 const MAX_RANGE:=3.37
 var actor
@@ -27,6 +29,7 @@ var live:=false
 var seen:=false
 var captures:=0
 var cart:Node3D
+var housing:Node3D
 var material:=ShaderMaterial.new()
 var lamp:=StandardMaterial3D.new()
 var tint:=OmniLight3D.new()
@@ -78,6 +81,7 @@ func _ready()->void:
 					if id=="Legends": other.albedo_texture=preload("res://watch/legends.png")
 					paint[id]=other
 			part.set_surface_override_material(n,paint[id])
+	_overhead(paint.Case)
 	_key=cart.get_node("Key2")
 	_start_key=_key.position.z
 	tint.light_color=Color("b7ddcc")
@@ -102,6 +106,19 @@ func _ready()->void:
 	_body("Monitor",Vector3(0,1.452,.0),Vector3(.559,.486,.509),"watch")
 	if DisplayServer.get_name()!="headless": _wire()
 	else: material.set_shader_parameter("powered",false)
+
+func _overhead(enamel:Material)->void:
+	# The case and its service loop are seen from the floor. The whole
+	# assembly stays on the cart layer, outside its own camera return.
+	housing=preload("res://watch/overhead.glb").instantiate()
+	housing.top_level=true
+	add_child(housing)
+	housing.global_position=MOUNT
+	housing.look_at(AIM)
+	for part:MeshInstance3D in housing.find_children("*","MeshInstance3D",true,false):
+		part.layers=BODY
+		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		part.material_override=enamel
 
 func _body(label:String,center:Vector3,size:Vector3,action:="")->void:
 	var body:=StaticBody3D.new()
@@ -148,6 +165,7 @@ func commission(player:Camera3D,chair:Node3D,equipment=null,field_copies=null)->
 func _stand_in()->void:
 	if actor: return
 	actor=RELIEF.new()
+	actor.under_glass=true
 	add_child(actor)
 	actor.top_level=true
 	actor.model.get_node("Drape").visible=false
@@ -159,6 +177,7 @@ func _stand_in()->void:
 		light.light_cull_mask=GHOST
 
 func _listen(nearness:float)->void:
+	if actor: actor.oilskin_shadow(nearness)
 	if nearness<=0.:
 		if coat: coat.visible=false
 		return
@@ -180,8 +199,8 @@ func _listen(nearness:float)->void:
 	coat.visible=true
 	var lean:=smoothstep(.38,1.,nearness)
 	var step:=smoothstep(.0,.677,nearness)
-	coat.global_position=Vector3(.529+1.12*(1.-step),.003,1.418+.196*(1.-step))
-	coat.rotation.y=.781+.033*lean
+	coat.global_position=Vector3(.549+1.12*(1.-step),.018,1.458+.196*(1.-step))
+	coat.rotation.y=.746-.182*lean
 	for layer in [slick,blackout]:
 		layer.set_shader_parameter("listening",lean)
 		layer.set_shader_parameter("pitch",.452*(1.-lean)+.021)

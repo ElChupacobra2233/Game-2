@@ -34,9 +34,13 @@ void fragment(){
 	float signal=level(uv);
 	float halo=(level(uv+texel*2.3)+level(uv-texel*2.3)+level(uv+vec2(texel.x,-texel.y)*3.)+level(uv+vec2(-texel.x,texel.y)*3.))*.25;
 	float antenna=signal*.872+halo*.13+.084*halo*halo;
-	float caption=texture(osd,(uv-vec2(.698,.087))/vec2(.208,.066)).r;
+	// A one-line black key keeps the station ID readable over a notice.
+	vec2 title=(uv-vec2(.732,.082))/vec2(.208,.066);
+	float caption=texture(osd,title).r;
+	vec2 inset=texel/vec2(.208,.066);
+	float key=max(texture(osd,title-inset).r,texture(osd,title+inset).r);
 	float lum=pow(max(0.,antenna),.84)*1.36;
-	lum=max(.84*caption,lum);
+	lum=max(.84*caption,lum*(1.-.79*key));
 	float weave=.5+.5*cos(UV.y*3.14159*442.);
 	float near=1.-smoothstep(.0023,.0063,fwidth(UV.y));
 	lum*=mix(.952,1.-.142*weave,near);

@@ -26,9 +26,21 @@ RNG=np.random.default_rng(196506)
 def stitch(points, size=.00168, textile=WELT):
     rope(points, size, textile, 7, 2)
 
+def shoulder(pts):
+    pts=np.asarray(pts,float).copy()
+    y=pts[...,1]
+    rise=np.clip((y-1.026)/.382,.0,1.)
+    rise=rise*rise*(3.-2.*rise)
+    pts[...,2]-=.034*rise
+    pts[...,1]+=.086*rise
+    return pts
+
 def cut(sections, material=OIL, kind='body', count=88, rows=80, close=True, phase=0.):
     rows=np.linspace(0,len(sections)-1,rows)
     y,x,z,w,d=PchipInterpolator(np.arange(len(sections)),sections)(rows).T[:,:,None]
+    if kind=='hood':
+        w*=.827
+        d*=.812
     p=rows[:,None]/rows[-1]
     a=np.linspace(.0,2*pi,count,endpoint=False)[None,:]
     sin,cos=np.sin,np.cos
@@ -59,6 +71,9 @@ def cut(sections, material=OIL, kind='body', count=88, rows=80, close=True, phas
     u=x+(w+fold)*cos(a)
     v=z+(d+fold)*sin(a)
     pts=np.stack((u,y+0.*u,v),-1)
+    # Under load the shoulders hunch high. Keep the sleeve in its armhole
+    # and the upper edge of the rain flap tucked under the hood facing.
+    pts=shoulder(pts)
     along=np.gradient(pts,axis=0)
     across=np.roll(pts,-1,axis=1)-np.roll(pts,1,axis=1)
     n=unit(np.cross(along,across))
@@ -146,8 +161,8 @@ def cape():
             stitch(chin[:,at],.0048,SHELL)
         # Short strings lie against the coat, with catches below the heavy hem.
         for side in (-1.,1.):
-            stitch([(side*.079,1.405,-.574),(side*.08,1.354,-.58),
-                    (side*.086,1.268,-.565),(side*.085,1.238,-.562)],.0024,SHELL)
+            stitch(shoulder([(side*.079,1.405,-.574),(side*.08,1.354,-.58),
+                    (side*.086,1.268,-.565),(side*.085,1.238,-.562)]),.0024,SHELL)
     objects.pop('Stationery',None)
     write(root/'game/watch/oilskin.glb')
 
