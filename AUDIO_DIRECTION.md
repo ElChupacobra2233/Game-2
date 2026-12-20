@@ -80,7 +80,7 @@ godot --headless --path game --script ../tools/audio/test_mix.gd
 
 Kit’s seven handover clips share one synthetic voice. `tools/audio/opening.py` sets pitch, pace and distance by hand while preserving the length of each recorded line. The cup, Vega and Ora instructions use individually recorded phrases. Say “VAY-guh” and keep “one fifty-five point seven” together. Hold the silence after “Oh.” The most audible intake comes just before “The clock.” Rebuild with `python tools/audio/mix.py "$MODELS" --only handover`. The approved Ogg files preserve the selected takes. Resynthesis may change the fine texture of unvoiced consonants.
 
-Cal uses one synthetic timbre in the moving bus, the river and the rescue. Eight selected synthetic masters receive their final filtering and mix in `tools/audio/mix.py`. They are stored as 24 kHz mono WAVs in `$MODELS/selected_sources/audio`. The studio checks their hashes against `$MODELS/selected_sources/SHA256SUMS` and compares the words with the cue sheet. Preserve the selected Ogg files when working without the private masters. A forced mix from the standard synthesizer alone produces alternate performances.
+Cal uses one synthetic timbre in the moving bus, the river and the rescue. The selected synthetic masters receive their final filtering and mix in `tools/audio/mix.py`. They are stored as 24 kHz mono WAVs in `$MODELS/selected_sources/audio`. The studio checks their hashes against `$MODELS/selected_sources/SHA256SUMS` and compares the words with the cue sheet. Preserve the selected Ogg files when working without the private masters. A forced mix from the standard synthesizer alone produces alternate performances.
 
 | Cue | Private master | Direction |
 | --- | --- | --- |
@@ -91,6 +91,11 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. Eight
 | `bus_river_3` | `effort_prechannel.wav` | Give “please” one sustained effort. The release of the T in “can’t” comes from a separate take by the same synthetic Cal. Rush through “get” and lean into the door. `tools/audio/passenger.py` adds the latch and its two surrounding sound beds. |
 | `bus_river_5` | `bins_prechannel.wav` | Find the bins first. Put the weight of the next thought on the tracks. |
 | `bus_river_6` | `light_prechannel.wav` | Turn from the phone to a child. Let the second “light” fall almost to a whisper. |
+| `bus_saved_0` | `mirror_prechannel.wav` | The mirror catches Cal’s eye mid-report. Take a moment to work out where those children would have been. |
+| `bus_saved_1` | `count_prechannel.wav` | Count for dispatch, then count for yourself. Let the last part of “thank you” fall away. Keep the nasal release of the second “nine.” |
+| `medic_blocked_1` | `cut_prechannel.wav` | Lenora closes the radio ID crisply. Let frustration surface on “whole cut” and “mile.” |
+| `medic_blocked_2` | `oxygen_prechannel.wav` | Give the Pine Rest room number time. Tell dispatch what the man needs. Only then think to ask about coming over on foot. |
+| `medic_blocked_4` | `place_prechannel.wav` | Speak Ora’s name clearly. The two readings meet in Lenora’s pause after “gone.” Hear her breath run out as she looks up at the motel. |
 | `c4_ident_danger_0` | `two_lines_prechannel.wav` | Play exactly the same child’s sob twice. A switch separates the two copies. |
 
 ### Priority pickups

@@ -40,6 +40,11 @@ MASTERS = {
     "bus_river_3": ("effort", "Seven to dispatch! Please, I can't get the back door open!"),
     "bus_river_5": ("bins", "I can't see the sign. There's apple bins. That packing place, right by the tracks."),
     "bus_river_6": ("light", "Sweetheart, you keep that chin up. Look up at the light. Look at the light."),
+    "medic_blocked_1": ("cut", "Medic Three. That school bus owns the whole cut. I've had my lights on him for a mile."),
+    "medic_blocked_2": ("oxygen", "Pine Rest, room six. The man's out of oxygen. There's no shoulder. Can you send somebody over on foot?"),
+    "medic_blocked_4": ("place", "Oh, Ora. She says he's gone. I could see the place from here."),
+    "bus_saved_0": ("mirror", "Seven to dispatch. Just saw the bridge go out in my mirror. Right where we would've been."),
+    "bus_saved_1": ("count", "All nine aboard. All nine. I don't know who called it in, but you tell them thank you."),
     "c4_ident_danger_0": ("two_lines", "[A child sobs. The very same sob follows on another line.]"),
 }
 
