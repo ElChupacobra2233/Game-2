@@ -24,6 +24,21 @@
     "source": "9dde47d5c5ac15846d74600f7fb050eaa6f88e6d98e3d076c5100f8281a3c7d8",
     "speaker": "Operator"
   },
+  "booth_0": {
+    "frames": 82080,
+    "source": "b8a0d94a9f21533624ca2e1ec466b2df35ec3d31f6eb7a31f5a364885308fefc",
+    "speaker": ""
+  },
+  "booth_1": {
+    "frames": 95445,
+    "source": "09826b97a4df95721b9388099d617b81026d02d1dcfe5c53b4ed4b34bf161b9c",
+    "speaker": "Cal"
+  },
+  "booth_2": {
+    "frames": 106587,
+    "source": "93d57aa89b059a3c0cc40603227dbd85030771eab5754e2135abea91722ea030",
+    "speaker": "Cal"
+  },
   "bridge_radio_0": {
     "frames": 178435,
     "source": "b48c8c48ca3deab66260e961583a5f0a3da69f8c19bb2b2a57e04727130a75d3",
@@ -179,6 +194,41 @@
     "source": "4c6120640a4d0e29088b5c34df53fe9286ddc71aa91a9238c1ffc16a89ef8bba",
     "speaker": "Vega"
   },
+  "clinic_after_loss_0": {
+    "frames": 136143,
+    "source": "f369bf118a17f67aaf92f219acfe665c46b1136ccaf271de6e5336fe93ebbf2e",
+    "speaker": "Ora"
+  },
+  "clinic_after_loss_1": {
+    "frames": 52193,
+    "source": "f30da9ae7321d7606c10a71c48fc5240dfdedb17240f62e73cf03017414b107f",
+    "speaker": "Ora"
+  },
+  "clinic_call_0": {
+    "frames": 132189,
+    "source": "3766722a5ccb7950799e2bd926b1389b8cc271cd13c3e78c7e12bcdc92ea4a2a",
+    "speaker": "Ora"
+  },
+  "clinic_call_1": {
+    "frames": 137575,
+    "source": "2e5964446aa92a19d866a63a86f33d2fbbc37e7f14aae5ab6b26772bee08bdc9",
+    "speaker": "Ora"
+  },
+  "clinic_confirm_0": {
+    "frames": 56932,
+    "source": "37c3a7c126fb25fcd4862d9ab38687897b32faeace59a48905e80f54207d8cf0",
+    "speaker": "Ora"
+  },
+  "clinic_driver_0": {
+    "frames": 114678,
+    "source": "cc56260109fe67f2a6dbcdde7ccbebbd1e0787fe4d9f710b1f7012ce3d789c18",
+    "speaker": "Cal"
+  },
+  "clinic_run_0": {
+    "frames": 105461,
+    "source": "c8eb173ff05116ae1bddf0362cfc8a5b57f8cd2652bd5d642110679b5d9d3bcf",
+    "speaker": "Ora"
+  },
   "exchange_0": {
     "frames": 91200,
     "source": "90fa2cdf9b532f14d6d04f716bcff7752c97c7c91afa71af6acbe3ffb635e6b0",
@@ -255,8 +305,8 @@
     "speaker": "Kit"
   },
   "handover_3": {
-    "frames": 139651,
-    "source": "db58661b3016b935f765abdd680067f3257a9720f72ae873724677ab12b08131",
+    "frames": 141879,
+    "source": "e1fd7719be3839ef647ab6f3688a577231ee93a4c90f90c4635b961ff5787f6e",
     "speaker": "Kit"
   },
   "handover_4": {
@@ -322,6 +372,26 @@
   "medic_bridge_2": {
     "frames": 72000,
     "source": "2df57702cf1b6337669c8aec90f111832a4673336b65520735feb4c1953b3d5d",
+    "speaker": "Lenora"
+  },
+  "medic_clinic_0": {
+    "frames": 110452,
+    "source": "5329d323e9d7d98436407181c0d9914d7a1cf53d6e3ee4f4e493725499cbec94",
+    "speaker": "Lenora"
+  },
+  "medic_clinic_1": {
+    "frames": 82667,
+    "source": "8719a42aadcae0d1016d9a6b745c87309668489b62ce166fe756e9a4e1e6f34b",
+    "speaker": "Lenora"
+  },
+  "medic_clinic_loss_0": {
+    "frames": 90652,
+    "source": "557fa19064d8da10a695a81873863f83fd94549b4480eeedd78c1e707c089846",
+    "speaker": "Lenora"
+  },
+  "medic_clinic_loss_1": {
+    "frames": 61334,
+    "source": "80bd5ccb4dd294d53d840eb4147535443a5f18a7252a32699efbe29748d8d78d",
     "speaker": "Lenora"
   },
   "medic_confirm_0": {
@@ -397,6 +467,11 @@
   "medic_taken_1": {
     "frames": 97527,
     "source": "69902883c767b3488e00b273a951cb9a71ab1eb915eb7a3c18689a4891fb6f1e",
+    "speaker": "Lenora"
+  },
+  "medic_van_0": {
+    "frames": 117875,
+    "source": "93d4497ee39f0f228daa49673b7e483eddd3f730135428b4b5904e175be004ec",
     "speaker": "Lenora"
   },
   "motel_0": {
@@ -679,6 +754,21 @@
     "source": "21791cf8e0b518a9ebc67580f76d36661391e4196a828fbcdcc2ecfefd595181",
     "speaker": "Vega"
   },
+  "vega_other_0": {
+    "frames": 132441,
+    "source": "84b531fd5363b59f852a15abcb5b8db4e92942961179b16065d3d75d431b091c",
+    "speaker": "Vega"
+  },
+  "vega_pin_0": {
+    "frames": 118824,
+    "source": "c78ea7afee981dea92eb08072c28d57a0dda3b550fede1cb90bde857c36135f9",
+    "speaker": "Vega"
+  },
+  "vega_quarry_0": {
+    "frames": 144069,
+    "source": "747b7cfc920b933617c7d92caea0e97fedf03d57bb7bc1f062f173d9b0723c1c",
+    "speaker": "Vega"
+  },
   "vega_report_0": {
     "frames": 131184,
     "source": "8290a8954110834d7f91d2e9c7d2f90b6e5b728d8c1cdfda793a782c77471486",
@@ -687,6 +777,11 @@
   "vega_report_1": {
     "frames": 84480,
     "source": "8419bac88023cc3b49359d8602b4ff14a29598a7849588ae472167f2036e1c44",
+    "speaker": "Vega"
+  },
+  "vega_ridge_0": {
+    "frames": 114981,
+    "source": "42ab741fe80d2622130da5185812105bf43c0f4d0ea290bf3c4d94fb255463ea",
     "speaker": "Vega"
   },
   "vega_tower_0": {

@@ -59,7 +59,7 @@ def wind():
 def fan():
     t = d.ticks(13.75)
     drift = 1 + d.contour(t, .8, -.011, .011)
-    vane = .55 + .45 * d.wave(t, .18)
+    vane = d.contour(t, .48, .34, .76)  # swing gain follows the physical head in Godot
     x = d.wave(t, 42 * drift) * .37 + d.wave(t, 84 * drift) * .33 + d.wave(t, 120) * .18
     x += d.noise(t, 60, 320) * (.67 + .27 * d.wave(t, 42 * drift)) * (.81 + vane / 3)
     x += d.noise(t, 345, 1170) * .31 * (.63 + vane * .81)
@@ -167,7 +167,7 @@ def tap(t, f=130, decay=.065, texture=.38):
 
 def knock():
     x = d.zero(2.56)
-    for time, strength in [(.08, .94), (.436, .81), (1.03, 1.)]:
+    for time, strength in [(.003, .94), (.359, .81), (.953, 1.)]:
         body = tap(d.ticks(.65), 112, .089) + .31 * tap(d.ticks(.65), 292, .035)
         d.add(x, body, time, strength)
         for delay in [.026, .069, .139]:
@@ -214,7 +214,7 @@ def paper():
     return x
 
 
-def step(wet=False):
+def step(wet=False, lino=False):
     t = d.ticks(.48)
     x = np.zeros_like(t)
     for delay, strength in [(d.random(.012,.032), 1), (d.random(.108,.181), .67)]:
@@ -223,6 +223,14 @@ def step(wet=False):
         sole += d.noise(s, 620, 2470) * np.exp(-s * 15.) * .31
         d.add(x, sole*d.ramp(s,.006,.1), delay, strength)
     x += d.noise(t, 450, 1840) * d.ramp(t,.17,.28) * .15
+    if lino:
+        # A hard corridor return and short rubber squeak over the uneven tile.
+        d.add(x, tap(d.ticks(.23), 178, .061, .46), .023, .59)
+        d.add(x, tap(d.ticks(.12), 455, .027, .72), .137, .39)
+        squeak = d.ticks(.084)
+        f = d.random(588, 971) + 177*d.wave(squeak, 4.41)
+        d.add(x, d.wave(squeak, f)*d.ramp(squeak,.018,.052), .21, d.random(.037,.16))
+        x = d.wet(x, .028, .215)
     if wet:
         x += .62 * d.noise(t, 1170, 3680) * d.ramp(t, .065, .34) * d.contour(t, 35)
         for _ in range(16):
@@ -262,9 +270,32 @@ def dtmf(key):
 
 
 def dial():
-    t = d.ticks(1.16)
-    x = d.wave(t, 350.) + d.wave(t, 440.)
-    return x * d.ramp(t,.022,.15)
+    t = d.ticks(1.)
+    return d.wave(t, 350.) + d.wave(t, 440.)
+
+
+def tick():
+    out = d.zero(.116)
+    d.add(out, tap(d.ticks(.066), 864, .009, .45), .006)
+    d.add(out, tap(d.ticks(.074), 648, .015, .49), .026,.46)
+    return out
+
+
+def breaker():
+    out = d.zero(.827)
+    d.add(out, clack("switch"), .03, .71)
+    d.add(out, tap(d.ticks(.411), 77, .09), .078)
+    d.add(out, tap(d.ticks(.248), 134, .047), .125, .5)
+    d.add(out, clack("click"), .224, .37)
+    return d.wet(out,.041,.14)
+
+
+def reel():
+    t = d.ticks(9.75)
+    x = d.noise(t, 110, 380)*.4 + d.noise(t, 1080, 2680)*.14
+    x += .2*d.wave(t, 152 * d.contour(t, .62, .98, 1.02))
+    x += d.ring(d.impact(len(t), 31, 2.), 613, .0023)*.35
+    return d.seam(x*(.84 + .16*d.wave(t, .862)))
 
 
 def beep():
@@ -327,15 +358,16 @@ def downspout():
     return d.wet(out, .038, .19)
 
 
-LOOPS = {"roof": rain, "pane": pane, "wind": wind, "fan": fan, "hum": hum,
+LOOPS = {"reel": reel, "roof": rain, "pane": pane, "wind": wind, "fan": fan, "hum": hum,
          "transformer": transformer, "line": current, "undertow": overtone}
-EFFECTS = {"red": red, "beige": beige, "knock": knock, "drawer": drawer, "paper": paper,
+EFFECTS = {"tick": tick, "breaker": breaker, "red": red, "beige": beige, "knock": knock, "drawer": drawer, "paper": paper,
            "drip": drip, "creak": creak, "dial": dial, "beep": beep, "static": static,
            "clear": clear, "disconnect": disconnect, "breath": breath, "buzz": buzz,
            "siren": distant_siren, "downspout": downspout}
 EFFECTS.update({k: (lambda k=k: clack(k)) for k in ("switch","pickup","hangup","key","click","locked")})
 EFFECTS.update({f"dial_{i}": (lambda i=i: dtmf(str(i))) for i in range(10)})
 EFFECTS.update({f"step{i}": step for i in range(4)})
+EFFECTS.update({f"lino{i}": (lambda: step(lino=True)) for i in range(4)})
 EFFECTS.update({f"wet_step{i}": (lambda: step(True)) for i in range(3)})
 EFFECTS.update({f"thunder{i}": thunder for i in range(3)})
 
@@ -348,6 +380,6 @@ if __name__ == "__main__":
         if opts.only and key not in opts.only:
             continue
         d.seed(key)
-        audio = d.master(build(), -19 if key in LOOPS else -21, loop=key in LOOPS)
+        audio = d.master(build(), -19 if key in LOOPS else -21, loop=key in LOOPS or key == "dial")
         d.write(d.RES / "field" / f"{key}.ogg", audio)
         print(f"{key:15s} {len(audio)/d.SR:.2f}s  {np.std(audio):.3f}", flush=True)

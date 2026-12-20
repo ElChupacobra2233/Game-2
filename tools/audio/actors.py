@@ -51,6 +51,9 @@ def performance(scene, line):
         text = text.replace("! ", "!\n")
         text = text.replace("Oh God", "Oh, God").replace("Please, ", "Please!\n")
         text = text.replace("Sweetheart, ", "Sweetheart... ")
+    elif scene == "booth":
+        speed = .934
+        text = text.replace("It's Cal. ", "It's Cal... ").replace("Ridge. ", "Ridge... ")
     elif scene == "bus_saved":
         speed = 1.015
         text = text.replace("All nine. ", "All nine... ")

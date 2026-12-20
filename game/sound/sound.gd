@@ -6,6 +6,9 @@ const RED := Vector3(0.49, 0.86, 0.26)
 const BEIGE := Vector3(-0.49, 0.86, 0.26)
 const RADIO := Vector3(0.73, 0.95, -0.17)
 const FAN := Vector3(1.11, 1.06, -0.2)
+const TAPE := Vector3(-0.5, 0.82, -0.14)
+const CLOCK := Vector3(0, 2.42, -1.486)
+const BREAKER := Vector3(3.55, 1.4, 2.64)
 const DOOR := Vector3(0, 1.25, 8)
 const FIELD := "res://sound/field/%s.ogg"
 const LINES := "res://sound/vo/%s.ogg"
@@ -16,6 +19,14 @@ var _tracks: Dictionary = {}
 var _cache: Dictionary = {}
 var _speech := AudioStreamPlayer.new()
 var _ringer: AudioStreamPlayer3D
+var _dialtone := AudioStreamPlayer.new()
+var _reflections := AudioEffectReverb.new()
+var _last_time := -1.0
+var _hall := 0.0
+var _motor := 1.0
+var _swing := 0.0
+var _spooling := 0.0
+var _carrier := 0.0
 var _rng := RandomNumberGenerator.new()
 var _vol_weather := 1.0
 var _duck := 1.0
@@ -46,12 +57,18 @@ func _ready() -> void:
 	var limiter := AudioEffectHardLimiter.new()
 	limiter.ceiling_db = -1.5
 	AudioServer.add_bus_effect(_index("output"), limiter)
-	var room := AudioEffectReverb.new()
-	room.room_size = 0.34
-	room.damping = 0.74
-	room.predelay_msec = 19.0
-	room.wet = 0.105
-	AudioServer.add_bus_effect(_index("room"), room)
+	_reflections.room_size = 0.34
+	_reflections.damping = 0.74
+	_reflections.predelay_msec = 19.0
+	_reflections.wet = 0.105
+	AudioServer.add_bus_effect(_index("room"), _reflections)
+	_dialtone.name = "DialTone"
+	_dialtone.bus = _buses.room
+	_dialtone.stream = _field("dial")
+	_dialtone.volume_linear = 0.24
+	if _dialtone.stream:
+		_dialtone.stream.loop = true
+	add_child(_dialtone)
 	_speech.name = "CloseFeed"
 	_speech.bus = _buses.speech
 	add_child(_speech)
@@ -61,6 +78,7 @@ func _ready() -> void:
 	_loop("wind", "wind", Vector3(-3.5, 2.4, -3.7), 4.5)
 	_loop("transformer", "transformer", Vector3(0.85, 1.75, 6.5), 1.8)
 	_loop("fan", "fan", FAN, 1.05)
+	_loop("reel", "reel", TAPE, 1.24)
 	_loop("hum", "hum", Vector3(0.2, 2.68, 1.55), 1.45)
 	_loop("line", "line")
 	_loop("undertow", "undertow")
@@ -132,7 +150,7 @@ func _loop(id: String, file: String, at := Vector3.INF, reach := 1.0, offset := 
 	player.name = "Bed_" + id
 	player.stream = stream
 	player.volume_db = -80.0
-	if id != "title":
+	if id not in ["title", "reel", "line", "undertow"]:
 		player.play(offset)
 	_tracks[id] = player
 
@@ -140,6 +158,12 @@ func _mix(id: String, gain: float, delta: float) -> void:
 	if _tracks.has(id):
 		var player = _tracks[id]
 		var previous: float = player.volume_linear
+		if gain <= 0.0 and previous < 0.0002:
+			if player.playing:
+				player.stop()
+			return
+		if gain > 0.0 and not player.playing:
+			player.play()
 		if absf(previous - gain) > 0.0001:
 			player.volume_linear = maxf(0.0001, lerpf(previous, gain, 1.0 - exp(-6.0 * delta)))
 
@@ -151,12 +175,39 @@ func _shot(id: String, gain: float, at := Vector3.INF, reach := 1.0, pitch := 1.
 	player.stream = stream
 	player.volume_linear = gain
 	player.pitch_scale = pitch
+	player.set_meta("transient", true)
 	player.finished.connect(player.queue_free)
 	player.play()
 	return player
 
+func _listener() -> Vector3:
+	var camera := get_viewport().get_camera_3d()
+	return camera.global_position if camera else Vector3(0, 1.5, 1.2)
+
+func _reset_events() -> void:
+	# A retry must not carry a knock or a patch of dead air back in time.
+	for player in get_children():
+		if player.has_meta("transient"):
+			player.stop()
+			player.queue_free()
+	_dialtone.stop()
+	_ringer = null
+	_ring = ""
+	_silence = 0.0
+	_spooling = 0.0
+	_carrier = 0.0
+
 func sync(state: Dictionary) -> void:
 	var title: bool = state.get("title", false)
+	var now := float(state.get("time", _last_time))
+	if now < _last_time or title != _in_title:
+		_reset_events()
+	elif _last_time >= 0 and now - _last_time < 0.75:
+		if _power != state.get("power", true):
+			_shot("breaker", 0.59, BREAKER, 2.3)
+		if now >= 960.0 and int(now) != int(_last_time) and _listener().distance_to(CLOCK) < 2.45:
+			_shot("tick", 0.079, CLOCK, 1.12, 1.05 if int(now) % 2 == 0 else 0.95, "weather")
+	_last_time = now
 	if title != _in_title and _tracks.has("title"):
 		_in_title = title
 		if title:
@@ -168,6 +219,8 @@ func sync(state: Dictionary) -> void:
 	_rain = clampf(float(state.get("rain", 0.8)), 0.0, 1.0)
 	_muted = state.get("silent", false)
 	_receiver = state.get("receiver", "")
+	if _receiver != "beige" and _dialtone.playing:
+		_dialtone.stop()
 	var next: String = state.get("ringing", "")
 	if next == _receiver:
 		next = ""
@@ -185,9 +238,19 @@ func voice(id: String) -> float:
 	if not ResourceLoader.exists(path):
 		push_warning("No recorded take for %s" % id)
 		return 0.0
+	if id.begins_with("handover_") or id.begins_with("archive_"):
+		_spooling = 0.42
+		_carrier = 0.0
+	else:
+		_carrier = 0.39
+		_spooling = 0.0
 	_speech.stream = load(path)
 	_speech.play()
-	return _speech.stream.get_length()
+	var duration := _speech.stream.get_length()
+	if id == "self_0" and _receiver == "red":
+		# Waiting before answering must not spoil the three-second gap.
+		_silence = maxf(_silence, duration + 4.6)
+	return duration
 
 func stop_voice() -> void:
 	_speech.stop()
@@ -200,6 +263,8 @@ func _take(id: String, count: int) -> String:
 
 func fx(id: String) -> void:
 	var natural := _rng.randf_range(0.954, 1.045)
+	if id == "hangup" or id.begins_with("dial_"):
+		_dialtone.stop()
 	match id:
 		"silence":
 			_silence = 7.0
@@ -211,7 +276,8 @@ func fx(id: String) -> void:
 		"locked":
 			_shot(id, 0.72, DOOR, 2.4)
 		"step":
-			_shot(_take(id, 4), 0.28, Vector3.INF, 1.0, natural)
+			var surface := "lino" if _listener().z >= 4.0 else "step"
+			_shot(_take(surface, 4), 0.28, Vector3.INF, 1.0, natural)
 		"wet_step":
 			_shot(_take(id, 3), 0.58, Vector3(0.3, 0.04, 4.1), 3.0, natural)
 		"static", "clear":
@@ -232,7 +298,9 @@ func fx(id: String) -> void:
 			_shot(id, 0.47, Vector3.INF, 1.0, natural)
 		"key", "paper", "click":
 			_shot(id, 0.29, Vector3.INF, 1.0, natural)
-		"dial", "beep", "disconnect":
+		"dial":
+			_dialtone.play()
+		"beep", "disconnect":
 			_shot(id, 0.34)
 		_:
 			if id.begins_with("dial_"):
@@ -248,24 +316,37 @@ func _process(delta: float) -> void:
 	if absf(_duck - target) > 0.0001:
 		_duck = lerpf(_duck, target, 1.0 - exp(-delta/duration))
 		_level("weather", _vol_weather * _duck)
-	if _tracks.has("title"):
-		_mix("title", 0.47 if _in_title else 0.0, delta * (1.0 if _in_title else 0.42))
-		if not _in_title and _tracks.title.playing and _tracks.title.volume_linear < 0.0002:
-			_tracks.title.stop()
-	_mix("roof", 0.28 * _rain, delta)
+	var ear := _listener()
+	_hall = lerpf(_hall, smoothstep(3.72, 5.36, ear.z), 1.0 - exp(-5.0 * delta))
+	_reflections.wet = 0.105 + 0.155 * _hall
+	_mix("title", 0.47 if _in_title else 0.0, delta * (1.0 if _in_title else 0.42))
+	_mix("roof", (0.28 - 0.105 * _hall) * _rain, delta)
 	_mix("pane", 0.245 * _rain, delta)
 	_mix("side", 0.23 * _rain, delta)
 	_mix("wind", 0.105 + _rain * 0.19, delta)
 	_mix("transformer", 0.17 if _power else 0.0, delta)
 	_mix("hum", 0.117 if _power and _lights else 0.0, delta)
-	_mix("fan", 0.185 if _power and _fan else 0.0, delta)
-	_mix("line", 0.11 if _receiver != "" else 0.0, delta)
+	# Match the physical desk motor's spin-down time and turning rate.
+	_motor = move_toward(_motor, 1.0 if _power and _fan else 0.0, delta * 0.83)
+	_swing += _motor * delta * 0.604
+	var air := Vector3.BACK.rotated(Vector3.UP, -0.31 + 0.585 * sin(_swing))
+	var toward := maxf(0.0, air.dot((ear - FAN).normalized()))
+	if _tracks.has("fan"):
+		_tracks.fan.pitch_scale = 0.46 + 0.54 * _motor
+	_mix("fan", _motor * (0.128 + 0.112 * pow(toward, 4.0)), delta)
+	if not _speech.playing:
+		_spooling = maxf(0.0, _spooling - delta)
+		_carrier = maxf(0.0, _carrier - delta)
+	_mix("reel", 0.21 if _spooling > 0 else 0.0, delta)
+	_mix("line", 0.11 if _receiver != "" or _carrier > 0 else 0.0, delta)
 	_mix("undertow", minf(_horror, 5) * 0.028, delta)
 	_ring_interval -= delta
 	if _ring != "" and _ring_interval <= 0:
 		var red := _ring == "red"
 		_ringer = _shot(_ring, 0.83, RED if red else BEIGE, 2.75) as AudioStreamPlayer3D
 		_ring_interval = 5.65 if red else 6.0
+	if is_instance_valid(_ringer):
+		_ringer.volume_linear = 0.36 if _speech.playing else 0.83
 	if silent or _speech.playing or _ring != "":
 		return
 	_drip_at -= delta

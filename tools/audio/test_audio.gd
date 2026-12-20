@@ -27,7 +27,7 @@ func run() -> void:
 	var mixer = Mixer.new()
 	root.add_child(mixer)
 	check(AudioServer.bus_count == initial + 4, "Mixer setup failed")
-	check(mixer._tracks.size() == 10, "Missing ambience layers")
+	check(mixer._tracks.size() == 11, "Missing ambience layers")
 	mixer.levels(0.75, 0.5, 1.0)
 	mixer.sync({"title":true})
 	check(mixer._tracks.title.playing, "No menu music")
@@ -42,6 +42,26 @@ func run() -> void:
 	await process_frame
 	check(is_instance_valid(mixer._ringer) and mixer._ringer.position == Mixer.BEIGE, "Beige ringer")
 	mixer.sync({"receiver":"", "ringing":""})
+	mixer.sync({"receiver":"beige"})
+	mixer.fx("dial")
+	check(mixer._dialtone.playing, "Dial tone missing")
+	mixer.fx("dial_2")
+	check(not mixer._dialtone.playing, "Dial tone overlapped DTMF")
+	mixer.sync({"time":1489.0})
+	mixer.fx("silence")
+	mixer.sync({"time":960.0})
+	check(mixer._silence == 0, "Silence carried across retry")
+	mixer.sync({"receiver":"red", "time":2469.0})
+	var warning := mixer.voice("self_0")
+	check(mixer._silence >= warning + 3.0, "Storm resumed before the knock")
+	mixer.stop_voice()
+	mixer.sync({"time":960.0})
+	camera.position = Vector3(0, 1.5, 6.3)
+	mixer.fx("step")
+	check(mixer._variant.has("lino"), "Hall footstep on carpet")
+	mixer._process(.75)
+	check(mixer._hall > .9, "Missing hallway reflections")
+	camera.position = Vector3(0, 1.5, 1.24)
 	var script = JSON.parse_string(FileAccess.get_file_as_string("res://sim/lines.json"))
 	var dialogue = Dialogue.new()
 	dialogue.sound = mixer
@@ -72,7 +92,7 @@ func run() -> void:
 			total += duration
 			count += 1
 	for effect in ["switch", "click", "step", "wet_step", "pickup", "hangup", "paper", "drawer", "locked",
-		"key", "buzz", "static", "beep", "dial", "disconnect", "drip", "downspout", "siren", "creak", "breath", "thunder", "knock"]:
+		"key", "buzz", "static", "beep", "disconnect", "drip", "downspout", "siren", "creak", "breath", "thunder", "knock"]:
 		var n := mixer.get_child_count()
 		mixer.fx(effect)
 		check(mixer.get_child_count() == n + 1, "No emitter " + effect)

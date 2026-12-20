@@ -136,7 +136,25 @@ def intercept():
     return x
 
 
+def payphone():
+    t = d.ticks(3.42)
+    stream = flood(t) * d.ramp(t, .61, 2.6) * .29
+    for start, freq in [(.05, 1530.), (.21, 2270.), (.34, 1264.)]:
+        decay = .16
+        for i in range(5):
+            ring = field.gong(d.ticks(.5), freq * d.random(.976, 1.021), .055)
+            d.add(stream, ring, start, 1.3 * .71 ** i)
+            start += decay
+            decay *= .68
+    d.add(stream, field.clack("pickup"), .78, .61)
+    for i in range(13):
+        d.add(stream, field.drip(), .93 + i**1.42 * .057, d.random(.2, .57))
+    return d.wet(stream, .014, .16)
+
+
 def nonverbal(scene, cue):
+    if scene == "booth" and cue == "water":
+        return payphone()
     if scene == "relay_shock" and cue == "disconnect":
         return snap()
     if scene == "line_dead" and cue == "static":
@@ -182,13 +200,15 @@ def whisper(x):
     return d.norm(d.band(air[:len(x)], 171, 6310))
 
 
-def perform(scene, line, raw):
+def perform(scene, line, raw, recorded=False):
     speaker = line["speaker"]
-    distress = scene == "bus_river" or (scene == "relay_shock" and "!" in line["text"])
+    distress = scene in ("bus_river", "booth") or (scene == "relay_shock" and "!" in line["text"])
     peak = .0024
     active = np.flatnonzero(abs(raw) > peak)
     x = raw[max(0,active[0]-1200):active[-1]+2040]
-    if distress:
+    if recorded:
+        pass
+    elif distress:
         x = wow(x, 1.093 if "!" in line["text"] else 1.041, .061, .018)
     elif scene in ("motel_alarm", "bus_saved", "relay_call"):
         x = wow(x, 1.027, .026, .007)
@@ -199,9 +219,9 @@ def perform(scene, line, raw):
     else:
         x = wow(x, 1., .007, .0016)
     x = d.norm(d.band(x, 81, 8230))
-    if speaker == "You":
+    if not recorded and speaker == "You":
         x = x*.51 + .68*whisper(x)
-    elif speaker == "Operator":
+    elif not recorded and speaker == "Operator":
         x = x*.86 + .34*whisper(x)
     before = .20 if speaker in ("You", "Operator") else .077
     return np.concatenate((d.zero(before), x, d.zero(.17)))
@@ -216,7 +236,7 @@ def channel(scene, line, x):
     tape = scene in ("handover", "archive")
     hall = scene == "behind"
     radio = speaker in ("Tess", "Vega", "Lenora") or scene == "weather"
-    crisis = scene in ("bus_river", "medic_blocked", "relay_shock")
+    crisis = scene in ("bus_river", "medic_blocked", "relay_shock", "booth")
     operator = speaker in ("Operator", "You")
     x = d.wet(x, .016 if not hall else .081, .079 if not hall else .28)
     high = 5670 if tape or hall else (3590 if radio else 3870)
@@ -241,6 +261,10 @@ def channel(scene, line, x):
         if line.get("cue") == "crying":
             x += .167*d.norm(cries(len(t) / d.SR))
         x += .056*d.noise(t, 73, 140) * d.contour(t, 4.)
+    elif scene == "booth":
+        x += flood(t)*.122 + .051*d.noise(t, 73, 140)
+        d.add(x, field.drip(), .921, .39)
+        d.add(x, x.copy(), -.087, -.129)
     elif scene == "relay_shock":
         x += flood(t)*.098 + .105*d.wave(t, 120) + .063*d.wave(t, 240)
     elif scene == "medic_blocked":
@@ -269,7 +293,7 @@ def mix(studio, scene, key, line, performance=None):
     if raw is None:
         x = nonverbal(scene, line["cue"])
     else:
-        x = perform(scene, line, raw)
+        x = perform(scene, line, raw, bool(performance))
     samples = channel(scene, line, x)
     # Keep fast lines on screen long enough to read. The host uses clip duration.
     hold = math.ceil(max(1.72, len(line["text"]) / 18.) * d.SR)

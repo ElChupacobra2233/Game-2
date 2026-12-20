@@ -88,7 +88,7 @@ def render(folder):
     clip("breath",40.57,.32,.1,1.98)
     captions.append((40.56,42.59,"[Wet footsteps. Breathing.]"))
     end = voice("self_0",43.18,.98)
-    clip("knock",end+2.92,1.05,.02)
+    clip("knock",end+2.997,1.05,.02)
     captions.append((end+3,end+5.2,"[Three knocks.]"))
     clip("red",53.22,.73,.0)
     clip("wind",53.33,.17,0.,6.58)
