@@ -1,6 +1,6 @@
 extends SceneTree
-## Drive the production scene through the input queue. Only the save directory and test
-## window size are assigned. Camera movement, walking, decisions and loads use player inputs.
+## Drive the production scene through the input queue. Start with a private save folder,
+## test resolution and flat keypad setting. Walking, decisions and loads use player inputs.
 const Game = preload("res://main.tscn")
 const POINTS := {
 	"crt": Vector3(0,1.08,-0.23), "red": Vector3(.49,.86,.26), "beige": Vector3(-.49,.86,.26),
@@ -221,6 +221,9 @@ func keyboard_menus() -> bool:
 	await capture("settings")
 	await choose("defaults")
 	check(game.prefs.master == .86 and game.prefs.speech == 1,"Defaults via mouse")
+	if game.prefs.get("physical",false):
+		if not await select_action("toggle|physical"): return false
+		if not check(not game.prefs.physical,"Select flat keypad controls after resetting preferences"): return false
 	await choose("back")
 	if not check(game.menu.active=="title","Mouse returns to menu"): return false
 	await choose("help")
@@ -325,7 +328,9 @@ func pad_menus() -> bool:
 	await press(JOY_BUTTON_DPAD_RIGHT)
 	check(game.prefs.caption_size==old_size+1,"D-pad increases captions")
 	await press(JOY_BUTTON_DPAD_LEFT)
-	for id in ["subtitles","invert","guide","flash_reduce","grain","fullscreen","shadows","msaa"]:
+	for row in game.menu.SETTINGS:
+		if row.size()!=2: continue
+		var id: String = row[0]
 		await press(JOY_BUTTON_DPAD_DOWN)
 		if not check(focus()=="toggle|"+id,"Scroll to "+id): break
 		if id in ["subtitles","invert","guide","flash_reduce"]:
@@ -436,7 +441,8 @@ func inspect_map() -> void:
 		check(game.documents.cursor.distance_to(goal)<12,"Map cursor reaches motel")
 		await use()
 	else:
-		var point: Vector2 = game.documents.sheet.global_position + game.documents.sheet.size * Vector2(.64,.38)
+		var paper: Rect2 = game.documents.sheet.get_global_rect()
+		var point: Vector2 = paper.position + paper.size * Vector2(.64,.38)
 		await click(point,MOUSE_BUTTON_WHEEL_UP)
 		check(game.documents.zoom_factor > 1.0,"Scroll wheel zoom")
 		var before: Vector2 = game.documents.sheet.position
@@ -449,7 +455,8 @@ func inspect_map() -> void:
 		await frames()
 		check(game.documents.sheet.position.distance_to(before)>25,"Drag pans map")
 		check(game.items.markers.is_empty(),"Dragging does not pin")
-		await click(game.documents.sheet.global_position+game.documents.sheet.size*Vector2(.64,.38))
+		paper = game.documents.sheet.get_global_rect()
+		await click(paper.position+paper.size*Vector2(.64,.38))
 	check(game.items.markers.size()==1 and game.shift.state.pin=="Pine","Pine Rest pin")
 	await capture("pin")
 	var pan: Vector2 = game.documents.sheet.position
@@ -849,7 +856,14 @@ func run() -> void:
 		push_error("Unable to isolate test saves")
 		quit(1)
 		return
+	# The physical control tests cover the in-world equipment separately. This
+	# route tests the available flat keypad and radio alongside the same station.
+	if not game.record.write("settings",{"physical":false}):
+		push_error("Could not write isolated QA preferences")
+		quit(1)
+		return
 	root.add_child(game)
+	check(not game.prefs.get("physical",true),"Use optional flat controls")
 	game.player.footfall.connect(func(): steps += 1)
 	await frames(6)
 	print("Input QA ", "controller" if pad else "mouse and keyboard", " / ", DisplayServer.get_name()," ",root.size)

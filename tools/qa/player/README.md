@@ -12,7 +12,7 @@ Use a 60 Hz simulation for the scripted stick, mouse, collision and walking timi
 
 ## Coverage
 
-Both paths start at the title with an isolated save directory, press actual menu controls, walk between objects and finish the night twice by retrying the last decision. They send native Godot input events through `Input.parse_input_event`. The script reads the camera, player location and UI focus to steer. It never teleports the player, injects a selected object, emits button signals directly or calls a gameplay action. The shift clock only advances through regular gameplay and the terminal’s standby command.
+Both paths set the optional flat keypad and radio controls in an isolated QA save folder before the scene starts. They open on the title, press actual menu controls, walk between objects and finish the night twice by retrying the last decision. They send native Godot input events through `Input.parse_input_event`. The script reads the camera, player location and UI focus to steer. It never teleports the player, injects a selected object, emits button signals directly or calls a gameplay action. The shift clock only advances through regular gameplay and the terminal’s standby command.
 
 - Keyboard and mouse exercise WASD, desk collisions, aiming, zoom, flashlight, crouch, controls, settings, notes, document drag and keypad entry.
 - Controller exercises both sticks, analog and D-pad navigation, triggers, menu focus, setting toggles, map cursor, document reader, numeric keypad and all incident choices used on the route.
