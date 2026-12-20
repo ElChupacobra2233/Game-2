@@ -250,6 +250,60 @@ func passenger_log(extended:bool) -> void:
     check(game.shift.time<1380. and "packing" in game.shift.options("radio:155.7").vega_bus,
         "time to cross-reference both dispatch routes")
 
+func response_log(extended:bool) -> void:
+    game.begin({},extended)
+    var route = game.shift.get_script().new()
+    F.until(route,960)
+    F.acts(route,["red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"])
+    F.until(route,1320)
+    game.shift.restore(route.dump())
+    game.use("red")
+    wait_for_sentence("medic_blocked_2")
+    check("Room 6" not in str(game.shift.history) and "oxygen" not in game.shift.objective,
+        "no diagnosis from the driver's yellow bumper")
+    check("ON FOOT" in game.shift.screen and "00:12" in game.shift.objective,
+        "six-minute cutoff visible on pickup")
+    game._close()
+    step(1.)
+    check(not game.shift._seen("oxygen_call"),"hanging up on Lenora drops the unheard diagnosis")
+    game.use("crt")
+    game._panel_command("act|replay:medic")
+    game._close()
+    wait_for_sentence("medic_blocked_2")
+    check(game._save("manual"),"save inside room six sentence")
+    game._load_slot("manual",extended)
+    wait_for_sentence("medic_blocked_3")
+    check("Room 6" in game.shift.history.back() and "map" in game.shift.objective,
+        "room number and map on finishing Lenora's replay")
+    game.use("map")
+    check("Fire 2" in game.shift.objective and "fire_run" in game.shift.options("radio:154.3"),
+        "map supports a timely Fire 2 call")
+    game._close()
+    game.dialogue.clear()
+    F.acts(route,["red","hangup","radio:154.3","fire_run"])
+    F.until(route,1890)
+    game.shift.restore(route.dump())
+    game.use("red")
+    wait_for_sentence("relay_shock_1")
+    check(not game.shift._seen("relay_site") and "power" not in game.shift.objective,
+        "Tess has only just connected")
+    wait_for_sentence("relay_shock_3")
+    check(game.shift._seen("relay_site") and not game.shift._seen("relay_feed") and "power" not in game.shift.objective,
+        "the cord does not give away the breaker")
+    check(game._save("manual"),"save inside Tess’s request")
+    game._load_slot("manual",extended)
+    wait_for_sentence("relay_shock_4")
+    check("cut power" in game.shift.objective and "switches" in game.shift.history.back(),
+        "breaker now known from Tess")
+    game._close()
+    F.acts(game.shift,["radio:154.3","relay_guide"])
+    wait_for_sentence("relay_guide_1")
+    check("meter" in game.shift.history.back() and "photo" not in game.shift.objective,
+        "the meter note comes first")
+    game.dialogue.skip()
+    check("photograph" in game.shift.objective and "3 min" in game.shift.history.back(),
+        "skipping a visible approach caption adds it to the log")
+
 func whisper(replay:bool) -> void:
     var point:=source.duplicate(true)
     point.shift=self_call.duplicate(true)
@@ -380,6 +434,8 @@ func run() -> void:
     cup()
     passenger_log(false)
     passenger_log(true)
+    response_log(false)
+    response_log(true)
     print("Acoustic return in host • %d checks • %d failures"%[checked,errors])
     game.quitting=true
     for slot in ["casebook","settings","manual","auto","checkpoint","campaign_auto","campaign_manual","campaign_checkpoint"]:

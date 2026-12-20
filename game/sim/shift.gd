@@ -24,6 +24,18 @@ const BUS_CLUES := {
     "heard:bus_river_4":"double fire siren",
     "heard:bus_river_5":"apple bins by the tracks"
 }
+const OPENING_DETAILS := {
+    "medic_blocked_2":"oxygen_call", "medic_bridge_1":"oxygen_call",
+    "motel_alarm_1":"oxygen_call", "motel_recognizes_1":"oxygen_call",
+    "medic_ridge_1":"foot_route", "medic_taken_1":"foot_route",
+    "medic_explain_0":"foot_route", "motel_hall_1":"foot_route",
+    "relay_shock_1":"relay_site", "relay_call_0":"relay_site",
+    "relay_shock_3":"relay_feed", "relay_call_1":"relay_feed",
+    "relay_dark_0":"relay_feed", "relay_isolated_0":"relay_feed",
+    "relay_advice_0":"relay_feed", "relay_late_0":"relay_feed",
+    "relay_detour_late_0":"relay_feed", "relay_guide_0":"meter_note",
+    "relay_guide_1":"photo_note"
+}
 const SOURCE := "res://sim/lines.json"
 const MAP_POINTS := {
     "Cider": "Cider Bridge", "Quarry": "Quarry Bridge", "Ridge": "Ridge Cut",
@@ -172,7 +184,23 @@ func _seen(id: String) -> bool:
 func listens_for(clip:String) -> bool:
     # Only completed or consciously skipped captions can contribute details
     # to the incident journal. Never advance a contact on a dropped line.
-    return ("heard:"+clip) in BUS_CLUES
+    return ("heard:"+clip) in BUS_CLUES or clip in OPENING_DETAILS
+
+func _detail(clip:String) -> void:
+    var detail:String=OPENING_DETAILS[clip]
+    var incident:="medic" if detail in ["oxygen_call","foot_route"] else "relay"
+    # A later archive replay still has its transcript. Never add a new
+    # request for oxygen or a live relay hazard after the result is in.
+    if not _active(incident) or not state.records.has(incident) or not _mark(detail):
+        return
+    match detail:
+        "oxygen_call": _log("Pine Rest   /   Room 6 needs oxygen")
+        "foot_route": _log("Fire 2   /   oxygen on foot")
+        "relay_site": _log("Fire 2   /   Old Exchange")
+        "relay_feed": _log("Exchange feed switches at 00:27:30")
+        "meter_note": _log("Exchange   /   wire down by the meter")
+        "photo_note": _log("Exchange photo   /   3 min detour")
+    _refresh()
 
 func _mark(id: String) -> bool:
     if _seen(id):
@@ -279,15 +307,8 @@ func _rewrite() -> void:
 func _answer(id: String) -> void:
     if not state.records.has(id):
         return
-    if not state.read.has(id):
-        match id:
-            "medic":
-                if time < BUS + LEAD:
-                    _log("Room 6   /   Fire 2 departs by 00:12")
-                elif _clinic_available():
-                    _log("Room 6   /   clinic van at Pine Rest")
-            "relay":
-                _log("Exchange feed switches at 00:27:30")
+    if id=="medic" and not state.read.has(id) and time<=MEDIC+LEAD-FOOT_TIME:
+        _log("Medic 3   /   6 min on foot. Leave by 00:12.")
     state.read[id] = true
     _clip(state.records[id])
     if id == "self":
@@ -552,24 +573,37 @@ func _objective() -> String:
         if time > MEDIC + LEAD - CLINIC_TIME:
             return "No unit can arrive in time. Check on Ora."
         if ringing == "beige":
-            return "The beige line is ringing. Room 6 needs help."
+            return "Pine Rest is calling. On foot by 00:12."
+        if not _seen("oxygen_call"):
+            if _seen("foot_route"):
+                return "Call Fire 2 on 154.3. On foot by 00:12."
+            return "Replay Medic 3 at the CRT or dial 3103. On foot by 00:12."
         if _bus_safe():
-            return "Find a foot route. Fire 2 must leave by 00:12."
+            if _seen("foot_route") or _seen("medic_map"):
+                return "Fire 2 can carry oxygen. Leave on foot by 00:12."
+            return "Pine Rest needs oxygen. Check the map. On foot by 00:12."
         return "Pine Rest needs oxygen. Call Medic 3."
     if _active("relay") and not _relay_safe():
+        var feed := _seen("relay_feed")
         if state.relay_eta > RELAY + LEAD:
-            return "The detour is late. Cut power by 00:27:30."
+            return "The detour is late. Cut power by 00:27:30." if feed else "The detour is late. Contact Fire 2 on 154.3 now."
         var fastest := DEPUTY_TIME if state.intercept_eta <= 0.0 else CREW_TIME
         if time + fastest > RELAY + LEAD or (state.intercept_eta > 0.0 and state.medic_route == "catwalk"):
+            if not feed:
+                return "No crew in time. Reach Fire 2 on 154.3 before 00:27:30."
             return "No crew can reach Tess in time. Cut power by 00:27:30."
         if state.approach == "none":
-            if not _seen("relay_guide"):
-                return "Get the approach note on 154.3 or cut power."
-            return "Mark the exchange photograph or cut power."
+            if _seen("photo_note"):
+                return "Mark the exchange photograph or cut power." if feed else "Mark an approach on the exchange photograph."
+            if not feed:
+                return "Replay Exchange at the CRT or reach Fire 2 on 154.3."
+            return "Get the approach note on 154.3 or cut power."
         if state.approach == "meter" and time + fastest + DETOUR_TIME > RELAY + LEAD:
-            return "Detour too late. Recheck the photo or cut power."
-        return "Send a unit or cut power by 00:27:30."
+            return "Detour too late. Recheck the photo or cut power." if feed else "Detour too late. Recheck the photo or call 154.3."
+        return "Send a unit or cut power by 00:27:30." if feed else "Send a crew or check with Fire 2 on 154.3."
     if _active("relay") and not state.power and not _relay_arrives():
+        if not _seen("relay_feed"):
+            return "Tower off. Check the exchange recording or contact 154.3."
         return "Keep the breaker off until 00:27:30. Check the CRT."
     if state.changed > 0 and not _seen("compare"):
         return "The tape has changed. Compare it at the CRT."
@@ -600,14 +634,14 @@ func _screen() -> String:
             else:
                 rows.append("%s%s  %s" % [mark, _clock(WHEN[id] + LEAD, true), NAMES[id]])
         rows.append("* TAPE HAS CHANGED" if state.changed > 0 else "RED / INCOMING LOG")
-        if state.rolled_over:
+        if _clinic_available():
+            rows.append("CLINIC   6211 BY 00:16:30")
+        elif _active("medic") and not _medic_safe() and time <= MEDIC+LEAD-FOOT_TIME:
+            rows.append("ON FOOT   6 MIN   BY 00:12")
+        elif state.rolled_over:
             rows.append("VALLEY CALLS  >>>  0009")
         elif not power:
             rows.append("RELAY ON BATTERY")
-        elif _clinic_available():
-            rows.append("CLINIC   6211 BY 00:16:30")
-        elif _active("medic") and not _medic_safe() and time < BUS + LEAD:
-            rows.append("FOOT CREW BY 00:12")
         else:
             rows.append("LOCAL  /  0009")
         # Wait until Cal has reported in and an oxygen route is covered.
@@ -804,7 +838,7 @@ func _call_options() -> Dictionary:
             if _clinic_available():
                 menu["motel_clinic"] = "Admit clinic • lose all dry beds [90 sec]"
             elif _active("medic") and not _medic_safe() and time < BUS + LEAD:
-                menu["motel_hall"] = "Ask about a spare bottle"
+                menu["motel_hall"] = "Ask what Ora has on hand"
             if time < MEDIC and _seen("heard_motel"):
                 menu["motel_patient"] = "Ask about her husband"
             if time < MEDIC or state.medic_result == "saved":
@@ -1048,6 +1082,9 @@ func _dispatch(id: String) -> void:
 func act(id: String) -> void:
     if ending != "":
         return
+    if id.begins_with("heard:") and id.substr(6) in OPENING_DETAILS:
+        _detail(id.substr(6))
+        return
     if id.begins_with("heard:bus_river_"):
         # Accept completed captions, including deliberate line skips. A
         # hang-up clears the queue without revealing the remaining clues.
@@ -1140,6 +1177,8 @@ func act(id: String) -> void:
                 _mark(id)
                 if time >= BUS:
                     _mark(id + "_after")
+                if id=="map" and _active("medic"):
+                    _mark("medic_map")
             "heard:motel_1":
                 if state.contact == "6211" and _seen("motel"):
                     _mark("heard_motel")
@@ -1182,8 +1221,7 @@ func act(id: String) -> void:
                 _check_fire()
             "relay_guide":
                 if options("radio:154.3").has(id):
-                    if _mark(id):
-                        _log("Exchange   /   meter side blocked. Mark the photo.")
+                    _mark(id)
                     _clip(id)
             "relay_advice":
                 if _active("relay"):
