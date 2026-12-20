@@ -176,6 +176,12 @@ func _run() -> void:
 	camera.make_current()
 	await physics_frame
 	_check(rig.find_children("*","CollisionObject3D",true,false).is_empty(),"A collider blocks walking or interaction.")
+	# Commissioning CAM 03 separates the real chair and physical monitor
+	# from the surveillance actor. The troffer still has to reach both.
+	var physical: int=8|32
+	for lamp:Light3D in [room._main,room._spill,room._rear,room._fallback]:
+		_check((lamp.light_cull_mask&physical)==physical,"A fixture stopped lighting the trolley or floor chair.")
+	_check((room._main.light_cull_mask&16)==0,"The troffer reached the isolated return.")
 	_check(rig._casters.size()==5,"Not all five swivel casters mounted.")
 	for spoke in rig._casters:
 		var wheel: AABB=spoke.global_transform*spoke.mesh.get_aabb()

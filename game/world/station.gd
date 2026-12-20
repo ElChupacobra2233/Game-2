@@ -550,7 +550,9 @@ func _ceiling() -> void:
 	_main.position = Vector3(.56,2.63,.75)
 	_main.rotation.x = -PI / 2.
 	_main.light_color = Color("f5e2cb")
-	_main.light_cull_mask = 3
+	# Keep the trolley and the room chair lit after the monitor separates
+	# them from the return feed. The actor has a dedicated light rig.
+	_main.light_cull_mask = 3 | 8 | 32
 	_main.light_energy = .42
 	_main.spot_angle = 63.
 	_main.spot_angle_attenuation = .57
