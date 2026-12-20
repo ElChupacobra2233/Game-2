@@ -15,8 +15,10 @@ Use a 60 Hz simulation for the scripted stick, mouse, collision and walking timi
 Both paths start at the title with an isolated save directory, press actual menu controls, walk between objects and finish the night twice by retrying the last decision. They send native Godot input events through `Input.parse_input_event`. The script reads the camera, player location and UI focus to steer. It never teleports the player, injects a selected object, emits button signals directly or calls a gameplay action. The shift clock only advances through regular gameplay and the terminal’s standby command.
 
 - Keyboard and mouse exercise WASD, desk collisions, aiming, zoom, flashlight, crouch, controls, settings, notes, document drag and keypad entry.
-- Controller exercises both sticks, D-pad navigation, triggers, menu focus, setting toggles, map cursor, document reader, numeric keypad and all incident choices used on the route.
+- Controller exercises both sticks, analog and D-pad navigation, triggers, menu focus, setting toggles, map cursor, document reader, numeric keypad and all incident choices used on the route.
 - Shared checks include the locked entrance, windows, filing cabinet, physical report and photo, lights, switchgear, map markers, accessible transcripts, CCTV, handover, radio, time changes, conversations, original and revised recordings, active call and partial number restoration, retry, final warning, both door decisions and a return to title.
+
+Camera and recovery checks repeat turns across the ±π boundary, resume from pause, restore a scrolled transcript and peephole, and test Continue after canceling a request to overwrite the shift.
 
 The scripted route knows puzzle solutions, skips most speech and uses the terminal to wait. It measures reachability and input behavior. It cannot establish human comprehension, emotional impact, duration of a first playthrough, device pairing, voice quality or real-time rendering performance.
 

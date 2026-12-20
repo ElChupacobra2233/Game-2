@@ -304,6 +304,13 @@ func keyboard_basics() -> void:
 func pad_menus() -> bool:
 	print("Controller menu focus")
 	check(focus()=="new","Default title command")
+	axis(JOY_AXIS_LEFT_Y,1)
+	await frames(5)
+	axis(JOY_AXIS_LEFT_Y,0)
+	await frames(5)
+	check(focus()=="settings","Left stick navigates title")
+	await press(JOY_BUTTON_DPAD_UP)
+	check(focus()=="new","D-pad returns from stick navigation")
 	await press(JOY_BUTTON_DPAD_DOWN)
 	if not await activate("settings"): return false
 	if not check(game.menu.active=="settings","Controller accepted settings"): return false
@@ -352,6 +359,9 @@ func pad_menus() -> bool:
 	await frames(25)
 	await press(JOY_BUTTON_BACK)
 	check(game.modal=="notes","View opens log")
+	await press(JOY_BUTTON_START)
+	await press(JOY_BUTTON_START)
+	check(focus()=="close","Restore log focus after pause")
 	await press(JOY_BUTTON_BACK)
 	check(game.modal=="","View closes log")
 	await press(JOY_BUTTON_START)
@@ -381,6 +391,13 @@ func inspect_transcript() -> void:
 	if await select_action("pin|Quarry"):
 		check(game.items.markers.size()==1 and game.shift.state.pin=="Quarry","Pin Quarry via transcript")
 		await capture("transcript")
+		var scroll: int = game.documents.reader.scroll_vertical
+		await quicksave()
+		check(focus() in ["read","pin|Quarry"],"Return focus to transcript after save")
+		await dismiss()
+		await load_manual()
+		check(game.documents.reading and game.documents.reader.visible and game.shift.state.pin=="Quarry","Restore readable map and marker")
+		check(game.documents.reader.scroll_vertical==scroll,"Restore scroll position")
 		await select_action("pin|Quarry")
 		check(game.items.markers.is_empty(),"Lift transcript pin")
 	for _i in 4:
@@ -478,13 +495,23 @@ func tour() -> void:
 		check(game.modal=="peephole" and game.player.cinematic,"Look through peephole")
 		await frames(35)
 		await capture("peephole")
+		var expected: Vector3 = game.player.camera.global_position
+		await quicksave()
+		await dismiss()
+		await load_manual()
+		await frames(15)
+		check(game.modal=="peephole" and game.player.cinematic and expected.distance_to(game.player.camera.global_position)<.1,"Restore door lens")
 		await use()
 		check(game.modal=="" and not game.player.cinematic,"Exit peephole")
-	var prior: float = game.player.rotation.y
-	if pad: await press(JOY_BUTTON_RIGHT_STICK)
-	else: await tap(KEY_R)
-	await frames(30)
-	check(absf(wrapf(game.player.rotation.y-prior-PI,-PI,PI)) < .05 and not game.player.turning,"Turn around in hall")
+	# Start with a positive yaw. A turn aimed beyond PI can otherwise spin
+	# indefinitely on cameras that normalize yaw after every physics tick.
+	await glance(Vector3(-1,0,0))
+	for n in 4:
+		var prior: float = game.player.rotation.y
+		if pad: await press(JOY_BUTTON_RIGHT_STICK)
+		else: await tap(KEY_R)
+		await frames(30)
+		check(absf(wrapf(game.player.rotation.y-prior-PI,-PI,PI)) < .05 and not game.player.turning,"Repeated quick turn "+str(n+1))
 	await walk(0,1.28)
 	await walk(-2.57,1.24)
 	if await interact("window"):
@@ -633,6 +660,26 @@ func partial_dial() -> void:
 	await use()
 	check(game.items.receiver=="","Hang up red line with use")
 	if game.items.receiver!="": await dismiss()
+
+func continue_shift() -> void:
+	if not await interact("radio"): return
+	await select_action("tune|150.9")
+	await quicksave()
+	await dismiss()
+	await load_manual()
+	check(game.modal=="radio" and game.items.frequency=="150.9" and focus()=="tune|150.9","Restore auxiliary radio and selected control")
+	await dismiss()
+	if not await interact("directory"): return
+	if pad: await press(JOY_BUTTON_START)
+	else: await tap(KEY_P)
+	await select_action("title")
+	check(game.mode=="title" and focus()=="continue","Continue focused after ending shift")
+	await select_action("new")
+	check(game.menu.active=="confirm","Warn before replacing an existing shift")
+	await dismiss()
+	await select_action("continue")
+	check(game.modal=="directory" and game.mode=="play","Automatic restore to directory")
+	await dismiss()
 
 func prepare_shift() -> bool:
 	print("Shift handover and equipment")
@@ -806,6 +853,7 @@ func run() -> void:
 	if ready:
 		await partial_dial()
 		await tour()
+		await continue_shift()
 		if await prepare_shift() and await trace_incident():
 			complete = await rescue()
 	check(complete,"Complete shift and return to title")
