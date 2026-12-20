@@ -13,6 +13,9 @@ const LOG_ORIGIN:=Vector3(.012,.7602,.142)
 const LOG_TURN:=.225
 const DEFAULT_BUS:=Vector2(.327,.5)
 const HEADING:=.149
+# The hand pivots around the nib. Its local distances are in model metres.
+const GRIP_SCALE:=1.174
+const GRIP_YAW:=-.187
 const BUS_LIMITS:=Rect2(.075,.094,.815,.807)
 const SEGMENTS:=74
 const NO_MARK:=Vector2(-10.,-10.)
@@ -390,7 +393,7 @@ func grip(tip:Vector3,down:bool) -> Vector2:
 	# Probe the low edges of the bent fingers and heel of the hand. Keep
 	# the pencil pivot fixed, even as the little finger crosses a crease.
 	# Point spacing is approximately one paper cell, in metres.
-	var yaw:=clampf((-.324-tip.x)*.95,-.22,.245)
+	var yaw:=clampf((-.324-tip.x)*.95,-.22,.245)+GRIP_YAW
 	var east:=Vector3.RIGHT.rotated(Vector3.UP,yaw)
 	var south:=east.cross(Vector3.UP)
 	var hand_y:=tip.y+(.0 if down else .0115)
@@ -407,20 +410,22 @@ func grip(tip:Vector3,down:bool) -> Vector2:
 	# The curled pad beside the nib can pass over the hood before the
 	# knuckles do. Check its own footprint when the miniature is close.
 	if absf(nib.x)<.09 and absf(nib.z)<.066:
-		for x in [.020,.028]:
+		for k in [.020,.028]:
+			var x:float=k*GRIP_SCALE
 			for z in [.0,.009,.018,.027]:
-				var local:Vector3=miniature*(tip+east*x+south*z)
+				var local:Vector3=miniature*(tip+east*x+south*(z*GRIP_SCALE))
 				if absf(local.x)>.043 or absf(local.z)>.016: continue
 				var roof:=.027 if local.x<.027 else .019
 				var gap:=bus.to_global(Vector3(local.x,roof,local.z)).y-hand_y-.004
 				if gap<=.0: continue
 				slope=maxf(slope,(gap+.00145)/x)
 				lift=maxf(lift,gap+.002-.366*x)
-	for x in [.038,.046,.054,.062,.071,.081,.093,.107,.123,.14,.158]:
-		var first:int=-2 if x<.04 else -4
-		var last:int=5 if x<.075 else 9
+	for k in [.038,.046,.054,.062,.071,.081,.093,.107,.123,.14,.158]:
+		var x:float=k*GRIP_SCALE
+		var first:int=-2 if k<.04 else -4
+		var last:int=5 if k<.075 else 9
 		for j in range(first,last):
-			var z:=j*.009
+			var z:=j*.009*GRIP_SCALE
 			var at:Vector3=tip+east*x+south*z
 			var height:=base
 			var p:=relief*at
