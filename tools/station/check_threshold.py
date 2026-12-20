@@ -55,6 +55,32 @@ def verify(folder):
     assert mean(press, cage, .028) > mean(outage, cage, .028) + 22, 'Cage did not lose power'
     assert mean(residue, head, .038) > .92 * mean(clean, head, .038), 'Visitor did not withdraw'
     assert mean(residue, palm, .018) > .77 * mean(clean, palm, .018), 'Palm stayed in the glass'
+    # The low light leaks through a damaged sweep, with black rubber
+    # between bright gaps. A solid self-lit line reads as a floating door.
+    with Image.open(folder / 'knock.png') as source:
+        door = np.asarray(source.convert("RGB"), dtype='float32')
+    half_height = round(h / 310)
+    peaks = []
+    for x in np.linspace(-.431, .431, 181):
+        u, v = project(x, .034, 7.94)
+        peaks.append(door[v-half_height:v+half_height+1, u, 2].max())
+    lo, hi = np.quantile(peaks, [.1, .89])
+    assert hi - lo > 63, 'The broken sweep is absent or a solid stripe'
+
+    # The broad floor reflection belongs to the pane. Both warm walls
+    # should remain discernible on either side of the inward tracks.
+    def blue(x0):
+        samples = []
+        for z in np.linspace(6.48, 7.55, 28):
+            for x in np.linspace(x0-.103, x0+.103, 18):
+                u, v = project(x, .0, z)
+                samples.append(door[v, u, 2] - door[v, u, 0])
+        return np.median(samples)
+
+    center = blue(.0)
+    assert center > max(blue(-.43), blue(.43)) + 12, 'Cold light lost its path between the marks'
+    print(f'{w}x{h} sweep blue levels {lo:.0f}–{hi:.0f}, reflected blue excess {center:.0f}')
+
     # An approaching player sees four raised fingers above the palm. Sample
     # several levels, allowing for wire, imperfect antialiasing and rain.
     for mode, image in (('mains', press), ('battery', outage)):

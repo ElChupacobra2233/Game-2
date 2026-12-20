@@ -26,6 +26,7 @@ func _sample(seconds:float, campaign:bool) -> Vector4:
 	_check(state==copy,"The door altered shift state.")
 	_check(room.threshold.pane.get_shader_parameter("contact")==room.threshold.contact,"Pane and pressure disagree.")
 	_check(is_equal_approx(room.threshold.lino.get_shader_parameter("presence"),room.threshold.contact.x),"Reflection out of step.")
+	_check(room.threshold.gasket.get_shader_parameter("storm")==room.threshold.storm,"Rain at sill diverged from glass.")
 	return room.threshold.contact
 
 func _phases(campaign:bool)->void:
@@ -55,10 +56,12 @@ func _weather() -> void:
 	var receded:float=threshold.sill.light_energy
 	_check(is_zero_approx(threshold.storm.w) and not room._sconce_halo.visible,"Dead cage remained lit.")
 	_check(threshold.storm.z<.06 and q.y>.95,"Reduced flashes hid the clue or allowed a full flash.")
+	_check(not threshold.brass.get_shader_parameter("caged"),"Dead lantern appeared in the brass.")
 	for coat in [room._coat,threshold.spray]:
 		_check(coat.get_shader_parameter("lit")==false,"A coat reflected an unpowered cage.")
 	room.sync({"threshold_age":3.01,"power":true,"rain":.79,"flood":1.,"lightning":1.})
 	_check(threshold.storm.z==1. and threshold.storm.w==1.,"Weather was not restored.")
+	_check(threshold.brass.get_shader_parameter("caged"),"Repaired lamp missing from the brass.")
 	for coat in [room._coat,threshold.spray]:
 		_check(coat.get_shader_parameter("lit")==true,"Repaired light missing from cloakroom.")
 	_check(threshold.storm.y==1. and threshold.sill.light_energy>receded,"Spill ignored rising water.")
@@ -90,6 +93,17 @@ func _lock()->void:
 		room.sync({"bolt_turn":angle})
 		room._process(.018)
 		_check(is_equal_approx(room._bolt.rotation.z,angle),"Ending shot lost the sampled angle.")
+
+func _clearance()->void:
+	var boxes: Array[AABB] = []
+	for key in ["FireCylinder","FormsShelf"]:
+		var group:Node3D=room.get_node(key)
+		var shape:CollisionShape3D=group.find_children("*","CollisionShape3D",true,false)[0]
+		var extent:Vector3=shape.shape.size
+		var box:AABB=shape.global_transform*AABB(-extent*.5,extent)
+		_check(box.end.x<-.54 and box.position.z>4.09,"Equipment entered the doorway or centre aisle.")
+		boxes.append(box)
+	_check(boxes[1].position.z-boxes[0].end.z>.13,"Hose intrudes into the filing shelf.")
 
 func _walk(campaign:bool) -> void:
 	room.sync({"campaign":campaign,"threshold_age":3.4,"horror":5,"context":{"coat":{"stage":"blank"}}})
@@ -133,6 +147,7 @@ func _run()->void:
 	await physics_frame
 	_weather()
 	_lock()
+	_clearance()
 	for campaign in [false,true]:
 		if campaign and not ResourceLoader.exists("res://campaign/campaign.gd"): continue
 		_phases(campaign)

@@ -91,9 +91,15 @@ def surface():
     corrosion=fog(rng,shape,17)+.54*grain+.36*sand
     border=np.minimum.reduce([u,1-u,v*2.,(1-v)*2.])
     frame=np.maximum(abs(u-.5)-.388,abs(v-.266)*2.08-.407)
+    # Finger grease settles below the escutcheon and across the
+    # inner stile. The shoulder of the kick plate collects a dark line.
+    thumb=np.exp(-((u-.112)/.063)**2-((v-.545)/.053)**2)
+    latch=np.maximum(abs(u-.15)-.138,abs(v-.456)*2.08-.041)
+    foot=np.maximum(abs(u-.5)-.465,abs(v-.932)*2.08-.104)
     dust=np.exp(-abs(frame)*38.)+np.exp(-border*36.)
-    stress=.71*dust+.3*fade(.60,.92,v)+.18*coarse+.1*grain+.068*fade_run
-    chips=fade(.902,1.49,stress+.273*corrosion)
+    dust+=.55*np.exp(-abs(latch)*65.)+.64*np.exp(-abs(foot)*77.)+.45*thumb
+    stress=.672*dust+.331*fade(.60,.92,v)+.093*coarse+.126*grain+.068*fade_run
+    chips=fade(.805,1.147,stress+.177*corrosion+.12*sand)
     runs=np.exp(-((v-.474)*7.6)**2)*np.maximum(fade_run,0.)*fade(.08,.29,np.abs(u-.5))
     bruises=np.zeros(shape,dtype='float32')
     for a,b,rx,ry in [(.128,.495,.126,.093),(.842,.454,.109,.116),(.553,.737,.196,.134),(.195,.832,.144,.138),(.76,.793,.125,.048)]:
@@ -108,13 +114,17 @@ def surface():
         length=rng.exponential(6.)
         d.line(((x,y),(x+rng.normal(0,length),y+rng.normal(3,5))),fill=int(rng.integers(16,131)))
     scrape=np.asarray(scratch,dtype='float32')/255.
-    color=1.-.029*runs+.135*coarse+.089*grain+.083*sand-.017*fade_run+.183*bruises-.39*dust
-    iron=.355+.074*corrosion+.178*scrape
+    # Subdued olive alkyd rolled on in narrow vertical runs. The old
+    # paint loses colour as the glaze is rubbed smooth, leaving smaller
+    # patches of orange primer where the enamel has flaked to metal.
+    color=1.-.038*runs+.062*coarse+.047*grain+.066*sand-.022*fade_run
+    color+=.066*bruises-.306*dust-.052*thumb
+    iron=.382+.084*corrosion+.178*scrape
     warmth=fade(-1.16,1.34,corrosion)
-    red=.294*color*(1.-chips)+iron*chips*(.56+.28*warmth)+.36*scrape
-    green=.337*color*(1.-chips)+iron*chips*(.49+.014*warmth)+.31*scrape
-    blue=.286*color*(1.-chips)+iron*chips*(.45-.132*warmth)+.28*scrape
-    rough=.55+.12*grain+.08*sand-.172*bruises-.045*runs+.138*chips-.15*scrape
+    red=.314*color*(1.-chips)+iron*chips*(.69+.24*warmth)+.38*scrape
+    green=.327*color*(1.-chips)+iron*chips*(.51+.018*warmth)+.35*scrape
+    blue=.263*color*(1.-chips)+iron*chips*(.43-.082*warmth)+.29*scrape
+    rough=.558+.066*grain+.052*sand-.108*bruises-.099*thumb-.038*runs+.155*chips-.243*scrape
     pack('door_enamel',red,green,blue,rough)
 
 
@@ -132,10 +142,10 @@ def brass():
     dark=fade(.442,1.68,tarnish+.26*pits)
     green=fade(1.124,2.176,tarnish+.28*pits)
     tooth=fade(1.71,2.68,pits)
-    surface=.356+.02*striae+.046*tarnish-.087*dark+.023*pits-.102*tooth
-    roughness=.408+.207*dark+.044*pits+.045*striae
-    pack('threshold_brass',surface*1.68-.159*green,surface*1.305+.019*green,
-        surface*.792+.045*green,roughness)
+    surface=.399+.017*striae+.038*tarnish-.082*dark+.019*pits-.113*tooth
+    roughness=.316+.219*dark+.043*pits+.039*striae
+    pack('threshold_brass',surface*1.54-.153*green,surface*1.354+.019*green,
+        surface*.987+.045*green,roughness)
 
 
 def endcap():
@@ -207,12 +217,21 @@ def seepage():
     grit=fog(rng,shape,9)
     fine=fog(rng,shape,2)
     grains=fog(rng,shape,1)
-    level=.125*coarse+.098*mid+.044*grit+.038*fine+.031*grains
-    level+=.215+.31*fade(4.24,7.71,z)
-    level+=.21*np.exp(-((x-.044*np.sin(z*3.1))/.305)**2)
-    level+=.246*np.exp(-((x+.62)/.214)**2-((z-5.637)/.372)**2)
-    channel=np.minimum(abs(np.mod(x,.3048)-.1524),abs(np.mod(z,.3048)-.1524))
-    level+=.12*np.exp(-(channel/.0045)**2)
+    # Water entering under the rubber lip follows the worn grout
+    # edges. Each channel coincides with one 12-inch vinyl tile in
+    # vestibule.py. The floor falls slightly towards the cable run.
+    across=np.abs(np.mod(x+.1524,.3048)-.1524)
+    along=np.abs(np.mod(z+.1524,.3048)-.1524)
+    channel=np.minimum(across,along)
+    line=np.exp(-(channel/.0045)**2)
+    level=.083*coarse+.078*mid+.033*grit+.022*fine+.015*grains
+    level+=.179+.327*fade(4.24,7.71,z)
+    center=.047*np.sin(z*3.1)+.027*np.sin(z*7.1)
+    level+=.27*np.exp(-((x-center)/.309)**2)
+    level+=.234*np.exp(-((x+.62)/.214)**2-((z-5.637)/.372)**2)
+    level+=.109*np.exp(-((x-.42)/.151)**2-((z-5.339)/.573)**2)
+    level+=.117*line+.037*np.exp(-(channel/.022)**2)
+    level+=.143*fade(7.512,7.861,z)
     # Islands of splashed water and small, low rings from the wet garment.
     drops=Image.new('L',(shape[1],shape[0]))
     d=ImageDraw.Draw(drops)
@@ -221,7 +240,12 @@ def seepage():
         r=min(9.,.84+rng.exponential(.96))
         d.ellipse((x0-r,z0-r*.86,x0+r,z0+r*.86),fill=int(rng.integers(119,256)))
     beads=gaussian_filter(np.asarray(drops,dtype='float32')/255.,.63)
-    height=.064*mid+.035*grit+.018*fine+.007*grains+.071*beads+.26*gaussian_filter(fade(.53,.637,level),3.)
+    # Smooth centres carry the skylight, scattered point highlights
+    # survive at the broken edges where the wax is already drying.
+    rim=gaussian_filter(fade(.465,.584,level),2.33)
+    apron=fade(7.09,7.785,z)
+    surface=.033*mid+.021*grit+.011*fine+.004*grains+.095*beads
+    height=surface*(.783-.21*apron)+.235*rim-.081*line
     dz,dx=np.gradient(height)
     pack('seepage',.5+dx*4.7,.5+dz*5.1,level,beads)
 

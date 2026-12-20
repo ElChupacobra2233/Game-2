@@ -20,12 +20,15 @@ void fragment() {
 	vec3 mirrored = reflect(-to_eye,vec3(0.,1.,0.));
 	float raking = pow(1.-max(0.,to_eye.y),2.);
 	vec3 sconce = normalize(vec3(.632,1.863,7.075)-floor_position);
-	float reflection = on_mains ? pow(max(dot(mirrored,sconce),0.),8.) : 0.;
+	float reflection = on_mains ? pow(max(dot(mirrored,sconce),0.),18.) : 0.;
+	vec3 entry = normalize(vec3(.0,1.6,7.96)-floor_position);
+	float rake = pow(max(dot(mirrored,entry),0.),4.);
+	float broken = .31+.69*smoothstep(.2,.78,mark.r+mark.b*.37);
 	vec3 cool = mix(vec3(.212,.284,.343),vec3(.211,.244,.25),carpet);
-	vec3 sheen = cool*(.67+.78*raking)+vec3(.247,.089,.028)*reflection;
+	vec3 sheen = cool*(.316+.677*raking+.412*rake)+vec3(.276,.076,.021)*reflection;
 	ALBEDO = vec3(.017,.012,.01);
 	ROUGHNESS = mix(.39,.21,level*water);
 	SPECULAR = .39;
-	EMISSION = sheen*(rim*2.1+water*(.025+.081*raking));
-	ALPHA = clamp((1.035*tread+.39*water+.59*rim)*level,0.,.964);
+	EMISSION = sheen*(rim*broken*1.78+water*(.021+.054*raking));
+	ALPHA = clamp((1.14*tread+.397*water+.599*rim)*level,0.,.981);
 }

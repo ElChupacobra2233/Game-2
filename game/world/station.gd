@@ -259,7 +259,7 @@ func _illumination(fraction: float) -> void:
 	_map_light.light_energy = .36 if on else 0.
 	_bounce.light_energy = .279 if on else .051
 	_rear.light_energy = .46 if on else 0.
-	_sconce.light_energy = .432 if _line else 0.
+	_sconce.light_energy = .368 if _line else 0.
 	_warmer.light_energy = .079 if _line else 0.
 	breakroom.power(_line)
 	_fallback.light_energy = .46 if not on else 0.
@@ -576,9 +576,9 @@ func _ceiling() -> void:
 	_map_light = _bulb(self,Vector3(3.17,2.25,.46),"ffda95",.36,2.21)
 	_bounce = _bulb(self,Vector3(2.33,1.94,2.24),"ffba7a",.245,2.58)
 	_rear = _bulb(self,Vector3(-1.72,2.37,2.46),"c3ddd9",.46,3.97)
-	_sconce = _bulb(self,threshold.LIGHT,"ff642e",.433,3.11)
+	_sconce = _bulb(self,threshold.LIGHT,"ff502e",.368,3.11)
 	_sconce.omni_attenuation=.92
-	_sconce.light_specular=.87
+	_sconce.light_specular=.724
 	_fallback = _bulb(self,Vector3(2.99,2.21,2.44),"ff5634",.46,3.5)
 	_emergency = _bulb(self,Vector3(.018,2.31,3.437),"ff472e",.28,2.98)
 	_card(self,Vector3(2.77,H-.023,-.27),Vector2(.56,.50),"vent").rotation.x = PI*.5
@@ -904,7 +904,7 @@ func _breakers() -> void:
 
 func _entry() -> void:
 	threshold.build(self)
-	# Locked telephone service closet and the emergency extinguisher.
+	# Locked telephone service closet.
 	var closet := _at(self,Vector3(.89,0,5.63),-90.,true)
 	_sealed = closet
 	_b(closet,Vector3(0,1.077,-.033),Vector3(.953,2.155,.055),"iron")
@@ -927,21 +927,6 @@ func _entry() -> void:
 	_c(closet,Vector3(-.347,1.014,.127),.041,.069,"steel",true)
 	_ball(closet,Vector3(-.347,1.014,.17),Vector3(.076,.076,.085),"brass")
 	_partition = _hit(closet,Vector3(0,1.079,.04),Vector3(.952,2.158,.156))
-	var bottle := _at(self,Vector3(-.89,.37,4.658),90.)
-	_b(bottle,Vector3(0,.368,.073),Vector3(.162,.361,.077),"iron")
-	_c(bottle,Vector3(0,.298,.144),.085,.455,"red")
-	_ball(bottle,Vector3(0,.52,.144),Vector3(.166,.122,.166),"red")
-	_c(bottle,Vector3(0,.585,.144),.022,.079,"brass")
-	_c(bottle,Vector3(0,.302,.144),.086,.172,"ivory")
-	_c(bottle,Vector3(0,.351,.144),.087,.028,"wine")
-	_card(bottle,Vector3(0,.297,.233),Vector2(.091,.133),"abc")
-	_c(bottle,Vector3(0,.569,.208),.032,.023,"brass",true)
-	_c(bottle,Vector3(0,.569,.222),.028,.011,"ivory",true)
-	_b(bottle,Vector3(.005,.575,.231),Vector3(.003,.021,.004),"wine").rotation.z=-.61
-	_b(bottle,Vector3(.057,.626,.144),Vector3(.157,.024,.054),"iron").rotation.z=-.125
-	_b(bottle,Vector3(-.128,.416,.144),Vector3(.038,.363,.038),"seal").rotation.z=-.176
-	_b(bottle,Vector3(-.069,.6,.144),Vector3(.139,.033,.034),"seal")
-	_hit(bottle,Vector3(0,.397,.132),Vector3(.326,.649,.231))
 
 func _slicker() -> void:
 	# A wet county shell hangs in the blind spot opposite the line room.
@@ -1151,9 +1136,9 @@ func _trail() -> void:
 	for i in 12:
 		var side := 1 if i%2==0 else 0
 		var weight := side*2.-1.
-		var x := .089*weight+.027*sin(i*2.13)
-		var z := 7.477-i*.492+.022*sin(i*.734)
-		var turn := Basis(Vector3.UP,-weight*.099+.073*sin(i*1.68))
+		var x := (.102+.021*sin(i*.847))*weight+.032*sin(i*1.339+.091)
+		var z := 7.477-i*.492+.03*sin(i*.847)+.012*sin(i*2.73)
+		var turn := Basis(Vector3.UP,-weight*.119+.122*sin(i*1.31+.679))
 		var tile := Vector2(side,(i>>1)%2)
 		for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
 			var local := Vector3((uv.x-.5)*.163,0.,(uv.y-.5)*.339)

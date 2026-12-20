@@ -11,44 +11,59 @@ void fragment() {
 	vec3 n=normalize(room_normal);
 	vec4 floor_tile=finish_sample(n,room_position*density);
 	vec3 to_eye=normalize(CAMERA_POSITION_WORLD-room_position);
-	float flood=storm.y;
 	float ao=room_occlusion(n);
 	vec2 st=(room_position.xz-vec2(-.89,4.))/vec2(1.78,4.);
 	vec4 map=texture(pools,st,-.39);
-	float depth=.205*storm.x+.485*flood;
-	float seam=map.b-depth*.073+.15*smoothstep(6.6,7.59,room_position.z);
+	float depth=.211*storm.x+.484*storm.y;
+	float seam=map.b-depth*.073+.057*smoothstep(6.6,7.59,room_position.z);
 	float coat=exp(-length((room_position.xz-vec2(-.724,5.66))*vec2(4.9,2.52)));
-	float water=smoothstep(.951-depth,.981-depth,seam+coat*.33);
-	water=max(water,smoothstep(.087,.577,map.a));
-	float coat_sheen=.64*coat;
-	float gloss=mix(floor_tile.a,.185,water*.94);
-	vec2 slope=map.rg-.5;
-	vec3 rippled=normalize(vec3(slope.x*.79,1.,slope.y*.93));
-	vec3 reflected=reflect(-to_eye,rippled);
-	// Project the actual pane outline into the wet layer. At grazing
-	// angles each irregular patch carries a different part of the sky.
-	vec3 hit=room_position+reflected*((7.957-room_position.z)/max(.01,reflected.z));
+	float water=smoothstep(.945-depth,1.026-depth,seam+coat*.31);
+	water=max(water,smoothstep(.104,.685,map.a));
+	// There is no perfect mirror on this floor. Narrow channels in the
+	// grout interrupt the image and draw it into the wax on either side.
+	float gloss=mix(floor_tile.a,.214,water*.91);
+	vec2 slope=map.rg-vec2(.494);
+	vec3 film=normalize(vec3(slope.x*.74,1.,slope.y*.88));
+	vec3 reflected=reflect(-to_eye,film);
+	float side=smoothstep(.04,.48,reflected.z);
+	vec3 hit=room_position+reflected*((7.957-room_position.z)/max(.015,reflected.z));
 	vec2 extent=abs(hit.xy-vec2(.0,1.604));
-	float frame=1.-smoothstep(.319,.567+gloss*.12,max(extent.x,extent.y));
-	float shadow=1.-smoothstep(.16,.402,length((hit.xy-vec2(-.047,1.48))*vec2(1.,.673)));
-	float glint=frame*(1.-shadow*presence*.74)*smoothstep(.0,.45,reflected.z);
-	float under=exp(-abs(hit.y)*2.9)*(1.-smoothstep(.422,.723,abs(hit.x)))*smoothstep(.0,.54,reflected.z);
+	float frame=1.-smoothstep(.27,.574+gloss*.12,max(extent.x,extent.y));
+	float shadow=1.-smoothstep(.153,.434,length((hit.xy-vec2(-.047,1.48))*vec2(1.,.673)));
+	float glint=frame*(1.-shadow*presence*.74);
+	// Cold light under the jamb is wider at the contact than the
+	// projected pane. The two overlap along a damp seam, never on carpet.
+	float under=exp(-abs(hit.y-.036)*3.53)*(1.-smoothstep(.307,.694,abs(hit.x)));
+	float streak=exp(-abs(hit.x)*4.66-abs(hit.y-.446)*.614);
+	float haze=exp(-abs(hit.x)*2.38-abs(hit.y-1.165)*.481);
+	float silver=side*(.598*glint+.257*under+.561*streak+.185*haze);
+	// Warm light tracks the wire cage. An elongated low-frequency smear
+	// comes from the same worn grain as the reflections at the door.
 	vec3 to_lamp=normalize(vec3(.632,1.863,7.075)-room_position);
 	float ray=max(0.,dot(reflected,to_lamp));
-	float bulb=(pow(ray,32.)*.315+pow(ray,315.)*.72)*storm.w;
+	float smear=exp(-abs(reflected.x-to_lamp.x)*19.-abs(reflected.y-to_lamp.y)*2.31);
+	float rub=abs(floor_tile.a-.504)+.73*length(slope);
+	vec2 joints=abs(fract(room_position.xz/.3048+.5)-.5);
+	float joint=1.-smoothstep(.004,.041,min(joints.x,joints.y));
+	float scrape=smoothstep(.028,.157,rub)*(1.-.737*joint);
+	float left=exp(-abs(room_position.x-.397)*5.1-abs(room_position.z-6.43)*1.31);
+	smear*=.653+1.263*scrape+.284*left;
+	float bulb=(pow(ray,48.)*.187+pow(ray,338.)*.311+smear*.523*side)*storm.w;
 	float cut=pow(1.-clamp(to_eye.y,0.,1.),1.19);
-	float penumbra=exp(-abs(hit.x)*3.37)*exp(-abs(hit.y)*.61);
-	float silver=.467*glint+.414*under+.46*penumbra;
-	vec3 blue=vec3(.347,.511,.712)*(1.+storm.z);
-	vec3 warm=vec3(1.,.288,.059);
+	vec3 blue=vec3(.366,.529,.714)*(1.+storm.z);
+	vec3 warm=vec3(1.,.311,.096);
+	// Along a drying tile only the lower side of each abrasion is
+	// still wet. The scratches break up the highlights as the eye moves.
+	silver*=(.711+.766*scrape)*(1.-.246*joint);
 	vec3 sheen=blue*silver+warm*bulb;
-	ALBEDO=floor_tile.rgb*pigment.rgb*ao*(.99-.274*water+.25*cut);
-	EMISSION=(.094+.93*water)*(.473+cut)*sheen+floor_tile.rgb*vec3(.088,.068,.046)*ao;
-	EMISSION+=vec3(.283,.481,.553)*map.a*(.069+glint*.46+bulb*.41+silver*.45);
-	EMISSION+=vec3(.13,.063,.009)*coat_sheen*water*storm.w;
+	ALBEDO=floor_tile.rgb*pigment.rgb*ao*(.994-.361*water+.21*cut);
+	EMISSION=(.036+.948*water)*(.413+cut)*sheen+floor_tile.rgb*vec3(.078,.062,.045)*ao;
+	EMISSION+=warm*bulb*left*(.063+.227*scrape)*(1.-water);
+	EMISSION+=map.a*(vec3(.321,.469,.556)*(.082+silver*.77)+warm*bulb*.621);
+	EMISSION+=vec3(.088,.043,.009)*coat*water*storm.w;
 	ROUGHNESS=gloss;
 	METALLIC=.024;
-	SPECULAR=.32;
+	SPECULAR=.237;
 	vec3 tiled=finish_normal(NORMAL,VERTEX,floor_tile.rgb,relief);
-	NORMAL=normalize(mix(tiled,mat3(VIEW_MATRIX)*rippled,.735*water));
+	NORMAL=normalize(mix(tiled,mat3(VIEW_MATRIX)*film,.746*water));
 }
