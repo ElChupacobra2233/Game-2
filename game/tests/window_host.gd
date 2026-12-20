@@ -5,6 +5,7 @@ extends SceneTree
 const DT := .1
 const CUE := "window_warning_0"
 const LINE := "Don't look out the window. He'll know you can see him."
+const OPEN := "[ Open line ]"
 var g
 var checks := 0
 var failures := 0
@@ -197,7 +198,10 @@ func request(replay:bool) -> bool:
         g._close()
     else:
         g.use("red")
-        step(2.)
+        step(.3)
+        test(g.hud.alert.visible and g.hud.alert.text==OPEN,"line status visible on pickup")
+        step(1.7)
+        test(not g.hud.alert.visible,"a pause between the line status and the voice")
         test(CUE not in started,"no warning before 2.2 seconds")
     for _i in 480:
         if cue()==CUE:
@@ -209,6 +213,7 @@ func request(replay:bool) -> bool:
     test(g.dialogue.current.text==LINE and g.dialogue.current.speaker=="You","exact voice and caption")
     test(g.hud.speaker.text=="YOU" and g.hud.speech.text==LINE and g.hud.caption_bg.visible,
         "caption reaches the desk during the line")
+    test(not g.hud.alert.visible or g.hud.alert.text!=OPEN,"no open-line caption over the warning")
     test(g.items.log.back().who=="You" and g.items.log.back().words==LINE,"voice enters the journal")
     test(g.storm._window_reserved and not g.storm._window.spill.visible,"lightning held during the voice")
     if replay:
@@ -395,6 +400,21 @@ func exclusions(point:Dictionary) -> void:
         listen()
         g._close()
         test(started.count(CUE)==1 and "look" not in stages and "avoid" not in stages,"no interruption on the new line")
+
+func retained_alert(point:Dictionary) -> void:
+    # Reissue a status near the start of the sentence to exercise cleanup
+    # independently of the ordinary alert timeout. Keep unrelated messages.
+    for status in [OPEN,"Shift restored"]:
+        restore(point,"caption priority")
+        g.use("red")
+        step(2.)
+        g.hud.message(status)
+        for _i in 90:
+            if cue()==CUE: break
+            tick()
+        test(cue()==CUE and g.hud.caption_bg.visible,"warning started over reissued status")
+        test(g.hud.alert.visible==(status!=OPEN),"only line status cleared at speech start")
+        g._close()
 
 func switch_take(point:Dictionary,finished:bool) -> void:
     restore(point,"compare completed take" if finished else "replace cut-off take")
@@ -590,7 +610,7 @@ func spur(patrol:bool) -> void:
     test(CUE not in started,"no delayed voice from an early lift")
     await_time(3160.)
     test(g.shift.state.flags.spur_clear and g.shift.window_open()!=patrol,
-        "a local throw frees the officer, a patrol order occupies her")
+        "a local throw frees the officer, a patrol order keeps Vega at the crossing")
     if patrol:
         g.use("red")
         step(6.)
@@ -629,6 +649,7 @@ func run() -> void:
     late_glance(demo,false)
     late_glance(demo,true)
     exclusions(demo)
+    retained_alert(demo)
     switch_take(demo,false)
     switch_take(demo,true)
     resume_take(demo,false)
