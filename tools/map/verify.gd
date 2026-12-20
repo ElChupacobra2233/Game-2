@@ -9,7 +9,7 @@ const FACTS := {
 	"roster": ["4820   June Han", "6550   Ira Cole", "4419   Bea Levin", "4170   Maris Snow", "5036   Lyle Fitch", "E1", "D3", "H2", "G2", "A4"],
 	"routes": ["Kitchen to the north", "Breaker room to the west", "south exit", "stock pens", "Triangle lever • Sand drag", "White diamond lever • Through road",
 		"Forest Service Road", "old cemetery", "ford west of camp is unsafe", "Room 6", "ice machine", "6 min east", "4 min west", "4 min local", "5 min via Ridge if clear"],
-	"gates": ["10.5 m   AMBER", "11.2 m   SPILL", "0   HOLD", "1   NORTH", "2   MILL", "3   SOUTH", "Ridge Cut shoulder", "Stop freight", "Fir Bend Camp", "Confirm evacuation"],
+	"gates": ["10.5 m   WATCH / AMBER", "11.2 m   SPILL", "01   HOLD", "02   NORTH", "03   MILL", "04   SOUTH", "Ridge Cut shoulder", "Stop freight", "Fir Bend Camp", "Confirm evacuation"],
 	"pairs": ["01   DAM", "02   SPUR", "03   GRANGE", "04   EAST", "05   DESK", "06   OLD",
 		"01   SHERIFF", "02   FIRE", "03   TOWER", "04   MEDIC", "05   TAPE", "06   SHUNT",
 		"Upper dark and lower lit • solid line to source 05 DESK", "Both dark • dashed line to source 01 DAM", "03 TOWER", "through the incident time"],

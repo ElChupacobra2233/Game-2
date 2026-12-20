@@ -82,6 +82,11 @@ def main():
             for medium, words in [("paper", printed[name]), ("transcript", clean(TEXT[name]))]:
                 require(clean(fact) in words, f"{name} {medium} is missing {fact}")
 
+    for i, gate in enumerate(["HOLD", "NORTH", "MILL", "SOUTH"], start=1):
+        # Match physical legends and keyboard shortcuts, independent of zero-based events.
+        legend = f"{i:02d} {gate}"
+        require(clean(legend) in printed["gates"] and clean(legend) in clean(TEXT["gates"]),
+                f"Spillway key {i} must be labelled {gate}")
     # Match each contact to the square containing its place on the original map.
     locations = {clean(text): survey(x, y) for text, x, y in labels["map"]}
     for grid, place, person, _, number in binder.NIGHT:

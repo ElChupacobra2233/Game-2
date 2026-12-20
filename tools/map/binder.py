@@ -159,9 +159,10 @@ def gates():
         for x,y,a in list(walk(points,248))[1:]:
             points=[(x+16*math.cos(a+f),y+16*math.sin(a+f)) for f in (2.35,0,-2.35)]
             s.line(points,light,6)
-    def signal(x,y,num):
-        s.circle(x,y,52,dark,light,5)
-        t(x,y,str(num),70,"rubber",pencil,"mm")
+    def signal(x,y,index):
+        # The panel and number keys start at one. Only telemetry events are zero-based.
+        s.circle(x,y,57,dark,light,5)
+        t(x,y,f"{index+1:02d}",59,"rubber",pencil,"mm")
     # Reservoir rim, retaining walls and three outlets.
     bank = [(370,523),(423,540),(459,602),(524,610),(583,687),(629,699),(653,791),
             (952,791),(982,722),(1038,714),(1132,637),(1164,558),(1191,519)]
@@ -223,16 +224,16 @@ def gates():
     s.line([(2204,1645),(2204,1936)],pale,4)
     t(147,1755,"WATER LEVEL",74,"narrow",light)
     t(147,1842,"HEAD   /   METRES",46,"rubber",pale)
-    for x,value,title in [(1129,"10.5 m","AMBER"),(1846,"11.2 m","SPILL")]:
+    for x,value,title in [(1129,"10.5 m","WATCH   /   AMBER"),(1846,"11.2 m","SPILL")]:
         t(x,1742,value,92,"rubber",pencil,"mm")
         t(x,1859,title,61,"narrow",light,"mm")
     t(2270,1746,"DWG   H–04",61,"rubber",light)
     t(2270,1840,"REV. 6    02/93",46,"rubber",pale)
     words = ["Bellwether Hydro • Emergency control • H–04 • February 1993",
              "Spillway selector • Control room 4820", "",
-             "Water level in metres", "10.5 m   AMBER", "11.2 m   SPILL", "",
+             "Water level in metres", "10.5 m   WATCH / AMBER", "11.2 m   SPILL", "",
              "One channel at a time"]
-    words += [f"{i}   {name} • {action} {warning}" for i,(name,action,warning) in enumerate(GATES)]
+    words += [f"{i+1:02d}   {name} • {action} {warning}" for i,(name,action,warning) in enumerate(GATES)]
     words += ["", "Plan view • North is up. The reservoir is above the dam. The Ridge Cut is northeast, the packing spur southwest and the campground southeast."]
     return s, "\n".join(words), [("x", 1610), ("y", 959)], .9
 
