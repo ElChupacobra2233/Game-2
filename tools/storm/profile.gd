@@ -2,13 +2,19 @@ extends SceneTree
 ## Controlled software or hardware stress cases with the complete room.
 ## From game/ use --disable-render-loop --fixed-fps 60 --resolution 1920x1080
 ## --audio-driver Dummy -s ../tools/storm/profile.gd -- /output track standard 120
-## One case per process. Use seat, track, pool, spur, dam or grange. Reflection
-## mode is off, standard or high. Final flags allow noaa to disable MSAA
+## One case per process. Use seat, track, pool, spur, dam or grange.
+## Off, standard and high isolate the pane cost at full settings. Low tests
+## minimum 3D scale with no reflections, shadows, grain or MSAA. These are
+## test combinations of normal settings. Final flags allow noaa to disable MSAA
 ## or short for a 10 Hz sample of mirror refreshes (use --fixed-fps 10).
-## The synthetic weather and feed states below exercise drawing, not routes.
+## Append motion to a track run at --fixed-fps 12 for a short, storm-lit
+## comparison without lightning. Saves each full frame and every new
+## mirror image after the timed readback. Use six or more samples.
+## The synthetic weather and feed states below exercise drawing only.
 var step := 1./60.
+var motion := false
 const CASES := ["seat","track","pool","spur","dam","grange"]
-const MODES := ["off","standard","high"]
+const MODES := ["off","standard","high","low"]
 const REMOTE := {"spur":0,"dam":1,"grange":2}
 const START := {"seat":1941.,"track":1941.,"pool":1941.,"spur":10755.,"dam":12315.,"grange":2518.}
 var game
@@ -31,7 +37,7 @@ func _check(ok: bool, message: String) -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size()<4 or not args[1] in CASES or not args[2] in MODES or int(args[3])<3:
-		push_error("Choose /output [seat|track|pool|spur|dam|grange] [off|standard|high] samples [noaa]")
+		push_error("Choose /output [seat|track|pool|spur|dam|grange] [off|standard|high|low] samples [noaa] [motion]")
 		quit(2)
 		return
 	if DisplayServer.get_name()=="headless" or DirAccess.make_dir_recursive_absolute(args[0])!=OK:
@@ -41,10 +47,19 @@ func _run() -> void:
 	sample = args[1]
 	mode = args[2]
 	count = int(args[3])
-	aa = not "noaa" in args
-	if "short" in args:
+	aa = mode!="low" and not "noaa" in args
+	motion = "motion" in args
+	if motion and (sample!="track" or count<6):
+		push_error("Motion captures require the track camera and at least six frames")
+		quit(2)
+		return
+	if motion:
+		step = 1./12.
+	elif "short" in args:
 		step = .1
-	stem = args[0].path_join(sample+"_"+mode+("" if aa else "_noaa"))
+	stem = args[0].path_join(sample+"_"+mode+("_noaa" if "noaa" in args else ""))
+	if motion:
+		stem += "_motion"
 	game = preload("res://main.tscn").instantiate()
 	game.record.directory = "user://storm-profile-"+str(OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(game.record.directory)
@@ -59,13 +74,16 @@ func _run() -> void:
 	game.player.set_physics_process(false)
 	game.storm.set_process(false)
 	game.player.cinematic = true
-	game.prefs.reflections = mode!="off"
+	game.prefs.reflections = not mode in ["off","low"]
 	game.prefs.hq_glass = mode=="high"
 	game.prefs.msaa = aa
-	game.prefs.resolution = 1.
-	game.prefs.shadows = true
-	game.prefs.grain = true
+	game.prefs.resolution = .6 if mode=="low" else 1.
+	game.prefs.shadows = mode!="low"
+	game.prefs.grain = mode!="low"
+	game.prefs.flash_reduce = false
 	game._apply()
+	_check(is_equal_approx(root.scaling_3d_scale,game.prefs.resolution),"3D scale was not applied")
+	_check((root.msaa_3d==Viewport.MSAA_2X)==aa,"Unexpected MSAA setting")
 	game.vignette.set_shader_parameter("fade",.0)
 	game.hud.visible = false
 	cam = game.player.camera
@@ -85,7 +103,7 @@ func _run() -> void:
 	for k in count:
 		await process_frame
 		var before := Time.get_ticks_usec()
-		if k==roundi(.25/step) and not county:
+		if k==roundi(.25/step) and not county and not motion:
 			game.storm.strike()
 		_pose(k)
 		RenderingServer.force_draw(false,step)
@@ -94,7 +112,7 @@ func _run() -> void:
 		var captures := _updates()-captured
 		captured += captures
 		_check(captures<=1,"Two mirrors in a single frame")
-		_check(sample=="track" and mode!="off" or captures==0,"Unexpected mirror update")
+		_check(sample=="track" and game.prefs.reflections or captures==0,"Unexpected mirror update")
 		var returns := 0
 		if captures:
 			var pane = game.storm._panes[1-game.storm._next_pane]
@@ -104,7 +122,16 @@ func _run() -> void:
 		var total_draws := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 		var total_tris := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		rows.append([ms,draws,tris,returns,captures,total_draws,total_tris])
-		if (k+1)%30==0:
+		if motion:
+			var shot := stem+"_%03d"%k
+			_check(frame!=null and frame.save_png(shot+".png")==OK,"Missing motion image")
+			var north = game.storm._panes[0]
+			if captures:
+				var reflection: Image = north.view.get_texture().get_image()
+				_check(reflection!=null and reflection.save_png(shot+"_pane.png")==OK,"Missing motion return")
+				_check(north.eye.is_equal_approx(cam.global_position),"Reflection came from a different pose")
+			print("Eye ",k," / x ",snappedf(cam.global_position.x,.001)," m / captures ",captures)
+		if (k+1)%5==0 or k==count-1:
 			print("Timed ",k+1," / ",count)
 	_check(frame!=null and frame.save_png(stem+".png")==OK,"Missing profile image")
 	_summary(rows)
@@ -153,6 +180,7 @@ func _pose(k: int) -> void:
 	if sample=="track" or sample=="seat":
 		var x := lerpf(-.21,.21,float(k)/(count-1)) if sample=="track" else .0
 		cam.global_position = Vector3(x,1.015,1.085)
+		cam.force_update_transform()
 	elif REMOTE.has(sample):
 		if sample=="grange":
 			game.shift.state.traffic.grange = minf(.0,(game.shift.time-2520.)/12.)
@@ -170,9 +198,11 @@ func _updates() -> int:
 
 func _summary(rows: Array) -> void:
 	var stats := {
-		"case":sample,"reflections":mode,"resolution":[root.size.x,root.size.y],
+		"case":sample,"profile":mode,"reflections":mode if game.prefs.reflections else "off",
+		"resolution":[root.size.x,root.size.y],"scale_3d":root.scaling_3d_scale,
+		"shadows":game.prefs.shadows,"grain":game.prefs.grain,
 		"sampling":"scene synchronization + forced draw + image readback",
-		"frames":count,"frame_step":step,"godot":Engine.get_version_info().string,"cpu":OS.get_processor_name(),
+		"frames":count,"frame_step":step,"motion":motion,"godot":Engine.get_version_info().string,"cpu":OS.get_processor_name(),
 		"renderer":RenderingServer.get_video_adapter_name(),"driver":RenderingServer.get_current_rendering_driver_name(),
 		"lp_num_threads":OS.get_environment("LP_NUM_THREADS"),"msaa_2x":aa,
 		"static_peak_mib":Performance.get_monitor(Performance.MEMORY_STATIC_MAX)/1048576.}
@@ -198,7 +228,7 @@ func _summary(rows: Array) -> void:
 		for i in worst:
 			total += sorted[count-1-i]
 		stats.low_1_percent_fps = 1000.*worst/total
-	if sample=="track" and mode!="off" and count>=30:
+	if sample=="track" and game.prefs.reflections and (motion or count>=30):
 		_check(stats.mirror_updates>0,"Tracking shot used a stale return")
 	print("Stress ",JSON.stringify(stats))
 	var result := FileAccess.open(stem+".json",FileAccess.WRITE)
