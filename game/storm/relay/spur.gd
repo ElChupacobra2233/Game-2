@@ -19,6 +19,7 @@ var held: MeshInstance3D
 var warning := false
 var clear := false
 var wreck := false
+var inundated := false
 
 func model() -> void:
 	eye = Vector3(5.17,6.11,14.33)
@@ -218,9 +219,13 @@ func conditions(state: Dictionary) -> void:
 	wreck = not clear and (result == "lost" or t >= IMPACT)
 	warning = flags.get("train",false) and not clear and not wreck
 	held.visible = clear
-	barrier.rotation.x = .0 if warning or wreck else 1.45
+	barrier.rotation.x = .0 if wreck else 1.45
+	if warning:
+		barrier.rotation.x *= 1.-smoothstep(START,START+4.75,t)
 	var progress := clampf((t-START)/(IMPACT-START),.0,1.)
-	var ahead := -17. + 16.94*pow(progress,2.43)
+	# The hitch is half a metre ahead of the railcar face. Keep it
+	# behind the fruit bins until the accident actually happens.
+	var ahead := -17. + 16.41*pow(progress,2.43)
 	train.rotation.y = -.358 if clear else .0
 	train.position = Vector3(-5.437,.0,-4.817) if clear else Vector3(TRACK,.0,ahead if warning else -17.)
 	truck.position = Vector3(7.889,.0,1.09) if clear else Vector3(-.572,.0,1.15)
@@ -237,7 +242,12 @@ func conditions(state: Dictionary) -> void:
 	trailing.position = Vector3(TRACK,.0,-4.053) if clear else train.position
 	shadow.position = Vector3(truck.position.x,.106,truck.position.z)
 	shadow.rotation.y = truck.rotation.y
-	flood.position.y = clampf(float(state.get("water",2.1))-6.61,-.153,.586)
+	# Low Road stands slightly above the yard. A mill release (or the
+	# failed crest) overtops its crown. Otherwise rails and paint stay
+	# legible even at the last crest. Follow the dispatch road report.
+	inundated = flags.get("spur_wet",flags.get("mill_wet",false))
+	var stage := clampf(inverse_lerp(6.43,7.86,float(state.get("water",2.1))),.0,1.)
+	flood.position.y = lerpf(.275,.561,stage) if inundated else lerpf(-.153,.006,stage)
 	debris.position.y = flood.position.y
 
 func pulse(t: float, reduced: bool) -> void:

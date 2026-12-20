@@ -48,6 +48,10 @@ func _spur() -> void:
 	var scene = relay._active
 	var start: float = scene.train.position.z
 	var low: float = scene.flood.position.y
+	var raised: float = scene.barrier.rotation.x
+	state.time = 2872.
+	relay.sync(state)
+	check(raised>scene.barrier.rotation.x and scene.barrier.rotation.x>.01,"Crossing arm did not lower")
 	scene.pulse(.0,false)
 	check(scene.lamps[0].visible and not scene.lamps[1].visible,"Crossing did not sound the warning")
 	scene.pulse(.75,false)
@@ -55,10 +59,12 @@ func _spur() -> void:
 	scene.pulse(.75,true)
 	check(scene.lamps[0].visible and scene.lamps[1].visible,"Reduced flashes must hold both lamps")
 	state.time = 3409.99
-	state.water = 8.73
+	state.water = 6.61
 	relay.sync(state)
 	check(scene.train.position.z>start and scene.flood.position.y>low,"No arrival or rising river")
 	check(not scene.wreck and not scene.debris.visible,"Impact shown before deadline")
+	check(scene.train.position.z+.513<scene.truck.position.z-1.099,"Rail coupling intersects truck before impact")
+	check(is_zero_approx(scene.barrier.rotation.x),"Crossing opened to a moving train")
 	var approach: Vector3 = scene.train.position
 	state.time = 3410.
 	relay.sync(state)
@@ -76,6 +82,52 @@ func _spur() -> void:
 	check(scene.wreck,"Loading an incident report lost the impact state")
 	relay.sync({"results":{"spur":"saved"}})
 	check(scene.clear and not scene.wreck,"Loading a cleared line left wreckage")
+
+	# Check the physical train against actual arrival times. The dispatch
+	# tape can change first, while the patrol is still driving to the yard.
+	var shift := preload("res://campaign/campaign.gd").new()
+	shift._transition(2)
+	shift.state.active.append("spur")
+	shift.state.records.spur = "c2_spur_safe"
+	for action in ["drag","patrol","through"]:
+		shift.state.orders.spur = {"id":action,"eta":3310.5}
+		for t in [3310.499,3310.5,3310.499]:
+			shift.time = t
+			shift._instruments()
+			relay.sync(shift.state.merged({"time":t}))
+			var stopped: bool = action!="through" and t>=3310.5
+			check(scene.held.visible==stopped and scene.warning!=stopped,
+					"Crossing forecast replaced the physical train before arrival")
+			check(scene.held.visible==shift.camera_caption(1).contains("Green signal"),
+					"Crossing caption differs from the interlock")
+	shift.state.patch[1] = 1
+	shift._instruments()
+	relay.sync(shift.state.merged({"time":shift.time}))
+	check(scene.held.visible and not scene.warning,"Direct patch did not clear crossing")
+
+	shift.state.active.append("release")
+	shift.state.records.release = "c2_release_safe"
+	for gate in [0,1,2,3,0]:
+		shift.state.panel.gate = gate
+		shift._instruments()
+		relay.sync(shift.state.merged({"time":shift.time}))
+		check(scene.inundated==(gate==2),"Wrong release flooded Low Road")
+		check(scene.inundated==(shift._town().roads.Spur=="flooded"),"Camera contradicts road report")
+		check(scene.inundated==shift.camera_caption(1).contains("Road flooded"),"Crossing caption misses flooding")
+		check((scene.flood.position.y>.08)==scene.inundated,"Paint and rails submerged on open road")
+	shift.state.active.clear()
+	shift.state.results.spur = "lost"
+	shift.state.flags.mill_wet = true
+	var crest: float = .0
+	for t in [12315.,13500.]:
+		shift.time = t
+		shift._instruments()
+		relay.sync(shift.state.merged({"time":t}))
+		check(is_equal_approx(scene.flood.position.y,scene.debris.position.y),"Apples sank below water")
+		check(scene.inundated and scene.wreck,"Flooded wreck disappeared after release")
+		if crest>.0:
+			check(scene.flood.position.y<crest,"Packing house water did not recede")
+		crest = scene.flood.position.y
 
 func _dam() -> void:
 	var state := {"panel":{"gate":0,"head":8.}}
@@ -124,7 +176,7 @@ func _grange() -> void:
 			check(moved==(occupied and not burned),"Volunteer movement inconsistent with occupancy")
 	# Compare live captions to the physical bay at both sides of an arrival.
 	var shift := preload("res://campaign/campaign.gd").new()
-	shift.chapter = 2
+	shift._transition(2)
 	for action in ["yard","crew","kitchen"]:
 		shift.state.orders.grange = {"id":action,"eta":2731.5}
 		for t in [2731.499,2731.5,2731.499]:

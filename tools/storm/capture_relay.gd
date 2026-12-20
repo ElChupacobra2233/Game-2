@@ -68,8 +68,12 @@ func _run() -> void:
 	await shot(1,"spur_run")
 	state.flags = {"spur_clear":true}
 	await shot(1,"spur_clear")
+	state = {"water":6.68,"time":3900.,"flags":{"spur_clear":true,"spur_wet":true}}
+	await shot(1,"spur_mill")
 	state = {"water":6.61,"time":3412.,"flags":{}}
 	await shot(1,"spur_lost")
+	state = {"water":7.86,"time":12315.,"flags":{"spur_wet":true}}
+	await shot(1,"spur_crest")
 	rig.off()
 	quit(failed)
 
