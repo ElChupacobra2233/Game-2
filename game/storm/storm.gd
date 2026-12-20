@@ -6,6 +6,7 @@ signal thunder
 signal witnessed
 
 const Batch = preload("res://storm/batch.gd")
+const Pane = preload("res://storm/pane.gd")
 const WEATHER := preload("res://storm/weather.png")
 const GLASS := preload("res://storm/glass.png")
 const FIR := preload("res://storm/fir.png")
@@ -38,6 +39,12 @@ var _haze: MeshInstance3D
 var _lightning: OmniLight3D
 var _beacon: ShaderMaterial
 var _glass: ShaderMaterial
+var _side_glass: ShaderMaterial
+var _panes: Array[Pane] = []
+var _reflections := true
+var _update_glass := true
+var _room_lamp := true
+var _next_pane := 0
 var _spray: ShaderMaterial
 var _water: ShaderMaterial
 var _fir: ShaderMaterial
@@ -440,14 +447,19 @@ func _rain() -> void:
 func _windows() -> void:
 	_glass = _weather("glass",true)
 	_glass.set_shader_parameter("condensation", GLASS)
+	_glass.set_shader_parameter("traces",preload("res://storm/traces.png"))
 	_glass.render_priority = 1
 	var north := QuadMesh.new()
 	north.size = Vector2(6.72,1.52)
-	_add(north, "North glass", _glass, Vector3(0.,1.69,-1.7))
+	var pane := _add(north,"North glass",_glass,Vector3(0.,1.69,-1.7))
+	_panes.append(Pane.new(self,pane,north.size.x))
+	_side_glass = _glass.duplicate()
+	_weather_materials.append(_side_glass)
 	var west := QuadMesh.new()
 	west.size = Vector2(3.02,1.52)
-	var obj := _add(west, "West glass", _glass, Vector3(-3.7,1.69,.24))
+	var obj := _add(west, "West glass", _side_glass, Vector3(-3.7,1.69,.24))
 	obj.rotation.y = PI*.5
+	_panes.append(Pane.new(self,obj,west.size.x))
 
 ## Update from gameplay. "time" is dispatch time in seconds since 23:47.
 func sync(state: Dictionary) -> void:
@@ -475,6 +487,9 @@ func sync(state: Dictionary) -> void:
 		_watched = 0.
 	_dread = tension
 	_watching = state.get("watching",true)
+	_reflections = state.get("reflections",true)
+	_update_glass = _watching or state.get("title",false)
+	_room_lamp = state.get("lamp",true)
 	_quiet = bool(state.get("silence",false))
 	_reduced_flash = bool(state.get("reduced_flashes",false)) or not state.get("flicker",true)
 	_yard.payphone(bool(state.get("payphone",false)),_reduced_flash)
@@ -484,7 +499,7 @@ func sync(state: Dictionary) -> void:
 	var intensity := snappedf(clampf(float(state.get("rain",.63)),.0,1.),.001)
 	if _storm != intensity:
 		_storm = intensity
-		for mat: ShaderMaterial in [_water,_spray,_glass,_fir,_drift]:
+		for mat: ShaderMaterial in [_water,_spray,_glass,_side_glass,_fir,_drift]:
 			mat.set_shader_parameter("rain",_storm)
 	var power := 1. if state.get("power",true) else .0
 	if _electricity != power:
@@ -503,6 +518,7 @@ func sync(state: Dictionary) -> void:
 	if reflected != _reflected_lights:
 		_reflected_lights = reflected
 		_glass.set_shader_parameter("electricity",reflected)
+		_side_glass.set_shader_parameter("electricity",reflected)
 	var waterline := snappedf(lerpf(-.446,-.071,clampf(now/2900.,.0,1.)),.0005)
 	if waterline != _water_level:
 		_water_level = waterline
@@ -550,6 +566,15 @@ func strike(reveal := false) -> void:
 
 func _process(delta: float) -> void:
 	_age += delta
+	if _update_glass or not _reflections:
+		var camera := get_viewport().get_camera_3d()
+		var lighting := _reflected_lights+2.*_electricity+(4. if _room_lamp else .0)
+		# At most one mirror update per frame, even when facing the corner.
+		var first := _next_pane
+		var changed := _panes[first].tick(camera,delta,_reflections,lighting,false)
+		if changed:
+			_next_pane = 1-first
+		_panes[1-first].tick(camera,delta,_reflections,lighting,changed)
 	_yard.tick(delta)
 	_beacon.set_shader_parameter("strength",smoothstep(.55,.97,sin(_age*2.3)) * 1.77)
 	if _quiet:

@@ -35,7 +35,9 @@ func _test() -> void:
 	for i in range(30):
 		weather._process(.1)
 	_check(sighting_count == 0, "A sighting behind the player was consumed.")
+	_check(not weather._panes[0]._seen(cam), "North mirror was visible behind the player.")
 	cam.look_at(weather.WATCHER + Vector3.UP*1.4)
+	_check(weather._panes[0]._seen(cam), "North mirror missed a close view of the witness.")
 	weather.sync({"time":1802.,"horror":2,"watching":false})
 	for i in range(20):
 		weather._process(.1)
@@ -91,5 +93,9 @@ func _test() -> void:
 	weather.set_witness(true)
 	weather.sync({"time":0.})
 	_check(not weather._figure.visible and not weather._haze.visible, "Rewind retained the scripted witness")
+	cam.position = Vector3(1.,2.7,-1.98)
+	cam.look_at(Vector3(-2.,1.,-11.))
+	_check(not weather._panes[0]._seen(cam) and not weather._panes[1]._seen(cam),
+			"Outdoor CCTV should not refresh the station mirrors.")
 	print("Storm regression: ", failed, " failure(s).")
 	quit(failed)

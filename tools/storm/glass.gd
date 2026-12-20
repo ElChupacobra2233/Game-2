@@ -1,0 +1,192 @@
+extends SceneTree
+## Render station with real desk and glass, comparing fixed camera positions.
+## From game/ run godot --audio-driver Dummy --fixed-fps 24 --script ../tools/storm/glass.gd -- /output/path
+## Add "off" to compare the fallback, "hold" for the scripted witness, or
+## "bench" for alternating movement/turning and hidden-pane timings.
+
+var camera := Camera3D.new()
+var region := WorldEnvironment.new()
+var station = preload("res://world/station.gd").new()
+var desk = preload("res://desk/desk.gd").new()
+var weather = preload("res://storm/storm.gd").new()
+var output: String
+var args := OS.get_cmdline_user_args()
+var failed := 0
+var state := {"time":50.,"rain":.65,"horror":0,"watching":true,"power":true,
+	"screen":"BELLWETHER      23:47:16\nTOWER ON    RIVER 2.1 M\nQUARRY / BANK LOSS"}
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	output = args[0] if args.size() else OS.get_user_data_dir()
+	if DirAccess.make_dir_recursive_absolute(output) != OK:
+		quit(1)
+		return
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("#20394f")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#94acbb")
+	env.ambient_light_energy = .28
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.05
+	env.fog_enabled = true
+	env.fog_light_color = Color("#274259")
+	env.fog_density = .015
+	env.fog_sky_affect = .3
+	region.environment = env
+	root.add_child(region)
+	root.add_child(camera)
+	root.add_child(station)
+	root.add_child(weather)
+	root.add_child(desk)
+	camera.near = .027
+	camera.far = 300.
+	camera.fov = 63.
+	camera.position = Vector3(.0,1.51,1.24)
+	camera.rotation.x = -.41
+	camera.current = true
+	state.reflections = not "off" in args
+	_sync()
+	if "bench" in args:
+		await _benchmark()
+		quit(failed)
+		return
+	if "hold" in args:
+		state.time = 12600.
+		state.horror = 5
+		state.silence = true
+		state.reduced_flashes = true
+		state.power = false
+		_sync()
+		weather.set_witness(true)
+		await _shot("hold_desk")
+		camera.rotation.x = -.035
+		await _shot("hold_north")
+		state.power = true
+		_sync()
+		await _shot("hold_power")
+		quit(failed)
+		return
+	await _shot("desk")
+	camera.rotation.x = -.035
+	await _shot("north")
+	if "short" in args:
+		quit(failed)
+		return
+	camera.position = Vector3(-1.21,1.49,1.133)
+	camera.look_at(Vector3(-3.66,1.46,-1.76))
+	await _shot("corner")
+	camera.position = Vector3(-1.44,1.43,.83)
+	camera.look_at(Vector3(-8.15,1.08,1.22))
+	await _shot("west")
+	camera.fov = 57.
+	camera.position = Vector3(-3.31,1.58,1.01)
+	camera.look_at(Vector3(-13.,1.,1.))
+	state.payphone = true
+	_sync()
+	await _shot("ringing")
+	camera.position = Vector3(.0,1.58,-1.29)
+	camera.look_at(Vector3(-2,.8,-12))
+	state.payphone = false
+	state.horror = 1
+	state.time = 1440.
+	state.rain = .945
+	_sync()
+	await _shot("sill")
+	weather.strike(true)
+	await _shot("witness",3)
+	weather.sync({"time":0.})
+	camera.position = Vector3(2.416,1.5,.805)
+	camera.look_at(Vector3(-.284,1.56,-6.12))
+	state.power = false
+	_sync()
+	await _shot("blackout")
+	quit(failed)
+
+func _sync() -> void:
+	station.sync(state)
+	weather.sync(state)
+	desk.sync(state)
+
+func _shot(stem: String,count:=3) -> void:
+	for i in range(count):
+		await process_frame
+		await RenderingServer.frame_post_draw
+	print("Glass ",stem," / draw calls ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	for pane in weather._panes:
+		if pane.active:
+			var mirror := (pane.view as SubViewport).get_texture().get_image()
+			if mirror.is_empty() or mirror.save_png(output.path_join(stem+"_"+pane.view.name+".png"))!=OK:
+				failed = 1
+				push_error("Missing mirror capture")
+			var calls: int = pane.view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+			if pane.width>6. and calls<86:
+				push_error("Opaque interior surfaces missing from the north reflection")
+				failed = 1
+	var img := root.get_texture().get_image()
+	if img == null or img.is_empty() or img.save_png(output.path_join(stem+".png"))!=OK:
+		failed = 1
+		push_error("Missing glass screenshot "+stem)
+
+func _captures() -> int:
+	var n := 0
+	for pane in weather._panes:
+		n += pane.captures
+	return n
+
+func _sample_frame() -> void:
+	await process_frame
+	await RenderingServer.frame_post_draw
+
+func _benchmark() -> void:
+	print("Rendered root resolution = ", root.get_texture().get_size())
+	camera.rotation.x = -.035
+	for i in range(4):
+		await _sample_frame()
+	# Same active camera and clock path, alternating ABBA to reduce bias from
+	# other workloads. Warm the shader and initial capture before each pass.
+	var modes := ["move","static"] if "brief" in args else ["static","move","rotate","away","overlay"]
+	for mode in modes:
+		var timings := [[],[]]
+		for quality in [0,1,1,0]:
+			state.reflections = quality==1
+			state.watching = mode!="overlay"
+			_sync()
+			camera.rotation.y = PI if mode=="away" else .0
+			camera.position.x = -.66 if mode=="move" else .0
+			await _sample_frame()
+			await _sample_frame()
+			var count := _captures()
+			var draws := .0
+			for k in range(12):
+				if mode=="move":
+					camera.position.x = (k-5)*.11
+				elif mode=="rotate":
+					camera.rotation.y = k*.119
+				var before := _captures()
+				var start := Time.get_ticks_usec()
+				await _sample_frame()
+				timings[quality].append((Time.get_ticks_usec()-start)*.001)
+				var rendered := _captures()-before
+				if rendered>1 or (quality==0 and rendered>0):
+					failed = 1
+					push_error("Exceeded the one-pane update budget")
+				if rendered==1:
+					# Global draw totals retain stale counts for inactive viewports.
+					var pane = weather._panes[1-weather._next_pane]
+					draws += pane.view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+			print("Glass ",mode," quality ", quality," / average mirror draws ",snappedf(draws/12.,.1),
+					" / pane captures ",_captures()-count)
+			if mode in ["away","overlay","static"] and _captures()!=count:
+				push_error("Unexpected offscreen reflection update")
+				failed = 1
+		var output_stats := []
+		for samples in timings:
+			samples.sort()
+			var trimmed := .0
+			for j in range(3,samples.size()-3):
+				trimmed += samples[j]
+			output_stats.append(snappedf(trimmed/(samples.size()-6),.01))
+		print(mode, "   ms/frame (trimmed average)   off ",output_stats[0],"   on ",output_stats[1])

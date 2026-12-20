@@ -34,6 +34,8 @@ func _run() -> void:
 	root.add_child(region)
 	scene = load("res://storm/storm.gd").new()
 	root.add_child(scene)
+	# No interior geometry is present in this isolated exterior capture.
+	scene.sync({"reflections":false})
 	camera = Camera3D.new()
 	camera.near = .027
 	camera.far = 300.
