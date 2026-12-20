@@ -66,6 +66,8 @@ The south door retains its viewer, bolt and electrical contact. After the knock,
 
 Run `godot --headless --path game -s ../tools/station/threshold_check.gd` for the two routes, pressure, outages and approach rays. Run `threshold_host.gd` the same way for the shift clocks, live choices, skipped warning and typed saves in both modes. On a display use `godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 1920x1080 -s ../tools/station/hall.gd -- before knock entry wire full trail` for matched station views. Repeat at `1280x720` and add `fingers lift trace dark bright extended` for the transitions. The fixture captures use an isolated station with a fixed weather sample and indoor sky.
 
+Use `godot --headless --path game --fixed-fps 60 -s ../tools/station/threshold_play.gd` for a full warning and voluntary approach. Append `-- --pad --size=1280x800` to put the handset down early. The test advances the incident clock to stage the incoming call. It uses production controls for the rest of the route, including saving a held impression, looking away, returning and lowering the eye to frame the wet trail. On a display, replace `--headless` with `--audio-driver Dummy --disable-render-loop` and add `-- --capture=/absolute/output`.
+
 ## Entry contact
 
 West Bench 14 sits on the hinge side of the exterior door. Its brass plate, grille, amber pilot and protected flex should look like working county equipment. The dark glass beside it catches the corridor sconce and a small reflection of the pilot. The contact and the striking hand use the same six-millimetre travel curve. The pilot works on backup power. Reduced flashes limits its response.
