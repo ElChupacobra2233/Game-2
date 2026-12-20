@@ -5,7 +5,7 @@ var room
 var console
 var camera: Camera3D
 var destination := ProjectSettings.globalize_path("res://../build/desk/")
-var state := {"campaign":false,"frequency":"162.4","power":true,"lamp":true}
+var state := {"campaign":false,"frequency":"162.4","power":true,"lamp":true,"sway":1.}
 
 func _init() -> void:
 	call_deferred("run")
@@ -48,7 +48,9 @@ func run() -> void:
 	desk.radio_enter(camera,state.frequency)
 	desk._vhf.set_process(false)
 	tune("162.4")
-	step(.32)
+	step(.083)
+	await capture("fold")
+	step(.24)
 	await capture("weather")
 	var key := InputEventKey.new()
 	key.pressed = true
@@ -75,6 +77,7 @@ func run() -> void:
 	if room:
 		room.sync(state)
 	desk.sync(state)
+	desk._process(.23)
 	await capture("closed")
 	quit()
 
@@ -96,7 +99,10 @@ func tune(freq: String) -> void:
 
 func capture(id: String) -> void:
 	await process_frame
-	await RenderingServer.frame_post_draw
+	if "--force" in OS.get_cmdline_user_args():
+		RenderingServer.force_draw(true)
+	else:
+		await RenderingServer.frame_post_draw
 	var filename := destination+"vhf_"+id+".png"
 	var status := root.get_texture().get_image().save_png(filename)
 	if status != OK:

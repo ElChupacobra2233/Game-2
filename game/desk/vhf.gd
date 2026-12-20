@@ -16,7 +16,7 @@ const PITCH := .063
 const KNOB := 4
 const DEPTH := .618
 const DURATION := .235
-const POSITION := Vector3(.021,.270,.963)
+const POSITION := Vector3(.039,.546,.837)
 const DRAG := 32.
 var ink := StandardMaterial3D.new()
 var legend := StandardMaterial3D.new()
@@ -41,6 +41,8 @@ var _last_size := Vector2.ZERO
 var _dragging := false
 var _moved := false
 var _anchor := Vector2.ZERO
+var _twist := .0
+var preview := .0
 
 func _init() -> void:
 	for m in [ink,legend]:
@@ -90,7 +92,7 @@ func _device(controller: bool) -> void:
 
 func _fold() -> void:
 	var progress := smoothstep(0.,1.,_entry/DURATION) if focused else 1.
-	_guide.basis = Basis(_axes.x,lerpf(-.104,-1.536,progress))
+	_guide.basis = Basis(_axes.x,lerpf(-.229,-1.536,progress))
 
 func _display() -> void:
 	_line.emission_energy_multiplier = .99 if _hover==KNOB else .62
@@ -117,6 +119,8 @@ func _notification(what: int) -> void:
 	# Dropping a captured knob must not act like clicking it on return.
 	if focused and what in [NOTIFICATION_PAUSED,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
 		_dragging = false
+		_twist = .0
+		preview = .0
 		_hovered(-1)
 
 func power(mains: bool) -> void:
@@ -156,6 +160,8 @@ func leave() -> void:
 		return
 	focused = false
 	_dragging = false
+	_twist = .0
+	preview = .0
 	_hover = -1
 	_hold = 0.
 	if is_instance_valid(_return_camera):
@@ -194,6 +200,9 @@ func _process(delta: float) -> void:
 		_fold()
 		_frame()
 	_hold = maxf(0.,_hold-delta)
+	# The first part of a drag takes up spring tension. There is no
+	# channel change or audio event until the physical detent is reached.
+	preview = move_toward(preview,_twist,delta*11.4)
 	_motion(delta)
 
 func _pick(pixel: Vector2) -> int:
@@ -237,8 +246,12 @@ func handle(event: InputEvent) -> bool:
 		if _dragging:
 			var change: Vector2 = event.position-_anchor
 			var movement := change.x-change.y
-			if absf(movement)>=DRAG:
+			_twist = -.412*clampf(movement/DRAG,-1.,1.)
+			if absf(movement)>5.:
 				_moved = true
+			if absf(movement)>=DRAG:
+				_twist = .0
+				preview = .0
 				_anchor = event.position
 				_choose(_selected+signi(roundi(movement)),false)
 			return true
@@ -246,6 +259,7 @@ func handle(event: InputEvent) -> bool:
 	if event is InputEventMouseButton:
 		if event.button_index==MOUSE_BUTTON_LEFT and not event.pressed and _dragging:
 			_dragging = false
+			_twist = .0
 			if not _moved:
 				var center := _camera.unproject_position(to_global(ORIGIN+_axes*WHEEL))
 				_choose(_selected+(1 if _anchor.x>=center.x else -1),false)
@@ -260,6 +274,7 @@ func handle(event: InputEvent) -> bool:
 			var index := _pick(event.position)
 			if index==KNOB:
 				_dragging = true
+				_twist = .0
 				_moved = false
 				_anchor = event.position
 				return true

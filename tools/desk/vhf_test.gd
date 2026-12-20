@@ -3,7 +3,7 @@ extends SceneTree
 var desk
 var radio
 var camera: Camera3D
-var state := {"power":true,"frequency":"162.4"}
+var state := {"power":true,"frequency":"162.4","sway":1.}
 var requests: Array[String] = []
 var sounds: Array[String] = []
 var checks := 0
@@ -73,7 +73,10 @@ func run() -> void:
 	verify(not key(KEY_Q) and root.get_camera_3d()==camera,"Walking view retains input")
 	desk.radio_enter(camera,state.frequency)
 	radio.set_process(false)
-	step(.33)
+	step(.072)
+	verify(desk._stow>.15 and desk._stow<.8,"Microphone folding while requests stay live")
+	step(.26)
+	verify(desk._stow==1.,"Microphone clears the channel labels")
 	verify(radio.focused and root.get_camera_3d()==radio._camera,"Dedicated tuning view")
 	verify(radio.legend.albedo_texture==radio.KEYS,"Printed keyboard guide")
 	for i in 4:
@@ -103,7 +106,36 @@ func run() -> void:
 		verify(not key(k),"Dialogue retains key "+str(k))
 	var knob := view(radio.WHEEL)
 	verify(radio._pick(knob)==radio.KNOB,"Tuning knob faces camera")
+	step(.54)
+	var initial := requests.size()
+	var resting: Basis = desk._dial.basis
+	click(knob)
+	drag(knob+Vector2(14.,0.),Vector2(14.,0.))
+	step(.033)
+	verify(desk._dial.basis!=resting and radio.preview<-.11,"Take up spring tension before changing channel")
+	click(knob+Vector2(14.,0.),MOUSE_BUTTON_LEFT,false)
+	step(.063)
+	verify(requests.size()==initial and desk._dial.basis==resting,"Partial drag releases into same detent")
 	verify(click(knob) and click(knob,MOUSE_BUTTON_LEFT,false) and state.frequency=="150.9","Click knob edge")
+	step(.033)
+	verify(desk._dial.basis!=resting and desk._dial_angle!=desk._next_angle,"Visible tuning between stations")
+	verify(desk._tuner.get_shader_parameter("tracking")>.0 and desk._mats.LevelGlass.get_shader_parameter("tracking")>.0,"Squelch meter and readout react")
+	var halfway: float = desk._dial_angle
+	key(KEY_Q)
+	verify(desk._start_angle==halfway,"Quick reverse starts at current knob angle")
+	key(KEY_E)
+	step(.6)
+	verify(desk._dial_angle==desk._next_angle and desk._tuner.get_shader_parameter("tracking")==.0,"Detent settles exactly")
+	state.reduced_flashes = true
+	desk.sync(state)
+	key(KEY_2)
+	step(.034)
+	verify(desk._tuner.get_shader_parameter("tracking")==.0,"Reduced flashes keeps the readout steady")
+	state.sway = .0
+	desk.sync(state)
+	key(KEY_4)
+	step(.016)
+	verify(desk._dial_angle==desk._next_angle,"Reduced motion snaps to the selected channel")
 	var before := requests.size()
 	click(knob)
 	var offset := Vector2(49.,0)
@@ -133,6 +165,8 @@ func run() -> void:
 	key(KEY_4)
 	verify(state.frequency=="150.9" and radio._battery and radio.legend.emission_energy_multiplier>.4,"Presets and panel on battery")
 	desk.radio_leave()
+	desk._process(.21)
+	verify(desk._stow==.0,"Gooseneck returns on exit")
 	verify(not radio.focused and root.get_camera_3d()==camera,"Exit restores player camera")
 	verify(not button(JOY_BUTTON_LEFT_SHOULDER) and not key(KEY_Q),"Closed radio yields controls")
 	desk.radio_enter(camera,state.frequency,true)

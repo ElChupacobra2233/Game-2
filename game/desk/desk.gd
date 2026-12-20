@@ -53,6 +53,9 @@ var _reduce_flashes := false
 var _afterimage := false
 var _reel_clock := 0.0
 var _seek := 0.
+var _start_angle := 0.
+var _detent_time := .24
+var _stow := .0
 var _chatter := .0
 var _coffee := preload("res://desk/cup.gd").new()
 var _fan: MeshInstance3D
@@ -372,7 +375,9 @@ func sync(state: Dictionary) -> void:
 		_frequency = freq
 		_tuner.write(freq)
 		_next_angle = _vhf.tune(freq)
-		_seek = .4 if _initialized else 0.
+		_start_angle = _dial_angle
+		_detent_time = .142+absf(_next_angle-_start_angle)*.045
+		_seek = _detent_time if _initialized else .0
 		if not _initialized:
 			_dial_angle = _next_angle
 			_dial.basis = Basis(RADIO_FACE,_dial_angle)
@@ -458,8 +463,25 @@ func _update_instruments(delta: float) -> void:
 	_chatter = lerpf(_chatter,signal_level,1.-exp(-15.*delta))
 	_vu.basis = Basis(Vector3.UP,.92-_chatter)
 	_mats.LevelGlass.set_shader_parameter("signal_level",1.97+_chatter*1.49)
-	_dial_angle = move_toward(_dial_angle,_next_angle,delta*6.7)
-	_dial.basis = Basis(RADIO_FACE,_dial_angle)
+	# One damped torsion cycle per channel. A new detent always starts
+	# at the last visible angle, even on a very quick reversal.
+	var progress := 1. - _seek/_detent_time
+	var noise := .0
+	if _seek>.0 and _sway>.0:
+		var spring := 1.-exp(-6.91*progress)*(cos(8.43*progress)+.82*sin(8.43*progress))
+		_dial_angle = lerpf(_start_angle,_next_angle,spring)
+		noise = sin(sqrt(progress)*PI)
+	else:
+		_dial_angle = _next_angle
+	if _reduce_flashes:
+		noise = .0
+	_tuner.set_shader_parameter("tracking",noise)
+	_mats.LevelGlass.set_shader_parameter("tracking",noise)
+	_dial.basis = Basis(RADIO_FACE,_dial_angle+_vhf.preview)
+	var stowed := 1. if _vhf.focused else .0
+	if _stow!=stowed:
+		_stow = move_toward(_stow,stowed,delta*5.32) if _sway>.0 else stowed
+		_fixture.stow(smoothstep(.0,1.,_stow))
 	if _tape_playing:
 		_reel_clock += delta*3.1
 		for spindle in _reels:
@@ -718,13 +740,10 @@ func dial_handle(event: InputEvent) -> bool:
 	return _dialer.handle(event)
 
 func radio_enter(camera: Camera3D, frequency: String, controller := false) -> void:
-	# The close lens sits on the far side of the gooseneck. The wider
-	# service panel view should never obscure the frequencies with it.
-	_fixture.mic.visible = false
-	_vhf.enter(camera,frequency,controller,_reduce_flashes)
+	# Fold the gooseneck toward the dispatcher so the channel labels clear it.
+	_vhf.enter(camera,frequency,controller,_reduce_flashes or _sway<=.0)
 
 func radio_leave() -> void:
-	_fixture.mic.visible = true
 	_vhf.leave()
 
 func radio_handle(event: InputEvent) -> bool:

@@ -5,6 +5,7 @@ uniform sampler2D glyphs : filter_linear, repeat_disable;
 uniform sampler2D text : filter_nearest, repeat_disable;
 uniform vec2 cells = vec2(28.0,10.0);
 uniform float brightness = 1.0;
+uniform float tracking = .0;
 uniform bool radio = false;
 uniform vec3 phosphor : source_color = vec3(.39,.98,.64);
 
@@ -32,6 +33,11 @@ void fragment() {
 	float scan = 1.0 - .095 * sin(UV.y * (radio ? 568.0 : 1496.0)) *
 		(1.0-smoothstep(.001,.012,fwidth(UV.y)));
 	float sweep = 1.0 - .056*exp(-140.0*pow(abs(fract(TIME*.48)-UV.y),2.0));
+	// The receiver's digit strobes sag as the squelch opens. The
+	// selected number remains readable even in the middle of a drag.
+	if (radio && tracking > .0) {
+		sweep *= 1. - tracking * (.16 + .07*sin(UV.y*95.+TIME*44.));
+	}
 	float reflet = .024*max(0.0,1.0-abs((UV.y-.014)+UV.x*.09)*8.0);
 	ALBEDO = vec3(.033,.029,.024) + vec3(reflet);
 	ROUGHNESS = .24;
