@@ -1,6 +1,6 @@
 # Bellwether print shop
 
-The fourteen 3000 × 2000 paper assets, four 1536 × 1024 photographs, two portrait timecards, three repair claim textures and the open journal in `game/art/` are final textures for offline play. The generators need Python 3.12, Pillow, NumPy and Debian's fonts-liberation and fonts-urw-base35. Nimbus Sans Narrow and Liberation faces are rasterized using the system installation. The handwriting is [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat) by the Caveat Project Authors, bundled under the [SIL OFL 1.1](fonts/OFL.txt). From the repository root, run
+The fifteen 3000 × 2000 paper assets, four 1536 × 1024 photographs, two portrait timecards, three repair claim textures and the open journal in `game/art/` are final textures for offline play. The generators need Python 3.12, Pillow, NumPy and Debian's fonts-liberation and fonts-urw-base35. Nimbus Sans Narrow and Liberation faces are rasterized using the system installation. The handwriting is [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat) by the Caveat Project Authors, bundled under the [SIL OFL 1.1](fonts/OFL.txt). From the repository root, run
 
 ```sh
 python tools/map/roads.py
@@ -55,3 +55,10 @@ The 1600 × 2400 timecards occupy a 112 × 168 mm rack with a bottom lip. Both s
 Glover’s uniform repair claim is a separate item for Kit’s slicker. The physical No. 582 claim check uses a 2:3 hanging card with an eyelet at (0.5, 0.065) and a perforation at 25% from the top. The movable receipt is 1100 × 640 with a blank lower section for two live stamps. Its companion stub is 1100 × 210. The game applies the cutouts, return time and wet state to the clean faces.
 
 The open journal backing is drawn at twice the 1050 × 587 control size. It contains only paper, rules, thread and wear. All text and buttons stay live in the scene.
+
+
+## Road approaches
+
+`python3 tools/map/crossings.py` draws the three driver's-eye views, field observations, catwalk elevation and accessible text. `--output DIR --proof` writes a quick unweathered proof. The illustrated card uses survey grids to keep identifying each crossing a separate decision.
+
+`game/art/road_card.gd` draws on the same 3,000 × 2,000 plate as `roads.py`. Keep the northern bends registered and the grade crossing south of the freight tunnel. Run `godot --headless --path game -s ../tools/map/road_test.gd` to verify destinations, bounds, zoom and mouse input. For graphical review run from a display without `--headless` and append `-- --capture="$PWD/build/qa/approaches"`.

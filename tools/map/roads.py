@@ -121,14 +121,19 @@ def roads():
     # The metal catwalk on the water main is distinct from the highway bridge.
     line([(1395,780),(1920,764)],PAPER,19)
     dashed([(1395,780),(1920,764)],GREEN,9,23)
-    # Active freight spur from north depot terminating at apple packing.
-    track = spline([(1030,219),(1070,397),(1075,580),(1125,774),
-                    (1175,881),(1175,997),(1175,1130),(1280,1155)])
-    line(track,PAPER,29)
-    for x,y,a in walk(track,14):
-        line([(x+13*sin(a),y-13*cos(a)), (x-13*sin(a),y+13*cos(a))],BLACK,4)
-    line(track,BLACK,10)
-    line(track,PAPER,4)
+    # Between the depot and the yard the spur is bored beneath North Fork
+    # and Fire 2's access lane. Only the Low Road crossing has rails at grade.
+    for track in [spline([(1030,219),(1070,397)]),
+                  spline([(1140,832),(1170,892),(1175,997),(1175,1130),(1280,1155)])]:
+        line(track,PAPER,29)
+        for x,y,a in walk(track,14):
+            line([(x+13*sin(a),y-13*cos(a)), (x-13*sin(a),y+13*cos(a))],BLACK,4)
+        line(track,BLACK,10)
+        line(track,PAPER,4)
+    for x,y,d in [(1070,397,1),(1140,832,-1)]:
+        # Two portal wings and a dark lintel at each end of the tunnel.
+        line([(x-36*d,y-17*d),(x-24*d,y),(x+24*d,y),(x+36*d,y-17*d)],BLACK,7)
+        draw.pieslice((x-17,y-16,x+17,y+16),0 if d>0 else 180,180 if d>0 else 360,BLACK)
     # District hydro feeder runs from the service dam to the county radio tower.
     feed = [(1517,460),(1405,597),(1356,728),(1340,1384),(773,1384),(725,1340)]
     dashed(feed,"#8a4947",4,13)
@@ -209,7 +214,8 @@ def places():
     name(873,718,"NORTH FORK",31,BLACK,17)
     name(916,881,"LOW ROAD",43)
     name(912,940,"1.3 mi to Cider",34,GREEN)
-    name(1032,617,"FREIGHT   SPUR",27,BLACK,-81)
+    name(1110,601,"FREIGHT SPUR",32,BLACK)
+    name(1110,644,"in tunnel",34,GREEN,0,"italic")
     pin(1175,1000,"X",BLACK,29)
     name(1303,948,"RAIL XING",38)
     name(1305,905,"crossing bell",34,GREEN)

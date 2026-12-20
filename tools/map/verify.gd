@@ -1,6 +1,6 @@
 extends SceneTree
 ## Headless import and dial-plan smoke checks. Run from the game directory.
-const PAPER_IDS := ["map", "photo", "photo_late", "directory", "archive",
+const PAPER_IDS := ["map", "crossings", "photo", "photo_late", "directory", "archive",
 	"roster", "routes", "gates", "pairs", "inquest", "relief",
 	"carbon", "carbon_named", "wren", "wren_late", "booth", "sol", "sol_late",
 	"timecard", "timecard_late"]
@@ -14,6 +14,9 @@ const UNUSUAL_SIZES := {
 # These are authored observations, independent of the raster generator. Keep the
 # complete puzzle readable without colour or a usable picture of the paper.
 const FACTS := {
+	"crossings": ["E1   North Fork", "11 ft wide • One lane", "No shoulder", "E2   Main highway", "bell and two lights",
+		"fire house marked 2", "co-op on the right", "Upper apron off the west road", "E4   South turn", "Closed by supper.",
+		"D2   Service walk", "Six minutes in boots.", "No vehicle access."],
 	"timecard": ["Saturday, November 15, 1997", "Night dispatcher", "IN • On duty", "11:47 PM", "OUT • Off duty\nNo punches."],
 	"timecard_late": ["Night dispatcher", "IN • On duty\nSAT NOV 15 1997   11:47 PM\nSAT NOV 15 1997   11:56 PM", "OUT • Off duty\nNo punches."],
 	"photo": ["Two women", "on the steps", "dark-framed glasses", "apple tree stands to the left of the double doors", "service meter", "two office windows", "utility truck"],
@@ -94,6 +97,10 @@ func _init() -> void:
 			if not str(entries.get(id,"")).contains(clue):
 				push_error("Missing plain text on %s: %s" % [id, clue])
 				failed = true
+	for answer in ["Cider","Ridge Cut","Quarry"]:
+		if str(entries.get("crossings","")).contains(answer):
+			push_error("The road card bypasses the grid lookup")
+			failed = true
 	if str(entries.get("relief","")).contains("0037"):
 		push_error("The format example reveals the first register entry")
 		failed = true
