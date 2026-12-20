@@ -2,6 +2,8 @@
 
 ## Automated
 
+All [12 isolated controller runs](docs/qa/controller-54e8d586.txt) at `54e8d586` reached the seven distinct campaign reports and reloaded each. Six runs used the physical desk and six the large controls. Across 232,018 injected events, 17,508 assertions passed. This checks repeated startup, fast endings, audio teardown and input routing. The tests ran headless with the Dummy audio driver and no physical gamepad.
+
 At `4af2739f` the Demo verification stopped export with 105 passing suites and one failure. Extended had 128 passing suites and the same failure. The monitor actor missed the repositioned phone by up to 5.87 mm. Moving the cart-view seat 11 mm right and 23 mm forward closed the reach in 4,320 samples. Both isolated builds at `de9dda42` have since passed this check.
 
 At `de9dda42` the cuff test sampled 2,168 points across 162 poses. All 649 assertions passed. The real X11 player path passed 28 checks including 8.6 mm of hook movement on both phones. The forecast and full zoom route passed 112 checks at 1080p. These routes include actual input with a staged forecast. Five display sizes passed 3,030 zoom checks. Separate code and model checks verified that changing the grip preserved knuckle contact at the door.

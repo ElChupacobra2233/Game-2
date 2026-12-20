@@ -1,0 +1,31 @@
+Godot headless scripted controller stress
+Git revision 54e8d58604cffd43af199f3b7ae35cf49940d91e
+Linux, fixed 60 Hz, 1280x800, audio Dummy
+Alternating full-screen controls and physical desk, seven campaign reports in each pass
+232,018 input events, 17,508 checks, zero failures
+
+2026-12-20T11:23:03Z 4.7.2.stable.official.ed1daf0bf run count 12
+2026-12-20T11:23:03Z Starting 1 flat
+2026-12-20T11:26:33Z Passed 1 flat Input events 19410 / footsteps 355 / checks 1545 / failures 0
+2026-12-20T11:26:33Z Starting 2 physical
+2026-12-20T11:31:31Z Passed 2 physical Input events 19262 / footsteps 355 / checks 1373 / failures 0
+2026-12-20T11:31:31Z Starting 3 flat
+2026-12-20T11:33:12Z Passed 3 flat Input events 19404 / footsteps 355 / checks 1545 / failures 0
+2026-12-20T11:33:12Z Starting 4 physical
+2026-12-20T11:36:23Z Passed 4 physical Input events 19258 / footsteps 355 / checks 1373 / failures 0
+2026-12-20T11:36:23Z Starting 5 flat
+2026-12-20T11:40:00Z Passed 5 flat Input events 19414 / footsteps 355 / checks 1545 / failures 0
+2026-12-20T11:40:00Z Starting 6 physical
+2026-12-20T11:43:26Z Passed 6 physical Input events 19260 / footsteps 355 / checks 1373 / failures 0
+2026-12-20T11:43:26Z Starting 7 flat
+2026-12-20T11:47:57Z Passed 7 flat Input events 19404 / footsteps 355 / checks 1545 / failures 0
+2026-12-20T11:47:57Z Starting 8 physical
+2026-12-20T11:52:22Z Passed 8 physical Input events 19262 / footsteps 355 / checks 1373 / failures 0
+2026-12-20T11:52:22Z Starting 9 flat
+2026-12-20T11:54:00Z Passed 9 flat Input events 19404 / footsteps 355 / checks 1545 / failures 0
+2026-12-20T11:54:00Z Starting 10 physical
+2026-12-20T11:59:18Z Passed 10 physical Input events 19260 / footsteps 355 / checks 1373 / failures 0
+2026-12-20T11:59:18Z Starting 11 flat
+2026-12-20T12:05:09Z Passed 11 flat Input events 19412 / footsteps 355 / checks 1545 / failures 0
+2026-12-20T12:05:09Z Starting 12 physical
+2026-12-20T12:10:12Z Passed 12 physical Input events 19268 / footsteps 355 / checks 1373 / failures 0
