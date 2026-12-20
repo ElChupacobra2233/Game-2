@@ -22,6 +22,16 @@ def interval(x, start, end):
     return part
 
 
+def speech_pause(name, frames, before, gap, after):
+    """Check a single listening beat on a narrow speaker, including the quieter word."""
+    take = read(name)
+    assert len(take) == frames, f"Timing changed for {name}"
+    small = band(take, 380., 3650.)
+    words = min(interval(small, *span).std() for span in (before, after))
+    assert words > .03, f"Weak word beside the pause in {name}"
+    assert words > 4 * interval(small, *gap).std(), f"Lost pause in {name}"
+
+
 def spectrum(x, start, end):
     part = interval(x, start, end)
     return np.abs(np.fft.rfft(part * np.hanning(len(part)), SR))
@@ -349,6 +359,8 @@ def small_speaker():
 
 
 def demo():
+    # Ora holds the thought after "keep" as the view moves into the hall.
+    speech_pause("coda/coda_ora_0", 160431, (4.98, 5.09), (5.17, 5.51), (5.62, 5.89))
     rear_latch()
     small_speaker()
     seated()
@@ -391,6 +403,12 @@ def campaign():
     logbook()
     coat_ticket()
     root = "campaign/vo/"
+    # Keep shunt and too separate. On the other branch, leave Kit a
+    # moment after naming Pat's wife, clear of the opening radio burst.
+    speech_pause(root + "c5_lights_danger_3", 104000, (3.26, 3.47), (3.53, 3.66), (3.74, 3.91))
+    speech_pause(root + "c5_lights_loss_0", 115863, (.72, .90), (1.05, 1.29), (1.36, 1.49))
+    speech_pause(root + "c6_end_staffed_0", 109077, (2.15, 2.34), (2.62, 2.99), (3.12, 3.28))
+    speech_pause(root + "c6_end_chorus_0", 107436, (2.96, 3.19), (3.51, 3.63), (3.68, 3.89))
     ora = read(root + "c2_check_ora_2_0")
     assert len(ora) == 127932, "Ora's open line changed duration"
     phone = band(ora, 380., 3650.)

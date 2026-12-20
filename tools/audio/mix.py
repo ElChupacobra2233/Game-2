@@ -52,7 +52,12 @@ PICKUP_TRIM = {
     "bus_present_0": -.34,
     "bus_saved_1": -.28,
     "medic_saved_1": -.28,
+    "coda_ora_0": -.24,
     "c2_check_ora_2_0": -.28,
+    "c5_lights_danger_3": -.19,
+    "c5_lights_loss_0": -.24,
+    "c6_end_staffed_0": -.31,
+    "c6_end_chorus_0": -.31,
 }
 MASTERS = {
     **EARLY_CALLS,
@@ -79,6 +84,7 @@ MASTERS = {
     "medic_blocked_2": ("oxygen", "Pine Rest, room six. The man's out of oxygen. There's no shoulder. Can you send somebody over on foot?"),
     "medic_blocked_4": ("place", "Oh, Ora. She says he's gone. I could see the place from here."),
     "medic_saved_1": ("certify", "County’s asking me to confirm his time of death. You want me to put him on?"),
+    "coda_ora_0": ("chairs", "There’s a girl at six asking for her dad. Says she can’t sleep. Says the chairs keep sliding apart."),
     "c2_check_ora_2_0": ("openline", "If I set this phone down, the room gets very quiet. Let’s leave it a minute."),
     "c2_grange_danger_1": ("smoke", "It’s the Grange. There’s smoke coming out of the breaker room on the west side."),
     "c2_grange_danger_2": ("kitchen", "They’ve taken the old folks into the kitchen. The kitchen’s filling up too!"),
@@ -95,10 +101,13 @@ MASTERS = {
     "c5_lights_danger_1": ("bench", "Fourteen West Bench. The dispatch office. The water’s in the wall behind your desk."),
     "c5_lights_danger_2": ("main", "Pat’s got his hand on the junction outside. Turn the main off!"),
     "c5_lights_danger_3": ("shunt", "If you let that woman in, you’ve got two feeds. Put the desk on the shunt too!"),
+    "c5_lights_loss_0": ("cabseat", "Tell Pat’s wife I was standing right beside him. I saw what he did for you."),
     "c5_sign_0_0": ("label", "That boy with the rabbit asked what your name was. Said he had room on the tag."),
     "c6_slope_danger_1": ("bank", "I’ve got six lights moving on the lower bank. They’re up on the pipe. There’s nowhere to go from there."),
     "c6_slope_danger_2": ("clear", "All the channels look the same from up here. I need to know which one you left clear."),
     "c6_slope_danger_3": ("south", "Don’t make me throw South again."),
+    "c6_end_staffed_0": ("welcome", "Bellwether. Tell me where you are. Take your time."),
+    "c6_end_chorus_0": ("raining", "Hello? Yes. It’s me. Is it still raining where you are?"),
 }
 
 

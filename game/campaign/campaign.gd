@@ -442,7 +442,8 @@ func _heard_message(clip: String) -> void:
         return
     row.erase("partial")
     if key=="c2_baby" and _delivery_available() and _mark("word_requested"):
-        _log("Bea   /   tell Ira to keep Sol by the phone.")
+        _log("Bea   /   tell Sol the baby is safe." if _seen("arrived:gravel") else
+            "Bea   /   tell Ira to keep Sol by the phone.")
     _refresh()
 
 func _reevaluate(quiet:=false) -> void:
@@ -761,6 +762,13 @@ func _mari() -> String:
         return "West shoulder"
     return "West lot"
 
+func _sol_position() -> String:
+    if _flag("word_delivered"):
+        return "Packing office"
+    if _seen("arrived:gravel"):
+        return "Beyond the spur" if state.orders.get("gravel",{}).get("id")=="spur" else "Orchard steps"
+    return "Packing shed"
+
 func _instruments() -> void:
     var t := float(int(time))
     state.water = snappedf(_river(t), 0.01)
@@ -885,7 +893,7 @@ func _town() -> Dictionary:
         "available":avail,
         "civilians": {"children":_children(),"Cal":cal,"Amos":"Pine Rest","Tess":"Fire 2" if _flag("tess_alive") else "Exchange",
             "Wren":wren, "Bea":"East Ridge", "June":"Dam", "Nita":"East Ridge" if _flag("camp_clear") else "Fir Bend",
-            "Sol":"Packing office" if _flag("word_delivered") else "Packing shed",
+            "Sol":_sol_position(),
             "Mari":_mari(),
             "Cecil":"Grange" if _flag("grange_waiting") or _flag("grange_burned") else "Fairground"},
         "survival":casualties, "timeline":future, "decisions":state.choices.duplicate(true), "trust":state.trust.duplicate()
@@ -1141,7 +1149,26 @@ func _crt_options() -> Dictionary:
     return menu
 
 func _delivery_available() -> bool:
-    return _flag("word_requested") and not _flag("word_delivered") and time < _deadline("gravel")
+    return _flag("word_requested") and not _word_received() and time < _deadline("gravel")
+
+func _word_received() -> bool:
+    return _flag("word_delivered") or _flag("word_relayed")
+
+func _pass_word() -> void:
+    if state.contact!="6550" or not _delivery_available():
+        return
+    state.trust.Bea = state.trust.get("Bea",0) + 1
+    # Once the crew has reached high ground we can give them good news.
+    # We cannot put Sol back in the office or change his earlier time slip.
+    if _seen("arrived:gravel"):
+        state.flags.word_relayed = true
+        _choice("deliver:sol", "Ira told Sol the baby was safe.")
+        _clip("c4_gravel_word")
+        return
+    state.flags.word_delivered = true
+    _choice("deliver:sol", "Ira kept Sol upstairs by the phone.")
+    _clip("c2_deliver")
+    _reevaluate()
 
 func _unfinished_request() -> bool:
     return state.messages.get("c2_baby",{}).get("partial",false)
@@ -1379,7 +1406,7 @@ func _dial(number: String) -> void:
         if book[id].calls.has(number) and not _solved(id):
             _clip(book[id].calls[number])
             return
-    if number == "4419" and _flag("word_delivered") and _mark("word_thanked"):
+    if number == "4419" and _word_received() and _mark("word_thanked"):
         _clip("c2_followup")
         return
     if number == "0188" and _flag("bus_saved") and _mark("heard_booth"):
@@ -1650,12 +1677,7 @@ func act(id: String) -> void:
                 if id in _call_options():
                     _clip("c3_help")
             "deliver:sol":
-                if state.contact == "6550" and _delivery_available():
-                    state.flags.word_delivered = true
-                    state.trust.Bea = state.trust.get("Bea",0) + 1
-                    _choice(id, "Ira kept Sol upstairs by the phone.")
-                    _clip("c2_deliver")
-                    _reevaluate()
+                _pass_word()
             "red":
                 state.contact = "red"
                 if ringing == "red":

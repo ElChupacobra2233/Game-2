@@ -36,6 +36,7 @@ func _initialize() -> void:
     _hardware()
     _river()
     _mail()
+    _packing_news()
     _quiet_hours()
     _quiet_dials()
     _old_access()
@@ -575,6 +576,50 @@ func _mail() -> void:
     F.acts(s,["mailbox","mail:c2_baby","mail_back"])
     verify(s.state.flags.get("word_requested",false),"missed call replay can start favor")
     _same("reviewed voicemail")
+
+func _packing_news() -> void:
+    # Use the dry mill route so Ira can take the spur as well as the steps.
+    s.restore(snapshots.release)
+    F.route(s,"gravel",{"release":["telemetry:3"]})
+    var incoming: Dictionary=s.dump()
+    for job in ["high","escort","spur"]:
+        s.restore(incoming)
+        F.receive(s)
+        verify(F.command(s,"gravel",job) and s._solved("gravel"),"valid packing route "+job)
+        var order: Dictionary=s.dump()
+        var eta:float=s.state.orders.gravel.eta
+        var stamp:float=s._deadline("gravel")
+        var location: String="Beyond the spur" if job=="spur" else "Orchard steps"
+        for when in [eta-.001,eta,eta+.001,stamp-.001,stamp,stamp+.001]:
+            s.restore(order)
+            # Cross arrival and stamp on the open line as well as calling
+            # for the first time after a rescue has physically concluded.
+            var dial_at:float=when-.25 if when==eta or when==stamp else when
+            F.until(s,dial_at)
+            F.receive(s)
+            F.acts(s,["mailbox","mail:c2_baby","heard:c2_baby_0_1","mail_back","dial:6550"])
+            F.until(s,when)
+            var before: int=s.state.trust.Bea
+            var label: String=job+" at "+str(when)
+            verify(("deliver:sol" in s.options("call"))==(when<stamp),"delivery cutoff "+label)
+            verify(s.town.civilians.Sol==(location if when>=eta else "Packing shed"),"location before giving news "+label)
+            _same("on Ira's line "+label)
+            emitted.clear()
+            s.act("deliver:sol")
+            var voice := "c2_deliver" if when<eta else "c4_gravel_word"
+            verify(emitted==([voice+"_0",voice+"_1"] if when<stamp else []),"reply "+label)
+            verify(s._flag("word_delivered")==(when<eta) and s._flag("word_relayed")==(when>=eta and when<stamp),"correct duty slip "+label)
+            var take := "c4_gravel_brother" if when<eta else "c4_gravel_safe"
+            verify(s.state.records.gravel==take,"route preserved on tape "+label)
+            verify(s.town.civilians.Sol==("Packing office" if when<eta else location),"no journey back to the shed "+label)
+            _same("delivery restored "+label)
+            emitted.clear()
+            F.acts(s,["deliver:sol","hangup"])
+            verify(emitted.is_empty() and s.state.trust.Bea==before+int(when<stamp),"trust earned once "+label)
+            F.until(s,maxf(when,stamp))
+            verify(s.state.results.gravel=="saved" and s.state.records.gravel==take,"safe through deadline "+label)
+            F.acts(s,["dial:4419","hangup"])
+            verify((s.state.voice=="c2_followup")==(when<stamp),"Bea heard about Sol "+label)
 
 func _quiet_hours() -> void:
     # The favor is still available after the reminder yields to the tower.

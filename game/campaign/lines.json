@@ -2749,6 +2749,19 @@
       "text": "He says that’s where he’d have been if you hadn’t called."
     }
   ],
+  "c4_gravel_word": [
+    {
+      "speaker": "Ira",
+      "text": "He’s up here with us. Sol, your sister called. The baby’s all right.",
+      "channel": "phone",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Ira",
+      "text": "He’s asking if you know what they named him.",
+      "channel": "phone"
+    }
+  ],
   "c2_camp_south": [
     {
       "cue": "water",

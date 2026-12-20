@@ -818,6 +818,47 @@ func family_request() -> void:
     check(game.shift._flag("word_delivered"),"family reunited")
     game._close()
 
+func packing_arrival() -> void:
+    var route:=Campaign.new()
+    F.opening(route)
+    F.route(route,"gravel")
+    F.respond(route,"gravel",["high"])
+    F.acts(route,["mailbox","mail:c2_baby","heard:c2_baby_0_1","mail_back"])
+    var eta:float=route.state.orders.gravel.eta
+    F.until(route,eta-DT)
+    var point:=source.duplicate(true)
+    point.shift=route.dump()
+    game.begin(point)
+    call_line("6550")
+    check(game.console.current_options.has("deliver:sol") and game._save("manual"),"message available en route")
+    game._panel_command("act|deliver:sol")
+    wait_for_sentence("c2_deliver_0")
+    check(game.shift.state.records.gravel=="c4_gravel_brother","early call keeps Sol at the phone")
+    game._load_slot("manual",true)
+    step(DT)
+    check(game.shift.time==eta and game.console.current_options.has("deliver:sol"),"arrival on the held line")
+    game._panel_command("act|deliver:sol")
+    wait_for_sentence("c4_gravel_word_0")
+    check(game.shift.state.records.gravel=="c4_gravel_safe" and game.shift.town.civilians.Sol=="Orchard steps",
+        "Ira calls out to the rescued crew")
+    wait_for_sentence("c4_gravel_word_1")
+    check(game._save("manual"),"save during Ira's question")
+    game._load_slot("manual",true)
+    wait_for_sentence("c4_gravel_word_1")
+    check(game.shift._flag("word_relayed") and not game.console.current_options.has("deliver:sol"),
+        "resuming Ira's voice does not issue a second favor")
+    game._close()
+    F.until(route,route._deadline("gravel")-DT)
+    F.receive(route)
+    point.shift=route.dump()
+    game.begin(point)
+    call_line("6550")
+    check(game.console.current_options.has("deliver:sol"),"late delivery through last moment")
+    step(DT)
+    check(not game.console.current_options.has("deliver:sol") and game.shift.state.results.gravel=="saved",
+        "02:02 retires the option without undoing the rescue")
+    game._close()
+
 func verify_dress(relay:String) -> void:
     # The red telephone disputes June's clothes almost two hours after
     # the first crest. Compare the actual handover rather than a new call.
@@ -1195,6 +1236,7 @@ func run() -> void:
     rollover()
     delayed_return()
     family_request()
+    packing_arrival()
     verify_dress("patrol")
     verify_dress("none")
     print("Acoustic return in host • %d checks • %d failures"%[checked,errors])

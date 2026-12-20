@@ -80,6 +80,7 @@ class Sessions(unittest.TestCase):
 
     def test_selected_directions(self):
         cues = {f"{scene}_{i}": entry for scene, i, entry in actors.cue_sheet()}
+        cues.update({f"{scene}_{i}": entry for scene, i, entry in actors.cue_sheet(coda=True)})
         if actors.CAMPAIGN.exists():
             cues.update({f"{scene}_{i}": entry for scene, i, entry in actors.cue_sheet(True)})
         for key, (_, words) in mix.MASTERS.items():
