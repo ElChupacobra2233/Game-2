@@ -4,10 +4,11 @@ The imported meshes, textures and shader sources live in `game/desk`. Normal pla
 
 ## Rebuild the art
 
-Run these commands from the repository root. The authoring environment used Python 3.12 with NumPy, SciPy and Pillow, Blender 4.3.2 on PATH, and the DejaVu and Liberation fonts under `/usr/share/fonts/truetype`. See `printshop.py` for the individual font paths.
+Run these commands from the repository root. The authoring environment used Python 3.12 with NumPy, SciPy, Pillow, ContourPy and fontTools, Blender 4.3.2 on PATH, and the DejaVu and Liberation fonts under `/usr/share/fonts/truetype`. See `printshop.py` for the individual font paths.
 
 ```sh
 python tools/desk/printshop.py
+python tools/desk/pencil.py
 python tools/desk/aging.py
 python tools/desk/props.py
 python tools/desk/hydro.py
@@ -18,6 +19,7 @@ godot --headless --path game --editor --import
 
 | Script | Output |
 | --- | --- |
+| `pencil.py` | Original pencil strokes and TrueType outlines for recent notes |
 | `printshop.py` | Paper, legends, keycaps, terminal glyphs and walnut grain |
 | `aging.py` | Bakelite tint and wear |
 | `props.py` | Desk and equipment, VHF plate, controls and hinged guides |
@@ -34,7 +36,7 @@ The modelling axes are metres, +Y up and +Z facing the operator. The hand author
 ```sh
 python tools/desk/test_bake.py
 python tools/desk/test_grip.py
-for script in test hand_test knock_test cup_test dial_test echo_test vhf_test telemetry_test dub_test
+for script in test hand_test knock_test cup_test pad_test dial_test echo_test vhf_test telemetry_test dub_test
 do
   godot --headless --path game --script "../tools/desk/$script.gd" || exit 1
 done
@@ -49,6 +51,7 @@ godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --sc
 godot --path game --audio-driver Dummy --script ../tools/desk/hand_capture.gd -- --stress --only red20 red32 beige32 dial
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/hand_capture.gd -- --bench --profile --only red32 dial
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/inspect.gd -- "$PWD/build/desk" --cup
+godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/inspect.gd -- "$PWD/build/desk" --notes
 godot --path game --audio-driver Dummy --disable-render-loop --script ../tools/desk/dub_capture.gd
 godot --path game --audio-driver Dummy --script ../tools/desk/dial_capture.gd
 godot --path game --audio-driver Dummy --disable-render-loop --script ../tools/desk/dial_capture.gd -- --echo
@@ -61,6 +64,8 @@ Check that the cuff slopes below the grip, the cord clears the front edge of the
 The hand profile prints rendering calls and primitives at 1280 × 720. Compare the same poses and options under the same rendering backend. The counts include the desk and shadow geometry. They do not measure frame rate.
 
 The intercom close-up reuses the receiver mesh in a folded pose. On each private tap, the middle finger follows the station plate spring and returns before the next valid input at 250 ms. During the outside reply only the plate moves. Verify hand clearance and plate text in the three `--knock` frames.
+
+The yellow pad shows the most recent eight wrapped lines of the journal. The preview shapes up to 512 code points per refresh and uses installed fonts for writing systems outside the original glyph set. The title immediately clears the writing and the offscreen ink texture.
 
 Kit’s cup cools on the shift clock. The timestamp in `context.seen.double` moves it and starts its second cooling interval. Save games need no separate prop state. Check for clearance from the notes, fan base, operator’s grip and moving receiver leads in both positions.
 

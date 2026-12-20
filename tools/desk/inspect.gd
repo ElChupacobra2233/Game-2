@@ -48,6 +48,29 @@ func _run() -> void:
 	rear.light_energy = .94
 	rear.omni_attenuation = 1.38
 	rear.light_color = Color("c3ddd9")
+	if "--notes" in args:
+		desk.set_process(false)
+		var origin := Vector3(.812,1.307,.658)
+		var target := Vector3(.826,.768,.275)
+		desk.sync({"time":960.,"notes":"12:03 • Bus 7 / Cider\nFitch says keep that line open.\n\nAsk Vega at 155.7\nPacking plant? 2174\n- Don't send anyone in."})
+		desk._process(.2)
+		await capture("handwriting",origin,target,32.)
+		desk.sync({"time":960.,"notes":"Torre 4 / Café\n雪 と 雨  3 km\nСкорая помощь\nآخر مكالمة ١٧\nΠοταμός\nLínea pública 0188\nEm-dash — 9 minutes\n#2 - North"})
+		desk._process(.2)
+		await capture("language",origin,target,32.)
+		var view: SubViewport = desk._notepad._view
+		if view.get_texture().get_image().is_invisible():
+			push_error("No pencil strokes in the rendered preview")
+			quit(1)
+			return
+		desk.sync({"notes":"This must never be visible","title":true})
+		await capture("wiped",origin,target,32.)
+		if not view.get_texture().get_image().is_invisible():
+			push_error("The title left the private surface populated")
+			quit(1)
+			return
+		quit()
+		return
 	if "--cup" in args:
 		desk.set_process(false)
 		var origin := Vector3(.942,1.22,.835)

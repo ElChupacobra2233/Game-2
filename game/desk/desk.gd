@@ -53,6 +53,7 @@ var _afterimage := false
 var _reel_clock := 0.0
 var _seek := 0.
 var _chatter := .0
+var _notepad
 var _coffee := preload("res://desk/cup.gd").new()
 var _fan: MeshInstance3D
 var _blades: MeshInstance3D
@@ -276,6 +277,12 @@ func sync(state: Dictionary) -> void:
 		_power = mains
 		_lamp = lamp
 		_set_power()
+	var notes := "" if state.get("title",false) else str(state.get("notes",""))
+	if _notepad==null and not notes.is_empty():
+		_notepad = load("res://desk/pad.gd").new()
+		add_child(_notepad)
+	if _notepad!=null:
+		_notepad.sync(notes,null if state.get("title",false) else state.get("context",{}).get("seen"))
 	_coffee.sync(float(state.get("time",0.)),state.get("context",{}).get("seen",{}),_afterimage,_power)
 	_spinning = _power and state.get("fan",true)
 	_open = state.get("drawer",false)
@@ -344,6 +351,8 @@ func _process(delta: float) -> void:
 		_fan.rotation.y = -.31 + .585*sin(_swing)
 		_blades.rotation.z -= _running*delta*12.47
 	_coffee.drift(delta,_fan,_running)
+	if _notepad!=null:
+		_notepad.advance(delta)
 	var destination := .273 if _open else -.01
 	if not is_equal_approx(_drawer.position.z,destination):
 		_drawer.position.z = move_toward(_drawer.position.z,destination,delta*.81)
