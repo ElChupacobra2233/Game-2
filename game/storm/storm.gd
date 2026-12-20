@@ -22,6 +22,9 @@ const MERCURY := Color("#8ed8ea")
 const ASPHALT := -.61
 const LAMP := Vector3(-3.98,5.298,-38.)
 const LOT_GAUGE := Vector3(.828, ASPHALT, -5.834)
+# The brief sighting must clear the CRT from the chair. The held shot
+# later in the shift looks through the western light, closer to the orchard.
+const SIGHTING := Vector3(-1.91, ASPHALT, -9.89)
 const WATCHER := Vector3(-3.46, ASPHALT, -9.89)
 
 var _rng := RandomNumberGenerator.new()
@@ -546,8 +549,8 @@ func _watcher() -> void:
 	# The handset's cord continues into the flood. Every barrel and pole casts
 	# a reflection, but the coat has no underwater proxy.
 	var coat := preload("res://storm/watcher.gd").new().make()
-	_figure = _add(coat, "Spare coat", _weather("oilskin"), WATCHER)
-	_figure.rotation.y = .29
+	_figure = _add(coat, "Spare coat", _weather("oilskin"), SIGHTING)
+	_figure.rotation.y = .178
 	_figure.visible = false
 	var backlight := ShaderMaterial.new()
 	backlight.shader = preload("res://storm/backlight.gdshader")
@@ -555,7 +558,7 @@ func _watcher() -> void:
 	backlight.render_priority = -6
 	var mist := QuadMesh.new()
 	mist.size = Vector2(3.66,3.46)
-	_haze = _add(mist,"Mist behind the caller",backlight,WATCHER+Vector3(-.19,1.34,-.616))
+	_haze = _add(mist,"Mist behind the caller",backlight,SIGHTING+Vector3(-.098,1.34,-.616))
 	_haze.visible = false
 
 ## Hold the coat in the lot without consuming an incidental lightning sighting.
@@ -564,9 +567,19 @@ func set_witness(on: bool) -> void:
 	if _fixed_witness == on:
 		return
 	_fixed_witness = on
+	_figure.position = WATCHER if on else SIGHTING
+	_figure.rotation.y = .29 if on else .178
+	_haze.position = _figure.position+Vector3(-.19 if on else -.098,1.34,-.616)
 	_figure.material_override.set_shader_parameter("held",on)
+	_show_witness(on)
+
+func _show_witness(on: bool) -> void:
 	_haze.visible = on
 	_figure.visible = on
+	_haze.material_override.set_shader_parameter("strength",1. if _fixed_witness else .643)
+	var p := _figure.position
+	var contact := Vector4(p.x,p.z,_figure.rotation.y,p.y) if on else Vector4.ZERO
+	_water.set_shader_parameter("caller",contact)
 
 func _rain() -> void:
 	var drops := Batch.new()
@@ -637,7 +650,7 @@ func sync(state: Dictionary) -> void:
 	var rewound := now < _mission_time - 1.
 	if rewound:
 		set_witness(false)
-		_figure.visible = false
+		_show_witness(false)
 		_witnessed = false
 		_reveal_armed = false
 		_strike = -1.
@@ -710,7 +723,9 @@ func _in_sight() -> bool:
 	if not cam:
 		return false
 	var eyes := cam.global_position
-	var head := WATCHER + Vector3.UP * 1.7
+	if _patrol.body and _patrol.body.visible:
+		return false
+	var head := SIGHTING + Vector3.UP * 1.7
 	if eyes.z <= -1.7 or not cam.is_position_in_frustum(head):
 		return false
 	var frame := get_viewport().get_visible_rect()
@@ -726,6 +741,8 @@ func _in_sight() -> bool:
 func _set_flash(intensity: float) -> void:
 	var strength := intensity * (.21 if _reduced_flash else 1.)
 	_atmosphere.flash(strength)
+	if _haze.visible and not _fixed_witness:
+		_haze.material_override.set_shader_parameter("strength",.643+strength*.49)
 	_lightning.light_energy = strength * 4.1
 	for mat in _weather_materials:
 		mat.set_shader_parameter("flash",strength)
@@ -737,7 +754,7 @@ func strike(reveal := false) -> void:
 	_next = _rand(32.,69.) / (.57 + _storm*.74)
 	_thunder_delay = _rand(1.8, 4.7)
 	if reveal and not _witnessed and not _fixed_witness:
-		_figure.visible = true
+		_show_witness(true)
 		_witnessed = true
 		_reveal_armed = false
 		witnessed.emit()
@@ -783,7 +800,7 @@ func _process(delta: float) -> void:
 		if _strike >= .0:
 			_set_flash(0.)
 			_strike = -1.
-			_figure.visible = _fixed_witness
+			_show_witness(_fixed_witness)
 		_thunder_delay = -1.
 		return
 	if _thunder_delay > .0:
@@ -808,5 +825,5 @@ func _process(delta: float) -> void:
 			flash += .31 * maxf(.0, 1.-absf(_strike-.32)*10.)
 		_set_flash(flash)
 		if _strike > 1.07:
-			_figure.visible = _fixed_witness
+			_show_witness(_fixed_witness)
 			_strike = -1.

@@ -6,6 +6,8 @@ extends SceneTree
 ## "patrol" for the Exchange response. Use "bench" for hidden-pane timings.
 ## "frustum" compares frozen images pixel for pixel with and without indoor
 ## culling. Use --disable-render-loop --resolution 640x360 for this check.
+## "sighting" frames the unannounced lightning figure from the chair, floor
+## and inspection lens. "force" supports sparse shots with --disable-render-loop.
 ## Add "msaa" after the output path to enable 2x sample smoothing.
 
 var camera := Camera3D.new()
@@ -125,6 +127,38 @@ func _run() -> void:
 		await _shot("band")
 		quit(failed)
 		return
+	if "sighting" in args:
+		weather.set_process(false)
+		state.time = 1801.
+		state.rain = .887
+		state.horror = 2
+		for reduced in [false,true]:
+			weather.sync({"time":.0,"horror":0})
+			state.reduced_flashes = reduced
+			state.power = not reduced
+			state.seat_blend = 1.
+			camera.position = Vector3(.0,1.015,1.085)
+			camera.rotation = Vector3(-.061,.0,.0)
+			camera.fov = 44.5
+			_sync()
+			weather.strike(true)
+			weather._process(.126)
+			await _shot("seat_reduced" if reduced else "seat",2)
+			if not reduced:
+				state.seat_blend = .0
+				_sync()
+				camera.position = Vector3(.0,1.51,1.24)
+				camera.rotation.x = -.115
+				camera.fov = 63.
+				weather._refresh_windows(.247)
+				await _shot("standing",2)
+				camera.position = Vector3(-.4875,1.58,-1.29)
+				camera.look_at(Vector3(-2.,.8,-12.))
+				camera.fov = 57.
+				weather._refresh_windows(.247)
+				await _shot("inspection",2)
+		quit(failed)
+		return
 	if "reply" in args:
 		state.time = 6010.
 		state.power = false
@@ -224,7 +258,10 @@ func _sync() -> void:
 func _shot(stem: String,count:=3) -> void:
 	for i in range(count):
 		await process_frame
-		await RenderingServer.frame_post_draw
+		if "force" in args:
+			RenderingServer.force_draw(true)
+		else:
+			await RenderingServer.frame_post_draw
 	print("Glass ",stem," / draw calls ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	for pane in weather._panes:
 		if pane.active:

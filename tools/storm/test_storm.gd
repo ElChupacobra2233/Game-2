@@ -109,6 +109,7 @@ func _test() -> void:
 	_check(not weather._atmosphere._fork[0].visible, "Reduced flash failed to suppress lightning channel.")
 	_check_approach(weather)
 	_check_patrol(weather)
+	_check_sighting(weather,cam)
 	_check_staff(weather,cam)
 	_check_lamps(weather,cam)
 	_check_booth(weather)
@@ -117,6 +118,39 @@ func _test() -> void:
 	_check_views(weather,cam)
 	print("Storm regression: ", failed, " failure(s).")
 	quit(failed)
+
+func _check_sighting(weather: Node3D, cam: Camera3D) -> void:
+	# The chair puts the eye below the top of the monitor. Confirm that
+	# the regular sighting clears its housing as well as the window frames.
+	cam.position = Vector3(.0,1.015,1.085)
+	cam.rotation = Vector3(-.061,.0,.0)
+	cam.fov = 44.5
+	var housing := AABB(Vector3(-.87,.758,-.549),Vector3(.532,.398,.429))
+	for height in [1.11,1.36,1.71]:
+		var feature: Vector3 = weather.SIGHTING+Vector3.UP*height
+		_check(housing.intersects_segment(cam.position,feature)==null,"CRT masks the first sighting")
+	weather.sync({"time":.0,"horror":0})
+	var pass_order := {"choices":[{"id":"relay_police","time":1900.}],
+			"relay_unit":"police","approach":"orchard","relay_eta":2140.}
+	weather.sync({"time":1942.,"horror":2,"context":pass_order})
+	_check(not weather._in_sight(),"Dispatcher sighting competed with the patrol pass")
+	for i in range(21):
+		weather._process(.1)
+	_check(not weather._witnessed,"Patrol consumed the first sighting")
+	weather.sync({"time":1953.,"horror":2,"context":pass_order})
+	_check(weather._in_sight(),"Sitting at the desk lost the sighting")
+	for i in range(13):
+		weather._process(.1)
+	_check(weather._figure.visible and weather._haze.visible,"Lightning left the empty approach unlit")
+	_check(weather._figure.position==weather.SIGHTING,"Early sighting used the ending's angle")
+	_check(weather._water.get_shader_parameter("caller").x==weather.SIGHTING.x,"Missing ankle ripples")
+	weather.sync({"time":.0,"horror":0})
+	_check(weather._water.get_shader_parameter("caller")==Vector4.ZERO,"Rewind left a wake")
+	weather.set_witness(true)
+	_check(weather._figure.position==weather.WATCHER,"Last call missed its zoom endpoint")
+	weather.set_witness(false)
+	_check(weather._figure.position==weather.SIGHTING,"Ending retained the wrong sighting mark")
+	_check(weather._water.get_shader_parameter("caller")==Vector4.ZERO,"Ending retained a wake")
 
 func _check_approach(weather: Node3D) -> void:
 	const County = preload("res://storm/county.gd")

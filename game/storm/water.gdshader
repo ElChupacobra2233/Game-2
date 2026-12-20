@@ -13,6 +13,7 @@ uniform float road_height;
 uniform vec3 stop_left;
 uniform vec3 stop_right;
 uniform vec4 wake = vec4(.0);
+uniform vec4 caller = vec4(.0);
 varying vec3 point;
 varying vec3 eye_world;
 void vertex(){
@@ -171,6 +172,26 @@ void fragment(){
         float strength = smoothstep(9.,19.,-point.z)*(1.-smoothstep(63.,76.,-point.z));
         strength *= 1.-smoothstep(.54,.89,abs(view.x));
         water = mix(water,long_water(water,view,t,mask),strength);
+    }
+    // The boots disturb the flood and the line enters it at the right.
+    // There is no reflected body, even when the caller holds perfectly still.
+    if(caller.z>.0 && abs(point.x-caller.x)<.81 && abs(point.z-caller.y)<.81){
+        vec2 p = point.xz-caller.xy;
+        vec2 along = vec2(cos(caller.z),-sin(caller.z));
+        vec2 local = vec2(dot(p,along),dot(p,vec2(-along.y,along.x)));
+        float stage = point.y-caller.w;
+        vec2 ankle = mix(vec2(.144,-.06),vec2(.107,.042),smoothstep(.092,.516,stage));
+        float near_foot = min(length(local-ankle),length(local+ankle));
+        float radius = near_foot + (a.r-.5)*.042;
+        float film = exp(-abs(radius-.086)*92.);
+        float wave = (1.-smoothstep(.096,.464,radius))*smoothstep(.065,.123,radius);
+        wave *= pow(.5+.5*sin(67.*radius-7.13*t+b.r),3.);
+        float fraction = clamp(1.-stage/1.527,.0,1.);
+        vec2 end = vec2(.134+.293*(1.-exp(-6.8*fraction))+.074*fraction,.279+.046*fraction);
+        float cord = length(local-end);
+        float ripple_cord = pow(.5+.5*sin(cord*91.-9.2*t),3.)*(1.-smoothstep(.0,.184,cord));
+        water *= .69+.31*smoothstep(.046,.141,radius);
+        water += vec3(.153,.234,.291)*(.61*film+.36*wave+.34*ripple_cord)*(.49+1.09*flash+.74*a.g);
     }
     ALBEDO = max(vec3(.0),water + vec3(.074,.136,.177)*swell + vec3(.044,.061,.07) * crowns * rain);
     ALPHA = 1.;
