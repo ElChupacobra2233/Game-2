@@ -162,12 +162,64 @@ func redial() -> void:
     check(game.hud.speaker.text=="RETURN LINE" and game.items.log.size()==count,"no relabel or duplicate on resume")
     game._close()
 
+func interruption(hang_up:bool) -> void:
+    # Start Bea's two-line answer just before the private transport rings.
+    # Test each version of her account, both finishing and switching lines.
+    var route := Campaign.new()
+    F.opening(route)
+    F.route(route,"carbon",{"sign":[]} if hang_up else {})
+    F.respond(route,"carbon",F.BEST.carbon)
+    F.until(route,route.book.masons.at-.625)
+    var point := source.duplicate(true)
+    point.shift=route.dump()
+    game.begin(point)
+    var scene := "c3_check_counter_"+("1" if hang_up else "0")
+    var first := scene+"_0"
+    var second := scene+"_1"
+    words.clear()
+    game.use("beige")
+    for digit in "4419":
+        game._digit(digit)
+    game._digit("CALL")
+    game._panel_command("act|personal:c3_check_counter")
+    step(.5)
+    check(words==[first] and game.shift.ringing=="","Bea starts before forecast")
+    step(.25)
+    check(game.shift.ringing=="red" and game.sound._ring=="red","red line live during Bea's answer")
+    check(game.dialogue.current.get("id")==first and game.dialogue.queue.size()==1,"incoming ring preserves conversation")
+    check("order:masons:market" in game.console.current_options,"live directions on same handset")
+    check(game._save("manual"),"save ringing and speaking together")
+    game._load_slot("manual",true)
+    step(.25)
+    check(game.shift.ringing=="red" and game.dialogue.current.get("id")==first,"both lines resume")
+    check(words==[first],"no duplicate transcript")
+    if not hang_up:
+        step(14.)
+        check(words==[first,second] and not game.dialogue.busy(),"uninterrupted second sentence")
+    game._close()
+    game.use("red")
+    step(.25)
+    check(game.shift.ringing=="" and game.dialogue.current.get("id")=="c3_masons_danger_0","urgent dispatch starts immediately")
+    check(words.count(second)==int(not hang_up),"no leftover sentence on the emergency line")
+    game._close()
+    game._load_slot("checkpoint",true)
+    step(.25)
+    check(game.shift.ringing=="red" and not game.dialogue.busy() and game.items.receiver=="","retry at clean incoming call")
+    game.use("crt")
+    game._panel_command("act|mailbox")
+    game._panel_command("act|mail:c3_check_counter")
+    step(.25)
+    check(game.dialogue.current.get("id")==first and game.dialogue.queue.size()==1,"entire answer still in mailbox")
+    game._close()
+
 func run() -> void:
     setup()
     for reply in ["open","hold","readback","silent"]:
         play(reply)
     suppress()
     redial()
+    interruption(false)
+    interruption(true)
     print("Acoustic return in host • %d checks • %d failures"%[checked,errors])
     game.quitting=true
     for slot in ["casebook","settings","manual","auto","checkpoint","campaign_auto","campaign_manual","campaign_checkpoint"]:

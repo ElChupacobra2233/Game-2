@@ -60,6 +60,12 @@
   },
   {
     "id": "c2_check_june",
+    "during": [
+      "ward",
+      "masons",
+      "return",
+      "slope"
+    ],
     "via": "4820",
     "bond": "June",
     "after": "release",
@@ -97,6 +103,9 @@
   },
   {
     "id": "c4_check_quinn",
+    "during": [
+      "rescue"
+    ],
     "via": "155.7",
     "bond": "Vega",
     "after": "badge",
@@ -223,6 +232,10 @@
   },
   {
     "id": "c4_check_ruth",
+    "during": [
+      "warning",
+      "last"
+    ],
     "via": "0009",
     "bond": "Ruth",
     "after": "register",
@@ -352,6 +365,10 @@
   },
   {
     "id": "c3_check_dub",
+    "during": [
+      "register",
+      "last"
+    ],
     "via": "5036",
     "bond": "Lyle",
     "after": "carbon",

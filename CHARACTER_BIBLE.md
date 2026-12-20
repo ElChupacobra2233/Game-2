@@ -32,6 +32,8 @@
 
 Fourteen optional questions on the local line or VHF open after the relevant case closes. [The responses](game/campaign/checkins.json) depend on who lived, which work the dispatcher did and whether a caller has reason to confide. Ask once, then use the CRT to hear the original answer. For example, Lenora has four ways to answer a question about home depending on whether Ansel and Dean survived. Vega is willing to describe a voice on Quinn’s radio if the dispatcher checked in or earned his trust on another job. Two quieter invitations appear only on the CRT. Bea remembers what she carried out of the store. Lenora knows what Alice’s driver put in an envelope.
 
+Give anyone waiting for an order room to work. Ora can finish a story when a red call comes in. If she is still searching for Wren, wait until the search is covered to ask about supper. June can always explain where the first crest went when that information may save another caller. Any interrupted answer can be heard in full in the CRT mailbox.
+
 ## The names on paper
 
 Jean Parr signed as **J.P.** She authorized the 1965 release and gave instructions for filing the calls. Keep the six Fir Bend names in this order in the testimony, carbon and coda. **Tomás Ríos, Pete Ames, Wesley Du, Joe Lim, Manny Romero, Glen Yates.** Tomás made her spell his name twice. The post office used to return his money.

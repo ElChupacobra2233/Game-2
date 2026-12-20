@@ -144,6 +144,12 @@ func _schema() -> void:
         verify(prompt.suggest[0]>=first and prompt.suggest[1]-prompt.suggest[0]>=60,"contact window "+prompt.id)
         if prompt.has("file_at"):
             verify(first<=prompt.file_at and prompt.file_at<prompt.suggest[0],"file before reminder "+prompt.id)
+        for id in prompt.get("during",[]):
+            var live: Dictionary = s.book.get(id,{})
+            verify(not live.is_empty(),"unknown live topic "+prompt.id)
+            if not live.is_empty():
+                var connected: bool = prompt.via in live.calls or live.choices.any(func(route): return route.via==prompt.via)
+                verify(connected and s._deadline(id)>first,"unreachable live topic "+prompt.id+"/"+id)
         for incident in s.book.values():
             verify(incident.at<prompt.suggest[0] or incident.at>=prompt.suggest[1],"avoid a ringing forecast during "+prompt.id)
         _terms(prompt.needs,prompt.id,earlier,flags,[])
@@ -291,6 +297,8 @@ func _personal() -> void:
     F.until(s,2430)
     F.route(s,"gravel",{"release":["telemetry:1"]})
     F.until(s,7696)
+    F.receive(s)
+    F.command(s,"gravel","high")
     _probe()
     # Family members can have different fates on a single shift.
     for changes in [

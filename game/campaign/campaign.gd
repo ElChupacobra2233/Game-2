@@ -279,6 +279,21 @@ func _return_call(event: Dictionary) -> void:
             _log("Message   /   " + take.number)
             return
 
+# Do not ask a caller about supper while they need an order. Only defer
+# topics at the affected line. Operational evidence stays available, as
+# do already-recorded answers and calls the player has started hearing.
+func _line_busy(via: String, relevant: Array = []) -> bool:
+    for id in state.active:
+        if id in relevant or _solved(id):
+            continue
+        var incident: Dictionary = book[id]
+        if via in incident.calls:
+            return true
+        for route in incident.choices:
+            if route.via == via:
+                return true
+    return false
+
 func _can_ask(q: Dictionary) -> bool:
     if q.id in state.checkins:
         return false
@@ -286,7 +301,7 @@ func _can_ask(q: Dictionary) -> bool:
         return false
     if q.via=="3103" and _medic_hold():
         return false
-    return _all(q.needs,"")
+    return _all(q.needs,"") and not _line_busy(q.via,q.get("during",[]))
 
 func _checkin_menu(via: String) -> Dictionary:
     var menu := {}
@@ -1087,11 +1102,11 @@ func _call_options() -> Dictionary:
                 menu["dead_air"] = "Replay the exchange test"
         if state.contact == "6550" and _delivery_available():
             menu["deliver:sol"] = "Tell Sol his family made it out"
-        if state.contact == "5036" and chapter >= 3:
+        if state.contact == "5036" and chapter >= 3 and not _line_busy("5036",["carbon","register","copy","last"]):
             menu["question:lyle"] = "Ask about the outside crew in 1965"
         menu.merge(_checkin_menu(state.contact))
     if state.contact in GREETINGS and state.get("greeting","")==state.contact:
-        if state.contact!="3103" or not _medic_hold():
+        if not _line_busy(state.contact) and (state.contact!="3103" or not _medic_hold()):
             menu["repeat_answer"] = GREETINGS[state.contact]
     return menu
 
@@ -1420,7 +1435,7 @@ func act(id: String) -> void:
                 state.mail_open = false
                 state.follow_open = false
             "question:lyle":
-                if state.contact == "5036":
+                if id in _call_options():
                     _clip("c3_help")
             "deliver:sol":
                 if state.contact == "6550" and _delivery_available():

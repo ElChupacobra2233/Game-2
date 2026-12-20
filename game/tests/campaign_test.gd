@@ -37,6 +37,7 @@ func _initialize() -> void:
     _quiet_hours()
     _quiet_dials()
     _personal()
+    _working_lines()
     _suggestions()
     _followups()
     _keepsakes()
@@ -571,6 +572,83 @@ func _personal() -> void:
     F.acts(s,["mailbox","mail:c4_check_quinn","mail_back"])
     verify(s.state.voice=="c4_check_quinn_1","the sheriff's earlier answer stays on tape")
     _same("radio interview")
+
+func _working_lines() -> void:
+    # A conversation can stay connected across a new transmission.
+    s.restore(snapshots.gravel)
+    F.respond(s,"gravel",["high"])
+    F.until(s,s.book.booth.at-.5)
+    F.acts(s,["dub:matched","dial:5036"])
+    var pending := ["repeat_answer","personal:c3_check_dub","question:lyle"]
+    for topic in pending:
+        verify(topic in s.options("call"),"ordinary topic "+topic)
+    s.tick(.5)
+    verify(s.ringing=="red" and s.state.contact=="5036","line held across emergency")
+    emitted.clear()
+    for topic in pending:
+        verify(topic not in s.options("call"),"defer unrelated speech "+topic)
+        s.act(topic)
+    verify(emitted.is_empty() and s.state.checkins.is_empty(),"stale topic cannot displace an emergency")
+    verify("order:booth:wall" in s.options("call"),"working contact keeps case clue")
+    _same("incoming emergency while connected")
+    s.act("hangup")
+    F.respond(s,"booth",["sleeve"])
+    s.act("dial:5036")
+    verify("personal:c3_check_dub" in s.options("call"),"Mari clear, Fir Bend invitation returns")
+
+    for row in [
+        ["wren","6211","c2_check_ora","ice"], ["masons","4419","c3_check_counter","hall"],
+        ["rescue","2174","c2_check_cal","patch:2:1"], ["hush","5036","c4_check_lyle","patch:6:6"],
+        ["roll","4170","c4_check_maris","walk"], ["roll","4419","c4_check_bea","walk"]
+    ]:
+        var id:String=row[0]
+        var dial:String="dial:"+row[1]
+        var ask:String="personal:"+row[2]
+        s.restore(snapshots[id])
+        F.receive(s)
+        s.act(dial)
+        verify(ask not in s.options("call"),"work before "+ask+" at "+id)
+        s.act(ask)
+        verify(row[2] not in s.state.checkins,"not charged "+ask)
+        var active:Dictionary=s.dump()
+        s.act("hangup")
+        F.command(s,id,row[3])
+        s.act(dial)
+        verify(ask in s.options("call"),"restored on dispatch "+ask)
+        s.restore(active)
+        F.until(s,s._deadline(id))
+        if id=="hush":
+            verify(ask not in s.options("call"),"Lyle still needed on simultaneous desk recording")
+            F.until(s,s._deadline("copy"))
+        verify(ask in s.options("call"),"restored after stamp "+ask)
+
+    s.restore(snapshots.wren)
+    F.receive(s)
+    s.act("dial:2174")
+    verify("personal:c2_check_cal" in s.options("call"),"other lines independent")
+    s.restore(snapshots.gravel)
+    F.receive(s)
+    F.until(s,7696)
+    s.act("radio:155.7")
+    verify("personal:c4_check_quinn" not in s.options("radio:155.7"),"sheriff handling packing crew")
+    s.act("order:gravel:escort")
+    verify("personal:c4_check_quinn" in s.options("radio:155.7"),"patrol topic restored on dispatch")
+    s.restore(snapshots.slope)
+    F.receive(s)
+    F.acts(s,["telemetry:0","dial:6550"])
+    verify(not s._solved("slope") and "personal:c5_check_ira" not in s.options("call"),"Ira clearing the yard")
+    F.acts(s,["hangup","dial:4820"])
+    verify("personal:c2_check_june" in s.options("call") and "order:slope:review" in s.options("call"),"June keeps both crest clues")
+    s.act("personal:c2_check_june")
+    verify(s.state.voice=="c2_check_june_2","first crest account matches MILL")
+    s.restore(snapshots.register)
+    F.receive(s)
+    F.acts(s,["dub:matched","dial:5036"])
+    verify("personal:c3_check_dub" in s.options("call") and "personal:c4_check_lyle" not in s.options("call"),"Lyle retains testimony, leaves family for later")
+    s.restore(snapshots.last)
+    F.receive(s)
+    s.act("dial:0009")
+    verify("personal:c4_check_ruth" in s.options("call") and "order:last:six" in s.options("call"),"Ruth keeps the six-name record accessible")
 
 func _suggestions() -> void:
     # Public commands only. Answer every incoming call through each prompt.
