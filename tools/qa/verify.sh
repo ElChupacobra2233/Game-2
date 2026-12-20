@@ -25,6 +25,9 @@ verify authoring -s res://tests/shift_authoring.gd
 verify warning_windows -s res://tests/shift_afterimage.gd
 verify integrated -s res://tests/integration.gd
 verify working_survey --fixed-fps 60 -s ../tools/look/chart.gd
+verify video_cart --fixed-fps 60 -s ../tools/qa/player/monitor.gd
+verify video_pad --fixed-fps 60 -s ../tools/qa/player/monitor.gd -- --pad --size=1280x800
+verify video_flat --fixed-fps 60 -s ../tools/qa/player/monitor.gd -- --flat
 verify seat --fixed-fps 60 -s ../tools/qa/seat.gd
 verify visitor --fixed-fps 60 -s ../tools/qa/visitor.gd
 verify chair_body --fixed-fps 60 -s ../tools/station/seat_camera.gd

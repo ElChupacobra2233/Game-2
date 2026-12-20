@@ -1,0 +1,201 @@
+extends Node3D
+## CAM 03 keeps a physical return in the room. The trolley and its glass are
+## absent from both the interlaced feed and every window reflection. No UI
+## is sent to the return. A second dispatcher belongs only to its camera.
+const CART:=preload("res://watch/watch.glb")
+const TUBE:=preload("res://watch/tube.gdshader")
+const FINISH:=preload("res://watch/patina.gdshader")
+const PATINA:=preload("res://watch/patina.png")
+const RELIEF:=preload("res://world/relief.gd")
+const POSITION:=Vector3(-1.256,0,2.716)
+const ANGLE:=.68
+const BODY:=8
+const GHOST:=16
+const CHAIR:=32
+const MOUNT:=Vector3(-.548,2.091,2.403)
+const AIM:=Vector3(.016,1.016,.549)
+const LENS:=34.5
+const SCREEN:=Vector3(0,1.463,.208)
+const MAX_RANGE:=3.37
+var actor
+var live:=false
+var seen:=false
+var captures:=0
+var cart:Node3D
+var material:=ShaderMaterial.new()
+var lamp:=StandardMaterial3D.new()
+var tint:=OmniLight3D.new()
+var view:SubViewport
+var camera:Camera3D
+var tube:MeshInstance3D
+var normal_mask:=0
+var _cooldown:=0.
+var _mains:=false
+var _lit:=false
+var _key:Node3D
+var _press:=0.
+var _start_key:=0.
+
+func _ready()->void:
+	name="CountyVideoCart"
+	position=POSITION
+	rotation.y=ANGLE
+	cart=CART.instantiate()
+	add_child(cart)
+	material.shader=TUBE
+	material.set_shader_parameter("wear",PATINA)
+	material.set_shader_parameter("osd",preload("res://watch/cam03.png"))
+	lamp.albedo_color=Color("761a0a")
+	lamp.emission_enabled=true
+	lamp.emission=Color("fd0406")
+	var paint:={}
+	for part:MeshInstance3D in cart.find_children("*","MeshInstance3D",true,false):
+		part.layers=BODY
+		for n in part.mesh.get_surface_count():
+			var base:StandardMaterial3D=part.mesh.surface_get_material(n)
+			var id:=base.resource_name
+			if not paint.has(id):
+				if id in ["Case","Rail","Steel"]:
+					var mat:=ShaderMaterial.new()
+					mat.shader=FINISH
+					mat.set_shader_parameter("patina",PATINA)
+					mat.set_shader_parameter("bare",.68 if id=="Steel" else (.37 if id=="Rail" else .061))
+					mat.set_shader_parameter("loss",1.24 if id=="Rail" else .85)
+					paint[id]=mat
+				elif id=="Video":
+					paint[id]=material
+					tube=part
+				elif id=="Pilot": paint[id]=lamp
+				else:
+					var other:StandardMaterial3D=base.duplicate()
+					other.vertex_color_use_as_albedo=true
+					if id=="Legends": other.albedo_texture=preload("res://watch/legends.png")
+					paint[id]=other
+			part.set_surface_override_material(n,paint[id])
+	_key=cart.get_node("Key2")
+	_start_key=_key.position.z
+	tint.light_color=Color("b7ddcc")
+	tint.light_specular=.86
+	tint.light_energy=.56
+	tint.omni_range=.85
+	tint.omni_attenuation=.96
+	tint.position=Vector3(0,1.466,.553)
+	tint.light_cull_mask=BODY
+	add_child(tint)
+	# Use the same dimensions for aisle physics, chair deflection and the
+	# offline contact bake. The trolley itself is not an interaction target.
+	_body("Stand",Vector3(0,.599,0),Vector3(.617,1.194,.52))
+	_body("Monitor",Vector3(0,1.452,.0),Vector3(.559,.486,.509),"watch")
+	if DisplayServer.get_name()!="headless": _wire()
+	else: material.set_shader_parameter("powered",false)
+
+func _body(label:String,center:Vector3,size:Vector3,action:="")->void:
+	var body:=StaticBody3D.new()
+	body.name=label
+	if action!="": body.set_meta("action",action)
+	add_child(body)
+	body.position=center
+	var box:=BoxShape3D.new()
+	box.size=size
+	var col:=CollisionShape3D.new()
+	col.shape=box
+	body.add_child(col)
+
+func _wire()->void:
+	view=SubViewport.new()
+	view.name="ServiceMonitor"
+	view.size=Vector2i(640,480)
+	view.gui_disable_input=true
+	view.canvas_cull_mask=0
+	view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	view.positional_shadow_atlas_size=512
+	for i in 4:
+		view.set_positional_shadow_atlas_quadrant_subdiv(i,2 if i==0 else 0)
+	add_child(view)
+	camera=Camera3D.new()
+	camera.name="DispatchCamera"
+	camera.current=true
+	camera.cull_mask=3|CHAIR
+	camera.fov=LENS
+	camera.far=102.
+	view.add_child(camera)
+	sight(camera)
+	material.set_shader_parameter("video_feed",view.get_texture())
+
+func commission(player:Camera3D,chair:Node3D)->void:
+	# On the return, the seated dispatcher brings a period chair of her own.
+	# On the floor the real chair can be pushed aside or left by the desk.
+	player.cull_mask&=~GHOST
+	normal_mask=player.cull_mask
+	for part:MeshInstance3D in chair.find_children("*","MeshInstance3D",true,false):
+		if part.layers==1: part.layers=CHAIR
+
+func _stand_in()->void:
+	if actor: return
+	actor=RELIEF.new()
+	add_child(actor)
+	actor.top_level=true
+	actor.global_transform=Transform3D(Basis.IDENTITY,Vector3(0.,0.,.887))
+	for part:GeometryInstance3D in actor.find_children("*","GeometryInstance3D",true,false):
+		part.layers=GHOST
+		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for light:Light3D in actor.find_children("*","Light3D",true,false):
+		light.light_cull_mask=GHOST
+
+func in_view(cam:Camera3D)->bool:
+	var pos:=to_local(cam.global_position)
+	if pos.z<.275 or pos.length_squared()>22.: return false
+	if absf(pos.x)>(pos.z-.183)*1.67+.185: return false
+	var p:=to_global(SCREEN)
+	return cam.global_position.distance_squared_to(p)<MAX_RANGE*MAX_RANGE and cam.is_position_in_frustum(p)
+
+static func sight(cam:Camera3D)->void:
+	cam.global_position=MOUNT
+	cam.look_at(AIM)
+	cam.fov=LENS
+
+func inspect(cam:Camera3D)->void:
+	cam.global_position=Vector3(-.899,1.60,3.46)
+	cam.look_at(Vector3(-1.006,1.41,2.722))
+	cam.fov=41.
+
+func select()->void:
+	_press=.162
+
+func sync(state:Dictionary,cam:Camera3D,dt:float)->void:
+	var power:bool=state.get("power",true)
+	var viewing:bool=power and state.get("watching",true) and in_view(cam)
+	if _press>0.:
+		_press=maxf(0.,_press-dt)
+		_key.position.z=_start_key-.0034*sin(_press*PI/.162)
+	if _mains!=power or not _lit:
+		_lit=true
+		_mains=power
+		lamp.emission_energy_multiplier=1.37 if power else .0
+		tint.visible=power
+		material.set_shader_parameter("powered",power)
+	seen=viewing
+	var enlarged:bool=state.get("enlarged",false)
+	var occupied:bool=power and (viewing or enlarged) and state.get("occupied",false)
+	# The large accessible return and the physical tube use the same mount
+	# and mutually exclusive actors. Never let the cart see its own feed.
+	cam.cull_mask=(3|(GHOST if occupied else CHAIR)) if enlarged else normal_mask
+	if occupied:
+		_stand_in()
+		actor.pose(state.get("acted",.54))
+	if actor: actor.visible=occupied
+	var change:=live!=occupied
+	live=occupied
+	if not view: return
+	if not viewing:
+		_cooldown=0.
+		return
+	camera.cull_mask=3|(GHOST if occupied else CHAIR)
+	_cooldown-=dt
+	if _cooldown>0. and not change: return
+	captures+=1
+	material.set_shader_parameter("reduced",state.get("reduced_flashes",false))
+	material.set_shader_parameter("frame_index",float(captures%128))
+	view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	var distance:=cam.global_position.distance_to(to_global(SCREEN))
+	_cooldown=1./(12. if distance<1.32 else 4.)

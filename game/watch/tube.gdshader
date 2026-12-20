@@ -1,0 +1,49 @@
+shader_type spatial;
+render_mode unshaded, fog_disabled;
+uniform sampler2D video_feed : source_color, filter_linear, repeat_disable;
+uniform sampler2D wear : filter_linear_mipmap, repeat_enable;
+uniform sampler2D osd : filter_linear, repeat_disable;
+uniform bool powered=true;
+uniform bool reduced=false;
+uniform float drive=1.0;
+uniform float frame_index=0.;
+uniform float turn_on=1.;
+
+float hash(vec2 p) {
+	vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
+	q+=dot(q,q.yzx+33.33);
+	return fract((q.x+q.y)*q.z);
+}
+float level(vec2 uv) {
+	return dot(texture(video_feed,clamp(uv,vec2(.002),vec2(.998))).rgb,vec3(.24,.65,.11));
+}
+void fragment(){
+	vec2 p=UV-.5;
+	vec2 grid=vec2(597.,433.);
+	float line=floor(UV.y*grid.y);
+	float snow=hash(floor(UV*grid)+vec2(0.,frame_index))*2.-1.;
+	vec2 uv=p*(1.+.089*dot(p,p))+.5;
+	float roll=reduced?0.:exp(-abs(fract(.00413*frame_index-uv.y+.33)-.8)*92.);
+	uv.x+=(hash(vec2(line,frame_index))-.5)*.00141+.0032*roll;
+	vec3 grime=texture(wear,UV*.9).rgb;
+	float ramp=1.-smoothstep(.42,.742,length(p));
+	vec2 texel=1./vec2(textureSize(video_feed,0));
+	float signal=level(uv);
+	float halo=(level(uv+texel*2.3)+level(uv-texel*2.3)+level(uv+vec2(texel.x,-texel.y)*3.)+level(uv+vec2(-texel.x,texel.y)*3.))*.25;
+	float antenna=signal*.872+halo*.13+.084*halo*halo;
+	float caption=texture(osd,(uv-vec2(.698,.087))/vec2(.208,.066)).r;
+	float lum=pow(max(0.,antenna),.84)*1.36;
+	lum=max(.84*caption,lum);
+	float weave=.5+.5*cos(UV.y*3.14159*442.);
+	float near=1.-smoothstep(.0023,.0063,fwidth(UV.y));
+	lum*=mix(.952,1.-.142*weave,near);
+	lum+=.022*snow+.022*roll+.028*(grime.g-.5);
+	// Lamp reflection bends over the tube. Dust remains after power loss.
+	vec3 reflected=reflect(-VIEW,NORMAL);
+	float glint=.06*exp(-length(reflected.xy-vec2(.19,.53))*7.);
+	float sheen=.014+.016*grime.r+.027*smoothstep(.22,.56,length(p));
+	vec3 glass=vec3(.68,.87,.79)*(sheen+glint)+.04*smoothstep(.44,.7,grime.b);
+	float feed=powered?turn_on*drive*ramp:0.;
+	vec3 phosphor=vec3(.817,1.,.939)*max(lum,0.)+vec3(.004,.018,.017);
+	ALBEDO=glass+feed*phosphor;
+}

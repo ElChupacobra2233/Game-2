@@ -1,9 +1,10 @@
 extends "res://ui/skin.gd"
 ## Move the camera between physical mounts. Video uses the current weather and visible state.
+const Watch := preload("res://watch/monitor.gd")
 const NAMES := ["MOTOR POOL","SOUTH ENTRY","DISPATCH"]
 const SITES := ["SPUR","DAM","GRANGE","TOWER"]
-const MOUNTS := [Vector3(3.52,2.5,-2.08),Vector3(0.81,2.46,8.44),Vector3(-2.35,2.64,3.74)]
-const TARGETS := [Vector3(-0.36,0.55,-9.2),Vector3(-0.51,0.61,14.1),Vector3(0.08,1.01,0.4)]
+const MOUNTS := [Vector3(3.52,2.5,-2.08),Vector3(0.81,2.46,8.44),Watch.MOUNT]
+const TARGETS := [Vector3(-0.36,0.55,-9.2),Vector3(-0.51,0.61,14.1),Watch.AIM]
 var channel := 0
 var remote := false
 var material_fx := ShaderMaterial.new()
@@ -54,7 +55,7 @@ func tune(cam:Camera3D,index:int,reduced:bool) -> void:
 	_switch(index,reduced,false)
 	cam.global_position = MOUNTS[channel]
 	cam.look_at(TARGETS[channel])
-	cam.fov = 60 if channel==2 else 65
+	cam.fov = Watch.LENS if channel==2 else 65
 
 func link(index:int,reduced:bool) -> void:
 	_switch(index,reduced,true)

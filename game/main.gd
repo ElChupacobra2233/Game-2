@@ -38,6 +38,8 @@ var feed := preload("res://ui/surveillance.gd").new()
 var dialogue := Dialogue.new()
 var storm
 var station
+var video:=preload("res://watch/monitor.gd").new()
+var from_rack:=false
 var desk
 var papers:=preload("res://duty/desk_papers.gd").new()
 var sound
@@ -97,6 +99,8 @@ func _ready() -> void:
 	desk = preload("res://desk/desk.gd").new()
 	world.add_child(desk)
 	world.add_child(papers)
+	world.add_child(video)
+	video.commission(player.camera,station.operator_chair)
 	sound = preload("res://sound/sound.gd").new()
 	world.add_child(sound)
 	world.add_child(closing)
@@ -284,7 +288,7 @@ func _adjust(id:String,value:float) -> void:
 	if id=="caption_size": prefs[id]=roundi(value)
 	_apply()
 
-func _sync() -> void:
+func _sync(dt:=0.) -> void:
 	var state := items.duplicate()
 	var cue:String = dialogue.current.get("id","")
 	var tape:bool = sound.is_tape(cue) if sound.has_method("is_tape") else cue.begins_with("handover_")
@@ -331,9 +335,12 @@ func _sync() -> void:
 	state.kit_cue = cue
 	state.radio_playing = dialogue.busy() and items.receiver=="" and not tape
 	state.payphone = items.receiver=="beige" and items.number=="0188"
-	state.double = (modal=="peephole" and shift.horror>=5) or _camera_echo()
+	state.double = modal=="peephole" and shift.horror>=5
+	state.enlarged = modal=="feeds" and feed.channel==2 and mode=="play" and not closing.running
+	state.occupied = _camera_signal()
+	state.acted = minf(1.23,feed.age) if state.enlarged else .53
 	state.afterimage = shift.state.seen.has("double") and modal!="peephole"
-	state.double_time = minf(1.23,feed.age) if modal=="feeds" else lens_time
+	state.double_time = lens_time
 	state.merge({"time":shift.time,"power":shift.power,"rain":shift.rain,"screen":shift.screen,
 		"ringing":shift.ringing if items.receiver!=shift.ringing else "","horror":shift.horror,
 		"title":mode=="title","watching":mode=="play" and modal in ["","window"],"silent":silence>0,"silence":silence>0,"reduced_flashes":prefs.flash_reduce,"flicker":not prefs.flash_reduce})
@@ -355,12 +362,14 @@ func _sync() -> void:
 	storm.sync(state)
 	desk.sync(state)
 	papers.sync(state)
+	state.watching=mode=="play" and modal in ["","watch"] and not closing.running
+	video.sync(state,player.camera,dt)
 	sound.sync(state)
 
 func _mouse() -> void:
 	var free := mode=="play" and modal==""
 	player.walking = free
-	var capture := free or (mode=="play" and modal in ["peephole","window","strike"])
+	var capture := free or (mode=="play" and modal in ["peephole","window","strike","watch"])
 	if capture and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
 		# A recentering event can arrive one frame after closing a dialog.
 		recaptured=Engine.get_process_frames()
@@ -392,6 +401,7 @@ func _title() -> void:
 	menu.front(_has("auto",false),profile.has_file(_campaign_ready()),_campaign_ready())
 
 func _reset_views() -> void:
+	from_rack=false
 	sound.stop_memory()
 	last_acoustic=""
 	if modal=="strike": desk.knock_leave()
@@ -499,13 +509,15 @@ func _restore_view(view:Dictionary) -> void:
 			_terminal_focus()
 			_refresh_panel(true)
 		"call","cabinet","door": _refresh_panel(true)
-		"feeds": _feed(int(view.get("channel",0)))
+		"feeds":
+			from_rack=view.get("from_rack",false)==true
+			_feed(int(view.get("channel",0)),false)
 		"remote": _remote(int(view.get("channel",0)),false)
 		"atlas": _atlas()
 		"dub": _county_dub()
 		"ticket": _claim(view.get("ticket",{}).get("origin","ticket"),view.get("ticket",{}))
 		"telemetry","patch": _control(modal,false)
-		"window","peephole","strike":
+		"window","peephole","strike","watch":
 			if modal=="window": window_pane=view.get("window_pane","west" if player.position.x< -2.28 else "north")
 			_lens(true)
 			lens_time = view.get("lens",0.0)
@@ -534,6 +546,7 @@ func _store_view() -> Dictionary:
 	var view := {"modal":modal,"digits":console.digits,"channel":feed.channel,"lens":lens_time,"reference":reference_open}
 	if not under_log.is_empty(): view.under = under_log
 	if modal=="window": view.window_pane=window_pane
+	if modal=="feeds": view.from_rack=from_rack
 	if modal=="ticket" and ticket: view.ticket=ticket.dump()
 	if modal=="notes":
 		view.voices = documents.log_voices
@@ -923,6 +936,12 @@ func _input(event:InputEvent) -> void:
 			else: _close()
 		elif action=="light" or pad==JOY_BUTTON_Y: director.entry.tap(shift,true)
 		else: return
+	elif modal=="watch":
+		if action=="use" or mouse==MOUSE_BUTTON_LEFT or pad==JOY_BUTTON_A:
+			from_rack=true
+			video.select()
+			_feed(2)
+		else: return
 	elif modal in ["peephole","window"]:
 		if action=="use" or mouse==MOUSE_BUTTON_LEFT or pad==JOY_BUTTON_A: _close()
 		else: return
@@ -1031,6 +1050,13 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 		"door":
 			shift.act(id)
 			if not shift.options("door").is_empty(): modal = id
+		"watch":
+			if prefs.physical:
+				modal="watch"
+				_lens(true)
+			else:
+				from_rack=true
+				_feed(2)
 		"window","peephole","strike":
 			shift.act(id)
 			modal = id
@@ -1257,21 +1283,34 @@ func _remote(index:int,observe:bool=true) -> void:
 	feed.update_frame(0,shift,false)
 	_mouse()
 
-func _camera_echo() -> bool:
-	return modal=="feeds" and feed.channel==2 and shift.power and shift.horror>=2 and shift.state.changed>0
+func _camera_signal() -> bool:
+	return mode=="play" and shift.ending=="" and shift.power and shift.horror>=2 and shift.state.changed>0
 
-func _feed(index:int) -> void:
+func _camera_echo() -> bool:
+	return modal=="feeds" and feed.channel==2 and _camera_signal()
+
+func _feed(index:int,select:=true) -> void:
 	if equipment_view=="crt": _leave_device()
-	sound.fx("static")
+	if select: sound.fx("static")
 	console.exit()
 	modal = "feeds"
 	player.cinematic = true
 	player.velocity = Vector3.ZERO
 	feed.tune(player.camera,index,prefs.flash_reduce)
+	feed.actions[4].text="Step back" if from_rack else "Terminal"
+	_sync()
 	feed.update_frame(0,shift,_camera_echo())
 	_mouse()
 
 func _return_terminal() -> void:
+	if from_rack:
+		from_rack=false
+		feed.visible=false
+		_lens(false)
+		modal=""
+		_mouse()
+		_sync()
+		return
 	_leave_device()
 	_lens(false)
 	modal = "crt"
@@ -1300,7 +1339,7 @@ func _close() -> void:
 		return
 	if modal in ["patch","telemetry","dub","atlas"] or equipment_view!="": _leave_device()
 	if modal=="ticket" and ticket: ticket.close()
-	if modal in ["window","peephole","strike"]: hud.alert_timer = 0
+	if modal in ["window","peephole","strike","watch"]: hud.alert_timer = 0
 	if items.receiver!="" and not reference_open:
 		if items.receiver=="red":
 			hud.shown_task=""
@@ -1310,7 +1349,7 @@ func _close() -> void:
 		dialogue.clear()
 		sound.fx("hangup")
 		shift.act("hangup")
-	elif modal in ["peephole","window","strike"]:
+	elif modal in ["peephole","window","strike","watch"]:
 		_lens(false)
 	elif documents.active!="":
 		sound.fx("page_down")
@@ -1650,6 +1689,11 @@ func _lens(on:bool) -> void:
 	var cam := player.camera
 	if on:
 		curtain = 0.75
+		if modal=="watch":
+			video.inspect(cam)
+			if prefs.guide:
+				hud.message("A  Enlarge     B  Step back" if gamepad else hud.keys.use+"  Enlarge     Esc  Step back",2.3)
+			return
 		if modal=="strike":
 			station.strike_pose(cam)
 			desk.knock_enter(cam)
@@ -1738,7 +1782,7 @@ func _process(dt:float) -> void:
 	if not documents.dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		documents.reserve(reserve if documents.active!="" else 0.0)
 		console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units","pair","entry"] else 0.0)
-	_sync()
+	_sync(dt)
 	hud.reading = documents.active!="" or modal in ["atlas","crt","units","pair","entry","ticket"]
 	hud.frame(dt,player.target if player.oriented else "",items.receiver,shift.ringing,_goal(),prefs.guide,modal=="",dialogue.busy() or standing_by)
 	hud.on_plate(director.entry,modal=="strike")
