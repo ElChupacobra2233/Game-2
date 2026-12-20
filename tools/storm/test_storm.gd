@@ -107,6 +107,7 @@ func _test() -> void:
 	weather.strike()
 	weather._process(.1)
 	_check(not weather._atmosphere._fork[0].visible, "Reduced flash failed to suppress lightning channel.")
+	_check_mist(weather)
 	_check_approach(weather)
 	_check_patrol(weather)
 	_check_sighting(weather,cam)
@@ -157,6 +158,32 @@ func _check_sighting(weather: Node3D, cam: Camera3D) -> void:
 	weather.set_witness(false)
 	_check(weather._figure.position==weather.SIGHTING,"Ending retained the wrong sighting mark")
 	_check(weather._water.get_shader_parameter("caller")==Vector4.ZERO,"Ending retained a wake")
+
+# The high banks can drift 2.15 m above or below the fixed shoulder.
+# Check the full continuous support, including the gap between a chord
+# of the mesh and the curved centreline in groundmist.gdshader.
+func _check_mist(weather: Node3D) -> void:
+	var mesh: Mesh = weather._scenery.get_node("Rising mist").mesh
+	var faces := mesh.get_faces()
+	var banks := {}
+	for i in range(0,faces.size(),6):
+		var a := faces[i]
+		var b := faces[i+1]
+		var r := Vector2(a.x,a.z).length()
+		if r<14.:
+			_check(minf(a.y,b.y)>=5.50,"Near ditch clipped high-density fog")
+		elif r>34. and r<74. and maxf(a.z,b.z)< -4.:
+			_check(minf(a.y,b.y)>=3.33,"Road mist clipped the spray")
+		elif r>82.:
+			banks[int(r)] = true
+			var span := absf(b.x-a.x)
+			var margin := 7.18+2.15+.149*span*span/8.
+			for side in 2:
+				var top := faces[i+side]
+				var base := faces[i+5-side]
+				var centre := 15.09+1.61*sin(top.x*.21)+.81*cos(top.x*.31)
+				_check(minf(top.y-centre,centre-base.y)>=margin,"Ridge clipped a drifting fog bank")
+	_check(banks.size()==2,"Missing high mist bank")
 
 func _check_approach(weather: Node3D) -> void:
 	const County = preload("res://storm/county.gd")

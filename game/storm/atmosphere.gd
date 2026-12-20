@@ -18,20 +18,42 @@ var _mains := -1.
 func reflect_flash(material: ShaderMaterial) -> void:
 	_lit.append(material)
 
+# The upper fog banks have a fixed shoulder. In groundmist.gdshader
+# the noise can move each edge at most 7.18 + 4.30/2 metres away from it.
+# Between vertices, linear interpolation misses the sine waves by at
+# most max(abs(second derivative)) * span_x^2 / 8. The bound is under
+# .37 m on these half-segments, leaving six centimetres to spare.
+func _high_mist(arcs: Batch, r: float) -> void:
+	var last_top := Vector3.ZERO
+	var last_base := Vector3.ZERO
+	for i in range(161):
+		var a := TAU*i/160.
+		# Keep the original 80-sided footprint and split each edge in half.
+		var radius := r if i%2==0 else r*cos(PI/80.)
+		var p := Vector3(sin(a)*radius,.0,-cos(a)*radius)
+		var shoulder := 15.09+1.61*sin(p.x*.21)+.81*cos(p.x*.31)
+		var base := p+Vector3.UP*(shoulder-9.76)
+		var top := p+Vector3.UP*(shoulder+9.76)
+		if i:
+			arcs.quad(last_top,top,base,last_base,Color.WHITE)
+		last_base = base
+		last_top = top
+
 func build(world) -> void:
 	var arcs := Batch.new()
 	for r in [21.61,13.05,98.5,112.31,54.392,79.01]:
-		# Clip the quads to the full height envelope of the vapour.
-		# The lower bank over the road lies beneath the upper slopes.
-		var base := 3.19 if r>82. else -.88
-		var limit := 26.98 if r>82. else (25.66 if r>74. else 6.14)
+		if r>82.:
+			_high_mist(arcs,r)
+			continue
+		# The spray over the road and the near ditch both stay low.
+		var limit := 25.66 if r>74. else (5.54 if r<14. else 6.14)
 		var prev := Vector3.ZERO
 		for i in range(81):
 			var a := TAU*i/80.
-			var foot := Vector3(sin(a)*r,base,-cos(a)*r)
+			var foot := Vector3(sin(a)*r,-.88,-cos(a)*r)
 			if i:
 				var over_road: bool = r>34. and r<74. and maxf(foot.z,prev.z)< -4.
-				var h := Vector3.UP*((3.56 if over_road else limit)-base)
+				var h := Vector3.UP*((3.38 if over_road else limit)+.88)
 				arcs.quad(prev+h,foot+h,foot,prev,Color.WHITE)
 			prev = foot
 	_mist = world._weather("groundmist",true)
