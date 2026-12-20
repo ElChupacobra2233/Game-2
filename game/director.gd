@@ -3,6 +3,7 @@ extends RefCounted
 signal sound(id:String)
 signal caption(text:String)
 var memory := {}
+var at_clock:=0.0
 var pair := preload("res://incidents/return_pair.gd").new()
 var quiet := 0.0
 var distance := 0
@@ -19,6 +20,7 @@ func restore(data:Dictionary={}) -> void:
 	memory = data.duplicate(true)
 	if not memory.has("pair"): memory.pair={}
 	pair.setup(memory.pair)
+	at_clock=0.
 	quiet = 0
 	still = 0
 	distance = 0
@@ -37,6 +39,7 @@ func footfall(shift,position:Vector3) -> void:
 
 func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool) -> void:
 	pair.frame(dt,shift,modal=="" and items.receiver=="",modal=="pair",speech)
+	_payroll(dt,shift,modal=="" and not speech and items.receiver=="" and shift.ringing=="" and not pair.playing)
 	var calm:bool = shift.ringing.is_empty() and not speech and items.receiver=="" and shift.horror<4
 	quiet = quiet+dt if calm else 0.0
 	if not calm:
@@ -77,3 +80,21 @@ func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool) -> v
 		if items.get("tray","records")!="archive": sound.emit("drawer")
 		caption.emit("[ A file drawer slides shut. ]")
 		quiet=0
+
+func _payroll(dt:float,shift,free:bool) -> void:
+	if memory.has("punched"): return
+	var state:Dictionary=shift.state
+	if state.get("campaign",false):
+		var stage:String=state.get("coat",{}).get("stage","blank")
+		var slipped:bool=stage not in ["blank","cut"]
+		if slipped and not memory.has("returned"):
+			memory.returned=true
+			if stage=="floor":
+				sound.emit("slip")
+				if free: caption.emit("[ Paper moves under the door. ]")
+		if not slipped and state.get("door_reply","")=="" and not state.get("results",{}).has("self"): return
+	else:
+		if shift.horror>=4 or not state.read.has("relay") or not shift._relay_safe(): return
+	at_clock=at_clock+dt if free else 0.
+	if at_clock>=9.0:
+		memory.punched=true

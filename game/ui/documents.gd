@@ -3,6 +3,8 @@ extends "res://ui/skin.gd"
 signal changed_notes(text:String)
 signal pin_at(uv:Vector2)
 signal approach_at(id:String)
+const CARDS := ["timecard","timecard_late"]
+const JOURNAL := preload("res://art/journal.png")
 const PRINTS := ["photo","photo_late"]
 const AIM_MARKS := {"orchard":Vector2(.304,.568),"meter":Vector2(.722,.391)}
 # UV regions refer to the same negative in both versions of the exchange print.
@@ -13,6 +15,7 @@ var approach := "none"
 var route_choices := {}
 var routing := false
 var sheet:TextureRect
+var rest:=Rect2(171,32,938,625)
 var zoom_factor := 1.0
 var pins := []
 var dragging := false
@@ -39,7 +42,7 @@ const FILE_LABELS := ["Carbon 2","Motel","Line 52174","Packing"]
 const IMPRINTS := {"carbon":"carbon_named","wren":"wren_late","sol":"sol_late"}
 const CHANGES := {"carbon":"names_saved","wren":"child_home","sol":"word_delivered"}
 const EVIDENCE := INDEX + ["carbon_named","wren_late","sol_late"]
-const SHEETS := ["archive","photo","photo_late","directory","map"] + BINDER + EVIDENCE
+const SHEETS := ["timecard","archive","photo","photo_late","directory","map"] + BINDER + EVIDENCE
 const TABS := ["Roster","Routes","Spillway","Lines","Inquest","Relief"]
 const PIN_SPOTS := {"Pine Rest":Vector2(0.64,0.38),"Cider":Vector2(0.537,0.50),"Quarry":Vector2(0.57,0.754),"Ridge":Vector2(0.506,0.235)}
 var transcripts:Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/transcripts.json"))
@@ -68,7 +71,11 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 	shade(0.80)
 	var texture = load("res://art/"+id+".png")
 	zoom_factor = 1
-	sheet = picture(self,texture,Rect2(171,32,938,625))
+	rest=Rect2(171,32,938,625)
+	if active in CARDS:
+		rest.size.x=625.0*texture.get_width()/texture.get_height()
+		rest.position.x=640.-rest.size.x*.5
+	sheet = picture(self,texture,rest)
 	sheet.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
 	sheet.gui_input.connect(paper_input)
@@ -131,6 +138,11 @@ func add_file_tabs(flags:Dictionary,previous:Dictionary) -> void:
 		button(self,"revision|"+(current if historical else original_id),"Current" if historical else "Earlier",Rect2(4,415,103,49),"dark",16,true)
 		label(self,"Filed at" if historical else "Changed",Rect2(3,478,104,28),15,AMBER,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 		label(self,previous[active],Rect2(3,504,104,28),15,CREAM,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+	if use_pad: focus_first()
+
+func card_copy() -> void:
+	var early:=active=="timecard"
+	first=button(self,"card_copy|"+("timecard_late" if early else "timecard"),"Current" if early else "Earlier",Rect2(5,297,101,54),"dark",17,true)
 	if use_pad: focus_first()
 
 func toggle_read() -> void:
@@ -217,12 +229,12 @@ func change_zoom(factor:float, anchor:Vector2=Vector2(640,345)) -> void:
 	var old := zoom_factor
 	zoom_factor = clampf(zoom_factor*factor,1,4.2)
 	sheet.position = anchor+(sheet.position-anchor)*zoom_factor/old
-	sheet.size = Vector2(938,625)*zoom_factor
+	sheet.size = rest.size*zoom_factor
 	confine()
 	draw_marks()
 
 func confine() -> void:
-	sheet.position = sheet.position.clamp(Vector2(1109,657)-sheet.size,Vector2(171,32))
+	sheet.position = sheet.position.clamp(rest.end-sheet.size,rest.position)
 
 func hints() -> void:
 	if use_pad:
@@ -272,8 +284,7 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	active = "notes"
 	shade()
 	var book := card(self,Rect2(115,64,1050,587),PAPER,6)
-	fill(book,Rect2(14,16,4,552),Color("a64034"))
-	fill(book,Rect2(525,0,2,587),Color("b2a98f"))
+	picture(book,JOURNAL,Rect2(0,0,1050,587))
 	label(book,"DISPATCH   /   "+time,Rect2(43,22,452,45),19,INK,MONO)
 	journal_heading = label(book,"SHIFT LOG",Rect2(562,23,260,42),20,INK,MONO)
 	log_history = history
@@ -286,26 +297,27 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	editor.text = notes
 	editor.placeholder_text = "Write here…"
 	editor.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	editor.add_theme_stylebox_override("normal",flat(Color("eee6cd"),1))
-	editor.add_theme_stylebox_override("focus",flat(Color("f9f1d9"),1))
+	editor.add_theme_stylebox_override("normal",flat(Color("eee6cd44"),1))
+	editor.add_theme_stylebox_override("focus",flat(Color("f9f1d955"),1))
 	editor.add_theme_font_override("font",MONO)
 	editor.add_theme_font_size_override("font_size",18)
 	editor.add_theme_color_override("font_color",Color("13395b"))
 	editor.add_theme_color_override("font_placeholder_color",Color("686a6b"))
 	editor.add_theme_color_override("caret_color",INK)
 	editor.add_theme_color_override("selection_color",Color("9fbaaf"))
-	place(editor,book,Rect2(43,248,445,246 if reference.size()>4 else 284))
+	var rows:=ceili(reference.size()/3.0) if reference.size()>4 else 1
+	place(editor,book,Rect2(43,248,445,284-(rows-1)*39))
 	editor.text_changed.connect(func():
 		if editor.text.length() > 8000:
 			editor.text = editor.text.left(8000)
 		changed_notes.emit(editor.text)
 	)
-	for i in mini(reference.size(),6):
+	for i in mini(reference.size(),9):
 		var key:String = reference[i]
-		var caption:String = {"roster":"Field binder","archive":"Exhibit B","directory":"Phone book","map":"County map","evidence":"Effects file","photo":"Exchange print"}.get(key,key.capitalize())
+		var caption:String = {"timecard":"Time card","roster":"Field binder","archive":"Exhibit B","directory":"Phone book","map":"County map","evidence":"Effects file","photo":"Exchange print"}.get(key,key.capitalize())
 		var pos:=Rect2(43+i*113,537,108,36)
 		if reference.size()>4:
-			pos=Rect2(43+(i%3)*150,498+(i/3)*39,145,36)
+			pos=Rect2(43+(i%3)*150,537-(rows-1-i/3)*39,145,36)
 		button(book,"review|"+key,caption,pos,"paper",15,true)
 	journal_rows = scroll_stack(book,Rect2(561,80,455,397),14)
 	journal_scroll = journal_rows.get_parent()

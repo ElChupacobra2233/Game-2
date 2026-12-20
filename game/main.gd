@@ -2,6 +2,7 @@ extends Node3D
 ## The station hosts a deterministic dispatch shift. UI, spatial sound and camera do not own outcomes.
 const Shift = preload("res://sim/shift.gd")
 const FULL_SHIFT := "res://campaign/campaign.gd"
+const TICKET := "res://campaign/ticket.gd"
 const FIELD_FEEDS := "res://storm/relay.gd"
 const Record = preload("res://record.gd")
 const Operator = preload("res://dispatcher.gd")
@@ -16,7 +17,7 @@ const DEFAULTS := {
 	"flash_reduce":false,"reflections":true,"physical":true,"hands":true,"grain":true,"fullscreen":false,"shadows":true,"msaa":true
 }
 const INITIAL := {"lamp":true,"fan":true,"drawer":false,"lights":true,"cabinet":false,
-	"frequency":"162.4","receiver":"","markers":[],"notes":"","log":[],"number":"","witnessed":false,"audited":{},"tray":"records","files":{},"last_file":"carbon","photo_print":false,
+	"frequency":"162.4","receiver":"","markers":[],"notes":"","log":[],"number":"","witnessed":false,"audited":{},"tray":"records","files":{},"last_file":"carbon","photo_print":false,"cards":{},
 	"dub":{"counter":0.0,"track":0,"marked":false,"read":0},"dub_notified":false}
 var prefs := DEFAULTS.duplicate()
 var items := INITIAL.duplicate(true)
@@ -39,6 +40,7 @@ var sound
 var shift
 var full_shift := false
 var relay
+var ticket
 var checkpoint_data := {}
 var last_sheet := "roster"
 var reference_open := false
@@ -61,6 +63,7 @@ var report_tail := 0.0
 var quitting := false
 var ui_ready := false
 var lens_time := 0.0
+var window_pane := "north"
 var recaptured := -10
 var closing := preload("res://epilogue/epilogue.gd").new()
 var shadows := []
@@ -96,6 +99,7 @@ func _ready() -> void:
 		if controls.has_signal("action_requested"): controls.connect("action_requested",_field_input)
 		if controls.has_signal("feedback_requested"): controls.connect("feedback_requested",sound.fx)
 		if controls.has_signal("close_requested"): controls.connect("close_requested",_close)
+	if station.has_signal("punch_impact"): station.connect("punch_impact",_clock_strike)
 	if sound.has_signal("leak_impact") and station.has_method("leak_impact"):
 		sound.connect("leak_impact",Callable(station,"leak_impact"))
 	player.footfall.connect(_step)
@@ -145,7 +149,12 @@ func _interface() -> void:
 	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vignette.shader = preload("res://ui/surface.gdshader")
 	film.material = vignette
-	for panel in [console,documents,feed,hud,menu]:
+	var panels:=[console,documents,feed,hud,menu]
+	if ResourceLoader.exists(TICKET):
+		ticket=load(TICKET).new()
+		ticket.feedback_requested.connect(sound.fx)
+		panels.insert(3,ticket)
+	for panel in panels:
 		layer.add_child(panel)
 		panel.command.connect(_command)
 		panel.adjustment.connect(_adjust)
@@ -252,6 +261,7 @@ func _mouse() -> void:
 	documents.visible = mode=="play" and documents.active!=""
 	hud.visible = mode=="play"
 	feed.visible = mode=="play" and modal in ["feeds","remote"]
+	if ticket: ticket.visible=mode=="play" and modal=="ticket"
 
 func _title() -> void:
 	get_tree().paused = false
@@ -282,6 +292,7 @@ func _reset_views() -> void:
 	documents.reserve(0)
 	console.exit()
 	documents.close()
+	if ticket: ticket.close()
 	menu.clear()
 	modal = ""
 	curtain = 0
@@ -373,8 +384,10 @@ func _restore_view(view:Dictionary) -> void:
 		"feeds": _feed(int(view.get("channel",0)))
 		"remote": _remote(int(view.get("channel",0)),false)
 		"dub": _county_dub()
+		"ticket": _claim(view.get("ticket",{}).get("origin","ticket"),view.get("ticket",{}))
 		"telemetry","patch": _control(modal,false)
 		"window","peephole":
+			if modal=="window": window_pane=view.get("window_pane","west" if player.position.x< -2.28 else "north")
 			_lens(true)
 			lens_time = view.get("lens",0.0)
 		"notes":
@@ -385,6 +398,7 @@ func _restore_view(view:Dictionary) -> void:
 			documents.visible = true
 			var path:String = "photo_late" if modal=="photo" and shift.horror>=2 else modal
 			if modal=="photo" and view.get("sheet") in Documents.PRINTS: path=view.sheet
+			if modal=="timecard" and view.get("sheet") in Documents.CARDS: path=view.sheet
 			_inspect_paper(path)
 			documents.change_zoom(view.get("zoom",1.0))
 			documents.sheet.position = view.get("pan",documents.sheet.position)
@@ -397,6 +411,8 @@ func _restore_view(view:Dictionary) -> void:
 func _store_view() -> Dictionary:
 	var view := {"modal":modal,"digits":console.digits,"channel":feed.channel,"lens":lens_time,"reference":reference_open}
 	if not under_log.is_empty(): view.under = under_log
+	if modal=="window": view.window_pane=window_pane
+	if modal=="ticket" and ticket: view.ticket=ticket.dump()
 	if modal=="notes":
 		view.voices = documents.log_voices
 		view.scroll = documents.journal_scroll.scroll_vertical
@@ -593,6 +609,9 @@ func _input(event:InputEvent) -> void:
 		if Engine.get_process_frames()>recaptured+1:
 			player.look(event.relative)
 		return
+	if mode=="play" and shift.ending=="" and modal=="ticket" and ticket and ticket.handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	if mode=="play" and shift.ending=="" and modal=="dub" and desk.dub_handle(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -703,9 +722,13 @@ func _input(event:InputEvent) -> void:
 	else: return
 	get_viewport().set_input_as_handled()
 
-func use(id:String,typing:bool=true) -> void:
+func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 	if id=="": return
 	standing_by=false
+	var stage:String=shift.state.get("coat",{}).get("stage","")
+	if not ordinary and stage=="paired" and (id=="window" or (id=="lamp" and items.lamp and shift.power)):
+		_claim(id)
+		return
 	match id:
 		"red","beige":
 			dialogue.clear()
@@ -741,6 +764,9 @@ func use(id:String,typing:bool=true) -> void:
 			documents.visible = true
 			documents.journal(items.notes,shift.history,shift.objective,clock_text(),typing and not gamepad,_references(),items.log)
 		"dub": _county_dub()
+		"ticket": _claim("ticket")
+		"timecard":
+			_timecard("timecard_late" if director.memory.has("punched") else "timecard")
 		"manual":
 			if full_shift: _sheet(last_sheet)
 		"telemetry","patch":
@@ -769,6 +795,8 @@ func use(id:String,typing:bool=true) -> void:
 				if items.tray=="records": sound.fx("file_drawer")
 			else: sound.fx("desk_drawer" if id=="drawer" else "switch")
 			shift.act(id)
+			if id=="drawer" and items.drawer and stage in ["cut","taken","matched","kept","sent","filed","kit","other"]:
+				_claim("drawer")
 		"breaker": shift.act(id)
 		"clock":
 			shift.act(id)
@@ -779,7 +807,9 @@ func use(id:String,typing:bool=true) -> void:
 		"window","peephole":
 			shift.act(id)
 			modal = id
+			if id=="window": window_pane=station.window_side(player.camera)
 			_lens(true)
+			if id=="window" and full_shift: shift.act("window:"+window_pane)
 		_: shift.act(id)
 	_mouse()
 	_refresh_panel(true)
@@ -824,6 +854,7 @@ func _references() -> Array:
 		if seen.has(id): available.append(id)
 	if items.photo_print: available.append("photo")
 	if full_shift and not items.files.is_empty(): available.append("evidence")
+	if not items.cards.is_empty(): available.append("timecard")
 	return available
 
 func _supplement(id:String,exact:bool=false) -> void:
@@ -855,6 +886,36 @@ func _sheet(id:String) -> void:
 	documents.visible = true
 	documents.document(id,items.markers)
 	if read: documents.toggle_read()
+	_mouse()
+	_sync()
+
+func _clock_strike() -> void:
+	if mode!="play" or shift.ending!="": return
+	sound.fx("punch")
+	if modal=="" and not dialogue.busy() and shift.ringing=="":
+		hud.message("[ The punch clock in the hall stamps a card. ]")
+
+func _timecard(path:String) -> void:
+	if path not in Documents.CARDS: return
+	var clean:bool=documents.reading
+	if path=="timecard_late" and not director.memory.has("punched"): return
+	if not items.cards.has(path): items.cards[path]=clock_text()
+	if items.cards.size()>1: profile.unlock("PAYROLL")
+	sound.fx("paper")
+	modal="timecard"
+	documents.visible=true
+	_inspect_paper(path)
+	if clean: documents.toggle_read()
+
+func _claim(origin:String,saved:Dictionary={}) -> void:
+	if not ticket or not full_shift or not shift.state.has("coat"):
+		modal=""
+		_mouse()
+		return
+	standing_by=false
+	modal="ticket"
+	sound.fx("paper")
+	ticket.present(shift,origin,saved)
 	_mouse()
 	_sync()
 
@@ -987,6 +1048,7 @@ func _close() -> void:
 		_sync()
 		return
 	if modal in ["patch","telemetry","dub"] or equipment_view!="": _leave_device()
+	if modal=="ticket" and ticket: ticket.close()
 	if modal in ["window","peephole"]: hud.alert_timer = 0
 	if items.receiver!="" and not reference_open:
 		if items.receiver=="red":
@@ -1101,6 +1163,12 @@ func _panel_command(id:String) -> void:
 	var arg := id.get_slice("|",1)
 	match id.get_slice("|",0):
 		"close": _close()
+		"use":
+			if modal=="ticket" and arg in ["lamp","window"]:
+				_close()
+				use(arg,true,true)
+		"card_copy":
+			if modal=="timecard" and items.cards.has(arg): _timecard(arg)
 		"view": _view(int(arg))
 		"page": _sheet(arg)
 		"supplement":
@@ -1249,6 +1317,7 @@ func _inspect_paper(path:String) -> void:
 	else:
 		documents.document(path,items.markers)
 		if path in Documents.EVIDENCE: documents.add_file_tabs(shift.state.flags,items.files)
+		if path in Documents.CARDS and items.cards.size()>1: documents.card_copy()
 
 func _approach(route:String) -> void:
 	if modal!="photo" or not documents.routing: return
@@ -1306,7 +1375,7 @@ func _lens(on:bool) -> void:
 				cam.look_at(Vector3(0,0.90,13.7))
 				cam.fov = 78
 		else:
-			if player.position.x< -2.28:
+			if window_pane=="west":
 				cam.global_position = Vector3(-3.31,1.58,1.01)
 				cam.look_at(Vector3(-13,1,1))
 			else:
@@ -1366,11 +1435,13 @@ func _process(dt:float) -> void:
 	# Reserve space throughout one conversation, including the short gaps between lines.
 	var reserve := 62.0+2.5*int(prefs.caption_size) if tail_space>0 else 0.0
 	# Caption changes must not move the target between pointer down and up.
+	if modal=="ticket" and ticket and not ticket.dragging:
+		ticket.reserve(reserve)
 	if not documents.dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		documents.reserve(reserve if documents.active!="" else 0.0)
 		console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units","pair"] else 0.0)
 	_sync()
-	hud.reading = documents.active!="" or modal in ["crt","units","pair"]
+	hud.reading = documents.active!="" or modal in ["crt","units","pair","ticket"]
 	hud.frame(dt,player.target,items.receiver,shift.ringing,shift.objective,prefs.guide,modal=="",dialogue.busy() or standing_by)
 	if standing_by:
 		hud.hook.text = "B  End standby     X  Skip line" if gamepad else "Esc  End standby     Space  Skip line"
@@ -1384,6 +1455,7 @@ func _fade_out(dt:float) -> void:
 		modal = ""
 		console.exit()
 		documents.close()
+		if ticket: ticket.close()
 		feed.visible = false
 		hud.alert_timer = 0
 		hud.help_timer = 0

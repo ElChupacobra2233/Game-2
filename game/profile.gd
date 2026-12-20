@@ -18,6 +18,8 @@ const BADGES := {
 	"ALL_CLEAR":["All accounted for","Bring the passengers, the patient and the volunteer through."],
 	"READBACK":["First entry","Finish the incident with a readback and no losses."],
 	"DUPLICATE":["Two originals","Compare both copies of a record in Personal Effects."],
+	"PAYROLL":["Double time","Compare two different punches on your time card."],
+	"OVERCOAT":["Claim 582","Hold the wet and dry copies up to the light."],
 	"C2":["Same counter","Match a question on the Fir Bend line to a reply at the exchange."],
 	"EXHIBITS":["County property","Read all six sheets in the flood duty binder."],
 	"CROSSBAR":["Second board","Bridge a line to the tower."],
@@ -63,6 +65,7 @@ func observe(shift,items:Dictionary) -> void:
 	var extended:bool = state.get("campaign",false)
 	if extended:
 		if state.seen.has_all(["roster","routes","gates","pairs","inquest","relief"]): unlock("EXHIBITS")
+		if state.get("coat",{}).get("stage","blank") in ["matched","kept","sent","kit","other","filed"]: unlock("OVERCOAT")
 		if state.flags.get("dub_matched",false): unlock("C2")
 		if 3 in state.patch: unlock("CROSSBAR")
 		if state.seen.has_all(["camera:1","camera:2","camera:3","camera:4"]): unlock("FIELDWORK")

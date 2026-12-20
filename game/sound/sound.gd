@@ -419,6 +419,10 @@ func fx(id: String) -> void:
 			_shot(_take(id, 3), 0.69, where, 13.0, natural, "weather")
 		"knock":
 			_shot(id, 1.03, DOOR, 5.5)
+		"lamp_relay":
+			_shot(id, 0.43, PATCH, 2.4, natural)
+		"lamp_glass":
+			_shot(id, 0.41, Vector3(-3.45,1.52,1.1), 4.2)
 		"punch":
 			_shot(id, 0.52, Vector3(.786,1.46,6.88), 3.2)
 		"slip":
