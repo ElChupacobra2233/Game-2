@@ -53,6 +53,7 @@ const DEPUTY_TIME := 240.0
 const CREW_TIME := 300.0
 const DETOUR_TIME := 180.0
 const REPORT_CLEARANCE := 8.0
+const DOOR_DECISION := "Choose a response at the front door."
 const WINDOW_WARNING := "window_warning"
 const WINDOW_LEAD := 30.0
 const WHISPER_FALLBACK := 8.0
@@ -575,7 +576,7 @@ func _objective() -> String:
         return ""
     if _seen("knocked"):
         if _seen("double"):
-            return "Decide who takes the next shift at the door."
+            return DOOR_DECISION
         return "Front door at the end of the hall • peephole optional."
     if state.read.has("self"):
         return "Listen."
@@ -1001,8 +1002,8 @@ func options(context: String) -> Dictionary:
     return {}
 
 func _door_choices() -> Dictionary:
-    return {"hold":"Keep the bolt on",
-        "open":"Let the other dispatcher in" if _seen("double") else "Unbolt the door and let them in"}
+    # The viewer changes what the operator has seen, never what the bolt does.
+    return {"hold":"Keep the door bolted", "open":"Unbolt the door"}
 
 func _dial(number: String) -> void:
     state.bus_readback = ""

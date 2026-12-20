@@ -17,13 +17,15 @@ Godot uses metres with +Y up. Dispatch faces −Z. The office measures 7.4 × 5.
 
 ## The threshold
 
+See [The hand at the glass](docs/THRESHOLD_DIRECTION.md) for framing, timing and the playtest.
+
 Frame the glass between the warm wire cage and two hanging slickers. Weight falls from the collar loop. The amber hood collapses over a shoulder. The empty sleeves leave the stencil clear. Once the third incident has begun and the dispatcher has read the register, Road Crew can change to Exchange 02 while the coat is out of view. Save that change in `director_memory.stencil`.
 
 Twelve wet impressions lead **in** from the drain. Leave the outer lug missing on the right and the heel worn on the left. A shallow pool catches blue light under the road files. The carpet takes up the water. The trail appears off camera on a quiet line from threat level two, or on hangup before the knock. Preserve `director_memory.tracks` across reloads. Legacy saves retain already visible prints.
 
 - **Time card.** Only `director_memory.punched` reveals the second impression. A stroke emits `punch_impact` at 190 ms and releases at 520 ms. Restore silently. Keep Kit’s receipt clear of the drain. The desk cuts follow the receipt onto the tile and back to the coat. The tied stub keeps its four square corners. The second stamp on the receipt stays hidden until the dispatcher compares the copies.
 - **West Bench 14.** The contact plate and striking hand share 6 mm of travel. The pilot uses backup power and respects reduced flashes. Preserve separate interaction rays for the plate, viewer and bolt.
-- **Wired glass.** A pressure mark disturbs the moving water after the knock. Keep the body indistinct. The hand begins withdrawing at 10.4 seconds. Only a wet trace remains by 17 seconds. It fades by 31. Sample `threshold_age` on restore without a new sound or camera turn.
+- **Wired glass.** A pressure mark disturbs the moving water after the knock. Keep the body indistinct. The hand begins withdrawing at 10.4 seconds. Only a wet trace remains by 17 seconds. It fades by 31. The blue glint on wet tile recovers 2.62 seconds after the body clears the glass. Sample `threshold_age` on restore without a new sound or camera turn.
 - **Bolt.** A clockwise quarter turn withdraws the crossbar 81 mm, leaving a dark bore. Follow the saved `door_reply`. A new shift starts locked. Film shots can override `chair_yaw` and `bolt_turn` in radians.
 
 ## The empty chair

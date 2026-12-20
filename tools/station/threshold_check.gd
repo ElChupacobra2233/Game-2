@@ -25,7 +25,10 @@ func _sample(seconds:float, campaign:bool) -> Vector4:
 	room.sync(state)
 	_check(state==copy,"The door altered shift state.")
 	_check(room.threshold.pane.get_shader_parameter("contact")==room.threshold.contact,"Pane and pressure disagree.")
-	_check(is_equal_approx(room.threshold.lino.get_shader_parameter("presence"),room.threshold.contact.x),"Reflection out of step.")
+	var floor_mass:float=room.threshold.lino.get_shader_parameter("presence")
+	# Verify against the pane at its earlier time, independently of the shader input.
+	var expected:float=room.threshold.contact.x if seconds<=11.641 else ENTRY.pressure(seconds-2.62).x
+	_check(is_equal_approx(floor_mass,expected),"The cold patch missed its delayed departure.")
 	_check(room.threshold.gasket.get_shader_parameter("storm")==room.threshold.storm,"Rain at sill diverged from glass.")
 	_check(room.threshold.hall.get_shader_parameter("storm")==room.threshold.storm,"Hall sheen disagreed with the cage or the wet door.")
 	return room.threshold.contact
@@ -45,6 +48,16 @@ func _phases(campaign:bool)->void:
 			samples[t]=_sample(t,campaign)
 			_check(samples[t].is_equal_approx(q),"Live pressure diverged.")
 		last=q
+	# Sample in both directions to model jumping into a saved encounter.
+	for at in [16.9, 9., 16.9, 19.51, 16.9, -1.]:
+		var glass:=_sample(at,campaign)
+		var wet:float=room.threshold.lino.get_shader_parameter("presence")
+		if at==16.9:
+			_check(glass.x==0. and glass.z>0. and wet>.47 and wet<.51,"No interval between pane and tile.")
+		elif at==9.:
+			_check(wet==1. and glass.x==wet,"Floor anticipated a visitor.")
+		else:
+			_check(wet==0.,"A cleared door kept a second shadow.")
 	for t in samples.keys():
 		_sample(-1.,campaign)
 		_check(_sample(t,campaign).is_equal_approx(samples[t]),"Restored pressure differs.")
