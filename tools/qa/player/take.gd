@@ -2,16 +2,16 @@ extends "play.gd"
 ## One continuous first minute on ordinary controls. The input driver never
 ## sets a camera, dispatch time, position, item, setting or incident outcome.
 ## Record with a fixed 24 fps. Use a separate temporary profile for this run.
-const RATE:=24
+var rate:=24
 var starts:=[]
 var first:=0
 
 func default_controls()->bool: return true
 
-func seconds(value:float)->void: await frames(roundi(value*RATE))
+func seconds(value:float)->void: await frames(roundi(value*rate))
 
 func point_at(target:Vector3,duration:float)->void:
-	var count:=roundi(duration*RATE)
+	var count:=roundi(duration*rate)
 	var from:=Vector2(game.player.rotation.y,game.player.pitch)
 	var axis:Vector3=target-game.player.camera.global_position
 	var yaw:=atan2(-axis.x,-axis.z)
@@ -28,16 +28,18 @@ func point_at(target:Vector3,duration:float)->void:
 	await frames(3)
 
 func clear_line()->bool:
-	for _i in RATE*53:
+	for _i in rate*53:
 		if not game.dialogue.busy(): return true
 		await frames(1)
 	return check(false,"Release the line without a skip")
 
 func mark(id:String,_who:String,_what:String)->void:
-	print("%6.2f   %s   %s"%[float(Engine.get_process_frames()-first)/RATE,game.clock_text(),id])
+	print("%6.2f   %s   %s"%[float(Engine.get_process_frames()-first)/rate,game.clock_text(),id])
 	starts.append(id)
 
 func exercise_scene()->void:
+	# Let a 60 Hz headless rehearsal use the same real-time pauses.
+	rate=clampi(roundi(1./maxf(root.get_process_delta_time(),.001)),10,240)
 	first=Engine.get_process_frames()
 	game.dialogue.started.connect(mark)
 	await seconds(2.5)
@@ -90,4 +92,4 @@ func exercise_scene()->void:
 	await click(marker)
 	await seconds(2.6)
 	check(game.shift.state.pin=="Pine","Mark Pine Rest while talking to County")
-	print("Continuous first shift / %.3f s"%[float(Engine.get_process_frames()-first)/RATE])
+	print("Continuous first shift / %.3f s"%[float(Engine.get_process_frames()-first)/rate])

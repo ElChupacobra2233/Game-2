@@ -88,5 +88,20 @@ func run() -> void:
 		check(not fresh._drawer_hidden(player.camera,archived),"Observed tray")
 		player.camera.look_at(player.camera.global_position+Vector3.FORWARD)
 		check(fresh._drawer_hidden(player.camera,archived),"Tray behind operator")
+	var waiting:=preload("res://director.gd").new()
+	waiting.postpone(39.)
+	player.target=""
+	story.state.read.relay=true
+	story.state.relay_result="saved"
+	player.camera.look_at(Vector3(.811,1.48,7.172))
+	waiting.frame(10.,story,player,items,"",false)
+	check(waiting.at_clock==.0 and not waiting.memory.has("punched"),"A watched clock stays unchanged")
+	player.camera.look_at(player.camera.global_position+Vector3.FORWARD)
+	waiting.frame(8.91,story,player,items,"",false)
+	check(not waiting.memory.has("punched"),"Allow nine seconds away")
+	waiting.frame(.1,story,player,items,"",false,true)
+	check(waiting.at_clock==.0,"A pause resets unattended time")
+	waiting.frame(9.1,story,player,items,"",false)
+	check(waiting.memory.has("punched") and waiting.memory.hold>9.,"Silent punch is independent of audio cooldown")
 	print("Director ",total," checks, ",failed," failures")
 	quit(int(failed>0))

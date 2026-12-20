@@ -84,7 +84,9 @@ func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool,occup
 		echo=-1.
 		return
 	var free:bool=modal=="" and not speech and items.receiver=="" and shift.ringing=="" and not pair.playing
-	_payroll(dt,shift,free and space)
+	# Cooldowns protect the mix. The timecard takes no audio slot, and its
+	# established nine seconds away from the clock remain real work time.
+	_payroll(dt,shift,free and not occupied and not viewing,free and space,player)
 	entry.listening(shift,free,modal=="strike")
 	var calm:bool = not occupied and shift.ringing.is_empty() and not speech and items.receiver=="" and shift.horror<4 and not pair.playing
 	quiet = quiet+dt if calm else 0.0
@@ -134,7 +136,7 @@ func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool,occup
 		# The station already sounds and captions an archive tray itself.
 		postpone(37.)
 
-func _payroll(dt:float,shift,free:bool) -> void:
+func _payroll(dt:float,shift,free:bool,audible:bool,player) -> void:
 	if memory.has("punched"): return
 	var state:Dictionary=shift.state
 	if state.get("campaign",false):
@@ -142,13 +144,15 @@ func _payroll(dt:float,shift,free:bool) -> void:
 		var slipped:bool=stage not in ["blank","cut"]
 		if slipped and not memory.has("returned"):
 			memory.returned=true
-			if stage=="floor" and free:
+			if stage=="floor" and audible:
 				sound.emit("slip")
 				caption.emit("[ Paper slides against the floor. ]")
 				postpone(26.)
 		if not slipped and state.get("door_reply","")=="" and not state.get("results",{}).has("self"): return
 	else:
 		if shift.horror>=4 or not state.read.has("relay") or not shift._relay_safe(): return
+	if free and (player.target=="timecard" or player.camera.is_position_in_frustum(Vector3(.811,1.48,7.172))):
+		free=false
 	at_clock=at_clock+dt if free else 0.
 	if at_clock>=9.0:
 		memory.punched=true
