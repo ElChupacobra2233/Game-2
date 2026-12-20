@@ -1,0 +1,291 @@
+extends SceneTree
+const Campaign = preload("res://campaign/campaign.gd")
+const F = preload("res://tests/campaign_fixture.gd")
+var checks := 0
+var failures := 0
+var endings := {}
+var paths := 0
+var snapshots := {}
+var s
+var init_save: Dictionary
+var emitted := []
+
+func verify(ok: bool, label: String) -> void:
+    checks += 1
+    if not ok:
+        failures += 1
+        if failures < 25:
+            printerr("FAIL ",s.time," ",label)
+
+func _initialize() -> void:
+    s = Campaign.new()
+    init_save = s.dump()
+    s.line.connect(func(id,_speaker,_caption): emitted.append(id))
+    _baseline()
+    _snapshots()
+    _overlap()
+    _hardware()
+    _mail()
+    _doors()
+    _opening_matrix()
+    _final_matrix()
+    _standby()
+    print("Campaign tests • %d paths • %d checks • %d failures" % [paths,checks,failures])
+    print("Observed ",endings)
+    quit(int(failures > 0))
+
+func _record() -> void:
+    paths += 1
+    endings[s.ending_id] = endings.get(s.ending_id,0)+1
+    verify(s.state.records.size() == 29,"one transmission per incident")
+    verify(s.state.results.size() == 26,"all campaign decisions committed")
+    verify(s.state.active.is_empty(),"no late unresolved calls")
+    verify(s.time == Campaign.FINISH and s.ending != "","no progression lock")
+    verify(s.options("crt").is_empty() and s.options("call").is_empty(),"completed shift locked")
+    s.tick(10000)
+    verify(s.time == Campaign.FINISH,"clock stops")
+
+func _baseline() -> void:
+    F.opening(s)
+    for id in s.book:
+        F.until(s,s.book[id].at)
+        snapshots[id] = s.dump()
+        verify(s.ringing == "red",id+" ring")
+        F.respond(s,id,F.BEST[id])
+        verify(s._solved(id),id+" solvable")
+    F.until(s,Campaign.FINISH)
+    _record()
+    verify(s.ending_id == "long_book","canonical ending")
+    verify(s.state.casualties == 0,"no compulsory deaths")
+    verify(s._evidence()==5,"all evidence available")
+    var completed: Dictionary = s.dump()
+    F.acts(s,["red","breaker","unplug:6","telemetry:0","open"])
+    verify(s.dump()==completed,"no post-credit changes")
+    s.restore(init_save)
+    s.tick(15000.0)
+    _record()
+    var idle: Dictionary = s.dump()
+    verify(s.ending_id=="low_count","missed calls can end the night")
+    s.restore(init_save)
+    while s.time < Campaign.FINISH:
+        s.tick(1.375)
+    _record()
+    verify(s.dump()==idle,"granular clock and huge step agree")
+
+func _same(label: String) -> void:
+    var saved: Dictionary = bytes_to_var(var_to_bytes(s.dump()))
+    var metadata := [s.chapter,s.screen,s.objective,s.town,s.ringing,s.incoming_number,s.horror,s.ending]
+    var menu := {}
+    for context in ["call","radio:155.7","radio:154.3","radio:150.9","door","crt","patch","telemetry","camera"]:
+        menu[context] = s.options(context)
+    s.restore(saved)
+    verify(saved==s.dump(),label+" round trip")
+    verify([s.chapter,s.screen,s.objective,s.town,s.ringing,s.incoming_number,s.horror,s.ending]==metadata,label+" instruments match")
+    for context in menu:
+        verify(s.options(context)==menu[context],label+" choices "+context)
+    saved.state.patch[0]=999
+    verify(s.state.patch[0]!=999,label+" detached save")
+
+func _snapshots() -> void:
+    for id in snapshots:
+        s.restore(snapshots[id])
+        _same(id+" incoming")
+        s.act("red")
+        s.tick(0.6875)
+        _same(id+" off hook")
+        s.act("hangup")
+        var n: int = s.state.records.size()
+        s.tick(0.008)
+        verify(s.state.records.size()==n,id+" no duplicate after restore")
+        for number in ["6550","3103","0009"]:
+            s.act("dial:"+number)
+            _same(id+" active "+number)
+            s.act("hangup")
+
+func _overlap() -> void:
+    s.restore(snapshots.spur)
+    F.receive(s)
+    F.until(s,3300)
+    F.receive(s)
+    s.act("telemetry:2")
+    verify(not s._solved("release"),"mill unsafe until spur clear")
+    var before: int = s.state.changed
+    F.command(s,"spur","drag")
+    verify(s._solved("release") and s.state.changed==before+2,"one command revises both times")
+    F.until(s,3410)
+    verify(s.state.results.spur=="saved","earlier timestamp committed")
+    F.acts(s,["telemetry:0","telemetry:2","telemetry:0"])
+    verify(s.state.records.spur=="c2_spur_safe","history irrevocable")
+    verify(s.state.originals.release.size()==2,"repeated selector has two distinct versions")
+    s.act("earlier:release:1")
+    verify(s.state.voice=="c2_release_safe","old take replay")
+    F.until(s,3840)
+    verify(s.state.results.release=="lost","incorrect final selector has consequences")
+    s.restore(snapshots.grange)
+    F.receive(s)
+    F.command(s,"grange","crew")
+    verify(not s.state.orders.has("grange"),"crew remains at Pine Rest until released")
+    F.until(s,2580)
+    F.command(s,"grange","crew")
+    verify(not s.town.available.fire,"crew busy after departure")
+    F.until(s,2870)
+    F.receive(s)
+    F.command(s,"spur","patrol")
+    verify(not s.town.available.police and not s.town.available.fire,"simultaneous assignments")
+    _same("two moving vehicles")
+    F.until(s,3180.0)
+    verify(s.town.available.fire and not s.town.available.police,"units released independently")
+
+func _hardware() -> void:
+    s.restore(init_save)
+    F.acts(s,["patch:2:3","telemetry:2"])
+    verify(s.state.patch==[0,0,0,0,0,0] and s.state.panel.gate==0,"transfer lock")
+    s.restore(snapshots.tower)
+    verify(s.camera_caption(4).contains("Lower AUX lamp lit"),"ordinary tower clue")
+    F.acts(s,["patch:5:3","patch:6:3"])
+    verify(s.state.patch[4]==0 and s.state.patch[5]==3,"one output per lead")
+    verify(not s._solved("tower"),"repatch changes forecast")
+    var board: Array = s.state.patch.duplicate()
+    F.acts(s,["patch:6:0","patch:9:4","patch:2:7","patch:4:abc","patch:5","unplug:9","telemetry:9"])
+    verify(s.state.patch==board and s.state.panel.gate==2,"invalid instrument input rejected")
+    s.restore(init_save)
+    F.opening(s,"call","crew","blackout")
+    F.until(s,4635.0)
+    verify(s.camera_caption(4).contains("Lower AUX lamp dark"),"rolled-over tower clue")
+    F.acts(s,["patch:1:3","breaker"])
+    verify(s._solved("tower"),"dark pair uses dam")
+    s.restore(snapshots.warning)
+    F.receive(s)
+    s.act("patch:1:3")
+    F.until(s,12960)
+    F.receive(s)
+    verify("advance" in s.options("crt"),"wait through warning")
+    s.act("advance")
+    verify(s.time==13125 and s.state.flags.warning_sent,"standby stops before last decision")
+    _same("warning committed")
+
+func _mail() -> void:
+    s.restore(snapshots.wren)
+    F.respond(s,"wren",F.BEST.wren)
+    F.until(s,4460)
+    verify(s.ringing=="beige" and s.incoming_number=="4419","Bea calls after camp rescue")
+    _same("callback queue")
+    F.acts(s,["beige","hangup"])
+    verify(s.state.flags.get("word_requested",false),"word requested")
+    s.act("dial:6550")
+    verify("deliver:sol" in s.options("call"),"delivery offered")
+    F.acts(s,["deliver:sol","hangup","dial:4419","hangup"])
+    verify(s.state.voice=="c2_followup","sibling callback")
+    F.until(s,7560)
+    verify(s.state.records.gravel=="c4_gravel_brother","word changes later forecast")
+    F.until(s,8100)
+    verify(s.state.results.gravel=="saved","small favor can save someone")
+    s.restore(snapshots.wren)
+    F.until(s,4460)
+    verify(s.ringing=="red","urgent call takes priority")
+    F.until(s,4620)
+    F.acts(s,["mailbox","mail:c2_baby","mail_back"])
+    verify(s.state.flags.get("word_requested",false),"missed call replay can start favor")
+    _same("reviewed voicemail")
+
+func _doors() -> void:
+    s.restore(snapshots.self)
+    F.receive(s)
+    s.tick(2.999)
+    verify(s.options("door").is_empty() and s.horror==4,"knock not premature")
+    _same("whisper")
+    F.until(s,9678)
+    verify(s.options("door").size()==3 and s.horror==5,"three-second warning")
+    F.acts(s,["open","hold"])
+    verify(s.state.door_reply=="open" and s.ending=="","door choice permanent, night continues")
+    F.until(s,10040)
+    s.act("breaker")
+    verify(not s._solved("lights"),"second feed after breach")
+    s.act("patch:5:6")
+    verify(s._solved("lights"),"shunt second feed")
+    _same("inside visitor")
+
+func _opening_matrix() -> void:
+    for bus in ["none","call","patrol"]:
+        for medic in ["none","crew","clinic","medic"]:
+            for relay in ["none","patrol","crew","blackout"]:
+                s.restore(init_save)
+                F.opening(s,bus,medic,relay)
+                var label := str([bus,medic,relay])
+                verify(s.chapter==2,label+" transitions")
+                verify(s.state.flags.bus_saved==(bus!="none"),label+" bus")
+                var saved_medic: bool = medic in ["crew","clinic"] or (medic=="medic" and bus=="none")
+                verify(s.state.flags.medic_saved==saved_medic,label+" motel")
+                var saved_tess: bool = relay=="blackout" or (relay=="patrol" and bus!="patrol") or (relay=="crew" and medic!="crew")
+                verify(s.state.flags.tess_alive==saved_tess,label+" exchange")
+                if not s.power:
+                    s.act("breaker")
+                F.route(s)
+                _record()
+                for id in s.book:
+                    verify(s.state.results[id]=="saved",label+" reachable later objective "+id)
+
+func _final_matrix() -> void:
+    for door in ["hold","open","readback","silent"]:
+        s.restore(snapshots.self)
+        F.respond(s,"self",[] if door=="silent" else [door])
+        F.respond(s,"lights",["off","patch:5:6"] if door=="open" else ["off"])
+        F.respond(s,"rescue",F.BEST.rescue)
+        F.respond(s,"hush",F.BEST.hush)
+        var before_proof: Dictionary = s.dump()
+        for proof in [false,true]:
+            s.restore(before_proof)
+            F.respond(s,"copy",["patch:5:5"] if proof else ["unplug:5"])
+            var chapter_six: Dictionary = s.dump()
+            for dam in [false,true]:
+                for people in [false,true]:
+                    s.restore(chapter_six)
+                    F.respond(s,"slope",["telemetry:3"] if dam else ["telemetry:0"])
+                    F.respond(s,"roll",["walk"] if people else [])
+                    var last_pair: Dictionary = s.dump()
+                    for warning in ["none","live","old"]:
+                        s.restore(last_pair)
+                        var feed := "patch:1:3" if warning=="live" else ("patch:6:3" if warning=="old" else "unplug:1")
+                        F.respond(s,"warning",[feed])
+                        F.until(s,12960)
+                        F.receive(s)
+                        F.until(s,13125)
+                        var final: Dictionary = s.dump()
+                        for route in ["desk","pledge","none"]:
+                            for mains in [false,true]:
+                                s.restore(final)
+                                if route=="desk":
+                                    F.acts(s,["patch:6:6","patch:5:5"])
+                                elif route=="pledge":
+                                    F.acts(s,["patch:5:6","patch:6:5"])
+                                else:
+                                    F.acts(s,["unplug:5","unplug:6"])
+                                if s.power != mains:
+                                    s.act("breaker")
+                                F.until(s,13500)
+                                _record()
+                                var detail := str([door,proof,dam,people,warning,route,mains])
+                                verify(s.state.flags.warning_sent==(warning!="none"),detail+" siren")
+                                verify(s.state.flags.old_carrier==(warning=="old"),detail+" old board")
+                                verify(s.state.flags.dispatch_proof==proof,detail+" proof")
+                                verify(s.state.flags.shelter_empty==people,detail+" shelter")
+                                verify(s.state.flags.lower_safe==dam,detail+" gate")
+                                if s.ending_id=="long_book":
+                                    verify(door in ["hold","readback"] and proof and dam and people and warning=="live" and route=="desk" and mains,detail+" best ending has prerequisites")
+                                if s.ending_id=="staffed":
+                                    verify(people and dam and route=="pledge",detail+" sacrifice deliberate")
+    verify(endings.size()==7 and not endings.has(""),"all seven campaign endings reached")
+
+func _standby() -> void:
+    s.restore(init_save)
+    var waits := 0
+    while s.ending=="" and waits<45:
+        var prior: float = s.time
+        if s.options("crt").has("advance"):
+            s.act("advance")
+        else:
+            F.acts(s,["skip_request","skip_accept"])
+        verify(s.time > prior, "standby cannot loop")
+        waits += 1
+    _record()
+    verify(s.ending_id=="low_count","passive run concludes")

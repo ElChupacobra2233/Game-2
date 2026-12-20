@@ -59,7 +59,8 @@
     "danger": "c2_grange_danger",
     "safe": "c2_grange_safe",
     "report": "c2_grange_report",
-    "loss": "c2_grange_loss"
+    "loss": "c2_grange_loss",
+    "bond": "Maris"
   },
   {
     "id": "spur",
@@ -125,7 +126,8 @@
     "danger": "c2_spur_danger",
     "safe": "c2_spur_safe",
     "report": "c2_spur_report",
-    "loss": "c2_spur_loss"
+    "loss": "c2_spur_loss",
+    "bond": "Ira"
   },
   {
     "id": "release",
@@ -176,7 +178,8 @@
     "danger": "c2_release_danger",
     "safe": "c2_release_safe",
     "report": "c2_release_report",
-    "loss": "c2_release_loss"
+    "loss": "c2_release_loss",
+    "bond": "June"
   },
   {
     "id": "camp",
@@ -233,13 +236,25 @@
         "voice": "c2_camp_engine",
         "eta": 360,
         "unit": "fire",
-        "busy": 360
+        "busy": 360,
+        "wet_penalty": 60
       }
     ],
     "danger": "c2_camp_danger",
     "safe": "c2_camp_safe",
     "report": "c2_camp_report",
-    "loss": "c2_camp_loss"
+    "loss": "c2_camp_loss",
+    "versions": [
+      {
+        "when": [
+          "flag:camp_wet",
+          "!order:trail",
+          "!order:engine"
+        ],
+        "scene": "c2_camp_south"
+      }
+    ],
+    "bond": "Bea"
   },
   {
     "id": "wren",
@@ -291,7 +306,8 @@
     "danger": "c2_wren_danger",
     "safe": "c2_wren_safe",
     "report": "c2_wren_report",
-    "loss": "c2_wren_loss"
+    "loss": "c2_wren_loss",
+    "bond": "Maris"
   },
   {
     "id": "tower",
@@ -340,7 +356,8 @@
     "danger": "c3_tower_danger",
     "safe": "c3_tower_safe",
     "report": "c3_tower_report",
-    "loss": "c3_tower_loss"
+    "loss": "c3_tower_loss",
+    "bond": "Lyle"
   },
   {
     "id": "ward",
@@ -415,7 +432,8 @@
     "danger": "c3_ward_danger",
     "safe": "c3_ward_safe",
     "report": "c3_ward_report",
-    "loss": "c3_ward_loss"
+    "loss": "c3_ward_loss",
+    "bond": "Lenora"
   },
   {
     "id": "party",
@@ -465,7 +483,8 @@
     "danger": "c3_party_danger",
     "safe": "c3_party_safe",
     "report": "c3_party_report",
-    "loss": "c3_party_loss"
+    "loss": "c3_party_loss",
+    "bond": "Lenora"
   },
   {
     "id": "sign",
@@ -515,7 +534,8 @@
     "danger": "c3_sign_danger",
     "safe": "c3_sign_safe",
     "report": "c3_sign_report",
-    "loss": "c3_sign_loss"
+    "loss": "c3_sign_loss",
+    "bond": "Bea"
   },
   {
     "id": "carbon",
@@ -553,7 +573,8 @@
     "danger": "c3_carbon_danger",
     "safe": "c3_carbon_safe",
     "report": "c3_carbon_report",
-    "loss": "c3_carbon_loss"
+    "loss": "c3_carbon_loss",
+    "bond": "Ruth"
   },
   {
     "id": "masons",
@@ -641,7 +662,8 @@
     "danger": "c3_masons_danger",
     "safe": "c3_masons_safe",
     "report": "c3_masons_report",
-    "loss": "c3_masons_loss"
+    "loss": "c3_masons_loss",
+    "bond": "Lenora"
   },
   {
     "id": "badge",
@@ -700,7 +722,8 @@
     "danger": "c4_badge_danger",
     "safe": "c4_badge_safe",
     "report": "c4_badge_report",
-    "loss": "c4_badge_loss"
+    "loss": "c4_badge_loss",
+    "bond": "Vega"
   },
   {
     "id": "gravel",
@@ -729,6 +752,9 @@
       ],
       [
         "order:escort"
+      ],
+      [
+        "flag:word_delivered"
       ]
     ],
     "calls": {
@@ -769,7 +795,16 @@
     "danger": "c4_gravel_danger",
     "safe": "c4_gravel_safe",
     "report": "c4_gravel_report",
-    "loss": "c4_gravel_loss"
+    "loss": "c4_gravel_loss",
+    "versions": [
+      {
+        "when": [
+          "flag:word_delivered"
+        ],
+        "scene": "c4_gravel_brother"
+      }
+    ],
+    "bond": "Ira"
   },
   {
     "id": "booth",
@@ -824,7 +859,8 @@
     "danger": "c4_booth_danger",
     "safe": "c4_booth_safe",
     "report": "c4_booth_report",
-    "loss": "c4_booth_loss"
+    "loss": "c4_booth_loss",
+    "bond": "Lyle"
   },
   {
     "id": "ident",
@@ -884,7 +920,8 @@
     "danger": "c4_ident_danger",
     "safe": "c4_ident_safe",
     "report": "c4_ident_report",
-    "loss": "c4_ident_loss"
+    "loss": "c4_ident_loss",
+    "bond": "Maris"
   },
   {
     "id": "register",
@@ -936,7 +973,8 @@
     "danger": "c4_register_danger",
     "safe": "c4_register_safe",
     "report": "c4_register_report",
-    "loss": "c4_register_loss"
+    "loss": "c4_register_loss",
+    "bond": "Ruth"
   },
   {
     "id": "return",
@@ -997,7 +1035,8 @@
     "danger": "c4_return_danger",
     "safe": "c4_return_safe",
     "report": "c4_return_report",
-    "loss": "c4_return_loss"
+    "loss": "c4_return_loss",
+    "bond": "June"
   },
   {
     "id": "self",
@@ -1077,7 +1116,8 @@
     "danger": "c5_lights_danger",
     "safe": "c5_lights_safe",
     "report": "c5_lights_report",
-    "loss": "c5_lights_loss"
+    "loss": "c5_lights_loss",
+    "bond": "Kit"
   },
   {
     "id": "rescue",
@@ -1144,7 +1184,8 @@
     "danger": "c5_rescue_danger",
     "safe": "c5_rescue_safe",
     "report": "c5_rescue_report",
-    "loss": "c5_rescue_loss"
+    "loss": "c5_rescue_loss",
+    "bond": "Vega"
   },
   {
     "id": "hush",
@@ -1194,7 +1235,8 @@
     "danger": "c5_hush_danger",
     "safe": "c5_hush_safe",
     "report": "c5_hush_report",
-    "loss": "c5_hush_loss"
+    "loss": "c5_hush_loss",
+    "bond": "Ira"
   },
   {
     "id": "copy",
@@ -1237,7 +1279,8 @@
     "danger": "c5_copy_danger",
     "safe": "c5_copy_safe",
     "report": "c5_copy_report",
-    "loss": "c5_copy_loss"
+    "loss": "c5_copy_loss",
+    "bond": "Ruth"
   },
   {
     "id": "slope",
@@ -1296,7 +1339,8 @@
     "danger": "c6_slope_danger",
     "safe": "c6_slope_safe",
     "report": "c6_slope_report",
-    "loss": "c6_slope_loss"
+    "loss": "c6_slope_loss",
+    "bond": "June"
   },
   {
     "id": "roll",
@@ -1379,7 +1423,8 @@
     "danger": "c6_roll_danger",
     "safe": "c6_roll_safe",
     "report": "c6_roll_report",
-    "loss": "c6_roll_loss"
+    "loss": "c6_roll_loss",
+    "bond": "Maris"
   },
   {
     "id": "warning",
@@ -1439,7 +1484,8 @@
       }
     ],
     "report": "c6_warning_report",
-    "loss": "c6_warning_loss"
+    "loss": "c6_warning_loss",
+    "bond": "Lyle"
   },
   {
     "id": "last",

@@ -2314,5 +2314,391 @@
       "text": "It’s the low building with the red light. If you get to the river you’ve gone too far.",
       "delivery": "tired"
     }
+  ],
+  "c2_pillow_0": [
+    {
+      "speaker": "Cal",
+      "text": "Got your note about the clinic. She’s asleep on two chairs with her head in my lap.",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Cal",
+      "text": "When I move my leg she wakes up and asks if we’re still on the bridge.",
+      "delivery": "tired"
+    }
+  ],
+  "c2_pillow_1": [
+    {
+      "speaker": "Cal",
+      "text": "I’m putting the bus keys in my shoe. That’s what the kids used to do at swimming.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Cal",
+      "text": "I can’t be sure they’re all off unless I can feel those keys when I walk.",
+      "delivery": "relief"
+    }
+  ],
+  "c2_pillow_2": [
+    {
+      "speaker": "Ora",
+      "text": "Who do I call about the beds? I made them up for those children.",
+      "delivery": "grief"
+    },
+    {
+      "speaker": "Ora",
+      "text": "Would it be all right if I left them that way till morning?",
+      "delivery": "grief"
+    }
+  ],
+  "c2_record_0": [
+    {
+      "speaker": "Ira",
+      "text": "Hugo came back for his sandwich. I have to tell you that or you won’t believe me.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Ira",
+      "text": "It was under the front wheel. He stood there a long time trying to get it out.",
+      "delivery": "relief"
+    }
+  ],
+  "c2_record_1": [
+    {
+      "speaker": "Ira",
+      "text": "They want me to spell Hugo’s name again. The lady keeps asking if I’m sure there’s two R’s.",
+      "delivery": "grief"
+    },
+    {
+      "speaker": "Ira",
+      "text": "I know how the man signed his checks.",
+      "delivery": "grief"
+    }
+  ],
+  "c2_baby_0": [
+    {
+      "speaker": "Bea",
+      "text": "The baby’s all right. Has anybody told my brother?",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Bea",
+      "text": "Sol’s at the apple shed. Would you call Ira? Have him keep Sol upstairs by the phone. I’ll ring there.",
+      "delivery": "relief"
+    }
+  ],
+  "c2_baby_1": [
+    {
+      "speaker": "Bea",
+      "text": "I keep lifting the receiver to hear that little click when you get another call.",
+      "delivery": "grief"
+    },
+    {
+      "speaker": "Bea",
+      "text": "If it’s Nita, don’t put her on hold.",
+      "delivery": "grief"
+    }
+  ],
+  "c2_deliver": [
+    {
+      "speaker": "Ira",
+      "text": "I’ll keep him right here by my desk. He’s been trying to get down to the loading bay."
+    },
+    {
+      "speaker": "Ira",
+      "text": "That’s one thing you can do for a man. Give him a good reason to stay where he is."
+    }
+  ],
+  "c2_followup": [
+    {
+      "speaker": "Bea",
+      "text": "He answered before it rang. That’s my brother all over."
+    }
+  ],
+  "c3_wire_0": [
+    {
+      "speaker": "Lyle",
+      "text": "The heater on that tower runs off the same pair as my kitchen light."
+    },
+    {
+      "speaker": "Lyle",
+      "text": "I just came downstairs to a room bright enough to read in. I owe you for that."
+    }
+  ],
+  "c3_wire_1": [
+    {
+      "speaker": "Lyle",
+      "text": "My kitchen went dark when the tower quit. They’re still asking me if I’m sure of the time.",
+      "delivery": "grief"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "Mena used to bring the ladder back and stand it in the light by the sink.",
+      "delivery": "grief"
+    }
+  ],
+  "c3_shoes_0": [
+    {
+      "speaker": "Lenora",
+      "text": "He told the nurse he called for a taxi and got his daughter instead.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Lenora",
+      "text": "I’m putting that down on the report. I want somebody else to laugh at it.",
+      "delivery": "relief"
+    }
+  ],
+  "c3_shoes_1": [
+    {
+      "speaker": "Lenora",
+      "text": "I’m back on. You can use me. I’ve put his shoes in the bottom of my locker.",
+      "delivery": "grief"
+    }
+  ],
+  "c3_reel_0": [
+    {
+      "speaker": "Ruth",
+      "text": "What’s your name, love? They’ll need it for the receipt.",
+      "delivery": "whisper"
+    },
+    {
+      "speaker": "Ruth",
+      "text": "You can write it on the inside of the box if you’re afraid.",
+      "delivery": "whisper"
+    }
+  ],
+  "c3_reel_1": [
+    {
+      "speaker": "Lyle",
+      "text": "Even if you can’t hear them, there’s a copy in the county inquest.",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "Page C. Don’t trust the red pencil. They used to give those to the supervisors.",
+      "delivery": "tired"
+    }
+  ],
+  "c4_quinn_0": [
+    {
+      "speaker": "Lyle",
+      "text": "Deputy Quinn came by to see if I needed a lift. Gave me his badge to hold while he took off his coat."
+    },
+    {
+      "speaker": "Lyle",
+      "text": "Can I ask you something? Was there a deputy here by that name in sixty-five?"
+    }
+  ],
+  "c4_quinn_1": [
+    {
+      "speaker": "Operator",
+      "text": "I told him the road was open. I had a piece of paper in front of me that said so.",
+      "delivery": "whisper"
+    },
+    {
+      "speaker": "Operator",
+      "text": "You’ve got the same piece of paper.",
+      "delivery": "whisper"
+    }
+  ],
+  "c4_return_call_0": [
+    {
+      "speaker": "Lyle",
+      "text": "I put a little copper jumper on the booth to see if it could dial out."
+    },
+    {
+      "speaker": "Lyle",
+      "text": "I’ve got the jumper here in my pocket now. It’s still dialing."
+    }
+  ],
+  "c4_return_call_1": [
+    {
+      "speaker": "Operator",
+      "text": "I found a ring on the sill. I held it to the glass and I could see you sitting there inside it.",
+      "delivery": "whisper"
+    }
+  ],
+  "c4_names_0": [
+    {
+      "speaker": "Ruth",
+      "text": "The first one’s wife is in California. I’ve got the town and the number on my cuff.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Ruth",
+      "text": "Do you suppose it’s too late to ring her?",
+      "delivery": "relief"
+    }
+  ],
+  "c4_names_1": [
+    {
+      "speaker": "Operator",
+      "text": "The county only pays for six test calls per year. You’ve got all six on the same night.",
+      "delivery": "tired"
+    }
+  ],
+  "c5_door_call_0": [
+    {
+      "speaker": "Operator",
+      "text": "Your chair’s too high for me. Is it all right if I put it down a little?",
+      "delivery": "whisper"
+    },
+    {
+      "speaker": "Operator",
+      "text": "I’ll put it back the way it was if you come back.",
+      "delivery": "whisper"
+    }
+  ],
+  "c5_door_call_1": [
+    {
+      "speaker": "Ruth",
+      "text": "When you asked me to read it back I thought I was on the other side of the door again.",
+      "delivery": "whisper"
+    },
+    {
+      "speaker": "Ruth",
+      "text": "I had both hands in my pockets. I didn’t knock.",
+      "delivery": "whisper"
+    }
+  ],
+  "c5_door_call_2": [
+    {
+      "speaker": "Operator",
+      "text": "You can keep the door bolted. The little slot at the bottom’s enough for the paper.",
+      "delivery": "whisper"
+    }
+  ],
+  "c5_sign_0": [
+    {
+      "speaker": "Cal",
+      "text": "I’ve got a kid here asking what your name is. He wants to put it on the rabbit’s tag.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Cal",
+      "text": "I told him to put Bellwether. I hope that was all right.",
+      "delivery": "relief"
+    }
+  ],
+  "c5_sign_1": [
+    {
+      "speaker": "Ira",
+      "text": "There’s a stop sign leaned up against the shed with your number on a piece of tape.",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Ira",
+      "text": "One of the county boys asked me to put it somewhere you’d see it.",
+      "delivery": "tired"
+    }
+  ],
+  "c5_sign_2": [
+    {
+      "speaker": "Operator",
+      "text": "I can give you three men off the county road. You’d have to come in and sign for them.",
+      "delivery": "whisper"
+    }
+  ],
+  "c5_test_0": [
+    {
+      "speaker": "Lyle",
+      "text": "That young woman from the fire crew left a wet shoe on my porch. She says there’s another one inside.",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "I told her it could stay there.",
+      "delivery": "tired"
+    }
+  ],
+  "c5_test_1": [
+    {
+      "cue": "drip",
+      "speaker": "",
+      "text": "[A drop falls into an empty shoe.]"
+    },
+    {
+      "speaker": "Tess",
+      "text": "There’s an extra coat on the landing. Can I use it? I’m trying to get the water out of my hair.",
+      "delivery": "whisper"
+    }
+  ],
+  "c6_wedding_0": [
+    {
+      "speaker": "June",
+      "text": "My sister’s come up here in her wedding dress. She’s got the cake on the front seat.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "June",
+      "text": "I’ve never seen anybody so pleased to have a sister.",
+      "delivery": "relief"
+    }
+  ],
+  "c6_wedding_1": [
+    {
+      "speaker": "June",
+      "text": "There’s a line on the wall for every flood they ever measured here.",
+      "delivery": "grief"
+    },
+    {
+      "speaker": "June",
+      "text": "I’ve got the pencil in my hand. I don’t want to put this one up.",
+      "delivery": "grief"
+    }
+  ],
+  "c6_pencil_0": [
+    {
+      "speaker": "Maris",
+      "text": "Wren wants to know if you can give a pencil back through the telephone.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Maris",
+      "text": "I told her we’d come and see you in the morning. She wants to know which one of you.",
+      "delivery": "relief"
+    }
+  ],
+  "c6_pencil_1": [
+    {
+      "speaker": "Maris",
+      "text": "I keep thinking I can get the count right if I sharpen the pencil again.",
+      "delivery": "grief"
+    }
+  ],
+  "c6_pencil_2": [
+    {
+      "speaker": "Maris",
+      "text": "If a little girl rings asking for her mother, I’m still up. I’ll be up tomorrow too.",
+      "delivery": "grief"
+    }
+  ],
+  "c4_gravel_brother": [
+    {
+      "speaker": "Ira",
+      "text": "Sol’s still upstairs on the phone to his sister. He can see the loading bay through my window."
+    },
+    {
+      "speaker": "Ira",
+      "text": "He says that’s where he’d have been if you hadn’t called."
+    }
+  ],
+  "c2_camp_south": [
+    {
+      "cue": "water",
+      "speaker": "",
+      "text": "[A surge rolls a metal canoe against a trailer.]"
+    },
+    {
+      "speaker": "Bea",
+      "text": "You sent it down the south side? My aunt’s at Fir Bend. The water came up right through the floor.",
+      "delivery": "panic"
+    },
+    {
+      "speaker": "Bea",
+      "text": "There’s five of them. The only lights I can see are at the cemetery.",
+      "delivery": "panic"
+    }
   ]
 }

@@ -1,0 +1,244 @@
+extends SceneTree
+## Lint authored content, then hear the catalog through public commands.
+## This checks game text and scene reachability, independently of audio rendering.
+const Campaign = preload("res://campaign/campaign.gd")
+const F = preload("res://tests/campaign_fixture.gd")
+const NUMBERS := ["4820","6550","4419","4170","5036","3103","2174","6211","0009","0188","0037","1406"]
+const CHANNELS := ["154.3","155.7","162.4","150.9"]
+const SPECIAL := ["dark_pair","final_dark","clinic","word_delivered","camp_wet","ridge_wet","mill_wet",
+    "bus_saved","tess_alive","code","old_carrier","medic_saved"]
+var s
+var catalog: Dictionary
+var messages: Array
+var transcript: Dictionary
+var seen := {}
+var offers := {}
+var endings := {}
+var errors := {}
+var checks := 0
+var blank: Dictionary
+var probes := 0
+
+func verify(ok: bool, name: String) -> void:
+    checks += 1
+    if not ok:
+        errors[name] = true
+
+func _initialize() -> void:
+    s = Campaign.new()
+    s.line.connect(_clip)
+    blank = s.dump()
+    catalog = JSON.parse_string(FileAccess.get_file_as_string(Campaign.VOICES))
+    messages = JSON.parse_string(FileAccess.get_file_as_string(Campaign.CALLBACKS))
+    transcript = JSON.parse_string(FileAccess.get_file_as_string("res://art/transcripts.json"))
+    _schema()
+    _sweep(true)
+    _sweep(false)
+    _special()
+    for scene in catalog:
+        for i in catalog[scene].size():
+            var key: String = scene+"_"+str(i)
+            verify(seen.has(key),"No public route to "+key)
+    for id in s.book:
+        for choice in s.book[id].choices:
+            var command: String = "order:"+id+":"+choice.id
+            verify(offers.has(command),"Missing public choice "+command)
+    verify(endings.size()==7,"Seven endings reachable")
+    for problem in errors:
+        printerr("FAIL ",problem)
+    print("Campaign authoring • %d clips • %d menu actions • %d checks • %d failures" % [seen.size(),probes,checks,errors.size()])
+    quit(int(not errors.is_empty()))
+
+func _clip(id: String, speaker: String, text: String) -> void:
+    var pair := id.rsplit("_",true,1)
+    if not catalog.has(pair[0]):
+        return
+    var clip: Dictionary = catalog[pair[0]][int(pair[1])]
+    if not seen.has(id):
+        verify(clip.speaker==speaker and clip.text==text,"Playback drift "+id)
+        seen[id] = true
+
+func _terms(terms: Array,id: String, previous: Array, flags: Array, available_orders: Array) -> void:
+    for raw in terms:
+        var fields: PackedStringArray = raw.trim_prefix("!").split(":")
+        var why: String = id+" • bad condition "+raw
+        match fields[0]:
+            "order": verify(fields[1] in available_orders,why)
+            "case": verify(fields[1] in previous,why)
+            "patch": verify(fields.size()==3 and int(fields[1]) in range(1,7) and int(fields[2]) in range(1,7),why)
+            "gate": verify(int(fields[1]) in range(4),why)
+            "flag": verify(fields[1] in flags,why)
+            "seen": verify(fields[1] in transcript,why)
+            "door": verify(fields[1] in ["open","hold","readback","silent"],why)
+            "power": verify(fields.size()==1,why)
+            "evidence","losses": verify(fields[1].is_valid_int(),why)
+            _: verify(false,why)
+
+func _schema() -> void:
+    var earlier := []
+    var flags := SPECIAL.duplicate()
+    var before := Campaign.TRANSITIONS[1]
+    var last := {}
+    for id in s.book:
+        var c: Dictionary = s.book[id]
+        var deadline: float = c.at+Campaign.LEAD
+        verify(c.at > before,"chronological start "+id)
+        verify(not id in ["bus","medic","relay"],"reserved ID "+id)
+        verify(not last.has(deadline),"unique stamp "+id)
+        verify(c.at>=Campaign.TRANSITIONS[int(c.chapter)-1] and deadline<=(Campaign.TRANSITIONS[int(c.chapter)] if c.chapter<6 else Campaign.FINISH),"chapter bounds "+id)
+        verify(c.label.length()<=16 and c.goal.length()<=100,"display length "+id)
+        verify(not c.rules.is_empty(),"no solution "+id)
+        verify(not c.proof.is_empty(),"no physical clue "+id)
+        for doc in c.proof:
+            verify(transcript.has(doc),"missing document "+doc)
+        for key in ["danger","safe","report","loss"]:
+            if c.has(key):
+                verify(s._clips.has(c[key]),"missing take "+c[key])
+        for number in c.calls:
+            verify(number in NUMBERS and catalog.has(c.calls[number]),"invalid contact "+id+" "+number)
+        var ids := []
+        var orders := []
+        for choice in c.choices:
+            verify(not choice.id in ids,"duplicate choice "+id+"."+choice.id)
+            ids.append(choice.id)
+            if not choice.get("ask",false):
+                orders.append(choice.id)
+            verify(choice.via in NUMBERS or choice.via in CHANNELS,"unknown device "+id+"."+choice.id)
+            verify(catalog.has(choice.voice),"missing response "+choice.voice)
+            verify(choice.get("eta",0)+choice.get("wet_penalty",0)<Campaign.LEAD,"infeasible travel "+id+"."+choice.id)
+            if choice.has("unit"):
+                verify(Campaign.UNITS.has(choice.unit),"unknown responder "+id)
+                verify(choice.eta>0 and choice.busy>0,"missing resource time "+id)
+            _terms(choice.get("needs",[]),id,earlier,flags,[])
+        for path in c.rules:
+            _terms(path,id,earlier,flags,orders)
+        for version in c.get("versions",[]):
+            _terms(version.when,id,earlier,flags,orders)
+            verify(catalog.has(version.scene),"missing replacement "+id)
+        earlier.append(id)
+        flags.append(c.flag)
+        last[deadline]=id
+        before=c.at
+    verify(s.book.size()==26,"expected 26 additional forecasts")
+    var prior := 0.0
+    for event in messages:
+        verify(event.at>prior and event.until>event.at,"overlapping callbacks "+event.id)
+        prior=event.until
+        verify(event.variants.back().when.is_empty(),"callback lacks default "+event.id)
+        for variant in event.variants:
+            verify(variant.number in NUMBERS and catalog.has(variant.scene),"callback content "+event.id)
+            _terms(variant.when,event.id,earlier,flags,[])
+        for id in s.book:
+            verify(s.book[id].at < event.at or s.book[id].at > event.until,"phone conflict "+id)
+    for scene in catalog:
+        verify(not catalog[scene].is_empty(),"empty scene "+scene)
+        for clip in catalog[scene]:
+            verify(clip.text.length()<=115 and not clip.text.is_empty(),"caption length "+scene)
+            if clip.speaker == "":
+                verify(clip.has("cue") and clip.text.begins_with("[") and clip.text.ends_with("]"),"missing sound caption "+scene)
+    for number in NUMBERS.slice(0,9):
+        verify(number in transcript.roster,"roster "+number)
+
+func _menu(context: String) -> void:
+    var save: Dictionary = s.dump()
+    var menu: Dictionary = s.options(context)
+    for id in menu:
+        s.restore(save)
+        offers[id] = true
+        verify(menu[id].length() <= 57 and not menu[id].is_empty(),"label "+id+" too long")
+        verify(not "|" in id,"reserved UI delimiter "+id)
+        s.act(id)
+        probes += 1
+    s.restore(save)
+
+func _probe() -> void:
+    var point: Dictionary = s.dump()
+    for number in NUMBERS:
+        s.restore(point)
+        if s.ringing=="beige":
+            F.receive(s)
+        s.act("dial:"+number)
+        _menu("call")
+        if number=="0009":
+            F.acts(s,["hangup","dial:0009"])
+    for freq in CHANNELS:
+        s.restore(point)
+        s.act("radio:"+freq)
+        _menu("radio:"+freq)
+    s.restore(point)
+    _menu("crt")
+    if "mailbox" in s.options("crt"):
+        s.act("mailbox")
+        _menu("crt")
+    s.restore(point)
+
+func _sweep(save: bool) -> void:
+    s.restore(blank)
+    if save:
+        F.opening(s)
+    else:
+        F.opening(s,"none","none","none")
+    for id in s.book:
+        F.until(s,s.book[id].at)
+        F.receive(s)
+        _probe()
+        if id=="self":
+            s.tick(3.0)
+            s.act("peephole")
+            _menu("door")
+        if save:
+            for action in F.BEST[id]:
+                F.command(s,id,action)
+            _probe()
+    F.until(s,Campaign.FINISH)
+    endings[s.ending_id]=true
+
+func _special() -> void:
+    s.restore(blank)
+    F.opening(s,"call","clinic","crew")
+    F.route(s,"release")
+    F.respond(s,"release",["telemetry:3"])
+    F.until(s,3840)
+    F.acts(s,["replay:camp"])
+    F.command(s,"camp","trail")
+    F.respond(s,"wren",F.BEST.wren)
+    F.until(s,4460)
+    F.acts(s,["beige","hangup","dial:6550","deliver:sol","hangup","dial:4419","hangup"])
+    F.until(s,7560)
+    F.receive(s)
+    _probe()
+    s.restore(blank)
+    F.opening(s)
+    F.route(s,"self")
+    var before: Dictionary = s.dump()
+    for choice in ["hold","open","readback"]:
+        s.restore(before)
+        F.respond(s,"self",[choice])
+        s.act("replay:self")
+        F.until(s,10400)
+        _probe()
+    s.restore(blank)
+    F.opening(s,"none","crew","patrol")
+    F.route(s,"last",{"roll":[]})
+    F.receive(s)
+    _probe()
+    for variant in [
+        {"self":["open"], "copy":["unplug:5"]},
+        {"warning":["patch:6:3"],"last":[]},
+        {"roll":[],"warning":["unplug:1"],"last":[]},
+        {"last":["patch:5:6","patch:6:5"]},
+        {"last":[]},
+        {"roll":[],"warning":[]}
+    ]:
+        s.restore(before)
+        F.route(s,"",variant)
+        endings[s.ending_id]=true
+    for gear in [["patch:5:6","patch:6:5"],["patch:6:3"]]:
+        s.restore(before)
+        F.route(s,"warning")
+        F.respond(s,"warning",gear)
+        s.act("replay:warning")
+        F.until(s,12960)
+        F.receive(s)
+        F.until(s,13125)
+        s.act("replay:last")
