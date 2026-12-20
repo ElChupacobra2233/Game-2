@@ -6,9 +6,15 @@ const MODEL := preload("res://world/task_chair.glb")
 const PARK := Vector2(-.732,1.671)
 const HOME := Vector2(0.,1.06)
 const CLEARANCE := .594
+const MIN_EDGE := Vector2(-2.81,.902)
+const MAX_EDGE := Vector2(2.966,2.868)
+const VISITOR := Vector2(-2.055,2.626)
+const MIN_GAP := .702
 const IDLE_YAW := -.746
 const FAR := Vector2(12.,12.)
 var _vinyl := ShaderMaterial.new()
+var wool := ShaderMaterial.new()
+var _lap: Node3D
 var _seat: Node3D
 var _back: Node3D
 var _casters: Array[Node3D] = []
@@ -45,15 +51,33 @@ func _ready() -> void:
 		spoke.position=Vector3(sin(a),0.,cos(a))*.287
 		spoke.rotation.y=1.28+a*.084
 		_casters.append(spoke)
+	_lap=preload("res://world/lap.glb").instantiate()
+	add_child(_lap)
+	wool.shader=preload("res://world/lap.gdshader")
+	wool.set_shader_parameter("patina",preload("res://world/finishes/grain.png"))
+	wool.set_shader_parameter("fibers",preload("res://desk/hand_fibers.png"))
+	for part: MeshInstance3D in _lap.find_children("*","MeshInstance3D",true,false):
+		part.layers=4
+		part.material_override=wool
+		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sync({},true)
 
 func sync(state: Dictionary, restored: bool) -> void:
 	var point: Vector3=state.get("operator_position",Vector3(FAR.x,0.,FAR.y))
 	_body=Vector2(point.x,point.z)
 	_target=clampf(float(state.get("seat_blend",0.)),0.,1.)
-	_heading=.42*sin(float(state.get("operator_heading",0.)))
+	# A glance moves the head first. On a full turn the swivel follows,
+	# keeping the operator's lap below the lens as the hall comes into view.
+	var angle:=float(state.get("operator_heading",0.))
+	_heading=wrapf(angle-.63*sin(angle),-PI,PI)
 	# The replacement's own chair carries the folded slicker.
 	visible=not state.get("double",false)
+	_lap.visible=visible and state.get("lap_allowed",false) and _target>.99
+	if _lap.visible:
+		var lit:bool=state.get("power",true) and state.get("lights",true)
+		var lamp:bool=state.get("power",true) and state.get("lamp",true)
+		if wool.get_shader_parameter("lit")!=lit: wool.set_shader_parameter("lit",lit)
+		if wool.get_shader_parameter("lamp")!=lamp: wool.set_shader_parameter("lamp",lamp)
 	var was_title := _title
 	_title=state.get("title",false)
 	if restored or _title!=was_title or not _initialized:
@@ -77,11 +101,12 @@ func advance(delta: float) -> void:
 	# continuous blend from the camera can move the chair more slowly.
 	var dt := minf(delta,.16)
 	var travel := ((_body-_last_body)/dt).limit_length(2.8)
-	_last_body=_body
+	var end := _body
+	_last_body=end
 	if _target==_blend and is_equal_approx(_pressure,_blend) and _speed==Vector2.ZERO and is_zero_approx(_spin):
 		if _blend==0. and _loose.distance_squared_to(_body)>.354:
 			return
-		if _blend==1. and is_equal_approx(_seat.rotation.y,_heading):
+		if _blend==1. and absf(angle_difference(_seat.rotation.y,_heading))<.0001:
 			return
 	var steps := ceili(dt*75.)
 	var h := dt/steps
@@ -93,43 +118,60 @@ func advance(delta: float) -> void:
 			_speed=Vector2.ZERO
 			_spin=0.
 		elif _blend<.025:
+			var previous:=_loose
+			_body=end-travel*h*(steps-1-k)
 			_loose+=_speed*h
 			_yaw=wrapf(_yaw+_spin*h,-PI,PI)
 			_speed=_speed.move_toward(Vector2.ZERO,(.69+2.55*_speed.length())*h)
 			_spin=move_toward(_spin,0.,(.524+3.*absf(_spin))*h)
-			_yield_to_operator(travel)
+			_yield_to_operator(travel,h)
+			_loose=previous+(_loose-previous).limit_length(3.15*h)
 		_pressure=move_toward(_pressure,smoothstep(.37,.976,_blend),6.3*h)
+	_body=end
 	_place(dt)
 
-func _yield_to_operator(travel: Vector2) -> void:
+func _margin(at: Vector2) -> float:
+	var low := at-MIN_EDGE
+	var high := MAX_EDGE-at
+	return minf(minf(minf(low.x,low.y),minf(high.x,high.y)),at.distance_to(VISITOR)-MIN_GAP)
+
+func _yield_to_operator(travel: Vector2, dt:=0.) -> void:
 	var offset := _loose-_body
 	var d := offset.length()
-	if d<CLEARANCE:
+	if d<CLEARANCE+.075:
 		var n := offset.normalized() if d>.0001 else Vector2.LEFT
 		var flow := maxf(0.,n.dot(travel))
-		var impulse := maxf(0.,flow*1.04-_speed.dot(n))
-		_loose+=n*(CLEARANCE-d)
-		_speed=(_speed+impulse*n).limit_length(2.47)
-		var torque := clampf(n.cross(travel),-.94,.94)
-		if absf(torque)<.32:
-			torque=.32 if torque>=0. else -.32
-		_spin=clampf(_spin+impulse*torque,-2.8,2.8)
-	# Casters turn around the desk edge, side counter, visitor and files.
-	var bounded := _loose.clamp(Vector2(-2.81,.902),Vector2(2.966,2.868))
+		# On a square hit let the trailing wheels run around the nearest
+		# free side before the operator can pin them against another chair.
+		if flow>.08 and _margin(_loose+n*minf(flow*.32,.5))<.032:
+			var tangent:=n.orthogonal()
+			var left:=_margin(_loose+.38*tangent+.04*n)
+			var right:=_margin(_loose-.38*tangent+.04*n)
+			var current:=_speed.dot(tangent)
+			var around:=1. if left+.31*current>=right else -1.
+			var wanted:=around*minf(2.16,flow*1.43)
+			_speed+=tangent*(move_toward(current,wanted,dt*13.)-current)
+		if d<CLEARANCE:
+			var impulse := maxf(0.,flow*1.04-_speed.dot(n))
+			_loose+=n*(CLEARANCE-d)
+			_speed=(_speed+impulse*n).limit_length(2.47)
+			var torque := clampf(n.cross(travel),-.94,.94)
+			if absf(torque)<.32:
+				torque=.32 if torque>=0. else -.32
+			_spin=clampf(_spin+impulse*torque,-2.8,2.8)
+	var bounded := _loose.clamp(MIN_EDGE,MAX_EDGE)
 	if bounded.x!=_loose.x:
 		_speed.x*=-.11
-		bounded.y+=signf(.001+bounded.y-_body.y)*absf(_loose.x-bounded.x)
 	if bounded.y!=_loose.y:
 		_speed.y*=-.11
-		bounded.x+=signf(-.001+bounded.x-_body.x)*absf(_loose.y-bounded.y)
-	_loose=bounded.clamp(Vector2(-2.81,.902),Vector2(2.966,2.868))
-	var visitor := Vector2(-2.055,2.626)
-	var away := _loose-visitor
-	if away.length_squared()<.702*.702:
+	_loose=bounded
+	var away := _loose-VISITOR
+	if away.length_squared()<MIN_GAP*MIN_GAP:
 		var n := away.normalized() if not away.is_zero_approx() else Vector2.RIGHT
-		if n.y>.32:
-			n=Vector2(.971 if n.x>0. else -.971,.239)
-		_loose=visitor+.702*n
+		var limit := (MAX_EDGE.y-VISITOR.y)/MIN_GAP
+		if n.y>limit:
+			n=Vector2((1. if n.x>=0. else -1.)*sqrt(1.-limit*limit),limit)
+		_loose=VISITOR+MIN_GAP*n
 		_speed=_speed.slide(n)
 
 func _place(dt: float) -> void:
@@ -144,6 +186,7 @@ func _place(dt: float) -> void:
 		for spoke in _casters:
 			spoke.rotation.y=rotate_toward(spoke.rotation.y,turn,sweep)
 	var yaw := lerp_angle(_yaw,_heading,q)
+	_lap.rotation.y=yaw
 	var pivot := Basis(Vector3.UP,yaw)
 	var settle := Vector3(0.,-.025*_pressure,0.)
 	_seat.transform=Transform3D(pivot,settle)

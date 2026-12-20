@@ -84,6 +84,32 @@ func _exercise(fps: int) -> void:
 		_step(dt)
 	_check(rig.position.distance_to(Vector3(0.,0.,1.06))<.006,"Could not sit again after moving the chair.")
 
+func _approaches() -> void:
+	# Push directly into the counter, the other chair and the end of the
+	# desk. The chair must turn aside without snapping out of a corner.
+	var peak:=0.
+	var nearest:=INF
+	for i in 48:
+		var angle:=TAU*i/48.
+		var direction:=Vector2(cos(angle),sin(angle))
+		var point:Vector2=rig.PARK-direction*.69
+		state.seat_blend=0.
+		state.operator_position=Vector3(point.x,.005,point.y)
+		rig.sync(state,true)
+		var previous:Vector3=rig.position
+		for k in 145:
+			var spot:=point+direction*minf(2.5,k*.028)
+			if (spot.y<.784 or spot.y>3.04) and absf(spot.x)<1.69: break
+			if absf(spot.x)>2.835 or spot.distance_squared_to(rig.VISITOR)<.54*.54: break
+			state.operator_position=Vector3(spot.x,.005,spot.y)
+			_step(1./60.)
+			peak=maxf(peak,rig.position.distance_to(previous)*60.)
+			nearest=minf(nearest,rig.position.distance_to(state.operator_position))
+			previous=rig.position
+		_check(peak<3.21,"Snapping out of a corner.")
+		_check(nearest>.535,"Operator passed through the back.")
+	print("48 pushes, peak %.2f m/s, closest centre %.3f m"%[peak,nearest])
+
 func _visitors() -> void:
 	room.visitor_turned.connect(func(): turns+=1)
 	camera.global_position=Vector3(.0,1.51,1.24)
@@ -152,6 +178,7 @@ func _run() -> void:
 		_check(absf(wheel.position.y)<.001,"Caster separated from carpet.")
 	for fps in [15,30,60,144]:
 		_exercise(fps)
+	_approaches()
 	_visitors()
 	print("Chair motion: ",checks," checks. Total failures: ",failures)
 	quit(int(failures>0))

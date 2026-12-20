@@ -85,6 +85,18 @@ func _run() -> void:
 		"switch":[Vector3(2.52,1.6,1.878),Vector3(3.649,1.351,2.61)],
 		"dark":[Vector3(0,1.5,1.12),Vector3(0,1.27,4.)]
 	}
+	var seated := {
+		"uniform":Vector2(0.,-1.49),"lap":Vector2(0.,-1.08),
+		"hem":Vector2(1.15,-1.49),"lap_pocket":Vector2(.92,-1.),
+		"lap_back":Vector2(PI,-1.49),"lap_turn":Vector2(PI,-.805),
+		"lap_side":Vector2(PI*.5,-.79),"lap_wide":Vector2(PI*.5,-1.49),
+		"lap_edge":Vector2(-2.41,-1.19),"lap_level":Vector2(PI,-.28)
+	}
+	for key in seated:
+		var angles: Vector2=seated[key]
+		var eye := Vector3(.0,1.015,1.085)
+		var guide := Basis.from_euler(Vector3(angles.y,angles.x,0.))
+		views[key]=[eye,eye-guide.z,58. if key=="lap_wide" else 44.5]
 	var path := ProjectSettings.globalize_path("res://../build/station")
 	DirAccess.make_dir_recursive_absolute(path)
 	var args := OS.get_cmdline_user_args()
@@ -92,7 +104,9 @@ func _run() -> void:
 		if "--only" in args and not key in args:
 			continue
 		var state := {}
-		if key in ["glance","loaded"]:
+		if key in seated:
+			state={"lap_allowed":true,"operator_heading":seated[key].x,"seat_blend":1.,"operator_position":Vector3(0,.005,1.24),"director_memory":{}}
+		elif key in ["glance","loaded"]:
 			state={"seat_blend":1.,"operator_position":Vector3(0,.005,1.24),"director_memory":{}}
 		elif key in ["mat","trail","trail_dark"]:
 			state = {"horror":2,"power":key!="trail_dark"}

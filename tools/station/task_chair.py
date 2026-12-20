@@ -280,11 +280,17 @@ def back():
     p.finish()
 
 
-star()
-caster()
-bottom()
-back()
-bpy.ops.export_scene.gltf(filepath=str(OUT),export_format='GLB',export_yup=True,
-    export_animations=False,export_vertex_color="ACTIVE",export_materials='EXPORT',export_texcoords=True,
-    export_normals=True,export_tangents=False,export_apply=True,export_cameras=False,export_lights=False)
-print("Wrote",OUT)
+
+def export(path):
+    bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',export_yup=True,
+        export_animations=False,export_vertex_color="ACTIVE",export_materials='EXPORT',export_texcoords=True,
+        export_normals=True,export_tangents=False,export_apply=True,export_cameras=False,export_lights=False)
+    print("Wrote",path)
+
+
+if __name__ == "__main__":
+    star()
+    caster()
+    bottom()
+    back()
+    export(OUT)
