@@ -19,6 +19,7 @@ var _contact := ShaderMaterial.new()
 var _ground := true
 var _fixed_end := Vector3.ZERO
 var _fixed_length := -1.
+var _fixed_samples := 0
 var _fixed_rim := Vector3.ZERO
 var _fixed_roof := Vector3.ZERO
 var _fixed_lane := Vector2.ZERO
@@ -205,14 +206,18 @@ func _wind(plug: Vector3, outlet: Vector3, left: Vector3, lift: float) -> void:
 	var top := .77286 if _red else .76931
 	var set_x := .314 if _red else -.686
 	var front := .493 if _red else .065
-	# The first 11% stays fixed at the jack at every tension. Keep its
-	# cumulative lengths until a support changes. All moving turns are
-	# still integrated on every frame, including a tiny breath.
-	const SKIP := int(FIXED_SPAN*STEPS)
-	var reuse := _fixed_length>=0. and _fixed_rim==_rim and _fixed_roof==_roof and _fixed_lane==_lane
+	# The first 11% is fixed at all times. Once the guide has climbed
+	# the keyplate, every sample before the first moving turn is also
+	# stationary. Round down in groups of eight so a small breath does
+	# not invalidate the prefix. Recompute all moving turns every frame.
+	var skip := int(FIXED_SPAN*STEPS)
+	if moving==1.:
+		skip = maxi(skip,floori(delay*STEPS/8.)*8)
+	var reuse := (_fixed_length>=0. and _fixed_samples==skip and
+		_fixed_rim==_rim and _fixed_roof==_roof and _fixed_lane==_lane)
 	var prev := _fixed_end if reuse else _rest[0]
 	var length := _fixed_length if reuse else .0
-	for i in range(SKIP+1 if reuse else 1,STEPS+1):
+	for i in range(skip+1 if reuse else 1,STEPS+1):
 		var t := float(i)/STEPS
 		var p := _rest[i]
 		if t>delay:
@@ -260,7 +265,8 @@ func _wind(plug: Vector3, outlet: Vector3, left: Vector3, lift: float) -> void:
 			p.y += maxf(.0,paper-p.y)*free_end
 		length += prev.distance_to(p)
 		_distance[i] = length
-		if i==SKIP:
+		if i==skip:
+			_fixed_samples = skip
 			_fixed_length = length
 			_fixed_end = p
 			_fixed_rim = _rim
