@@ -2,6 +2,7 @@ extends Node3D
 ## Practical props at Bellwether. The simulation owns power, phone and document state.
 
 signal action_requested(id: String)
+signal digit_requested(digit: String)
 signal feedback_requested(id: String)
 signal close_requested
 
@@ -23,6 +24,7 @@ const LEDs := {
 	"Reflector": Color("ffc871"), "Meter": Color("ffc772")
 }
 
+var _dialer := preload("res://desk/dial.gd").new()
 var _telemetry
 var _model: Node3D
 var _mats := {}
@@ -77,6 +79,11 @@ func _ready() -> void:
 	_collision()
 	_phone("Red",1.0)
 	_phone("Beige",-1.0)
+	add_child(_dialer)
+	_dialer.equip(_phones.beige.body)
+	_dialer.digit_requested.connect(digit_requested.emit)
+	_dialer.feedback_requested.connect(feedback_requested.emit)
+	_dialer.close_requested.connect(close_requested.emit)
 	sync({})
 	_initialized = false
 
@@ -105,6 +112,12 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 				"Photo":
 					mat.albedo_texture = PHOTO
 					mat.albedo_color = Color(.83,.83,.83)
+				"DialPad":
+					_mats[key] = _dialer.switches
+				"DialWindow":
+					_mats[key] = _dialer.lcd
+				"DialCard":
+					_mats[key] = _dialer.memo
 				"Terminal":
 					_mats[key] = _display
 				"Frequency":
@@ -223,6 +236,7 @@ func sync(state: Dictionary) -> void:
 	_spinning = _power and state.get("fan",true)
 	_open = state.get("drawer",false)
 	_hand = state.get("receiver","")
+	_dialer.connected(str(state.get("number","")) if _hand=="beige" else "")
 	_reduce_flashes = state.get("reduced_flashes",false)
 	var ring := str(state.get("ringing",""))
 	if _ring != ring:
@@ -250,6 +264,7 @@ func sync(state: Dictionary) -> void:
 		_initialized = true
 
 func _set_power() -> void:
+	_dialer.illumination(_lamp)
 	_task.light_energy = .41 if _lamp else 0.
 	_spill.light_energy = .045 if _power else .022
 	_mats.Bulb.emission_energy_multiplier = 1.9 if _lamp else 0.
@@ -342,6 +357,9 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 	var basis := camera.global_basis * Basis(Vector3.BACK,-1.14) * Basis(Vector3.RIGHT,.4)
 	if p.side < 0.:
 		basis *= Basis(Vector3.UP,PI)
+	if _dialer.focused and p.side<0.:
+		near_right = camera.project_position(get_viewport().get_visible_rect().size*Vector2(1.164,.654),.231)
+		basis = camera.global_basis*Basis(Vector3.BACK,-1.261)*Basis(Vector3.RIGHT,.338)*Basis(Vector3.UP,PI)
 	var t := smoothstep(0.,1.,p.lift)
 	var move: Transform3D = p.body.global_transform * rest
 	move = move.interpolate_with(Transform3D(basis,near_right),t)
@@ -366,3 +384,16 @@ func handle(event: InputEvent) -> bool:
 func act(id: String) -> void:
 	if id=="telemetry" and _telemetry != null:
 		enter(get_viewport().get_camera_3d())
+
+func dial_enter(camera: Camera3D, digits: String, controller := false) -> void:
+	_dialer.reduced = _reduce_flashes
+	_dialer.enter(camera,digits,controller)
+
+func dial_update(digits: String) -> void:
+	_dialer.update_digits(digits)
+
+func dial_leave() -> void:
+	_dialer.leave()
+
+func dial_handle(event: InputEvent) -> bool:
+	return _dialer.handle(event)

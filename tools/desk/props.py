@@ -3,6 +3,7 @@ from model import *
 import printshop as shop
 import aging
 from keycaps import keyboard
+import dial_art
 top = rot_x(-pi/2)
 front = rot_x(pi/2)
 right = rot_z(-pi/2)
@@ -168,6 +169,44 @@ def handset(shell,trim):
                     disk=np.stack([r*cos(a)+.0015*np.cos(angles),np.full(8,-.03186),r*sin(a)+.0015*np.sin(angles)],axis=-1)
                     surface(disk,np.tile([0,-1,0],(8,1)),np.stack([np.zeros(6,dtype=int),np.arange(1,7),np.arange(2,8)],-1),shoe)
 
+def dial(yaw,trim):
+    # A four-place account register in the sloping case, with a recessed LCD.
+    solid((0,.022,.026),(.142,.004,.139),trim,.0019,.007)
+    solid((0,.024,.026),(.137,.005,.135),'ae9f85',.0019,.006)
+    solid((0,.027,-.027),(.11,.006,.024),shoe,.002,.004)
+    solid((0,.030,-.027),(.103,.002,.021),trim,.0008,.003)
+    quad((0,.0311,-.027),.097,.0177,(white,'DialWindow'),rot=top)
+    for j in [-1,1]:
+        cylinder((j*.061,.0274,-.027),.0027,.003,steel,.0004,sides=12)
+        block((j*.061,.029,-.027),(.004,.0004,.0007),shoe)
+    for i in range(12):
+        xx=(i%3-1)*.034
+        zz=(i//3-1.5)*.026+.039
+        solid((xx,.026,zz),(.030,.005,.023),shoe,.001,.0024,segments=2)
+    # One surface for all movable keycaps. The projected UV identifies each switch.
+    with node('BeigePad',(0,.0315,.039),'BeigeBody'):
+        caps=objects['BeigePad']['DialPad']
+        for i in range(12):
+            col,row=i%3,i//3
+            x,z=(col-1)*.034,(row-1.5)*.026
+            solid((x,.0315,z+.039),(.027,.012,.021),(white,'DialPad'),.0017,.0028,segments=3,taper=-.075)
+            pos,n,c,uv,f=caps[-1]
+            local=pos@rot_y(yaw)@rot_x(.279)
+            uv[:,0]=((local[:,0]-x)/.0278+col+.5)/3
+            uv[:,1]=((local[:,2]-z)/.0216+row+.5)/4
+            # A little more dirt at the low edge.
+            shade=np.clip(.68+local[:,1:2]*56.,.36,1.)
+            caps[-1]=(pos,n,c*shade,uv,f)
+    # Pull-out extension card. It stows beneath the left side of the faceplate.
+    with node('DialCard',(-.157,.011,.028),'BeigeBody'):
+        solid((-.153,.012,.028),(.114,.003,.132),trim,.0013,.004)
+        solid((-.157,.0135,.028),(.096,.002,.13),cream,.0008,.003)
+        quad((-.157,.0146,.028),.093,.127,(white,'DialCard'),rot=top)
+        solid((-.208,.013,.028),(.006,.005,.124),trim,.001,.0015)
+        solid((-.21,.014,.028),(.011,.005,.036),('9d866c','Rubber'),.001,.002)
+        for j in range(5):
+            block((-.211+j*.0014,.0166,.028),(.0006,.0004,.029),shoe)
+
 def phone(kind,x,z,yaw):
     red = kind=='Red'
     side = 1 if red else -1
@@ -184,17 +223,20 @@ def phone(kind,x,z,yaw):
             # Raised, sloping type 2500 base.
             with frame((0,.075,.013),rot_x(.279)):
                 solid((0,-.001,0),(.213,.041,.207),shell,.009,.021,taper=-.087)
-                solid((0,.02,.028),(.147,.004,.133),dark,.0018,.01)
-                solid((0,.022,.028),(.141,.005,.128),trim,.002,.009)
-                solid((0,.024,.028),(.137,.005,.125),('9d1911','Enamel') if red else 'b2a088',.002,.008)
-                for i,key in enumerate('123456789*0#'):
-                    xx=(i%3-1)*.034
-                    zz=(i//3-1.5)*.026+.022
-                    block((xx,.026,zz),(.030,.005,.023),shoe)
-                    solid((xx,.0315,zz),(.027,.012,.021),'382725' if red else 'e3d7bb',.0017,.0028,segments=2,taper=-.12)
-                    label((xx,.0376,zz),.021,.016,'key'+kind[0].lower()+key,top)
-                block((0,.027,.078),(.099,.0017,.017),cream)
-                label((0,.028,.078),.095,.015,'evidence' if red else 'county',top)
+                if red:
+                    solid((0,.02,.028),(.147,.004,.133),dark,.0018,.01)
+                    solid((0,.022,.028),(.141,.005,.128),trim,.002,.009)
+                    solid((0,.024,.028),(.137,.005,.125),('9d1911','Enamel'),.002,.008)
+                    for i,key in enumerate('123456789*0#'):
+                        xx=(i%3-1)*.034
+                        zz=(i//3-1.5)*.026+.022
+                        block((xx,.026,zz),(.030,.005,.023),shoe)
+                        solid((xx,.0315,zz),(.027,.012,.021),'382725',.0017,.0028,segments=2,taper=-.12)
+                        label((xx,.0376,zz),.021,.016,'key'+kind[0].lower()+key,top)
+                    block((0,.027,.078),(.099,.0017,.017),cream)
+                    label((0,.028,.078),.095,.015,'evidence',top)
+                else:
+                    dial(yaw,trim)
                 for xx in [-.079,.079]:
                     for dz in np.arange(6)*.007:
                         block((xx,.0205,.033+dz),(.009,.0011,.002),dark)
@@ -552,6 +594,7 @@ def papers():
 def make():
     if not shop.uv:
         shop.make()
+    dial_art.make()
     table()
     phone('Red',.484,.271,-.244)
     phone('Beige',-.484,.271,.244)

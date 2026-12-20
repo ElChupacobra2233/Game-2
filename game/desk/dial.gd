@@ -1,0 +1,295 @@
+extends Node3D
+## Four-digit pushbutton exchange. Digits, DTMF and resulting calls belong to the shift UI.
+signal digit_requested(value: String)
+signal feedback_requested(id: String)
+signal close_requested
+
+const PAD_SHADER := preload("res://desk/dial_keys.gdshader")
+const LCD_SHADER := preload("res://desk/dial_window.gdshader")
+const BUTTONS := preload("res://desk/dial_keys.png")
+const GUIDE := preload("res://desk/dial_keyboard.png")
+const GUIDE_PAD := preload("res://desk/dial_pad.png")
+const ACTIONS := ["1","2","3","4","5","6","7","8","9","DEL","0","CALL"]
+const ROWS := ["row_0","row_1","row_2","row_3"]
+const CENTER := Vector3(0.,.075,.013)
+const PLANE := .0375
+const DEPTH := .411
+const TARGET := Vector3(-.042,.034,.029)
+const NORMAL := Vector3(.049,.918,.395)
+const FRAME_WIDTH := .398
+const FRAME_HEIGHT := .215
+const DURATION := .235
+const HANGUP := 12
+
+var switches := ShaderMaterial.new()
+var lcd := ShaderMaterial.new()
+var memo := StandardMaterial3D.new()
+var focused := false
+var reduced := false
+var _body: MeshInstance3D
+var _card: MeshInstance3D
+var _card_origin := Vector3.ZERO
+var _axes := Basis(Vector3.UP,.244)*Basis(Vector3.RIGHT,.279)
+var _camera: Camera3D
+var _return_camera: Camera3D
+var _controller := false
+var _focus := -1
+var _digits := ""
+var _connected := ""
+var _last_size := Vector2.ZERO
+var _entry := 0.
+var _stick := Vector2.ZERO
+var _stick_held := false
+var _travel := PackedFloat32Array()
+var _hold := PackedFloat32Array()
+var _animating := false
+var _dim := false
+
+func _init() -> void:
+	switches.shader = PAD_SHADER
+	switches.set_shader_parameter("keyprint",BUTTONS)
+	switches.set_shader_parameter("up_axis",_axes.y)
+	lcd.shader = LCD_SHADER
+	memo.albedo_texture = GUIDE
+	memo.albedo_color = Color(.72,.72,.72)
+	memo.roughness = .64
+	memo.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	memo.emission_enabled = true
+	memo.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	memo.emission_texture = GUIDE
+	memo.emission = Color("fff2df")
+	_tint_card()
+	_hold.resize(12)
+	_travel.resize(12)
+
+func equip(body: MeshInstance3D) -> void:
+	_body = body
+	_card = body.get_node("DialCard")
+	_card_origin = _card.position
+	_card.visible = false
+	set_process(false)
+
+func enter(camera: Camera3D, digits: String, controller := false) -> void:
+	if not focused:
+		focused = true
+		_return_camera = camera
+		_entry = .0 if reduced else DURATION
+		if _camera == null:
+			_camera = Camera3D.new()
+			add_child(_camera)
+			_camera.near = .0175
+			_camera.far = 280.
+		_camera.make_current()
+		_card.visible = true
+		_stick = Vector2.ZERO
+		_stick_held = false
+		_frame()
+	_controller = not controller
+	_device(controller)
+	_focus_key(4 if controller else -1)
+	switches.set_shader_parameter("focused",true)
+	lcd.set_shader_parameter("active",true)
+	lcd.set_shader_parameter("focused",true)
+	lcd.set_shader_parameter("reduced",reduced)
+	update_digits(digits)
+	set_process(true)
+
+func leave() -> void:
+	if not focused:
+		return
+	focused = false
+	if is_instance_valid(_return_camera):
+		_return_camera.make_current()
+	else:
+		_camera.clear_current()
+	_card.visible = false
+	_entry = 0.
+	_focus_key(-1)
+	switches.set_shader_parameter("focused",false)
+	switches.set_shader_parameter("valid",false)
+	lcd.set_shader_parameter("focused",false)
+	_show_connection()
+	_hold.fill(0.)
+	_travel.fill(0.)
+	_animate(.0)
+	set_process(false)
+
+func connected(number: String) -> void:
+	if _connected == number:
+		return
+	_connected = number
+	if not focused:
+		_show_connection()
+
+func _show_connection() -> void:
+	if not _connected.is_empty():
+		update_digits(_connected)
+	lcd.set_shader_parameter("active",not _connected.is_empty())
+	lcd.set_shader_parameter("ready",not _connected.is_empty())
+
+func update_digits(digits: String) -> void:
+	_digits = digits.left(4)
+	var values := Vector4i(-1,-1,-1,-1)
+	for i in _digits.length():
+		values[i] = _digits.unicode_at(i)-48
+	lcd.set_shader_parameter("values",values)
+	lcd.set_shader_parameter("cursor",float(_digits.length()))
+	var complete := _digits.length()==4
+	lcd.set_shader_parameter("ready",complete)
+	switches.set_shader_parameter("valid",complete and focused)
+
+func _frame() -> void:
+	_last_size = get_viewport().get_visible_rect().size
+	var aspect := _last_size.x/maxf(1.,_last_size.y)
+	var span := maxf(FRAME_HEIGHT,FRAME_WIDTH/aspect)
+	var e := smoothstep(0.,1.,_entry/DURATION)
+	var origin := _body.to_global(CENTER+_axes*TARGET)
+	_camera.global_position = origin+_body.global_basis*_axes*NORMAL.normalized()*DEPTH
+	_camera.look_at(origin,-(_body.global_basis*_axes.z))
+	_camera.fov = rad_to_deg(2.*atan(span*.5/DEPTH))+e*6.
+	_card.position = _card_origin + _axes.x*.103*e
+
+func _process(delta: float) -> void:
+	if not focused:
+		return
+	if _entry>0. or _last_size!=get_viewport().get_visible_rect().size:
+		_entry = maxf(0.,_entry-delta)
+		_frame()
+	if _animating:
+		_animate(delta)
+
+func _animate(delta: float) -> void:
+	_animating = false
+	for i in 12:
+		var down := _hold[i]>0.
+		_hold[i] = maxf(0.,_hold[i]-delta)
+		_travel[i] = move_toward(_travel[i],1. if down else 0.,delta*(35. if down else 18.))
+		if down or _travel[i]>.0:
+			_animating = true
+	for j in 4:
+		switches.set_shader_parameter(ROWS[j],Vector3(_travel[j*3],_travel[j*3+1],_travel[j*3+2]))
+
+func _device(controller: bool) -> void:
+	if controller == _controller:
+		return
+	_controller = controller
+	memo.albedo_texture = GUIDE_PAD if controller else GUIDE
+	memo.emission_texture = memo.albedo_texture
+	if controller and (_focus<0 or _focus>=12):
+		_focus_key(4)
+
+func illumination(bright: bool) -> void:
+	_dim = not bright
+	switches.set_shader_parameter("dim",_dim)
+	_tint_card()
+
+func _tint_card() -> void:
+	memo.emission_energy_multiplier = (.46 if _dim else .14)+(.24 if _focus==HANGUP else .0)
+
+func _focus_key(index: int) -> void:
+	if _focus==index:
+		return
+	_focus = index
+	switches.set_shader_parameter("cursor",index)
+	_tint_card()
+
+func _pick(pixel: Vector2) -> int:
+	var from := _axes.inverse()*(_body.to_local(_camera.project_ray_origin(pixel))-CENTER)
+	var ray := _axes.inverse()*_body.global_basis.inverse()*_camera.project_ray_normal(pixel)
+	if absf(ray.y)<.001:
+		return -1
+	var point := from+ray*((PLANE-from.y)/ray.y)
+	var col := roundi(point.x/.034)+1
+	var row := roundi(point.z/.026)
+	if col>=0 and col<=2 and row>=0 and row<=3:
+		return col+3*row
+	point = from+ray*((.0146-from.y)/ray.y)
+	var shift := (_card.position-_card_origin).dot(_axes.x)
+	if absf(point.x+.157-shift)<.046 and absf(point.z-.0785)<.011:
+		return HANGUP
+	return -1
+
+func _activate(index: int) -> void:
+	if index==HANGUP:
+		close_requested.emit()
+		return
+	if index<0 or index>=12:
+		return
+	_hold[index] = .088
+	_travel[index] = .39
+	_animating = true
+	feedback_requested.emit("dial_key")
+	digit_requested.emit(ACTIONS[index])
+
+func _move(dx: int, dy: int) -> void:
+	if _focus<0 or _focus>=12:
+		_focus_key(4)
+		return
+	var col := posmod(_focus%3+dx,3)
+	var row := posmod(_focus/3+dy,4)
+	_focus_key(col+3*row)
+
+func handle(event: InputEvent) -> bool:
+	if not focused:
+		return false
+	if event is InputEventMouseMotion:
+		if event.relative.length_squared()>.1 or not _controller:
+			_device(false)
+			_focus_key(_pick(event.position))
+		return true
+	if event is InputEventMouseButton and event.pressed:
+		_device(false)
+		if event.button_index==MOUSE_BUTTON_RIGHT:
+			close_requested.emit()
+			return true
+		if event.button_index==MOUSE_BUTTON_LEFT:
+			_focus_key(_pick(event.position))
+			_activate(_focus)
+			return true
+	if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y]:
+		_stick[event.axis] = event.axis_value
+		var amount := maxf(absf(_stick.x),absf(_stick.y))
+		if amount<.31:
+			_stick_held = false
+		elif amount>.57 and not _stick_held:
+			_device(true)
+			_stick_held = true
+			if absf(_stick.x)>absf(_stick.y):
+				_move(roundi(_stick.x),0)
+			else:
+				_move(0,roundi(_stick.y))
+		return true
+	if event is InputEventJoypadButton and event.pressed:
+		_device(true)
+		match event.button_index:
+			JOY_BUTTON_DPAD_LEFT: _move(-1,0)
+			JOY_BUTTON_DPAD_RIGHT: _move(1,0)
+			JOY_BUTTON_DPAD_DOWN: _move(0,1)
+			JOY_BUTTON_DPAD_UP: _move(0,-1)
+			JOY_BUTTON_A: _activate(_focus)
+			JOY_BUTTON_X,JOY_BUTTON_LEFT_SHOULDER: _activate(9)
+			JOY_BUTTON_Y,JOY_BUTTON_RIGHT_SHOULDER: _activate(11)
+			JOY_BUTTON_B: close_requested.emit()
+			_: return false
+		return true
+	if event is InputEventKey and event.pressed and not event.echo:
+		_device(false)
+		var k: Key = event.keycode if event.keycode!=KEY_NONE else event.physical_keycode
+		if k>=KEY_0 and k<=KEY_9:
+			_activate(ACTIONS.find(str(k-KEY_0)))
+			return true
+		if k>=KEY_KP_0 and k<=KEY_KP_9:
+			_activate(ACTIONS.find(str(k-KEY_KP_0)))
+			return true
+		match k:
+			KEY_E,KEY_ENTER,KEY_KP_ENTER: _activate(11)
+			KEY_BACKSPACE,KEY_DELETE: _activate(9)
+			KEY_LEFT,KEY_A: _move(-1,0)
+			KEY_RIGHT,KEY_D: _move(1,0)
+			KEY_UP,KEY_W: _move(0,-1)
+			KEY_DOWN,KEY_S: _move(0,1)
+			KEY_SPACE: _activate(_focus)
+			KEY_ESCAPE: close_requested.emit()
+			_: return false
+		return true
+	return false
