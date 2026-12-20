@@ -89,26 +89,46 @@ func _visitors() -> void:
 	camera.global_position=Vector3(.0,1.51,1.24)
 	camera.look_at(room._chair.global_position+Vector3.UP*.27)
 	state.horror=0
+	state.visitor_has_turned=false
 	room.sync(state)
+	var start:float=room._chair.rotation.y
 	state.horror=3
 	room.sync(state)
 	_check(turns==0,"The visitor moved in plain sight.")
 	camera.look_at(Vector3(0.,1.,0.))
+	state.visitor_allowed=false
+	room.sync(state)
+	_check(turns==0 and is_equal_approx(start,room._chair.rotation.y),"Visitor moved during a call.")
+	state.visitor_allowed=true
 	room.sync(state)
 	room.sync(state)
-	_check(turns==1,"Visitor turn missing or repeated.")
+	var after:float=room._chair.rotation.y
+	_check(turns==1 and not is_equal_approx(start,after),"Visitor turn missing or repeated.")
 	state.horror=0
 	room.sync(state)
-	state.horror=3
-	state.director_memory={}
-	room.sync(state)
-	_check(turns==1,"A save restore replayed the visitor.")
-	state.horror=0
-	room.sync(state)
+	_check(is_equal_approx(after,room._chair.rotation.y),"A lull reset the chair.")
 	state.horror=4
+	room.sync(state)
+	_check(turns==1,"Visitor repeated in the same shift.")
+	state.horror=0
+	state.director_memory={}
+	state.visitor_has_turned=true
+	room.sync(state)
+	_check(turns==1 and is_equal_approx(after,room._chair.rotation.y),"A quiet save lost a turned visitor.")
+	state.horror=4
+	state.director_memory={}
+	state.visitor_has_turned=false
+	state.visitor_allowed=false
+	room.sync(state)
+	room.sync(state)
+	_check(turns==1 and is_equal_approx(start,room._chair.rotation.y),"Restoring a busy line forced a turn.")
+	state.visitor_allowed=true
 	state.chair_yaw=1.09
 	room.sync(state)
-	_check(turns==1,"A film cue played a gameplay sound.")
+	_check(turns==1 and not room._visitor_has_turned,"A film cue consumed the visitor turn.")
+	state.erase("chair_yaw")
+	room.sync(state)
+	_check(turns==2,"The new shift did not re-arm the turn.")
 	state.double=true
 	room.sync(state)
 	_check(not rig.visible and room.replacement.visible,"Two chairs visible in the camera feed.")

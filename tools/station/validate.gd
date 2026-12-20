@@ -74,7 +74,7 @@ func _check_station() -> void:
 	_expect(room._fallback.light_energy > 0.,"Inaccessible breaker during outage.")
 	_expect(not room._light_field and not room._hardware.get_shader_parameter("work_lights"),"Missing standby shadow field.")
 	_expect(absf(room._clock_hands[1].rotation.z + TAU*3./60.)<.001,"At 12:03 minute hand must read 3.")
-	room.sync({"time":1500.,"power":true})
+	room.sync({"time":1500.,"power":true,"director_memory":{},"visitor_has_turned":false})
 	room._process(.46)
 	await process_frame
 	_expect(room._pinboard.get_child_count()==0,"Stale pins remained after restart.")

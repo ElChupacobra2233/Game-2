@@ -34,7 +34,7 @@ var _task_lamp := true
 var _footprints: Node3D
 var _water_marks := ShaderMaterial.new()
 var _chair: Node3D
-var _chair_direction := deg_to_rad(-134.)
+var _visitor_has_turned := false
 var _bolt: Node3D
 var _drawer: Node3D
 var _archive_drawer: Node3D
@@ -161,18 +161,9 @@ func sync(state: Dictionary) -> void:
 	if replacement.visible:
 		replacement.pose(state.get("double_time",0.))
 	_update_pins(state.get("markers",[]))
-	# The swivel chair only changes direction when it has left the player's field of view.
 	var camera := get_viewport().get_camera_3d()
 	_sync_stencil(state,camera)
-	if _fear < 3:
-		_chair_direction = deg_to_rad(-134.)
-	elif not _initialized or not camera or not camera.is_position_in_frustum(_chair.global_position + Vector3.UP*.27):
-		var changed := not is_equal_approx(_chair_direction,deg_to_rad(47.))
-		_chair_direction = deg_to_rad(47.)
-		if changed and _initialized and not restored and not state.get("title",false) and not state.has("chair_yaw"):
-			visitor_turned.emit()
-	# Cinematic cues are sampled, never integrated into world state.
-	_chair.rotation.y = state.get("chair_yaw",_chair_direction)
+	_sync_visitor(state,camera,restored)
 	_bolt.rotation.z = state.get("bolt_turn",0.)
 	if not _initialized or restored:
 		# A newly restored director owns a fresh dictionary. Snap the
@@ -192,6 +183,30 @@ func strike_pose(camera: Camera3D) -> void:
 
 func strike_hit() -> void:
 	entry_contact.strike()
+
+func _sync_visitor(state: Dictionary, camera: Camera3D, restored: bool) -> void:
+	# A director save can restore the seat even during a lull in the storm.
+	# Older saves had only the horror level, so retain their familiar pose.
+	if state.get("title",false):
+		_visitor_has_turned = false
+	elif restored or not _initialized:
+		_visitor_has_turned = state.get("visitor_has_turned",_fear>=3)
+	elif not _visitor_has_turned and _fear>=3 and state.get("visitor_allowed",true) and not state.has("chair_yaw"):
+		var watched := false
+		if camera:
+			# The wing and the lower edge of the back can occupy a corner
+			# of the image even if the pivot itself is outside the view.
+			var center := _chair.global_position + Vector3.UP*.215
+			watched = camera.is_position_in_frustum(center)
+			for i in 8:
+				if watched: break
+				var offset := Vector3(.371 if i&1 else -.371,.354 if i&2 else -.354,.371 if i&4 else -.371)
+				watched = camera.is_position_in_frustum(center+offset)
+		if not watched:
+			_visitor_has_turned = true
+			visitor_turned.emit()
+	# Ending-film shots sample an angle without changing the live direction.
+	_chair.rotation.y = state.get("chair_yaw",deg_to_rad(47. if _visitor_has_turned else -134.))
 
 func punch() -> void:
 	timeclock.punch()
