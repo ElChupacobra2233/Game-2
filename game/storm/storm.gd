@@ -58,6 +58,7 @@ var _reflection_quality := 0
 var _update_glass := true
 var _room_lamp := true
 var _next_pane := 0
+var _return_view: SubViewport
 var _spray: ShaderMaterial
 var _water: ShaderMaterial
 var _fir: ShaderMaterial
@@ -721,7 +722,7 @@ func sync(state: Dictionary) -> void:
 		_reveal_armed = true
 		_watched = 0.
 	_dread = tension
-	_watching = state.get("watching",true)
+	_watching = state.get("watching",true) and not state.get("enlarged",false)
 	_reflections = state.get("reflections",true)
 	_reflection_quality = clampi(int(state.get("reflection_quality",0)),0,1)
 	_update_glass = _watching or state.get("title",false)
@@ -882,6 +883,26 @@ func strike(reveal := false) -> void:
 		_reveal_armed = false
 		witnessed.emit()
 
+## The physical surveillance monitor may see the flooded apron while
+## the main eye looks away. Retain the shared meshes on capture frames
+## only. This secondary view never drives mirrors, weather or sightings.
+func bind_return(view: SubViewport) -> void:
+	_return_view = view
+
+func _return_due() -> bool:
+	if not is_instance_valid(_return_view) or not _return_view.is_inside_tree():
+		return false
+	var mode := _return_view.render_target_update_mode
+	if mode==SubViewport.UPDATE_ONCE and not RenderingServer.frame_post_draw.is_connected(_finish_return):
+		RenderingServer.frame_post_draw.connect(_finish_return,CONNECT_ONE_SHOT)
+	return mode in [SubViewport.UPDATE_ONCE,SubViewport.UPDATE_ALWAYS]
+
+func _finish_return() -> void:
+	# The Compatibility renderer can leave UPDATE_ONCE cached on the
+	# scene node after consuming it. A new monitor capture rearms it.
+	if is_instance_valid(_return_view) and _return_view.render_target_update_mode==SubViewport.UPDATE_ONCE:
+		_return_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
 func _frame(cam: Camera3D) -> void:
 	# Restrict this visibility test to the dispatch room. The hall and the
 	# cameras beyond either wall can see the scene from outside the panes.
@@ -891,7 +912,7 @@ func _frame(cam: Camera3D) -> void:
 		return
 	var p := cam.global_position
 	var inside := p.x > -3.61 and p.x < 3.66 and p.z > -1.61 and p.z < 4. and p.y > .0 and p.y < 2.85
-	var show := not inside
+	var show := _return_due() or not inside
 	for pane in _panes:
 		pane.in_frame = (inside or (_update_glass and _reflections)) and pane._seen(cam)
 		show = show or pane.in_frame

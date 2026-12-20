@@ -119,6 +119,7 @@ func _test() -> void:
 	_check_valley(weather,cam)
 	_check_quality(weather)
 	_check_window(weather,cam)
+	_check_monitor(weather,cam)
 	print("Storm regression: ", failed, " failure(s).")
 	quit(failed)
 
@@ -622,3 +623,41 @@ func _check_window(weather: Node3D, cam: Camera3D) -> void:
 	weather.sync({})
 	_check(not window.spill.visible and not window.mist.visible and not window.shoulder.visible,
 			"Skip retained the reserve lights")
+
+func _check_monitor(weather: Node3D, cam: Camera3D) -> void:
+	var monitor := SubViewport.new()
+	monitor.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(monitor)
+	weather.bind_return(monitor)
+	var eye := Camera3D.new()
+	monitor.add_child(eye)
+	eye.position = Vector3(-.548,2.091,2.403)
+	eye.look_at(weather.SIGHTING+Vector3.UP*1.7)
+	cam.position = Vector3(.0,1.51,1.24)
+	cam.look_at(Vector3(.12,1.41,6.))
+	weather.sync({"time":1811.,"horror":2})
+	weather._frame(cam)
+	_check(not weather._scenery.visible,"Dormant monitor kept hidden scenery")
+	var count := sighting_count
+	var actors: int = weather._scenery.get_child_count()
+	monitor.render_target_update_mode = SubViewport.UPDATE_ONCE
+	weather._frame(cam)
+	_check(weather._scenery.visible,"An incoming monitor frame lost the lot")
+	for i in range(18):
+		weather._process(.1)
+	_check(not weather._panes[0].in_frame and not weather._panes[1].in_frame,
+			"Surveillance camera recursively refreshed mirrors")
+	_check(sighting_count==count and not weather._figure.visible,"Monitor gaze consumed an apparition")
+	_check(weather._scenery.get_child_count()==actors,"Second camera duplicated the exterior")
+	monitor.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	weather._frame(cam)
+	_check(not weather._scenery.visible,"Paused monitor retained hidden scenery")
+	cam.look_at(weather.SIGHTING+Vector3.UP*1.7)
+	weather.sync({"time":1813.,"horror":2,"enlarged":true})
+	for i in range(18):
+		weather._process(.1)
+	_check(sighting_count==count,"Enlarged feed counted as direct gaze")
+	monitor.free()
+	_check(not weather._return_due(),"Removed camera remained active")
+	weather.bind_return(null)
+	weather.sync({})

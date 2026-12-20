@@ -9,6 +9,7 @@ extends SceneTree
 ## "sighting" frames the unannounced lightning figure from the chair, floor
 ## and inspection lens. "force" supports sparse shots with --disable-render-loop.
 ## "window" stages both paths of the optional headlight cue in the same storm.
+## "return" checks the separate surveillance camera's frame budget.
 ## "profile" measures the same short tracking shot in all three reflection
 ## modes. Use --disable-render-loop and optionally "deep" for 120 samples.
 ## Add "msaa" after the output path to enable 2x sample smoothing.
@@ -64,8 +65,14 @@ func _run() -> void:
 		await _window()
 		quit(failed)
 		return
+	if "return" in args:
+		weather.set_process(false)
+		await _monitor_capture()
+		quit(failed)
+		return
 	if "profile" in args:
 		await _profile()
+		await _monitor_capture()
 		quit(failed)
 		return
 	if "frustum" in args:
@@ -492,6 +499,12 @@ func _profile() -> void:
 
 func _window() -> void:
 	weather.set_process(false)
+	# Include the actual physical writing surface. Older release archives
+	# may omit those models, so the window test can run without them.
+	if ResourceLoader.exists("res://duty/desk_papers.gd"):
+		var paper = load("res://duty/desk_papers.gd").new()
+		root.add_child(paper)
+		paper.sync({"notes":"Bus 7   /   Cider Bridge\nCH. 162.4"})
 	state.time = 1221.
 	state.rain = .862
 	state.context = {"water":4.3}
@@ -530,3 +543,46 @@ func _window() -> void:
 			_sync()
 			weather._refresh_windows(.26)
 			await _shot(path+str(int(t*100.)),2)
+
+func _monitor_capture() -> void:
+	# A secondary view receives the same exterior while the main eye
+	# points away. One capture is enough. The next frame can cull again.
+	var target := SubViewport.new()
+	target.size = Vector2i(160,90)
+	target.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	target.canvas_cull_mask = 0
+	root.add_child(target)
+	weather.bind_return(target)
+	var feed := Camera3D.new()
+	feed.cull_mask = 2
+	target.add_child(feed)
+	feed.position = Vector3(-.548,2.091,2.403)
+	feed.look_at(Vector3(.016,1.016,.549))
+	feed.fov = 34.5
+	camera.rotation.y = PI
+	state.reflections = true
+	state.watching = true
+	_sync()
+	var n := _captures()
+	for frame in [0,1]:
+		await process_frame
+		if frame==0:
+			target.render_target_update_mode = SubViewport.UPDATE_ONCE
+		weather._refresh_windows(.25)
+		print("Return frame ",frame," / mode ",target.render_target_update_mode,
+				" / exterior ",weather._scenery.visible," / mirrors ",_captures()-n)
+		if weather._scenery.visible!=(frame==0) or _captures()!=n:
+			push_error("Return captured a mirror or did not release the scenery")
+			failed = 1
+		if "force" in args or "profile" in args:
+			RenderingServer.force_draw(false,.0)
+		else:
+			await RenderingServer.frame_post_draw
+		if frame==0:
+			var record := target.get_texture().get_image()
+			if not record or record.save_png(output.path_join("lot_on_return.png"))!=OK:
+				push_error("First monitor return missing")
+				failed = 1
+	print("Storm return / one capture, no secondary mirror refresh / mode ",target.render_target_update_mode)
+	weather.bind_return(null)
+	target.free()
