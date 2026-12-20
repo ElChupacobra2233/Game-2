@@ -121,6 +121,7 @@ func _test() -> void:
 	_check_window(weather,cam)
 	_check_monitor(weather,cam)
 	_check_reset(weather,cam)
+	_check_background(weather,cam)
 	print("Storm regression: ", failed, " failure(s).")
 	quit(failed)
 
@@ -725,5 +726,64 @@ func _check_reset(weather: Node3D, cam: Camera3D) -> void:
 		for i in range(13):
 			weather._process(.1)
 		_check(sighting_count==flashes+1,"A pre-sighting save could not rearm the visit")
+	weather.reset_timeline()
+	weather.sync({})
+
+func _check_background(weather: Node3D, cam: Camera3D) -> void:
+	cam.position = Vector3(.0,1.015,1.085)
+	cam.rotation = Vector3(-.061,.0,.0)
+	cam.fov = 44.5
+	for reduced in [false,true]:
+		weather.reset_timeline()
+		var state := {"time":1811.,"horror":2,"background_clear":true,"reduced_flashes":reduced}
+		var count := sighting_count
+		var booms := thunder_count
+		weather.sync(state)
+		for i in range(10):
+			weather._process(.1)
+		# An incoming voice interrupts a nearly complete look.
+		state.background_clear = false
+		weather.sync(state)
+		for i in range(18):
+			weather._process(.1)
+		_check(weather._watched==.0 and weather._reveal_armed and sighting_count==count,
+				"Incoming speech consumed or precharged a sighting")
+		weather.strike(true)
+		weather._process(.1)
+		_check(weather.flash_strength()>.0 and not weather._figure.visible and not weather._haze.visible,
+				"Blocked strike lost its lightning or gained a figure")
+		for i in range(49):
+			weather._process(.1)
+		_check(thunder_count==booms+1 and sighting_count==count,"Speech suppressed the storm or spent the visit")
+		weather._next = .01
+		weather._process(.1)
+		_check(weather.flash_strength()>.0,"Scheduled lightning stopped during speech")
+		state.background_clear = true
+		weather.sync(state)
+		for i in range(20):
+			weather._process(.1)
+			_check(not weather._figure.visible,"A late clearance inserted a figure mid-pulse or skipped the dwell")
+		for i in range(2):
+			weather._process(.1)
+		_check(sighting_count==count+1 and weather._figure.visible,"A clear look failed to recover the visit")
+		state.background_clear = false
+		weather.sync(state)
+		weather._process(.12)
+		_check(weather._figure.visible,"A new line cut off a silhouette already fading in")
+		for i in range(14):
+			weather._process(.1)
+		_check(not weather._figure.visible and sighting_count==count+1,"Active flash repeated or failed to finish")
+		# The warning, the manual test and the last call are deliberate.
+		weather.reset_timeline()
+		state.window_cue = {"path":"look","elapsed":2.19}
+		weather.sync(state)
+		_check(weather._window.shoulder.visible,"Background gate cancelled the authored window scene")
+		state.erase("window_cue")
+		state.context = {"flags":{"ridge_reply":true}}
+		weather.sync(state)
+		_check(weather._reply.ridge.visible,"Background gate hid a critical test lamp")
+		weather.set_witness(true)
+		weather._process(.33)
+		_check(weather._figure.visible and weather._fixed_witness,"Background gate hid the scripted witness")
 	weather.reset_timeline()
 	weather.sync({})

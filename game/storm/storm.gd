@@ -83,6 +83,7 @@ var _flash := .0
 var _window := preload("res://storm/window.gd").new()
 var _window_reserved := false
 var _watching := true
+var _background_clear := true
 
 func _ready() -> void:
 	_scenery.name = "Bellwether exterior"
@@ -739,6 +740,7 @@ func reset_timeline() -> void:
 	_next = 17.5
 	_mission_time = .0
 	_window_reserved = false
+	_background_clear = true
 	_window.sync({},false)
 	_patrol.sync(self,{},.0,false)
 	_yard.payphone(false,false)
@@ -768,6 +770,7 @@ func sync(state: Dictionary) -> void:
 		_watched = 0.
 	_dread = tension
 	_watching = state.get("watching",true) and not state.get("enlarged",false)
+	_background_clear = state.get("background_clear",true)
 	_reflections = state.get("reflections",true)
 	_reflection_quality = clampi(int(state.get("reflection_quality",0)),0,1)
 	_update_glass = _watching or state.get("title",false)
@@ -808,7 +811,7 @@ func sync(state: Dictionary) -> void:
 	var cue: Dictionary = state.get("window_cue",{})
 	var allowed := not cue.is_empty() and _window.valid(cue) and approach_clear(state)
 	_window_reserved = bool(state.get("reserve_window",false)) or allowed
-	if _window_reserved:
+	if _window_reserved or not _background_clear:
 		_watched = .0
 	if allowed or _window.gain>.0 or _window.spill.visible:
 		_window.sync(cue if allowed else {},_reduced_flash)
@@ -918,11 +921,16 @@ func _set_flash(intensity: float) -> void:
 
 ## Start a lightning event. Optional sighting is one-shot per visit.
 func strike(reveal := false) -> void:
+	# Decide once, before the cloud brightens. Incoming speech clears the
+	# dwell clock without cancelling the weather or consuming the visit.
+	# A change during the pulse cannot add or abruptly remove a silhouette.
+	var show := reveal and _background_clear and _strike<.0 and not _witnessed and not _fixed_witness
+	_watched = .0
 	_strike = .0
-	_lightning.position = _atmosphere.begin(reveal or _fixed_witness,_reduced_flash)
+	_lightning.position = _atmosphere.begin(show or _fixed_witness,_reduced_flash)
 	_next = _rand(32.,69.) / (.57 + _storm*.74)
 	_thunder_delay = _rand(1.8, 4.7)
-	if reveal and not _witnessed and not _fixed_witness:
+	if show:
 		_show_witness(true)
 		_witnessed = true
 		_reveal_armed = false
@@ -1000,7 +1008,7 @@ func _process(delta: float) -> void:
 		return
 	_next -= delta
 	if _reveal_armed and _strike < .0 and not _fixed_witness:
-		if _watching and _in_sight():
+		if _background_clear and _watching and _in_sight():
 			_watched += delta
 			if _watched > 1.15:
 				strike(true)
