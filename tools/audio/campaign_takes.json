@@ -2220,6 +2220,16 @@
     "source": "472d3b79742f71d7623f057e47d17632bbdc27f191eb6db5ae8d6d611ecdcd98",
     "speaker": "You"
   },
+  "c6_live_hold_0": {
+    "frames": 128353,
+    "source": "761c88b8c18b4fcd175548b1ef0d7b2fb292cf080feb3c9c9454f641724c69e4",
+    "speaker": "Lyle"
+  },
+  "c6_live_hold_1": {
+    "frames": 135261,
+    "source": "d8c671467bf5e8c425286246763b038fe59386ca334147f4354ef10dc9b6e627",
+    "speaker": "Lyle"
+  },
   "c6_pencil_0_0": {
     "frames": 100926,
     "source": "c2522c7980086061633ec55f6bd4d1cccd329544991a41b9110b436e1d0fc05e",

@@ -138,6 +138,11 @@ def performance(scene, line):
     elif scene == "c5_hush_danger" and "floorboards" in text:
         speed = .922
         text = text.replace("going under", "going, under")
+    elif scene == "c6_live_hold":
+        # Wait for the operator to check the cord. Group the time as
+        # "three twenty-five", then give the seconds separately.
+        text = text.replace("siren, leave", "siren... leave")
+        text = text.replace("twenty-five and", "twenty-five... and")
     delivery = line.get("delivery", "")
     speed *= {"urgent": 1.065, "panic": 1.08, "whisper": .89,
               "tired": .914, "grief": .882, "relief": .987}.get(delivery, 1.)

@@ -59,6 +59,7 @@ def context():
         "c2_idle_1557": ("Radio check", "Patrol is available."),
         "c2_idle_1543": ("Radio check", "Fire Two is available."),
         "c2_idle_1543_loss": ("Radio check", "Tess is gone. Relay calls for Fire Two."),
+        "c6_live_hold": ("While the siren is on the relief line", "The dispatcher dials 5036 before the warning ends."),
     }
     for chapter in range(2, 7):
         scenes[f"c{chapter}_transfer"] = (f"Chapter {chapter} handover", "Brief the dispatcher.")
@@ -135,6 +136,7 @@ DIRECTION = {
     "c4_ident_danger": "You thought the song would settle it. Ask for help choosing a door. Get quieter as you hear yourself ask.",
     "c5_lights_danger": "Name the office like an ordinary report. Rush to the main switch warning. Separate the last two words clearly.",
     "c5_sign_0": "The boy with the rabbit asked about dispatch earlier. Retell it as a small favor, then check that Bellwether was the right name.",
+    "c6_live_hold": "Keep the cord in through 03:25:45. Give the time clearly, then reassure the dispatcher that there is time for both calls.",
     "c6_slope_danger": "Count the lights from up high. Speak over the spillway. Give South time to register before asking for mercy.",
     "relay_shock": "Warn dispatch about the live feed before the water reaches the cabinet.",
     "relay_grief": "Make the report despite what you have just seen.",
