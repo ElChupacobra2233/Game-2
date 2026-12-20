@@ -26,7 +26,7 @@ static func _needs_clearance(s) -> bool:
 
 static func closed(s,id: String) -> String:
     if id=="self" and s.state.door_reply=="open":
-        return "The door is open. Listen to the changed recording at the CRT."
+        return "The door is open. Dispatch tape stamped "+s._clock(s._deadline(id),true)+"."
     if id not in ["grange","camp","wren","gravel","slope"] or s._solved(id):
         return ""
     match id:
@@ -59,6 +59,17 @@ static func all_closed(s) -> bool:
 
 static func next_step(s,id: String) -> String:
     var order: String = s.state.orders.get(id,{}).get("id","")
+    # On pickup the dispatch board has a source and stamp. An actual
+    # dispatch always gets its live ETA, even if the red line was dropped.
+    # Replays can supply the missing words without blocking any equipment.
+    var row: Dictionary = s.book[id]
+    if order=="" and row.has("lead") and not s._seen("lead:"+id):
+        var deadline: String = s._clock(s._deadline(id),true)
+        if s.state.contact=="red":
+            return "%s   /   recording stamped %s" % [row.label,deadline]
+        var number: String = row.lead.via
+        var contact := "radio "+number if "." in number else "dial "+number
+        return "Replay %s at the CRT or %s • %s" % [row.label,contact,deadline]
     match id:
         "grange":
             if not timely(s,id,"crew"):

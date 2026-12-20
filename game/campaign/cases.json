@@ -56,6 +56,7 @@
         "busy": 240
       }
     ],
+    "lead": {"via": "4170", "after": ["c2_grange_danger_1"]},
     "danger": "c2_grange_danger",
     "safe": "c2_grange_safe",
     "report": "c2_grange_report",
@@ -123,6 +124,7 @@
         "busy": 420
       }
     ],
+    "lead": {"via": "6550", "after": ["c2_spur_danger_1"]},
     "danger": "c2_spur_danger",
     "safe": "c2_spur_safe",
     "report": "c2_spur_report",
@@ -175,6 +177,7 @@
         "ask": true
       }
     ],
+    "lead": {"via": "4820", "after": ["c2_release_danger_1"]},
     "danger": "c2_release_danger",
     "safe": "c2_release_safe",
     "report": "c2_release_report",
@@ -189,7 +192,7 @@
     "flag": "camp_clear",
     "victim": "Nita Park and four campers",
     "count": 5,
-    "goal": "Five campers below the spillway. Find high access on the map.",
+    "goal": "Campers below the spillway. Find high access on the map.",
     "won": "Nita’s party accounted for on the high road.",
     "lost": "Five missing under Fir Bend spillway.",
     "proof": [
@@ -244,6 +247,7 @@
         ]
       }
     ],
+    "lead": {"via": "4419", "after": ["c2_camp_danger_2", "c2_camp_south_2"]},
     "danger": "c2_camp_danger",
     "safe": "c2_camp_safe",
     "report": "c2_camp_report",
@@ -308,6 +312,7 @@
         "ask": true
       }
     ],
+    "lead": {"via": "4170", "after": ["c2_wren_danger_1"]},
     "danger": "c2_wren_danger",
     "safe": "c2_wren_safe",
     "report": "c2_wren_report",
@@ -358,6 +363,7 @@
         "ask": true
       }
     ],
+    "lead": {"via": "5036", "after": ["c3_tower_danger_1"]},
     "danger": "c3_tower_danger",
     "safe": "c3_tower_safe",
     "report": "c3_tower_report",
@@ -434,6 +440,7 @@
         "ask": true
       }
     ],
+    "lead": {"via": "3103", "after": ["c3_ward_danger_1"]},
     "danger": "c3_ward_danger",
     "safe": "c3_ward_safe",
     "report": "c3_ward_report",
@@ -485,6 +492,7 @@
         "busy": 540
       }
     ],
+    "lead": {"via": "5036", "after": ["c3_party_danger_2"]},
     "danger": "c3_party_danger",
     "safe": "c3_party_safe",
     "report": "c3_party_report",
@@ -540,6 +548,7 @@
         ]
       }
     ],
+    "lead": {"via": "4419", "after": ["c3_sign_danger_3"]},
     "danger": "c3_sign_danger",
     "safe": "c3_sign_safe",
     "report": "c3_sign_report",
@@ -579,6 +588,7 @@
         "ask": true
       }
     ],
+    "lead": {"via": "5036", "after": ["c3_carbon_danger_2"]},
     "danger": "c3_carbon_danger",
     "safe": "c3_carbon_safe",
     "report": "c3_carbon_report",
@@ -668,6 +678,7 @@
         "ask": true
       }
     ],
+    "lead": {"via": "3103", "after": ["c3_masons_danger_3"]},
     "danger": "c3_masons_danger",
     "safe": "c3_masons_safe",
     "report": "c3_masons_report",
@@ -728,6 +739,7 @@
         "voice": "c4_badge_continue"
       }
     ],
+    "lead": {"via": "155.7", "after": ["c4_badge_danger_2"]},
     "danger": "c4_badge_danger",
     "safe": "c4_badge_safe",
     "report": "c4_badge_report",
@@ -801,6 +813,7 @@
         "busy": 440
       }
     ],
+    "lead": {"via": "6550", "after": ["c4_gravel_danger_1"]},
     "danger": "c4_gravel_danger",
     "safe": "c4_gravel_safe",
     "report": "c4_gravel_report",
@@ -823,7 +836,7 @@
     "flag": "booth_safe",
     "victim": "Mari Peck",
     "count": 1,
-    "goal": "A lineman is trapped by the west payphone. Check the window or ask Lyle.",
+    "goal": "Mari’s trapped at the west payphone. Reach Lyle on the beige line.",
     "won": "Mari clear of the west booth.",
     "lost": "Mari Peck found in the west lot.",
     "proof": [
@@ -865,6 +878,7 @@
         "voice": "c4_booth_cut"
       }
     ],
+    "lead": {"via": "5036", "after": ["c4_booth_danger_2"]},
     "danger": "c4_booth_danger",
     "safe": "c4_booth_safe",
     "report": "c4_booth_report",
@@ -875,11 +889,11 @@
     "id": "ident",
     "chapter": 4,
     "at": 8400,
-    "label": "TWO GIRLS",
+    "label": "M. SNOW",
     "flag": "child_home",
     "victim": "Wren Snow",
     "count": 0,
-    "goal": "Two girls claim the same name. Call Maris and verify the school bag.",
+    "goal": "Maris has two callers. Check the school bag or compare their voices.",
     "won": "Wren identified with her mother.",
     "lost": "Wren’s whereabouts disputed. No verified handoff.",
     "proof": [
@@ -929,6 +943,7 @@
         "voice": "c4_ident_song"
       }
     ],
+    "lead": {"via": "4170", "after": ["c4_ident_danger_2"]},
     "danger": "c4_ident_danger",
     "safe": "c4_ident_safe",
     "report": "c4_ident_report",
@@ -982,6 +997,7 @@
         "voice": "c4_register_witness"
       }
     ],
+    "lead": {"via": "5036", "after": ["c4_register_danger_1"]},
     "danger": "c4_register_danger",
     "safe": "c4_register_safe",
     "report": "c4_register_report",
@@ -1044,6 +1060,7 @@
         "voice": "c4_return_yellow"
       }
     ],
+    "lead": {"via": "4820", "after": ["c4_return_danger_1"]},
     "danger": "c4_return_danger",
     "safe": "c4_return_safe",
     "report": "c4_return_report",
@@ -1209,6 +1226,7 @@
         "ask": true
       }
     ],
+    "lead": {"via": "6550", "after": ["c5_rescue_danger_1"]},
     "danger": "c5_rescue_danger",
     "safe": "c5_rescue_safe",
     "report": "c5_rescue_report",
@@ -1260,6 +1278,7 @@
         "ask": true
       }
     ],
+    "lead": {"via": "5036", "after": ["c5_hush_danger_2"]},
     "danger": "c5_hush_danger",
     "safe": "c5_hush_safe",
     "report": "c5_hush_report",
@@ -1304,6 +1323,7 @@
         "ask": true
       }
     ],
+    "lead": {"via": "5036", "after": ["c5_copy_danger_2"]},
     "danger": "c5_copy_danger",
     "safe": "c5_copy_safe",
     "report": "c5_copy_report",
@@ -1364,6 +1384,7 @@
         "eta": 180
       }
     ],
+    "lead": {"via": "4820", "after": ["c6_slope_danger_2"]},
     "danger": "c6_slope_danger",
     "safe": "c6_slope_safe",
     "report": "c6_slope_report",
@@ -1448,6 +1469,7 @@
         "ask": true
       }
     ],
+    "lead": {"via": "4170", "after": ["c6_roll_danger_2"]},
     "danger": "c6_roll_danger",
     "safe": "c6_roll_safe",
     "report": "c6_roll_report",
@@ -1501,6 +1523,7 @@
         "ask": true
       }
     ],
+    "lead": {"via": "5036", "after": ["c6_warning_danger_1"]},
     "danger": "c6_warning_danger",
     "safe": "c6_warning_safe",
     "versions": [

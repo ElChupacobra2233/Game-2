@@ -91,6 +91,21 @@ func _schema() -> void:
         verify(not last.has(deadline),"unique stamp "+id)
         verify(c.at>=Campaign.TRANSITIONS[int(c.chapter)-1] and deadline<=(Campaign.TRANSITIONS[int(c.chapter)] if c.chapter<6 else Campaign.FINISH),"chapter bounds "+id)
         verify(c.label.length()<=16 and c.goal.length()<=100,"display length "+id)
+        if id not in ["self","lights","last"]:
+            verify(c.has("lead"),"missing forecast clue "+id)
+        if c.has("lead"):
+            var via:String = c.lead.via
+            verify(via in c.calls or via in CHANNELS,"no contact after hang-up "+id)
+            var warnings := [c.danger]
+            for variant in c.get("versions",[]):
+                warnings.append(variant.scene)
+            verify(not c.lead.after.is_empty(),"missing clue sentence "+id)
+            for cue in c.lead.after:
+                var pair:PackedStringArray = cue.rsplit("_",true,1)
+                var after:int = int(pair[1])
+                verify(pair[0] in warnings and after in range(1,catalog[pair[0]].size()),"unknown warning "+cue)
+                verify(s.listens_for(cue) and s._leads.get(cue)==id,"unclaimed or duplicate cue "+cue)
+                verify(not catalog[pair[0]][after].speaker.is_empty(),"empty sound cannot give away a solution "+cue)
         verify(not c.rules.is_empty(),"no solution "+id)
         verify(not c.proof.is_empty(),"no physical clue "+id)
         for doc in c.proof:

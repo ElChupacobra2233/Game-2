@@ -65,6 +65,7 @@ var _at := {}
 var _due := {}
 var _callbacks := {}
 var _checkins := {}
+var _leads := {}
 
 func _init() -> void:
     super()
@@ -73,6 +74,8 @@ func _init() -> void:
     for definition in JSON.parse_string(FileAccess.get_file_as_string(CASES)):
         var t: float = definition.at
         book[definition.id] = definition
+        for cue in definition.get("lead",{}).get("after",[]):
+            _leads[cue] = definition.id
         _at[t] = definition.id
         _due[t + LEAD] = definition.id
     for event in JSON.parse_string(FileAccess.get_file_as_string(CALLBACKS)):
@@ -1371,9 +1374,22 @@ func _review(code: String) -> void:
                 state.self_report_pending = false
             _clip(state.voice_log[id])
 
+func listens_for(clip:String) -> bool:
+    return _leads.has(clip) or super.listens_for(clip)
+
 func act(id: String) -> void:
     if ending != "":
         return
+    if id.begins_with("heard:"):
+        var clip := id.trim_prefix("heard:")
+        if _leads.has(clip):
+            var incident: String = _leads[clip]
+            if incident in state.active and _mark("lead:"+incident):
+                _refresh()
+            return
+        if super.listens_for(clip):
+            super.act(id)
+            return
     if id in ["heard:c5_lights_danger_2","heard:c5_lights_danger_3","heard:c5_lights_isolate_0"]:
         # A hang-up can drop half the warning. Keep only instructions
         # already delivered by Kit or confirmed by Lyle on the beige line.
@@ -1383,7 +1399,7 @@ func act(id: String) -> void:
                 _mark("lights_feeds")
             _refresh()
         return
-    if id in [WINDOW_WARNING,"cal_aftermath"] or id.begins_with("heard:bus_river_"):
+    if id in [WINDOW_WARNING,"cal_aftermath"]:
         super.act(id)
         return
     if id in ["hangup","red","beige"] or id.begins_with("dial:"):

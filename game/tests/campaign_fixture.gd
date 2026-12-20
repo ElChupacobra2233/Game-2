@@ -26,6 +26,13 @@ static func receive(s) -> void:
             s.act("heard:self_0")
         if s.state.voice == "c5_lights_danger":
             acts(s,["heard:c5_lights_danger_2","heard:c5_lights_danger_3"])
+        # This fixture listens to each forecast. Tests that drop calls
+        # deliberately dispatch "red" and "hangup" themselves.
+        var scene: String = s.state.voice
+        for i in s._clips.get(scene,[]).size():
+            var cue := "%s_%d" % [scene,i]
+            if s.listens_for(cue):
+                s.act("heard:"+cue)
         s.act("hangup")
     elif s.ringing == "beige":
         acts(s, ["beige", "hangup"])

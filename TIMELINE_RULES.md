@@ -31,6 +31,7 @@ The first four minutes of real time cover sixteen minutes on the desk clock. Wit
 11. The northern test lamps need the correct TOWER feed. Disconnecting it before observing and clearing the test resets the sequence. The western answer persists without power until the observed booth is dialed or the 02:00 emergency begins. The number enters the record only on inspection.
 12. Personal invitations reach the CRT at `file_at` or at the start of the suggestion window. Standby preserves them. The desk can list a number quietly before it suggests making the call. A new forecast clears the selected reminder. Only asking the question retires it and stores the answer in Messages.
 13. Automatic decision checkpoints precede answering each red call. Loading a save restores its own contacts, orders, evidence, tape history and previous decisions. Campaign and standalone saves use separate slots.
+14. Answering records a pickup. Hearing a sentence adds its evidence separately. A skip of a visible caption counts as read. A dropped receiver clears unheard words. Restoring during speech repeats the sentence, with no extra deadline time. Live orders, blocked roads, rescue costs and travel cutoffs remain available regardless of pickup or playback.
 
 ## Optional encounters
 

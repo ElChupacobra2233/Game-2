@@ -304,6 +304,30 @@ func response_log(extended:bool) -> void:
     check("photograph" in game.shift.objective and "3 min" in game.shift.history.back(),
         "skipping a visible approach caption adds it to the log")
 
+func double_call() -> void:
+    game.begin({},true)
+    var route:=Campaign.new()
+    F.opening(route)
+    F.route(route,"ident")
+    game.shift.restore(route.dump())
+    game.use("red")
+    wait_for_sentence("c4_ident_danger_1")
+    check("GIRLS" not in game.shift.screen and "M. SNOW" in game.shift.objective and "bag" not in game.shift.objective,
+        "the dispatch board doesn't interpret Maris’s call")
+    game._close()
+    check("4170" in game.shift.objective and "Replay" in game.shift.objective,"dropped call points to Maris")
+    game.use("crt")
+    game._panel_command("act|replay:ident")
+    game._close()
+    wait_for_sentence("c4_ident_danger_2")
+    check(not game.shift._seen("lead:ident") and game._save("manual"),"save during the song")
+    game._load_slot("manual",true)
+    wait_for_sentence("c4_ident_danger_3")
+    check("bag" in game.shift.objective and "voices" in game.shift.objective,
+        "finish the sentence to recover both choices")
+    game.dialogue.clear()
+    check(F.command(game.shift,"ident","ear") and game.shift._solved("ident"),"the rabbit on her bag is still accepted")
+
 func whisper(replay:bool) -> void:
     var point:=source.duplicate(true)
     point.shift=self_call.duplicate(true)
@@ -436,6 +460,7 @@ func run() -> void:
     passenger_log(true)
     response_log(false)
     response_log(true)
+    double_call()
     print("Acoustic return in host • %d checks • %d failures"%[checked,errors])
     game.quitting=true
     for slot in ["casebook","settings","manual","auto","checkpoint","campaign_auto","campaign_manual","campaign_checkpoint"]:

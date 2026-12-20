@@ -43,6 +43,7 @@ func _initialize() -> void:
         _late(id)
     for job in [["grange",60.],["camp",300.],["wren",45.],["gravel",180.],["slope",180.]]:
         _boundary(job[0],job[1])
+    _dropped_calls()
     _physical_steps()
     _two_feeds()
     _packing_road()
@@ -128,6 +129,53 @@ func _boundary(id:String,travel:float) -> void:
         verify(F.command(s,id,command),id+" boundary order")
     F.until(s,s._deadline(id))
     verify(s.state.results[id]=="saved",id+" last-second departure accepted")
+
+func _dropped_calls() -> void:
+    var covered:=0
+    for id in snapshots:
+        var row:Dictionary=s.book[id]
+        if not row.has("lead"):
+            continue
+        s.restore(snapshots[id])
+        if id=="slope" and s._solved(id):
+            s.act("telemetry:0")
+        verify(not s._solved(id) and s.ringing=="red",id+" unopened warning")
+        var clue:String=row.lead.after[0]
+        var stamp:String=s._clock(s._deadline(id),true)
+        s.act("red")
+        verify(s.state.voice==row.danger,id+" first take")
+        verify(stamp in s.objective and row.goal!=s.objective,id+" source and timestamp only")
+        if id=="ident":
+            verify("GIRLS" not in s.screen and "M. SNOW" in s.screen,"let Maris speak for herself")
+        s.act("hangup")
+        verify("Replay" in s.objective and row.lead.via in s.objective and not s._seen("lead:"+id),id+" fallback extension")
+        verify("replay:"+id in s.options("crt"),id+" readily available on CRT")
+        _parity(id+" pre-clue")
+        var before:=s.dump()
+        var offered:Dictionary=s._offers(row.lead.via)
+        s.act("replay:"+id)
+        verify(s.state.voice==row.danger,id+" recover same scene")
+        s.act("heard:"+clue)
+        verify(s._seen("lead:"+id) and "Replay" not in s.objective,id+" recovered from caption")
+        verify(s._offers(row.lead.via)==offered,id+" no actions hidden or revealed by listening")
+        var when:float=s.state.seen["lead:"+id]
+        s.tick(1.)
+        s.act("heard:"+clue)
+        verify(when==s.state.seen["lead:"+id],id+" repeated tape does not reissue the lead")
+        _parity(id+" heard")
+        s.restore(before)
+        for action in F.BEST[id]:
+            verify(F.command(s,id,action),id+" equipment works after drop "+action)
+        verify(s._solved(id),id+" intervention without hearing the tape")
+        covered+=1
+    verify(covered==23,"all routine and emergency forecasts outside the door, junction and handover")
+    s.restore(initial)
+    F.opening(s)
+    F.route(s,"camp",{"release":["telemetry:3"]})
+    F.acts(s,["red","hangup"])
+    verify(s.state.voice=="c2_camp_south" and "Replay" in s.objective,"spillway version")
+    F.acts(s,["replay:camp","heard:c2_camp_south_2"])
+    verify(s._seen("lead:camp") and "Replay" not in s.objective,"alternate route unlocks real clue")
 
 func _physical_steps() -> void:
     for item in [
