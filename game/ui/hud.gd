@@ -114,15 +114,23 @@ func controls(labels:Dictionary,strong:bool,stay:bool) -> void:
 	keys=labels
 	keep_task=stay
 	solid_back.set_meta("enabled",strong)
-	var width:=374.0 if strong else 340.0
-	prompt_bg.position.x=640.-width*.5
-	prompt_bg.size.x=width
-	prompt.size.x=width
 	prompt.add_theme_font_size_override("font_size",21 if strong else 18)
 	prompt_bg.add_theme_stylebox_override("panel",flat(Color("030909") if strong else Color("091010da"),2,1))
+	_place_prompt(prompt_id)
 	var dot_size:=6 if strong else 4
 	dot.position=Vector2(640,360)-Vector2.ONE*dot_size*.5
 	dot.size=Vector2.ONE*dot_size
+
+func _place_prompt(id:String) -> void:
+	# From the seated eye the VHF display is directly below the reticle.
+	# Leave the station number, signal lights and keys visible even on battery.
+	prompt_id=id
+	var width:=374. if solid_back.get_meta("enabled",false) else 340.
+	if id=="radio":
+		width=maxf(164.,ceilf(prompt.get_combined_minimum_size().x)+44.)
+	prompt_bg.position=Vector2(640.-width*.5,220. if id=="radio" else 396.).round()
+	prompt_bg.size.x=width
+	prompt.size.x=width
 
 func caption(who:String,text:String,fs:int) -> void:
 	speaker.text = who.to_upper()
@@ -208,7 +216,10 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	if id in ["red","beige"] and id==ringing:
 		name_text = "Answer "+id+" phone"
 	
-	prompt.text = ("A    " if use_pad else keys.use+"    ")+name_text
+	var wording:String=("A    " if use_pad else keys.use+"    ")+name_text
+	if id!=prompt_id or wording!=prompt.text:
+		prompt.text=wording
+		_place_prompt(id)
 	hint.visible = free and intro_timer<.45 and help_timer>0 and not caption_bg.visible and receiver==""
 	hint.text = "L  Move    R  Look    A  Interact    ↓  Sit / stand    View  Log" if use_pad else "%s  Move     Mouse  Look     %s  Interact     %s  Sit / stand     %s  Log     %s  Flashlight"%[keys.walk,keys.use,keys.seat,keys.log,keys.light]
 	hook.visible = free

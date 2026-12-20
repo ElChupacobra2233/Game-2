@@ -20,6 +20,8 @@ Both `play.gd` paths set the optional flat keypad and radio controls in an isola
 
 Camera and recovery checks repeat turns across the ±π boundary, resume from pause, restore a scrolled transcript and peephole, and test Continue after canceling a request to overwrite the shift.
 
+`vhf_prompt.gd` uses the same launch flags as `play.gd`. It projects the radio display, lamps, tuning wheel and preset keys into the active view. It checks the prompt against those bounds, the objective, caption and controls during handover, when standing, and after walking over to the breaker and returning to battery power.
+
 The scripted route knows puzzle solutions, skips most speech and uses the terminal to wait. It measures reachability and input behavior. It cannot establish human comprehension, emotional impact, duration of a first playthrough, device pairing, voice quality or real-time rendering performance.
 
 ## County survey and route card
