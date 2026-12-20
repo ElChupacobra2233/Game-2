@@ -4,6 +4,7 @@ from scipy.ndimage import gaussian_filter
 import numpy as np
 import random, math
 from model import OUT
+from keycaps import keyboard
 rng = np.random.default_rng(1997)
 rand = random.Random(1997)
 base='/usr/share/fonts/truetype/'
@@ -119,6 +120,16 @@ def make_tape():
     print_on(im,(1236,554),'tape',.65)
 
 def make_blanks():
+    im=Image.new('RGB',(484,289),'#e2bb68')
+    d=ImageDraw.Draw(im)
+    ink='#2d3226'
+    d.rectangle((8,8,476,281),outline=ink,width=3)
+    d.rectangle((14,13,469,68),fill=ink)
+    txt(d,(241,39),'LINE TEST     /     WEST LOT',27,sans,'#f8d690')
+    txt(d,(241,110),'PUBLIC PHONE',31,sans,ink)
+    txt(d,(240,191),'0188',99,mono,ink)
+    txt(d,(241,259),'RING FROM CONSOLE',21,sans,ink)
+    print_on(im,(1532,1400),'payphone',1.2)
     im=Image.new('RGB',(408,520),'#dbd4bd')
     d=ImageDraw.Draw(im)
     txt(d,(22,31),'INCIDENT RECORD',26,sans,'#40443f','lm')
@@ -174,15 +185,11 @@ def make_keys():
             txt(d,(55,35),s,56,title,fg)
             txt(d,(55,72),letters,16,sans,fg)
             print_on(im,(440+i*124+n*391,862+y*102),'key'+theme+s)
-    for y,row in enumerate(['ESC|F1|F2|F3|F4|F5|F6|F7|F8|F9|F10|F11|F12|INS|DEL|⇧|▼|◀|▶|−',
-                          '`|1|2|3|4|5|6|7|8|9|0|-|=|←|H|E|7|8|9|+',
-                          'TAB|Q|W|E|R|T|Y|U|I|O|P|[|]|\\|⇑|⇓|4|5|6|',
-                          'CAP|A|S|D|F|G|H|J|K|L|;|\'|↲||||1|2|3|',
-                          '⇧|Z|X|C|V|B|N|M|,|.|/|⇧|||↑||0||.|↲',
-                          'CTL|ALT||||||||ALT|CTL|←|↓|→||||||']):
-        for x,key in enumerate(row.split('|')):
-            if key:
-                slab('kbd%d_%d'%(y,x),14+x*58,1410+y*55,50,45,key,'#cfbea4','#38332e',17 if len(key)>1 else 28)
+    for x,y,w,h,key,mod,col in keyboard():
+        if key.strip():
+            dark=mod and not key.startswith('F')
+            size=[31,24,21,18,16,14][min(5,len(key)-1)]
+            slab('kbd%d_%d'%(int(y),col),14+col*66,1402+int(y)*55,58,45,key,'#b9ad97' if dark else '#e7ddc8','#39332d',size)
     im=Image.new('RGB',(477,119),'#ebdcb3')
     d=ImageDraw.Draw(im)
     for i in range(61):
@@ -234,7 +241,29 @@ def wood():
         f=np.sqrt((x-cx)**2*1.4+(y-cy)**2)+grime*.07
         tint-=(np.exp(-(f/r)**2)*87+np.exp(-(f/r*.55)**2)*31)[:,:,None]
     wear=np.exp(-np.minimum(np.minimum(x,w-x),np.minimum(y,h-y))/8)*(grime*2+15)
-    im=rgb(tint+wear[:,:,None])
+    # Short, soft contact shadows stay grounded when mains are lost.
+    contact=Image.new('L',(w,h),0)
+    shade=ImageDraw.Draw(contact)
+    for cx,cz,dx,dz,a in [(-.484,.271,.222,.249,.244),(.484,.271,.222,.249,-.244),
+                         (-.806,.233,.219,.294,.154),(.831,.266,.214,.282,-.169),
+                         (-.50,-.142,.272,.226,.128),(.724,-.203,.382,.286,-.188),
+                         (0,-.225,.459,.412,0),(0,.262,.641,.405,0),
+                         (-.816,-.103,.25,.09,.201),(-1.101,.188,.194,.259,-.117)]:
+        corners=[]
+        for i,j in [(-1,-1),(1,-1),(1,1),(-1,1)]:
+            xw=cx+.5*i*dx*math.cos(a)+.5*j*dz*math.sin(a)
+            zw=cz-.5*i*dx*math.sin(a)+.5*j*dz*math.cos(a)
+            corners.append(((xw/2.633+.5)*w,(zw/1.034+.5)*h))
+        shade.polygon(corners,fill=255)
+    for xw,zw,r in [(1.13,.208,.046),(-1.146,-.285,.119),(1.121,-.228,.110),(-1.174,-.044,.04)]:
+        cx=(xw/2.633+.5)*w
+        cy=(zw/1.034+.5)*h
+        rx=r/2.633*w
+        ry=r/1.034*h
+        shade.ellipse((cx-rx,cy-ry,cx+rx,cy+ry),fill=255)
+    close=np.asarray(contact.filter(ImageFilter.GaussianBlur(6.5)))/255.
+    far=np.asarray(contact.filter(ImageFilter.GaussianBlur(32)))/255.
+    im=rgb((tint+wear[:,:,None])*(1.-.27*close-.23*far)[:,:,None])
     d=ImageDraw.Draw(im,'RGBA')
     for j in range(2400):
         px=rand.randrange(w)

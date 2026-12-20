@@ -2,7 +2,7 @@
 from model import *
 import printshop as shop
 import aging
-shop.make()
+from keycaps import keyboard
 top = rot_x(-pi/2)
 front = rot_x(pi/2)
 right = rot_z(-pi/2)
@@ -22,7 +22,15 @@ def label(c,w,h,key,rot=I):
     quad(c,w,h,(white,'Atlas'),shop.uv[key],rot)
 
 def block(c,size,base,r=.001):
-    solid(c,size,base,r,segments=1,fillets=1)
+    if min(size) > .0032 and r > 0:
+        solid(c,size,base,r,segments=1,fillets=1)
+        return
+    # Fine ventilation slots and recesses need hard edges but no bevel rings.
+    w,h,d=size
+    for xyz,ww,hh,rot in [((0,0,d/2),w,h,I),((0,0,-d/2),w,h,rot_y(pi)),
+                       ((0,h/2,0),w,d,top),((0,-h/2,0),w,d,front),
+                       ((w/2,0,0),d,h,rot_y(pi*.5)),((-w/2,0,0),d,h,rot_y(-pi*.5))]:
+        quad(np.add(c,xyz),ww,hh,base,rot=rot)
 
 def foot(c,r=.008):
     cylinder(c,r,.007,shoe,.0007,sides=10)
@@ -54,7 +62,8 @@ def table():
             block((0,.386,.451),(.537,.586,.011),shoe)
             for j in range(3):
                 y=.593-.188*j
-                with node(('Left' if x<0 else 'Right')+'Drawer'+str(j)):
+                drawer = node('RightDrawer0') if x>0 and j==0 else contextlib.nullcontext()
+                with drawer:
                     if x>0 and j==0:
                         solid((0,y-.055,.174),(.496,.02,.555),pepper,.005)
                         for s in [-1,1]:
@@ -63,6 +72,17 @@ def table():
                             with frame((.032*n-.085,y-.029+n*.004,.26),rot_y(.08*n)):
                                 block((0,0,0),(.192,.003,.252),paper)
                                 label((0,.0017,0),.19,.25,'form',top)
+                        with frame((.022,y-.010,.326),rot_y(-.101)):
+                            block((0,0,0),(.211,.004,.122),'bc935d')
+                            label((0,.00225,0),.207,.119,'payphone',top)
+                            # Single steel paper clip and a chewed black pen.
+                            rope([(-.08,.003,-.029),(-.08,.003,-.054),(-.083,.002,-.062),
+                                  (-.09,.001,-.062),(-.095,.003,-.052),(-.095,.003,-.025),
+                                  (-.09,.003,-.022),(-.086,.003,-.024),(-.086,.003,-.044)],.0008,steel,6,4)
+                        with frame((-.208,y-.039,.296),rot_y(.084)):
+                            cylinder((0,0,0),.006,.145,shoe,.0005,front,sides=10)
+                            cylinder((0,0,.047),.0067,.004,steel,.0004,front,sides=10)
+                            cylinder((0,0,-.076),.005,.01,steel,.0005,top,sides=10,taper=-.86)
                     if j==2:
                         y-=.022
                     height=.179 if j!=2 else .222
@@ -83,9 +103,30 @@ def table():
     # Foot rest, cable trough and dangling bundled leads behind the monitor.
     solid((0,.147,-.272),(1.386,.027,.133),grease,.004,rot=rot_x(.14))
     block((0,.629,-.468),(1.65,.059,.067),pepper)
-    for j in range(5):
-        x=.045*j-.057
-        cord((x,.881,-.421),[(x,.856,-.539),(x+.019,.737,-.569),(x+.114,.53,-.539),(x+.405,.381+j*.017,-.537),(x+.919,.051,-.538),(1.54,.014,-.647)],cable,.005)
+    # Surge bar bolted to the back, with line boxes and bundled leads to the floor.
+    solid((0,.501,-.458),(1.38,.113,.052),('8e8f80','Metal'),.006)
+    for jack in [-.57,-.39,-.21,-.04,.14,.32,.51]:
+        block((jack,.501,-.486),(.087,.074,.007),'a0977d')
+        solid((jack,.501,-.511),(.041,.046,.048),shoe,.005)
+    label((.615,.501,-.485),.069,.035,'power',rot_y(pi))
+    for j,x in enumerate([-.116,.113]):
+        block((x,.816,-.437),(.052,.039,.024),shoe)
+        end=[-.04,.14][j]
+        cord((x,.815,-.44),[(x,.81,-.547),(x+.017,.726,-.57),(x,.34+j*.044,-.577),(end-.01,.373+j*.062,-.552),(end,.501,-.525)],cable,.005)
+    # Rear monitor power and analogue video cable.
+    for x in [-.069,.074]:
+        block((x,1.034,-.442),(.048,.026,.048),shoe)
+    cord((-.069,1.034,-.458),[(-.07,.991,-.53),(-.082,.86,-.592),(-.186,.42,-.592),(-.205,.332,-.548),(-.21,.501,-.518)],cable,.0048)
+    cord((.074,1.034,-.458),[(.079,.992,-.515),(.089,.833,-.557),(.063,.766,-.552),(.026,.792,-.497),(.026,.815,-.424)],('b4a68e','Rubber'),.006)
+    for i,x in enumerate([-.55,.55]):
+        end=-.536 if x<0 else .536
+        solid((x,.619,-.511),(.082,.071,.035),'a49d85',.004)
+        for off in [-.022,.022]:
+            block((x+off,.619,-.528),(.015,.021,.003),shoe)
+        cord((end,.782,-.536),[(x,.752,-.565),(x+.031,.69,-.573),(x+.022,.619,-.529)],cable,.003)
+    for i,x in enumerate([.644,.65]):
+        cord((x,.504,-.456),[(x,.334,-.521),(x-.029,.057,-.539),(x-.109,.011,-.554-i*.014),(.16,.011,-.501),(-.04,.011,-.401)],cable,.006)
+
     # Split seam of a dark green vinyl desk protector.
     solid((0,.762,.262),(.644,.003,.414),('2f4943','Rubber'),.001,.017)
     solid((0,.7638,.262),(.622,.001,.394),('78816a','Rubber'),.0003,.011)
@@ -96,6 +137,10 @@ def handset(shell,trim):
     xs=np.array([-.116,-.111,-.101,-.086,-.067,-.049,-.023,0,.023,.049,.067,.086,.101,.111,.116])
     thick=np.array([.011,.018,.022,.023,.021,.018,.016,.016,.016,.018,.021,.023,.022,.018,.011])
     widths=np.array([.012,.021,.028,.031,.029,.025,.022,.022,.022,.025,.029,.031,.028,.021,.012])
+    # Blend the handle ends into the inclined receiver shells and close the casting.
+    xs=np.r_[-.124,-.123,-.121,-.119,xs,.119,.121,.123,.124]
+    thick=np.r_[.0008,.002,.004,.007,thick,.007,.004,.002,.0008]
+    widths=np.r_[.001,.004,.006,.009,widths,.009,.006,.004,.001]
     yy=.194-.030*(xs/.116)**2
     # Rounded rectangular cross section, swept along the arched spine.
     a=np.arange(24)[None,:]*2*pi/24
@@ -106,9 +151,10 @@ def handset(shell,trim):
     vx=xs[:,None]+0*vy
     verts=np.stack([vx,vy,vz],axis=-1)
     n=unit(np.cross(np.roll(verts,-1,1)-np.roll(verts,1,1),np.gradient(verts,axis=0)))
-    surface(verts,n,joins(len(xs),24)[:,::-1],shell)
+    cap=np.stack([np.zeros(22,dtype=int),np.arange(1,23),np.arange(2,24)],axis=-1)
+    f=np.vstack([joins(len(xs),24)[:,::-1],cap[:,::-1],(len(xs)-1)*24+cap])
+    surface(verts,n,f,shell)
     for j in [-1,1]:
-        block((j*.115,.164,0),(.002,.018,.022),shell)
         with frame((j*.094,.150,0),rot_z(-j*.262)):
             cylinder((0,.003,0),.036,.043,shell,.009,taper=-.148)
             cylinder((0,-.017,0),.037,.003,trim,.001)
@@ -118,8 +164,9 @@ def handset(shell,trim):
             cylinder((0,-.0311,0),.0211,.0012,shell,.0004,sides=24)
             for count,r in [(1,0),(8,.007),(15,.014)]:
                 for a in np.arange(count)*2*pi/count:
-                    cylinder((r*cos(a),-.03178,r*sin(a)),.0015,.00045,shoe,.0001,sides=7,fillets=1)
-        # Collar follows the inclined diaphragm.
+                    angles=np.arange(8)*pi/4
+                    disk=np.stack([r*cos(a)+.0015*np.cos(angles),np.full(8,-.03186),r*sin(a)+.0015*np.sin(angles)],axis=-1)
+                    surface(disk,np.tile([0,-1,0],(8,1)),np.stack([np.zeros(6,dtype=int),np.arange(1,7),np.arange(2,8)],-1),shoe)
 
 def phone(kind,x,z,yaw):
     red = kind=='Red'
@@ -230,25 +277,24 @@ def monitor():
     with frame((0,.783,.308),rot_x(.060)):
         solid((0,0,0),(.443,.028,.172),'baad96',.006,.011)
         solid((0,.012,.003),(.423,.007,.145),grease,.003,.006)
-        for y in range(6):
-            for x in range(20):
-                key='kbd%d_%d'%(y,x)
-                if key not in shop.uv:
-                    continue
-                offset=[0,0,.003,.005,.011,.002][y] if x<13 else 0
-                px=(x-9.5)*.0205+offset
-                pz=(y-2.5)*.0208+(.005 if y>0 else -.002)
-                block((px,.022,pz),(.018,.013,.018),'8c806b')
-                block((px,.028,pz),(.017,.008,.017),cream)
-                label((px,.0322,pz),.014,.014,key,top)
-        solid((-.093,.026,.057),(.137,.013,.017),cream,.002)
-        lamp_led((.166,.014,-.076),.0021,'SystemLed',I)
+        for x,y,w,h,key,mod,col in keyboard():
+            px=(x-11.35)*.0181
+            pz=(y-2.5)*.0208+(.005 if y>0 else -.002)
+            ww,hh=.0181*w-.0018,.0208*h-.003
+            dark=mod and not key.startswith('F')
+            block((px,.022,pz),(ww,.013,hh),'786e5c',0.)
+            block((px,.028,pz),(ww-.001,.008,hh-.001),'b8ad97' if dark else cream)
+            if key.strip():
+                label((px,.03225,pz),ww-.0038,.013,'kbd%d_%d'%(int(y),col),top)
+        for j in range(3):
+            lamp_led((.148+.02*j,.016,-.056),.0021,'SystemLed' if j==0 else 'DiskLed',I)
     cord((.084,.787,.232),[(.129,.792,.152),(.257,.774,.113),(.278,.781,-.02),(.218,.789,-.269)],('b0a086','Rubber'),.004)
     with frame((.268,.772,.319),rot_y(-.14)):
         solid((0,.007,0),(.068,.019,.113),'928772',.006,.023)
-        solid((0,.019,.008),(.066,.027,.096),cream,.012,.024)
+        solid((0,.019,.019),(.066,.027,.074),cream,.012,.021)
+        solid((0,.020,-.028),(.062,.015,.051),grease,.004,.012,rot=rot_x(-.16))
         for j in [-1,1]:
-            solid((.016*j,.023,-.029),(.03,.015,.043),'bbae94',.005,.007,rot=rot_x(-.166))
+            solid((.016*j,.024,-.031),(.0298,.015,.043),'c6b89d',.005,.008,rot=rot_x(-.15))
         cord((0,.015,-.046),[(0,.006,-.082),(.022,.001,-.145),(-.019,.003,-.222),(-.089,.019,-.347)],('aba18a','Rubber'),.0027)
 
 def radio():
@@ -309,7 +355,7 @@ def radio():
         rope(coil,.0027,cable,6)
         cord((-.14,.24,.022),[(-.183,.262,.03),coil[0]])
         cord(coil[-1],[(-.192,.017,.162),(-.123,.008,.183),(-.04,.032,.175),(-.039,.034,.159)])
-        cord((.13,.126,-.111),[(.171,.038,-.205),(.119,.016,-.332),(.003,-.117,-.393),(-.031,-.537,-.392)],cable,.0044)
+        cord((.13,.126,-.111),[(.171,.038,-.205),(.119,.016,-.332),(.003,-.117,-.393),(-.031,-.399,-.388),(-.347,-.328,-.411),(-.457,-.2595,-.239)],cable,.0044)
 
 def vcr():
     # Mono cassette voice logger. Cover plate and rollers sit behind a printed cassette shell.
@@ -342,7 +388,7 @@ def vcr():
             label((-.007,.0477,.063),.026,.011,'button',top)
             lamp_led((.092,.032,.069),.005,'TapeLed',I)
             label((-.03,.032,-.089),.153,.023,'night',top)
-        cord((0,.028,-.11),[(-.065,-.034,-.177),(-.263,-.051,-.204),(-.305,-.047,-.382),(-.27,-.171,-.431)])
+        cord((0,.028,-.11),[(-.065,-.034,-.177),(-.263,-.051,-.204),(-.305,-.047,-.382),(-.27,-.171,-.431),(-.19,-.436,-.466),(.092,-.447,-.376),(.151,-.317,-.366)])
 
 def lathe(profile,base,sides=36):
     """Turn a profile around Y. Input is radius-height points, bottom to top."""
@@ -378,7 +424,7 @@ def task_lamp():
                 rope([p+[0,0,s*.022],q+[0,0,s*.022]],.008,base)
                 rope([p+[.017,-.011,s*.018],q+[.017,-.011,s*.018]],.005,base)
             rope([p,q],.005,brass)
-        cord((0,.029,-.077),[(-.054,.026,-.152),(-.067,.02,-.25),(-.047,-.138,-.289),(.008,-.383,-.28)])
+        cord((0,.029,-.077),[(-.054,.026,-.152),(-.067,.02,-.25),(-.047,-.138,-.289),(.008,-.383,-.28),(.246,-.47,-.292),(.502,-.431,-.302),(.576,-.259,-.243)])
         cord((-.015,.093,0),[(-.052,.258,-.067),(-.079,.398,-.065),(-.029,.471,-.045),(.127,.545,.067),(.184,.567,.103)])
         with frame((.196,.536,.139),rot_z(.31)@rot_x(-.31)):
             cylinder((0,.003,0),.039,.083,base,.007)
@@ -402,7 +448,7 @@ def fan():
         cylinder((0,.156,-.023),.023,.207,steel,.004)
         cylinder((0,.096,-.023),.032,.084,teal,.004)
         cylinder((0,.227,-.023),.036,.058,teal,.006)
-        cord((0,.023,-.104),[(.094,.014,-.207),(.118,.012,-.313),(.079,-.087,-.369),(.08,-.491,-.375)])
+        cord((0,.023,-.104),[(.094,.014,-.207),(.118,.012,-.313),(.079,-.087,-.369),(.08,-.491,-.375),(-.207,-.645,-.354),(-.584,-.479,-.323),(-.611,-.259,-.302)])
         with frame((0,.331,-.023)):
             with node('FanHead'):
                 cylinder((0,-.06,0),.047,.089,teal,.007,right)
@@ -504,6 +550,8 @@ def papers():
                 cylinder((0,.129,0),.0054,.011,steel,.0005,sides=10)
 
 def make():
+    if not shop.uv:
+        shop.make()
     table()
     phone('Red',.484,.271,-.244)
     phone('Beige',-.484,.271,.244)
