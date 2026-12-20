@@ -5,7 +5,7 @@ uniform bool lamp_on=true;
 
 uniform sampler2D stock : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D rag : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec3 tint : source_color = vec3(.923,.904,.943);
+uniform vec3 tint : source_color = vec3(.873,.885,.971);
 uniform vec3 hand_tip;
 uniform bool hand_active;
 uniform vec3 bus_feet;
@@ -33,7 +33,7 @@ float bus_shade(vec3 d){
 	vec2 axle=vec2(abs(q.x-.00365)-.02565,abs(q.y)-.009);
 	vec2 sole=axle/(vec2(.0039,.0035)+lift*.56);
 	float rubber=exp(-dot(sole,sole));
-	float shade=(.74*under+.65*rubber)*exp(-lift*75.);
+	float shade=(.695*under+.64*rubber)*exp(-lift*75.);
 	if(lamp_on){
 		// The lamp projects the high body and the short engine differently.
 		// The broad synthetic penumbra fills in under the shadow map bias.
@@ -42,7 +42,7 @@ float bus_shade(vec3 d){
 		float mid=rolled_edge(q-vec2(-.006,0.)-fall*(.009+lift),vec2(.031,.0101),.005);
 		float hood=rolled_edge(q-vec2(.029,0.)-fall*(.007+lift),vec2(.008,.0082),.004);
 		float cast=1.-smoothstep(-.005,penumbra,min(min(top,mid),hood));
-		shade+=cast*(.44-lift*4.)*(1.-under*.55);
+		shade+=cast*(.379-lift*4.)*(1.-under*.55);
 	}
 	return max(.08,1.-shade);
 }
@@ -63,8 +63,8 @@ void fragment(){
 	float edge=min(min(u,1.-u),min(v,1.-v)*.667);
 	float fray=exp(-edge*520.);
 	base=mix(base,vec3(.86,.795,.657),clamp(worn*(.37+pulp.z)+fray*(.29+.36*pulp.z),.0,.81));
-	base*=1.+pulp.z*.21;
-	vec2 curl=pulp.rg*.122;
+	base*=1.+pulp.z*.174;
+	vec2 curl=pulp.rg*.084;
 	curl.x+=sign(hinge)*exp(-abs(hinge)*285.)*.087;
 	curl.x+=sign(west)*exp(-abs(west)*350.)*.126;
 	curl.x+=sign(east)*exp(-abs(east)*350.)*.111;

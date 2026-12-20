@@ -111,5 +111,12 @@ void fragment(){
 		// Warm desk surface behind the operator, seen in the glass.
 		reflected+=vec3(.105,.067,.041)*smoothstep(.1,.91,ray.z)*(.47+.53*rim);
 	}
-	EMISSION=reflected*clarity*(.69+.27*speck);
+	// Paper returns a broad amber band onto the lower flanks. Preserve
+	// dark window gaskets and the tread under each hub.
+	float upright=1.-smoothstep(.14,.94,normal.y);
+	float bounce=(lamp_on ? .152 : .021)*upright*(.92-.17*light);
+	float glass_band=(trim==3 && COLOR.b>COLOR.r ? .078 : .0);
+	float cap=(trim==2 ? .071 : .0);
+	vec3 return_light=(base*vec3(1.,.94,.87)+vec3(glass_band+cap))*bounce;
+	EMISSION=reflected*clarity*(.69+.27*speck)+return_light;
 }

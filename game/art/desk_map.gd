@@ -9,6 +9,9 @@ const INDEX_DOTS:=Rect2(1400,325,3000,2000)
 const ORIGIN:=Vector3(-.456,.7602,.369)
 const TURN:=.164
 const STOCK_WIDTH:=.760
+const KEY_ORIGIN:=Vector3(-.393,.787,-.033)
+const KEY_HALF:=Vector2(.176,.0675)
+const KEY_TURN:=.304
 const LOG_ORIGIN:=Vector3(.012,.7602,.142)
 const LOG_TURN:=.225
 const DEFAULT_BUS:=Vector2(.317,.512)
@@ -143,11 +146,18 @@ func _position_at(u:float,v:float) -> Vector3:
 	var curl:=(.006+.0032*sin(v*32.))*exp(-48.*near_u)+(.006+.0038*sin(u*36.))*exp(-43.*near_v)
 	curl+=.018*exp(-26.*(1.-u+v))+.011*exp(-22.*(u+1.-v))
 	curl+=.006*exp(-34.*(u+v))+.005*exp(-24.*absf(u-.367)-83.*v)
-	var y:=.004+ridge+folds+ripple+cockle+curl
+	# Across the valley the dispatcher has pressed the sheet flat for
+	# years. Preserve the mountain creases and a shallow trough here,
+	# so oblique type survives the furrows and the miniature sits flat.
+	var palm:=(1.-smoothstep(.17,.302,absf(u-.531)))*(1.-smoothstep(.112,.262,absf(v-.415)))
+	var ripples:=ripple+cockle
+	ridge*=1.-.45*palm
+	ripples*=1.-.82*palm
+	var y:=.004+ridge+folds+ripples+curl
 	y=maxf(.00065,y*(1.-.25*smoothstep(.87,1.,v)))
 	# Allow the keyboard to hold down the far edge without hiding the print.
 	var at:=Vector2(x,z).rotated(-rotation.y)+Vector2(position.x,position.z)
-	var keys:=_free_edge(at,Vector2(-.409,-.048),Vector2(.157,.060),.468)
+	var keys:=_free_edge(at,Vector2(KEY_ORIGIN.x,KEY_ORIGIN.z),KEY_HALF,KEY_TURN)
 	var clipboard:=_free_edge(at,Vector2(LOG_ORIGIN.x,LOG_ORIGIN.z),Vector2(.11,.1425),LOG_TURN)
 	y=lerpf(.00062,y,minf(keys,clipboard))
 	# Uneven trimmed edges, worn corners and two short half tears along folds.

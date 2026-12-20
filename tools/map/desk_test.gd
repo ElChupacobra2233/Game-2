@@ -71,9 +71,9 @@ func inspect_sheet() -> void:
 		var world:=survey.to_global(v)
 		if world.z<=.525:
 			minimum=minf(minimum,world.y-.7602)
-			var near_keys:=Vector2(world.x+.409,world.z+.048).rotated(.468).abs()
+			var near_keys:=Vector2(world.x-survey.KEY_ORIGIN.x,world.z-survey.KEY_ORIGIN.z).rotated(survey.KEY_TURN).abs()
 			var near_board:=Vector2(world.x-survey.LOG_ORIGIN.x,world.z-survey.LOG_ORIGIN.z).rotated(survey.LOG_TURN).abs()
-			if (near_keys.x<=.157 and near_keys.y<=.060) or (near_board.x<=.11 and near_board.y<=.1425):
+			if (near_keys.x<=survey.KEY_HALF.x and near_keys.y<=survey.KEY_HALF.y) or (near_board.x<=.11 and near_board.y<=.1425):
 				require(world.y-.7602<.001,"Paper held flat under another object")
 			maximum=maxf(maximum,world.y-.7602)
 		else: top_hits+=1
@@ -154,7 +154,7 @@ func dispatcher_checks() -> void:
 	desk.add_child(actor)
 	actor.set_physics_process(false)
 	blocker(Vector3(0,.38,0),Vector3(2.65,.76,1.05),0,"")
-	blocker(Vector3(-.409,.787,-.048),Vector3(.314,.057,.12),.468,"crt")
+	blocker(survey.KEY_ORIGIN,Vector3(survey.KEY_HALF.x*2.,.036,survey.KEY_HALF.y*2.),survey.KEY_TURN,"crt")
 	blocker(survey.LOG_ORIGIN+Vector3.UP*.007,Vector3(.22,.014,.285),survey.LOG_TURN,"notes")
 	await physics_frame
 	await physics_frame
@@ -165,7 +165,7 @@ func dispatcher_checks() -> void:
 			actor.camera.look_at(survey.to_global(survey.point(uv)))
 			var found:=actor.ray_target()
 			require(found=="atlas","Reach %s from %s, got '%s'" % [uv,eye,found])
-		for sample in [["crt",Vector3(-.409,.812,-.048)],["notes",survey.LOG_ORIGIN+Vector3.UP*.014]]:
+		for sample in [["crt",survey.KEY_ORIGIN+Vector3.UP*.018],["notes",survey.LOG_ORIGIN+Vector3.UP*.014]]:
 			actor.camera.look_at(sample[1])
 			require(actor.ray_target()==sample[0],"Keep %s accessible at %s" % [sample[0],eye])
 

@@ -102,11 +102,11 @@ def terrain(size=FIELD,offset=OFFSET):
     spacing=1./(slope+.075)
     thin=np.clip(1.92-abs((traced+20)%40-20)*spacing,0,1)
     heavy=np.clip(3.1-abs((traced+100)%200-100)*spacing,0,1)
-    body=.79*np.clip(1.26-slope*.06,.23,1.)
-    contour=np.maximum(body*thin,.88*heavy)
-    relief=55*shade+5.6*noise(5)+3.4*noise(2)+2*noise(43)
+    body=.644*np.clip(1.20-slope*.058,.19,1.)
+    contour=np.maximum(body*thin,.745*heavy)
+    relief=51*shade+5.1*noise(5)+2.6*noise(2)+2*noise(43)
     pixels=np.empty((h,w,3),dtype=np.uint8)
-    for i,(low,woods,rock,ink) in enumerate([(230,149,182,76),(211,162,162,73),(173,107,116,49)]):
+    for i,(low,woods,rock,ink) in enumerate([(227,154,180,84),(210,162,164,78),(175,128,132,60)]):
         base=low+canopy*(woods-low)+apex*(rock-woods)
         pixels[:,:,i]=np.clip((base+relief)*(1-contour)+contour*ink,0,255)
     return Image.fromarray(pixels)
@@ -187,7 +187,7 @@ class Survey(Sheet):
                 pts.append((x-dx*math.sin(a),y+dx*math.cos(a)))
             return pts
         banks=[strand(-1.),strand(1.)]
-        self.polygon(banks[0]+banks[1][::-1],"#698696",INK,3)
+        self.polygon(banks[0]+banks[1][::-1],"#788fa1",INK,3)
         for s in (-1,1):
             for fraction,color,width in [(1.18,"#9b8162",1),(1.08,LEAD,2),(.96,WATER_LIGHT,3),(.91,"#9eaeb1",1)]:
                 self.line(strand(fraction*s),color,width)
@@ -474,12 +474,12 @@ class Survey(Sheet):
                 (1107,640,"Spur tunnel",23,-78),(1297,387,"DAM",29,8),
                 (1876,385,"RIDGE CUT",66,0),(2584,326,"RADIO   2,405",28,12),
                 (2140,244,"U P P E R    B A S I N",30,-14),(1904,121,"M A S O N    R I D G E",27,27),
-                (367,685,"BELLWETHER",87,0),(778,1409,"County Dispatch",41,-2),
+                (367,685,"BELLWETHER",82,0),(778,1409,"County Dispatch",41,-2),
                 (342,932,"SCHOOL",45,0),(883,960,"LOW   RD",23,1),
                 (1017,1105,"COUNTY",26,0),(1292,656,"FIRE NO. 2",51,0),
                 (1316,928,"RAIL XING",42,0),(1218,1207,"PACKING CO.",50,0),
-                (1288,1281,"EXCHANGE",39,0),(1655,877,"CIDER BRIDGE",59,0),
-                (1656,1430,"QUARRY BRIDGE",54,0),(1642,726,"Catwalk",37,0),
+                (1288,1281,"EXCHANGE",39,0),(1653,874,"CIDER BRIDGE",64,0),
+                (1656,1430,"QUARRY BRIDGE",57,0),(1642,726,"Catwalk",37,0),
                 (2040,677,"PINE REST",48,-4),(2167,963,"GRANGE",39,0),
                 (2204,851,"SHELTER",40,0),(2664,837,"F A I R V I E W",33,0),
                 (2547,596,"East Ridge",33,-2),(2802,1099,"MOUNTAIN   HWY",30,0),
@@ -587,7 +587,7 @@ class Survey(Sheet):
         self.margin()
         # Low-contrast four-colour ink fades unevenly across the sheet.
         grey=self.img.convert("L").convert("RGB")
-        self.img=Image.blend(self.img,grey,.13)
+        self.img=Image.blend(self.img,grey,.19)
         self.draw=ImageDraw.Draw(self.img)
         # Darkened edges delaminate on old folds. Hairline losses expose
         # paper fibres rather than changing the place where the ink lies.
