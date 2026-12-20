@@ -17,8 +17,13 @@ void fragment(){
 	vec3 stock=texture(form,UV).rgb;
 	// Dull cotton stock retains the ruling directly beneath the task lamp.
 	float edge=smoothstep(.055,.125,abs(offset.y));
-	stock*=lamp?vec3(.589,.577,.619):vec3(.827,.802,.787);
-	stock*=1.+.192*fibre.z-.046*edge;
+	stock*=lamp?vec3(.589,.604,.651):vec3(.827,.802,.787);
+	// The upper sheet is cleaner towards the pad and darkened
+	// along the two edges that are handled on every shift.
+	float margin=smoothstep(.082,.104,abs(offset.x));
+	float curl=.69*margin+.31*edge;
+	stock*=1.+.217*fibre.z-.058*edge-.047*margin;
+	stock*=mix(vec3(1.),vec3(1.,.975,.918),curl);
 	// Only the CAM 03 transmission (layer 5) is allowed to borrow it.
 	if(parked && !(on_loan && (CAMERA_VISIBLE_LAYERS & 16u)!=0u)){
 		vec2 d=offset-point;
@@ -31,6 +36,6 @@ void fragment(){
 	}
 	ALBEDO=stock;
 	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(fibre.x,.0,fibre.y)*.107);
-	ROUGHNESS=.884+.17*fibre.z;
-	SPECULAR=.092;
+	ROUGHNESS=clamp(.847+.22*fibre.z-.078*curl,.62,1.);
+	SPECULAR=.097+.026*curl;
 }
