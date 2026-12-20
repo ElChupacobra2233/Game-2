@@ -1,0 +1,35 @@
+# Audio direction
+
+The station should be legible with your eyes closed. Glass takes the bright hits, the roof carries bass and the fan flutters on the right. The downspout establishes a harmless explanation for a bang. A wet step in the hallway has a different distance, floor texture and direction. Let the weather fall away before the dispatcher hears herself.
+
+The beige bell is fast and even. The red phone inhales before nine descending pairs of strikes. Keep this sound for the physical instrument. The crossing bell has a slower, constant pulse. Fire Two sounds twice with a clear gap. The signature on the title screen, *Nine, Then the Water*, runs in eight nine-second phrases.
+
+## Runtime
+
+- The game ships local Ogg Vorbis files. No network, microphone, AI runtime or account is required.
+- `game/sound/sound.gd` positions equipment, windows and the hallway in world space. The voice feed stays centered. The ambience ducks under dialogue. A common ceiling limits peaks.
+- `game/sim/lines.json` is the cue sheet. Every line, including a captioned sound, uses `game/sound/vo/<scene>_<zero-based index>.ogg`. The host takes its subtitle duration from the clip. Nonverbal clues retain captions when speech subtitles are off.
+- The present cast uses **temporary synthetic performances**. The Operator borrows the dispatcher's vocal blend. Distress, distant crying, storm effects, instruments and room sounds use synthesis and filtering. Human direction and headphone listening tests remain essential before commercial release.
+
+## Offline authoring
+
+Use Python 3.12 and a dedicated virtual environment. From the repository root, install `tools/audio/requirements.txt`. For synthetic voice generation only, put [kokoro-v1.0.onnx and voices-v1.0.bin](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.1) in a local directory outside the project. Set `MODELS` to that directory. The tool verifies the expected model hashes and caches dry reads there.
+
+```sh
+python tools/audio/field.py
+python tools/audio/score.py
+python tools/audio/mix.py "$MODELS" --changed
+python tools/audio/verify.py
+godot --headless --path game --import
+godot --headless --path game --script ../tools/audio/test_audio.gd
+```
+
+`--changed` uses the cue sheet hash. Use `--only bus_river self` to force a new mix after processing changes. To substitute cleared performances, pass `--performances /path/to/dry` with mono WAVs named after the same take IDs. Keep actor files outside source control. Prior recording hashes prevent accidental synthetic replacement. The renderer holds captions to at most 18 characters per second.
+
+`python tools/audio/trailer.py build/private_audio` writes a private 60-second sound edit, score stem and SRT. Verify timing after dialogue edits.
+
+## Provenance and verification
+
+[Hexgrad Kokoro v1.0](https://huggingface.co/hexgrad/Kokoro-82M) lists Apache 2.0 weights. [Kokoro ONNX](https://github.com/thewh1teagle/kokoro-onnx) lists MIT for the authoring wrapper. No model weights or authoring libraries ship. Voice styles are blended for fictional characters. No real speaker reference recordings were supplied. Review the synthetic-content disclosure and voice clearances before release.
+
+`verify.py` checks script correspondence, decoded lengths, peak margin and signal presence. The Godot test exercises the actual caption queue, pickups, emitters, menu score, silence and bus teardown. These checks cannot judge emotional authenticity or replace listening on consumer hardware.
