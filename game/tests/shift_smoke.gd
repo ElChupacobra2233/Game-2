@@ -1,11 +1,17 @@
 extends SceneTree
-const Shift := preload("res://sim/shift.gd")
-func _initialize():
+const Shift = preload("res://sim/shift.gd")
+
+func _initialize() -> void:
     var s = Shift.new()
-    print(s.screen)
-    for id in ["tape", "checkin", "map", "directory", "dial:6211", "hangup", "file", "advance", "red", "hangup", "dial:2174", "bus_warn", "hangup", "advance", "red", "hangup", "fire_run", "advance", "red", "hangup", "relay_police", "advance", "red", "heard:self_0"]:
-        s.act(id)
-        print(id, "   ", s.time, "   ", s.objective)
+    for action in [
+        "tape", "radio:155.7", "checkin", "map", "directory",
+        "dial:6211", "hangup", "file", "advance",
+        "red", "hangup", "dial:2174", "bus_warn", "hangup", "advance",
+        "red", "hangup", "radio:154.3", "fire_run", "advance",
+        "red", "hangup", "radio:155.7", "relay_police", "advance",
+        "red", "heard:self_0", "hangup"
+    ]:
+        s.act(action)
     s.tick(3)
     s.act("hold")
     print(s.ending)

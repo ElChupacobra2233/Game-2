@@ -1,0 +1,335 @@
+extends SceneTree
+## Headless tests exercise the same Shift.act / Shift.tick entry points as play.
+## Run with godot --headless --path game --script res://tests/shift_test.gd
+
+const Shift = preload("res://sim/shift.gd")
+var checks := 0
+var failures := 0
+var paths := 0
+var observed := {}
+var cues := []
+var words := []
+var saves := []
+var catalog := {}
+
+func _initialize() -> void:
+    var source: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Shift.SOURCE))
+    for scene_id in source:
+        for i in source[scene_id].size():
+            catalog["%s_%d" % [scene_id, i]] = source[scene_id][i]
+    _timeline()
+    _contacts()
+    _redactions()
+    _dispatch_limits()
+    _overlap()
+    _power()
+    _operator()
+    _endings()
+    _random_walk()
+    print("Shift tests • %d checks • %d decision paths • %d failures" % [checks, paths, failures])
+    print("Endings observed: ", observed)
+    quit(1 if failures != 0 else 0)
+
+func _check(ok: bool, label: String) -> void:
+    checks += 1
+    if not ok:
+        failures += 1
+        if failures <= 30:
+            printerr("FAIL ", label)
+
+func _run(s, actions: Array) -> void:
+    for action in actions:
+        s.act(action)
+
+func _until(s, t: float) -> void:
+    _check(t >= s.time, "test honors monotonic time")
+    s.tick(t - s.time)
+
+func _line(id: String, speaker: String, caption: String) -> void:
+    words.append(id)
+    _check(catalog.has(id), "unknown voice id " + id)
+    if catalog.has(id):
+        _check(catalog[id].speaker == speaker and catalog[id].text == caption, "caption drift " + id)
+
+func _watch():
+    var s = Shift.new()
+    cues.clear()
+    words.clear()
+    saves.clear()
+    s.effect.connect(func(id): cues.append(id))
+    s.line.connect(_line)
+    s.checkpoint.connect(func(): saves.append("checkpoint"))
+    return s
+
+func _round_trip(s, label: String) -> void:
+    var data: Dictionary = bytes_to_var(var_to_bytes(s.dump()))
+    var copy = Shift.new()
+    copy.restore(data)
+    _check(copy.dump() == s.dump(), label + " exact save")
+    _check(copy.town == s.town and copy.screen == s.screen, label + " town reconstructed")
+    _check(copy.objective == s.objective and copy.ringing == s.ringing, label + " HUD reconstructed")
+    for context in ["call", "radio:154.3", "radio:155.7", "crt", "door"]:
+        _check(copy.options(context) == s.options(context), label + " choices " + context)
+    data.state.seen.test = 99
+    _check(not s.state.seen.has("test") and not copy.state.seen.has("test"), label + " no shared mutation")
+
+func _timeline() -> void:
+    var s = _watch()
+    _check("23:47:00" in s.screen and s.horror == 0, "opening")
+    _until(s, 780.0)
+    _check("00:00:00" in s.screen, "midnight")
+    _until(s, Shift.BUS - 0.001)
+    _check(s.ringing == "" and s.state.records.is_empty(), "no early calls")
+    var snap: Dictionary = s.dump()
+    _until(s, Shift.BUS)
+    _check(s.ringing == "red" and "00:12:00" in s.screen, "red exactly 9 minutes ahead")
+    s.tick(-42)
+    _check(s.time == Shift.BUS, "no negative time")
+    _round_trip(s, "first ring")
+    _until(s, Shift.SELF + Shift.LEAD)
+    _check(saves.size() == 4, "checkpoint once per broadcast")
+    _check(s.state.records.size() == 4, "no duplicated future calls")
+    _check(s.state.bus_result == "lost" and s.state.medic_result == "lost" and s.state.relay_result == "lost", "inaction")
+    _check(s.ending_id == "low_water", "passive ending")
+    var before: Dictionary = s.dump()
+    _run(s, ["red", "breaker", "open", "skip_request", "skip_accept"])
+    s.tick(500)
+    _check(s.dump() == before, "ending stable")
+    var granular = Shift.new()
+    granular.restore(snap)
+    while granular.time < Shift.SELF + Shift.LEAD:
+        granular.tick(0.3125)
+    _check(granular.dump() == before, "fast-forward equals granular clock")
+    _check(granular.town == s.town, "weather and roads deterministic")
+    s.restore(snap)
+    _until(s, Shift.BUS)
+    _check(s.ringing == "red" and saves.size() == 5, "retry retriggers exactly once")
+
+func _contacts() -> void:
+    var s = _watch()
+    _run(s, ["tape", "checkin", "map", "directory", "dial:6211"])
+    _check("handover_0" in words and "motel_0" in words, "ordinary shift")
+    _check("motel_patient" in s.options("call"), "optional interview")
+    _run(s, ["motel_patient", "hangup", "file"])
+    _check(s.state.warmup and "advance" in s.options("crt"), "standby after filing")
+    _run(s, ["dial:9999", "hangup"])
+    _check(words.back() == "wrong_0", "wrong number intercept")
+    _run(s, ["dial:0009", "hangup"])
+    _check(words.back() == "line_dead_0", "no supernatural exposition before first red")
+    _run(s, ["advance", "red"])
+    _check(s.time == Shift.BUS and s.ringing == "", "answer stops ring")
+    _check(words.has("bus_river_0") and words.has("bus_river_4"), "audio clues")
+    _run(s, ["hangup", "map", "directory", "clock", "dial:2174"])
+    _check("bus_warn" in s.options("call") and "bus_wrong" in s.options("call"), "caller choices")
+    _round_trip(s, "active phone")
+    _run(s, ["bus_clue", "bus_wrong", "hangup"])
+    _check(s.options("call").is_empty() and s.state.records.bus == "bus_river", "wrong route fails visibly")
+    s.act("bus_warn")
+    _check(s.state.bus_route == "Cider", "can't dispatch using hung-up line")
+    _run(s, ["dial:2174", "bus_route", "hangup", "advance", "red", "hangup"])
+    _until(s, 1460.0)
+    _check(s.ringing == "beige", "ordinary callback")
+    _run(s, ["beige"])
+    _check(words.has("motel_recognizes_0") and s.state.contact == "6211", "Ora recalls earlier call")
+    _run(s, ["motel_hall", "hangup"])
+    _check(s.ringing == "", "incoming callback stops")
+    _check("fire_run" in s.options("radio:154.3"), "foot rescue still available")
+    s.act("fire_run")
+    _check(not s.town.available.fire and s.town.available.medic, "fire unit allocated")
+    _until(s, Shift.MEDIC + Shift.LEAD)
+    _check(s.state.medic_result == "saved", "late but fair foot rescue")
+
+func _redactions() -> void:
+    var s = _watch()
+    _until(s, Shift.BUS)
+    _run(s, ["red", "hangup", "dial:2174", "bus_warn", "hangup"])
+    _check(s.state.originals.bus == ["bus_river", "bus_saved"], "original survives alteration")
+    _check(s.state.changed == 1, "one actual rewrite")
+    _check(s.state.bus_result == "", "forecast is not an immediate outcome")
+    _run(s, ["replay:bus"])
+    _check(words.back() == "bus_saved_2", "revised thanks")
+    _run(s, ["earlier:bus:0"])
+    _check(words.back() == "bus_river_7", "original evidence")
+    _round_trip(s, "altered tape")
+    _until(s, Shift.MEDIC)
+    _check(s.state.records.medic == "medic_blocked", "rerouted bus blocks medic")
+    _until(s, Shift.BUS + Shift.LEAD - 0.01)
+    _check(s.state.bus_result == "", "no early commit")
+    _until(s, Shift.BUS + Shift.LEAD)
+    _check(s.state.bus_result == "saved" and s.town.roads.Cider == "collapsed", "collapse committed")
+    _check(s.town.bridge_integrity == 0.0 and s.town.roads.Ridge == "blocked", "roads updated")
+
+func _dispatch_limits() -> void:
+    for late in [0.0, 0.01]:
+        var s = Shift.new()
+        _until(s, Shift.BUS + Shift.LEAD - 120.0 + late)
+        s.act("intercept")
+        _check(s.town.available.police == (late > 0.0), "sheriff time limit")
+        _until(s, Shift.BUS + Shift.LEAD)
+        _check((s.state.bus_result == "saved") == (late == 0.0), "intercept arrival boundary")
+        s = Shift.new()
+        _until(s, Shift.MEDIC + Shift.LEAD - 360.0 + late)
+        s.act("fire_run")
+        _until(s, Shift.MEDIC + Shift.LEAD)
+        _check((s.state.medic_result == "saved") == (late == 0.0), "fire arrival boundary")
+        s = Shift.new()
+        _until(s, Shift.MEDIC + Shift.LEAD - 300.0 + late)
+        _run(s, ["dial:3103", "medic_go", "hangup"])
+        _until(s, Shift.MEDIC + Shift.LEAD)
+        _check((s.state.medic_result == "saved") == (late == 0.0), "medic arrival boundary")
+        for dispatch in ["relay_police", "relay_fire"]:
+            s = Shift.new()
+            var travel := 240.0 if dispatch == "relay_police" else 300.0
+            _until(s, Shift.RELAY + Shift.LEAD - travel + late)
+            s.act(dispatch)
+            _until(s, Shift.RELAY + Shift.LEAD)
+            _check((s.state.relay_result == "saved") == (late == 0.0), dispatch + " arrival boundary")
+
+func _overlap() -> void:
+    var s = _watch()
+    _until(s, Shift.MEDIC)
+    s.act("red")
+    _check(s.ringing == "", "an occupied receiver cannot ring")
+    s.act("hangup")
+    _check(s.ringing == "red", "next call waiting")
+    _run(s, ["red", "hangup"])
+    _check(s.state.read.size() == 2 and s.ringing == "", "two outstanding forecast calls")
+    _run(s, ["dial:3103", "medic_go", "hangup"])
+    _check(s.state.records.medic == "medic_saved", "Ridge initially open")
+    _run(s, ["dial:2174", "bus_warn", "hangup"])
+    _check(s.state.records.medic == "medic_blocked", "late reroute invalidates Ridge")
+    _check("fire_run" in s.options("radio:154.3"), "recovery offered")
+    s.act("fire_run")
+    _check(s.state.records.medic == "medic_saved", "corrected emergency")
+    _check(s.state.originals.medic.size() == 3, "all unique versions retained")
+    _round_trip(s, "overlap")
+    _until(s, Shift.RELAY)
+    _check(s.state.bus_result == "saved" and s.state.medic_result == "saved", "both live after correction")
+    _run(s, ["relay_fire"])
+    _check(s.state.relay_eta < 0.0, "busy crew cannot duplicate")
+    _check("relay_police" in s.options("radio:155.7"), "alternative unit available")
+    s.act("relay_police")
+    _check("relay_fire" not in s.options("radio:154.3"), "incident only dispatched once")
+    _round_trip(s, "en route")
+
+func _power() -> void:
+    var s = _watch()
+    _until(s, Shift.RELAY)
+    _run(s, ["breaker", "breaker", "breaker", "breaker"])
+    _check(s.state.records.relay == "relay_shock", "restored current restores danger")
+    _check(s.state.originals.relay.size() == 2, "repeated switch does not duplicate evidence")
+    _until(s, Shift.RELAY + Shift.LEAD - 0.1)
+    s.act("breaker")
+    _until(s, Shift.RELAY + Shift.LEAD)
+    _run(s, ["breaker"])
+    _check(s.state.relay_result == "saved" and s.state.rolled_over, "valley cost committed")
+    _check(s.town.dispatch_board == "0009" and s.power, "power restoration does not recall calls")
+    s = Shift.new()
+    _until(s, Shift.RELAY + Shift.LEAD)
+    s.act("breaker")
+    _check(s.state.relay_result == "lost", "cannot resurrect committed death")
+
+func _operator() -> void:
+    var s = _watch()
+    _until(s, Shift.MEDIC)
+    _run(s, ["notes", "dial:0009", "operator", "hangup"])
+    _check(words.back() == "operator_notes_0", "observed writing")
+    _run(s, ["photo", "dead_air", "operator"])
+    _check(words.back() == "operator_photo_0", "observed photograph")
+    _until(s, Shift.SELF)
+    _check(s.options("door").is_empty(), "door locked before contact")
+    _run(s, ["red", "heard:self_0"])
+    s.tick(2.999)
+    _check(not cues.has("knock"), "not early")
+    _round_trip(s, "before knock")
+    _run(s, ["heard:self_0"])
+    _until(s, Shift.SELF + 3.0)
+    _check(cues.count("knock") == 1, "exactly three seconds after whisper")
+    _run(s, ["heard:self_0", "replay:self", "heard:self_0"])
+    s.tick(10.0)
+    _check(cues.count("knock") == 1 and s.horror == 5, "knock never repeats")
+    _check(not s.options("door").has("readback"), "secret requires both clues")
+    _run(s, ["archive", "peephole"])
+    _check(s.options("door").has("readback") and words.has("behind_0"), "file plus dead channel unlock")
+    _round_trip(s, "door")
+    s = _watch()
+    _until(s, Shift.SELF)
+    _run(s, ["red", "hangup"])
+    s.tick(8.1)
+    _check(cues.count("knock") == 1, "hangup cannot lose finale")
+
+func _endings() -> void:
+    var s = Shift.new()
+    var blank: Dictionary = s.dump()
+    for bus in ["bus_warn", "bus_route", "intercept", "bus_wrong", "ignore"]:
+        for rescue in ["fire_run", "medic_go", "ignore"]:
+            for relay in ["relay_fire", "relay_police", "breaker", "ignore"]:
+                for decision in ["open", "hold", "readback"]:
+                    s.restore(blank)
+                    paths += 1
+                    var trace := str([bus, rescue, relay, decision])
+                    _until(s, Shift.BUS)
+                    _run(s, ["red", "hangup"])
+                    if bus == "intercept":
+                        _run(s, ["radio:155.7", "intercept"])
+                    elif bus != "ignore":
+                        _run(s, ["dial:2174", bus, "hangup"])
+                    _until(s, Shift.MEDIC)
+                    _run(s, ["red", "hangup"])
+                    if rescue == "fire_run":
+                        _run(s, ["radio:154.3", "fire_run"])
+                    elif rescue != "ignore":
+                        _run(s, ["dial:3103", rescue, "hangup"])
+                    _until(s, Shift.RELAY)
+                    _run(s, ["red", "hangup"])
+                    if relay != "ignore":
+                        s.act(relay)
+                    _run(s, ["archive", "radio:150.9", "dead_air"])
+                    _until(s, Shift.SELF)
+                    _run(s, ["red", "heard:self_0", "hangup"])
+                    s.tick(3.0)
+                    var bus_ok: bool = bus in ["bus_warn", "bus_route", "intercept"]
+                    var medic_ok: bool = rescue == "fire_run" or (rescue == "medic_go" and not bus_ok)
+                    var tess_ok: bool = relay == "breaker" or (relay == "relay_fire" and rescue != "fire_run") or (relay == "relay_police" and bus != "intercept")
+                    _check((s.state.bus_result == "saved") == bus_ok, trace + " bus")
+                    _check((s.state.medic_result == "saved") == medic_ok, trace + " medic")
+                    _check((s.state.relay_result == "saved") == tess_ok, trace + " relay")
+                    _check(decision in s.options("door"), trace + " door accessible")
+                    s.act(decision)
+                    var expected := "nine_minutes"
+                    if decision == "open":
+                        expected = "relief"
+                    elif decision == "readback":
+                        expected = "first_entry" if bus_ok and medic_ok and tess_ok else "roll_call"
+                    elif not bus_ok:
+                        expected = "low_water"
+                    elif not medic_ok or not tess_ok:
+                        expected = "carbon"
+                    elif relay == "breaker":
+                        expected = "no_carrier"
+                    _check(s.ending_id == expected, trace + " ending")
+                    observed[s.ending_id] = int(observed.get(s.ending_id, 0)) + 1
+    _check(observed.size() == 7, "all seven outcomes reachable")
+
+func _random_walk() -> void:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 19971116
+    var s = Shift.new()
+    var baseline: Dictionary = s.dump()
+    for run_index in 100:
+        paths += 1
+        s.restore(baseline)
+        var iterations := 0
+        while s.ending == "" and iterations < 200:
+            iterations += 1
+            var actions := ["red", "beige", "dial:6211", "dial:2174", "dial:3103", "dial:0009", "archive", "breaker", "hangup", "photo", "notes"]
+            for context in ["call", "crt", "radio:155.7", "radio:154.3", "radio:150.9", "door"]:
+                actions.append_array(s.options(context).keys())
+            s.act(actions[rng.randi_range(0, actions.size() - 1)])
+            var before: float = s.time
+            s.tick(rng.randf_range(1.0, 95.0))
+            _check(s.time >= before and s.time <= Shift.SELF + Shift.LEAD, "time bounded")
+            _check(s.state.records.size() <= 4 and s.horror <= 5, "events bounded")
+            _check(s.state.relay_unit != "fire" or s.state.medic_route != "catwalk", "no duplicate fire unit")
+            _check(s.state.relay_unit != "police" or s.state.intercept_eta < 0.0, "no duplicate deputy")
+        _check(s.ending != "", "no soft lock " + str(run_index))

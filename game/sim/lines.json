@@ -525,5 +525,229 @@
       "text": "[Three falling tones. Check the local directory.]",
       "cue": "disconnect"
     }
+  ],
+  "motel_patient": [
+    {
+      "speaker": "Ora",
+      "text": "Amos? He says he can make it up the stairs. If I believe that, he'll try to prove it."
+    },
+    {
+      "speaker": "Ora",
+      "text": "He'll be in six tonight. Near the ice machine. It's the only room we can heat."
+    }
+  ],
+  "motel_past": [
+    {
+      "speaker": "Ora",
+      "text": "All those little lights down by the quarry? The telephone girls used to come in for coffee at five."
+    },
+    {
+      "speaker": "Ora",
+      "text": "When they lost that building my dad set out cups for a week. Never would say who came."
+    }
+  ],
+  "motel_recognizes": [
+    {
+      "speaker": "Ora",
+      "text": "You're the one who called about the beds. I'm sorry, I took one back."
+    },
+    {
+      "speaker": "Ora",
+      "text": "It's Amos. His bottle's empty. Room six, next to the ice machine."
+    }
+  ],
+  "cal_early": [
+    {
+      "speaker": "Cal",
+      "text": "Seven. Still loading up. The little one's asking if they'll let a rabbit into the shelter."
+    },
+    {
+      "speaker": "Cal",
+      "text": "I told him they will if he keeps it in his jacket."
+    }
+  ],
+  "cal_ridge": [
+    {
+      "speaker": "Cal",
+      "text": "Seven. You got a question about that detour?"
+    }
+  ],
+  "cal_pass": [
+    {
+      "speaker": "Cal",
+      "text": "I'd pull over if I could. There's about three inches between me and a drop on either side."
+    },
+    {
+      "speaker": "Cal",
+      "text": "The fire crew gets across on the old pipe. You'll have to try them."
+    }
+  ],
+  "cal_aftermath": [
+    {
+      "speaker": "Cal",
+      "text": "Funny thing. That boy with the rabbit. He keeps thanking me for getting the back door open."
+    },
+    {
+      "speaker": "Cal",
+      "text": "I haven't used that door since they did the inspection in August."
+    }
+  ],
+  "cal_list": [
+    {
+      "speaker": "Cal",
+      "text": "Nine kids. Eight get off at the Grange. My daughter's with me."
+    },
+    {
+      "speaker": "Cal",
+      "text": "You know how she can sleep through anything? She's got her head on the heater."
+    }
+  ],
+  "vega_bus": [
+    {
+      "speaker": "Vega",
+      "text": "County, that packing shed's on the low road. Logs are stacking against the piles."
+    },
+    {
+      "speaker": "Vega",
+      "text": "If you're moving somebody, use the dam road. It's narrow. Give it to one vehicle at a time."
+    }
+  ],
+  "vega_report": [
+    {
+      "speaker": "Vega",
+      "text": "Your man Kit made me sign the room count. Said my coffee was the same color as the paper."
+    },
+    {
+      "speaker": "Vega",
+      "text": "I owe him for that. I didn't see the washout till he called."
+    }
+  ],
+  "vega_tower": [
+    {
+      "speaker": "Vega",
+      "text": "If you're cutting power, keep a unit out to carry messages."
+    },
+    {
+      "speaker": "Vega",
+      "text": "The last time we lost the tower we had to find a man because his dog came in without him."
+    }
+  ],
+  "medic_ridge": [
+    {
+      "speaker": "Lenora",
+      "text": "That bus did us a favor, getting the kids out. Without them the Ridge would be open to me."
+    },
+    {
+      "speaker": "Lenora",
+      "text": "Call Fire Two. It's a six minute walk. Their crew can carry a bottle."
+    }
+  ],
+  "medic_rolling": [
+    {
+      "speaker": "Lenora",
+      "text": "I've got a bottle on the bench. No room for the stretcher if I bring another."
+    },
+    {
+      "speaker": "Lenora",
+      "text": "We'll keep the line open."
+    }
+  ],
+  "medic_fire": [
+    {
+      "speaker": "Lenora",
+      "text": "I saw their light on the pipe. Good call. I'll stay with the truck."
+    }
+  ],
+  "fire_on_foot": [
+    {
+      "speaker": "Tess",
+      "text": "That's the whole crew on the bridge. No one's at the house but the radio."
+    }
+  ],
+  "fire_missing": [
+    {
+      "speaker": "",
+      "text": "[An open microphone. Rain on the water.]",
+      "cue": "water"
+    }
+  ],
+  "relay_isolated": [
+    {
+      "speaker": "Tess",
+      "text": "The feed's dead. Whatever you did, leave it that way till the relays finish switching."
+    },
+    {
+      "speaker": "Tess",
+      "text": "I'm trying to find a window latch."
+    }
+  ],
+  "relay_cleared": [
+    {
+      "speaker": "Tess",
+      "text": "I'm on the sidewalk. I can hear you fine. There's a light on where your office used to be."
+    }
+  ],
+  "relay_coming": [
+    {
+      "speaker": "Tess",
+      "text": "I can hear somebody working the padlock. You'd better stay where you are."
+    }
+  ],
+  "operator_notes": [
+    {
+      "speaker": "Operator",
+      "text": "I can't read the last thing you wrote. Would you put your hand somewhere else?"
+    }
+  ],
+  "operator_photo": [
+    {
+      "speaker": "Operator",
+      "text": "Will you turn that picture back over? The light's in my eyes."
+    }
+  ],
+  "operator_dark": [
+    {
+      "speaker": "Operator",
+      "text": "Thank you for switching them over. I have the whole valley now."
+    }
+  ],
+  "operator_steps": [
+    {
+      "speaker": "Operator",
+      "text": "You can leave the light on in the hall. I'm almost at the door."
+    }
+  ],
+  "operator_motel": [
+    {
+      "speaker": "Operator",
+      "text": "There are three dry rooms. If you give him back to me, there are four."
+    }
+  ],
+  "operator_air": [
+    {
+      "speaker": "Operator",
+      "text": "Bellwether. No, she's still at the desk."
+    },
+    {
+      "speaker": "Operator",
+      "text": "I'll let you know when she gets up."
+    }
+  ],
+  "river_report": [
+    {
+      "speaker": "Kit",
+      "text": "Cider Bridge has failed. Quarry remains closed."
+    },
+    {
+      "speaker": "Kit",
+      "text": "All eastbound traffic use the Ridge Cut. Do not attempt to pass."
+    }
+  ],
+  "line_dead": [
+    {
+      "speaker": "",
+      "text": "[Dead air. A faint mechanical tick.]",
+      "cue": "static"
+    }
   ]
 }
