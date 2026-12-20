@@ -64,6 +64,7 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify full_cases -s res://tests/campaign_test.gd
   verify full_authoring -s res://tests/campaign_authoring.gd
   verify acoustic_stamp -s res://tests/campaign_afterimage.gd
+  verify acoustic_return --fixed-fps 60 -s res://tests/campaign_afterimage_host.gd
   verify full_fairness -s res://tests/campaign_fairness.gd
   verify last_departures -s res://tests/campaign_deadlines.gd
   verify claims -s res://tests/campaign_claim.gd

@@ -62,6 +62,7 @@ var last_second := -1
 var curtain := 0.0
 var gamepad := false
 var applied_limit := -1
+var last_acoustic := ""
 
 var standing_by := false
 var report_tail := 0.0
@@ -113,7 +114,9 @@ func _ready() -> void:
 	station.visitor_turned.connect(_chair_turned)
 	player.footfall.connect(_step)
 	player.chair_moved.connect(func(sitting:bool): sound.fx("sit" if sitting else "rise"))
-	storm.thunder.connect(_effect.bind("thunder"))
+	storm.thunder.connect(func():sound.thunder_at(storm.thunder_origin()))
+	sound.signature_used.connect(_signature)
+	sound.sound_caption.connect(_acoustic_caption)
 	storm.witnessed.connect(func(): items.witnessed = true)
 	_interface()
 	dialogue.sound = sound
@@ -211,6 +214,8 @@ func _bind_shift() -> void:
 		shift.chapter_changed.connect(_chapter)
 	shift.line.connect(dialogue.enqueue)
 	shift.effect.connect(_effect)
+	shift.trace.connect(_trace)
+	dialogue.speaker_name=shift.speaker_label
 	shift.alert.connect(hud.message)
 	shift.checkpoint.connect(_checkpoint)
 
@@ -272,9 +277,7 @@ func _apply() -> void:
 		var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 		if prefs.fullscreen != full:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if prefs.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
-	if not dialogue.current.is_empty():
-		var line:Dictionary = dialogue.current
-		hud.caption(line.speaker,line.text if prefs.subtitles or line.speaker.is_empty() else "",prefs.caption_size)
+	if not dialogue.current.is_empty(): dialogue.refresh_caption()
 
 func _adjust(id:String,value:float) -> void:
 	prefs[id] = value
@@ -324,6 +327,8 @@ func _sync() -> void:
 	state.operator_heading=player.rotation.y
 	state.tape_playing = tape
 	hud.handover_playing = cue.begins_with("handover_") or (cue=="" and not dialogue.queue.is_empty() and str(dialogue.queue[0].id).begins_with("handover_"))
+	state.kit_playing = hud.handover_playing
+	state.kit_cue = cue
 	state.radio_playing = dialogue.busy() and items.receiver=="" and not tape
 	state.payphone = items.receiver=="beige" and items.number=="0188"
 	state.double = (modal=="peephole" and shift.horror>=5) or _camera_echo()
@@ -336,6 +341,10 @@ func _sync() -> void:
 		state.silence = false
 		state.silent = false
 		state.ringing = ""
+	if modal=="atlas":
+		var latest:Dictionary=shift.latest_forecast()
+		var stamp:String=latest.time.left(5) if not latest.is_empty() else "  —  "
+		state.screen="LOCAL TIME   "+clock_text().left(5)+"\nCALL LOG     "+stamp
 	if equipment_view=="crt":
 		state.screen = ""
 		console.frame_terminal(player.camera)
@@ -383,6 +392,8 @@ func _title() -> void:
 	menu.front(_has("auto",false),profile.has_file(_campaign_ready()),_campaign_ready())
 
 func _reset_views() -> void:
+	sound.stop_memory()
+	last_acoustic=""
 	if modal=="strike": desk.knock_leave()
 	hud.plate.visible=false
 	_leave_device()
@@ -740,11 +751,27 @@ func _outside_tap(index:int)->void:
 	sound.fx("reply_"+str(index))
 	var text:="One tap on the outside plate."
 	if index==2: text="A second tap outside."
-	if index==3: text="Three knocks outside. The same rhythm you tapped."
+	if index==3: text="A third knock outside."
 	hud.message("[ "+text+" ]",4.2)
 
 func _goal()->String:
 	return director.entry.task(shift.objective)
+
+func _acoustic_caption(text:String)->void:
+	if mode!="play" or dialogue.busy() or standing_by or shift.ringing!="" or not shift.ending.is_empty(): return
+	if hud.alert_timer>0. and hud.alert.text!=last_acoustic: return
+	last_acoustic=text
+	hud.message(text,2.35)
+
+func _signature(id:String)->void:
+	if mode=="play" and in_game and not standing_by and shift.ending.is_empty():
+		director.record_gesture(shift,id)
+
+func _trace(id:String)->void:
+	if mode!="play" or standing_by or silence>0. or dialogue.busy() or shift.ringing!="" or items.receiver!="": return
+	if director.reserve_trace(shift):
+		_effect(id)
+		if id=="breath": _acoustic_caption("[ A breath, very close. ]")
 
 func _effect(id:String) -> void:
 	if id=="silence": silence = 7.0
@@ -756,7 +783,7 @@ func _effect(id:String) -> void:
 
 func _speech_started(id:String,who:String,words:String) -> void:
 	if not in_game: return
-	items.log.append({"at":clock_text(),"who":"Sound" if who.is_empty() else who,"words":words,"cue":id})
+	items.log.append({"at":clock_text(),"who":"Sound" if who.is_empty() else shift.speaker_label(who),"words":words,"cue":id})
 	if items.log.size()>250: items.log.pop_front()
 	if documents.active=="notes" and documents.log_voices: documents.refresh_log()
 
@@ -927,7 +954,7 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 			dialogue.clear()
 			items.receiver = id
 			items.number = ""
-			sound.fx("pickup")
+			sound.fx("pickup",id)
 			if id=="beige" and shift.ringing!=id:
 				_open_dial("")
 				sound.fx("dial")
@@ -940,8 +967,10 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 					modal = "call"
 				elif not incoming and not dialogue.busy(): hud.message("[ Open line ]")
 		"tape":
+			var seeking:=hud.handover_playing
 			dialogue.clear()
-			sound.fx("key")
+			if seeking and desk.has_method("kit_rewind"): desk.kit_rewind()
+			sound.fx("rewind" if seeking else "cassette")
 			shift.act(id)
 		"crt","radio":
 			modal = id
@@ -990,6 +1019,7 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 					items.tray="records"
 					modal=id
 				if items.tray=="records": sound.fx("file_drawer")
+			elif id=="lamp": sound.fx("lamp")
 			else: sound.fx("desk_drawer" if id=="drawer" else "switch")
 			shift.act(id)
 			if id=="drawer" and items.drawer and stage in ["cut","taken","matched","kept","sent","filed","kit","other"]:
@@ -1082,9 +1112,8 @@ func _supplement(id:String,exact:bool=false) -> void:
 	var path:=id if exact else Documents.latest(id,shift.state.flags)
 	var clean:bool=documents.reading
 	var base:=Documents.original(path)
-	if path!=base and items.files.has(base) and not items.files.has(path):
-		sound.fx("breath")
-		hud.message("The copy in the file has changed.",3.7)
+	if clean and path!=base and items.files.has(base) and not items.files.has(path):
+		hud.message("Earlier copy on file.",2.9)
 	if not items.files.has(path): items.files[path]=clock_text()
 	items.last_file=base
 	modal=path
@@ -1670,6 +1699,9 @@ func _process(dt:float) -> void:
 	dialogue.tick(dt)
 	_standby_frame(dt)
 	if full_shift: _county_frame(dt)
+	var replay:=director.reprise.frame(shift,not standing_by and not dialogue.busy() and shift.ringing=="" and items.receiver=="" and not director.pair.playing and silence<=0. and modal in ["","notes","atlas","window","crt"])
+	if not replay.is_empty() and sound.play_memory(replay,shift.state.get("door_reply","")=="open"):
+		director.postpone(24.)
 	director.frame(dt,shift,player,items,modal,dialogue.busy())
 	autosave += dt
 	silence = maxf(0,silence-dt)

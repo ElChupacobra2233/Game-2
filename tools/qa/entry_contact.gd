@@ -195,7 +195,7 @@ func run()->void:
 	if replies.size()==3 and hits.size()==3:
 		for i in [1,2]: expect(abs((replies[i]-replies[i-1])-(hits[i]-hits[i-1]))<.003,"Preserve gap "+str(i))
 	expect(game.profile.earned.has("CONTACT"),"Discovery recorded")
-	expect(game.hud.alert.text.contains("same rhythm"),"Outside caption")
+	expect(game.hud.alert.text=="[ A third knock outside. ]","Last audible knock, without interpreting the rhythm")
 	key(KEY_ESCAPE)
 	game.use("crt")
 	command("entry")
