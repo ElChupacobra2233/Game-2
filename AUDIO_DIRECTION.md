@@ -8,6 +8,8 @@ The time clock (`punch`) strikes within ten milliseconds. A brief ballast buzz g
 
 The tower lamp test closes a relay at the desk (`lamp_relay`). Its faint high ring returns from the glass (`lamp_glass`) with the second answer. Keep the two sources separate so the player can locate the window.
 
+The intercom test uses three hand positions on a thin metal plate (`strike_1` through `strike_3`). From the other side, `reply_1` through `reply_3` transmit more through the wood and leave a short latch rattle. Keep the player’s intervals intact at every tempo. A short terminal bell (`teletype`) announces equipment messages on the CRT.
+
 ## Runtime
 
 - The game ships local Ogg Vorbis files. No network, microphone, AI runtime or account is required.

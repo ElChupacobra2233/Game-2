@@ -177,6 +177,57 @@ def knock():
     return d.wet(x, .061, .26)
 
 
+def door_contact(index, reply=False):
+    """Three hand positions on one door. The far side excites more timber and loose hardware."""
+    pitch, body, edge, delay = ((1., .94, 1.02, .004), (.963, 1.13, .72, .008),
+                                (1.028, .93, 1.21, .006))[index-1]
+    t = d.ticks(.296 if reply else .238)
+    # The skin damps the thin plate on contact. Start immediately on the hand.
+    pitch *= .918 if reply else 1.
+    plate = d.modes(t, np.array([194, 346, 487, 824, 1336, 2015, 2948])*pitch,
+                    .053, .009, .34)
+    skin = d.noise(t, 232, 2760) * np.exp(-t/.0088)
+    skin += .57*d.noise(t, 1360, 5910) * np.exp(-t/.0043)
+    board = tap(t, 114*pitch, .069, .41) + .47*tap(t, 207*pitch, .044, .36)
+    x = body*board*(1.06 if reply else .76)
+    x += (.42 if reply else .82)*edge*(plate + .66*skin)
+    # The exposed plate flexes around its four screws. Timber absorbs the return.
+    rim = d.modes(t, np.array([708, 1054, 1622, 2425, 3315])*pitch, .061, .012, .46)
+    x += rim * edge * (.052 if reply else .236)
+    d.add(x, tap(t, 83*pitch, .076, .21), delay, .57 if reply else .28)
+    d.add(x, tap(t, 399*pitch, .022, .83), .013+delay, .16*edge)
+    # One brass fitting chatters against the backing plate. Let it die before
+    # the next allowed hit, including a player tapping every quarter second.
+    for at, level in ((.041, .18), (.074, .149), (.106, .109), (.132, .069), (.178, .049)):
+        s = d.ticks(.083)
+        bolt = d.modes(s, [482, 1014, 1833, 2836], .013, .012, .32)
+        bolt += .68*d.noise(s, 410, 4970)*np.exp(-s/.0027)
+        d.add(x, bolt, at+d.random(-.005, .005), level*(1.66 if reply else .49))
+    if reply:
+        for at, strength in ((.081, .059), (.112, .096), (.147, .064), (.163, .046)):
+            d.add(x, tap(d.ticks(.096), 663*pitch, .018, .82), at, strength)
+    panel = d.band(x, 49, 2180 if reply else 7160)
+    return d.wet(panel, .017 if reply else .009, .163 if reply else .094)
+
+
+def teletype():
+    """A short receipt bell through a small terminal speaker and its plastic cabinet."""
+    t = d.ticks(.283)
+    x = np.zeros_like(t)
+    # The line advances, a divided clock drives the transducer, then it releases.
+    for at, level in ((.003, .29), (.016, .18), (.153, .24), (.174, .11)):
+        s = d.ticks(.096)
+        pawl = tap(s, 479, .008, .82) + .55*tap(s, 173, .019, .35)
+        d.add(x, pawl, at, level)
+    s = d.ticks(.119)
+    ring = d.wave(s, 1228.8) + .126*d.wave(s, 2457.6) + .181*d.wave(s, 3686.4)
+    ring += .09*d.wave(s, 6144.) + .048*d.noise(s, 1390, 3530)
+    ring *= (.74 + .26*np.exp(-s/.019))*d.ramp(s, .004, .035)
+    d.add(x, ring, .029, .67)
+    d.add(x, d.modes(d.ticks(.185), [615, 1232, 2190], .022, .003), .131, .078)
+    return d.wet(d.band(x, 170, 5510), .012, .089)
+
+
 def clack(kind):
     config = {
         "switch": [(0, 297, .025, .74), (.054, 530, .026, 1.), (.063, 375, .02, .5)],
@@ -492,6 +543,9 @@ EFFECTS = {"tick": tick, "breaker": breaker, "red": red, "beige": beige, "knock"
            "drip": drip, "creak": creak, "dial": dial, "beep": beep, "static": static,
            "clear": clear, "disconnect": disconnect, "breath": breath, "buzz": buzz,
            "siren": distant_siren, "downspout": downspout, "radio_knob": radio_knob}
+EFFECTS.update({f"strike_{i}": (lambda i=i: door_contact(i)) for i in range(1,4)})
+EFFECTS.update({f"reply_{i}": (lambda i=i: door_contact(i, True)) for i in range(1,4)})
+EFFECTS.update({"teletype": teletype})
 EFFECTS.update({"lamp_relay": lamp_relay, "lamp_glass": lamp_glass})
 EFFECTS.update({"punch": punch, "slip": slip, "snip": snip})
 EFFECTS.update({"file_open": lambda: filing_cabinet(False), "file_shut": lambda: filing_cabinet(True)})
@@ -507,12 +561,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("only", nargs="*")
     opts = parser.parse_args()
-    levels = {"slip": -26.5, "snip": -22.5, "lamp_relay": -23.5, "lamp_glass": -29.}
+    levels = {"slip": -26.5, "snip": -22.5, "lamp_relay": -23.5, "lamp_glass": -29., "teletype": -26.}
     for key, build in {**LOOPS, **EFFECTS}.items():
         if opts.only and key not in opts.only:
             continue
         d.seed(key)
         rms = levels.get(key, -19 if key in LOOPS else -21)
-        audio = d.master(build(), rms, loop=key in LOOPS or key == "dial")
+        if key.startswith(("strike_", "reply_")):
+            # Match the active part of the old three-beat knock, excluding the gaps.
+            rms = -15.7 if key.startswith("strike_") else -16.6
+            audio = d.master(build(), rms, peak=-4.)
+        else:
+            audio = d.master(build(), rms, loop=key in LOOPS or key == "dial")
         d.write(d.RES / "field" / f"{key}.ogg", audio)
         print(f"{key:15s} {len(audio)/d.SR:.2f}s  {np.std(audio):.3f}", flush=True)

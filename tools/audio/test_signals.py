@@ -79,6 +79,34 @@ def paperwork():
     print(f"PAPER QA  Time clock at {1000*onset:.2f} ms, spring return, paper slide and ticket cut")
 
 
+def door_patterns():
+    reference = read("field/knock")
+    hits = [interval(reference, at, at+.219).std() for at in (0., .359, .953)]
+    inside = [read(f"field/strike_{i}") for i in range(1, 4)]
+    outside = [read(f"field/reply_{i}") for i in range(1, 4)]
+    for near, far in zip(inside, outside):
+        for x in (near, far):
+            onset = np.flatnonzero(abs(x) > .23 * np.max(abs(x)))[0]
+            assert onset < .003*SR, "Door test starts late"
+            level = interval(x, 0., .219).std()
+            assert .82*min(hits) <= level <= 1.1*max(hits), "Different door knock level"
+            assert x[round(.225*SR):].std() < .02, "Door tail masks the next beat"
+        assert band(near, 650, 3700).std() > band(far, 650, 3700).std(), "Missing plate edge"
+        assert interval(band(far, 570, 2400), .085, .157).std() > .008, "Loose latch went silent"
+    for bank in (inside, outside):
+        assert np.max(abs(np.corrcoef(bank)-np.eye(3))) < .84, "Repeated knock sample"
+        for seconds in (.25, 1.8):
+            step = round(SR*seconds)
+            pattern = np.zeros(5*step + len(bank[0]))
+            for i, x in enumerate(bank * 2):
+                pattern[i*step:i*step+len(x)] += x
+            assert np.max(abs(pattern)) < .7, "Clipped knock pattern"
+    receipt = read("field/teletype")
+    assert .02 < receipt.std() < .5*min(hits), "Terminal alert level"
+    assert abs(np.argmax(spectrum(receipt, .033, .118)) - 1229) < 4, "Terminal bell changed"
+    print("CONTACT QA  Three plate strikes and replies at 0.25 s and 1.8 s, terminal receipt")
+
+
 def lamp_test():
     relay = read("field/lamp_relay")
     pane = read("field/lamp_glass")
@@ -90,6 +118,7 @@ def lamp_test():
 
 
 def demo():
+    door_patterns()
     lamp_test()
     paperwork()
     ringing()
