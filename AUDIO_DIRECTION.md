@@ -6,6 +6,8 @@ The beige bell is fast and even. The red phone inhales before nine descending pa
 
 The time clock (`punch`) strikes within ten milliseconds. A brief ballast buzz gives way to the metal return. The ticket pliers (`snip`) cut sharply and spring open. Paper at the foot of the door (`slip`) catches once and slides softly into the room.
 
+The tower lamp test closes a relay at the desk (`lamp_relay`). Its faint high ring returns from the glass (`lamp_glass`) with the second answer. Keep the two sources separate so the player can locate the window.
+
 ## Runtime
 
 - The game ships local Ogg Vorbis files. No network, microphone, AI runtime or account is required.

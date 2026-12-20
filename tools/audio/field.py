@@ -312,6 +312,36 @@ def snip():
     return d.band(x, 159, 9190)
 
 
+def lamp_relay():
+    """Desk indicator. The moving armature snaps home as the coil draws current."""
+    t = d.ticks(.242)
+    coil = d.wave(t, 120) + .36*d.wave(t, 240) + .22*d.wave(t, 480)
+    coil += .13*d.noise(t, 1190, 3740) * (.6 + .4*d.wave(t, 120))
+    x = coil * d.shape(t, [0, .006, .025, .043, .103, .171], [0, .21, .34, .12, .06, 0])
+    for at, level in ((.003, .28), (.027, 1.), (.031, .49), (.037, .22), (.054, .089)):
+        s = d.ticks(.119)
+        core = d.modes(s, [391, 746, 1222, 1943, 3391], .012, .012, .29)
+        contacts = d.noise(s, 1000, 8140) * np.exp(-s / .0027)
+        d.add(x, .59*core + 1.13*contacts, at, level)
+    d.add(x, tap(d.ticks(.15), 185, .026, .54), .027, .58)
+    # A brief high partial carries through the glass on the reply.
+    d.add(x, d.wave(t, 1943)*np.exp(-t/.035), .028, .19)
+    return d.wet(d.band(x, 96, 7490), .009, .086)
+
+
+def lamp_glass():
+    """A single sympathetic tick excites the loose pane in its timber frame."""
+    t = d.ticks(.387)
+    x = .42*d.noise(t, 842, 7130) * np.exp(-t / .0039)
+    x += .32*tap(t, 224, .027, .41)
+    # Inharmonic modes of the thin pane. A close pair beats as it dies away.
+    for hz, level, decay in ((523, .21, .026), (1092, .23, .042), (1943, .16, .064),
+                             (1954, .082, .054), (3181, .17, .021), (5589, .14, .009)):
+        x += level * d.wave(t, hz) * np.exp(-t / decay)
+    d.add(x, tap(d.ticks(.139), 125, .036, .52), .008, .135)
+    return d.wet(d.band(x, 142, 6860), .019, .104)
+
+
 def step(wet=False, lino=False):
     t = d.ticks(.48)
     x = np.zeros_like(t)
@@ -462,6 +492,7 @@ EFFECTS = {"tick": tick, "breaker": breaker, "red": red, "beige": beige, "knock"
            "drip": drip, "creak": creak, "dial": dial, "beep": beep, "static": static,
            "clear": clear, "disconnect": disconnect, "breath": breath, "buzz": buzz,
            "siren": distant_siren, "downspout": downspout, "radio_knob": radio_knob}
+EFFECTS.update({"lamp_relay": lamp_relay, "lamp_glass": lamp_glass})
 EFFECTS.update({"punch": punch, "slip": slip, "snip": snip})
 EFFECTS.update({"file_open": lambda: filing_cabinet(False), "file_shut": lambda: filing_cabinet(True)})
 EFFECTS.update({k: (lambda k=k: clack(k)) for k in ("switch","pickup","hangup","key","click","locked","dial_key","radio_preset")})
@@ -476,11 +507,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("only", nargs="*")
     opts = parser.parse_args()
+    levels = {"slip": -26.5, "snip": -22.5, "lamp_relay": -23.5, "lamp_glass": -29.}
     for key, build in {**LOOPS, **EFFECTS}.items():
         if opts.only and key not in opts.only:
             continue
         d.seed(key)
-        rms = {"slip": -26.5, "snip": -22.5}.get(key, -19 if key in LOOPS else -21)
+        rms = levels.get(key, -19 if key in LOOPS else -21)
         audio = d.master(build(), rms, loop=key in LOOPS or key == "dial")
         d.write(d.RES / "field" / f"{key}.ogg", audio)
         print(f"{key:15s} {len(audio)/d.SR:.2f}s  {np.std(audio):.3f}", flush=True)

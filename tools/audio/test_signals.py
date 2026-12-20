@@ -79,7 +79,18 @@ def paperwork():
     print(f"PAPER QA  Time clock at {1000*onset:.2f} ms, spring return, paper slide and ticket cut")
 
 
+def lamp_test():
+    relay = read("field/lamp_relay")
+    pane = read("field/lamp_glass")
+    assert .018 < np.argmax(abs(relay))/SR < .043, "Indicator armature missed its stop"
+    assert .35 < pane.std()/relay.std() < .73, "Window reply should be fainter than the relay"
+    assert abs(np.argmax(spectrum(pane, .045, .142)) - 1943) < 5, "Missing glass resonance"
+    assert interval(pane, .072, .12).std() > 3*interval(pane, .214, .27).std(), "Pane did not settle"
+    print("LAMP QA  Desk relay and quieter sympathetic tick in the window")
+
+
 def demo():
+    lamp_test()
     paperwork()
     ringing()
     crossing("vo/bus_river_0", .20)
