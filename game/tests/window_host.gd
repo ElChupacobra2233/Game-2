@@ -155,6 +155,62 @@ func opening(extended:bool) -> Dictionary:
     g._close()
     return rescued
 
+func west_return(point:Dictionary) -> void:
+    restore(point,"two drivers")
+    g.use("crt")
+    choose("replay:bus")
+    listen()
+    test("bus_saved_3" in ended,"hear the passing horn from Seven")
+    g._close()
+    watch()
+    g.use("red")
+    listen()
+    test("medic_blocked_0" in ended,"hear the horn again from Medic 3")
+    g._close()
+    radio("154.3","fire_run")
+    await_time(1521.)
+    listen()
+    dial("2174")
+    choose("cal_aftermath")
+    for _i in 210:
+        if cue()=="cal_aftermath_1": break
+        tick()
+    test(cue()=="cal_aftermath_1","reach the passenger's impossible memory")
+    save()
+    g._close()
+    step(.5)
+    test("WEST BOOTH" not in g.shift.screen,"dropping the line before the latch keeps the desk quiet")
+    g._load_slot("manual")
+    listen()
+    g._close()
+    g.use("crt")
+    step(.7)
+    test("WEST BOOTH" in g.console.screen_text.text and "0188" not in g.console.screen_text.text,
+        "an unnumbered line appears after the second latch")
+    var suffix:="-extended" if g.full_shift else ""
+    await draw_frame("booth-hold"+suffix)
+    g._close()
+    # Exercise the two inspection rays from one spot. A fallback based on
+    # the player's position alone would choose west on both attempts.
+    g.player.reset()
+    g.player.position=Vector3(-2.59,.005,.07)
+    for side in ["north","west"]:
+        var west:bool=side=="west"
+        g.player.camera.look_at(Vector3(-3.65,1.63,.1) if west else Vector3(-1.67,1.63,-1.65))
+        test(g.player.ray_target()=="window","reach "+side+" glass")
+        g.use("window")
+        step(.7)
+        test(g.window_pane==side and ("0188" in g.hud.alert.text)==west,"number only in west lens")
+        test(("0188" in str(g.shift.history))==west,"record only the visible plate")
+        if west: await draw_frame("booth-plate"+suffix)
+        g._close()
+    g.player.reset()
+    dial("0188")
+    g._close()
+    test("booth_2" in ended and "WEST BOOTH" not in g.shift.screen,"Cal sees his own bus, then the hold clears")
+    test(g.shift.state.medic_route=="catwalk" and not g.shift.state.get("flags",{}).get("lamp_trace",false),
+        "no new order or credit for the later lamp test")
+
 func sightlines(point:Dictionary) -> void:
     restore(point,"CAM 03")
     aim(true)
@@ -217,7 +273,7 @@ func request(replay:bool) -> bool:
     test(g.items.log.back().who=="You" and g.items.log.back().words==LINE,"voice enters the journal")
     test(g.storm._window_reserved and not g.storm._window.spill.visible,"lightning held during the voice")
     if replay:
-        test("bus_saved_2" in ended,"the driver finishes before the warning")
+        test("bus_saved_2" in ended and "bus_saved_3" in ended,"both Cal and the horn finish before the warning")
     return true
 
 func mix(phase:String) -> void:
@@ -422,7 +478,7 @@ func switch_take(point:Dictionary,finished:bool) -> void:
     choose("replay:bus")
     step(.6)
     if finished: listen()
-    test(stage()=="armed" and ("bus_saved_2" in ended)==finished,"the return belongs to the revised tape")
+    test(stage()=="armed" and ("bus_saved_3" in ended)==finished,"the return belongs to the revised tape")
     choose("earlier:bus:0")
     g._close()
     # This also exercises a manual save between the command and next tick.
@@ -451,11 +507,12 @@ func resume_take(point:Dictionary,finished:bool) -> void:
     test(stage()=="armed","same pending revision after reload")
     if wait_for(["voice"],32.):
         tick()
-        test(cue()==CUE and started.count(CUE)==1 and ended.count("bus_saved_2")==1,
-            "the exact last sentence completed before the afterword")
+        test(cue()==CUE and started.count(CUE)==1 and ended.count("bus_saved_3")==1,
+            "the final sound completed before the afterword")
     if finished:
         for invalid in [{"key":"bus","last":"bus_river_7","finished":true},
-                {"key":"bus","last":"bus_saved_2","finished":"yes"},{}]:
+                {"key":"bus","last":"bus_saved_2","finished":true},
+                {"key":"bus","last":"bus_saved_3","finished":"yes"},{}]:
             var bad:=original.duplicate(true)
             bad.director.window={"stage":"armed","source":"tape","elapsed":1.}
             bad.director.window.merge(invalid)
@@ -642,6 +699,7 @@ func run() -> void:
     await process_frame
     await process_frame
     var demo := opening(false)
+    await west_return(demo)
     sightlines(demo)
     await response(demo,"look",false,false,false,false)
     await response(demo,"avoid",true,true,false,false)
@@ -658,6 +716,7 @@ func run() -> void:
     monitor(demo,false)
     if g._campaign_ready():
         var extended:=opening(true)
+        await west_return(extended)
         await response(extended,"look",true,true,false,true)
         transfer(true)
         restore(extended,"missed the early return")

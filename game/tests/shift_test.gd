@@ -461,7 +461,7 @@ func _redactions() -> void:
     _check(s.state.changed == 1, "one actual rewrite")
     _check(s.state.bus_result == "", "forecast is not an immediate outcome")
     _run(s, ["replay:bus"])
-    _check(words.back() == "bus_saved_2", "revised thanks")
+    _check(words.slice(-3)==["bus_saved_1","bus_saved_2","bus_saved_3"], "revised count, lights and horn")
     _run(s, ["earlier:bus:0"])
     _check(words.back() == "bus_river_7", "original evidence")
     _round_trip(s, "altered tape")

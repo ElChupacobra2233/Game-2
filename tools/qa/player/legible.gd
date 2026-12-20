@@ -2,7 +2,7 @@ extends "first.gd"
 ## Check the complete spoken demo through the normal accessibility controls.
 const ESSENTIAL_SOUNDS := {
 	"bus_river_0":"crossing bell", "bus_river_2":"Children cry", "bus_river_4":"twice",
-	"medic_blocked_0":"air horn", "relay_shock_0":"electrical hum",
+	"bus_saved_3":"air horn", "medic_blocked_0":"air horn", "relay_shock_0":"electrical hum",
 	"bus_river_3":"Metal scrapes. Two clicks."
 }
 const TIMED := ["bus_river_3","cal_aftermath_1","behind_0"]

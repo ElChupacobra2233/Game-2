@@ -204,15 +204,23 @@ func rescue_bus() -> bool:
 	await snapshot("local-clock")
 	if not await terminal(): return false
 	check("00:12" in game.shift.screen and game.clock_text().begins_with("00:03"),"Stamped call is in the future")
+	check("TAPE  BELL  2 BLASTS  BINS" in game.console.screen_text.text,"The audible clues stay together on the CRT")
 	await snapshot("future-time")
 	await dismiss()
 	if not await read_map("Cider",Vector2(.537,.5)): return false
 	if not await phone("2174"): return false
+	if not check(control("act|bus_mark")==null,"The initial call has no independent witness yet"): return false
 	if not await select_action("act|bus_clue"): return false
 	if not await speech(): return false
-	if not await select_action("act|bus_hazard"): return false
-	await snapshot("crossing-decision")
-	if not await select_action("act|crossing:Cider"): return false
+	var mark:=control("act|bus_mark")
+	if not check(mark!=null and "E2" in mark.text and "Cider" in mark.text,"Read back the corroborated index mark"): return false
+	if desk_route:
+		await snapshot("crossing-readback")
+		if not await select_action("act|bus_mark"): return false
+	else:
+		if not await select_action("act|bus_hazard"): return false
+		await snapshot("crossing-decision")
+		if not await select_action("act|crossing:Cider"): return false
 	if not await speech(): return false
 	if not check(game.shift.state.records.bus=="bus_river","Driver awaits a detour"): return false
 	await snapshot("route-decision")
@@ -224,9 +232,13 @@ func rescue_bus() -> bool:
 	if not await terminal(): return false
 	await snapshot("changed-recording")
 	if not check(control("act|earlier:bus:0")!=null,"Original retained alongside revision"): return false
+	if not check(not game.profile.earned.has("OVERDUB"),"The original and a dispatch do not complete the comparison"): return false
 	if not await select_action("act|replay:bus"): return false
+	if not check(not game.profile.earned.has("OVERDUB"),"Selecting the revised tape is only the start"): return false
 	if not await speech(): return false
-	return check("bus_saved_2" in spoken,"Hear what the detour means to Medic 3")
+	if not check(spoken.slice(-3)==["bus_saved_1","bus_saved_2","bus_saved_3"],"Cal counts nine, sees lights and hears the horn"): return false
+	await frames(61)
+	return check(game.profile.earned.has("OVERDUB"),"The full incoming call and revised tape earn the comparison")
 
 func ask_about_access() -> bool:
 	# Only the logging terminal suggests this call. Complete it before
