@@ -14,6 +14,7 @@ const H := 2.85
 const AISLE := 1.78
 const NIGHT_START := 23*3600 + 47*60
 
+var entry_contact := preload("res://world/entry_contact.gd").new()
 var timeclock := preload("res://world/timeclock.gd").new()
 var replacement := preload("res://world/relief.gd").new()
 var service: LINE_ROOM
@@ -131,6 +132,7 @@ func sync(state: Dictionary) -> void:
 	_clock_hands[1].rotation.z = -TAU * fposmod(secs,3600.) / 3600.
 	_clock_hands[2].rotation.z = -TAU * fposmod(floor(secs),60.) / 60.
 	timeclock.sync(state,_clock_hands,restored)
+	entry_contact.sync(state.get("reduced_flashes",false),restored or state.get("title",false),_line)
 	_footprints.visible = _fear >= 2
 	replacement.visible = state.get("double",false)
 	if replacement.visible:
@@ -159,10 +161,17 @@ func sync(state: Dictionary) -> void:
 		_file_latch.set_meta("action",action)
 	_illumination(1.)
 
+func strike_pose(camera: Camera3D) -> void:
+	entry_contact.frame(camera)
+
+func strike_hit() -> void:
+	entry_contact.strike()
+
 func punch() -> void:
 	timeclock.punch()
 
 func _process(delta: float) -> void:
+	entry_contact.advance(delta)
 	if timeclock.advance(delta):
 		punch_impact.emit()
 	if _drip_time<.74:
@@ -723,13 +732,14 @@ func _entry() -> void:
 	_b(_bolt,Vector3.ZERO,Vector3(.078,.027,.055),"brass")
 	_b(_bolt,Vector3(0,0,.028),Vector3(.057,.006,.004),"iron")
 	_b(front,Vector3(-.386,1.287,.066),Vector3(.039,.009,.011),"wine")
-	_c(front,Vector3(0,1.54,.065),.046,.051,"seal",true)
-	_c(front,Vector3(0,1.54,.089),.039,.024,"brass",true)
-	_c(front,Vector3(0,1.54,.106),.028,.018,"iron",true)
-	_c(front,Vector3(0,1.54,.12),.018,.017,"rubber",true)
-	_c(front,Vector3(0,1.54,.13),.007,.003,"steel",true)
+	_c(front,Vector3(0,1.54,.065),.046,.051,"seal",true).mesh.radial_segments=44
+	_c(front,Vector3(0,1.54,.089),.039,.024,"brass",true).mesh.radial_segments=44
+	_c(front,Vector3(0,1.54,.106),.028,.018,"iron",true).mesh.radial_segments=44
+	_c(front,Vector3(0,1.54,.12),.018,.017,"rubber",true).mesh.radial_segments=44
+	entry_contact.lens(self,front)
 	_hit(front,Vector3(0,1.098,.013),Vector3(1.106,2.208,.167),"door")
 	_hit(front,Vector3(0,1.54,.124),Vector3(.232,.2,.074),"peephole")
+	entry_contact.build(self,front)
 	_b(front,Vector3(0,.011,.527),Vector3(1.372,.022,.787),"seal")
 	for n in 28:
 		_b(front,Vector3(0,.025,.174+n*.026),Vector3(1.296,.007,.012),"grille")

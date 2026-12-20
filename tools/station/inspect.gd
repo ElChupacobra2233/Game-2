@@ -62,6 +62,9 @@ func _run() -> void:
 		"coatcheck":[Vector3(.029,1.51,5.989),Vector3(-.778,1.567,5.937),49.],
 		"claim":[Vector3(-.224,1.51,6.21),Vector3(-.72,1.627,6.113),28.],
 		"stub":[Vector3(-.224,1.51,6.21),Vector3(-.72,1.627,6.113),28.],
+		"strike":[Vector3.ZERO,Vector3.RIGHT],
+		"impact":[Vector3.ZERO,Vector3.RIGHT],
+		"no_mains":[Vector3.ZERO,Vector3.RIGHT],
 		"threshold":[Vector3(.046,1.51,6.822),Vector3(-.161,.032,7.614),43.],
 		"switch":[Vector3(2.52,1.6,1.878),Vector3(3.649,1.351,2.61)],
 		"dark":[Vector3(0,1.5,1.12),Vector3(0,1.27,4.)]
@@ -84,9 +87,9 @@ func _run() -> void:
 		elif key in ["payroll","transfer","second","pay_outage","coatcheck","claim","stub","threshold"]:
 			var item_state = "cut" if key=="stub" else ("floor" if key=="threshold" else "blank")
 			state={"time":1980.,"campaign":true,"power":key!="pay_outage","director_memory":{"punched":key in ["transfer","second","pay_outage"]},"context":{"coat":{"stage":item_state}}}
-		elif key == "dark":
+		elif key in ["dark","no_mains"]:
 			state = {"power":false,"horror":4}
-		station.set_process(not room_only and key!="transfer")
+		station.set_process(not room_only and key not in ["transfer","impact"])
 		station.sync(state)
 		station._process(.47)
 		if key=="transfer":
@@ -95,6 +98,10 @@ func _run() -> void:
 		camera.fov = views[key][2] if views[key].size()>2 else (41 if key=="double" else 69)
 		camera.position = views[key][0]
 		camera.look_at(views[key][1])
+		if key in ["strike","impact","no_mains"]:
+			station.strike_pose(camera)
+			if key=="impact":
+				station.strike_hit()
 		# A cabinet or light transition invalidates the static shadow cache.
 		# Count an idle camera after that one-time pass has completed.
 		for frame in (4 if room_only else 1):

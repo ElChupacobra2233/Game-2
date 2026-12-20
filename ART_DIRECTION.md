@@ -51,3 +51,9 @@ The centre tray carries routine incidents. The brown cabinet carries the dead fi
 The green time clock hangs opposite the sconce, past the line room. Its hands follow the main office clock. The side rack holds the dispatcher's card. Only `director_memory.punched` supplies the second impression. A stroke sends one `punch_impact` at 190 ms and releases at 520 ms. A restored card appears silently. The campaign claim hangs beside the slicker, leaving a small stub when torn. The loose receipt lies on the ribbed mat without blocking the door.
 
 Use `python tools/station/timepiece.py` for the dial and plates. Run `godot --headless --path game --script ../tools/station/payroll.gd` to check timing, both impressions and claim stages. Inspect the corridor with `inspect.gd -- --only payroll transfer second pay_outage coatcheck claim stub threshold`.
+
+## Entry contact
+
+West Bench 14 sits on the hinge side of the exterior door. Its brass plate, grille, amber pilot and protected flex should look like working county equipment. The dark glass beside it catches the corridor sconce and a small reflection of the pilot. The contact and the striking hand use the same six-millimetre travel curve. The pilot works on backup power. Reduced flashes limits its response.
+
+Regenerate the worn plates with `python tools/station/entry_contact.py`. Run `godot --headless --path game --script ../tools/station/strike.gd` for the approach on both shifts, interaction rays, lens framing, rapid taps and restore. Use `inspect.gd -- --bare --only door strike impact no_mains` for the fixture without the overlay or player's hand.
