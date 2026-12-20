@@ -21,6 +21,8 @@ void fragment() {
 		paint *= mix(.53+.53*wear,1.,.35);
 		ROUGHNESS = clamp(UV2.x+.58*(.95-wear),.09,1.);
 	}
-	ALBEDO = paint*room_occlusion(n);
+	vec2 local = room_light(n);
+	ALBEDO = paint*local.x;
+	EMISSION = wet_bounce(ALBEDO,local.y);
 	METALLIC = UV2.y;
 }

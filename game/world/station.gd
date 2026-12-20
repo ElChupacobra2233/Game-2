@@ -19,6 +19,7 @@ const SILL := .832
 const LINTEL := 2.17
 const NIGHT_START := 23*3600 + 47*60
 
+var equipment := preload("res://world/equipment.gd").new()
 var threshold := preload("res://world/threshold.gd").new()
 var entry_contact := preload("res://world/entry_contact.gd").new()
 var operator_chair := preload("res://world/task_chair.gd").new()
@@ -154,6 +155,7 @@ func sync(state: Dictionary) -> void:
 	_clock_hands[2].rotation.z = -TAU * fposmod(floor(secs),60.) / 60.
 	timeclock.sync(state,_clock_hands,restored)
 	threshold.sync(state)
+	equipment.sync(state)
 	operator_chair.sync(state,restored or not _initialized)
 	entry_contact.sync(state.get("reduced_flashes",false),restored or state.get("title",false),_line)
 	_footprints.visible = _fear >= 2
@@ -258,7 +260,8 @@ func _illumination(fraction: float) -> void:
 	_mat.tube.emission_energy_multiplier = 2.15*fraction if on else 0.
 	_mat.amber.emission_energy_multiplier = 1.3 if _line else 0.
 	_mat.bulkhead.emission_energy_multiplier = .97 if _line else 0.
-	_mat.halftube.emission_energy_multiplier = .19 if on else 0.
+	_mat.halftube.emission_energy_multiplier = .055 if on else 0.
+	equipment.diffuser.emission_energy_multiplier = .361*fraction if on else 0.
 	_mat.online.emission_energy_multiplier = 1.35 if _line else 0.
 	_mat.ruby.emission_energy_multiplier = .15 if _line else 2.0
 
@@ -322,8 +325,8 @@ func _shell() -> void:
 	_solid_wall(_at(self,Vector3(0,0,8),180.),0.,1.1,H,2.21)
 	# A shallow convector under each end of the window.
 	for x in [-2.42,2.788]:
-		_convector(_at(self,Vector3(x,0,-1.64)))
-	_convector(_at(self,Vector3(-3.63,0,-.4),90.))
+		equipment.convector(self,_at(self,Vector3(x,0,-1.64)))
+	equipment.convector(self,_at(self,Vector3(-3.63,0,-.4),90.))
 
 func _corridor_wall(side: Node3D, center: float, width: float) -> void:
 	_solid_wall(side,center,width)
@@ -524,18 +527,6 @@ func _west_bank(root: Node3D) -> void:
 		_b(root, Vector3(x,.967,.088),Vector3(.132,.034,.052),"iron")
 		_b(root, Vector3(x,.995,.096),Vector3(.109,.022,.036),"steel")
 
-func _convector(root: Node3D) -> void:
-	_shade(root,Vector3(0,.002,.13),Vector2(1.66,.77),false,true)
-	_b(root,Vector3(0,.4,.05),Vector3(1.26,.468,.13),"paint")
-	_b(root,Vector3(0,.493,.121),Vector3(1.16,.204,.011),"seal")
-	for i in 8:
-		_b(root,Vector3(0,.401+i*.026,.132),Vector3(1.17,.013,.012),"paint").rotation.x = .31
-	for i in [-1.,1.]:
-		_b(root,Vector3(i*.423,.492,.14),Vector3(.016,.234,.008),"paint")
-		_c(root,Vector3(i*.514,.083,.038),.022,.166,"iron")
-	_c(root,Vector3(.489,.263,.129),.034,.033,"iron",true)
-	_hit(root,Vector3(0,.393,.07),Vector3(1.28,.502,.163))
-
 func _ceiling() -> void:
 	for entry in [[W,D,1.15,12,10],[AISLE,4.,6.,3,7]]:
 		var width: float = entry[0]
@@ -548,10 +539,10 @@ func _ceiling() -> void:
 			_b(self,Vector3(-width*.5+xstep*i,H-.008,z),Vector3(.016,.019,depth),"tile")
 		for i in entry[4]+1:
 			_b(self,Vector3(0,H-.008,z-depth*.5+zstep*i),Vector3(width,.02,.016),"tile")
-	_troffer(Vector3(.617,H-.021,.865),true)
-	_troffer(Vector3(-1.85,H-.021,2.575),true)
-	_troffer(Vector3(2.466,H-.021,2.575),false)
-	_troffer(Vector3(-1.85,H-.021,-.845),false)
+	equipment.troffer(self,_at(self,Vector3(.617,H-.021,.865)),true)
+	equipment.troffer(self,_at(self,Vector3(-1.85,H-.021,2.575)),true)
+	equipment.troffer(self,_at(self,Vector3(2.466,H-.021,2.575)),false)
+	equipment.troffer(self,_at(self,Vector3(-1.85,H-.021,-.845)),false)
 	_main = SpotLight3D.new()
 	add_child(_main)
 	_main.position = Vector3(.56,2.63,.75)
@@ -583,21 +574,6 @@ func _ceiling() -> void:
 	_emergency = _bulb(self,Vector3(.018,2.31,3.437),"ff472e",.28,2.98)
 	_card(self,Vector3(2.77,H-.023,-.27),Vector2(.56,.50),"vent").rotation.x = PI*.5
 	_card(self,Vector3(-2.776,H-.023,1.435),Vector2(.52,.49),"vent").rotation.x = PI*.5
-
-func _troffer(p: Vector3, working: bool) -> void:
-	var node := _at(self,p)
-	_b(node,Vector3.ZERO,Vector3(1.212,.035,.557),"iron")
-	_b(node,Vector3(0,-.019,0),Vector3(1.177,.024,.521),"paint")
-	for i in [-1.,1.]:
-		_b(node,Vector3(0,-.042,.261*i),Vector3(1.21,.061,.023),"grille")
-		_b(node,Vector3(.576*i,-.049,0),Vector3(.059,.065,.549),"enamel")
-		_b(node,Vector3(0,-.063,.27*i),Vector3(1.211,.026,.026),"paint")
-	for i in 4:
-		var color := "tube" if working and i != 0 else "halftube"
-		_c(node,Vector3(0,-.059,(i-1.5)*.127),.019,1.106,color).rotation.z = PI/2.
-	for i in 14:
-		_b(node,Vector3(-.552+i*.085,-.085,0),Vector3(.008,.021,.52),"enamel")
-	_b(node,Vector3(0,-.08,0),Vector3(1.134,.021,.021),"enamel")
 
 func _clock_face(radius: float) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
@@ -1094,31 +1070,7 @@ func _staff() -> void:
 		_c(counter,Vector3(.327,.974+i*.022,.427),.039,.106,"paper",false,.051)
 		_c(counter,Vector3(.327,1.027+i*.022,.427),.052,.01,"khaki")
 	_c(counter,Vector3(.327,1.077,.427),.045,.002,"strap")
-	# Low auxiliary radio rack under the long side window.
-	var rack := _at(self,Vector3(-3.66,0,2.446),90.)
-	_b(rack,Vector3(0,.624,.348),Vector3(.861,1.207,.621),"iron")
-	_b(rack,Vector3(0,1.232,.347),Vector3(.866,.027,.623),"grille")
-	_b(rack,Vector3(0,.603,.67),Vector3(.779,1.122,.039),"rubber")
-	_hit(rack,Vector3(0,.62,.349),Vector3(.884,1.24,.728))
-	_shade(rack,Vector3(0,.004,.515),Vector2(1.19,1.098))
-	for k in [-1.,1.]:
-		_b(rack,Vector3(.379*k,.611,.692),Vector3(.032,1.164,.051),"steel")
-		for j in 8:
-			_c(rack,Vector3(.378*k,.131+j*.134,.723),.007,.008,"seal",true)
-	for i in 4:
-		var unit := _at(rack,Vector3(0,.235+i*.248,.696))
-		_b(unit,Vector3.ZERO,Vector3(.698,.217,.025),"grille" if i%2 else "enamel")
-		_card(unit,Vector3(-.186,0,.015),Vector2(.245,.144),"vent")
-		_c(unit,Vector3(.247,.016,.034),.048,.042,"seal",true)
-		_c(unit,Vector3(.247,.016,.057),.036,.009,"steel",true)
-		_b(unit,Vector3(.246,.044,.064),Vector3(.004,.023,.005),"seal")
-		_b(unit,Vector3(.06,.038,.019),Vector3(.156,.044,.009),"rubber")
-		for j in 5:
-			_b(unit,Vector3(.003+j*.023,.038,.029),Vector3(.012,.024,.007),"online" if j < (i+2) else "iron")
-		for j in 3:
-			_c(unit,Vector3(.012+j*.047,-.037,.027),.012,.035,"seal",true)
-			_c(unit,Vector3(.012+j*.047,-.037,.048),.008,.011,"red" if j==0 else "ivory",true)
-	_box_file(_at(rack,Vector3(.107,1.248,.332),8.))
+	equipment.rack(self)
 	# Emergency stores and a battered wastebasket.
 	var bin := _at(self,Vector3(-1.43,0,3.367))
 	_shade(bin,Vector3(0,.0026,0),Vector2(.613,.613))

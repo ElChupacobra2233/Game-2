@@ -1,7 +1,7 @@
 """Bake a shared contact and directional visibility volume in room space.
 
 Run godot --headless --path game --script ../tools/station/trace.gd first.
-The hardware and triplanar shaders read the same packed, linear RGB field.
+The hardware and triplanar shaders read the same packed, linear RGBA field.
 """
 from pathlib import Path
 import json
@@ -122,16 +122,47 @@ def direct(solid):
     return 1.-np.clip(masked*.712,0.,.53)
 
 
+def window_spill(solid):
+    """Envelope of light scattered by the two low banks of wet glass.
+
+    Incoming sources sit just inside the sill and only the downward half
+    of their field is used. The live exterior handles higher surfaces.
+    """
+    spill=np.zeros_like(solid)
+    radius=.97
+    reach=int(np.ceil(radius*SCALE))
+    points=[(-3.449,.954,z) for z in np.linspace(-1.11,1.6,11)]
+    points.extend((x,.911,-1.51) for x in np.linspace(-1.97,1.05,13))
+    for point in points:
+        c=np.floor((np.array(point)-ORIGIN)*SCALE).astype(int)
+        lo=np.maximum(0,c-reach)
+        hi=np.minimum(RESOLUTION,c+reach+1)
+        region=tuple(slice(x,y) for x,y in zip(lo,hi))
+        xyz=[(np.arange(x-z,y-z,dtype='float32')/SCALE)**2 for x,y,z in zip(lo,hi,c)]
+        d2=xyz[0][:,None,None]+xyz[2][None,None,:]
+        light=np.maximum(1.-d2/(radius**2),0.)**2/(1.+.24*xyz[1][None,:,None])
+        spill[region]+=light*transport(solid[region],c-lo)
+    sheen=gaussian_filter(spill,1.75)
+    x,y,z=[np.arange(n,dtype='float32')/SCALE+b for b,n in zip(ORIGIN,RESOLUTION)]
+    west=np.maximum(np.abs(x[:,None]+3.7),np.abs(z-.24)-1.51)
+    north=np.maximum(np.abs(z+1.7),np.abs(x[:,None]+.46)-1.645)
+    bank=np.clip((.91-np.minimum(west,north))/.32,0.,1.)
+    height=np.clip((.95-y)/.27,0.,1.)
+    visibility=bank[:,None,:]*height[None,:,None]
+    return np.clip(sheen*.234*visibility,0.,.922)
+
+
 def bake():
     start=monotonic()
     mask=obstruction()
     ao=ambient(mask)
     key=direct(mask)
-    values=np.concatenate([ao[...,None],key],axis=3)
+    spill=window_spill(mask)
+    values=np.concatenate([ao[...,None],key,(1.-spill)[...,None]],axis=3)
     atlas=np.round(np.clip(values,0.,1.)*255).astype('uint8').transpose(1,2,0,3)
-    flat=atlas.reshape(8,12,320,288,3).transpose(0,2,1,3,4).reshape(2560,3456,3)
+    flat=atlas.reshape(8,12,320,288,4).transpose(0,2,1,3,4).reshape(2560,3456,4)
     Image.fromarray(flat).save(FINISHES/'contact_volume.png')
-    print('Packed AO and directional fields in %.1f s'%(monotonic()-start))
+    print('Packed ambient, directional and window fields in %.1f s'%(monotonic()-start))
 
 
 if __name__=='__main__':

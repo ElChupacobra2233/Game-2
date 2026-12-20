@@ -11,7 +11,7 @@ uniform bool waxed = false;
 void fragment() {
 	vec3 n = normalize(room_normal);
 	vec4 paint = finish_sample(n,room_position*density);
-	float ao = room_occlusion(n);
+	vec2 local = room_light(n);
 	float gloss = rough_map ? paint.a : roughness;
 	if (relief>0.) {
 		NORMAL = finish_normal(NORMAL,VERTEX,paint.rgb,relief);
@@ -23,7 +23,8 @@ void fragment() {
 		gloss = mix(gloss,.162,wet);
 		paint.rgb *= 1.-.279*wet;
 	}
-	ALBEDO = paint.rgb*pigment.rgb*ao;
+	ALBEDO = paint.rgb*pigment.rgb*local.x;
+	EMISSION = wet_bounce(ALBEDO,local.y);
 	ROUGHNESS = gloss;
 	METALLIC = metallic;
 }

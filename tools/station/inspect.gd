@@ -37,12 +37,13 @@ func _run() -> void:
 		stage.add_child(load("res://storm/storm.gd").new())
 	if not room_only and ResourceLoader.exists("res://desk/desk.gd") and not "--room" in OS.get_cmdline_user_args():
 		stage.add_child(load("res://desk/desk.gd").new())
+	var parked: Vector2 = station.operator_chair.PARK
 	var views := {
 		"north":[Vector3(0,1.48,1.15),Vector3(.03,1.24,0)],
-		"operator":[Vector3(.475,1.29,.55),Vector3(-.716,.53,1.637),39.],
-		"seatback":[Vector3(-1.151,1.266,2.798),Vector3(-.704,.53,1.664),44.],
-		"upholstery":[Vector3(.072,1.041,1.414),Vector3(-.74,.654,1.69),41.],
-		"wheels":[Vector3(.118,.231,1.219),Vector3(-.709,.202,1.671),33.],
+		"operator":[Vector3(.475,1.29,.55),Vector3(parked.x,.53,parked.y),39.],
+		"seatback":[Vector3(-1.151,1.266,2.798),Vector3(parked.x,.53,parked.y),44.],
+		"upholstery":[Vector3(.072,1.041,1.414),Vector3(parked.x,.654,parked.y),41.],
+		"wheels":[Vector3(.118,.231,1.219),Vector3(parked.x,.202,parked.y),33.],
 		"glance":[Vector3(0.,1.015,1.085),Vector3(0.,.973,3.778),44.5],
 		"loaded":[Vector3(1.097,1.18,2.543),Vector3(0.,.54,1.056),38.],
 		"watch":[Vector3(.242,1.465,-.512),Vector3(1.548,1.445,-1.604),44.],
@@ -82,9 +83,17 @@ func _run() -> void:
 		"impact":[Vector3.ZERO,Vector3.RIGHT],
 		"no_mains":[Vector3.ZERO,Vector3.RIGHT],
 		"threshold":[Vector3(.046,1.51,6.822),station.timeclock.WET_AT,43.],
-		"switch":[Vector3(2.52,1.6,1.878),Vector3(3.649,1.351,2.61)],
+		"switch":[Vector3(-.267,1.47,3.218),Vector3(-1.2,1.3,3.879),49.],
+		"meter":[Vector3(-2.387,1.043,1.993),Vector3(-2.967,.857,2.412),43.],
+		"heater":[Vector3(-2.398,1.511,.223),Vector3(-3.549,.356,-.395),63.],
+		"fluorescent":[Vector3(.893,1.51,1.234),Vector3(.617,2.749,.865),51.],
+		"breaker":[Vector3(2.52,1.6,1.878),Vector3(3.649,1.351,2.61)],
 		"dark":[Vector3(0,1.5,1.12),Vector3(0,1.27,4.)]
 	}
+	for label in ["meter_rx","meter_tel","meter_red","meter_outage"]:
+		views[label]=views.meter
+	views.heater_outage=views.heater
+	views.fluorescent_outage=views.fluorescent
 	var seated := {
 		"uniform":Vector2(0.,-1.49),"lap":Vector2(0.,-1.08),
 		"hem":Vector2(1.15,-1.49),"lap_pocket":Vector2(.92,-1.),
@@ -121,7 +130,11 @@ func _run() -> void:
 		elif key in ["payroll","transfer","second","pay_outage","coatcheck","claim","notched","stub","pocket","pinned","soaked","threshold"]:
 			var item_state: String = {"stub":"paired","threshold":"floor","soaked":"floor","pocket":"kit","pinned":"kit"}.get(key,"blank")
 			state={"time":1980.,"campaign":true,"power":key!="pay_outage","director_memory":{"punched":key in ["transfer","second","pay_outage"]},"context":{"coat":{"stage":item_state,"cuts":0 if key=="claim" else 5,"issued":1980. if item_state!="blank" else -1.}}}
-		elif key in ["dark","no_mains"]:
+		elif key in ["meter","meter_rx","meter_tel","meter_red","meter_outage"]:
+			state={"power":key!="meter_outage","frequency":"154.3" if key=="meter_rx" else "162.4",
+				"flood":.93 if key=="meter_outage" else .37,"radio_playing":key=="meter_rx",
+				"receiver":{"meter_red":"red","meter_tel":"beige"}.get(key,"")}
+		elif key in ["dark","no_mains","heater_outage","fluorescent_outage"]:
 			state = {"power":false,"horror":4}
 		station.set_process(not room_only and key not in ["transfer","impact"])
 		station.sync(state)
