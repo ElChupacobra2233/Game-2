@@ -1028,11 +1028,18 @@ func _operator() -> void:
     var candidates := []
     if state.rolled_over:
         candidates.append("operator_dark")
-    if state.last_touch in ["photo", "notes"]:
-        candidates.append("operator_" + state.last_touch)
+    # After a long shift the photo can still be the last prop in hand.
+    # Present-tense comments are only credible near the actual gesture.
+    var touched:Variant = state.seen.get("last_touch", -1.0)
+    if state.last_touch in ["photo", "notes"] and (touched is int or touched is float):
+        if touched >= 0.0 and touched <= time and time - touched < LEAD:
+            candidates.append("operator_" + state.last_touch)
     if state.medic_result == "saved" and state.warmup and state.medic_route != "clinic":
         candidates.append("operator_motel")
-    if time >= RELAY:
+    # The return line can anticipate the knock. Never announce a second
+    # approach after the visitor has arrived or over the warning itself.
+    var self_call := _deadline("self") - LEAD
+    if self_call - LEAD <= time and time < self_call - REPORT_CLEARANCE:
         candidates.append("operator_steps")
     candidates.append("operator_air")
     for take in candidates:
@@ -1310,6 +1317,8 @@ func act(id: String) -> void:
                     _log("Bus 7   /   00:03 received, 00:12 stamped")
             "cabinet", "photo", "window", "notes", "drawer", "switch", "fan", "lamp":
                 state.last_touch = id
+                if id in ["photo", "notes"]:
+                    state.seen.last_touch = time
                 if id=="photo" and not (_seen("photo2") or _seen("photo3")):
                     _trace_once(id,"breath")
                 _mark(id + str(horror))

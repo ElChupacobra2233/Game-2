@@ -56,6 +56,13 @@ func confirm_alarm(door:String) -> void:
     F.until(s,s._deadline("self"))
     verify(s._flag("door_held")==(door in ["readback","hold"]),"door result")
     reload_point("post decision")
+    # Tune in after the visitor in every state, including no answer.
+    # An old exchange photo isn't evidence of what our hands are doing now.
+    var before:=s.dump()
+    lines.clear()
+    F.acts(s,["radio:150.9","operator","operator","operator","operator"])
+    verify("operator_steps_0" not in lines and "operator_photo_0" not in lines,"no repeated approach or stale photo")
+    s.restore(before)
 
 func final_rescues(cal:bool, dry_ridge:bool) -> void:
     F.until(s,s.book.rescue.at)
@@ -123,6 +130,10 @@ func night(bus:String, board:String) -> void:
             F.respond(s,id,actions.get(id,F.BEST[id]))
             verify(s._solved(id),"resolve "+id)
         var before:=s.dump()
+        F.until(s,s.book.self.at-120.)
+        lines.clear()
+        F.acts(s,["radio:150.9","operator","operator","operator","operator"])
+        verify(lines.count("operator_steps_0")==1,"arrival belongs to the fifth chapter")
         for door in ["readback","hold","open","silent"]:
             path=bus+"/"+board+"/"+str(gate)+"/"+door
             s.restore(before)
