@@ -492,6 +492,11 @@ func _service_mix(ear: Vector3, delta: float) -> void:
 	_reflections.damping = 0.74 - 0.21 * _inside_service
 
 func _process(delta: float) -> void:
+	# Let the previous mixer callback finish before replacing this frame's
+	# spatial gains, even when an uncapped game is several mix blocks ahead.
+	# Never do work or wait for a signal while owning the audio device.
+	AudioServer.lock()
+	AudioServer.unlock()
 	_silence = maxf(0.0, _silence - delta)
 	var silent := _muted or _silence > 0
 	var target := 0.0 if silent else (0.55 if _speech.playing else 1.0)
