@@ -1,0 +1,257 @@
+extends SceneTree
+## Use real title, confirmation, Continue and retry actions against isolated files.
+const SLOTS := ["auto","manual","checkpoint"]
+var game
+var checks := 0
+var failures := 0
+var extended := false
+var saved := {}
+var other := {}
+
+# Simulate the checkpoint being torn after both .new files passed their
+# checks, then power going out before the failed install can roll back.
+class Interrupted extends "res://record.gd":
+	var interrupted := false
+
+	func _install(prefix:String, present:Array, fresh:Dictionary) -> bool:
+		var torn := FileAccess.open(path(prefix+"checkpoint")+".new",FileAccess.WRITE)
+		torn.store_string("partial")
+		torn.close()
+		interrupted=true
+		return super._install(prefix,present,fresh)
+
+	func recover(prefix:String) -> bool:
+		return false if interrupted else super.recover(prefix)
+
+func _init() -> void:
+	run.call_deferred()
+
+func check(ok:bool, label:String) -> bool:
+	checks += 1
+	if not ok:
+		failures += 1
+		printerr("Extended " if extended else "Demo ",label)
+	return ok
+
+func slot(name:String) -> String:
+	return game._slot(name,extended)
+
+func page() -> void:
+	game._title()
+	if extended: game._command("campaign_menu")
+
+func offers(command:String) -> bool:
+	for action in game.menu.actions:
+		if action.get_meta("command","")==command: return true
+	return false
+
+func press(command:String) -> bool:
+	for action in game.menu.actions:
+		if action.get_meta("command","")==command:
+			action.pressed.emit()
+			return true
+	return check(false,"missing "+command+" on "+game.menu.active)
+
+func clear_slots() -> void:
+	for name in SLOTS: game.record.erase(slot(name))
+
+func snapshots() -> Dictionary:
+	var result := {}
+	for campaign in [true,false]:
+		for name in SLOTS:
+			var file:String = game.record.path(game._slot(name,campaign))
+			for suffix in ["",".old"]:
+				if FileAccess.file_exists(file+suffix):
+					result[file+suffix] = FileAccess.get_file_as_bytes(file+suffix)
+	return result
+
+func corrupt(name:String, ext:String="") -> void:
+	var file := FileAccess.open(game.record.path(slot(name))+ext,FileAccess.WRITE)
+	file.store_string("truncated")
+	file.close()
+
+func seed_shift() -> Dictionary:
+	game.begin({},extended)
+	game.items.notes="first forecast"
+	game.shift.tick(960.)
+	game.items.notes="manual"
+	game.shift.tick(.5)
+	check(game._save("manual"),"manual fixture")
+	game.items.notes="second forecast"
+	game.shift.tick(360.)
+	game.items.notes="auto"
+	game.shift.tick(.75)
+	check(game._save("auto"),"auto fixture")
+	var result := {}
+	for name in SLOTS:
+		result[name]=game.record.read(slot(name))
+	return result
+
+func ask() -> bool:
+	page()
+	var key := "campaign_new" if extended else "new"
+	if not press(key): return false
+	return check(game.menu.active=="confirm" and offers("yes|"+key) and
+		game.menu.actions.front().get_meta("command")=="back","replace requires confirmation, cancel first")
+
+func recovery(name:String, damage:String) -> void:
+	clear_slots()
+	var label := name+" "+damage
+	game.record.write(slot(name),saved[name])
+	match damage:
+		"corrupt":
+			game.record.write(slot(name),saved[name])
+			corrupt(name)
+		"missing":
+			var file:String=game.record.path(slot(name))
+			DirAccess.rename_absolute(file,file+".old")
+		"malformed":
+			var bad:Dictionary=saved[name].duplicate(true)
+			bad.shift.history = "wrong type"
+			game.record.write(slot(name),bad)
+		"foreign":
+			game.record.write(slot(name),other[name])
+	if name!="auto" and damage!="primary":
+		corrupt("auto")
+		corrupt("auto",".old")
+	var initial := snapshots()
+	if not ask(): return
+	press("back")
+	game._command("yes|campaign_new" if extended else "yes|new")
+	check(initial==snapshots(),label+" cancel preserves both editions byte for byte")
+	check(game.menu.active==("campaign" if extended else "title"),label+" returns to edition menu")
+	if not press("campaign_continue" if extended else "continue"): return
+	var point:Dictionary = saved[name]
+	check(game.mode=="play" and game.full_shift==extended and game.shift.time==point.shift.time and
+		game.items.notes==point.items.notes,label+" restores same-edition progress")
+	if damage in ["malformed","foreign"]:
+		check(game.record.read_path(game.record.path(slot(name))+".old")==point,label+" preserves valid backup")
+	game._load_slot("checkpoint")
+	var retry:Dictionary = point if name=="checkpoint" else point.retry
+	check(game.full_shift==extended and game.shift.time==retry.shift.time and
+		game.items.notes==retry.items.notes,label+" restores associated retry")
+
+func both_survive() -> void:
+	clear_slots()
+	game.record.write(slot("checkpoint"),saved.checkpoint)
+	game.record.write(slot("manual"),saved.manual)
+	var before := snapshots()
+	if not ask(): return
+	press("back")
+	check(snapshots()==before,"cancel preserves a manual and a newer retry with no autosaves")
+	game.record.write(slot("auto"),saved.manual)
+	game.record.write(slot("auto"),saved.auto)
+	corrupt("auto")
+	page()
+	if not press("campaign_continue" if extended else "continue"): return
+	check(game.shift.time==saved.checkpoint.shift.time,"later retry reachable despite an older automatic backup")
+	game._pause()
+	if not press("load") or not press("yes|load"): return
+	check(game.shift.time==saved.manual.shift.time and game.items.notes=="manual","older manual slot independently reachable")
+	game._pause()
+	if not press("retry") or not press("yes|retry"): return
+	check(game.shift.time==saved.manual.retry.shift.time,"older manual retry follows its own branch")
+	game.shift.tick(.25)
+	game.items.notes="newer manual"
+	check(game._save("manual"),"write after retry")
+	game.record.erase(slot("auto"))
+	page()
+	if not press("campaign_continue" if extended else "continue"): return
+	check(game.items.notes=="newer manual","later manual chosen over earlier retry")
+	# A pre-edition save has neither an embedded retry nor a mode bit.
+	var legacy:Dictionary=saved.manual.duplicate(true)
+	legacy.erase("full_shift")
+	legacy.erase("retry")
+	legacy.player.erase("seated")
+	clear_slots()
+	game.record.write(slot("manual"),legacy)
+	page()
+	if not press("campaign_continue" if extended else "continue"): return
+	check(game.full_shift==extended and game.items.notes=="manual","legacy edition inferred from the simulation")
+	check(not game._has("checkpoint"),"missing legacy retry does not borrow another branch")
+	if not other.is_empty():
+		clear_slots()
+		legacy.retry=other.manual.retry
+		game.record.write(slot("manual"),legacy)
+		page()
+		if not press("campaign_continue" if extended else "continue"): return
+		check(game.full_shift==extended and not game._has("checkpoint"),"foreign embedded retry cannot cross editions")
+
+func replacement() -> void:
+	clear_slots()
+	for name in SLOTS:
+		for copy in 2:
+			game.record.write(slot(name),saved[name])
+	var initial:=snapshots()
+	var interrupted := Interrupted.new()
+	interrupted.directory=game.record.directory
+	check(not interrupted.replace_shift(slot(""),saved.checkpoint) and interrupted.interrupted,
+		"final readback rejects a torn checkpoint")
+	page()
+	check(initial==snapshots(),"next launch rolls back a partial restart")
+	for name in ["auto","checkpoint"]:
+		if not ask(): return
+		var blocked:String=game.record.path(slot(name))+".new"
+		check(DirAccess.make_dir_absolute(blocked)==OK,"block "+name)
+		press("yes|campaign_new" if extended else "yes|new")
+		check(not game.in_game and game.mode=="title" and is_instance_valid(game.menu.warning_banner)
+			and game.menu.warning_banner.is_visible_in_tree(),name+" write failure stays on menu with explanation")
+		check(initial==snapshots(),name+" failure preserves all committed files")
+		DirAccess.remove_absolute(blocked)
+	if not ask(): return
+	press("yes|campaign_new" if extended else "yes|new")
+	check(game.in_game and game.full_shift==extended and game.shift.time==0.,"confirmed replacement")
+	check(game.record.read(slot("manual")).is_empty(),"prior manual save retired")
+	for name in ["auto","checkpoint"]:
+		var fresh:Dictionary=game.record.read(slot(name))
+		check(fresh.shift.time==0. and fresh.full_shift==extended and fresh.items.notes=="",name+" fresh")
+		corrupt(name)
+		var backup:Dictionary=game.record.read(slot(name))
+		check(backup.is_empty() or backup.shift.time==0.,name+" cannot revive the previous shift")
+	for name in SLOTS:
+		var file:String=game.record.path(game._slot(name,not extended))
+		for suffix in ["",".old"]:
+			if initial.has(file+suffix):
+				check(FileAccess.get_file_as_bytes(file+suffix)==initial[file+suffix],"other edition unchanged")
+
+func exercise() -> void:
+	saved=seed_shift()
+	if game._campaign_ready():
+		extended=not extended
+		other=seed_shift()
+		extended=not extended
+	for name in SLOTS:
+		for damage in ["primary","missing","corrupt","malformed","foreign"]:
+			if damage=="foreign" and other.is_empty(): continue
+			recovery(name,damage)
+	if not other.is_empty():
+		clear_slots()
+		for name in SLOTS: game.record.write(slot(name),other[name])
+		page()
+		check(not offers("campaign_continue" if extended else "continue"),"foreign saves never cross editions")
+	both_survive()
+	replacement()
+
+func run() -> void:
+	game=load("res://main.tscn").instantiate()
+	game.record.directory="user://qa-recovery-"+str(OS.get_process_id())
+	DirAccess.make_dir_recursive_absolute(game.record.directory)
+	root.add_child(game)
+	await physics_frame
+	exercise()
+	if game._campaign_ready():
+		extended=true
+		exercise()
+		var transfers=load("res://tests/campaign_transfer_save.gd").new()
+		check(transfers.run(game),"all chapter transfers")
+	for campaign in [true,false]:
+		extended=campaign
+		clear_slots()
+	for name in ["casebook","settings"]: game.record.erase(name)
+	check(DirAccess.remove_absolute(game.record.directory)==OK,"no abandoned staging files")
+	print("Shift recovery: ",checks," checks, ",failures," failures")
+	game.quitting=true
+	await game.sound.drain()
+	game.queue_free()
+	await process_frame
+	quit(int(failures>0))
