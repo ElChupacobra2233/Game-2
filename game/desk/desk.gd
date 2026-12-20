@@ -1,6 +1,10 @@
 extends Node3D
 ## Practical props at Bellwether. The simulation owns power, phone and document state.
 
+signal action_requested(id: String)
+signal feedback_requested(id: String)
+signal close_requested
+
 const CONSOLE := preload("res://desk/console.glb")
 const PRINTS := preload("res://desk/printshop.png")
 const PHOTO := preload("res://art/photo.png")
@@ -19,6 +23,7 @@ const LEDs := {
 	"Reflector": Color("ffc871"), "Meter": Color("ffc772")
 }
 
+var _telemetry
 var _model: Node3D
 var _mats := {}
 var _display := Display.new()
@@ -192,6 +197,18 @@ func _phone(kind: String, side: float) -> void:
 	}
 
 func sync(state: Dictionary) -> void:
+	if state.get("campaign",false):
+		if _telemetry == null:
+			_telemetry = load("res://desk/telemetry.gd").new()
+			add_child(_telemetry)
+			_telemetry.action_requested.connect(action_requested.emit)
+			_telemetry.feedback_requested.connect(feedback_requested.emit)
+			_telemetry.close_requested.connect(close_requested.emit)
+		_telemetry.sync(state)
+	elif _telemetry != null:
+		_telemetry.leave()
+		_telemetry.queue_free()
+		_telemetry = null
 	var missing := int(state.get("horror",0)) >= 2
 	if _missing != missing:
 		_missing = missing
@@ -331,3 +348,21 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 	move.origin.y += .224*sin(PI*t)
 	handset.global_transform = move
 	p.lead.stretch(to_local(handset.to_global(p.plug)))
+
+func prompt(id: String) -> String:
+	return _telemetry.prompt() if _telemetry != null and id=="telemetry" else ""
+
+func enter(camera: Camera3D) -> void:
+	if _telemetry != null:
+		_telemetry.enter(camera)
+
+func leave() -> void:
+	if _telemetry != null:
+		_telemetry.leave()
+
+func handle(event: InputEvent) -> bool:
+	return _telemetry != null and _telemetry.handle(event)
+
+func act(id: String) -> void:
+	if id=="telemetry" and _telemetry != null:
+		enter(get_viewport().get_camera_3d())
