@@ -50,9 +50,47 @@ func retrieve() -> void:
     check(s.state.coat.stage=="matched" and s.state.coat.offset==[0,0],"register the edges")
     restored()
 
+func invitation() -> void:
+    var service = preload("res://incidents/entry_contact.gd").new()
+    service.setup({})
+    F.until(s,1890)
+    F.receive(s)
+    F.acts(s,["radio:154.3","relay_guide","photo","approach:orchard","radio:155.7","relay_police",
+        "replay:relay","archive","dead_air"])
+    F.until(s,1980)
+    check("Kit" in service.task(s.objective),"coat before service test")
+    F.until(s,2040)
+    service.listening(s,true,false)
+    F.until(s,2049)
+    service.listening(s,true,false)
+    check("Fitch" in service.task(s.objective),"blank coat leaves space for service message")
+    service.select("entry:arm",s)
+    check("plate" in service.task(s.objective),"armed plate takes priority")
+    check("coat:notch:2" in s.options("ticket"),"coat remains available")
+
+func handover() -> void:
+    check("county" in s.objective.to_lower(),"show the handover terms at the stamp")
+    check("CLAIM 582" in s.screen and "DESK/TAPE" in s.screen,"claim stays visible with the circuit")
+    F.until(s,13155.0)
+    check("Kit" in s.objective,"dry copy reminder in a lull")
+    F.acts(s,["patch:5:6","patch:6:5"])
+    check("stay on duty" in s.objective,"new patch reveals the cost immediately")
+    F.until(s,13186.0)
+    check("Kit" in s.objective,"reminder after the second patch")
+    restored()
+    F.until(s,13400.75)
+    F.acts(s,["patch:5:5","patch:6:6"])
+    F.until(s,13439.0)
+    check("Kit" in s.objective,"late claim invitation")
+    F.until(s,13440.0)
+    check("county" in s.objective.to_lower() and "CLAIM 582" in s.screen,"final minute belongs to relief")
+    check(s.options("ticket").has("coat:kit"),"no deadline on the physical ticket")
+    restored()
+
 func _initialize() -> void:
     s = Campaign.new()
     original = s.dump()
+    invitation()
     for mask in range(1,16):
         s.restore(original)
         F.opening(s)
@@ -74,6 +112,8 @@ func _initialize() -> void:
             F.respond(s,"last",F.BEST.last)
             F.until(s,s._deadline("warning"))
             var ready:Dictionary = s.dump()
+            if mask==1:
+                handover()
             for dry in ["filed","kit","other"]:
                 s.restore(ready)
                 s.act("coat:"+dry)

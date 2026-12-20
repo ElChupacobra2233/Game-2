@@ -288,12 +288,17 @@ func _checkin_menu(via: String) -> Dictionary:
             menu["personal:"+prompt.id] = prompt.label
     return menu
 
+func _on_file(prompt: Dictionary) -> bool:
+    # File early enough for a player to make their own calls. Let the
+    # previous report settle before putting a reminder on the live display.
+    return time>=prompt.get("file_at",prompt.suggest[0]) and _can_ask(prompt)
+
 func _followups() -> Dictionary:
     # Standby can pass the whole of a suggested window. Keep its number
     # until the player actually reaches the person on their own equipment.
     var offered := []
     for prompt in _checkins.values():
-        if time>=prompt.suggest[0] and _can_ask(prompt):
+        if _on_file(prompt):
             offered.append(prompt)
     offered.sort_custom(func(a,b): return a.suggest[0]>b.suggest[0])
     var menu := {}
@@ -884,6 +889,8 @@ func _screen() -> String:
     var prompt := _quiet_contact()
     if "last" in state.active and state.read.has("last") and rows.size()<9:
         rows.append(Relief.wiring(self))
+        if rows.size()<9 and state.results.has("warning") and state.coat.stage in ["kept","sent"]:
+            rows.append("CLAIM 582   COAT OR DRAWER")
     elif not prompt.is_empty() and rows.size() < 9:
         rows.append("CHECK ON  %s  /  %s" % [prompt.bond.to_upper(), prompt.via])
     return "\n".join(rows)
@@ -922,7 +929,7 @@ func _crt_options() -> Dictionary:
     if ringing=="" and menu.has("advance"):
         var unasked := 0
         for prompt in _checkins.values():
-            if time>=prompt.suggest[0] and _can_ask(prompt):
+            if _on_file(prompt):
                 unasked += 1
         if unasked>0:
             menu["followups"] = "Mark a personal call • %d on file" % unasked

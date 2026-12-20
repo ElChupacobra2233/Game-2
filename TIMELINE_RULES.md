@@ -29,7 +29,7 @@ The first four minutes of real time cover sixteen minutes on the desk clock. Wit
 9. The Grange monitor follows Bus 7. A county rescue takes five minutes each way with forty-five seconds to board. The schoolchildren stay checked in on the east bank. The SPUR camera waits until the actual arrival of a crew or completion of a live connection. A valid order can revise the recording sooner. The camera waterline and the road display share the same flood state.
 10. The optional wet claim ticket is issued at the door reply, or the self-call deadline when nobody answers. Its OUT stamp is exactly 540 seconds later. The IN time and corner cuts belong to the original dry ticket. The wet copy cannot be created by cutting a ticket after the self call.
 11. The northern test lamps need the correct TOWER feed. Disconnecting it before observing and clearing the test resets the sequence. The western answer persists without power until the observed booth is dialed or the 02:00 emergency begins. The number enters the record only on inspection.
-12. Personal invitations become available on the CRT at the start of their suggestion windows. Standby preserves them. A new forecast clears the selected reminder. Only asking the question retires it and stores the answer in Messages.
+12. Personal invitations reach the CRT at `file_at` or at the start of the suggestion window. Standby preserves them. The desk can list a number quietly before it suggests making the call. A new forecast clears the selected reminder. Only asking the question retires it and stores the answer in Messages.
 13. Automatic decision checkpoints precede answering each red call. Loading a save restores its own contacts, orders, evidence, tape history and previous decisions. Campaign and standalone saves use separate slots.
 
 ## Verification
@@ -43,3 +43,5 @@ From the repository root run `godot --headless --path game --script res://tests/
 `campaign_claim.gd` tests all fifteen private marks and six dispositions through completed shifts. `campaign_ticket.gd` checks the paper controls, interrupted alignment, ordinary window and lamp actions, and the text alternative. With an active rendering display, pass `-- --frames=/absolute/path` to inspect all twelve views on a frozen station background.
 
 `campaign_lamp.gd` checks both tower supplies, both early bus outcomes, the interrupted circuit, the booth deadline, duplicate sounds, and accessible window captions.
+
+Run `godot --headless --path game --script ../tools/qa/optional_clock.gd -- --rehearsal` for an accelerated night without standby. The host visits both windows, compares the cassette tracks, makes fourteen personal calls, matches the door rhythm and ticket, and listens to two possible handovers. The test positions the camera for the west window. The player input suite checks walking and aiming separately.

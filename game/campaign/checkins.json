@@ -51,8 +51,9 @@
         "scene": "c2_check_cal_1"
       }
     ],
+    "file_at": 3025,
     "suggest": [
-      3025,
+      3135,
       3260
     ],
     "topic": "His daughter"
@@ -151,8 +152,9 @@
         "scene": "c4_check_bea_2"
       }
     ],
+    "file_at": 8110,
     "suggest": [
-      8110,
+      8220,
       8350
     ],
     "topic": "Her brother"
@@ -309,8 +311,9 @@
         "scene": "c5_check_tess_1"
       }
     ],
+    "file_at": 11500,
     "suggest": [
-      11500,
+      11590,
       11715
     ],
     "topic": "The exchange"
@@ -340,8 +343,9 @@
         "scene": "c5_check_ira_2"
       }
     ],
+    "file_at": 11850,
     "suggest": [
-      11850,
+      11985,
       12145
     ],
     "topic": "Walking to work"
@@ -386,8 +390,9 @@
         "scene": "c3_check_counter_1"
       }
     ],
+    "file_at": 6320,
     "suggest": [
-      6320,
+      6410,
       6530
     ],
     "crt_only": true,

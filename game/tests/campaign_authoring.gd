@@ -142,6 +142,8 @@ func _schema() -> void:
         verify(prompt.variants.back().when.is_empty(),"personal default "+prompt.id)
         var first: float = Campaign.TRANSITIONS[1] if prompt.after=="opening" else s._deadline(prompt.after)
         verify(prompt.suggest[0]>=first and prompt.suggest[1]-prompt.suggest[0]>=60,"contact window "+prompt.id)
+        if prompt.has("file_at"):
+            verify(first<=prompt.file_at and prompt.file_at<prompt.suggest[0],"file before reminder "+prompt.id)
         for incident in s.book.values():
             verify(incident.at<prompt.suggest[0] or incident.at>=prompt.suggest[1],"avoid a ringing forecast during "+prompt.id)
         _terms(prompt.needs,prompt.id,earlier,flags,[])

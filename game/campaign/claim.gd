@@ -1,6 +1,7 @@
 extends RefCounted
 ## Claim number 582. Only the desk half ever gets the player's corner cuts.
 ## The return is dated by the same offset as a recording. No case requires it.
+const EntryContact = preload("res://incidents/entry_contact.gd")
 const INITIAL := {
     "stage":"blank", "cuts":0, "issued":-1.0, "returned":-1.0,
     "out":-1.0, "offset":[97,-74], "wet":"", "dry":""
@@ -39,9 +40,19 @@ static func deliver(s) -> void:
 
 static func hint(s) -> String:
     var c: Dictionary = s.state.coat
+    if "last" in s.state.active:
+        # The final cords can change who stays at work. Keep their cost
+        # visible after a patch and leave the last minute to the handover.
+        var last: float = s._deadline("warning")
+        if not s.state.choices.is_empty():
+            last = maxf(last,s.state.choices.back().time)
+        var quiet := int(s.time) - ceili(last)
+        if quiet<30 or quiet>=100 or s.time>=s.FINISH-60:
+            return ""
     match c.stage:
         "blank":
-            var first: bool = s.time >= 1980 and s.time < s.TRANSITIONS[1] and s._relay_safe()
+            # Make room for Fitch's plate test. The ticket stays on the peg.
+            var first: bool = s.time >= 1980 and s.time < EntryContact.INVITE and s._relay_safe()
             var later: bool = 3585<=s.time and s.time<3710 and "release" in s.state.active and s._solved("release")
             if first or later:
                 return "Optional • Kit left a claim ticket on his coat in the hall."

@@ -548,6 +548,15 @@ func _suggestions() -> void:
                 last = id
         s.restore(snapshots[last])
         F.respond(s,last,F.BEST[last])
+        if q.has("file_at"):
+            F.until(s,q.file_at)
+            if s.ringing=="beige":
+                verify("followups" not in s.options("crt"),"incoming message takes precedence")
+                F.receive(s)
+            verify(q.via not in s.screen,"let the field report settle "+q.id)
+            s.act("followups")
+            verify("follow:"+q.id in s.options("crt"),"available before reminder "+q.id)
+            s.act("mail_back")
         F.until(s,q.suggest[0])
         if q.id == "c3_check_dub":
             s.act("dub:matched")
