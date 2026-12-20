@@ -11,10 +11,42 @@ func _wait_for(at:float)->bool:
 	return check(r.data.time>=at,"Witnessed %s at %.3f, time %.3f and hold %.3f"%[r.data.film,at,r.data.time,game.director.memory.hold])
 
 var line:="red"
+var pencil:="--pencil" in OS.get_cmdline_user_args()
+const CIDER:=Vector2(.537,.50)
+
+func _trace()->bool:
+	var survey=game.papers.survey
+	var point:Vector3=survey.to_global(survey.point(CIDER))
+	await glance(point-game.player.camera.global_position)
+	if not check(game.player.target=="atlas","Reach the county survey"): return false
+	await use()
+	await frames(23)
+	if not check(game.modal=="atlas","Open the folded paper"): return false
+	if pad:
+		var view=game.field_view
+		for i in 260:
+			var delta:Vector2=CIDER-view.cursor
+			if delta.length()<.002: break
+			var steer:=Vector2(delta.x,delta.y/1.5)*45.
+			if steer.length()<.51: steer=steer.normalized()*.51
+			axis(JOY_AXIS_LEFT_X,clampf(steer.x,-1.,1.))
+			axis(JOY_AXIS_LEFT_Y,clampf(steer.y,-1.,1.))
+			await frames(1)
+		axis(JOY_AXIS_LEFT_X,.0)
+		axis(JOY_AXIS_LEFT_Y,.0)
+		await frames(2)
+		await use()
+	else:
+		await click(game.field_view.project(CIDER))
+	await frames(43)
+	await dismiss()
+	await frames(27)
+	return check(game.modal=="" and survey.marks.size()==1 and survey.marks[0].distance_to(CIDER)<.012 and game.shift.state.pin=="Cider","One real pencil circle")
 
 func _room_only()->void:
 	var phone=game.desk._phones[line]
 	var room=game.video.instruments
+	check(not room.tracing and game.papers.clipboard.stick.layers==1 and (not room.pen or not room.pen.visible),"Pencil returned to the pad")
 	check(not room.active,"Transmission released the instrument")
 	check(phone.handset.layers==1 and phone.hook.layers==1 and phone.cord.layers==1,"Desk remains on its ordinary layer")
 	check(phone.lead.shade.layers==1 and (not room.lead or not room.lead.shade.visible),"The real lead retains its own contact shadow")
@@ -35,7 +67,9 @@ func exercise_scene()->void:
 	await dismiss()
 	await frames(50)
 	if not check(game.items.receiver=="","Replaced the receiver"): return
-	if "--ivory" in OS.get_cmdline_user_args():
+	if pencil:
+		if not await _trace(): return
+	elif "--ivory" in OS.get_cmdline_user_args():
 		line="beige"
 		if not await dial("2174"): return
 		await frames(25)
@@ -58,7 +92,7 @@ func exercise_scene()->void:
 	await use()
 	if not check(game.modal in ["watch","feeds"],"Watch from the aisle"): return
 	if not await _wait_for(.56): return
-	check(routine.data.film==("left" if line=="beige" else "right"),"Same gesture and same hand")
+	check(routine.data.film==("write" if pencil else ("left" if line=="beige" else "right")),"Same gesture and same hand")
 	var original:Transform3D=cam.global_transform
 	var lens:float=cam.fov
 	var world=game.video
@@ -66,28 +100,40 @@ func exercise_scene()->void:
 	var seat:Transform3D=phone.handset.global_transform
 	if not await _wait_for(1.92): return
 	var rig=world.instruments
-	if not check(rig.active and rig.picked==line and rig.phone.visible and rig.lead.visible and rig.hook.visible,"Phone lifts only on the tube"): return
-	check(rig.lead.shade.is_inside_tree() and rig.lead.shade.layers==Cart.GHOST and phone.lead.shade.layers==Cart.CHAIR,"Only the lifted winding casts a shadow in the transmission")
-	check(rig.phone.layers==Cart.GHOST and rig.hook.layers==Cart.GHOST and rig.lead.layers==Cart.GHOST,"All transmission pieces isolated")
-	check(phone.handset.layers==Cart.CHAIR and phone.cord.layers==Cart.CHAIR and phone.hook.layers==Cart.CHAIR,"Receiver on its real cradle absent only from the feed")
-	check(phone.handset.global_transform.is_equal_approx(seat),"Real handset undisturbed")
-	check(rig.phone.global_position.distance_to(world.actor.head.global_position)<.24,"The set follows the speaker's head")
-	check(rig.hook.global_position.y-phone.hook.global_position.y>.008,"Springs uncompressed")
+	if pencil:
+		var survey=game.papers.survey
+		if not check(rig.tracing and not rig.active and rig.pen.visible,"Pencil picked up on CAM 03"): return
+		check(game.papers.clipboard.stick.layers==Cart.CHAIR and rig.pen.layers==Cart.GHOST,"No duplicate pencil")
+		var near:float=rig.pen.global_position.distance_to(survey.to_global(survey.point(survey.marks[0])))
+		check(near>.022 and near<.049,"Same mark and same diameter")
+		check(phone.handset.layers==1 and phone.handset.global_transform.is_equal_approx(seat),"The phone stays on the desk")
+	else:
+		if not check(rig.active and rig.picked==line and rig.phone.visible and rig.lead.visible and rig.hook.visible,"Phone lifts only on the tube"): return
+		check(rig.lead.shade.is_inside_tree() and rig.lead.shade.layers==Cart.GHOST and phone.lead.shade.layers==Cart.CHAIR,"Only the lifted winding casts a shadow in the transmission")
+		check(rig.phone.layers==Cart.GHOST and rig.hook.layers==Cart.GHOST and rig.lead.layers==Cart.GHOST,"All transmission pieces isolated")
+		check(phone.handset.layers==Cart.CHAIR and phone.cord.layers==Cart.CHAIR and phone.hook.layers==Cart.CHAIR,"Receiver on its real cradle absent only from the feed")
+		check(phone.handset.global_transform.is_equal_approx(seat),"Real handset undisturbed")
+		check(rig.phone.global_position.distance_to(world.actor.head.global_position)<.24,"The set follows the speaker's head")
+		check(rig.hook.global_position.y-phone.hook.global_position.y>.008,"Springs uncompressed")
 	check(game.items.receiver=="" and game.shift.state.contact=="","No fictitious call entered on live line")
 	check(not world.coat or not world.coat.visible,"No early coat")
 	await capture("memory")
 	await quicksave()
 	var saved:Dictionary=game.record.read(save_prefix+"manual")
 	var recalled:float=saved.director.habits.time
-	if not await _wait_for(3.7): return
+	if not await _wait_for(3.7+routine.data.pause): return
 	_room_only()
 	await load_manual()
 	await frames(3)
 	routine=game.director.routine
 	check(routine.data.time>=recalled and routine.data.time<recalled+.34,"Restore inside the movement without restarting it")
-	check(rig.active and phone.handset.layers==Cart.CHAIR,"Restore the active line only on the return")
+	if pencil:
+		check(rig.tracing and not rig.active and game.papers.clipboard.stick.layers==Cart.CHAIR,"Restore the tool during its movement")
+		check(game.items.markers.size()==1 and game.shift.state.pin=="Cider","The dispatcher left no extra mark")
+	else:
+		check(rig.active and phone.handset.layers==Cart.CHAIR,"Restore the active line only on the return")
 	if not await _wait_for(4.13+routine.data.pause): return
-	check(not rig.active,"Phone hung up before the turn")
+	check(not rig.active and not rig.tracing,"Equipment returned before the turn")
 	check(not world.coat or not world.coat.visible,"Nothing visible at the start of the turn")
 	if not await _wait_for(5.83+routine.data.pause): return
 	check(world.coat and world.coat.visible,"One listener")

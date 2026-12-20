@@ -45,6 +45,7 @@ verify glass_voice --fixed-fps 60 -s ../tools/look/through.gd
 verify camera_memory --fixed-fps 60 -s ../tools/qa/player/double.gd
 verify camera_memory_pad --fixed-fps 60 -s ../tools/qa/player/double.gd -- --flat --pad --size=1280x800
 verify camera_ordinary --fixed-fps 60 -s ../tools/qa/player/double.gd -- --ivory
+verify camera_pencil --fixed-fps 60 -s ../tools/qa/player/double.gd -- --pencil --pad --size=1280x800
 verify camera_reach --fixed-fps 60 -s ../tools/qa/borrowed.gd
 verify playback --max-fps 30 -s ../tools/audio/test_playback.gd
 verify mixer_lag --max-fps 30 -s ../tools/audio/test_playback.gd -- --slow-output
@@ -98,6 +99,7 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify full_authoring -s res://tests/campaign_authoring.gd
   verify acoustic_stamp -s res://tests/campaign_afterimage.gd
   verify acoustic_return --fixed-fps 60 -s res://tests/campaign_afterimage_host.gd
+  verify pressure -s res://tests/campaign_pressure.gd
   verify full_fairness -s res://tests/campaign_fairness.gd
   verify last_departures -s res://tests/campaign_deadlines.gd
   verify claims -s res://tests/campaign_claim.gd
