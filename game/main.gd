@@ -136,7 +136,7 @@ func _ready() -> void:
 	_bind_shift()
 	for node in world.find_children("*","Light3D",true,false):
 		if node.shadow_enabled: shadows.append(node)
-	preload("res://world/cart_shadow.gd").new().bind(video,shadows,storm._panes)
+	preload("res://world/cart_shadow.gd").new().bind(video,shadows,storm._panes,desk,station)
 	director.sound.connect(sound.fx)
 	director.caption.connect(hud.message)
 	director.pair.filed.connect(_exception_logged)

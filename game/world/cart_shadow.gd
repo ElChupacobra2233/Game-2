@@ -10,8 +10,10 @@ var _bounds: AABB
 var _lights: Dictionary = {}
 var _panes: Array
 var _seen := -1
+var _movers: Array[MeshInstance3D] = []
+var _cached := false
 
-func bind(cart: Node3D, lights: Array, panes: Array) -> void:
+func bind(cart: Node3D, lights: Array, panes: Array, desk=null, station=null) -> void:
 	name = "CartShadows"
 	_cart = cart
 	_body = cart.cart
@@ -25,7 +27,21 @@ func bind(cart: Node3D, lights: Array, panes: Array) -> void:
 	for lamp in lights:
 		if lamp is SpotLight3D and (lamp.shadow_caster_mask & BODY)!=0:
 			_lights[lamp] = lamp.shadow_caster_mask
+	# Every shadow source must pass the bounds test. Leave the original
+	# casters alone if a scene adds an unsupported light type.
+	if desk and station and _lights.size()==lights.size():
+		_track(desk._vu)
+		_track(desk._fan)
+		for hand in station._clock_hands: _track(hand)
+		for hand in station.timeclock._hands: _track(hand)
 	cart.add_child(self)
+
+func _track(root: Node3D) -> void:
+	var parts := root.find_children("*","MeshInstance3D",true,false)
+	if root is MeshInstance3D: parts.append(root)
+	for part: MeshInstance3D in parts:
+		if part.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			_movers.append(part)
 
 func _ready() -> void:
 	if DisplayServer.get_name()!="headless":
@@ -34,6 +50,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if RenderingServer.frame_pre_draw.is_connected(_draw):
 		RenderingServer.frame_pre_draw.disconnect(_draw)
+	_cache(false)
 	for lamp in _lights:
 		if is_instance_valid(lamp):
 			lamp.shadow_caster_mask = _lights[lamp]
@@ -47,6 +64,51 @@ static func clipped(planes: Array[Plane], box: AABB, light: Vector3) -> bool:
 			return true
 	return false
 
+## The light can only reach a finite distance down a shadow ray.
+## For a caster at C, all affected points have the form L+t(C-L)
+## with t between 1 and range/distance. A plane that excludes both
+## endpoints excludes the entire shadow, including at a window close-up.
+static func outside(planes: Array[Plane], box: AABB, lamp: SpotLight3D) -> bool:
+	var light := lamp.global_position
+	var nearest := light.distance_to(light.clamp(box.position,box.end))
+	var reach := lamp.spot_range+MARGIN
+	if nearest>reach: return true
+	if nearest<.015: return false
+	var centre := box.get_center()
+	var half := box.size*.5
+	var extension := reach/nearest
+	for plane in planes:
+		var front := plane.distance_to(centre)-plane.normal.abs().dot(half)
+		if front>MARGIN:
+			var origin := plane.distance_to(light)
+			if origin+extension*(front-origin)>MARGIN: return true
+	# A clock hand can be in the camera frustum but beyond the edge
+	# of the light cone. Separate the whole bounding sphere from it.
+	var offset := centre-light
+	var axial := offset.dot(-lamp.global_basis.z.normalized())
+	var radial := sqrt(maxf(.0,offset.length_squared()-axial*axial))
+	var angle := deg_to_rad(lamp.spot_angle)
+	return angle<PI*.5 and radial*cos(angle)-axial*sin(angle)>half.length()+MARGIN
+
+func _clear(planes: Array[Plane], lamps: Array[SpotLight3D]) -> bool:
+	if planes.is_empty() or lamps.is_empty() or _movers.is_empty():
+		return false
+	for part in _movers:
+		var box := part.global_transform*part.get_aabb()
+		for lamp in lamps:
+			if not outside(planes,box,lamp): return false
+	return true
+
+func _cache(on: bool) -> void:
+	if on==_cached: return
+	_cached = on
+	# Moving even a single shadow caster invalidates both full spot
+	# maps. Keep every animation live and restore all casters together
+	# as soon as any one of them could contribute to a frame.
+	for part in _movers:
+		if is_instance_valid(part):
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
 func _draw() -> void:
 	# A draw may also update the physical monitor or a reflected pane.
 	# Preserve the whole shadow map on every secondary capture.
@@ -59,6 +121,7 @@ func _draw() -> void:
 
 func update(cam: Camera3D, secondary: bool) -> void:
 	var planes: Array[Plane] = []
+	var active: Array[SpotLight3D] = []
 	if cam and not secondary:
 		planes = cam.get_frustum()
 	# The button moves 3.4 mm. The plane margin also allows for
@@ -71,8 +134,11 @@ func update(cam: Camera3D, secondary: bool) -> void:
 			# relative to the other fixtures when a circuit opens.
 			if lamp.light_energy==.0:
 				mask = 0
-			elif box.grow(lamp.spot_range).has_point(lamp.global_position) and \
-					clipped(planes,box,lamp.global_position):
-				mask &= ~BODY
+			else:
+				active.append(lamp)
+				if box.grow(lamp.spot_range).has_point(lamp.global_position) and \
+						clipped(planes,box,lamp.global_position):
+					mask &= ~BODY
 		if lamp.shadow_caster_mask!=mask:
 			lamp.shadow_caster_mask = mask
+	_cache(_clear(planes,active))

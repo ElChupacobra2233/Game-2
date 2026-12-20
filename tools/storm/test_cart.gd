@@ -10,6 +10,7 @@ var key: SpotLight3D
 var task: SpotLight3D
 var cases := 0
 var culled := 0
+var quiet := 0
 var failures := 0
 var output := ""
 
@@ -53,7 +54,9 @@ func _run() -> void:
 	await physics_frame
 	_geometry()
 	if render: _images()
+	_turns(render)
 	print("Cart shadows / ",cases," poses / ",culled," culls / ",failures," failures")
+	print("Hidden moving casters / ",quiet," poses")
 	for slot in ["auto","manual","checkpoint","settings","casebook"]:
 		game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
@@ -100,6 +103,7 @@ func _geometry() -> void:
 		guard.update(lens,false)
 		_check((key.shadow_caster_mask&BODY)!=0,"Monitor inspection lost its shadow")
 	_check(culled>0 and cases>culled,"Expected a mix of visible and culled cart shadows")
+	_check(guard._movers.size()>=7 and quiet>0 and quiet<cases,"Missing idle shadow coverage")
 	game.player.torch.visible = false
 	probe.free()
 	game.player.reset()
@@ -124,6 +128,9 @@ func _geometry() -> void:
 func _sample(lens: Camera3D, box: AABB) -> void:
 	guard.update(lens,false)
 	cases += 1
+	if guard._cached:
+		quiet += 1
+		if quiet%11==1: _rays(lens)
 	if (key.shadow_caster_mask&BODY)==0: culled += 1
 	for lamp in game.shadows:
 		if not lamp.shadow_enabled or not lamp.is_visible_in_tree() or lamp.light_energy==.0: continue
@@ -135,10 +142,28 @@ func _sample(lens: Camera3D, box: AABB) -> void:
 					_check(false,"A discarded shadow ray entered the image at "+str(point))
 					return
 
+func _rays(lens: Camera3D) -> void:
+	for part: MeshInstance3D in guard._movers:
+		_check(part.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"Active offscreen caster")
+		var box := part.global_transform*part.get_aabb()
+		for lamp: SpotLight3D in game.shadows:
+			if not lamp.shadow_enabled or not lamp.is_visible_in_tree() or lamp.light_energy==.0: continue
+			var limit := cos(deg_to_rad(lamp.spot_angle))
+			for i in 9:
+				var end := box.get_endpoint(i) if i<8 else box.get_center()
+				var dir := end-lamp.global_position
+				if dir.normalized().dot(-lamp.global_basis.z)<limit: continue
+				for t: float in [1.,1.13,1.5,2.,5.]:
+					if t*dir.length()>lamp.spot_range: break
+					var target := lamp.global_position+t*dir
+					if lens.is_position_in_frustum(target):
+						_check(false,"A moving shadow entered the image at "+str(target))
+						return
+
 func _image() -> Image:
 	# These pairs share one idle tick. Flush each changed transform,
 	# including off-axis glass lenses, before forcing the draw.
-	cam.force_update_transform()
+	root.get_camera_3d().force_update_transform()
 	for pane in game.storm._panes:
 		pane.lens.force_update_transform()
 	game.video.camera.force_update_transform()
@@ -148,6 +173,7 @@ func _image() -> Image:
 func _control() -> void:
 	if RenderingServer.frame_pre_draw.is_connected(guard._draw):
 		RenderingServer.frame_pre_draw.disconnect(guard._draw)
+	guard._cache(false)
 	for lamp in guard._lights:
 		lamp.shadow_caster_mask = guard._lights[lamp]
 
@@ -165,7 +191,7 @@ func _compare(label: String, base: Image, actual: Image) -> void:
 	_check(base.get_data()==actual.get_data(),label+" pixels changed")
 	_check(base.save_png(output.path_join(label+"-control.png"))==OK,"Could not save control")
 	_check(actual.save_png(output.path_join(label+"-result.png"))==OK,"Could not save result")
-	print("Pair ",label," / ",actual.get_size()," eye ",cam.global_position)
+	print("Pair ",label," / ",actual.get_size()," eye ",root.get_camera_3d().global_position)
 
 func _secondary(label: String, side := -1) -> void:
 	var target = game.video if side<0 else game.storm._panes[side]
@@ -184,6 +210,7 @@ func _secondary(label: String, side := -1) -> void:
 		_check(target.captures==before+1,label+" did not request a fresh return")
 		_image()
 		_check((key.shadow_caster_mask&BODY)!=0,label+" skipped the trolley")
+		_check(not guard._cached,label+" skipped animated casters")
 		var pic: Image = target.view.get_texture().get_image()
 		if i==0: control = pic
 		else: _compare(label,control,pic)
@@ -211,7 +238,10 @@ func _images() -> void:
 		_image()
 		_check((key.shadow_caster_mask&BODY)!=0,"Changing reflection skipped the trolley")
 		_pair("rise-%03d"%roundi(fraction*100.))
+	game.prefs.hq_glass = true
+	game._sync()
 	_secondary("standing-glass",0)
+	_check(game.storm._panes[0].view.size.y==192,"Detailed pane did not capture")
 	cam.look_at(Vector3(-3.7,1.69,.24))
 	_secondary("west-glass",1)
 	game.video.inspect(cam)
@@ -239,3 +269,67 @@ func _images() -> void:
 		game.storm._refresh_windows(1.)
 		_image()
 		_pair(phase)
+
+func _first(label: String, render: bool) -> void:
+	game.hud.visible = false
+	game._sync()
+	game.station._illumination(1.)
+	# The telephone and VHF each own a secondary inspection lens.
+	var lens := root.get_camera_3d()
+	lens.force_update_transform()
+	if not render:
+		guard.update(lens,false)
+		if guard._cached: _rays(lens)
+		return
+	game.storm._refresh_windows(.5)
+	# Read the first live frame before forcing a control. This catches
+	# stale atlas contents on instant turns or returning from a close-up.
+	var actual := _image()
+	_control()
+	var reference := _image()
+	_compare(label,reference,actual)
+	RenderingServer.frame_pre_draw.connect(guard._draw)
+	_image()
+
+func _turns(render: bool) -> void:
+	game.begin()
+	game.prefs.physical = true
+	game.prefs.reflections = false
+	game._apply()
+	game.player.reset()
+	game.player.rotation.y = PI
+	game.player.pitch = -.02
+	game.player.head.rotation.x = -.02
+	_first("back-hall",render)
+	_check(guard._cached,"Looking down the hall kept both desk shadow maps busy")
+	_check(game._save("manual"),"Could not save a view with hidden desk casters")
+	game.player.rotation.y = .0
+	_first("turn-back",render)
+	_check(not guard._cached,"Immediate turn failed to restore moving casters")
+	game._load_slot("manual")
+	_first("restore-hall",render)
+	_check(guard._cached,"Restored hall view lost the cache")
+	game.modal = "window"
+	game.window_pane = "north"
+	game._lens(true)
+	_first("north-close",render)
+	_check(game._save("manual"),"Could not save the window view")
+	game._close()
+	game.items.receiver = "beige"
+	game._open_dial("01")
+	_first("dial-close",render)
+	_check(root.get_camera_3d()!=cam,"Missing handset close-up")
+	game._load_slot("manual")
+	_check(game.modal=="window","Lost the saved inspection lens")
+	_first("restore-lens",render)
+	game._close()
+	game._restore_view({"modal":"radio"})
+	_first("radio-close",render)
+	_check(root.get_camera_3d()!=cam,"Missing radio close-up")
+	game._close()
+	guard.update(cam,false)
+	_check(guard._cached,"Closing the radio did not restore the hall view")
+	game.prefs.shadows = false
+	game._apply()
+	guard.update(cam,false)
+	_check(not guard._cached,"Shadow guard active with shadows disabled")
