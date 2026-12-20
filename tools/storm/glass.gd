@@ -3,6 +3,9 @@ extends SceneTree
 ## From game/ run godot --audio-driver Dummy --fixed-fps 24 --script ../tools/storm/glass.gd -- /output/path
 ## Add "off" to compare the fallback, "hold" for the scripted witness, or
 ## "bench" for alternating movement/turning and hidden-pane timings.
+## "frustum" compares frozen images pixel for pixel with and without indoor
+## culling. Use --disable-render-loop --resolution 640x360 for this check.
+## Add "msaa" after the output path to enable 2x sample smoothing.
 
 var camera := Camera3D.new()
 var region := WorldEnvironment.new()
@@ -23,6 +26,8 @@ func _run() -> void:
 	if DirAccess.make_dir_recursive_absolute(output) != OK:
 		quit(1)
 		return
+	if "msaa" in args:
+		root.msaa_3d = Viewport.MSAA_2X
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#20394f")
@@ -49,6 +54,10 @@ func _run() -> void:
 	camera.current = true
 	state.reflections = not "off" in args
 	_sync()
+	if "frustum" in args:
+		await _frustum()
+		quit(failed)
+		return
 	if "bench" in args:
 		await _benchmark()
 		quit(failed)
@@ -206,3 +215,53 @@ func _benchmark() -> void:
 				trimmed += samples[j]
 			output_stats.append(snappedf(trimmed/(samples.size()-6),.01))
 		print(mode, "   ms/frame (trimmed average)   off ",output_stats[0],"   on ",output_stats[1])
+
+func _frustum() -> void:
+	# Compare the same frame twice with no TIME advancement. In the room a
+	# fully occluded exterior must not contribute even one pixel to the image.
+	state.reflections = false
+	_sync()
+	weather.set_process(false)
+	for i in range(3):
+		RenderingServer.force_draw(false,.0)
+	var eye := Vector3(.0,1.51,1.24)
+	var poses := [
+		["north",eye,Vector3(.0,1.44,-1.7),63.,true],
+		["both",Vector3(-1.21,1.49,1.133),Vector3(-3.66,1.46,-1.76),63.,true],
+		["west",Vector3(-3.56,1.59,1.),Vector3(-13.,1.,1.),54.,true],
+		["rear",eye,Vector3(.71,1.49,7.8),63.,false],
+		["east",Vector3(2.16,1.53,.61),Vector3(3.7,1.67,.68),58.,false],
+		["desk",eye,Vector3(.0,.69,.60),41.,false],
+		["records",Vector3(2.66,1.49,2.62),Vector3(2.44,1.06,3.81),62.,false],
+		["hall",Vector3(.0,1.53,5.46),Vector3(.0,1.21,.62),49.,true],
+		["lot",Vector3(3.52,2.5,-2.08),Vector3(-.36,.55,-9.2),65.,true],
+		["yard",Vector3(.81,2.46,8.44),Vector3(-.51,.61,14.1),65.,true],
+	]
+	for pose in poses:
+		camera.position = pose[1]
+		camera.look_at(pose[2])
+		camera.fov = pose[3]
+		await process_frame
+		weather._frame(camera)
+		var visible: bool = weather._scenery.visible
+		if visible!=pose[4]:
+			push_error("Unexpected exterior visibility for %s" % pose[0])
+			failed = 1
+		weather._scenery.visible = true
+		RenderingServer.force_draw(false,.0)
+		RenderingServer.force_draw(false,.0)
+		var before := root.get_texture().get_image()
+		var draws := root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+		var triangles := root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
+		weather._scenery.visible = visible
+		RenderingServer.force_draw(false,.0)
+		var after := root.get_texture().get_image()
+		var spared := draws-root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+		var fewer := triangles-root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
+		var same := before.get_data()==after.get_data()
+		if not same:
+			before.save_png(output.path_join(pose[0]+"_before.png"))
+			after.save_png(output.path_join(pose[0]+"_after.png"))
+			push_error("Frame mismatch in "+pose[0])
+			failed = 1
+		print("Storm ",pose[0]," / saved draws ",spared," / saved triangles ",fewer," / identical ",same)

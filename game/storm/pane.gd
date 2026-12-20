@@ -14,6 +14,7 @@ var eye := Vector3.INF
 var _timer := .0
 var _dirty := true
 var active := false
+var in_frame := false
 var captures := 0
 var _last_light := -1.
 
@@ -78,7 +79,7 @@ func tick(cam: Camera3D, delta: float, mirrors: bool, room_light: float, busy: b
 		_dirty = true
 		return false
 	_timer += delta
-	if busy or not _seen(cam):
+	if busy or not in_frame:
 		return false
 	var p := cam.global_position
 	var movement := eye.distance_squared_to(p)

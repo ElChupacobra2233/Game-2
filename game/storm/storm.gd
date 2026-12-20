@@ -31,6 +31,7 @@ var _coats: Array[ShaderMaterial] = []
 var _reflection := ShaderMaterial.new()
 var _yard := preload("res://storm/yard.gd").new()
 var _atmosphere := preload("res://storm/atmosphere.gd").new()
+var _scenery := Node3D.new()
 var _flood: MeshInstance3D
 var _spill: MeshInstance3D
 var _drift: ShaderMaterial
@@ -68,6 +69,8 @@ var _watched := 0.
 var _watching := true
 
 func _ready() -> void:
+	_scenery.name = "Bellwether exterior"
+	add_child(_scenery)
 	_rng.seed = 199711
 	_static_mat.vertex_color_use_as_albedo = true
 	_static_mat.vertex_color_is_srgb = true
@@ -113,7 +116,7 @@ func _add(mesh: Mesh, label: String, material: Material=null,
 	obj.position = pos
 	obj.layers = 2
 	obj.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(obj)
+	_scenery.add_child(obj)
 	return obj
 
 func _mirror(mesh: Mesh) -> void:
@@ -374,7 +377,7 @@ func _vehicle() -> void:
 	var van := preload("res://storm/rescue.glb").instantiate()
 	van.name = "County radio service"
 	van.transform = Transform3D(Basis(Vector3.UP,-.973),Vector3(4.38, ASPHALT, -8.28))
-	add_child(van)
+	_scenery.add_child(van)
 	var truck: MeshInstance3D = van.get_node("RadioTruck")
 	truck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	truck.layers = 2
@@ -589,10 +592,26 @@ func strike(reveal := false) -> void:
 		_reveal_armed = false
 		witnessed.emit()
 
-func _process(delta: float) -> void:
-	_age += delta
+func _frame(cam: Camera3D) -> void:
+	# Restrict this visibility test to the dispatch room. The hall and the
+	# cameras beyond either wall can see the scene from outside the panes.
+	# Lights stay on the parent so a flash still reaches the wall behind you.
+	if not cam:
+		_scenery.visible = true
+		return
+	var p := cam.global_position
+	var inside := p.x > -3.61 and p.x < 3.66 and p.z > -1.61 and p.z < 4. and p.y > .0 and p.y < 2.85
+	var show := not inside
+	for pane in _panes:
+		pane.in_frame = (inside or (_update_glass and _reflections)) and pane._seen(cam)
+		show = show or pane.in_frame
+	if _scenery.visible != show:
+		_scenery.visible = show
+
+func _refresh_windows(delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	_frame(camera)
 	if _update_glass or not _reflections:
-		var camera := get_viewport().get_camera_3d()
 		var lighting := _reflected_lights+2.*_electricity+(4. if _room_lamp else .0)
 		# At most one mirror update per frame, even when facing the corner.
 		var first := _next_pane
@@ -600,6 +619,11 @@ func _process(delta: float) -> void:
 		if changed:
 			_next_pane = 1-first
 		_panes[1-first].tick(camera,delta,_reflections,lighting,changed)
+
+func _process(delta: float) -> void:
+	_age += delta
+	if _panes[0].view:
+		_refresh_windows(delta)
 	_yard.tick(delta)
 	_beacon.set_shader_parameter("strength",smoothstep(.55,.97,sin(_age*2.3)) * 1.77)
 	if _quiet:

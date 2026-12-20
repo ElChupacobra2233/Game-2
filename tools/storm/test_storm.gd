@@ -108,6 +108,7 @@ func _test() -> void:
 	weather._process(.1)
 	_check(not weather._atmosphere._fork[0].visible, "Reduced flash failed to suppress lightning channel.")
 	_check_stage(weather,level0)
+	_check_views(weather,cam)
 	print("Storm regression: ", failed, " failure(s).")
 	quit(failed)
 
@@ -138,3 +139,29 @@ func _check_stage(weather: Node3D, start: float) -> void:
 	shift._instruments()
 	weather.sync({"time":shift.time,"context":shift.state})
 	_check(weather._water_level==crest, "Restoring at the crest did not reflood the landing.")
+
+func _check_views(weather: Node3D, cam: Camera3D) -> void:
+	weather.sync({"time":.0,"watching":true})
+	# Check the centre and all four corners of each pane from eye locations
+	# in both halves of the room, including narrow and oblique angles.
+	for x in [-3.38,.0,3.29]:
+		for y in [.98,1.57,2.13]:
+			for z in [-1.29,1.24,3.46]:
+				cam.position = Vector3(x,y,z)
+				cam.fov = 17. if z<.0 else 72.
+				for pane in weather._panes:
+					for uv in [Vector2.ZERO,Vector2(-1.,-1.),Vector2(-1.,1.),Vector2(1.,-1.),Vector2(1.,1.)]:
+						var target: Vector3 = pane.center+pane.side*(pane.width*.498*uv.x)+Vector3.UP*(.747*uv.y)
+						cam.look_at(target)
+						weather._frame(cam)
+						_check(pane.in_frame and weather._scenery.visible,"Exterior clipped at "+str(cam.position))
+	cam.position = Vector3(.0,1.51,1.24)
+	cam.fov = 63.
+	cam.look_at(Vector3(.71,1.49,7.8))
+	weather._frame(cam)
+	_check(not weather._scenery.visible, "Closed interior unnecessarily rendered the entire exterior.")
+	_check(weather._lightning.is_visible_in_tree(), "Turning around disabled lightning on the walls.")
+	cam.position = Vector3(.81,2.46,8.44)
+	cam.look_at(Vector3(-.51,.61,14.1))
+	weather._frame(cam)
+	_check(weather._scenery.visible, "Service camera did not restore its exterior.")
