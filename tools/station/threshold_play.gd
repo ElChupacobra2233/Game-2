@@ -30,10 +30,12 @@ func pickup()->bool:
 	game.dialogue.clear()
 	await frames(7)
 	if not check(game.shift.ringing=="red" and contact()==Vector4.ZERO,"Quiet glass before the red call"): return false
+	check(not game.station._footprints.visible,"No tracks appear during the incoming ring")
 	if not await interact("red"): return false
 	if not check(game.items.receiver=="red" and game.shift.state.read.has("self"),"Answer the dispatcher's warning"): return false
 	await frames(22)
 	if not check(game.dialogue.current.get("id","")=="self_0","Whisper receiver active"): return false
+	check(not game.station._footprints.visible,"Whisper does not install tracks while the line is open")
 	if not pad:
 		for i in 800:
 			if heard>=.0: break
@@ -60,6 +62,7 @@ func stance()->bool:
 	var target:Transform3D=cam.global_transform
 	await frames(42)
 	if not check(game.shift.state.seen.has("knocked") and contact().y>.99,"A sustained hand at the glass"): return false
+	check(game.station._footprints.visible and game.director.memory.get("tracks",false),"Unseen tracks are established on the approach")
 	if not check(cam.is_position_in_frustum(HAND) and cam.is_position_in_frustum(GLASS),"A regular camera can see both contact points"): return false
 	if not check(target.origin.distance_to(cam.global_position)<.011 and target.basis.z.dot(cam.global_basis.z)>.9998,"The pressure never turns the head"): return false
 	await capture("threshold")

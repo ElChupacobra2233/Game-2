@@ -34,6 +34,7 @@ var _lens := ShaderMaterial.new()
 var _return_light: OmniLight3D
 var _task_lamp := true
 var _footprints: Node3D
+var _track_bounds: AABB
 var _water_marks := ShaderMaterial.new()
 var _chair: Node3D
 var _visitor_has_turned := false
@@ -158,7 +159,6 @@ func sync(state: Dictionary) -> void:
 	equipment.sync(state)
 	operator_chair.sync(state,restored or not _initialized)
 	entry_contact.sync(state.get("reduced_flashes",false),restored or state.get("title",false),_line)
-	_footprints.visible = _fear >= 2
 	if _water_marks.get_shader_parameter("on_mains") != _line:
 		_water_marks.set_shader_parameter("on_mains",_line)
 	replacement.visible = state.get("double",false)
@@ -167,6 +167,7 @@ func sync(state: Dictionary) -> void:
 		else: replacement.pose(state.get("double_time",0.))
 	_update_pins(state.get("markers",[]))
 	var camera := get_viewport().get_camera_3d()
+	_sync_tracks(state,camera,restored)
 	_sync_stencil(state,camera)
 	_sync_visitor(state,camera,restored)
 	_bolt.rotation.z = state.get("bolt_turn",0.)
@@ -1140,6 +1141,44 @@ func _seat() -> void:
 		_b(_chair,Vector3(.264*i,.248,.012),Vector3(.072,.044,.327),"seal")
 		_b(_chair,Vector3(.264*i,-.013,0),Vector3(.136,.026,.1),"steel")
 
+func _sync_tracks(state: Dictionary,camera: Camera3D,restored: bool) -> void:
+	if state.get("title",false):
+		_footprints.visible=false
+		return
+	# Staged art and epilogue shots choose their own moment on the shift
+	# timeline. They never spend the live, offscreen transition.
+	if not state.has("background_clear") or not state.has("director_memory") or state.has("bolt_turn"):
+		_footprints.visible=_fear>=2 or state.get("director_memory",{}).get("tracks",false)
+		return
+	var memory: Dictionary=state.director_memory
+	if not memory.get("tracks") is bool:
+		# Before this latch existed, every save from level two on already
+		# showed the tracks. Director.restore normalizes both these fields.
+		memory.tracks=restored and _fear>=2 and memory.has("entry") and memory.has("pair")
+	_footprints.visible=memory.tracks
+	if _footprints.visible or restored or _fear<2 or not camera or not state.get("watching",false):
+		return
+	if _fear<4 and not state.background_clear:
+		return
+	# At the warning the normal background window has closed. A quiet
+	# look away after hanging up can still leave the trail at the door.
+	if state.get("receiver","")!="" or state.get("ringing","")!="" or state.get("ending_id","")!="":
+		return
+	if state.get("radio_playing",false) or state.get("tape_playing",false) or state.get("reserve_window",false):
+		return
+	# The storm can stay muted until after the knock. In the narrow gap
+	# following a genuine hangup, the line is already clear and still.
+	if state.get("silent",false):
+		if _fear<4 or state.get("context",{}).get("knock_eta",-1.)<0.:
+			return
+	# The toes can be visible at the edge of a wide lens even when the
+	# centre is behind the player. Exclude the complete padded mesh.
+	for plane in camera.get_frustum():
+		if plane.distance_to(_track_bounds.get_center())>plane.normal.abs().dot(_track_bounds.size*.5):
+			memory.tracks=true
+			_footprints.visible=true
+			return
+
 func _trail() -> void:
 	# One sheet in a single draw. The broken outer tread is always on
 	# the same foot. Alternate pressure patches within each pair.
@@ -1161,6 +1200,7 @@ func _trail() -> void:
 	var trail := MeshInstance3D.new()
 	_footprints.add_child(trail)
 	trail.mesh=marks.commit()
+	_track_bounds=trail.global_transform*trail.get_aabb().grow(.062)
 	trail.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_water_marks.shader=preload("res://world/boot.gdshader")
 	_water_marks.set_shader_parameter("treads",preload("res://world/finishes/boot.png"))
