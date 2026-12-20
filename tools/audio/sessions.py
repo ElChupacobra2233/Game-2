@@ -60,6 +60,9 @@ def context():
         "c2_idle_1557": ("Radio check", "Patrol is available."),
         "c2_idle_1543": ("Radio check", "Fire Two is available."),
         "c2_idle_1543_loss": ("Radio check", "Tess is gone. Relay calls for Fire Two."),
+        "c4_ident_voices": ("Two calls at the Grange", "The dispatcher asks to compare both girls before connecting the recorder."),
+        "c6_end_unattended": ("Six names recovered", "The dispatcher made preparations but left the last call unanswered."),
+        "c6_readback": ("Six names recovered", "You choose to read a name back to Ruth."),
         "c4_live_grange": ("While Maris listens to Wren", "The dispatcher dials 5036 with the Grange recording on tape."),
         "c4_wait_register": ("While Maris listens to Wren", "The dispatcher asks how to certify the register without ending the recording."),
         "c6_live_hold": ("While the siren is on the relief line", "The dispatcher dials 5036 before the warning ends."),
@@ -81,12 +84,14 @@ def context():
                 scenes[case[label]] = (case["goal"], moment)
         for number, scene in case.get("calls", {}).items():
             scenes[scene] = (case["goal"], "The dispatcher dials " + number)
-        confirmed = {}
+        requests, confirmed = {}, {}
         for choice in case.get("choices", []):
             if choice.get("voice"):
-                scenes[choice["voice"]] = (case["goal"], choice["label"])
+                requests.setdefault(choice["voice"], []).append(choice["label"])
             if choice.get("confirmed_voice"):
                 confirmed.setdefault(choice["confirmed_voice"], []).append(choice["label"])
+        for scene, prompts in requests.items():
+            scenes[scene] = (case["goal"], " or ".join(prompts))
         for scene, prompts in confirmed.items():
             scenes[scene] = (case["goal"], "Already confirmed • " + " or ".join(prompts))
         for variant in case.get("versions", []):
@@ -145,6 +150,14 @@ DIRECTION = {
     "c3_dub_desk3": "Give Glen the time. Turn away from the receiver to speak to Ruth.",
     "c4_gravel_word": "Answer dispatch close to the receiver. Turn to call Sol across the steps. Come back to the phone with his question.",
     "c4_ident_danger": "You thought the song would settle it. Ask for help choosing a door. Get quieter as you hear yourself ask.",
+    "c4_ident_test": "Take the pencil from the box. Get dispatch to listen with you before you try the doors.",
+    "c4_ident_wait": "Keep your mouth close to the receiver. Leave the other hand on the bolt.",
+    "c4_return_danger": "You hear your own voice on an order you never gave. Face Dean, then turn to the handset to ask which order was sent.",
+    "c4_return_slicker": "Use exactly June’s voice. Check that dispatch can hear you. Keep the raincoat incidental.",
+    "c4_return_yellow": "Recognize your own voice before you try to explain it to anyone else.",
+    "c6_end_long_book": "Let yourself ask for help. You have written his name down so many times. Wait for the dispatcher to read it back.",
+    "c6_end_unattended": "Give them the benefit of the doubt. Wait for the scratch of a pencil. Ask again more quietly.",
+    "c6_readback": "Say toh-MAHS REE-ohs. Read off the top sheet, then lift it to check the carbon.",
     "c4_badge_confirm": "The evidence is in. Turn from dispatch to Quinn. Slow down as you promise to go find him.",
     "c4_register_signed": "The test came through. You have signed already. Look down at your handwriting before mentioning the F.",
     "c4_live_grange": "You can hear Maris working out which voice belongs to her daughter. Give her until two sixteen.",
@@ -232,6 +245,10 @@ def rows(campaign=False, performances=None):
                 if scene in cassette:
                     neighbors = [source[part][0] for part in cassette]
                     position = cassette.index(scene)
+                elif scene in ("c6_end_long_book", "c6_readback"):
+                    neighbors = source["c6_end_long_book"] + source["c6_readback"]
+                    if scene == "c6_readback":
+                        position += len(source["c6_end_long_book"])
                 record = meta.get(key, {})
                 seconds = ""
                 if record.get("source") == digest(entry):

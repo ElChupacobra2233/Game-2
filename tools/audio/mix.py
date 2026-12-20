@@ -337,10 +337,18 @@ def perform(scene, line, raw, recorded=False):
     x = d.norm(d.band(x, 81, 8230))
     if not recorded and scene.startswith(CHAPTERS):
         x = campaign.direct(x, line)
-    if not recorded and (speaker == "You" or line.get("delivery") == "whisper"):
+    # Maris has to stay below the kitchen door. Keep the consonants nearly
+    # dry. At readback the dispatcher finally speaks in her own register.
+    if not recorded and scene in ("c4_ident_wait", "c6_readback"):
+        mix = .28 if scene == "c4_ident_wait" else .14
+        x = (1.-mix)*x + mix*whisper(x)
+    elif not recorded and (speaker == "You" or line.get("delivery") == "whisper"):
         x = x*.51 + .68*whisper(x)
     elif not recorded and speaker == "Operator":
         x = x*.86 + .34*whisper(x)
+    # Wait on the open wire for an answer before asking about the desk.
+    if scene == "c6_end_unattended" and "again" in line["text"]:
+        x = np.concatenate((x, d.zero(1.28)))
     before = .20 if speaker in ("You", "Operator") else .077
     return np.concatenate((d.zero(before), x, d.zero(.17)))
 
@@ -492,7 +500,7 @@ def mix(studio, scene, key, line, performance=None):
     target = folder / f"{key}.ogg"
     d.write(target, samples, .70)
     result = {"source": digest(line), "frames": len(samples), "speaker": line["speaker"]}
-    if key in clues.REVERSE:
+    if key in clues.DEPENDENCIES:
         result["dependency"] = clues.dependency(key)
     if performance:
         result["recording"] = hashlib.sha256(performance.read_bytes()).hexdigest()
@@ -540,9 +548,10 @@ if __name__ == "__main__":
     queue = list(cue_sheet(args.campaign, args.coda))
     expected = {f"{scene}_{i}" for scene, i, _ in queue}
     changed = 0
-    # A replay of reversed words depends on the take that was just spoken.
+    # Rebuild all derived evidence when a source take or scene is selected.
     selected = set(args.only)
-    selected.update(key for key, source in clues.REVERSE.items() if source in selected)
+    selected.update(key for key, source in clues.DEPENDENCIES.items()
+                    if source in selected or source.rsplit("_", 1)[0] in selected)
     for scene, i, line in queue:
         key = f"{scene}_{i}"
         if selected and not {scene, key, scene.split("_")[0]}.intersection(selected):

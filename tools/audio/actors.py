@@ -135,6 +135,10 @@ def performance(scene, line):
     elif scene == "c3_dub_desk3":
         # Answer Glen first, then turn to Ruth.
         text = text.replace("forty-six. ", "forty-six.\n")
+    elif scene == "c4_ident_test":
+        text = text.replace("twice. Both", "twice.\nBoth")
+    elif scene == "c6_readback":
+        text = text.replace("Ríos. ", "Ríos.\n")
     elif scene == "c4_return_danger" and "!" in text:
         # June must be intelligible over the actuator. Give the gate name space.
         speed = .891

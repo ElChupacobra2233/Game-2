@@ -25,11 +25,15 @@ class InventoryTests(unittest.TestCase):
         source = ROOT / "game" / name
         dest = self.root / "game" / name
         dest.parent.mkdir(parents=True, exist_ok=True)
-        script = {scene: [json.loads(source.read_text())[scene][0]]}
+        script = json.loads(dest.read_text()) if dest.exists() else {}
+        script[scene] = [json.loads(source.read_text())[scene][0]]
         dest.write_text(json.dumps(script))
         key = scene + "_0"
         data = json.loads((ROOT / "tools/audio" / manifest).read_text())
-        (self.takes / manifest).write_text(json.dumps({key: data[key]}))
+        path = self.takes / manifest
+        entries = json.loads(path.read_text()) if path.exists() else {}
+        entries[key] = data[key]
+        path.write_text(json.dumps(entries))
         bank = Path("game/sound") / folder
         (self.root / bank).mkdir(parents=True, exist_ok=True)
         for suffix in (".ogg", ".ogg.import"):
@@ -78,6 +82,18 @@ class InventoryTests(unittest.TestCase):
         (self.root / "game/sound/campaign/vo/c4_ident_danger_0.ogg.import").unlink()
         self.assertIn("c4_ident_danger_0: missing .ogg.import", self.errors("extended"))
         self.assertFalse(self.errors())
+
+    @unittest.skipUnless((ROOT / "game/campaign/lines.json").is_file(), "Standalone edition")
+    def test_recut_caller_invalidates_both_grange_replies(self):
+        for scene in ("c4_ident_danger", "c4_ident_kitchen", "c4_ident_stockyard"):
+            self.bank("campaign/lines.json", "campaign/vo", "campaign_takes.json", scene)
+        self.assertEqual((5, []), inventory(self.root, "extended"))
+        path = self.root / "game/sound/campaign/vo/c4_ident_danger_0.ogg"
+        with path.open("ab") as stream:
+            stream.write(b"changed source")
+        errors = self.errors("extended")
+        for door in ("kitchen", "stockyard"):
+            self.assertIn(f"c4_ident_{door}_0: stale replay of c4_ident_danger_0", errors)
 
 
 if __name__ == "__main__":

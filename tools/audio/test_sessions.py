@@ -63,9 +63,13 @@ class Sessions(unittest.TestCase):
         cases = json.loads((actors.CAMPAIGN.parent / "cases.json").read_text())
         for case in cases:
             for choice in case.get("choices", []):
+                if scene := choice.get("voice"):
+                    self.assertIn(choice["label"], rows[scene]["prompt"])
                 if scene := choice.get("confirmed_voice"):
                     self.assertIn(choice["label"], rows[scene]["prompt"])
                     self.assertEqual(rows[scene]["situation"], case["goal"])
+        self.assertIn(rows["c6_end_long_book"]["spoken"], rows["c6_readback"]["preceding"])
+        self.assertIn(rows["c6_readback"]["spoken"], rows["c6_end_long_book"]["following"])
         for scene in sessions.CASSETTE:
             self.assertEqual(rows[scene]["channel"], "tape")
         for caller, reply in zip(sessions.CASSETTE[::2], sessions.CASSETTE[1::2]):

@@ -1525,6 +1525,12 @@
     "source": "4ae576517767d2d0140ac17393757b638adebb5b28480daf9f00f54e2ca170dc",
     "speaker": "Maris"
   },
+  "c4_ident_kitchen_0": {
+    "dependency": "44eb0e0bdd23c9ddf84f5459f462d3a53f7fc6fcf6493108aa4f9c6fa0d05ecc",
+    "frames": 91200,
+    "source": "61ede899b472f38aaca09241538e3050e0c1fb4531dd81adf3b51e0b9202cdf5",
+    "speaker": ""
+  },
   "c4_ident_loss_0": {
     "frames": 106359,
     "source": "9f212db76b6e571dbe7dcb7e2afff4bc2770f5a5757f456087eaa1445cbc9a98",
@@ -1555,9 +1561,25 @@
     "source": "fa7c8947f2629a08abe5bca446786ae4f6650cc99ef3fb1fa8e1bc0f119af642",
     "speaker": "Maris"
   },
+  "c4_ident_stockyard_0": {
+    "dependency": "44eb0e0bdd23c9ddf84f5459f462d3a53f7fc6fcf6493108aa4f9c6fa0d05ecc",
+    "frames": 91200,
+    "source": "be4509aa7176a3c063c6e10b73aed4696a592cfd28ee33e400f3be0710bd4f91",
+    "speaker": ""
+  },
+  "c4_ident_test_0": {
+    "frames": 146690,
+    "source": "1a2b837b046d33804e2d0aace7ab1f52df8ec5805fede05c894c5623a41bab6c",
+    "speaker": "Maris"
+  },
   "c4_ident_voices_0": {
     "frames": 121822,
     "source": "816bd7d0f1086cfa7201ecb11ee6f4bcb8b97e2607b6a4d019e91f61b70d7403",
+    "speaker": "Maris"
+  },
+  "c4_ident_wait_0": {
+    "frames": 138354,
+    "source": "73e1c1232dee51d9ecb4a7fd49454c85ec734759cef068a980d125622da229c8",
     "speaker": "Maris"
   },
   "c4_live_grange_0": {
@@ -1696,13 +1718,13 @@
     "speaker": "June"
   },
   "c4_return_danger_2": {
-    "frames": 84031,
-    "source": "9bf5ce636a8657d1bf762795ed0186710b76e8d97bda40c2b2fd066a63417172",
+    "frames": 90337,
+    "source": "45735d88b77e7d0f0dbfa03a2b7ae40d444fcb4a27d865c7be8d15276d948aa0",
     "speaker": "June"
   },
   "c4_return_danger_3": {
-    "frames": 53318,
-    "source": "53a2943bda8e3c3b85b9500f0f7c400b5637513c46ab3b2b79d1e122f7189256",
+    "frames": 45517,
+    "source": "8b73b2f51565792701883c49d66132efbd1239e88a57777e619844e9941a2406",
     "speaker": "June"
   },
   "c4_return_deny_0": {
@@ -1740,9 +1762,14 @@
     "source": "fc01e12afbfbd24946299cc5c7df45d833482f5b92eafc624e1c34f6e9df09f7",
     "speaker": "June"
   },
+  "c4_return_slicker_0": {
+    "frames": 97785,
+    "source": "8396cf523ef170e6e517da4037402fe542f1fc8f199f36fa790de9767d5e1bec",
+    "speaker": "June"
+  },
   "c4_return_yellow_0": {
-    "frames": 96236,
-    "source": "6e3205b4a4d27e73f86c396d7cc16e5bb733c97346c63def38cef8715cf06535",
+    "frames": 82637,
+    "source": "5353dc7fd58126351bedd71e895091d19729607f1e83e321800faca5aa088f88",
     "speaker": "June"
   },
   "c4_transfer_0": {
@@ -2136,8 +2163,8 @@
     "speaker": "Kit"
   },
   "c6_end_long_book_0": {
-    "frames": 123693,
-    "source": "0099706afb1bbad0ff8fd72a19ae709720d7da44034b90f5edeeafce0b372a36",
+    "frames": 101415,
+    "source": "ba9768c7be5b0f44ea3c480a1f82e719db0024f3c4a1721757328755d8f08bea",
     "speaker": "Ruth"
   },
   "c6_end_lost_station_0": {
@@ -2159,6 +2186,16 @@
     "frames": 109077,
     "source": "fc97760708891238b59fd2f0c65e223f06b3a673cedf14349f73e9e448b5c795",
     "speaker": "You"
+  },
+  "c6_end_unattended_0": {
+    "frames": 72890,
+    "source": "6e68d5e1337c5e8b7130abbb2c81cebf50f184a2e51d7ba89b3e7af86611064c",
+    "speaker": "Ruth"
+  },
+  "c6_end_unattended_1": {
+    "frames": 44422,
+    "source": "1834e744200864c60057c857ea027e4b1880413f1a1ffac0a14b6c565c4808b4",
+    "speaker": "Ruth"
   },
   "c6_last_danger_0": {
     "frames": 57840,
@@ -2279,6 +2316,11 @@
     "frames": 134279,
     "source": "ac337cab71615a51921f254a9711cdf9a90b5cf1900c79306c99692b90c6df40",
     "speaker": "Maris"
+  },
+  "c6_readback_0": {
+    "frames": 116659,
+    "source": "b14ed4c2d31918390098f0ba9f5ce52c534d59f954c648d668a1a187f430b43b",
+    "speaker": "You"
   },
   "c6_roll_bus_0": {
     "frames": 82117,

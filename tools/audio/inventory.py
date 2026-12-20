@@ -15,6 +15,11 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 REVERSE = {"c3_carbon_danger_3": "c3_carbon_danger_2"}
+DEPENDENCIES = {
+    **REVERSE,
+    "c4_ident_kitchen_0": "c4_ident_danger_0",
+    "c4_ident_stockyard_0": "c4_ident_danger_0",
+}
 
 
 def digest(line):
@@ -70,10 +75,10 @@ def check_bank(root, folder, manifest, scenes, errors):
                 continue
             if entry.get("source") != digest(line) or entry.get("speaker") != line["speaker"]:
                 errors.append(f"{folder}/{key}: stale script signature in {manifest}")
-            if key in REVERSE:
-                source = bank / (REVERSE[key] + ".ogg")
+            if key in DEPENDENCIES:
+                source = bank / (DEPENDENCIES[key] + ".ogg")
                 if source.is_file() and entry.get("dependency") != hashlib.sha256(source.read_bytes()).hexdigest():
-                    errors.append(f"{folder}/{key}: stale replay of {REVERSE[key]}")
+                    errors.append(f"{folder}/{key}: stale replay of {DEPENDENCIES[key]}")
     for extra in sorted(takes.keys() - expected):
         errors.append(f"{folder}/{extra}: obsolete entry in {manifest}")
     for suffix in (".ogg", ".ogg.import"):

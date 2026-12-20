@@ -397,6 +397,31 @@ def demo():
     print("DEMO SIGNAL QA  Both bells, ten DTMF pairs, crossing bell, double siren and power loss")
 
 
+def pencil_test():
+    """Check the encoded handset clues, after filtering and compression."""
+    tracks = []
+    replies = []
+    for location, delay in (("kitchen", .25), ("stockyard", 1.15)):
+        take = read(f"campaign/vo/c4_ident_{location}_0")
+        assert len(take) == round(3.8*SR)
+        tracks.append(interval(take, .1, .60))
+        for when in (.18, .49):
+            tap = interval(take, when, when+.035)
+            assert tap.std() > .08, f"Quiet {location} tap"
+            assert interval(take, when-.09, when-.02).std() < .019, f"Early {location} tap"
+        reply = .49+delay
+        assert interval(take, .62, reply-.015).std() < .019, f"Early {location} reply"
+        assert interval(take, reply+.02, reply+.084).std() > .062, f"Late {location} reply"
+        assert interval(take, reply+.16, reply+.43).std() > .08, f"Missing {location} sob"
+        note = spectrum(take, reply+.84, reply+1.23)
+        assert 300 < np.argmax(note) < 345, f"Missing {location} hummed note"
+        replies.append(interval(take, reply, reply+1.45))
+    assert np.corrcoef(tracks)[0, 1] > .98, "Changed pencil attack"
+    similarity = np.corrcoef(replies)[0, 1]
+    assert similarity > .98, f"Different girls on the two lines ({similarity:.3f})"
+    print(f"GRANGE QA  Two taps, replies 0.25 and 1.15 s later, correlation {similarity:.3f}")
+
+
 def logbook():
     ruth = envelope(read("campaign/vo/c2_idle_0037_0"),1050,3890)
     assert ruth[:9].max() > .09 and ruth[67:171].mean() > .035, "Missing relay or log entry"
@@ -441,6 +466,7 @@ def campaign():
     contacts = envelope(read(root + "c3_party_danger_0"), 540, 3270)[:95]
     pulses = signal.find_peaks(contacts, distance=9, prominence=contacts.max()*.18)[0]
     assert len(pulses) == 6, f"Expected six contacts, found {len(pulses)}"
+    pencil_test()
     sob = read(root + "c4_ident_danger_0")
     correlation = np.corrcoef(interval(sob, .2, 1.7), interval(sob, 2.2, 3.7))[0, 1]
     assert correlation > .965, f"Expected exactly repeated sob, similarity {correlation:.2f}"

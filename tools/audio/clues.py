@@ -11,7 +11,7 @@ import campaign
 import distress
 import dsp as d
 import field
-from inventory import REVERSE
+from inventory import DEPENDENCIES, REVERSE
 
 
 def write_time(x, at, digits, stretch=1., pressure=1.):
@@ -207,14 +207,14 @@ def dead_starter():
     return d.wet(x, .057, .24)
 
 
-# The reversal must be the actual preceding voice, including any replacement
-# performance. Include its recording digest when deciding to skip a render.
+# A replay uses the actual source, including any replacement performance.
+# Include its recording digest when deciding to skip a render.
 def previous(key):
-    return d.RES / "campaign/vo" / (REVERSE[key] + ".ogg")
+    return d.RES / "campaign/vo" / (DEPENDENCIES[key] + ".ogg")
 
 
 def dependency(key):
-    if key not in REVERSE:
+    if key not in DEPENDENCIES:
         return None
     return hashlib.sha256(previous(key).read_bytes()).hexdigest()
 
@@ -299,6 +299,41 @@ def two_children():
     d.add(x, field.clack("click"), 2.034, .28)
     d.add(x, sob, 2.21, .85)
     return x
+
+
+def pencil_reply(key, delay):
+    """One test on two lines. Keep both taps and the child's reply identical."""
+    d.seed("grange pencil")
+    t = d.ticks(3.80)
+    x = .018*d.noise(t, 440, 3310) + .019*d.wave(t, 120.)
+    for at, level in ((.18, 1.), (.49, .92)):
+        s = d.ticks(.13)
+        # The tip catches the paper, followed by the barrel rattling on wood.
+        tip = d.noise(s, 820, 5430)*np.exp(-s/.0031)
+        tip += .64*d.modes(s, [473., 1447., 2808., 4410.], .005, .043)
+        desk = field.tap(s, 198, .019, .66)
+        d.add(x, .41*desk+tip, at, level*1.91)
+        d.add(x, tip, at+.017, level*.39)
+        d.add(x, field.graphite(2), at+.007, level*.165)
+    # The intake and first sob are on the line Maris heard. Leave the
+    # switch and second sob behind. Let the child find one note afterward.
+    voice, rate = sf.read(previous(key))
+    if rate != d.SR or voice.ndim != 1 or len(voice) < round(.86*d.SR):
+        raise ValueError("Check the two-line sob before mixing the pencil test")
+    reply = .49+delay
+    d.add(x, voice[round(.235*d.SR):round(.855*d.SR)], reply, 4.6)
+    s = d.ticks(.741)
+    note = d.shape(s, [0., .091, .194, .41, .68, .74], [284., 334., 323., 329., 302., 285.])
+    note += 4.1*d.wave(s, 5.17) + d.contour(s, 34., -4., 4.)
+    note *= d.contour(s, 97., .981, 1.02)
+    phase = np.cumsum(note)*d.TAU/d.SR
+    hum = np.sin(phase) + .32*np.sin(2*phase) + .18*np.sin(3*phase)
+    hum += .12*np.sin(4*phase) + .083*np.sin(6*phase) + .061*np.sin(phase*.5)
+    hum += .066*d.noise(s, 325, 1460)
+    hum *= d.shape(s, [0., .067, .157, .252, .59, .74], [0., .7, .35, .98, .89, 0.])
+    hum *= d.contour(s, 23., .67, 1.)
+    d.add(x, hum, reply+.712, .72)
+    return d.wet(x, .016, .08)
 
 
 def register():
@@ -515,6 +550,8 @@ def written():
 BY_TAKE.update({
     "c4_badge_danger_0": equal_signs, "c4_gravel_danger_0": forklift,
     "c4_booth_danger_0": coin_return, "c4_ident_danger_0": two_children,
+    "c4_ident_kitchen_0": lambda: pencil_reply("c4_ident_kitchen_0", .25),
+    "c4_ident_stockyard_0": lambda: pencil_reply("c4_ident_stockyard_0", 1.15),
     "c4_register_danger_0": register, "c4_return_danger_0": locked_actuator,
     "c5_lights_danger_0": ballast, "c5_rescue_danger_0": wipers,
     "c5_hush_danger_0": basement, "c5_copy_danger_0": borrowed_shoes,
