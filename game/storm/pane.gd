@@ -68,6 +68,20 @@ func target_size(mode: int) -> Vector2i:
 	var rows := 192 if mode>=1 else 96
 	return Vector2i(roundi(rows*width/height),rows)
 
+## A same-camera restore can still have a different coat, chair or lamp.
+## Do not present the old room between the reset and the next capture.
+func invalidate() -> void:
+	_dirty = true
+	_last_light = -1.
+	_timer = .0
+	eye = Vector3.INF
+	in_frame = false
+	if view:
+		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if active:
+		glass.set_shader_parameter("reflection",false)
+		active = false
+
 func _seen(cam: Camera3D) -> bool:
 	var p := cam.global_position
 	var delta := p-center

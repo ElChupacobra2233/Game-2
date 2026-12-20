@@ -68,6 +68,7 @@ func _run() -> void:
 	if "return" in args:
 		weather.set_process(false)
 		await _monitor_capture()
+		await _restore_mirror()
 		quit(failed)
 		return
 	if "profile" in args:
@@ -586,3 +587,34 @@ func _monitor_capture() -> void:
 	print("Storm return / one capture, no secondary mirror refresh / mode ",target.render_target_update_mode)
 	weather.bind_return(null)
 	target.free()
+
+func _restore_mirror() -> void:
+	var north = weather._panes[0]
+	camera.position = Vector3(.0,1.015,1.085)
+	camera.rotation = Vector3(-.061,.0,.0)
+	camera.fov = 44.5
+	state.time = 1426.
+	state.reflections = true
+	for t in [1426.,1922.]:
+		_sync()
+		await process_frame
+		weather._refresh_windows(.25)
+		var before := _captures()
+		if not north.active:
+			failed = 1
+			push_error("No reflection before restore")
+		weather.reset_timeline()
+		if north.active or north.view.render_target_update_mode!=SubViewport.UPDATE_DISABLED:
+			failed = 1
+			push_error("A stale mirror could render on restore")
+		state.time = t
+		_sync()
+		weather._refresh_windows(.016)
+		if not north.active or _captures()!=before+1:
+			failed = 1
+			push_error("Restoring the same view did not refresh exactly one mirror")
+		if "force" in args:
+			RenderingServer.force_draw(false,.0)
+		else:
+			await RenderingServer.frame_post_draw
+		print("Restored mirror at ",t," / requested ",_captures()-before," capture")

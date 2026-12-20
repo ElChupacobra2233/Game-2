@@ -120,6 +120,7 @@ func _test() -> void:
 	_check_quality(weather)
 	_check_window(weather,cam)
 	_check_monitor(weather,cam)
+	_check_reset(weather,cam)
 	print("Storm regression: ", failed, " failure(s).")
 	quit(failed)
 
@@ -660,4 +661,39 @@ func _check_monitor(weather: Node3D, cam: Camera3D) -> void:
 	monitor.free()
 	_check(not weather._return_due(),"Removed camera remained active")
 	weather.bind_return(null)
+	weather.sync({})
+
+func _check_reset(weather: Node3D, cam: Camera3D) -> void:
+	cam.position = Vector3(.0,1.015,1.085)
+	cam.rotation = Vector3(-.061,.0,.0)
+	cam.fov = 44.5
+	for stamp in [1810.,1810.5,2695.]:
+		weather.reset_timeline()
+		weather.sync({"time":1810.,"horror":2})
+		weather.strike(true)
+		weather._process(.24)
+		_check(weather._figure.visible and weather.flash_strength()>.0,"Missing pre-restore strike")
+		var flashes := sighting_count
+		var booms := thunder_count
+		weather.reset_timeline()
+		weather.sync({"time":stamp,"horror":2,"witnessed":true,"power":true})
+		_check(not weather._figure.visible and not weather._haze.visible and weather.flash_strength()==.0,
+				"Old strike entered the new timeline")
+		_check(weather.approach_clear(),"Old thunder blocked the next warning")
+		for i in range(7):
+			weather._process(1.)
+		_check(booms==thunder_count and flashes==sighting_count,"Saved visit emitted an old event")
+		weather.set_witness(true)
+		weather.reset_timeline()
+		weather.sync({"time":stamp,"window_cue":{"path":"look","elapsed":2.19}})
+		_check(weather._window.shoulder.visible and not weather._fixed_witness,
+				"Restored light sweep collided with previous ending")
+		weather.reset_timeline()
+		_check(not weather._window.spill.visible and not weather._window.mist.visible,
+				"Same-clock restore retained a headlight")
+		weather.sync({"time":stamp,"horror":2,"witnessed":false})
+		for i in range(13):
+			weather._process(.1)
+		_check(sighting_count==flashes+1,"A pre-sighting save could not rearm the visit")
+	weather.reset_timeline()
 	weather.sync({})

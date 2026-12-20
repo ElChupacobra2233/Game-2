@@ -696,20 +696,38 @@ func _lot_height(state: Dictionary, now: float) -> float:
 		lot = lerpf(lot,-.432,smoothstep(.0,.80,7.86-stage))
 	return lot
 
+## New shifts and explicit restores need this even at the same clock stamp.
+## Clear pending transients before the authoritative state is synchronized.
+func reset_timeline() -> void:
+	if not _figure:
+		return
+	set_witness(false)
+	_show_witness(false)
+	_witnessed = false
+	_reveal_armed = false
+	_watched = .0
+	_dread = 0
+	_strike = -1.
+	_thunder_delay = -1.
+	_next = 17.5
+	_mission_time = .0
+	_window_reserved = false
+	_window.sync({},false)
+	_patrol.sync(self,{},.0,false)
+	_yard.payphone(false,false)
+	_reply.sync({})
+	_atmosphere.reset()
+	_set_flash(.0)
+	_next_pane = 0
+	for pane in _panes:
+		pane.invalidate()
+
 ## Update from gameplay. "time" is dispatch time in seconds since 23:47.
 func sync(state: Dictionary) -> void:
 	var now := float(state.get("time",.0))
 	var rewound := now < _mission_time - 1.
 	if rewound:
-		set_witness(false)
-		_show_witness(false)
-		_witnessed = false
-		_reveal_armed = false
-		_strike = -1.
-		_thunder_delay = -1.
-		_next = 17.5
-		_atmosphere.reset()
-		_set_flash(.0)
+		reset_timeline()
 	_mission_time = now
 	var tension := int(state.get("horror",0))
 	if tension < 2:
