@@ -65,3 +65,9 @@ Use `python tools/station/timepiece.py` for the dial and plates. Run `godot --he
 West Bench 14 sits on the hinge side of the exterior door. Its brass plate, grille, amber pilot and protected flex should look like working county equipment. The dark glass beside it catches the corridor sconce and a small reflection of the pilot. The contact and the striking hand use the same six-millimetre travel curve. The pilot works on backup power. Reduced flashes limits its response.
 
 Regenerate the worn plates with `python tools/station/entry_contact.py`. Run `godot --headless --path game --script ../tools/station/strike.gd` for the approach on both shifts, interaction rays, lens framing, rapid taps and restore. Use `inspect.gd -- --bare --only door strike impact no_mains` for the fixture without the overlay or player's hand.
+
+## Operator and visitor
+
+The green vinyl operator chair has five trailing casters, a worn seat and a repaired back. The column drops 25 mm under load. Rising rolls it out of the path. A brush from the dispatcher sends it coasting and swiveling across the carpet. Its motion is visual so the player can always walk and reach equipment. Keep the visitor chair near the coffee counter separate. Only its first unseen turn emits `visitor_turned`.
+
+Rebuild with `python tools/station/seat_hide.py` and `blender -b --factory-startup -t 1 --python tools/station/task_chair.py`. Check the swivel and restore via `godot --headless --path game -s ../tools/station/chair.gd`. Run `seat_camera.gd` the same way for standing, restoring and R turns at steep pitch. Replace `--headless` with `--disable-render-loop --audio-driver Dummy --fixed-fps 60` to capture the real camera.

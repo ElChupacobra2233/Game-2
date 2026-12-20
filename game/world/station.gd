@@ -5,6 +5,7 @@ signal action_requested(id: String)
 signal feedback_requested(id: String)
 signal close_requested
 signal punch_impact
+signal visitor_turned
 
 const LINE_ROOM := preload("res://world/line_room.gd")
 const MAP := "res://art/map.png"
@@ -19,6 +20,7 @@ const LINTEL := 2.17
 const NIGHT_START := 23*3600 + 47*60
 
 var entry_contact := preload("res://world/entry_contact.gd").new()
+var operator_chair := preload("res://world/task_chair.gd").new()
 var timeclock := preload("res://world/timeclock.gd").new()
 var replacement := preload("res://world/relief.gd").new()
 var service: LINE_ROOM
@@ -100,6 +102,12 @@ func _ready() -> void:
 	for unit in [_drawer,_archive_drawer,_chair,_sealed,_bolt]:
 		_batch_unit(unit)
 	_batch_static()
+	add_child(operator_chair)
+	var shadows := _at(operator_chair,Vector3.ZERO)
+	_shade(shadows,Vector3(.012,.002,.005),Vector2(.904,.843))
+	for caster in operator_chair._casters:
+		_shade(shadows,caster.position+Vector3.UP*.0024,Vector2(.156,.151))
+	_batch_unit(shadows)
 	timeclock.name = "Payroll"
 	timeclock._mat = _mat.duplicate()
 	timeclock._surface = _surface.duplicate()
@@ -144,6 +152,7 @@ func sync(state: Dictionary) -> void:
 	_clock_hands[1].rotation.z = -TAU * fposmod(secs,3600.) / 3600.
 	_clock_hands[2].rotation.z = -TAU * fposmod(floor(secs),60.) / 60.
 	timeclock.sync(state,_clock_hands,restored)
+	operator_chair.sync(state,restored or not _initialized)
 	entry_contact.sync(state.get("reduced_flashes",false),restored or state.get("title",false),_line)
 	_footprints.visible = _fear >= 2
 	if _water_marks.get_shader_parameter("on_mains") != _line:
@@ -158,7 +167,10 @@ func sync(state: Dictionary) -> void:
 	if _fear < 3:
 		_chair_direction = deg_to_rad(-134.)
 	elif not _initialized or not camera or not camera.is_position_in_frustum(_chair.global_position + Vector3.UP*.27):
+		var changed := not is_equal_approx(_chair_direction,deg_to_rad(47.))
 		_chair_direction = deg_to_rad(47.)
+		if changed and _initialized and not restored and not state.get("title",false) and not state.has("chair_yaw"):
+			visitor_turned.emit()
 	# Cinematic cues are sampled, never integrated into world state.
 	_chair.rotation.y = state.get("chair_yaw",_chair_direction)
 	_bolt.rotation.z = state.get("bolt_turn",0.)
@@ -185,6 +197,7 @@ func punch() -> void:
 	timeclock.punch()
 
 func _process(delta: float) -> void:
+	operator_chair.advance(delta)
 	entry_contact.advance(delta)
 	if timeclock.advance(delta):
 		punch_impact.emit()

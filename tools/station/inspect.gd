@@ -39,6 +39,12 @@ func _run() -> void:
 		stage.add_child(load("res://desk/desk.gd").new())
 	var views := {
 		"north":[Vector3(0,1.48,1.15),Vector3(.03,1.24,0)],
+		"operator":[Vector3(.475,1.29,.55),Vector3(-.716,.53,1.637),39.],
+		"seatback":[Vector3(-1.151,1.266,2.798),Vector3(-.704,.53,1.664),44.],
+		"upholstery":[Vector3(.072,1.041,1.414),Vector3(-.74,.654,1.69),41.],
+		"wheels":[Vector3(.118,.231,1.219),Vector3(-.709,.202,1.671),33.],
+		"glance":[Vector3(0.,1.015,1.085),Vector3(0.,.973,3.778),44.5],
+		"loaded":[Vector3(1.097,1.18,2.543),Vector3(0.,.54,1.056),38.],
 		"watch":[Vector3(.242,1.465,-.512),Vector3(1.548,1.445,-1.604),44.],
 		"face":[Vector3(1.357,1.526,-.912),Vector3(1.528,1.703,-1.6),37.],
 		"roll":[Vector3(.727,1.417,-1.159),Vector3(1.802,1.377,-1.356),53.],
@@ -86,7 +92,9 @@ func _run() -> void:
 		if "--only" in args and not key in args:
 			continue
 		var state := {}
-		if key in ["mat","trail","trail_dark"]:
+		if key in ["glance","loaded"]:
+			state={"seat_blend":1.,"operator_position":Vector3(0,.005,1.24),"director_memory":{}}
+		elif key in ["mat","trail","trail_dark"]:
 			state = {"horror":2,"power":key!="trail_dark"}
 		elif key in ["rear","files"]:
 			state = {"cabinet":true,"horror":3,"markers":[[.4,.4]]}
