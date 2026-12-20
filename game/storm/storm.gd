@@ -78,6 +78,7 @@ var _witnessed := false
 var _reveal_armed := false
 var _watched := 0.
 var _flash := .0
+var _window := preload("res://storm/window.gd").new()
 var _window_reserved := false
 var _watching := true
 
@@ -109,13 +110,14 @@ func _ready() -> void:
 	_tower()
 	_parking_lot()
 	_vehicle()
-	County.new().build(self)
+	var lamps := County.new().build(self)
 	_yard.build(self)
 	_drift = _weather("flotsam",true)
 	_spill = _add(preload("res://storm/flotsam.gd").new().make(),"Orchard drift",_drift)
 	_watcher()
 	_rain()
 	_windows()
+	_window.build(self,lamps)
 	_lightning = _light("Lightning", Vector3(-1.4,2.38,-2.13), Color("#c7eaff"), 0., 12.)
 	_lightning.light_negative = false
 	_lightning.omni_attenuation = .82
@@ -692,9 +694,6 @@ func sync(state: Dictionary) -> void:
 		_watched = 0.
 	_dread = tension
 	_watching = state.get("watching",true)
-	_window_reserved = bool(state.get("reserve_window",false))
-	if _window_reserved:
-		_watched = .0
 	_reflections = state.get("reflections",true)
 	_reflection_quality = clampi(int(state.get("reflection_quality",0)),0,1)
 	_update_glass = _watching or state.get("title",false)
@@ -730,6 +729,15 @@ func sync(state: Dictionary) -> void:
 			obj.visible = power > .5
 		for mat in _shimmer:
 			mat.set_shader_parameter("strength",power)
+	# No independent incident timer. A director seek supplies the same cue
+	# on either side of a save and can withdraw it on any frame.
+	var cue: Dictionary = state.get("window_cue",{})
+	var allowed := not cue.is_empty() and _window.valid(cue) and approach_clear(state)
+	_window_reserved = bool(state.get("reserve_window",false)) or allowed
+	if _window_reserved:
+		_watched = .0
+	if allowed or _window.gain>.0:
+		_window.sync(cue if allowed else {},_reduced_flash)
 	var reflected := power if state.get("lights",true) else .0
 	if reflected != _reflected_lights:
 		_reflected_lights = reflected

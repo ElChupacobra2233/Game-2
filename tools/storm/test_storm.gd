@@ -118,6 +118,7 @@ func _test() -> void:
 	_check_views(weather,cam)
 	_check_valley(weather,cam)
 	_check_quality(weather)
+	_check_window(weather,cam)
 	print("Storm regression: ", failed, " failure(s).")
 	quit(failed)
 
@@ -554,3 +555,69 @@ func _check_quality(weather: Node3D) -> void:
 				"Reflection settings were coupled or invalid")
 	weather.sync({})
 	_check(weather._reflection_quality==0,"An older profile forced high-resolution reflections")
+
+func _check_window(weather: Node3D, cam: Camera3D) -> void:
+	weather.sync({"time":18.})
+	weather.sync({})
+	var window = weather._window
+	var car = weather._scenery.get_node("Reserve car")
+	var body: Transform3D = car.transform
+	var frame := cam.global_transform
+	var n := sighting_count
+	var shot := {"time":1221.,"horror":2,"power":true,"context":{"water":4.3},
+			"window_cue":{"path":"look","elapsed":.0}}
+	_check(window.lamp!=null,"Parked headlights missing from the model")
+	_check(window.lens.is_equal_approx(body*window.LENS),"Beam is no longer tied to the lens")
+	var samples := [0.,.119,.22,.487,.944,1.22,2.19,2.48,3.21,4.55,5.08,5.399,5.4,6.]
+	for path in ["look","avoid"]:
+		var look: bool = path=="look"
+		var expiry: float = window.LOOK if look else window.AVOID
+		shot.window_cue.path = path
+		for t in samples:
+			shot.window_cue.elapsed = t
+			weather.sync(shot)
+			var active: bool = t>window.CONTACT and t<expiry
+			var shape: bool = look and t>1.41 and t<3.09
+			_check(window.spill.visible==active and window.mist.visible==active,"Wrong lamp interval "+path)
+			_check((window.gain>.0)==active,"Parked headlights stuck")
+			_check(window.shoulder.visible==shape,"Mist resolved on wrong path or time")
+			_check(window.lamp.get_shader_parameter("beam")==window.gain,"Lens and mist disagreed")
+			_check(car.transform==body,"Cue moved the parked reserve")
+			_check(cam.global_transform==frame,"Window moved the player")
+			if active:
+				_check(window.spill.global_basis.z.y<.0 if look else window.spill.global_basis.z.y>.0,
+						"Spotlight aimed at the wrong surface")
+				_check(window.spill.light_cull_mask==1 and window.spill.spot_range<=3.601,
+						"Water return escaped the dispatch room")
+	shot.window_cue = {"path":"look","elapsed":2.215}
+	weather.sync(shot)
+	var pose: Transform3D = window.spill.transform
+	var strength: float = window.gain
+	var clock: float = weather._next
+	for i in range(12):
+		weather._process(.5)
+		weather.sync(shot)
+	_check(weather._next==clock and sighting_count==n,"Second sighting interrupted window")
+	_check(window.spill.transform==pose and window.gain==strength,"Window used an independent clock")
+	shot.reduced_flashes = true
+	shot.reflections = false
+	weather.sync(shot)
+	_check(window.shoulder.visible and window.gain<strength*.56,"Reduced glare removed the sightline")
+	shot.reduced_flashes = false
+	weather.sync({"time":.0})
+	_check(window.gain==.0 and not window.shoulder.visible,"Rewind kept an old window cue")
+	weather.sync(shot)
+	_check(window.spill.transform==pose and window.gain==strength,"Mid-cue seek drifted")
+	for interruption in [{"payphone":true},{"power":false},{"window_cue":{}},
+			{"context":{"flags":{"lot_reply":true}}},{"context":{"flags":{"ridge_reply":true}}},
+			{"window_cue":{"path":"look","elapsed":NAN}},{"window_cue":{"path":"other","elapsed":1.}},
+			{"time":1942.,"context":{"choices":[{"id":"relay_police","time":1900.}],
+			"relay_unit":"police","relay_eta":2140.,"approach":"orchard"}}]:
+		weather.sync(shot.merged(interruption,true))
+		_check(not window.spill.visible and window.gain==.0 and not window.shoulder.visible,
+				"Window failed to clear after "+str(interruption))
+		weather.sync(shot)
+		_check(window.spill.visible,"Cue failed to restore after "+str(interruption))
+	weather.sync({})
+	_check(not window.spill.visible and not window.mist.visible and not window.shoulder.visible,
+			"Skip retained the reserve lights")

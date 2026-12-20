@@ -12,7 +12,8 @@ const STOP := Vector3(.820,.710,-2.528)
 static func frame() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP,YAW).scaled(SCALE),PARK)
 
-func build(world) -> void:
+func build(world) -> ShaderMaterial:
+	var lamps: ShaderMaterial
 	var body := preload("res://storm/sedan/sedan.glb").instantiate()
 	body.name = "Reserve car"
 	body.transform = frame()
@@ -24,6 +25,8 @@ func build(world) -> void:
 		var finish: ShaderMaterial = world._weather("county",true)
 		var surface := trim.mesh.surface_get_material(i).resource_name
 		finish.set_shader_parameter("part",SURFACES.find(surface))
+		if surface=="Headlamp":
+			lamps = finish
 		finish.set_shader_parameter("lamp",world.LAMP)
 		trim.set_surface_override_material(i,finish)
 		world._coats.append(finish)
@@ -43,3 +46,4 @@ func build(world) -> void:
 	for z in [-1.474,1.448]:
 		shell.rod(Vector3(-.98,.343,z),Vector3(.98,.343,z),.343,Color("101316"),12)
 	world._mirror(shell.mesh())
+	return lamps

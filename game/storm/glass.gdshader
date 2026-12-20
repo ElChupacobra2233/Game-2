@@ -14,6 +14,7 @@ uniform float rain = .63;
 uniform float flash = .0;
 uniform float electricity = 1.;
 uniform float street_power = 1.;
+uniform vec4 reserve = vec4(.0);
 varying vec2 meters;
 varying vec3 world;
 
@@ -84,6 +85,12 @@ void fragment() {
     }
     float gleam = clamp(ridge*1.64+max(.0,slope.y*1.32+slope.x*.15)+run*.107,.0,1.);
     float glow = .672+.43*smoothstep(.0,.237,-eye.y)+.386*flash+amber*1.821;
+    if(north && reserve.w>.0){
+        vec3 flare = normalize(reserve.xyz-world);
+        float glint = 1.-smoothstep(.0,.163,length((-eye-flare)*vec3(.76,1.2,.76)));
+        light = mix(light,vec3(.843,.912,.967),reserve.w*glint*.79);
+        glow += reserve.w*glint*.81;
+    }
     float edge = 1.-smoothstep(.0,.029,margin);
     vec3 drop = refracted*(.48+.27*grit)+vec3(.018,.035,.071);
     drop += light*(gleam*.575+ridge*.41)*glow*(.61+.66*grit);

@@ -5,6 +5,7 @@ render_mode unshaded, fog_disabled, cull_disabled;
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
 uniform vec3 lamp;
 uniform int part;
+uniform float beam = .0;
 uniform float electricity = 1.;
 uniform float flash = 0.;
 varying vec3 world;
@@ -43,6 +44,7 @@ void fragment(){
         float grate = .82+.18*sin(local.y*179.);
         finish += (vec3(.573,.013,.007)+vec3(.792,.117,.078)*lens)*grate*red*COLOR.r;
     }
+    if(part==9) finish += vec3(1.,.988,.933)*(1.67+.23*sin(local.x*184.))*beam;
     if(part==8) finish += vec3(.974,.439,.051);
     float taillight = smoothstep(1.12,2.62,-local.z)*max(.0,normal.y+.17);
     gloss += vec3(.12,.013,.007)*taillight;

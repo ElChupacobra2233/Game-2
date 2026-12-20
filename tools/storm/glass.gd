@@ -8,6 +8,7 @@ extends SceneTree
 ## culling. Use --disable-render-loop --resolution 640x360 for this check.
 ## "sighting" frames the unannounced lightning figure from the chair, floor
 ## and inspection lens. "force" supports sparse shots with --disable-render-loop.
+## "window" stages both paths of the optional headlight cue in the same storm.
 ## "profile" measures the same short tracking shot in all three reflection
 ## modes. Use --disable-render-loop and optionally "deep" for 120 samples.
 ## Add "msaa" after the output path to enable 2x sample smoothing.
@@ -59,6 +60,10 @@ func _run() -> void:
 	camera.current = true
 	state.reflections = not "off" in args
 	_sync()
+	if "window" in args:
+		await _window()
+		quit(failed)
+		return
 	if "profile" in args:
 		await _profile()
 		quit(failed)
@@ -484,3 +489,44 @@ func _profile() -> void:
 			if _captures()!=count+captures:
 				push_error("Unexpected refresh in "+check)
 				failed = 1
+
+func _window() -> void:
+	weather.set_process(false)
+	state.time = 1221.
+	state.rain = .862
+	state.context = {"water":4.3}
+	state.seat_blend = 1.
+	camera.position = Vector3(.0,1.015,1.085)
+	camera.rotation = Vector3(-.061,.0,.0)
+	camera.fov = 44.5
+	state.reserve_window = true
+	_sync()
+	weather._refresh_windows(.26)
+	for phase in [["before",.0],["lit",1.28],["fold",2.211],["after",5.4]]:
+		state.window_cue = {"path":"look","elapsed":phase[1]}
+		_sync()
+		await _shot(phase[0],2)
+	state.reflections = false
+	state.reduced_flashes = true
+	state.window_cue = {"path":"look","elapsed":2.211}
+	_sync()
+	weather._refresh_windows(.26)
+	await _shot("steady",2)
+	camera.fov = 57.
+	camera.position = Vector3(.6175,1.58,-1.29)
+	camera.look_at(Vector3(-2.,.8,-12.))
+	state.reduced_flashes = false
+	_sync()
+	await _shot("right_sill",2)
+	for path in ["look","avoid"]:
+		if path=="look":
+			camera.position = Vector3(.0,1.51,1.34)
+			camera.look_at(Vector3(.14,2.85,.0))
+		else:
+			camera.position = Vector3(.0,1.15,1.085)
+			camera.look_at(Vector3(-.047,.76,.018))
+		for t in [.0,1.46,2.43,3.47]:
+			state.window_cue = {"path":path,"elapsed":t}
+			_sync()
+			weather._refresh_windows(.26)
+			await _shot(path+str(int(t*100.)),2)

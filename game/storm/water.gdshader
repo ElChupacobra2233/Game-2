@@ -12,6 +12,7 @@ uniform float cruiser_scale;
 uniform float road_height;
 uniform vec3 stop_left;
 uniform vec3 stop_right;
+uniform vec4 reserve = vec4(.0);
 uniform vec4 wake = vec4(.0);
 uniform vec4 caller = vec4(.0);
 varying vec3 point;
@@ -78,6 +79,11 @@ vec3 long_water(vec3 water,vec3 eye,float t,float mask){
     red *= 1.-smoothstep(57.,64.,z);
     float angle = smoothstep(.008,.035,eye.y)*(1.-smoothstep(.082,.18,eye.y));
     vec3 ribbons = vec3(1.,.488,.153)*path*electricity+vec3(.977,.018,.016)*red;
+    if (reserve.w>.0) {
+        float direct = stripe(reserve.xyz,ray,.029,sway*.62);
+        float reflected = stripe(reserve.xyz-vec3(4.71,.0,5.44),ray,.089,sway*.43);
+        ribbons += reserve.w*vec3(.691,.777,.863)*(direct*.87+reflected*.31);
+    }
     vec3 sheen = ribbons*(.136+glare*2.053)*(.86+.14*angle);
     return mix(water,blue*(1.+flash*.64),.72-.23*mask)+sheen;
 }
