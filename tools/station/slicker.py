@@ -84,6 +84,14 @@ def canvas():
     coat=np.clip(141.+field(5.,.7)*9.+mud*25.-streak*113.-beads*48.-(base[:,:,2]>148)*31.,41,222)
     image=Image.fromarray(np.dstack([rgb,coat]).astype('uint8'))
     image.save(OUT/'finishes/slicker.png',optimize=True)
+    # Only the lower line changes in the surviving exchange register.
+    # Crop from the very same canvas so every streak and stain stays put.
+    x0,y0,x1,y1=38,322,630,391
+    d.rectangle((x0,y0,x1,y1),fill='#ca8a32')
+    label(334,355,'E X C H A N G E   0 2',32)
+    patch=np.asarray(im)[y0:y1,x0:x1].astype('float32')
+    patch+=fabric[y0:y1,x0:x1,None]-dark[y0:y1,x0:x1,None]
+    Image.fromarray(np.clip(patch,0,255).astype('uint8')).save(OUT/'finishes/stencil.png',optimize=True)
 
 
 def model():

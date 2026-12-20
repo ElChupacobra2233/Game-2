@@ -43,6 +43,7 @@ func _run() -> void:
 		"rear":[Vector3(0,1.5,.97),Vector3(-.1,1.31,4.)],
 		"west":[Vector3(1.,1.5,-.97),Vector3(-3.38,1.32,1.54)],
 		"shell":[Vector3(.41,1.55,5.24),Vector3(-.78,1.36,5.747)],
+		"exchange":[Vector3(.41,1.55,5.24),Vector3(-.78,1.36,5.747)],
 		"entry":[Vector3(-.16,1.51,3.65),Vector3(.045,1.36,7.96)],
 		"bench":[Vector3(-1.61,1.52,1.97),Vector3(-2.47,1.319,3.799)],
 		"door":[Vector3(-.017,1.54,5.01),Vector3(0,1.31,8.)],
@@ -61,6 +62,10 @@ func _run() -> void:
 			continue
 		if key == "rear":
 			station.sync({"cabinet":true,"horror":3,"markers":[[.4,.4]]})
+		if key == "exchange":
+			station.sync({"horror":3,"director_memory":{"stencil":true}})
+		if key == "entry":
+			station.sync({"horror":3})
 		if key == "dark":
 			station.sync({"power":false,"horror":4})
 		camera.fov = 41 if key == "double" else 69

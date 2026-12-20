@@ -43,6 +43,8 @@ var _fear := 0
 var _sweep := 0.0
 var _initialized := false
 var _flicker := true
+var _coat: ShaderMaterial
+var _restencilled := false
 var _sconce_halo: Node3D
 var _strip_halo: Node3D
 var _drip_time := 1.
@@ -92,6 +94,7 @@ func sync(state: Dictionary) -> void:
 	_update_pins(state.get("markers",[]))
 	# The swivel chair only changes direction when it has left the player's field of view.
 	var camera := get_viewport().get_camera_3d()
+	_sync_stencil(state,camera)
 	if _fear < 3:
 		_chair_direction = deg_to_rad(-134.)
 	elif not _initialized or not camera or not camera.is_position_in_frustum(_chair.global_position + Vector3.UP*.27):
@@ -669,11 +672,32 @@ func _slicker() -> void:
 	hanger.name = "RainShell"
 	var coat: Node3D = preload("res://world/slicker.glb").instantiate()
 	hanger.add_child(coat)
-	var nylon := ShaderMaterial.new()
-	nylon.shader = load("res://world/slicker.gdshader")
-	nylon.set_shader_parameter("cloth",load(FINISHES+"slicker.png"))
+	_coat = ShaderMaterial.new()
+	_coat.shader = load("res://world/slicker.gdshader")
+	_coat.set_shader_parameter("cloth",load(FINISHES+"slicker.png"))
+	_coat.set_shader_parameter("stencil",load(FINISHES+"stencil.png"))
 	for part in coat.find_children("*","MeshInstance3D",true,false):
-		part.material_override = nylon
+		part.material_override = _coat
+
+func _sync_stencil(state: Dictionary, camera: Camera3D) -> void:
+	# The register names a wet coat. The label can change only after the
+	# whole garment has left the view, including peripheral slivers.
+	var memory: Dictionary = state.get("director_memory",{})
+	var in_shift: bool = not state.get("title",false)
+	var revised: bool = in_shift and memory.get("stencil",false)
+	if in_shift and state.has("director_memory") and not revised and _fear>=3 and camera and state.get("watching",true):
+		var seen: Dictionary = state.get("context",{}).get("seen",{})
+		if seen.has("archive"):
+			var center := Vector3(-.77,1.366,5.71)
+			var half_size := Vector3(.164,.632,.416)
+			for plane in camera.get_frustum():
+				if plane.distance_to(center)>plane.normal.abs().dot(half_size):
+					memory.stencil = true
+					revised = true
+					break
+	if _restencilled!=revised:
+		_restencilled = revised
+		_coat.set_shader_parameter("returned",revised)
 
 func _staff() -> void:
 	var counter := _at(self,Vector3(-2.553,0,3.976),180.)

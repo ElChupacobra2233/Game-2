@@ -76,6 +76,7 @@ func _check_station() -> void:
 	room.sync({})
 	_expect(is_equal_approx(room._chair.rotation.y,initial_chair),"Cinematic chair state leaked.")
 	_expect(is_zero_approx(room._bolt.rotation.z),"Cinematic bolt state leaked.")
+	_check_stencil(room,player.camera)
 	var actor = room.replacement
 	_expect(not actor.visible,"The relief dispatcher is visible in ordinary play.")
 	room.sync({"double":true,"double_time":0.})
@@ -97,3 +98,46 @@ func _check_station() -> void:
 	_expect(not actor.visible,"Double remained in the room after the feed closed.")
 	print("Station validation: ",views.size()," ray targets. Total failures: ",failures.size())
 	quit(0 if failures.is_empty() else 1)
+
+func _check_stencil(room, camera: Camera3D) -> void:
+	var cue := {"horror":3,"context":{"seen":{"archive":620.}},"director_memory":{}}
+	var center := Vector3(-.77,1.366,5.71)
+	camera.global_position = Vector3(.483,1.366,5.71)
+	camera.look_at(center)
+	room.sync(cue)
+	_expect(not room._restencilled,"Coat changed in full view.")
+	var viewport := camera.get_viewport().get_visible_rect().size
+	var half_angle := atan(tan(deg_to_rad(camera.fov*.5))*viewport.x/viewport.y)
+	camera.rotate_y(half_angle+.074)
+	_expect(not camera.is_position_in_frustum(center),"Peripheral stencil check is not off-centre.")
+	room.sync(cue)
+	_expect(not room._restencilled,"Coat changed at the edge of the screen.")
+	camera.look_at(camera.global_position+Vector3.RIGHT)
+	cue.title = true
+	room.sync(cue)
+	_expect(cue.director_memory.is_empty(),"Title camera wrote to the shift.")
+	cue.title = false
+	cue.horror = 2
+	room.sync(cue)
+	_expect(not room._restencilled,"Label changed before the exchange incident.")
+	cue.horror = 3
+	cue.watching = false
+	room.sync(cue)
+	_expect(not room._restencilled,"Unseen change triggered during a modal.")
+	cue.watching = true
+	cue.context.seen.clear()
+	room.sync(cue)
+	_expect(not room._restencilled,"Label changed without reading the register.")
+	cue.context.seen.archive = 620.
+	var before: Dictionary = cue.duplicate(true)
+	room.sync(cue)
+	_expect(room._restencilled and cue.director_memory.get("stencil",false),"Label did not change offscreen.")
+	_expect(room._coat.get_shader_parameter("returned")==true,"Label shader did not follow the shift.")
+	var after: Dictionary = cue.duplicate(true)
+	camera.look_at(center)
+	room.sync(before)
+	_expect(not room._restencilled,"Unchanged coat was lost on restore.")
+	room.sync(after)
+	_expect(room._restencilled,"Returned coat was lost on restore.")
+	room.sync({})
+	_expect(not room._restencilled,"Returned coat leaked across shifts.")
