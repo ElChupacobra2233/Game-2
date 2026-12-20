@@ -61,6 +61,21 @@ func _aim(from: Vector3, toward: Vector3) -> String:
 	player.camera.look_at(toward)
 	return player.ray_target()
 
+func _check_terminals(source: int, destination: int) -> void:
+	var wire: Mesh = board._cables[source].mesh
+	var arrays := wire.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	check(uv.size()==vertices.size(),"Loose cable is missing its curve coordinates.")
+	for end in 2:
+		var center := Vector3.ZERO
+		for k in 8:
+			var i := k+end*(vertices.size()-8)
+			center += vertices[i]*.125
+			check(is_equal_approx(uv[i].x,float(end)) and uv[i].y>.01,"Loose end has a degenerate tangent.")
+		var socket := Vector3(board.SOCKET*(2*end-1),board._row(destination if end else source),.108)
+		check(center.distance_to(socket)<.0001,"Cable missed its socket.")
+
 func _run() -> void:
 	room=load("res://world/station.gd").new()
 	player=load("res://dispatcher.gd").new()
@@ -95,15 +110,29 @@ func _run() -> void:
 	check(actions==["patch"],"Activation emitted more than once.")
 	_key(KEY_T)
 	check(actions[-1]=="test:1","Source test used wrong line.")
+	check(board._lamps[0].material_override==board._mat.dc,"Monitor key did not light.")
+	board._process(.19)
+	check(board._lamps[0].material_override==board._mat.empty,"Test light did not release.")
 	_key(KEY_E)
 	_key(KEY_S)
+	board._process(.32)
+	var tip: Vector3 = board._preview_end.position
+	check(tip.z>.09 and absf(tip.y-board._row(1))<.019,"Preview missed the destination.")
+	check(state.patch[0]==0,"Lifting a plug changed the live route.")
 	_key(KEY_ENTER)
 	check(actions[-1]=="patch:1:2","Keyboard routing failed.")
 	check(board._cables[0].visible and board._numbers[1].text=="01","Route lamp and cable not connected.")
+	check(board._plugs[0].position.is_equal_approx(tip),"Plug jumped on confirmation.")
+	board._process(.063)
+	check(board._plugs[0].position.z>0. and board._plugs[0].position.z<tip.z,"Plug did not travel into the jack.")
+	board._process(.4)
+	check(is_zero_approx(board._plugs[0].position.z) and board._seating<0,"Insertion did not settle.")
 	_key(KEY_A)
 	_key(KEY_W)
 	_key(KEY_E)
 	check(board._preview.visible and not board._cables[0].visible,"Selected lead still connected visually.")
+	board._process(.07)
+	check(board._preview_end.position.z>.05 and state.patch[0]==2,"Replacement displaced the live route before confirmation.")
 	_key(KEY_BACKSPACE)
 	check(actions[-1]=="unplug:1" and not board._cables[0].visible,"CUT did not release the wire.")
 	check(cues==["patch_test","patch_lift","patch_in","patch_lift","patch_out"],"Unexpected spatial sound sequence.")
@@ -126,6 +155,9 @@ func _run() -> void:
 			check(actions[-1]=="patch:%d:%d"%[i+1,j+1],"Clicked wrong circuit.")
 			check(state.patch[i]==j+1,"Routing did not reach the requested target.")
 			check(board._numbers[j].text=="%02d"%(i+1),"Displayed source number is wrong.")
+			_check_terminals(i,j)
+			board._process(.011)
+			check(board._plugs[i].position.is_finite(),"Rapid replacement corrupted the plug pose.")
 	state.power=false
 	room.sync(state)
 	check(not room.service._light_field and not room._light_field,"Mains loss did not select backup shading.")

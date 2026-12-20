@@ -28,7 +28,15 @@ var _lamps: Array[MeshInstance3D] = []
 var _focus: Node3D
 var _lifted: Node3D
 var _preview: MeshInstance3D
-var _preview_end: Node3D
+var _preview_end: MeshInstance3D
+var _flex := ShaderMaterial.new()
+var _tip_velocity := Vector3.ZERO
+var _seating := -1
+var _seat_row := -1
+var _seat_time := 0.
+var _seat_from := Vector3.ZERO
+var _seat_yaw := 0.
+var _testing := -1
 var _camera: Camera3D
 var _old_pose: Transform3D
 var _old_fov := 63.
@@ -46,9 +54,11 @@ func _ready() -> void:
 	_finish("joint","202727",.72,.11)
 	_finish("jack","baa26a",.31,.45)
 	_finish("empty","31342d",.68)
-	_glow("focus","ffd779",2.1)
-	_glow("route","6deea6",1.53)
-	_glow("dc","ffb74b",1.68)
+	_glow("focus","ffb434",.69)
+	_glow("route","37ec87",.59)
+	_glow("dc","ff8e28",.69)
+	for key in ["focus","route","dc"]:
+		_mat[key].albedo_color = _mat[key].albedo_color.darkened(.77)
 	_build()
 	_batch_static()
 	_live()
@@ -88,12 +98,20 @@ func _build() -> void:
 	_b(self,Vector3(.827,-.465,.029),Vector3(.223,.094,.045),"seal")
 	_card(self,Vector3(.827,-.465,.054),Vector2(.211,.08),"exit_key")
 
-func _tube(parent: Node3D, point: Vector3, material: String) -> Node3D:
+func _tube(parent: Node3D, point: Vector3, material: String, tip := false) -> Node3D:
 	var plug := _at(parent,point)
 	_c(plug,Vector3(0,0,.045),.024,.053,"joint",true)
 	_c(plug,Vector3(0,0,.075),.021,.046,material,true)
 	_c(plug,Vector3(0,0,.101),.016,.015,"rubber",true)
 	_c(plug,Vector3(0,0,.11),.012,.014,material,true)
+	_c(plug,Vector3(0,0,.068),.0244,.004,"jack",true)
+	_c(plug,Vector3(0,0,.082),.0218,.004,"seal",true)
+	if tip:
+		_c(plug,Vector3(0,0,.019),.019,.009,"jack",true)
+		_c(plug,Vector3(0,0,-.002),.008,.039,"brass",true)
+		for depth in [-.02,-.01]:
+			_c(plug,Vector3(0,0,depth),.0084,.003,"rubber",true)
+		_c(plug,Vector3(0,0,-.028),.008,.013,"brass",true,.006)
 	return plug
 
 func _number(text: String, p: Vector3, size: float, tint: String) -> Label3D:
@@ -111,29 +129,44 @@ func _number(text: String, p: Vector3, size: float, tint: String) -> Label3D:
 	return glass
 
 func _live() -> void:
+	_flex.shader = preload("res://world/lead.gdshader")
+	var shade := ShaderMaterial.new()
+	shade.shader = preload("res://world/lead_shade.gdshader")
+	_flex.next_pass = shade.duplicate()
+	var fixed := _at(self,Vector3.ZERO)
 	_led = _number("",Vector3(-.161,-.448,.016),.046,"a3ffb2")
 	for i in 6:
 		var material := "cord_"+str(i)
-		_finish(material,COLORS[i],.52)
+		_finish(material,COLORS[i],.52).next_pass = shade
 		var wire := MeshInstance3D.new()
 		add_child(wire)
 		wire.material_override = _mat[material]
 		wire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_cables.append(wire)
-		_tube(self,Vector3(-SOCKET,_row(i),0),material)
-		_plugs.append(_tube(self,Vector3(SOCKET,_row(i),0),material))
+		_tube(fixed,Vector3(-SOCKET,_row(i),0),material)
+		var plug := _tube(self,Vector3(SOCKET,_row(i),0),material,true)
+		_batch_unit(plug)
+		_plugs.append(plug)
 		_lamps.append(_c(self,Vector3(-.673,_row(i),.029),.01,.009,"empty",true))
 		_numbers.append(_number("--",Vector3(.91,_row(i),.018),.053,"ffd178"))
+	_batch_unit(fixed)
 	_focus = _at(self,Vector3.ZERO)
 	_lifted = _at(self,Vector3.ZERO)
 	for box in [_focus,_lifted]:
-		for s in [-1.,1.]:
-			_b(box,Vector3(.5*s,0,0),Vector3(.018,1.,.004),"focus" if box==_focus else "route")
-			_b(box,Vector3(0,.5*s,0),Vector3(1.,.066,.004),"focus" if box==_focus else "route")
+		var finish := "focus" if box==_focus else "route"
+		for x in [-1.,1.]:
+			for y in [-1.,1.]:
+				_b(box,Vector3(.5*x,.367*y,0),Vector3(.014,.286,.004),finish)
+				_b(box,Vector3(.443*x,.50*y,0),Vector3(.129,.061,.004),finish)
+		_batch_unit(box)
 	_preview = MeshInstance3D.new()
 	add_child(_preview)
 	_preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_preview_end = _tube(self,Vector3(SOCKET,0,.053),"joint")
+	_preview.material_override = _flex
+	_preview_end = MeshInstance3D.new()
+	add_child(_preview_end)
+	_preview_end.material_override = _hardware
+	_preview_end.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func sync(paths: Array) -> void:
 	if _patch == paths:
@@ -146,7 +179,7 @@ func sync(paths: Array) -> void:
 		var wired := destination >= 0
 		_cables[i].visible = wired
 		_plugs[i].visible = wired
-		_lamps[i].material_override = _mat.route if wired else _mat.empty
+		_lamp(i)
 		if wired:
 			_cables[i].mesh = _lead(i,destination)
 			_plugs[i].position.y = _row(destination)
@@ -154,6 +187,20 @@ func sync(paths: Array) -> void:
 		var from := _patch.find(i+1)
 		_numbers[i].text = "%02d"%(from+1) if from>=0 else "--"
 	_refresh()
+
+func _lamp(i: int) -> void:
+	if _testing==i:
+		_lamps[i].material_override = _mat.dc
+	else:
+		_lamps[i].material_override = _mat.route if _patch[i]>0 else _mat.empty
+
+func _probe(line: int) -> void:
+	var last := _testing
+	_testing = line
+	if last>=0:
+		_lamp(last)
+	if line>=0:
+		_lamp(line)
 
 func _lead(source: int, destination: int) -> Mesh:
 	# Cables hang at different depths to prevent a coincident crossing.
@@ -163,13 +210,18 @@ func _lead(source: int, destination: int) -> Mesh:
 	var start := Vector3(-SOCKET,_row(source),.108)
 	var end := Vector3(SOCKET,_row(destination),.108)
 	var bow := Vector3(.057,-.067-.009*source,.064+.023*source)
+	var a1 := start+bow
+	var a2 := end+bow*Vector3(-1,1,1)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var x := Vector3.UP
 	for step in 31:
 		var t := float(step)/30.
-		var center := start.bezier_interpolate(start+bow,end+bow*Vector3(-1,1,1),end,t)
-		var tangent := (start.bezier_interpolate(start+bow,end+bow*Vector3(-1,1,1),end,t+.001)-center).normalized()
+		var center := start.bezier_interpolate(a1,a2,end,t)
+		var gradient := 3.*((a1-start)*(1.-t)*(1.-t)+(a2-a1)*(2.*t*(1.-t))+(end-a2)*t*t)
+		var tangent := gradient.normalized()
+		tool.set_uv(Vector2(t,gradient.length()))
+		tool.set_tangent(Plane(tangent,1.))
 		x = (x-tangent*x.dot(tangent)).normalized()
 		var y := tangent.cross(x)
 		for i in 8:
@@ -184,7 +236,66 @@ func _lead(source: int, destination: int) -> Mesh:
 	_cache[cache_key] = tool.commit()
 	return _cache[cache_key]
 
+func _deform(tip: Node3D, row: int, swing: float) -> void:
+	var boot := tip.transform*Vector3(0,0,.108)
+	for material in [_flex,_flex.next_pass]:
+		material.set_shader_parameter("travel",boot-Vector3(SOCKET,_row(row),.108))
+		material.set_shader_parameter("sway",swing)
+
+func _snap() -> void:
+	if _seating<0:
+		return
+	var line := _seating
+	_seating = -1
+	_cables[line].material_override = _mat["cord_"+str(line)]
+	_plugs[line].rotation.y = 0.
+	if _patch[line]>0:
+		_plugs[line].position = Vector3(SOCKET,_row(_patch[line]-1),0.)
+
+func _loose_end(delta: float) -> void:
+	if _preview.visible:
+		# A critically damped spring follows a rapid change of destination.
+		# An occupied jack needs extra clearance in front of its old plug.
+		var occupied := _patch.find(_index.y+1)
+		var depth := .157 if occupied>=0 and occupied!=_selected else .103
+		var target := Vector3(SOCKET-.046,_row(_index.y)*(1.-depth/1.42),depth)
+		var gap := _preview_end.position-target
+		var speed := 39.
+		var decay := exp(-speed*delta)
+		var rate := _tip_velocity+gap*speed
+		_preview_end.position = target+(gap+rate*delta)*decay
+		_tip_velocity = (_tip_velocity-rate*speed*delta)*decay
+		_preview_end.rotation.y = -.47*smoothstep(.002,.095,_preview_end.position.z)
+		_deform(_preview_end,_index.y,clampf(-.011*_tip_velocity.y,-.04,.04))
+	elif _seating>=0:
+		_seat_time += delta
+		if _seat_time>=.41:
+			_snap()
+		elif _patch[_seating]==_seat_row+1:
+			# The simulation makes the route live immediately. Let the lead
+			# swing briefly after the plug bottoms out in its socket.
+			var tip := _plugs[_seating]
+			var row := _row(_seat_row)
+			# Rapid keyboard navigation can connect to a remote row before
+			# the lifted lead reaches it. Clear the other plugs on the way.
+			var transit := .172 if absf(_seat_from.y-row)>.065 else 0.
+			var start := _seat_from
+			var yaw := _seat_yaw
+			if transit>0.:
+				var crossing := smoothstep(.05,transit,_seat_time)
+				var lift := smoothstep(0.,.05,_seat_time)
+				start.x = lerpf(start.x,SOCKET-.046,crossing)
+				start.y = lerpf(start.y,row*.89,crossing)
+				start.z = lerpf(start.z,.157,lift)
+				yaw = lerpf(yaw,-.47,lift)
+			var u := smoothstep(transit,transit+.118,_seat_time)
+			tip.position = start.lerp(Vector3(SOCKET,row,0.),u)
+			tip.rotation.y = lerpf(yaw,0.,u)
+			_cables[_seating].material_override = _flex
+			_deform(tip,_seat_row,.019*sin(36.*_seat_time)*exp(-9.*_seat_time))
+
 func _process(delta: float) -> void:
+	_loose_end(delta)
 	if is_instance_valid(_camera) and _camera.get_viewport().get_visible_rect().size != _viewport_size:
 		_place(_camera)
 	if _plunger:
@@ -192,8 +303,9 @@ func _process(delta: float) -> void:
 		_plunger.position.z = -.018*smoothstep(0.,.129,_travel)
 		if _travel<=0.:
 			_plunger = null
+			_probe(-1)
 	_pulse += delta
-	_mat.focus.emission_energy_multiplier = 1.99+.21*sin(_pulse*4.)
+	_mat.focus.emission_energy_multiplier = .77+.13*sin(_pulse*4.)
 	if _status_time>0.:
 		_status_time -= delta
 		if _status_time<=0.:
@@ -220,6 +332,8 @@ func enter(camera: Camera3D) -> void:
 	_refresh()
 
 func leave() -> void:
+	_snap()
+	_probe(-1)
 	if _plunger:
 		_plunger.position.z = 0.
 		_plunger = null
@@ -257,13 +371,8 @@ func _refresh() -> void:
 		_lifted.position = Vector3(-.5,_row(_selected),.063)
 		_lifted.scale = Vector3(.364,.099,1.)
 	if _preview.visible:
-		_preview.material_override = _mat["cord_"+str(_selected)]
 		_preview.mesh = _lead(_selected,_index.y)
-		_preview.position.z = .032
-		_preview_end.position.y = _row(_index.y)
-		_preview_end.position.z = .032
-		for part in [1,3]:
-			_preview_end.get_child(part).material_override = _preview.material_override
+		_loose_end(0.)
 	if _status_time>0.:
 		return
 	var i := _index.y
@@ -332,10 +441,13 @@ func _activate(cell: Vector2i) -> void:
 		_travel = .173
 	match cell.x:
 		TEST:
+			_probe(i)
 			feedback_requested.emit("patch_test")
 			action_requested.emit("test:"+str(i+1))
 			_tell("MONITORING   /   "+ORIGINS[i])
 		CUT:
+			_snap()
+			_probe(-1)
 			_selected = -1
 			_refresh()
 			if _patch[i] != 0:
@@ -345,8 +457,13 @@ func _activate(cell: Vector2i) -> void:
 			else:
 				_tell(ORIGINS[i]+"   /   ALREADY OPEN")
 		FROM:
+			_snap()
 			feedback_requested.emit("patch_lift")
 			_selected = i
+			_flex.set_shader_parameter("jacket",_mat["cord_"+str(i)].albedo_color)
+			_preview_end.mesh = _plugs[i].get_child(0).mesh
+			_preview_end.position = _plugs[i].position if _patch[i]>0 else Vector3(.156,_row(i)-.031,.157)
+			_tip_velocity = Vector3.ZERO
 			_index = Vector2i(TO, _patch[i]-1 if _patch[i]>0 else i)
 			_status_time = 0.
 			_refresh()
@@ -358,7 +475,13 @@ func _activate(cell: Vector2i) -> void:
 			_selected = -1
 			_refresh()
 			feedback_requested.emit("patch_in")
+			_seating = line
+			_seat_row = i
+			_seat_time = 0.
+			_seat_from = _preview_end.position
+			_seat_yaw = _preview_end.rotation.y
 			action_requested.emit("patch:%d:%d"%[line+1,i+1])
+			_loose_end(0.)
 			_tell("CONNECTED   /   %s  >  %s"%[ORIGINS[line],RETURNS[i]])
 		BACK:
 			close_requested.emit()

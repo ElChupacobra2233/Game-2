@@ -30,7 +30,7 @@ The flooded parking lot, conifers, generator yard, light shafts, rain and road m
 
 The door on the east side of the exit corridor is propped open for the campaign. Its backup battery rack, cable ladder and signal room use concrete block, green enamel and a wooden instrument surround. The dispatch map and breaker flank the six-tab field manual. At the switchboard, labels and source numbers duplicate cable colours. A raised lead previews the replacement. Only the simulation can commit a connection, and the board remains lit on battery power.
 
-Regenerate these prints with `python tools/station/service_art.py`. Run `godot --headless --path game --script ../tools/station/test_patch.gd` for the passage, interaction rays, controls and all 36 connections against a local echo of the simulator. Capture images on a display with `godot --path game --script ../tools/station/line_views.gd -- --desk` to check both power states.
+Regenerate these prints with `python tools/station/service_art.py`. Run `godot --headless --path game --script ../tools/station/test_patch.gd` for the passage, interaction rays, controls and all 36 connections against a local echo of the simulator. Run `godot --path game --script ../tools/station/lead_views.gd` to check the test lamp, plug travel and settling lead at fixed times. Capture images on a display with `godot --path game --script ../tools/station/line_views.gd -- --desk` to check both power states.
 
 ## Service wear and sightlines
 
