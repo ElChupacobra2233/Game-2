@@ -5,21 +5,36 @@ set -eu
 failed=()
 cd "$(dirname "$0")/../.."
 mkdir -p build/qa
+# Run against the checkout before the editor can regenerate a missing sidecar.
+python3 tools/audio/inventory.py
+python3 tools/audio/test_inventory.py
 verify() {
   local name="$1" logfile=build/qa/"$1".log
+  local limit=${HWH_QA_TIMEOUT:-600} start=$SECONDS rc=0
+  if [[ ! "$limit" =~ ^[1-9][0-9]*$ ]]; then
+    echo "HWH_QA_TIMEOUT must be a positive number of seconds" >&2
+    exit 2
+  fi
+  # Cold imports include every audio stream, model and physical document.
+  # A clean archive on a shared CPU took over ten minutes to import.
+  if [[ "$name" == import ]] && (( limit < 1800 )); then limit=1800; fi
   shift
   printf "%-26s" "$name"
-  if ! timeout 600 "${GODOT:-godot}" --headless --path game "$@" >"$logfile" 2>&1 || grep -Eq 'SCRIPT ERROR:|ERROR:|[Ll]eaked at exit|Missing station sound|No recorded take|Unknown station effect' "$logfile"; then
-    echo "FAIL"
+  timeout "$limit" "${GODOT:-godot}" --headless --path game "$@" >"$logfile" 2>&1 || rc=$?
+  if (( rc )) || grep -Eq 'SCRIPT ERROR:|ERROR:|[Ll]eaked at exit|Missing station sound|No recorded take|Unknown station effect' "$logfile"; then
+    echo "FAIL ($((SECONDS-start))s, exit $rc)"
+    if (( rc == 124 )); then echo "Timeout after ${limit}s"; fi
     tail -36 "$logfile"
     if [[ "$name" == import ]]; then exit 1; fi
     failed+=("$name")
     return 0
   fi
-  echo PASS
+  echo "PASS ($((SECONDS-start))s)"
 }
 verify import --import
 verify record -s res://tests/record_test.gd
+verify restart_matrix -s res://tests/restart_matrix.gd
+verify shift_recovery --fixed-fps 60 -s res://tests/save_recovery.gd
 verify profile -s res://tests/profile_test.gd
 verify personnel --fixed-fps 60 -s ../tools/qa/casebook.gd
 verify director -s res://tests/director_test.gd
@@ -27,6 +42,7 @@ verify habits -s res://tests/routine_test.gd
 verify shift -s res://tests/shift_test.gd
 verify smoke -s res://tests/shift_smoke.gd
 verify authoring -s res://tests/shift_authoring.gd
+verify bus_evidence -s res://tests/bus_evidence.gd
 verify warning_windows -s res://tests/shift_afterimage.gd
 verify window_memory -s res://tests/window_restore.gd
 verify window_host --fixed-fps 60 -s res://tests/window_host.gd
@@ -39,6 +55,7 @@ verify wired_host -s ../tools/station/threshold_host.gd
 verify wired_walk --fixed-fps 60 -s ../tools/station/threshold_play.gd
 verify wired_pad --fixed-fps 60 -s ../tools/station/threshold_play.gd -- --pad --size=1280x800
 verify video_flat --fixed-fps 60 -s ../tools/qa/player/monitor.gd -- --flat
+verify movement --fixed-fps 60 -s ../tools/qa/player/motion.gd
 verify seat --fixed-fps 60 -s ../tools/qa/seat.gd
 verify visitor --fixed-fps 60 -s ../tools/qa/visitor.gd
 verify glass_voice --fixed-fps 60 -s ../tools/look/through.gd
@@ -48,6 +65,8 @@ verify camera_ordinary --fixed-fps 60 -s ../tools/qa/player/double.gd -- --ivory
 verify camera_pencil --fixed-fps 60 -s ../tools/qa/player/double.gd -- --pencil --pad --size=1280x800
 verify camera_reach --fixed-fps 60 -s ../tools/qa/borrowed.gd
 verify video_loss --fixed-fps 60 -s ../tools/storm/test_loss.gd
+verify ridge_traffic -s ../tools/storm/ridge_test.gd
+verify field_trip --fixed-fps 60 -s ../tools/station/room_test.gd
 verify shadow_sweep --fixed-fps 60 -s ../tools/storm/test_cart.gd
 verify playback --max-fps 30 -s ../tools/audio/test_playback.gd
 verify mixer_lag --max-fps 30 -s ../tools/audio/test_playback.gd -- --slow-output
@@ -57,6 +76,7 @@ verify office_walk --fixed-fps 60 -s ../tools/station/walk.gd
 verify office_walk_pad --fixed-fps 60 -s ../tools/station/walk.gd -- --pad --size=1280x800
 verify reference --fixed-fps 60 -s ../tools/qa/reference.gd
 verify guidance --fixed-fps 60 -s ../tools/qa/guidance.gd
+verify first_impression --fixed-fps 60 -s ../tools/qa/first_impression.gd
 verify preferences --fixed-fps 60 -s ../tools/qa/options.gd
 verify equipment --fixed-fps 60 -s ../tools/qa/equipment.gd
 verify terminal --fixed-fps 60 -s ../tools/qa/terminal.gd
@@ -75,7 +95,7 @@ verify kit_keys --fixed-fps 60 -s ../tools/desk/kit_test.gd
 verify kit_table --fixed-fps 60 -s ../tools/desk/kit_host.gd
 verify kit_stick --fixed-fps 60 -s ../tools/desk/kit_host.gd -- --pad
 verify outros --fixed-fps 60 -s ../tools/qa/outros.gd
-for script in map/verify map/inspect map/road_test map/desk_test map/field_test map/lens_test map/reach_test duty/test fixtures/test storm/sedan/test storm/test_storm storm/test_relay audio/test_audio audio/test_mix audio/test_encounter audio/test_score desk/test desk/telemetry_test desk/hand_test desk/cuff_test desk/press_test desk/dial_test desk/vhf_test desk/cup_test desk/knock_test station/strike station/equipment_check station/breakroom station/tracks station/chair station/watch station/validate station/test_patch station/stencil_save station/archive_access; do
+for script in map/verify map/inspect map/road_test map/desk_test map/field_test map/lens_test map/reach_test duty/test fixtures/test storm/sedan/test storm/test_storm storm/test_relay audio/test_audio audio/test_mix audio/test_encounter audio/test_score desk/test desk/drawer_test desk/receiver_fit desk/telemetry_test desk/hand_test desk/cuff_test desk/press_test desk/dial_test desk/vhf_test desk/cup_test desk/knock_test station/strike station/equipment_check station/breakroom station/tracks station/chair station/watch station/validate station/test_patch station/stencil_save station/archive_access; do
   if [[ -e "tools/$script.gd" ]]; then
     verify "${script//\//_}" -s "../tools/$script.gd"
   fi
@@ -87,6 +107,7 @@ verify seated_pad --fixed-fps 60 -s ../tools/qa/player/first.gd -- --seated --pa
 verify ridge_advice --fixed-fps 60 -s ../tools/qa/player/first.gd -- --pad --size=1280x800 --ridge-access
 verify paper_clearance --fixed-fps 60 -s ../tools/map/paper_prompts.gd
 verify free_line --fixed-fps 60 -s ../tools/qa/call_waiting.gd
+verify standby_bell --fixed-fps 60 -s ../tools/qa/standby_bell.gd
 verify note_layout --fixed-fps 60 -s ../tools/map/typewriter.gd
 verify note_stick --fixed-fps 60 -s ../tools/qa/player/notes_pad.gd -- --pad --size=1280x720
 verify plate_pad --fixed-fps 60 -s ../tools/qa/player/entry.gd -- --pad --size=1280x800
@@ -120,7 +141,10 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify full_shift -s res://tests/campaign_smoke.gd
   verify first_calls -s res://tests/campaign_opening.gd
   verify full_cases -s res://tests/campaign_test.gd
+  verify known_route -s ../tools/qa/known_route.gd
   verify full_authoring -s res://tests/campaign_authoring.gd
+  verify two_callers -s res://tests/campaign_evidence.gd
+  verify testimony --fixed-fps 60 -s res://tests/campaign_evidence_host.gd
   verify note_transfer --fixed-fps 60 -s ../tools/qa/player/notes_pad.gd -- --pad --extended --size=1280x800
   verify acoustic_stamp -s res://tests/campaign_afterimage.gd
   verify acoustic_return --fixed-fps 60 -s res://tests/campaign_afterimage_host.gd

@@ -5,6 +5,7 @@ Requires Python Xlib and Pillow. Never use this on the user's interactive deskto
 """
 from pathlib import Path
 from time import sleep, monotonic
+import os
 import sys
 from Xlib import display, XK, X, error
 from Xlib.ext.xtest import fake_input
@@ -26,6 +27,12 @@ def windows():
             continue
     return result
 
+# Cold software drivers can spend many minutes compiling the first room.
+# Allow an explicit startup budget while keeping the same pixel predicates.
+boot_seconds = int(os.environ.get("HWH_NATIVE_BOOT_TIMEOUT","260"))
+if boot_seconds <= 0:
+    raise ValueError("HWH_NATIVE_BOOT_TIMEOUT must be positive")
+
 def waitfor(event, seconds=260):
     deadline = monotonic() + seconds
     while monotonic() < deadline:
@@ -35,7 +42,7 @@ def waitfor(event, seconds=260):
         sleep(.23)
     raise TimeoutError(str(event))
 
-window = waitfor(windows)[0]
+window = waitfor(windows, boot_seconds)[0]
 window.set_input_focus(X.RevertToParent, X.CurrentTime)
 d.sync()
 bounds = window.get_geometry()
@@ -80,7 +87,7 @@ def capture(name, predicate):
             return im
         return None
     try:
-        im = waitfor(ready)
+        im = waitfor(ready, boot_seconds if name=="boot" else 260)
     except TimeoutError:
         screen().save(dest/(name+'-failed.png'))
         raise AssertionError('Frame not visible: '+name) from None
