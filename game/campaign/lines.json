@@ -1446,6 +1446,20 @@
       "delivery": "tired"
     }
   ],
+  "c4_live_grange": [
+    {
+      "speaker": "Lyle",
+      "text": "I can hear the Grange on your recorder. Give her till two sixteen. She’s trying to pick out her little girl.",
+      "channel": "phone"
+    }
+  ],
+  "c4_wait_register": [
+    {
+      "speaker": "Lyle",
+      "text": "Dial the first time in the register. Read Exhibit C. Old can have the tape after two sixteen.",
+      "channel": "phone"
+    }
+  ],
   "c4_register_now_5036": [
     {
       "speaker": "Lyle",

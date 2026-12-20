@@ -81,7 +81,7 @@ Reopen the drawer to see which papers and brass fittings remain. A missing wet c
 | `gravel` | 01:53:00 → 02:02:00 | Ira can lead Sol behind the bins. The spur needs stopped cars and a dry mill road. Patrol can escort. Bea’s earlier message gives him a reason to stay upstairs. |
 | `booth` | 02:00:00 → 02:09:00 | Get the booth number from the west window or Lyle. Dial 0188 and release Mari. Alternatively ask Lyle to hold the splice and patch OLD → SHUNT. |
 | `ident` | 02:07:00 → 02:16:00 | Ask Maris about the rabbit’s ear if Ora found Wren. Otherwise use GRANGE → TAPE and have Maris compare voices. Both girls know the song. |
-| `register` | 02:13:40 → 02:22:40 | Dial 0037. Read Exhibit C and patch OLD → TAPE. A saved sworn tape plus Lyle’s witness order can replace the exhibit and cord. |
+| `register` | 02:13:40 → 02:22:40 | Dial 0037. Read Exhibit C and patch OLD → TAPE. If Maris is identifying Wren by voice, leave GRANGE on tape through 02:16 first. The CRT can wait for her report. A saved sworn tape plus Lyle’s witness order can replace the exhibit and cord. |
 | `return` | 02:18:30 → 02:27:30 | June wore blue at handover. Reject the false order on 4820 and set HOLD at the desk. June confirms only when all gates are shut. The other option is a local brake with mains on. Dean needs the gate shut. |
 
 ### 5 · Nine Minutes

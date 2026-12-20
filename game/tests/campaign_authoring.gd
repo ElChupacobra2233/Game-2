@@ -32,6 +32,7 @@ func _initialize() -> void:
     messages = JSON.parse_string(FileAccess.get_file_as_string(Campaign.CALLBACKS))
     transcript = JSON.parse_string(FileAccess.get_file_as_string("res://art/transcripts.json"))
     _schema()
+    _shared_wires()
     _sweep(true)
     _sweep(false)
     _special()
@@ -194,6 +195,35 @@ func _schema() -> void:
     for number in NUMBERS.slice(0,9):
         verify(number in transcript.roster,"roster "+number)
 
+func _leads_for(id:String) -> Array:
+    var leads := []
+    for path in s.book[id].rules:
+        for test in path:
+            if test.begins_with("patch:") and test not in leads:
+                leads.append(test)
+    return leads
+
+func _shared_wires() -> void:
+    # A patch can displace another call at either end. Keep future conflicts
+    # visible to authors even if the usual route uses independent hardware.
+    var previous := []
+    var conflicts := {}
+    for id in s.book:
+        for prior in previous:
+            if s.book[id].at>=s._deadline(prior):
+                continue
+            for a in _leads_for(prior):
+                for b in _leads_for(id):
+                    if a==b:
+                        continue
+                    if a.get_slice(":",1)==b.get_slice(":",1) or a.get_slice(":",2)==b.get_slice(":",2):
+                        conflicts[prior+"/"+id]=true
+        previous.append(id)
+    # These pairs have contextual hold instructions and an exercised
+    # transfer route in campaign_test. Review the handoff on any new pair.
+    verify(conflicts=={"ident/register":true,"warning/last":true},
+        "review shared cords, current collisions "+str(conflicts.keys()))
+
 func _menu(context: String) -> void:
     var save: Dictionary = s.dump()
     var menu: Dictionary = s.options(context)
@@ -280,6 +310,14 @@ func _special() -> void:
     _probe()
     s.restore(blank)
     F.opening(s)
+    var first:Dictionary=s.dump()
+    F.route(s,"ident",{"wren":[],"carbon":[]})
+    F.respond(s,"ident",["voices","patch:3:5"])
+    F.until(s,s.book.register.at)
+    F.receive(s)
+    F.acts(s,["dial:5036","order:register:file","hangup"])
+    verify(s.state.voice=="c4_wait_register","Wren has priority on the recorder")
+    s.restore(first)
     F.route(s,"self")
     var before: Dictionary = s.dump()
     F.receive(s)

@@ -617,6 +617,8 @@ func _next_incident() -> float:
         return minf(super._next_incident(), TRANSITIONS[1])
     if "warning" in state.active and "last" in state.active:
         return _deadline("warning")
+    if _grange_recording():
+        return _deadline("ident")
     for instant in _schedule:
         if instant <= time:
             continue
@@ -634,6 +636,8 @@ func _wait_label() -> String:
     var next := _next_incident()
     if "last" in state.active:
         return Relief.wait_label(self)
+    if _grange_recording():
+        return "Leave GRANGE on tape • " + _clock(next,true)
     if _due.has(next):
         return "Wait for %s report • %s" % [_label(_due[next]),_clock(next,true)]
     return "Wait for the next incident"
@@ -644,6 +648,8 @@ func _ready_to_wait() -> bool:
     for id in state.active:
         if id == "last" and "warning" in state.active:
             continue
+        if id=="register" and state.read.has(id) and _grange_recording():
+            continue  # The recorder becomes free with 400 seconds left on the second call.
         if not _solved(id):
             return false
     return true
@@ -928,6 +934,19 @@ func _objective() -> String:
         return choice
     if ringing == "beige":
         return "Answer the beige line or check the call log."
+    if _grange_recording():
+        var hold := "Keep GRANGE on tape through " + _clock(_deadline("ident"),true) + ". "
+        if _solved("register"):
+            return hold + "Lyle has signed the register."
+        if _test("order:witness","register"):
+            return hold + "Dial the first time in the register."
+        if _flag("carbon_tape"):
+            return hold + "Lyle can witness the earlier tape."
+        if _seen("order:register:file"):
+            return hold + "Then the recorder is free for Exhibit C."
+        if state.contact=="5036":
+            return hold + "Ask about Exhibit C."
+        return hold + "Ask Lyle on 5036 about the next recording."
     var missed := ""
     for id in state.active:
         if id == "last" and "warning" in state.active:
@@ -1016,6 +1035,8 @@ func _screen() -> String:
         rows.append(Relief.wiring(self))
         if rows.size()<9 and state.results.has("warning") and state.coat.stage in ["kept","sent"]:
             rows.append("CLAIM 582   COAT OR DRAWER")
+    elif _grange_recording() and state.read.has("register") and rows.size()<9:
+        rows.append("GRANGE > TAPE THRU " + _clock(_deadline("ident"),true))
     elif not prompt.is_empty() and rows.size() < 9:
         rows.append("CHECK ON  %s  /  %s" % [prompt.bond.to_upper(), prompt.via])
     return "\n".join(rows)
@@ -1158,6 +1179,12 @@ func _recall_engine() -> void:
     state.units.fire = {"until":back, "place":BASES.fire, "case":"recall"}
     _log("Ridge closed. Engine back at Fire 2 by " + _clock(back,true))
 
+func _grange_recording() -> bool:
+    # Maris can identify Wren either by the repaired ear or by voice.
+    # Only a live comparison ties up the recorder for the earlier stamp.
+    return "ident" in state.active and "register" in state.active and (
+        _test("order:voices","ident") and _solved("ident"))
+
 func _holding_siren() -> bool:
     # DAM → TOWER leaves both relief cords free. DESK or OLD in the
     # same socket has to stay there until the earlier call is stamped.
@@ -1178,7 +1205,9 @@ func _offers(via: String) -> Dictionary:
             if not ask and (prior.get("id") == route.id or (prior.has("unit") and not recall) or _solved(id)):
                 continue
             var label: String = route.label
-            if id=="last" and route.id in ["live","sacrifice"] and _holding_siren():
+            if id=="register" and route.id=="file" and _grange_recording():
+                label = "Ask about the recorder after " + _clock(_deadline("ident"),true)
+            elif id=="last" and route.id in ["live","sacrifice"] and _holding_siren():
                 # The desk may request instructions without waiting. Preserve
                 # their order even if the caller's greeting is skipped.
                 var stamp := _clock(_deadline("warning"),true)
@@ -1328,6 +1357,9 @@ func _dial(number: String) -> void:
     if number == "1406":
         _clip("c2_wrong_time")
         return
+    if number=="5036" and _grange_recording() and not _solved("register"):
+        _clip("c4_live_grange")
+        return
     if number=="5036" and _holding_siren():
         _clip("c6_live_hold")
         return
@@ -1367,7 +1399,7 @@ func _place_order(code: String) -> void:
             continue
         if route.get("ask", false) or _yard_blocked(id,route):
             _mark(code)
-            _clip(route.voice)
+            _clip("c4_wait_register" if code=="order:register:file" and _grange_recording() else route.voice)
             return
         if route.has("unit") and not _free(route.unit):
             alert.emit("%s busy until %s" % [UNITS[route.unit], _clock(state.units[route.unit].until,true)])

@@ -994,7 +994,8 @@
         "id": "witness",
         "via": "5036",
         "label": "Have Lyle witness the earlier tape",
-        "voice": "c4_register_witness"
+        "voice": "c4_register_witness",
+        "needs": ["flag:carbon_tape"]
       }
     ],
     "lead": {"via": "5036", "after": ["c4_register_danger_1"]},
