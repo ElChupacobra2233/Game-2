@@ -359,6 +359,16 @@
     "source": "420d62dce74261675265189ac872ec76e8748656b5ab12973bc6e4b8b2ddc85d",
     "speaker": "Ora"
   },
+  "c2_pillow_3_0": {
+    "frames": 150633,
+    "source": "bc2d2bbb31fb1304c5f7e38c5ef3bd4d7993f652e55f1e10967787faf815d601",
+    "speaker": "Ora"
+  },
+  "c2_pillow_3_1": {
+    "frames": 77468,
+    "source": "3b8747489854c6abecddf382c9c893d5f7b3c5229107dac1ddff8e6c6520db17",
+    "speaker": "Ora"
+  },
   "c2_record_0_0": {
     "frames": 123541,
     "source": "b3422d249da904da6f40c9832d5feeac6afbc775f82554a83f7aa3641322996c",
@@ -1011,8 +1021,8 @@
     "speaker": "Lyle"
   },
   "c3_tower_safe_1": {
-    "frames": 114778,
-    "source": "5012fc049e17ee8b6753010a890e7f0f625a76add683a5c1c32ce7edeeefc70a",
+    "frames": 129605,
+    "source": "a0e031a78dfb2e4b0dc20ed16b0fe5404506dc4b8879ae6066e3d47b59ce0a2e",
     "speaker": "Lyle"
   },
   "c3_transfer_0": {

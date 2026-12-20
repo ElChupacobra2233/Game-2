@@ -10,6 +10,8 @@ The tower lamp test closes a relay at the desk (`lamp_relay`). Its faint high ri
 
 The intercom test uses three hand positions on a thin metal plate (`strike_1` through `strike_3`). From the other side, `reply_1` through `reply_3` transmit more through the wood and leave a short latch rattle. Keep the player’s intervals intact at every tempo. A short terminal bell (`teletype`) announces equipment messages on the CRT.
 
+The cruiser passes the orchard window six seconds into its 12-second sound. Engine, wet tires and a brief radio chirp share one moving source. The coat ticket’s brass snap reaches the wooden drawer at 0.532 s, just after the paper lands. With both snaps present, the rims roll together and close once.
+
 ## Runtime
 
 - The game ships local Ogg Vorbis files. No network, microphone, AI runtime or account is required.
@@ -21,7 +23,7 @@ The intercom test uses three hand positions on a thin metal plate (`strike_1` th
 | --- | --- | ---: | ---: |
 | `game/sim/lines.json` | `game/sound/vo/` | 156 | 14 |
 | `game/sound/coda.json` | `game/sound/coda/` | 4 | 0 |
-| `game/campaign/lines.json` | `game/sound/campaign/vo/` | 449 | 36 |
+| `game/campaign/lines.json` | `game/sound/campaign/vo/` | 451 | 36 |
 
 The shared opening includes Cal's crossing corrections and five radio lines about the service wire at the exchange. The campaign bank covers chapters two through six, including 34 answers to personal questions and seven ending calls. The four aftermaths belong to the demo.
 

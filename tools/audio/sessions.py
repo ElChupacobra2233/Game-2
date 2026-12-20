@@ -126,7 +126,7 @@ DIRECTION = {
     "relay_grief": "Make the report despite what you have just seen.",
     "self": "Extremely close. Spend as little air as possible.",
     "coda_vega": "The good news lands first. Then recognize the person in the lot.",
-    "coda_ora": "You keep your voice steady until you get to the word Honey.",
+    "coda_ora": "Keep your voice steady until you get to the word chairs.",
     "coda_present": "Answer a roll call almost under your breath.",
     "coda_old": "You have taken this exact call before. Be kind.",
 }

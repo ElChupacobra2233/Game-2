@@ -108,7 +108,8 @@ def performance(scene, line):
         text = text.replace("Listen, I", "Listen. I").replace("lot. If", "lot...\nIf")
     elif scene == "coda_ora":
         speed = .907
-        text = text.replace("Honey, they", "Honey... they")
+        # Leave a breath before Ora repeats the last thing the girl told her.
+        text = text.replace("sleep. Says", "sleep.\nSays")
     elif scene == "coda_present":
         speed = 1.036
     elif scene == "c3_sign_safe":
