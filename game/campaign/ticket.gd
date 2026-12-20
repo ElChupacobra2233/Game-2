@@ -449,6 +449,12 @@ func send(code:String) -> void:
             elif code in ["coat:sent","coat:other"]:
                 sound = "slip"
             feedback_requested.emit(sound)
+            # These two impressions come from the drawer even when the
+            # dispatcher is down the hall. Reading the slip again stays quiet.
+            if code == "coat:kit" and shift.state.coat.wet == "kept":
+                feedback_requested.emit("brass_drop")
+            elif code == "coat:other" and shift.state.coat.wet == "sent":
+                feedback_requested.emit("brass_pair")
             _rebuild()
             if code.begins_with("coat:notch:"):
                 _snip(int(code.get_slice(":",2)))
