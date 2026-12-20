@@ -20,7 +20,7 @@ func _initialize() -> void:
         "tape", "radio:155.7", "checkin", "map", "directory", "dial:6211", "heard:motel_1", "hangup", "file_count", "file",
         960, "red", "hangup", "dial:2174", "bus_hazard", "crossing:Cider", "bus_warn", "hangup",
         1320, "red", "hangup", "radio:154.3", "fire_run",
-        1890, "red", "hangup", "radio:155.7", "relay_police",
+        1890, "red", "hangup", "radio:154.3", "relay_guide", "photo", "approach:orchard", "radio:155.7", "relay_police",
         2430, "roster", "routes",
         2475, "red", "hangup", "dial:4170", "order:grange:yard", "hangup",
         2870, "red", "hangup", "dial:6550", "order:spur:drag", "hangup",

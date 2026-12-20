@@ -38,13 +38,13 @@ func _probe_menu(s, context: String) -> void:
         last_lines.clear()
         s.act(action)
         probes += 1
-        _check(s.dump() != data or not last_lines.is_empty() or action in ["police_status", "fire_status", "archive", "dead_air", "tape", "checkin"], "No effect for " + action)
+        _check(s.dump() != data or not last_lines.is_empty() or action == "approach:"+data.state.approach or action in ["police_status", "fire_status", "archive", "dead_air", "tape", "checkin"], "No effect for " + action)
     s.restore(data)
 
 func _probe(s) -> void:
     _check(s.state.contact == "", "Probe starts on hook")
     var data: Dictionary = s.dump()
-    for context in CHANNELS + ["crt", "cabinet", "door"]:
+    for context in CHANNELS + ["crt", "cabinet", "door", "photo"]:
         s.restore(data)
         if context.begins_with("radio:"):
             s.act(context)
@@ -82,6 +82,9 @@ func _validate() -> void:
     for channel in CHANNELS:
         var frequency: String = channel.trim_prefix("radio:")
         _check(frequency in printed.directory, "Missing VHF channel " + frequency)
+    for photo in [printed.photo,printed.photo_late]:
+        for item in ["apple","window","truck","steps","service meter","double doors"]:
+            _check(item in photo.to_lower(),"Missing exchange location clue "+item)
     for item in ["breaker", "Battery", "tower"]:
         _check(item in printed.directory, "Missing accessible power clue " + item)
     for item in ["0009", "150.9", "first entry", "bolt the door"]:
@@ -117,18 +120,23 @@ func _initialize() -> void:
     _probe_menu(caller,"call")
     caller.act("crossing:Cider")
     _probe_menu(caller,"call")
+    _route(["dial:6211","heard:motel_1","hangup","file_count","file",1320,
+        "radio:154.3","fire_run",1890,"lamp","dial:0009","operator"])
+    _route([2200,"red","hangup","photo","approach:orchard","radio:155.7","relay_police"])
+    for dispatch in ["relay_fire","relay_police"]:
+        _route([1890,"red","hangup","relay_guide","photo","approach:meter","?",2150,dispatch])
     # Numbers are absolute shift seconds. A ? visits each menu choice or
     # extension independently and then restores the prior instant.
     _route(["?", "tape", "checkin", "?", "dial:6211", "heard:motel_1", "hangup", "file_count", "file", "?", 960,
         "red", "hangup", "?", "dial:2174", "hangup", "pin:Quarry", "?", "pin:Ridge", "?",
         "pin:Pine", "?", "pin:Cider", "?", "intercept", 1090, "?", 1320, "red", "hangup", "?",
-        "notes", "?", "photo", "?", "fire_run", "?", 1700, "?", 1890, "red", "hangup", "lamp", "?",
+        "notes", "?", "photo", "?", "fire_run", "?", 1700, "?", 1890, "red", "hangup", "lamp", "photo", "approach:orchard", "?",
         "breaker", "?", 2460, "red", "heard:self_0", "hangup", 2463, "peephole", "archive", "dead_air", "?"])
     _route([960, "red", "hangup", 1320, "red", "hangup", "?", "dial:3103", "medic_go", "hangup",
-        "?", 1381, "?", 1890, "red", "hangup", "?", "relay_fire", "?", 2250, "?", 2460, "?"])
+        "?", 1381, "?", 1890, "red", "hangup", "photo", "approach:orchard", "?", "relay_fire", "?", 2250, "?", 2460, "?"])
     _route([960, "red", "hangup", "dial:2174", "bus_hazard", "crossing:Quarry", "crossing:Ridge", "crossing:Cider", "bus_warn", "hangup", 1320, "red", "hangup",
         1460, "?", 1500, "?", "beige", "motel_clinic", "hangup", "?", 1600, "?", 1890,
-        "red", "hangup", "relay_police", "?", 2460, "?"])
+        "red", "hangup", "photo", "approach:orchard", "relay_police", "?", 2460, "?"])
     _route([1500, "red", "hangup", "?", "beige", "motel_clinic", "hangup", "?"])
     _route([1771, "?", 1890, "red", "hangup", "?", 2200, "?", 2460, "?"])
     for scene_id in catalog:

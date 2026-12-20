@@ -870,5 +870,33 @@
       "speaker": "Cal",
       "text": "No tracks on the Ridge. I'm still on the low road. Is it the bridge by the shed?"
     }
+  ],
+  "relay_guide": [
+    {
+      "speaker": "Tess",
+      "text": "The service wire's down under the meter. Keep them clear of that side."
+    },
+    {
+      "speaker": "Tess",
+      "text": "Have you got that photo of the exchange? If they hit that side first it's three minutes round the back."
+    }
+  ],
+  "relay_police_detour": [
+    {
+      "speaker": "Vega",
+      "text": "Truck side. I'll leave the car up here and go around the block. Give me seven minutes."
+    }
+  ],
+  "relay_fire_detour": [
+    {
+      "speaker": "Tess",
+      "text": "They'll have to go round by the mill. Eight minutes to get to me that way."
+    }
+  ],
+  "relay_detour_late": [
+    {
+      "speaker": "Tess",
+      "text": "They won't make it before the switch. Cut your breaker. Don't wait for them!"
+    }
   ]
 }

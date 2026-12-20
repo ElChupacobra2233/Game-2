@@ -47,6 +47,8 @@ static func opening(s, bus := "call", medic := "crew", relay := "patrol") -> voi
         acts(s,["dial:3103","medic_go","hangup"])
     until(s,1890)
     receive(s)
+    if relay in ["patrol","crew"]:
+        acts(s,["radio:154.3","relay_guide","photo","approach:orchard"])
     if relay == "patrol":
         acts(s,["radio:155.7","relay_police"])
     elif relay == "crew":

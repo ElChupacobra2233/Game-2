@@ -29,17 +29,24 @@ const FOOT_TIME := 360.0
 const AMBULANCE_TIME := 300.0
 const DEPUTY_TIME := 240.0
 const CREW_TIME := 300.0
+const DETOUR_TIME := 180.0
+const APPROACHES := {
+    "orchard":"Apple trees • front steps",
+    "meter":"Truck • office windows",
+    "none":"Clear approach"
+}
 const LAST_DEPARTURES := [
     BUS + LEAD - PATROL_TIME, MEDIC + LEAD - FOOT_TIME,
     MEDIC + LEAD - AMBULANCE_TIME, MEDIC + LEAD - CLINIC_TIME,
-    RELAY + LEAD - CREW_TIME, RELAY + LEAD - DEPUTY_TIME
+    RELAY + LEAD - CREW_TIME, RELAY + LEAD - DEPUTY_TIME,
+    RELAY + LEAD - CREW_TIME - DETOUR_TIME, RELAY + LEAD - DEPUTY_TIME - DETOUR_TIME
 ]
 const DEFAULTS := {
     "seen": {}, "records": {}, "originals": {}, "read": {},
     "contact": "", "last_touch": "", "rolled_over": false, "pin": "none",
     "bus_route": "Cider", "bus_readback": "", "intercept_eta": -1.0, "medic_route": "",
     "medic_eta": -1.0, "ambulance_sent": false, "relay_unit": "", "relay_eta": -1.0,
-    "bus_result": "", "medic_result": "", "relay_result": "",
+    "bus_result": "", "medic_result": "", "relay_result": "", "approach": "none",
     "knock_eta": -1.0, "power": true,
     "skip": false, "warmup": false, "filing": false, "choices": [], "changed": 0,
     "trust": {"Cal": 0, "Ora": 0, "Vega": 0, "Tess": 0},
@@ -123,8 +130,40 @@ func _clinic_available() -> bool:
     # Moving its patients indoors costs the motel's remaining dry beds.
     return time >= BUS + LEAD and time + CLINIC_TIME <= MEDIC + LEAD and not _medic_safe()
 
+func _relay_arrives() -> bool:
+    return state.relay_eta > 0.0 and state.relay_eta <= RELAY + LEAD
+
 func _relay_safe() -> bool:
-    return state.relay_eta > 0.0 or not state.power or state.relay_result == "saved"
+    if state.relay_result != "":
+        return state.relay_result == "saved"
+    return _relay_arrives() or not state.power
+
+func _relay_travel(police: bool) -> float:
+    var base := DEPUTY_TIME if police else CREW_TIME
+    return base + DETOUR_TIME if state.approach == "meter" else base
+
+func _relay_choices(menu: Dictionary, police: bool) -> void:
+    if not _active("relay") or state.relay_eta > 0.0:
+        return
+    if state.approach != "none":
+        var unit := "Vega" if police else "Fire 2"
+        var command := "relay_police" if police else "relay_fire"
+        var travel := _relay_travel(police)
+        var last := RELAY + LEAD - travel
+        var label := "Send %s • %d min" % [unit, int(travel/60.0)]
+        if police and state.intercept_eta > 0.0:
+            label = "Request Vega • busy on Ridge"
+        elif not police and state.medic_route == "catwalk":
+            label = "Request crew • busy at motel"
+        elif state.approach == "meter":
+            label += " • detour +3"
+            label += " • late, cut power" if time > last else " • by " + _clock(last,true)
+        elif time > last:
+            label = "Check ETA • " + unit + " too late"
+        else:
+            label += " • by " + _clock(last,true)
+        menu[command] = label
+    menu["relay_guide"] = "Tess • ask for the approach note"
 
 func _active(id: String) -> bool:
     return time >= WHEN[id] and time < WHEN[id] + LEAD
@@ -139,7 +178,7 @@ func _version(id: String) -> String:
                 return "medic_saved"
             return "medic_blocked" if _bus_safe() else "medic_bridge"
         "relay":
-            if state.relay_eta > 0.0:
+            if _relay_arrives():
                 return "relay_crew"
             return "relay_dark" if _relay_safe() else "relay_shock"
     return "self"
@@ -240,6 +279,16 @@ func _report(id: String, take: String) -> void:
         return
     _clip(take)
 
+func _exchange_arrival() -> void:
+    if time != state.relay_eta:
+        return
+    _second = -1
+    if _relay_arrives():
+        if _mark("out"):
+            _log("Tess clear of exchange.")
+    elif _mark("late_unit"):
+        _log("Responder arrived after the exchange switch.")
+
 func _at_time() -> void:
     if time == state.intercept_eta and _mark("intercepted"):
         _second = -1
@@ -253,9 +302,7 @@ func _at_time() -> void:
                 _clip("fire_safe")
             elif state.medic_route == "clinic":
                 _clip("clinic_confirm")
-    if time == state.relay_eta and _mark("out"):
-        _second = -1
-        _log("Tess clear of exchange.")
+    _exchange_arrival()
     if time == state.knock_eta and _mark("knocked"):
         effect.emit("knock")
         _log("CONTACT   /   FRONT DOOR")
@@ -341,12 +388,12 @@ func _town() -> Dictionary:
     if state.medic_route == "catwalk":
         fire = "Pine Rest" if _seen("oxygen") else "catwalk"
     elif state.relay_unit == "fire":
-        fire = "Exchange" if _seen("out") else "en route"
+        fire = "Exchange" if _seen("out") or _seen("late_unit") else "en route"
     var police := "Sheriff"
     if state.intercept_eta > 0:
         police = "Ridge Cut" if _seen("intercepted") else "school turn"
     elif state.relay_unit == "police":
-        police = "Exchange" if _seen("out") else "en route"
+        police = "Exchange" if _seen("out") or _seen("late_unit") else "en route"
     var future: Dictionary = {}
     for id in WHEN:
         if time < WHEN[id] + LEAD:
@@ -428,8 +475,19 @@ func _objective() -> String:
             return "Find a foot route. Fire 2 must leave by 00:12."
         return "Pine Rest needs oxygen. Call Medic 3."
     if _active("relay") and not _relay_safe():
-        return "Send help to the exchange or cut the breaker."
-    if _active("relay") and not state.power and state.relay_eta <= 0.0:
+        if state.relay_eta > RELAY + LEAD:
+            return "The detour is late. Cut power by 00:27:30."
+        var fastest := DEPUTY_TIME if state.intercept_eta <= 0.0 else CREW_TIME
+        if time + fastest > RELAY + LEAD or (state.intercept_eta > 0.0 and state.medic_route == "catwalk"):
+            return "No crew can reach Tess in time. Cut power by 00:27:30."
+        if state.approach == "none":
+            if not _seen("relay_guide"):
+                return "Get the approach note on 154.3 or cut power."
+            return "Mark the exchange photograph or cut power."
+        if state.approach == "meter" and time + fastest + DETOUR_TIME > RELAY + LEAD:
+            return "Detour too late. Recheck the photo or cut power."
+        return "Send a unit or cut power by 00:27:30."
+    if _active("relay") and not state.power and not _relay_arrives():
         return "Keep the breaker off until 00:27:30. Check the CRT."
     if state.changed > 0 and not _seen("compare"):
         return "The tape has changed. Compare it at the CRT."
@@ -563,10 +621,7 @@ func _radio_options(channel: String) -> Dictionary:
                 if time + PATROL_TIME > BUS + LEAD:
                     menu["intercept"] = "Check ETA • interception too late"
                 menu["vega_bus"] = "Ask about the packing house"
-            if _active("relay") and state.relay_eta <= 0.0:
-                menu["relay_police"] = "Request Vega • busy on Ridge" if state.intercept_eta > 0.0 else "Send Vega to the exchange [4 min]"
-                if state.intercept_eta <= 0.0 and time + DEPUTY_TIME > RELAY + LEAD:
-                    menu["relay_police"] = "Check ETA • patrol too late"
+            _relay_choices(menu,true)
             if time >= MEDIC:
                 menu["vega_tower"] = "Ask about losing the tower"
             menu["police_status"] = "Unit status • Sheriff"
@@ -575,10 +630,7 @@ func _radio_options(channel: String) -> Dictionary:
                 menu["fire_run"] = "Oxygen to Pine Rest • catwalk [6 min]"
                 if time + FOOT_TIME > MEDIC + LEAD:
                     menu["fire_run"] = "Check ETA • foot crew too late"
-            if _active("relay") and state.relay_eta <= 0.0:
-                menu["relay_fire"] = "Request crew • busy at motel" if state.medic_route == "catwalk" else "Send crew to the exchange [5 min]"
-                if state.medic_route != "catwalk" and time + CREW_TIME > RELAY + LEAD:
-                    menu["relay_fire"] = "Check ETA • fire crew too late"
+            _relay_choices(menu,false)
             if time < BUS + LEAD and state.read.has("bus"):
                 menu["bridge_radio"] = "Ask which alarm sounded twice"
             if _active("relay"):
@@ -662,6 +714,12 @@ func options(context: String) -> Dictionary:
                 if _has_evidence():
                     menu["readback"] = "Ask for the first entry • 1965"
                 return menu
+        "photo":
+            if _active("relay") and state.relay_eta <= 0.0:
+                var options := {}
+                for point in APPROACHES:
+                    options["approach:"+point] = APPROACHES[point]
+                return options
         "cabinet":
             return {"archive": "Read the 1965 exchange report"}
     return {}
@@ -759,6 +817,8 @@ func _check_fire() -> void:
         _clip("fire_missing")
     elif state.relay_result == "saved" or _seen("out"):
         _clip("relay_cleared")
+    elif state.relay_eta > RELAY + LEAD:
+        _clip("relay_detour_late" if state.power else "relay_isolated")
     elif state.relay_eta > 0.0:
         _clip("relay_coming")
     elif _active("relay"):
@@ -818,16 +878,20 @@ func _dispatch(id: String) -> void:
             _clip("clinic_run")
         "relay_police", "relay_fire":
             var police := id == "relay_police"
-            var travel := DEPUTY_TIME if police else CREW_TIME
+            var travel := _relay_travel(police)
             if police and state.intercept_eta > 0.0:
                 _clip("relay_busy")
             elif not police and state.medic_route == "catwalk":
                 _clip("fire_busy")
-            elif time + travel <= RELAY + LEAD:
+            elif time + travel <= RELAY + LEAD or state.approach == "meter":
                 state.relay_unit = "police" if police else "fire"
                 state.relay_eta = time + travel
                 _choice(id, "Exchange response. ETA " + _clock(state.relay_eta, true))
-                _clip(id)
+                _clip(id + "_detour" if state.approach == "meter" else id)
+                if not _relay_arrives():
+                    alert.emit("Late arrival. Keep the power off through 00:27:30.")
+                    if state.power:
+                        _clip("relay_detour_late")
             else:
                 _clip("relay_late")
     _rewrite()
@@ -841,6 +905,14 @@ func act(id: String) -> void:
         state.skip = false
     if id.begins_with("dial:"):
         _dial(id.trim_prefix("dial:"))
+    elif id.begins_with("approach:"):
+        if options("photo").has(id):
+            var point := id.trim_prefix("approach:")
+            if point != state.approach:
+                state.approach = point
+                _choice(id, "Exchange   /   " + APPROACHES[point])
+                if point == "meter":
+                    alert.emit("Downed wire at meter • detour adds 3 minutes.")
     elif id.begins_with("pin:"):
         var place := id.trim_prefix("pin:")
         if place in MAP_POINTS:
@@ -945,6 +1017,11 @@ func act(id: String) -> void:
                 _clip("river_report" if time >= BUS + LEAD else "weather")
             "fire_check":
                 _check_fire()
+            "relay_guide":
+                if options("radio:154.3").has(id):
+                    if _mark(id):
+                        _log("Exchange   /   meter side blocked. Mark the photo.")
+                    _clip(id)
             "relay_advice":
                 if _active("relay"):
                     _clip("relay_advice")

@@ -8,7 +8,7 @@ func _initialize() -> void:
         "dial:6211", "heard:motel_1", "hangup", "file_count", "file", "advance",
         "red", "hangup", "dial:2174", "bus_hazard", "crossing:Cider", "bus_warn", "hangup", "advance",
         "red", "hangup", "radio:154.3", "fire_run", "advance", "advance", "advance",
-        "red", "hangup", "radio:155.7", "relay_police", "advance", "advance",
+        "red", "hangup", "radio:154.3", "relay_guide", "photo", "approach:orchard", "radio:155.7", "relay_police", "advance", "advance",
         "red", "heard:self_0", "hangup"
     ]:
         s.act(action)

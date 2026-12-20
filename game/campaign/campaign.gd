@@ -115,7 +115,7 @@ func _transition(which: int) -> void:
         if state.medic_route == "catwalk":
             _assign("fire", "medic", 2580.0)
         if state.relay_unit != "":
-            _assign(state.relay_unit, "relay", 2650.0)
+            _assign(state.relay_unit, "relay", maxf(2650.0,state.relay_eta+220.0))
         _assign("medic", "medic", 2670.0)
     _log("CH. %d   /   %s" % [which, TITLES[which - 1]])
     _refresh()
@@ -138,7 +138,8 @@ func _field_location(unit: String) -> String:
         return BASES[unit]
     var duty: Dictionary = state.units[unit]
     var job: Dictionary = state.orders.get(duty.case, {})
-    return ("To " if job.get("eta", 0.0) > time else "") + str(duty.place)
+    var arrival: float = state.relay_eta if duty.case == "relay" else job.get("eta",0.0)
+    return ("To " if arrival > time else "") + str(duty.place)
 
 func _flag(key: String) -> bool:
     return bool(state.flags.get(key, false))
@@ -337,6 +338,8 @@ func tick(delta: float) -> void:
             if time < moment and moment < next:
                 next = moment
                 break
+        if time < state.relay_eta and state.relay_eta < next:
+            next = state.relay_eta
         if time < state.knock_eta and state.knock_eta < next:
             next = state.knock_eta
         for order in state.orders.values():
@@ -354,6 +357,7 @@ func tick(delta: float) -> void:
         _refresh()
 
 func _advance_schedule() -> void:
+    _exchange_arrival()
     for id in state.active:
         var order: Dictionary = state.orders.get(id, {})
         if order.get("eta", -1) == time and _mark("arrived:" + id):

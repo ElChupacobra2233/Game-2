@@ -24,6 +24,7 @@ func _initialize() -> void:
     _standby()
     _redactions()
     _map_intercept()
+    _approaches()
     _clinic()
     _dispatch_limits()
     _overlap()
@@ -73,7 +74,7 @@ func _round_trip(s, label: String) -> void:
     _check(copy.dump() == s.dump(), label + " exact save")
     _check(copy.town == s.town and copy.screen == s.screen, label + " town reconstructed")
     _check(copy.objective == s.objective and copy.ringing == s.ringing, label + " HUD reconstructed")
-    for context in ["call", "radio:154.3", "radio:155.7", "crt", "door"]:
+    for context in ["call", "radio:154.3", "radio:155.7", "crt", "door", "photo"]:
         _check(copy.options(context) == s.options(context), label + " choices " + context)
     data.state.seen.test = 99
     _check(not s.state.seen.has("test") and not copy.state.seen.has("test"), label + " no shared mutation")
@@ -216,7 +217,7 @@ func _standby() -> void:
             words.clear()
             s.act("advance")
             _check(s.time==Shift.RELAY and s.ringing=="red" and words.is_empty(),"no report overlaps exchange ringing")
-            _run(s,["red","hangup","relay_police"])
+            _run(s,["red","hangup","photo","approach:orchard","relay_police"])
         words.clear()
         var reports: int = s.state.voice_log.size()
         s.act("advance")
@@ -311,7 +312,7 @@ func _dispatch_limits() -> void:
             s = Shift.new()
             var travel := 240.0 if dispatch == "relay_police" else 300.0
             _until(s, Shift.RELAY + Shift.LEAD - travel + late)
-            s.act(dispatch)
+            _run(s,["photo","approach:orchard",dispatch])
             _until(s, Shift.RELAY + Shift.LEAD)
             _check((s.state.relay_result == "saved") == (late == 0.0), dispatch + " arrival boundary")
 
@@ -335,6 +336,50 @@ func _map_intercept() -> void:
     _run(s, ["dial:0188", "hangup"])
     _check(words.back() == "booth_2", "dead timeline at the payphone")
 
+func _approaches() -> void:
+    for who in ["relay_police","relay_fire"]:
+        var travel := Shift.DEPUTY_TIME if who=="relay_police" else Shift.CREW_TIME
+        var radio := "radio:155.7" if who=="relay_police" else "radio:154.3"
+        for late in [false,true]:
+            for isolate in [false,true]:
+                var s = _watch()
+                _run(s,["photo","approach:meter"])
+                _check(s.state.approach=="none" and s.options("photo").is_empty(),"no approach before the incident")
+                _until(s,Shift.RELAY)
+                _run(s,["red","hangup",radio,who])
+                _check(s.state.relay_eta<0 and who not in s.options(radio),"route required before commitment")
+                s.act("relay_guide")
+                _check("photograph" in s.objective and words.back()=="relay_guide_1","spoken approach instruction")
+                _run(s,["photo","approach:meter","approach:none"])
+                _check(s.state.approach=="none" and who not in s.options(radio),"marker can be cleared")
+                _run(s,["approach:orchard",radio])
+                _check("detour" not in s.options(radio)[who],"direct approach timing")
+                _run(s,["photo","approach:meter",radio])
+                _round_trip(s,"meter route")
+                var stamp := Shift.RELAY + Shift.LEAD
+                var departure := stamp-travel-Shift.DETOUR_TIME
+                _until(s,departure+(0.125 if late else 0.0))
+                var label: String = s.options(radio)[who]
+                _check("detour +3" in label and ("late" in label)==late,"explicit detour and cutoff")
+                s.act(who)
+                _check(s.state.relay_eta==stamp+(0.125 if late else 0.0),"exact detour time")
+                _check(s.state.records.relay==("relay_shock" if late else "relay_crew"),"predicted arrival affects tape")
+                _run(s,["approach:orchard","relay_police","relay_fire"])
+                _check(s.state.approach=="meter" and s.options("photo").is_empty(),"cannot move committed unit")
+                if isolate:
+                    s.act("breaker")
+                _round_trip(s,"unit in transit")
+                _until(s,stamp)
+                var result := "saved" if not late or isolate else "lost"
+                _check(s.state.relay_result==result,"late unit needs isolated power")
+                _check(s.state.rolled_over==isolate,"power trade-off survives detour")
+                _until(s,stamp+1.0)
+                _check(s._seen("late_unit")==late,"arrival accounted for exactly once")
+                _check((s.town.civilians.Tess=="street")==(result=="saved"),"late arrival cannot reverse a death")
+                if late:
+                    s.act("breaker")
+                    _check(s._relay_safe()==isolate,"committed late result is permanent")
+
 func _clinic() -> void:
     for late in [0.0, 0.001]:
         var s = _watch()
@@ -356,7 +401,7 @@ func _clinic() -> void:
         _until(s, Shift.RELAY)
         _check((s.state.medic_result == "saved") == (late == 0.0), "clinic arrival boundary")
         _check(s.town.available.fire, "clinic leaves fire crew available")
-        s.act("relay_fire")
+        _run(s,["photo","approach:orchard","relay_fire"])
         _until(s, Shift.SELF)
         _run(s, ["red", "heard:self_0", "hangup"])
         s.tick(3.0)
@@ -386,7 +431,7 @@ func _overlap() -> void:
     _until(s, Shift.RELAY)
     _check(s.state.bus_result == "saved" and s.state.medic_result == "saved", "both live after correction")
     _check(s.town.vehicles["Medic 3"] == "blocked", "ambulance has not been teleported by foot rescue")
-    _run(s, ["relay_fire"])
+    _run(s, ["photo","approach:orchard","relay_fire"])
     _check(s.state.relay_eta < 0.0, "busy crew cannot duplicate")
     _check("relay_police" in s.options("radio:155.7"), "alternative unit available")
     s.act("relay_police")
@@ -470,6 +515,8 @@ func _endings() -> void:
                     _until(s, Shift.RELAY)
                     _run(s, ["red", "hangup"])
                     if relay != "ignore":
+                        if relay != "breaker":
+                            _run(s,["photo","approach:orchard"])
                         s.act(relay)
                     _run(s, ["archive", "radio:150.9", "dead_air"])
                     _until(s, Shift.SELF)
@@ -514,7 +561,7 @@ func _random_walk() -> void:
         while s.ending == "" and iterations < 200:
             iterations += 1
             var actions := ["red", "beige", "dial:6211", "dial:2174", "dial:3103", "dial:0009", "dial:0188", "archive", "breaker", "hangup", "photo", "notes", "pin:Cider", "pin:Quarry"]
-            for context in ["call", "crt", "radio:155.7", "radio:154.3", "radio:150.9", "door"]:
+            for context in ["call", "crt", "radio:155.7", "radio:154.3", "radio:150.9", "door", "photo"]:
                 actions.append_array(s.options(context).keys())
             s.act(actions[rng.randi_range(0, actions.size() - 1)])
             var before: float = s.time

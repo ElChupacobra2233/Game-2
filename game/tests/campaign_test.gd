@@ -24,6 +24,7 @@ func _initialize() -> void:
     _baseline()
     _snapshots()
     _overlap()
+    _late_transfer()
     _hardware()
     _river()
     _mail()
@@ -138,6 +139,33 @@ func _overlap() -> void:
     _same("two moving vehicles")
     F.until(s,3180.0)
     verify(s.town.available.fire and not s.town.available.police,"units released independently")
+
+func _late_transfer() -> void:
+    for power_cut in [false,true]:
+        s.restore(init_save)
+        F.until(s,2300.125)
+        F.receive(s)
+        F.acts(s,["radio:154.3","relay_guide","photo","approach:meter","radio:154.3","relay_fire"])
+        verify(s.state.relay_eta==2780.125,"late exchange unit dispatched")
+        if power_cut:
+            s.act("breaker")
+        F.until(s,2430.0)
+        verify(s.state.flags.tess_alive==power_cut,"Tess depends on isolation at transfer")
+        verify(s.state.units.fire.until==3000.125,"late assignment retained")
+        verify(s.town.responders["Fire 2"]=="To EXCHANGE","engine moving after midnight handover")
+        _same("late exchange crew")
+        F.until(s,2550.0)
+        F.receive(s)
+        F.command(s,"grange","crew")
+        verify(not s.state.orders.has("grange"),"no duplicate assignment after transfer")
+        F.command(s,"grange","yard")
+        verify(s._solved("grange"),"emergency remains solvable without the engine")
+        F.until(s,2780.125)
+        verify(s.town.responders["Fire 2"]=="EXCHANGE" and s._seen("late_unit"),"late unit arrived")
+        verify(s.state.flags.tess_alive==power_cut,"late arrival cannot rewrite the handover")
+        _same("late arrival")
+        F.until(s,3000.125)
+        verify(s.town.available.fire,"unit free after on-scene time")
 
 func _hardware() -> void:
     s.restore(init_save)
