@@ -116,7 +116,10 @@ func _run() -> void:
 		for frame in 42:
 			_step()
 			_check(not rig._lap.visible,"Standing left an occupied chair behind.")
-		_check(rig.position.x<-.63,"Chair failed to roll aside.")
+		var parked:=Vector2(rig.position.x,rig.position.z)
+		var feet:=Vector2(player.position.x,player.position.z)
+		_check(parked.is_equal_approx(rig.PARK) and parked.x<feet.x and parked.y>feet.y,"Chair did not roll back to the left.")
+		_check(parked.distance_to(feet)>=rig.CLEARANCE,"Parked chair overlapped the dispatcher.")
 		player.restore(save)
 		player.walking=true
 		game.director.restore({})

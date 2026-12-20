@@ -3,7 +3,7 @@ extends Node3D
 ## capsule brushes it. Nothing attached to the chair can block a ray or path.
 
 const MODEL := preload("res://world/task_chair.glb")
-const PARK := Vector2(-.732,1.671)
+const PARK := Vector2(-.448,1.683)
 const HOME := Vector2(0.,1.06)
 const CLEARANCE := .594
 const MIN_EDGE := Vector2(-2.81,.902)
@@ -12,7 +12,7 @@ const VISITOR := Vector2(-2.055,2.626)
 const MIN_GAP := .702
 const CART := Vector2(-1.256,2.716)
 const CART_GAP := .764
-const IDLE_YAW := -.746
+const IDLE_YAW := -.365
 const FAR := Vector2(12.,12.)
 var _vinyl := ShaderMaterial.new()
 var wool := ShaderMaterial.new()
