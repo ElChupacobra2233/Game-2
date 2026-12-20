@@ -404,6 +404,18 @@ func grip(tip:Vector3,down:bool) -> Vector2:
 	var nib:=miniature*tip
 	if absf(nib.x)<.046 and absf(nib.z)<.021:
 		lift=maxf(.001,bus.global_position.y+.032-hand_y)
+	# The curled pad beside the nib can pass over the hood before the
+	# knuckles do. Check its own footprint when the miniature is close.
+	if absf(nib.x)<.09 and absf(nib.z)<.066:
+		for x in [.020,.028]:
+			for z in [.0,.009,.018,.027]:
+				var local:Vector3=miniature*(tip+east*x+south*z)
+				if absf(local.x)>.043 or absf(local.z)>.016: continue
+				var roof:=.027 if local.x<.027 else .019
+				var gap:=bus.to_global(Vector3(local.x,roof,local.z)).y-hand_y-.004
+				if gap<=.0: continue
+				slope=maxf(slope,(gap+.00145)/x)
+				lift=maxf(lift,gap+.002-.366*x)
 	for x in [.038,.046,.054,.062,.071,.081,.093,.107,.123,.14,.158]:
 		var first:int=-2 if x<.04 else -4
 		var last:int=5 if x<.075 else 9

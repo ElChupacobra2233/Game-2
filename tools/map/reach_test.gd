@@ -48,19 +48,23 @@ func contact(mark:Vector2,touch:bool) -> void:
 		touch=false
 	var angle:=support.x
 	high=maxf(high,angle)
+	rig.place(Vector3.ZERO,false,false)
 	rig.place(target,touch,true,angle)
 	rig.advance(.0,true,0.,true)
+	sample_pads()
+	if touch:
+		require(target.distance_to(rig._rig.get_node("Pencil").global_position)<.0001,"Pencil tip stays on "+str(mark))
+
+func sample_pads() -> void:
 	var transform:Transform3D=rig._hand.global_transform
 	var shaft:=Vector3(.668,.716,.201).normalized()
 	for p in pads:
-		if touch:
+		if rig._pressure>.0:
 			var bend:=1.-smoothstep(.032,.061,p.x)
-			p-=(p-shaft*p.dot(shaft))*.032*bend
+			p-=(p-shaft*p.dot(shaft))*.032*bend*rig._pressure
 		var pos:=transform*p
 		low=minf(low,pos.y-ground_height(pos))
 		sampled+=1
-	if touch:
-		require(target.distance_to(rig._rig.get_node("Pencil").global_position)<.0001,"Pencil tip stays on "+str(mark))
 
 func place_pen(tip:Vector3,touch:bool,active:bool,slope:=.0) -> Vector3:
 	rig.place(tip,touch,active,slope)
@@ -110,6 +114,36 @@ func write_and_hold(rate:int) -> void:
 	view.leave()
 	print("Pencil at %d fps • %d contact frames • rest %.2f–%.2f mm • peak rise %.1f mm/s"%[rate,frames_down,min_hover*1000.,max_hover*1000.,steepest_rise*1000.])
 
+func across_minibus(rate:int) -> void:
+	# A parked marker can still be in the way of a different circle. The
+	# low edge of the new grip must also clear the hood while travelling.
+	var dt:=1./rate
+	var lifted:=false
+	var touched:=false
+	low=INF
+	items.field.bus=[CIDER.x,CIDER.y]
+	items.markers.clear()
+	survey.sync(items.markers,items.field)
+	view.enter(camera,survey,place_pen,items,false,prefs)
+	for i in 53:
+		view._move(Vector2(.36+i/150.,CIDER.y-.0825))
+		rig.advance(dt,true,.72,true)
+		view.advance(dt)
+		sample_pads()
+	view._move(PINE)
+	view._mark()
+	for i in ceili(rate*.66):
+		rig.advance(dt,true,.72,true)
+		view.advance(dt)
+		sample_pads()
+		if view.stroke_at!=view.INVALID:
+			if rig._down: touched=true
+			else: lifted=true
+	require(lifted and touched,"Lift over Bus 7 then continue drawing at "+str(rate)+" fps")
+	require(low>-.001,"Fingers clear the marker roof and hood")
+	print("Bus clearance at %d fps • %.2f mm"%[rate,low*1000.])
+	view.leave()
+
 func corners() -> void:
 	var home:=Vector2.ZERO
 	for resolution in [Vector2i(1280,720),Vector2i(1280,800),Vector2i(1024,768),Vector2i(1920,1080)]:
@@ -154,6 +188,7 @@ func run() -> void:
 	view.leave()
 	view.pin_at.connect(new_pin)
 	for rate in [20,60,144]: write_and_hold(rate)
+	for rate in [20,60,144]: across_minibus(rate)
 	desk.queue_free()
 	view.queue_free()
 	await process_frame
