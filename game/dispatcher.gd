@@ -5,6 +5,8 @@ signal chair_moved(in_seat:bool)
 
 const View = preload("res://duty/view.gd")
 const SEAT_TIME := .49
+const TURN_TIME := .4
+const BODY_RADIUS := .24
 
 const EYE := 1.51
 const REACH := 2.05
@@ -13,8 +15,9 @@ const START := Vector3(0,0.005,1.24)
 const SPEED := 1.92
 var seated := false
 var seat_blend := 0.
-var _phase := 0.
-var _slide := Vector3.ZERO
+var _phase := 1.
+var _start_blend := 0.
+var _slide := Vector2.ZERO
 var _seat_yaw := 0.
 var _seat_pitch := 0.
 var _align := false
@@ -37,10 +40,11 @@ var tether := false
 var pitch := -0.41
 var travel := 0.0
 var bob := 0.0
+var _breath := 0.
 var target := ""
 var target_shape:CollisionShape3D
 var cinematic := false
-var turn_left := 0.0
+var _turn_phase := 0.
 var turning := false
 var menu_clock := 0.0
 var oriented := true
@@ -48,7 +52,7 @@ var oriented := true
 func _ready() -> void:
 	name = "Dispatcher"
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.24
+	capsule.radius = BODY_RADIUS
 	capsule.height = 1.64
 	var body := CollisionShape3D.new()
 	body.shape = capsule
@@ -80,9 +84,9 @@ func reset() -> void:
 	cinematic = false
 	seated = false
 	seat_blend = 0.
-	_phase = 0.
+	_phase = 1.
+	_start_blend = 0.
 	_align = false
-	_slide = Vector3.ZERO
 	_height = EYE
 	turning = false
 	position = START
@@ -97,6 +101,7 @@ func reset() -> void:
 	crouch = false
 	travel = 0.0
 	bob = 0.0
+	_breath = 0.
 	velocity = Vector3.ZERO
 
 # Seated optics frame both phones even on a 16:10 screen. Keep the usual
@@ -115,8 +120,11 @@ func take_seat(instant:bool=false) -> bool:
 	if not near_seat(): return false
 	turning=false
 	seated=true
-	_slide=Vector3(position.x-START.x,0.,position.z-START.z)
-	position=START
+	# A reversal begins at the actual hips and eye height. Moving the body
+	# straight to START leaves a metre of hidden travel on a canceled sit.
+	_slide=Vector2(position.x,position.z)
+	_start_blend=seat_blend
+	_phase=0.
 	velocity=Vector3.ZERO
 	travel=0.
 	bob=0.
@@ -125,6 +133,7 @@ func take_seat(instant:bool=false) -> bool:
 	_seat_pitch=pitch
 	_align=true
 	if instant:
+		position=START
 		_phase=1.
 		_set_eye()
 		camera.fov=resting_fov()
@@ -137,21 +146,30 @@ func get_up() -> void:
 	if not seated: return
 	seated=false
 	_align=false
-	# Walking away always starts from the actual seat position.
-	_slide=Vector3.ZERO
+	_start_blend=seat_blend
+	_phase=0.
+	velocity=Vector3.ZERO
 	chair_moved.emit(false)
 
 func _set_eye() -> void:
-	seat_blend=smoothstep(0.,1.,_phase)
+	var progress := smoothstep(0.,1.,_phase)
+	seat_blend=lerpf(_start_blend,1. if seated else 0.,progress)
 	if _align:
-		rotation.y=lerpf(_seat_yaw,0.,seat_blend)
-		pitch=lerpf(_seat_pitch,View.TILT,seat_blend)
+		rotation.y=lerpf(_seat_yaw,0.,progress)
+		pitch=lerpf(_seat_pitch,View.TILT,progress)
 		head.rotation.x=pitch
-		_align=seat_blend<1.
+		_align=progress<1.
 	# Pivot at the operator's neck. Looking back cannot sweep the head through
 	# a prop or push it behind the seat when turning 180 degrees.
-	var offset:=_slide.lerp(Vector3(0.,0.,View.EYE.z-START.z),seat_blend)
+	var offset:=Vector3.BACK*(View.EYE.z-START.z)*seat_blend
 	offset.y=lerpf(_height,View.EYE.y-position.y,seat_blend)
+	# Lean forward as weight comes off the vinyl. Let the cushion give a
+	# little at the end of the return. Both offsets vanish at the stops.
+	var weight := absf((1. if seated else 0.)-_start_blend)*sway
+	if seated:
+		offset.y -= .009*weight*smoothstep(.51,.82,progress)*(1.-smoothstep(.82,1.,progress))
+	else:
+		offset.z -= .035*weight*smoothstep(0.,.24,progress)*(1.-smoothstep(.24,1.,progress))
 	head.position=basis.inverse()*offset
 
 func title_camera(delta:float) -> void:
@@ -166,8 +184,16 @@ func title_camera(delta:float) -> void:
 func turn_back() -> void:
 	oriented=true
 	_align=false
-	turn_left = PI
+	_turn_phase = 0.
 	turning = true
+
+static func _turn_at(t: float) -> float:
+	# Ramp up and down for 50 ms each. Integrating the velocity profile
+	# keeps the turn at half a revolution without exceeding 9 rad/s.
+	const RAMP := .05/TURN_TIME
+	if t < RAMP: return .5*t*t/(RAMP*(1.-RAMP))
+	if t > 1.-RAMP: return 1.-.5*(1.-t)*(1.-t)/(RAMP*(1.-RAMP))
+	return (t-.5*RAMP)/(1.-RAMP)
 
 func look(motion:Vector2) -> void:
 	if not walking or cinematic:
@@ -181,58 +207,72 @@ func look(motion:Vector2) -> void:
 	if absf(rotation.y)>.026 or absf(pitch-View.TILT)>.026: oriented=true
 	if seat_blend>0.: _set_eye()
 
-func _axis(axis:JoyAxis) -> float:
-	var raw := Input.get_joy_axis(device,axis)
-	return signf(raw) * pow(maxf(0,absf(raw)-dead_zone)/(1.-dead_zone),1.6)
+func _stick(x:JoyAxis, y:JoyAxis) -> Vector2:
+	# A single radial dead zone keeps fine diagonal aim available around the
+	# edge of a telephone key. Avoid a second cutoff after the response curve.
+	var raw := Vector2(Input.get_joy_axis(device,x),Input.get_joy_axis(device,y))
+	var magnitude := raw.length()
+	if magnitude <= dead_zone: return Vector2.ZERO
+	return (raw/magnitude) * pow((minf(1.,magnitude)-dead_zone)/(1.-dead_zone),1.6)
 
 func _physics_process(delta:float) -> void:
 	if cinematic:
 		return
 	var move := Vector2.ZERO
 	if walking:
-		var stick := Vector2(_axis(JOY_AXIS_RIGHT_X),_axis(JOY_AXIS_RIGHT_Y))
-		if stick.length_squared() > 0.001:
+		var stick := _stick(JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y)
+		if not stick.is_zero_approx():
 			look(stick*delta*1460.0*look_speed/sensitivity)
 		if turning:
-			var amount := minf(turn_left,delta*9)
-			rotate_y(amount)
-			turn_left -= amount
-			turning = turn_left>0.0
+			var prior := _turn_at(_turn_phase)
+			_turn_phase = minf(1.,_turn_phase+delta/TURN_TIME)
+			rotate_y(PI*(_turn_at(_turn_phase)-prior))
+			turning = _turn_phase<1.
 		move = Vector2(float(Input.is_physical_key_pressed(keys.right))-float(Input.is_physical_key_pressed(keys.left)),float(Input.is_physical_key_pressed(keys.backward))-float(Input.is_physical_key_pressed(keys.forward)))
-		move += Vector2(_axis(JOY_AXIS_LEFT_X),_axis(JOY_AXIS_LEFT_Y))
+		move += _stick(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y)
 		move = move.limit_length()
 		zoom = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Input.get_joy_axis(device,JOY_AXIS_TRIGGER_LEFT)>0.45
 		crouch = Input.is_physical_key_pressed(keys.lower) or Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_STICK)
 	if seated and move.length_squared()>.0001:
 		get_up()
-	if seated: move=Vector2.ZERO
+	_phase=minf(1.,_phase+delta/SEAT_TIME)
 	var stride := (0.48 if crouch or zoom else 1.0)
 	var direction := transform.basis * Vector3(move.x,0,move.y)
-	var goal := direction * SPEED * stride
-	velocity.x = move_toward(velocity.x,goal.x,delta*14.0)
-	velocity.z = move_toward(velocity.z,goal.z,delta*14.0)
+	var horizontal := Vector2(position.x,position.z)
+	var out := Vector2(velocity.x,velocity.z)
+	if seated:
+		var at := _slide.lerp(Vector2(START.x,START.z),smoothstep(0.,1.,_phase))
+		out = ((at-horizontal)/maxf(delta,.001)).limit_length(4.)
+	else:
+		out = out.move_toward(Vector2(direction.x,direction.z)*SPEED*stride,delta*14.)
 	velocity.y = maxf(velocity.y - 10*delta,-6.0)
 	if tether:
-		var horizontal := Vector2(position.x,position.z)
-		var out := Vector2(velocity.x, velocity.z)
-		if horizontal.length()>1.95 and horizontal.dot(out)>0:
-			out = out.slide(horizontal.normalized())
-			velocity.x = out.x
-			velocity.z = out.y
+		# Constrain the next position. Merely sliding a tangent velocity lets
+		# the cord get longer on each step around the desk.
+		var end := horizontal + out*delta
+		var limit := maxf(horizontal.length(),1.95)
+		if end.length_squared()>limit*limit:
+			out = (end.limit_length(limit)-horizontal)/maxf(delta,.001)
+	velocity.x = out.x
+	velocity.z = out.y
 	move_and_slide()
 	if position.y < -1:
 		reset()
-	var dist := Vector2(get_position_delta().x,get_position_delta().z).length()
-	travel += dist
-	if travel > (0.48 if crouch else 0.75):
-		travel = 0
+	var dist := 0. if seated else Vector2(get_position_delta().x,get_position_delta().z).length()
+	# Use a two-step cycle for the eyes and feet. Preserve the fractional
+	# step through a crouch and the distance left over after heel contact.
+	var previous_step := floori(travel)
+	travel += dist/(.48 if crouch else .75)
+	if floori(travel)>previous_step:
+		travel = fmod(travel,2.)
 		footfall.emit()
 	bob = lerpf(bob, minf(1,dist/maxf(delta,0.001)/SPEED),1-exp(-10*delta))
 	_height=lerpf(_height,1.04 if crouch else EYE,1-exp(-9*delta))
-	_phase=move_toward(_phase,1. if seated else 0.,delta/SEAT_TIME)
 	_set_eye()
-	camera.position.y = (sin(travel*TAU/0.75)*0.013*bob+sin(Time.get_ticks_msec()*0.00175)*0.0022)*sway
-	camera.rotation.z = lerpf(camera.rotation.z,-move.x*0.009*sway,1-exp(-6*delta))
+	_breath=fmod(_breath+delta*1.75,TAU)
+	camera.position.x = .005*sin(travel*PI)*bob*sway
+	camera.position.y = (-cos(travel*TAU)*.009*bob+sin(_breath)*.0022)*sway
+	camera.rotation.z = lerpf(camera.rotation.z,-move.x*.009*bob*sway,1-exp(-6*delta)) if sway>0. else 0.
 	camera.fov = lerpf(camera.fov,resting_fov() * (0.57 if zoom else 1.0),1-exp(-12*delta))
 	if walking:
 		target = ray_target()
