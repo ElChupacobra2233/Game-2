@@ -5,6 +5,7 @@ extends RefCounted
 signal line(id: String, speaker: String, caption: String)
 signal alert(message: String)
 signal effect(id: String)
+signal trace(id: String)
 signal checkpoint
 
 const LEAD := 540.0
@@ -94,6 +95,44 @@ func _clock(t: float, seconds := false) -> String:
     var sec := int(t) + 23 * 3600 + 47 * 60
     var stamp := "%02d:%02d" % [(sec / 3600) % 24, (sec / 60) % 60]
     return stamp + (":%02d" % [sec % 60] if seconds else "")
+
+func _deadline(id: String) -> float:
+    return float(WHEN[id]) + LEAD if WHEN.has(id) else -1.0
+
+func _label(id: String) -> String:
+    return NAMES.get(id,"")
+
+func latest_forecast() -> Dictionary:
+    # Only evidence already transmitted. Replaying an older entry cannot
+    # move the field clock backwards. Save formats may reorder map keys.
+    var id := ""
+    var stamp := -1.0
+    for key in state.records:
+        var when := _deadline(key)
+        if when>stamp and when<=time+LEAD:
+            stamp = when
+            id = key
+    if id=="":
+        return {}
+    var takes: Array = state.originals.get(id,[])
+    return {"id":id, "label":_label(id), "at":stamp-LEAD, "stamp":stamp,
+        "time":_clock(stamp,true), "answered":state.read.has(id),
+        "changed":not takes.is_empty() and state.records[id]!=takes[0]}
+
+func speaker_label(name: String) -> String:
+    # The recordings retain their cast IDs. Before the encounter the
+    # dispatcher can identify the circuit without knowing who is on it.
+    if name=="Operator" and not _seen("double") and state.get("door_reply","")!="open" and state.ending_id!="relief":
+        return "Return line"
+    return name
+
+func _trace_once(object: String, sound: String) -> void:
+    # Observation spends the opportunity even if a live dispatch masks it.
+    # The host director shares its other sound and scene exclusions.
+    if horror<2 or state.changed==0 or state.records.has("self"):
+        return
+    if _mark("trace:"+object):
+        trace.emit(sound)
 
 func _log(message: String) -> void:
     history.append("%s   %s" % [_clock(time, true), message])
@@ -1093,8 +1132,9 @@ func act(id: String) -> void:
                     _log("Bus 7   /   00:03 received, 00:12 stamped")
             "cabinet", "photo", "window", "notes", "drawer", "switch", "fan", "lamp":
                 state.last_touch = id
-                if _mark(id + str(horror)) and horror >= 2 and id == "photo":
-                    effect.emit("breath")
+                if id=="photo" and not (_seen("photo2") or _seen("photo3")):
+                    _trace_once(id,"breath")
+                _mark(id + str(horror))
             "breaker":
                 state.power = not state.power
                 _choice(id, "Grid restored." if state.power else "Tower down. Local battery only.")
@@ -1116,8 +1156,8 @@ func act(id: String) -> void:
             "peephole":
                 if _seen("knocked") and _mark("double"):
                     _clip("behind")
-                elif horror >= 2 and not _seen("knocked"):
-                    effect.emit("wet_step")
+                elif not _seen("knocked"):
+                    _trace_once(id,"wet_step")
             "open", "hold", "readback":
                 if options("door").has(id):
                     _end(id)

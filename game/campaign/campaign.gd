@@ -102,10 +102,10 @@ func restore(data: Dictionary) -> void:
     _refresh()
 
 func _deadline(id: String) -> float:
-    return float(book[id].at if book.has(id) else WHEN[id]) + LEAD
+    return float(book[id].at) + LEAD if book.has(id) else super._deadline(id)
 
 func _label(id: String) -> String:
-    return str(book[id].label if book.has(id) else NAMES[id])
+    return str(book[id].label) if book.has(id) else super._label(id)
 
 func _transition(which: int) -> void:
     state.chapter = which

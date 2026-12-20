@@ -1626,7 +1626,7 @@
     {
       "cue": "buzz",
       "speaker": "",
-      "text": "[A ballast arcs twice. The room on the line has your exact hum.]"
+      "text": "[Two electrical snaps. A familiar fluorescent hum.]"
     },
     {
       "speaker": "Kit",
@@ -1835,7 +1835,7 @@
     {
       "cue": "footsteps",
       "speaker": "",
-      "text": "[Your shoes cross the room while you stand still.]"
+      "text": "[Footsteps cross the room on the line.]"
     },
     {
       "speaker": "You",

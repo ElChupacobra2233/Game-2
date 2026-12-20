@@ -134,6 +134,24 @@ func _transfer() -> void:
     s.act("test:"+str(s.state.lamp.source))
     verify(s.state.lamp.stage=="ridge" and not s.window_open(),"tower evidence preserved")
 
+func _field_clock() -> void:
+    s.restore(original)
+    F.opening(s)
+    verify(s.latest_forecast().id=="relay","last opening stamp retained at transfer")
+    for id in s.book:
+        var call:Dictionary = s.book[id]
+        F.until(s,call.at)
+        var newest := s.latest_forecast()
+        verify(newest.id==id and newest.label==call.label,"known line on desk "+id)
+        verify(newest.at==call.at and newest.stamp==call.at+540 and not newest.answered,"immutable forecast "+id)
+        F.respond(s,id,F.BEST[id])
+        verify(s.latest_forecast().answered,"answered "+id)
+        if id=="self":
+            verify(newest.time=="02:37:15","extended self time")
+        if id=="last":
+            s.act("replay:warning")
+            verify(s.latest_forecast().id=="last","older warning replay leaves current stamp intact")
+
 func _approach(reply:String) -> void:
     s.restore(self_call)
     e.setup(source.duplicate(true))
@@ -257,6 +275,7 @@ func _initialize() -> void:
     original = s.dump()
     _source()
     _transfer()
+    _field_clock()
     _stamp()
     _endings()
     print("Acoustic stamp • %d checks • %d failures" % [checked,errors])

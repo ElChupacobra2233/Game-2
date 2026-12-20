@@ -39,6 +39,36 @@ func opportunity(allowed:bool, detail:String) -> void:
         s.act("window_warning")
         verify(before==s.dump(),"ignored "+detail)
 
+func _display() -> void:
+    var traces := []
+    s.trace.connect(func(id): traces.append(id))
+    verify(s.latest_forecast().is_empty(),"no advance knowledge")
+    run(["photo","peephole",960])
+    verify(s.latest_forecast()=={"id":"bus","label":"BUS 7","at":960.0,"stamp":1500.0,
+        "time":"00:12:00","answered":false,"changed":false},"original field stamp")
+    run(["red","hangup"])
+    run(CAL)
+    var record := s.latest_forecast()
+    verify(record.answered and record.changed and record.id=="bus","answered recording revised")
+    run(["photo","peephole",1320])
+    verify(traces==[],"no early cue")
+    run(["replay:bus"])
+    verify(s.latest_forecast().id=="medic" and not s.latest_forecast().answered,"latest transmission stays first")
+    run(["red","hangup","photo","peephole","photo","peephole"])
+    verify(traces==["breath","wet_step"],"one opportunity per observation")
+    s.restore(bytes_to_var(var_to_bytes(s.dump())))
+    run([1890,"photo","peephole"])
+    verify(traces.size()==2,"no repeated cue after restore or escalation")
+    verify(s.speaker_label("Operator")=="Return line","uncertain identity")
+    for who in ["","Cal","Lenora","You","Tess"]:
+        verify(s.speaker_label(who)==who,"known speaker "+who)
+    run([2460,"red","heard:self_0","hangup",2463,"peephole"])
+    verify(s.speaker_label("Operator")=="Operator","physical reveal")
+    verify(s.latest_forecast().time=="00:37:00","standalone stamp")
+    fresh("call")
+    run([2460,"red","heard:self_0","hangup",2463,"open"])
+    verify(s.speaker_label("Operator")=="Operator","admission without peephole")
+
 func _first() -> void:
     fresh("call")
     run([1154.99])
@@ -147,6 +177,7 @@ func _endings() -> void:
 
 func _initialize() -> void:
     s.line.connect(func(id,who,caption): voices.append([id,who,caption]))
+    _display()
     _first()
     _second()
     _endings()
