@@ -34,14 +34,37 @@ def flood(t):
     return d.norm((water + .52*froth) * d.contour(t, 3.7, .36, 1.))
 
 
+def crossing_bell(t, shift):
+    # The open rim of the cast bell rings longer than the metal dome.
+    x = np.zeros_like(t)
+    partials = [(739.5, .72, .271), (746.1, .42, .232), (1124, .45, .306),
+                (1485, .31, .201), (1742, .49, .159), (2290, .39, .113),
+                (2838, .34, .155), (3381, .29, .142), (3965, .25, .085),
+                (4423, .135, .074), (5160, .13, .041)]
+    bend = 1. + .007*np.exp(-t*39)
+    for hz, gain, decay in partials:
+        frequency = (hz + shift)*d.random(.998, 1.002)
+        mode = d.wave(t, frequency*bend, d.random(-.15, .15))
+        x += mode * np.exp(-t / (decay*d.random(.93, 1.12))) * gain
+    x += .74*d.noise(t, 926, 7520) * np.exp(-t/.0023)
+    x += .285*field.tap(t, 273, .028, .54)
+    return x * d.ramp(t, .0006, .06)
+
+
 def train():
-    x = .45*flood(d.ticks(3.43))
-    for i, at in enumerate(np.arange(.20, 3.1, .382)):
-        t = d.ticks(1.03)
-        crossing = field.gong(t, 739.5 + i*.6, .295)
-        crossing += .34 * d.wave(t, 1124.) * np.exp(-t * 4)
-        d.add(x, crossing, at, 2.94)
-    return d.wet(x, .09, .14)
+    t = d.ticks(3.43)
+    water = .48*flood(t)
+    out = np.zeros_like(t)
+    for i, start in enumerate(np.arange(.20, 3.1, .382)):
+        s = d.ticks(1.08)
+        metal = crossing_bell(s, i*.57)
+        # Armature, striker and return. Keep the eight impacts on the crossing beat.
+        pull = .55*field.tap(s, 142, .028, .83) + .46*field.tap(s, 310, .023, .29)
+        d.add(out, pull, start-.021, .57)
+        d.add(out, metal, start, d.random(1.86, 2.24))
+        d.add(out, field.tap(s, 252, .029, .52), start+.079, .325)
+        d.add(out, field.tap(s, 386, .016, .84), start+.234, .27)
+    return d.wet(out, .091, .12) + water
 
 
 def alarm():
