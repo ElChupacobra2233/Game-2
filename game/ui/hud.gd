@@ -32,6 +32,7 @@ var use_pad := false
 var reading := false
 var instrument := ""
 var handover_playing := false
+var left_receiver := false
 var hook:Label
 
 func _ready() -> void:
@@ -105,6 +106,7 @@ func place_caption() -> void:
 	if instrument in ["remote","feeds"]: base = 513.0
 	if instrument in ["patch","telemetry","base"]: base = 710.0
 	var center := 942 if instrument in ["call","dial","radio","cabinet","door"] else 640
+	if instrument=="call" and left_receiver: center=338
 	caption_bg.position = Vector2(center-caption_bg.size.x/2,base-caption_bg.size.y).round()
 
 func message(text:String,seconds:float=4.1) -> void:

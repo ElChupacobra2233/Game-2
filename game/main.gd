@@ -13,7 +13,7 @@ const Dialogue = preload("res://dialogue.gd")
 const DEFAULTS := {
 	"master":0.86,"speech":1.0,"ambience":0.82,"sensitivity":1.0,"invert":false,"look_speed":1.0,
 	"field":63.0,"sway":0.72,"brightness":1.05,"subtitles":true,"caption_size":23,"guide":true,
-	"flash_reduce":false,"reflections":true,"physical":true,"grain":true,"fullscreen":false,"shadows":true,"msaa":true
+	"flash_reduce":false,"reflections":true,"physical":true,"hands":true,"grain":true,"fullscreen":false,"shadows":true,"msaa":true
 }
 const INITIAL := {"lamp":true,"fan":true,"drawer":false,"lights":true,"cabinet":false,
 	"frequency":"162.4","receiver":"","markers":[],"notes":"","log":[],"number":"","witnessed":false,"audited":{}}
@@ -60,6 +60,7 @@ var report_tail := 0.0
 var quitting := false
 var ui_ready := false
 var lens_time := 0.0
+var recaptured := -10
 var closing := preload("res://epilogue/epilogue.gd").new()
 var shadows := []
 
@@ -145,6 +146,7 @@ func _interface() -> void:
 		panel.command.connect(_command)
 		panel.adjustment.connect(_adjust)
 	documents.pin_at.connect(_pin)
+	documents.approach_at.connect(_approach)
 	documents.changed_notes.connect(func(text:String): items.notes = text)
 
 func _campaign_ready() -> bool:
@@ -192,6 +194,9 @@ func _sync() -> void:
 	var cue:String = dialogue.current.get("id","")
 	var tape:bool = sound.is_tape(cue) if sound.has_method("is_tape") else cue.begins_with("handover_")
 	state.campaign = full_shift
+	state.hands = prefs.hands
+	state.sway = prefs.sway
+	hud.left_receiver = prefs.hands and items.receiver=="beige"
 	state.reflections = prefs.reflections
 	state.chapter = shift.state.get("chapter",1)
 	state.context = shift.state
@@ -231,6 +236,9 @@ func _mouse() -> void:
 	var free := mode=="play" and modal==""
 	player.walking = free
 	var capture := free or (mode=="play" and modal in ["peephole","window"])
+	if capture and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
+		# A recentering event can arrive one frame after closing a dialog.
+		recaptured=Engine.get_process_frames()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
 	menu.visible = mode!="play"
 	console.visible = mode=="play" and console.active!="" and equipment_view!="dial"
@@ -365,8 +373,9 @@ func _restore_view(view:Dictionary) -> void:
 			documents.journal_scroll.set_deferred("scroll_vertical",int(view.get("scroll",0)))
 		_ when modal in Documents.SHEETS:
 			documents.visible = true
-			var path := "photo_late" if modal=="photo" and shift.horror>=2 else modal
-			documents.document(path,items.markers)
+			var path:String = "photo_late" if modal=="photo" and shift.horror>=2 else modal
+			if modal=="photo" and view.get("sheet") in Documents.PRINTS: path=view.sheet
+			_inspect_paper(path)
 			documents.change_zoom(view.get("zoom",1.0))
 			documents.sheet.position = view.get("pan",documents.sheet.position)
 			documents.confine()
@@ -382,6 +391,7 @@ func _store_view() -> Dictionary:
 		view.voices = documents.log_voices
 		view.scroll = documents.journal_scroll.scroll_vertical
 	if modal in Documents.SHEETS and is_instance_valid(documents.sheet):
+		view.sheet = documents.active
 		view.zoom = documents.zoom_factor
 		view.pan = documents.sheet.position
 		view.reading = documents.reading
@@ -445,6 +455,7 @@ func _resume() -> void:
 			else: _terminal_focus()
 			_refresh_panel(true)
 	_mouse()
+	if modal=="call": _refresh_panel(true)
 	if console.active!="": console.focus_first()
 	if modal in ["feeds","remote"]: feed.actions[feed.channel].grab_focus()
 	if documents.reading: documents.paper_toggle.grab_focus()
@@ -569,7 +580,8 @@ func _input(event:InputEvent) -> void:
 	hud.use_pad = gamepad
 	documents.use_pad = gamepad
 	if mode=="play" and event is InputEventMouseMotion and modal=="":
-		player.look(event.relative)
+		if Engine.get_process_frames()>recaptured+1:
+			player.look(event.relative)
 		return
 	if mode=="play" and shift.ending=="" and equipment_view in ["radio","dial"]:
 		var handled:bool = desk.dial_handle(event) if equipment_view=="dial" else desk.radio_handle(event)
@@ -722,7 +734,7 @@ func use(id:String,typing:bool=true) -> void:
 			if id=="photo" and shift.horror>=2 and ResourceLoader.exists("res://art/photo_late.png"):
 				path = "photo_late"
 			documents.visible = true
-			documents.document(path,items.markers)
+			_inspect_paper(path)
 		"drawer","cabinet","lamp","fan","switch":
 			var item := "lights" if id=="switch" else id
 			items[item] = not items[item]
@@ -982,7 +994,7 @@ func _refresh_panel(force:bool=false) -> void:
 		"crt": _terminal(shift.screen,choices)
 		"door": console.decisions(modal,choices,"EXTERIOR   /   BOLTED")
 		"cabinet": console.decisions(modal,choices,"ARCHIVE   /   B–64")
-		"call": console.telephone(items.receiver,choices,items.number)
+		"call": console.telephone(items.receiver,choices,items.number,prefs.hands)
 	console.visible = mode=="play"
 	console.focus_first()
 
@@ -997,6 +1009,7 @@ func _panel_command(id:String) -> void:
 			reference_open = true
 			use("manual" if arg=="roster" else arg)
 		"return_crt": _return_terminal()
+		"aim": _approach(arg)
 		"read": documents.toggle_read()
 		"listen_log": documents.toggle_log()
 		"pin":
@@ -1107,6 +1120,23 @@ func _digit(digit:String) -> void:
 	console.update_digits()
 	if equipment_view=="dial": desk.dial_update(console.digits)
 
+func _inspect_paper(path:String) -> void:
+	if path in Documents.PRINTS:
+		documents.document(path,items.markers,shift.options("photo"),shift.state.get("approach","none"))
+	else:
+		documents.document(path,items.markers)
+
+func _approach(route:String) -> void:
+	if modal!="photo" or not documents.routing: return
+	if route=="miss":
+		hud.message("Mark the steps or the office windows.",2.1)
+		return
+	if not shift.options("photo").has("approach:"+route): return
+	shift.act("approach:"+route)
+	sound.fx("paper")
+	documents.update_approach(shift.state.approach,not shift.options("photo").is_empty())
+	_sync()
+
 func _record_pin() -> void:
 	var area := "none"
 	if not items.markers.is_empty():
@@ -1196,6 +1226,8 @@ func _process(dt:float) -> void:
 		profile.observe(shift,items)
 		_refresh_panel()
 		last_ringing = shift.ringing
+		if modal=="photo" and documents.routing and shift.options("photo").is_empty():
+			documents.update_approach(shift.state.get("approach","none"),false)
 	if modal in ["crt","units"]: console.current_time.text = clock_text()
 	if modal in ["feeds","remote"]:
 		feed.update_frame(dt,shift,_camera_echo())

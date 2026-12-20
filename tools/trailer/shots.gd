@@ -105,6 +105,8 @@ func stamp(t:float) -> void:
 		shift.tick(1890.0-shift.time)
 		shift.act("red")
 		shift.act("hangup")
+		shift.act("photo")
+		shift.act("approach:orchard")
 		shift.act("relay_police")
 		game._feed(2)
 		game.feed.roll=.18

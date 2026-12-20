@@ -20,6 +20,7 @@ const SETTINGS := [
 	["msaa","Edge smoothing"],
 	["reflections","Window reflections"],
 	["physical","Use physical desk controls"],
+	["hands","Show hands on receivers"],
 ]
 const HELP := [
 	["Walk","W A S D","Left stick"],

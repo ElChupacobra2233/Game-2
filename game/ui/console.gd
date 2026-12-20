@@ -74,13 +74,14 @@ func radiogram(frequency:String,options:Dictionary) -> void:
 	button(shell,"close","Step back",Rect2(345,350,167,46),"plain",19,true)
 	focus_first()
 
-func telephone(receiver:String,options:Dictionary,number:String="") -> void:
+func telephone(receiver:String,options:Dictionary,number:String="",hands:bool=true) -> void:
 	clear()
 	active = "call"
 	current_options = options.duplicate()
 	var choice_height := mini(255,options.size()*52)
 	var height := 151+choice_height
-	var p := card(self,Rect2(45,127,479,height),Color("0f1617ed"),3)
+	var side := 756 if receiver=="beige" and hands else 45
+	var p := card(self,Rect2(side,127,479,height),Color("0f1617ed"),3)
 	fill(p,Rect2(0,0,4,height),RED if receiver=="red" else CREAM)
 	var title := "LINE  2" if receiver=="red" else "LINE  1"
 	label(p,title+"     /     "+(number if number else "INCOMING"),Rect2(25,13,369,40),17,AMBER,MONO)

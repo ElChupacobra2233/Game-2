@@ -2,6 +2,16 @@ extends "res://ui/skin.gd"
 ## A single sheet of paper can be examined, dragged or pinned. The physical wall reads the same coordinates.
 signal changed_notes(text:String)
 signal pin_at(uv:Vector2)
+signal approach_at(id:String)
+const PRINTS := ["photo","photo_late"]
+const AIM_MARKS := {"orchard":Vector2(.304,.568),"meter":Vector2(.722,.391)}
+# UV regions refer to the same negative in both versions of the exchange print.
+const STEPS := Rect2(.191,.252,.238,.608)
+const TREE := Rect2(.023,.089,.168,.592)
+const WINDOWS := Rect2(.579,.260,.412,.290)
+var approach := "none"
+var route_choices := {}
+var routing := false
 var sheet:TextureRect
 var zoom_factor := 1.0
 var pins := []
@@ -37,11 +47,17 @@ func close() -> void:
 	reading = false
 	dragging = false
 	pad_mode = false
+	approach = "none"
+	routing = false
+	route_choices={}
 	clear()
 	queue_redraw()
 
-func document(id:String,marks:Array) -> void:
+func document(id:String,marks:Array,routes:Dictionary={},route:String="none") -> void:
 	close()
+	approach=route
+	route_choices=routes.duplicate()
+	routing=id in PRINTS and not routes.is_empty()
 	active = id
 	pins = marks
 	shade(0.80)
@@ -58,13 +74,19 @@ func document(id:String,marks:Array) -> void:
 	paper_toggle = button(self,"read","Read text  [T]",Rect2(940,672,157,36),"dark",17,true)
 	button(self,"close","Put down",Rect2(1112,672,125,36),"dark",17,true)
 	transcript = card(self,Rect2(111,32,1058,625),DARK,4)
-	var stack := scroll_stack(transcript,Rect2(41,33,976,484 if id=="map" else 560))
+	var stack := scroll_stack(transcript,Rect2(41,33,976,484 if id=="map" or routing else 560))
 	reader = stack.get_parent()
 	label(stack,transcripts.get(id,""),Rect2(0,0,945,420),transcript_scale,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	if id=="map":
 		for index in PIN_SPOTS.size():
 			var area:String = PIN_SPOTS.keys()[index]
 			button(transcript,"pin|"+area,"Pin "+area,Rect2(41+index*245,548,232,46),"dark",20,true)
+	if routing:
+		var index:=0
+		for key in route_choices:
+			var aim:String = key.trim_prefix("approach:")
+			button(transcript,"aim|"+aim,route_choices[key],Rect2(41+index*325,548,313,46),"dark",18,true)
+			index+=1
 	transcript.visible = false
 	if id in BINDER:
 		# Tabs are siblings of the paper. Panning a large sheet never hides them.
@@ -88,21 +110,51 @@ func toggle_read() -> void:
 	paper_toggle.grab_focus()
 	queue_redraw()
 
+func update_approach(route:String,receiving:bool) -> void:
+	if active not in PRINTS: return
+	approach=route
+	routing=receiving
+	for b in actions:
+		var code:String=b.get_meta("command","")
+		if code.begins_with("aim|"): b.visible=routing
+	draw_marks()
+	hints()
+
 func draw_marks() -> void:
-	if active != "map":
-		return
+	if active!="map" and active not in PRINTS: return
 	for child in sheet.get_children():
 		sheet.remove_child(child)
 		child.queue_free()
+	if active in PRINTS:
+		if AIM_MARKS.has(approach):
+			var here:Vector2=AIM_MARKS[approach]*sheet.size
+			# A pair of grease-pencil loops, offset by hand on the print.
+			for pass_number in 2:
+				var label_mark:=Line2D.new()
+				label_mark.antialiased=true
+				label_mark.width=2.7 if pass_number else 4.4
+				label_mark.default_color=Color("b0261bba") if pass_number else Color("dc3327ed")
+				for i in 67:
+					var a:=TAU*i/61.+pass_number*1.6
+					label_mark.add_point(here+Vector2(44+pass_number*3,32-pass_number*3)*Vector2(cos(a),sin(a)).rotated(-.2)+Vector2(sin(a*3.),cos(a*4.)))
+				sheet.add_child(label_mark)
+		return
 	for marker in pins:
 		var pos := Vector2(marker[0],marker[1])*sheet.size
 		var pin := card(sheet,Rect2(pos-Vector2(8,8),Vector2(16,16)),Color("a52a17"),9,4)
 		fill(pin,Rect2(4,3,5,4),Color("ffab80"))
 
 func map_pin(point:Vector2) -> void:
-	if active!="map" or not sheet.get_rect().has_point(point):
+	if not sheet.get_rect().has_point(point): return
+	var uv:=(point-sheet.position)/sheet.size
+	if active in PRINTS and routing:
+		var route:="miss"
+		if STEPS.has_point(uv) or TREE.has_point(uv): route="orchard"
+		elif WINDOWS.has_point(uv): route="meter"
+		approach_at.emit("none" if route==approach else route)
 		return
-	pin_at.emit((point-sheet.position)/sheet.size)
+	if active!="map": return
+	pin_at.emit(uv)
 	draw_marks()
 
 func paper_input(event:InputEvent) -> void:
@@ -145,6 +197,10 @@ func hints() -> void:
 	else:
 		instructions.text = ("+ / −  Text size      Wheel  Scroll" if reading else "Wheel  Zoom      Drag to pan")
 		if active=="map" and not reading: instructions.text += "      Click to pin"
+	if routing:
+		var current:String = {"orchard":"Front steps","meter":"Office windows"}.get(approach,"No approach marked")
+		var control:="L  Aim    A  Mark" if use_pad else "Click the approach"
+		instructions.text = control+"      /      "+current if not reading else "Crew approach    /    "+current
 	if active in BINDER: instructions.text += "     D-pad  Pages" if use_pad else "     ← / →  Pages"
 	paper_toggle.text = ("View paper" if reading else "Read text")+("  [Y]" if use_pad else "  [T]")
 
@@ -172,7 +228,7 @@ func _process(dt:float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	if pad_mode and active=="map" and not reading:
+	if pad_mode and (active=="map" or routing) and not reading:
 		draw_circle(cursor,11,Color.BLACK,false,3,true)
 		draw_circle(cursor,11,CREAM,false,1.5,true)
 		draw_circle(cursor,3,RED)

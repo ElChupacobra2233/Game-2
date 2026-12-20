@@ -204,6 +204,11 @@ func visit(id:String) -> void:
 				await radio("154.3","fire_run")
 			"relay":
 				await radio("154.3","relay_advice")
+				await radio("154.3","relay_guide")
+				game.use("photo")
+				await rest(21.)
+				game.documents.map_pin(game.documents.sheet.position+game.documents.sheet.size*Vector2(.304,.568))
+				game._close()
 				await radio("155.7","relay_police")
 			"release":
 				await examine("gates")

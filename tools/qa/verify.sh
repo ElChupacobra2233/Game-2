@@ -27,7 +27,7 @@ verify guidance --fixed-fps 60 -s ../tools/qa/guidance.gd
 verify equipment --fixed-fps 60 -s ../tools/qa/equipment.gd
 verify terminal --fixed-fps 60 -s ../tools/qa/terminal.gd
 verify outros --fixed-fps 60 -s ../tools/qa/outros.gd
-for script in map/verify map/inspect storm/test_storm storm/test_relay audio/test_audio audio/test_mix audio/test_score desk/test desk/telemetry_test desk/dial_test desk/vhf_test station/validate station/test_patch station/stencil_save; do
+for script in map/verify map/inspect storm/test_storm storm/test_relay audio/test_audio audio/test_mix audio/test_score desk/test desk/telemetry_test desk/hand_test desk/dial_test desk/vhf_test station/validate station/test_patch station/stencil_save station/archive_access; do
   if [[ -e "tools/$script.gd" ]]; then
     verify "${script//\//_}" -s "../tools/$script.gd"
   fi
