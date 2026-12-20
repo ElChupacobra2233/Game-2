@@ -14,7 +14,8 @@ func _ready()->void:
 
 func sync(state:Dictionary)->void:
 	var title:bool=state.get("title",false)
-	survey.light(state.get("lamp",true) and state.get("power",true))
+	var lit:bool=state.get("lamp",true) and state.get("power",true)
+	survey.light(lit)
 	survey.sync([] if title else state.get("markers",[]),{} if title else state.get("field",{}))
 	clipboard.sync("" if title else state.get("notes",""), null if title else state.get("context",{}).get("seen"))
-	clipboard.model.get_node("Pencil").visible=not state.get("writing",false)
+	clipboard.light(lit,not state.get("writing",false))

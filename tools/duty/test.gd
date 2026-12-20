@@ -73,7 +73,13 @@ func run()->void:
 			var mat=part.get_surface_override_material(index)
 			check(mat!=null,"Working finish "+part.name)
 			if part.mesh.surface_get_material(index).resource_name=="Duty":
-				check(mat.albedo_texture==board.FORM,"The form is printed")
+				check(mat.get_shader_parameter("form")==board.FORM,"The form is printed")
+	for lamp in [true,false,true]:
+		for writing in [false,true,false]:
+			sheets.sync({"writing":writing,"power":lamp})
+			check(board.stick.visible!=writing,"Pencil presence")
+			check(board.cotton.get_shader_parameter("parked")==not writing,"Remove the soft pencil shadow as the pen lifts")
+			check(board.cotton.get_shader_parameter("lamp")==lamp and board.paint.get_shader_parameter("lit")==lamp,"Single pool of amber light")
 	print("Duty table ",checks," checks, ",failed," failures")
 	station.queue_free()
 	await process_frame

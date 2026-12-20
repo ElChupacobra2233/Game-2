@@ -5,7 +5,7 @@ uniform bool lamp_on=true;
 
 uniform sampler2D stock : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D rag : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec3 tint : source_color = vec3(.873,.885,.971);
+uniform vec3 tint : source_color = vec3(.995,.937,.925);
 uniform vec3 hand_tip;
 uniform bool hand_active;
 uniform vec3 bus_feet;
@@ -74,6 +74,13 @@ void fragment(){
 	if(abs(d.x)<.22 && abs(d.z)<.145) base*=bus_shade(d);
 	if(hand_active) base*=map_hand_contact(world,hand_tip);
 	ALBEDO=base;
+	if(lamp_on){
+		// The cloth-bound survey receives a softer reflection from the
+		// amber desk underside. Keep it aligned with the oak and the lamp.
+		vec2 d_lamp=(world.xz-vec2(-.152,.202))*vec2(2.079,2.38);
+		float bounced=exp(-dot(d_lamp,d_lamp));
+		EMISSION=base*vec3(.229,.151,.083)*bounced;
+	}
 	SPECULAR=.176;
 	ROUGHNESS=.843+.136*pulp.z;
 }

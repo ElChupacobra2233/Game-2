@@ -1,4 +1,6 @@
-"""Three-part dispatch form, fibreboard, spring clip and a carpenter's pencil.
+"""Three-part dispatch form, fibreboard and spring clip.
+
+The pencil is shared with the hand, including its moving shadow.
 
 Geometry uses the station's +y up convention. Cotton bond is generated at
 about 130 dpi. The last eight lines of a player's notes are applied in-engine.
@@ -99,10 +101,7 @@ def letterpress():
     for xx,yy,r in [(1026,330,161), (1056,291,145), (692,196,93), (92,1257,104), (1032,927,72)]:
         s=np.hypot(x-xx,y-yy)+1.7*fray+4*weather-r
         n-=np.clip(1.-s*.08,0.,1.)*2.8+np.exp(-(s*.26)**2)*7.3
-    # Shadow directly under the spring and the diagonally parked pencil.
-    x1,y1,x2,y2=432,524,999,331
-    t=np.clip(((x-x1)*(x2-x1)+(y-y1)*(y2-y1))/((x2-x1)**2+(y2-y1)**2),0.,1.)
-    n-=np.exp(-(np.hypot(x-(x1+t*(x2-x1)),y-(y1+t*(y2-y1)))/29.)**2)*71
+    # Keep the paper clean when the pencil is lifted.
     stock+=n[:,:,None]*np.array([.69,.91,1.16],np.float32)
     Image.fromarray(np.uint8(np.clip(stock,0,255))).save(out/'docket.png',compress_level=7)
 
@@ -169,32 +168,9 @@ def clip():
             solid((0,.0018,-.0054),(.043,.0018,.0035),brass,.0007,.002)
         for k in [-1,1]:cylinder((.0428*k,.01287,-.104),.00228,.00356,black,.00045,horizontal,16)
 
-def pencil():
-    # 119 mm hexagonal painted barrel. Point lies just above the notes.
-    with node("Pencil"):
-        with frame((.0301,.01529,-.0484),rot_y(.335)):
-            cylinder((0,0,0),.0041,.103,('a51d15','Gloss'),.00019,horizontal,6)
-            for a in np.arange(6)*pi/3:
-                line=(.0041*cos(a),.0041*sin(a))
-                for _ in range(3):
-                    x=float(rng.uniform(-.046,.042))
-                    rope([(x,*line),(x+rng.uniform(.0004,.009),*line)],.000127,('e99b63','Ink'),4)
-            # Fluted brass ferrule and an eraser worn down to the sleeve.
-            cylinder((.055,0,0),.0043,.011,metal,.00026,horizontal,24)
-            for i in [.0505,.052,.059,.06]:
-                cylinder((i,0,0),.00451,.00069,brass,.00012,horizontal,24)
-            cylinder((.062,0,0),.0038,.0044,('d4846d','Rubber'),.00082,horizontal,24)
-            cylinder((-.0573,0,0),.0027,.0119,('eaca8f','Ink'),.00004,horizontal,12,taper=1.016)
-            cylinder((-.0644,0,0),.00072,.0031,('393d3d','Ink'),.00002,horizontal,12,taper=1.5)
-            with frame((.019,.0036,.00077),rot_x(.17)):
-                for i in range(21):
-                    if i%8 in [4,6]: continue
-                    solid((-.014+i*.001,0,0),(.00049,.00021,.00141),brass,.00004,segments=1)
-
 if __name__=='__main__':
     letterpress()
     board()
     clip()
-    pencil()
     objects.pop("Stationery",None)
     write(out/'clipboard.glb')
