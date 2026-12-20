@@ -129,11 +129,17 @@ func run() -> void:
 		check(mixer.get_child_count() == n + 1, "No emitter " + effect)
 	for digit in range(10):
 		check(mixer._field("dial_" + str(digit)) != null, "Missing DTMF")
-	for id in ["rise","sit","page_down","teletype","punch","slip","snip",
+	for id in ["rise","sit","turn","page_down","teletype","punch","slip","snip",
 			"lamp_relay","lamp_glass","strike_1","strike_2","strike_3","reply_1","reply_2","reply_3"]:
 		mixer.fx(id)
 		var source = mixer.get_child(-1)
 		check(source.playing and source.stream == mixer._field(id), "Wrong station sound "+id)
+		if id == "turn":
+			var chair := source as AudioStreamPlayer3D
+			var spindle := Vector3(-2.055,.43,2.626)
+			var seat := Vector3(0,1.015,1.085)
+			check(chair != null and chair.position.is_equal_approx(spindle), "Empty chair swivel misplaced")
+			check(chair != null and chair.unit_size >= seat.distance_to(spindle), "Swivel lost under rain at desk")
 	var previous := ""
 	var strokes := {}
 	for i in 27:
