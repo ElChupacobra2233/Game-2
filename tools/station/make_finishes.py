@@ -49,7 +49,10 @@ save('oak',rgb((143,95,60),noise(.4,18)*8+noise(3,36)*7+noise(0)*3+noise(8,44)*4
 save('paint',rgb((213,213,207),noise(.2)*3+noise(5)*3+noise(12)*4+noise(27,2)*2))
 save('cork',rgb((163,112,69),noise(1)*18+noise(4)*8+noise(.3)*13))
 save('carpet',rgb((76,83,80),noise(.2)*15+noise(1)*8+noise(6)*4+noise(27)*5+noise(30,.46)*6+np.sin(2*pi*X*128)*4))
-save('linoleum',rgb((124,116,95),noise(1)*6+noise(2,10)*6+noise(8)*4+(noise(.5)>2)*18))
+# Advance the original generator by the four floor layers. Keep the
+# subsequent rig grain and file labels deterministic across the revision.
+for _ in range(4):
+    rng.normal(size=X.shape)
 
 def font(px,kind='Sans-Bold'):
     return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVu'+kind+'.ttf',px)
@@ -61,7 +64,6 @@ def sign(name, size, text, fg, bg, px):
     d.text((size[0]/2,size[1]/2),text,font=font(px,'SansCondensed-Bold'),anchor='mm',fill=fg)
     save(name,im)
 
-sign('exit',(384,144),'E X I T','#ff4131','#2d1410',104)
 sign('store',(612,100),'COMMUNICATIONS   •   2','#202723','#d4caa9',44)
 sign('door',(512,116),'PUSH TO EXIT','#e0ddd1','#3a4743',57)
 sign('panel_card',(520,120),'LINE  01     /     UPS','#272723','#dece97',42)
@@ -283,3 +285,6 @@ save('falloff',falloff*255.)
 
 enamel('cabinet_b',np.array([119.,140.,132.]),294,[(228,173,96,41),(445,48,26,29),(283,103,144,38)])
 enamel('cabinet_c',np.array([131.,150.,143.]),294,[(290,176,129,53),(445,48,39,38),(219,95,107,24)])
+
+from vestibule import build as build_vestibule
+build_vestibule(OUT)

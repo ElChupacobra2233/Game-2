@@ -35,6 +35,14 @@ func _check_station() -> void:
 		player.camera.look_at(views[key][1])
 		var result: String = player.ray_target()
 		_expect(result == key,"Wanted %s, ray saw %s"%[key,result])
+	var shell: Node3D = room.find_child("RainShell",true,false)
+	_expect(is_instance_valid(shell),"Rain shell did not load.")
+	if is_instance_valid(shell):
+		var garment: Array[Node] = shell.find_children("*","MeshInstance3D",true,false)
+		_expect(garment.size()==1,"Rain shell must render as a single mesh.")
+		for piece in garment:
+			var bounds: AABB = piece.global_transform*piece.mesh.get_aabb()
+			_expect(bounds.end.x<=-.65 and bounds.position.y>.68,"Rain shell intrudes into the walking path.")
 	_expect(not room._footprints.visible,"The trail should be hidden initially.")
 	var initial_chair: float = room._chair.rotation.y
 	room.sync({"markers":[[.25,.25],[.75,.75]],"time":960.,"horror":3,"power":false,"cabinet":true})

@@ -59,6 +59,7 @@ func _ready() -> void:
 	_records()
 	_breakers()
 	_entry()
+	_slicker()
 	_staff()
 	_basin()
 	_seat()
@@ -133,6 +134,7 @@ func _illumination(fraction: float) -> void:
 	_strip_halo.visible = on
 	_mat.tube.emission_energy_multiplier = 2.15*fraction if on else 0.
 	_mat.amber.emission_energy_multiplier = 1.3 if _line else 0.
+	_mat.bulkhead.emission_energy_multiplier = .97 if _line else 0.
 	_mat.halftube.emission_energy_multiplier = .19 if on else 0.
 	_mat.online.emission_energy_multiplier = 1.35 if _line else 0.
 	_mat.ruby.emission_energy_multiplier = .15 if _line else 2.0
@@ -185,7 +187,7 @@ func _shell() -> void:
 			_corridor_wall(side,-1.42,1.16)
 			_corridor_wall(side,1.05,1.90)
 			_solid_wall(side,-.37,.94,H,2.15)
-			_b(side,Vector3(-.37,2.412,.008),Vector3(.94,.512,.013),"wainscot")
+			_b(side,Vector3(-.37,2.412,.008),Vector3(.94,.512,.013),"hall")
 		for i in 2:
 			_c(side,Vector3(0,2.53+.061*i,.056),.018,4.,"grille").rotation.z = PI/2.
 		for i in 5:
@@ -200,7 +202,7 @@ func _shell() -> void:
 
 func _corridor_wall(side: Node3D, center: float, width: float) -> void:
 	_solid_wall(side,center,width)
-	_b(side,Vector3(center,1.77,.008),Vector3(width,1.79,.013),"wainscot")
+	_b(side,Vector3(center,1.77,.008),Vector3(width,1.79,.013),"hall")
 	_b(side,Vector3(center,1.02,.024),Vector3(width,.046,.036),"iron")
 	_b(side,Vector3(center,1.05,.021),Vector3(width,.011,.041),"brass")
 
@@ -334,13 +336,28 @@ func _timepiece() -> void:
 
 func _alarm() -> void:
 	var exit_panel := _at(self,Vector3(0,2.56,3.885),180.)
+	_shade(exit_panel,Vector3(.014,-.043,-.109),Vector2(.987,.441),true,true)
+	_b(exit_panel,Vector3(0,.01,-.091),Vector3(.857,.119,.045),"iron")
 	_b(exit_panel,Vector3.ZERO,Vector3(.585,.251,.093),"seal")
+	for s in [-1.,1.]:
+		_b(exit_panel,Vector3(0,.116*s,.044),Vector3(.56,.013,.025),"grille")
+		_b(exit_panel,Vector3(.282*s,0,.044),Vector3(.013,.241,.025),"grille")
+		for side in [-1.,1.]:
+			_c(exit_panel,Vector3(.282*s,.088*side,.059),.004,.008,"steel",true)
+		for i in 4:
+			_b(exit_panel,Vector3(.324*s,.007*i-.056,-.057),Vector3(.034,.003,.014),"steel")
 	_card(exit_panel,Vector3(0,0,.048),Vector2(.54,.20),"exit")
 	_halo(exit_panel,Vector3(0,0,.148),Vector2(2.58,1.71),"ff4040",.32)
 	for i in [-1.,1.]:
-		_c(exit_panel,Vector3(i*.36,.02,-.016),.068,.117,"grille",true)
-		_c(exit_panel,Vector3(i*.36,.02,.051),.055,.013,"ruby",true)
-		_c(exit_panel,Vector3(i*.36,.02,.059),.04,.011,"safety",true)
+		var optic := _at(exit_panel,Vector3(i*.369,.021,-.021),i*13.)
+		optic.rotation.x = .235
+		_c(optic,Vector3.ZERO,.074,.104,"grille",true)
+		_c(optic,Vector3(0,0,.034),.078,.048,"iron",true)
+		_ring(optic,Vector3(0,0,.059),.066,.008,"steel").rotation.x=PI/2.
+		_ball(optic,Vector3(0,0,.064),Vector3(.118,.118,.067),"ruby")
+		_ball(optic,Vector3(0,0,.079),Vector3(.084,.084,.043),"safety")
+		for k in [-1.,1.]:
+			_c(optic,Vector3(.071*k,0,.065),.005,.014,"grille",true)
 	var panel := _at(self,Vector3(-1.20,1.30,3.906),180.)
 	_b(panel,Vector3.ZERO,Vector3(.114,.154,.042),"ivory")
 	for y in [-.055,.055]:
@@ -519,6 +536,20 @@ func _entry() -> void:
 		for i in 3:
 			_c(front,Vector3(k*.437,.042+.117*i,.056),.006,.005,"steel",true)
 	_b(front,Vector3(0,2.182,.054),Vector3(1.179,.094,.127),"iron")
+	_b(front,Vector3(0,.032,.045),Vector3(.934,.009,.025),"outside")
+	# Cool daylight ballast in the loading canopy leaks under the sweep.
+	var sill := _bulb(front,Vector3(.083,.097,.292),"7caed0",.118,1.89)
+	sill.omni_attenuation = 1.02
+	sill.light_specular = .56
+	_b(front,Vector3(0,.021,.078),Vector3(1.058,.021,.131),"steel")
+	_b(front,Vector3(0,.027,.124),Vector3(1.044,.009,.013),"seal")
+	for x in [-.363,-.142,.142,.363]:
+		_c(front,Vector3(x,.033,.1),.006,.005,"grille")
+	for k in [-1.,1.]:
+		_b(front,Vector3(.454*k,.987,.156),Vector3(.104,.109,.042),"grille")
+		for t in [-1.,1.]:
+			_c(front,Vector3(.472*k,.989+.029*t,.182),.006,.011,"steel",true)
+		_b(front,Vector3(.342*k,1.,.179),Vector3(.056,.059,.008),"chrome")
 	_b(front,Vector3(0,.992,.144),Vector3(.919,.073,.056),"steel")
 	_b(front,Vector3(0,.992,.178),Vector3(.603,.081,.018),"iron")
 	_card(front,Vector3(0,.992,.19),Vector2(.312,.067),"door")
@@ -537,11 +568,22 @@ func _entry() -> void:
 		_c(front,Vector3(-.418+s*.056,1.29,.063),.007,.009,"steel",true)
 	_insert(front,Vector3(-.38,1.357,.044),Vector2(.171,.036),23,-1.75)
 	_b(front,Vector3(.232,2.015,.087),Vector3(.335,.101,.091),"iron")
-	_b(front,Vector3(.309,2.089,.129),Vector3(.312,.028,.042),"steel").rotation.z=.145
+	_b(front,Vector3(.286,2.089,.142),Vector3(.311,.022,.033),"steel").rotation.z=.145
+	_c(front,Vector3(.136,2.067,.143),.024,.053,"grille",true)
+	_b(front,Vector3(.276,2.144,.101),Vector3(.153,.038,.021),"grille")
+	_b(front,Vector3(.365,2.126,.131),Vector3(.147,.021,.031),"grille").rotation.z=-.137
+	_c(front,Vector3(.438,2.113,.152),.014,.051,"chrome",true)
+	for x in [.107,.359]:
+		_c(front,Vector3(x,2.012,.136),.006,.009,"steel",true)
+	_b(front,Vector3(.227,2.014,.136),Vector3(.101,.026,.008),"grille")
+	_insert(front,Vector3(.228,2.014,.141),Vector2(.094,.023),30)
 	_c(front,Vector3(-.386,1.206,.075),.052,.063,"steel",true)
+	_ring(front,Vector3(-.386,1.206,.108),.046,.005,"chrome").rotation.x=PI/2.
+	_c(front,Vector3(-.386,1.206,.11),.034,.022,"grille",true)
 	_bolt = _at(front,Vector3(-.386,1.206,.133),0,true)
 	_b(_bolt,Vector3.ZERO,Vector3(.078,.027,.055),"brass")
 	_b(_bolt,Vector3(0,0,.028),Vector3(.057,.006,.004),"iron")
+	_b(front,Vector3(-.386,1.287,.066),Vector3(.039,.009,.011),"wine")
 	_c(front,Vector3(0,1.54,.065),.046,.051,"seal",true)
 	_c(front,Vector3(0,1.54,.089),.039,.024,"brass",true)
 	_c(front,Vector3(0,1.54,.106),.028,.018,"iron",true)
@@ -553,13 +595,22 @@ func _entry() -> void:
 	for n in 28:
 		_b(front,Vector3(0,.025,.174+n*.026),Vector3(1.296,.007,.012),"grille")
 	var wall_light := _at(self,Vector3(-.89,2.139,6.751),90.)
+	_shade(wall_light,Vector3(.031,-.04,.024),Vector2(.491,.653),true)
 	_b(wall_light,Vector3.ZERO,Vector3(.227,.355,.077),"seal")
-	_sconce_halo = _halo(wall_light,Vector3(0,0,.247),Vector2(1.77,1.96),"ffc273",.32)
-	_c(wall_light,Vector3(0,0,.086),.077,.263,"amber")
+	_b(wall_light,Vector3(0,0,.042),Vector3(.202,.331,.021),"grille")
+	_c(wall_light,Vector3(0,.285,.062),.013,.22,"steel")
+	_b(wall_light,Vector3(0,.392,.059),Vector3(.083,.079,.061),"iron")
+	_sconce_halo = _halo(wall_light,Vector3(0,0,.257),Vector2(1.674,1.81),"ffc273",.265)
+	_c(wall_light,Vector3(0,0,.096),.069,.252,"bulkhead")
 	for k in [-1.,1.]:
-		_c(wall_light,Vector3(0,k*.124,.086),.097,.042,"grille")
-	for i in range(-2,3):
-		_c(wall_light,Vector3(i*.041,0,.165),.005,.272,"iron")
+		_c(wall_light,Vector3(0,k*.142,.097),.094,.035,"grille")
+		_c(wall_light,Vector3(0,k*.124,.097),.099,.016,"iron")
+		_ring(wall_light,Vector3(0,k*.095,.097),.09,.004,"iron")
+		_ring(wall_light,Vector3(0,k*.111,.097),.069,.0027,"amber")
+		_c(wall_light,Vector3(0,k*.174,.097),.016,.037,"steel")
+	for i in range(-4,5):
+		var angle := i*.39
+		_c(wall_light,Vector3(.09*sin(angle),0,.097+.09*cos(angle)),.004,.251,"iron")
 	# Locked telephone service closet and the emergency extinguisher.
 	var closet := _at(self,Vector3(.89,0,5.63),-90.,true)
 	_sealed = closet
@@ -567,6 +618,16 @@ func _entry() -> void:
 	_b(closet,Vector3(0,1.079,.04),Vector3(.916,2.145,.079),"seal")
 	_b(closet,Vector3(0,1.056,.06),Vector3(.861,2.07,.068),"arch")
 	_b(closet,Vector3(0,.426,.094),Vector3(.516,.258,.022),"iron")
+	for side in [-1.,1.]:
+		_b(closet,Vector3(side*.449,1.079,.083),Vector3(.026,2.132,.032),"grille")
+		_b(closet,Vector3(0,1.078+1.053*side,.082),Vector3(.905,.027,.036),"iron")
+		_b(closet,Vector3(0,1.056+.977*side,.097),Vector3(.756,.011,.006),"grille")
+		_b(closet,Vector3(.373*side,1.056,.097),Vector3(.011,1.941,.006),"grille")
+		_c(closet,Vector3(.236*side,1.62,.097),.006,.006,"brass",true)
+	_c(closet,Vector3(-.347,1.014,.104),.058,.017,"iron",true)
+	_c(closet,Vector3(-.347,.908,.107),.024,.025,"brass",true)
+	_b(closet,Vector3(-.347,.908,.122),Vector3(.004,.024,.006),"seal")
+	_shade(closet,Vector3(-.327,.982,.097),Vector2(.23,.318),true)
 	for n in 9:
 		_b(closet,Vector3(0,.331+n*.024,.114),Vector3(.493,.017,.016),"arch")
 	_card(closet,Vector3(0,1.62,.096),Vector2(.515,.084),"store")
@@ -588,6 +649,31 @@ func _entry() -> void:
 	_b(bottle,Vector3(-.128,.416,.144),Vector3(.038,.363,.038),"seal").rotation.z=-.176
 	_b(bottle,Vector3(-.069,.6,.144),Vector3(.139,.033,.034),"seal")
 	_hit(bottle,Vector3(0,.397,.132),Vector3(.326,.649,.231))
+
+func _slicker() -> void:
+	# A wet county shell hangs in the blind spot opposite the line room.
+	# Keep the edge inside the jamb clearance for a walking capsule.
+	var wall := _at(self,Vector3(-.89,1.955,5.71),90.)
+	_b(wall,Vector3(0,0,.037),Vector3(.843,.089,.033),"strap")
+	_b(wall,Vector3(0,0,.054),Vector3(.831,.073,.007),"oak")
+	for x in [-.352,0.,.352]:
+		_b(wall,Vector3(x,0,.062),Vector3(.033,.064,.013),"iron")
+		for sign_value in [-1.,1.]:
+			_c(wall,Vector3(x,.022*sign_value,.072),.004,.008,"brass",true)
+		_c(wall,Vector3(x,-.011,.099),.009,.084,"brass",true)
+		_c(wall,Vector3(x,.001,.139),.009,.032,"brass").rotation.x=.4
+		_ball(wall,Vector3(x,.019,.146),Vector3.ONE*.023,"brass")
+	_shade(wall,Vector3(-.022,-.631,.023),Vector2(.923,1.52),true,true)
+	_shade(wall,Vector3(0,-.012,.02),Vector2(1.097,.164),true,true)
+	var hanger := _at(wall,Vector3(0,-.011,.02),0,true)
+	hanger.name = "RainShell"
+	var coat: Node3D = preload("res://world/slicker.glb").instantiate()
+	hanger.add_child(coat)
+	var nylon := ShaderMaterial.new()
+	nylon.shader = load("res://world/slicker.gdshader")
+	nylon.set_shader_parameter("cloth",load(FINISHES+"slicker.png"))
+	for part in coat.find_children("*","MeshInstance3D",true,false):
+		part.material_override = nylon
 
 func _staff() -> void:
 	var counter := _at(self,Vector3(-2.553,0,3.976),180.)
