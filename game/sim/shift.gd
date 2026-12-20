@@ -21,6 +21,7 @@ const INDEX := [
 ]
 const BUS_CLUES := {
     "heard:bus_river_0":"railroad crossing bell",
+    "heard:bus_river_1":"", # Identifies the structure, not a location clue.
     "heard:bus_river_4":"double fire siren",
     "heard:bus_river_5":"apple bins by the tracks"
 }
@@ -559,6 +560,9 @@ func _objective() -> String:
                 return "Pin the threatened bridge on the wall map."
             return "Give Vega the crossing on 155.7 by 00:10."
         if not _seen("map_after"):
+            # Older saves recorded the bell and later landmarks only.
+            if not (_seen("heard:bus_river_1") or _seen("heard:bus_river_4") or _seen("heard:bus_river_5")):
+                return "Replay Bus 7 at the CRT or check the wall map."
             return "Match the sounds to a bridge on the wall map."
         if not _seen("directory_after"):
             return "Find Bus 7 in the desk directory."
@@ -1090,6 +1094,9 @@ func act(id: String) -> void:
         # hang-up clears the queue without revealing the remaining clues.
         # A preserved copy might be the first time the player hears them.
         if id in BUS_CLUES and "bus_river" in state.originals.get("bus",[]) and _mark(id):
+            if BUS_CLUES[id]=="":
+                _refresh()
+                return
             for row in history:
                 if str(row).ends_with("Bus 7   /   bell, double siren, apple bins"):
                     return # Combined clue entry from an older save.
