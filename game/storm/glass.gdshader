@@ -102,7 +102,7 @@ void fragment() {
     vec3 source = north ? lamp : vec3(-13.,3.8,3.65);
     float d = length(-eye-normalize(source-world));
     float amber = exp(-10.86*d)*street_power;
-    vec3 light = mix(vec3(.439,.568,.674),vec3(.971,.479,.184),min(1.,amber*2.56));
+    vec3 light = mix(vec3(.393,.568,.717),vec3(.978,.441,.149),min(1.,amber*2.56));
     if(north){
         // The reserve unit remains on its own battery during a grid cut.
         vec3 tail = normalize(vec3(15.4,.92,-56.5)-world);
@@ -110,7 +110,9 @@ void fragment() {
         light = mix(light,vec3(.943,.119,.052),brake*.72);
     }
     float gleam = clamp(ridge*1.64+max(.0,slope.y*1.32+slope.x*.15)+run*.107,.0,1.);
-    float glow = .662+.216*smoothstep(.0,.237,-eye.y)+.386*flash+amber*2.24;
+    float high = smoothstep(.086,.345,-eye.y);
+    float moon = north ? smoothstep(.0,.397,-eye.x) : .0;
+    float glow = .622+(.063+.229*moon)*high+.386*flash+amber*1.61;
     if(north && reserve.w>.0){
         vec3 flare = normalize(reserve.xyz-world);
         float glint = 1.-smoothstep(.0,.163,length((-eye-flare)*vec3(.76,1.2,.76)));
@@ -119,14 +121,19 @@ void fragment() {
     }
     float edge = 1.-smoothstep(.0,.029,margin);
     vec3 drop = refracted*(.48+.27*grit)+vec3(.018,.035,.071);
-    drop += light*(gleam*.575+ridge*.41)*glow*(.61+.66*grit);
+    // Thin film turns the distant glow into a broken vertical line.
+    // A broader patch under a hanging bead stays dark between highlights.
+    float hairline = min(.84,abs(slope.x))*(.38+.19*grit);
+    float under = smoothstep(.04,.34,-slope.y-.21*abs(slope.x));
+    drop *= 1.-.39*under*far;
+    drop += light*(gleam*.493+ridge*.309+hairline)*glow*(.66+.57*grit);
     // Faint, physically projected return of the room behind the player.
     vec3 veil = vec3(.126,.221,.314)*(.72+.38*grit+flash*.28);
     float haze = .021+abs(grit-.46)*.073+rim*.172+edge*.11;
     if(reflection){
         vec2 sample_uv = room_sample(n,north,CAMERA_POSITION_WORLD-world,UV);
         vec3 interior = texture(room,clamp(sample_uv+slope*.013,vec2(.001),vec2(.999))).rgb;
-        float strength = (.016+.051*far+.064*rim)*(1.-flash*.77);
+        float strength = (.014+.038*far+.055*rim)*(1.-flash*.77);
         veil = mix(veil,interior,strength/(haze+strength));
         haze += strength;
     } else {

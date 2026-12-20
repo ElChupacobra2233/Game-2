@@ -75,20 +75,21 @@ vec3 long_water(vec3 water,vec3 eye,float t,float mask){
     glare = glare*glare*(1.04+mid.r);
     float rough = smoothstep(.086,.491,crest)*.67+fine.r*.53;
     float haze = smoothstep(36.,54.,z);
-    vec3 blue = vec3(.056,.072,.089)+vec3(.144,.188,.238)*(rough+haze*.13);
+    vec3 blue = vec3(.081,.093,.11)+vec3(.189,.231,.266)*(rough+haze*.12);
     vec2 ray = normalize(-eye.xz);
     float sway = drift*(.67+rain*.54);
-    float path = stripe(vec3(-3.98,5.298,-38.),ray,.052,sway*.61);
-    float red = stripe(stop_left,ray,.0181,sway*.51)+stripe(stop_right,ray,.013,sway*.60);
+    float path = stripe(vec3(-3.98,5.298,-38.),ray,.064,sway*.72);
+    path += .317*stripe(vec3(-3.98,5.298,-38.),ray,.097,sway*.29);
+    float red = stripe(stop_left,ray,.0199,sway*.65)+.644*stripe(stop_right,ray,.0113,sway*.74);
     red *= 1.-smoothstep(57.,64.,z);
     float angle = smoothstep(.008,.035,eye.y)*(1.-smoothstep(.082,.18,eye.y));
-    vec3 ribbons = vec3(1.,.488,.153)*path*electricity+vec3(1.,.027,.023)*red;
+    vec3 ribbons = vec3(1.,.522,.176)*path*electricity+vec3(1.,.027,.023)*red;
     if (reserve.w>.0) {
         float direct = stripe(reserve.xyz,ray,.029,sway*.62);
         float reflected = stripe(reserve.xyz-vec3(4.71,.0,5.44),ray,.089,sway*.43);
-        ribbons += reserve.w*vec3(.691,.777,.863)*(direct*.87+reflected*.31);
+        ribbons += reserve.w*vec3(.691,.777,.863)*(direct*1.29+reflected*.395);
     }
-    vec3 sheen = ribbons*(.143+glare*2.261)*(.86+.14*angle);
+    vec3 sheen = ribbons*(.267+glare*2.36)*(.86+.14*angle);
     return mix(water,blue*(1.+flash*.64),.72-.23*mask)+sheen;
 }
 void fragment(){
@@ -179,7 +180,7 @@ void fragment(){
     float mist = smoothstep(48.,94.,length(uv - vec2(.0,max(.0,min(uv.y,9.))))) * (.55 + a.r*.45);
     water = mix(water,vec3(.084,.133,.157)*(1.+flash*.76),mist);
     if(point.z< -9.){
-        float strength = smoothstep(9.,19.,-point.z)*(1.-smoothstep(63.,76.,-point.z));
+        float strength = smoothstep(9.,19.,-point.z)*(1.-smoothstep(78.,94.,-point.z));
         strength *= 1.-smoothstep(.54,.89,abs(view.x));
         water = mix(water,long_water(water,view,t,mask),strength);
     }

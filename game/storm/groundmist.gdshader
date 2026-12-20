@@ -35,9 +35,10 @@ void fragment(){
         ALBEDO = vec3(.146,.216,.271)*(1.+flash*glow*.91);
         ALPHA = shelf*smoothstep(.0,.94,density)*.349;
     }else if(far>82.){
-        float band = 1.-smoothstep(.0,6.87,abs(p.y-15.36-4.3*(a-.5)));
+        float shoulder = 15.09+1.61*sin(p.x*.21)+.81*cos(p.x*.31);
+        float band = 1.-smoothstep(.0,7.18,abs(p.y-shoulder-4.3*(a-.5)));
         ALBEDO = vec3(.267,.342,.423)*(1.+flash*glow*.94);
-        ALPHA = band*smoothstep(.093,.873,density)*.469;
+        ALPHA = band*smoothstep(.093,.873,density)*.379;
     }else if(p.z< -4. && far>34.){
         vec2 flow2 = vec2(flow.x*.032,flow.y*.43)-vec2(t*.031,.0);
         float w = texture(weather,flow2).g;

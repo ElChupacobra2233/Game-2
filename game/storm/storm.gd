@@ -112,14 +112,15 @@ func _ready() -> void:
 	_tower()
 	_parking_lot()
 	_vehicle()
-	var lamps := County.new().build(self)
+	var reserve := County.new()
+	var lamps := reserve.build(self)
 	_yard.build(self)
 	_drift = _weather("flotsam",true)
 	_spill = _add(preload("res://storm/flotsam.gd").new().make(),"Orchard drift",_drift)
 	_watcher()
 	_rain()
 	_windows()
-	_window.build(self,lamps)
+	_window.build(self,lamps,reserve.corner)
 	_lightning = _light("Lightning", Vector3(-1.4,2.38,-2.13), Color("#c7eaff"), 0., 12.)
 	_lightning.light_negative = false
 	_lightning.omni_attenuation = .82
@@ -256,6 +257,31 @@ func _headland(trees: Batch, grove: Batch) -> void:
 				var side := Vector3(cos(a),.0,sin(a))*_rand(.315,.531)
 				var u := (i%4)*.25
 				trees.quad(top-side,top+side,foot+side,foot-side,Color.WHITE,u,u+.25)
+	# The relay rises behind a timbered spur. Keep both test lamps
+	# and the aviation lights clear above the approaching tree line.
+	var saved := _rng.state
+	var previous := Vector3.ZERO
+	for i in range(174):
+		var a := lerpf(-.202,.714,i/173.)
+		var r := 95.6
+		var line := .187+.011*cos((a-.302)*23.)+.005*sin(a*38.)
+		line -= .006*exp(-.5*pow((a-.204)*27.,2.))
+		line += .003*sin(a*78.)+.002*sin(a*133.)
+		line *= smoothstep(-.202,.083,a)*(1.-smoothstep(.395,.714,a))
+		var foot := Vector3(sin(a)*r,1.07+r*line,-cos(a)*r)
+		if i:
+			shelf.quad(previous,foot,Vector3(foot.x,-2.,foot.z),
+					Vector3(previous.x,-2.,previous.z),Color.BLUE)
+		previous = foot
+		for j in range(2):
+			var side := Vector3(cos(a),.0,sin(a))
+			var root := foot+side*_rand(-.251,.223)+Vector3(sin(a),-.21,-cos(a))*.41
+			var tip := root+Vector3.UP*_rand(.68,1.73)
+			var spread := side*_rand(.28,.41)
+			var base := root-Vector3.UP*1.34
+			var u := ((i+j)%4)*.25
+			trees.quad(tip-spread,tip+spread,base+spread,base-spread,Color.WHITE,u,u+.25)
+	_rng.state = saved
 	# Scattered hemlocks on the near bank break the horizon in small
 	# families, with gaps over the bridge road and both tower beacons.
 	for family in [[-.486,.141],[-.342,.149],[-.278,.116],[-.169,.173],
@@ -366,10 +392,10 @@ func _tower() -> void:
 		var coat := Color("#96493a") if (i/3)%2 == 0 else ZINC
 		for j in range(3):
 			var n := (j+1)%3
-			tower.bar(ring[j],ring[n],.071,coat)
+			tower.bar(ring[j],ring[n],.059,coat)
 			if i > 0:
-				tower.bar(prev[j],ring[j],.112,coat)
-				tower.bar(prev[j],ring[n],.071,coat)
+				tower.bar(prev[j],ring[j],.082,coat)
+				tower.bar(prev[j],ring[n],.049,coat)
 				if i == 12:
 					var anchor := center + (ring[j]-center) * 19.
 					anchor.y = -.48
@@ -452,7 +478,7 @@ func _lamp(batch: Batch, pos: Vector3, tint: Color, angle: float) -> void:
 	var bent := pos==LAMP
 	if bent:
 		var elbow := bend-Vector3.UP*.84
-		batch.rod(bottom,elbow,.078,IRON,10,.067)
+		batch.rod(bottom,elbow,.084,ZINC,10,.071)
 		var previous := elbow
 		for i in range(1,8):
 			var x := i/7.
@@ -481,15 +507,16 @@ func _lamp(batch: Batch, pos: Vector3, tint: Color, angle: float) -> void:
 	cover.size = Vector3(.36,.098,.55)
 	var lens := SphereMesh.new()
 	lens.radius = .287
-	lens.height = .254
+	lens.height = .209
 	lens.radial_segments = 18
 	lens.rings = 9
-	var bulb := _add(lens if bent else cover, "Refractor", mat, pos)
+	var lens_pos := pos+Vector3(.0,-.023,.066) if bent else pos
+	var bulb := _add(lens if bent else cover, "Refractor", mat, lens_pos)
 	bulb.rotation.y = angle
 	_bulbs.append(bulb)
-	_shimmer.append(_glow(pos-Vector3.UP*.041,tint, 6.62 if bent else 4.6))
+	_shimmer.append(_glow(lens_pos-Vector3.UP*.041,tint, 5.26 if bent else 4.6))
 	if bent:
-		_shimmer.append(_glow(pos-Vector3.UP*.084,Color("ff7221"),3.164))
+		_shimmer.append(_glow(lens_pos+Vector3(.0,-.031,.285),Color("ff8327"),2.136))
 	var mist := ShaderMaterial.new()
 	mist.shader = preload("res://storm/mist.gdshader")
 	mist.set_shader_parameter("tint",tint)
@@ -509,7 +536,7 @@ func _parking_lot() -> void:
 	var park := Batch.new()
 	Patrol.road(park)
 	preload("res://storm/staff.gd").new().mount(park,LOT_GAUGE,.054)
-	_lamp(park, LAMP, Color("ff893a"), 1.23)
+	_lamp(park, LAMP, Color("ff7732"), 1.23)
 	_lamp(park, Vector3(-13.,3.8,3.65), SODIUM, 2.42)
 	_lamp(park, Vector3(15.6,4.2,-12.), MERCURY, -1.27)
 	# Crash barrier at the edge of the drainage channel.

@@ -18,10 +18,10 @@ void fragment(){
     float clouds = .3*mist+.7*run;
     float snow = g.g*(1.-smoothstep(.34,.68,UV.y));
     vec3 stone = vec3(.025,.046,.068)+vec3(.071,.093,.128)*g.r;
-    vec3 ice = vec3(.239,.327,.424);
+    vec3 ice = vec3(.202,.289,.368);
     vec3 base = mix(stone,ice,min(1.,snow*1.26));
     float haze = smoothstep(.37,.73,UV.y+.19*clouds);
-    float veil = .049+.243*clouds*clouds+.286*haze+.078*g.b;
+    float veil = .073+.266*clouds*clouds+.286*haze+.078*g.b;
     vec3 fog = vec3(.224,.271,.311);
     // A side-light picks out wet stone and the snow-filled gullies
     // at different angles as the strike moves along the range.

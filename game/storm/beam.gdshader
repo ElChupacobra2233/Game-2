@@ -16,7 +16,13 @@ void fragment(){
     float core = exp(-v*5.16)*(.368+exp(-14.*UV.x)*1.051);
     ALBEDO = vec3(.692,.799,.884)*(.717+.61*cloud);
     ALPHA = light*run*(haze*haze*.463+core);
-    if(COLOR.r<.5){
+    if(COLOR.g>.5 && COLOR.r<.5){
+        float spot = length(UV*2.-1.);
+        float spill = 1.-smoothstep(.056,.97,spot);
+        float filament = 1.-smoothstep(.0,.37,spot);
+        ALBEDO = vec3(.81,.896,.948);
+        ALPHA = light*(.391*spill*spill+.993*filament);
+    } else if(COLOR.r<.5){
         vec2 p = UV*2.-1.;
         float fog = texture(weather,place.xy*.063+vec2(.084,-.006)*TIME).g;
         float radial = dot(p,p);

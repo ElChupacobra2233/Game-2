@@ -203,10 +203,20 @@ func _check_lamps(weather: Node3D, cam: Camera3D) -> void:
 			"context":{"flags":{"ridge_reply":true}}}
 	weather.sync(state)
 	cam.fov = 57.
+	var slope: PackedVector3Array = weather._scenery.get_node("High bench").mesh.get_faces()
+	var mast: Vector3 = reply.ridge.get_aabb().get_center()
 	for x in [-1.565,-.4875,.6175]:
 		cam.position = Vector3(x,1.58,-1.29)
 		cam.look_at(Vector3(-2.,.8,-12.))
-		_check(cam.is_position_in_frustum(reply.ridge.get_aabb().get_center()),"Ridge lamps out of view")
+		_check(cam.is_position_in_frustum(mast),"Ridge lamps out of view")
+		for side in [-1.22,1.22]:
+			# The two manual-test lenses are below the aviation lights.
+			# Test each sightline against the new foreground ridge itself.
+			var bulb: Vector3 = mast+Vector3.RIGHT*side
+			for i in range(0,slope.size(),3):
+				if Geometry3D.segment_intersects_triangle(cam.position,bulb,slope[i],slope[i+1],slope[i+2])!=null:
+					_check(false,"Foreground slope hid a manual-test lens from x=%s" % x)
+					break
 	for i in 27:
 		weather._process(.1)
 		_check(reply.ridge.visible and not reply.lot.visible,"Test pair did not hold on the ridge")
@@ -569,7 +579,7 @@ func _check_window(weather: Node3D, cam: Camera3D) -> void:
 	var n := sighting_count
 	var shot := {"time":1221.,"horror":2,"power":true,"context":{"water":4.3},
 			"window_cue":{"path":"look","elapsed":.0}}
-	_check(window.lamp!=null,"Parked headlights missing from the model")
+	_check(window.lamp!=null and window.corner!=null,"Parked headlights or side marker missing")
 	_check(window.lens.is_equal_approx(body*window.LENS),"Beam is no longer tied to the lens")
 	var samples := [0.,.119,.22,.487,.944,1.22,2.19,2.48,3.21,4.55,5.08,5.399,5.4,6.]
 	for path in ["look","avoid"]:
@@ -585,6 +595,7 @@ func _check_window(weather: Node3D, cam: Camera3D) -> void:
 			_check((window.gain>.0)==active,"Parked headlights stuck")
 			_check(window.shoulder.visible==shape,"Mist resolved on wrong path or time")
 			_check(window.lamp.get_shader_parameter("beam")==window.gain,"Lens and mist disagreed")
+			_check(window.corner.get_shader_parameter("beam")==window.gain,"Side return detached from the sweep")
 			_check(car.transform==body,"Cue moved the parked reserve")
 			_check(cam.global_transform==frame,"Window moved the player")
 			if active:
@@ -635,6 +646,7 @@ func _check_window(weather: Node3D, cam: Camera3D) -> void:
 			{"time":1942.,"context":{"choices":[{"id":"relay_police","time":1900.}],
 			"relay_unit":"police","relay_eta":2140.,"approach":"orchard"}}]:
 		weather.sync(shot.merged(interruption,true))
+		_check(window.corner.get_shader_parameter("beam")==.0,"Side light lingered after cancellation")
 		_check(not window.spill.visible and window.gain==.0 and not window.shoulder.visible,
 				"Window failed to clear after "+str(interruption))
 		weather.sync(shot)

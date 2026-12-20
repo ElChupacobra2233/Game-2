@@ -24,13 +24,17 @@ def bead(x, y, r, stretch):
     surface[region] = np.maximum(surface[region],rise)
 
 
-def thread(x, y, r, length, heavy=False):
+def thread(x, y, r, length, heavy=False, toward=None):
     n = min(length,height-y-1)
     if n<=1:
         return
     t = np.arange(n)
     shake = gaussian_filter1d(rng.normal(.0,.82,n),rand(1.1,5.1))
     drift = np.cumsum(shake*.41+rng.normal(0.,.041))+x
+    if toward is not None:
+        # Heavy trails merge at the bottom of a shallow Y. Water takes
+        # the path of a prior droplet, following the slope of the gasket.
+        drift += (toward-drift[-1]) * (t/(n-1))**1.47
     thickness = 1.+gaussian_filter1d(rng.normal(.0,.91,n),rand(1.2,6.28))
     wet = np.clip(thickness,.28,1.89)*r
     if not heavy:
@@ -39,7 +43,7 @@ def thread(x, y, r, length, heavy=False):
     profile = np.maximum(.0,wet[:,None]**2-(xx-drift[:,None])**2)**.5
     region = ((t+y)[:,None],xx%width)
     surface[region] = np.maximum(surface[region],profile)
-    bead(drift[-1],n+y,rand(1.41,2.49)*r,rand(1.09,1.72))
+    bead(drift[-1],n+y,min(6.4,rand(1.32,2.11)*r),rand(1.09,1.72))
     for i in rng.integers(0,n,size=int(n/16)):
         bead(drift[i]+rand(-1.,1.)*r*1.5,y+i,r*rand(.29,1.33),rand(.9,1.91))
 
@@ -66,12 +70,47 @@ for i in range(20500):
 for i in range(727):
     y = int(rand()**1.396*height)
     thread(rand(.0,width),y,.48+1.23*rand()**1.83,round(11+rand()**2.3*324))
+
+# Menisci hanging from rain gutters and old glazing seals. The long run
+# underneath the awning collects in thicker forks across the sheltered end.
+for i in range(29):
+    x0 = rand(.0, width)
+    reach = round(rand(99., 311.))
+    xs = x0 + rand(-58., 57.)
+    low = rand(1.68, 3.66)
+    thread(x0, 0, low, reach, True, xs)
+    thread(xs+rand(-47., 54.), 0, low*rand(.53, .81), reach, True, xs)
+    if i % 3:
+        thread(xs, reach, low*.54, round(rand(76., 299.)), True)
+
+# Fine channels between the hanging drops. The face above the sill is
+# sheltered except where gusts drive the spray under the eaves.
+for i in range(1210):
+    x0 = rand(.0, width)
+    y0 = int(rand()**2.74*height*.893)
+    if i%4 == 0:
+        x0 = rand(.688*width,.997*width)
+    thread(x0, y0, rand(.61, 1.62), round(38+rand()**1.96*411), True)
+
+# Aero mist persists on the windward side. Short tails form around the
+# lamp's reflection and over the lower sash where raindrops splash back.
+for i in range(456):
+    y0 = int(rand(.231,.947)*height)
+    x0 = rand(.412,.634)*width if i%3 else rand(.03,.997)*width
+    thread(x0, y0, rand(.53, 1.16), round(19+rand()**1.76*184), True)
+
+# Cascading threads just inside the north transom. Widely separated
+# hanging runs have thinner parallel seams where the paint edge leaks.
+for i in range(456):
+    x0 = rand(.0, width)
+    y0 = int(rand()**2.24*height*.338)
+    thread(x0, y0, rand(.61, 1.95), round(124+rand()**1.47*307), True)
 surface = gaussian_filter(surface,.583,mode=("nearest","wrap"))
 sx = gaussian_filter(surface,(.46,.46),order=(0,1),mode="wrap")
 sy = gaussian_filter(surface,(.46,.46),order=(1,0),mode="wrap")
 edge = np.clip((abs(sx)+abs(sy))*.85,.0,1.)
 # One unsigned component preserves highlights through the lower mip levels.
-silver = np.clip(-sy*1.33+.25*sx+.089*edge,.0,1.)**1.66
+silver = np.clip(-sy*1.29+.29*sx+.137*edge,.0,1.)**1.66
 body = np.clip(surface*.69+edge*.44,.0,1.)
 pixels = np.stack([128.-sx*131,128.-sy*131,body*255.,1.+silver*254.],axis=2)
 out = Path(__file__).resolve().parents[2]/"game"/"storm"/"runoff.png"

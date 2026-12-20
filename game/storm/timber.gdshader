@@ -15,9 +15,21 @@ void fragment(){
     float fog = smoothstep(87.,123.,length(p.xz));
     vec3 base = mix(vec3(.042,.061,.075),vec3(.069,.091,.121),fog);
     vec3 land = base*(.73+.41*twig.r+.15*twig.g+rim)+vec3(.051,.072,.103)*mist;
+    if(COLOR.b>.91 && COLOR.g<.05){
+        // Distant forest on the river spur. Thin cloud rolls between
+        // this ridge and the taller, darker trees on the lower bank.
+        vec2 uv2 = vec2(p.x,p.y)*vec2(.116,.022);
+        vec3 timber = texture(weather,uv2).rgb;
+        float tide = 14.06+1.41*cos(.31*p.x)+1.37*(2.*cloud-1.);
+        float layer = 1.-smoothstep(.0,5.68,abs(p.y-tide));
+        vec3 relief = vec3(.099,.141,.182)*(.79+timber.r*.31+.157*timber.g);
+        vec3 frost = vec3(.213,.281,.355)*(.61+.381*cloud+.257*twig.g);
+        land = mix(relief,frost,layer*(.46+.41*cloud));
+    }
     if(relay){
         float thickness = 1.-smoothstep(10.,25.,p.y);
-        land = mix(land,vec3(.046,.062,.078),thickness);
+        vec3 steel = vec3(.083,.121,.155)*(.77+cloud*.46);
+        land = mix(steel,land,.16+.27*thickness);
     }
     ALBEDO = land*(1.+flash*.973);
 }

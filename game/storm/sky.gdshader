@@ -13,10 +13,12 @@ void fragment(){
     float n = texture(weather,p*.216+vec2(.008*TIME,.05)).r;
     float m = texture(weather,p*.076+vec2(.001*TIME,.42)).r;
     float cloud = (.7*n+.51*m)*.90;
-    float halo = smoothstep(.87,1.,dot(ray,normalize(vec3(-.21,.205,-1.))));
+    float halo = smoothstep(.87,1.,dot(ray,normalize(vec3(-.086,.241,-1.))));
     float haze = exp(-max(ray.y,.0)*3.5);
     vec3 sky = mix(vec3(.035,.052,.081),vec3(.164,.226,.259),haze) * (.52+cloud*.84);
-    sky += vec3(.071,.113,.124)*cloud;
+    sky += vec3(.069,.116,.141)*cloud;
+    float ridge = smoothstep(-.23,.234,ray.x)*smoothstep(.11,.278,ray.y);
+    sky += vec3(.014,.028,.039)*ridge*(.36+cloud);
     vec3 bearing = normalize(lightning_dir+vec3(.0,.38,.0));
     float center = max(.0,dot(ray,bearing));
     float front = pow(center,6.);

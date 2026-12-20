@@ -27,6 +27,6 @@ void fragment(){
         beam_drop *= smoothstep(-.016,.087,pos.y);
         float flare = pow(max(.0,1.-length(vec2(pos.x*8.,pos.y*3.))),1.8);
         ALBEDO = vec3(1.,.373,.124);
-        ALPHA = strength*(hot*.102+beam_edge*beam_drop*.311+flare*.177)*(.44+fog*.57+gust*.47);
+        ALPHA = strength*(hot*.083+beam_edge*beam_drop*.251+flare*.149)*(.44+fog*.57+gust*.47);
     }
 }

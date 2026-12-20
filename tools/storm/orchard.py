@@ -53,7 +53,7 @@ def fruit(p,r,fall=.0):
     """King fruit, left after the harvest. Dented crown and a short spur."""
     stalk = np.array([rand(-.33,.33),-1.,rand(-.43,.34)])*r*(.52+fall)
     stem = p+stalk
-    limb([(p,r*.058),(stem,r*.045)],4)
+    limb([(p,r*.094),(stem,r*.083)],4)
     center = stem-up*.697*r
     profile = [(0.,.68),(.37,.81),(.74,.77),(.97,.43),(1.,.07),
                (.93,-.39),(.71,-.683),(.42,-.793),(.0,-.676)]
@@ -77,12 +77,12 @@ def leaf(p,a,size,tilt):
     along = np.array([cos(a),.0,sin(a)])
     lateral = np.array([-sin(a),.0,cos(a)])
     twist = rand(-.86,.86)
-    width = rand(.198,.318)
+    width = rand(.247,.347)
     breadth = width*size
     arch = rand(.14,.3)
     fold = rand(.11,.33)
     start = len(vertices)
-    for t,w in ((.0,.013),(.31,.87),(.648,1.),(1.,.013)):
+    for t,w in ((.0,.013),(.252,.79),(.553,1.),(.803,.601),(1.,.013)):
         span = unit(lateral+up*(twist-.34*t))
         center = p+size*(along*t+up*(tilt*t+arch*sin(pi*t)))
         tangent = along+up*(tilt+pi*arch*cos(pi*t))
@@ -93,7 +93,7 @@ def leaf(p,a,size,tilt):
             d = side*span+normal*(abs(side)*fold)
             n = normal-span*side*fold*1.51
             point(center+breadth*w*d,n,2.5+.5*side,t)
-    join(start,3,4)
+    join(start,3,5)
 
 
 def shoot(start,tip,count,apples=False,scale=1.):
@@ -109,7 +109,7 @@ def shoot(start,tip,count,apples=False,scale=1.):
     for i in range(count):
         t = (i+rand(.52,.99))/count
         a += rand(2.11,2.63)
-        length = rand(.146,.252)*scale
+        length = rand(.155,.267)*scale
         leaf(position(t),a,length,rand(-.53,.37)+.37*t)
 
 
@@ -149,7 +149,7 @@ def tree(root,seed,shape):
 tree((-8.39,-11.51),13913,[
  [(0,-.72,0,.156),(.06,.58,.025,.142),(-.043,1.12,.067,.108),(.063,1.65,.18,.089),
   (.012,2.25,.17,.067),(-.138,2.84,.125,.047),(.027,3.41,-.04,.033),
-  (.217,3.96,-.071,.019),(.48,4.58,-.033,.008)],
+  (.194,3.96,-.071,.019),(.268,4.629,-.033,.008)],
  [(.06,1.65,.18,.074),(.41,2.09,.13,.057),(.83,2.41,.04,.043),
   (.97,2.84,-.13,.035),(1.18,3.38,-.19,.021),(1.47,3.89,-.084,.009)],
  [(-.018,1.13,.08,.077),(-.53,1.75,.27,.065),(-.72,2.56,.364,.042),
@@ -179,11 +179,11 @@ tree((-6.79,-13.12),53171,[
 rng.seed(101914)
 for start,tip in [
     ((-8.44,1.13,-11.46),(-8.92,1.856,-10.916)),
-    ((-8.33,1.65,-11.33),(-7.74,1.34,-11.134)),
+    ((-8.33,1.65,-11.33),(-7.74,1.65,-11.134)),
     ((-8.33,1.65,-11.33),(-8.16,2.653,-10.695)),
     ((-8.38,2.25,-11.34),(-7.44,2.459,-10.991)),
     ((-8.38,2.25,-11.34),(-8.88,2.68,-11.122)),
-    ((-8.43,1.13,-11.44),(-7.75,1.344,-12.116)),
+    ((-8.43,1.13,-11.44),(-7.75,1.717,-12.116)),
     ((-8.38,2.25,-11.34),(-7.318,2.91,-12.152)),
     ((-8.53,2.84,-11.385),(-7.62,3.38,-11.079)),
     ((-6.77,1.03,-12.99),(-6.32,1.851,-12.101)),
@@ -193,7 +193,7 @@ for start,tip in [
 ]:
     a,b = np.array(start),np.array(tip)
     c = a*.4+b*.6+np.array([rand(-.09,.09),.138,.0])
-    limb([(a,.025),(c,.019),(b,.008)])
+    limb([(a,.029),(c,.021),(b,.011)])
     fruit(b,rand(.075,.113))
     for j in range(4):
         anchor = c+(b-c)*(.235*j)

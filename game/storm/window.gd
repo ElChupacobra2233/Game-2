@@ -11,6 +11,7 @@ const CONTACT := .22
 const APRON := Vector3(3.72,-1.178,-66.19)
 
 var lamp: ShaderMaterial
+var corner: ShaderMaterial
 var spill: SpotLight3D
 var mist: MeshInstance3D
 var shoulder: MeshInstance3D
@@ -20,8 +21,9 @@ var contour := .0
 var _glass: ShaderMaterial
 var _water: ShaderMaterial
 
-func build(world: Node3D, bulbs: ShaderMaterial) -> void:
+func build(world: Node3D, bulbs: ShaderMaterial, marker: ShaderMaterial) -> void:
 	lamp = bulbs
+	corner = marker
 	_glass = world._glass
 	_water = world._water
 	# A pair of sloping beams seen almost side-on. The unit faces away
@@ -41,6 +43,12 @@ func build(world: Node3D, bulbs: ShaderMaterial) -> void:
 	var edge := Vector3.RIGHT*8.4
 	var lift := Vector3.UP*5.81
 	cones.quad(cloud+lift-edge,cloud+lift+edge,cloud-lift+edge,cloud-lift-edge,Color.BLACK)
+	# The car faces away. Show the return from its nearside bezel
+	# through a wet band of air while the primary lenses are hidden.
+	var bezel := body*Vector3(1.029,.65,2.25)+Vector3.BACK*.375
+	var across := Vector3.RIGHT*1.067
+	var over := Vector3.UP*.738
+	cones.quad(bezel+over-across,bezel+over+across,bezel-over+across,bezel-over-across,Color.GREEN)
 	var fog := ShaderMaterial.new()
 	fog.shader = preload("res://storm/beam.gdshader")
 	fog.set_shader_parameter("weather",world.WEATHER)
@@ -128,6 +136,7 @@ func _apply(level: float, edge: float) -> void:
 	mist.visible = gain>.0
 	mist.material_override.set_shader_parameter("light",gain)
 	lamp.set_shader_parameter("beam",gain)
+	corner.set_shader_parameter("beam",gain)
 	var source := Vector4(lens.x,lens.y,lens.z,gain)
 	_glass.set_shader_parameter("reserve",source)
 	_water.set_shader_parameter("reserve",source)
