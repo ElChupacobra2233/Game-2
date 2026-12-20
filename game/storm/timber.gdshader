@@ -22,9 +22,9 @@ void fragment(){
         vec3 timber = texture(weather,uv2).rgb;
         float tide = 14.06+1.41*cos(.31*p.x)+1.37*(2.*cloud-1.);
         float layer = 1.-smoothstep(.0,5.68,abs(p.y-tide));
-        vec3 relief = vec3(.099,.141,.182)*(.79+timber.r*.31+.157*timber.g);
-        vec3 frost = vec3(.213,.281,.355)*(.61+.381*cloud+.257*twig.g);
-        land = mix(relief,frost,layer*(.46+.41*cloud));
+        vec3 relief = vec3(.109,.149,.184)*(.79+timber.r*.31+.157*timber.g);
+        vec3 frost = vec3(.244,.306,.372)*(.61+.381*cloud+.257*twig.g);
+        land = mix(relief,frost,layer*(.47+.44*cloud));
     }
     if(relay){
         float thickness = 1.-smoothstep(10.,25.,p.y);

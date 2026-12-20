@@ -258,17 +258,17 @@ func _headland(trees: Batch, grove: Batch) -> void:
 				var side := Vector3(cos(a),.0,sin(a))*_rand(.315,.531)
 				var u := (i%4)*.25
 				trees.quad(top-side,top+side,foot+side,foot-side,Color.WHITE,u,u+.25)
-	# The relay rises behind a timbered spur. Keep both test lamps
-	# and the aviation lights clear above the approaching tree line.
+	# The relay rises behind a timbered spur. Keep the test pair
+	# and the aviation lamps above the tree line.
 	var saved := _rng.state
 	var previous := Vector3.ZERO
-	for i in range(174):
-		var a := lerpf(-.202,.714,i/173.)
-		var r := 95.6
+	for i in range(204):
+		var a := lerpf(-.422,.714,i/203.)
+		var r := 99.8
 		var line := .187+.011*cos((a-.302)*23.)+.005*sin(a*38.)
 		line -= .006*exp(-.5*pow((a-.204)*27.,2.))
 		line += .003*sin(a*78.)+.002*sin(a*133.)
-		line *= smoothstep(-.202,.083,a)*(1.-smoothstep(.395,.714,a))
+		line *= smoothstep(-.422,.104,a)*(1.-smoothstep(.395,.714,a))
 		var foot := Vector3(sin(a)*r,1.07+r*line,-cos(a)*r)
 		if i:
 			shelf.quad(previous,foot,Vector3(foot.x,-2.,foot.z),
@@ -281,7 +281,7 @@ func _headland(trees: Batch, grove: Batch) -> void:
 			var spread := side*_rand(.28,.41)
 			var base := root-Vector3.UP*1.34
 			var u := ((i+j)%4)*.25
-			trees.quad(tip-spread,tip+spread,base+spread,base-spread,Color.WHITE,u,u+.25)
+			trees.quad(tip-spread,tip+spread,base+spread,base-spread,Color.BLUE,u,u+.25)
 	_rng.state = saved
 	# Scattered hemlocks on the near bank break the horizon in small
 	# families, with gaps over the bridge road and both tower beacons.
@@ -508,16 +508,16 @@ func _lamp(batch: Batch, pos: Vector3, tint: Color, angle: float) -> void:
 	cover.size = Vector3(.36,.098,.55)
 	var lens := SphereMesh.new()
 	lens.radius = .287
-	lens.height = .209
+	lens.height = .239
 	lens.radial_segments = 18
 	lens.rings = 9
-	var lens_pos := pos+Vector3(.0,-.023,.066) if bent else pos
+	var lens_pos := pos+Vector3(.0,-.036,.081) if bent else pos
 	var bulb := _add(lens if bent else cover, "Refractor", mat, lens_pos)
 	bulb.rotation.y = angle
 	_bulbs.append(bulb)
 	_shimmer.append(_glow(lens_pos-Vector3.UP*.041,tint, 5.26 if bent else 4.6))
 	if bent:
-		_shimmer.append(_glow(lens_pos+Vector3(.0,-.031,.285),Color("ff8327"),2.136))
+		_shimmer.append(_glow(lens_pos+Vector3(.0,-.028,.341),Color("ff8327"),2.136))
 	var mist := ShaderMaterial.new()
 	mist.shader = preload("res://storm/mist.gdshader")
 	mist.set_shader_parameter("tint",tint)
@@ -666,9 +666,9 @@ func _rain() -> void:
 	# A second column of rain catches the lamp long before it reaches
 	# the apron. Match the projected width of drops at that distance.
 	for i in range(2832):
-		var p := Vector3(LAMP.x+_rand(-5.1,6.1),.0,LAMP.z+_rand(-4.37,4.77))
-		var side := Vector3.RIGHT*_rand(.011,.033)
-		var streak := Vector3(.159,-1.,.034)*_rand(.044,.217)
+		var p := Vector3(LAMP.x+_rand(-4.1,4.3),.0,LAMP.z+_rand(-3.61,3.82))
+		var side := Vector3.RIGHT*_rand(.014,.032)
+		var streak := Vector3(.159,-1.,.034)*_rand(.032,.167)
 		var data := Color(_rand(.0,1.),_rand(.0,1.),_rand(.15,.87))
 		drops.quad(p-side,p+side,p+side+streak,p-side+streak,data)
 	# Raindrop impacts along the distant waterline are too small for

@@ -64,10 +64,18 @@ void fragment() {
     // the margins so that a close inspection can still read the relay.
     float roof = (1.-smoothstep(.17,.452,UV.y))*(.76+.24*wind);
     float lip = smoothstep(.872,.974,UV.y)*.673;
+    // Under the short west awning, runoff falls in broader hanging
+    // chains. Its edge meets the mullion, so the two gutters stay
+    // separate when the operator looks across the panes.
+    bool sheltered = north && world.x < -1.025;
+    float shade = sheltered ? 1.-smoothstep(.18,.356,UV.y) : .0;
     float band = max(roof,lip);
     if(band>.0){
         vec2 wet_uv = vec2(UV.x*1.491+.273,UV.y<.5 ? .011+max(.0,UV.y-.113)*.63 :
             .047+max(.0,.986-UV.y)*1.921);
+        if(sheltered && UV.y<.5){
+            wet_uv = vec2(UV.x*.731+.279,UV.y*.157+.003+max(.0,UV.y-.181)*.281);
+        }
         vec4 rim_film = texture(runoff,wet_uv,-.916);
         if(UV.y>.5) rim_film.g = 1.-rim_film.g;
         float gather = band*(.66+.39*wet);
@@ -96,7 +104,9 @@ void fragment() {
     float intensity = (.38+.62*far)*(.81+.19*wet);
     float channel = smoothstep(.884,.962,UV.y)*(.85+.34*wind);
     float streak = .47*line.b*(1.-line.a);
-    float feature = clamp((glaze*.97+ridge*.93)*intensity+channel*.145+streak,.0,.971);
+    float catchment = smoothstep(.527,.743,UV.x)*roof;
+    float volume = (glaze*1.03+ridge*.978)*intensity*(1.+.069*far);
+    float feature = clamp(volume+channel*.145+streak,.0,.971);
     vec3 refracted = texture(view_tex,clamp(SCREEN_UV+slope*.031,vec2(.001),vec2(.999))).rgb;
     float rim = pow(1.-clamp(dot(eye,n),.0,1.),3.);
     vec3 source = north ? lamp : vec3(-13.,3.8,3.65);
@@ -112,7 +122,8 @@ void fragment() {
     float gleam = clamp(ridge*1.64+max(.0,slope.y*1.32+slope.x*.15)+run*.107,.0,1.);
     float high = smoothstep(.086,.345,-eye.y);
     float moon = north ? smoothstep(.0,.397,-eye.x) : .0;
-    float glow = .622+(.063+.229*moon)*high+.386*flash+amber*1.61;
+    float glow = .622+(.092+.219*moon)*high+.386*flash+amber*1.63;
+    glow *= 1.+(.208*roof+.184*catchment)*far-.283*shade;
     if(north && reserve.w>.0){
         vec3 flare = normalize(reserve.xyz-world);
         float glint = 1.-smoothstep(.0,.163,length((-eye-flare)*vec3(.76,1.2,.76)));
@@ -125,8 +136,11 @@ void fragment() {
     // A broader patch under a hanging bead stays dark between highlights.
     float hairline = min(.84,abs(slope.x))*(.38+.19*grit);
     float under = smoothstep(.04,.34,-slope.y-.21*abs(slope.x));
-    drop *= 1.-.39*under*far;
-    drop += light*(gleam*.493+ridge*.309+hairline)*glow*(.66+.57*grit);
+    drop *= 1.-.39*under*far-.316*shade*glaze;
+    // The low sodium light illuminates a thin film of spray between
+    // the drawn-out highlights. Keep its warm core below the sky.
+    drop += vec3(1.,.424,.122)*amber*glaze*.129;
+    drop += light*(gleam*.493+ridge*.309+hairline)*glow*(.66+.59*grit);
     // Faint, physically projected return of the room behind the player.
     vec3 veil = vec3(.126,.221,.314)*(.72+.38*grit+flash*.28);
     float haze = .021+abs(grit-.46)*.073+rim*.172+edge*.11;

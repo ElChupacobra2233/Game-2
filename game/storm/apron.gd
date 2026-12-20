@@ -2,7 +2,7 @@ extends RefCounted
 ## County bollards and two dropped chains, all in the existing works draw.
 ## Keep water contact and the model on one survey, in metres.
 const Batch = preload("res://storm/batch.gd")
-const WEST := Vector4(-5.01,-3.96,-2.01,1.28)
+const WEST := Vector4(-5.01,-4.064,-.34,1.28)
 const EAST := Vector4(2.35,3.69,6.,7.08)
 const ROW := Vector2(-20.915,.135)
 const STEEL := Color("7c7d72")

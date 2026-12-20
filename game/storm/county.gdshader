@@ -26,7 +26,7 @@ void fragment(){
     float cloud = texture(weather,world.xz*vec2(.77,.44)+world.y*.41).r;
     float hazard = electricity*pow(max(.0,dot(ray,source)),26.);
     float shadow = .38+.62*smoothstep(-.13,.61,world.y);
-    vec3 light = vec3(.182,.214,.251)+vec3(.072,.084,.119)*max(normal.y,.0);
+    vec3 light = vec3(.193,.225,.259)+vec3(.072,.084,.119)*max(normal.y,.0);
     light += vec3(.116,.064,.023)*max(.0,dot(normal,source))*electricity;
     vec3 gloss = vec3(.202,.307,.406)*(.034+sky*(.37+rim*.86))*(.78+cloud*.44);
     gloss += vec3(.867,.381,.121)*hazard*.47;
@@ -42,7 +42,7 @@ void fragment(){
     if(part==7){
         float lens = 1.-smoothstep(.0,.181,distance(vec2(abs(local.x),local.y),vec2(.82,.71)));
         float grate = .91+.09*sin(local.y*179.);
-        finish += (vec3(.965,.027,.019)+vec3(1.07,.164,.084)*lens)*grate*red*COLOR.r;
+        finish += (vec3(.965,.021,.017)+vec3(.989,.107,.066)*lens)*grate*red*(.53+.47*COLOR.r);
     }
     if(part==9) finish += vec3(1.,.988,.933)*(1.67+.23*sin(local.x*184.))*beam;
     if(part==8) {
@@ -50,7 +50,7 @@ void fragment(){
         finish += vec3(1.,.384,.014)+vec3(.63,.931,1.03)*beam;
     }
     float taillight = smoothstep(1.12,2.62,-local.z)*max(.0,normal.y+.17);
-    gloss += vec3(.12,.013,.007)*taillight;
+    gloss += vec3(.163,.016,.009)*taillight;
     vec3 haze = vec3(.034,.053,.066)*(.82+.35*cloud);
     ALBEDO = (finish+gloss)*shadow+haze + vec3(.31,.43,.54)*(paint+.17)*flash;
 }

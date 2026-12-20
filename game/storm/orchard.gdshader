@@ -47,7 +47,7 @@ void fragment() {
         pigment *= .83+.14*blush+.19*twig.b;
         light *= .911;
     }else if(UV.x>1.5){
-        vec3 green = vec3(.061,.105,.057);
+        vec3 green = vec3(.074,.119,.067);
         vec3 autumn = vec3(.212,.128,.031);
         float turn = smoothstep(.512,.768,spray.g*.34+spray.r*.69);
         pigment = mix(green,autumn,turn);
@@ -58,6 +58,6 @@ void fragment() {
         pigment = vec3(.052,.034,.021)*(.55+.69*spray.r);
         light *= .29;
     }
-    vec3 haze = vec3(.019,.031,.042)*(.84+.22*twig.r);
+    vec3 haze = vec3(.042,.062,.079)*(.84+.22*twig.r);
     ALBEDO = pigment*facing+light+haze+flash*(vec3(.127,.214,.273)*facing+pigment*.91);
 }

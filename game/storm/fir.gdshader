@@ -28,6 +28,13 @@ void fragment(){
         vec3 trunk = vec3(.022,.039,.052) + vec3(.029,.055,.074)*twig.r;
         vec3 cloud = vec3(.141,.188,.244);
         float fog = (.071+.469*f+.059*low_branch)*vapor;
+        // The firs behind the spur sit on a much higher, misty shelf.
+        // Match the base to that slope. Only their tips cut into the sky.
+        if(!relay && COLOR.b>.91 && COLOR.g<.05){
+            float bank = smoothstep(.0,.62,UV.y);
+            trunk = mix(vec3(.031,.068,.096),vec3(.079,.121,.166),bank);
+            fog = .152+.116*twig.r;
+        }
         ALBEDO = mix(trunk,cloud,fog)+vec3(.155,.241,.305)*(flash*glow*(.257+fog));
     }
     else {

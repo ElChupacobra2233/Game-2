@@ -33,8 +33,8 @@ void vertex() {
         d = min(d, distance(p,vec3(-.79,3.697,16.408)));
         lit = max(0., 1.-d*.216) * electricity;
         if(p.z< -26.){
-            lit = electricity*(.34+.66*max(.0,1.-d*.136));
-            closeness = COLOR.b*(.27+rain*.68)*electricity*(.3+.8*max(.0,1.-d*.164));
+            lit = electricity*(.537+.463*max(.0,1.-d*.093));
+            closeness = COLOR.b*(.55+rain*.527)*electricity*(.48+.92*max(.0,1.-d*.145));
             closeness *= smoothstep(-.53,.1,p.y)*(1.-smoothstep(5.19,6.22,p.y));
         }else closeness = COLOR.b * (.35 + rain * .75) * step(COLOR.r*.82, .2 + rain) * smoothstep(-.56, .2, p.y);
         closeness *= .81+.434*wind;
@@ -48,7 +48,7 @@ void fragment() {
         ALBEDO = mix(vec3(.589,.748,.926),vec3(1.,.589,.213),lit);
         ALPHA = crest*closeness*(.43+.534*lit+.39*flash)*(1.-abs(UV.y-.63));
     }else{
-        ALBEDO = mix(vec3(.42,.58,.72), vec3(1.,.68,.32), lit);
+        ALBEDO = mix(vec3(.42,.58,.72), vec3(1.,.603,.246), lit);
         ALPHA = (1.-abs(2.*UV.y-1.)) * (.29 + .48*lit + .67*flash) * closeness;
     }
 }

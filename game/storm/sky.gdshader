@@ -18,7 +18,10 @@ void fragment(){
     vec3 sky = mix(vec3(.035,.052,.081),vec3(.164,.226,.259),haze) * (.52+cloud*.84);
     sky += vec3(.069,.116,.141)*cloud;
     float ridge = smoothstep(-.23,.234,ray.x)*smoothstep(.11,.278,ray.y);
-    sky += vec3(.014,.028,.039)*ridge*(.36+cloud);
+    sky += vec3(.021,.034,.037)*ridge*(.36+cloud);
+    sky += vec3(.021,.024,.014)*(.33+cloud);
+    float west = (1.-smoothstep(-.58,-.32,ray.x))*smoothstep(.45,.76,-ray.z);
+    sky += vec3(.027,.031,.029)*west*(.46+cloud);
     vec3 bearing = normalize(lightning_dir+vec3(.0,.38,.0));
     float center = max(.0,dot(ray,bearing));
     float front = pow(center,6.);
