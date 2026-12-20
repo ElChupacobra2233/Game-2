@@ -317,7 +317,7 @@ func _toggle_bus() -> void:
 	else: survey.place_bus(cursor)
 	_store()
 	hint_time=4. if settings.get("guide",true) else .0
-	cue.emit("click")
+	cue.emit("click" if held else "bus_pin")
 	_hand(.0)
 	queue_redraw()
 
@@ -337,9 +337,11 @@ func _mark() -> void:
 	var before:=survey.marks.size()
 	pin_at.emit(cursor)
 	if not camera: return
-	if survey.marks.size()>before and settings.get("sway",1.)>0.:
-		stroke_at=cursor
-		_hand(.0)
+	if survey.marks.size()>before:
+		cue.emit("wax")
+		if settings.get("sway",1.)>0.:
+			stroke_at=cursor
+			_hand(.0)
 	queue_redraw()
 
 func _command(id:String) -> void:

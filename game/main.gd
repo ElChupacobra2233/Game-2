@@ -820,7 +820,7 @@ func _speech_started(id:String,who:String,words:String) -> void:
 	if documents.active=="notes" and documents.log_voices: documents.refresh_log()
 
 func _heard(id:String) -> void:
-	if id=="window_warning_0": director.window.heard()
+	director.window.heard(id)
 	if id=="self_0": shift.act("heard:self_0")
 	if id=="motel_1":
 		shift.act("heard:motel_1")
@@ -1131,7 +1131,7 @@ func _index_sheet(page:String)->void:
 	_inspect_paper("map")
 	if page=="crossings": documents.county_input(KEY_Q,-1)
 	elif page=="text": documents.toggle_read()
-	sound.fx("paper")
+	if page!="crossings": sound.fx("paper")
 	_mouse()
 	_sync()
 
@@ -1713,15 +1713,17 @@ func _record_pin() -> void:
 	shift.act("pin:"+area)
 
 func _pin(uv:Vector2) -> void:
-	sound.fx("click")
+	if modal!="atlas": sound.fx("click")
 	for mark in items.markers:
 		var scale:float = field_view.zoom if modal=="atlas" else documents.zoom_factor
 		if Vector2(mark[0],mark[1]).distance_to(uv)<0.023/scale:
+			if modal=="atlas": sound.fx("click")
 			items.markers.erase(mark)
 			_record_pin()
 			_sync()
 			return
 	if items.markers.size()>=24:
+		if modal=="atlas": sound.fx("click")
 		hud.message("Pin tin empty. Lift a pin to reuse it.")
 		return
 	items.markers.append([uv.x,uv.y])
