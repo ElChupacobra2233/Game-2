@@ -25,6 +25,7 @@ func _initialize() -> void:
     _redactions()
     _map_intercept()
     _approaches()
+    _crew_reports()
     _clinic()
     _dispatch_limits()
     _overlap()
@@ -335,6 +336,42 @@ func _map_intercept() -> void:
     _check(not s.town.available.police and s.state.records.bus == "bus_saved", "correct fix unlocks intercept")
     _run(s, ["dial:0188", "hangup"])
     _check(words.back() == "booth_2", "dead timeline at the payphone")
+
+func _crew_reports() -> void:
+    for unit in ["relay_police","relay_fire"]:
+        for situation in ["clear","connected","ringing","standby","checked","near_stamp","late"]:
+            var s = _watch()
+            var travel := Shift.DEPUTY_TIME if unit == "relay_police" else Shift.CREW_TIME
+            if situation == "late":
+                travel += Shift.DETOUR_TIME
+            var departure := Shift.RELAY + 0.125
+            if situation in ["near_stamp","late"]:
+                departure = Shift.RELAY + Shift.LEAD - travel + (1.0 if situation == "late" else -8.0)
+            _until(s,departure)
+            if situation != "ringing":
+                _run(s,["red","hangup"])
+            _run(s,["photo","approach:meter" if situation == "late" else "approach:orchard",unit])
+            _check(s.state.relay_eta == departure + travel,"crew report scheduled")
+            if situation == "connected":
+                s.act("dial:6211")
+            if situation == "checked":
+                _until(s,s.state.relay_eta-3.0)
+                s.act("fire_check")
+            if situation == "standby":
+                s.act("advance")
+                _check(s.time==Shift.RELAY+Shift.LEAD,"standby ends at original result")
+            else:
+                _until(s,s.state.relay_eta)
+            _check(words.count("relay_cleared_0")==int(situation=="clear"),"crew report priority • "+situation)
+            var save: Dictionary = s.dump()
+            s.restore(save)
+            s.tick(0.25)
+            _check(words.count("relay_cleared_0")==int(situation=="clear"),"no duplicate after crew save")
+            _check(s._seen("out") == (situation!="late"),"arrival and outcome agree")
+            if s.time < Shift.RELAY+Shift.LEAD:
+                _until(s,Shift.RELAY+Shift.LEAD)
+            var result := "relay_grief_0" if situation=="late" else "relay_thanks_0"
+            _check(words.count(result)==1,"final exchange report plays exactly once")
 
 func _approaches() -> void:
     for who in ["relay_police","relay_fire"]:

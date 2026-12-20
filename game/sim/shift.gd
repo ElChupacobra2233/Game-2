@@ -286,6 +286,12 @@ func _exchange_arrival() -> void:
     if _relay_arrives():
         if _mark("out"):
             _log("Tess clear of exchange.")
+            # The walkie comes through between calls, never over the final
+            # report or a status enquiry the dispatcher has just made.
+            var clear_line: bool = not _waiting and state.contact == "" and _next_ring() == ""
+            var checked := float(state.seen.get("tess_checked", -1.0))
+            if clear_line and time - checked > 8.0 and time < RELAY + LEAD - 8.0:
+                _clip("relay_cleared")
     elif _mark("late_unit"):
         _log("Responder arrived after the exchange switch.")
 
@@ -813,6 +819,7 @@ func _operator() -> void:
     _clip("exchange")
 
 func _check_fire() -> void:
+    state.seen["tess_checked"] = time
     if state.relay_result == "lost":
         _clip("fire_missing")
     elif state.relay_result == "saved" or _seen("out"):
