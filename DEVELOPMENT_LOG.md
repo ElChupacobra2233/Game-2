@@ -7,3 +7,7 @@
 - Recorded original local voice cues and spatial effects, composed the title music, and mixed a private trailer edit. Added caption timing and audio checks. Temporary acting still needs human review.
 - Fixed a beige handset hitbox masking the cassette, incorrect black desk materials, journal wrapping, partial-dial recovery, and controller acceptance. Added text alternatives for each paper, live CCTV and a changed room behind the peephole.
 - Exported both desktop targets, ran Linux and Wine input smoke tests, and packaged a clean revision at `4a3c5b22`. Subsequent work fixed a turn across the yaw wrap and controller focus after resuming.
+
+- Isolated demo and campaign saves. Added 26 longer-shift situations, optional callbacks, a physical emergency switchboard, hydro selector, live field feeds, the duty binder and seven longer-shift outcomes. Early tests use captions while the campaign voice bank is recorded.
+- Added projected phone keys and VHF controls alongside the larger interface, a rolling voice log, references during calls, and branch-specific retry data. Repositioned subtitles after a live mouse test found a blocked video button.
+- Timed the original demo route at 29:46.37. Built live closing scenes with a turning lock, a sheet sliding under the door, a raised receiver and a caller seen outside. Mat height and paper travel were corrected after visual review.

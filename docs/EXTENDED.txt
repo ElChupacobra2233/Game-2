@@ -1,0 +1,20 @@
+EXTENDED SHIFT
+
+Choose Extended shift at the title screen for six chapters. The opening
+is shared with the demo. Each mode keeps independent autosaves, manual
+saves and retries. Case files are shared between shifts.
+
+Look for a binder under the calendar beside the county map. Click the
+tabs or use Left and Right to turn pages. Use T or Y to read clean text.
+The switchboard and spillway controls are in the line room, halfway down
+the hall. They transfer to the desk after the first three incidents.
+
+Switchboard     Choose a source and a destination. A destination takes
+                only one plug. T tests a pair and X pulls it out.
+Spillway        Pick 1–4 and confirm with E or SET. Confirm with A on a pad.
+Video           Open county links at the CRT. Use 1–4 or LB and RB.
+Standby         Waiting on unresolved work may cost lives. Read the
+                warning before accepting. Escape returns to the desk.
+
+There is no penalty for pausing. You may resume an in-progress call from
+the start of the interrupted line. The game is entirely offline.

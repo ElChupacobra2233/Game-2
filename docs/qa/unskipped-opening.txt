@@ -1,0 +1,170 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+   0.00   23:47:00   Task Play the handover cassette on the desk.
+  10.01   23:47:40   Use tape
+  10.04   23:47:41   Task Check in with Vega on the radio • 155.7
+  10.04   23:47:41   Speech handover_0
+  14.41   23:47:58   Speech handover_1
+  19.11   23:48:17   Speech handover_2
+  23.37   23:48:34   Speech handover_3
+  29.49   23:48:58   Speech handover_4
+  35.38   23:49:22   Speech handover_5
+  39.28   23:49:38   Speech handover_6
+  61.01   23:51:04   Use radio
+  61.04   23:51:04   Choose checkin
+  61.06   23:51:05   Task Try a pin at the Pine Rest on the wall map.
+  61.06   23:51:05   Speech checkin_0
+  66.81   23:51:28   Speech checkin_1
+  97.01   23:53:28   Use map
+  97.03   23:53:28   Task Look up Pine Rest in the desk directory.
+ 132.01   23:55:48   Use directory
+ 132.41   23:55:49   Task Call the Pine Rest on the beige phone.
+ 152.02   23:57:07   Use beige
+ 154.11   23:57:16   Dial 6211
+ 154.12   23:57:16   Task File the room count at the CRT.
+ 154.15   23:57:16   Speech motel_0
+ 160.58   23:57:42   Speech motel_1
+ 165.67   23:58:02   Speech motel_2
+ 179.00   23:58:55   Use crt
+ 179.01   23:58:55   Choose file
+ 179.04   23:58:55   Task On watch. Check the files or wait at the CRT.
+ 196.00   00:00:03   Use window
+ 240.08   00:03:00   Ringing red
+ 240.08   00:03:00   Task Answer the red telephone.
+ 243.02   00:03:02   Use red
+ 243.04   00:03:02   Ringing 
+ 243.04   00:03:02   Task Match the sounds to a bridge on the wall map.
+ 243.04   00:03:02   Speech bus_river_0
+ 246.64   00:03:06   Speech bus_river_1
+ 251.44   00:03:11   Speech bus_river_2
+ 254.60   00:03:14   Speech bus_river_3
+ 258.84   00:03:18   Speech bus_river_4
+ 262.21   00:03:22   Speech bus_river_5
+ 267.27   00:03:27   Speech bus_river_6
+ 272.60   00:03:32   Speech bus_river_7
+ 284.00   00:03:43   Use map
+ 284.04   00:03:43   Task Find Bus 7 in the desk directory.
+ 321.00   00:04:20   Use directory
+ 321.21   00:04:20   Task Reach Bus 7 before 00:12. Sheriff • 155.7
+ 343.02   00:04:42   Use beige
+ 345.09   00:04:44   Dial 2174
+ 345.15   00:04:45   Speech bus_present_0
+ 348.51   00:04:48   Speech bus_present_1
+ 365.01   00:05:04   Choose bus_clue
+ 365.03   00:05:04   Speech bus_clue_0
+ 388.01   00:05:27   Choose bus_warn
+ 388.04   00:05:27   Task The tape has changed. Compare it at the CRT.
+ 388.04   00:05:27   Speech bus_warn_0
+ 409.01   00:05:48   Use crt
+ 409.02   00:05:48   Choose replay:bus
+ 409.04   00:05:48   Task On watch. Review the log or wait at the CRT.
+ 409.04   00:05:48   Speech bus_saved_0
+ 414.37   00:05:54   Speech bus_saved_1
+ 419.77   00:05:59   Speech bus_saved_2
+ 439.01   00:06:18   Choose earlier:bus:0
+ 439.04   00:06:18   Speech bus_river_0
+ 442.66   00:06:22   Speech bus_river_1
+ 447.46   00:06:27   Speech bus_river_2
+ 450.63   00:06:30   Speech bus_river_3
+ 454.86   00:06:34   Speech bus_river_4
+ 458.23   00:06:38   Speech bus_river_5
+ 463.31   00:06:43   Speech bus_river_6
+ 468.66   00:06:48   Speech bus_river_7
+ 483.03   00:07:02   Use photo
+ 504.03   00:07:23   Use window
+ 537.03   00:07:56   Use beige
+ 539.13   00:07:59   Dial 0188
+ 539.19   00:07:59   Speech booth_0
+ 542.80   00:08:02   Speech booth_1
+ 546.96   00:08:06   Speech booth_2
+ 600.16   00:09:00   Ringing red
+ 600.16   00:09:00   Task Answer the red telephone.
+ 606.03   00:09:05   Use red
+ 606.06   00:09:05   Ringing 
+ 606.06   00:09:05   Task Find a foot route. Fire 2 must leave by 00:12.
+ 606.06   00:09:05   Speech medic_blocked_0
+ 608.86   00:09:08   Speech medic_blocked_1
+ 614.39   00:09:14   Speech medic_blocked_2
+ 621.39   00:09:21   Speech medic_blocked_3
+ 623.43   00:09:23   Speech medic_blocked_4
+ 643.03   00:09:42   Use beige
+ 645.13   00:09:45   Dial 3103
+ 645.19   00:09:45   Speech medic_ridge_0
+ 650.59   00:09:50   Speech medic_ridge_1
+ 663.01   00:10:02   Choose medic_explain
+ 663.05   00:10:02   Speech medic_explain_0
+ 693.03   00:10:32   Use radio
+ 693.05   00:10:32   Choose fire_run
+ 693.07   00:10:32   Task Check the cabinet for old dispatch records.
+ 693.07   00:10:32   Speech fire_run_0
+ 731.01   00:11:10   Use crt
+ 731.02   00:11:10   Choose replay:medic
+ 731.04   00:11:10   Speech medic_saved_0
+ 737.64   00:11:17   Speech medic_saved_1
+ 780.17   00:12:00   Speech bus_confirm_0
+ 842.01   00:13:01   Use archive
+ 842.63   00:13:01   Task Trace the old exchange • 150.9 or 0009
+ 900.03   00:13:59   Use radio
+ 900.14   00:13:59   Choose dead_air
+ 900.23   00:13:59   Task On watch. Review the log or wait at the CRT.
+ 900.23   00:13:59   Speech archive_0
+ 902.73   00:14:02   Speech archive_1
+ 910.12   00:14:09   Speech archive_2
+ 918.50   00:14:17   Speech archive_3
+ 958.03   00:14:57   Use beige
+ 960.06   00:14:59   Dial 0009
+ 960.12   00:14:59   Speech archive_0
+ 962.73   00:15:02   Speech archive_1
+ 970.12   00:15:09   Speech archive_2
+ 978.55   00:15:17   Speech archive_3
+1053.63   00:16:32   Speech fire_safe_0
+1140.75   00:18:00   Speech medic_confirm_0
+1170.73   00:18:30   Ringing red
+1170.73   00:18:30   Task Answer the red telephone.
+1173.01   00:18:32   Use red
+1173.03   00:18:32   Ringing 
+1173.03   00:18:32   Task Send help to the exchange or cut the breaker.
+1173.03   00:18:32   Speech relay_shock_0
+1176.16   00:18:35   Speech relay_shock_1
+1181.84   00:18:41   Speech relay_shock_2
+1184.82   00:18:44   Speech relay_shock_3
+1188.61   00:18:47   Speech relay_shock_4
+1219.02   00:19:18   Use radio
+1219.06   00:19:18   Choose relay_advice
+1219.15   00:19:18   Speech relay_advice_0
+1223.93   00:19:23   Speech relay_advice_1
+1256.04   00:19:55   Choose relay_police
+1256.07   00:19:55   Task On watch. Review the log or wait at the CRT.
+1256.07   00:19:55   Speech relay_police_0
+1300.01   00:20:38   Use crt
+1300.02   00:20:38   Choose replay:relay
+1300.05   00:20:38   Speech relay_crew_0
+1305.18   00:20:44   Speech relay_crew_1
+1350.02   00:21:28   Use photo
+1380.02   00:21:58   Use peephole
+1400.01   00:22:18   Use notes
+1514.01   00:24:12   Use radio
+1514.03   00:24:12   Choose police_status
+1536.02   00:24:34   Use beige
+1538.12   00:24:36   Dial 6211
+1538.14   00:24:36   Speech motel_saved_0
+1711.68   00:27:30   Speech relay_thanks_0
+1714.41   00:27:32   Speech relay_thanks_1
+1741.77   00:28:00   Ringing red
+1741.77   00:28:00   Task Answer the red telephone.
+1746.03   00:28:04   Use red
+1746.07   00:28:04   Ringing 
+1746.07   00:28:04   Task Listen.
+1746.07   00:28:04   Speech self_0
+1752.22   00:28:10   Task Check the peephole at the end of the hall.
+1760.02   00:28:18   Gap between warning end and knock = 3.009 s
+1760.02   00:28:18   Use peephole
+1760.06   00:28:18   Task Decide who takes the next shift at the door.
+1760.06   00:28:18   Speech behind_0
+1775.01   00:28:33   Use door
+1775.03   00:28:33   Choose readback
+1775.06   00:28:33   Task 
+1775.06   00:28:33   Speech readback_0
+1779.43   00:28:33   Speech readback_1
+1782.35   00:28:33   Speech readback_2
+1786.37   00:28:33   Complete. 31 assertions, 0 failures, 78 clips started

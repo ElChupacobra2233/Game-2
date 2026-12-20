@@ -17,12 +17,13 @@ def main():
     opts.add_argument("--ref", default="HEAD")
     opts.add_argument("--out", type=Path, default=root/"build"/"packages")
     opts.add_argument("--engine", default="godot")
+    opts.add_argument("--edition", choices=("demo","extended"), default="extended")
     args = opts.parse_args()
     rev = git("rev-parse", "--verify", args.ref+"^{commit}")
-    prefix = "HighWaterHotline-"+rev[:8]
+    prefix = "HighWaterHotline-"+args.edition.title()+"-"+rev[:8]
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    stage = root/"build"/"sources"/rev
+    stage = root/"build"/"sources"/(rev+"-"+args.edition)
     if stage.exists():
         shutil.rmtree(stage)
     stage.mkdir(parents=True)
@@ -30,7 +31,19 @@ def main():
     with tarfile.open(stage/"game.tar") as archive:
         archive.extractall(stage,filter="data")
     (stage/"game.tar").unlink()
-    print("Building",rev,flush=True)
+    if args.edition == "demo":
+        # Use the same opening and host, with the extended script and dialogue bank absent.
+        # This deletion only affects the disposable Git archive in build/sources.
+        for name in ["campaign","sound/campaign/vo"]:
+            directory=stage/"game"/name
+            if directory.exists():
+                shutil.rmtree(directory)
+        for test in (stage/"game/tests").glob("campaign*"):
+            test.unlink()
+    else:
+        if not (stage/"game/campaign/campaign.gd").is_file():
+            raise RuntimeError("Choose --edition demo for a revision before the extended shift.")
+    print("Building",args.edition,rev,flush=True)
     subprocess.run(["bash", "tools/qa/verify.sh"],cwd=stage,check=True)
     target = stage/"build"
     def godot(*arguments,log):
@@ -40,6 +53,8 @@ def main():
         output=path.read_text(errors="replace")
         if result.returncode or "ERROR:" in output or "Failed loading" in output:
             raise RuntimeError("Build failed in "+str(path)+"\n"+output[-3200:])
+    if args.edition=="extended":
+        godot("-s","../tools/audio/test_audio.gd","--","--campaign",log="campaign-voice-bank")
     godot("-s","../tools/qa/notices.gd",log="licenses")
     hashes=[]
     for platform,folder,ext in [("Windows","windows","exe"),("Linux","linux","x86_64")]:
@@ -52,7 +67,10 @@ def main():
         with binary.open("rb") as f:
             assert f.read(2)==(b"MZ" if platform=="Windows" else b"\x7fE")
         readme=(stage/"docs"/"PLAY.txt").read_text()
-        instructions=readme.replace("{executable}",binary.name)+"\nRevision "+rev+"\n"
+        edition = ("Demo   /   The Wrong Time" if args.edition=="demo" else "Extended shift   /   Includes the opening demo")
+        instructions=readme.replace("{executable}",binary.name).replace("{edition}",edition)+"\nRevision "+rev+"\n"
+        if args.edition=="extended":
+            instructions+="\n"+(stage/"docs"/"EXTENDED.txt").read_text()
         dest=out/(prefix+"-"+platform+"-x64.zip")
         temp=dest.with_suffix(".partial")
         with zipfile.ZipFile(temp,"w",zipfile.ZIP_DEFLATED,compresslevel=6) as z:
