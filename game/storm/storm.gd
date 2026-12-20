@@ -58,7 +58,7 @@ var _panes: Array[Pane] = []
 var _reflections := true
 var _reflection_quality := 0
 var _update_glass := true
-var _room_lamp := true
+var _room_lamp := false
 var _next_pane := 0
 var _return_view: SubViewport
 var _spray: ShaderMaterial
@@ -787,7 +787,10 @@ func sync(state: Dictionary) -> void:
 	_reflections = state.get("reflections",true)
 	_reflection_quality = clampi(int(state.get("reflection_quality",0)),0,1)
 	_update_glass = _watching or state.get("title",false)
-	_room_lamp = state.get("lamp",true)
+	var lamp: bool = state.get("lamp",false) and state.get("power",true)
+	if lamp!=_room_lamp:
+		_room_lamp = lamp
+		_glass.set_shader_parameter("task_light",lamp)
 	_quiet = bool(state.get("silence",false))
 	_reduced_flash = bool(state.get("reduced_flashes",false)) or not state.get("flicker",true)
 	_patrol.sync(self,state,now,_reduced_flash)

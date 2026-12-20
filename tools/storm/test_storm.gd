@@ -169,11 +169,16 @@ func _check_approach(weather: Node3D) -> void:
 	for i in trim.mesh.get_surface_count():
 		var mat: ShaderMaterial = trim.get_surface_override_material(i)
 		_check(mat.get_shader_parameter("part")>=0,"Unknown reserve unit finish")
-	weather.sync({"time":.0,"lights":false,"power":true})
+	weather.sync({"time":.0,"lights":true,"lamp":false,"power":true})
+	_check(not weather._glass.get_shader_parameter("task_light"),"Ceiling switch lit the task lamp")
+	weather.sync({"time":.0,"lights":false,"lamp":true,"power":true})
+	_check(weather._glass.get_shader_parameter("task_light"),"Desk lamp missing from north droplets")
+	_check(not weather._side_glass.get_shader_parameter("task_light"),"Desk lamp leaked onto west panes")
 	for mat in [weather._glass,weather._side_glass]:
 		_check(mat.get_shader_parameter("electricity")==.0,"Room lamp remained after switch-off")
 		_check(mat.get_shader_parameter("street_power")==1.,"Room switch killed street reflections")
-	weather.sync({"time":.0,"lights":true,"power":false})
+	weather.sync({"time":.0,"lights":true,"lamp":true,"power":false})
+	_check(not weather._glass.get_shader_parameter("task_light"),"Desk glow survived the outage")
 	for mat in [weather._glass,weather._side_glass]:
 		_check(mat.get_shader_parameter("street_power")==.0,"Grid cut left a street reflection")
 	# The parked unit is on a lower apron. The tail lights stay on while the

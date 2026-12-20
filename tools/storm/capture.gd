@@ -215,6 +215,28 @@ func _check_pair(state: Dictionary, mesh: MeshInstance3D, key: String, label: St
 			failed = 1
 			push_error("Manual test lens hidden at "+label)
 
+# This scene isolates the pane without the physical desk lamp or its halo.
+# Rain under the shade can warm. The middle pane and blackout stay unchanged.
+func _check_task(state: Dictionary, cool: Image) -> void:
+	state.lamp = true
+	var on := _still(state,"task_on")
+	state.lamp = false
+	var off := _still(state,"task_off")
+	var size := on.get_size()
+	var lit := .0
+	for y in range(roundi(.365*size.y),roundi(.47*size.y)):
+		for x in range(roundi(.714*size.x),roundi(.782*size.x)):
+			var gain := on.get_pixel(x,y)-off.get_pixel(x,y)
+			lit = maxf(lit,gain.r-gain.b)
+	print("Task lamp / warm droplet lift ",snappedf(lit,.001))
+	if lit<.08 or off.get_data()!=cool.get_data():
+		failed = 1
+		push_error("Task lamp glints missing or still lit after switch-off")
+	var middle := Rect2i(0,0,roundi(size.x*.56),size.y)
+	if on.get_region(middle).get_data()!=off.get_region(middle).get_data():
+		failed = 1
+		push_error("Task lamp glints spilled onto the middle pane")
+
 func _signals() -> void:
 	const County = preload("res://storm/county.gd")
 	var state := {"power":true,"time":1221.,"rain":.871,"reflections":false,
@@ -237,8 +259,14 @@ func _signals() -> void:
 	if change<.045 or residue>.01:
 		failed = 1
 		push_error("Side return hidden or still lit after cancellation")
+	_check_task(state,end)
 	state.power = false
-	_check_power(end,_still(state,"reserve_blackout"))
+	var dark := _still(state,"reserve_blackout")
+	_check_power(end,dark)
+	state.lamp = true
+	if _still(state,"task_blackout").get_data()!=dark.get_data():
+		failed = 1
+		push_error("Task lamp glints survived the blackout")
 	state.time = 6020.
 	state.context.water = 7.1
 	for x: float in [-1.565,-.4875,.6175]:

@@ -10,6 +10,7 @@ uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
 uniform sampler2D view_tex : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D room : repeat_disable, filter_linear;
 uniform bool reflection = false;
+uniform bool task_light = false;
 uniform vec3 capture_eye = vec3(.0);
 uniform float rain = .63;
 uniform float flash = .0;
@@ -19,11 +20,15 @@ uniform vec4 reserve = vec4(.0);
 varying vec2 meters;
 varying vec3 world;
 varying float wind;
+varying vec3 from_bulb;
 
 void vertex() {
     world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
     meters = vec2(world.x-world.z,-world.y);
     wind = squall(TIME-.63,world.xz);
+    // Centre of the incandescent bulb in the desk fixture.
+    vec3 offset = CAMERA_POSITION_WORLD-vec3(.485,1.1032,-.149);
+    from_bulb = offset/max(.001,length(offset));
 }
 
 // Correct the small translation between off-axis renders at an average room depth.
@@ -137,6 +142,19 @@ void fragment() {
     // centre as well as its rim.
     float filament = 1.-smoothstep(.002,.012,d);
     feature *= 1.-.529*filament*street_power;
+    // The underside of the shade warms drops directly around the
+    // filament. The angular falloff moves with the player, and leaves
+    // the glass clear when leaning past the light or opening the circuit.
+    float task = .0;
+    if (task_light) {
+        float circle = smoothstep(.989,.9993,dot(eye,from_bulb));
+        float below = eye.y-from_bulb.y;
+        float open_side = smoothstep(-.011,.061,below)*(1.-smoothstep(.074,.147,below));
+        task = circle*open_side*smoothstep(.0,.61,from_bulb.z)*(1.-.58*flash);
+        light = mix(light,vec3(1.,.644,.264),task*.899);
+        glow += task*.978;
+        feature = min(.977,feature+task*glaze*.351);
+    }
     float edge = 1.-smoothstep(.0,.029,margin);
     vec3 drop = refracted*(.48+.27*grit)+vec3(.018,.035,.071);
     // Thin film turns the distant glow into a broken vertical line.
@@ -146,7 +164,7 @@ void fragment() {
     drop *= 1.-.39*under*far-.316*shade*glaze;
     // The low sodium light illuminates a thin film of spray between
     // the drawn-out highlights. Keep its warm core below the sky.
-    drop += vec3(1.,.424,.122)*amber*glaze*.129;
+    drop += vec3(1.,.424,.122)*(amber*.129+.422*task)*glaze;
     drop += light*(gleam*.493+ridge*.309+hairline)*glow*(.66+.59*grit);
     // Faint, physically projected return of the room behind the player.
     vec3 veil = vec3(.126,.221,.314)*(.72+.38*grit+flash*.28);
