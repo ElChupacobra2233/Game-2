@@ -40,6 +40,8 @@ MASTERS = {
     "bus_river_3": ("effort", "Seven to dispatch! Please, I can't get the back door open!"),
     "bus_river_5": ("bins", "I can't see the sign. There's apple bins. That packing place, right by the tracks."),
     "bus_river_6": ("light", "Sweetheart, you keep that chin up. Look up at the light. Look at the light."),
+    "cal_aftermath_0": ("rabbit", "Funny thing. That boy with the rabbit. He keeps thanking me for getting the back door open."),
+    "cal_aftermath_1": ("august", "I haven't used that door since they did the inspection in August."),
     "medic_blocked_1": ("cut", "Medic Three. That school bus owns the whole cut. I've had my lights on him for a mile."),
     "medic_blocked_2": ("oxygen", "Pine Rest, room six. The man's out of oxygen. There's no shoulder. Can you send somebody over on foot?"),
     "medic_blocked_4": ("place", "Oh, Ora. She says he's gone. I could see the place from here."),
