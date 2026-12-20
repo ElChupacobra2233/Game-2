@@ -550,6 +550,12 @@ func _objective() -> String:
         if state.filing:
             return "Enter the number of rooms available for evacuees."
         if not state.warmup:
+            # Ora corrects her first answer on the next line. A hang-up
+            # keeps the filing controls available without revealing why.
+            if not _seen("heard_motel") and not _seen("suite_occupied"):
+                if state.contact == "6211":
+                    return "Check how many rooms Ora can offer."
+                return "Call Pine Rest back on 6211 to confirm the room count."
             return "File the room count at the CRT."
         return "On watch. Check the files or wait at the CRT."
     if _active("bus") and not _bus_safe():
