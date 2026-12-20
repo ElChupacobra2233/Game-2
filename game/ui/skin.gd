@@ -208,6 +208,7 @@ func choice_list(parent:Node,options:Dictionary,rect:Rect2,style:String="dark",f
 		var b := button(stack,"act|"+str(id),str(options[id]),Rect2(0,0,rect.size.x,height),style,fs)
 		b.custom_minimum_size.y = height
 
-func footer(text:String) -> void:
+func footer(text:String) -> Label:
 	var l := label(self,text,Rect2(20,672,1240,32),15,CREAM,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	shadow(l)
+	return l

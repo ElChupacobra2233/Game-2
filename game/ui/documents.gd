@@ -26,6 +26,7 @@ var journal_rows:VBoxContainer
 var journal_toggle:Button
 var journal_scroll:ScrollContainer
 var journal_heading:Label
+var journal_help:Label
 var log_voices := false
 var log_history := []
 var log_lines := []
@@ -33,7 +34,12 @@ var reading := false
 var transcript:Panel
 var reader:ScrollContainer
 var instructions:Label
-var use_pad := false
+var use_pad := false:
+	set(value):
+		if value==use_pad: return
+		use_pad=value
+		if active=="notes" and is_instance_valid(journal_help):
+			journal_help.text=_journal_hint()
 var paper_toggle:Button
 var transcript_scale := 22
 const BINDER := ["roster","routes","gates","pairs","inquest","relief"]
@@ -329,7 +335,10 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 		editor.set_caret_column(editor.get_line(editor.get_caret_line()).length())
 	else:
 		focus_first()
-	footer("B  /  Close     •     R  Scroll the log" if use_pad else "Esc  /  Close     •     Notes are kept with your shift")
+	journal_help=footer(_journal_hint())
+
+func _journal_hint()->String:
+	return "B  /  Close     •     R  Scroll the log" if use_pad else "Esc  /  Close     •     Notes are kept with your shift"
 
 func refresh_log() -> void:
 	if active!="notes": return

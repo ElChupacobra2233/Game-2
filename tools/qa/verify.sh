@@ -40,6 +40,7 @@ for script in map/verify map/inspect storm/test_storm storm/test_relay audio/tes
 done
 verify audio_overlap --fixed-fps 60 -s ../tools/audio/test_overlap.gd
 verify first_entry --fixed-fps 60 -s ../tools/qa/player/first.gd
+verify switch_inputs --fixed-fps 60 -s ../tools/qa/player/change_device.gd
 if [[ -f tools/qa/player/play.gd ]]; then
   verify player_keyboard --fixed-fps 60 -s ../tools/qa/player/play.gd -- --size=1280x720
   verify player_pad --fixed-fps 60 -s ../tools/qa/player/play.gd -- --pad --size=1280x800
