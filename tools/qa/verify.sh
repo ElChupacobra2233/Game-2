@@ -23,6 +23,8 @@ verify shift -s res://tests/shift_test.gd
 verify smoke -s res://tests/shift_smoke.gd
 verify authoring -s res://tests/shift_authoring.gd
 verify warning_windows -s res://tests/shift_afterimage.gd
+verify window_memory -s res://tests/window_restore.gd
+verify window_host --fixed-fps 60 -s res://tests/window_host.gd
 verify integrated -s res://tests/integration.gd
 verify working_survey --fixed-fps 60 -s ../tools/look/chart.gd
 verify video_cart --fixed-fps 60 -s ../tools/qa/player/monitor.gd
@@ -37,6 +39,8 @@ verify visitor --fixed-fps 60 -s ../tools/qa/visitor.gd
 verify glass_voice --fixed-fps 60 -s ../tools/look/through.gd
 verify visitor_audio --max-fps 60 -s ../tools/audio/test_visitor.gd
 verify chair_body --fixed-fps 60 -s ../tools/station/seat_camera.gd
+verify office_walk --fixed-fps 60 -s ../tools/station/walk.gd
+verify office_walk_pad --fixed-fps 60 -s ../tools/station/walk.gd -- --pad --size=1280x800
 verify reference --fixed-fps 60 -s ../tools/qa/reference.gd
 verify guidance --fixed-fps 60 -s ../tools/qa/guidance.gd
 verify preferences --fixed-fps 60 -s ../tools/qa/options.gd
@@ -93,6 +97,7 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify clock --fixed-fps 60 -s ../tools/qa/campaign_clock.gd -- --rehearsal
   verify night -s ../tools/qa/night.gd
   verify night_choices -s ../tools/qa/optional_clock.gd -- --rehearsal
+  verify night_window -s ../tools/qa/optional_clock.gd -- --encounters
   if [[ -f tools/qa/player/campaign.gd ]]; then
     verify night_keyboard --fixed-fps 60 -s ../tools/qa/player/campaign.gd -- --size=1280x720
     verify night_pad --fixed-fps 60 -s ../tools/qa/player/campaign.gd -- --pad --size=1280x800
