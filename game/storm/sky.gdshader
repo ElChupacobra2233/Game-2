@@ -30,18 +30,23 @@ void fragment(){
         float near = pow(center,34.);
         sky += vec3(.61,.775,.91)*flash*(.161+.566*front+.536*near)*cloud*(.484+.805*n);
     }
-    float curtain = texture(weather,ray.xy*vec2(1.23,4.73)-vec2(TIME*.003,.0)).r;
+    float curtain = texture(weather,ray.xy*vec2(1.46,4.73)-vec2(TIME*.003,.0)).r;
     // Low scud cuts across the brighter bank behind the eastern spur.
     // Use both existing velocities so the edge changes as it moves.
     float east = smoothstep(-.08,.131,ray.x)*smoothstep(.57,.78,-ray.z);
-    float lip = ray.y-.262+.084*(n-.5)+.075*(curtain-.5)+.054*(m-.5);
+    // Wet air rises over the saddle and falls away down the lee side.
+    // The bright bank and its higher ragged edge move together.
+    float fall = .047*(smoothstep(.048,.343,ray.x)-.42);
+    float lip = ray.y-.262+.084*(n-.5)+.075*(curtain-.5)+.054*(m-.5)+east*fall;
     float ceiling = smoothstep(-.006,.022,lip)*(1.-smoothstep(.034,.101,lip));
     float rim = 1.-smoothstep(.0,.046,abs(lip+.013));
-    float horizon = exp(-abs(ray.y-.236+.091*(n-.5))*17.23);
+    float veil = ray.y-.236+.091*(n-.5)+east*(fall+.057*(curtain-.5));
+    float horizon = exp(-abs(veil)*17.23);
     float lee = smoothstep(.0,.077,.003-lip);
-    sky += vec3(.103,.153,.191)*horizon*(.17+curtain);
-    sky *= 1.-east*(ceiling*(.211+.183*m)+.158*lee);
-    sky += vec3(.061,.103,.124)*rim*east*(.27+1.1*curtain);
-    sky *= vec3(.953,.915,.969);
+    sky += vec3(.103,.153,.191)*horizon*(.17+curtain)*(1.-.18*east);
+    sky *= 1.-east*(ceiling*(.135+.115*m)+.158*lee);
+    sky += vec3(.045,.077,.092)*rim*east*(.27+1.1*curtain);
+    sky += vec3(.031,.025,.015)*east*ceiling;
+    sky *= vec3(.986,.905,.935);
     ALBEDO = sky;
 }
