@@ -50,7 +50,7 @@ vec3 pull(float t, vec3 baseline) {
 	float rest = red ? .77286 : .76931;
 	// The final path to the socket is allowed to leave the desk.
 	p.y += max(0.,rest-p.y)*support*(1.-smoothstep(.88,1.,t));
-	float casing = 1.-smoothstep(.103,.174,abs(p.x-(red?.314:-.697)));
+	float casing = 1.-smoothstep(.103,.174,abs(p.x-(red?.314:-.686)));
 	float below = 1.-smoothstep(.847,.939,p.y);
 	p.z += max(0.,(red?.493:.065)-p.z)*casing*below*smoothstep(.18,.46,t)*(1.-smoothstep(.72,1.,t))*open;
 	if (p.x>-.23 && p.y<1.07 && p.z<.46) {

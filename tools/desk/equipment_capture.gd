@@ -24,7 +24,7 @@ func write_frame(label: String) -> void:
 
 func shot(name: String,frames:=32) -> void:
 	await advance(frames)
-	if name in ["seat","survey","dial","crt"]:
+	if name in ["seat","seat_near","seat_mid","seat_far","survey","dial","crt"]:
 		# The viewports which feed the instruments need one frame first.
 		RenderingServer.force_draw(true)
 		await advance(1)
@@ -61,6 +61,8 @@ func run() -> void:
 		if arg.begins_with("--dir="): folder=arg.trim_prefix("--dir=")
 		else: shots.append(arg)
 	if shots.is_empty(): shots.assign(["seat","standing","red","beige","survey","crt","radio","dial","dark"])
+	if "seat_near" in shots and "seat_far" in shots and "seat_mid" not in shots:
+		shots.append("seat_mid")
 	DirAccess.make_dir_recursive_absolute(folder)
 	game = preload("res://main.tscn").instantiate()
 	game.record.directory = "user://qa-equipment-%d"%OS.get_process_id()
@@ -73,13 +75,18 @@ func run() -> void:
 		game._apply()
 	game.hud.visible = false
 	await advance(130)
-	for name in ["seat","standing","red","beige","keyboard","housing"]:
+	for name in ["seat","seat_near","seat_mid","seat_far","standing","red","beige","keyboard","housing","cup","cup_near"]:
 		if name not in shots: continue
 		var cam: Camera3D = game.player.camera
 		game.player.reset()
 		if name!="standing": game.player.take_seat(true)
 		game.player.cinematic=true
 		match name:
+			"seat_near","seat_mid","seat_far":
+				var z := 1.105 if name=="seat_far" else (1.095 if name=="seat_mid" else 1.085)
+				cam.global_position=Vector3(.0,1.015,z)
+				cam.global_rotation=Vector3(-.061,.0,.0)
+				cam.fov=44.5
 			"red":
 				cam.global_position=Vector3(.092,.98,.731)
 				cam.look_at(Vector3(.299,.864,.352))
@@ -88,6 +95,14 @@ func run() -> void:
 				cam.global_position=Vector3(-.624,1.04,.479)
 				cam.look_at(Vector3(-.743,.845,-.025))
 				cam.fov=34.
+			"cup":
+				cam.global_position=Vector3(.139,.976,.319)
+				cam.look_at(Vector3(.190,.818,-.029))
+				cam.fov=27.
+			"cup_near":
+				cam.global_position=Vector3(.161,.877,.253)
+				cam.look_at(Vector3(.194,.814,-.031))
+				cam.fov=29.
 			"keyboard":
 				cam.global_position=Vector3(-.294,.997,.339)
 				cam.look_at(Vector3(-.411,.797,-.042))
@@ -97,6 +112,8 @@ func run() -> void:
 				cam.look_at(Vector3(-.589,.939,-.255))
 				cam.fov=32.
 		await shot(name,6)
+		if name in ["seat_near","seat_mid","seat_far"]:
+			print(name,"  eye ",cam.global_position,"   lens ",cam.fov)
 	game.player.cinematic=false
 	game.player.reset()
 	game.player.take_seat(true)

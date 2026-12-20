@@ -29,7 +29,7 @@ godot --headless --path game --editor --import
 | `telephone.py` | Scuffed enamel and the packed centreline and winding direction for both telephone leads |
 | `polish.py` | Cloth fibres, cleaning arcs, oil and fine orange-peel relief in the telephone finish |
 | `finishes.py` | Double-shot keys, button wells, convex wear, stamped vents and the CRT return |
-| `stoneware.py` | Dipped glaze and original cherry illustration |
+| `stoneware.py` | Slipped rim, pulled handle, thumb wear and original cherry illustration |
 | `props.py` | Desk, chrome hook switches, Kit's cassette, VHF plate, controls and hinged guides |
 | `hydro.py` | Line room relief selector, route keys, annunciators and scales |
 | `grip.py` | Receiver hand, nails, joint creases and fingertip details |

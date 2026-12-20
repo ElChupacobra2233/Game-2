@@ -1,5 +1,6 @@
 extends SceneTree
 ## Deterministic cooling, afterimage persistence and representative receiver paths.
+const View := preload("res://duty/view.gd")
 var desk
 var coffee
 var camera: Camera3D
@@ -24,6 +25,18 @@ func clearance(point: Vector3, radius: float) -> float:
 	var loop := maxf(xz.distance_to(handle)-.029,absf(offset.y-.057)-.046)
 	return minf(body,loop)-radius
 
+# Check the conservative body and handle volumes against the actual imported
+# geometry in both orientations before using them for the animated sweeps.
+func covered_by_clearance() -> bool:
+	var mesh: Mesh = coffee._cup.mesh
+	var placed: Transform3D = coffee._cup.transform
+	for index in mesh.get_surface_count():
+		var points: PackedVector3Array = mesh.surface_get_arrays(index)[Mesh.ARRAY_VERTEX]
+		for point in points:
+			if clearance(placed*point,.0)>.00001:
+				return false
+	return true
+
 func rest_wire(index: int, row: int) -> Vector3:
 	var high := guide.get_pixel(index,row)
 	var low := guide.get_pixel(index,row+1)
@@ -46,7 +59,7 @@ func lead_position(t: float, base: Vector3, shift: Vector3, red: bool, plug: Vec
 	var support := (1.-smoothstep(.525,.577,absf(p.z)))*(1.-smoothstep(1.33,1.375,absf(p.x)))
 	var resting := .77286 if red else .76931
 	p.y += maxf(0.,resting-p.y)*support*(1.-smoothstep(.88,1.,t))
-	var casing := 1.-smoothstep(.103,.174,absf(p.x-(.314 if red else -.697)))
+	var casing := 1.-smoothstep(.103,.174,absf(p.x-(.314 if red else -.686)))
 	var below := 1.-smoothstep(.847,.939,p.y)
 	p.z += maxf(0.,(.493 if red else .065)-p.z)*casing*below*smoothstep(.18,.46,t)*(1.-smoothstep(.72,1.,t))*open
 	if p.x>-.23 and p.y<1.07 and p.z<.46:
@@ -71,8 +84,8 @@ func check_pickup(state: Dictionary, side: String, where: Vector3) -> void:
 	var phone: Dictionary = desk._phones[side]
 	camera.look_at(phone.handset.global_position)
 	if where.x==.0 and where.y<1.1:
-		camera.rotation=Vector3(-.061,0.,0.)
-		camera.fov=44.5
+		camera.rotation=Vector3(View.TILT,0.,0.)
+		camera.fov=View.FOV
 	else:
 		camera.fov=63.
 	state.receiver = side
@@ -177,12 +190,17 @@ func run() -> void:
 			state.afterimage = true
 			state.context.seen.double = 1923.75
 		desk.sync(state)
+		verify(covered_by_clearance(),"Clearance checks cover the complete stoneware mesh")
 		var cup_bounds: AABB = coffee._cup.global_transform*coffee._cup.get_aabb()
 		verify(cup_bounds.end.x<1.314 and cup_bounds.end.z<.513,"Clear of the desk edges")
 		verify(cup_bounds.position.x>.119 or cup_bounds.end.z<.001,"Clear of the notes")
 		verify(cup_bounds.position.z>-.110,"Clear of the radio fascia and fan")
 		for line in ["red","beige"]:
-			for where in [Vector3(0.,1.015,1.085),Vector3(0.,1.51,1.24),Vector3(.52,1.04,.89),Vector3(.84,1.51,.88),Vector3(1.13,1.04,.9)]:
+			for where in [
+				View.EYE, View.EYE+Vector3.FORWARD*.01, View.EYE+Vector3.BACK*.01,
+				Vector3(0.,1.51,1.24), Vector3(.52,1.04,.89),
+				Vector3(.84,1.51,.88), Vector3(1.13,1.04,.9)
+			]:
 				check_pickup(state,line,where)
 		# Approach from the right flank, including the low diagonal that
 		# drapes a slack coil by the handle.

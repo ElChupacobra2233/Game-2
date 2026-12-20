@@ -630,7 +630,7 @@ def make():
     vhf_art.make()
     table()
     telephone.phone('Red',.314,.349,-.632,dial,lamp_led,label)
-    telephone.phone('Beige',-.697,-.055,.851,dial,lamp_led,label)
+    telephone.phone('Beige',*telephone.IVORY_POSITION,telephone.IVORY_YAW,dial,lamp_led,label)
     monitor()
     radio()
     vcr()

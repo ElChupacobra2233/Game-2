@@ -207,7 +207,11 @@ def strain_boot(coat,trim):
             radius=.00712-i*.000479
             cylinder((0,-.0137+.00296*i,.0),radius,.00196,coat,.00076,sides=22)
 
+IVORY_POSITION = (-.686,-.078)
+IVORY_YAW = .851
+
 def phone(kind,x,z,yaw,dial,indicator,legend):
+    anchor = np.array([x,0.,z])
     red=kind=='Red'
     shell=(WHITE,'RedLacquer' if red else 'IvoryResin')
     lead=(WHITE,'RedCable' if red else 'IvoryCable')
@@ -283,7 +287,7 @@ def phone(kind,x,z,yaw,dial,indicator,legend):
                 wire=[(-.804,.005,-.176),(-.893,.005,-.271),(-.922,.005,-.472),(-.871,.005,-.536),(-.844,-.12,-.546)]
                 cable=[(0,.021,-.11),(.003,.012,-.132)]
                 for k in wire:
-                    pt=rot_y(-yaw)@(np.array(k)-[-.697,0,-.055])
+                    pt=rot_y(-yaw)@(np.array(k)-anchor)
                     cable.append(pt/[.785,.85,.785])
             rope(cable,.00356,('391611','Rubber') if red else ('5b5343','Rubber'),9,6)
         with frame((0,-.064,-.069)):

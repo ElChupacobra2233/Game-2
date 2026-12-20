@@ -181,7 +181,7 @@ func _run() -> void:
 	await capture("wide",Vector3(0,1.51,1.24),Vector3(0,.98,0),63.)
 	await capture("title",Vector3(.84,1.066,.942),Vector3(.28,.948,-.063),41.5)
 	await capture("red",Vector3(.092,.98,.731),Vector3(.299,.864,.352),29.)
-	await capture("beige",Vector3(-.438,1.112,.245),Vector3(-.697,.815,-.055),31.)
+	await capture("beige",Vector3(-.438,1.112,.245),Vector3(-.686,.815,-.078),31.)
 	await capture("crt",Vector3(-.206,1.01,.154),Vector3(-.474,.978,-.203),37.)
 	desk.sync({"lift_red":1.})
 	desk._process(.033)
@@ -201,7 +201,7 @@ func _run() -> void:
 	desk.sync({"horror":5,"afterimage":true})
 	for j in 31:
 		desk._process(.1)
-	await capture("echo",Vector3(-.29,1.20,.674),Vector3(-.697,.842,-.055),37.)
+	await capture("echo",Vector3(-.29,1.20,.674),Vector3(-.686,.842,-.078),37.)
 	quit()
 
 func capture(id: String, origin: Vector3, at: Vector3, fov: float) -> void:

@@ -253,7 +253,7 @@ func _collision() -> void:
 	_hit(Vector3(0,.38,0),Vector3(2.65,.76,1.05))
 	_hit(Vector3(-.526,.948,-.305),Vector3(.327,.376,.317),"crt",.59)
 	_hit(Vector3(-.393,.788,-.033),Vector3(.352,.061,.135),"crt",.304)
-	_phone_hit("beige",Vector3(-.697,.7605,-.055),.851,Vector3(.785,.85,.785))
+	_phone_hit("beige",Vector3(-.686,.7605,-.078),.851,Vector3(.785,.85,.785))
 	_phone_hit("red",Vector3(.314,.7605,.349),-.632,Vector3.ONE)
 	_hit(Vector3(-.035,.819,-.318),Vector3(.393,.119,.328),"radio",-.048)
 	_hit(Vector3(-.038,.858,-.072),Vector3(.106,.205,.096),"radio")

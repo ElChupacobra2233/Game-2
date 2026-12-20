@@ -38,7 +38,7 @@ func run() -> void:
 	var origin := camera.position
 	var spots := {
 		"crt": Vector3(-.474,.978,-.203), "red": Vector3(.314,.827,.349),
-		"beige": Vector3(-.697,.815,-.055), "tape":Vector3(.373,.855,-.168),
+		"beige": Vector3(-.686,.815,-.078), "tape":Vector3(.373,.855,-.168),
 		"radio":Vector3(-.047,.823,-.149), "lamp":Vector3(.485,1.112,-.149),
 		"fan":Vector3(-1.143,1.022,-.258), "photo":Vector3(1.084,.863,-.326),
 		"directory":Vector3(-.987,.787,.214), "notes": Vector3(-.026,.771,.142)
