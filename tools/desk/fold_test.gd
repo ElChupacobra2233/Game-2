@@ -20,6 +20,10 @@ func paper_height(p: Vector3, red: bool) -> float:
 	return maxf(stock,stop)
 
 func inspect_grid() -> void:
+	var stock := Wire.FOLDS.get_image()
+	if stock.get_format()!=Image.FORMAT_RGB8:
+		stock.convert(Image.FORMAT_RGB8)
+	var source := stock.get_data()
 	var minimum := INF
 	var contact := 0.
 	var red_gap := INF
@@ -30,8 +34,8 @@ func inspect_grid() -> void:
 			var uv := Vector2((p.x+.96)*400.-.5,(p.z+.04)*400.-.5)
 			var k := 3*(int(uv.y)*400+int(uv.x))+2
 			var i := k+1200
-			var a := lerpf(Wire._paper[k],Wire._paper[k+3],uv.x-int(uv.x))
-			var b := lerpf(Wire._paper[i],Wire._paper[i+3],uv.x-int(uv.x))
+			var a := lerpf(source[k],source[k+3],uv.x-int(uv.x))
+			var b := lerpf(source[i],source[i+3],uv.x-int(uv.x))
 			var shadow := lerpf(a,b,uv.y-int(uv.y))*(.032/255.)
 			var err := absf((p.y-.7602)-shadow)
 			contact = maxf(contact,err)

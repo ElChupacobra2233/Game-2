@@ -7,15 +7,21 @@ const FOLDS := preload("res://desk/lead_folds.png")
 const SIDES := 10
 const INTERVALS := 96 # Keep in step with the shader's inverse table.
 const STEPS := INTERVALS*3
+const FIXED_SPAN := .11
 const REST_WEIGHT := .07
 const SHADE := preload("res://desk/lead_contact.gdshader")
 
-static var _paper := PackedByteArray()
+static var _paper := PackedInt32Array()
 
 var material := ShaderMaterial.new()
 var shade := MeshInstance3D.new()
 var _contact := ShaderMaterial.new()
 var _ground := true
+var _fixed_end := Vector3.ZERO
+var _fixed_length := -1.
+var _fixed_rim := Vector3.ZERO
+var _fixed_roof := Vector3.ZERO
+var _fixed_lane := Vector2.ZERO
 var _rim := Vector3.ZERO
 var _red: bool
 var _end := Vector3.INF
@@ -55,7 +61,11 @@ func _init(jack: Vector3, side: float, align: Basis) -> void:
 		var stock := FOLDS.get_image()
 		if stock.get_format()!=Image.FORMAT_RGB8:
 			stock.convert(Image.FORMAT_RGB8)
-		_paper = stock.get_data()
+		# Decode the fixed heights once. Contact colour stays on the GPU.
+		var data := stock.get_data()
+		_paper.resize(stock.get_width()*stock.get_height())
+		for i in _paper.size():
+			_paper[i] = data[3*i]*256+data[3*i+1]
 	_shared("align",align)
 	_pin = jack+align*(Vector3(-.138,.079,-.069)-socket)
 	_shared("return_pin",_pin)
@@ -174,11 +184,11 @@ static func folded_height(p: Vector3) -> float:
 	var x := (p.x+.96)*400.-.5
 	var z := (p.z+.04)*400.-.5
 	if x<0. or x>=399. or z<0. or z>=295.: return .0
-	var i := (int(z)*400+int(x))*3
-	var j := i+1200
+	var i := int(z)*400+int(x)
+	var j := i+400
 	var f := x-int(x)
-	var a := lerpf(_paper[i]*256+_paper[i+1],_paper[i+3]*256+_paper[i+4],f)
-	var b := lerpf(_paper[j]*256+_paper[j+1],_paper[j+3]*256+_paper[j+4],f)
+	var a := lerpf(_paper[i],_paper[i+1],f)
+	var b := lerpf(_paper[j],_paper[j+1],f)
 	return lerpf(a,b,z-int(z))*(.84/65535.)
 
 # A small section of guide can descend the entire front of the desk.
@@ -188,19 +198,27 @@ static func folded_height(p: Vector3) -> float:
 func _wind(plug: Vector3, outlet: Vector3, left: Vector3, lift: float) -> void:
 	var delta := plug-_pin
 	var tension := smoothstep(.11,1.04,delta.length())
-	var delay := lerpf(.45,.11,tension)
+	var delay := lerpf(.45,FIXED_SPAN,tension)
 	var moving := smoothstep(.0,.42,lift)
 	var sag := Vector3(0.,-.168-.11*tension,.081+.075*tension)*moving
 	var hold := smoothstep(.19,.81,lift)
 	var top := .77286 if _red else .76931
 	var set_x := .314 if _red else -.686
 	var front := .493 if _red else .065
-	var prev := _rest[0]
-	var length := .0
-	for i in range(1,STEPS+1):
+	# The first 11% stays fixed at the jack at every tension. Keep its
+	# cumulative lengths until a support changes. All moving turns are
+	# still integrated on every frame, including a tiny breath.
+	const SKIP := int(FIXED_SPAN*STEPS)
+	var reuse := _fixed_length>=0. and _fixed_rim==_rim and _fixed_roof==_roof and _fixed_lane==_lane
+	var prev := _fixed_end if reuse else _rest[0]
+	var length := _fixed_length if reuse else .0
+	for i in range(SKIP+1 if reuse else 1,STEPS+1):
 		var t := float(i)/STEPS
-		var q := smoothstep(delay,1.,t)
-		var p := _rest[i]+delta*q+sag*sin(PI*q)
+		var p := _rest[i]
+		if t>delay:
+			var q := smoothstep(delay,1.,t)
+			p += delta*q
+			p += sag*sin(PI*q)
 		if t>.60:
 			var f := minf(1.,(1.-t)/.32)
 			var collar := outlet*(.078*f)
@@ -215,7 +233,7 @@ func _wind(plug: Vector3, outlet: Vector3, left: Vector3, lift: float) -> void:
 			var casing := 1.-smoothstep(.103,.174,absf(p.x-set_x))
 			var below := 1.-smoothstep(.847,.939,p.y)
 			p.z += (front-p.z)*casing*below*smoothstep(.18,.46,t)*(1.-smoothstep(.72,1.,t))*moving
-		if p.x>-.23 and p.y<1.07 and p.z<.46:
+		if p.x>-.23 and p.y<1.07 and p.z<.46 and p.z<_rim.z+.125:
 			var d := p-_rim
 			var near := smoothstep(-.369,-.158,d.z)*(1.-smoothstep(.082,.284,absf(d.x)))
 			p.z += maxf(0.,.121-d.z)*near*(1.-smoothstep(.02,.16,d.y))*(1.-smoothstep(.84,1.,t))
@@ -242,6 +260,12 @@ func _wind(plug: Vector3, outlet: Vector3, left: Vector3, lift: float) -> void:
 			p.y += maxf(.0,paper-p.y)*free_end
 		length += prev.distance_to(p)
 		_distance[i] = length
+		if i==SKIP:
+			_fixed_length = length
+			_fixed_end = p
+			_fixed_rim = _rim
+			_fixed_roof = _roof
+			_fixed_lane = _lane
 		prev = p
 	_invert(length,smoothstep(0.,.12,lift))
 
@@ -253,14 +277,16 @@ func _invert(length: float, blend: float) -> void:
 	var step := total/INTERVALS
 	var bias := total*REST_WEIGHT/STEPS
 	var high := 1
+	var x := .0
+	var y := _distance[high]+bias
 	var last := .0
 	var incoming := .0
 	for i in range(1,INTERVALS+1):
 		var target := step*i
-		while high<STEPS and _distance[high]+bias*high<target:
+		while high<STEPS and y<target:
 			high += 1
-		var x := _distance[high-1]+bias*(high-1)
-		var y := _distance[high]+bias*high
+			x = y
+			y = _distance[high]+bias*high
 		var u := (high-1.+clampf((target-x)/maxf(.000001,y-x),0.,1.))/STEPS
 		var position_on_path := lerpf(float(i)/INTERVALS,u,blend) if i<INTERVALS else 1.
 		var outgoing := position_on_path-last
