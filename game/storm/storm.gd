@@ -783,7 +783,7 @@ func sync(state: Dictionary) -> void:
 	_window_reserved = bool(state.get("reserve_window",false)) or allowed
 	if _window_reserved:
 		_watched = .0
-	if allowed or _window.gain>.0:
+	if allowed or _window.gain>.0 or _window.spill.visible:
 		_window.sync(cue if allowed else {},_reduced_flash)
 	var reflected := power if state.get("lights",true) else .0
 	if reflected != _reflected_lights:

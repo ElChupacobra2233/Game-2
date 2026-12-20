@@ -592,6 +592,24 @@ func _check_window(weather: Node3D, cam: Camera3D) -> void:
 						"Spotlight aimed at the wrong surface")
 				_check(window.spill.light_cull_mask==(1 | 32) and window.spill.spot_range<=3.601,
 						"Water return escaped the dispatch room")
+		# Match a 10 Hz host where t can be just below the end even
+		# though the smoothstep fade already reached zero.
+		for reduced in [false,true]:
+			var elapsed := .0
+			for i in range(57):
+				shot.window_cue.elapsed = elapsed
+				weather.sync(shot.merged({"reduced_flashes":reduced},true))
+				_check(window.spill.visible==(window.gain>.0) and window.mist.visible==window.spill.visible,
+						"Residual spill on %s at step %d" % [path,i])
+				elapsed += .1
+			_check(not window.spill.visible and window.spill.light_energy==.0,"Terminal sweep retained light")
+			for reset in [false,true]:
+				window.spill.visible = true
+				window.spill.light_energy = 1.
+				if reset:
+					weather.reset_timeline()
+				weather.sync({"time":shot.time})
+				_check(not window.spill.visible and window.spill.light_energy==.0,"Stale zero-gain spill on restore")
 	shot.window_cue = {"path":"look","elapsed":2.215}
 	weather.sync(shot)
 	var pose: Transform3D = window.spill.transform

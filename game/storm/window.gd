@@ -94,10 +94,8 @@ func sync(cue: Dictionary, reduced: bool) -> void:
 	var look: bool = cue.get("path","")=="look"
 	var end := LOOK if look else AVOID
 	if not valid(cue) or t<=CONTACT:
-		if gain>.0:
+		if gain>.0 or spill.visible:
 			_apply(.0,.0)
-			spill.visible = false
-			spill.light_energy = .0
 		return
 	# One broad mechanical ramp, including on reduced flash. The input
 	# is absolute for interruption, seeking, and restoration mid-sweep.
@@ -118,11 +116,15 @@ func sync(cue: Dictionary, reduced: bool) -> void:
 		spill.spot_angle = 13.72
 		spill.light_energy = 1.46*gain
 	spill.look_at(target)
-	spill.visible = true
 
 func _apply(level: float, edge: float) -> void:
 	gain = level
 	contour = edge
+	# A fractional last tick can still be valid when smoothstep has
+	# already rounded the fall to zero. One gain owns every return.
+	spill.visible = gain>.0
+	if not spill.visible:
+		spill.light_energy = .0
 	mist.visible = gain>.0
 	mist.material_override.set_shader_parameter("light",gain)
 	lamp.set_shader_parameter("beam",gain)
