@@ -6,6 +6,7 @@ const FINISHES := "res://world/finishes/"
 var _mat := {}
 var _surface := {}
 var _bevels := {}
+var _hardware: ShaderMaterial
 
 func _palette() -> void:
 	_finish("plaster", "ffffff", .92, 0, "plaster", 2.9)
@@ -217,17 +218,57 @@ func _bulb(parent: Node3D, p: Vector3, tint: String, intensity: float, reach: fl
 	return light
 
 func _batch_static() -> void:
+	_batch_unit(self)
+
+# Rigid groups can share meshes even when their parent animates. Keep their
+# transforms local to preserve the drawer slide and castor swivel.
+func _batch_unit(group: Node3D) -> void:
 	var batches := {}
-	_collect(self, batches)
+	_collect(group,batches,group.global_transform.affine_inverse())
+	var solids := SurfaceTool.new()
+	solids.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var colors := PackedColorArray()
+	var coatings := PackedVector2Array()
 	for mat in batches:
+		var mesh: ArrayMesh = batches[mat].commit()
+		if not (mat.albedo_texture or mat.transparency or mat.emission_enabled):
+			# Preserve the original enamel, brass and paper values per vertex.
+			# Joining these tiny parts removes one shadow pass per paint colour.
+			var count := mesh.surface_get_array_len(0)
+			var color := PackedColorArray()
+			var coating := PackedVector2Array()
+			color.resize(count)
+			color.fill(mat.albedo_color)
+			coating.resize(count)
+			coating.fill(Vector2(mat.roughness,mat.metallic))
+			colors.append_array(color)
+			coatings.append_array(coating)
+			solids.append_from(mesh,0,Transform3D.IDENTITY)
+			continue
 		var instance := MeshInstance3D.new()
-		add_child(instance)
-		instance.mesh = batches[mat].commit()
+		group.add_child(instance)
+		instance.mesh = mesh
 		instance.material_override = _surface.get(mat,mat)
 		if mat.transparency or mat.emission_enabled or mat.resource_name.begins_with("ink_"):
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if colors.is_empty():
+		return
+	var arrays := solids.commit_to_arrays()
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV2] = coatings
+	var combined := ArrayMesh.new()
+	combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	if not _hardware:
+		_hardware = ShaderMaterial.new()
+		_hardware.shader = load("res://world/hardware.gdshader")
+		_hardware.set_shader_parameter("occlusion",load(FINISHES+"contact_volume.png"))
+		_hardware.set_shader_parameter("mottle",load(FINISHES+"paint.png"))
+	var joint := MeshInstance3D.new()
+	group.add_child(joint)
+	joint.mesh = combined
+	joint.material_override = _hardware
 
-func _collect(root: Node3D, batches: Dictionary) -> void:
+func _collect(root: Node3D, batches: Dictionary, world_to_group: Transform3D) -> void:
 	for child in root.get_children():
 		if child.has_meta("movable"):
 			continue
@@ -236,10 +277,10 @@ func _collect(root: Node3D, batches: Dictionary) -> void:
 			if not batches.has(m):
 				batches[m] = SurfaceTool.new()
 				batches[m].begin(Mesh.PRIMITIVE_TRIANGLES)
-			batches[m].append_from(child.mesh, 0, global_transform.affine_inverse() * child.global_transform)
+			batches[m].append_from(child.mesh,0,world_to_group * child.global_transform)
 			child.free()
 		elif child is Node3D:
-			_collect(child,batches)
+			_collect(child,batches,world_to_group)
 
 
 func _insert(parent: Node3D, p: Vector3, size: Vector2, index: int, angle := 0.) -> MeshInstance3D:

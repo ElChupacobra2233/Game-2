@@ -61,6 +61,8 @@ func _ready() -> void:
 	_basin()
 	_seat()
 	_trail()
+	for unit in [_drawer,_chair,_footprints,_sealed]:
+		_batch_unit(unit)
 	_batch_static()
 	replacement.name = "Relief"
 	add_child(replacement)
