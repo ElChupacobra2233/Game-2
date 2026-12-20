@@ -1,17 +1,17 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
-uniform float progress;
+uniform vec2 radii = vec2(.02434,.01534);
 uniform bool moving = false;
 
 void fragment() {
 	// Smoked lid over a narrow window in the cassette housing. The visible
 	// edges advance together with the physical six-tooth winding hubs.
 	vec2 point = (UV-.5)*vec2(.072,.028);
-	float width = min(length(point-vec2(-.048,.0))+.009*progress,
-		length(point-vec2(.048,.0))+.009*(1.-progress));
-	float oxide = 1.-smoothstep(.02434,.02494,width);
-	float edge = 1.-smoothstep(.00018,.00046,abs(width-.02436));
-	float layers = .12*sin(21320.*width)*(1.-smoothstep(.00009,.00055,fwidth(width)));
+	float width = min(length(point-vec2(-.048,.0))-radii.x,
+		length(point-vec2(.048,.0))-radii.y);
+	float oxide = 1.-smoothstep(.0,.0006,width);
+	float edge = 1.-smoothstep(.00018,.00046,abs(width-.00002));
+	float layers = .12*sin(21320.*(width+.02434))*(1.-smoothstep(.00009,.00055,fwidth(width)));
 	vec3 tape = vec3(.178,.092,.051)*(1.+layers);
 	vec3 bed = vec3(.333,.263,.164)*(.73+.27*UV.y);
 	vec3 wood = mix(bed,tape,oxide) + vec3(.159,.112,.076)*edge;

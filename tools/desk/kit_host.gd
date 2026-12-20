@@ -25,7 +25,7 @@ func exercise_scene() -> void:
 	await capture("kit-rewind")
 	await load_manual()
 	await frames(12)
-	check(deck._rewind==.0 and deck._line==1 and deck._position>=1./7.,"Load cancels rewind and restores sentence")
+	check(deck._rewind==.0 and deck._line==1 and deck._position>=deck.mark(1),"Load cancels rewind and restores sentence")
 	check(game.dialogue.current.get("id","")=="handover_1","Matching restored caption")
 	check(game.dialogue.queue.size()==5,"No duplicate dialogue after restore")
 	if not await look_at_object("tape"): return
