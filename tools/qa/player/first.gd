@@ -1,6 +1,7 @@
 extends "play.gd"
 ## Unskipped first shift, beginning with an empty profile and the production
 ## controls. This measures scripted interactions, not a human solving time.
+var details := "--details" in OS.get_cmdline_user_args()
 var first_frame: int
 var spoken: Array[String] = []
 
@@ -140,6 +141,10 @@ func handover() -> bool:
 	else: await tap(KEY_T)
 	check(game.documents.reading and control("aim|orchard")==null,"No approach prompt during handover")
 	await dismiss()
+	if details:
+		if not await walk(.08,6.87): return false
+		if not await clock_card(false): return false
+		if not await walk(0,1.24): return false
 	if not await phone("6211"): return false
 	await dismiss()
 	await frames(20)
@@ -184,6 +189,25 @@ func rescue_bus() -> bool:
 	if not await speech(): return false
 	return check("bus_saved_2" in spoken,"Hear what the detour means to Medic 3")
 
+func compare_keys() -> bool:
+	if not await select_action("act|pair"): return false
+	var before: int = game.shift.state.choices.size()
+	if not check(game.modal=="pair" and game.console.screen_text.text.count("2174")==2,"The line test compares two calls to Bus 7"): return false
+	for row in ["set","repeat"]:
+		if not await select_action("act|"+row): return false
+		for _i in 420:
+			if game.director.pair.digits.length()==4: break
+			await frames(1)
+		if not check(game.director.pair.digits=="2174" and game.items.receiver=="","Hear all four "+row+" digits with the receiver down"): return false
+		await snapshot("line-check-"+row)
+		for _i in 240:
+			if not game.director.pair.playing: break
+			await frames(1)
+	check(game.profile.earned.has("IDLE_PAIR"),"Listen to both sets of keys")
+	check(game.shift.state.choices.size()==before,"Playback never orders another intervention")
+	if not await select_action("act|back_log"): return false
+	return check(game.modal=="crt","Return from the line test to the call log")
+
 func rescue_units() -> bool:
 	if not await report("medic"): return false
 	if not guide("00:12"): return false
@@ -221,7 +245,13 @@ func rescue_units() -> bool:
 	if not await select_action("act|relay_police"): return false
 	if not await speech(): return false
 	await dismiss()
+	if details:
+		await frames(650)
+		if not await walk(.08,6.87): return false
+		if not await clock_card(true): return false
+		if not await walk(0,1.24): return false
 	if not await terminal(): return false
+	if details and not await compare_keys(): return false
 	return check(game.shift.state.relay_eta>0,"Vega is on the way")
 
 func last_call() -> bool:

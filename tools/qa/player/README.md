@@ -27,9 +27,13 @@ The scripted route knows puzzle solutions, skips most speech and uses the termin
 ```sh
 godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --verbose
 godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --verbose --pad --size=1280x800
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --details
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --details --pad --size=1280x800
 ```
 
 `first.gd` starts with a fresh profile and keeps the physical telephone, radio and CRT. It lets the briefing, calls and survivor reports play in full. It checks that objectives wait for speech and handset return, files Ora’s occupancy count, compares both clocks, marks the crossing, verifies Cal’s readback and hears the altered call before dispatching aid. The script follows the archive clue through the final door decision. Verbose logs show fixed-frame seconds next to station time and individual cues. The route knows the answers and uses standby between incidents, so these times measure scripted interactions only.
+
+`--details` takes two detours down the hall. The dispatcher checks the single punch, comes back after the clock stamps the card again, compares the two copies in large print and plays the two sets of four digits on the terminal. Playback must leave the receiver down and the town’s dispatch decisions unchanged.
 
 `play.gd` also attempts the wrong room count and crossing, corrects each and saves during the driver’s readback. It interrupts automatic standby, replays a field report and restores standby from the middle of that report.
 

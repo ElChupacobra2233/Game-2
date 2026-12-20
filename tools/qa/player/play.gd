@@ -482,6 +482,38 @@ func inspect_map() -> void:
 	await dismiss()
 	check(game.modal=="","Map closed")
 
+func clock_card(late: bool) -> bool:
+	var id := "timecard_late" if late else "timecard"
+	await glance(Vector3(.82,1.438,6.98)-game.player.camera.global_position)
+	if not check(game.player.target=="timecard","Reach the hall recorder"): return false
+	await frames(20)
+	await use()
+	await frames(19)
+	if not check(game.documents.active==id,"Examine "+id): return false
+	var paper: Rect2 = game.documents.sheet.get_global_rect()
+	check(absf(paper.size.x/paper.size.y-2./3.)<.006,"Preserve the portrait card proportions")
+	await capture(id)
+	if pad: await press(JOY_BUTTON_RIGHT_SHOULDER)
+	else: await click(paper.get_center(),MOUSE_BUTTON_WHEEL_UP)
+	check(game.documents.zoom_factor>1 and game.documents.sheet.get_global_rect().has_point(paper.get_center()),"Zoom toward the card in the rack")
+	if pad: await press(JOY_BUTTON_Y)
+	else: await tap(KEY_T)
+	if not check(game.documents.reading,"Read the time punch in plain text"): return false
+	var words: String = game.documents.reader.get_child(0).get_child(0).text
+	check("11:47 PM" in words and ("11:56 PM" in words)==late,"Show the second IN impression only on the later card")
+	await capture(id+"-text")
+	if late:
+		if not check(game.profile.earned.has("PAYROLL"),"Notice that the card changed after the arrival"): return false
+		for target in ["timecard","timecard_late"]:
+			if not await select_action("card_copy|"+target): return false
+			if not check(game.documents.reading and game.documents.active==target,"Compare both impressions in text mode"): return false
+			words = game.documents.reader.get_child(0).get_child(0).text
+			check(("11:56 PM" in words)==(target==id),"Only the second card has the second ink impression")
+	else:
+		check(control("card_copy|timecard_late")==null,"No preview of a later stamp")
+	await dismiss()
+	return check(game.modal=="","Return the timecard")
+
 func tour() -> void:
 	print("Walk between physical stations")
 	await walk(2.07,1.29)
