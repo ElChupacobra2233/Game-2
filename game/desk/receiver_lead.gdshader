@@ -1,0 +1,50 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+uniform vec3 plug = vec3(.25,1.21,1.13);
+uniform vec3 jack = vec3(.63,.79,.29);
+uniform float outward = 1.;
+uniform vec3 tint : source_color;
+
+vec3 centerline(float t, vec3 wind_u, vec3 wind_v, float slack) {
+	// Guide the first coils out past the base before they head to the handset.
+	vec3 corner = jack + vec3(outward*.068,-.016,.142);
+	float u = clamp((t-.23)/.77,0.,1.);
+	vec3 p = mix(jack, corner, clamp(t/.23,0.,1.));
+	p += (plug - corner) * u;
+	p.x += outward * .020 * sin(PI*clamp(t/.26,0.,1.));
+	p.z += .081 * sin(PI*clamp(u*1.54,0.,1.));
+	p.y -= (.16 + .127*slack) * sin(PI*u);
+	// A close pickup can carry the earpiece back across the keypad. Keep the
+	// lower loop on the near side of the case until it clears the cradle.
+	float case_edge = 1.-smoothstep(.125,.179,abs(p.x-.484*outward));
+	float below_hook = 1.-smoothstep(.884,.978,p.y);
+	p.z += max(0.,.462-p.z)*case_edge*below_hook*smoothstep(.18,.31,t)*(1.-smoothstep(.86,1.,t));
+	float support = (1. - smoothstep(.517,.61,abs(p.z))) * (1. - smoothstep(1.31,1.42,abs(p.x)));
+	p.y += max(0., .775 - p.y)*support*(1.-smoothstep(.87,1.,t));
+	// A stretched spring loses coil radius as its pitch increases.
+	float theta = TAU*22.*t;
+	float radius = (.003 + .005*slack) * smoothstep(0.,.067,t) * (1.-smoothstep(.906,1.,t));
+	return p + radius * (wind_u*cos(theta) + wind_v*sin(theta));
+}
+
+void vertex() {
+	vec3 delta = plug-jack;
+	float slack = 1.-smoothstep(.38,1.93,length(delta));
+	vec3 direction = normalize(delta+vec3(.00001,0.,0.));
+	vec3 u = abs(direction.y) > .999 ? vec3(1.,0.,0.) : normalize(vec3(direction.z,0.,-direction.x));
+	vec3 v = normalize(cross(direction,u));
+	float t = UV.x;
+	vec3 p = centerline(t,u,v,slack);
+	vec3 tangent = normalize(centerline(t+.0009,u,v,slack)-centerline(t-.0009,u,v,slack));
+	vec3 radial = u*cos(TAU*22.*t) + v*sin(TAU*22.*t);
+	vec3 around = normalize(cross(tangent,radial));
+	vec3 normal = cross(around,tangent);
+	NORMAL = normal*cos(UV.y) + around*sin(UV.y);
+	VERTEX = p + NORMAL*.00265;
+}
+
+void fragment() {
+	ALBEDO = tint;
+	ROUGHNESS = .51;
+}

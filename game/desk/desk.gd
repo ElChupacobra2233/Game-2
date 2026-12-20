@@ -8,6 +8,9 @@ const LATE_PHOTO := preload("res://art/photo_late.png")
 const WALNUT := preload("res://desk/walnut.jpg")
 const WEAR := preload("res://desk/bakelite.png")
 const Display := preload("res://desk/terminal.gd")
+const ReceiverLead := preload("res://desk/receiver_lead.gd")
+const RADIO_FACE := Vector3(-.186895,0.,.98238)
+const TAPE_AXIS := Vector3(.03503,.96160,.27219)
 
 const LEDs := {
 	"RedRing": Color("ff7424"), "BeigeRing": Color("ffc140"),
@@ -34,13 +37,16 @@ var _next_angle := .0
 var _dial_angle := 0.
 var _bell_time := 0.
 var _reduce_flashes := false
-const FACE_NORMAL := Vector3(-.186895,0.,.98238)
+var _afterimage := false
+var _reel_clock := 0.0
 var _seek := 0.
 var _chatter := .0
 var _fan: MeshInstance3D
 var _blades: MeshInstance3D
 var _phones := {}
 var _power := true
+var _lamp := false
+var _missing := false
 var _spinning := true
 var _running := 1.0
 var _open := false
@@ -165,25 +171,38 @@ func _phone(kind: String, side: float) -> void:
 	var body: MeshInstance3D = _model.get_node(kind+"Body")
 	var handset: MeshInstance3D = body.get_node(kind+"Set")
 	var fixed_cord: MeshInstance3D = _model.get_node(kind+"Cord")
-	var lead := MeshInstance3D.new()
-	lead.mesh = ImmediateMesh.new()
-	lead.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	lead.visible = false
-	lead.material_override = StandardMaterial3D.new()
-	lead.material_override.albedo_color = Color("761810" if side > 0 else "a58e73")
-	add_child(lead)
 	var cable_yaw := Basis(Vector3.UP,-side*.244)
+	var jack := body.position + cable_yaw * Vector3(side*.106,.031,.049)
+	var lead := ReceiverLead.new(jack,side)
+	add_child(lead)
+	# A small pool of spill from the message lamp, masked by the cradle.
+	var glow := OmniLight3D.new()
+	body.add_child(glow)
+	glow.position = cable_yaw * Vector3(.079,.119,.004)
+	glow.omni_range = .162
+	glow.omni_attenuation = 1.03
+	glow.light_specular = .18
+	glow.light_color = Color("ff5f23" if side > 0. else "ffad38")
+	glow.visible = false
 	_phones[kind.to_lower()] = {
 		"body":body, "handset":handset, "side":side, "cord":fixed_cord,
 		"lead":lead, "rest":handset.transform, "home":body.position,
-		"jack":body.position + cable_yaw * Vector3(side*.106,.031,.049),
 		"plug":cable_yaw * Vector3(side*.135,-.027,0),
-		"lift":0.0, "led":_mats[kind+"Ring"]
+		"lift":0.0, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
 	}
 
 func sync(state: Dictionary) -> void:
-	_mats.Photo.albedo_texture = LATE_PHOTO if int(state.get("horror",0)) >= 2 else PHOTO
-	_power = state.get("power",true)
+	var missing := int(state.get("horror",0)) >= 2
+	if _missing != missing:
+		_missing = missing
+		_mats.Photo.albedo_texture = LATE_PHOTO if missing else PHOTO
+	_afterimage = state.get("afterimage",false)
+	var mains: bool = state.get("power",true)
+	var lamp: bool = mains and state.get("lamp",true)
+	if not _initialized or mains != _power or lamp != _lamp:
+		_power = mains
+		_lamp = lamp
+		_set_power()
 	_spinning = _power and state.get("fan",true)
 	_open = state.get("drawer",false)
 	_hand = state.get("receiver","")
@@ -192,20 +211,12 @@ func sync(state: Dictionary) -> void:
 	if _ring != ring:
 		_ring = ring
 		_bell_time = 0.
-	var light_on: bool = _power and state.get("lamp",true)
-	_task.light_energy = .41 if light_on else 0.
-	_spill.light_energy = .045 if _power else .022
-	_mats.Bulb.emission_energy_multiplier = 1.9 if light_on else 0.
-	_mats.Reflector.emission_energy_multiplier = .46 if light_on else 0.
-	_mats.RadioLed.emission_energy_multiplier = .54 if _power else .28
-	_mats.SystemLed.emission_energy_multiplier = .61 if _power else .3
-	_mats.Meter.emission_energy_multiplier = .46 if _power else .26
-	_display.set_shader_parameter("brightness",1.0 if _power else .62)
-	_tuner.set_shader_parameter("brightness",1.0 if _power else .5)
 	_display.write(str(state.get("screen","BELLWETHER     23:47:00\nNIGHT DISPATCH\n--------------------------\nTOWER ON  /  RIVER 2.1 m\n\nQUARRY CLOSED / BANK LOST\n\nFIRE TWO 154.3    SO 155.7\nMEDIC 3            EXT3103")))
-	_tape_playing = state.get("tape_playing",false)
+	var playing: bool = state.get("tape_playing",false)
+	if not _initialized or playing != _tape_playing:
+		_tape_playing = playing
+		_mats.TapeLed.emission_energy_multiplier = .79 if playing else 0.
 	_radio_playing = state.get("radio_playing",false)
-	_mats.TapeLed.emission_energy_multiplier = .79 if _tape_playing else .0
 	var freq := str(state.get("frequency","155.7"))
 	if freq != _frequency:
 		_frequency = freq
@@ -214,21 +225,39 @@ func sync(state: Dictionary) -> void:
 		_seek = .4 if _initialized else 0.
 		if not _initialized:
 			_dial_angle = _next_angle
-			_dial.basis = Basis(FACE_NORMAL,_dial_angle)
+			_dial.basis = Basis(RADIO_FACE,_dial_angle)
 	if not _initialized:
 		_running = 1. if _spinning else 0.
 		_drawer.position.z = .273 if _open else -.01
+		_drawer_handle.position.z = .5 + _drawer.position.z
 		_initialized = true
+
+func _set_power() -> void:
+	_task.light_energy = .41 if _lamp else 0.
+	_spill.light_energy = .045 if _power else .022
+	_mats.Bulb.emission_energy_multiplier = 1.9 if _lamp else 0.
+	_mats.Reflector.emission_energy_multiplier = .46 if _lamp else 0.
+	_mats.RadioLed.emission_energy_multiplier = .54 if _power else .28
+	_mats.SystemLed.emission_energy_multiplier = .61 if _power else .3
+	_mats.Meter.emission_energy_multiplier = .46 if _power else .26
+	_display.set_shader_parameter("brightness",1.0 if _power else .62)
+	_tuner.set_shader_parameter("brightness",1.0 if _power else .5)
 
 func _process(delta: float) -> void:
 	_elapsed += delta
 	_running = move_toward(_running,1. if _spinning else 0.,delta*.83)
 	_swing += _running*delta*.604
-	_fan.rotation.y = -.31 + .585*sin(_swing)
-	_blades.rotation.z -= _running*delta*12.47
-	_drawer.position.z = move_toward(_drawer.position.z,.273 if _open else -.01,delta*.81)
-	_drawer_handle.position.z = .5 + _drawer.position.z
-	_mats.DiskLed.emission_energy_multiplier = .69 if _power and fmod(_elapsed,2.79) < .173 else 0.
+	if _running > 0.:
+		_fan.rotation.y = -.31 + .585*sin(_swing)
+		_blades.rotation.z -= _running*delta*12.47
+	var destination := .273 if _open else -.01
+	if not is_equal_approx(_drawer.position.z,destination):
+		_drawer.position.z = move_toward(_drawer.position.z,destination,delta*.81)
+		_drawer_handle.position.z = .5 + _drawer.position.z
+	var blink := _power and not _reduce_flashes and fmod(_elapsed,2.79)<.173
+	var disk: StandardMaterial3D = _mats.DiskLed
+	if (disk.emission_energy_multiplier > 0.) != blink:
+		disk.emission_energy_multiplier = .69 if blink else 0.
 	_update_instruments(delta)
 	for key in _phones:
 		_animate_phone(_phones[key], key == _hand, key == _ring, delta)
@@ -239,12 +268,13 @@ func _update_instruments(delta: float) -> void:
 	if _radio_playing or _seek > 0.:
 		signal_level = 1.03 + .39*sin(_elapsed*11.4) + .127*sin(_elapsed*43.)
 	_chatter = lerpf(_chatter,signal_level,1.-exp(-15.*delta))
-	_vu.basis = Basis(FACE_NORMAL,.92-_chatter)
+	_vu.basis = Basis(RADIO_FACE,.92-_chatter)
 	_dial_angle = move_toward(_dial_angle,_next_angle,delta*6.7)
-	_dial.basis = Basis(FACE_NORMAL,_dial_angle)
+	_dial.basis = Basis(RADIO_FACE,_dial_angle)
 	if _tape_playing:
+		_reel_clock += delta*3.1
 		for spindle in _reels:
-			spindle.basis = Basis(Vector3.UP.rotated(Vector3.RIGHT,.278).rotated(Vector3.UP,.128),_elapsed*3.1)
+			spindle.basis = Basis(TAPE_AXIS.normalized(),_reel_clock)
 
 func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) -> void:
 	var buzz := false
@@ -254,9 +284,33 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 			_bell_time = 0.
 		buzz = _bell_time < (1.25 if red else 1.32)
 		_bell_time += delta
-	p.led.emission_energy_multiplier = .63 if _reduce_flashes and ringing else (1.5 if buzz else 0.)
-	p.body.position = p.home + Vector3(.00125*sin(_elapsed*95.),0,0) if buzz else p.home
+	var echo: bool = _afterimage and p.side < 0.
+	var ember := 0.
+	if ringing:
+		ember = .76 if _reduce_flashes else (1.5 if buzz else 0.)
+	elif echo and not picked:
+		ember = .42 if _reduce_flashes else .44 + .31*sin(_elapsed*1.46)
+	if not is_equal_approx(p.led.emission_energy_multiplier,ember):
+		p.led.emission_energy_multiplier = ember
+		p.glow.visible = ember > 0.
+		p.glow.light_energy = ember*.027
+	if buzz or p.body.position != p.home:
+		p.body.position = p.home + Vector3(.00125*sin(_elapsed*95.),0,0) if buzz else p.home
+	# Once the second desk has been seen, the earpiece rests on one cradle horn.
+	# Pivot around the fixed cord jack so the cable stays attached. Manual pickup
+	# still follows the usual path, and the handset settles back after replacement.
+	if not echo or p.lift >= 1.:
+		p.skew = 0.
+	elif not picked and p.lift <= 0.:
+		p.skew = minf(1.,p.skew+delta*.34)
+	var rest: Transform3D = p.rest
+	if p.skew > 0.:
+		var ease := smoothstep(0.,1.,p.skew)
+		rest.basis = Basis(Vector3.UP,-.296*ease) * Basis(Vector3.BACK,.147*ease)
+		rest.origin += p.plug - rest.basis*p.plug
 	if not picked and p.lift <= 0.:
+		if p.handset.transform != rest:
+			p.handset.transform = rest
 		return
 	p.lift = move_toward(p.lift, 1. if picked else 0., delta*2.47)
 	var camera := get_viewport().get_camera_3d()
@@ -265,44 +319,15 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 	p.cord.visible = not up
 	p.lead.visible = up
 	if not up:
-		handset.transform = p.rest
+		handset.transform = rest
 		return
 	var near_right := camera.project_position(get_viewport().get_visible_rect().size*Vector2(.90,.745),.362)
 	var basis := camera.global_basis * Basis(Vector3.BACK,-1.14) * Basis(Vector3.RIGHT,.4)
 	if p.side < 0.:
 		basis *= Basis(Vector3.UP,PI)
 	var t := smoothstep(0.,1.,p.lift)
-	var move: Transform3D = p.body.global_transform * p.rest
+	var move: Transform3D = p.body.global_transform * rest
 	move = move.interpolate_with(Transform3D(basis,near_right),t)
 	move.origin.y += .224*sin(PI*t)
 	handset.global_transform = move
-	_stretched_cord(p.lead.mesh,p.jack,to_local(handset.to_global(p.plug)))
-
-func _stretched_cord(mesh: ImmediateMesh, a: Vector3, b: Vector3) -> void:
-	# A sagging return lead remains physically attached to both plugs during calls.
-	mesh.clear_surfaces()
-	var mid := a.lerp(b,.5)
-	mid.y -= minf(.47,a.distance_to(b)*.27)
-	var previous := a
-	var last_axis := Vector3.RIGHT
-	var previous_ring := PackedVector3Array()
-	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for j in 13:
-		var t := float(j)/12.
-		var point := a.lerp(mid,t).lerp(mid.lerp(b,t),t)
-		var tangent := (mid-a).lerp(b-mid,t).normalized()
-		var axis := last_axis.slide(tangent).normalized()
-		var ring := PackedVector3Array()
-		for i in 6:
-			ring.append(axis.rotated(tangent,TAU*i/6.)*.0033)
-		if not previous_ring.is_empty():
-			for i in 6:
-				var k := (i+1)%6
-				for v in [i,k,i+6,k,k+6,i+6]:
-					var normal: Vector3 = (ring[v%6] if v>=6 else previous_ring[v]).normalized()
-					mesh.surface_set_normal(normal)
-					mesh.surface_add_vertex((point if v>=6 else previous)+normal*.0033)
-		last_axis = axis
-		previous_ring = ring
-		previous = point
-	mesh.surface_end()
+	p.lead.stretch(to_local(handset.to_global(p.plug)))

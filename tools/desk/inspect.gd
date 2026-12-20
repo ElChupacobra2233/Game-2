@@ -59,7 +59,15 @@ func _run() -> void:
 	desk.sync({"receiver":"","drawer":true,"power":false,"ringing":"beige"})
 	for j in 6:
 		desk._process(.09)
+	overhead.light_energy = 0.
+	rear.light_energy = 0.
 	await capture("dark",Vector3(.49,1.207,1.19),Vector3(.367,.846,.26),53.)
+	overhead.light_energy = 2.
+	rear.light_energy = .87
+	desk.sync({"horror":5,"afterimage":true})
+	for j in 31:
+		desk._process(.1)
+	await capture("echo",Vector3(-.29,1.20,.674),Vector3(-.485,.877,.245),37.)
 	quit()
 
 func capture(id: String, origin: Vector3, at: Vector3, fov: float) -> void:

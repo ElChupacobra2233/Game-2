@@ -1,0 +1,127 @@
+extends SceneTree
+## Run from repository root after import:
+## godot --headless --path game --script ../tools/desk/test.gd
+
+var desk
+var camera: Camera3D
+var errors := 0
+var checks := 0
+
+func _init() -> void:
+	call_deferred("run")
+
+func verify(result: bool, description: String) -> void:
+	checks += 1
+	if not result:
+		errors += 1
+		push_error(description)
+
+func ray(origin: Vector3, target: Vector3) -> String:
+	var query := PhysicsRayQueryParameters3D.create(origin,target+(target-origin).normalized()*.25)
+	var hit := root.world_3d.direct_space_state.intersect_ray(query)
+	return "" if hit.is_empty() else str(hit.collider.get_meta("action",""))
+
+func run() -> void:
+	desk = preload("res://desk/desk.gd").new()
+	root.add_child(desk)
+	desk.set_process(false)
+	camera = Camera3D.new()
+	root.add_child(camera)
+	camera.current = true
+	camera.position = Vector3(0,1.51,1.24)
+	camera.fov = 63.
+	camera.look_at(Vector3(0,.984,0))
+	await physics_frame
+	await physics_frame
+	var origin := camera.position
+	var spots := {
+		"crt": Vector3(0,1.08,0), "red": Vector3(.484,.824,.326),
+		"beige": Vector3(-.484,.824,.326), "tape":Vector3(-.50,.93,-.152),
+		"radio":Vector3(.697,.936,-.061), "lamp":Vector3(-.93,1.216,-.14),
+		"fan":Vector3(1.098,1.074,-.077), "photo":Vector3(-.816,.866,-.119),
+		"directory":Vector3(-.806,.799,.233), "notes": Vector3(.831,.768,.266)
+	}
+	for key in spots:
+		var id := ray(origin,spots[key])
+		verify(id==key, "Spawn ray to "+key+" hit "+id)
+	for x in [-.24,0.,.24]:
+		var eye := origin + Vector3(x,0,0)
+		var tape := ray(eye,Vector3(-.50,.939,-.174))
+		verify(tape=="tape", "Handover tape access from "+str(eye)+" hit "+tape)
+	var handle := Vector3(.986,.594,.52)
+	var drawer_eye := Vector3(.986,1.38,1.365)
+	verify(ray(drawer_eye,handle)=="drawer","Right drawer closed grip")
+	desk.sync({"fan":true,"drawer":false, "frequency":"162.4"})
+	var first_dial: Basis = desk._dial.basis
+	var wheel: Basis = desk._reels[1].basis
+	var fan: Basis = desk._fan.basis
+	var paper: Texture2D = desk._mats.Photo.albedo_texture
+	desk.sync({"drawer":true,"frequency":"155.7","radio_playing":true,"tape_playing":true, "horror":2})
+	for i in 12:
+		desk._process(1./24.)
+	await physics_frame
+	verify(desk._mats.Photo.albedo_texture!=paper,"Photo changes")
+	verify(desk._dial.basis != first_dial and desk._tuner._last=="155.7","Radio tuning")
+	verify(desk._chatter>.45,"Radio signal moves VU needle")
+	verify(desk._reels[1].basis != wheel and desk._mats.TapeLed.emission_energy_multiplier>0,"Voice recording spindle")
+	verify(desk._fan.basis!=fan,"Fan oscillation")
+	verify(ray(drawer_eye,handle+Vector3(0,0,.283))=="drawer","Right drawer open grip")
+	desk.sync({"power":false, "screen":"23:47   BATTERY", "radio_playing":false, "frequency":"150.9"})
+	for i in 90:
+		desk._process(1./60.)
+	verify(desk._mats.Photo.albedo_texture==paper,"Photo restored across earlier save")
+	verify(desk._running==0. and desk._task.light_energy==0., "Power cuts fan and lamp")
+	verify(desk._display._last=="23:47   BATTERY" and desk._tuner._last=="150.9","Battery-backed displays update")
+	for screen in [desk._display,desk._tuner]:
+		var gain: float = screen.get_shader_parameter("brightness")
+		verify(gain>0. and gain<1.,"Battery-backed display brightness")
+	verify(desk._chatter<.4,"Radio quiet")
+	for id in ["red","beige"]:
+		var phone: Dictionary = desk._phones[id]
+		var rest: Transform3D = phone.handset.global_transform
+		desk.sync({"ringing":id})
+		desk._process(.016)
+		verify(phone.led.emission_energy_multiplier>0.,id+" ring starts on time")
+		desk._process(1.58)
+		desk._process(.016)
+		verify(phone.led.emission_energy_multiplier==0.,id+" rests between rings")
+		desk._process(4.42 if id=="beige" else 4.07)
+		desk._process(.016)
+		verify(phone.led.emission_energy_multiplier>0.,id+" next ring")
+		desk.sync({"receiver":id})
+		for i in 25:
+			desk._process(1./60.)
+		verify(phone.lift==1. and phone.lead.visible and not phone.cord.visible,id+" transferred to ear")
+		var coords := camera.unproject_position(phone.handset.global_position) / root.get_visible_rect().size
+		verify(coords.distance_to(Vector2(.90,.745)) < .005,id+" stays near right cheek")
+		camera.rotate_y(-.47)
+		desk._process(.016)
+		var moved := camera.unproject_position(phone.handset.global_position) / root.get_visible_rect().size
+		verify(coords.distance_to(moved)<.005,id+" follows head rotation")
+		verify(phone.handset.global_basis.is_conformal(),id+" kept shape")
+		camera.rotate_y(.47)
+		desk.sync({"receiver":""})
+		for i in 25:
+			desk._process(1./60.)
+		verify(phone.lift==0. and not phone.lead.visible and phone.cord.visible,id+" returned cord")
+		verify(rest.is_equal_approx(phone.handset.global_transform),id+" exact rest pose")
+	var beige: Dictionary = desk._phones.beige
+	var red: Dictionary = desk._phones.red
+	desk.sync({"afterimage":true})
+	for i in 190:
+		desk._process(1./60.)
+	verify(beige.skew==1. and red.skew==0.,"Only the beige receiver shifts after the peephole")
+	verify(ray(origin,beige.handset.global_position)=="beige","Askew handset can still be aimed at")
+	verify(beige.glow.visible and beige.led.emission_energy_multiplier>0.,"Echo lamp breathes")
+	var rest_plug: Vector3 = beige.rest * beige.plug
+	verify(rest_plug.is_equal_approx(beige.handset.transform*beige.plug),"Shifted receiver keeps the cord connected")
+	desk.sync({"afterimage":true,"receiver":"beige"})
+	for i in 25:
+		desk._process(1./60.)
+	verify(beige.lift==1. and not beige.glow.visible,"Echo receiver remains playable")
+	desk.sync({"afterimage":false})
+	for i in 25:
+		desk._process(1./60.)
+	verify(beige.rest.is_equal_approx(beige.handset.transform),"Earlier save resets echo")
+	print("Desk checks: %d, failures: %d" % [checks,errors])
+	quit(1 if errors else 0)
