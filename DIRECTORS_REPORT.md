@@ -17,3 +17,28 @@ The opening already has two different clocks, a physical survey, a red handset t
 | Recorded evidence | Opening playback counts copies while the clock compares the active take with the first. Selecting a single tape can award Second pressing. | One version rule. Require completed evidence from distinct versions of one incident, including captions. |
 
 The reference machine has four CPU equivalents, a 32 GiB memory limit and no exposed hardware GPU. Private X11 software rendering can show composition, clipping and work submitted. It cannot establish PC or handheld frame rates. The next performance decision needs matched views before and after any change. Automated routes know the solution. Blind play, performance direction and physical input comfort remain separate review items.
+
+## Recovery and evidence
+
+The missing paths were the two lines of Ira's high-ground reply. Their generated takes, sidecars and production records are back. The audio preflight reads the authored lines and mix recipes before the editor can silently recreate missing imports. Its Python fault fixtures ran five tests successfully. Full dialog, package and runtime results belong below once they run.
+
+On the original shift a lost auto could expose “New shift” with a perfectly good night still in another slot. The title now checks recoverable progress in the requested edition. Continue prefers an intact primary auto and otherwise the furthest usable candidate. A confirmed restart stages and reads back both fresh saves, then protects the outgoing night with a rollback journal until the two installed files have been verified. Cancel is the first choice. A failed write keeps the player at the menu with an explicit notice.
+
+At a transfer the correct unit of recovery is the incoming briefing, including the extra sentence when Tess is missing. The checkpoint reconstructs it without collecting earlier dispatches, turning the clock back or issuing another order. Copies of a mid-sentence save keep their own queue.
+
+| Focused regression | Before | Development result so far |
+| --- | --- | --- |
+| Chapter transfers | 36 failures in 149 checks | First repair passed 149. Expanded host run passed 173. |
+| Save recovery | A valid manual or retry alone could be overwritten | 230 host checks passed. The independent file-state simulation passed 1,536 interruption points, including interruptions of recovery itself. This is simulated file loss, not a physical power cut. |
+| Timecard, both impressions | Late card failed controller pan and last transcript line | All 61 host checks passed with simulated stick input, including maximum magnification and 36 px document text. |
+| Second pressing | Opening a single recording could count | 20 profile checks passed. Completing two different takes of the same incident now matters. A caption skip counts as finishing that line. A hang-up does not. |
+
+The first recording remains the reference even after a second change restores it. Old save data and previously earned profile awards are retained. The release gate is still open pending the integrated runs and both archive checks.
+
+## First contact
+
+A blind route needs a chance to notice something and decide what it means. The map can now support Cal's own readback. The crossing bell, two-note alarm and packing sheds leave separate evidence. Nobody has to walk to the wall, hear a stereo cue or follow the guided route. A player who already knows the crossing can call directly. The revised bus tape carries a vehicle horn before the unit identifies itself, and an operator can call back about the children. This is the place to observe whether a new player recognizes their own detour.
+
+The new movement probe measured a worst sampled reversal of 6.0 mm and 0.23 degrees, down from a discontinuity of 1,012.9 mm and 69.31 degrees. The crouch bob step fell from 3.54 to 0.70 mm. Automated sampling passed 43 motion checks and 97 seat checks. No near-plane intrusion was detected in 832 seated samples. Those measurements establish continuity, not comfort.
+
+The first pacing intervention keeps the red lamp and caption live. A fully covered call still rings normally three times, then once per 28 seconds. A new call, dropped protection or restore resets it. The CRT uses a spare line for the ordinary wait command. No hazardous skip is advertised there. The simulation and mixer ran 180 assertions across both rule sets with no failures. This does not measure human annoyance or prove that the player understood the opportunity to wait.
