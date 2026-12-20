@@ -3,6 +3,7 @@ extends "res://world/fixtures.gd"
 ## Cursor motion and a lifted plug are local to this instrument.
 
 signal action_requested(id: String)
+signal feedback_requested(id: String)
 signal close_requested
 
 const ORIGINS := ["DAM","SPUR","GRANGE","EAST","DESK","OLD"]
@@ -331,17 +332,20 @@ func _activate(cell: Vector2i) -> void:
 		_travel = .173
 	match cell.x:
 		TEST:
+			feedback_requested.emit("patch_test")
 			action_requested.emit("test:"+str(i+1))
 			_tell("MONITORING   /   "+ORIGINS[i])
 		CUT:
 			_selected = -1
 			_refresh()
 			if _patch[i] != 0:
+				feedback_requested.emit("patch_out")
 				action_requested.emit("unplug:"+str(i+1))
 				_tell("LINE RELEASED   /   "+ORIGINS[i])
 			else:
 				_tell(ORIGINS[i]+"   /   ALREADY OPEN")
 		FROM:
+			feedback_requested.emit("patch_lift")
 			_selected = i
 			_index = Vector2i(TO, _patch[i]-1 if _patch[i]>0 else i)
 			_status_time = 0.
@@ -353,6 +357,7 @@ func _activate(cell: Vector2i) -> void:
 			var line := _selected
 			_selected = -1
 			_refresh()
+			feedback_requested.emit("patch_in")
 			action_requested.emit("patch:%d:%d"%[line+1,i+1])
 			_tell("CONNECTED   /   %s  >  %s"%[ORIGINS[line],RETURNS[i]])
 		BACK:

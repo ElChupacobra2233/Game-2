@@ -6,6 +6,7 @@ var room
 var player
 var board
 var actions: Array[String] = []
+var cues: Array[String] = []
 var state := {"campaign":true,"patch":[0,0,0,0,0,0],"chapter":2}
 var failures := 0
 var closed := false
@@ -66,6 +67,7 @@ func _run() -> void:
 	root.add_child(room)
 	root.add_child(player)
 	room.action_requested.connect(_event)
+	room.feedback_requested.connect(func(id:String): cues.append(id))
 	room.close_requested.connect(func():closed=true)
 	await physics_frame
 	await physics_frame
@@ -101,6 +103,7 @@ func _run() -> void:
 	check(board._preview.visible and not board._cables[0].visible,"Selected lead still connected visually.")
 	_key(KEY_BACKSPACE)
 	check(actions[-1]=="unplug:1" and not board._cables[0].visible,"CUT did not release the wire.")
+	check(cues==["patch_test","patch_lift","patch_in","patch_lift","patch_out"],"Unexpected spatial sound sequence.")
 	_key(KEY_A)
 	_key(KEY_W)
 	_joy(JOY_BUTTON_DPAD_DOWN)

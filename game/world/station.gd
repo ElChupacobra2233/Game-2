@@ -2,6 +2,7 @@ extends "res://world/fixtures.gd"
 ## Bellwether Station 2, November 1997. Origin under the dispatch console.
 
 signal action_requested(id: String)
+signal feedback_requested(id: String)
 signal close_requested
 
 const LINE_ROOM := preload("res://world/line_room.gd")
@@ -773,6 +774,7 @@ func _sync_wing(state: Dictionary) -> void:
 			service._bevels = _bevels
 			add_child(service)
 			service.panel.action_requested.connect(action_requested.emit)
+			service.panel.feedback_requested.connect(feedback_requested.emit)
 			service.panel.close_requested.connect(close_requested.emit)
 		if is_instance_valid(service):
 			service.enable(enabled)
