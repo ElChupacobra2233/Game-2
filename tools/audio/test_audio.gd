@@ -105,11 +105,16 @@ func run() -> void:
 			dialogue.enqueue(id, line.speaker, line.text)
 			dialogue.tick(1.0)
 			var duration: float = dialogue.remaining
-			check(duration > 0.1 and mixer._speech.playing, "Silent take " + id)
-			if mixer._speech.stream == null:
-				quit(1)
-				return
-			check(absf(mixer._speech.stream.get_length() - duration) < .0001, "Bad duration " + id)
+			var recording := mixer._speech.stream as AudioStreamOggVorbis
+			if recording == null:
+				check(false, "Could not load Vorbis recording " + id)
+				dialogue.clear()
+				continue
+			check(recording.resource_path == Mixer.take_path(id), "Wrong recording " + id)
+			check(mixer._speech.playing and not recording.loop, "Silent or looping take " + id)
+			check(absf(recording.get_length() - duration) < .0001, "Bad duration " + id)
+			var reading_time := maxf(1.72, line.text.length() / 18.0)
+			check(duration + .001 >= reading_time, "Fast caption " + id)
 			check(captions[-1] == [line.speaker, line.text, 24], "Mismatched caption " + id)
 			dialogue.tick(duration - .01)
 			check(dialogue.busy() and mixer._speech.playing, "Premature stop " + id)

@@ -17,10 +17,56 @@ from dsp import SR
 from mix import MANIFEST, LONG_MANIFEST, CODA_MANIFEST, digest, dry_take, route
 
 
+# Explain alternate recordings in story terms on the private performer sheets.
+REVISIONS = {
+    "c2_camp_south": "The dispatcher sent the water south through Fir Bend.",
+    "c4_gravel_brother": "Sol stayed by the phone to talk to his sister.",
+    "c5_self_opened": "The dispatcher let you into the office.",
+    "c6_warning_old": "The dispatcher gave the old exchange control of the tower.",
+    "c6_last_stay": "The dispatcher will stay behind to keep the calls on tape.",
+    "c6_last_shared": "The names survived and the old exchange carried the warning.",
+}
+
+ENDINGS = {
+    "long_book": "Six men from Fir Bend have signed the inquest page.",
+    "staffed": "Kit calls your family and hears you answer.",
+    "chorus": "For the first time, you can call someone who used to live here.",
+    "county_line": "The buses have left. A carbon copy of the book survives.",
+    "relief": "You have taken over the dispatcher's seat.",
+    "low_count": "The county report leaves people out.",
+    "lost_station": "A driver on a road lost in 1965 needs directions to dispatch.",
+}
+
+# The two sides can be played independently in the game. On the recording
+# sheet, keep each caller beside the supervisor's reply.
+CASSETTE = tuple(f"c3_dub_{side}{n}" for n in (1, 2, 3) for side in ("line", "desk"))
+
+
 def context():
     """Translate choices into useful context for an actor reading alternate lines."""
     cases = json.loads((CAMPAIGN.parent / "cases.json").read_text())
-    scenes = {}
+    scenes = {
+        "c2_before_4820": ("Before the handover", "The dispatcher calls the dam early."),
+        "c2_before_0037": ("Before midnight", "The dispatcher dials the test line early."),
+        "c2_transfer_loss": ("Chapter 2 handover", "Tess did not make it out."),
+        "c2_deliver": ("Packing spur", "The dispatcher asks you to tell Sol his family is safe."),
+        "c2_followup": ("After Sol stayed by the phone", "The dispatcher calls you back."),
+        "c2_hold": ("Radio dispatch", "The requested unit is busy."),
+        "c2_weather": ("Weather broadcast", "The upper transmitter is working."),
+        "c2_wrong_time": ("Board two", "The dispatcher used the example time."),
+        "c3_help": ("Outside crew", "The dispatcher asks about your work in 1965."),
+        "c2_idle_1557": ("Radio check", "Patrol is available."),
+        "c2_idle_1543": ("Radio check", "Fire Two is available."),
+        "c2_idle_1543_loss": ("Radio check", "Tess is gone. Relay calls for Fire Two."),
+    }
+    for chapter in range(2, 7):
+        scenes[f"c{chapter}_transfer"] = (f"Chapter {chapter} handover", "Brief the dispatcher.")
+    for outcome, situation in ENDINGS.items():
+        scenes["c6_end_" + outcome] = (situation, "Last call at daybreak")
+    for i, scene in enumerate(CASSETTE):
+        side = "Caller" if i % 2 == 0 else "Supervisor"
+        scenes[scene] = ("Fir Bend, 1965", f"{side} on call {i//2 + 1}")
+    labels = {case["id"]: case["label"].title() for case in cases}
     for case in cases:
         for label, moment in (("danger", "Original call from nine minutes ahead"),
                               ("safe", "Revised recording after a rescue"),
@@ -33,6 +79,26 @@ def context():
         for choice in case.get("choices", []):
             if choice.get("voice"):
                 scenes[choice["voice"]] = (case["goal"], choice["label"])
+        for variant in case.get("versions", []):
+            scene = variant["scene"]
+            scenes[scene] = (case["goal"], REVISIONS.get(scene, "Revised recording"))
+    for name in ("callbacks", "checkins"):
+        path = CAMPAIGN.parent / (name + ".json")
+        if not path.exists():
+            continue
+        for call in json.loads(path.read_text()):
+            for branch in call["variants"]:
+                if name == "callbacks":
+                    elapsed = (23 * 3600 + 47 * 60 + call["at"]) % 86400
+                    hour, rest = divmod(elapsed, 3600)
+                    minute, second = divmod(rest, 60)
+                    situation = f"Calling back at {hour:02d}:{minute:02d}:{second:02d}"
+                    prompt = "You reach dispatch on line " + branch["number"]
+                else:
+                    previous = labels.get(call["after"], "opening")
+                    situation = "After the " + previous + " call"
+                    prompt = call["label"]
+                scenes[branch["scene"]] = (situation, prompt)
     return scenes
 
 
@@ -40,9 +106,22 @@ DIRECTION = {
     "handover": "Tired. Speak as if the next dispatcher knows the job already.",
     "bus_river": "Speak over the water. Hope of rescue gives way to instructions for your daughter.",
     "bus_present": "The children are all accounted for. No reason to worry yet.",
+    "cross_cider": "Confirm the turn before committing the bus to a detour.",
+    "cross_quarry": "Correct the dispatcher gently. You can still see the tracks.",
+    "cross_ridge": "The dispatcher has the wrong road. Offer the nearest landmark.",
     "bus_saved": "You keep checking the rearview mirror. Count the children again.",
     "bus_lost": "Use what is left of the connection.",
     "medic_blocked": "The patient is slipping away. Keep the message brief enough to help.",
+    "relay_guide": "Keep the crew away from the fallen wire. Make sure they check the photo.",
+    "relay_police_detour": "Leave the patrol car behind. Give a clear estimate for the walk.",
+    "relay_fire_detour": "Work out how long the mill route will take. Count every minute.",
+    "relay_detour_late": "The crew will be too late. Get the breaker cut now.",
+    "c3_dub_line1": "Give your name clearly. You need to know whether the bus could get out.",
+    "c3_dub_desk1": "Check the caller's location against your list of empty cabins.",
+    "c3_dub_line2": "Start quickly. Slow down when you tell her about the dog.",
+    "c3_dub_desk2": "You hear the dog too. Keep moving down the list.",
+    "c3_dub_line3": "Leave her time to write down your name. Ask for the time as a favor.",
+    "c3_dub_desk3": "Give Glen the time. Turn away from the receiver to speak to Ruth.",
     "relay_shock": "Warn dispatch about the live feed before the water reaches the cabinet.",
     "relay_grief": "Make the report despite what you have just seen.",
     "self": "Extremely close. Spend as little air as possible.",
@@ -75,15 +154,24 @@ def rows(campaign=False, performances=None):
     seen = set()
     for script, manifest, bank in banks:
         meta = json.loads(manifest.read_text()) if manifest.is_file() else {}
-        for scene, lines in json.loads(script.read_text()).items():
+        source = json.loads(script.read_text())
+        cassette = [scene for scene in CASSETTE if scene in source]
+        for scene, lines in source.items():
             if scene in seen:
                 continue
             seen.add(scene)
             situation, prompt = scenarios.get(scene, ("", ""))
+            if scene.startswith("c2_idle_") and not situation:
+                situation = "Routine call"
+                prompt = "The dispatcher dials " + scene.removeprefix("c2_idle_")
             for index, entry in enumerate(lines):
                 if not entry["speaker"]:
                     continue
                 key = f"{scene}_{index}"
+                neighbors, position = lines, index
+                if scene in cassette:
+                    neighbors = [source[part][0] for part in cassette]
+                    position = cassette.index(scene)
                 record = meta.get(key, {})
                 seconds = ""
                 if record.get("source") == digest(entry):
@@ -110,8 +198,8 @@ def rows(campaign=False, performances=None):
                     "file": name, "chapter": bank if bank != "Campaign" else scene[1],
                     "scene": scene, "situation": situation, "prompt": prompt,
                     "channel": route(scene, entry), "direction": DIRECTION.get(scene, entry.get("delivery", "")),
-                    "preceding": adjacent(lines, index-1), "spoken": entry["text"],
-                    "pronunciation": entry.get("say", ""), "following": adjacent(lines, index+1),
+                    "preceding": adjacent(neighbors, position-1), "spoken": entry["text"],
+                    "pronunciation": entry.get("say", ""), "following": adjacent(neighbors, position+1),
                     "reference_seconds": seconds, "status": status, "script_hash": digest(entry),
                 }
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -43,6 +44,23 @@ class Sessions(unittest.TestCase):
                     names.append(line["file"])
         self.assertEqual(len(names), len(expected))
         self.assertEqual(set(names), expected)
+
+    @unittest.skipUnless(actors.CAMPAIGN.exists(), "Campaign source is optional in demo builds")
+    def test_campaign_context(self):
+        rows = {row["scene"]: row for row in sessions.rows(True) if row["chapter"].isdigit()}
+        for scene, row in rows.items():
+            self.assertTrue(row["situation"] and row["prompt"], scene)
+        for scene in sessions.CASSETTE:
+            self.assertEqual(rows[scene]["channel"], "tape")
+        for caller, reply in zip(sessions.CASSETTE[::2], sessions.CASSETTE[1::2]):
+            self.assertIn(rows[caller]["spoken"], rows[reply]["preceding"])
+            self.assertIn(rows[reply]["spoken"], rows[caller]["following"])
+        for call in json.loads((actors.CAMPAIGN.parent / "checkins.json").read_text()):
+            for branch in call["variants"]:
+                self.assertEqual(rows[branch["scene"]]["prompt"], call["label"])
+        for call in json.loads((actors.CAMPAIGN.parent / "callbacks.json").read_text()):
+            for branch in call["variants"]:
+                self.assertIn(branch["number"], rows[branch["scene"]]["prompt"])
 
     def test_offline_replacement(self):
         with patch.object(mix, "CODA_DUBS", self.folder), \

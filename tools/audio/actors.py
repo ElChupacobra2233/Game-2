@@ -36,6 +36,11 @@ ACTORS = {
     "Bea": (1.073, {"af_jessica": .41, "af_sarah": .29, "af_bella": .19, "af_nova": .11}),
     "Maris": (.938, {"af_heart": .37, "af_nova": .31, "af_river": .23, "af_nicole": .09}),
     "Ira": (.978, {"am_michael": .24, "am_onyx": .31, "am_fenrir": .28, "am_puck": .17}),
+    # The 1965 recording has three callers and the supervisor at the other desk.
+    "Pete": (.984, {"am_echo": .53, "am_fenrir": .29, "am_liam": .18}),
+    "Wesley": (1.043, {"am_eric": .50, "am_puck": .27, "am_adam": .23}),
+    "Glen": (.909, {"am_santa": .42, "am_onyx": .36, "am_michael": .22}),
+    "Parr": (.941, {"af_aoede": .46, "af_river": .30, "af_kore": .24}),
 }
 ACTORS["Operator"] = ACTORS["You"]
 SR = 24000
@@ -83,6 +88,12 @@ def performance(scene, line):
         text = text.replace("All nine. ", "All nine... ")
     elif scene == "relay_advice":
         speed = .954
+    elif scene in ("relay_guide", "relay_fire_detour"):
+        # Leave time to hear the estimates against the radio carrier.
+        speed = .989
+    elif scene == "relay_detour_late":
+        speed = 1.043
+        text = text.replace("breaker. ", "breaker!\n")
     elif scene == "relay_shock":
         speed = 1.125 if "!" in text else .995
     elif scene == "relay_grief":
@@ -100,6 +111,26 @@ def performance(scene, line):
         text = text.replace("Honey, they", "Honey... they")
     elif scene == "coda_present":
         speed = 1.036
+    elif scene == "c3_sign_safe":
+        # The E fell off the sign. Let Bea read the three remaining letters.
+        text = text.replace("AST RIDGE", "A. S. T. Ridge")
+    elif scene == "c3_tower_report":
+        # Separate the two counts so "gloves" survives the patrol radio filter.
+        speed = .875
+        text = text.replace("two gloves and", "two gloves, and")
+    elif scene == "c3_dub_line2":
+        # Hold the surname clear of the following sentence on the cassette.
+        text = text.replace("Du. ", "Du.\n")
+    elif scene == "c3_dub_desk3":
+        # Answer Glen first, then turn to Ruth.
+        text = text.replace("forty-six. ", "forty-six.\n")
+    elif scene == "c4_return_danger" and "!" in text:
+        # June must be intelligible over the actuator. Give the gate name space.
+        speed = .891
+        text = text.replace("South? ", "South?\n")
+    elif scene == "c5_hush_danger" and "floorboards" in text:
+        speed = .922
+        text = text.replace("going under", "going, under")
     delivery = line.get("delivery", "")
     speed *= {"urgent": 1.065, "panic": 1.08, "whisper": .89,
               "tired": .914, "grief": .882, "relief": .987}.get(delivery, 1.)

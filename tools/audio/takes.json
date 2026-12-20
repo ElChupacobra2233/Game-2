@@ -674,15 +674,35 @@
     "source": "e9bb4b9c0525fe54ccb2b56b6ebfed4e0ef2653ff6bea7054c55fe2f6b67240a",
     "speaker": "Tess"
   },
+  "relay_detour_late_0": {
+    "frames": 101334,
+    "source": "200aab9f9372531210664c1bafdb9ba24391d0ae66b6db42ee0dfa8dff57a595",
+    "speaker": "Tess"
+  },
   "relay_fire_0": {
     "frames": 85341,
     "source": "e32d266d9775167753f4ea8261b46a9d1f7604b44f6a09182d0b32c999ffd7ea",
+    "speaker": "Tess"
+  },
+  "relay_fire_detour_0": {
+    "frames": 98667,
+    "source": "cfa7973aa167cf43d5acac2e2f149bc0f4d08f9f41eb183d008210713e7a2213",
     "speaker": "Tess"
   },
   "relay_grief_0": {
     "frames": 122094,
     "source": "b5814d81be2bfd74a4be0ed71b7c53d67b0c0db70d6b413410b3849ace6b77ac",
     "speaker": "Vega"
+  },
+  "relay_guide_0": {
+    "frames": 96905,
+    "source": "e7d92857ae9c4a0da53c08ffbc75d6ca53cabdde1709c5f89ed6b306070fdf09",
+    "speaker": "Tess"
+  },
+  "relay_guide_1": {
+    "frames": 137334,
+    "source": "78d99bc5951042005ade9d4c0c06aaf6b65201c45e4d5933d438781f25e58b14",
+    "speaker": "Tess"
   },
   "relay_isolated_0": {
     "frames": 114667,
@@ -702,6 +722,11 @@
   "relay_police_0": {
     "frames": 94620,
     "source": "8cf2ff2255ab835b103c0cbd72688ab69ba6ca2f554f5deb1041dd8222206775",
+    "speaker": "Vega"
+  },
+  "relay_police_detour_0": {
+    "frames": 122022,
+    "source": "dcf52a441b02396a9a93781043b31cdc764724ba4f92a25884776142d1cac713",
     "speaker": "Vega"
   },
   "relay_shock_0": {

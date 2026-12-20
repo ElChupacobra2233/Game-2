@@ -8,8 +8,18 @@ The beige bell is fast and even. The red phone inhales before nine descending pa
 
 - The game ships local Ogg Vorbis files. No network, microphone, AI runtime or account is required.
 - `game/sound/sound.gd` positions equipment, windows and the hallway in world space. The voice feed stays centered. The ambience ducks under dialogue. A common ceiling limits peaks.
-- `game/sim/lines.json` is the cue sheet. Every line, including a captioned sound, uses `game/sound/vo/<scene>_<zero-based index>.ogg`. The host takes its subtitle duration from the clip. Nonverbal clues retain captions when speech subtitles are off.
+- Each cue sheet maps a line or sound clue to `<scene>_<zero-based index>.ogg` in its recording bank. The host takes its subtitle duration from the clip. Nonverbal clues retain captions when speech subtitles are off.
 - The present cast uses **temporary synthetic performances**. Cal’s first two calls use hand-directed pitch and timing through [Praat Parselmouth](https://parselmouth.readthedocs.io/), with original intake, glottal strain and background cries. Preserve a recognizable timbre when the player calls him back. The Operator borrows the dispatcher's vocal blend. Distress, distant crying, storm effects, instruments and room sounds use synthesis and filtering. Human direction and headphone listening tests remain essential before commercial release.
+
+| Cue sheet | Recording bank | Spoken lines | Sound clues |
+| --- | --- | ---: | ---: |
+| `game/sim/lines.json` | `game/sound/vo/` | 156 | 14 |
+| `game/sound/coda.json` | `game/sound/coda/` | 4 | 0 |
+| `game/campaign/lines.json` | `game/sound/campaign/vo/` | 449 | 36 |
+
+The shared opening includes Cal's crossing corrections and five radio lines about the service wire at the exchange. The campaign bank covers chapters two through six, including 34 answers to personal questions and seven ending calls. The four aftermaths belong to the demo.
+
+The 1965 cassette alternates three callers with supervisor Jean Parr. Keep the names and the time clear on both sides of the recording. The player can replay the two sides separately. The private recording sheets show the exchange in conversation order.
 
 ## Offline authoring
 
@@ -28,9 +38,9 @@ godot --headless --path game --script ../tools/audio/test_audio.gd
 godot --headless --path game --script ../tools/audio/test_mix.gd
 ```
 
-`--changed` uses the cue sheet hash. Use `--only bus_river self` to force a new mix after processing changes. To substitute cleared performances, pass `--performances /path/to/dry` with mono WAVs named after the same take IDs. Keep actor files outside source control. Prior recording hashes prevent accidental synthetic replacement. The renderer holds captions to at most 18 characters per second.
+`--changed` uses the cue sheet hash. Use `--only bus_river self` to force a new mix after processing changes. To substitute cleared performances, pass `--performances /path/to/dry` with mono WAVs named after the same take IDs. Keep actor files outside source control. Prior recording hashes prevent accidental synthetic replacement. Each caption stays visible for at least 1.72 seconds and allows up to 18 characters per second.
 
-`python tools/audio/sessions.py /path/to/private/sheets --campaign` exports one UTF-8 CSV per performer. The dispatcher and Operator have a shared sheet. Each row contains the spoken text, adjacent dialogue, decision context, direction, timing and expected filename. Omit `--campaign` for the opening and aftermaths. Use `--performances /path/to/dry` to compare replacement WAVs with the mix. Add `--recorded-only` to a mix command to disable synthetic fallback for selected lines.
+`python tools/audio/sessions.py /path/to/private/sheets --campaign` exports one UTF-8 CSV per performer. The dispatcher and Operator have a shared sheet. Each row contains the spoken text, adjacent dialogue, direction, timing and expected filename. Campaign sheets include the incoming call time, personal question or decision that led to a line. Omit `--campaign` for the opening and aftermaths. Use `--performances /path/to/dry` to compare replacement WAVs with the mix. Add `--recorded-only` to a mix command to disable synthetic fallback for selected lines.
 
 `python tools/audio/trailer.py build/private_audio` writes a private 60-second sound edit, score stem and SRT. Verify timing after dialogue edits.
 
@@ -46,6 +56,7 @@ python tools/audio/underscore.py
 python tools/audio/mix.py "$MODELS" --campaign --changed
 python tools/audio/verify.py --campaign
 python tools/audio/test_signals.py --campaign
+python tools/audio/test_sessions.py
 godot --headless --path game --import
 godot --headless --path game --script ../tools/audio/test_audio.gd -- --campaign
 godot --headless --path game --script ../tools/audio/test_score.gd
@@ -61,8 +72,8 @@ The score uses brief phrases separated by minutes of room tone. Chapter four ans
 
 [Hexgrad Kokoro v1.0](https://huggingface.co/hexgrad/Kokoro-82M) lists Apache 2.0 weights. [Kokoro ONNX](https://github.com/thewh1teagle/kokoro-onnx) lists MIT for the authoring wrapper. No model weights or authoring libraries ship. Voice styles are blended for fictional characters. No real speaker reference recordings were supplied. Review the synthetic-content disclosure and voice clearances before release.
 
-`verify.py` checks script correspondence, decoded lengths, peak margin and signal presence. The Godot test exercises the actual caption queue, pickups, emitters, menu score, silence and bus teardown. The real-time mix test captures the master bus internally to measure bell direction, dial frequencies, pause and resume, the last warning, silence, knocks and peak levels.
+`verify.py` checks script correspondence, decoded lengths, peak margin and signal presence. The Godot caption test checks the loaded resource path, looping, subtitle text and reading time for each take. It also exercises pickups, emitters, menu score, silence and bus teardown. The real-time mix test captures the master bus internally to measure bell direction, dial frequencies, pause and resume, the last warning, silence, knocks and peak levels.
 
 `test_signals.py` measures the encoded bell strikes, radio tones and recurring evidence in the sound files. The overlap test exercises rapid playback, clock reversals and three mixer lifetimes. Use `await sound.drain()` before quitting a live scene. It lets the audio device release stopped streams even when simulated time runs faster than the speakers.
 
-For an optional intelligibility check, install `faster-whisper==1.2.1` in the authoring environment. Run `python tools/audio/recognize.py /path/to/local/model --only bus_river self` with a local copy of [faster-whisper-base.en](https://huggingface.co/Systran/faster-whisper-base.en). Omit `--only` for the entire script. Compare discrepancies by ear, particularly names and numbers. Recognition output and meters cannot judge emotional authenticity or replace listening on consumer hardware.
+For an optional intelligibility check, install `faster-whisper==1.2.1` in the authoring environment. Run `python tools/audio/recognize.py /path/to/local/model --only bus_river self` with a local copy of [faster-whisper-base.en](https://huggingface.co/Systran/faster-whisper-base.en). Use `--campaign --only c4 c5` for chapters four and five. Omit `--only` to review the selected bank. Compare discrepancies by ear, particularly names and numbers. Recognition output and meters cannot judge emotional authenticity or replace listening on consumer hardware.
