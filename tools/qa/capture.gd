@@ -9,7 +9,7 @@ func _init() -> void:
 func snap(id:String) -> void:
 	if not chosen.is_empty() and not id in chosen: return
 	for _i in 3: await process_frame
-	await RenderingServer.frame_post_draw
+	RenderingServer.force_draw(true)
 	var path := dest.path_join(id+".png")
 	var result := root.get_texture().get_image().save_png(path)
 	print("CAPTURE ",id," ",result, " draws ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," primitives ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
@@ -126,6 +126,8 @@ func run() -> void:
 		game._process(.25)
 	await snap("ending")
 	print("Captured.")
-	if game.sound.has_method("shutdown"): game.sound.shutdown()
-	await create_timer(0.15).timeout
+	game.quitting = true
+	await game.sound.drain()
+	game.queue_free()
+	await process_frame
 	quit()

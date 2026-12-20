@@ -19,7 +19,7 @@ const SETTINGS := [
 	["shadows","Dynamic shadows"],
 	["msaa","Edge smoothing"],
 	["reflections","Window reflections"],
-	["physical","Use physical keypads"],
+	["physical","Use physical desk controls"],
 ]
 const HELP := [
 	["Walk","W A S D","Left stick"],

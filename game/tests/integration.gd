@@ -172,7 +172,8 @@ func run() -> void:
 		game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
 	print("Integration checks: ",checks,", failures: ",failures)
-	if game.sound.has_method("shutdown"): game.sound.shutdown()
+	game.quitting = true
+	await game.sound.drain()
 	game.queue_free()
-	await create_timer(0.35).timeout
+	await process_frame
 	quit(int(failures>0))

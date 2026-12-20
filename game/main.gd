@@ -213,6 +213,9 @@ func _sync() -> void:
 		state.silence = false
 		state.silent = false
 		state.ringing = ""
+	if equipment_view=="crt":
+		state.screen = ""
+		console.frame_terminal(player.camera)
 	if closing.running: closing.overlay(state)
 	if modal=="remote" and is_instance_valid(relay): relay.sync(shift.state.merged({"time":shift.time},true))
 	player.tether = items.receiver!=""
@@ -339,7 +342,10 @@ func _restore_view(view:Dictionary) -> void:
 		"radio":
 			_radio_focus()
 			_refresh_panel(true)
-		"crt","call","cabinet","door","units": _refresh_panel(true)
+		"crt","units":
+			_terminal_focus()
+			_refresh_panel(true)
+		"call","cabinet","door": _refresh_panel(true)
 		"feeds": _feed(int(view.get("channel",0)))
 		"remote": _remote(int(view.get("channel",0)),false)
 		"telemetry","patch": _control(modal,false)
@@ -421,11 +427,12 @@ func _resume() -> void:
 	mode = "play"
 	get_tree().paused = false
 	menu.clear()
-	if modal in ["dial","radio"] and bool(prefs.physical)!=(equipment_view!=""):
+	if modal in ["dial","radio","crt","units"] and bool(prefs.physical)!=(equipment_view!=""):
 		_leave_device()
 		if modal=="dial": _open_dial(console.digits)
 		else:
-			_radio_focus()
+			if modal=="radio": _radio_focus()
+			else: _terminal_focus()
 			_refresh_panel(true)
 	_mouse()
 	if console.active!="": console.focus_first()
@@ -456,8 +463,7 @@ func _quit() -> void:
 	profile.flush()
 	if in_game: _save("auto")
 	record.write("settings",prefs)
-	sound.shutdown()
-	await get_tree().create_timer(0.32).timeout
+	await sound.drain()
 	get_tree().quit()
 
 func _command(id:String) -> void:
@@ -552,7 +558,7 @@ func _input(event:InputEvent) -> void:
 	if mode=="play" and event is InputEventMouseMotion and modal=="":
 		player.look(event.relative)
 		return
-	if mode=="play" and shift.ending=="" and equipment_view!="":
+	if mode=="play" and shift.ending=="" and equipment_view in ["radio","dial"]:
 		var handled:bool = desk.dial_handle(event) if equipment_view=="dial" else desk.radio_handle(event)
 		if handled:
 			get_viewport().set_input_as_handled()
@@ -678,6 +684,7 @@ func use(id:String,typing:bool=true) -> void:
 			if id=="radio":
 				shift.act("radio:"+items.frequency)
 				_radio_focus()
+			else: _terminal_focus()
 		"notes":
 			sound.fx("paper")
 			shift.act(id)
@@ -701,7 +708,7 @@ func use(id:String,typing:bool=true) -> void:
 		"drawer","cabinet","lamp","fan","switch":
 			var item := "lights" if id=="switch" else id
 			items[item] = not items[item]
-			sound.fx("drawer" if id in ["drawer","cabinet"] else "switch")
+			sound.fx("desk_drawer" if id=="drawer" else ("file_drawer" if id=="cabinet" else "switch"))
 			shift.act(id)
 			if id=="cabinet" and items.cabinet: modal = id
 		"breaker": shift.act(id)
@@ -732,6 +739,13 @@ func _open_dial(digits:String) -> void:
 		desk.dial_enter(player.camera,digits,gamepad)
 	else: console.focus_first.call_deferred()
 	_mouse()
+
+func _terminal_focus() -> void:
+	if prefs.physical:
+		equipment_view = "crt"
+		player.cinematic = true
+		player.velocity = Vector3.ZERO
+		console.frame_terminal(player.camera)
 
 func _radio_focus() -> void:
 	if prefs.physical and desk.has_method("radio_enter"):
@@ -784,6 +798,9 @@ func _field_input(id:String) -> void:
 func _leave_device() -> void:
 	if equipment_view=="dial": desk.dial_leave()
 	if equipment_view=="radio": desk.radio_leave()
+	if equipment_view=="crt":
+		player.camera.transform=Transform3D.IDENTITY
+		player.camera.fov=player.field
 	equipment_view = ""
 	if modal=="telemetry": desk.leave()
 	elif modal=="patch": station.leave()
@@ -796,6 +813,7 @@ func _view(index:int) -> void:
 
 func _remote(index:int,observe:bool=true) -> void:
 	if not full_shift: return
+	if equipment_view=="crt": _leave_device()
 	if not is_instance_valid(relay):
 		relay = load(FIELD_FEEDS).new()
 		world.add_child(relay)
@@ -815,6 +833,7 @@ func _camera_echo() -> bool:
 	return modal=="feeds" and feed.channel==2 and shift.power and shift.horror>=2 and shift.state.changed>0
 
 func _feed(index:int) -> void:
+	if equipment_view=="crt": _leave_device()
 	sound.fx("static")
 	console.exit()
 	modal = "feeds"
@@ -828,6 +847,7 @@ func _return_terminal() -> void:
 	_leave_device()
 	_lens(false)
 	modal = "crt"
+	_terminal_focus()
 	feed.visible = false
 	_mouse()
 	_refresh_panel(true)
@@ -875,11 +895,18 @@ func _close() -> void:
 	_mouse()
 	_sync()
 
+func _terminal(screen:String,choices:Dictionary,heading:String="CALL RECORDS") -> void:
+	if equipment_view=="crt": console.on_glass(screen,shift.history,choices,heading)
+	else: console.terminal(screen,shift.history,choices,heading)
+	console.current_time.text = clock_text()
+
 func _refresh_panel(force:bool=false) -> void:
+	if equipment_view=="crt" and not shift.history.is_empty() and console.last_log!=str(shift.history.back()):
+		console.add_traffic(shift.history)
 	if modal=="units":
 		var board:Dictionary = console.field_options(shift)
 		if force or not console.active=="units" or board.keys()!=console.current_options.keys():
-			console.terminal(console.dispatch_summary(shift),shift.history,board,"FIELD STATUS")
+			_terminal(console.dispatch_summary(shift),board,"FIELD STATUS")
 			console.active = "units"
 			console.visible = mode=="play"
 			console.focus_first()
@@ -908,7 +935,7 @@ func _refresh_panel(force:bool=false) -> void:
 		"radio":
 			if equipment_view=="radio": console.radiogram(items.frequency,choices)
 			else: console.radio(items.frequency,choices)
-		"crt": console.terminal(shift.screen,shift.history,choices)
+		"crt": _terminal(shift.screen,choices)
 		"door": console.decisions(modal,choices,"EXTERIOR   /   BOLTED")
 		"cabinet": console.decisions(modal,choices,"ARCHIVE   /   B–64")
 		"call": console.telephone(items.receiver,choices,items.number)
@@ -1095,7 +1122,6 @@ func _process(dt:float) -> void:
 	if modal in ["feeds","remote"]:
 		feed.update_frame(dt,shift,_camera_echo())
 		if _camera_echo() and feed.age>1.25: profile.unlock("MONITOR")
-	_sync()
 	hud.instrument = "base" if equipment_view=="radio" else modal
 	if hud.caption_bg.visible:
 		tail_space = 0.45
@@ -1104,7 +1130,8 @@ func _process(dt:float) -> void:
 	# Reserve space throughout one conversation, including the short gaps between lines.
 	var reserve := 62.0+2.5*int(prefs.caption_size) if tail_space>0 else 0.0
 	documents.reserve(reserve if documents.active!="" else 0.0)
-	console.reserve(maxf(0.0,reserve-101.0) if modal in ["crt","units"] else 0.0)
+	console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units"] else 0.0)
+	_sync()
 	hud.reading = documents.active!="" or modal in ["crt","units"]
 	hud.frame(dt,player.target,items.receiver,shift.ringing,shift.objective,prefs.guide,modal=="")
 	curtain = maxf(0,curtain-dt*1.4)

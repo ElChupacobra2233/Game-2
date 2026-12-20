@@ -238,6 +238,8 @@ func run() -> void:
 	log_event("Complete. %s assertions, %s failures, %s clips started" % [checks,failed,spoken])
 	for slot in ["casebook","manual","auto","checkpoint","settings"]: game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
-	game.sound.shutdown()
-	await create_timer(0.4).timeout
+	game.quitting = true
+	await game.sound.drain()
+	game.queue_free()
+	await process_frame
 	quit(1 if failed else 0)

@@ -122,8 +122,8 @@ func run() -> void:
 		game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
 	print("Reference checks: ",checks," errors: ",failures)
-	game.sound.shutdown()
+	game.quitting = true
+	await game.sound.drain()
 	game.queue_free()
-	var drain := Time.get_ticks_msec()+350
-	while Time.get_ticks_msec()<drain: await process_frame
+	await process_frame
 	quit(int(failures>0))

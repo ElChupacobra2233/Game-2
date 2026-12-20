@@ -96,8 +96,8 @@ func run() -> void:
 		game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
 	print("Coda checks: ",checks," errors: ",errors)
-	game.sound.shutdown()
+	game.quitting = true
+	await game.sound.drain()
 	game.queue_free()
-	var drain := Time.get_ticks_msec()+350
-	while Time.get_ticks_msec()<drain: await process_frame
+	await process_frame
 	quit(int(errors>0))

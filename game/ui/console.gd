@@ -7,6 +7,9 @@ var current_time:Label
 var screen_text:Label
 var waiting:Label
 var current_options:Dictionary
+var history_scroller:ScrollContainer
+var last_log := ""
+var action_scroller:ScrollContainer
 
 func exit() -> void:
 	clear()
@@ -145,3 +148,68 @@ func field_options(shift) -> Dictionary:
 			choices["deadline:"+str(key)] = "%s   /   %02d:%02d remaining" % [str(key).to_upper().left(24),left/60,left%60]
 	choices["staff"]="Unit availability"
 	return choices
+
+# Position the live console at the measured surface of the convex desk screen.
+# Interactive glyphs stay in viewport coordinates for native focus and pointer routing.
+const CRT_SURFACE := Vector3(0,1.11063259,.02844087)
+const CRT_NORMAL := Vector3(0,.062958334,.998016156)
+const CRT_UP := Vector3(0,.998016156,-.062958334)
+const STANDOFF := .435
+const FACE_HEIGHT := 624.
+const FACE_Y := 335.
+
+func frame_terminal(cam:Camera3D) -> void:
+	var h:float = get_viewport_rect().size.y
+	var pitch := .258/(FACE_HEIGHT*scale.y)
+	var drop := pitch*(360.-FACE_Y*scale.y)
+	var center := CRT_SURFACE-CRT_UP*drop
+	cam.global_position = center+CRT_NORMAL*STANDOFF
+	cam.look_at(center,CRT_UP)
+	cam.fov=rad_to_deg(2.*atan(.5*h*pitch/STANDOFF))
+
+func _phosphor(text:String,rect:Rect2,fs:int=17,align:HorizontalAlignment=HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var item := label(self,text,rect,fs,GREEN,MONO,align)
+	item.add_theme_color_override("font_shadow_color",Color("42eb8270"))
+	item.add_theme_constant_override("shadow_outline_size",2)
+	item.add_theme_constant_override("shadow_offset_x",0)
+	item.add_theme_constant_override("shadow_offset_y",0)
+	return item
+
+func on_glass(screen:String,history:Array,options:Dictionary,heading:String="CALL RECORDS") -> void:
+	clear()
+	active="crt"
+	current_options=options.duplicate()
+	_phosphor("BW-02  /  "+heading,Rect2(270,63,490,32),19)
+	current_time=_phosphor("",Rect2(782,63,229,32),19,HORIZONTAL_ALIGNMENT_RIGHT)
+	fill(self,Rect2(270,100,742,2),Color("58be89"))
+	screen_text=_phosphor(screen,Rect2(270,119,320,224),16)
+	screen_text.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+	fill(self,Rect2(271,347,303,2),Color("419669"))
+	_phosphor("RECENT TRAFFIC",Rect2(271,357,300,26),15)
+	var list:=scroll_stack(self,Rect2(271,391,307,142),9)
+	history_scroller=list.get_parent()
+	add_traffic(history)
+	choice_list(self,options,Rect2(597,116,413,417),"glass",17,42)
+	if actions.size()>0:
+		action_scroller=actions.front().get_parent().get_parent()
+	fill(self,Rect2(271,551,739,2),Color("419669"))
+	_phosphor("BELLWETHER COUNTY   /   DISPATCH",Rect2(271,565,483,29),15)
+	button(self,"close","[ Exit ]",Rect2(850,559,160,42),"glass",18,true)
+	for i in 136:
+		fill(self,Rect2(263,60+i*4,753,1),Color(.001,.06,.01,.052))
+	focus_first()
+
+func add_traffic(history:Array) -> void:
+	if not is_instance_valid(history_scroller): return
+	last_log=str(history.back()) if not history.is_empty() else ""
+	var list:=history_scroller.get_child(0)
+	for child in list.get_children():
+		list.remove_child(child)
+		child.queue_free()
+	for index in range(history.size()-1,maxi(history.size()-71,-1),-1):
+		label(list,str(history[index]),Rect2(0,0,292,24),15,Color("8bd49a"),MONO,HORIZONTAL_ALIGNMENT_LEFT,true)
+
+func _process(dt:float) -> void:
+	if active in ["crt","units"] and is_visible_in_tree() and is_instance_valid(history_scroller):
+		var y:=Input.get_joy_axis(0,JOY_AXIS_RIGHT_Y)
+		if absf(y)>.19: history_scroller.scroll_vertical+=roundi(dt*y*590)

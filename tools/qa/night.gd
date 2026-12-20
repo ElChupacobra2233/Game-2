@@ -111,11 +111,12 @@ func run() -> void:
 		await grab("video"+str(i),14)
 	game._save("manual")
 	game._close()
-	check(game.modal=="crt" and not game.relay.visible and game.player.camera.position.length()<0.05,"Stop video")
+	check(game.modal=="crt" and not game.relay.visible and game.equipment_view=="crt","Stop video")
 	game._load_slot("manual")
 	check(game.modal=="remote" and game.relay.channel==4,"Restore previous feed")
 	game._close()
 	game._close()
+	check(game.player.camera.position.length()<.05 and not game.player.cinematic,"Step away from CRT")
 	game.use("patch")
 	game._field_input("patch:2:3")
 	check(game.shift.state.patch[1]==3,"Patch command")
@@ -147,8 +148,8 @@ func run() -> void:
 		game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
 	print("Night checks: ",count," errors: ",errors)
-	game.sound.shutdown()
+	game.quitting = true
+	await game.sound.drain()
 	game.queue_free()
-	var drain := Time.get_ticks_msec()+350
-	while Time.get_ticks_msec()<drain: await process_frame
+	await process_frame
 	quit(int(errors>0))

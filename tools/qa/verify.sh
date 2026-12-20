@@ -24,6 +24,7 @@ verify authoring -s res://tests/shift_authoring.gd
 verify integrated -s res://tests/integration.gd
 verify reference --fixed-fps 60 -s ../tools/qa/reference.gd
 verify equipment --fixed-fps 60 -s ../tools/qa/equipment.gd
+verify terminal --fixed-fps 60 -s ../tools/qa/terminal.gd
 verify outros --fixed-fps 60 -s ../tools/qa/outros.gd
 for script in map/verify map/inspect storm/test_storm storm/test_relay audio/test_audio audio/test_mix audio/test_score desk/test desk/telemetry_test desk/dial_test desk/vhf_test station/validate station/test_patch station/stencil_save; do
   if [[ -e "tools/$script.gd" ]]; then
@@ -38,6 +39,7 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify full_shift -s res://tests/campaign_smoke.gd
   verify full_cases -s res://tests/campaign_test.gd
   verify full_authoring -s res://tests/campaign_authoring.gd
+  verify full_fairness -s res://tests/campaign_fairness.gd
   verify night -s ../tools/qa/night.gd
   if [[ -f tools/qa/player/campaign.gd ]]; then
     verify night_keyboard --fixed-fps 60 -s ../tools/qa/player/campaign.gd -- --size=1280x720

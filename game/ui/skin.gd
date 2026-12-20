@@ -134,6 +134,12 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 			font = BOLD
 		"primary":
 			bg = Color("b33026")
+		"glass":
+			font = MONO
+			fg = GREEN
+			bg = Color("0d271c94")
+			hot = Color("8be8a8")
+			text_hot = Color("0c251c")
 		"green":
 			font = MONO
 			fg = GREEN
@@ -158,7 +164,7 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 	b.add_theme_font_override("font",font)
 	for state in ["normal","hover","pressed","focus","hover_pressed","disabled"]:
 		var is_hot:bool = state not in ["normal","disabled"]
-		var style := flat(hot if is_hot else bg,1 if theme_id in ["green","menu"] else 3,4 if centered else 13)
+		var style := flat(hot if is_hot else bg,1 if theme_id in ["green","glass","menu"] else 3,4 if centered else 13)
 		if theme_id == "key":
 			style.border_width_bottom = 4
 			style.border_color = Color("877e68")
