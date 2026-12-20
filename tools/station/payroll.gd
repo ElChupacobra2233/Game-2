@@ -27,6 +27,27 @@ func _paper(late: bool) -> void:
 	_check(stock.albedo_texture.resource_path==(clock.LATE if late else clock.EARLY),"Unexpected payroll stamp.")
 	_check(stock.albedo_texture==stock.emission_texture,"The previous stamp bled through the card.")
 
+func _cloth_contact() -> void:
+	# Test the actual mesh against the folded pocket. The action target
+	# can still be reached when the paper is detached or buried in a cuff.
+	var canvas:Node3D=clock._pinned.get_node("Canvas")
+	var holder:Node3D=canvas.get_child(0)
+	var box:=AABB()
+	for part:MeshInstance3D in holder.find_children("*","MeshInstance3D",true,false):
+		var span:AABB=part.global_transform*part.mesh.get_aabb()
+		box=box.merge(span) if box.has_volume() else span
+	var overlap:=false
+	var clear:=true
+	for part:MeshInstance3D in room.find_child("RainShell",true,false).find_children("*","MeshInstance3D",true,false):
+		var points:PackedVector3Array=part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for vertex in points:
+			var world:Vector3=part.global_transform*vertex
+			if box.has_point(world): overlap=true
+			var p:=canvas.to_local(world)
+			if absf(p.x)<.108 and absf(p.y)<.071 and p.z>-.004: clear=false
+	_check(overlap,"The pocket and receipt are hovering off the garment.")
+	_check(clear,"A sleeve is covering the returned claim.")
+
 func _run() -> void:
 	room=load("res://world/station.gd").new()
 	player=load("res://dispatcher.gd").new()
@@ -102,6 +123,7 @@ func _run() -> void:
 		_check(clock._wet.visible==(stage=="floor"),"Wet slip incorrectly visible at "+stage)
 		_check(_aim(tile,Vector3(0,1.54,7.883))=="peephole","Clue blocked the peephole.")
 		_check(_aim(tile,Vector3(.386,1.203,7.863))=="door","Clue blocked the bolt.")
+		if stage=="kit": _cloth_contact()
 		if stage=="floor":
 			for x in [-.23,0.,.32]:
 				var origin := Transform3D(Basis.IDENTITY,Vector3(x,.005,6.28))

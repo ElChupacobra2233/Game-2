@@ -67,6 +67,17 @@ func _capture()->void:
 		"empty":[Vector3(.123,1.515,6.594),Vector3(.011,1.544,7.936),46.,22.],
 		"strike":[Vector3.ZERO,Vector3.LEFT,54.,-1.],
 		"slicker":[Vector3(.414,1.507,4.781),Vector3(-.752,1.429,5.995),59.,2.81],
+		"shell":[Vector3(.262,1.486,5.514),Vector3(-.753,1.393,5.766),64.,-1.],
+		"reverse":[Vector3(.322,1.493,6.895),Vector3(-.768,1.423,5.74),56.,-1.],
+		"shroud":[Vector3(.262,1.486,5.514),Vector3(-.753,1.393,5.766),64.,-1.],
+		"stamp":[Vector3(-.253,1.511,5.667),Vector3(-.764,1.627,5.725),42.,-1.],
+		"returned":[Vector3(-.253,1.511,5.667),Vector3(-.764,1.627,5.725),42.,-1.],
+		"claim":[Vector3(.262,1.486,5.514),Vector3(-.753,1.393,5.766),64.,-1.],
+		"clasp":[Vector3(-.327,1.472,6.07),Vector3(-.712,1.229,5.769),32.,-1.],
+		"payroll":[Vector3(-.171,1.49,6.244),Vector3(.688,1.47,6.87),57.,-1.],
+		"outage":[Vector3(-.171,1.49,6.244),Vector3(.688,1.47,6.87),57.,-1.],
+		"slot":[Vector3(.118,1.537,6.911),Vector3(.715,1.469,6.88),53.,-1.],
+		"morning":[EYE,AIM,FOV,-1.],
 		"cage":[Vector3(-.282,1.507,5.649),Vector3(.658,1.59,6.628),55.,2.81],
 		"bolt":[Vector3(-.073,1.507,7.307),Vector3(.34,1.15,7.925),42.,2.81],
 		"unbolt":[Vector3(-.073,1.507,7.307),Vector3(.34,1.15,7.925),42.,-1.],
@@ -91,9 +102,11 @@ func _capture()->void:
 		camera.look_at(pose[1])
 		camera.fov=pose[2]
 		if name=="strike": room.strike_pose(camera)
-		room.sync({"time":2478.,"water_time":32.691,"power":name!="dark","rain":.91,"flood":.19 if name=="recede" else .79,
-			"lightning":.93 if name=="bright" else 0.,"threshold_age":pose[3],"horror":5,
-			"visitor_has_turned":true,"director_memory":{},"campaign":name in ["extended","service"],
+		room.sync({"time":2478.,"water_time":32.691,"power":name not in ["dark","outage"],"rain":.91,"flood":.19 if name=="recede" else .79,
+			"lightning":.93 if name=="bright" else 0.,"threshold_age":pose[3],"horror":0 if name=="morning" else 5,
+			"visitor_has_turned":true,"director_memory":{"stencil":name in ["shroud","returned"]},
+			"campaign":name in ["extended","service","claim","clasp"],
+			"context":{"coat":{"stage":"kit" if name in ["claim","clasp"] else "blank"}},
 			"operator_position":camera.position,"listener_position":camera.position,
 			"reduced_flashes":false,"flicker":false})
 		if name=="unbolt": room.sync({"bolt_turn":-.5*PI,"rain":.91,"horror":5,"water_time":32.691})

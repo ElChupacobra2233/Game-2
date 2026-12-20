@@ -98,6 +98,27 @@ def verify(folder):
         print(f'{w}x{h} {mode} · four fingers at {hits}/10 probe heights, '
               f'palm {mean(image, palm, .018):.1f} against {mean(clean, palm, .018):.1f}')
 
+    # Optional matched lenses test the weathered stencil below BELLWETHER
+    # and the glint in the dial with and without the wire cage circuit.
+    if all((folder / f'{key}.png').exists() for key in ['stamp','returned']):
+        old, new = map(read, ('stamp', 'returned'))
+        assert old.shape == new.shape == clean.shape
+        changed = np.abs(old - new) > 27
+        region = changed[int(.417*h):int(.588*h), int(.409*w):int(.646*w)]
+        assert region.sum() > h*w*.00146, 'The new exchange stencil is hidden'
+        assert region.sum() > changed.sum()*.895, 'The whole garment changed'
+        # The last two figures must not disappear under a sleeve.
+        figures = region[:, int(.18*w):]
+        assert figures.sum() > h*w*.000148, 'The sleeve covered the exchange number'
+        print(f'{w}x{h} stencil: {region.sum()} changed pixels including {figures.sum()} near the issue number')
+    if all((folder / f'{key}.png').exists() for key in ['payroll','outage']):
+        lit, dark = map(read, ('payroll','outage'))
+        assert lit.shape == dark.shape == clean.shape
+        face = np.s_[int(.417*h):int(.493*h),int(.455*w):int(.541*w)]
+        assert np.quantile(dark[face], .85) > 87, 'Clock face unreadable on backup'
+        assert lit[face].mean() > dark[face].mean()+3, 'Lost cage reflection on the clock'
+        print(f'{w}x{h} payroll glass: {lit[face].mean():.1f} on mains, {dark[face].mean():.1f} on battery')
+
 
 if __name__ == '__main__':
     for path in sys.argv[1:] or ['build/station/threshold']:

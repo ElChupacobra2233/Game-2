@@ -3,7 +3,7 @@
 Run python tools/station/slicker.py to sew and export the coat in Blender.
 Cut panels share one atlas and one draw call. All dimensions use metres.
 """
-from math import sin,cos,pi,exp,sqrt
+from math import sin,cos,pi,exp,sqrt,tanh
 from pathlib import Path
 from importlib.util import find_spec
 import subprocess
@@ -145,77 +145,126 @@ def model():
                     facets.append((old[i],old[k],ids[k],ids[i]))
             old=ids
 
+    def ramp(a,b,x):
+        t=max(0.,min(1.,(x-a)/(b-a)))
+        return t*t*(3.-2.*t)
+
+    def gauss(x):
+        return exp(-x*x)
+
     def silhouette(a,t):
+        # Suspended from a narrow collar tab rather than a coat hanger.
+        # The side seams have slid below the yoke. Most of the width is
+        # taken up in folds that radiate from the single point of tension.
         u,q=sin(a),cos(a)
-        side=1 if q>0 else -1
-        # Long vertical tension and shorter diagonal creases share an apex
-        # where the shoulders tighten against the hanger.
-        yr=.112+.095*abs(u)**1.43
-        hem=1.127+.016*sin(8*u+1)-.009*cos(16*u+2.3)+.024*u
-        y=-(yr*(1-t)+hem*t)
-        x=u*(.204+.039*t+.011*sin(7*t+u))+.013*t*t
-        x+=.009*sin(15*t+2.*u)*u*(.4+t)
-        z=.069+side*abs(q)**.76*(.028+.031*t+.015*sin(3.8*t))
-        a1=u*5.5*pi+.71*cos(5.51*t+u*2.)+.54*t+1.4*u*u
-        ridge=.012*sin(a1)+.007*sin(a1*1.88+.76)+.008*sin(10*u-5*t)
-        ridge+=.012*sin(16*u+14*t)*exp(-((t-.09)/.21)**2)
-        ridge+=.008*sin(43*t+12*u)*exp(-((abs(u)-.94)/.24)**2)*exp(-((t-.34)/.39)**2)
-        z+=ridge*abs(q)**.5
-        if t<.296:
-            z+=.012*q
-        y+=.015*sin(9.*u+3*t)*sin(pi*t)
-        return (x,y,z)
+        end=abs(u)
+        mass=1.-.71*ramp(.19,.61,t)
+        shoulder=.156*end**1.89+.016*u*gauss((t-.11)/.27)
+        hem=.049*u+.022*cos(7.*u+.64)+.017*sin(12.*u-.71)+.028*cos(3.*u)
+        y=-(.079+1.037*t+shoulder*(1.-t)**3.2+hem*t**3.)
+        y-=.012*sin(u*6.61+.61*t)*sin(t*pi)+.008*gauss((u+.31)/.51)
+        x=u*(.144+.017*gauss((t-.221)/.174)+.031*ramp(.0,.61,t)+.023*t*t)
+        x+=.017*sin(5.1*t+.611*u)+.013*t-.011*t*t
+        # Six pleats carry most of the weight. Their crests fall clear of
+        # the manufacturer's stencil, where the canvas is double-layered.
+        u+=.081*sin(4.196*t-2.*u)*ramp(.172,.47,t)+.067*gauss((t-.514-.106*u)/.097)
+        fold=.021*gauss((u+.817-.093*t)/.143)-.018*gauss((u+.611+.034*t)/.086)
+        fold+=.019*gauss((u+.483+.077*t)/.153)-.019*gauss((u+.247+.049*t)/.107)
+        fold+=.025*gauss((u-.003+.072*sin(t*4.77))/.142)-.017*gauss((u-.149-.071*t)/.064)
+        fold+=.014*gauss((u-.308+.071*t)/.12)-.024*gauss((u-.483+.113*t)/.099)
+        fold+=.018*gauss((u-.637-.043*t)/.17)-.009*gauss((u-.773)/.068)
+        damp=1.-.93*gauss((t-.209)/.144)*gauss((u-.044)/.841)
+        fold+=.0033*sin(23.7*u+7.4*t)*(.37+t)+.0027*sin(36.12*u+4.91*t)
+        fold+=.0075*gauss((t-.193)/.166)*sin(14.4*u+17.57*t)
+        fold+=.0057*gauss((t-.543-.182*u)/.091)*sin(26.7*t+8.97*u)
+        fold*=damp
+        x+=.055*fold*mass
+        # Close parallel surfaces with a narrow open hem. The weight of
+        # the water flattens the body against the wall below the shoulders.
+        depth=(.0165+.006*mass+.004*t)*abs(q)**.49
+        center=.077+.113*x+.007*cos(4.1*t)+.014*gauss((t-.679)/.108)*gauss((u+.48)/.41)
+        z=center+fold*abs(q)**.39+(depth if q>0. else -depth)
+        z+=(.012*q+.017)*(1.-ramp(.178,.389,t))
+        return x,y,z
 
     def body_uv(a,t):
         u=sin(a) if cos(a)>=0 else (1 if a>0 else -1)
         return (334+321*u,16+1496*t)
 
-    piece(silhouette,body_uv,88,58)
-    for t,rad,color in [(.291,.0038,934),(.342,.0014,957),(.965,.0021,934),(.998,.0031,934)]:
-        band=[silhouette(-pi/2+pi*i/86.,t) for i in range(87)]
-        cord(band,rad,color)
+    def cape_uv(a,t):
+        # The right sleeve falls across the edge of the canvas. Centre the
+        # stamp on the exposed yoke, keeping the seam stationary at u=±1.
+        u=sin(a) if cos(a)>=0 else (1 if a>0 else -1)
+        u=tanh(1.37*(u+.092*(1.-u*u)))/tanh(1.37)
+        return (334+321*u,16+1496*t)
+
+    # Upper stitching stays on the cape. On the wet shell only the lower
+    # strip of reflective tape survives. Use two cuts in the same atlas
+    # so the folded fabric elsewhere in the shift keeps its own markings.
+    piece(lambda a,t:silhouette(a,.289*t),
+          lambda a,t:cape_uv(a,.289*t),92,15,False)
+    piece(lambda a,t:silhouette(a,.289+.711*t),
+          lambda a,t:(body_uv(a,t)[0],598+914*t),92,36,False)
+    for t,rad,color in [(.289,.0027,934),(.979,.0018,957),(.998,.0023,934)]:
+        cord([silhouette(-pi/2+pi*i/86.,t) for i in range(87)],rad,color)
 
     def sleeve(a,t,side):
+        # The empty sleeves hang nearly straight from rounded shoulder
+        # seams. Their wrists fall at different heights and rotate outwards.
         u,q=sin(a),cos(a)
-        v=t+.021*side*sin(pi*t)
-        sleeve_top=.176+.032*(1+side*u)*.5
-        y=-sleeve_top-(.766+.019*side)*t+.016*q*sin(pi*t)
-        y+=.012*u*sin(8.*t+.2)*sin(pi*t)+.018*u*side*t*t
-        elbow=exp(-((v-.54-.07*side)/.165)**2)
-        tuck=sin(11*pi*v+3.12*u+2.78*side)+.47*cos(23*pi*v-.8*q+u)
-        radius=(.064-.025*t+.004*sin(5*v+side))*(.3+.7*min(1.,9*t))
-        radius+=.0056*tuck*(.32+elbow)
-        radius+=.009*sin(5*a+3.*t)
-        x=(.146+.082*sin(2.26*v)+.028*t+.025*min(1.,12*t))*side+radius*u
-        x+=.009*sin(8.6*v+side)+.021*t*t
-        z=.1+.012*t+.012*sin(5.7*v+side*1.7)+radius*q
-        z+=.004*sin(6*a+7.*t)+.003*tuck*q
-        return (x,y,z)
+        v=t+.008*side*sin(pi*t)
+        shoulder=.177+.078*(1.+side*u)*.5+.01*side
+        fall=.753+.039*side
+        along=.029*(u+.51*q)*t*t
+        y=-shoulder-(fall+.026*side)*t+along
+        y+=.009*u*sin(pi*t)*sin(6.*v+side)+.022*side*u*v
+        edge=ramp(0.,.113,v)
+        spread=(.048+.009*cos(5.78*t+.51*side))*(.46+.54*edge)
+        x=side*(.118+.036*ramp(.02,.334,v)+.031*v)
+        x+=u*spread-.006*sin(4.69*v+.51*side)+.009*t*t
+        x+=.0048*u*gauss((v-.44)/.175)*sin(28.*v+3.*u)
+        fold=gauss((u+.496+.21*t)/.191)*.014-gauss((u+.179-.17*t)/.118)*.017
+        fold+=gauss((u-.376+.15*t)/.183)*.012-gauss((u-.679+.21*t)/.183)*.011
+        fold+=.0073*gauss((v-.335)/.217)*sin(24.*v+7.73*u*side)
+        fold+=.0056*gauss((v-.548)/.087)*sin(48.*v+6.6*u*side-1.428)
+        fold+=.0027*gauss((v-.889)/.176)*sin(29.*v+4.6*u*side)
+        arch=.022+.009*gauss((v-.135)/.172)+.008*gauss((v-.73)/.162)
+        z=.107+.078*x+.018*sin(4.91*v+side*.69)+q*arch
+        z+=ramp(.359,.785,t)*(.012+.017*side)+.013*gauss((v-.294)/.227)
+        z+=abs(q)**.6*fold+.009*u*t
+        return x,y,z
 
     for side in [-1,1]:
-        piece(lambda a,t:sleeve(a,t,side),lambda a,t:(788+100*sin(a),16+1496*t),32,52)
-        for t in [.926,.997]:
-            cord([sleeve(-pi+TAU*i/43,t,side) for i in range(44)],.0027)
-        cord([sleeve(-1.14*side,.055+.924*i/46,side) for i in range(47)],.0019,957)
-        cord([silhouette(1.39*side,.112+.884*i/48.) for i in range(49)],.0024)
+        piece(lambda a,t:sleeve(a,t,side),lambda a,t:(788+100*sin(a),548+964*t),34,45,False)
+        for t in [.943,.998]:
+            cord([sleeve(-pi+TAU*i/43,t,side) for i in range(44)],.0024)
+        cord([sleeve(-1.13*side,.043+.943*i/46,side) for i in range(47)],.0017,957)
+        cord([silhouette(1.394*side,.108+.89*i/48.) for i in range(49)],.0025)
+        # The turned cuff reads as a dark oval from below.
+        def turn(a,t):
+            p=Vector(sleeve(a,1.-.057*t,side))
+            p.z-=.0027*cos(a)
+            p.x-=.0031*sin(a)
+            return p
+        piece(turn,lambda a,t:(983,1506),26,3,False)
 
     def hood(a,t):
+        # A flattened hood caught behind the hanging loop. The left
+        # corner slides down across the cape instead of holding a head.
         u,q=sin(a),cos(a)
-        x=(.042+.085*sin(t*2.46)+.013*sin(9.*t)) * u
-        x+=.011*sin(8*t+q)+.008*t
-        y=-.047-.178*t-.033*(1-u*u)*sin(t*pi*.64)-.013*sin(4*u+2.5*t)*t
-        y+=.021*abs(u)**2*t
-        z=.109+(.036+.016*sin(2.8*t))*q
-        z+=.015*cos(7*u+3*t)*sin(2.89*t)+.006*sin(16*u+t*9)
-        z+=.009*q*sin(t*9.+3.*u)
-        return (x,y,z)
-    piece(hood,lambda a,t:(965+48*sin(a),15+1434*t),44,31)
-    cord([hood(0.,i/37.) for i in range(38)],.0022,957)
-    cord([hood(-pi+TAU*i/61.,.995) for i in range(62)],.0038)
-    # Rubber collar loop and two waxed drawstrings.
-    cord([(.019*cos(pi*i/18),-.074+.079*sin(pi*i/18),.083+.019*sin(pi*i/18)) for i in range(19)],.007,983)
+        x=u*(.027+.077*sin(2.098*t))-.054*t+.014*sin(t*4.52)
+        y=-.041-.151*t-.061*(1.-u*u)*t+.034*u*t+.003*sin(7.7*u+9.*t)
+        z=.101+.039*t+q*(.012+.011*sin(pi*t))
+        z+=.015*sin(7.4*u+t*2.47)*sin(2.65*t)+.005*sin(14.6*u+t*6.)
+        z+=.004*q*sin(t*8.+3.*u)
+        return x,y,z
+    piece(hood,lambda a,t:(965+48*sin(a),15+1434*t),42,24,False)
+    cord([hood(.044,i/37.) for i in range(38)],.0019,957)
+    cord([hood(-pi+TAU*i/61.,.997) for i in range(62)],.0037)
+    cord([(.018*cos(pi*i/18),-.052+.061*sin(pi*i/18),.091+.012*sin(pi*i/18)) for i in range(19)],.006,983)
     for side in [-1.,1.]:
-        cord([(.105*side+.009*sin(i*.27+side),-.189-i*.004,.137+.023*sin(i*.13)) for i in range(28)],.0019,983)
+        x,y,z=hood(.823*side,.997)
+        cord([(x+.009*sin(i*.141+side),y-i*(.0032+.0006*side),z+.013+.0017*cos(i*.175)) for i in range(22)],.0016,983)
 
     mesh=bpy.data.meshes.new('Waxed canvas')
     mesh.from_pydata(points,[],facets)
@@ -225,11 +274,43 @@ def model():
         poly.use_smooth=True
         for point in poly.loop_indices:
             uv.data[point].uv=tex[mesh.loops[point].vertex_index]
+    # Bake ambient and fixture visibility through the actual folded shape
+    # for the hall's compatibility renderer. The second coat has its own
+    # draw at a different angle, so the directions are intentionally broad.
+    from mathutils.bvhtree import BVHTree
+    spatial=BVHTree.FromPolygons(points,facets)
+    mesh.color_attributes.new(name='Fold',type='FLOAT_COLOR',domain='POINT')
+    shade=mesh.color_attributes['Fold'].data
+    directions=[]
+    for i in range(18):
+        z=(i+.5)/9.-1.
+        r=sqrt(1.-z*z)
+        directions.append(Vector((r*cos(i*2.39996),r*sin(i*2.39996),z)))
+    for vertex in mesh.vertices:
+        p=vertex.co
+        n=vertex.normal
+        point=p+n*.00125
+        ambient=0.
+        total=0.
+        for d in directions:
+            dot=n.dot(d)
+            if dot<=0.: continue
+            _,_,_,dist=spatial.ray_cast(point,d,.107)
+            ambient+=dot*(1.-dist/.107) if dist else 0.
+            total+=dot
+        occlusion=1.-ambient/max(.01,total)
+        towards=Vector((-1.572,-1.116,-.088))-p
+        lit=1.
+        for off in [-.152,.0,.152]:
+            ray=towards+Vector((off,.0,off*.69))
+            if spatial.ray_cast(point,ray.normalized(),.28)[2] is not None:
+                lit-=.284
+        shade[vertex.index].color=(occlusion,lit,.0,1.)
     coat=bpy.data.objects.new('Rain shell',mesh)
     bpy.context.collection.objects.link(coat)
     # Packed vertex layout keeps the single material intact in glTF.
     bpy.ops.export_scene.gltf(filepath=str(OUT/'slicker.glb'),export_format='GLB',export_yup=True,
-        export_animations=False,export_materials='NONE',export_texcoords=True,
+        export_animations=False,export_vertex_color='ACTIVE',export_materials='NONE',export_texcoords=True,
         export_normals=True,export_tangents=False,export_cameras=False,export_lights=False)
     print(len(points),'vertices in the hanging coat')
 

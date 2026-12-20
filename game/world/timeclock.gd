@@ -13,7 +13,8 @@ const WET_AT := Vector3(-.237,.006,7.58)
 const PIN_AT := Vector3(-.685,1.202,5.776)
 const SLOT := Vector3(.292,.02,.079)
 const CLAIM_SIZE := Vector2(.118,.177)
-var _face: StandardMaterial3D
+var _crystal := ShaderMaterial.new()
+var _caged := true
 var _hands: Array[Node3D] = []
 var _lever: Node3D
 var _slip: MeshInstance3D
@@ -50,25 +51,49 @@ func _ready() -> void:
 	_show_claim("none")
 
 func _case(body: Node3D) -> void:
-	_shade(body,Vector3(.099,-.038,.022),Vector2(.89,.756),true,true)
-	_b(body,Vector3(.106,0,.034),Vector3(.636,.558,.024),"oak")
+	# The heavy recorder sits on an oak mounting board with a lower
+	# ledge. The slim recess and folded sides remain visible in profile.
+	_b(body,Vector3(.106,-.003,.019),Vector3(.616,.54,.014),"strap")
+	_piece(body,_rounded(Vector3(.636,.558,.026)),Vector3(.106,0,.034),"oak")
+	_b(body,Vector3(.106,-.275,.05),Vector3(.633,.018,.024),"oak")
+	_b(body,Vector3(-.002,-.246,.088),Vector3(.379,.024,.093),"strap")
+	_b(body,Vector3(-.002,-.232,.09),Vector3(.375,.007,.094),"steel")
+	for side in [-1.,1.]:
+		_b(body,Vector3(.106+side*.31,.0,.043),Vector3(.011,.539,.011),"strap")
+		_c(body,Vector3(.169*side,-.223,.085),.009,.013,"seal")
+		_c(body,Vector3(.169*side,-.223,.126),.009,.013,"seal")
 	_b(body,Vector3(.106,-.259,.048),Vector3(.635,.019,.011),"strap")
 	_b(body,Vector3(.106,.263,.048),Vector3(.635,.019,.011),"strap")
 	for x in [-.191,.404]:
 		for y in [-.238,.238]:
-			_c(body,Vector3(x,y,.048),.006,.007,"brass",true)
-			_b(body,Vector3(x,y,.052),Vector3(.007,.0014,.0015),"seal").rotation.z=.335
-	_shade(body,Vector3(-.012,-.017,.049),Vector2(.484,.559),true,true)
-	_b(body,Vector3(0,0,.065),Vector3(.351,.457,.034),"seal")
-	_b(body,Vector3(0,0,.109),Vector3(.344,.449,.102),"recorder")
-	_b(body,Vector3(0,0,.164),Vector3(.331,.432,.016),"steel")
-	_b(body,Vector3(0,0,.18),Vector3(.324,.424,.023),"recorder")
+			_c(body,Vector3(x,y,.048),.009,.003,"grille",true)
+			_c(body,Vector3(x,y,.05),.006,.005,"brass",true)
+			_b(body,Vector3(x,y,.0529),Vector3(.007,.0014,.0015),"seal").rotation.z=.335
+	_shade(body,Vector3(-.004,-.034,.048),Vector2(.487,.628),true,true)
+	_b(body,Vector3(0,0,.064),Vector3(.348,.452,.03),"seal")
+	_piece(body,_rounded(Vector3(.357,.463,.104)),Vector3(0,0,.109),"recorder")
+	_b(body,Vector3(0,0,.156),Vector3(.359,.464,.012),"seal")
+	_b(body,Vector3(0,0,.164),Vector3(.354,.461,.013),"steel")
+	_piece(body,_rounded(Vector3(.349,.451,.027)),Vector3(0,0,.178),"recorder")
+	# Hinges and a lock plate on the side nearest the main office.
+	for y in [-.156,.153]:
+		_b(body,Vector3(-.18,y,.139),Vector3(.009,.058,.046),"iron")
+		_c(body,Vector3(-.184,y,.157),.007,.067,"steel")
+		for k in [-1.,1.]:
+			_c(body,Vector3(-.184,y+k*.021,.157),.0077,.017,"grille")
+			_c(body,Vector3(-.185,y+k*.016,.131),.0028,.003,"brass").rotation.z=PI*.5
+	_b(body,Vector3(-.179,-.016,.104),Vector3(.004,.123,.07),"iron")
+	for y in [-.068,.036]:
+		_c(body,Vector3(-.182,y,.104),.0031,.003,"steel").rotation.z=PI*.5
 	for x in [-.146,.146]:
 		for y in [-.194,.194]:
 			_c(body,Vector3(x,y,.191),.006,.006,"steel",true)
 			_b(body,Vector3(x,y,.1948),Vector3(.009,.0016,.001),"seal")
 		for i in 6:
-			_b(body,Vector3(.172*signf(x),.003+i*.014,.114),Vector3(.003,.006,.055),"seal")
+			var offset:=signf(x)
+			var y:float=-.052+i*.014
+			_b(body,Vector3(.181*offset,y,.106),Vector3(.003,.006,.053),"rubber")
+			_b(body,Vector3(.184*offset,y+.0034,.106),Vector3(.008,.003,.055),"recorder").rotation.z=-.22*offset
 	_b(body,Vector3(0,.178,.195),Vector3(.212,.038,.008),"brass")
 	_printed(body,Vector3(0,.178,.201),Vector2(.209,.035),0,0.,0.,"payroll_badges",3,1)
 	# Mouth of the stamp block and an enamel guide plate.
@@ -103,11 +128,11 @@ func _dial(body: Node3D) -> void:
 	var lip := _ring(dial,Vector3(0,0,.013),.102,.002,"brass")
 	lip.rotation.x=PI/2.
 	lip.mesh.rings=48
-	_face = _finish("ink_recorder","ffffff",.89)
-	_face.albedo_texture = load(FINISHES+"payroll_dial.png")
-	_face.emission_enabled=true
-	_face.emission_texture=_face.albedo_texture
-	_face.emission_energy_multiplier=.062
+	var face := _finish("ink_recorder","ffffff",.89)
+	face.albedo_texture=load(FINISHES+"payroll_dial.png")
+	_crystal.shader=preload("res://world/payroll_glass.gdshader")
+	_crystal.set_shader_parameter("dial",face.albedo_texture)
+	_surface[face]=_crystal
 	var disc := SurfaceTool.new()
 	disc.begin(Mesh.PRIMITIVE_TRIANGLES)
 	disc.set_normal(Vector3.BACK)
@@ -193,6 +218,9 @@ func sync(state: Dictionary, hands: Array[Node3D], restored: bool) -> void:
 	var claim: Dictionary = state.get("context",{}).get("coat",{})
 	var stage: String = claim.get("stage","blank") if state.get("campaign",false) and not title else "none"
 	_show_claim(stage,claim.get("cuts",0),int(claim.get("issued",-1.)))
+	if _caged!=state.get("power",true):
+		_caged=state.get("power",true)
+		_crystal.set_shader_parameter("caged",_caged)
 	_set_field(state.get("power",true) and state.get("lights",true))
 
 func punch() -> void:
@@ -281,17 +309,21 @@ func _claim() -> void:
 	# The original stays on the garment only if the dispatcher put it there.
 	# A folded lip supports the pin. The receipt remains clear of the sleeve.
 	_pinned=_at(self,PIN_AT,90.)
-	var hardware := _at(_pinned,Vector3.ZERO)
+	# The receipt lies flat across the folds, while the thicker
+	# gusset reaches the fabric inside the hollow between them.
+	var lip := _at(_pinned,Vector3.FORWARD*.03)
+	lip.name="Canvas"
+	var hardware := _at(lip,Vector3.ZERO)
 	_finish("waxed_lip","bc722d",.59,.05,"paint",.343)
-	_b(hardware,Vector3(.012,.04,-.036),Vector3(.176,.045,.046),"waxed_lip")
+	_b(hardware,Vector3(.012,.04,-.046),Vector3(.176,.045,.066),"waxed_lip")
 	_b(hardware,Vector3(.012,.039,-.009),Vector3(.182,.064,.011),"waxed_lip")
 	_b(hardware,Vector3(.011,.067,-.003),Vector3(.181,.002,.002),"strap")
 	for i in 20:
 		_b(hardware,Vector3(-.075+.009*i,.064,-.002),Vector3(.006,.0008,.0012),"khaki")
-	var receipt := _at(_pinned,Vector3.ZERO)
+	var receipt := _at(lip,Vector3.ZERO)
 	receipt.rotation.z=-.105
 	_paper(receipt,"dry")
-	_shade(_pinned,Vector3(.006,-.011,-.0025),Vector2(.245,.164),true,true)
+	_shade(lip,Vector3(.006,-.011,-.0025),Vector2(.245,.164),true,true)
 	_c(hardware,Vector3(.02,.047,-.001),.0065,.008,"brass",true)
 	_c(hardware,Vector3(.02,.047,.003),.004,.002,"iron",true)
 	_ball(hardware,Vector3(.02,.047,.004),Vector3(.006,.006,.002),"chrome")

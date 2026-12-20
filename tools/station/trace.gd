@@ -23,6 +23,25 @@ class Structure extends "res://world/station.gd":
 			elif child is Node3D:
 				_export(child,annex)
 
+	# A shell hung by the collar is almost flat at the shoulder. A solid
+	# box here erases the spill between the coats and over the baseboard.
+	# Group mesh samples by two-texel cells against the wall instead.
+	func _drape_bake(key:String)->void:
+		const TILE := 1./16.
+		var samples:Dictionary={}
+		var hanger:=find_child(key,true,false)
+		assert(hanger!=null,"Missing coat in the vestibule")
+		for part:MeshInstance3D in hanger.find_children("*","MeshInstance3D",true,false):
+			var points:PackedVector3Array=part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			for point in points:
+				var p:Vector3=part.global_transform*point
+				var index:=Vector2i(floori(p.y/TILE),floori(p.z/TILE))
+				var extent:Vector2=samples.get(index,Vector2(p.x,p.x))
+				samples[index]=Vector2(minf(p.x,extent.x),maxf(p.x,extent.y))
+		for cell:Vector2i in samples:
+			var depth:Vector2=samples[cell]
+			occupied.append([depth.x-.008,cell.x*TILE,cell.y*TILE,depth.y+.008,(cell.x+1)*TILE,(cell.y+1)*TILE])
+
 class LineRoom extends "res://world/line_room.gd":
 	func _batch_static() -> void:
 		pass
@@ -43,6 +62,8 @@ func _dump() -> void:
 	cart.position=Vector3(-1.256,.0,2.716)
 	cart.rotation.y=.68
 	shell._export(cart,false)
+	shell._drape_bake("RainShell")
+	shell._drape_bake("SpareShell")
 	# Match physically static neighbouring props without loading all of their
 	# surfaces. No document, camera-only actor or phone is baked into the room.
 	shell.occupied.append_array([
@@ -60,14 +81,12 @@ func _dump() -> void:
 		[1.47,.768,4.22,2.89,1.14,4.743],
 		[1.47,1.139,4.22,2.89,1.482,4.624],
 		[4.179,.769,4.784,4.748,2.12,7.214],
-		[-.86,.859,6.204,-.75,1.77,6.564],
-		[-.869,1.688,6.263,-.739,1.874,6.489],
-		[-.856,.841,5.505,-.748,1.782,5.934],
-		[-.856,1.031,5.428,-.739,1.678,5.997],
-		[-.874,1.71,5.599,-.713,1.888,5.821],
-		[.698,1.235,6.711,.862,1.685,7.052],
+		# Payroll case, timber backboard, foot, card rack and dial bezel.
+		[.699,1.23,6.702,.841,1.689,7.058],
 		[.837,1.181,6.667,.872,1.739,7.304],
-		[.812,1.27,7.066,.862,1.655,7.277],
+		[.757,1.201,6.689,.842,1.234,7.068],
+		[.79,1.282,7.086,.842,1.677,7.259],
+		[.671,1.394,6.779,.701,1.595,6.976],
 	])
 	var path := ProjectSettings.globalize_path("res://../build/station")
 	DirAccess.make_dir_recursive_absolute(path)

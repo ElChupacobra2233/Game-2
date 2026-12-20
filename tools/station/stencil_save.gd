@@ -47,9 +47,9 @@ func _run() -> void:
 	for slot in ["stencil_before","stencil_after","casebook","settings","manual","auto","checkpoint"]:
 		game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
-	print("Stencil save checks: ",checks,". Total failures: ",failures)
-	if game.sound.has_method("shutdown"):
-		game.sound.shutdown()
+	game.quitting=true
+	await game.sound.drain()
 	game.queue_free()
-	await create_timer(.35).timeout
+	await process_frame
+	print("Stencil save checks: ",checks,". Total failures: ",failures)
 	quit(1 if failures else 0)

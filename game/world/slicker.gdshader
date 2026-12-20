@@ -27,10 +27,15 @@ void fragment() {
 	METALLIC = .068;
 	if (!folded) {
 		vec3 eye=normalize(CAMERA_POSITION_WORLD-point);
+		// The hanging canvas carries two baked channels. One measures
+		// ambient visibility in each fold, the other visibility of the
+		// wire cage. The folded coat on the chair uses its own mesh.
+		float air=mix(.347,1.,COLOR.r);
+		float facing=mix(.543,1.,COLOR.g);
 		float edge=pow(1.-clamp(abs(dot(NORMAL,VIEW)),.0,1.),2.);
 		float gap=clamp((point.z-5.15)*.52,.0,1.);
 		if (spare) {
-			ALBEDO=mix(ALBEDO*.054,vec3(.044,.102,.083),.771);
+			ALBEDO=mix(ALBEDO*.082,vec3(.071,.127,.086),.796);
 		}
 		vec3 light=normalize(vec3(.632,1.863,7.075)-point);
 		vec3 n=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
@@ -42,16 +47,25 @@ void fragment() {
 		float slope=smoothstep(.023,.35,drop.b);
 		float bead=.33*drop.b+.93*drop.a;
 		vec3 raised=normalize(n+vec3(.0,-drop.g+.5,drop.r-.5)*.75*slope);
-		float stripe=pow(max(.0,dot(raised,normalize(eye+light))),41.);
+		vec3 sky=normalize(vec3(.0,1.626,7.898)-point);
+		vec3 ray=reflect(-eye,raised);
+		float cage=max(.0,dot(ray,light));
+		float pane=max(.0,dot(ray,sky));
+		float stripe=.43*pow(cage,8.)+.89*pow(cage,36.);
+		float seam=.35*pow(pane,8.)+.73*pow(pane,37.);
+		// The wax reflects the large cold pane most clearly near the
+		// top of the folds, broken by drying streaks beneath the hem.
+		float wax=(.36+.64*wet)*(.82+.36*slope);
+		float fresh=spare?.429:1.;
 		float oil=1.-smoothstep(.115,.32,fabric.b);
-		if(!spare) ALBEDO*=mix(vec3(1.),vec3(.837,1.166,.778),oil);
-		ALBEDO*=1.-.197*slope;
-		EMISSION=.106*ALBEDO;
-		if(lit) EMISSION+=vec3(.117,.068,.026)*(wet*stripe+1.58*bead);
-		EMISSION+=vec3(.071,.125,.165)*(.774*edge*wet*gap+bead*1.51);
-		ROUGHNESS=mix(fabric.a,.16,max(.15*wet,.63*slope));
-		if(spare) ROUGHNESS+=.076;
-		SPECULAR=spare?.477:.59;
+		if(!spare) ALBEDO*=mix(vec3(.51,.461,.32),vec3(1.057,1.34,.641),oil);
+		ALBEDO*=air*facing*(1.-.164*slope);
+		EMISSION=(spare?.089:.065)*ALBEDO;
+		if(lit) EMISSION+=vec3(.276,.181,.077)*(wax*stripe+1.16*bead*fresh)*air*facing;
+		EMISSION+=vec3(.097,.159,.195)*(.441*edge*wet*gap+bead*fresh+wax*seam)*air;
+		ROUGHNESS=mix(fabric.a*.78,.154,max(.173*wet,.762*slope));
+		if(spare) ROUGHNESS+=.081;
+		SPECULAR=(spare?.336:.552)*air*facing;
 		NORMAL=normalize(mat3(VIEW_MATRIX)*raised);
 	}
 	if (folded) {

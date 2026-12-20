@@ -27,6 +27,7 @@ func _sample(seconds:float, campaign:bool) -> Vector4:
 	_check(room.threshold.pane.get_shader_parameter("contact")==room.threshold.contact,"Pane and pressure disagree.")
 	_check(is_equal_approx(room.threshold.lino.get_shader_parameter("presence"),room.threshold.contact.x),"Reflection out of step.")
 	_check(room.threshold.gasket.get_shader_parameter("storm")==room.threshold.storm,"Rain at sill diverged from glass.")
+	_check(room.threshold.hall.get_shader_parameter("storm")==room.threshold.storm,"Hall sheen disagreed with the cage or the wet door.")
 	return room.threshold.contact
 
 func _phases(campaign:bool)->void:
@@ -57,11 +58,13 @@ func _weather() -> void:
 	_check(is_zero_approx(threshold.storm.w) and not room._sconce_halo.visible,"Dead cage remained lit.")
 	_check(threshold.storm.z<.06 and q.y>.95,"Reduced flashes hid the clue or allowed a full flash.")
 	_check(not threshold.brass.get_shader_parameter("caged"),"Dead lantern appeared in the brass.")
+	_check(not room.timeclock._crystal.get_shader_parameter("caged"),"A power cut left the cage reflected in the time clock.")
 	for coat in [room._coat,threshold.spray]:
 		_check(coat.get_shader_parameter("lit")==false,"A coat reflected an unpowered cage.")
 	room.sync({"threshold_age":3.01,"power":true,"rain":.79,"flood":1.,"lightning":1.})
 	_check(threshold.storm.z==1. and threshold.storm.w==1.,"Weather was not restored.")
 	_check(threshold.brass.get_shader_parameter("caged"),"Repaired lamp missing from the brass.")
+	_check(room.timeclock._crystal.get_shader_parameter("caged"),"The time-clock glass stayed dark after power returned.")
 	for coat in [room._coat,threshold.spray]:
 		_check(coat.get_shader_parameter("lit")==true,"Repaired light missing from cloakroom.")
 	_check(threshold.storm.y==1. and threshold.sill.light_energy>receded,"Spill ignored rising water.")
@@ -95,6 +98,22 @@ func _lock()->void:
 		_check(is_equal_approx(room._bolt.rotation.z,angle),"Ending shot lost the sampled angle.")
 
 func _clearance()->void:
+	for key in ["RainShell","SpareShell"]:
+		var mount:Node3D=room.find_child(key,true,false)
+		var cloth:=mount.find_children("*","MeshInstance3D",true,false)
+		_check(cloth.size()==1,key+" gained an extra draw call.")
+		var piece:MeshInstance3D=cloth[0]
+		var extent:AABB=piece.global_transform*piece.mesh.get_aabb()
+		_check(extent.end.x<-.65 and extent.position.y>.68,key+" intrudes into the walking path.")
+		_check(extent.size.x<.265 and extent.size.y>1.,key+" is missing the weighted shape.")
+		var surface:=piece.mesh.surface_get_arrays(0)
+		var tint:PackedColorArray=surface[Mesh.ARRAY_COLOR]
+		var shaded:=false
+		var lit:=false
+		for color:Color in tint:
+			if color.r<.414 and color.g<.35: shaded=true
+			if color.r>.85 and color.g>.85: lit=true
+		_check(shaded and lit,key+" lost the lighting between its folds.")
 	var boxes: Array[AABB] = []
 	for key in ["FireCylinder","FormsShelf"]:
 		var group:Node3D=room.get_node(key)

@@ -15,6 +15,7 @@ var gasket := ShaderMaterial.new()
 var spray := ShaderMaterial.new()
 var shell: ShaderMaterial
 var brass: ShaderMaterial
+var hall: ShaderMaterial
 var spill: OmniLight3D
 var bounce: OmniLight3D
 var sill: OmniLight3D
@@ -52,6 +53,7 @@ func sync(state: Dictionary) -> void:
 		pane.set_shader_parameter("storm",storm)
 		lino.set_shader_parameter("storm",storm)
 		gasket.set_shader_parameter("storm",storm)
+		hall.set_shader_parameter("storm",storm)
 		spill.light_energy=.234+.086*rain+.364*sky
 		sill.light_energy=.082+.068*flood+.172*sky
 	if state.has("water_time"):
@@ -59,6 +61,13 @@ func sync(state: Dictionary) -> void:
 	_synced=true
 
 func build(s) -> void:
+	var paint:StandardMaterial3D=s._mat.hall
+	hall=s._surface[paint]
+	hall.shader=preload("res://world/hall.gdshader")
+	hall.set_shader_parameter("occlusion",preload("res://world/finishes/contact_volume.png"))
+	hall.set_shader_parameter("surface",paint.albedo_texture)
+	hall.set_shader_parameter("pigment",paint.albedo_color)
+	hall.set_shader_parameter("density",paint.uv1_scale.x)
 	var patina:StandardMaterial3D=s._finish("oxidized","fff3db",.414,.602,"threshold_brass",.229)
 	brass=s._surface[patina]
 	brass.shader=preload("res://world/threshold_brass.gdshader")
@@ -328,6 +337,7 @@ func _skins(s) -> void:
 		s._c(wall,Vector3(x,.007,.149),.012,.044,"brass").rotation.x=.42
 	s._shade(wall,Vector3(.0,-.651,.03),Vector2(.992,1.43),true,true)
 	var hanger:Node3D=s._at(wall,Vector3(.066,-.009,.016),11.,true)
+	hanger.name="SpareShell"
 	var coat:Node3D=preload("res://world/slicker.glb").instantiate()
 	hanger.add_child(coat)
 	coat.scale=Vector3(.871,.928,.857)
