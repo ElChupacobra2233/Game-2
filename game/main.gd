@@ -101,7 +101,7 @@ func _ready() -> void:
 	world.add_child(papers)
 	world.add_child(video)
 	video.commission(player.camera,station.operator_chair)
-	if storm.has_method("bind_return"): storm.bind_return(video.view)
+	storm.bind_return(video.view)
 	sound = preload("res://sound/sound.gd").new()
 	world.add_child(sound)
 	world.add_child(closing)
@@ -404,8 +404,8 @@ func _title() -> void:
 func _reset_views() -> void:
 	if desk.has_method("kit_reset"): desk.kit_reset()
 	from_rack=false
-	if sound.has_method("reset_timeline"): sound.reset_timeline()
-	else: sound.stop_memory()
+	storm.reset_timeline()
+	sound.reset_timeline()
 	last_acoustic=""
 	if modal=="strike": desk.knock_leave()
 	hud.plate.visible=false
