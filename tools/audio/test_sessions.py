@@ -87,6 +87,21 @@ class Sessions(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "private master"):
             mix.master_take(studio, key, cues[key])
 
+    def test_visitor_master_stays_local(self):
+        # The handset treatment would smear the quiet crossing and narrow
+        # the second position back to the first one's frequency range.
+        line = json.loads(actors.SCRIPT.read_text())["behind"][0]
+        local = d.zero(4.2)
+        d.add(local, self.tone[::2], .175)
+        d.add(local, self.tone[::2], 2.445)
+        with patch.object(mix, "DUBS", self.folder), \
+                patch.object(mix, "master_take", return_value=local), \
+                patch.object(mix, "channel", side_effect=AssertionError("Handset applied")):
+            result = mix.mix(None, "behind", "behind_0", line)
+        self.assertEqual(result["frames"], len(local))
+        encoded, _ = sf.read(self.folder / "behind_0.ogg")
+        self.assertLess(encoded[round(1.64*d.SR):round(2.24*d.SR)].std(), .0001)
+
     def test_offline_replacement(self):
         with patch.object(mix, "CODA_DUBS", self.folder), \
                 patch.object(mix.distress, "direct", side_effect=AssertionError("Acted twice")):

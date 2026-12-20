@@ -103,6 +103,7 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 | `bus_saved_1` | `count_prechannel.wav` | Count for dispatch, then count for yourself. Let the last part of “thank you” fall away. Keep the nasal release of the second “nine.” |
 | `cal_aftermath_0` | `rabbit_prechannel.wav` | Start telling the story as if the dispatcher already knows the boy. Let “Funny thing” run on into the thought. |
 | `cal_aftermath_1` | `august_prechannel.wav` | Stop to remember the month. Say it more quietly, then leave the last 1.78 seconds for the same latch as the first call. The background phone line stays open through the pause. |
+| `behind_0` | `visit_prechannel.wav` | Speak plainly through the closed door, keeping the short vowel in “book.” The recording already has the door filter. The game moves it to the desk during the silent gap and plays the spindle separately. Let “You can go home” sound like a kindness. |
 | `medic_blocked_1` | `cut_prechannel.wav` | Lenora closes the radio ID crisply. Let frustration surface on “whole cut” and “mile.” |
 | `medic_blocked_2` | `oxygen_prechannel.wav` | Give the Pine Rest room number time. Tell dispatch what the man needs. Only then think to ask about coming over on foot. |
 | `medic_blocked_4` | `place_prechannel.wav` | Speak Ora’s name clearly. The two readings meet in Lenora’s pause after “gone.” Hear her breath run out as she looks up at the motel. |

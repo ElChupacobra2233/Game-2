@@ -42,6 +42,7 @@ MASTERS = {
     "bus_river_6": ("light", "Sweetheart, you keep that chin up. Look up at the light. Look at the light."),
     "cal_aftermath_0": ("rabbit", "Funny thing. That boy with the rabbit. He keeps thanking me for getting the back door open."),
     "cal_aftermath_1": ("august", "I haven't used that door since they did the inspection in August."),
+    "behind_0": ("visit", "Give me the book. You can go home."),
     "medic_blocked_1": ("cut", "Medic Three. That school bus owns the whole cut. I've had my lights on him for a mile."),
     "medic_blocked_2": ("oxygen", "Pine Rest, room six. The man's out of oxygen. There's no shoulder. Can you send somebody over on foot?"),
     "medic_blocked_4": ("place", "Oh, Ora. She says he's gone. I could see the place from here."),
@@ -363,6 +364,10 @@ def mix(studio, scene, key, line, performance=None):
     if master is not None:
         if key == "bus_river_2":
             samples = d.master(d.band(master, 130., 4740.), -22.349243536505693)
+        elif key == "behind_0":
+            # One local take with two acoustic positions. The live mixer moves
+            # the source in the silent gap and adds the separate chair creak.
+            samples = master
         else:
             d.seed(key + ("2" if scene.startswith(CHAPTERS) else "cabin"))
             samples = channel(scene, line, master)
