@@ -43,11 +43,11 @@ The roof, windows and gutter have separate positions. The fan bearing rattles ne
 | --- | --- | ---: | ---: |
 | `game/sim/lines.json` | `game/sound/vo/` | 157 | 14 |
 | `game/sound/coda.json` | `game/sound/coda/` | 4 | 0 |
-| `game/campaign/lines.json` | `game/sound/campaign/vo/` | 465 | 36 |
+| `game/campaign/lines.json` | `game/sound/campaign/vo/` | 467 | 36 |
 
 The shared opening includes Cal's crossing corrections and five radio lines about the service wire at the exchange. The campaign bank covers chapters two through six, including 38 answers to 14 optional personal questions and seven ending calls. Bea’s penny dish and Lenora’s envelope each get two lines, with a different reading for each rescue outcome. The four aftermaths belong to the demo.
 
-While Maris listens for her daughter, `c4_live_grange` and `c4_wait_register` ask the dispatcher to keep the Grange on tape until 02:16. If a relief cord still carries the siren when the final calls arrive, Lyle asks dispatch to leave it in. His phone cue `c6_live_hold` separates “three twenty-five” from “and forty-five seconds.”
+Vega’s radio reply `c4_badge_confirm` accepts either form of prior confirmation before addressing Quinn. Lyle acknowledges the verified test and tape in `c4_register_signed`. While Maris listens for her daughter, `c4_live_grange` and `c4_wait_register` ask the dispatcher to keep the Grange on tape until 02:16. If a relief cord still carries the siren when the final calls arrive, Lyle asks dispatch to leave it in. His phone cue `c6_live_hold` separates “three twenty-five” from “and forty-five seconds.”
 
 The same pencil writes Ruth’s 00:37 entry and both impressions of the final time through carbon paper. At the Grange a rubber foot drags twice before twelve steel folding chairs fall. Let the last frame hit the cabinet and leave room for the handles to settle.
 

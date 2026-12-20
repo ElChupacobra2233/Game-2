@@ -1155,6 +1155,11 @@
     "source": "a2fa81a553b4b9ef498e61229cd26ea8f82a99616ab8b6fd04f0cfc1b01384f2",
     "speaker": "Lyle"
   },
+  "c4_badge_confirm_0": {
+    "frames": 112619,
+    "source": "cbcb7abff0e184edd9f0e62aa443a2d50ccb2455a70ae66dddc71137b3994c7c",
+    "speaker": "Vega"
+  },
   "c4_badge_continue_0": {
     "frames": 65355,
     "source": "831d11801ae2854e0f436406e26dc7455730182a759f82974c9acb0adf13b400",
@@ -1639,6 +1644,11 @@
     "frames": 165616,
     "source": "b37952e83d9e059cf0a8b3a4203047c45e0ec5ce31deb4b8dd27082f369928f4",
     "speaker": "Ruth"
+  },
+  "c4_register_signed_0": {
+    "frames": 147753,
+    "source": "6f9707b3c63a6ff46fe757174a71d98682b5df746fdefc1d7e4fed81552768fb",
+    "speaker": "Lyle"
   },
   "c4_register_witness_0": {
     "frames": 124464,

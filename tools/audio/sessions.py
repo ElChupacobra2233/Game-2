@@ -80,9 +80,14 @@ def context():
                 scenes[case[label]] = (case["goal"], moment)
         for number, scene in case.get("calls", {}).items():
             scenes[scene] = (case["goal"], "The dispatcher dials " + number)
+        confirmed = {}
         for choice in case.get("choices", []):
             if choice.get("voice"):
                 scenes[choice["voice"]] = (case["goal"], choice["label"])
+            if choice.get("confirmed_voice"):
+                confirmed.setdefault(choice["confirmed_voice"], []).append(choice["label"])
+        for scene, prompts in confirmed.items():
+            scenes[scene] = (case["goal"], "Already confirmed • " + " or ".join(prompts))
         for variant in case.get("versions", []):
             scene = variant["scene"]
             scenes[scene] = (case["goal"], REVISIONS.get(scene, "Revised recording"))
@@ -136,6 +141,8 @@ DIRECTION = {
     "c3_dub_line3": "Leave her time to write down your name. Ask for the time as a favor.",
     "c3_dub_desk3": "Give Glen the time. Turn away from the receiver to speak to Ruth.",
     "c4_ident_danger": "You thought the song would settle it. Ask for help choosing a door. Get quieter as you hear yourself ask.",
+    "c4_badge_confirm": "The evidence is in. Turn from dispatch to Quinn. Slow down as you promise to go find him.",
+    "c4_register_signed": "The test came through. You have signed already. Look down at your handwriting before mentioning the F.",
     "c4_live_grange": "You can hear Maris working out which voice belongs to her daughter. Give her until two sixteen.",
     "c4_wait_register": "Let Exhibit C stand alone. Wait until two sixteen to give the old exchange the tape.",
     "c5_lights_danger": "Name the office like an ordinary report. Rush to the main switch warning. Separate the last two words clearly.",
