@@ -13,7 +13,7 @@ The tower lamp test closes a relay at the desk (`lamp_relay`). Its faint high ri
 - The game ships local Ogg Vorbis files. No network, microphone, AI runtime or account is required.
 - `game/sound/sound.gd` positions equipment, windows and the hallway in world space. The voice feed stays centered. The ambience ducks under dialogue. A common ceiling limits peaks.
 - Each cue sheet maps a line or sound clue to `<scene>_<zero-based index>.ogg` in its recording bank. The host takes its subtitle duration from the clip. Nonverbal clues retain captions when speech subtitles are off.
-- The present cast uses **temporary synthetic performances**. Cal’s first two calls use hand-directed pitch and timing through [Praat Parselmouth](https://parselmouth.readthedocs.io/), with original intake, glottal strain and background cries. Preserve a recognizable timbre when the player calls him back. The Operator borrows the dispatcher's vocal blend. Distress, distant crying, storm effects, instruments and room sounds use synthesis and filtering. Human direction and headphone listening tests remain essential before commercial release.
+- The present cast uses **temporary synthetic performances**. Cal’s first call uses hand-directed vowels, pitch and breath, with pitch analysis through [Praat Parselmouth](https://parselmouth.readthedocs.io/). Preserve a recognizable timbre when the player calls him back. The Operator borrows the dispatcher's vocal blend. Distress, distant crying, storm effects, instruments and room sounds use synthesis and filtering. Human direction and headphone listening tests remain essential before commercial release.
 
 | Cue sheet | Recording bank | Spoken lines | Sound clues |
 | --- | --- | ---: | ---: |
@@ -42,7 +42,9 @@ godot --headless --path game --script ../tools/audio/test_audio.gd
 godot --headless --path game --script ../tools/audio/test_mix.gd
 ```
 
-`--changed` uses the cue sheet hash. Use `--only bus_river self` to force a new mix after processing changes. To substitute cleared performances, pass `--performances /path/to/dry` with mono WAVs named after the same take IDs. Keep actor files outside source control. Prior recording hashes prevent accidental synthetic replacement. Each caption stays visible for at least 1.72 seconds and allows up to 18 characters per second.
+`--changed` uses the cue sheet hash. Use `--only bus_river_5 self` to force a new mix after processing changes. To substitute cleared performances, pass `--performances /path/to/dry` with mono WAVs named after the same take IDs. Keep actor files outside source control. Prior recording hashes prevent accidental synthetic replacement. Each caption stays visible for at least 1.72 seconds and allows up to 18 characters per second.
+
+The selected synthetic performance for `bus_river_1` uses a private, syllable-directed master (`panic_prechannel.wav`). Its final cry runs up to the window break. Keep the checked-in Ogg when using the standard synthesizer. A forced remix of this ID produces the earlier reading. The trailer uses all 110,869 samples at 24 kHz.
 
 `python tools/audio/sessions.py /path/to/private/sheets --campaign` exports one UTF-8 CSV per performer. The dispatcher and Operator have a shared sheet. Each row contains the spoken text, adjacent dialogue, direction, timing and expected filename. Campaign sheets include the incoming call time, personal question or decision that led to a line. Omit `--campaign` for the opening and aftermaths. Use `--performances /path/to/dry` to compare replacement WAVs with the mix. Add `--recorded-only` to a mix command to disable synthetic fallback for selected lines.
 
