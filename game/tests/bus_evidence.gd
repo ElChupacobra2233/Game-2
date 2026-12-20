@@ -62,6 +62,7 @@ func survey() -> void:
             s.restore(root_point)
             send(["pin:"+point,"dial:2174","bus_mark"])
             check("bus_mark" not in s.options("call") and s.state.bus_readback=="","no corroboration yet")
+            var rows:Array=s.options("call").keys()
             match witness:
                 "bus_clue": s.act(witness)
                 "bridge_radio": send(["hangup","radio:154.3",witness])
@@ -78,6 +79,7 @@ func survey() -> void:
             check(grid+"   "+name_ in transcript.map and grid in transcript.crossings,"accessible match "+point)
             check("PIN "+grid in s.screen and Shift.FIELD_NOTES[grid] in s.screen,"honest survey mark "+grid)
             readable()
+            check(s.options("call").keys()==rows+["bus_mark"],"do not move a question under the pointer")
             check(name_ in s.options("call").get("bus_mark",""),"direct readback "+point)
             round_trip()
             s.act("bus_mark")

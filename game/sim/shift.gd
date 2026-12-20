@@ -1038,7 +1038,8 @@ func _call_options() -> Dictionary:
     var menu := {}
     match state.contact:
         "2174":
-            if _active("bus") and not _bus_safe():
+            var can_warn:=_active("bus") and not _bus_safe()
+            if can_warn:
                 if state.bus_readback == "choose":
                     # North to south unless the player has marked a crossing.
                     # A pin reorders the list without making a decision.
@@ -1059,8 +1060,6 @@ func _call_options() -> Dictionary:
                         "bus_back":"Correct the crossing"
                     }
                 menu["bus_clue"] = "Ask about the packing sheds" if _seen("heard:bus_river_5") else "Ask which road he's on"
-                if _can_read_mark():
-                    menu["bus_mark"] = "Read my pin • %s  /  %s" % [APPROACH_GRID[state.pin], MAP_POINTS[state.pin]]
                 menu["bus_hazard"] = "Warn Cal about the crossing…" if _bridge_reported() else "Report a road hazard…"
             if _active("medic") and _foot_available() and state.bus_route == "Ridge" and not _medic_safe():
                 if _seen("heard:bus_saved_3") and _seen("heard:medic_blocked_0"):
@@ -1070,6 +1069,10 @@ func _call_options() -> Dictionary:
             _passenger_check(menu)
             if state.bus_result == "":
                 menu["cal_list"] = "Check the passenger list"
+            # Cal's last word can unlock this while the pointer rests on
+            # another question. Keep those actions in their original rows.
+            if can_warn and _can_read_mark():
+                menu["bus_mark"] = "Read my pin • %s  /  %s" % [APPROACH_GRID[state.pin], MAP_POINTS[state.pin]]
         "6211":
             if _clinic_available():
                 menu["motel_clinic"] = "Give clinic all dry beds by 00:16:30 [90 s]"
