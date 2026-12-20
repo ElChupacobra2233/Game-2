@@ -42,6 +42,7 @@ var cinematic := false
 var turn_left := 0.0
 var turning := false
 var menu_clock := 0.0
+var oriented := true
 
 func _ready() -> void:
 	name = "Dispatcher"
@@ -74,6 +75,7 @@ func _ready() -> void:
 	reset()
 
 func reset() -> void:
+	oriented=true
 	cinematic = false
 	seated = false
 	seat_blend = 0.
@@ -130,6 +132,7 @@ func take_seat(instant:bool=false) -> bool:
 	return true
 
 func get_up() -> void:
+	oriented=true
 	if not seated: return
 	seated=false
 	_align=false
@@ -151,12 +154,16 @@ func _set_eye() -> void:
 	head.position=basis.inverse()*offset
 
 func title_camera(delta:float) -> void:
+	# Hold both the lamp and the rescue line in the clear side of the frame.
 	menu_clock += delta
-	camera.global_position = Vector3(0.84 + 0.05*sin(menu_clock*0.15), 1.066, 0.942)
-	camera.look_at(Vector3(0.28,0.948,-0.063))
-	camera.fov = 41.5
+	var drift:=sin(menu_clock*.13)*sway
+	camera.global_position = Vector3(.027 + .028*drift, 1.023, .987)
+	camera.look_at(Vector3(.104+.008*drift,.932,.194))
+	var ratio:=maxf(1.,View.RESOLUTION.aspect()/maxf(1.,get_viewport().get_visible_rect().size.aspect()))
+	camera.fov = rad_to_deg(2.*atan(tan(deg_to_rad(21.1))*ratio))
 
 func turn_back() -> void:
+	oriented=true
 	_align=false
 	turn_left = PI
 	turning = true
@@ -170,6 +177,7 @@ func look(motion:Vector2) -> void:
 	rotate_y(-motion.x * factor)
 	pitch = clampf(pitch - motion.y * factor * (-1 if invert else 1),-1.49,1.47)
 	head.rotation.x = pitch
+	if absf(rotation.y)>.026 or absf(pitch-View.TILT)>.026: oriented=true
 	if seat_blend>0.: _set_eye()
 
 func _axis(axis:JoyAxis) -> float:

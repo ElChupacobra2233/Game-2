@@ -72,6 +72,9 @@ func run()->void:
 	check(is_equal_approx(camera.fov,View.FOV),"Seat projection")
 	check(is_equal_approx(camera.global_rotation.x,View.TILT),"Tilt at seat")
 	if "--mask" in OS.get_cmdline_user_args(): coverage()
+	await frames(262)
+	check(not game.hud.prompt_bg.visible and not player.oriented,"The idle radio does not compete with the opening task")
+	check(game.hud.objective.visible and "cassette" in game.hud.objective.text,"Handover direction is legible from the seat")
 	for station in ["tape","red","beige","radio","crt","notes","lamp","fan","directory","photo","clock","map"]:
 		var point:Vector3=Points[station] if station!="map" else Vector3(-.414,.78,.382)
 		var ray:Vector3=(point-camera.global_position).normalized()
@@ -87,6 +90,8 @@ func run()->void:
 		check(hits.get(station,0)>=7,"Forgiving aim at "+station)
 	var original:Dictionary=player.store()
 	player.look(Vector2(-393.,57.))
+	await frames(3)
+	check(player.oriented and game.hud.prompt_bg.visible,"A deliberate look reveals the equipment prompt")
 	var post:Dictionary=player.store()
 	check(camera.global_position.distance_to(View.EYE)<.004,"Look without sliding")
 	game._save("manual")

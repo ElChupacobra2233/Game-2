@@ -16,7 +16,7 @@ const DEFAULTS := {
 	"keys_map":Keys.STANDARD,"dead_zone":.16,"limit":0,"resolution":1.0,"contrast":false,"stay":false,
 	"master":0.86,"speech":1.0,"ambience":0.82,"effects":1.0,"sensitivity":1.0,"invert":false,"look_speed":1.0,
 	"field":63.0,"sway":0.72,"brightness":1.05,"subtitles":true,"caption_size":23,"guide":true,
-	"flash_reduce":false,"reflections":true,"physical":true,"hands":true,"grain":true,"fullscreen":false,"shadows":true,"msaa":true
+	"flash_reduce":false,"reflections":true,"hq_glass":false,"physical":true,"hands":true,"grain":true,"fullscreen":false,"shadows":true,"msaa":true
 }
 const INITIAL := {"lamp":true,"fan":true,"drawer":false,"lights":true,"cabinet":false,
 	"frequency":"162.4","receiver":"","markers":[],"trace":"","notes":"","log":[],"number":"","witnessed":false,"audited":{},"tray":"records","files":{},"last_file":"carbon","photo_print":false,"cards":{},
@@ -285,6 +285,14 @@ func _sync() -> void:
 	state.sway = prefs.sway
 	hud.left_receiver = prefs.hands and items.receiver=="beige"
 	state.reflections = prefs.reflections
+	state.reflection_quality = int(prefs.hq_glass)
+	state.operator_chair = station.operator_chair.global_position + Vector3.UP*.43
+	# Use the same water line as the wheels and the exterior concrete.
+	state.flood = inverse_lerp(-.446,-.019,storm._lot_height({"context":shift.state},shift.time))
+	state.lightning = storm.flash_strength() if storm.has_method("flash_strength") else 0.
+	state.threshold_age = -1.
+	if shift.state.seen.has("knocked") and shift.state.get("door_reply","")=="" and shift.ending=="":
+		state.threshold_age=maxf(0.,shift.time-float(shift.state.knock_eta))
 	state.chapter = shift.state.get("chapter",1)
 	state.context = shift.state
 	state.director_memory = director.memory
@@ -414,6 +422,9 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 		record.erase(_slot("checkpoint"))
 		record.erase(_slot("manual"))
 		player.take_seat(true)
+		# The VHF sits under the resting sight line. Let the handover objective
+		# read cleanly before the first deliberate look, without locking input.
+		player.oriented=false
 		hud.opening()
 		curtain = 1
 	else:
@@ -891,6 +902,7 @@ func _input(event:InputEvent) -> void:
 
 func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 	if id=="": return
+	player.oriented=true
 	standing_by=false
 	var stage:String=shift.state.get("coat",{}).get("stage","")
 	if not ordinary and stage=="paired" and (id=="window" or (id=="lamp" and items.lamp and shift.power)):
@@ -1652,7 +1664,7 @@ func _process(dt:float) -> void:
 		console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units","pair","entry"] else 0.0)
 	_sync()
 	hud.reading = documents.active!="" or modal in ["crt","units","pair","entry","ticket"]
-	hud.frame(dt,player.target,items.receiver,shift.ringing,_goal(),prefs.guide,modal=="",dialogue.busy() or standing_by)
+	hud.frame(dt,player.target if player.oriented else "",items.receiver,shift.ringing,_goal(),prefs.guide,modal=="",dialogue.busy() or standing_by)
 	hud.on_plate(director.entry,modal=="strike")
 	if standing_by:
 		hud.hook.text = "B  End standby     X  Skip line" if gamepad else "Esc  End standby     "+hud.keys.skip+"  Skip line"

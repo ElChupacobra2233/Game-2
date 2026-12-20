@@ -18,6 +18,7 @@ const ROWS := [
 		["shadows","Dynamic shadows"],
 		["msaa","Edge smoothing"],
 		["reflections","Window reflections"],
+		["hq_glass","Detailed reflections"],
 		["grain","Film grain"]
 	],[
 		["sensitivity","Mouse sensitivity",.1,3.,.05],
@@ -26,7 +27,7 @@ const ROWS := [
 		["field","Vertical field of view",50,88,1],
 		["sway","Camera movement",0,1,.05],
 		["invert","Invert vertical look"],
-		["hands","Hands on receivers"]
+		["hands","First-person hands"]
 	],[
 		["flash_reduce","Reduce flashes"],
 		["physical","Physical desk controls"],
@@ -51,6 +52,7 @@ const HINTS := {
 	"shadows":"Turn off moving shadows to reduce the work for the graphics card.",
 	"msaa":"Smooths jagged edges on objects in the station.",
 	"reflections":"Show the room reflected in the wet windows.",
+	"hq_glass":"When reflections are on, use a higher resolution on visible windows.",
 	"grain":"A faint layer of noise across the picture.",
 	"sensitivity":"Set how far the camera turns when you move the mouse.",
 	"look_speed":"Set how fast you turn with the right stick.",
@@ -138,7 +140,7 @@ func settings(prefs:Dictionary,page:int=0) -> void:
 	else:
 		var i:=0
 		for row in ROWS[category]:
-			var y:=96+i*48
+			var y:=93+i*(42 if ROWS[category].size()>8 else 48)
 			label(left,row[1],Rect2(340,y,358,45),21,CREAM)
 			var id:String=row[0]
 			var node:Control

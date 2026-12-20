@@ -45,6 +45,8 @@ for script in map/verify map/inspect map/road_test map/desk_test duty/test fixtu
 done
 verify audio_overlap --fixed-fps 60 -s ../tools/audio/test_overlap.gd
 verify first_entry --fixed-fps 60 -s ../tools/qa/player/first.gd
+verify seated_first --fixed-fps 60 -s ../tools/qa/player/first.gd -- --seated
+verify seated_pad --fixed-fps 60 -s ../tools/qa/player/first.gd -- --seated --pad --size=1280x800
 verify plate_pad --fixed-fps 60 -s ../tools/qa/player/entry.gd -- --pad --size=1280x800
 verify switch_inputs --fixed-fps 60 -s ../tools/qa/player/change_device.gd
 verify desk_sheet --fixed-fps 60 -s ../tools/qa/player/field.gd -- --size=1280x720
@@ -71,6 +73,7 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify cassette --fixed-fps 60 -s ../tools/qa/dub.gd
   verify clock --fixed-fps 60 -s ../tools/qa/campaign_clock.gd -- --rehearsal
   verify night -s ../tools/qa/night.gd
+  verify night_choices -s ../tools/qa/optional_clock.gd -- --rehearsal
   if [[ -f tools/qa/player/campaign.gd ]]; then
     verify night_keyboard --fixed-fps 60 -s ../tools/qa/player/campaign.gd -- --size=1280x720
     verify night_pad --fixed-fps 60 -s ../tools/qa/player/campaign.gd -- --pad --size=1280x800
