@@ -1,6 +1,7 @@
 extends "res://ui/options.gd"
 const TITLE = preload("res://ui/title.png")
 var help_page:=0
+var files:=preload("res://ui/casebook.gd").new()
 func gradient_back() -> void:
 	var grad := GradientTexture2D.new()
 	grad.width = 512
@@ -162,36 +163,6 @@ func end_card(text:String, retry:bool, chapter:String="THE WRONG TIME") -> void:
 	button(self,"casebook","Case files",Rect2(811,601,166,48),"plain",20,true)
 	focus_first()
 
-func casebook(profile, report_id:String="") -> void:
-	clear()
-	active = "casebook"
-	shade(0.72)
-	var folder := card(self,Rect2(112,53,1056,614),PAPER)
-	fill(folder,Rect2(17,21,4,568),Color("813b2b"))
-	label(folder,"PERSONNEL FILE",Rect2(44,9,600,75),46,INK,DISPLAY)
-	label(folder,"BELLWETHER   /   NIGHT DESK",Rect2(644,24,363,41),16,INK,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
-	fill(folder,Rect2(44,86,963,2),Color("8f8a78"))
-	label(folder,"DISCOVERIES   %02d / %02d" % [profile.earned.size(),profile.BADGES.size()],Rect2(45,100,470,47),17,Color("713026"),MONO)
-	var stack := scroll_stack(folder,Rect2(45,155,520,366),11)
-	for key in profile.BADGES:
-		var owned:bool = profile.earned.has(key)
-		var data:Array = profile.BADGES[key]
-		var l := label(stack,("✓  " if owned else "·  ")+str(data[0]),Rect2(0,0,478,29),21,INK if owned else Color("5d6057"),BOLD)
-		l.custom_minimum_size.y = 27
-		if owned:
-			label(stack,data[1],Rect2(0,0,478,28),17,INK,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
-	label(folder,"CLOSING REPORTS   %02d"%profile.reports.size(),Rect2(610,100,390,47),17,Color("713026"),MONO)
-	var reports := scroll_stack(folder,Rect2(610,155,397,362))
-	if profile.reports.is_empty():
-		label(reports,"No incidents filed.",Rect2(0,0,375,37),20,INK)
-	elif report_id!="" and profile.reports.has(report_id):
-		label(reports,profile.reports[report_id],Rect2(0,0,378,311),18,INK,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
-		button(folder,"casebook","All reports",Rect2(610,542,157,45),"paper",18,true)
-	else:
-		for key in profile.reports:
-			var text:String = profile.reports[key]
-			var b := button(reports,"report|"+key,text.get_slice("\n",0),Rect2(0,0,380,42),"paper",18)
-			b.custom_minimum_size.y = 42
-	label(folder,"RETAINED BETWEEN SHIFTS",Rect2(45,542,493,45),15,Color("6c6652"),MONO)
-	button(folder,"back","Close",Rect2(845,542,159,45),"paper",19,true)
-	focus_first()
+func intercept(event:InputEvent)->bool:
+	if active=="casebook" and visible: return files.intercept(self,event)
+	return super.intercept(event)

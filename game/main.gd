@@ -329,7 +329,7 @@ func _title() -> void:
 	silence = 0
 	_sync()
 	_mouse()
-	menu.front(_has("auto",false),not profile.earned.is_empty(),_campaign_ready())
+	menu.front(_has("auto",false),profile.has_file(_campaign_ready()),_campaign_ready())
 
 func _reset_views() -> void:
 	if modal=="strike": desk.knock_leave()
@@ -551,7 +551,7 @@ func _back_menu() -> void:
 	elif mode=="ending":
 		menu.end_card(shift.ending,_has("checkpoint"),shift.chapter_title if full_shift else "THE WRONG TIME")
 	else:
-		menu.front(_has("auto",false),not profile.earned.is_empty(),_campaign_ready())
+		menu.front(_has("auto",false),profile.has_file(_campaign_ready()),_campaign_ready())
 
 func _notification(what:int) -> void:
 	if not ui_ready or quitting: return
@@ -574,9 +574,7 @@ func _command(id:String) -> void:
 		_panel_command(id)
 		return
 	if mode!="pause": sound.fx("click")
-	if id.begins_with("report|"):
-		menu.casebook(profile,id.get_slice("|",1))
-		return
+	if menu.active=="casebook" and menu.files.command(menu,id): return
 	if id.begins_with("help_page|"):
 		menu.help(hud.keys,int(id.get_slice("|",1)))
 		return
@@ -615,7 +613,7 @@ func _command(id:String) -> void:
 		"settings": menu.settings(prefs)
 		"help": menu.help(hud.keys)
 		"credits": menu.credits()
-		"casebook": menu.casebook(profile)
+		"casebook": menu.files.open(menu,profile,_campaign_ready(),full_shift)
 		"campaign_menu":
 			var saved := record.read(_slot("auto",true))
 			menu.campaign(_has("auto",true),saved.get("shift",{}).get("state",{}).get("chapter",1))
