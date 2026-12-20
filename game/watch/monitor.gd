@@ -136,8 +136,8 @@ func _wire()->void:
 	sight(camera)
 	material.set_shader_parameter("video_feed",view.get_texture())
 
-func commission(player:Camera3D,chair:Node3D,equipment=null)->void:
-	instruments.setup(equipment,GHOST,CHAIR)
+func commission(player:Camera3D,chair:Node3D,equipment=null,field_copies=null)->void:
+	instruments.setup(equipment,GHOST,CHAIR,field_copies)
 	# On the return, the seated dispatcher brings a period chair of her own.
 	# On the floor the real chair can be pushed aside or left by the desk.
 	player.cull_mask&=~GHOST
@@ -232,7 +232,7 @@ func sync(state:Dictionary,cam:Camera3D,dt:float)->void:
 		if gesture=="":
 			actor.pose(state.get("acted",.54))
 		else:
-			var rest:Transform3D=actor.global_transform.affine_inverse()*instruments.cradle(gesture)
+			var rest:Transform3D=actor.global_transform.affine_inverse()*instruments.pose(gesture,state.acted)
 			actor.imitate(state.acted,gesture,state.glance,rest)
 	instruments.hand(actor,occupied,gesture)
 	if actor: actor.visible=occupied

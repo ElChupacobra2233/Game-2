@@ -3,7 +3,8 @@ extends RefCounted
 ## handset remains on its actual cradle. The tube already excludes the real
 ## chair, so the same mask can momentarily hide these three parts as well.
 const Lead := preload("res://desk/receiver_lead.gd")
-const SURVEY := preload("res://desk/pencil/writing.glb")
+var papers
+var tracing:=false
 var desk
 var layer:=0
 var room:=0
@@ -23,7 +24,8 @@ func cradle(gesture:String)->Transform3D:
 func _name(gesture:String)->String:
 	return "beige" if gesture=="left" else "red"
 
-func setup(equipment,ghost:int,chair:int)->void:
+func setup(equipment,ghost:int,chair:int,field_copies=null)->void:
+	papers=field_copies
 	desk=equipment
 	layer=ghost
 	room=chair
@@ -76,27 +78,54 @@ func _select(id:String)->void:
 	for part:GeometryInstance3D in [phone,lead,hook,lead.shade]:
 		part.visible=true
 
-func _pencil()->void:
-	var tool:=SURVEY.instantiate()
-	pen=MeshInstance3D.new()
-	pen.mesh=tool.get_node("Pencil").mesh
-	tool.free()
-	var lacquer:=StandardMaterial3D.new()
-	lacquer.vertex_color_use_as_albedo=true
-	lacquer.roughness=.51
-	lacquer.albedo_color=Color("eaba99")
-	lacquer.emission_enabled=true
-	lacquer.emission=Color("3d0d04")
-	pen.material_override=lacquer
-	_transmit(pen)
+# Retrace the existing wax line without calling stroke(), which would
+# remove evidence from the real survey. Where the marker is beyond reach
+# or under Seven, the dispatcher repeats a short tick on the duty log.
+func _reachable(survey,mark:Vector2)->bool:
+	var center:Vector3=survey.to_global(survey.point(mark))
+	if center.x<-.43 or center.z<.286 or center.z>.494: return false
+	var relative:Vector3=survey.bus.to_local(center)
+	return absf(relative.x)>.10 or absf(relative.z)>.079
+
+func nib(phase:float)->Vector3:
+	var survey=papers.survey
+	if not survey.marks.is_empty() and _reachable(survey,survey.marks[-1]):
+		var mark:Vector2=survey.marks[-1]
+		var scale_by:float=survey.radius_limit(mark)
+		var f:float=phase*survey.SEGMENTS
+		var i:=floori(f)
+		var left:Vector3=survey._sample(mark,i,.0,scale_by)
+		var right:Vector3=survey._sample(mark,mini(i+1,survey.SEGMENTS),.0,scale_by)
+		return survey.to_global(left.lerp(right,f-i))
+	var local:=Vector3(-.041+.062*phase,.012,-.001+.003*sin(TAU*4.1*phase)-.002*phase)
+	return papers.clipboard.to_global(local)
+
+func pose(gesture:String,t:float)->Transform3D:
+	if gesture!="write" or not is_instance_valid(papers): return cradle(gesture)
+	var rest:Transform3D=papers.clipboard.stick.global_transform
+	var carry:=smoothstep(1.08,1.65,t)-smoothstep(2.63,3.34,t)
+	if carry<=0.: return rest
+	var tip:=nib(smoothstep(1.65,2.63,t))
+	var grip:=Basis(Vector3.UP,-.205).scaled(rest.basis.get_scale())
+	var here:=rest.interpolate_with(Transform3D(grip,tip),carry)
+	here.origin.y+=.069*sin(PI*carry)
+	return here
+
+func _pencil(actor,present:bool)->void:
+	if not is_instance_valid(papers): return
+	var show:bool=present and actor.writing
+	if show!=tracing:
+		tracing=show
+		var original:MeshInstance3D=papers.clipboard.stick
+		if not pen: pen=_copy(original)
+		original.layers=room if tracing else 1
+		papers.clipboard.cotton.set_shader_parameter("on_loan",tracing)
+		pen.visible=tracing
+	if tracing: pen.global_transform=actor.global_transform*actor.writing_pose
 
 func hand(actor,present:bool,gesture:String)->void:
 	if lines.is_empty(): return
-	var pencil:bool=present and actor.writing
-	if pencil:
-		if not pen: _pencil()
-		pen.global_transform=actor.global_transform*actor.writing_pose
-	if pen: pen.visible=pencil
+	_pencil(actor,present)
 	var id:=_name(gesture) if present and actor.lift_phone>.0002 else ""
 	if id!=picked: _select(id)
 	if not active: return

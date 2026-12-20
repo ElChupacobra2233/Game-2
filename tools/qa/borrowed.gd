@@ -1,5 +1,5 @@
 extends SceneTree
-## Sample every step of both pickups at two frame rates. Large CAM 03 uses
+## Sample every step of all three pickups at two frame rates. Large CAM 03 uses
 ## the cart logic even in a headless build. It must never take a real call.
 var checked:=0
 var failed:=0
@@ -79,8 +79,84 @@ func run()->void:
 	check(fastest<3.1,"Elbow jumps between successive poses")
 	print("Peak elbow motion ",snappedf(fastest,.001)," m/s")
 	print("CAM 03, ",events," frames / ",raised," lifted / largest error ",snappedf(worst*1000.,.0001)," mm / ",checked," checks / ",failed," failures")
+	pencil(v,cam,game.papers)
 	game.quitting=true
 	await game.sound.drain()
 	game.queue_free()
 	await process_frame
 	quit(int(failed!=0))
+
+func pencil(v,cam,papers)->void:
+	var rig=v.instruments
+	var survey=papers.survey
+	var real:MeshInstance3D=papers.clipboard.stick
+	var dock:=real.global_transform
+	var failures:=failed
+	var count:=checked
+	var high:=.0
+	var fast:=.0
+	var traveled:=.0
+	var bus=survey.bus
+	var last:=Vector3.ZERO
+	var last_tip:=Vector3.ZERO
+	var cases:=[[],[[.537,.50]],[[.21,.51]],[[.075,.095]],[[.537,.50],[.57,.754]],[[.537,.50]]]
+	for item in cases.size():
+		var marks:Array=cases[item]
+		survey.sync(marks,{"bus":[.537,.5]} if item==5 else {})
+		var held:=false
+		var model:Transform3D=bus.global_transform
+		var copy:PackedVector2Array=survey.marks.duplicate()
+		var trace:bool=not marks.is_empty() and rig._reachable(survey,survey.marks[-1])
+		if item==1: check(trace,"Cider can be traced")
+		if item in [0,2,3,5]: check(not trace,"Use the log at a remote or obstructed pin")
+		var state:={"enlarged":true,"watching":false,"occupied":true,"gesture":"write","glance":.13}
+		for hz in [24,120]:
+			for i in range(5*hz):
+				var t:float=float(i)/hz
+				state.acted=t
+				v.sync(state,cam,1./hz)
+				var actor=v.actor
+				var elbow:Vector3=actor._right[1].global_position
+				var tip:Vector3=rig.pen.global_position if rig.tracing else real.global_position
+				if i>0:
+					fast=maxf(fast,last.distance_to(elbow)*hz)
+					traveled=maxf(traveled,last_tip.distance_to(tip)*hz)
+				last=elbow
+				last_tip=tip
+				check(rig.tracing==(t>1.08 and t<3.34),"Borrow once")
+				check((real.layers==v.CHAIR)==rig.tracing,"One pencil per view")
+				check(not rig.active and not actor.lift_phone,"Both lines stay on hook")
+				if not rig.tracing: continue
+				held=true
+				check(rig.pen.visible and rig.pen.layers==v.GHOST,"Pencil isolated on video")
+				check(rig.pen.mesh==real.mesh and rig.pen.get_active_material(0)==real.get_active_material(0),"Identical pencil")
+				check(papers.clipboard.cotton.get_shader_parameter("on_loan"),"Pencil shade in the room only")
+				var wrist:Vector3=actor._right[2].position
+				var err:float=wrist.distance_to(actor.writing_pose*Vector3(.052,.046,.016)+Vector3(.047,.027,.063))
+				high=maxf(high,err)
+				check(err<.0005,"Writing wrist lost shaft at case %d, %.3f s, %.3f mm"%[item,t,err*1000.])
+				if t>=1.65 and t<=2.63:
+					if trace:
+						var at:Vector3=survey.to_global(survey.point(survey.marks[-1]))
+						check(tip.distance_to(at)<.05 and tip.distance_to(at)>.023,"Trace the wax")
+					else:
+						var local:Vector3=papers.clipboard.to_local(tip)
+						check(absf(local.x)<.08 and absf(local.z)<.06,"Stay on the duty log")
+			check(held,"Pencil actually used")
+			state.acted=2.11
+			v.sync(state,cam,.0)
+			var key:Transform3D=rig.pen.global_transform
+			state.power=false
+			v.sync(state,cam,.0)
+			check(real.layers==1 and not rig.pen.visible and not rig.tracing,"Power loss restores marker")
+			state.power=true
+			v.sync(state,cam,.0)
+			check(rig.pen.global_transform.is_equal_approx(key),"Same wax grain after restore")
+			state.occupied=false
+			v.sync(state,cam,.0)
+			check(real.layers==1 and not rig.pen.visible and not papers.clipboard.cotton.get_shader_parameter("on_loan"),"Release on leaving the cart")
+			state.occupied=true
+			check(survey.marks==copy and survey.inking==survey.NO_MARK and survey.live.mesh==null,"No mark or false stroke")
+			check(real.global_transform.is_equal_approx(dock) and model.is_equal_approx(bus.global_transform),"The actual desk is still")
+	check(fast<3.1 and traveled<1.85,"Continuous elbow and pencil")
+	print("Pencil / peak elbow ",snappedf(fast,.001)," m/s, nib ",snappedf(traveled,.001)," m/s, grip error ",snappedf(high*1000.,.0001)," mm / ",checked-count," checks / ",failed-failures," failures")

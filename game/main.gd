@@ -100,7 +100,7 @@ func _ready() -> void:
 	world.add_child(desk)
 	world.add_child(papers)
 	world.add_child(video)
-	video.commission(player.camera,station.operator_chair,desk)
+	video.commission(player.camera,station.operator_chair,desk,papers)
 	storm.bind_return(video.view)
 	sound = preload("res://sound/sound.gd").new()
 	world.add_child(sound)

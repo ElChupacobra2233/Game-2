@@ -246,12 +246,16 @@ var writing:=false
 func roll(t:float,gesture:String)->Vector3:
 	# Wheels move before the arm sets out. A reach to the distant line
 	# without this movement would put the wrist well past full extension.
+	if gesture=="write":
+		var forward:=smoothstep(.14,1.03,t)-smoothstep(3.38,4.4,t)
+		var west:=smoothstep(1.08,1.65,t)-smoothstep(2.63,3.34,t)
+		return Vector3(-.082*west,0.,-.13*forward)
 	if gesture!="left": return Vector3.ZERO
 	var across:=smoothstep(.17,1.19,t)-smoothstep(3.39,4.42,t)
 	return Vector3(-.238,.0,-.163)*across
 
 func imitate(t:float,gesture:String,glance:float,rest:Transform3D)->void:
-	if _mirror_tag==gesture and _mirror_at==t and _mirror_angle==glance: return
+	if _mirror_tag==gesture and _mirror_at==t and _mirror_angle==glance and (gesture!="write" or rest==writing_pose): return
 	_mirror_tag=gesture
 	_mirror_at=t
 	_mirror_angle=glance
@@ -347,15 +351,14 @@ func imitate(t:float,gesture:String,glance:float,rest:Transform3D)->void:
 		pen_at.y+=.046*set_down
 		r_fingers+=Vector4(.083,.472,.421,.414)*set_down
 	elif gesture=="write":
-		var u:=smoothstep(1.18,2.435,t)
-		var bend:=Vector3(cos(TAU*u),.0,sin(TAU*u))*.031
-		var at:=Vector3(-.195,.822,-.456)+bend
-		pen_at=pen_at.lerp(at,set_down)
-		pen_at.y+=.072*sin(PI*set_down)
-		pen_basis=pen_basis.slerp(Basis.from_euler(Vector3(-.125,.661,.842)),set_down)
-		r_fingers+=Vector4(.47,.65,.71,.78)*set_down
-		writing_pose=Transform3D(Basis.from_euler(Vector3(-.49,-.09,.86)),pen_at+Vector3(-.059,-.034,-.067))
-		writing=true
+		var hold:=smoothstep(.42,1.07,t)-smoothstep(3.35,4.03,t)
+		var grip:=rest*Vector3(.052,.046,.016)+Vector3(.047,.027,.063)
+		pen_at=pen_at.lerp(grip,hold)
+		pen_at.y+=.068*sin(PI*hold)
+		pen_basis=pen_basis.slerp(Basis.from_euler(Vector3(-.16,.72,.79)),hold)
+		r_fingers+=Vector4(.45,.61,.73,.76)*(smoothstep(.89,1.08,t)-smoothstep(3.34,3.56,t))
+		writing_pose=rest
+		writing=t>1.08 and t<3.34
 	_arm(_right,1.,pen_at,pen_basis,listen if gesture=="right" else .0)
 	_arm(_left,-1.,palm_at,palm_basis,listen if gesture in ["left","listen"] else .0)
 	_digits[1].set_shader_parameter("bend",r_fingers)

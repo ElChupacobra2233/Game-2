@@ -5,6 +5,7 @@ uniform sampler2D rag : filter_linear_mipmap, repeat_enable;
 uniform vec2 point;
 uniform vec2 shaft;
 uniform bool parked=true;
+uniform bool on_loan=false;
 uniform bool lamp=true;
 varying vec2 offset;
 
@@ -18,7 +19,8 @@ void fragment(){
 	float edge=smoothstep(.055,.125,abs(offset.y));
 	stock*=lamp?vec3(.589,.577,.619):vec3(.827,.802,.787);
 	stock*=1.+.192*fibre.z-.046*edge;
-	if(parked){
+	// Only the CAM 03 transmission (layer 5) is allowed to borrow it.
+	if(parked && !(on_loan && (CAMERA_VISIBLE_LAYERS & 16u)!=0u)){
 		vec2 d=offset-point;
 		float t=clamp(dot(d,shaft),.01,.156);
 		vec2 u=d-t*shaft;
