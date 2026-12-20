@@ -117,6 +117,9 @@ var _in_title := false
 var _ring := ""
 var _receiver := ""
 var _ring_interval := 0.0
+var _ring_call := ""
+var _ring_count := 0
+var _covered := false
 var _horror := 0
 var _rain := 0.8
 var _power := true
@@ -359,6 +362,9 @@ func reset_timeline() -> void:
 	_last_time = -1.
 	_receiver = ""
 	_ring_interval = 0.
+	_ring_call = ""
+	_ring_count = 0
+	_covered = false
 	stop_memory()
 	_stop_detail()
 	_detail_at = FIRST_DETAIL.duplicate()
@@ -455,13 +461,18 @@ func sync(state: Dictionary) -> void:
 	var next: String = state.get("ringing", "")
 	if next == _receiver:
 		next = ""
-	if _ring != next:
+	var call: String = state.get("pending_red","") if next=="red" else ""
+	var covered: bool = next=="red" and call!="" and state.get("covered",false)
+	if _ring != next or call != _ring_call or (_covered and not covered):
 		_ring = next
+		_ring_call = call
+		_ring_count = 0
 		_ring_interval = 0.0
 		if is_instance_valid(_ringer):
 			_ringer.stop()
 			_ringer.queue_free()
 		_ringer = null
+	_covered = covered
 	if _ring != "" or _receiver != "" or _muted or title:
 		stop_memory()
 	if is_instance_valid(_detail) and (_protected() or not _available(_detail.get_meta("transient"))):
@@ -956,6 +967,12 @@ func _process(delta: float) -> void:
 		var red := _ring == "red"
 		_ringer = _shot(_ring, bell_level, RED if red else BEIGE, 2.75) as AudioStreamPlayer3D
 		_ring_interval = 5.65 if red else 6.0
+		# A prepared crew can leave an already covered prediction on the
+		# hook for nine minutes. Keep its first three pairs and the lamp.
+		# The next caller gets a fresh attack even on an overlapping line.
+		_ring_count += 1
+		if _covered and _ring_count>=3:
+			_ring_interval = 28.
 	if is_instance_valid(_ringer):
 		# Hold through a breath on the open line, then let the bell come
 		# back over several strikes. An abrupt return sounds like a third gong.

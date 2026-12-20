@@ -106,6 +106,8 @@ var horror := 0
 var rain := 0.35
 var ringing := ""
 var line_notice := ""
+var pending_red := ""
+var standby_ready := false
 var ending := ""
 var ending_id := ""
 var objective := ""
@@ -459,14 +461,29 @@ func _arm_whisper() -> void:
 func _refresh_line() -> void:
     # A second forecast is visible while the handset is off the hook.
     # Only a free line can drive the actual ringer or be answered.
+    pending_red = ""
     line_notice = _incoming_line()
     ringing = "" if line_notice=="waiting" else line_notice
+    if pending_red!="":
+        # A second entry can arrive while the first is still unanswered.
+        pending_red += "/" + str(state.records.size())
+    # Calculate this with the log, not once per rendered frame. The
+    # standalone door decision has no ordinary standby button.
+    standby_ready = ending == "" and (time < SELF or state.get("chapter",1)>1) and _ready_to_wait()
+
+func _watch_strip() -> String:
+    # Use the empty divider. Don't move the numbers, disclose the next
+    # emergency or advertise waiting over a caller who's still talking.
+    if standby_ready and line_notice == "" and state.contact == "" and not state.skip:
+        return "-- CRT / WAIT AVAILABLE --"
+    return "--------------------------"
 
 func _incoming_line() -> String:
     if ending != "":
         return ""
     for id in WHEN:
         if _active(id) and state.records.has(id) and not state.read.has(id):
+            pending_red = id
             return "waiting" if state.contact == "red" else "red"
     # There is only one outside line. Ora can ring a free phone or
     # wait for Cal or Lenora to hang up while her offer is still open.
@@ -826,7 +843,7 @@ func _screen() -> String:
     var rows := PackedStringArray()
     rows.append("BELLWETHER   %s" % _clock(time, true))
     rows.append("TOWER %s    RIVER %.1f m" % ["ON " if power else "OFF", 2.1 + _second * 0.0018])
-    rows.append("--------------------------")
+    rows.append(_watch_strip())
     if state.records.is_empty():
         rows.append("QUARRY CLOSED / BANK LOST")
         rows.append("FIRE TWO 154.3   SO 155.7")

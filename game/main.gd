@@ -336,6 +336,8 @@ func _sync(dt:=0.) -> void:
 	state.panel = shift.state.get("panel",{})
 	state.patch = shift.state.get("patch",[])
 	state.revisions = int(shift.state.changed)
+	state.pending_red = shift.pending_red
+	state.covered = shift.standby_ready
 	state.danger = clampf(0.08*shift.horror+0.24*shift.state.get("active",[]).size()+(0.24 if shift.ringing=="red" else 0.0),0.0,1.0)
 	state.ending_id = shift.ending_id
 	state.listener_position = player.head.global_position

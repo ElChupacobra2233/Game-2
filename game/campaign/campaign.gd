@@ -670,7 +670,7 @@ func _wait_label() -> String:
     return "Wait for the next incident"
 
 func _ready_to_wait() -> bool:
-    if state.chapter == 1:
+    if state.get("chapter",1) == 1:
         return super._ready_to_wait()
     for id in state.active:
         if id == "last" and "warning" in state.active:
@@ -934,6 +934,7 @@ func _incoming_line() -> String:
     incoming_number = ""
     for id in state.active:
         if not state.read.has(id):
+            pending_red = id
             return "waiting" if state.contact == "red" else "red"
     if not state.incoming.is_empty() and time < state.incoming.until and _ready_to_wait():
         incoming_number = state.incoming.number
@@ -1056,7 +1057,7 @@ func _screen() -> String:
     rows.append("BELLWETHER    %s" % _clock(time, true))
     rows.append("CH %d   %s  %.2f m" % [chapter, GATES[state.panel.gate], state.panel.head])
     rows.append("TOWER %s    RIVER %.1f m" % ["ON " if _flag("beacon_upper") else "OFF", state.water])
-    rows.append("--------------------------")
+    rows.append(_watch_strip())
     for id in state.active:
         var mark := "*" if is_revised(id) else " "
         var status := ""
