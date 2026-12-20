@@ -3,6 +3,10 @@ extends RefCounted
 ## reflected eye through the pane. Looking around at the same position costs no
 ## extra renders, and neither the camera nor the image feeds back into the glass.
 
+# Physical fixtures and the real dispatch chair only. Never recurse
+# through another screen or show either of the surveillance-only actors.
+const ROOM := 1 | 32
+
 var view: SubViewport
 var lens: Camera3D
 var glass: ShaderMaterial
@@ -45,7 +49,7 @@ func _init(host: Node3D, surface: MeshInstance3D, span: float) -> void:
 	host.add_child(view)
 	lens = Camera3D.new()
 	lens.name = "Room"
-	lens.cull_mask = 1
+	lens.cull_mask = ROOM
 	lens.current = true
 	view.add_child(lens)
 	glass.set_shader_parameter("room",view.get_texture())

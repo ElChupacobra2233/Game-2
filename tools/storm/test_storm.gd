@@ -544,6 +544,7 @@ func _check_valley(weather: Node3D, cam: Camera3D) -> void:
 
 func _check_quality(weather: Node3D) -> void:
 	for pane in weather._panes:
+		_check(pane.ROOM==(1 | 32),"Mirror showed a feed or lost the actual dispatch chair")
 		_check(pane.target_size(0).y==96 and pane.target_size(1).y==192,"Reflection size changed")
 		var width: float = pane.width/pane.height
 		for mode in [0,1]:
@@ -587,7 +588,7 @@ func _check_window(weather: Node3D, cam: Camera3D) -> void:
 			if active:
 				_check(window.spill.global_basis.z.y<.0 if look else window.spill.global_basis.z.y>.0,
 						"Spotlight aimed at the wrong surface")
-				_check(window.spill.light_cull_mask==1 and window.spill.spot_range<=3.601,
+				_check(window.spill.light_cull_mask==(1 | 32) and window.spill.spot_range<=3.601,
 						"Water return escaped the dispatch room")
 	shot.window_cue = {"path":"look","elapsed":2.215}
 	weather.sync(shot)

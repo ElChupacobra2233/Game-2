@@ -78,7 +78,7 @@ func build(world: Node3D, bulbs: ShaderMaterial) -> void:
 	spill.light_color = LIGHT
 	spill.light_energy = .0
 	spill.spot_range = 3.6
-	spill.light_cull_mask = 1
+	spill.light_cull_mask = preload("res://storm/pane.gd").ROOM
 	spill.spot_attenuation = .82
 	spill.spot_angle_attenuation = 1.73
 	world.add_child(spill)
