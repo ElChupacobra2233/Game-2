@@ -12,6 +12,7 @@ const POINTS := {
 	"door": Vector3(0,1.02,7.92), "peephole": Vector3(0,1.54,7.92), "window": Vector3(-3.7,1.5,1.05)
 }
 var game
+var save_prefix := ""
 var checks := 0
 var failures := 0
 var captures := ""
@@ -530,7 +531,7 @@ func select_action(id: String) -> bool:
 	var b := control(id)
 	if not check(is_instance_valid(b),"Offered "+id): return false
 	if pad:
-		for _i in 12:
+		for _i in 28:
 			if focus()==id: break
 			var origin := root.gui_get_focus_owner()
 			if origin == null: break
@@ -540,8 +541,17 @@ func select_action(id: String) -> bool:
 			else:
 				await press(JOY_BUTTON_DPAD_RIGHT if d.x>0 else JOY_BUTTON_DPAD_LEFT)
 		return await activate(id)
-	var pos := b.get_global_rect().get_center()
-	await click(pos)
+	var ancestor: Node = b.get_parent()
+	while ancestor:
+		if ancestor is ScrollContainer:
+			for _i in 28:
+				var target := b.get_global_rect().get_center()
+				var bounds: Rect2 = ancestor.get_global_rect()
+				if bounds.has_point(target): break
+				await click(bounds.get_center(), MOUSE_BUTTON_WHEEL_DOWN if target.y>bounds.end.y else MOUSE_BUTTON_WHEEL_UP)
+			if not check(ancestor.get_global_rect().has_point(b.get_global_rect().get_center()),"Scroll to "+id): return false
+		ancestor = ancestor.get_parent()
+	await click(b.get_global_rect().get_center())
 	return true
 
 func dial(number: String, edit: bool = false) -> bool:
@@ -594,7 +604,7 @@ func quicksave() -> void:
 		await select_action("save")
 	else:
 		await tap(KEY_F5)
-	check(game.mode=="play" and not game.record.read("manual").is_empty(),"Manual save")
+	check(game.mode=="play" and not game.record.read(save_prefix+"manual").is_empty(),"Manual save")
 
 func load_manual(cancel: bool = false) -> void:
 	if pad:
@@ -843,6 +853,10 @@ func run() -> void:
 	game.player.footfall.connect(func(): steps += 1)
 	await frames(6)
 	print("Input QA ", "controller" if pad else "mouse and keyboard", " / ", DisplayServer.get_name()," ",root.size)
+	await exercise_scene()
+	await finish()
+
+func exercise_scene() -> void:
 	var ready := false
 	var complete := false
 	if pad:
@@ -857,11 +871,10 @@ func run() -> void:
 		if await prepare_shift() and await trace_incident():
 			complete = await rescue()
 	check(complete,"Complete shift and return to title")
-	await finish()
 
 func finish() -> void:
 	print("Input events ",sent," / footsteps ",steps," / checks ",checks," / failures ",failures)
-	for slot in ["casebook","manual","checkpoint","auto","settings"]:
+	for slot in ["casebook","manual","checkpoint","auto","settings","campaign_manual","campaign_checkpoint","campaign_auto"]:
 		game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
 	game.sound.shutdown()

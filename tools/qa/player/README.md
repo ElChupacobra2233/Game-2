@@ -33,3 +33,14 @@ xvfb-run -a -s '-screen 0 1600x900x24' godot --audio-driver Dummy \
 ```
 
 The script forces draws at named inspection points only. Inspect these captures manually. For controller captures, replace `--native-pointer` with `--pad`.
+
+## Extended shift equipment
+
+```sh
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/campaign.gd
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/campaign.gd -- --pad --size=1280x800
+```
+
+The campaign smoke test begins with the Extended shift menu and checks the binder’s six sheets, accessible transcripts, notebook references, physical line room and spillway lock before the transfer. It explicitly accepts the terminal’s warnings about unresolved incidents to reach Chapter 2. It tests all four remote cameras, switching cameras while dialogue plays, the physical gate selector and patchboard, lost connections when a destination is reused, and the Grange evacuation. Both modes save and restore occupied equipment, move between campaign and demo profiles and confirm independent auto and manual saves.
+
+The campaign tests use the same keyboard, controller and render flags as the demo. They need a complete imported project including the line room and remote cameras.
