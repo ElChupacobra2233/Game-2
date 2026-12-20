@@ -2,6 +2,8 @@
 
 **Puzzle spoilers.** Both modes share the first three calls. Times use the station's 24-hour clock. The [map](game/art/map.png), [directory](game/art/directory.png) and [register](game/art/archive.png) carry the player's evidence.
 
+Before the first call, reach Ora at 6211. Her husband occupies the suite. File three spare rooms at the CRT. Including the suite reopens the count. The question about Amos becomes available after Ora mentions him. Filing is optional. The first red call displays both its received time and its future stamp.
+
 | Red line | Stamp | Evidence | Intervention and consequence |
 | --- | --- | --- | --- |
 | 00:03 · Bus 7 | 00:12 | Rail bell, double fire siren, apple packing. Cider is the only matching crossing. Quarry is closed. | Dial 2174. Warn Cal, name the crossing, then confirm the Ridge detour. An incorrect identification gets a correction. A marker only moves that route to the top of Cal's list. For an escort, pin Cider on the map and call Vega on 155.7 by 00:10. He needs two minutes. A safe bus blocks the one-lane cut. A Quarry diversion leaves him on the low road until corrected. |

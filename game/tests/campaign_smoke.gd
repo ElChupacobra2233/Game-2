@@ -17,7 +17,7 @@ func _initialize() -> void:
     s.checkpoint.connect(func(): saves += 1)
     s.effect.connect(func(fx): knocks += int(fx == "knock"))
     var path := [
-        "tape", "radio:155.7", "checkin", "map", "directory", "dial:6211", "hangup", "file",
+        "tape", "radio:155.7", "checkin", "map", "directory", "dial:6211", "heard:motel_1", "hangup", "file_count", "file",
         960, "red", "hangup", "dial:2174", "bus_hazard", "crossing:Cider", "bus_warn", "hangup",
         1320, "red", "hangup", "radio:154.3", "fire_run",
         1890, "red", "hangup", "radio:155.7", "relay_police",

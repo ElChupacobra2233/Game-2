@@ -41,7 +41,7 @@ const DEFAULTS := {
     "medic_eta": -1.0, "ambulance_sent": false, "relay_unit": "", "relay_eta": -1.0,
     "bus_result": "", "medic_result": "", "relay_result": "",
     "knock_eta": -1.0, "power": true,
-    "skip": false, "warmup": false, "choices": [], "changed": 0,
+    "skip": false, "warmup": false, "filing": false, "choices": [], "changed": 0,
     "trust": {"Cal": 0, "Ora": 0, "Vega": 0, "Tess": 0},
     "voice": "", "ending": "", "ending_id": ""
 }
@@ -146,6 +146,7 @@ func _version(id: String) -> String:
 func _new_record(id: String) -> void:
     # A confirmation cannot carry over into a new emergency.
     state.skip = false
+    state.filing = false
     state.records[id] = _version(id)
     state.originals[id] = [state.records[id]]
     _log("RED   /   %s   /   stamped %s" % [NAMES[id], _clock(WHEN[id] + LEAD, true)])
@@ -381,6 +382,8 @@ func _objective() -> String:
             return "Look up Pine Rest in the desk directory."
         if not _seen("motel"):
             return "Call the Pine Rest on the beige phone."
+        if state.filing:
+            return "Enter the number of rooms available for evacuees."
         if not state.warmup:
             return "File the room count at the CRT."
         return "On watch. Check the files or wait at the CRT."
@@ -439,7 +442,11 @@ func _screen() -> String:
     else:
         for id in state.records:
             var mark := "*" if state.records[id] != state.originals[id][0] else " "
-            rows.append("%s%s  %s" % [mark, _clock(WHEN[id] + LEAD, true), NAMES[id]])
+            if id == "bus" and state.records.size() == 1:
+                rows.append(mark + "BUS 7  /  RECORD 01")
+                rows.append("RCD %s  STAMP %s" % [_clock(BUS,true),_clock(BUS+LEAD,true)])
+            else:
+                rows.append("%s%s  %s" % [mark, _clock(WHEN[id] + LEAD, true), NAMES[id]])
         rows.append("* TAPE HAS CHANGED" if state.changed > 0 else "RED / INCOMING LOG")
         if state.rolled_over:
             rows.append("VALLEY CALLS  >>>  0009")
@@ -480,7 +487,13 @@ func _crt_options() -> Dictionary:
         menu["skip_accept"] = "Wait anyway • leave calls unresolved"
         return menu
     if time < BUS and _seen("motel") and not state.warmup:
-        menu["file"] = "File • 3 dry rooms at Pine Rest"
+        if state.filing:
+            return {
+                "file:4":"Pine Rest • 4 available rooms",
+                "file":"Pine Rest • 3 available rooms",
+                "file_back":"Return to the desk log"
+            }
+        menu["file_count"] = "File the room count…"
     if time < SELF:
         if _ready_to_wait():
             menu["advance"] = "Wait for the next incident"
@@ -579,7 +592,7 @@ func _call_options() -> Dictionary:
                 menu["motel_clinic"] = "Admit clinic • lose all dry beds [90 sec]"
             elif _active("medic") and not _medic_safe() and time < BUS + LEAD:
                 menu["motel_hall"] = "Ask about a spare bottle"
-            if time < MEDIC:
+            if time < MEDIC and _seen("heard_motel"):
                 menu["motel_patient"] = "Ask about her husband"
             if time < MEDIC or state.medic_result == "saved":
                 menu["motel_past"] = "Ask about the old exchange"
@@ -648,7 +661,7 @@ func _dial(number: String) -> void:
                 _clip("motel_recognizes" if state.warmup else "motel_alarm")
             else:
                 if _mark("motel"):
-                    _log("Pine Rest   /   3 dry rooms")
+                    _log("Pine Rest   /   room count requested")
                     state.trust.Ora += 1
                 _clip("motel")
         "3103":
@@ -855,10 +868,25 @@ func act(id: String) -> void:
                 _mark(id)
                 if time >= BUS:
                     _mark(id + "_after")
+            "heard:motel_1":
+                if state.contact == "6211" and _seen("motel"):
+                    _mark("heard_motel")
+            "file_count":
+                if options("crt").has(id):
+                    state.filing = true
+            "file_back", "skip_cancel":
+                state.filing = false
+            "file:4":
+                if options("crt").has(id):
+                    if _mark("suite_occupied"):
+                        _log("Pine Rest   /   office suite occupied")
+                    alert.emit("The suite is occupied. Recheck the room count.")
+                    effect.emit("buzz")
             "file":
-                if _seen("motel") and not state.warmup and time < BUS:
+                if options("crt").has(id):
+                    state.filing = false
                     state.warmup = true
-                    _choice(id, "Rooms filed. Night watch.")
+                    _choice(id, "Pine Rest   /   3 available rooms filed.")
                     effect.emit("beep")
             "skip_request":
                 if time < SELF:

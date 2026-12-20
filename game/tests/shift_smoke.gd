@@ -5,7 +5,7 @@ func _initialize() -> void:
     var s = Shift.new()
     for action in [
         "tape", "radio:155.7", "checkin", "map", "directory",
-        "dial:6211", "hangup", "file", "advance",
+        "dial:6211", "heard:motel_1", "hangup", "file_count", "file", "advance",
         "red", "hangup", "dial:2174", "bus_hazard", "crossing:Cider", "bus_warn", "hangup", "advance",
         "red", "hangup", "radio:154.3", "fire_run", "advance",
         "red", "hangup", "radio:155.7", "relay_police", "advance",

@@ -29,7 +29,7 @@ static func receive(s) -> void:
         acts(s, ["beige", "hangup"])
 
 static func opening(s, bus := "call", medic := "crew", relay := "patrol") -> void:
-    acts(s, ["tape","radio:155.7","checkin","map","directory","dial:6211","hangup","file"])
+    acts(s, ["tape","radio:155.7","checkin","map","directory","dial:6211","heard:motel_1","hangup","file_count","file"])
     until(s,960)
     receive(s)
     if bus == "call":

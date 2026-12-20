@@ -101,6 +101,14 @@ func _validate() -> void:
 func _initialize() -> void:
     catalog = JSON.parse_string(FileAccess.get_file_as_string(Shift.SOURCE))
     _validate()
+    var desk = Shift.new()
+    desk.line.connect(_heard)
+    for action in ["dial:6211","heard:motel_1"]:
+        desk.act(action)
+    _probe_menu(desk,"call")
+    desk.act("hangup")
+    desk.act("file_count")
+    _probe_menu(desk,"crt")
     var caller = Shift.new()
     caller.line.connect(_heard)
     caller.tick(Shift.BUS)
@@ -111,7 +119,7 @@ func _initialize() -> void:
     _probe_menu(caller,"call")
     # Numbers are absolute shift seconds. A ? visits each menu choice or
     # extension independently and then restores the prior instant.
-    _route(["?", "tape", "checkin", "?", "dial:6211", "hangup", "file", "?", 960,
+    _route(["?", "tape", "checkin", "?", "dial:6211", "heard:motel_1", "hangup", "file_count", "file", "?", 960,
         "red", "hangup", "?", "dial:2174", "hangup", "pin:Quarry", "?", "pin:Ridge", "?",
         "pin:Pine", "?", "pin:Cider", "?", "intercept", 1090, "?", 1320, "red", "hangup", "?",
         "notes", "?", "photo", "?", "fire_run", "?", 1700, "?", 1890, "red", "hangup", "lamp", "?",
