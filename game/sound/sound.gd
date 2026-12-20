@@ -17,6 +17,7 @@ const FILES := Vector3(2.21, 0.985, 3.29)
 const ARCHIVE := Vector3(2.86, 1.03, 3.29)
 const FAN := Vector3(-1.143,1.022,-.258)
 const TAPE := Vector3(.373,.837,-.168)
+const SURVEY := Vector3(-.34,.773,.322)
 const ROOF := Vector3(-.34,3.21,1.46)
 const OVERHEAD := Vector3(-.86,2.82,1.84)
 const GUTTER := Vector3(3.4,1.7,-1.72)
@@ -81,6 +82,7 @@ var _recall_here := false
 var _recall_players: Array = []
 var _ringer: AudioStreamPlayer3D
 var _rumble: AudioStreamPlayer3D
+var _wax: AudioStreamPlayer3D
 var _patrol: AudioStreamPlayer3D
 var _patrol_age := -1.0
 var _dialtone := AudioStreamPlayer.new()
@@ -310,7 +312,7 @@ func _reserve_effect(family: String) -> void:
 			count += 1
 			if not first:
 				first = child
-	var limit := 1 if family in RESERVED or family == "digit" else 3
+	var limit := 1 if family in RESERVED or family in ["digit","bus_pin"] else 3
 	var old: Node
 	if matching >= limit:
 		old = oldest_match
@@ -361,6 +363,7 @@ func reset_timeline() -> void:
 	_dialtone.stop()
 	_ringer = null
 	_rumble = null
+	_wax = null
 	_ring = ""
 	_pass_car(-1.0, Vector3.ZERO)
 	_score.reset()
@@ -393,6 +396,8 @@ func _pass_car(age: float, origin: Vector3) -> void:
 func sync(state: Dictionary) -> void:
 	if _stopped:
 		return
+	if _wax and not state.get("field_view",false):
+		_lift_pencil()
 	_chair = state.get("operator_chair", DEFAULT_CHAIR)
 	_brief_quiet = state.get("audio_quiet", false)
 	_held = state.get("director_memory", {}).get("hold", 0.) > 0.
@@ -617,9 +622,17 @@ func _take(id: String, count: int, first := 0) -> String:
 	_variant[id] = next
 	return id + str(first+next)
 
+func _lift_pencil() -> void:
+	if is_instance_valid(_wax) and not _wax.is_queued_for_deletion():
+		_wax.stop()
+		_wax.queue_free()
+	_wax = null
+
 func fx(id: String, instrument := "") -> void:
 	if _stopped:
 		return
+	if _wax and id in ["wax","bus_pin","click","paper","page_down"]:
+		_lift_pencil()
 	if id in SIGNATURES:
 		stop_memory()
 		signature_used.emit(id)
@@ -653,6 +666,11 @@ func fx(id: String, instrument := "") -> void:
 			_shot(id, .38)
 		"graphite":
 			_shot(_take("graphite_", 3, 1), .39)
+		"wax":
+			# Hold pitch constant. The pencil crosses its first mark at 460 ms.
+			_wax = _shot(_take("wax_", 3, 1), .30 if _speaking() else .41, SURVEY, 1.72)
+		"bus_pin":
+			_shot(id, .35 if _speaking() else .46, SURVEY, 1.72, natural)
 		"teletype":
 			_shot(id,.39,Vector3(-.474,.978,-.203),3.8)
 		"knock":

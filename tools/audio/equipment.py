@@ -208,3 +208,65 @@ def wet_step():
         drop = d.wave(t, d.random(535, 1388)*(1+8*t))*np.exp(-t*d.random(66, 123))
         d.add(x, drop*d.ramp(t, .0008, .019), at, d.random(.044, .12))
     return d.wet(d.band(x, 49, 6630), .017, .143)
+
+
+def wax_mark():
+    """A grease pencil describes one soft ellipse on the folded survey."""
+    t = d.ticks(.50)
+    # A 75 mm circle drawn slightly past its start. The grain runs across
+    # the desk, so the point is louder when it cuts across those fibres.
+    theta = (2*np.pi/.456)*t + d.random(.04, .22)
+    east, south = 1.08*np.sin(theta), .88*np.cos(theta)
+    load = d.shape(t, [0.,.024,.073,.16,.228,.274,.332,.39,.428,.467,.50],
+                   [.04,.41,.80,.63,.38,.64,.76,.48,.34,.94,0.])
+    approach = d.ramp(t, .051, .036)
+    speed = np.hypot(east, south)*approach*d.contour(t, 23., .84, 1.08)
+    # Sample a strand of laid paper in distance rather than in time.
+    fibres = d.rng.standard_normal(2*len(t))
+    travel = np.cumsum(.049+.71*speed)
+    rough = np.interp(travel, np.arange(len(fibres)), fibres)
+    cut = d.norm(d.band(rough, 1340, 6550))*(.13+.30*south**2)
+    rub = d.norm(d.band(rough, 354, 1494))*(.31+.26*east**2)
+    x = (cut + rub)*load*d.contour(t, 233., .47, 1.13)
+    # Pressure flexes the paper wrapper. Little grains of wax stick and
+    # slip free on the return, where the fresh line crosses the first one.
+    tension = 685 + 186*load + 104*speed
+    fleck = d.impact(len(t), 1933., 2.28)
+    grain = d.ring(fleck, 1371, .00135) + .59*d.ring(fleck, 2697, .00097)
+    x += d.norm(grain)*load*.22
+    body = d.ring(fleck, 410, .0062) + .60*d.ring(fleck, 705, .0051)
+    friction = .66*d.norm(body) + .55*d.noise(t, 357, 1244)
+    x += .56*friction*load*d.contour(t, 123., .12, .86)
+    skips = d.wave(t, d.contour(t, 29., 65, 144))
+    scratch = d.ring(np.diff((skips>.46).astype(float), prepend=0.).clip(0.), 1168, .0013)
+    x += d.norm(scratch)*d.contour(t, 38., .0,.53)*load
+    squeak = d.wave(t, (742+473*east**2)*d.contour(t, 67., .95, 1.03))
+    x += .18*squeak*load*d.contour(t, 87., .037,.77)
+    # Drag is greatest just past the turn of the wrist.
+    roll = .22 + .69*np.sin(theta+.48)**2
+    x *= roll*d.contour(t, 46., .59, 1.04)
+    x += .13*d.wave(t, tension*d.contour(t, 81., .89, 1.13))*load*d.contour(t, 110., .03, .93)
+    edge = d.shape(t, [.398,.438,.456,.465,.487,.499], [0.,0.,.58,1.,.36,0.])
+    x += edge*(.16*d.noise(t, 921, 4216)+.17*d.noise(t, 289, 948))*d.contour(t, 82., .33, 1.1)
+    hit(x, .004, .65, [198, 342, 956, 1502], .0096, .42)
+    hit(x, .451, .155, [307, 703, 1116], .012, .25)
+    return d.wet(d.band(x, 162, 7820), .008, .075)
+
+
+def bus_pin():
+    """Rubber wheels land on paper. The loose axle taps a cast zinc body."""
+    t = d.ticks(.272)
+    x = d.zero(.272)
+    # Front and back wheels take the weight slightly out of phase.
+    for at, level in ((.002,.74), (.008,.28), (.019,1.), (.03,.27)):
+        hit(x, at, level, [127, 231, 393, 610], .018, .22)
+        hit(x, at+.001, .39*level, [465, 1186, 2372, 3827], .0088, .61)
+    # The survey shifts half a millimetre on the oak.
+    paper = d.noise(t, 242, 959) + .66*d.noise(t, 1791, 5625)
+    contact = d.shape(t, [0.,.019,.041,.064,.122,.146,.28], [0.,.1,.63,.51,.78,0.,0.])
+    x += .205*paper*contact*d.contour(t, 67., .28, .97)
+    # Rims hit the bosses twice. The thin roof holds a faint metallic edge.
+    for at, level in ((.022,.77), (.069,.51), (.089,.31), (.127,.17), (.165,.091)):
+        hit(x, at, level, [910, 1602, 3107, 4986, 7120], .0068, .73)
+        hit(x, at+.0008, .38*level, [877, 1722, 2124], .034, .15)
+    return d.wet(d.band(x, 81, 8430), .0086, .09)

@@ -154,6 +154,31 @@ func run() -> void:
 		previous = key
 		strokes[key] = true
 	check(strokes.size()==3,"Not all graphite strokes reached the pad")
+	mixer.sync({"field_view":true})
+	strokes.clear()
+	var pencil: AudioStreamPlayer3D
+	for i in 27:
+		mixer.fx("wax")
+		if pencil:
+			check(not pencil.playing,"Two pencils drawing at once")
+		pencil = mixer.get_child(-1)
+		var key: String = pencil.stream.resource_path.get_file()
+		check(key in ["wax_1.ogg","wax_2.ogg","wax_3.ogg"] and key!=previous,"Repeated wax texture")
+		check(pencil.playing and pencil.position==Mixer.SURVEY,"Pencil misplaced")
+		check(absf(pencil.stream.get_length()/pencil.pitch_scale-.50)<.001,"Stroke out of sync")
+		previous = key
+		strokes[key] = true
+	check(strokes.size()==3,"Missing survey pencil variants")
+	mixer.sync({"field_view":true})
+	check(pencil.playing,"Mark interrupted with survey open")
+	mixer.fx("bus_pin")
+	var bus = mixer.get_child(-1)
+	check(bus.playing and bus.stream==mixer._field("bus_pin") and bus.position==Mixer.SURVEY,"Model bus misplaced")
+	check(not pencil.playing,"Pencil held under bus")
+	mixer.fx("wax")
+	pencil = mixer.get_child(-1)
+	mixer.sync({"field_view":false})
+	check(not pencil.playing,"Pencil kept writing on closed map")
 	if "--campaign" in OS.get_cmdline_user_args():
 		for id in ["brass_drop","brass_pair"]:
 			mixer.fx(id)

@@ -719,9 +719,12 @@ EFFECTS.update({"lamp": equipment.lamp, "spindle": equipment.spindle, "cassette"
                 "rewind": lambda: equipment.cassette(True), "pickup": lambda: equipment.handset(True),
                 "hangup": lambda: equipment.handset(False)})
 EFFECTS.update({f"graphite_{i}": (lambda i=i: graphite(i)) for i in range(1,4)})
+EFFECTS.update({f"wax_{i}": equipment.wax_mark for i in range(1,4)})
+EFFECTS["bus_pin"] = equipment.bus_pin
 FOLEY_LEVELS = {"rise": -23.5, "sit": -23.5, "turn": -29., "page_down": -24.5,
                "lamp": -24.5, "spindle": -24.5, "cassette": -23.1, "rewind": -24., "cassette_stop": -24.2,
                "pickup": -22.2, "hangup": -22.5,
+               "wax_1": -25.8, "wax_2": -26.2, "wax_3": -25.5, "bus_pin": -23.4,
                "ceiling": -23., "bleed": -23.5, "bearing": -24.8,
                "graphite_1": -27.3, "graphite_2": -30.2, "graphite_3": -29.1}
 EFFECTS.update({"file_open": lambda: filing_cabinet(False), "file_shut": lambda: filing_cabinet(True)})

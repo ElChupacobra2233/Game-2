@@ -8,6 +8,8 @@ The time clock (`punch`) strikes within ten milliseconds. A brief ballast buzz g
 
 Standing up (`rise`) puts sleeve movement ahead of the rollers. Sitting down (`sit`) puts the weight on the chair at 0.266 s. The empty chair (`turn`) keeps only the dry swivel and its stop. A pad leaf (`page_down`) settles in 0.442 s. Alternate `graphite_1`, `graphite_2` and `graphite_3` during writing. Each stroke fits one 125 ms refresh at normal speed.
 
+On the survey a grease pencil (`wax`) makes one half-second circle. The point drags through its first mark at 0.46 s. Keep the pitch fixed across the three textures so this stays in time with the hand. A new stroke or closing the map lifts the pencil. The model bus (`bus_pin`) lands on the paper, then the loose axle taps the casting. Let both sounds fall back under a caller.
+
 The tower lamp test closes a relay at the desk (`lamp_relay`). Its faint high ring returns from the glass (`lamp_glass`) with the second answer. Keep the two sources separate so the player can locate the window.
 
 The operator's chair has a split bushing. Its two short squeaks (`spindle`) are present when getting up and sitting down. The handset fork springs release at 161 ms and the receiver settles at 315 ms. The cassette lever catches at 35 ms. The stop key releases it at 78 ms and brakes the reel. Its return plays only at the recorder and stays out of the saved echo. The lamp switch leaves a short ring in the shade.
@@ -65,6 +67,7 @@ godot --headless --path game --import
 godot --headless --path game --script ../tools/audio/test_audio.gd
 godot --headless --path game --script ../tools/audio/test_encounter.gd
 godot --headless --path game --max-fps 60 --script ../tools/audio/test_visitor.gd
+godot --headless --path game --max-fps 60 --script ../tools/audio/test_survey.gd
 godot --headless --path game --script ../tools/audio/test_mix.gd
 ```
 

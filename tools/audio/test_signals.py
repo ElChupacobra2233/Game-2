@@ -34,6 +34,22 @@ def envelope(x, low, high, step=.01):
     return np.sqrt(np.mean(y[:len(y)//n*n].reshape(-1, n)**2, axis=1))
 
 
+def survey():
+    wax = [read(f"field/wax_{i}") for i in (1,2,3)]
+    for stroke in wax:
+        assert len(stroke) == SR//2, "Grease pencil out of sync"
+        assert interval(stroke, 0., .009).std() > .02, "Pencil missed the paper"
+        assert interval(stroke, .451, .48).std() > 2*interval(stroke, .394, .417).std(), "Missing crossing"
+        assert interval(stroke, .493, .50).std() < .012, "Abrupt end of mark"
+    assert np.abs(np.corrcoef(wax)-np.eye(3)).max() < .55, "Repeated identical map marks"
+    bus = read("field/bus_pin")
+    assert interval(bus, 0., .006).std() > .015, "Late contact with the survey"
+    axle = band(bus, 1480, 6900)
+    assert interval(axle, .068, .10).std() > 4*interval(axle, .182, .24).std(), "Missing axle"
+    assert interval(axle, .068, .10).std() > .013, "Inaudible axle"
+    print("SURVEY QA  Three half-second circles and the model bus landing on paper")
+
+
 def ringing():
     red = envelope(read("field/red"), 2200, 6100, .005)
     peaks, _ = signal.find_peaks(red, prominence=red.max()*.16, distance=8)
@@ -221,6 +237,7 @@ def rear_latch():
 def demo():
     rear_latch()
     seated()
+    survey()
     equipment()
     room()
     orchard()
