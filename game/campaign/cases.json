@@ -1,0 +1,1524 @@
+[
+  {
+    "id": "grange",
+    "chapter": 2,
+    "at": 2475,
+    "label": "GRANGE",
+    "flag": "grange_safe",
+    "victim": "Cecil Downs",
+    "count": 1,
+    "goal": "Smoke at the Grange. Check Routes and reach the shelter.",
+    "won": "Stock pens clear. Cecil is outside.",
+    "lost": "Fire at the Grange. Cecil Downs missing.",
+    "proof": [
+      "routes",
+      "roster"
+    ],
+    "rules": [
+      [
+        "order:yard"
+      ],
+      [
+        "order:crew"
+      ]
+    ],
+    "calls": {
+      "4170": "c2_grange_now_4170"
+    },
+    "choices": [
+      {
+        "id": "count",
+        "via": "4170",
+        "label": "Ask about mobility",
+        "voice": "c2_grange_count",
+        "ask": true
+      },
+      {
+        "id": "yard",
+        "via": "4170",
+        "label": "Take the south ramp into the pens",
+        "voice": "c2_grange_yard",
+        "eta": 60
+      },
+      {
+        "id": "kitchen",
+        "via": "4170",
+        "label": "Move everyone into the north kitchen",
+        "voice": "c2_grange_kitchen"
+      },
+      {
+        "id": "crew",
+        "via": "154.3",
+        "label": "Send Fire 2 to the Grange",
+        "voice": "c2_grange_crew",
+        "eta": 360,
+        "unit": "fire",
+        "busy": 240
+      }
+    ],
+    "danger": "c2_grange_danger",
+    "safe": "c2_grange_safe",
+    "report": "c2_grange_report",
+    "loss": "c2_grange_loss"
+  },
+  {
+    "id": "spur",
+    "chapter": 2,
+    "at": 2870,
+    "label": "SPUR",
+    "flag": "spur_clear",
+    "victim": "Hugo Marr",
+    "count": 1,
+    "goal": "Stop the loose cars at the packing spur. Check Routes.",
+    "won": "Cars in the sand drag. Hugo clear.",
+    "lost": "Hugo Marr struck on the packing spur.",
+    "proof": [
+      "routes",
+      "pairs",
+      "roster"
+    ],
+    "rules": [
+      [
+        "order:drag"
+      ],
+      [
+        "order:patrol"
+      ],
+      [
+        "patch:2:1"
+      ]
+    ],
+    "calls": {
+      "6550": "c2_spur_now_6550"
+    },
+    "choices": [
+      {
+        "id": "levers",
+        "via": "6550",
+        "label": "Ask about the points",
+        "voice": "c2_spur_levers",
+        "ask": true
+      },
+      {
+        "id": "drag",
+        "via": "6550",
+        "label": "Set the triangle for the sand drag",
+        "voice": "c2_spur_drag",
+        "eta": 45
+      },
+      {
+        "id": "through",
+        "via": "6550",
+        "label": "Line up the white diamond",
+        "voice": "c2_spur_through"
+      },
+      {
+        "id": "patrol",
+        "via": "155.7",
+        "label": "Clear the crossing with the patrol car",
+        "voice": "c2_spur_patrol",
+        "eta": 240,
+        "unit": "police",
+        "busy": 420
+      }
+    ],
+    "danger": "c2_spur_danger",
+    "safe": "c2_spur_safe",
+    "report": "c2_spur_report",
+    "loss": "c2_spur_loss"
+  },
+  {
+    "id": "release",
+    "chapter": 2,
+    "at": 3300,
+    "label": "HEADWATER",
+    "flag": "dam_safe",
+    "victim": "Mill cottages",
+    "count": 3,
+    "goal": "Head rising. Compare the gate chart with the live roads.",
+    "won": "Peak discharged. Check which channel took the water.",
+    "lost": "Uncontrolled spill through the mill cottages.",
+    "proof": [
+      "gates",
+      "routes"
+    ],
+    "rules": [
+      [
+        "gate:1"
+      ],
+      [
+        "gate:2",
+        "case:spur"
+      ],
+      [
+        "gate:3"
+      ]
+    ],
+    "calls": {
+      "4820": "c2_release_now_4820"
+    },
+    "choices": [
+      {
+        "id": "paths",
+        "via": "4820",
+        "label": "Ask where each release will go",
+        "voice": "c2_release_paths",
+        "ask": true
+      },
+      {
+        "id": "delay",
+        "via": "4820",
+        "label": "Ask if HOLD can ride out the crest",
+        "voice": "c2_release_delay",
+        "ask": true
+      }
+    ],
+    "danger": "c2_release_danger",
+    "safe": "c2_release_safe",
+    "report": "c2_release_report",
+    "loss": "c2_release_loss"
+  },
+  {
+    "id": "camp",
+    "chapter": 2,
+    "at": 3735,
+    "label": "FIR BEND",
+    "flag": "camp_clear",
+    "victim": "Nita Park and four campers",
+    "count": 5,
+    "goal": "Five campers below the spillway. Find high access on the map.",
+    "won": "Nita’s party accounted for on the high road.",
+    "lost": "Five missing under Fir Bend spillway.",
+    "proof": [
+      "map",
+      "routes",
+      "roster"
+    ],
+    "rules": [
+      [
+        "order:trail"
+      ],
+      [
+        "order:engine"
+      ]
+    ],
+    "calls": {
+      "4419": "c2_camp_now_4419"
+    },
+    "choices": [
+      {
+        "id": "van",
+        "via": "4419",
+        "label": "Ask what she can drive",
+        "voice": "c2_camp_van",
+        "ask": true
+      },
+      {
+        "id": "trail",
+        "via": "4419",
+        "label": "Take the cemetery trail above Fir Bend",
+        "voice": "c2_camp_trail",
+        "eta": 300
+      },
+      {
+        "id": "ford",
+        "via": "4419",
+        "label": "Use the river ford below the camp",
+        "voice": "c2_camp_ford"
+      },
+      {
+        "id": "engine",
+        "via": "154.3",
+        "label": "Send Fire 2 up the cemetery trail",
+        "voice": "c2_camp_engine",
+        "eta": 360,
+        "unit": "fire",
+        "busy": 360
+      }
+    ],
+    "danger": "c2_camp_danger",
+    "safe": "c2_camp_safe",
+    "report": "c2_camp_report",
+    "loss": "c2_camp_loss"
+  },
+  {
+    "id": "wren",
+    "chapter": 2,
+    "at": 4065,
+    "label": "WREN",
+    "flag": "wren_found",
+    "victim": "Wren Snow",
+    "count": 0,
+    "goal": "Find Wren. Match the machine she hears to a local business.",
+    "won": "Wren found beside the Pine Rest ice dispenser.",
+    "lost": "Wren Snow unaccounted for.",
+    "proof": [
+      "roster",
+      "routes"
+    ],
+    "rules": [
+      [
+        "order:ice"
+      ]
+    ],
+    "calls": {
+      "4170": "c2_wren_now_4170",
+      "6211": "c2_wren_now_6211",
+      "4419": "c2_wren_now_4419"
+    },
+    "choices": [
+      {
+        "id": "ice",
+        "via": "6211",
+        "label": "Look behind the machine at room 6",
+        "voice": "c2_wren_ice",
+        "eta": 45
+      },
+      {
+        "id": "cooler",
+        "via": "4419",
+        "label": "Search the drink cooler at East Ridge",
+        "voice": "c2_wren_cooler"
+      },
+      {
+        "id": "name",
+        "via": "4170",
+        "label": "Ask what Wren calls the motel",
+        "voice": "c2_wren_name",
+        "ask": true
+      }
+    ],
+    "danger": "c2_wren_danger",
+    "safe": "c2_wren_safe",
+    "report": "c2_wren_report",
+    "loss": "c2_wren_loss"
+  },
+  {
+    "id": "tower",
+    "chapter": 3,
+    "at": 4635,
+    "label": "RADIO TWR",
+    "flag": "tower_live",
+    "victim": "Mena Cho",
+    "count": 1,
+    "goal": "Read Camera 4. Match both lamps to a tower feed in Line Pairs.",
+    "won": "Tower on backup. Mena reached the service ladder.",
+    "lost": "No carrier. Mena Cho lost above the tower road.",
+    "proof": [
+      "pairs",
+      "roster"
+    ],
+    "rules": [
+      [
+        "patch:5:3",
+        "!flag:dark_pair"
+      ],
+      [
+        "patch:1:3",
+        "flag:dark_pair"
+      ]
+    ],
+    "calls": {
+      "5036": "c3_tower_now_5036"
+    },
+    "choices": [
+      {
+        "id": "amps",
+        "via": "5036",
+        "label": "Ask about the tower feed",
+        "voice": "c3_tower_amps",
+        "ask": true
+      },
+      {
+        "id": "leads",
+        "via": "5036",
+        "label": "Ask how the board works",
+        "voice": "c3_tower_leads",
+        "ask": true
+      }
+    ],
+    "danger": "c3_tower_danger",
+    "safe": "c3_tower_safe",
+    "report": "c3_tower_report",
+    "loss": "c3_tower_loss"
+  },
+  {
+    "id": "ward",
+    "chapter": 3,
+    "at": 5030,
+    "label": "COUNTY",
+    "flag": "ward_safe",
+    "victim": "Two county patients",
+    "count": 2,
+    "goal": "Keep water out of the west ward. Reach Medic 3 or control the sluices.",
+    "won": "West ward clear. Both patients accounted for.",
+    "lost": "County lost two people on the lower level.",
+    "proof": [
+      "routes",
+      "gates",
+      "roster"
+    ],
+    "rules": [
+      [
+        "order:stairs"
+      ],
+      [
+        "order:pump"
+      ],
+      [
+        "gate:0",
+        "power"
+      ]
+    ],
+    "calls": {
+      "3103": "c3_ward_now_3103",
+      "4820": "c3_ward_now_4820"
+    },
+    "choices": [
+      {
+        "id": "steps",
+        "via": "3103",
+        "label": "Ask about the rear stairs",
+        "voice": "c3_ward_steps",
+        "ask": true
+      },
+      {
+        "id": "stairs",
+        "via": "3103",
+        "label": "Keep them on the rear stairs",
+        "voice": "c3_ward_stairs",
+        "eta": 120
+      },
+      {
+        "id": "lift",
+        "via": "3103",
+        "label": "Clear the west elevator for both",
+        "voice": "c3_ward_lift"
+      },
+      {
+        "id": "pump",
+        "via": "154.3",
+        "label": "Send Fire 2 to the west intake",
+        "voice": "c3_ward_pump",
+        "eta": 240,
+        "unit": "fire",
+        "busy": 410
+      },
+      {
+        "id": "gate",
+        "via": "4820",
+        "label": "Ask about the check valve",
+        "voice": "c3_ward_gate",
+        "ask": true
+      }
+    ],
+    "danger": "c3_ward_danger",
+    "safe": "c3_ward_safe",
+    "report": "c3_ward_report",
+    "loss": "c3_ward_loss"
+  },
+  {
+    "id": "party",
+    "chapter": 3,
+    "at": 5395,
+    "label": "WEST BENCH",
+    "flag": "west_safe",
+    "victim": "Ansel Pike",
+    "count": 1,
+    "goal": "Find the flood party line. Get its caller to a medic.",
+    "won": "Ansel Pike transferred to medical.",
+    "lost": "Line went quiet at West Bench.",
+    "proof": [
+      "pairs",
+      "roster"
+    ],
+    "rules": [
+      [
+        "patch:6:4"
+      ],
+      [
+        "order:drive"
+      ]
+    ],
+    "calls": {
+      "5036": "c3_party_now_5036",
+      "3103": "c3_party_now_3103"
+    },
+    "choices": [
+      {
+        "id": "pair",
+        "via": "5036",
+        "label": "Ask which pair serves West Bench",
+        "voice": "c3_party_pair",
+        "ask": true
+      },
+      {
+        "id": "drive",
+        "via": "3103",
+        "label": "Send Three to West Bench",
+        "voice": "c3_party_drive",
+        "eta": 240,
+        "unit": "medic",
+        "busy": 540
+      }
+    ],
+    "danger": "c3_party_danger",
+    "safe": "c3_party_safe",
+    "report": "c3_party_report",
+    "loss": "c3_party_loss"
+  },
+  {
+    "id": "sign",
+    "chapter": 3,
+    "at": 5750,
+    "label": "EAST RIDGE",
+    "flag": "store_safe",
+    "victim": "Nell Mercer",
+    "count": 1,
+    "goal": "Trapped in the East Ridge Market. Get the call through to Fire 2.",
+    "won": "Nell clear of the store. East Ridge door open.",
+    "lost": "Smoke took Nell Mercer in the back room.",
+    "proof": [
+      "pairs",
+      "roster",
+      "routes"
+    ],
+    "rules": [
+      [
+        "patch:4:2"
+      ],
+      [
+        "order:engine"
+      ]
+    ],
+    "calls": {
+      "4419": "c3_sign_now_4419"
+    },
+    "choices": [
+      {
+        "id": "tag",
+        "via": "4419",
+        "label": "Ask for the line tag",
+        "voice": "c3_sign_tag",
+        "ask": true
+      },
+      {
+        "id": "engine",
+        "via": "154.3",
+        "label": "Dispatch an engine to East Ridge",
+        "voice": "c3_sign_engine",
+        "eta": 360,
+        "unit": "fire",
+        "busy": 370
+      }
+    ],
+    "danger": "c3_sign_danger",
+    "safe": "c3_sign_safe",
+    "report": "c3_sign_report",
+    "loss": "c3_sign_loss"
+  },
+  {
+    "id": "carbon",
+    "chapter": 3,
+    "at": 6140,
+    "label": "BOARD TWO",
+    "flag": "carbon_tape",
+    "victim": "",
+    "count": 0,
+    "goal": "Preserve the old exchange testimony on the switchboard.",
+    "won": "Sworn evidence retained on the local tape.",
+    "lost": "The old pair erased its own testimony.",
+    "proof": [
+      "pairs",
+      "archive",
+      "inquest"
+    ],
+    "rules": [
+      [
+        "patch:6:5"
+      ]
+    ],
+    "calls": {
+      "5036": "c3_carbon_now_5036"
+    },
+    "choices": [
+      {
+        "id": "sworn",
+        "via": "5036",
+        "label": "Ask about sworn traffic",
+        "voice": "c3_carbon_sworn",
+        "ask": true
+      }
+    ],
+    "danger": "c3_carbon_danger",
+    "safe": "c3_carbon_safe",
+    "report": "c3_carbon_report",
+    "loss": "c3_carbon_loss"
+  },
+  {
+    "id": "masons",
+    "chapter": 3,
+    "at": 6585,
+    "label": "MASON HTS",
+    "flag": "transport_safe",
+    "victim": "Alice Dunn",
+    "count": 1,
+    "goal": "Find a dry receiving room. Check the Grange, motel and Ridge status.",
+    "won": "Alice Dunn received under cover.",
+    "lost": "Alice Dunn stranded in the Mason Heights cut.",
+    "proof": [
+      "gates",
+      "map",
+      "roster"
+    ],
+    "rules": [
+      [
+        "order:ridge",
+        "!flag:ridge_wet"
+      ],
+      [
+        "order:hall",
+        "flag:grange_safe"
+      ],
+      [
+        "order:room",
+        "flag:clinic"
+      ],
+      [
+        "order:market",
+        "flag:store_safe"
+      ],
+      [
+        "gate:0",
+        "order:hold"
+      ]
+    ],
+    "calls": {
+      "3103": "c3_masons_now_3103",
+      "4170": "c3_masons_now_4170",
+      "6211": "c3_masons_now_6211",
+      "4419": "c3_masons_now_4419"
+    },
+    "choices": [
+      {
+        "id": "ridge",
+        "via": "3103",
+        "label": "Send the van back over the Ridge",
+        "voice": "c3_masons_ridge"
+      },
+      {
+        "id": "hall",
+        "via": "4170",
+        "label": "Receive Alice at the Grange",
+        "voice": "c3_masons_hall"
+      },
+      {
+        "id": "room",
+        "via": "6211",
+        "label": "Admit her to the temporary clinic",
+        "voice": "c3_masons_room"
+      },
+      {
+        "id": "market",
+        "via": "4419",
+        "label": "Take Alice into East Ridge Market",
+        "voice": "c3_masons_market"
+      },
+      {
+        "id": "hold",
+        "via": "3103",
+        "label": "Hold at the Terrace until gates close",
+        "voice": "c3_masons_hold"
+      },
+      {
+        "id": "fallback",
+        "via": "4820",
+        "label": "Ask June about the Terrace drain",
+        "voice": "c3_masons_fallback",
+        "ask": true
+      }
+    ],
+    "danger": "c3_masons_danger",
+    "safe": "c3_masons_safe",
+    "report": "c3_masons_report",
+    "loss": "c3_masons_loss"
+  },
+  {
+    "id": "badge",
+    "chapter": 4,
+    "at": 7155,
+    "label": "PATROL",
+    "flag": "badge_safe",
+    "victim": "Deputy Quinn",
+    "count": 1,
+    "goal": "Challenge the second desk on 155.7. Check the relief test.",
+    "won": "Quinn recalled before Quarry.",
+    "lost": "Deputy Quinn followed the second desk over Quarry.",
+    "proof": [
+      "relief",
+      "archive",
+      "pairs"
+    ],
+    "rules": [
+      [
+        "flag:code",
+        "order:read"
+      ],
+      [
+        "patch:5:5",
+        "order:tape"
+      ]
+    ],
+    "calls": {},
+    "choices": [
+      {
+        "id": "prompt",
+        "via": "155.7",
+        "label": "Ask how to prove this is the desk",
+        "voice": "c4_badge_prompt",
+        "ask": true
+      },
+      {
+        "id": "read",
+        "via": "155.7",
+        "label": "Authenticate with the relief test",
+        "voice": "c4_badge_read"
+      },
+      {
+        "id": "tape",
+        "via": "155.7",
+        "label": "Authorize a recorded recall",
+        "voice": "c4_badge_tape"
+      },
+      {
+        "id": "continue",
+        "via": "155.7",
+        "label": "Trust the voice that knows his name",
+        "voice": "c4_badge_continue"
+      }
+    ],
+    "danger": "c4_badge_danger",
+    "safe": "c4_badge_safe",
+    "report": "c4_badge_report",
+    "loss": "c4_badge_loss"
+  },
+  {
+    "id": "gravel",
+    "chapter": 4,
+    "at": 7560,
+    "label": "PACKING",
+    "flag": "packing_safe",
+    "victim": "Sol Levin",
+    "count": 1,
+    "goal": "Get the night crew off the packing floor. Check the spur on Camera 1.",
+    "won": "Sol and the night crew clear.",
+    "lost": "Sol Levin lost beneath the loading apron.",
+    "proof": [
+      "map",
+      "roster",
+      "gates"
+    ],
+    "rules": [
+      [
+        "order:spur",
+        "flag:spur_clear",
+        "!flag:mill_wet"
+      ],
+      [
+        "order:high"
+      ],
+      [
+        "order:escort"
+      ]
+    ],
+    "calls": {
+      "6550": "c4_gravel_now_6550"
+    },
+    "choices": [
+      {
+        "id": "roads",
+        "via": "6550",
+        "label": "Check the high exit",
+        "voice": "c4_gravel_roads",
+        "ask": true
+      },
+      {
+        "id": "high",
+        "via": "6550",
+        "label": "Climb the steps behind the bins",
+        "voice": "c4_gravel_high",
+        "eta": 180
+      },
+      {
+        "id": "spur",
+        "via": "6550",
+        "label": "Cross the freight yard",
+        "voice": "c4_gravel_spur",
+        "eta": 90
+      },
+      {
+        "id": "escort",
+        "via": "155.7",
+        "label": "Send patrol to the orchard steps",
+        "voice": "c4_gravel_escort",
+        "eta": 240,
+        "unit": "police",
+        "busy": 440
+      }
+    ],
+    "danger": "c4_gravel_danger",
+    "safe": "c4_gravel_safe",
+    "report": "c4_gravel_report",
+    "loss": "c4_gravel_loss"
+  },
+  {
+    "id": "booth",
+    "chapter": 4,
+    "at": 7980,
+    "label": "WEST LOT",
+    "flag": "booth_safe",
+    "victim": "Mari Peck",
+    "count": 1,
+    "goal": "A lineman is trapped by the west payphone. Check the window or ask Lyle.",
+    "won": "Mari clear of the west booth.",
+    "lost": "Mari Peck found in the west lot.",
+    "proof": [
+      "roster",
+      "pairs"
+    ],
+    "rules": [
+      [
+        "order:sleeve"
+      ],
+      [
+        "order:cut",
+        "patch:6:6"
+      ]
+    ],
+    "calls": {
+      "5036": "c4_booth_now_5036",
+      "0188": "c4_booth_now_0188"
+    },
+    "choices": [
+      {
+        "id": "wall",
+        "via": "5036",
+        "label": "Ask for the number on the booth",
+        "voice": "c4_booth_wall",
+        "ask": true
+      },
+      {
+        "id": "sleeve",
+        "via": "0188",
+        "label": "Tell Mari to set it down and step out",
+        "voice": "c4_booth_sleeve",
+        "eta": 20
+      },
+      {
+        "id": "cut",
+        "via": "5036",
+        "label": "Isolate the old pair for Mari",
+        "voice": "c4_booth_cut"
+      }
+    ],
+    "danger": "c4_booth_danger",
+    "safe": "c4_booth_safe",
+    "report": "c4_booth_report",
+    "loss": "c4_booth_loss"
+  },
+  {
+    "id": "ident",
+    "chapter": 4,
+    "at": 8400,
+    "label": "TWO GIRLS",
+    "flag": "child_home",
+    "victim": "Wren Snow",
+    "count": 0,
+    "goal": "Two girls claim the same name. Call Maris and verify the school bag.",
+    "won": "Wren identified with her mother.",
+    "lost": "Wren’s whereabouts disputed. No verified handoff.",
+    "proof": [
+      "pairs",
+      "roster"
+    ],
+    "rules": [
+      [
+        "order:ear",
+        "flag:wren_found"
+      ],
+      [
+        "order:voices",
+        "patch:3:5"
+      ]
+    ],
+    "calls": {
+      "4170": "c4_ident_now_4170"
+    },
+    "choices": [
+      {
+        "id": "bag",
+        "via": "4170",
+        "label": "Ask what only her bag would show",
+        "voice": "c4_ident_bag",
+        "ask": true
+      },
+      {
+        "id": "ear",
+        "via": "4170",
+        "label": "Verify the loose ear with Ora",
+        "voice": "c4_ident_ear"
+      },
+      {
+        "id": "voices",
+        "via": "4170",
+        "label": "Compare both voices on tape",
+        "voice": "c4_ident_voices"
+      },
+      {
+        "id": "song",
+        "via": "4170",
+        "label": "Choose the girl who knows the song",
+        "voice": "c4_ident_song"
+      }
+    ],
+    "danger": "c4_ident_danger",
+    "safe": "c4_ident_safe",
+    "report": "c4_ident_report",
+    "loss": "c4_ident_loss"
+  },
+  {
+    "id": "register",
+    "chapter": 4,
+    "at": 8800,
+    "label": "EXHIBIT C",
+    "flag": "names_saved",
+    "victim": "",
+    "count": 0,
+    "goal": "Read the inquest and authenticate Board 2. Preserve the old pair.",
+    "won": "Six names restored to the county record.",
+    "lost": "Warning sheet filed as a line test.",
+    "proof": [
+      "inquest",
+      "relief",
+      "archive",
+      "pairs"
+    ],
+    "rules": [
+      [
+        "flag:code",
+        "seen:inquest",
+        "patch:6:5"
+      ],
+      [
+        "flag:code",
+        "flag:carbon_tape",
+        "order:witness"
+      ]
+    ],
+    "calls": {
+      "5036": "c4_register_now_5036"
+    },
+    "choices": [
+      {
+        "id": "file",
+        "via": "5036",
+        "label": "Ask how to certify the register",
+        "voice": "c4_register_file",
+        "ask": true
+      },
+      {
+        "id": "witness",
+        "via": "5036",
+        "label": "Have Lyle witness the earlier tape",
+        "voice": "c4_register_witness"
+      }
+    ],
+    "danger": "c4_register_danger",
+    "safe": "c4_register_safe",
+    "report": "c4_register_report",
+    "loss": "c4_register_loss"
+  },
+  {
+    "id": "return",
+    "chapter": 4,
+    "at": 9090,
+    "label": "SOUTH ORDER",
+    "flag": "latch_held",
+    "victim": "Dean Pike",
+    "count": 1,
+    "goal": "Verify the gate order with June. Keep the lower gate from lifting.",
+    "won": "South interlock held. Dean clear of the gatehouse.",
+    "lost": "Unverified south order carried Dean Pike under the gate.",
+    "proof": [
+      "gates",
+      "roster"
+    ],
+    "rules": [
+      [
+        "order:deny",
+        "gate:0"
+      ],
+      [
+        "order:brake",
+        "power"
+      ]
+    ],
+    "calls": {
+      "4820": "c4_return_now_4820"
+    },
+    "choices": [
+      {
+        "id": "dress",
+        "via": "4820",
+        "label": "Ask what she wore to the wedding",
+        "voice": "c4_return_dress",
+        "ask": true
+      },
+      {
+        "id": "deny",
+        "via": "4820",
+        "label": "Reject the order and take HOLD",
+        "voice": "c4_return_deny"
+      },
+      {
+        "id": "brake",
+        "via": "4820",
+        "label": "Energize the local brake",
+        "voice": "c4_return_brake",
+        "eta": 90
+      },
+      {
+        "id": "yellow",
+        "via": "4820",
+        "label": "Honor the yellow raincoat order",
+        "voice": "c4_return_yellow"
+      }
+    ],
+    "danger": "c4_return_danger",
+    "safe": "c4_return_safe",
+    "report": "c4_return_report",
+    "loss": "c4_return_loss"
+  },
+  {
+    "id": "self",
+    "chapter": 5,
+    "at": 9675,
+    "label": "DISPATCH",
+    "flag": "door_held",
+    "victim": "",
+    "count": 0,
+    "goal": "The voice is yours. Check the peephole and decide who takes the desk.",
+    "won": "Door held. A second key turns outside.",
+    "lost": "Second desk on the return circuit.",
+    "proof": [
+      "archive",
+      "relief"
+    ],
+    "rules": [
+      [
+        "door:hold"
+      ],
+      [
+        "door:readback"
+      ]
+    ],
+    "calls": {},
+    "choices": [],
+    "danger": "self",
+    "safe": "c5_self_safe",
+    "versions": [
+      {
+        "when": [
+          "door:open"
+        ],
+        "scene": "c5_self_opened"
+      }
+    ],
+    "report": "c5_self_report",
+    "loss": "c5_self_loss"
+  },
+  {
+    "id": "lights",
+    "chapter": 5,
+    "at": 10040,
+    "label": "WEST BENCH 14",
+    "flag": "desk_dry",
+    "victim": "Pat Loomis",
+    "count": 1,
+    "goal": "Isolate dispatch at the breaker. Shunt DESK too if you let her in.",
+    "won": "Station feed isolated. Pat clear.",
+    "lost": "Second circuit live. Pat Loomis burned at the junction.",
+    "proof": [
+      "pairs",
+      "directory"
+    ],
+    "rules": [
+      [
+        "!power",
+        "!door:open"
+      ],
+      [
+        "!power",
+        "patch:5:6"
+      ]
+    ],
+    "calls": {
+      "5036": "c5_lights_now_5036"
+    },
+    "choices": [
+      {
+        "id": "isolate",
+        "via": "5036",
+        "label": "Ask about a second feed",
+        "voice": "c5_lights_isolate",
+        "ask": true
+      }
+    ],
+    "danger": "c5_lights_danger",
+    "safe": "c5_lights_safe",
+    "report": "c5_lights_report",
+    "loss": "c5_lights_loss"
+  },
+  {
+    "id": "rescue",
+    "chapter": 5,
+    "at": 10440,
+    "label": "ROAD CREW",
+    "flag": "county_saved",
+    "victim": "Three county workers",
+    "count": 3,
+    "goal": "Reach the crew stranded above the packing yard. A bus can carry all three.",
+    "won": "Road crew recovered above the packing yard.",
+    "lost": "Three county workers missing on the service road.",
+    "proof": [
+      "pairs",
+      "map",
+      "roster"
+    ],
+    "rules": [
+      [
+        "order:bus"
+      ],
+      [
+        "order:deputy"
+      ],
+      [
+        "patch:2:1"
+      ]
+    ],
+    "calls": {
+      "2174": "c5_rescue_now_2174",
+      "6550": "c5_rescue_now_6550"
+    },
+    "choices": [
+      {
+        "id": "bus",
+        "via": "2174",
+        "label": "Take Seven to the packing road",
+        "voice": "c5_rescue_bus",
+        "eta": 300,
+        "needs": [
+          "flag:bus_saved"
+        ]
+      },
+      {
+        "id": "deputy",
+        "via": "155.7",
+        "label": "Send Quinn to the packing road",
+        "voice": "c5_rescue_deputy",
+        "eta": 240,
+        "unit": "police",
+        "busy": 240,
+        "needs": [
+          "flag:badge_safe"
+        ]
+      },
+      {
+        "id": "spur",
+        "via": "6550",
+        "label": "Ask how to reach the workers",
+        "voice": "c5_rescue_spur",
+        "ask": true
+      }
+    ],
+    "danger": "c5_rescue_danger",
+    "safe": "c5_rescue_safe",
+    "report": "c5_rescue_report",
+    "loss": "c5_rescue_loss"
+  },
+  {
+    "id": "hush",
+    "chapter": 5,
+    "at": 10800,
+    "label": "FIRE LINE",
+    "flag": "bell_cut",
+    "victim": "Vic Ford",
+    "count": 1,
+    "goal": "Keep the fire crew away from the old exchange. Isolate the false caller.",
+    "won": "Engine held. No crew entered the exchange.",
+    "lost": "Vic Ford entered the flooded exchange.",
+    "proof": [
+      "pairs",
+      "roster"
+    ],
+    "rules": [
+      [
+        "patch:6:6"
+      ],
+      [
+        "order:verify",
+        "flag:tess_alive"
+      ]
+    ],
+    "calls": {
+      "5036": "c5_hush_now_5036"
+    },
+    "choices": [
+      {
+        "id": "verify",
+        "via": "154.3",
+        "label": "Have Tess challenge the false dispatch",
+        "voice": "c5_hush_verify",
+        "needs": [
+          "flag:tess_alive"
+        ]
+      },
+      {
+        "id": "source",
+        "via": "5036",
+        "label": "Confirm the source of the horn",
+        "voice": "c5_hush_source",
+        "ask": true
+      }
+    ],
+    "danger": "c5_hush_danger",
+    "safe": "c5_hush_safe",
+    "report": "c5_hush_report",
+    "loss": "c5_hush_loss"
+  },
+  {
+    "id": "copy",
+    "chapter": 5,
+    "at": 11205,
+    "label": "DESK TEST",
+    "flag": "dispatch_proof",
+    "victim": "",
+    "count": 0,
+    "goal": "Record the live desk and authenticate it with the relief test.",
+    "won": "A live desk signature survives the second voice.",
+    "lost": "Only the duplicate signed the desk sheet.",
+    "proof": [
+      "relief",
+      "pairs",
+      "archive"
+    ],
+    "rules": [
+      [
+        "patch:5:5",
+        "flag:code"
+      ],
+      [
+        "patch:5:5",
+        "door:readback"
+      ]
+    ],
+    "calls": {
+      "5036": "c5_copy_now_5036"
+    },
+    "choices": [
+      {
+        "id": "test",
+        "via": "5036",
+        "label": "Ask which voice goes on tape",
+        "voice": "c5_copy_test",
+        "ask": true
+      }
+    ],
+    "danger": "c5_copy_danger",
+    "safe": "c5_copy_safe",
+    "report": "c5_copy_report",
+    "loss": "c5_copy_loss"
+  },
+  {
+    "id": "slope",
+    "chapter": 6,
+    "at": 11775,
+    "label": "LAST CREST",
+    "flag": "lower_safe",
+    "victim": "Six people on the lower bank",
+    "count": 6,
+    "goal": "Discharge the final crest into a clear channel. Consult June at the dam.",
+    "won": "Lower bank protected. Pressure dropping.",
+    "lost": "Six on the lower bank overtaken by the crest.",
+    "proof": [
+      "gates",
+      "map",
+      "roster"
+    ],
+    "rules": [
+      [
+        "gate:1",
+        "!flag:ridge_wet"
+      ],
+      [
+        "gate:2",
+        "flag:spur_clear"
+      ],
+      [
+        "gate:3",
+        "flag:camp_clear"
+      ],
+      [
+        "gate:2",
+        "order:empty"
+      ]
+    ],
+    "calls": {
+      "4820": "c6_slope_now_4820",
+      "6550": "c6_slope_now_6550"
+    },
+    "choices": [
+      {
+        "id": "review",
+        "via": "4820",
+        "label": "Ask which channel can take the crest",
+        "voice": "c6_slope_review",
+        "ask": true
+      },
+      {
+        "id": "empty",
+        "via": "6550",
+        "label": "Clear the yard for a MILL release",
+        "voice": "c6_slope_empty",
+        "eta": 180
+      }
+    ],
+    "danger": "c6_slope_danger",
+    "safe": "c6_slope_safe",
+    "report": "c6_slope_report",
+    "loss": "c6_slope_loss"
+  },
+  {
+    "id": "roll",
+    "chapter": 6,
+    "at": 12185,
+    "label": "LAST LOAD",
+    "flag": "shelter_empty",
+    "victim": "Four shelter residents",
+    "count": 4,
+    "goal": "Move the last shelter group above East Ridge. Call the Grange or a driver.",
+    "won": "Last group on high ground.",
+    "lost": "Four people cut off behind the Grange.",
+    "proof": [
+      "routes",
+      "map",
+      "pairs",
+      "roster"
+    ],
+    "rules": [
+      [
+        "order:walk"
+      ],
+      [
+        "order:bus"
+      ],
+      [
+        "order:convoy"
+      ],
+      [
+        "patch:3:2"
+      ]
+    ],
+    "calls": {
+      "4170": "c6_roll_now_4170",
+      "2174": "c6_roll_now_2174",
+      "4419": "c6_roll_now_4419"
+    },
+    "choices": [
+      {
+        "id": "walk",
+        "via": "4170",
+        "label": "Climb the Mountain Highway on foot",
+        "voice": "c6_roll_walk",
+        "eta": 360
+      },
+      {
+        "id": "low",
+        "via": "4170",
+        "label": "Take the flat road toward the river",
+        "voice": "c6_roll_low"
+      },
+      {
+        "id": "bus",
+        "via": "2174",
+        "label": "Drive the last four to high ground",
+        "voice": "c6_roll_bus",
+        "eta": 180,
+        "needs": [
+          "flag:bus_saved"
+        ]
+      },
+      {
+        "id": "convoy",
+        "via": "4419",
+        "label": "Lead the cars out by the market",
+        "voice": "c6_roll_convoy",
+        "eta": 240,
+        "needs": [
+          "flag:store_safe"
+        ]
+      },
+      {
+        "id": "fallback",
+        "via": "4170",
+        "label": "Ask about a rescue truck",
+        "voice": "c6_roll_fallback",
+        "ask": true
+      }
+    ],
+    "danger": "c6_roll_danger",
+    "safe": "c6_roll_safe",
+    "report": "c6_roll_report",
+    "loss": "c6_roll_loss"
+  },
+  {
+    "id": "warning",
+    "chapter": 6,
+    "at": 12585,
+    "label": "SIREN",
+    "flag": "warning_sent",
+    "victim": "Three families below the dam",
+    "count": 3,
+    "goal": "Restore the warning carrier. Read Camera 4 and keep the feed through 03:25:45.",
+    "won": "All downstream sirens heard.",
+    "lost": "Three households missed the all clear and the slide warning.",
+    "proof": [
+      "pairs",
+      "roster"
+    ],
+    "rules": [
+      [
+        "patch:1:3",
+        "flag:final_dark"
+      ],
+      [
+        "patch:5:3",
+        "!flag:final_dark"
+      ],
+      [
+        "patch:6:3"
+      ]
+    ],
+    "calls": {
+      "5036": "c6_warning_now_5036"
+    },
+    "choices": [
+      {
+        "id": "pair",
+        "via": "5036",
+        "label": "Ask how to keep the warning live",
+        "voice": "c6_warning_pair",
+        "ask": true
+      },
+      {
+        "id": "offer",
+        "via": "0009",
+        "label": "Ask the old board to carry the warning",
+        "voice": "c6_warning_offer",
+        "ask": true
+      }
+    ],
+    "danger": "c6_warning_danger",
+    "safe": "c6_warning_safe",
+    "versions": [
+      {
+        "when": [
+          "patch:6:3"
+        ],
+        "scene": "c6_warning_old"
+      }
+    ],
+    "report": "c6_warning_report",
+    "loss": "c6_warning_loss"
+  },
+  {
+    "id": "last",
+    "chapter": 6,
+    "at": 12960,
+    "label": "LAST CALL",
+    "flag": "board_set",
+    "victim": "",
+    "count": 0,
+    "goal": "Choose the final pair. Consult Relief or call Lyle. The mains matter.",
+    "won": "Final board configuration recorded.",
+    "lost": "No live relief record.",
+    "proof": [
+      "relief",
+      "pairs",
+      "archive",
+      "inquest"
+    ],
+    "rules": [
+      [
+        "patch:5:5",
+        "patch:6:6",
+        "power"
+      ],
+      [
+        "patch:6:5",
+        "patch:5:6",
+        "evidence:2"
+      ],
+      [
+        "flag:old_carrier",
+        "flag:names_saved"
+      ]
+    ],
+    "calls": {
+      "5036": "c6_last_now_5036",
+      "0009": "c6_last_now_0009"
+    },
+    "choices": [
+      {
+        "id": "live",
+        "via": "5036",
+        "label": "Ask how to leave a live record",
+        "voice": "c6_last_live",
+        "ask": true
+      },
+      {
+        "id": "sacrifice",
+        "via": "5036",
+        "label": "Ask about giving the dead the recorder",
+        "voice": "c6_last_sacrifice",
+        "ask": true
+      },
+      {
+        "id": "six",
+        "via": "0009",
+        "label": "Ask what happens to both lines",
+        "voice": "c6_last_six",
+        "ask": true
+      }
+    ],
+    "danger": "c6_last_danger",
+    "safe": "c6_last_safe",
+    "versions": [
+      {
+        "when": [
+          "patch:6:5",
+          "patch:5:6",
+          "evidence:2"
+        ],
+        "scene": "c6_last_stay"
+      },
+      {
+        "when": [
+          "flag:old_carrier",
+          "flag:names_saved"
+        ],
+        "scene": "c6_last_shared"
+      }
+    ]
+  }
+]

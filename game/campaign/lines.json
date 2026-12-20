@@ -1,0 +1,2318 @@
+{
+  "c2_transfer": [
+    {
+      "speaker": "June",
+      "text": "Dispatch, it’s June Han at the dam. I’m going out on the deck. You’ve got the selector.",
+      "channel": "radio"
+    },
+    {
+      "speaker": "June",
+      "text": "The county binder has the gate chart and the night numbers. Keep it close.",
+      "channel": "radio"
+    },
+    {
+      "speaker": "June",
+      "text": "If you hear me on two lines, make me tell you what I’m wearing.",
+      "channel": "radio"
+    },
+    {
+      "speaker": "June",
+      "text": "It’s a blue dress. I came straight from a wedding.",
+      "channel": "radio"
+    }
+  ],
+  "c2_idle_4820": [
+    {
+      "speaker": "June",
+      "text": "Dam control. You’ve got the gates from your end. I’ll keep the phone off the floor."
+    }
+  ],
+  "c2_idle_6550": [
+    {
+      "speaker": "Ira",
+      "text": "Apple co-op. We’re still here. If you’re looking for a forklift, they’re both under water."
+    }
+  ],
+  "c2_idle_4419": [
+    {
+      "speaker": "Bea",
+      "text": "East Ridge Market. If you come in, bring small bills. The till’s gone funny."
+    }
+  ],
+  "c2_idle_4170": [
+    {
+      "speaker": "Maris",
+      "text": "Grange desk. I can take a message. I’ve got a whole box of those little golf pencils."
+    }
+  ],
+  "c2_idle_5036": [
+    {
+      "speaker": "Lyle",
+      "text": "Fitch. You’ll have to speak into my good ear. Wait till I get the cord round the chair."
+    }
+  ],
+  "c2_idle_1557": [
+    {
+      "speaker": "Vega",
+      "text": "Still got the high ground here. I can take one job at a time.",
+      "channel": "radio"
+    }
+  ],
+  "c2_idle_3103": [
+    {
+      "speaker": "Lenora",
+      "text": "Three. If you give me an address, give me the dry side of the building too."
+    }
+  ],
+  "c2_idle_1543": [
+    {
+      "speaker": "Tess",
+      "text": "Two listening. We’ve got one truck and a very good pair of waders.",
+      "channel": "radio"
+    }
+  ],
+  "c2_idle_1543_loss": [
+    {
+      "speaker": "Vega",
+      "text": "Two’s running on a borrowed radio. Send them through me. I’ll get it to them.",
+      "channel": "radio"
+    }
+  ],
+  "c2_idle_6211": [
+    {
+      "speaker": "Ora",
+      "text": "Pine Rest. It’s still me. I’ve got the long cord on so I can reach the coffee pot."
+    }
+  ],
+  "c2_idle_2174": [
+    {
+      "speaker": "Cal",
+      "text": "Seven. If I don’t answer straight away I’m down the back counting heads again."
+    }
+  ],
+  "c2_idle_0009": [
+    {
+      "speaker": "Operator",
+      "text": "Bellwether. Please hold. One of our girls is just finishing her shift.",
+      "delivery": "whisper"
+    }
+  ],
+  "c2_idle_0037": [
+    {
+      "cue": "switchboard",
+      "speaker": "",
+      "text": "[A relay pulls in. Paper moves under a pencil.]",
+      "channel": "tape"
+    },
+    {
+      "speaker": "Ruth",
+      "text": "Board two, thirty-seven after midnight. Water over the bottom step. Mains out.",
+      "channel": "tape",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Ruth",
+      "text": "If they ask, I put the first call through. I put all six through.",
+      "channel": "tape",
+      "delivery": "tired"
+    }
+  ],
+  "c2_wrong_time": [
+    {
+      "speaker": "Lyle",
+      "text": "That’s the example, dear. You need the time somebody actually wrote down."
+    }
+  ],
+  "c2_idle_0188": [
+    {
+      "cue": "rain",
+      "speaker": "",
+      "text": "[Rain drumming on sheet metal.]"
+    },
+    {
+      "speaker": "Operator",
+      "text": "I can see the back of your head from here.",
+      "delivery": "whisper"
+    }
+  ],
+  "c2_silent": [
+    {
+      "cue": "carrier",
+      "speaker": "",
+      "text": "[Carrier only. The transmitter is down.]"
+    }
+  ],
+  "c2_weather": [
+    {
+      "speaker": "Kit",
+      "text": "The warning now covers the whole county. Stay clear of the low road and the pumping station.",
+      "channel": "radio"
+    }
+  ],
+  "c2_hold": [
+    {
+      "speaker": "Vega",
+      "text": "I haven’t got a second unit. You’ll have to find another way round.",
+      "channel": "radio"
+    }
+  ],
+  "c2_transfer_loss": [
+    {
+      "speaker": "June",
+      "text": "They’ve put a card over Tess’s name on the board. Is that right?",
+      "channel": "radio",
+      "delivery": "grief"
+    },
+    {
+      "speaker": "June",
+      "text": "Forget I asked. Forget it.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c2_grange_danger": [
+    {
+      "cue": "glass",
+      "speaker": "",
+      "text": "[A pane goes. Someone tries to shut a heavy door.]"
+    },
+    {
+      "speaker": "Maris",
+      "text": "It’s the Grange. There’s smoke coming out of the breaker room on the west side.",
+      "delivery": "panic"
+    },
+    {
+      "speaker": "Maris",
+      "text": "They’ve taken the old folks into the kitchen. The kitchen’s filling up too!",
+      "delivery": "panic"
+    },
+    {
+      "speaker": "Maris",
+      "text": "Cecil? His chair’s here. He couldn’t have got far without it.",
+      "delivery": "panic"
+    }
+  ],
+  "c2_grange_safe": [
+    {
+      "speaker": "Maris",
+      "text": "We’re out on the fairground. Cecil’s got a blanket on his knees and a ribbon off a sheep pen.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Maris",
+      "text": "First prize, apparently. He wants you to know.",
+      "delivery": "relief"
+    }
+  ],
+  "c2_grange_now_4170": [
+    {
+      "speaker": "Maris",
+      "text": "Grange Hall. Do you know anything about circuit breakers?"
+    },
+    {
+      "speaker": "Maris",
+      "text": "Every time I plug in the kettle the sign over the kitchen door goes out."
+    }
+  ],
+  "c2_grange_count": [
+    {
+      "speaker": "Maris",
+      "text": "Four chairs, two walkers. We can get them down the ramp by the stock pens."
+    }
+  ],
+  "c2_grange_yard": [
+    {
+      "speaker": "Maris",
+      "text": "I’ll take the chains off the pens. Tell them we’ll be the ones with the quilts."
+    }
+  ],
+  "c2_grange_kitchen": [
+    {
+      "speaker": "Maris",
+      "text": "That door won’t close. The closer’s been broken since the pancake supper."
+    }
+  ],
+  "c2_grange_crew": [
+    {
+      "speaker": "Vega",
+      "text": "Two has the shelter job. I’ll have them bring the wheeled stretchers.",
+      "channel": "radio"
+    }
+  ],
+  "c2_grange_report": [
+    {
+      "speaker": "Maris",
+      "text": "Could you put a tick by Cecil? He made me promise you wouldn’t count him twice.",
+      "channel": "radio"
+    }
+  ],
+  "c2_grange_loss": [
+    {
+      "speaker": "Vega",
+      "text": "Grange kitchen’s black. We got everybody but the old boy in the chair.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c2_spur_danger": [
+    {
+      "cue": "rail",
+      "speaker": "",
+      "text": "[Crossing bell. The clang of couplers coming tight.]"
+    },
+    {
+      "speaker": "Ira",
+      "text": "Those four cars are moving. There’s nobody on them! Hugo’s got his truck across the spur.",
+      "delivery": "panic"
+    },
+    {
+      "cue": "freight",
+      "speaker": "",
+      "text": "[Steel wheels climbing in pitch.]"
+    },
+    {
+      "speaker": "Ira",
+      "text": "Hugo, leave the damn apples! Get out of there!",
+      "delivery": "panic"
+    }
+  ],
+  "c2_spur_safe": [
+    {
+      "speaker": "Ira",
+      "text": "They went into the sand. The last one stood up on its nose like a circus elephant.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Ira",
+      "text": "Hugo says he wants to shake your hand. Might be a little while before his stops going.",
+      "delivery": "relief"
+    }
+  ],
+  "c2_spur_now_6550": [
+    {
+      "speaker": "Ira",
+      "text": "Packing floor. Can I put you on the window phone? I’ve got the shed keys in my teeth."
+    }
+  ],
+  "c2_spur_levers": [
+    {
+      "speaker": "Ira",
+      "text": "Two pulls by the scales. A little triangle on the left. White diamond on the right."
+    }
+  ],
+  "c2_spur_drag": [
+    {
+      "speaker": "Ira",
+      "text": "Triangle. Right. The yard man can reach it from the catwalk."
+    }
+  ],
+  "c2_spur_through": [
+    {
+      "speaker": "Ira",
+      "text": "That puts them through the crossing. There’s a truck on it. You sure?"
+    }
+  ],
+  "c2_spur_patrol": [
+    {
+      "speaker": "Vega",
+      "text": "I’ll take the back of the shed. Tell them to keep the south gate open.",
+      "channel": "radio"
+    }
+  ],
+  "c2_spur_report": [
+    {
+      "speaker": "Ira",
+      "text": "Found Hugo. He put his sandwich down before he jumped. Imagine that.",
+      "channel": "radio"
+    }
+  ],
+  "c2_spur_loss": [
+    {
+      "speaker": "Ira",
+      "text": "His wallet says Hugo Marr. Two R’s. The county forms always have one.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c2_release_danger": [
+    {
+      "cue": "dam",
+      "speaker": "",
+      "text": "[A gate chatters against its stops.]"
+    },
+    {
+      "speaker": "June",
+      "text": "Eleven point two on the staff. The bypass is lifting itself.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "June",
+      "text": "Can you see the little houses under the mill? Count the porch lights.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "June",
+      "text": "There were three. I can only see one now.",
+      "delivery": "urgent"
+    }
+  ],
+  "c2_release_safe": [
+    {
+      "speaker": "June",
+      "text": "It took the channel you gave it. Head’s coming off.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "June",
+      "text": "There’s a woman at the mill with a flashlight in each hand. Both thumbs up.",
+      "delivery": "relief"
+    }
+  ],
+  "c2_release_now_4820": [
+    {
+      "speaker": "June",
+      "text": "I took my shoes off to get across the grating. You can have a look at the head on your panel."
+    }
+  ],
+  "c2_release_paths": [
+    {
+      "speaker": "June",
+      "text": "North hits the Ridge. Mill runs right through the freight yard. South comes up under Fir Bend."
+    },
+    {
+      "speaker": "June",
+      "text": "If the cars are stopped, I’d give it the mill. You have to hold one route through the crest."
+    }
+  ],
+  "c2_release_delay": [
+    {
+      "speaker": "June",
+      "text": "Hold means everything stays up here with me. At eleven point two the water chooses for us."
+    }
+  ],
+  "c2_release_report": [
+    {
+      "speaker": "June",
+      "text": "The chalk mark’s showing again. Mark the channel you used. That road will stay wet.",
+      "channel": "radio"
+    }
+  ],
+  "c2_release_loss": [
+    {
+      "speaker": "June",
+      "text": "I keep calling the bottom three houses. Their lines are all busy.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c2_camp_danger": [
+    {
+      "cue": "water",
+      "speaker": "",
+      "text": "[Water rattles the corrugated sides of a camper.]"
+    },
+    {
+      "speaker": "Bea",
+      "text": "Nita’s got me on the other phone. She’s in a trailer below the old cemetery.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Bea",
+      "text": "The place where you rent the little boats. Her cousins are on the roof.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Bea",
+      "text": "She keeps saying to come by the ford. There isn’t a ford anymore.",
+      "delivery": "urgent"
+    }
+  ],
+  "c2_camp_safe": [
+    {
+      "speaker": "Bea",
+      "text": "Five of them in the back, counting the baby. Nita’s got the little guy inside her sweater.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Bea",
+      "text": "Can I use the store towels? Forget it. I’m using them.",
+      "delivery": "relief"
+    }
+  ],
+  "c2_camp_now_4419": [
+    {
+      "speaker": "Bea",
+      "text": "East Ridge. My aunt’s at Fir Bend. Does it count as stealing if I put the keys back after?"
+    }
+  ],
+  "c2_camp_van": [
+    {
+      "speaker": "Bea",
+      "text": "My boss left his van out back. He does the flower run to the cemetery on Sundays."
+    }
+  ],
+  "c2_camp_trail": [
+    {
+      "speaker": "Bea",
+      "text": "Cemetery, then the Forest Service road. I’ll leave the headlights on for them."
+    }
+  ],
+  "c2_camp_ford": [
+    {
+      "speaker": "Bea",
+      "text": "A picnic table just went past that turn. Give me something higher."
+    }
+  ],
+  "c2_camp_engine": [
+    {
+      "speaker": "Vega",
+      "text": "Engine Two has Fir Bend. They’re taking the flower road.",
+      "channel": "radio"
+    }
+  ],
+  "c2_camp_report": [
+    {
+      "speaker": "Bea",
+      "text": "The baby’s making this face like the whole thing was his idea.",
+      "channel": "radio"
+    }
+  ],
+  "c2_camp_loss": [
+    {
+      "speaker": "Bea",
+      "text": "It’s my aunt’s number on the screen. I can hear the phone rolling round in there.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c2_wren_danger": [
+    {
+      "cue": "click",
+      "speaker": "",
+      "text": "[A relay clicks. Hard pellets tumble into a metal tray.]"
+    },
+    {
+      "speaker": "Maris",
+      "text": "My daughter just called me. She said she was under a machine that makes rocks for drinks.",
+      "delivery": "grief"
+    },
+    {
+      "speaker": "Maris",
+      "text": "She’s six. She calls ice rocks. She said there was a big six on the door too.",
+      "delivery": "grief"
+    },
+    {
+      "speaker": "Maris",
+      "text": "She went looking for me. I told her to stay put and I was the one who moved.",
+      "delivery": "grief"
+    }
+  ],
+  "c2_wren_safe": [
+    {
+      "speaker": "Maris",
+      "text": "Ora has her. Somebody gave her an empty bucket and now she won’t come out without filling it.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Maris",
+      "text": "I’ll stay right here till they bring her to me.",
+      "delivery": "relief"
+    }
+  ],
+  "c2_wren_now_4170": [
+    {
+      "speaker": "Maris",
+      "text": "She’s got a rabbit stitched to her bag. One ear’s loose. Her name is Wren."
+    }
+  ],
+  "c2_wren_now_6211": [
+    {
+      "speaker": "Ora",
+      "text": "There’s somebody knocking loose change down the slots out in the hall. What do you need?"
+    }
+  ],
+  "c2_wren_now_4419": [
+    {
+      "speaker": "Bea",
+      "text": "I can run the length of this store in four seconds. Ask me how I know."
+    }
+  ],
+  "c2_wren_ice": [
+    {
+      "speaker": "Ora",
+      "text": "Hold on. I’ll take the master. There’s a gap behind it big enough for a kid."
+    }
+  ],
+  "c2_wren_cooler": [
+    {
+      "speaker": "Bea",
+      "text": "Our ice is in bags. The cooler’s got a padlock on it and I’m wearing the key."
+    }
+  ],
+  "c2_wren_name": [
+    {
+      "speaker": "Maris",
+      "text": "The place with the tree on the sign. She thinks it’s a Christmas tree."
+    }
+  ],
+  "c2_wren_report": [
+    {
+      "speaker": "Ora",
+      "text": "She asked for two buckets. One for the lady on the other side of the machine.",
+      "channel": "radio"
+    }
+  ],
+  "c2_wren_loss": [
+    {
+      "speaker": "Maris",
+      "text": "If she calls again, will you tell her I’m still where she left me?",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c3_transfer": [
+    {
+      "speaker": "Lyle",
+      "text": "That high note on county? That’s a battery trying to be a transmitter.",
+      "channel": "phone"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "You’ve got an emergency board in the side room off the hall. Find the line pairs in your binder.",
+      "channel": "phone"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "Read the tower lamps off camera four. Whatever you plug in, leave it till the fault’s past.",
+      "channel": "phone"
+    }
+  ],
+  "c3_help": [
+    {
+      "speaker": "Lyle",
+      "text": "I ran that cable myself in nineteen sixty-five. I was on the outside crew.",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "The girls had curtains over the glass. All we could see through them was the shape of a hand.",
+      "delivery": "tired"
+    }
+  ],
+  "c3_tower_danger": [
+    {
+      "cue": "carrier",
+      "speaker": "",
+      "text": "[A thin carrier sags down a full octave.]"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "The tower’s quit. Mena’s still up on the steel and the wind’s pulling the ladder away.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "She’s trying to call the ground man on county. She doesn’t know we’re out.",
+      "delivery": "urgent"
+    },
+    {
+      "cue": "static",
+      "speaker": "",
+      "text": "[Metal strikes metal. The carrier drops.]"
+    }
+  ],
+  "c3_tower_safe": [
+    {
+      "speaker": "Lyle",
+      "text": "Heard her on the auxiliary. Ground man got a rope on the ladder.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "She was down ten minutes before anybody thought to turn the transmitter off again.",
+      "delivery": "relief"
+    }
+  ],
+  "c3_tower_now_5036": [
+    {
+      "speaker": "Lyle",
+      "text": "Camera four. Mind which lamp is on top. A little light below can save you a second trip."
+    }
+  ],
+  "c3_tower_amps": [
+    {
+      "speaker": "Lyle",
+      "text": "If the bottom lamp’s lit the desk has enough to feed the tower."
+    },
+    {
+      "speaker": "Lyle",
+      "text": "If both lamps are dead, borrow the dam instead. The outlet is three either way."
+    }
+  ],
+  "c3_tower_leads": [
+    {
+      "speaker": "Lyle",
+      "text": "Source at the left, destination at the right. It’ll pull the old lead if you use the same hole twice."
+    }
+  ],
+  "c3_tower_report": [
+    {
+      "speaker": "Vega",
+      "text": "Mena’s all right. Went up with two gloves and came down with one.",
+      "channel": "radio"
+    }
+  ],
+  "c3_tower_loss": [
+    {
+      "speaker": "Vega",
+      "text": "Found her hard hat on the gravel. Somebody’s going to have to tell her dad.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c3_ward_danger": [
+    {
+      "cue": "buzz",
+      "speaker": "",
+      "text": "[A motor winds down under an evacuation buzzer.]"
+    },
+    {
+      "speaker": "Lenora",
+      "text": "County hospital. West elevator’s stuck between floors. Water’s coming through the buttons.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Lenora",
+      "text": "Both stretchers are in there with an orderly. They got him out through the top.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Lenora",
+      "text": "He’s asking me who told him to use the elevator.",
+      "delivery": "urgent"
+    }
+  ],
+  "c3_ward_safe": [
+    {
+      "speaker": "Lenora",
+      "text": "The last stretcher’s on the landing. Two nurses have taken their shoes off.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Lenora",
+      "text": "They’re carrying them like a couple of little girls coming home from a dance.",
+      "delivery": "relief"
+    }
+  ],
+  "c3_ward_now_3103": [
+    {
+      "speaker": "Lenora",
+      "text": "Three. They want me to take a run over to County. Do I tell them to use the lift?"
+    }
+  ],
+  "c3_ward_now_4820": [
+    {
+      "speaker": "June",
+      "text": "The service drain runs right under the hospital. It’s got a check valve the size of a plate."
+    }
+  ],
+  "c3_ward_steps": [
+    {
+      "speaker": "Lenora",
+      "text": "The stair chairs are already on that floor. They’d need a couple of minutes to clear the landing."
+    }
+  ],
+  "c3_ward_stairs": [
+    {
+      "speaker": "Lenora",
+      "text": "Rear stairs. I’ll talk to the charge nurse. She used to race me up those things."
+    }
+  ],
+  "c3_ward_lift": [
+    {
+      "speaker": "Lenora",
+      "text": "I’m going to need that drain shut before I put anybody in there."
+    }
+  ],
+  "c3_ward_pump": [
+    {
+      "speaker": "Vega",
+      "text": "Two’s taking suction on the west side. Give them four.",
+      "channel": "radio"
+    }
+  ],
+  "c3_ward_gate": [
+    {
+      "speaker": "June",
+      "text": "Put the selector on hold. It’ll buy them some time if your relay still has mains."
+    }
+  ],
+  "c3_ward_report": [
+    {
+      "speaker": "Lenora",
+      "text": "We’re clear of the landing. Tell the county they owe us two pairs of shoes.",
+      "channel": "radio"
+    }
+  ],
+  "c3_ward_loss": [
+    {
+      "speaker": "Lenora",
+      "text": "I haven’t got any blankets without glass on them. Find me some clean blankets.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c3_party_danger": [
+    {
+      "cue": "switchboard",
+      "speaker": "",
+      "text": "[Six switch contacts close together. A man gasps.]"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "I’ve got old Ansel on the flood party line. I can hear his teeth rattling over my dial tone.",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "He’s at the end of West Bench. His daughter’s out on the ambulance.",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "Would you get her? He’s just got very polite all of a sudden.",
+      "delivery": "tired"
+    }
+  ],
+  "c3_party_safe": [
+    {
+      "speaker": "Lyle",
+      "text": "Somebody’s taking care of Ansel. I could hear him arguing about the price of the ride.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "You ever been so glad to hear a man complain?",
+      "delivery": "relief"
+    }
+  ],
+  "c3_party_now_5036": [
+    {
+      "speaker": "Lyle",
+      "text": "There’ve been three families on the same pair out here since the washout. Mine still has the dial."
+    }
+  ],
+  "c3_party_now_3103": [
+    {
+      "speaker": "Lenora",
+      "text": "He won’t tell me when it hurts. I have to listen to the way he says hello."
+    }
+  ],
+  "c3_party_pair": [
+    {
+      "speaker": "Lyle",
+      "text": "They put the party line on the old exchange. Jack six. Get it straight through to the medic."
+    }
+  ],
+  "c3_party_drive": [
+    {
+      "speaker": "Lenora",
+      "text": "West Bench. I’ll take it. Don’t put me down as his daughter till the form comes through."
+    }
+  ],
+  "c3_party_report": [
+    {
+      "speaker": "Lenora",
+      "text": "That’s my father. I know what he said. Put the charge against my name.",
+      "channel": "radio"
+    }
+  ],
+  "c3_party_loss": [
+    {
+      "speaker": "Lenora",
+      "text": "His shoes are here together on the mat. Could you hold my calls for a minute?",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c3_sign_danger": [
+    {
+      "cue": "buzz",
+      "speaker": "",
+      "text": "[A sign transformer spits and crackles.]"
+    },
+    {
+      "speaker": "Bea",
+      "text": "That red thing outside fell through the window. The whole letter E is burning on the floor.",
+      "delivery": "panic"
+    },
+    {
+      "speaker": "Bea",
+      "text": "Nell was in back. I’m out on the curb and I’ve got the store line with me.",
+      "delivery": "panic"
+    },
+    {
+      "speaker": "Bea",
+      "text": "Why am I hearing a recording? I asked you for the fire department!",
+      "delivery": "panic"
+    }
+  ],
+  "c3_sign_safe": [
+    {
+      "speaker": "Bea",
+      "text": "They talked her out through the beer delivery door. She could hear the captain on the store phone.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Bea",
+      "text": "The sign says AST RIDGE now. That sounds like somewhere I could afford to live.",
+      "delivery": "relief"
+    }
+  ],
+  "c3_sign_now_4419": [
+    {
+      "speaker": "Bea",
+      "text": "There’s a little line of yellow light running up the glass. Is that supposed to happen?"
+    }
+  ],
+  "c3_sign_tag": [
+    {
+      "speaker": "Bea",
+      "text": "It says East on the little square under the dial. If I smell that again I want Fire Two."
+    }
+  ],
+  "c3_sign_engine": [
+    {
+      "speaker": "Vega",
+      "text": "I’ve got Two for the store. I’ll keep the road clear.",
+      "channel": "radio"
+    }
+  ],
+  "c3_sign_report": [
+    {
+      "speaker": "Bea",
+      "text": "I’m giving her my jacket. You can tell my boss that was my jacket.",
+      "channel": "radio"
+    }
+  ],
+  "c3_sign_loss": [
+    {
+      "speaker": "Bea",
+      "text": "There’s a plastic bag stuck to the door. I think she tried to put it over the handle.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c3_carbon_danger": [
+    {
+      "cue": "switchboard",
+      "speaker": "",
+      "text": "[An empty reel slaps against its hub.]"
+    },
+    {
+      "speaker": "Ruth",
+      "text": "Ruth Rowe for the record. The supervisor had six people on the return circuit.",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Ruth",
+      "text": "I can see the red light on your recorder. Why isn’t that reel moving?",
+      "delivery": "tired"
+    },
+    {
+      "cue": "disconnect",
+      "speaker": "",
+      "text": "[The voice runs backward into blank tape.]"
+    }
+  ],
+  "c3_carbon_safe": [
+    {
+      "speaker": "Ruth",
+      "text": "Ruth Rowe for the record. Jean Parr told me to put the six men down as a test.",
+      "delivery": "whisper"
+    },
+    {
+      "speaker": "Ruth",
+      "text": "This is the first time I’ve heard it come back with my own name on it.",
+      "delivery": "whisper"
+    }
+  ],
+  "c3_carbon_now_5036": [
+    {
+      "speaker": "Lyle",
+      "text": "If you want a voice on the old pair to stay put, take it straight off the line."
+    }
+  ],
+  "c3_carbon_sworn": [
+    {
+      "speaker": "Lyle",
+      "text": "Jack five on the right. It goes to a sealed recorder. The county has to give you a receipt."
+    }
+  ],
+  "c3_carbon_report": [
+    {
+      "speaker": "Ruth",
+      "text": "I want my sister to have a copy. I want her to hear I was at work.",
+      "channel": "radio",
+      "delivery": "tired"
+    }
+  ],
+  "c3_carbon_loss": [
+    {
+      "speaker": "Operator",
+      "text": "Test satisfactory. No live traffic on the return circuit.",
+      "channel": "radio",
+      "delivery": "whisper"
+    }
+  ],
+  "c3_masons_danger": [
+    {
+      "cue": "engine",
+      "speaker": "",
+      "text": "[An engine turns once and stops.]"
+    },
+    {
+      "speaker": "Lenora",
+      "text": "I’ve got a private transport down on Orchard Terrace. Alice Dunn’s in the back in a chair.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Lenora",
+      "text": "The driver tried the washed shoulder. He’s waving at me from the top of the van.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Lenora",
+      "text": "I gave him three places to take her. He was afraid of getting turned away.",
+      "delivery": "urgent"
+    }
+  ],
+  "c3_masons_safe": [
+    {
+      "speaker": "Lenora",
+      "text": "They got Mrs. Dunn under cover. Her driver’s put the keys in an envelope.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Lenora",
+      "text": "He says he’ll never drive anybody’s mother anywhere again.",
+      "delivery": "relief"
+    }
+  ],
+  "c3_masons_now_3103": [
+    {
+      "speaker": "Lenora",
+      "text": "Her driver’s waiting for a destination. I’ve got him in my side mirror."
+    }
+  ],
+  "c3_masons_now_4170": [
+    {
+      "speaker": "Maris",
+      "text": "It’s the Grange. If you’re sending a chair, tell me where you want the ramp."
+    }
+  ],
+  "c3_masons_now_6211": [
+    {
+      "speaker": "Ora",
+      "text": "If it’s about beds, look at the paper I signed. I can’t keep making them up out of thin air."
+    }
+  ],
+  "c3_masons_now_4419": [
+    {
+      "speaker": "Bea",
+      "text": "I’ve got the phone on a crate. That’s how high the counter is now."
+    }
+  ],
+  "c3_masons_ridge": [
+    {
+      "speaker": "Lenora",
+      "text": "I’ll tell him. If the dam’s put water on that shoulder he’ll have to turn back."
+    }
+  ],
+  "c3_masons_hall": [
+    {
+      "speaker": "Maris",
+      "text": "We can only take her if the smoke’s clear. The kitchen stair is too tight for a chair."
+    }
+  ],
+  "c3_masons_room": [
+    {
+      "speaker": "Ora",
+      "text": "I’ll check for the clinic people. Without them I can’t take the chair."
+    }
+  ],
+  "c3_masons_market": [
+    {
+      "speaker": "Bea",
+      "text": "If we can use the storefront I’ll go get her myself."
+    }
+  ],
+  "c3_masons_hold": [
+    {
+      "speaker": "Lenora",
+      "text": "He can wait on the flat above the drain. Get those gates shut or he’ll lose that too."
+    }
+  ],
+  "c3_masons_fallback": [
+    {
+      "speaker": "June",
+      "text": "Close all three and the Terrace will drain. A hold is fine for a little while."
+    }
+  ],
+  "c3_masons_report": [
+    {
+      "speaker": "Lenora",
+      "text": "Alice is warm. I’ve got to tell you something. She’s still getting calls in that van.",
+      "channel": "radio"
+    }
+  ],
+  "c3_masons_loss": [
+    {
+      "speaker": "Lenora",
+      "text": "Transport asked to be taken off the list. They know what happened to her.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c4_transfer": [
+    {
+      "speaker": "Vega",
+      "text": "There are two women using your call sign. One of them is giving out roads we lost hours ago.",
+      "channel": "radio",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Vega",
+      "text": "You’ve got an old relief test and the original register in that office. Find out who signs first.",
+      "channel": "radio",
+      "delivery": "tired"
+    }
+  ],
+  "c4_badge_danger": [
+    {
+      "cue": "keypad",
+      "speaker": "",
+      "text": "[A county call sign sounds twice, half a beat apart.]"
+    },
+    {
+      "speaker": "Vega",
+      "text": "Quinn just drove through the barricade at Quarry. Somebody gave him the all clear.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Vega",
+      "text": "I’ve got you telling him to turn round. I’ve got you telling him to keep going.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Vega",
+      "text": "He picked the one who knew his first name.",
+      "delivery": "urgent"
+    }
+  ],
+  "c4_badge_safe": [
+    {
+      "speaker": "Vega",
+      "text": "Quinn’s out of the car. He’s asking if I ever told you his first name.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Vega",
+      "text": "I didn’t. I didn’t even know it till he said it just now.",
+      "delivery": "relief"
+    }
+  ],
+  "c4_badge_prompt": [
+    {
+      "speaker": "Vega",
+      "text": "Get me the first entry off that old test line. Or put your desk straight onto tape and have me sign it.",
+      "channel": "radio"
+    },
+    {
+      "speaker": "Vega",
+      "text": "I’ll take either one over a name.",
+      "channel": "radio"
+    }
+  ],
+  "c4_badge_read": [
+    {
+      "speaker": "Vega",
+      "text": "I need to hear the test come through. First entry in the old register, four digits on the beige.",
+      "channel": "radio"
+    }
+  ],
+  "c4_badge_tape": [
+    {
+      "speaker": "Vega",
+      "text": "Put the desk on the recorder. I’ll sign my name to the recall when I hear the tone.",
+      "channel": "radio"
+    }
+  ],
+  "c4_badge_continue": [
+    {
+      "speaker": "Vega",
+      "text": "She knew mine too. That’s what’s scaring me.",
+      "channel": "radio"
+    }
+  ],
+  "c4_badge_report": [
+    {
+      "speaker": "Vega",
+      "text": "Quinn says to tell you it’s Howard. If anybody asks.",
+      "channel": "radio"
+    }
+  ],
+  "c4_badge_loss": [
+    {
+      "speaker": "Vega",
+      "text": "The kid left the radio on. I have to listen to his wipers.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c4_gravel_danger": [
+    {
+      "cue": "engine",
+      "speaker": "",
+      "text": "[A forklift backing alarm slows under water.]"
+    },
+    {
+      "speaker": "Ira",
+      "text": "That’s my night crew by the loading apron. Somebody sent them to unload a car with a broken seal.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Ira",
+      "text": "That car’s been empty since Tuesday. Sol went under it for a look.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Ira",
+      "text": "I can see his light through the floorboards.",
+      "delivery": "urgent"
+    }
+  ],
+  "c4_gravel_safe": [
+    {
+      "speaker": "Ira",
+      "text": "My crew’s off the floor. Sol says he didn’t need to be carried up the last bit.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Ira",
+      "text": "We did it anyway. He was getting heavy.",
+      "delivery": "relief"
+    }
+  ],
+  "c4_gravel_now_6550": [
+    {
+      "speaker": "Ira",
+      "text": "Nobody told me to send them home. I kept thinking I’d need the hands."
+    }
+  ],
+  "c4_gravel_roads": [
+    {
+      "speaker": "Ira",
+      "text": "There’s a run behind the bins that comes out in the orchards. The steps are steep but they’re dry."
+    }
+  ],
+  "c4_gravel_high": [
+    {
+      "speaker": "Ira",
+      "text": "I’ll go first. I know where the step’s missing."
+    }
+  ],
+  "c4_gravel_spur": [
+    {
+      "speaker": "Ira",
+      "text": "If the mill’s wet or the freight got away from us we won’t make that crossing."
+    }
+  ],
+  "c4_gravel_escort": [
+    {
+      "speaker": "Vega",
+      "text": "Heading round to the bins. I’ll walk them up.",
+      "channel": "radio"
+    }
+  ],
+  "c4_gravel_report": [
+    {
+      "speaker": "Ira",
+      "text": "That boy worked the whole night with a note in his shoe. His sister’s phone number.",
+      "channel": "radio"
+    }
+  ],
+  "c4_gravel_loss": [
+    {
+      "speaker": "Ira",
+      "text": "Call East Ridge Market. Ask for his sister. I told her I’d have him home.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c4_booth_danger": [
+    {
+      "cue": "rain",
+      "speaker": "",
+      "text": "[Rain on metal. A coin rattles in a return chute.]"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "My apprentice is in that little booth outside your west window. Mari Peck.",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "She’s got the handset in both hands and she won’t let go.",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "I asked her what she was listening to. She said her mother reading the sports page.",
+      "delivery": "tired"
+    }
+  ],
+  "c4_booth_safe": [
+    {
+      "speaker": "Lyle",
+      "text": "Mari’s got her hands back. She could hear you right through that other voice.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "Her mother used to read her the scores when she was away at camp.",
+      "delivery": "relief"
+    }
+  ],
+  "c4_booth_now_5036": [
+    {
+      "speaker": "Lyle",
+      "text": "The lot phone is on the old pair. We could shunt it from your end or ring straight through."
+    }
+  ],
+  "c4_booth_now_0188": [
+    {
+      "speaker": "Lyle",
+      "text": "I’ve bridged in at the pole. Mari can hear us. Get her to put the receiver down and leave the door open."
+    }
+  ],
+  "c4_booth_wall": [
+    {
+      "speaker": "Lyle",
+      "text": "Zero one eight eight. It’s on the glass under the light. You should see it from your side."
+    }
+  ],
+  "c4_booth_sleeve": [
+    {
+      "speaker": "Lyle",
+      "text": "That’s it. She’s got her foot against the door. Keep talking."
+    }
+  ],
+  "c4_booth_cut": [
+    {
+      "speaker": "Lyle",
+      "text": "I’ll hold the splice. Take the old pair to the shunt on your board."
+    }
+  ],
+  "c4_booth_report": [
+    {
+      "speaker": "Lyle",
+      "text": "She came to the house. Made me listen to the score on the radio before she’d sit down.",
+      "channel": "radio"
+    }
+  ],
+  "c4_booth_loss": [
+    {
+      "speaker": "Lyle",
+      "text": "There’s a little silver ring on the sill. Would you put it in an envelope for me?",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c4_ident_danger": [
+    {
+      "cue": "crying",
+      "speaker": "",
+      "text": "[A child sobs. The very same sob follows on another line.]"
+    },
+    {
+      "speaker": "Maris",
+      "text": "One of them says she’s cold. The other one says she’s afraid to come in.",
+      "delivery": "panic"
+    },
+    {
+      "speaker": "Maris",
+      "text": "They both know the song I made up when I was nursing her. Nobody else knows it.",
+      "delivery": "panic"
+    },
+    {
+      "speaker": "Maris",
+      "text": "You tell me which door to open. I’m afraid I’ll get it wrong.",
+      "delivery": "panic"
+    }
+  ],
+  "c4_ident_safe": [
+    {
+      "speaker": "Maris",
+      "text": "We’re together. She’s got one of those pencils behind her ear like me.",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Maris",
+      "text": "The other line’s still up. Would you stay with that one for a little while?",
+      "delivery": "tired"
+    }
+  ],
+  "c4_ident_now_4170": [
+    {
+      "speaker": "Maris",
+      "text": "I wrote her name in her coat. I wrote it on her bag. I never thought to put it on her."
+    }
+  ],
+  "c4_ident_bag": [
+    {
+      "speaker": "Maris",
+      "text": "There’s a rabbit sewn to it. One ear came loose and I didn’t have a needle."
+    },
+    {
+      "speaker": "Maris",
+      "text": "If Ora found her, she could see the repair. Otherwise record both voices here at the Grange."
+    }
+  ],
+  "c4_ident_ear": [
+    {
+      "speaker": "Maris",
+      "text": "I’ll ask her to check. She’d have to have seen Wren herself."
+    }
+  ],
+  "c4_ident_voices": [
+    {
+      "speaker": "Maris",
+      "text": "Run the Grange to your recorder. One of the girls is waiting for the other to start."
+    }
+  ],
+  "c4_ident_song": [
+    {
+      "speaker": "Maris",
+      "text": "I told you. They know it down to the bit where I forgot the words."
+    }
+  ],
+  "c4_ident_report": [
+    {
+      "speaker": "Maris",
+      "text": "The pencil’s in her left hand. I was so sure she was right handed.",
+      "channel": "radio"
+    }
+  ],
+  "c4_ident_loss": [
+    {
+      "speaker": "Maris",
+      "text": "We’re going to leave both doors open. I know what that costs you.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c4_register_danger": [
+    {
+      "cue": "click",
+      "speaker": "",
+      "text": "[Six typewriter strokes. A heavy carriage returns.]"
+    },
+    {
+      "speaker": "Ruth",
+      "text": "There should be a man’s name on each of these lines. Somebody typed the word TEST through all of them.",
+      "delivery": "whisper"
+    },
+    {
+      "speaker": "Ruth",
+      "text": "I can hold the paper up to the window. I can still see where the keys were.",
+      "delivery": "whisper"
+    },
+    {
+      "speaker": "Ruth",
+      "text": "Will you take this down?",
+      "delivery": "whisper"
+    }
+  ],
+  "c4_register_safe": [
+    {
+      "speaker": "Ruth",
+      "text": "Tomás Ríos. Pete Ames. Wesley Du. Joe Lim. Manny Romero. Glen Yates.",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Ruth",
+      "text": "Tomás made me spell his twice. He said the post office used to send his money back.",
+      "delivery": "tired"
+    }
+  ],
+  "c4_register_now_5036": [
+    {
+      "speaker": "Lyle",
+      "text": "I can sign as a witness if you kept the sworn tape. Otherwise you’ll need the inquest itself."
+    }
+  ],
+  "c4_register_file": [
+    {
+      "speaker": "Lyle",
+      "text": "Use the first time from the old register on your phone. Then read Exhibit C. Put OLD on TAPE."
+    },
+    {
+      "speaker": "Lyle",
+      "text": "If you got that sworn tape earlier, I’ll stand in for the exhibit. You still need the phone test."
+    }
+  ],
+  "c4_register_witness": [
+    {
+      "speaker": "Lyle",
+      "text": "I’ll take the oath. Get that test pair to answer and I’ll put my name under theirs."
+    }
+  ],
+  "c4_register_report": [
+    {
+      "speaker": "Ruth",
+      "text": "That makes six. I’m keeping the misspelling on the other sheet.",
+      "channel": "radio",
+      "delivery": "relief"
+    }
+  ],
+  "c4_register_loss": [
+    {
+      "speaker": "Operator",
+      "text": "Exhibit C has been returned to the filing party. There are no names on the attachment.",
+      "channel": "radio"
+    }
+  ],
+  "c4_return_danger": [
+    {
+      "cue": "dam",
+      "speaker": "",
+      "text": "[A hydraulic actuator runs against a locked gate.]"
+    },
+    {
+      "speaker": "June",
+      "text": "Who gave the order to lift South? Dean’s still down there with the wheel off!",
+      "delivery": "panic"
+    },
+    {
+      "speaker": "June",
+      "text": "I didn’t call you. She said what about my yellow raincoat?",
+      "delivery": "panic"
+    },
+    {
+      "speaker": "June",
+      "text": "I don’t own a yellow raincoat!",
+      "delivery": "panic"
+    }
+  ],
+  "c4_return_safe": [
+    {
+      "speaker": "June",
+      "text": "The wheel’s back on. Dean’s sitting on the top step wringing his shirt into a bucket.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "June",
+      "text": "Whatever you heard me say about South, get it in writing next time.",
+      "delivery": "relief"
+    }
+  ],
+  "c4_return_now_4820": [
+    {
+      "speaker": "June",
+      "text": "I’m at the panel with my shoes under my arm. Somebody’s signed my name to a south release."
+    }
+  ],
+  "c4_return_dress": [
+    {
+      "speaker": "June",
+      "text": "Blue dress. My sister had the same one in green. The hem’s coming down."
+    }
+  ],
+  "c4_return_deny": [
+    {
+      "speaker": "June",
+      "text": "All three gates shut. Leave it there till Dean’s clear."
+    }
+  ],
+  "c4_return_brake": [
+    {
+      "speaker": "June",
+      "text": "I can seat the brake if you keep the mains up on your end. Don’t touch that breaker."
+    }
+  ],
+  "c4_return_yellow": [
+    {
+      "speaker": "June",
+      "text": "Listen to me. I wouldn’t have worn a raincoat to my sister’s wedding!"
+    }
+  ],
+  "c4_return_report": [
+    {
+      "speaker": "June",
+      "text": "We’ve got the dogs on. You can take your hand off the switch.",
+      "channel": "radio"
+    }
+  ],
+  "c4_return_loss": [
+    {
+      "speaker": "June",
+      "text": "Tell Lenora it’s her cousin. I can’t ask her to bring the truck.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c5_transfer": [
+    {
+      "speaker": "Kit",
+      "text": "I left my coat on the chair. I’m coming back for it.",
+      "channel": "phone",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Kit",
+      "text": "If you see me in the hall, ask me where I put your cup.",
+      "channel": "phone",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Kit",
+      "text": "I’m still out on the road.",
+      "channel": "phone",
+      "delivery": "tired"
+    }
+  ],
+  "c5_self_safe": [
+    {
+      "speaker": "You",
+      "text": "I put my hand against the glass. You put yours on the other side.",
+      "delivery": "whisper"
+    },
+    {
+      "speaker": "You",
+      "text": "We were both standing in the hall.",
+      "delivery": "whisper"
+    }
+  ],
+  "c5_self_opened": [
+    {
+      "speaker": "You",
+      "text": "It’s warmer in here than I remember.",
+      "delivery": "whisper"
+    },
+    {
+      "speaker": "You",
+      "text": "Don’t worry. I’ve got the rest of your shift.",
+      "delivery": "whisper"
+    }
+  ],
+  "c5_self_report": [
+    {
+      "speaker": "Kit",
+      "text": "Hey. Somebody left my coat out on the steps. Have you been outside?",
+      "channel": "radio",
+      "delivery": "tired"
+    }
+  ],
+  "c5_self_loss": [
+    {
+      "speaker": "Operator",
+      "text": "You can go and sit in the car. I’ll call if I need you.",
+      "channel": "radio",
+      "delivery": "whisper"
+    }
+  ],
+  "c5_lights_danger": [
+    {
+      "cue": "buzz",
+      "speaker": "",
+      "text": "[A ballast arcs twice. The room on the line has your exact hum.]"
+    },
+    {
+      "speaker": "Kit",
+      "text": "Fourteen West Bench. The dispatch office. The water’s in the wall behind your desk.",
+      "delivery": "panic"
+    },
+    {
+      "speaker": "Kit",
+      "text": "Pat’s got his hand on the junction outside. Turn the main off!",
+      "delivery": "panic"
+    },
+    {
+      "speaker": "Kit",
+      "text": "If you let that woman in, you’ve got two feeds. Put the desk on the shunt too!",
+      "delivery": "panic"
+    }
+  ],
+  "c5_lights_safe": [
+    {
+      "speaker": "Kit",
+      "text": "Your sign went out. Pat took his hand away just before the arc.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Kit",
+      "text": "I can see your red phone through the window. There’s a hand on it.",
+      "delivery": "relief"
+    }
+  ],
+  "c5_lights_now_5036": [
+    {
+      "speaker": "Lyle",
+      "text": "Your main breaker’s in the office. The battery board’s on the other side of the hall."
+    }
+  ],
+  "c5_lights_isolate": [
+    {
+      "speaker": "Lyle",
+      "text": "If there are two people on the desk, the line itself can carry current. Desk to shunt, main off."
+    }
+  ],
+  "c5_lights_report": [
+    {
+      "speaker": "Kit",
+      "text": "Pat’s back in the cab. He wants to know why the glass is wet on the inside.",
+      "channel": "radio"
+    }
+  ],
+  "c5_lights_loss": [
+    {
+      "speaker": "Kit",
+      "text": "Tell Pat’s wife I was standing right beside him. I saw what he did for you.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c5_rescue_danger": [
+    {
+      "cue": "engine",
+      "speaker": "",
+      "text": "[Wipers squeak dry. Water pounds under the floor.]"
+    },
+    {
+      "speaker": "Vega",
+      "text": "County crew’s stuck up behind the apple bins. They’ve been calling the sheriff’s line for twenty minutes.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Vega",
+      "text": "Some woman just keeps asking them if they’ve got a room for the night.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Vega",
+      "text": "Get me the spur pair. I’ve got to hear those men myself.",
+      "delivery": "urgent"
+    }
+  ],
+  "c5_rescue_safe": [
+    {
+      "speaker": "Vega",
+      "text": "Three of them in the dry. The youngest is still carrying his stop sign.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Vega",
+      "text": "He held it up the whole way out like he thought the water might read it.",
+      "delivery": "relief"
+    }
+  ],
+  "c5_rescue_now_2174": [
+    {
+      "speaker": "Cal",
+      "text": "The kids are checked in. If you need the bus I can turn it below the dam."
+    }
+  ],
+  "c5_rescue_now_6550": [
+    {
+      "speaker": "Ira",
+      "text": "The county truck’s on our service road. They can get to the wall phone by the scales."
+    }
+  ],
+  "c5_rescue_bus": [
+    {
+      "speaker": "Cal",
+      "text": "I owe you a run. Don’t tell my little girl where I’ve gone till I’m back."
+    }
+  ],
+  "c5_rescue_deputy": [
+    {
+      "speaker": "Vega",
+      "text": "Quinn’s already facing the right way. Four minutes to the bins.",
+      "channel": "radio"
+    }
+  ],
+  "c5_rescue_spur": [
+    {
+      "speaker": "Ira",
+      "text": "Take our spur straight to the sheriff’s jack. They’re standing right underneath the phone."
+    }
+  ],
+  "c5_rescue_report": [
+    {
+      "speaker": "Vega",
+      "text": "That’ll be the first time anybody’s been glad to see the county road crew.",
+      "channel": "radio"
+    }
+  ],
+  "c5_rescue_loss": [
+    {
+      "speaker": "Vega",
+      "text": "I can see that red stop sign moving through the trees.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c5_hush_danger": [
+    {
+      "cue": "siren",
+      "speaker": "",
+      "text": "[The double fire horn sounds from a cellar.]"
+    },
+    {
+      "speaker": "Ira",
+      "text": "They’re going back into the old telephone building. Somebody said there were kids in there.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Ira",
+      "text": "There’s a horn going under the floorboards. We took that horn off the roof when I was twelve.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Ira",
+      "text": "Tell Vic to come up out of there. He’s got a bad leg!",
+      "delivery": "urgent"
+    }
+  ],
+  "c5_hush_safe": [
+    {
+      "speaker": "Ira",
+      "text": "They’ve got Vic up on the running board. He says he won’t go unless I come with him.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Ira",
+      "text": "The horn stopped when he said my name.",
+      "delivery": "relief"
+    }
+  ],
+  "c5_hush_now_5036": [
+    {
+      "speaker": "Lyle",
+      "text": "The call’s coming down the flood pair. Shunt the source. Let the firemen hear the silence."
+    }
+  ],
+  "c5_hush_verify": [
+    {
+      "speaker": "Tess",
+      "text": "I’ve been inside. It was one woman, no kids. I’ll call Vic off myself.",
+      "channel": "radio"
+    }
+  ],
+  "c5_hush_source": [
+    {
+      "speaker": "Lyle",
+      "text": "The old exchange, six on the left. Isolation is six on the right."
+    }
+  ],
+  "c5_hush_report": [
+    {
+      "speaker": "Ira",
+      "text": "You just stopped my brother from doing something very brave and very stupid.",
+      "channel": "radio"
+    }
+  ],
+  "c5_hush_loss": [
+    {
+      "speaker": "Ira",
+      "text": "He used to walk to work with me. He’d make me go slow enough for him.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c5_copy_danger": [
+    {
+      "cue": "footsteps",
+      "speaker": "",
+      "text": "[Your shoes cross the room while you stand still.]"
+    },
+    {
+      "speaker": "You",
+      "text": "I can hear her doing my calls. She’s better at it than I am.",
+      "delivery": "whisper"
+    },
+    {
+      "speaker": "You",
+      "text": "If I go home now and somebody asks who was here, what am I supposed to show them?",
+      "delivery": "whisper"
+    }
+  ],
+  "c5_copy_safe": [
+    {
+      "speaker": "You",
+      "text": "It picked up the pencil. There’s my name and there’s the sound of me writing it.",
+      "delivery": "whisper"
+    },
+    {
+      "speaker": "You",
+      "text": "For the first time tonight the two things happen together.",
+      "delivery": "whisper"
+    }
+  ],
+  "c5_copy_now_5036": [
+    {
+      "speaker": "Lyle",
+      "text": "The night test and a recording of the desk. That’s enough to put you on the payroll."
+    }
+  ],
+  "c5_copy_test": [
+    {
+      "speaker": "Lyle",
+      "text": "Yours. Desk to tape. Then dial the time at the top of the old register if you haven’t already."
+    }
+  ],
+  "c5_copy_report": [
+    {
+      "speaker": "Ruth",
+      "text": "There. They can’t make a test call out of you now.",
+      "channel": "radio",
+      "delivery": "tired"
+    }
+  ],
+  "c5_copy_loss": [
+    {
+      "speaker": "Operator",
+      "text": "I put your time down for you. You left at midnight.",
+      "channel": "radio",
+      "delivery": "whisper"
+    }
+  ],
+  "c6_transfer": [
+    {
+      "speaker": "June",
+      "text": "Last crest is coming off the snowfields. After it passes, the water should start to fall.",
+      "channel": "radio",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "June",
+      "text": "It’s the falling that’ll bring the roads down. Get the people above the river.",
+      "channel": "radio",
+      "delivery": "tired"
+    }
+  ],
+  "c6_slope_danger": [
+    {
+      "cue": "dam",
+      "speaker": "",
+      "text": "[The warning float knocks at the red spill mark.]"
+    },
+    {
+      "speaker": "June",
+      "text": "I’ve got six lights moving on the lower bank. They’re up on the pipe. There’s nowhere to go from there.",
+      "delivery": "panic"
+    },
+    {
+      "speaker": "June",
+      "text": "All the channels look the same from up here. I need to know which one you left clear.",
+      "delivery": "panic"
+    },
+    {
+      "speaker": "June",
+      "text": "Don’t make me throw South again.",
+      "delivery": "panic"
+    }
+  ],
+  "c6_slope_safe": [
+    {
+      "speaker": "June",
+      "text": "The pipe’s showing all the way across. Six people on the bank. I can see all their faces.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "June",
+      "text": "When I shut my eyes they’re all wearing those little paper hats from the packing floor.",
+      "delivery": "relief"
+    }
+  ],
+  "c6_slope_now_4820": [
+    {
+      "speaker": "June",
+      "text": "Read me back where we sent that first crest. That shoulder will still be soft."
+    }
+  ],
+  "c6_slope_now_6550": [
+    {
+      "speaker": "Ira",
+      "text": "The cars are one thing. I can move the people if you give me three minutes."
+    }
+  ],
+  "c6_slope_review": [
+    {
+      "speaker": "June",
+      "text": "North if the Ridge stayed dry. Mill if you stopped the cars. South if the campers got out."
+    },
+    {
+      "speaker": "June",
+      "text": "No clean channel? Have Ira empty the yard and send it through the mill."
+    }
+  ],
+  "c6_slope_empty": [
+    {
+      "speaker": "Ira",
+      "text": "Three minutes. Set it on Mill and I’ll have them clear before the crest."
+    }
+  ],
+  "c6_slope_report": [
+    {
+      "speaker": "June",
+      "text": "I can see the black line under the red one. It’s going down.",
+      "channel": "radio",
+      "delivery": "relief"
+    }
+  ],
+  "c6_slope_loss": [
+    {
+      "speaker": "June",
+      "text": "All six lights went out at once. Exactly the way she wrote it.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c6_roll_danger": [
+    {
+      "cue": "water",
+      "speaker": "",
+      "text": "[A string of folding chairs goes over like dominoes.]"
+    },
+    {
+      "speaker": "Maris",
+      "text": "We put them on the low road. I thought it was the fastest way to the hospital.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Maris",
+      "text": "The hill came apart behind us. There’s a man carrying his mother and she’s trying to make him stop.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Maris",
+      "text": "I can see the lights on the highway. Why didn’t we go up?",
+      "delivery": "urgent"
+    }
+  ],
+  "c6_roll_safe": [
+    {
+      "speaker": "Maris",
+      "text": "Everybody on the high side. I took the list out of my pocket and the ink had washed off.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Maris",
+      "text": "We did it by first names. Each person called the next one.",
+      "delivery": "relief"
+    }
+  ],
+  "c6_roll_now_4170": [
+    {
+      "speaker": "Maris",
+      "text": "We can move the last four if somebody will take the man at the foot of the hill."
+    }
+  ],
+  "c6_roll_now_2174": [
+    {
+      "speaker": "Cal",
+      "text": "Last load. Tell me who’s waiting and which way I turn."
+    }
+  ],
+  "c6_roll_now_4419": [
+    {
+      "speaker": "Bea",
+      "text": "There’s a line of cars with their motors running. They’ll listen to me for once."
+    }
+  ],
+  "c6_roll_walk": [
+    {
+      "speaker": "Maris",
+      "text": "Highway. We’ll take the sidewalk in pairs. I need six minutes for the chairs."
+    }
+  ],
+  "c6_roll_low": [
+    {
+      "speaker": "Maris",
+      "text": "There’s mud over the first corner. That doesn’t look right."
+    }
+  ],
+  "c6_roll_bus": [
+    {
+      "speaker": "Cal",
+      "text": "I’ll take them. There’s room all the way back to the heater."
+    }
+  ],
+  "c6_roll_convoy": [
+    {
+      "speaker": "Bea",
+      "text": "We’ll meet them at the Grange. I’ve got four empty seats in the first two cars."
+    }
+  ],
+  "c6_roll_fallback": [
+    {
+      "speaker": "Maris",
+      "text": "Put the Grange straight through to Fire if you can. They’ve got a high truck at the pens."
+    }
+  ],
+  "c6_roll_report": [
+    {
+      "speaker": "Vega",
+      "text": "Last four on the shoulder. They keep trying to tip me.",
+      "channel": "radio"
+    }
+  ],
+  "c6_roll_loss": [
+    {
+      "speaker": "Vega",
+      "text": "I’ve got one empty chair at the bottom of the slide. There should be four.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c6_warning_danger": [
+    {
+      "cue": "alarm",
+      "speaker": "",
+      "text": "[One distant siren winds down without reaching pitch.]"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "The tower’s gone back to test. There’s a slide moving down below the dam.",
+      "delivery": "urgent"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "People are coming out of their houses to look. They think that little squeak was the all clear.",
+      "delivery": "urgent"
+    }
+  ],
+  "c6_warning_safe": [
+    {
+      "cue": "siren",
+      "speaker": "",
+      "text": "[The valley sirens answer each other across the river.]"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "I heard every one of them. That last one had a little catch in it. I know who put it up.",
+      "delivery": "relief"
+    }
+  ],
+  "c6_warning_old": [
+    {
+      "cue": "carrier",
+      "speaker": "",
+      "text": "[The carrier opens in a dozen rooms at once.]"
+    },
+    {
+      "speaker": "Operator",
+      "text": "This is Bellwether. Please move to high ground.",
+      "delivery": "whisper"
+    },
+    {
+      "speaker": "Operator",
+      "text": "When you reach the top, I’ll put you through to the person you’ve been asking for.",
+      "delivery": "whisper"
+    }
+  ],
+  "c6_warning_now_5036": [
+    {
+      "speaker": "Lyle",
+      "text": "Same fault we had earlier. Go by the lamps on four. Keep it up till the last siren goes."
+    }
+  ],
+  "c6_warning_pair": [
+    {
+      "speaker": "Lyle",
+      "text": "Bottom light on, take the desk to the tower. Both out, use dam power."
+    },
+    {
+      "speaker": "Lyle",
+      "text": "Hold it through three twenty-five and forty-five seconds. You can move the cord after that."
+    }
+  ],
+  "c6_warning_offer": [
+    {
+      "speaker": "Operator",
+      "text": "I’ll take the tower from the old exchange. The line stays mine when the warning’s over.",
+      "delivery": "whisper"
+    }
+  ],
+  "c6_warning_report": [
+    {
+      "speaker": "Vega",
+      "text": "Houses are empty. I’ve got the dogs in the back.",
+      "channel": "radio"
+    }
+  ],
+  "c6_warning_loss": [
+    {
+      "speaker": "Vega",
+      "text": "They were standing at their windows. We were trying to wave them back.",
+      "channel": "radio",
+      "delivery": "grief"
+    }
+  ],
+  "c6_last_danger": [
+    {
+      "cue": "drip",
+      "speaker": "",
+      "text": "[A drop strikes the handset, very close.]"
+    },
+    {
+      "speaker": "You",
+      "text": "I can see the bottom step. The water’s going down.",
+      "delivery": "whisper"
+    },
+    {
+      "speaker": "You",
+      "text": "They want me to leave somebody here to take the calls we changed.",
+      "delivery": "whisper"
+    },
+    {
+      "speaker": "You",
+      "text": "What if one of them rings when there’s nobody in the room?",
+      "delivery": "whisper"
+    }
+  ],
+  "c6_last_safe": [
+    {
+      "cue": "switchboard",
+      "speaker": "",
+      "text": "[A pencil scratches through the carbon sheet.]"
+    },
+    {
+      "speaker": "You",
+      "text": "There. One copy for the county. One for the woman who comes on in the morning.",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "You",
+      "text": "I wrote the time down twice. Just to make sure.",
+      "delivery": "tired"
+    }
+  ],
+  "c6_last_stay": [
+    {
+      "speaker": "You",
+      "text": "Put my name on the night sheet. Don’t let Kit go looking for me.",
+      "delivery": "whisper"
+    },
+    {
+      "speaker": "You",
+      "text": "He still owes me a cup of coffee. Tell him he can leave it on the step.",
+      "delivery": "whisper"
+    }
+  ],
+  "c6_last_shared": [
+    {
+      "speaker": "Ruth",
+      "text": "They’re picking up in all the houses. I can hear my sister talking to me in the kitchen.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Ruth",
+      "text": "I was so afraid she’d have forgotten my voice.",
+      "delivery": "relief"
+    }
+  ],
+  "c6_last_now_5036": [
+    {
+      "speaker": "Lyle",
+      "text": "If you want to go home, put your own voice on tape and shunt the old one. Turn the power back on."
+    }
+  ],
+  "c6_last_now_0009": [
+    {
+      "speaker": "Operator",
+      "text": "There’s one seat on the night shift. We can’t both leave.",
+      "delivery": "whisper"
+    }
+  ],
+  "c6_last_live": [
+    {
+      "speaker": "Lyle",
+      "text": "Desk to tape. Old to shunt. Mains on. It’s on the relief card."
+    },
+    {
+      "speaker": "Lyle",
+      "text": "Keep the names you recovered. Whoever’s got the names gets to tell the story."
+    }
+  ],
+  "c6_last_sacrifice": [
+    {
+      "speaker": "Lyle",
+      "text": "Reverse them. Old to tape, desk to shunt. You’ll need two pieces of evidence to hold that open.",
+      "delivery": "tired"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "Don’t do it unless you’re willing to be the one who stays.",
+      "delivery": "tired"
+    }
+  ],
+  "c6_last_six": [
+    {
+      "speaker": "Operator",
+      "text": "If I carried the warning and you kept the six names, we can let everybody answer.",
+      "delivery": "whisper"
+    }
+  ],
+  "c6_end_long_book": [
+    {
+      "speaker": "Ruth",
+      "text": "Could you read that last one back to me? I want to be sure I’ve got it right.",
+      "delivery": "relief"
+    }
+  ],
+  "c6_end_staffed": [
+    {
+      "speaker": "You",
+      "text": "Bellwether. Tell me where you are. Take your time.",
+      "delivery": "whisper"
+    }
+  ],
+  "c6_end_chorus": [
+    {
+      "speaker": "Ruth",
+      "text": "Hello? Yes. It’s me. Is it still raining where you are?",
+      "delivery": "relief"
+    }
+  ],
+  "c6_end_county_line": [
+    {
+      "speaker": "Kit",
+      "text": "It’s morning. You can take the book with you if you like.",
+      "delivery": "tired"
+    }
+  ],
+  "c6_end_relief": [
+    {
+      "speaker": "Operator",
+      "text": "I’m sorry. Would you spell that for me?",
+      "delivery": "whisper"
+    }
+  ],
+  "c6_end_low_count": [
+    {
+      "speaker": "Vega",
+      "text": "I’ll go round and count them again. You stay on the line.",
+      "delivery": "grief"
+    }
+  ],
+  "c6_end_lost_station": [
+    {
+      "speaker": "You",
+      "text": "It’s the low building with the red light. If you get to the river you’ve gone too far.",
+      "delivery": "tired"
+    }
+  ]
+}

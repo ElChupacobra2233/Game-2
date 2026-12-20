@@ -1,0 +1,888 @@
+extends "res://sim/shift.gd"
+## The full shift uses the verified demo through the exchange rescue. The
+## deadline for each later recording remains nine minutes from transmission.
+signal chapter_changed(index: int, title: String)
+
+const CASES := "res://campaign/cases.json"
+const VOICES := "res://campaign/lines.json"
+const TRANSITIONS := [0.0, 2430.0, 4620.0, 7140.0, 9660.0, 11760.0]
+const TITLES := ["THE WRONG TIME", "THE WATER RISES", "DEAD AIR",
+    "THE OTHER DISPATCHER", "NINE MINUTES", "THE LAST CALL"]
+const HANDOVER := ["handover", "c2_transfer", "c3_transfer",
+    "c4_transfer", "c5_transfer", "c6_transfer"]
+const FINISH := 13500.0 # 03:32
+const SOURCES := ["DAM", "SPUR", "GRANGE", "EAST", "DESK", "OLD"]
+const OUTPUTS := ["SHERIFF", "FIRE", "TOWER", "MEDIC", "TAPE", "SHUNT"]
+const GATES := ["HOLD", "NORTH", "MILL", "SOUTH"]
+const FEEDS := ["SPUR", "DAM", "GRANGE", "TOWER"]
+const BINDER := {
+    "roster": "Night roster", "routes": "Field approaches", "gates": "Spillway selector",
+    "pairs": "Line identification", "inquest": "Exhibit C", "relief": "Night relief test"
+}
+const UNITS := {"police": "Vega", "medic": "Medic 3", "fire": "Fire 2"}
+const BASES := {"police": "Sheriff", "medic": "Hospital", "fire": "Fire 2"}
+const EXTRA := {
+    "campaign": true, "chapter": 1, "active": [], "results": {}, "orders": {},
+    "people": {}, "flags": {}, "units": {}, "channel": "162.4", "voice_log": {},
+    "feed": 1, "water": 2.1, "rain": 0.35, "patch": [0, 0, 0, 0, 0, 0],
+    "patch_source": 0, "door_reply": "", "page": 0, "casualties": 0,
+    "panel": {"gate": 0, "head": 7.5, "trend": 0.0, "battery": false, "fault": false},
+    "incoming": {}, "readback": false, "original_board": "", "room_cost": false
+}
+
+var chapter := 1
+var chapter_title := "THE WRONG TIME"
+var incoming_number := "6211"
+var book: Dictionary = {}
+var _schedule := []
+var _at := {}
+var _due := {}
+var _callbacks := {}
+
+func _init() -> void:
+    super()
+    state.merge(EXTRA.duplicate(true))
+    _clips.merge(JSON.parse_string(FileAccess.get_file_as_string(VOICES)))
+    for definition in JSON.parse_string(FileAccess.get_file_as_string(CASES)):
+        var t: float = definition.at
+        book[definition.id] = definition
+        _at[t] = definition.id
+        _due[t + LEAD] = definition.id
+    _schedule = _at.keys() + _due.keys() + TRANSITIONS.slice(1) + [FINISH]
+    for event in _callbacks:
+        _schedule.append(event)
+    _schedule.sort()
+    _refresh()
+
+func restore(data: Dictionary) -> void:
+    if not data.get("state") is Dictionary:
+        return
+    # The base class clamps time at the end of its own shorter shift.
+    var data_copy := data.duplicate(true)
+    var fields := EXTRA.duplicate(true)
+    fields.merge(data_copy.state, true)
+    data_copy.state = fields
+    if not data_copy.get("history") is Array:
+        return
+    state = DEFAULTS.duplicate(true)
+    state.merge(fields, true)
+    time = clampf(float(data_copy.time), 0.0, FINISH)
+    history = data_copy.history
+    _refresh()
+
+func _deadline(id: String) -> float:
+    return float(book[id].at if book.has(id) else WHEN[id]) + LEAD
+
+func _label(id: String) -> String:
+    return str(book[id].label if book.has(id) else NAMES[id])
+
+func _transition(which: int) -> void:
+    state.chapter = which
+    state.page = 0
+    state.skip = false
+    if which == 2:
+        state.flags = {
+            "bus_saved": state.bus_result == "saved",
+            "medic_saved": state.medic_result == "saved",
+            "tess_alive": state.relay_result == "saved",
+            "tower_live": state.power and not state.rolled_over,
+            "clinic": state.medic_route == "clinic"
+        }
+        state.room_cost = state.flags.clinic
+        state.casualties = (0 if state.flags.bus_saved else 10) + int(not state.flags.medic_saved) + int(not state.flags.tess_alive)
+        state.original_board = "0009" if state.rolled_over else "Bellwether"
+        for unit in UNITS:
+            state.units[unit] = {"until": 0.0, "place": BASES[unit], "case": ""}
+        if state.intercept_eta > 0.0:
+            _assign("police", "bus", 2660.0)
+        if state.medic_route == "catwalk":
+            _assign("fire", "medic", 2580.0)
+        if state.relay_unit != "":
+            _assign(state.relay_unit, "relay", 2650.0)
+        _assign("medic", "medic", 2670.0)
+    _log("CH. %d   /   %s" % [which, TITLES[which - 1]])
+    _refresh()
+    chapter_changed.emit(chapter, chapter_title)
+    var briefing: String = HANDOVER[chapter - 1]
+    if _clips.has(briefing):
+        _clip(briefing)
+    if which == 2 and not state.flags.tess_alive:
+        _clip("c2_transfer_loss")
+    checkpoint.emit()
+
+func _assign(unit: String, id: String, until: float) -> void:
+    state.units[unit] = {"until": until, "place": _label(id), "case": id}
+
+func _free(unit: String) -> bool:
+    return time >= float(state.units[unit].until)
+
+func _field_location(unit: String) -> String:
+    if _free(unit):
+        return BASES[unit]
+    var duty: Dictionary = state.units[unit]
+    var job: Dictionary = state.orders.get(duty.case, {})
+    return ("To " if job.get("eta", 0.0) > time else "") + str(duty.place)
+
+func _flag(key: String) -> bool:
+    return bool(state.flags.get(key, false))
+
+func _test(term: String, id: String) -> bool:
+    var negate := term.begins_with("!")
+    var rule := term.trim_prefix("!").split(":")
+    var found := false
+    match rule[0]:
+        "flag":
+            found = _flag(rule[1])
+        "seen":
+            found = _seen(rule[1])
+        "case":
+            # The authoring check permits only an earlier forecast here.
+            if state.results.has(rule[1]):
+                found = state.results[rule[1]] == "saved"
+            elif rule[1] in state.active:
+                found = _solved(rule[1])
+        "gate":
+            found = state.panel.gate == int(rule[1])
+        "patch":
+            found = state.patch[int(rule[1])-1] == int(rule[2])
+        "power":
+            found = state.power
+        "door":
+            found = state.door_reply == rule[1]
+        "order":
+            var order: Dictionary = state.orders.get(id, {})
+            found = order.get("id") == rule[1] and order.get("eta", INF) <= _deadline(id)
+        "evidence":
+            found = _evidence() >= int(rule[1])
+        "losses":
+            found = state.casualties <= int(rule[1])
+        _:
+            push_error("Unknown case condition: " + term)
+    return not found if negate else found
+
+func _all(terms: Array, id: String) -> bool:
+    for term in terms:
+        if not _test(term, id):
+            return false
+    return true
+
+func _solved(id: String) -> bool:
+    for path in book[id].rules:
+        if _all(path, id):
+            return true
+    return false
+
+func _future(id: String) -> String:
+    var c: Dictionary = book[id]
+    for variant in c.get("versions", []):
+        if _all(variant.when, id):
+            return variant.scene
+    return c.safe if _solved(id) else c.danger
+
+func _evidence() -> int:
+    return int(_seen("archive")) + int(_flag("code")) + int(_flag("carbon_tape")) + int(_flag("names_saved")) + int(_flag("dispatch_proof"))
+
+func _broadcast(id: String) -> void:
+    state.skip = false
+    state.page = 0
+    state.active.append(id)
+    if id == "tower":
+        state.flags.dark_pair = state.rolled_over or not state.power
+    if id == "warning":
+        state.flags.final_dark = not _flag("desk_dry") or not state.power
+    if id == "self":
+        effect.emit("silence")
+    state.records[id] = _future(id)
+    state.originals[id] = [state.records[id]]
+    _log("RED   /   %s   /   stamped %s" % [_label(id), _clock(_deadline(id), true)])
+    _refresh()
+    checkpoint.emit()
+
+func _reevaluate() -> void:
+    var changed := []
+    for id in state.active:
+        var now := _future(id)
+        if now == state.records[id]:
+            continue
+        state.records[id] = now
+        if not now in state.originals[id]:
+            state.originals[id].append(now)
+        state.changed += 1
+        changed.append(_label(id))
+        _log(_label(id) + "   /   red tape revised")
+    if changed.size() > 0:
+        state.page = 0
+        alert.emit("Tape revised   /   " + ", ".join(changed))
+        effect.emit("beep")
+
+func _resolve(id: String) -> void:
+    var c: Dictionary = book[id]
+    var saved := _solved(id)
+    state.active.erase(id)
+    state.results[id] = "saved" if saved else "lost"
+    state.flags[c.flag] = saved
+    if c.victim != "":
+        state.people[c.victim] = state.results[id]
+    if not saved:
+        state.casualties += int(c.count)
+    if id == "release":
+        state.flags.ridge_wet = state.panel.gate == 1 or not saved
+        state.flags.mill_wet = state.panel.gate == 2 or not saved
+        state.flags.camp_wet = state.panel.gate == 3 or not saved
+    if id == "grange":
+        state.flags.grange_burned = not saved
+    if id == "ident" and saved:
+        state.flags.wren_found = true
+        state.people["Wren Snow"] = "saved"
+    if id == "self" and state.door_reply == "":
+        state.door_reply = "silent"
+    if id == "warning":
+        state.flags.old_carrier = state.patch[5] == 3
+    if c.has("bond"):
+        state.trust[c.bond] = state.trust.get(c.bond, 0) + (1 if saved else -1)
+    _log(c.won if saved else c.lost)
+    var outcome: String = c.get("report" if saved else "loss", "")
+    if outcome != "":
+        state.voice_log[id] = outcome
+        _clip(outcome)
+    _reevaluate()
+
+func tick(delta: float) -> void:
+    if delta <= 0.0 or ending != "":
+        return
+    var target := minf(time + delta, FINISH)
+    if state.chapter == 1:
+        super.tick(minf(target, TRANSITIONS[1]) - time)
+        if time < TRANSITIONS[1]:
+            return
+        _transition(2)
+    while time < target and ending == "":
+        var next := target
+        for moment in _schedule:
+            if time < moment and moment < next:
+                next = moment
+                break
+        if time < state.knock_eta and state.knock_eta < next:
+            next = state.knock_eta
+        for order in state.orders.values():
+            if order.eta > time and order.eta < next:
+                next = order.eta
+        time = next
+        _advance_schedule()
+    if int(time) != _second:
+        _refresh()
+
+func _advance_schedule() -> void:
+    for id in state.active:
+        var order: Dictionary = state.orders.get(id, {})
+        if order.get("eta", -1) == time and _mark("arrived:" + id):
+            _log(_label(id) + "   /   response arrived")
+            _second = -1
+    if time == state.knock_eta and _mark("knocked"):
+        effect.emit("knock")
+        _log("CONTACT   /   FRONT DOOR")
+        _second = -1
+    if _due.has(time):
+        _resolve(_due[time])
+    if time == FINISH:
+        _finish()
+        return
+    if time in TRANSITIONS and time > TRANSITIONS[1]:
+        _transition(TRANSITIONS.find(time) + 1)
+    if _at.has(time):
+        _broadcast(_at[time])
+    if _callbacks.has(time):
+        state.incoming = _callbacks[time].duplicate(true)
+
+func _next_incident() -> float:
+    if state.chapter == 1:
+        return minf(super._next_incident(), TRANSITIONS[1])
+    for instant in _schedule:
+        if instant > time and (instant in TRANSITIONS or _at.has(instant) or _callbacks.has(instant)):
+            return instant
+    return FINISH
+
+func _ready_to_wait() -> bool:
+    if state.chapter == 1:
+        return super._ready_to_wait()
+    for id in state.active:
+        if not _solved(id):
+            return false
+    return true
+
+func _head(t: float) -> float:
+    var value := 7.74 + minf(t / 7200.0, 1.12)
+    for crest in [3840.0, 9630.0, 12315.0]:
+        var fraction := maxf(0.0, 1.0 - absf(t - crest) / 1150.0)
+        value += 3.52 * fraction
+    if state.panel.gate != 0:
+        value -= 1.18 * clampf((t - state.panel.get("since", 0.0)) / 100.0, 0.0, 1.0)
+    return clampf(value, 7.0, 12.0)
+
+func _instruments() -> void:
+    var t := float(int(time))
+    state.water = snappedf(2.1 + minf(t, 2430.0)*0.0018 + maxf(t-2430.0, 0.0)*0.00014, 0.01)
+    state.rain = rain
+    var head := _head(t)
+    state.panel.head = snappedf(head, 0.01)
+    state.panel.trend = snappedf(clampf((_head(t+15.0) - head)*4.0, -0.5, 0.5), 0.01)
+    state.panel.battery = not state.power
+    state.panel.fault = head >= 10.5
+    var flags: Dictionary = state.flags
+    if chapter == 1:
+        flags.bus_saved = state.bus_result == "saved"
+        flags.tower_live = state.power and not state.rolled_over
+    flags.bus_at_grange = _flag("bus_saved") and t >= 2520 and not _flag("shelter_empty")
+    flags.train = "spur" in state.active and not _solved("spur")
+    flags.spur_clear = state.results.get("spur") == "saved" or ("spur" in state.active and _solved("spur"))
+    flags.beacon_lower = state.power and not state.rolled_over
+    flags.beacon_upper = _flag("tower_live")
+    if "tower" in state.active:
+        flags.beacon_lower = not _flag("dark_pair")
+        flags.beacon_upper = _solved("tower")
+    elif "warning" in state.active:
+        flags.beacon_lower = not _flag("final_dark")
+        flags.beacon_upper = _solved("warning")
+    elif state.results.has("warning"):
+        flags.beacon_upper = _flag("warning_sent")
+
+func camera_caption(feed: int) -> String:
+    match feed:
+        1:
+            if _flag("train"):
+                return "Freight approaching. A truck is on the crossing."
+            if _flag("spur_clear"):
+                return "Green signal. The cars have stopped before the crossing."
+            return "Cars across the low road." if time >= 3410 else "The packing spur is still."
+        2:
+            return "Head %.2f m • %s • %s" % [state.panel.head, GATES[state.panel.gate],
+                "spill" if state.panel.head >= 11.2 else ("caution" if state.panel.fault else "below warning")]
+        3:
+            var description := "Smoke stains the upper window." if _flag("grange_burned") else "The hall windows are intact."
+            return description + (" Bus 7 outside." if _flag("bus_at_grange") else "")
+        4:
+            return "Upper TX lamp %s • Lower AUX lamp %s" % [
+                "lit" if _flag("beacon_upper") else "dark", "lit" if _flag("beacon_lower") else "dark"]
+    return ""
+
+func _refresh() -> void:
+    if not state.has("campaign"):
+        super._refresh()
+        return
+    chapter = state.chapter
+    chapter_title = TITLES[chapter - 1]
+    if chapter == 1:
+        super._refresh()
+        _instruments()
+        return
+    _second = int(time)
+    power = state.power
+    ending = state.ending
+    ending_id = state.ending_id
+    horror = 5 if _seen("knocked") else (4 if state.records.has("self") else 3)
+    rain = clampf(0.79 + 0.17 * cos((_second - 2430.0) * 0.0023) + 0.09 * sin(_second * 0.0037), 0.43, 1.0)
+    _instruments()
+    ringing = _next_ring()
+    objective = _objective()
+    screen = _screen()
+    town = _town()
+
+func _town() -> Dictionary:
+    if state.get("chapter", 1) == 1:
+        return super._town()
+    var cal := "river" if not _flag("bus_saved") else ("Grange" if _flag("bus_at_grange") else "Ridge Cut")
+    if _flag("shelter_empty") and _flag("bus_saved"):
+        cal = "Mountain Hwy"
+    var routes := {"Quarry":"closed", "Cider":"collapsed", "Ridge":"open", "catwalk":"foot only"}
+    if _flag("ridge_wet") or state.panel.gate == 1:
+        routes.Ridge = "flooded"
+    elif time < 2520 and _flag("bus_saved"):
+        routes.Ridge = "blocked"
+    routes["Spur"] = "closed" if state.panel.gate == 2 or _flag("train") else "open"
+    routes["Ford"] = "flooded"
+    var future := {}
+    for id in state.active:
+        future[id] = {"deadline": _deadline(id), "scene": state.records[id]}
+    var avail := {}
+    for unit in UNITS:
+        avail[unit] = _free(unit)
+    var casualties: Dictionary = state.people.duplicate()
+    casualties.merge({"bus":state.bus_result, "Amos":state.medic_result, "Tess":state.relay_result})
+    return {
+        "weather": rain, "flood_m": state.water, "bridge_integrity": 0.0,
+        "power": power, "tower": _flag("beacon_upper"), "local_line": true,
+        "dispatch_board": "0009" if _flag("old_carrier") else state.original_board,
+        "clinic": "Pine Rest", "motel_rooms_requisitioned": state.room_cost, "roads": routes,
+        "vehicles": {"Bus 7": cal, "Medic 3":_field_location("medic"), "Sheriff":_field_location("police")},
+        "responders": {"Vega":_field_location("police"), "Lenora":_field_location("medic"), "Fire 2":_field_location("fire")},
+        "available":avail,
+        "civilians": {"children":cal,"Cal":cal,"Amos":"Pine Rest","Tess":"Fire 2" if _flag("tess_alive") else "Exchange",
+            "Wren":"Pine Rest" if _flag("wren_found") else "missing", "Bea":"East Ridge", "June":"Dam"},
+        "survival":casualties, "timeline":future, "decisions":state.choices.duplicate(true), "trust":state.trust.duplicate()
+    }
+
+func _next_ring() -> String:
+    if state.get("chapter", 1) == 1:
+        incoming_number = "6211"
+        return super._next_ring()
+    if ending != "":
+        return ""
+    for id in state.active:
+        if not state.read.has(id):
+            return "" if state.contact == "red" else "red"
+    if not state.incoming.is_empty() and time < state.incoming.until:
+        incoming_number = state.incoming.number
+        return "beige" if state.contact == "" else ""
+    return ""
+
+func _objective() -> String:
+    if state.get("chapter", 1) == 1:
+        return super._objective()
+    if ending != "":
+        return ""
+    if "self" in state.active and state.door_reply == "" and state.read.has("self"):
+        if not _seen("knocked"):
+            return "Listen."
+        return "Decide who takes relief at the door." if _seen("double") else "Look through the peephole at the end of the hall."
+    if ringing == "red":
+        return "Answer the red telephone."
+    for id in state.active:
+        if not state.read.has(id):
+            return "Another call is waiting. Hang up the red line."
+    if ringing == "beige":
+        return "Answer the beige line or check the call log."
+    for id in state.active:
+        if not _solved(id):
+            return book[id].goal
+    if not state.active.is_empty():
+        return "Forecast changed. Keep the controls set. Compare tapes at the CRT."
+    if chapter == 2 and not _seen("roster"):
+        return "Check the night roster in the field binder."
+    if chapter >= 3 and not _seen("archive"):
+        return "Read the old register in the records cabinet."
+    if chapter >= 4 and not _flag("code"):
+        return "Check the relief test and the first entry in the 1965 register."
+    return "On watch. Review the tapes or wait at the CRT."
+
+func _screen() -> String:
+    if state.get("chapter", 1) == 1:
+        return super._screen()
+    var rows := PackedStringArray()
+    rows.append("BELLWETHER    %s" % _clock(time, true))
+    rows.append("CH %d   %s  %.2f m" % [chapter, GATES[state.panel.gate], state.panel.head])
+    rows.append("TOWER %s    RIVER %.1f m" % ["ON " if _flag("beacon_upper") else "OFF", state.water])
+    rows.append("--------------------------")
+    for id in state.active:
+        var mark := "*" if state.records[id] != state.originals[id][0] else " "
+        rows.append("%s%s  %s" % [mark, _clock(_deadline(id), true), _label(id)])
+    if state.active.is_empty():
+        rows.append("ON WATCH")
+    rows.append("RED / %02d   COPIES / %02d" % [state.records.size(), state.changed])
+    rows.append("BOARD %s / %s" % [state.original_board.left(4).to_upper(), "AC" if power else "BATTERY"])
+    return "\n".join(rows)
+
+func _crt_options() -> Dictionary:
+    if state.get("chapter", 1) == 1:
+        return super._crt_options()
+    if state.skip:
+        return {"skip_cancel":"Return to desk log","skip_accept":"Wait anyway • leave work unresolved"}
+    var menu := {}
+    if _ready_to_wait():
+        menu["advance"] = "Hold through final stamp" if "last" in state.active else "Wait for the next incident"
+    else:
+        menu["skip_request"] = "Wait without intervening…"
+    var ordered: Array = state.records.keys()
+    ordered.reverse()
+    var pages := ceili(ordered.size()/4.0)
+    var page := clampi(int(state.page), 0, maxi(0,pages-1))
+    if page:
+        menu["page:0"] = "Return to newest calls"
+    for id in ordered.slice(page * 4, page * 4 + 4):
+        var caption := "%s  %s" % [_clock(_deadline(id), true), _label(id)]
+        var takes: Array = state.originals[id]
+        var revised: bool = takes.size() > 1 and state.records[id] != takes[0]
+        menu["replay:" + id] = caption + (" • REVISED" if revised else " • PLAY")
+        for i in takes.size():
+            if takes[i] != state.records[id]:
+                menu["earlier:%s:%d" % [id,i]] = caption + " / COPY %d" % [i+1]
+        if state.voice_log.has(id):
+            menu["debrief:" + id] = caption + " / REPORT"
+    if page + 1 < pages:
+        menu["page:%d" % [page+1]] = "Older calls • %d of %d" % [page+2,pages]
+    if page > 1:
+        menu["page:%d" % [page-1]] = "Newer calls"
+    if _clips.has(HANDOVER[chapter-1]):
+        menu["brief"] = "Replay chapter handover"
+    return menu
+
+func _offers(via: String) -> Dictionary:
+    var menu := {}
+    for id in state.active:
+        var prior: Dictionary = state.orders.get(id, {})
+        for route in book[id].choices:
+            if route.via != via or not _all(route.get("needs", []),id):
+                continue
+            var ask: bool = route.get("ask", false)
+            if not ask and (prior.get("id") == route.id or prior.has("unit") or _solved(id)):
+                continue
+            var label: String = route.label
+            if route.has("unit") and not _free(route.unit):
+                label = "%s • busy until %s" % [UNITS[route.unit],_clock(state.units[route.unit].until,true)]
+            elif route.get("eta",0.0) > 0:
+                var latest: float = _deadline(id) - route.eta
+                if time > latest:
+                    label += " • too late"
+                else:
+                    label += " • by " + _clock(latest,true)
+            menu["order:" + id + ":" + route.id] = label
+    return menu
+
+func _radio_options(channel: String) -> Dictionary:
+    if state.get("chapter", 1) == 1:
+        return super._radio_options(channel)
+    var menu := _offers(channel)
+    match channel:
+        "155.7": menu["status:police"] = "Check patrol availability"
+        "154.3": menu["status:fire"] = "Check Fire 2 availability"
+        "162.4": menu["weather"] = "Valley weather bulletin"
+        "150.9":
+            menu["dead_air"] = "Play the exchange test"
+            menu["operator"] = "Listen to the return circuit"
+    return menu
+
+func _call_options() -> Dictionary:
+    if state.get("chapter", 1) == 1:
+        return super._call_options()
+    var menu := _offers(state.contact)
+    if state.contact == "0009":
+        menu["operator"] = "Listen to the return circuit"
+    return menu
+
+func options(context: String) -> Dictionary:
+    if ending != "":
+        return {}
+    match context:
+        "manual":
+            return BINDER.duplicate()
+        "camera":
+            var cameras := {}
+            for i in FEEDS.size():
+                cameras["camera:%d" % [i+1]] = "Camera %d  /  %s" % [i+1,FEEDS[i]]
+            return cameras
+        "telemetry":
+            var gates := {}
+            if chapter >= 2:
+                for i in GATES.size():
+                    gates["telemetry:%d" % i] = "%02d  /  %s" % [i+1,GATES[i]]
+            return gates
+        "patch":
+            var choices := {}
+            if chapter < 2:
+                return choices
+            var src := int(state.patch_source)
+            if src == 0:
+                for i in SOURCES.size():
+                    choices["source:%d" % [i+1]] = "%02d  /  %s" % [i+1,SOURCES[i]]
+            else:
+                choices["test:%d" % src] = "Test " + SOURCES[src-1]
+                for i in OUTPUTS.size():
+                    choices["patch:%d:%d" % [src,i+1]] = "%s → %s" % [SOURCES[src-1],OUTPUTS[i]]
+                choices["unplug:%d" % src] = "Pull the lead"
+                choices["source:0"] = "Select another source"
+            return choices
+        "door":
+            if chapter == 1:
+                return {}
+            if not "self" in state.active or not _seen("knocked") or state.door_reply != "":
+                return {}
+            var door := {"hold":"Keep the bolt on","open":"Let the other dispatcher in"}
+            if _flag("code") or _has_evidence():
+                door["readback"] = "Ask for the first entry • 1965"
+            return door
+    return super.options(context)
+
+func _dial(number: String) -> void:
+    if state.get("chapter", 1) == 1:
+        super._dial(number)
+        return
+    state.contact = number
+    if number == "2174" and not _flag("bus_saved"):
+        _clip("wrong")
+        return
+    if number == "0037":
+        if not _flag("code"):
+            state.flags.code = true
+            _log("Board 2 test   /   00:37 verified")
+        _clip("c2_idle_0037")
+        _reevaluate()
+        return
+    if number == "1406":
+        _clip("c2_wrong_time")
+        return
+    for id in state.active:
+        if book[id].calls.has(number) and not _solved(id):
+            _clip(book[id].calls[number])
+            return
+    if number == "0188" and _flag("bus_saved") and _mark("heard_booth"):
+        _clip("booth")
+        return
+    if number == "0009" and not _seen("dead_air"):
+        _dead_air()
+        return
+    var idle := "c2_idle_" + number
+    _clip(idle if _clips.has(idle) else "wrong")
+
+func _place_order(code: String) -> void:
+    var parts := code.split(":")
+    if parts.size() != 3 or not parts[1] in state.active:
+        return
+    var id := parts[1]
+    var via: String = state.contact if state.contact != "" else state.channel
+    if not _offers(via).has(code):
+        return
+    for route in book[id].choices:
+        if route.id != parts[2]:
+            continue
+        if route.get("ask", false):
+            _mark(code)
+            _clip(route.voice)
+            return
+        if route.has("unit") and not _free(route.unit):
+            alert.emit("%s busy until %s" % [UNITS[route.unit], _clock(state.units[route.unit].until,true)])
+            _clip("c2_hold")
+            return
+        var eta: float = time + route.get("eta", 0.0)
+        if eta > _deadline(id):
+            alert.emit("Arrival %s • too late for %s" % [_clock(eta,true), _label(id)])
+            return
+        var order := {"id":route.id, "at": time, "eta": eta}
+        if route.has("unit"):
+            order.unit = route.unit
+            _assign(route.unit, id, eta + float(route.busy))
+        state.orders[id] = order
+        _choice(code, "%s • %s" % [_label(id),route.label])
+        if eta > time:
+            _log("ETA %s • %s" % [_clock(eta,true),_label(id)])
+        if route.has("voice"):
+            _clip(route.voice)
+        _reevaluate()
+        return
+
+func _equipment(id: String) -> bool:
+    var fields := id.split(":")
+    var verb := fields[0]
+    if not verb in ["source","patch","unplug","test","telemetry","camera"]:
+        return false
+    if fields.size() == 1:
+        return true
+    if not fields[1].is_valid_int():
+        return true
+    var value := int(fields[1])
+    if verb == "camera":
+        if value >= 1 and value <= FEEDS.size():
+            state.feed = value
+            _mark(id)
+        return true
+    if chapter < 2:
+        alert.emit("Field control transfers at 00:27:30.")
+        return true
+    if verb == "telemetry" and value >= 0 and value < GATES.size():
+        if state.panel.gate != value:
+            state.panel.gate = value
+            state.panel.since = time
+            _choice(id,"Gate selector • " + GATES[value])
+        effect.emit("beep")
+        _reevaluate()
+        return true
+    if verb == "source" and value >= 0 and value <= SOURCES.size():
+        state.patch_source = value
+        return true
+    if value < 1 or value > SOURCES.size():
+        return true
+    var src := value - 1
+    match verb:
+        "patch":
+            if fields.size() != 3 or not fields[2].is_valid_int():
+                return true
+            var dst := int(fields[2])
+            if dst < 1 or dst > OUTPUTS.size():
+                return true
+            var previous: int = state.patch.find(dst)
+            if previous >= 0:
+                state.patch[previous] = 0
+            state.patch[src] = dst
+            state.patch_source = 0
+            _choice(id, "Patch • %s → %s" % [SOURCES[src],OUTPUTS[dst-1]])
+            effect.emit("click")
+        "unplug":
+            if state.patch[src] != 0:
+                _choice(id, "Pull lead • " + SOURCES[src])
+                state.patch[src] = 0
+            state.patch_source = 0
+            effect.emit("disconnect")
+        "test":
+            _mark(id)
+            var dst: int = state.patch[src]
+            var test: String = OUTPUTS[dst-1] if dst else "open"
+            alert.emit("%02d %s → %s   /   local battery" % [value,SOURCES[src],test])
+            effect.emit("static")
+    _reevaluate()
+    return true
+
+func _review(code: String) -> void:
+    if not _crt_options().has(code):
+        return
+    var parts := code.split(":")
+    var id := parts[1]
+    match parts[0]:
+        "page":
+            state.page = int(id)
+        "replay":
+            if id in state.active:
+                _answer(id)
+            else:
+                _clip(state.records[id])
+            _mark("compare:" + id)
+        "earlier":
+            _clip(state.originals[id][int(parts[2])])
+            _mark("compare:" + id)
+        "debrief":
+            _clip(state.voice_log[id])
+
+func act(id: String) -> void:
+    if ending != "":
+        return
+    if id in BINDER:
+        _mark(id)
+        if chapter >= 2:
+            _reevaluate()
+        _refresh()
+        return
+    if id.begins_with("radio:"):
+        state.channel = id.trim_prefix("radio:")
+    if _equipment(id):
+        _refresh()
+        return
+    if chapter == 1:
+        super.act(id)
+        return
+    if id == "skip_accept" and not state.skip:
+        return
+    if id != "skip_request":
+        state.skip = false
+    if id.begins_with("order:"):
+        _place_order(id)
+    elif id.begins_with("dial:"):
+        _dial(id.trim_prefix("dial:"))
+    elif id.begins_with("status:"):
+        var unit := id.trim_prefix("status:")
+        if UNITS.has(unit):
+            if _free(unit):
+                alert.emit("%s • available" % UNITS[unit])
+                var take := "c2_idle_1557"
+                if unit == "fire":
+                    take = "c2_idle_1543" if _flag("tess_alive") else "c2_idle_1543_loss"
+                _clip(take)
+            else:
+                alert.emit("%s • %s until %s" % [UNITS[unit],_field_location(unit),_clock(state.units[unit].until,true)])
+    elif id.get_slice(":",0) in ["replay","earlier","debrief","page"]:
+        _review(id)
+    else:
+        match id:
+            "red":
+                state.contact = "red"
+                if ringing == "red":
+                    for entry in state.active:
+                        if not state.read.has(entry):
+                            _answer(entry)
+                            break
+                else:
+                    _clip("exchange")
+            "beige":
+                if ringing == "beige":
+                    state.contact = state.incoming.number
+                    _clip(state.incoming.scene)
+                    _log("Return call   /   " + state.incoming.number)
+                    state.incoming = {}
+            "brief":
+                _clip(HANDOVER[chapter-1])
+            "weather":
+                _clip("c2_weather" if _flag("beacon_upper") else "c2_silent")
+            "breaker":
+                state.power = not state.power
+                _choice(id, "Station power restored." if state.power else "Local battery only.")
+                effect.emit("switch")
+                if not state.power:
+                    effect.emit("silence")
+                _reevaluate()
+            "skip_request":
+                state.skip = true
+            "advance", "skip_accept":
+                if id == "skip_accept" or _ready_to_wait():
+                    _log("Desk held on standby.")
+                    tick(_next_incident() - time)
+            "door":
+                if options("door").is_empty():
+                    alert.emit("Unbolted." if state.door_reply == "open" else "Bolted from inside.")
+                    effect.emit("creak")
+            "hold", "open", "readback":
+                if options("door").has(id):
+                    state.door_reply = id
+                    _choice(id, "Door   /   " + id.to_upper())
+                    if id == "open":
+                        _clip("operator_open")
+                    elif id == "readback":
+                        _clip("readback")
+                    else:
+                        effect.emit("locked")
+                    _reevaluate()
+            _:
+                super.act(id)
+                _reevaluate()
+    _refresh()
+
+func _finish() -> void:
+    var fit := _flag("lower_safe") and _flag("shelter_empty")
+    var old_shunted: bool = state.patch[5] == 6
+    var desk_recorded: bool = state.patch[4] == 5
+    var sacrifice: bool = state.patch[5] == 5 and state.patch[4] == 6
+    var outcome := "lost_station"
+    if state.casualties >= 15 or (not _flag("lower_safe") and not _flag("shelter_empty")):
+        outcome = "low_count"
+    elif state.door_reply == "open" and not _flag("dispatch_proof"):
+        outcome = "relief"
+    elif fit and sacrifice and _evidence() >= 2:
+        outcome = "staffed"
+    elif _flag("old_carrier") and _flag("names_saved"):
+        outcome = "chorus"
+    elif fit and _flag("warning_sent") and desk_recorded and old_shunted and state.power:
+        if _evidence() >= 4 and _flag("wren_found") and state.casualties <= 2 and _flag("door_held"):
+            outcome = "long_book"
+        else:
+            outcome = "county_line"
+    elif _flag("shelter_empty") or _flag("warning_sent"):
+        outcome = "relief" if not _flag("dispatch_proof") else "county_line"
+    state.ending_id = outcome
+    state.ending = _ending_text(outcome)
+    ending = state.ending
+    ending_id = outcome
+    var take := "c6_end_" + outcome
+    if _clips.has(take):
+        _clip(take)
+    _refresh()
+
+func _ending_text(id: String) -> String:
+    match id:
+        "long_book":
+            return "THE LONG BOOK\n\nThe inquest acquires a new page. Six men from Fir Bend, each in his own hand.\nOne has written his name twice.\nWren asks if she can borrow your pencil."
+        "staffed":
+            return "NIGHT RELIEF\n\nThe valley gets a dial tone. All the old calls are on tape.\nKit finds your shoes under the desk.\nWhen he calls to tell your family, you answer."
+        "chorus":
+            return "PARTY LINE\n\nAt daybreak every house has two numbers. One for the people inside.\nOne for the people who used to live there.\nThe first thing they ask each other is whether the rain has stopped."
+        "county_line":
+            return "COUNTY LINE\n\nThe buses leave by daylight. A county man takes your book for the inquiry.\nNobody comes for the carbon copy.\nYou keep it in the glove box for the rest of your life."
+        "relief":
+            return "ON RELIEF\n\nYou hear yourself giving the all clear over the tower.\nThe woman at the desk has your keys, your handwriting, your good ear.\nShe asks you to spell your name."
+        "low_count":
+            return "THE LOW COUNT\n\nAt dawn they count the lights still burning above the valley.\nThe number on the county report is lower.\nYou spend the next nine minutes trying to make it come out right."
+    return "OFF THE MAP\n\nThe batteries last until sunrise. The last call comes from a road that washed away in 1965.\nA man is asking how to find the dispatch station.\nYou give him directions."
