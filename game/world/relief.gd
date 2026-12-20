@@ -286,7 +286,9 @@ func roll(t:float,gesture:String)->Vector3:
 		return Vector3(.057*west,0.,-.082*forward)
 	if gesture!="left": return Vector3.ZERO
 	var across:=smoothstep(.17,1.19,t)-smoothstep(3.39,4.42,t)
-	return Vector3(-.238,.0,-.163)*across
+	# Follow the repositioned beige cradle. Let the casters close the last
+	# two centimetres so the wrist never has to pull away at full reach.
+	return Vector3(-.227,.0,-.186)*across
 
 func imitate(t:float,gesture:String,glance:float,rest:Transform3D)->void:
 	if _mirror_tag==gesture and _mirror_at==t and _mirror_angle==glance and (gesture!="write" or rest==writing_pose): return
