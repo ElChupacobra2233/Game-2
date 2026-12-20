@@ -913,11 +913,8 @@ func finish() -> void:
 	for slot in ["casebook","manual","checkpoint","auto","settings","campaign_manual","campaign_checkpoint","campaign_auto"]:
 		game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
-	game.sound.shutdown()
+	# Fixed-frame playback can outrun the mixer. Wait on its real clock.
+	await game.sound.drain()
 	game.queue_free()
-	# Fixed simulation ticks can outpace the audio thread. Give the dummy mixer
-	# real time to release its last streams before ending this process.
-	var until := Time.get_ticks_msec() + 240
-	while Time.get_ticks_msec() < until:
-		await process_frame
+	await process_frame
 	quit(1 if failures else 0)
