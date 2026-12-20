@@ -51,6 +51,7 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify full_cases -s res://tests/campaign_test.gd
   verify full_authoring -s res://tests/campaign_authoring.gd
   verify full_fairness -s res://tests/campaign_fairness.gd
+  verify last_departures -s res://tests/campaign_deadlines.gd
   verify claims -s res://tests/campaign_claim.gd
   verify lamp_test -s res://tests/campaign_lamp.gd
   verify tower_carrier --fixed-fps 60 -s ../tools/station/test_carrier.gd

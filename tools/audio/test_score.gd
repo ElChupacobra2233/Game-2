@@ -146,6 +146,7 @@ func run() -> void:
 		mixer.fx(effect)
 		check(mixer.get_child_count() == before + 1, "Missing " + effect)
 		var at := Mixer.PATCH if effect.begins_with("patch") else Mixer.SELECTOR
+		if effect.begins_with("brass_"): at=Mixer.DRAWER
 		check(mixer.get_child(-1).position == at, "Wrong position " + effect)
 	await process_frame
 	await mixer.drain()
