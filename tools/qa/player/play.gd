@@ -7,7 +7,7 @@ const POINTS := {
 	"crt": Vector3(0,1.08,-0.23), "red": Vector3(.49,.86,.26), "beige": Vector3(-.49,.86,.26),
 	"radio": Vector3(.73,.95,-.17), "tape": Vector3(-.53,.83,-.11), "directory": Vector3(-.8,.78,.25),
 	"notes": Vector3(.815,.78,.27), "photo": Vector3(-.82,.90,-.13), "lamp": Vector3(-1.04,1.18,-.2),
-	"fan": Vector3(1.11,1.06,-.20), "drawer": Vector3(.98,.59,.52), "clock": Vector3(0,2.42,-1.49),
+	"fan": Vector3(1.11,1.06,-.20), "drawer": Vector3(.98,.59,.52), "clock": Vector3(1.528,1.703,-1.60),
 	"map": Vector3(3.61,1.60,.4), "breaker": Vector3(3.57,1.4,2.64), "switch": Vector3(-1.2,1.30,3.88),
 	"cabinet": Vector3(2.21,1.03,3.3), "archive": Vector3(2.86,1.03,3.3),
 	"door": Vector3(0,1.02,7.92), "peephole": Vector3(0,1.54,7.92), "window": Vector3(-3.7,1.5,1.05)

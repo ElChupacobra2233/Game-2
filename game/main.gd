@@ -1519,7 +1519,7 @@ func _lens(on:bool) -> void:
 				cam.global_position = Vector3(-3.31,1.58,1.01)
 				cam.look_at(Vector3(-13,1,1))
 			else:
-				cam.global_position = Vector3(snappedf(clampf(player.position.x,-2.688,2.688),1.344),1.58,-1.29)
+				cam.global_position = Vector3(station.pane_at_x(player.position.x),1.58,-1.29)
 				cam.look_at(Vector3(-2,0.8,-12))
 			cam.fov = 57
 		hud.message("A   /   Step back" if gamepad else hud.keys.use+"   /   Step back",2.2)

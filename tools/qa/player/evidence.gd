@@ -19,7 +19,7 @@ func test_tower(src: int,stage: String) -> bool:
 
 func sight(pane: String,stage: String,caption: String="") -> bool:
 	# Aim at two panes in succession without moving the player's feet.
-	var target := Vector3(-3.65,1.63,.1) if pane=="west" else Vector3(-2.58,1.63,-1.65)
+	var target := Vector3(-3.65,1.63,.1) if pane=="west" else Vector3(-1.67,1.63,-1.65)
 	await glance(target-game.player.camera.global_position)
 	if not check(game.player.target=="window","Reach the "+pane+" bank of windows"): return false
 	await use()

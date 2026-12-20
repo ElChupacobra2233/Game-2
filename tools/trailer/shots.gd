@@ -167,7 +167,7 @@ func direct(t:float) -> void:
 	elif t < 11.84:
 		move(t,9.49,11.84,Vector3(.82,1.111,.816),Vector3(.664,1.049,.727),Vector3(.433,.898,.247),Vector3(.49,.902,.24),37,34)
 	elif t < 13.59:
-		move(t,11.84,13.59,Vector3(.36,2.04,-.14),Vector3(.26,2.11,-.26),Vector3(0,2.42,-1.49),Vector3(0,2.42,-1.49),31,28)
+		move(t,11.84,13.59,Vector3(.963,1.578,-.261),Vector3(1.076,1.592,-.355),game.station.CLOCK_CENTER,game.station.CLOCK_CENTER,27,24)
 	elif t < 17.8:
 		move(t,13.59,17.8,Vector3(.24,1.52,1.42),Vector3(-.055,1.41,1.17),Vector3(.08,1.04,-.25),Vector3(0.,.991,-.22),61,54)
 	elif t < 20.10:

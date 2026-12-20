@@ -198,7 +198,7 @@ func _sample(game) -> void:
 		"photo":
 			_frame(cam,Vector3(-.67,1.057,.34),Vector3(-.833,.91,-.126),24.-3.*f)
 		"clock":
-			_frame(cam,Vector3(-.17,1.63,.83),Vector3(0,2.42,-1.49),24.-7.*f)
+			_frame(cam,Vector3(.997,1.516,-.226),game.station.CLOCK_CENTER,25.-6.*f)
 		"attendance":
 			_frame(cam,Vector3(.043,1.14,.51),Vector3(.0,1.095,-.147),35.-6.*f)
 		"hall":
