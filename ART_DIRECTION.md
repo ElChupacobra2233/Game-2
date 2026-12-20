@@ -4,7 +4,7 @@ The windows frame the flooded valley. Cold blue rain sits beyond a strip of dark
 
 ## Physical station
 
-The room is 7.4 × 5.7 m with a 2.85 m suspended ceiling. A four-metre corridor leads to a locked exit. Godot uses metres, +Y up. Dispatch faces −Z. The map is 2.37 × 1.58 m on the east wall. Its pushpins read normalized coordinates from the same image the player examines. The clock takes elapsed shift seconds. The change to the chair and the trail are reversible director states.
+The room is 7.4 × 5.7 m with a 2.85 m suspended ceiling. A four-metre corridor leads to a locked exit. Godot uses metres, +Y up. Dispatch faces −Z. The map is 2.37 × 1.58 m on the east wall. Its pushpins read normalized coordinates from the same image the player examines. The clock takes elapsed shift seconds. The change to the chair and the trail are reversible director states. Twelve boot prints lead inward from the mat. The damaged outer tread stays on the right boot, and the water only catches the wall sconce while it has power. Run `python tools/station/boot.py` to rebuild both pairs of impressions and their wet edges.
 
 ## Authoring
 

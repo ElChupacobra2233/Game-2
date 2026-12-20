@@ -30,6 +30,7 @@ var _lens := ShaderMaterial.new()
 var _return_light: OmniLight3D
 var _task_lamp := true
 var _footprints: Node3D
+var _water_marks := ShaderMaterial.new()
 var _chair: Node3D
 var _chair_direction := deg_to_rad(-134.)
 var _bolt: Node3D
@@ -96,7 +97,7 @@ func _ready() -> void:
 	_basin()
 	_seat()
 	_trail()
-	for unit in [_drawer,_archive_drawer,_chair,_footprints,_sealed,_bolt]:
+	for unit in [_drawer,_archive_drawer,_chair,_sealed,_bolt]:
 		_batch_unit(unit)
 	_batch_static()
 	timeclock.name = "Payroll"
@@ -145,6 +146,8 @@ func sync(state: Dictionary) -> void:
 	timeclock.sync(state,_clock_hands,restored)
 	entry_contact.sync(state.get("reduced_flashes",false),restored or state.get("title",false),_line)
 	_footprints.visible = _fear >= 2
+	if _water_marks.get_shader_parameter("on_mains") != _line:
+		_water_marks.set_shader_parameter("on_mains",_line)
 	replacement.visible = state.get("double",false)
 	if replacement.visible:
 		replacement.pose(state.get("double_time",0.))
@@ -1235,14 +1238,30 @@ func _seat() -> void:
 		_b(_chair,Vector3(.264*i,-.013,0),Vector3(.136,.026,.1),"steel")
 
 func _trail() -> void:
+	# One sheet in a single draw. The broken outer tread is always on
+	# the same foot. Alternate pressure patches within each pair.
 	_footprints = _at(self,Vector3.ZERO,0,true)
-	# Boots point in the direction of travel. No return journey.
+	var marks := SurfaceTool.new()
+	marks.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 12:
-		var x := (-.093 if i%2 else .091) + .036*sin(i*2.13)
-		var z := 7.13-i*.481
-		var print_root := _at(_footprints,Vector3(x,.005,z),float(i%3)*8.-7.)
-		var tread := _card(print_root,Vector3.ZERO,Vector2(.148,.296),"track")
-		tread.rotation.x = -PI/2.
+		var side := 1 if i%2==0 else 0
+		var weight := side*2.-1.
+		var x := .089*weight+.027*sin(i*2.13)
+		var z := 7.13-i*.481+.022*sin(i*.734)
+		var turn := Basis(Vector3.UP,-weight*.099+.073*sin(i*1.68))
+		var tile := Vector2(side,(i>>1)%2)
+		for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
+			var local := Vector3((uv.x-.5)*.163,0.,(uv.y-.5)*.339)
+			marks.set_normal(Vector3.UP)
+			marks.set_uv((tile+uv)*.5)
+			marks.add_vertex(Vector3(x,.005,z)+turn*local)
+	var trail := MeshInstance3D.new()
+	_footprints.add_child(trail)
+	trail.mesh=marks.commit()
+	trail.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_water_marks.shader=preload("res://world/boot.gdshader")
+	_water_marks.set_shader_parameter("treads",preload("res://world/finishes/boot.png"))
+	trail.material_override=_water_marks
 
 func _update_pins(markers: Array) -> void:
 	if _markers == markers:

@@ -51,12 +51,23 @@ func _check_station() -> void:
 			var bounds: AABB = piece.global_transform*piece.mesh.get_aabb()
 			_expect(bounds.end.x<=-.65 and bounds.position.y>.68,"Rain shell intrudes into the walking path.")
 	_expect(not room._footprints.visible,"The trail should be hidden initially.")
+	_expect(room._footprints.get_child_count()==1,"The trail should draw as one mesh.")
+	var tread: MeshInstance3D=room._footprints.get_child(0)
+	var step_faces: PackedVector3Array = tread.mesh.get_faces()
+	_expect(step_faces.size()==72,"The two boots should leave six pairs.")
+	var last_pos := Vector3(0.,.005,7.61)
+	for i in 12:
+		var center := (step_faces[i*6]+step_faces[i*6+2])*.5
+		_expect(last_pos.z-center.z>.422 and last_pos.z-center.z<.542,"Broken stride.")
+		_expect((center.x>0.)==(i%2==0),"The trail lost a left or right boot.")
+		last_pos=center
 	var initial_chair: float = room._chair.rotation.y
 	room.sync({"markers":[[.25,.25],[.75,.75]],"time":960.,"horror":3,"power":false,"cabinet":true})
 	room._process(.46)
 	_expect(room._pinboard.get_child_count()==2,"Map pins failed to appear.")
 	_expect(is_equal_approx(room._drawer.position.z,.31),"Cabinet did not open.")
 	_expect(room._footprints.visible,"The impossible trail should be visible.")
+	_expect(not room._water_marks.get_shader_parameter("on_mains"),"Dead sconce reflected on the floor.")
 	_expect(not is_equal_approx(room._chair.rotation.y,initial_chair),"Chair facing did not change.")
 	_expect(is_equal_approx(room._main.light_energy,0.),"Power outage did not cut mains lighting.")
 	_expect(room._trip.rotation.x > 0., "The red breaker handle should point down when off.")
@@ -70,6 +81,7 @@ func _check_station() -> void:
 	_expect(is_zero_approx(room._drawer.position.z),"Cabinet did not close.")
 	_expect(is_equal_approx(room._chair.rotation.y,initial_chair),"Chair facing persisted after restart.")
 	_expect(not room._footprints.visible,"The trail persisted after restart.")
+	_expect(room._water_marks.get_shader_parameter("on_mains"),"Wet prints missed the sconce on restore.")
 	_expect(room._trip.rotation.x < 0., "Breaker handle failed to return to the on position.")
 	_expect(room._main.light_energy > 0.,"Mains lighting failed to return.")
 	_expect(room._light_field and room._hardware.get_shader_parameter("work_lights"),"Work lighting field did not restore.")
