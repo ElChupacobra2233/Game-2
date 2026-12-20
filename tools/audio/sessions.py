@@ -179,6 +179,7 @@ TAKE_DIRECTION = {
     "bus_river_1": "Turn to the windshield. You see how much of the bridge has gone. Keep the last vowel in river.",
     "bus_river_3": "Try the door while calling dispatch. Make the T in can’t audible. Leave the last 1.78 seconds to the latch.",
     "bus_river_6": "Find your daughter in the noise. Wait for her to look up. Repeat the last instruction more gently.",
+    "bus_present_0": "Answer with your surname. Wipe the rim after “mustard.” Finish the thought turned slightly away.",
     "bus_saved_0": "You catch the falling bridge in your mirror. Work out where you would have been.",
     "medic_saved_1": "Pause after confirm. Look at the patient before you offer to put him on the line.",
     "bus_saved_2": "Glance at the lights behind the bus. You are looking for a place to pull over.",

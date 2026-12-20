@@ -104,7 +104,7 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 | `motel_1` | `suite` | Stress “was” as you correct yourself. Take a moment to think of your husband before offering the other rooms. |
 | `cal_early_0` | `loading_prechannel.wav` | Give the unit number on its own. Pause after “asking” to glance at the boy. |
 | `cal_early_1` | `jacket_prechannel.wav` | Reassure the boy while reporting to dispatch. Let the smile come through on “jacket.” |
-| `bus_present_0` | `wheel_prechannel.wav` | Ask Mercer to hang on in one breath. Turn away from the handset and rub the rim of the wheel. |
+| `bus_present_0` | `wheel_prechannel.wav` | Mercer is Cal’s surname. Give it in one breath with “hang on.” Wipe the rim after “mustard” and finish the thought turned slightly away from the handset. |
 | `bus_present_1` | `route_prechannel.wav` | Count nine. Come back to the line to ask about the route. Keep the final consonant of “change” audible over the idle motor. |
 | `bus_clue_0` | `lowroad` | Describe the familiar turn as you approach it. Listen to the silence on the line before asking “Why?” |
 | `bus_confirm_0` | `floating` | A piece of the bridge drifts past. Let the thank-you land quietly on “You called it.” |
@@ -142,6 +142,8 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 The ten early pickups retain every original sample count, line ID and caption. They measured 0.1 to 0.7 LU quieter than their immediate predecessors using FFmpeg’s EBU R128 meter after Ogg decoding. The opening checks in `test_signals.py` measure the speech band over ten vulnerable phrases. Check names by ear. On the narrow radio channel “Cal’s” can still sound close to “cowls.” The radio, cassette and phone retain separate sound treatments.
 
 The two emergency pickups retain 147,840 and 117,263 samples. They measured −17.3 and −17.9 LUFS after decoding, unchanged to the nearest 0.1 LU. The final 42,240 samples of the first clip match the previous version exactly, including both latch impacts. Check the report on the red line immediately after the double siren. Listen for the final consonants in “bins” and “tracks.”
+
+The mustard callback keeps all 76,246 samples and the same caption. The voice turns away during a short wipe before “off the wheel.” The new take measured 0.5 LU quieter. In a continuous desk capture, the latch returned after “August” about 12.5 dB below the first scrape and clicks, measured on the two impacts in mono from 380 to 3650 Hz. Check both impacts in the earlier CRT recording and listen for quiet behind Cal on the revised one.
 
 The two bus outcomes and Lenora’s offer to put the patient on retained their exact durations. The new files measured 0.3 to 0.7 LU below the previous ones. In the small speaker test, Vega’s pause between “everything” and “there’s a yellow roof” was about 19 dB below either phrase. Listen for both “all nine” readings in the saved call and the question at the end of Lenora’s report.
 

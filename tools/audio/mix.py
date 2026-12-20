@@ -49,6 +49,7 @@ EARLY_CALLS = {
 PICKUP_TRIM = {
     **dict.fromkeys(EARLY_CALLS, -.4),
     "bus_lost_0": -.28,
+    "bus_present_0": -.34,
     "bus_saved_1": -.28,
     "medic_saved_1": -.28,
     "c2_check_ora_2_0": -.28,
