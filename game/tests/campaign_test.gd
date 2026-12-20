@@ -25,6 +25,7 @@ func _initialize() -> void:
     _snapshots()
     _overlap()
     _late_transfer()
+    _shelter_camera()
     _hardware()
     _river()
     _mail()
@@ -167,6 +168,22 @@ func _late_transfer() -> void:
         _same("late arrival")
         F.until(s,3000.125)
         verify(s.town.available.fire,"unit free after on-scene time")
+
+func _shelter_camera() -> void:
+    s.restore(snapshots.grange)
+    F.receive(s)
+    verify(s.state.flags.grange_waiting and "Two figures" in s.camera_caption(3),"Cecil and companion at the window")
+    s.tick(0.625)
+    F.command(s,"grange","yard")
+    F.until(s,s.state.orders.grange.eta-0.001)
+    verify("Two figures" in s.camera_caption(3) and "Bus 7" in s.camera_caption(3),"bus arrives before the wheelchair leaves")
+    F.until(s,s.state.orders.grange.eta)
+    verify(not s.state.flags.grange_waiting and "Two figures" not in s.camera_caption(3),"window clears at fractional launch time")
+    verify(s.town.civilians.Cecil=="Fairground","wheelchair reached the stock pens")
+    _same("empty downstairs window")
+    s.restore(snapshots.grange)
+    F.until(s,s._deadline("grange"))
+    verify(not s.state.flags.grange_waiting and "Smoke" in s.camera_caption(3),"fire replaces the waiting figures")
 
 func _hardware() -> void:
     s.restore(init_save)

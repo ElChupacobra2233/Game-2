@@ -460,6 +460,9 @@ func _instruments() -> void:
         flags.bus_saved = state.bus_result == "saved"
         flags.tower_live = state.power and not state.rolled_over
     flags.bus_at_grange = _flag("bus_saved") and t >= 2520 and not _flag("shelter_empty")
+    var evacuation: Dictionary = state.orders.get("grange",{})
+    var moved: bool = evacuation.get("id","") in ["yard","crew"] and evacuation.eta <= time
+    flags.grange_waiting = not moved and not state.results.has("grange")
     flags.train = "spur" in state.active and not _solved("spur")
     flags.spur_clear = state.results.get("spur") == "saved" or ("spur" in state.active and _solved("spur"))
     flags.beacon_lower = state.power and not state.rolled_over
@@ -486,6 +489,8 @@ func camera_caption(feed: int) -> String:
                 "spill" if state.panel.head >= 11.2 else ("caution" if state.panel.fault else "below warning")]
         3:
             var description := "Smoke stains the upper window." if _flag("grange_burned") else "The hall windows are intact."
+            if _flag("grange_waiting"):
+                description += " Two figures downstairs."
             return description + (" Bus 7 outside." if _flag("bus_at_grange") else "")
         4:
             return "Upper TX lamp %s • Lower AUX lamp %s" % [
@@ -555,7 +560,8 @@ func _town() -> Dictionary:
         "civilians": {"children":cal,"Cal":cal,"Amos":"Pine Rest","Tess":"Fire 2" if _flag("tess_alive") else "Exchange",
             "Wren":wren, "Bea":"East Ridge", "June":"Dam", "Nita":"East Ridge" if _flag("camp_clear") else "Fir Bend",
             "Sol":"Packing office" if _flag("word_delivered") else "Packing shed",
-            "Mari":"West Bench" if _flag("booth_safe") else "West lot"},
+            "Mari":"West Bench" if _flag("booth_safe") else "West lot",
+            "Cecil":"Grange" if _flag("grange_waiting") or _flag("grange_burned") else "Fairground"},
         "survival":casualties, "timeline":future, "decisions":state.choices.duplicate(true), "trust":state.trust.duplicate()
     }
 
