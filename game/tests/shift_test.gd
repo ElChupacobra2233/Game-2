@@ -753,6 +753,15 @@ func _endings() -> void:
                     elif rescue == "motel_clinic":
                         expected = "folding_chairs"
                     _check(s.ending_id == expected, trace + " ending")
+                    if expected=="nine_minutes":
+                        _check("parking lot" not in s.ending and "chair" not in s.ending,
+                            "Vega's question stays unanswered")
+                    elif expected=="carbon":
+                        var signature := "Tess" if medic_ok else "Amos Bell"
+                        _check(signature in s.ending and "00:37" in s.ending,
+                            "informant and original stamp match the certificate")
+                    elif expected=="folding_chairs":
+                        _check("Cal" in s.ending and "belt" in s.ending,"Cal makes the two chairs safe")
                     if rescue == "motel_clinic":
                         _check("clinic" in s.ending, "cost retained in " + expected)
                     observed[s.ending_id] = int(observed.get(s.ending_id, 0)) + 1

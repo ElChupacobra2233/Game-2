@@ -1536,9 +1536,9 @@ func _ending_text(id: String) -> String:
         "chorus":
             return "PARTY LINE\n\nAt daybreak every house has two numbers. One for the people inside.\nOne for the people who used to live there.\nThe first thing they ask each other is whether the rain has stopped."
         "county_line":
-            return "COUNTY LINE\n\nThe buses leave by daylight. A county man takes your book for the inquiry.\nNobody comes for the carbon copy.\nYou keep it in the glove box for the rest of your life."
+            return "COUNTY LINE\n\nAt daybreak a county man takes your book for the inquiry.\nNobody comes for the carbon copy.\nYou keep it in the glove box for the rest of your life."
         "relief":
-            return "ON RELIEF\n\nYou hear yourself giving the all clear over the tower.\nThe woman at the desk has your keys, your handwriting, your good ear.\nShe asks you to spell your name."
+            return "ON RELIEF\n\nThe relief log is in your handwriting.\nThe woman at the desk has your keys and your good ear.\nYou have to give her your name twice."
         "low_count":
             return "THE LOW COUNT\n\nAt dawn they count the lights still burning above the valley.\nThe number on the county report is lower.\nYou spend the next nine minutes trying to make it come out right."
     return "OFF THE MAP\n\nThe batteries last until sunrise. The last call comes from a road that washed away in 1965.\nA man is asking how to find the dispatch station.\nYou give him directions."

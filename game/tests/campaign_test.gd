@@ -962,6 +962,10 @@ func _final_matrix() -> void:
                                     verify(door in ["hold","readback"] and proof and dam and people and warning=="live" and route=="desk" and mains,detail+" best ending has prerequisites")
                                 if s.ending_id=="staffed":
                                     verify(people and dam and route=="pledge",detail+" sacrifice deliberate")
+                                if s.ending_id=="county_line" and not people:
+                                    verify("buses leave" not in s.ending,detail+" no invented evacuation")
+                                if s.ending_id=="relief" and (not mains or warning=="none"):
+                                    verify("all clear" not in s.ending,detail+" no invented transmission")
     verify(endings.size()==7 and not endings.has(""),"all seven campaign endings reached")
 
 func _last_warning() -> void:

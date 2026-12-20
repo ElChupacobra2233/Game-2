@@ -313,6 +313,14 @@ func _endings() -> void:
         verify(s.ending_id==expected,"expected "+expected+" got "+s.ending_id)
         endings[s.ending_id]=true
     verify(endings.size()==7,"all extended outcomes still reachable")
+    s.restore(self_call)
+    F.receive(s)
+    s.tick(3.)
+    F.acts(s,["door","hold"])
+    F.route(s,"",{"copy":["unplug:5"],"last":[]})
+    verify(s.ending_id=="relief" and not s._seen("double") and s.state.door_reply=="hold",
+        "handover can fail without seeing or admitting the visitor")
+    verify(s.speaker_label("Operator")=="Return line","unseen relief is still an unidentified caller")
 
 func _initialize() -> void:
     s.line.connect(func(id,_speaker,_caption): voices.append(id))

@@ -138,7 +138,10 @@ func revised_end(key:String) -> String:
 func speaker_label(name: String) -> String:
     # The recordings retain their cast IDs. Before the encounter the
     # dispatcher can identify the circuit without knowing who is on it.
-    if name=="Operator" and not _seen("double") and state.get("door_reply","")!="open" and state.ending_id!="relief":
+    # In the short shift, relief means admission. The longer shift can
+    # also end with someone else at work behind a still-bolted door.
+    var admitted:bool = state.get("door_reply","")=="open" if state.get("campaign",false) else state.ending_id=="relief"
+    if name=="Operator" and not _seen("double") and not admitted:
         return "Return line"
     return name
 
@@ -165,6 +168,11 @@ func _clip(scene_id: String) -> void:
 
 func _seen(id: String) -> bool:
     return state.seen.has(id)
+
+func listens_for(clip:String) -> bool:
+    # Only completed or consciously skipped captions can contribute details
+    # to the incident journal. Never advance a contact on a dropped line.
+    return ("heard:"+clip) in BUS_CLUES
 
 func _mark(id: String) -> bool:
     if _seen(id):
@@ -1239,29 +1247,28 @@ func _end(choice: String) -> void:
         _clip("operator_open")
     elif choice == "readback" and all_safe:
         state.ending_id = "first_entry"
-        state.ending = "THE FIRST ENTRY\n\nRuth reads back the one line you never wrote.\nOn the carbon sheet beneath it, the date is 1965.\nYou hear a young woman pick up in the old exchange."
+        state.ending = "THE FIRST ENTRY\n\nRuth finds your shift in the night register.\nThe time is right, down to the minute.\nThe date on the carbon is November 15, 1965."
         _clip("readback")
     elif choice == "readback":
         state.ending_id = "roll_call"
-        state.ending = "ROLL CALL\n\nYou ask for the first entry. She reads out the missing.\nAt the last name, a voice behind you says present.\nThe red line is open again."
+        state.ending = "ROLL CALL\n\nRuth reads down the list of the missing.\nAt the bottom she says your name.\nYour answer is already on the tape."
         effect.emit("breath")
     elif state.bus_result == "lost":
         state.ending_id = "low_water"
-        var sound := "knocking" if _seen("knocked") else "ringing"
-        state.ending = "LOW WATER\n\nYou wait for the %s to stop.\nThe school takes attendance over the red line.\nNine children answer from the bottom of the river." % sound
+        state.ending = "LOW WATER\n\nBus 7 never reaches the Grange.\nThe school takes attendance over the red line.\nThere are nine marks in the PRESENT column."
     elif not all_safe:
         state.ending_id = "carbon"
         var who := "Amos Bell" if state.medic_result == "lost" else "Tess"
-        state.ending = "CARBON PAPER\n\nYou leave the door bolted.\nSomeone slips a form under it. %s has signed you out.\nThe death certificate is yours." % who
+        state.ending = "CARBON PAPER\n\nThe coroner’s copy lists the night dispatcher under DECEDENT.\nThe time on the form is 00:37.\nUnder INFORMANT is %s’s signature." % who
     elif state.rolled_over:
         state.ending_id = "no_carrier"
-        state.ending = "NO CARRIER\n\nEveryone you heard is safe. The tower went dark.\nIn the valley below, a hundred calls rolled over to the old board.\nOne by one, you hear her answer."
+        state.ending = "NO CARRIER\n\nThe children are safe. Amos has his oxygen. Tess is outside.\nRuth takes the valley calls at the old exchange.\nBy morning the waiting light goes out."
     elif state.medic_route == "clinic":
         state.ending_id = "folding_chairs"
-        state.ending = "FOLDING CHAIRS\n\nThe clinic has every bed. Cal makes his daughter a nest on two chairs at the Grange.\nOra calls from the Pine Rest.\nA girl has been knocking at room six, asking for her father."
+        state.ending = "FOLDING CHAIRS\n\nThe clinic takes every dry bed at the Pine Rest.\nAt the Grange, Cal makes his daughter a bed on two chairs.\nHe ties the legs together with his belt."
     else:
         state.ending_id = "nine_minutes"
-        state.ending = "NINE MINUTES\n\nThe bolt holds. Vega calls to say everyone made it.\nHe asks why you're standing out in the parking lot.\nBehind you, the desk chair turns."
+        state.ending = "NINE MINUTES\n\nVega counts nine children. You put down nine.\nHe keeps his radio keyed a little longer.\nYou can hear the rain where he is."
     if state.medic_route == "clinic" and state.ending_id != "folding_chairs":
         state.ending += "\n\nPine Rest became a clinic. No dry beds remain."
     ending = state.ending
