@@ -427,7 +427,7 @@ func _title() -> void:
 	silence = 0
 	_sync()
 	_mouse()
-	menu.front(_has("auto",false),profile.has_file(_campaign_ready()),_campaign_ready())
+	_front_menu()
 
 func _reset_views() -> void:
 	if desk.has_method("kit_reset"): desk.kit_reset()
@@ -481,8 +481,6 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 	hud.help_timer = 0
 	hud.shown_task = ""
 	if data.is_empty():
-		record.erase(_slot("checkpoint"))
-		record.erase(_slot("manual"))
 		player.take_seat(true)
 		# The VHF sits under the resting sight line. Let the handover objective
 		# read cleanly before the first deliberate look, without locking input.
@@ -499,34 +497,37 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 		# Before chapter briefings were saved, clean retry points and
 		# their autosaves had an empty view and discarded every line.
 		# A normal save (including one after hanging up) owns its queue.
-		if full_shift and data.get("view") is Dictionary and data.view.is_empty() and dialogue.queue.is_empty():
-			dialogue.queue = shift.checkpoint_briefing()
+		if full_shift and data.get("view") is Dictionary and data.view.is_empty():
+			if dialogue.queue.is_empty(): dialogue.queue = shift.checkpoint_briefing()
+			if not dialogue.queue.is_empty(): _chapter(shift.chapter,shift.chapter_title)
 		shift.resume_whisper(dialogue.queue)
 		director.window.reconcile(shift,items,dialogue)
 		silence = data.get("silence",0.0)
 		# Keep retry on the restored branch even if another playthrough progressed further.
-		checkpoint_data = data.get("retry",{})
-		if checkpoint_data.is_empty() and data.get("checkpoint",false):
+		if data.get("checkpoint",false):
 			checkpoint_data = data.duplicate(true)
-		if checkpoint_data.is_empty():
-			var old := record.read(_slot("checkpoint"))
-			if old.get("shift",{}).get("time",INF)<=shift.time:
-				checkpoint_data = old
-		if not checkpoint_data.is_empty():
-			if not record.write(_slot("checkpoint"),checkpoint_data):
-				hud.message("Unable to restore the retry point.")
 		else:
-			record.erase(_slot("checkpoint"))
+			var retry:Variant = data.get("retry")
+			if not retry is Dictionary or not _valid_save(retry,full_shift) or retry.shift.time>shift.time:
+				retry = record.read(_slot("checkpoint"),_valid_save.bind(full_shift))
+			if not retry.is_empty() and retry.shift.time<=shift.time:
+				checkpoint_data = retry
+		var retry_saved := checkpoint_data.is_empty() or record.write(_slot("checkpoint"),checkpoint_data,_valid_save.bind(full_shift))
 		_sync()
 		_restore_view(data.get("view",{}))
 		standing_by = data.get("standby",false) and modal=="" and shift.ringing==""
 		report_tail = .9
-		hud.message("Shift restored   /   "+clock_text())
+		hud.message("Shift restored   /   "+clock_text() if retry_saved else "Shift restored. Could not write the retry point.")
 	last_ringing = shift.ringing
 	_sync()
 	_mouse()
 	if data.is_empty():
-		_checkpoint()
+		checkpoint_data = _snapshot(true)
+		checkpoint_data.checkpoint = true
+		if not _valid_save(checkpoint_data,full_shift) or not record.replace_shift(_slot(""),checkpoint_data):
+			_title()
+			if requested: _campaign_menu()
+			menu.storage_notice("Could not start a new shift. Check save storage and try again.")
 	else:
 		_save("auto")
 
@@ -605,13 +606,66 @@ func _store_view() -> Dictionary:
 func _slot(slot:String,extended:Variant=null) -> String:
 	return ("campaign_" if (full_shift if extended==null else extended) else "")+slot
 
-func _has(slot:String,extended:Variant=null) -> bool:
-	var data := record.read(_slot(slot,extended))
-	return data.has_all(["shift","player","items"]) and data.shift is Dictionary and data.shift.has_all(["time","state","history"]) and data.items is Dictionary and data.player is Dictionary and data.player.has_all(["at","yaw","pitch","torch"])
+func _finite_number(value:Variant) -> bool:
+	return (value is float or value is int) and is_finite(value)
 
-func _save(slot:String, clean:bool=false) -> bool:
-	if not in_game or shift.ending!="": return false
-	var data := {"full_shift":full_shift,"last_sheet":last_sheet,"director":director.memory.duplicate(true),"view":{} if clean else _store_view(),"shift":shift.dump(),"items":items.duplicate(true),"player":player.store(),"queue":dialogue.dump(),"silence":silence}
+func _valid_save(data:Dictionary,extended:bool) -> bool:
+	# The original demo predates the full_shift field. Never reinterpret
+	# campaign data in the demo, even if a file was copied into its slot.
+	if not data.get("shift") is Dictionary or not data.get("items") is Dictionary or not data.get("player") is Dictionary:
+		return false
+	var snapshot:Dictionary = data.shift
+	if not snapshot.get("state") is Dictionary or not snapshot.get("history") is Array or not _finite_number(snapshot.get("time")):
+		return false
+	var state:Dictionary = snapshot.state
+	if not state.get("campaign",false) is bool or not data.get("full_shift",extended) is bool: return false
+	if state.get("campaign",false)!=extended or data.get("full_shift",extended)!=extended: return false
+	for key in ["seen","records","originals","read"]:
+		if not state.get(key) is Dictionary: return false
+	if extended and (not state.get("chapter") is int or state.chapter<1 or state.chapter>6): return false
+	var pose:Dictionary = data.player
+	if not pose.get("at") is Vector3 or not pose.at.is_finite() or not pose.get("torch") is bool:
+		return false
+	if not _finite_number(pose.get("pitch")) or not _finite_number(pose.get("yaw")): return false
+	if not data.get("view",{}) is Dictionary or not data.get("director",{}) is Dictionary or not data.get("queue",[]) is Array:
+		return false
+	for row in data.get("queue",[]):
+		if not row is Dictionary or not row.get("id") is String or not row.get("speaker") is String or not row.get("text") is String:
+			return false
+	return true
+
+func _read_slot(slot:String,extended:Variant=null) -> Dictionary:
+	var campaign:bool = full_shift if extended==null else extended
+	# The retry bundled with a loaded branch is authoritative even when
+	# a disk write failed or an unrelated checkpoint exists further ahead.
+	if slot=="checkpoint" and in_game and full_shift==campaign:
+		return checkpoint_data
+	return record.read(_slot(slot,campaign),_valid_save.bind(campaign))
+
+func _has(slot:String,extended:Variant=null) -> bool:
+	return not _read_slot(slot,extended).is_empty()
+
+func _progress(extended:bool) -> Dictionary:
+	var prefix := _slot("",extended)
+	if not record.recover(prefix): return {}
+	var path := record.path(prefix+"auto")
+	var saved := record.read_path(path)
+	if _valid_save(saved,extended): return saved
+	# A damaged autosave can leave an older backup and a more recent
+	# incident. Keep the furthest surviving point reachable. A manual
+	# save can still be loaded independently from the pause menu.
+	saved = record.read_path(path+".old")
+	if not _valid_save(saved,extended): saved={}
+	for name in ["manual","checkpoint"]:
+		var point := record.read(prefix+name,_valid_save.bind(extended))
+		if not point.is_empty() and (saved.is_empty() or point.shift.time>saved.shift.time):
+			saved = point
+	return saved
+
+func _snapshot(clean:bool) -> Dictionary:
+	var data := {"full_shift":full_shift,"last_sheet":last_sheet,"director":director.memory.duplicate(true),
+		"view":{} if clean else _store_view(),"shift":shift.dump(),"items":items.duplicate(true),
+		"player":player.store(),"queue":[] if clean else dialogue.dump(),"silence":silence}
 	data.standby = standing_by and not clean
 	data.journal_size = documents.journal_size
 	if clean:
@@ -622,12 +676,17 @@ func _save(slot:String, clean:bool=false) -> bool:
 		data.shift.state.filing = false
 		data.shift.state.bus_readback = ""
 		data.queue = shift.checkpoint_briefing() if full_shift else []
+	return data
+
+func _save(slot:String, clean:bool=false) -> bool:
+	if not in_game or shift.ending!="": return false
+	var data := _snapshot(clean)
 	if slot=="checkpoint":
 		data.checkpoint = true
 		checkpoint_data = data.duplicate(true)
 	else:
 		data.retry = checkpoint_data
-	var ok := record.write(_slot(slot),data)
+	var ok := record.write(_slot(slot),data,_valid_save.bind(full_shift))
 	if not ok:
 		var warning := "Unable to save shift. Check available disk space."
 		hud.message(warning)
@@ -640,8 +699,9 @@ func _checkpoint() -> void:
 	autosave = 0
 
 func _load_slot(slot:String,extended:Variant=null) -> void:
-	if _has(slot,extended):
-		begin(record.read(_slot(slot,extended)))
+	var data := _progress(full_shift if extended==null else extended) if slot=="auto" else _read_slot(slot,extended)
+	if not data.is_empty():
+		begin(data)
 	else:
 		var warning := "No readable save in that slot."
 		hud.message(warning)
@@ -707,12 +767,15 @@ func _back_menu() -> void:
 	elif menu.active=="confirm" and menu.confirm_origin=="campaign":
 		_campaign_menu()
 	else:
-		menu.front(_has("auto",false),profile.has_file(_campaign_ready()),_campaign_ready())
+		_front_menu()
 	if unsaved: menu.storage_notice("Settings apply for now. Could not save them to disk.")
 
+func _front_menu() -> void:
+	menu.front(not _progress(false).is_empty(),profile.has_file(_campaign_ready()),_campaign_ready())
+
 func _campaign_menu() -> void:
-	var saved := record.read(_slot("auto",true))
-	menu.campaign(_has("auto",true),saved.get("shift",{}).get("state",{}).get("chapter",1))
+	var saved := _progress(true)
+	menu.campaign(not saved.is_empty(),1 if saved.is_empty() else saved.shift.state.chapter)
 
 func _notification(what:int) -> void:
 	if not ui_ready or quitting: return
@@ -779,12 +842,20 @@ func _command(id:String) -> void:
 		"campaign_continue": _load_slot("auto",true)
 		"campaign_new","new":
 			var extended:bool = id=="campaign_new" or (mode=="ending" and full_shift)
-			if _has("auto",extended):
+			if not record.recover(_slot("",extended)):
+				menu.storage_notice("Could not recover the previous shift. Check save storage and try again.")
+				return
+			if not _progress(extended).is_empty():
 				var which := "extended shift" if extended else "demo shift"
-				menu.confirm("campaign_new" if extended else "new","Start over? This replaces the saved "+which+" and its checkpoints.","Begin new shift")
+				menu.confirm("campaign_new" if extended else "new","Start over? This replaces the "+which+" autosave, manual save and retry point.","Begin new shift")
 			else: begin({},extended)
-		"yes|campaign_new": begin({},true)
-		"yes|new": begin()
+		"yes|campaign_new","yes|new":
+			# Ignore stale input after cancellation or an edition change.
+			if menu.active!="confirm": return
+			for action in menu.actions:
+				if action.get_meta("command","")==id:
+					begin({},id=="yes|campaign_new")
+					return
 		"continue": _load_slot("auto")
 		"resume": _resume()
 		"save":
