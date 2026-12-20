@@ -23,6 +23,10 @@
         "when": [],
         "scene": "c2_check_ora_2"
       }
+    ],
+    "suggest": [
+      2580,
+      2670
     ]
   },
   {
@@ -45,6 +49,10 @@
         "when": [],
         "scene": "c2_check_cal_1"
       }
+    ],
+    "suggest": [
+      3025,
+      3260
     ]
   },
   {
@@ -77,6 +85,10 @@
         "when": [],
         "scene": "c2_check_june_3"
       }
+    ],
+    "suggest": [
+      3855,
+      4020
     ]
   },
   {
@@ -104,6 +116,10 @@
         "when": [],
         "scene": "c4_check_quinn_2"
       }
+    ],
+    "suggest": [
+      7810,
+      7940
     ]
   },
   {
@@ -130,6 +146,10 @@
         "when": [],
         "scene": "c4_check_bea_2"
       }
+    ],
+    "suggest": [
+      8110,
+      8350
     ]
   },
   {
@@ -156,6 +176,10 @@
         "when": [],
         "scene": "c4_check_lyle_2"
       }
+    ],
+    "suggest": [
+      8535,
+      8620
     ]
   },
   {
@@ -182,6 +206,10 @@
         "when": [],
         "scene": "c4_check_maris_2"
       }
+    ],
+    "suggest": [
+      8955,
+      9050
     ]
   },
   {
@@ -208,6 +236,10 @@
         "when": [],
         "scene": "c4_check_ruth_2"
       }
+    ],
+    "suggest": [
+      9450,
+      9600
     ]
   },
   {
@@ -241,6 +273,10 @@
         "when": [],
         "scene": "c4_check_lenora_3"
       }
+    ],
+    "suggest": [
+      10595,
+      10750
     ]
   },
   {
@@ -263,6 +299,10 @@
         "when": [],
         "scene": "c5_check_tess_1"
       }
+    ],
+    "suggest": [
+      11500,
+      11715
     ]
   },
   {
@@ -289,6 +329,10 @@
         "when": [],
         "scene": "c5_check_ira_2"
       }
+    ],
+    "suggest": [
+      11850,
+      12145
     ]
   },
   {
@@ -305,6 +349,10 @@
         "when": [],
         "scene": "c3_check_dub_0"
       }
+    ],
+    "suggest": [
+      6795,
+      7105
     ]
   }
 ]

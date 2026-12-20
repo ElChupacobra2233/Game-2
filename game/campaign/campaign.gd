@@ -244,6 +244,17 @@ func _checkin_menu(via: String) -> Dictionary:
             options["personal:"+key] = question.label
     return options
 
+func _quiet_contact() -> Dictionary:
+    # A short nudge in a lull. The question itself is available all night,
+    # as long as the caller actually survived and the preceding case closed.
+    if state.contact != "" or ringing != "" or not _ready_to_wait():
+        return {}
+    for prompt in _checkins.values():
+        if time >= prompt.suggest[0] and time < prompt.suggest[1]:
+            if ("personal:" + prompt.id) in _checkin_menu(prompt.via):
+                return prompt
+    return {}
+
 func _ask_personal(code: String) -> void:
     # Preserve the actual answer even if the two later become close.
     var via: String = state.contact if state.contact != "" else state.channel
@@ -612,6 +623,10 @@ func _objective() -> String:
             return book[id].goal
     if _delivery_available():
         return "Bea asked you to get a message to Ira at the packing shed."
+    var prompt := _quiet_contact()
+    if not prompt.is_empty():
+        var keep := "Keep settings. " if not state.active.is_empty() else ""
+        return "%sOptional • %s • %s" % [keep, prompt.via, prompt.label]
     if not state.active.is_empty():
         return "Forecast changed. Keep the controls set. Compare tapes at the CRT."
     if chapter == 2 and not _seen("roster"):
@@ -637,6 +652,9 @@ func _screen() -> String:
         rows.append("ON WATCH")
     rows.append("RED / %02d   COPIES / %02d" % [state.records.size(), state.changed])
     rows.append("BOARD %s / %s" % [state.original_board.left(4).to_upper(), "AC" if power else "BATTERY"])
+    var prompt := _quiet_contact()
+    if not prompt.is_empty() and rows.size() < 9:
+        rows.append("CHECK ON  %s  /  %s" % [prompt.bond.to_upper(), prompt.via])
     return "\n".join(rows)
 
 func _crt_options() -> Dictionary:

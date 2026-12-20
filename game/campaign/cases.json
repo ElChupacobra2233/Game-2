@@ -36,14 +36,14 @@
       {
         "id": "yard",
         "via": "4170",
-        "label": "Take the south ramp into the pens",
+        "label": "Move residents through the south exit",
         "voice": "c2_grange_yard",
         "eta": 60
       },
       {
         "id": "kitchen",
         "via": "4170",
-        "label": "Move everyone into the north kitchen",
+        "label": "Move residents through the north exit",
         "voice": "c2_grange_kitchen"
       },
       {
@@ -103,14 +103,14 @@
       {
         "id": "drag",
         "via": "6550",
-        "label": "Set the triangle for the sand drag",
+        "label": "Pull the left lever • triangle",
         "voice": "c2_spur_drag",
         "eta": 45
       },
       {
         "id": "through",
         "via": "6550",
-        "label": "Line up the white diamond",
+        "label": "Pull the right lever • white diamond",
         "voice": "c2_spur_through"
       },
       {
@@ -232,7 +232,7 @@
       {
         "id": "engine",
         "via": "154.3",
-        "label": "Send Fire 2 up the cemetery trail",
+        "label": "Send Fire 2 to Fir Bend",
         "voice": "c2_camp_engine",
         "eta": 360,
         "unit": "fire",
@@ -298,7 +298,7 @@
       {
         "id": "name",
         "via": "4170",
-        "label": "Ask what Wren calls the motel",
+        "label": "Ask which sign Wren saw",
         "voice": "c2_wren_name",
         "ask": true
       }
@@ -901,7 +901,7 @@
       {
         "id": "ear",
         "via": "4170",
-        "label": "Verify the loose ear with Ora",
+        "label": "Have Ora identify the bag",
         "voice": "c4_ident_ear"
       },
       {
@@ -1084,7 +1084,7 @@
     "flag": "desk_dry",
     "victim": "Pat Loomis",
     "count": 1,
-    "goal": "Isolate dispatch at the breaker. Shunt DESK too if you let her in.",
+    "goal": "Cut power before Pat touches the junction. Ask Lyle about a second feed.",
     "won": "Station feed isolated. Pat clear.",
     "lost": "Second circuit live. Pat Loomis burned at the junction.",
     "proof": [
@@ -1468,7 +1468,7 @@
       {
         "id": "offer",
         "via": "0009",
-        "label": "Ask the old board to carry the warning",
+        "label": "Ask what the old board can offer",
         "voice": "c6_warning_offer",
         "ask": true
       }

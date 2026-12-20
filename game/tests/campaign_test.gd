@@ -31,6 +31,7 @@ func _initialize() -> void:
     _river()
     _mail()
     _personal()
+    _suggestions()
     _cassette()
     _doors()
     _opening_matrix()
@@ -310,6 +311,30 @@ func _personal() -> void:
     F.acts(s,["mailbox","mail:c4_check_quinn","mail_back"])
     verify(s.state.voice=="c4_check_quinn_1","the sheriff's earlier answer stays on tape")
     _same("radio interview")
+
+func _suggestions() -> void:
+    # Public commands only. Answer every incoming call through each prompt.
+    for q in s._checkins.values():
+        var last := ""
+        for id in s.book:
+            if s.book[id].at <= q.suggest[0]:
+                last = id
+        s.restore(snapshots[last])
+        F.respond(s,last,F.BEST[last])
+        F.until(s,q.suggest[0])
+        if q.id == "c3_check_dub":
+            s.act("dub:matched")
+        if s.ringing == "beige":
+            F.receive(s)
+        verify(q.label in s.objective and q.via in s.screen,"suggestion available in lull "+q.id)
+        verify(s.screen.split("\n").size()<=9,"no overflow "+q.id)
+        F.acts(s,[("radio:" if "." in q.via else "dial:")+q.via,"personal:"+q.id,"hangup"])
+        verify(q.label not in s.objective and s.state.checkins.has(q.id),"suggestion retires "+q.id)
+    s.restore(snapshots.grange)
+    F.until(s,2590)
+    verify("Optional" not in s.objective and "CHECK ON" not in s.screen,"never interrupt a ringing emergency")
+    F.receive(s)
+    verify("Optional" not in s.objective and "CHECK ON" not in s.screen,"never interrupt an unresolved dispatch")
 
 func _cassette() -> void:
     for keep in [true,false]:
