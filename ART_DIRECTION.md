@@ -9,7 +9,7 @@ The room is 7.4 × 5.7 m with a 2.85 m suspended ceiling. A four-metre corridor 
 ## Authoring
 
 - Keep original geometry and finishes reproducible. Run `python tools/station/make_finishes.py` with NumPy, SciPy, Pillow and DejaVu installed to rebuild station prints, carpet, paint, panelling and metal finishes.
-- Run `godot --headless --path game --script ../tools/station/validate.gd` after changing interactions or sight lines. For render inspection, run `godot --path game --script ../tools/station/inspect.gd` on a graphical display. It writes room and detail views into `build/station/`.
+- Run `godot --headless --path game --script ../tools/station/validate.gd` after changing interactions or sight lines. For render inspection, run `godot --path game --script ../tools/station/inspect.gd` on a graphical display. It writes room and detail views into `build/station/`. Add `-- --bare --only north rear files entry` to isolate the room and compare the same camera positions without weather or desk equipment. Run `godot --headless --path game --script ../tools/station/geometry.gd` for mesh counts, chamfer topology and paint coverage.
 - Avoid baking time, subtitles, chapter-specific directions or route choices into decorative geometry. Keep clues legible on low-end graphics settings and preserve overhead emergency illumination on a mains failure.
 
 ## Lighting and contact shading

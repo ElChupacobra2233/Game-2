@@ -1,6 +1,6 @@
 extends SceneTree
 ## Launch from repository with godot --path game --script ../tools/station/inspect.gd
-## Writes stills outside the repository for local art direction checks.
+## Writes stills into the ignored build folder for local art direction checks.
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -32,10 +32,13 @@ func _run() -> void:
 	var station = load("res://world/station.gd").new()
 	stage.add_child(station)
 	print("Station startup ",Time.get_ticks_msec()-start_time,"ms")
-	if ResourceLoader.exists("res://storm/storm.gd"):
+	var room_only := "--bare" in OS.get_cmdline_user_args()
+	if not room_only and ResourceLoader.exists("res://storm/storm.gd"):
 		stage.add_child(load("res://storm/storm.gd").new())
-	if ResourceLoader.exists("res://desk/desk.gd") and not "--room" in OS.get_cmdline_user_args():
+	if not room_only and ResourceLoader.exists("res://desk/desk.gd") and not "--room" in OS.get_cmdline_user_args():
 		stage.add_child(load("res://desk/desk.gd").new())
+	if room_only:
+		station.set_process(false)
 	var views := {
 		"north":[Vector3(0,1.48,1.15),Vector3(.03,1.24,0)],
 		"wide":[Vector3(-.016,1.54,3.89),Vector3(.015,1.31,-1.0)],
@@ -81,6 +84,9 @@ func _run() -> void:
 		camera.look_at(views[key][1])
 		await process_frame
 		await RenderingServer.frame_post_draw
+		if room_only:
+			await process_frame
+			await RenderingServer.frame_post_draw
 		print(key," (",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," draws, ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," prims)")
 		var img := root.get_texture().get_image()
 		img.save_png(path+"/"+key+".png")

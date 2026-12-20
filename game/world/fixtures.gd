@@ -6,6 +6,7 @@ const FINISHES := "res://world/finishes/"
 var _mat := {}
 var _surface := {}
 var _bevels := {}
+var _bevel_indices := PackedInt32Array()
 var _hardware: ShaderMaterial
 var _light_field := true
 
@@ -130,40 +131,69 @@ func _b(parent: Node3D, p: Vector3, size: Vector3, key: String) -> MeshInstance3
 	return _piece(parent,mesh,p,key)
 
 func _rounded(size: Vector3) -> Mesh:
-	# Round the manufactured edges while preserving the original silhouette.
-	# Each distinct component size is built once and shared by its duplicates.
+	# Three vertices per corner. Face normals roll through each bevel.
+	# Paint and metal use spatial projection, so adjoining faces can share
+	# these same vertices, including across a rounded edge.
 	if _bevels.has(size):
 		return _bevels[size]
-	var radius := minf(.0085, size[size.min_axis_index()]*.19)
+	var radius := minf(.0075, size[size.min_axis_index()]*.16)
 	var inset := size*.5 - Vector3.ONE*radius
-	var unit := BoxMesh.new()
-	unit.subdivide_width = 2
-	unit.subdivide_height = 2
-	unit.subdivide_depth = 2
-	var arrays := unit.get_mesh_arrays()
-	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	for i in vertices.size():
-		var vertex: Vector3 = vertices[i]
-		var normal := Vector3.ZERO
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	for corner in 8:
+		var sign_vector := Vector3(1 if corner&1 else -1,1 if corner&2 else -1,1 if corner&4 else -1)
 		for axis in 3:
-			if absf(vertex[axis]) > .4:
-				normal[axis] = signf(vertex[axis])
-		normals[i] = normal.normalized()
-		vertices[i] = vertex.sign()*inset + normals[i]*radius
+			var normal := Vector3.ZERO
+			normal[axis] = sign_vector[axis]
+			vertices.append(sign_vector*inset+normal*radius)
+			normals.append(normal)
+	if _bevel_indices.is_empty():
+		_bevel_faces(vertices)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = _bevel_indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	_bevels[size] = mesh
 	return mesh
 
+func _bevel_faces(vertices: PackedVector3Array) -> void:
+	# Six faces, twelve chamfers, eight tiny triangular corners.
+	for corner in 8:
+		var i := 3*corner
+		_bevel_face(vertices,i,i+1,i+2)
+		for axis in 3:
+			var u := (axis+1)%3
+			var v := (axis+2)%3
+			var width := 1 << u
+			var height := 1 << v
+			if (corner&(width|height)) == 0:
+				var a := i+axis
+				_bevel_face(vertices,a,a+3*width,a+3*(width+height),a+3*height)
+			if (corner&(1 << axis)) == 0:
+				var j := i + 3*(1 << axis)
+				_bevel_face(vertices,i+u,i+v,j+v,j+u)
+
+func _bevel_face(vertices: PackedVector3Array, a: int, b: int, c: int, d := -1) -> void:
+	# Emit clockwise front faces for either half of the centred box.
+	if (vertices[b]-vertices[a]).cross(vertices[c]-vertices[a]).dot(vertices[a])>0.:
+		_bevel_indices.append_array([a,c,b])
+		if d>=0:
+			_bevel_indices.append_array([a,d,c])
+	else:
+		_bevel_indices.append_array([a,b,c])
+		if d>=0:
+			_bevel_indices.append_array([a,c,d])
+
 func _c(parent: Node3D, p: Vector3, radius: float, height: float, key: String, along_z := false, top := -1.0) -> MeshInstance3D:
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = top if top >= 0.0 else radius
 	mesh.bottom_radius = radius
-	mesh.radial_segments = 20 if radius > .017 else 10
-	mesh.rings = 1
+	var width := maxf(radius,top)
+	mesh.radial_segments = 20 if width>.024 else (16 if width>.017 else (10 if width>.007 else 8))
+	mesh.rings = 0
 	mesh.height = height
 	var part := _piece(parent,mesh,p,key)
 	if along_z:
@@ -180,8 +210,10 @@ func _ring(parent: Node3D, p: Vector3, radius: float, gauge: float, key: String)
 
 func _ball(parent: Node3D, p: Vector3, size: Vector3, key: String) -> MeshInstance3D:
 	var mesh := SphereMesh.new()
-	mesh.radial_segments = 18
-	mesh.rings = 9
+	var width := size[size.max_axis_index()]
+	var segments := 18 if width>.1 else (16 if width>.05 else (12 if width>.017 else 8))
+	mesh.radial_segments = segments
+	mesh.rings = segments/2
 	mesh.radius = .5
 	mesh.height = 1
 	var item := _piece(parent,mesh,p,key)
