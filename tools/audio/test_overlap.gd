@@ -4,8 +4,8 @@ extends SceneTree
 
 const Mixer = preload("res://sound/sound.gd")
 const FX := ["dial_0", "dial_6", "dial_key", "radio_knob", "paper", "step", "wet_step", "click",
-	"switch", "hangup", "key", "static", "beep", "drawer", "pickup"]
-const LATE_FX := ["patch_in", "patch_out", "gate", "latch", "slider"]
+	"switch", "hangup", "key", "static", "beep", "drawer", "pickup", "sit", "rise", "graphite", "page_down"]
+const LATE_FX := ["patch_in", "patch_out", "gate", "latch", "slider", "brass_drop", "brass_pair"]
 const VOICES := ["handover_0", "bus_river_1", "self_0", "booth_1", "bus_saved_2", "coda_old_0"]
 
 var failures := 0

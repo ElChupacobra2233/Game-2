@@ -129,6 +129,27 @@ func run() -> void:
 		check(mixer.get_child_count() == n + 1, "No emitter " + effect)
 	for digit in range(10):
 		check(mixer._field("dial_" + str(digit)) != null, "Missing DTMF")
+	for id in ["rise","sit","page_down","teletype","punch","slip","snip",
+			"lamp_relay","lamp_glass","strike_1","strike_2","strike_3","reply_1","reply_2","reply_3"]:
+		mixer.fx(id)
+		var source = mixer.get_child(-1)
+		check(source.playing and source.stream == mixer._field(id), "Wrong station sound "+id)
+	var previous := ""
+	var strokes := {}
+	for i in 27:
+		mixer.fx("graphite")
+		var nib = mixer.get_child(-1)
+		var key: String = nib.stream.resource_path.get_file()
+		check(nib.playing and key in ["graphite_1.ogg","graphite_2.ogg","graphite_3.ogg"], "Missing graphite stroke")
+		check(key!=previous and nib.stream.get_length()/nib.pitch_scale<=.125, "Repeating or overlapping graphite")
+		previous = key
+		strokes[key] = true
+	check(strokes.size()==3,"Not all graphite strokes reached the pad")
+	if "--campaign" in OS.get_cmdline_user_args():
+		for id in ["brass_drop","brass_pair"]:
+			mixer.fx(id)
+			var drawer = mixer.get_child(-1)
+			check(drawer.position == Mixer.DRAWER and drawer.stream == mixer._field(id), "Wrong coat drawer source "+id)
 	mixer.fx("desk_drawer")
 	check(mixer.get_child(-1).position == Mixer.DRAWER, "Desk drawer emitter")
 	mixer.sync({"cabinet":false})
