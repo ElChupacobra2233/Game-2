@@ -14,7 +14,7 @@ The room is 7.4 × 5.7 m with a 2.85 m suspended ceiling. A four-metre corridor 
 
 ## Watch wall
 
-The three north lights extend from −2.105 to 1.185 m along the wall at −1.70 m. Use `station.pane_at_x(x)` to snap to a clear bay. Keep the short shade on the left clear of the ridge signal. The clock centre is `station.CLOCK_CENTER`. Its glass and hands are separate from the printed face. Switching off the task lamp removes the warm reflection below the clock.
+The three north lights extend from −2.105 to 1.185 m along the wall at −1.70 m. Use `station.pane_at_x(x)` to snap to a clear bay. Keep the short shade on the left clear of the ridge signal. The clock centre is `station.CLOCK_CENTER`. The day watch pinned a signal check, gauge sheet, call index and local directory to the return by the clock. Run `python tools/station/watch_papers.py` to rebuild those forms and Kit’s note about room six. Its glass and hands are separate from the printed face. Switching off the task lamp removes the warm reflection below the clock.
 
 Run `godot --headless --path game --script ../tools/station/watch.gd` to check the clock, access paths and lamp circuits with the actual desk. Use `godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 1672x941 -s ../tools/qa/duty.gd -- seat standing wide reverse` for a matched capture. For details use `godot --disable-render-loop --path game -s ../tools/station/inspect.gd -- --force --bare --only face roll watch trail mat trail_dark`.
 

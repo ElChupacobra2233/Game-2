@@ -404,6 +404,7 @@ func _call_notices(root: Node3D) -> void:
 	_wainscot(end,.271)
 	_b(end,Vector3(0,1.58,.013),Vector3(.169,.29,.026),"iron")
 	_b(end,Vector3(0,1.58,.029),Vector3(.151,.27,.008),"arch")
+	_printed(end,Vector3(0,1.632,.034),Vector2(.083,.106),5,0.,0.,"watch",2,3)
 	for j in 7:
 		_b(end,Vector3(0,1.546-j*.013,.033),Vector3(.086,.004,.004),"grille")
 	for s in [-1.,1.]:
@@ -418,21 +419,20 @@ func _call_notices(root: Node3D) -> void:
 		_b(board,Vector3(0,s*.448,.024),Vector3(.515,.025,.047),"oak")
 		for t in [-1.,1.]:
 			_c(board,Vector3(s*.264,t*.446,.048),.004,.004,"brass",true)
+	# Carbon sheets from the day watch. The ring around Ora's number
+	# and the sticky on the index belong to the same hand.
 	for note in [
-			[-.132,.197,.041,.186,9,-3.1,"ticket"],
-			[.104,.19,.041,.21,"storm_card",4.2,"red"],
-			[-.193,-.153,.061,.227,8,3.8,"red"],
-			[.069,-.114,.043,.196,14,-.5,"wine"],
-			[.164,-.292,.067,.13,10,-5.1,"green"]]:
+			[-.128,.218,.041,.205,0,-2.1,"ticket"],
+			[.108,.202,.041,.212,1,3.2,"red"],
+			[-.186,-.156,.064,.246,2,2.7,"red"],
+			[.072,-.124,.043,.207,3,-.5,"wine"],
+			[.139,-.278,.067,.121,4,-5.1,"green"]]:
 		var sheet := _at(board,Vector3(note[0],note[1],note[2]))
 		sheet.rotation.z=deg_to_rad(note[5])
 		var width: float=note[3]
 		var height := width*1.295
 		_shade(sheet,Vector3(.009,-.011,-.004),Vector2(width*1.22,height*1.23),true,true)
-		if note[4] is String:
-			_card(sheet,Vector3.ZERO,Vector2(width,height),note[4])
-		else:
-			_form(sheet,Vector3.ZERO,Vector2(width,height),note[4],0.,.021)
+		_printed(sheet,Vector3.ZERO,Vector2(width,height),note[4],0.,.017,"watch",2,3)
 		var pin := Vector3(-width*.071,height*.445,.004)
 		_c(sheet,pin,.004,.013,"steel",true)
 		_c(sheet,pin+Vector3(0,0,.006),.0086,.007,note[6],true,.005)
