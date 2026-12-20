@@ -463,8 +463,14 @@ func _instruments() -> void:
     var evacuation: Dictionary = state.orders.get("grange",{})
     var moved: bool = evacuation.get("id","") in ["yard","crew"] and evacuation.eta <= time
     flags.grange_waiting = not moved and not state.results.has("grange")
-    flags.train = "spur" in state.active and not _solved("spur")
-    flags.spur_clear = state.results.get("spur") == "saved" or ("spur" in state.active and _solved("spur"))
+    # The recording can change minutes before the crew reaches the points.
+    var response: Dictionary = state.orders.get("spur",{})
+    var points: bool = response.get("id","") in ["drag","patrol"] and response.eta <= time
+    var live: bool = "spur" in state.active
+    flags.spur_clear = state.results.get("spur") == "saved" or (live and (state.patch[1] == 1 or points))
+    flags.train = live and not flags.spur_clear
+    var crest: bool = "release" in state.active or "slope" in state.active
+    flags.spur_wet = _flag("mill_wet") or (crest and state.panel.gate == 2)
     flags.beacon_lower = state.power and not state.rolled_over
     flags.beacon_upper = _flag("tower_live")
     if "tower" in state.active:
@@ -479,11 +485,12 @@ func _instruments() -> void:
 func camera_caption(feed: int) -> String:
     match feed:
         1:
+            var wet := " • Road flooded" if _flag("spur_wet") else ""
             if _flag("train"):
-                return "Freight approaching. A truck is on the crossing."
+                return "Freight approaching. A truck is on the crossing." + wet
             if _flag("spur_clear"):
-                return "Green signal. The cars have stopped before the crossing."
-            return "Cars across the low road." if time >= 3410 else "The packing spur is still."
+                return "Green signal. Cars stopped before the crossing." + wet
+            return ("Cars across the low road." if time >= 3410 else "The packing spur is still.") + wet
         2:
             return "Head %.2f m • %s • %s" % [state.panel.head, GATES[state.panel.gate],
                 "spill" if state.panel.head >= 11.2 else ("caution" if state.panel.fault else "below warning")]
@@ -535,7 +542,7 @@ func _town() -> Dictionary:
         routes.Ridge = "blocked"
     var track_blocked: bool = _flag("train") or state.results.get("spur") == "lost"
     routes["Spur"] = "closed" if track_blocked else "open"
-    if _flag("mill_wet") or (crest and state.panel.gate == 2):
+    if _flag("spur_wet"):
         routes.Spur = "flooded"
     routes["Ford"] = "flooded"
     routes["Fir Bend"] = "flooded" if _flag("camp_wet") or (crest and state.panel.gate == 3) else "open"

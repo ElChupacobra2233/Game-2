@@ -26,6 +26,7 @@ func _initialize() -> void:
     _overlap()
     _late_transfer()
     _shelter_camera()
+    _spur_camera()
     _hardware()
     _river()
     _mail()
@@ -184,6 +185,32 @@ func _shelter_camera() -> void:
     s.restore(snapshots.grange)
     F.until(s,s._deadline("grange"))
     verify(not s.state.flags.grange_waiting and "Smoke" in s.camera_caption(3) and "Empty chair" in s.camera_caption(3),"empty chair replaces the waiting figures after fire")
+
+func _spur_camera() -> void:
+    for route in ["drag","patrol"]:
+        s.restore(snapshots.spur)
+        F.receive(s)
+        s.tick(0.375)
+        F.command(s,"spur",route)
+        verify(s._solved("spur") and s.state.flags.train,"red forecast precedes physical change")
+        F.until(s,s.state.orders.spur.eta-0.001)
+        verify(not s.state.flags.spur_clear and "truck" in s.camera_caption(1),"truck waits for ETA")
+        F.until(s,s.state.orders.spur.eta)
+        verify(s.state.flags.spur_clear and "Green" in s.camera_caption(1),"crew clears at physical ETA")
+        _same("points at "+route+" ETA")
+    s.restore(snapshots.spur)
+    F.receive(s)
+    s.act("patch:2:1")
+    verify(s.state.flags.spur_clear,"direct patch clears the signal")
+    s.act("unplug:2")
+    verify(s.state.flags.train,"signal returns after disconnect")
+    F.until(s,3300)
+    for n in [2,1,2,0,3,2]:
+        s.act("telemetry:"+str(n))
+        verify(s.state.flags.spur_wet==(n==2),"Mill transfer affects SPUR waterline")
+        verify(("Road flooded" in s.camera_caption(1))==(s.town.roads.Spur=="flooded"),"camera agrees with unit status")
+    F.until(s,3840)
+    verify(s.state.flags.spur_wet and "Cars across" in s.camera_caption(1),"failed first release swamps freight wreck")
 
 func _hardware() -> void:
     s.restore(init_save)
