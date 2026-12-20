@@ -26,7 +26,6 @@
 - In the extended route, the incident source and stamp can appear before the explanation. Maris’s second distress call is labeled M. SNOW. The call itself establishes what she hears. [Dropped-call tests](../../game/tests/campaign_deadlines.gd) verify the fallback for each ordinary case, how to recover it on tape and that a dispatcher who already knows the route can still act immediately.
 - In blind play, watch for the first unprompted glance behind the chair, recognition of Cal’s latch, and whether someone who ignores the window still notices a change in the desk light. Separately check whether they can state which feed to isolate and when the 03:25:45 siren lead can be moved. Do not explain any anomaly in advance.
 
-
 ## Measuring an uneventful desk
 
 Use `godot --headless --path game -s ../tools/qa/optional_clock.gd -- --encounters` for the fast rehearsal. For a continuous run with the audio device clock, use `godot --headless --max-fps 20 --path game -s ../tools/qa/optional_clock.gd -- --encounters --realtime`. Both routes avoid the terminal wait action. Search the log for **QUIET AUDIT**.
@@ -36,6 +35,8 @@ Use `godot --headless --path game -s ../tools/qa/optional_clock.gd -- --encounte
 - **ORDINARY** excludes voices, rings, receivers, interacting with equipment or a menu, revised tapes, director sounds, active returns, the window encounter, either lit test pair, the occupied monitor, the lot figure, door contact, visitor, punch and changes to the claim, tracks, coat and photograph. Rain and ordinary building sounds continue. A prop that has changed stays changed.
 - **UNSCORED** additionally excludes the music and accent players and live mixer speech or carrier tails. This count requires real time. In rehearsal the accelerated captions can finish before the audio device reaches the last sample.
 - Gaps between lines count silent work at the desk. A gap can contain a revision, an equipment test or a silent sighting. Compare those gaps with the narrower counts above. One automated route can establish timing. It cannot establish what a listener notices or how long a pause feels.
+
+The first accelerated run of this sampler completed 398 checks and 362 cues across 12,780 play seconds with no sampling gap. The 50 pauses between lines became 42 ordinary stretches over 90 seconds. Four lasted over three minutes. The longest ran from 01:41:06 to 01:45:44, about 279 seconds. Lyle had just realized they could have backed a bus out of Fir Bend. In blind sessions, watch whether players use this space to take another look at the register, stand by at the CRT or lose track of their next step. The accelerated route cannot measure unscored stretches.
 
 ## After the verdict
 
