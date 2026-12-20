@@ -569,10 +569,18 @@ func _objective() -> String:
             if state.pin != "Cider":
                 return "Pin the threatened bridge on the wall map."
             return "Give Vega the crossing on 155.7 by 00:10."
+        # The chart can be opened on the live line, before Cal gets a word
+        # out. It doesn't stand in for his account. Older saves recorded
+        # only the bell and the later landmarks.
+        if not (_seen("heard:bus_river_1") or _seen("heard:bus_river_4") or _seen("heard:bus_river_5")):
+            if not _seen("map_after"):
+                return "Replay Bus 7 at the CRT or check the wall map • 00:12."
+            if not _seen("directory_after"):
+                return "Replay Bus 7 at the CRT or use the desk directory. Call by 00:12."
+            if time > BUS + LEAD - PATROL_TIME:
+                return "Call the driver directly by 00:12. Replay Bus 7 at the CRT if needed."
+            return "Replay Bus 7 at the CRT • Sheriff 155.7 by 00:10 • Driver by 00:12."
         if not _seen("map_after"):
-            # Older saves recorded the bell and later landmarks only.
-            if not (_seen("heard:bus_river_1") or _seen("heard:bus_river_4") or _seen("heard:bus_river_5")):
-                return "Replay Bus 7 at the CRT or check the wall map."
             return "Match the sounds to a bridge on the wall map."
         if not _seen("directory_after"):
             return "Find Bus 7 in the desk directory."

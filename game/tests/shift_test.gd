@@ -21,6 +21,7 @@ func _initialize() -> void:
     _subseconds()
     _contacts()
     _listening()
+    _interrupted_map()
     _readback()
     _passenger()
     _standby()
@@ -256,6 +257,35 @@ func _listening() -> void:
     _run(s,["advance","red","hangup","fire_run","advance","advance","advance","red","hangup",
         "photo","approach:orchard","relay_police","advance"])
     _check(s.time>2010 and not cues.has("wet_step"),"standby passes quietly")
+
+func _interrupted_map() -> void:
+    var s = _watch()
+    _until(s,Shift.BUS)
+    _run(s,["red","map","hangup"])
+    _check("Replay Bus 7" in s.objective and "directory" in s.objective and "bridge" not in s.objective,
+        "live chart does not replace Cal's warning")
+    _round_trip(s,"chart during the first bell")
+    s.act("directory")
+    _check("Replay Bus 7" in s.objective and "00:10" in s.objective and "00:12" in s.objective,
+        "replay and both deadlines after checking the directory")
+    var interrupted := Shift.new()
+    interrupted.restore(s.dump())
+    _run(s,["replay:bus","heard:bus_river_1"])
+    _check("Replay Bus 7" not in s.objective,"hearing the first words clears the reminder")
+    _until(interrupted,Shift.MEDIC)
+    _run(interrupted,["red","hangup"])
+    _until(interrupted,Shift.BUS+Shift.LEAD-Shift.PATROL_TIME)
+    _check("00:10" in interrupted.objective,"the last patrol second remains valid")
+    var later: Dictionary = interrupted.dump()
+    _run(interrupted,["pin:Cider","intercept"])
+    _check(interrupted.state.records.bus=="bus_saved","patrol works without a replay")
+    interrupted.restore(later)
+    interrupted.tick(.01)
+    _check("00:10" not in interrupted.objective and "00:12" in interrupted.objective and "Replay Bus 7" in interrupted.objective,
+        "late patrol drops out of the replay prompt")
+    _run(interrupted,["dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"])
+    _until(interrupted,Shift.BUS+Shift.LEAD)
+    _check(interrupted.state.bus_result=="saved","a direct warning still works after patrol cutoff")
 
 func _readback() -> void:
     var s = _watch()

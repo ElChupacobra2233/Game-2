@@ -49,10 +49,11 @@ The notebook routes type a two-line personal note during handover, enlarge older
 
 ## First shift with default controls
 
-`ora.gd` is a shorter handover route. It hangs up before Ora corrects the room count, checks the callback reminder in play and on the notebook, then tries the filing form. It loads the earlier save, interrupts Ora during the correction and calls back to hear it through. No extra call is required to use the form.
+`ora.gd` follows two interrupted calls. It hangs up before Ora corrects the room count, checks the callback reminder in play and on the notebook, then tries the filing form. It loads the earlier save, interrupts Ora during the correction and calls back to hear it through. No extra call is required to use the form. When Bus 7 rings, it opens the atlas before Cal speaks, hangs up, checks the replay and dispatch deadlines, then immediately diverts the bus without replaying the tape.
 
 ```sh
 godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/ora.gd -- --size=1280x720
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/ora.gd -- --pad --size=1280x800
 godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --verbose
 godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --verbose --pad --size=1280x800
 godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --seated

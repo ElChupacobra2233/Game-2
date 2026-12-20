@@ -12,6 +12,30 @@ func reminder() -> void:
 	check(game.modal=="notes" and game.documents.journal_task.text==label.text,"Same callback in the notebook")
 	await dismiss()
 
+func interrupted_bus() -> void:
+	if not await interact("red"):return
+	if not await aim_field("Cider"):return
+	await use()
+	await frames(4)
+	if not check(game.modal=="atlas" and game.items.receiver=="red","Open the chart before Cal speaks"):return
+	await dismiss()
+	await dismiss()
+	await frames(8)
+	var label:Label=game.hud.objective
+	if not check(not game.shift.state.seen.has("heard:bus_river_1"),"Drop the line before the driver identifies the hazard"):return
+	check(label.visible and "Replay Bus 7" in label.text and "directory" in label.text and "00:12" in label.text,"Find a number or replay the interrupted tape")
+	check("bridge" not in label.text and "Cider" not in label.text,"Consulting the map cannot reveal the hazard")
+	if not await interact("directory"):return
+	await dismiss()
+	await frames(8)
+	check(label.visible and "Replay Bus 7" in label.text and "155.7" in label.text and "00:10" in label.text and "00:12" in label.text,"Preserve both deadlines alongside the replay")
+	if not await dial("2174"):return
+	for step in ["bus_hazard","crossing:Cider","bus_warn"]:
+		if not await select_action("act|"+step):return
+	await dismiss()
+	check(game.shift.state.records.bus=="bus_saved" and "bus_river" in game.shift.state.originals.bus,"Immediate rescue with an earlier copy")
+	check(not game.shift.state.seen.has("heard:bus_river_1") and "Replay Bus 7" not in game.shift.objective,"Rescue does not require playback")
+
 func exercise_scene() -> void:
 	if not await select_action("new"): return
 	await frames(410)
@@ -62,4 +86,5 @@ func exercise_scene() -> void:
 	if not await select_action("act|file"): return
 	check(game.shift.state.warmup,"File the verified three rooms")
 	if not await select_action("act|advance"):return
-	check(game.shift.ringing=="red" and "6211" not in game.shift.objective,"Bus supersedes motel training")
+	if not check(game.shift.ringing=="red" and "6211" not in game.shift.objective,"Bus supersedes motel training"):return
+	await interrupted_bus()
