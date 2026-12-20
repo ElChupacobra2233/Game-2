@@ -718,6 +718,7 @@ func _check_monitor(weather: Node3D, cam: Camera3D) -> void:
 	monitor.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	weather._frame(cam)
 	_check(not weather._scenery.visible,"Paused monitor retained hidden scenery")
+	_check_corridor(weather,cam,monitor)
 	var truck: MeshInstance3D = weather._service_truck
 	var hull := truck.global_transform*truck.get_aabb()
 	var pane = weather._panes[0]
@@ -747,6 +748,39 @@ func _check_monitor(weather: Node3D, cam: Camera3D) -> void:
 	weather._frame(cam)
 	_check(weather._service_truck.visible,"Removed monitor left the service truck clipped")
 	weather.sync({})
+
+func _check_corridor(weather: Node3D, cam: Camera3D, monitor: SubViewport) -> void:
+	var angle := cam.fov
+	cam.fov = 63.
+	for p in [Vector3(.15,1.51,4.64),Vector3(-.31,1.535,6.08),Vector3(.146,1.509,7.345)]:
+		cam.position = p
+		cam.look_at(Vector3(.0,1.54,7.94))
+		weather._frame(cam)
+		_check(not weather._scenery.visible,"Rear door retained the exterior")
+		_check(weather._lightning.is_visible_in_tree(),"Hall turn hid lightning")
+		monitor.render_target_update_mode = SubViewport.UPDATE_ONCE
+		weather._frame(cam)
+		_check(weather._scenery.visible,"Rear door blocked a fresh monitor capture")
+		monitor.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		# A sliver of the opening is enough to restore both window views.
+		for point in [Vector3(-.89,.01,4.),Vector3(.89,2.31,4.),Vector3(.0,1.42,4.)]:
+			cam.look_at(point)
+			weather._frame(cam)
+			_check(weather._scenery.visible,"Turning into dispatch clipped a window")
+	cam.position = Vector3(.37,1.51,6.21)
+	cam.look_at(Vector3(4.4,1.42,6.1))
+	weather._frame(cam)
+	_check(not weather._scenery.visible,"Side wall retained the exterior")
+	cam.position = Vector3(.0,1.51,4.04)
+	cam.look_at(Vector3(.0,1.51,7.94))
+	weather._frame(cam)
+	_check(weather._scenery.visible,"Doorway lost its safety margin")
+	for p in [Vector3(.0,1.54,8.19),Vector3(.81,2.46,8.44),Vector3(.0,1.54,7.67)]:
+		cam.position = p
+		cam.look_at(Vector3(.0,1.41,14.))
+		weather._frame(cam)
+		_check(weather._scenery.visible,"An inspection lens lost the service yard")
+	cam.fov = angle
 
 func _check_reset(weather: Node3D, cam: Camera3D) -> void:
 	cam.position = Vector3(.0,1.015,1.085)

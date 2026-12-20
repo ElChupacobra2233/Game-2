@@ -972,9 +972,19 @@ func _finish_return() -> void:
 	if is_instance_valid(_return_view) and _return_view.render_target_update_mode==SubViewport.UPDATE_ONCE:
 		_return_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
+func _hall_blocks_view(cam: Camera3D, p: Vector3) -> bool:
+	if p.z<=4. or p.z>=7.60 or absf(p.x)>=.80 or p.y<=.80 or p.y>=2.31:
+		return false
+	# The rear wire glass is opaque. Both real window banks are through
+	# the 1.78 × 2.31 m doorway at z=4. Keep a 15 cm border on every
+	# side. A single plane must exclude the entire opening.
+	for plane in cam.get_frustum():
+		if plane.distance_to(Vector3(.0,1.155,4.))>plane.normal.abs().dot(Vector3(1.04,1.31,.15)):
+			return true
+	return false
+
 func _frame(cam: Camera3D) -> void:
-	# Restrict this visibility test to the dispatch room. The hall and the
-	# cameras beyond either wall can see the scene from outside the panes.
+	# Exterior and peephole cameras must see past the station.
 	# Lights stay on the parent so a flash still reaches the wall behind you.
 	if not cam:
 		_service_truck.visible = true
@@ -982,14 +992,15 @@ func _frame(cam: Camera3D) -> void:
 		return
 	var p := cam.global_position
 	var inside := p.x > -3.61 and p.x < 3.66 and p.z > -1.61 and p.z < 4. and p.y > .0 and p.y < 2.85
-	var show := _return_due() or not inside
+	var blocked := not inside and is_instance_valid(_return_view) and _hall_blocks_view(cam,p)
+	var show := _return_due() or not (inside or blocked)
 	# Standalone exterior tools have no interior walls. When the
 	# in-room monitor captures, its lens may see around the jamb.
 	var service := show or not is_instance_valid(_return_view) or not _jamb.is_point_over(p)
 	if _service_truck.visible!=service:
 		_service_truck.visible = service
 	for pane in _panes:
-		pane.in_frame = (inside or (_update_glass and _reflections)) and pane._seen(cam)
+		pane.in_frame = not blocked and (inside or (_update_glass and _reflections)) and pane._seen(cam)
 		show = show or pane.in_frame
 	if _scenery.visible != show:
 		_scenery.visible = show

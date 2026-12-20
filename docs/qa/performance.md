@@ -71,6 +71,12 @@ The live north-window profile uses the right pane at 00:19:21, with the standard
 
 The first and last runs submitted the same geometry but differed by more than 2× in median elapsed time under concurrent software rendering. The consistent result is 340 fewer server draws in each held frame. Retest wall time on a GPU before using it for a performance target.
 
+## Hallway
+
+The wired exterior door has an opaque weather shader. From the corridor the only sightline to the outdoor meshes is through the opening back to dispatch. The renderer can omit those meshes if a single frustum plane excludes the whole opening with a 15 cm border. Lightning and wet glass remain active. Peephole and outdoor cameras are outside this check. A live monitor capture restores the complete exterior.
+
+At 512 × 288 with 2× MSAA and detailed glass, ten same-instant comparisons were pixel-identical. Seven views inside the hall omitted 44,452 to 84,602 visible primitives, including flashlight, lightning and visitor states. The view toward the rear door from z = 4.64 m fell from 160,878 to 93,702. A turn into dispatch, a glimpse past the jamb and the peephole retained all visible geometry. Visible primitives isolate these changes from shadow redraws on motion and monitor captures.
+
 ## Local video loss
 
 When the mains fail, the full local CCTV screen shows opaque noise, the live clock, labels and controls. `game/ui/surveillance.gd` now suspends the hidden root 3D draw only while that film fills the viewport. The world and the 2D display still advance. Dismissing the screen, losing full coverage, pausing, restoring power or selecting a battery-backed county channel releases the draw restriction.
