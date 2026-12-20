@@ -1,5 +1,6 @@
 """Validate unmodified exports on a dedicated Xvfb display with isolated profiles.
 Reads the rendered output. Wait for visible changes instead of assuming a frame rate.
+Use --handset to call the motel after restoring the desk, with --extended for the longer shift.
 Requires Python Xlib and Pillow. Never use this on the user's interactive desktop.
 """
 from pathlib import Path
@@ -167,6 +168,40 @@ key('e')
 capture('terminal',terminal)
 key('Escape')
 capture('back',aimed_at_terminal)
+
+def aimed_at_beige(im):
+    # The CRT is now to the right. The beige set crosses the centre line.
+    hint = (548,406,732,429)
+    phosphor = lambda r,g,b: r>62 and g>24 and b<r*.46 and r>g*1.09
+    return (area(im,hint,lit)>.026 and area(im,hint,dark)>.3 and
+            area(im,(752,221,905,293),phosphor)>.16 and area(im,(589,335,708,388),ledger)>.095)
+
+def phone_register(im):
+    lcd = lambda r,g,b: r>65 and g>72 and g>r and b<g*.77
+    return area(im,(641,189,897,231),lcd)>.58
+
+def call_from_desk():
+    fake_input(d,X.MotionNotify,detail=1,x=-round(156*w/1280),y=round(95*h/720))
+    d.sync()
+    capture("aim-phone",aimed_at_beige)
+    key('e')
+    capture("beige",phone_register)
+    # Wait for each individual digit, including the two consecutive ones.
+    # The lower edge of each cell contains the blinking cursor.
+    for index, (digit, x) in enumerate(zip("6211",(675,737,798,858))):
+        key(digit)
+        capture(f'digit-{index+1}', lambda im: phone_register(im) and
+                area(im,(x-18,186,x+18,216),lambda r,g,b:g<83 and r<82)>.054)
+    green = lambda r,g,b:g>78 and g>r*1.42 and g>b*1.22
+    capture('number',lambda im: phone_register(im) and area(im,(840,474,916,550),green)>.11)
+    key('Return')
+    capture('motel',lambda im: not phone_register(im) and area(im,(781,188,1197,227),red)>.42)
+    key('Escape')
+    capture('returned',aimed_at_beige)
+
+if '--handset' in sys.argv:
+    call_from_desk()
+
 key('f')
 key('Escape')
 capture('paused',pause)
