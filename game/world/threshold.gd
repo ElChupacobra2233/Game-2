@@ -16,6 +16,7 @@ var shell: ShaderMaterial
 var spill: OmniLight3D
 var bounce: OmniLight3D
 var sill: OmniLight3D
+var crossbar: Node3D
 var contact := Vector4.ZERO
 var storm := Vector4.ZERO
 var _synced:=false
@@ -159,23 +160,31 @@ func _frame(s,front:Node3D) -> void:
 			s._c(front,Vector3(.504,y+.036*j,.083),.017,.043,"steel")
 			s._c(front,Vector3(.462,y+.032*j,.071),.005,.007,"grille",true)
 
+func set_bolt(lever: Node3D,angle: float) -> void:
+	lever.rotation.z=angle
+	# The cam retracts the bolt through the guide. Leave a short dead
+	# travel at each end so a partially turned lever still bars entry.
+	crossbar.position.x=.081*smoothstep(.071,.941,clampf(-angle*2./PI,.0,1.))
+
 func _latch(s,front:Node3D) -> void:
 	# A rectangular brass keeper extends across the inner stile. The
 	# operating cylinder retains its pivot for both door outcomes.
 	s._shade(front,Vector3(-.369,1.16,.045),Vector2(.435,.337),true,true)
 	s._b(front,Vector3(-.35,1.177,.069),Vector3(.287,.094,.036),"grille")
 	s._b(front,Vector3(-.35,1.177,.086),Vector3(.278,.079,.012),"oxidized")
-	s._b(front,Vector3(-.514,1.177,.108),Vector3(.091,.094,.062),"iron")
-	for x in [-.513,-.473,-.275,-.229]:
+	s._b(front,Vector3(-.544,1.177,.089),Vector3(.075,.094,.024),"iron")
+	for x in [-.536,-.468,-.275,-.229]:
 		s._b(front,Vector3(x,1.177,.115),Vector3(.038,.077,.046),"oxidized")
 		s._b(front,Vector3(x,1.168,.139),Vector3(.026,.037,.018),"oxidized")
 		for j in [-1.,1.]:
 			var head:=Vector3(x,1.177+j*.028,.14)
 			s._c(front,head,.006,.005,"steel",true)
 			s._b(front,head+Vector3.BACK*.0028,Vector3(.009,.0013,.0007),"rubber").rotation.z=17.28*x+j*.83
-	s._c(front,Vector3(-.381,1.168,.131),.015,.364,"oxidized").rotation.z=PI*.5
+	crossbar=s._at(front,Vector3.ZERO,0,true)
+	s._c(crossbar,Vector3(-.381,1.168,.116),.014,.364,"oxidized").rotation.z=PI*.5
 	for x in [-.198,-.209]:
-		s._c(front,Vector3(x,1.168,.131),.016,.003,"steel").rotation.z=PI*.5
+		s._c(crossbar,Vector3(x,1.168,.116),.016,.003,"oxidized").rotation.z=PI*.5
+	s._batch_unit(crossbar)
 	s._c(front,Vector3(-.386,1.206,.09),.045,.052,"oxidized",true).mesh.radial_segments=44
 	s._ring(front,Vector3(-.386,1.206,.119),.037,.005,"chrome").rotation.x=PI/2.
 	s._c(front,Vector3(-.386,1.206,.121),.028,.021,"grille",true)

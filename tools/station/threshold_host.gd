@@ -72,9 +72,19 @@ func _shift(extended:bool) -> void:
 			_check(_read()==Vector4.ZERO,"A resolved choice left the pressure held.")
 			if extended:
 				_check(game.shift.state.door_reply==reply,"A physical answer was not recorded.")
+				game.station._process(.44)
+				var angle:float=-.5*PI if reply=="open" else .0
+				_check(is_equal_approx(game.station._bolt.rotation.z,angle),"Reply did not operate the bolt.")
+				_check(game._save("response"),"Could not save a door choice.")
+				game._load_slot("pressure",true)
+				_read()
+				_check(is_zero_approx(game.station._bolt.rotation.z),"Save before the knock was left unbolted.")
+				game._load_slot("response",true)
+				_read()
+				_check(is_equal_approx(game.station._bolt.rotation.z,angle),"Door choice changed on restore.")
 			else:
 				_check(game.shift.ending!="","Door choice did not conclude the shorter shift.")
-	for slot in ["pressure","trace","checkpoint","manual","auto"]:
+	for slot in ["pressure","trace","response","checkpoint","manual","auto"]:
 		game.record.erase(game._slot(slot,extended))
 
 func _run()->void:

@@ -69,6 +69,7 @@ func _capture()->void:
 		"slicker":[Vector3(.414,1.507,4.781),Vector3(-.752,1.429,5.995),59.,2.81],
 		"cage":[Vector3(-.282,1.507,5.649),Vector3(.658,1.59,6.628),55.,2.81],
 		"bolt":[Vector3(-.073,1.507,7.307),Vector3(.34,1.15,7.925),42.,2.81],
+		"unbolt":[Vector3(-.073,1.507,7.307),Vector3(.34,1.15,7.925),42.,-1.],
 		"trail":[Vector3(.0,1.51,4.628),Vector3(.0,.063,6.945),57.,2.81],
 		"dark":[EYE,AIM,FOV,2.81],
 		"bright":[EYE,AIM,FOV,2.81],
@@ -90,6 +91,7 @@ func _capture()->void:
 			"visitor_has_turned":true,"director_memory":{},"campaign":name in ["extended","service"],
 			"operator_position":camera.position,"listener_position":camera.position,
 			"reduced_flashes":false,"flicker":false})
+		if name=="unbolt": room.sync({"bolt_turn":-.5*PI,"rain":.91,"horror":5,"water_time":32.691})
 		room._process(.012)
 		await process_frame
 		if DisplayServer.get_name()=="headless": continue

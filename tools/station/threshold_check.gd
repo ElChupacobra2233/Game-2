@@ -68,6 +68,29 @@ func _weather() -> void:
 	_check(threshold.contact==Vector4.ZERO,"A legacy save fabricated a visitor.")
 	_check(room._bolt.global_position.is_equal_approx(Vector3(.386,1.206,7.867)),"Bolt axis moved.")
 
+func _lock()->void:
+	var shift:={"context":{"door_reply":""},"director_memory":{}}
+	room.sync(shift)
+	_check(is_zero_approx(room._bolt.rotation.z),"A new shift began unbolted.")
+	shift.context.door_reply="open"
+	room.sync(shift)
+	room._process(.174)
+	var slide:Node3D=room.threshold.crossbar
+	_check(room._bolt.rotation.z<-.25 and room._bolt.rotation.z>-.5*PI,"Live bolt teleported open.")
+	_check(slide.position.x>.01 and slide.position.x<.075,"Crossbar did not follow the cam.")
+	room._process(.33)
+	_check(is_equal_approx(room._bolt.rotation.z,-.5*PI) and slide.position.x-.563>-.505,"Bolt did not clear the keeper.")
+	for reply in ["readback","silent","open"]:
+		var opened:bool=reply=="open"
+		room.sync({"context":{"door_reply":reply},"director_memory":{}})
+		_check(is_equal_approx(room._bolt.rotation.z,-.5*PI if opened else 0.),"Restored reply and lever disagree.")
+		_check(is_equal_approx(slide.position.x,.081 if opened else .0),"Reload restored the lever but not the crossbar.")
+	for t in [0.,.25,.53,1.,1.]:
+		var angle:float=-.5*PI*t
+		room.sync({"bolt_turn":angle})
+		room._process(.018)
+		_check(is_equal_approx(room._bolt.rotation.z,angle),"Ending shot lost the sampled angle.")
+
 func _walk(campaign:bool) -> void:
 	room.sync({"campaign":campaign,"threshold_age":3.4,"horror":5,"context":{"coat":{"stage":"blank"}}})
 	await physics_frame
@@ -109,6 +132,7 @@ func _run()->void:
 	await physics_frame
 	await physics_frame
 	_weather()
+	_lock()
 	for campaign in [false,true]:
 		if campaign and not ResourceLoader.exists("res://campaign/campaign.gd"): continue
 		_phases(campaign)
