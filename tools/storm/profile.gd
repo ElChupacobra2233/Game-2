@@ -30,7 +30,9 @@ var stem: String
 var aa := true
 var unculled := false
 var uncached := false
+var allrear := false
 var hidden_caster_frames := 0
+var trimmed_frames := 0
 var failures := 0
 
 func _initialize() -> void:
@@ -44,7 +46,7 @@ func _check(ok: bool, message: String) -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size()<4 or not args[1] in CASES or not args[2] in MODES or int(args[3])<3:
-		push_error("Choose /output [%s] [%s] samples [noaa] [motion] [noshadows] [unculled|uncached]" % ["|".join(CASES),"|".join(MODES)])
+		push_error("Choose /output [%s] [%s] samples [noaa] [motion] [noshadows] [unculled|uncached] [allrear]" % ["|".join(CASES),"|".join(MODES)])
 		quit(2)
 		return
 	if DisplayServer.get_name()=="headless" or DirAccess.make_dir_recursive_absolute(args[0])!=OK:
@@ -57,6 +59,7 @@ func _run() -> void:
 	aa = mode!="low" and not "noaa" in args
 	unculled = "unculled" in args
 	uncached = "uncached" in args and not unculled
+	allrear = "allrear" in args and not unculled
 	motion = "motion" in args
 	if motion and (sample!="track" or count<6):
 		push_error("Motion captures require the track camera and at least six frames")
@@ -70,6 +73,7 @@ func _run() -> void:
 	if "noshadows" in args: stem += "_noshadows"
 	if unculled: stem += "_unculled"
 	if uncached: stem += "_uncached"
+	if allrear: stem += "_allrear"
 	if motion:
 		stem += "_motion"
 	game = preload("res://main.tscn").instantiate()
@@ -83,7 +87,7 @@ func _run() -> void:
 		return
 	game.begin({},county)
 	var guard = game.video.get_node_or_null("CartShadows")
-	if unculled or uncached:
+	if unculled or uncached or allrear:
 		if not guard:
 			push_error("The shadow control requires the cart visibility guard")
 			await _finish(2)
@@ -91,9 +95,9 @@ func _run() -> void:
 		if unculled:
 			guard.free()
 		else:
-			# Keep the trolley bound and remove only the moving caster test.
-			guard._cache(false)
-			guard._movers.clear()
+			guard._restore()
+			if uncached: guard._movers.clear()
+			if allrear: guard._rear.clear()
 	game.set_process(false)
 	game.player.set_physics_process(false)
 	game.storm.set_process(false)
@@ -136,6 +140,8 @@ func _run() -> void:
 		var ms := (Time.get_ticks_usec()-before)*.001
 		if is_instance_valid(guard) and guard._cached:
 			hidden_caster_frames += 1
+		if is_instance_valid(guard) and guard._trimmed:
+			trimmed_frames += 1
 		var captures := _updates()-captured
 		captured += captures
 		var tube_updates: int = game.video.captures-tube_before
@@ -290,6 +296,8 @@ func _summary(rows: Array) -> void:
 	stats.server_primitives = sums[6]/count
 	stats.shadow_primitives = sums[7]/count
 	stats.hidden_caster_frames = hidden_caster_frames
+	stats.allrear = allrear
+	stats.trimmed_frames = trimmed_frames
 	stats.extra_monitor_draws = sums[8]/count
 	stats.monitor_updates = int(sums[9])
 	stats.texture_mib = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)/1048576.

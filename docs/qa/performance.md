@@ -45,6 +45,21 @@ Every sampled frame submitted 38,864 fewer shadow primitives (5.3%) and 14 fewer
 
 In 12 advancing frames at the physical monitor the tube updated twice, adding 715 draws on each capture. Root shadow primitives remained at 629,618 per frame. The median elapsed time was 1,286 ms and p95 was 3,145 ms. Those samples include animations and cannot be compared directly with the cached monitor in the frozen survey.
 
+## Looking toward the desk
+
+When the clock and fan already require a shadow update, nine dense room meshes can be checked separately. A mesh can sit out only if the nearest corner of its world bounds is at least 22 cm behind both the camera's near plane and all active spotlights. Its shadow then travels farther behind the camera. A fresh monitor or window return restores all casters. Shadow casting also returns to normal during a held view when the moving parts can sit out together. The visitor's turning seat and every special camera layer stay independent.
+
+With 68edab6 the 2,836-pose sweep found 1,120 views where at least one of these rear casters could be omitted. All 24 graphical pairs above matched again at 640 × 360, including both restored views. A separate run isolated this change using the `allrear` control in fresh processes. It used full 384 × 216 scale, standard glass, grain and shadows with no MSAA, four warmups and eight advancing frames per case. The seated control ran first. The standing control ran last. Each pair produced identical final PNGs.
+
+| Pose and shadows | Mean visible primitives | Mean shadow primitives | Mean server draws | Mean server primitives | p50, ms | p95, ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Seated, all rear | 347,068 | 594,038 | 731 | 941,108 | 494 | 1,427 |
+| Seated, bounded | 347,068 | 472,192 | 723 | 819,262 | 570 | 873 |
+| Standing, all rear | 285,481 | 477,324 | 730.1 | 762,807 | 663 | 1,386 |
+| Standing, bounded | 285,481 | 408,982 | 726.1 | 694,465 | 351 | 454 |
+
+Every matched seated frame submitted 121,846 fewer shadow primitives (20.5%) and eight fewer draws. Standing saved 68,342 (14.3%) and four draws per frame as the chair rolled. All four runs reported 547.7 MiB of textures. The same llvmpipe host was running a movie capture and other checks. The seated median increased even as its worst frame fell. Treat the geometry counts as evidence of reduced submission work and repeat the timing study on hardware.
+
 ## Shadow updates during a held view
 
 Godot 4.7.2 [marks the light's shadow dirty when a paired caster moves](https://github.com/godotengine/godot/blob/4.7.2-stable/servers/rendering/renderer_scene_cull.cpp#L1707-L1716). In a 384 × 216 diagnostic, rotating only the radio meter needle, only a clock hand or only the fan blades triggered the same 653,094 shadow primitives. A still frame used zero. Excluding the blades with one spotlight's layer mask still left a redraw.
@@ -136,8 +151,11 @@ done
 profile_scene seat standard 180 unculled
 profile_scene seat standard 180 noshadows
 profile_scene dark standard 180 unculled
+for pose in seat standing; do
+  profile_scene "$pose" standard 180 allrear
+done
 for pose in hall files north; do
-  profile_scene "$pose" standard 180 uncached
+  profile_scene "$pose" standard 180 uncached allrear
   profile_scene "$pose" standard 180
 done
 profile_scene track off 180
@@ -151,7 +169,8 @@ done
 
 - `watch` looks at the physical tube. `dispatch` uses the enlarged room feed. `pool` and `yard` use the exterior mounts. `loss` checks the unpowered local feed.
 - `hall`, `files` and `north` hold the eye toward the rear door, filing area and flooded lot after the operator's chair comes to rest. A rolling chair can cause its own shadow update during the transition.
-- `unculled` restores all original casters. `uncached` disables only the moving caster test and keeps the cart bound active. To repeat the short diagnostic, change the resolution in the function to `384x216`, then run `profile_scene north standard 8 noaa` and `profile_scene north standard 8 noaa uncached`. Compare the final PNGs and the per-frame server and root counters. The `hidden_caster_frames` count indicates how often the guard excluded the moving parts. Another object can still cause a shadow update in those frames.
+- `unculled` restores all original casters. `uncached` disables the moving caster test. `allrear` keeps every rear room mesh in the shadow pass. Both retain the trolley bound. To repeat the short diagnostic at `384x216`, compare `profile_scene seat standard 8 noaa` and `profile_scene seat standard 8 noaa allrear`. Use `standing` for the second pose or `north` with and without `uncached allrear` for the moving caster test. Compare the final PNGs and the per-frame server and root counters.
+- `hidden_caster_frames` counts frames that excluded the moving parts. Another object can still cause an update in those frames. `trimmed_frames` counts frames that excluded at least one rear room caster.
 - `off` removes live pane returns. `standard` and `high` compare the two return sizes. `low` uses 60% linear resolution with returns, grain, shadows and MSAA disabled. Use `noaa` or `noshadows` independently to isolate a cost.
 - Each run warms four frames. The fixed step controls simulation and weather. The recorded milliseconds include the scripted pose, synchronized draw and GPU-to-CPU readback. PNG compression is outside the timed section. `static_peak_mib` tracks Godot allocations and `texture_mib` reports the renderer texture estimate. Neither is total resident memory.
 - Record the commit, OS, display server, GPU, driver, display resolution, CPU, thermals, and power profile. Check the JSON renderer name. Compare at least three alternating runs per setting and report median, p95, p99, worst frame, and mirror and monitor counts. Inspect outliers around cold effects and capture updates.
