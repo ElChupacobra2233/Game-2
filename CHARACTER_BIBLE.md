@@ -5,7 +5,7 @@
 | Key | Contact | Direction and continuity |
 | --- | --- | --- |
 | You | Night dispatcher, 14 West Bench | Early thirties. The first warning is close enough to feel breath on the receiver. Later she doubts she can prove she worked the night. The pencil, her name and the sound of writing finally happen together. In Night Relief her last line is an ordinary welcome. |
-| Kit | Outgoing dispatcher, tape and weather | Dry, observant. Warms the cup, circles Ora’s number and remembers the coat. A voice at the station and a man still out on the road. He owes the dispatcher coffee. |
+| Kit | Outgoing dispatcher, tape and weather | Dry, observant. Warms the cup, circles Ora’s number and remembers the coat. A voice at the station and a man still out on the road. He owes the dispatcher coffee. His amber slicker came back from Glover’s with a replacement brass snap and reflective tape. His claim stub is 582. |
 | Vega | Sheriff, 155.7 MHz | Exhausted, protective. He owes Kit for catching a washout. When two women start using the same call sign, a signed recall means more than knowing his deputy’s name. |
 | Cal | Cal Mercer, Bus 7, 2174 | Father to one of the nine passengers. Sees mustard on the wheel before he sees danger. Counts the children twice. Will take his bus back for strangers. A second Cal can answer at the west booth. |
 | Lenora | Lenora Pike, Medic 3, 3103 | Measures a trip in corners and shoulders. She can hear pain in the way her father Ansel says hello. Dean at the gatehouse is her cousin. In grief she asks for one minute and comes back on duty. |

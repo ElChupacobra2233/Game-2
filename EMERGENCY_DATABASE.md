@@ -30,6 +30,12 @@ The last map pin is the point sent to Vega. A misplaced pin elicits a correction
 
 Use [the case file](game/campaign/cases.json) for exact predicates, victim counts, labels, departure times and unit commitments. The [clue transcripts](game/art/transcripts.json) include the six field binder sheets. The binder numbers work before control transfers. Until midnight, 0037 plays Kit’s line test. Times below show transmission followed by the immutable stamp. Keep a switch or cord in place until its stamp.
 
+### Between calls
+
+**Coat 582.** The extended shift opens with Kit’s repair ticket beside the hall clock. Before the self call, cut any combination of corners and detach the marked ticket. The large piece goes in the desk drawer. A duplicate arrives under the door when the dispatcher answers the visitor or misses that deadline. Collect it, take out the dry copy, then align both at a lit desk lamp or the window. A clean transcript and a button support the same comparison. During or after the desk proof at 02:53:45, use the drawer to keep the wet copy or send it back. After the 03:25:45 warning stamp, decide where the original belongs. The six results leave the emergency outcomes intact.
+
+**Personal questions.** During a lull, the CRT can suggest a contact and the objective names an optional question. Those prompts cannot interrupt an unresolved dispatch. Missing the suggestion does not remove the conversation. Afterward, its recording stays under Messages.
+
 ### 2 · The Water Rises
 
 | Case | Time | Evidence and approach |

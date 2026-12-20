@@ -21,6 +21,12 @@ The evidence is split between the cabinet register, the auxiliary tape, the reli
 | 5 · Nine Minutes | The dispatcher hears her own warning. Three seconds after the whisper someone knocks. Through the peephole the hall leads back to the desk. The visitor can put a second feed through a wall already wet inside. A saved driver, deputy or firefighter can give the dispatcher time to prove she was at work. |
 | 6 · The Last Call | Send the crest down a channel the earlier shift left clear. Move the shelter uphill. The warning and the last call overlap. A pair doing one job cannot do the other until the sirens finish. Decide who will take the calls the county leaves off its sheet. |
 
+## Kit’s ticket
+
+The Glover’s repair stub hangs from a brass snap on Kit’s amber slicker. Only the dispatcher cuts the larger desk half. The little stub on the coat keeps all its corners. Her half goes in the drawer. After the visitor arrives, a wet copy of the desk half slips under the door, bearing her private cuts. Hold both pieces to the light. The coat left the desk nine minutes after the wet ticket came back.
+
+Who gets the physical evidence is a separate question from who takes the next shift. Keep the wet copy or put it back under the door. Decide later whether the dry original belongs in the county envelope, on Kit’s coat or with the other dispatcher. Each pairing leaves a different trace. Keep the first encounter optional and preserve the untouched coat on an unmarked run.
+
 ## The Operator
 
 Every interrupted death leaves someone waiting for an answer. The Operator hears open circuits and retains overwritten calls. It borrows a voice, a habit, a private memory. It can offer a genuine rescue. The cost is often a line that stays open.
