@@ -79,6 +79,24 @@ The [input fixture](../../tools/qa/duty_tapes.gd) seeds a seated operator at eac
 
 [Simulation checks](../../game/tests/campaign_pressure.gd) recover an unfinished callback across two handovers, deliver it after the roads close and distinguish all fourteen stories filed together. [Host checks](../../game/tests/campaign_afterimage_host.gd) interrupt Bea, save mid-sentence, acknowledge the caption, and verify the journal and the actual command on Ira’s line. They also restore June’s dress clue at the CRT with both outcomes for Tess. These are automated tests. No player has judged these intervals in a blind session here.
 
+### Returning to a dark desk
+
+An optional [input rehearsal](../../tools/qa/late_dispatch.gd) starts each route from an unbriefed save on battery, then uses the seated player's equipment and lets every selected recording play. It restores three late starts. At 00:12:01, hear Lenora and Ora, compare routes on the CRT and dispatch Medic 3. At 00:18:01 recover the two missed reports. At 00:10:11 hear both forecasts, mark Cider on the map, consult the directory and ask Cal about his route before confirming the detour.
+
+Run from the repository root.
+
+```sh
+godot --headless --fixed-fps 60 --path game -s ../tools/qa/late_dispatch.gd
+godot --headless --fixed-fps 60 --path game -s ../tools/qa/late_dispatch.gd -- --extended --pad --size=1280x800
+```
+
+| Input | Checks passed | Medic 3 ordered | Detour before 00:12 |
+| --- | ---: | --- | ---: |
+| Demo, keyboard and mouse | 71 | 00:12:35 | 34.58 s |
+| Extended, controller | 77 | 00:12:31 | 28.13 s |
+
+These are automation timings with a known solution, short reading holds and synthetic input. They measure access to orders. A first-time player may need longer to work out the crossing. The [opening simulation](../../game/tests/campaign_opening.gd) also follows 28 routes through the outcomes, covering both editions and both power states.
+
 ## After the verdict
 
 The original short films aimed the camera at the lot figure, a turning chair or a second dispatcher. The revised [codas](../../game/epilogue/epilogue.gd) leave those sightings to the player. Vega gets to finish his question over an ordinary rainy window. A creak can follow when his transmission clears. The phones stay on their cradles. The evidence still carries the right names, date and count. The closing report supplies those details in text.
