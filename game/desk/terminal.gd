@@ -6,6 +6,7 @@ const PHOSPHOR := preload("res://desk/phosphor.gdshader")
 
 var _last := ""
 var _radio: bool
+var _field_view := false
 var _buffer: ImageTexture
 
 func _init(is_radio := false) -> void:
@@ -15,13 +16,21 @@ func _init(is_radio := false) -> void:
 	set_shader_parameter("glyphs", ROM)
 	set_shader_parameter("phosphor", Color("ffac46") if is_radio else Color("ed8c39"))
 
-func write(value: String) -> void:
-	if _last == value and _buffer != null:
+func write(value: String, field_view := false) -> void:
+	if _last == value and _field_view == field_view and _buffer != null:
 		return
 	_last = value
+	_field_view = field_view
 	var rows := value.to_upper().replace("•","/").replace("—","-").replace("’","'").split("\n")
 	var w := 5 if _radio else 26
 	var h := maxi(rows.size(), 1 if _radio else 9)
+	# A caller’s logged time stays visible along the lower lip of the glass
+	# when the dispatcher leans over the paper. No synthetic clock values.
+	var start := 0
+	if _field_view and not _radio and rows.size()<=2:
+		w = 18
+		h = 6
+		start = h-rows.size()
 	for line in rows:
 		w = maxi(w, line.length())
 	var bytes := PackedByteArray()
@@ -30,7 +39,7 @@ func write(value: String) -> void:
 	for j in rows.size():
 		for i in rows[j].length():
 			var code := rows[j].unicode_at(i)
-			bytes[w*j+i] = code if code >= 32 and code < 127 else 32
+			bytes[w*(j+start)+i] = code if code >= 32 and code < 127 else 32
 	var image := Image.create_from_data(w,h,false,Image.FORMAT_R8,bytes)
 	if _buffer == null or _buffer.get_size() != Vector2(w,h):
 		_buffer = ImageTexture.create_from_image(image)

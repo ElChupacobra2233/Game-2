@@ -69,6 +69,8 @@ var _hand := ""
 var _hands := false
 var _grip_script: Script
 var _knock
+var _writer
+var _field_view := false
 var _sway := 0.
 var _danger := 0.
 var _quiet := false
@@ -337,6 +339,9 @@ func sync(state: Dictionary) -> void:
 	_coffee.sync(float(state.get("time",0.)),state.get("context",{}).get("seen",{}),_afterimage,_power)
 	_spinning = _power and state.get("fan",true)
 	_open = state.get("drawer",false)
+	if _field_view and not state.get("field_view",false):
+		write(Vector3.ZERO,false,false)
+	_field_view = state.get("field_view",false)
 	_hand = state.get("receiver","")
 	_hands = state.get("hands",false)
 	_sway = clampf(float(state.get("sway",0.)),0.,1.)
@@ -355,7 +360,7 @@ func sync(state: Dictionary) -> void:
 		_dialer.echo(state.get("echo_digits",""),int(state.get("echo_press",-1)),_reduce_flashes)
 	else:
 		_dialer.clear_echo()
-	_display.write(str(state.get("screen","BELLWETHER     23:47:00\nNIGHT DISPATCH\n--------------------------\nTOWER ON  /  RIVER 2.1 m\n\nQUARRY CLOSED / BANK LOST\n\nFIRE TWO 154.3    SO 155.7\nMEDIC 3            EXT3103")))
+	_display.write(str(state.get("screen","BELLWETHER     23:47:00\nNIGHT DISPATCH\n--------------------------\nTOWER ON  /  RIVER 2.1 m\n\nQUARRY CLOSED / BANK LOST\n\nFIRE TWO 154.3    SO 155.7\nMEDIC 3            EXT3103")),_field_view)
 	var playing: bool = state.get("tape_playing",false) or (_dub!=null and _dub.playing)
 	if not _initialized or playing != _tape_playing:
 		_tape_playing = playing
@@ -399,6 +404,8 @@ func _set_power() -> void:
 
 func _process(delta: float) -> void:
 	_elapsed += delta
+	if _writer!=null and _writer.visible:
+		_writer.advance(delta,_hands,_sway,_lamp)
 	if _knock!=null and _knock.visible:
 		if _hands:
 			_knock.advance(delta,_sway)
@@ -440,6 +447,8 @@ func _process(delta: float) -> void:
 		_animate_phone(phone, lifting, key==_ring,delta)
 		if phone.arm!=null:
 			phone.arm.grip(phone,get_viewport().get_camera_3d(),_coffee)
+			if _field_view or (_writer!=null and _writer.visible):
+				phone.arm.visible = false
 
 func _update_instruments(delta: float) -> void:
 	_seek = maxf(0., _seek-delta)
@@ -590,6 +599,9 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 		if not pane and p.arm!=null:
 			near_right += camera.global_basis*p.arm.offset
 			basis = Basis(camera.global_basis.z,p.arm.tilt*side)*basis
+	if _field_view or (_writer!=null and _writer.visible):
+		# Cradle a live call against the shoulder while drawing on the survey.
+		near_right = camera.global_position+Vector3(.485 if p.side>0. else -.42,-.103,-.067)
 	# Keep the lifted grip aligned with the original wrist pose, regardless
 	# of how the instrument is turned on the desk.
 	basis = basis*Basis(Vector3.UP,-p.side*.244)*(p.axis as Basis).inverse()
@@ -619,6 +631,16 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 	handset.global_transform = move
 	var exit: Vector3 = -(handset.global_basis*(p.axis as Basis).x)
 	p.lead.stretch(to_local(handset.to_global(p.plug)),_coffee.rim,exit,-camera.global_basis.x,t)
+
+func write(tip: Vector3, down: bool, active: bool) -> void:
+	if _writer==null:
+		if not active:
+			return
+		_writer = load("res://desk/pencil/writing.gd").new()
+		add_child(_writer)
+	_writer.place(tip,down,active)
+	if active:
+		_writer.advance(.0,_hands,_sway,_lamp)
 
 func knock_enter(camera: Camera3D, center := Vector3.ZERO) -> void:
 	if not _hands:

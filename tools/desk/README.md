@@ -15,6 +15,7 @@ python tools/desk/stoneware.py
 python tools/desk/props.py
 python tools/desk/hydro.py
 python tools/desk/grip.py
+python tools/desk/writer.py
 python tools/desk/dub.py
 godot --headless --path game --editor --import
 ```
@@ -29,9 +30,10 @@ godot --headless --path game --editor --import
 | `props.py` | Desk and equipment, VHF plate, controls and hinged guides |
 | `hydro.py` | Line room relief selector, route keys, annunciators and scales |
 | `grip.py` | Receiver hand, gathered sleeves, nails, pores and knit texture |
+| `writer.py` | Tripod writing grip, loose stitches, skin detail and worn red pencil |
 | `dub.py` | C–2 case, removable two-track review head, mechanical counter and transcript stock |
 
-`props.py`, `hydro.py`, `grip.py` and `dub.py` use Blender's BVH for a short-range ambient occlusion pass. The baked vertex colors travel with each mesh. Geometry, normals, faces and the baker script identify each cache entry under `build/desk/occlusion`. Removing the cache forces fresh bakes.
+`props.py`, `hydro.py`, `grip.py`, `writer.py` and `dub.py` use Blender's BVH for a short-range ambient occlusion pass. The baked vertex colors travel with each mesh. Geometry, normals, faces and the baker script identify each cache entry under `build/desk/occlusion`. Removing the cache forces fresh bakes.
 
 The lamp and microphone come from `game/fixtures`. `game/duty` supplies the stained oak veneer and paper log. The survey art and annotations live in `game/art`.
 
@@ -42,8 +44,9 @@ The modelling axes are metres, +Y up and +Z facing the operator. The hand author
 ```sh
 python tools/desk/test_bake.py
 python tools/desk/test_grip.py
+python tools/desk/test_writer.py
 python tools/desk/test_telephone.py
-for script in test bell_test hand_test knock_test cup_test pad_test dial_test echo_test vhf_test telemetry_test dub_test
+for script in test bell_test hand_test writing_test knock_test cup_test pad_test dial_test echo_test vhf_test telemetry_test dub_test
 do
   godot --headless --path game --script "../tools/desk/$script.gd" || exit 1
 done
@@ -72,6 +75,10 @@ godot --path game --audio-driver Dummy --script ../tools/desk/telemetry_capture.
 Check that the cuff slopes below the grip, the cord clears the front edge of the desk, the LCD and instructions stay legible, and the analog selector agrees with the illuminated route. The capture scenes omit the game's weather and HUD. Use the full game for final lighting, motion and interface review.
 
 The hand profile prints rendering calls and primitives at 1280 × 720. Compare the same poses and options under the same rendering backend. The counts include the desk and shadow geometry. They do not measure frame rate.
+
+The county pencil has its own right-hand pose. The procedural sculpt, fibres, pencil barrel and packed skin detail are original. Keep the nib at the asset origin. `desk.write(world_tip, down, active)` follows the physical survey, with 13 mm of clearance when hovering and instantaneous contact when drawing. `state.field_view` tucks a live telephone to the shoulder, moves the logged time to the bottom of the CRT and lets an interruption hide the grip. The host supplies both times. Save the resulting pin and bus position. Hand pose, pen pressure and contact shadows are transient.
+
+Run `godot --headless --path game -s ../tools/map/field_test.gd` for the folded-paper geometry. The companion `tools/qa/player/field.gd` exercises the actual chart through player input.
 
 The intercom close-up reuses the receiver mesh in a folded pose. On each private tap, the middle finger follows the station plate spring and returns before the next valid input at 250 ms. During the outside reply only the plate moves. Verify hand clearance and plate text in the three `--knock` frames.
 
