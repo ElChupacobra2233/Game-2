@@ -1,6 +1,8 @@
 extends SceneTree
 ## From game/: DISPLAY=:88 godot --audio-driver Dummy --script ../tools/storm/capture.gd -- /path/to/output
 ## Append "details" to check the roadworks, windshield and closing shot.
+## For pixel checks use --disable-render-loop --resolution 1280x720 before the
+## script argument, and append "signals" after the output directory.
 ## Frames use the full exterior and isolated camera poses. A real renderer is required.
 
 var scene: Node3D
@@ -44,6 +46,15 @@ func _run() -> void:
 	camera.current = true
 	camera.position = Vector3(0.,1.51,1.24)
 	camera.fov = 63.
+	if "signals" in OS.get_cmdline_user_args():
+		if DisplayServer.get_name()=="headless":
+			push_error("The signal test requires a display.")
+			quit(2)
+			return
+		scene.set_process(false)
+		await _signals()
+		quit(failed)
+		return
 	if "details" in OS.get_cmdline_user_args():
 		await _details()
 		quit(failed)
@@ -138,3 +149,78 @@ func _shot(stem: String) -> void:
 	if img == null or img.is_empty() or img.save_png(output.path_join(stem+".png")) != OK:
 		failed = 1
 		push_error("Could not save "+stem)
+
+# Render each pair with exactly the same camera, rain phase and exposure.
+# Frustum tests alone cannot prove that a lamp survives the glass or fog.
+func _still(state: Dictionary, stem: String) -> Image:
+	scene.sync(state)
+	scene._frame(camera)
+	RenderingServer.force_draw(false,.0)
+	var frame := root.get_texture().get_image()
+	if frame==null or frame.is_empty() or frame.save_png(output.path_join(stem+".png"))!=OK:
+		failed = 1
+		push_error("Could not save "+stem)
+	return frame
+
+func _signal_delta(a: Image, b: Image, world: Vector3) -> float:
+	if not a or not b or not camera.is_position_in_frustum(world):
+		return .0
+	var size := b.get_size()
+	var uv := camera.unproject_position(world)/root.get_visible_rect().size
+	var center := Vector2i(uv*Vector2(size))
+	var radius := maxi(2,roundi(size.y*.004))
+	var peak := .0
+	for y in range(maxi(0,center.y-radius),mini(size.y,center.y+radius+1)):
+		for x in range(maxi(0,center.x-radius),mini(size.x,center.x+radius+1)):
+			var gain := b.get_pixel(x,y)-a.get_pixel(x,y)
+			peak = maxf(peak,minf(gain.g,gain.b))
+	return peak
+
+func _check_pair(state: Dictionary, mesh: MeshInstance3D, key: String, label: String) -> void:
+	state.context.flags = {}
+	var off := _still(state,label+"_off")
+	state.context.flags[key] = true
+	var on := _still(state,label+"_on")
+	var faces := mesh.mesh.get_faces()
+	# Each bulb is a separate quadrilateral. Sample the two centres
+	# independently so a single saturated return cannot pass both tests.
+	for i in [0,6]:
+		var center := mesh.to_global((faces[i]+faces[i+2])*.5)
+		var delta := _signal_delta(off,on,center)
+		print(label," lens ",i/6," / green and blue lift ",snappedf(delta,.001))
+		if delta<.15:
+			failed = 1
+			push_error("Manual test lens hidden at "+label)
+
+func _signals() -> void:
+	const County = preload("res://storm/county.gd")
+	var state := {"power":true,"time":1221.,"rain":.871,"reflections":false,
+			"reduced_flashes":true,"context":{"water":4.3}}
+	camera.position = Vector3(.0,1.015,1.085)
+	camera.rotation = Vector3(-.061,.0,.0)
+	camera.fov = 44.5
+	# Let the new camera transform reach the renderer. Do not advance
+	# the process clock between the two images at a single viewpoint.
+	await process_frame
+	var marker := County.frame()*Vector3(1.016,.65,2.25)
+	var start := _still(state,"reserve_off")
+	state.window_cue = {"path":"look","elapsed":2.19}
+	var lit := _still(state,"reserve_on")
+	state.erase("window_cue")
+	var end := _still(state,"reserve_clear")
+	var change := _signal_delta(start,lit,marker)
+	var residue := maxf(_signal_delta(start,end,marker),_signal_delta(end,start,marker))
+	print("Reserve corner / reduced-flash lift ",snappedf(change,.001)," / residue ",residue)
+	if change<.045 or residue>.01:
+		failed = 1
+		push_error("Side return hidden or still lit after cancellation")
+	state.power = false
+	state.time = 6020.
+	state.context.water = 7.1
+	for x: float in [-1.565,-.4875,.6175]:
+		_pose(Vector3(x,1.58,-1.29),Vector3(-2.,.8,-12.),57.)
+		await process_frame
+		_check_pair(state,scene._reply.ridge,"ridge_reply","north_"+str(roundi(x*1000.)))
+	_pose(Vector3(-3.31,1.58,1.01),Vector3(-13.,1.,1.),57.)
+	await process_frame
+	_check_pair(state,scene._reply.lot,"lot_reply","west")
