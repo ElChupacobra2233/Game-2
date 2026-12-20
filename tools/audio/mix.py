@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import math
 import hashlib
 import json
@@ -15,9 +16,13 @@ from actors import Studio, cue_sheet
 import dsp as d
 import field
 import distress
+import campaign
 
 DUBS = d.RES / "vo"
 MANIFEST = Path(__file__).parent / "takes.json"
+LONG_DUBS = d.RES / "campaign" / "vo"
+LONG_MANIFEST = Path(__file__).parent / "campaign_takes.json"
+CHAPTERS = tuple(f"c{i}_" for i in range(2,7))
 
 
 def flood(t):
@@ -118,6 +123,8 @@ def payphone():
 
 
 def nonverbal(scene, cue):
+    if scene.startswith(CHAPTERS) and cue in campaign.FOLEY:
+        return campaign.FOLEY[cue]()
     if scene == "booth" and cue == "water":
         return payphone()
     if scene == "relay_shock" and cue == "disconnect":
@@ -177,6 +184,9 @@ def perform(scene, line, raw, recorded=False):
         x = wow(x, 1.093 if "!" in line["text"] else 1.041, .061, .018)
     elif scene in ("motel_alarm", "bus_saved", "relay_call"):
         x = wow(x, 1.027, .026, .007)
+    elif speaker in ("June", "Bea", "Lyle", "Maris", "Ira"):
+        pitch = {"June":.941,"Bea":1.049,"Lyle":.974,"Maris":.982,"Ira":.949}[speaker]
+        x = wow(x,pitch,.016,.003)
     elif speaker in ("Ora", "Ruth"):
         x = wow(x, .953, .011, .0021)
     elif scene == "handover":
@@ -184,7 +194,9 @@ def perform(scene, line, raw, recorded=False):
     else:
         x = wow(x, 1., .007, .0016)
     x = d.norm(d.band(x, 81, 8230))
-    if not recorded and speaker == "You":
+    if not recorded and scene.startswith(CHAPTERS):
+        x = campaign.direct(x, line)
+    if not recorded and (speaker == "You" or line.get("delivery") == "whisper"):
         x = x*.51 + .68*whisper(x)
     elif not recorded and speaker == "Operator":
         x = x*.86 + .34*whisper(x)
@@ -198,9 +210,11 @@ def channel(scene, line, x):
         gain = -31. if scene == "line_dead" else -21.5
         return d.master(d.band(x, 130., 4740.), gain)
     t = np.arange(len(x)) / d.SR
-    tape = scene in ("handover", "archive")
-    hall = scene == "behind"
-    radio = speaker in ("Tess", "Vega", "Lenora") or scene == "weather"
+    tape = scene in ("handover", "archive") or line.get("channel") == "tape"
+    hall = scene == "behind" or line.get("channel") == "local"
+    radio = speaker in ("Tess", "Vega", "Lenora", "June", "Ira") or scene == "weather"
+    if line.get("channel"):
+        radio = line["channel"] == "radio"
     crisis = scene in ("bus_river", "medic_blocked", "relay_shock", "booth")
     operator = speaker in ("Operator", "You")
     x = d.wet(x, .016 if not hall else .081, .079 if not hall else .28)
@@ -231,6 +245,11 @@ def channel(scene, line, x):
         x += flood(t)*.098 + .105*d.wave(t, 120) + .063*d.wave(t, 240)
     elif scene == "medic_blocked":
         x += .114*d.noise(t, 62, 252)
+    if scene.startswith(CHAPTERS):
+        x = campaign.environment(x,line)
+        if line.get("cue"):
+            layer = nonverbal(scene, line["cue"])
+            d.add(x,d.norm(layer)*d.ramp(np.arange(len(layer))/d.SR),.0,.17)
     if operator or scene == "readback":
         delayed = wow(x, .981, .004, .004)
         d.add(x, delayed, .032, .16 if operator else .081)
@@ -263,7 +282,7 @@ def mix(studio, scene, key, line, performance=None):
     hold = math.ceil(max(1.72, len(line["text"]) / 18.) * d.SR)
     if len(samples) < hold:
         samples = np.pad(samples, (0, hold-len(samples)))
-    target = DUBS / f"{key}.ogg"
+    target = (LONG_DUBS if scene.startswith(CHAPTERS) else DUBS) / f"{key}.ogg"
     d.write(target, samples, .70)
     result = {"source": digest(line), "frames": len(samples), "speaker": line["speaker"]}
     if performance:
@@ -271,26 +290,36 @@ def mix(studio, scene, key, line, performance=None):
     return result
 
 
+def save_manifest(path, meta):
+    temp = path.with_suffix(f".{os.getpid()}.tmp")
+    temp.write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
+    os.replace(temp, path)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("models", type=Path)
     parser.add_argument("--only", nargs="+", default=[])
     parser.add_argument("--changed", action="store_true")
+    parser.add_argument("--campaign", action="store_true", help="Work only on chapters 2 through 6")
     parser.add_argument("--performances", type=Path, help="Directory of optional dry, mono WAV takes")
     args = parser.parse_args()
     studio = Studio(args.models)
-    meta = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
-    expected = set()
-    for scene, i, line in cue_sheet():
+    manifest = LONG_MANIFEST if args.campaign else MANIFEST
+    dubs = LONG_DUBS if args.campaign else DUBS
+    meta = json.loads(manifest.read_text()) if manifest.exists() else {}
+    queue = list(cue_sheet(args.campaign))
+    expected = {f"{scene}_{i}" for scene, i, _ in queue}
+    changed = 0
+    for scene, i, line in queue:
         key = f"{scene}_{i}"
-        expected.add(key)
-        if args.only and scene not in args.only and key not in args.only:
+        if args.only and scene not in args.only and key not in args.only and scene.split("_")[0] not in args.only:
             continue
         performance = args.performances / f"{key}.wav" if args.performances else None
         if performance and not performance.is_file():
             performance = None
         previous = meta.get(key, {})
-        same = previous.get("source") == digest(line) and (DUBS/f"{key}.ogg").exists()
+        same = previous.get("source") == digest(line) and (dubs/f"{key}.ogg").exists()
         if performance:
             same &= previous.get("recording") == hashlib.sha256(performance.read_bytes()).hexdigest()
         if args.changed and same:
@@ -298,8 +327,13 @@ if __name__ == "__main__":
         if previous.get("recording") and not performance:
             raise ValueError(f"Missing recording for {key}. Supply --performances to preserve it.")
         meta[key] = mix(studio, scene, key, line, performance)
+        changed += 1
+        if changed % 8 == 0:
+            save_manifest(manifest, meta)
         print(f"{key:24s} {meta[key]['frames']/d.SR:.2f}s", flush=True)
     stale = set(meta) - expected
     if stale:
         print("Obsolete takes, inspect before deleting:", sorted(stale))
-    MANIFEST.write_text(json.dumps({k:v for k,v in meta.items() if k in expected}, indent=2, sort_keys=True) + "\n")
+    if changed or stale:
+        save_manifest(manifest, {k:v for k,v in meta.items() if k in expected})
+    print(f"{changed} rendered, {len(expected)} takes in the selected script.")

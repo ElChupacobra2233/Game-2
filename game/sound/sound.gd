@@ -12,18 +12,28 @@ const TAPE := Vector3(-0.5, 0.82, -0.14)
 const CLOCK := Vector3(0, 2.42, -1.486)
 const BREAKER := Vector3(3.55, 1.4, 2.64)
 const DOOR := Vector3(0, 1.25, 8)
+const PATCH := Vector3(4.46, 1.45, 6.01)
+const SELECTOR := Vector3(2.18, 1.25, 4.77)
+const UTILITY := ["patch_in", "patch_out", "patch_test", "patch_lift", "slider", "gate", "latch"]
+const CAMPAIGN_FIELD := "res://sound/campaign/field/%s.ogg"
 const FIELD := "res://sound/field/%s.ogg"
 const LINES := "res://sound/vo/%s.ogg"
+const CAMPAIGN_LINES := "res://sound/campaign/vo/%s.ogg"
+const CAMPAIGN_SCRIPT := "res://campaign/lines.json"
 
 # Banks feed a short common room and an output ceiling. The voice stays dry.
 var _buses: Dictionary = {}
 var _tracks: Dictionary = {}
 var _cache: Dictionary = {}
+var _score := preload("res://sound/underscore.gd").new()
 var _speech := AudioStreamPlayer.new()
 var _ringer: AudioStreamPlayer3D
 var _dialtone := AudioStreamPlayer.new()
 var _reflections := AudioEffectReverb.new()
 var _last_time := -1.0
+var _listener_override := Vector3.INF
+var _tape_takes: Dictionary = {}
+var _loaded_routes := false
 var _hall := 0.0
 var _motor := 1.0
 var _swing := 0.0
@@ -85,6 +95,7 @@ func _ready() -> void:
 	_loop("line", "line")
 	_loop("undertow", "undertow")
 	_loop("title", "title")
+	_score.setup(self, _buses.weather)
 
 func _add_bus(channel: String, target := "") -> void:
 	var idx := AudioServer.bus_count
@@ -120,7 +131,7 @@ func levels(master: float, ambience: float, speech: float) -> void:
 
 func _field(id: String) -> AudioStream:
 	if not _cache.has(id):
-		var path := FIELD % id
+		var path := (CAMPAIGN_FIELD if id in UTILITY else FIELD) % id
 		if not ResourceLoader.exists(path):
 			push_warning("Missing station sound %s" % id)
 			return null
@@ -183,6 +194,8 @@ func _shot(id: String, gain: float, at := Vector3.INF, reach := 1.0, pitch := 1.
 	return player
 
 func _listener() -> Vector3:
+	if _listener_override != Vector3.INF:
+		return _listener_override
 	var camera := get_viewport().get_camera_3d()
 	return camera.global_position if camera else Vector3(0, 1.5, 1.2)
 
@@ -195,11 +208,13 @@ func _reset_events() -> void:
 	_dialtone.stop()
 	_ringer = null
 	_ring = ""
+	_score.reset()
 	_silence = 0.0
 	_spooling = 0.0
 	_carrier = 0.0
 
 func sync(state: Dictionary) -> void:
+	_listener_override = state.get("listener_position", Vector3.INF)
 	var title: bool = state.get("title", false)
 	var now := float(state.get("time", _last_time))
 	if now < _last_time or title != _in_title:
@@ -209,6 +224,7 @@ func sync(state: Dictionary) -> void:
 			_shot("breaker", 0.59, BREAKER, 2.3)
 		if now >= 960.0 and int(now) != int(_last_time) and _listener().distance_to(CLOCK) < 2.45:
 			_shot("tick", 0.079, CLOCK, 1.12, 1.05 if int(now) % 2 == 0 else 0.95, "weather")
+	_score.sync(state)
 	_last_time = now
 	if title != _in_title and _tracks.has("title"):
 		_in_title = title
@@ -234,13 +250,33 @@ func sync(state: Dictionary) -> void:
 			_ringer.queue_free()
 		_ringer = null
 
+static func campaign_take(id: String) -> bool:
+	return id.length() > 3 and id[0] == "c" and id[1] in ["2", "3", "4", "5", "6"] and id[2] == "_"
+
+static func take_path(id: String) -> String:
+	return (CAMPAIGN_LINES if campaign_take(id) else LINES) % id
+
+func _cassette(id: String) -> bool:
+	if not campaign_take(id):
+		return id.begins_with("handover_") or id.begins_with("archive_")
+	if not _loaded_routes:
+		_loaded_routes = true
+		if FileAccess.file_exists(CAMPAIGN_SCRIPT):
+			var lines = JSON.parse_string(FileAccess.get_file_as_string(CAMPAIGN_SCRIPT))
+			if lines is Dictionary:
+				for scene in lines:
+					for i in range(lines[scene].size()):
+						if lines[scene][i].get("channel", "") == "tape":
+							_tape_takes["%s_%d" % [scene, i]] = true
+	return _tape_takes.has(id)
+
 func voice(id: String) -> float:
 	stop_voice()
-	var path := LINES % id
+	var path := take_path(id)
 	if not ResourceLoader.exists(path):
 		push_warning("No recorded take for %s" % id)
 		return 0.0
-	if id.begins_with("handover_") or id.begins_with("archive_"):
+	if _cassette(id):
 		_spooling = 0.42
 		_carrier = 0.0
 	else:
@@ -301,6 +337,12 @@ func fx(id: String) -> void:
 			_shot(id, 0.47, Vector3.INF, 1.0, natural)
 		"key", "paper", "click":
 			_shot(id, 0.29, Vector3.INF, 1.0, natural)
+		"patch_in", "patch_out", "patch_lift", "patch_test":
+			_shot(id, 0.31 if id == "patch_lift" else 0.47, PATCH, 1.8, 1.0 if id == "patch_test" else natural)
+		"gate", "slider", "latch":
+			_shot(id, 0.56 if id == "gate" else 0.39, SELECTOR, 1.86, natural)
+		"dial_key":
+			_shot(id, 0.29, BEIGE, 1.4, natural)
 		"dial":
 			_dialtone.play()
 		"beep", "disconnect":
@@ -342,7 +384,9 @@ func _process(delta: float) -> void:
 		_carrier = maxf(0.0, _carrier - delta)
 	_mix("reel", 0.21 if _spooling > 0 else 0.0, delta)
 	_mix("line", 0.11 if _receiver != "" or _carrier > 0 else 0.0, delta)
-	_mix("undertow", minf(_horror, 5) * 0.028, delta)
+	_mix("undertow", minf(_horror, 5) * 0.028 if _score.chapter == 0 else 0.0, delta)
+	var busy := _speech.playing or _ring != "" or (_receiver != "" and _score.ending == "")
+	_score.tick(delta, silent or busy)
 	_ring_interval -= delta
 	if _ring != "" and _ring_interval <= 0:
 		var red := _ring == "red"

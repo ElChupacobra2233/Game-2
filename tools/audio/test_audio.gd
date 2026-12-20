@@ -63,6 +63,15 @@ func run() -> void:
 	check(mixer._hall > .9, "Missing hallway reflections")
 	camera.position = Vector3(0, 1.5, 1.24)
 	var script = JSON.parse_string(FileAccess.get_file_as_string("res://sim/lines.json"))
+	if "--campaign" in OS.get_cmdline_user_args():
+		var more = JSON.parse_string(FileAccess.get_file_as_string(Mixer.CAMPAIGN_SCRIPT))
+		check(more is Dictionary and not more.is_empty(), "Missing campaign script")
+		if more is Dictionary:
+			script.merge(more)
+	check(Mixer.campaign_take("c3_gate_2") and not Mixer.campaign_take("cal_ridge_0"), "Voice bank routing")
+	mixer.sync({"listener_position":Vector3(0,1.5,6.7)})
+	check(mixer._listener().z > 6.6, "CCTV listener override ignored")
+	mixer.sync({})
 	var dialogue = Dialogue.new()
 	dialogue.sound = mixer
 	dialogue.hud = self
@@ -73,7 +82,7 @@ func run() -> void:
 		for i in range(script[scene].size()):
 			var line = script[scene][i]
 			var id = scene + "_" + str(i)
-			if not ResourceLoader.exists(Mixer.LINES % id):
+			if not ResourceLoader.exists(Mixer.take_path(id)):
 				check(false, "Missing recording " + id)
 				continue
 			dialogue.enqueue(id, line.speaker, line.text)

@@ -29,6 +29,24 @@ godot --headless --path game --script ../tools/audio/test_mix.gd
 
 `python tools/audio/trailer.py build/private_audio` writes a private 60-second sound edit, score stem and SRT. Verify timing after dialogue edits.
 
+## Extended shift
+
+The campaign keeps the first 162 takes in the demo bank. New scenes in `game/campaign/lines.json` start with `c2_` through `c6_`. Their recordings, score and equipment live under `game/sound/campaign/`. The two recording manifests are independent.
+
+Each line supplies `speaker` and `text`. Use an empty speaker, a descriptive caption and a `cue` for a sound clue. For speech, optional fields are `say` for pronunciation, `channel` for phone, radio, tape or local and `delivery` for urgent, panic, tired, grief, relief or whisper. Check the take in headphones after any change. A changed mix recipe requires forcing the affected IDs with `--only`.
+
+```sh
+python tools/audio/campaign.py
+python tools/audio/underscore.py
+python tools/audio/mix.py "$MODELS" --campaign --changed
+python tools/audio/verify.py --campaign
+godot --headless --path game --import
+godot --headless --path game --script ../tools/audio/test_audio.gd -- --campaign
+godot --headless --path game --script ../tools/audio/test_score.gd
+```
+
+The score uses brief phrases separated by minutes of room tone. Chapter four answers each note nine seconds later. Chapter five leaves space for the door. The seven closing arrangements use different intervals and instrumentation. Calls and intentional silence take priority. Music follows the ambience level, and the patch board and gate selector send physical sounds from the control being touched.
+
 ## Provenance and verification
 
 [Hexgrad Kokoro v1.0](https://huggingface.co/hexgrad/Kokoro-82M) lists Apache 2.0 weights. [Kokoro ONNX](https://github.com/thewh1teagle/kokoro-onnx) lists MIT for the authoring wrapper. No model weights or authoring libraries ship. Voice styles are blended for fictional characters. No real speaker reference recordings were supplied. Review the synthetic-content disclosure and voice clearances before release.

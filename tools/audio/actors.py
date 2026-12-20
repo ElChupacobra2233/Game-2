@@ -14,6 +14,7 @@ import soundfile as sf
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "game/sim/lines.json"
+CAMPAIGN = ROOT / "game/campaign/lines.json"
 MODEL = {
     "kokoro-v1.0.onnx": "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a",
     "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
@@ -29,14 +30,35 @@ ACTORS = {
     "Ruth": (0.89, {"af_sky": .34, "af_kore": .42, "af_nicole": .24}),
     "Tess": (1.08, {"af_bella": .62, "af_jessica": .17, "af_heart": .21}),
     "You": (0.86, {"af_nicole": .62, "af_heart": .24, "af_kore": .14}),
+    "June": (1.015, {"af_alloy": .42, "af_sarah": .28, "af_kore": .22, "af_heart": .08}),
+    "Lyle": (.908, {"am_liam": .51, "am_eric": .18, "am_santa": .14, "am_michael": .17}),
+    "Bea": (1.073, {"af_jessica": .41, "af_sarah": .29, "af_bella": .19, "af_nova": .11}),
+    "Maris": (.938, {"af_heart": .37, "af_nova": .31, "af_river": .23, "af_nicole": .09}),
+    "Ira": (.978, {"am_michael": .24, "am_onyx": .31, "am_fenrir": .28, "am_puck": .17}),
 }
 ACTORS["Operator"] = ACTORS["You"]
 SR = 24000
 
 
-def cue_sheet():
-    for scene, lines in json.loads(SCRIPT.read_text()).items():
+def cue_sheet(campaign=False):
+    script = CAMPAIGN if campaign else SCRIPT
+    demo = json.loads(SCRIPT.read_text()) if campaign else {}
+    for scene, lines in json.loads(script.read_text()).items():
+        if scene in demo:
+            if lines != demo[scene]:
+                raise ValueError(f"Campaign disagrees with the demo about {scene}")
+            continue
+        if not re.fullmatch(r"c[2-6]_[a-z0-9_]+" if campaign else r"[a-z0-9_]+", scene):
+            raise ValueError(f"Invalid scene identifier {scene}")
         for i, line in enumerate(lines):
+            if not line["text"].strip() or not (line["speaker"] or line.get("cue")):
+                raise ValueError(f"Missing caption or sound at {scene}_{i}")
+            if line["speaker"] and line["speaker"] not in ACTORS:
+                raise ValueError(f"Unknown speaker at {scene}_{i}")
+            if line.get("delivery", "") not in ("","urgent","panic","tired","grief","relief","whisper"):
+                raise ValueError(f"Unknown delivery at {scene}_{i}")
+            if line.get("channel", "") not in ("","radio","tape","local","phone"):
+                raise ValueError(f"Unknown channel at {scene}_{i}")
             yield scene, i, line
 
 
@@ -68,6 +90,11 @@ def performance(scene, line):
         speed = .98
     elif scene == "bus_lost":
         speed = .88
+    delivery = line.get("delivery", "")
+    speed *= {"urgent": 1.065, "panic": 1.08, "whisper": .89,
+              "tired": .914, "grief": .882, "relief": .987}.get(delivery, 1.)
+    if delivery == "panic":
+        text = text.replace("! ", "!\n")
     return text, speed, blend
 
 

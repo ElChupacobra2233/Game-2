@@ -183,6 +183,7 @@ def clack(kind):
         "pickup": [(0, 167, .043, .73), (.047, 373, .032, 1), (.107, 526, .032, .64), (.21, 294, .042, .24)],
         "hangup": [(0, 188, .072, 1), (.019, 297, .044, .73), (.062, 410, .037, .66), (.127, 320, .078, .32)],
         "key": [(0, 430, .017, 1.), (.016, 213, .028, .78), (.067, 560, .018, .58)],
+        "dial_key": [(0, 349, .014, .61), (.016, 182, .020, 1.), (.091, 581, .011, .31)],
         "click": [(0, 768, .011, 1.), (.022, 553, .018, .87)],
         "locked": [(0, 192, .08, .74), (.09, 618, .037, .43), (.19, 129, .088, 1.), (.32, 341, .064, .55)],
     }
@@ -364,7 +365,7 @@ EFFECTS = {"tick": tick, "breaker": breaker, "red": red, "beige": beige, "knock"
            "drip": drip, "creak": creak, "dial": dial, "beep": beep, "static": static,
            "clear": clear, "disconnect": disconnect, "breath": breath, "buzz": buzz,
            "siren": distant_siren, "downspout": downspout}
-EFFECTS.update({k: (lambda k=k: clack(k)) for k in ("switch","pickup","hangup","key","click","locked")})
+EFFECTS.update({k: (lambda k=k: clack(k)) for k in ("switch","pickup","hangup","key","click","locked","dial_key")})
 EFFECTS.update({f"dial_{i}": (lambda i=i: dtmf(str(i))) for i in range(10)})
 EFFECTS.update({f"step{i}": step for i in range(4)})
 EFFECTS.update({f"lino{i}": (lambda: step(lino=True)) for i in range(4)})
