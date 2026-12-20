@@ -1,0 +1,353 @@
+"""Build all original physical and environmental sounds from analytic sources."""
+from __future__ import annotations
+
+import argparse
+
+import numpy as np
+from scipy import signal
+
+import dsp as d
+
+
+def rain():
+    """Room response to a cloudburst on the pitched roof."""
+    t = d.ticks(29.75)
+    front = d.contour(t, .21, .57, 1.05)
+    foundation = d.noise(t, 55, 410) * .47
+    channels = []
+    for _ in range(2):
+        air = d.noise(t, 240, 1750) * .48 + d.noise(t, 1850, 4300) * .09
+        roof = d.impact(len(t), 1750, 2)
+        tiles = np.zeros_like(t)
+        for f in [112, 174, 225, 355, 623, 874, 1022, 1780]:
+            tiles += d.norm(d.ring(roof, f * d.random(.94, 1.06), d.random(.0016, .005)))
+        wood = d.ring(d.impact(len(t), 82), 226, .015)
+        x = air + foundation + .24 * d.norm(tiles) + .11 * d.norm(wood)
+        x += .17 * d.noise(t, 1200, 3400) * d.contour(t, 6., .22, 1.)
+        channels.append(d.seam(d.band(x, 50, 5200) * front))
+    return np.column_stack(channels)
+
+
+def pane():
+    """Raindrops hitting a loose glass pane, plus water travelling down it."""
+    t = d.ticks(16.75)
+    tap = d.impact(len(t), 600)
+    x = .62 * d.noise(t, 710, 4130) + .34 * d.noise(t, 240, 875)
+    for f in [377, 541, 775, 1180, 1685, 3040, 3870]:
+        x += .34 * d.norm(d.ring(tap, f, .0024))
+    drops = d.impact(len(t), 37, 4)
+    x += .19 * d.norm(d.ring(drops, 411, .017) + .55 * d.ring(drops, 897, .004))
+    x += .44 * d.noise(t, 1066, 3180) * d.contour(t, 8, .09, 1.)
+    for _ in range(44):
+        s = d.ticks(d.random(.19, 1.1))
+        streak = d.noise(s, 390, 1470) * d.contour(s, 26., .0, 1.) * d.ramp(s, .014, .18)
+        d.add(x, streak, d.random(0, t[-1]), d.random(.4, 1.6))
+    return d.seam(x * d.contour(t, .52, .45, 1.))
+
+
+def wind():
+    t = d.ticks(35.75)
+    pressure = d.contour(t, .14, .0, 1.)
+    x = d.noise(t, 39, 196) * .75 + d.noise(t, 164, 471) * .48
+    x += d.noise(t, 480, 1530) * d.contour(t, .5, .1, .54)
+    # Wind blowing across the louver, not a sustained musical note.
+    x += d.noise(t, 308, 347, 3) * pressure * .29
+    x += d.noise(t, 860, 918, 3) * pressure * .085
+    return d.seam(x * (.1 + pressure ** 1.5) * d.contour(t, 2.6, .72, 1.))
+
+
+def fan():
+    t = d.ticks(13.75)
+    drift = 1 + d.contour(t, .8, -.011, .011)
+    vane = .55 + .45 * d.wave(t, .18)
+    x = d.wave(t, 42 * drift) * .37 + d.wave(t, 84 * drift) * .33 + d.wave(t, 120) * .18
+    x += d.noise(t, 60, 320) * (.67 + .27 * d.wave(t, 42 * drift)) * (.81 + vane / 3)
+    x += d.noise(t, 345, 1170) * .31 * (.63 + vane * .81)
+    x += d.wave(t, 631 * drift) * .021 * (1 - vane) * d.contour(t, 14)
+    return d.seam(x)
+
+
+def hum():
+    t = d.ticks(10.75)
+    x = d.wave(t, 120) + .66*d.wave(t, 120.38) + .35*d.wave(t, 240) + .14*d.wave(t, 480)
+    x += .25 * d.noise(t, 80, 410) + .22 * d.wave(t, 60)
+    burr = d.noise(t, 1550, 3330) * (.72 + .28 * d.wave(t, 120))
+    return d.seam(x + .065 * burr * d.contour(t, .73, .4, 1.))
+
+
+def transformer():
+    t = d.ticks(15.75)
+    load = d.contour(t, .43, .23, 1.)
+    x = d.wave(t, 60) + .72*d.wave(t, 120) + .39*d.wave(t, 180)
+    x += d.noise(t, 40, 115) * .91 + .17 * d.noise(t, 600, 1030)
+    x += d.noise(t, 80, 190) * .74
+    return d.seam(x * (.43 + .63 * load))
+
+
+def thunder():
+    t = d.ticks(10.3)
+    x = np.zeros_like(t)
+    for j in range(28):
+        delay = d.random(.0, 2.85) ** 1.5
+        s = d.ticks(5.)
+        travel = 1 / (1 + delay * .96)
+        rumble = d.noise(s, 36, 146 + 215 * travel) + .56*d.noise(s, 27, 83)
+        crack = d.noise(s, 110, 1610) * np.exp(-s * 9) * .38 * travel
+        body = (rumble + crack) * np.exp(-s * d.random(.72, 2.2)) * d.ramp(s, .023, .62)
+        d.add(x, body, delay, travel * d.random(.12, 1.))
+    x += .43 * d.noise(t, 28, 185) * d.contour(t, 1.2, .37, 1.) * d.ramp(t, .9, 7.8)
+    x += .19 * d.noise(t, 230, 1280) * d.ramp(t, .16, 9.87)
+    return d.wet(d.band(x, 31, 3510), .11, .25)
+
+
+def distant_siren():
+    t = d.ticks(13.)
+    v = np.clip((t - 3.) / 8, 0, 1)
+    freq = (438 + 360 * np.sin(t * .7) ** 2) * (1.04 - .08 * v)
+    x = d.wave(t, freq) + .21 * d.wave(t, freq*2)
+    return d.wet(x, .24, .37) * d.contour(t, .44, .47, 1.) * d.ramp(t, 5., 7.)
+
+
+def current():
+    t = d.ticks(9.75)
+    x = d.noise(t, 300, 2920) * .36 + d.noise(t, 850, 990) * .24
+    x += .28 * d.wave(t, 60) + .11 * d.wave(t, 180)
+    x += d.impact(len(t), 190, 4) * 1.6
+    return d.seam(d.band(x, 58, 3230))
+
+
+def overtone():
+    t = d.ticks(22.75)
+    x = d.wave(t, 76.1) + .76 * d.wave(t, 77.3) + .4 * d.wave(t, 114.18)
+    x += .3 * d.noise(t, 110, 128) * d.contour(t, .3, .3, 1.)
+    x += .1 * d.wave(t, 241 * d.contour(t, .16, .987, 1.01))
+    return d.seam(x * d.contour(t, .17, .11, 1.))
+
+
+def gong(t, freq, length=.27):
+    body = d.modes(t, np.array([1, 1.009, 1.52, 2.104, 2.75, 3.2, 4.1])*freq,
+                   length, .004, .63)
+    return (body * d.ramp(t, .0006, .036)
+            + .64 * d.noise(t, 640, 5520) * np.exp(-t * 430))
+
+
+def red():
+    """Two spring bells. Nine paired strokes and a reverse bloom before contact."""
+    t = d.ticks(2.43)
+    x = np.zeros_like(t)
+    for i in range(9):
+        at = .18 + .112 * i
+        freq = 702 - i * 6.3
+        level = 1 - .27 * (i % 3 == 2)
+        d.add(x, gong(d.ticks(1.15), freq, .205), at, level)
+        d.add(x, gong(d.ticks(1.1), freq * 1.213, .21), at + .049, level * .83)
+    d.add(x, gong(d.ticks(.18), 712, .047)[::-1], 0, .7)
+    ring = d.wet(x, .036, .26)
+    # An undertone that drifts after the last impact.
+    return ring + .18*d.wave(t, 334 - 22*t) * d.ramp(t, .63, 1.5)
+
+
+def beige():
+    t = d.ticks(1.95)
+    ring = np.zeros_like(t)
+    for i in range(25):
+        at = .028 + .051 * i
+        d.add(ring, gong(d.ticks(.52), 914, .094), at, d.random(.63, 1.))
+        d.add(ring, gong(d.ticks(.52), 1136, .077), at+.025, d.random(.73, .91))
+    ring += d.noise(t, 160, 460) * (.07 + .05*d.wave(t, 20)) * d.ramp(t, .018, .64)
+    return d.wet(ring, .019, .16)
+
+
+def tap(t, f=130, decay=.065, texture=.38):
+    freqs = f * np.array([1., 1.58, 2.42, 3.7, 6.2, 8.6])
+    x = d.modes(t, freqs, decay, .033)
+    x += texture * d.noise(t, f * 2, min(9600, f * 20)) * np.exp(-t * 3.3 / decay)
+    return x * d.ramp(t, .00065, .02)
+
+
+def knock():
+    x = d.zero(2.56)
+    for time, strength in [(.08, .94), (.436, .81), (1.03, 1.)]:
+        body = tap(d.ticks(.65), 112, .089) + .31 * tap(d.ticks(.65), 292, .035)
+        d.add(x, body, time, strength)
+        for delay in [.026, .069, .139]:
+            bolt = tap(d.ticks(.26), 670, .025)
+            d.add(x, bolt, time + delay, .11)
+        d.add(x, tap(d.ticks(.65), 68, .19), time+.024, .42)
+    return d.wet(x, .061, .26)
+
+
+def clack(kind):
+    config = {
+        "switch": [(0, 297, .025, .74), (.054, 530, .026, 1.), (.063, 375, .02, .5)],
+        "pickup": [(0, 167, .043, .73), (.047, 373, .032, 1), (.107, 526, .032, .64), (.21, 294, .042, .24)],
+        "hangup": [(0, 188, .072, 1), (.019, 297, .044, .73), (.062, 410, .037, .66), (.127, 320, .078, .32)],
+        "key": [(0, 430, .017, 1.), (.016, 213, .028, .78), (.067, 560, .018, .58)],
+        "click": [(0, 768, .011, 1.), (.022, 553, .018, .87)],
+        "locked": [(0, 192, .08, .74), (.09, 618, .037, .43), (.19, 129, .088, 1.), (.32, 341, .064, .55)],
+    }
+    events = config[kind]
+    out = d.zero(events[-1][0]+.26)
+    for at, freq, decay, volume in events:
+        d.add(out, tap(d.ticks(.21), freq, decay, .72), at+.007, volume)
+    return out
+
+
+def drawer():
+    x = d.zero(.83)
+    d.add(x, tap(d.ticks(.26), 117, .065), .016, .94)
+    t = d.ticks(.45)
+    wood = d.noise(t, 120, 620) + .28 * d.noise(t, 1630, 3840)
+    friction = d.ramp(t, .06, .11) * (.82 + d.wave(t, 28 + 10*d.wave(t, 1.2)) * .18)
+    d.add(x, wood * friction, .061, .3)
+    d.add(x, tap(d.ticks(.34), 145, .071), .433, 1.)
+    d.add(x, tap(d.ticks(.27), 262, .039), .49, .38)
+    return x
+
+
+def paper():
+    t = d.ticks(.68)
+    x = d.noise(t, 2600, 7840) * d.contour(t, 46) * d.ramp(t, .056, .37)
+    x += .33 * d.noise(t, 380, 2400) * d.contour(t, 22) * d.ramp(t, .043, .13)
+    x += d.band(d.impact(len(t), 208, 3), 1250, 7100) * 4 * d.ramp(t, .07, .32)
+    d.add(x, tap(d.ticks(.2), 244, .028), .48, .59)
+    return x
+
+
+def step(wet=False):
+    t = d.ticks(.48)
+    x = np.zeros_like(t)
+    for delay, strength in [(d.random(.012,.032), 1), (d.random(.108,.181), .67)]:
+        s = d.ticks(.28)
+        sole = tap(s, d.random(72, 103), .047, .26) + .75*d.noise(s, 61, 263)*np.exp(-s*18)
+        sole += d.noise(s, 620, 2470) * np.exp(-s * 15.) * .31
+        d.add(x, sole*d.ramp(s,.006,.1), delay, strength)
+    x += d.noise(t, 450, 1840) * d.ramp(t,.17,.28) * .15
+    if wet:
+        x += .62 * d.noise(t, 1170, 3680) * d.ramp(t, .065, .34) * d.contour(t, 35)
+        for _ in range(16):
+            s = d.ticks(.045)
+            splash = d.wave(s, d.random(270.,1000.) * (1 + s*13)) * np.exp(-s * 140.)
+            d.add(x, splash, d.random(.014,.36), d.random(.13,.56))
+    return x
+
+
+def drip():
+    x = d.zero(.69)
+    t = d.ticks(.32)
+    for at, f, scale in [(.032, 474, .94), (.044, 938, .42), (.148, 642, .33)]:
+        tone = d.wave(t, f * (1 + 11 * t)) * np.exp(-t * 68)
+        d.add(x, tone, at, scale)
+    d.add(x, tap(t, 222, .074), .038, .32)
+    return d.wet(x, .053, .24)
+
+
+def creak():
+    t = d.ticks(1.46)
+    rate = d.contour(t, 7., 8., 41.)
+    impulse = np.diff((d.wave(t, rate) > .953).astype(float), prepend=0).clip(0)
+    x = d.ring(impulse, 204, .025) + .43 * d.ring(impulse, 632, .02)
+    x += .34 * d.ring(impulse, 348, .014) + .23 * d.noise(t, 155, 874)
+    x *= d.contour(t, 6., .08, 1.) * d.ramp(t, .22, .48)
+    return x
+
+
+def dtmf(key):
+    row, col = divmod("123456789*0#".index(key), 3)
+    t = d.ticks(.164)
+    x = d.wave(t, [697,770,852,941][row]) + 1.15 * d.wave(t, [1209,1336,1477][col])
+    x *= d.ramp(t,.013,.05)
+    d.add(x, clack("key"), 0., .94)
+    return x
+
+
+def dial():
+    t = d.ticks(1.16)
+    x = d.wave(t, 350.) + d.wave(t, 440.)
+    return x * d.ramp(t,.022,.15)
+
+
+def beep():
+    t = d.ticks(.31)
+    return (d.wave(t, 912) + .18*d.wave(t, 1824)) * d.ramp(t,.013,.08)
+
+
+def static():
+    t = d.ticks(.88)
+    x = d.noise(t, 288, 3160) + .4 * d.noise(t, 1070, 1620)
+    x *= d.contour(t, 39, .16, 1.)
+    x += d.impact(len(t), 890, 1.) * 3.
+    return d.band(x, 184, 3910) * d.ramp(t,.036,.26)
+
+
+def clear():
+    x = d.zero(.45)
+    d.add(x, clack("click"), .013)
+    d.add(x, static() * d.ramp(d.ticks(.88), .033, .79), .022, 1.21)
+    d.add(x, beep(), .16, .34)
+    return x
+
+
+def disconnect():
+    x = d.zero(1.34)
+    t = d.ticks(.28)
+    tone = (d.wave(t, 480) + d.wave(t, 620)) * d.ramp(t, .012, .044)
+    for at in [.068, .56, 1.04]:
+        d.add(x, tone, at, .61)
+    d.add(x, clack("hangup"), 0., .86)
+    return x
+
+
+def breath():
+    x = d.zero(3.8)
+    for at, dur, level in [(.04,1.03,.46),(1.37,2.17,1.)]:
+        t = d.ticks(dur)
+        pharynx = d.noise(t, 335, 638) + .42*d.noise(t, 1200, 1750) + .18*d.noise(t, 2670, 4430)
+        hiss = d.noise(t, 160, 3100) * .53
+        glottis = d.wave(t, d.contour(t, 12, 103, 116)) * d.contour(t, 14)
+        envelope = d.ramp(t, dur*.33, dur*.46) * d.contour(t, 15, .63, 1.)
+        d.add(x, (pharynx + hiss + .22*glottis) * envelope, at, level)
+    return x
+
+
+def buzz():
+    t = d.ticks(1.03)
+    x = d.wave(t, 120) + .7*d.wave(t, 240) + .46*d.wave(t, 480) + .32*d.wave(t, 960)
+    x += d.noise(t, 170, 2140) * .62 + d.impact(len(t), 460, 2.) * 3.
+    return d.band(x * d.contour(t, 28) ** 1.8, 90, 3930) * d.ramp(t, .024, .25)
+
+
+def downspout():
+    out = d.zero(1.62)
+    for at, level in [(.022, 1.), (.096, .47), (.213, .28)]:
+        t = d.ticks(1.24)
+        pipe = d.modes(t, [98, 145, 180, 271, 482, 771, 1064], .195, .012)
+        pipe += d.noise(t, 164, 1188) * .49 * np.exp(-t*12)
+        d.add(out, pipe, at, level)
+    return d.wet(out, .038, .19)
+
+
+LOOPS = {"roof": rain, "pane": pane, "wind": wind, "fan": fan, "hum": hum,
+         "transformer": transformer, "line": current, "undertow": overtone}
+EFFECTS = {"red": red, "beige": beige, "knock": knock, "drawer": drawer, "paper": paper,
+           "drip": drip, "creak": creak, "dial": dial, "beep": beep, "static": static,
+           "clear": clear, "disconnect": disconnect, "breath": breath, "buzz": buzz,
+           "siren": distant_siren, "downspout": downspout}
+EFFECTS.update({k: (lambda k=k: clack(k)) for k in ("switch","pickup","hangup","key","click","locked")})
+EFFECTS.update({f"dial_{i}": (lambda i=i: dtmf(str(i))) for i in range(10)})
+EFFECTS.update({f"step{i}": step for i in range(4)})
+EFFECTS.update({f"wet_step{i}": (lambda: step(True)) for i in range(3)})
+EFFECTS.update({f"thunder{i}": thunder for i in range(3)})
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("only", nargs="*")
+    opts = parser.parse_args()
+    for key, build in {**LOOPS, **EFFECTS}.items():
+        if opts.only and key not in opts.only:
+            continue
+        d.seed(key)
+        audio = d.master(build(), -19 if key in LOOPS else -21, loop=key in LOOPS)
+        d.write(d.RES / "field" / f"{key}.ogg", audio)
+        print(f"{key:15s} {len(audio)/d.SR:.2f}s  {np.std(audio):.3f}", flush=True)
