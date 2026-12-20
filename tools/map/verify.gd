@@ -37,6 +37,33 @@ const FACTS := {
 	"relief": ["time of the first entry", "Board No. 2", "14:06 becomes 1406", "beige phone", "06 OLD to 06 SHUNT", "05 DESK to 05 TAPE"]
 }
 
+func ink_density(img: Image, region: Rect2i) -> float:
+	var ink := 0
+	var samples := 0
+	for y in range(region.position.y, region.end.y, 5):
+		for x in range(region.position.x, region.end.x, 5):
+			var color := img.get_pixel(x, y)
+			if maxf(color.r, color.g) < .45: ink += 1
+			samples += 1
+	return float(ink) / samples
+
+func correct_layout(id: String, img: Image) -> bool:
+	# Sample the imported texture, independently of the plain-text description.
+	# The two impressions must be in the same column, with both OUT boxes blank.
+	if id in ["timecard","timecard_late"]:
+		var first := ink_density(img, Rect2i(116,870,664,242))
+		var second := ink_density(img, Rect2i(116,1142,664,242))
+		if first < .08 or ink_density(img, Rect2i(820,870,664,242)) > .01: return false
+		if ink_density(img, Rect2i(820,1142,664,242)) > .01: return false
+		return second > .08 if id=="timecard_late" else second < .01
+	if id=="coat_ticket":
+		# Both dates are applied at runtime. No type should underlie either stamp.
+		for x in [110,594]:
+			if ink_density(img, Rect2i(x,442,395,118)) > .01: return false
+	if id=="ticket":
+		return ink_density(img, Rect2i(588,104,25,27)) > .95
+	return true
+
 func _init() -> void:
 	var failed := false
 	var entries = JSON.parse_string(FileAccess.get_file_as_string("res://art/transcripts.json"))
@@ -56,6 +83,9 @@ func _init() -> void:
 			failed = true
 		elif not tex.get_image().has_mipmaps():
 			push_error("Missing mipmaps for " + item)
+			failed = true
+		elif item in UNUSUAL_SIZES and not correct_layout(item, tex.get_image()):
+			push_error("Incorrect physical print layout for " + item)
 			failed = true
 	var observations := 0
 	for id in FACTS:
