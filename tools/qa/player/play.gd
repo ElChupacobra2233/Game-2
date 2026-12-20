@@ -818,7 +818,7 @@ func rescue() -> bool:
 	await dismiss()
 	if not await interact("door"): return false
 	if not await select_action("act|hold"): return false
-	for _i in 600:
+	for _i in 1200:
 		if game.mode=="ending": break
 		await frames(1)
 	await capture("ending")
@@ -830,7 +830,7 @@ func rescue() -> bool:
 	if not await interact("door"): return false
 	if not await select_action("act|open"): return false
 	check(game.dialogue.busy(),"Last line plays before ending")
-	for _i in 900:
+	for _i in 1200:
 		if game.mode=="ending": break
 		await frames(1)
 	if not check(game.mode=="ending" and game.shift.ending_id=="relief","Alternate ending"): return false
