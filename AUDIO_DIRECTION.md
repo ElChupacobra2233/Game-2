@@ -29,6 +29,8 @@ The cruiser passes the orchard window six seconds into its 12-second sound. Engi
 
 The shared opening includes Cal's crossing corrections and five radio lines about the service wire at the exchange. The campaign bank covers chapters two through six, including 38 answers to 14 optional personal questions and seven ending calls. Bea’s penny dish and Lenora’s envelope each get two lines, with a different reading for each rescue outcome. The four aftermaths belong to the demo.
 
+The same pencil writes Ruth’s 00:37 entry and both impressions of the final time through carbon paper. At the Grange a rubber foot drags twice before twelve steel folding chairs fall. Let the last frame hit the cabinet and leave room for the handles to settle.
+
 The 1965 cassette alternates three callers with supervisor Jean Parr. Keep the names and the time clear on both sides of the recording. The player can replay the two sides separately. The private recording sheets show the exchange in conversation order.
 
 ## Offline authoring

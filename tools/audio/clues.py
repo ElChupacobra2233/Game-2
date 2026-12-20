@@ -13,18 +13,32 @@ import dsp as d
 import field
 
 
+def write_time(x, at, digits, stretch=1., pressure=1.):
+    """Four graphite gestures and a pair of dots, with a pause at the colon."""
+    patterns = {"0":3,"3":2,"7":1,"2":1}
+    for char,offset,scale,gain in zip(digits, (0.,.161,.423,.604),
+                                     (1.13,1.04,1.15,1.22), (1.,.79,.90,.94)):
+        stroke = field.graphite(patterns[char])
+        step = np.arange(0.,len(stroke),1./(stretch*scale))
+        lead = np.interp(step,np.arange(len(stroke)),stroke)
+        point = d.norm(lead+.13*d.band(lead,451,1327))
+        d.add(x,point,at+offset*stretch,.143*pressure*gain)
+    for off in (.319,.365):
+        s = d.ticks(.049)
+        dot = d.modes(s,[478,1419,2714,4190],.0053,.031)
+        dot += d.noise(s,470,5031)*np.exp(-s/.0037)
+        d.add(x,dot,at+off*stretch,pressure*.082)
+
+
 def desk_log():
-    x = d.zero(2.72)
-    d.add(x, field.clack("switch"), .024)
-    d.add(x, field.tap(d.ticks(.34), 237, .052), .046, .69)
-    d.add(x, field.paper(), .23, .66)
-    d.add(x, field.paper(), 2.07, .39)
-    for start, end in ((.67, 1.36), (1.48, 2.05)):
-        t = d.ticks(end - start)
-        scratch = d.noise(t, 940, 3520) + .48*d.noise(t, 330, 630)
-        strokes = np.abs(d.wave(t, d.contour(t, 5., 3.3, 5.9)))**2
-        d.add(x, scratch * strokes * d.contour(t, 49., .4, 1.), start, .22)
-    return d.wet(x, .013, .14)
+    x = d.noise(d.ticks(2.72),314,3128)*.011
+    d.add(x,field.lamp_relay(),.011,.43)
+    d.add(x,field.clack("switch"),.021,.139)
+    d.add(x,field.page_down(),.224,.39)
+    write_time(x,.661,"0037",1.41,.94)
+    d.add(x,field.slip(),1.804,.157)
+    d.add(x,field.tap(d.ticks(.187),474,.013,.44),2.36,.081)
+    return d.wet(x,.013,.14)
 
 
 def grange():
@@ -385,16 +399,64 @@ def spill_mark():
 
 
 def folding_chairs():
+    """A row of twelve linked, folding tubular steel chairs collapses into water."""
     t = d.ticks(3.82)
-    x = campaign._rushing(t) * .16
-    at = .21
-    for i in range(12):
-        d.add(x, field.tap(d.ticks(.26), 203, .074), at, .91)
-        tubing = d.modes(d.ticks(.52), [390, 724, 1160, 1670], .082, .056)
-        d.add(x, tubing, at+.068)
-        d.add(x, field.tap(d.ticks(.12), 726, .018, .72), at+.132, .53)
-        at += .351 - .022*i
-    return d.wet(x, .059, .221)
+    x = campaign._rushing(t)*.156
+    # One rubber glide drags across lino, then the hinges take the load.
+    s = d.ticks(.482)
+    friction = d.shape(s,[0.,.073,.137,.192,.218,.272,.312,.367,.406,.48],
+                           [0.,.38,.69,.21,.05,.56,.83,.64,.14,0.])
+    slip = d.noise(s,223,881)*.51 + d.noise(s,845,2527)*.28
+    pitch = d.shape(s,[0.,.107,.201,.240,.332,.480],[372,584,513,591,773,478])
+    pitch *= d.contour(s,104.,.91,1.076)
+    slip += .436*d.wave(s,pitch)+.16*d.wave(s,pitch*1.99)
+    skids = d.impact(len(s),469,1.63)
+    scrape = d.ring(skids,298,.0043)+.47*d.ring(skids,731,.0028)
+    slip += d.norm(scrape)*.44
+    d.add(x,slip*friction*d.contour(s,61.,.40,.99),.006,.92)
+    d.add(x,d.wave(s,pitch*1.08)*friction*d.contour(s,37.,.0,.78),.068,.47)
+    d.add(x,field.tap(d.ticks(.207),186,.028,.65),.014,.286)
+    # The first chair catches its neighbor by one leg. After the hesitating
+    # second pair, the row goes over faster than the hinges can return.
+    arrivals = [.394,.802,1.027,1.414,1.687,1.873,2.141,2.307,2.532,2.706,2.841,3.027]
+    for i,at in enumerate(arrivals):
+        s = d.ticks(.315)
+        gain = d.random(.74,1.19)*(1.-i*.023)
+        # The top rail strikes its neighbor. A loose hinge rattles on steel.
+        struck = d.modes(s,[366,711,1247,1882,2313,3126,4196],.029,.104,.063)
+        strike = .247*struck+.67*d.noise(s,1014,4917)*np.exp(-s/.012)
+        d.add(x,strike,at,gain)
+        hinge = d.impact(len(s),412,2.1)
+        click = d.ring(hinge,1304,.004)+.52*d.ring(hinge,2398,.0026)
+        click += .76*d.ring(hinge,3678,.0019)
+        d.add(x,d.norm(click)*np.exp(-s/.067),at+.009,.245*gain)
+        # The folded seat lands later, its feet hitting the floor a moment apart.
+        pan = d.noise(s,93,781)*np.exp(-s/.052)
+        pan += .41*d.noise(s,473,2666)*np.exp(-s/.024)
+        pan += .23*d.modes(s,[123,235,317,413,539,814],.044,.122)
+        fall = at+d.random(.060,.123)
+        d.add(x,pan*d.ramp(s,.003,.172),fall,gain*(.713 if i%3 else .957))
+        for offset,strength in ((.011,.425),(.042,.234),(.079,.161)):
+            leg = .42*d.modes(s,[273,560,892,1743,3087],.016,.086)
+            leg += d.noise(s,371,4327)*np.exp(-s/.007)
+            d.add(x,leg,fall+offset*d.random(.88,1.24),strength*gain)
+        flush = d.noise(s,342,2230)*d.contour(s,71.,.12,1.)
+        d.add(x,flush*d.ramp(s,.045,.243),fall,.213*gain)
+        slide = d.noise(s,643,4189)*d.contour(s,113,.16,1.)
+        slide += d.noise(s,231,790)*.57
+        d.add(x,slide*d.ramp(s,.032,.260),at-.072,.155*gain)
+    # The last backrest hits a heavy wooden cabinet. Its loose drawer
+    # handles chatter once above the weight of the stack.
+    s = d.ticks(.552)
+    cabinet = .73*d.modes(s,[86,146,226,387,633],.099,.029)
+    cabinet += d.noise(s,96,660)*np.exp(-s/.061)+.58*d.noise(s,413,2607)*np.exp(-s/.011)
+    d.add(x,cabinet*d.ramp(s,.0018,.15),3.192,.984)
+    for at,force in ((3.236,.537),(3.268,.297),(3.390,.362),(3.451,.189),(3.503,.139)):
+        s = d.ticks(.252)
+        handle = .558*d.modes(s,[517,849,1735,2757,3731],.029,.018,.17)
+        handle += d.noise(s,738,4210)*np.exp(-s/.011)
+        d.add(x,handle,at,force)
+    return d.wet(x,.062,.204)
 
 
 def siren(time, pitches, gain=1.):
@@ -441,7 +503,15 @@ def near_drop():
 
 
 def written():
-    return desk_log()[round(.37*d.SR):]
+    # Leave two complete impressions on the carbon backing, just as the caller describes.
+    t = d.ticks(2.35)
+    x = .011*d.noise(t,314,2743)
+    d.add(x,field.slip(),-.473,.237)
+    write_time(x,.231,"0332")
+    d.add(x,field.slip(),.735,.083)
+    write_time(x,1.16,"0332",.965,.92)
+    d.add(x,field.page_down(),1.890,.248)
+    return d.wet(x,.009,.082)
 
 
 BY_TAKE.update({

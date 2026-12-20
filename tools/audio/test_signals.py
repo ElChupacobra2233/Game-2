@@ -178,7 +178,26 @@ def demo():
     print("DEMO SIGNAL QA  Both bells, ten DTMF pairs, crossing bell, double siren and power loss")
 
 
+def logbook():
+    ruth = envelope(read("campaign/vo/c2_idle_0037_0"),1050,3890)
+    assert ruth[:9].max() > .09 and ruth[67:171].mean() > .035, "Missing relay or log entry"
+    carbon = envelope(read("campaign/vo/c6_last_safe_0"),1050,3890)
+    first = carbon[23:99]
+    # The second impression is a little quicker, with the same pause at the colon.
+    second = np.interp(np.arange(len(first))*.965+116,np.arange(len(carbon)),carbon)
+    assert np.corrcoef(first,second)[0,1] > .83, "Time was not written twice"
+    assert 3*carbon[99:116].mean() < min(first.mean(),second.mean()), "No gap between entries"
+    chairs = read("campaign/vo/c6_roll_danger_0")
+    floor = envelope(chairs,140,426)
+    assert floor[319:329].mean() > 2*floor[:25].mean(), "Missing final cabinet impact"
+    rails = envelope(chairs,1050,3890)
+    hits = signal.find_peaks(rails,prominence=.038,distance=10)[0]
+    assert len(hits) >= 11 and hits[0]>=36, "Chair row did not drag before falling"
+    print("LOGBOOK QA  Relay, repeated graphite phrase, chair row and last cabinet impact")
+
+
 def campaign():
+    logbook()
     coat_ticket()
     root = "campaign/vo/"
     crossing(root + "c2_spur_danger_0", .15)
