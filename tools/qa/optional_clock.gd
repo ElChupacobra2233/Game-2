@@ -6,13 +6,110 @@ extends "campaign_clock.gd"
 ## For character movement and physical targeting, see player/evidence.gd.
 ##
 ## godot --headless --path game --script ../tools/qa/optional_clock.gd -- --rehearsal
+##
+## Add --encounters for the extra voluntary return and +540 playback checks.
+## That route defaults to 200 ms steps. Add --realtime and remove --rehearsal
+## for a production-speed run. Neither route calls the terminal’s wait command.
 
+var encounters := "--encounters" in OS.get_cmdline_user_args()
+var sequence := []
+var returned := []
+var warnings := 0
 var attempts := {}
 var passenger_checked := false
+
+func run() -> void:
+	if encounters:
+		if DisplayServer.get_name()=="headless": root.size=Vector2i(1280,720)
+		rehearsal="--realtime" not in OS.get_cmdline_user_args()
+	await super.run()
+
+func next() -> void:
+	if encounters and rehearsal:
+		# In fast mode the scene only draws every twelfth step. Service the
+		# actual listening and weather clocks on each intervening step too.
+		game.sound._process(.20)
+		game.storm._process(.20)
+	await super.next()
+
+func seed_gesture() -> void:
+	if rehearsal:
+		game.sound.set_process(false)
+		game.storm.set_process(false)
+	game.sound.signature_used.connect(func(id):
+		if game.shift.time<45.: sequence.append({"id":id,"at":chronometer()}))
+	game.sound.sound_caption.connect(return_sound)
+	game.dialogue.started.connect(func(id,_who,_words):
+		if id=="window_warning_0": warnings+=1)
+	# The opening clock runs at 4x. Put down the directory, test the
+	# lamp, then press Play at the base route’s ordinary handover time.
+	await rest(1.4)
+	await examine("directory",4.7)
+	await rest(.8)
+	game.use("lamp")
+	await rest(1.3)
+	game.use("lamp")
+
+func return_sound(words:String) -> void:
+	if not (words.begins_with("[ Beyond the door,") or words.begins_with("[ At the desk,")): return
+	if game.sound._recall_players.is_empty():
+		check(false,"Caption without a sounding source")
+		return
+	var player:AudioStreamPlayer3D=game.sound._recall_players.back()
+	var id:String=player.stream.resource_path.get_file().get_basename()
+	check(not game.dialogue.busy() and game.shift.ringing=="" and game.items.receiver=="",
+		"Equipment return leaves the phones clear")
+	check(words.begins_with("[ Beyond the door,") and player.global_position.is_equal_approx(game.sound.BEYOND),
+		"Readback kept the visitor outside")
+	returned.append({"id":id,"time":game.shift.time,"at":game.sound._recall_at})
+	log_text("Beyond the door • "+id+" • "+str(snappedf(game.sound._recall_at,.01)))
+
+func check_return() -> void:
+	check(warnings==1,"One window warning in the whole shift")
+	check(sequence.size()==4 and returned.size()==4,"All four signature sounds reached the door")
+	check(game.director.reprise.data.done,"Stamp consumed once")
+	if sequence.size()!=4 or returned.size()!=4: return
+	var stamp:float=game.shift.book["self"].at+game.shift.LEAD
+	check(returned[0].time>=stamp and returned[0].time<stamp+.24,"First sound on the stamped frame")
+	for i in sequence.size():
+		var gap:float=sequence[i].at-sequence[0].at
+		check(sequence[i].id==returned[i].id,"The same device at the door")
+		check(absf(gap-returned[i].at)<.24,"The same spacing after the clock slows")
+
+func watch_lot() -> void:
+	# Finish comparing both recordings before lifting the idle receiver.
+	await rest(24.3)
+	var player=game.player
+	var speed:float=player.sensitivity*.00175*player.camera.fov/63.
+	player.look(Vector2(player.rotation.y/speed,(player.pitch+.42)/speed))
+	check(not game.storm.valley_view(player.camera),"Looking at the dispatch papers")
+	var clear_until:float=game.shift.time+8.
+	while not game.storm.approach_clear() and game.shift.time<clear_until: await next()
+	check(game.shift.window_open(),"The board is free for a voluntary return")
+	game.use("red")
+	var stop:float=game.shift.time+40.
+	while warnings==0 and game.shift.time<stop: await next()
+	check(warnings==1,"The dispatcher speaks on an open line")
+	if warnings==1:
+		await rest(.85)
+		player.look(Vector2((player.rotation.y+.137)/speed,(player.pitch-.027)/speed))
+		check(game.storm.valley_view(player.camera),"Looking up at the reserve sedan")
+		await listen()
+		while game.director.window.data.stage not in ["look","avoid","done"] and game.shift.time<stop:
+			await next()
+		await rest(1.8)
+		check(game.director.window.data.stage=="look" and game.storm._window.shoulder.visible,
+			"One moving shadow in the rain")
+		await rest(5.)
+		check(game.director.window.data.stage=="done" and not game.storm._window.spill.visible,
+			"The room returns to its ordinary light")
+	game._close()
 
 func visit(id:String) -> void:
 	await super.visit(id)
 	match id:
+		"bus":
+			if encounters: await watch_lot()
 		"relay": await service_test()
 		"tower": await trace_lamps()
 		"self": await inspect_clock()
@@ -27,6 +124,7 @@ func callback(id:String,until_time:float) -> void:
 			check(game.shift.state.coat.stage=="kept","Keep the wet copy in the drawer")
 
 func until(when:float) -> void:
+	if encounters and frames==0: await seed_gesture()
 	# The shift suggests a number only when the current cases are covered.
 	# Leave a full minute plus the time to reach the receiver.
 	while game.shift.time<when and game.shift.ending=="":
@@ -201,6 +299,7 @@ func inspect_clock() -> void:
 	game._close()
 
 func handover() -> void:
+	if encounters: check_return()
 	check(passenger_checked,"Heard the passenger callback")
 	check(attempts.size()==14 and game.shift.state.checkins.size()==14,"All fourteen personal calls")
 	log_text("Personal calls on file • "+str(game.shift.state.checkins.size()))
