@@ -81,6 +81,30 @@ func inspect_sheet() -> void:
 	require(maximum>.019 and maximum<.043,"Raised central crease")
 	require(top_hits>120,"Front edge drapes over lip")
 	require(survey.to_global(survey.sheet_point(Vector2(.2,1))).y<.759,"Left fold falls over lip")
+	var arrays:=survey.trim.mesh.surface_get_arrays(0)
+	var edge:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
+	# SurfaceTool reuses the first vertex pair to close the final two faces.
+	var segments:=2*(survey.COLUMNS+survey.ROWS)
+	require(edge.size()==segments*2 and indices.size()==segments*6 and indices[-1]==1 and indices[-3]==0,"Closed paper edge")
+	var desk_gauge:=0.
+	var hanging_gauge:=0.
+	var flat_count:=0
+	var hanging_count:=0
+	for i in range(0,edge.size(),2):
+		var gauge_mm:=edge[i].distance_to(edge[i+1])*1000.
+		var world:=survey.to_global(edge[i])
+		if world.y<.746:
+			hanging_gauge+=gauge_mm
+			hanging_count+=1
+		elif world.z<.49:
+			desk_gauge+=gauge_mm
+			flat_count+=1
+	require(hanging_count>25 and flat_count>150,"Sample the supported and hanging edges")
+	var stock:=desk_gauge/maxi(1,flat_count)
+	var worn:=hanging_gauge/maxi(1,hanging_count)
+	require(stock>.22 and stock<.30 and worn>.10 and worn<stock*.80,"Thin the exposed edge on the free fold")
+	print("Paper thickness • %.2f mm on table • %.2f mm below lip" % [stock,worn])
 	for index_uv in [Vector2.ZERO,Vector2.ONE,Vector2(.537,.5),Vector2(.506,.235),Vector2(.57,.754)]:
 		var expected:Vector2=(Vector2(1400,325)+index_uv*Vector2(3000,2000))/Vector2(4500,3000)
 		require(survey.point(index_uv).is_equal_approx(survey.sheet_point(expected)),"Chart registration at "+str(index_uv))

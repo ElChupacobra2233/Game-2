@@ -61,8 +61,8 @@ void fragment(){
 	float seam=min(min(abs(hinge),abs(west)),min(abs(east),abs(land)*.667));
 	float worn=exp(-seam*710.);
 	float edge=min(min(u,1.-u),min(v,1.-v)*.667);
-	float fray=exp(-edge*520.);
-	base=mix(base,vec3(.86,.795,.657),clamp(worn*(.37+pulp.z)+fray*(.29+.36*pulp.z),.0,.81));
+	float fray=exp(-edge*1550.);
+	base=mix(base,vec3(.86,.795,.657),clamp(worn*(.32+pulp.z)+fray*(.18+.45*pulp.z),.0,.81));
 	base*=1.+pulp.z*.174;
 	vec2 curl=pulp.rg*.084;
 	curl.x+=sign(hinge)*exp(-abs(hinge)*285.)*.087;

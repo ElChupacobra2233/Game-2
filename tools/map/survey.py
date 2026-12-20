@@ -537,16 +537,36 @@ class Survey(Sheet):
             self.label(x,y-2,"14",26,"narrow",DARK)
 
     def margin(self):
-        for rect in [(0,0,3000,38),(0,1963,3000,2000),(0,0,37,2000),(2960,0,3000,2000)]:
-            self.box(rect,PARCHMENT)
-        for rect,wd in [((28,28,2972,1972),4),((38,38,2961,1962),2)]:
-            self.box(rect,None,DARK,wd)
+        # The field edition was guillotined down to the neatline. Narrow
+        # broken edges show the yellowed stock through the last few dots of
+        # relief. Keep survey coordinates registered with the wall index.
+        for rect in [(0,0,3000,7),(0,1993,3000,2000),(0,0,6,2000),(2992,0,3000,2000)]:
+            self.box(rect,"#c9b995")
+        for rect,wd in [((8,8,2991,1991),2),((13,13,2986,1986),1)]:
+            self.box(rect,None,"#484031",wd)
         for x in range(55,2970,28):
-            for y,d in [(39,1),(1960,-1)]:
-                self.line([(x,y),(x,y+d*(18 if (x-55)%140==0 else 9))],DARK,2)
+            for y,d in [(14,1),(1985,-1)]:
+                self.line([(x,y),(x,y+d*(20 if (x-55)%140==0 else 10))],DARK,2)
         for y in range(57,1961,28):
-            for x,d in [(39,1),(2961,-1)]:
-                self.line([(x,y),(x+d*(18 if (y-57)%140==0 else 9),y)],DARK,2)
+            for x,d in [(14,1),(2985,-1)]:
+                self.line([(x,y),(x+d*(20 if (y-57)%140==0 else 10),y)],DARK,2)
+        fibres=np.random.default_rng(2451)
+        for side in range(4):
+            length=(3000,3000,2000,2000)[side]
+            def along(a,b):
+                return ((a,b),(a,1999-b),(b,a),(2999-b,a))[side]
+            # Keep the ink mostly to the edge, with a few areas stripped
+            # back by wet fingers and a handful of deeper fold splits.
+            splits=((696,1515,2277),(732,2076,2277),(1016,),(1016,))[side]
+            for n in range(1000):
+                depth=1+int(fibres.exponential(2.4))
+                start=int(fibres.uniform(0,length))
+                if n<55:
+                    depth+=5
+                    start=int(fibres.choice(splits)+fibres.normal(0,7))
+                tone=("#c7b590","#e5d5b4","#b6a686","#9f8d6d","#dccca6")[int(fibres.integers(5))]
+                end=start+int(fibres.exponential(6.0))
+                self.line([along(start,depth),along(end,depth-2)],tone,2 if n%4 else 1)
         for i in range(8):
             for y in [67,1931]: self.type((OFFSET[0]+275+350*i)/1.5,y,chr(65+i),22,"bold",DARK)
         for i in range(4):

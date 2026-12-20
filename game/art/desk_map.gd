@@ -144,9 +144,9 @@ func _position_at(u:float,v:float) -> Vector3:
 	var cockle:=.00078*sin(43.*u+35.*v)*sin(34.*u-23.*v)+.00035*sin(158.*u+57.*v)
 	var near_u:=minf(u,1.-u)
 	var near_v:=minf(v,1.-v)
-	var curl:=(.006+.0032*sin(v*32.))*exp(-48.*near_u)+(.006+.0038*sin(u*36.))*exp(-43.*near_v)
-	curl+=.018*exp(-26.*(1.-u+v))+.011*exp(-22.*(u+1.-v))
-	curl+=.006*exp(-34.*(u+v))+.005*exp(-24.*absf(u-.367)-83.*v)
+	var curl:=(.0046+.0015*sin(v*29.))*exp(-48.*near_u)+(.0028+.0012*sin(u*19.))*exp(-43.*near_v)
+	curl+=.012*exp(-26.*(1.-u+v))+.009*exp(-22.*(u+1.-v))
+	curl+=.006*exp(-34.*(u+v))+.0038*exp(-24.*absf(u-.367)-83.*v)
 	# Across the valley the dispatcher has pressed the sheet flat for
 	# years. Preserve the mountain creases and a shallow trough here,
 	# so oblique type survives the furrows and the miniature sits flat.
@@ -167,8 +167,8 @@ func _position_at(u:float,v:float) -> Vector3:
 	var clipboard:=_free_edge(at,Vector2(LOG_ORIGIN.x,LOG_ORIGIN.z),Vector2(.11,.1425),LOG_TURN)
 	y=lerpf(.00062,y,minf(keys,clipboard))
 	# Uneven trimmed edges, worn corners and two short half tears along folds.
-	x+=exp(-75.*near_u)*(.0011*sin(99.*v+u)+.0007*sin(235.*v+u*5.))
-	z+=exp(-66.*near_v)*(.00093*sin(65.*u)+.00065*cos(227.*u+5.*v))
+	x+=exp(-75.*near_u)*(.00042*sin(99.*v+u)+.00028*sin(235.*v+u*5.))
+	z+=exp(-66.*near_v)*(.00053*sin(65.*u)+.00029*cos(227.*u+5.*v))
 	z-=.006*exp(-99.*absf(u-.756))*smoothstep(.965,1.,v)
 	z-=.003*exp(-122.*absf(u-.47))*smoothstep(.965,1.,v)
 	var tear:=maxf(0.,.014-absf(x-width*.5)-absf(z-depth*.5))
@@ -231,7 +231,7 @@ func _build() -> void:
 	shape.backface_collision=true
 	collider.shape=shape
 	_edge_shade()
-	_stock_edge()
+	_stock_edge(normals)
 	_draw_marks()
 	place_bus(DEFAULT_BUS if bus_at==NO_MARK else bus_at,carried,true)
 
@@ -283,7 +283,7 @@ func sheet_point(uv:Vector2) -> Vector3:
 		return vertices[i]*(1.-p.x-p.y)+vertices[i+1]*p.x+vertices[i+STRIDE]*p.y
 	return vertices[i+STRIDE+1]*(p.x+p.y-1.)+vertices[i+1]*(1.-p.y)+vertices[i+STRIDE]*(1.-p.x)
 
-func _stock_edge() -> void:
+func _stock_edge(normals:PackedVector3Array) -> void:
 	var edge:=SurfaceTool.new()
 	edge.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var ids:=range(COLUMNS)
@@ -292,9 +292,14 @@ func _stock_edge() -> void:
 	for i in ROWS+1: ids.append((ROWS-i)*STRIDE)
 	for i in ids.size():
 		var p:=vertices[ids[i]]
+		var normal:=normals[ids[i]]
+		# The raw edge follows the stock as it bends under the desk lip.
+		# Exposed fibres split and wear thinner along the hanging section.
+		var wear:=1.-smoothstep(.38,.92,normal.y)
+		var gauge:=.00026+.000045*sin(31.*ids[i])+.00003*cos(9.*ids[i])
 		edge.set_normal(Vector3.RIGHT)
 		edge.add_vertex(p)
-		edge.add_vertex(p-Vector3.UP*(.00052+.00014*sin(31.*i)))
+		edge.add_vertex(p-normal*gauge*(1.-.46*wear))
 		if i:
 			for j in [-2,-1,0,0,-1,1]: edge.add_index(i*2+j)
 	edge.generate_normals()
