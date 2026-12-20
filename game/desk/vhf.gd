@@ -13,10 +13,13 @@ const YAW := -.048
 const WHEEL := Vector3(-.137,.164,.211)
 const KEY0 := Vector3(-.062,.135,.186)
 const PITCH := .063
+# The printed legend is recessed into a 282 mm wide stamped cover.
+const CARD_PITCH := .06716
+const CARD_OFFSET := .00455
 const KNOB := 4
 const DEPTH := .618
 const DURATION := .235
-const POSITION := Vector3(.039,.546,.837)
+const POSITION := Vector3(.064,.579,.813)
 const DRAG := 32.
 var ink := StandardMaterial3D.new()
 var legend := StandardMaterial3D.new()
@@ -92,7 +95,7 @@ func _device(controller: bool) -> void:
 
 func _fold() -> void:
 	var progress := smoothstep(0.,1.,_entry/DURATION) if focused else 1.
-	_guide.basis = Basis(_axes.x,lerpf(-.229,-1.536,progress))
+	_guide.basis = Basis(_axes.x,lerpf(-.229,-PI*.5,progress))
 
 func _display() -> void:
 	_line.emission_energy_multiplier = .99 if _hover==KNOB else .62
@@ -224,9 +227,9 @@ func _pick(pixel: Vector2) -> int:
 	from = _axes.inverse()*_guide.to_local(eye)
 	ray = _axes.inverse()*_guide.global_basis.inverse()*dir
 	if absf(ray.z)>.001:
-		point = from+ray*((.0058-from.z)/ray.z)
-		if point.y>.035 and point.y<.105 and absf(point.x)<.15:
-			return clampi(floori((point.x+.15)/.075),0,3)
+		point = from+ray*((CARD_OFFSET-from.z)/ray.z)
+		if point.y>.032 and point.y<.102 and absf(point.x)<CARD_PITCH*2.:
+			return clampi(floori(point.x/CARD_PITCH+2.),0,3)
 	return -1
 
 func _choose(index: int, preset: bool) -> void:

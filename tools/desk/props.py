@@ -325,17 +325,40 @@ def vhf():
             finishes.service_screw((x+side*.0265,.155,.162),x*17,.00174)
         block((x,.155,.164),(.043,.006,.004),black)
         block((x,.155,.166),(.04,.004,.002),(white,'Band'+str(i)))
-    # The guide pivots up from its flat rest on top of the transformer.
-    for j in [-1,1]:
-        cylinder((.049+.121*j,.219,.101),.007,.045,alum,.001,right,sides=16)
-    with node('RadioGuide',(.049,.219,.101)):
-        solid((.049,.283,.101),(.311,.13,.007),pepper,.002,.003)
-        solid((.049,.284,.105),(.308,.124,.003),'cbbf9b',.001)
-        quad((.049,.284,.1068),.306,.122,(white,'RadioGuide'))
-        for j in [-1,1]:
-            block((.049+.155*j,.283,.105),(.003,.122,.006),alum)
-        for x in [-.022,.119]:
-            cylinder((x,.219,.101),.007,.042,shoe,.001,right,sides=16)
+    relay_guide()
+
+# The frequency guide folds into the stamped cover on two short
+# axles. Each hinge carries a knuckle on either side of the guide.
+GUIDE = (.037,.2144,.086)
+def relay_guide():
+    x,y,z = GUIDE
+    shell,rim = (white,'Iron'),(white,'Rim')
+    for side in (-1.,1.):
+        at=x+side*.099
+        solid((at,y-.00345,z+.0049),(.058,.00136,.016),shell,.00057,.0024)
+        for s in (-1.,1.):
+            cylinder((at+s*.02105,y,z),.00417,.01377,rim,.00049,right,sides=18)
+            with frame((at+s*.02105,.21225,z+.009),top):
+                finishes.service_screw((0,0,0),s*.42+side,.00148)
+        cylinder((at,y,z),.00244,.058,steel,.00059,right,sides=14)
+    # A shallow emboss under the legend lets the lid rest within a
+    # fraction of a millimetre of the cover. No floating line in profile.
+    solid((x,.21143,z-.065),(.282,.0011,.123),shell,.0004,.0021)
+    solid((x,.21197,z-.065),(.276,.00062,.119),rim,.00026,.0018)
+    with node('RadioGuide',GUIDE):
+        for side in (-1.,1.):
+            cylinder((x+side*.099,y,z),.00436,.02763,rim,.00057,right,sides=18)
+            solid((x+side*.099,y+.0056,z),(.026,.008,.00398),shell,.0008,.00098)
+        # The return is folded over a captive piece of printed card.
+        solid((x,y+.064,z),(.282,.121,.0042),shell,.00161,.0022)
+        solid((x,y+.064,z+.00265),(.279,.118,.0019),rim,.00077,.00146)
+        solid((x,y+.064,z+.00372),(.276,.114,.00127),('867b60','Ink'),.00042,.00066)
+        quad((x,y+.064,z+.00455),.274,.112,(white,'RadioGuide'))
+        for side in (-1.,1.):
+            solid((x+side*.139,y+.064,z+.00444),(.00266,.118,.00234),rim,.00084,.001)
+            solid((x,y+.064+side*.0574,z+.00424),(.279,.0024,.00192),rim,.00065,.00087)
+            for sy in [.0065,.1215]:
+                finishes.service_screw((x+side*.132,y+sy,z+.00492),side*.894+sy,.0011)
 
 def radio():
     with frame((-.035,.661,-.318),rot_y(-.048)):
@@ -344,14 +367,23 @@ def radio():
                 foot((x,.103,z))
         # Meter on the top plate at the left of the folding preset guide.
         with frame((-.144,.213,.065),top):
-            block((0,0,0),(.078,.042,.004),shoe)
-            quad((0,0,.0021),.074,.038,(white,'Meter'),shop.uv['meter'])
-            with node('VuNeedle',(0,-.016,.0026)):
-                block((0,-.002,.0026),(.001,.025,.001),shoe)
+            solid((0,0,-.00034),(.078,.0048,.044),('ffffff','Rim'),.00104,.0018,front)
+            solid((0,0,.00121),(.075,.0021,.04),shoe,.00065,.001,front)
+            quad((0,0,.0024),.072,.037,(white,'Meter'),shop.uv['meter'])
+            with node('VuNeedle',(0,-.016,.003)):
+                block((0,-.002,.003),(.001,.025,.001),shoe)
+            cylinder((0,-.016,.003),.0025,.0012,(white,'Rim'),.00055,front,sides=16)
         for i in range(3):
             lamp_led((-.176+i*.014,.213,.131),.0034,['SystemLed','RadioLed','DiskLed'][i],I)
-        solid((0,.16,-.009),(.376,.102,.276),(white,'Iron'),.006,.011)
-        solid((0,.16,.13),(.388,.106,.052),(white,'Iron'),.006,.009)
+        solid((0,.16,-.009),(.376,.102,.276),(white,'Iron'),.005,.008)
+        solid((0,.16,.13),(.388,.106,.052),(white,'Iron'),.004,.007,segments=4,fillets=4)
+        # Rolled steel cover comes down over the face plate, held by
+        # four countersunk screws. The lead edge catches window light.
+        solid((0,.2125,.149),(.374,.0022,.012),(white,'Rim'),.00091,.00282)
+        for side in [-1.,1.]:
+            for z in [-.129,.149]:
+                with frame((side*.176,.21346 if z>.0 else .211,z),top):
+                    finishes.service_screw((0,0,0),z*6.52+side,.002)
         for j in range(5):
             solid((-.140,.2138,-.008+.0072*j),(.077,.0034,.00262),(white,'Rim'),.00095,.00114)
         with frame((-.141,.2127,-.029),top):
@@ -375,8 +407,8 @@ def radio():
                 cylinder((s*.187,h,.161),.0062,.006,(white,'Rim'),.0011,front,sides=20)
             rope([(s*.187,.124,.156),(s*.187,.124,.177),(s*.187,.135,.181),(s*.187,.191,.181),(s*.187,.197,.176),(s*.187,.197,.155)],.00372,(white,'Rim'),12,5)
         for j in range(17):
-            with frame((-.154+j*.019,.211,-.063),rot_x(-pi*.5)@rot_z(pi*.5)):
-                finishes.vents(.101,.0085,(white,'Iron'),shoe)
+            with frame((-.154+j*.019,.211,-.091),rot_x(-pi*.5)@rot_z(pi*.5)):
+                finishes.vents(.076,.0085,(white,'Iron'),shoe)
         cord((.13,.126,-.111),[(.171,.107,-.19),(.119,.05,-.245),(.101,-.117,-.242),(.12,-.382,-.245)],cable,.0044)
 def transport_key(x,j):
     # Record is locked out on the dispatch copy. The other five symbols
@@ -411,14 +443,40 @@ def vcr():
     # Mono cassette voice logger. The keys pivot on a shared steel axle.
     with frame((.373,.7605,-.168),rot_y(-.128)):
         foots(.107,.085)
-        with frame((0,.068,0),rot_x(.278)):
-            solid((0,-.009,0),(.267,.071,.225),('43443d','Metal'),.008,.012)
-            solid((0,.024,0),(.269,.015,.224),'a69c87',.004,.006)
-            block((0,.015,.112),(.247,.0012,.0012),shoe)
+        # The tilted deck seats in a drawn trapezoidal shell. Its lower
+        # return stays parallel to the desk, clear of the four rubber feet.
+        slope=.278
+        iron,rim=(white,'Iron'),(white,'Rim')
+        telephone.rolled([(0,-1,0,-.0065),(0,cos(slope),sin(slope),.068*cos(slope)+.0188),
+                         (1,0,0,.1329),(-1,0,0,.1329),(0,0,1,.112),(0,0,-1,.101)],.0052,iron)
+        solid((0,.011,.005),(.264,.008,.209),shoe,.003,.008)
+        # Brushed face inset, two recessed 1/8" sockets, knurled level
+        # wheel, factory ID and speaker vents on the front and sides.
+        solid((0,.0303,.11165),(.247,.0022,.028),rim,.00072,.00217,front)
+        solid((0,.0303,.11254),(.242,.00153,.025),iron,.00053,.00212,front)
+        for side in [-1.,1.]:
+            finishes.service_screw((.114*side,.03,.11329),side*.748,.00248)
+            for j in range(8):
+                with frame((side*.13295,.039,.034-j*.012),rot_y(side*pi*.5)@rot_z(pi*.5)):
+                    finishes.vents(.037,.005,iron,shoe)
+        for x in [.029,.05]:
+            cylinder((x,.03,.1138),.0066,.0025,shoe,.00063,front,sides=20)
+            cylinder((x,.03,.11475),.0058,.0026,rim,.00071,front,sides=8)
+            cylinder((x,.03,.11611),.00366,.0012,alum,.00037,front,sides=24)
+            cylinder((x,.03,.11668),.00239,.0011,shoe,.00046,front,sides=16)
+        solid((.086,.03,.11372),(.039,.0021,.014),shoe,.00085,.0013,front)
+        cylinder((.086,.03,.095),.023,.009,iron,.00127,sides=36)
+        for j in range(-5,6):
+            with frame((.086,.03,.095),rot_y(j*.121)):
+                solid((0,0,.023),(.00117,.009,.001),rim,.00031,.00054,segments=1,fillets=1)
+        for j in range(3):
+            with frame((-.083,.023+j*.007,.11333)):
+                finishes.vents(.04,.00348,iron,shoe)
+        vhf_label('recorder',-.015,.03,.1135,.076,.016)
+        with frame((0,.068,0),rot_x(slope)):
+            solid((0,.024,0),(.269,.015,.224),(white,'CaseDark'),.004,.006)
+            solid((0,.018,.11147),(.252,.00224,.00284),rim,.00085,.001)
             for side in [-1,1]:
-                # Case seam and the return of the perforated speaker opening.
-                for j in range(9):
-                    block((side*.13355,-.009,.031-j*.011),(.001,.024,.005),shoe)
                 for z in [-.098,.096]:
                     cylinder((side*.125,.03175,z),.0034,.0016,alum,.00038,sides=14)
                     with frame((side*.125,.0326,z),rot_y(side*.73+z*4.)):

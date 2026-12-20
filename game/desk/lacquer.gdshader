@@ -95,7 +95,7 @@ void fragment(){
 	if (computer) { coat = brown?vec3(.377,.309,.212):vec3(.557,.471,.351); }
 	if (lead) { coat = red?vec3(.491,.088,.062):vec3(.672,.531,.37); }
 	if (iron) {
-		coat = rim?vec3(.362,.318,.245):vec3(.276,.263,.224);
+		coat = rim?vec3(.373,.325,.252):vec3(.271,.264,.247);
 		dust = vec3(.603,.479,.306);
 	}
 	coat *= .347+.936*finish.g+.059*curve;
@@ -114,7 +114,7 @@ void fragment(){
 	ALBEDO = mix(coat,dust,damage)*contact;
 	float base = lead?.157:(red?.109:.181);
 	if (computer) { base = brown?.359:.265; }
-	if (iron) { base = rim?.172:.262; }
+	if (iron) { base = rim?.141:.235; }
 	float cradle = (1.-smoothstep(.068,.118,abs(world.x-.316)))*(1.-smoothstep(.32,.379,world.z));
 	cradle *= (1.-smoothstep(.858,.87,world.y))*float(!lead);
 	float rough = base+.204*finish.b+.269*damage+.083*recess-.03*curve;
@@ -136,7 +136,13 @@ void fragment(){
 	}
 	if (iron) {
 		vec3 to_key = normalize(vec3(.29,1.103,.3)-world);
-		return_light += coat*vec3(.27,.172,.106)*contact*max(.0,dot(to_key,ray))*float(lamp);
+		// Upturned sheet metal sees the panes and a narrow strip of the
+		// fluorescent. The drawn front returns the light from the oak.
+		float upward = clamp((INV_VIEW_MATRIX*vec4(normal,.0)).y,.0,1.);
+		vec3 sky = vec3(.031,.058,.091)*upward*(.45+.55*float(mains));
+		vec3 table = vec3(.072,.042,.028)*(.25+.75*float(lamp))*(1.-upward);
+		return_light += (sky+table)*contact*mix(.65,1.,finish.g);
+		return_light += coat*vec3(.248,.176,.112)*contact*max(.0,dot(to_key,ray))*float(lamp);
 	}
 	EMISSION = return_light + strength*highlights*(1.-.885*damage)*contact*(1.-.858*cradle);
 }

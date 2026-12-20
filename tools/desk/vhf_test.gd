@@ -69,6 +69,20 @@ func run() -> void:
 	desk.feedback_requested.connect(func(id): sounds.append(id))
 	desk.sync(state)
 	radio = desk._vhf
+	# The captive laminated guide has to clear its recess without
+	# floating above the housing or overhanging the right-hand edge.
+	var lid := Vector3.INF
+	var high := Vector3(-1.,-1.,-1.)
+	var guide: MeshInstance3D = radio._guide
+	for surface in guide.mesh.get_surface_count():
+		if guide.get_surface_override_material(surface)!=radio.legend: continue
+		for corner in guide.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+			var local: Vector3 = radio._axes.inverse()*(guide.global_transform*corner-radio.ORIGIN)
+			lid = lid.min(local)
+			high = high.max(local)
+	verify(lid.x>-.103 and high.x<.183,"Laminated card clears the meter and shoulder")
+	verify(absf(lid.y-.21895)<.00055 and absf(high.y-lid.y)<.0001,"Folded legend rests level in the cover")
+	verify(lid.z>-.044 and high.z<.083,"Closed hinge and vent clearance")
 	verify(radio._selected==2 and radio.legend.albedo_texture==radio.LABEL,"Weather preset at rest")
 	verify(not key(KEY_Q) and root.get_camera_3d()==camera,"Walking view retains input")
 	desk.radio_enter(camera,state.frequency)
@@ -89,8 +103,13 @@ func run() -> void:
 		step(.8)
 		verify(desk._tuner._last==radio.CHANNELS[i] and desk._dial_angle==desk._next_angle,"LCD and detent settle")
 		verify(radio._selected==i and radio._lamps[i].emission_energy_multiplier>.8,"Active indicator")
-		var label: Vector3 = radio._guide.to_global(radio._axes*Vector3(-.1125+.075*i,.072,.0058))
-		verify(radio._pick(radio._camera.unproject_position(label))==i,"Printed guide doubles as target")
+		# Test both edges of the actual printed channel column and its
+		# centre. Positions are measured from the guide artwork in mm.
+		for edge in [-.028,.0,.028]:
+			var at := Vector3((i-1.5)*.06716+edge,.072,.00455)
+			var label: Vector3 = guide.to_global(radio._axes*at)
+			var pixel: Vector2 = radio._camera.unproject_position(label)
+			verify(radio._pick(pixel)==i,"Printed guide target %d, edge %.3f"%[i,edge])
 	verify(sounds.count("radio_preset")==4,"One click per physical preset")
 	verify(key(KEY_E) and state.frequency=="155.7","E cycles forward")
 	verify(key(KEY_Q) and state.frequency=="150.9","Q cycles backward")

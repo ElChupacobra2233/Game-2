@@ -42,6 +42,8 @@ The lamp and microphone come from `game/fixtures`. `game/duty` supplies the stai
 
 The modelling axes are metres, +Y up and +Z facing the operator. The hand authoring field uses millimetres internally. Both receiver leads use a six-row, lossless path texture for the moving rubber and its soft desk contact. The resting meshes use the original spline directly. Keep the data texture uncompressed and out of sRGB conversion. Preserve node and material names when changing a mesh. The runtime uses names to bind animated components, and the two reflected grips use the same right-hand source. Changing the receiver spine also requires updating the contact mould in `grip.py`, plug offset and wrist pose.
 
+The VHF guide seats between the VU meter and rear vents. Keep the diagram in `vhf_art.py`, the card in `props.py` and the printed-column targets in `vhf.gd` aligned. At 720p the stowed gooseneck should land between keys 1 and 2. Check mains, battery, keyboard and controller using `vhf_capture.gd`.
+
 The 13-inch CRT swivels 0.59 radians to the operator. `game/ui/console.gd` aligns the native interaction targets with the phosphor perimeter. A change to the mounting angle or glass size needs matching geometry constants there and in the physics colliders. The keyboard and beige set are scaled at runtime. Bake their occlusion at the same proportions, stow the extension card and update the footprints in `tools/duty/mill.py`. The polished resin shader reads exposure from convex edges and the dirt held in recessed seams. Its four texture channels carry coating loss, tint, roughness and relief.
 
 ## Verify changes
