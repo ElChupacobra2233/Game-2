@@ -168,16 +168,21 @@ func _valley() -> void:
 			var top := root + Vector3.UP*height
 			var u := (i%4)*.25
 			forest.quad(top-side,top+side,root+side,root-side,Color.WHITE,u,u+.25)
+			# A lip of bracken sits in front of the lowest possible
+			# roots, leaving no sky between a high camera and the stand.
+			var edge := base+Vector3(.0,1.61+.172*sin(x*1.34),2.61)
 			if i > 0:
 				var down := Vector3.DOWN * 39.
-				ridge.quad(last,base,base+down,last+down,Color.WHITE)
-			last = base
+				ridge.quad(last,edge,edge+down,last+down,Color.WHITE)
+			last = edge
 	_fir.shader = preload("res://storm/fir.gdshader")
 	_fir.set_shader_parameter("tree",preload("res://storm/fir.png"))
+	_fir.set_shader_parameter("valley",true)
 	add(forest.mesh(),"Hillside",_fir)
 	var valley := ShaderMaterial.new()
-	valley.shader = preload("res://storm/valley.gdshader")
+	valley.shader = preload("res://storm/timber.gdshader")
 	valley.set_shader_parameter("weather",WEATHER)
+	valley.set_shader_parameter("relay",true)
 	add(ridge.mesh(),"Bank",valley)
 
 func _downpour() -> void:

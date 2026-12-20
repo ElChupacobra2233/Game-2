@@ -35,6 +35,12 @@ func _run() -> void:
 		for site in relay.get_children():
 			check(site.visible==(site==relay._active),"Another site's meshes or lights leaked")
 	check(relay.get_child_count()==4,"Returning to a site built duplicate scenery")
+	for site in relay.get_children():
+		var bank: MeshInstance3D = site.get_node("Bank")
+		var cover: ShaderMaterial = bank.material_override
+		check(cover.shader==preload("res://storm/timber.gdshader") and cover.get_shader_parameter("relay"),
+				"County hillside used the distant dispatch panorama or lost its tree line")
+		check(bank.get_aabb().position.y<-.5 and bank.get_aabb().end.y>5.,"Sky visible below tree roots")
 	relay.tune(cam,0,{})
 	check(not relay.visible and not relay.is_processing(),"Bad channel remained online")
 	relay.off()
