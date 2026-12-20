@@ -27,7 +27,7 @@ godot --headless --path game --editor --import
 | `aging.py` | Bakelite tint and wear |
 | `telephone.py` | Scuffed enamel and the packed centreline and winding direction for both telephone leads |
 | `stoneware.py` | Dipped glaze and original cherry illustration |
-| `props.py` | Desk and equipment, VHF plate, controls and hinged guides |
+| `props.py` | Desk, chrome hook switches, Kit's cassette, VHF plate, controls and hinged guides |
 | `hydro.py` | Line room relief selector, route keys, annunciators and scales |
 | `grip.py` | Receiver hand, gathered sleeves, nails, pores and knit texture |
 | `writer.py` | Tripod writing grip, loose stitches, skin detail and worn red pencil |
@@ -46,11 +46,12 @@ python tools/desk/test_bake.py
 python tools/desk/test_grip.py
 python tools/desk/test_writer.py
 python tools/desk/test_telephone.py
-for script in test bell_test hand_test writing_test knock_test cup_test pad_test dial_test echo_test vhf_test telemetry_test dub_test
+for script in test bell_test kit_test hand_test writing_test knock_test cup_test pad_test dial_test echo_test vhf_test telemetry_test dub_test
 do
   godot --headless --path game --script "../tools/desk/$script.gd" || exit 1
 done
 godot --headless --path game --fixed-fps 60 --script ../tools/qa/equipment.gd
+godot --headless --path game --fixed-fps 60 --script ../tools/desk/kit_host.gd
 ```
 
 Use a graphical display for captures. The following scripts write to `build/desk`. Add `-- --bench` to isolate the equipment under a single work light. The hand framing sheet shows a crouched pickup at 50°, a standing pickup at 63° and the far reach at 88°.
@@ -61,6 +62,7 @@ godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --sc
 godot --path game --audio-driver Dummy --script ../tools/desk/hand_capture.gd -- --stress --only red20 red32 beige32 dial
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/hand_capture.gd -- --bench --profile --only red32 dial
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/inspect.gd -- "$PWD/build/desk" --red-grip
+godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/inspect.gd -- "$PWD/build/desk" --transport
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/inspect.gd -- "$PWD/build/desk" --float
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/inspect.gd -- "$PWD/build/desk" --controls
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/inspect.gd -- "$PWD/build/desk" --cup
@@ -87,5 +89,7 @@ The yellow pad shows the most recent eight wrapped lines of the journal. The pre
 Kit’s cup cools on the shift clock. The timestamp in `context.seen.double` moves it and starts its second cooling interval. Save games need no separate prop state. Check for clearance from the notes, fan base, operator’s grip and moving receiver leads in both positions.
 
 With both lines idle, `echo_digits` shows up to four digits and `echo_press` depresses one numbered key on the beige set. A value of −1 releases the key. Clear both fields to restore the resting display. The host schedules the tones and controls the timing. These visual gestures never send a dial request.
+
+Kit’s handover transport follows `kit_playing` and `kit_cue`. The host sends `desk.kit_rewind()` when replaying the handover during playback. The Play key reaches full travel after 35 ms, and the reversing clutch releases after 463 ms. Caller interruption or the final line presses Stop and returns the keys under spring tension. A restored line selects its matching tape pack without playing another sound. Inspect the two witness marks and the indicator, then check for 8.6 mm of hook travel under the raised red receiver.
 
 C–2 uses three matched six-second windows. The `c3_dub_line1` through `c3_dub_line3` and `c3_dub_desk1` through `c3_dub_desk3` takes in the campaign script drive the printed excerpts and matching speech. Keep each take under six seconds. The in-memory counter is seconds, and the mechanical display shows tenths. The save retains the counter, track, reviewed passages and match. Restore always starts stopped.

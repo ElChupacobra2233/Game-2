@@ -313,27 +313,81 @@ def radio():
         for j in range(17):
             block((-.154+j*.019,.211,-.063),(.011,.001,.104),shoe)
         cord((.13,.126,-.111),[(.171,.107,-.19),(.119,.05,-.245),(.101,-.117,-.242),(.12,-.382,-.245)],cable,.0044)
+def transport_key(x,j):
+    # Record is locked out on the dispatch copy. The other five symbols
+    # are cut into the caps so that the marks follow the moving key.
+    keys = ['Record','Back','Forward','Play','Stop','Pause']
+    coating=[('a43d21','Enamel'),grease,grease,('aea384','Enamel'),grease,grease][j]
+    ink=('ded3b7','Ink')
+    moving = j in [1,3,4]
+    hinge = node('Kit'+keys[j],(x,.037,.051)) if moving else contextlib.nullcontext()
+    block((x,.0325,.074),(.030,.003,.052),shoe)
+    with hinge:
+        solid((x,.038,.074),(.027,.019,.047),coating,.003,.004,segments=4)
+        for i in range(3):
+            block((x,.04762,.087-i*.003),(.022,.001,.0009),shoe)
+        with frame((x,.04779,.064)):
+            if j==0:
+                cylinder((0,0,.0),.0047,.00032,ink,.0001,sides=20)
+                cylinder((0,.00017,.0),.0028,.00026,('9a3325','Enamel'),.00007,sides=18)
+            elif j in (1,2):
+                for offset in (-.004,.004):
+                    with frame((offset,0,0),rot_y(pi if j==1 else 0.)):
+                        surface([[-.0037,0,-.0054],[-.0037,0,.0054],[.0037,0,0]],[[0,1,0]]*3,[[0,1,2]],ink)
+            elif j==3:
+                label((0,.0001,0),.026,.011,'button',top)
+            elif j==4:
+                block((0,0,0),(.0092,.00042,.0092),ink)
+            else:
+                for dx in [-.003,.003]:
+                    block((dx,0,0),(.0034,.00042,.0098),ink)
+
 def vcr():
-    # Mono cassette voice logger. Cover plate and rollers sit behind a printed cassette shell.
+    # Mono cassette voice logger. The keys pivot on a shared steel axle.
     with frame((.373,.7605,-.168),rot_y(-.128)):
         foots(.107,.085)
         with frame((0,.068,0),rot_x(.278)):
             solid((0,-.009,0),(.267,.071,.225),('43443d','Metal'),.008,.012)
             solid((0,.024,0),(.269,.015,.224),'a69c87',.004,.006)
+            block((0,.015,.112),(.247,.0012,.0012),shoe)
+            for side in [-1,1]:
+                # Case seam and the return of the perforated speaker opening.
+                for j in range(9):
+                    block((side*.13355,-.009,.031-j*.011),(.001,.024,.005),shoe)
+                for z in [-.098,.096]:
+                    cylinder((side*.125,.03175,z),.0034,.0016,alum,.00038,sides=14)
+                    with frame((side*.125,.0326,z),rot_y(side*.73+z*4.)):
+                        block((0,0,0),(.0046,.00031,.00069),shoe)
             block((-.033,.033,-.015),(.17,.01,.11),shoe)
             label((-.033,.0383,-.015),.165,.103,'tape',top)
+            for xx in [-.107,.041]:
+                for zz in [-.057,.026]:
+                    cylinder((xx,.03869,zz),.00234,.001,('aca189','Metal'),.00029,sides=14)
+                    for a in [.7,2.27]:
+                        with frame((xx,.03924,zz),rot_y(a)):
+                            block((0,0,0),(.00328,.0003,.00053),shoe)
+            # The witness window shows both changing packs and the oxide
+            # tape travelling across the head, behind a smoked plastic lens.
+            quad((-.033,.03872,-.018),.072,.028,(white,'KitWindow'),rot=top)
             for xx in [-.081,.015]:
+                cylinder((xx,.0387,-.018),.015,.0014,('332b25','Rubber'),.0005,sides=36)
+                cylinder((xx,.03935,-.018),.01322,.001,('8b7757','Metal'),.00035,sides=32)
                 with node('Takeup' if xx>0 else 'Supply',(xx,.039,-.018)):
-                    cylinder((xx,.039,-.018),.012,.004,cream,.0007,sides=20)
-                    cylinder((xx,.041,-.018),.009,.002,grease,.0005,sides=14)
-                    for a in np.arange(5)*pi*.4:
-                        block((xx+.008*cos(a),.043,-.018+.008*sin(a)),(.003,.002,.003),paper)
+                    cylinder((xx,.03995,-.018),.012,.0028,cream,.0006,sides=32)
+                    cylinder((xx,.041,-.018),.009,.002,grease,.0005,sides=24)
+                    for a in np.arange(6)*pi/3:
+                        with frame((xx,.0425,-.018),rot_y(a)):
+                            solid((0,0,.00843),(.0033,.0024,.005),paper,.00057,.00073,segments=2)
+                    # A factory witness mark and two imbalanced pips reveal spin.
+                    with frame((xx,.04158,-.018),rot_y(.37 if xx<0 else 1.)):
+                        block((0,.00012,.01056),(.004,.00042,.0028),('97382a','Enamel'))
+                        for dx in [-.00142,.00142]:
+                            cylinder((dx,.0001,-.0107),.00072,.0004,grease,.00012,sides=9)
             label((.091,.032,-.022),.06,.131,'grill',top)
+            for j in range(15):
+                block((.091,.03234,-.079+j*.008),(.052,.00063,.00175),shoe)
             for j in range(6):
-                solid((-.1+j*.031,.038,.074),(.027,.019,.047),['9f3b23',grease,grease,'a9a28a',grease,grease][j],.003,.004)
-                for i in range(3):
-                    block((-.1+j*.031,.0476,.087-i*.003),(.023,.001,.0009),shoe)
-            label((-.007,.0477,.063),.026,.011,'button',top)
+                transport_key(-.1+j*.031,j)
             lamp_led((.092,.032,.069),.005,'TapeLed',I)
             label((-.03,.032,-.089),.153,.023,'night',top)
         cord((0,.028,-.11),[(-.065,-.034,-.177),(-.263,-.051,-.204),(-.305,-.047,-.382),(-.27,-.171,-.431),(-.19,-.436,-.466),(.092,-.447,-.376),(.151,-.317,-.366)])

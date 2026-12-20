@@ -204,8 +204,17 @@ def phone(kind,x,z,yaw,dial,indicator,legend):
                 solid((j*.077,.048,-.068),(.026,.005,.048),trim,.0017,.007)
                 for zz in [-.037,-.100]:
                     solid((j*.045,.106,zz),(.018,.031,.018),shell,.0023,.003,segments=5,taper=-.122)
-                cylinder((j*.045,.099,-.069),.0055,.009,trim,.001,sides=18)
-                cylinder((j*.045,.107,-.069),.0048,.011,('cbc9b0','Chrome'),.001,sides=18)
+                # The Bakelite washer stays bolted to the wells. The paired
+                # plungers return by spring when the receiver clears the hook.
+                cylinder((j*.045,.099,-.069),.0065,.0066,trim,.001,sides=22)
+                cylinder((j*.045,.102,-.069),.0055,.0016,BASE,.0005,sides=22)
+                cylinder((j*.026,.098,-.069),.0034,.0017,('76684e','Metal'),.00036,sides=12)
+                solid((j*.026,.09894,-.069),(.0046,.00045,.00074),BASE,.00012,rot=rot_y(.65*j))
+            with node(kind+'Hook',(0,.099,-.069),kind+'Body'):
+                for j in [-1,1]:
+                    cylinder((j*.045,.095,-.069),.0037,.0195,('888576','Chrome'),.00055,sides=20)
+                    cylinder((j*.045,.104,-.069),.0045,.0055,('cec3a9','Chrome'),.0012,sides=24)
+                    cylinder((j*.045,.1066,-.069),.0029,.0007,('9e9278','Enamel'),.00029,sides=20)
             with frame(ORIGIN,rot_x(DIAL)):
                 if red:
                     solid((0,.0218,.043),(.146,.0019,.123),shell,.00067,.008,segments=7)

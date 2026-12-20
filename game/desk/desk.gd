@@ -17,7 +17,6 @@ const WEAR := preload("res://desk/bakelite.png")
 const Display := preload("res://desk/terminal.gd")
 const ReceiverLead := preload("res://desk/receiver_lead.gd")
 const RADIO_FACE := Vector3(-.047982,0.,.998848)
-const TAPE_AXIS := Vector3(-.03503,.96160,.27219)
 
 const LEDs := {
 	"RedRing": Color("ff7424"), "BeigeRing": Color("ffc140"),
@@ -51,7 +50,7 @@ var _dial_angle := 0.
 var _bell_time := 0.
 var _reduce_flashes := false
 var _afterimage := false
-var _reel_clock := 0.0
+var _kit := preload("res://desk/kit.gd").new()
 var _seek := 0.
 var _start_angle := 0.
 var _detent_time := .24
@@ -101,6 +100,7 @@ func _ready() -> void:
 	_vu = _model.get_node("VuNeedle")
 	_dial = _model.get_node("TuningMark")
 	_reels.assign([_model.get_node("Supply"),_model.get_node("Takeup")])
+	_kit.bind(_model,_reels)
 	_fan = _model.get_node("FanHead")
 	add_child(_coffee)
 	_coffee.equip(_model.get_node("ShiftCup"))
@@ -169,6 +169,8 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 					_mats[key] = _dialer.lcd
 				"DialCard":
 					_mats[key] = _dialer.memo
+				"KitWindow":
+					_mats[key] = _kit.window
 				"RadioInk":
 					_mats[key] = _vhf.ink
 				"RadioGuide":
@@ -187,6 +189,11 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 				if key == "Meter":
 					mat.emission_texture = PRINTS
 					mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+				elif key == "TapeLed":
+					# Smoke tint keeps an unpowered lens dark below the task lamp.
+					mat.albedo_color = Color("3d0b0b")
+					mat.roughness = .59
+					mat.metallic_specular = .15
 				elif key != "Reflector":
 					mat.albedo_color = LEDs[key].darkened(.58)
 		instance.set_surface_override_material(i,_mats[key])
@@ -278,6 +285,7 @@ func _phone_hit(id: String, center: Vector3, yaw: float, size: Vector3) -> void:
 func _phone(kind: String, side: float) -> void:
 	var body: MeshInstance3D = _model.get_node(kind+"Body")
 	var handset: MeshInstance3D = body.get_node(kind+"Set")
+	var hook: MeshInstance3D = body.get_node(kind+"Hook")
 	var fixed_cord: MeshInstance3D = _model.get_node(kind+"Cord")
 	var cable_yaw := Basis(Vector3.UP,-.632 if side>0. else .833)
 	if side<0.:
@@ -296,7 +304,7 @@ func _phone(kind: String, side: float) -> void:
 	glow.light_color = Color("ff5f23" if side > 0. else "ffad38")
 	glow.visible = false
 	_phones[kind.to_lower()] = {
-		"body":body, "handset":handset, "hull":_receiver_shapes[kind.to_lower()], "side":side, "cord":fixed_cord,
+		"hook":hook,"closed":hook.position,"body":body, "handset":handset, "hull":_receiver_shapes[kind.to_lower()], "side":side, "cord":fixed_cord,
 		"lead":lead, "rest":handset.transform, "home":body.position,
 		"axis":cable_yaw, "plug":cable_yaw * Vector3(-.138,-.027,0),
 		"seat":.0,"reach":.0,"arm":null,"lift":0.0, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
@@ -364,10 +372,12 @@ func sync(state: Dictionary) -> void:
 	else:
 		_dialer.clear_echo()
 	_display.write(str(state.get("screen","BELLWETHER     23:47:00\nNIGHT DISPATCH\n--------------------------\nTOWER ON  /  RIVER 2.1 m\n\nQUARRY CLOSED / BANK LOST\n\nFIRE TWO 154.3    SO 155.7\nMEDIC 3            EXT3103")),_field_view)
-	var playing: bool = state.get("tape_playing",false) or (_dub!=null and _dub.playing)
+	var ordinary: bool = state.get("kit_playing",state.get("tape_playing",false))
+	var playing: bool = ordinary or (_dub!=null and _dub.playing)
+	_kit.sync(ordinary,str(state.get("kit_cue","")),_reduce_flashes)
 	if not _initialized or playing != _tape_playing:
 		_tape_playing = playing
-		_mats.TapeLed.emission_energy_multiplier = .79 if playing else 0.
+		_mats.TapeLed.emission_energy_multiplier = 1.36 if playing else 0.
 	_radio_playing = state.get("radio_playing",false)
 	_fixture.ptt(_radio_playing)
 	var freq := str(state.get("frequency","155.7"))
@@ -450,6 +460,7 @@ func _process(delta: float) -> void:
 			phone.arm.breathe(delta,phone.lift,0. if dialing else _sway,_danger,_quiet)
 		var lifting: bool = picked and (not _hands or phone.reach>=1.)
 		_animate_phone(phone, lifting, key==_ring,delta)
+		_plungers(phone)
 		if phone.arm!=null:
 			phone.arm.grip(phone,get_viewport().get_camera_3d(),_coffee)
 			if _field_view or (_writer!=null and _writer.visible):
@@ -482,10 +493,27 @@ func _update_instruments(delta: float) -> void:
 	if _stow!=stowed:
 		_stow = move_toward(_stow,stowed,delta*5.32) if _sway>.0 else stowed
 		_fixture.stow(smoothstep(.0,1.,_stow))
-	if _tape_playing:
-		_reel_clock += delta*3.1
-		for spindle in _reels:
-			spindle.basis = Basis(TAPE_AXIS.normalized(),_reel_clock)
+	_kit.advance(delta)
+
+func kit_reset() -> void:
+	_kit.reset()
+	_tape_playing = false
+	_mats.TapeLed.emission_energy_multiplier = .0
+
+func kit_rewind() -> void:
+	_kit.rewind()
+
+func _plungers(phone: Dictionary) -> void:
+	# The hook is spring-loaded. Its travel depends on the actual gap
+	# beneath the grip, including an abandoned pickup or a rising red line.
+	var cap: MeshInstance3D = phone.handset
+	var home: Transform3D = phone.rest
+	var clearance := clampf(cap.position.y-home.origin.y,.0,.0086)
+	var height := maxf(clearance,.0086*smoothstep(.12,.26,phone.lift))
+	var stop: Vector3 = phone.closed
+	var hook: MeshInstance3D = phone.hook
+	if absf(hook.position.y-(stop.y+height))>.000001:
+		hook.position = stop+Vector3.UP*height
 
 func _raised_red(p: Dictionary, picked: bool) -> Transform3D:
 	# Retain the takeoff height during a pickup even if the story resets the cue.

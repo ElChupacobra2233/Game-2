@@ -73,6 +73,35 @@ func _run() -> void:
 			return
 		quit()
 		return
+	if "--transport" in args:
+		desk.set_process(false)
+		var eye := Vector3(.332,1.137,.123)
+		var target := Vector3(.368,.837,-.153)
+		var state := {"kit_playing":false,"kit_cue":"","power":true}
+		desk.sync(state)
+		await capture("idle",eye,target,34.)
+		state.kit_playing = true
+		state.kit_cue = "handover_4"
+		desk.sync(state)
+		for i in 36: desk._process(1./60.)
+		await photograph("play")
+		desk.kit_rewind()
+		state.kit_cue = "handover_0"
+		desk.sync(state)
+		for i in 13: desk._process(1./60.)
+		await photograph("back")
+		state.kit_playing = false
+		desk.sync(state)
+		for i in 5: desk._process(1./60.)
+		await photograph("stop")
+		eye = Vector3(.105,1.065,.647)
+		target = Vector3(.339,.864,.296)
+		await capture("on_hook",eye,target,32.)
+		desk.sync({"lift_red":1.})
+		desk._process(1./60.)
+		await photograph("released")
+		quit()
+		return
 	if "--float" in args:
 		desk.set_process(false)
 		var eye := Vector3(.086,1.041,.866)
