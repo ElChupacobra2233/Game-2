@@ -126,7 +126,7 @@ func _schema() -> void:
         prior=event.until
         verify(event.variants.back().when.is_empty(),"callback lacks default "+event.id)
         for variant in event.variants:
-            verify(variant.number in NUMBERS and catalog.has(variant.scene),"callback content "+event.id)
+            verify(variant.number in Campaign.CONTACTS and catalog.has(variant.scene),"callback content "+event.id)
             _terms(variant.when,event.id,earlier,flags,[])
         for id in s.book:
             verify(s.book[id].at < event.at or s.book[id].at > event.until,"phone conflict "+id)
@@ -194,6 +194,17 @@ func _sweep(save: bool) -> void:
     endings[s.ending_id]=true
 
 func _special() -> void:
+    s.restore(blank)
+    F.acts(s,["roster","archive","relief"])
+    for number in Campaign.ROSTER:
+        F.acts(s,["dial:"+number,"hangup"])
+        verify(s.state.voice!="wrong","early dial "+number)
+    verify(not s._flag("code"),"daytime line has no old board")
+    F.until(s,Campaign.MIDNIGHT)
+    F.acts(s,["dial:0037","hangup"])
+    verify(s._flag("code"),"test comes up at midnight")
+    F.until(s,Campaign.TRANSITIONS[1])
+    verify(s._flag("code"),"retain early evidence through handover")
     s.restore(blank)
     F.opening(s,"call","clinic","crew")
     F.route(s,"release")

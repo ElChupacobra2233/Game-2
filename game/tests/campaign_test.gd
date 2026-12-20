@@ -25,6 +25,7 @@ func _initialize() -> void:
     _snapshots()
     _overlap()
     _hardware()
+    _river()
     _mail()
     _doors()
     _opening_matrix()
@@ -163,6 +164,20 @@ func _hardware() -> void:
     s.act("advance")
     verify(s.time==13125 and s.state.flags.warning_sent,"standby stops before last decision")
     _same("warning committed")
+
+func _river() -> void:
+    s.restore(init_save)
+    var previous := 0.0
+    for at in [0,960,2430,4635,9675,11775,Campaign.LAST_CREST]:
+        F.until(s,at)
+        verify(s.state.water>previous,"river rises until the final crest")
+        previous=s.state.water
+    verify(is_equal_approx(s.state.water,7.86),"peak gauge")
+    for at in [12585,12960,13125,Campaign.FINISH]:
+        F.until(s,at)
+        verify(s.state.water<previous,"falling water after the final crest")
+        previous=s.state.water
+    verify(is_equal_approx(s.state.water,7.06),"final gauge")
 
 func _mail() -> void:
     s.restore(snapshots.wren)

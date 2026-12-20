@@ -26,7 +26,7 @@ The last map pin is the point sent to Vega. A misplaced pin elicits a correction
 
 ## Extended shift
 
-Use [the case file](game/campaign/cases.json) for exact predicates, victim counts, labels, departure times and unit commitments. The [clue transcripts](game/art/transcripts.json) include the six field binder sheets. Times below show transmission followed by the immutable stamp. Keep a switch or cord in place until its stamp.
+Use [the case file](game/campaign/cases.json) for exact predicates, victim counts, labels, departure times and unit commitments. The [clue transcripts](game/art/transcripts.json) include the six field binder sheets. The binder numbers work before control transfers. Until midnight, 0037 plays Kit’s line test. Times below show transmission followed by the immutable stamp. Keep a switch or cord in place until its stamp.
 
 ### 2 · The Water Rises
 

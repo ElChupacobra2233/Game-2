@@ -11,7 +11,15 @@ const TITLES := ["THE WRONG TIME", "THE WATER RISES", "DEAD AIR",
     "THE OTHER DISPATCHER", "NINE MINUTES", "THE LAST CALL"]
 const HANDOVER := ["handover", "c2_transfer", "c3_transfer",
     "c4_transfer", "c5_transfer", "c6_transfer"]
+const MIDNIGHT := 780.0
+const LAST_CREST := 12315.0 # 03:12:15
 const FINISH := 13500.0 # 03:32
+const ROSTER := ["4820","6550","4419","4170","5036","0037","1406"]
+const CONTACTS := {
+    "2174":"BUS 7", "6211":"PINE REST", "3103":"MEDIC 3", "6550":"PACKING",
+    "4419":"MARKET", "5036":"FITCH", "4170":"GRANGE", "0009":"EXCHANGE",
+    "0188":"WEST LOT", "4820":"HYDRO"
+}
 const SOURCES := ["DAM", "SPUR", "GRANGE", "EAST", "DESK", "OLD"]
 const OUTPUTS := ["SHERIFF", "FIRE", "TOWER", "MEDIC", "TAPE", "SHUNT"]
 const GATES := ["HOLD", "NORTH", "MILL", "SOUTH"]
@@ -86,6 +94,7 @@ func _transition(which: int) -> void:
     state.skip = false
     if which == 2:
         state.flags = {
+            "code": _flag("code"),
             "bus_saved": state.bus_result == "saved",
             "medic_saved": state.medic_result == "saved",
             "tess_alive": state.relay_result == "saved",
@@ -354,16 +363,25 @@ func _ready_to_wait() -> bool:
 
 func _head(t: float) -> float:
     var value := 7.74 + minf(t / 7200.0, 1.12)
-    for crest in [3840.0, 9630.0, 12315.0]:
+    for crest in [3840.0, 9630.0, LAST_CREST]:
         var fraction := maxf(0.0, 1.0 - absf(t - crest) / 1150.0)
         value += 3.52 * fraction
     if state.panel.gate != 0:
         value -= 1.18 * clampf((t - state.panel.get("since", 0.0)) / 100.0, 0.0, 1.0)
     return clampf(value, 7.0, 12.0)
 
+func _river(t: float) -> float:
+    # The river and the reservoir staff measure different things. The valley
+    # falls after the last crest, exposing the step heard on the last call.
+    if t <= TRANSITIONS[1]:
+        return 2.1 + t*0.0018
+    if t <= LAST_CREST:
+        return lerpf(6.474,7.86,inverse_lerp(TRANSITIONS[1],LAST_CREST,t))
+    return lerpf(7.86,7.06,inverse_lerp(LAST_CREST,FINISH,t))
+
 func _instruments() -> void:
     var t := float(int(time))
-    state.water = snappedf(2.1 + minf(t, 2430.0)*0.0018 + maxf(t-2430.0, 0.0)*0.00014, 0.01)
+    state.water = snappedf(_river(t), 0.01)
     state.rain = rain
     var head := _head(t)
     state.panel.head = snappedf(head, 0.01)
@@ -551,7 +569,8 @@ func _crt_options() -> Dictionary:
         callbacks.reverse()
         for key in callbacks:
             var item: Dictionary = state.messages[key]
-            menu["mail:" + key] = "%s    %s    %s" % [_clock(item.time,true),item.number,"PLAY" if item.heard else "NEW"]
+            menu["mail:" + key] = "%s   %s   %s   %s" % [_clock(item.time,true),item.number,
+                CONTACTS.get(item.number,"LOCAL"),"PLAY" if item.heard else "NEW"]
         return menu
     if _ready_to_wait():
         menu["advance"] = "Hold through final stamp" if "last" in state.active else "Wait for the next incident"
@@ -706,10 +725,17 @@ func options(context: String) -> Dictionary:
     return super.options(context)
 
 func _dial(number: String) -> void:
-    if state.get("chapter", 1) == 1:
+    # The binder can be opened before hydro hands over field control.
+    if chapter == 1 and number not in ROSTER:
         super._dial(number)
         return
     state.contact = number
+    if chapter == 1 and number == "4820":
+        _clip("c2_before_4820")
+        return
+    if time < MIDNIGHT and number == "0037":
+        _clip("c2_before_0037")
+        return
     if number == "2174" and not _flag("bus_saved"):
         _clip("wrong")
         return

@@ -2700,5 +2700,18 @@
       "text": "There’s five of them. The only lights I can see are at the cemetery.",
       "delivery": "panic"
     }
+  ],
+  "c2_before_4820": [
+    {
+      "speaker": "June",
+      "text": "Dam control. I’ve got the selector for now. I’ll call before I hand it over."
+    }
+  ],
+  "c2_before_0037": [
+    {
+      "speaker": "Kit",
+      "text": "Board two test. Kit here. If you get my voice, the local pair’s good. Try again after midnight.",
+      "channel": "tape"
+    }
   ]
 }
