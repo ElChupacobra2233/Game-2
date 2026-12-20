@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -eu
-# Each failure stops the build. Catch script-load failures even when Godot returns zero.
+# Report every independent failure from a single import. A broken import
+# stops immediately. Any other failure still blocks both exports.
+failed=()
 cd "$(dirname "$0")/../.."
 mkdir -p build/qa
 verify() {
@@ -10,7 +12,9 @@ verify() {
   if ! timeout 600 "${GODOT:-godot}" --headless --path game "$@" >"$logfile" 2>&1 || grep -Eq 'SCRIPT ERROR:|ERROR:|[Ll]eaked at exit|Missing station sound|No recorded take|Unknown station effect' "$logfile"; then
     echo "FAIL"
     tail -36 "$logfile"
-    exit 1
+    if [[ "$name" == import ]]; then exit 1; fi
+    failed+=("$name")
+    return 0
   fi
   echo PASS
 }
@@ -111,4 +115,9 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
     verify night_keyboard --fixed-fps 60 -s ../tools/qa/player/campaign.gd -- --size=1280x720
     verify night_pad --fixed-fps 60 -s ../tools/qa/player/campaign.gd -- --pad --size=1280x800
   fi
+fi
+
+if (( ${#failed[@]} )); then
+  printf 'Failed stages: %s\n' "${failed[*]}" >&2
+  exit 1
 fi

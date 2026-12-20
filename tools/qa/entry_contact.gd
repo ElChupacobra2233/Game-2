@@ -66,7 +66,15 @@ func opening(cut:bool=false)->void:
 	for _i in 9: game._process(1.)
 	expect(entry.data.stage=="invited","Service message after 7.5s quiet")
 	if cut:
-		expect(game._goal()==s.objective and s.objective.contains("breaker"),"Keep the safety-critical instruction ahead of optional work")
+		# The simulated dispatcher hung up early. Preserve a way to
+		# recover the missing clue without claiming it was heard.
+		expect(not s._seen("relay_feed") and game._goal()==s.objective and
+			"154.3" in s.objective and "off" in s.objective and "00:27:30" not in s.objective,
+			"Give the current state and a source ahead of optional work")
+		game._heard("relay_shock_3")
+		expect(s._seen("relay_feed") and game._goal()==s.objective and
+			"breaker off" in s.objective and "00:27:30" in s.objective,
+			"After the clue, keep the safety-critical instruction ahead of optional work")
 	else: expect(game._goal().contains("Fitch"),"Service hint when free")
 	game.use("crt")
 	command("entry")
