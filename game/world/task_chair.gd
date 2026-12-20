@@ -40,6 +40,9 @@ var _heading := .0
 var _lit := false
 var _initialized := false
 var _title := false
+var _memory := {}
+var _recording := false
+var _start_yokes := PackedFloat32Array()
 
 func _ready() -> void:
 	name="OperatorChair"
@@ -61,6 +64,7 @@ func _ready() -> void:
 		spoke.position=Vector3(sin(a),0.,cos(a))*.287
 		spoke.rotation.y=1.28+a*.084
 		_casters.append(spoke)
+		_start_yokes.append(spoke.rotation.y)
 	_lap=preload("res://world/lap.glb").instantiate()
 	add_child(_lap)
 	wool.shader=preload("res://world/lap.gdshader")
@@ -101,11 +105,64 @@ func sync(state: Dictionary, restored: bool) -> void:
 		_last_body=_body
 		_blend=_target
 		_pressure=smoothstep(.37,.976,_target)
-		if _blend<.016:
-			_yield_to_operator(Vector2.ZERO)
-			_speed=Vector2.ZERO
+		_restore_swivel(state)
+		if _blend<.016: _settle()
 		_place(.0)
 		_initialized=true
+
+# A physical gesture can start on a chair that has rolled clear of the
+# operator. Restore its pose in the same frame as the borrowed gesture.
+func _restore_swivel(state: Dictionary) -> void:
+	_recording=not _title and state.has("director_memory") and state.has("operator_position")
+	_memory=state.director_memory if _recording else {}
+	for i in _casters.size():
+		_casters[i].rotation.y=_start_yokes[i]
+	var saved:Variant=_memory.get("swivel")
+	if not saved is Dictionary: return
+	var pose:Variant=saved.get("pose")
+	var drift:Variant=saved.get("drift")
+	var wheels:Variant=saved.get("wheels")
+	if not pose is Vector3 or not pose.is_finite(): return
+	if not drift is Vector3 or not drift.is_finite(): return
+	if not wheels is PackedFloat32Array or wheels.size()!=_casters.size(): return
+	for angle in wheels:
+		if not is_finite(angle): return
+	var at:=Vector2(pose.x,pose.z)
+	if _margin(at)<-.0001: return
+	for i in _casters.size(): _casters[i].rotation.y=wheels[i]
+	if _blend>=.016: return
+	_loose=at
+	_yaw=wrapf(pose.y,-PI,PI)
+	_speed=Vector2(drift.x,drift.z).limit_length(2.47)
+	_spin=clampf(drift.y,-2.8,2.8)
+
+func _remember_swivel() -> void:
+	if not _recording: return
+	var wheels:=PackedFloat32Array()
+	for wheel in _casters: wheels.append(wheel.rotation.y)
+	_memory.swivel={"pose":Vector3(_loose.x,_yaw,_loose.y),
+		"drift":Vector3(_speed.x,_spin,_speed.y),"wheels":wheels}
+
+func _settle() -> void:
+	# Preserve free motion in a clear aisle. A collision can make the
+	# shortest push point through the cart or the back wall. Find the
+	# nearest valid tangent instead of sliding after the load screen.
+	if _loose.distance_to(_body)>=CLEARANCE-.0001: return
+	_speed=Vector2.ZERO
+	_spin=.0
+	var start:=_loose
+	_yield_to_operator(Vector2.ZERO)
+	if _loose.distance_to(_body)>=CLEARANCE-.0001 and _margin(_loose)>=-.0001: return
+	var closest:=INF
+	for radius in [CLEARANCE+.001,CLEARANCE+.21,CLEARANCE+.54]:
+		for i in 72:
+			var point: Vector2=_body+Vector2.from_angle(TAU*i/72.)*radius
+			var distance:=point.distance_squared_to(start)
+			if distance<closest and _margin(point)>=.0:
+				_loose=point
+				closest=distance
+		if closest<INF: return
+	_loose=PARK
 
 func advance(delta: float) -> void:
 	if delta<=0. or not _initialized or not visible:
@@ -221,3 +278,4 @@ func _place(dt: float) -> void:
 	var recoil := Basis(Vector3.RIGHT,.028*_pressure)
 	_back.transform=Transform3D(pivot*recoil,settle+pivot*(hinge-recoil*hinge))
 	_vinyl.set_shader_parameter("pressure",_pressure)
+	_remember_swivel()

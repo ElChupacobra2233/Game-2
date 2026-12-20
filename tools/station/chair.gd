@@ -24,12 +24,16 @@ func _step(h: float) -> void:
 	rig.sync(state,false)
 	rig.advance(h)
 
+func _new_shift() -> void:
+	state.director_memory={}
+	rig.sync(state,true)
+
 func _exercise(fps: int) -> void:
 	var dt := 1./fps
 	state.operator_position=Vector3(0.,.005,1.24)
 	state.seat_blend=0.
 	state.operator_heading=0.
-	rig.sync(state,true)
+	_new_shift()
 	var empty: float=rig._seat.position.y
 	var free: Vector3 = rig.position
 	var last: Vector3=free
@@ -95,7 +99,7 @@ func _approaches() -> void:
 		var point:Vector2=rig.PARK-direction*.69
 		state.seat_blend=0.
 		state.operator_position=Vector3(point.x,.005,point.y)
-		rig.sync(state,true)
+		_new_shift()
 		var previous:Vector3=rig.position
 		for k in 145:
 			var spot:=point+direction*minf(2.5,k*.028)
@@ -121,7 +125,7 @@ func _read_the_meter(fps: int) -> void:
 			Vector2(-2.255,1.912),Vector2(-2.398,.223),Vector2(-2.354,1.236)]
 	state.operator_position=Vector3(0.,.005,1.24)
 	state.seat_blend=0.
-	rig.sync(state,true)
+	_new_shift()
 	var clearance := INF
 	var nearest := INF
 	var peak := .0
