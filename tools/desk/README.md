@@ -45,6 +45,8 @@ The modelling axes are metres, +Y up and +Z facing the operator. The hand author
 
 The red cord has 48 turns and the beige cord has 44. The red cord enters the front left boot at (-.1045, .0145, .142). Keep that socket aligned with `receiver_lead.gd`. Each turn has 16 cross sections. The raised cord redistributes these along a 288-segment estimate of the supported path. A monotone cubic inverse with 96 intervals maps turn progress to a point along the guide. The physical cable and soft contact still share the exact guide in `lead_curve.gdshaderinc`. Rebuild `lead_paths.png` and `polish.png` with `telephone.py` before running `props.py`. If the base dimensions change, update `_phone_hit` and the footprint used by `tools/duty/mill.py` to generate `grain.png`. Keep moving cords out of the baked oak shadows.
 
+The folded route sheet supports the active cable. After edits to its mesh or placement, run `godot --headless --path game -s ../tools/desk/folds.gd` and import the changed texture. Its red and green channels carry a 16-bit rolling clearance and blue follows the sheet for soft shadows. Leave the data texture lossless. The movable diecast bus uses `desk_bus` in both the room and CAM 03. Check reproducibility with `godot --headless --path game -s ../tools/desk/folds.gd -- --check`.
+
 The VHF guide seats between the VU meter and rear vents. Keep the diagram in `vhf_art.py`, the card in `props.py` and the printed-column targets in `vhf.gd` aligned. At 720p the stowed gooseneck should land between keys 1 and 2. Check mains, battery, keyboard and controller using `vhf_capture.gd`.
 
 The 13-inch CRT swivels 0.59 radians to the operator. `game/ui/console.gd` aligns the native interaction targets with the phosphor perimeter. A change to the mounting angle or glass size needs matching geometry constants there and in the physics colliders. The keyboard and beige set are scaled at runtime. Bake their occlusion at the same proportions, stow the extension card and update the footprints in `tools/duty/mill.py`. The polished resin shader reads exposure from convex edges and the dirt held in recessed seams. Its four texture channels carry coating loss, tint, roughness and relief.
@@ -57,7 +59,7 @@ python tools/desk/test_grip.py
 python tools/desk/test_writer.py
 python tools/desk/test_telephone.py
 python tools/desk/test_finishes.py
-for script in test bell_test kit_test hand_test writing_test knock_test cup_test winding_test turning pad_test dial_test echo_test vhf_test telemetry_test dub_test
+for script in test bell_test kit_test hand_test writing_test knock_test cup_test winding_test fold_test turning pad_test dial_test echo_test vhf_test telemetry_test dub_test
 do
   godot --headless --path game --script "../tools/desk/$script.gd" || exit 1
 done

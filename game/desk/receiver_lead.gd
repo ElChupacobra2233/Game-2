@@ -3,11 +3,14 @@ extends MeshInstance3D
 
 const LEAD := preload("res://desk/receiver_lead.gdshader")
 const PATHS := preload("res://desk/lead_paths.png")
+const FOLDS := preload("res://desk/lead_folds.png")
 const SIDES := 10
 const INTERVALS := 96 # Keep in step with the shader's inverse table.
 const STEPS := INTERVALS*3
 const REST_WEIGHT := .07
 const SHADE := preload("res://desk/lead_contact.gdshader")
+
+static var _paper := PackedByteArray()
 
 var material := ShaderMaterial.new()
 var shade := MeshInstance3D.new()
@@ -21,6 +24,9 @@ var _left := Vector3.ZERO
 var _lift := -1.
 var _pin: Vector3
 var _body: Transform3D
+var _bus_pose := Transform3D.IDENTITY
+var _roof := Vector3.ZERO
+var _lane := Vector2.RIGHT
 var _rest := PackedVector3Array()
 var _distance := PackedFloat32Array()
 var _positions := PackedVector2Array()
@@ -44,6 +50,12 @@ func _init(jack: Vector3, side: float, align: Basis) -> void:
 	_shared("jack", jack)
 	_shared("red",side>0.)
 	_shared("path_table",PATHS)
+	_shared("folds",FOLDS)
+	if _paper.is_empty():
+		var stock := FOLDS.get_image()
+		if stock.get_format()!=Image.FORMAT_RGB8:
+			stock.convert(Image.FORMAT_RGB8)
+		_paper = stock.get_data()
 	_shared("align",align)
 	_pin = jack+align*(Vector3(-.138,.079,-.069)-socket)
 	_shared("return_pin",_pin)
@@ -68,6 +80,23 @@ func on_hook() -> void:
 		_ground = true
 		_contact.set_shader_parameter("stowed",true)
 
+# The foreground miniature can be moved under the active spring. Each
+# lead, including the one in the security feed, owns its obstacle state.
+func _check_bus() -> bool:
+	if not is_inside_tree(): return false
+	var model := get_tree().get_first_node_in_group(&"desk_bus") as Node3D
+	var pose := global_transform.affine_inverse()*model.global_transform if model else Transform3D.IDENTITY
+	if pose==_bus_pose: return false
+	_bus_pose = pose
+	_roof = pose.origin
+	_lane = Vector2(pose.basis.x.x,pose.basis.x.z).normalized()
+	if model:
+		# Allow for the 24.6 mm roof and how far the wheels tilt on a ridge.
+		_roof.y += .025+absf(pose.basis.x.y)*.039+absf(pose.basis.z.y)*.014
+	_shared("roof",_roof)
+	_shared("lane",_lane)
+	return true
+
 func stretch(plug: Vector3, rim: Vector3, strain: Vector3, screen_left: Vector3, lift: float) -> void:
 	if _ground:
 		_ground = false
@@ -75,7 +104,7 @@ func stretch(plug: Vector3, rim: Vector3, strain: Vector3, screen_left: Vector3,
 	# Skip the entire remap while a modal view holds the receiver still.
 	var outlet := strain.normalized()
 	var left := screen_left.normalized()
-	if plug==_end and outlet==_outlet and left==_left and lift==_lift and rim==_rim:
+	if not _check_bus() and plug==_end and outlet==_outlet and left==_left and lift==_lift and rim==_rim:
 		return
 	_end = plug
 	_outlet = outlet
@@ -90,21 +119,23 @@ func stretch(plug: Vector3, rim: Vector3, strain: Vector3, screen_left: Vector3,
 	_shared("lift",lift)
 	_wind(plug,outlet,left,lift)
 
-# A contact strip samples the very same centreline as the stretched lead.
-# Its support is the oak surface. It fades under a lifted segment of coil.
+# The contact strip follows the same supported centreline as the rubber.
+# Five samples across its width pick up small ridges in the paper.
 func _ribbon() -> ArrayMesh:
 	const ROWS := 256
+	const SPAN := 5
 	var xyz := PackedVector3Array()
 	var coords := PackedVector2Array()
 	var triangles := PackedInt32Array()
 	for i in ROWS+1:
 		var t := float(i)/ROWS
-		for edge in [-1.,1.]:
+		for j in SPAN:
+			var edge := .5*j-1.
 			xyz.append(Vector3(edge,0.,t))
 			coords.append(Vector2(t,edge))
-		if i<ROWS:
-			var a := i*2
-			triangles.append_array(PackedInt32Array([a,a+2,a+1,a+1,a+2,a+3]))
+			if i<ROWS and j<SPAN-1:
+				var a := i*SPAN+j
+				triangles.append_array(PackedInt32Array([a,a+SPAN,a+1,a+1,a+SPAN,a+SPAN+1]))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = xyz
@@ -136,6 +167,19 @@ func _trace(jack: Vector3, align: Basis, socket: Vector3) -> void:
 	for i in INTERVALS+1:
 		_positions[i] = Vector2(float(i)/INTERVALS,1./INTERVALS)
 	material.set_shader_parameter("winding",_positions)
+
+# The guide follows the same offline envelope as fold_at in lead_curve.
+# Decode the two bytes before filtering to preserve submillimetre changes.
+static func folded_height(p: Vector3) -> float:
+	var x := (p.x+.96)*400.-.5
+	var z := (p.z+.04)*400.-.5
+	if x<0. or x>=399. or z<0. or z>=295.: return .0
+	var i := (int(z)*400+int(x))*3
+	var j := i+1200
+	var f := x-int(x)
+	var a := lerpf(_paper[i]*256+_paper[i+1],_paper[i+3]*256+_paper[i+4],f)
+	var b := lerpf(_paper[j]*256+_paper[j+1],_paper[j+3]*256+_paper[j+4],f)
+	return lerpf(a,b,z-int(z))*(.84/65535.)
 
 # A small section of guide can descend the entire front of the desk.
 # Pay out the turns by distance, including that vertical drop. Only the
@@ -187,6 +231,15 @@ func _wind(plug: Vector3, outlet: Vector3, left: Vector3, lift: float) -> void:
 				var across := 1.-smoothstep(.053,.092,absf(local.x))
 				var roof := clampf(.106-.471*local.z,.047,.115)+.015+across*.009
 				p.y += maxf(.0,roof-local.y)*touch
+		if p.x<.04 and p.y<.86 and p.z>-.04 and t>.025 and t<.99:
+			var paper := folded_height(p)-(.0 if _red else .0037)
+			if p.y<_roof.y+.014:
+				var d := Vector2(p.x-_roof.x,p.z-_roof.z)
+				var a := maxf(.0,absf(d.dot(_lane))-.041)
+				var b := maxf(.0,absf(d.cross(_lane))-.016)
+				paper = maxf(paper,_roof.y+(.0136 if _red else .0099)-17.*(a*a+b*b))
+			var free_end := smoothstep(.025,.08,t)*(1.-smoothstep(.955,.99,t))
+			p.y += maxf(.0,paper-p.y)*free_end
 		length += prev.distance_to(p)
 		_distance[i] = length
 		prev = p

@@ -1,10 +1,13 @@
 // The flexible section of each lead starts at the tip of the strain
 // relief. The tube and the soft contact ribbon share that socket.
 uniform sampler2D path_table : filter_linear, repeat_disable;
+uniform sampler2D folds : filter_nearest, repeat_disable;
 uniform vec3 plug;
 uniform vec3 jack;
 uniform vec3 entry;
 uniform vec3 rim;
+uniform vec3 roof;
+uniform vec2 lane = vec2(1.,0.);
 uniform vec3 return_pin;
 uniform vec3 outlet;
 uniform vec3 left;
@@ -27,6 +30,23 @@ vec3 line_at(float t) {
 	ivec2 index = ivec2(min(int(u),1022),red?0:3);
 	vec3 local = mix(station_at(index),station_at(index+ivec2(1,0)),u-float(index.x));
 	return jack+align*(local-entry);
+}
+
+// Two elevations from the folded field map. RG gives the rolling
+// clearance for a spring. B follows the paper for its contact shadow.
+vec2 stock_at(ivec2 p) {
+	vec3 code = texelFetch(folds,p,0).rgb;
+	return vec2((code.r*256.+code.g)*(.84/257.),code.b*.032);
+}
+
+vec2 fold_at(vec2 desk) {
+	vec2 grid = (desk+vec2(.96,.04))*400.-.5;
+	if (grid.x<0. || grid.x>=399. || grid.y<0. || grid.y>=295.) return vec2(0.);
+	ivec2 p = ivec2(grid);
+	vec2 f = fract(grid);
+	vec2 a = mix(stock_at(p),stock_at(p+ivec2(1,0)),f.x);
+	vec2 b = mix(stock_at(p+ivec2(0,1)),stock_at(p+ivec2(1,1)),f.x);
+	return mix(a,b,f.y);
 }
 
 vec3 pull(float t, vec3 baseline) {
@@ -71,8 +91,20 @@ vec3 pull(float t, vec3 baseline) {
 		float touch = (1.-smoothstep(.013,.046,edge))*smoothstep(.0007,.0032,length(p.xz-baseline.xz));
 		touch *= smoothstep(.045,.099,t)*(1.-smoothstep(.943,.995,t));
 		float across = 1.-smoothstep(.053,.092,abs(local.x));
-		float roof = clamp(.106-.471*local.z,.047,.115)+.015+across*.009;
-		p.y += max(.0,roof-local.y)*touch;
+		float top = clamp(.106-.471*local.z,.047,.115)+.015+across*.009;
+		p.y += max(.0,top-local.y)*touch;
+	}
+	if (p.x<.04 && p.y<.86 && p.z>-.04 && t>.025 && t<.99) {
+		float paper = fold_at(p.xz).x-(red?0.:.0037);
+		// A hanging coil can bridge the miniature at the far left of the map.
+		if (p.y<roof.y+.014) {
+			vec2 d = p.xz-roof.xz;
+			vec2 along = vec2(dot(d,lane),dot(d,vec2(-lane.y,lane.x)));
+			vec2 edge = max(abs(along)-vec2(.041,.016),vec2(0.));
+			paper = max(paper,roof.y+(red?.0136:.0099)-17.*dot(edge,edge));
+		}
+		float free_end = smoothstep(.025,.08,t)*(1.-smoothstep(.955,.99,t));
+		p.y += max(0.,paper-p.y)*free_end;
 	}
 	return p;
 }

@@ -1,5 +1,6 @@
 extends SceneTree
 ## Deterministic cooling, afterimage persistence and representative receiver paths.
+const Wire := preload("res://desk/receiver_lead.gd")
 const View := preload("res://duty/view.gd")
 var desk
 var coffee
@@ -77,7 +78,13 @@ func lead_position(t: float, base: Vector3, shift: Vector3, red: bool, plug: Vec
 		var across := 1.-smoothstep(.053,.092,absf(local.x))
 		var roof := .7605+minf(.115,maxf(.047,.106-.471*local.z))+.015+across*.009
 		p.y += maxf(.0,roof-p.y)*touch
+	if p.x<.04 and p.y<.86 and p.z>-.04 and t>.025 and t<.99:
+		var stock := paper_height(p,red)
+		p.y += maxf(.0,stock-p.y)*smoothstep(.025,.08,t)*(1.-smoothstep(.955,.99,t))
 	return p
+
+func paper_height(p: Vector3, red: bool) -> float:
+	return Wire.folded_height(p)-(.0 if red else .0037)
 
 # Envelope of the sloped plate, key bed and cradle feet in red-set space.
 func red_plate_gap(local: Vector3, radius: float) -> float:
