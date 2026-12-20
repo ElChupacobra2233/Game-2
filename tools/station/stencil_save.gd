@@ -48,4 +48,8 @@ func _run() -> void:
 		game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
 	print("Stencil save checks: ",checks,". Total failures: ",failures)
+	if game.sound.has_method("shutdown"):
+		game.sound.shutdown()
+	game.queue_free()
+	await create_timer(.35).timeout
 	quit(1 if failures else 0)

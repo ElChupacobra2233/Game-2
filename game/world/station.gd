@@ -24,6 +24,11 @@ var _chair: Node3D
 var _chair_direction := deg_to_rad(-134.)
 var _bolt: Node3D
 var _drawer: Node3D
+var _archive_drawer: Node3D
+var _file_latch: StaticBody3D
+var _read_register := false
+var _opening_limit := .31
+var _warmer: OmniLight3D
 var _trip: Node3D
 var _toggle: Node3D
 var _main: SpotLight3D
@@ -66,7 +71,7 @@ func _ready() -> void:
 	_basin()
 	_seat()
 	_trail()
-	for unit in [_drawer,_chair,_footprints,_sealed,_bolt]:
+	for unit in [_drawer,_archive_drawer,_chair,_footprints,_sealed,_bolt]:
 		_batch_unit(unit)
 	_batch_static()
 	replacement.name = "Relief"
@@ -79,6 +84,11 @@ func sync(state: Dictionary) -> void:
 	_work = state.get("lights", true)
 	_fear = state.get("horror", 0)
 	_open = state.get("cabinet", false)
+	_read_register = state.get("context",{}).get("seen",{}).has("archive")
+	# Leave room for the dispatcher's capsule when working at arm's length.
+	var eye: Vector3 = state.get("listener_position",Vector3.ZERO)
+	var axis := 2.86 if _read_register else 2.21
+	_opening_limit = clampf(2.991-eye.z,0.,.31) if absf(eye.x-axis)<.587 else .31
 	_flicker = state.get("flicker", true)
 	if not is_node_ready() and _clock_hands.is_empty():
 		return
@@ -105,7 +115,8 @@ func sync(state: Dictionary) -> void:
 	if not _initialized:
 		_trip.rotation.x = -.56 if _line else .56
 		_toggle.rotation.x = -.42 if _work else .42
-		_drawer.position.z = .31 if _open else 0.0
+		_drawer.position.z = _opening_limit if _open and not _read_register else 0.
+		_archive_drawer.position.z = _opening_limit if _open and _read_register else 0.
 		_initialized = true
 	_illumination(1.)
 
@@ -114,7 +125,11 @@ func _process(delta: float) -> void:
 		_ripple(_drip_time + delta)
 	_trip.rotation.x = move_toward(_trip.rotation.x, -.56 if _line else .56, delta*8.5)
 	_toggle.rotation.x = move_toward(_toggle.rotation.x, -.42 if _work else .42, delta*15.)
-	_drawer.position.z = move_toward(_drawer.position.z,.31 if _open else 0., delta*.95)
+	_drawer.position.z = move_toward(_drawer.position.z,_opening_limit if _open and not _read_register else 0.,delta*.95)
+	_archive_drawer.position.z = move_toward(_archive_drawer.position.z,_opening_limit if _open and _read_register else 0.,delta*.95)
+	var action := "cabinet" if _open and _read_register else "archive"
+	if _file_latch.get_meta("action")!=action:
+		_file_latch.set_meta("action",action)
 	_sweep += delta
 	# A short double stumble from a tired fluorescent ballast, then long stillness.
 	var phase := fposmod(_sweep, 79.6)
@@ -131,6 +146,7 @@ func _illumination(fraction: float) -> void:
 	_bounce.light_energy = .245 if on else .043
 	_rear.light_energy = .46 if on else 0.
 	_sconce.light_energy = .33 if _line else 0.
+	_warmer.light_energy = .079 if _line else 0.
 	_fallback.light_energy = .46 if not on else 0.
 	_emergency.light_energy = .48 if not on else .35
 	_sconce_halo.visible = _line
@@ -424,18 +440,18 @@ func _records() -> void:
 		_shade(stack,Vector3(0,.003,.36),Vector2(.927,1.27))
 		_shade(stack,Vector3(0,1.01,.034),Vector2(.892,1.96),true,true)
 		for n in 4:
-			var movable := i == 1 and n == 2
+			var movable := i>0 and n==2
 			var front := _at(stack,Vector3(0,.263+.361*n,0),0,movable)
 			if movable:
-				_drawer = front
-				_b(front,Vector3(0,-.151,.381),Vector3(.563,.032,.49),"iron")
-				for k in [-1.,1.]:
-					_b(front,Vector3(k*.281,-.056,.361),Vector3(.021,.223,.49),"enamel")
-				for j in 16:
-					var y := .016*sin(4.1*j)
-					_b(front,Vector3(0,y,.57-j*.017),Vector3(.48,.273,.012),"khaki")
-					_b(front,Vector3(.064*(j%6-3),y+.141,.57-j*.017),Vector3(.114,.022,.005),"ticket" if j%4 else "ivory")
-				_hit(front,Vector3(0,0,.625),Vector3(.593,.351,.098),"cabinet")
+				# The separate dead-files drawer remembers the register at
+				# restore. Its handle closes it and the document remains E.
+				_b(stack,Vector3(0,.263+.361*n,.608),Vector3(.595,.341,.012),"rubber")
+				if i==2:
+					_archive_drawer = front
+					_file_latch = _hit(front,Vector3(0,-.042,.694),Vector3(.22,.066,.044),"archive")
+				else:
+					_drawer = front
+				_files(front,i==2)
 			var tint := "arch" if i == 2 else "enamel"
 			_b(front,Vector3(0,0,.606),Vector3(.602,.351,.026),"iron")
 			_b(front,Vector3(0,0,.622),Vector3(.589,.339,.023),tint)
@@ -451,6 +467,17 @@ func _records() -> void:
 			_c(front,Vector3(.221,.113,.637),.015,.013,"steel",true)
 			_c(front,Vector3(.221,.113,.645),.011,.009,"grille",true)
 			_b(front,Vector3(.221,.113,.651),Vector3(.003,.013,.003),"rubber")
+			for k in [-1.,1.]:
+				_b(front,Vector3(0,.053+.031*k,.652),Vector3(.237,.006,.008),"steel")
+				_c(front,Vector3(.115*k,.053,.651),.004,.008,"brass",true)
+				_c(front,Vector3(.092*k,-.042,.696),.004,.008,"grille",true)
+			if i==2 and n==2:
+				_form(front,Vector3(.007,.122,.637),Vector2(.215,.049),12,-1.1)
+			if i==2 and n==1:
+				_form(front,Vector3(-.209,.041,.637),Vector2(.115,.052),3,-5.8,.002)
+			if i==0 and n==3:
+				_form(front,Vector3(.204,-.026,.638),Vector2(.122,.089),15,6.1,.011)
+				_b(front,Vector3(.206,.016,.642),Vector3(.069,.017,.003),"tape").rotation.z=.117
 		_hit(stack,Vector3(0,.78,.316),Vector3(.64,1.56,.718),"archive" if i == 2 else "cabinet")
 		if i == 0:
 			_box_file(_at(stack,Vector3(.009,1.554,.325),-5.),14)
@@ -463,26 +490,74 @@ func _records() -> void:
 	_b(signboard,Vector3.ZERO,Vector3(1.829,.278,.031),"iron")
 	_card(signboard,Vector3(0,0,.018),Vector2(1.78,.235),"district")
 
+func _files(front: Node3D, archived: bool) -> void:
+	_b(front,Vector3(0,-.151,.381),Vector3(.563,.032,.49),"iron")
+	for k in [-1.,1.]:
+		_b(front,Vector3(k*.281,-.056,.361),Vector3(.021,.223,.49),"enamel")
+		_b(front,Vector3(k*.269,.057,.381),Vector3(.009,.009,.432),"steel")
+		_b(front,Vector3(k*.277,-.097,.318),Vector3(.022,.034,.458),"grille")
+	for j in 15:
+		var y := .014*sin(4.1*j)
+		var x := .068*(j%6-3)
+		var z := .571-j*.018
+		if archived and j>=3:
+			z -= .225
+		var file := _at(front,Vector3(0,y,z),.52*sin(j*4.1))
+		file.rotation.x = .017*cos(j*3.205)
+		_b(file,Vector3(0,-.009,0),Vector3(.51,.245,.011),"khaki" if j%3 else "box")
+		_b(file,Vector3(.006,.106,.006),Vector3(.476,.042,.006),"ivory" if j%4 else "paper")
+		_b(file,Vector3(.002,-.006,.009),Vector3(.507,.229,.003),"khaki" if j%3 else "box")
+		_b(file,Vector3(x,.132,.005),Vector3(.11,.038,.006),"ticket" if j%4 else "ivory")
+		_insert(file,Vector3(x,.14,.01),Vector2(.098,.019),8+j%4 if archived else j%8)
+	if archived:
+		var copy := _at(front,Vector3(.006,.133,.409),-2.)
+		copy.rotation.x = -1.227
+		_b(copy,Vector3.ZERO,Vector3(.454,.178,.006),"paper")
+		_form(copy,Vector3(0,0,.004),Vector2(.445,.171),13,0.,.004)
+		_hit(copy,Vector3.ZERO,Vector3(.483,.194,.064),"archive")
+	_hit(front,Vector3(0,0,.625),Vector3(.593,.351,.098),"archive" if archived else "cabinet")
+
 func _box_file(node: Node3D,index := 15) -> void:
-	_b(node,Vector3(0,.155,0),Vector3(.413,.31,.496),"box")
-	_b(node,Vector3(0,.291,0),Vector3(.428,.063,.511),"tape")
-	_b(node,Vector3(0,.325,0),Vector3(.073,.006,.51),"khaki")
-	_b(node,Vector3(0,.215,.251),Vector3(.124,.033,.009),"strap")
-	_b(node,Vector3(0,.112,.25),Vector3(.253,.104,.008),"ivory")
-	_insert(node,Vector3(0,.119,.255),Vector2(.226,.063),index,1.1)
-	_b(node,Vector3(0,.077,.256),Vector3(.197,.004,.003),"strap")
-	_b(node,Vector3(.116,.287,.258),Vector3(.079,.064,.006),"khaki").rotation.z = .041
+	var bottom := _at(node,Vector3.ZERO)
+	_b(bottom,Vector3(0,.144,0),Vector3(.413,.288,.496),"box")
+	_form(bottom,Vector3(0,.133,.249),Vector2(.406,.259),1 if index==12 else 0)
+	for k in [-1.,1.]:
+		_form(bottom,Vector3(k*.207,.134,0),Vector2(.487,.26),2).rotation.y=k*PI*.5
+	var lid := _at(node,Vector3(0,.291,.006),sin(index*6.41)*.99)
+	_b(lid,Vector3.ZERO,Vector3(.428,.063,.511),"tape")
+	_b(lid,Vector3(0,-.032,.002),Vector3(.422,.006,.502),"strap")
+	_b(lid,Vector3(0,.034,0),Vector3(.073,.005,.51),"khaki")
+	_b(lid,Vector3(.116,-.012,.258),Vector3(.079,.079,.006),"khaki").rotation.z=.041
+	_b(lid,Vector3(-.114,.001,.258),Vector3(.111,.035,.005),"box").rotation.z=-.021
+	for i in 5:
+		_b(lid,Vector3(-.097+.01*i,.001,.262),Vector3(.005,.019,.002),"strap" if i%2 else "grille")
+	_b(bottom,Vector3(0,.204,.248),Vector3(.101,.016,.006),"strap")
+	_b(bottom,Vector3(0,.109,.25),Vector3(.244,.054,.005),"ivory")
+	_insert(bottom,Vector3(0,.109,.254),Vector2(.24,.05),index,1.1)
+	if index==12:
+		_form(bottom,Vector3(.134,.181,.251),Vector2(.104,.048),3,6.8,.007)
 
 func _binders(node: Node3D, count: int) -> void:
+	var sizes := [.061,.072,.057,.069,.067,.056,.071]
+	var x := -.0354*count
 	for i in count:
-		var h := .33+cos(i*4.51)*.012
-		var binder := _at(node,Vector3(.068*(i-(count-1)*.5),0,sin(i*7.2)*.015))
-		_b(binder,Vector3(0,h*.5,0),Vector3(.061,h,.262),["seal","green","wine","iron","strap"][i%5])
-		_b(binder,Vector3(0,h*.636,.133),Vector3(.045,.156,.005),"paper")
-		_b(binder,Vector3(0,h*.77,.136),Vector3(.043,.017,.003),"wine" if i%2 else "khaki")
-		_insert(binder,Vector3(0,h*.596,.138),Vector2(.092,.026),24+i%4,-90)
-		_c(binder,Vector3(0,.071,.134),.016,.006,"steel",true)
-		_c(binder,Vector3(0,.071,.14),.012,.005,"rubber",true)
+		var h := .322+cos(i*4.51)*.019
+		var w: float = sizes[i%7]
+		var binder := _at(node,Vector3(x+w*.5,.001,sin(i*7.2)*.028),1.3*sin(i*3.5))
+		x+=w+.006
+		binder.rotation.z = -.023*sin(i*1.4)+.065
+		var tone: String = ["seal","wine","green"][i%3]
+		_b(binder,Vector3(0,h*.49,0),Vector3(w-.011,h-.018,.224),"paper")
+		for k in [-1.,1.]:
+			_b(binder,Vector3(k*(w*.5-.002),h*.5,0),Vector3(.004,h,.259),tone)
+		_b(binder,Vector3(0,h*.5,.124),Vector3(w,h,.013),tone)
+		_form(binder,Vector3(0,h*.5,.132),Vector2(w-.001,h-.004),4+i%3)
+		_form(binder,Vector3(0,h-.011,0),Vector2(w-.011,.216),7).rotation.x=-PI/2.
+		_insert(binder,Vector3(0,h*.605,.134),Vector2(.081,.027),24+i%4,-90.)
+		_c(binder,Vector3(0,h*.243,.135),.015,.006,"steel",true)
+		_c(binder,Vector3(0,h*.243,.139),.012,.005,"rubber",true)
+		if i in [1,4,5]:
+			_b(binder,Vector3(.006,h-.006,.038),Vector3(.004,.034,.069),"ticket" if i%2 else "red")
 
 func _breakers() -> void:
 	var cabinet := _at(self,Vector3(3.7,1.4,2.64),-90.)
@@ -712,15 +787,20 @@ func _staff() -> void:
 		_b(counter,Vector3(x,.469,.577),Vector3(.407,.703,.011),"enamel")
 		_c(counter,Vector3(x+(.168 if i%2==0 else -.168),.749,.599),.02,.043,"brass",true)
 	var pinboard := _at(counter,Vector3(-.352,1.734,.058))
+	_shade(pinboard,Vector3(.014,-.038,-.031),Vector2(1.227,.984),true,true)
 	_b(pinboard,Vector3.ZERO,Vector3(1.097,.784,.035),"strap")
 	_b(pinboard,Vector3(0,0,.021),Vector3(1.049,.74,.014),"cork")
 	_memo(pinboard,Vector3(-.32,.066,.036),"notice",-4.)
 	_memo(pinboard,Vector3(-.038,.13,.044),"fax",6.1)
-	_memo(pinboard,Vector3(.289,-.039,.047),"storm_card",-.9,.284)
-	_b(pinboard,Vector3(-.143,-.17,.053),Vector3(.165,.165,.002),"ticket").rotation.z=-.115
-	_b(pinboard,Vector3(.35,.228,.035),Vector3(.149,.128,.002),"ivory")
-	for pos in [Vector3(-.15,-.111,.063),Vector3(.35,.283,.046)]:
-		_c(pinboard,pos,.01,.017,"red",true)
+	_shade(pinboard,Vector3(.281,-.073,.03),Vector2(.365,.492),true,true)
+	_shade(pinboard,Vector3(-.131,-.196,.031),Vector2(.267,.274),true,true)
+	_shade(pinboard,Vector3(.346,.209,.031),Vector2(.225,.161),true,true)
+	_form(pinboard,Vector3(.278,-.044,.047),Vector2(.286,.365),10,-2.4,.016)
+	_form(pinboard,Vector3(-.144,-.174,.057),Vector2(.203,.191),11,-7.4,.019)
+	_form(pinboard,Vector3(.33,.228,.036),Vector2(.166,.122),15,4.6,.016)
+	for pos in [Vector3(-.14,-.103,.064),Vector3(.337,.271,.045),Vector3(.283,.122,.061)]:
+		_c(pinboard,pos,.009,.017,"red",true)
+		_ball(pinboard,pos+Vector3.BACK*.011,Vector3(.017,.017,.013),"wine")
 	# Wire basket in-tray and a scatter of misplaced requisition forms.
 	for i in 2:
 		var tier := _at(counter,Vector3(-.584,.93+i*.074,.303))
@@ -730,8 +810,30 @@ func _staff() -> void:
 		_b(tier,Vector3(0,.025,0),Vector3(.294,.046,.245),"ivory")
 		for j in 4:
 			_b(tier,Vector3(0,.051+j*.002,.028),Vector3(.291,.002,.231),"paper" if j%2==0 else "khaki").rotation.y=.037*j
+		var top := _at(tier,Vector3(.012,.059,.022),-7.1)
+		_form(top,Vector3.ZERO,Vector2(.219,.296),9 if i else 8,0.,.013).rotation.x=-PI/2.
 	_binders(_at(counter,Vector3(-.099,.918,.213)),6)
+	_stationery(counter)
 	var coffee := _at(counter,Vector3(.692,.92,.28),-8.)
+	_warmer = _bulb(coffee,Vector3(-.101,.141,.196),"ffa961",.079,.918)
+	_warmer.omni_attenuation = .863
+	_warmer.light_specular = .86
+	# Two grounded sockets and the old rubber-insulated mains flex.
+	var point := _at(counter,Vector3(.331,1.183,.033))
+	_b(point,Vector3.ZERO,Vector3(.085,.127,.019),"ivory")
+	for s in [-1.,1.]:
+		_c(point,Vector3(0,.028*s,.013),.021,.009,"paper",true)
+		for k in [-1.,1.]:
+			_b(point,Vector3(k*.006,.028*s+.004,.019),Vector3(.003,.009,.003),"iron")
+		_c(point,Vector3(0,.028*s-.007,.018),.003,.004,"iron",true)
+	_c(point,Vector3(0,-.027,.037),.022,.038,"seal",true)
+	var previous := Vector3(0,-.027,.056)
+	for i in range(1,14):
+		var t := float(i)/13.
+		var next := Vector3(0,-.027,.056).bezier_interpolate(Vector3(0,-.041,.21),Vector3(.14,-.29,.062),Vector3(.338,-.214,.016),t)
+		var segment := _c(point,(previous+next)*.5,.005,previous.distance_to(next)+.003,"seal")
+		segment.basis = Basis(Quaternion(Vector3.UP,(next-previous).normalized()))
+		previous = next
 	_shade(coffee,Vector3(0,.002,0),Vector2(.55,.629))
 	_b(coffee,Vector3(0,.027,0),Vector3(.329,.054,.345),"seal")
 	_b(coffee,Vector3(0,.24,-.12),Vector3(.324,.416,.105),"iron")
@@ -741,8 +843,17 @@ func _staff() -> void:
 	_insert(coffee,Vector3(-.032,.398,.184),Vector2(.128,.031),29)
 	_c(coffee,Vector3(.079,.392,.193),.026,.036,"steel",true)
 	_c(coffee,Vector3(0,.057,.047),.114,.018,"iron")
+	_ring(coffee,Vector3(0,.067,.047),.09,.003,"red")
+	_c(coffee,Vector3(0,.075,.047),.076,.017,"seal")
+	_b(coffee,Vector3(0,.344,.172),Vector3(.313,.012,.02),"steel")
+	_c(coffee,Vector3(0,.313,.048),.075,.044,"iron",false,.11)
 	_ball(coffee,Vector3(0,.157,.047),Vector3(.216,.173,.213),"bottle")
-	_c(coffee,Vector3(0,.178,.047),.107,.076,"strap")
+	_c(coffee,Vector3(0,.153,.047),.107,.036,"strap")
+	_ring(coffee,Vector3(0,.185,.047),.105,.006,"steel")
+	_ring(coffee,Vector3(0,.089,.047),.073,.006,"seal")
+	for i in 4:
+		var y := .135+.012*i
+		_b(coffee,Vector3(-.026,y,.151),Vector3(.012+.01*(i%2),.003,.004),"paper").rotation.y=-.207
 	_c(coffee,Vector3(0,.236,.047),.081,.046,"seal")
 	_c(coffee,Vector3(0,.267,.047),.057,.021,"seal")
 	_b(coffee,Vector3(.111,.239,.047),Vector3(.112,.028,.044),"seal")
@@ -782,9 +893,42 @@ func _staff() -> void:
 	_c(bin,Vector3(0,.189,0),.116,.374,"iron",false,.15)
 	_c(bin,Vector3(0,.37,0),.157,.019,"grille")
 	_c(bin,Vector3(0,.382,0),.139,.005,"rubber")
-	_ball(bin,Vector3(-.066,.392,.03),Vector3(.112,.075,.099),"ivory")
-	_ball(bin,Vector3(.037,.38,.013),Vector3(.154,.048,.106),"paper")
+	for i in 4:
+		var paper := SphereMesh.new()
+		paper.radial_segments = 11
+		paper.rings = 6
+		var raw := paper.get_mesh_arrays()
+		var v: PackedVector3Array = raw[Mesh.ARRAY_VERTEX]
+		for k in v.size():
+			v[k] *= Vector3(.108,.107,.134)*(.91+.28*sin(k*8.54+i))
+		raw[Mesh.ARRAY_VERTEX] = v
+		var wad := ArrayMesh.new()
+		wad.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,raw)
+		_piece(bin,wad,Vector3(sin(i*1.57)*.071,.394+.01*i,cos(i*1.57)*.074),"ivory" if i%2 else "paper")
 	_hit(bin,Vector3(0,.194,0),Vector3(.288,.388,.288))
+
+func _stationery(counter: Node3D) -> void:
+	# A grocery receipt, its cash slip and a coffee ring survive the shift.
+	var slip := _at(counter,Vector3(.017,.921,.471),-27.)
+	_form(slip,Vector3.ZERO,Vector2(.085,.172),14,0.,.011).rotation.x=-PI/2.
+	_card(counter,Vector3(.304,.919,.517),Vector2(.147,.147),"coffee_ring").rotation.x=-PI/2.
+	_shade(counter,Vector3(.327,.9195,.427),Vector2(.174,.136))
+	_shade(counter,Vector3(.017,.919,.471),Vector2(.161,.243))
+	_shade(counter,Vector3(-.083,.919,.227),Vector2(.727,.484),false,true)
+	_shade(counter,Vector3(-.572,.919,.302),Vector2(.548,.474),false,true)
+	for i in 3:
+		var pen := _at(counter,Vector3(-.239,.931,.408+.039*i),8.1-13.7*i)
+		for p in [[0.,.134,.006,"wine" if i==0 else "green" if i==1 else "ticket"],[.073,.014,.0063,"steel"],[.088,.016,.005,"red" if i==2 else "seal"],[-.071,.012,.003,"ivory"]]:
+			_c(pen,Vector3(p[0],0,0),p[2],p[1],p[3]).rotation.z=PI/2.
+		var cap := _b(pen,Vector3(.053,.008,0),Vector3(.047,.002,.004),"steel")
+		cap.rotation.z=.07
+		_shade(pen,Vector3(0,-.011,0),Vector2(.209,.038),false,true)
+	# Bind the top incident forms with a bent black clip.
+	var clip := _at(counter,Vector3(-.553,1.075,.435),-9.)
+	_b(clip,Vector3.ZERO,Vector3(.046,.022,.022),"seal")
+	for side in [-1.,1.]:
+		_b(clip,Vector3(.012*side,.017,.014),Vector3(.002,.032,.002),"steel").rotation.z=.183*side
+	_b(clip,Vector3(0,.033,.014),Vector3(.022,.002,.002),"steel")
 
 func _seat() -> void:
 	var stem := _at(self,Vector3(-2.055,0,2.626))

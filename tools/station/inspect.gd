@@ -49,6 +49,9 @@ func _run() -> void:
 		"door":[Vector3(-.017,1.54,5.01),Vector3(0,1.31,8.)],
 		"double":[Vector3(0,1.54,7.67),Vector3(0,1.35,0)],
 		"files":[Vector3(1.674,1.52,1.99),Vector3(2.32,1.141,3.48)],
+		"register":[Vector3(2.689,1.51,2.445),Vector3(2.857,1.114,3.243)],
+		"labels":[Vector3(1.844,1.51,2.175),Vector3(2.23,1.632,3.397)],
+		"worker":[Vector3(-2.18,1.51,2.872),Vector3(-2.273,1.258,3.74)],
 		"basin":[Vector3(-1.5,1.2,1.36),Vector3(-2.756,.386,2.65)],
 		"latch":[Vector3(.1,1.51,6.76),Vector3(0,1.329,7.92)],
 		"switch":[Vector3(2.52,1.6,1.878),Vector3(3.649,1.351,2.61)],
@@ -66,6 +69,9 @@ func _run() -> void:
 			station.sync({"horror":3,"director_memory":{"stencil":true}})
 		if key == "entry":
 			station.sync({"horror":3})
+		if key == "register":
+			station.sync({"horror":3,"cabinet":true,"context":{"seen":{"archive":true}}})
+			station._process(.47)
 		if key == "dark":
 			station.sync({"power":false,"horror":4})
 		camera.fov = 41 if key == "double" else 69

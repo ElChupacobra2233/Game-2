@@ -180,7 +180,7 @@ func _card(parent: Node3D, p: Vector3, size: Vector2, key: String, angle := 0.0)
 	var mesh := QuadMesh.new()
 	mesh.size = size
 	var k := "ink_" + key
-	var translucent := key in ["track", "contact", "bar", "leak"]
+	var translucent := key in ["track", "contact", "bar", "leak", "coffee_ring"]
 	if not _mat.has(k):
 		var m := _finish(k,"ffffff",.91)
 		m.albedo_texture = load(key if key.begins_with("res://") else FINISHES + key + ".png")
@@ -196,7 +196,12 @@ func _card(parent: Node3D, p: Vector3, size: Vector2, key: String, angle := 0.0)
 			m.emission = Color.BLACK
 			m.emission_texture = m.albedo_texture
 			m.emission_energy_multiplier = 2.3
-	var piece := _piece(parent,mesh,p,k)
+	var face: Mesh = mesh
+	if key in ["fax","notice","calendar","storm_card"]:
+		var sheet := ArrayMesh.new()
+		sheet.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,_paper_mesh(mesh,.019 if key!="calendar" else .008))
+		face=sheet
+	var piece := _piece(parent,face,p,k)
 	piece.rotation.z = deg_to_rad(angle)
 	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return piece
@@ -302,22 +307,54 @@ func _collect(root: Node3D, batches: Dictionary, world_to_group: Transform3D) ->
 			_collect(child,batches,world_to_group)
 
 
+func _paper_mesh(quad: QuadMesh, curl: float) -> Array:
+	if curl<=0.:
+		return quad.get_mesh_arrays()
+	quad.subdivide_width = 5
+	quad.subdivide_depth = 6
+	var data := quad.get_mesh_arrays()
+	var vertices: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	var coords: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+	var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+	for i in vertices.size():
+		var x := coords[i].x-.416
+		var y := coords[i].y
+		var lift := .298+2.*x*x
+		vertices[i].z += curl*lift*y*y
+		var du := curl*4.*x*y*y / quad.size.x
+		var dv := curl*2.*lift*y / quad.size.y
+		normals[i] = Vector3(-du,dv,1.).normalized()
+	data[Mesh.ARRAY_VERTEX] = vertices
+	data[Mesh.ARRAY_NORMAL] = normals
+	return data
+
 func _insert(parent: Node3D, p: Vector3, size: Vector2, index: int, angle := 0.) -> MeshInstance3D:
+	return _printed(parent,p,size,index,angle,0.,"inserts",8)
+
+func _form(parent: Node3D, p: Vector3, size: Vector2, index: int, angle := 0., curl := 0.) -> MeshInstance3D:
+	return _printed(parent,p,size,index,angle,curl,"paperwork",4)
+
+func _printed(parent: Node3D, p: Vector3, size: Vector2, index: int, angle: float, curl: float, stock: String, rows: int) -> MeshInstance3D:
 	var quad := QuadMesh.new()
 	quad.size = size
-	var data := quad.get_mesh_arrays()
+	var data := _paper_mesh(quad,curl)
 	var coords: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
 	var start := Vector2(index%4,floorf(float(index)*.25))
+	var fit := Vector2.ONE
+	if stock=="paperwork":
+		var aspect: float = [1,1,1,2,.25,.25,.25,.25,1,1,1,1,4,2,.5,1][index]
+		fit = Vector2(minf(1.,aspect),minf(1.,1./aspect))
 	for n in coords.size():
-		coords[n] = (start+Vector2.ONE*.015+coords[n]*.97)/Vector2(4,8)
+		coords[n] = (start+Vector2.ONE*.5+(coords[n]-Vector2.ONE*.5)*.968*fit)/Vector2(4,rows)
 	data[Mesh.ARRAY_TEX_UV] = coords
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
-	if not _mat.has("ink_inserts"):
-		var m := _finish("ink_inserts","ffffff",.9)
-		m.albedo_texture = load(FINISHES + "inserts.png")
+	var key := "ink_"+stock
+	if not _mat.has(key):
+		var m := _finish(key,"ffffff",.9)
+		m.albedo_texture = load(FINISHES+stock+".png")
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	var print := _piece(parent,mesh,p,"ink_inserts")
+	var print := _piece(parent,mesh,p,key)
 	print.rotation.z = deg_to_rad(angle)
 	print.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return print

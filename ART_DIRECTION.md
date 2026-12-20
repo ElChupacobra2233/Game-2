@@ -24,7 +24,7 @@ Regenerate the original rig with `blender -b --factory-startup -t 2 --python too
 
 ## Beyond the glass
 
-The flooded parking lot, conifers, generator yard, light shafts, rain and road markings use original procedural textures and Godot geometry. The county wagon is an original glTF model. Regenerate from the repository root using `tools/storm/weather_maps.py`, `tools/storm/rescue.py` and `tools/storm/lettering.py`. From `game/`, run `godot --headless --script ../tools/storm/test_storm.gd` and `godot --audio-driver Dummy --script ../tools/storm/capture.gd -- ../build/storm` on a display for the pictures. Check both the storm and the dark intervals between lightning strikes.
+The flooded parking lot, conifers, generator yard, light shafts, rain and road markings use original procedural textures and Godot geometry. The county wagon is an original glTF model. Regenerate from the repository root using `tools/storm/weather_maps.py`, `tools/storm/rescue.py`, `tools/storm/lettering.py` and `tools/storm/rivulets.py`. From `game/`, run `godot --headless --script ../tools/storm/test_storm.gd` and `godot --audio-driver Dummy --script ../tools/storm/capture.gd -- ../build/storm` on a display for the pictures. Check both the storm and the dark intervals between lightning strikes. Compare the moving rivulets and reflected office with `godot --audio-driver Dummy --fixed-fps 24 --script ../tools/storm/glass.gd -- /absolute/path` from `game/`. Append `off` or `bench` for a comparison.
 
 ## Campaign line room
 
@@ -39,3 +39,7 @@ The coat on the west hall wall should resemble a person at a glance. It is a roa
 Cinematic playback can set `chair_yaw` and `bolt_turn` in radians. Omit both fields when returning to the room so the ordinary props resume their simulation states.
 
 After reading the register, the exit-hall stencil can change from Road Crew to Exchange 02 when the third incident has begun and the entire garment is off camera. The director stores the change under `stencil`. Run `godot --headless --path game --script ../tools/station/stencil_save.gd` to alternate real saves from either side of that change while facing the coat. For a paired visual, request `--only shell exchange` in `inspect.gd`.
+
+## Records and paper
+
+The centre tray carries routine incidents. The brown cabinet carries the dead files. Reading the register moves the dossier into view. Aim at the paper to reread it and at the handle to close the drawer. The extension is limited by the dispatcher's distance. Rebuild the carton panels, carbon copies, pie sale flyer and handwriting with `python tools/station/paperwork.py`. The bundled Caveat licence is in `tools/map/fonts/OFL.txt`. Run `godot --headless --path game --script ../tools/station/archive_access.gd` for the complete E-key and restore sequence. For images, use `inspect.gd -- --only files register labels bench worker`.
