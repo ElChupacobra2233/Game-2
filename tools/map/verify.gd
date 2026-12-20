@@ -1,11 +1,19 @@
 extends SceneTree
 ## Headless import and dial-plan smoke checks. Run from the game directory.
 const PAPER_IDS := ["map", "photo", "photo_late", "directory", "archive",
-	"roster", "routes", "gates", "pairs", "inquest", "relief"]
+	"roster", "routes", "gates", "pairs", "inquest", "relief",
+	"carbon", "carbon_named", "wren", "wren_late", "booth", "sol", "sol_late"]
 
 # These are authored observations, independent of the raster generator. Keep the
 # complete puzzle readable without colour or a usable picture of the paper.
 const FACTS := {
+	"carbon": ["00:46", "Fir Bend bunkhouse", "TEST", "No subscriber", "J. Parr"],
+	"carbon_named": ["00:46", "Tomas Rios", "Pete Ames", "Wesley Du", "Joe Lim", "Manny Romero", "Glen Yates", "Tomás Ríos", "spelling confirmed"],
+	"wren": ["ice machine", "Room 6", "WREN", "rabbit", "threads", "One empty ice bucket"],
+	"wren_late": ["ice machine", "Room 6", "WREN", "two ice buckets", "mirror"],
+	"booth": ["Mari Peck", "West lot", "read off glass", "Lyle Fitch", "5036", "Bellwether 6", "after supper"],
+	"sol": ["Sol Levin", "Ira Cole", "Lower apron", "6550", "4419", "Bea, my sister"],
+	"sol_late": ["Sol Levin", "Upper office", "phone", "baby", "6550", "4419"],
 	"roster": ["4820   June Han", "6550   Ira Cole", "4419   Bea Levin", "4170   Maris Snow", "5036   Lyle Fitch", "E1", "D3", "H2", "G2", "A4"],
 	"routes": ["Kitchen to the north", "Breaker room to the west", "south exit", "stock pens", "Triangle lever • Sand drag", "White diamond lever • Through road",
 		"Forest Service Road", "old cemetery", "ford west of camp is unsafe", "Room 6", "ice machine", "6 min east", "4 min west", "4 min local", "5 min via Ridge if clear"],
@@ -30,7 +38,7 @@ func _init() -> void:
 			push_error("Missing accessible text for " + item)
 			failed = true
 		var tex := load("res://art/" + item + ".png") as Texture2D
-		var width := 1536 if item.begins_with("photo") else 3000
+		var width := 1536 if item.begins_with("photo") or item.begins_with("wren") else 3000
 		if tex == null or tex.get_width() != width or tex.get_height() * 3 != width * 2:
 			push_error("Bad texture or dimensions for " + item)
 			failed = true
@@ -47,7 +55,7 @@ func _init() -> void:
 	if str(entries.get("relief","")).contains("0037"):
 		push_error("The format example reveals the first register entry")
 		failed = true
-	for prop in ["directory","roster"]:
+	for prop in ["directory","roster","booth"]:
 		if str(entries.get(prop,"")).contains("0188"):
 			push_error("The west payphone should be unlisted")
 			failed = true
@@ -63,8 +71,12 @@ func _init() -> void:
 		if not str(entries.get("map", "")).to_lower().contains(clue.to_lower()):
 			push_error("Missing accessible map clue " + clue)
 			failed = true
-	if entries.get("photo") == entries.get("photo_late"):
-		push_error("The two photographs need different descriptions")
+	for pair in [["photo","photo_late"],["wren","wren_late"],["sol","sol_late"],["carbon","carbon_named"]]:
+		if entries.get(pair[0]) == entries.get(pair[1]):
+			push_error("Revised descriptions must be distinct for " + pair[0])
+			failed = true
+	if str(entries.get("carbon","")).contains("Ríos"):
+		push_error("The suppressed register discloses a name before recovery")
 		failed = true
 	if not failed:
 		print("Loaded %d 3:2 mipmapped papers, validated %d accessible clues and eight demo contacts." % [PAPER_IDS.size(), observations])
