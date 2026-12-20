@@ -109,6 +109,7 @@ func _ready() -> void:
 			part.set_surface_override_material(i,model_paint)
 	paper.set_shader_parameter("heading",HEADING)
 	add_child(bus)
+	bus.add_to_group(&"desk_bus")
 	add_child(body)
 	body.name="RoadIndex"
 	body.set_meta("action","atlas")

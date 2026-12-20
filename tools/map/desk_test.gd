@@ -287,6 +287,7 @@ func inspect_loading() -> void:
 
 func inspect_casting() -> void:
 	var model:MeshInstance3D=survey.bus.get_node("Stationery")
+	require(get_first_node_in_group(&"desk_bus")==survey.bus,"Receiver lead can find the movable casting")
 	var size:=model.get_aabb().size
 	require(size.x>.075 and size.x<.078 and size.y>.024 and size.y<.026 and size.z>.022 and size.z<.028,"Die-cast marker dimensions")
 	var layers:=[]
