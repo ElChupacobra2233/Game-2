@@ -29,6 +29,7 @@ func _initialize() -> void:
     _river()
     _mail()
     _personal()
+    _cassette()
     _doors()
     _opening_matrix()
     _final_matrix()
@@ -265,6 +266,33 @@ func _personal() -> void:
     F.acts(s,["mailbox","mail:c4_check_quinn","mail_back"])
     verify(s.state.voice=="c4_check_quinn_1","the sheriff's earlier answer stays on tape")
     _same("radio interview")
+
+func _cassette() -> void:
+    for keep in [true,false]:
+        s.restore(snapshots.carbon)
+        F.receive(s)
+        if keep:
+            s.act("patch:6:5")
+        s.act("dub:matched")
+        verify(not s._flag("dub_matched"),"no early cassette")
+        F.until(s,s._deadline("carbon"))
+        var proof: int=s._evidence()
+        F.acts(s,["dial:5036"])
+        verify("personal:c3_check_dub" not in s.options("call"),"testimony alone cannot unlock Lyle's answer")
+        F.acts(s,["hangup","dub:line3","dub:desk3","dub:matched"])
+        verify(s._flag("dub_matched"),"time aligned on the deck")
+        var count: int=s.history.size()
+        s.act("dub:matched")
+        verify(s.history.size()==count,"no duplicate annotation")
+        _same("matching reel")
+        verify("dub:desk3" in s.options("crt"),"time-matched recording appears in the CRT archive")
+        s.act("dub:desk3")
+        verify(s.state.voice=="c3_dub_desk3","signed instruction available on replay")
+        F.acts(s,["dial:5036","personal:c3_check_dub","hangup"])
+        verify(s.state.voice=="c3_check_dub_0","Lyle responds")
+        verify(s._evidence()==proof and s.state.flags.carbon_tape==keep,"optional discovery preserves prior outcome")
+        F.acts(s,["mailbox","mail:c3_check_dub","mail_back"])
+        verify(s.state.voice=="c3_check_dub_0","related memory can be replayed")
 
 func _doors() -> void:
     s.restore(snapshots.self)

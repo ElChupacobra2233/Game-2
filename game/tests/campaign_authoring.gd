@@ -6,7 +6,7 @@ const F = preload("res://tests/campaign_fixture.gd")
 const NUMBERS := ["4820","6550","4419","4170","5036","3103","2174","6211","0009","0188","0037","1406"]
 const CHANNELS := ["154.3","155.7","162.4","150.9"]
 const SPECIAL := ["dark_pair","final_dark","clinic","word_delivered","camp_wet","ridge_wet","mill_wet",
-    "bus_saved","tess_alive","code","old_carrier","medic_saved"]
+    "bus_saved","tess_alive","code","old_carrier","medic_saved","dub_matched"]
 var s
 var catalog: Dictionary
 var messages: Array
@@ -36,6 +36,7 @@ func _initialize() -> void:
     _sweep(false)
     _special()
     _personal()
+    _cassette()
     for scene in catalog:
         for i in catalog[scene].size():
             var key: String = scene+"_"+str(i)
@@ -291,3 +292,18 @@ func _personal() -> void:
             F.acts(s,["mailbox","mail:c2_baby","mail_back","dial:6550","deliver:sol","hangup"])
         F.route(s,"slope",changes)
         _probe()
+
+func _cassette() -> void:
+    s.restore(blank)
+    F.until(s,s._deadline("carbon"))
+    for part in Campaign.DUB_PARTS:
+        s.act("dub:"+part)
+        verify(s.state.voice=="c3_dub_"+part,"cassette part "+part)
+        verify(catalog[s.state.voice][0].channel=="tape","cue treatment "+part)
+    verify("time" in catalog.c3_dub_line3[0].text,"request on third incoming excerpt")
+    verify("Twelve forty-six" in catalog.c3_dub_desk3[0].text,"time answer on third desk excerpt")
+    verify("00:46" in transcript.carbon,"time on the C–2 slip")
+    s.act("dub:matched")
+    _menu("crt")
+    s.act("dial:5036")
+    _menu("call")

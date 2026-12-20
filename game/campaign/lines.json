@@ -2947,5 +2947,54 @@
       "text": "There’s a spot halfway up where he’d stop to tie his shoe. I never let on I knew his leg hurt.",
       "delivery": "grief"
     }
+  ],
+  "c3_dub_line1": [
+    {
+      "speaker": "Pete",
+      "text": "It’s Pete Ames. Can a bus turn round down here?",
+      "channel": "tape"
+    }
+  ],
+  "c3_dub_desk1": [
+    {
+      "speaker": "Parr",
+      "text": "You’re at Fir Bend? I have the cabins down as empty.",
+      "channel": "tape"
+    }
+  ],
+  "c3_dub_line2": [
+    {
+      "speaker": "Wesley",
+      "text": "Wesley Du. We’re in the bunkhouse. I can’t leave the dog.",
+      "channel": "tape"
+    }
+  ],
+  "c3_dub_desk2": [
+    {
+      "speaker": "Parr",
+      "text": "I can hear him. Would you put the next man on?",
+      "channel": "tape"
+    }
+  ],
+  "c3_dub_line3": [
+    {
+      "speaker": "Glen",
+      "text": "Glen Yates, ma’am. Before I go, could I have the time, please?",
+      "channel": "tape"
+    }
+  ],
+  "c3_dub_desk3": [
+    {
+      "speaker": "Parr",
+      "text": "Twelve forty-six. All six on one slip, Ruth. Charge it to tests.",
+      "channel": "tape"
+    }
+  ],
+  "c3_check_dub_0": [
+    {
+      "speaker": "Lyle",
+      "text": "I told Pete a bus couldn’t turn there. All the way home I kept thinking, we could’ve backed it out.",
+      "delivery": "grief"
+    }
   ]
 }

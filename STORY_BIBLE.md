@@ -6,9 +6,9 @@
 
 On November 16, 1965, water reached the bottom step of the Bellwether Telephone Exchange. Board 2 lost mains at 00:37. At 00:42 supervisor Jean Parr authorized a SOUTH release to spare the packing floor. The evacuation list covered the cabins at Fir Bend. It omitted six men in the bunkhouse.
 
-The men got through to the board. Parr had their names. She instructed Ruth Rowe to file the traffic as a test. At 00:51 a fire took the board and Ruth was entered as presumed dead. At 00:55 the east pair had no dial tone. Ruth signed in for relief at 01:00, wet through. Three minutes later a second woman had the same key.
+The men got through to the board. At 00:46 Glen Yates asked for the time. Parr had all six names. She instructed Ruth Rowe to file the traffic as a test. At 00:51 a fire took the board and Ruth was entered as presumed dead. At 00:55 the east pair had no dial tone. Ruth signed in for relief at 01:00, wet through. Three minutes later a second woman had the same key.
 
-The evidence is split between the cabinet register, the auxiliary tape, the relief procedure, the inquest and the return circuit. Keep the gap between the 00:51 fire and the 01:00 signature visible. Let the player decide whether the recovered handwriting implicates Parr, Ruth, or whoever gave the county its copy.
+The evidence is split between the cabinet register, the auxiliary tape, the relief procedure, the inquest and the return circuit. If the player matches Glen’s question to Parr’s reply, Lyle remembers the bus he said could never turn around at Fir Bend. Keep the gap between the 00:51 fire and the 01:00 signature visible. Let the player decide whether the recovered handwriting implicates Parr, Ruth, or whoever gave the county its copy.
 
 ## The night
 

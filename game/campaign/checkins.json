@@ -290,5 +290,21 @@
         "scene": "c5_check_ira_2"
       }
     ]
+  },
+  {
+    "id": "c3_check_dub",
+    "via": "5036",
+    "bond": "Lyle",
+    "after": "carbon",
+    "label": "Ask if a bus could turn at Fir Bend",
+    "needs": [
+      "flag:dub_matched"
+    ],
+    "variants": [
+      {
+        "when": [],
+        "scene": "c3_check_dub_0"
+      }
+    ]
   }
 ]

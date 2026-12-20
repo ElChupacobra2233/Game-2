@@ -7,6 +7,7 @@ const CASES := "res://campaign/cases.json"
 const VOICES := "res://campaign/lines.json"
 const CALLBACKS := "res://campaign/callbacks.json"
 const CHECKINS := "res://campaign/checkins.json"
+const DUB_PARTS := ["line1","desk1","line2","desk2","line3","desk3"]
 const TRANSITIONS := [0.0, 2430.0, 4620.0, 7140.0, 9660.0, 11760.0]
 const TITLES := ["THE WRONG TIME", "THE WATER RISES", "DEAD AIR",
     "THE OTHER DISPATCHER", "NINE MINUTES", "THE LAST CALL"]
@@ -98,7 +99,7 @@ func _transition(which: int) -> void:
     state.skip = false
     if which == 2:
         state.flags = {
-            "code": _flag("code"),
+            "code": _flag("code"), "dub_matched": false,
             "bus_saved": state.bus_result == "saved",
             "medic_saved": state.medic_result == "saved",
             "tess_alive": state.relay_result == "saved",
@@ -256,6 +257,18 @@ func _ask_personal(code: String) -> void:
             _log("Personal   /   %s   /   %s" % [prompt.bond,via])
             _clip(take.scene)
             return
+
+func _cassette(part: String) -> void:
+    # The deck handles alignment. It can only authenticate the time after
+    # the earlier testimony has been committed or erased on the county copy.
+    if not state.results.has("carbon"):
+        return
+    if part in DUB_PARTS:
+        _clip("c3_dub_"+part)
+    elif part == "matched" and not _flag("dub_matched"):
+        state.flags.dub_matched = true
+        _choice("dub:matched","Fir Bend   /   00:46. Ask Lyle about the bus on 5036.")
+        alert.emit("00:46 • Ask Lyle about the bus on 5036.")
 
 func _message(key: String) -> void:
     if state.checkins.has(key):
@@ -637,6 +650,8 @@ func _crt_options() -> Dictionary:
         for item in state.messages.values():
             unread += int(not item.heard)
         menu["mailbox"] = "Messages & personal calls • %d new" % unread
+    if _flag("dub_matched"):
+        menu["dub:desk3"] = "00:46  /  Six names on one slip"
     var ordered: Array = state.records.keys()
     ordered.reverse()
     var pages := ceili(ordered.size()/4.0)
@@ -964,6 +979,8 @@ func act(id: String) -> void:
         state.skip = false
     if id.begins_with("order:"):
         _place_order(id)
+    elif id.begins_with("dub:"):
+        _cassette(id.trim_prefix("dub:"))
     elif id.begins_with("personal:"):
         _ask_personal(id)
     elif id.begins_with("mail:"):
