@@ -105,6 +105,7 @@ func _ready() -> void:
 	if station.has_signal("punch_impact"): station.connect("punch_impact",_clock_strike)
 	if sound.has_signal("leak_impact") and station.has_method("leak_impact"):
 		sound.connect("leak_impact",Callable(station,"leak_impact"))
+	sound.car_passing.connect(_hear_car)
 	player.footfall.connect(_step)
 	storm.thunder.connect(_effect.bind("thunder"))
 	storm.witnessed.connect(func(): items.witnessed = true)
@@ -652,6 +653,10 @@ func clock_text() -> String:
 func _step() -> void:
 	sound.fx("step")
 	director.footfall(shift,player.position)
+
+func _hear_car()->void:
+	if mode=="play" and modal in ["","window"] and not dialogue.busy() and hud.alert_timer<=0 and not standing_by:
+		hud.message("[ Wet tires. A patrol car passes from west to east. ]",4.7)
 
 func _entry_invitation()->void:
 	hud.message("[ Text terminal chimes. A service message from L. Fitch. ]")

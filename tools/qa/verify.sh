@@ -30,6 +30,7 @@ verify terminal --fixed-fps 60 -s ../tools/qa/terminal.gd
 verify timecard --fixed-fps 60 -s ../tools/qa/claim_host.gd
 verify time_clock --fixed-fps 60 -s ../tools/station/payroll.gd
 verify contact --fixed-fps 60 -s ../tools/qa/entry_contact.gd
+verify passing_cruiser -s ../tools/qa/patrol.gd
 verify line_echo --fixed-fps 60 -s ../tools/qa/pair.gd
 verify handset_echo --fixed-fps 60 -s ../tools/desk/echo_test.gd
 verify outros --fixed-fps 60 -s ../tools/qa/outros.gd

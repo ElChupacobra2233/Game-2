@@ -3,6 +3,7 @@ extends Node
 ## coordinates so turning away changes their direction, never the call's clarity.
 
 signal leak_impact
+signal car_passing
 
 const RED := Vector3(0.49, 0.86, 0.26)
 const BEIGE := Vector3(-0.49, 0.86, 0.26)
@@ -19,7 +20,7 @@ const DOOR := Vector3(0, 1.25, 8)
 const PATCH := Vector3(4.46, 1.45, 6.01)
 const SELECTOR := Vector3(2.18, 1.25, 4.77)
 const CELLS := Vector3(2.77, 0.89, 7.55)
-const UTILITY := ["patch_in", "patch_out", "patch_test", "patch_lift", "slider", "gate", "latch"]
+const UTILITY := ["patch_in", "patch_out", "patch_test", "patch_lift", "slider", "gate", "latch", "brass_drop", "brass_pair"]
 const SERVICE := ["rack", "inverter", "threshold", "runner0", "runner1", "runner2"]
 const CAMPAIGN_FIELD := "res://sound/campaign/field/%s.ogg"
 const FIELD := "res://sound/field/%s.ogg"
@@ -38,6 +39,8 @@ var _cache: Dictionary = {}
 var _score := preload("res://sound/underscore.gd").new()
 var _speech := AudioStreamPlayer.new()
 var _ringer: AudioStreamPlayer3D
+var _patrol: AudioStreamPlayer3D
+var _patrol_age := -1.0
 var _dialtone := AudioStreamPlayer.new()
 var _reflections := AudioEffectReverb.new()
 var _last_time := -1.0
@@ -295,10 +298,33 @@ func _reset_events() -> void:
 	_dialtone.stop()
 	_ringer = null
 	_ring = ""
+	_pass_car(-1.0, Vector3.ZERO)
 	_score.reset()
 	_silence = 0.0
 	_spooling = 0.0
 	_carrier = 0.0
+
+# A twelve-second pass in the middle of the actual twenty-second drive.
+# The driver uses station time for movement. Seeking on a load or a jump in
+# standby keeps the radio chirp at the window without firing it a second time.
+func _pass_car(age: float, origin: Vector3) -> void:
+	if age < 4.0 or age >= 16.0:
+		if _patrol_age >= 0.0:
+			_patrol.stop()
+			_patrol_age = -1.0
+		return
+	if not _patrol:
+		_patrol = _player(origin, 10.75, "weather")
+		_patrol.name = "Patrol"
+		_patrol.stream = _field("cruiser")
+		_patrol.volume_linear = 0.69
+		_patrol.panning_strength = 1.2
+	_patrol.position = origin
+	if age < _patrol_age or age - _patrol_age > 0.5:
+		_patrol.play(age - 4.0)
+	if _patrol_age < 6.8 and age >= 6.8 and age <= 11.0:
+		car_passing.emit()
+	_patrol_age = age
 
 func sync(state: Dictionary) -> void:
 	if _stopped:
@@ -313,6 +339,7 @@ func sync(state: Dictionary) -> void:
 			_shot("breaker", 0.59, BREAKER, 2.3)
 		if now >= 960.0 and int(now) != int(_last_time) and _listener().distance_to(CLOCK) < 2.45:
 			_shot("tick", 0.079, CLOCK, 1.12, 1.05 if int(now) % 2 == 0 else 0.95, "weather")
+	_pass_car(-1.0 if title else state.get("patrol_elapsed", -1.0), state.get("patrol_position", Vector3.ZERO))
 	_score.sync(state)
 	_service = state.get("campaign", false) and not title
 	if _service:
@@ -469,6 +496,8 @@ func fx(id: String) -> void:
 			_shot(id, 0.31, Vector3(3.4, 1.7, -1.72), 2.5, natural, "weather")
 		"buzz":
 			_shot(id, 0.44, Vector3(-0.4, 2.7, 1.62), 2.1, natural)
+		"brass_drop", "brass_pair":
+			_shot(id, 0.64 if id == "brass_drop" else 0.49, DRAWER, 6.8 if id == "brass_drop" else 1.85)
 		"desk_drawer":
 			_shot("drawer", 0.46, DRAWER, 1.43, natural * 1.13)
 		"file_drawer", "drawer":
