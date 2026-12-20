@@ -16,6 +16,15 @@ const BADGES := {
 	"RELIEF":["Taking relief","Look back into the building from the wrong side."],
 	"ALL_CLEAR":["All accounted for","Bring the passengers, the patient and the volunteer through."],
 	"READBACK":["First entry","Finish the incident with a readback and no losses."],
+	"EXHIBITS":["County property","Read all six sheets in the flood duty binder."],
+	"CROSSBAR":["Second board","Bridge a line to the tower."],
+	"FIELDWORK":["Watch commander","See the spur, the grange, the dam and the tower."],
+	"NAMES":["Return postage","Restore the erased names to the inquest."],
+	"IDENT":["Inside the collar","Find Wren Snow."],
+	"TRANSMIT":["Six minutes for the chairs","Send the warning while the shelter is emptying."],
+	"DAYBREAK":["Last relief","Work the desk through 3:32 AM."],
+	"NO_LOSS":["In their own hand","Finish the extended shift without a casualty."],
+	"TWO_VOICES":["Both lines open","File three different closing reports for the extended shift."],
 }
 var store
 var earned:Dictionary
@@ -48,9 +57,26 @@ func observe(shift,items:Dictionary) -> void:
 	if items.get("witnessed",false): unlock("SEEN")
 	if state.bus_result=="saved" and state.medic_result=="saved" and state.relay_result=="saved": unlock("ALL_CLEAR")
 	if shift.ending_id=="first_entry": unlock("READBACK")
-	if shift.ending_id!="" and not reports.has(shift.ending_id):
-		reports[shift.ending_id] = shift.ending
-		dirty = true
+	var extended:bool = state.get("campaign",false)
+	if extended:
+		if state.seen.has_all(["roster","routes","gates","pairs","inquest","relief"]): unlock("EXHIBITS")
+		if 3 in state.patch: unlock("CROSSBAR")
+		if state.seen.has_all(["camera:1","camera:2","camera:3","camera:4"]): unlock("FIELDWORK")
+		if state.flags.get("names_saved",false): unlock("NAMES")
+		if state.flags.get("wren_found",false): unlock("IDENT")
+		if state.flags.get("warning_sent",false) and state.flags.get("shelter_empty",false): unlock("TRANSMIT")
+		if shift.ending_id!="":
+			unlock("DAYBREAK")
+			if state.casualties==0: unlock("NO_LOSS")
+	if shift.ending_id!="":
+		var key:String = ("night/" if extended else "")+shift.ending_id
+		if not reports.has(key):
+			reports[key] = shift.ending
+			dirty = true
+			var nights:=0
+			for entry in reports:
+				if entry.begins_with("night/"): nights+=1
+			if nights>=3: unlock("TWO_VOICES")
 	flush()
 
 func flush() -> void:

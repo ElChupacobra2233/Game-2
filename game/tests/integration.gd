@@ -49,6 +49,8 @@ func run() -> void:
 	button("defaults")
 	button("back")
 	button("new")
+	# Large-key controls are covered here, projected hardware is covered in tools/qa/equipment.gd.
+	game.prefs.physical=false
 	await physics_frame
 	var at := Vector3(0,0,1.24)
 	ray("crt",at,Vector3(0,1.08,-0.23))
@@ -151,7 +153,9 @@ func run() -> void:
 	game.use("door")
 	button("act|hold")
 	verify(game.shift.ending_id=="nine_minutes","All survivors")
-	game._process(3)
+	for _i in 100:
+		if game.mode=="ending": break
+		game._process(.25)
 	verify(game.mode=="ending","Ending card")
 	button("casebook")
 	verify(game.profile.reports.has("nine_minutes") and game.menu.active=="casebook","Closing report persisted")

@@ -58,7 +58,7 @@ var gamepad := false
 var quitting := false
 var ui_ready := false
 var lens_time := 0.0
-var ending_delay := -1.0
+var closing := preload("res://epilogue/epilogue.gd").new()
 var shadows := []
 
 func _ready() -> void:
@@ -84,6 +84,7 @@ func _ready() -> void:
 	world.add_child(desk)
 	sound = preload("res://sound/sound.gd").new()
 	world.add_child(sound)
+	world.add_child(closing)
 	if desk.has_signal("digit_requested"): desk.connect("digit_requested",_digit)
 	if desk.has_signal("tune_requested"): desk.connect("tune_requested",_tune_requested)
 	for controls in [station,desk]:
@@ -192,6 +193,7 @@ func _sync() -> void:
 	state.reflections = prefs.reflections
 	state.chapter = shift.state.get("chapter",1)
 	state.context = shift.state
+	state.director_memory = director.memory
 	state.panel = shift.state.get("panel",{})
 	state.patch = shift.state.get("patch",[])
 	state.revisions = int(shift.state.changed)
@@ -211,6 +213,7 @@ func _sync() -> void:
 		state.silence = false
 		state.silent = false
 		state.ringing = ""
+	if closing.running: closing.overlay(state)
 	if modal=="remote" and is_instance_valid(relay): relay.sync(shift.state.merged({"time":shift.time},true))
 	player.tether = items.receiver!=""
 	station.sync(state)
@@ -260,7 +263,7 @@ func _reset_views() -> void:
 	curtain = 0
 	vignette.set_shader_parameter("fade",0.0)
 	vignette.set_shader_parameter("aperture",0.0)
-	ending_delay = -1
+	closing.close(self)
 
 func begin(data:Dictionary={},extended:bool=false) -> void:
 	var requested:bool = data.get("full_shift",data.get("shift",{}).get("state",{}).get("campaign",extended))
@@ -572,7 +575,7 @@ func _input(event:InputEvent) -> void:
 	var pause := pad==JOY_BUTTON_START or key==KEY_P
 	if mode=="play" and shift.ending!="":
 		if key==KEY_SPACE or pad==JOY_BUTTON_X:
-			dialogue.skip()
+			closing.skip()
 		get_viewport().set_input_as_handled()
 		return
 	if mode!="play":
@@ -1052,7 +1055,7 @@ func _lens(on:bool) -> void:
 				cam.global_position = Vector3(snappedf(clampf(player.position.x,-2.688,2.688),1.344),1.58,-1.29)
 				cam.look_at(Vector3(-2,0.8,-12))
 			cam.fov = 57
-		hud.message("E   /   Step back",2.2)
+		hud.message("A   /   Step back" if gamepad else "E   /   Step back",2.2)
 	else:
 		vignette.set_shader_parameter("aperture",0.0)
 		cam.transform = Transform3D.IDENTITY
@@ -1067,29 +1070,7 @@ func _process(dt:float) -> void:
 		return
 	if mode!="play": return
 	if shift.ending!="":
-		if ending_delay<0:
-			profile.observe(shift,items)
-			ending_delay = 2.3
-			_sync()
-			_leave_device()
-			console.exit()
-			documents.close()
-			player.walking = false
-			feed.visible = false
-			hud.frame(0,"","","","",false,false)
-			hud.alert_timer = 0
-		if dialogue.busy():
-			dialogue.tick(dt)
-			if dialogue.busy(): return
-		if ending_delay==2.3:
-			sound.fx("disconnect")
-			hud.visible = false
-		ending_delay -= dt
-		vignette.set_shader_parameter("fade",clampf(2.3-ending_delay,0,1))
-		if ending_delay<=0:
-			mode = "ending"
-			_mouse()
-			menu.end_card(shift.ending,_has("checkpoint"),shift.chapter_title if full_shift else "THE WRONG TIME")
+		_fade_out(dt)
 		return
 	var rate:float = 4.0 if shift.time < 960 else 1.0
 	var step:float = minf(dt*rate,960-shift.time) if rate>1 else dt
@@ -1128,3 +1109,29 @@ func _process(dt:float) -> void:
 	hud.frame(dt,player.target,items.receiver,shift.ringing,shift.objective,prefs.guide,modal=="")
 	curtain = maxf(0,curtain-dt*1.4)
 	vignette.set_shader_parameter("fade",curtain)
+
+func _fade_out(dt:float) -> void:
+	if not closing.running:
+		profile.observe(shift,items)
+		_leave_device()
+		modal = ""
+		console.exit()
+		documents.close()
+		feed.visible = false
+		hud.alert_timer = 0
+		hud.help_timer = 0
+		hud.intro_timer = 0
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+		closing.begin(self)
+	closing.advance(dt,self)
+	dialogue.tick(dt)
+	_sync()
+	hud.frame(dt,"","","","",false,false)
+	hud.hook.text = "X   Skip scene" if gamepad else "Space   Skip scene"
+	hud.hook.visible = closing.seconds>1.3 and closing.seconds<4.3
+	vignette.set_shader_parameter("fade",closing.fade)
+	if closing.complete:
+		closing.close(self)
+		mode = "ending"
+		_mouse()
+		menu.end_card(shift.ending,_has("checkpoint"),shift.chapter_title if full_shift else "THE WRONG TIME")

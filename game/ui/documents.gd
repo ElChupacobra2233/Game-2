@@ -222,7 +222,7 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 		editor.set_caret_column(editor.get_line(editor.get_caret_line()).length())
 	else:
 		focus_first()
-	footer("Esc  /  Close     •     Notes are kept with your shift")
+	footer("B  /  Close     •     R  Scroll the log" if use_pad else "Esc  /  Close     •     Notes are kept with your shift")
 
 func refresh_log() -> void:
 	if active!="notes": return

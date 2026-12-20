@@ -121,7 +121,9 @@ func run() -> void:
 	game.use("door")
 	await snap("door")
 	game.shift.act("hold")
-	game._process(3)
+	for _i in 100:
+		if game.mode=="ending": break
+		game._process(.25)
 	await snap("ending")
 	print("Captured.")
 	if game.sound.has_method("shutdown"): game.sound.shutdown()
