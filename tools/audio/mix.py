@@ -43,6 +43,7 @@ MASTERS = {
     "cal_aftermath_0": ("rabbit", "Funny thing. That boy with the rabbit. He keeps thanking me for getting the back door open."),
     "cal_aftermath_1": ("august", "I haven't used that door since they did the inspection in August."),
     "behind_0": ("visit", "Give me the book. You can go home."),
+    "bus_saved_2": ("ridge", "I'm partway up the Ridge. There's a set of lights trying to pass. There's nowhere to pull off."),
     "medic_blocked_1": ("cut", "Medic Three. That school bus owns the whole cut. I've had my lights on him for a mile."),
     "medic_blocked_2": ("oxygen", "Pine Rest, room six. The man's out of oxygen. There's no shoulder. Can you send somebody over on foot?"),
     "medic_blocked_4": ("place", "Oh, Ora. She says he's gone. I could see the place from here."),

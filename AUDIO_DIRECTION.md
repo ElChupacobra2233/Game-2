@@ -101,6 +101,7 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 | `bus_river_6` | `light_prechannel.wav` | Turn from the phone to a child. Get her attention and tell her to keep her chin up in one breath. Catch briefly after the last “at.” Let the second “light” fall almost to a whisper, keeping the final consonant. |
 | `bus_saved_0` | `mirror_prechannel.wav` | The mirror catches Cal’s eye mid-report. Take a moment to work out where those children would have been. |
 | `bus_saved_1` | `count_prechannel.wav` | Count for dispatch, then count for yourself. Let the last part of “thank you” fall away. Keep the nasal release of the second “nine.” |
+| `bus_saved_2` | `ridge_prechannel.wav` | Break off just after “lights” to check the mirror. Finish as a driver working out where to pull over. |
 | `cal_aftermath_0` | `rabbit_prechannel.wav` | Start telling the story as if the dispatcher already knows the boy. Let “Funny thing” run on into the thought. |
 | `cal_aftermath_1` | `august_prechannel.wav` | Stop to remember the month. Say it more quietly, then leave the last 1.78 seconds for the same latch as the first call. The background phone line stays open through the pause. |
 | `behind_0` | `visit_prechannel.wav` | Speak plainly through the closed door, keeping the short vowel in “book.” The recording already has the door filter. The game moves it to the desk during the silent gap and plays the spindle separately. Let “You can go home” sound like a kindness. |
