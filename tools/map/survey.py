@@ -9,7 +9,7 @@ import math
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 import printshop
 from printshop import Sheet, spline, walk
 
@@ -24,7 +24,7 @@ WATER = "#627f88"
 WATER_LIGHT = "#86a0a1"
 LEAF = "#818554"
 LEAD = "#4f4133"
-PEN = "#971f24"
+PEN = "#98372f"
 NORTH = [(715,1000),(695,835),(804,706),(819,593),(918,535),(1020,554),(1146,469),
          (1402,468),(1642,468),(1840,458),(2040,566),(2206,562),(2305,640),
          (2254,731),(2384,838),(2390,1000)]
@@ -330,14 +330,18 @@ class Survey(Sheet):
             self.street(path,11,PARCHMENT)
         rise=spline([(-1410,1177),(-1193,974),(-1010,812),(-745,734),(-602,807),(-230,858),(-85,983),(-6,1000),(124,1000)])
         bend=spline([(2251,1000),(2390,1000),(2550,1090),(2660,1140),(2780,1140),(3135,1140)])
-        self.street(rise+bend,22,"#e1aa73")
+        self.street(rise+bend,25,"#f2ddb7")
+        self.line(rise+bend,"#99432e",10)
+        # The Mill Road trackage descends only as far as the packing apron.
+        # Thick cross ties at the open portal distinguish it from the tunnel.
+
         # Railroad and tunnel portals.
         for track in [spline([(587,-358),(720,-242),(863,-181),(987,-9),(1030,219),(1070,397)]),
                       spline([(1140,832),(1170,892),(1175,997),(1175,1130),(1280,1155)])]:
-            self.line(track,INK,8)
-            self.line(track,PARCHMENT,3)
-            for x,y,a in walk(track,16):
-                self.line([(x+9*math.sin(a),y-9*math.cos(a)), (x-9*math.sin(a),y+9*math.cos(a))],DARK,4)
+            self.line(track,DARK,10)
+            self.line(track,PARCHMENT,4)
+            for x,y,a in walk(track,20):
+                self.line([(x+13*math.sin(a),y-13*math.cos(a)), (x-13*math.sin(a),y+13*math.cos(a))],DARK,6)
         self.dashed([(1070,397),(1140,832)],INK,2,24)
         self.line([(1395,780),(1920,764)],PARCHMENT,13)
         self.dashed([(1395,780),(1920,764)],INK,6,15)
@@ -345,6 +349,16 @@ class Survey(Sheet):
             self.box((x-w/2,y-15,x+w/2,y+15),PARCHMENT,DARK,6)
             for side in [-1,1]:
                 self.line([(x+side*w/2,y-24),(x+side*w/2,y+24)],DARK,7)
+        # Profile of the Cider span and the two concrete piers at Quarry.
+        # The cream deck remains visible in its original registered location.
+        self.line([(1523,986),(1547,961),(1568,955),(1653,955),(1674,961),(1698,986)],DARK,6)
+        for i in range(7):
+            x=1547+i*18
+            self.line([(x,980),(x+9,959),(x+18,980)],DARK,4)
+        for x in (1545,1675):
+            self.box((x-4,1010,x+4,1026),DARK)
+        for x in (1662,1705,1750):
+            self.box((x-5,1519,x+5,1532),DARK)
         for j in range(9):
             x=1447+j*19
             self.box((x,433,x+9,499),INK)
@@ -360,6 +374,33 @@ class Survey(Sheet):
             self.circle(x,y,2,INK)
             self.label(x+5,y-4,str(r.randrange(845,2076)),12,"reg",LEAD,"lm")
 
+    def orchard_ink(self):
+        # Mark mature orchards as a line of individual tree crowns. Some blocks
+        # are fallow. This plate predates the 1997 emergency-services index.
+        r=self.rng
+        for x,y,w,h,angle in [
+                (-572,926,220,130,-.08),(-155,1042,266,104,.03),
+                (80,521,180,104,-.12),(265,473,223,135,.08),
+                (775,822,123,137,-.03),(909,826,122,133,.03),
+                (760,1573,266,147,-.1),(1057,1550,164,88,.08),
+                (786,1756,159,97,-.32),(1126,1686,89,74,-.2),
+                (1777,612,143,113,.08),(1977,597,165,77,-.08),
+                (1904,1250,181,90,.06),(2121,1232,175,145,.1),
+                (2445,1284,118,71,-.08),(2314,1554,208,90,-.4),
+                (1814,1397,111,84,-.12),(1774,1593,122,104,.21)]:
+            a,b=math.cos(angle),math.sin(angle)
+            def pt(i,j):return (x+i*a-j*b,y+i*b+j*a)
+            shape=[pt(0,0),pt(w,0),pt(w,h),pt(0,h)]
+            self.polygon(shape,"#d7ca9f","#988b61",2)
+            for j in range(11,h-5,19):
+                for i in range(10,w-4,18):
+                    if r.random()<.037:continue
+                    cx,cy=pt(i,j)
+                    self.circle(cx+1,cy+3,6,"#695c3a")
+                    self.circle(cx,cy,6,"#465434")
+                    self.circle(cx-2,cy-1,3,"#79804b")
+                    self.line([(cx,cy+6),(cx+2,cy+9)],DARK,2)
+
     def names(self):
         for x,y,name,size,angle in [
                 (-1109,299,"C R O W    B L U F F",37,-10),(-582,1234,"Frost Creek",37,-3),
@@ -367,28 +408,41 @@ class Survey(Sheet):
                 (998,2560,"South Fork",35,14),(2174,2287,"High pastures",27,-4),
                 (325,2231,"M I L L    S L O P E",34,-7),(-436,126,"Timber claim",28,12),
                 (782,134,"W E S T   D I V I D E",27,-7),(580,353,"BELL PEAK    2,610",28,4),
-                (315,563,"Mill Orchards",33,-5),(837,498,"NORTH FORK",28,15),
+                (338,528,"Mill Orchards",37,-5),(837,498,"NORTH FORK",28,15),
                 (1107,640,"Spur tunnel",23,-78),(1297,387,"DAM",29,8),
-                (1815,395,"R I D G E     C U T",38,0),(2584,326,"RADIO   2,405",28,12),
+                (1876,385,"RIDGE CUT",66,0),(2584,326,"RADIO   2,405",28,12),
                 (2140,244,"U P P E R    B A S I N",30,-14),(1904,121,"M A S O N    R I D G E",27,27),
-                (647,1186,"B E L L W E T H E R",59,0),(794,1402,"County Dispatch",27,-2),
-                (358,936,"BELLWETHER SCH.",26,0),(883,960,"LOW   RD",23,1),
-                (1017,1105,"COUNTY",23,0),(1291,750,"FIRE NO. 2",28,0),
-                (1347,940,"RAIL  XING",27,0),(1324,1204,"Packing",31,4),
-                (1320,1292,"EXCHANGE",27,0),(1620,959,"CIDER  BR",32,0),
-                (1701,1453,"QUARRY  BR",29,0),(1706,739,"Catwalk",26,0),
-                (2015,681,"PINE REST",32,-4),(2152,965,"GRANGE",26,0),
-                (2204,850,"SHELTER",25,0),(2664,837,"F A I R V I E W",33,0),
+                (367,685,"BELLWETHER",87,0),(778,1409,"County Dispatch",41,-2),
+                (342,932,"SCHOOL",45,0),(883,960,"LOW   RD",23,1),
+                (1017,1105,"COUNTY",26,0),(1292,656,"FIRE NO. 2",51,0),
+                (1316,928,"RAIL XING",42,0),(1218,1207,"PACKING CO.",50,0),
+                (1288,1281,"EXCHANGE",39,0),(1655,877,"CIDER BRIDGE",59,0),
+                (1656,1430,"QUARRY BRIDGE",54,0),(1642,726,"Catwalk",37,0),
+                (2040,677,"PINE REST",48,-4),(2167,963,"GRANGE",39,0),
+                (2204,851,"SHELTER",40,0),(2664,837,"F A I R V I E W",33,0),
                 (2547,596,"East Ridge",33,-2),(2802,1099,"MOUNTAIN   HWY",30,0),
                 (2142,1190,"MASON HEIGHTS",33,-3),(2148,1398,"Orchard Terrace",33,0),
                 (2534,1383,"CEMETERY",25,-18),(2352,1557,"FOREST    RD",24,22),
-                (2145,1784,"FIR BEND",33,6),(2702,1787,"B A S A L T    C U T",28,8),
+                (2145,1784,"FIR BEND",53,6),(2702,1787,"B A S A L T    C U T",28,8),
                 (1883,1917,"H I G H    B E N C H",31,0),(1274,1841,"Bellwether R.",34,45),
                 (1037,1529,"QUARRY   RD",26,0),(807,1694,"Lower Orchards",29,-4),
                 (197,1425,"WEST BENCH",29,-11),(486,1523,"Bell Creek",31,7),
-                (462,1888,"P I N E   C O U L E E",32,-16),(1453,886,"West bank",24,-32)]:
+                (462,1888,"P I N E   C O U L E E",32,-16)]:
             family="italic" if any(c.islower() for c in name) else "narrow"
-            self.type(x,y,name,size,family,DARK,angle,3 if size>35 else 2)
+            if name=="BELLWETHER":family="serif"
+            if size>=39:
+                self.type(x,y,name,size,family,"#1e1c17",angle,9 if size>55 else 6)
+            else:
+                self.type(x,y,name,size,family,DARK,angle,3 if size>35 else 2)
+        for x,y,alt,angle in [
+                (-970,583,"1800",-18),(-832,1074,"1400",-10),(-676,302,"2000",15),
+                (-345,365,"1400",18),(-455,651,"1200",-9),(-151,787,"1400",-1),
+                (-235,1242,"1200",7),(-465,1536,"1800",-25),(256,1672,"1600",15),
+                (708,1846,"1400",-24),(923,168,"2000",8),(544,257,"2400",16),
+                (2329,135,"1600",-8),(2750,407,"2000",15),(2542,1427,"1200",-19),
+                (2086,2134,"1400",-27),(2702,2328,"2000",27),(188,2413,"1000",-7)]:
+            self.label(x,y,alt,47,"bold","#332a1a",angle=angle,halo=4,background="#b4aa77")
+
         for x,y in [(238,1000),(1275,1000),(2437,1026)]:
             self.polygon([(x-22,y-20),(x+22,y-20),(x+22,y+10),(x,y+27),(x-22,y+10)],PARCHMENT,DARK,3)
             self.label(x,y-2,"14",26,"narrow",DARK)
@@ -425,7 +479,7 @@ class Survey(Sheet):
         r=self.rng
         runs=[
             [(2346,-345),(2145,-246),(2104,-95),(1920,39),(1864,161),(1830,286),(1691,399),(1658,508),(1735,582),(1837,615),
-             (1853,686),(1805,773),(1801,879),(1782,957),(1805,1034),(1773,1092),
+             (1853,686),(1902,773),(1908,879),(1864,957),(1846,1034),(1773,1092),
              (1753,1190),(1890,1291),(1926,1372),(1999,1504),(2028,1589),(2139,1688),
              (2289,1808),(2328,1959),(2381,2111),(2284,2281),(2088,2473),(2081,2715)],
             [(1761,1185),(1666,1164),(1474,1307),(1302,1329),(1101,1391),(965,1482),
@@ -434,10 +488,10 @@ class Survey(Sheet):
             [(2284,2281),(1858,2191),(1683,2261),(1465,2422),(1364,2627)],
             [(1996,1507),(2247,1484),(2322,1394),(2498,1368),(2654,1397),(2728,1469),(2935,1481),(3111,1564)]]
         for pts in runs:
-            self.scribble(pts,"#924438",12)
-            self.scribble([(x+r.randrange(-8,8),y+r.randrange(-9,8)) for x,y in pts],PEN,7)
-        for x,y,w,h,t in [(1830,286,70,61,10),(1837,616,82,63,-6),(1801,882,71,60,23),
-                          (1752,1188,86,61,3),(1999,1504,97,70,-17),(2139,1688,72,57,8),
+            self.scribble(pts,"#aa674e",10)
+            self.scribble([(x+r.randrange(-8,8),y+r.randrange(-9,8)) for x,y in pts],PEN,6)
+        for x,y,w,h,t in [(1830,286,70,61,10),
+                          (1999,1504,97,70,-17),(2139,1688,72,57,8),
                           (1302,1329,83,56,-8),(2291,2288,87,65,4),(1683,2261,82,67,8)]:
             self.ring(x,y,w,h,PEN,math.radians(t))
             self.ring(x-4,y+4,w+4,h+2,PEN,math.radians(t+4))
@@ -455,10 +509,13 @@ class Survey(Sheet):
 
     def print_plate(self,proof=False):
         self.tracts()
+        self.img=self.img.filter(ImageFilter.UnsharpMask(radius=1.5,percent=96,threshold=5))
+        self.draw=ImageDraw.Draw(self.img)
+        self.orchard_ink()
         self.high_water()
         self.valley()
-        self.names()
         self.annotate()
+        self.names()
         self.offset=(0,0)
         self.img=self.img.resize(SIZE,Image.Resampling.LANCZOS)
         self.w,self.h=SIZE

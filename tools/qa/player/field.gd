@@ -6,6 +6,9 @@ const TARGETS:={
 	"Quarry":Vector2(.57,.754), "Cider":Vector2(.537,.50)
 }
 
+var live:bool="--live" in OS.get_cmdline_user_args()
+var standing:bool="--standing" in OS.get_cmdline_user_args()
+var forecast:bool="--forecast" in OS.get_cmdline_user_args()
 var flat:bool="--flat" in OS.get_cmdline_user_args()
 var brief:bool="--art" in OS.get_cmdline_user_args()
 
@@ -58,6 +61,31 @@ func mark_field(area:String) -> bool:
 		await click(game.field_view.project(uv))
 	return true
 
+func corners() -> bool:
+	var view=game.field_view
+	for _i in 3:
+		if pad: await press(JOY_BUTTON_DPAD_RIGHT)
+		else: await tap(KEY_EQUAL)
+	if not check(view.zoom>1.59,"Reach maximum index magnification"): return false
+	for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
+		var spot:Vector2=view.project(uv)
+		if not check(root.get_visible_rect().grow(-8.).has_point(spot),"Reach corner "+str(uv)): return false
+		if pad:
+			if not await steer_field(uv): return false
+			await use()
+		else:
+			await click(spot)
+		if not check(game.items.markers.size()==1 and view.cursor.distance_to(uv)<.005,"Pin chart corner"): return false
+		if not check(game.desk._writer.visible and game.desk._writer._hand.visible,"Pencil visible at margin"): return false
+		await frames(30)
+		if pad: await use()
+		else: await click(spot)
+		if not await reconcile([]): return false
+	for _i in 3:
+		if pad: await press(JOY_BUTTON_DPAD_LEFT)
+		else: await tap(KEY_MINUS)
+	return true
+
 func inspect_atlas() -> bool:
 	var view=game.field_view
 	var model=game.papers.survey
@@ -65,15 +93,19 @@ func inspect_atlas() -> bool:
 	if not check(view.camera.global_position.distance_to(view.EYE)<.005,"Camera stays over desk after entry"): return false
 	if not check(game.papers.clipboard.model.get_node("Pencil").visible==not game.prefs.hands,"Pencil leaves clipboard"): return false
 	if not await reconcile([]): return false
-	await capture("chart")
+	if not forecast: await capture("chart")
 	await frames(380)
 	if not await mark_field("Cider"): return false
 	await frames(22)
 	if not check(model.live.mesh!=null and model.inking.distance_to(TARGETS.Cider)<.006,"Draw visible loop on the sheet"): return false
-	await capture("writing")
+	if not forecast: await capture("writing")
 	await frames(12)
 	if not await reconcile(["Cider"]): return false
-	await capture("cider")
+	if forecast:
+		var face:String=game.desk._display._last
+		if not check(face.contains("00:03") and face.contains("00:12"),"Actual clock beside Cal’s future call"): return false
+		if not check(game.shift.state.records.bus=="bus_river","Pencil cannot dispatch a bus"): return false
+	await capture("forecast" if forecast else "cider")
 	if brief: return true
 	if pad: await press(JOY_BUTTON_Y)
 	else: await tap(KEY_T)
@@ -116,6 +148,7 @@ func inspect_atlas() -> bool:
 	if pad: await press(JOY_BUTTON_DPAD_RIGHT)
 	else: await click(view.project(destination),MOUSE_BUTTON_WHEEL_UP)
 	if not check(view.zoom>1.1,"Magnify print"): return false
+	if not await corners(): return false
 	var chosen:=[]
 	for area in TARGETS:
 		if not await mark_field(area): return false
@@ -126,11 +159,76 @@ func inspect_atlas() -> bool:
 	if not check(view.visible and game.modal=="atlas","Save in place"): return false
 	return true
 
+func mark_live_line() -> void:
+	var directory:=captures
+	captures=""
+	if not await prepare_shift(): return
+	captures=directory
+	if not await interact("red"): return
+	if not check(game.items.receiver=="red" and game.shift.state.read.has("bus"),"Live distress call"): return
+	await frames(32)
+	if not await aim_field("Cider"): return
+	var source:Vector3=game.player.camera.global_position
+	await use()
+	await frames(3)
+	var device:="map" if flat else "atlas"
+	if not check(game.modal==device and game.items.receiver=="red" and game.dialogue.busy(),"Consult map without interrupting Cal"): return
+	if flat:
+		if not await mark_paper(TARGETS.Cider): return
+	else:
+		if not await mark_field("Cider"): return
+	if not await reconcile(["Cider"]): return
+	if not check(game.dialogue.busy() and game.items.receiver=="red","Dispatch pencil keeps recording live"): return
+	await capture("live-mark")
+	await quicksave()
+	var stored:Dictionary=game.record.read(save_prefix+"manual")
+	if not check(stored.items.receiver=="red" and stored.view.modal==device,"Manual save includes off-hook device and map"): return
+	var count:int=game.items.log.size()
+	await dismiss()
+	if not check(game.modal=="" and game.items.receiver=="red" and game.dialogue.busy(),"Put paper down, keep listening"): return
+	check(game.player.camera.global_position.distance_to(source)<.005,"Return to the same side of the desk")
+	await load_manual()
+	await frames(6)
+	if not check(game.modal==device and game.items.receiver=="red" and game.dialogue.busy(),"Restore inside a live call"): return
+	if not await reconcile(["Cider"]): return
+	check(game.items.log.size()>=count-1 and game.items.log.size()<=count+1,"No repeated briefing or transcript after restore")
+	if pad: await press(JOY_BUTTON_Y)
+	else: await tap(KEY_T)
+	if not check(game.modal=="map" and game.documents.reading and game.items.receiver=="red","Read accessible index while talking"): return
+	await capture("live-transcript")
+	await dismiss()
+	if not check(game.modal=="" and game.items.receiver=="red","Return to line from typescript"): return
+	if not await aim_field("Quarry"): return
+	await use()
+	if pad: await press(JOY_BUTTON_DPAD_UP)
+	else: await tap(KEY_Q)
+	if not check(game.documents.active=="crossings" and game.items.receiver=="red","Consult the road drawings without hanging up"): return
+	await dismiss()
+	if not check(game.items.receiver=="red" and game.modal=="","Receiver survives each viewer"): return
+	await skip_speech()
+	await dismiss()
+	check(game.modal=="" and game.items.receiver=="" and not game.player.cinematic,"Deliberate hang-up after using the survey")
+	check(game.shift.state.pin=="Cider" and game.shift.state.records.bus=="bus_river","Reading alone does not avert the incident")
+
 func exercise_scene() -> void:
 	if pad: await press(JOY_BUTTON_A)
 	else: await choose("new")
 	await frames(430)
 	if not check(game.in_game and game.player.seated,"New shift at the chair"): return
+	if standing:
+		if pad: await press(JOY_BUTTON_DPAD_DOWN)
+		else: await tap(KEY_C)
+		await frames(32)
+		check(not game.player.seated,"Rise for standing survey")
+	if live:
+		await mark_live_line()
+		return
+	if forecast:
+		var directory:=captures
+		captures=""
+		if not await prepare_shift(): return
+		if not await answer_red("bus"): return
+		captures=directory
 	if not brief: await capture("seat")
 	for area in TARGETS:
 		if not await aim_field(area): return
@@ -171,7 +269,7 @@ func exercise_scene() -> void:
 		if not await reconcile(selected): return
 	await dismiss()
 	await load_manual()
-	if not check(game.modal==("map" if flat else "atlas") and game.player.seated,"Restore the chart at the desk"): return
+	if not check(game.modal==("map" if flat else "atlas") and game.player.seated!=standing,"Restore the chart at the desk"): return
 	if not await reconcile(TARGETS.keys()): return
 	if not flat:
 		var field=game.field_view

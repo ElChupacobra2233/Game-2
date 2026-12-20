@@ -6,12 +6,10 @@ var clipboard:=preload("res://duty/clipboard.gd").new()
 
 func _ready()->void:
 	name="FieldCopies"
-	survey.position=Vector3(-.4143,.7602,.382)
-	survey.rotation.y=.38
-	survey.configure(.65,.434,.074)
+	survey.layout()
 	add_child(survey)
-	clipboard.position=Vector3(-.026,.7602,.142)
-	clipboard.rotation.y=.225
+	clipboard.position=survey.LOG_ORIGIN
+	clipboard.rotation.y=survey.LOG_TURN
 	add_child(clipboard)
 
 func sync(state:Dictionary)->void:

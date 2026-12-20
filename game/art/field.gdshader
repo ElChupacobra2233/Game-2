@@ -8,6 +8,7 @@ uniform vec3 hand_tip;
 uniform bool hand_active;
 uniform vec3 bus_feet;
 uniform float lift;
+uniform float heading;
 varying vec3 world;
 varying vec3 local;
 
@@ -19,6 +20,7 @@ void vertex() {
 // Broad contact from the body and two narrow bands at the axles. The area
 // gets softer and lighter as the miniature is lifted to clear the folds.
 float bus_shade(vec3 d) {
+    d.xz=mat2(vec2(cos(heading),sin(heading)),vec2(-sin(heading),cos(heading)))*d.xz;
     vec2 body = vec2(d.x-.003, d.z) / (vec2(.033, .011) + lift * .42);
     float deck = exp(-dot(body,body));
     vec2 axle = vec2(abs(d.x-.0035)-.0256, abs(d.z)-.0087);

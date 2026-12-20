@@ -14,7 +14,7 @@ void fragment() {
     float tooth=grit(floor(UV*vec2(161.,25.)));
     float edge=abs(UV.y*2.-1.);
     if(edge>.68+grain*.44 || grain<.028) discard;
-    ALBEDO=vec3(.46,.008,.009)*(.69+.57*tooth)+vec3(.088,.062,.03)*smoothstep(.88,.99,grain);
+    ALBEDO=vec3(.68,.086,.069)*(.69+.57*tooth)+vec3(.088,.062,.03)*smoothstep(.88,.99,grain);
     SPECULAR=.39;
     ROUGHNESS=.31+grain*.24;
 }

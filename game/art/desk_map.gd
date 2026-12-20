@@ -6,16 +6,22 @@ const STOCK:=preload("res://art/desk_survey.png")
 # reprinted in the modern road index, measured in original survey dots.
 const FIELD_DOTS:=Vector2(4500,3000)
 const INDEX_DOTS:=Rect2(1400,325,3000,2000)
-const DEFAULT_BUS:=Vector2(.31,.5)
+const ORIGIN:=Vector3(-.456,.7602,.369)
+const TURN:=.164
+const STOCK_WIDTH:=.760
+const LOG_ORIGIN:=Vector3(.012,.7602,.142)
+const LOG_TURN:=.225
+const DEFAULT_BUS:=Vector2(.327,.5)
+const HEADING:=.149
 const BUS_LIMITS:=Rect2(.075,.094,.815,.807)
 const SEGMENTS:=74
 const NO_MARK:=Vector2(-10.,-10.)
 const COLUMNS:=96
 const ROWS:=64
 const STRIDE:=COLUMNS+1
-var width:=.65
-var depth:=.434
-var overhang:=.074
+var width:=STOCK_WIDTH
+var depth:=STOCK_WIDTH*2./3.
+var overhang:=ORIGIN.z+STOCK_WIDTH/3.-.525
 var sheet:=MeshInstance3D.new()
 var pencil:=MeshInstance3D.new()
 var contact:=MeshInstance3D.new()
@@ -24,6 +30,8 @@ var bus:=preload("res://art/bus7.glb").instantiate() as Node3D
 var bus_at:=NO_MARK
 var carried:=false
 var paper:=ShaderMaterial.new()
+# The glTF instance releases its geometry before these four materials.
+var paint:Array[ShaderMaterial]=[]
 var inking:=NO_MARK
 var live:=MeshInstance3D.new()
 var body:=StaticBody3D.new()
@@ -32,6 +40,11 @@ var marks:=PackedVector2Array()
 var vertices:=PackedVector3Array()
 var _layout:=Vector4.ZERO
 var _origin:=Vector3.ZERO
+
+func layout() -> void:
+	position=ORIGIN
+	rotation.y=TURN
+	configure(STOCK_WIDTH,STOCK_WIDTH*2./3.,ORIGIN.z+STOCK_WIDTH/3.-.525)
 
 func configure(width_m:float,depth_m:float,front_overhang_m:float) -> void:
 	width=maxf(.10,width_m)
@@ -74,8 +87,17 @@ func _ready() -> void:
 	live.name="PencilStroke"
 	live.material_override=ink
 	live.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(bus)
 	bus.name="Bus7"
+	for part in bus.find_children("*","MeshInstance3D",true,false):
+		for i in part.mesh.get_surface_count():
+			var model_paint:=ShaderMaterial.new()
+			model_paint.shader=preload("res://art/enamel.gdshader")
+			var name_on_tin:String=part.mesh.surface_get_material(i).resource_name
+			model_paint.set_shader_parameter("trim",["Enamel","Rubber","Chrome","Gloss"].find(name_on_tin))
+			paint.append(model_paint)
+			part.set_surface_override_material(i,model_paint)
+	paper.set_shader_parameter("heading",HEADING)
+	add_child(bus)
 	add_child(body)
 	body.name="RoadIndex"
 	body.set_meta("action","atlas")
@@ -111,8 +133,8 @@ func _position_at(u:float,v:float) -> Vector3:
 	y=maxf(.00065,y*(1.-.25*smoothstep(.87,1.,v)))
 	# Allow the keyboard to hold down the far edge without hiding the print.
 	var at:=Vector2(x,z).rotated(-rotation.y)+Vector2(position.x,position.z)
-	var keys:=_free_edge(at,Vector2(-.402,.061),Vector2(.225,.085),.14)
-	var clipboard:=_free_edge(at,Vector2(-.026,.142),Vector2(.11,.1425),.225)
+	var keys:=_free_edge(at,Vector2(-.409,-.048),Vector2(.157,.060),.468)
+	var clipboard:=_free_edge(at,Vector2(LOG_ORIGIN.x,LOG_ORIGIN.z),Vector2(.11,.1425),LOG_TURN)
 	y=lerpf(.00062,y,minf(keys,clipboard)*smoothstep(.0,.064,v))
 	# Uneven trimmed edges, worn corners and two short half tears along folds.
 	x+=exp(-75.*near_u)*(.0011*sin(99.*v+u)+.0007*sin(235.*v+u*5.))
@@ -271,7 +293,7 @@ func place_bus(uv:Vector2,lifted:bool=false,force:bool=false) -> void:
 	var wheels:=PackedVector3Array()
 	for x in [-.022,.0293]:
 		for z in [-.0087,.0087]:
-			wheels.append(sheet_point(center+Vector2(x/width,z/depth)))
+			wheels.append(sheet_point(center+Vector2(x,z).rotated(-HEADING)/Vector2(width,depth)))
 	# Seat all four tyres against the actual folded sheet. A single axle
 	# may bridge a millimetre or two of paper if the chassis sits on a fold.
 	var east:=(wheels[2]+wheels[3]-wheels[0]-wheels[1]).normalized()
@@ -304,22 +326,32 @@ func sync(markers:Array,field:Dictionary={}) -> void:
 		marks.append(Vector2(mark[0],mark[1]).clamp(Vector2.ZERO,Vector2.ONE))
 	if is_node_ready(): _draw_marks()
 
-func _sample(mark:Vector2,n:int,side:float) -> Vector3:
+func radius_limit(mark:Vector2) -> float:
+	# Use a tighter loop at the edge of the paper. Even an exact corner
+	# click must not send the tip onto the oak or through the carbon pad.
+	var uv:=field_uv(mark)
+	var p:=to_global(sheet_point(uv))
+	var clip:=(Vector2(p.x-LOG_ORIGIN.x,p.z-LOG_ORIGIN.z).rotated(LOG_TURN).abs()-Vector2(.112,.145)).max(Vector2.ZERO)
+	var room:=minf((1.-uv.x)*width,clip.length())
+	return clampf(room/.052,.20,1.)
+
+func _sample(mark:Vector2,n:int,side:float,scale_by:float) -> Vector3:
 	var t:=TAU*n/(SEGMENTS-5.)+.071+mark.x*.12
 	var grain:=.00030*sin(t*21.5+mark.y*51.)+.00017*cos(t*33.)
 	var radius:=.0375+.0022*sin(t*3.+mark.y)+.0013*cos(t*5.)+grain
 	radius+=.003*smoothstep(SEGMENTS-7.,SEGMENTS,float(n))
-	radius+=side*(.00161+.00031*cos(t*3.)+.00013*sin(t*19.))
+	radius=radius*scale_by+side*(.00199+.00037*cos(t*3.)+.00015*sin(t*19.))*sqrt(scale_by)
 	var off:=Vector2(cos(t)*1.08,sin(t)*.88)*radius
 	var uv:=field_uv(mark)+off/Vector2(width,depth)
 	return sheet_point(uv)+Vector3.UP*.00063
 
 func _line(tool:SurfaceTool,mark:Vector2,steps:int,offset:int=0) -> void:
+	var zoom:=radius_limit(mark)
 	for n in steps+1:
 		for k in 2:
 			tool.set_uv(Vector2(float(n)/SEGMENTS,k))
 			tool.set_normal(Vector3.UP)
-			tool.add_vertex(_sample(mark,n,k*2.-1.))
+			tool.add_vertex(_sample(mark,n,k*2.-1.,zoom))
 		if n:
 			for i in [-2,-1,0,0,-1,1]: tool.add_index(offset+n*2+i)
 
@@ -343,10 +375,58 @@ func stroke(mark:Vector2,fraction:float) -> Vector3:
 	lines.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_line(lines,mark,steps)
 	live.mesh=lines.commit()
-	return to_global(_sample(mark,steps,0.))
+	return to_global(_sample(mark,steps,0.,radius_limit(mark)))
+
+func stroke_end(mark:Vector2) -> Vector3:
+	return to_global(_sample(mark,SEGMENTS,0.,radius_limit(mark)))
 
 func finish_stroke() -> void:
 	if inking==NO_MARK: return
 	inking=NO_MARK
 	live.mesh=null
 	_draw_marks()
+
+func grip(tip:Vector3,down:bool) -> Vector2:
+	# Probe the low edges of the bent fingers and heel of the hand. Keep
+	# the pencil pivot fixed, even as the little finger crosses a crease.
+	# Point spacing is approximately one paper cell, in metres.
+	var yaw:=clampf((-.324-tip.x)*.95,-.22,.245)
+	var east:=Vector3.RIGHT.rotated(Vector3.UP,yaw)
+	var south:=east.cross(Vector3.UP)
+	var hand_y:=tip.y+(.0 if down else .0115)
+	var slope:=.0
+	var lift:=.0
+	var on_board:=tip.x>-.32
+	var relief:=global_transform.affine_inverse()
+	var miniature:=bus.global_transform.affine_inverse()
+	var near_bus:=tip.distance_squared_to(bus.global_position)<.054
+	var base:=global_position.y
+	var nib:=miniature*tip
+	if absf(nib.x)<.046 and absf(nib.z)<.021:
+		lift=maxf(.001,bus.global_position.y+.032-hand_y)
+	for x in [.038,.046,.054,.062,.071,.081,.093,.107,.123,.14,.158]:
+		var first:int=-2 if x<.04 else -4
+		var last:int=5 if x<.075 else 9
+		for j in range(first,last):
+			var z:=j*.009
+			var at:Vector3=tip+east*x+south*z
+			var height:=base
+			var p:=relief*at
+			var uv:=Vector2(.5+p.x/width,.5+p.z/depth)
+			if uv.x>=.0 and uv.x<=1. and uv.y>=.0 and uv.y<=1.:
+				height+=sheet_point(uv).y
+			if on_board:
+				var board:=Vector2(at.x-LOG_ORIGIN.x,at.z-LOG_ORIGIN.z).rotated(LOG_TURN)
+				if absf(board.x)<.113 and absf(board.y)<.147: height=maxf(height,LOG_ORIGIN.y+.014)
+			if near_bus:
+				var local:=miniature*at
+				if absf(local.x)<.044 and absf(local.z)<.018:
+					height=maxf(height,bus.to_global(Vector3(local.x,.027,local.z)).y)
+			var gap:=height-hand_y
+			if gap<=0.:continue
+			slope=maxf(slope,(gap+.00145)/x)
+			lift=maxf(lift,gap+.002-.366*x)
+	# A miniature directly under the knuckles requires a brief pen lift.
+	# The wrist follows the rise and the tip clears the roof before coming
+	# down on the next visible section of the mark.
+	return Vector2(asin(minf(.386,slope)),lift)

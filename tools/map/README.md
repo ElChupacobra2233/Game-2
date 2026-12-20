@@ -83,3 +83,16 @@ Both 3000 × 2000 textures use the same terrain. The original field plate is 450
 Run `python3 tools/map/bus.py` to regenerate the original 76 mm school bus with the project's glTF geometry toolkit. Its four wheels sit against the folded paper. Its location records the player's route plan and does not move Cal's actual bus. The saved field data holds normalized `bus` and `cursor` pairs and the optical `zoom` factor. Only the pencil's moving tip and the lift of the bus are temporary. Drawing commits each wall marker on the first input so a phone call can interrupt the stroke safely.
 
 Run `godot --headless --path game -s ../tools/map/field_test.gd` for projection, controls and marker geometry at three magnifications. Run `godot --headless --fixed-fps 60 --path game -s ../tools/qa/player/field.gd` for a walk from the chair to the wall board and back through a manual save. Repeat with `-- --pad` and `-- --flat`. From a display, omit `--headless` and add `-- --art --size=1920x1080 --capture="$PWD/build/qa/survey"` to record a new-shift comparison of the paper, stroke and lifted hand.
+
+The production layout is shared by the test rig and desk host through `DeskMap.layout()`. The 760 × 507 mm paper sits just clear of the duty clipboard and curls at the front of the desk. The grip follows the paper, raising the wrist over the largest crease and lifting the tip when the school bus crosses its path. The observer can interrupt the drawing by returning to the receiver.
+
+Run `godot --headless --fixed-fps 60 --path game -s ../tools/map/reach_test.gd` to sample the underside of the imported grip over the sheet, miniature and clipboard. The test also projects all four corners at five zoom positions. These are static geometry samples. Inspect the moving cuff, cast shadows and letter spacing on a graphical display.
+
+Additional switches on `tools/qa/player/field.gd` exercise the same equipment through the production scene.
+
+| Switch | Coverage |
+| --- | --- |
+| `--standing` | Rise, mark the chart and recover a standing save. |
+| `--art --forecast` | Play the handover and first incident. Capture the two timestamps and Cider mark in the same shot. |
+| `--live` | Answer the red line, mark Cider, save and restore during Cal’s call, consult both readers, return to the call and hang up. |
+| `--flat` | Open the large index directly. Can be combined with `--live`, `--standing` and `--pad`. |

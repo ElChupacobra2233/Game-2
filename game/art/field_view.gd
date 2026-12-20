@@ -10,10 +10,10 @@ signal cue(id:String)
 const Survey=preload("res://art/desk_map.gd")
 const Styles=preload("res://ui/skin.gd")
 const Keys=preload("res://controls.gd")
-const EYE:=Vector3(-.332,1.40,.956)
-const ANGLES:=Vector3(-.688,-.039,0)
-const ANGLE:=32.
-const NEUTRAL:=Vector2(.41,.59)
+const EYE:=Vector3(-.32,1.428,1.063)
+const ANGLES:=Vector3(-.616,-.052,0)
+const ANGLE:=36.
+const NEUTRAL:=Vector2(.765,.625)
 const DRAW_TIME:=.51
 const INVALID:=Vector2(-10.,-10.)
 const COMMANDS:=["mark","bus","zoom","map","crossings","text","close"]
@@ -41,6 +41,17 @@ var hotspots:Array[Rect2]=[]
 var hover:=-1
 var hint_time:=.0
 var snap_offset:=Vector2.ZERO
+var rest:=INVALID
+var help_rect:=Rect2()
+var fitted:=Transform3D()
+var fitted_fov:=ANGLE
+var lens_size:=Vector2.ZERO
+var lens_zoom:=-1.
+var wrist:=.0
+var last_tip:=Vector3.INF
+var last_down:=false
+var minimum_wrist:=.0
+var lift:=.0
 
 func _ready() -> void:
 	name="SurveyView"
@@ -52,6 +63,7 @@ func _ready() -> void:
 
 func _arrange() -> void:
 	hotspots.clear()
+	help_rect=Rect2(size.x-136.,12.,118.,35.)
 	var left:=(size.x-984.)*.5
 	for width in WIDTHS:
 		hotspots.append(Rect2(left,11,width,42))
@@ -63,6 +75,9 @@ func enter(cam:Camera3D,sheet:Node3D,write:Callable=Callable(),items:Dictionary=
 	camera=cam
 	survey=sheet as Survey
 	writer=write
+	wrist=.0
+	last_tip=Vector3.INF
+	minimum_wrist=.0
 	settings=prefs
 	if not items.get("field") is Dictionary: items.field={}
 	field=items.field
@@ -81,7 +96,11 @@ func enter(cam:Camera3D,sheet:Node3D,write:Callable=Callable(),items:Dictionary=
 	dragging=false
 	over_chart=true
 	hover=-1
-	hint_time=6. if settings.get("guide",true) else .0
+	rest=INVALID
+	for mark in survey.marks:
+		if cursor.distance_to(mark)<.008: rest=mark
+	hint_time=4. if settings.get("guide",true) else .0
+	lens_zoom=-1.
 	_apply_camera()
 	_store()
 	show()
@@ -93,15 +112,44 @@ func _store() -> void:
 	field.bus=[survey.bus_at.x,survey.bus_at.y]
 	field.zoom=zoom
 
-func _apply_camera() -> void:
+func _fit() -> void:
+	# Lock the aiming plane before the first draw. A moving optical axis
+	# would slide a pin out from under a mouse click after zooming.
+	lens_size=camera.get_viewport().get_visible_rect().size
+	lens_zoom=zoom
 	camera.global_position=EYE
 	camera.global_rotation=ANGLES
-	camera.fov=ANGLE/zoom
-	# At close zoom the view follows the index, keeping its edges reachable.
-	# Native scale keeps the original optical axis exactly.
-	if zoom>1.:
-		var looking:=camera.global_transform.looking_at(survey.to_global(survey.point(cursor)),Vector3.UP)
-		camera.global_basis=camera.global_basis.slerp(looking.basis,smoothstep(1.,1.76,zoom)*.79)
+	var look_at_index:=camera.global_transform.looking_at(survey.to_global(survey.point(Vector2(.48,.58))),Vector3.UP)
+	var fraction:=clampf((zoom-1.)/.60,.0,1.)
+	var axis:=camera.global_basis.slerp(look_at_index.basis,fraction)
+	fitted=Transform3D(axis,EYE)
+	# The entire index stays reachable even at 4:3 and 16:10. The desk may
+	# extend out of view but all corners of the 1997 chart must remain in it.
+	var cone:=tan(deg_to_rad(ANGLE/zoom)*.5)
+	for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
+		var ray:=fitted.affine_inverse()*survey.to_global(survey.point(uv))
+		var x:=absf(ray.x)*lens_size.y/(lens_size.x*.935)
+		var y:=absf(ray.y)/(.83 if ray.y>.0 else .93)
+		cone=maxf(cone,maxf(x,y)/-ray.z)
+	fitted_fov=rad_to_deg(2.*atan(cone))
+
+func _apply_camera() -> void:
+	if lens_zoom!=zoom or lens_size!=camera.get_viewport().get_visible_rect().size: _fit()
+	camera.global_transform=fitted
+	camera.fov=fitted_fov
+
+func _notification(what:int) -> void:
+	if what in [NOTIFICATION_VISIBILITY_CHANGED,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		if not is_node_ready(): return
+		if what==NOTIFICATION_VISIBILITY_CHANGED and is_visible_in_tree(): return
+		keys.clear()
+		stick=Vector2.ZERO
+		wheel=.0
+		if dragging and camera:
+			held=false
+			dragging=false
+			snap_offset=Vector2.ZERO
+			survey.place_bus(survey.bus_at)
 
 func leave() -> void:
 	if not camera: return
@@ -132,12 +180,30 @@ func _hand(dt:float) -> void:
 	if down:
 		stroke_time+=dt
 		tip=survey.stroke(stroke_at,stroke_time/DRAW_TIME)
-		if stroke_time>=DRAW_TIME: _stop_drawing()
-	# Keep the point clear of the model when the pointer is over the bus.
-	if not down and not held and (tip-survey.bus.global_position).length()<.031:
-		active=false
+		if stroke_time>=DRAW_TIME:
+			if cursor.distance_to(stroke_at)<.008: rest=stroke_at
+			_stop_drawing()
+			queue_redraw()
+	elif rest!=INVALID:
+		tip=survey.stroke_end(rest)
+	if writer.is_valid():
+		if active and writer.get_argument_count()>=4:
+			if last_down!=down or last_tip.distance_squared_to(tip)>.00000016:
+				var pose:=survey.grip(tip,down)
+				minimum_wrist=pose.x
+				lift=pose.y
+				last_tip=tip
+				last_down=down
+			wrist=maxf(minimum_wrist,wrist-1.42*dt) if settings.get("sway",1.)>.0 else minimum_wrist
+			if lift>.0:
+				tip.y+=maxf(.0,lift-(.011 if down else .0))
+				down=false
+			writer.call(tip,down,active,wrist)
+		else:
+			last_tip=Vector3.INF
+			wrist=.0
+			writer.call(tip,down,active)
 	survey.shadow(active,tip+Vector3.UP*(.0 if down else .013))
-	if writer.is_valid(): writer.call(tip,down,active)
 
 func project(uv:Vector2) -> Vector2:
 	return camera.unproject_position(survey.to_global(survey.point(uv)))
@@ -169,6 +235,7 @@ func locate(screen:Vector2) -> Vector2:
 func _move(uv:Vector2) -> void:
 	if uv==INVALID: return
 	over_chart=true
+	if rest.distance_to(uv)>.008: rest=INVALID
 	cursor=Survey.bus_coord(uv) if held else uv.clamp(Vector2.ZERO,Vector2.ONE)
 	if held: survey.place_bus(cursor,true)
 	_store()
@@ -176,6 +243,7 @@ func _move(uv:Vector2) -> void:
 
 func _toggle_bus() -> void:
 	_stop_drawing()
+	rest=INVALID
 	held=not held
 	dragging=false
 	snap_offset=Vector2.ZERO
@@ -198,6 +266,8 @@ func _mark() -> void:
 		_toggle_bus()
 		return
 	_stop_drawing()
+	rest=INVALID
+	hint_time=0.
 	var before:=survey.marks.size()
 	pin_at.emit(cursor)
 	if not camera: return
@@ -246,6 +316,10 @@ func _mouse(event:InputEventMouse) -> bool:
 			_toggle_bus()
 		return true
 	if not event.pressed: return false
+	if event.button_index==MOUSE_BUTTON_LEFT and settings.get("guide",true) and not _bar_active() and help_rect.has_point(screen):
+		hint_time=4.
+		queue_redraw()
+		return true
 	match event.button_index:
 		MOUSE_BUTTON_RIGHT: close_requested.emit()
 		MOUSE_BUTTON_WHEEL_UP: _zoom(.15)
@@ -347,6 +421,10 @@ func _draw() -> void:
 			var color:=Color("111817fa") if settings.get("contrast",false) else Color("111817d9")
 			draw_rect(rect,Color("723521") if hover==i else color)
 			draw_string(Styles.BOLD,rect.position+Vector2(0,27),labels[i],HORIZONTAL_ALIGNMENT_CENTER,rect.size.x,18,Styles.CREAM)
+	elif settings.get("guide",true) and stroke_at==INVALID:
+		draw_rect(help_rect,Color("131817c9"))
+		var legend:="LB  Controls" if use_pad else "H  Controls"
+		draw_string(Styles.BOLD,help_rect.position+Vector2(0,23),legend,HORIZONTAL_ALIGNMENT_CENTER,help_rect.size.x,17,Styles.CREAM)
 	if not held and stroke_at==INVALID and (use_pad or not settings.get("hands",true) or not writer.is_valid()) and over_chart:
 		var pos:=project(cursor)
 		draw_arc(pos,6,0,TAU,24,Color("130c08"),4,true)

@@ -184,6 +184,11 @@ func run() -> void:
 	pad(JOY_BUTTON_A)
 	pad(JOY_BUTTON_A)
 	require(items.markers.size()==2 and not writing and not down and survey.live.mesh==null,"Instant, hand-free marks")
+	prefs.keys_map={"use":KEY_J}
+	require(not key(KEY_E) and items.markers.size()==2,"Retire the unbound interact key")
+	require(key(KEY_J) and items.markers.size()==1,"Mark with the rebound key")
+	require(key(KEY_J,false) and items.markers.size()==1,"Key release cannot draw twice")
+	prefs.erase("keys_map")
 	view.leave()
 	view.enter(camera,survey,hand,{"field":{"zoom":"bad","cursor":null,"bus":[NAN,5.]}},false,prefs)
 	require(view.cursor==view.NEUTRAL and survey.bus_at==survey.DEFAULT_BUS and view.zoom==1.,"Legacy and malformed state defaults")
