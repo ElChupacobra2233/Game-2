@@ -74,6 +74,7 @@ func _terms(terms: Array,id: String, previous: Array, flags: Array, available_or
             "door": verify(fields[1] in ["open","hold","readback","silent"],why)
             "power": verify(fields.size()==1,why)
             "trust": verify(fields.size()==3 and fields[2].is_valid_int(),why)
+            "ending": verify(id=="last" and fields.size()==2 and fields[1] in Campaign.Relief.OUTCOMES,why)
             "evidence","losses": verify(fields[1].is_valid_int(),why)
             _: verify(false,why)
 

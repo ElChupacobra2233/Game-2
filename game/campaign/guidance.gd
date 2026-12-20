@@ -128,6 +128,5 @@ static func next_step(s,id: String) -> String:
                     return "No cars available. Ask the Grange about the high sidewalk."
                 return "No time by road. Ask the Grange about help at the pens."
         "last":
-            if s.state.patch[4]==5 and s.state.patch[5]==6 and not s.state.power:
-                return "The county pair is connected. Restore power at the hall breaker."
+            return s.Relief.dispatch_hint(s)
     return s.book[id].goal

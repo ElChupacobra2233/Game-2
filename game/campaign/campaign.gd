@@ -6,6 +6,7 @@ signal chapter_changed(index: int, title: String)
 const LampTest := preload("res://campaign/lamp_test.gd")
 const Claim := preload("res://campaign/claim.gd")
 const Guidance := preload("res://campaign/guidance.gd")
+const Relief := preload("res://campaign/relief.gd")
 const CASES := "res://campaign/cases.json"
 const VOICES := "res://campaign/lines.json"
 const CALLBACKS := "res://campaign/callbacks.json"
@@ -91,6 +92,9 @@ func restore(data: Dictionary) -> void:
     state.merge(fields, true)
     time = clampf(float(data_copy.time), 0.0, FINISH)
     history = data_copy.history
+    # Keep superseded recordings in saves made before the relief projection.
+    if "last" in state.active and state.records.get("last")!=_future("last"):
+        _reevaluate()
     _refresh()
 
 func _deadline(id: String) -> float:
@@ -206,6 +210,8 @@ func _test(term: String, id: String) -> bool:
             found = _evidence() >= int(rule[1])
         "losses":
             found = state.casualties <= int(rule[1])
+        "ending":
+            found = id=="last" and Relief.verdict(self)==rule[1]
         _:
             push_error("Unknown case condition: " + term)
     return not found if negate else found
@@ -478,7 +484,7 @@ func _wait_label() -> String:
         return super._wait_label()
     var next := _next_incident()
     if "last" in state.active:
-        return "Hold tower through 03:25:45" if "warning" in state.active else "Hold through final stamp"
+        return Relief.wait_label(self)
     if _due.has(next):
         return "Wait for %s report • %s" % [_label(_due[next]),_clock(next,true)]
     return "Wait for the next incident"
@@ -754,7 +760,7 @@ func _objective() -> String:
     var missed := ""
     for id in state.active:
         if id == "last" and "warning" in state.active:
-            return "Keep the warning up until 03:25:45. The CRT can hold the line."
+            return Relief.warning_hint(self)
         if not _solved(id):
             var warning := Guidance.closed(self,id)
             if warning == "":
@@ -766,6 +772,10 @@ func _objective() -> String:
     var errand := Claim.hint(self)
     if errand != "" and state.contact == "":
         return errand
+    if "last" in state.active:
+        return Relief.dispatch_hint(self)
+    if "warning" in state.active:
+        return Relief.warning_hint(self)
     var lamp_hint := LampTest.hint(self)
     if lamp_hint != "" and state.contact == "":
         return lamp_hint
@@ -810,7 +820,9 @@ func _screen() -> String:
     rows.append("RED / %02d   COPIES / %02d" % [state.records.size(), state.changed])
     rows.append("BOARD %s / %s" % [state.original_board.left(4).to_upper(), "AC" if power else "BATTERY"])
     var prompt := _quiet_contact()
-    if not prompt.is_empty() and rows.size() < 9:
+    if "last" in state.active and state.read.has("last") and rows.size()<9:
+        rows.append(Relief.wiring(self))
+    elif not prompt.is_empty() and rows.size() < 9:
         rows.append("CHECK ON  %s  /  %s" % [prompt.bond.to_upper(), prompt.via])
     return "\n".join(rows)
 
@@ -1322,26 +1334,7 @@ func act(id: String) -> void:
     _refresh()
 
 func _finish() -> void:
-    var fit := _flag("lower_safe") and _flag("shelter_empty")
-    var old_shunted: bool = state.patch[5] == 6
-    var desk_recorded: bool = state.patch[4] == 5
-    var sacrifice: bool = state.patch[5] == 5 and state.patch[4] == 6
-    var outcome := "lost_station"
-    if state.casualties >= 15 or (not _flag("lower_safe") and not _flag("shelter_empty")):
-        outcome = "low_count"
-    elif state.door_reply == "open" and not _flag("dispatch_proof"):
-        outcome = "relief"
-    elif fit and sacrifice and _evidence() >= 2:
-        outcome = "staffed"
-    elif _flag("old_carrier") and _flag("names_saved"):
-        outcome = "chorus"
-    elif fit and _flag("warning_sent") and desk_recorded and old_shunted and state.power:
-        if _evidence() >= 4 and _flag("names_saved") and _flag("dispatch_proof") and _flag("wren_found") and state.casualties <= 2 and _flag("door_held"):
-            outcome = "long_book"
-        else:
-            outcome = "county_line"
-    elif _flag("shelter_empty") or _flag("warning_sent"):
-        outcome = "relief" if not _flag("dispatch_proof") else "county_line"
+    var outcome := Relief.verdict(self)
     state.ending_id = outcome
     state.ending = _ending_text(outcome)
     ending = state.ending

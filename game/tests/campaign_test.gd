@@ -42,6 +42,7 @@ func _initialize() -> void:
     _doors()
     _opening_matrix()
     _final_matrix()
+    _last_warning()
     _standby()
     _report_route()
     print("Campaign tests • %d paths • %d checks • %d failures" % [paths,checks,failures])
@@ -684,7 +685,11 @@ func _final_matrix() -> void:
                         F.respond(s,"warning",[feed])
                         F.until(s,12960)
                         F.receive(s)
+                        var projected: String = Campaign.Relief.verdict(s)
+                        var heard: String = s.state.records.last
                         F.until(s,13125)
+                        verify(projected==Campaign.Relief.verdict(s),"siren commitment keeps the projection")
+                        verify(s.state.records.last==heard,"no spurious change at warning stamp")
                         var final: Dictionary = s.dump()
                         for route in ["desk","pledge","none"]:
                             for mains in [false,true]:
@@ -697,8 +702,23 @@ func _final_matrix() -> void:
                                     F.acts(s,["unplug:5","unplug:6"])
                                 if s.power != mains:
                                     s.act("breaker")
+                                var actual: String = Campaign.Relief.verdict(s)
+                                var still_on_tape: String = s.state.records.last
+                                verify(Campaign.Relief.wiring(s) in s.screen,"desk shows both cords")
+                                verify(s.objective.length()<=85,"relief question fits the desk")
+                                if s._ready_to_wait():
+                                    verify("03:32" in s.options("crt").get("advance",""),"label gives the stamp")
+                                F.until(s,13470)
+                                verify("5036" not in s.objective and "0009" not in s.objective,"stop recommending calls in last 30s")
+                                verify(s.objective.length()<=85,"late relief question fits")
                                 F.until(s,13500)
                                 _record()
+                                verify(actual==s.ending_id,"last tape projection survives stamp")
+                                verify(s.state.records.last==still_on_tape,"no last-frame rewrite")
+                                verify((still_on_tape=="c6_last_stay")== (s.ending_id=="staffed"),"no empty promise to stay")
+                                verify((still_on_tape=="c6_last_shared")== (s.ending_id=="chorus"),"no empty promise to share")
+                                var filed: bool = route=="desk" and mains and s.ending_id in ["long_book","county_line"]
+                                verify((still_on_tape=="c6_last_safe")==filed,"live county record audible only if delivered")
                                 var detail := str([door,proof,dam,people,warning,route,mains])
                                 verify(s.state.flags.warning_sent==(warning!="none"),detail+" siren")
                                 verify(s.state.flags.old_carrier==(warning=="old"),detail+" old board")
@@ -710,6 +730,31 @@ func _final_matrix() -> void:
                                 if s.ending_id=="staffed":
                                     verify(people and dam and route=="pledge",detail+" sacrifice deliberate")
     verify(endings.size()==7 and not endings.has(""),"all seven campaign endings reached")
+
+func _last_warning() -> void:
+    # Twelve earlier losses. Missing the siren crosses the threshold at 15,
+    # before the earlier warning commits but after the last tape has arrived.
+    s.restore(init_save)
+    F.opening(s,"none","none","none")
+    F.route(s,"warning")
+    F.respond(s,"warning",["carrier"])
+    F.until(s,12960)
+    F.receive(s)
+    F.acts(s,["patch:5:6","patch:6:5"])
+    verify(s.state.casualties==12 and s.state.records.last=="c6_last_stay","reverse pair below threshold")
+    verify("03:25:45" in s.objective and "0009" in s.objective,"alternative carrier before deadline")
+    s.act("unplug:1")
+    verify(s.state.casualties==12 and s.state.records.last=="c6_last_danger","pending loss changes last tape")
+    verify(Campaign.Relief.verdict(s)=="low_count","pending losses count once")
+    _same("uncommitted siren loss")
+    s.act("patch:6:3")
+    verify("OLD" in s.objective and "OLD" in s.options("crt").get("advance",""),"OLD cost before standby")
+    F.acts(s,["patch:1:3","patch:6:5"])
+    verify(s.state.records.last=="c6_last_stay","restored carrier saves the final promise")
+    F.until(s,13125)
+    verify(s.state.casualties==12 and "stay" in s.objective,"warning preserved the earlier cost")
+    F.until(s,13500)
+    verify(s.ending_id=="staffed","pledge honored after pending emergency")
 
 func _standby() -> void:
     s.restore(init_save)

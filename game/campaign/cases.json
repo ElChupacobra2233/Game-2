@@ -1566,18 +1566,34 @@
     "versions": [
       {
         "when": [
-          "patch:6:5",
-          "patch:5:6",
-          "evidence:2"
+          "ending:staffed"
         ],
         "scene": "c6_last_stay"
       },
       {
         "when": [
-          "flag:old_carrier",
-          "flag:names_saved"
+          "ending:chorus"
         ],
         "scene": "c6_last_shared"
+      },
+      {
+        "when": [
+          "ending:long_book"
+        ],
+        "scene": "c6_last_safe"
+      },
+      {
+        "when": [
+          "ending:county_line",
+          "patch:5:5",
+          "patch:6:6",
+          "power"
+        ],
+        "scene": "c6_last_safe"
+      },
+      {
+        "when": [],
+        "scene": "c6_last_danger"
       }
     ]
   }

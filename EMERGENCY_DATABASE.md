@@ -95,7 +95,7 @@ Use [the case file](game/campaign/cases.json) for exact predicates, victim count
 
 ## Campaign endings
 
-The first matching rule wins. Evidence counts the original register, verified code, sworn carbon tape, restored six names and authenticated desk recording. A protected valley requires both the lower bank and the shelter saved. The count of losses uses the case weights, including ten for Bus 7. A disputed child handoff costs proof of identity without declaring a child dead.
+The first matching rule wins. During the final overlap, the tape projects the consequences of the current siren feed as well as the live positions of DESK and OLD. The CRT shows those two cords once the caller has been heard. A working circuit alone cannot promise a handover if earlier losses or a forged signature prevent it. Evidence counts the original register, verified code, sworn carbon tape, restored six names and authenticated desk recording. A protected valley requires both the lower bank and the shelter saved. The count of losses uses the case weights, including ten for Bus 7. A disputed child handoff costs proof of identity without declaring a child dead.
 
 | ID | Conditions and consequence |
 | --- | --- |
@@ -112,7 +112,7 @@ The first matching rule wins. Evidence counts the original register, verified co
 
 The [opening](game/sim/lines.json) and [extended script](game/campaign/lines.json) use ordered takes. Preserve stable `scene_index` keys. Each take has `speaker` and `text`. A blank speaker needs a bracketed caption and matched `cue`. Campaign takes may specify delivery and channel. Regenerate edited audio with the tools in `tools/audio`.
 
-Add a case with a unique `id` and start `at`, in seconds from shift start. Chapter bounds must contain its stamp 540 seconds later. List physical evidence in `proof`. Supply both future tapes, a post-stamp report and a failed report when appropriate. Each `rules` row is a sufficient route. Every predicate on that row must hold. `versions` evaluates in order before the default prediction. A negated term starts with `!`. Reference earlier cases only.
+Add a case with a unique `id` and start `at`, in seconds from shift start. Chapter bounds must contain its stamp 540 seconds later. List physical evidence in `proof`. Supply both future tapes, a post-stamp report and a failed report when appropriate. Each `rules` row is a sufficient route. Every predicate on that row must hold. `versions` evaluates in order before the default prediction. A negated term starts with `!`. Reference earlier cases only. The final call alone can use `ending` conditions in its tape variants. Those read the same ruling as the coda.
 
 A choice uses `via` for the number or frequency, `ask` for repeatable questions, `needs` for prerequisites and `eta` for travel. An assigned `unit` also needs `busy` seconds after arrival. Always include a route without a responder. Use [callbacks](game/campaign/callbacks.json) for optional ordinary calls with a final unconditional variant. [Personal questions](game/campaign/checkins.json) unlock after a case commits. Their first matching answer can depend on earned trust and past decisions. Store that exact answer in the CRT mailbox.
 
