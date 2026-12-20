@@ -100,6 +100,33 @@ func print_clues(panel: Papers, id: String) -> void:
 	expect(approaches.is_empty() and sheet.get_child_count() > 0, "read-only print keeps the original mark")
 	panel.close()
 
+func caption_catalog(panel: Papers, hud: Hud, size: int) -> void:
+	# Optional full sweep. Allow the same two UI passes as the running game
+	# so wrapped text has its actual height before measuring the last row.
+	var last_button := 0.
+	for b in panel.actions:
+		if b.is_visible_in_tree():
+			last_button = maxf(last_button,b.get_global_rect().end.y)
+	var count := 0
+	var clearance := INF
+	for bank in ["sim","campaign"]:
+		var path := "res://%s/lines.json" % bank
+		if not FileAccess.file_exists(path) and bank == "campaign": continue
+		var cues: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		for key in cues:
+			for row in cues[key]:
+				hud.caption(row.speaker,row.text,size)
+				await process_frame
+				await process_frame
+				hud.place_caption()
+				var rect := hud.caption_bg.get_global_rect()
+				clearance = minf(clearance,rect.position.y-last_button)
+				var id: String = "%s %s at %d px" % [key,row.text,size]
+				expect(rect.position.y > last_button and root.get_visible_rect().encloses(rect), "caption clear of controls " + id)
+				expect(hud.speech.get_visible_line_count() >= hud.speech.get_line_count(), "caption fully visible " + id)
+				count += 1
+	print(root.size, " • ", count, " captions at ", size, " px • minimum button clearance ", snappedf(clearance,.01))
+
 func reading_clearance(panel: Papers) -> void:
 	var hud := Hud.new()
 	var fixed := UiBase.new()
@@ -122,7 +149,7 @@ func reading_clearance(panel: Papers) -> void:
 		var bounds := root.get_visible_rect()
 		var margin := (bounds.size.y-720.)*.5
 		for fs in [23,34]:
-			var note := "%s at %d pt" % [display,fs]
+			var note := "%s at %d px" % [display,fs]
 			var reserve: float = 62.+2.5*fs
 			panel.reserve(reserve)
 			fixed.reserve(reserve)
@@ -152,6 +179,8 @@ func reading_clearance(panel: Papers) -> void:
 				var y: float = label.get_global_rect().get_center().y
 				var first_row := panel.transcript.get_global_rect().position.y
 				expect(label.visible and y >= 12. and y+12. <= first_row, "notice clear of paper " + note)
+			if "--captions" in OS.get_cmdline_user_args():
+				await caption_catalog(panel,hud,fs)
 			panel.reserve(0)
 			expect(root.gui_get_focus_owner() == focal and panel.scale == Vector2.ONE, "keep focus and restore the full sheet " + note)
 	panel.close()

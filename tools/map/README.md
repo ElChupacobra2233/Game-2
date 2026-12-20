@@ -23,6 +23,11 @@ The survey grid has 700 image pixels per mile and columns A–H from the west, r
 
 `game/art/transcripts.json` carries the large-print text for each prop, including the original and revised versions of each photograph. Keep the map cells and distances synchronized with the printed map. The verification script checks resource dimensions, mipmaps and key text. The interaction script opens all 21 documents using the game's viewer, tests full-size transcripts, the zoom pivot and margins, and checks seven map locations through multiple zoom levels. It also samples eight landmarks on both exchange prints. The apple tree, doors and steps indicate the orchard approach. The meter and windows indicate the truck side. The sign and remaining telephonist should leave both routes unselected. The script calls the viewer directly. See `tools/qa/player` for full scene input tests.
 
+The reader uses spare height on 4:3 and 16:10 displays before shrinking a document to make room for speech. The 32-point strip above the page carries status messages. The interaction script tests controller focus, the upper strip and the lower caption margin at 1024 × 768, 1280 × 800 and 1280 × 720. To measure every line in the installed dialogue banks at the default and largest caption sizes, run
+
+```sh
+godot --headless --fixed-fps 60 --path game -s ../tools/map/inspect.gd -- --captions
+```
 
 ## Campaign file
 
