@@ -16,7 +16,7 @@ const DEFAULTS := {
 	"flash_reduce":false,"reflections":true,"physical":true,"grain":true,"fullscreen":false,"shadows":true,"msaa":true
 }
 const INITIAL := {"lamp":true,"fan":true,"drawer":false,"lights":true,"cabinet":false,
-	"frequency":"162.4","receiver":"","markers":[],"notes":"","log":[],"number":"","witnessed":false}
+	"frequency":"162.4","receiver":"","markers":[],"notes":"","log":[],"number":"","witnessed":false,"audited":{}}
 var prefs := DEFAULTS.duplicate()
 var items := INITIAL.duplicate(true)
 var record := Record.new()
@@ -201,6 +201,7 @@ func _sync() -> void:
 	state.ending_id = shift.ending_id
 	state.listener_position = player.head.global_position
 	state.tape_playing = tape
+	hud.handover_playing = cue.begins_with("handover_") or (cue=="" and not dialogue.queue.is_empty() and str(dialogue.queue[0].id).begins_with("handover_"))
 	state.radio_playing = dialogue.busy() and items.receiver=="" and not tape
 	state.payphone = items.receiver=="beige" and items.number=="0188"
 	state.double = (modal=="peephole" and shift.horror>=5) or _camera_echo()
@@ -545,6 +546,9 @@ func _speech_started(id:String,who:String,words:String) -> void:
 
 func _heard(id:String) -> void:
 	if id=="self_0": shift.act("heard:self_0")
+	if id=="motel_1":
+		shift.act("heard:motel_1")
+		if modal=="call": _refresh_panel()
 	if id=="booth_1": profile.unlock("PARTY_LINE")
 
 func _input(event:InputEvent) -> void:
@@ -872,6 +876,7 @@ func _close() -> void:
 	if modal in ["patch","telemetry"] or equipment_view!="": _leave_device()
 	if modal in ["window","peephole"]: hud.alert_timer = 0
 	if items.receiver!="" and not reference_open:
+		if items.receiver=="red": hud.shown_task=""
 		items.receiver = ""
 		items.number = ""
 		dialogue.clear()
@@ -900,6 +905,35 @@ func _terminal(screen:String,choices:Dictionary,heading:String="CALL RECORDS") -
 	else: console.terminal(screen,shift.history,choices,heading)
 	console.current_time.text = clock_text()
 
+func _prioritize_tapes(choices:Dictionary) -> Dictionary:
+	if choices.has("file_back") or choices.has("mail_back"): return choices
+	var sorted := {}
+	# Prompt the listener to compare versions before dispatching another case.
+	# Keep the records and the latest instructions close to the top on every page.
+	var latest:Dictionary = shift.state.records
+	if not latest.is_empty():
+		var newest:String = latest.keys().back()
+		var key := "replay:"+newest
+		var versions:Array = shift.state.originals[newest]
+		if choices.has(key) and not items.audited.has(latest[newest]):
+			sorted[key]=choices[key]
+		for i in versions.size():
+			var earlier:="earlier:%s:%d"%[newest,i]
+			if choices.has(earlier) and not items.audited.has(versions[i]):
+				sorted[earlier]=choices[earlier]
+	for key in ["file_count","advance"]:
+		if choices.has(key): sorted[key]=choices[key]
+	if full_shift and choices.has("mailbox"): sorted.mailbox=choices.mailbox
+	var controls := {"feeds":"Security monitors   /   CCTV","units":"Roads, units and call deadlines"}
+	if full_shift:
+		controls["remote"]="County video links   /   4 cameras"
+		sorted.merge(controls)
+	for id in choices:
+		if id!="skip_request": sorted[id]=choices[id]
+	if not full_shift: sorted.merge(controls)
+	if choices.has("skip_request"): sorted.skip_request=choices.skip_request
+	return sorted
+
 func _refresh_panel(force:bool=false) -> void:
 	if equipment_view=="crt" and not shift.history.is_empty() and console.last_log!=str(shift.history.back()):
 		console.add_traffic(shift.history)
@@ -921,13 +955,7 @@ func _refresh_panel(force:bool=false) -> void:
 	var context:String = "radio:"+items.frequency if modal=="radio" else modal
 	var choices:Dictionary = shift.options(context)
 	if modal=="crt" and not shift.state.skip:
-		# Keep the instrument controls reachable as the archive grows.
-		var controls := {"feeds":"Security monitors   /   CCTV","units":"Roads, units and call deadlines"}
-		if full_shift:
-			controls["remote"] = "County video links   /   4 cameras"
-			controls.merge(choices)
-			choices = controls
-		else: choices.merge(controls)
+		choices = _prioritize_tapes(choices)
 	if not force and console.active==modal and choices==console.current_options:
 		if modal=="crt": console.screen_text.text = shift.screen
 		return
@@ -995,7 +1023,11 @@ func _panel_command(id:String) -> void:
 				use("archive")
 				return
 			sound.fx("key")
-			if arg not in ["file","skip_request","skip_cancel"]:
+			if arg.begins_with("replay:"):
+				items.audited[shift.state.records[arg.get_slice(":",1)]]=true
+			elif arg.begins_with("earlier:"):
+				items.audited[shift.state.originals[arg.get_slice(":",1)][int(arg.get_slice(":",2))]]=true
+			if arg not in ["file","file_count","file:4","file_back","skip_request","skip_cancel"]:
 				dialogue.clear()
 			shift.act(arg)
 			if arg in ["advance","skip_accept"]:
@@ -1133,7 +1165,7 @@ func _process(dt:float) -> void:
 	console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units"] else 0.0)
 	_sync()
 	hud.reading = documents.active!="" or modal in ["crt","units"]
-	hud.frame(dt,player.target,items.receiver,shift.ringing,shift.objective,prefs.guide,modal=="")
+	hud.frame(dt,player.target,items.receiver,shift.ringing,shift.objective,prefs.guide,modal=="",dialogue.busy())
 	curtain = maxf(0,curtain-dt*1.4)
 	vignette.set_shader_parameter("fade",curtain)
 

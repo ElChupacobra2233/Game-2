@@ -75,7 +75,9 @@ func document(id:String,marks:Array) -> void:
 			if here: first = tab
 		if use_pad: focus_first()
 	draw_marks()
-	cursor = BOUNDS.get_center()
+	# Start clear of every actionable landmark. A single confirm should never
+	# supply the right bridge without the dispatcher moving the pencil.
+	cursor = sheet.position+sheet.size*Vector2(.41,.59) if id=="map" else BOUNDS.get_center()
 
 func toggle_read() -> void:
 	reading = not reading

@@ -26,6 +26,8 @@ func run() -> void:
 	shift.act("red")
 	shift.act("hangup")
 	shift.act("dial:2174")
+	shift.act("bus_hazard")
+	shift.act("crossing:Cider")
 	shift.act("bus_warn")
 	shift.act("hangup")
 	player.target = "window"

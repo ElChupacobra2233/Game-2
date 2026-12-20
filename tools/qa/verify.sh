@@ -23,6 +23,7 @@ verify smoke -s res://tests/shift_smoke.gd
 verify authoring -s res://tests/shift_authoring.gd
 verify integrated -s res://tests/integration.gd
 verify reference --fixed-fps 60 -s ../tools/qa/reference.gd
+verify guidance --fixed-fps 60 -s ../tools/qa/guidance.gd
 verify equipment --fixed-fps 60 -s ../tools/qa/equipment.gd
 verify terminal --fixed-fps 60 -s ../tools/qa/terminal.gd
 verify outros --fixed-fps 60 -s ../tools/qa/outros.gd

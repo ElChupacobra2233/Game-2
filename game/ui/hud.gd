@@ -31,6 +31,7 @@ var help_timer := 0.0
 var use_pad := false
 var reading := false
 var instrument := ""
+var handover_playing := false
 var hook:Label
 
 func _ready() -> void:
@@ -64,6 +65,17 @@ func _ready() -> void:
 	intro = Control.new()
 	intro.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(intro)
+	# The first dateline can cross a bright desk form. Fade only the lower left.
+	var backing:=fill(intro,Rect2(-180,390,1216,323),Color.WHITE)
+	var ink:=ShaderMaterial.new()
+	ink.shader=Shader.new()
+	ink.shader.code="""shader_type canvas_item;
+void fragment() {
+    float edge=1.0-smoothstep(.64,.96,UV.x);
+    float band=smoothstep(.03,.30,UV.y)*(1.0-smoothstep(.54,.96,UV.y));
+    COLOR=vec4(.012,.035,.042,COLOR.a*.81*edge*band);
+}"""
+	backing.material=ink
 	dateline = label(intro,"N O V   1 5    1 9 9 7     /     1 1 : 4 7   P M",Rect2(65,480,660,38),16,AMBER,MONO)
 	title = label(intro,"THE WRONG TIME",Rect2(62,517,740,83),62,CREAM,DISPLAY)
 	shadow(dateline)
@@ -113,7 +125,8 @@ func opening() -> void:
 	alert_timer = 0
 	shown_task = ""
 
-func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:bool,free:bool) -> void:
+func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:bool,free:bool,speaking:bool=false) -> void:
+	var available := free and not speaking and receiver==""
 	if shown_task!=task:
 		shown_task = task
 		objective.text = task
@@ -121,7 +134,7 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	if free:
 		if not caption_bg.visible: intro_timer = maxf(0,intro_timer-dt)
 		help_timer = maxf(0,help_timer-dt)
-		if intro_timer<=0: task_timer = maxf(0,task_timer-dt)
+		if intro_timer<=0 and available: task_timer = maxf(0,task_timer-dt)
 	else:
 		if help_timer>0: intro_timer = 0
 	alert_timer = maxf(0,alert_timer-dt)
@@ -130,7 +143,7 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	alert.modulate.a = minf(alert_timer*2,1.0)
 	intro.visible = free and intro_timer>0 and not caption_bg.visible
 	intro.modulate.a = clampf(minf(5.2-intro_timer,intro_timer)*1.7,0,1)
-	objective.visible = free and guide and task_timer>0 and intro_timer<0.7
+	objective.visible = available and guide and task_timer>0 and intro_timer<0.7
 	objective.modulate.a = minf(task_timer*2,1)
 	bell.text = "[ "+ringing.to_upper()+" PHONE RINGING ]" if ringing!="" else ""
 	bell.position.y = 30 if free else -3
@@ -138,6 +151,7 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	dot.visible = free
 	prompt_bg.visible = free and id!="" and receiver=="" and intro_timer<=0
 	var name_text:String = VERBS.get(id,id)
+	if id=="tape" and handover_playing: name_text="Restart handover"
 	if id in ["red","beige"] and id==ringing:
 		name_text = "Answer "+id+" phone"
 	

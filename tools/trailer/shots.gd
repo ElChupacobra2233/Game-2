@@ -79,6 +79,8 @@ func stamp(t:float) -> void:
 	for j in 4:
 		if cross(t,20.18+j*.377): game._digit("2174"[j])
 	if cross(t,21.96): game._digit("CALL")
+	if cross(t,22.65): game._panel_command("act|bus_hazard")
+	if cross(t,23.55): game._panel_command("act|crossing:Cider")
 	if cross(t,24.0):
 		for b in game.console.actions:
 			if b.get_meta("command")=="act|bus_warn": b.grab_focus()
