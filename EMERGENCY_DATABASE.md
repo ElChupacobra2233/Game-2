@@ -4,10 +4,12 @@
 
 | Red line | Stamp | Evidence | Intervention and consequence |
 | --- | --- | --- | --- |
-| 00:03 · Bus 7 | 00:12 | Rail bell, double fire siren, apple packing. Cider is the only matching crossing. Quarry is closed. | Call Cal at 2174 to warn him or direct him onto the Ridge. Vega at 155.7 can intercept in two minutes if requested by 00:10. A safe bus blocks the one-lane cut. A Quarry diversion leaves him on the low road until corrected. |
-| 00:09 · Medic 3 | 00:18 | Room 6 at the Pine Rest needs oxygen. The map shows a six-minute pipe catwalk from Fire 2. Lenora and Ora can confirm foot access. | Dispatch Fire 2 at 154.3 by 00:12. If the Ridge is free, Lenora at 3103 can drive it in five minutes if sent by 00:13. A later bus diversion can defeat that plan. |
+| 00:03 · Bus 7 | 00:12 | Rail bell, double fire siren, apple packing. Cider is the only matching crossing. Quarry is closed. | Call Cal at 2174 to warn him or direct him onto the Ridge. For an escort, pin Cider on the map and call Vega on 155.7 by 00:10. He needs two minutes. A safe bus blocks the one-lane cut. A Quarry diversion leaves him on the low road until corrected. |
+| 00:09 · Medic 3 | 00:18 | Room 6 at the Pine Rest needs oxygen. The map shows a six-minute pipe catwalk from Fire 2. Lenora and Ora can confirm foot access. | Dispatch Fire 2 at 154.3 by 00:12. If the Ridge is free, Lenora at 3103 can drive it in five minutes if sent by 00:13. A later bus diversion can defeat that plan. At 00:12 the East Ridge clinic van arrives. If necessary, authorize Ora on 6211 to open the motel to the clinic by 00:16:30. This takes the last beds from the children. |
 | 00:18:30 · Old exchange | 00:27:30 | A rising hum, a live switch and a shared feed. The directory and Tess explain the breaker. | Send a free deputy by 00:23:30 or a free fire crew by 00:22:30. Otherwise leave the breaker off through the switch. Local communications stay on battery. The valley transfers to board 0009. |
 | 00:28 · Dispatch | 00:37 | The caller's voice, the bolt, the glass, the 1965 report and the old test circuit after 00:03. | Inspect the peephole. Hold, open or request a readback if both historical clues were found. |
+
+The last map pin is the point sent to Vega. A misplaced pin elicits a correction and does not spend the cruiser. The optional payphone call to 0188 after diverting the bus preserves a voice from the overwritten emergency.
 
 ## Demo outcomes
 
@@ -19,7 +21,8 @@
 | `low_water` | Hold after losing the bus. |
 | `carbon` | Hold after saving the bus but losing Amos or Tess. |
 | `no_carrier` | Hold after saving everyone while the valley was transferred. |
-| `nine_minutes` | Hold after saving everyone with the tower online at transfer time. |
+| `folding_chairs` | Hold after saving everyone with the clinic and keeping the tower online at transfer time. |
+| `nine_minutes` | Hold after saving everyone with the tower online at transfer time and the motel still open to the children. |
 
 ## Authoring
 

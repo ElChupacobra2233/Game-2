@@ -14,7 +14,7 @@
     },
     {
       "speaker": "Kit",
-      "text": "Check in with Sheriff Vega on one fifty-five point seven. Then find the Pine Rest on the wall map."
+      "text": "Check in with Sheriff Vega on one fifty-five point seven. Try a pin at the Pine Rest on the wall map."
     },
     {
       "speaker": "Kit",
@@ -748,6 +748,109 @@
       "speaker": "",
       "text": "[Dead air. A faint mechanical tick.]",
       "cue": "static"
+    }
+  ],
+  "vega_pin": [
+    {
+      "speaker": "Vega",
+      "text": "Give me a point off your wall map. Put a pin on the bridge you want me to keep him off."
+    }
+  ],
+  "vega_quarry": [
+    {
+      "speaker": "Vega",
+      "text": "Quarry's been barricaded since supper. No train there. Try the crossing down by the packing house."
+    }
+  ],
+  "vega_ridge": [
+    {
+      "speaker": "Vega",
+      "text": "The Ridge is our way out. Where does the low road meet the river? Put a pin there."
+    }
+  ],
+  "vega_other": [
+    {
+      "speaker": "Vega",
+      "text": "I need a bridge. Find the railroad crossing by the packing house and follow that road east."
+    }
+  ],
+  "clinic_call": [
+    {
+      "speaker": "Ora",
+      "text": "A clinic van just pulled in from East Ridge. Their medic has a bottle for Amos."
+    },
+    {
+      "speaker": "Ora",
+      "text": "They've still got patients in there. If I take them inside, I can't give those kids a bed."
+    }
+  ],
+  "clinic_after_loss": [
+    {
+      "speaker": "Ora",
+      "text": "The clinic van's here. The medic has a bottle for Amos. Can I take their people in?"
+    },
+    {
+      "speaker": "Ora",
+      "text": "That's every dry room in town."
+    }
+  ],
+  "clinic_run": [
+    {
+      "speaker": "Ora",
+      "text": "All right. I'll get blankets over the glass. They're coming in the side."
+    }
+  ],
+  "clinic_confirm": [
+    {
+      "speaker": "Ora",
+      "text": "They're with him. They're with him now."
+    }
+  ],
+  "clinic_driver": [
+    {
+      "speaker": "Cal",
+      "text": "We'll make do at the Grange. You couldn't scare up a pillow, could you? Just one."
+    }
+  ],
+  "medic_clinic": [
+    {
+      "speaker": "Lenora",
+      "text": "Word from the Pine Rest. Amos is breathing. The motel's a ward now."
+    },
+    {
+      "speaker": "Lenora",
+      "text": "Every room. I hope they found somewhere to put those children."
+    }
+  ],
+  "medic_clinic_loss": [
+    {
+      "speaker": "Lenora",
+      "text": "The clinic took over the motel. They've got Amos on oxygen."
+    },
+    {
+      "speaker": "Lenora",
+      "text": "I can see a line of boats looking for the bus."
+    }
+  ],
+  "medic_van": [
+    {
+      "speaker": "Lenora",
+      "text": "I just heard the clinic van check in from the Pine Rest. Can you get Ora on the line?"
+    }
+  ],
+  "booth": [
+    {
+      "speaker": "",
+      "text": "[Loose change falls. Water drains off the receiver.]",
+      "cue": "water"
+    },
+    {
+      "speaker": "Cal",
+      "text": "It's Cal. I did get the back door open. I got them all out."
+    },
+    {
+      "speaker": "Cal",
+      "text": "I can see my bus going up the Ridge. Who's driving my little girl?"
     }
   ]
 }

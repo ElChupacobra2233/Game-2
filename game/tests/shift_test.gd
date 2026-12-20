@@ -20,6 +20,8 @@ func _initialize() -> void:
     _timeline()
     _contacts()
     _redactions()
+    _map_intercept()
+    _clinic()
     _dispatch_limits()
     _overlap()
     _power()
@@ -163,7 +165,7 @@ func _dispatch_limits() -> void:
     for late in [0.0, 0.01]:
         var s = Shift.new()
         _until(s, Shift.BUS + Shift.LEAD - 120.0 + late)
-        s.act("intercept")
+        _run(s, ["pin:Cider", "intercept"])
         _check(s.town.available.police == (late > 0.0), "sheriff time limit")
         _until(s, Shift.BUS + Shift.LEAD)
         _check((s.state.bus_result == "saved") == (late == 0.0), "intercept arrival boundary")
@@ -184,6 +186,54 @@ func _dispatch_limits() -> void:
             s.act(dispatch)
             _until(s, Shift.RELAY + Shift.LEAD)
             _check((s.state.relay_result == "saved") == (late == 0.0), dispatch + " arrival boundary")
+
+func _map_intercept() -> void:
+    var s = _watch()
+    _run(s, ["map", "pin:Pine", "dial:0188", "hangup"])
+    _check(words.back() == "line_dead_0", "booth silent before rescue")
+    _until(s, Shift.BUS)
+    _run(s, ["red", "hangup", "intercept"])
+    _check(words.back() == "vega_other_0" and s.town.available.police, "Pine Rest is not a crossing")
+    for fix in ["Quarry", "Ridge", "none", "other"]:
+        _run(s, ["pin:" + fix, "radio:155.7", "intercept"])
+        _check(s.state.pin == fix, "last marker selected " + fix)
+        _check(s.town.available.police and s.state.records.bus == "bus_river", "bad fix never commits a unit")
+        _check(words.back().begins_with("vega_"), "bad fix has a voiced hint")
+    _run(s, ["pin:Cider", "pin:unknown"])
+    _round_trip(s, "pin retained")
+    _check(s.state.pin == "Cider", "unknown map input ignored")
+    s.act("intercept")
+    _check(not s.town.available.police and s.state.records.bus == "bus_saved", "correct fix unlocks intercept")
+    _run(s, ["dial:0188", "hangup"])
+    _check(words.back() == "booth_2", "dead timeline at the payphone")
+
+func _clinic() -> void:
+    for late in [0.0, 0.001]:
+        var s = _watch()
+        _until(s, Shift.BUS)
+        _run(s, ["red", "hangup", "dial:2174", "bus_warn", "hangup"])
+        _until(s, Shift.MEDIC)
+        _run(s, ["red", "hangup", "dial:6211"])
+        _check(not s.options("call").has("motel_clinic"), "clinic still in transit")
+        s.act("hangup")
+        _until(s, Shift.BUS + Shift.LEAD)
+        _check(s.ringing == "beige" and "6211" in s.objective, "late rescue signposted")
+        s.act("beige")
+        _check(words.back() == "clinic_call_1", "cost voiced before consent")
+        _check("beds" in s.options("call").motel_clinic, "cost visible in option")
+        _until(s, Shift.MEDIC + Shift.LEAD - Shift.CLINIC_TIME + late)
+        s.act("motel_clinic")
+        _check(s.town.motel_rooms_requisitioned == (late == 0.0), "clinic cutoff")
+        s.act("hangup")
+        _until(s, Shift.RELAY)
+        _check((s.state.medic_result == "saved") == (late == 0.0), "clinic arrival boundary")
+        _check(s.town.available.fire, "clinic leaves fire crew available")
+        s.act("relay_fire")
+        _until(s, Shift.SELF)
+        _run(s, ["red", "heard:self_0", "hangup"])
+        s.tick(3.0)
+        s.act("hold")
+        _check(s.ending_id == ("folding_chairs" if late == 0.0 else "carbon"), "clinic ending")
 
 func _overlap() -> void:
     var s = _watch()
@@ -262,7 +312,7 @@ func _endings() -> void:
     var s = Shift.new()
     var blank: Dictionary = s.dump()
     for bus in ["bus_warn", "bus_route", "intercept", "bus_wrong", "ignore"]:
-        for rescue in ["fire_run", "medic_go", "ignore"]:
+        for rescue in ["fire_run", "medic_go", "motel_clinic", "ignore"]:
             for relay in ["relay_fire", "relay_police", "breaker", "ignore"]:
                 for decision in ["open", "hold", "readback"]:
                     s.restore(blank)
@@ -271,13 +321,16 @@ func _endings() -> void:
                     _until(s, Shift.BUS)
                     _run(s, ["red", "hangup"])
                     if bus == "intercept":
-                        _run(s, ["radio:155.7", "intercept"])
+                        _run(s, ["map", "pin:Cider", "radio:155.7", "intercept"])
                     elif bus != "ignore":
                         _run(s, ["dial:2174", bus, "hangup"])
                     _until(s, Shift.MEDIC)
                     _run(s, ["red", "hangup"])
                     if rescue == "fire_run":
                         _run(s, ["radio:154.3", "fire_run"])
+                    elif rescue == "motel_clinic":
+                        _until(s, Shift.BUS + Shift.LEAD)
+                        _run(s, ["beige", rescue, "hangup"])
                     elif rescue != "ignore":
                         _run(s, ["dial:3103", rescue, "hangup"])
                     _until(s, Shift.RELAY)
@@ -289,7 +342,7 @@ func _endings() -> void:
                     _run(s, ["red", "heard:self_0", "hangup"])
                     s.tick(3.0)
                     var bus_ok: bool = bus in ["bus_warn", "bus_route", "intercept"]
-                    var medic_ok: bool = rescue == "fire_run" or (rescue == "medic_go" and not bus_ok)
+                    var medic_ok: bool = rescue in ["fire_run", "motel_clinic"] or (rescue == "medic_go" and not bus_ok)
                     var tess_ok: bool = relay == "breaker" or (relay == "relay_fire" and rescue != "fire_run") or (relay == "relay_police" and bus != "intercept")
                     _check((s.state.bus_result == "saved") == bus_ok, trace + " bus")
                     _check((s.state.medic_result == "saved") == medic_ok, trace + " medic")
@@ -307,9 +360,13 @@ func _endings() -> void:
                         expected = "carbon"
                     elif relay == "breaker":
                         expected = "no_carrier"
+                    elif rescue == "motel_clinic":
+                        expected = "folding_chairs"
                     _check(s.ending_id == expected, trace + " ending")
+                    if rescue == "motel_clinic":
+                        _check("clinic" in s.ending, "cost retained in " + expected)
                     observed[s.ending_id] = int(observed.get(s.ending_id, 0)) + 1
-    _check(observed.size() == 7, "all seven outcomes reachable")
+    _check(observed.size() == 8, "all eight outcomes reachable")
 
 func _random_walk() -> void:
     var rng := RandomNumberGenerator.new()
@@ -322,7 +379,7 @@ func _random_walk() -> void:
         var iterations := 0
         while s.ending == "" and iterations < 200:
             iterations += 1
-            var actions := ["red", "beige", "dial:6211", "dial:2174", "dial:3103", "dial:0009", "archive", "breaker", "hangup", "photo", "notes"]
+            var actions := ["red", "beige", "dial:6211", "dial:2174", "dial:3103", "dial:0009", "dial:0188", "archive", "breaker", "hangup", "photo", "notes", "pin:Cider", "pin:Quarry"]
             for context in ["call", "crt", "radio:155.7", "radio:154.3", "radio:150.9", "door"]:
                 actions.append_array(s.options(context).keys())
             s.act(actions[rng.randi_range(0, actions.size() - 1)])

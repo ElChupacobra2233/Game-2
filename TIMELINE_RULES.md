@@ -11,4 +11,4 @@ The authoritative model is `game/sim/shift.gd`. All offsets are seconds after No
 
 ## Verification
 
-Run `godot --headless --path game --script res://tests/shift_smoke.gd` for the direct rescue route. Run `godot --headless --path game --script res://tests/shift_test.gd` for deadline boundaries, overlapping emergencies, replay, occupied handsets, evidence, typed round trips, ending reachability, 180 authored combinations and 100 seeded walks. These checks use the simulation API. They do not establish pacing, voice quality or emotional impact.
+Run `godot --headless --path game --script res://tests/shift_smoke.gd` for the direct rescue route. Run `godot --headless --path game --script res://tests/shift_test.gd` for deadline boundaries, overlapping emergencies, replay, occupied handsets, evidence, typed round trips, ending reachability, 240 authored combinations and 100 seeded walks. These checks use the simulation API. They do not establish pacing, voice quality or emotional impact.
