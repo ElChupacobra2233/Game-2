@@ -85,6 +85,12 @@ func _run() -> void:
 	scene._set_flash(.76)
 	_pose(Vector3(-3.31,1.58,1.01),Vector3(-13.,1.,1.),57.)
 	await _shot("west_flash")
+	scene._set_flash(.0)
+	_pose(Vector3(.0,1.54,8.19),Vector3(.0,.90,13.7),78.)
+	scene.sync({"time":12315.,"context":{"water":7.86},"rain":.96})
+	await _shot("crest")
+	scene.sync({"time":13500.,"context":{"water":7.06},"rain":.45})
+	await _shot("draining")
 	quit(failed)
 
 func _pose(eye: Vector3, aim: Vector3, fov: float) -> void:

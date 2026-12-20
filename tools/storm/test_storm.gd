@@ -107,5 +107,34 @@ func _test() -> void:
 	weather.strike()
 	weather._process(.1)
 	_check(not weather._atmosphere._fork[0].visible, "Reduced flash failed to suppress lightning channel.")
+	_check_stage(weather,level0)
 	print("Storm regression: ", failed, " failure(s).")
 	quit(failed)
+
+func _check_stage(weather: Node3D, start: float) -> void:
+	var shift := preload("res://campaign/campaign.gd").new()
+	var crest := .0
+	var level := start
+	for t in range(0,int(shift.FINISH)+1,15):
+		shift.time = t
+		shift._instruments()
+		weather.sync({"time":shift.time,"context":shift.state})
+		var height: float = weather._water_level
+		if t==0:
+			_check(is_equal_approx(height,start), "Lot did not start at its short-shift level.")
+		elif t<=shift.LAST_CREST:
+			_check(height>=level, "Falling lot before the crest at %d."%t)
+		else:
+			_check(height<=level, "Rising lot after the crest at %d."%t)
+		_check(weather._spill.position.y==weather._flood.position.y, "Orchard spill stranded at %d."%t)
+		if t==2430:
+			_check(height>start and height<-.046, "Bus shift did not leave the landing exposed.")
+		if t==shift.LAST_CREST:
+			crest = height
+			_check(crest>-.031 and crest<.0, "Crest must cover the threshold but leave the station dry.")
+		level = height
+	_check(level<-.407, "Bottom step was still hidden after June's report.")
+	shift.time = shift.LAST_CREST
+	shift._instruments()
+	weather.sync({"time":shift.time,"context":shift.state})
+	_check(weather._water_level==crest, "Restoring at the crest did not reflood the landing.")

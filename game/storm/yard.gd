@@ -70,7 +70,7 @@ func _sign(batch: Batch, label: String, center: Vector3, size: Vector2, yaw: flo
 			Color.WHITE,rect.position.x,rect.end.x,rect.position.y,rect.end.y)
 
 func _stoop() -> void:
-	# Rubber threshold and the three yellow nosings disappear in that order as the lot fills.
+	# The three yellow nosings go under before the rubber threshold.
 	_yard.box(Vector3(0.,-.161,9.13),Vector3(2.37,.23,2.08),BOARD)
 	_yard.box(Vector3(0.,-.045,8.30),Vector3(1.05,.027,.39),RUBBER)
 	for i in range(3):

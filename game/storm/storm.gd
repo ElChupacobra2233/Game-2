@@ -467,6 +467,21 @@ func _windows() -> void:
 	obj.rotation.y = PI*.5
 	_panes.append(Pane.new(self,obj,west.size.x))
 
+func _lot_height(state: Dictionary, now: float) -> float:
+	var context: Dictionary = state.get("context",{})
+	if not context.has("water"):
+		# The short shift has no modeled river beyond its first evacuation.
+		return lerpf(-.446,-.071,clampf(now/2900.,.0,1.))
+	# The foundation is on higher ground. River stage drives the shallow
+	# backing-up of the road ditch, not a metre-for-metre rise indoors.
+	var stage := float(context.water)
+	var lot := lerpf(-.446,-.019,clampf(inverse_lerp(2.10,7.86,stage),.0,1.))
+	# On the falling limb the ditch drains. Expose the third yellow nosing
+	# by June's last report. Derive it from the gauge on every seek/reload.
+	if now >= 12315.:
+		lot = lerpf(lot,-.432,smoothstep(.0,.80,7.86-stage))
+	return lot
+
 ## Update from gameplay. "time" is dispatch time in seconds since 23:47.
 func sync(state: Dictionary) -> void:
 	var now := float(state.get("time",.0))
@@ -527,7 +542,7 @@ func sync(state: Dictionary) -> void:
 		_reflected_lights = reflected
 		_glass.set_shader_parameter("electricity",reflected)
 		_side_glass.set_shader_parameter("electricity",reflected)
-	var waterline := snappedf(lerpf(-.446,-.071,clampf(now/2900.,.0,1.)),.0005)
+	var waterline := snappedf(_lot_height(state,now),.0005)
 	if waterline != _water_level:
 		_water_level = waterline
 		_flood.position.y = waterline
