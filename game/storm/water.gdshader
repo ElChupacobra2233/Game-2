@@ -42,14 +42,21 @@ void fragment(){
     float reflected = max(above.g,above.b);
     float mask = 1. - smoothstep(.056,.164 + flash * .18,reflected);
     water = mix(water, above * .37 + water * .29, mask*.72);
-    float lamps = specular_trail(vec3(-4.2, 3.75,-10.), view, ripple);
-    lamps += specular_trail(vec3(-13., 3.8,3.65), view, ripple);
-    float far = specular_trail(vec3(10.6, 4.2, -18.0), view, ripple);
+    float lamps;
+    float far = .0;
+    if(point.z > 7.) {
+        lamps = specular_trail(vec3(-.79,3.697,16.408),view,ripple);
+        lamps += .29 * specular_trail(vec3(0.,2.47,9.86),view,ripple);
+    } else {
+        lamps = specular_trail(vec3(-4.2, 3.75,-10.), view, ripple);
+        lamps += specular_trail(vec3(-13., 3.8,3.65), view, ripple);
+        far = specular_trail(vec3(10.6, 4.2, -18.0), view, ripple);
+    }
     vec3 sodium = vec3(1., .56, .19) * lamps;
     vec3 mercury = vec3(.42, .72, .81) * far;
     water += (sodium * .85 + mercury * .72) * electricity * (1. - .57*mask);
     // Mist skimming the surface near the tree line.
-    float mist = smoothstep(13.,34.,length(uv)) * (.55 + a.r*.45);
+    float mist = smoothstep(13.,34.,length(uv - vec2(.0,max(.0,min(uv.y,9.))))) * (.55 + a.r*.45);
     water = mix(water,vec3(.084,.133,.157)*(1.+flash*.76),mist);
     ALBEDO = max(vec3(.0),water + vec3(.044,.061,.07) * crowns * rain);
     ALPHA = 1.;

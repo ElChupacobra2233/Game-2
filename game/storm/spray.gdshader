@@ -14,6 +14,7 @@ void vertex() {
     p.x -= drop * (.6 + .54 * rain);
     VERTEX = p;
     float d = min(distance(p, vec3(-4.2,3.76,-10.0)), distance(p,vec3(-13.,3.8,3.65)));
+    d = min(d, distance(p,vec3(-.79,3.697,16.408)));
     lit = max(0., 1.-d*.216) * electricity;
     closeness = COLOR.b * (.35 + rain * .75) * step(COLOR.r*.82, .2 + rain) * smoothstep(-.56, .2, p.y);
 }

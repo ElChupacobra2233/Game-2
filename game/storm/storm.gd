@@ -28,6 +28,7 @@ var _shimmer: Array[ShaderMaterial] = []
 var _mirrors: Array[MeshInstance3D] = []
 var _coats: Array[ShaderMaterial] = []
 var _reflection := ShaderMaterial.new()
+var _yard := preload("res://storm/yard.gd").new()
 var _flood: MeshInstance3D
 var _figure: MeshInstance3D
 var _lightning: OmniLight3D
@@ -67,6 +68,7 @@ func _ready() -> void:
 	_tower()
 	_parking_lot()
 	_vehicle()
+	_yard.build(self)
 	_watcher()
 	_rain()
 	_windows()
@@ -131,8 +133,8 @@ func _skyline() -> void:
 	noise.frequency = .026
 	for radius in [122., 84., 54.]:
 		var previous := Vector3.ZERO
-		for i in range(641):
-			var a := -PI*.96 + 1.64*PI*i/640.
+		for i in range(782):
+			var a := -PI*.96 + TAU*i/781.
 			var p := Vector3(sin(a)*radius,0.,-cos(a)*radius)
 			var h := noise.get_noise_2d(p.x,p.z)
 			p.y = radius * (.16 + .17*h + .062 * cos(a * 5. + radius * .07)) + .10*radius - 4.
@@ -166,11 +168,26 @@ func _forest() -> void:
 			if row == 0 and tall > 8.:
 				grove.rod(origin, tip.lerp(origin,.49), .157, WOOD, 5, .042)
 			index += 1
+	# Southern arc. Keep a separate seed so the skyline seen from the desk
+	# stays identical when laying out the service yard.
+	var backup := _rng.state
+	_rng.seed = 5646
+	for row in range(4):
+		for i in range(48):
+			var a := lerpf(1.45,3.78,(i+_rand(-.62,.62))/48.)
+			var r := 24.5 + row*9.3 + _rand(-2.,2.)
+			var root := Vector3(sin(a)*r,_rand(-1.21,.83),-cos(a)*r)
+			var tall := _rand(9.,21.)+row*2.
+			var width := Vector3(cos(a),0.,sin(a))*tall*_rand(.127,.205)
+			var top := root+Vector3.UP*tall
+			var u := (i%4)*.25
+			trees.quad(top-width,top+width,root+width,root-width,Color.WHITE,u,u+.25)
+	_rng.state = backup
 	# Set the treeline on an uneven alluvial bank with brush at its foot.
 	var bank := Batch.new()
 	var previous: Array[Vector3] = []
-	for i in range(226):
-		var a := -2.65 + 4.3 * i / 225.
+	for i in range(331):
+		var a := -2.65 + TAU * i / 330.
 		var facing := Vector3(sin(a),0.,-cos(a))
 		var r := 19.72 + .47*sin(a*4.) + .21*cos(a*11.)
 		var top := _rand(.32,.88) + .28 * sin(a*9.)
@@ -395,12 +412,15 @@ func _watcher() -> void:
 
 func _rain() -> void:
 	var drops := Batch.new()
-	for i in range(3150):
+	for i in range(4360):
 		var x := _rand(-17., 13.)
 		var z := _rand(-18., -1.95)
 		if i % 3 == 0:
 			x = _rand(-16., -3.95)
 			z = _rand(-5.,8.)
+		if i >= 3150:
+			x = _rand(-9.,10.)
+			z = _rand(10.48,20.)
 		var p := Vector3(x, .0, z)
 		var width := _rand(.0025,.009)
 		var direction := Vector3(p.z, 0., -p.x).normalized() * width

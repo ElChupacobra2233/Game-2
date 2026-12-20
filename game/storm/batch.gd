@@ -14,14 +14,14 @@ func _point(p: Vector3, n: Vector3, c: Color, uv: Vector2) -> void:
 	_st.add_vertex(local * p)
 
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color,
-		start: float=0., end: float=1.) -> void:
+		start: float=0., end: float=1., v0: float=0., v1: float=1.) -> void:
 	var n := (c - a).cross(b - a).normalized()
-	_point(a,n,color,Vector2(start,0.))
-	_point(b,n,color,Vector2(end,0.))
-	_point(c,n,color,Vector2(end,1.))
-	_point(a,n,color,Vector2(start,0.))
-	_point(c,n,color,Vector2(end,1.))
-	_point(d,n,color,Vector2(start,1.))
+	_point(a,n,color,Vector2(start,v0))
+	_point(b,n,color,Vector2(end,v0))
+	_point(c,n,color,Vector2(end,v1))
+	_point(a,n,color,Vector2(start,v0))
+	_point(c,n,color,Vector2(end,v1))
+	_point(d,n,color,Vector2(start,v1))
 
 func box(pos: Vector3, size: Vector3, color: Color, basis: Basis=Basis.IDENTITY) -> void:
 	var x := basis.x * size.x * .5
