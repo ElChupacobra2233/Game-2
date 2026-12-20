@@ -1,0 +1,7 @@
+.godot/
+build/
+__pycache__/
+*.blend1
+.venv/
+*.log
+.DS_Store
