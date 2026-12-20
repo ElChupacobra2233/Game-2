@@ -61,9 +61,10 @@ const SHEETS := ["timecard","archive","photo","photo_late","directory","map","cr
 const TABS := ["Roster","Routes","Spillway","Lines","Inquest","Relief"]
 const PIN_SPOTS := {"Pine Rest":Vector2(0.64,0.38),"Cider":Vector2(0.537,0.50),"Quarry":Vector2(0.57,0.754),"Ridge":Vector2(0.506,0.235)}
 var transcripts:Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/transcripts.json"))
-var pad_mode := false
 var cursor := Vector2(640,345)
-const BOUNDS := Rect2(135,24,1010,625)
+var reticle:Node2D
+var aperture:Control
+const BOUNDS := Rect2(135,32,1010,625)
 
 func _init() -> void:
 	use_top_margin=true
@@ -72,12 +73,37 @@ func close() -> void:
 	active = ""
 	reading = false
 	dragging = false
-	pad_mode = false
+	reticle = null
+	aperture = null
 	approach = "none"
 	routing = false
 	route_choices={}
 	clear()
-	queue_redraw()
+
+func _mount_print(texture:Texture2D) -> void:
+	# Leave the notices above the print and prevent the zoomed sheet from
+	# taking clicks through the command strip or a page tab.
+	var frame := Rect2(0,32,1280,625)
+	if active in COUNTY:
+		frame = BOUNDS
+	elif active in BINDER or active in EVIDENCE or active in CARDS:
+		frame = Rect2(112,32,1168,625)
+	aperture = Control.new()
+	aperture.clip_contents = true
+	aperture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	place(aperture,self,frame)
+	# Keep all pan, save and aiming coordinates in the original page space.
+	var plane := Node2D.new()
+	plane.position = -frame.position
+	aperture.add_child(plane)
+	sheet = picture(plane,texture,rest)
+	if active == "map" or active in PRINTS:
+		# A drawing on the parent is hidden under the opaque sheet. This
+		# sibling stays above its marks, including an active route trace.
+		reticle = Node2D.new()
+		reticle.visible = false
+		reticle.draw.connect(_draw_aim)
+		plane.add_child(reticle)
 
 func document(id:String,marks:Array,routes:Dictionary={},route:String="none") -> void:
 	close()
@@ -93,7 +119,7 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 	if active in CARDS:
 		rest.size.x=625.0*texture.get_width()/texture.get_height()
 		rest.position.x=640.-rest.size.x*.5
-	sheet = picture(self,texture,rest)
+	_mount_print(texture)
 	sheet.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
 	sheet.gui_input.connect(paper_input)
@@ -131,6 +157,7 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 	# Start clear of every actionable landmark. A single confirm should never
 	# supply the right bridge without the dispatcher moving the pencil.
 	cursor = sheet.position+sheet.size*Vector2(.41,.59) if id=="map" else BOUNDS.get_center()
+	_move_aim()
 
 func _county_tabs()->void:
 	# This tab and the pencil marks never supply a pin to the simulation.
@@ -240,7 +267,17 @@ func toggle_read() -> void:
 	hints()
 	if reading: reader.scroll_vertical = 0
 	paper_toggle.grab_focus()
-	queue_redraw()
+	_move_aim()
+
+func restore_reader(view:Dictionary) -> void:
+	# Reflow before restoring the scroll offset. Earlier saves used the
+	# current text size and reset the pencil to a neutral point.
+	if view.get("transcript_scale") is int:
+		transcript_scale = clampi(view.transcript_scale,18,36)
+		typescript.add_theme_font_size_override("font_size",transcript_scale)
+	if reticle and view.get("paper_cursor") is Vector2 and view.paper_cursor.is_finite():
+		cursor = view.paper_cursor
+		_move_aim()
 
 func update_approach(route:String,receiving:bool) -> void:
 	if active not in PRINTS: return
@@ -278,7 +315,7 @@ func draw_marks() -> void:
 		fill(pin,Rect2(4,3,5,4),Color("ffab80"))
 
 func map_pin(point:Vector2) -> void:
-	if not sheet.get_rect().has_point(point): return
+	if not aperture.get_rect().has_point(point) or not sheet.get_rect().has_point(point): return
 	var uv:=(point-sheet.position)/sheet.size
 	if active in PRINTS and routing:
 		var route:="miss"
@@ -292,7 +329,6 @@ func map_pin(point:Vector2) -> void:
 
 func paper_input(event:InputEvent) -> void:
 	if event is InputEventMouseButton:
-		pad_mode = false
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			dragging = event.pressed
 			if dragging:
@@ -354,6 +390,7 @@ func _process(dt:float) -> void:
 	var pan := Vector2(Input.get_joy_axis(device,JOY_AXIS_RIGHT_X),Input.get_joy_axis(device,JOY_AXIS_RIGHT_Y))
 	var stick := Vector2(Input.get_joy_axis(device,JOY_AXIS_LEFT_X),Input.get_joy_axis(device,JOY_AXIS_LEFT_Y))
 	if reading:
+		_move_aim()
 		var move := pan.y+stick.y
 		if absf(move)>0.18:
 			reader.scroll_vertical += roundi(dt*move*580)
@@ -361,16 +398,22 @@ func _process(dt:float) -> void:
 	if pan.length()>0.2:
 		sheet.position -= pan*dt*700
 		confine()
-	if stick.length()>0.2:
-		pad_mode = true
-		cursor = (cursor+stick*dt*500).clamp(Vector2(10,10),Vector2(1270,650))
-	queue_redraw()
+	if reticle and stick.length()>0.2:
+		cursor += stick*dt*500
+	_move_aim()
 
-func _draw() -> void:
-	if pad_mode and (active=="map" or routing) and not reading:
-		draw_circle(cursor,11,Color.BLACK,false,3,true)
-		draw_circle(cursor,11,CREAM,false,1.5,true)
-		draw_circle(cursor,3,RED)
+func _move_aim() -> void:
+	if not reticle: return
+	reticle.visible = use_pad and (active=="map" or routing) and not reading
+	var visible_paper := sheet.get_rect().intersection(aperture.get_rect())
+	cursor = cursor.clamp(visible_paper.position+Vector2.ONE,visible_paper.end-Vector2.ONE)
+	reticle.position = cursor
+
+func _draw_aim() -> void:
+	reticle.draw_circle(Vector2.ZERO,11,Color.BLACK,false,4,true)
+	reticle.draw_circle(Vector2.ZERO,11,CREAM,false,2,true)
+	reticle.draw_circle(Vector2.ZERO,4,Color.BLACK,true,-1,true)
+	reticle.draw_circle(Vector2.ZERO,3,RED,true,-1,true)
 
 func journal(notes:String,history:Array,objective:String,time:String,typing:bool,reference:Array=[],lines:Array=[],voices:bool=false) -> void:
 	close()

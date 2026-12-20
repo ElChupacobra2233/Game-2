@@ -456,6 +456,12 @@ func steer_pin(uv: Vector2) -> bool:
 	axis(JOY_AXIS_LEFT_X,0)
 	axis(JOY_AXIS_LEFT_Y,0)
 	await frames(2)
+	var panel = game.documents
+	var aim: Node2D = panel.reticle
+	if not check(is_instance_valid(aim) and aim.is_visible_in_tree(),"Show the gamepad ring on "+panel.active): return false
+	if not check(aim.get_parent()==panel.sheet.get_parent() and aim.get_index()>panel.sheet.get_index(),"Draw above the print and every pin"): return false
+	var point: Vector2 = panel.get_global_transform_with_canvas()*panel.cursor
+	if not check(aim.get_global_transform_with_canvas().origin.distance_to(point)<.1 and panel.aperture.get_global_rect().has_point(point),"Visible ring tracks the pin position"): return false
 	return check(game.documents.cursor.distance_to(goal)<12,"Move the marker cursor to a landmark")
 
 func mark_paper(uv: Vector2) -> bool:
@@ -465,6 +471,7 @@ func mark_paper(uv: Vector2) -> bool:
 	else:
 		var paper: Rect2 = game.documents.sheet.get_global_rect()
 		await click(paper.position+paper.size*uv)
+		if not check(not game.documents.reticle.is_visible_in_tree(),"Use only the mouse cursor when clicking a print"): return false
 	return true
 
 func inspect_map() -> void:

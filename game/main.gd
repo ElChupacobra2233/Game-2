@@ -557,6 +557,7 @@ func _restore_view(view:Dictionary) -> void:
 			documents.change_zoom(view.get("zoom",1.0))
 			documents.sheet.position = view.get("pan",documents.sheet.position)
 			documents.confine()
+			documents.restore_reader(view)
 			if view.get("reading",false):
 				documents.toggle_read()
 				documents.reader.set_deferred("scroll_vertical",int(view.get("scroll",0)))
@@ -576,6 +577,8 @@ func _store_view() -> Dictionary:
 		if view.sheet=="crossings": view.map_view=documents.map_view
 		view.zoom = documents.zoom_factor
 		view.pan = documents.sheet.position
+		view.transcript_scale = documents.transcript_scale
+		if documents.reticle: view.paper_cursor = documents.cursor
 		view.reading = documents.reading
 		view.scroll = documents.reader.scroll_vertical
 	return view
