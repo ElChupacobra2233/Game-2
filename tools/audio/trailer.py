@@ -30,12 +30,12 @@ def render(folder):
     out = music * d.shape(t, [0,.5,9.26,9.67,11.8,12.9,19.7,20.9,25.2,26.,36.,37.,40.7,42.,52.,53.],
                           [.96,.46,.44,.68,.65,.32,.43,.39,.41,.43,.29,.22,.27,.52,.52,.71])[:,None]
     captions = []
-    def clip(name, at, gain, pan=0., duration=None, bank="field"):
+    def clip(name, at, gain, pan=0., duration=None, bank="field", fade=.21):
         x, sr = sf.read(d.RES/bank/f"{name}.ogg")
         assert sr == d.SR
         if duration:
             x = x[:round(duration*sr)]
-            x = x * d.ramp(np.arange(len(x))/sr, .011, .21)
+            x = x * d.ramp(np.arange(len(x))/sr, .011, fade)
         if x.ndim == 2:
             d.add(out,x,at,gain)
         else:
@@ -68,8 +68,10 @@ def render(folder):
     clip("bus_river_0",11.84,.83,0.,2.11,"vo")
     captions.append((11.84,13.59,"[Water. A crossing bell.]"))
     voice("bus_river_1",13.64,1.025)
-    clip("bus_river_2",18.25,1.,.02,1.64,"vo")
-    captions.append((18.28,19.9,"[Glass breaks. Children cry.]"))
+    # Let the end of the child's phrase through under the receiver click.
+    clip("bus_river_2",18.25,1.,.02,1.773,"vo",fade=.127)
+    glass = lines["bus_river"][2]["text"].replace("] ", "]\n", 1)
+    captions.append((18.28,20.04,glass))
     clip("hangup",19.84,.6)
     clip("pickup",20.16,.57,-.14)
     clip("dial",20.39,.45,-.12,.42)
@@ -103,7 +105,8 @@ def render(folder):
     for i,(start,end,body) in enumerate(captions):
         assert previous <= start < end <= 60
         previous = end
-        text += f"{i+1}\n{stamp(start)} --> {stamp(end)}\n{fill(body, 44)}\n\n"
+        wrapped = "\n".join(fill(row, 44) for row in body.splitlines())
+        text += f"{i+1}\n{stamp(start)} --> {stamp(end)}\n{wrapped}\n\n"
     (folder/"trailer.srt").write_text(text)
 
 
