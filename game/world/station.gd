@@ -161,7 +161,8 @@ func sync(state: Dictionary) -> void:
 		_water_marks.set_shader_parameter("on_mains",_line)
 	replacement.visible = state.get("double",false)
 	if replacement.visible:
-		replacement.pose(state.get("double_time",0.))
+		if state.has("through_door"): replacement.visitor(state.through_door)
+		else: replacement.pose(state.get("double_time",0.))
 	_update_pins(state.get("markers",[]))
 	var camera := get_viewport().get_camera_3d()
 	_sync_stencil(state,camera)

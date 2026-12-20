@@ -34,6 +34,8 @@ verify wired_pad --fixed-fps 60 -s ../tools/station/threshold_play.gd -- --pad -
 verify video_flat --fixed-fps 60 -s ../tools/qa/player/monitor.gd -- --flat
 verify seat --fixed-fps 60 -s ../tools/qa/seat.gd
 verify visitor --fixed-fps 60 -s ../tools/qa/visitor.gd
+verify glass_voice --fixed-fps 60 -s ../tools/look/through.gd
+verify visitor_audio --max-fps 60 -s ../tools/audio/test_visitor.gd
 verify chair_body --fixed-fps 60 -s ../tools/station/seat_camera.gd
 verify reference --fixed-fps 60 -s ../tools/qa/reference.gd
 verify guidance --fixed-fps 60 -s ../tools/qa/guidance.gd

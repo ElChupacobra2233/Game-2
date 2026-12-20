@@ -342,6 +342,7 @@ func _sync(dt:=0.) -> void:
 	state.acted = minf(1.23,feed.age) if state.enlarged else .53
 	state.afterimage = shift.state.seen.has("double") and modal!="peephole"
 	state.double_time = lens_time
+	if state.double and not closing.running: state.through_door = _mouthpiece(cue)
 	state.merge({"time":shift.time,"power":shift.power,"rain":shift.rain,"screen":shift.screen,
 		"ringing":shift.ringing if items.receiver!=shift.ringing else "","horror":shift.horror,
 		"title":mode=="title","watching":mode=="play" and modal in ["","window"],"silent":silence>0,"silence":silence>0,"reduced_flashes":prefs.flash_reduce,"flicker":not prefs.flash_reduce})
@@ -366,6 +367,17 @@ func _sync(dt:=0.) -> void:
 	state.watching=mode=="play" and modal in ["","watch"] and not closing.running
 	video.sync(state,player.camera,dt)
 	sound.sync(state)
+
+func _mouthpiece(cue:String)->float:
+	if cue=="behind_0":
+		var mixed:float=sound.visitor_elapsed()
+		# A missing recording still has a full accessible caption.
+		return mixed if mixed>=0. else maxf(0.,dialogue._duration-dialogue.remaining)
+	for row in dialogue.queue:
+		if row.id=="behind_0": return 0.
+	# A second visit gives no second reading, even if the player looked
+	# away during the first half of the line or skipped it outright.
+	return 4.21
 
 func _mouse() -> void:
 	var free := mode=="play" and modal==""
@@ -1728,7 +1740,7 @@ func _lens(on:bool) -> void:
 			if shift.horror>=5:
 				cam.global_position = Vector3(0,1.54,7.67)
 				cam.look_at(Vector3(0,1.35,0))
-				cam.fov = 41
+				cam.fov = 26.5
 			else:
 				cam.global_position = Vector3(0,1.54,8.19)
 				cam.look_at(Vector3(0,0.90,13.7))
@@ -1777,8 +1789,6 @@ func _process(dt:float) -> void:
 	if modal=="atlas": field_view.advance(dt)
 	if modal in ["window","peephole","strike"]:
 		lens_time += dt
-		if modal=="peephole" and shift.horror>=5:
-			player.camera.fov = 41.0-14.0*smoothstep(0.4,5.4,lens_time)
 	if autosave>=45:
 		_save("auto")
 		autosave = 0
