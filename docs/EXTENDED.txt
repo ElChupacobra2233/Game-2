@@ -9,6 +9,10 @@ tabs or use Left and Right to turn pages. Use T or Y to read clean text.
 The switchboard and spillway controls are in the line room, halfway down
 the hall. They transfer to the desk after the first three incidents.
 
+The green records cabinet contains Personal Effects. Look back at a file
+you saw earlier when someone on the phone tells you their news. The log
+keeps a shortcut to the cabinet and binder after the first inspection.
+
 Switchboard     Choose a source and a destination. A destination takes
                 only one plug. T tests a pair and X pulls it out.
 Spillway        Pick 1–4 and confirm with E or SET. Confirm with A on a pad.

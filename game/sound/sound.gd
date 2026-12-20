@@ -431,6 +431,11 @@ func fx(id: String) -> void:
 			_shot(_take(id, 3), 0.58, Vector3(0.3, 0.04, 4.1), 3.0, natural)
 		"radio_knob", "radio_preset":
 			_shot(id, 0.23 if id == "radio_knob" else 0.34, RADIO_PANEL, 1.5, natural)
+		"rewind":
+			# The mechanical transport locks with a click and winds down on
+			# the room bus. A second press keeps the same motor running.
+			_shot("switch", 0.28, TAPE, 1.3, natural * .87)
+			_spooling = maxf(_spooling,.55)
 		"static", "clear":
 			_shot(id, 0.38, RADIO, 2.1, natural)
 		"creak":

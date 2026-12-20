@@ -23,9 +23,14 @@ Map click  Set or lift a pin         Tab         Shift log
 
 Use a four-digit number and CALL on the beige telephone. On the two-way
 radio, choose a channel with 1–4 or the knob, then select a request.
-Settings can switch the instrument panels to larger buttons. Use the computer to replay a call,
-compare versions or wait for a report. The clock runs during conversations
-and while you examine papers. Pause the game to stop it.
+Settings can switch the instrument panels to larger buttons. You can mark
+a landmark on an incident photograph just as you would mark the map.
+Once you have found a document, look for it again in the log.
+
+Use the computer to replay a call, compare versions or wait for a report.
+Standby lets field reports finish. Move or press Esc to end standby.
+The clock runs during conversations and while you examine papers. Pause
+the game to stop it.
 
 Retry returns to the most recent incoming incident. The game keeps
 a local autosave and a separate manual save. New shift replaces both.
@@ -39,5 +44,5 @@ RB calls. On the radio LB and RB tune the channel. Use the left trigger to
 look closer and click the right stick to turn around.
 
 This is a work of fiction. The voice performances are temporary synthetic
-reads. A photograph and its altered version were generated for this story.
+reads. The fictional photographs include AI-generated images.
 This build is for private evaluation. Please do not redistribute it.

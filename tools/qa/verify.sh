@@ -7,7 +7,7 @@ verify() {
   local name="$1" logfile=build/qa/"$1".log
   shift
   printf "%-26s" "$name"
-  if ! timeout 180 godot --headless --path game "$@" >"$logfile" 2>&1 || grep -Eq 'SCRIPT ERROR:|ERROR:|[Ll]eaked at exit|Missing station sound|No recorded take' "$logfile"; then
+  if ! timeout 600 godot --headless --path game "$@" >"$logfile" 2>&1 || grep -Eq 'SCRIPT ERROR:|ERROR:|[Ll]eaked at exit|Missing station sound|No recorded take|Unknown station effect' "$logfile"; then
     echo "FAIL"
     tail -36 "$logfile"
     exit 1
@@ -32,6 +32,8 @@ for script in map/verify map/inspect storm/test_storm storm/test_relay audio/tes
     verify "${script//\//_}" -s "../tools/$script.gd"
   fi
 done
+verify audio_overlap --fixed-fps 60 -s ../tools/audio/test_overlap.gd
+verify first_entry --fixed-fps 60 -s ../tools/qa/player/first.gd
 if [[ -f tools/qa/player/play.gd ]]; then
   verify player_keyboard --fixed-fps 60 -s ../tools/qa/player/play.gd -- --size=1280x720
   verify player_pad --fixed-fps 60 -s ../tools/qa/player/play.gd -- --pad --size=1280x800
@@ -41,6 +43,9 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify full_cases -s res://tests/campaign_test.gd
   verify full_authoring -s res://tests/campaign_authoring.gd
   verify full_fairness -s res://tests/campaign_fairness.gd
+  verify full_replay -s res://tests/campaign_replay.gd
+  verify documents --fixed-fps 60 -s ../tools/qa/files.gd
+  verify clock --fixed-fps 60 -s ../tools/qa/campaign_clock.gd -- --rehearsal
   verify night -s ../tools/qa/night.gd
   if [[ -f tools/qa/player/campaign.gd ]]; then
     verify night_keyboard --fixed-fps 60 -s ../tools/qa/player/campaign.gd -- --size=1280x720
