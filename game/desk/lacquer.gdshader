@@ -62,8 +62,8 @@ float switch_shadow(vec2 point) {
 // The reflected window and work light fade where the pads touch the handle.
 // Distances in local hand space prevent a transported shadow on the cradle.
 float coverage(vec3 point) {
-	vec4 x = vec4(-.0263,-.0075,.0095,.0232);
-	vec4 z = vec4(-.0081,-.0022,-.0064,-.0124);
+	vec4 x = vec4(-.0271,-.0076,.0082,.0229);
+	vec4 z = vec4(-.0108,-.0034,-.0071,-.0135);
 	vec4 dx = point.x-x;
 	vec4 dz = max(vec4(.0),point.z-z);
 	vec4 gap = sqrt(dx*dx+dz*dz);

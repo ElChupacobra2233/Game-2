@@ -112,21 +112,21 @@ def form():
     # are x across the palm, y along the finger and z through the grip.
     bones = [
         [(-23.3,32.,31.,12.1),(-26.,32.,17.,11.7),(-27.9,29.,6.,10.4),
-         (-29.3,25.,-7.6,9.7),(-30.2,19.4,-18.8,8.97),(-30.41,13.8,-26.75,9.65),
-         (-29.8,5.8,-30.86,8.51),(-29.2,-2.5,-31.5,7.61),(-28.3,-11.67,-30.34,7.97),
-         (-26.9,-18.3,-22.93,6.62),(-24.9,-24.45,-9.7,5.69)],
+         (-29.3,25.,-7.6,9.7),(-30.55,19.7,-18.65,8.73),(-30.84,14.65,-27.5,9.58),
+         (-29.62,6.5,-30.66,8.24),(-28.76,-1.6,-31.66,7.33),(-28.75,-11.37,-30.65,8.14),
+         (-28.65,-19.1,-23.68,6.79),(-27.67,-26.95,-12.46,6.33)],
         [(-7.,31.,32.,12.3),(-7.6,32.,17.,11.9),(-8.3,29.,6.,10.9),
          (-8.9,25.8,-6.,9.8),(-9.6,22.5,-18.,9.36),(-9.8,15.9,-28.25,9.95),
-         (-9.4,6.,-32.3,8.92),(-8.4,-4.7,-32.9,7.98),(-7.68,-13.4,-30.18,8.12),
-         (-7.32,-21.93,-17.66,6.82),(-6.93,-25.3,-4.12,6.03)],
+         (-9.41,6.18,-32.4,8.61),(-8.81,-4.7,-32.8,7.87),(-8.28,-13.64,-30.52,8.33),
+         (-8.08,-21.92,-18.86,6.92),(-7.25,-26.03,-5.31,6.54)],
         [(8.8,31.,32.,11.6),(10.4,32.,17.,11.4),(10.88,29.,5.,10.2),
          (11.27,24.9,-7.,9.3),(11.43,20.1,-19.2,8.58),(11.52,14.5,-28.,9.08),
-         (10.64,4.8,-31.12,7.75),(10.25,-4.2,-31.73,6.93),(10.25,-12.88,-29.7,7.37),
-         (9.68,-19.4,-20.41,6.12),(9.33,-24.46,-7.94,5.43)],
+         (10.19,4.59,-31.01,7.22),(9.46,-4.56,-31.45,6.83),(8.65,-12.96,-29.99,7.58),
+         (8.27,-20.22,-20.62,6.49),(8.22,-24.77,-8.63,5.97)],
         [(23.4,30.,34.,10.6),(26.9,30.,21.,10.4),(28.4,26.9,9.,9.57),
          (29.6,21.9,-2.,8.03),(30.1,17.,-15.,7.36),(30.8,11.3,-25.6,8.),
-         (29.7,4.1,-29.7,6.43),(28.5,-2.1,-29.3,5.65),(27.,-8.24,-28.4,6.21),
-         (25.31,-15.8,-24.16,5.19),(23.27,-21.14,-15.23,4.63)]
+         (29.39,4.53,-29.12,6.43),(27.81,-1.85,-29.34,5.53),(26.6,-8.03,-28.91,6.31),
+         (24.68,-15.8,-24.16,5.33),(22.4,-21.54,-15.6,5.22)]
     ]
     for row in bones:
         curve=np.array(row)
@@ -253,7 +253,7 @@ def detail(v,n):
         lay(pad,[.055,-.006,-.018])
     return v+n*shift[:,None],tone
 
-def nail(path,dorsal,width,length,rounding=.105,oval=False):
+def nail(path,dorsal,width,length,rounding=.105,oval=False,loaded=False):
     # Fit a small convex nail plate to the distal pad along its outward normal.
     pos=path[-1,:3]
     d=unit(pos-path[-2,:3])
@@ -265,7 +265,10 @@ def nail(path,dorsal,width,length,rounding=.105,oval=False):
         # Project a soft oval at the fingertip, with the white edge
         # rolling a little further around the outside of each plate.
         cut=np.sqrt(1.-.414*(2.*t-1.)**4)
-        along=((t-.5)*np.sqrt(1.-.384*x*x)+.5-.765)*length+.088*x
+        # The pad seated against the receiver is flatter and wider. Leave
+        # the more rounded, separately sculpted pencil grip unchanged.
+        seat=.822 if loaded else .765
+        along=((t-.5)*np.sqrt(1.-.384*x*x)+.5-seat)*length+.088*x
     else:
         cut=1.-rounding*(2*t-1)**4
         along=(t-.60)*length+(1.-t)*x**4*1.64-t*x**6*.62
@@ -280,7 +283,10 @@ def nail(path,dorsal,width,length,rounding=.105,oval=False):
         val=map_coordinates(FIELD,((mid+radial*dist[:,None]-LOW)/STEP).T,order=1)
         low=np.where(val<0.,dist,low)
         high=np.where(val<0.,high,dist)
-    ridge=.077+.19*(1.-x**2)-.23*(1.-t)**4-.19*x**8
+    if loaded:
+        ridge=.094+.234*(1.-x**2)-.311*(1.-t)**4-.202*x**8
+    else:
+        ridge=.077+.19*(1.-x**2)-.23*(1.-t)**4-.19*x**8
     points=mid+radial*(dist+ridge)[:,None]
     grid=points.reshape(17,15,3)
     normal=unit(np.cross(np.gradient(grid,axis=1),np.gradient(grid,axis=0))).reshape(-1,3)
@@ -339,11 +345,11 @@ def palm():
     tone*=1.-ambient[:,None]*[.443,.506,.512]
     with node('Grip'):
         mesh("Grip","Palm",skin,n,f,tone)
-        nail(THUMB,[.01,-.4,1.],12.8,13.5,.165)
+        nail(THUMB,[.01,-.4,1.],12.8,13.5,.165,loaded=True)
         for j,finger in enumerate(STEMS):
-            width=[9.12,9.37,8.13,6.52][j]
-            length=[10.04,10.39,9.21,7.3][j]
-            nail(finger,[-.14+j*.096,-1.,-.42],width,length,oval=True)
+            width=[10.36,10.67,9.43,7.73][j]
+            length=[11.86,12.05,10.55,8.54][j]
+            nail(finger,[-.17+j*.091,-1.,-.56],width,length,oval=True,loaded=True)
 
 def sleeve():
     # Share all the tailoring, down to the frayed cuff, with the pencil hand.
@@ -386,7 +392,7 @@ def folds():
                 line=span*np.exp(-((u-start)/run)**4)
                 fold=line*np.exp(-(h/width)**2)*weight
                 lift=line*np.exp(-((h+width*1.8)/(1.31*width))**2)*weight
-                depth+=.36*lift-.97*fold
+                depth+=.28*lift-.84*fold
                 dry+=.19*lift-.32*fold
                 flush-=.45*fold
     rgb=np.stack((.5+depth*.385,.5+flush*.389,.5+dry*.398),axis=-1)

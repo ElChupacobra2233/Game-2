@@ -4,7 +4,7 @@ extends "res://desk/hand.gd"
 const PLATE := preload("res://world/entry_contact.gd")
 const Shade := preload("res://desk/contact_shade.gd")
 # Forward pad of the middle finger after the skin and wrist deformations.
-const CONTACT := Vector3(-0.0063230,-0.0181980,-0.0359350)
+const CONTACT := Vector3(-.007271028,-.018709207,-.036336374)
 const FACING := Basis(Vector3.UP,PI)
 const BEAT := .224
 var _shadow: Shade
@@ -60,7 +60,7 @@ func advance(delta: float, sway: float) -> void:
 	var base := FACING*turn
 	var offset := Vector3(.042,-.014,.056)*distance
 	# Keep the last letter clear even at minimum motion.
-	offset.x += .009*(1.-sway)*return_phase
+	offset.x += .0125*(1.-sway)*return_phase
 	offset.y += .0014*sin(_breath)*return_phase*sway
 	# Follow the plate spring during contact. The knuckles separate on the
 	# rebound, giving a fast impact and softer return before the next tap.
@@ -74,7 +74,7 @@ func advance(delta: float, sway: float) -> void:
 	var tangent := ((elbow-joint).normalized()+global_basis.z*.87+global_basis.x*.35).normalized()
 	var rest_axis := Basis(Vector3.UP,.419)
 	var dir_local := _rig.global_basis.inverse()*tangent
-	_sleeve.basis = Basis(Quaternion(rest_axis.z,dir_local))*rest_axis
+	_set_cuff(Basis(Quaternion(rest_axis.z,dir_local))*rest_axis)
 	var axis := _sleeve.global_basis.inverse()*(elbow-joint)-Vector3.BACK*.062
 	var curve := _sleeve.global_basis.inverse()*_camera.global_basis*Vector3(.016,-.057,.025)
 	for key in ["Shirt","Cuff","Wool"]:

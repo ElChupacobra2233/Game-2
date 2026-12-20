@@ -41,6 +41,7 @@ func _ready() -> void:
 			mat.shader = SURFACE if part==_hand else UNIFORM
 			if part==_hand:
 				mat.set_shader_parameter("knuckle",CREASES)
+				mat.set_shader_parameter("joint",WRIST)
 			mat.set_shader_parameter("marbling",SKIN)
 			mat.set_shader_parameter("fibers",FIBERS)
 			mat.set_shader_parameter("dermis",DERMIS)
@@ -81,6 +82,18 @@ func breathe(delta: float, lift: float, motion: float, danger: float, quiet: boo
 	tilt = scale_by*(.0075*sin(_phase-.51)+.003*sin(_phase*.625))
 	_pressure = scale_by*clampf(.21+.47*_stress+.17*(1.-_air)+.139*sin(_phase*.875+.36),0.,1.)
 
+func _set_cuff(orientation: Basis) -> void:
+	# Keep the first fold on the proximal side of the wrist even when
+	# the elbow moves past the camera during an oblique reach.
+	var neutral:=Basis(Vector3.UP,.419).z
+	var angle:=neutral.angle_to(orientation.z)
+	if angle>.82:
+		var limited:=neutral.slerp(orientation.z,.82/angle)
+		orientation=Basis(Quaternion(orientation.z,limited))*orientation
+	_sleeve.basis = orientation
+	for key in ["Palm","Nail"]:
+		_materials[key].set_shader_parameter("hem",orientation)
+
 func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 	var contact: float = phone.reach
 	visible = contact>0. and camera!=null
@@ -114,7 +127,7 @@ func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 	var tangent := rest_axis.z.lerp(down,.52).normalized()
 	# Avoid folding the cuff back on itself if the operator turns during a release.
 	tangent = tangent.lerp(desired,.54*(1.-smoothstep(-.85,.22,tangent.dot(desired)))).normalized()
-	_sleeve.basis = Basis(Quaternion(rest_axis.z,tangent))*rest_axis
+	_set_cuff(Basis(Quaternion(rest_axis.z,tangent))*rest_axis)
 	var axis := _sleeve.global_basis.inverse()*(elbow-joint)-Vector3.BACK*.062
 	var dir := axis.normalized()
 	var curve := _sleeve.global_basis.inverse()*camera.global_basis*Vector3(.012*side,lerpf(-.135,-.034,phone.lift),.046)

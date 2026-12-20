@@ -46,13 +46,28 @@ class GripStudy(TestCase):
         # of the seated 44.5° pickup. Use just the plate, excluding the
         # narrow return buried beneath the cuticle. A nearly edge-on
         # nail reads as an extension of the cylindrical finger in game.
-        eye = np.array([-.039,-.161,-.516])
+        eye = np.array([-.03785, -.18754, -.50653])
         for vertices, normals, _, uv, _ in self.nails[1:]:
             face = (uv[:,1] >= .0) & (np.abs(uv[:,0]) < .86)
             direction = eye-vertices[face]
             direction /= np.linalg.norm(direction,axis=1)[:,None]
             cosine = np.einsum("ij,ij->i", direction, normals[face])
             self.assertGreater(float(cosine.mean()), .19)
+
+    def test_nail_coverage_on_the_held_line(self):
+        # Measure the signed area facing the eye, in square millimetres.
+        # Exclude the cuticle return, whose far side points into the pad.
+        # This guards a thin sliver that could still pass the normal check.
+        eye = np.array([-37.85, -187.54, -506.53])
+        for (v, _, _, uv, f), minimum in zip(self.nails[1:], (72., 50., 43., 36.), strict=True):
+            plate = f[(uv[f, 1] >= 0.).all(axis=1)]
+            points = v[plate] * 1000.
+            a, b, c = points.transpose(1, 0, 2)
+            normal = .5 * np.cross(b - a, c - a)
+            to_eye = eye - points.mean(axis=(0, 1))
+            area = normal.sum(axis=0) @ (to_eye / np.linalg.norm(to_eye))
+            self.assertGreater(float(area), minimum)
+            self.assertLess(float(area), 103.)
 
     def test_nails_follow_each_pad(self):
         self.assertEqual(len(self.nails), 5)
