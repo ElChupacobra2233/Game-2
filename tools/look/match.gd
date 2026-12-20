@@ -8,6 +8,11 @@ var failures:=0
 var shots:=[]
 var batch:=false
 const START=preload("res://duty/view.gd")
+# These local poses are common to the two station layouts. The original
+# geometry predated both the mobile monitor and the close survey controls.
+const LEGACY_EYE:=Vector3(0,1.015,1.085)
+const COMPARE:=["desk","survey","return","landing"]
+const HALL:=["door","threshold","bolt","landing"]
 
 func _init()->void: run.call_deferred()
 
@@ -31,6 +36,8 @@ func run()->void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--dir="): home=arg.trim_prefix("--dir=")
 		else: shots.append(arg)
+	if shots==["pair"]:
+		shots=["front","opening","seat","standing","map","wet"]+COMPARE
 	if not shots: shots=["front","opening","seat","standing","map","wet","monitor","dispatch","door","threshold"]
 	batch=DisplayServer.get_name()=="headless"
 	if batch: root.size=Vector2i(1920,1080)
@@ -67,7 +74,12 @@ func run()->void:
 		g.curtain=0
 		g.vignette.set_shader_parameter("fade",0.)
 		g.player.cinematic=true
-		if id in ["monitor","dispatch","aisle","west","close","door","threshold","bolt"]:
+		if id=="survey":
+			g.shift.tick(960.)
+			g.shift.act("red")
+			g.shift.act("hangup")
+			g.dialogue.clear()
+		if id in HALL or id in ["monitor","dispatch","aisle","west","close","return"]:
 			g.shift.tick(960.)
 			for op in ["red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"]: g.shift.act(op)
 			g.shift.tick(360.)
@@ -77,15 +89,31 @@ func run()->void:
 			g.player.reset()
 			g.player.cinematic=true
 			g.player.position=Vector3(.025,.005,3.2)
-		if id in ["door","threshold","bolt"]:
+		if id in HALL:
 			g.shift.tick(1140.)
 			g.shift.act("red")
 			g.shift.act("heard:self_0")
 			g.shift.tick(4.81)
 			g.shift.act("hangup")
 			g.dialogue.clear()
+			if id=="landing":
+				# Give the off-screen condition a normal frame before turning.
+				# Do not switch footprints on by hand in the comparison.
+				cam.global_position=LEGACY_EYE
+				cam.global_rotation=Vector3(-.061,0,0)
+				cam.fov=44.5
+				g._sync()
 			g.player.position=Vector3(.024,.005,4.066)
 		match id:
+			"desk":
+				cam.global_position=LEGACY_EYE
+				cam.global_rotation=Vector3(-.061,0,0)
+				cam.fov=44.5
+			"survey":
+				cam.global_position=Vector3(-.438,1.294,1.245)
+				cam.global_rotation=Vector3(-.451,-.218,0)
+				cam.fov=28.875
+			"return": pose(Vector3(-.884,1.684,3.543),Vector3(-.99,1.437,2.722),41.)
 			"standing": g.player.reset()
 			"dim": g.items.lights=false
 			"off": g.items.lamp=false
@@ -102,13 +130,20 @@ func run()->void:
 				g._feed(2)
 				g.hud.visible=false
 				g.feed.update_frame(1.11,g.shift,g._camera_echo())
-			"door","threshold":
+			"door","threshold","landing":
 				if id=="door": g.shift.tick(19.)
 				pose(Vector3(.024,1.51,4.066),Vector3(0,.748,7.934),43.)
 			"bolt": pose(Vector3(-.015,1.51,6.148),Vector3(.078,1.227,7.954),53.)
 		g._sync()
 		for i in 14: await process_frame
 		await draw(id)
+		if id in COMPARE:
+			print("Conditions ",id," / mains ",g.shift.power," / rain ",g.shift.rain," / changed ",g.shift.state.changed)
+			if id=="landing" and "threshold" in g.station:
+				print("Door ",g.station.threshold.contact," / tracks ",g.station._footprints.visible)
+				if not g.station._footprints.visible:
+					push_error("The turn should allow the trail to appear.")
+					failures+=1
 		g.prefs.brightness=1.05
 		g._apply()
 		g.vignette.set_shader_parameter("amount",0.)
