@@ -1063,6 +1063,7 @@ func _stop_tape(rewinding:=false)->void:
 	if str(dialogue.current.get("id","")).begins_with("handover_"):
 		dialogue.clear()
 	dialogue.queue=keep
+	if dialogue.current.is_empty(): dialogue.gap=.0
 	if not rewinding or not keep.is_empty():
 		hud.handover_playing=false
 		sound.fx("cassette_stop")
@@ -1108,6 +1109,7 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 				hud.message("Line in use",1.6)
 				return
 			sound.fx("rewind" if seeking else "cassette")
+			if seeking: dialogue.gap=preload("res://desk/kit.gd").REVERSE
 			shift.act(id)
 		"crt","radio":
 			modal = id
