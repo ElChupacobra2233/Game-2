@@ -4,6 +4,7 @@ signal heard(id:String)
 signal started(id:String,speaker:String,words:String)
 signal finished
 var sound
+var speaker_name:=Callable()
 var hud
 var queue:Array = []
 var current := {}
@@ -55,7 +56,7 @@ func _phase() -> int:
 func refresh_caption() -> void:
 	if current.is_empty(): return
 	_caption_phase = _phase()
-	var who:String = current.speaker
+	var who:String = speaker_name.call(current.speaker) if speaker_name.is_valid() else current.speaker
 	var body:String = current.text
 	if current.id == VISITOR:
 		var lines := body.split(". ",false,1)
