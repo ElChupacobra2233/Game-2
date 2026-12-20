@@ -412,6 +412,9 @@ func _halo(parent: Node3D,p: Vector3, size: Vector2, tint: String, strength: flo
 		m.albedo_color.a = strength
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		# Draw after the transparent contacts. GLES can lose additive alpha
+		# on the first blend when the exterior fog banks are culled.
+		m.render_priority = 8
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
