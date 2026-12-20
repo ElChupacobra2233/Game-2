@@ -4,6 +4,7 @@ extends Node3D
 const MODEL := preload("res://desk/pencil/writing.glb")
 const FIBERS := preload("res://desk/hand_fibers.png")
 const DERMIS := preload("res://desk/pencil/dermis.png")
+const POROSITY := preload("res://desk/pores.png")
 const SKIN := preload("res://desk/pencil/surface.png")
 const PARTS := ["Palm","Nail","Shirt","Cuff","Wool","Wax","Vellus"]
 const WRIST := Vector3(.143,.030,.046)
@@ -52,6 +53,7 @@ func _ready() -> void:
 				mat.set_shader_parameter("fibers",FIBERS)
 				mat.set_shader_parameter("part",PARTS.find(key))
 				mat.set_shader_parameter("dermis",DERMIS)
+				mat.set_shader_parameter("cutis",POROSITY)
 				mat.set_shader_parameter("marbling",SKIN)
 			_materials[key] = mat
 			part.set_surface_override_material(i,mat)

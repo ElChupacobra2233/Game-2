@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley,specular_schlick_ggx;
 
+#include "res://desk/pores.gdshaderinc"
 uniform sampler2D fibers : filter_linear_mipmap,repeat_enable;
 uniform sampler2D knuckle : filter_linear_mipmap,repeat_disable;
 uniform sampler2D marbling : filter_linear_mipmap,repeat_enable;
@@ -153,7 +154,10 @@ vec3 grain(vec3 q) {
 
 void fragment() {
 	vec3 base = COLOR.rgb;
-	vec3 tile = grain(skin*37.)-.5;
+	vec4 micro=dermal_relief(skin,weights);
+	vec3 slope = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX)*micro.xyz*(part==1?.062:.417);
+	NORMAL = dry_normal(NORMAL,slope);
+	vec3 tile = vec3(micro.w);
 	vec3 broad = grain(skin*11.)-.5;
 	vec3 dermal = pores_and_hair(skin*15.6);
 	vec3 oil = skin_furrows(skin*16.12)-.5;
@@ -169,7 +173,7 @@ void fragment() {
 	// warm from the paper. A separate layer runs along each nail bed.
 	float warm = broad.b*.13-broad.r*.07;
 	detail += vec3(.038,.032,.029)*oil.r + vec3(.024,.017,.012)*oil.g + vec3(.039,.036,.032)*broad.b + vec3(.011,-.065,-.09)*warm;
-	float height = (.000026*pores+.000027*broad.r+.000093*hair-.000077*line+.000116*oil.r)*dry;
+	float height = (.000015*pores+.000027*broad.r+.000082*hair-.000064*line+.000086*oil.r)*dry;
 	if (part==1) { height+=ridges*.000009; }
 	// Shallow, folded skin around each joint. The creases follow the
 	// original finger pads through the grip and along the striking hand.

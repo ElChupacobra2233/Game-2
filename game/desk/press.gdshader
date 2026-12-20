@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley,specular_schlick_ggx;
 
-uniform sampler2D cutis : filter_linear_mipmap,repeat_enable;
+#include "res://desk/pores.gdshaderinc"
 uniform sampler2D marbling : filter_linear_mipmap,repeat_enable;
 uniform sampler2D dermis : filter_linear_mipmap,repeat_enable;
 uniform bool nail = false;
@@ -39,14 +39,10 @@ vec3 relief(vec3 n,vec3 p,float h) {
 
 void fragment() {
     vec3 q=skin*18.32;
-    vec3 q0=skin/.054;
-    vec3 a=texture(cutis,q0.xy).rgb-.5;
-    vec3 b=texture(cutis,q0.xz).rgb-.5;
-    vec3 c=texture(cutis,q0.zy).rgb-.5;
-    vec3 gradient=vec3(a.xy,.0)*weights.z+vec3(b.x,.0,b.y)*weights.y+vec3(.0,c.yx)*weights.x;
-    float pore=dot(vec3(a.b,b.b,c.b),weights.zyx);
-    vec3 slope = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX)*gradient*(nail?.051:.52);
-    NORMAL = normalize(NORMAL-slope+NORMAL*dot(NORMAL,slope));
+    vec4 micro=dermal_relief(skin,weights);
+    float pore=micro.w;
+    vec3 slope = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX)*micro.xyz*(nail?.051:.52);
+    NORMAL = dry_normal(NORMAL,slope);
     vec3 fine=texture(dermis,q.xy).rgb*weights.z+texture(dermis,q.xz).rgb*weights.y+texture(dermis,q.zy).rgb*weights.x;
     vec3 vein=texture(marbling,q.xy).rgb*weights.z+texture(marbling,q.xz).rgb*weights.y+texture(marbling,q.zy).rgb*weights.x-.5;
     vec3 base=COLOR.rgb*vec3(.785,.849,.862);

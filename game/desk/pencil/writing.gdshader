@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley,specular_schlick_ggx;
 
+#include "res://desk/pores.gdshaderinc"
 uniform sampler2D fibers : filter_linear_mipmap,repeat_enable;
 uniform sampler2D marbling : filter_linear_mipmap,repeat_enable;
 uniform sampler2D dermis : filter_linear_mipmap,repeat_enable;
@@ -83,7 +84,10 @@ vec3 grain(vec3 q) {
 void fragment() {
 	vec3 base = COLOR.rgb;
 	if (part<=1) {
-		vec3 tile = grain(skin*37.)-.5;
+		vec4 micro=dermal_relief(skin,weights);
+		vec3 slope = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX)*micro.xyz*(part==1?.062:.371);
+		NORMAL = dry_normal(NORMAL,slope);
+		vec3 tile = vec3(micro.w);
 		vec3 broad = grain(skin*11.)-.5;
 		vec3 dermal = pores_and_hair(skin*15.6);
 		vec3 oil = skin_furrows(skin*16.12)-.5;
@@ -98,7 +102,7 @@ void fragment() {
 		float pores = tile.r;
 		float hair = smoothstep(.041,.132,skin.x) * dermal.g;
 		float line = dermal.r;
-		float ridges = sin(43.*UV.x+.69*UV.y);
+		float ridges = .64*sin(43.*UV.x+.69*UV.y)+.41*sin(73.*UV.x+1.29*UV.y);
 		float crest = smoothstep(.79,.91,UV.y)*(1.-smoothstep(.94,1.,abs(UV.x)));
 		vec3 tint = vec3(.959,.982,.987);
 		vec3 detail = tile.b*vec3(.021,.019,.018)+vec3(.035*pores);
@@ -106,8 +110,8 @@ void fragment() {
 		// warm from the paper. A separate layer runs along each nail bed.
 		float warm = broad.b*.102-broad.r*.058;
 		detail += vec3(.066,.062,.057)*oil.r + vec3(.036,.019,.016)*oil.g + vec3(.061,.048,.042)*broad.b + vec3(.011,-.065,-.09)*warm;
-		float height = (.000093*pores+.000109*broad.r+.000118*hair-.00017*line+.000466*oil.r)*dry;
-		if (part==1) { height+=ridges*.000017; }
+		float height = (.000021*pores+.000061*broad.r+.000097*hair-.000118*line+.00015*oil.r)*dry;
+		if (part==1) { height+=ridges*.000010; }
 
 		float curved=skin.x+.146*(skin.y-.034)+19.*pow(abs(skin.y-.035),2.)+.00031*sin(674.*skin.z+146.*skin.y)+.00043*sin(621.*skin.y+131.*skin.x);
 		float thumb_mask=smoothstep(.014,.025,skin.z)*(1.-smoothstep(.012,.017,abs(skin.y-.037)));
@@ -159,7 +163,7 @@ void fragment() {
 		float warm_edge=smoothstep(.32,.89,facing);
 		ALBEDO*=mix(vec3(1.035,1.011,1.0),vec3(.631,.644,.702),warm_edge);
 		ALBEDO-=vec3(.048,.024,.018)*dry*line;
-		ALBEDO*=1.+.159*oil.r;
+		ALBEDO*=1.+.121*oil.r;
 		// Drier ridges along the upper folds get a narrow reflected
 		// edge. The orange lamp never lights the inside of the bend.
 		float bend=exp(-dot((skin.xy-vec2(.049,.068))/vec2(.023,.009),(skin.xy-vec2(.049,.068))/vec2(.023,.009)));
@@ -204,7 +208,7 @@ void fragment() {
 			vec3 fill = normalize(vec3(-.42,.892,-.49));
 			float glint = pow(max(.0,dot(ray,fill)),15.);
 			EMISSION += vec3(.069,.081,.085)*glint*(.89+pores);
-			float grain_mask = clamp(.86+1.42*oil.b+.45*broad.r-line*1.3,.06,1.67)*mix(.19,1.,edge_fold);
+			float grain_mask = clamp(.81+1.37*oil.b+.42*broad.r-line*1.13+.65*pores,.06,1.67)*mix(.19,1.,edge_fold);
 			float sheen = (.035*pow(bounce_spec,23.)+.096*pow(bounce_spec,38.))*grain_mask;
 			float span=dot(ray,normalize(vec3(.58,.715,.21)));
 			float catchlight=pow(max(.0,span),4.);
@@ -217,7 +221,7 @@ void fragment() {
 			sheen+=.052*rim*grain_mask;
 			float ridge=clamp(.49+1.66*oil.b+oil.r*.98+.47*pores,.0,1.45);
 			float high=pow(max(.0,dot(ray,normalize(vec3(.56,.78,-.27)))),6.);
-			sheen+=.131*high*ridge*back*(.53+surface);
+			sheen+=.158*high*ridge*back*(.53+surface);
 			if (part==1){sheen+=.041*grain_mask*edge_fold;}
 			// Wide glancing daylight from the window bank, and transmitted
 			// light at the pads as they bend down against the barrel.
