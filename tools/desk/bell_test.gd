@@ -68,7 +68,20 @@ func strikes(id: String, start: float, period: float, delay: float, count: int) 
 	check(phone.handset.transform==phone.rest and phone.seat==0.,id+" settles precisely")
 	check(contact.get_shader_parameter("stowed"),id+" resting lead contact restored")
 
+func contact_lifecycle() -> void:
+	var standalone := preload("res://desk/receiver_lead.gd").new(Vector3.ZERO,1.,Basis.IDENTITY)
+	var unused: MeshInstance3D = standalone.shade
+	standalone.free()
+	check(not is_instance_valid(unused),"Detached contact is freed with the standalone lead")
+	var projected := preload("res://desk/receiver_lead.gd").new(Vector3.ZERO,-1.,Basis.IDENTITY)
+	var used: MeshInstance3D = projected.shade
+	root.add_child(used)
+	projected.free()
+	check(is_instance_valid(used),"Projected contact remains owned by the scene")
+	used.free()
+
 func run() -> void:
+	contact_lifecycle()
 	var eye := Camera3D.new()
 	root.add_child(eye)
 	eye.make_current()

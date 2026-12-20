@@ -31,6 +31,12 @@ func _init(jack: Vector3, side: float, align: Basis) -> void:
 	material_override = material
 	mesh = _tube(63 if side>0. else 44)
 
+func _notification(what: int) -> void:
+	# The desk and monitor each place the shade on their own render layer.
+	# Release any unclaimed ribbon if a preview does not use contact shadows.
+	if what==NOTIFICATION_PREDELETE and is_instance_valid(shade) and shade.get_parent()==null:
+		shade.free()
+
 func _shared(key: StringName, data: Variant) -> void:
 	material.set_shader_parameter(key,data)
 	_contact.set_shader_parameter(key,data)
