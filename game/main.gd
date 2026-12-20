@@ -882,6 +882,7 @@ func _speech_started(id:String,who:String,words:String) -> void:
 
 func _heard(id:String) -> void:
 	director.window.heard(id)
+	shift.finish_take(id)
 	if id in ["self_0","c5_lights_danger_2","c5_lights_danger_3","c5_lights_isolate_0"]:
 		shift.act("heard:"+id)
 	if shift.listens_for(id):
