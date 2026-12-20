@@ -389,6 +389,11 @@ def campaign():
     logbook()
     coat_ticket()
     root = "campaign/vo/"
+    ora = read(root + "c2_check_ora_2_0")
+    assert len(ora) == 127932, "Ora's open line changed duration"
+    phone = band(ora, 380., 3650.)
+    for gap, word in (((1.695, 1.868), (1.925, 2.33)), ((3.55, 3.79), (3.84, 4.12))):
+        assert 5 * interval(phone, *gap).std() < interval(phone, *word).std(), "Ora lost her pause"
     crossing(root + "c2_spur_danger_0", .15)
     carrier = read(root + "c3_tower_danger_0")
     high = np.argmax(spectrum(carrier, .14, .45))
@@ -413,7 +418,7 @@ def campaign():
     for start, end in ((.07, .47), (.95, 1.22), (2.01, 3.01)):
         correlation = np.corrcoef(interval(relayed, start, end), interval(call, start, end))[0, 1]
         assert correlation > .97, f"Ballast on the call differs from the room: {correlation:.2f}"
-    print("CAMPAIGN SIGNAL QA  Crossing, octave, carrier, six contacts, repeated sob, siren and ballast")
+    print("CAMPAIGN SIGNAL QA  Ora's pauses, crossing, octave, carrier, six contacts, repeated sob, siren and ballast")
 
 
 if __name__ == "__main__":

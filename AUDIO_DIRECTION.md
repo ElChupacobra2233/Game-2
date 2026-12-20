@@ -127,6 +127,7 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 | `medic_blocked_2` | `oxygen_prechannel.wav` | Give the Pine Rest room number time. Tell dispatch what the man needs. Only then think to ask about coming over on foot. |
 | `medic_blocked_4` | `place_prechannel.wav` | Speak Ora’s name clearly. The two readings meet in Lenora’s pause after “gone.” Hear her breath run out as she looks up at the motel. |
 | `medic_saved_1` | `certify` | Stop briefly after “confirm.” Look at the man in front of you. Offer to put him on. Leave room for an answer. |
+| `c2_check_ora_2_0` | `openline` | Let the room fall quiet after “down.” Keep the soft onset of “the room” and Ora’s earlier phrasing on “Let’s leave it a minute.” |
 | `c2_grange_danger_1` to `_3` | `smoke`, `kitchen`, `cecil` | Maris checks the west side, raises her voice as she looks back toward the kitchen, then turns away to call Cecil. Give his name a long first vowel. |
 | `c2_spur_danger_1` and `_3` | `spur`, `hugo` | Ira identifies the truck to dispatch. After the wheels pass he turns to call Hugo. Give “Hugo” space before shouting the rest of the warning toward the loading yard. |
 | `c2_wren_danger_1` to `_3` | `machine`, `six`, `moved` | Bring Maris close to the mouthpiece. Let her recover enough to say “six” and “ice rocks” clearly. Leave a breath after “me” before the last admission. |

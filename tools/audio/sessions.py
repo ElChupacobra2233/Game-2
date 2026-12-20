@@ -133,6 +133,7 @@ DIRECTION = {
     "relay_fire_detour": "Work out how long the mill route will take. Count every minute.",
     "relay_detour_late": "The crew will be too late. Get the breaker cut now.",
     "c2_grange_danger": "Look back at the kitchen. Leave the line for a moment to call Cecil.",
+    "c2_check_ora_2": "You want the dispatcher to stay on the phone a little longer. Ask as if it is a small favor.",
     "c2_spur_danger": "Call the truck in to dispatch. When you see Hugo, shout across the loading yard.",
     "c2_wren_danger": "Try to explain how your daughter talks. Let your breath out when you remember where you left her.",
     "c3_dub_line1": "Give your name clearly. You need to know whether the bus could get out.",

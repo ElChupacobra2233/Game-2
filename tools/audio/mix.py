@@ -51,6 +51,7 @@ PICKUP_TRIM = {
     "bus_lost_0": -.28,
     "bus_saved_1": -.28,
     "medic_saved_1": -.28,
+    "c2_check_ora_2_0": -.28,
 }
 MASTERS = {
     **EARLY_CALLS,
@@ -77,6 +78,7 @@ MASTERS = {
     "medic_blocked_2": ("oxygen", "Pine Rest, room six. The man's out of oxygen. There's no shoulder. Can you send somebody over on foot?"),
     "medic_blocked_4": ("place", "Oh, Ora. She says he's gone. I could see the place from here."),
     "medic_saved_1": ("certify", "County’s asking me to confirm his time of death. You want me to put him on?"),
+    "c2_check_ora_2_0": ("openline", "If I set this phone down, the room gets very quiet. Let’s leave it a minute."),
     "c2_grange_danger_1": ("smoke", "It’s the Grange. There’s smoke coming out of the breaker room on the west side."),
     "c2_grange_danger_2": ("kitchen", "They’ve taken the old folks into the kitchen. The kitchen’s filling up too!"),
     "c2_grange_danger_3": ("cecil", "Cecil? His chair’s here. He couldn’t have got far without it."),
