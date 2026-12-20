@@ -940,6 +940,10 @@ func _objective() -> String:
             return hold + "Lyle has signed the register."
         if _test("order:witness","register"):
             return hold + "Dial the first time in the register."
+        if not _seen("lead:register") and not _seen("order:register:file"):
+            if state.contact=="red":
+                return hold + "EXHIBIT C • stamped " + _clock(_deadline("register"),true) + "."
+            return hold + "Replay EXHIBIT C at the CRT or dial 5036."
         if _flag("carbon_tape"):
             return hold + "Lyle can witness the earlier tape."
         if _seen("order:register:file"):
