@@ -1,6 +1,7 @@
 extends "play.gd"
 ## Unskipped first shift, beginning with an empty profile and the production
 ## controls. This measures scripted interactions, not a human solving time.
+var rabbit := "--rabbit" in OS.get_cmdline_user_args()
 var details := "--details" in OS.get_cmdline_user_args()
 var desk_route := "--seated" in OS.get_cmdline_user_args()
 var first_frame: int
@@ -15,7 +16,7 @@ func elapsed() -> float:
 func snapshot(id: String) -> void:
 	var task: String = game.hud.objective.text if game.hud.objective.visible else ""
 	print("%6.2f   %s   %-25s  %s"%[elapsed(),game.clock_text(),id,task])
-	await capture(id)
+	if not rabbit or id.begins_with("rabbit-"): await capture(id)
 
 func mark_line(id: String, who: String, words: String) -> void:
 	spoken.append(id)
@@ -155,7 +156,7 @@ func handover() -> bool:
 	await frames(244)
 	if not guide("cassette"): return false
 	if not await hands_on("tape"): return false
-	if not check("Restart" in game.hud.prompt.text,"Playing handover has a restart prompt"): return false
+	if not check("Rewind" in game.hud.prompt.text and "Stop" in game.hud.prompt.text,"Playing handover shows both Rewind and Stop"): return false
 	await snapshot("kit-playing")
 	if not await speech(): return false
 	if not guide("155.7"): return false
@@ -246,6 +247,33 @@ func compare_keys() -> bool:
 	if not await select_action("act|back_log"): return false
 	return check(game.modal=="crt","Return from the line test to the call log")
 
+func ask_about_children() -> bool:
+	# Leave the radio dispatch intact and let the old forecast stamp pass
+	# in the room. Standby would skip this optional gap before Tess rings.
+	if not check(not "CALL BACK 2174" in game.shift.screen,"No callback before the bus arrives"): return false
+	for _wait in 210:
+		if game.shift.time>=1522: break
+		await frames(60)
+	if not check("CALL BACK 2174" in game.shift.screen and game.shift.state.bus_result=="saved","Bus report opens Cal’s callback"): return false
+	if not await terminal(): return false
+	await snapshot("rabbit-log")
+	await dismiss()
+	if not await phone("2174"): return false
+	var command:="act|cal_aftermath"
+	var prompt:=control(command)
+	if not check(is_instance_valid(prompt) and "children" in prompt.text and not "Replay" in prompt.text,"Ask about the children once"): return false
+	if not await select_action(command): return false
+	if not await speech(): return false
+	if not check(spoken.count("cal_aftermath_0")==1 and spoken.count("cal_aftermath_1")==1,"Hear Cal remember the passenger"): return false
+	prompt=control(command)
+	if not check(is_instance_valid(prompt) and "Replay" in prompt.text,"Repeat is explicit"): return false
+	await snapshot("rabbit-replay")
+	if not await select_action(command): return false
+	if not await speech(): return false
+	if not check(spoken.count("cal_aftermath_0")==2 and spoken.count("cal_aftermath_1")==2,"One requested replay"): return false
+	await dismiss()
+	return check(not "CALL BACK 2174" in game.shift.screen and game.shift.state.medic_route=="catwalk","Retire note without changing the oxygen run")
+
 func rescue_units() -> bool:
 	if not await report("medic"): return false
 	if not guide("00:12"): return false
@@ -254,6 +282,7 @@ func rescue_units() -> bool:
 	if not await speech(): return false
 	await dismiss()
 	check(game.shift.state.medic_route=="catwalk","Fire 2 approaches on foot")
+	if rabbit and not await ask_about_children(): return false
 	if not await walk(2.18,2.04): return false
 	if not await hands_on("archive"): return false
 	if not check(game.modal=="archive","Review the old register"): return false
