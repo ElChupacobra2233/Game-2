@@ -1,6 +1,7 @@
 extends SceneTree
 ## The actual writing hand, including both live receivers and paper overhangs.
 const Field := preload("res://art/field_view.gd")
+const PENCIL := Vector3(.727,.647,.227)
 const CIDER := Vector3(-.322,.766,.318)
 var camera: Camera3D
 var desk
@@ -45,7 +46,8 @@ func stroke() -> void:
 				var axis: Vector3 = fabric.get_shader_parameter("direction")
 				var edge: Vector3 = pen._sleeve.to_global(Vector3.BACK*.062+axis*(reach-.062))
 				elbow_clear = elbow_clear and not camera.is_position_in_frustum(edge)
-				var shaft := tip.global_basis*Vector3(.668,.716,.201)
+				# Strip the actor's uniform body scale from the angle measurement.
+				var shaft := (tip.global_basis*PENCIL).normalized()
 				angle_ok = angle_ok and shaft.y>.55 and shaft.y<.88
 				face_ok = face_ok and tip.global_basis.determinant()>.98
 	verify(exact,"Every point stays within 0.01 mm of the folded chart")
@@ -129,11 +131,11 @@ func run() -> void:
 	verify(pen._pressure==1.,"Pads close around the pencil")
 	desk.write(CIDER,true,true,.267)
 	update()
-	verify(absf(pen.global_basis.x.y-sin(.267))<.0001,"Angle follows the highest contacted fold")
+	verify(absf(pen.global_basis.x.normalized().y-sin(.267))<.0001,"Angle follows the highest contacted fold")
 	verify(pen.global_position.is_equal_approx(CIDER),"Lifting the knuckles preserves contact at the point")
 	desk.write(CIDER,true,true)
 	update()
-	verify(pen.global_basis.x.y<.03,"A flat section releases the hand")
+	verify(pen.global_basis.x.normalized().y<.03,"A flat section releases the hand")
 	stroke()
 	camera.global_position = Field.EYE
 	camera.global_rotation = Field.ANGLES
