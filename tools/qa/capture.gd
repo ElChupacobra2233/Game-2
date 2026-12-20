@@ -1,0 +1,110 @@
+extends SceneTree
+var game
+var dest := ProjectSettings.globalize_path("res://../build/frames")
+var chosen := OS.get_cmdline_user_args()
+
+func _init() -> void:
+	call_deferred("run")
+
+func snap(id:String) -> void:
+	if not chosen.is_empty() and not id in chosen: return
+	for _i in 3: await process_frame
+	await RenderingServer.frame_post_draw
+	var path := dest.path_join(id+".png")
+	var result := root.get_texture().get_image().save_png(path)
+	print("CAPTURE ",id," ",result, " draws ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," primitives ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+
+func run() -> void:
+	DirAccess.make_dir_recursive_absolute(dest)
+	game = preload("res://main.tscn").instantiate()
+	game.record.directory = "user://qa-captures"
+	DirAccess.make_dir_recursive_absolute(game.record.directory)
+	game.record.erase("auto")
+	game.record.erase("settings")
+	root.add_child(game)
+	await snap("title")
+	game._command("settings")
+	await snap("settings")
+	game._command("back")
+	game.begin()
+	game.curtain = 0
+	game.hud.intro_timer = 4.0
+	await snap("arrival")
+	game.hud.help_timer = 0
+	game.hud.intro_timer = 0
+	game.hud.task_timer = 0
+	await snap("desk")
+	game.use("tape")
+	await snap("handover")
+	game.dialogue.clear()
+	game.use("radio")
+	await snap("radio")
+	game._panel_command("tune|155.7")
+	game._panel_command("act|checkin")
+	game._close()
+	game.dialogue.clear()
+	for id in ["map","directory","notes","archive","photo"]:
+		game.use(id)
+		await snap(id)
+		game._close()
+	game.use("beige")
+	game._digit("6")
+	game._digit("2")
+	await snap("dial")
+	game._digit("1")
+	game._digit("1")
+	game._digit("CALL")
+	await snap("call")
+	game._close()
+	game.use("crt")
+	game._panel_command("act|file")
+	await snap("crt")
+	game._panel_command("act|advance")
+	game.curtain = 0
+	await snap("ring")
+	game.use("red")
+	game.dialogue.skip()
+	await snap("red")
+	game._close()
+	game.use("beige")
+	for d in ["2","1","7","4","CALL"]: game._digit(d)
+	await snap("cal")
+	game._panel_command("act|bus_warn")
+	game._close()
+	game.use("crt")
+	await snap("revised")
+	game._close()
+	game.use("window")
+	game.curtain = 0
+	await snap("window")
+	game._close()
+	game.hud.task_timer = 0
+	game.player.pitch = -0.1
+	game.player.head.rotation.x = -0.1
+	game.player.rotation.y = PI
+	await snap("hall")
+	game.player.rotation.y = -PI/2
+	await snap("east")
+	game.player.rotation.y = PI/2
+	await snap("west")
+	game._pause()
+	await snap("pause")
+	game._resume()
+	game.shift.tick(2460-game.shift.time)
+	game.dialogue.clear()
+	game.use("red")
+	game._close()
+	game.shift.tick(10)
+	game.use("peephole")
+	game.curtain = 0
+	await snap("peephole")
+	game._close()
+	game.use("door")
+	await snap("door")
+	game.shift.act("hold")
+	game._process(3)
+	await snap("ending")
+	print("Captured.")
+	if game.sound.has_method("shutdown"): game.sound.shutdown()
+	await create_timer(0.15).timeout
+	quit()

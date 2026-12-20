@@ -1,0 +1,153 @@
+extends "res://ui/skin.gd"
+## A single sheet of paper can be examined, dragged or pinned. The physical wall reads the same coordinates.
+signal changed_notes(text:String)
+signal pin_at(uv:Vector2)
+var sheet:TextureRect
+var zoom_factor := 1.0
+var pins := []
+var dragging := false
+var drag_start := Vector2.ZERO
+var origin := Vector2.ZERO
+var editor:TextEdit
+var pad_mode := false
+var cursor := Vector2(640,345)
+const BOUNDS := Rect2(135,24,1010,625)
+
+func close() -> void:
+	active = ""
+	dragging = false
+	pad_mode = false
+	clear()
+	queue_redraw()
+
+func document(id:String,marks:Array) -> void:
+	close()
+	active = id
+	pins = marks
+	shade(0.80)
+	var texture = load("res://art/"+id+".png")
+	zoom_factor = 1
+	sheet = picture(self,texture,Rect2(171,32,938,625))
+	sheet.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
+	sheet.gui_input.connect(paper_input)
+	fill(self,Rect2(-2000,662,5500,1200),Color("111817"))
+	button(self,"zoom_out","−",Rect2(46,672,42,36),"dark",22,true)
+	button(self,"zoom_in","+",Rect2(94,672,42,36),"dark",21,true)
+	var hint := "Wheel to zoom    /    Drag to pan"
+	if id=="map":
+		hint += "    /    Click to place or lift a pin"
+	label(self,hint,Rect2(150,664,950,50),16,CREAM,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+	button(self,"close","Put down",Rect2(1112,672,125,36),"dark",17,true)
+	draw_marks()
+	cursor = BOUNDS.get_center()
+
+func draw_marks() -> void:
+	if active != "map":
+		return
+	for child in sheet.get_children():
+		sheet.remove_child(child)
+		child.queue_free()
+	for marker in pins:
+		var pos := Vector2(marker[0],marker[1])*sheet.size
+		var pin := card(sheet,Rect2(pos-Vector2(8,8),Vector2(16,16)),Color("a52a17"),9,4)
+		fill(pin,Rect2(4,3,5,4),Color("ffab80"))
+
+func map_pin(point:Vector2) -> void:
+	if active!="map" or not sheet.get_rect().has_point(point):
+		return
+	pin_at.emit((point-sheet.position)/sheet.size)
+	draw_marks()
+
+func paper_input(event:InputEvent) -> void:
+	if event is InputEventMouseButton:
+		pad_mode = false
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			dragging = event.pressed
+			if dragging:
+				drag_start = get_local_mouse_position()
+				origin = sheet.position
+			elif drag_start.distance_to(get_local_mouse_position()) < 5:
+				map_pin(get_local_mouse_position())
+		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			change_zoom(1.25 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 0.8,get_local_mouse_position())
+	elif event is InputEventMouseMotion and dragging:
+		sheet.position = origin + get_local_mouse_position()-drag_start
+		confine()
+
+func change_zoom(factor:float, anchor:Vector2=Vector2(640,345)) -> void:
+	if not is_instance_valid(sheet):
+		return
+	var old := zoom_factor
+	zoom_factor = clampf(zoom_factor*factor,1,4.2)
+	sheet.position = anchor+(sheet.position-anchor)*zoom_factor/old
+	sheet.size = Vector2(938,625)*zoom_factor
+	confine()
+	draw_marks()
+
+func confine() -> void:
+	sheet.position = sheet.position.clamp(Vector2(1109,657)-sheet.size,Vector2(171,32))
+
+func _process(dt:float) -> void:
+	if active not in ["archive","photo","photo_late","directory","map"]:
+		return
+	var pan := Vector2(Input.get_joy_axis(0,JOY_AXIS_RIGHT_X),Input.get_joy_axis(0,JOY_AXIS_RIGHT_Y))
+	var stick := Vector2(Input.get_joy_axis(0,JOY_AXIS_LEFT_X),Input.get_joy_axis(0,JOY_AXIS_LEFT_Y))
+	if pan.length()>0.2:
+		sheet.position -= pan*dt*700
+		confine()
+	if stick.length()>0.2:
+		pad_mode = true
+		cursor = (cursor+stick*dt*500).clamp(Vector2(10,10),Vector2(1270,650))
+	queue_redraw()
+
+func _draw() -> void:
+	if pad_mode and active=="map":
+		draw_circle(cursor,11,Color.BLACK,false,3,true)
+		draw_circle(cursor,11,CREAM,false,1.5,true)
+		draw_circle(cursor,3,RED)
+
+func journal(notes:String,history:Array,objective:String,time:String,typing:bool) -> void:
+	close()
+	active = "notes"
+	shade()
+	var book := card(self,Rect2(115,64,1050,587),PAPER,6)
+	fill(book,Rect2(14,16,4,552),Color("a64034"))
+	fill(book,Rect2(525,0,2,587),Color("b2a98f"))
+	label(book,"DISPATCH   /   "+time,Rect2(43,22,452,45),19,INK,MONO)
+	label(book,"SHIFT LOG",Rect2(562,23,437,42),20,INK,MONO)
+	label(book,objective,Rect2(43,78,450,96),22,Color("7e2823"),BOLD,HORIZONTAL_ALIGNMENT_LEFT,true)
+	label(book,"PERSONAL NOTES",Rect2(43,207,390,24),15,INK,MONO)
+	editor = TextEdit.new()
+	editor.text = notes
+	editor.placeholder_text = "Write here…"
+	editor.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	editor.add_theme_stylebox_override("normal",flat(Color("eee6cd"),1))
+	editor.add_theme_stylebox_override("focus",flat(Color("f9f1d9"),1))
+	editor.add_theme_font_override("font",MONO)
+	editor.add_theme_font_size_override("font_size",18)
+	editor.add_theme_color_override("font_color",Color("13395b"))
+	editor.add_theme_color_override("font_placeholder_color",Color("686a6b"))
+	editor.add_theme_color_override("caret_color",INK)
+	editor.add_theme_color_override("selection_color",Color("9fbaaf"))
+	place(editor,book,Rect2(43,248,445,284))
+	editor.text_changed.connect(func():
+		if editor.text.length() > 8000:
+			editor.text = editor.text.left(8000)
+		changed_notes.emit(editor.text)
+	)
+	var list := scroll_stack(book,Rect2(561,80,455,397),14)
+	var rows := history.duplicate()
+	rows.reverse()
+	if rows.is_empty():
+		rows.append("23:47   Shift opened.")
+	for row in rows:
+		label(list,str(row),Rect2(0,0,430,36),18,INK,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	button(book,"close","Close log",Rect2(842,504,167,42),"paper",19,true)
+	if typing:
+		editor.grab_focus()
+		editor.set_caret_line(editor.get_line_count()-1)
+		editor.set_caret_column(editor.get_line(editor.get_caret_line()).length())
+	else:
+		focus_first()
+	footer("Esc  /  Close     •     Notes are kept with your shift")
