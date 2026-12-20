@@ -376,6 +376,9 @@ def ridge_cut():
 def demo():
     # Ora holds the thought after "keep" as the view moves into the hall.
     speech_pause("coda/coda_ora_0", 160431, (4.98, 5.09), (5.17, 5.51), (5.62, 5.89))
+    # The driver has just answered. Lenora has heard something on the line.
+    speech_pause("vo/bus_present_0", 76246, (.17, .53), (.596, .695), (.78, 1.12))
+    speech_pause("vo/medic_blocked_4", 101274, (1.37, 1.79), (1.98, 2.64), (2.75, 3.41))
     rear_latch()
     ridge_cut()
     small_speaker()
@@ -466,6 +469,13 @@ def campaign():
     contacts = envelope(read(root + "c3_party_danger_0"), 540, 3270)[:95]
     pulses = signal.find_peaks(contacts, distance=9, prominence=contacts.max()*.18)[0]
     assert len(pulses) == 6, f"Expected six contacts, found {len(pulses)}"
+    # Ira turns away to reach Sol, then returns for his question.
+    speech_pause(root + "c4_gravel_word_0", 111716, (.20, 1.12), (1.29, 1.88), (2.01, 2.55))
+    question = band(read(root + "c4_gravel_word_1"), 380., 3650.)
+    assert interval(question, .22, .83).std() > .055 and interval(question, 1.62, 1.97).std() > .055
+    speech_pause(root + "c6_readback_0", 116659, (.4, 1.45), (1.81, 2.04), (2.2, 2.69))
+    wire = band(read(root + "c6_end_unattended_0"), 380., 3650.)
+    assert interval(wire, 1.54, 2.89).std() < .012, "Ruth did not wait on the wire"
     pencil_test()
     sob = read(root + "c4_ident_danger_0")
     correlation = np.corrcoef(interval(sob, .2, 1.7), interval(sob, 2.2, 3.7))[0, 1]

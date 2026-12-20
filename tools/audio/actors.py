@@ -135,6 +135,8 @@ def performance(scene, line):
     elif scene == "c3_dub_desk3":
         # Answer Glen first, then turn to Ruth.
         text = text.replace("forty-six. ", "forty-six.\n")
+    elif scene == "c4_check_lenora_0":
+        text = text.replace("van. He", "van.\nHe")
     elif scene == "c4_ident_test":
         text = text.replace("twice. Both", "twice.\nBoth")
     elif scene == "c6_readback":

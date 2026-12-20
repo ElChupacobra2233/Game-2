@@ -161,6 +161,12 @@ def alarmed(x, speaker, text):
     pitch = register + stress*124
     stretch = .64 + .78*stress
     rough = .203 if register < 160 else .174
+    if speaker == "June":
+        # The operator must recognize June on the radio and the phone.
+        # Let her own register show through as she demands the order.
+        pitch = 14 + stress*43
+        stretch = .81 + .34*stress
+        rough = .087
     if speaker == "Ira" and text.startswith("Hugo,") and 2.91 < t[-1] < 3.31:
         # First get his attention, then turn away from the handset to shout.
         knots = [0, .19, .32, .44, .59, .71, .84, .97, 1.09, 1.27, 1.50, 1.93,

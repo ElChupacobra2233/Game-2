@@ -337,10 +337,14 @@ def perform(scene, line, raw, recorded=False):
     x = d.norm(d.band(x, 81, 8230))
     if not recorded and scene.startswith(CHAPTERS):
         x = campaign.direct(x, line)
-    # Maris has to stay below the kitchen door. Keep the consonants nearly
-    # dry. At readback the dispatcher finally speaks in her own register.
-    if not recorded and scene in ("c4_ident_wait", "c6_readback"):
-        mix = .28 if scene == "c4_ident_wait" else .14
+    # Maris is close to her daughter. Ruth is listening for dispatch.
+    # Keep both women clear in the quiet. On the readback the dispatcher
+    # finally speaks in her own register.
+    whisper_level = {"c4_ident_wait": .28, "c4_check_maris_2": .28, "c6_readback": .14}
+    if scene == "c6_end_unattended" and line.get("delivery") == "whisper":
+        whisper_level[scene] = .26
+    if not recorded and scene in whisper_level:
+        mix = whisper_level[scene]
         x = (1.-mix)*x + mix*whisper(x)
     elif not recorded and (speaker == "You" or line.get("delivery") == "whisper"):
         x = x*.51 + .68*whisper(x)

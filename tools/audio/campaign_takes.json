@@ -1330,6 +1330,11 @@
     "source": "157dd97cc054926b4c2a53b352e1bc51a243595f99c86de811a0a59162c650e4",
     "speaker": "Lenora"
   },
+  "c4_check_lenora_0_1": {
+    "frames": 114989,
+    "source": "db22a97de238fe27742fd8594a5529aec5c8b427ccc4fb0fe4275b9ea5f93d4a",
+    "speaker": "Lenora"
+  },
   "c4_check_lenora_1_0": {
     "frames": 148613,
     "source": "df3f8fd6d04cdd4c8113eaf075e44786d515ade26be87e774a8d5d4391c494f2",
@@ -1371,7 +1376,7 @@
     "speaker": "Maris"
   },
   "c4_check_maris_2_0": {
-    "frames": 145336,
+    "frames": 145359,
     "source": "0e03b913dd2fbd44d0bf4f339948368d267ff4687d1f4b6872be9190a3e9997b",
     "speaker": "Maris"
   },
@@ -1528,7 +1533,7 @@
   "c4_ident_kitchen_0": {
     "dependency": "44eb0e0bdd23c9ddf84f5459f462d3a53f7fc6fcf6493108aa4f9c6fa0d05ecc",
     "frames": 91200,
-    "source": "61ede899b472f38aaca09241538e3050e0c1fb4531dd81adf3b51e0b9202cdf5",
+    "source": "7c167036187bc61619a9594562de4b978b445f500512ee78af6c8223efeed4bb",
     "speaker": ""
   },
   "c4_ident_loss_0": {
@@ -1564,7 +1569,7 @@
   "c4_ident_stockyard_0": {
     "dependency": "44eb0e0bdd23c9ddf84f5459f462d3a53f7fc6fcf6493108aa4f9c6fa0d05ecc",
     "frames": 91200,
-    "source": "be4509aa7176a3c063c6e10b73aed4696a592cfd28ee33e400f3be0710bd4f91",
+    "source": "3488436c1dda758f3ba8bb708e8123338310c3415d52d2830b7fdfa19041df33",
     "speaker": ""
   },
   "c4_ident_test_0": {
@@ -1713,7 +1718,7 @@
     "speaker": ""
   },
   "c4_return_danger_1": {
-    "frames": 113583,
+    "frames": 114213,
     "source": "99eb57ea1d0d7faff5504e355886f5d629d9db678dc1d7b9b4ecd7318daf3582",
     "speaker": "June"
   },
@@ -2381,6 +2386,11 @@
     "frames": 106667,
     "source": "35303e2d04d6a9437931d0cb107212ce8b57d030f8da556ce235671dc9ebd221",
     "speaker": "Bea"
+  },
+  "c6_roll_pikes_0": {
+    "frames": 91135,
+    "source": "a7a6f3ea3513da48b6ca75489c241e11a63361fb34212143bf11c5bf249e9279",
+    "speaker": "Lenora"
   },
   "c6_roll_report_0": {
     "frames": 83579,

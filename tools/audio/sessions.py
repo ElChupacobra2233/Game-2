@@ -156,6 +156,8 @@ DIRECTION = {
     "c4_return_slicker": "Use exactly June’s voice. Check that dispatch can hear you. Keep the raincoat incidental.",
     "c4_return_yellow": "Recognize your own voice before you try to explain it to anyone else.",
     "c6_end_long_book": "Let yourself ask for help. You have written his name down so many times. Wait for the dispatcher to read it back.",
+    "c4_check_lenora_0": "They will share breakfast after nine years. Let that be enough. Pass the offer of Dad’s van on to dispatch.",
+    "c6_roll_pikes": "Give Dean’s count of four. Take the man at the foot of the hill yourself. The family is working again.",
     "c6_end_unattended": "Give them the benefit of the doubt. Wait for the scratch of a pencil. Ask again more quietly.",
     "c6_readback": "Say toh-MAHS REE-ohs. Read off the top sheet, then lift it to check the carbon.",
     "c4_badge_confirm": "The evidence is in. Turn from dispatch to Quinn. Slow down as you promise to go find him.",

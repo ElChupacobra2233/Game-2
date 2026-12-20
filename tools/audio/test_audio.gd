@@ -15,6 +15,44 @@ func check(condition: bool, what: String) -> void:
 		push_error(what)
 		failed += 1
 
+# Check what the player sees against the recorded pencil strikes. A frame
+# either side of each event should distinguish the sound from its caption.
+const RETURNS := {"c4_ident_kitchen_0": ["Kitchen", .25], "c4_ident_stockyard_0": ["Stockyard", 1.15]}
+
+func check_return(dialogue, id: String, caption_text: String) -> void:
+	var room: String = RETURNS[id][0]
+	var delay: float = RETURNS[id][1]
+	var label := "[" + room + " • "
+	var previous := label + "Tape running.]"
+	check(captions[-1] == ["", previous, 24], "Return announced early " + id)
+	var elapsed := 0.
+	for event in [[.18, label + "Tap.]"], [.49, label + "Tap. Tap.]"], [.49 + delay, caption_text]]:
+		var at: float = event[0]
+		dialogue.tick(at - elapsed - .01)
+		check(captions[-1] == ["", previous, 24], "Caption ahead of pencil " + id)
+		dialogue.tick(.02)
+		previous = event[1]
+		check(captions[-1] == ["", previous, 24], "Late pencil or breath " + id)
+		elapsed = at + .01
+	var suffix := "%.2f s. Breath, sob, hummed note.]" % delay
+	check(caption_text == label + "Two taps. " + suffix, "Transcript does not match door " + id)
+	check(dialogue.remaining >= suffix.length()/18., "Reply too brief to read " + id)
+
+func check_answer(dialogue, script, first: String, following: String, index: int, wait: float) -> void:
+	var cue = script[first][0]
+	var reply = script[following][index]
+	dialogue.clear()
+	dialogue.enqueue(first + "_0", cue.speaker, cue.text)
+	dialogue.enqueue(following + "_" + str(index), reply.speaker, reply.text)
+	dialogue.tick(.01)
+	dialogue.tick(dialogue.remaining + .01)
+	check(dialogue.current.is_empty() and dialogue.busy(), "Lost reply after " + first)
+	dialogue.tick(wait - .01)
+	check(dialogue.current.is_empty() and captions[-1][1].is_empty(), "No wait for " + following)
+	dialogue.tick(.02)
+	check(captions[-1] == [reply.speaker, reply.text, 24], "Late answer in " + following)
+	dialogue.clear()
+
 func _initialize() -> void:
 	run.call_deferred()
 
@@ -184,7 +222,8 @@ func run() -> void:
 			var tape: bool = scene in ["handover", "archive"] or line.get("channel", "") == "tape"
 			check(mixer.is_tape(id) == tape, "Incorrect tape routing " + id)
 			dialogue.enqueue(id, line.speaker, line.text)
-			dialogue.tick(1.0)
+			# These are isolated takes. Test the longer live gaps below.
+			dialogue.tick(2.0)
 			var duration: float = dialogue.remaining
 			var recording := mixer._speech.stream as AudioStreamOggVorbis
 			if recording == null:
@@ -199,13 +238,19 @@ func run() -> void:
 			var expected := [line.speaker, line.text, 24]
 			if id == "behind_0":
 				expected = ["Through the door", "Give me the book.", 24]
+			if id in RETURNS:
+				check_return(dialogue, id, line.text)
 			check(captions[-1] == expected, "Mismatched caption " + id)
-			dialogue.tick(duration - .01)
+			dialogue.tick(dialogue.remaining - .01)
 			check(dialogue.busy() and mixer._speech.playing, "Premature stop " + id)
 			dialogue.tick(.02)
 			check(not dialogue.busy() and not mixer._speech.playing and captions[-1][1] == "", "Stale take " + id)
 			total += duration
 			count += 1
+	if script.has("c6_end_long_book"):
+		check_answer(dialogue, script, "c6_end_long_book", "c6_readback", 0, .65)
+		check_answer(dialogue, script, "c6_end_long_book", "c6_end_unattended", 0, 1.85)
+		check_answer(dialogue, script, "c6_end_unattended", "c6_end_unattended", 1, 1.10)
 	# Clear the short inter-phrase carrier before trying every idle effect.
 	mixer.reset_timeline()
 	for effect in ["switch", "click", "step", "wet_step", "pickup", "hangup", "paper", "drawer", "locked",
@@ -296,7 +341,9 @@ func run() -> void:
 			if not ResourceLoader.exists(Mixer.take_path(id)):
 				continue
 			dialogue.enqueue(id, "", cue.text)
-			dialogue.tick(1.)
+			dialogue.tick(2.)
+			if id in RETURNS:
+				check_return(dialogue, id, cue.text)
 			check(captions[-1][1] == cue.text, "Audio clue lost with subtitles off " + id)
 			dialogue.clear()
 			clues += 1
