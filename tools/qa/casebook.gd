@@ -68,11 +68,30 @@ func run()->void:
 	m.files.open(m,profile,false)
 	check(m.files.count==1 and m.files.badges.size()==15,"Only a demo accomplishment")
 	await inspect("clean")
+	m.files.open(m,profile,true)
+	var subjects := {}
+	for page in m.files.pages:
+		var visible := PackedStringArray()
+		for line in m.files.lines: visible.append(line.text)
+		var expected := PackedStringArray()
+		var start:int=page*m.files.ROWS
+		for id in m.files.badges.slice(start,start+m.files.ROWS):
+			var subject:String=m.files.SUBJECTS.get(id,"")
+			check(subject!="" and not subjects.has(subject),id+" / distinct file entry")
+			subjects[subject]=true
+			if profile.earned.has(id):
+				expected.append_array(PackedStringArray(profile.BADGES[id]))
+			else:
+				check(subject!=profile.BADGES[id][0],id+" / no unearned title")
+				expected.append(subject)
+		check(visible==expected,"Only the checked rows disclose their findings on page "+str(page+1))
+		await tap(JOY_BUTTON_RIGHT_SHOULDER)
+	check(subjects.size()==profile.BADGES.size(),"All sections present")
 	for key in profile.BADGES: profile.unlock(key)
 	check(profile.file_count(true)==27 and profile.file_count(false)==15,"Complete lists")
 	for i in 8:
 		profile.reports[str(i)]="REPORT %d\n\nOra calls from the Pine Rest."%i
-	profile.reports["5"]="FOLDING CHAIRS\n\nThe clinic has every bed. Cal makes his daughter a nest on two chairs at the Grange.\nOra calls from the Pine Rest.\nA girl has been knocking at room six, asking for her father."
+	profile.reports["5"]="FOLDING CHAIRS\n\nThe clinic takes every dry bed at the Pine Rest.\nAt the Grange, Cal makes his daughter a bed on two chairs.\nHe ties the legs together with his belt."
 	for i in 7:
 		profile.reports["night/"+str(i)]="AFTER MIDNIGHT %d\n\nThe battery carries us through."%i
 	profile.reports["night/0"]="THE LONG BOOK\n\nThe inquest acquires a new page. Six men from Fir Bend, each in his own hand.\nOne has written his name twice.\nWren asks if she can borrow your pencil."
@@ -86,6 +105,12 @@ func run()->void:
 		for i in pages:
 			await inspect(("all" if full else "demo") if i==0 else ("last" if i==pages-1 and full else ""))
 			check(m.files.page==i,"Continuous paging")
+			var row:=0
+			var start:int=i*m.files.ROWS
+			for id in m.files.badges.slice(start,start+m.files.ROWS):
+				for text in profile.BADGES[id]:
+					check(m.files.lines[row].text==text,id+" / earned text in its original row")
+					row+=1
 			await tap(JOY_BUTTON_RIGHT_SHOULDER)
 		check(m.files.page==0,"Wrap forward")
 		await tap(KEY_Q,true)

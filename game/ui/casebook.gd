@@ -6,6 +6,24 @@ const STAMP := Color("80362a")
 const IRON := Color("44504b")
 const BLUE := Color("173d51")
 const ROWS := 5
+# The printed file starts with administrative subjects. A signed entry
+# replaces its subject with the actual discovery and its description.
+const SUBJECTS := {
+	"ON_DUTY":"Shift handover", "OVERDUB":"Recorded calls",
+	"PINPOINT":"Patrol assignment", "CATWALK":"Medical dispatch",
+	"NO_VACANCY":"Temporary beds", "IDLE_PAIR":"Line quality",
+	"PARTY_LINE":"Local connections", "SEEN":"Weather log",
+	"ARCHIVIST":"County records", "MONITOR":"Video record",
+	"RELIEF":"Night duty", "ALL_CLEAR":"Responder reports",
+	"READBACK":"Dispatch log", "DUPLICATE":"Personal effects",
+	"CONTACT":"Service test", "PAYROLL":"Attendance",
+	"OVERCOAT":"Lost property", "C2":"Tape archive",
+	"EXHIBITS":"Field binder", "CROSSBAR":"Line service",
+	"FIELDWORK":"County network", "NAMES":"Inquest",
+	"IDENT":"Missing persons", "TRANSMIT":"Public warning",
+	"DAYBREAK":"Full watch", "NO_LOSS":"Final count",
+	"TWO_VOICES":"County reports"
+}
 var profile
 var full:=false
 var badges:Array=[]
@@ -56,7 +74,8 @@ func _show(m,focus_id:String="")->void:
 		if owned:
 			m.label(book,"✓",Rect2(92,y-8,30,30),26,STAMP,m.MONO)
 		var data:Array=profile.BADGES[id]
-		lines.append(m.label(book,data[0],Rect2(128,y-2,395,30),21,BLUE if owned else IRON,m.BOLD))
+		var title:String=data[0] if owned else SUBJECTS.get(id,"Unfiled")
+		lines.append(m.label(book,title,Rect2(128,y-2,395,30),21,BLUE if owned else IRON,m.BOLD))
 		if owned:
 			var description=m.label(book,data[1],Rect2(128,y+26,392,44),17,m.INK,m.BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 			description.vertical_alignment=VERTICAL_ALIGNMENT_TOP
