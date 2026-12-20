@@ -55,6 +55,8 @@ var last_second := -1
 var curtain := 0.0
 var gamepad := false
 
+var standing_by := false
+var report_tail := 0.0
 var quitting := false
 var ui_ready := false
 var lens_time := 0.0
@@ -256,6 +258,8 @@ func _title() -> void:
 func _reset_views() -> void:
 	_leave_device()
 	reference_open = false
+	standing_by = false
+	report_tail = 0.
 	under_log = {}
 	tail_space = 0
 	console.reserve(0)
@@ -319,6 +323,8 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 			record.erase(_slot("checkpoint"))
 		_sync()
 		_restore_view(data.get("view",{}))
+		standing_by = data.get("standby",false) and modal=="" and shift.ringing==""
+		report_tail = .9
 		hud.message("Shift restored   /   "+clock_text())
 	last_ringing = shift.ringing
 	_sync()
@@ -392,11 +398,14 @@ func _has(slot:String,extended:Variant=null) -> bool:
 func _save(slot:String, clean:bool=false) -> bool:
 	if not in_game or shift.ending!="": return false
 	var data := {"full_shift":full_shift,"last_sheet":last_sheet,"director":director.memory.duplicate(),"view":{} if clean else _store_view(),"shift":shift.dump(),"items":items.duplicate(true),"player":player.store(),"queue":dialogue.dump(),"silence":silence}
+	data.standby = standing_by and not clean
 	if clean:
 		data.items.receiver = ""
 		data.items.number = ""
 		data.shift.state.contact = ""
 		data.shift.state.skip = false
+		data.shift.state.filing = false
+		data.shift.state.bus_readback = ""
 		data.queue = []
 	if slot=="checkpoint":
 		data.checkpoint = true
@@ -595,6 +604,10 @@ func _input(event:InputEvent) -> void:
 			elif menu.active!="title": _back_menu()
 			get_viewport().set_input_as_handled()
 		return
+	if standing_by and (cancel or mouse==MOUSE_BUTTON_RIGHT):
+		standing_by = false
+		get_viewport().set_input_as_handled()
+		return
 	var typing:bool = modal=="notes" and is_instance_valid(documents.editor) and documents.editor.has_focus()
 	if cancel or (mouse==MOUSE_BUTTON_RIGHT and (modal!="" or items.receiver!="")):
 		if modal!="" or items.receiver!="": _close()
@@ -661,6 +674,7 @@ func _input(event:InputEvent) -> void:
 
 func use(id:String,typing:bool=true) -> void:
 	if id=="": return
+	standing_by=false
 	match id:
 		"red","beige":
 			dialogue.clear()
@@ -876,7 +890,9 @@ func _close() -> void:
 	if modal in ["patch","telemetry"] or equipment_view!="": _leave_device()
 	if modal in ["window","peephole"]: hud.alert_timer = 0
 	if items.receiver!="" and not reference_open:
-		if items.receiver=="red": hud.shown_task=""
+		if items.receiver=="red":
+			hud.shown_task=""
+			if hud.alert.text=="[ Open line ]": hud.alert_timer=0
 		items.receiver = ""
 		items.number = ""
 		dialogue.clear()
@@ -1029,15 +1045,44 @@ func _panel_command(id:String) -> void:
 				items.audited[shift.state.originals[arg.get_slice(":",1)][int(arg.get_slice(":",2))]]=true
 			if arg not in ["file","file_count","file:4","file_back","skip_request","skip_cancel"]:
 				dialogue.clear()
-			shift.act(arg)
 			if arg in ["advance","skip_accept"]:
-				curtain = 1
+				_watch(arg)
 				_close()
-			elif full_shift and modal=="door" and arg in ["hold","open","readback"]:
+				return
+			shift.act(arg)
+			if full_shift and modal=="door" and arg in ["hold","open","readback"]:
 				_close()
 			elif shift.ending=="":
 				_refresh_panel(true)
 	_sync()
+
+func _watch(command:String) -> void:
+	# Let the caller finish a field report before jumping to a new ring.
+	# An unresolved decision, chapter change, urgent callback or terminal
+	# handover always hands control back to the player.
+	var state:Dictionary = shift.state
+	var reports:int = state.voice_log.size()
+	var chapter:int = state.get("chapter",1)
+	var alerts:int = state.records.size()
+	var final_test:bool = "last" in state.get("active",[])
+	standing_by = false
+	shift.act(command)
+	curtain = 1.0
+	if final_test or shift.ringing!="" or shift.ending!="": return
+	if chapter!=state.get("chapter",1) or alerts!=state.records.size(): return
+	standing_by = state.voice_log.size()>reports and shift.options("crt").has("advance")
+	report_tail = .95
+
+func _standby_frame(dt:float) -> void:
+	if not standing_by: return
+	if shift.ringing!="" or shift.ending!="" or modal!="" or player.velocity.length()>.3:
+		standing_by=false
+		return
+	if dialogue.busy(): return
+	report_tail-=dt
+	if report_tail>0: return
+	standing_by=false
+	if shift.options("crt").has("advance"): _watch("advance")
 
 func _digit(digit:String) -> void:
 	if modal!="dial": return
@@ -1135,6 +1180,7 @@ func _process(dt:float) -> void:
 	var step:float = minf(dt*rate,960-shift.time) if rate>1 else dt
 	shift.tick(step)
 	dialogue.tick(dt)
+	_standby_frame(dt)
 	director.frame(dt,shift,player,items,modal,dialogue.busy())
 	autosave += dt
 	silence = maxf(0,silence-dt)
@@ -1165,7 +1211,9 @@ func _process(dt:float) -> void:
 	console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units"] else 0.0)
 	_sync()
 	hud.reading = documents.active!="" or modal in ["crt","units"]
-	hud.frame(dt,player.target,items.receiver,shift.ringing,shift.objective,prefs.guide,modal=="",dialogue.busy())
+	hud.frame(dt,player.target,items.receiver,shift.ringing,shift.objective,prefs.guide,modal=="",dialogue.busy() or standing_by)
+	if standing_by:
+		hud.hook.text = "B  End standby     X  Skip line" if gamepad else "Esc  End standby     Space  Skip line"
 	curtain = maxf(0,curtain-dt*1.4)
 	vignette.set_shader_parameter("fade",curtain)
 

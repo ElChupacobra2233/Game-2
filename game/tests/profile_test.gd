@@ -16,7 +16,7 @@ func _init() -> void:
 	profile.setup(store)
 	profile.achievement_unlocked.connect(func(id): unlocked.append(id))
 	var shift := preload("res://sim/shift.gd").new()
-	for id in ["tape","checkin","map","directory","dial:6211","hangup","file_count","file","advance","red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup","replay:bus","advance","red","hangup","fire_run","advance","red","hangup","relay_police","archive","dead_air","advance","red","heard:self_0"]:
+	for id in ["tape","checkin","map","directory","dial:6211","hangup","file_count","file","advance","red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup","replay:bus","advance","red","hangup","fire_run","advance","advance","advance","red","hangup","relay_police","archive","dead_air","advance","advance","red","heard:self_0"]:
 		shift.act(id)
 		profile.observe(shift,{})
 	shift.tick(3.1)
