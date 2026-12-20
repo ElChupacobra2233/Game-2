@@ -33,7 +33,7 @@ The survey grid has 700 image pixels per mile and columns A–H from the west, r
 | `inquest` | Read Jean Parr’s testimony against the 1965 duty register. |
 | `relief` | Apply a time format to the first entry on `archive`, then isolate duplicate traffic. The example uses an unrelated time. |
 
-The import test checks 113 observations across the page transcripts. The player still needs the original register to complete the relief test. Review the pages at 938 × 625 before committing changes to a puzzle.
+The import test checks 135 observations across the page transcripts. The player still needs the original register to complete the relief test. Review the landscape pages at 938 × 625 and the timecards at 417 × 625 before committing changes to a puzzle. The interaction test checks the aspect ratio and initial position of each page.
 
 `python tools/map/check_binder.py` traces the actual lettering calls, compares 57 clues with the large-print text, checks each new contact against the original survey grid, and follows the phone and VHF inputs for calls, dispatch decisions and callback variants. It checks that the unlisted payphone can be located through Lyle’s dialogue. Add `--pixels` to rebuild the six sheets in temporary storage and compare them pixel for pixel with the shipped PNGs. Exact reproduction depends on the rasterizer and font versions.
 
