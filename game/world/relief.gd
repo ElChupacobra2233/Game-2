@@ -113,21 +113,21 @@ func pose(seconds: float) -> void:
 	_throat.set_shader_parameter("neck_lift",lift)
 	# Each hand pauses in place when the dispatcher recognises the caller.
 	# Two small, silent presses return after the impossible turn.
-	var tap := .004*sin(t*22.)*(1.-stop)
+	var tap := .0008*sin(t*22.)*(1.-stop)
 	var grip := reach*(1.-lower)
 	var index := _pulse(t,4.18,.095)+.66*_pulse(t,4.433,.085)
 	_digits[1].set_shader_parameter("bend",_typing(t)*(1.-stop)+grip*Vector4(.154,.126,.109,.084))
-	_digits[-1].set_shader_parameter("bend",_typing(t+.114)*(1.-stop)+index*Vector4(.081,.026,.002,0.))
-	var target := Vector3(.126,.82+tap,-.421)
+	_digits[-1].set_shader_parameter("bend",_typing(t+.114)*(1.-stop)+index*Vector4(.119,.026,.002,0.))
+	var target := Vector3(.007,.809+tap,-.474)
 	var ear := head.transform * Vector3(.146,.01,.014)
 	var rest := Vector3(.296,.691,-.167)
 	target = target.lerp(ear,reach).lerp(rest,lower)
 	target.x += .121*sin(reach*PI)+.086*sin(lower*PI)
-	var keyboard := Basis.from_euler(Vector3(-.11,-.12,-.05))
+	var keyboard := Basis.from_euler(Vector3(-.029,.095,.017))
 	var headset := Basis.looking_at(Vector3(-.148,.99,-.057).normalized(),Vector3.RIGHT)
 	var hand := keyboard.slerp(headset,reach).slerp(Basis.from_euler(Vector3(-1.04,.16,-1.26)),lower)
 	_arm(_right,1.,target,hand)
-	_arm(_left,-1.,Vector3(-.116,.821-tap,-.408),Basis.from_euler(Vector3(-.101,.111,.03)))
+	_arm(_left,-1.,Vector3(-.188,.8102-tap,-.425),Basis.from_euler(Vector3(-.049,.184,-.046)))
 	_lead.set_shader_parameter("jack",head.transform*Vector3(-.104,.069,.016))
 	_lead.set_shader_parameter("hang",head.transform*Vector3(-.151,-.098,-.014))
 	_lead.set_shader_parameter("turn",turn)
@@ -137,7 +137,7 @@ func _pulse(t: float, at: float, width: float) -> float:
 
 func _typing(t: float) -> Vector4:
 	var beat := fposmod(t,.63)
-	return Vector4(.122*_pulse(beat,.19,.088),.083*_pulse(beat,.351,.082),
+	return Vector4(.111*_pulse(beat,.19,.088),.083*_pulse(beat,.351,.082),
 			.094*_pulse(beat,.514,.087),.052*_pulse(beat,.48,.132))
 
 func _arm(parts: Array, side: float, wrist: Vector3, hand_basis: Basis) -> void:
