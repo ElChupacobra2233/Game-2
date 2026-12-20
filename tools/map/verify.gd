@@ -2,11 +2,20 @@ extends SceneTree
 ## Headless import and dial-plan smoke checks. Run from the game directory.
 const PAPER_IDS := ["map", "photo", "photo_late", "directory", "archive",
 	"roster", "routes", "gates", "pairs", "inquest", "relief",
-	"carbon", "carbon_named", "wren", "wren_late", "booth", "sol", "sol_late"]
+	"carbon", "carbon_named", "wren", "wren_late", "booth", "sol", "sol_late",
+	"timecard", "timecard_late"]
+const PROPS := ["coat_ticket","coat_stub","ticket"]
+const UNUSUAL_SIZES := {
+	"timecard": Vector2i(1600, 2400), "timecard_late": Vector2i(1600, 2400),
+	"coat_ticket": Vector2i(1100, 640), "coat_stub": Vector2i(1100, 210),
+	"ticket": Vector2i(1200, 1800)
+}
 
 # These are authored observations, independent of the raster generator. Keep the
 # complete puzzle readable without colour or a usable picture of the paper.
 const FACTS := {
+	"timecard": ["Saturday, November 15, 1997", "Night dispatcher", "IN • On duty", "11:47 PM", "OUT • Off duty\nNo punches."],
+	"timecard_late": ["Night dispatcher", "IN • On duty\nSAT NOV 15 1997   11:47 PM\nSAT NOV 15 1997   11:56 PM", "OUT • Off duty\nNo punches."],
 	"photo": ["Two women", "on the steps", "dark-framed glasses", "apple tree stands to the left of the double doors", "service meter", "two office windows", "utility truck"],
 	"photo_late": ["One woman", "double doors are empty", "dark-framed glasses", "apple tree stands to the left of the double doors", "service meter", "two office windows", "utility truck"],
 	"carbon": ["00:46", "Fir Bend bunkhouse", "TEST", "No subscriber", "J. Parr"],
@@ -35,13 +44,14 @@ func _init() -> void:
 		push_error("Missing plain-text copies")
 		quit(1)
 		return
-	for item in PAPER_IDS:
-		if str(entries.get(item, "")).strip_edges().is_empty():
+	for item in PAPER_IDS + PROPS:
+		if item in PAPER_IDS and str(entries.get(item, "")).strip_edges().is_empty():
 			push_error("Missing accessible text for " + item)
 			failed = true
 		var tex := load("res://art/" + item + ".png") as Texture2D
-		var width := 1536 if item.begins_with("photo") or item.begins_with("wren") else 3000
-		if tex == null or tex.get_width() != width or tex.get_height() * 3 != width * 2:
+		var photo: bool = item.begins_with("photo") or item.begins_with("wren")
+		var expected: Vector2i = UNUSUAL_SIZES.get(item, Vector2i(1536,1024) if photo else Vector2i(3000,2000))
+		if tex == null or Vector2i(tex.get_size()) != expected:
 			push_error("Bad texture or dimensions for " + item)
 			failed = true
 		elif not tex.get_image().has_mipmaps():
@@ -80,6 +90,9 @@ func _init() -> void:
 	if str(entries.get("carbon","")).contains("Ríos"):
 		push_error("The suppressed register discloses a name before recovery")
 		failed = true
+	if str(entries.get("timecard","")).contains("11:56"):
+		push_error("The initial dispatch card already contains the second punch")
+		failed = true
 	if not failed:
-		print("Loaded %d 3:2 mipmapped papers, validated %d accessible clues and eight demo contacts." % [PAPER_IDS.size(), observations])
+		print("Loaded %d mipmapped documents and %d prop textures, validated %d accessible clues and eight demo contacts." % [PAPER_IDS.size(), PROPS.size(), observations])
 	quit(1 if failed else 0)

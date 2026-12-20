@@ -1,22 +1,23 @@
 # Bellwether print shop
 
-The fourteen 3000 × 2000 paper assets and four 1536 × 1024 photographs in `game/art/` are final textures for offline play. The generators need Python 3.12, Pillow, NumPy and Debian's fonts-liberation and fonts-urw-base35. Nimbus Sans Narrow and Liberation faces are rasterized using the system installation. The handwriting is [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat) by the Caveat Project Authors, bundled under the [SIL OFL 1.1](fonts/OFL.txt). From the repository root, run
+The fourteen 3000 × 2000 paper assets, four 1536 × 1024 photographs, two portrait timecards and three repair claim textures in `game/art/` are final textures for offline play. The generators need Python 3.12, Pillow, NumPy and Debian's fonts-liberation and fonts-urw-base35. Nimbus Sans Narrow and Liberation faces are rasterized using the system installation. The handwriting is [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat) by the Caveat Project Authors, bundled under the [SIL OFL 1.1](fonts/OFL.txt). From the repository root, run
 
 ```sh
 python tools/map/roads.py
 python tools/map/documents.py
 python tools/map/binder.py
 python tools/map/evidence.py
+python tools/map/clockroom.py
 godot --headless --path game --import
 godot --headless --path game --script ../tools/map/verify.gd
 godot --headless --path game --script ../tools/map/inspect.gd
 ```
 
-All four generators accept `--proof` for a quick plain-stock pass. For roads and documents it replaces the corresponding PNG, so run again without the flag before committing. Binder and evidence proofs go to the ignored `build/proofs` directory and leave the production assets untouched. The county seal, streets, typography, notes, forms and weathering are constructed in code. All four photographs were generated for this game with OpenAI ImageGen. The two 1965 exchange photographs depict invented people and a fictional building. The two motel snapshots show a still life of a school bag, pails and an ice dispenser, without people. Preserve these four offline assets in the Steam content disclosure inventory.
+All five generators accept `--proof` for a quick plain-stock pass. For roads and documents it replaces the corresponding PNG, so run again without the flag before committing. Binder, evidence and timecard proofs go to the ignored `build/proofs` directory and leave the production assets untouched. The county seal, streets, typography, notes, forms and weathering are constructed in code. All four photographs were generated for this game with OpenAI ImageGen. The two 1965 exchange photographs depict invented people and a fictional building. The two motel snapshots show a still life of a school bag, pails and an ice dispenser, without people. Preserve these four offline assets in the Steam content disclosure inventory.
 
 The survey grid has 700 image pixels per mile and columns A–H from the west, rows 1–4 from the north. The in-game directory uses the grid cells of the circular map pins. Keep numbers and radio channels aligned with `game/sim/shift.gd`. Preserve the distinction between Cider Bridge and the foot-only pipe crossing. Texture mipmaps support inspection on the wall as well as up close.
 
-`game/art/transcripts.json` carries the large-print text for each prop, including the original and revised versions of each photograph. Keep the map cells and distances synchronized with the printed map. The verification script checks resource dimensions, mipmaps and key text. The interaction script opens all eighteen props using the game's viewer, tests full-size transcripts, the zoom pivot and margins, and checks seven map locations through multiple zoom levels. It also samples eight landmarks on both exchange prints. The apple tree, doors and steps indicate the orchard approach. The meter and windows indicate the truck side. The sign and remaining telephonist should leave both routes unselected. The script calls the viewer directly. See `tools/qa/player` for full scene input tests.
+`game/art/transcripts.json` carries the large-print text for each prop, including the original and revised versions of each photograph. Keep the map cells and distances synchronized with the printed map. The verification script checks resource dimensions, mipmaps and key text. The interaction script opens all twenty documents using the game's viewer, tests full-size transcripts, the zoom pivot and margins, and checks seven map locations through multiple zoom levels. It also samples eight landmarks on both exchange prints. The apple tree, doors and steps indicate the orchard approach. The meter and windows indicate the truck side. The sign and remaining telephonist should leave both routes unselected. The script calls the viewer directly. See `tools/qa/player` for full scene input tests.
 
 
 ## Campaign file
@@ -46,3 +47,9 @@ The import test checks 113 observations across the page transcripts. The player 
 | `wren` and `wren_late` | The bag has one loose rabbit ear. The later photo gains a full second ice pail and a reversed name tag. |
 | `booth` | The west lot line ticket includes Lyle’s contact. Its damaged number field keeps the clue at the window or in Lyle’s answer. Mari’s clipping is an original fictional newspaper page. |
 | `sol` and `sol_late` | The foreman’s flood assignment moves from the lower apron to the upstairs phone if the player relays Bea’s message. The contact slip is a duplicate. Sol keeps the original in his shoe. |
+
+## Dispatch office
+
+The 1600 × 2400 timecards occupy a 112 × 168 mm rack with a bottom lip. Both stamps belong in the IN column. The card is assigned to the night dispatcher, with no public name.
+
+Glover’s uniform repair claim is a separate item for Kit’s slicker. The physical No. 582 claim check uses a 2:3 hanging card with an eyelet at (0.5, 0.065) and a perforation at 25% from the top. The movable receipt is 1100 × 640 with a blank lower section for two live stamps. Its companion stub is 1100 × 210. The game applies the cutouts, return time and wet state to the clean faces.
