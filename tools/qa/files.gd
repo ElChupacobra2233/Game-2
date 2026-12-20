@@ -68,21 +68,25 @@ func run()->void:
 	game.dialogue.clear()
 	game.use("photo")
 	verify(game.documents.routing,"Enable approach during exchange emergency")
+	var file=game.documents
+	var resting:Rect2=file.sheet.get_global_rect()
 	game.hud.caption("Tess","The service wire is down.",25)
 	game._process(.01)
 	await process_frame
-	var file=game.documents
-	var p:Vector2=file.sheet.get_global_rect().position+file.sheet.get_global_rect().size*Vector2(.722,.391)
+	# The reader lifts into spare space on tall displays before reducing
+	# the print. Check the actual target, including both scale and origin.
+	var lifted:Rect2=file.sheet.get_global_rect()
+	verify(lifted.end.y<resting.end.y and lifted.size.y<=resting.size.y,"Clear room for Tess")
+	var p:=lifted.position+lifted.size*Vector2(.722,.391)
 	mark(p,true)
 	verify(file.dragging,"Pressed print")
-	var size:Vector2=file.scale
 	game.hud.caption("","",25)
 	game._process(.6)
-	verify(file.dragging and size.is_equal_approx(file.scale),"No target motion while clicking")
+	verify(file.dragging and lifted.is_equal_approx(file.sheet.get_global_rect()),"No target motion while clicking")
 	mark(p,false)
 	verify(game.shift.state.approach=="meter","Click windows on last caption frame")
 	game._process(.1)
-	verify(not file.dragging and file.scale.y>size.y,"Restore full sheet")
+	verify(not file.dragging and resting.is_equal_approx(file.sheet.get_global_rect()),"Restore full sheet")
 	game.hud.alert_timer=0
 	game._process(.1)
 	await grab("mark-meter")
