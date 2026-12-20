@@ -1,0 +1,164 @@
+extends SceneTree
+## Settings persistence, reassignments, sentinels, controller loss and context shortcuts.
+const Keys=preload("res://controls.gd")
+var g
+var m
+var checks:=0
+var failed:=0
+var output:=ProjectSettings.globalize_path("res://../build/options")
+var proof:=DisplayServer.get_name()!="headless"
+
+func _init()->void: call_deferred("run")
+
+func check(ok:bool,label:String)->void:
+	checks+=1
+	if not ok:
+		failed+=1
+		push_error(label)
+
+func press(code:Key)->void:
+	for down in [true,false]:
+		var e:=InputEventKey.new()
+		e.keycode=code
+		e.physical_keycode=code
+		e.pressed=down
+		root.push_input(e,true)
+	await process_frame
+
+func screenshot(id:String)->void:
+	await process_frame
+	await process_frame
+	if not proof: return
+	RenderingServer.force_draw(true)
+	check(root.get_texture().get_image().save_png(output.path_join(id+".png"))==OK,"Saved "+id)
+	print("Saved ",id)
+
+func assign(id:String,k:Key)->void:
+	g._command("bind|"+id)
+	check(m.capture_key==id,"Capture "+id)
+	await press(k)
+	check(m.capture_key=="" and g.prefs.keys_map[id]==k,"Assign "+id)
+	check(m.widgets[id].text==Keys.name_of(k),"Visible assignment "+id)
+
+func controls_fit()->void:
+	var screen:=root.get_visible_rect()
+	for item in m.actions:
+		if not item.is_visible_in_tree(): continue
+		var what:String=item.get_meta("command")
+		check(screen.encloses(item.get_global_rect()),"Visible "+what)
+		check(item.get_combined_minimum_size().y<=item.size.y,"Tall enough "+what)
+	for id in m.widgets:
+		var rect:Rect2=m.widgets[id].get_global_rect()
+		check(screen.encloses(rect),"Visible "+str(id))
+		for other in m.widgets:
+			if other!=id: check(not rect.intersects(m.widgets[other].get_global_rect()),"Overlap "+str(id))
+
+func run()->void:
+	DirAccess.make_dir_recursive_absolute(output)
+	g=preload("res://main.tscn").instantiate()
+	g.record.directory="user://qa-options-"+str(OS.get_process_id())
+	DirAccess.make_dir_recursive_absolute(g.record.directory)
+	g.record.write("settings",{"master":10.,"field":-2.,"caption_size":INF,"subtitles":"false","limit":21,"keys_map":{"log":KEY_W}})
+	root.add_child(g)
+	m=g.menu
+	g.curtain=0
+	check(g.prefs.master==1 and g.prefs.field==50 and g.prefs.limit==0 and g.prefs.subtitles and g.prefs.caption_size==23,"Invalid settings recover")
+	check(g.player.keys==Keys.STANDARD,"Duplicate binding repaired")
+	check(g.menu.BOLD.fallbacks.has(g.menu.MONO),"Bundled fallback for markers")
+	await screenshot("front")
+	g._read_prefs({})
+	g._apply()
+	g._command("settings")
+	for page in m.CATEGORIES.size():
+		g._command("tab|"+str(page))
+		check(m.category==page and root.gui_get_focus_owner()==m.first,"Initial focus "+str(page))
+		if page==0: m.widgets.caption_size.value=34
+		if page==1:
+			g._command("cycle|limit")
+			check(g.prefs.limit==1 and m.widgets.limit.text=="30","Frame limit choice")
+			g._command("defaults")
+			check(g.prefs.limit==0,"Picture reset")
+		if page==3:
+			g._command("toggle|contrast")
+			g._command("toggle|stay")
+			check(g.prefs.contrast and g.prefs.stay,"High contrast")
+		await screenshot("options"+str(page))
+		controls_fit()
+	await assign("light",KEY_R)
+	check(g.prefs.keys_map.turn==KEY_F,"Conflict swaps key")
+	await assign("use",KEY_U)
+	await assign("forward",KEY_UP)
+	await assign("skip",KEY_H)
+	await assign("log",KEY_J)
+	await assign("pause",KEY_L)
+	await assign("save",KEY_F6)
+	await assign("load",KEY_F10)
+	g._command("bind|turn")
+	await press(KEY_1)
+	check(m.capture_key=="turn" and g.prefs.keys_map.turn==KEY_F,"Keypad remains available")
+	await screenshot("reserved")
+	await press(KEY_ESCAPE)
+	check(m.active=="settings" and m.capture_key=="","Cancel without exiting settings")
+	await press(KEY_ESCAPE)
+	var prefs:Dictionary=g.record.read("settings")
+	check(prefs.keys_map==g.prefs.keys_map and prefs.stay and prefs.caption_size==34,"Save preferences")
+	g._read_prefs(prefs)
+	g._apply()
+	g._command("help")
+	await screenshot("help")
+	g._command("help_page|1")
+	await screenshot("desk_help")
+	g._command("back")
+	g._command("credits")
+	await screenshot("credits")
+	g._command("back")
+	g.begin()
+	g.curtain=0
+	g.hud.intro_timer=0
+	g.hud.task_timer=0
+	g.hud.shown_task=g.shift.objective
+	g.hud.objective.text=g.shift.objective
+	await physics_frame
+	await screenshot("guidance")
+	check(g.hud.keep_task and g.hud.solid_back.visible and g.hud.prompt.text.begins_with("U  "),"Prompt follows binding")
+	await press(KEY_R)
+	check(g.player.torch.visible and not g.player.turning,"New light key")
+	await press(KEY_R)
+	await press(KEY_J)
+	check(g.modal=="notes","Log shortcut")
+	g.documents.editor.grab_focus()
+	await press(KEY_L)
+	check(g.mode=="play","Typing does not pause")
+	await press(KEY_TAB)
+	check(g.modal=="","Tab leaves note editor")
+	g.player.target="red"
+	await press(KEY_U)
+	check(g.items.receiver=="red","Lift receiver")
+	await press(KEY_U)
+	check(g.items.receiver=="","Replace receiver")
+	await press(KEY_F6)
+	check(g._has("manual"),"Custom save key")
+	await press(KEY_F10)
+	check(m.active=="confirm","Custom restore key")
+	await press(KEY_ESCAPE)
+	await press(KEY_ESCAPE)
+	await press(KEY_L)
+	check(g.mode=="pause","Pause with new key")
+	await press(KEY_L)
+	check(g.mode=="play","Resume with new key")
+	g.gamepad=true
+	g._controller(5)
+	g._controller_status(2,false)
+	check(g.mode=="play","Ignore another controller")
+	g._controller_status(5,false)
+	check(g.mode=="pause","Pause on active controller loss")
+	g._resume()
+	check(g.player.device==g.documents.device and g.player.device==g.console.device,"Consistent device selection")
+	for slot in ["auto","manual","checkpoint","settings","casebook"]: g.record.erase(slot)
+	DirAccess.remove_absolute(g.record.directory)
+	print("Options ",checks," checks, ",failed," failures")
+	g.quitting=true
+	await g.sound.drain()
+	g.queue_free()
+	await process_frame
+	quit(int(failed>0))

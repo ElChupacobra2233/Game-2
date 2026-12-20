@@ -1,0 +1,269 @@
+extends "res://ui/skin.gd"
+## The bindings and visual preferences belong to the machine, outside either shift.
+const Keys := preload("res://controls.gd")
+const CATEGORIES := ["Sound","Picture","Look & movement","Accessibility","Keyboard"]
+const ROWS := [
+	[
+		["master","Master volume",0,1,.01],
+		["speech","Speech",0,1,.01],
+		["ambience","Weather and effects",0,1,.01],
+		["subtitles","Speech captions"],
+		["caption_size","Caption size",18,34,1]
+	],[
+		["brightness","Exposure",.65,1.8,.05],
+		["fullscreen","Full screen"],
+		["limit","Frame limit",["Off","30","40","60","90","120","144"]],
+		["resolution","3D resolution",.60,1,.05],
+		["shadows","Dynamic shadows"],
+		["msaa","Edge smoothing"],
+		["reflections","Window reflections"],
+		["grain","Film grain"]
+	],[
+		["sensitivity","Mouse sensitivity",.1,3.,.05],
+		["look_speed","Controller sensitivity",.2,2.5,.05],
+		["dead_zone","Stick dead zone",.04,.4,.01],
+		["field","Vertical field of view",50,88,1],
+		["sway","Camera movement",0,1,.05],
+		["invert","Invert vertical look"],
+		["hands","Hands on receivers"]
+	],[
+		["flash_reduce","Reduce flashes"],
+		["physical","Physical desk controls"],
+		["guide","Show current task"],
+		["stay","Keep task on screen"],
+		["contrast","High contrast prompts"],
+		["subtitles","Speech captions"],
+		["caption_size","Caption size",18,34,1]
+	],[]
+]
+const HINTS := {
+	"master":"Sets the level of every sound in the station.",
+	"speech":"Adjusts callers, tape recordings and dispatch radio voices.",
+	"ambience":"Adjusts rain, thunder, equipment, footsteps and music.",
+	"subtitles":"Sound clues still appear if you switch off speech captions.",
+	"caption_size":"Preview the size of a spoken line.",
+	"brightness":"Adjust until you can see the dark wall behind the desk.",
+	"fullscreen":"Switch between a resizable window and the full display.",
+	"limit":"Sets a maximum frame rate. Display sync can impose a lower limit.",
+	"resolution":"Renders the 3D world at a lower resolution. Menus and paper stay sharp.",
+	"shadows":"Turn off moving shadows to reduce the work for the graphics card.",
+	"msaa":"Smooths jagged edges on objects in the station.",
+	"reflections":"Show the room reflected in the wet windows.",
+	"grain":"A faint layer of noise across the picture.",
+	"sensitivity":"Set how far the camera turns when you move the mouse.",
+	"look_speed":"Set how fast you turn with the right stick.",
+	"dead_zone":"Increase this if your view drifts or you walk without touching the stick.",
+	"field":"A wider angle shows more of the room. Equipment uses a closer view.",
+	"sway":"Reduce head movement while walking. Zero removes the walking bob.",
+	"invert":"Push forward to look down. Applies to mouse and controller.",
+	"hands":"Show your hand lifting the beige or red receiver.",
+	"flash_reduce":"Soften lightning and fluorescent flicker. Storm and power cues remain.",
+	"physical":"Turn off for larger phone, radio and terminal buttons.",
+	"guide":"Show the next task when it changes. The log always keeps a copy.",
+	"stay":"With guidance on, keep the task visible while moving between calls.",
+	"contrast":"Add a dark background and increase the size of interaction prompts."
+}
+const FPS := [0,30,40,60,90,120,144]
+const KEY_PAGE := 4
+const STRIP := Color("111918")
+const SURFACE := Color("182220")
+var category := 0
+var options_data:Dictionary
+var capture_key := ""
+var capture_dialog:Control
+var capture_note:Label
+var detail:Label
+var preview_text:Label
+var preview:Panel
+var tab_controls:Array[Button]
+var widgets:Dictionary
+var default_button:Button
+var done_button:Button
+
+func intercept(event:InputEvent) -> bool:
+	if active!="settings" or not visible: return false
+	if capture_key!="":
+		if event.is_pressed() and not event.is_echo():
+			if event is InputEventKey:
+				var code:=Keys.physical(event)
+				if code==KEY_ESCAPE: finish_capture()
+				elif Keys.allowed(code): command.emit("assign|"+str(code))
+				else: capture_note.text="This key is reserved. Try a letter or function key."
+			elif event is InputEventJoypadButton and event.button_index==JOY_BUTTON_B:
+				finish_capture()
+		return event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion
+	if not event.is_pressed() or event.is_echo(): return false
+	var by:=0
+	if event is InputEventKey:
+		if event.keycode in [KEY_Q,KEY_PAGEUP]: by=-1
+		if event.keycode in [KEY_E,KEY_PAGEDOWN]: by=1
+	elif event is InputEventJoypadButton:
+		if event.button_index==JOY_BUTTON_LEFT_SHOULDER: by=-1
+		if event.button_index==JOY_BUTTON_RIGHT_SHOULDER: by=1
+	if by!=0:
+		settings(options_data,posmod(category+by,CATEGORIES.size()))
+		return true
+	return false
+
+func settings(prefs:Dictionary,page:int=0) -> void:
+	clear()
+	active="settings"
+	category=clampi(page,0,CATEGORIES.size()-1)
+	options_data=prefs
+	capture_key=""
+	tab_controls=[]
+	widgets={}
+	shade(.56)
+	var left:=card(self,Rect2(87,56,1106,608),STRIP,3,28)
+	fill(left,Rect2(303,0,803,608),SURFACE)
+	fill(left,Rect2(0,0,1106,4),Color("ad3e30"))
+	label(left,"SETTINGS",Rect2(33,28,266,76),54,CREAM,DISPLAY)
+	label(left,"BELLWETHER  /  911",Rect2(36,96,255,32),15,AMBER,MONO)
+	for i in CATEGORIES.size():
+		var tab:=button(left,"tab|"+str(i),CATEGORIES[i],Rect2(23,168+i*56,257,49),"menu",21)
+		if i==category:
+			tab.add_theme_stylebox_override("normal",flat(Color("3b3930"),1,13))
+			tab.add_theme_color_override("font_color",AMBER)
+			fill(left,Rect2(21,168+i*56,4,49),AMBER)
+		tab_controls.append(tab)
+	label(left,"Q / E     or     LB / RB",Rect2(35,466,252,28),15,PALE,MONO)
+	label(left,"Change section",Rect2(35,493,252,30),17,PALE)
+	label(left,CATEGORIES[category].to_upper(),Rect2(340,21,598,52),32,CREAM,DISPLAY)
+	label(left,"%02d  /  %02d" % [category+1,CATEGORIES.size()],Rect2(934,31,132,30),15,AMBER,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
+	fill(left,Rect2(340,82,727,1),Color("535d53"))
+	if category==KEY_PAGE:
+		_key_page(left,prefs.keys_map)
+	else:
+		var i:=0
+		for row in ROWS[category]:
+			var y:=96+i*48
+			label(left,row[1],Rect2(340,y,358,45),21,CREAM)
+			var id:String=row[0]
+			var node:Control
+			match row.size():
+				2:
+					node=button(left,"toggle|"+id,"On" if prefs[id] else "Off",Rect2(921,y+3,146,39),"dark",19,true)
+					node.set_meta("pref",id)
+				3:
+					node=button(left,"cycle|"+id,row[2][prefs[id]],Rect2(921,y+3,146,39),"dark",19,true)
+				_:
+					var value:=label(left,"",Rect2(977,y,90,44),18,AMBER,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
+					node=_range(left,id,row,prefs[id],value,y)
+			widgets[id]=node
+			node.focus_entered.connect(_hint.bind(id))
+			node.mouse_entered.connect(_hint.bind(id))
+			i+=1
+	if category==0:
+		preview=card(left,Rect2(341,362,724,92),Color("0a100f"),3,2)
+		preview_text=label(preview,"Desk, this is County. Can you hear me?",Rect2(8,0,708,92),int(prefs.caption_size),CREAM,BOLD,HORIZONTAL_ALIGNMENT_CENTER,true)
+	else: preview_text=null
+	detail=label(left,"",Rect2(340,476,729,58),18,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	fill(left,Rect2(23,538,1044,1),Color("4d5550"))
+	default_button=button(left,"defaults","Reset this section",Rect2(23,548,257,46),"plain",19)
+	done_button=button(left,"back","Done",Rect2(912,548,155,46),"primary",20,true)
+	first=widgets.values()[0]
+	_connect_focus()
+	focus_first()
+
+func _connect_focus() -> void:
+	# A direction on the D-pad always has a clear exit from the slider column.
+	for i in tab_controls.size():
+		var node:Button=tab_controls[i]
+		node.focus_neighbor_top=node.get_path_to(tab_controls[maxi(0,i-1)])
+		node.focus_neighbor_right=node.get_path_to(first)
+		node.focus_neighbor_bottom=node.get_path_to(tab_controls[i+1] if i+1<tab_controls.size() else default_button)
+	var nodes:=widgets.values()
+	for i in nodes.size():
+		var c:Control=nodes[i]
+		var tab:Button=tab_controls[category]
+		var top:=i==0 or (category==KEY_PAGE and i==7)
+		var bottom:=i==nodes.size()-1 or (category==KEY_PAGE and i==6)
+		c.focus_neighbor_top=c.get_path_to(tab if top else nodes[i-1])
+		c.focus_neighbor_bottom=c.get_path_to(done_button if bottom else nodes[i+1])
+		if c is Button:
+			c.focus_neighbor_left=c.get_path_to(nodes[i-7] if i>=7 and category==KEY_PAGE else tab)
+			if category==KEY_PAGE and i<6: c.focus_neighbor_right=c.get_path_to(nodes[i+7])
+	done_button.focus_neighbor_left=done_button.get_path_to(default_button)
+	done_button.focus_neighbor_top=done_button.get_path_to(nodes.back())
+	default_button.focus_neighbor_right=default_button.get_path_to(done_button)
+	default_button.focus_neighbor_top=default_button.get_path_to(tab_controls.back())
+
+func _range(parent:Node,id:String,row:Array,v:float,number:Label,y:int) -> HSlider:
+	var slider:=HSlider.new()
+	slider.min_value=row[2]
+	slider.max_value=row[3]
+	slider.step=row[4]
+	slider.value=v
+	slider.scrollable=false
+	slider.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+	slider.add_theme_stylebox_override("slider",flat(Color("3d4b46"),2,3))
+	slider.add_theme_stylebox_override("grabber_area",flat(Color("b98652"),2,3))
+	slider.add_theme_stylebox_override("grabber_area_highlight",flat(AMBER,2,3))
+	var focus:=flat(Color("ffffff0a"),3,4)
+	focus.set_border_width_all(1)
+	focus.border_color=Color("dfb680")
+	slider.add_theme_stylebox_override("focus",focus)
+	place(slider,parent,Rect2(670,y+5,306,36))
+	_number(v,id,number)
+	slider.value_changed.connect(func(n:float):
+		_number(n,id,number)
+		adjustment.emit(id,n)
+		if id=="caption_size" and is_instance_valid(preview_text): preview_text.add_theme_font_size_override("font_size",roundi(n))
+	)
+	return slider
+
+func _number(n:float,id:String,node:Label) -> void:
+	match id:
+		"field": node.text=str(roundi(n))+"°"
+		"caption_size": node.text=str(roundi(n))
+		_: node.text=str(roundi(n*100.))+"%"
+
+func _hint(id:String) -> void:
+	if not is_instance_valid(detail): return
+	detail.text=HINTS.get(id,"")
+	if id=="caption_size" and category==3:
+		detail.text="Affects speech and sound cues. Preview your changes in Sound."
+
+func _key_page(left:Control,keys:Dictionary) -> void:
+	var i:=0
+	for id in Keys.STANDARD:
+		var x:=340+372*(i/7)
+		var y:=103+49*(i%7)
+		label(left,Keys.LABELS[id],Rect2(x,y,188,43),19,CREAM)
+		var node:=button(left,"bind|"+id,Keys.name_of(keys[id]),Rect2(x+183,y,157,40),"dark",17,true)
+		node.focus_entered.connect(func():
+			if is_instance_valid(detail): detail.text="Select a key to change it. Choosing an occupied key swaps the two assignments."
+		)
+		widgets[id]=node
+		i+=1
+
+func start_capture(id:String) -> void:
+	if not widgets.has(id) or not Keys.STANDARD.has(id): return
+	capture_key=id
+	capture_dialog=Control.new()
+	place(capture_dialog,self,Rect2(-2300,-1500,6000,4000))
+	capture_dialog.mouse_filter=Control.MOUSE_FILTER_STOP
+	fill(capture_dialog,Rect2(0,0,6000,4000),Color("020607d0"))
+	var pop:=card(capture_dialog,Rect2(2618,1734,644,252),DARK)
+	label(pop,Keys.LABELS[id].to_upper(),Rect2(32,16,563,64),37,CREAM,DISPLAY)
+	capture_note=label(pop,"Press a letter, an arrow or a function key. Use Esc to cancel.",Rect2(34,80,576,76),20,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	var cancel:=button(pop,"cancel_bind","Cancel",Rect2(223,176,198,46),"dark",20,true)
+	cancel.grab_focus()
+
+func finish_capture(swap:String="") -> void:
+	if capture_key=="": return
+	var id:=capture_key
+	capture_key=""
+	for child in actions.duplicate():
+		if child.get_meta("command","")=="cancel_bind": actions.erase(child)
+	capture_dialog.visible=false
+	capture_dialog.queue_free()
+	for target in widgets: widgets[target].text=Keys.name_of(options_data.keys_map[target])
+	widgets[id].grab_focus()
+	if swap!="":
+		detail.text=Keys.LABELS[id]+" and "+Keys.LABELS[swap].to_lower()+" exchanged keys."
+
+func update_choice(id:String) -> void:
+	if widgets.has(id):
+		if id=="limit": widgets[id].text="Off" if options_data.limit==0 else str(FPS[options_data.limit])
+		else: widgets[id].text="On" if options_data[id] else "Off"

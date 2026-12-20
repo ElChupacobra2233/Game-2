@@ -223,5 +223,5 @@ func add_traffic(history:Array) -> void:
 
 func _process(dt:float) -> void:
 	if active in ["crt","units","pair"] and is_visible_in_tree() and is_instance_valid(history_scroller):
-		var y:=Input.get_joy_axis(0,JOY_AXIS_RIGHT_Y)
+		var y:=Input.get_joy_axis(device,JOY_AXIS_RIGHT_Y)
 		if absf(y)>.19: history_scroller.scroll_vertical+=roundi(dt*y*590)

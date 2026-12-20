@@ -1,41 +1,6 @@
-extends "res://ui/skin.gd"
+extends "res://ui/options.gd"
 const TITLE = preload("res://ui/title.png")
-const SETTINGS := [
-	["master","Master volume",0,1,0.01],
-	["speech","Voice volume",0,1,0.01],
-	["ambience","Ambience and effects",0,1,0.01],
-	["sensitivity","Mouse sensitivity",0.1,3.0,0.05],
-	["look_speed","Controller sensitivity",0.2,2.5,0.05],
-	["field","Vertical field of view",50,88,1],
-	["sway","Camera movement",0,1,0.05],
-	["brightness","Exposure",0.65,1.8,0.05],
-	["caption_size","Caption size",18,34,1],
-	["subtitles","Spoken captions"],
-	["invert","Invert vertical look"],
-	["guide","Show current task"],
-	["flash_reduce","Reduce lightning flashes"],
-	["grain","Film grain"],
-	["fullscreen","Full screen"],
-	["shadows","Dynamic shadows"],
-	["msaa","Edge smoothing"],
-	["reflections","Window reflections"],
-	["physical","Use physical desk controls"],
-	["hands","Show hands on receivers"],
-]
-const HELP := [
-	["Walk","W A S D","Left stick"],
-	["Look","Mouse","Right stick"],
-	["Use / lift / put down","E  or  Left click","A"],
-	["Back / hang up","Esc  or  Right click","B"],
-	["Inspect closely","Hold right click","Left trigger"],
-	["Lower viewpoint","Hold Ctrl","Left stick press"],
-	["Turn around","R","Right stick press"],
-	["Flashlight","F","Y"],
-	["Shift log / task","Tab","View"],
-	["Skip current line","Space","X"],
-	["Pause / settings","Esc","Menu"],
-	["Quick save / load","F5  /  F9","Pause menu"],
-]
+var help_page:=0
 func gradient_back() -> void:
 	var grad := GradientTexture2D.new()
 	grad.width = 512
@@ -108,61 +73,58 @@ func pause_menu(manual:bool, retry:bool, time:String, objective:String) -> void:
 		y += 42
 	focus_first()
 
-func settings(prefs:Dictionary) -> void:
-	clear()
-	active = "settings"
-	shade()
-	var sheet := card(self,Rect2(172,43,936,634),DARK)
-	label(sheet,"SETTINGS",Rect2(40,20,390,72),52,CREAM,DISPLAY)
-	var stack := scroll_stack(sheet,Rect2(40,110,850,430))
-	for row in SETTINGS:
-		var wrap := Control.new()
-		wrap.custom_minimum_size = Vector2(0,44)
-		stack.add_child(wrap)
-		var id:String = row[0]
-		label(wrap,row[1],Rect2(0,0,366,44),20,CREAM,BODY)
-		if row.size()==2:
-			var toggle := button(wrap,"toggle|"+id,"On" if prefs[id] else "Off",Rect2(697,2,115,39),"dark",18,true)
-			toggle.set_meta("pref",id)
-			continue
-		var value := label(wrap,"",Rect2(715,0,95,44),18,AMBER,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
-		var slider := HSlider.new()
-		slider.min_value = row[2]
-		slider.max_value = row[3]
-		slider.step = row[4]
-		slider.value = prefs[id]
-		slider.scrollable = false
-		place(slider,wrap,Rect2(353,5,340,34))
-		show_number(slider.value,id,value)
-		slider.value_changed.connect(func(n:float):
-			show_number(n,id,value)
-			adjustment.emit(id,n)
-		)
-		if not first: first = slider
-	button(sheet,"defaults","Restore defaults",Rect2(35,562,203,45),"plain")
-	button(sheet,"back","Done",Rect2(701,562,151,45),"primary",20,true)
-	focus_first()
-
-func show_number(n:float,id:String,value:Label) -> void:
-	value.text = str(roundi(n)) if id in ["field","caption_size"] else str(roundi(n*100))+"%"
-
-func help() -> void:
+func help(legends:Dictionary={},page:int=0) -> void:
 	clear()
 	active = "help"
+	help_page=page
+	var k := Keys.names(Keys.STANDARD) if legends.is_empty() else legends
+	var rows := [
+		[
+			["Walk",k.walk,"Left stick"],
+			["Look","Mouse","Right stick"],
+			["Use / lift / put down",k.use+"  or  Left click","A"],
+			["Back / hang up","Esc  or  Right click","B"],
+			["Inspect closely","Hold right click","Left trigger"],
+			["Lower viewpoint","Hold "+k.lower,"Left stick press"],
+			["Turn around",k.turn,"Right stick press"],
+			["Flashlight",k.light,"Y"],
+			["Shift log / task",k.log,"View"],
+			["Skip current line",k.skip,"X"],
+			["Pause / settings","Esc  or  "+k.pause,"Menu"],
+			["Quick save / load",k.save+"  /  "+k.load,"Pause menu"]
+		],[
+			["Dial","0–9  or  Click","D-pad  +  A"],
+			["Erase digit","Backspace","LB"],
+			["Place call","Enter  or  Call","RB"],
+			["Radio channels","1–4  or  Knob","LB  /  RB"],
+			["Select a response","Click  or  Enter","D-pad  +  A"],
+			["Camera feeds","1–4","LB  /  RB"],
+			["Read transcript","T","Y"],
+			["Zoom paper","Wheel  or  + / –","LB  /  RB"],
+			["Pan paper","Drag","Right stick"],
+			["Place or lift a pin","Click","Left stick  +  A"],
+			["Stop waiting","Esc  or  Move","B  or  Move"],
+			["Pause at equipment",k.pause,"Menu"]
+		]
+	]
 	shade()
-	var p := card(self,Rect2(190,35,900,650),DARK)
-	label(p,"CONTROLS",Rect2(43,13,300,80),52,CREAM,DISPLAY)
-	label(p,"KEYBOARD",Rect2(391,44,225,28),15,AMBER,MONO)
-	label(p,"GAMEPAD",Rect2(680,44,165,28),15,AMBER,MONO)
-	var y := 101
-	for row in HELP:
-		fill(p,Rect2(45,y,810,1),Color("394040"))
-		label(p,row[0],Rect2(45,y,312,35),19)
-		label(p,row[1],Rect2(391,y,282,35),17,PALE,MONO)
-		label(p,row[2],Rect2(680,y,179,35),17,PALE,MONO)
-		y += 36
-	label(p,"Use the computer to review calls or wait for a report.\nTime keeps moving while you use equipment.",Rect2(45,550,650,80),19,PALE)
-	button(p,"back","Back",Rect2(700,566,150,45),"primary",20,true)
+	var p:=card(self,Rect2(126,38,1028,644),DARK)
+	label(p,"CONTROLS",Rect2(42,16,341,72),48,CREAM,DISPLAY)
+	button(p,"help_page|0","Around the room",Rect2(500,32,228,45),"amber" if page==0 else "dark",19,true)
+	button(p,"help_page|1","At the desk",Rect2(741,32,237,45),"amber" if page==1 else "dark",19,true)
+	label(p,"ACTION",Rect2(45,93,251,25),15,AMBER,MONO)
+	label(p,"KEYBOARD",Rect2(376,93,261,25),15,AMBER,MONO)
+	label(p,"CONTROLLER",Rect2(742,93,198,25),15,AMBER,MONO)
+	var y:=126
+	for row in rows[page]:
+		fill(p,Rect2(45,y,936,1),Color("394040"))
+		label(p,row[0],Rect2(45,y,310,35),19)
+		label(p,row[1],Rect2(376,y,350,35),17,PALE,MONO)
+		label(p,row[2],Rect2(742,y,237,35),17,PALE,MONO)
+		y+=35
+	var tip:="Change keys in Settings. Your shift log always keeps the current task." if page==0 else "The clock runs while you work. Use the terminal to replay calls or wait for reports."
+	label(p,tip,Rect2(45,557,727,67),19,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	first=button(p,"back","Back",Rect2(813,570,165,45),"primary",20,true)
 	focus_first()
 
 func confirm(id:String,question:String,confirm_text:String) -> void:
@@ -181,8 +143,8 @@ func credits() -> void:
 	shade()
 	var p := card(self,Rect2(212,65,856,590),DARK)
 	picture(p,TITLE,Rect2(45,43,250,138))
-	label(p,"THE WRONG TIME",Rect2(48,216,670,50),32,CREAM,DISPLAY)
-	label(p,"A High Water Hotline development build\n\nCreated with Godot Engine and original procedural art and sound.\nTemporary synthetic performances. Bellwether and its residents are fictional.\n\nType    Barlow, Barlow Condensed, IBM Plex Mono\nEngine and font licenses are included with the build.",Rect2(48,276,780,219),20,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	label(p,"BELLWETHER   /   NIGHT SHIFT",Rect2(48,202,736,50),32,CREAM,DISPLAY)
+	label(p,"A work of fiction set in the Washington Cascades.\n\nCreated in Godot with original models, materials, writing and sound.\nTemporary synthetic voices. Some photographs use generated imagery.\n\nType    Barlow, Barlow Condensed, IBM Plex Mono and Caveat\nEngine and font licenses are included in the Notices folder.",Rect2(48,264,774,219),20,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	button(p,"back","Back",Rect2(658,511,148,44),"primary",20,true)
 	focus_first()
 

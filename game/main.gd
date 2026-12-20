@@ -5,6 +5,7 @@ const FULL_SHIFT := "res://campaign/campaign.gd"
 const TICKET := "res://campaign/ticket.gd"
 const FIELD_FEEDS := "res://storm/relay.gd"
 const Record = preload("res://record.gd")
+const Keys = preload("res://controls.gd")
 const Operator = preload("res://dispatcher.gd")
 const Menu = preload("res://ui/menu.gd")
 const Hud = preload("res://ui/hud.gd")
@@ -12,6 +13,7 @@ const Console = preload("res://ui/console.gd")
 const Documents = preload("res://ui/documents.gd")
 const Dialogue = preload("res://dialogue.gd")
 const DEFAULTS := {
+	"keys_map":Keys.STANDARD,"dead_zone":.16,"limit":0,"resolution":1.0,"contrast":false,"stay":false,
 	"master":0.86,"speech":1.0,"ambience":0.82,"sensitivity":1.0,"invert":false,"look_speed":1.0,
 	"field":63.0,"sway":0.72,"brightness":1.05,"subtitles":true,"caption_size":23,"guide":true,
 	"flash_reduce":false,"reflections":true,"physical":true,"hands":true,"grain":true,"fullscreen":false,"shadows":true,"msaa":true
@@ -19,7 +21,7 @@ const DEFAULTS := {
 const INITIAL := {"lamp":true,"fan":true,"drawer":false,"lights":true,"cabinet":false,
 	"frequency":"162.4","receiver":"","markers":[],"notes":"","log":[],"number":"","witnessed":false,"audited":{},"tray":"records","files":{},"last_file":"carbon","photo_print":false,"cards":{},
 	"dub":{"counter":0.0,"track":0,"marked":false,"read":0},"dub_notified":false}
-var prefs := DEFAULTS.duplicate()
+var prefs := DEFAULTS.duplicate(true)
 var items := INITIAL.duplicate(true)
 var record := Record.new()
 var director := preload("res://director.gd").new()
@@ -57,6 +59,7 @@ var autosave := 0.0
 var last_second := -1
 var curtain := 0.0
 var gamepad := false
+var applied_limit := -1
 
 var standing_by := false
 var report_tail := 0.0
@@ -119,7 +122,10 @@ func _ready() -> void:
 	director.pair.compared.connect(profile.unlock.bind("IDLE_PAIR"))
 	profile.setup(record)
 	profile.write_failed.connect(hud.message.bind("Case file could not be written."))
-	prefs.merge(record.read("settings"),true)
+	_read_prefs(record.read("settings"))
+	Input.joy_connection_changed.connect(_controller_status)
+	var available:=Input.get_connected_joypads()
+	if not available.is_empty(): _controller(available[0])
 	_apply()
 	ui_ready = true
 	_title()
@@ -177,7 +183,41 @@ func _bind_shift() -> void:
 func _chapter(number:int,heading:String) -> void:
 	hud.chapter(number,heading,clock_text())
 
+func _read_prefs(saved:Dictionary) -> void:
+	# Keep existing user values through upgrades and reject invalid control ranges.
+	prefs=DEFAULTS.duplicate(true)
+	prefs.keys_map=Keys.validate(saved.get("keys_map",{}))
+	for group in Menu.ROWS:
+		for row in group:
+			var id:String=row[0]
+			if not saved.has(id): continue
+			var v:Variant=saved[id]
+			if row.size()==2 and v is bool: prefs[id]=v
+			if row.size()==3 and v is int and v>=0 and v<row[2].size(): prefs[id]=v
+			if row.size()==5 and (v is float or v is int) and is_finite(v):
+				prefs[id]=clampf(float(v),row[2],row[3])
+				if id=="caption_size": prefs[id]=roundi(prefs[id])
+
+func _controller(id:int) -> void:
+	player.device=id
+	documents.device=id
+	console.device=id
+
+func _controller_status(id:int,plugged:bool) -> void:
+	if not ui_ready or quitting: return
+	if plugged:
+		if Input.get_connected_joypads().size()==1: _controller(id)
+	elif player.device==id:
+		if mode=="play" and gamepad and shift.ending=="":
+			_pause()
+		var list:=Input.get_connected_joypads()
+		_controller(0 if list.is_empty() else list[0])
+
 func _apply() -> void:
+	player.keys=prefs.keys_map
+	player.dead_zone=prefs.dead_zone
+	hud.controls(Keys.names(prefs.keys_map),prefs.contrast,prefs.stay)
+
 	player.sensitivity = prefs.sensitivity
 	player.invert = prefs.invert
 	player.look_speed = prefs.look_speed
@@ -191,6 +231,10 @@ func _apply() -> void:
 		light.shadow_enabled = prefs.shadows
 	get_viewport().msaa_3d = Viewport.MSAA_2X if prefs.msaa else Viewport.MSAA_DISABLED
 	if DisplayServer.get_name()!="headless":
+		get_viewport().scaling_3d_scale=prefs.resolution
+		if applied_limit!=prefs.limit:
+			if applied_limit!=-1 or prefs.limit>0: Engine.max_fps=Menu.FPS[prefs.limit]
+			applied_limit=prefs.limit
 		var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 		if prefs.fullscreen != full:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if prefs.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
@@ -200,6 +244,7 @@ func _apply() -> void:
 
 func _adjust(id:String,value:float) -> void:
 	prefs[id] = value
+	if id=="caption_size": prefs[id]=roundi(value)
 	_apply()
 
 func _sync() -> void:
@@ -521,22 +566,43 @@ func _command(id:String) -> void:
 	if id.begins_with("report|"):
 		menu.casebook(profile,id.get_slice("|",1))
 		return
-	if id.begins_with("toggle|"):
-		var key := id.get_slice("|",1)
-		prefs[key] = not prefs[key]
-		for b in menu.actions:
-			if b.get_meta("pref","")==key:
-				b.text = "On" if prefs[key] else "Off"
-		_apply()
+	if id.begins_with("help_page|"):
+		menu.help(hud.keys,int(id.get_slice("|",1)))
 		return
+	if menu.active=="settings":
+		var arg:=id.get_slice("|",1)
+		match id.get_slice("|",0):
+			"tab":
+				menu.settings(prefs,int(arg))
+				return
+			"bind":
+				menu.start_capture(arg)
+				return
+			"assign":
+				var swapped:=Keys.assign(prefs.keys_map,menu.capture_key,int(arg))
+				_apply()
+				menu.finish_capture(swapped)
+				return
+			"cancel_bind":
+				menu.finish_capture()
+				return
+			"toggle","cycle":
+				if not menu.widgets.has(arg): return
+				if arg=="limit": prefs.limit=(prefs.limit+1)%Menu.FPS.size()
+				else: prefs[arg]=not prefs[arg]
+				menu.update_choice(arg)
+				_apply()
+				return
+			"defaults":
+				if menu.category==Menu.KEY_PAGE: prefs.keys_map=Keys.STANDARD.duplicate()
+				for row in Menu.ROWS[menu.category]: prefs[row[0]]=DEFAULTS[row[0]]
+				_apply()
+				menu.settings(prefs,menu.category)
+				return
 	match id:
 		"back": _back_menu()
-		"defaults":
-			prefs = DEFAULTS.duplicate()
-			_apply()
-			menu.settings(prefs)
 		"settings": menu.settings(prefs)
-		"help": menu.help()
+		"help": menu.help(hud.keys)
 		"credits": menu.credits()
 		"casebook": menu.casebook(profile)
 		"campaign_menu":
@@ -599,12 +665,17 @@ func _heard(id:String) -> void:
 
 func _input(event:InputEvent) -> void:
 	if not ui_ready or quitting: return
-	if event is InputEventJoypadButton:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value)>maxf(.32,prefs.dead_zone)):
+		if player.device!=event.device: _controller(event.device)
 		gamepad = true
 	elif event is InputEventKey or event is InputEventMouseButton:
 		gamepad = false
 	hud.use_pad = gamepad
 	documents.use_pad = gamepad
+	if ticket: ticket.use_pad=gamepad
+	if mode!="play" and menu.intercept(event):
+		get_viewport().set_input_as_handled()
+		return
 	if mode=="play" and event is InputEventMouseMotion and modal=="":
 		if Engine.get_process_frames()>recaptured+1:
 			player.look(event.relative)
@@ -634,10 +705,13 @@ func _input(event:InputEvent) -> void:
 		if key==KEY_NONE: key = event.physical_keycode
 	if event is InputEventJoypadButton: pad = event.button_index
 	if event is InputEventMouseButton: mouse = event.button_index
+	var action:Variant=prefs.keys_map.find_key(Keys.physical(event)) if event is InputEventKey else null
+	if modal in Documents.SHEETS and (key==KEY_T or (key in [KEY_LEFT,KEY_RIGHT,KEY_Q,KEY_X] and (modal in Documents.BINDER or modal in Documents.EVIDENCE))):
+		action=null
 	var cancel := key==KEY_ESCAPE or pad==JOY_BUTTON_B
-	var pause := pad==JOY_BUTTON_START or key==KEY_P
+	var pause:bool = pad==JOY_BUTTON_START or action=="pause"
 	if mode=="play" and shift.ending!="":
-		if key==KEY_SPACE or pad==JOY_BUTTON_X:
+		if action=="skip" or pad==JOY_BUTTON_X:
 			closing.skip()
 		get_viewport().set_input_as_handled()
 		return
@@ -656,9 +730,9 @@ func _input(event:InputEvent) -> void:
 	if cancel or (mouse==MOUSE_BUTTON_RIGHT and (modal!="" or items.receiver!="")):
 		if modal!="" or items.receiver!="": _close()
 		else: _pause()
-	elif pad==JOY_BUTTON_START or (not typing and key==KEY_P):
+	elif pad==JOY_BUTTON_START or (not typing and action=="pause"):
 		_pause()
-	elif key==KEY_TAB or pad==JOY_BUTTON_BACK:
+	elif (not typing and action=="log") or (typing and key==KEY_TAB) or pad==JOY_BUTTON_BACK:
 		if modal=="notes" or reference_open: _close()
 		elif modal in ["","call","dial","radio","crt","units","pair"]:
 			under_log = _store_view()
@@ -666,14 +740,14 @@ func _input(event:InputEvent) -> void:
 			console.exit()
 			use("notes",false)
 	elif typing: return
-	elif key==KEY_SPACE or pad==JOY_BUTTON_X:
+	elif action=="skip" or pad==JOY_BUTTON_X:
 		if dialogue.busy(): dialogue.skip()
 		else: return
-	elif key==KEY_F5:
+	elif action=="save":
 		if _save("manual"):
 			_save("auto")
 			hud.message("Shift saved   /   "+clock_text())
-	elif key==KEY_F9:
+	elif action=="load":
 		if _has("manual"):
 			_pause()
 			_command("load")
@@ -700,7 +774,7 @@ func _input(event:InputEvent) -> void:
 		elif key==KEY_MINUS or pad==JOY_BUTTON_LEFT_SHOULDER: documents.change_zoom(0.8,documents.cursor)
 		elif pad==JOY_BUTTON_A and not documents.reading and (modal=="map" or documents.routing):
 			documents.map_pin(documents.cursor)
-		elif key==KEY_E: _close()
+		elif action=="use": _close()
 		else: return
 	elif modal in ["feeds","remote"]:
 		if key in [KEY_1,KEY_2,KEY_3] or (modal=="remote" and key==KEY_4): _view(key-KEY_1)
@@ -708,16 +782,16 @@ func _input(event:InputEvent) -> void:
 		elif pad==JOY_BUTTON_RIGHT_SHOULDER: _view(feed.channel+1)
 		else: return
 	elif modal in ["peephole","window"]:
-		if key==KEY_E or mouse==MOUSE_BUTTON_LEFT or pad==JOY_BUTTON_A: _close()
+		if action=="use" or mouse==MOUSE_BUTTON_LEFT or pad==JOY_BUTTON_A: _close()
 		else: return
 	elif modal!="": return
-	elif key==KEY_E or pad==JOY_BUTTON_A or mouse==MOUSE_BUTTON_LEFT:
+	elif action=="use" or pad==JOY_BUTTON_A or mouse==MOUSE_BUTTON_LEFT:
 		if items.receiver!="": _close()
 		else: use(player.target)
-	elif key==KEY_F or pad==JOY_BUTTON_Y:
+	elif action=="light" or pad==JOY_BUTTON_Y:
 		player.torch.visible = not player.torch.visible
 		sound.fx("switch")
-	elif key==KEY_R or pad==JOY_BUTTON_RIGHT_STICK:
+	elif action=="turn" or pad==JOY_BUTTON_RIGHT_STICK:
 		player.turn_back()
 	else: return
 	get_viewport().set_input_as_handled()
@@ -915,6 +989,7 @@ func _claim(origin:String,saved:Dictionary={}) -> void:
 	standing_by=false
 	modal="ticket"
 	sound.fx("paper")
+	ticket.use_pad=gamepad
 	ticket.present(shift,origin,saved)
 	_mouse()
 	_sync()
@@ -1382,7 +1457,7 @@ func _lens(on:bool) -> void:
 				cam.global_position = Vector3(snappedf(clampf(player.position.x,-2.688,2.688),1.344),1.58,-1.29)
 				cam.look_at(Vector3(-2,0.8,-12))
 			cam.fov = 57
-		hud.message("A   /   Step back" if gamepad else "E   /   Step back",2.2)
+		hud.message("A   /   Step back" if gamepad else hud.keys.use+"   /   Step back",2.2)
 	else:
 		vignette.set_shader_parameter("aperture",0.0)
 		cam.transform = Transform3D.IDENTITY
@@ -1444,7 +1519,7 @@ func _process(dt:float) -> void:
 	hud.reading = documents.active!="" or modal in ["crt","units","pair","ticket"]
 	hud.frame(dt,player.target,items.receiver,shift.ringing,shift.objective,prefs.guide,modal=="",dialogue.busy() or standing_by)
 	if standing_by:
-		hud.hook.text = "B  End standby     X  Skip line" if gamepad else "Esc  End standby     Space  Skip line"
+		hud.hook.text = "B  End standby     X  Skip line" if gamepad else "Esc  End standby     "+hud.keys.skip+"  Skip line"
 	curtain = maxf(0,curtain-dt*1.4)
 	vignette.set_shader_parameter("fade",curtain)
 
@@ -1466,7 +1541,7 @@ func _fade_out(dt:float) -> void:
 	dialogue.tick(dt)
 	_sync()
 	hud.frame(dt,"","","","",false,false)
-	hud.hook.text = "X   Skip scene" if gamepad else "Space   Skip scene"
+	hud.hook.text = "X   Skip scene" if gamepad else hud.keys.skip+"   Skip scene"
 	hud.hook.visible = closing.seconds>1.3 and closing.seconds<4.3
 	vignette.set_shader_parameter("fade",closing.fade)
 	if closing.complete:

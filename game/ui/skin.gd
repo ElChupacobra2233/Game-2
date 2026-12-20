@@ -14,12 +14,17 @@ const INK := Color("151e1f")
 const PAPER := Color("e2d9bd")
 const GREEN := Color("9cf5a7")
 const DARK := Color("0e1515f8")
+var device := 0
 var first:Control
 var actions := []
 var active := ""
 var dock := 0.0
 
 func _ready() -> void:
+	# Ship a deterministic fallback for arrows and check marks even when a
+	# clean desktop has no matching system fonts installed.
+	for font in [BODY,BOLD,DISPLAY]:
+		if font.fallbacks.is_empty(): font.fallbacks=[MONO]
 	size = Vector2(1280,720)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	get_viewport().size_changed.connect(recenter)

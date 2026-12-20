@@ -1,0 +1,56 @@
+extends RefCounted
+## Keyboard positions are stable across layouts. Display their local legends.
+## The keypad, paper viewer and text editor keep their own context shortcuts.
+const STANDARD := {
+	"forward":KEY_W, "left":KEY_A, "backward":KEY_S, "right":KEY_D, "lower":KEY_CTRL,
+	"use":KEY_E, "light":KEY_F, "turn":KEY_R, "log":KEY_TAB, "skip":KEY_SPACE,
+	"pause":KEY_P, "save":KEY_F5, "load":KEY_F9
+}
+const LABELS := {
+	"forward":"Forward", "left":"Left", "backward":"Back", "right":"Right", "lower":"Lower view",
+	"use":"Use", "light":"Flashlight", "turn":"Turn around", "log":"Shift log", "skip":"Skip speech",
+	"pause":"Pause", "save":"Quick save", "load":"Restore"
+}
+
+static func name_of(key:int) -> String:
+	var code := key
+	if DisplayServer.get_name()!="headless":
+		var legend := DisplayServer.keyboard_get_keycode_from_physical(key)
+		if legend!=KEY_NONE: code=legend
+	return OS.get_keycode_string(code)
+
+static func physical(event:InputEventKey) -> int:
+	return event.physical_keycode if event.physical_keycode!=KEY_NONE else event.keycode
+
+static func allowed(code:int) -> bool:
+	return (code>=KEY_A and code<=KEY_Z) or (code>=KEY_F1 and code<=KEY_F12) or code in [
+		KEY_SPACE, KEY_TAB, KEY_SHIFT, KEY_CTRL, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
+		KEY_INSERT, KEY_HOME, KEY_END, KEY_PAGEUP, KEY_PAGEDOWN, KEY_COMMA, KEY_PERIOD,
+		KEY_SLASH, KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_SEMICOLON, KEY_APOSTROPHE
+	]
+
+static func validate(saved:Variant) -> Dictionary:
+	if not (saved is Dictionary): return STANDARD.duplicate()
+	var out:=STANDARD.duplicate()
+	var used:={}
+	for id in STANDARD:
+		var value:Variant=saved.get(id,STANDARD[id])
+		if typeof(value)!=TYPE_INT or not allowed(value) or used.has(value): return STANDARD.duplicate()
+		used[value]=true
+		out[id]=value
+	return out
+
+static func assign(keys:Dictionary,id:String,code:int) -> String:
+	if not STANDARD.has(id) or not allowed(code) or keys[id]==code: return ""
+	var other:Variant=keys.find_key(code)
+	if other!=null: keys[other]=keys[id]
+	keys[id]=code
+	return "" if other==null else str(other)
+
+static func names(keys:Dictionary) -> Dictionary:
+	var out:={}
+	for id in STANDARD:
+		out[id]=name_of(keys.get(id,STANDARD[id]))
+	var walk:Array[String]=[out.forward,out.left,out.backward,out.right]
+	out.walk=(" " if walk.any(func(k): return k.length()>1) else "").join(walk)
+	return out

@@ -10,6 +10,9 @@ const SPEED := 1.92
 var head := Node3D.new()
 var camera := Camera3D.new()
 var torch := SpotLight3D.new()
+var device := 0
+var dead_zone := 0.16
+var keys := preload("res://controls.gd").STANDARD.duplicate()
 var sensitivity := 1.0
 var invert := false
 var sway := 0.75
@@ -95,8 +98,8 @@ func look(motion:Vector2) -> void:
 	head.rotation.x = pitch
 
 func _axis(axis:JoyAxis) -> float:
-	var raw := Input.get_joy_axis(0,axis)
-	return signf(raw) * pow(maxf(0,absf(raw)-0.16)/0.84,1.6)
+	var raw := Input.get_joy_axis(device,axis)
+	return signf(raw) * pow(maxf(0,absf(raw)-dead_zone)/(1.-dead_zone),1.6)
 
 func _physics_process(delta:float) -> void:
 	if cinematic:
@@ -111,11 +114,11 @@ func _physics_process(delta:float) -> void:
 			rotate_y(amount)
 			turn_left -= amount
 			turning = turn_left>0.0
-		move = Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
+		move = Vector2(float(Input.is_physical_key_pressed(keys.right))-float(Input.is_physical_key_pressed(keys.left)),float(Input.is_physical_key_pressed(keys.backward))-float(Input.is_physical_key_pressed(keys.forward)))
 		move += Vector2(_axis(JOY_AXIS_LEFT_X),_axis(JOY_AXIS_LEFT_Y))
 		move = move.limit_length()
-		zoom = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Input.get_joy_axis(0,JOY_AXIS_TRIGGER_LEFT)>0.45
-		crouch = Input.is_physical_key_pressed(KEY_CTRL) or Input.is_joy_button_pressed(0,JOY_BUTTON_LEFT_STICK)
+		zoom = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Input.get_joy_axis(device,JOY_AXIS_TRIGGER_LEFT)>0.45
+		crouch = Input.is_physical_key_pressed(keys.lower) or Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_STICK)
 	var stride := (0.48 if crouch or zoom else 1.0)
 	var direction := transform.basis * Vector3(move.x,0,move.y)
 	var goal := direction * SPEED * stride

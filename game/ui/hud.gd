@@ -9,6 +9,9 @@ const VERBS := {
 	"cabinet":"Records cabinet","archive":"Read file","switch":"Ceiling lights",
 	"breaker":"Main breaker","window":"Look outside","map":"County map"
 }
+var keys:Dictionary = preload("res://controls.gd").names({})
+var keep_task := false
+var solid_back:ColorRect
 var prompt:Label
 var dot:ColorRect
 var alert:Label
@@ -43,6 +46,8 @@ func _ready() -> void:
 	prompt = label(prompt_bg,"",Rect2(0,0,300,40),18,CREAM,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	alert = label(self,"",Rect2(154,89,972,60),21,AMBER,BOLD,HORIZONTAL_ALIGNMENT_CENTER,true)
 	shadow(alert)
+	solid_back = fill(self,Rect2(31,30,653,63),Color("050b0bf3"))
+	solid_back.visible=false
 	objective = label(self,"",Rect2(43,28,620,65),21,CREAM,BOLD,HORIZONTAL_ALIGNMENT_LEFT,true)
 	shadow(objective)
 	bell = label(self,"",Rect2(867,30,370,50),18,AMBER,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
@@ -83,6 +88,20 @@ void fragment() {
 	shadow(dateline)
 	shadow(title)
 	intro.visible = false
+
+func controls(labels:Dictionary,strong:bool,stay:bool) -> void:
+	keys=labels
+	keep_task=stay
+	solid_back.set_meta("enabled",strong)
+	var width:=374.0 if strong else 340.0
+	prompt_bg.position.x=640.-width*.5
+	prompt_bg.size.x=width
+	prompt.size.x=width
+	prompt.add_theme_font_size_override("font_size",21 if strong else 18)
+	prompt_bg.add_theme_stylebox_override("panel",flat(Color("030909") if strong else Color("091010da"),2,1))
+	var dot_size:=6 if strong else 4
+	dot.position=Vector2(640,360)-Vector2.ONE*dot_size*.5
+	dot.size=Vector2.ONE*dot_size
 
 func caption(who:String,text:String,fs:int) -> void:
 	speaker.text = who.to_upper()
@@ -146,8 +165,10 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	alert.modulate.a = minf(alert_timer*2,1.0)
 	intro.visible = free and intro_timer>0 and not caption_bg.visible
 	intro.modulate.a = clampf(minf(5.2-intro_timer,intro_timer)*1.7,0,1)
-	objective.visible = available and guide and task_timer>0 and intro_timer<0.7
-	objective.modulate.a = minf(task_timer*2,1)
+	objective.visible = available and guide and (keep_task or task_timer>0) and intro_timer<0.7 and not task.is_empty()
+	objective.modulate.a = 1.0 if keep_task else minf(task_timer*2,1)
+	solid_back.visible = objective.visible and solid_back.get_meta("enabled",false)
+	solid_back.modulate.a = objective.modulate.a
 	bell.text = "[ "+ringing.to_upper()+" PHONE RINGING ]" if ringing!="" else ""
 	bell.position.y = 30 if free else -3
 	bell.visible = free or alert_timer<=0
@@ -158,14 +179,14 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	if id in ["red","beige"] and id==ringing:
 		name_text = "Answer "+id+" phone"
 	
-	prompt.text = ("A    " if use_pad else "E    ")+name_text
+	prompt.text = ("A    " if use_pad else keys.use+"    ")+name_text
 	hint.visible = free and help_timer>0 and not caption_bg.visible and receiver==""
-	hint.text = "L  Move     R  Look     A  Interact     View  Log" if use_pad else "WASD  Move      Mouse  Look      E  Interact      Tab  Log      F  Flashlight"
+	hint.text = "L  Move     R  Look     A  Interact     View  Log" if use_pad else "%s  Move      Mouse  Look      %s  Interact      %s  Log      %s  Flashlight"%[keys.walk,keys.use,keys.log,keys.light]
 	hook.visible = free
 	if receiver!="":
-		hook.text = "B  Hang up   X  Skip   View  Log" if use_pad else "E  Hang up   Space  Skip   Tab  Log"
+		hook.text = "B  Hang up   X  Skip   View  Log" if use_pad else "%s  Hang up   %s  Skip   %s  Log"%[keys.use,keys.skip,keys.log]
 	elif caption_bg.visible:
-		hook.text = "X  Skip" if use_pad else "Space  Skip"
+		hook.text = "X  Skip" if use_pad else keys.skip+"  Skip"
 	else:
 		hook.text = ""
 	if caption_bg.visible:

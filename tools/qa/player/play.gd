@@ -222,9 +222,21 @@ func keyboard_menus() -> bool:
 	await capture("settings")
 	await choose("defaults")
 	check(game.prefs.master == .86 and game.prefs.speech == 1,"Defaults via mouse")
-	if game.prefs.get("physical",false):
-		if not await select_action("toggle|physical"): return false
-		if not check(not game.prefs.physical,"Select flat keypad controls after resetting preferences"): return false
+	await choose("tab|3")
+	if not check(game.menu.category==3,"Open accessibility controls"): return false
+	await choose("toggle|physical")
+	check(game.prefs.physical,"Physical desk controls")
+	await choose("toggle|physical")
+	check(not game.prefs.physical,"Return to larger desk controls")
+	await choose("tab|4")
+	await choose("bind|light")
+	if not check(game.menu.capture_key=="light","Start keyboard binding"): return false
+	await tap(KEY_R)
+	check(game.prefs.keys_map.light==KEY_R and game.prefs.keys_map.turn==KEY_F,"Swap occupied key")
+	await choose("defaults")
+	check(game.prefs.keys_map.light==KEY_F and game.prefs.keys_map.turn==KEY_R,"Restore keyboard layout")
+	await tap(KEY_Q)
+	check(game.menu.category==3,"Previous section with Q")
 	await choose("back")
 	if not check(game.menu.active=="title","Mouse returns to menu"): return false
 	await choose("help")
@@ -324,23 +336,33 @@ func pad_menus() -> bool:
 	await press(JOY_BUTTON_DPAD_DOWN)
 	await press(JOY_BUTTON_DPAD_LEFT)
 	check(game.prefs.speech < 1,"D-pad adjusts speech volume")
-	await navigate(JOY_BUTTON_DPAD_DOWN,7)
+	await navigate(JOY_BUTTON_DPAD_DOWN,3)
 	var old_size: int = game.prefs.caption_size
 	await press(JOY_BUTTON_DPAD_RIGHT)
 	check(game.prefs.caption_size==old_size+1,"D-pad increases captions")
 	await press(JOY_BUTTON_DPAD_LEFT)
-	for row in game.menu.SETTINGS:
-		if row.size()!=2: continue
-		var id: String = row[0]
-		await press(JOY_BUTTON_DPAD_DOWN)
-		if not check(focus()=="toggle|"+id,"Scroll to "+id): break
-		if id in ["subtitles","invert","guide","flash_reduce"]:
-			var was: bool = game.prefs[id]
-			await press(JOY_BUTTON_A)
-			check(game.prefs[id]!=was,"Toggle "+id)
-			await press(JOY_BUTTON_A)
-			check(game.prefs[id]==was,"Reset "+id)
-	await capture("controller-settings")
+	for page in [1,2,3,4]:
+		await press(JOY_BUTTON_RIGHT_SHOULDER)
+		if not check(page==game.menu.category,"Right shoulder to section %d"%page): return false
+		var rows:Array=game.menu.ROWS[page]
+		for i in rows.size():
+			if i>0: await press(JOY_BUTTON_DPAD_DOWN)
+			var row:Array=rows[i]
+			var id:String=row[0]
+			if not check(root.gui_get_focus_owner()==game.menu.widgets[id],"D-pad to "+id): break
+			if id in ["subtitles","invert","guide","flash_reduce","stay","contrast","physical"]:
+				var was: bool = game.prefs[id]
+				await press(JOY_BUTTON_A)
+				check(game.prefs[id]!=was,"Toggle "+id)
+				await press(JOY_BUTTON_A)
+				check(game.prefs[id]==was,"Reset "+id)
+		if page==3: await capture("controller-settings")
+	await press(JOY_BUTTON_A)
+	if not check(game.menu.capture_key=="forward","Keyboard assignment prompt"): return false
+	await press(JOY_BUTTON_B)
+	check(game.menu.capture_key=="" and game.menu.active=="settings","Cancel assignment without leaving settings")
+	await press(JOY_BUTTON_LEFT_SHOULDER)
+	check(game.menu.category==3,"Switch back with left shoulder")
 	await dismiss()
 	check(game.menu.active=="title","Pad backs out of settings")
 	await navigate(JOY_BUTTON_DPAD_DOWN,2)

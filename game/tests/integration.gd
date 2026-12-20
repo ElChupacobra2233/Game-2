@@ -44,6 +44,7 @@ func run() -> void:
 	await physics_frame
 	verify(game.mode=="title","Boot")
 	button("settings")
+	button("tab|2")
 	button("toggle|invert")
 	verify(game.player.invert,"Invert settings")
 	button("defaults")
