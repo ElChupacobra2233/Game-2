@@ -19,6 +19,7 @@ const FIELD_TRIP := Vector3(1.563,1.292,-1.694)
 const SILL := .832
 const LINTEL := 2.17
 const NIGHT_START := 23*3600 + 47*60
+const WARM_UP := .42
 
 var breakroom := preload("res://world/breakroom.gd").new()
 var equipment := preload("res://world/equipment.gd").new()
@@ -66,9 +67,10 @@ var _line := true
 var _work := true
 var _open := false
 var _fear := 0
-var _sweep := 0.0
+var _starting := .0
+var _switches := -1
+var _light_level := -1.
 var _initialized := false
-var _flicker := true
 var _coat: ShaderMaterial
 var _restencilled := false
 var _submerged := false
@@ -127,6 +129,7 @@ func _ready() -> void:
 	sync({})
 
 func sync(state: Dictionary) -> void:
+	var was_on := _line and _work
 	_line = state.get("power", true)
 	_work = state.get("lights", true)
 	_task_lamp = state.get("lamp", true)
@@ -147,14 +150,17 @@ func sync(state: Dictionary) -> void:
 	var eye: Vector3 = state.get("listener_position",Vector3.ZERO)
 	var axis := 2.86 if _archive_selected else 2.21
 	_opening_limit = clampf(2.991-eye.z,0.,.31) if absf(eye.x-axis)<.587 else .31
-	_flicker = state.get("flicker", true)
+	# Magnetic ballasts take a moment to catch at a real switch or breaker.
+	# Nothing restarts when the player restores a save or enters a scene.
+	if restored or not _initialized or not _line or not _work or state.get("title",false) \
+			or state.get("reduced_flashes",false) or not state.get("flicker",true):
+		_starting = .0
+	elif not was_on:
+		_starting = WARM_UP
 	if not is_node_ready() and _clock_hands.is_empty():
 		return
 	_sync_wing(state)
 	_set_field(_line and _work)
-	var glow := _line and (_work or _task_lamp)
-	if _lens.get_shader_parameter("powered") != glow:
-		_lens.set_shader_parameter("powered",glow)
 	var secs: float = NIGHT_START + float(state.get("time",0))
 	_clock_hands[0].rotation.z = -TAU * fposmod(secs,43200.) / 43200.
 	_clock_hands[1].rotation.z = -TAU * fposmod(secs,3600.) / 3600.
@@ -191,7 +197,7 @@ func sync(state: Dictionary) -> void:
 	var action := "cabinet" if wants_archive else "archive"
 	if _file_latch.get_meta("action")!=action:
 		_file_latch.set_meta("action",action)
-	_illumination(1.)
+	_illumination(_ballast())
 
 func strike_pose(camera: Camera3D) -> void:
 	entry_contact.frame(camera)
@@ -247,22 +253,37 @@ func _process(delta: float) -> void:
 			_pending_sound = ""
 		elif _pending_sound=="archive_close" and is_zero_approx(previous):
 			_pending_sound = ""
-	_sweep += delta
-	# A short double stumble from a tired fluorescent ballast, then long stillness.
-	var phase := fposmod(_sweep, 79.6)
-	var strength := .995 + .005*sin(_sweep*92.)
-	if _flicker and ((phase > 29.1 and phase < 29.18) or (phase > 29.39 and phase < 29.43)):
-		strength = .52
-	_illumination(strength if _flicker else 1.)
+	if _starting>.0:
+		_starting = maxf(.0,_starting-delta)
+		_illumination(_ballast())
+
+func _ballast() -> float:
+	if _starting==.0:
+		return 1.
+	var age := WARM_UP-_starting
+	# A short ignition, then the phosphor coming up to strength. No dips.
+	return .54+.21*smoothstep(.0,.052,age)+.25*smoothstep(.11,WARM_UP,age)
 
 func _illumination(fraction: float) -> void:
 	var on := _line and _work
-	_return_light.light_energy = .138 if _task_lamp and _line else 0.
-	_main.light_energy = 0.42*fraction if on else 0.
-	_spill.light_energy = .11*fraction if on else 0.
+	var level := fraction if on else .0
+	if _light_level!=level:
+		_light_level = level
+		_main.light_energy = .42*level
+		_spill.light_energy = .11*level
+		_rear.light_energy = .46*level
+		_mat.tube.emission_energy_multiplier = 2.15*level
+		equipment.diffuser.emission_energy_multiplier = .361*level
+	var switches := int(_line) | (int(on)<<1) | (int(_task_lamp)<<2)
+	if switches==_switches:
+		return
+	_switches = switches
+	var task := _task_lamp and _line
+	_lens.set_shader_parameter("powered",on or task)
+	_lens.set_shader_parameter("sources",Vector2(float(on),float(task)))
+	_return_light.light_energy = .138 if task else 0.
 	_map_light.light_energy = .36 if on else 0.
 	_bounce.light_energy = .279 if on else .051
-	_rear.light_energy = .46 if on else 0.
 	_sconce.light_energy = .368 if _line else 0.
 	_warmer.light_energy = .079 if _line else 0.
 	breakroom.power(_line)
@@ -270,11 +291,10 @@ func _illumination(fraction: float) -> void:
 	_emergency.light_energy = .48 if not on else .35
 	_sconce_halo.visible = _line
 	_strip_halo.visible = on
-	_mat.tube.emission_energy_multiplier = 2.15*fraction if on else 0.
 	_mat.amber.emission_energy_multiplier = 1.3 if _line else 0.
+	_mat.route_strip.emission_energy_multiplier = 1.3 if on else 0.
 	_mat.bulkhead.emission_energy_multiplier = .97 if _line else 0.
 	_mat.halftube.emission_energy_multiplier = .055 if on else 0.
-	equipment.diffuser.emission_energy_multiplier = .361*fraction if on else 0.
 	_mat.online.emission_energy_multiplier = 1.35 if _line else 0.
 	_mat.ruby.emission_energy_multiplier = .15 if _line else 2.0
 
@@ -754,7 +774,11 @@ func _documents() -> void:
 	for k in [-1.,1.]:
 		_b(board,Vector3(k*.576,1.026,.184),Vector3(.024,.025,.363),"iron")
 	_b(board,Vector3(0,1.013,.355),Vector3(1.348,.09,.129),"iron")
-	_b(board,Vector3(0,.974,.353),Vector3(1.293,.026,.094),"amber")
+	# The warmer's pilot is on a different circuit from this lamp.
+	_mat.route_strip = _mat.amber.duplicate()
+	_mat.route_strip.resource_name = "route_strip"
+	_mat.route_strip.albedo_color = Color("d7cab0")
+	_b(board,Vector3(0,.974,.353),Vector3(1.293,.026,.094),"route_strip")
 	_strip_halo = _halo(board,Vector3(0,.932,.485),Vector2(3.46,1.26),"ffe4aa",.176)
 	for s in [-1.,1.]:
 		_b(board,Vector3(0,.846*s,.09),Vector3(2.524,.044,.051),"oak")

@@ -138,6 +138,47 @@ func _views() -> void:
 			_check(not (room._submerged and corner_seen),"Drawing changed in view")
 	_check(exposed>20 and revised>75,"Exercise both sides of the lens")
 
+func _lights() -> void:
+	room.sync({})
+	var steady: float = room._main.light_energy
+	for state in [{"power":false},{"lights":false}]:
+		room.sync(state)
+		_check(room._main.light_energy==.0,"Work lights still running")
+		room.sync({})
+		var last: float = room._main.light_energy
+		_check(last>steady*.5 and last<steady,"Cold start missing")
+		for i in 30:
+			room.sync({})
+			room._process(1./60.)
+			var current: float = room._main.light_energy
+			_check(current>=last and current<=steady,"Starter flicker or overshoot")
+			last = current
+		_check(last==steady,"Fluorescent did not settle")
+	for state in [{"reduced_flashes":true},{"flicker":false},{"director_memory":{}},{"title":true}]:
+		room.sync({"power":false})
+		room.sync(state)
+		_check(room._main.light_energy==steady,"Unexpected light transition")
+	room.sync({"lights":false})
+	room.sync({})
+	room.sync({"reduced_flashes":true})
+	_check(room._main.light_energy==steady,"Enabling reduced flashes left a dim tube")
+	room.sync({"lamp":false})
+	_check(room._main.light_energy==steady and room._return_light.light_energy==.0,"Task light leaked")
+	room.sync({})
+	for mask in 8:
+		var line := bool(mask&1)
+		var overhead := line and bool(mask&2)
+		var lamp := line and bool(mask&4)
+		room.sync({"power":line,"lights":bool(mask&2),"lamp":bool(mask&4)})
+		_check((room._mat.route_strip.emission_energy_multiplier>.0)==overhead,"Map lamp circuit")
+		_check((room._mat.amber.emission_energy_multiplier>.0)==line,"Warmer circuit")
+		_check(room._lens.get_shader_parameter("sources")==Vector2(float(overhead),float(lamp)),
+				"Clock reflection outlived the source")
+	room.sync({"flicker":false})
+	for dt in [29.14,.265,79.6]:
+		room._process(dt)
+		_check(room._main.light_energy==steady,"Periodic ballast stutter")
+
 func _run() -> void:
 	root.size=Vector2i(1280,720)
 	game=preload("res://main.tscn").instantiate()
@@ -148,6 +189,7 @@ func _run() -> void:
 	lens=game.player.camera
 	_round_trip()
 	_views()
+	_lights()
 	for slot in ["auto","manual","checkpoint","settings","casebook","school_before","school_after"]:
 		game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
@@ -155,5 +197,5 @@ func _run() -> void:
 	await game.sound.drain()
 	game.queue_free()
 	await process_frame
-	print("Field trip ",checks," checks, ",failures," failures")
+	print("Watch wall and lighting ",checks," checks, ",failures," failures")
 	quit(int(failures>0))
