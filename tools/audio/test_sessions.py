@@ -46,6 +46,15 @@ class Sessions(unittest.TestCase):
         self.assertEqual(len(names), len(expected))
         self.assertEqual(set(names), expected)
 
+    def test_pickup_directions_follow_the_line(self):
+        rows = {Path(row["file"]).stem: row for row in sessions.rows()}
+        for key, direction in sessions.TAKE_DIRECTION.items():
+            self.assertEqual(rows[key]["direction"], direction, key)
+        self.assertEqual(rows["bus_saved_1"]["direction"], sessions.DIRECTION["bus_saved"])
+        for key in mix.passenger.LATCH:
+            self.assertIn("1.78", rows[key]["direction"], key)
+        self.assertNotEqual(rows["cross_cider_0"]["direction"], rows["bus_warn_0"]["direction"])
+
     @unittest.skipUnless(actors.CAMPAIGN.exists(), "Campaign source is optional in demo builds")
     def test_campaign_context(self):
         rows = {row["scene"]: row for row in sessions.rows(True) if row["chapter"].isdigit()}

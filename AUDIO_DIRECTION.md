@@ -119,15 +119,20 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 | `c5_sign_0_0` | `label_prechannel.wav` | Remember the boy who asked about the rabbit. Tell dispatch about his tag as a small favor, with a pause before “Said he had room.” |
 | `c6_slope_danger_1` to `_3` | `bank`, `clear`, `south` | June calls over the spillway. Count six lights. Take a breath before asking for a clear route. Drop the level on “again.” |
 
-### Priority pickups
+### Human pickup priorities
 
-| Takes | Direction |
+Cast Cal first. The two consecutive readings of “Cider” still have a similar attack, and his unit number sometimes starts a fresh sentence when it should answer the person on the other end. Have another reader play dispatch. Record the scene straight through before cutting individual files. Keep one actor across the school pickup, the emergency, the detour and the later calls.
+
+| Session | What to listen for |
 | --- | --- |
-| `handover_0`, `handover_3`, `handover_4`, `handover_6` | One tired worker speaks to another. Smile about the cup. Leave a beat between the number and the wall map. Remember the warning just before switching the recorder off. |
-| `bus_river_1`, `bus_river_3` | Start with the physical work of holding a handset while pulling on the latch. Use a safe studio simulation. Keep the final vowel of “river” intelligible. |
-| `bus_river_6`, `bus_saved_1` | Address one passenger close by. The second “light” is reassurance. The second count of nine lets the breath out. |
-| `cal_aftermath_0`, `cal_aftermath_1` | Treat the boy with the rabbit as a fond memory. Leave the last 1.78 seconds to the sound of the bus. |
-| `window_warning_0`, `self_0`, `behind_0` | Record with one dispatcher. Keep intimacy on the open circuit and preserve the pause for the chair between the two peephole phrases. |
+| `cal_early`, `bus_present`, `bus_clue`, `cross_cider`, `bus_warn` | Let the boy overhear the promise about his rabbit. On the second call, Cal is busy cleaning the wheel. The concern arrives at “Why?” The first “Cider” identifies the crossing. The next confirms a turn he has already begun. |
+| `bus_river_1`, `bus_river_3`, `bus_river_6` | The synthesized plea rises very evenly. With a light prop handset and an easy spring handle, let the effort interrupt a word. Keep “can’t” unmistakable. Turn toward the passenger and wait for her to look up before repeating “the light.” |
+| `bus_saved`, `bus_confirm`, `cal_ridge`, `cal_aftermath`, `c5_sign_0` | The second “all nine” is for Cal himself. Let relief carry into his next “Seven.” When he calls about the rabbit, he expects dispatch to remember the boy. Let him find the month of the inspection in his own time. Leave the latch unexplained. |
+| `medic_blocked`, `medic_ridge`, `medic_explain` | Lenora knows how long it takes to walk the bridge. Have her listen to the answer before she asks for help. Let her lose that professional rhythm at “Oh, Ora.” |
+| `handover_0`, `handover_3`, `handover_4`, `handover_6`, `c5_lights_danger_3` | Kit still lands some instructions on a regular beat. Give him the actual checklist and let him find the next item. Smile about the cup. Remember the last warning as his hand reaches for Stop. Later, let “feeds” and “too” come out in the same urgent breath. |
+| `window_warning_0`, `self_0`, `behind_0` | Record with one dispatcher. Move closer to the microphone as the voice softens. Keep the short vowel in “book” and the ordinary kindness of “You can go home.” Preserve the gap for the hand and the chair. |
+
+The sheet’s `reference_seconds` includes sound effects. In `bus_river_3` the voice and its margins occupy 4.38 s. In `cal_aftermath_1` they occupy about 4.04 s. The mixer adds 1.78 s for the latch to each clip. Check the result on the red line, on the beige callback and in the CRT’s earlier and revised recordings. Read the voice log afterward to check the speaker labels and exact words.
 
 `python tools/audio/sessions.py /path/to/private/sheets --campaign` exports one UTF-8 CSV per performer. The dispatcher and Operator have a shared sheet. Each row contains the spoken text, adjacent dialogue, direction, timing and expected filename. Campaign sheets include the incoming call time, personal question or decision that led to a line. Omit `--campaign` for the opening and aftermaths. Use `--performances /path/to/dry` to compare replacement WAVs with the mix. Add `--recorded-only` to a mix command to disable synthetic fallback for selected lines.
 

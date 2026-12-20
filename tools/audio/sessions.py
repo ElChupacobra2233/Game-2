@@ -105,12 +105,17 @@ def context():
 
 DIRECTION = {
     "handover": "Tired. Speak as if the next dispatcher knows the job already.",
+    "cal_early": "The children are still boarding. The boy is close enough to hear what you say about his rabbit.",
     "bus_river": "Speak over the water. Hope of rescue gives way to instructions for your daughter.",
-    "bus_present": "The children are all accounted for. No reason to worry yet.",
-    "cross_cider": "Confirm the turn before committing the bus to a detour.",
+    "bus_present": "The children are all accounted for. Wipe mustard off the steering wheel as you answer.",
+    "bus_clue": "Give the familiar route without thinking. Only at the end does it occur to you to ask why.",
+    "cross_cider": "You recognize Cider. Wait to hear whether you should turn the bus uphill.",
+    "bus_warn": "You have the answer. Say Cider back to dispatch as you start the turn. Save your breath for the warning about the climb.",
     "cross_quarry": "Correct the dispatcher gently. You can still see the tracks.",
     "cross_ridge": "The dispatcher has the wrong road. Offer the nearest landmark.",
     "bus_saved": "Count nine in the mirror. Let the second count out on your breath.",
+    "bus_confirm": "Report the wreckage to dispatch. Finish by thanking the person who kept your bus off the bridge.",
+    "cal_ridge": "Listen for why dispatch is calling back. You still have to watch the road.",
     "cal_aftermath": "An ordinary return call. Smile at the rabbit. Give August a moment to land.",
     "bus_lost": "Use what is left of the connection.",
     "medic_blocked": "The patient is slipping away. Keep the message brief enough to help.",
@@ -141,6 +146,21 @@ DIRECTION = {
     "coda_ora": "Keep your voice steady until you get to the word chairs.",
     "coda_present": "Answer a roll call almost under your breath.",
     "coda_old": "You have taken this exact call before. Be kind.",
+}
+
+
+# The same word can be a question, a report or a reassurance in a single call.
+# Keep the action beside the exact line when the actor reads a partial sheet.
+TAKE_DIRECTION = {
+    "handover_0": "The warm cup is a small favor for the next shift. Let a little pride slip through.",
+    "handover_6": "You remember one last thing just as you reach to stop the tape. Leave a beat after Oh.",
+    "cal_early_0": "Give the unit number first. Pause after “asking” to check that you understood the boy.",
+    "bus_river_1": "Turn to the windshield. You see how much of the bridge has gone. Keep the last vowel in river.",
+    "bus_river_3": "Try the door while calling dispatch. Make the T in can’t audible. Leave the last 1.78 seconds to the latch.",
+    "bus_river_6": "Find your daughter in the noise. Wait for her to look up. Repeat the last instruction more gently.",
+    "bus_saved_0": "You catch the falling bridge in your mirror. Work out where you would have been.",
+    "bus_saved_2": "Glance at the lights behind the bus. You are looking for a place to pull over.",
+    "cal_aftermath_1": "Remember the inspection. Take a moment to place the month. Leave the last 1.78 seconds to the latch.",
 }
 
 
@@ -209,7 +229,8 @@ def rows(campaign=False, performances=None):
                     "actor": actor_name(entry["speaker"]), "character": entry["speaker"],
                     "file": name, "chapter": bank if bank != "Campaign" else scene[1],
                     "scene": scene, "situation": situation, "prompt": prompt,
-                    "channel": route(scene, entry), "direction": DIRECTION.get(scene, entry.get("delivery", "")),
+                    "channel": route(scene, entry),
+                    "direction": TAKE_DIRECTION.get(key, DIRECTION.get(scene, entry.get("delivery", ""))),
                     "preceding": adjacent(neighbors, position-1), "spoken": entry["text"],
                     "pronunciation": entry.get("say", ""), "following": adjacent(neighbors, position+1),
                     "reference_seconds": seconds, "status": status, "script_hash": digest(entry),
