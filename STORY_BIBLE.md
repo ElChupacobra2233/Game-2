@@ -25,7 +25,7 @@ The evidence is split between the cabinet register, the auxiliary tape, the reli
 
 The Glover’s repair stub hangs from a brass snap on Kit’s amber slicker. Only the dispatcher cuts the larger desk half. The little stub on the coat keeps all its corners. Her half goes in the drawer. After the visitor arrives, a wet copy of the desk half slips under the door, bearing her private cuts. Hold both pieces to the light. The coat left the desk nine minutes after the wet ticket came back.
 
-Who gets the physical evidence is a separate question from who takes the next shift. Keep the wet copy or put it back under the door. Decide later whether the dry original belongs in the county envelope, on Kit’s coat or with the other dispatcher. Each pairing leaves a different trace. Keep the first encounter optional and preserve the untouched coat on an unmarked run.
+Who gets the physical evidence is a separate question from who takes the next shift. Keep the wet copy or leave it for relief. Decide later whether the dry original belongs in the county envelope, on Kit’s coat or with the other dispatcher. Each pairing leaves a different trace. Keep the first encounter optional and preserve the untouched coat on an unmarked run.
 
 ## The Operator
 

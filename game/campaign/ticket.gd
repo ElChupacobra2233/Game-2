@@ -89,8 +89,10 @@ func _can_act() -> bool:
     match _stage():
         "blank","floor":
             return origin=="ticket"
-        "taken","matched","kept","sent":
+        "taken","matched":
             return origin=="drawer"
+        "kept","sent":
+            return origin in ["drawer","ticket"]
         "paired":
             return _comparing()
     return false
@@ -109,12 +111,16 @@ func _title() -> String:
         "kept","sent": return "Your own copy"
         "kit": return "Kit’s pocket"
         "filed": return "County property"
-    return "Under the door"
+    return "Night relief"
 
 func _description() -> String:
     var c:Dictionary = shift.state.coat
+    if "coat:kit" in _availability:
+        return "Someone has buttoned the slicker all the way up. The brass snap is cold."
     if _garment():
         return "Kit’s stub is still tied to the brass snap. All four corners are square."
+    if c.stage=="kit" and origin=="drawer":
+        return "The dry copy is on Kit’s coat in the hall."
     match c.stage:
         "blank":
             if shift.state.records.has("self"):
@@ -133,8 +139,8 @@ func _description() -> String:
             return "Under the ink, a second stamp. The coat was claimed at %s. The paper came under the door at %s." % [shift._clock(c.out,true), shift._clock(c.returned,true)]
         "kept","sent":
             if _availability.is_empty():
-                return "You kept both copies in the drawer." if c.wet=="kept" else "The wet copy is back outside. Your own copy is in the drawer."
-            return "The warning is over. You still have your dry half. Who should get it?"
+                return "You kept both copies in the drawer." if c.wet=="kept" else "You left the wet copy for the next dispatcher. Only the dry one remains."
+            return "File it here or leave it for relief. To give it to Kit, go to his coat in the hall."
     return Claim.BACK[c.dry][c.wet]
 
 func _transcript() -> String:
@@ -338,6 +344,12 @@ func _rebuild() -> void:
     _availability = shift.options("ticket")
     if not _can_act():
         _availability = {}
+    elif _stage() in ["kept","sent"]:
+        if origin=="ticket":
+            _availability.erase("coat:filed")
+            _availability.erase("coat:other")
+        else:
+            _availability.erase("coat:kit")
     shade(.77)
     _scene()
     _menu()

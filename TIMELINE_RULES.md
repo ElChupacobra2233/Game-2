@@ -39,6 +39,6 @@ From the repository root run `godot --headless --path game --script res://tests/
 
 `campaign_replay.gd` pairs an uninterrupted simulation with a second copy restored from typed snapshots between decisions. It compares instruments, case outcomes, distinct tapes and the order of voice, effect and checkpoint signals. The default covers 24 seeded runs. Append `-- --long` for 192.
 
-`campaign_claim.gd` tests all fifteen private marks and six dispositions through completed shifts. `campaign_ticket.gd` checks the paper controls, interrupted alignment, ordinary window and lamp actions, and the text alternative. With an active rendering display, pass `-- --frames=/absolute/path` to inspect all eleven views on a frozen station background.
+`campaign_claim.gd` tests all fifteen private marks and six dispositions through completed shifts. `campaign_ticket.gd` checks the paper controls, interrupted alignment, ordinary window and lamp actions, and the text alternative. With an active rendering display, pass `-- --frames=/absolute/path` to inspect all twelve views on a frozen station background.
 
 `campaign_lamp.gd` checks both tower supplies, both early bus outcomes, the interrupted circuit, the booth deadline, duplicate sounds, and accessible window captions.

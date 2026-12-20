@@ -16,8 +16,8 @@ const BACK := {
         "sent":"You put your copy in Kit’s pocket. Two corners of dry paper press back against your fingers."
     },
     "other": {
-        "kept":"The dry copy slides out of sight. Letters sink into the wet one. “Can I have my coat now?”",
-        "sent":"Two brass snaps slide back under the door. One clicks into the other."
+        "kept":"Letters sink into the wet paper through your dry copy. “Can I have my coat now?”",
+        "sent":"Two brass snaps roll out from behind the pencil tray. One clicks into the other."
     }
 }
 
@@ -54,7 +54,7 @@ static func hint(s) -> String:
                 return "Optional • Decide who keeps the wet ticket in the desk drawer."
         "kept","sent":
             if s.state.results.has("warning"):
-                return "Optional • File the dry ticket or give it back. Check the drawer."
+                return "Optional • Pin the ticket to Kit’s coat or file it at the drawer."
     return ""
 
 static func choices(s) -> Dictionary:
@@ -77,12 +77,12 @@ static func choices(s) -> Dictionary:
         "matched":
             if s.state.records.has("copy"):
                 menu["coat:kept"] = "Keep the wet copy"
-                menu["coat:sent"] = "Slide it under the door"
+                menu["coat:sent"] = "Leave it for night relief"
         "kept","sent":
             if s.state.results.has("warning"):
                 menu["coat:filed"] = "File it with the county"
                 menu["coat:kit"] = "Pin it to Kit’s pocket"
-                menu["coat:other"] = "Put it under the door"
+                menu["coat:other"] = "Leave it for the other desk"
     return menu
 
 static func act(s,code:String) -> void:
@@ -121,7 +121,7 @@ static func act(s,code:String) -> void:
         "kept","sent":
             c.wet = action
             c.stage = action
-            s._choice(code, "Wet copy kept in the drawer." if action=="kept" else "Wet copy returned under the door.")
+            s._choice(code, "Wet copy kept in the drawer." if action=="kept" else "Wet copy left for night relief.")
         "filed","kit","other":
             c.dry = action
             c.stage = action
