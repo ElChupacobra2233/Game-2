@@ -3,6 +3,7 @@ extends SceneTree
 ## Frames use the full exterior and isolated camera poses. A real renderer is required.
 
 var scene: Node3D
+var failed := 0
 var camera: Camera3D
 var region: WorldEnvironment
 var output: String
@@ -12,7 +13,10 @@ func _initialize() -> void:
 
 func _run() -> void:
 	output = OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() else OS.get_user_data_dir()
-	DirAccess.make_dir_recursive_absolute(output)
+	if DirAccess.make_dir_recursive_absolute(output) != OK:
+		push_error("Could not create capture directory")
+		quit(1)
+		return
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#20394f")
@@ -31,35 +35,50 @@ func _run() -> void:
 	scene = load("res://storm/storm.gd").new()
 	root.add_child(scene)
 	camera = Camera3D.new()
-	camera.fov = 65.
+	camera.near = .027
+	camera.far = 300.
 	root.add_child(camera)
-	camera.position = Vector3(0.,1.48,1.15)
 	camera.current = true
+	camera.position = Vector3(0.,1.51,1.24)
+	camera.fov = 63.
 	await _shot("north")
-	camera.position = Vector3(-1.92,1.47,-1.12)
-	camera.look_at(Vector3(-3.1,1.35,-11.))
+	_pose(Vector3(0.,1.58,-1.29),Vector3(-2.,.8,-12.),57.)
 	await _shot("sill")
+	scene.sync({"rain":.85,"horror":2,"time":1360.})
 	scene.strike(true)
 	scene.set_process(false)
-	scene._set_flash(.96)
+	scene._set_flash(.94)
 	await _shot("witness")
 	scene._set_flash(.0)
-	camera.position = Vector3(-3.22,1.52,1.23)
-	camera.look_at(Vector3(-12.,.8,.47))
+	scene._figure.visible = false
+	_pose(Vector3(-3.31,1.58,1.01),Vector3(-13.,1.,1.),57.)
 	await _shot("west")
-	camera.position = Vector3(1.66,1.49,-1.19)
-	camera.look_at(Vector3(4.96,.26,-8.1))
-	await _shot("unit")
-	camera.position = Vector3(-1.92,1.47,-1.12)
-	camera.look_at(Vector3(-3.1,1.35,-11.))
+	scene.sync({"rain":.85,"horror":2,"time":1360.,"payphone":true})
+	await _shot("ringing")
+	scene.sync({"rain":.85,"horror":2,"time":1365.})
+	_pose(Vector3(3.52,2.5,-2.08),Vector3(-.36,.55,-9.2),65.)
+	await _shot("lot")
+	_pose(Vector3(.81,2.46,8.44),Vector3(-.51,.61,14.1),65.)
+	await _shot("yard")
+	_pose(Vector3(0.,1.54,8.19),Vector3(0.,.90,13.7),78.)
+	await _shot("door")
 	scene.sync({"power":false,"rain":.95,"time":1930.})
+	await _shot("emergency")
+	_pose(Vector3(0.,1.58,-1.29),Vector3(-2.,.8,-12.),57.)
 	await _shot("power")
-	quit()
+	quit(failed)
+
+func _pose(eye: Vector3, aim: Vector3, fov: float) -> void:
+	camera.position = eye
+	camera.look_at(aim)
+	camera.fov = fov
 
 func _shot(stem: String) -> void:
-	for i in range(4):
+	for i in range(2):
 		await process_frame
 		await RenderingServer.frame_post_draw
 	print("Storm ", stem, " / draw calls ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	var img := root.get_texture().get_image()
-	img.save_png(output.path_join(stem+".png"))
+	if img == null or img.is_empty() or img.save_png(output.path_join(stem+".png")) != OK:
+		failed = 1
+		push_error("Could not save "+stem)

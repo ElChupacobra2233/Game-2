@@ -384,30 +384,11 @@ func _vehicle() -> void:
 	_mirror(shell.mesh())
 
 func _watcher() -> void:
-	# Each form is built in real space. The figure is glimpsed from several angles.
-	# Deliberate omission from the mirrored props. Every barrel and pole
-	# above the floodline reflects except this one.
-	var person := Batch.new()
-	var oilskin := Color("#0a1214")
-	var black := Color("#070b0d")
-	person.rod(Vector3(0.,.60,0.),Vector3(0.,1.13,0.),.269,oilskin,14,.157)
-	person.rod(Vector3(0.,1.07,0.),Vector3(0.,1.54,0.),.168,oilskin,14,.211)
-	for side in [-1.,1.]:
-		var foot := Vector3(side*.126, .037, .017)
-		var wrist := Vector3(side*.271, .811, .07)
-		var shoulder := Vector3(side*.181, 1.487, 0.)
-		person.rod(foot,foot+Vector3.UP*.71,.086,black,8,.098)
-		person.rod(wrist,shoulder,.061,black,9,.083)
-		person.rod(wrist-Vector3.UP*.149,wrist,.031,black,7,.047)
-	person.rod(Vector3(0.,1.50,.0),Vector3(0.,1.62,.0),.212,black,12,.097)
-	person.rod(Vector3(.02,1.59,.0),Vector3(.055,1.785,.0),.118,oilskin,12,.141)
-	person.rod(Vector3(.055,1.78,.0),Vector3(.067,1.86,.0),.141,oilskin,12,.077)
-	var matte := StandardMaterial3D.new()
-	matte.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matte.vertex_color_use_as_albedo = true
-	matte.vertex_color_is_srgb = true
-	matte.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_figure = _add(person.mesh(), "Spare coat", matte, WATCHER)
+	# The handset's cord continues into the flood. Every barrel and pole casts
+	# a reflection, but the coat has no underwater proxy.
+	var coat := preload("res://storm/watcher.gd").new().make()
+	_figure = _add(coat, "Spare coat", _weather("oilskin"), WATCHER)
+	_figure.rotation.y = .29
 	_figure.visible = false
 
 func _rain() -> void:
@@ -502,6 +483,7 @@ func sync(state: Dictionary) -> void:
 		_water_level = waterline
 		_flood.position.y = waterline
 		_reflection.set_shader_parameter("waterline",waterline)
+		_figure.material_override.set_shader_parameter("waterline",waterline)
 		for mirror in _mirrors:
 			mirror.position.y = waterline * 2.
 
