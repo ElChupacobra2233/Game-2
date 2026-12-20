@@ -120,46 +120,16 @@ func _drive() -> void:
 				site.cable(p+Vector3(.0,8.26,z),p+Vector3(18.76,8.26,z),.73,.029,INK,15)
 
 func _school_bus() -> void:
-	var b := Batch.new()
+	var b := preload("res://storm/relay/chassis.gd").new()
 	var tag := Batch.new()
-	var pose := Transform3D(Basis(Vector3.UP,-.052),Vector3(-5.57,.013,4.07))
+	var pose := Transform3D(Basis(Vector3.UP,-.052),Vector3(-4.592,-.03,4.07))
 	b.local = pose
 	tag.local = pose
-	b.box(Vector3(-.561,1.184,0.),Vector3(8.67,1.06,2.428),YELLOW)
-	b.box(Vector3(-.61,.649,0.),Vector3(8.711,.296,2.378),INK)
-	b.box(Vector3(-.18,.491,0.),Vector3(9.615,.36,1.71),RUBBER)
-	b.box(Vector3(-.621,2.24,0.),Vector3(8.526,1.111,2.311),GLASS)
-	b.box(Vector3(-.584,2.892,0.),Vector3(8.646,.398,2.369),YELLOW)
-	b.box(Vector3(-.584,3.13,0.),Vector3(8.56,.143,2.048),YELLOW)
-	b.box(Vector3(-.584,3.213,0.),Vector3(8.43,.084,1.52),PLANK)
-	b.box(Vector3(4.314,1.196,.0),Vector3(1.532,1.05,2.128),YELLOW)
-	b.box(Vector3(5.086,1.221,.0),Vector3(.067,.739,1.438),RUBBER)
-	b.box(Vector3(5.131,.648,.0),Vector3(.153,.289,2.444),INK)
-	for k in range(6):
-		b.box(Vector3(5.142,.983+k*.098,.0),Vector3(.041,.031,1.38),ZINC)
-	for s in [-1.,1.]:
-		for x in [-3.312,3.848]:
-			var hub := Vector3(x,.536,1.141*s)
-			b.rod(hub-Vector3.BACK*.249*s,hub+Vector3.BACK*.132*s,.544,RUBBER,14)
-			b.rod(hub+Vector3.BACK*.136*s,hub+Vector3.BACK*.179*s,.276,METAL,12)
-			b.rod(hub+Vector3.BACK*.181*s,hub+Vector3.BACK*.235*s,.139,INK,8)
-		for i in range(11):
-			b.box(Vector3(-4.795+i*.835,2.187,1.161*s),Vector3(.094,1.229,.089),YELLOW)
-		for h in [.823,1.082,1.649,2.204,2.714]:
-			b.box(Vector3(-.558,h,1.219*s),Vector3(8.591,.064,.037),INK)
-		b.box(Vector3(5.09,1.324,.907*s),Vector3(.072,.236,.275),WHITE)
-		b.box(Vector3(3.689,2.229,.936*s),Vector3(.078,1.114,.081),YELLOW)
-		b.rod(Vector3(3.702,2.927,.927*s),Vector3(3.798,2.927,.927*s),.102,RED)
-		b.bar(Vector3(3.331,2.584,1.118*s),Vector3(3.719,2.382,1.496*s),.042,INK)
-		b.box(Vector3(3.736,2.313,1.512*s),Vector3(.149,.316,.159),INK)
-	b.box(Vector3(3.686,2.236,.0),Vector3(.064,1.123,.071),YELLOW)
-	for i in range(2):
-		var z := .094+i*.477
-		b.bar(Vector3(3.715,1.812,z),Vector3(3.715,2.481,z-.441),.029,INK)
-	sign_id(tag,18,Vector3(3.75,2.934,0.),Vector2(1.552,.362),Basis(Vector3.UP,PI*.5))
-	sign_id(tag,19,Vector3(-1.038,1.367,1.225),Vector2(3.185,.432))
-	sign_id(tag,20,Vector3(2.714,1.317,1.226),Vector2(1.16,.452))
-	coach.append(contact(pose,Vector2(11.89,4.621)))
+	b.school(YELLOW)
+	sign_id(tag,18,Vector3(3.755,2.892,0.),Vector2(1.512,.352),Basis(Vector3.UP,PI*.5))
+	sign_id(tag,19,Vector3(-.395,1.356,1.217),Vector2(2.673,.432))
+	sign_id(tag,20,Vector3(1.603,1.359,1.218),Vector2(1.028,.463))
+	coach.append(contact(pose.translated(Vector3.UP*.044),Vector2(11.89,4.621)))
 	coach.append(add(b.mesh(),"Route seven",wet))
 	coach.append(add(tag.mesh(),"District livery",letters))
 

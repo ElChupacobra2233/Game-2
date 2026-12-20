@@ -177,25 +177,14 @@ func _reefers() -> void:
 	trailing = add(b.mesh(),"Coupled cars",wet)
 
 func _flatbed() -> void:
-	var b := Batch.new()
+	var b := preload("res://storm/relay/chassis.gd").new()
 	b.box(Vector3(.0,.776,.0),Vector3(6.118,.258,1.91),INK)
 	b.box(Vector3(-.988,1.021,.0),Vector3(4.18,.221,2.198),PINE)
-	b.box(Vector3(1.776,1.412,.0),Vector3(1.417,1.329,2.21),PAINT)
-	b.box(Vector3(1.771,2.33,.0),Vector3(1.356,.806,2.167),GLASS)
-	b.box(Vector3(1.749,2.757,.0),Vector3(1.59,.117,2.312),PAINT)
-	b.box(Vector3(2.862,1.221,.0),Vector3(.952,1.054,2.131),PAINT)
-	b.box(Vector3(3.386,1.283,.0),Vector3(.13,.621,1.466),INK)
-	b.box(Vector3(3.439,.794,.0),Vector3(.152,.208,2.277),ZINC)
+	b.farm(PAINT)
 	for s in [-1.,1.]:
-		for x in [1.183,2.33]:
-			b.box(Vector3(x,2.296,1.041*s),Vector3(.127,.879,.126),PAINT)
-		b.box(Vector3(1.42,1.791,1.114*s),Vector3(.213,.077,.057),INK)
-		b.box(Vector3(2.169,2.162,1.321*s),Vector3(.161,.313,.178),RUBBER)
-		b.box(Vector3(3.366,1.316,.869*s),Vector3(.073,.245,.263),WHITE)
-		for x in [-2.19,2.45]:
-			var hub := Vector3(x,.551,1.017*s)
-			b.rod(hub-Vector3.BACK*.276*s,hub+Vector3.BACK*.121*s,.487,RUBBER,14)
-			b.rod(hub+Vector3.BACK*.124*s,hub+Vector3.BACK*.159*s,.223,SAND,12)
+		b.box(Vector3(-1.015,.979,1.146*s),Vector3(4.103,.113,.12),INK)
+		for j in 8:
+			b.box(Vector3(-2.815+j*.511,.965,1.216*s),Vector3(.27,.076,.029),WHITE if j%2 else RED)
 		for k in range(3):
 			var p := Vector3(-2.29+k*1.282,1.485,.548*s)
 			_bin(b,p)
@@ -235,8 +224,8 @@ func conditions(state: Dictionary) -> void:
 	debris.visible = wreck
 	if wreck:
 		train.position.z = 1.74
-		truck.position = Vector3(.768,.113,2.927)
-		truck.rotation = Vector3(.27,.376,-.086)
+		truck.position = Vector3(.706,.071,2.752)
+		truck.rotation = Vector3(.048,.376,-.015)
 	# The lead car can turn into the drag. The three cars behind it stay
 	# on the tangent, instead of passing through the warehouse.
 	trailing.position = Vector3(TRACK,.0,-4.053) if clear else train.position

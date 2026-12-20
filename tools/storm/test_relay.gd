@@ -46,6 +46,9 @@ func _spur() -> void:
 	var state := {"time":2870.,"water":2.1,"flags":{"train":true}}
 	relay.tune(cam,1,state)
 	var scene = relay._active
+	var body: AABB = scene.truck.get_aabb()
+	check(absf(body.position.y-.027)<.01,"Truck floating above road or buried in asphalt")
+	check(scene.truck.mesh.get_surface_count()==1,"Farm truck fragmented into multiple draws")
 	var start: float = scene.train.position.z
 	var low: float = scene.flood.position.y
 	var raised: float = scene.barrier.rotation.x
@@ -160,6 +163,11 @@ func _grange() -> void:
 			for obj in scene.burned:
 				check(obj.visible==burned,"Burnout or smoke on wrong route")
 
+	var coach: MeshInstance3D = scene.coach[1]
+	var vehicle := coach.get_aabb()
+	check(absf(vehicle.position.y-.0015)<.01,"Bus wheels missed road surface")
+	check(coach.mesh.get_surface_count()==1,"School bus body fragmented into multiple draws")
+	check(vehicle.position.z>2.5 and vehicle.end.z<6.419,"Bus left the curb lane")
 	var bay = scene.waiting
 	for occupied in [true,false,true]:
 		for burned in [false,true]:
