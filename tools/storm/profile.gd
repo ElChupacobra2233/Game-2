@@ -15,7 +15,8 @@ extends SceneTree
 var step := 1./60.
 var motion := false
 const View := preload("res://duty/view.gd")
-const CASES := ["seat","standing","track","dark","watch","pool","yard","dispatch","loss","spur","dam","grange","tower"]
+const CASES := ["seat","standing","track","dark","watch","pool","yard","dispatch","loss",
+	"spur","dam","grange","tower","hall","files","north"]
 const MODES := ["off","standard","high","low"]
 const LOCAL := {"pool":0,"yard":1,"dispatch":2,"loss":0}
 const REMOTE := {"spur":0,"dam":1,"grange":2,"tower":3}
@@ -28,6 +29,8 @@ var count: int
 var stem: String
 var aa := true
 var unculled := false
+var uncached := false
+var hidden_caster_frames := 0
 var failures := 0
 
 func _initialize() -> void:
@@ -41,7 +44,7 @@ func _check(ok: bool, message: String) -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size()<4 or not args[1] in CASES or not args[2] in MODES or int(args[3])<3:
-		push_error("Choose /output [%s] [%s] samples [noaa] [motion] [noshadows] [unculled]" % ["|".join(CASES),"|".join(MODES)])
+		push_error("Choose /output [%s] [%s] samples [noaa] [motion] [noshadows] [unculled|uncached]" % ["|".join(CASES),"|".join(MODES)])
 		quit(2)
 		return
 	if DisplayServer.get_name()=="headless" or DirAccess.make_dir_recursive_absolute(args[0])!=OK:
@@ -53,6 +56,7 @@ func _run() -> void:
 	count = int(args[3])
 	aa = mode!="low" and not "noaa" in args
 	unculled = "unculled" in args
+	uncached = "uncached" in args and not unculled
 	motion = "motion" in args
 	if motion and (sample!="track" or count<6):
 		push_error("Motion captures require the track camera and at least six frames")
@@ -65,6 +69,7 @@ func _run() -> void:
 	stem = args[0].path_join(sample+"_"+mode+("_noaa" if "noaa" in args else ""))
 	if "noshadows" in args: stem += "_noshadows"
 	if unculled: stem += "_unculled"
+	if uncached: stem += "_uncached"
 	if motion:
 		stem += "_motion"
 	game = preload("res://main.tscn").instantiate()
@@ -77,13 +82,18 @@ func _run() -> void:
 		await _finish(2)
 		return
 	game.begin({},county)
-	if unculled:
-		var guard = game.video.get_node_or_null("CartShadows")
+	var guard = game.video.get_node_or_null("CartShadows")
+	if unculled or uncached:
 		if not guard:
 			push_error("The shadow control requires the cart visibility guard")
 			await _finish(2)
 			return
-		guard.free()
+		if unculled:
+			guard.free()
+		else:
+			# Keep the trolley bound and remove only the moving caster test.
+			guard._cache(false)
+			guard._movers.clear()
 	game.set_process(false)
 	game.player.set_physics_process(false)
 	game.storm.set_process(false)
@@ -124,6 +134,8 @@ func _run() -> void:
 		RenderingServer.force_draw(false,step)
 		frame = root.get_texture().get_image()
 		var ms := (Time.get_ticks_usec()-before)*.001
+		if is_instance_valid(guard) and guard._cached:
+			hidden_caster_frames += 1
 		var captures := _updates()-captured
 		captured += captures
 		var tube_updates: int = game.video.captures-tube_before
@@ -199,6 +211,22 @@ func _prepare() -> void:
 		game._feed(LOCAL[sample],false)
 	elif sample=="standing":
 		game.player.reset()
+	elif sample in ["hall","files","north"]:
+		game.player.reset()
+		if sample=="north":
+			game.player.position.x = .6175
+			game.modal = "window"
+			game.window_pane = "north"
+			game._lens(true)
+		elif sample=="hall":
+			game.player.position = Vector3(.15,.0,4.64)
+			cam.look_at(Vector3(.0,1.45,7.91))
+		else:
+			game.player.position = Vector3(.0,.0,2.1)
+			cam.look_at(Vector3(3.5,1.31,1.64))
+		# Measure sustained play after the chair has rolled to a stop.
+		game._sync()
+		for i in 28: game.station.operator_chair.advance(.1)
 	elif sample=="watch":
 		game.modal = "watch"
 		game.video.inspect(cam)
@@ -238,7 +266,7 @@ func _summary(rows: Array) -> void:
 	var stats := {
 		"case":sample,"profile":mode,"reflections":mode if game.prefs.reflections else "off",
 		"resolution":[root.size.x,root.size.y],"scale_3d":root.scaling_3d_scale,
-		"shadows":game.prefs.shadows,"grain":game.prefs.grain,"unculled":unculled,
+		"shadows":game.prefs.shadows,"grain":game.prefs.grain,"unculled":unculled,"uncached":uncached,
 		"sampling":"scene synchronization + forced draw + image readback",
 		"frames":count,"frame_step":step,"motion":motion,"godot":Engine.get_version_info().string,"cpu":OS.get_processor_name(),
 		"renderer":RenderingServer.get_video_adapter_name(),"driver":RenderingServer.get_current_rendering_driver_name(),
@@ -261,6 +289,7 @@ func _summary(rows: Array) -> void:
 	stats.server_draws = sums[5]/count
 	stats.server_primitives = sums[6]/count
 	stats.shadow_primitives = sums[7]/count
+	stats.hidden_caster_frames = hidden_caster_frames
 	stats.extra_monitor_draws = sums[8]/count
 	stats.monitor_updates = int(sums[9])
 	stats.texture_mib = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)/1048576.

@@ -28,7 +28,7 @@ The ceiling key used to draw the monitor cart behind the seated dispatcher. Its 
 
 In the held survey a cart-only trial eliminated 65,702 shadow primitives at the desk and 59,428 standing. A separate empty-mask trial with both lights off reduced root shadow primitives from 783,296 to zero while the same 380,808 visible primitives remained. The last figure excludes the flashlight. A motor-pool trial found 210,132 shadow primitives from the room. The view can include light-sensitive debris near the station, so the general bound is used there too.
 
-The automated guard test samples 2,836 poses from 4:3 to 32:9. It checks mesh bounds, extruded shadow rays and fixture states. At 640 × 360, 16 frozen pairs were pixel-identical with the guard enabled and disabled. They include four stages of the chair rise, motor-pool and dispatch cameras, the physical monitor and all power combinations. The test reads back the north glass at two heights, west glass and 640 × 480 tube independently of the main image. Both images in each pair use the same simulation instant.
+The automated guard test samples 2,836 poses from 4:3 to 32:9. It checks mesh bounds, extruded shadow rays, fixture states and ten clock positions at the right window. At 640 × 360 with 2× MSAA, all 24 pairs were pixel-identical with the guard enabled and disabled. These cover four stages of the chair rise, motor-pool and dispatch cameras, power combinations, a 180° turn, saves and restores, and physical phone, window and radio close-ups. The test also reads back the 234 × 96 and 468 × 192 north reflections, 381 × 192 west reflection and 640 × 480 monitor independently of the main image. Both images in each pair use the same simulation instant. The hall and north window also matched their pre-save images after loading.
 
 ## Active scene samples
 
@@ -44,6 +44,32 @@ The seated route advanced weather and traffic for eight measured frames after fo
 Every sampled frame submitted 38,864 fewer shadow primitives (5.3%) and 14 fewer draws. Each run reported 539.4 MiB of textures. An earlier pass in the opposite order returned the same counts and medians of 1,244 and 1,123 ms. Only the later pass kept the same desk-map texture for image comparison. These short samples establish reduced work. They cannot predict frame time on dedicated graphics hardware.
 
 In 12 advancing frames at the physical monitor the tube updated twice, adding 715 draws on each capture. Root shadow primitives remained at 629,618 per frame. The median elapsed time was 1,286 ms and p95 was 3,145 ms. Those samples include animations and cannot be compared directly with the cached monitor in the frozen survey.
+
+## Shadow updates during a held view
+
+Godot 4.7.2 [marks the light's shadow dirty when a paired caster moves](https://github.com/godotengine/godot/blob/4.7.2-stable/servers/rendering/renderer_scene_cull.cpp#L1707-L1716). In a 384 × 216 diagnostic, rotating only the radio meter needle, only a clock hand or only the fan blades triggered the same 653,094 shadow primitives. A still frame used zero. Excluding the blades with one spotlight's layer mask still left a redraw.
+
+The fan, meter needle and both clocks continue to animate. Their moving geometry can sit out of the shadow pass only when none of those shadows can reach the image. For each spotlight, the test bounds the shadow between the mesh and the end of the light's range. It checks the light cone at the earliest distance where a shadow could enter the lens. This matters when a clock hand swings near the edge of the beam. The 22 cm safety margin applies to both the cone and the camera. Any possible overlap or fresh reflection or monitor capture restores the complete set before drawing. The normal view of the desk keeps full moving shadows.
+
+An isolated 384 × 216 room run with 18fed97, the new overhead camera housing and evolving station assets advanced the desk, station and weather at 60 Hz. The chair was at rest, shadows on, reflections and MSAA off. Each pose ran first with the nine moving meshes casting as usual, then with the guard. The first frame after excluding a caster still had to update the shadow atlas. The next two frames agreed on the counts below. Restoring all moving casters and redrawing the last instant produced identical pixels in all five views.
+
+| Camera | Visible primitives | Shadow primitives before | Shadow primitives held | Server draws before | Server draws held |
+|---|---:|---:|---:|---:|---:|
+| Seated desk | 344,368 | 653,026 | 653,026 | 773 | 773 |
+| Turning back to the hall | 196,976 | 561,082 | 0 | 595 | 196 |
+| Map and files | 109,466 | 495,126 | 0 | 579 | 194 |
+| Hall toward the rear door | 160,878 | 219,041 | 0 | 288 | 75 |
+| North window | 154,248 | 517,218 | 0 | 444 | 59 |
+
+The live north-window profile uses the right pane at 00:19:21, with the standard reflection, a passing patrol car, grain, full 384 × 216 scale and no MSAA. Each fresh process measured eight frames after four warmups. The final PNGs matched byte for byte. All three runs used 541.4 MiB of textures. No second camera needed an update during the measured interval.
+
+| North window | Visible primitives | Shadow primitives | Server draws | Server primitives | p50, ms | p95, ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Separate cone and camera checks in 18fed97 | 157,594 | 469,890 | 401 | 627,486 | 209 | 531 |
+| Cone checked at camera entry | 157,594 | 0 | 61 | 157,596 | 376 | 634 |
+| Moving caster guard disabled | 157,594 | 469,890 | 401 | 627,486 | 563 | 1,016 |
+
+The first and last runs submitted the same geometry but differed by more than 2× in median elapsed time under concurrent software rendering. The consistent result is 340 fewer server draws in each held frame. Retest wall time on a GPU before using it for a performance target.
 
 ## Local video loss
 
@@ -104,6 +130,10 @@ done
 profile_scene seat standard 180 unculled
 profile_scene seat standard 180 noshadows
 profile_scene dark standard 180 unculled
+for pose in hall files north; do
+  profile_scene "$pose" standard 180 uncached
+  profile_scene "$pose" standard 180
+done
 profile_scene track off 180
 profile_scene track high 180
 profile_scene track low 180
@@ -114,7 +144,8 @@ done
 ```
 
 - `watch` looks at the physical tube. `dispatch` uses the enlarged room feed. `pool` and `yard` use the exterior mounts. `loss` checks the unpowered local feed.
-- `unculled` restores the original caster masks for a control run without disabling shadows. For a quick diagnostic repeat the enabled and control runs with `--resolution 512x288`, eight frames and the `noaa` flag. Compare the final PNGs and the per-frame server and root counters.
+- `hall`, `files` and `north` hold the eye toward the rear door, filing area and flooded lot after the operator's chair comes to rest. A rolling chair can cause its own shadow update during the transition.
+- `unculled` restores all original casters. `uncached` disables only the moving caster test and keeps the cart bound active. To repeat the short diagnostic, change the resolution in the function to `384x216`, then run `profile_scene north standard 8 noaa` and `profile_scene north standard 8 noaa uncached`. Compare the final PNGs and the per-frame server and root counters. The `hidden_caster_frames` count indicates how often the guard excluded the moving parts. Another object can still cause a shadow update in those frames.
 - `off` removes live pane returns. `standard` and `high` compare the two return sizes. `low` uses 60% linear resolution with returns, grain, shadows and MSAA disabled. Use `noaa` or `noshadows` independently to isolate a cost.
 - Each run warms four frames. The fixed step controls simulation and weather. The recorded milliseconds include the scripted pose, synchronized draw and GPU-to-CPU readback. PNG compression is outside the timed section. `static_peak_mib` tracks Godot allocations and `texture_mib` reports the renderer texture estimate. Neither is total resident memory.
 - Record the commit, OS, display server, GPU, driver, display resolution, CPU, thermals, and power profile. Check the JSON renderer name. Compare at least three alternating runs per setting and report median, p95, p99, worst frame, and mirror and monitor counts. Inspect outliers around cold effects and capture updates.
