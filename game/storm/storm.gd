@@ -471,6 +471,7 @@ func sync(state: Dictionary) -> void:
 	_watching = state.get("watching",true)
 	_quiet = bool(state.get("silence",false))
 	_reduced_flash = bool(state.get("reduced_flashes",false)) or not state.get("flicker",true)
+	_yard.payphone(bool(state.get("payphone",false)),_reduced_flash)
 
 	# Inputs arrive every game frame. Only mutate render objects when a perceptible
 	# change occurs. The small quantization also avoids noise near exact save times.
@@ -541,6 +542,7 @@ func strike(reveal := false) -> void:
 
 func _process(delta: float) -> void:
 	_age += delta
+	_yard.tick(delta)
 	_beacon.set_shader_parameter("strength",smoothstep(.55,.97,sin(_age*2.3)) * 1.77)
 	if _quiet:
 		if _strike >= .0:

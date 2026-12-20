@@ -26,6 +26,9 @@ void fragment() {
     vec2 coarse_normal = texture(condensation, uv * .565 - vec2(.5, t * .045)).ba - .502;
     float grit = texture(weather, meters * .64).r;
     vec2 slope = static_normal * .77 + stream_normal * rain * 1.5 + coarse_normal * .66;
+    // At the sill the eye focuses through the rain. Keep very near droplets
+    // soft enough that the service number remains readable through the glass.
+    slope *= mix(.62,1.,smoothstep(.24,.81,distance(CAMERA_POSITION_WORLD,world)));
     float mask = min(1., length(slope) * 2.7);
     vec3 refracted = texture(view_tex, clamp(SCREEN_UV + slope * .025, vec2(.001), vec2(.999))).rgb;
 

@@ -5,6 +5,7 @@ uniform sampler2D backdrop : hint_screen_texture, repeat_disable, filter_linear;
 uniform float flash = 0.;
 uniform float rain = .63;
 uniform float electricity = 1.;
+uniform float payphone = 0.;
 varying vec3 point;
 void vertex(){
     point = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
@@ -55,6 +56,12 @@ void fragment(){
     vec3 sodium = vec3(1., .56, .19) * lamps;
     vec3 mercury = vec3(.42, .72, .81) * far;
     water += (sodium * .85 + mercury * .72) * electricity * (1. - .57*mask);
+    if(point.x < -3. && abs(point.z) < 6.) {
+        float handset = specular_trail(vec3(-8.15,1.13,1.22),view,ripple);
+        float beacon = specular_trail(vec3(-8.15,1.65,1.22),view,ripple);
+        water += vec3(.27,.52,.65) * handset * .38;
+        water += vec3(1.,.58,.22) * beacon * payphone;
+    }
     // Mist skimming the surface near the tree line.
     float mist = smoothstep(13.,34.,length(uv - vec2(.0,max(.0,min(uv.y,9.))))) * (.55 + a.r*.45);
     water = mix(water,vec3(.084,.133,.157)*(1.+flash*.76),mist);

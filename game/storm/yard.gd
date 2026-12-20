@@ -50,6 +50,7 @@ func build(world) -> void:
 	_diesel()
 	_power_house()
 	_telegraph()
+	_payphone()
 	world._add(_yard.mesh(),"South entrance",_surface)
 	world._add(_plates.mesh(),"Posted notices",_signs)
 	var fence := ShaderMaterial.new()
@@ -221,3 +222,120 @@ func _telegraph() -> void:
 			_yard.cable(poles.back()-Vector3.UP*1.305,top-Vector3.UP*1.305,.83,.033,RUBBER)
 		poles.append(top)
 	_world._lamp(_yard,Vector3(-.79,3.697,16.408),Color("#fac081"),2.49)
+
+const BOX_ORIGIN := Vector3(-8.15,0.,1.22)
+const BOX_COLOR := Color("#89d9ef")
+const BOX_LAMP := Color("#ffad42")
+var _lamp_halo: ShaderMaterial
+var _alarm: OmniLight3D
+var _amber: StandardMaterial3D
+var _ringing := false
+var _steady := false
+var _cycle := .0
+var _intensity := -1.
+
+func _payphone() -> void:
+	# Built facing local +Z so the letters read right-handed from the west sill.
+	var frame := Transform3D(Basis(Vector3.UP,PI*.5),BOX_ORIGIN)
+	var shell := Batch.new()
+	var signs := Batch.new()
+	var underside := Batch.new()
+	for b: Batch in [shell,signs,underside]:
+		b.local = frame
+	shell.box(Vector3(0.,-.414,0.),Vector3(.866,.406,.711),BOARD)
+	shell.box(Vector3(0.,.225,0.),Vector3(.273,.896,.239),IRON)
+	shell.box(Vector3(0.,.037,0.),Vector3(.313,.546,.329),ZINC)
+	shell.box(Vector3(0.,.367,.0),Vector3(.541,.101,.514),IRON)
+	underside.box(Vector3(0.,.08,.0),Vector3(.319,1.,.327),IRON)
+	underside.box(Vector3(0.,.901,.0),Vector3(.671,1.126,.48),BLUE)
+	# Cast aluminum back, two folded steel cheeks, drip edge and deep blue enamel hood.
+	shell.box(Vector3(0.,.886,-.165),Vector3(.678,1.066,.095),BLUE)
+	shell.box(Vector3(0.,.886,-.111),Vector3(.589,1.001,.042),ZINC)
+	shell.box(Vector3(0.,1.463,.063),Vector3(.786,.056,.617),BLUE)
+	shell.box(Vector3(0.,1.329,.331),Vector3(.761,.251,.067),BLUE)
+	shell.box(Vector3(0.,.411,.019),Vector3(.721,.053,.507),BLUE)
+	shell.box(Vector3(.0,1.243,.254),Vector3(.616,.039,.157),ZINC)
+	_sign(signs,"hood",Vector3(0.,1.333,.368),Vector2(.735,.183),.0)
+	for side in [-1.,1.]:
+		var sx: float = side*.326
+		shell.box(Vector3(sx,.91,-.052),Vector3(.063,1.057,.315),BLUE)
+		shell.box(Vector3(sx,.819,.127),Vector3(.052,.804,.233),BLUE)
+		shell.box(Vector3(sx,1.305,.189),Vector3(.06,.29,.332),BLUE)
+		shell.bar(Vector3(sx,1.105,.214),Vector3(sx,1.259,.331),.067,BLUE)
+		shell.box(Vector3(sx,.807,.238),Vector3(.043,.736,.023),ZINC)
+		shell.box(Vector3(sx*.905,.807,.084),Vector3(.027,.797,.259),GLASS)
+		# Tall crash posts can be seen in the changing water.
+		var x: float = side*.786
+		shell.rod(Vector3(x,ASPHALT,.06),Vector3(x,.406,.06),.073,ROAD,12)
+		shell.rod(Vector3(x,.267,.06),Vector3(x,.347,.06),.075,RUBBER,12)
+		underside.bar(Vector3(x,ASPHALT,.06),Vector3(x,.406,.06),.152,ROAD)
+	# Reflective number plate. This is an inspectable clue from the west window.
+	shell.box(Vector3(0.,.34,.266),Vector3(.674,.302,.044),IRON)
+	_sign(signs,"number",Vector3(0.,.34,.291),Vector2(.631,.276),.0)
+	# Chrome coin unit, coin slot, rotary return, twelve plunger buttons.
+	shell.box(Vector3(0.,.848,.005),Vector3(.386,.608,.165),IRON)
+	shell.box(Vector3(0.,.842,.104),Vector3(.369,.57,.064),ZINC)
+	shell.box(Vector3(0.,.604,.14),Vector3(.34,.085,.039),IRON)
+	shell.box(Vector3(.06,.616,.164),Vector3(.138,.029,.011),RUBBER)
+	shell.box(Vector3(.048,1.036,.149),Vector3(.177,.043,.028),RUBBER)
+	shell.box(Vector3(.056,1.04,.166),Vector3(.102,.012,.014),ZINC)
+	_sign(signs,"tel",Vector3(.044,.963,.14),Vector2(.229,.071),.0)
+	shell.box(Vector3(.051,.808,.144),Vector3(.137,.177,.015),IRON)
+	for i in range(4):
+		for j in range(3):
+			shell.box(Vector3(.015+.037*j,.865-i*.037,.153),Vector3(.028,.027,.021),FUEL)
+	# Handset and steel-armored flex cord.
+	for y in [.787,1.061]:
+		var p := Vector3(-.129,y,.155)
+		shell.rod(p,p+Vector3.BACK*.086,.053,RUBBER,12,.044)
+		shell.box(p+Vector3.RIGHT*.009,Vector3(.11,.05,.055),IRON)
+	shell.rod(Vector3(-.129,.75,.219),Vector3(-.129,1.075,.219),.024,RUBBER)
+	shell.cable(Vector3(-.13,.769,.203),Vector3(-.221,.598,.085),.16,.012,IRON,16)
+	# High-visibility call lamp with a black seal and ribbed lens.
+	shell.rod(Vector3(0.,1.49,.012),Vector3(0.,1.542,.012),.104,RUBBER,14)
+	shell.rod(Vector3(0.,1.65,.012),Vector3(0.,1.671,.012),.083,IRON,14)
+	_world._add(shell.mesh(),"Valley public telephone",_surface)
+	_world._mirror(underside.mesh())
+	var lettering: StandardMaterial3D = _signs.duplicate()
+	lettering.emission_enabled = false
+	lettering.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lettering.albedo_color = Color("#d5dfde")
+	_world._add(signs.mesh(),"Line 0188",lettering)
+	var globe := CylinderMesh.new()
+	globe.radial_segments = 18
+	globe.rings = 1
+	globe.top_radius = .081
+	globe.bottom_radius = .094
+	globe.height = .123
+	_amber = StandardMaterial3D.new()
+	_amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_world._add(globe,"Line lamp",_amber,frame*Vector3(0.,1.592,.012))
+	var inside: OmniLight3D = _world._light("Call box canopy",frame*Vector3(0.,1.13,.329),BOX_COLOR,.435,1.413)
+	inside.light_cull_mask = 2
+	_alarm = _world._light("Call box ringer",frame*Vector3(0.,1.655,.267),BOX_LAMP,.0,3.8)
+	_alarm.light_cull_mask = 2
+	_lamp_halo = _world._glow(frame*Vector3(0.,1.593,.125),BOX_LAMP,2.15)
+	_ring_glow(0.)
+
+func _ring_glow(value: float) -> void:
+	if absf(_intensity-value) < .002:
+		return
+	_intensity = value
+	_alarm.light_energy = value * 2.7
+	_lamp_halo.set_shader_parameter("strength",value * 1.65)
+	_amber.albedo_color = Color("#703616").lerp(Color("#ffd26b"),value)
+	_world._water.set_shader_parameter("payphone",value)
+
+func payphone(ringing: bool, reduced_flashes: bool) -> void:
+	if _ringing == ringing and _steady == reduced_flashes:
+		return
+	_ringing = ringing
+	_steady = reduced_flashes
+	_cycle = 0.
+	_ring_glow(1. if _ringing else 0.)
+
+func tick(delta: float) -> void:
+	if not _ringing or _steady:
+		return
+	_cycle += delta
+	_ring_glow(.57+.43*cos(_cycle*3.26))
