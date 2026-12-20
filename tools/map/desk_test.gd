@@ -115,6 +115,15 @@ func markings() -> void:
 	survey.sync(pins)
 	require(survey.marks.size()==4 and survey.pencil.visible,"Draw four indexed marks")
 	var lines:Mesh=survey.pencil.mesh
+	var strokes:PackedVector3Array=lines.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var per_mark:=strokes.size()/pins.size()
+	for i in pins.size():
+		var target:=survey.point(Vector2(pins[i][0],pins[i][1]))
+		var center:=Vector3.ZERO
+		for j in per_mark:
+			center+=strokes[i*per_mark+j]
+		center/=per_mark
+		require(center.distance_to(target)<.005,"Ink encloses landmark "+str(i))
 	survey.sync(pins)
 	require(lines==survey.pencil.mesh,"No rebuild with unchanged coordinates")
 	pins[3][0]+=.02

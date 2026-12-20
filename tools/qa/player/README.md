@@ -22,6 +22,17 @@ Camera and recovery checks repeat turns across the ±π boundary, resume from pa
 
 The scripted route knows puzzle solutions, skips most speech and uses the terminal to wait. It measures reachability and input behavior. It cannot establish human comprehension, emotional impact, duration of a first playthrough, device pairing, voice quality or real-time rendering performance.
 
+## County survey and route card
+
+```sh
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/field.gd
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/field.gd -- --pad --size=1280x800
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/roads.gd
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/roads.gd -- --pad --size=1280x800
+```
+
+`field.gd` starts in the chair and marks four landmarks from the folded survey. It opens the neighbouring clipboard and CRT, walks to the wall, lifts tacks, then restores the chart at the desk. It checks each position on both copies and the selected location in the shift. `roads.gd` covers the route overlays, card, transcript and zoom through a manual save.
+
 ## First shift with default controls
 
 ```sh

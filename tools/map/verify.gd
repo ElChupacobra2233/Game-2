@@ -51,8 +51,29 @@ func ink_density(img: Image, region: Rect2i) -> float:
 			samples += 1
 	return float(ink) / samples
 
+func crossing_ink(img: Image, at: Vector2i, field: bool) -> Color:
+	# Sample a small patch across the lane even if a survey tick runs through it.
+	var pigment := Color(0,0,0,0)
+	for dx in range(-4,5):
+		for dy in range(-2,3):
+			var point := at + Vector2i(dx,dy)
+			if field:
+				point = Vector2i(((Vector2(point)+Vector2(1400,325)) / 1.5).round())
+			pigment += img.get_pixelv(point)
+	return pigment / 45.
+
 func correct_layout(id: String, img: Image) -> bool:
 	# Sample the imported texture, independently of the plain-text description.
+	if id in ["map","desk_survey"]:
+		# All three marked lanes cross water at the same county coordinates.
+		# Only the current duty chart has a red closure at Quarry.
+		for at in [Vector2i(1520,468),Vector2i(1610,1000),Vector2i(1710,1508)]:
+			var bridge := crossing_ink(img,at,id=="desk_survey")
+			var river := crossing_ink(img,at+Vector2i(0,36),id=="desk_survey")
+			if river.g-river.r < .047 or river.b < river.r+.025: return false
+			if id=="map" and at.y==1508:
+				if bridge.r-bridge.g < .31: return false
+			elif bridge.r < .75 or bridge.r-bridge.b < .09: return false
 	# The two impressions must be in the same column, with both OUT boxes blank.
 	if id in ["timecard","timecard_late"]:
 		var first := ink_density(img, Rect2i(116,870,664,242))
@@ -88,7 +109,7 @@ func _init() -> void:
 		elif not tex.get_image().has_mipmaps():
 			push_error("Missing mipmaps for " + item)
 			failed = true
-		elif item in UNUSUAL_SIZES and not correct_layout(item, tex.get_image()):
+		elif (item in UNUSUAL_SIZES or item in ["map","desk_survey"]) and not correct_layout(item, tex.get_image()):
 			push_error("Incorrect physical print layout for " + item)
 			failed = true
 	var observations := 0
