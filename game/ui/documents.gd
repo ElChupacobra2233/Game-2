@@ -532,6 +532,7 @@ func journal_place(tab:String="") -> Dictionary:
 			if row.position.y+row.size.y>y and row.has_meta("entry"):
 				mark.entry=row.get_meta("entry")
 				mark.offset=y-roundi(row.position.y)
+				mark.row_height=roundi(row.size.y)
 				break
 	return mark
 
@@ -541,7 +542,13 @@ func _restore_log(list:VBoxContainer,mark:Dictionary) -> void:
 	if mark.has("entry") and mark.get("offset") is int:
 		for row:Control in list.get_children():
 			if row.has_meta("entry") and row.get_meta("entry")==mark.entry:
-				y=roundi(row.position.y)+mark.offset
+				var offset:int=mark.offset
+				# Reducing type can make the original offset taller than
+				# the quote. Keep the same part of that speaker's line.
+				if offset>0 and mark.get("row_height") is int and mark.row_height>0:
+					offset=roundi(offset*row.size.y/mark.row_height)
+					offset=mini(offset,roundi(row.size.y)-1)
+				y=roundi(row.position.y)+offset
 				break
 	journal_scroll.set_deferred("scroll_vertical",maxi(y,0))
 

@@ -206,6 +206,9 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 	b.pressed.connect(send.bind(id))
 	b.mouse_entered.connect(func():
 		if b.is_visible_in_tree() and not b.disabled:
+			# A drifting pointer must not turn typed letters into game
+			# shortcuts. A deliberate click still focuses the button.
+			if active=="notes" and get_viewport().gui_get_focus_owner() is TextEdit: return
 			b.grab_focus()
 	)
 	place(b,parent,rect)

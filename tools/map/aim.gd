@@ -144,6 +144,41 @@ func check_drift() -> void:
 	await scroll_check(crt.history_scroller,"Alternate terminal")
 	crt.queue_free()
 
+func check_journal() -> void:
+	var voices:=[]
+	for i in 20:
+		voices.append({"at":"00:03","who":"Cal Mercer","words":"%d. I can see the lights from the packing shed. There's a bell ringing. Can you hear it?"%i})
+	var refs:=["roster","archive","map","directory","photo","evidence","timecard"]
+	var goal:="Replay Medic 3 at the CRT or dial 3103. On foot by 00:12."
+	paper.journal("Pine Rest",[],goal,"00:09",true,refs,voices,true)
+	paper.journal_zoom(14)
+	for i in 5: await process_frame
+	for b in paper.actions:
+		expect(not paper.editor.get_global_rect().intersects(b.get_global_rect()),"Preserve note area beside "+str(b.get_meta("command")))
+	for widget in [paper.editor,paper.journal_toggle]:
+		var motion:=InputEventMouseMotion.new()
+		motion.position=widget.get_global_rect().get_center()
+		motion.global_position=motion.position
+		motion.relative=Vector2(120,20)
+		root.push_input(motion,true)
+		await process_frame
+	expect(paper.editor.has_focus(),"Hover never takes keyboard input away from the note")
+	await click(paper.get_global_transform().affine_inverse()*paper.journal_toggle.get_global_rect().get_center())
+	expect(paper.journal_toggle.has_focus(),"Click still selects the log button")
+	var row:Control=paper.journal_rows.get_child(3)
+	paper.journal_scroll.scroll_vertical=roundi(row.position.y+row.size.y*.86)
+	await process_frame
+	var older:=paper.journal_place()
+	voices.append({"at":"00:09","who":"Medic 3","words":"I can see a school bus."})
+	paper.refresh_log()
+	for i in 5: await process_frame
+	var updated:=paper.journal_place()
+	expect(older.has("entry") and older.entry==updated.get("entry") and older.offset==updated.get("offset"),"A new voice leaves older testimony in place")
+	paper.journal_zoom(-14)
+	for i in 5: await process_frame
+	expect(paper.journal_place().get("entry")==older.get("entry"),"Shrinking type does not jump to another speaker")
+	paper.close()
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--capture="):
@@ -159,6 +194,7 @@ func run() -> void:
 		await process_frame
 		await exercise("map")
 		await exercise("photo_late")
+		await check_journal()
 	await check_drift()
 	paper.queue_free()
 	hud.queue_free()
