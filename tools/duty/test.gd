@@ -35,7 +35,7 @@ func run()->void:
 	await physics_frame
 	await physics_frame
 	View.seat(camera)
-	var center:=Vector3(-.026,.772,.142)
+	var center:Vector3=board.to_global(Vector3(0.,.0118,.0))
 	for at in [View.EYE,Vector3(0.,1.51,1.24),Vector3(.35,1.503,1.05)]:
 		camera.global_position=at
 		if at==View.EYE:
@@ -43,7 +43,7 @@ func run()->void:
 		for u in [.31,.47,.75]:
 			for v in [.30,.55,.75]:
 				ray(board.to_global(Vector3((u-.5)*.2,.012,(v-.5)*.255)),"notes")
-				ray(survey.to_global(survey.point(Vector2(u,v))),"map")
+				ray(survey.to_global(survey.point(Vector2(u,v))),"atlas")
 	check(not board.leaf,"No unused viewport")
 	var page:={"notes":"Pine Rest 6\nOne lamp missing","markers":[[.48,.39],[.60,.84]],"context":{"seen":{"map":1}}}
 	sheets.sync(page)
