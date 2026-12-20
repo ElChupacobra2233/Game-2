@@ -1,0 +1,287 @@
+"""Perform, filter and pre-mix the cue sheet into one timed Ogg per caption."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+from scipy import ndimage, signal
+import soundfile as sf
+
+from actors import Studio, cue_sheet
+import dsp as d
+import field
+
+DUBS = d.RES / "vo"
+MANIFEST = Path(__file__).parent / "takes.json"
+
+
+def flood(t):
+    water = d.noise(t, 60, 480) + .53 * d.noise(t, 450, 1640)
+    froth = d.noise(t, 1130, 3430) * d.contour(t, 7., .24, 1.)
+    return d.norm((water + .52*froth) * d.contour(t, 3.7, .36, 1.))
+
+
+def train():
+    x = .45*flood(d.ticks(3.43))
+    for i, at in enumerate(np.arange(.20, 3.1, .382)):
+        t = d.ticks(1.03)
+        crossing = field.gong(t, 739.5 + i*.6, .295)
+        crossing += .34 * d.wave(t, 1124.) * np.exp(-t * 4)
+        d.add(x, crossing, at, 2.94)
+    return d.wet(x, .09, .14)
+
+
+def alarm():
+    # The double warning signal, separated by a quiet quarter-second.
+    x = .28*flood(d.ticks(3.18))
+    t = d.ticks(1.01)
+    for at in [.21, 1.535]:
+        f = d.shape(t, [0., .23, .68, 1.01], [368, 512, 532, 448])
+        horn = d.wave(t, f) + .43*d.wave(t, 2*f) + .19*d.wave(t, 3*f)
+        horn += .8*d.wave(t, f*1.24) + .27*d.wave(t, 2.48*f)
+        d.add(x, horn*d.ramp(t, .104, .205), at, 1.13)
+    return d.wet(x, .082, .18)
+
+
+def cries(seconds):
+    """Distant nonverbal distress, modeled as unstable glottal and mouth modes."""
+    x = d.zero(seconds)
+    for _ in range(3):
+        pitch = d.random(328, 504)
+        start = d.random(-.3,.53)
+        while start < seconds:
+            length = d.random(.44,1.4)
+            t = d.ticks(length)
+            contour = d.shape(t, length*np.array([0.,.13,.39,.72,1.]), [.76,1.18,1.13,.96,.73])
+            fundamental = pitch * contour * d.contour(t, 21., .965, 1.037)
+            fundamental *= 1 + .024*d.wave(t, 6.44)
+            source = np.zeros_like(t)
+            for partial in range(1, 9):
+                f = fundamental * partial
+                response = np.exp(-((f-860)/370)**2) + .43*np.exp(-((f-1630)/310)**2)
+                source += d.wave(t, f) * (response + .38 / partial)
+            consonance = d.noise(t, 633, 2430) * d.contour(t, 27., .23, .64)
+            cry = d.ramp(t, .113, length*.39) * (.67*source + .34*consonance)
+            d.add(x, cry, start, d.random(.14,.72))
+            start += length + d.random(.15,.64)
+    return d.wet(x, .057, .26)
+
+
+def glass():
+    x = .35*flood(d.ticks(2.98))
+    d.add(x, field.tap(d.ticks(.38),116,.09), .061, 2.4)
+    shatter = d.ticks(.73)
+    crack = d.noise(shatter, 1470, 7350) * np.exp(-shatter*9.3)
+    d.add(x, crack, .08, 3.05)
+    for _ in range(113):
+        length = d.random(.021, .263)
+        t = d.ticks(length)
+        f = d.random(1040, 5160)
+        splinter = (d.wave(t, f) + .36*d.wave(t, f*1.76)) * np.exp(-t * 5 / length)
+        d.add(x, splinter, .09 + d.random() ** 2 * 1.34, d.random(.42,1.7))
+    d.add(x, cries(2.4), .41, 1.15)
+    return x
+
+
+def engine():
+    t = d.ticks(2.61)
+    cycles = d.shape(t,[0,.41,1.04,1.66,2.61],[38.,46.,68.,53.,39.])
+    x = d.noise(t, 58, 329)*.46
+    for n in range(1, 13):
+        x += d.wave(t, cycles*n) / n**.6
+    s = d.ticks(1.11)
+    horn = sum(d.wave(s, f*n) / n for f in [311., 369., 466.] for n in range(1, 8))
+    d.add(x, horn*d.ramp(s,.046,.26), 1.094, .84)
+    return d.wet(x, .075, .18)
+
+
+def reel():
+    x = d.zero(2.425)
+    t = d.ticks(1.76)
+    f = d.shape(t,[0,.35,1.57,1.76],[644,973,1410,518])
+    wind = d.wave(t, f) * .46 + d.wave(t, f*2)*.23 + d.noise(t, 660, 2130)*.36
+    d.add(x, wind * d.ramp(t,.11,.26), .17)
+    d.add(x, field.clack("switch"), 0, 1.38)
+    d.add(x, field.clack("hangup"), 1.934, 1.55)
+    return x
+
+
+def exchange():
+    t = d.ticks(2.56)
+    x = .42*flood(t) + d.wave(t,120) + .56*d.wave(t,240) + .2*d.wave(t,480)
+    d.add(x, field.downspout(), .091, 1.1)
+    d.add(x, field.downspout(), 1.378, .87)
+    return x
+
+
+def snap():
+    x = d.zero(1.67)
+    t = d.ticks(.46)
+    x[:len(t)] = (d.wave(t, 120) + .37*d.wave(t, 240))*d.ramp(t,.013,.009)
+    d.add(x, field.buzz()[:d.zero(.14).size], .36, 1.17)
+    d.add(x, field.clack("switch"), .42, 1.32)
+    d.add(x, d.noise(d.ticks(.041),230,6410), .48, 2.)
+    return x
+
+
+def intercept():
+    x = d.zero(2.345)
+    t = d.ticks(.38)
+    for i, f in enumerate([1340., 951., 625.]):
+        d.add(x, d.wave(t, f)*d.ramp(t,.021,.033), .14+i*.517)
+    return x
+
+
+def nonverbal(scene, cue):
+    if scene == "relay_shock" and cue == "disconnect":
+        return snap()
+    if scene == "archive" and cue == "static":
+        return reel()
+    if scene == "bus_river" and cue == "static":
+        t = d.ticks(2.58)
+        x = flood(t)*d.ramp(t, .064, 1.12)
+        x += .74*d.noise(t, 72., 318.)*d.ramp(t,.39,.53)
+        d.add(x, field.static(), .014, 1.26)
+        d.add(x, field.clack("click"), 2.14, 1.8)
+        return x
+    if cue == "static":
+        x = d.zero(1.84)
+        d.add(x, field.static(), .02)
+        d.add(x, field.static(), .88, .72)
+        return x
+    generate = {"rail": train, "siren": alarm, "glass": glass, "engine": engine, "buzz": exchange,
+                "breath": field.breath, "disconnect": intercept, "knock": field.knock,
+                "click": lambda: field.clack("click"), "drip": field.drip, "step": field.step,
+                "wet_step": lambda: field.step(True), "water": lambda: flood(d.ticks(2.4)),
+                "crying": lambda: cries(2.8)}
+    return generate[cue]()
+
+
+def wow(x, pitch, wander, flutter):
+    t = np.arange(len(x)) / d.SR
+    speed = pitch * (1 + d.contour(t, 4., -wander, wander) + flutter * d.wave(t, 11.2))
+    idx = np.cumsum(speed)
+    return np.interp(np.arange(round(len(x) / pitch)), idx / speed.mean() / pitch, x)
+
+
+def whisper(x):
+    # Replace part of the harmonics with aperiodic air through the same formants.
+    _, _, spectrum = signal.stft(x, d.SR, nperseg=512, noverlap=384)
+    envelope = ndimage.gaussian_filter(abs(spectrum), sigma=(2.85, 1.))
+    noise = np.exp(1j*d.random(0., d.TAU, spectrum.shape))
+    _, air = signal.istft(envelope*noise, d.SR, nperseg=512, noverlap=384)
+    return d.norm(d.band(air[:len(x)], 171, 6310))
+
+
+def perform(scene, line, raw):
+    speaker = line["speaker"]
+    distress = scene == "bus_river" or (scene == "relay_shock" and "!" in line["text"])
+    peak = .0024
+    active = np.flatnonzero(abs(raw) > peak)
+    x = raw[max(0,active[0]-1200):active[-1]+2040]
+    if distress:
+        x = wow(x, 1.093 if "!" in line["text"] else 1.041, .061, .018)
+    elif scene in ("motel_alarm", "bus_saved", "relay_call"):
+        x = wow(x, 1.027, .026, .007)
+    elif speaker in ("Ora", "Ruth"):
+        x = wow(x, .953, .011, .0021)
+    elif scene == "handover":
+        x = wow(x, 1.0, .0038, .0031)
+    else:
+        x = wow(x, 1., .007, .0016)
+    x = d.norm(d.band(x, 81, 8230))
+    if speaker == "You":
+        x = x*.51 + .68*whisper(x)
+    elif speaker == "Operator":
+        x = x*.86 + .34*whisper(x)
+    before = .20 if speaker in ("You", "Operator") else .077
+    return np.concatenate((d.zero(before), x, d.zero(.17)))
+
+
+def channel(scene, line, x):
+    speaker = line["speaker"]
+    if not speaker:
+        return d.master(d.band(x, 130., 4740.), -21.5)
+    t = np.arange(len(x)) / d.SR
+    tape = scene in ("handover", "archive")
+    hall = scene == "behind"
+    radio = speaker in ("Tess", "Vega", "Lenora") or scene == "weather"
+    crisis = scene in ("bus_river", "medic_blocked", "relay_shock")
+    operator = speaker in ("Operator", "You")
+    x = d.wet(x, .016 if not hall else .081, .079 if not hall else .28)
+    high = 5670 if tape or hall else (3590 if radio else 3870)
+    low = 116 if tape or hall else 235
+    x = d.norm(d.band(x, low, high, 3))
+    grit = .40 if radio or crisis else .245
+    x = np.tanh(grit * x) / grit
+    hiss = d.noise(t, 623, 4060) * d.contour(t, 8., .28, 1.)
+    x += hiss * (.092 if radio else .036)
+    x += (.027 * d.wave(t, 120) + .014*d.wave(t, 240))
+    if radio:
+        x += .045*d.noise(t, 215, 1690)
+        d.add(x, field.static()[:round(.085*d.SR)], .0, .31)
+    if tape:
+        x += d.noise(t, 2210, 6610) * (.034 if scene == "archive" else .014)
+        x *= d.contour(t, 9., .90 if scene == "archive" else .965, 1.)
+    if speaker == "Cal":
+        x += .102*d.noise(t, 74, 283)
+        x += .047*d.wave(t, 103*d.contour(t, 1., .94, 1.07))
+    if scene == "bus_river":
+        x += flood(t) * (.21 if line.get("cue") == "water" else .147)
+        if line.get("cue") == "crying":
+            x += .167*d.norm(cries(len(t) / d.SR))
+        x += .056*d.noise(t, 73, 140) * d.contour(t, 4.)
+    elif scene == "relay_shock":
+        x += flood(t)*.098 + .105*d.wave(t, 120) + .063*d.wave(t, 240)
+    elif scene == "medic_blocked":
+        x += .114*d.noise(t, 62, 252)
+    if operator or scene == "readback":
+        delayed = wow(x, .981, .004, .004)
+        d.add(x, delayed, .032, .16 if operator else .081)
+        d.add(x, x.copy(), -.116, -.123 if speaker == "Operator" else -.054)
+    x = d.band(x, 72, high * 1.23)
+    return d.master(x, -17.6 if not hall else -18.8)
+
+
+def digest(line):
+    return hashlib.sha256(json.dumps(line, sort_keys=True).encode()).hexdigest()
+
+
+def mix(studio, scene, key, line):
+    d.seed(key)
+    raw = studio.take(scene, line)
+    if raw is None:
+        x = nonverbal(scene, line["cue"])
+    else:
+        x = perform(scene, line, raw)
+    samples = channel(scene, line, x)
+    target = DUBS / f"{key}.ogg"
+    d.write(target, samples, .70)
+    return {"source": digest(line), "frames": len(samples), "speaker": line["speaker"]}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("models", type=Path)
+    parser.add_argument("--only", nargs="+", default=[])
+    parser.add_argument("--changed", action="store_true")
+    args = parser.parse_args()
+    studio = Studio(args.models)
+    meta = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
+    expected = set()
+    for scene, i, line in cue_sheet():
+        key = f"{scene}_{i}"
+        expected.add(key)
+        if args.only and scene not in args.only and key not in args.only:
+            continue
+        if args.changed and meta.get(key, {}).get("source") == digest(line) and (DUBS/f"{key}.ogg").exists():
+            continue
+        meta[key] = mix(studio, scene, key, line)
+        print(f"{key:24s} {meta[key]['frames']/d.SR:.2f}s", flush=True)
+    stale = set(meta) - expected
+    if stale:
+        print("Obsolete takes, inspect before deleting:", sorted(stale))
+    MANIFEST.write_text(json.dumps({k:v for k,v in meta.items() if k in expected}, indent=2, sort_keys=True) + "\n")

@@ -1,0 +1,91 @@
+extends SceneTree
+## Run from repo root after import.
+## godot --headless --path game --script ../tools/audio/test_audio.gd
+
+const Mixer = preload("res://sound/sound.gd")
+const Dialogue = preload("res://dialogue.gd")
+var failed := 0
+var captions := []
+
+func caption(who: String, body: String, size: int) -> void:
+	captions.append([who, body, size])
+
+func check(condition: bool, what: String) -> void:
+	if not condition:
+		push_error(what)
+		failed += 1
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func run() -> void:
+	var initial := AudioServer.bus_count
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.position = Vector3(0, 1.5, 1.24)
+	camera.current = true
+	var mixer = Mixer.new()
+	root.add_child(mixer)
+	check(AudioServer.bus_count == initial + 4, "Mixer setup failed")
+	check(mixer._tracks.size() == 9, "Missing ambience layers")
+	mixer.levels(0.75, 0.5, 1.0)
+	mixer.sync({"ringing":"red"})
+	await process_frame
+	await process_frame
+	check(is_instance_valid(mixer._ringer) and mixer._ringer.playing, "Silent red phone")
+	check(mixer._ringer.position == Mixer.RED, "Bell emitted from wrong location")
+	mixer.sync({"receiver":"red", "ringing":"red"})
+	check(mixer._ringer == null, "Bell continued after pickup")
+	mixer.sync({"receiver":"", "ringing":"beige"})
+	await process_frame
+	check(is_instance_valid(mixer._ringer) and mixer._ringer.position == Mixer.BEIGE, "Beige ringer")
+	mixer.sync({"receiver":"", "ringing":""})
+	var script = JSON.parse_string(FileAccess.get_file_as_string("res://sim/lines.json"))
+	var dialogue = Dialogue.new()
+	dialogue.sound = mixer
+	dialogue.hud = self
+	dialogue.prefs = {"subtitles":true, "caption_size":24}
+	var count := 0
+	var total := 0.0
+	for scene in script:
+		for i in range(script[scene].size()):
+			var line = script[scene][i]
+			var id = scene + "_" + str(i)
+			dialogue.enqueue(id, line.speaker, line.text)
+			dialogue.tick(1.0)
+			var duration: float = dialogue.remaining
+			check(duration > 0.1 and mixer._speech.playing, "Silent take " + id)
+			if mixer._speech.stream == null:
+				quit(1)
+				return
+			check(absf(mixer._speech.stream.get_length() - duration) < .0001, "Bad duration " + id)
+			check(captions[-1] == [line.speaker, line.text, 24], "Mismatched caption " + id)
+			dialogue.tick(duration - .01)
+			check(dialogue.busy() and mixer._speech.playing, "Premature stop " + id)
+			dialogue.tick(.02)
+			check(not dialogue.busy() and not mixer._speech.playing and captions[-1][1] == "", "Stale take " + id)
+			total += duration
+			count += 1
+	for effect in ["switch", "click", "step", "wet_step", "pickup", "hangup", "paper", "drawer", "locked",
+		"key", "buzz", "static", "beep", "dial", "disconnect", "drip", "downspout", "siren", "creak", "breath", "thunder", "knock"]:
+		var n := mixer.get_child_count()
+		mixer.fx(effect)
+		check(mixer.get_child_count() == n + 1, "No emitter " + effect)
+	for digit in range(10):
+		check(mixer._field("dial_" + str(digit)) != null, "Missing DTMF")
+	mixer.fx("silence")
+	mixer._process(.75)
+	check(mixer._duck < .001, "Ambience did not duck to silence")
+	dialogue.prefs.subtitles = false
+	var cue = script.bus_river[0]
+	dialogue.enqueue("bus_river_0", "", cue.text)
+	dialogue.tick(1.)
+	check(captions[-1][1] == cue.text, "Audio clue lost with dialogue subtitles off")
+	dialogue.clear()
+	mixer.shutdown()
+	await create_timer(.16).timeout
+	mixer.queue_free()
+	await process_frame
+	check(AudioServer.bus_count == initial, "Mixer leaked buses")
+	print("AUDIO QA  %d timed captions / %.2f s / %d failures" % [count, total, failed])
+	quit(1 if failed else 0)
