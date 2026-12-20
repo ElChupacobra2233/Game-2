@@ -31,6 +31,7 @@ func _initialize() -> void:
     _dispatch_limits()
     _overlap()
     _power()
+    _quiet_exchange()
     _operator()
     _endings()
     _random_walk()
@@ -519,6 +520,20 @@ func _power() -> void:
     _until(s, Shift.RELAY + Shift.LEAD)
     s.act("breaker")
     _check(s.state.relay_result == "lost", "cannot resurrect committed death")
+
+func _quiet_exchange() -> void:
+    var s = _watch()
+    _until(s,Shift.MEDIC)
+    _run(s,["dial:0009"])
+    _check(words.has("archive_0") and "dead_air" in s.options("call"),"first 1965 test presented")
+    _run(s,["hangup"])
+    words.clear()
+    _run(s,["dial:0009"])
+    _check(words.is_empty() and s.state.contact=="0009","return line open without forcing the full test")
+    _check("operator" in s.options("call") and "dead_air" in s.options("call"),"same choice and evidence remain")
+    _round_trip(s,"quiet exchange line")
+    s.act("dead_air")
+    _check(words.has("archive_0") and words.back()=="archive_"+str(s._clips.archive.size()-1),"full test on demand")
 
 func _operator() -> void:
     var s = _watch()

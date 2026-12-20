@@ -25,6 +25,10 @@ const DRIVE_BY := 12.0
 const SELF_REPORT_GAP := 8.0
 const FINISH := 13500.0 # 03:32
 const ROSTER := ["4820","6550","4419","4170","5036","0037","1406"]
+const GREETINGS := {
+    "5036":"Repeat Lyle’s greeting", "6550":"Repeat Ira’s greeting",
+    "3103":"Repeat Lenora’s greeting", "0009":"Repeat the exchange greeting"
+}
 const CONTACTS := {
     "2174":"BUS 7", "6211":"PINE REST", "3103":"MEDIC 3", "6550":"PACKING",
     "4419":"MARKET", "5036":"FITCH", "4170":"GRANGE", "0009":"EXCHANGE",
@@ -48,7 +52,7 @@ const EXTRA := {
     "coat": Claim.INITIAL, "lamp": LampTest.INITIAL, "traffic": {},
     "panel": {"gate": 0, "head": 7.5, "trend": 0.0, "battery": false, "fault": false},
     "follow_open": false, "follow_key": "",
-    "self_report_pending": false,
+    "self_report_pending": false, "greeting": "",
     "incoming": {}, "messages": {}, "checkins": {}, "mail_open": false, "original_board": "", "room_cost": false
 }
 
@@ -1072,16 +1076,23 @@ func _radio_options(channel: String) -> Dictionary:
     return menu
 
 func _call_options() -> Dictionary:
+    var menu := {}
     if state.get("chapter", 1) == 1:
-        return super._call_options()
-    var menu := _offers(state.contact)
-    if state.contact == "0009":
-        menu["operator"] = "Listen to the return circuit"
-    if state.contact == "6550" and _delivery_available():
-        menu["deliver:sol"] = "Tell Sol his family made it out"
-    if state.contact == "5036" and chapter >= 3:
-        menu["question:lyle"] = "Ask about the outside crew in 1965"
-    menu.merge(_checkin_menu(state.contact))
+        menu = super._call_options()
+    else:
+        menu = _offers(state.contact)
+        if state.contact == "0009":
+            menu["operator"] = "Listen to the return circuit"
+            if _seen("dead_air"):
+                menu["dead_air"] = "Replay the exchange test"
+        if state.contact == "6550" and _delivery_available():
+            menu["deliver:sol"] = "Tell Sol his family made it out"
+        if state.contact == "5036" and chapter >= 3:
+            menu["question:lyle"] = "Ask about the outside crew in 1965"
+        menu.merge(_checkin_menu(state.contact))
+    if state.contact in GREETINGS and state.get("greeting","")==state.contact:
+        if state.contact!="3103" or not _medic_hold():
+            menu["repeat_answer"] = GREETINGS[state.contact]
     return menu
 
 func options(context: String) -> Dictionary:
@@ -1189,6 +1200,13 @@ func _dial(number: String) -> void:
     if number == "0009" and not _seen("dead_air"):
         _dead_air()
         return
+    # Only idle lines repeat. Preserve every case-specific answer and
+    # dispatch request. Line noise continues while the receiver is held.
+    if number in GREETINGS:
+        state.greeting = number
+        if not _mark("greeting:"+number):
+            state.voice = ""
+            return
     var idle := "c2_idle_" + number
     _clip(idle if _clips.has(idle) else "wrong")
 
@@ -1332,6 +1350,12 @@ func act(id: String) -> void:
         return
     if id==WINDOW_WARNING:
         super.act(id)
+        return
+    if id in ["hangup","red","beige"] or id.begins_with("dial:"):
+        state.greeting = ""
+    if id=="repeat_answer":
+        if id in _call_options():
+            _clip("c2_idle_"+state.contact)
         return
     if id in ["window:north","window:west"]:
         LampTest.look(self,id=="window:west")

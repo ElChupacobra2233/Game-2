@@ -779,6 +779,8 @@ func _call_options() -> Dictionary:
                 menu["exchange_echo"] = "Ask who called about the bus"
             if time >= MEDIC:
                 menu["operator"] = "Listen to the return circuit"
+            if _seen("dead_air"):
+                menu["dead_air"] = "Replay the exchange test"
     return menu
 
 func options(context: String) -> Dictionary:
@@ -862,7 +864,12 @@ func _dial(number: String) -> void:
             else:
                 _clip("medic_present")
         "0009":
-            _dead_air()
+            # First contact plays the complete test. Later connections stay
+            # open for questions, with the same tape one action away.
+            if _seen("dead_air"):
+                state.voice = ""
+            else:
+                _dead_air()
         "0188":
             _clip("booth" if _bus_safe() else "line_dead")
         _:

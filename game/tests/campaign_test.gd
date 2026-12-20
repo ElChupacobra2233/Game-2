@@ -35,6 +35,7 @@ func _initialize() -> void:
     _river()
     _mail()
     _quiet_hours()
+    _quiet_dials()
     _personal()
     _suggestions()
     _followups()
@@ -505,6 +506,38 @@ func _quiet_hours() -> void:
     F.until(s,s._deadline("party"))
     s.act("dial:3103")
     verify(s.town.available.medic and s.state.voice=="c2_idle_3103","uninterrupted service when Ansel lives")
+
+func _quiet_dials() -> void:
+    s.restore(snapshots.grange)
+    F.receive(s)
+    for number in Campaign.GREETINGS:
+        if number=="0009":
+            F.acts(s,["dial:0009","hangup"])
+            verify(s.state.voice=="archive","initial exchange testimony")
+        var dial: String = "dial:"+number
+        var clip: String = "c2_idle_"+number+"_0"
+        emitted.clear()
+        s.act(dial)
+        verify(emitted.has(clip),"first greeting "+number)
+        var options: Dictionary = s.options("call")
+        s.act("hangup")
+        emitted.clear()
+        s.act(dial)
+        verify(emitted.is_empty() and s.state.contact==number,"redial stays open "+number)
+        verify("repeat_answer" in options and s.options("call")==options,"all choices intact "+number)
+        _same("quiet redial "+number)
+        s.act("repeat_answer")
+        verify(emitted.count(clip)==1,"greeting on request "+number)
+        F.acts(s,["hangup","repeat_answer"])
+        verify(emitted.count(clip)==1,"no playback after hangup "+number)
+    F.respond(s,"spur",[])
+    F.acts(s,["dial:6550"])
+    verify(s.state.voice=="c2_spur_now_6550" and "repeat_answer" not in s.options("call"),"Ira answers an active emergency immediately")
+    s.restore(init_save)
+    F.acts(s,["dial:5036","hangup","dial:5036"])
+    verify(s.state.voice=="" and "repeat_answer" in s.options("call"),"binder contact before field control")
+    s.act("repeat_answer")
+    verify(s.state.voice=="c2_idle_5036","Lyle audible from opening")
 
 func _personal() -> void:
     s.restore(snapshots.grange)
