@@ -51,3 +51,9 @@
 - Fine skin detail follows the writing, dialing and receiver hands. Two steps into the map keep the call log over the bridge without moving a marker. The controls leave space for the two stamps, even when expanded.
 - After rescuing the bus, the player can call Lenora about passing room before the next alarm. Her advice waits for the second sentence before entering the log. A returning dispatcher can find Kit’s carbon copy in the journal. The Exchange marks stay with the physical photograph.
 - Revised the view over the surveillance trolley. Limited unneeded shadow and outdoor submissions from behind the corridor door and near the clock. See [performance notes](docs/qa/performance.md) for the measured views.
+
+## Four stops on the radio
+
+- Placed both pads of the tuning grip against the brass collar. The wheel slips under a continuous grip during a long drag. A preset or controller change releases any previous mouse drag. Automatic tuning never produces a hand.
+- The gooseneck folds farther toward the paperwork to clear the wrist. The second preset is just visible against the bend. Review from the player’s eye whenever changing the radio, desk microphone or camera.
+- Verified 812 poses across switches and detents with 1.08 mm sampled clearance from neighboring props. A separate 1080p X11 mouse run passed all 32 checks, including the four presses, turns in both directions and release. Added a controller call to Lenora and 9,216 projections of the duty log and photograph to regular verification.
