@@ -105,12 +105,35 @@ func _check_station() -> void:
 	room.sync({"double":true,"double_time":0.})
 	_expect(actor.visible and actor.head.basis.z.z > .92,"Double did not face the console initially.")
 	var first: Transform3D = actor.head.transform
+	var typed := {1:Vector4.ZERO,-1:Vector4.ZERO}
+	var replies := 0
+	var bending := false
+	for side in typed:
+		var material: ShaderMaterial = actor._digits[side]
+		_expect(material.get_shader_parameter("hand_side")==float(side),"Finger bend on wrong hand.")
 	for frame in 240:
 		var seconds := frame/40.
 		actor.pose(seconds)
+		var axis: Vector3 = actor._throat.get_shader_parameter("neck_axis")
+		var lift: float = actor._throat.get_shader_parameter("neck_lift")
+		_expect((actor.spine.basis*axis).is_equal_approx(actor.head.basis.y),"Neck missed the jaw.")
+		_expect(lift>=0. and lift<.017,"The back of the neck stretched out of the collar.")
+		for side in typed:
+			var digits: Vector4 = actor._digits[side].get_shader_parameter("bend")
+			_expect(digits.is_finite() and digits.length()<.28,"A finger curled out of range.")
+			if seconds<1.:
+				typed[side] = typed[side].max(digits)
+			if seconds>=3. and seconds<4.05:
+				_expect(digits.is_zero_approx(),"Typing continued during the stare.")
+			if seconds>=4.05 and side<0:
+				if digits.x>.01 and not bending:
+					replies+=1
+				bending = digits.x>.01
 		var jack: Vector3 = actor._lead.get_shader_parameter("jack")
 		_expect(jack.is_equal_approx(actor.head.transform*Vector3(-.104,.069,.016)),"Headset cable detached.")
 		if frame==82:
+			var grip: Vector4 = actor._digits[1].get_shader_parameter("bend")
+			_expect(grip.x>.1 and grip.w>.05,"No pressure on the earpiece.")
 			var hand: Vector3=actor._right[2].transform*Vector3(0.,.006,-.105)
 			var ear: Vector3=actor.head.transform*Vector3(.122,.122,.013)
 			_expect(hand.distance_to(ear)<.047,"The hand missed the earpiece.")
@@ -120,14 +143,18 @@ func _check_station() -> void:
 				_expect(limb.transform.is_finite(),"Nonfinite arm pose at %f." % seconds)
 			_expect(is_equal_approx(rig[0].position.distance_to(rig[1].position),actor.UPPER),"Upper arm detached at %f." % seconds)
 			_expect(is_equal_approx(rig[1].position.distance_to(rig[2].position),actor.LOWER),"Forearm detached at %f." % seconds)
+	_expect(replies==2,"The caller should receive two movements in reply.")
+	for side in typed:
+		var movement: Vector4 = typed[side]
+		_expect(movement[movement.min_axis_index()]>.04,"A finger did not reach the keypad.")
 	_expect(actor.head.basis.z.z < -.94,"Double did not look back towards the door.")
-	var samples := [0.,1.04,1.29,2.05,2.15,2.75,3.38,4.10,4.52]
+	var samples := [0.,1.04,1.29,2.05,2.15,2.75,3.38,4.10,4.52,.19,4.18,4.433]
 	var poses := []
 	for t in samples:
 		room.sync({"double":true,"double_time":t})
 		poses.append(_pose(actor))
 	room.sync({})
-	for i in [4,7,1,8,5,3,2,6,0]:
+	for i in [4,7,1,8,11,5,3,9,2,6,10,0]:
 		room.sync({"double":true,"double_time":samples[i]})
 		_expect(poses[i]==_pose(actor),"Scrubbing gave a different pose or light level.")
 	room.sync({"double":true,"double_time":0.})
@@ -142,6 +169,10 @@ func _pose(actor) -> Array:
 	for rig in [actor._right,actor._left]:
 		for joint in rig:
 			result.append(joint.transform)
+	for side in [-1,1]:
+		result.append(actor._digits[side].get_shader_parameter("bend"))
+	for key in ["neck_axis","neck_lift"]:
+		result.append(actor._throat.get_shader_parameter(key))
 	for key in ["jack","hang","turn"]:
 		result.append(actor._lead.get_shader_parameter(key))
 	return result

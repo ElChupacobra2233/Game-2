@@ -11,6 +11,8 @@ var spine: Node3D
 var head: Node3D
 var _lead := ShaderMaterial.new()
 var _eyes := StandardMaterial3D.new()
+var _throat := ShaderMaterial.new()
+var _digits := {}
 var _right: Array
 var _left: Array
 var _last := -1.
@@ -28,7 +30,16 @@ func _ready() -> void:
 		for n in part.mesh.get_surface_count():
 			var m: StandardMaterial3D = part.mesh.surface_get_material(n)
 			if m.resource_name == "Relief":
-				part.set_surface_override_material(n,fabric)
+				var finish := fabric
+				if part.name == "Spine":
+					_throat = fabric.duplicate()
+					finish = _throat
+				elif part.name in ["HandR","HandL"]:
+					var side := 1 if part.name == "HandR" else -1
+					finish = fabric.duplicate()
+					finish.set_shader_parameter("hand_side",float(side))
+					_digits[side] = finish
+				part.set_surface_override_material(n,finish)
 			if part.name == "Drape":
 				var canvas := ShaderMaterial.new()
 				canvas.shader = preload("res://world/slicker.gdshader")
@@ -60,8 +71,8 @@ func _ready() -> void:
 	cord.material_override = _lead
 	add_child(cord)
 	_spill(Vector3(-.31,1.49,-.38),"92d9df",.71,1.32)
-	_spill(Vector3(.42,1.39,.36),"ffb075",.23,.88)
-	_spill(Vector3(-.18,1.55,.61),"b8d5d7",.43,1.07)
+	_spill(Vector3(.42,1.39,.36),"ffb075",.202,.88)
+	_spill(Vector3(-.18,1.55,.61),"b8d5d7",.36,1.07)
 	pose(0.)
 
 func _spill(point: Vector3, color: String, energy: float, reach: float) -> void:
@@ -90,14 +101,23 @@ func pose(seconds: float) -> void:
 	# The shoulder stops. The neck accounts for the rest of the turn.
 	var torso := Vector3(-.095 + .056*stop + .12*twist + .117*lean,-.74*twist,-.033*reach + .081*lean)
 	spine.transform = Transform3D(Basis.from_euler(torso), Vector3(.004*twist,.596+breath,.0))
-	var neck := spine.transform * Vector3(0,.596+.026*twist+.016*lean,-.057)
+	var lift := .011*twist+.004*lean
+	var neck := spine.transform * Vector3(0,.593+lift,-.057)
 	var twitch := .009*sin(t*9.)*(1.-stop)
 	var yaw := -.026*stop -3.085*turn
 	var pitch := -.18 + .139*stop + .017*twist + .04*lean +twitch
 	var roll := .055*reach - .067*turn - .294*lean
 	head.transform = Transform3D(Basis.from_euler(Vector3(pitch,yaw,roll)),neck)
 	_eyes.emission_energy_multiplier = 1.21*turn + .75*lean
-	var tap := .015*sin(t*22.)*(1.-stop)
+	_throat.set_shader_parameter("neck_axis",spine.basis.inverse()*head.basis.y)
+	_throat.set_shader_parameter("neck_lift",lift)
+	# Each hand pauses in place when the dispatcher recognises the caller.
+	# Two small, silent presses return after the impossible turn.
+	var tap := .004*sin(t*22.)*(1.-stop)
+	var grip := reach*(1.-lower)
+	var index := _pulse(t,4.18,.095)+.66*_pulse(t,4.433,.085)
+	_digits[1].set_shader_parameter("bend",_typing(t)*(1.-stop)+grip*Vector4(.154,.126,.109,.084))
+	_digits[-1].set_shader_parameter("bend",_typing(t+.114)*(1.-stop)+index*Vector4(.081,.026,.002,0.))
 	var target := Vector3(.126,.82+tap,-.421)
 	var ear := head.transform * Vector3(.146,.01,.014)
 	var rest := Vector3(.296,.691,-.167)
@@ -111,6 +131,14 @@ func pose(seconds: float) -> void:
 	_lead.set_shader_parameter("jack",head.transform*Vector3(-.104,.069,.016))
 	_lead.set_shader_parameter("hang",head.transform*Vector3(-.151,-.098,-.014))
 	_lead.set_shader_parameter("turn",turn)
+
+func _pulse(t: float, at: float, width: float) -> float:
+	return 1.-smoothstep(0.,width,absf(at-t))
+
+func _typing(t: float) -> Vector4:
+	var beat := fposmod(t,.63)
+	return Vector4(.122*_pulse(beat,.19,.088),.083*_pulse(beat,.351,.082),
+			.094*_pulse(beat,.514,.087),.052*_pulse(beat,.48,.132))
 
 func _arm(parts: Array, side: float, wrist: Vector3, hand_basis: Basis) -> void:
 	var shoulder := spine.transform * Vector3(side*.171,.468,-.031)

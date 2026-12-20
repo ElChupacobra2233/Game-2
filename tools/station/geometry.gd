@@ -83,7 +83,7 @@ func _verify_actor(root_actor: Node3D) -> void:
 					_check(false,"Corrupt actor pigment or roughness.")
 					break
 				seen[floori(uv[a].x)] = true
-	for k in 7:
+	for k in 8:
 		_check(seen.has(k),"Missing actor finish %d."%k)
 
 func _verify_chamfer(size: Vector3, mesh: ArrayMesh) -> void:

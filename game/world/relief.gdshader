@@ -1,9 +1,37 @@
 shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
+uniform vec3 neck_axis = vec3(0.,1.,0.);
+uniform float neck_lift = 0.;
+uniform float hand_side = 0.;
+uniform vec4 bend = vec4(0.);
 varying vec3 p;
 void vertex() {
 	p = vec3(VERTEX.x,VERTEX.y,-VERTEX.z);
+	if (hand_side != 0.) {
+		// A continuous arc through each knuckle keeps fingernails on
+		// the skin. The very base of the thumb and palm stay at rest.
+		float x = p.x*hand_side;
+		float flex = mix(bend.x,bend.y,smoothstep(-.024,-.014,x));
+		flex = mix(flex,bend.z,smoothstep(-.006,.004,x));
+		flex = mix(flex,bend.w,smoothstep(.013,.024,x));
+		float span = mix(.075,.059,smoothstep(.013,.025,x));
+		float key = max(0.,(p.z-.088)/span)*smoothstep(-.049,-.039,x);
+		float angle = -flex*smoothstep(.0,.8,key);
+		vec2 cs = vec2(cos(angle),sin(angle));
+		vec2 delta = VERTEX.yz-vec2(.011,-.088);
+		VERTEX.yz = vec2(.011,-.088)+vec2(dot(delta,vec2(cs.x,-cs.y)),dot(delta,cs.yx));
+		NORMAL.yz = vec2(dot(NORMAL.yz,vec2(cs.x,-cs.y)),dot(NORMAL.yz,cs.yx));
+	} else if (p.y>.558 && floor(UV.x)==3.) {
+		// Blend the throat up from the still collar. The tilt follows
+		// the skull while the axial turn stretches the surface gently.
+		float mix_at = smoothstep(.559,.654,p.y);
+		vec3 delta = (neck_axis-vec3(0.,1.,0.))*(p.y-.582);
+		delta.y += neck_lift-dot(VERTEX.xz-vec2(0.,-.055),neck_axis.xz);
+		VERTEX += delta*mix_at;
+		NORMAL.y -= dot(NORMAL.xz,neck_axis.xz)*mix_at;
+		NORMAL = normalize(NORMAL);
+	}
 }
 float shade(vec2 center, vec2 scale) {
 	vec2 q = (vec2(abs(p.x),p.y)-center)/scale;
@@ -32,26 +60,39 @@ void fragment() {
 	} else if(fabric==2 || fabric==3) {
 		float pores = texture(grain,flat_uv*8.9).g;
 		float mottling = texture(grain,flat_uv*1.74).g;
-		color *= vec3(.90,.95,.99)*(.64+.23*pores+.30*mottling+.17*fibers.g);
-		color = mix(color,vec3(.174,.153,.127),.16);
+		color *= vec3(.924,.967,1.01)*(.627+.194*pores+.34*mottling+.149*fibers.g);
+		color = mix(color,vec3(.174,.153,.127),.133);
 		if(fabric==2) {
 			float front = smoothstep(.016,.055,p.z);
-			float bone = shade(vec2(.03,.134),vec2(.029,.021));
-			float socket = shade(vec2(.031,.129),vec2(.022,.014));
+			float bone = shade(vec2(.031,.135),vec2(.029,.021));
+			float socket = shade(vec2(.032,.13),vec2(.023,.013));
 			float fold = shade(vec2(.047,.078),vec2(.014,.023));
 			float lip = shade(vec2(.005,.063),vec2(.028,.01));
-			float hollow = shade(vec2(.034,.093),vec2(.022,.044));
+			float hollow = shade(vec2(.037,.09),vec2(.021,.041));
 			float brow = shade(vec2(.034,.153),vec2(.033,.007));
-			float hairline = smoothstep(.15,.213,p.y);
-			float under = 1.-smoothstep(.024,.084,p.y);
-			float trench = shade(vec2(.022+.003*sin(p.y*77.),.094),vec2(.004,.027));
-			color *= 1.-front*clamp(.71*bone+.55*socket+.19*fold+.19*lip+.31*hollow+.26*brow+.23*trench,.0,.985);
-			color *= 1.-.71*hairline-.48*under;
-			color *= mix(vec3(1.),vec3(.67,.69,.78),bone*front);
+			float hairline = smoothstep(.139,.208,p.y);
+			float under = 1.-smoothstep(.022,.069,p.y);
+			float trench = shade(vec2(.021+.004*sin(p.y*77.),.094),vec2(.004,.027));
+			float lid = .119+1.8*(abs(p.x)-.03)*(abs(p.x)-.03)+.001*sin(111.*p.x);
+			float fatigue = shade(vec2(.032,lid),vec2(.021,.007));
+			float tear = shade(vec2(.019+.002*sin(96.*p.y+49.*p.x),.116),vec2(.003,.012));
+			float flush = shade(vec2(.047,.098),vec2(.023,.013));
+			float dark = (.547*bone+.428*socket+.183*fold+.171*lip+.224*hollow+.235*brow+.144*trench);
+			float ridge = shade(vec2(.009,.09+.16*abs(p.x)),vec2(.007,.0035));
+			float lids = shade(vec2(.033,.14+.0014*sin(p.x*66.)),vec2(.015,.0029));
+			dark += .33*ridge-lids*(.062+.068*mottling);
+			float streak = shade(vec2(.036+.002*sin(p.y*110.+p.x*62.),.107),vec2(.006,.023));
+			dark += streak*(.064+.186*mottling);
+			dark += (.19*fatigue+.17*tear)*(.51+.99*mottling);
+			color *= 1.-front*clamp(dark*(.933+.149*mottling),.0,.935);
+			color *= 1.-.71*hairline-.45*under;
+			color *= mix(vec3(1.),vec3(.75,.73,.85),(bone+.54*fatigue)*front);
+			color *= mix(vec3(1.),vec3(1.,.902,.879),flush*front);
 		} else {
-			float yoke = smoothstep(.53,.59,p.y);
+			float under = smoothstep(.543,.638,p.y+.0037*sin(p.x*61.));
+			float base = (1.-smoothstep(.57,.601,p.y))*step(.518,p.y);
 			float tendon = shade(vec2(.021+.27*(p.y-.563),.599),vec2(.005,.053));
-			color *= 1.-.53*yoke-.137*tendon;
+			color *= 1.-.668*under-.214*base-.134*tendon;
 		}
 		surface = .83 + .08*pores;
 		gloss = .092;
@@ -68,6 +109,20 @@ void fragment() {
 	} else if(fabric==6) {
 		METALLIC = clamp((fract(UV.x)-.125)*2.,0.,1.);
 		gloss = .50;
+	} else if(fabric==7) {
+		// Clouded sclera, a dark limbus and deep dilated pupils. Only
+		// the reflected highlights have their own light response.
+		vec2 off = vec2(abs(p.x)-.0314,p.y-.1294-.00056*sign(p.x));
+		float r = length(off);
+		float iris = 1.-smoothstep(.0059,.00658,r);
+		float pupil = 1.-smoothstep(.0038,.00414,r);
+		float ring = smoothstep(.00506,.00596,r);
+		float rim = smoothstep(.001,.006,abs(off.y));
+		color = mix(vec3(.245,.256,.231),vec3(.133,.172,.161)*(.62+.71*fibers.r-.48*ring),iris);
+		color = mix(color,vec3(.022,.028,.029),pupil);
+		color *= 1.-.44*rim-.19*smoothstep(.006,.015,abs(off.x));
+		surface = .31;
+		gloss = .41;
 	} else {
 		float wear = texture(grain,flat_uv*1.3).g;
 		color *= (.46 + .47*wear+.54*fibers.b);
