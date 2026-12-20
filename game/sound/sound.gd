@@ -173,11 +173,12 @@ func _exit_tree() -> void:
 func _level(channel: String, value: float) -> void:
 	AudioServer.set_bus_volume_db(_index(channel), linear_to_db(clampf(value, 0.00001, 1.0)))
 
-func levels(master: float, ambience: float, speech: float) -> void:
+func levels(master: float, ambience: float, speech: float, effects := 1.0) -> void:
 	_vol_weather = clampf(ambience, 0.0, 1.0)
 	_level("output", master)
 	_level("weather", _vol_weather * _duck)
 	_level("speech", speech)
+	_level("room", effects)
 
 func _field(id: String) -> AudioStream:
 	if not _cache.has(id):

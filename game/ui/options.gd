@@ -6,7 +6,8 @@ const ROWS := [
 	[
 		["master","Master volume",0,1,.01],
 		["speech","Speech",0,1,.01],
-		["ambience","Weather and effects",0,1,.01],
+		["ambience","Ambience and music",0,1,.01],
+		["effects","Rings and effects",0,1,.01],
 		["subtitles","Speech captions"],
 		["caption_size","Caption size",18,34,1]
 	],[
@@ -39,7 +40,8 @@ const ROWS := [
 const HINTS := {
 	"master":"Sets the level of every sound in the station.",
 	"speech":"Adjusts callers, tape recordings and dispatch radio voices.",
-	"ambience":"Adjusts rain, thunder, equipment, footsteps and music.",
+	"ambience":"Adjusts the storm, electrical hum, passing traffic and music.",
+	"effects":"Adjusts telephone bells, footsteps, knocks and equipment sounds.",
 	"subtitles":"Sound clues still appear if you switch off speech captions.",
 	"caption_size":"Preview the size of a spoken line.",
 	"brightness":"Adjust until you can see the dark wall behind the desk.",
@@ -154,8 +156,8 @@ func settings(prefs:Dictionary,page:int=0) -> void:
 			node.mouse_entered.connect(_hint.bind(id))
 			i+=1
 	if category==0:
-		preview=card(left,Rect2(341,362,724,92),Color("0a100f"),3,2)
-		preview_text=label(preview,"Desk, this is County. Can you hear me?",Rect2(8,0,708,92),int(prefs.caption_size),CREAM,BOLD,HORIZONTAL_ALIGNMENT_CENTER,true)
+		preview=card(left,Rect2(341,393,724,77),Color("0a100f"),3,2)
+		preview_text=label(preview,"Desk, this is County. Can you hear me?",Rect2(8,0,708,77),int(prefs.caption_size),CREAM,BOLD,HORIZONTAL_ALIGNMENT_CENTER,true)
 	else: preview_text=null
 	detail=label(left,"",Rect2(340,476,729,58),18,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	fill(left,Rect2(23,538,1044,1),Color("4d5550"))

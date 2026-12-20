@@ -14,7 +14,7 @@ const Documents = preload("res://ui/documents.gd")
 const Dialogue = preload("res://dialogue.gd")
 const DEFAULTS := {
 	"keys_map":Keys.STANDARD,"dead_zone":.16,"limit":0,"resolution":1.0,"contrast":false,"stay":false,
-	"master":0.86,"speech":1.0,"ambience":0.82,"sensitivity":1.0,"invert":false,"look_speed":1.0,
+	"master":0.86,"speech":1.0,"ambience":0.82,"effects":1.0,"sensitivity":1.0,"invert":false,"look_speed":1.0,
 	"field":63.0,"sway":0.72,"brightness":1.05,"subtitles":true,"caption_size":23,"guide":true,
 	"flash_reduce":false,"reflections":true,"physical":true,"hands":true,"grain":true,"fullscreen":false,"shadows":true,"msaa":true
 }
@@ -230,7 +230,7 @@ func _apply() -> void:
 	player.field = prefs.field
 	dialogue.prefs = prefs
 	environment.tonemap_exposure = prefs.brightness
-	sound.levels(prefs.master,prefs.ambience,prefs.speech)
+	sound.levels(prefs.master,prefs.ambience,prefs.speech,prefs.effects)
 	vignette.set_shader_parameter("amount",0.021 if prefs.grain else 0.0)
 	for light in shadows:
 		light.shadow_enabled = prefs.shadows

@@ -72,7 +72,17 @@ func run()->void:
 	for page in m.CATEGORIES.size():
 		g._command("tab|"+str(page))
 		check(m.category==page and root.gui_get_focus_owner()==m.first,"Initial focus "+str(page))
-		if page==0: m.widgets.caption_size.value=34
+		if page==0:
+			m.widgets.caption_size.value=34
+			m.widgets.effects.value=0.
+			check(AudioServer.get_bus_volume_db(g.sound._index("room")) < -90.0,"Mute rings and effects")
+			check(AudioServer.get_bus_volume_db(g.sound._index("speech")) > -1.0,"Keep voice clear")
+			m.widgets.effects.value=.72
+			m.widgets.ambience.value=0.
+			check(AudioServer.get_bus_volume_db(g.sound._index("weather")) < -90.0,"Mute ambience and score")
+			check(is_equal_approx(AudioServer.get_bus_volume_linear(g.sound._index("room")),.72),"Keep bells on")
+			m.widgets.ambience.value=.82
+			check(not m.preview.get_global_rect().intersects(m.widgets.caption_size.get_global_rect()),"Caption preview clears options")
 		if page==1:
 			g._command("cycle|limit")
 			check(g.prefs.limit==1 and m.widgets.limit.text=="30","Frame limit choice")
@@ -102,6 +112,7 @@ func run()->void:
 	await press(KEY_ESCAPE)
 	var prefs:Dictionary=g.record.read("settings")
 	check(prefs.keys_map==g.prefs.keys_map and prefs.stay and prefs.caption_size==34,"Save preferences")
+	check(is_equal_approx(prefs.effects,.72),"Independent room level persists")
 	g._read_prefs(prefs)
 	g._apply()
 	g._command("help")

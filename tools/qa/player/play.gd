@@ -336,7 +336,7 @@ func pad_menus() -> bool:
 	await press(JOY_BUTTON_DPAD_DOWN)
 	await press(JOY_BUTTON_DPAD_LEFT)
 	check(game.prefs.speech < 1,"D-pad adjusts speech volume")
-	await navigate(JOY_BUTTON_DPAD_DOWN,3)
+	await navigate(JOY_BUTTON_DPAD_DOWN,game.menu.ROWS[0].size()-2)
 	var old_size: int = game.prefs.caption_size
 	await press(JOY_BUTTON_DPAD_RIGHT)
 	check(game.prefs.caption_size==old_size+1,"D-pad increases captions")
