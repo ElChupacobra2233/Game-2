@@ -65,7 +65,13 @@ do
 done
 godot --headless --path game --fixed-fps 60 --script ../tools/qa/equipment.gd
 godot --headless --path game --fixed-fps 60 --script ../tools/desk/kit_host.gd
+godot --headless --path game --fixed-fps 60 --script ../tools/qa/player/motion.gd
+godot --headless --path game --fixed-fps 60 --script ../tools/desk/drawer_test.gd
 ```
+
+The movement fixture sends keyboard and stick events to the dispatcher on a bare floor at 60 Hz. It measures the eye when a player starts to sit from the side and then walks away, reverses direction, crouches or turns. It also checks slow diagonal aim just outside the configured dead zone. Follow it with `tools/qa/seat.gd` and `tools/station/seat_camera.gd` in the furnished office.
+
+The top steel drawer has 283 mm of travel. The handle and sides move as one collider. When the operator stands close, the travel limit follows the capsule around the near corner. Leave the handle slightly forward of the work surface even with the tray closed, so a ray can reach it from above. `drawer_test.gd` checks the side of the extended tray, interruption and knee clearance.
 
 Use a graphical display for captures. The following scripts write to `build/desk`. Add `-- --bench` to isolate the equipment under a single work light. The hand framing sheet shows a crouched pickup at 50°, a standing pickup at 63° and the far reach at 88°.
 

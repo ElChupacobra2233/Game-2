@@ -17,6 +17,11 @@ const WEAR := preload("res://desk/bakelite.png")
 const Display := preload("res://desk/terminal.gd")
 const ReceiverLead := preload("res://desk/receiver_lead.gd")
 const RADIO_FACE := Vector3(-.047982,0.,.998848)
+const DRAWER_SHUT := -.01
+const DRAWER_OPEN := .273
+const DRAWER_FRONT := .537
+const DRAWER_WIDTH := .555
+const KNEE_CLEARANCE := preload("res://dispatcher.gd").BODY_RADIUS + .005
 
 const LEDs := {
 	"RedRing": Color("ff7424"), "BeigeRing": Color("ffc140"),
@@ -40,6 +45,9 @@ var _bounce: OmniLight3D
 var _spill: OmniLight3D
 var _drawer: MeshInstance3D
 var _drawer_handle: StaticBody3D
+var _drawer_speed := .0
+var _drawer_limit := DRAWER_OPEN
+var _drawer_memory: Dictionary
 var _vu: MeshInstance3D
 var _dial: MeshInstance3D
 var _reels: Array[MeshInstance3D] = []
@@ -265,7 +273,46 @@ func _collision() -> void:
 	_hit(Vector3(-1.143,1.022,-.258),Vector3(.364,.544,.32),"fan",.188)
 	_hit(Vector3(.49,1.138,-.144),Vector3(.211,.203,.216),"lamp")
 	_hit(Vector3(.691,.831,-.14),Vector3(.203,.148,.203),"lamp")
-	_drawer_handle = _hit(Vector3(.986,.593,.49),Vector3(.555,.184,.074),"drawer")
+	# The front includes the bow. The box reaches back beneath the work
+	# surface even when the tray is fully extended.
+	_drawer_handle = _hit(Vector3(.986,.593,.49),Vector3(DRAWER_WIDTH,.184,.30),"drawer")
+	_drawer_handle.get_child(0).position.z = DRAWER_FRONT-.5-.15
+
+func _set_tray(z: float) -> void:
+	_drawer.position.z = z
+	_drawer_handle.position.z = .5 + z
+
+func _drawer_sync(state: Dictionary) -> void:
+	_open = state.get("drawer",false)
+	_drawer_limit = DRAWER_OPEN
+	var feet: Vector3 = state.get("operator_position",Vector3.INF)
+	var gap := maxf(0.,absf(feet.x-_drawer_handle.position.x)-DRAWER_WIDTH*.5)
+	if gap < KNEE_CLEARANCE and feet.z>0.:
+		# A round knee sweeps around the outer corner. Leave a few mm of
+		# air so the moving handle cannot push the player away from the desk.
+		var front := feet.z - sqrt(KNEE_CLEARANCE*KNEE_CLEARANCE-gap*gap)
+		_drawer_limit = clampf(front-DRAWER_FRONT,DRAWER_SHUT,DRAWER_OPEN)
+	var restored := state.has("director_memory") and not is_same(state.director_memory,_drawer_memory)
+	if restored:
+		_drawer_memory = state.director_memory
+	if restored or not _initialized or _drawer.position.z>_drawer_limit+.00001:
+		_drawer_speed = 0.
+		_set_tray(_drawer_limit if _open else DRAWER_SHUT)
+
+func _slide_drawer(delta: float) -> void:
+	var destination := _drawer_limit if _open else DRAWER_SHUT
+	var gap := destination - _drawer.position.z
+	if absf(gap)<.00001:
+		_drawer_speed = .0
+		return
+	# The steel runners have to brake over the remaining travel. Reversing
+	# mid-pull keeps the tray's momentum until the operator catches it.
+	const ACCELERATION := 13.
+	var desired := signf(gap)*minf(1.12,sqrt(2.*ACCELERATION*absf(gap)))
+	_drawer_speed = move_toward(_drawer_speed,desired,ACCELERATION*delta)
+	var at := clampf(_drawer.position.z+_drawer_speed*delta,DRAWER_SHUT,_drawer_limit)
+	if at==DRAWER_SHUT or at==_drawer_limit: _drawer_speed = 0.
+	_set_tray(at)
 
 func _phone_hit(id: String, center: Vector3, yaw: float, size: Vector3) -> void:
 	# The seated line of sight to the logger grazes the left earpiece.
@@ -380,7 +427,7 @@ func sync(state: Dictionary) -> void:
 		_set_power()
 	_coffee.sync(float(state.get("time",0.)),state.get("context",{}).get("seen",{}),_afterimage,_power)
 	_spinning = _power and state.get("fan",true)
-	_open = state.get("drawer",false)
+	_drawer_sync(state)
 	if _field_view and not state.get("field_view",false):
 		write(Vector3.ZERO,false,false)
 	_field_view = state.get("field_view",false)
@@ -426,8 +473,6 @@ func sync(state: Dictionary) -> void:
 			_dial.basis = Basis(RADIO_FACE,_dial_angle)
 	if not _initialized:
 		_running = 1. if _spinning else 0.
-		_drawer.position.z = .273 if _open else -.01
-		_drawer_handle.position.z = .5 + _drawer.position.z
 		_initialized = true
 
 func _set_power() -> void:
@@ -475,10 +520,7 @@ func _process(delta: float) -> void:
 		_fan.rotation.y = .905 + .585*sin(_swing)
 		_blades.rotation.z -= _running*delta*12.47
 	_coffee.drift(delta,_fan,_running)
-	var destination := .273 if _open else -.01
-	if not is_equal_approx(_drawer.position.z,destination):
-		_drawer.position.z = move_toward(_drawer.position.z,destination,delta*.81)
-		_drawer_handle.position.z = .5 + _drawer.position.z
+	_slide_drawer(delta)
 	var blink := _power and not _reduce_flashes and fmod(_elapsed,2.79)<.173
 	var disk: StandardMaterial3D = _mats.DiskLed
 	if (disk.emission_energy_multiplier > 0.) != blink:
