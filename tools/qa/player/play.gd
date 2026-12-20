@@ -4,10 +4,10 @@ extends SceneTree
 const Game = preload("res://main.tscn")
 const FREQUENCIES := ["155.7","154.3","162.4","150.9"]
 const POINTS := {
-	"crt": Vector3(0,1.08,-0.23), "red": Vector3(.49,.86,.26), "beige": Vector3(-.49,.86,.26),
-	"radio": Vector3(.73,.95,-.17), "tape": Vector3(-.53,.83,-.11), "directory": Vector3(-.8,.78,.25),
-	"notes": Vector3(.815,.78,.27), "photo": Vector3(-.82,.90,-.13), "lamp": Vector3(-1.04,1.18,-.2),
-	"fan": Vector3(1.11,1.06,-.20), "drawer": Vector3(.98,.59,.52), "clock": Vector3(1.528,1.703,-1.60),
+	"crt": Vector3(-.474,.978,-.203), "red": Vector3(.314,.827,.349), "beige": Vector3(-.697,.815,-.055),
+	"radio": Vector3(-.047,.823,-.149), "tape": Vector3(.373,.854,-.168), "directory": Vector3(-.987,.787,.214),
+	"notes": Vector3(-.026,.771,.142), "photo": Vector3(1.084,.863,-.326), "lamp": Vector3(.485,1.112,-.149),
+	"fan": Vector3(-1.143,1.022,-.258), "drawer": Vector3(.98,.59,.52), "clock": Vector3(1.528,1.703,-1.60),
 	"map": Vector3(3.61,1.60,.4), "breaker": Vector3(3.57,1.4,2.64), "switch": Vector3(-1.2,1.30,3.88),
 	"cabinet": Vector3(2.21,1.03,3.3), "archive": Vector3(2.86,1.03,3.3),
 	"door": Vector3(0,1.02,7.92), "peephole": Vector3(0,1.54,7.92), "window": Vector3(-3.7,1.5,1.05)

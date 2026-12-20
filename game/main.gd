@@ -38,6 +38,7 @@ var dialogue := Dialogue.new()
 var storm
 var station
 var desk
+var papers:=preload("res://duty/desk_papers.gd").new()
 var sound
 var shift
 var full_shift := false
@@ -92,6 +93,7 @@ func _ready() -> void:
 	world.add_child(storm)
 	desk = preload("res://desk/desk.gd").new()
 	world.add_child(desk)
+	world.add_child(papers)
 	sound = preload("res://sound/sound.gd").new()
 	world.add_child(sound)
 	world.add_child(closing)
@@ -296,6 +298,7 @@ func _sync() -> void:
 	station.sync(state)
 	storm.sync(state)
 	desk.sync(state)
+	papers.sync(state)
 	sound.sync(state)
 
 func _mouse() -> void:

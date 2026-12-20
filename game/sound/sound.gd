@@ -5,15 +5,15 @@ extends Node
 signal leak_impact
 signal car_passing
 
-const RED := Vector3(0.49, 0.86, 0.26)
-const BEIGE := Vector3(-0.49, 0.86, 0.26)
-const RADIO := Vector3(0.73, 0.95, -0.17)
-const RADIO_PANEL := Vector3(0.72, 0.92, -0.04)
+const RED := Vector3(.314,.827,.349)
+const BEIGE := Vector3(-.697,.815,-.055)
+const RADIO := Vector3(-.047,.823,-.149)
+const RADIO_PANEL := Vector3(-.039,.827,-.067)
 const DRAWER := Vector3(0.986, 0.593, 0.57)
 const FILES := Vector3(2.21, 0.985, 3.29)
 const ARCHIVE := Vector3(2.86, 1.03, 3.29)
-const FAN := Vector3(1.11, 1.06, -0.2)
-const TAPE := Vector3(-0.5, 0.82, -0.14)
+const FAN := Vector3(-1.143,1.022,-.258)
+const TAPE := Vector3(.373,.854,-.168)
 const CLOCK := Vector3(1.528,1.703,-1.60)
 const BREAKER := Vector3(3.55, 1.4, 2.64)
 const DOOR := Vector3(0, 1.25, 8)
@@ -427,11 +427,11 @@ func voice(id: String) -> float:
 func stop_voice() -> void:
 	_speech.stop()
 
-func _take(id: String, count: int) -> String:
+func _take(id: String, count: int, first := 0) -> String:
 	var last := int(_variant.get(id, 0))
 	var next := (last + _rng.randi_range(1, count - 1)) % count
 	_variant[id] = next
-	return id + str(next)
+	return id + str(first+next)
 
 func fx(id: String) -> void:
 	if _stopped:
@@ -449,8 +449,14 @@ func fx(id: String) -> void:
 			_shot(id,.58,Vector3(-.263,1.298,7.851),2.4)
 		"reply_1","reply_2","reply_3":
 			_shot(id,.96,DOOR,5.6)
+		"rise", "sit":
+			_shot(id, .42)
+		"page_down":
+			_shot(id, .38)
+		"graphite":
+			_shot(_take("graphite_", 3, 1), .39)
 		"teletype":
-			_shot(id,.39,Vector3(0.,1.08,-.23),3.8)
+			_shot(id,.39,Vector3(-.474,.978,-.203),3.8)
 		"knock":
 			_shot(id, 1.03, DOOR, 5.5)
 		"lamp_relay":

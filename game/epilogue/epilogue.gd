@@ -188,19 +188,19 @@ func _sample(game) -> void:
 			paper.rotation.y=.2-.16*track
 			_frame(cam,Vector3(.04,.422,7.425),Vector3(.04,.0315,7.57-.04*track),48.-11.*f)
 		"phone":
-			_frame(cam,Vector3(.26,1.067,.767),Vector3(.489,.899,.237),33.-4.*f)
+			_frame(cam,Vector3(.129,1.044,.8),Vector3(.316,.856,.341),33.-4.*f)
 		"beige":
-			_frame(cam,Vector3(-.26,1.156,.785),Vector3(-.486,.865,.207),29.-2.*f)
+			_frame(cam,Vector3(-.415,1.112,.423),Vector3(-.704,.834,-.042),29.-2.*f)
 		"desk":
 			_frame(cam,Vector3(0,1.45,4.65-.69*f),Vector3(.04,1.207,.547),34.-12.*f)
 		"radio":
-			_frame(cam,Vector3(.47,1.09,.454),Vector3(.721,.957,-.109),26.-2.*f)
+			_frame(cam,Vector3(-.217,.981,.403),Vector3(-.043,.838,-.112),26.-2.*f)
 		"photo":
-			_frame(cam,Vector3(-.67,1.057,.34),Vector3(-.833,.91,-.126),24.-3.*f)
+			_frame(cam,Vector3(1.004,1.028,.078),Vector3(1.084,.866,-.354),24.-3.*f)
 		"clock":
 			_frame(cam,Vector3(.997,1.516,-.226),game.station.CLOCK_CENTER,25.-6.*f)
 		"attendance":
-			_frame(cam,Vector3(.043,1.14,.51),Vector3(.0,1.095,-.147),35.-6.*f)
+			_frame(cam,Vector3(-.166,1.086,.126),Vector3(-.468,.977,-.2),35.-6.*f)
 		"hall":
 			_frame(cam,Vector3(.17,1.49,3.118+.43*f),Vector3(0,1.23,7.848),46.-8.*f)
 

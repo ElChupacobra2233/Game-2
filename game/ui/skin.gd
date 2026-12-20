@@ -141,10 +141,10 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 			bg = Color("b33026")
 		"glass":
 			font = MONO
-			fg = GREEN
-			bg = Color("0d271c94")
-			hot = Color("8be8a8")
-			text_hot = Color("0c251c")
+			fg = Color("ffd390")
+			bg = Color("361f0c99")
+			hot = Color("ffbf73")
+			text_hot = Color("27160a")
 		"green":
 			font = MONO
 			fg = GREEN

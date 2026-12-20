@@ -163,16 +163,17 @@ func field_options(shift) -> Dictionary:
 
 # Position the live console at the measured surface of the convex desk screen.
 # Interactive glyphs stay in viewport coordinates for native focus and pointer routing.
-const CRT_SURFACE := Vector3(0,1.11063259,.02844087)
-const CRT_NORMAL := Vector3(0,.062958334,.998016156)
-const CRT_UP := Vector3(0,.998016156,-.062958334)
-const STANDOFF := .435
+const CRT_SURFACE := Vector3(-0.472538093,0.987603617,-0.208792580)
+const CRT_NORMAL := Vector3(0.717419210,0.041987653,0.695375233)
+const CRT_UP := Vector3(-0.030149337,0.999118130,-0.029222945)
+const CRT_HEIGHT := .184
+const STANDOFF := .394
 const FACE_HEIGHT := 624.
 const FACE_Y := 335.
 
 func frame_terminal(cam:Camera3D) -> void:
 	var h:float = get_viewport_rect().size.y
-	var pitch := .258/(FACE_HEIGHT*scale.y)
+	var pitch := CRT_HEIGHT/(FACE_HEIGHT*scale.y)
 	var drop := pitch*(360.-FACE_Y*scale.y)
 	var center := CRT_SURFACE-CRT_UP*drop
 	cam.global_position = center+CRT_NORMAL*STANDOFF
@@ -180,8 +181,8 @@ func frame_terminal(cam:Camera3D) -> void:
 	cam.fov=rad_to_deg(2.*atan(.5*h*pitch/STANDOFF))
 
 func _phosphor(text:String,rect:Rect2,fs:int=17,align:HorizontalAlignment=HORIZONTAL_ALIGNMENT_LEFT) -> Label:
-	var item := label(self,text,rect,fs,GREEN,MONO,align)
-	item.add_theme_color_override("font_shadow_color",Color("42eb8270"))
+	var item := label(self,text,rect,fs,Color("ffd390"),MONO,align)
+	item.add_theme_color_override("font_shadow_color",Color("ff7c1c70"))
 	item.add_theme_constant_override("shadow_outline_size",2)
 	item.add_theme_constant_override("shadow_offset_x",0)
 	item.add_theme_constant_override("shadow_offset_y",0)
@@ -193,10 +194,10 @@ func on_glass(screen:String,history:Array,options:Dictionary,heading:String="CAL
 	current_options=options.duplicate()
 	_phosphor("BW-02  /  "+heading,Rect2(270,63,490,32),19)
 	current_time=_phosphor("",Rect2(782,63,229,32),19,HORIZONTAL_ALIGNMENT_RIGHT)
-	fill(self,Rect2(270,100,742,2),Color("58be89"))
+	fill(self,Rect2(270,100,742,2),Color("f4ab54"))
 	screen_text=_phosphor(screen,Rect2(270,119,320,224),16)
 	screen_text.vertical_alignment=VERTICAL_ALIGNMENT_TOP
-	fill(self,Rect2(271,347,303,2),Color("419669"))
+	fill(self,Rect2(271,347,303,2),Color("cd883b"))
 	_phosphor("RECENT TRAFFIC",Rect2(271,357,300,26),15)
 	var list:=scroll_stack(self,Rect2(271,391,307,142),9)
 	history_scroller=list.get_parent()
@@ -204,11 +205,11 @@ func on_glass(screen:String,history:Array,options:Dictionary,heading:String="CAL
 	choice_list(self,options,Rect2(597,116,413,417),"glass",17,42)
 	if actions.size()>0:
 		action_scroller=actions.front().get_parent().get_parent()
-	fill(self,Rect2(271,551,739,2),Color("419669"))
+	fill(self,Rect2(271,551,739,2),Color("cd883b"))
 	_phosphor("BELLWETHER COUNTY   /   DISPATCH",Rect2(271,565,483,29),15)
 	button(self,"close","[ Exit ]",Rect2(850,559,160,42),"glass",18,true)
 	for i in 136:
-		fill(self,Rect2(263,60+i*4,753,1),Color(.001,.06,.01,.052))
+		fill(self,Rect2(263,60+i*4,753,1),Color(.08,.017,.001,.055))
 	focus_first()
 
 func add_traffic(history:Array) -> void:
@@ -219,7 +220,7 @@ func add_traffic(history:Array) -> void:
 		list.remove_child(child)
 		child.queue_free()
 	for index in range(history.size()-1,maxi(history.size()-71,-1),-1):
-		label(list,str(history[index]),Rect2(0,0,292,24),15,Color("8bd49a"),MONO,HORIZONTAL_ALIGNMENT_LEFT,true)
+		label(list,str(history[index]),Rect2(0,0,292,24),15,Color("eab778"),MONO,HORIZONTAL_ALIGNMENT_LEFT,true)
 
 func _process(dt:float) -> void:
 	if active in ["crt","units","pair"] and is_visible_in_tree() and is_instance_valid(history_scroller):

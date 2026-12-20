@@ -50,8 +50,8 @@ func click(id:String) -> void:
 func edges() -> void:
 	var terminal = game.console
 	var cam:Camera3D=game.player.camera
-	var above:=cam.unproject_position(terminal.CRT_SURFACE+terminal.CRT_UP*.129)
-	var below:=cam.unproject_position(terminal.CRT_SURFACE-terminal.CRT_UP*.129)
+	var above:=cam.unproject_position(terminal.CRT_SURFACE+terminal.CRT_UP*(terminal.CRT_HEIGHT/2.))
+	var below:=cam.unproject_position(terminal.CRT_SURFACE-terminal.CRT_UP*(terminal.CRT_HEIGHT/2.))
 	var mid:Vector2=terminal.global_position+Vector2(640,terminal.FACE_Y)*terminal.scale
 	check(absf(mid.y-(above.y+below.y)*.5)<2.,"Calibrated center")
 	check(absf(terminal.scale.y*terminal.FACE_HEIGHT-(below.y-above.y))<2.,"Calibrated height")
