@@ -66,6 +66,7 @@ MASTERS = {
     "c5_lights_danger_1": ("bench", "Fourteen West Bench. The dispatch office. The water’s in the wall behind your desk."),
     "c5_lights_danger_2": ("main", "Pat’s got his hand on the junction outside. Turn the main off!"),
     "c5_lights_danger_3": ("shunt", "If you let that woman in, you’ve got two feeds. Put the desk on the shunt too!"),
+    "c5_sign_0_0": ("label", "That boy with the rabbit asked what your name was. Said he had room on the tag."),
     "c6_slope_danger_1": ("bank", "I’ve got six lights moving on the lower bank. They’re up on the pipe. There’s nowhere to go from there."),
     "c6_slope_danger_2": ("clear", "All the channels look the same from up here. I need to know which one you left clear."),
     "c6_slope_danger_3": ("south", "Don’t make me throw South again."),

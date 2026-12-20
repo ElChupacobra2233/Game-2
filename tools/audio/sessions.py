@@ -129,6 +129,7 @@ DIRECTION = {
     "c3_dub_desk3": "Give Glen the time. Turn away from the receiver to speak to Ruth.",
     "c4_ident_danger": "You thought the song would settle it. Ask for help choosing a door. Get quieter as you hear yourself ask.",
     "c5_lights_danger": "Name the office like an ordinary report. Rush to the main switch warning. Separate the last two words clearly.",
+    "c5_sign_0": "The boy with the rabbit asked about dispatch earlier. Retell it as a small favor, then check that Bellwether was the right name.",
     "c6_slope_danger": "Count the lights from up high. Speak over the spillway. Give South time to register before asking for mercy.",
     "relay_shock": "Warn dispatch about the live feed before the water reaches the cabinet.",
     "relay_grief": "Make the report despite what you have just seen.",

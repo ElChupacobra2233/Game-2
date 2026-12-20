@@ -116,6 +116,7 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 | `c4_ident_danger_0` | `two_lines_prechannel.wav` | Play exactly the same child’s sob twice. A switch separates the two copies. |
 | `c4_ident_danger_1` to `_3` | `cold`, `song`, `door` | Maris leans on “both” as she describes the song. Leave room for her to lose her nerve after “You tell me.” |
 | `c5_lights_danger_1` to `_3` | `bench`, `main`, `shunt` | Keep the sound of Kit’s handover voice. Start with the address, get to Pat quickly, then make both switches clear. Release the T in “shunt” before saying “too.” |
+| `c5_sign_0_0` | `label_prechannel.wav` | Remember the boy who asked about the rabbit. Tell dispatch about his tag as a small favor, with a pause before “Said he had room.” |
 | `c6_slope_danger_1` to `_3` | `bank`, `clear`, `south` | June calls over the spillway. Count six lights. Take a breath before asking for a clear route. Drop the level on “again.” |
 
 ### Priority pickups
