@@ -2,6 +2,25 @@ extends SceneTree
 ## Place the relief sheet in a neutral rig at the production camera pose.
 const DeskMap=preload("res://art/desk_map.gd")
 const LANDMARKS := [[.506,.235],[.537,.50],[.57,.754],[.64,.38]]
+# Ink extents of the principal lettering, in office index dots. These are
+# printed glyphs, so road and bridge symbols can sit outside these boxes.
+const PLATE_LABELS:={
+	"DAM":Rect2(1482,351,72,39),
+	"RIDGE CUT":Rect2(1782,362,365,62),
+	"BELLWETHER":Rect2(49,632,636,76),
+	"SCHOOL":Rect2(249,888,187,49),
+	"FIRE NO. 2":Rect2(1148,657,225,50),
+	"RAIL XING":Rect2(1207,834,177,50),
+	"PACKING CO.":Rect2(908,1195,337,52),
+	"EXCHANGE":Rect2(1253,1255,209,41),
+	"CIDER BRIDGE":Rect2(1443,1061,322,58),
+	"QUARRY BRIDGE":Rect2(1534,1410,328,60),
+	"Catwalk":Rect2(1508,705,137,38),
+	"PINE REST":Rect2(1826,638,225,56),
+	"GRANGE":Rect2(2098,933,138,43),
+	"SHELTER":Rect2(2200,815,148,47),
+	"FIR BEND":Rect2(2042,1753,203,65),
+}
 var checks:=0
 var failures:=0
 var frames:=""
@@ -132,12 +151,44 @@ func inspect_sheet() -> void:
 		print_rect=print_rect.expand(projected)
 	print("Desk projection ",print_rect," / tabletop range ",snappedf(minimum,.0001)," to ",snappedf(maximum,.0001)," m")
 
+func inspect_print(strokes:PackedVector3Array) -> void:
+	# Use the production wax geometry for all four index presets. Free
+	# pencil positions are intentionally allowed to cross any lettering.
+	var dots:=PackedVector2Array()
+	for p in strokes:
+		var uv:=Vector2(.5+p.x/survey.width,.5+p.z/survey.depth)
+		dots.append(uv*survey.FIELD_DOTS-survey.INDEX_DOTS.position)
+	var stock:Image=survey.STOCK.get_image()
+	var reduction:=Vector2(stock.get_size())/survey.FIELD_DOTS
+	for label in PLATE_LABELS:
+		var printed:Rect2=PLATE_LABELS[label]
+		var bounds:=printed.grow(4.)
+		var clean:=true
+		for dot in dots:
+			if bounds.has_point(dot):
+				clean=false
+				break
+		require(clean,"Clear wax around "+label)
+		# Confirm the shipped print still has dark type and pale knockouts
+		# in the expected place, even across folds and the reservoir wash.
+		var origin:=(printed.position+survey.INDEX_DOTS.position)*reduction
+		var size:=Vector2i(printed.size*reduction)
+		var dark:=0
+		var light:=0
+		for y in size.y:
+			for x in size.x:
+				var level:=stock.get_pixel(int(origin.x)+x,int(origin.y)+y).get_luminance()
+				if level<.33: dark+=1
+				if level>.59: light+=1
+		require(dark>size.x*size.y*.14 and light>size.x*size.y*.31,"Letter contrast for "+label)
+
 func markings() -> void:
 	var pins:=LANDMARKS.duplicate(true)
 	survey.sync(pins)
 	require(survey.marks.size()==4 and survey.pencil.visible,"Draw four indexed marks")
 	var lines:Mesh=survey.pencil.mesh
 	var strokes:PackedVector3Array=lines.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	inspect_print(strokes)
 	var per_mark:=strokes.size()/pins.size()
 	for i in pins.size():
 		var target:=survey.point(Vector2(pins[i][0],pins[i][1]))

@@ -121,7 +121,13 @@ def reprint():
         # This avoids calculating the elevation raster twice.
         field = survey.Survey()
         base = field.img.copy()
-        field.print_plate()
+        with patch.object(field, "label", wraps=field.label) as lettering:
+            field.print_plate()
+        # Partial dates are easily lost under a new layer or on a reprint.
+        # Both annotations are clues and have their own large-print copy.
+        printed = [call.args[2] for call in lettering.call_args_list]
+        for note in ["High water", "Nov. 16, 1965", "11 / 65"]:
+            require(printed.count(note) == 1 and note in TEXT["map"], "Missing survey note " + note)
         with patch.object(survey, "terrain", lambda: base):
             roads.render()
         with patch("sys.argv", ["crossings.py", "--output", temporary]):

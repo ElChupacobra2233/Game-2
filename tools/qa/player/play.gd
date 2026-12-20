@@ -928,7 +928,7 @@ func trace_incident() -> bool:
 	var crossing := Vector2(.537,.5)
 	if pad:
 		var initial: Vector2 = (game.documents.cursor-game.documents.sheet.position)/game.documents.sheet.size
-		check(not Rect2(.48,.43,.12,.1).has_point(initial),"Neutral map cursor does not reveal Cider")
+		check(not game.MAP_PIN_AREAS.Cider.has_point(initial),"Neutral map cursor does not reveal Cider")
 	if not await mark_paper(crossing): return false
 	check(game.shift.state.pin=="Cider","Mark threatened bridge")
 	await dismiss()

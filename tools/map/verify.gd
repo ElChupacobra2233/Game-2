@@ -74,8 +74,22 @@ func correct_layout(id: String, img: Image) -> bool:
 		# Only the current duty chart has a red closure at Quarry.
 		for at in [Vector2i(1520,468),Vector2i(1610,1000),Vector2i(1710,1508)]:
 			var bridge := crossing_ink(img,at,id=="desk_survey")
-			var river := crossing_ink(img,at+Vector2i(0,36),id=="desk_survey")
+			var field := id=="desk_survey"
+			# The field edition shows the spillway gates and concrete piers
+			# south of the deck. Look for open water below those structures.
+			var downstream := 52 if field and at.y!=1000 else 36
+			var river := crossing_ink(img,at+Vector2i(0,downstream),field)
 			if river.g-river.r < .047 or river.b < river.r+.025: return false
+			if field:
+				# The highway stripe crosses Cider, the ridge lane is ochre
+				# and the quarry has no stripe. Check the pale lanes as well.
+				if at.y==1000 and bridge.r-bridge.g<.17: return false
+				if at.y==468 and (bridge.r-bridge.g<.05 or bridge.r-bridge.g>.14): return false
+				if at.y==1508 and (bridge.r<.75 or bridge.r-bridge.g>.09): return false
+				for offset in [-8,8]:
+					var lane:=crossing_ink(img,at+Vector2i(0,offset),true)
+					if lane.r<.75 or lane.r-lane.b<.09: return false
+				continue
 			if id=="map" and at.y==1508:
 				if bridge.r-bridge.g < .31: return false
 			elif bridge.r < .75 or bridge.r-bridge.b < .09: return false

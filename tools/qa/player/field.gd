@@ -53,12 +53,27 @@ func steer_field(point:Vector2) -> bool:
 	return check(view.cursor.distance_to(point)<.005,"Guide pencil to "+str(point))
 
 func mark_field(area:String) -> bool:
-	var uv:Vector2=TARGETS[area]
+	return await mark_position(TARGETS[area])
+
+func mark_position(uv:Vector2) -> bool:
 	if pad:
 		if not await steer_field(uv): return false
 		await use()
 	else:
 		await click(game.field_view.project(uv))
+	return true
+
+func mark_titles() -> bool:
+	# Cider is printed south of the truss, Ridge runs to the east of
+	# the spillway and the first letter of Pine is west of the motel.
+	var titles:={"Cider":Vector2(.534,.546),"Ridge":Vector2(.714,.196),
+		"Pine":Vector2(.609,.332),"Quarry":Vector2(.567,.721)}
+	for site in titles:
+		if not await mark_position(titles[site]): return false
+		if not check(game.shift.state.pin==site,"Mark the printed name of "+site): return false
+		if pad: await use()
+		elif not await mark_position(titles[site]): return false
+		if not await reconcile([]): return false
 	return true
 
 func corners() -> bool:
@@ -199,6 +214,7 @@ func inspect_atlas() -> bool:
 	await use()
 	if not await mark_field("Cider"): return false
 	if not await reconcile([]): return false
+	if not await mark_titles(): return false
 	var destination:=Vector2(.25,.68)
 	if pad:
 		await press(JOY_BUTTON_X)

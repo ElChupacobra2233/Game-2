@@ -6,10 +6,11 @@ adds outlying hills and is printed at two-thirds scale. No GIS tiles are used.
 """
 import argparse
 import math
+import random
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageChops
 import printshop
 from printshop import Sheet, spline, walk, font
 
@@ -24,7 +25,7 @@ WATER = "#627f88"
 WATER_LIGHT = "#86a0a1"
 LEAF = "#818554"
 LEAD = "#4f4133"
-PEN = "#98372f"
+PEN = "#a52b25"
 NORTH = [(715,1000),(695,835),(804,706),(819,593),(918,535),(1020,554),(1146,469),
          (1402,468),(1642,468),(1840,458),(2040,566),(2206,562),(2305,640),
          (2254,731),(2384,838),(2390,1000)]
@@ -113,9 +114,10 @@ def terrain(size=FIELD,offset=OFFSET):
 
 
 # Measured on the original 4500 × 3000 printing plate, in dots.
-CAP_HEIGHT={"BELLWETHER":66,"CIDER BRIDGE":54,"RIDGE CUT":55,"QUARRY BRIDGE":48,
-            "PINE REST":50,"FIRE NO. 2":48,"SCHOOL":47,"RAIL XING":45,
-            "PACKING CO.":43,"EXCHANGE":39,"FIR BEND":46,"SHELTER":45,"GRANGE":41}
+CAP_HEIGHT={"BELLWETHER":75,"CIDER BRIDGE":57,"RIDGE CUT":61,"QUARRY BRIDGE":48,
+            "PINE REST":54,"FIRE NO. 2":48,"SCHOOL":47,"RAIL XING":48,
+            "PACKING CO.":50,"EXCHANGE":39,"FIR BEND":46,"SHELTER":45,"GRANGE":41,
+            "DAM":39,"Catwalk":36}
 
 
 class Survey(Sheet):
@@ -238,6 +240,7 @@ class Survey(Sheet):
             self.polygon(gravel,"#d3b17b","#705f4a",1)
             for _ in range(13):self.circle(*shoal(r.uniform(-.62,.6),r.uniform(-.44,.53)),r.uniform(.4,1.6),LEAD)
         if labels:
+            self.blue_plate(river,shore)
             self.type(1556,256,"Reservoir",27,"italic",INK,52,0)
 
     def farmland(self,x,y,w,h,angle=0):
@@ -248,37 +251,48 @@ class Survey(Sheet):
             self.line([coord(i,5),coord(i,h-5)],"#a4a379",4)
             for j in range(12,h-6,15): self.circle(*coord(i,j),3,"#727648")
 
-    def municipality(self,x,y,w,h,n,m,density=8):
-        # Narrow service lanes, staggered storefronts and back gardens.
+    def municipality(self,x,y,w,h,n,m):
+        # Gable, porch, adjacent shed and sometimes a fruit tree.
+        # Larger lots in the outlying parts of town, small yards downtown.
         r=self.rng
         for col in range(n):
             for row in range(m):
                 a,b=x+col*w,y+row*h
-                self.box((a+4,b+4,a+w-4,b+h-4),r.choice(("#dcc9ab","#decaad","#d4c1a3")))
-                bays=max(2,min(w//17,density//2))
+                self.box((a+4,b+4,a+w-4,b+h-4),r.choice(("#d8c6a7","#e0cfad","#dac8a4")))
+                commercial=abs(b+h*.5-999)<63
+                bays=max(1,w//23 if commercial else w//29)
                 for side in (0,1):
                     for lot in range(bays):
-                        c=a+6+lot*(w-12)/bays
+                        c=a+7+lot*(w-14)/bays
                         d=b+6+side*(h-12)*.5
-                        width=(w-12)/bays
+                        width=(w-14)/bays
                         depth=(h-12)*.5
-                        if r.random()<.22:
-                            for _ in range(r.randint(1,4)):
-                                self.circle(c+r.uniform(4,width-4),d+r.uniform(4,depth-4),r.uniform(1.4,3.8),"#738054")
+                        if r.random()<(.16 if commercial else .35):
+                            for _ in range(r.randint(1,3)):
+                                cx=c+r.uniform(4,width-4)
+                                cy=d+r.uniform(4,depth-4)
+                                self.circle(cx,cy,r.uniform(2.1,4.7),"#6a7047")
+                                self.circle(cx-1,cy-1,r.uniform(1.5,3),"#a6a76d")
                             continue
-                        street=(b+h-5 if side else b+5)
-                        u=c+r.uniform(1,3)
+                        street=b+h-5 if side else b+5
+                        u=c+r.uniform(1,width*.24)
                         v=d+r.uniform(1.,depth*.22)
-                        ru=u+width*r.uniform(.55,.83)
-                        rv=v+depth*r.uniform(.37,.66)
-                        self.line([((u+ru)*.5,(v+rv)*.5),((u+ru)*.5,street)],"#b09471",2)
-                        self.box((c,d,c+width,d+depth),None,"#bca788",1)
-                        self.box((u+2,v+3,ru+3,rv+3),"#8d7c5e")
-                        self.box((u,v,ru,rv),r.choice(("#544538","#3c372e","#73553f","#755f4c")))
-                        self.line([(u+1,v+2),(ru-1,v+2)],"#ba9674",2)
-                        if width>15:self.line([(u+1,(v+rv)*.5),(ru-1,(v+rv)*.5)],"#8a7459",2)
-        for i in range(n+1):self.street([(x+w*i,y),(x+w*i,y+m*h)])
-        for i in range(m+1):self.street([(x,y+h*i),(x+w*n,y+h*i)])
+                        ru=u+min(26.,width*r.uniform(.51,.76))
+                        rv=v+min(23.,depth*r.uniform(.41,.68))
+                        mid=(u+ru)*.5
+                        self.line([(mid,(v+rv)*.5),(mid,street)],"#a68a66",2)
+                        self.line([(c,d+2),(c,d+depth-1)],"#ab9064",1)
+                        self.polygon([(u,v),(ru+4,v+4),(ru+4,rv+5),(u+4,rv+4),(u,rv)],"#988561")
+                        self.box((u,v,ru,rv),r.choice(("#655343","#53493f","#826952","#554f48")),INK,2)
+                        self.line([(u+1,v+2),(ru-1,v+2)],"#b8a27d",3)
+                        if width>18:
+                            self.line([(u+1,(v+rv)*.5),(ru-1,(v+rv)*.5)],"#927a63",2)
+                        if depth>20 and r.random()<.32:
+                            self.box((u+3,rv-3,mid,rv+5),LEAD,INK,1)
+                        if width>24 and (col*3+row+lot+side)%5==1:
+                            self.box((c+width-5,v+2,c+width,rv+2),"#9c876a",INK,1)
+        for i in range(n+1): self.street([(x+w*i,y),(x+w*i,y+m*h)],6,rim="#665345")
+        for i in range(m+1): self.street([(x,y+h*i),(x+w*n,y+h*i)],6,rim="#665345")
 
     def street(self,pts,width=5,tone="#e5dbc0",rim=INK):
         self.line(pts,rim,width+3)
@@ -369,20 +383,169 @@ class Survey(Sheet):
                 (1996,602,143,86,-.08),(2642,537,108,94,.12)]:
             self.farmland(x,y,w,h,angle)
 
+    def relief_wash(self):
+        # Thin the engraved contours for this smaller reproduction. Keep
+        # them on the same elevation lines as the original office print.
+        # Then shade the larger faces of the ridges with a separate wash.
+        terrain=self.img
+        value=terrain.convert("L")
+        bloom=ImageChops.subtract(value.filter(ImageFilter.MaxFilter(5)),value)
+        dry=ImageChops.add(value,bloom.point(lambda n:.36*min(n,116)))
+        local=dry.filter(ImageFilter.BoxBlur(4))
+        broad=local.filter(ImageFilter.GaussianBlur(24))
+        ridge=ImageChops.subtract(local,broad,offset=128).point(
+            lambda level:128+.51*(level-128))
+        key=Image.blend(dry,dry.filter(ImageFilter.BoxBlur(1.24)),.24)
+        face=ImageChops.add(key,ridge,offset=-128)
+        face=ImageChops.subtract(face,value,offset=128)
+        self.img=Image.merge("RGB",tuple(ImageChops.add(channel,face,offset=-128)
+                                          for channel in terrain.split()))
+        self.draw=ImageDraw.Draw(self.img)
+
+    def blue_plate(self,river,shore):
+        # In the old river ink, breaks in the hatch leave the yellow paper
+        # exposed. Follow the channel through the bends. White marks crossing
+        # a bank would look like another road on the desk.
+        r=random.Random(19591)
+        count=len(river)
+        def channel(i,offset):
+            x,y,a=river[min(count-1,max(0,i))]
+            return (x-math.sin(a)*offset,y+math.cos(a)*offset)
+        def strip(i,length,off,swing,thickness,tone):
+            # End each flick in a dry point.
+            edges=[[],[]]
+            for n in range(length+1):
+                freq=n/length
+                billow=math.sin(math.pi*freq)
+                u=off+billow*swing
+                half=(.22+.78*billow)*thickness
+                edges[0].append(channel(i+n,u+half))
+                edges[1].append(channel(i+n,u-half))
+            self.polygon(edges[0]+edges[1][::-1],tone)
+        # Smaller ink breaks near the dam. The old dam face is a solid
+        # blue wash with irregular level lines from the reservoir survey.
+        ox,oy=1090,-325
+        tile=Image.new("RGB",(700,815),"#819aa8")
+        mask=Image.new("L",tile.size)
+        ImageDraw.Draw(mask).polygon([(x-ox,y-oy) for x,y in shore],255)
+        mask=mask.filter(ImageFilter.MinFilter(9))
+        d=ImageDraw.Draw(tile)
+        for i in range(390):
+            x,y=r.randrange(tile.width),r.randrange(tile.height)
+            a=r.randrange(6,84)
+            tone=r.choice(["#6b859a","#6e8ba4","#657f97","#95abaf","#b2b6a9","#8fabb8"])
+            if i%14==0: tone="#d6c69f"
+            d.line([(x,y),(x+a*.4,y+1),(x+a,y)],tone,r.randint(1,4))
+        self.img.paste(tile,(self.offset[0]+ox,self.offset[1]+oy),mask)
+        # Long wash and broken ripples in the main bed.
+        for side in [-1,1]:
+            for off,width,tone in [(37,4,"#afbaa8"),(33,4,"#697f89"),(24,6,"#7092a8")]:
+                self.line([channel(i,side*(off+2*math.sin(i*.19))) for i in range(count)],tone,width)
+        for i in range(2,count-15,5):
+            for j in range(r.randint(2,4)):
+                strip(i+r.randint(0,4),r.randint(3,15),r.uniform(-36,36),r.uniform(-3.2,3.2),
+                      r.uniform(.9,2.4),r.choice(["#6b8392","#92aeb2","#58778e","#9badaa","#6686a0"]))
+        for i in range(14,count-20,12):
+            bend=r.randint(-23,23)
+            k=i+r.randint(0,8)
+            strip(k,8,bend,1.1,2.8,"#5b7485")
+            strip(k,r.randint(6,10),bend-3,1.,r.uniform(1.5,2.8),r.choice(["#ead29c","#d9c596","#c8c2aa"]))
+            if r.random()<.68:
+                strip(k+4,4,bend+8,-.7,1.8,"#dccfac")
+        # Shale bars in the outer channel with a line of smaller gravel.
+        for j,i in enumerate(range(15,count-24,37)):
+            py=river[i][1]
+            if min(abs(py-m) for m in (468,1000,1508))<68: continue
+            side=(-1 if j%2 else 1)
+            off=side*r.uniform(17.,34.)
+            n=r.randint(10,18)
+            width=r.uniform(4.7,9.1)
+            strip(i,n,off,2.,width+1.6,"#504839")
+            strip(i,n-1,off,2.,width,"#d9bd8d")
+            for _ in range(12):
+                self.circle(*channel(r.randrange(i+2,i+n-1),off+r.uniform(-2,4)),
+                            r.uniform(.7,1.7),r.choice(["#857152","#c29d65","#6d5e4e"]))
+            strip(i+2,n-2,off-side*(width+4),2.1,1.8,"#b6b499")
+            strip(i+n,6,off,-2.,1.7,"#dec293")
+
+    def nursery(self,pt,w,h):
+        # The mature trees on the field copy have trunks, light on the
+        # north side, fruiting gaps and shallow irrigation furrows.
+        r=self.orchard_rng
+        corners=[pt(2,3),pt(w,0),pt(w-3,h),pt(0,h-2)]
+        self.polygon(corners,r.choice(["#d9c998","#dacaa0","#cebe98"]),"#b2a475",1)
+        period=r.choice([17,18,20,19])
+        for i in range(11,w-5,period):
+            self.line([pt(i-4,6),pt(i-4,h-5)],"#b7ac79",3)
+            for j in range(11,h-4,period+1):
+                if r.random()<.07:continue
+                cx,cy=pt(i+r.uniform(-1.55,1.55),j+r.uniform(-2,2))
+                radial=r.uniform(4.8,7.2)
+                self.circle(cx+1,cy+2,radial,"#827346")
+                self.line([(cx,cy+3),(cx-.4,cy+9)],DARK,2)
+                self.circle(cx,cy,radial,r.choice(["#415737","#354928","#55603d"]))
+                for dx,dy in [(-.53,.04),(-.1,-.55),(.30,-.18)]:
+                    self.circle(cx+radial*dx,cy+radial*dy,radial*.52,
+                                r.choice(["#778954","#8a9259","#748351","#6d8758"]))
+                self.circle(cx-radial*.34,cy-radial*.41,radial*.26,"#b1af71")
+
+    def spans(self):
+        # Keep the true coordinates at the centre of the decks. Separate the
+        # reservoir spillway from the rail spur. No train runs over Ridge Cut.
+        self.polygon([(1411,488),(1629,488),(1613,510),(1440,512)],"#5c5141",INK,3)
+        for i in range(6):
+            x=1437+29*i
+            self.polygon([(x,482),(x+18,482),(x+14,511),(x-7,510)],"#a38f6f",INK,2)
+            self.line([(x+4,486),(x+2,504)],"#e0c9a0",3)
+            self.box((x-3,428,x+18,457),"#917c63",INK,3)
+            self.line([(x-1,432),(x+14,432)],PARCHMENT,3)
+        self.box((1410,453,1630,485),PARCHMENT,DARK,4)
+        self.line([(1403,468),(1637,468)],"#ac895d",8)
+        for x in (1410,1630): self.line([(x,448),(x,497)],INK,6)
+        # Bowstring over Cider. Shadow, tension diagonals, piers, off-white
+        # concrete and narrow red centre line survive the oblique desk lens.
+        self.polygon([(1506,1011),(1718,1011),(1728,1031),(1517,1031)],"#53564f")
+        for x in (1535,1680):
+            self.box((x-7,1016,x+7,1049),DARK)
+            self.box((x-4,1025,x+1,1044),"#c3aa89")
+        self.box((1503,981,1718,1019),PARCHMENT,DARK,5)
+        self.line([(1490,999),(1727,999)],"#a04730",7)
+        for x in (1505,1716):
+            self.box((x-6,975,x+6,1026),DARK)
+            self.box((x-3,981,x+2,1005),"#baa17c")
+        truss=[(1505+i*21,982-36*math.sin(math.pi*i/10.)) for i in range(11)]
+        for i,(x,y) in enumerate(truss[1:-1],1):
+            self.line([(x,y),(x,983)],INK,4)
+            self.line([(x,y),(x+(21 if i%2 else -21),983)],INK,3)
+        self.line(truss,DARK,9)
+        self.line([(x,y+2) for x,y in truss],PARCHMENT,2)
+        self.line([(1505,978),(1715,978)],DARK,4)
+        self.line([(1505,1011),(1714,1011)],"#998365",2)
+        # Lower concrete span at the quarry with a separate narrow footway.
+        self.polygon([(1624,1518),(1798,1518),(1812,1533),(1637,1531)],"#655844")
+        for x in (1653,1705,1760):
+            self.box((x-6,1518,x+6,1543),DARK)
+            self.line([(x-2,1528),(x-2,1539)],"#ae9472",3)
+        self.box((1625,1492,1796,1524),PARCHMENT,DARK,5)
+        self.line([(1623,1512),(1796,1512)],LEAD,2)
+        self.line([(1623,1484),(1796,1484)],DARK,3)
+        for x in range(1626,1797,17): self.line([(x,1482),(x,1496)],INK,3)
+        for x in (1625,1796): self.line([(x,1478),(x,1529)],INK,7)
+
     def valley(self):
         r=self.rng
         # Downtown is denser than the orchard and seasonal quarters.
         for args in [(144,819,83,89,5,4),(290,746,72,72,3,1),(539,880,78,58,2,3),
                      (598,1050,51,58,2,5),(712,1005,78,62,5,4),(734,1240,84,47,3,2),
-                     (1036,805,77,59,1,3),(107,1169,97,63,4,2),(749,1060,53,48,5,3),
+                     (1036,805,77,59,1,3),(107,1169,97,63,4,2),
                      (1830,863,66,65,4,5),(1905,1040,88,86,4,2),(2180,1001,67,78,4,2),
                      (2431,711,79,74,5,4),(2463,1044,81,76,2,2),(2028,789,68,72,3,1)]:
             self.municipality(*args)
         # Loading bays, rooms, warehouses and public buildings.
         for x,y,w,h in [(1175,1120,201,55),(1221,1040,93,67),(1351,1243,54,35),
-                        (1333,1308,116,59),(1282,687,115,54),(1212,718,64,36),(2040,901,161,46),
+                        (1333,1308,116,59),(1282,720,115,44),(1212,729,64,30),(2040,901,161,46),
                         (2249,875,70,63),(1912,706,185,45),(2060,739,50,22),
-                        (317,777,159,58),(389,854,83,61),(368,1066,119,72),
+                        (455,426,86,39),(317,777,159,58),(389,854,83,61),(368,1066,119,72),
                         (562,1167,91,38),(710,1321,65,41),(2246,1018,132,43)]:
             self.box((x-5,y-5,x+w+9,y+h+9),PARCHMENT)
             self.box((x+6,y+8,x+w+6,y+h+7),"#8f805e")
@@ -424,32 +587,15 @@ class Survey(Sheet):
             for x,y,a in walk(track,20):
                 self.line([(x+13*math.sin(a),y-13*math.cos(a)), (x-13*math.sin(a),y+13*math.cos(a))],DARK,6)
         self.dashed([(1070,397),(1140,832)],INK,2,24)
+        # The approach crossbuck sits west of the only open rail crossing.
+        self.line([(1132,947),(1132,988)],INK,6)
+        for sign in [-1,1]:
+            plate=[(1106,953-12*sign),(1157,953+12*sign)]
+            self.line(plate,DARK,11)
+            self.line(plate,"#e2cc96",5)
         self.line([(1395,780),(1920,764)],PARCHMENT,13)
         self.dashed([(1395,780),(1920,764)],INK,6,15)
-        for x,y,w in [(1520,468,214),(1610,1000,168),(1710,1508,161)]:
-            self.box((x-w/2,y-15,x+w/2,y+15),PARCHMENT,DARK,6)
-            for side in [-1,1]:
-                self.line([(x+side*w/2,y-24),(x+side*w/2,y+24)],DARK,7)
-        # Profile of the Cider span and the two concrete piers at Quarry.
-        # The cream deck remains visible in its original registered location.
-        truss=[(1520+i*15,983-35*math.sin(math.pi*i/12.)) for i in range(13)]
-        self.line(truss,DARK,6)
-        self.line([(x,y+3) for x,y in truss],PARCHMENT,2)
-        for i,(x,y) in enumerate(truss[1:-1]):
-            self.line([(x,y),(x,985)],DARK,3)
-            self.line([(x,y),(x+(15 if i%2 else -15),985)],DARK,2)
-        for x in (1520,1700):
-            self.box((x-8,982,x+8,1017),DARK)
-            self.box((x-5,988,x+5,999),"#94826a")
-        self.line([(1527,1009),(1693,1009)],LEAD,2)
-        for x in (1545,1675):
-            self.box((x-4,1010,x+4,1026),DARK)
-        for x in (1662,1705,1750):
-            self.box((x-5,1519,x+5,1532),DARK)
-        for j in range(9):
-            x=1447+j*19
-            self.box((x,433,x+9,499),INK)
-        self.line([(1398,468),(1645,468)],PARCHMENT,6)
+        self.spans()
         for x,y in [(580,312),(1052,268),(2321,188),(2503,377),(2912,1376),(2390,1761),
                     (1882,1871),(611,1620),(438,1444),(2750,1660)]:
             self.polygon([(x-12,y+9),(x,y-13),(x+12,y+9)],None,INK,3)
@@ -461,10 +607,11 @@ class Survey(Sheet):
             self.circle(x,y,2,INK)
             self.label(x+5,y-4,str(r.randrange(845,2076)),12,"reg",LEAD,"lm")
 
-    def orchard_ink(self):
+    def orchard_ink(self,field=False):
         # Mark mature orchards as a line of individual tree crowns. Some blocks
         # are fallow. This plate predates the 1997 emergency-services index.
         r=self.rng
+        self.orchard_rng=random.Random(7236)
         for x,y,w,h,angle in [
                 (-572,926,220,130,-.08),(-155,1042,266,104,.03),
                 (80,521,180,104,-.12),(265,473,223,135,.08),
@@ -477,6 +624,9 @@ class Survey(Sheet):
                 (1814,1397,111,84,-.12),(1774,1593,122,104,.21)]:
             a,b=math.cos(angle),math.sin(angle)
             def pt(i,j):return (x+i*a-j*b,y+i*b+j*a)
+            if field:
+                self.nursery(pt,w,h)
+                continue
             shape=[pt(0,0),pt(w,0),pt(w,h),pt(0,h)]
             self.polygon(shape,"#d7ca9f","#988b61",2)
             for j in range(11,h-5,19):
@@ -496,17 +646,17 @@ class Survey(Sheet):
                 (325,2231,"M I L L    S L O P E",34,-7),(-436,126,"Timber claim",28,12),
                 (782,134,"W E S T   D I V I D E",27,-7),(580,353,"BELL PEAK    2,610",28,4),
                 (338,528,"Mill Orchards",37,-5),(837,498,"NORTH FORK",28,15),
-                (1107,640,"Spur tunnel",23,-78),(1297,387,"DAM",29,8),
-                (1876,387,"RIDGE CUT",74,0),(2584,326,"RADIO   2,405",28,12),
+                (1107,640,"Spur tunnel",23,-78),(1518,378,"DAM",42,0),
+                (1964,392,"RIDGE CUT",80,0),(2584,326,"RADIO   2,405",28,12),
                 (2140,244,"U P P E R    B A S I N",30,-14),(1904,121,"M A S O N    R I D G E",27,27),
-                (367,685,"BELLWETHER",82,0),(778,1409,"County Dispatch",41,-2),
+                (366,668,"BELLWETHER",90,0),(778,1409,"County Dispatch",41,-2),
                 (342,922,"SCHOOL",54,0),(883,960,"LOW   RD",23,1),
-                (1017,1105,"COUNTY",26,0),(1292,647,"FIRE NO. 2",58,0),
-                (1316,918,"RAIL XING",46,0),(1218,1232,"PACKING CO.",54,0),
-                (1288,1290,"EXCHANGE",43,0),(1645,871,"CIDER BRIDGE",67,0),
-                (1656,1424,"QUARRY BRIDGE",60,0),(1642,726,"Catwalk",37,0),
-                (2040,662,"PINE REST",58,-4),(2167,963,"GRANGE",39,0),
-                (2204,851,"SHELTER",40,0),(2664,837,"F A I R V I E W",33,0),
+                (787,1210,"SHERIFF",36,0),(363,1174,"COUNTY HOSPITAL",35,0),(1260,691,"FIRE NO. 2",54,0),(420,419,"FIRE NO. 1",41,0),
+                (1295,868,"RAIL XING",44,0),(1077,1220,"PACKING CO.",62,0),
+                (1357,1283,"EXCHANGE",46,0),(1604,1089,"CIDER BRIDGE",54,0),
+                (1698,1433,"QUARRY BRIDGE",48,0),(1575,723,"Catwalk",42,0),
+                (1938,665,"PINE REST",53,0),(2167,963,"GRANGE",39,0),
+                (2274,847,"SHELTER",40,0),(2664,837,"F A I R V I E W",33,0),
                 (2547,596,"East Ridge",33,-2),(2802,1099,"MOUNTAIN   HWY",30,0),
                 (2142,1190,"MASON HEIGHTS",33,-3),(2148,1398,"Orchard Terrace",33,0),
                 (2534,1383,"CEMETERY",25,-18),(2352,1557,"FOREST    RD",24,22),
@@ -588,7 +738,7 @@ class Survey(Sheet):
         r=self.rng
         runs=[
             [(2346,-345),(2145,-246),(2104,-95),(1920,39),(1864,161),(1830,286),(1691,399),(1658,508),(1735,582),(1837,615),
-             (1853,686),(1902,773),(1908,879),(1864,957),(1846,1034),(1773,1092),
+             (1853,686),(1902,773),(1908,879),(1864,957),(1846,1034),(1801,1092),
              (1753,1190),(1890,1291),(1926,1372),(1999,1504),(2028,1589),(2139,1688),
              (2289,1808),(2328,1959),(2381,2111),(2284,2281),(2088,2473),(2081,2715)],
             [(1761,1185),(1666,1164),(1474,1307),(1302,1329),(1101,1391),(965,1482),
@@ -597,7 +747,7 @@ class Survey(Sheet):
             [(2284,2281),(1858,2191),(1683,2261),(1465,2422),(1364,2627)],
             [(1996,1507),(2247,1484),(2322,1394),(2498,1368),(2654,1397),(2728,1469),(2935,1481),(3111,1564)]]
         for pts in runs:
-            self.scribble(pts,"#aa674e",10)
+            self.scribble(pts,"#a64a39",11)
             self.scribble([(x+r.randrange(-8,8),y+r.randrange(-9,8)) for x,y in pts],PEN,6)
         for x,y,w,h,t in [(1830,286,70,61,10),
                           (1999,1504,97,70,-17),(2139,1688,72,57,8),
@@ -607,23 +757,79 @@ class Survey(Sheet):
             if y>1000:
                 self.scribble([(x-w*.83,y-h*.62),(x+3,y-2),(x+w*.82,y+h*.7)],PEN,7)
                 self.scribble([(x-w*.57,y+h*.65),(x-1,y+2),(x+w*.7,y-h*.65)],PEN,6)
-        self.label(2326,1095,"High water",65,"ink",PEN,angle=6)
-        self.label(2331,1153,"Nov. 16, 1965",53,"ink",PEN,angle=5)
-        self.scribble([(2164,1105),(2018,1134),(1945,1118),(1855,1178)],PEN,6)
-        self.scribble([(1871,1139),(1852,1177),(1901,1178)],PEN,6)
-        # One more red reading on the outlying slope, south of the last
-        # traffic lane. A weathered pencil note identifies its provenance.
-        self.label(2596,2161,"11 / 65",52,"ink",PEN,angle=7)
-        self.scribble([(2449,2215),(2556,2208),(2620,2202),(2677,2186)],PEN,4)
+        self.label(2607,1950,"High water",77,"ink",PEN,angle=7,halo=4,background=PARCHMENT)
+        self.label(2620,2021,"Nov. 16, 1965",62,"ink",PEN,angle=6,halo=3,background=PARCHMENT)
+        self.scribble([(2435,1977),(2387,1962),(2355,1933),(2314,1888)],PEN,6)
+        self.scribble([(2364,1892),(2314,1888),(2313,1944)],PEN,6)
+
+        # Keep the southern shorthand separate from the dated eastern note.
+        self.label(1458,2365,"11 / 65",66,"ink",PEN,angle=7,halo=3,background=PARCHMENT)
+        self.scribble([(1361,2414),(1463,2401),(1544,2380),(1611,2317)],PEN,5)
+        self.scribble([(1574,2320),(1611,2317),(1602,2354)],PEN,5)
+
+    def fold_wear(self):
+        # Match desk_map._position_at and the seam grain in field.gdshader.
+        # The folded model carries the shape. This layer is only abraded ink.
+        w,h=SIZE
+        rng=random.Random(1943)
+        seams=[
+            ("x",lambda y:w*(.232+.012*y/h-.004*math.cos(13*y/h))),
+            ("x",lambda y:w*(.505+.187*y/h-.004*math.sin(13*y/h))),
+            ("x",lambda y:w*(.759-.004*math.sin(12*y/h))),
+            ("y",lambda x:h*(.508-.013*math.sin(7*x/w)))]
+        worn=Image.new("L",SIZE)
+        under=Image.new("L",SIZE)
+        fibre=ImageDraw.Draw(worn)
+        toner=ImageDraw.Draw(under)
+        for axis,locate in seams:
+            length=h if axis=="x" else w
+            def crease(j,off):
+                a=locate(j)+off
+                return (a,j) if axis=="x" else (j,a)
+            toner.line([crease(j,-4) for j in range(0,length+18,18)],44,10)
+            for p in range(0,length,31):
+                # Broad silver line where a finger has rubbed along the fold.
+                n=rng.randrange(14,67)
+                centre=rng.uniform(-1.4,1.4)
+                fibre.line([crease(j,centre) for j in range(p,p+n,5)],rng.randrange(29,93),rng.randrange(1,4))
+            for i in range(length//2):
+                p=rng.randint(0,length-1)
+                offset=rng.gauss(0,2.5 if i%4 else 6.5)
+                if i<length//18: p=rng.choice((1,length-1))+rng.gauss(0,48)
+                n=int(rng.expovariate(1./6.))+1
+                start=crease(p,offset)
+                stop=crease(p+n,offset+rng.uniform(-1.5,1.5))
+                fibre.line([start,stop],rng.randrange(26,155),rng.choice([1,1,1,2]))
+        dry=ImageChops.multiply(self.img,Image.new("RGB",SIZE,"#73583f"))
+        self.img=Image.composite(dry,self.img,under.filter(ImageFilter.GaussianBlur(5)))
+        self.img.paste("#f6e4c1",(0,0,w,h),worn)
+        self.draw=ImageDraw.Draw(self.img)
+
+    def pencil(self):
+        # Older red witness marks carry both graphite and vermilion wax.
+        # Keep a little of the original geography visible under the pencil.
+        previous=self.img.copy()
+        self.annotate()
+        bounds=ImageChops.difference(previous,self.img).convert("L").point(
+            lambda c:255 if c>0 else 0)
+        pigment=self.img
+        # Mottled paper catches only part of each pass. Blunt tip leaves
+        # wide chalky portions interrupted by darker veins and tiny slips.
+        press=np.random.default_rng(661707)
+        dust=press.normal(208,48,(750,1125)).clip(69,255).astype("uint8")
+        layer=Image.fromarray(dust).resize(FIELD,Image.Resampling.BILINEAR)
+        shade=bounds.filter(ImageFilter.GaussianBlur(4)).point(lambda c:c*.27)
+        previous.paste("#633d2b",(0,0,*FIELD),shade)
+        self.img=Image.composite(pigment,previous,ImageChops.multiply(layer,bounds))
+        self.draw=ImageDraw.Draw(self.img)
 
     def print_plate(self,proof=False):
+        self.relief_wash()
         self.tracts()
-        self.img=self.img.filter(ImageFilter.UnsharpMask(radius=1.5,percent=96,threshold=5))
-        self.draw=ImageDraw.Draw(self.img)
-        self.orchard_ink()
+        self.orchard_ink(field=True)
         self.high_water()
         self.valley()
-        self.annotate()
+        self.pencil()
         self.names()
         self.offset=(0,0)
         self.img=self.img.resize(SIZE,Image.Resampling.LANCZOS)
@@ -632,22 +838,10 @@ class Survey(Sheet):
         self.margin()
         # Low-contrast four-colour ink fades unevenly across the sheet.
         grey=self.img.convert("L").convert("RGB")
-        self.img=Image.blend(self.img,grey,.19)
+        self.img=Image.blend(self.img,grey,.12)
         self.draw=ImageDraw.Draw(self.img)
-        # Darkened edges delaminate on old folds. Hairline losses expose
-        # paper fibres rather than changing the place where the ink lies.
-        for axis,place in [("x",697),("x",1515),("x",2277),("y",1016)]:
-            rng=self.rng
-            for n in range(402):
-                k=rng.gauss(0,7)+place
-                j=rng.randrange(2000 if axis=="x" else 3000)
-                a=rng.randrange(1,18)
-                if place==1515:
-                    k+=.28*j
-                pt=(k,j) if axis=="x" else (j,k)
-                end=(k+1,j+a) if axis=="x" else (j+a,k+1)
-                self.line([pt,end],rng.choice(["#e7d6af","#e0d0a8","#c5b69c"]),rng.choice([1,1,2]))
-        self.finish("desk_survey",[("x",697),("x",2277),("y",1016)],1.45,proof)
+        self.fold_wear()
+        self.finish("desk_survey",(),1.4,proof)
 
 
 if __name__=="__main__":

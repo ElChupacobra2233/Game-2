@@ -12,6 +12,14 @@ const Hud = preload("res://ui/hud.gd")
 const Console = preload("res://ui/console.gd")
 const Documents = preload("res://ui/documents.gd")
 const Dialogue = preload("res://dialogue.gd")
+# Both editions use normalized road index coordinates. Include the printed
+# names as well as the structures, e.g. Cider's title below the field truss.
+const MAP_PIN_AREAS := {
+	"Cider":Rect2(.477,.43,.123,.135),
+	"Quarry":Rect2(.49,.69,.15,.11),
+	"Ridge":Rect2(.42,.145,.30,.155),
+	"Pine":Rect2(.607,.30,.143,.11),
+}
 const DEFAULTS := {
 	"keys_map":Keys.STANDARD,"dead_zone":.16,"limit":0,"resolution":1.0,"contrast":false,"stay":false,
 	"master":0.86,"speech":1.0,"ambience":0.82,"effects":1.0,"sensitivity":1.0,"invert":false,"look_speed":1.0,
@@ -1783,10 +1791,10 @@ func _record_pin() -> void:
 		var point = items.markers.back()
 		var uv := Vector2(point[0],point[1])
 		area = "other"
-		if Rect2(0.48,0.43,0.12,0.1).has_point(uv): area = "Cider"
-		elif Rect2(0.49,0.69,0.15,0.11).has_point(uv): area = "Quarry"
-		elif Rect2(0.42,0.145,0.29,0.155).has_point(uv): area = "Ridge"
-		elif Rect2(0.61,0.30,0.14,0.11).has_point(uv): area = "Pine"
+		for site in MAP_PIN_AREAS:
+			if MAP_PIN_AREAS[site].has_point(uv):
+				area = site
+				break
 	shift.act("pin:"+area)
 
 func _pin(uv:Vector2) -> void:
