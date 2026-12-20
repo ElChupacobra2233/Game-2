@@ -42,6 +42,11 @@ func _run() -> void:
 		"bay":[Vector3.ZERO,Vector3.RIGHT],
 		"preview":[Vector3.ZERO,Vector3.RIGHT],
 		"dark":[Vector3.ZERO,Vector3.RIGHT],
+		"ready":[Vector3.ZERO,Vector3.RIGHT],
+		"ridge":[Vector3.ZERO,Vector3.RIGHT],
+		"seen":[Vector3.ZERO,Vector3.RIGHT],
+		"lot":[Vector3.ZERO,Vector3.RIGHT],
+		"booth":[Vector3.ZERO,Vector3.RIGHT],
 	}
 	var path := ProjectSettings.globalize_path("res://../build/line")
 	DirAccess.make_dir_recursive_absolute(path)
@@ -55,7 +60,14 @@ func _run() -> void:
 		camera.position = views[key][0]
 		camera.look_at(views[key][1])
 		camera.fov = 63.
-		if key in ["bay","preview","dark"]:
+		if key in ["ready","ridge","seen","lot","booth"]:
+			scene.power=true
+			scene.context={"lamp":{"stage":key,"source":5}}
+			scene.patch=[4,0,0,0,3,0]
+			room.sync(scene)
+			room.enter(camera)
+			room.service.panel._focus_cell(Vector2i(0,4))
+		elif key in ["bay","preview","dark"]:
 			room.enter(camera)
 		if key == "preview":
 			var event := InputEventKey.new()

@@ -60,6 +60,7 @@ func sync(state: Dictionary) -> void:
 	_mat.power_tool.emission_energy_multiplier = 2.1 if _powered else .08
 	panel._set_field(_light_field)
 	panel.sync(state.get("patch",[0,0,0,0,0,0]))
+	panel.tower_check(state.get("context",{}).get("lamp",{}),state.get("reduced_flashes",false))
 
 func _structure() -> void:
 	_b(self,Vector3(2.82,-.07,6.066),Vector3(3.86,.14,3.87),"lino")

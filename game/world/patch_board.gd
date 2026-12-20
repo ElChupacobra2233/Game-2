@@ -10,6 +10,13 @@ const ORIGINS := ["DAM","SPUR","GRANGE","EAST","DESK","OLD"]
 const RETURNS := ["SHERIFF","FIRE","TOWER","MEDIC","TAPE","SHUNT"]
 const COLORS := ["d7452a","d79e31","60ad74","4f9fcb","ddd2aa","9a5377"]
 const SOCKET := .354
+const CHECK_LINES := {
+	"ready":"TEST %02d / TOWER CHECK",
+	"ridge":"%02d ON / NORTH WINDOW",
+	"seen":"TEST %02d / DROP CARRIER",
+	"lot":"%02d OFF / WEST WINDOW",
+	"booth":"%02d / WEST LOT  0188"
+}
 const FONT := preload("res://ui/fonts/IBMPlexMono-Medium.ttf")
 const TEST := 0
 const CUT := 1
@@ -22,6 +29,11 @@ var _travel := 0.
 var _viewport_size := Vector2.ZERO
 var _led: Label3D
 var _numbers: Array[Label3D] = []
+var _check_display: Label3D
+var _prompt_line := -1
+var _task := ""
+var _source := -1
+var _steady := false
 var _cables: Array[MeshInstance3D] = []
 var _plugs: Array[Node3D] = []
 var _lamps: Array[MeshInstance3D] = []
@@ -57,7 +69,8 @@ func _ready() -> void:
 	_glow("focus","ffb434",.69)
 	_glow("route","37ec87",.59)
 	_glow("dc","ff8e28",.69)
-	for key in ["focus","route","dc"]:
+	_glow("trace","ffad32",.69)
+	for key in ["focus","route","dc","trace"]:
 		_mat[key].albedo_color = _mat[key].albedo_color.darkened(.77)
 	_build()
 	_batch_static()
@@ -135,6 +148,8 @@ func _live() -> void:
 	_flex.next_pass = shade.duplicate()
 	var fixed := _at(self,Vector3.ZERO)
 	_led = _number("",Vector3(-.161,-.448,.016),.046,"a3ffb2")
+	_check_display = _number("",Vector3(.342,.488,.021),.039,"ffb358")
+	_check_display.visible=false
 	for i in 6:
 		var material := "cord_"+str(i)
 		_finish(material,COLORS[i],.52).next_pass = shade
@@ -188,9 +203,39 @@ func sync(paths: Array) -> void:
 		_numbers[i].text = "%02d"%(from+1) if from>=0 else "--"
 	_refresh()
 
+# The host owns the result of every TEST. This second window reports the
+# carrier state without covering the current destination or replacement.
+func tower_check(lamp: Dictionary, reduced: bool) -> void:
+	if _steady!=reduced:
+		_steady=reduced
+		if reduced:
+			_mat.trace.emission_energy_multiplier=.69
+			_mat.focus.emission_energy_multiplier=.77
+	var step: String = lamp.get("stage","idle")
+	var source := int(lamp.get("source",0))-1
+	if step==_task and source==_source:
+		return
+	_task=step
+	_source=source
+	var previous := _prompt_line
+	_prompt_line=-1
+	_check_display.visible = CHECK_LINES.has(step) and source>=0 and source<6
+	if _check_display.visible:
+		_check_display.text=CHECK_LINES[step]%(source+1)
+		if step in ["ready","seen"]:
+			_prompt_line=source
+	else:
+		_check_display.text=""
+	if previous>=0:
+		_lamp(previous)
+	if _prompt_line>=0:
+		_lamp(_prompt_line)
+
 func _lamp(i: int) -> void:
 	if _testing==i:
 		_lamps[i].material_override = _mat.dc
+	elif i==_prompt_line:
+		_lamps[i].material_override = _mat.trace
 	else:
 		_lamps[i].material_override = _mat.route if _patch[i]>0 else _mat.empty
 
@@ -304,8 +349,11 @@ func _process(delta: float) -> void:
 		if _travel<=0.:
 			_plunger = null
 			_probe(-1)
-	_pulse += delta
-	_mat.focus.emission_energy_multiplier = .77+.13*sin(_pulse*4.)
+	if not _steady:
+		_pulse += delta
+		_mat.focus.emission_energy_multiplier = .77+.13*sin(_pulse*4.)
+		if _prompt_line>=0:
+			_mat.trace.emission_energy_multiplier = .69+.256*sin(_pulse*3.23)
 	if _status_time>0.:
 		_status_time -= delta
 		if _status_time<=0.:

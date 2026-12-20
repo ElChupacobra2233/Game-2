@@ -228,11 +228,11 @@ func _shell() -> void:
 	_hit(self,Vector3(.53,-.10,3.15),Vector3(8.61,.2,9.9))
 	_shade(self,Vector3(0,.0015,.06),Vector2(4.3,2.46))
 	var north := _at(self,Vector3(0,0,-1.7))
-	_window_bank(north,6.72,5)
+	_window_bank(north,6.72,5,"north")
 	for k in [-1.,1.]:
 		_solid_wall(north,3.53*k,.34)
 	var west := _at(self,Vector3(-3.7,0,.24),90)
-	_window_bank(west,3.02,2)
+	_window_bank(west,3.02,2,"west")
 	_solid_wall(west,-2.635,2.25)
 	_solid_wall(west,1.725,.43)
 	var east := _at(self,Vector3(3.7,0,1.15),-90)
@@ -274,10 +274,22 @@ func _corridor_wall(side: Node3D, center: float, width: float) -> void:
 	_b(side,Vector3(center,1.02,.024),Vector3(width,.046,.036),"iron")
 	_b(side,Vector3(center,1.05,.021),Vector3(width,.011,.041),"brass")
 
-func _window_bank(root: Node3D, width: float, count: int) -> void:
+# Both panes are reachable from the northwest corner. Use the same camera
+# ray as the dispatcher so a glance at the tower cannot count as the booth.
+func window_side(camera: Camera3D) -> String:
+	var origin := camera.global_position
+	var ray := PhysicsRayQueryParameters3D.create(origin,origin-camera.global_basis.z*2.8)
+	ray.collide_with_areas = true
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if not hit.is_empty() and hit.collider.has_meta("bank"):
+		return hit.collider.get_meta("bank")
+	# Scripted interactions can open the lens without aiming at either pane.
+	return "west" if origin.x< -2.28 else "north"
+
+func _window_bank(root: Node3D, width: float, count: int, side: String) -> void:
 	_solid_wall(root,0,width,.93)
 	_solid_wall(root,0,width,H,2.45)
-	_hit(root,Vector3(0,1.69,.011),Vector3(width,1.52,.095),"window")
+	_hit(root,Vector3(0,1.69,.011),Vector3(width,1.52,.095),"window").set_meta("bank",side)
 	var span := width/count
 	for i in count+1:
 		var x := i*span-width*.5
@@ -291,7 +303,7 @@ func _window_bank(root: Node3D, width: float, count: int) -> void:
 		_b(root,Vector3(0,y,.103),Vector3(width+.11,.047,.014),"enamel")
 	_b(root,Vector3(0,.882,.094),Vector3(width+.17,.068,.268),"oak")
 	_b(root,Vector3(0,.866,.219),Vector3(width+.18,.049,.031),"trim")
-	_hit(root,Vector3(0,.881,.094),Vector3(width+.17,.071,.268),"window")
+	_hit(root,Vector3(0,.881,.094),Vector3(width+.17,.071,.268),"window").set_meta("bank",side)
 	# Painted steel Venetian blinds. The string catches in the left cord.
 	for i in count:
 		var x := span*(i+.5)-width*.5

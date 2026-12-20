@@ -158,6 +158,28 @@ func _run() -> void:
 			_check_terminals(i,j)
 			board._process(.011)
 			check(board._plugs[i].position.is_finite(),"Rapid replacement corrupted the plug pose.")
+	state.reduced_flashes=true
+	for source in [1,5]:
+		for stage in ["ready","ridge","seen","lot","booth","done","idle"]:
+			state.context={"lamp":{"stage":stage,"source":source}}
+			room.sync(state)
+			var live: bool = stage not in ["idle","done"]
+			check(board._check_display.visible==live,"Spurious maintenance readout.")
+			if live:
+				check(board._check_display.text.contains("%02d"%source),"Maintenance reports the wrong line.")
+			var target: bool = stage in ["ready","seen"]
+			check((board._lamps[source-1].material_override==board._mat.trace)==target,"Maintenance light did not follow the requested line.")
+			var intensity: float = board._mat.trace.emission_energy_multiplier
+			board._process(.75)
+			check(is_equal_approx(intensity,board._mat.trace.emission_energy_multiplier),"Flashing lamp while flashes are disabled.")
+	state.context={"lamp":{"stage":"seen","source":5}}
+	room.sync(state)
+	for n in 2:
+		_mouse(-.911,board._row(4))
+		check(actions[-1]=="test:5","Unable to resend the tower test.")
+		board._process(.2)
+		check(board._lamps[4].material_override==board._mat.trace,"Monitoring displaced the test reminder.")
+	state.context={}
 	state.power=false
 	room.sync(state)
 	check(not room.service._light_field and not room._light_field,"Mains loss did not select backup shading.")
