@@ -1,0 +1,523 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+    0.00   23:47:00   Production clock • no standby
+    9.89   23:47:39   Play handover_0
+   14.28   23:47:56   Play handover_1
+   19.02   23:48:15   Play handover_2
+   23.36   23:48:33   Play handover_3
+   29.49   23:48:57   Play handover_4
+   35.51   23:49:21   Play handover_5
+   39.47   23:49:37   Play handover_6
+   63.33   23:51:11   Choose checkin
+   63.35   23:51:11   Play checkin_0
+   69.13   23:51:34   Play checkin_1
+  131.53   23:55:42   Call 6211
+  131.53   23:55:42   Play motel_0
+  138.18   23:56:08   Play motel_1
+  143.28   23:56:29   Play motel_2
+  147.66   23:56:46   Choose file_count
+  147.67   23:56:46   Choose file
+  241.21   00:03:00   Ring red
+  245.86   00:03:04   Forecast bus
+  245.86   00:03:04   Play bus_river_0
+  249.57   00:03:08   Play bus_river_1
+  254.36   00:03:13   Play bus_river_2
+  257.57   00:03:16   Play bus_river_3
+  261.86   00:03:20   Play bus_river_4
+  265.26   00:03:24   Play bus_river_5
+  270.40   00:03:29   Play bus_river_6
+  275.76   00:03:34   Play bus_river_7
+  301.20   00:04:00   Godot static memory 350.9 MiB, objects 3793.0, nodes 824.0
+  338.82   00:04:36   Call 2174
+  338.82   00:04:36   Play bus_present_0
+  342.22   00:04:40   Play bus_present_1
+  352.08   00:04:49   Choose bus_clue
+  352.11   00:04:49   Play bus_clue_0
+  362.31   00:05:00   Choose bus_hazard
+  365.46   00:05:03   Choose crossing:Cider
+  365.50   00:05:03   Play cross_cider_0
+  370.21   00:05:07   Choose bus_warn
+  370.23   00:05:07   Play bus_warn_0
+  389.99   00:05:27   Choose replay:bus
+  390.02   00:05:27   Play bus_saved_0
+  395.32   00:05:33   Play bus_saved_1
+  400.77   00:05:38   Play bus_saved_2
+  406.81   00:05:44   Choose earlier:bus:0
+  406.87   00:05:44   Play bus_river_0
+  410.47   00:05:48   Play bus_river_1
+  415.32   00:05:52   Play bus_river_2
+  418.63   00:05:56   Play bus_river_3
+  422.93   00:06:00   Play bus_river_4
+  426.39   00:06:03   Play bus_river_5
+  431.62   00:06:09   Play bus_river_6
+  436.97   00:06:14   Play bus_river_7
+  603.92   00:09:00   Ring red
+  603.92   00:09:00   Godot static memory 350.5 MiB, objects 3711.0, nodes 805.0
+  608.58   00:09:04   Forecast medic
+  608.59   00:09:04   Play medic_blocked_0
+  611.42   00:09:07   Play medic_blocked_1
+  617.01   00:09:13   Play medic_blocked_2
+  624.21   00:09:20   Play medic_blocked_3
+  626.18   00:09:22   Play medic_blocked_4
+  640.89   00:09:36   Call 3103
+  640.89   00:09:36   Play medic_ridge_0
+  646.62   00:09:42   Play medic_ridge_1
+  655.50   00:09:51   Choose medic_explain
+  655.51   00:09:51   Play medic_explain_0
+  686.99   00:10:22   Choose fire_run
+  687.03   00:10:22   Play fire_run_0
+  706.65   00:10:42   Choose replay:medic
+  706.70   00:10:42   Play medic_saved_0
+  713.29   00:10:48   Play medic_saved_1
+  784.99   00:12:00   Play bus_confirm_0
+  864.77   00:13:18   Choose dead_air
+  864.82   00:13:18   Play archive_0
+  867.46   00:13:21   Play archive_1
+  874.88   00:13:28   Play archive_2
+  883.36   00:13:36   Play archive_3
+  906.47   00:14:00   Godot static memory 350.7 MiB, objects 3733.0, nodes 805.0
+ 1051.58   00:16:22   Play fire_safe_0
+ 1151.88   00:18:00   Play medic_confirm_0
+ 1182.69   00:18:30   Ring red
+ 1187.46   00:18:34   Forecast relay
+ 1187.47   00:18:34   Play relay_shock_0
+ 1190.60   00:18:37   Play relay_shock_1
+ 1196.27   00:18:43   Play relay_shock_2
+ 1199.23   00:18:46   Play relay_shock_3
+ 1203.08   00:18:50   Play relay_shock_4
+ 1212.83   00:19:00   Godot static memory 350.7 MiB, objects 3737.0, nodes 804.0
+ 1217.63   00:19:04   Choose relay_advice
+ 1217.67   00:19:04   Play relay_advice_0
+ 1222.56   00:19:09   Play relay_advice_1
+ 1232.12   00:19:19   Choose relay_guide
+ 1232.16   00:19:19   Play relay_guide_0
+ 1236.38   00:19:23   Play relay_guide_1
+ 1268.03   00:19:55   Choose relay_police
+ 1268.07   00:19:55   Play relay_police_0
+ 1285.53   00:20:12   Choose replay:relay
+ 1285.62   00:20:12   Play relay_crew_0
+ 1290.70   00:20:17   Play relay_crew_1
+ 1516.82   00:24:00   Godot static memory 374.8 MiB, objects 3872.0, nodes 827.0
+ 1731.03   00:27:30   Play relay_thanks_0
+ 1733.76   00:27:32   Play relay_thanks_1
+ 1736.77   00:27:35   Play c2_transfer_0
+ 1742.48   00:27:41   Play c2_transfer_1
+ 1747.48   00:27:46   Play c2_transfer_2
+ 1751.22   00:27:50   Play c2_transfer_3
+ 1776.67   00:28:15   Ring red
+ 1781.36   00:28:19   Forecast grange
+ 1781.36   00:28:19   Play c2_grange_danger_0
+ 1784.96   00:28:23   Play c2_grange_danger_1
+ 1789.58   00:28:27   Play c2_grange_danger_2
+ 1794.27   00:28:32   Play c2_grange_danger_3
+ 1822.50   00:29:00   Godot static memory 375.6 MiB, objects 3880.0, nodes 827.0
+ 1827.49   00:29:05   Call 4170
+ 1827.50   00:29:05   Play c2_grange_now_4170_0
+ 1831.20   00:29:08   Play c2_grange_now_4170_1
+ 1840.42   00:29:17   Choose order:grange:count
+ 1840.46   00:29:17   Play c2_grange_count_0
+ 1849.85   00:29:27   Choose order:grange:yard
+ 1849.87   00:29:27   Play c2_grange_yard_0
+ 1868.06   00:29:45   Choose replay:grange
+ 1868.10   00:29:45   Play c2_grange_safe_0
+ 1874.11   00:29:51   Play c2_grange_safe_1
+ 1988.97   00:31:45   Ring beige
+ 1994.23   00:31:50   Play c2_pillow_1_0
+ 1999.52   00:31:55   Play c2_pillow_1_1
+ 2124.58   00:34:00   Godot static memory 352.1 MiB, objects 3767.0, nodes 805.0
+ 2175.63   00:34:50   Ring red
+ 2180.28   00:34:54   Forecast spur
+ 2180.29   00:34:54   Play c2_spur_danger_0
+ 2183.96   00:34:58   Play c2_spur_danger_1
+ 2190.12   00:35:04   Play c2_spur_danger_2
+ 2193.52   00:35:07   Play c2_spur_danger_3
+ 2226.87   00:35:40   Call 6550
+ 2226.92   00:35:40   Play c2_spur_now_6550_0
+ 2237.02   00:35:50   Choose order:spur:drag
+ 2237.03   00:35:50   Play c2_spur_drag_0
+ 2254.34   00:36:07   Choose replay:spur
+ 2254.40   00:36:07   Play c2_spur_safe_0
+ 2259.91   00:36:13   Play c2_spur_safe_1
+ 2321.76   00:37:15   Play c2_grange_report_0
+ 2427.48   00:39:00   Godot static memory 352.1 MiB, objects 3764.0, nodes 804.0
+ 2609.82   00:42:00   Ring red
+ 2614.38   00:42:04   Forecast release
+ 2614.40   00:42:04   Play c2_release_danger_0
+ 2619.27   00:42:09   Play c2_release_danger_1
+ 2623.52   00:42:13   Play c2_release_danger_2
+ 2627.79   00:42:17   Play c2_release_danger_3
+ 2669.25   00:42:55   Select telemetry:2
+ 2686.22   00:43:11   Choose replay:release
+ 2686.30   00:43:12   Play c2_release_safe_0
+ 2689.72   00:43:15   Play c2_release_safe_1
+ 2724.21   00:43:50   Play c2_spur_report_0
+ 2734.47   00:44:00   Godot static memory 352.2 MiB, objects 3764.0, nodes 804.0
+ 2824.60   00:45:30   Ring beige
+ 2830.00   00:45:35   Play c2_record_0_0
+ 2835.33   00:45:40   Play c2_record_0_1
+ 3037.30   00:49:00   Godot static memory 352.2 MiB, objects 3764.0, nodes 804.0
+ 3052.36   00:49:15   Ring red
+ 3056.96   00:49:19   Forecast camp
+ 3056.97   00:49:19   Play c2_camp_danger_0
+ 3060.46   00:49:23   Play c2_camp_danger_1
+ 3064.91   00:49:27   Play c2_camp_danger_2
+ 3069.23   00:49:31   Play c2_camp_danger_3
+ 3102.97   00:50:04   Call 4419
+ 3102.98   00:50:04   Play c2_camp_now_4419_0
+ 3112.95   00:50:13   Choose order:camp:trail
+ 3112.97   00:50:13   Play c2_camp_trail_0
+ 3130.86   00:50:31   Choose replay:camp
+ 3130.93   00:50:31   Play c2_camp_safe_0
+ 3136.07   00:50:36   Play c2_camp_safe_1
+ 3159.27   00:51:00   Play c2_release_report_0
+ 3348.00   00:54:00   Godot static memory 352.2 MiB, objects 3768.0, nodes 804.0
+ 3393.96   00:54:45   Ring red
+ 3398.59   00:54:49   Forecast wren
+ 3398.60   00:54:49   Play c2_wren_danger_0
+ 3402.19   00:54:53   Play c2_wren_danger_1
+ 3408.06   00:54:59   Play c2_wren_danger_2
+ 3414.07   00:55:04   Play c2_wren_danger_3
+ 3449.66   00:55:39   Call 6211
+ 3449.66   00:55:39   Play c2_wren_now_6211_0
+ 3459.61   00:55:48   Choose order:wren:ice
+ 3459.62   00:55:48   Play c2_wren_ice_0
+ 3478.21   00:56:07   Choose replay:wren
+ 3478.25   00:56:07   Play c2_wren_safe_0
+ 3483.91   00:56:13   Play c2_wren_safe_1
+ 3607.26   00:58:15   Play c2_camp_report_0
+ 3652.53   00:59:00   Godot static memory 352.3 MiB, objects 3766.0, nodes 804.0
+ 3794.02   01:01:20   Ring beige
+ 3799.60   01:01:25   Play c2_baby_0_0
+ 3803.27   01:01:28   Play c2_baby_0_1
+ 3819.53   01:01:42   Call 6550
+ 3819.56   01:01:42   Play c2_idle_6550_0
+ 3830.37   01:01:52   Choose deliver:sol
+ 3830.38   01:01:52   Play c2_deliver_0
+ 3835.77   01:01:58   Play c2_deliver_1
+ 3945.57   01:03:45   Play c2_wren_report_0
+ 3960.78   01:04:00   Play c3_transfer_0
+ 3960.87   01:04:00   Godot static memory 352.4 MiB, objects 3775.0, nodes 805.0
+ 3965.53   01:04:04   Play c3_transfer_1
+ 3972.12   01:04:10   Play c3_transfer_2
+ 3976.61   01:04:15   Ring red
+ 3983.07   01:04:21   Forecast tower
+ 3983.08   01:04:21   Play c3_tower_danger_0
+ 3986.48   01:04:24   Play c3_tower_danger_1
+ 3992.03   01:04:30   Play c3_tower_danger_2
+ 3996.68   01:04:34   Play c3_tower_danger_3
+ 4007.37   01:04:45   Choose remote
+ 4046.92   01:05:23   Select patch:5:3
+ 4063.86   01:05:40   Choose replay:tower
+ 4063.99   01:05:40   Play c3_tower_safe_0
+ 4068.51   01:05:44   Play c3_tower_safe_1
+ 4266.76   01:09:00   Godot static memory 364.9 MiB, objects 3888.0, nodes 845.0
+ 4379.71   01:10:50   Ring red
+ 4384.26   01:10:54   Forecast ward
+ 4384.27   01:10:54   Play c3_ward_danger_0
+ 4387.96   01:10:58   Play c3_ward_danger_1
+ 4393.46   01:11:03   Play c3_ward_danger_2
+ 4398.06   01:11:08   Play c3_ward_danger_3
+ 4431.33   01:11:40   Call 3103
+ 4431.37   01:11:40   Play c3_ward_now_3103_0
+ 4441.06   01:11:49   Choose order:ward:stairs
+ 4441.07   01:11:49   Play c3_ward_stairs_0
+ 4459.59   01:12:08   Choose replay:ward
+ 4459.82   01:12:08   Play c3_ward_safe_0
+ 4464.26   01:12:12   Play c3_ward_safe_1
+ 4527.49   01:13:15   Play c3_tower_report_0
+ 4572.90   01:14:00   Godot static memory 364.9 MiB, objects 3886.0, nodes 845.0
+ 4594.56   01:14:20   Ring beige
+ 4599.81   01:14:25   Play c3_wire_0_0
+ 4604.28   01:14:29   Play c3_wire_0_1
+ 4754.72   01:16:55   Ring red
+ 4759.54   01:16:59   Forecast party
+ 4759.62   01:16:59   Play c3_party_danger_0
+ 4762.72   01:17:02   Play c3_party_danger_1
+ 4769.74   01:17:09   Play c3_party_danger_2
+ 4774.54   01:17:14   Play c3_party_danger_3
+ 4797.14   01:17:37   Select patch:6:4
+ 4813.65   01:17:53   Choose replay:party
+ 4813.72   01:17:53   Play c3_party_safe_0
+ 4819.44   01:17:59   Play c3_party_safe_1
+ 4880.95   01:19:00   Godot static memory 364.9 MiB, objects 3887.0, nodes 845.0
+ 4931.35   01:19:50   Play c3_ward_report_0
+ 5112.29   01:22:50   Ring red
+ 5116.98   01:22:54   Forecast sign
+ 5117.00   01:22:54   Play c3_sign_danger_0
+ 5120.00   01:22:57   Play c3_sign_danger_1
+ 5125.29   01:23:03   Play c3_sign_danger_2
+ 5129.97   01:23:07   Play c3_sign_danger_3
+ 5152.15   01:23:29   Select patch:4:2
+ 5168.78   01:23:46   Choose replay:sign
+ 5168.82   01:23:46   Play c3_sign_safe_0
+ 5174.39   01:23:51   Play c3_sign_safe_1
+ 5182.78   01:24:00   Godot static memory 365.0 MiB, objects 3888.0, nodes 845.0
+ 5298.81   01:25:55   Play c3_party_report_0
+ 5383.84   01:27:20   Ring beige
+ 5389.11   01:27:25   Play c3_shoes_0_0
+ 5393.30   01:27:29   Play c3_shoes_0_1
+ 5485.07   01:29:00   Godot static memory 365.0 MiB, objects 3893.0, nodes 846.0
+ 5505.08   01:29:20   Ring red
+ 5509.72   01:29:24   Forecast carbon
+ 5509.73   01:29:24   Play c3_carbon_danger_0
+ 5512.82   01:29:27   Play c3_carbon_danger_1
+ 5519.39   01:29:34   Play c3_carbon_danger_2
+ 5525.02   01:29:40   Play c3_carbon_danger_3
+ 5547.60   01:30:01   Select patch:6:5
+ 5564.55   01:30:18   Choose replay:carbon
+ 5564.66   01:30:18   Play c3_carbon_safe_0
+ 5572.41   01:30:25   Play c3_carbon_safe_1
+ 5657.49   01:31:50   Play c3_sign_report_0
+ 5788.72   01:34:00   Godot static memory 365.0 MiB, objects 3894.0, nodes 846.0
+ 5956.32   01:36:45   Ring red
+ 5960.93   01:36:49   Forecast masons
+ 5960.93   01:36:49   Play c3_masons_danger_0
+ 5963.42   01:36:52   Play c3_masons_danger_1
+ 5968.77   01:36:57   Play c3_masons_danger_2
+ 5973.43   01:37:02   Play c3_masons_danger_3
+ 6007.26   01:37:35   Call 4170
+ 6007.26   01:37:35   Play c3_masons_now_4170_0
+ 6016.18   01:37:44   Choose order:masons:hall
+ 6016.19   01:37:44   Play c3_masons_hall_0
+ 6034.61   01:38:02   Choose replay:masons
+ 6034.65   01:38:02   Play c3_masons_safe_0
+ 6039.80   01:38:07   Play c3_masons_safe_1
+ 6052.09   01:38:20   Play c3_carbon_report_0
+ 6092.47   01:39:00   Godot static memory 365.0 MiB, objects 3889.0, nodes 845.0
+ 6142.35   01:39:50   Ring beige
+ 6148.12   01:39:55   Play c3_reel_0_0
+ 6152.24   01:39:59   Play c3_reel_0_1
+ 6397.35   01:44:00   Godot static memory 365.0 MiB, objects 3889.0, nodes 845.0
+ 6502.03   01:45:45   Play c3_masons_report_0
+ 6517.09   01:46:00   Play c4_transfer_0
+ 6523.26   01:46:06   Play c4_transfer_1
+ 6532.14   01:46:15   Ring red
+ 6536.79   01:46:19   Forecast badge
+ 6536.80   01:46:19   Play c4_badge_danger_0
+ 6539.99   01:46:22   Play c4_badge_danger_1
+ 6544.84   01:46:27   Play c4_badge_danger_2
+ 6549.51   01:46:32   Play c4_badge_danger_3
+ 6595.87   01:47:17   Call 0037
+ 6595.88   01:47:18   Play c2_idle_0037_0
+ 6599.00   01:47:20   Play c2_idle_0037_1
+ 6606.06   01:47:27   Play c2_idle_0037_2
+ 6616.85   01:47:37   Choose order:badge:read
+ 6616.88   01:47:37   Play c4_badge_read_0
+ 6636.31   01:47:57   Choose replay:badge
+ 6636.40   01:47:57   Play c4_badge_safe_0
+ 6640.82   01:48:01   Play c4_badge_safe_1
+ 6699.40   01:49:00   Godot static memory 365.5 MiB, objects 3889.0, nodes 845.0
+ 6939.65   01:53:00   Ring red
+ 6944.33   01:53:04   Forecast gravel
+ 6944.43   01:53:04   Play c4_gravel_brother_0
+ 6950.52   01:53:10   Play c4_gravel_brother_1
+ 6974.93   01:53:35   Choose replay:gravel
+ 6974.96   01:53:35   Play c4_gravel_brother_0
+ 6981.06   01:53:41   Play c4_gravel_brother_1
+ 7000.33   01:54:00   Godot static memory 365.3 MiB, objects 3901.0, nodes 847.0
+ 7075.34   01:55:15   Play c4_badge_report_0
+ 7161.86   01:56:40   Ring beige
+ 7167.17   01:56:45   Play c4_quinn_0_0
+ 7173.70   01:56:51   Play c4_quinn_0_1
+ 7304.47   01:59:00   Godot static memory 365.3 MiB, objects 3889.0, nodes 845.0
+ 7365.58   02:00:00   Ring red
+ 7370.36   02:00:04   Forecast booth
+ 7370.37   02:00:04   Play c4_booth_danger_0
+ 7373.96   02:00:08   Play c4_booth_danger_1
+ 7379.60   02:00:13   Play c4_booth_danger_2
+ 7383.76   02:00:18   Play c4_booth_danger_3
+ 7419.27   02:00:52   Call 5036
+ 7419.28   02:00:52   Play c4_booth_now_5036_0
+ 7429.21   02:01:02   Choose order:booth:wall
+ 7429.27   02:01:02   Play c4_booth_wall_0
+ 7438.79   02:01:11   Call 0188
+ 7438.79   02:01:11   Play c4_booth_now_0188_0
+ 7450.41   02:01:22   Choose order:booth:sleeve
+ 7450.42   02:01:22   Play c4_booth_sleeve_0
+ 7468.61   02:01:39   Choose replay:booth
+ 7468.79   02:01:39   Play c4_booth_safe_0
+ 7473.69   02:01:44   Play c4_booth_safe_1
+ 7490.49   02:02:00   Play c4_gravel_report_0
+ 7612.28   02:04:00   Godot static memory 365.4 MiB, objects 3891.0, nodes 845.0
+ 7793.42   02:07:00   Ring red
+ 7798.20   02:07:04   Forecast ident
+ 7798.21   02:07:04   Play c4_ident_danger_0
+ 7802.78   02:07:09   Play c4_ident_danger_1
+ 7807.23   02:07:13   Play c4_ident_danger_2
+ 7812.18   02:07:18   Play c4_ident_danger_3
+ 7848.00   02:07:51   Call 4170
+ 7848.01   02:07:51   Play c4_ident_now_4170_0
+ 7858.19   02:08:00   Choose order:ident:ear
+ 7858.21   02:08:00   Play c4_ident_ear_0
+ 7875.37   02:08:17   Choose replay:ident
+ 7875.42   02:08:17   Play c4_ident_safe_0
+ 7879.96   02:08:22   Play c4_ident_safe_1
+ 7918.08   02:09:00   Play c4_booth_report_0
+ 7918.57   02:09:00   Godot static memory 365.4 MiB, objects 3902.0, nodes 846.0
+ 8044.14   02:11:05   Ring beige
+ 8049.64   02:11:10   Play c4_return_call_0_0
+ 8053.75   02:11:14   Play c4_return_call_0_1
+ 8202.10   02:13:40   Ring red
+ 8206.83   02:13:44   Forecast register
+ 8206.83   02:13:44   Play c4_register_danger_0
+ 8211.26   02:13:48   Play c4_register_danger_1
+ 8219.97   02:13:57   Play c4_register_danger_2
+ 8223.07   02:14:00   Godot static memory 365.4 MiB, objects 3902.0, nodes 846.0
+ 8226.95   02:14:03   Play c4_register_danger_3
+ 8282.17   02:14:57   Choose replay:register
+ 8282.29   02:14:57   Play c4_register_safe_0
+ 8291.28   02:15:05   Play c4_register_safe_1
+ 8346.76   02:16:00   Play c4_ident_report_0
+ 8502.88   02:18:30   Ring red
+ 8507.52   02:18:34   Forecast return
+ 8507.53   02:18:34   Play c4_return_danger_0
+ 8511.67   02:18:38   Play c4_return_danger_1
+ 8516.61   02:18:43   Play c4_return_danger_2
+ 8520.33   02:18:47   Play c4_return_danger_3
+ 8533.73   02:19:00   Godot static memory 388.8 MiB, objects 4013.0, nodes 868.0
+ 8552.20   02:19:18   Call 4820
+ 8552.21   02:19:18   Play c4_return_now_4820_0
+ 8562.96   02:19:29   Choose order:return:brake
+ 8563.01   02:19:29   Play c4_return_brake_0
+ 8582.21   02:19:47   Choose replay:return
+ 8582.30   02:19:47   Play c4_return_safe_0
+ 8587.73   02:19:53   Play c4_return_safe_1
+ 8761.48   02:22:40   Play c4_register_report_0
+ 8844.32   02:24:00   Ring beige
+ 8844.86   02:24:00   Godot static memory 365.4 MiB, objects 3902.0, nodes 847.0
+ 8849.69   02:24:05   Play c4_names_0_0
+ 8856.29   02:24:12   Play c4_names_0_1
+ 9059.19   02:27:30   Play c4_return_report_0
+ 9089.49   02:28:00   Play c5_transfer_0
+ 9093.01   02:28:03   Play c5_transfer_1
+ 9096.36   02:28:06   Play c5_transfer_2
+ 9104.70   02:28:15   Ring red
+ 9109.28   02:28:19   Forecast self
+ 9109.28   02:28:19   Play self_0
+ 9115.43   02:28:25   Knock
+ 9126.90   02:28:36   Play behind_0
+ 9140.99   02:28:48   Choose readback
+ 9141.00   02:28:48   Play readback_0
+ 9146.56   02:28:52   Play readback_1
+ 9149.56   02:28:55   Play readback_2
+ 9154.78   02:29:00   Godot static memory 365.4 MiB, objects 3893.0, nodes 845.0
+ 9465.27   02:34:00   Godot static memory 365.4 MiB, objects 3898.0, nodes 846.0
+ 9486.20   02:34:20   Ring red
+ 9491.14   02:34:24   Forecast lights
+ 9491.15   02:34:24   Play c5_lights_danger_0
+ 9495.10   02:34:28   Play c5_lights_danger_1
+ 9500.50   02:34:33   Play c5_lights_danger_2
+ 9504.77   02:34:37   Play c5_lights_danger_3
+ 9531.49   02:35:03   Choose replay:lights
+ 9531.56   02:35:03   Play c5_lights_safe_0
+ 9535.53   02:35:07   Play c5_lights_safe_1
+ 9667.40   02:37:15   Play c5_self_report_0
+ 9743.02   02:38:30   Ring beige
+ 9748.40   02:38:35   Play c5_door_call_1_0
+ 9754.79   02:38:41   Play c5_door_call_1_1
+ 9774.09   02:39:00   Godot static memory 365.4 MiB, objects 3891.0, nodes 845.0
+ 9903.48   02:41:00   Ring red
+ 9908.42   02:41:04   Forecast rescue
+ 9908.45   02:41:04   Play c5_rescue_danger_0
+ 9912.46   02:41:08   Play c5_rescue_danger_1
+ 9918.82   02:41:14   Play c5_rescue_danger_2
+ 9923.26   02:41:18   Play c5_rescue_danger_3
+ 9960.25   02:41:51   Call 2174
+ 9960.26   02:41:51   Play c5_rescue_now_2174_0
+ 9970.68   02:42:00   Choose order:rescue:bus
+ 9970.70   02:42:01   Play c5_rescue_bus_0
+ 9989.92   02:42:18   Choose replay:rescue
+ 9990.01   02:42:18   Play c5_rescue_safe_0
+ 9994.39   02:42:23   Play c5_rescue_safe_1
+10056.87   02:43:20   Play c5_lights_report_0
+10098.16   02:44:00   Godot static memory 365.5 MiB, objects 3896.0, nodes 846.0
+10284.16   02:47:00   Ring red
+10288.82   02:47:04   Forecast hush
+10288.86   02:47:04   Play c5_hush_danger_0
+10293.28   02:47:09   Play c5_hush_danger_1
+10298.90   02:47:14   Play c5_hush_danger_2
+10304.98   02:47:20   Play c5_hush_danger_3
+10327.01   02:47:42   Select patch:6:6
+10343.72   02:47:59   Choose replay:hush
+10343.82   02:47:59   Play c5_hush_safe_0
+10349.38   02:48:04   Play c5_hush_safe_1
+10409.48   02:49:00   Godot static memory 365.5 MiB, objects 3897.0, nodes 846.0
+10470.01   02:50:00   Play c5_rescue_report_0
+10510.22   02:50:40   Ring beige
+10515.45   02:50:45   Play c5_sign_0_0
+10520.84   02:50:50   Play c5_sign_0_1
+10699.19   02:53:45   Ring red
+10703.86   02:53:49   Forecast copy
+10703.86   02:53:49   Play c5_copy_danger_0
+10708.06   02:53:53   Play c5_copy_danger_1
+10715.97   02:54:00   Play c5_copy_danger_2
+10716.49   02:54:00   Godot static memory 365.5 MiB, objects 3898.0, nodes 845.0
+10743.46   02:54:27   Select patch:5:5
+10760.49   02:54:43   Choose replay:copy
+10760.61   02:54:43   Play c5_copy_safe_0
+10768.16   02:54:51   Play c5_copy_safe_1
+10839.68   02:56:00   Play c5_hush_report_0
+10934.41   02:57:30   Ring beige
+10939.82   02:57:35   Play c5_test_0_0
+10946.76   02:57:42   Play c5_test_0_1
+11026.17   02:59:00   Godot static memory 365.5 MiB, objects 3893.0, nodes 845.0
+11257.26   03:02:45   Play c5_copy_report_0
+11272.39   03:03:00   Play c6_transfer_0
+11278.88   03:03:06   Play c6_transfer_1
+11287.49   03:03:15   Ring red
+11292.17   03:03:19   Forecast slope
+11292.18   03:03:19   Play c6_slope_safe_0
+11299.07   03:03:26   Play c6_slope_safe_1
+11326.32   03:03:49   Select telemetry:3
+11337.70   03:04:00   Godot static memory 365.7 MiB, objects 3895.0, nodes 845.0
+11343.25   03:04:06   Choose replay:slope
+11343.32   03:04:06   Play c6_slope_safe_0
+11349.60   03:04:12   Play c6_slope_safe_1
+11645.52   03:09:00   Godot static memory 365.5 MiB, objects 3893.0, nodes 845.0
+11710.40   03:10:05   Ring red
+11715.02   03:10:09   Forecast roll
+11715.05   03:10:09   Play c6_roll_danger_0
+11719.07   03:10:13   Play c6_roll_danger_1
+11724.38   03:10:18   Play c6_roll_danger_2
+11731.70   03:10:24   Play c6_roll_danger_3
+11768.09   03:10:57   Call 2174
+11768.10   03:10:57   Play c6_roll_now_2174_0
+11776.42   03:11:05   Choose order:roll:bus
+11776.45   03:11:05   Play c6_roll_bus_0
+11793.28   03:11:22   Choose replay:roll
+11793.36   03:11:22   Play c6_roll_safe_0
+11799.16   03:11:28   Play c6_roll_safe_1
+11849.75   03:12:15   Play c6_slope_report_0
+11942.35   03:13:45   Ring beige
+11947.96   03:13:50   Play c6_wedding_0_0
+11953.51   03:13:55   Play c6_wedding_0_1
+11958.82   03:14:00   Godot static memory 365.5 MiB, objects 3898.0, nodes 846.0
+12134.11   03:16:45   Ring red
+12138.68   03:16:49   Forecast warning
+12138.68   03:16:49   Play c6_warning_danger_0
+12142.96   03:16:53   Play c6_warning_danger_1
+12147.95   03:16:58   Play c6_warning_danger_2
+12161.81   03:17:12   Choose remote
+12185.09   03:17:34   Select patch:1:3
+12203.10   03:17:51   Choose replay:warning
+12203.18   03:17:51   Play c6_warning_safe_0
+12210.06   03:17:56   Play c6_warning_safe_1
+12277.49   03:19:00   Godot static memory 365.6 MiB, objects 3894.0, nodes 845.0
+12281.57   03:19:05   Play c6_roll_report_0
+12333.01   03:19:55   Ring beige
+12338.26   03:20:00   Play c6_pencil_0_0
+12342.86   03:20:04   Play c6_pencil_0_1
+12530.45   03:23:00   Ring red
+12535.07   03:23:04   Forecast last
+12535.09   03:23:04   Play c6_last_danger_0
+12537.72   03:23:07   Play c6_last_danger_1
+12544.75   03:23:12   Play c6_last_danger_2
+12551.42   03:23:19   Play c6_last_danger_3
+12594.49   03:24:00   Godot static memory 365.6 MiB, objects 3901.0, nodes 846.0
+12702.59   03:25:45   Play c6_warning_report_0
+12905.19   03:29:00   Godot static memory 365.6 MiB, objects 3905.0, nodes 846.0
+13099.76   03:32:00   Play c6_end_long_book_0
+13109.75   03:32:00   End long_book
+CALLS 29   LIVE MESSAGES 14   ACTIONS 59   CLIPS 316 / 316 completed   KNOCK GAP 3.0
+SPEECH 1421.9   LONGEST PAUSE 429.3   QUIET WINDOWS OVER 90s [[146.2, 98.5], [437.0, 167.7], [883.6, 158.9], [1047.4, 92.6], [1280.7, 429.3], [1854.3, 116.0], [1980.1, 174.6], [2299.5, 285.2], [2694.9, 100.4], [2805.5, 214.2], [3125.3, 224.4], [3435.8, 119.2], [3558.5, 186.9], [3783.3, 101.7], [4009.6, 305.1], [4534.9, 144.8], [4742.7, 107.3], [4854.3, 180.5], [5096.7, 118.3], [5313.9, 110.9], [5573.8, 295.8], [6064.1, 341.0], [6545.5, 299.3], [6884.6, 90.4], [7077.1, 187.7], [7385.0, 299.7], [7805.4, 124.9], [7938.6, 146.2], [8224.3, 150.5], [8457.3, 162.8], [8714.6, 195.4], [8997.4, 327.3], [9371.0, 124.0], [9586.0, 138.8], [9864.5, 220.3], [10147.1, 112.9], [10314.4, 175.3], [10624.7, 90.6], [10724.8, 300.2], [11117.5, 352.2], [11599.1, 91.2], [11699.0, 170.7], [12069.5, 175.3], [12264.1, 140.9], [12408.6, 371.4]]
+Campaign clock 205 checks, 0 failures, 13109.76s elapsed
