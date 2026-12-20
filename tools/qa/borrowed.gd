@@ -99,17 +99,17 @@ func pencil(v,cam,papers)->void:
 	var bus=survey.bus
 	var last:=Vector3.ZERO
 	var last_tip:=Vector3.ZERO
-	var cases:=[[],[[.537,.50]],[[.21,.51]],[[.075,.095]],[[.537,.50],[.57,.754]],[[.537,.50]]]
+	var cases:=[[],[[.537,.50]],[[.21,.51]],[[.075,.095]],[[.537,.50],[.57,.754]],[[.537,.50]],[[.537,.50]]]
 	for item in cases.size():
 		var marks:Array=cases[item]
 		survey.sync(marks,{"bus":[.537,.5]} if item==5 else {})
 		var held:=false
 		var model:Transform3D=bus.global_transform
 		var copy:PackedVector2Array=survey.marks.duplicate()
-		var trace:bool=not marks.is_empty() and rig._reachable(survey,survey.marks[-1])
+		var trace:bool=item!=6 and not marks.is_empty() and rig._reachable(survey,survey.marks[-1])
 		if item==1: check(trace,"Cider can be traced")
-		if item in [0,2,3,5]: check(not trace,"Use the log at a remote or obstructed pin")
-		var state:={"enlarged":true,"watching":false,"occupied":true,"gesture":"write","glance":.13}
+		if item in [0,2,3,5,6]: check(not trace,"Use the log at a remote or obstructed pin")
+		var state:={"enlarged":true,"watching":false,"occupied":true,"gesture":"write","glance":.13,"logbook":item==6}
 		for hz in [24,120]:
 			for i in range(5*hz):
 				var t:float=float(i)/hz

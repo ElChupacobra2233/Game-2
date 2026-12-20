@@ -26,6 +26,7 @@ func setup(raw:Variant = {}) -> Dictionary:
 	var saved:Dictionary = raw if raw is Dictionary else {}
 	data = {"gaze":[],"used":{},"visits":{},"checks":int(_number(saved.get("checks"),9999)),
 		"glass":saved.get("glass") is bool and saved.glass,"area":"","last":"","film":"","time":.0,
+		"logbook":saved.get("logbook") is bool and saved.logbook,
 		"angle":.0,"pause":.0,"seen":saved.get("seen") is bool and saved.seen}
 	for key in ["last","film"]:
 		var value:Variant = saved.get(key)
@@ -65,7 +66,11 @@ func use(id:String) -> void:
 	match id:
 		"red": data.last="right"
 		"beige": data.last="left"
-		"notes","atlas": data.last="write"
+		"notes","atlas":
+			data.last="write"
+			# Keep the gesture in progress even if the player leaves
+			# the trolley and checks a different sheet before returning.
+			if data.film=="": data.logbook=id=="notes"
 		"radio","tape": data.last="listen"
 		"door","peephole","strike","switch": data.last="turn"
 
@@ -183,4 +188,4 @@ func screen() -> Dictionary:
 	# closes the distance after the seated figure has stopped listening.
 	var delayed:=t-clampf(t-2.52,.0,data.pause)
 	var lean:=smoothstep(4.14,5.81,delayed)*(1.-smoothstep(6.13,7.41,delayed))
-	return {"gesture":data.film,"glance":data.angle,"acted":delayed,"lean":lean}
+	return {"gesture":data.film,"glance":data.angle,"acted":delayed,"lean":lean,"logbook":data.logbook}

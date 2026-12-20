@@ -232,7 +232,7 @@ func sync(state:Dictionary,cam:Camera3D,dt:float)->void:
 		if gesture=="":
 			actor.pose(state.get("acted",.54))
 		else:
-			var rest:Transform3D=actor.global_transform.affine_inverse()*instruments.pose(gesture,state.acted)
+			var rest:Transform3D=actor.global_transform.affine_inverse()*instruments.pose(gesture,state.acted,state.get("logbook",false))
 			actor.imitate(state.acted,gesture,state.glance,rest)
 	instruments.hand(actor,occupied,gesture)
 	if actor: actor.visible=occupied

@@ -87,9 +87,9 @@ func _reachable(survey,mark:Vector2)->bool:
 	var relative:Vector3=survey.bus.to_local(center)
 	return absf(relative.x)>.10 or absf(relative.z)>.079
 
-func nib(phase:float)->Vector3:
+func nib(phase:float,logbook:=false)->Vector3:
 	var survey=papers.survey
-	if not survey.marks.is_empty() and _reachable(survey,survey.marks[-1]):
+	if not logbook and not survey.marks.is_empty() and _reachable(survey,survey.marks[-1]):
 		var mark:Vector2=survey.marks[-1]
 		var scale_by:float=survey.radius_limit(mark)
 		var f:float=phase*survey.SEGMENTS
@@ -100,12 +100,12 @@ func nib(phase:float)->Vector3:
 	var local:=Vector3(-.041+.062*phase,.012,-.001+.003*sin(TAU*4.1*phase)-.002*phase)
 	return papers.clipboard.to_global(local)
 
-func pose(gesture:String,t:float)->Transform3D:
+func pose(gesture:String,t:float,logbook:=false)->Transform3D:
 	if gesture!="write" or not is_instance_valid(papers): return cradle(gesture)
 	var rest:Transform3D=papers.clipboard.stick.global_transform
 	var carry:=smoothstep(1.08,1.65,t)-smoothstep(2.63,3.34,t)
 	if carry<=0.: return rest
-	var tip:=nib(smoothstep(1.65,2.63,t))
+	var tip:=nib(smoothstep(1.65,2.63,t),logbook)
 	var grip:=Basis(Vector3.UP,-.205).scaled(rest.basis.get_scale())
 	var here:=rest.interpolate_with(Transform3D(grip,tip),carry)
 	here.origin.y+=.069*sin(PI*carry)

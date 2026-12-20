@@ -82,6 +82,17 @@ func run()->void:
 		r.setup(alt.data)
 		for _i in rate*20: r.watch(dt,true,true,route)
 		check(r.data.seen and r.screen().is_empty(),"Does not repeat on reload")
+		for source:String in ["notes","map","atlas"]:
+			r.setup()
+			r.use("notes")
+			r.use("atlas")
+			r.use(source)
+			r.watch(dt,true,true,{})
+			var log_entry:=source=="notes"
+			check(r.screen().gesture=="write" and r.screen().logbook==log_entry,"Recall the last paper, never its text")
+			r.use("atlas" if log_entry else "notes")
+			r.setup(JSON.parse_string(JSON.stringify(r.data)))
+			check(r.screen().logbook==log_entry,"Changing papers cannot switch an active gesture")
 		for motion:String in ["red","beige","atlas","radio","door"]:
 			r.setup()
 			r.use(motion)
@@ -91,11 +102,11 @@ func run()->void:
 				if r.watch(dt,true,true,{}): ended+=1
 				peak=maxf(peak,r.screen().get("lean",.0))
 			check(peak>.99 and ended==1 and r.data.seen,"One complete gesture at %d fps"%rate)
-	for raw in [true,null,[],{"last":123,"used":[],"film":"foo","gaze":false,"angle":INF,"visits":null},
+	for raw in [true,null,[],{"last":123,"used":[],"film":"foo","logbook":"secret","gaze":false,"angle":INF,"visits":null},
 			{"used":{"beige":-9,"crt":INF},"film":"write","angle":"bad","time":NAN,"seen":[],"glass":{}}]:
 		var r:=Routine.new()
 		var rec:Dictionary=r.setup(raw)
-		check(rec.gaze.size()==8 and not rec.seen and not rec.glass and rec.used.is_empty(),"Validate damaged state")
+		check(rec.gaze.size()==8 and not rec.seen and not rec.logbook and not rec.glass and rec.used.is_empty(),"Validate damaged state")
 	cam.queue_free()
 	print("Routine • ",total," checks, ",failed," failures")
 	quit(int(failed>0))
