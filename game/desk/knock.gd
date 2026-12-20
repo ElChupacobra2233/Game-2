@@ -59,6 +59,8 @@ func advance(delta: float, sway: float) -> void:
 	var turn := Basis(Vector3.BACK,-.717-.19*distance)*Basis(Vector3.RIGHT,.627+.24*distance)*Basis(Vector3.UP,.065)
 	var base := FACING*turn
 	var offset := Vector3(.042,-.014,.056)*distance
+	# Keep the last letter clear even at minimum motion.
+	offset.x += .009*(1.-sway)*return_phase
 	offset.y += .0014*sin(_breath)*return_phase*sway
 	# Follow the plate spring during contact. The knuckles separate on the
 	# rebound, giving a fast impact and softer return before the next tap.

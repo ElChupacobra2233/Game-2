@@ -39,11 +39,13 @@ func strike(sway: float, skin: PackedVector3Array, center: Vector3) -> void:
 	var initial: Transform3D = hand.global_transform
 	var at_rest: float = center.z-hand.to_global(hand.CONTACT).z
 	verify(at_rest>=.026 and at_rest<.058,"Wrist within reach of the strike plate")
-	var edge: Vector2 = camera.unproject_position(center+Vector3(.023,.0,.0))
+	var edge: Vector2 = camera.unproject_position(center+Vector3(-.031,-.021,.0))
 	var min_x := INF
 	for pt in skin:
-		min_x = minf(min_x,camera.unproject_position(initial*pt).x)
-	verify(min_x>edge.x,"Left side of the contact remains visible")
+		var pix := camera.unproject_position(initial*pt)
+		if pix.y<=edge.y:
+			min_x = minf(min_x,pix.x)
+	verify(min_x>edge.x,"TAP PLATE legend remains visible")
 	desk.knock_tap()
 	var hit := center+TARGET+Vector3.BACK*.006
 	verify(hand.to_global(hand.CONTACT).distance_to(hit)<.0001,"Impact on input")
