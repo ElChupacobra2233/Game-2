@@ -11,6 +11,7 @@ var task: SpotLight3D
 var cases := 0
 var culled := 0
 var quiet := 0
+var trimmed := 0
 var failures := 0
 var output := ""
 
@@ -58,6 +59,7 @@ func _run() -> void:
 	_joint_margin()
 	print("Cart shadows / ",cases," poses / ",culled," culls / ",failures," failures")
 	print("Hidden moving casters / ",quiet," poses")
+	print("Hidden rear casters / ",trimmed," poses / ",guard._rear.size()," dense meshes")
 	for slot in ["auto","manual","checkpoint","settings","casebook"]:
 		game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
@@ -105,6 +107,7 @@ func _geometry() -> void:
 		_check((key.shadow_caster_mask&BODY)!=0,"Monitor inspection lost its shadow")
 	_check(culled>0 and cases>culled,"Expected a mix of visible and culled cart shadows")
 	_check(guard._movers.size()>=7 and quiet>0 and quiet<cases,"Missing idle shadow coverage")
+	_check(trimmed>0 and trimmed<cases,"Missing rear shadow coverage")
 	game.player.torch.visible = false
 	probe.size = Vector2i(1280,720)
 	_clock_edge(lens)
@@ -113,10 +116,15 @@ func _geometry() -> void:
 	game.player.take_seat(true)
 	guard.update(cam,false)
 	_check((key.shadow_caster_mask&BODY)==0,"Ordinary desk still submits the trolley")
+	_check(guard._trimmed,"Ordinary desk still submits the entire rear room")
+	_rear_rays(cam)
 	guard.update(cam,true)
 	_check((key.shadow_caster_mask&BODY)!=0,"Secondary view lost its shadow")
+	_full_rear("Secondary camera")
+	guard.update(cam,false)
 	guard.update(null,false)
 	_check((key.shadow_caster_mask&BODY)!=0,"Missing camera must restore the cart")
+	_full_rear("Missing camera")
 
 	for pair in [[false,true],[true,false],[false,false],[true,true]]:
 		game.items.lamp = pair[0]
@@ -126,6 +134,7 @@ func _geometry() -> void:
 		guard.update(cam,false)
 		_check((task.shadow_caster_mask!=0)==pair[0],"Task lamp applied the wrong mask")
 		_check((key.shadow_caster_mask!=0)==pair[1],"Fluorescent applied the wrong mask")
+		if not pair[0] and not pair[1]: _full_rear("Lights off")
 	guard.update(cam,true)
 
 func _clock_edge(lens: Camera3D) -> void:
@@ -140,7 +149,7 @@ func _clock_edge(lens: Camera3D) -> void:
 		game._sync()
 		guard.update(lens,false)
 		_check(guard._cached,"Clock triggered an offscreen shadow at "+str(t))
-		if guard._cached: _rays(lens)
+		if guard._cached: _rays(lens,guard._movers)
 	game.shift.time = original
 	game._sync()
 
@@ -167,7 +176,11 @@ func _sample(lens: Camera3D, box: AABB) -> void:
 	cases += 1
 	if guard._cached:
 		quiet += 1
-		if quiet%11==1: _rays(lens)
+		if quiet%11==1: _rays(lens,guard._movers)
+	if guard._trimmed:
+		trimmed += 1
+		_check(not guard._cached,"Changing rear casters during a cached view")
+		_rear_rays(lens)
 	if (key.shadow_caster_mask&BODY)==0: culled += 1
 	for lamp in game.shadows:
 		if not lamp.shadow_enabled or not lamp.is_visible_in_tree() or lamp.light_energy==.0: continue
@@ -179,8 +192,22 @@ func _sample(lens: Camera3D, box: AABB) -> void:
 					_check(false,"A discarded shadow ray entered the image at "+str(point))
 					return
 
-func _rays(lens: Camera3D) -> void:
-	for part: MeshInstance3D in guard._movers:
+func _full_rear(label: String) -> void:
+	_check(not guard._trimmed,label+" kept the rear shadow test active")
+	for part in guard._rear:
+		_check(part.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON,label+" lost a room caster")
+
+func _rear_rays(lens: Camera3D) -> void:
+	var hidden := []
+	for part in guard._rear:
+		_check(part.layers==1 and not part in guard._movers,"Special caster in rear group")
+		if part.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			hidden.append(part)
+	_check(not hidden.is_empty(),"No rear shadows skipped")
+	_rays(lens,hidden)
+
+func _rays(lens: Camera3D, parts: Array) -> void:
+	for part: MeshInstance3D in parts:
 		_check(part.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"Active offscreen caster")
 		var box := part.global_transform*part.get_aabb()
 		for lamp: SpotLight3D in game.shadows:
@@ -194,7 +221,7 @@ func _rays(lens: Camera3D) -> void:
 					if t*dir.length()>lamp.spot_range: break
 					var target := lamp.global_position+t*dir
 					if lens.is_position_in_frustum(target):
-						_check(false,"A moving shadow entered the image at "+str(target))
+						_check(false,"A skipped shadow entered the image at "+str(target))
 						return
 
 func _image() -> Image:
@@ -210,9 +237,7 @@ func _image() -> Image:
 func _control() -> void:
 	if RenderingServer.frame_pre_draw.is_connected(guard._draw):
 		RenderingServer.frame_pre_draw.disconnect(guard._draw)
-	guard._cache(false)
-	for lamp in guard._lights:
-		lamp.shadow_caster_mask = guard._lights[lamp]
+	guard._restore()
 
 func _pair(label: String) -> void:
 	# Use a direct frame with the same clock, fixtures and camera. Change
@@ -248,6 +273,7 @@ func _secondary(label: String, side := -1) -> void:
 		_image()
 		_check((key.shadow_caster_mask&BODY)!=0,label+" skipped the trolley")
 		_check(not guard._cached,label+" skipped animated casters")
+		_full_rear(label)
 		var pic: Image = target.view.get_texture().get_image()
 		if i==0: control = pic
 		else: _compare(label,control,pic)
@@ -316,7 +342,8 @@ func _first(label: String, render: bool) -> void:
 	lens.force_update_transform()
 	if not render:
 		guard.update(lens,false)
-		if guard._cached: _rays(lens)
+		if guard._cached: _rays(lens,guard._movers)
+		if guard._trimmed: _rear_rays(lens)
 		return
 	game.storm._refresh_windows(.5)
 	# Read the first live frame before forcing a control. This catches
@@ -339,6 +366,7 @@ func _turns(render: bool) -> void:
 	game.player.head.rotation.x = -.02
 	_first("back-hall",render)
 	_check(guard._cached,"Looking down the hall kept both desk shadow maps busy")
+	_full_rear("Hall")
 	_check(game._save("manual"),"Could not save a view with hidden desk casters")
 	game.player.rotation.y = .0
 	_first("turn-back",render)
@@ -346,6 +374,7 @@ func _turns(render: bool) -> void:
 	game._load_slot("manual")
 	_first("restore-hall",render)
 	_check(guard._cached,"Restored hall view lost the cache")
+	_full_rear("Restored hall")
 	game.modal = "window"
 	game.window_pane = "north"
 	game._lens(true)
@@ -378,3 +407,4 @@ func _turns(render: bool) -> void:
 	game._apply()
 	guard.update(cam,false)
 	_check(not guard._cached,"Shadow guard active with shadows disabled")
+	_full_rear("Shadows off")

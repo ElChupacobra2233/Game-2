@@ -12,6 +12,8 @@ var _panes: Array
 var _seen := -1
 var _movers: Array[MeshInstance3D] = []
 var _cached := false
+var _rear: Array[MeshInstance3D] = []
+var _trimmed := false
 
 func bind(cart: Node3D, lights: Array, panes: Array, desk=null, station=null) -> void:
 	name = "CartShadows"
@@ -34,7 +36,21 @@ func bind(cart: Node3D, lights: Array, panes: Array, desk=null, station=null) ->
 		_track(desk._fan)
 		for hand in station._clock_hands: _track(hand)
 		for hand in station.timeclock._hands: _track(hand)
+		_track_rear(station)
 	cart.add_child(self)
+
+func _track_rear(station: Node3D) -> void:
+	# Bound only the dense furniture, wall and coat meshes behind the
+	# desk. Keep all special layers and animated casters independent.
+	for part: MeshInstance3D in station.find_children("*","MeshInstance3D",true,false):
+		var mesh := part.mesh as ArrayMesh
+		if part.layers!=1 or not mesh or part.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			continue
+		if (part.global_transform*part.get_aabb()).position.z<1.7 or part in _movers or part.has_meta("movable"):
+			continue
+		var indices := 0
+		for i in mesh.get_surface_count(): indices += mesh.surface_get_array_index_len(i)
+		if indices>=3*4096: _rear.append(part)
 
 func _track(root: Node3D) -> void:
 	var parts := root.find_children("*","MeshInstance3D",true,false)
@@ -50,7 +66,11 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if RenderingServer.frame_pre_draw.is_connected(_draw):
 		RenderingServer.frame_pre_draw.disconnect(_draw)
+	_restore()
+
+func _restore() -> void:
 	_cache(false)
+	_trim([],[])
 	for lamp in _lights:
 		if is_instance_valid(lamp):
 			lamp.shadow_caster_mask = _lights[lamp]
@@ -114,6 +134,30 @@ func _cache(on: bool) -> void:
 		if is_instance_valid(part):
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
+func _trim(planes: Array[Plane], lamps: Array[SpotLight3D]) -> void:
+	# On frames when moving hands already force a shadow refresh, skip
+	# dense casters entirely behind the eye and every active lamp. Their
+	# shadows can only travel farther behind the camera's near plane.
+	var test := not _cached and not planes.is_empty() and not lamps.is_empty()
+	if not test and not _trimmed: return
+	var near_plane := Plane()
+	var limit := .0
+	if test:
+		near_plane = planes[0]
+		for lamp in lamps:
+			limit = maxf(limit,near_plane.distance_to(lamp.global_position))
+	_trimmed = false
+	for part in _rear:
+		if not is_instance_valid(part): continue
+		var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if test:
+			var box := part.global_transform*part.get_aabb()
+			var distance := near_plane.distance_to(box.get_center())-near_plane.normal.abs().dot(box.size*.5)
+			if distance>limit+MARGIN:
+				mode = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_trimmed = true
+		if part.cast_shadow!=mode: part.cast_shadow = mode
+
 func _draw() -> void:
 	# A draw may also update the physical monitor or a reflected pane.
 	# Preserve the whole shadow map on every secondary capture.
@@ -147,3 +191,4 @@ func update(cam: Camera3D, secondary: bool) -> void:
 		if lamp.shadow_caster_mask!=mask:
 			lamp.shadow_caster_mask = mask
 	_cache(_clear(planes,active))
+	_trim(planes,active)
