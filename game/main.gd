@@ -823,7 +823,9 @@ func _effect(id:String) -> void:
 	if id in ["creak","buzz"] and (standing_by or silence>0. or dialogue.busy() or shift.ringing!="" or items.receiver!=""): return
 	if id=="silence": silence = 7.0
 	if id=="knock":
-		if director.entry.return_signal(shift): return
+		# At the very end of the self-call window the sound still lands
+		# three seconds later. There is no new visitor or door choice.
+		if not shift.state.seen.has("late_knock") and director.entry.return_signal(shift): return
 		hud.message("[ Three knocks at the front door ]")
 	if id=="wet_step": hud.message("[ A wet footstep in the hall ]",2.6)
 	sound.fx(id)
