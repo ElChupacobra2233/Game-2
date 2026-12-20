@@ -9,10 +9,14 @@ vec4 rivulet(vec2 p,float t,float grit) {
     float phase = fract(t*(.047+.121*seed.y) + seed.z);
     float tip = phase*2.441-.171+.017*sin(phase*63.+seed.x*4.)+.026*sin(phase*16.+seed.y*3.);
     float behind = tip-p.y;
+    float extent = .116+seed.z*.441;
+    // The forward rim ends at 1.25 * 4.63 / 721 metres, just over
+    // 8 mm. The trailing film ends at extent, at least 116 mm back.
+    // Beyond both edges the slope, body and highlights are all zero.
+    if(behind<-.009 || behind>extent) return vec4(.0);
     float weave = sin(p.y*17.35+seed.y*9.)*2.73+sin(p.y*53.1+seed.x*37.)*.92;
     float offset = (fract(channel)-.5+.596*(seed.x-.5))*57.77+weave+(grit-.5)*6.97;
     float x = abs(offset);
-    float extent = .116+seed.z*.441;
     float width = 2.19+seed.y*2.44;
     float bead = length(vec2(x,behind*721.))/width;
     float cap = 1.-smoothstep(.54,1.18,bead);

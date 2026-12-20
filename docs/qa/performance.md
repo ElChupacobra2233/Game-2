@@ -65,6 +65,12 @@ The fog shell follows the drifting banks. At the fixed 1920 × 1080 seated lens,
 
 Two interleaved 800 × 450 llvmpipe comparisons isolated the mist, cycling through every order of the three variants. Median elapsed milliseconds per frame with readback were 56.0, 62.2 and 51.9 for 12 frames per variant, then 110.3, 59.7 and 52.9 for 36 frames per variant. The second run's mean process CPU costs for the last two variants were effectively tied at 54.2 and 55.0 ms. Concurrent jobs affected the results. No whole-game speedup is inferred.
 
+## Rain on the panes
+
+Each rivulet has a leading edge at most 8.03 mm ahead of its tip. Behind it the film fades to zero at its own tail length. The fragment shader now skips the meander, slope and highlight work beyond those limits with a 9 mm allowance in front. Both drops still follow their individual paths before merging.
+
+An isolated 800 × 450 pane against a textured card used alternating variants and CPU time from Linux process ticks. In 60 samples per variant with 2× MSAA, mean CPU milliseconds per draw and readback changed from 65.5 to 63.2 seated and 95.3 to 88.2 near the glass. Without MSAA, 48 samples per variant yielded 52.1 to 40.2 and 56.3 to 48.8 respectively. A horizontal bound lost its advantage on the repeat and was omitted. These are software rasterizer measurements under load. The 640 × 360 image test checks eight phases each at the seated view, close north and west panes, and reduced settings.
+
 ## Reproduce on a target machine
 
 Use a private checkout with Godot 4.7.2 on the path. From the repository root, import once and check the scene bounds. A real display is required for the image comparisons and profiles.
@@ -75,6 +81,10 @@ godot --headless --path game --script ../tools/storm/test_storm.gd
 godot --headless --path game --script ../tools/storm/test_cart.gd
 godot --headless --path game --script ../tools/storm/test_loss.gd
 out="$PWD/build/performance"
+mkdir -p "$out"
+git show 3f46ef2:game/storm/rain.gdshaderinc > "$out/earlier-rain.gdshaderinc"
+godot --path game --audio-driver Dummy --disable-render-loop --fixed-fps 60 \
+  --resolution 640x360 --script ../tools/storm/rain_check.gd -- "$out/earlier-rain.gdshaderinc"
 godot --path game --disable-vsync --audio-driver Dummy --disable-render-loop \
   --fixed-fps 60 --resolution 1920x1080 --script ../tools/storm/test_cart.gd -- "$out/cart"
 godot --path game --disable-vsync --audio-driver Dummy --disable-render-loop \
