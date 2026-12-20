@@ -87,8 +87,8 @@ void fragment(){
     vec3 mercury = vec3(.42, .72, .81) * far;
     water += (sodium * .85 + mercury * .72) * electricity * (1. - .57*mask);
     if(point.x < -3. && abs(point.z) < 6.) {
-        float handset = specular_trail(vec3(-8.15,1.13,1.22),view,ripple);
-        float beacon = specular_trail(vec3(-8.15,1.65,1.22),view,ripple);
+        float handset = specular_trail(vec3(-7.23,1.53,1.22),view,ripple);
+        float beacon = specular_trail(vec3(-7.34,2.02,1.22),view,ripple);
         water += vec3(.27,.52,.65) * handset * .38;
         water += vec3(1.,.58,.22) * beacon * payphone;
     }

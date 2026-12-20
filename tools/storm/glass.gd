@@ -1,7 +1,7 @@
 extends SceneTree
 ## Render station with real desk and glass, comparing fixed camera positions.
 ## From game/ run godot --audio-driver Dummy --fixed-fps 24 --script ../tools/storm/glass.gd -- /output/path
-## Add "off" to compare the fallback, "hold" for the scripted witness, or
+## Add "off" for the fallback, "hold" for the witness, "reply" for the manual lamp test, or
 ## "bench" for alternating movement/turning and hidden-pane timings.
 ## "frustum" compares frozen images pixel for pixel with and without indoor
 ## culling. Use --disable-render-loop --resolution 640x360 for this check.
@@ -60,6 +60,29 @@ func _run() -> void:
 		return
 	if "bench" in args:
 		await _benchmark()
+		quit(failed)
+		return
+	if "reply" in args:
+		state.time = 6010.
+		state.power = false
+		state.rain = .91
+		state.reduced_flashes = true
+		state.context = {"water":7.1,"flags":{"ridge_reply":true}}
+		_sync()
+		camera.fov = 57.
+		for x in [-1.344,.0,1.344,2.688]:
+			camera.position = Vector3(x,1.58,-1.29)
+			camera.look_at(Vector3(-2.,.8,-12.))
+			await _shot("ridge"+str(int(x*1000)))
+		state.context.flags = {"lot_reply":true}
+		_sync()
+		camera.position = Vector3(-3.31,1.58,1.01)
+		camera.look_at(Vector3(-13.,1.,1.))
+		await _shot("lot")
+		state.context.flags = {}
+		state.payphone = true
+		_sync()
+		await _shot("ring")
 		quit(failed)
 		return
 	if "hold" in args:

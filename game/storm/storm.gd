@@ -40,6 +40,7 @@ var _fixed_witness := false
 var _haze: MeshInstance3D
 var _lightning: OmniLight3D
 var _beacon: ShaderMaterial
+var _reply := preload("res://storm/reply.gd").new()
 var _glass: ShaderMaterial
 var _side_glass: ShaderMaterial
 var _panes: Array[Pane] = []
@@ -262,6 +263,7 @@ func _tower() -> void:
 		tower.bar(top+Vector3.DOWN*1.4, top+Vector3(i*1.2,-1.4,0.),.08,ZINC)
 		tower.box(top+Vector3(i*1.31,-1.34,0.), Vector3(.32,1.72,.22), PAINT)
 	tower.rod(top+Vector3(0,-4.,0.),top+Vector3(-1.5,-4.,.56),.77,PAINT,16,.98)
+	_reply.mount_tower(self,tower,top)
 	_add(tower.mesh(), "County relay 4")
 	_beacon = _glow(top+Vector3.UP*2.15,Color("#ff2819"),3.8)
 	_poles()
@@ -518,6 +520,8 @@ func sync(state: Dictionary) -> void:
 	_quiet = bool(state.get("silence",false))
 	_reduced_flash = bool(state.get("reduced_flashes",false)) or not state.get("flicker",true)
 	_yard.payphone(bool(state.get("payphone",false)),_reduced_flash)
+	var context: Dictionary = state.get("context",{})
+	_reply.sync(context.get("flags",{}))
 
 	# Inputs arrive every game frame. Only mutate render objects when a perceptible
 	# change occurs. The small quantization also avoids noise near exact save times.
@@ -625,7 +629,7 @@ func _process(delta: float) -> void:
 	if _panes[0].view:
 		_refresh_windows(delta)
 	_yard.tick(delta)
-	_beacon.set_shader_parameter("strength",smoothstep(.55,.97,sin(_age*2.3)) * 1.77)
+	_beacon.set_shader_parameter("strength",1.37 if _reduced_flash else smoothstep(.55,.97,sin(_age*2.3)) * 1.77)
 	if _quiet:
 		if _strike >= .0:
 			_set_flash(0.)

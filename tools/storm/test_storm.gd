@@ -107,10 +107,37 @@ func _test() -> void:
 	weather.strike()
 	weather._process(.1)
 	_check(not weather._atmosphere._fork[0].visible, "Reduced flash failed to suppress lightning channel.")
+	_check_lamps(weather,cam)
 	_check_stage(weather,level0)
 	_check_views(weather,cam)
 	print("Storm regression: ", failed, " failure(s).")
 	quit(failed)
+
+func _check_lamps(weather: Node3D, cam: Camera3D) -> void:
+	var reply = weather._reply
+	_check(not reply.ridge.visible and not reply.lot.visible,"Lamp test visible without the board")
+	var state := {"time":6020.,"power":false,"reduced_flashes":true,
+			"context":{"flags":{"ridge_reply":true}}}
+	weather.sync(state)
+	cam.fov = 57.
+	for x in [-1.344,.0,1.344,2.688]:
+		cam.position = Vector3(x,1.58,-1.29)
+		cam.look_at(Vector3(-2.,.8,-12.))
+		_check(cam.is_position_in_frustum(reply.ridge.get_aabb().get_center()),"Ridge lamps out of view")
+	for i in 27:
+		weather._process(.1)
+		_check(reply.ridge.visible and not reply.lot.visible,"Test pair did not hold on the ridge")
+		_check(is_equal_approx(weather._beacon.get_shader_parameter("strength"),1.37),
+				"Ordinary marker varied with reduced flashes")
+	state.context.flags = {"lot_reply":true}
+	weather.sync(state)
+	cam.position = Vector3(-3.31,1.58,1.01)
+	cam.look_at(Vector3(-13.,1.,1.))
+	_check(cam.is_position_in_frustum(reply.lot.get_aabb().get_center()),"West booth lights out of view")
+	_check(reply.lot.visible and not reply.ridge.visible,"Answer did not move to the empty booth")
+	_check(is_zero_approx(weather._yard._alarm.light_energy),"White pair triggered amber ringer")
+	weather.sync({"time":1.,"payphone":true})
+	_check(not reply.ridge.visible and not reply.lot.visible,"Answer persisted on restart")
 
 func _check_stage(weather: Node3D, start: float) -> void:
 	if not ResourceLoader.exists("res://campaign/campaign.gd"):

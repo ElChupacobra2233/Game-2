@@ -231,6 +231,7 @@ var _alarm: OmniLight3D
 var _amber: StandardMaterial3D
 var _ringing := false
 var _steady := false
+var booth := preload("res://storm/booth.gd").new()
 var _cycle := .0
 var _intensity := -1.
 
@@ -242,7 +243,8 @@ func _payphone() -> void:
 	var underside := Batch.new()
 	for b: Batch in [shell,signs,underside]:
 		b.local = frame
-	shell.box(Vector3(0.,-.414,0.),Vector3(.866,.406,.711),BOARD)
+	booth.build(_world,frame,shell,underside,_surface)
+	_world._reply.mount_booth(_world,shell,frame)
 	shell.box(Vector3(0.,.225,0.),Vector3(.273,.896,.239),IRON)
 	shell.box(Vector3(0.,.037,0.),Vector3(.313,.546,.329),ZINC)
 	shell.box(Vector3(0.,.367,.0),Vector3(.541,.101,.514),IRON)
@@ -270,8 +272,7 @@ func _payphone() -> void:
 		shell.rod(Vector3(x,.267,.06),Vector3(x,.347,.06),.075,RUBBER,12)
 		underside.bar(Vector3(x,ASPHALT,.06),Vector3(x,.406,.06),.152,ROAD)
 	# Reflective number plate. This is an inspectable clue from the west window.
-	shell.box(Vector3(0.,.34,.266),Vector3(.674,.302,.044),IRON)
-	_sign(signs,"number",Vector3(0.,.34,.291),Vector2(.631,.276),.0)
+	_sign(signs,"number",Vector3(0.,1.71,1.139),Vector2(.752,.212),.0)
 	# Chrome coin unit, coin slot, rotary return, twelve plunger buttons.
 	shell.box(Vector3(0.,.848,.005),Vector3(.386,.608,.165),IRON)
 	shell.box(Vector3(0.,.842,.104),Vector3(.369,.57,.064),ZINC)
@@ -284,16 +285,9 @@ func _payphone() -> void:
 	for i in range(4):
 		for j in range(3):
 			shell.box(Vector3(.015+.037*j,.865-i*.037,.153),Vector3(.028,.027,.021),FUEL)
-	# Handset and steel-armored flex cord.
+	# Receiver hook.
 	for y in [.787,1.061]:
-		var p := Vector3(-.129,y,.155)
-		shell.rod(p,p+Vector3.BACK*.086,.053,RUBBER,12,.044)
-		shell.box(p+Vector3.RIGHT*.009,Vector3(.11,.05,.055),IRON)
-	shell.rod(Vector3(-.129,.75,.219),Vector3(-.129,1.075,.219),.024,RUBBER)
-	shell.cable(Vector3(-.13,.769,.203),Vector3(-.221,.598,.085),.16,.012,IRON,16)
-	# High-visibility call lamp with a black seal and ribbed lens.
-	shell.rod(Vector3(0.,1.49,.012),Vector3(0.,1.542,.012),.104,RUBBER,14)
-	shell.rod(Vector3(0.,1.65,.012),Vector3(0.,1.671,.012),.083,IRON,14)
+		shell.box(Vector3(-.129,y,.15),Vector3(.096,.046,.085),IRON)
 	_world._add(shell.mesh(),"Valley public telephone",_surface)
 	_world._mirror(underside.mesh())
 	var lettering: StandardMaterial3D = _signs.duplicate()
@@ -309,12 +303,12 @@ func _payphone() -> void:
 	globe.height = .123
 	_amber = StandardMaterial3D.new()
 	_amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_world._add(globe,"Line lamp",_amber,frame*Vector3(0.,1.592,.012))
-	var inside: OmniLight3D = _world._light("Call box canopy",frame*Vector3(0.,1.13,.329),BOX_COLOR,.435,1.413)
+	_world._add(globe,"Line lamp",_amber,frame*booth.BEACON)
+	var inside: OmniLight3D = _world._light("Call box canopy",frame*booth.CANOPY,BOX_COLOR,.83,1.851)
 	inside.light_cull_mask = 2
-	_alarm = _world._light("Call box ringer",frame*Vector3(0.,1.655,.267),BOX_LAMP,.0,3.8)
+	_alarm = _world._light("Call box ringer",frame*(booth.BEACON+Vector3.BACK*.157),BOX_LAMP,.0,3.8)
 	_alarm.light_cull_mask = 2
-	_lamp_halo = _world._glow(frame*Vector3(0.,1.593,.125),BOX_LAMP,2.15)
+	_lamp_halo = _world._glow(frame*(booth.BEACON+Vector3.BACK*.131),BOX_LAMP,2.15)
 	_ring_glow(0.)
 
 func _ring_glow(value: float) -> void:
