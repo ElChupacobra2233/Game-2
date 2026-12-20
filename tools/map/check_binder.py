@@ -103,18 +103,39 @@ def main():
     for key in ("roster", "directory"):
         require("0188" not in printed[key] + TEXT[key], "West phone is unlisted")
 
-    cases_path = ART.parent / "campaign" / "cases.json"
-    routes = 0
-    if cases_path.exists():
-        for case in json.loads(cases_path.read_text()):
+    # A dispatch option can appear independently of a phone conversation.
+    # Include every offered VHF channel as well as missed ordinary messages.
+    campaign = ART.parent / "campaign"
+    routes = choices = callbacks = 0
+
+    def verify_line(line, event):
+        if line in (first, "0188"):
+            return
+        documented = any(line in printed[k] and line in TEXT[k] for k in ("roster", "directory"))
+        require(documented, f"No printed contact {line} for {event}")
+
+    if (campaign / "cases.json").exists():
+        cases = json.loads((campaign / "cases.json").read_text())
+        for case in cases:
             for line in case.get("calls", {}):
-                if line in ("0037", "0188"):
-                    continue
-                fields = ["roster", "directory", *case.get("proof", [])]
-                documented = any(line in printed.get(k, "") and line in TEXT.get(k, "") for k in fields)
-                require(documented, f"Missing paper contact {line} for {case['id']}")
+                verify_line(line, case["id"])
                 routes += 1
-    print(f"Backed {sum(map(len, FACTS.values()))} clues with print and text, 5 survey locations, {routes} case contacts.")
+            for option in case["choices"]:
+                verify_line(option["via"], case["id"])
+                choices += 1
+        booth = next(case for case in cases if case["id"] == "booth")
+        clue = next(option for option in booth["choices"] if option["id"] == "wall")
+        lines = json.loads((campaign / "lines.json").read_text())
+        words = clean(" ".join(row["text"] for row in lines[clue["voice"]]))
+        require(clue.get("ask") and clue["via"] == "5036" and "zero one eight eight" in words,
+                "Lyle must disclose the unlisted phone number before the player needs to use it")
+    if (campaign / "callbacks.json").exists():
+        for event in json.loads((campaign / "callbacks.json").read_text()):
+            for variant in event["variants"]:
+                verify_line(variant["number"], event["id"])
+                callbacks += 1
+    print(f"Backed {sum(map(len, FACTS.values()))} clues with print and text. Checked 5 survey locations, "
+          f"{routes} case contacts, {choices} dispatch options and {callbacks} callback variants.")
     if args.pixels:
         print("All six production sheets match their regenerated RGB pixels.")
 
