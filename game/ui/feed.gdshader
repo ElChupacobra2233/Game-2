@@ -14,20 +14,21 @@ void fragment() {
 	vec2 p = SCREEN_UV - 0.5;
 	p.x *= SCREEN_PIXEL_SIZE.y/SCREEN_PIXEL_SIZE.x*0.75;
 	float vignette = smoothstep(.23,.76,length(p));
-	float field = floor(TIME*24.);
+	// Reduced tracking keeps film grain locked to the glass. Camera
+	// movement, weather, signal lamps and the dispatch clock stay live.
+	float field = reduced ? 0. : floor(TIME*24.);
 	float line = floor(p.y*442.);
 	float drift = sin(TIME*1.8+p.y*13.);
 	float noise = hash(vec2(floor(p.x*640.),line+field*61.));
 	float tracking = exp(-abs(fract(p.y-TIME*.15)-.9)*60.);
 	vec2 coord = p*(1.0+distortion*dot(p,p));
-	coord.x += (hash(vec2(line,field))-.5)*.001+drift*.0009;
-	if(!reduced) coord.x += .012*tracking;
+	if(!reduced) coord.x += (hash(vec2(line,field))-.5)*.001+drift*.0009+.012*tracking;
 	vec2 sample_uv = vec2(coord.x*SCREEN_PIXEL_SIZE.x/SCREEN_PIXEL_SIZE.y*1.33333,coord.y)+.5;
 	vec3 rgb = texture(source, sample_uv).rgb;
 	float luma = dot(rgb, vec3(.3,.59,.11));
 	luma = pow(luma,.81)*1.18;
-	luma *= .9+.09*sin(p.y*442.*3.14159);
-	luma += (noise-.5)*.095;
+	luma *= .9+(reduced ? .041 : .09)*sin(p.y*442.*3.14159);
+	luma += (noise-.5)*(reduced ? .051 : .095);
 	if(!reduced) luma+=tracking*.05;
 	luma = mix(luma,noise*.44,reduced ? 0.0 : transition);
 	if(powerless) luma=noise*.095;

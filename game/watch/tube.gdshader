@@ -21,10 +21,13 @@ void fragment(){
 	vec2 p=UV-.5;
 	vec2 grid=vec2(597.,433.);
 	float line=floor(UV.y*grid.y);
-	float snow=hash(floor(UV*grid)+vec2(0.,frame_index))*2.-1.;
+	// The phosphor texture remains, but the reduced setting locks tracking
+	// and film noise to the glass while the return itself keeps moving.
+	float field=reduced?0.:frame_index;
+	float snow=hash(floor(UV*grid)+vec2(0.,field))*2.-1.;
 	vec2 uv=p*(1.+.089*dot(p,p))+.5;
 	float roll=reduced?0.:exp(-abs(fract(.00413*frame_index-uv.y+.33)-.8)*92.);
-	uv.x+=(hash(vec2(line,frame_index))-.5)*.00141+.0032*roll;
+	if(!reduced) uv.x+=(hash(vec2(line,field))-.5)*.00141+.0032*roll;
 	vec3 grime=texture(wear,UV*.9).rgb;
 	float ramp=1.-smoothstep(.42,.742,length(p));
 	vec2 texel=1./vec2(textureSize(video_feed,0));
