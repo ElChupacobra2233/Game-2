@@ -17,9 +17,9 @@ void fragment(){
     float run = texture(weather,p*vec2(1.482,3.86)-vec2(speed*.716,.0)).r;
     float clouds = .3*mist+.7*run;
     float snow = g.g*(1.-smoothstep(.389,.612,UV.y));
-    vec3 stone = vec3(.025,.046,.068)+vec3(.071,.093,.128)*g.r;
-    vec3 ice = vec3(.211,.326,.434);
-    vec3 base = mix(stone,ice,smoothstep(.025,.466,snow));
+    vec3 stone = vec3(.031,.058,.081)+vec3(.083,.113,.144)*g.r;
+    vec3 ice = vec3(.249,.386,.497);
+    vec3 base = mix(stone,ice,smoothstep(.032,.467,snow));
     float haze = smoothstep(.37,.73,UV.y+.19*clouds);
     float veil = .073+.266*clouds*clouds+.286*haze+.078*g.b;
     vec3 fog = vec3(.224,.271,.311);
@@ -30,8 +30,8 @@ void fragment(){
     vec3 burst = base*(.81+.86*g.r)+scatter;
     ALBEDO = mix(base,fog,veil)+burst*glow*flash;
     if(COLOR.r<.5){
-        vec3 shelf = vec3(.134,.191,.261)+base*.388;
-        shelf = mix(shelf,vec3(.243,.316,.369),clouds*.49);
+        vec3 shelf = vec3(.103,.162,.224)+base*.354;
+        shelf = mix(shelf,vec3(.241,.318,.384),clouds*.438);
         ALBEDO = shelf+glow*flash*(vec3(.164,.233,.307)+burst*.447);
     }
 }

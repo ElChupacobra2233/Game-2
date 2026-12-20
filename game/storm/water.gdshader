@@ -65,7 +65,7 @@ float stripe(vec3 bulb,vec2 ray,float spread,float sway){
 }
 vec3 long_water(vec3 water,vec3 eye,float t,float mask){
     float z = max(4.,-point.z);
-    vec2 longitudinal = vec2(point.x * 42./z,1486./z);
+    vec2 longitudinal = vec2(point.x * 38./z,1392./z);
     vec3 low = textureLod(weather,longitudinal * vec2(.084,.0063)-vec2(.021,.0102)*t,1.).rgb;
     vec3 mid = textureLod(weather,longitudinal * vec2(.252,.0138)+vec2(.057,.016)*t-.017*low.rg,.72).rgb;
     vec3 fine = textureLod(weather,longitudinal * vec2(.571,.0364)-vec2(.074,.021)*t+.031*mid.rg,.66).rgb;
@@ -75,12 +75,12 @@ vec3 long_water(vec3 water,vec3 eye,float t,float mask){
     glare = glare*glare*(1.04+mid.r);
     float rough = smoothstep(.086,.491,crest)*.67+fine.r*.53;
     float haze = smoothstep(36.,54.,z);
-    vec3 blue = vec3(.126,.118,.111)+vec3(.261,.269,.281)*(rough+haze*.17);
+    vec3 blue = vec3(.147,.135,.117)+vec3(.261,.269,.281)*(rough+haze*.17);
     vec2 ray = normalize(-eye.xz);
-    float sway = drift*(.67+rain*.54);
+    float sway = drift*(.633+rain*.54);
     float path = stripe(vec3(-3.98,5.298,-38.),ray,.064,sway*.72);
     path += .317*stripe(vec3(-3.98,5.298,-38.),ray,.097,sway*.29);
-    float red = stripe(stop_left,ray,.024,sway*.59)+.717*stripe(stop_right,ray,.013,sway*.69);
+    float red = stripe(stop_left,ray,.0232,sway*.565)+.717*stripe(stop_right,ray,.013,sway*.69);
     red *= 1.-smoothstep(57.,64.,z);
     // The red path remains visible in troughs. A moving wave crest
     // catches the filament cleanly without washing its colour to white.
@@ -93,7 +93,7 @@ vec3 long_water(vec3 water,vec3 eye,float t,float mask){
     }
     vec3 sheen = ribbons*(.267+glare*2.36)+vec3(.942,.009,.004)*min(1.22,red*(.559+glare*3.16));
     vec3 base = mix(water,blue*(1.+flash*.64),.72-.23*mask);
-    return base*(1.-.403*red)+sheen*(.86+.14*angle);
+    return base*(1.-.237*red)+sheen*(.86+.14*angle);
 }
 void fragment(){
     vec3 view = normalize(CAMERA_POSITION_WORLD - point);

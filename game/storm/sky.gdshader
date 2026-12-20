@@ -22,15 +22,26 @@ void fragment(){
     sky += vec3(.021,.024,.014)*(.33+cloud);
     float west = (1.-smoothstep(-.58,-.32,ray.x))*smoothstep(.45,.76,-ray.z);
     sky += vec3(.027,.031,.029)*west*(.46+cloud);
-    vec3 bearing = normalize(lightning_dir+vec3(.0,.38,.0));
-    float center = max(.0,dot(ray,bearing));
-    float front = pow(center,6.);
-    float near = pow(center,34.);
     sky += vec3(.57,.79,.88)*halo*.164*cloud;
-    sky += vec3(.61,.775,.91)*flash*(.161+.566*front+.536*near)*cloud*(.484+.805*n);
-    float horizon = exp(-abs(ray.y-.232+.091*(n-.5))*16.41);
+    if (flash>.0) {
+        vec3 bearing = normalize(lightning_dir+vec3(.0,.38,.0));
+        float center = max(.0,dot(ray,bearing));
+        float front = pow(center,6.);
+        float near = pow(center,34.);
+        sky += vec3(.61,.775,.91)*flash*(.161+.566*front+.536*near)*cloud*(.484+.805*n);
+    }
     float curtain = texture(weather,ray.xy*vec2(1.23,4.73)-vec2(TIME*.003,.0)).r;
-    sky += vec3(.117,.163,.217)*horizon*(.17+curtain);
+    // Low scud cuts across the brighter bank behind the eastern spur.
+    // Use both existing velocities so the edge changes as it moves.
+    float east = smoothstep(-.08,.131,ray.x)*smoothstep(.57,.78,-ray.z);
+    float lip = ray.y-.262+.084*(n-.5)+.075*(curtain-.5)+.054*(m-.5);
+    float ceiling = smoothstep(-.006,.022,lip)*(1.-smoothstep(.034,.101,lip));
+    float rim = 1.-smoothstep(.0,.046,abs(lip+.013));
+    float horizon = exp(-abs(ray.y-.236+.091*(n-.5))*17.23);
+    float lee = smoothstep(.0,.077,.003-lip);
+    sky += vec3(.103,.153,.191)*horizon*(.17+curtain);
+    sky *= 1.-east*(ceiling*(.211+.183*m)+.158*lee);
+    sky += vec3(.061,.103,.124)*rim*east*(.27+1.1*curtain);
     sky *= vec3(.953,.915,.969);
     ALBEDO = sky;
 }
