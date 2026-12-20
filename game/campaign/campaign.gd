@@ -778,7 +778,7 @@ func _objective() -> String:
         if book.gravel.at - 210.0 <= time and time < book.gravel.at:
             return "Optional • Bea is waiting to hear from Sol. Ira has the shed phone."
     var prompt := _quiet_contact()
-    if not prompt.is_empty():
+    if not prompt.is_empty() and not prompt.get("crt_only",false):
         var keep := "Keep settings. " if not state.active.is_empty() else ""
         return "%sOptional • %s • %s" % [keep, prompt.via, prompt.label]
     if not state.active.is_empty():
@@ -1055,6 +1055,11 @@ func _dial(number: String) -> void:
             return
     if number == "4419" and _flag("word_delivered") and _mark("word_thanked"):
         _clip("c2_followup")
+        return
+    if number == "4419" and state.results.has("sign"):
+        # After the fire Bea has moved the phone out of harm's way.
+        # She is no longer asking customers to bring small bills.
+        _clip("c3_masons_now_4419")
         return
     if number == "0188" and _flag("bus_saved") and _mark("heard_booth"):
         _clip("booth")

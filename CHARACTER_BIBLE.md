@@ -30,7 +30,7 @@
 
 ## Personal calls
 
-Twelve optional questions on the local line or VHF open after the relevant case closes. [The responses](game/campaign/checkins.json) depend on who lived, which work the dispatcher did and whether a caller has reason to confide. Ask once, then use the CRT to hear the original answer. For example, Lenora has four ways to answer a question about home depending on whether Ansel and Dean survived. Vega is willing to describe a voice on Quinn’s radio if the dispatcher checked in or earned his trust on another job.
+Fourteen optional questions on the local line or VHF open after the relevant case closes. [The responses](game/campaign/checkins.json) depend on who lived, which work the dispatcher did and whether a caller has reason to confide. Ask once, then use the CRT to hear the original answer. For example, Lenora has four ways to answer a question about home depending on whether Ansel and Dean survived. Vega is willing to describe a voice on Quinn’s radio if the dispatcher checked in or earned his trust on another job. Two quieter invitations appear only on the CRT. Bea remembers what she carried out of the store. Lenora knows what Alice’s driver put in an envelope.
 
 ## The names on paper
 

@@ -354,5 +354,55 @@
       6795,
       7105
     ]
+  },
+  {
+    "id": "c3_check_counter",
+    "via": "4419",
+    "bond": "Bea",
+    "after": "sign",
+    "label": "Ask what she carried out of the store",
+    "needs": [],
+    "variants": [
+      {
+        "when": [
+          "flag:store_safe"
+        ],
+        "scene": "c3_check_counter_0"
+      },
+      {
+        "when": [],
+        "scene": "c3_check_counter_1"
+      }
+    ],
+    "suggest": [
+      6320,
+      6530
+    ],
+    "crt_only": true
+  },
+  {
+    "id": "c4_check_keys",
+    "via": "3103",
+    "bond": "Lenora",
+    "after": "masons",
+    "label": "Ask how Alice’s driver is doing",
+    "needs": [],
+    "variants": [
+      {
+        "when": [
+          "flag:transport_safe"
+        ],
+        "scene": "c4_check_keys_0"
+      },
+      {
+        "when": [],
+        "scene": "c4_check_keys_1"
+      }
+    ],
+    "suggest": [
+      7320,
+      7510
+    ],
+    "crt_only": true
   }
 ]

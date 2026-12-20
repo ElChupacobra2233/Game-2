@@ -37,6 +37,7 @@ func _initialize() -> void:
     _quiet_hours()
     _personal()
     _suggestions()
+    _keepsakes()
     _cassette()
     _doors()
     _opening_matrix()
@@ -550,7 +551,8 @@ func _suggestions() -> void:
             s.act("dub:matched")
         if s.ringing == "beige":
             F.receive(s)
-        verify(q.label in s.objective and q.via in s.screen,"suggestion available in lull "+q.id)
+        verify(q.via in s.screen,"number on the CRT "+q.id)
+        verify((q.label in s.objective)==(not q.get("crt_only",false)),"correct prompt placement "+q.id)
         verify(s.screen.split("\n").size()<=9,"no overflow "+q.id)
         F.acts(s,[("radio:" if "." in q.via else "dial:")+q.via,"personal:"+q.id,"hangup"])
         verify(q.label not in s.objective and s.state.checkins.has(q.id),"suggestion retires "+q.id)
@@ -559,6 +561,34 @@ func _suggestions() -> void:
     verify("Optional" not in s.objective and "CHECK ON" not in s.screen,"never interrupt a ringing emergency")
     F.receive(s)
     verify("Optional" not in s.objective and "CHECK ON" not in s.screen,"never interrupt an unresolved dispatch")
+
+func _keepsakes() -> void:
+    for good in [true,false]:
+        for key in ["c3_check_counter","c4_check_keys"]:
+            var q: Dictionary = s._checkins[key]
+            var take: String = key+("_0" if good else "_1")
+            s.restore(snapshots[q.after])
+            F.receive(s)
+            s.act("dial:"+q.via)
+            verify("personal:"+key not in s.options("call"),"no retrospective during "+q.after)
+            s.act("hangup")
+            if good:
+                for step in F.BEST[q.after]:
+                    F.command(s,q.after,step)
+            F.respond(s,"carbon" if q.after=="sign" else "badge",F.BEST["carbon" if q.after=="sign" else "badge"])
+            F.until(s,q.suggest[0])
+            verify(q.via in s.screen and q.label not in s.objective,"quiet CRT invitation")
+            s.act("dial:"+q.via)
+            if q.via=="4419":
+                verify(s.state.voice!="c2_idle_4419","store stays closed to customers")
+            s.act("personal:"+key)
+            verify(s.state.voice==take,"reaction to "+q.after+" loss "+str(not good))
+            s.act("hangup")
+            _same("private aftermath "+key)
+            F.until(s,q.suggest[1]+60.)
+            F.acts(s,["mailbox","mail:"+key,"mail_back"])
+            verify(s.state.voice==take,"message saved verbatim")
+            verify("personal:"+key not in s._checkin_menu(q.via),"once only "+key)
 
 func _cassette() -> void:
     for keep in [true,false]:

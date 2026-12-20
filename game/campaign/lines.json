@@ -3008,5 +3008,53 @@
       "text": "I told Pete a bus couldn’t turn there. All the way home I kept thinking, we could’ve backed it out.",
       "delivery": "grief"
     }
+  ],
+  "c3_check_counter_0": [
+    {
+      "speaker": "Bea",
+      "text": "That little dish by the till. You know, take a penny, leave a penny.",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Bea",
+      "text": "Nell took one. She says when we open again we’ll have to let her in to put it back.",
+      "delivery": "relief"
+    }
+  ],
+  "c3_check_counter_1": [
+    {
+      "speaker": "Bea",
+      "text": "The dish of pennies. I came out through the door holding it level.",
+      "delivery": "grief"
+    },
+    {
+      "speaker": "Bea",
+      "text": "I didn’t spill a single one. I don’t understand why I didn’t put it down.",
+      "delivery": "grief"
+    }
+  ],
+  "c4_check_keys_0": [
+    {
+      "speaker": "Lenora",
+      "text": "He put his keys in an envelope. Wrote, “Don’t let me drive again.”",
+      "delivery": "relief"
+    },
+    {
+      "speaker": "Lenora",
+      "text": "Alice turned it over and wrote, “Tuesday at ten.” That’s her hair appointment.",
+      "delivery": "relief"
+    }
+  ],
+  "c4_check_keys_1": [
+    {
+      "speaker": "Lenora",
+      "text": "He gave me a little envelope with the key to her house.",
+      "delivery": "grief"
+    },
+    {
+      "speaker": "Lenora",
+      "text": "She’d asked him to go back and turn the radio on for the dog.",
+      "delivery": "grief"
+    }
   ]
 }
