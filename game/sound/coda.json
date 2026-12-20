@@ -1,0 +1,31 @@
+{
+  "coda_vega": [
+    {
+      "speaker": "Vega",
+      "channel": "radio",
+      "text": "Bus is here. All nine of ’em. Listen, I got a clear view of your parking lot. If you’re at the desk, who am I looking at?"
+    }
+  ],
+  "coda_ora": [
+    {
+      "speaker": "Ora",
+      "channel": "phone",
+      "text": "There’s a little girl knocking on the door to six. She says her dad’s inside. Honey, they took her dad out an hour ago."
+    }
+  ],
+  "coda_present": [
+    {
+      "speaker": "You",
+      "channel": "local",
+      "delivery": "whisper",
+      "text": "Present."
+    }
+  ],
+  "coda_old": [
+    {
+      "speaker": "Ruth",
+      "channel": "radio",
+      "text": "Good morning, Bellwether. I’m ready for the next one."
+    }
+  ]
+}

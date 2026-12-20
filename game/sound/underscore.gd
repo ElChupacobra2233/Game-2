@@ -90,7 +90,8 @@ func sync(state: Dictionary) -> void:
 		_risk = true
 		if chapter != 5 and _risk_wait <= 0.0:
 			_risk_until = 18.0
-	elif danger < 0.32:
+	# The operator alone may contribute up to 0.40 even after the call clears.
+	elif danger < 0.45:
 		_risk = false
 		_risk_until = 0.0
 

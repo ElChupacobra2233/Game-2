@@ -78,6 +78,14 @@ def project(x, pitch, stretch, harshness=.14):
 
 
 def direct(key, x):
+    if key == "coda_ora_0":
+        # The last sentence costs her some breath.
+        x = project(x,
+            [(0, 1), (3.11, 4), (4.29, -4), (4.76, 8), (5.48, -11),
+             (5.82, 4), (6.21, -7), (6.56, -6), (7.8, -17)], None, .042)
+        t = np.arange(len(x))/d.SR
+        x *= d.shape(t, [0, 4.11, 4.94, 5.56, 6.42, 7.8], [1., 1., .88, .71, .81, .63])
+        d.add(x, gasp(.189, 1.11), 5.116, .117)
     if key == "bus_river_1":
         x = project(x,
             [(0,152),(.18,185),(.29,250),(.39,243),(.52,188),(.60,167),(.68,235),(.76,278),(.84,267),(.90,210),(1.05,184),

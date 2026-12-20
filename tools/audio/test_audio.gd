@@ -63,11 +63,26 @@ func run() -> void:
 	check(mixer._hall > .9, "Missing hallway reflections")
 	camera.position = Vector3(0, 1.5, 1.24)
 	var script = JSON.parse_string(FileAccess.get_file_as_string("res://sim/lines.json"))
+	var codas = JSON.parse_string(FileAccess.get_file_as_string(Mixer.CODA_SCRIPT))
+	check(codas is Dictionary and not codas.is_empty(), "Missing coda script")
+	if codas is Dictionary:
+		script.merge(codas)
 	if "--campaign" in OS.get_cmdline_user_args():
 		var more = JSON.parse_string(FileAccess.get_file_as_string(Mixer.CAMPAIGN_SCRIPT))
 		check(more is Dictionary and not more.is_empty(), "Missing campaign script")
 		if more is Dictionary:
-			script.merge(more)
+			var only := OS.get_cmdline_user_args()
+			only.remove_at(only.find("--campaign"))
+			if only.is_empty():
+				script.merge(more)
+			else:
+				for chapter in only:
+					var before: int = script.size()
+					for scene in more:
+						if scene.begins_with(chapter + "_"):
+							script[scene] = more[scene]
+					check(script.size() > before, "No lines for chapter " + chapter)
+				print("Campaign chapter filter ", only)
 	check(Mixer.campaign_take("c3_gate_2") and not Mixer.campaign_take("cal_ridge_0"), "Voice bank routing")
 	mixer.sync({"listener_position":Vector3(0,1.5,6.7)})
 	check(mixer._listener().z > 6.6, "CCTV listener override ignored")
@@ -85,6 +100,8 @@ func run() -> void:
 			if not ResourceLoader.exists(Mixer.take_path(id)):
 				check(false, "Missing recording " + id)
 				continue
+			var tape: bool = scene in ["handover", "archive"] or line.get("channel", "") == "tape"
+			check(mixer.is_tape(id) == tape, "Incorrect tape routing " + id)
 			dialogue.enqueue(id, line.speaker, line.text)
 			dialogue.tick(1.0)
 			var duration: float = dialogue.remaining
@@ -101,7 +118,7 @@ func run() -> void:
 			total += duration
 			count += 1
 	for effect in ["switch", "click", "step", "wet_step", "pickup", "hangup", "paper", "drawer", "locked",
-		"key", "buzz", "static", "beep", "disconnect", "drip", "downspout", "siren", "creak", "breath", "thunder", "knock"]:
+		"key", "buzz", "static", "radio_knob", "radio_preset", "beep", "disconnect", "drip", "downspout", "siren", "creak", "breath", "thunder", "knock"]:
 		var n := mixer.get_child_count()
 		mixer.fx(effect)
 		check(mixer.get_child_count() == n + 1, "No emitter " + effect)

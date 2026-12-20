@@ -19,6 +19,7 @@ Use Python 3.12 and a dedicated virtual environment. From the repository root, i
 python tools/audio/field.py
 python tools/audio/score.py
 python tools/audio/mix.py "$MODELS" --changed
+python tools/audio/mix.py "$MODELS" --coda --changed
 python tools/audio/verify.py
 godot --headless --path game --import
 godot --headless --path game --script ../tools/audio/test_audio.gd
@@ -31,7 +32,7 @@ godot --headless --path game --script ../tools/audio/test_mix.gd
 
 ## Extended shift
 
-The campaign keeps the first 162 takes in the demo bank. New scenes in `game/campaign/lines.json` start with `c2_` through `c6_`. Their recordings, score and equipment live under `game/sound/campaign/`. The two recording manifests are independent.
+Four brief aftermaths in `game/sound/coda.json` use `game/sound/coda/`. The campaign keeps the first 162 takes in the demo bank. New scenes in `game/campaign/lines.json` start with `c2_` through `c6_`. Their recordings, score and equipment live under `game/sound/campaign/`. The two recording manifests are independent.
 
 Each line supplies `speaker` and `text`. Use an empty speaker, a descriptive caption and a `cue` for a sound clue. For speech, optional fields are `say` for pronunciation, `channel` for phone, radio, tape or local and `delivery` for urgent, panic, tired, grief, relief or whisper. Check the take in headphones after any change. A changed mix recipe requires forcing the affected IDs with `--only`.
 
@@ -44,6 +45,8 @@ godot --headless --path game --import
 godot --headless --path game --script ../tools/audio/test_audio.gd -- --campaign
 godot --headless --path game --script ../tools/audio/test_score.gd
 ```
+
+`tools/audio/clues.py` scores individual captioned details. The empty reel runs back the actual preceding performance. A repeated sob reuses the same sound on both lines. The room on the call has the same ballast hum as the room around you.
 
 The score uses brief phrases separated by minutes of room tone. Chapter four answers each note nine seconds later. Chapter five leaves space for the door. The seven closing arrangements use different intervals and instrumentation. Calls and intentional silence take priority. Music follows the ambience level, and the patch board and gate selector send physical sounds from the control being touched.
 

@@ -1,0 +1,22 @@
+{
+  "coda_old_0": {
+    "frames": 85012,
+    "source": "649f6bd6b60028242a448ca9b7fc7d1eab6e0f0b42586ed80fb739432e60df99",
+    "speaker": "Ruth"
+  },
+  "coda_ora_0": {
+    "frames": 188000,
+    "source": "ca356602650c382a8efe14c25e5e88db940436216a54daab59705e5740dc26b1",
+    "speaker": "Ora"
+  },
+  "coda_present_0": {
+    "frames": 41280,
+    "source": "4a4919f31053c0935942b2bede08370687e7c0e88785f0820a8ceeea59beb13a",
+    "speaker": "You"
+  },
+  "coda_vega_0": {
+    "frames": 202188,
+    "source": "dbdc8c4035e18c4e839bbef144a7054e707627e5ef024aceda8ef43449540f13",
+    "speaker": "Vega"
+  }
+}

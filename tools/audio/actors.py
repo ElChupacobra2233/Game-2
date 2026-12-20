@@ -15,6 +15,7 @@ import soundfile as sf
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "game/sim/lines.json"
 CAMPAIGN = ROOT / "game/campaign/lines.json"
+CODA = ROOT / "game/sound/coda.json"
 MODEL = {
     "kokoro-v1.0.onnx": "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a",
     "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
@@ -40,15 +41,16 @@ ACTORS["Operator"] = ACTORS["You"]
 SR = 24000
 
 
-def cue_sheet(campaign=False):
-    script = CAMPAIGN if campaign else SCRIPT
+def cue_sheet(campaign=False, coda=False):
+    script = CODA if coda else (CAMPAIGN if campaign else SCRIPT)
     demo = json.loads(SCRIPT.read_text()) if campaign else {}
     for scene, lines in json.loads(script.read_text()).items():
         if scene in demo:
             if lines != demo[scene]:
                 raise ValueError(f"Campaign disagrees with the demo about {scene}")
             continue
-        if not re.fullmatch(r"c[2-6]_[a-z0-9_]+" if campaign else r"[a-z0-9_]+", scene):
+        prefix = "coda_" if coda else ("c[2-6]_" if campaign else "")
+        if not re.fullmatch(prefix + r"[a-z0-9_]+", scene):
             raise ValueError(f"Invalid scene identifier {scene}")
         for i, line in enumerate(lines):
             if not line["text"].strip() or not (line["speaker"] or line.get("cue")):
@@ -90,6 +92,14 @@ def performance(scene, line):
         speed = .98
     elif scene == "bus_lost":
         speed = .88
+    elif scene == "coda_vega":
+        speed = .899
+        text = text.replace("Listen, I", "Listen. I").replace("lot. If", "lot...\nIf")
+    elif scene == "coda_ora":
+        speed = .907
+        text = text.replace("Honey, they", "Honey... they")
+    elif scene == "coda_present":
+        speed = 1.036
     delivery = line.get("delivery", "")
     speed *= {"urgent": 1.065, "panic": 1.08, "whisper": .89,
               "tired": .914, "grief": .882, "relief": .987}.get(delivery, 1.)
@@ -150,7 +160,13 @@ class Studio:
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("models", type=Path)
+    bank = p.add_mutually_exclusive_group()
+    bank.add_argument("--campaign", action="store_true")
+    bank.add_argument("--coda", action="store_true")
+    p.add_argument("--only", nargs="+", default=[])
     args = p.parse_args()
     studio = Studio(args.models)
-    for scene, _, line in cue_sheet():
+    for scene, i, line in cue_sheet(args.campaign, args.coda):
+        if args.only and not {scene, f"{scene}_{i}", scene.split("_")[0]}.intersection(args.only):
+            continue
         studio.take(scene, line)

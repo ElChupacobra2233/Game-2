@@ -7,6 +7,7 @@ signal leak_impact
 const RED := Vector3(0.49, 0.86, 0.26)
 const BEIGE := Vector3(-0.49, 0.86, 0.26)
 const RADIO := Vector3(0.73, 0.95, -0.17)
+const RADIO_PANEL := Vector3(0.72, 0.92, -0.04)
 const FAN := Vector3(1.11, 1.06, -0.2)
 const TAPE := Vector3(-0.5, 0.82, -0.14)
 const CLOCK := Vector3(0, 2.42, -1.486)
@@ -17,6 +18,8 @@ const SELECTOR := Vector3(2.18, 1.25, 4.77)
 const UTILITY := ["patch_in", "patch_out", "patch_test", "patch_lift", "slider", "gate", "latch"]
 const CAMPAIGN_FIELD := "res://sound/campaign/field/%s.ogg"
 const FIELD := "res://sound/field/%s.ogg"
+const CODA_SCRIPT := "res://sound/coda.json"
+const CODA_LINES := "res://sound/coda/%s.ogg"
 const LINES := "res://sound/vo/%s.ogg"
 const CAMPAIGN_LINES := "res://sound/campaign/vo/%s.ogg"
 const CAMPAIGN_SCRIPT := "res://campaign/lines.json"
@@ -254,9 +257,11 @@ static func campaign_take(id: String) -> bool:
 	return id.length() > 3 and id[0] == "c" and id[1] in ["2", "3", "4", "5", "6"] and id[2] == "_"
 
 static func take_path(id: String) -> String:
+	if id.begins_with("coda_"):
+		return CODA_LINES % id
 	return (CAMPAIGN_LINES if campaign_take(id) else LINES) % id
 
-func _cassette(id: String) -> bool:
+func is_tape(id: String) -> bool:
 	if not campaign_take(id):
 		return id.begins_with("handover_") or id.begins_with("archive_")
 	if not _loaded_routes:
@@ -276,7 +281,10 @@ func voice(id: String) -> float:
 	if not ResourceLoader.exists(path):
 		push_warning("No recorded take for %s" % id)
 		return 0.0
-	if _cassette(id):
+	if id == "coda_present_0":
+		_spooling = 0.0
+		_carrier = 0.0
+	elif is_tape(id):
 		_spooling = 0.42
 		_carrier = 0.0
 	else:
@@ -318,6 +326,8 @@ func fx(id: String) -> void:
 			_shot(_take(surface, 4), 0.28, Vector3.INF, 1.0, natural)
 		"wet_step":
 			_shot(_take(id, 3), 0.58, Vector3(0.3, 0.04, 4.1), 3.0, natural)
+		"radio_knob", "radio_preset":
+			_shot(id, 0.23 if id == "radio_knob" else 0.34, RADIO_PANEL, 1.5, natural)
 		"static", "clear":
 			_shot(id, 0.38, RADIO, 2.1, natural)
 		"creak":

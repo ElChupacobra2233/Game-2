@@ -183,6 +183,8 @@ def clack(kind):
         "pickup": [(0, 167, .043, .73), (.047, 373, .032, 1), (.107, 526, .032, .64), (.21, 294, .042, .24)],
         "hangup": [(0, 188, .072, 1), (.019, 297, .044, .73), (.062, 410, .037, .66), (.127, 320, .078, .32)],
         "key": [(0, 430, .017, 1.), (.016, 213, .028, .78), (.067, 560, .018, .58)],
+        "radio_preset": [(0, 473, .014, .67), (.025, 169, .032, .85),
+                         (.048, 692, .017, .64), (.087, 384, .019, .48)],
         "dial_key": [(0, 349, .014, .61), (.016, 182, .020, 1.), (.091, 581, .011, .31)],
         "click": [(0, 768, .011, 1.), (.022, 553, .018, .87)],
         "locked": [(0, 192, .08, .74), (.09, 618, .037, .43), (.19, 129, .088, 1.), (.32, 341, .064, .55)],
@@ -192,6 +194,15 @@ def clack(kind):
     for at, freq, decay, volume in events:
         d.add(out, tap(d.ticks(.21), freq, decay, .72), at+.007, volume)
     return out
+
+
+def radio_knob():
+    t = d.ticks(.153)
+    x = .049*d.noise(t, 415, 1660) * d.ramp(t, .012, .098)
+    d.add(x, tap(d.ticks(.086), 720, .012, .21), .006, .31)
+    d.add(x, tap(d.ticks(.089), 396, .018, .55), .021, .48)
+    d.add(x, tap(d.ticks(.074), 269, .012, .49), .033, .27)
+    return x
 
 
 def drawer():
@@ -364,8 +375,8 @@ LOOPS = {"reel": reel, "roof": rain, "pane": pane, "wind": wind, "fan": fan, "hu
 EFFECTS = {"tick": tick, "breaker": breaker, "red": red, "beige": beige, "knock": knock, "drawer": drawer, "paper": paper,
            "drip": drip, "creak": creak, "dial": dial, "beep": beep, "static": static,
            "clear": clear, "disconnect": disconnect, "breath": breath, "buzz": buzz,
-           "siren": distant_siren, "downspout": downspout}
-EFFECTS.update({k: (lambda k=k: clack(k)) for k in ("switch","pickup","hangup","key","click","locked","dial_key")})
+           "siren": distant_siren, "downspout": downspout, "radio_knob": radio_knob}
+EFFECTS.update({k: (lambda k=k: clack(k)) for k in ("switch","pickup","hangup","key","click","locked","dial_key","radio_preset")})
 EFFECTS.update({f"dial_{i}": (lambda i=i: dtmf(str(i))) for i in range(10)})
 EFFECTS.update({f"step{i}": step for i in range(4)})
 EFFECTS.update({f"lino{i}": (lambda: step(lino=True)) for i in range(4)})

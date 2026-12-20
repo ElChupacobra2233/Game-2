@@ -17,9 +17,12 @@ import dsp as d
 import field
 import distress
 import campaign
+import clues
 
 DUBS = d.RES / "vo"
 MANIFEST = Path(__file__).parent / "takes.json"
+CODA_DUBS = d.RES / "coda"
+CODA_MANIFEST = Path(__file__).parent / "coda_takes.json"
 LONG_DUBS = d.RES / "campaign" / "vo"
 LONG_MANIFEST = Path(__file__).parent / "campaign_takes.json"
 CHAPTERS = tuple(f"c{i}_" for i in range(2,7))
@@ -224,8 +227,9 @@ def channel(scene, line, x):
     grit = .40 if radio or crisis else .245
     x = np.tanh(grit * x) / grit
     hiss = d.noise(t, 623, 4060) * d.contour(t, 8., .28, 1.)
-    x += hiss * (.092 if radio else .036)
-    x += (.027 * d.wave(t, 120) + .014*d.wave(t, 240))
+    if scene != "coda_present":
+        x += hiss * (.092 if radio else .036)
+        x += (.027 * d.wave(t, 120) + .014*d.wave(t, 240))
     if radio:
         x += .045*d.noise(t, 215, 1690)
         d.add(x, field.static()[:round(.085*d.SR)], .0, .31)
@@ -246,7 +250,7 @@ def channel(scene, line, x):
     elif scene == "medic_blocked":
         x += .114*d.noise(t, 62, 252)
     if scene.startswith(CHAPTERS):
-        x = campaign.environment(x,line)
+        x = campaign.environment(x,line,scene)
         if line.get("cue"):
             layer = nonverbal(scene, line["cue"])
             d.add(x,d.norm(layer)*d.ramp(np.arange(len(layer))/d.SR),.0,.17)
@@ -255,7 +259,12 @@ def channel(scene, line, x):
         d.add(x, delayed, .032, .16 if operator else .081)
         d.add(x, x.copy(), -.116, -.123 if speaker == "Operator" else -.054)
     x = d.band(x, 72, high * 1.23)
-    return d.master(x, -16.65 if scene=="bus_river" and line.get("cue") else (-17.6 if not hall else -18.8))
+    gain = -18.8 if hall else -17.6
+    if scene == "bus_river" and line.get("cue"):
+        gain = -16.65
+    elif scene == "coda_present":
+        gain = -23.
+    return d.master(x, gain)
 
 
 def digest(line):
@@ -272,7 +281,12 @@ def mix(studio, scene, key, line, performance=None):
     else:
         raw = studio.take(scene, line)
     if raw is None:
-        x = nonverbal(scene, line["cue"])
+        if key in clues.REVERSE:
+            x = clues.backward(key)
+        elif key in clues.BY_TAKE:
+            x = clues.BY_TAKE[key]()
+        else:
+            x = nonverbal(scene, line["cue"])
     else:
         x = perform(scene, line, raw, bool(performance))
     if not performance:
@@ -282,9 +296,12 @@ def mix(studio, scene, key, line, performance=None):
     hold = math.ceil(max(1.72, len(line["text"]) / 18.) * d.SR)
     if len(samples) < hold:
         samples = np.pad(samples, (0, hold-len(samples)))
-    target = (LONG_DUBS if scene.startswith(CHAPTERS) else DUBS) / f"{key}.ogg"
+    folder = CODA_DUBS if scene.startswith("coda_") else (LONG_DUBS if scene.startswith(CHAPTERS) else DUBS)
+    target = folder / f"{key}.ogg"
     d.write(target, samples, .70)
     result = {"source": digest(line), "frames": len(samples), "speaker": line["speaker"]}
+    if key in clues.REVERSE:
+        result["dependency"] = clues.dependency(key)
     if performance:
         result["recording"] = hashlib.sha256(performance.read_bytes()).hexdigest()
     return result
@@ -301,19 +318,24 @@ if __name__ == "__main__":
     parser.add_argument("models", type=Path)
     parser.add_argument("--only", nargs="+", default=[])
     parser.add_argument("--changed", action="store_true")
-    parser.add_argument("--campaign", action="store_true", help="Work only on chapters 2 through 6")
+    bank = parser.add_mutually_exclusive_group()
+    bank.add_argument("--campaign", action="store_true", help="Work only on chapters 2 through 6")
+    bank.add_argument("--coda", action="store_true", help="Work only on recorded demo aftermaths")
     parser.add_argument("--performances", type=Path, help="Directory of optional dry, mono WAV takes")
     args = parser.parse_args()
     studio = Studio(args.models)
-    manifest = LONG_MANIFEST if args.campaign else MANIFEST
-    dubs = LONG_DUBS if args.campaign else DUBS
+    manifest = CODA_MANIFEST if args.coda else (LONG_MANIFEST if args.campaign else MANIFEST)
+    dubs = CODA_DUBS if args.coda else (LONG_DUBS if args.campaign else DUBS)
     meta = json.loads(manifest.read_text()) if manifest.exists() else {}
-    queue = list(cue_sheet(args.campaign))
+    queue = list(cue_sheet(args.campaign, args.coda))
     expected = {f"{scene}_{i}" for scene, i, _ in queue}
     changed = 0
+    # A replay of reversed words depends on the take that was just spoken.
+    selected = set(args.only)
+    selected.update(key for key, source in clues.REVERSE.items() if source in selected)
     for scene, i, line in queue:
         key = f"{scene}_{i}"
-        if args.only and scene not in args.only and key not in args.only and scene.split("_")[0] not in args.only:
+        if selected and not {scene, key, scene.split("_")[0]}.intersection(selected):
             continue
         performance = args.performances / f"{key}.wav" if args.performances else None
         if performance and not performance.is_file():
@@ -322,6 +344,7 @@ if __name__ == "__main__":
         same = previous.get("source") == digest(line) and (dubs/f"{key}.ogg").exists()
         if performance:
             same &= previous.get("recording") == hashlib.sha256(performance.read_bytes()).hexdigest()
+        same &= previous.get("dependency") == clues.dependency(key)
         if args.changed and same:
             continue
         if previous.get("recording") and not performance:

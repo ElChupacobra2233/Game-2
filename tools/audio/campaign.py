@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import numpy as np
-from scipy import ndimage
+from scipy import ndimage, signal
 
 import distress
 import dsp as d
@@ -130,6 +130,53 @@ FOLEY = {"freight":freight, "dam":dam, "switchboard":switchboard, "carrier":carr
          "heartbeat":heartbeat, "water":lambda: _rushing(d.ticks(3.21))}
 
 
+def intake(x, level, pitch=1.):
+    """Use one genuine internal pause from the read as a catch of breath."""
+    t = np.arange(len(x))/d.SR
+    rms = np.sqrt(ndimage.uniform_filter1d(x*x, round(.032*d.SR)).clip(0))
+    candidates = np.where((t > .44) & (t < t[-1]-.29) & (rms < .044))[0]
+    if len(candidates):
+        gaps = np.split(candidates, np.flatnonzero(np.diff(candidates) > 1)+1)
+        gap = max(gaps, key=len)
+        if len(gap) > .117*d.SR:
+            duration = min(len(gap)/d.SR, .36)
+            d.add(x, distress.gasp(duration, pitch), gap[0]/d.SR, level)
+
+
+def alarmed(x, speaker, text):
+    """Accelerate weak syllables and lean into stressed vowels under strain."""
+    t = np.arange(len(x))/d.SR
+    power = ndimage.uniform_filter1d(x*x, round(.049*d.SR))
+    level = np.sqrt(power.clip(0))
+    peaks, _ = signal.find_peaks(level, height=.32, distance=round(.137*d.SR), prominence=.24)
+    if len(peaks) < 2:
+        return x
+    register = 151 if speaker in ("Ira", "Kit", "Cal", "Lyle", "Vega") else 211
+    stress = np.interp(t, t[peaks], d.random(.37, .89, len(peaks)))
+    stress = stress*.51 + .53 * np.clip(level/np.percentile(level, 91), 0, 1.)
+    stress *= d.contour(t, 4., .78, 1.09)
+    for p in [peaks[0], peaks[-1]]:
+        stress = np.maximum(stress, np.exp(-((t-t[p])/.153)**2)*.86)
+    g = np.arange(0, len(t), round(.041*d.SR))
+    pitch = register + stress*124
+    stretch = .64 + .78*stress
+    rough = .203 if register < 160 else .174
+    if speaker == "Ira" and text.startswith("Hugo,") and 2.91 < t[-1] < 3.31:
+        # First get his attention, then turn away from the handset to shout.
+        knots = [0, .19, .32, .44, .59, .71, .84, .97, 1.09, 1.27, 1.50, 1.93,
+                 2.10, 2.24, 2.33, 2.49, 2.61, 2.73, 2.86, 3.03]
+        pitch = d.shape(t, knots, [181, 208, 243, 273, 181, 223, 206, 284, 245,
+                                   269, 178, 175, 256, 226, 310, 275, 195, 264, 301, 213])
+        stretch = d.shape(t, knots, [.87, .78, .94, 1.34, 1.32, .76, .81, 1.43,
+                                     .81, 1.13, .64, .39, .51, .72, 1.31, 1.13,
+                                     .83, 1.67, 1.93, 1.52])
+        rough = .229
+    x = distress.project(x, list(zip(t[g], pitch[g])), list(zip(t[g], stretch[g])), rough)
+    intake(x, .33, .83 if register < 160 else 1.09)
+    x *= d.contour(t, 5.17, .62, 1.21)
+    return d.norm(x)
+
+
 def direct(x, line):
     """Guide new performances by temperament, urgency and channel."""
     speaker = line["speaker"]
@@ -137,45 +184,63 @@ def direct(x, line):
     t = np.arange(len(x))/d.SR
     length = len(t)/d.SR
     if speaker == "Lyle":
-        x = distress.project(x,[(0,-8),(length*.45,-19),(length*.87,-12),(length,-16)],None,.072)
-        x *= 1 + .075*d.wave(t,5.48)
-        x += .088*d.noise(t,780,1820) * np.sqrt(ndimage.uniform_filter1d(x*x, 278).clip(0))
+        x = distress.project(x, [(0, -8), (length*.45, -19), (length*.87, -12), (length, -16)], None, .072)
+        x *= 1 + .075*d.wave(t, 5.48)
+        x += .088*d.noise(t, 780, 1820) * np.sqrt(ndimage.uniform_filter1d(x*x, 278).clip(0))
     if speaker == "Maris":
-        x = .92*x + .12*d.band(d.noise(t,210,3610)*np.abs(x),74,2900)
-    if delivery in ("urgent","panic","relief","grief","tired"):
-        # Preserve unvoiced consonants, drawing a separate stress envelope for each line.
-        n = max(4,int(length*3.6))
-        times = np.linspace(0.,length,n)
-        lo,hi,rough = {
-            "urgent": (12,49,.095), "panic":(29,89,.16), "relief":(3,29,.06),
-            "grief":(-17,1,.051), "tired":(-13,2,.044)
+        x = .92*x + .12*d.band(d.noise(t, 210, 3610)*np.abs(x), 74, 2900)
+    if delivery == "panic":
+        return alarmed(x, speaker, line["text"])
+    if delivery in ("urgent", "relief", "grief", "tired"):
+        n = max(4, int(length*3.6))
+        times = np.linspace(0., length, n)
+        lo, hi, rough = {
+            "urgent": (12, 49, .095), "relief": (3, 29, .06),
+            "grief": (-17, 1, .051), "tired": (-13, 2, .044)
         }[delivery]
-        offsets = d.random(lo,hi,n)
-        if delivery == "panic":
-            offsets[-2] = hi
-        x = distress.project(x,list(zip(times,offsets)),None,rough)
-        if delivery in ("urgent","panic","relief"):
-            rms = np.sqrt(ndimage.uniform_filter1d(x*x, round(.032*d.SR)).clip(0))
-            # Catch one internal pause with an intake, never cover a word.
-            candidates = np.where((t > .44) & (t < length-.34) & (rms<.041))[0]
-            if len(candidates):
-                gaps = np.split(candidates,np.flatnonzero(np.diff(candidates)>1)+1)
-                gap = max(gaps,key=len)
-                if len(gap) > .117*d.SR:
-                    dur = min(len(gap)/d.SR,.31)
-                    d.add(x,distress.gasp(dur),gap[0]/d.SR,.32 if delivery=="panic" else .19)
+        offsets = d.random(lo, hi, n)
+        x = distress.project(x, list(zip(times, offsets)), None, rough)
+        if delivery in ("urgent", "relief"):
+            intake(x, .19)
     return x
 
 
-def environment(x, line):
+def environment(x, line, scene):
     t = np.arange(len(x))/d.SR
     speaker = line["speaker"]
     if speaker == "June":
-        x += .063*d.wave(t,120.) + .088*d.noise(t,120,367)*d.contour(t,.56,.51,1.)
+        x += .063*d.wave(t, 120.) + .088*d.noise(t, 120, 367)*d.contour(t, .56, .51, 1.)
     elif speaker == "Bea":
-        x += .021*d.wave(t,240.) + .019*d.noise(t,940,2240)
+        x += .021*d.wave(t, 240.) + .019*d.noise(t, 940, 2240)
     elif speaker == "Ira":
-        x += .075*d.noise(t,81,471)*d.contour(t,.78,.34,1.)
+        x += .075*d.noise(t, 81, 471)*d.contour(t, .78, .34, 1.)
+    if scene == "c2_spur_danger":
+        # Keep the crossing bell identifiable as he shouts over the wheels.
+        x += .115*d.noise(t, 92, 511) + .051*d.noise(t, 860, 1820)
+        for at in np.arange(.164, t[-1], .382):
+            d.add(x, field.gong(d.ticks(.72), 739.5, .295), at, .084)
+        if line["text"].startswith("Hugo,"):
+            x += .059*d.wave(t, d.shape(t, [0, 2.3, 3.2], [813, 1041, 1120]))
+    elif scene == "c2_grange_danger":
+        x += .065*d.noise(t, 154, 470)
+        for at in np.arange(.26, t[-1], 1.62):
+            s = d.ticks(.53)
+            d.add(x, d.wave(s, 1696)*d.ramp(s, .044, .061), at, .067)
+        d.add(x, field.clack("locked"), .921, .19)
+    elif scene == "c3_sign_danger":
+        for at in [.07, .69, 2.82]:
+            d.add(x, field.buzz()[:round(.17*d.SR)]*d.ramp(d.ticks(.17)), at, .069)
+        x += .059*d.noise(t, 86, 492)
+    elif scene in ("c2_release_danger", "c4_return_danger", "c6_slope_danger"):
+        x += .123*_rushing(t)
+        x += .096*d.noise(t, 51, 283)
+    elif scene in ("c3_tower_danger", "c5_rescue_danger"):
+        x += .124*d.noise(t, 91, 534)*d.contour(t, .98, .52, 1.)
+    elif scene == "c5_lights_danger":
+        x += .079*d.wave(t, 120.) + .046*d.wave(t, 480.)
+        d.add(x, field.buzz(), .616, .067)
+    elif scene == "c5_copy_safe":
+        d.add(x, field.paper(), 1.56, .161)
     return x
 
 
