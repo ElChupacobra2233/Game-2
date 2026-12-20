@@ -9,7 +9,7 @@ import numpy as np
 import soundfile as sf
 
 from actors import cue_sheet
-from campaign import UTILITY
+from campaign import UTILITY, BEDS, SURFACES
 from clues import dependency
 from underscore import SCORES
 from dsp import RES, SR
@@ -73,7 +73,8 @@ def main():
     if args.campaign:
         verify(True, args.only)
         duration = 0.0
-        for folder, bank, channels in (("field", UTILITY, 1), ("score", SCORES, 2)):
+        equipment = {**UTILITY, **BEDS, **SURFACES}
+        for folder, bank, channels in (("field", equipment, 1), ("score", SCORES, 2)):
             root = RES / "campaign" / folder
             actual = {p.stem for p in root.glob("*.ogg")}
             assert actual == set(bank), f"Missing or obsolete {folder}: {actual ^ set(bank)}"
@@ -83,7 +84,7 @@ def main():
                 if channels == 2:
                     duration += len(samples) / SR
                     assert np.std(samples.mean(axis=1)) > .04, f"Weak mono fold-down {name}"
-        print(f"Verified {len(UTILITY)} utility effects and {len(SCORES)} stereo score cues ({duration:.2f}s).")
+        print(f"Verified {len(equipment)} line room sounds and {len(SCORES)} stereo score cues ({duration:.2f}s).")
     field = {p.stem for p in (RES / "field").glob("*.ogg")}
     assert field == set(EFFECTS) | set(LOOPS) | {"title"}
     for name in field:

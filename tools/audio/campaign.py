@@ -322,9 +322,72 @@ UTILITY = {
 }
 
 
+def rack():
+    """Small ballast and extractor, a sympathetic vibration in the rack cover."""
+    t = d.ticks(17.75)
+    speed = 82*d.contour(t, .42, .981, 1.021)
+    blades = d.wave(t, speed) + .39*d.wave(t, 2*speed) + .15*d.wave(t, 3*speed)
+    air = d.noise(t, 128, 731) + .22*d.noise(t, 1172, 2451)
+    x = air * (.61 + .19*blades) + .33*blades
+    x += .21*d.wave(t, 120.) + .19*d.wave(t, 180.)
+    cover = d.ring(d.impact(len(t), 122, 3.), 401, .013)
+    x += .31*cover*d.contour(t, 1.2, .04, 1.)**3
+    return d.seam(x * d.contour(t, .32, .86, 1.))
+
+
+def inverter():
+    """A partly loaded power inverter cycles softly above the backup cells."""
+    t = d.ticks(14.75)
+    f = 120 * d.contour(t, .84, .997, 1.003)
+    load = d.contour(t, .49, .31, 1.)
+    x = d.wave(t, f) + .58*d.wave(t, f*2) + .13*d.wave(t, f*4)
+    x += .42*d.noise(t, 128, 380) + .29*d.noise(t, 581, 1007)
+    x += .078*d.wave(t, 1731*load*.13+1197)*load
+    x += .16*d.ring(d.impact(len(t), 510, 3.), 648, .004)
+    return d.seam(x * load)
+
+
+def threshold():
+    """Water outside against the service threshold. The sill filters the spray."""
+    t = d.ticks(26.75)
+    pressure = d.contour(t, .53, .31, .96)
+    x = .54*d.noise(t, 61, 292) * pressure
+    x += .26*d.noise(t, 365, 914) * d.contour(t, 2., .26, .92)
+    for _ in range(27):
+        duration = d.random(.38, 2.7)
+        s = d.ticks(duration)
+        surge = d.noise(s, 174, 539) + .49*d.noise(s, 546, 1440)
+        d.add(x, surge*d.ramp(s, duration*.23, duration*.71), d.random(0., 25.), d.random(.12, .58))
+    d.add(x, d.ring(d.impact(len(t), 12, 5), 427, .036), 0., .29)
+    d.add(x, d.ring(d.impact(len(t), 36, 3), 991, .011), 0., .14)
+    return d.seam(d.band(x, 51, 1650))
+
+
+def runner():
+    """Rubber tread on a hard floor. Absorb the sharp heel and leave a short scrape."""
+    x = d.band(field.step(), 64, 637)
+    s = d.ticks(.162)
+    drag = d.noise(s, 154, 976) * d.contour(s, 34., .24, .71)
+    d.add(x, drag*d.ramp(s, .016, .147), .128, .25)
+    d.add(x, field.tap(d.ticks(.32), 105, .071, .13), .027, .33)
+    return x
+
+
+BEDS = {"rack": rack, "inverter": inverter, "threshold": threshold}
+SURFACES = {f"runner{i}": runner for i in range(3)}
+
+
 if __name__ == "__main__":
-    for name, build in UTILITY.items():
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("only", nargs="*")
+    args = parser.parse_args()
+    for name, build in {**UTILITY, **BEDS, **SURFACES}.items():
+        if args.only and name not in args.only:
+            continue
         d.seed(name)
-        samples = d.master(build(), -21)
+        loop = name in BEDS
+        samples = d.master(build(), -19 if loop else -21, loop=loop)
         d.write(d.RES / "campaign/field" / f"{name}.ogg", samples)
         print(f"{name:15s} {len(samples)/d.SR:.2f}s  {np.std(samples):.3f}")

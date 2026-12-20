@@ -15,7 +15,9 @@ const BREAKER := Vector3(3.55, 1.4, 2.64)
 const DOOR := Vector3(0, 1.25, 8)
 const PATCH := Vector3(4.46, 1.45, 6.01)
 const SELECTOR := Vector3(2.18, 1.25, 4.77)
+const CELLS := Vector3(2.77, 0.89, 7.55)
 const UTILITY := ["patch_in", "patch_out", "patch_test", "patch_lift", "slider", "gate", "latch"]
+const SERVICE := ["rack", "inverter", "threshold", "runner0", "runner1", "runner2"]
 const CAMPAIGN_FIELD := "res://sound/campaign/field/%s.ogg"
 const FIELD := "res://sound/field/%s.ogg"
 const CODA_SCRIPT := "res://sound/coda.json"
@@ -38,6 +40,10 @@ var _listener_override := Vector3.INF
 var _tape_takes: Dictionary = {}
 var _loaded_routes := false
 var _hall := 0.0
+var _service := false
+var _inside_service := 0.0
+var _patch_load := 0
+var _water := 0.0
 var _motor := 1.0
 var _swing := 0.0
 var _spooling := 0.0
@@ -134,7 +140,7 @@ func levels(master: float, ambience: float, speech: float) -> void:
 
 func _field(id: String) -> AudioStream:
 	if not _cache.has(id):
-		var path := (CAMPAIGN_FIELD if id in UTILITY else FIELD) % id
+		var path := (CAMPAIGN_FIELD if id in UTILITY or id in SERVICE else FIELD) % id
 		if not ResourceLoader.exists(path):
 			push_warning("Missing station sound %s" % id)
 			return null
@@ -166,7 +172,7 @@ func _loop(id: String, file: String, at := Vector3.INF, reach := 1.0, offset := 
 	player.name = "Bed_" + id
 	player.stream = stream
 	player.volume_db = -80.0
-	if id not in ["title", "reel", "line", "undertow"]:
+	if id not in ["title", "reel", "line", "undertow"] and id not in SERVICE:
 		player.play(offset)
 	_tracks[id] = player
 
@@ -228,6 +234,15 @@ func sync(state: Dictionary) -> void:
 		if now >= 960.0 and int(now) != int(_last_time) and _listener().distance_to(CLOCK) < 2.45:
 			_shot("tick", 0.079, CLOCK, 1.12, 1.05 if int(now) % 2 == 0 else 0.95, "weather")
 	_score.sync(state)
+	_service = state.get("campaign", false) and not title
+	if _service:
+		if not _tracks.has("rack"):
+			_loop("rack", "rack", Vector3(4.42, 0.54, 6.01), 1.08)
+			_loop("inverter", "inverter", CELLS, 1.33)
+			_loop("threshold", "threshold", Vector3(0, 0.05, 8.21), 1.91)
+		var connections: Array = state.get("patch", [])
+		_patch_load = clampi(connections.size() - connections.count(0), 0, 6)
+		_water = smoothstep(3.3, 7.91, float(state.get("context", {}).get("water", 0.)))
 	_last_time = now
 	if title != _in_title and _tracks.has("title"):
 		_in_title = title
@@ -322,8 +337,11 @@ func fx(id: String) -> void:
 		"locked":
 			_shot(id, 0.72, DOOR, 2.4)
 		"step":
-			var surface := "lino" if _listener().z >= 4.0 else "step"
-			_shot(_take(surface, 4), 0.28, Vector3.INF, 1.0, natural)
+			var ear := _listener()
+			var surface := "lino" if ear.z >= 4.0 else "step"
+			if _service and _on_runner(ear):
+				surface = "runner"
+			_shot(_take(surface, 3 if surface == "runner" else 4), 0.28, Vector3.INF, 1.0, natural)
 		"wet_step":
 			_shot(_take(id, 3), 0.58, Vector3(0.3, 0.04, 4.1), 3.0, natural)
 		"radio_knob", "radio_preset":
@@ -363,6 +381,24 @@ func fx(id: String) -> void:
 			else:
 				push_warning("Unknown station effect %s" % id)
 
+static func _on_runner(ear: Vector3) -> bool:
+	var rack_mat := absf(ear.x - 3.652) < 0.479 and absf(ear.z - 6.046) < 1.195
+	var gate_mat := absf(ear.x - 2.18) < 0.696 and absf(ear.z - 5.188) < 0.42
+	return rack_mat or gate_mat
+
+func _service_mix(ear: Vector3, delta: float) -> void:
+	if not _tracks.has("rack"):
+		return
+	var target := smoothstep(0.7, 1.97, ear.x) * _hall if _service else 0.0
+	_inside_service = lerpf(_inside_service, target, 1.0 - exp(-4.6 * delta))
+	# The narrow doorway passes some rack noise while in the vestibule.
+	var aperture := (_inside_service * 0.77 + _hall * 0.23) if _service else 0.0
+	var load_gain := 0.135 + 0.019 * float(_patch_load)
+	_mix("rack", aperture * load_gain * (1.0 if _power else 0.38), delta)
+	_mix("inverter", aperture * (0.052 if _power else 0.22), delta)
+	_mix("threshold", _water * (0.17 + _hall * 0.135) if _service else 0.0, delta)
+	_reflections.damping = 0.74 - 0.21 * _inside_service
+
 func _process(delta: float) -> void:
 	_silence = maxf(0.0, _silence - delta)
 	var silent := _muted or _silence > 0
@@ -373,6 +409,7 @@ func _process(delta: float) -> void:
 		_level("weather", _vol_weather * _duck)
 	var ear := _listener()
 	_hall = lerpf(_hall, smoothstep(3.72, 5.36, ear.z), 1.0 - exp(-5.0 * delta))
+	_service_mix(ear, delta)
 	_reflections.wet = 0.105 + 0.155 * _hall
 	_mix("title", 0.47 if _in_title else 0.0, delta * (1.0 if _in_title else 0.42))
 	_mix("roof", (0.28 - 0.105 * _hall) * _rain, delta)

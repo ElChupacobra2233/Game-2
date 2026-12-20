@@ -48,7 +48,7 @@ godot --headless --path game --script ../tools/audio/test_score.gd
 
 `tools/audio/clues.py` scores individual captioned details. The empty reel runs back the actual preceding performance. A repeated sob reuses the same sound on both lines. The room on the call has the same ballast hum as the room around you.
 
-The score uses brief phrases separated by minutes of room tone. Chapter four answers each note nine seconds later. Chapter five leaves space for the door. The seven closing arrangements use different intervals and instrumentation. Calls and intentional silence take priority. Music follows the ambience level, and the patch board and gate selector send physical sounds from the control being touched.
+The score uses brief phrases separated by minutes of room tone. Chapter four answers each note nine seconds later. Chapter five leaves space for the door. The seven closing arrangements use different intervals and instrumentation. Calls and intentional silence take priority. Music follows the ambience level. At the switchboard, loaded lines raise the rack noise, a loss of mains brings up the battery inverter and the rubber mats soften the player's footsteps. The flood grows audible under the door as the valley level rises.
 
 ## Provenance and verification
 

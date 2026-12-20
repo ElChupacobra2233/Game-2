@@ -32,11 +32,34 @@ func run() -> void:
 	mixer.sync(state)
 	score.tick(400., false)
 	check(current(theme) == "", "Demo loaded a campaign cue")
+	check(not mixer._tracks.has("rack"), "Demo loaded line equipment")
 	state.campaign = true
 	state.chapter = 1
 	mixer.sync(state)
 	score.tick(400., false)
 	check(current(theme) == "", "Chapter one should keep the demo score")
+	check(mixer._tracks.size() == 14, "Missing line room beds")
+	state.listener_position = Vector3(3.71, 1.5, 6.05)
+	state.patch = [1, 2, 3, 4, 5, 6]
+	state.context = {"water":8.}
+	mixer.sync(state)
+	mixer._process(1.)
+	mixer.fx("step")
+	check(mixer._variant.has("runner"), "Feet missed the rack mat")
+	check(mixer._tracks.rack.volume_linear > .22, "Loaded switchboard remained silent")
+	check(mixer._tracks.threshold.volume_linear > .2, "Flood did not reach the sill")
+	state.power = false
+	mixer.sync(state)
+	mixer._process(1.)
+	check(mixer._tracks.inverter.volume_linear > .18, "Missing backup inverter")
+	check(mixer._tracks.rack.volume_linear < .11, "Rack motor stayed at full speed")
+	state.power = true
+	state.listener_position = Vector3(0, 1.45, 1.71)
+	state.context.water = 2.1
+	mixer.sync(state)
+	mixer._process(1.9)
+	check(mixer._tracks.rack.volume_linear < .003, "Rack bled into the office")
+	check(mixer._tracks.threshold.volume_linear < .003, "Water persisted after a retry")
 
 	for chapter in range(2, 7):
 		state.chapter = chapter
