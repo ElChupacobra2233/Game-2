@@ -147,12 +147,12 @@ func glass_point(glass:MeshInstance3D,arrays:Array,cell:Vector2) -> Vector2:
 			return game.player.camera.unproject_position(glass.to_global(point))
 	return Vector2.INF
 
-func clock_clearance() -> bool:
+func clock_clearance(opening:=true) -> bool:
 	var view=game.field_view
 	var screen:=Rect2(Vector2.ZERO,view.size)
-	var controls:Rect2=view.hotspots.front().merge(view.hotspots.back())
+	var controls:Rect2=view.hotspots[1].merge(view.hotspots.back())
 	var cells:Vector2=game.desk._display.get_shader_parameter("cells")
-	if not check(view._bar_active(),"Inspect clock with guides expanded"): return false
+	if opening and not check(view._bar_active(),"Inspect clock with guides expanded"): return false
 	for glass in game.desk.find_children("*","MeshInstance3D",true,false):
 		if not glass.is_visible_in_tree() or glass.mesh==null: continue
 		for i in glass.mesh.get_surface_count():
@@ -165,8 +165,8 @@ func clock_clearance() -> bool:
 						var p:=glass_point(glass,arrays,Vector2(col,cells.y-2+row+h))
 						if not p.is_finite(): return check(false,"Both times printed on the glass")
 						area=area.expand(p) if area.has_area() else Rect2(p,Vector2.ONE)
-				if not check(screen.encloses(area),"Clock row %d inside camera"%row): return false
-				if not check(not controls.intersects(area) and not view.help_rect.intersects(area),"Clock row %d clear of prompts"%row): return false
+				if not check(screen.encloses(area) and area.position.y>=16.,"Clock row %d inside camera"%row): return false
+				if not check(not view.hotspots.front().intersects(area) and not controls.intersects(area) and not view.help_rect.intersects(area),"Clock row %d clear of prompts"%row): return false
 			return true
 	return check(false,"Find the physical CRT")
 
@@ -197,6 +197,17 @@ func inspect_atlas() -> bool:
 		for step in 4:
 			if pad: await press(JOY_BUTTON_DPAD_RIGHT)
 			else: await tap(KEY_EQUAL)
+			if step<2 and not clock_clearance(false): return false
+			if step==1:
+				if not await reconcile(["Cider"]) or not pencil_contact(false): return false
+				await capture("compare")
+				if pad: await press(JOY_BUTTON_LEFT_SHOULDER)
+				else: await tap(KEY_H)
+				if not clock_clearance(): return false
+				await capture("compare_help")
+				if pad: await press(JOY_BUTTON_LEFT_SHOULDER)
+				else: await tap(KEY_H)
+				if not check(not view._bar_active(),"Dismiss the tool strip while the print stays put"): return false
 		if not check(view.zoom>1.59,"Close print from the marked call"): return false
 		if not await reconcile(["Cider"]) or not pencil_contact(false): return false
 		await capture("near")

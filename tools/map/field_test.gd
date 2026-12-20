@@ -78,7 +78,7 @@ func guides() -> void:
 		prefs.keys_map={"use":binding}
 		view.enter(camera,survey,hand,{},false,prefs)
 		var boxes:=view.hotspots.duplicate()
-		require(boxes[0].position.x>=446.,"Room for the clock on the left")
+		require(boxes[0].end.x<186. and boxes[1].position.x>600.,"Room for the two times between tools")
 		for is_pad in [false,true]:
 			view.use_pad=is_pad
 			for carrying in [false,true]:

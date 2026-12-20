@@ -18,6 +18,11 @@ const NEAR_EYE:=Vector3(-.343,1.228,1.092)
 const NEAR_ANGLES:=Vector3(-.552,-.013,0.)
 const ANGLES:=Vector3(-.451,-.218,0)
 const ANGLE:=28.875
+# Halfway through a player-controlled zoom, the two time stamps and the
+# road under the pencil share a frame. The last half favours the paper.
+const MID_EYE:=Vector3(-0.37465,1.21805,1.16803)
+const MID_ANGLES:=Vector3(-0.3965,-0.06562,0.)
+const MID_LENS:=26.88
 const NEUTRAL:=Vector2(.765,.625)
 const DRAW_TIME:=.51
 # The writing rig lifts the point into the air by HOVER. Use the full
@@ -84,9 +89,9 @@ func _ready() -> void:
 func _arrange() -> void:
 	hotspots.clear()
 	help_rect=Rect2(size.x-136.,12.,118.,35.)
-	# Keep both times clear on the upper left of the physical screen.
-	# Build from the right so long bindings can widen the first control
-	# without shifting the rest under a moving mouse.
+	# Keep the physical clock between the primary tool and the index.
+	# The remapped action gets its own space. Switching input or zoom
+	# never moves any other button under the pointer.
 	var right:=size.x-18.
 	var legend:=Keys.name_of(_interact_key())+"  Place"
 	var wide:=Styles.BOLD.get_string_size(legend,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+16.
@@ -94,7 +99,7 @@ func _arrange() -> void:
 		var width:float=WIDTHS[i]
 		if i==0: width=clampf(wide,width,172.)
 		right-=width
-		hotspots.push_front(Rect2(right,11,width,42))
+		hotspots.push_front(Rect2(15. if i==0 else right,11,width,42))
 	queue_redraw()
 
 func enter(cam:Camera3D,sheet:Node3D,write:Callable=Callable(),items:Dictionary={},pad:bool=false,prefs:Dictionary={}) -> void:
@@ -152,14 +157,17 @@ func _fit() -> void:
 	var fraction:=clampf((zoom-1.)/.60,.0,1.)
 	# Only the player-operated magnifier leans closer. This transform
 	# stays fixed during marking and follows a saved zoom exactly.
-	var eye:=EYE.lerp(NEAR_EYE,fraction)
+	var weight:=4.*fraction*(1.-fraction)
+	var eye:=EYE.lerp(NEAR_EYE,fraction)+(MID_EYE-EYE.lerp(NEAR_EYE,.5))*weight
 	camera.global_position=eye
 	camera.global_rotation=ANGLES
-	var axis:=Basis.from_euler(ANGLES).slerp(Basis.from_euler(NEAR_ANGLES),fraction)
+	var sight:=ANGLES.lerp(NEAR_ANGLES,fraction)+(MID_ANGLES-ANGLES.lerp(NEAR_ANGLES,.5))*weight
+	var axis:=Basis.from_euler(sight)
 	fitted=Transform3D(axis,eye)
 	# The entire index stays reachable even at 4:3 and 16:10. The desk may
 	# extend out of view but all corners of the 1997 chart must remain in it.
-	var cone:=tan(deg_to_rad(ANGLE/zoom)*.5)
+	var lens:=lerpf(ANGLE,ANGLE/1.6,fraction)+(MID_LENS-lerpf(ANGLE,ANGLE/1.6,.5))*weight
+	var cone:=tan(deg_to_rad(lens)*.5)
 	for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
 		var ray:=fitted.affine_inverse()*survey.to_global(survey.point(uv))
 		var x:=absf(ray.x)*lens_size.y/(lens_size.x*.935)
@@ -564,7 +572,7 @@ func _draw() -> void:
 			var rect:=hotspots[i]
 			var color:=Color("111817fa") if settings.get("contrast",false) else Color("111817d9")
 			draw_rect(rect,Color("723521") if hover==i else color)
-			if i>0: draw_rect(Rect2(rect.position+Vector2(0,11),Vector2(1,20)),Color("e1d8b43d"))
+			if i>1: draw_rect(Rect2(rect.position+Vector2(0,11),Vector2(1,20)),Color("e1d8b43d"))
 			draw_string(Styles.BOLD,rect.position+Vector2(0,27),labels[i],HORIZONTAL_ALIGNMENT_CENTER,rect.size.x,18,Styles.CREAM)
 	elif settings.get("guide",true) and stroke_at==INVALID:
 		draw_rect(help_rect,Color("131817c9"))
