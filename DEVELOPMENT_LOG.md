@@ -22,3 +22,11 @@
 - Saved counts of voluntary glances, station visits and equipment use. Removed two clock-triggered footsteps and automatic changes to the working radio channel. The optional clock mark requires a clear nine seconds out of view, independently of the sound mix.
 - Put Cal's three clues in the dispatch log as they are heard. Reworked the negative in his rear-door line after an audition made the door sound operable. The latch is repeated quietly in the callback.
 - Rehearsed both routes through the window warning, a restored warning on the door line, player-controlled approach, whispered warning and knock. Survey marks and the real lamp remain visible through the peephole. Rechecked the timecard after a sound cooldown delayed the printed copy.
+
+## The trolley and the pencil
+
+- Rebuilt the writing grip with separate knuckle, nail, skin, hair and turned cuff surfaces. The curved hand supports follow the paper triangles and avoid the coach and log. The latest check sampled 698,862 hand positions. Revisit the skin highlights in movement as well as at rest.
+- CAM 03 can borrow either receiver with its own cradle, hook and moving lead. It can also borrow the wax pencil, trace a reachable existing circle or turn to the duty log. No entry or live call is created. It remembers only which sheet was handled and never reads the contents for the performance.
+- Preserved the overdue self-call sound as a sound alone. At the deadline the door remains settled and Pat can still get through. The original three-second knock still uses the completion or skip time.
+- A clean archive failed playback after only 5.57 seconds of a briefing clip emerged during 7.74 seconds on the caption clock. The host now follows measured progress with a rate floor and a stall limit. A separate slowed-mixer run matched the final voiced word to the master. Keep both tests.
+- The unskipped Extended route from frozen source reached Long Book. The [run log](docs/qa/extended-1c9c71ff.txt) is distinct from accelerated checks and input-driven ending sweeps. It has no human pacing observations.
