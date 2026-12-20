@@ -614,7 +614,7 @@ func select_control(id: String) -> bool:
 				var target := b.get_global_rect().get_center()
 				var bounds: Rect2 = ancestor.get_global_rect()
 				if bounds.has_point(target): break
-				await click(bounds.get_center(), MOUSE_BUTTON_WHEEL_DOWN if target.y>bounds.end.y else MOUSE_BUTTON_WHEEL_UP)
+				await click(bounds.get_center(), MOUSE_BUTTON_WHEEL_DOWN if target.y>=bounds.end.y else MOUSE_BUTTON_WHEEL_UP)
 			if not check(ancestor.get_global_rect().has_point(b.get_global_rect().get_center()),"Scroll to "+id): return false
 		ancestor = ancestor.get_parent()
 	await click(b.get_global_rect().get_center())
