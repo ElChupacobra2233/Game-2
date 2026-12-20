@@ -490,6 +490,12 @@ func voice(id: String) -> float:
 	if not ResourceLoader.exists(path):
 		push_warning("No recorded take for %s" % id)
 		return 0.0
+	# A source checkout can have a valid remap but no imported stream.
+	# Keep captions and the simulation on their authored clocks then.
+	var recording := ResourceLoader.load(path) as AudioStream
+	if recording == null:
+		push_warning("No recorded take loaded for %s" % id)
+		return 0.0
 	if id == "behind_0":
 		_local.position = BEYOND
 		_chair_heard = false
@@ -505,9 +511,9 @@ func voice(id: String) -> float:
 	else:
 		_carrier = 0.39
 		_spooling = 0.0
-	_speech.stream = load(path)
+	_speech.stream = recording
 	_speech.play()
-	var duration: float = _speech.stream.get_length()
+	var duration := recording.get_length()
 	if id == "self_0" and _receiver == "red":
 		# Waiting before answering must not spoil the three-second gap.
 		_silence = maxf(_silence, duration + 4.6)
