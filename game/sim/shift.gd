@@ -1549,7 +1549,7 @@ func act(id: String) -> void:
                 if _booth_hold():
                     if _mark("booth_plate"):
                         _log("West booth   /   0188")
-                    alert.emit("[ The west booth is empty. On the glass, 0188. ]")
+                    alert.emit("[ The west booth is empty. Above the door, 0188. ]")
             "clock":
                 if state.read.has("bus") and _mark("clock_after"):
                     _log("Bus 7   /   00:03 received, 00:12 stamped")
