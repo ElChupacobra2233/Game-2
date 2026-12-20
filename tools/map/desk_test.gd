@@ -82,12 +82,15 @@ func inspect_sheet() -> void:
 	require(minimum>0,"Above desk, clearance "+str(minimum))
 	require(maximum>.019 and maximum<.043,"Raised central crease")
 	require(top_hits>120,"Front edge drapes over lip")
-	require(survey.to_global(survey.point(Vector2(.2,1))).y<.759,"Left fold falls over lip")
+	require(survey.to_global(survey.sheet_point(Vector2(.2,1))).y<.759,"Left fold falls over lip")
+	for index_uv in [Vector2.ZERO,Vector2.ONE,Vector2(.537,.5),Vector2(.506,.235),Vector2(.57,.754)]:
+		var expected:Vector2=(Vector2(1400,325)+index_uv*Vector2(3000,2000))/Vector2(4500,3000)
+		require(survey.point(index_uv).is_equal_approx(survey.sheet_point(expected)),"Chart registration at "+str(index_uv))
 	var space:=desk.get_world_3d().direct_space_state
 	for j in 8:
 		for i in 12:
 			var uv:=Vector2((i+.47)/12.,(j+.52)/8.)
-			var target:=survey.to_global(survey.point(uv))
+			var target:=survey.to_global(survey.sheet_point(uv))
 			var ray_axis:=Vector3(0.,1.,.85 if target.z>.525 else 0.)
 			var query:=PhysicsRayQueryParameters3D.create(target+ray_axis*.1,target-ray_axis*.1)
 			var hit:=space.intersect_ray(query)

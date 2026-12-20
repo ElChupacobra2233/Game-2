@@ -14,7 +14,7 @@ const UNUSUAL_SIZES := {
 # These are authored observations, independent of the raster generator. Keep the
 # complete puzzle readable without colour or a usable picture of the paper.
 const FACTS := {
-	"map": ["passes under North Fork", "Desk copy • County survey", "High water • Nov. 16, 1965"],
+	"map": ["passes under North Fork", "Desk copy • County survey", "High water • Nov. 16, 1965", "11 / 65", "blue-black loops"],
 	"crossings": ["E1   North Fork", "11 ft wide • One lane", "No shoulder", "E2   Main highway", "bell and two lights",
 		"fire house marked 2", "co-op on the right", "Upper apron off the west road", "E4   South turn", "Closed by supper.",
 		"D2   Service walk", "Six minutes in boots.", "No vehicle access."],

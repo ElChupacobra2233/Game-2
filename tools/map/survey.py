@@ -1,7 +1,8 @@
 """Build a detailed survey edition retaining the emergency chart's registration.
 
 Relief is synthetic. The ridges run north-west to south-east across the valley.
-All measurements here are in 3000x2000 plate dots. No GIS tiles are used.
+Coordinates retain the wall index's 3000x2000 plate dots. The field copy
+adds outlying hills and is printed at two-thirds scale. No GIS tiles are used.
 """
 import argparse
 import math
@@ -13,7 +14,8 @@ import printshop
 from printshop import Sheet, spline, walk
 
 SIZE = (3000, 2000)
-SCALE = 700
+FIELD = (4500, 3000)
+OFFSET = (1400, 325)
 PARCHMENT = "#dfd1ad"
 INK = "#3f3931"
 DARK = "#282c26"
@@ -29,14 +31,15 @@ NORTH = [(715,1000),(695,835),(804,706),(819,593),(918,535),(1020,554),(1146,469
 RIVER = [(1528,430),(1507,574),(1561,660),(1598,780),(1689,911),(1610,1000),
          (1557,1102),(1504,1147),(1557,1227),(1692,1325),(1754,1421),
          (1710,1508),(1550,1583),(1462,1663),(1325,1701),(1201,1838),
-         (1068,1874),(968,1972),(1010,2110)]
+         (1068,1874),(968,1972),(1010,2110),(910,2237),(667,2256),(527,2340),(434,2476),(205,2649),(92,2774)]
 
 
-def terrain(size=SIZE):
+def terrain(size=FIELD,offset=OFFSET):
     """Draw hypsometric tints, north-west illumination and two contour weights."""
+    ex,ey=offset
     w,h=size
-    x=np.arange(w,dtype='f')[None,:]
-    y=np.arange(h,dtype='f')[:,None]
+    x=np.arange(w,dtype='f')[None,:]-ex
+    y=np.arange(h,dtype='f')[:,None]-ey
     rng=np.random.default_rng(4251)
 
     def noise(period,aspect=1.):
@@ -64,7 +67,14 @@ def terrain(size=SIZE):
             (1488,(2519,368,364,203,-.57)),(1116,(2980,430,259,380,.32)),
             (582,(2240,562,304,136,.22)),(1218,(3005,1146,335,454,-.29)),
             (538,(2494,1322,241,427,.59)),(1081,(2600,1976,615,255,.2)),
-            (650,(1849,1803,172,462,.62)),(680,(1375,2051,433,195,-.32))]:
+            (650,(1849,1803,172,462,.62)),(680,(1375,2051,433,195,-.32)),
+            (1430,(-885,63,300,745,.37)),(961,(-386,420,472,218,-.51)),
+            (575,(-610,857,534,217,.45)),(1021,(-850,1302,603,345,.5)),
+            (1380,(-483,1814,608,461,.77)),(875,(-1102,2252,441,213,.23)),
+            (682,(555,2230,385,701,.94)),(962,(1796,2430,318,511,.15)),
+            (1693,(2378,2594,381,398,-.25)),(1418,(2756,2451,391,252,.50)),
+            (1410,(-1335,777,315,407,.52)),(840,(-539,2501,882,219,-.21)),
+            (882,(250,-279,401,128,.14)),(1137,(2435,-163,468,203,.29))]:
         spurs+=peak*hill(*geometry)
     channel=np.interp(y,[0,460]+[p[1] for p in RIVER[1:]],[1462,1520]+[p[0] for p in RIVER[1:]]).astype('f')
     channel_bed=np.exp(-((x-channel)/149)**2)
@@ -87,7 +97,7 @@ def terrain(size=SIZE):
     thin=np.clip(1.38-abs((height+20)%40-20)/(slope+.14),0,1)
     heavy=np.clip(2.-abs((height+100)%200-100)/(slope+.14),0,1)
     contour=np.maximum(.33*thin,.67*heavy)
-    relief=56*shade+7*noise(5)+2.8*noise(2)+3*noise(43)
+    relief=62*shade+7*noise(5)+2.8*noise(2)+3*noise(43)
     pixels=np.empty((h,w,3),dtype=np.uint8)
     for i,(low,woods,rock,ink) in enumerate([(224,152,185,110),(208,166,165,83),(173,120,124,55)]):
         base=low+canopy*(woods-low)+apex*(rock-woods)
@@ -97,9 +107,35 @@ def terrain(size=SIZE):
 
 class Survey(Sheet):
     def __init__(self):
-        super().__init__(SIZE,PARCHMENT,seed=6503)
+        # Methods below place authored road and settlement coordinates in the
+        # larger print. The wall chart crops back to these original bounds.
+        self.offset=OFFSET
+        super().__init__(FIELD,PARCHMENT,seed=6503)
         self.img=terrain()
         self.draw=ImageDraw.Draw(self.img)
+
+    def wall_relief(self):
+        sx,sy=self.offset
+        return self.img.crop((sx,sy,sx+SIZE[0],sy+SIZE[1]))
+
+    def line(self,points,*args,**kwargs):
+        tx,ty=self.offset
+        super().line([(x+tx,y+ty) for x,y in points],*args,**kwargs)
+
+    def label(self,x,y,*args,**kwargs):
+        super().label(x+self.offset[0],y+self.offset[1],*args,**kwargs)
+
+    def box(self,rect,*args,**kwargs):
+        tx,ty=self.offset
+        x,y,a,b=rect
+        super().box((x+tx,y+ty,a+tx,b+ty),*args,**kwargs)
+
+    def circle(self,x,y,*args,**kwargs):
+        super().circle(x+self.offset[0],y+self.offset[1],*args,**kwargs)
+
+    def polygon(self,points,*args,**kwargs):
+        tx,ty=self.offset
+        self.draw.polygon([(x+tx,y+ty) for x,y in points],*args,**kwargs)
 
     def type(self,x,y,text,size=19,face="reg",color=INK,angle=0,halo=2):
         self.label(x,y,text,size,face,color,angle=angle,halo=halo,background=PARCHMENT)
@@ -112,23 +148,29 @@ class Survey(Sheet):
         r=self.rng
         # Channels and braided shallows.
         for pts in [
-            [(12,111),(177,215),(218,293),(333,417),(481,485),(688,482),(875,531),(1045,598),(1296,629),(1556,688)],
-            [(1693,15),(1657,171),(1580,267),(1511,320)],
+            [(-926,-338),(-753,-238),(-451,-57),(-314,36),(-200,142),(12,111),(177,215),(218,293),(333,417),(481,485),(688,482),(875,531),(1045,598),(1296,629),(1556,688)],
+            [(2068,-335),(1926,-235),(1842,-82),(1693,15),(1657,171),(1580,267),(1511,320)],
             [(2946,49),(2731,137),(2496,252),(2358,401),(2241,445),(2012,417),(1776,522),(1545,644)],
             [(3010,611),(2815,555),(2599,586),(2498,676),(2366,709),(2207,785),(2135,757),(1868,831),(1680,908)],
             [(2281,1870),(2219,1746),(2098,1707),(2007,1649),(1787,1606),(1650,1525)],
             [(67,1744),(259,1630),(412,1562),(692,1522),(898,1598),(1177,1601),(1430,1667)],
             [(2948,1447),(2892,1599),(2752,1635),(2611,1548),(2311,1416),(2147,1436),(1953,1388),(1710,1380)],
+            [(-972,2695),(-780,2485),(-618,2246),(-346,2184),(-262,2087),(-272,1891),(-46,1868),(67,1744)],
+            [(-1408,1530),(-1085,1496),(-932,1534),(-768,1483),(-607,1584),(-302,1542),(-83,1572),(67,1744)],
+            [(-612,-83),(-583,81),(-404,210),(-370,539),(-427,708),(-357,827),(-156,890),(25,920),(130,1049)],
+            [(3119,2309),(2922,2231),(2634,2226),(2422,2360),(2106,2448),(1930,2319),(1640,2380),(1363,2322),(1149,2168),(1004,2105)],
+            [(2017,2588),(1886,2516),(1521,2530),(1297,2391),(1243,2282)],
+            [(-458,2188),(-233,2223),(-65,2124),(168,2020),(269,2265),(549,2332)],
             [(130,1049),(218,1188),(146,1344),(226,1525),(370,1575)]]:
             self.line(spline(pts),WATER,4)
         # The old river channel cuts through the orchard flats.
         self.line(spline([(1506,129),(1344,205),(1349,347),(1434,397),(1494,486)]),WATER,15)
-        reservoir=[(1417,-11),(1386,108),(1404,192),(1310,302),(1424,332),(1371,370),
+        reservoir=[(1089,-349),(1184,-242),(1387,-160),(1417,-11),(1386,108),(1404,192),(1310,302),(1424,332),(1371,370),
                    (1462,431),(1473,475),(1575,481),(1588,403),(1751,292),(1678,242),
-                   (1730,172),(1668,147),(1716,101),(1624,146),(1594,24),(1532,107),(1498,-11)]
+                   (1730,172),(1668,147),(1716,101),(1624,146),(1594,24),(1532,107),(1498,-11),(1478,-164),(1398,-243),(1175,-359)]
         shore=spline(reservoir)
         shore=[(x+r.uniform(-4,4),y+r.uniform(-4,4)) for x,y in shore]
-        self.draw.polygon(shore,WATER_LIGHT,WATER,6)
+        self.polygon(shore,WATER_LIGHT,WATER,6)
         river=spline(RIVER)
         for width,color in [(108,INK),(103,PARCHMENT),(97,WATER),(89,WATER_LIGHT),(59,WATER)]:
             self.line(river,color,width)
@@ -138,7 +180,7 @@ class Survey(Sheet):
         for x,y,a in walk(river,43):
             if r.random()>.17:continue
             dx=r.choice([-33,-30,28,34])
-            self.draw.polygon([(x+dx,y-22),(x+dx+7,y-6),(x+dx+3,y+12),(x+dx-5,y+23),(x+dx-4,y+1)],PARCHMENT)
+            self.polygon([(x+dx,y-22),(x+dx+7,y-6),(x+dx+3,y+12),(x+dx-5,y+23),(x+dx-4,y+1)],PARCHMENT)
         self.type(1556,256,"Reservoir",27,"italic",INK,52,0)
 
     def farmland(self,x,y,w,h,angle=0):
@@ -172,16 +214,32 @@ class Survey(Sheet):
     def tracts(self):
         r=self.rng
         # Public land lots, contour-following forestry roads and survey points.
-        for x in range(100,3000,350):
-            self.dashed([(x,0),(x,2000)],"#756949",2,25)
-        for y in range(260,2000,390):
-            self.dashed([(0,y),(3000,y)],"#756949",2,25)
-        for x in range(100,3000,350):
-            for y in range(260,2000,390):
+        for x in range(-1300,3100,350):
+            self.dashed([(x,-325),(x,2675)],"#756949",2,25)
+        for y in range(-130,2675,390):
+            self.dashed([(-1400,y),(3100,y)],"#756949",2,25)
+        for x in range(-1300,3100,350):
+            for y in range(-130,2675,390):
                 self.line([(x-14,y),(x+14,y)],RUSSET,2)
                 self.line([(x,y-14),(x,y+14)],RUSSET,2)
                 self.label(x+18,y-17,"%02d"%((x//345+8*(y//385))%36+1),18,"bold",RUSSET)
         tracks=[
+            [(-1433,1132),(-1253,1034),(-1222,796),(-986,674),(-881,446),(-559,422),(-529,321),(-141,245),(-80,186)],
+            [(-1240,495),(-921,381),(-476,513),(-435,578),(-278,507),(-127,487),(-18,576)],
+            [(-832,-267),(-717,126),(-606,161),(-496,90),(-287,166),(-5,95),(213,-289)],
+            [(-490,2594),(-288,2411),(-121,2505),(44,2310),(203,2021)],
+            [(-612,806),(-624,1096),(-332,1179),(-115,1178),(-48,1332),(16,1318)],
+            [(-1089,921),(-944,1143),(-1209,1211),(-1309,1403),(-1092,1485),(-881,1320),(-670,1335)],
+            [(-1374,1941),(-963,1797),(-709,1832),(-443,1707),(-353,1832),(-62,1694),(144,1688),(359,1578)],
+            [(-1022,2546),(-979,2374),(-634,2075),(-407,2032),(-224,1917),(-163,1672),(-258,1426),(-158,1291)],
+            [(425,2035),(496,2185),(358,2386),(409,2567),(308,2694)],
+            [(890,1891),(598,1957),(540,2007),(241,2059),(99,2149),(-11,2126)],
+            [(2993,2331),(2885,2196),(2611,2112),(2507,2244),(2257,2286),(2139,2465),(2020,2497)],
+            [(2894,1933),(2923,2214),(2859,2342),(2452,2340),(2306,2521),(1778,2689)],
+            [(2012,2738),(2008,2566),(1842,2471),(2108,2294),(2058,2112),(2109,2018)],
+            [(1801,1942),(1654,2018),(1576,2177),(1719,2293),(1845,2258),(1906,2059)],
+            [(1569,1920),(1336,2122),(1257,2265),(1548,2335),(1823,2677)],
+            [(1753,1562),(1658,1758),(1280,1868),(1183,2026),(1207,2154),(963,2307),(730,2409),(545,2625)],
             [(485,-12),(497,128),(361,214),(396,317),(368,431),(192,462),(121,577),(-18,576)],
             [(-80,186),(154,238),(236,186),(354,224),(406,343),(540,391),(568,445),(653,373),(693,261)],
             [(-30,348),(146,361),(295,290),(367,249)],
@@ -225,6 +283,9 @@ class Survey(Sheet):
                     self.box((x,y,x+r.randint(7,17),y+r.randint(6,12)),INK)
                     if r.random()<.35:self.box((x-8,y+19,x+4,y+25),LEAD)
         for x,y,w,h,angle in [
+                (1281,1990,137,61,.3),(912,2310,124,82,-.42),(124,2160,76,105,-.42),
+                (-311,1018,121,195,-.15),(-521,922,182,163,.04),(-132,934,109,56,.24),
+                (-123,1085,134,66,-.07),(-490,1277,144,95,.17),
                 (65,522,180,109,-.12),(266,471,242,141,.08),(514,551,155,93,.07),
                 (114,671,159,88,-.21),(602,839,94,122,.07),(772,824,112,127,-.05),
                 (910,819,127,136,.021),(494,1369,188,114,-.07),(839,1413,246,71,.15),
@@ -257,19 +318,21 @@ class Survey(Sheet):
                 self.line([(x+k,y+h-4),(x+k+6,y+h-4)],PARCHMENT,3)
         for path in [NORTH,[(920,541),(703,405),(548,439),(459,367),(418,245)],
                      [(715,1363),(364,1363),(293,1505),(431,1685)],
-                     [(2650,1140),(2660,1251),(2790,1452),(2752,1655),(2790,2024)]]:
+                     [(2650,1140),(2660,1251),(2790,1452),(2752,1655),(2790,1994)]]:
             self.street(spline(path),14,"#ddbf92")
         for path in [
                 [(715,1000),(715,1508),(2280,1508),(2330,1420),(2390,1000)],
                 [(2207,561),(2328,436),(2503,377)],[(2255,731),(2110,731),(1920,764),(1920,1000)],
                 [(2650,1140),(2650,708),(2550,562),(2200,562)],[(715,1340),(1395,1340),(1395,1000)],
-                [(81,646),(495,646),(495,997)],[(714,999),(694,841),(1072,780),(1395,780),(1395,1000)],
+                [(912,530),(858,573),(816,615),(614,646),(495,646),(495,997)],[(714,999),(694,841),(1072,780),(1395,780),(1395,1000)],
                 [(1158,1000),(1158,1140),(1248,1140)],[(2256,1170),(2256,1268),(2352,1268)],
-                [(1944,1508),(2104,1695),(2460,1840),(2870,2032)],[(494,1000),(494,1228),(365,1352)]]:
+                [(1944,1508),(2104,1695),(2460,1840),(2870,2032),(2963,2170),(3112,2270)],[(494,1000),(494,1228),(365,1352)]]:
             self.street(path,11,PARCHMENT)
-        self.street([(-6,1000),(2390,1000),(2550,1090),(2660,1140),(3020,1140)],22,"#e1aa73")
+        rise=spline([(-1410,1177),(-1193,974),(-1010,812),(-745,734),(-602,807),(-230,858),(-85,983),(-6,1000),(124,1000)])
+        bend=spline([(2251,1000),(2390,1000),(2550,1090),(2660,1140),(2780,1140),(3135,1140)])
+        self.street(rise+bend,22,"#e1aa73")
         # Railroad and tunnel portals.
-        for track in [spline([(987,-9),(1030,219),(1070,397)]),
+        for track in [spline([(587,-358),(720,-242),(863,-181),(987,-9),(1030,219),(1070,397)]),
                       spline([(1140,832),(1170,892),(1175,997),(1175,1130),(1280,1155)])]:
             self.line(track,INK,8)
             self.line(track,PARCHMENT,3)
@@ -288,7 +351,7 @@ class Survey(Sheet):
         self.line([(1398,468),(1645,468)],PARCHMENT,6)
         for x,y in [(580,312),(1052,268),(2321,188),(2503,377),(2912,1376),(2390,1761),
                     (1882,1871),(611,1620),(438,1444),(2750,1660)]:
-            self.draw.polygon([(x-12,y+9),(x,y-13),(x+12,y+9)],None,INK,3)
+            self.polygon([(x-12,y+9),(x,y-13),(x+12,y+9)],None,INK,3)
             self.circle(x,y+2,2,INK)
         for _ in range(180):
             x,y=r.randrange(70,2900),r.randrange(80,1918)
@@ -299,6 +362,10 @@ class Survey(Sheet):
 
     def names(self):
         for x,y,name,size,angle in [
+                (-1109,299,"C R O W    B L U F F",37,-10),(-582,1234,"Frost Creek",37,-3),
+                (-964,1937,"P O T T E R S    P E A K",35,18),(1464,2174,"S W I T C H B A C K    R I D G E",31,-16),
+                (998,2560,"South Fork",35,14),(2174,2287,"High pastures",27,-4),
+                (325,2231,"M I L L    S L O P E",34,-7),(-436,126,"Timber claim",28,12),
                 (782,134,"W E S T   D I V I D E",27,-7),(580,353,"BELL PEAK    2,610",28,4),
                 (315,563,"Mill Orchards",33,-5),(837,498,"NORTH FORK",28,15),
                 (1107,640,"Spur tunnel",23,-78),(1297,387,"DAM",29,8),
@@ -323,7 +390,7 @@ class Survey(Sheet):
             family="italic" if any(c.islower() for c in name) else "narrow"
             self.type(x,y,name,size,family,DARK,angle,3 if size>35 else 2)
         for x,y in [(238,1000),(1275,1000),(2437,1026)]:
-            self.draw.polygon([(x-22,y-20),(x+22,y-20),(x+22,y+10),(x,y+27),(x-22,y+10)],PARCHMENT,DARK,3)
+            self.polygon([(x-22,y-20),(x+22,y-20),(x+22,y+10),(x,y+27),(x-22,y+10)],PARCHMENT,DARK,3)
             self.label(x,y-2,"14",26,"narrow",DARK)
 
     def margin(self):
@@ -338,18 +405,18 @@ class Survey(Sheet):
             for x,d in [(39,1),(2961,-1)]:
                 self.line([(x,y),(x+d*(18 if (y-57)%140==0 else 9),y)],DARK,2)
         for i in range(8):
-            for y in [67,1931]: self.type(275+350*i,y,chr(65+i),22,"bold",DARK)
+            for y in [67,1931]: self.type((OFFSET[0]+275+350*i)/1.5,y,chr(65+i),22,"bold",DARK)
         for i in range(4):
-            for x in [68,2931]: self.type(x,455+i*390,str(i+1),22,"bold",DARK)
+            for x in [68,2931]: self.type(x,(OFFSET[1]+455+i*390)/1.5,str(i+1),22,"bold",DARK)
         self.box((74,90,613,226),PARCHMENT,INK,4)
         self.label(345,132,"BELLWETHER  •  WASH.",46,"narrow",DARK)
         self.label(344,192,"COUNTY SURVEY    /    1959    /    REV.  1994",18,"rubber",INK)
-        self.box((2419,1820,2912,1924),PARCHMENT,INK,4)
-        self.label(2665,1848,"CONTOUR INTERVAL     40 FT",23,"rubber",DARK)
-        self.box((2489,1874,2839,1885),None,DARK,2)
-        self.box((2489,1874,2664,1885),DARK)
-        self.label(2489,1904,"0",16,"rubber",DARK)
-        self.label(2839,1904,"½ MILE",16,"rubber",DARK)
+        self.box((74,224,613,331),PARCHMENT,INK,4)
+        self.label(344,253,"CONTOUR INTERVAL     40 FT",23,"rubber",DARK)
+        self.box((228,279,461,290),None,DARK,2)
+        self.box((228,279,345,290),DARK)
+        self.label(228,308,"0",16,"rubber",DARK)
+        self.label(461,308,"½ MILE",16,"rubber",DARK)
         self.stamp(2790,169,"FIELD",44,9,RUSSET)
 
     def annotate(self):
@@ -357,19 +424,21 @@ class Survey(Sheet):
         # deliberately off the traffic lanes and distinct from the player's pins.
         r=self.rng
         runs=[
-            [(1920,39),(1864,161),(1830,286),(1691,399),(1658,508),(1735,582),(1837,615),
+            [(2346,-345),(2145,-246),(2104,-95),(1920,39),(1864,161),(1830,286),(1691,399),(1658,508),(1735,582),(1837,615),
              (1853,686),(1805,773),(1801,879),(1782,957),(1805,1034),(1773,1092),
              (1753,1190),(1890,1291),(1926,1372),(1999,1504),(2028,1589),(2139,1688),
-             (2290,1808),(2328,1959)],
+             (2289,1808),(2328,1959),(2381,2111),(2284,2281),(2088,2473),(2081,2715)],
             [(1761,1185),(1666,1164),(1474,1307),(1302,1329),(1101,1391),(965,1482),
-             (802,1493),(719,1570),(594,1680),(369,1648),(165,1683),(44,1678)],
-            [(1996,1507),(2247,1484),(2322,1394),(2498,1368),(2654,1397),(2728,1469),(2935,1481)]]
+             (802,1493),(719,1570),(594,1680),(369,1648),(165,1683),(44,1678),
+             (-89,1698),(-77,1797),(-258,1908),(-266,2152),(-74,2205),(206,2345),(326,2427),(262,2512),(20,2661),(-25,2735)],
+            [(2284,2281),(1858,2191),(1683,2261),(1465,2422),(1364,2627)],
+            [(1996,1507),(2247,1484),(2322,1394),(2498,1368),(2654,1397),(2728,1469),(2935,1481),(3111,1564)]]
         for pts in runs:
-            self.scribble(pts,"#924438",10)
-            self.scribble([(x+r.randrange(-8,8),y+r.randrange(-9,8)) for x,y in pts],PEN,6)
+            self.scribble(pts,"#924438",12)
+            self.scribble([(x+r.randrange(-8,8),y+r.randrange(-9,8)) for x,y in pts],PEN,7)
         for x,y,w,h,t in [(1830,286,70,61,10),(1837,616,82,63,-6),(1801,882,71,60,23),
                           (1752,1188,86,61,3),(1999,1504,97,70,-17),(2139,1688,72,57,8),
-                          (1302,1329,83,56,-8),(717,1566,53,37,4),(2498,1368,60,42,7)]:
+                          (1302,1329,83,56,-8),(2291,2288,87,65,4),(1683,2261,82,67,8)]:
             self.ring(x,y,w,h,PEN,math.radians(t))
             self.ring(x-4,y+4,w+4,h+2,PEN,math.radians(t+4))
             if y>1000:
@@ -379,6 +448,10 @@ class Survey(Sheet):
         self.label(2331,1153,"Nov. 16, 1965",53,"ink",PEN,angle=5)
         self.scribble([(2164,1105),(2018,1134),(1945,1118),(1855,1178)],PEN,6)
         self.scribble([(1871,1139),(1852,1177),(1901,1178)],PEN,6)
+        # One more red reading on the outlying slope, south of the last
+        # traffic lane. A weathered pencil note identifies its provenance.
+        self.label(2596,2161,"11 / 65",52,"ink",PEN,angle=7)
+        self.scribble([(2449,2215),(2556,2208),(2620,2202),(2677,2186)],PEN,4)
 
     def print_plate(self,proof=False):
         self.tracts()
@@ -386,19 +459,29 @@ class Survey(Sheet):
         self.valley()
         self.names()
         self.annotate()
+        self.offset=(0,0)
+        self.img=self.img.resize(SIZE,Image.Resampling.LANCZOS)
+        self.w,self.h=SIZE
+        self.draw=ImageDraw.Draw(self.img)
         self.margin()
+        # Low-contrast four-colour ink fades unevenly across the sheet.
+        grey=self.img.convert("L").convert("RGB")
+        self.img=Image.blend(self.img,grey,.13)
+        self.draw=ImageDraw.Draw(self.img)
         # Darkened edges delaminate on old folds. Hairline losses expose
         # paper fibres rather than changing the place where the ink lies.
-        for axis,place in [("x",697),("x",1647),("x",2277),("y",1016)]:
+        for axis,place in [("x",697),("x",1515),("x",2277),("y",1016)]:
             rng=self.rng
             for n in range(610):
                 k=rng.gauss(0,7)+place
                 j=rng.randrange(2000 if axis=="x" else 3000)
                 a=rng.randrange(1,18)
+                if place==1515:
+                    k+=.28*j
                 pt=(k,j) if axis=="x" else (j,k)
                 end=(k+1,j+a) if axis=="x" else (j+a,k+1)
                 self.line([pt,end],rng.choice(["#e7d6af","#e0d0a8","#c5b69c"]),rng.choice([1,2,3]))
-        self.finish("desk_survey",[("x",697),("x",1647),("x",2277),("y",1016)],1.35,proof)
+        self.finish("desk_survey",[("x",697),("x",2277),("y",1016)],1.45,proof)
 
 
 if __name__=="__main__":

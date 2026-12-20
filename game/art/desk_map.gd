@@ -2,6 +2,10 @@ extends Node3D
 ## Folded field edition of the wall index. Origin is the centre of the sheet
 ## at tabletop height. Positive Z points at the dispatcher.
 const STOCK:=preload("res://art/desk_survey.png")
+# The older survey extends west into the mountains. This is the area
+# reprinted in the modern road index, measured in original survey dots.
+const FIELD_DOTS:=Vector2(4500,3000)
+const INDEX_DOTS:=Rect2(1400,325,3000,2000)
 const COLUMNS:=96
 const ROWS:=64
 const STRIDE:=COLUMNS+1
@@ -31,7 +35,7 @@ func _ready() -> void:
 	sheet.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	var paper:=StandardMaterial3D.new()
 	paper.albedo_texture=STOCK
-	paper.albedo_color=Color("d7d6cf")
+	paper.albedo_color=Color("c8c8d1")
 	paper.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	paper.roughness=.88
 	paper.metallic_specular=.14
@@ -50,11 +54,12 @@ func _ready() -> void:
 	add_child(pencil)
 	pencil.name="GreasePencil"
 	pencil.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var red:=StandardMaterial3D.new()
-	red.roughness=.72
-	red.albedo_color=Color("a2171c")
-	red.cull_mode=BaseMaterial3D.CULL_DISABLED
-	pencil.material_override=red
+	# Fresh chinagraph marks stay distinct from the old red high-water line.
+	var ink:=StandardMaterial3D.new()
+	ink.roughness=.72
+	ink.albedo_color=Color("123352")
+	ink.cull_mode=BaseMaterial3D.CULL_DISABLED
+	pencil.material_override=ink
 	add_child(body)
 	body.name="RoadIndex"
 	body.set_meta("action","map")
@@ -72,19 +77,22 @@ func _position_at(u:float,v:float) -> Vector3:
 	# and smaller waves across the grain. Units are metres throughout.
 	var x:=(u-.5)*width
 	var z:=(v-.5)*depth
-	var fold:=u-.554+.012*v+.002*sin(v*13.)
-	var ridge:=.014*exp(-absf(fold)*18.)+.007*exp(-absf(fold)*71.)
+	var fold:=u-.505-.187*v+.004*sin(v*13.)
+	var ridge:=.012*exp(-absf(fold)*17.)+.005*exp(-absf(fold)*65.)
+	ridge*=.94+.14*sin(v*16.)+.06*cos(27.*v)
 	var crease1:=absf(u-.232-.012*v+.004*cos(13.*v))
 	var crease2:=absf(u-.759+.004*sin(12.*v))
-	var folds:=.006*exp(-crease1*48.)+.007*exp(-crease2*32.)
+	var folds:=.006*exp(-crease1*48.)+.0038*exp(-crease2*38.)
 	var across:=absf(v-.508+.013*sin(7.*u))
-	var ripple:=.0048*exp(-34.*across)+.002*cos(21.*u+3.*v)*sin(27.*v+u)
+	var ripple:=.0048*exp(-34.*across)+.00175*cos(21.*u+3.*v)*sin(27.*v+u)
+	ripple+=.0013*cos(51.*u+3.*v)*sin(29.*v+u)+.0007*sin(106.*v-29.*u)
 	var cockle:=.00078*sin(43.*u+35.*v)*sin(34.*u-23.*v)+.00035*sin(158.*u+57.*v)
 	var near_u:=minf(u,1.-u)
 	var near_v:=minf(v,1.-v)
-	var curl:=(.006+.003*sin(v*32.))*exp(-42.*near_u)+(.004+.002*sin(u*36.))*exp(-36.*near_v)
+	var curl:=(.004+.002*sin(v*32.))*exp(-42.*near_u)+(.004+.002*sin(u*36.))*exp(-36.*near_v)
 	curl+=.016*exp(-26.*(1.-u+v))+.009*exp(-22.*(u+1.-v))
 	var y:=.004+ridge+folds+ripple+cockle+curl
+	y=maxf(.00065,y*(1.-.25*smoothstep(.87,1.,v)))
 	# Allow the keyboard to hold down the far edge without hiding the print.
 	var at:=Vector2(x,z).rotated(-rotation.y)+Vector2(position.x,position.z)
 	var keys:=_free_edge(at,Vector2(-.402,.061),Vector2(.225,.085),.14)
@@ -187,7 +195,13 @@ func _edge_shade() -> void:
 			i+=1
 	contact.mesh=edge.commit()
 
-func point(uv:Vector2) -> Vector3:
+func field_uv(index_uv:Vector2) -> Vector2:
+	return (INDEX_DOTS.position+index_uv*INDEX_DOTS.size)/FIELD_DOTS
+
+func point(index_uv:Vector2) -> Vector3:
+	return sheet_point(field_uv(index_uv))
+
+func sheet_point(uv:Vector2) -> Vector3:
 	# Barycentric interpolation on the actual two triangles of each mesh cell
 	# keeps pencil strokes in contact on ridges and on the overhanging edge.
 	var p:=uv.clamp(Vector2.ZERO,Vector2.ONE)*Vector2(COLUMNS,ROWS)
@@ -221,13 +235,14 @@ func _draw_marks() -> void:
 	lines.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var i:=0
 	for mark in marks:
-		for n in 48:
+		var center:=field_uv(mark)
+		for n in 57:
 			var t:=TAU*n/46.+mark.x*.81
 			var unit:=Vector2(cos(t),sin(t))/Vector2(width,depth)
-			var r:=.012+.00072*sin(3.*t+mark.y)+.00035*cos(7.*t)
+			var r:=.012+.00072*sin(3.*t+mark.y)+.00035*cos(7.*t)+.003*smoothstep(43.,56.,float(n))
 			for dr in [-.001,.001]:
 				lines.set_normal(Vector3.UP)
-				lines.add_vertex(point(mark+unit*(r+dr))+Vector3.UP*.00065)
+				lines.add_vertex(sheet_point(center+unit*(r+dr))+Vector3.UP*.00065)
 			if n:
 				for j in [i-2,i-1,i,i,i-1,i+1]: lines.add_index(j)
 			i+=2

@@ -20,7 +20,7 @@ def terrain():
     # Lane colours and emergency notes remain visible under the route acetate.
     relief = survey.Survey()
     relief.tracts()
-    sheet.img.paste(Image.blend(sheet.img, relief.img, .72))
+    sheet.img.paste(Image.blend(sheet.img, relief.wall_relief(), .72))
 
 def blocks(x,y,cols,rows,w,h):
     for i in range(cols):
