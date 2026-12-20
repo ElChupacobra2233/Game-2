@@ -279,6 +279,8 @@ func _apply() -> void:
 	environment.tonemap_exposure = prefs.brightness
 	sound.levels(prefs.master,prefs.ambience,prefs.speech,prefs.effects)
 	vignette.set_shader_parameter("amount",0.021 if prefs.grain else 0.0)
+	if is_instance_valid(feed): feed.material_fx.set_shader_parameter("reduced",prefs.flash_reduce)
+	if is_instance_valid(relay): relay.reduced_flashes=prefs.flash_reduce
 	for light in shadows:
 		light.shadow_enabled = prefs.shadows
 	get_viewport().msaa_3d = Viewport.MSAA_2X if prefs.msaa else Viewport.MSAA_DISABLED
