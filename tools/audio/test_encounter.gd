@@ -125,6 +125,32 @@ func room() -> void:
 	mix.sync({"time":0.})
 	check(mix._detail_at == Mixer.FIRST_DETAIL and not mix.memory_playing(), "Clock restore retained old room events")
 
+func leak() -> void:
+	var splashes: Array = []
+	var contact := func(): splashes.append(true)
+	mix.leak_impact.connect(contact)
+	mix.sync({"time":1., "rain":.94})
+	check(mix._tracks.side.stream != mix._tracks.pane.stream, "Two panes share one rain recording")
+	check(mix._tracks.side.stream.loop and mix._tracks.pane.stream.loop, "Rain stopped at a loop")
+	mix.fx("siren")
+	mix._drip_at = .1
+	mix._ordinary_room(.25)
+	check(splashes.is_empty(), "Leak competed with the siren")
+	mix._stop_detail()
+	mix._ordinary_room(.25)
+	check(splashes.size() == 1, "Missing first ripple after the siren")
+	var last = mix.get_child(-1).stream
+	for i in 8:
+		mix.fx("drip")
+		var player := mix.get_child(-1) as AudioStreamPlayer3D
+		check(player != null and player.position == Mixer.BUCKET, "Drop missed the water")
+		check(player.stream != last and player.pitch_scale == 1., "Repeated or mistimed splash")
+		check(player.bus == mix._buses.weather and player.volume_linear < .25, "Loud leak")
+		last = player.stream
+	check(splashes.size() == 9 and rails.is_empty(), "Leak created an action or lost its ripple")
+	mix.leak_impact.disconnect(contact)
+	mix.reset_timeline()
+
 func restore() -> void:
 	for stamp in [601., 943.]:
 		mix.sync({"time":601., "receiver":"beige"})
@@ -285,6 +311,7 @@ func run() -> void:
 	feed.started.connect(func(id,_who,_words): posted.append(id))
 	mix.sync({"time":0.,"operator_chair":CHAIR})
 	room()
+	leak()
 	restore()
 	thunder()
 	cancellation()

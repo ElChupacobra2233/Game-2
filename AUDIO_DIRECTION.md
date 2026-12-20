@@ -20,6 +20,14 @@ The intercom test uses three hand positions on a thin metal plate (`strike_1` th
 
 The cruiser passes the orchard window six seconds into its 12-second sound. Engine, wet tires and a brief radio chirp share one moving source. The coat ticket’s brass snap reaches the wooden drawer at 0.532 s, just after the paper lands. With both snaps present, the rims roll together and close once.
 
+## Storm recordings
+
+The cover over the desk and each of the two windows have their own rain. `tools/audio/weather.py` excites glass and timber separately, then adds fine running water at the window putty. The front pane repeats every 16 s, the side pane every 19 s and the roof every 29 s. The roof has two channels sharing a low rumble. Keep their mono sum clear.
+
+The bucket alternates four splashes at the actual water level. A drop hits on the first frame, then the five visible droplets return between 118 and 214 ms. Keep their playback speed fixed. Leave a gap when a caller, overhead creak or siren takes priority. Distant water heard through the phone uses its original separate recording.
+
+Near the back wall, a loose transformer plate vibrates under load at twice the 60 Hz mains frequency. The passing siren rises twice and falls away as it turns beyond the road. Its second peak is quieter. The two short signals from Fire Two have their own timing and pitch.
+
 ## Runtime
 
 The roof, windows and gutter have separate positions. The fan bearing rattles near a turn, the desk radio briefly picks up a carrier without words, and rain moves weight across the ceiling. A distant siren comes from the road. Leave at least 13 seconds between these details. The first gutter and bearing sounds have captions. The rarer sounds keep theirs on each return. The wet step in the hall has separate heel and toe impacts, water pushed aside, and a short release.

@@ -20,6 +20,7 @@ const TAPE := Vector3(.373,.837,-.168)
 const SURVEY := Vector3(-.34,.773,.322)
 const ROOF := Vector3(-.34,3.21,1.46)
 const OVERHEAD := Vector3(-.86,2.82,1.84)
+const BUCKET := Vector3(-2.738,.274,2.657)
 const GUTTER := Vector3(3.4,1.7,-1.72)
 const ROAD := Vector3(-5.,1.5,-5.5)
 const CLOCK := Vector3(1.528,1.703,-1.60)
@@ -159,7 +160,7 @@ func _ready() -> void:
 	add_child(_local)
 	_loop("roof", "roof", ROOF, 2.62)
 	_loop("pane", "pane", Vector3(1.6, 1.9, -1.68), 2.4)
-	_loop("side", "pane", Vector3(-3.66, 1.65, 0.0), 2.1, 7.3)
+	_loop("side", "side", Vector3(-3.66, 1.65, 0.0), 2.1)
 	_loop("wind", "wind", Vector3(-3.5, 2.4, -3.7), 4.5)
 	_loop("transformer", "transformer", Vector3(0.85, 1.75, 6.5), 1.8)
 	_loop("fan", "fan", FAN, 1.05)
@@ -288,6 +289,8 @@ func _mix(id: String, gain: float, delta: float) -> void:
 			player.volume_linear = maxf(0.0001, lerpf(previous, gain, 1.0 - exp(-6.0 * delta)))
 
 static func _family(id: String) -> String:
+	if id.begins_with("drip"):
+		return "drip"
 	if id.begins_with("dial_") and id != "dial_key":
 		return "digit"
 	if id.begins_with("lino") or id.begins_with("runner") or id.begins_with("step"):
@@ -720,7 +723,7 @@ func fx(id: String, instrument := "") -> void:
 			_shot(id, 0.55)
 		"drip":
 			leak_impact.emit()
-			_shot(id, 0.28, Vector3(-2.85, 0.1, 2.65), 2.5, natural, "weather")
+			_shot(_take("drip", 4), .24, BUCKET, 2.5, 1., "weather")
 		"siren", "downspout", "ceiling", "bleed", "bearing":
 			_station_detail(id, natural)
 		"buzz":
@@ -812,12 +815,16 @@ func _ordinary_room(delta: float) -> void:
 		# Neither an interruption nor a fast-forward creates a cue on release.
 		_detail_rest = maxf(_detail_rest, 4.5)
 		return
-	_drip_at -= delta
+	var active := is_instance_valid(_detail) and _detail.playing
+	# Leave space around an overhead scrape or a passing siren. Keep
+	# the splash and the five visible rebounds on the same clock.
+	if not active:
+		_drip_at -= delta
 	_detail_rest = maxf(0., _detail_rest-delta)
 	for id in _detail_at:
 		if _available(id):
 			_detail_at[id] -= delta
-	if _detail_rest <= 0. and not (is_instance_valid(_detail) and _detail.playing):
+	if _detail_rest <= 0. and not active:
 		for id in _detail_at:
 			if _detail_at[id] > 0. or not _available(id):
 				continue
@@ -833,7 +840,7 @@ func _ordinary_room(delta: float) -> void:
 				sound_caption.emit(DETAIL_TEXT[id])
 				_introduced[id] = true
 			return
-	if _drip_at <= 0. and _rain > .21:
+	if not active and _drip_at <= 0. and _rain > .21:
 		fx("drip")
 		_drip_at = _rng.randf_range(9.1, 27.)
 

@@ -8,42 +8,7 @@ from scipy import signal
 
 import dsp as d
 import equipment
-
-
-def rain():
-    """Room response to a cloudburst on the pitched roof."""
-    t = d.ticks(29.75)
-    front = d.contour(t, .21, .57, 1.05)
-    foundation = d.noise(t, 55, 410) * .47
-    channels = []
-    for _ in range(2):
-        air = d.noise(t, 240, 1750) * .48 + d.noise(t, 1850, 4300) * .09
-        roof = d.impact(len(t), 1750, 2)
-        tiles = np.zeros_like(t)
-        for f in [112, 174, 225, 355, 623, 874, 1022, 1780]:
-            tiles += d.norm(d.ring(roof, f * d.random(.94, 1.06), d.random(.0016, .005)))
-        wood = d.ring(d.impact(len(t), 82), 226, .015)
-        x = air + foundation + .24 * d.norm(tiles) + .11 * d.norm(wood)
-        x += .17 * d.noise(t, 1200, 3400) * d.contour(t, 6., .22, 1.)
-        channels.append(d.seam(d.band(x, 50, 5200) * front))
-    return np.column_stack(channels)
-
-
-def pane():
-    """Raindrops hitting a loose glass pane, plus water travelling down it."""
-    t = d.ticks(16.75)
-    tap = d.impact(len(t), 600)
-    x = .62 * d.noise(t, 710, 4130) + .34 * d.noise(t, 240, 875)
-    for f in [377, 541, 775, 1180, 1685, 3040, 3870]:
-        x += .34 * d.norm(d.ring(tap, f, .0024))
-    drops = d.impact(len(t), 37, 4)
-    x += .19 * d.norm(d.ring(drops, 411, .017) + .55 * d.ring(drops, 897, .004))
-    x += .44 * d.noise(t, 1066, 3180) * d.contour(t, 8, .09, 1.)
-    for _ in range(44):
-        s = d.ticks(d.random(.19, 1.1))
-        streak = d.noise(s, 390, 1470) * d.contour(s, 26., .0, 1.) * d.ramp(s, .014, .18)
-        d.add(x, streak, d.random(0, t[-1]), d.random(.4, 1.6))
-    return d.seam(x * d.contour(t, .52, .45, 1.))
+import weather
 
 
 def wind():
@@ -76,15 +41,6 @@ def hum():
     return d.seam(x + .065 * burr * d.contour(t, .73, .4, 1.))
 
 
-def transformer():
-    t = d.ticks(15.75)
-    load = d.contour(t, .43, .23, 1.)
-    x = d.wave(t, 60) + .72*d.wave(t, 120) + .39*d.wave(t, 180)
-    x += d.noise(t, 40, 115) * .91 + .17 * d.noise(t, 600, 1030)
-    x += d.noise(t, 80, 190) * .74
-    return d.seam(x * (.43 + .63 * load))
-
-
 def thunder():
     t = d.ticks(10.3)
     x = np.zeros_like(t)
@@ -99,14 +55,6 @@ def thunder():
     x += .43 * d.noise(t, 28, 185) * d.contour(t, 1.2, .37, 1.) * d.ramp(t, .9, 7.8)
     x += .19 * d.noise(t, 230, 1280) * d.ramp(t, .16, 9.87)
     return d.wet(d.band(x, 31, 3510), .11, .25)
-
-
-def distant_siren():
-    t = d.ticks(13.)
-    v = np.clip((t - 3.) / 8, 0, 1)
-    freq = (438 + 360 * np.sin(t * .7) ** 2) * (1.04 - .08 * v)
-    x = d.wave(t, freq) + .21 * d.wave(t, freq*2)
-    return d.wet(x, .24, .37) * d.contour(t, .44, .47, 1.) * d.ramp(t, 5., 7.)
 
 
 def current():
@@ -564,6 +512,7 @@ def step(wet=False, lino=False):
 
 
 def drip():
+    """Small drop heard across a call. The real bucket has its own recordings."""
     x = d.zero(.69)
     t = d.ticks(.32)
     for at, f, scale in [(.032, 474, .94), (.044, 938, .42), (.148, 642, .33)]:
@@ -681,12 +630,14 @@ def downspout():
     return d.wet(out, .038, .19)
 
 
-LOOPS = {"reel": reel, "roof": rain, "pane": pane, "wind": wind, "fan": fan, "hum": hum,
-         "transformer": transformer, "line": current, "undertow": overtone}
+LOOPS = {"reel": reel, "roof": weather.roof, "pane": weather.glass, "side": lambda: weather.glass(True),
+         "wind": wind, "fan": fan, "hum": hum,
+         "transformer": weather.transformer, "line": current, "undertow": overtone}
 EFFECTS = {"tick": tick, "breaker": breaker, "red": red, "beige": beige, "knock": knock, "drawer": drawer, "paper": paper,
-           "drip": drip, "creak": creak, "dial": dial, "beep": beep, "static": static,
+           "creak": creak, "dial": dial, "beep": beep, "static": static,
            "clear": clear, "disconnect": disconnect, "breath": breath, "buzz": buzz,
-           "siren": distant_siren, "downspout": downspout, "radio_knob": radio_knob}
+           "siren": weather.distant_siren, "downspout": downspout, "radio_knob": radio_knob}
+EFFECTS.update({f"drip{i}": weather.leak for i in range(4)})
 EFFECTS.update({f"strike_{i}": (lambda i=i: door_contact(i)) for i in range(1,4)})
 EFFECTS.update({f"reply_{i}": (lambda i=i: door_contact(i, True)) for i in range(1,4)})
 EFFECTS.update({"teletype": teletype, "cruiser": cruiser})
@@ -708,6 +659,8 @@ FOLEY_LEVELS = {"rise": -23.5, "sit": -23.5, "turn": -29., "page_down": -24.5,
                "wax_1": -25.8, "wax_2": -26.2, "wax_3": -25.5, "bus_pin": -23.4,
                "ceiling": -23., "bleed": -23.5, "bearing": -24.8,
                "graphite_1": -27.3, "graphite_2": -30.2, "graphite_3": -29.1}
+FOLEY_LEVELS.update({f"drip{i}": -28.1 for i in range(4)})
+FOLEY_LEVELS["siren"] = -22.5
 EFFECTS.update({"file_open": lambda: filing_cabinet(False), "file_shut": lambda: filing_cabinet(True)})
 EFFECTS.update({k: (lambda k=k: clack(k)) for k in ("switch","key","click","locked","dial_key","radio_preset")})
 EFFECTS.update({f"dial_{i}": (lambda i=i: dtmf(str(i))) for i in range(10)})
@@ -731,6 +684,8 @@ if __name__ == "__main__":
         rms = levels.get(key, -19 if key in LOOPS else -21)
         if key in FOLEY_LEVELS:
             audio = d.master(build(), FOLEY_LEVELS[key], peak=-5.)
+        elif key in ("pane", "side", "roof", "transformer"):
+            audio = d.master(build(), rms, peak=-5. if key == "transformer" else -3.4, loop=True)
         elif key.startswith(("strike_", "reply_")):
             # Match the active part of the old three-beat knock, excluding the gaps.
             rms = -15.7 if key.startswith("strike_") else -16.6

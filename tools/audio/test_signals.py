@@ -148,6 +148,34 @@ def equipment():
     print("EQUIPMENT QA  Receiver springs, tape key, lamp, two visitor positions")
 
 
+def storm():
+    front, side = (read("field/" + k) for k in ("pane", "side"))
+    roof, rate = sf.read(RES / "field/roof.ogg")
+    assert rate == SR and roof.shape == (29*SR, 2) and roof.mean(axis=1).std() > .07
+    assert len(front) == 16*SR and len(side) == 19*SR, "Repeated window patterns"
+    # A delayed copy also fails. The high-water gust may correlate, but not
+    # the individual drops along the length of each window.
+    same = signal.correlate(front, side, mode="full", method="fft")
+    assert abs(same).max() < .08*np.linalg.norm(front)*np.linalg.norm(side)
+    for cycle in (front, side, roof[:, 0], roof[:, 1]):
+        assert abs(cycle[0] - cycle[-1]) < 5*np.std(np.diff(cycle)), "Discontinuous rain loop"
+    core = read("field/transformer")
+    assert np.argmax(spectrum(core, 1., 2.)) == 120, "Mains frequency changed"
+    assert interval(core, 9., 10.).std() > 1.19*interval(core, 4., 5.).std(), "Static transformer load"
+    wail = read("field/siren")
+    pitches = [np.argmax(spectrum(wail, t, t+1.)) for t in (1., 3., 6., 8.)]
+    assert pitches[1] > 1.5*pitches[0] and pitches[3] > 1.5*pitches[2]
+    assert interval(wail, 4., 5.).std() > 1.65*interval(wail, 8., 9.).std(), "Car did not recede"
+    drops = [read(f"field/drip{i}") for i in range(4)]
+    for drop in drops:
+        assert .09 < interval(drop, 0., .01).std() < .24 and drop.std() < .043
+        for i in range(5):
+            impact = 2.*(.58 + .117*i)/9.81
+            assert interval(drop, impact, impact+.008).std() > .007, "Missing splash at visible return"
+    assert abs(np.corrcoef(drops)-np.eye(len(drops))).max() < .63, "Reused bucket drop"
+    print("STORM QA  Independent panes, roof, live transformer, passing siren and five splash returns")
+
+
 def room():
     roof, fan, radio = (read("field/" + k) for k in ("ceiling", "bearing", "bleed"))
     assert band(roof, 49, 224).std() > 4*band(roof, 471, 2300).std(), "Lost weight overhead"
@@ -248,6 +276,7 @@ def demo():
     seated()
     survey()
     equipment()
+    storm()
     room()
     orchard()
     door_patterns()

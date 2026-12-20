@@ -116,26 +116,39 @@ def loaded_chair(body):
 
 
 def ceiling():
-    """Water shifts on the roof. Gypsum presses into its metal track, then lets go."""
+    """A loaded joist shifts against a nail. The ceiling channel moves last."""
     t = d.ticks(2.72)
-    weight = d.shape(t, [0.,.06,.27,.46,.72,.98,1.05,1.28,1.76,2.,2.72],
-                     [0.,.12,.77,.38,.30,.11,.67,.92,.26,.073,0.])
-    x = .22*d.noise(t, 53, 113)*weight
-    x += .09*d.noise(t,131,341)*weight*d.contour(t,17,.04,1.)
-    # The screw shank shifts sideways in the old timber. A single short clink
-    # waits until the board unloads and the dry paper backing stops moving.
-    for at, level, decay in ((.132,.32,.032),(.197,.75,.064),(.216,.33,.021),
-                             (.49,.13,.035),(1.073,.42,.059),(1.131,.73,.045),
-                             (1.185,.17,.018),(1.316,.46,.055),(1.49,.22,.024),
-                             (1.721,.14,.045),(2.228,.23,.024)):
-        hit(x, at, level, [87,137,213,326], decay, .062)
-    strain = d.impact(len(t), 92, 1.43)
-    groan = d.ring(strain,191,.021) + .49*d.ring(strain,366,.014)
-    x += d.norm(groan)*weight**2*.16
-    grit = d.noise(t, 710, 2843) + .29*d.noise(t, 138, 741)
-    x += grit*weight*d.contour(t, 67, .02, .95)*.037
-    hit(x, 2.251, .052, [532, 874, 1418], .028, .35)
-    return d.wet(d.band(x, 49, 2470), .023, .22)
+    load = d.shape(t, [0., .078, .301, .511, .702, .922, 1.073, 1.262, 1.572, 1.763, 2.19, 2.72],
+                   [0., .13, .62, .42, .34, .09, .44, .94, .61, .34, .07, 0.])
+    x = .159*d.noise(t, 54, 126)*load + .067*d.noise(t, 114, 336)*load
+    # Surface friction holds and releases in bursts as the wood bends.
+    speed = d.shape(t, [0., .231, .36, .473, .678, .744, .937, 1.113, 1.24, 1.33, 1.56, 1.711, 1.87, 2.08],
+                    [17., 34., 51., 42., 23., 16., 4., 46., 89., 93., 54., 31., 17., 8.])
+    slip = d.wave(t, speed*d.contour(t, 62., .68, 1.33))
+    shifts = np.maximum(0., np.diff((slip > .73).astype(float), prepend=0.))
+    shifts *= d.contour(t, 63., .23, 1.16)*load
+    snap = d.ring(shifts, 123., .028)+.81*d.ring(shifts, 181., .023)
+    snap += .54*d.ring(shifts, 266., .016)+.46*d.ring(shifts, 361., .021)
+    snap += .23*d.ring(shifts, 533., .011)+.18*d.ring(shifts, 821., .008)
+    grain = d.noise(t, 471, 1844)*.56 + .62*d.noise(t, 241, 666)
+    x += d.norm(snap)*.08829 + .071*grain*load*d.contour(t, 36., .03, .81)
+    # The nail squeaks first at its head, then where the shaft bites into the beam.
+    for at, duration, pitches, level in ((.286, .494, [297, 416, 368, 268, 306], .082),
+                                       (1.16, .68, [229, 336, 246, 277, 309], .101),
+                                       (1.743, .42, [216, 203, 293, 318, 219], .059)):
+        u = d.ticks(duration)
+        hz = d.shape(u, np.linspace(0., duration, len(pitches)), pitches)
+        hz *= d.contour(u, 77., .91, 1.13)
+        squeak = d.wave(u, hz)+.26*d.wave(u, hz*1.973)+.18*d.wave(u, hz*3.067)
+        gate = d.contour(u, 23., .12, 1.19)*d.contour(u, 87., .21, 1.12)
+        d.add(x, squeak*gate*d.ramp(u, .053, .156), at, level)
+    for at, level, decay in ((.132, .21, .032), (.207, .48, .061), (.267, .133, .024),
+                             (.511, .163, .021), (.989, .187, .022), (1.112, .34, .042),
+                             (1.181, .17, .028), (1.322, .51, .061), (1.503, .19, .024),
+                             (1.721, .15, .041), (2.184, .098, .028)):
+        hit(x, at, level, [86, 134, 211, 324], decay, .061)
+    hit(x, 2.256, .031, [483, 874, 1418], .032, .31)
+    return d.wet(d.band(x, 49, 2470), .023, .173)
 
 
 def bleed():
