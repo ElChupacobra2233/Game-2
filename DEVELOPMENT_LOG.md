@@ -44,3 +44,10 @@
 - At full magnification the highlights on the first finger broke into square patches. Switched the small skin relief to continuous precomputed slopes. The lacquer and dial key shaders share the moving contact shade.
 - Changed the desk map wax at its shoulders to retain the original pencil pressure at the nib. The bus gained district lettering and detailed windows. Checked the moving cord against the creased paper beneath it.
 - Late calls to the Ridge now respect the bus's actual progress. A crew crossing its cutoff within the current second also refreshes any open order list. The window for the order is unchanged.
+
+## Passing room
+
+- Both clean packages from `d79f6084` exported after 117 opening and 141 longer-shift suites. They preserve the first keypad pose for comparison.
+- Fine skin detail follows the writing, dialing and receiver hands. Two steps into the map keep the call log over the bridge without moving a marker. The controls leave space for the two stamps, even when expanded.
+- After rescuing the bus, the player can call Lenora about passing room before the next alarm. Her advice waits for the second sentence before entering the log. A returning dispatcher can find Kit’s carbon copy in the journal. The Exchange marks stay with the physical photograph.
+- Revised the view over the surveillance trolley. Limited unneeded shadow and outdoor submissions from behind the corridor door and near the clock. See [performance notes](docs/qa/performance.md) for the measured views.
