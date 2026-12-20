@@ -46,7 +46,7 @@ Use [the case file](game/campaign/cases.json) for exact predicates, victim count
 | `camp` | 00:49:15 → 00:58:15 | The map and Routes show the cemetery trail. Ask Bea on 4419 for the flower van in five minutes, or send Fire 2 in six if Ridge stays open. SOUTH adds a minute. NORTH or overflow cuts off the engine. Call Bea to replace a recalled engine. |
 | `wren` | 00:54:45 → 01:03:45 | Ask Maris about the tree sign. The machine making “rocks” by room six is at the Pine Rest. Ora on 6211 can check behind it. The market has bagged ice. |
 
-**Optional favor.** After saving the campers, hear Bea’s 01:01:20 call or replay it from the beige mailbox. Tell Ira on 6550 to keep Sol upstairs before 02:02. Ira then accounts for him on the later tape without needing a crew.
+**Optional favor.** After saving the campers, hear Bea’s 01:01:20 call or replay it from the beige mailbox. Tell Ira on 6550 to keep Sol upstairs before 02:02. The prompt lasts two minutes and returns at 01:49:30 if still needed. The call stays available in between. Ira then accounts for him on the later tape without needing a crew.
 
 ### 3 · Dead Air
 
@@ -54,7 +54,7 @@ Use [the case file](game/campaign/cases.json) for exact predicates, victim count
 | --- | --- | --- |
 | `tower` | 01:04:15 → 01:13:15 | Use Camera 4 and Line Pairs. Lower lamp lit means DESK → TOWER. Both dark means DAM → TOWER. Lyle on 5036 can explain the fault. |
 | `ward` | 01:10:50 → 01:19:50 | Lenora on 3103 can clear the rear stairs. Fire 2 can pump. June explains a third route using HOLD with mains on. |
-| `party` | 01:16:55 → 01:25:55 | Lyle identifies the flood party line. Patch OLD → MEDIC or send Medic 3 to West Bench. Ansel is Lenora’s father. |
+| `party` | 01:16:55 → 01:25:55 | Lyle identifies the flood party line. Patch OLD → MEDIC or send Medic 3 to West Bench. Ansel is Lenora’s father. If he dies, she asks the desk to hold her calls. The line reopens with her 01:27:20 callback. |
 | `sign` | 01:22:50 → 01:31:50 | Ask Bea what the store phone says. EAST → FIRE lets the crew talk Nell out. A free engine can drive if Ridge stayed open. |
 | `carbon` | 01:29:20 → 01:38:20 | Route OLD → TAPE to preserve Ruth’s sworn testimony before it is filed as a test. |
 | `masons` | 01:36:45 → 01:45:45 | Alice’s chair can go via a dry Ridge, a clear Grange, the motel clinic or a saved store. If all fail, have Lenora hold her above the drain with the selector on HOLD. |

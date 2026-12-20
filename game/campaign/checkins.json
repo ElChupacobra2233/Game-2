@@ -187,7 +187,7 @@
     "via": "4170",
     "bond": "Maris",
     "after": "ident",
-    "label": "Ask if Wren can hear the other girl",
+    "label": "Ask Maris about the other line",
     "needs": [],
     "variants": [
       {
@@ -310,7 +310,7 @@
     "via": "6550",
     "bond": "Ira",
     "after": "hush",
-    "label": "Ask if he and Vic still walk to work",
+    "label": "Ask about walking to work with Vic",
     "needs": [],
     "variants": [
       {

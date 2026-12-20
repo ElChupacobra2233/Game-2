@@ -137,10 +137,19 @@ func _transition(which: int) -> void:
 func _assign(unit: String, id: String, until: float) -> void:
     state.units[unit] = {"until": until, "place": _label(id), "case": id}
 
+func _medic_hold() -> bool:
+    # After Ansel's loss, Lenora asks for a minute. The callback is when
+    # she puts herself back in service, even if it goes to voicemail.
+    return state.results.get("party") == "lost" and not state.messages.has("c3_shoes")
+
 func _free(unit: String) -> bool:
+    if unit == "medic" and _medic_hold():
+        return false
     return time >= float(state.units[unit].until)
 
 func _field_location(unit: String) -> String:
+    if unit == "medic" and _medic_hold():
+        return "West Bench"
     if _free(unit):
         return BASES[unit]
     var duty: Dictionary = state.units[unit]
@@ -309,6 +318,7 @@ func _message(key: String) -> void:
     var message: Dictionary = state.messages[key]
     if not message.heard and key == "c2_baby" and _flag("camp_clear") and time < _deadline("gravel"):
         state.flags.word_requested = true
+        _mark("word_requested")
         _log("Bea   /   tell Ira to keep Sol by the phone.")
     message.heard = true
     if state.incoming.get("id") == key:
@@ -743,6 +753,8 @@ func _objective() -> String:
         if not _solved(id):
             if id == "camp" and _predicted("ridge_wet"):
                 return "Fire 2 can’t cross the Ridge. Call Bea at East Ridge Market."
+            if id == "gravel" and _delivery_available():
+                return "Sol is at the loading bay. Remember Bea’s call about her brother."
             if id == "ident" and not _flag("wren_found"):
                 return "Ora didn’t find Wren. Ask Maris how to compare the two voices."
             if id == "return":
@@ -756,14 +768,20 @@ func _objective() -> String:
             if id=="booth" and _flag("lamp_trace"):
                 return "Mari’s in the booth you traced. Reach 0188 or call Lyle."
             return book[id].goal
-    if _delivery_available():
-        return "Bea asked you to get a message to Ira at the packing shed."
     var errand := Claim.hint(self)
     if errand != "" and state.contact == "":
         return errand
     var lamp_hint := LampTest.hint(self)
     if lamp_hint != "" and state.contact == "":
         return lamp_hint
+    if _delivery_available():
+        # Give the player time to follow up, then make room for the tower,
+        # register and other contacts. The obligation stays in the log.
+        var first: float = state.seen.get("word_requested",state.messages.c2_baby.time)
+        if time < first + 120.0:
+            return "Bea asked you to get a message to Ira at the packing shed."
+        if book.gravel.at - 210.0 <= time and time < book.gravel.at:
+            return "Optional • Bea is waiting to hear from Sol. Ira has the shed phone."
     var prompt := _quiet_contact()
     if not prompt.is_empty():
         var keep := "Keep settings. " if not state.active.is_empty() else ""
@@ -994,6 +1012,13 @@ func _dial(number: String) -> void:
         return
     if time < MIDNIGHT and number == "0037":
         _clip("c2_before_0037")
+        return
+    if number == "3103" and _medic_hold():
+        state.voice = ""
+        if _mark("medic_hold"):
+            _log("West Bench   /   holding calls for Lenora")
+        alert.emit("Medic 3 • calls held at Lenora’s request.")
+        effect.emit("click")
         return
     if number == "0188":
         LampTest.dial(self)
