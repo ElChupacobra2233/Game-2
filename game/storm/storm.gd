@@ -41,6 +41,8 @@ var _patrol := Patrol.new()
 var _yard := preload("res://storm/yard.gd").new()
 var _atmosphere := preload("res://storm/atmosphere.gd").new()
 var _scenery := Node3D.new()
+var _service_truck: MeshInstance3D
+var _jamb := Plane()
 var _flood: MeshInstance3D
 var _spill: MeshInstance3D
 var _drift: ShaderMaterial
@@ -584,6 +586,7 @@ func _vehicle() -> void:
 	van.transform = Transform3D(Basis(Vector3.UP,-.973),Vector3(7.81, ASPHALT, -5.92))
 	_scenery.add_child(van)
 	var truck: MeshInstance3D = van.get_node("RadioTruck")
+	_service_truck = truck
 	truck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	truck.layers = 2
 	for i in truck.mesh.get_surface_count():
@@ -703,6 +706,14 @@ func _windows() -> void:
 	north.size = Vector2(3.31,1.358)
 	var pane := _add(north,"North glass",_glass,Vector3(-.46,1.501,-1.7))
 	_panes.append(Pane.new(self,pane,north.size.x))
+	# Join the eastern jamb to the far, left corner of the truck's
+	# axis-aligned bounds. From beyond this plane, even that corner
+	# projects onto solid wall. Give the frame five centimetres of slack.
+	var edge := pane.global_position + Vector3.RIGHT*(.5*north.size.x+.05)
+	var bounds := _service_truck.global_transform*_service_truck.get_aabb()
+	var span := bounds.position-edge
+	if span.x>.0 and span.z<.0:
+		_jamb = Plane(Vector3(-span.z,.0,span.x).normalized(),edge)
 	_side_glass = _glass.duplicate()
 	_weather_materials.append(_side_glass)
 	var west := QuadMesh.new()
@@ -963,11 +974,17 @@ func _frame(cam: Camera3D) -> void:
 	# cameras beyond either wall can see the scene from outside the panes.
 	# Lights stay on the parent so a flash still reaches the wall behind you.
 	if not cam:
+		_service_truck.visible = true
 		_scenery.visible = true
 		return
 	var p := cam.global_position
 	var inside := p.x > -3.61 and p.x < 3.66 and p.z > -1.61 and p.z < 4. and p.y > .0 and p.y < 2.85
 	var show := _return_due() or not inside
+	# Standalone exterior tools have no interior walls. When the
+	# in-room monitor captures, its lens may see around the jamb.
+	var service := show or not is_instance_valid(_return_view) or not _jamb.is_point_over(p)
+	if _service_truck.visible!=service:
+		_service_truck.visible = service
 	for pane in _panes:
 		pane.in_frame = (inside or (_update_glass and _reflections)) and pane._seen(cam)
 		show = show or pane.in_frame

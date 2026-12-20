@@ -670,11 +670,13 @@ func _check_monitor(weather: Node3D, cam: Camera3D) -> void:
 	weather.sync({"time":1811.,"horror":2})
 	weather._frame(cam)
 	_check(not weather._scenery.visible,"Dormant monitor kept hidden scenery")
+	_check(not weather._service_truck.visible,"East wall did not cover the radio truck")
 	var count := sighting_count
 	var actors: int = weather._scenery.get_child_count()
 	monitor.render_target_update_mode = SubViewport.UPDATE_ONCE
 	weather._frame(cam)
 	_check(weather._scenery.visible,"An incoming monitor frame lost the lot")
+	_check(weather._service_truck.visible,"Monitor capture lost the far side of the apron")
 	for i in range(18):
 		weather._process(.1)
 	_check(not weather._panes[0].in_frame and not weather._panes[1].in_frame,
@@ -684,6 +686,24 @@ func _check_monitor(weather: Node3D, cam: Camera3D) -> void:
 	monitor.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	weather._frame(cam)
 	_check(not weather._scenery.visible,"Paused monitor retained hidden scenery")
+	var truck: MeshInstance3D = weather._service_truck
+	var hull := truck.global_transform*truck.get_aabb()
+	var pane = weather._panes[0]
+	for p in [Vector3(-.21,1.015,1.085),Vector3(.0,1.015,1.085),Vector3(.21,1.015,1.085)]:
+		cam.position = p
+		cam.rotation = Vector3(-.061,.0,.0)
+		weather._frame(cam)
+		_check(not truck.visible,"A hidden maintenance vehicle reached the seated view")
+		for corner in range(8):
+			var v := hull.get_endpoint(corner)
+			var on_glass: Vector3 = p.lerp(v,(pane.center.z-p.z)/(v.z-p.z))
+			_check(on_glass.x>pane.center.x+pane.width*.5,"Culled a visible service truck corner")
+	for p in [Vector3(-.49,1.58,-1.29),Vector3(3.52,2.5,-2.08),Vector3(.0,1.54,8.19)]:
+		cam.position = p
+		cam.look_at(hull.get_center())
+		weather._frame(cam)
+		_check(truck.visible,"Inspection or outdoor camera lost the radio truck")
+	cam.position = Vector3(.0,1.51,1.24)
 	cam.look_at(weather.SIGHTING+Vector3.UP*1.7)
 	weather.sync({"time":1813.,"horror":2,"enlarged":true})
 	for i in range(18):
@@ -692,6 +712,8 @@ func _check_monitor(weather: Node3D, cam: Camera3D) -> void:
 	monitor.free()
 	_check(not weather._return_due(),"Removed camera remained active")
 	weather.bind_return(null)
+	weather._frame(cam)
+	_check(weather._service_truck.visible,"Removed monitor left the service truck clipped")
 	weather.sync({})
 
 func _check_reset(weather: Node3D, cam: Camera3D) -> void:

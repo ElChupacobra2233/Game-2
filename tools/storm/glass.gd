@@ -366,8 +366,16 @@ func _frustum() -> void:
 	weather.set_process(false)
 	for i in range(3):
 		RenderingServer.force_draw(false,.0)
+	var screen := SubViewport.new()
+	screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(screen)
+	weather.bind_return(screen)
+	var truck: MeshInstance3D = weather._service_truck
 	var eye := Vector3(.0,1.51,1.24)
 	var poses := [
+		["seated",Vector3(.0,1.015,1.085),Vector3(.0,.954,.085),44.5,true],
+		["jamb",eye,Vector3(7.81,1.,-5.92),62.,true],
+		["beside",Vector3(-.49,1.58,-1.29),Vector3(7.81,1.,-5.92),57.,true],
 		["north",eye,Vector3(.0,1.44,-1.7),63.,true],
 		["both",Vector3(-1.21,1.49,1.133),Vector3(-3.66,1.46,-1.76),63.,true],
 		["west",Vector3(-3.56,1.59,1.),Vector3(-13.,1.,1.),54.,true],
@@ -386,16 +394,19 @@ func _frustum() -> void:
 		await process_frame
 		weather._frame(camera)
 		var visible: bool = weather._scenery.visible
+		var truck_visible := truck.visible
 		if visible!=pose[4]:
 			push_error("Unexpected exterior visibility for %s" % pose[0])
 			failed = 1
 		weather._scenery.visible = true
+		truck.visible = true
 		RenderingServer.force_draw(false,.0)
 		RenderingServer.force_draw(false,.0)
 		var before := root.get_texture().get_image()
 		var draws := root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
 		var triangles := root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
 		weather._scenery.visible = visible
+		truck.visible = truck_visible
 		RenderingServer.force_draw(false,.0)
 		var after := root.get_texture().get_image()
 		var spared := draws-root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
@@ -407,6 +418,8 @@ func _frustum() -> void:
 			push_error("Frame mismatch in "+pose[0])
 			failed = 1
 		print("Storm ",pose[0]," / saved draws ",spared," / saved triangles ",fewer," / identical ",same)
+	weather.bind_return(null)
+	screen.free()
 
 func _profile() -> void:
 	# Force a synchronized read after each frame. These timings intentionally
