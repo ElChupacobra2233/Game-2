@@ -101,6 +101,14 @@ func _validate() -> void:
 func _initialize() -> void:
     catalog = JSON.parse_string(FileAccess.get_file_as_string(Shift.SOURCE))
     _validate()
+    var caller = Shift.new()
+    caller.line.connect(_heard)
+    caller.tick(Shift.BUS)
+    for action in ["red","hangup","dial:2174","bus_hazard"]:
+        caller.act(action)
+    _probe_menu(caller,"call")
+    caller.act("crossing:Cider")
+    _probe_menu(caller,"call")
     # Numbers are absolute shift seconds. A ? visits each menu choice or
     # extension independently and then restores the prior instant.
     _route(["?", "tape", "checkin", "?", "dial:6211", "hangup", "file", "?", 960,
@@ -110,7 +118,7 @@ func _initialize() -> void:
         "breaker", "?", 2460, "red", "heard:self_0", "hangup", 2463, "peephole", "archive", "dead_air", "?"])
     _route([960, "red", "hangup", 1320, "red", "hangup", "?", "dial:3103", "medic_go", "hangup",
         "?", 1381, "?", 1890, "red", "hangup", "?", "relay_fire", "?", 2250, "?", 2460, "?"])
-    _route([960, "red", "hangup", "dial:2174", "bus_warn", "hangup", 1320, "red", "hangup",
+    _route([960, "red", "hangup", "dial:2174", "bus_hazard", "crossing:Quarry", "crossing:Ridge", "crossing:Cider", "bus_warn", "hangup", 1320, "red", "hangup",
         1460, "?", 1500, "?", "beige", "motel_clinic", "hangup", "?", 1600, "?", 1890,
         "red", "hangup", "relay_police", "?", 2460, "?"])
     _route([1500, "red", "hangup", "?", "beige", "motel_clinic", "hangup", "?"])

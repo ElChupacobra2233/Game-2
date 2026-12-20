@@ -37,7 +37,7 @@ const LAST_DEPARTURES := [
 const DEFAULTS := {
     "seen": {}, "records": {}, "originals": {}, "read": {},
     "contact": "", "last_touch": "", "rolled_over": false, "pin": "none",
-    "bus_route": "Cider", "intercept_eta": -1.0, "medic_route": "",
+    "bus_route": "Cider", "bus_readback": "", "intercept_eta": -1.0, "medic_route": "",
     "medic_eta": -1.0, "ambulance_sent": false, "relay_unit": "", "relay_eta": -1.0,
     "bus_result": "", "medic_result": "", "relay_result": "",
     "knock_eta": -1.0, "power": true,
@@ -259,6 +259,7 @@ func _at_time() -> void:
     elif time == MEDIC:
         _new_record("medic")
     elif time == BUS + LEAD:
+        state.bus_readback = ""
         state.bus_result = "saved" if _bus_safe() else "lost"
         state.trust.Cal += 1 if _bus_safe() else -1
         _log("Cider down   /   Bus 7 %s" % state.bus_result)
@@ -384,6 +385,12 @@ func _objective() -> String:
             return "File the room count at the CRT."
         return "On watch. Check the files or wait at the CRT."
     if _active("bus") and not _bus_safe():
+        if state.contact == "2174":
+            if state.bus_readback == "Cider":
+                return "Confirm a detour with Cal before 00:12."
+            if state.bus_readback == "choose":
+                return "Name the crossing by the freight bell and double horn."
+            return "Ask about his route and warn him about the crossing."
         if _seen("fix_requested") and time <= BUS + LEAD - PATROL_TIME:
             if state.pin != "Cider":
                 return "Pin the threatened bridge on the wall map."
@@ -522,8 +529,8 @@ func _radio_options(channel: String) -> Dictionary:
                 menu["relay_fire"] = "Request crew • busy at motel" if state.medic_route == "catwalk" else "Send crew to the exchange [5 min]"
                 if state.medic_route != "catwalk" and time + CREW_TIME > RELAY + LEAD:
                     menu["relay_fire"] = "Check ETA • fire crew too late"
-            if time < BUS + LEAD:
-                menu["bridge_radio"] = "Identify the double siren"
+            if time < BUS + LEAD and state.read.has("bus"):
+                menu["bridge_radio"] = "Ask which alarm sounded twice"
             if _active("relay"):
                 menu["relay_advice"] = "Ask about the common feed"
             menu["fire_check"] = "Speak to Tess • Fire 2"
@@ -541,10 +548,26 @@ func _call_options() -> Dictionary:
     match state.contact:
         "2174":
             if _active("bus") and not _bus_safe():
+                if state.bus_readback == "choose":
+                    # North to south unless the player has marked a crossing.
+                    # A pin reorders the list without making a decision.
+                    var crossings := ["Ridge", "Cider", "Quarry"]
+                    if state.pin in crossings:
+                        crossings.erase(state.pin)
+                        crossings.push_front(state.pin)
+                    for point in crossings:
+                        var pin := " • map pin" if state.pin == point else ""
+                        menu["crossing:" + point] = "Danger at " + MAP_POINTS[point] + pin
+                    menu["bus_back"] = "Ask Cal another question"
+                    return menu
+                if state.bus_readback == "Cider":
+                    return {
+                        "bus_warn":"Confirm detour • take the Ridge Cut",
+                        "bus_wrong":"Send him toward closed Quarry Bridge",
+                        "bus_back":"Correct the crossing"
+                    }
                 menu["bus_clue"] = "Ask which road he's on"
-                menu["bus_warn"] = "Warn him off Cider Bridge"
-                menu["bus_route"] = "Direct him onto the Ridge Cut"
-                menu["bus_wrong"] = "Send him to Quarry Bridge"
+                menu["bus_hazard"] = "Warn Cal about the crossing…"
             if _active("medic") and state.bus_route == "Ridge" and not _medic_safe():
                 menu["cal_pass"] = "Ask him to let the ambulance pass"
             if state.bus_result == "saved":
@@ -594,6 +617,7 @@ func options(context: String) -> Dictionary:
     return {}
 
 func _dial(number: String) -> void:
+    state.bus_readback = ""
     state.contact = number
     match number:
         "2174":
@@ -696,11 +720,13 @@ func _check_fire() -> void:
 
 func _dispatch(id: String) -> void:
     match id:
-        "bus_warn", "bus_route":
+        "bus_warn":
+            state.bus_readback = ""
             state.bus_route = "Ridge"
             _choice(id, "Bus 7 diverted to Ridge Cut.")
             _clip("bus_warn")
         "bus_wrong":
+            state.bus_readback = ""
             _choice(id, "Quarry closed. Bus 7 still on low road.")
             _clip(id)
         "intercept":
@@ -781,7 +807,20 @@ func act(id: String) -> void:
         var parts := id.split(":")
         _clip(state.originals[parts[1]][int(parts[2])])
         _mark("compare")
-    elif id in ["bus_warn", "bus_route", "bus_wrong", "intercept", "medic_go", "fire_run", "motel_clinic", "relay_police", "relay_fire"]:
+    elif id in ["bus_hazard","bus_back"] or id.begins_with("crossing:"):
+        if options("call").has(id):
+            if id == "bus_hazard":
+                state.bus_readback = "choose"
+            elif id == "bus_back":
+                state.bus_readback = "choose" if state.bus_readback == "Cider" else ""
+            else:
+                var point := id.trim_prefix("crossing:")
+                _mark(id)
+                if point == "Cider":
+                    state.bus_readback = point
+                    _log("Bus 7   /   Cider read back. Awaiting detour.")
+                _clip("cross_" + point.to_lower())
+    elif id in ["bus_warn", "bus_wrong", "intercept", "medic_go", "fire_run", "motel_clinic", "relay_police", "relay_fire"]:
         if options("call").has(id) or options("radio:155.7").has(id) or options("radio:154.3").has(id):
             _dispatch(id)
     else:
@@ -802,6 +841,7 @@ func act(id: String) -> void:
                     _dial("6211")
             "hangup":
                 state.contact = ""
+                state.bus_readback = ""
             "tape":
                 _mark(id)
                 _clip("handover")
@@ -830,7 +870,10 @@ func act(id: String) -> void:
             "bus_clue", "motel_hall", "medic_explain", "motel_patient", "motel_past", "cal_list", "cal_pass", "cal_aftermath":
                 if options("call").has(id):
                     _clip(id)
-            "bridge_radio", "vega_bus", "vega_report", "vega_tower":
+            "bridge_radio":
+                if options("radio:154.3").has(id):
+                    _clip(id)
+            "vega_bus", "vega_report", "vega_tower":
                 _clip(id)
             "weather":
                 _clip("river_report" if time >= BUS + LEAD else "weather")

@@ -852,5 +852,23 @@
       "speaker": "Cal",
       "text": "I can see my bus going up the Ridge. Who's driving my little girl?"
     }
+  ],
+  "cross_cider": [
+    {
+      "speaker": "Cal",
+      "text": "Cider. That's the one by the tracks. You want me to turn up the dam road?"
+    }
+  ],
+  "cross_quarry": [
+    {
+      "speaker": "Cal",
+      "text": "Quarry's shut. Can't be that one. I can still see the train lights from here."
+    }
+  ],
+  "cross_ridge": [
+    {
+      "speaker": "Cal",
+      "text": "No tracks on the Ridge. I'm still on the low road. Is it the bridge by the shed?"
+    }
   ]
 }

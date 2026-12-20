@@ -33,7 +33,7 @@ static func opening(s, bus := "call", medic := "crew", relay := "patrol") -> voi
     until(s,960)
     receive(s)
     if bus == "call":
-        acts(s,["dial:2174","bus_warn","hangup"])
+        acts(s,["dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"])
     elif bus == "patrol":
         acts(s,["map","pin:Cider","radio:155.7","intercept"])
     until(s,1320)

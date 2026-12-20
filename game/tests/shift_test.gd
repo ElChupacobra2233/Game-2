@@ -20,6 +20,7 @@ func _initialize() -> void:
     _timeline()
     _subseconds()
     _contacts()
+    _readback()
     _redactions()
     _map_intercept()
     _clinic()
@@ -123,13 +124,13 @@ func _contacts() -> void:
     _check(s.time == Shift.BUS and s.ringing == "", "answer stops ring")
     _check(words.has("bus_river_0") and words.has("bus_river_4"), "audio clues")
     _run(s, ["hangup", "map", "directory", "clock", "dial:2174"])
-    _check("bus_warn" in s.options("call") and "bus_wrong" in s.options("call"), "caller choices")
+    _check("bus_hazard" in s.options("call") and "bus_warn" not in s.options("call"), "no answer before identification")
     _round_trip(s, "active phone")
-    _run(s, ["bus_clue", "bus_wrong", "hangup"])
+    _run(s, ["bus_clue", "bus_hazard", "crossing:Cider", "bus_wrong", "hangup"])
     _check(s.options("call").is_empty() and s.state.records.bus == "bus_river", "wrong route fails visibly")
     s.act("bus_warn")
     _check(s.state.bus_route == "Cider", "can't dispatch using hung-up line")
-    _run(s, ["dial:2174", "bus_route", "hangup", "advance", "red", "hangup"])
+    _run(s, ["dial:2174", "bus_hazard", "crossing:Cider", "bus_warn", "hangup", "advance", "red", "hangup"])
     _until(s, 1460.0)
     _check(s.ringing == "beige", "ordinary callback")
     _run(s, ["beige"])
@@ -141,6 +142,47 @@ func _contacts() -> void:
     _check(not s.town.available.fire and s.town.available.medic, "fire unit allocated")
     _until(s, Shift.MEDIC + Shift.LEAD)
     _check(s.state.medic_result == "saved", "late but fair foot rescue")
+
+func _readback() -> void:
+    var s = _watch()
+    _check("bridge_radio" not in s.options("radio:154.3"),"no alarm giveaway before the storm call")
+    _until(s,Shift.BUS)
+    _check("bridge_radio" not in s.options("radio:154.3"),"ring alone does not identify the siren")
+    _run(s,["red","hangup"])
+    _check("bridge_radio" in s.options("radio:154.3"),"double horn can be identified after hearing it")
+    for point in ["Cider","Quarry","Ridge"]:
+        _run(s,["pin:"+point,"dial:2174","bus_warn","bus_route","crossing:Cider"])
+        var call: Dictionary=s.options("call")
+        _check("bus_warn" not in call and "bus_route" not in call and not s._bus_safe(),"old commands cannot bypass a crossing")
+        _check(not str(call.values()).contains("Cider"),"initial options omit the answer")
+        s.act("bus_hazard")
+        _check(s.options("call").keys()[0]=="crossing:"+point,"pin prioritizes "+point)
+        _check("bus_warn" not in s.options("call"),"pin alone never orders a turn")
+        s.act("bus_back")
+        _check("bus_hazard" in s.options("call"),"back to questions")
+        _run(s,["bus_hazard","crossing:Quarry"])
+        _check(s.state.voice=="cross_quarry" and not s._bus_safe(),"Quarry correction")
+        var wrong: Dictionary = s.dump()
+        _round_trip(s, "incorrect crossing")
+        _run(s,["crossing:Ridge","bus_warn"])
+        _check(s.state.voice=="cross_ridge" and not s._bus_safe(),"Ridge correction")
+        _run(s,["crossing:Cider"])
+        _check("bus_warn" in s.options("call") and not s._bus_safe(),"confirmation required")
+        _round_trip(s, "readback awaiting confirmation")
+        _run(s,["bus_back","bus_warn"])
+        _check(not s._bus_safe(),"withdrawing readback removes detour")
+        _run(s,["crossing:Cider","hangup","dial:2174","bus_warn"])
+        _check(not s._bus_safe(),"redial clears unconfirmed warning")
+        s.restore(wrong)
+        _check("bus_warn" not in s.options("call"),"wrong crossing save cannot leak answer")
+        _run(s,["crossing:Cider","bus_warn"])
+        _check(s._bus_safe() and s.state.changed==1,"single revision after correction")
+        s.restore(wrong)
+        s.act("hangup")
+    _run(s,["dial:2174","bus_hazard","crossing:Cider"])
+    _until(s,Shift.BUS+Shift.LEAD)
+    s.act("bus_warn")
+    _check(s.state.bus_result=="lost" and not s._bus_safe(),"pending confirmation expires")
 
 func _subseconds() -> void:
     var s = _watch()
@@ -166,7 +208,7 @@ func _subseconds() -> void:
 func _redactions() -> void:
     var s = _watch()
     _until(s, Shift.BUS)
-    _run(s, ["red", "hangup", "dial:2174", "bus_warn", "hangup"])
+    _run(s, ["red", "hangup", "dial:2174", "bus_hazard", "crossing:Cider", "bus_warn", "hangup"])
     _check(s.state.originals.bus == ["bus_river", "bus_saved"], "original survives alteration")
     _check(s.state.changed == 1, "one actual rewrite")
     _check(s.state.bus_result == "", "forecast is not an immediate outcome")
@@ -233,7 +275,7 @@ func _clinic() -> void:
     for late in [0.0, 0.001]:
         var s = _watch()
         _until(s, Shift.BUS)
-        _run(s, ["red", "hangup", "dial:2174", "bus_warn", "hangup"])
+        _run(s, ["red", "hangup", "dial:2174", "bus_hazard", "crossing:Cider", "bus_warn", "hangup"])
         _until(s, Shift.MEDIC)
         _run(s, ["red", "hangup", "dial:6211"])
         _check(not s.options("call").has("motel_clinic"), "clinic still in transit")
@@ -269,7 +311,7 @@ func _overlap() -> void:
     _run(s, ["dial:3103", "medic_go", "hangup"])
     _check(s.state.records.medic == "medic_saved", "Ridge initially open")
     _check("fire_run" not in s.options("radio:154.3"), "no duplicate crew on a solved call")
-    _run(s, ["dial:2174", "bus_warn", "hangup"])
+    _run(s, ["dial:2174", "bus_hazard", "crossing:Cider", "bus_warn", "hangup"])
     _check(s.state.records.medic == "medic_blocked", "late reroute invalidates Ridge")
     _check("fire_run" in s.options("radio:154.3"), "recovery offered")
     s.act("fire_run")
@@ -336,7 +378,7 @@ func _operator() -> void:
 func _endings() -> void:
     var s = Shift.new()
     var blank: Dictionary = s.dump()
-    for bus in ["bus_warn", "bus_route", "intercept", "bus_wrong", "ignore"]:
+    for bus in ["bus_warn", "corrected", "intercept", "bus_wrong", "ignore"]:
         for rescue in ["fire_run", "medic_go", "motel_clinic", "ignore"]:
             for relay in ["relay_fire", "relay_police", "breaker", "ignore"]:
                 for decision in ["open", "hold", "readback"]:
@@ -348,7 +390,10 @@ func _endings() -> void:
                     if bus == "intercept":
                         _run(s, ["map", "pin:Cider", "radio:155.7", "intercept"])
                     elif bus != "ignore":
-                        _run(s, ["dial:2174", bus, "hangup"])
+                        _run(s, ["dial:2174","bus_hazard"])
+                        if bus=="corrected":
+                            _run(s, ["crossing:Quarry","crossing:Ridge"])
+                        _run(s, ["crossing:Cider","bus_warn" if bus=="corrected" else bus,"hangup"])
                     _until(s, Shift.MEDIC)
                     _run(s, ["red", "hangup"])
                     if rescue == "fire_run":
@@ -366,7 +411,7 @@ func _endings() -> void:
                     _until(s, Shift.SELF)
                     _run(s, ["red", "heard:self_0", "hangup"])
                     s.tick(3.0)
-                    var bus_ok: bool = bus in ["bus_warn", "bus_route", "intercept"]
+                    var bus_ok: bool = bus in ["bus_warn", "corrected", "intercept"]
                     var medic_ok: bool = rescue in ["fire_run", "motel_clinic"] or (rescue == "medic_go" and not bus_ok)
                     var tess_ok: bool = relay == "breaker" or (relay == "relay_fire" and rescue != "fire_run") or (relay == "relay_police" and bus != "intercept")
                     _check((s.state.bus_result == "saved") == bus_ok, trace + " bus")
