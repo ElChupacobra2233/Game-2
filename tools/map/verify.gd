@@ -2,9 +2,9 @@ extends SceneTree
 ## Headless import and dial-plan smoke checks. Run from the game directory.
 func _init() -> void:
 	var failed := false
-	for item in ["map", "photo", "directory", "archive"]:
+	for item in ["map", "photo", "photo_late", "directory", "archive"]:
 		var tex := load("res://art/" + item + ".png") as Texture2D
-		var width := 1536 if item == "photo" else 3000
+		var width := 1536 if item.begins_with("photo") else 3000
 		if tex == null or tex.get_width() != width or tex.get_height() * 3 != width * 2:
 			push_error("Bad texture or dimensions for " + item)
 			failed = true
@@ -17,5 +17,5 @@ func _init() -> void:
 			push_error("No matching contact in simulation for " + dial)
 			failed = true
 	if not failed:
-		print("Loaded four 3:2 paper assets with mipmaps and found eight directory contacts.")
+		print("Loaded five 3:2 paper assets with mipmaps and found eight directory contacts.")
 	quit(1 if failed else 0)

@@ -9,6 +9,6 @@ godot --headless --path game --import
 godot --headless --path game --script ../tools/map/verify.gd
 ```
 
-The first two commands accept `--proof` for a quick plain-stock pass. Run them without it before committing. The county seal, streets, typography, notes, forms and weathering are constructed in code. The fictional 1965 archival photograph was generated for this game using OpenAI ImageGen. It depicts invented people and a fictional building. Keep this in the production inventory for the Steam content disclosure.
+The first two commands accept `--proof` for a quick plain-stock pass. Run them without it before committing. The county seal, streets, typography, notes, forms and weathering are constructed in code. Both timeline versions of the fictional 1965 archival photograph were generated for this game using OpenAI ImageGen. They depict invented people and a fictional building. Keep this in the production inventory for the Steam content disclosure.
 
 The survey grid has 700 image pixels per mile and columns A–H from the west, rows 1–4 from the north. The in-game directory uses the grid cells of the circular map pins. Keep numbers and radio channels aligned with `game/sim/shift.gd`. Preserve the distinction between Cider Bridge and the foot-only pipe crossing. Texture mipmaps support inspection on the wall as well as up close.
