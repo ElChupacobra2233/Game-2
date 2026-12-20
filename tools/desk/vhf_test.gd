@@ -1,0 +1,130 @@
+extends SceneTree
+## Headless physical tuning tests. The host echoes only successful requests through desk.sync.
+var desk
+var radio
+var camera: Camera3D
+var state := {"power":true,"frequency":"162.4"}
+var requests: Array[String] = []
+var sounds: Array[String] = []
+var checks := 0
+var errors := 0
+
+func _init() -> void:
+	call_deferred("run")
+
+func verify(result: bool, description: String) -> void:
+	checks += 1
+	if not result:
+		push_error(description)
+		errors += 1
+
+func tune(value: String) -> void:
+	requests.append(value)
+	state.frequency = value
+	desk.sync(state)
+
+func key(code: Key, echo := false) -> bool:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	event.echo = echo
+	return desk.radio_handle(event)
+
+func button(code: JoyButton) -> bool:
+	var event := InputEventJoypadButton.new()
+	event.button_index = code
+	event.pressed = true
+	return desk.radio_handle(event)
+
+func click(position: Vector2, which := MOUSE_BUTTON_LEFT,down := true) -> bool:
+	var event := InputEventMouseButton.new()
+	event.button_index = which
+	event.position = position
+	event.pressed = down
+	return desk.radio_handle(event)
+
+func drag(position: Vector2,relative: Vector2) -> bool:
+	var event := InputEventMouseMotion.new()
+	event.position = position
+	event.relative = relative
+	return desk.radio_handle(event)
+
+func view(local: Vector3) -> Vector2:
+	return radio._camera.unproject_position(radio.to_global(radio.ORIGIN+radio._axes*local))
+
+func step(dt: float) -> void:
+	radio._process(dt)
+	desk._process(dt)
+
+func run() -> void:
+	camera = Camera3D.new()
+	camera.position = Vector3(.16,1.51,1.24)
+	root.add_child(camera)
+	camera.make_current()
+	camera.look_at(Vector3(.72,.94,-.12))
+	desk = load("res://desk/desk.gd").new()
+	root.add_child(desk)
+	desk.set_process(false)
+	desk.tune_requested.connect(tune)
+	desk.feedback_requested.connect(func(id): sounds.append(id))
+	desk.sync(state)
+	radio = desk._vhf
+	verify(radio._selected==2 and radio.legend.albedo_texture==radio.LABEL,"Weather preset at rest")
+	verify(not key(KEY_Q) and root.get_camera_3d()==camera,"Walking view retains input")
+	desk.radio_enter(camera,state.frequency)
+	radio.set_process(false)
+	step(.33)
+	verify(radio.focused and root.get_camera_3d()==radio._camera,"Dedicated tuning view")
+	verify(radio.legend.albedo_texture==radio.KEYS,"Printed keyboard guide")
+	for i in 4:
+		var target := view(radio.KEY0+Vector3(i*radio.PITCH,0,0))
+		verify(root.get_visible_rect().has_point(target) and target.x<root.get_visible_rect().size.x*.5,"Preset visible on equipment side "+str(i))
+		verify(radio._pick(target)==i,"Accurate projected preset "+str(i))
+		verify(click(target) and requests.back()==radio.CHANNELS[i],"Physical preset requests frequency")
+		step(.045)
+		verify(radio._keys[i].position.distance_to(radio._rest[i])>.008,"Preset moves on press")
+		step(.8)
+		verify(desk._tuner._last==radio.CHANNELS[i] and desk._dial_angle==desk._next_angle,"LCD and detent settle")
+		verify(radio._selected==i and radio._lamps[i].emission_energy_multiplier>.8,"Active indicator")
+		var label: Vector3 = radio._guide.to_global(radio._axes*Vector3(-.1125+.075*i,.072,.0058))
+		verify(radio._pick(radio._camera.unproject_position(label))==i,"Printed guide doubles as target")
+	verify(sounds.count("radio_preset")==4,"One click per physical preset")
+	verify(key(KEY_E) and state.frequency=="155.7","E cycles forward")
+	verify(key(KEY_Q) and state.frequency=="150.9","Q cycles backward")
+	verify(key(KEY_2) and state.frequency=="154.3","Number row selects preset")
+	verify(key(KEY_KP_3) and state.frequency=="162.4","Numpad selects preset")
+	verify(not key(KEY_E,true),"Held keys ignored")
+	verify(button(JOY_BUTTON_RIGHT_SHOULDER) and state.frequency=="150.9","Right bumper tunes next")
+	verify(radio.legend.albedo_texture==radio.PAD,"Bumper hints after controller input")
+	verify(button(JOY_BUTTON_LEFT_SHOULDER) and state.frequency=="162.4","Left bumper tunes previous")
+	for b in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_A,JOY_BUTTON_B]:
+		verify(not button(b),"Dialogue retains button "+str(b))
+	for k in [KEY_DOWN,KEY_UP,KEY_ENTER,KEY_ESCAPE,KEY_SPACE]:
+		verify(not key(k),"Dialogue retains key "+str(k))
+	var knob := view(radio.WHEEL)
+	verify(radio._pick(knob)==radio.KNOB,"Tuning knob faces camera")
+	verify(click(knob) and click(knob,MOUSE_BUTTON_LEFT,false) and state.frequency=="150.9","Click knob edge")
+	var before := requests.size()
+	click(knob)
+	var offset := Vector2(49.,0)
+	verify(drag(knob+offset,offset) and requests.size()==before+1,"One detent on drag")
+	verify(click(knob+offset,MOUSE_BUTTON_LEFT,false) and requests.size()==before+1,"Drag release does not double tune")
+	verify(sounds.back()=="radio_knob","Knob feedback")
+	drag(knob,Vector2(-2.,0.))
+	verify(radio.legend.albedo_texture==radio.KEYS,"Guide follows mouse")
+	verify(click(knob,MOUSE_BUTTON_WHEEL_UP) and state.frequency=="150.9","Wheel previous")
+	verify(click(knob,MOUSE_BUTTON_WHEEL_DOWN) and state.frequency=="155.7","Wheel next")
+	var outside := root.get_visible_rect().size*.76
+	verify(not click(outside) and not click(outside,MOUSE_BUTTON_WHEEL_UP),"Right-hand dialogue owns mouse and scroll")
+	state.power = false
+	desk.sync(state)
+	key(KEY_4)
+	verify(state.frequency=="150.9" and radio._battery and radio.legend.emission_energy_multiplier>.4,"Presets and panel on battery")
+	desk.radio_leave()
+	verify(not radio.focused and root.get_camera_3d()==camera,"Exit restores player camera")
+	verify(not button(JOY_BUTTON_LEFT_SHOULDER) and not key(KEY_Q),"Closed radio yields controls")
+	desk.radio_enter(camera,state.frequency,true)
+	verify(radio.legend.albedo_texture==radio.PAD,"Opening with gamepad")
+	desk.radio_leave()
+	print("VHF checks: %d, failures: %d" % [checks,errors])
+	quit(1 if errors else 0)

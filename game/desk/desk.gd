@@ -3,6 +3,7 @@ extends Node3D
 
 signal action_requested(id: String)
 signal digit_requested(digit: String)
+signal tune_requested(frequency: String)
 signal feedback_requested(id: String)
 signal close_requested
 
@@ -25,6 +26,7 @@ const LEDs := {
 }
 
 var _dialer := preload("res://desk/dial.gd").new()
+var _vhf := preload("res://desk/vhf.gd").new()
 var _telemetry
 var _model: Node3D
 var _mats := {}
@@ -73,6 +75,10 @@ func _ready() -> void:
 	# Keep material state independent between saves and in-editor previews.
 	for mesh in _model.find_children("*","MeshInstance3D",true,false):
 		_apply_materials(mesh)
+	add_child(_vhf)
+	_vhf.equip(_model,_mats)
+	_vhf.tune_requested.connect(tune_requested.emit)
+	_vhf.feedback_requested.connect(feedback_requested.emit)
 	_vu = _model.get_node("VuNeedle")
 	_dial = _model.get_node("TuningMark")
 	_reels.assign([_model.get_node("Supply"),_model.get_node("Takeup")])
@@ -126,6 +132,10 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 					_mats[key] = _dialer.lcd
 				"DialCard":
 					_mats[key] = _dialer.memo
+				"RadioInk":
+					_mats[key] = _vhf.ink
+				"RadioGuide":
+					_mats[key] = _vhf.legend
 				"Terminal":
 					_mats[key] = _display
 				"Frequency":
@@ -261,7 +271,7 @@ func sync(state: Dictionary) -> void:
 	if freq != _frequency:
 		_frequency = freq
 		_tuner.write(freq)
-		_next_angle = remap(clampf(freq.to_float(),150.,163.),150.,163.,2.3,-2.3)
+		_next_angle = _vhf.tune(freq)
 		_seek = .4 if _initialized else 0.
 		if not _initialized:
 			_dial_angle = _next_angle
@@ -273,6 +283,7 @@ func sync(state: Dictionary) -> void:
 		_initialized = true
 
 func _set_power() -> void:
+	_vhf.power(_power)
 	_dialer.illumination(_lamp)
 	_task.light_energy = .41 if _lamp else 0.
 	_spill.light_energy = .045 if _power else .022
@@ -432,3 +443,12 @@ func dial_leave() -> void:
 
 func dial_handle(event: InputEvent) -> bool:
 	return _dialer.handle(event)
+
+func radio_enter(camera: Camera3D, frequency: String, controller := false) -> void:
+	_vhf.enter(camera,frequency,controller,_reduce_flashes)
+
+func radio_leave() -> void:
+	_vhf.leave()
+
+func radio_handle(event: InputEvent) -> bool:
+	return _vhf.handle(event)

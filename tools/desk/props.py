@@ -4,6 +4,7 @@ import printshop as shop
 import aging
 from keycaps import keyboard
 import dial_art
+import vhf_art
 top = rot_x(-pi/2)
 front = rot_x(pi/2)
 right = rot_z(-pi/2)
@@ -339,6 +340,53 @@ def monitor():
             solid((.016*j,.024,-.031),(.0298,.015,.043),'c6b89d',.005,.008,rot=rot_x(-.15))
         cord((0,.015,-.046),[(0,.006,-.082),(.022,.001,-.145),(-.019,.003,-.222),(-.089,.019,-.347)],('aba18a','Rubber'),.0027)
 
+def vhf_label(key,x,y,z,w,h):
+    quad((x,y,z),w,h,(white,'RadioInk'),vhf_art.REGIONS[key])
+
+def vhf():
+    # Front-panel instrument. Four milled stops, a detent wheel and numbered presets.
+    vhf_label('face',0,.161,.1613,.36,.092)
+    solid((-.018,.183,.163),(.149,.046,.006),black,.002)
+    quad((-.018,.183,.1664),.141,.039,(white,'Frequency'))
+    # The bezel sits at the pointer's depth so parallax doesn't hide the first stop.
+    cylinder((-.137,.164,.179),.042,.035,alum,.002,front,sides=52)
+    a=np.arange(52)*2*pi/52
+    x1,y1,x2,y2=vhf_art.REGIONS['ring']
+    v=np.stack((.0405*np.cos(a)-.137,.0405*np.sin(a)+.164,np.full(52,.1967)),axis=-1)
+    uv=np.stack(((x2+x1)*.5+(x2-x1)*.5*np.cos(a),(y2+y1)*.5-(y2-y1)*.5*np.sin(a)),-1)
+    f=np.stack((np.zeros(50,dtype=int),np.arange(1,51),np.arange(2,52)),-1)
+    surface(v,np.tile([0,0,1],(52,1)),f,(white,'RadioInk'),uv)
+    with node('TuningMark',(-.137,.164,.204)):
+        cylinder((-.137,.164,.201),.023,.013,shoe,.001,front)
+        cylinder((-.137,.164,.207),.019,.004,alum,.001,front)
+        cylinder((-.137,.164,.209),.014,.003,('707464','Metal'),.0007,front)
+        for a in np.arange(30)*pi/15:
+            with frame((-.137,.164,.202),rot_z(a)):
+                block((0,.0235,0),(.002,.002,.009),('868876','Metal'))
+        block((-.137,.179,.211),(.003,.018,.001),(white,'IndexLamp'))
+        cylinder((-.137,.164,.211),.0036,.002,steel,.0004,front,sides=12)
+    for i in range(4):
+        x=-.062+.063*i
+        solid((x,.135,.167),(.059,.036,.014),shoe,.0035)
+        with node('Preset'+str(i),(x,.135,.175)):
+            solid((x,.135,.177),(.053,.031,.018),('bfb49a','Enamel'),.003,.004)
+            vhf_label('preset'+str(i),x,.135,.1862,.047,.025)
+        block((x,.155,.164),(.043,.006,.004),black)
+        block((x,.155,.166),(.04,.004,.002),(white,'Band'+str(i)))
+    vhf_label('badge',.016,.092,.1653,.079,.019)
+    vhf_label('power',.158,.094,.1653,.058,.016)
+    # The guide pivots up from its flat rest on top of the transformer.
+    for j in [-1,1]:
+        cylinder((.049+.121*j,.219,.101),.007,.045,alum,.001,right,sides=16)
+    with node('RadioGuide',(.049,.219,.101)):
+        solid((.049,.283,.101),(.311,.13,.007),pepper,.002,.003)
+        solid((.049,.284,.105),(.308,.124,.003),'cbbf9b',.001)
+        quad((.049,.284,.1068),.306,.122,(white,'RadioGuide'))
+        for j in [-1,1]:
+            block((.049+.155*j,.283,.105),(.003,.122,.006),alum)
+        for x in [-.022,.119]:
+            cylinder((x,.219,.101),.007,.042,shoe,.001,right,sides=16)
+
 def radio():
     # County base set, stacked over a transformer with a brushed face and VU meter.
     with frame((.724,.7605,-.203),rot_y(-.188)):
@@ -347,7 +395,7 @@ def radio():
         solid((0,.055,.146),(.402,.1,.028),grease,.005,.009)
         block((0,.055,.161),(.38,.084,.006),('68685f','Metal'))
         for i in range(14):
-            block((.018+.009*i,.055,.164),(.004,.064,.002),shoe)
+            block((.018+.009*i,.047,.164),(.004,.059,.002),shoe)
         block((-.114,.057,.165),(.126,.062,.005),shoe)
         quad((-.114,.056,.168),.116,.049,(white,'Meter'),shop.uv['meter'])
         with node('VuNeedle',(-.114,.034,.169)):
@@ -360,22 +408,7 @@ def radio():
         solid((0,.16,-.009),(.376,.102,.276),('343b3a','Metal'),.006,.011)
         solid((0,.16,.13),(.388,.106,.052),shoe,.006,.009)
         solid((0,.16,.157),(.378,.097,.008),('484a45','Metal'),.003,.004)
-        label((.121,.164,.1615),.111,.077,'grill')
-        block((-.026,.18,.163),(.147,.044,.006),black)
-        quad((-.026,.18,.1662),.137,.036,(white,'Frequency'))
-        label((-.137,.194,.1617),.069,.017,'tuner')
-        for j in range(5):
-            block((-.076+j*.025,.138,.167),(.022,.018,.015),('62655a' if j!=4 else 'cc5528'))
-            block((-.076+j*.025,.14,.175),(.016,.003,.001),cream)
-        cylinder((-.14,.148,.166),.028,.013,alum,.0015,front)
-        cylinder((-.14,.148,.185),.024,.037,shoe,.002,front)
-        cylinder((-.14,.148,.204),.019,.003,grease,.001,front)
-        for a in np.arange(24)*pi/12:
-            block((-.14+.024*cos(a),.148+.024*sin(a),.183),(.002,.002,.027),black)
-        with node('TuningMark',(-.14,.148,.206)):
-            block((-.14,.161,.206),(.002,.01,.001),cream)
-        label((.112,.118,.162),.124,.01,'channel')
-        label((-.006,.121,.162),.129,.01,'keypad')
+        vhf()
         for j in range(4):
             block((-.018,.076-j*.014,.165),(.019,.001,.002),cream)
         for s in [-1,1]:
@@ -595,6 +628,7 @@ def make():
     if not shop.uv:
         shop.make()
     dial_art.make()
+    vhf_art.make()
     table()
     phone('Red',.484,.271,-.244)
     phone('Beige',-.484,.271,.244)
