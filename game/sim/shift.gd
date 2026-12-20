@@ -33,6 +33,7 @@ const CREW_TIME := 300.0
 const DETOUR_TIME := 180.0
 const WINDOW_WARNING := "window_warning"
 const WINDOW_LEAD := 30.0
+const WHISPER_FALLBACK := 8.0
 const APPROACHES := {
     "orchard":"Apple trees • front steps",
     "meter":"Truck • office windows",
@@ -278,10 +279,25 @@ func _answer(id: String) -> void:
                 _log("Exchange feed switches at 00:27:30")
     state.read[id] = true
     _clip(state.records[id])
-    if id == "self" and state.knock_eta < 0.0:
-        # Fallback for skipped or muted voice. The host refines the deadline
-        # on actual playback completion via heard:self_0.
-        state.knock_eta = time + 8.0
+    if id == "self":
+        _arm_whisper()
+
+func resume_whisper(queue: Array) -> void:
+    # A restored sentence starts from its first word. A save made after
+    # hanging up has no such sentence and retains its original fallback.
+    if not queue.is_empty() and queue[0] is Dictionary and queue[0].get("id")=="self_0":
+        _arm_whisper()
+
+func _arm_whisper() -> void:
+    if not state.read.has("self") or _seen("heard_self") or _seen("knocked") or time>=_deadline("self"):
+        return
+    # A player who hung up early can hear the full whisper at the CRT.
+    # Allow one extra fallback interval total, even across repeated loads.
+    # For legacy saves recover the original pickup from its existing ETA.
+    var start: Variant = state.seen.get("whisper_start")
+    if not (start is float or start is int) or not is_finite(start) or start>time or start+2.*WHISPER_FALLBACK<=time:
+        state.seen.whisper_start = time if state.knock_eta<=time else minf(time,state.knock_eta-WHISPER_FALLBACK)
+    state.knock_eta = minf(time+WHISPER_FALLBACK,state.seen.whisper_start+2.*WHISPER_FALLBACK)
 
 func _next_ring() -> String:
     if ending != "":

@@ -34,6 +34,7 @@ func _initialize() -> void:
     _power()
     _quiet_exchange()
     _operator()
+    _restarted_whisper()
     _endings()
     _random_walk()
     print("Shift tests • %d checks • %d decision paths • %d failures" % [checks, paths, failures])
@@ -607,6 +608,49 @@ func _operator() -> void:
     _run(s, ["red", "hangup"])
     s.tick(8.1)
     _check(cues.count("knock") == 1, "hangup cannot lose finale")
+
+func _restarted_whisper() -> void:
+    var s = _watch()
+    _until(s,Shift.SELF)
+    var sentence := [{"id":"self_0"}]
+    s.resume_whisper(sentence)
+    _check(s.state.knock_eta<0.,"an unearned whisper cannot start a knock")
+    s.act("red")
+    s.tick(1.)
+    s.act("hangup")
+    s.tick(5.)
+    var interrupted: Dictionary = s.dump()
+    for queue in [[],["self_0"],[null],[{}],[{"id":"self_1"}],[{"id":"behind_0"},{"id":"self_0"}]]:
+        s.resume_whisper(queue)
+        _check(s.state.knock_eta==Shift.SELF+8.,"only a restarted first sentence can delay fallback")
+    s.act("replay:self")
+    s.tick(3.25)
+    _check(not s._seen("knocked"),"let the first full CRT whisper finish")
+    s.act("heard:self_0")
+    var knock: float = s.time+3.
+    s.tick(.875)
+    s.resume_whisper(sentence)
+    _run(s,["replay:self","heard:self_0"])
+    _check(s.state.knock_eta==knock,"no delay after first completion or Skip")
+    _until(s,knock)
+    _check(cues.count("knock")==1,"recovered knock on time")
+    for legacy in [false,true]:
+        cues.clear()
+        var point:=interrupted.duplicate(true)
+        if legacy:
+            point.state.seen.erase("whisper_start")
+        s.restore(point)
+        for _i in 20:
+            s.resume_whisper(sentence)
+            s.act("replay:self")
+            s.restore(bytes_to_var(var_to_bytes(s.dump())))
+            _check(s.state.knock_eta<=Shift.SELF+16.,"fallback cannot drift under repeated retries")
+            s.tick(.5)
+        _check(cues.count("knock")==1 and s._seen("knocked"),"fallback fires even through replay spam and loads")
+        s.resume_whisper(sentence)
+        _run(s,["replay:self","heard:self_0"])
+        s.tick(20.)
+        _check(cues.count("knock")==1,"no duplicate knock after fallback")
 
 func _endings() -> void:
     var s = Shift.new()

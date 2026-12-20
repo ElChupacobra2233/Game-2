@@ -219,6 +219,44 @@ func wait_for_sentence(id:String) -> void:
         step(DT)
     check(false,"missing sentence "+id)
 
+func whisper(replay:bool) -> void:
+    var point:=source.duplicate(true)
+    point.shift=self_call.duplicate(true)
+    game.begin(point)
+    var knocks:=[]
+    game.shift.effect.connect(func(id):
+        if id=="knock": knocks.append(true))
+    game.use("red")
+    if replay:
+        step(1.)
+        game._close()
+        step(5.)
+        game.use("crt")
+        game._panel_command("act|replay:self")
+        game._close()
+    else:
+        # The current sentence restarts on each load. Two real saves just
+        # before the last word would outlast the original fallback.
+        for retry in 2:
+            step(2.875)
+            check(game.dialogue.current.get("id")=="self_0","whisper still playing before load "+str(retry))
+            check(game._save("manual"),"unfinished whisper saved")
+            game._load_slot("manual",true)
+        game.shift.effect.connect(func(id):
+            if id=="knock": knocks.append(true))
+    wait_for_sentence("self_0")
+    for _i in 80:
+        if not game.dialogue.busy(): break
+        step(DT)
+    check(knocks.is_empty() and game.shift._seen("heard_self"),"no knock over an interrupted first hearing")
+    check(is_equal_approx(game.shift.state.knock_eta-game.shift.time,3.),"three seconds after the first complete warning")
+    step(2.875)
+    check(knocks.is_empty() and game.shift.options("door").is_empty(),"bolt unavailable just before the knock")
+    step(DT)
+    check(knocks.size()==1 and game.shift.options("door").has("hold"),"knock opens the original choice")
+    step(8.)
+    check(knocks.size()==1,"no second knock from an earlier fallback")
+
 func junction() -> void:
     var route:=Campaign.new()
     route.restore(self_call)
@@ -305,6 +343,8 @@ func run() -> void:
     redial()
     interruption(false)
     interruption(true)
+    whisper(true)
+    whisper(false)
     junction()
     cup()
     print("Acoustic return in host • %d checks • %d failures"%[checked,errors])
