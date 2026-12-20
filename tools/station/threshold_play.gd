@@ -101,6 +101,12 @@ func study_glass()->void:
 	await glance(Vector3(.004,.808,7.928)-cam.global_position)
 	check(game.player.crouch and cam.fov<40. and cam.global_position.y<1.093,"Lower the eye and lean in")
 	check(cam.is_position_in_frustum(HAND) and cam.is_position_in_frustum(Vector3(.0,.002,7.37)),"Hand and wet floor in the same lens")
+	# Let the standard restore confirmation clear on its own. The clue
+	# must remain visible while a player takes a moment to look closer.
+	for i in 178:
+		if not game.hud.alert.visible: break
+		await frames(1)
+	check(not game.hud.alert.visible,"The restore notice clears before the palm withdraws")
 	check(contact().y>.98 and not game.player.cinematic,"Pressure survives a voluntary lean")
 	await capture("closer")
 	if pad:

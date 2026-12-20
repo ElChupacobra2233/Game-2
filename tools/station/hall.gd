@@ -57,6 +57,8 @@ func _capture()->void:
 		"lift":[EYE,AIM,FOV,11.817],
 		"trace":[EYE,AIM,FOV,17.1],
 		"foyer":[Vector3(.022,1.04,3.618),Vector3(.0,.692,7.955),39.4,2.81],
+		"regular":[Vector3(.022,1.51,4.006),Vector3(.0,.885,7.942),63.,3.72],
+		"side":[Vector3(.17,1.51,3.751),Vector3(.715,1.091,4.791),49.,-1.],
 		"full":[Vector3(-.061,1.076,3.924),Vector3(-.071,.749,7.94),42.3,2.81],
 		"entry":[Vector3(.047,1.51,4.916),Vector3(.001,1.162,7.904),61.,2.81],
 		"oblique":[Vector3(.47,1.51,6.042),Vector3(-.06,1.39,7.937),53.,2.81],
@@ -71,6 +73,7 @@ func _capture()->void:
 		"dark":[EYE,AIM,FOV,2.81],
 		"bright":[EYE,AIM,FOV,2.81],
 		"recede":[EYE,AIM,FOV,22.],
+		"service":[Vector3(1.597,1.512,5.512),Vector3(2.882,.0,6.742),61.,2.81],
 		"extended":[EYE,AIM,FOV,2.81],
 		"patrol":[Vector3(0.,1.515,2.81),Vector3(0.,1.302,7.95),63.,2.81]
 	}
@@ -84,7 +87,7 @@ func _capture()->void:
 		if name=="strike": room.strike_pose(camera)
 		room.sync({"time":2478.,"water_time":32.691,"power":name!="dark","rain":.91,"flood":.19 if name=="recede" else .79,
 			"lightning":.93 if name=="bright" else 0.,"threshold_age":pose[3],"horror":5,
-			"visitor_has_turned":true,"director_memory":{},"campaign":name=="extended",
+			"visitor_has_turned":true,"director_memory":{},"campaign":name in ["extended","service"],
 			"operator_position":camera.position,"listener_position":camera.position,
 			"reduced_flashes":false,"flicker":false})
 		room._process(.012)

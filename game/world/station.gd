@@ -297,8 +297,12 @@ func _shell() -> void:
 	_b(south,Vector3(0,2.31,.034),Vector3(AISLE+.156,.094,.077),"iron")
 	_b(south,Vector3(0,2.302,-.076),Vector3(AISLE,.042,.215),"iron")
 	_b(south,Vector3(0,.011,0),Vector3(AISLE,.022,.093),"steel")
-	# Narrow service corridor. Darker floor and paint separate the vestibule.
-	_b(self,Vector3(0,-.056,6),Vector3(AISLE,.112,4),"lino")
+	# Only this strip sees the exterior door. Give the wet projection its
+	# own material so the adjoining service floor stays behind the wall.
+	_mat.entry_tile=_mat.lino.duplicate()
+	_mat.entry_tile.resource_name="entry_tile"
+	_surface[_mat.entry_tile]=threshold.lino
+	_b(self,Vector3(0,-.056,6),Vector3(AISLE,.112,4),"entry_tile")
 	for k in [-1.,1.]:
 		var side := _at(self,Vector3(k*AISLE*.5,0,6),-90*k)
 		if k<0.:

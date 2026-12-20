@@ -85,6 +85,15 @@ func _walk(campaign:bool) -> void:
 		for j in 100: player.move_and_collide(Vector3(0.,.0,-.032))
 		_check(player.position.z<3.69,"A shelf prevented the return trip.")
 	if campaign:
+		var dry:ShaderMaterial=room.service._surface[room.service._mat.lino]
+		var wet:ShaderMaterial=room.threshold.lino
+		_check(room._surface[room._mat.entry_tile]==wet,"The wet tile missed the actual vestibule floor.")
+		_check(dry!=wet and dry.shader!=wet.shader,"The wired pane reflected through the service-room wall.")
+		var found:=false
+		for part:MeshInstance3D in room.service.find_children("*","MeshInstance3D",true,false):
+			if part.material_override==dry: found=true
+			if part.material_override==wet: _check(false,"A utility fixture projected the visitor.")
+		_check(found,"Utility tile was missing.")
 		player.position=Vector3(.0,.005,5.63)
 		for j in 50: player.move_and_collide(Vector3(.032,.0,.0))
 		_check(player.position.x>1.54,"Entrance blocked the utility room.")

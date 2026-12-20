@@ -39,15 +39,16 @@ func sync(state: Dictionary) -> void:
 	var sky:=clampf(float(state.get("lightning",0.)),0.,.057 if state.get("reduced_flashes",false) else 1.)
 	var line:=1. if state.get("power",true) else 0.
 	var weather:=Vector4(rain,flood,sky,line)
+	if not _synced or storm.w!=line:
+		shell.set_shader_parameter("lit",line>0.)
+		spray.set_shader_parameter("lit",line>0.)
+		bounce.light_energy=.084*line
 	if weather!=storm or not _synced:
 		storm=weather
 		pane.set_shader_parameter("storm",storm)
 		lino.set_shader_parameter("storm",storm)
 		spill.light_energy=.234+.086*rain+.364*sky
 		sill.light_energy=.178+.114*flood+.225*sky
-		bounce.light_energy=.084*line
-		for cloth in [shell,spray]:
-			cloth.set_shader_parameter("lit",line>0.)
 	if state.has("water_time"):
 		pane.set_shader_parameter("water_time",float(state.water_time))
 	_synced=true
@@ -220,9 +221,9 @@ func _drain(s,front:Node3D) -> void:
 	s._b(front,Vector3(0,.011,.24),Vector3(.897,.022,.137),"seal")
 	for n in 7:
 		s._b(front,Vector3(0,.025,.172+n*.021),Vector3(.881,.007,.008),"grille")
-	lino=s._surface[s._mat.lino]
 	lino.shader=preload("res://world/threshold_floor.gdshader")
-	lino.set_shader_parameter("surface",s._mat.lino.albedo_texture)
+	lino.set_shader_parameter("surface",s._mat.entry_tile.albedo_texture)
+	lino.set_shader_parameter("density",s._mat.entry_tile.uv1_scale.x)
 	lino.set_shader_parameter("occlusion",preload("res://world/finishes/contact_volume.png"))
 	lino.set_shader_parameter("pools",preload("res://world/finishes/seepage.png"))
 
@@ -276,13 +277,31 @@ func _shelves(s) -> void:
 	s._b(filing,Vector3(.0,.711,.0),Vector3(.392,1.39,.296),"iron")
 	s._b(filing,Vector3(.0,1.41,.0),Vector3(.401,.025,.311),"grille")
 	s._b(filing,Vector3(.0,.043,.0),Vector3(.349,.081,.249),"seal")
+	# A single folded, riveted side faces north. The old paint picks up
+	# cool light from the dispatch windows as the player enters the hall.
+	var side:Node3D=s._at(filing,Vector3(-.197,.724,.0),-90.)
+	var end:MeshInstance3D=s._card(side,Vector3.ZERO,Vector2(.292,1.341),"file_end")
+	var steel:StandardMaterial3D=end.material_override
+	steel.roughness=.92
+	steel.roughness_texture=steel.albedo_texture
+	steel.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
+	steel.metallic=.371
+	steel.emission_enabled=true
+	steel.emission_texture=steel.albedo_texture
+	steel.emission_energy_multiplier=.129
+	for x in [-.147,.147]:
+		s._b(side,Vector3(x,.0,.002),Vector3(.008,1.348,.008),"grille")
+	for x in [-.083,.079]:
+		s._c(side,Vector3(x,.548,.0016),.0031,.0024,"steel",true)
+	for y in [-.664,.67]:
+		s._b(side,Vector3(.0,y,.002),Vector3(.299,.008,.008),"grille")
 	for i in 4:
 		var box:Node3D=s._at(filing,Vector3(.0,.251+.328*i,.154))
 		s._b(box,Vector3.ZERO,Vector3(.375,.321,.029),"arch")
 		s._card(box,Vector3(.0,.0,.015),Vector2(.363,.316),"archive")
 		s._b(box,Vector3(.0,.062,.021),Vector3(.162,.053,.018),"steel")
 		s._b(box,Vector3(.0,.062,.032),Vector3(.146,.042,.003),"khaki")
-		s._insert(box,Vector3(.0,.062,.034),Vector2(.143,.039),i+7)
+		s._insert(box,Vector3(.0,.062,.034),Vector2(.143,.039),[3,26,25,1][i])
 		for k in [-1.,1.]:
 			s._b(box,Vector3(.052*k,-.041,.028),Vector3(.017,.026,.033),"grille")
 		s._b(box,Vector3(.0,-.041,.048),Vector3(.121,.021,.012),"steel")
@@ -294,9 +313,15 @@ func _shelves(s) -> void:
 	s._shade(ledge,Vector3(.0,.003,.0),Vector2(.704,.66))
 	s._b(ledge,Vector3(.0,.937,-.132),Vector3(.311,1.876,.022),"seal")
 	for k in [-1.,1.]:
-		s._b(ledge,Vector3(.151*k,.936,.0),Vector3(.024,1.872,.295),"strap")
-		s._b(ledge,Vector3(.151*k,.936,.142),Vector3(.013,1.872,.019),"oak")
+		s._b(ledge,Vector3(.151*k,.936,.0),Vector3(.024,1.872,.295),"panel")
+		s._b(ledge,Vector3(.151*k,.936,.142),Vector3(.013,1.872,.019),"strap")
+	var fasteners:Node3D=s._at(ledge,Vector3(-.163,.0,.0),-90.)
 	for y in [.076,.411,.796,1.138,1.502,1.864]:
+		for x in [-.107,.107]:
+			var at:=Vector3(x,y,.0011)
+			s._c(fasteners,at,.007,.002,"grille",true)
+			s._c(fasteners,at+Vector3.BACK*.0011,.0057,.0018,"brass",true)
+			s._b(fasteners,at+Vector3.BACK*.0021,Vector3(.009,.0013,.0007),"seal").rotation.z=2.24*y+x*12.
 		s._b(ledge,Vector3(.0,y,.0),Vector3(.301,.022,.281),"oak")
 		s._b(ledge,Vector3(.0,y,.141),Vector3(.303,.016,.016),"strap")
 	for y in [.424,1.151,1.516]:

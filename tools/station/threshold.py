@@ -138,6 +138,63 @@ def brass():
         surface*.792+.045*green,roughness)
 
 
+def endcap():
+    """Stamped end of the road department's 4-drawer steel filing case."""
+    from PIL import ImageFont
+    rng=np.random.default_rng(9911)
+    shape=(1536,320)
+    v,u=np.mgrid[:shape[0],:shape[1]].astype('float32')
+    dust=fog(rng,shape,3.)
+    age=fog(rng,shape,59.)
+    steel=fog(rng,shape,11.,3.9)
+    abrade=fog(rng,shape,1.)
+    edge=np.minimum.reduce((u,319.-u,v,1535.-v))
+    oxide=fade(.746,1.77,np.exp(-edge/9.)+.14*age+.371*dust+.237*abrade)
+    tint=.298+.021*age+.014*steel+.008*dust+.022*abrade
+    # The cabinet's die leaves an uneven lip and three pairs of spot welds.
+    inset=np.minimum.reduce((u-21.,298.-u,v-26.,1505.-v))
+    tint+=.041*np.exp(-((inset-4.)/4.)**2)-.083*np.exp(-(inset/3.)**2)
+    tint*=.67+.34*fade(0.,21.,edge)
+    for x in (12.,307.):
+        for y in (116.,741.,1425.):
+            r=np.hypot(u-x,v-y)
+            tint+=.061*np.exp(-((r-4.)/1.6)**2)-.072*np.exp(-((r-2.)/2.)**2)
+    # One painted-over inventory sticker and the manila tape it left behind.
+    ghost=np.minimum.reduce((u-48.,254.-u,v-461.-u*.046,541.+u*.046-v))
+    stain=fade(-.3,1.3,ghost+1.28*dust)*.046
+    tint+=stain-.042*np.exp(-((ghost+.7)/1.4)**2)
+    scratches=Image.new('L',(shape[1],shape[0]))
+    damage=ImageDraw.Draw(scratches)
+    for i in range(640):
+        x,y=rng.uniform(0,320),rng.uniform(0,1536)
+        if i<191:y=rng.normal(1342,43)
+        length=rng.exponential(5.)
+        damage.line((x,y,x+rng.normal(0,length),y+rng.normal(2,4)),fill=int(rng.integers(21,190)))
+    wear=np.asarray(scratches,dtype='float32')/255.
+    chips=fade(.891,1.34,oxide*.79+wear*1.25+.164*abrade)
+    rr=tint*1.026+.088*oxide+.171*chips+.11*wear+stain
+    gg=tint*1.16-.117*oxide+.224*chips+.16*wear
+    bb=tint*1.075-.152*oxide+.204*chips+.139*wear-stain
+    profile=.546+.059*age+.072*steel-.048*abrade-.2*wear+.15*oxide-.21*chips
+    # Riveted enamel plate on the upper shoulder. Ink shows through the wear.
+    sign=Image.new('RGB',(320,1536),'black')
+    d=ImageDraw.Draw(sign)
+    d.rounded_rectangle((59,117,257,201),5,fill='#141e1d')
+    d.rounded_rectangle((59,114,257,197),5,outline='#bcad8c',width=2,fill='#314439')
+    d.line((64,161,252,161),fill='#ad9a76',width=2)
+    def label(text,y,size):
+        font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf',size)
+        d.text((158,y),text,fill='#decfa4',font=font,anchor='mm')
+    label('BELLWETHER',140,23)
+    label('COUNTY   ROADS',178,16)
+    for x in (69,247):
+        d.ellipse((x-3,137,x+3,143),fill='#9b9074')
+    plate=np.asarray(sign,dtype='float32')/255.
+    mask=(plate[:,:,0]>.01)*(.9-.28*wear-.036*abrade)
+    colors=[base*(1.-mask)+mask*plate[:,:,i] for i,base in enumerate((rr,gg,bb))]
+    pack('file_end',*colors,profile-.112*mask)
+
+
 def seepage():
     # x follows world X and z the length of the corridor.
     rng=np.random.default_rng(1187)
@@ -173,4 +230,5 @@ if __name__=='__main__':
     hand()
     surface()
     brass()
+    endcap()
     seepage()
