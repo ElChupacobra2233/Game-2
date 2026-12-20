@@ -112,8 +112,15 @@ static func next_step(s,id: String) -> String:
             if order=="brake":
                 return "June needs mains power for the brake. Reset the hall breaker."
         "lights":
-            if not s.state.power and s.state.door_reply=="open":
+            if not s._seen("lights_main") or (not s.state.power and not s._seen("lights_feeds")):
+                return s.book.lights.goal
+            if not s.state.power:
                 return "A second feed is live. Ask Lyle how to isolate the desk."
+            if s.state.door_reply=="":
+                return "Pat needs the mains off. The door is still bolted."
+            if s.state.door_reply=="open" and s._seen("lights_feeds") and s.state.patch[4]!=6:
+                return "Cut the mains. Ask Lyle how to isolate the second feed."
+            return "Cut the mains before Pat touches the junction."
         "rescue":
             if not timely(s,id,"bus"):
                 return "The crew is above the packing yard. Ask Ira about a working line."

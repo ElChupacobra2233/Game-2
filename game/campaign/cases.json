@@ -1110,7 +1110,7 @@
     "flag": "desk_dry",
     "victim": "Pat Loomis",
     "count": 1,
-    "goal": "Cut power before Pat touches the junction. Ask Lyle about a second feed.",
+    "goal": "Replay WEST BENCH 14 at the CRT or call Lyle.",
     "won": "Station feed isolated. Pat clear.",
     "lost": "Second circuit live. Pat Loomis burned at the junction.",
     "proof": [
@@ -1134,7 +1134,7 @@
       {
         "id": "isolate",
         "via": "5036",
-        "label": "Ask about a second feed",
+        "label": "Ask about the dispatch office wiring",
         "voice": "c5_lights_isolate",
         "ask": true
       }

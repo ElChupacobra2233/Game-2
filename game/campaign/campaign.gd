@@ -846,15 +846,19 @@ func _objective() -> String:
         return primary
     if ending != "":
         return ""
-    if "self" in state.active and state.door_reply == "" and state.read.has("self"):
-        if not _seen("knocked"):
-            return "Listen."
-        return "Decide who takes relief at the door." if _seen("double") else "Check the door or use the peephole at the end of the hall."
     if ringing == "red":
         return "Answer the red telephone."
     for id in state.active:
         if not state.read.has(id):
             return "Another call is waiting. Hang up the red line."
+    if "self" in state.active and state.door_reply == "":
+        # Both lines are live for 175 seconds. Pat cannot wait for a
+        # decision about the visitor, and the door never requires a look.
+        if "lights" in state.active and not _solved("lights"):
+            return Guidance.next_step(self,"lights")
+        if not _seen("knocked"):
+            return "Listen."
+        return "Decide who takes relief at the door." if _seen("double") else book.self.goal
     if ringing == "beige":
         return "Answer the beige line or check the call log."
     var missed := ""
@@ -1368,6 +1372,15 @@ func _review(code: String) -> void:
 
 func act(id: String) -> void:
     if ending != "":
+        return
+    if id in ["heard:c5_lights_danger_2","heard:c5_lights_danger_3","heard:c5_lights_isolate_0"]:
+        # A hang-up can drop half the warning. Keep only instructions
+        # already delivered by Kit or confirmed by Lyle on the beige line.
+        if "lights" in state.active:
+            _mark("lights_main")
+            if id != "heard:c5_lights_danger_2":
+                _mark("lights_feeds")
+            _refresh()
         return
     if id in [WINDOW_WARNING,"cal_aftermath"]:
         super.act(id)

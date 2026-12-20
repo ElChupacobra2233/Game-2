@@ -44,6 +44,7 @@ func _initialize() -> void:
     for job in [["grange",60.],["camp",300.],["wren",45.],["gravel",180.],["slope",180.]]:
         _boundary(job[0],job[1])
     _physical_steps()
+    _two_feeds()
     _packing_road()
     print("Deadline review • %d calls • %d late saves • %d checks • %d failures" % [snapshots.size(),outcomes,checks,failures])
     quit(int(failures>0))
@@ -149,6 +150,52 @@ func _physical_steps() -> void:
     _answer()
     s.act("dial:4419")
     verify(s.state.voice!="c6_roll_now_4419" and "order:roll:convoy" not in s.options("call"),"burned store cannot promise a convoy")
+
+func _two_feeds() -> void:
+    # Keep the visitor outside past Pat’s first call. Only a completed
+    # warning or Lyle's explanation can give the dispatcher the next step.
+    for look in [false,true]:
+        s.restore(snapshots.self)
+        F.receive(s)
+        s.tick(3.)
+        if look: s.act("peephole")
+        F.until(s,s.book.lights.at-.25)
+        _parity("bolt")
+        var door:=s.objective
+        s.tick(.25)
+        verify(s.ringing=="red" and "red telephone" in s.objective,"dispatch before door")
+        _parity("both lines")
+        s.act("red")
+        verify(s.objective==s.book.lights.goal and "main" not in s.objective,"Kit hasn't told us yet")
+        _parity("before warning")
+        var live:=s.dump()
+        s.act("heard:c5_lights_danger_2")
+        verify("Pat" in s.objective and "bolted" in s.objective,"both live decisions")
+        _parity("inside warning")
+        F.acts(s,["hangup","breaker"])
+        verify(s.objective==door,"return to the same optional question")
+        F.acts(s,["door","open"])
+        verify(s.objective==s.book.lights.goal,"the unheard second feed is still private")
+        _parity("late admission")
+        F.acts(s,["replay:lights","heard:c5_lights_danger_3"])
+        verify("second feed" in s.objective,"the second instruction can be recovered")
+        s.act("patch:5:6")
+        verify(s._solved("lights"),"the board still works after a replay")
+        s.restore(live)
+        F.acts(s,["hangup","dial:5036"])
+        verify("feed" not in s.options("call")["order:lights:isolate"],"no giveaway on Lyle’s line")
+        F.acts(s,["order:lights:isolate","heard:c5_lights_isolate_0","hangup"])
+        verify("mains" in s.objective and s._seen("lights_feeds"),"Lyle confirms both hazards")
+        _parity("Lyle confirmation")
+        F.acts(s,["breaker","door","hold"])
+        F.until(s,s._deadline("lights"))
+        verify(s.state.results.self=="saved" and s.state.results.lights=="saved","untouched rescue windows")
+    s.restore(snapshots.self)
+    s.act("red")
+    F.until(s,s.book.lights.at)
+    verify("Hang up" in s.objective and s.ringing=="","waiting call on a held receiver")
+    s.act("hangup")
+    verify("red telephone" in s.objective and s.ringing=="red","new call after replacing the handset")
 
 func _packing_road() -> void:
     for condition in ["dry","flooded","collision"]:

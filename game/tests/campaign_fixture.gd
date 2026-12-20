@@ -24,6 +24,8 @@ static func receive(s) -> void:
         s.act("red")
         if "self" in s.state.active and s.state.voice == "self":
             s.act("heard:self_0")
+        if s.state.voice == "c5_lights_danger":
+            acts(s,["heard:c5_lights_danger_2","heard:c5_lights_danger_3"])
         s.act("hangup")
     elif s.ringing == "beige":
         acts(s, ["beige", "hangup"])

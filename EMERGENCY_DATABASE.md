@@ -81,7 +81,7 @@ Use [the case file](game/campaign/cases.json) for exact predicates, victim count
 | Case | Time | Evidence and approach |
 | --- | --- | --- |
 | `self` | 02:28:15 → 02:37:15 | Keep the bolt on or challenge the visitor with the test code or both original clues. Until the first look through the glass, a closed door gives the cold cup recording. Opening the door creates a second feed. Silence forfeits the verified handoff. |
-| `lights` | 02:34:20 → 02:43:20 | Kit reports a shock at the dispatcher’s own address. Switch the mains off. If the visitor is inside, also patch DESK → SHUNT. |
+| `lights` | 02:34:20 → 02:43:20 | Kit reports a shock at the dispatcher’s own address. His call takes priority while the bolt is undecided. Switch the mains off. If the visitor is inside, also patch DESK → SHUNT. Recover a missed instruction from the West Bench tape or Lyle on 5036. |
 | `rescue` | 02:41:00 → 02:50:00 | A surviving Cal can drive across a dry Ridge. Quinn can help from the west bank if saved. Otherwise the packing crew can reach the wall phone. Patch SPUR → SHERIFF. |
 | `hush` | 02:47:00 → 02:56:00 | The horn was removed decades ago. A surviving Tess can countermand the call on 154.3. Otherwise isolate OLD → SHUNT. |
 | `copy` | 02:53:45 → 03:02:45 | DESK → TAPE and the relief code or a successful door readback prove who worked the shift. |

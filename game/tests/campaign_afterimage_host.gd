@@ -212,6 +212,52 @@ func interruption(hang_up:bool) -> void:
     check(game.dialogue.current.get("id")==first and game.dialogue.queue.size()==1,"entire answer still in mailbox")
     game._close()
 
+func wait_for_sentence(id:String) -> void:
+    for _i in 160:
+        if game.dialogue.current.get("id")==id:
+            return
+        step(DT)
+    check(false,"missing sentence "+id)
+
+func junction() -> void:
+    var route:=Campaign.new()
+    route.restore(self_call)
+    F.receive(route)
+    F.until(route,route.book.lights.at-.375)
+    var point:=source.duplicate(true)
+    point.shift=route.dump()
+    game.begin(point)
+    check(game._save("manual"),"save before the competing transmission")
+    game._load_slot("manual",true)
+    check("peephole" in game.shift.objective,"the bolt is undecided before Pat")
+    step(.5)
+    check(game.shift.ringing=="red" and "red telephone" in game.shift.objective,"Pat’s call interrupts the question")
+    game.use("red")
+    wait_for_sentence("c5_lights_danger_2")
+    check(game.shift.objective==game.shift.book.lights.goal,"no advice before the mains warning finishes")
+    check(game._save("manual"),"save partway through Kit’s warning")
+    game._close()
+    check(not game.shift._seen("lights_main") and "WEST BENCH 14" in game.shift.objective,
+        "hanging up offers replay without giving away the task")
+    game._load_slot("manual",true)
+    step(.25)
+    check(game.dialogue.current.get("id")=="c5_lights_danger_2" and not game.shift._seen("lights_main"),
+        "same warning and no early hint on resume")
+    wait_for_sentence("c5_lights_danger_3")
+    check("mains" in game.shift.objective and "bolted" in game.shift.objective,
+        "Pat and the unresolved bolt share the desk")
+    check(not game.shift._seen("lights_feeds"),"the rest of the warning is still private")
+    step(10.)
+    game._close()
+    check(game.shift._seen("lights_feeds"),"Kit explained the second circuit")
+    game.use("breaker")
+    check(game.shift._solved("lights") and "peephole" in game.shift.objective,
+        "Pat clear, both door choices still available")
+    game.use("door")
+    game._panel_command("act|open")
+    check(not game.shift._solved("lights") and "second feed" in game.shift.objective,
+        "an admitted visitor changes the live wiring")
+
 func cup() -> void:
     var point:=source.duplicate(true)
     point.shift=self_call.duplicate(true)
@@ -233,9 +279,7 @@ func cup() -> void:
         "the closed-door voice plays on the terminal")
     check(game._save("manual"),"save in the cold cup recording")
     game._load_slot("manual",true)
-    for _frame in 64:
-        if game.dialogue.current.get("id")=="c5_self_cold_1": break
-        step(DT)
+    wait_for_sentence("c5_self_cold_1")
     check(game.dialogue.current.get("id")=="c5_self_cold_1" and not coffee._second,"Kit’s phrase before viewing")
     step(4.)
     check(words==["c5_self_cold_0","c5_self_cold_1"] and coffee._heat==0.,"the unseen cup stayed cold")
@@ -261,6 +305,7 @@ func run() -> void:
     redial()
     interruption(false)
     interruption(true)
+    junction()
     cup()
     print("Acoustic return in host • %d checks • %d failures"%[checked,errors])
     game.quitting=true
