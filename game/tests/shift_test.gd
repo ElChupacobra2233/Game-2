@@ -21,6 +21,7 @@ func _initialize() -> void:
     _subseconds()
     _contacts()
     _readback()
+    _passenger()
     _standby()
     _redactions()
     _map_intercept()
@@ -167,6 +168,49 @@ func _contacts() -> void:
     _check(not s.town.available.fire and s.town.available.medic, "fire unit allocated")
     _until(s, Shift.MEDIC + Shift.LEAD)
     _check(s.state.medic_result == "saved", "late but fair foot rescue")
+
+func _passenger() -> void:
+    for path in ["call","patrol","clinic","waiting","lost"]:
+        var s = _watch()
+        _until(s,Shift.BUS)
+        _run(s,["red","hangup"])
+        if path=="patrol":
+            _run(s,["map","pin:Cider","radio:155.7","intercept"])
+        elif path!="lost":
+            _run(s,["dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"])
+        _until(s,Shift.MEDIC)
+        _run(s,["red","hangup"])
+        if path not in ["clinic","waiting"]:
+            s.act("fire_run")
+        _until(s,Shift.BUS+Shift.LEAD-.125)
+        s.act("dial:2174")
+        _check("cal_aftermath" not in s.options("call"),"no memory from an unconfirmed rescue")
+        s.act("hangup")
+        _until(s,Shift.BUS+Shift.LEAD)
+        _check("CALL BACK" not in s.screen,"let Cal finish reporting")
+        if path=="clinic":
+            _run(s,["beige","motel_clinic","hangup"])
+        _until(s,Shift.BUS+Shift.LEAD+20.)
+        if path=="waiting":
+            _check("CALL BACK" not in s.screen and "CLINIC   6211" in s.screen,"oxygen takes precedence")
+            continue
+        if path=="lost":
+            _run(s,["dial:2174","cal_aftermath"])
+            _check("CALL BACK" not in s.screen and s.state.voice=="wrong","no callback after loss")
+            continue
+        _check("CALL BACK 2174" in s.screen and "LOCAL  /  0009" in s.screen,"both passenger and archive numbers visible")
+        _check("2174" not in s.objective and s.screen.split("\n").size()<=9,"CRT only")
+        s.act("dial:2174")
+        _check(s.options("call").get("cal_aftermath")=="Ask about the children","no advance disclosure")
+        words.clear()
+        s.act("cal_aftermath")
+        _check(words==["cal_aftermath_0","cal_aftermath_1"],"two sentences only")
+        _check("Replay" in s.options("call").get("cal_aftermath",""),"explicit replay label")
+        _round_trip(s,"passenger answer")
+        _run(s,["hangup","cal_aftermath"])
+        _check(words.count("cal_aftermath_1")==1 and "CALL BACK" not in s.screen,"reminder retires once")
+        _run(s,["dial:2174","cal_aftermath"])
+        _check(words.count("cal_aftermath_1")==2,"manual replay")
 
 func _readback() -> void:
     var s = _watch()

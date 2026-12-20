@@ -8,6 +8,7 @@ extends "campaign_clock.gd"
 ## godot --headless --path game --script ../tools/qa/optional_clock.gd -- --rehearsal
 
 var attempts := {}
+var passenger_checked := false
 
 func visit(id:String) -> void:
 	await super.visit(id)
@@ -30,6 +31,15 @@ func until(when:float) -> void:
 	# Leave a full minute plus the time to reach the receiver.
 	while game.shift.time<when and game.shift.ending=="":
 		var free:bool=game.modal=="" and not game.dialogue.busy() and game.shift.ringing==""
+		if free and not passenger_checked and game.shift.time+72<when and "CALL BACK 2174" in game.shift.screen:
+			game.use("crt")
+			check("CALL BACK 2174" in game.console.screen_text.text,"Passenger check at the terminal")
+			await rest(5.2)
+			game._close()
+			await phone("2174","cal_aftermath")
+			passenger_checked=true
+			check(game.shift._seen("cal_aftermath") and "CALL BACK" not in game.shift.screen,"Cal’s callback complete")
+			continue
 		if free and game.shift.time+72<when and "CHECK ON" in game.shift.screen:
 			var prompt:Dictionary=game.shift._quiet_contact()
 			if not prompt.is_empty() and not attempts.has(prompt.id):
@@ -191,6 +201,7 @@ func inspect_clock() -> void:
 	game._close()
 
 func handover() -> void:
+	check(passenger_checked,"Heard the passenger callback")
 	check(attempts.size()==14 and game.shift.state.checkins.size()==14,"All fourteen personal calls")
 	log_text("Personal calls on file • "+str(game.shift.state.checkins.size()))
 	await listen()

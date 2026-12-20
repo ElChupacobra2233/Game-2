@@ -13,6 +13,8 @@ Before the first call, reach Ora at 6211. Her husband occupies the suite. File t
 
 The last map pin is the point sent to Vega. A misplaced pin elicits a correction and does not spend the cruiser. The optional payphone call to 0188 after diverting the bus preserves a voice from the overwritten emergency.
 
+After the bus has cleared Cider and an oxygen route is covered, the CRT adds a reminder to call Bus 7 from 00:12:20 until 00:17:30. Dial 2174 and ask about the children. Cal’s account stays available on the same line through handover. After the first answer the option is labeled as a replay. When Cal is taking an urgent order, finish the dispatch first.
+
 ## Demo outcomes
 
 | ID | Conditions |

@@ -38,6 +38,7 @@ func _initialize() -> void:
     _quiet_dials()
     _personal()
     _working_lines()
+    _passenger()
     _suggestions()
     _followups()
     _keepsakes()
@@ -572,6 +573,40 @@ func _personal() -> void:
     F.acts(s,["mailbox","mail:c4_check_quinn","mail_back"])
     verify(s.state.voice=="c4_check_quinn_1","the sheriff's earlier answer stays on tape")
     _same("radio interview")
+
+func _passenger() -> void:
+    for prior in [false,true]:
+        s.restore(init_save)
+        F.until(s,960.)
+        F.receive(s)
+        F.acts(s,["dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"])
+        F.until(s,1320.)
+        F.receive(s)
+        s.act("fire_run")
+        F.until(s,1540.)
+        verify("CALL BACK 2174" in s.screen,"extended handover reminder")
+        if prior:
+            F.acts(s,["dial:2174","cal_aftermath","hangup"])
+        F.until(s,2430.)
+        F.acts(s,["dial:2174"])
+        var choices:Dictionary=s.options("call")
+        verify(choices.has("cal_aftermath") and choices.has("personal:c2_check_cal"),"both passenger topics survive handover")
+        verify(("Replay" in choices.get("cal_aftermath",""))==prior,"Cal remembers earlier answer")
+        _same("Cal's passenger check")
+        emitted.clear()
+        s.act("cal_aftermath")
+        verify(emitted==["cal_aftermath_0","cal_aftermath_1"],"rear latch account after chapter one")
+        verify("Replay" in s.options("call").get("cal_aftermath",""),"late replay marked")
+    s.restore(snapshots.rescue)
+    F.receive(s)
+    s.act("dial:2174")
+    verify("cal_aftermath" not in s.options("call") and "order:rescue:bus" in s.options("call"),"workers before stories")
+    s.act("order:rescue:bus")
+    verify("cal_aftermath" in s.options("call"),"passengers after bus assigned")
+    s.restore(init_save)
+    F.opening(s,"none")
+    F.acts(s,["dial:2174","cal_aftermath"])
+    verify(s.state.voice=="wrong" and "cal_aftermath" not in s.options("call"),"no passenger account after loss")
 
 func _working_lines() -> void:
     # A conversation can stay connected across a new transmission.

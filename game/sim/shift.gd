@@ -577,6 +577,11 @@ func _screen() -> String:
             rows.append("FOOT CREW BY 00:12")
         else:
             rows.append("LOCAL  /  0009")
+        # Wait until Cal has reported in and an oxygen route is covered.
+        # Add a desk entry without replacing the archive or a deadline.
+        if BUS + LEAD + 20. <= time and time < MEDIC + LEAD - 30.:
+            if state.bus_result=="saved" and _medic_safe() and not _seen("cal_aftermath") and state.contact=="" and ringing=="":
+                rows.append("BUS 7  /  CALL BACK 2174")
     return "\n".join(rows)
 
 func _ready_to_wait() -> bool:
@@ -728,6 +733,10 @@ func _radio_options(channel: String) -> Dictionary:
                 menu["operator"] = "Keep listening"
     return menu
 
+func _passenger_check(menu: Dictionary) -> void:
+    if state.contact=="2174" and state.bus_result=="saved":
+        menu["cal_aftermath"] = "Replay Cal’s answer about the children" if _seen("cal_aftermath") else "Ask about the children"
+
 func _call_options() -> Dictionary:
     var menu := {}
     match state.contact:
@@ -755,9 +764,8 @@ func _call_options() -> Dictionary:
                 menu["bus_hazard"] = "Warn Cal about the crossing…"
             if _active("medic") and state.bus_route == "Ridge" and not _medic_safe():
                 menu["cal_pass"] = "Ask him to let the ambulance pass"
-            if state.bus_result == "saved":
-                menu["cal_aftermath"] = "Ask about the children"
-            elif state.bus_result == "":
+            _passenger_check(menu)
+            if state.bus_result == "":
                 menu["cal_list"] = "Check the passenger list"
         "6211":
             if _clinic_available():
@@ -1102,6 +1110,8 @@ func act(id: String) -> void:
                     _standby()
             "bus_clue", "motel_hall", "medic_explain", "motel_patient", "motel_past", "cal_list", "cal_pass", "cal_aftermath":
                 if options("call").has(id):
+                    if id=="cal_aftermath":
+                        _mark(id)
                     _clip(id)
             "bridge_radio":
                 if options("radio:154.3").has(id):

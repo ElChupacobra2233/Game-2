@@ -1104,6 +1104,8 @@ func _call_options() -> Dictionary:
             menu["deliver:sol"] = "Tell Sol his family made it out"
         if state.contact == "5036" and chapter >= 3 and not _line_busy("5036",["carbon","register","copy","last"]):
             menu["question:lyle"] = "Ask about the outside crew in 1965"
+        if state.contact=="2174" and not _line_busy(state.contact):
+            _passenger_check(menu)
         menu.merge(_checkin_menu(state.contact))
     if state.contact in GREETINGS and state.get("greeting","")==state.contact:
         if not _line_busy(state.contact) and (state.contact!="3103" or not _medic_hold()):
@@ -1363,7 +1365,7 @@ func _review(code: String) -> void:
 func act(id: String) -> void:
     if ending != "":
         return
-    if id==WINDOW_WARNING:
+    if id in [WINDOW_WARNING,"cal_aftermath"]:
         super.act(id)
         return
     if id in ["hangup","red","beige"] or id.begins_with("dial:"):
