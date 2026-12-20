@@ -1,6 +1,8 @@
 extends Node3D
 ## The station hosts a deterministic dispatch shift. UI, spatial sound and camera do not own outcomes.
 const Shift = preload("res://sim/shift.gd")
+const FULL_SHIFT := "res://campaign/campaign.gd"
+const FIELD_FEEDS := "res://storm/relay.gd"
 const Record = preload("res://record.gd")
 const Operator = preload("res://dispatcher.gd")
 const Menu = preload("res://ui/menu.gd")
@@ -34,6 +36,11 @@ var station
 var desk
 var sound
 var shift
+var full_shift := false
+var relay
+var checkpoint_data := {}
+var last_sheet := "roster"
+var reference_open := false
 var vignette := ShaderMaterial.new()
 var mode := "title"
 var in_game := false
@@ -63,6 +70,9 @@ func _ready() -> void:
 	add_child(world)
 	_environment()
 	world.add_child(player)
+	var ears := AudioListener3D.new()
+	player.head.add_child(ears)
+	ears.make_current()
 	station = preload("res://world/station.gd").new()
 	world.add_child(station)
 	storm = preload("res://storm/storm.gd").new()
@@ -71,6 +81,10 @@ func _ready() -> void:
 	world.add_child(desk)
 	sound = preload("res://sound/sound.gd").new()
 	world.add_child(sound)
+	for controls in [station,desk]:
+		if controls.has_signal("action_requested"): controls.connect("action_requested",_field_input)
+		if controls.has_signal("feedback_requested"): controls.connect("feedback_requested",sound.fx)
+		if controls.has_signal("close_requested"): controls.connect("close_requested",_close)
 	if sound.has_signal("leak_impact") and station.has_method("leak_impact"):
 		sound.connect("leak_impact",Callable(station,"leak_impact"))
 	player.footfall.connect(_step)
@@ -124,12 +138,20 @@ func _interface() -> void:
 	documents.pin_at.connect(_pin)
 	documents.changed_notes.connect(func(text:String): items.notes = text)
 
+func _campaign_ready() -> bool:
+	return ResourceLoader.exists(FULL_SHIFT) and ResourceLoader.exists(FIELD_FEEDS) and ResourceLoader.exists("res://art/roster.png") and desk.has_method("enter") and station.has_method("enter")
+
 func _bind_shift() -> void:
-	shift = Shift.new()
+	shift = load(FULL_SHIFT).new() if full_shift else Shift.new()
+	if full_shift:
+		shift.chapter_changed.connect(_chapter)
 	shift.line.connect(dialogue.enqueue)
 	shift.effect.connect(_effect)
 	shift.alert.connect(hud.message)
 	shift.checkpoint.connect(_checkpoint)
+
+func _chapter(number:int,heading:String) -> void:
+	hud.chapter(number,heading,clock_text())
 
 func _apply() -> void:
 	player.sensitivity = prefs.sensitivity
@@ -159,6 +181,15 @@ func _adjust(id:String,value:float) -> void:
 func _sync() -> void:
 	var state := items.duplicate()
 	var tape:bool = str(dialogue.current.get("id","")).begins_with("handover_")
+	state.campaign = full_shift
+	state.chapter = shift.state.get("chapter",1)
+	state.context = shift.state
+	state.panel = shift.state.get("panel",{})
+	state.patch = shift.state.get("patch",[])
+	state.revisions = int(shift.state.changed)
+	state.danger = clampf(0.08*shift.horror+0.24*shift.state.get("active",[]).size()+(0.24 if shift.ringing=="red" else 0.0),0.0,1.0)
+	state.ending_id = shift.ending_id
+	state.listener_position = player.head.global_position
 	state.tape_playing = tape
 	state.radio_playing = dialogue.busy() and items.receiver=="" and not tape
 	state.payphone = items.receiver=="beige" and items.number=="0188"
@@ -168,6 +199,11 @@ func _sync() -> void:
 	state.merge({"time":shift.time,"power":shift.power,"rain":shift.rain,"screen":shift.screen,
 		"ringing":shift.ringing if items.receiver!=shift.ringing else "","horror":shift.horror,
 		"title":mode=="title","watching":mode=="play" and modal in ["","window"],"silent":silence>0,"silence":silence>0,"reduced_flashes":prefs.flash_reduce,"flicker":not prefs.flash_reduce})
+	if shift.ending!="":
+		state.silence = false
+		state.silent = false
+		state.ringing = ""
+	if modal=="remote" and is_instance_valid(relay): relay.sync(shift.state.merged({"time":shift.time},true))
 	player.tether = items.receiver!=""
 	station.sync(state)
 	storm.sync(state)
@@ -183,11 +219,12 @@ func _mouse() -> void:
 	console.visible = mode=="play" and console.active!=""
 	documents.visible = mode=="play" and documents.active!=""
 	hud.visible = mode=="play"
-	feed.visible = mode=="play" and modal=="feeds"
+	feed.visible = mode=="play" and modal in ["feeds","remote"]
 
 func _title() -> void:
 	get_tree().paused = false
 	mode = "title"
+	full_shift = false
 	in_game = false
 	dialogue.clear()
 	_reset_views()
@@ -199,9 +236,11 @@ func _title() -> void:
 	silence = 0
 	_sync()
 	_mouse()
-	menu.front(_has("auto"),not profile.earned.is_empty())
+	menu.front(_has("auto",false),not profile.earned.is_empty(),_campaign_ready())
 
 func _reset_views() -> void:
+	_leave_device()
+	reference_open = false
 	console.exit()
 	documents.close()
 	menu.clear()
@@ -211,10 +250,17 @@ func _reset_views() -> void:
 	vignette.set_shader_parameter("aperture",0.0)
 	ending_delay = -1
 
-func begin(data:Dictionary={}) -> void:
+func begin(data:Dictionary={},extended:bool=false) -> void:
+	var requested:bool = data.get("full_shift",data.get("shift",{}).get("state",{}).get("campaign",extended))
+	if requested and not _campaign_ready():
+		hud.message("Extended shift files are missing.")
+		return
 	get_tree().paused = false
 	dialogue.clear()
 	_reset_views()
+	full_shift = requested
+	checkpoint_data = {}
+	last_sheet = data.get("last_sheet","roster")
 	_bind_shift()
 	player.reset()
 	items = INITIAL.duplicate(true)
@@ -229,8 +275,8 @@ func begin(data:Dictionary={}) -> void:
 	hud.help_timer = 0
 	hud.shown_task = ""
 	if data.is_empty():
-		record.erase("checkpoint")
-		record.erase("manual")
+		record.erase(_slot("checkpoint"))
+		record.erase(_slot("manual"))
 		hud.opening()
 		curtain = 1
 	else:
@@ -239,6 +285,20 @@ func begin(data:Dictionary={}) -> void:
 		player.restore(data.player)
 		dialogue.queue = data.get("queue",[]).duplicate(true)
 		silence = data.get("silence",0.0)
+		# Keep retry on the restored branch even if another playthrough progressed further.
+		checkpoint_data = data.get("retry",{})
+		if checkpoint_data.is_empty() and data.get("checkpoint",false):
+			checkpoint_data = data.duplicate(true)
+		if checkpoint_data.is_empty():
+			var old := record.read(_slot("checkpoint"))
+			if old.get("shift",{}).get("time",INF)<=shift.time:
+				checkpoint_data = old
+		if not checkpoint_data.is_empty():
+			if not record.write(_slot("checkpoint"),checkpoint_data):
+				hud.message("Unable to restore the retry point.")
+		else:
+			record.erase(_slot("checkpoint"))
+		_sync()
 		_restore_view(data.get("view",{}))
 		hud.message("Shift restored   /   "+clock_text())
 	last_ringing = shift.ringing
@@ -251,6 +311,7 @@ func begin(data:Dictionary={}) -> void:
 
 func _restore_view(view:Dictionary) -> void:
 	modal = view.get("modal","")
+	reference_open = view.get("reference",false)
 	if items.receiver=="red": modal = ""
 	if items.receiver=="beige": modal = "dial" if items.number.is_empty() else "call"
 	_mouse()
@@ -263,13 +324,15 @@ func _restore_view(view:Dictionary) -> void:
 			if console.digits.is_empty(): sound.fx("dial")
 		"crt","radio","call","cabinet","door","units": _refresh_panel(true)
 		"feeds": _feed(int(view.get("channel",0)))
+		"remote": _remote(int(view.get("channel",0)),false)
+		"telemetry","patch": _control(modal,false)
 		"window","peephole":
 			_lens(true)
 			lens_time = view.get("lens",0.0)
 		"notes":
 			documents.visible = true
-			documents.journal(items.notes,shift.history,shift.objective,clock_text(),false)
-		"map","photo","archive","directory":
+			documents.journal(items.notes,shift.history,shift.objective,clock_text(),false,_references())
+		_ when modal in Documents.SHEETS:
 			documents.visible = true
 			var path := "photo_late" if modal=="photo" and shift.horror>=2 else modal
 			documents.document(path,items.markers)
@@ -282,28 +345,36 @@ func _restore_view(view:Dictionary) -> void:
 		_: modal = ""
 
 func _store_view() -> Dictionary:
-	var view := {"modal":modal,"digits":console.digits,"channel":feed.channel,"lens":lens_time}
-	if modal in ["map","photo","directory","archive"] and is_instance_valid(documents.sheet):
+	var view := {"modal":modal,"digits":console.digits,"channel":feed.channel,"lens":lens_time,"reference":reference_open}
+	if modal in Documents.SHEETS and is_instance_valid(documents.sheet):
 		view.zoom = documents.zoom_factor
 		view.pan = documents.sheet.position
 		view.reading = documents.reading
 		view.scroll = documents.reader.scroll_vertical
 	return view
 
-func _has(slot:String) -> bool:
-	var data := record.read(slot)
+func _slot(slot:String,extended:Variant=null) -> String:
+	return ("campaign_" if (full_shift if extended==null else extended) else "")+slot
+
+func _has(slot:String,extended:Variant=null) -> bool:
+	var data := record.read(_slot(slot,extended))
 	return data.has_all(["shift","player","items"]) and data.shift is Dictionary and data.shift.has_all(["time","state","history"]) and data.items is Dictionary and data.player is Dictionary and data.player.has_all(["at","yaw","pitch","torch"])
 
 func _save(slot:String, clean:bool=false) -> bool:
 	if not in_game or shift.ending!="": return false
-	var data := {"director":director.memory.duplicate(),"view":{} if clean else _store_view(),"shift":shift.dump(),"items":items.duplicate(true),"player":player.store(),"queue":dialogue.dump(),"silence":silence}
+	var data := {"full_shift":full_shift,"last_sheet":last_sheet,"director":director.memory.duplicate(),"view":{} if clean else _store_view(),"shift":shift.dump(),"items":items.duplicate(true),"player":player.store(),"queue":dialogue.dump(),"silence":silence}
 	if clean:
 		data.items.receiver = ""
 		data.items.number = ""
 		data.shift.state.contact = ""
 		data.shift.state.skip = false
 		data.queue = []
-	var ok := record.write(slot,data)
+	if slot=="checkpoint":
+		data.checkpoint = true
+		checkpoint_data = data.duplicate(true)
+	else:
+		data.retry = checkpoint_data
+	var ok := record.write(_slot(slot),data)
 	if not ok: hud.message("Unable to save shift. Check available disk space.")
 	return ok
 
@@ -312,9 +383,9 @@ func _checkpoint() -> void:
 	_save("auto",true)
 	autosave = 0
 
-func _load_slot(slot:String) -> void:
-	if _has(slot):
-		begin(record.read(slot))
+func _load_slot(slot:String,extended:Variant=null) -> void:
+	if _has(slot,extended):
+		begin(record.read(_slot(slot,extended)))
 	else:
 		hud.message("No readable save in that slot.")
 
@@ -330,7 +401,7 @@ func _resume() -> void:
 	menu.clear()
 	_mouse()
 	if console.active!="": console.focus_first()
-	if modal=="feeds": feed.actions[feed.channel].grab_focus()
+	if modal in ["feeds","remote"]: feed.actions[feed.channel].grab_focus()
 	if documents.reading: documents.paper_toggle.grab_focus()
 	elif modal=="notes": documents.focus_first()
 
@@ -340,9 +411,9 @@ func _back_menu() -> void:
 	if mode=="pause":
 		_pause()
 	elif mode=="ending":
-		menu.end_card(shift.ending,_has("checkpoint"))
+		menu.end_card(shift.ending,_has("checkpoint"),shift.chapter_title if full_shift else "THE WRONG TIME")
 	else:
-		menu.front(_has("auto"),not profile.earned.is_empty())
+		menu.front(_has("auto",false),not profile.earned.is_empty(),_campaign_ready())
 
 func _notification(what:int) -> void:
 	if not ui_ready or quitting: return
@@ -387,10 +458,17 @@ func _command(id:String) -> void:
 		"help": menu.help()
 		"credits": menu.credits()
 		"casebook": menu.casebook(profile)
-		"new":
-			if _has("auto"):
-				menu.confirm("new","Start over? This replaces the saved shift and its checkpoints.","Begin new shift")
-			else: begin()
+		"campaign_menu":
+			var saved := record.read(_slot("auto",true))
+			menu.campaign(_has("auto",true),saved.get("shift",{}).get("state",{}).get("chapter",1))
+		"campaign_continue": _load_slot("auto",true)
+		"campaign_new","new":
+			var extended:bool = id=="campaign_new" or (mode=="ending" and full_shift)
+			if _has("auto",extended):
+				var which := "extended shift" if extended else "demo shift"
+				menu.confirm("campaign_new" if extended else "new","Start over? This replaces the saved "+which+" and its checkpoints.","Begin new shift")
+			else: begin({},extended)
+		"yes|campaign_new": begin({},true)
 		"yes|new": begin()
 		"continue": _load_slot("auto")
 		"resume": _resume()
@@ -440,6 +518,11 @@ func _input(event:InputEvent) -> void:
 	if mode=="play" and event is InputEventMouseMotion and modal=="":
 		player.look(event.relative)
 		return
+	if mode=="play" and shift.ending=="" and modal in ["patch","telemetry"]:
+		var equipment = station if modal=="patch" else desk
+		if not (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT) and equipment.handle(event):
+			get_viewport().set_input_as_handled()
+			return
 	if not event.is_pressed() or event.is_echo(): return
 	var key := KEY_NONE
 	var pad := -1
@@ -491,17 +574,22 @@ func _input(event:InputEvent) -> void:
 		elif key==KEY_BACKSPACE: _digit("DEL")
 		elif key in [KEY_ENTER,KEY_KP_ENTER] and not console.digits.is_empty(): _digit("CALL")
 		else: return
-	elif modal in ["directory","archive","map","photo"]:
-		if key==KEY_T or pad==JOY_BUTTON_Y: documents.toggle_read()
+	elif modal in Documents.SHEETS:
+		if modal in Documents.BINDER and (key in [KEY_Q,KEY_LEFT] or pad==JOY_BUTTON_DPAD_LEFT):
+			_sheet(Documents.BINDER[posmod(Documents.BINDER.find(modal)-1,Documents.BINDER.size())])
+		elif modal in Documents.BINDER and (key in [KEY_X,KEY_RIGHT] or pad==JOY_BUTTON_DPAD_RIGHT):
+			_sheet(Documents.BINDER[posmod(Documents.BINDER.find(modal)+1,Documents.BINDER.size())])
+		elif modal in Documents.BINDER and key>=KEY_1 and key<=KEY_6: _sheet(Documents.BINDER[key-KEY_1])
+		elif key==KEY_T or pad==JOY_BUTTON_Y: documents.toggle_read()
 		elif key in [KEY_EQUAL,KEY_PLUS] or pad==JOY_BUTTON_RIGHT_SHOULDER: documents.change_zoom(1.25,documents.cursor)
 		elif key==KEY_MINUS or pad==JOY_BUTTON_LEFT_SHOULDER: documents.change_zoom(0.8,documents.cursor)
 		elif pad==JOY_BUTTON_A and not documents.reading: documents.map_pin(documents.cursor)
 		elif key==KEY_E: _close()
 		else: return
-	elif modal=="feeds":
-		if key in [KEY_1,KEY_2,KEY_3]: _feed(key-KEY_1)
-		elif pad==JOY_BUTTON_LEFT_SHOULDER: _feed(feed.channel-1)
-		elif pad==JOY_BUTTON_RIGHT_SHOULDER: _feed(feed.channel+1)
+	elif modal in ["feeds","remote"]:
+		if key in [KEY_1,KEY_2,KEY_3] or (modal=="remote" and key==KEY_4): _view(key-KEY_1)
+		elif pad==JOY_BUTTON_LEFT_SHOULDER: _view(feed.channel-1)
+		elif pad==JOY_BUTTON_RIGHT_SHOULDER: _view(feed.channel+1)
 		else: return
 	elif modal in ["peephole","window"]:
 		if key==KEY_E or mouse==MOUSE_BUTTON_LEFT or pad==JOY_BUTTON_A: _close()
@@ -533,9 +621,10 @@ func use(id:String,typing:bool=true) -> void:
 				sound.fx("dial")
 			else:
 				var incoming:bool = shift.ringing==id
+				var incoming_code:String = shift.incoming_number if full_shift else "6211"
 				shift.act(id)
 				if id=="beige":
-					items.number = "6211"
+					items.number = incoming_code
 					modal = "call"
 				elif not incoming and not dialogue.busy(): hud.message("[ Open line ]")
 		"tape":
@@ -551,7 +640,11 @@ func use(id:String,typing:bool=true) -> void:
 			shift.act(id)
 			modal = id
 			documents.visible = true
-			documents.journal(items.notes,shift.history,shift.objective,clock_text(),typing and not gamepad)
+			documents.journal(items.notes,shift.history,shift.objective,clock_text(),typing and not gamepad,_references())
+		"manual":
+			if full_shift: _sheet(last_sheet)
+		"telemetry","patch":
+			if full_shift: _control(id)
 		"directory","photo","map","archive":
 			sound.fx("paper")
 			shift.act(id)
@@ -584,6 +677,70 @@ func use(id:String,typing:bool=true) -> void:
 	_refresh_panel(true)
 	_sync()
 
+func _references() -> Array:
+	var available := []
+	var seen:Dictionary = shift.state.seen
+	if full_shift and seen.has(last_sheet): available.append("roster")
+	for id in ["archive","map","directory"]:
+		if seen.has(id): available.append(id)
+	return available
+
+func _sheet(id:String) -> void:
+	if id not in Documents.BINDER or not full_shift: return
+	var read:bool = documents.reading
+	sound.fx("paper")
+	shift.act(id)
+	last_sheet = id
+	modal = id
+	documents.visible = true
+	documents.document(id,items.markers)
+	if read: documents.toggle_read()
+	_mouse()
+	_sync()
+
+func _control(id:String,observe:bool=true) -> void:
+	if not full_shift: return
+	if observe: shift.act(id)
+	modal = id
+	player.cinematic = true
+	player.velocity = Vector3.ZERO
+	_sync()
+	_mouse()
+	if id=="patch": station.enter(player.camera)
+	else: desk.enter(player.camera)
+
+func _field_input(id:String) -> void:
+	if mode!="play" or not full_shift or modal not in ["patch","telemetry"]: return
+	shift.act(id)
+	_sync()
+
+func _leave_device() -> void:
+	if modal=="telemetry": desk.leave()
+	elif modal=="patch": station.leave()
+	elif modal=="remote" and is_instance_valid(relay): relay.off()
+	player.cinematic = false
+
+func _view(index:int) -> void:
+	if modal=="remote": _remote(index)
+	else: _feed(index)
+
+func _remote(index:int,observe:bool=true) -> void:
+	if not full_shift: return
+	if not is_instance_valid(relay):
+		relay = load(FIELD_FEEDS).new()
+		world.add_child(relay)
+	sound.fx("static")
+	console.exit()
+	modal = "remote"
+	player.cinematic = true
+	player.velocity = Vector3.ZERO
+	feed.link(index,prefs.flash_reduce)
+	if observe: shift.act("camera:"+str(feed.channel+1))
+	relay.reduced_flashes = prefs.flash_reduce
+	relay.tune(player.camera,feed.channel+1,shift.state.merged({"time":shift.time},true))
+	feed.update_frame(0,shift,false)
+	_mouse()
+
 func _camera_echo() -> bool:
 	return modal=="feeds" and feed.channel==2 and shift.power and shift.horror>=2 and shift.state.changed>0
 
@@ -598,6 +755,7 @@ func _feed(index:int) -> void:
 	_mouse()
 
 func _return_terminal() -> void:
+	_leave_device()
 	_lens(false)
 	modal = "crt"
 	feed.visible = false
@@ -609,9 +767,10 @@ func _close() -> void:
 		modal = "crt"
 		_refresh_panel(true)
 		return
-	if modal=="feeds":
+	if modal in ["feeds","remote"]:
 		_return_terminal()
 		return
+	if modal in ["patch","telemetry"]: _leave_device()
 	if modal in ["window","peephole"]: hud.alert_timer = 0
 	if items.receiver!="":
 		items.receiver = ""
@@ -630,6 +789,10 @@ func _close() -> void:
 	modal = ""
 	documents.close()
 	console.exit()
+	if reference_open:
+		reference_open = false
+		use("notes",false)
+		return
 	_mouse()
 	_sync()
 
@@ -652,8 +815,13 @@ func _refresh_panel(force:bool=false) -> void:
 	var context:String = "radio:"+items.frequency if modal=="radio" else modal
 	var choices:Dictionary = shift.options(context)
 	if modal=="crt" and not shift.state.skip:
-		choices["feeds"] = "Security monitors   /   CCTV"
-		choices["units"] = "Roads, units and call deadlines"
+		# Keep the instrument controls reachable as the archive grows.
+		var controls := {"feeds":"Security monitors   /   CCTV","units":"Roads, units and call deadlines"}
+		if full_shift:
+			controls["remote"] = "County video links   /   4 cameras"
+			controls.merge(choices)
+			choices = controls
+		else: choices.merge(controls)
 	if not force and console.active==modal and choices==console.current_options:
 		if modal=="crt": console.screen_text.text = shift.screen
 		return
@@ -670,7 +838,12 @@ func _panel_command(id:String) -> void:
 	var arg := id.get_slice("|",1)
 	match id.get_slice("|",0):
 		"close": _close()
-		"view": _feed(int(arg))
+		"view": _view(int(arg))
+		"page": _sheet(arg)
+		"review":
+			if arg not in _references(): return
+			reference_open = true
+			use("manual" if arg=="roster" else arg)
 		"return_crt": _return_terminal()
 		"read": documents.toggle_read()
 		"pin":
@@ -702,6 +875,9 @@ func _panel_command(id:String) -> void:
 			if arg.begins_with("deadline:"):
 				hud.message(shift.objective)
 				return
+			if arg=="remote":
+				_remote(int(shift.state.feed)-1)
+				return
 			if arg=="feeds":
 				_feed(0)
 				return
@@ -715,6 +891,8 @@ func _panel_command(id:String) -> void:
 			shift.act(arg)
 			if arg in ["advance","skip_accept"]:
 				curtain = 1
+				_close()
+			elif full_shift and modal=="door" and arg in ["hold","open","readback"]:
 				_close()
 			elif shift.ending=="":
 				_refresh_panel(true)
@@ -811,6 +989,8 @@ func _process(dt:float) -> void:
 		if ending_delay<0:
 			profile.observe(shift,items)
 			ending_delay = 2.3
+			_sync()
+			_leave_device()
 			console.exit()
 			documents.close()
 			player.walking = false
@@ -828,7 +1008,7 @@ func _process(dt:float) -> void:
 		if ending_delay<=0:
 			mode = "ending"
 			_mouse()
-			menu.end_card(shift.ending,_has("checkpoint"))
+			menu.end_card(shift.ending,_has("checkpoint"),shift.chapter_title if full_shift else "THE WRONG TIME")
 		return
 	var rate:float = 4.0 if shift.time < 960 else 1.0
 	var step:float = minf(dt*rate,960-shift.time) if rate>1 else dt
@@ -850,10 +1030,11 @@ func _process(dt:float) -> void:
 		_refresh_panel()
 		last_ringing = shift.ringing
 	if modal in ["crt","units"]: console.current_time.text = clock_text()
-	if modal=="feeds":
+	if modal in ["feeds","remote"]:
 		feed.update_frame(dt,shift,_camera_echo())
 		if _camera_echo() and feed.age>1.25: profile.unlock("MONITOR")
 	_sync()
+	hud.instrument = modal
 	hud.reading = documents.active!="" or modal in ["crt","units"]
 	hud.frame(dt,player.target,items.receiver,shift.ringing,shift.objective,prefs.guide,modal=="")
 	curtain = maxf(0,curtain-dt*1.4)

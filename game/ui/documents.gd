@@ -16,6 +16,9 @@ var instructions:Label
 var use_pad := false
 var paper_toggle:Button
 var transcript_scale := 22
+const BINDER := ["roster","routes","gates","pairs","inquest","relief"]
+const SHEETS := ["archive","photo","photo_late","directory","map"] + BINDER
+const TABS := ["Roster","Routes","Spillway","Lines","Inquest","Relief"]
 const PIN_SPOTS := {"Pine Rest":Vector2(0.64,0.38),"Cider":Vector2(0.537,0.50),"Quarry":Vector2(0.57,0.754),"Ridge":Vector2(0.506,0.235)}
 var transcripts:Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/transcripts.json"))
 var pad_mode := false
@@ -56,6 +59,14 @@ func document(id:String,marks:Array) -> void:
 			var area:String = PIN_SPOTS.keys()[index]
 			button(transcript,"pin|"+area,"Pin "+area,Rect2(41+index*245,548,232,46),"dark",20,true)
 	transcript.visible = false
+	if id in BINDER:
+		# Tabs are siblings of the paper. Panning a large sheet never hides them.
+		for i in BINDER.size():
+			var here:bool = BINDER[i] == active
+			var tab := button(self,"page|"+BINDER[i],"%d  %s"%[i+1,TABS[i]],Rect2(6,114+i*59,100,52),"primary" if here else "paper",16,true)
+			tab.position.x = 7 if here else 3
+			if here: first = tab
+		if use_pad: focus_first()
 	draw_marks()
 	cursor = BOUNDS.get_center()
 
@@ -125,10 +136,11 @@ func hints() -> void:
 	else:
 		instructions.text = ("+ / −  Text size      Wheel  Scroll" if reading else "Wheel  Zoom      Drag to pan")
 		if active=="map" and not reading: instructions.text += "      Click to pin"
+	if active in BINDER: instructions.text += "     D-pad  Pages" if use_pad else "     ← / →  Pages"
 	paper_toggle.text = ("View paper" if reading else "Read text")+("  [Y]" if use_pad else "  [T]")
 
 func _process(dt:float) -> void:
-	if active not in ["archive","photo","photo_late","directory","map"]:
+	if active not in SHEETS or not is_visible_in_tree():
 		return
 	hints()
 	var pan := Vector2(Input.get_joy_axis(0,JOY_AXIS_RIGHT_X),Input.get_joy_axis(0,JOY_AXIS_RIGHT_Y))
@@ -152,7 +164,7 @@ func _draw() -> void:
 		draw_circle(cursor,11,CREAM,false,1.5,true)
 		draw_circle(cursor,3,RED)
 
-func journal(notes:String,history:Array,objective:String,time:String,typing:bool) -> void:
+func journal(notes:String,history:Array,objective:String,time:String,typing:bool,reference:Array=[]) -> void:
 	close()
 	active = "notes"
 	shade()
@@ -181,6 +193,10 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 			editor.text = editor.text.left(8000)
 		changed_notes.emit(editor.text)
 	)
+	for i in mini(reference.size(),4):
+		var key:String = reference[i]
+		var caption:String = {"roster":"Field binder","archive":"Exhibit B","directory":"Phone book","map":"County map"}.get(key,key.capitalize())
+		button(book,"review|"+key,caption,Rect2(43+i*113,537,108,36),"paper",15,true)
 	var list := scroll_stack(book,Rect2(561,80,455,397),14)
 	var rows := history.duplicate()
 	rows.reverse()

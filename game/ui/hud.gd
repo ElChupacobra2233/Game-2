@@ -1,5 +1,6 @@
 extends "res://ui/skin.gd"
 const VERBS := {
+	"patch":"Emergency tie lines","manual":"Field binder","telemetry":"Spillway selector",
 	"red":"Red telephone","beige":"Beige telephone","crt":"Dispatch terminal",
 	"radio":"VHF radio","lamp":"Desk lamp","fan":"Desk fan","directory":"Telephone directory",
 	"notes":"Write a note","photo":"Inspect photograph","tape":"Play handover tape",
@@ -18,6 +19,8 @@ var speaker:Label
 var subtitle_stack:VBoxContainer
 var hint:Label
 var intro:Control
+var dateline:Label
+var title:Label
 var prompt_bg:Panel
 var alert_timer := 0.0
 var task_timer := 0.0
@@ -27,6 +30,7 @@ var prompt_id := ""
 var help_timer := 0.0
 var use_pad := false
 var reading := false
+var instrument := ""
 var hook:Label
 
 func _ready() -> void:
@@ -52,6 +56,7 @@ func _ready() -> void:
 	caption_bg.add_theme_stylebox_override("panel",style)
 	add_child(caption_bg)
 	subtitle_stack = VBoxContainer.new()
+	subtitle_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	caption_bg.add_child(subtitle_stack)
 	speaker = label(subtitle_stack,"",Rect2(),15,AMBER,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	speech = label(subtitle_stack,"",Rect2(),22,CREAM,BOLD,HORIZONTAL_ALIGNMENT_CENTER,true)
@@ -59,10 +64,10 @@ func _ready() -> void:
 	intro = Control.new()
 	intro.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(intro)
-	var a := label(intro,"N O V   1 5    1 9 9 7     /     1 1 : 4 7   P M",Rect2(65,480,660,38),16,AMBER,MONO)
-	var b := label(intro,"THE WRONG TIME",Rect2(62,517,740,83),62,CREAM,DISPLAY)
-	shadow(a)
-	shadow(b)
+	dateline = label(intro,"N O V   1 5    1 9 9 7     /     1 1 : 4 7   P M",Rect2(65,480,660,38),16,AMBER,MONO)
+	title = label(intro,"THE WRONG TIME",Rect2(62,517,740,83),62,CREAM,DISPLAY)
+	shadow(dateline)
+	shadow(title)
 	intro.visible = false
 
 func caption(who:String,text:String,fs:int) -> void:
@@ -78,14 +83,24 @@ func caption(who:String,text:String,fs:int) -> void:
 func place_caption() -> void:
 	caption_bg.reset_size()
 	var base := 651.0
-	if reading: base = 718.0
+	if reading: base = 716.0
+	if instrument in ["remote","feeds"]: base = 513.0
+	if instrument in ["patch","telemetry"]: base = 710.0
 	caption_bg.position = Vector2(640-caption_bg.size.x/2,base-caption_bg.size.y).round()
 
 func message(text:String,seconds:float=4.1) -> void:
 	alert.text = text
 	alert_timer = seconds
 
+func chapter(index:int,heading:String,at:String) -> void:
+	dateline.text = ("C H A P T E R    %02d       /       "%index)+at
+	title.text = heading
+	intro_timer = 5.2
+	help_timer = 0
+
 func opening() -> void:
+	dateline.text = "N O V   1 5    1 9 9 7     /     1 1 : 4 7   P M"
+	title.text = "THE WRONG TIME"
 	intro_timer = 5.2
 	help_timer = 25.0
 	alert_timer = 0
@@ -97,16 +112,16 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 		objective.text = task
 		task_timer = 10.0
 	if free:
-		intro_timer = maxf(0,intro_timer-dt)
+		if not caption_bg.visible: intro_timer = maxf(0,intro_timer-dt)
 		help_timer = maxf(0,help_timer-dt)
 		if intro_timer<=0: task_timer = maxf(0,task_timer-dt)
 	else:
-		intro_timer = 0
+		if help_timer>0: intro_timer = 0
 	alert_timer = maxf(0,alert_timer-dt)
 	alert.position.y = 89 if free else -9
 	alert.visible = alert_timer>0
 	alert.modulate.a = minf(alert_timer*2,1.0)
-	intro.visible = intro_timer>0 and not caption_bg.visible
+	intro.visible = free and intro_timer>0 and not caption_bg.visible
 	intro.modulate.a = clampf(minf(5.2-intro_timer,intro_timer)*1.7,0,1)
 	objective.visible = free and guide and task_timer>0 and intro_timer<0.7
 	objective.modulate.a = minf(task_timer*2,1)

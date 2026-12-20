@@ -57,6 +57,9 @@ func front(saved:bool,archive:bool=false,extended:bool=false) -> void:
 		items.erase("quit")
 		items["casebook"] = "Case files"
 		items["quit"] = "Quit"
+	if extended:
+		items["new"] = "New demo" if saved else "Play demo"
+		if saved: items["continue"] = "Continue demo"
 	var y := 382
 	var h := mini(42,268/items.size())
 	for id in items:
@@ -65,6 +68,23 @@ func front(saved:bool,archive:bool=false,extended:bool=false) -> void:
 	if extended:
 		button(self,"campaign_menu","Extended shift   →",Rect2(325,382,214,40),"dark",20,true)
 	label(self,"HEADPHONES RECOMMENDED",Rect2(80,659,430,25),13,PALE,MONO)
+	focus_first()
+
+func campaign(saved:bool,chapter:int=1) -> void:
+	clear()
+	active = "campaign"
+	gradient_back()
+	label(self,"B E L L W E T H E R    /    W A",Rect2(79,80,510,26),15,AMBER,MONO)
+	label(self,"EXTENDED SHIFT",Rect2(74,121,655,92),68,CREAM,DISPLAY)
+	label(self,"SIX CHAPTERS     /     DEVELOPMENT BUILD",Rect2(80,221,602,38),17,AMBER,MONO)
+	label(self,"Stay on duty until 3:32 AM. Use the field binder beside the calendar. The door to the line room is halfway down the hall.",Rect2(80,272,482,114),21,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	label(self,"Your demo save is kept separately.",Rect2(80,389,479,42),18,PALE,BODY)
+	var y := 465
+	if saved:
+		button(self,"campaign_continue","Continue   /   Chapter %d"%chapter,Rect2(67,y,305,45),"menu",21)
+		y += 49
+	button(self,"campaign_new","Begin extended shift",Rect2(67,y,305,45),"menu",21)
+	button(self,"back","Main menu",Rect2(67,y+49,305,45),"menu",21)
 	focus_first()
 
 func pause_menu(manual:bool, retry:bool, time:String, objective:String) -> void:
@@ -163,12 +183,12 @@ func credits() -> void:
 	button(p,"back","Back",Rect2(658,511,148,44),"primary",20,true)
 	focus_first()
 
-func end_card(text:String, retry:bool) -> void:
+func end_card(text:String, retry:bool, chapter:String="THE WRONG TIME") -> void:
 	clear()
 	active = "ending"
 	shade(0.9)
 	label(self,"BELLWETHER     /     INCIDENT REPORT",Rect2(155,91,915,31),17,AMBER,MONO)
-	label(self,"THE WRONG TIME",Rect2(150,138,970,102),76,CREAM,DISPLAY)
+	label(self,chapter,Rect2(150,138,970,102),76,CREAM,DISPLAY)
 	var list := scroll_stack(self,Rect2(155,270,965,288))
 	label(list,text,Rect2(0,0,925,280),23,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	if retry: button(self,"retry","Retry last decision",Rect2(155,601,230,48),"primary",20,true)
