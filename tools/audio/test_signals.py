@@ -317,6 +317,15 @@ def small_speaker():
         assert len(x) == frames, f"Opening timing changed for {key}"
         assert 20*np.log10(x.std()) <= -18., f"Opening pickup too loud on {key}"
         level(key, start, end)
+    # The driver has just heard glass break. Check the negative and the
+    # word after the breath, then the two landmarks after the siren.
+    for key, frames, phrases in (
+        ("bus_river_3", 147840, ((2.45, 2.82), (3.59, 4.03))),
+        ("bus_river_5", 117263, ((1.66, 2.14), (2.79, 3.23), (3.79, 4.65))),
+    ):
+        assert len(read("vo/" + key)) == frames, f"Emergency timing changed for {key}"
+        for start, end in phrases:
+            level(key, start, end)
     window = [level("window_warning_0", .19, 1.84), level("window_warning_0", 2.17, 4.06)]
     visitor = [level("behind_0", .21, 1.25), level("behind_0", 2.55, 3.96)]
     assert np.ptp(cal) < 4., "Driver level jumps between phone and revised recording"
