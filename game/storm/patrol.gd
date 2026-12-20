@@ -5,7 +5,9 @@ extends RefCounted
 const Batch := preload("res://storm/batch.gd")
 const LANE := -20.65
 const PAVEMENT := .327
-const DEPTH := 3.2
+const DEPTH := 3.68
+const BODY_SCALE := 2.791
+const FRAME_SCALE := BODY_SCALE/DEPTH
 const INK := Color("10161e")
 const NAVY := Color("253341")
 const IVORY := Color("ded8be")
@@ -107,6 +109,12 @@ func _build(world) -> void:
 	carriage.name = "Exchange frontage"
 	world._scenery.add_child(carriage)
 	carriage.transform = _extension()
+	# Keep the moving and parked units at the same physical scale and
+	# preserve the elapsed-time origin used for positional audio.
+	body.scale = Vector3.ONE*FRAME_SCALE
+	lamps.scale = body.scale
+	world._water.set_shader_parameter("cruiser_scale",BODY_SCALE)
+	world._water.set_shader_parameter("road_height",PAVEMENT)
 	body.reparent(carriage,false)
 	lamps.reparent(carriage,false)
 

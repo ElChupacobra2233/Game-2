@@ -44,8 +44,14 @@ void fragment() {
 
     // Sparse mobile beads and the meniscus along the upper transom.
     // Water breaks into silver beads under the sky, amber around the lamp.
-    vec2 coords = vec2(UV.x*.98+.01,clamp(UV.y*.887+(north?-.066:.0),.001,.991));
-    vec4 held = texture(runoff,coords,-.35);
+    vec2 coords = vec2(UV.x*.98+.0243,UV.y*.887);
+    // More water accumulates just below the upper weather strip. Gather
+    // that band into the top of the glass without stretching a clamped texel.
+    if(north){
+        float shelf = smoothstep(.0,.158,UV.y);
+        coords.y -= shelf*.066;
+    }
+    vec4 held = texture(runoff,coords,-.326);
     vec2 stagger = vec2(.04,.022)*sin(vec2(.8,.63)*t+meters.x*14.);
     vec2 slow = meters*vec2(.96,.81)-vec2(.0,t*.126+stagger.x);
     vec2 fast = meters*vec2(.773,.71)+vec2(.415,-t*.251+stagger.y);
@@ -57,16 +63,16 @@ void fragment() {
     float ridge = max(held.a,(a.b+.77*b.b)*1.52*wet);
     float margin = min(.5-abs(UV.x-.5),.5-abs(UV.y-.5));
     float intensity = (.38+.62*far)*(.81+.19*wet);
-    float feature = clamp((glaze*.96+ridge*.58)*intensity,.0,.96);
+    float feature = clamp((glaze*.84+ridge*.72)*intensity,.0,.96);
     vec3 refracted = texture(view_tex,clamp(SCREEN_UV+slope*.031,vec2(.001),vec2(.999))).rgb;
     float rim = pow(1.-clamp(dot(eye,n),.0,1.),3.);
     float grit = texture(weather,meters*.874).r;
     vec3 source = north ? lamp : vec3(-13.,3.8,3.65);
     float d = length(-eye-normalize(source-world));
     float amber = exp(-10.86*d)*electricity;
-    vec3 light = mix(vec3(.47,.57,.633),vec3(.97,.534,.182),min(1.,amber*2.56));
+    vec3 light = mix(vec3(.439,.568,.674),vec3(.971,.479,.184),min(1.,amber*2.56));
     float gleam = clamp(ridge*1.64+max(.0,slope.y*1.32+slope.x*.15)+run*.107,.0,1.);
-    float glow = .71+.29*smoothstep(.0,.237,-eye.y)+.386*flash+amber*1.59;
+    float glow = .56+.34*smoothstep(.0,.237,-eye.y)+.386*flash+amber*1.821;
     float edge = 1.-smoothstep(.0,.029,margin);
     vec3 drop = refracted*(.48+.27*grit)+vec3(.018,.035,.071);
     drop += light*(gleam*.575+ridge*.41)*glow*(.61+.66*grit);
@@ -88,5 +94,5 @@ void fragment() {
         haze += bulb*.034;
     }
     ALBEDO = mix(veil,drop,feature);
-    ALPHA = clamp(haze+feature*.85,.0,.957);
+    ALPHA = clamp(haze+feature*.76,.0,.957);
 }

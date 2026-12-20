@@ -1,18 +1,18 @@
 extends RefCounted
 ## Flooded reserve cruiser on the low apron, distinct from Vega's dispatched car.
-## Depth and uniform scale are staged for the county road beyond the lot.
+## Depth and scale are staged for the county road beyond the lot.
 
 const Batch = preload("res://storm/batch.gd")
 const SURFACES := ["Paint","Glass","Chrome","Rubber","Metal","Livery","Plate","Tail","Marker","Headlamp","Beacon"]
-const PARK := Vector3(9.40,-1.131,-52.915)
-const SCALE := 2.397
+const PARK := Vector3(10.97,-1.187,-61.893)
+const SCALE := Vector3(2.793,2.917,2.793)
 const YAW := -2.45
 const STOP := Vector3(.820,.710,-2.528)
 
 func build(world) -> void:
 	var body := preload("res://storm/sedan/sedan.glb").instantiate()
 	body.name = "Reserve car"
-	body.transform = Transform3D(Basis(Vector3.UP,YAW).scaled(Vector3.ONE*SCALE),PARK)
+	body.transform = Transform3D(Basis(Vector3.UP,YAW).scaled(SCALE),PARK)
 	world._scenery.add_child(body)
 	var trim: MeshInstance3D = body.get_node("CountySedan")
 	trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -27,7 +27,7 @@ func build(world) -> void:
 	for s: float in [-1.,1.]:
 		var center: Vector3 = body.transform*(STOP*Vector3(s,1.,1.)-Vector3.BACK*.07)
 		world._water.set_shader_parameter("stop_left" if s>0. else "stop_right",center)
-		var halo: ShaderMaterial = world._glow(center,Color("ff1f14"),3.835)
+		var halo: ShaderMaterial = world._glow(center,Color("ff1f14"),4.511)
 		halo.set_shader_parameter("strength",1.153)
 	# The shadow and lower silhouette wrap across the flooded median.
 	var shell := Batch.new()

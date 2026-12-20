@@ -35,6 +35,18 @@ void fragment(){
         vec3 gold = vec3(.29,.127,.043)*lit;
         EMISSION = mix(EMISSION,veil+gold*(.66+n.g*.54)*electricity,hazy);
         ALBEDO *= 1.-.64*hazy;
+        if(world.z< -67. && world.y<.52){
+            // Rain draining off the raised shoulder catches the same lamp
+            // as the water below. The moving fringe breaks up the seam.
+            vec2 runoff = vec2(world.x,world.y+world.z*.217);
+            vec3 lines = textureLod(weather,runoff*vec2(.143,.328)+vec2(.0,TIME*.037),.85).rgb;
+            vec3 beads = textureLod(weather,runoff*vec2(.382,.631)-vec2(.021,TIME*.041),.53).rgb;
+            float gleam = smoothstep(.314,.943,lines.g+beads.g*.57-.284);
+            float flare = pow(smoothstep(.0,.935,1.-abs(view.x-.102+(lines.r-.5)*.026)*21.),2.);
+            vec3 road = vec3(.061,.093,.133)+vec3(.118,.157,.184)*gleam*.94;
+            road += vec3(.927,.413,.147)*flare*(.093+gleam*gleam*1.52)*electricity;
+            EMISSION = mix(EMISSION,road*(1.+flash*.49),.84);
+        }
     }
     ROUGHNESS = clamp(.66 - wet*.5, .16, .76);
     METALLIC = .18;

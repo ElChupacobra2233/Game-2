@@ -107,6 +107,7 @@ func _test() -> void:
 	weather.strike()
 	weather._process(.1)
 	_check(not weather._atmosphere._fork[0].visible, "Reduced flash failed to suppress lightning channel.")
+	_check_approach(weather)
 	_check_patrol(weather)
 	_check_staff(weather,cam)
 	_check_lamps(weather,cam)
@@ -116,6 +117,38 @@ func _test() -> void:
 	_check_views(weather,cam)
 	print("Storm regression: ", failed, " failure(s).")
 	quit(failed)
+
+func _check_approach(weather: Node3D) -> void:
+	const County = preload("res://storm/county.gd")
+	var car: Node3D = weather._scenery.get_node("Reserve car")
+	var trim: MeshInstance3D = car.get_node("CountySedan")
+	var trees: MeshInstance3D = weather._scenery.get_node("Winter apples")
+	var lamps: MeshInstance3D = weather._scenery.get_node("Aviation lights")
+	_check(trees.mesh.get_surface_count()==1,"Orchard draw split on import")
+	_check(trim.mesh.get_surface_count()==County.SURFACES.size(),"Reserve unit lost trim")
+	for i in trim.mesh.get_surface_count():
+		var mat: ShaderMaterial = trim.get_surface_override_material(i)
+		_check(mat.get_shader_parameter("part")>=0,"Unknown reserve unit finish")
+	# The parked unit is on a lower apron. The tail lights stay on while the
+	# county mains fail. Flash and rewinds must not move their reflected paths.
+	var seat := Vector3(.0,1.015,1.085)
+	var landmarks: Array[Vector3] = [weather.LAMP,lamps.get_aabb().get_center()]
+	for sign_ in [-1.,1.]:
+		var p: Vector3 = car.transform*(County.STOP*Vector3(sign_,1.,1.)-Vector3.BACK*.07)
+		landmarks.append(p)
+		for phase in [[.0,2.10,true],[12315.,7.86,false],[13500.,7.06,true],[.0,2.10,true]]:
+			weather.sync({"time":phase[0],"context":{"water":phase[1]},"power":phase[2]})
+			var name_ := "stop_left" if sign_>0. else "stop_right"
+			var point: Vector3 = weather._water.get_shader_parameter(name_)
+			_check(point.is_equal_approx(p),"Parked tail lights separated from reflected paths")
+			_check(car.position.y<weather._flood.position.y and p.y>weather._flood.position.y,
+					"Reserve unit left the water or its tail lights submerged")
+	for p in landmarks:
+		var glass := seat.lerp(p,(-1.70-seat.z)/(p.z-seat.z))
+		_check(glass.x> -2.06 and glass.x<1.14 and glass.y>.872 and glass.y<2.12,
+				"Exterior landmark fell outside the north bank")
+		_check(absf(glass.x+1.025)>.054 and absf(glass.x-.05)>.054,
+				"Exterior landmark directly behind a mullion")
 
 func _check_lamps(weather: Node3D, cam: Camera3D) -> void:
 	var reply = weather._reply

@@ -17,8 +17,8 @@ void fragment(){
     float run = texture(weather,p*vec2(1.482,3.86)-vec2(speed*.716,.0)).r;
     float clouds = .3*mist+.7*run;
     float snow = g.g*(1.-smoothstep(.34,.68,UV.y));
-    vec3 stone = vec3(.052,.084,.113)+vec3(.058,.087,.123)*g.r;
-    vec3 ice = vec3(.403,.511,.639);
+    vec3 stone = vec3(.041,.074,.103)+vec3(.058,.087,.123)*g.r;
+    vec3 ice = vec3(.313,.391,.486);
     vec3 base = mix(stone,ice,min(1.,snow*1.26));
     float haze = smoothstep(.37,.73,UV.y+.19*clouds);
     float veil = .057+.31*clouds*clouds+.31*haze+.083*g.b;

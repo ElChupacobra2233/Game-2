@@ -55,6 +55,7 @@ var _next_pane := 0
 var _spray: ShaderMaterial
 var _water: ShaderMaterial
 var _fir: ShaderMaterial
+var _orchard: ShaderMaterial
 var _static_mat := StandardMaterial3D.new()
 var _electricity := -1.
 var _reflected_lights := -1.
@@ -85,6 +86,11 @@ func _ready() -> void:
 	_reflection.shader = preload("res://storm/reflection.gdshader")
 	_skyline()
 	_forest()
+	var row := preload("res://storm/orchard.glb").instantiate()
+	_orchard = _weather("orchard",true)
+	_coats.append(_orchard)
+	_add(row.get_node("AppleRow").mesh,"Winter apples",_orchard)
+	row.free()
 	_tower()
 	_parking_lot()
 	_vehicle()
@@ -322,9 +328,9 @@ func _tower() -> void:
 	var top := center + Vector3.UP*20.16
 	tower.rod(top,top+Vector3.UP*2.,.079,ZINC)
 	for i in [-1.,1.]:
-		tower.bar(top+Vector3.DOWN*1.4, top+Vector3(i*1.2,-1.4,0.),.08,ZINC)
-		tower.box(top+Vector3(i*1.31,-1.34,0.), Vector3(.32,1.72,.22), PAINT)
-	tower.rod(top+Vector3(0,-4.,0.),top+Vector3(-1.5,-4.,.56),.77,PAINT,16,.98)
+		tower.bar(top+Vector3.DOWN*1.4, top+Vector3(i*.643,-1.4,0.),.062,ZINC)
+		tower.box(top+Vector3(i*.734,-1.34,0.), Vector3(.134,.817,.175), PAINT)
+	tower.rod(top+Vector3(0,-6.,0.),top+Vector3(-.927,-6.,.51),.34,PAINT,12,.461)
 	_reply.mount_tower(self,tower,top)
 	# The aircraft marker and the white manual test circuit are separate.
 	var signals := Batch.new()
@@ -342,6 +348,7 @@ func _tower() -> void:
 			var dy := Vector3.UP*scale_
 			signals.quad(p-dx+dy,p+dx+dy,p+dx-dy,p-dx-dy,Color(weight,.0,.0))
 	var steel := _weather("timber",true)
+	steel.set_shader_parameter("relay",true)
 	_add(tower.mesh(), "County relay 4",steel)
 	_beacon = _weather("redline")
 	_beacon.render_priority = -1
@@ -659,7 +666,7 @@ func sync(state: Dictionary) -> void:
 	var intensity := snappedf(clampf(float(state.get("rain",.63)),.0,1.),.001)
 	if _storm != intensity:
 		_storm = intensity
-		for mat: ShaderMaterial in [_water,_spray,_glass,_side_glass,_fir,_drift]:
+		for mat: ShaderMaterial in [_water,_spray,_glass,_side_glass,_fir,_orchard,_drift]:
 			mat.set_shader_parameter("rain",_storm)
 	var power := 1. if state.get("power",true) else .0
 	_atmosphere.weather(_storm,power)

@@ -41,7 +41,7 @@ void fragment(){
     if(part==7){
         float lens = 1.-smoothstep(.0,.181,distance(vec2(abs(local.x),local.y),vec2(.82,.71)));
         float grate = .82+.18*sin(local.y*179.);
-        finish += (vec3(.55,.018,.009)+vec3(.813,.18,.085)*lens)*grate*red*COLOR.r;
+        finish += (vec3(.573,.013,.007)+vec3(.792,.117,.078)*lens)*grate*red*COLOR.r;
     }
     if(part==8) finish += vec3(.527,.196,.026)*max(.0,red);
     float taillight = smoothstep(1.12,2.62,-local.z)*max(.0,normal.y+.17);

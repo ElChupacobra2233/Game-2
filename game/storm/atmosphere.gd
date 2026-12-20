@@ -19,7 +19,7 @@ func reflect_flash(material: ShaderMaterial) -> void:
 
 func build(world) -> void:
 	var arcs := Batch.new()
-	for r in [21.61,13.05,98.5,112.31,54.392]:
+	for r in [21.61,13.05,98.5,112.31,54.392,79.01]:
 		var prev := Vector3.ZERO
 		for i in range(81):
 			var a := TAU*i/80.

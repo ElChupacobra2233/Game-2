@@ -8,6 +8,8 @@ uniform float rain = .63;
 uniform float electricity = 1.;
 uniform float payphone = 0.;
 uniform vec4 cruiser = vec4(.0);
+uniform float cruiser_scale;
+uniform float road_height;
 uniform vec3 stop_left;
 uniform vec3 stop_right;
 uniform vec4 wake = vec4(.0);
@@ -67,14 +69,14 @@ vec3 long_water(vec3 water,vec3 eye,float t,float mask){
     glare = glare*glare*(1.04+mid.r);
     float rough = smoothstep(.086,.491,crest)*.67+fine.r*.53;
     float haze = smoothstep(36.,54.,z);
-    vec3 blue = vec3(.054,.071,.092)+vec3(.136,.185,.234)*(rough+haze*.13);
+    vec3 blue = vec3(.056,.072,.089)+vec3(.144,.188,.238)*(rough+haze*.13);
     vec2 ray = normalize(-eye.xz);
     float sway = drift*(.67+rain*.54);
     float path = stripe(vec3(-3.98,5.298,-38.),ray,.047,sway*.61);
     float red = stripe(stop_left,ray,.0181,sway*.51)+stripe(stop_right,ray,.013,sway*.60);
-    red *= 1.-smoothstep(48.,55.,z);
+    red *= 1.-smoothstep(57.,64.,z);
     float angle = smoothstep(.008,.035,eye.y)*(1.-smoothstep(.082,.18,eye.y));
-    vec3 ribbons = vec3(1.,.446,.129)*path*electricity+vec3(.936,.013,.007)*red;
+    vec3 ribbons = vec3(1.,.488,.153)*path*electricity+vec3(.977,.018,.016)*red;
     vec3 sheen = ribbons*(.136+glare*2.053)*(.86+.14*angle);
     return mix(water,blue*(1.+flash*.64),.72-.23*mask)+sheen;
 }
@@ -135,8 +137,8 @@ void fragment(){
     vec3 mercury = vec3(.42, .72, .81) * far;
     water += (sodium * .85 + mercury * .72) * electricity * (1. - .57*mask);
     if(cruiser.z+cruiser.w>.0 && point.z< -1.) {
-        float bar = specular_trail(vec3(cruiser.x-.948,5.416,cruiser.y),view,ripple);
-        float headlights = specular_trail(vec3(cruiser.x+9.952,2.467,cruiser.y),view,ripple);
+        float bar = specular_trail(vec3(cruiser.x-.296*cruiser_scale,road_height+1.586*cruiser_scale,cruiser.y),view,ripple);
+        float headlights = specular_trail(vec3(cruiser.x+2.497*cruiser_scale,road_height+.666*cruiser_scale,cruiser.y),view,ripple);
         water += (vec3(.95,.071,.027)*cruiser.z+vec3(.038,.193,1.)*cruiser.w)*bar*.91;
         water += vec3(.97,.73,.42)*(cruiser.z+cruiser.w)*headlights*.2;
     }
@@ -166,7 +168,7 @@ void fragment(){
     float mist = smoothstep(48.,94.,length(uv - vec2(.0,max(.0,min(uv.y,9.))))) * (.55 + a.r*.45);
     water = mix(water,vec3(.084,.133,.157)*(1.+flash*.76),mist);
     if(point.z< -9.){
-        float strength = smoothstep(9.,19.,-point.z)*(1.-smoothstep(54.,71.,-point.z));
+        float strength = smoothstep(9.,19.,-point.z)*(1.-smoothstep(63.,76.,-point.z));
         strength *= 1.-smoothstep(.54,.89,abs(view.x));
         water = mix(water,long_water(water,view,t,mask),strength);
     }

@@ -84,4 +84,17 @@ for i in range(W):
     pixels[:,i,1] = np.rint(255*cover[indices,i])
     pixels[:,i,2] = np.rint(255*dist[indices,0])
     pixels[:,i,3] = 255*coverage
+# Trace the edge of the hanging snow fields down either face of each
+# spine. Sampling relative to the summit keeps the skyline undisturbed.
+summit = gaussian_filter1d(np.argmax(pixels[...,3],axis=0).astype(float),4.,mode="wrap")
+slope = .872*np.cos(19.*a+1.75)
+rows,columns = np.indices((H,W),dtype=np.float32)
+delta = (rows-224.).clip(-38.,42.)
+cross = np.mod(columns-delta*slope, W)
+head = map_coordinates(summit,[cross],order=1,mode="grid-wrap")
+elevation = (rows+.21*(head-summit)).clip(0.,H-1.)
+for channel in (0,1):
+    warped = map_coordinates(pixels[...,channel],[elevation,cross],order=1,mode="grid-wrap")
+    mix = .88*sat((rows-summit)/12.)
+    pixels[...,channel] = np.rint(pixels[...,channel]*(1.-mix)+warped*mix)
 Image.fromarray(pixels).save(OUT)

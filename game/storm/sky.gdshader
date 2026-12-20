@@ -23,9 +23,9 @@ void fragment(){
     float near = pow(center,34.);
     sky += vec3(.57,.79,.88)*halo*.27*cloud;
     sky += vec3(.61,.775,.91)*flash*(.161+.566*front+.536*near)*cloud*(.484+.805*n);
-    float horizon = exp(-abs(ray.y-.238)*26.);
+    float horizon = exp(-abs(ray.y-.232+.091*(n-.5))*16.41);
     float curtain = texture(weather,ray.xy*vec2(1.23,4.73)-vec2(TIME*.003,.0)).r;
-    sky += vec3(.126,.167,.212)*horizon*(.42+curtain);
+    sky += vec3(.099,.127,.163)*horizon*(.24+curtain);
     sky *= vec3(.953,.915,.969);
     ALBEDO = sky;
 }

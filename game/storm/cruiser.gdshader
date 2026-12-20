@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, fog_disabled;
 // Wheel spokes and hubcaps rotate around the axles in the shared body draw.
 // Unit distance is taken directly from the scene transform for a clean seek.
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
@@ -35,8 +35,9 @@ void fragment(){
         slick += vec3(.074,.134,.165)*(.27+ridge*1.1);
         slick += beacon*roof*.12;
     }
-    ALBEDO = paint;
-    EMISSION = paint*(.196+.64*flash)+slick*(1.+flash)+beacon*roof*sky*.63;
+    ALBEDO = paint*.63;
+    EMISSION = paint*(.128+.57*flash)+slick*(1.+flash)+beacon*roof*sky*.63;
+    EMISSION += vec3(.036,.051,.073)*(.79+.26*damp.r);
     ROUGHNESS = .21+.14*damp.g;
     METALLIC = .17;
 }
