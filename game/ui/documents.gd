@@ -158,6 +158,10 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 			tab.position.x = 7 if here else 3
 			if here: first = tab
 		if use_pad: focus_first()
+	elif use_pad and active!="map" and not routing:
+		# A opens the large-print version on ordinary sheets. Aiming at a
+		# crossing or photograph instead reserves A for the pencil.
+		paper_toggle.grab_focus()
 	draw_marks()
 	# Start clear of every actionable landmark. A single confirm should never
 	# supply the right bridge without the dispatcher moving the pencil.
@@ -440,7 +444,7 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	editor.add_theme_font_override("font",MONO)
 	editor.add_theme_font_size_override("font_size",journal_size)
 	editor.add_theme_color_override("font_color",Color("13395b"))
-	editor.add_theme_color_override("font_placeholder_color",Color("686a6b"))
+	editor.add_theme_color_override("font_placeholder_color",Color("515955"))
 	editor.add_theme_color_override("caret_color",INK)
 	editor.add_theme_color_override("selection_color",Color("9fbaaf"))
 	var rows:=ceili(reference.size()/3.0) if reference.size()>4 else 1

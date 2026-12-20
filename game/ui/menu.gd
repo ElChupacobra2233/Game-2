@@ -1,6 +1,8 @@
 extends "res://ui/options.gd"
 const TITLE = preload("res://ui/title.png")
 var help_page:=0
+var confirm_origin:=""
+var warning_banner:Label
 var files:=preload("res://ui/casebook.gd").new()
 func gradient_back() -> void:
 	var grad := GradientTexture2D.new()
@@ -131,6 +133,7 @@ func help(legends:Dictionary={},page:int=0) -> void:
 	focus_first()
 
 func confirm(id:String,question:String,confirm_text:String) -> void:
+	confirm_origin=active
 	clear()
 	active = "confirm"
 	shade(0.79)
@@ -139,6 +142,15 @@ func confirm(id:String,question:String,confirm_text:String) -> void:
 	button(p,"back","Cancel",Rect2(36,150,170,44),"dark",19,true)
 	button(p,"yes|"+id,confirm_text,Rect2(352,150,203,44),"primary",19,true)
 	focus_first()
+
+func storage_notice(message:String) -> void:
+	# The in-world HUD is hidden on these screens. Leave a persistent,
+	# non-modal message until the player leaves the page or retries.
+	if not is_instance_valid(warning_banner) or not warning_banner.is_inside_tree():
+		var box := card(self,Rect2(643,46,562,86),DARK)
+		fill(box,Rect2(0,0,4,86),AMBER)
+		warning_banner=label(box,"",Rect2(25,6,512,74),20,CREAM,BOLD,HORIZONTAL_ALIGNMENT_LEFT,true)
+	warning_banner.text=message
 
 func credits() -> void:
 	clear()

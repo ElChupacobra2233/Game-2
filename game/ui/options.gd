@@ -90,10 +90,10 @@ func intercept(event:InputEvent) -> bool:
 		if event.is_pressed() and not event.is_echo():
 			if event is InputEventKey:
 				var code:=Keys.physical(event)
-				if code==KEY_ESCAPE: finish_capture()
+				if code in [KEY_ESCAPE,KEY_ENTER,KEY_KP_ENTER]: finish_capture()
 				elif Keys.allowed(code): command.emit("assign|"+str(code))
-				else: capture_note.text="This key is reserved. Try a letter or function key."
-			elif event is InputEventJoypadButton and event.button_index==JOY_BUTTON_B:
+				else: capture_note.text="That key is reserved. Try a letter or function key, or cancel with Esc or B."
+			elif event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_B]:
 				finish_capture()
 		return event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion
 	if not event.is_pressed() or event.is_echo(): return false
@@ -204,7 +204,7 @@ func _range(parent:Node,id:String,row:Array,v:float,number:Label,y:int) -> HSlid
 	slider.add_theme_stylebox_override("grabber_area",flat(Color("b98652"),2,3))
 	slider.add_theme_stylebox_override("grabber_area_highlight",flat(AMBER,2,3))
 	var focus:=flat(Color("ffffff0a"),3,4)
-	focus.set_border_width_all(1)
+	focus.set_border_width_all(2)
 	focus.border_color=Color("dfb680")
 	slider.add_theme_stylebox_override("focus",focus)
 	place(slider,parent,Rect2(670,y+5,306,36))
@@ -250,7 +250,7 @@ func start_capture(id:String) -> void:
 	fill(capture_dialog,Rect2(0,0,6000,4000),Color("020607d0"))
 	var pop:=card(capture_dialog,Rect2(2618,1734,644,252),DARK)
 	label(pop,Keys.LABELS[id].to_upper(),Rect2(32,16,563,64),37,CREAM,DISPLAY)
-	capture_note=label(pop,"Press a letter, an arrow or a function key. Use Esc to cancel.",Rect2(34,80,576,76),20,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	capture_note=label(pop,"Press a letter, an arrow or a function key. Cancel with Esc or B on the controller.",Rect2(34,80,576,76),20,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	var cancel:=button(pop,"cancel_bind","Cancel",Rect2(223,176,198,46),"dark",20,true)
 	cancel.grab_focus()
 

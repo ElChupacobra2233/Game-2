@@ -74,6 +74,8 @@ var ui_ready := false
 var lens_time := 0.0
 var window_pane := "north"
 var recaptured := -10
+var paused_widget:WeakRef
+var paused_command := ""
 var pencil_time := -1000
 var closing := preload("res://epilogue/epilogue.gd").new()
 var shadows := []
@@ -614,7 +616,10 @@ func _save(slot:String, clean:bool=false) -> bool:
 	else:
 		data.retry = checkpoint_data
 	var ok := record.write(_slot(slot),data)
-	if not ok: hud.message("Unable to save shift. Check available disk space.")
+	if not ok:
+		var warning := "Unable to save shift. Check available disk space."
+		hud.message(warning)
+		if mode=="pause": menu.storage_notice(warning)
 	return ok
 
 func _checkpoint() -> void:
@@ -626,9 +631,17 @@ func _load_slot(slot:String,extended:Variant=null) -> void:
 	if _has(slot,extended):
 		begin(record.read(_slot(slot,extended)))
 	else:
-		hud.message("No readable save in that slot.")
+		var warning := "No readable save in that slot."
+		hud.message(warning)
+		if mode!="play": menu.storage_notice(warning)
 
 func _pause() -> void:
+	# Opening Settings or Controls again from pause must not overwrite the
+	# operator's choice. Hiding a Control releases Godot's native focus.
+	if mode=="play":
+		var held := get_viewport().gui_get_focus_owner()
+		paused_widget = weakref(held) if held else null
+		paused_command = str(held.get_meta("command","")) if held else ""
 	mode = "pause"
 	get_tree().paused = true
 	_mouse()
@@ -652,20 +665,42 @@ func _resume() -> void:
 			_refresh_panel(true)
 	_mouse()
 	if modal=="call": _refresh_panel(true)
-	if console.active!="": console.focus_first()
-	if modal in ["feeds","remote"]: feed.actions[feed.channel].grab_focus()
-	if documents.reading: documents.paper_toggle.grab_focus()
+	_resume_focus()
+
+func _resume_focus() -> void:
+	var held:Control = paused_widget.get_ref() if paused_widget else null
+	paused_widget = null
+	if held and held.is_visible_in_tree() and held.focus_mode!=Control.FOCUS_NONE:
+		held.grab_focus()
+		return
+	# Live call panels are rebuilt for the selected hand and equipment
+	# layout. Restore by action identity, never by a now-stale row index.
+	if console.visible:
+		for choice in console.actions:
+			if choice.get_meta("command","")==paused_command and choice.is_visible_in_tree() and not choice.disabled:
+				choice.grab_focus()
+				return
+		console.focus_first()
+	elif modal in ["feeds","remote"]: feed.actions[feed.channel].grab_focus()
+	elif documents.reading: documents.paper_toggle.grab_focus()
 	elif modal=="notes": documents.focus_first()
+	elif modal=="ticket" and ticket: ticket.focus_first()
 
 func _back_menu() -> void:
-	if menu.active=="settings":
-		record.write("settings",prefs)
+	var unsaved := menu.active=="settings" and not record.write("settings",prefs)
 	if mode=="pause":
 		_pause()
 	elif mode=="ending":
 		menu.end_card(shift.ending,_has("checkpoint"),shift.chapter_title if full_shift else "THE WRONG TIME")
+	elif menu.active=="confirm" and menu.confirm_origin=="campaign":
+		_campaign_menu()
 	else:
 		menu.front(_has("auto",false),profile.has_file(_campaign_ready()),_campaign_ready())
+	if unsaved: menu.storage_notice("Settings apply for now. Could not save them to disk.")
+
+func _campaign_menu() -> void:
+	var saved := record.read(_slot("auto",true))
+	menu.campaign(_has("auto",true),saved.get("shift",{}).get("state",{}).get("chapter",1))
 
 func _notification(what:int) -> void:
 	if not ui_ready or quitting: return
@@ -728,9 +763,7 @@ func _command(id:String) -> void:
 		"help": menu.help(hud.keys)
 		"credits": menu.credits()
 		"casebook": menu.files.open(menu,profile,_campaign_ready(),full_shift)
-		"campaign_menu":
-			var saved := record.read(_slot("auto",true))
-			menu.campaign(_has("auto",true),saved.get("shift",{}).get("state",{}).get("chapter",1))
+		"campaign_menu": _campaign_menu()
 		"campaign_continue": _load_slot("auto",true)
 		"campaign_new","new":
 			var extended:bool = id=="campaign_new" or (mode=="ending" and full_shift)
@@ -947,6 +980,14 @@ func _input(event:InputEvent) -> void:
 			_pause()
 			_command("load")
 		else: hud.message("No manual save.")
+	elif modal=="dial" and equipment_view=="" and pad in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
+		_digit("DEL" if pad==JOY_BUTTON_LEFT_SHOULDER else "CALL")
+	elif modal=="radio" and equipment_view=="":
+		if key>=KEY_1 and key<=KEY_4: _tune_requested(Console.CHANNELS[key-KEY_1])
+		elif pad in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
+			var step := -1 if pad==JOY_BUTTON_LEFT_SHOULDER else 1
+			_tune_requested(Console.CHANNELS[posmod(Console.CHANNELS.find(items.frequency)+step,Console.CHANNELS.size())])
+		else: return
 	elif modal=="dial" and key!=KEY_NONE:
 		if key>=KEY_0 and key<=KEY_9: _digit(str(key-KEY_0))
 		elif key>=KEY_KP_0 and key<=KEY_KP_9: _digit(str(key-KEY_KP_0))

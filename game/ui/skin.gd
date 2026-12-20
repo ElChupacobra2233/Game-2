@@ -153,7 +153,9 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var fg := CREAM
 	var bg := Color("273032")
-	var hot := RED
+	# White over the brighter indicator red falls below 4:1. Use a darker
+	# enamel for type and a solid edge for focus, even under a parked mouse.
+	var hot := Color("c33d2e")
 	var text_hot := Color.WHITE
 	var font:Font = BOLD
 	match theme_id:
@@ -201,6 +203,9 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 		if theme_id == "key":
 			style.border_width_bottom = 4
 			style.border_color = Color("877e68")
+		if state=="focus":
+			style.border_width_left=3
+			style.border_color=text_hot
 		b.add_theme_stylebox_override(state,style)
 		b.add_theme_color_override("font_"+("" if state=="normal" else state+"_")+"color",text_hot if is_hot else fg)
 	b.pressed.connect(send.bind(id))
