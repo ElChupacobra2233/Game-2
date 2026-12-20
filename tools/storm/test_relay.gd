@@ -1,6 +1,6 @@
 extends SceneTree
 ## Run from game/ after import with godot --headless --script ../tools/storm/test_relay.gd.
-## This suite verifies the visible state of the physical sets, not campaign logic.
+## This suite verifies the physical sets and their agreement with the dispatch feed.
 
 var errors := 0
 var checks := 0
@@ -107,6 +107,42 @@ func _grange() -> void:
 				check(obj.visible!=burned,"Intact and burned sash overlapped")
 			for obj in scene.burned:
 				check(obj.visible==burned,"Burnout or smoke on wrong route")
+
+	var bay = scene.waiting
+	for occupied in [true,false,true]:
+		for burned in [false,true]:
+			relay.sync({"flags":{"grange_waiting":occupied,"grange_burned":burned}})
+			for obj in [bay.guest,bay.helper]:
+				check(obj.visible==(occupied and not burned),"Reading room occupied after rescue or fire")
+			check(bay.chair.visible==(occupied or burned),"Chair should be left behind only on the lost route")
+			check(bay.lamp.visible==bay.chair.visible,"Lamp should reveal the empty chair")
+			check((bay.lamp.material_override==bay.ash)==burned,"Shelter lighting disagrees with fire")
+			scene.pulse(.0,false)
+			var before: float = bay.helper.rotation.z
+			scene.pulse(1.723,false)
+			var moved := not is_equal_approx(before,bay.helper.rotation.z)
+			check(moved==(occupied and not burned),"Volunteer movement inconsistent with occupancy")
+	# Compare live captions to the physical bay at both sides of an arrival.
+	var shift := preload("res://campaign/campaign.gd").new()
+	shift.chapter = 2
+	for action in ["yard","crew","kitchen"]:
+		shift.state.orders.grange = {"id":action,"eta":2731.5}
+		for t in [2731.499,2731.5,2731.499]:
+			shift.time = t
+			shift._instruments()
+			relay.sync(shift.state)
+			var visible: bool = bay.helper.visible
+			check(visible==(action=="kitchen" or t<2731.5),"Waiting room disagrees with rescue ETA")
+			check(visible==shift.camera_caption(3).contains("Two figures downstairs."),
+					"Shelter caption disagrees with camera")
+	shift.state.results.grange = "lost"
+	shift.state.flags.grange_burned = true
+	shift.time = 3015.
+	shift._instruments()
+	relay.sync(shift.state)
+	check(not bay.helper.visible and scene.burned[0].visible,"Fire did not empty shelter")
+	check(bay.chair.visible and shift.camera_caption(3).contains("Empty chair downstairs."),
+			"Loss caption must identify the empty chair")
 
 func _mast() -> void:
 	relay.tune(cam,4,{})

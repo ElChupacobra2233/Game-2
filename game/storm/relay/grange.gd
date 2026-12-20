@@ -10,6 +10,7 @@ var coach: Array[MeshInstance3D] = []
 var burned: Array[MeshInstance3D] = []
 var intact: Array[MeshInstance3D] = []
 var burn_light: OmniLight3D
+var waiting := preload("res://storm/relay/waiting.gd").new()
 
 func model() -> void:
 	eye = Vector3(7.41,5.51,18.74)
@@ -47,7 +48,9 @@ func _hall() -> void:
 		site.box(lamp,Vector3(.216,.368,.228),METAL)
 		site.box(lamp+Vector3.UP*.173,Vector3(.277,.069,.251),INK)
 		for y in [1.741,4.84]:
-			if s > .0 and y > 4.:
+			if s > .0:
+				if y<4.:
+					waiting.build(self,Vector3(3.68,y,-2.88))
 				continue
 			_window(site,Vector3(3.68*s,y,-2.88),METAL if y>4. else GLASS)
 	for i in range(4):
@@ -189,9 +192,13 @@ func conditions(state: Dictionary) -> void:
 	for item in coach:
 		item.visible = flags.get("bus_at_grange",false)
 	var lost: bool = flags.get("grange_burned",false)
+	waiting.occupied(flags.get("grange_waiting",false),lost)
 	for item in intact:
 		item.visible = not lost
 	burn_light.visible = not lost
 	for item in burned:
 		item.visible = lost
 	flood.position.y = clampf(float(state.get("water",2.1))-8.33,-.36,.47)
+
+func pulse(t: float, _reduced: bool) -> void:
+	waiting.pulse(t)

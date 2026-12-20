@@ -57,16 +57,18 @@ func _run() -> void:
 	await shot(4,"tower_both")
 	state.flags = {"beacon_lower":true}
 	await shot(4,"tower_aux")
-	state.flags = {"bus_at_grange":true}
+	state.flags = {"bus_at_grange":true,"grange_waiting":true}
 	await shot(3,"grange_bus")
+	state.flags = {"bus_at_grange":true,"grange_safe":true}
+	await shot(3,"grange_empty")
 	state.flags = {"grange_burned":true}
-	state.water = 8.58
+	state.water = 6.55
 	await shot(3,"grange_damage")
-	state = {"water":4.,"time":3310.,"flags":{"train":true}}
+	state = {"water":6.59,"time":3310.,"flags":{"train":true}}
 	await shot(1,"spur_run")
 	state.flags = {"spur_clear":true}
 	await shot(1,"spur_clear")
-	state = {"water":6.9,"time":3412.,"flags":{}}
+	state = {"water":6.61,"time":3412.,"flags":{}}
 	await shot(1,"spur_lost")
 	rig.off()
 	quit(failed)
