@@ -109,6 +109,13 @@ func restore(data: Dictionary) -> void:
     time = clampf(float(data_copy.time), 0.0, FINISH)
     history = data_copy.history
     if "self" in state.results:
+        # Older saves could have sounded the contact after the door was
+        # decided. Keep the sound in the past, without starting a visitor.
+        var at: Variant = state.seen.get("knocked")
+        if (at is int or at is float) and at >= _deadline("self"):
+            state.seen.late_knock = at
+            state.seen.erase("knocked")
+            state.seen.erase("whisper_pending")
         _retire_fallback()
     # Preserve superseded takes from saves made before the cup and relief
     # variations. A finished case always keeps the recording it stamped.

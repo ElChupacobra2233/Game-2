@@ -404,6 +404,14 @@ func overdue(path:String, mains:bool) -> void:
     step(.625)
     check(game.shift.time>STAMP and game.shift.state.door_reply=="silent",label+" stamped")
     check(game._save("manual"),label+" save just across stamp")
+    if path=="finish" and not mains:
+        # The older red handset save stored just the fallback ETA.
+        var slot:String=game._slot("manual")
+        var old:Dictionary=game.record.read(slot)
+        old.shift.state.seen.erase("whisper_start")
+        old.shift.state.seen.erase("whisper_pending")
+        old.shift.state.knock_eta=STAMP-.75+Campaign.WHISPER_FALLBACK
+        check(game.record.write(slot,old),"write older active line with the actual queue")
     game._load_slot("manual",true)
     var chimes:=[]
     var cue:=func(id):

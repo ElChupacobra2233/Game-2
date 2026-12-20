@@ -301,6 +301,44 @@ func last_second() -> void:
             verify(impacts.count("knock")==int(ordinary or overdue),label+" no duplicate or archived trigger")
             verify(s.state.door_reply=="silent",label+" stale door input")
 
+func legacy_contact() -> void:
+    # Old builds had no pending marker and could already have spent the
+    # fallback after the stamp. Restore each shape through the normal API.
+    var expiry:=s._deadline("self")
+    s.restore(forecasts.self)
+    F.until(s,expiry-1.)
+    s.act("red")
+    F.until(s,expiry+.125)
+    var old:=s.dump()
+    old.state.seen.erase("whisper_pending")
+    old.state.seen.erase("whisper_start")
+    old.state.knock_eta=expiry+7.
+    for live in [false,true]:
+        var data:=old.duplicate(true)
+        if not live: data.state.contact=""
+        s.restore(data)
+        impacts.clear()
+        s.resume_whisper([{"id":"self_0"}])
+        F.acts(s,["heard:self_0","hangup"])
+        F.until(s,expiry+8.)
+        verify(impacts.count("knock")==int(live) and s._seen("late_knock")==live,
+            "recover an old live handset without promoting an archive")
+        verify(not s._seen("knocked") and s.horror==4,"no visitor from legacy handset")
+    old.time=expiry+8.
+    old.state.contact=""
+    old.state.seen.knocked=old.state.knock_eta
+    for seen in [false,true]:
+        var data:=old.duplicate(true)
+        if seen: data.state.seen.double=expiry+7.5
+        s.restore(data)
+        impacts.clear()
+        s.act("peephole")
+        s.tick(4.)
+        verify(s._seen("double")==seen and s.horror==4,"preserve only an existing sighting")
+        verify(not s._seen("knocked") and impacts.count("knock")==0 and s.state.knock_eta<0.,
+            "old spent fallback stays retired")
+        reload_point("normalized legacy contact")
+
 func standalone() -> void:
     for margin in [1.,3.,3.125]:
         var demo:=preload("res://sim/shift.gd").new()
@@ -311,6 +349,12 @@ func standalone() -> void:
         demo.tick(12.)
         verify(demo.ending_id=="low_water" and impacts.count("knock")==int(margin>3.),"standalone finishes once")
         verify(not demo._seen("late_knock"),"standalone has no next case")
+        if margin<=3.: verify(demo.state.knock_eta<0.,"retire overdue standalone knock")
+    var dropped:=preload("res://sim/shift.gd").new()
+    dropped.tick(dropped.SELF+dropped.LEAD-1.)
+    F.acts(dropped,["red","hangup"])
+    dropped.tick(1.)
+    verify(dropped.state.knock_eta<0. and not dropped._seen("whisper_pending"),"retire standalone fallback")
 
 func _initialize() -> void:
     s.effect.connect(func(id): impacts.append(id))
@@ -327,5 +371,6 @@ func _initialize() -> void:
     unattended()
     last_second()
     standalone()
+    legacy_contact()
     print("Busy lines • %d held forecasts • %d missed calls • %d restored waits • %d checks • %d failures"%[held,calls.size(),waits,checks,errors])
     quit(int(errors>0))

@@ -319,6 +319,12 @@ func resume_whisper(queue: Array) -> void:
     # A restored sentence starts from its first word. A save made after
     # hanging up has no such sentence and retains its original fallback.
     if not queue.is_empty() and queue[0] is Dictionary and queue[0].get("id")=="self_0":
+        # Before the pending marker existed, only a sentence still on
+        # the red handset is unambiguously live after the stamp.
+        var stamp := _deadline("self")
+        if time>=stamp and time<stamp+WHISPER_FALLBACK and state.contact=="red" and state.read.has("self"):
+            if not _seen("heard_self") and not _seen("knocked") and not _seen("late_knock"):
+                _mark("whisper_pending")
         _arm_whisper()
 
 func _arm_whisper() -> void:
@@ -1306,6 +1312,9 @@ func act(id: String) -> void:
     _refresh()
 
 func _end(choice: String) -> void:
+    if not _seen("knocked"):
+        state.knock_eta = -1.0
+        state.seen.erase("whisper_pending")
     _choice(choice, "Line cleared   /   " + choice.to_upper())
     var all_safe: bool = state.bus_result == "saved" and state.medic_result == "saved" and state.relay_result == "saved"
     if choice == "open":
