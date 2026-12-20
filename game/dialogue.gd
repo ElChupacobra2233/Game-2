@@ -13,6 +13,7 @@ var gap := 0.0
 var prefs:Dictionary
 var _duration := 0.
 var _caption_phase := -1
+var _start_frame := -1
 
 const WINDOW := "window_warning_0"
 const VISITOR := "behind_0"
@@ -34,6 +35,7 @@ func tick(dt:float) -> void:
 		gap = maxf(0,gap-dt)
 		if queue.is_empty() or gap>0: return
 		current = queue.pop_front()
+		_start_frame = Engine.get_process_frames()
 		remaining = sound.voice(current.id)
 		if not current.get("logged",false):
 			started.emit(current.id,current.speaker,current.text)
@@ -52,6 +54,11 @@ func _phase() -> int:
 		return 1
 	if current.id == VISITOR:
 		var elapsed := _duration - remaining
+		# The actor and chair use the same playback clock. Until a mix block
+		# has run (including a single-frame skip), retain the scene timeline.
+		if Engine.get_process_frames() != _start_frame:
+			var playback: float = sound.visitor_elapsed()
+			if playback > 0.: elapsed = playback
 		if elapsed >= 2.40: return 2
 		if elapsed >= 1.61: return 1
 	return 0

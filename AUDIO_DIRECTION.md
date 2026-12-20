@@ -45,7 +45,7 @@ Seven's rear emergency latch sticks, then hits the steel twice. Both impacts ret
 
 The window warning is an optional 4.17-second whisper on an open line. Dispatch traffic cuts it off. The door warning remains a distinct recording. The silence after the door warning belongs to the three knocks.
 
-One 4.20-second visitor cue keeps the transcript and restart point together. The first sentence runs from 0.18 to 1.21 s. A palm covers the mouthpiece at 1.30 s. The effects bus plays the real chair at 1.64 s. At 2.45 s the second sentence starts at that chair, dry on the speech bus. The captions follow this movement even if the player leaves the peephole. A skip clears both sources.
+One 4.20-second visitor cue keeps the transcript and restart point together. The first sentence runs from 0.18 to 1.21 s. A palm covers the mouthpiece at 1.30 s. The effects bus plays the real chair at 1.64 s. At 2.45 s the second sentence starts at that chair, dry on the speech bus. The captions and the hand at the mouthpiece follow the live playback position. Looking away leaves the sound intact. A skip clears both sources.
 
 At the extended shift's self-call stamp the mixer accepts two to four equipment IDs with relative times. A closed door puts the sound just outside. Otherwise it comes from the operator's chair. Only lamp, cassette, rewind, page, handset lift, sit and rise can enter the sequence. A new call cancels playback. No sound from the room is recorded.
 
@@ -64,6 +64,7 @@ python tools/audio/test_sessions.py
 godot --headless --path game --import
 godot --headless --path game --script ../tools/audio/test_audio.gd
 godot --headless --path game --script ../tools/audio/test_encounter.gd
+godot --headless --path game --max-fps 60 --script ../tools/audio/test_visitor.gd
 godot --headless --path game --script ../tools/audio/test_mix.gd
 ```
 
@@ -117,6 +118,8 @@ The score uses brief phrases separated by minutes of room tone. Keep the opening
 [Hexgrad Kokoro v1.0](https://huggingface.co/hexgrad/Kokoro-82M) lists Apache 2.0 weights. [Kokoro ONNX](https://github.com/thewh1teagle/kokoro-onnx) lists MIT for the authoring wrapper. No model weights or authoring libraries ship. Voice styles are blended for fictional characters. No real speaker reference recordings were supplied. Review the synthetic-content disclosure and voice clearances before release.
 
 `verify.py` checks script correspondence, decoded lengths, peak margin and signal presence. The Godot caption test checks the loaded resource path, looping, subtitle text and reading time for each take. It also exercises pickups, emitters, menu score, silence and bus teardown. The real-time mix test captures the master bus internally to measure bell direction, dial frequencies, pause and resume, the last warning, silence, knocks and peak levels.
+
+`test_visitor.gd` stages a real-time final warning and a view through the glass. It checks the deadline, right wrist, covered mouthpiece, speech bus, chair, master output, captions, two interrupted restores and a second look. The output comparison measures the in-engine mix before device latency. Use a normal frame cap such as 24 or 60 for this test. A fixed simulation rate can run ahead of audio playback.
 
 `test_signals.py` measures the encoded bell strikes, radio tones and recurring evidence in the sound files. The overlap test exercises rapid playback, clock reversals and three mixer lifetimes. Use `await sound.drain()` before quitting a live scene. It lets the audio device release stopped streams even when simulated time runs faster than the speakers.
 
