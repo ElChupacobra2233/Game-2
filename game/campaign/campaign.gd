@@ -31,7 +31,7 @@ const GREETINGS := {
     "3103":"Repeat Lenora’s greeting", "0009":"Repeat the exchange greeting",
     "2174":"Repeat Cal’s greeting", "4170":"Repeat the Grange greeting",
     "4419":"Repeat Bea’s greeting", "6211":"Repeat Ora’s greeting",
-    "4820":"Repeat June’s greeting", "0188":"Repeat the booth recording"
+    "4820":"Repeat June’s greeting", "0188":"Repeat the answer on this line"
 }
 const CONTACTS := {
     "2174":"BUS 7", "6211":"PINE REST", "3103":"MEDIC 3", "6550":"PACKING",
@@ -1259,7 +1259,11 @@ func _call_options() -> Dictionary:
             menu["question:lyle"] = "Ask about the outside crew in 1965"
         if state.contact=="2174" and not _line_busy(state.contact):
             _passenger_check(menu)
+        if state.contact=="0188" and "booth" not in state.active and (state.greeting=="0188" or state.voice=="booth"):
+            _booth_replay(menu)
         menu.merge(_checkin_menu(state.contact))
+    if state.contact=="0188" and "booth" in state.active:
+        return menu  # The pole splice belongs to Mari throughout the rescue.
     if state.contact in GREETINGS and state.get("greeting","")==_greeting_key(state.contact):
         if not _line_busy(state.contact) and (state.contact!="3103" or not _medic_hold()):
             menu["repeat_answer"] = GREETINGS[state.contact]
@@ -1340,6 +1344,9 @@ func _dial(number: String) -> void:
     var lamp_answer: bool = number=="0188" and state.lamp.stage=="booth"
     if number == "0188":
         LampTest.dial(self)
+        if "booth" in state.active and _solved("booth"):
+            state.voice = ""
+            return
     if number == "2174" and not _flag("bus_saved"):
         _clip("wrong")
         return
@@ -1559,7 +1566,7 @@ func act(id: String) -> void:
                 _mark("lights_feeds")
             _refresh()
         return
-    if id in [WINDOW_WARNING,"cal_aftermath"]:
+    if id in [WINDOW_WARNING,"cal_aftermath","booth_replay"]:
         super.act(id)
         return
     if id in ["hangup","red","beige"] or id.begins_with("dial:"):

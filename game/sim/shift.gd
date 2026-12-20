@@ -877,6 +877,10 @@ func _passenger_check(menu: Dictionary) -> void:
     if state.contact=="2174" and state.bus_result=="saved":
         menu["cal_aftermath"] = "Replay Cal’s answer about the children" if _seen("cal_aftermath") else "Ask about the children"
 
+func _booth_replay(menu: Dictionary) -> void:
+    if _seen("heard_booth"):
+        menu["booth_replay"] = "Replay the first booth call"
+
 func _call_options() -> Dictionary:
     var menu := {}
     match state.contact:
@@ -928,6 +932,8 @@ func _call_options() -> Dictionary:
                         menu["medic_go"] = verb + " the Ridge by 00:13 [5 min]"
                     elif _foot_available():
                         menu["medic_go"] = "Ask about taking the Ridge"
+        "0188":
+            _booth_replay(menu)
         "0009":
             if time >= BUS:
                 menu["exchange_echo"] = "Ask who called about the bus"
@@ -1034,7 +1040,12 @@ func _dial(number: String) -> void:
             else:
                 _dead_air()
         "0188":
-            _clip("booth" if _bus_safe() else "line_dead")
+            if not _bus_safe():
+                _clip("line_dead")
+            elif _mark("heard_booth"):
+                _clip("booth")
+            else:
+                state.voice = ""
         _:
             _clip("wrong")
 
@@ -1332,6 +1343,9 @@ func act(id: String) -> void:
             "operator":
                 if time >= MEDIC:
                     _operator()
+            "booth_replay":
+                if options("call").has(id):
+                    _clip("booth")
             "exchange_echo":
                 if time >= BUS:
                     _clip("exchange_bus" if _bus_safe() else "exchange_grief")

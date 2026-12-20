@@ -613,6 +613,14 @@ func _map_intercept() -> void:
     _check(not s.town.available.police and s.state.records.bus == "bus_saved", "correct fix unlocks intercept")
     _run(s, ["dial:0188", "hangup"])
     _check(words.back() == "booth_2", "dead timeline at the payphone")
+    var spoken:=words.size()
+    s.act("dial:0188")
+    _check(words.size()==spoken and s.state.voice=="" and "booth_replay" in s.options("call"),"quiet west booth on redial")
+    _round_trip(s,"quiet west booth")
+    s.act("booth_replay")
+    _check(words.size()==spoken+3 and words.back()=="booth_2","earlier call available deliberately")
+    _run(s,["hangup","booth_replay"])
+    _check(words.size()==spoken+3,"no phantom call after hangup")
 
 func _crew_reports() -> void:
     for unit in ["relay_police","relay_fire"]:
