@@ -41,7 +41,7 @@ A knock due before the stamp gives the player a live door choice. In the standal
 
 The extended self call transmits at 02:28:15. At 02:37:15 the result locks, even if the player answered late. Holding the bolt or asking for the readback without looking records the cold cup. Looking before the stamp quietly files that take and substitutes the glass. A later look can move the mug. It cannot change a stamped recording. Neither take counts as evidence.
 
-A clear line can return two to four earlier equipment sounds with their actual spacing. The save retains only known equipment names and shift times for this cue. It never stores recordings, typed text or numbers dialed. Admitting the visitor puts the return at the chair. A held bolt, a successful readback and an unanswered door leave it outside. No source or an occupied channel means a permanent miss. Standby passes directly to the report. A live shift files the report immediately on the CRT and leaves eight seconds before its automatic playback. Listening manually cancels the automatic take.
+A clear line can return two to four earlier equipment sounds with their actual spacing. The save retains only known equipment names and shift times for this cue. It never stores recordings, typed text or numbers dialed. Admitting the visitor puts the return at the chair. A held bolt, a successful readback and an unanswered door leave it outside. No source or an occupied channel means a permanent miss. Standby passes directly to the report. A live shift files the report immediately on the CRT and leaves eight seconds before its automatic playback. If a late knock is still due or started less than three seconds ago, the report stays on the CRT. Listening manually cancels the automatic take.
 
 ## Verification
 
@@ -50,6 +50,8 @@ From the repository root run `godot --headless --path game --script res://tests/
 `campaign_fairness.gd` checks every legal six-line routing, departure cutoffs and local fallback routes with busy units. It injects historical conditions to isolate each puzzle. It does not enumerate every sequence of play. `campaign_authoring.gd` tests public action reachability and emitted captions. The corresponding standalone checks are `shift_test.gd`, `shift_smoke.gd` and `shift_authoring.gd`. Rendering, recorded audio and human pacing need separate checks.
 
 `campaign_pressure.gd` holds receivers through every incoming emergency, interrupts power, misses callbacks, reloads pending standby decisions and tests both sides of the knock deadline. `campaign_afterimage_host.gd` checks the real audio sources, plate, doorway and next dispatch across a loaded save.
+
+Run `godot --headless --path game -s res://tests/campaign_handover.gd` for 216 complete simulations. Hold a line through changes of duty, restore both sides of each change, then vary Cal’s route, the county transfer, the flooded road, the decision at the door and the last pair. The final casualty count must preserve the costs already paid at 00:27:30 if every later rescue succeeds.
 
 `campaign_replay.gd` pairs an uninterrupted simulation with a second copy restored from typed snapshots between decisions. It compares instruments, case outcomes, distinct tapes and the order of voice, effect and checkpoint signals. The default covers 24 seeded runs. Append `-- --long` for 192.
 
