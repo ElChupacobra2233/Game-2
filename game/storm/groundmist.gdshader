@@ -29,9 +29,13 @@ void fragment(){
         float stop = 1.-smoothstep(.0,5.12,abs(p.x+.265*p.z));
         // Tail lights catch spray under the trunk on the raised east shoulder.
         float spill = stop*stop*(.43+.69*w)*(.63+.37*rain);
-        ALBEDO = vec3(.166,.224,.272)+vec3(.687,.347,.139)*gold*(.71+w*.58);
-        ALBEDO += vec3(.127,.017,.006)*spill;
-        ALPHA = fog1*(.331+.312*a+.248*w)*(1.-.317*smoothstep(3.,13.,p.x));
+        // The bank thins over the raised east shoulder. Keep the
+        // wheels and the near half of the rear bumper in silhouette.
+        float shoulder = smoothstep(3.,13.,p.x);
+        ALBEDO = vec3(.166,.224,.272)-vec3(.042,.065,.093)*shoulder;
+        ALBEDO += vec3(.731,.349,.103)*gold*(.73+w*.71);
+        ALBEDO += vec3(.278,.021,.006)*spill;
+        ALPHA = fog1*(.331+.312*a+.248*w)*(1.-.747*shoulder);
     }else{
         float b = texture(weather,uv*vec2(1.71,2.36)-t*vec2(.079,.007)+vec2(.19,a*.21)).r;
         float density = a*.68+b*.46;

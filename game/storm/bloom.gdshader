@@ -15,8 +15,8 @@ void fragment(){
     ALPHA = strength * (pow(l, 3.5) * .59 + pow(l, 13.) * .39 + ray * .13);
     if (lens_type==1) {
         // Wet, fluted lenses scatter most of their light horizontally.
-        float lens = 1.-smoothstep(.253,1.,length(v*vec2(4.14,7.91)));
-        ALPHA = strength*(pow(l,2.31)*.413+.697*lens+.174*ray);
+        float lens = 1.-smoothstep(.253,1.,length(v*vec2(5.61,8.78)));
+        ALPHA = strength*(pow(l,2.86)*.326+.877*lens+.111*ray);
     } else if (lens_type==2) {
         // The hot strip of the sodium tube shows beneath the shade.
         float core = 1.-smoothstep(.056,.17,length(v*vec2(1.,2.74)));

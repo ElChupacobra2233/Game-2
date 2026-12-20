@@ -47,10 +47,10 @@ void fragment(){
             vec2 runoff = vec2(world.x,world.y+world.z*.217);
             vec3 lines = textureLod(weather,runoff*vec2(.143,.328)+vec2(.0,TIME*.037),.85).rgb;
             vec3 beads = textureLod(weather,runoff*vec2(.382,.631)-vec2(.021,TIME*.041),.53).rgb;
-            float gleam = smoothstep(.314,.943,lines.g+beads.g*.57-.284);
-            float flare = pow(smoothstep(.0,.935,1.-abs(view.x-.102+(lines.r-.5)*.026)*21.),2.);
+            float gleam = smoothstep(.347,.913,lines.g+beads.g*.57-.239);
+            float flare = pow(smoothstep(.0,.911,1.-abs(view.x-.102+(lines.r-.5)*.031)*18.),2.);
             vec3 road = vec3(.061,.093,.133)+vec3(.118,.157,.184)*gleam*.94;
-            road += vec3(.927,.413,.147)*flare*(.093+gleam*gleam*1.52)*electricity;
+            road += vec3(1.39,.684,.21)*flare*(.183+gleam*gleam*2.77)*electricity;
             EMISSION = mix(EMISSION,road*(1.+flash*.49),.84);
         }
     }

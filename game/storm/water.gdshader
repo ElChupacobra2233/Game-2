@@ -73,27 +73,33 @@ vec3 long_water(vec3 water,vec3 eye,float t,float mask){
     float drift = (mid.r-.5)*.86+(low.g-.5)*1.34+(fine.r-.5)*.45;
     float glare = smoothstep(-.267,.563,crest);
     glare = glare*glare*(1.04+mid.r);
-    float rough = smoothstep(.086,.491,crest)*.67+fine.r*.53;
+    float rough = smoothstep(.05,.462,crest)*.76+fine.r*.53;
     float haze = smoothstep(36.,54.,z);
-    vec3 blue = vec3(.147,.135,.117)+vec3(.261,.269,.281)*(rough+haze*.17);
+    // The bank of cloud returns as a cold line at grazing angles.
+    // Looking down from the window the deeper water shows through.
+    float surface = 1.-smoothstep(.042,.111,eye.y);
+    vec3 blue = vec3(.219,.208,.184)+vec3(.405,.426,.494)*(rough+haze*.17);
+    blue *= .59+.48*surface;
     vec2 ray = normalize(-eye.xz);
     float sway = drift*(.633+rain*.54);
-    float path = stripe(vec3(-3.98,5.298,-38.),ray,.064,sway*.72);
-    path += .317*stripe(vec3(-3.98,5.298,-38.),ray,.097,sway*.29);
-    float red = stripe(stop_left,ray,.0232,sway*.565)+.717*stripe(stop_right,ray,.013,sway*.69);
-    red *= 1.-smoothstep(57.,64.,z);
+    float path = stripe(vec3(-3.98,5.298,-38.),ray,.061,sway*.62);
+    path += .357*stripe(vec3(-3.98,5.298,-38.),ray,.099,sway*.29);
+    float red = stripe(stop_left,ray,.0239,sway*.582)+.555*stripe(stop_right,ray,.0116,sway*.716);
+    // Only a short red filament reaches the choppier foreground.
+    red *= (.49+.68*haze)*(1.-smoothstep(57.,63.,z));
     // The red path remains visible in troughs. A moving wave crest
     // catches the filament cleanly without washing its colour to white.
     float angle = smoothstep(.008,.035,eye.y)*(1.-smoothstep(.082,.18,eye.y));
-    vec3 ribbons = vec3(1.31,.605,.166)*path*electricity;
+    vec3 ribbons = vec3(1.917,.501,.045)*path*electricity*(.197+glare*(2.37+1.76*surface));
+    ribbons = min(ribbons,vec3(2.9,.343,.074));
     if (reserve.w>.0) {
         float direct = stripe(reserve.xyz,ray,.029,sway*.62);
         float reflected = stripe(reserve.xyz-vec3(4.71,.0,5.44),ray,.089,sway*.43);
-        ribbons += reserve.w*vec3(.691,.777,.863)*(direct*1.29+reflected*.395);
+        ribbons += reserve.w*vec3(.691,.777,.863)*(direct*1.29+reflected*.395)*(.267+glare*2.36);
     }
-    vec3 sheen = ribbons*(.267+glare*2.36)+vec3(.942,.009,.004)*min(1.22,red*(.559+glare*3.16));
-    vec3 base = mix(water,blue*(1.+flash*.64),.72-.23*mask);
-    return base*(1.-.237*red)+sheen*(.86+.14*angle);
+    vec3 sheen = ribbons+vec3(1.027,.006,.003)*min(1.39,red*(.347+glare*5.14));
+    vec3 base = mix(water,blue*(1.+flash*.64),(.69-.21*mask)*(.677+.323*surface));
+    return base*(1.-.279*red)+sheen*(.86+.14*angle);
 }
 void fragment(){
     vec3 view = normalize(CAMERA_POSITION_WORLD - point);
