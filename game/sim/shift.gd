@@ -607,7 +607,7 @@ func _objective() -> String:
         return "Send a unit or cut power by 00:27:30." if feed else "Send a crew or check with Fire 2 on 154.3."
     if _active("relay") and not state.power and not _relay_arrives():
         if not _seen("relay_feed"):
-            return "Tower off. Check the exchange recording or contact 154.3."
+            return "Hall breaker off. Check the Exchange tape or call Fire 2 on 154.3."
         return "Keep the breaker off until 00:27:30. Check the CRT."
     if state.changed > 0 and not _seen("compare"):
         return "The tape has changed. Compare it at the CRT."
