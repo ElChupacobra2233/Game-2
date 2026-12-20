@@ -1702,7 +1702,9 @@ func _panel_command(id:String) -> void:
 			if full_shift and modal=="door" and arg in ["hold","open","readback"]:
 				_close()
 			elif shift.ending=="":
-				_refresh_panel(true)
+				# Playing an archived handover leaves its choices intact. Keep the
+				# focused tape and the scrolled page in reach on both displays.
+				_refresh_panel(not (modal=="crt" and arg.begins_with("transfer:")))
 	_sync()
 
 func _watch(command:String) -> void:

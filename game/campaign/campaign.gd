@@ -54,7 +54,8 @@ const EXTRA := {
     "panel": {"gate": 0, "head": 7.5, "trend": 0.0, "battery": false, "fault": false},
     "follow_open": false, "follow_key": "",
     "self_report_pending": false, "greeting": "",
-    "incoming": {}, "messages": {}, "checkins": {}, "mail_open": false, "original_board": "", "room_cost": false
+    "incoming": {}, "messages": {}, "checkins": {}, "mail_open": false, "tapes_only": false,
+    "original_board": "", "room_cost": false
 }
 
 var chapter := 1
@@ -136,6 +137,7 @@ func _transition(which: int) -> void:
     state.chapter = which
     state.page = 0
     state.mail_open = false
+    state.tapes_only = false
     state.follow_open = false
     state.follow_key = ""
     state.skip = false
@@ -163,12 +165,17 @@ func _transition(which: int) -> void:
     _log("CH. %d   /   %s" % [which, TITLES[which - 1]])
     _refresh()
     chapter_changed.emit(chapter, chapter_title)
-    var briefing: String = HANDOVER[chapter - 1]
-    if _clips.has(briefing):
-        _clip(briefing)
-    if which == 2 and not state.flags.tess_alive:
-        _clip("c2_transfer_loss")
+    _play_handover(which)
     checkpoint.emit()
+
+func _play_handover(which: int) -> void:
+    # Kit's opening belongs to the physical tape. Every field transfer
+    # starts on its own immutable clock edge, after the exchange stamps.
+    if which<2 or which>chapter:
+        return
+    _clip(HANDOVER[which-1])
+    if which==2 and state.relay_result=="lost":
+        _clip("c2_transfer_loss")
 
 func _assign(unit: String, id: String, until: float) -> void:
     state.units[unit] = {"until": until, "place": _label(id), "case": id}
@@ -273,6 +280,7 @@ func _broadcast(id: String) -> void:
     state.skip = false
     state.page = 0
     state.mail_open = false
+    state.tapes_only = false
     state.follow_open = false
     state.follow_key = ""
     state.active.append(id)
@@ -1023,10 +1031,27 @@ func _crt_options() -> Dictionary:
     if state.mail_open:
         menu["mail_back"] = "Return to call records"
         var inbox: Dictionary = state.messages.merged(state.checkins)
+        # The glass CRT has room for eight recordings and a return key.
+        # Once the first tape slips below those rows, offer a shorter view.
+        if inbox.size()+chapter-1 > 8:
+            if state.tapes_only:
+                menu["mail_all"] = "Show all messages"
+                inbox.clear()
+            else:
+                menu["mail_tapes"] = "Field handovers only"
+        # Reconstruct the county tapes from the duty log on every visit.
+        # This keeps old saves usable and inbox counts exclusive to calls.
+        for index in range(1,chapter):
+            var who: String = _clips[HANDOVER[index]][0].speaker
+            inbox["transfer:%d" % (index+1)] = {"time":TRANSITIONS[index],"speaker":who}
         var callbacks: Array = inbox.keys()
         callbacks.sort_custom(func(a,b): return inbox[a].time > inbox[b].time)
         for key in callbacks:
             var item: Dictionary = inbox[key]
+            if key.begins_with("transfer:"):
+                var heading := "%s  %s  /  HANDOVER" % [_clock(item.time,true),item.speaker.to_upper()]
+                menu[key] = "%-31s TAPE" % heading
+                continue
             var status := "PART" if item.get("partial",false) else ("PLAY" if item.heard else "NEW")
             var summary: String
             if key in _checkins:
@@ -1042,13 +1067,15 @@ func _crt_options() -> Dictionary:
         menu["advance"] = _wait_label()
     else:
         menu["skip_request"] = "Wait for the report…" if Guidance.all_closed(self) else "Wait without intervening…"
-    if not state.messages.is_empty() or not state.checkins.is_empty():
+    if state.messages.is_empty() and state.checkins.is_empty():
+        menu["mailbox"] = "Messages • field handovers"
+    else:
         var unread := 0
         var partial := 0
         for item in state.messages.values() + state.checkins.values():
             unread += int(not item.heard)
             partial += int(item.get("partial",false))
-        menu["mailbox"] = "Messages & personal calls • %d new" % unread
+        menu["mailbox"] = ("Messages & handovers • %d new" if state.checkins.is_empty() else "Messages & personal calls • %d new") % unread
         if partial:
             menu["mailbox"] = "Messages • %d new • %d partial" % [unread,partial]
     if ringing=="" and menu.has("advance"):
@@ -1081,7 +1108,7 @@ func _crt_options() -> Dictionary:
     if page > 1:
         menu["page:%d" % [page-1]] = "Newer calls"
     if _clips.has(HANDOVER[chapter-1]):
-        menu["brief"] = "Replay chapter handover"
+        menu["brief"] = "Replay handover • copy in Messages"
     return menu
 
 func _delivery_available() -> bool:
@@ -1516,6 +1543,9 @@ func act(id: String) -> void:
         _mark_followup(id)
     elif id.begins_with("mail:"):
         _message(id.trim_prefix("mail:"))
+    elif id.begins_with("transfer:"):
+        if state.mail_open and _crt_options().has(id):
+            _play_handover(id.get_slice(":",1).to_int())
     elif id.begins_with("dial:"):
         _dial(id.trim_prefix("dial:"))
     elif id.begins_with("status:"):
@@ -1536,11 +1566,16 @@ func act(id: String) -> void:
             "mailbox":
                 state.follow_open = false
                 state.mail_open = true
+                state.tapes_only = false
+            "mail_tapes", "mail_all":
+                if id in _crt_options():
+                    state.tapes_only = id=="mail_tapes"
             "followups":
                 if id in _crt_options():
                     state.follow_open = true
             "mail_back", "skip_cancel":
                 state.mail_open = false
+                state.tapes_only = false
                 state.follow_open = false
             "question:lyle":
                 if id in _call_options():
@@ -1566,7 +1601,7 @@ func act(id: String) -> void:
                     state.contact = state.incoming.number
                     _message(state.incoming.id)
             "brief":
-                _clip(HANDOVER[chapter-1])
+                _play_handover(chapter)
             "weather":
                 _clip("c2_weather" if _flag("beacon_upper") else "c2_silent")
             "breaker":

@@ -183,6 +183,16 @@ func simultaneous_questions() -> void:
     verify("14 partial" in s.options("crt").get("mailbox",""),"interrupted personal count")
     s.act("mailbox")
     reload_point("fourteen interrupted conversations")
+    var complete:=s.options("crt")
+    s.act("mail_tapes")
+    var tapes:=s.options("crt")
+    verify(tapes.keys()==["mail_back","mail_all","transfer:6","transfer:5","transfer:4","transfer:3","transfer:2"],
+        "at most six steps to the oldest briefing")
+    reload_point("filtered on field tapes")
+    s.act("mail_all")
+    verify(s.options("crt")==complete,"restore all recorded conversations")
+    F.acts(s,["mail_tapes","skip_cancel","mailbox"])
+    verify(s.options("crt")==complete,"re-open the full archive after leaving the CRT")
     var labels:=[]
     for prompt in s._checkins.values():
         var code:String="mail:"+prompt.id
@@ -200,6 +210,63 @@ func simultaneous_questions() -> void:
     s.act("mail_back")
     verify("partial" not in s.options("crt").mailbox,"all interrupted topics heard")
     reload_point("completed conversations")
+
+func field_tapes() -> void:
+    # An older save knows the handover clock and who came out of the
+    # exchange. Neither the current breaker nor later calls can change it.
+    for relay in ["patrol","blackout","none"]:
+        s.restore(blank)
+        F.opening(s,"call","crew",relay)
+        var issued:Dictionary={}
+        for chapter in range(2,7):
+            var time:float=Campaign.TRANSITIONS[chapter-1]
+            F.until(s,time)
+            var name:String=Campaign.HANDOVER[chapter-1]
+            var cues: Array=[]
+            for i in s._clips[name].size():
+                cues.append("%s_%d"%[name,i])
+            if chapter==2 and relay=="none":
+                cues.append_array(["c2_transfer_loss_0","c2_transfer_loss_1"])
+            issued[chapter]=cues
+            lines.clear()
+            s.act("brief")
+            verify(lines==cues,"complete current handover "+name+" / "+relay)
+            s.act("breaker")
+            s.act("mailbox")
+            var menu:Dictionary=s.options("crt")
+            verify(("mail_tapes" in menu)==(s.state.messages.size()+chapter-1>8),
+                "offer shorter view only in a long inbox")
+            if chapter==2:
+                s.act("mail_tapes")
+                verify(not s.state.tapes_only and s.options("crt")==menu,"ignore a stale filter key")
+            var last:="99:99:99"
+            for code in menu:
+                if code in ["mail_back","mail_tapes"]: continue
+                var label:String=menu[code]
+                verify(label.left(8)<last,"chronological dispatch times "+label)
+                last=label.left(8)
+            reload_point("transfer archive "+name)
+            for index in range(1,8):
+                var code:="transfer:%d"%index
+                var issued_here:=issued.has(index)
+                verify(menu.has(code)==issued_here,"no future instruction "+code)
+                if issued_here:
+                    var stamp:=s._clock(Campaign.TRANSITIONS[index-1],true)
+                    var line:String=menu[code]
+                    verify(line.length()==36 and line.begins_with(stamp) and line.ends_with("TAPE"),"immutable stamp "+line)
+                var before:=s.dump()
+                lines.clear()
+                impacts.clear()
+                s.act(code)
+                verify(lines==issued.get(index,[]) and impacts.is_empty(),"only the selected take "+code)
+                for cue in lines:
+                    verify(not s.listens_for(cue),"handover has no dispatch effects "+cue)
+                before.state.voice=s.state.voice
+                verify(before==s.dump(),"recordings cannot operate the board "+code)
+            s.act("mail_back")
+            lines.clear()
+            s.act("transfer:2")
+            verify(lines.is_empty(),"stale command outside Messages")
 
 func pending(id:String) -> void:
     s.restore(forecasts[id])
@@ -372,5 +439,6 @@ func _initialize() -> void:
     last_second()
     standalone()
     legacy_contact()
+    field_tapes()
     print("Busy lines • %d held forecasts • %d missed calls • %d restored waits • %d checks • %d failures"%[held,calls.size(),waits,checks,errors])
     quit(int(errors>0))

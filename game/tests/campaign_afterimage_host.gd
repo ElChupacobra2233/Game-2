@@ -758,6 +758,55 @@ func family_request() -> void:
     check(game.shift._flag("word_delivered"),"family reunited")
     game._close()
 
+func verify_dress(relay:String) -> void:
+    # The red telephone disputes June's clothes almost two hours after
+    # the first crest. Compare the actual handover rather than a new call.
+    var route:=Campaign.new()
+    F.opening(route,"call","crew",relay)
+    F.route(route,"return")
+    F.receive(route)
+    var point:=source.duplicate(true)
+    point.shift=route.dump()
+    game.begin(point)
+    var forecast:Dictionary=game.shift.latest_forecast()
+    var changes:int=game.shift.state.changed
+    var records:Dictionary=game.shift.state.records.duplicate(true)
+    var log:Array=game.shift.history.duplicate()
+    var orders:Dictionary=game.shift.state.orders.duplicate(true)
+    game.use("crt")
+    game._panel_command("act|mailbox")
+    var filtered:=relay=="none"
+    if filtered: game._panel_command("act|mail_tapes")
+    var menu:Dictionary=game.console.current_options
+    check(("mail_all" in menu)==filtered,"optional archive filter "+relay)
+    check("transfer:5" not in menu and "transfer:4" in menu,"no preview of Kit's call")
+    var entry:String=menu.get("transfer:2","")
+    check(entry.begins_with("00:27:30  JUNE") and entry.ends_with("TAPE"),"original hydro tape "+relay)
+    var selected:Button
+    for row in game.console.actions:
+        if row.get_meta("command","")=="act|transfer:2": selected=row
+    if selected: selected.grab_focus()
+    words.clear()
+    game._panel_command("act|transfer:2")
+    wait_for_sentence("c2_transfer_3")
+    check(is_instance_valid(selected) and selected.has_focus(),"keep focus on the same tape "+relay)
+    check("blue dress" in game.dialogue.current.get("text",""),"heard what June actually wore")
+    check(game._save("manual"),"save during the archived transfer")
+    game._load_slot("manual",true)
+    step(.25)
+    check(game.modal=="crt" and game.console.current_options.get("transfer:2")==entry,"tape still selected by time")
+    check(("mail_all" in game.console.current_options)==filtered,"restore the selected view")
+    check(game.dialogue.current.get("id")=="c2_transfer_3","resume at the right sentence")
+    step(16.)
+    var original:=["c2_transfer_0","c2_transfer_1","c2_transfer_2","c2_transfer_3"]
+    if relay=="none": original.append_array(["c2_transfer_loss_0","c2_transfer_loss_1"])
+    check(words==original,"June's actual exchange addendum "+relay+" • "+str(words))
+    check(game.shift.latest_forecast()==forecast and game.shift.state.changed==changes and
+        game.shift.state.records==records and game.shift.state.orders==orders and game.shift.history==log,
+        "no new incident or intervention on historical playback")
+    check(game.shift.state.knock_eta<0. and not game.director.window.armed(),"no borrowed warning")
+    game._close()
+
 func run() -> void:
     setup()
     for reply in ["open","hold","readback","silent"]:
@@ -785,6 +834,8 @@ func run() -> void:
     rollover()
     delayed_return()
     family_request()
+    verify_dress("patrol")
+    verify_dress("none")
     print("Acoustic return in host • %d checks • %d failures"%[checked,errors])
     game.quitting=true
     for slot in ["casebook","settings","manual","auto","checkpoint","campaign_auto","campaign_manual","campaign_checkpoint"]:

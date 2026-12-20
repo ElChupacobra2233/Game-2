@@ -71,7 +71,11 @@ On a successful standby route thirteen personal topics stay on file. The fourtee
 
 An interrupted call used to look complete. Dropping Bea’s first sentence even put Sol’s name into the journal before she gave the message. The CRT now counts partial recordings separately, names Bea beside the market number and distinguishes two stories recorded from the same person in one minute. A final spoken sentence or an explicit caption skip clears the partial mark. A subsequent interrupted replay cannot put it back. The player can still pass on a known message immediately. A first hearing after the packing deadline creates no new errand.
 
-[Simulation checks](../../game/tests/campaign_pressure.gd) recover an unfinished callback across two handovers, deliver it after the roads close and distinguish all fourteen stories filed together. [Host checks](../../game/tests/campaign_afterimage_host.gd) interrupt Bea, save mid-sentence, acknowledge the caption, and verify the journal and the actual command on Ira’s line. These are automated tests. No player has judged these intervals in a blind session here.
+June mentions her blue dress at 00:27:30. A caller tests that memory at 02:18:30, long after the next handover used to erase the clue. Messages now keeps all five field tapes at their original times. The first still ends with June noticing a card over Tess’s name if Tess died. Replaying it leaves the live order, rescue clock and physical cues alone.
+
+At 03:21:55, with fourteen callbacks and fourteen personal conversations on file, reaching June took 32 wheel turns on the flat 720p terminal. The full log still opens first. *Field handovers only* appears once the inbox holds more than eight recordings. Press Down once and Enter to show all five tapes. Six more Down taps reach June. Enter plays her tape and keeps that row selected. Automated mouse, keyboard and controller inputs verified the route, mid-sentence restore and return to the chronological list.
+
+[Simulation checks](../../game/tests/campaign_pressure.gd) recover an unfinished callback across two handovers, deliver it after the roads close and distinguish all fourteen stories filed together. [Host checks](../../game/tests/campaign_afterimage_host.gd) interrupt Bea, save mid-sentence, acknowledge the caption, and verify the journal and the actual command on Ira’s line. They also restore June’s dress clue at the CRT with both outcomes for Tess. These are automated tests. No player has judged these intervals in a blind session here.
 
 ## After the verdict
 
