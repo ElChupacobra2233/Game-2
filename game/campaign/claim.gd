@@ -41,7 +41,9 @@ static func hint(s) -> String:
     var c: Dictionary = s.state.coat
     match c.stage:
         "blank":
-            if s.time >= 1980 and s.time < s.TRANSITIONS[1] and s._relay_safe():
+            var first: bool = s.time >= 1980 and s.time < s.TRANSITIONS[1] and s._relay_safe()
+            var later: bool = 3585<=s.time and s.time<3710 and "release" in s.state.active and s._solved("release")
+            if first or later:
                 return "Optional • Kit left a claim ticket on his coat in the hall."
         "floor":
             return "Optional • Something slipped under the front door."

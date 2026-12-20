@@ -37,6 +37,7 @@ func _initialize() -> void:
     _quiet_hours()
     _personal()
     _suggestions()
+    _followups()
     _keepsakes()
     _cassette()
     _doors()
@@ -563,6 +564,83 @@ func _suggestions() -> void:
     F.receive(s)
     verify("Optional" not in s.objective and "CHECK ON" not in s.screen,"never interrupt an unresolved dispatch")
 
+func _followups() -> void:
+    s.restore(snapshots.grange)
+    F.respond(s,"grange",["yard"])
+    verify(not "followups" in s.options("crt"),"no prompt before first window")
+    verify("response due" in s.objective and "00:37:15" in s.objective,"response ETA and report time")
+    F.until(s,2579.0)
+    verify("response logged" in s.objective,"timely arrival visible on desk")
+    F.until(s,2580.0)
+    verify("followups" in s.options("crt"),"file first invitation")
+    var early: Dictionary = s.dump()
+    F.acts(s,["follow:c2_check_ora","followups","follow:c2_check_cal"])
+    verify(s.state.follow_open and s.state.follow_key=="","out-of-order reminder ignored")
+    _same("follow-up index")
+    s.act("follow:c2_check_ora")
+    verify(s.state.follow_key=="c2_check_ora" and s.state.checkins.is_empty(),"reminder never calls on its own")
+    verify(not s.state.follow_open and s.options("crt").has("advance"),"reminder returns to log")
+    _same("marked call")
+    var logged: int=s.history.size()
+    F.acts(s,["followups","follow:c2_check_ora","followups","follow:c2_check_ora"])
+    verify(s.state.follow_key=="c2_check_ora" and s.history.size()==logged,"no duplicate history on toggle")
+    F.until(s,2870)
+    verify(s.state.follow_key=="" and "followups" not in s.options("crt"),"red line takes priority")
+    F.respond(s,"spur",["drag"])
+    F.acts(s,["followups","follow:c2_check_ora"])
+    verify("6211" in s.objective and "6211" in s.screen,"optional number after original window")
+    F.acts(s,["dial:6211","personal:c2_check_ora","hangup"])
+    verify(s.state.follow_key=="" and "followups" not in s.options("crt"),"answered invitation retires")
+    F.acts(s,["mailbox","mail:c2_check_ora"])
+    verify(s.state.voice==s.state.checkins.c2_check_ora.scene,"mail keeps the answer")
+    s.restore(early)
+    s.act("followups")
+    F.until(s,2870)
+    verify(not s.state.follow_open and "replay:spur" in s.options("crt"),"new forecast closes index")
+    s.restore(snapshots.release)
+    F.respond(s,"release",F.BEST.release)
+    F.until(s,3586)
+    verify("Kit" in s.objective,"second chance to notice claim")
+    s.restore(snapshots.masons)
+    F.respond(s,"masons",F.BEST.masons)
+    s.act("archive")
+    F.until(s,6911)
+    verify("C–2" in s.objective,"county cassette during lull")
+    s.act("dub:matched")
+    verify("C–2" not in s.objective,"completed cassette cue retires")
+    s.restore(snapshots.slope)
+    F.receive(s)
+    verify("already covered" in s.objective and s.state.originals.slope.size()==1,"never claim a pre-solved tape changed")
+    s.restore(snapshots.roll)
+    F.respond(s,"roll",F.BEST.roll)
+    s.act("dub:matched")
+    var before: Dictionary=s.dump()
+    for prompt in s._checkins.values():
+        s.restore(before)
+        s.act("followups")
+        var extended: Dictionary=s.options("crt")
+        var key: String="follow:"+prompt.id
+        verify(key in extended and prompt.topic in extended[key] and prompt.via in extended[key],"topic on file "+key)
+        verify(extended[key].length()<=38,"contact label fits "+key)
+        s.act(key)
+        verify(s.state.follow_key==prompt.id and prompt.via in s.screen,"requested reminder "+key)
+        var tx: bool="." in prompt.via
+        var ctx: String="radio:"+prompt.via if tx else "call"
+        var command: String="personal:"+prompt.id
+        s.act(("radio:" if tx else "dial:")+prompt.via)
+        verify(command in s.options(ctx),"real device has question "+key)
+        F.acts(s,[command,"hangup","followups"])
+        verify(key not in s.options("crt") and prompt.id in s.state.checkins,"asked once "+key)
+    s.restore(init_save)
+    F.opening(s,"none","crew","none")
+    F.route(s,"roll")
+    F.respond(s,"roll",F.BEST.roll)
+    s.act("followups")
+    var available: Dictionary=s.options("crt")
+    verify("follow:c2_check_cal" not in available and "follow:c5_check_tess" not in available,"no call to lost crew")
+    verify("follow:c3_check_dub" not in available,"no unearned cassette question")
+    verify("follow:c2_check_ora" in available,"unrelated contact still works")
+
 func _keepsakes() -> void:
     for good in [true,false]:
         for key in ["c3_check_counter","c4_check_keys"]:
@@ -776,6 +854,7 @@ func _report_route() -> void:
     verify(s.state.voice_log.size()==3,"opening reports cross the handover")
     var stops := 0
     var heard_bea := false
+    var personal := {}
     while s.ending=="" and stops<90:
         if s.ringing=="red":
             var active: String = s.state.active.back()
@@ -786,6 +865,12 @@ func _report_route() -> void:
             if s.time==4460.0:
                 heard_bea=true
             F.receive(s)
+        if s.options("crt").has("followups"):
+            s.act("followups")
+            for key in s.options("crt"):
+                if key.begins_with("follow:"):
+                    personal[key]=true
+            s.act("mail_back")
         if not s.options("crt").has("advance"):
             verify(false,"report route missing standby")
             return
@@ -808,5 +893,6 @@ func _report_route() -> void:
             verify(emitted.is_empty(),"no result voiced over a new forecast")
         stops+=1
     verify(heard_bea,"family request breaks standby")
+    verify(personal.size()==s._checkins.size()-1,"standby keeps every invitation except an unplayed cassette")
     verify(s.ending_id=="long_book","standby through reports supports the full solution")
     verify(s.state.voice_log.size()==28,"all reports available before the final call")

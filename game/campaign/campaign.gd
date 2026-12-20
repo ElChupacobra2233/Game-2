@@ -46,6 +46,7 @@ const EXTRA := {
     "patch_source": 0, "door_reply": "", "page": 0, "casualties": 0,
     "coat": Claim.INITIAL, "lamp": LampTest.INITIAL, "traffic": {},
     "panel": {"gate": 0, "head": 7.5, "trend": 0.0, "battery": false, "fault": false},
+    "follow_open": false, "follow_key": "",
     "incoming": {}, "messages": {}, "checkins": {}, "mail_open": false, "original_board": "", "room_cost": false
 }
 
@@ -107,6 +108,8 @@ func _transition(which: int) -> void:
     state.chapter = which
     state.page = 0
     state.mail_open = false
+    state.follow_open = false
+    state.follow_key = ""
     state.skip = false
     if which == 2:
         state.flags = {
@@ -242,6 +245,8 @@ func _broadcast(id: String) -> void:
     state.skip = false
     state.page = 0
     state.mail_open = false
+    state.follow_open = false
+    state.follow_key = ""
     state.active.append(id)
     if id == "tower":
         state.flags.dark_pair = state.rolled_over or not state.power
@@ -267,27 +272,62 @@ func _return_call(event: Dictionary) -> void:
             _log("Message   /   " + take.number)
             return
 
+func _can_ask(q: Dictionary) -> bool:
+    if q.id in state.checkins:
+        return false
+    if q.after != "opening" and not state.results.has(q.after):
+        return false
+    if q.via=="3103" and _medic_hold():
+        return false
+    return _all(q.needs,"")
+
 func _checkin_menu(via: String) -> Dictionary:
-    var options := {}
-    for key in _checkins:
-        var question: Dictionary = _checkins[key]
-        if via != question.via or key in state.checkins:
-            continue
-        if question.after != "opening" and not state.results.has(question.after):
-            continue
-        if _all(question.needs,""):
-            options["personal:"+key] = question.label
-    return options
+    var menu := {}
+    for prompt in _checkins.values():
+        if via==prompt.via and _can_ask(prompt):
+            menu["personal:"+prompt.id] = prompt.label
+    return menu
+
+func _followups() -> Dictionary:
+    # Standby can pass the whole of a suggested window. Keep its number
+    # until the player actually reaches the person on their own equipment.
+    var offered := []
+    for prompt in _checkins.values():
+        if time>=prompt.suggest[0] and _can_ask(prompt):
+            offered.append(prompt)
+    offered.sort_custom(func(a,b): return a.suggest[0]>b.suggest[0])
+    var menu := {}
+    for q in offered:
+        var mark := "* " if q.id==state.follow_key else ""
+        menu["follow:"+q.id] = "%s%s  %s  /  %s" % [mark,q.via,q.bond,q.topic]
+    return menu
+
+func _mark_followup(code: String) -> void:
+    if not state.follow_open or not _followups().has(code):
+        return
+    var key := code.trim_prefix("follow:")
+    state.follow_open = false
+    if key==state.follow_key:
+        state.follow_key = ""
+        alert.emit("Reminder cleared. The number stays on file.")
+        return
+    var q: Dictionary = _checkins[key]
+    state.follow_key = key
+    var action := "Tune" if "." in q.via else "Dial"
+    var note := "%s %s   /   %s   /   %s" % [action,q.via,q.bond,q.topic]
+    if _mark(code):
+        _log(note)
+    alert.emit(note)
 
 func _quiet_contact() -> Dictionary:
-    # A short nudge in a lull. The question itself is available all night,
-    # as long as the caller actually survived and the preceding case closed.
-    if state.contact != "" or ringing != "" or not _ready_to_wait():
+    if state.contact!="" or ringing!="" or not _ready_to_wait():
         return {}
+    var requested: Dictionary = _checkins.get(state.follow_key,{})
+    if not requested.is_empty() and _can_ask(requested):
+        return requested
     for prompt in _checkins.values():
-        if time >= prompt.suggest[0] and time < prompt.suggest[1]:
-            if ("personal:" + prompt.id) in _checkin_menu(prompt.via):
-                return prompt
+        if time >= prompt.suggest[0] and time < prompt.suggest[1] and _can_ask(prompt):
+            return prompt
     return {}
 
 func _ask_personal(code: String) -> void:
@@ -299,6 +339,8 @@ func _ask_personal(code: String) -> void:
     var prompt: Dictionary = _checkins[key]
     for take in prompt.variants:
         if _all(take.when,""):
+            if key==state.follow_key:
+                state.follow_key = ""
             state.checkins[key] = {"number":via, "scene":take.scene, "time":time, "heard":true}
             _log("Personal   /   %s   /   %s" % [prompt.bond,via])
             _clip(take.scene)
@@ -788,11 +830,11 @@ func _objective() -> String:
         if book.gravel.at - 210.0 <= time and time < book.gravel.at:
             return "Optional • Bea is waiting to hear from Sol. Ira has the shed phone."
     var prompt := _quiet_contact()
-    if not prompt.is_empty() and not prompt.get("crt_only",false):
+    if not prompt.is_empty() and (state.follow_key==prompt.id or not prompt.get("crt_only",false)):
         var keep := "Keep settings. " if not state.active.is_empty() else ""
         return "%sOptional • %s • %s" % [keep, prompt.via, prompt.label]
     if not state.active.is_empty():
-        return "Forecast changed. Keep the controls set. Compare tapes at the CRT."
+        return _watch_note(state.active.back())
     if chapter == 2 and not _seen("roster"):
         return "Check the night roster in the field binder."
     if chapter >= 3 and not _seen("archive"):
@@ -800,6 +842,26 @@ func _objective() -> String:
     if chapter >= 4 and not _flag("code"):
         return "Check the relief test and the first entry in the 1965 register."
     return "On watch. Review the tapes or wait at the CRT."
+
+func _watch_note(id: String) -> String:
+    # A forecast can already be safe on pickup. Reserve the comparison cue
+    # for tapes with two takes and show the difference between ETA and stamp.
+    var stamp := _clock(_deadline(id),true)
+    if id=="masons" and state.results.has("carbon") and _seen("archive") and not _flag("dub_matched"):
+        return "Optional • Compare both sides of Exhibit C–2 on the county cassette."
+    if id=="self":
+        return "The bolt is set. Listen to the new recording at the CRT before "+stamp+"."
+    var job: Dictionary = state.orders.get(id,{})
+    var name := _label(id)
+    if job.has("eta") and job.eta>job.at:
+        if time<job.eta:
+            return "%s • response due %s. Hold settings through %s." % [name,_clock(job.eta,true),stamp]
+        return "%s • response logged. Report due at %s." % [name,stamp]
+    if state.originals[id].size()==1:
+        return "%s • already covered. Hold settings through %s." % [name,stamp]
+    if _seen("compare:"+id):
+        return "%s • hold settings through %s or wait at the CRT." % [name,stamp]
+    return "%s • tape revised. Keep settings through %s. Compare at the CRT." % [name,stamp]
 
 func _screen() -> String:
     if state.get("chapter", 1) == 1:
@@ -833,6 +895,10 @@ func _crt_options() -> Dictionary:
         var choice := "Wait for the report" if Guidance.all_closed(self) else "Wait anyway • leave work unresolved"
         return {"skip_cancel":"Return to desk log","skip_accept":choice}
     var menu := {}
+    if state.follow_open:
+        menu["mail_back"] = "Return to call records"
+        menu.merge(_followups())
+        return menu
     if state.mail_open:
         menu["mail_back"] = "Return to call records"
         var inbox: Dictionary = state.messages.merged(state.checkins)
@@ -853,6 +919,13 @@ func _crt_options() -> Dictionary:
         for item in state.messages.values():
             unread += int(not item.heard)
         menu["mailbox"] = "Messages & personal calls • %d new" % unread
+    if ringing=="" and menu.has("advance"):
+        var unasked := 0
+        for prompt in _checkins.values():
+            if time>=prompt.suggest[0] and _can_ask(prompt):
+                unasked += 1
+        if unasked>0:
+            menu["followups"] = "Mark a personal call • %d on file" % unasked
     if _flag("dub_matched"):
         menu["dub:desk3"] = "00:46  /  Six names on one slip"
     var ordered: Array = state.records.keys()
@@ -1250,6 +1323,8 @@ func act(id: String) -> void:
         _cassette(id.trim_prefix("dub:"))
     elif id.begins_with("personal:"):
         _ask_personal(id)
+    elif id.begins_with("follow:"):
+        _mark_followup(id)
     elif id.begins_with("mail:"):
         _message(id.trim_prefix("mail:"))
     elif id.begins_with("dial:"):
@@ -1270,9 +1345,14 @@ func act(id: String) -> void:
     else:
         match id:
             "mailbox":
+                state.follow_open = false
                 state.mail_open = true
+            "followups":
+                if id in _crt_options():
+                    state.follow_open = true
             "mail_back", "skip_cancel":
                 state.mail_open = false
+                state.follow_open = false
             "question:lyle":
                 if state.contact == "5036":
                     _clip("c3_help")

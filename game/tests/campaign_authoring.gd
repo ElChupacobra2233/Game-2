@@ -137,6 +137,7 @@ func _schema() -> void:
             verify(s.book[id].at < event.at or s.book[id].at > event.until,"phone conflict "+id)
     for prompt in s._checkins.values():
         verify(prompt.via in NUMBERS or prompt.via in CHANNELS,"personal contact "+prompt.id)
+        verify(prompt.has("topic") and prompt.topic.length() in range(1,21),"follow-up topic "+prompt.id)
         verify(prompt.after=="opening" or s.book.has(prompt.after),"personal order "+prompt.id)
         verify(prompt.variants.back().when.is_empty(),"personal default "+prompt.id)
         var first: float = Campaign.TRANSITIONS[1] if prompt.after=="opening" else s._deadline(prompt.after)

@@ -27,7 +27,8 @@
     "suggest": [
       2580,
       2670
-    ]
+    ],
+    "topic": "Supper"
   },
   {
     "id": "c2_check_cal",
@@ -53,7 +54,8 @@
     "suggest": [
       3025,
       3260
-    ]
+    ],
+    "topic": "His daughter"
   },
   {
     "id": "c2_check_june",
@@ -89,7 +91,8 @@
     "suggest": [
       3855,
       4020
-    ]
+    ],
+    "topic": "First crest"
   },
   {
     "id": "c4_check_quinn",
@@ -120,7 +123,8 @@
     "suggest": [
       7810,
       7940
-    ]
+    ],
+    "topic": "Patrol radio"
   },
   {
     "id": "c4_check_bea",
@@ -150,7 +154,8 @@
     "suggest": [
       8110,
       8350
-    ]
+    ],
+    "topic": "Her brother"
   },
   {
     "id": "c4_check_lyle",
@@ -180,7 +185,8 @@
     "suggest": [
       8535,
       8620
-    ]
+    ],
+    "topic": "Mari’s mother"
   },
   {
     "id": "c4_check_maris",
@@ -210,7 +216,8 @@
     "suggest": [
       8955,
       9050
-    ]
+    ],
+    "topic": "Other line"
   },
   {
     "id": "c4_check_ruth",
@@ -240,7 +247,8 @@
     "suggest": [
       9450,
       9600
-    ]
+    ],
+    "topic": "The carbon"
   },
   {
     "id": "c4_check_lenora",
@@ -277,7 +285,8 @@
     "suggest": [
       10595,
       10750
-    ]
+    ],
+    "topic": "Family"
   },
   {
     "id": "c5_check_tess",
@@ -303,7 +312,8 @@
     "suggest": [
       11500,
       11715
-    ]
+    ],
+    "topic": "The exchange"
   },
   {
     "id": "c5_check_ira",
@@ -333,7 +343,8 @@
     "suggest": [
       11850,
       12145
-    ]
+    ],
+    "topic": "Walking to work"
   },
   {
     "id": "c3_check_dub",
@@ -353,7 +364,8 @@
     "suggest": [
       6795,
       7105
-    ]
+    ],
+    "topic": "Fir Bend bus"
   },
   {
     "id": "c3_check_counter",
@@ -378,7 +390,8 @@
       6320,
       6530
     ],
-    "crt_only": true
+    "crt_only": true,
+    "topic": "Store counter"
   },
   {
     "id": "c4_check_keys",
@@ -403,6 +416,7 @@
       7320,
       7510
     ],
-    "crt_only": true
+    "crt_only": true,
+    "topic": "Alice’s driver"
   }
 ]

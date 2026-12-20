@@ -34,7 +34,7 @@ Use [the case file](game/campaign/cases.json) for exact predicates, victim count
 
 **Coat 582.** The extended shift opens with Kit’s repair ticket beside the hall clock. Before the self call, cut any combination of corners and detach the marked ticket. The large piece goes in the desk drawer. A duplicate arrives under the door when the dispatcher answers the visitor or misses that deadline. Collect it, take out the dry copy, then align both at a lit desk lamp or the window. A clean transcript and a button support the same comparison. During or after the desk proof at 02:53:45, use the drawer to keep the wet copy or leave it for relief. After the 03:25:45 warning stamp, file the original or reserve it for the other dispatcher at the drawer. To give Kit his copy, return to his coat in the hall. The six results leave the emergency outcomes intact.
 
-**Personal questions.** During a lull, the CRT can suggest a contact and the objective names an optional question. Those prompts cannot interrupt an unresolved dispatch. Missing the suggestion does not remove the conversation. Afterward, its recording stays under Messages.
+**Personal questions.** During a lull, choose *Mark a personal call* at the CRT to review open invitations, including those missed on standby. Mark a name for a reminder, then use the beige phone or radio to reach them. A new red call clears the reminder. Unasked questions stay on file while the caller remains available. Afterward, replay their answer under Messages.
 
 ### 2 · The Water Rises
 

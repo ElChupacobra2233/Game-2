@@ -102,6 +102,12 @@ func _scenario() -> void:
                     break
         if random.randf()<0.12:
             a.act("mailbox")
+        elif (seed_id+int(a.time))%3==0 and "followups" in a.options("crt"):
+            a.act("followups")
+            _snapshot()
+            var topics: Array=a.options("crt").keys()
+            if topics.size()>1:
+                a.act(topics[1])
         _snapshot()
     _until(Campaign.FINISH)
     verify(a.state.results.size()==26 and a.state.records.size()==29,"night resolution")
