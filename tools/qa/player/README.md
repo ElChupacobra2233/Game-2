@@ -36,6 +36,15 @@ godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/page_restore.g
 
 `page_restore.gd` uses the gamepad to aim at Cider, zoom in and save a scrolled 36 px transcript. It starts another headless Godot process with the same private slot at 1024 × 768, uses Continue from the title and checks both the visible lines and the next pin. The second process starts with no in-memory reader preferences.
 
+## Notebook
+
+```sh
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/notebook.gd -- --size=1280x720
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/notebook.gd -- --extended --pad --size=1024x768
+```
+
+The notebook routes type a two-line personal note during handover, enlarge older testimony, follow the phone book link and save on the linked paper. Returning after load must restore the same position on the Voices page and focus the phone book link. Ctrl and plus or minus, the two shoulder buttons or the printed A− and A+ buttons adjust text. The controller route uses a keyboard for free text.
+
 ## First shift with default controls
 
 ```sh

@@ -35,6 +35,11 @@ var journal_rows:VBoxContainer
 var journal_toggle:Button
 var journal_scroll:ScrollContainer
 var journal_heading:Label
+var journal_time:Label
+var journal_task:Label
+var journal_point:Label
+var journal_size:=18
+var journal_last:=""
 var journal_help:Label
 var log_voices := false
 var log_history := []
@@ -412,19 +417,19 @@ func _draw_aim() -> void:
 	reticle.draw_circle(Vector2.ZERO,4,Color.BLACK,true,-1,true)
 	reticle.draw_circle(Vector2.ZERO,3,RED,true,-1,true)
 
-func journal(notes:String,history:Array,objective:String,time:String,typing:bool,reference:Array=[],lines:Array=[],voices:bool=false) -> void:
+func journal(notes:String,history:Array,objective:String,time:String,typing:bool,reference:Array=[],lines:Array=[],voices:bool=false,bookmark:Dictionary={}) -> void:
 	close()
 	active = "notes"
 	shade()
 	var book := card(self,Rect2(115,64,1050,587),PAPER,6)
 	picture(book,JOURNAL,Rect2(0,0,1050,587))
-	label(book,"DISPATCH   /   "+time,Rect2(43,22,452,45),19,INK,MONO)
+	journal_time = label(book,"DISPATCH   /   "+time,Rect2(43,22,452,45),19,INK,MONO)
 	journal_heading = label(book,"SHIFT LOG",Rect2(562,23,260,42),20,INK,MONO)
 	log_history = history
 	log_lines = lines
 	log_voices = voices
 	journal_toggle = button(book,"listen_log","Voices",Rect2(830,26,178,39),"paper",17,true)
-	label(book,objective,Rect2(43,78,450,96),22,Color("7e2823"),BOLD,HORIZONTAL_ALIGNMENT_LEFT,true)
+	journal_task = label(book,objective,Rect2(43,78,450,96),22,Color("7e2823"),BOLD,HORIZONTAL_ALIGNMENT_LEFT,true)
 	label(book,"PERSONAL NOTES",Rect2(43,207,390,24),15,INK,MONO)
 	editor = TextEdit.new()
 	editor.text = notes
@@ -433,7 +438,7 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	editor.add_theme_stylebox_override("normal",flat(Color("eee6cd44"),1))
 	editor.add_theme_stylebox_override("focus",flat(Color("f9f1d955"),1))
 	editor.add_theme_font_override("font",MONO)
-	editor.add_theme_font_size_override("font_size",18)
+	editor.add_theme_font_size_override("font_size",journal_size)
 	editor.add_theme_color_override("font_color",Color("13395b"))
 	editor.add_theme_color_override("font_placeholder_color",Color("686a6b"))
 	editor.add_theme_color_override("caret_color",INK)
@@ -454,7 +459,11 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 		button(book,"review|"+key,caption,pos,"paper",15,true)
 	journal_rows = scroll_stack(book,Rect2(561,80,455,397),14)
 	journal_scroll = journal_rows.get_parent()
-	refresh_log()
+	button(book,"notes_smaller","A−",Rect2(561,504,72,42),"paper",20,true)
+	journal_point=label(book,str(journal_size),Rect2(633,504,65,42),17,INK,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+	button(book,"notes_larger","A+",Rect2(698,504,72,42),"paper",20,true)
+	_fit_task()
+	refresh_log(bookmark)
 	first = button(book,"close","Close log",Rect2(842,504,167,42),"paper",19,true)
 	if typing:
 		editor.grab_focus()
@@ -463,12 +472,83 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	else:
 		focus_first()
 	journal_help=footer(_journal_hint())
+	if not bookmark.is_empty():
+		var at=bookmark.get("caret")
+		if at is Vector2i:
+			editor.set_caret_line(clampi(at.y,0,editor.get_line_count()-1))
+			editor.set_caret_column(clampi(at.x,0,editor.get_line(editor.get_caret_line()).length()))
+		if bookmark.get("notes_y") is float:
+			editor.set_deferred("scroll_vertical",maxf(0.,bookmark.notes_y))
+		var key=bookmark.get("tab","")
+		for b in actions:
+			if b.get_meta("command")==key:
+				b.grab_focus()
+				break
 
 func _journal_hint()->String:
-	return "B  /  Close     •     R  Scroll the log" if use_pad else "Esc  /  Close     •     Notes are kept with your shift"
+	return "B  /  Close     •     R  Scroll the log     •     LB / RB  Text size" if use_pad else "Esc  /  Close     •     Ctrl + / −  Text size     •     Notes are kept with your shift"
 
-func refresh_log() -> void:
+func _fit_task() -> void:
+	# Long dispatch instructions share a fixed space with the writing area.
+	var height:=maxi(journal_size,22)
+	while height>22:
+		var bounds:=BOLD.get_multiline_string_size(journal_task.text,HORIZONTAL_ALIGNMENT_LEFT,450,height)
+		if bounds.y<=90.: break
+		height-=1
+	journal_task.add_theme_font_size_override("font_size",height)
+
+func journal_status(objective:String,time:String,history:Array) -> void:
 	if active!="notes": return
+	journal_time.text="DISPATCH   /   "+time
+	if journal_task.text!=objective:
+		journal_task.text=objective
+		_fit_task()
+	log_history=history
+	if not log_voices and journal_last!=str(history.back() if not history.is_empty() else ""):
+		refresh_log()
+
+func journal_zoom(by:int) -> void:
+	if active!="notes": return
+	var size_now:=clampi(journal_size+by,18,32)
+	if size_now==journal_size: return
+	journal_size=size_now
+	journal_point.text=str(size_now)
+	editor.add_theme_font_size_override("font_size",journal_size)
+	_fit_task()
+	refresh_log()
+
+func journal_place(tab:String="") -> Dictionary:
+	if active!="notes": return {}
+	var y:=journal_scroll.scroll_vertical
+	var mark:={"voices":log_voices,"scroll":y,"tab":tab,"notes_y":editor.scroll_vertical,
+		"caret":Vector2i(editor.get_caret_column(),editor.get_caret_line())}
+	if tab=="":
+		var focused:=get_viewport().gui_get_focus_owner()
+		if focused in actions: mark.tab=focused.get_meta("command")
+	# While reading older testimony keep the same line under the eye, even
+	# when a new recording arrives at the front of the live voice log.
+	if y>0:
+		for row:Control in journal_rows.get_children():
+			if row.position.y+row.size.y>y and row.has_meta("entry"):
+				mark.entry=row.get_meta("entry")
+				mark.offset=y-roundi(row.position.y)
+				break
+	return mark
+
+func _restore_log(list:VBoxContainer,mark:Dictionary) -> void:
+	if not is_instance_valid(list) or list!=journal_rows or active!="notes": return
+	var y:=int(mark.scroll) if mark.get("scroll") is int else 0
+	if mark.has("entry") and mark.get("offset") is int:
+		for row:Control in list.get_children():
+			if row.has_meta("entry") and row.get_meta("entry")==mark.entry:
+				y=roundi(row.position.y)+mark.offset
+				break
+	journal_scroll.set_deferred("scroll_vertical",maxi(y,0))
+
+func refresh_log(bookmark:Dictionary={}) -> void:
+	if active!="notes": return
+	var mark:=bookmark if not bookmark.is_empty() else journal_place()
+	journal_last=str(log_history.back() if not log_history.is_empty() else "")
 	journal_heading.text = "VOICE LOG" if log_voices else "SHIFT LOG"
 	journal_toggle.text = "Shift log" if log_voices else "Voices"
 	for child in journal_rows.get_children():
@@ -476,16 +556,19 @@ func refresh_log() -> void:
 		child.queue_free()
 	var rows := log_lines if log_voices else log_history
 	if rows.is_empty():
-		label(journal_rows,"No audio logged." if log_voices else "23:47   Shift opened.",Rect2(0,0,430,36),18,INK,BODY)
+		label(journal_rows,"No audio logged." if log_voices else "23:47   Shift opened.",Rect2(0,0,430,36),journal_size,INK,BODY)
 	for i in range(rows.size()-1,maxi(rows.size()-251,-1),-1):
 		var row = rows[i]
 		if log_voices:
 			var entry := VBoxContainer.new()
 			journal_rows.add_child(entry)
-			label(entry,str(row.at)+"   "+str(row.who).to_upper(),Rect2(0,0,430,22),15,Color("7e2823"),MONO,HORIZONTAL_ALIGNMENT_LEFT,true)
-			label(entry,str(row.words),Rect2(0,0,430,26),19,INK,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+			label(entry,str(row.at)+"   "+str(row.who).to_upper(),Rect2(0,0,430,22),journal_size-3,Color("7e2823"),MONO,HORIZONTAL_ALIGNMENT_LEFT,true)
+			label(entry,str(row.words),Rect2(0,0,430,26),journal_size+1,INK,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 		else:
-			label(journal_rows,str(row),Rect2(0,0,430,36),18,INK,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+			label(journal_rows,str(row),Rect2(0,0,430,36),journal_size,INK,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+		journal_rows.get_child(-1).set_meta("entry",str(row))
+	if mark.get("scroll",0)!=0:
+		journal_rows.sort_children.connect(_restore_log.bind(journal_rows,mark),CONNECT_ONE_SHOT)
 
 func toggle_log() -> void:
 	if active!="notes": return

@@ -52,6 +52,7 @@ var last_sheet := "roster"
 var reference_open := false
 var equipment_view := ""
 var under_log := {}
+var reference_place := {}
 var tail_space := 0.0
 var vignette := ShaderMaterial.new()
 var mode := "title"
@@ -432,6 +433,7 @@ func _reset_views() -> void:
 	standing_by = false
 	report_tail = 0.
 	under_log = {}
+	reference_place = {}
 	tail_space = 0
 	console.reserve(0)
 	documents.reserve(0)
@@ -480,6 +482,7 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 		curtain = 1
 	else:
 		shift.restore(data.shift)
+		if data.get("journal_size") is int: documents.journal_size=clampi(data.journal_size,18,32)
 		items.merge(data.items.duplicate(true),true)
 		if not data.items.has("tray") and shift.state.seen.has("archive"): items.tray="archive"
 		player.restore(data.player)
@@ -517,6 +520,7 @@ func _restore_view(view:Dictionary) -> void:
 	modal = view.get("modal","")
 	reference_open = view.get("reference",false)
 	under_log = view.get("under",{})
+	reference_place = view.journal if reference_open and view.get("journal") is Dictionary else {}
 	if modal!="notes" and not reference_open and not (items.receiver=="red" and modal in ["atlas","map"]):
 		if items.receiver=="red": modal = ""
 		if items.receiver=="beige": modal = "dial" if items.number.is_empty() else "call"
@@ -546,8 +550,7 @@ func _restore_view(view:Dictionary) -> void:
 			lens_time = view.get("lens",0.0)
 		"notes":
 			documents.visible = true
-			documents.journal(items.notes,shift.history,_goal(),clock_text(),false,_references(),items.log,view.get("voices",false))
-			documents.journal_scroll.set_deferred("scroll_vertical",int(view.get("scroll",0)))
+			documents.journal(items.notes,shift.history,_goal(),clock_text(),false,_references(),items.log,view.get("voices",false),view)
 		_ when modal in Documents.SHEETS:
 			documents.visible = true
 			var path:String = "photo_late" if modal=="photo" and shift.horror>=2 else modal
@@ -572,9 +575,8 @@ func _store_view() -> Dictionary:
 	if modal=="window": view.window_pane=window_pane
 	if modal=="feeds": view.from_rack=from_rack
 	if modal=="ticket" and ticket: view.ticket=ticket.dump()
-	if modal=="notes":
-		view.voices = documents.log_voices
-		view.scroll = documents.journal_scroll.scroll_vertical
+	if modal=="notes": view.merge(documents.journal_place())
+	if reference_open: view.journal=reference_place.duplicate(true)
 	if modal in Documents.SHEETS and is_instance_valid(documents.sheet):
 		view.sheet = documents.active
 		if view.sheet=="crossings": view.map_view=documents.map_view
@@ -597,6 +599,7 @@ func _save(slot:String, clean:bool=false) -> bool:
 	if not in_game or shift.ending!="": return false
 	var data := {"full_shift":full_shift,"last_sheet":last_sheet,"director":director.memory.duplicate(true),"view":{} if clean else _store_view(),"shift":shift.dump(),"items":items.duplicate(true),"player":player.store(),"queue":dialogue.dump(),"silence":silence}
 	data.standby = standing_by and not clean
+	data.journal_size = documents.journal_size
 	if clean:
 		data.items.receiver = ""
 		data.items.number = ""
@@ -918,6 +921,10 @@ func _input(event:InputEvent) -> void:
 	if cancel or (mouse==MOUSE_BUTTON_RIGHT and (modal!="" or items.receiver!="")):
 		if modal!="" or items.receiver!="": _close()
 		else: _pause()
+	elif modal=="notes" and pad in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
+		documents.journal_zoom(2 if pad==JOY_BUTTON_RIGHT_SHOULDER else -2)
+	elif modal=="notes" and event is InputEventKey and event.is_command_or_control_pressed() and key in [KEY_EQUAL,KEY_PLUS,KEY_KP_ADD,KEY_MINUS,KEY_KP_SUBTRACT]:
+		documents.journal_zoom(-2 if key in [KEY_MINUS,KEY_KP_SUBTRACT] else 2)
 	elif pad==JOY_BUTTON_START or (not typing and action=="pause"):
 		_pause()
 	elif (not typing and action=="log") or (typing and key==KEY_TAB) or pad==JOY_BUTTON_BACK:
@@ -1069,7 +1076,8 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 			shift.act(id)
 			modal = id
 			documents.visible = true
-			documents.journal(items.notes,shift.history,_goal(),clock_text(),typing and not gamepad,_references(),items.log)
+			documents.journal(items.notes,shift.history,_goal(),clock_text(),typing and not gamepad,_references(),items.log,reference_place.get("voices",false),reference_place)
+			reference_place={}
 		"dub": _county_dub()
 		"ticket": _claim("ticket")
 		"timecard":
@@ -1559,6 +1567,7 @@ func _panel_command(id:String) -> void:
 				profile.unlock("DUPLICATE")
 		"review":
 			if arg not in _references(): return
+			reference_place=documents.journal_place(id)
 			reference_open = true
 			if arg=="evidence": _supplement(items.last_file)
 			else: use("manual" if arg=="roster" else arg)
@@ -1566,6 +1575,8 @@ func _panel_command(id:String) -> void:
 		"aim": _approach(arg)
 		"read": documents.toggle_read()
 		"listen_log": documents.toggle_log()
+		"notes_smaller": documents.journal_zoom(-2)
+		"notes_larger": documents.journal_zoom(2)
 		"pin":
 			if documents.PIN_SPOTS.has(arg):
 				_pin(documents.PIN_SPOTS[arg])
@@ -1882,6 +1893,7 @@ func _process(dt:float) -> void:
 	_sync(dt)
 	hud.reading = documents.active!="" or modal in ["atlas","crt","units","pair","entry","ticket"]
 	hud.frame(dt,player.target if player.oriented else "",items.receiver,shift.ringing,_goal(),prefs.guide,modal=="",dialogue.busy() or standing_by or (director.window.active() and not hud.keep_task))
+	if documents.active=="notes": documents.journal_status(hud.shown_task,clock_text(),shift.history)
 	if documents.active!="": hud.paper_notices(documents)
 	hud.on_plate(director.entry,modal=="strike")
 	if standing_by:
