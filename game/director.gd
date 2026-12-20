@@ -4,6 +4,7 @@ signal sound(id:String)
 signal caption(text:String)
 var memory := {}
 var at_clock:=0.0
+var window := preload("res://afterimage/window.gd").new()
 var reprise := preload("res://afterimage/echo.gd").new()
 var pair := preload("res://incidents/return_pair.gd").new()
 var entry:=preload("res://incidents/entry_contact.gd").new()
@@ -20,6 +21,7 @@ func _init() -> void:
 
 func restore(data:Dictionary={}) -> void:
 	memory = data.duplicate(true)
+	memory.window=window.setup(memory.get("window",{}))
 	memory.echo=reprise.setup(memory.get("echo",{}))
 	var held:Variant=memory.get("hold",0.)
 	memory.hold=clampf(held,0.,120.) if (held is int or held is float) and is_finite(held) else 0.
@@ -41,12 +43,12 @@ func postpone(seconds:float)->void:
 	memory.hold=maxf(memory.hold,seconds)
 
 func reserve_trace(shift)->bool:
-	if pair.playing or memory.hold>0. or echo>=0. or shift.horror>=4 or quiet<9.: return false
+	if window.active() or window.armed() or pair.playing or memory.hold>0. or echo>=0. or shift.horror>=4 or quiet<9.: return false
 	postpone(33.)
 	return true
 
 func footfall(shift,position:Vector3) -> void:
-	if shift.horror<2 or shift.horror>=4 or memory.has("pursuit"):
+	if window.active() or window.armed() or memory.hold>0. or shift.horror<2 or shift.horror>=4 or memory.has("pursuit"):
 		return
 	if position.z<2:
 		distance=0
@@ -58,7 +60,12 @@ func footfall(shift,position:Vector3) -> void:
 
 func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool) -> void:
 	memory.hold=maxf(0.,memory.hold-dt)
-	pair.frame(dt,shift,modal=="" and items.receiver=="",modal=="pair",speech)
+	var other:=window.active() or window.armed()
+	pair.frame(dt,shift,modal=="" and items.receiver=="" and not other,modal=="pair",speech)
+	if other:
+		quiet=0.
+		echo=-1.
+		return
 	var free:bool=modal=="" and not speech and items.receiver=="" and shift.ringing=="" and not pair.playing
 	_payroll(dt,shift,free)
 	entry.listening(shift,free,modal=="strike")

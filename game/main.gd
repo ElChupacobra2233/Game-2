@@ -312,8 +312,11 @@ func _sync(dt:=0.) -> void:
 	state.chapter = shift.state.get("chapter",1)
 	state.context = shift.state
 	state.director_memory = director.memory
+	state.reserve_window = director.window.active() and not closing.running
+	state.window_cue = director.window.cue() if state.reserve_window else {}
+	state.audio_quiet = state.reserve_window
 	state.visitor_has_turned=director.memory.has("visitor")
-	state.visitor_allowed=(mode=="play" and not state.visitor_has_turned and modal=="" and
+	state.visitor_allowed=(mode=="play" and not state.reserve_window and not director.window.armed() and not state.visitor_has_turned and modal=="" and
 		not standing_by and shift.ending.is_empty() and shift.ringing.is_empty() and
 		items.receiver=="" and not dialogue.busy() and not director.pair.playing and
 		hud.alert_timer<=0. and director.quiet>4. and silence<=0. and shift.horror<4)
@@ -478,6 +481,7 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 		if not data.items.has("tray") and shift.state.seen.has("archive"): items.tray="archive"
 		player.restore(data.player)
 		dialogue.queue = data.get("queue",[]).duplicate(true)
+		director.window.reconcile(shift,items,dialogue)
 		silence = data.get("silence",0.0)
 		# Keep retry on the restored branch even if another playthrough progressed further.
 		checkpoint_data = data.get("retry",{})
@@ -816,6 +820,7 @@ func _speech_started(id:String,who:String,words:String) -> void:
 	if documents.active=="notes" and documents.log_voices: documents.refresh_log()
 
 func _heard(id:String) -> void:
+	if id=="window_warning_0": director.window.heard()
 	if id=="self_0": shift.act("heard:self_0")
 	if id=="motel_1":
 		shift.act("heard:motel_1")
@@ -1015,7 +1020,9 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 				if id=="beige":
 					items.number = incoming_code
 					modal = "call"
-				elif not incoming and not dialogue.busy(): hud.message("[ Open line ]")
+				elif not incoming and not dialogue.busy():
+					hud.message("[ Open line ]")
+					director.window.request(shift,"red")
 		"tape":
 			var seeking:=hud.handover_playing
 			if seeking:
@@ -1605,6 +1612,8 @@ func _panel_command(id:String) -> void:
 				_close()
 				return
 			shift.act(arg)
+			if modal=="crt" and arg.begins_with("replay:") and dialogue.busy():
+				director.window.request(shift,"tape",arg.get_slice(":",1))
 			if full_shift and modal=="door" and arg in ["hold","open","readback"]:
 				_close()
 			elif shift.ending=="":
@@ -1764,6 +1773,18 @@ func _lens(on:bool) -> void:
 		cam.fov = player.resting_fov()
 		curtain = 0.48
 
+func _window_frame(dt:float)->void:
+	var circuit=director.window
+	if not circuit.active() and not circuit.armed(): return
+	var in_progress:bool=circuit.active()
+	var free:bool=not standing_by and silence<=0. and not director.pair.playing and not sound.memory_playing()
+	var direct:bool=modal=="" or (modal=="window" and window_pane=="north")
+	var view:bool=direct and storm.valley_view(player.camera)
+	var clear:bool=storm.approach_clear({"context":shift.state,"time":shift.time,"power":shift.power,
+		"payphone":items.receiver=="beige" and items.number=="0188"})
+	circuit.frame(dt,shift,items,dialogue,free,view,clear and (in_progress or director.memory.hold<=0.))
+	if in_progress and not circuit.active(): director.postpone(51.)
+
 func _process(dt:float) -> void:
 	if not ui_ready or quitting: return
 	vignette.set_shader_parameter("aspect",get_viewport().get_visible_rect().size.aspect())
@@ -1780,7 +1801,8 @@ func _process(dt:float) -> void:
 	dialogue.tick(dt)
 	_standby_frame(dt)
 	if full_shift: _county_frame(dt)
-	var replay:=director.reprise.frame(shift,not standing_by and not dialogue.busy() and shift.ringing=="" and items.receiver=="" and not director.pair.playing and silence<=0. and modal in ["","notes","atlas","window","crt"])
+	_window_frame(dt)
+	var replay:=director.reprise.frame(shift,not director.window.active() and not standing_by and not dialogue.busy() and shift.ringing=="" and items.receiver=="" and not director.pair.playing and silence<=0. and modal in ["","notes","atlas","window","crt"])
 	if not replay.is_empty() and sound.play_memory(replay,shift.state.get("door_reply","")=="open"):
 		director.postpone(24.)
 	director.frame(dt,shift,player,items,modal,dialogue.busy())
@@ -1819,7 +1841,7 @@ func _process(dt:float) -> void:
 		console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units","pair","entry"] else 0.0)
 	_sync(dt)
 	hud.reading = documents.active!="" or modal in ["atlas","crt","units","pair","entry","ticket"]
-	hud.frame(dt,player.target if player.oriented else "",items.receiver,shift.ringing,_goal(),prefs.guide,modal=="",dialogue.busy() or standing_by)
+	hud.frame(dt,player.target if player.oriented else "",items.receiver,shift.ringing,_goal(),prefs.guide,modal=="",dialogue.busy() or standing_by or (director.window.active() and not hud.keep_task))
 	hud.on_plate(director.entry,modal=="strike")
 	if standing_by:
 		hud.hook.text = "B  End standby     X  Skip line" if gamepad else "Esc  End standby     "+hud.keys.skip+"  Skip line"
