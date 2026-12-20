@@ -4,6 +4,7 @@ const MODEL := preload("res://desk/press.glb")
 const SKIN := preload("res://desk/press.gdshader")
 const CLOTH := preload("res://desk/pencil/writing.gdshader")
 const GRAIN := preload("res://desk/hand_fibers.png")
+const CUTIS := preload("res://desk/pores.png")
 const LINES := preload("res://desk/pencil/dermis.png")
 const VEINS := preload("res://desk/pencil/surface.png")
 const PARTS := ["Palm","Nail","Shirt","Cuff","Wool"]
@@ -21,6 +22,7 @@ func _ready() -> void:
 	var pose := MODEL.instantiate()
 	add_child(pose)
 	_hand = pose.get_node("Grip")
+	_hand.lod_bias = 2.15
 	_sleeve = pose.get_node("Sleeve")
 	_sleeve.position = WRIST
 	var axis := (WRIST-MCP).normalized()
@@ -32,7 +34,7 @@ func _ready() -> void:
 			var mat := ShaderMaterial.new()
 			if key in ["Palm","Nail"]:
 				mat.shader = SKIN
-				mat.set_shader_parameter("grain",GRAIN)
+				mat.set_shader_parameter("cutis",CUTIS)
 				mat.set_shader_parameter("nail",key=="Nail")
 				mat.set_shader_parameter("dermis",LINES)
 				mat.set_shader_parameter("marbling",VEINS)
