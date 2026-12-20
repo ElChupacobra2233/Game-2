@@ -39,6 +39,10 @@ func _run() -> void:
 		stage.add_child(load("res://desk/desk.gd").new())
 	var parked: Vector2 = station.operator_chair.PARK
 	var views := {
+		"pot":[Vector3(-2.68,1.511,2.472),Vector3(-3.180,1.119,3.657),45.],
+		"perch":[Vector3(-.552,1.512,1.016),Vector3(-2.143,.684,2.588),57.],
+		"chair":[Vector3(-2.355,1.041,1.912),Vector3(-2.08,.678,2.686),60.],
+		"counter":[Vector3(-2.175,1.514,1.966),Vector3(-2.594,1.126,3.698),55.],
 		"north":[Vector3(0,1.48,1.15),Vector3(.03,1.24,0)],
 		"operator":[Vector3(.475,1.29,.55),Vector3(parked.x,.53,parked.y),39.],
 		"seatback":[Vector3(-1.151,1.266,2.798),Vector3(parked.x,.53,parked.y),44.],
@@ -92,6 +96,9 @@ func _run() -> void:
 	}
 	for label in ["meter_rx","meter_tel","meter_red","meter_outage"]:
 		views[label]=views.meter
+	views.turn=views.perch
+	views.reverse_chair=views.chair
+	views.blackout=views.pot
 	views.heater_outage=views.heater
 	views.fluorescent_outage=views.fluorescent
 	var seated := {
@@ -113,7 +120,11 @@ func _run() -> void:
 		if "--only" in args and not key in args:
 			continue
 		var state := {}
-		if key in seated:
+		if key in ["turn","reverse_chair"]:
+			state={"chair_yaw":deg_to_rad(47.)}
+		elif key=="blackout":
+			state={"power":false}
+		elif key in seated:
 			state={"lap_allowed":true,"operator_heading":seated[key].x,"seat_blend":1.,"operator_position":Vector3(0,.005,1.24),"director_memory":{}}
 		elif key in ["glance","loaded"]:
 			state={"seat_blend":1.,"operator_position":Vector3(0,.005,1.24),"director_memory":{}}

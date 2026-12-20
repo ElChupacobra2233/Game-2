@@ -19,6 +19,12 @@ The three north lights extend from −2.105 to 1.185 m along the wall at −1.70
 
 Run `godot --headless --path game --script ../tools/station/watch.gd` to check the clock, access paths and lamp circuits with the actual desk. Use `godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 1672x941 -s ../tools/qa/duty.gd -- seat standing wide reverse` for a matched capture. For details use `godot --disable-render-loop --path game -s ../tools/station/inspect.gd -- --force --bare --only face roll watch trail mat trail_dark`.
 
+## Coffee counter
+
+The outgoing dispatcher warmed the cup on the desk. Keep the spares at the brewer empty and stacked. Grounds sit in a used filter by the carafe. Cutting power removes the small plate reflection, even with the office switch in the same position. The older chair has a fixed spindle. Its arms and oval back stay within the same 37 cm turning envelope.
+
+Rebuild the prints with `python tools/station/breakroom.py`. Use `blender -b --factory-startup -t 1 --python tools/station/brewer.py` and repeat with `visitor.py` for the meshes. After importing, run `godot --headless --path game -s ../tools/station/breakroom.gd`. For matched views use `inspect.gd -- --force --bare --only pot blackout perch turn chair reverse_chair counter`.
+
 ## Lighting and contact shading
 
 One shadow-casting overhead spotlight and localized fluorescent, emergency and archive work lights illuminate the room. The opaque materials sample a shared 96-layer volume. The RGB channels store ambient contact and two directional fields for normal or backup power. Inverted alpha carries the blue spill from wet glass. That light stays below 95 cm and fades within 91 cm of the glass. The field includes the vestibule, line room, desktop supports and surveillance trolley. The operator chair and its caster shadows travel together outside this bake. The dynamic key light remains independent of the baked visibility. After moving permanent fixtures, run `godot --headless --path game --script ../tools/station/trace.gd`, then `python tools/station/bake.py` and reimport the project. Run `python tools/station/check_lighting.py` for six-axis occlusion and atlas checks. Keep the volume linear, with mipmaps and alpha border correction off. Mipmaps remain enabled for printed matter and tiled materials.

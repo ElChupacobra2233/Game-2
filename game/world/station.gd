@@ -19,6 +19,7 @@ const SILL := .832
 const LINTEL := 2.17
 const NIGHT_START := 23*3600 + 47*60
 
+var breakroom := preload("res://world/breakroom.gd").new()
 var equipment := preload("res://world/equipment.gd").new()
 var threshold := preload("res://world/threshold.gd").new()
 var entry_contact := preload("res://world/entry_contact.gd").new()
@@ -254,6 +255,7 @@ func _illumination(fraction: float) -> void:
 	_rear.light_energy = .46 if on else 0.
 	_sconce.light_energy = .432 if _line else 0.
 	_warmer.light_energy = .079 if _line else 0.
+	breakroom.power(_line)
 	_fallback.light_energy = .46 if not on else 0.
 	_emergency.light_energy = .48 if not on else .35
 	_sconce_halo.visible = _line
@@ -1037,40 +1039,14 @@ func _staff() -> void:
 		_c(point,Vector3(0,.028*s-.007,.018),.003,.004,"iron",true)
 	_c(point,Vector3(0,-.027,.037),.022,.038,"seal",true)
 	var previous := Vector3(0,-.027,.056)
+	var inlet := coffee.transform*Vector3(-.045,.062,-.177)-point.position
 	for i in range(1,14):
 		var t := float(i)/13.
-		var next := Vector3(0,-.027,.056).bezier_interpolate(Vector3(0,-.041,.21),Vector3(.14,-.29,.062),Vector3(.338,-.214,.016),t)
+		var next := Vector3(0,-.027,.056).bezier_interpolate(Vector3(0,-.041,.21),Vector3(.14,-.29,.062),inlet,t)
 		var segment := _c(point,(previous+next)*.5,.005,previous.distance_to(next)+.003,"seal")
 		segment.basis = Basis(Quaternion(Vector3.UP,(next-previous).normalized()))
 		previous = next
-	_shade(coffee,Vector3(0,.002,0),Vector2(.55,.629))
-	_b(coffee,Vector3(0,.027,0),Vector3(.329,.054,.345),"seal")
-	_b(coffee,Vector3(0,.24,-.12),Vector3(.324,.416,.105),"iron")
-	_b(coffee,Vector3(0,.397,0),Vector3(.338,.121,.347),"grille")
-	_b(coffee,Vector3(0,.397,.165),Vector3(.336,.076,.032),"seal")
-	_b(coffee,Vector3(-.129,.394,.184),Vector3(.023,.028,.007),"amber")
-	_insert(coffee,Vector3(-.032,.398,.184),Vector2(.128,.031),29)
-	_c(coffee,Vector3(.079,.392,.193),.026,.036,"steel",true)
-	_c(coffee,Vector3(0,.057,.047),.114,.018,"iron")
-	_ring(coffee,Vector3(0,.067,.047),.09,.003,"red")
-	_c(coffee,Vector3(0,.075,.047),.076,.017,"seal")
-	_b(coffee,Vector3(0,.344,.172),Vector3(.313,.012,.02),"steel")
-	_c(coffee,Vector3(0,.313,.048),.075,.044,"iron",false,.11)
-	_ball(coffee,Vector3(0,.157,.047),Vector3(.216,.173,.213),"bottle")
-	_c(coffee,Vector3(0,.153,.047),.107,.036,"strap")
-	_ring(coffee,Vector3(0,.185,.047),.105,.006,"steel")
-	_ring(coffee,Vector3(0,.089,.047),.073,.006,"seal")
-	for i in 4:
-		var y := .135+.012*i
-		_b(coffee,Vector3(-.026,y,.151),Vector3(.012+.01*(i%2),.003,.004),"paper").rotation.y=-.207
-	_c(coffee,Vector3(0,.236,.047),.081,.046,"seal")
-	_c(coffee,Vector3(0,.267,.047),.057,.021,"seal")
-	_b(coffee,Vector3(.111,.239,.047),Vector3(.112,.028,.044),"seal")
-	_b(coffee,Vector3(.149,.178,.047),Vector3(.029,.142,.044),"seal")
-	for i in 3:
-		_c(counter,Vector3(.327,.974+i*.022,.427),.039,.106,"paper",false,.051)
-		_c(counter,Vector3(.327,1.027+i*.022,.427),.052,.01,"khaki")
-	_c(counter,Vector3(.327,1.077,.427),.045,.002,"strap")
+	breakroom.brewer(self,coffee,counter)
 	equipment.rack(self)
 	# Emergency stores and a battered wastebasket.
 	var bin := _at(self,Vector3(-1.43,0,3.367))
@@ -1119,27 +1095,8 @@ func _seat() -> void:
 	var stem := _at(self,Vector3(-2.055,0,2.626))
 	_shade(stem,Vector3(0,.004,0),Vector2(1.193,1.193))
 	_hit(stem,Vector3(0,.462,0),Vector3(.622,.926,.616))
-	_c(stem,Vector3(0,.227,0),.049,.318,"seal")
-	_c(stem,Vector3(0,.346,0),.033,.153,"steel")
-	for i in 5:
-		var foot := _at(stem,Vector3.ZERO,i*72.)
-		_b(foot,Vector3(0,.11,.156),Vector3(.047,.037,.297),"grille").rotation.x=.16
-		_c(foot,Vector3(0,.066,.297),.019,.079,"iron")
-		_c(foot,Vector3(0,.041,.311),.041,.063,"rubber").rotation.z=PI/2.
-		_c(foot,Vector3(0,.041,.311),.021,.068,"steel").rotation.z=PI/2.
 	_chair = _at(stem,Vector3(0,.43,0),0,true)
-	_b(_chair,Vector3(0,-.02,0),Vector3(.441,.064,.421),"seal")
-	_ball(_chair,Vector3(0,.038,0),Vector3(.589,.139,.548),"seat")
-	_b(_chair,Vector3(0,.032,0),Vector3(.432,.081,.427),"seat")
-	_b(_chair,Vector3(0,.233,-.254),Vector3(.096,.526,.037),"grille").rotation.x=-.122
-	var back := _at(_chair,Vector3(0,.411,-.245))
-	back.rotation.x = -.163
-	_ball(back,Vector3(0,0,-.026),Vector3(.527,.391,.092),"seal")
-	_ball(back,Vector3(0,0,.015),Vector3(.53,.387,.134),"seat")
-	for i in [-1.,1.]:
-		_b(_chair,Vector3(.264*i,.116,0),Vector3(.027,.264,.103),"grille")
-		_b(_chair,Vector3(.264*i,.248,.012),Vector3(.072,.044,.327),"seal")
-		_b(_chair,Vector3(.264*i,-.013,0),Vector3(.136,.026,.1),"steel")
+	breakroom.visitor(self,stem,_chair)
 
 func _sync_tracks(state: Dictionary,camera: Camera3D,restored: bool) -> void:
 	if state.get("title",false):

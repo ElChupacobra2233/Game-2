@@ -47,6 +47,12 @@ func _dump() -> void:
 	# surfaces. No document, camera-only actor or phone is baked into the room.
 	shell.occupied.append_array([
 		[-1.325,.689,-.525,1.325,.76,.525],
+		# Only the fixed column under the swivel and the brewer housing.
+		# The upper chair turns and the carafe transmits light.
+		[-2.107,.065,2.574,-2.003,.391,2.678],
+		[-3.419,.92,3.547,-3.089,.981,3.876],
+		[-3.412,.977,3.775,-3.104,1.358,3.857],
+		[-3.417,1.246,3.53,-3.073,1.387,3.868],
 		[-1.225,.095,-.433,1.225,.715,-.391],
 		[-1.282,.012,-.456,-.69,.689,.436],
 		[.69,.012,-.456,1.282,.689,.436],
