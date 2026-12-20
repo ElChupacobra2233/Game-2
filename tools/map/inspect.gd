@@ -2,6 +2,19 @@ extends SceneTree
 ## Exercise the production paper viewer and map-to-wall coordinate convention.
 const Papers = preload("res://ui/documents.gd")
 const MAP_SIZE := Vector2(3000, 2000)
+const PRINT_SIZE := Vector2(1536, 1024)
+# Independent samples from the original photograph in texture pixels.
+# Leave the remaining telephonist and the sign clear of either route.
+const EVIDENCE := [
+	[Vector2(170, 359), "orchard", "apple tree"],
+	[Vector2(469, 499), "orchard", "door handle"],
+	[Vector2(509, 800), "orchard", "step"],
+	[Vector2(705, 476), "miss", "remaining telephonist"],
+	[Vector2(784, 349), "miss", "exchange sign"],
+	[Vector2(947, 481), "meter", "electrical service cabinet"],
+	[Vector2(1121, 397), "meter", "office window"],
+	[Vector2(1398, 355), "meter", "truck-side window"],
+]
 const LOCATIONS := {
 	"Ridge": Vector2(1520, 468),
 	"Pine Rest": Vector2(1920, 762),
@@ -14,6 +27,7 @@ const LOCATIONS := {
 var checks := 0
 var failures := 0
 var placed: Array[Vector2] = []
+var approaches: Array[String] = []
 
 func _init() -> void:
 	run.call_deferred()
@@ -24,9 +38,41 @@ func expect(condition: bool, description: String) -> void:
 		push_error(description)
 		failures += 1
 
+func print_clues(panel: Papers, id: String) -> void:
+	var options := {"approach:orchard":"Front steps","approach:meter":"Windows","approach:none":"Clear"}
+	panel.document(id, [], options)
+	var sheet := panel.sheet
+	var initial := sheet.get_rect()
+	panel.map_pin(panel.cursor)
+	expect(approaches == ["miss"], "neutral pencil position does not choose a route")
+	approaches.clear()
+	for point in EVIDENCE:
+		var anchor: Vector2 = initial.position + point[0] / PRINT_SIZE * initial.size
+		for factor in [1.0, 1.25, 2.0, 2.0]:
+			panel.change_zoom(factor, anchor)
+			panel.map_pin(anchor)
+			expect(approaches == [point[1]], "%s • %s at %.2fx" % [id, point[2], panel.zoom_factor])
+			expect(placed.is_empty(), "photo never marks the wall map")
+			approaches.clear()
+		panel.change_zoom(.1)
+		expect(sheet.get_rect().is_equal_approx(initial), "photo zoom reset")
+		if point[1] == "miss": continue
+		panel.update_approach(point[1], true)
+		expect(sheet.get_child_count() > 0, "visual pencil mark on " + point[2])
+		panel.map_pin(anchor)
+		expect(approaches == ["none"], "marking the same approach removes the mark")
+		approaches.clear()
+		panel.update_approach("none", true)
+		expect(sheet.get_child_count() == 0, "clear photo mark")
+	panel.update_approach("orchard", false)
+	panel.map_pin(initial.position + Vector2(.72,.40) * initial.size)
+	expect(approaches.is_empty() and sheet.get_child_count() > 0, "read-only print keeps the original mark")
+	panel.close()
+
 func run() -> void:
 	var panel := Papers.new()
 	panel.pin_at.connect(func(uv: Vector2): placed.append(uv))
+	panel.approach_at.connect(func(id: String): approaches.append(id))
 	root.add_child(panel)
 	for item in panel.transcripts:
 		panel.document(item, [])
@@ -62,6 +108,8 @@ func run() -> void:
 		if item != "map":
 			panel.map_pin(center)
 			expect(placed.is_empty(), item + " avoids accidental pins")
+			expect(approaches.is_empty(), item + " has no approach outside rescue")
+			if item in ["photo","photo_late"]: print_clues(panel, item)
 			continue
 		for location in LOCATIONS:
 			var uv: Vector2 = LOCATIONS[location] / MAP_SIZE
