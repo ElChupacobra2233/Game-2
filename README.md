@@ -2,7 +2,9 @@
 
 **November 1997.** The beige line takes calls from Bellwether. The red one takes calls from Bellwether nine minutes from now.
 
-A private first-person horror game for Windows and Linux. The opening chapter, **The Wrong Time**, runs offline. The desk, electronics, clocks, street map and evidence are part of the playable space. Voices are temporary synthetic performances. The extended campaign is in development.
+A private first-person horror game for Windows and Linux. Choose **The Wrong Time** for the opening demo, or **Extended shift** in the full development build to stay at the desk for six chapters. The two modes keep separate saves and share your case files. Both run offline. Calls use temporary synthetic performances. Some photographs use generated imagery.
+
+The opening takes about half an hour if you stay on the normal clock. A full night lasts about 3 hours and 33 minutes by the game clock after the opening acceleration. You can use standby at quiet moments. These are timing targets, not measured player completion times.
 
 ## Play
 
@@ -32,12 +34,13 @@ Godot 4.7.2 was used for development and export. Use the matching stable desktop
 godot --headless --path game --import
 godot --path game
 tools/qa/verify.sh
-python3 tools/package.py
+python3 tools/package.py --edition demo
+python3 tools/package.py --edition extended
 ```
 
-The packager requires Python 3.12+, Bash, Git and a Linux build host. It builds a clean Git revision, tests it and verifies both archives under `build/packages`. Uncommitted changes are deliberately excluded. For a real-time, headless shift run `godot --headless --max-fps 30 --path game -s ../tools/qa/long_shift.gd`. Use `tools/qa/capture.sh` with a private display for scripted frame captures. See [QA](PLAYTEST_RESULTS.md) and [limitations](KNOWN_ISSUES.md).
+The packager requires Python 3.12+, Bash, Git and a Linux build host. It builds a clean Git revision, tests it and verifies both archives under `build/packages`. Uncommitted changes are deliberately excluded. For a real-time, headless opening run `godot --headless --max-fps 30 --path game -s ../tools/qa/long_shift.gd`. Use `campaign_clock.gd` in the same directory for the longer shift. See the [input tests](tools/qa/player/README.md) for keyboard and controller routes. Use `tools/qa/capture.sh` with a private display for scripted frame captures. See [QA](PLAYTEST_RESULTS.md) and [limitations](KNOWN_ISSUES.md).
 
-The Godot compatibility renderer keeps the room testable with software OpenGL. [Art](ART_DIRECTION.md), [sound](AUDIO_DIRECTION.md) and [printed evidence](tools/map/README.md) have offline source pipelines. The shipped package contains their outputs. The opening simulation lives in `game/sim`, spatial presentation in `game/desk`, `game/world`, `game/storm` and `game/sound`. `game/main.gd` connects the player, devices and saves.
+The Godot compatibility renderer keeps the room testable with software OpenGL. [Art](ART_DIRECTION.md), [sound](AUDIO_DIRECTION.md) and [printed evidence](tools/map/README.md) have offline source pipelines. The shipped package contains their outputs. The opening simulation lives in `game/sim`, the long shift in `game/campaign`, spatial presentation in `game/desk`, `game/world`, `game/storm` and `game/sound`. `game/main.gd` connects the player, devices and saves.
 
 ## Production
 

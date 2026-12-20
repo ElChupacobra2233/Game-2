@@ -11,3 +11,6 @@
 - Isolated demo and campaign saves. Added 26 longer-shift situations, optional callbacks, a physical emergency switchboard, hydro selector, live field feeds, the duty binder and seven longer-shift outcomes. Early tests use captions while the campaign voice bank is recorded.
 - Added projected phone keys and VHF controls alongside the larger interface, a rolling voice log, references during calls, and branch-specific retry data. Repositioned subtitles after a live mouse test found a blocked video button.
 - Timed the original demo route at 29:46.37. Built live closing scenes with a turning lock, a sheet sliding under the door, a raised receiver and a caller seen outside. Mat height and paper travel were corrected after visual review.
+- Completed 485 campaign performances in addition to the 174 opening and closing cues. Verified extended snapshot `7ebdd375` through a clean build and Linux and Wine input probes.
+- Added an idle telephone that repeats personal dialing, the two sides of an old tape, the time clock, a wet claim ticket and a signal that returns from the wrong window. Corrected the camera at the junction between two panes.
+- Isolated build profiles, fixed campaign-only dependencies in demo tests and changed the long-run driver to read station time on slow frames.

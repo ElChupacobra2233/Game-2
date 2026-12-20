@@ -16,6 +16,12 @@ The demo begins at 23:47. Before 00:03 the clock runs four times wall speed. The
 
 The direct warning, ridge diversion and police escort make different claims on shared resources. A late clinic rescue spends the beds arranged during handover. The relay breaker can spare a responder at a cost to the valley. The final confrontation also depends on prior discoveries. See [the incident database](EMERGENCY_DATABASE.md) for spoilers.
 
+## After the first three rescues
+
+The opening follows its own door incident to eight possible reports. The longer shift keeps earlier decisions and sends the player down the corridor. A physical switchboard, a spillway selector and four field cameras extend the desk. Calls can arrive from someone only alive in an earlier recording. The final report depends on people still able to help, infrastructure left in service, the preservation of records and the warning route.
+
+During lulls the operator can compare two tracks of county tape, recognize their own dialing rhythm on an idle pair, inspect a duplicate time card, follow a tower lamp test or cut a private pattern into a coat ticket. These moments belong to the same timeline. The player may miss them and still respond to the next emergency.
+
 ## Acceptance tests for further work
 
 - A player can explain the next step using the room, hearing or reading the same clues.
