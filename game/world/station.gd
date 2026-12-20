@@ -1,6 +1,10 @@
 extends "res://world/fixtures.gd"
 ## Bellwether Station 2, November 1997. Origin under the dispatch console.
 
+signal action_requested(id: String)
+signal close_requested
+
+const LINE_ROOM := preload("res://world/line_room.gd")
 const MAP := "res://art/map.png"
 const W := 7.4
 const D := 5.7
@@ -9,6 +13,10 @@ const AISLE := 1.78
 const NIGHT_START := 23*3600 + 47*60
 
 var replacement := preload("res://world/relief.gd").new()
+var service: LINE_ROOM
+var _sealed: Node3D
+var _partition: StaticBody3D
+var _campaign := false
 var _clock_hands: Array[Node3D] = []
 var _footprints: Node3D
 var _chair: Node3D
@@ -66,6 +74,7 @@ func sync(state: Dictionary) -> void:
 	_flicker = state.get("flicker", true)
 	if not is_node_ready() and _clock_hands.is_empty():
 		return
+	_sync_wing(state)
 	var secs: float = NIGHT_START + float(state.get("time",0))
 	_clock_hands[0].rotation.z = -TAU * fposmod(secs,43200.) / 43200.
 	_clock_hands[1].rotation.z = -TAU * fposmod(secs,3600.) / 3600.
@@ -138,7 +147,7 @@ func _solid_wall(root: Node3D, cx: float, width: float, top := H, bottom := 0.) 
 
 func _shell() -> void:
 	_b(self,Vector3(0,-.06,1.15),Vector3(W,.12,D),"carpet")
-	_hit(self,Vector3(0,-.10,3.15),Vector3(W+.1,.2,9.9))
+	_hit(self,Vector3(.53,-.10,3.15),Vector3(8.61,.2,9.9))
 	_shade(self,Vector3(0,.0015,.06),Vector2(4.3,2.46))
 	var north := _at(self,Vector3(0,0,-1.7))
 	_window_bank(north,6.72,5)
@@ -162,10 +171,13 @@ func _shell() -> void:
 	_b(self,Vector3(0,-.056,6),Vector3(AISLE,.112,4),"lino")
 	for k in [-1.,1.]:
 		var side := _at(self,Vector3(k*AISLE*.5,0,6),-90*k)
-		_solid_wall(side,0.,4.)
-		_b(side,Vector3(0,1.77,.008),Vector3(4,1.79,.013),"wainscot")
-		_b(side,Vector3(0,1.02,.024),Vector3(4,.046,.036),"iron")
-		_b(side,Vector3(0,1.05,.021),Vector3(4,.011,.041),"brass")
+		if k<0.:
+			_corridor_wall(side,0.,4.)
+		else:
+			_corridor_wall(side,-1.42,1.16)
+			_corridor_wall(side,1.05,1.90)
+			_solid_wall(side,-.37,.94,H,2.15)
+			_b(side,Vector3(-.37,2.412,.008),Vector3(.94,.512,.013),"wainscot")
 		for i in 2:
 			_c(side,Vector3(0,2.53+.061*i,.056),.018,4.,"grille").rotation.z = PI/2.
 		for i in 5:
@@ -177,6 +189,12 @@ func _shell() -> void:
 	for x in [-2.42,2.42]:
 		_convector(_at(self,Vector3(x,0,-1.64)))
 	_convector(_at(self,Vector3(-3.63,0,-.4),90.))
+
+func _corridor_wall(side: Node3D, center: float, width: float) -> void:
+	_solid_wall(side,center,width)
+	_b(side,Vector3(center,1.77,.008),Vector3(width,1.79,.013),"wainscot")
+	_b(side,Vector3(center,1.02,.024),Vector3(width,.046,.036),"iron")
+	_b(side,Vector3(center,1.05,.021),Vector3(width,.011,.041),"brass")
 
 func _window_bank(root: Node3D, width: float, count: int) -> void:
 	_solid_wall(root,0,width,.93)
@@ -533,7 +551,9 @@ func _entry() -> void:
 	for i in range(-2,3):
 		_c(wall_light,Vector3(i*.041,0,.165),.005,.272,"iron")
 	# Locked telephone service closet and the emergency extinguisher.
-	var closet := _at(self,Vector3(.89,0,5.63),-90.)
+	var closet := _at(self,Vector3(.89,0,5.63),-90.,true)
+	_sealed = closet
+	_b(closet,Vector3(0,1.077,-.033),Vector3(.953,2.155,.055),"iron")
 	_b(closet,Vector3(0,1.079,.04),Vector3(.916,2.145,.079),"seal")
 	_b(closet,Vector3(0,1.056,.06),Vector3(.861,2.07,.068),"arch")
 	_b(closet,Vector3(0,.426,.094),Vector3(.516,.258,.022),"iron")
@@ -542,7 +562,7 @@ func _entry() -> void:
 	_card(closet,Vector3(0,1.62,.096),Vector2(.515,.084),"store")
 	_c(closet,Vector3(-.347,1.014,.127),.041,.069,"steel",true)
 	_ball(closet,Vector3(-.347,1.014,.17),Vector3(.076,.076,.085),"brass")
-	_hit(closet,Vector3(0,1.079,.04),Vector3(.916,2.158,.156))
+	_partition = _hit(closet,Vector3(0,1.079,.04),Vector3(.952,2.158,.156))
 	var bottle := _at(self,Vector3(-.89,.37,4.658),90.)
 	_b(bottle,Vector3(0,.368,.073),Vector3(.162,.361,.077),"iron")
 	_c(bottle,Vector3(0,.298,.144),.085,.455,"red")
@@ -737,3 +757,46 @@ func _ripple(seconds: float) -> void:
 		var height := speed*seconds - 4.905*seconds*seconds
 		_splashes[i].visible = height > 0.
 		_splashes[i].position = Vector3(.37*seconds*sin(i*2.44),height,.37*seconds*cos(i*2.44))
+
+
+func _sync_wing(state: Dictionary) -> void:
+	var enabled: bool = state.get("campaign",false)
+	if enabled != _campaign:
+		_campaign = enabled
+		_sealed.visible = not enabled
+		_partition.collision_layer = 0 if enabled else 1
+		if enabled and not is_instance_valid(service):
+			service = LINE_ROOM.new()
+			service.name = "LineRoom"
+			service._mat = _mat.duplicate()
+			service._surface = _surface.duplicate()
+			service._bevels = _bevels
+			add_child(service)
+			service.panel.action_requested.connect(action_requested.emit)
+			service.panel.close_requested.connect(close_requested.emit)
+		if is_instance_valid(service):
+			service.enable(enabled)
+	if enabled:
+		service.sync(state)
+
+func prompt(id: String) -> String:
+	match id:
+		"manual": return "Field manual   /   six sheets"
+		"patch": return "Emergency tie lines"
+		"utility": return "Line room"
+	return ""
+
+func act(id: String) -> void:
+	if _campaign and id=="patch":
+		action_requested.emit("patch")
+
+func enter(camera: Camera3D) -> void:
+	if _campaign and is_instance_valid(service):
+		service.panel.enter(camera)
+
+func leave() -> void:
+	if is_instance_valid(service):
+		service.panel.leave()
+
+func handle(event: InputEvent) -> bool:
+	return _campaign and is_instance_valid(service) and service.panel.handle(event)

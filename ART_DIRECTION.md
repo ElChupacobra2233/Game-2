@@ -25,3 +25,9 @@ Regenerate the original rig with `blender -b --factory-startup -t 2 --python too
 ## Beyond the glass
 
 The flooded parking lot, conifers, generator yard, light shafts, rain and road markings use original procedural textures and Godot geometry. The county wagon is an original glTF model. Regenerate from the repository root using `tools/storm/weather_maps.py`, `tools/storm/rescue.py` and `tools/storm/lettering.py`. From `game/`, run `godot --headless --script ../tools/storm/test_storm.gd` and `godot --audio-driver Dummy --script ../tools/storm/capture.gd -- ../build/storm` on a display for the pictures. Check both the storm and the dark intervals between lightning strikes.
+
+## Campaign line room
+
+The door on the east side of the exit corridor is propped open for the campaign. Its backup battery rack, cable ladder and signal room use concrete block, green enamel and a wooden instrument surround. The dispatch map and breaker flank the six-tab field manual. At the switchboard, labels and source numbers duplicate cable colours. A raised lead previews the replacement. Only the simulation can commit a connection, and the board remains lit on battery power.
+
+Regenerate these prints with `python tools/station/service_art.py`. Run `godot --headless --path game --script ../tools/station/test_patch.gd` for the passage, interaction rays, controls and all 36 connections against a local echo of the simulator. Capture images on a display with `godot --path game --script ../tools/station/line_views.gd -- --desk` to check both power states.

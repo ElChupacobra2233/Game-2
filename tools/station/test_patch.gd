@@ -1,0 +1,138 @@
+extends SceneTree
+## Send real input events through the station interface independently of the
+## campaign simulation. The stub only echoes committed routes back to the board.
+
+var room
+var player
+var board
+var actions: Array[String] = []
+var state := {"campaign":true,"patch":[0,0,0,0,0,0],"chapter":2}
+var failures := 0
+var closed := false
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func check(valid: bool, why: String) -> void:
+	if not valid:
+		push_error(why)
+		failures += 1
+
+func _event(id: String) -> void:
+	actions.append(id)
+	var fields := id.split(":")
+	if fields.size()==3:
+		var previous: int = state.patch.find(int(fields[2]))
+		if previous>=0:
+			state.patch[previous]=0
+		state.patch[int(fields[1])-1]=int(fields[2])
+	elif fields[0]=="unplug":
+		state.patch[int(fields[1])-1]=0
+	room.sync(state)
+
+func _key(code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	check(room.handle(event),"Key was discarded: "+str(code))
+
+func _joy(button: JoyButton) -> void:
+	var event := InputEventJoypadButton.new()
+	event.button_index = button
+	event.pressed = true
+	check(room.handle(event),"Button was discarded: "+str(button))
+
+func _axis(axis: JoyAxis, value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.axis = axis
+	event.axis_value = value
+	check(room.handle(event),"Axis was discarded.")
+
+func _mouse(x: float, y: float) -> void:
+	var event := InputEventMouseButton.new()
+	event.position = player.camera.unproject_position(board.to_global(Vector3(x,y,.044)))
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	check(room.handle(event),"Missed click on "+str(Vector2(x,y)))
+
+func _aim(from: Vector3, toward: Vector3) -> String:
+	player.camera.global_position = from
+	player.camera.look_at(toward)
+	return player.ray_target()
+
+func _run() -> void:
+	room=load("res://world/station.gd").new()
+	player=load("res://dispatcher.gd").new()
+	root.add_child(room)
+	root.add_child(player)
+	room.action_requested.connect(_event)
+	room.close_requested.connect(func():closed=true)
+	await physics_frame
+	await physics_frame
+	check(room.service==null,"Demo allocated campaign furniture.")
+	check(room._partition.collision_layer==1,"Demo closet is open.")
+	var at_door := Transform3D(Basis.IDENTITY,Vector3(0.,.01,5.63))
+	var east := Vector3(2.56,0.,0.)
+	check(player.test_move(at_door,east),"Passage is open in demo.")
+	room.sync(state)
+	board=room.service.panel
+	await physics_frame
+	await physics_frame
+	check(room._partition.collision_layer==0,"Line room cannot be entered.")
+	check(not player.test_move(at_door,east),"Service doorway is obstructed.")
+	check(not player.test_move(at_door.translated(east),-east),"Cannot return to the main station.")
+	check(_aim(Vector3(2.314,1.51,1.872),Vector3(3.51,1.04,1.99))=="manual","Manual is out of reach.")
+	check(_aim(Vector3(3.225,1.51,5.91),Vector3(4.466,1.46,6.01))=="patch","Panel is out of reach.")
+	var pose: Transform3D = player.camera.transform
+	var field: float = player.camera.fov
+	room.act("patch")
+	room.enter(player.camera)
+	check(actions==["patch"],"Activation emitted more than once.")
+	_key(KEY_T)
+	check(actions[-1]=="test:1","Source test used wrong line.")
+	_key(KEY_E)
+	_key(KEY_S)
+	_key(KEY_ENTER)
+	check(actions[-1]=="patch:1:2","Keyboard routing failed.")
+	check(board._cables[0].visible and board._numbers[1].text=="01","Route lamp and cable not connected.")
+	_key(KEY_A)
+	_key(KEY_W)
+	_key(KEY_E)
+	check(board._preview.visible and not board._cables[0].visible,"Selected lead still connected visually.")
+	_key(KEY_BACKSPACE)
+	check(actions[-1]=="unplug:1" and not board._cables[0].visible,"CUT did not release the wire.")
+	_key(KEY_A)
+	_key(KEY_W)
+	_joy(JOY_BUTTON_DPAD_DOWN)
+	_joy(JOY_BUTTON_A)
+	_axis(JOY_AXIS_LEFT_Y,.82)
+	_axis(JOY_AXIS_LEFT_Y,.98)
+	_axis(JOY_AXIS_LEFT_Y,0.)
+	_joy(JOY_BUTTON_A)
+	check(actions[-1]=="patch:2:3","Controller route or stick latch failed.")
+	_mouse(-.911,board._row(3))
+	check(actions[-1]=="test:4","Mouse missed TEST key.")
+	# All permutations can be reached by clicking both labels and the physical sockets.
+	for i in 6:
+		for j in 6:
+			_mouse(-.52 if j%2 else -.354,board._row(i))
+			_mouse(.61 if i%2 else .354,board._row(j))
+			check(actions[-1]=="patch:%d:%d"%[i+1,j+1],"Clicked wrong circuit.")
+			check(state.patch[i]==j+1,"Routing did not reach the requested target.")
+			check(board._numbers[j].text=="%02d"%(i+1),"Displayed source number is wrong.")
+	state.power=false
+	room.sync(state)
+	_mouse(-.765,board._row(5))
+	check(actions[-1]=="unplug:6","Battery operation failed.")
+	_mouse(.827,-.465)
+	check(closed,"Physical release button did not exit.")
+	room.leave()
+	check(player.camera.transform.is_equal_approx(pose) and is_equal_approx(player.camera.fov,field),"View did not restore.")
+	room.sync({})
+	await physics_frame
+	check(not room.service.visible and room._partition.collision_layer==1,"Campaign items leaked into the demo.")
+	check(_aim(Vector3(2.314,1.51,1.872),Vector3(3.51,1.04,1.99))!="manual","Hidden manual still captures interaction.")
+	room.sync(state)
+	check(room.service.visible and room._partition.collision_layer==0,"The utility wing did not restore.")
+	print("Line room test: ",actions.size()," actions. Total failures: ",failures)
+	quit(1 if failures else 0)
