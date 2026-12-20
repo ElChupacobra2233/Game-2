@@ -1,19 +1,25 @@
 extends "../qa/player/play.gd"
 ## Production keyboard, pointer, controller and save path. The only accelerated
 ## time is the wait for the first incoming call at the end of the test.
-func default_controls() -> bool: return true
+func default_controls() -> bool: return "--flat" not in OS.get_cmdline_user_args()
 
 func exercise_scene() -> void:
 	if pad: await press(JOY_BUTTON_A)
 	else: await choose("new")
-	await frames(380)
+	await frames(72)
 	if not check(game.in_game and game.player.seated,"Start a seated handover"): return
 	var deck = game.desk._kit
-	if not await interact("tape"): return
+	if not await look_at_object("tape"): return
+	check(game.hud.intro.visible and game.hud.prompt_bg.is_visible_in_tree(),"Tape is actionable during the opening dateline")
+	await use()
 	await frames(10)
 	if not check(deck._running and deck._line==0 and game.hud.handover_playing,"Handover on control input"): return
-	check("Stop" in game.hud.prompt.text,"Stop control advertised while playing")
+	check(game.hud.prompt_bg.is_visible_in_tree() and "Stop" in game.hud.prompt.text,"Stop control advertised while playing")
+	check(game.hud.intro.visible and "1997" in game.hud.dateline.text.replace(" ",""),"The early listener still gets the date")
+	check(not game.hud.title.get_global_rect().intersects(game.hud.caption_bg.get_global_rect()),"Title clears the first caption")
 	await capture("kit-play")
+	await frames(243)
+	check(not game.hud.intro.visible and game.hud.intro_timer==.0,"Opening fades while Kit speaks")
 	await tap(KEY_SPACE)
 	await frames(15)
 	check(deck._line==1 and game.dialogue.current.get("id","")=="handover_1","Skip one line without stopping")
@@ -62,4 +68,5 @@ func exercise_scene() -> void:
 	if not await interact("red"): return
 	await frames(6)
 	check(game.items.receiver=="red" and not deck._running,"Picking up stops Kit")
+	check(not game.hud.handover_playing and not game.hud.prompt_bg.is_visible_in_tree(),"No transport prompt on the incoming line")
 	check(game.dialogue.current.get("id","")=="bus_river_0","First call is heard")

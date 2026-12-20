@@ -180,12 +180,14 @@ func paper_notices(paper:Control) -> void:
 	bell.position.y = center - bell.size.y*.5
 
 func chapter(index:int,heading:String,at:String) -> void:
+	intro.position.y = 0
 	dateline.text = ("C H A P T E R    %02d       /       "%index)+at
 	title.text = heading
 	intro_timer = 5.2
 	help_timer = 0
 
 func opening() -> void:
+	intro.position.y = 0
 	dateline.text = "N O V   1 5    1 9 9 7     /     1 1 : 4 7   P M"
 	title.text = "THE WRONG TIME"
 	intro_timer = 5.2
@@ -195,12 +197,16 @@ func opening() -> void:
 
 func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:bool,free:bool,speaking:bool=false) -> void:
 	var available := free and not speaking and receiver==""
+	# On an early start keep the opening dateline clear of Kit's subtitles.
+	# Let it finish once, without flashing back in every gap in her speech.
+	var early_tape := help_timer>0 and intro_timer>0 and handover_playing
+	if early_tape: intro.position.y = -309
 	if shown_task!=task:
 		shown_task = task
 		objective.text = task
 		task_timer = 10.0
 	if free:
-		if not caption_bg.visible: intro_timer = maxf(0,intro_timer-dt)
+		if early_tape or not caption_bg.visible: intro_timer = maxf(0,intro_timer-dt)
 		help_timer = maxf(0,help_timer-dt)
 		if intro_timer<=0 and available: task_timer = maxf(0,task_timer-dt)
 	else:
@@ -209,7 +215,7 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	alert.position.y = 89 if free else (57 if instrument=="atlas" else -9)
 	alert.visible = alert_timer>0
 	alert.modulate.a = minf(alert_timer*2,1.0)
-	intro.visible = free and intro_timer>0 and not caption_bg.visible
+	intro.visible = free and intro_timer>0 and (early_tape or not caption_bg.visible)
 	intro.modulate.a = clampf(minf(5.2-intro_timer,intro_timer)*1.7,0,1)
 	objective.visible = available and guide and (keep_task or task_timer>0) and intro_timer<0.7 and not task.is_empty()
 	objective.modulate.a = 1.0 if keep_task else minf(task_timer*2,1)
@@ -219,7 +225,7 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	bell.position.y = 30 if free else -3
 	bell.visible = free or alert_timer<=0
 	dot.visible = free
-	prompt_bg.visible = free and id!="" and receiver=="" and intro_timer<=0
+	prompt_bg.visible = free and id!="" and receiver=="" and (intro_timer<=0 or id=="tape")
 	var name_text:String = VERBS.get(id,id)
 	if id=="tape" and handover_playing:
 		name_text="Rewind     RB  Stop" if use_pad else "Rewind     Backspace  Stop"
