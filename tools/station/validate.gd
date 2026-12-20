@@ -26,7 +26,7 @@ func _check_station() -> void:
 		"breaker":[Vector3(2.07,1.51,2.56),Vector3(3.57,1.4,2.64)],
 		"archive":[Vector3(2.59,1.51,2.14),Vector3(2.86,1.03,3.3)],
 		"cabinet":[Vector3(2.04,1.51,2.14),Vector3(2.21,1.03,3.3)],
-		"switch":[Vector3(-.87,1.51,2.69),Vector3(-1.20,1.30,3.89)],
+		"switch":[Vector3(-.57,1.51,3.496),Vector3(-1.20,1.30,3.89)],
 		"door":[Vector3(0,1.51,6.38),Vector3(0,1.02,7.92)],
 		"peephole":[Vector3(.26,1.51,6.74),Vector3(0,1.54,7.90)],
 	}

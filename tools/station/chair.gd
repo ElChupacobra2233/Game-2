@@ -101,10 +101,14 @@ func _approaches() -> void:
 			var spot:=point+direction*minf(2.5,k*.028)
 			if (spot.y<.784 or spot.y>3.04) and absf(spot.x)<1.69: break
 			if absf(spot.x)>2.835 or spot.distance_squared_to(rig.VISITOR)<.54*.54: break
+			var trolley:Vector2=(spot-rig.CART).rotated(.68).abs()-Vector2(.3085,.26)
+			if trolley.max(Vector2.ZERO).length()<.24: break
 			state.operator_position=Vector3(spot.x,.005,spot.y)
 			_step(1./60.)
 			peak=maxf(peak,rig.position.distance_to(previous)*60.)
 			nearest=minf(nearest,rig.position.distance_to(state.operator_position))
+			if rig._loose.distance_to(rig.CART)<rig.CART_GAP-.003:
+				_check(false,"A caster passed through the CCTV trolley.")
 			previous=rig.position
 		_check(peak<3.21,"Snapping out of a corner.")
 		_check(nearest>.535,"Operator passed through the back.")

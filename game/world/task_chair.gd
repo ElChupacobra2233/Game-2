@@ -10,6 +10,8 @@ const MIN_EDGE := Vector2(-2.81,.902)
 const MAX_EDGE := Vector2(2.966,2.868)
 const VISITOR := Vector2(-2.055,2.626)
 const MIN_GAP := .702
+const CART := Vector2(-1.256,2.716)
+const CART_GAP := .764
 const IDLE_YAW := -.746
 const FAR := Vector2(12.,12.)
 var _vinyl := ShaderMaterial.new()
@@ -133,7 +135,8 @@ func advance(delta: float) -> void:
 func _margin(at: Vector2) -> float:
 	var low := at-MIN_EDGE
 	var high := MAX_EDGE-at
-	return minf(minf(minf(low.x,low.y),minf(high.x,high.y)),at.distance_to(VISITOR)-MIN_GAP)
+	var furniture:=minf(at.distance_to(VISITOR)-MIN_GAP,at.distance_to(CART)-CART_GAP)
+	return minf(minf(minf(low.x,low.y),minf(high.x,high.y)),furniture)
 
 func _yield_to_operator(travel: Vector2, dt:=0.) -> void:
 	var offset := _loose-_body
@@ -165,13 +168,17 @@ func _yield_to_operator(travel: Vector2, dt:=0.) -> void:
 	if bounded.y!=_loose.y:
 		_speed.y*=-.11
 	_loose=bounded
-	var away := _loose-VISITOR
-	if away.length_squared()<MIN_GAP*MIN_GAP:
+	_skirt(CART,CART_GAP)
+	_skirt(VISITOR,MIN_GAP)
+
+func _skirt(point: Vector2, gap: float) -> void:
+	var away := _loose-point
+	if away.length_squared()<gap*gap:
 		var n := away.normalized() if not away.is_zero_approx() else Vector2.RIGHT
-		var limit := (MAX_EDGE.y-VISITOR.y)/MIN_GAP
+		var limit := (MAX_EDGE.y-point.y)/gap
 		if n.y>limit:
 			n=Vector2((1. if n.x>=0. else -1.)*sqrt(1.-limit*limit),limit)
-		_loose=VISITOR+MIN_GAP*n
+		_loose=point+gap*n
 		_speed=_speed.slide(n)
 
 func _place(dt: float) -> void:
