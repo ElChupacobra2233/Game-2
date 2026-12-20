@@ -47,7 +47,7 @@ func run()->void:
 	game.player.target="tape"
 	game.use("tape")
 	step(.1)
-	check(game.hud.prompt.text.contains("Restart"),"Tape busy")
+	check(game.hud.prompt.text.contains("Rewind") and game.hud.prompt.text.contains("Stop"),"Tape transport is available while playing")
 	await shot("briefing")
 	listen("Kit")
 	step(.3)
