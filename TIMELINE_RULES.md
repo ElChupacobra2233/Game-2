@@ -33,7 +33,7 @@ The first four minutes of real time cover sixteen minutes on the desk clock. Wit
 
 ## Verification
 
-From the repository root run `godot --headless --path game --script res://tests/campaign_test.gd`. The companion `campaign_smoke.gd` follows a clean route. The test suite covers full timelines, typed saves, standby, delayed outcomes and the ending matrix.
+From the repository root run `godot --headless --path game --script res://tests/campaign_test.gd`. The companion `campaign_smoke.gd` follows a clean route. `campaign_deadlines.gd` walks all 26 later incidents at 30 seconds remaining, including blocked searches, live alternatives and alerts at the exact last departure. The test suite covers full timelines, typed saves, standby, delayed outcomes and the ending matrix.
 
 `campaign_fairness.gd` checks every legal six-line routing, departure cutoffs and local fallback routes with busy units. It injects historical conditions to isolate each puzzle. It does not enumerate every sequence of play. `campaign_authoring.gd` tests public action reachability and emitted captions. The corresponding standalone checks are `shift_test.gd`, `shift_smoke.gd` and `shift_authoring.gd`. Rendering, recorded audio and human pacing need separate checks.
 

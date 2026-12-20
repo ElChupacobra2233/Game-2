@@ -1,0 +1,171 @@
+extends SceneTree
+## Inspect the desk with thirty seconds remaining. Timed calls must either
+## admit a real intervention or stop steering the dispatcher down a lost route.
+## All histories are created with real play actions, without editing a save.
+const Campaign := preload("res://campaign/campaign.gd")
+const F := preload("res://tests/campaign_fixture.gd")
+const Hints := preload("res://campaign/guidance.gd")
+const ROUTES := {
+    "grange":[], "spur":["patch:2:1"], "release":["telemetry:2"], "camp":[], "wren":[],
+    "tower":["carrier"], "ward":["telemetry:0"], "party":["patch:6:4"],
+    "sign":["patch:4:2"], "carbon":["patch:6:5"], "masons":["hall"],
+    "badge":["tape","patch:5:5"],
+    "gravel":["mailbox","mail:c2_baby","mail_back","dial:6550","deliver:sol","hangup"],
+    "booth":["cut","patch:6:6"], "ident":["voices","patch:3:5"],
+    "register":["inquest","patch:6:5"], "return":["deny","telemetry:0"],
+    "self":["hold"], "lights":["off"], "rescue":["patch:2:1"], "hush":["patch:6:6"],
+    "copy":["patch:5:5"], "slope":["telemetry:3"], "roll":["patch:3:2"],
+    "warning":["carrier"], "last":["on","patch:5:5","patch:6:6"]
+}
+const ADVERSE := {"spur":[], "release":["telemetry:0"], "camp":[], "sign":[]}
+var s := Campaign.new()
+var initial := s.dump()
+var snapshots := {}
+var checks := 0
+var failures := 0
+var outcomes := 0
+
+func verify(ok: bool, why: String) -> void:
+    checks += 1
+    if not ok:
+        failures += 1
+        if failures <= 24:
+            printerr("FAIL ",s._clock(s.time,true)," ",why," • ",s.objective)
+
+func _initialize() -> void:
+    F.opening(s)
+    for id in s.book:
+        F.until(s,s.book[id].at)
+        snapshots[id]=s.dump()
+        F.respond(s,id,F.BEST[id])
+    verify(s.book.keys()==ROUTES.keys(),"one review per incident")
+    for id in s.book:
+        _late(id)
+    for job in [["grange",60.],["camp",300.],["wren",45.],["gravel",180.],["slope",180.]]:
+        _boundary(job[0],job[1])
+    _physical_steps()
+    _packing_road()
+    print("Deadline review • %d calls • %d late saves • %d checks • %d failures" % [snapshots.size(),outcomes,checks,failures])
+    quit(int(failures>0))
+
+func _answer() -> void:
+    for i in 3:
+        if s.ringing=="":
+            break
+        F.receive(s)
+
+func _parity(id: String) -> void:
+    var echo := [s.objective,s.screen,s.options("crt"),s.options("call")]
+    s.restore(bytes_to_var(var_to_bytes(s.dump())))
+    verify(echo==[s.objective,s.screen,s.options("crt"),s.options("call")],id+" save parity")
+    verify(s.objective!="" and s.objective.length()<=85,id+" useful objective")
+    var rows:=s.screen.split("\n")
+    verify(rows.size()<=9,id+" CRT height")
+    for text in rows:
+        verify(text.length()<=29,id+" CRT width "+text)
+
+func _late(id: String) -> void:
+    s.restore(snapshots[id])
+    _answer()
+    if id=="slope":
+        s.act("telemetry:0")
+    F.until(s,s._deadline(id)-30.)
+    _answer()
+    verify(not s._solved(id),id+" review starts on an unsolved board")
+    _parity(id)
+    var missed: bool = ROUTES[id].is_empty()
+    verify((Hints.closed(s,id)!="")==missed,id+" closure matches intervention")
+    verify((" LATE" in s.screen)==missed,id+" clear CRT marker")
+    if id=="grange":
+        verify("spur" in s.objective,"can still save Hugo")
+    if id=="camp":
+        verify("Wren" in s.objective,"can still reach Ora")
+    if id=="wren":
+        verify("report" in s.options("crt").get("skip_request",""),"keep a deliberate wait on the closed case")
+    if id=="gravel":
+        verify("mailbox" in s.objective,"still allow an unheard request")
+    if id=="roll":
+        verify("pens" in s.objective,"no expired driver recommendation")
+    for route in s.book[id].choices:
+        if route.get("eta",0.) <= 30.:
+            continue
+        var action: String = "order:"+id+":"+route.id
+        var offered: Dictionary = s._offers(route.via)
+        if action not in offered:
+            continue
+        verify("too late" in offered[action] or "closed" in offered[action],action+" identifies late arrival")
+        var before := s.dump()
+        F.command(s,id,route.id)
+        verify(not s.state.orders.has(id),action+" no false departure")
+        s.restore(before)
+    for step in ROUTES[id]:
+        verify(F.command(s,id,step),id+" still offers "+step)
+    verify(s._solved(id)!=missed,id+" prediction")
+    F.until(s,s._deadline(id))
+    verify((s.state.results[id]=="saved")!=missed,id+" actual stamp")
+    outcomes+=int(not missed)
+
+func _boundary(id:String,travel:float) -> void:
+    if id in ["gravel","slope"]:
+        s.restore(initial)
+        F.opening(s)
+        F.route(s,id,ADVERSE)
+    else:
+        s.restore(snapshots[id])
+    _answer()
+    F.until(s,s._deadline(id)-travel)
+    _answer()
+    verify(Hints.closed(s,id)=="" and not s._solved(id),id+" available on last departure")
+    verify(" LATE" not in s.screen,id+" no early closure")
+    var exact:=s.dump()
+    s.tick(.001)
+    verify(Hints.closed(s,id)!="" and " LATE" in s.screen,id+" closed first frame after deadline")
+    _parity(id)
+    s.restore(exact)
+    var rescue: Array = {"grange":["yard"],"camp":["trail"],"wren":["ice"],"gravel":["high"],"slope":["empty","telemetry:2"]}[id]
+    for command in rescue:
+        verify(F.command(s,id,command),id+" boundary order")
+    F.until(s,s._deadline(id))
+    verify(s.state.results[id]=="saved",id+" last-second departure accepted")
+
+func _physical_steps() -> void:
+    for item in [
+        ["badge","read","first time"], ["badge","tape","recording tone"],
+        ["masons","hold","gates"], ["booth","cut","splice"],
+        ["ident","voices","recorder"], ["return","deny","HOLD"]
+    ]:
+        var id:String=item[0]
+        s.restore(snapshots[id])
+        F.respond(s,id,[item[1]])
+        verify(item[2] in s.objective,id+" unfinished physical step")
+    s.restore(snapshots.self)
+    F.respond(s,"self",["open"])
+    verify("door is open" in s.objective and "  OPEN" in s.screen,"door decision is final")
+    F.respond(s,"lights",["off"])
+    verify("second feed" in s.objective,"open door means the desk also needs isolation")
+    s.restore(initial)
+    F.opening(s)
+    F.route(s,"roll",{"sign":[]})
+    _answer()
+    s.act("dial:4419")
+    verify(s.state.voice!="c6_roll_now_4419" and "order:roll:convoy" not in s.options("call"),"burned store cannot promise a convoy")
+
+func _packing_road() -> void:
+    for condition in ["dry","flooded","collision"]:
+        s.restore(initial)
+        F.opening(s)
+        var changes := {"release":["telemetry:3"]}
+        if condition=="flooded":
+            changes.release=["telemetry:2"]
+        if condition=="collision":
+            changes.spur=[]
+        F.route(s,"gravel",changes)
+        _answer()
+        F.until(s,s._deadline("gravel")-90.)
+        _answer()
+        var menu:=s._offers("6550")
+        verify(("closed" in menu["order:gravel:spur"])==(condition!="dry"),"freight crossing "+condition)
+        F.command(s,"gravel","spur")
+        verify(s.state.orders.has("gravel")==(condition=="dry"),"yard travel committed only when passable")
+        F.until(s,s._deadline("gravel"))
+        verify(s._seen("arrived:gravel")==(condition=="dry"),"no phantom yard arrival")

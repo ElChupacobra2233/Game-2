@@ -467,6 +467,8 @@ func _objective() -> String:
             return "Match the sounds to a bridge on the wall map."
         if not _seen("directory_after"):
             return "Find Bus 7 in the desk directory."
+        if time > BUS + LEAD - PATROL_TIME:
+            return "Patrol can’t get there. Call Bus 7 directly before 00:12."
         return "Reach Bus 7 before 00:12. Sheriff • 155.7"
     if _active("medic") and not _medic_safe():
         if _clinic_available():

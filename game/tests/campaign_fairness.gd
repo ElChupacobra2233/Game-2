@@ -163,6 +163,9 @@ func _prepare_departure(id: String, route: Dictionary, wet: bool, at: float) -> 
         s.state.units[unit].until=0.0
     if id=="ward":
         s.act("telemetry:1")
+    if id=="gravel" and route.id=="spur":
+        s.state.results.spur="saved"
+        s.state.flags.mill_wet=false
     if route.has("wet_penalty"):
         s.state.flags.camp_wet=wet
         if "release" in s.state.active:

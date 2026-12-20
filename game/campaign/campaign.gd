@@ -5,6 +5,7 @@ signal chapter_changed(index: int, title: String)
 
 const LampTest := preload("res://campaign/lamp_test.gd")
 const Claim := preload("res://campaign/claim.gd")
+const Guidance := preload("res://campaign/guidance.gd")
 const CASES := "res://campaign/cases.json"
 const VOICES := "res://campaign/lines.json"
 const CALLBACKS := "res://campaign/callbacks.json"
@@ -382,6 +383,7 @@ func _resolve(id: String) -> void:
 func tick(delta: float) -> void:
     if delta <= 0.0 or ending != "":
         return
+    var at_boundary := time == float(_second)
     var target := minf(time + delta, FINISH)
     if state.chapter == 1:
         super.tick(minf(target, TRANSITIONS[1]) - time)
@@ -415,7 +417,9 @@ func tick(delta: float) -> void:
                 break
         time = next
         _advance_schedule()
-    if int(time) != _second:
+    # Departures exactly on a cutoff count. Retire the old objective
+    # on the first frame after the cutoff, even inside the same second.
+    if int(time) != _second or at_boundary:
         _refresh()
     elif time >= BUS_UNLOAD - DRIVE_BY:
         # Lamps and instruments use one-second updates. A rolling vehicle
@@ -747,27 +751,18 @@ func _objective() -> String:
             return "Another call is waiting. Hang up the red line."
     if ringing == "beige":
         return "Answer the beige line or check the call log."
+    var missed := ""
     for id in state.active:
         if id == "last" and "warning" in state.active:
             return "Keep the warning up until 03:25:45. The CRT can hold the line."
         if not _solved(id):
-            if id == "camp" and _predicted("ridge_wet"):
-                return "Fire 2 can’t cross the Ridge. Call Bea at East Ridge Market."
-            if id == "gravel" and _delivery_available():
-                return "Sol is at the loading bay. Remember Bea’s call about her brother."
-            if id == "ident" and not _flag("wren_found"):
-                return "Ora didn’t find Wren. Ask Maris how to compare the two voices."
-            if id == "return":
-                var order: Dictionary = state.orders.get(id, {})
-                if order.get("id") == "deny":
-                    return "Order rejected. Set the spillway to HOLD by " + _clock(_deadline(id),true) + "."
-                if order.get("id") == "brake":
-                    return "June needs mains power for the brake. Reset the hall breaker."
-            if id == "rescue" and (not _flag("bus_saved") or _flag("ridge_wet")):
-                return "The crew is above the packing yard. Ask Ira about a working line."
-            if id=="booth" and _flag("lamp_trace"):
-                return "Mari’s in the booth you traced. Reach 0188 or call Lyle."
-            return book[id].goal
+            var warning := Guidance.closed(self,id)
+            if warning == "":
+                return Guidance.next_step(self,id)
+            if missed == "":
+                missed = warning
+    if missed != "":
+        return missed
     var errand := Claim.hint(self)
     if errand != "" and state.contact == "":
         return errand
@@ -806,7 +801,10 @@ func _screen() -> String:
     rows.append("--------------------------")
     for id in state.active:
         var mark := "*" if state.records[id] != state.originals[id][0] else " "
-        rows.append("%s%s  %s" % [mark, _clock(_deadline(id), true), _label(id)])
+        var status := ""
+        if Guidance.closed(self,id) != "":
+            status = "  OPEN" if id=="self" else "  LATE"
+        rows.append("%s%s  %s%s" % [mark, _clock(_deadline(id), true), _label(id),status])
     if state.active.is_empty():
         rows.append("ON WATCH")
     rows.append("RED / %02d   COPIES / %02d" % [state.records.size(), state.changed])
@@ -820,7 +818,8 @@ func _crt_options() -> Dictionary:
     if state.get("chapter", 1) == 1:
         return super._crt_options()
     if state.skip:
-        return {"skip_cancel":"Return to desk log","skip_accept":"Wait anyway • leave work unresolved"}
+        var choice := "Wait for the report" if Guidance.all_closed(self) else "Wait anyway • leave work unresolved"
+        return {"skip_cancel":"Return to desk log","skip_accept":choice}
     var menu := {}
     if state.mail_open:
         menu["mail_back"] = "Return to call records"
@@ -836,7 +835,7 @@ func _crt_options() -> Dictionary:
     if _ready_to_wait():
         menu["advance"] = _wait_label()
     else:
-        menu["skip_request"] = "Wait without intervening…"
+        menu["skip_request"] = "Wait for the report…" if Guidance.all_closed(self) else "Wait without intervening…"
     if not state.messages.is_empty() or not state.checkins.is_empty():
         var unread := 0
         for item in state.messages.values():
@@ -870,6 +869,11 @@ func _crt_options() -> Dictionary:
 
 func _delivery_available() -> bool:
     return _flag("word_requested") and not _flag("word_delivered") and time < _deadline("gravel")
+
+func _yard_blocked(id: String, route: Dictionary) -> bool:
+    # Ira can still answer questions about a flooded yard. A conversation
+    # about the obstruction must not put a vehicle in motion.
+    return id=="gravel" and route.id=="spur" and (not _flag("spur_clear") or _flag("mill_wet"))
 
 func _travel(route: Dictionary) -> float:
     var duration: float = route.get("eta",0.0)
@@ -918,7 +922,9 @@ func _offers(via: String) -> Dictionary:
             if not ask and (prior.get("id") == route.id or (prior.has("unit") and not recall) or _solved(id)):
                 continue
             var label: String = route.label
-            if route.has("unit") and not _free(route.unit):
+            if _yard_blocked(id,route):
+                label = "Check the freight yard • crossing closed"
+            elif route.has("unit") and not _free(route.unit):
                 label = "%s • busy until %s" % [UNITS[route.unit],_clock(state.units[route.unit].until,true)]
             elif _travel(route) > 0:
                 var latest: float = _deadline(id) - _travel(route)
@@ -1025,6 +1031,10 @@ func _dial(number: String) -> void:
     if number == "2174" and not _flag("bus_saved"):
         _clip("wrong")
         return
+    if number == "4419" and "roll" in state.active and not _flag("store_safe"):
+        _clip("c3_masons_now_4419")
+        alert.emit("East Ridge has no convoy after the fire.")
+        return
     if number == "2174" and "rescue" in state.active and _flag("ridge_wet"):
         _clip("c2_idle_2174")
         alert.emit("Ridge closed. Bus 7 is on the east bank.")
@@ -1066,7 +1076,7 @@ func _place_order(code: String) -> void:
     for route in book[id].choices:
         if route.id != parts[2]:
             continue
-        if route.get("ask", false):
+        if route.get("ask", false) or _yard_blocked(id,route):
             _mark(code)
             _clip(route.voice)
             return
