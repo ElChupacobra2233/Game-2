@@ -536,6 +536,136 @@ func cup() -> void:
     check(game.dialogue.current.get("id")=="c5_self_cold_0" and coffee._second,"replay leaves the physical cup alone")
     game._close()
 
+func held_receiver(extended:bool) -> void:
+    game.begin({},extended)
+    game.shift.tick(959.5)
+    game.use("breaker")
+    game.use("red")
+    step(DT)
+    check(game.items.receiver=="red" and game.shift.ringing=="" and "Hang up" in game._goal(),
+        "receiver occupied at 00:03")
+    check(game._save("manual"),"save on red")
+    game._load_slot("manual",extended)
+    step(DT)
+    check(game.shift.time==960.+DT and game.items.receiver=="red" and not game.shift.power and
+        game.shift.state.contact=="red" and "Hang up" in game._goal(),"held receiver restored")
+    game._close()
+    check(game.shift.ringing=="red","alarm resumed on battery")
+    game.use("red")
+    step(.375)
+    check(game.dialogue.current.get("id")=="bus_river_0","first forecast still readable")
+    game._load_slot("checkpoint",extended)
+    check(game.items.receiver=="" and game.shift.state.contact=="" and game.shift.time==960. and
+        game.shift.ringing=="red" and not game.dialogue.busy(),"no stale handset on retry")
+    step(.25)
+    game.use("red")
+    step(.375)
+    game._close()
+    game.use("breaker")
+    game.shift.tick(1320.-DT-game.shift.time)
+    game.use("crt")
+    game._panel_command("act|skip_request")
+    check("skip_accept" in game.console.current_options and game._save("manual"),"save an unresolved decision")
+    game._load_slot("manual",extended)
+    check(game.modal=="crt" and game.shift.state.skip and "skip_accept" in game.console.current_options,
+        "pending wait not confirmed automatically")
+    step(DT)
+    check(game.shift.time==1320. and game.shift.ringing=="red" and not game.shift.state.skip and
+        "skip_accept" not in game.console.current_options,"new ring removed old confirmation")
+    game._panel_command("act|skip_accept")
+    check(game.shift.time==1320. and not game.standing_by,"no double wait")
+    game._load_slot("manual",extended)
+    game._panel_command("act|skip_cancel")
+    check(not game.shift.state.skip and game.shift.time==1320.-DT,"cancel does not wait")
+    game._load_slot("manual",extended)
+    game._panel_command("act|skip_accept")
+    check(game.shift.time==1320. and game.shift.ringing=="red" and not game.standing_by,"resumed wait stops at next ring")
+    game._load_slot("checkpoint",extended)
+    check(game.modal=="" and not game.shift.state.skip and game.shift.ringing=="red" and game.shift.time==1320.,
+        "next alarm checkpoint is clean")
+    game.use("red")
+    step(.25)
+    check(game.shift.state.read.has("medic") and game.dialogue.current.get("id","").begins_with("medic"),
+        "medical call ready following retry")
+
+func call_line(number:String) -> void:
+    game.use("beige")
+    for digit in number: game._digit(digit)
+    game._digit("CALL")
+
+func rollover() -> void:
+    var route:=Campaign.new()
+    F.until(route,2430.-DT)
+    route.act("breaker")
+    var point:=source.duplicate(true)
+    point.shift=route.dump()
+    game.begin(point)
+    call_line("0009")
+    check(game._save("manual"),"save with 0009 on the line")
+    game._load_slot("manual",true)
+    step(DT)
+    check(game.shift.chapter==2 and game.shift.state.rolled_over and game.shift.state.relay_result=="saved",
+        "isolated exchange transferred on its stamp")
+    check(game.shift.state.contact=="0009" and game.modal=="call" and game.items.receiver=="beige",
+        "connection survives chapter change")
+    game._close()
+    game.shift.tick(game.shift.book.grange.at-DT-game.shift.time)
+    game.use("red")
+    step(DT)
+    check(game.shift.ringing=="" and "Hang up" in game.shift.objective and game._save("manual"),
+        "first alarm after rollover waits for cradle")
+    game._load_slot("manual",true)
+    game._close()
+    game.use("red")
+    step(.25)
+    check(game.dialogue.current.get("id","").begins_with("c2_grange_danger") and not game.shift.power,
+        "local battery receives the first fire forecast")
+    game._close()
+    call_line("4170")
+    check(game.console.current_options.has("order:grange:yard"),"route available on dead mains")
+    game._panel_command("act|order:grange:yard")
+    game._close()
+    check(game.shift._solved("grange"),"shelter evacuated on time")
+
+func delayed_return() -> void:
+    var route:=Campaign.new()
+    F.opening(route)
+    F.respond(route,"grange",["yard"])
+    var first:Dictionary=route._callbacks.values().front()
+    F.until(route,first.at-DT)
+    route.act("breaker")
+    var point:=source.duplicate(true)
+    point.shift=route.dump()
+    game.begin(point)
+    call_line("0009")
+    step(DT)
+    check(game.shift.ringing=="" and game.shift.state.incoming.id==first.id and
+        game.shift.state.contact=="0009","beige handset busy")
+    var message:Dictionary=game.shift.state.messages[first.id].duplicate(true)
+    check(not message.heard and game._save("manual"),"message waiting on battery")
+    game._load_slot("manual",true)
+    game._close()
+    check(game.shift.ringing=="beige" and game.shift.incoming_number==message.number,
+        "hang up to receive the call")
+    game.use("beige")
+    step(.25)
+    check(game.dialogue.current.get("id")==message.scene+"_0","live callback reached")
+    game._load_slot("manual",true)
+    game.shift.tick(first.until-game.shift.time)
+    game._close()
+    check(game.shift.ringing=="" and game.shift.state.messages[first.id]==message,
+        "missed call preserved after hangup")
+    game.use("breaker")
+    game.use("crt")
+    game._panel_command("act|mailbox")
+    check(game.console.current_options.has("mail:"+first.id) and game._save("manual"),
+        "old message accessible in mailbox")
+    game._load_slot("manual",true)
+    game._panel_command("act|mail:"+first.id)
+    step(.25)
+    check(game.dialogue.current.get("id")==message.scene+"_0" and game.shift.state.messages[first.id].heard,
+        "same take after restore in mailbox")
+
 func run() -> void:
     setup()
     for reply in ["open","hold","readback","silent"]:
@@ -556,6 +686,10 @@ func run() -> void:
     response_log(false)
     response_log(true)
     double_call()
+    held_receiver(false)
+    held_receiver(true)
+    rollover()
+    delayed_return()
     print("Acoustic return in host • %d checks • %d failures"%[checked,errors])
     game.quitting=true
     for slot in ["casebook","settings","manual","auto","checkpoint","campaign_auto","campaign_manual","campaign_checkpoint"]:
