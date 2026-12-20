@@ -15,6 +15,8 @@ var description:Label
 var age := 0.0
 var roll := 0.0
 var viewport_film:ColorRect
+var _lost := false
+var _covered:Viewport
 
 func _ready() -> void:
 	super()
@@ -22,6 +24,9 @@ func _ready() -> void:
 	material_fx.shader = preload("res://ui/feed.gdshader")
 	viewport_film = fill(self,Rect2(-2400,-1500,6000,4000),Color.WHITE)
 	viewport_film.material = material_fx
+	viewport_film.visibility_changed.connect(_coverage)
+	viewport_film.item_rect_changed.connect(_coverage)
+	get_viewport().size_changed.connect(_coverage)
 	stamp = label(self,"",Rect2(494,42,568,48),21,CREAM,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
 	camera_name = label(self,"",Rect2(219,42,395,48),21,CREAM,MONO)
 	status = label(self,"",Rect2(219,310,842,70),24,CREAM,MONO,HORIZONTAL_ALIGNMENT_CENTER)
@@ -31,7 +36,33 @@ func _ready() -> void:
 		button(self,"view|"+str(i),"",Rect2(223+212*i,612,198,44),"dark",17,true)
 	button(self,"return_crt","Terminal",Rect2(866,612,183,44),"dark",18,true)
 
+func _exit_tree() -> void:
+	_release_scene()
+
+func _release_scene() -> void:
+	if is_instance_valid(_covered):
+		_covered.disable_3d = false
+	_covered = null
+
+func _signal_loss(failed:bool) -> void:
+	if _lost==failed: return
+	_lost = failed
+	material_fx.set_shader_parameter("powerless",failed)
+	_coverage()
+
+func _coverage() -> void:
+	# With no local signal, the opaque feed draws only noise and labels.
+	# Keep the world running. Suppress the main draw only while the whole
+	# image is covered, including across pause, resize and input changes.
+	if not _lost or not is_inside_tree() or not viewport_film.is_visible_in_tree() or \
+			not viewport_film.get_global_rect().encloses(get_viewport_rect()):
+		_release_scene()
+	elif not get_viewport().disable_3d:
+		_covered = get_viewport()
+		_covered.disable_3d = true
+
 func _switch(index:int,reduced:bool,field:bool) -> void:
+	if field: _signal_loss(false)
 	visible = true
 	remote = field
 	var names := SITES if remote else NAMES
@@ -66,7 +97,7 @@ func update_frame(dt:float,shift,echo:bool) -> void:
 	material_fx.set_shader_parameter("transition",roll/0.17)
 	# The remote links use the repeater's separate battery feed.
 	var failed:bool = not remote and not shift.power
-	material_fx.set_shader_parameter("powerless",failed)
+	_signal_loss(failed)
 	var t:int = int(shift.time)+85620+(540 if echo else 0)
 	stamp.text = "11/%02d/97   %02d:%02d:%02d" % [15+t/86400,(t/3600)%24,(t/60)%60,t%60]
 	status.text = "VIDEO LOSS" if failed else ""
