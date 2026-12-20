@@ -38,6 +38,34 @@ func expect(condition: bool, description: String) -> void:
 		push_error(description)
 		failures += 1
 
+func pointer(panel: Papers, at: Vector2, button: MouseButton, pressed: bool) -> void:
+	# The sheet receives a local event position. Leave the OS pointer still so
+	# a later cursor query cannot accidentally stand in for this queued event.
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = pressed
+	event.position = at - panel.sheet.position
+	panel.paper_input(event)
+
+func click_paper(panel: Papers, at: Vector2) -> void:
+	pointer(panel, at, MOUSE_BUTTON_LEFT, true)
+	pointer(panel, at, MOUSE_BUTTON_LEFT, false)
+
+func drag_paper(panel: Papers) -> void:
+	var start := panel.sheet.get_rect().get_center()
+	pointer(panel, start, MOUSE_BUTTON_WHEEL_UP, true)
+	var origin := panel.sheet.position
+	pointer(panel, start, MOUSE_BUTTON_LEFT, true)
+	for offset in [Vector2(-28,15), Vector2(-43,9)]:
+		var event := InputEventMouseMotion.new()
+		event.position = start + offset - panel.sheet.position
+		panel.paper_input(event)
+		expect(panel.sheet.position.is_equal_approx(origin + offset), "queued drag uses sheet coordinates")
+	pointer(panel, start + Vector2(-43,9), MOUSE_BUTTON_LEFT, false)
+	expect(not panel.dragging and approaches.is_empty() and placed.is_empty(), "drag never chooses a route")
+	pointer(panel, start, MOUSE_BUTTON_WHEEL_DOWN, true)
+	expect(panel.zoom_factor == 1.0, "wheel restores minimum zoom")
+
 func print_clues(panel: Papers, id: String) -> void:
 	var options := {"approach:orchard":"Front steps","approach:meter":"Windows","approach:none":"Clear"}
 	panel.document(id, [], options)
@@ -46,11 +74,12 @@ func print_clues(panel: Papers, id: String) -> void:
 	panel.map_pin(panel.cursor)
 	expect(approaches == ["miss"], "neutral pencil position does not choose a route")
 	approaches.clear()
+	drag_paper(panel)
 	for point in EVIDENCE:
 		var anchor: Vector2 = initial.position + point[0] / PRINT_SIZE * initial.size
 		for factor in [1.0, 1.25, 2.0, 2.0]:
 			panel.change_zoom(factor, anchor)
-			panel.map_pin(anchor)
+			click_paper(panel, anchor)
 			expect(approaches == [point[1]], "%s • %s at %.2fx" % [id, point[2], panel.zoom_factor])
 			expect(placed.is_empty(), "photo never marks the wall map")
 			approaches.clear()
@@ -111,12 +140,13 @@ func run() -> void:
 			expect(approaches.is_empty(), item + " has no approach outside rescue")
 			if item in ["photo","photo_late"]: print_clues(panel, item)
 			continue
+		drag_paper(panel)
 		for location in LOCATIONS:
 			var uv: Vector2 = LOCATIONS[location] / MAP_SIZE
 			var anchor := initial.position + uv * initial.size
 			for factor in [1.0, 1.25, 1.25, 2.0, 2.0]:
 				panel.change_zoom(factor, anchor)
-				panel.map_pin(anchor)
+				click_paper(panel, anchor)
 				expect(placed.size() == 1, location + " one pin")
 				if not placed.is_empty():
 					expect((placed.front() * MAP_SIZE).distance_to(LOCATIONS[location]) < 0.1, location + " stable UV")
