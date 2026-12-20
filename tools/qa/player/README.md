@@ -23,7 +23,9 @@ Camera and recovery checks repeat turns across the ±π boundary, resume from pa
 
 `navigation.gd` starts with the default controls. It switches to larger desk controls through Settings, checks the stored preferences, follows the listed phone and radio shortcuts and resumes from pause on the selected control. A keyboard types a note across a controller pause. The route simulates a write failure by redirecting its private save directory to an existing file, then restores that directory and retries. Separate UI fixtures exercise long remapped key names. The extended save confirmation is checked when the campaign is available.
 
-`vhf_prompt.gd` uses the same launch flags as `play.gd`. It projects the radio display, lamps, tuning wheel and preset keys into the active view. It checks the prompt against those bounds, the objective, caption and controls during handover, when standing, and after walking over to the breaker and returning to battery power.
+`vhf_prompt.gd` projects the radio display, lamps, tuning wheel, preset keys, duty log and photograph into the active view. It checks prompts against the actual print, objective, controls, Kit’s voice and an injected sound caption. The route stands up, walks to the breaker and returns to battery power. Use `-- --pad --contrast --size=1280x800` to set the strongest contrast, the largest captions and the 50° field of view through the menu. This adds views from the desk edge and a magnified pass on the lower parts of the prints.
+
+The independent geometry fixture `godot --headless --path game --fixed-fps 60 -s ../tools/map/paper_prompts.gd` measures the tallest installed caption at 34 px, then tests 9,216 views in 16∶9, 16∶10, 4∶3 and 21∶9. It projects the printed areas separately from their interaction boxes. It includes non-centred aim, close crouching, remapped Insert and gamepad labels.
 
 The scripted route knows puzzle solutions, skips most speech and uses the terminal to wait. It measures reachability and input behavior. It cannot establish human comprehension, emotional impact, duration of a first playthrough, device pairing, voice quality or real-time rendering performance.
 

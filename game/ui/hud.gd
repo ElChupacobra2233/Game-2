@@ -136,11 +136,42 @@ func _place_prompt(id:String) -> void:
 	# Leave the station number, signal lights and keys visible even on battery.
 	prompt_id=id
 	var width:=374. if solid_back.get_meta("enabled",false) else 340.
-	if id=="radio":
+	if id in ["radio","notes","photo"]:
 		width=maxf(164.,ceilf(prompt.get_combined_minimum_size().x)+44.)
 	prompt_bg.position=Vector2(640.-width*.5,220. if id=="radio" else 396.).round()
 	prompt_bg.size.x=width
 	prompt.size.x=width
+
+func _beside_paper(shape:CollisionShape3D, speaking:bool) -> void:
+	# The photograph and clipboard can both be read from the room. Follow
+	# their existing hit boxes while the player changes stance or leans in.
+	var camera:=get_viewport().get_camera_3d()
+	if not camera or not is_instance_valid(shape) or not shape.shape is BoxShape3D: return
+	var span:Vector3=shape.shape.size
+	var hit:=AABB(-span*.5,span)
+	var local:=get_global_transform().affine_inverse()
+	var paper:=Rect2(640,360,0,0)
+	for corner in 8:
+		var at:=shape.to_global(hit.get_endpoint(corner))
+		paper=paper.expand(local*camera.unproject_position(at))
+	paper=paper.grow(14.)
+	var extent:=prompt_bg.size
+	var above:=minf(206.,paper.position.y-extent.y)
+	var below:=maxf(454.,paper.end.y)
+	# Keep room for two lines at 34 px through the gaps in a conversation.
+	var limit:=500. if speaking else 640.
+	if caption_bg.visible: limit=minf(limit,caption_bg.position.y-10.)
+	# The number for Pine Rest is below the photo. The VHF frequency
+	# sits above the clipboard. Prefer the opposite side in each case.
+	var photo:=prompt_id=="photo"
+	var pos:=Vector2(640.-extent.x*.5,above if photo else below)
+	if pos.y<160. or pos.y+extent.y>limit:
+		# Leave the upper strip for sound clues and the lower one for speech.
+		pos.y=minf(340.,limit-extent.y)
+		# Choose one side consistently so head sway cannot flip the tag.
+		pos.x=paper.position.x-extent.x
+		if pos.x<24.: pos.x=minf(paper.end.x,1256.-extent.x)
+	prompt_bg.position=pos.round()
 
 func caption(who:String,text:String,fs:int) -> void:
 	speaker.text = who.to_upper()
@@ -195,7 +226,7 @@ func opening() -> void:
 	alert_timer = 0
 	shown_task = ""
 
-func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:bool,free:bool,speaking:bool=false) -> void:
+func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:bool,free:bool,speaking:bool=false,target_shape:CollisionShape3D=null) -> void:
 	var available := free and not speaking and receiver==""
 	# On an early start keep the opening dateline clear of Kit's subtitles.
 	# Let it finish once, without flashing back in every gap in her speech.
@@ -251,3 +282,5 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 		hook.text = ""
 	if caption_bg.visible:
 		place_caption()
+	if prompt_bg.visible and id in ["notes","photo"]:
+		_beside_paper(target_shape,speaking)

@@ -38,6 +38,7 @@ var pitch := -0.41
 var travel := 0.0
 var bob := 0.0
 var target := ""
+var target_shape:CollisionShape3D
 var cinematic := false
 var turn_left := 0.0
 var turning := false
@@ -237,6 +238,7 @@ func _physics_process(delta:float) -> void:
 		target = ray_target()
 
 func ray_target() -> String:
+	target_shape=null
 	var space := get_world_3d().direct_space_state
 	var origin := camera.global_position
 	var query := PhysicsRayQueryParameters3D.create(origin,origin-camera.global_basis.z*3.8,0xffffffff,[get_rid()])
@@ -248,6 +250,8 @@ func ray_target() -> String:
 	var id := str(collider.get_meta("action",""))
 	if origin.distance_to(hit.position) > float(REMOTE.get(id,REACH)):
 		return ""
+	if id in ["photo","notes"] and collider is CollisionObject3D:
+		target_shape=collider.shape_owner_get_owner(collider.shape_find_owner(hit.shape)) as CollisionShape3D
 	return id
 
 func store() -> Dictionary:
