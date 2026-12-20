@@ -2,6 +2,12 @@
 
 ## Automated
 
+The private checkpoint at `03434f29` passed 82 Demo and 102 Extended verification stages from separate Git archives, including the two desktop exports. The packaged players were then driven through their own menus and save files on Linux and Windows under Wine. Both editions reached the desk, notebook, save confirmation, restore and terminal, then quit cleanly on both platforms. SHA-256 digests were checked again after staging the private archives. Playback on native Windows remains untested.
+
+After that checkpoint, a 1080p run of `tools/qa/player/double.gd` reached the physical trolley and large return, resumed a gesture from disk, observed the empty room and left again. All 61 checks passed. Keyboard and controller repeats also passed. These are scripted player inputs with the dispatch clock and rescue preconditions staged. The 508-check window host exercise independently checks approaching the window, looking away, interrupted lines, reduced flashes, restored states and neither monitor falsely registering as a look.
+
+The package run for `79270cb` stopped at a visitor assertion that still expected a caption to name a hidden chair. The revised check requires a direction, sound quality, no identified cause and a quiet interval. All 17 visitor checks passed. The failed archive was excluded from distribution.
+
 On 20 December 2026 a clean archive at `4a3c5b22` passed import, storage, simulation, smoke, dialogue reachability, host integration, map, storm, voice timing, desk, station and input checks run by `tools/qa/verify.sh`. The simulation enumerated 340 paths and reached eight endings. The original host suite exercised 40 checks. These numbers describe assertions and paths, not the number of people who played.
 
 An earlier desktop export ran through a virtual display using actual Linux and Windows executables. The Windows run used Wine 10. X11 events reached the terminal and notebook, wrote a save, restored the shift on Windows, moved the player and quit through the menu. Both normal exits released resources. Forced termination via Godot's `--quit-after` bypassed the mixer's drain and emitted warnings. Native Windows and Steam Deck tests are still required.

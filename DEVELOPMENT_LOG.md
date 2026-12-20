@@ -14,3 +14,11 @@
 - Completed 485 campaign performances in addition to the 174 opening and closing cues. Verified extended snapshot `7ebdd375` through a clean build and Linux and Wine input probes.
 - Added an idle telephone that repeats personal dialing, the two sides of an old tape, the time clock, a wet claim ticket and a signal that returns from the wrong window. Corrected the camera at the junction between two panes.
 - Isolated build profiles, fixed campaign-only dependencies in demo tests and changed the long-run driver to read station time on slow frames.
+
+## The empty chair
+
+- Put the player in control at the chair on entry. Reframed both phones at the map, the low eye at the window and the trolley beside the working desk. Added a physical survey, moving model bus, scribbled duty log and a common red pencil. The writing hand uses a contoured grip, pressure at the pads and an elbow following the player.
+- Built a working return for CAM 03, with a single lens for both sizes. Only its camera can see the dispatcher, wet coat and borrowed instruments. Rehearsing a quick look exposed an unbounded cooldown. Leaving the monitor now releases it. A second regression caught the copied cable leaving a contact mesh alive. The 1080p replay now exits cleanly.
+- Saved counts of voluntary glances, station visits and equipment use. Removed two clock-triggered footsteps and automatic changes to the working radio channel. The optional clock mark requires a clear nine seconds out of view, independently of the sound mix.
+- Put Cal's three clues in the dispatch log as they are heard. Reworked the negative in his rear-door line after an audition made the door sound operable. The latch is repeated quietly in the callback.
+- Rehearsed both routes through the window warning, a restored warning on the door line, player-controlled approach, whispered warning and knock. Survey marks and the real lamp remain visible through the peephole. Rechecked the timecard after a sound cooldown delayed the printed copy.
