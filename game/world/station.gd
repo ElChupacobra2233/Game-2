@@ -32,6 +32,11 @@ var _fear := 0
 var _sweep := 0.0
 var _initialized := false
 var _flicker := true
+var _sconce_halo: Node3D
+var _strip_halo: Node3D
+var _drip_time := 1.
+var _splashes: Array[Node3D] = []
+var _ripples: Array[Node3D] = []
 
 func _ready() -> void:
 	_palette()
@@ -44,6 +49,7 @@ func _ready() -> void:
 	_breakers()
 	_entry()
 	_staff()
+	_basin()
 	_seat()
 	_trail()
 	_batch_static()
@@ -64,20 +70,29 @@ func sync(state: Dictionary) -> void:
 	_clock_hands[0].rotation.z = -TAU * fposmod(secs,43200.) / 43200.
 	_clock_hands[1].rotation.z = -TAU * fposmod(secs,3600.) / 3600.
 	_clock_hands[2].rotation.z = -TAU * fposmod(floor(secs),60.) / 60.
-	_trip.rotation.x = .56 if _line else -.56
-	_toggle.rotation.x = -.42 if _work else .42
 	_footprints.visible = _fear >= 2
 	replacement.visible = state.get("double",false)
 	if replacement.visible:
 		replacement.pose(state.get("double_time",0.))
 	_update_pins(state.get("markers",[]))
-	_chair.rotation.y = deg_to_rad(-134.0 if _fear < 3 else 47.0)
+	# The swivel chair only changes direction when it has left the player's field of view.
+	var camera := get_viewport().get_camera_3d()
+	if _fear < 3:
+		_chair.rotation.y = deg_to_rad(-134.)
+	elif not _initialized or not camera or not camera.is_position_in_frustum(_chair.global_position + Vector3.UP*.27):
+		_chair.rotation.y = deg_to_rad(47.)
 	if not _initialized:
+		_trip.rotation.x = -.56 if _line else .56
+		_toggle.rotation.x = -.42 if _work else .42
 		_drawer.position.z = .31 if _open else 0.0
 		_initialized = true
 	_illumination(1.)
 
 func _process(delta: float) -> void:
+	if _drip_time<.74:
+		_ripple(_drip_time + delta)
+	_trip.rotation.x = move_toward(_trip.rotation.x, -.56 if _line else .56, delta*8.5)
+	_toggle.rotation.x = move_toward(_toggle.rotation.x, -.42 if _work else .42, delta*15.)
 	_drawer.position.z = move_toward(_drawer.position.z,.31 if _open else 0., delta*.95)
 	_sweep += delta
 	# A short double stumble from a tired fluorescent ballast, then long stillness.
@@ -97,6 +112,8 @@ func _illumination(fraction: float) -> void:
 	_sconce.light_energy = .33 if _line else 0.
 	_fallback.light_energy = .46 if not on else 0.
 	_emergency.light_energy = .48 if not on else .35
+	_sconce_halo.visible = _line
+	_strip_halo.visible = on
 	_mat.tube.emission_energy_multiplier = 2.15*fraction if on else 0.
 	_mat.amber.emission_energy_multiplier = 1.3 if _line else 0.
 	_mat.halftube.emission_energy_multiplier = .19 if on else 0.
@@ -293,6 +310,7 @@ func _alarm() -> void:
 	var exit_panel := _at(self,Vector3(0,2.56,3.885),180.)
 	_b(exit_panel,Vector3.ZERO,Vector3(.585,.251,.093),"seal")
 	_card(exit_panel,Vector3(0,0,.048),Vector2(.54,.20),"exit")
+	_halo(exit_panel,Vector3(0,0,.148),Vector2(2.58,1.71),"ff4040",.32)
 	for i in [-1.,1.]:
 		_c(exit_panel,Vector3(i*.36,.02,-.016),.068,.117,"grille",true)
 		_c(exit_panel,Vector3(i*.36,.02,.051),.055,.013,"ruby",true)
@@ -320,6 +338,7 @@ func _documents() -> void:
 		_b(board,Vector3(k*.576,1.026,.184),Vector3(.024,.025,.363),"iron")
 	_b(board,Vector3(0,1.013,.355),Vector3(1.348,.09,.129),"iron")
 	_b(board,Vector3(0,.974,.353),Vector3(1.293,.026,.094),"amber")
+	_strip_halo = _halo(board,Vector3(0,.932,.485),Vector2(3.46,1.26),"ffe4aa",.176)
 	for s in [-1.,1.]:
 		_b(board,Vector3(0,.846*s,.09),Vector3(2.524,.044,.051),"oak")
 		_b(board,Vector3(1.24*s,0,.09),Vector3(.044,1.71,.051),"oak")
@@ -376,36 +395,37 @@ func _records() -> void:
 			_b(front,Vector3(0,0,.622),Vector3(.589,.339,.023),tint)
 			_b(front,Vector3(0,.053,.636),Vector3(.241,.073,.017),"grille")
 			_b(front,Vector3(0,.053,.646),Vector3(.218,.055,.008),"ivory")
-			if n == 2:
-				_card(front,Vector3(0,.053,.653),Vector2(.212,.052),"file_old" if i == 2 else "file")
-			else:
-				_b(front,Vector3(.002,.057,.651),Vector3(.11,.006,.002),"strap")
+			_card(front,Vector3(0,0,.6345),Vector2(.568,.322),"archive" if i==2 else ["cabinet","cabinet_b","cabinet_c"][(i+n)%3])
+			_insert(front,Vector3(0,.053,.653),Vector2(.212,.052),i*4+n,.53*sin(n*1.32+i*4.3))
 			_b(front,Vector3(0,-.048,.636),Vector3(.212,.051,.012),"iron")
 			for k in [-1.,1.]:
 				_b(front,Vector3(k*.093,-.043,.658),Vector3(.023,.043,.053),"steel")
 			_b(front,Vector3(0,-.042,.682),Vector3(.211,.039,.024),"chrome")
 			_b(front,Vector3(0,-.051,.696),Vector3(.158,.008,.005),"steel")
-			_c(front,Vector3(.221,.113,.637),.015,.013,"grille",true)
+			_c(front,Vector3(.221,.113,.637),.015,.013,"steel",true)
+			_c(front,Vector3(.221,.113,.645),.011,.009,"grille",true)
+			_b(front,Vector3(.221,.113,.651),Vector3(.003,.013,.003),"rubber")
 		_hit(stack,Vector3(0,.78,.316),Vector3(.64,1.56,.718),"archive" if i == 2 else "cabinet")
 		if i == 0:
-			_box_file(_at(stack,Vector3(.009,1.554,.325),-5.))
+			_box_file(_at(stack,Vector3(.009,1.554,.325),-5.),14)
 		elif i == 2:
-			_box_file(_at(stack,Vector3(.02,1.554,.351),5.))
-			_box_file(_at(stack,Vector3(-.032,1.878,.311),-8.))
+			_box_file(_at(stack,Vector3(.02,1.554,.351),5.),12)
+			_box_file(_at(stack,Vector3(-.032,1.878,.311),-8.),13)
 		else:
 			_binders(_at(stack,Vector3(.009,1.554,.401)),7)
 	var signboard := _at(self,Vector3(2.201,2.438,3.967),180.)
 	_b(signboard,Vector3.ZERO,Vector3(1.829,.278,.031),"iron")
 	_card(signboard,Vector3(0,0,.018),Vector2(1.78,.235),"district")
 
-func _box_file(node: Node3D) -> void:
+func _box_file(node: Node3D,index := 15) -> void:
 	_b(node,Vector3(0,.155,0),Vector3(.413,.31,.496),"box")
 	_b(node,Vector3(0,.291,0),Vector3(.428,.063,.511),"tape")
 	_b(node,Vector3(0,.325,0),Vector3(.073,.006,.51),"khaki")
 	_b(node,Vector3(0,.215,.251),Vector3(.124,.033,.009),"strap")
 	_b(node,Vector3(0,.112,.25),Vector3(.253,.104,.008),"ivory")
-	for n in 3:
-		_b(node,Vector3(-.014,.091+.023*n,.256),Vector3(.109+.064*sin(n*1.39),.006,.003),"strap")
+	_insert(node,Vector3(0,.119,.255),Vector2(.226,.063),index,1.1)
+	_b(node,Vector3(0,.077,.256),Vector3(.197,.004,.003),"strap")
+	_b(node,Vector3(.116,.287,.258),Vector3(.079,.064,.006),"khaki").rotation.z = .041
 
 func _binders(node: Node3D, count: int) -> void:
 	for i in count:
@@ -414,6 +434,7 @@ func _binders(node: Node3D, count: int) -> void:
 		_b(binder,Vector3(0,h*.5,0),Vector3(.061,h,.262),["seal","green","wine","iron","strap"][i%5])
 		_b(binder,Vector3(0,h*.636,.133),Vector3(.045,.156,.005),"paper")
 		_b(binder,Vector3(0,h*.77,.136),Vector3(.043,.017,.003),"wine" if i%2 else "khaki")
+		_insert(binder,Vector3(0,h*.596,.138),Vector2(.092,.026),24+i%4,-90)
 		_c(binder,Vector3(0,.071,.134),.016,.006,"steel",true)
 		_c(binder,Vector3(0,.071,.14),.012,.005,"rubber",true)
 
@@ -430,6 +451,15 @@ func _breakers() -> void:
 	_b(cabinet,Vector3(0,.014,.178),Vector3(.367,.354,.019),"seal")
 	_card(cabinet,Vector3(0,.267,.175),Vector2(.329,.093),"breaker")
 	_card(cabinet,Vector3(0,-.241,.175),Vector2(.295,.061),"panel_card")
+	_b(cabinet,Vector3(.429,.093,.068),Vector3(.236,.308,.095),"iron")
+	_card(cabinet,Vector3(.429,.093,.117),Vector2(.215,.286),"supply")
+	_insert(cabinet,Vector3(-.058,-.12,.191),Vector2(.178,.041),21)
+	_insert(cabinet,Vector3(-.058,.125,.191),Vector2(.178,.035),20)
+	_b(cabinet,Vector3(0,-.945,.071),Vector3(.392,.223,.125),"grille")
+	_b(cabinet,Vector3(0,-.946,.134),Vector3(.364,.199,.016),"arch")
+	_insert(cabinet,Vector3(0,-.941,.145),Vector2(.128,.035),22)
+	for s in [-1.,1.]:
+		_c(cabinet,Vector3(.147*s,-.942,.146),.009,.016,"steel",true)
 	_trip = _at(cabinet,Vector3(-.059,0,.192),0,true)
 	for k in [-1.,1.]:
 		_b(_trip,Vector3(.064*k,0,.054),Vector3(.023,.029,.131),"steel")
@@ -451,6 +481,11 @@ func _entry() -> void:
 	var front := _at(self,Vector3(0,0,8.),180.)
 	_b(front,Vector3(0,1.106,-.044),Vector3(1.102,2.213,.126),"iron")
 	_b(front,Vector3(0,1.065,.014),Vector3(.998,2.135,.051),"wainscot")
+	_card(front,Vector3(0,1.065,.041),Vector2(.987,2.123),"security")
+	_shade(front,Vector3(0,.947,.045),Vector2(.992,.318),true,true)
+	_shade(front,Vector3(-.38,1.184,.044),Vector2(.236,.265),true)
+	_shade(front,Vector3(.239,1.985,.044),Vector2(.50,.217),true,true)
+	_shade(front,Vector3(0,1.519,.043),Vector2(.155,.167),true)
 	for k in [-1.,1.]:
 		_b(front,Vector3(.551*k,1.105,.054),Vector3(.09,2.222,.116),"iron")
 		_b(front,Vector3(.529*k,1.102,.115),Vector3(.031,2.218,.013),"steel")
@@ -463,6 +498,18 @@ func _entry() -> void:
 	_card(front,Vector3(0,.992,.19),Vector2(.312,.067),"door")
 	_card(front,Vector3(0,1.79,.044),Vector2(.424,.098),"exit_notice")
 	_b(front,Vector3(0,.163,.046),Vector3(.938,.286,.016),"grille")
+	_card(front,Vector3(0,.163,.055),Vector2(.926,.27),"kick")
+	for y in [.37,1.15,1.902]:
+		_c(front,Vector3(.493,y,.088),.015,.153,"steel")
+		_b(front,Vector3(.472,y,.056),Vector3(.048,.111,.024),"steel")
+		for step in [-1.,1.]:
+			_c(front,Vector3(.462,y+.032*step,.072),.005,.008,"grille",true)
+	_b(front,Vector3(-.418,1.21,.051),Vector3(.165,.207,.015),"grille")
+	_b(front,Vector3(-.452,1.21,.081),Vector3(.17,.052,.037),"steel")
+	_b(front,Vector3(-.52,1.21,.107),Vector3(.055,.098,.065),"iron")
+	for s in [-1.,1.]:
+		_c(front,Vector3(-.418+s*.056,1.29,.063),.007,.009,"steel",true)
+	_insert(front,Vector3(-.38,1.357,.044),Vector2(.171,.036),23,-1.75)
 	_b(front,Vector3(.232,2.015,.087),Vector3(.335,.101,.091),"iron")
 	_b(front,Vector3(.309,2.089,.129),Vector3(.312,.028,.042),"steel").rotation.z=.145
 	_c(front,Vector3(-.386,1.206,.075),.052,.063,"steel",true)
@@ -479,6 +526,7 @@ func _entry() -> void:
 		_b(front,Vector3(0,.025,.174+n*.026),Vector3(1.296,.007,.012),"grille")
 	var wall_light := _at(self,Vector3(-.89,2.139,6.751),90.)
 	_b(wall_light,Vector3.ZERO,Vector3(.227,.355,.077),"seal")
+	_sconce_halo = _halo(wall_light,Vector3(0,0,.247),Vector2(1.77,1.96),"ffc273",.32)
 	_c(wall_light,Vector3(0,0,.086),.077,.263,"amber")
 	for k in [-1.,1.]:
 		_c(wall_light,Vector3(0,k*.124,.086),.097,.042,"grille")
@@ -502,6 +550,10 @@ func _entry() -> void:
 	_c(bottle,Vector3(0,.585,.144),.022,.079,"brass")
 	_c(bottle,Vector3(0,.302,.144),.086,.172,"ivory")
 	_c(bottle,Vector3(0,.351,.144),.087,.028,"wine")
+	_card(bottle,Vector3(0,.297,.233),Vector2(.091,.133),"abc")
+	_c(bottle,Vector3(0,.569,.208),.032,.023,"brass",true)
+	_c(bottle,Vector3(0,.569,.222),.028,.011,"ivory",true)
+	_b(bottle,Vector3(.005,.575,.231),Vector3(.003,.021,.004),"wine").rotation.z=-.61
 	_b(bottle,Vector3(.057,.626,.144),Vector3(.157,.024,.054),"iron").rotation.z=-.125
 	_b(bottle,Vector3(-.128,.416,.144),Vector3(.038,.363,.038),"seal").rotation.z=-.176
 	_b(bottle,Vector3(-.069,.6,.144),Vector3(.139,.033,.034),"seal")
@@ -546,6 +598,7 @@ func _staff() -> void:
 	_b(coffee,Vector3(0,.397,0),Vector3(.338,.121,.347),"grille")
 	_b(coffee,Vector3(0,.397,.165),Vector3(.336,.076,.032),"seal")
 	_b(coffee,Vector3(-.129,.394,.184),Vector3(.023,.028,.007),"amber")
+	_insert(coffee,Vector3(-.032,.398,.184),Vector2(.128,.031),29)
 	_c(coffee,Vector3(.079,.392,.193),.026,.036,"steel",true)
 	_c(coffee,Vector3(0,.057,.047),.114,.018,"iron")
 	_ball(coffee,Vector3(0,.157,.047),Vector3(.216,.173,.213),"bottle")
@@ -640,3 +693,47 @@ func _update_pins(markers: Array) -> void:
 		var tack := _at(_pinboard,point)
 		_c(tack,Vector3.ZERO,.006,.042,"steel",true)
 		_ball(tack,Vector3(0,0,.024),Vector3.ONE*.04,"red")
+
+func _basin() -> void:
+	var bucket := _at(self,Vector3(-2.738,0,2.657))
+	_hit(bucket,Vector3(0,.13,0),Vector3(.296,.26,.296))
+	_shade(bucket,Vector3(0,.004,0),Vector2(.712,.594))
+	_card(bucket,Vector3(-.028,2.821,.014),Vector2(.986,1.27),"leak").rotation.x=PI/2.
+	_c(bucket,Vector3(0,.133,0),.124,.262,"paint",false,.158)
+	_c(bucket,Vector3(0,.261,0),.16,.015,"iron")
+	_finish("rainwater","4c6568",.116,.17)
+	_c(bucket,Vector3(0,.268,0),.148,.006,"rainwater")
+	_finish("spray","9dbdbe",.21,.14)
+	_c(bucket,Vector3(0,.025,0),.131,.019,"iron")
+	for side in [-1.,1.]:
+		_c(bucket,Vector3(.151*side,.226,0),.016,.034,"grille").rotation.z=PI/2.
+		_b(bucket,Vector3(.162*side,.175,.034),Vector3(.006,.127,.006),"steel").rotation.x=-.58
+	_b(bucket,Vector3(0,.122,.074),Vector3(.329,.007,.007),"steel")
+	_c(bucket,Vector3(0,.122,.085),.014,.145,"oak").rotation.z=PI/2.
+	var water := _at(bucket,Vector3(0,.274,0),0,true)
+	for i in 2:
+		var mesh := TorusMesh.new()
+		mesh.inner_radius = .122
+		mesh.outer_radius = .127
+		mesh.rings = 28
+		mesh.ring_segments = 5
+		_ripples.append(_piece(water,mesh,Vector3.ZERO,"spray"))
+	for i in 5:
+		_splashes.append(_ball(water,Vector3.ZERO,Vector3(.005,.009,.005),"spray"))
+	_ripple(1.)
+
+func leak_impact() -> void:
+	_ripple(0.)
+
+func _ripple(seconds: float) -> void:
+	_drip_time = seconds
+	for i in _ripples.size():
+		var phase := clampf((seconds-.105*i)*1.62,0.,1.)
+		_ripples[i].visible = phase > 0. and phase < 1.
+		_ripples[i].scale = Vector3(phase+.008,.6,phase+.008)
+		_ripples[i].position.y = -.0026*phase*phase
+	for i in _splashes.size():
+		var speed := .58 + .117*i
+		var height := speed*seconds - 4.905*seconds*seconds
+		_splashes[i].visible = height > 0.
+		_splashes[i].position = Vector3(.37*seconds*sin(i*2.44),height,.37*seconds*cos(i*2.44))

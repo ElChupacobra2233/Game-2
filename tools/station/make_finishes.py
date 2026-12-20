@@ -180,3 +180,106 @@ grain[:,:,0]=127+31*noise(14,.44)+17*noise(7,.4)+13*noise(32,3)
 grain[:,:,1]=127+21*noise(.74)+14*noise(5)+12*noise(17)+16*noise(30)
 grain[:,:,2]=127+15*noise(.4)+21*noise(1.2)+18*np.cos(2*pi*X*118)+18*np.sin(2*pi*Y*128)+9*noise(13)
 save('grain',grain)
+
+# Typed label inserts share one sheet. File order and gaps are intentional.
+inserts = [
+    'VEHICLE LOGS','UNIT CHECKS','NIGHT    1997','OVERTIME',
+    'RIVER STAGE','FIRE  REPORTS','INCIDENTS   ’97','ROSTER',
+    '1959   –   1964','RETAIN  /  1965','DEAD  FILES','1966   –   1972',
+    'FLOOD  CARBONS','ARCHIVE  09','RETURN  TO  KIT','WORK  ORDERS',
+    'LINE  IN   ·   A','EXCHANGE  /  B','VALLEY  TOWER','LOCAL  RADIO',
+    'COMMON FEED','PULL    /    OFF','110 V   AC','LOCK   ·   CHECK',
+    'PAYROLL','JUNE  96','TRAVEL','OUTGOING',
+    'A   B   C','COUNTRY  ROAST','OCT.    1997','WATER   LEVEL',
+]
+sheet=Image.new('RGB',(2048,1024),'#ddd4a9')
+for i,line in enumerate(inserts):
+    imm=Image.new('RGB',(512,128),['#dfdbb6','#c5bda1','#e2d5b8','#c5bb90'][i%4])
+    d=ImageDraw.Draw(imm)
+    ink='#722616' if i in (9,10,12,20,21,23,28) else '#252527'
+    face=font(47,'SansMono-Bold') if i<12 else font(49,'SansCondensed-Bold')
+    x,y=rng.integers(250,262),rng.integers(59,69)
+    d.text((x,y),line,fill=ink,font=face,anchor='mm')
+    if i in (9,10,12,13,20,21,22,28):
+        d.rectangle((9,8,503,120),outline=ink,width=4)
+    for n in range(43):
+        u,v=rng.integers(512),rng.integers(128)
+        d.ellipse((u,v,u+2,v+2),fill='#a9a084')
+    sheet.paste(imm,((i%4)*512,(i//4)*128))
+save('inserts',sheet)
+
+# Chipped enamel with metal showing through around the lock and panic bar.
+def enamel(name,base,height,features):
+    width=512
+    yy,xx=np.mgrid[:height,:width]
+    border=np.minimum.reduce((yy,xx,height-1-yy,width-1-xx))
+    def weather(a,b):
+        n=gaussian_filter(rng.normal(size=(height,width)),(a,b))
+        return n/max(.001,n.std())
+    scuff=weather(.48,2.)
+    stain=weather(14,4)
+    pits=weather(.2,.2)
+    macro=weather(18,27)
+    chips=weather(2,1.5)+.33*pits
+    surface=rgb(base,macro*3.8+scuff*2.1+stain*2.7+pits*3.)
+    edge=border-stain*2.3
+    surface*=1.-.39*np.exp(-np.abs(edge)[:,:,None]*.054)
+    worn=(border<8+chips*3)&(chips>.93)
+    surface[worn]=np.array((122,96,74))+scuff[worn][:,None]*10.
+    dark=np.exp(-abs(edge-6)[:,:,None]*.34)
+    surface=surface*(1.-dark*.14)
+    for u,v,rx,ry in features:
+        d=((xx-u)/rx)**2+((yy-v)/ry)**2
+        surface*=1.-.24*np.exp(-d[:,:,None])
+        corrosion=(d<1.5+stain*.21)&(chips>2.34)
+        surface[corrosion]=np.array((119,85,57))+macro[corrosion][:,None]*13.
+    im=Image.fromarray(np.clip(surface,0,255).astype('uint8'))
+    d=ImageDraw.Draw(im)
+    for i in range(165):
+        u,v=float(rng.uniform(8,width-8)),float(rng.uniform(6,height-6))
+        if i<120 and features:
+            u1,v1,wx,wy=features[i%len(features)]
+            u,v=u1+rng.normal()*wx,v1+rng.normal()*wy
+        c=tuple(np.clip(base+rng.uniform(-29,28),0,255).astype(int))
+        d.line((u,v,u+rng.normal()*11.,v+rng.normal()*6.),fill=c,width=1)
+    save(name,im)
+
+enamel('security',np.array([95.,117.,107.]),1093,
+       [(59,478,72,52),(256,583,213,64),(257,300,31,28),(372,86,61,21)])
+enamel('cabinet',np.array([123.,145.,136.]),294,[(255,182,142,49),(445,48,35,31),(252,98,140,32)])
+enamel('archive',np.array([119.,111.,91.]),294,[(255,182,142,49),(445,48,35,31),(252,98,140,32)])
+enamel('kick',np.array([84.,86.,82.]),155,[(306,111,109,51),(138,127,81,46)])
+# Detailed service manufacturer plate and safety instructions.
+im=Image.new('RGB',(384,512),'#cecab7')
+d=ImageDraw.Draw(im)
+d.rectangle((5,5,379,506),outline='#273230',width=6)
+d.text((192,56),'H I G H',font=font(34),anchor='mm',fill='#252520')
+d.text((192,124),'VOLTAGE',font=font(54),anchor='mm',fill='#892e17')
+d.rectangle((18,177,366,230),fill='#222c2b')
+d.text((192,202),'COMMON FEED',font=font(30),anchor='mm',fill='#e5e0c6')
+for k,txt in enumerate(['01   DISPATCH','02   VALLEY TOWER','03   EXCHANGE','LOCAL RADIO  =  UPS']):
+    d.text((37,266+k*49),txt,font=font(25,'SansMono-Bold'),fill='#252620')
+save('supply',im)
+im=Image.new('RGB',(400,512),'#e1dac0')
+d=ImageDraw.Draw(im)
+d.rectangle((13,8,387,505),outline='#32342d',width=5)
+d.rectangle((26,21,374,131),fill='#973225')
+d.text((200,70),'DRY   ABC',font=font(52),anchor='mm',fill='#e4e4cc')
+for i,txt in enumerate(['PULL THE PIN','AIM AT BASE','SQUEEZE','SWEEP']):
+    d.ellipse((41,168+i*78,101,228+i*78),fill='#352d25')
+    d.text((71,198+i*78),str(i+1),font=font(30),anchor='mm',fill='#e9e8d5')
+    d.text((122,198+i*78),txt,font=font(28,'SansCondensed-Bold'),anchor='lm',fill='#272c23')
+save('abc',im)
+# A growing leak over the west equipment rack.
+a=np.sqrt(((X-.5)*1.13)**2+(Y-.5)**2)+noise(15)*.021+noise(2)*.004
+rgba=np.zeros((512,512,4))
+rgba[:,:,:3]=(58,28,8)
+rgba[:,:,3]=146*np.exp(-a*7.)+94*np.exp(-abs(a-.27)*68.)+52*np.exp(-abs(a-.35)*147.)+(a<.27)*(41+noise(1.1)*15)
+save('leak',rgba)
+# A modest radius for additive light halos in the dusty air.
+r=np.sqrt((X-.5)**2+(Y-.5)**2)*2
+falloff=np.power(np.clip(1-r,0,1),3.6)
+save('falloff',falloff*255.)
+
+enamel('cabinet_b',np.array([119.,140.,132.]),294,[(228,173,96,41),(445,48,26,29),(283,103,144,38)])
+enamel('cabinet_c',np.array([131.,150.,143.]),294,[(290,176,129,53),(445,48,39,38),(219,95,107,24)])

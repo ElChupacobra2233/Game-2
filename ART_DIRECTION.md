@@ -9,7 +9,7 @@ The room is 7.4 × 5.7 m with a 2.85 m suspended ceiling. A four-metre corridor 
 ## Authoring
 
 - Keep original geometry and finishes reproducible. Run `python tools/station/make_finishes.py` with NumPy, SciPy, Pillow and DejaVu installed to rebuild station prints, carpet, paint, panelling and metal finishes.
-- Run `godot --headless --path game --script ../tools/station/validate.gd` after changing interactions or sight lines. For render inspection, run `godot --path game --script ../tools/station/inspect.gd` on a graphical display. It writes seven views into `build/station/`.
+- Run `godot --headless --path game --script ../tools/station/validate.gd` after changing interactions or sight lines. For render inspection, run `godot --path game --script ../tools/station/inspect.gd` on a graphical display. It writes room and detail views into `build/station/`.
 - Avoid baking time, subtitles, chapter-specific directions or route choices into decorative geometry. Keep clues legible on low-end graphics settings and preserve overhead emergency illumination on a mains failure.
 
 ## Lighting and contact shading
@@ -21,3 +21,7 @@ One shadow-casting overhead spotlight and localized fluorescent, emergency and a
 The relief dispatcher belongs only to an impossible camera view. The 1990s headset, raincoat, collar and keyboard posture identify her before she turns. The shape of the chair stays fixed. She touches the earpiece at 2.05 seconds, turns between 2.15 and 3.38, then leans from 4.10 to 4.52. Save the elapsed viewing time if a feed can be restored. Closing the feed must hide the actor.
 
 Regenerate the original rig with `blender -b --factory-startup -t 2 --python tools/station/relief.py`, then reimport. Check the view with `godot --path game --script ../tools/station/cue.gd -- aperture 0 2.05 3.38 4.52`. The `near` and `profile` cameras isolate the rig without exterior scenery. These captures are visual checks, separate from playtesting.
+
+## Beyond the glass
+
+The flooded parking lot, conifers, generator yard, light shafts, rain and road markings use original procedural textures and Godot geometry. The county wagon is an original glTF model. Regenerate from the repository root using `tools/storm/weather_maps.py`, `tools/storm/rescue.py` and `tools/storm/lettering.py`. From `game/`, run `godot --headless --script ../tools/storm/test_storm.gd` and `godot --audio-driver Dummy --script ../tools/storm/capture.gd -- ../build/storm` on a display for the pictures. Check both the storm and the dark intervals between lightning strikes.

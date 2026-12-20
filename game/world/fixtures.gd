@@ -51,6 +51,7 @@ func _palette() -> void:
 
 func _finish(key: String, tint: String, rough: float = .65, metal: float = 0, texture: String = "", repeat: float = 1) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
+	m.resource_name = key
 	m.albedo_color = Color(tint)
 	m.roughness = rough
 	m.metallic = metal
@@ -159,7 +160,7 @@ func _card(parent: Node3D, p: Vector3, size: Vector2, key: String, angle := 0.0)
 	var mesh := QuadMesh.new()
 	mesh.size = size
 	var k := "ink_" + key
-	var translucent := key in ["track", "contact", "bar"]
+	var translucent := key in ["track", "contact", "bar", "leak"]
 	if not _mat.has(k):
 		var m := _finish(k,"ffffff",.91)
 		m.albedo_texture = load(key if key.begins_with("res://") else FINISHES + key + ".png")
@@ -167,6 +168,9 @@ func _card(parent: Node3D, p: Vector3, size: Vector2, key: String, angle := 0.0)
 		if translucent:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		if key in ["cabinet","cabinet_b","cabinet_c","archive","security","kick"]:
+			m.metallic = .17
+			m.roughness = .64
 		if key == "exit":
 			m.emission_enabled = true
 			m.emission = Color.BLACK
@@ -220,7 +224,7 @@ func _batch_static() -> void:
 		add_child(instance)
 		instance.mesh = batches[mat].commit()
 		instance.material_override = _surface.get(mat,mat)
-		if mat.transparency or mat.emission_enabled or mat.resource_name == "paper":
+		if mat.transparency or mat.emission_enabled or mat.resource_name.begins_with("ink_"):
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _collect(root: Node3D, batches: Dictionary) -> void:
@@ -236,3 +240,42 @@ func _collect(root: Node3D, batches: Dictionary) -> void:
 			child.free()
 		elif child is Node3D:
 			_collect(child,batches)
+
+
+func _insert(parent: Node3D, p: Vector3, size: Vector2, index: int, angle := 0.) -> MeshInstance3D:
+	var quad := QuadMesh.new()
+	quad.size = size
+	var data := quad.get_mesh_arrays()
+	var coords: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+	var start := Vector2(index%4,floorf(float(index)*.25))
+	for n in coords.size():
+		coords[n] = (start+Vector2.ONE*.015+coords[n]*.97)/Vector2(4,8)
+	data[Mesh.ARRAY_TEX_UV] = coords
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	if not _mat.has("ink_inserts"):
+		var m := _finish("ink_inserts","ffffff",.9)
+		m.albedo_texture = load(FINISHES + "inserts.png")
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var print := _piece(parent,mesh,p,"ink_inserts")
+	print.rotation.z = deg_to_rad(angle)
+	print.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return print
+
+func _halo(parent: Node3D,p: Vector3, size: Vector2, tint: String, strength: float) -> Node3D:
+	var root := _at(parent,p,0,true)
+	var key := "halo_"+tint
+	if not _mat.has(key):
+		var m := _finish(key,tint)
+		m.albedo_texture = load(FINISHES + "falloff.png")
+		m.albedo_color.a = strength
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var mesh := QuadMesh.new()
+	mesh.size = size
+	var halo := _piece(root,mesh,Vector3.ZERO,key)
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return root

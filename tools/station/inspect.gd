@@ -45,6 +45,8 @@ func _run() -> void:
 		"door":[Vector3(-.017,1.54,5.01),Vector3(0,1.31,8.)],
 		"double":[Vector3(0,1.54,7.67),Vector3(0,1.35,0)],
 		"files":[Vector3(1.674,1.52,1.99),Vector3(2.32,1.141,3.48)],
+		"basin":[Vector3(-1.5,1.2,1.36),Vector3(-2.756,.386,2.65)],
+		"latch":[Vector3(.1,1.51,6.76),Vector3(0,1.329,7.92)],
 		"switch":[Vector3(2.52,1.6,1.878),Vector3(3.649,1.351,2.61)],
 		"dark":[Vector3(0,1.5,1.12),Vector3(0,1.27,4.)]
 	}
