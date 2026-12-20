@@ -48,7 +48,12 @@ void fragment(){
         float w = texture(weather,flow2).g;
         float fog1 = 1.-smoothstep(.0,1.021+w*1.419,abs(p.y-.74));
         float gold = exp(-abs(p.x-.103*p.z)*.54)*electricity;
-        ALBEDO = vec3(.129,.184,.225)+vec3(.694,.341,.121)*gold*(.73+w*.55);
-        ALPHA = fog1*(.347+.311*a+.22*w);
+        // A little red backscatter hangs in spray under the boot.
+        float stop = 1.-smoothstep(.0,5.12,abs(p.x+.265*p.z));
+        float spill = stop*stop*(.43+.69*w)*(.63+.37*rain);
+        ALBEDO = vec3(.141,.19,.23)+vec3(.694,.341,.121)*gold*(.73+w*.55);
+        ALBEDO += vec3(.098,.007,.0)*spill;
+        // Less spray on the raised eastern edge of the road.
+        ALPHA = fog1*(.347+.311*a+.22*w)*(1.-.29*smoothstep(3.,13.,p.x));
     }else if(p.z< -4.){ ALPHA *= .17; }
 }

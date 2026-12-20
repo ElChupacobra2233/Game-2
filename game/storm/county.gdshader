@@ -31,6 +31,7 @@ void fragment(){
     vec3 gloss = vec3(.202,.307,.406)*(.034+sky*(.37+rim*.86))*(.78+cloud*.44);
     gloss += vec3(.867,.381,.121)*hazard*.47;
     vec3 finish = paint*light;
+    if(part==0) finish *= .807;
     if(part==1){
         gloss *= .81;
         finish *= .38;
@@ -40,17 +41,18 @@ void fragment(){
     if(part==6) finish *= 1.45;
     float red = smoothstep(.21,.65,paint.r-paint.g*.72);
     if(part==7){
+        gloss *= .134;
         float lens = 1.-smoothstep(.0,.181,distance(vec2(abs(local.x),local.y),vec2(.82,.71)));
         float grate = .91+.09*sin(local.y*179.);
-        finish += (vec3(.965,.021,.017)+vec3(.989,.107,.066)*lens)*grate*red*(.53+.47*COLOR.r);
+        finish += (vec3(.683,.007,.004)+vec3(.171,.016,.012)*lens)*grate*red*(.53+.47*COLOR.r);
     }
     if(part==9) finish += vec3(1.,.988,.933)*(1.67+.23*sin(local.x*184.))*beam;
     if(part==8) {
         // Amber side marker and a cold return on its wet chrome bezel.
-        finish += vec3(1.,.384,.014)+vec3(.63,.931,1.03)*beam;
+        finish += vec3(.835,.172,.015)+vec3(.63,.931,1.03)*beam;
     }
     float taillight = smoothstep(1.12,2.62,-local.z)*max(.0,normal.y+.17);
-    gloss += vec3(.163,.016,.009)*taillight;
+    gloss += vec3(.207,.016,.009)*taillight;
     vec3 haze = vec3(.034,.053,.066)*(.82+.35*cloud);
     ALBEDO = (finish+gloss)*shadow+haze + vec3(.31,.43,.54)*(paint+.17)*flash;
 }

@@ -517,7 +517,9 @@ func _lamp(batch: Batch, pos: Vector3, tint: Color, angle: float) -> void:
 	_bulbs.append(bulb)
 	_shimmer.append(_glow(lens_pos-Vector3.UP*.041,tint, 5.26 if bent else 4.6))
 	if bent:
-		_shimmer.append(_glow(lens_pos+Vector3(.0,-.028,.341),Color("ff8327"),2.136))
+		var inner := _glow(lens_pos+Vector3(.0,-.028,.341),Color("ff8327"),2.136)
+		inner.set_shader_parameter("lens_type",2)
+		_shimmer.append(inner)
 	var mist := ShaderMaterial.new()
 	mist.shader = preload("res://storm/mist.gdshader")
 	mist.set_shader_parameter("tint",tint)

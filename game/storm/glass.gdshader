@@ -101,7 +101,7 @@ void fragment() {
     float glaze = max(held.b,run);
     float ridge = max(held.a,max(line.a,(a.b+.77*b.b)*1.52)*wet);
     float margin = min(.5-abs(UV.x-.5),.5-abs(UV.y-.5));
-    float intensity = (.38+.62*far)*(.81+.19*wet);
+    float intensity = (.38+.62*far)*(.81+.19*wet)*(1.-.126*roof);
     float channel = smoothstep(.884,.962,UV.y)*(.85+.34*wind);
     float streak = .47*line.b*(1.-line.a);
     float catchment = smoothstep(.527,.743,UV.x)*roof;
@@ -110,19 +110,22 @@ void fragment() {
     vec3 refracted = texture(view_tex,clamp(SCREEN_UV+slope*.031,vec2(.001),vec2(.999))).rgb;
     float rim = pow(1.-clamp(dot(eye,n),.0,1.),3.);
     vec3 source = north ? lamp : vec3(-13.,3.8,3.65);
-    float d = length(-eye-normalize(source-world));
-    float amber = exp(-10.86*d)*street_power;
-    vec3 light = mix(vec3(.393,.568,.717),vec3(.978,.441,.149),min(1.,amber*2.56));
+    vec3 toward = -eye-normalize(source-world);
+    // The fixture shields the upward spray. Preserve the cool sky above it.
+    toward.y *= 1.+.496*smoothstep(.013,.139,toward.y);
+    float d = length(toward);
+    float amber = exp(-10.86*d)*street_power*(1.-.93*smoothstep(.044,.151,toward.y));
+    vec3 light = mix(vec3(.425,.594,.741),vec3(.978,.441,.149),min(1.,amber*2.56));
     if(north){
         // The reserve unit remains on its own battery during a grid cut.
         vec3 tail = normalize(vec3(15.4,.92,-56.5)-world);
-        float brake = 1.-smoothstep(.0,.072,length((-eye-tail)*vec3(.77,1.18,.77)));
-        light = mix(light,vec3(.943,.119,.052),brake*.72);
+        float brake = 1.-smoothstep(.0,.073,length((-eye-tail)*vec3(.72,1.17,.72)));
+        light = mix(light,vec3(.963,.048,.022),brake*.83);
     }
     float gleam = clamp(ridge*1.64+max(.0,slope.y*1.32+slope.x*.15)+run*.107,.0,1.);
     float high = smoothstep(.086,.345,-eye.y);
     float moon = north ? smoothstep(.0,.397,-eye.x) : .0;
-    float glow = .622+(.092+.219*moon)*high+.386*flash+amber*1.63;
+    float glow = .636+(.064+.132*moon)*high+.386*flash+amber*1.63;
     glow *= 1.+(.208*roof+.184*catchment)*far-.283*shade;
     if(north && reserve.w>.0){
         vec3 flare = normalize(reserve.xyz-world);
@@ -130,11 +133,15 @@ void fragment() {
         light = mix(light,vec3(.843,.912,.967),reserve.w*glint*.79);
         glow += reserve.w*glint*.81;
     }
+    // A droplet over the source catches the light through its
+    // centre as well as its rim.
+    float filament = 1.-smoothstep(.002,.012,d);
+    feature *= 1.-.529*filament*street_power;
     float edge = 1.-smoothstep(.0,.029,margin);
     vec3 drop = refracted*(.48+.27*grit)+vec3(.018,.035,.071);
     // Thin film turns the distant glow into a broken vertical line.
     // A broader patch under a hanging bead stays dark between highlights.
-    float hairline = min(.84,abs(slope.x))*(.38+.19*grit);
+    float hairline = min(.84,abs(slope.x))*(.32+.166*grit);
     float under = smoothstep(.04,.34,-slope.y-.21*abs(slope.x));
     drop *= 1.-.39*under*far-.316*shade*glaze;
     // The low sodium light illuminates a thin film of spray between
