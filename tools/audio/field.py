@@ -351,6 +351,111 @@ def paper():
     return x
 
 
+def chair(rising=False, empty=False):
+    """Rubber rollers under a padded seat and a dry swivel bushing."""
+    t = d.ticks(.614 if rising else .661)
+    x = np.zeros_like(t)
+    # The pin drags on its socket in short bursts. This is also the only
+    # sound of an empty seat turning on the spindle, without feet or fabric.
+    profile = d.shape(t,[0.,.019,.087,.125,.189,.261,.295,.398,.445,.524,.590],
+                     [0.,.42,.34,.82,.47,.63,.79,.26,.39,.19,0.])
+    speed = (210+profile*172)*d.contour(t,76,.88,1.08)
+    pin = d.wave(t,speed)+.31*d.wave(t,speed*1.927)+.15*d.wave(t,speed*3.99)
+    pin *= d.contour(t,87.,.0,1.)*d.contour(t,156.,.3,.9)
+    rub = d.impact(len(t),789,2.)
+    pin += .32*d.norm(d.ring(rub,463,.0058)+.58*d.ring(rub,1817,.0024))
+    grit = d.noise(t,610,1920)*.27+d.noise(t,169,521)*.37
+    x += (pin+grit)*d.contour(t,42.,.17,1.)*profile*.11
+    for at,level in ((.011,.131),(.026,.083),(.123,.048),(.318,.101),(.462,.076),(.501,.094)):
+        s = d.ticks(.112)
+        cap = d.modes(s,[171,378,619,1697,2563],.011,.032,.32)
+        cap += .61*d.noise(s,590,3832)*np.exp(-s/.0038)
+        d.add(x,cap,at,level)
+    if not empty:
+        roll_at = .221 if rising else .008
+        slide = d.shape(t, [0.,.028,.064,.129,.19,.241,.282,.354,.473,.590],
+                        [0.,.19,.56,.39,.81,1.,.67,.29,.13,0.] if rising else
+                        [0.,.34,.22,.85,1.,.54,.28,.08,.37,0.])
+        # Sleeve sweeps past the corded surface at changing speed.
+        thread = d.rng.standard_normal(len(t)*2)
+        distance = np.cumsum(.071 + .64*slide*d.contour(t,27.,.413,.93))
+        pile = d.band(np.interp(distance,np.arange(len(thread)),thread),612,4970)
+        weave = .71*pile + .18*d.noise(t,245,1250)+.072*d.noise(t,2120,6560)
+        x += weave*d.contour(t,97.,.32,1.)*slide*.31
+        # The wheels start under load and shudder lightly over the tile join.
+        s = d.ticks(.354)
+        tread = d.impact(len(s),283,1.26)
+        bump = d.ring(tread,126.,.0124)+.63*d.ring(tread,341.,.0031)
+        roll = .73*d.norm(d.band(bump,57,686))+.39*d.noise(s,55,258)
+        roll += .23*d.noise(s,274,1137)*d.contour(s,39.,.1,1.)
+        d.add(x,roll*d.ramp(s,.088,.156)*d.contour(s,49.,.22,.95),roll_at,.139)
+        for at,level in ((.013,.17),(.040,.071),(.129,.09),(.250,.13),(.274,.124)):
+            s = d.ticks(.117)
+            wheel = d.modes(s,[94,149,381,657,902],.019,.055)
+            wheel += .59*d.noise(s,269,1448)*np.exp(-s/.009)
+            d.add(x,wheel,roll_at+at,level)
+        s = d.ticks(.12)
+        pitch = d.shape(s,[0.,.016,.043,.064,.105,.120],[579,688,621,646,543,362])
+        catch = d.wave(s,pitch*d.contour(s,162.,.88,1.086))
+        d.add(x,catch*d.ramp(s,.022,.067)*d.contour(s,105.,.03,.72),roll_at+.119,.073)
+        # Only sitting has a full weight-bearing stop.
+        s = d.ticks(.271)
+        weight = .57*d.noise(s,57,314)*np.exp(-s/.054)+.35*tap(s,87,.064,.21)
+        d.add(x,weight*d.ramp(s,.007,.093),.413 if rising else .266,.18 if rising else .347)
+    return d.wet(d.band(x,55,6100),.017,.095)
+
+
+def page_down():
+    """One pad leaf turns, bows under a fingertip and lands on the stack."""
+    t = d.ticks(.442)
+    air = d.noise(t,163,873)*.34+d.noise(t,421,2157)*.30
+    tooth = d.noise(t,1650,6200)*.25 + d.noise(t,3580,8900)*.16
+    width = d.shape(t,[0.,.021,.059,.081,.115,.198,.241,.262,.318,.441],
+                   [0.,.27,.31,.04,.24,.91,.37,.07,.31,0.])
+    x = width*(air*d.contour(t,28.,.38,1.)+tooth*d.contour(t,97.,.38,1.))
+    # The dry corner chatters, then the far edge taps the sheet beneath.
+    tear = d.impact(len(t),1415,1.8)
+    fibres = d.ring(tear,1625,.0013)+d.ring(tear,4338,.00074)
+    x += d.norm(d.band(fibres,920,8060))*np.sqrt(width)*.108
+    for at,gain in ((.019,.28),(.063,.20),(.134,.37),(.166,.43),(.217,.65),
+                    (.262,.50),(.271,.31),(.306,.42),(.363,.18)):
+        s = d.ticks(.087)
+        leaf = d.noise(s,1459,7887)*np.exp(-s/.0041)
+        leaf += .54*d.noise(s,436,2497)*np.exp(-s/.008)
+        d.add(x,leaf,at,gain)
+    s = d.ticks(.166)
+    pad = d.noise(s,91,630)*np.exp(-s/.026)+.42*tap(s,215,.032,.44)
+    d.add(x,pad,.259,.49)
+    return d.wet(d.band(x,82,7610),.012,.084)
+
+
+def graphite(index):
+    """Short strokes of a freshly sharpened pencil across a rough jotter."""
+    length,frequency,pressure,contact = (
+        (.121,1768,[0.,.31,.88,1.,.76,.64,.54,.23,.08,0.],.165),
+        (.104,2170,[0.,.28,.62,.35,.18,.55,.93,.79,.16,0.],.046),
+        (.119,1517,[0.,.35,.75,.47,.14,.56,.57,.21,.12,0.],.069),
+    )[index-1]
+    t = d.ticks(length)
+    speed = d.shape(t,np.linspace(0,length,10),pressure)
+    # Read varying lengths of the paper grain as the point accelerates.
+    tooth = d.rng.standard_normal(len(t)*2)
+    line = np.cumsum(.067+.71*speed*d.contour(t,58.,.81,1.18))
+    grain = np.interp(line,np.arange(len(tooth)),tooth)
+    scratch = d.norm(d.band(grain,1670,8510))
+    pressure = d.contour(t,186.,.27,.96)
+    fibres = d.impact(len(t),4880,1.44)
+    tone = d.ring(fibres,frequency,.0011) + .41*d.ring(fibres,frequency*1.67,.00065)
+    tip = scratch*pressure*.58 + d.norm(d.band(tone,963,5930))*.22
+    x = tip*speed
+    x += .17*d.noise(t,850,1950)*np.sqrt(speed)+.098*d.noise(t,433,959)*speed
+    x += .142*d.noise(t,4170,9360)*speed*d.contour(t,170,.36,.92)
+    s = d.ticks(.049)
+    lead = d.modes(s,[473,1447,2808,4410],.005,.043)
+    d.add(x,lead + d.noise(s,589,5090)*np.exp(-s/.0029),.003,contact)
+    return d.band(x,357,8880)
+
+
 def punch():
     """A steel time clock stamps dry card as its solenoid hits the stop."""
     t = d.ticks(.409)
@@ -605,6 +710,10 @@ EFFECTS.update({f"reply_{i}": (lambda i=i: door_contact(i, True)) for i in range
 EFFECTS.update({"teletype": teletype, "cruiser": cruiser})
 EFFECTS.update({"lamp_relay": lamp_relay, "lamp_glass": lamp_glass})
 EFFECTS.update({"punch": punch, "slip": slip, "snip": snip})
+EFFECTS.update({"sit": chair, "rise": lambda: chair(True), "page_down": page_down})
+EFFECTS.update({f"graphite_{i}": (lambda i=i: graphite(i)) for i in range(1,4)})
+DESK_LEVELS = {"rise": -23.5, "sit": -23.5, "page_down": -24.5,
+               "graphite_1": -27.3, "graphite_2": -30.2, "graphite_3": -29.1}
 EFFECTS.update({"file_open": lambda: filing_cabinet(False), "file_shut": lambda: filing_cabinet(True)})
 EFFECTS.update({k: (lambda k=k: clack(k)) for k in ("switch","pickup","hangup","key","click","locked","dial_key","radio_preset")})
 EFFECTS.update({f"dial_{i}": (lambda i=i: dtmf(str(i))) for i in range(10)})
@@ -625,7 +734,9 @@ if __name__ == "__main__":
             continue
         d.seed(key)
         rms = levels.get(key, -19 if key in LOOPS else -21)
-        if key.startswith(("strike_", "reply_")):
+        if key in DESK_LEVELS:
+            audio = d.master(build(), DESK_LEVELS[key], peak=-5.)
+        elif key.startswith(("strike_", "reply_")):
             # Match the active part of the old three-beat knock, excluding the gaps.
             rms = -15.7 if key.startswith("strike_") else -16.6
             audio = d.master(build(), rms, peak=-4.)

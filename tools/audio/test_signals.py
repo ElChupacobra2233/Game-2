@@ -79,6 +79,27 @@ def paperwork():
     print(f"PAPER QA  Time clock at {1000*onset:.2f} ms, spring return, paper slide and ticket cut")
 
 
+def seated():
+    seat, rise = (read("field/" + name) for name in ("sit", "rise"))
+    for sound in (seat, rise):
+        assert .50 < len(sound)/SR < .72 and np.max(abs(sound)) < .54, "Chair transient too strong"
+        assert band(sound, 1250, 5540).std() > .011, "Missing cloth movement"
+    # The feet take the load early when sitting. When rising the rollers follow.
+    def weight_time(sound):
+        low = band(sound, 64, 354)**2
+        return np.sum(low*np.arange(len(low)))/(low.sum()*SR)
+    assert weight_time(rise) > weight_time(seat)+.094, "Caster weight no longer follows standing"
+    leaf = read("field/page_down")
+    assert interval(leaf,.131,.256).std() > 1.8*interval(leaf,.311,.43).std(), "Page does not settle"
+    nibs = [read(f"field/graphite_{i}") for i in (1,2,3)]
+    assert len({len(x) for x in nibs}) == 3, "Repeated identical pencil strokes"
+    for nib in nibs:
+        assert .085 < len(nib)/SR < .125, "Graphite exceeds the 125 ms writing interval"
+        assert nib.std() < leaf.std() and abs(nib).max()<.32, "Pencil competes with the page"
+        assert band(nib,1870,7110).std() > 5*band(nib,77,390).std(), "Lost graphite texture"
+    print("SEATED QA  Chair load, page contact and three distinct fast graphite strokes")
+
+
 def orchard():
     car = read("field/cruiser")
     assert len(car) == 12*SR, "The car no longer passes the window at six seconds"
@@ -140,6 +161,7 @@ def lamp_test():
 
 
 def demo():
+    seated()
     orchard()
     door_patterns()
     lamp_test()

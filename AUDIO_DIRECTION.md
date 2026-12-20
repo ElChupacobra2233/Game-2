@@ -6,6 +6,8 @@ The beige bell is fast and even. The red phone inhales before nine descending pa
 
 The time clock (`punch`) strikes within ten milliseconds. A brief ballast buzz gives way to the metal return. The ticket pliers (`snip`) cut sharply and spring open. Paper at the foot of the door (`slip`) catches once and slides softly into the room.
 
+Standing up (`rise`) puts sleeve movement ahead of the rollers. Sitting down (`sit`) puts the weight on the chair at 0.266 s. A pad leaf (`page_down`) settles in 0.442 s. Alternate `graphite_1`, `graphite_2` and `graphite_3` during writing. Each stroke fits one 125 ms refresh at normal speed.
+
 The tower lamp test closes a relay at the desk (`lamp_relay`). Its faint high ring returns from the glass (`lamp_glass`) with the second answer. Keep the two sources separate so the player can locate the window.
 
 The intercom test uses three hand positions on a thin metal plate (`strike_1` through `strike_3`). From the other side, `reply_1` through `reply_3` transmit more through the wood and leave a short latch rattle. Keep the player’s intervals intact at every tempo. A short terminal bell (`teletype`) announces equipment messages on the CRT.
