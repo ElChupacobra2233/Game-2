@@ -351,13 +351,8 @@ func _parking_lot() -> void:
 		park.box(a+Vector3(1.09,.82,.02),Vector3(2.27,.045,.054), PAINT)
 		if i%2 == 1:
 			park.box(a+Vector3(0,.85,.067),Vector3(.17,.105,.042), OCHRE)
-	# Sand barrels and a half submerged traffic barricade.
-	for i in range(3):
-		var base := Vector3(-7.63+i*1.1, ASPHALT, -7.72-i*.73)
-		park.rod(base,base+Vector3.UP*.93,.35,Color("#ac4a19"),12,.29)
-		for y in [.42,.68]:
-			park.rod(base+Vector3.UP*y,base+Vector3.UP*(y+.143),.352-y*.064,PAINT,12,.345-y*.064)
-		park.rod(base+Vector3.UP*.92,base+Vector3.UP*.956,.297,TAR,12)
+	# Road works marking the drainage ditch.
+	preload("res://storm/drums.gd").new().build(park,ASPHALT)
 	for side in [-1.,1.]:
 		var top := Vector3(-11.+side*.88,.57,-.97)
 		for s in [-1.,1.]:
@@ -365,7 +360,10 @@ func _parking_lot() -> void:
 	park.box(Vector3(-11.0,.4,-.97),Vector3(2.53,.28,.11),PAINT)
 	for i in range(8):
 		park.box(Vector3(-12.04+i*.3,.4,-.90),Vector3(.163,.29,.05),OCHRE,Basis(Vector3.BACK,.42))
-	_mirror(_add(park.mesh(), "County works").mesh)
+	var coating := _weather("service",true)
+	coating.set_shader_parameter("reflector_gain",.24)
+	_coats.append(coating)
+	_mirror(_add(park.mesh(),"County works",coating).mesh)
 	var apron := PlaneMesh.new()
 	apron.size = Vector2(178.,148.)
 	_water = _weather("water",true)
@@ -381,14 +379,16 @@ func _vehicle() -> void:
 	truck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	truck.layers = 2
 	for i in truck.mesh.get_surface_count():
-		var paint := _weather("unit",true)
+		var label := truck.mesh.surface_get_material(i).resource_name
+		var paint := _weather("windshield" if label=="Glass" else "unit",true)
 		paint.set_shader_parameter("condensation",GLASS)
-		paint.set_shader_parameter("stencils",preload("res://storm/motor_pool.png"))
-		match truck.mesh.surface_get_material(i).resource_name:
-			"Glass":
-				paint.set_shader_parameter("finish",1)
-			"Stencils":
-				paint.set_shader_parameter("finish",2)
+		if label=="Glass":
+			paint.set_shader_parameter("traces",preload("res://storm/traces.png"))
+			paint.set_shader_parameter("forest",FIR)
+			paint.render_priority = -4
+		else:
+			paint.set_shader_parameter("stencils",preload("res://storm/motor_pool.png"))
+			paint.set_shader_parameter("stencilled",label=="Stencils")
 		truck.set_surface_override_material(i,paint)
 		_coats.append(paint)
 

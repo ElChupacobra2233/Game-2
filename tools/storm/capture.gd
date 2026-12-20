@@ -1,5 +1,6 @@
 extends SceneTree
 ## From game/: DISPLAY=:88 godot --audio-driver Dummy --script ../tools/storm/capture.gd -- /path/to/output
+## Append "details" to check the roadworks, windshield and closing shot.
 ## Frames use the full exterior and isolated camera poses. A real renderer is required.
 
 var scene: Node3D
@@ -43,6 +44,10 @@ func _run() -> void:
 	camera.current = true
 	camera.position = Vector3(0.,1.51,1.24)
 	camera.fov = 63.
+	if "details" in OS.get_cmdline_user_args():
+		await _details()
+		quit(failed)
+		return
 	await _shot("north")
 	_pose(Vector3(0.,1.58,-1.29),Vector3(-2.,.8,-12.),57.)
 	await _shot("sill")
@@ -92,6 +97,32 @@ func _run() -> void:
 	scene.sync({"time":13500.,"context":{"water":7.06},"rain":.45})
 	await _shot("draining")
 	quit(failed)
+
+func _details() -> void:
+	scene.set_process(false)
+	scene.sync({"time":985.,"power":true,"rain":.88})
+	_pose(Vector3(1.43,1.45,-2.23),Vector3(4.21,.41,-8.20),25.)
+	await _shot("unit")
+	scene._set_flash(.77)
+	await _shot("lit")
+	scene._set_flash(.0)
+	_pose(Vector3(3.52,2.5,-2.08),Vector3(-.36,.55,-9.2),65.)
+	await _shot("lot")
+	scene.sync({"time":.0,"power":true,"rain":.5})
+	await _shot("arrive")
+	scene.sync({"time":985.,"power":true,"rain":.88})
+	_pose(Vector3(-1.4,1.57,-2.07),Vector3(-6.15,.22,-8.17),29.)
+	await _shot("drums")
+	scene._set_flash(.77)
+	await _shot("drums_lit")
+	scene._set_flash(.0)
+	_pose(Vector3(-1.35,1.47,-1.28),Vector3(-3.43,.48,-9.89),16.)
+	scene.sync({"time":13500.,"context":{"water":7.06},"power":false,"rain":.45})
+	scene.set_witness(true)
+	await _shot("operator")
+	_pose(Vector3(-1.35,1.47,-1.28),Vector3(-3.43,.48,-9.89),13.)
+	await _shot("close")
+	scene.set_witness(false)
 
 func _pose(eye: Vector3, aim: Vector3, fov: float) -> void:
 	camera.position = eye

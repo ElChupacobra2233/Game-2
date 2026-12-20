@@ -75,6 +75,49 @@ def printshop():
     img.save(OUT / 'motor_pool.png', optimize=True)
 
 
+def gasket(width,height,depth):
+    # Leave an aperture between the four strips so the headrests really
+    # move behind the front and side panes when the CCTV angle changes.
+    for sign in [-1,1]:
+        box((0.,sign*height*.5,0.),(width+.04,.033,depth),RUBBER,.008)
+        box((sign*width*.5,0.,0.),(.033,height,depth),RUBBER,.008)
+
+
+def upholstery():
+    canvas, seat = '52605b', '263233'
+    box((0,1.582,-.769),(1.644,.045,2.83),RUBBER,.011)
+    box((0,1.327,-2.174),(1.612,.517,.058),seat,.013)
+    # Rear cargo gate, metal shelves and a canvas tool roll.
+    box((0,1.29,-1.84),(1.453,.401,.57),IRON,.022)
+    for x in [-.62,-.29,.04,.37]:
+        box((x,1.245,-1.54),(.284,.254,.02),seat,.01)
+        box((x,1.279,-1.518),(.17,.072,.03),TRIM,.008)
+    cylinder((.361,1.179,-1.2),.126,.562,'735939',.025,SIDE,sides=12)
+    for x in [.191,.536]:
+        cylinder((x,1.179,-1.2),.132,.038,RUBBER,.004,SIDE,sides=12)
+    for sign in [-1,1]:
+        x = sign*.426
+        # Bench, vinyl outer seam and adjustable headrest.
+        box((x,1.165,-.14),(.631,.39,.181),canvas,.052,rot=rot_x(-.122),segments=4)
+        box((x,1.178,-.063),(.518,.322,.093),seat,.032,rot=rot_x(-.116),segments=3)
+        for dx in [-.087,.087]:
+            stick((x+dx,1.284,-.148),(x+dx,1.443,-.173),.011,TRIM)
+        box((x,1.416,-.167),(.291,.142,.135),seat,.048,segments=4,fillets=2)
+        # Visors.
+        box((x,1.539,.453),(.556,.076,.102),seat,.013,rot=rot_x(.56))
+    # Rim and horn, dash paperwork and the rear-view mirror.
+    with frame((.43,1.16,.443),rot_x(.42)):
+        rope([(.156*cos(a),.156*sin(a),0.) for a in np.linspace(0.,2*pi,25)],.017,RUBBER,6)
+        box((0.,.0,.0),(.285,.078,.034),IRON,.008)
+        box((0.,.0,-.015),(.116,.113,.038),seat,.009)
+    box((0,1.105,.721),(1.58,.058,.456),seat,.012)
+    box((.435,1.14,.667),(.49,.112,.227),IRON,.034)
+    box((-.29,1.141,.794),(.32,.014,.218),'beae87',.003,rot=rot_y(.23))
+    box((-.27,1.149,.776),(.28,.006,.19),'d4cdb8',.002,rot=rot_y(.37))
+    stick((0.,1.576,.581),(.0,1.45,.616),.01,IRON)
+    box((0.,1.455,.605),(.231,.065,.052),RUBBER,.017,rot=rot_y(.16),segments=3)
+
+
 def cabin():
     # Form the lower body around the wheel arches.
     box((0,.77,-.04),(1.73,.666,4.55),IRON,.036,segments=3,fillets=2)
@@ -112,7 +155,7 @@ def cabin():
     for j in range(25):
         box((j*.056-.672,1.177,1.048),(.022,.007,.108),IRON,.002)
     # Cabin, painted pillars and rubber seals.
-    box((0,1.336,-.787),(1.618,.607,2.891),RUBBER,.058,segments=3,taper=-.07)
+    upholstery()
     box((0,1.629,-.77),(1.699,.127,2.968),PAINT,.055,segments=4,fillets=2)
     box((0,1.69,-.77),(1.566,.055,2.837),ROOF,.021,segments=3)
     box((0,1.638,-.77),(1.741,.036,2.992),TRIM,.011,segments=2)
@@ -126,7 +169,8 @@ def cabin():
         for lo,hi in [(-2.137,-1.205),(-1.106,-.2),(-.10,.556)]:
             length = hi-lo
             tilt = rot_z(sign*.105) @ rot_y(sign*pi*.5)
-            box((sign*.854,1.357,(lo+hi)/2), (length+.025,.493,.054), RUBBER, .025,rot=tilt)
+            with frame((sign*.862,1.357,(lo+hi)/2),tilt):
+                gasket(length-.024,.445,.054)
             quad((sign*.884,1.359,(lo+hi)/2),length-.026,.443,WINDOW,rot=tilt)
         # Sloped front pillar, filler triangles and window divider.
         for color,width,shift in [(RUBBER,.136,-.042),(PAINT,.087,.014)]:
@@ -145,7 +189,7 @@ def cabin():
         box((sign*1.073,1.292,.661),(.194,.126,.023),TRIM,.009,segments=2)
     angle = -.628
     with frame((.0,1.353,.85),rot_x(angle)):
-        box((0,0,0),(1.75,.63,.10), RUBBER,.041,taper=-.043,segments=3)
+        gasket(1.63,.55,.104)
         quad((0,0,.052),1.626,.548,WINDOW,rot=np.eye(3),sub=6,bulge=.026)
         # Wiper arms and two blades resting just above the cowl.
         for s in [-.405,.39]:
@@ -153,7 +197,7 @@ def cabin():
             stick((s-.341,-.197,.094),(s+.271,-.156,.094),.015,RUBBER)
     for z in [-1.75,-.34]:
         box((0,1.828,z),(1.48,.056,.091),IRON,.013)
-    # Slow rotating amber roof bar, radio mast and receiver.
+    # Unlit amber roof bar, radio mast and receiver.
     box((0,1.853,.159),(1.476,.064,.252),IRON,.012)
     box((0,1.937,.159),(.679,.138,.227),TRIM,.01)
     for i in range(12):

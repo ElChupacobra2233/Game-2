@@ -93,6 +93,21 @@ void fragment(){
         water += vec3(1.,.58,.22) * beacon * payphone;
     }
     water += ring.z * (vec3(.197,.245,.29)*(.79+flash*.88) + (sodium+mercury)*.49*electricity);
+    if (point.z< -2. && point.y< -.17) {
+        // Faded parking stripes are just visible through shallow water in
+        // the first hour. Align the bays to the truck's parked heading.
+        vec2 ground = point.xz-vec2(4.38,-8.28)-view.xz*(point.y+.61)*.74+ripple*.06;
+        float cross_lot = dot(ground,vec2(.563,.827));
+        float heading = dot(ground,vec2(-.827,.563));
+        float strip = abs(fract(cross_lot/2.842)-.5)*2.842;
+        float marking = 1.-smoothstep(.031,.065,min(strip,abs(heading+2.64)));
+        float wear = smoothstep(.19,.53,a.r)*smoothstep(.22,.55,b.g);
+        float grit = exp(-1.86*(point.y+.61)/max(.14,view.y));
+        float bed = 1.-smoothstep(-.39,-.17,point.y);
+        if (abs(cross_lot)<7.14 && abs(heading)<2.703) {
+            water += vec3(.287,.262,.173)*marking*wear*grit*bed*(1.-mask*.71);
+        }
+    }
     // Mist skimming the surface near the tree line.
     float mist = smoothstep(13.,34.,length(uv - vec2(.0,max(.0,min(uv.y,9.))))) * (.55 + a.r*.45);
     water = mix(water,vec3(.084,.133,.157)*(1.+flash*.76),mist);

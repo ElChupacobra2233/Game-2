@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
 uniform float flash = .0;
+uniform float electricity = 1.;
+uniform float reflector_gain = .0;
 varying vec3 world;
 void vertex() {
     world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
@@ -22,6 +24,8 @@ void fragment(){
     vec3 slick = vec3(.098,.172,.221) * (.49 + .39*flash);
     ALBEDO = color;
     EMISSION = slick * (rim * .47 + .34*facing) * wet;
+    // The county markings and bands return more light to their source.
+    EMISSION += COLOR.rgb*reflector_gain*(.18+.42*electricity+.68*flash);
     ROUGHNESS = clamp(.66 - wet*.5, .16, .76);
     METALLIC = .18;
 }
