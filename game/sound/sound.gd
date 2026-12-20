@@ -10,6 +10,7 @@ const RADIO := Vector3(0.73, 0.95, -0.17)
 const RADIO_PANEL := Vector3(0.72, 0.92, -0.04)
 const DRAWER := Vector3(0.986, 0.593, 0.57)
 const FILES := Vector3(2.21, 0.985, 3.29)
+const ARCHIVE := Vector3(2.86, 1.03, 3.29)
 const FAN := Vector3(1.11, 1.06, -0.2)
 const TAPE := Vector3(-0.5, 0.82, -0.14)
 const CLOCK := Vector3(0, 2.42, -1.486)
@@ -450,6 +451,8 @@ func fx(id: String) -> void:
 		"file_drawer", "drawer":
 			var closing := _cabinet or id == "drawer"
 			_shot("file_shut" if closing else "file_open", 0.52, FILES, 2.24, natural)
+		"archive_open", "archive_close":
+			_shot("file_shut" if id == "archive_close" else "file_open", 0.43, ARCHIVE, 1.9, natural * 0.92)
 		"pickup", "hangup", "switch":
 			_shot(id, 0.47, Vector3.INF, 1.0, natural)
 		"key", "paper", "click":

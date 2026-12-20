@@ -135,19 +135,34 @@ func run() -> void:
 	check(mixer.get_child(-1).stream == mixer._field("file_shut"), "Cabinet must slide in")
 	mixer.fx("drawer")
 	check(mixer.get_child(-1).position == Mixer.FILES, "Unseen drawer should close behind you")
+	mixer.fx("archive_open")
+	check(mixer.get_child(-1).position == Mixer.ARCHIVE, "Register drawer sounded in the wrong stack")
+	mixer.fx("archive_close")
+	check(mixer.get_child(-1).stream == mixer._field("file_shut"), "Register did not close")
 	mixer.fx("silence")
 	mixer._process(.75)
 	check(mixer._duck < .001, "Ambience did not duck to silence")
 	dialogue.prefs.subtitles = false
-	var cue = script.bus_river[0]
-	dialogue.enqueue("bus_river_0", "", cue.text)
-	dialogue.tick(1.)
-	check(captions[-1][1] == cue.text, "Audio clue lost with dialogue subtitles off")
-	dialogue.clear()
+	var clues := 0
+	for scene in script:
+		for i in range(script[scene].size()):
+			var cue = script[scene][i]
+			if not cue.speaker.is_empty():
+				continue
+			var id: String = scene + "_" + str(i)
+			if not ResourceLoader.exists(Mixer.take_path(id)):
+				continue
+			dialogue.enqueue(id, "", cue.text)
+			dialogue.tick(1.)
+			check(captions[-1][1] == cue.text, "Audio clue lost with subtitles off " + id)
+			dialogue.clear()
+			clues += 1
+	check(clues > 0, "No accessible sound clues")
 	await process_frame
 	await mixer.drain()
 	mixer.queue_free()
 	await process_frame
 	check(AudioServer.bus_count == initial, "Mixer leaked buses")
+	print("Sound captions with dialogue off ", clues)
 	print("AUDIO QA  %d timed captions / %.2f s / %d failures" % [count, total, failed])
 	quit(1 if failed else 0)

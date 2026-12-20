@@ -229,6 +229,21 @@
     "source": "c8eb173ff05116ae1bddf0362cfc8a5b57f8cd2652bd5d642110679b5d9d3bcf",
     "speaker": "Ora"
   },
+  "cross_cider_0": {
+    "frames": 101438,
+    "source": "09a0743e1f1f2d88815ef3f3b93a7edbac149be8619b9da00e8e1c972655387e",
+    "speaker": "Cal"
+  },
+  "cross_quarry_0": {
+    "frames": 113116,
+    "source": "8e355ac315bb8bed3801daad41cee93e1a475105db53072c9ab5b85badefe1eb",
+    "speaker": "Cal"
+  },
+  "cross_ridge_0": {
+    "frames": 128792,
+    "source": "070d3fc6a85af68918c0fff4ef64eebcea6412674647305362b8a38c8fcae86d",
+    "speaker": "Cal"
+  },
   "exchange_0": {
     "frames": 91200,
     "source": "90fa2cdf9b532f14d6d04f716bcff7752c97c7c91afa71af6acbe3ffb635e6b0",

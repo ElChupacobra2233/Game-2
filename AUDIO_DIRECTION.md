@@ -36,7 +36,7 @@ godot --headless --path game --script ../tools/audio/test_mix.gd
 
 ## Extended shift
 
-Four brief aftermaths in `game/sound/coda.json` use `game/sound/coda/`. The campaign keeps the first 162 takes in the demo bank. New scenes in `game/campaign/lines.json` start with `c2_` through `c6_`. Their recordings, score and equipment live under `game/sound/campaign/`. The two recording manifests are independent.
+Four brief aftermaths in `game/sound/coda.json` use `game/sound/coda/`. The campaign shares the opening calls with the demo. New scenes in `game/campaign/lines.json` start with `c2_` through `c6_`. Their recordings, score and equipment live under `game/sound/campaign/`. Each recording bank has its own manifest.
 
 Each line supplies `speaker` and `text`. Use an empty speaker, a descriptive caption and a `cue` for a sound clue. For speech, optional fields are `say` for pronunciation, `channel` for phone, radio, tape or local and `delivery` for urgent, panic, tired, grief, relief or whisper. Check the take in headphones after any change. A changed mix recipe requires forcing the affected IDs with `--only`.
 
@@ -49,6 +49,8 @@ python tools/audio/test_signals.py --campaign
 godot --headless --path game --import
 godot --headless --path game --script ../tools/audio/test_audio.gd -- --campaign
 godot --headless --path game --script ../tools/audio/test_score.gd
+godot --headless --path game --script ../tools/audio/test_mix.gd -- --campaign
+godot --headless --verbose --path game --fixed-fps 60 --time-scale 6 --script ../tools/audio/test_overlap.gd -- --campaign
 ```
 
 `tools/audio/clues.py` scores individual captioned details. The empty reel runs back the actual preceding performance. A repeated sob reuses the same sound on both lines. The room on the call has the same ballast hum as the room around you.
@@ -60,5 +62,7 @@ The score uses brief phrases separated by minutes of room tone. Chapter four ans
 [Hexgrad Kokoro v1.0](https://huggingface.co/hexgrad/Kokoro-82M) lists Apache 2.0 weights. [Kokoro ONNX](https://github.com/thewh1teagle/kokoro-onnx) lists MIT for the authoring wrapper. No model weights or authoring libraries ship. Voice styles are blended for fictional characters. No real speaker reference recordings were supplied. Review the synthetic-content disclosure and voice clearances before release.
 
 `verify.py` checks script correspondence, decoded lengths, peak margin and signal presence. The Godot test exercises the actual caption queue, pickups, emitters, menu score, silence and bus teardown. The real-time mix test captures the master bus internally to measure bell direction, dial frequencies, pause and resume, the last warning, silence, knocks and peak levels.
+
+`test_signals.py` measures the encoded bell strikes, radio tones and recurring evidence in the sound files. The overlap test exercises rapid playback, clock reversals and three mixer lifetimes. Use `await sound.drain()` before quitting a live scene. It lets the audio device release stopped streams even when simulated time runs faster than the speakers.
 
 For an optional intelligibility check, install `faster-whisper==1.2.1` in the authoring environment. Run `python tools/audio/recognize.py /path/to/local/model --only bus_river self` with a local copy of [faster-whisper-base.en](https://huggingface.co/Systran/faster-whisper-base.en). Omit `--only` for the entire script. Compare discrepancies by ear, particularly names and numbers. Recognition output and meters cannot judge emotional authenticity or replace listening on consumer hardware.
