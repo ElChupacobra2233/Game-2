@@ -148,7 +148,7 @@ func _run() -> void:
 			camera.fov = 44.5
 			_sync()
 			weather.strike(true)
-			weather._process(.126)
+			weather._process(.237)
 			await _shot("seat_reduced" if reduced else "seat",2)
 			if not reduced:
 				state.seat_blend = .0

@@ -1,7 +1,8 @@
 shader_type spatial;
-render_mode unshaded, fog_disabled, cull_disabled;
+render_mode unshaded, fog_disabled, cull_disabled, depth_draw_always;
 uniform float flash = .0;
 uniform bool held = false;
+uniform float presence = 1.;
 uniform float waterline = -.42;
 varying float elevation;
 varying vec3 local;
@@ -30,5 +31,13 @@ void fragment(){
     if (COLOR.r>.217) {
         oilskin += vec3(.075,.035,.027)*edge;
     }
+    if (!held) {
+        // Blown spray over dark cloth. The colour of the receiver is only
+        // unmistakable in the held close view at the end of the shift.
+        vec3 raincoat = mix(oilskin,vec3(dot(oilskin,vec3(.16,.52,.32))),.714);
+        vec3 air = vec3(.052,.086,.115)+vec3(.073,.122,.14)*flash;
+        oilskin = mix(raincoat*.74,air,.72+.12*rain);
+    }
     ALBEDO = oilskin;
+    ALPHA = presence;
 }

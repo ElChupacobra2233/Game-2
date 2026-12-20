@@ -554,6 +554,7 @@ func _watcher() -> void:
 	# a reflection, but the coat has no underwater proxy.
 	var coat := preload("res://storm/watcher.gd").new().make()
 	_figure = _add(coat, "Spare coat", _weather("oilskin"), SIGHTING)
+	_figure.material_override.render_priority = -5
 	_figure.rotation.y = .178
 	_figure.visible = false
 	var backlight := ShaderMaterial.new()
@@ -580,7 +581,8 @@ func set_witness(on: bool) -> void:
 func _show_witness(on: bool) -> void:
 	_haze.visible = on
 	_figure.visible = on
-	_haze.material_override.set_shader_parameter("strength",1. if _fixed_witness else .643)
+	_haze.material_override.set_shader_parameter("strength",1. if _fixed_witness else .117)
+	_figure.material_override.set_shader_parameter("presence",1. if _fixed_witness else .0)
 	var p := _figure.position
 	var contact := Vector4(p.x,p.z,_figure.rotation.y,p.y) if on else Vector4.ZERO
 	_water.set_shader_parameter("caller",contact)
@@ -823,7 +825,11 @@ func _set_flash(intensity: float) -> void:
 	_flash = clampf(strength,.0,1.)
 	_atmosphere.flash(strength)
 	if _haze.visible and not _fixed_witness:
-		_haze.material_override.set_shader_parameter("strength",.643+strength*.49)
+		# A fold in the rain. Ease the outline through the cloud pulse and
+		# let the flood reclaim it before the incidental mesh is hidden.
+		var presence := smoothstep(.0,.24,_strike)*(1.-smoothstep(.486,1.052,_strike))
+		_figure.material_override.set_shader_parameter("presence",presence*.91)
+		_haze.material_override.set_shader_parameter("strength",presence*(.117+strength*.163))
 	_lightning.light_energy = strength * 2.89
 	for mat in _weather_materials:
 		mat.set_shader_parameter("flash",strength)
