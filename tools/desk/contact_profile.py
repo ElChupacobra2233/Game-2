@@ -50,6 +50,16 @@ def generate():
                 continue
             y = np.floor(section[:, 1].min() * 10.) / 10.
             lines.append(f"\tVector3({x / 1000:.3f},{y / 1000:.4f},{z / 1000:.3f}),")
+    # Where the little and ring finger carry the weight, the crease
+    # can run entirely between two grid probes. Retain the exact lowest
+    # vertex of each 4 mm patch there. Round *down* only in height.
+    contact = points[points[:, 1] < 3.4]
+    cells = np.floor(contact[:, (0, 2)] / 4.)
+    for cell in np.unique(cells, axis=0):
+        patch = contact[np.all(cells == cell, axis=1)]
+        x, y, z = patch[np.argmin(patch[:, 1])]
+        y = np.floor(y * 10.) / 10.
+        lines.append(f"\tVector3({x / 1000:.5f},{y / 1000:.4f},{z / 1000:.5f}),")
     (ROOT / "profile.gd").write_text("\n".join(lines + ["]", ""]))
 
 

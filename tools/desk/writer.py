@@ -24,13 +24,13 @@ V = unit(V - U * (V @ U))
 W = unit(np.cross(V, U))
 THUMB = np.array([
     (126., 26., 46., 18.5), (111., 24., 51., 20.1),
-    (94., 28., 52., 18.59), (78., 32., 46., 14.2),
-    (62., 35., 40., 12.5), (49., 38., 34., 11.85),
-    (42., 35.7, 28., 10.81), (34.3, 31., 20., 9.55)])
+    (94., 28., 52., 18.59), (77., 32., 46., 14.81),
+    (62., 35.6, 40., 12.95), (48.65, 37.51, 34., 11.72),
+    (42., 36., 28., 11.28), (34.34, 31.21, 20., 9.84)])
 DIGITS = [np.array(p) for p in [
-    [(110., 56., 16., 15.2), (95., 65., 11., 14.25), (80., 72.8, 8.2, 11.8),
-     (64., 72.1, -.4, 11.2), (47., 69., -5., 11.2), (40., 59., -2., 9.8),
-     (34., 48., 2., 9.1), (27., 38., 4., 8.1), (22.3, 29., 5., 7.2)],
+    [(110., 56., 16., 15.2), (95., 65., 11., 14.25), (80., 71.83, 8.2, 12.45),
+     (64., 71.72, -.4, 11.67), (47., 68.85, -5., 11.89), (40., 58.11, -2., 9.37),
+     (34.51, 48., 2., 9.35), (27., 38., 4., 8.1), (22.3, 29., 5., 7.2)],
     [(114., 53., 8., 14.), (105., 55., -7., 12.6), (95., 54., -17., 11.),
      (77., 47., -21., 10.), (57., 40.5, -19.3, 9.55), (45., 36., -13., 8.2),
      (35., 26., -3., 8.12), (31., 18., 7., 7.57), (28.6, 12., 18., 6.3)],
@@ -42,7 +42,7 @@ DIGITS = [np.array(p) for p in [
      (58., 8.6, -4., 6.89), (56.5, 8.4, 15., 6.46), (52.72, 8.2, 34.95, 5.5)]
 ]]
 NAILS = [
-    (THUMB, (-.75, .341, .83), 14.2, 13.1),
+    (THUMB, (-.866, .337, .756), 13.1, 12.23),
     (DIGITS[0], (-.91, .54, -.68), 10.3, 11.6),
     (DIGITS[1], (-.61, -1., .1), 9.84, 11.4),
     (DIGITS[2], (-.18, -1., .04), 9.9, 11.2),
@@ -164,7 +164,7 @@ def detail(points, normals):
     for k,offset in enumerate([-3.5,-1.,1.3,3.1]):
         t = x-47.+.031*(y-40.)**2+.41*(y-40.)+offset+.23*np.cos(z*.69+k)
         seam = np.exp(-(t/.68)**2-((y-40.)/10.)**4)*np.clip(normals[:,2]+.43*normals[:,1],.0,1.)
-        add(seam,[-.111,-.086,-.061],-.43)
+        add(seam,[-.089,-.068,-.045],-.39)
     for j,(cx,cy,d) in enumerate([(46.,72.,.41),(33.,54.,1.52),(85.,67.,-.03)]):
         for k,offset in enumerate([-3.2,-.9,1.7]):
             a = (x-cx)+d*(y-cy)+offset+.44*np.sin(z*.57+k)
@@ -181,7 +181,7 @@ def detail(points, normals):
         d = np.sum((points-center)**2,axis=1)
         add(np.exp(-d/rng.uniform(.23,1.16)),[-.089,-.112,-.098])
     radius = np.linalg.norm(points - (points @ PENCIL)[:,None]*PENCIL,axis=1)
-    dark = np.clip((10.-radius)/6.,0.,1.)+np.clip((9.-y)/8.,0.,1.)*.63
+    dark = np.clip((10.-radius)/6.,0.,1.)+np.clip((9.-y)/8.,0.,1.)*.54
     add(dark,[-.221,-.156,-.125])
     # A narrow shadow traces the grip, from second pad to index knuckle.
     support = np.exp(-((radius-5.)/5.)**2-((x-74.)/13.)**2)
@@ -199,7 +199,7 @@ def detail(points, normals):
         distal = np.exp(-((length-6.)/16.)**4-(width/8.35)**6)
         outside = np.clip((normals[:,0]+.12),.0,1.)
         sheltered = .56 + .35*np.clip((y-8.)/12.,.0,1.)+.52*outside
-        add(distal*sheltered,[-.152,-.118,-.093])
+        add(distal*sheltered,[-.124,-.091,-.076])
         for k in [6.2,8.6,10.01]:
             crease = length-k+.42*np.cos(.53*x+i)
             add(distal*np.exp(-(crease/.58)**2),[-.13,-.105,-.076],-.16)
@@ -208,13 +208,36 @@ def detail(points, normals):
     under = np.clip((.88*x+5.-y)/18.,.0,1.)
     saddle = np.exp(-((x-56.)/25.)**4-((y-36.)/23.)**4)*under
     depth = np.clip((18.-z)/15.,.0,1.)
-    add(saddle*depth,[-.294,-.194,-.176])
+    add(saddle*depth,[-.25,-.183,-.154])
     concave = np.exp(-((x-64.)/27.)**2-((y-43.)/14.)**2)*np.clip((31.-z)/29.,0.,1.)
     add(concave,[-.144,-.119,-.097])
     knuckle = np.exp(-((x-50.)/13.)**2-((y-68.)/18.)**2-((z-4.)/10.)**4)
     for distance in (-6.1,-3.3,-1.4,.33,4.2):
         curve = (x-51.)+.35*(y-72.)+distance+.039*(z-5.)**2+.23*np.sin(z*1.73)
-        add(knuckle*np.exp(-(curve/.73)**2),[-.094,-.078,-.056],-.49)
+        add(knuckle*np.exp(-(curve/.73)**2),[-.068,-.056,-.039],-.36)
+    # Concave folds at the first bent joint, before the hall-side pad
+    # rounds toward the pencil. Keep the dorsal skin stretched.
+    inside = np.clip(.95*normals[:,2]-.31*normals[:,1],0.,1.)
+    seat = np.exp(-((x-45.1)/8.2)**4-((y-61.)/11.71)**4-((z-6.)/9.4)**2)*inside
+    arc=x-45.6 + (y-62.)*.482 + .027*(y-62.)**2 + .255*np.sin(.83*z)
+    add(seat*np.exp(-(arc/1.13)**2),[-.246,-.182,-.164],-1.02)
+    add(seat*np.exp(-((arc-2.52)/1.54)**2),[.056,.038,.021],.63)
+    add(seat*np.exp(-((arc+2.88)/.756)**2),[-.089,-.068,-.047],-.38)
+    # Compression over the metacarpophalangeal joint. These appear and
+    # disappear in relief as light moves across the physical surface.
+    for i,offset in enumerate((-.91,2.64,5.96)):
+        q=x-74.+.236*(y-74.)-.053*(y-72.)**2 + .47*np.sin(z*.415+i) + offset
+        mask=np.exp(-((y-69.)/13.)**4-((z-20.)/12.)**2)*np.clip(normals[:,2]+.47*normals[:,1],0.,1.)
+        add(mask*np.exp(-(q/1.44)**2),[-.111,-.081,-.062],-.83)
+        add(mask*np.exp(-((q-1.96)/1.13)**2),[.032,.027,.017],.41)
+    # The thumb base has a palpable joint and a partial flexor arc at
+    # its lower edge. Follow the pad as it broadens towards the palm.
+    joint=np.exp(-((x-72.)/8.)**2-((y-36.)/9.)**2-((z-58.)/8.)**2)
+    add(joint,[.075,-.029,-.041],1.15)
+    for i,offset in enumerate((-4.23,.0,3.17,6.85)):
+        q=x-73.+.75*(y-24.)-.055*(y-23.)**2+.263*np.sin(z*.51+i)+offset
+        area=np.exp(-((x-74.)/15.)**4-((y-22.)/8.3)**4-((z-57.)/10.1)**2)*np.clip(normals[:,2]-.2*normals[:,1],0.,1.)
+        add(area*np.exp(-(q/1.12)**2),[-.124,-.103,-.078],-.71)
     for j,distance in enumerate((-8.2,-4.2,-2.1,.08,3.,5.3,7.1)):
         # The upper side of the thumb pad folds round a raised extensor.
         arc = x-51. + (y-40.)*.68 + (z-36.)*.42 + distance + .234*np.sin(z*.83+j)
@@ -241,28 +264,28 @@ def vellus(points, normals):
     seed=np.random.default_rng(7229)
     x,y,z=points.T
     light=normals@np.array([.17,.56,.81])
-    inside=(x>69.) & (x<149.) & (y>21.) & (z>12.) & (light>.18)
-    weights=(np.clip((x-58.)/56.,0.,1.)**1.49)*inside
+    inside=(x>62.) & (x<150.) & (y>21.) & (z>12.) & (light>.18)
+    weights=(np.clip((x-58.)/56.,0.,1.)**1.27)*inside
     weights*=np.clip((141.-x)/22.,0.,1.)*np.clip((y-13.)/13.,0.,1.)
-    count=283
+    count=439
     samples=seed.choice(len(x),size=count,p=weights/weights.sum(),replace=False)
     p=points[samples]
     n=normals[samples]
-    direction=np.array([1.,-.11,.56])+seed.normal(0.,.385,(count,3))
+    direction=np.array([1.,-.14,.52])+seed.normal(0.,.385,(count,3))
     across=unit(np.cross(direction,n))
     run=unit(np.cross(n,across))
     bend=seed.normal(.06,.23,(count,1,1))
-    length=seed.uniform(2.73,7.11,(count,1,1))
+    length=seed.uniform(2.91,7.55,(count,1,1))
     t=np.linspace(0.,1.,6)[None,:,None]
-    height=-.265+np.sin(t*2.01)*seed.uniform(.49,1.17,(count,1,1))
+    height=-.265+np.sin(t*2.01)*seed.uniform(.53,1.31,(count,1,1))
     centers=p[:,None]+length*t*(run[:,None]+bend*across[:,None]*(t-.5))+n[:,None]*height
     tangents=unit(np.gradient(centers,axis=1))
     l=unit(np.cross(tangents,n[:,None]))
     q=unit(np.cross(tangents,l))
     phase=np.arange(3)*2.*np.pi/3.
-    shade=seed.uniform(.49,1.83,(count,1,1,1))
+    shade=seed.uniform(.65,1.92,(count,1,1,1))
     color=np.broadcast_to(shade*np.array([.184,.134,.087]),(count,6,3,3)).reshape(-1,3)
-    r=seed.uniform(.079,.151,(count,1,1))*(1.-.91*t*t)
+    r=seed.uniform(.084,.144,(count,1,1))*(1.-.91*t*t)
     radial=l[:,:,None]*np.cos(phase[:,None])+q[:,:,None]*np.sin(phase[:,None])
     vertices=centers[:,:,None]+radial*r[:,:,None]
     faces=joins(6,3)[:,::-1]+np.arange(count)[:,None,None]*18
@@ -303,13 +326,13 @@ def skin(draft):
         g.mesh("Grip","Palm",vertices,n,f,color)
         vellus(vertices,n)
         for args in NAILS:
-            g.nail(*args)
+            g.nail(*args,oval=True)
             plate = objects["Grip"]["Nail"]
             pos,norm,tone,uv,tri = plate[-1]
             # A bright free edge sits just above the displaced pad. Keep
             # the underside tucked under the new edge at every angle.
             side,along = uv.T
-            lip = .00039*(along>=0.)+.000085*np.clip((along-.80)/.18,0.,1.)
+            lip = .00032*(along>=0.)+.000085*np.clip((along-.80)/.18,0.,1.)
             # Subtle cuticle and a cool crescent only on the trimmed free tip.
             border = np.clip(.12-along+side**4*.091,.0,.27)*3.1
             tone *= (1.-border[:,None]*[.113,.188,.162])
@@ -327,8 +350,8 @@ def wax():
         (49.,4.32,'b62329'),(115.5,4.27,'aa1f23'),(122.,4.26,'a32221'),
         (122.4,4.26,'d09c59'),(123.,4.26,'d19651'),(123.3,4.26,'97201b'),
         (124.,4.27,'982724'),(124.2,4.27,'d59a51'),(124.7,4.26,'d19a5c'),
-        (125.,4.26,'98191b'),(133.,4.25,'a11e24'),(133.78,4.09,'b04532'),
-        (134.,3.83,'b86242'),(134.,3.24,'963e2e'),(134.,.001,'962420')]
+        (125.,4.26,'98191b'),(133.,4.25,'a11e24'),(133.78,4.03,'b75237'),
+        (134.,3.83,'d0996b'),(134.,3.24,'c06646'),(134.,.001,'a64335')]
     angle = np.array([s*np.pi/3.+a for s in range(6) for a in [-.115,-.034,.034,.115]])
     n = len(angle)
     verts,uv,tint = [],[],[]
