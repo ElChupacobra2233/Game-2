@@ -160,10 +160,46 @@ func _dam() -> void:
 			check((scene.gates[i].position.y>6.)==open,"Gate and telemetry disagree")
 		var plume: float = scene.water.get_shader_parameter("spill_x")
 		check(is_equal_approx(plume,-100. if index==0 else scene.CENTERS[index-1]),"Turbulence under wrong gate")
-	for meters in [7.,8.,10.5,11.2,12.,7.91]:
+		check(is_equal_approx(scene.ballast.get_shader_parameter("gate"),plume),"Boom pulled off course")
+	for meters in [7.,8.,10.5,11.199,11.2,12.,11.201,11.199,7.91]:
 		state.panel.head = meters
 		relay.sync(state)
 		check(is_equal_approx(scene.flood.position.y+scene.DATUM,meters),"Gauge differs from measured head")
+
+		check(scene.overtopping==(meters>=11.2),"Spill bypasses opened or closed at the wrong head")
+		check(scene.line.position.y==scene.flood.position.y,"Safety boom sank or floated above the reservoir")
+		var flow: float = scene.water.get_shader_parameter("overflow")
+		check((flow>.0)==scene.overtopping and flow==scene.ballast.get_shader_parameter("over"),
+				"Spill foam and boom disagree")
+		check(scene.selected==0 and not scene.beacons[0].visible,"Overflow changed HOLD")
+	state.panel.gate = 3
+	state.panel.since = 3560.25
+	for age in [.0,4.5,17.9,18.,60.,.0]:
+		state.time = state.panel.since+age
+		relay.sync(state)
+		check((scene.surge>.0)==(age<18.),"Gate surge failed to decay or rewind")
+		check(scene.selected==3 and scene.beacons[2].visible,"Selected gate dropped out on a seek")
+	if not ResourceLoader.exists("res://campaign/campaign.gd"):
+		return
+	var shift = load("res://campaign/campaign.gd").new()
+	shift._transition(2)
+	# The live head model samples rise and recession, with and without
+	# release. HOLD must flood the side weirs without raising a shutter.
+	for gate in [0,2]:
+		shift.state.panel.gate = gate
+		shift.state.panel.since = 3410.
+		var saw_spill := false
+		var consistent := true
+		for stamp in range(3410,4271,2):
+			shift.time = stamp
+			shift._instruments()
+			relay.sync(shift.state.merged({"time":stamp}))
+			saw_spill = saw_spill or scene.overtopping
+			consistent = consistent and scene.selected==gate
+			consistent = consistent and scene.overtopping==shift.camera_caption(2).contains("spill")
+			consistent = consistent and is_equal_approx(scene.flood.position.y+scene.DATUM,shift.state.panel.head)
+		check(consistent,"Head or spill caption differed from intake visuals")
+		check(saw_spill==(gate==0),"First crest and timely bypass produced identical water levels")
 
 func _grange() -> void:
 	relay.tune(cam,3,{})

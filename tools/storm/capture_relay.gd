@@ -47,7 +47,10 @@ func _run() -> void:
 		filter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		root.add_child(filter)
 	await shot(2,"dam_closed")
-	state.panel = {"head":10.7,"gate":2}
+	state.time = 3821.
+	state.panel = {"head":11.2,"gate":0}
+	await shot(2,"dam_spill")
+	state.panel = {"head":10.7,"gate":2,"since":3817.25}
 	await shot(2,"dam_mill")
 	state.panel = {"head":11.8,"gate":1}
 	await shot(2,"dam_north")
