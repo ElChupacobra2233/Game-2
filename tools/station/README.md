@@ -1,0 +1,88 @@
+# Station rebuild and inspection
+
+Read [Art direction](../../ART_DIRECTION.md) for story and movement constraints. Run commands from the repository root. Runtime builds use the committed assets. Rebuilding requires Python with NumPy, Pillow, SciPy and DejaVu, plus Blender 4.3 for the meshes and Godot 4.7.2 for import. The [Caveat licence](../map/fonts/OFL.txt) covers the handwritten type.
+
+## Source assets
+
+Use `python tools/station/north.py` for a Python generator and `blender -b --factory-startup -t 1 --python tools/station/brewer.py` for a Blender script. Substitute the file from the table. Run the Python generators before the corresponding mesh exports. `slicker.py` starts Blender itself.
+
+| Area | Python | Blender |
+|---|---|---|
+| Carpet, paint, metal and station prints | `make_finishes.py` | |
+| North fir, plaster, sash, dial, pinned forms | `north.py`, `watch_papers.py` | |
+| Forms, dossier, boxes, drawer plates | `paperwork.py`, `case_cards.py` | |
+| Coffee counter and visitor chair | `breakroom.py` | `brewer.py`, `visitor.py` |
+| Uniform, operator chair, relief dispatcher | `seat_hide.py` | `task_chair.py`, `lap.py`, `relief.py` |
+| Radio, gauges, fluorescents, battery and patch panel | `equipment.py`, `service_art.py` | |
+| Tile, enamel, brass, road files, wet prints, hand and rain | `vestibule.py`, `threshold.py`, `boot.py` | |
+| Coats, time recorder and test contact | `slicker.py`, `timepiece.py`, `entry_contact.py` | |
+
+Reimport after changing textures or meshes. Preserve roughness in the alpha channel of the plaster, boards, metal and door. Keep mipmaps on printed matter. The hanging slicker stores ambient visibility in red and cage visibility in green. The folded coat uses the same atlas. The relief dispatcher packs finishes into vertex colours and UVs.
+
+### Lighting
+
+A shadow-casting overhead spotlight works alongside localized fixtures. The 96-slice field stores ambient contact in red, work and standby visibility in green and blue, and inverted wet-window bounce in alpha. Spill stays below 95 cm and within 91 cm of the glass. Keep this volume linear with mipmaps and alpha border correction off. The bake includes the annex, trolley, desktop supports and hanging garments in 6.25 cm sections. Keep the operator chair and its caster shadows mobile.
+
+After moving permanent fixtures, refresh the imports and rebuild the field.
+
+```sh
+godot --headless --path game --import
+godot --headless --path game -s ../tools/station/trace.gd
+python tools/station/bake.py
+godot --headless --path game --import
+python tools/station/check_lighting.py
+```
+
+## Regression checks
+
+Run `godot --headless --fixed-fps 60 --path game -s ../tools/station/validate.gd` and substitute the following scripts. These are automated checks. Use human playtests to assess whether people notice the clue or find it frightening.
+
+| Script | What to check |
+|---|---|
+| `validate.gd`, `geometry.gd`, `reach.gd` | Sightlines, interaction rays, 240 poses, chamfers, arm reach, chart and cable clearance |
+| `watch.gd`, `breakroom.gd`, `equipment_check.gd` | Clock and lamp circuits, carafe, receiver, needles and power states |
+| `chair.gd`, `seat_camera.gd` | 48 approaches, swivel, lift and restore, lap visibility, steep turns, 15–144 Hz west approach |
+| `archive_access.gd`, `stencil_save.gd`, `tracks.gd` | Paper and handle access, both sides of saved changes, protected calls and edge-of-view suppression |
+| `payroll.gd`, `strike.gd` | Impressions, claim stages, rapid taps, lens and travel timing |
+| `test_patch.gd`, `test_carrier.gd` | All 36 combinations against an echo, then both live campaign carrier routes with projected mouse input |
+| `threshold_check.gd`, `threshold_host.gd` | Approach collisions in both modes, pressure and lighting, timing, skipped cue, both choices and typed restores |
+| `approach.gd` | Capsule sweeps and framing from 12 console and aisle positions |
+
+`walk.gd` tours the station by production input. `threshold_play.gd` advances the shift to stage the warning, then uses the same controls to answer, approach, look away, return and restore a held pressure mark. Append `-- --pad --size=1280x800` for the controller route. For pictures replace `--headless` with `--disable-render-loop --audio-driver Dummy` and include `--capture=/absolute/output` after `--`. Filter the walking tour with `--views=rack,meter,convector` and use `--flash` for a flashlight pass.
+
+## Matched lenses
+
+Use a graphical display. The hall fixture shots isolate the room with fixed weather and an indoor sky. Keep incident age, resolution, aperture and circuit state identical for comparisons. Save the images outside the game tree.
+
+```sh
+godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 1672x941 -s ../tools/qa/duty.gd -- seat standing wide reverse
+godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 1920x1080 -s ../tools/station/hall.gd -- before knock dark trace bore withdrawn landing landing_clean landing_dry stamp returned payroll outage
+python tools/station/check_threshold.py
+```
+
+Repeat the second and third commands at 1280×720, with distinct output folders when retaining both resolutions. Use `--dir=/absolute/path` after `--` and pass that folder to `check_threshold.py`. The first four views test the sweep, reflection, wire cage, four fingers and withdrawal. The remaining pairs test the keeper, nine wet prints, the water boundary, stencil and time dial.
+
+| Script | Arguments following `--` |
+|---|---|
+| `hall.gd` | `fingers lift entry wire full trail bright extended service regular morning` for movement, `shell shroud claim clasp reverse slot` for the rack, `cases pull plinth bolt unbolt strike cylinder papers forms sill ceiling` for hardware |
+| `approach.gd` | `seat seat_zoom window_zoom gap` for a seated turn and a crouched sightline between equipment |
+| `inspect.gd` | `--force --bare --only north rear files entry face roll watch trail mat trail_dark` to isolate fixtures. Replace view names with `pot blackout perch turn chair reverse_chair counter`, `register labels bench worker`, `shell exchange` or `door strike impact no_mains` |
+| `inspect.gd` | `--force --bare --only payroll transfer second pay_outage coatcheck claim notched stub pocket pinned soaked threshold` for the two card stories |
+| `inspect.gd` | `--force --bare --only meter meter_rx meter_tel meter_red meter_outage fluorescent fluorescent_outage heater heater_outage` then run `python tools/station/check_equipment.py` on the default 16:9 output at 720p or above |
+| `cue.gd` | `--force wrists 0 1.49 2.05 4.18` for hand clearance. With the normal render loop use `suite` for the viewer, ending and security image, or `near` and `profile` to isolate the rig |
+
+On a display with the normal render loop, run `godot --path game -s ../tools/station/lead_views.gd` to inspect plug travel and settling, and `godot --path game -s ../tools/station/line_views.gd -- --desk` for both power states.
+
+## Exterior and remote views
+
+The original lot, mountain relief, orchard and county wagon use `tools/storm/weather_maps.py`, `rescue.py`, `lettering.py`, `rivulets.py`, `ridgeline.py`, `sheet.py` and `orchard.py`. Run these separately with Python. Check that hiding the fog leaves the three indoor halos stable on the compatibility renderer. Compare lightning and intervening darkness.
+
+```sh
+godot --headless --path game -s ../tools/storm/test_storm.gd
+godot --headless --path game -s ../tools/storm/test_relay.gd
+godot --audio-driver Dummy --path game -s ../tools/storm/capture.gd -- /tmp/lot
+godot --audio-driver Dummy --disable-render-loop --fixed-fps 24 --path game --resolution 1152x648 -s ../tools/storm/glass.gd -- /tmp/lot force sighting
+godot --audio-driver Dummy --fixed-fps 24 --path game -s ../tools/storm/capture_relay.gd -- /tmp/relay
+```
+
+For `glass.gd`, substitute `window`, `return`, `reply`, `booth`, `staff`, `patrol` or `hold` for `sighting`. With the render loop enabled, use `off`, `bench` or `frustum` without `force`. Use `force profile` with optional `deep` for synchronized measurements across reflection settings. For `capture_relay.gd`, append `raw` to bypass CRT processing or `ditch` for the Grange crest and recession.
