@@ -125,6 +125,24 @@ func room() -> void:
 	mix.sync({"time":0.})
 	check(mix._detail_at == Mixer.FIRST_DETAIL and not mix.memory_playing(), "Clock restore retained old room events")
 
+func restore() -> void:
+	for stamp in [601., 943.]:
+		mix.sync({"time":601., "receiver":"beige"})
+		mix.fx("dial")
+		mix.fx("knock")
+		mix.voice("handover_0")
+		mix.fx("silence")
+		mix.reset_timeline()
+		mix.sync({"time":stamp})
+		var stale := false
+		for p in mix.get_children():
+			if p.has_meta("transient") and not p.is_queued_for_deletion():
+				stale = true
+		check(not stale and mix._silence==0. and mix._spooling==0., "Stale effect after restore at "+str(stamp))
+		check(not mix._dialtone.playing and not mix._speech.playing, "Audio carried through a restore")
+		check(mix._tracks.roof.playing and mix._tracks.fan.playing, "Restoring stopped the weather")
+	mix.sync({"time":0.})
+
 func cancellation() -> void:
 	feed.speaker_name = func(label): return "Return line" if label == "Operator" else label
 	send("window_warning_0")
@@ -231,6 +249,7 @@ func run() -> void:
 	feed.started.connect(func(id,_who,_words): posted.append(id))
 	mix.sync({"time":0.,"operator_chair":CHAIR})
 	room()
+	restore()
 	cancellation()
 	passenger()
 	echo()

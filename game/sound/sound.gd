@@ -340,16 +340,19 @@ func _listener() -> Vector3:
 	var camera := get_viewport().get_camera_3d()
 	return camera.global_position if camera else Vector3(0, 1.5, 1.2)
 
-func _reset_events() -> void:
-	# A retry must not carry a knock or a patch of dead air back in time.
+func reset_timeline() -> void:
+	# A loaded save can land on the same second, or even ahead of this one.
+	# Keep steady weather, clear actions and prime the next sync as a fresh room.
+	_last_time = -1.
+	_receiver = ""
+	_ring_interval = 0.
 	stop_memory()
 	_stop_detail()
 	_detail_at = FIRST_DETAIL.duplicate()
 	_detail_rest = 0.
 	_drip_at = 11.
 	_introduced.clear()
-	if _speech == _local:
-		stop_voice()
+	stop_voice()
 	for player in get_children():
 		if player.has_meta("transient") and not player.is_queued_for_deletion():
 			player.stop()
@@ -396,7 +399,7 @@ func sync(state: Dictionary) -> void:
 	var title: bool = state.get("title", false)
 	var now := float(state.get("time", _last_time))
 	if now < _last_time or title != _in_title:
-		_reset_events()
+		reset_timeline()
 	elif _last_time >= 0 and now - _last_time < 0.75:
 		if _power != state.get("power", true):
 			_shot("breaker", 0.59, BREAKER, 2.3)
