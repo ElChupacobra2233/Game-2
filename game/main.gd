@@ -145,8 +145,18 @@ func _environment() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("20394f")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("94acbb")
-	environment.ambient_light_energy = 0.28
+	environment.ambient_light_color = Color("acb9c6")
+	environment.ambient_light_energy = .305
+	# A fixed indoor reflection field is filtered once at load. The valley
+	# itself stays fully 3D, with its own moving lights and reflected traffic.
+	var material:=ShaderMaterial.new()
+	material.shader=preload("res://duty/north.gdshader")
+	var indirect:=Sky.new()
+	indirect.radiance_size=Sky.RADIANCE_SIZE_128
+	indirect.process_mode=Sky.PROCESS_MODE_QUALITY
+	indirect.sky_material=material
+	environment.sky=indirect
+	environment.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
 	environment.tonemap_exposure = 1.05
 	environment.fog_enabled = true

@@ -1,0 +1,22 @@
+shader_type spatial;
+render_mode unshaded,blend_add,depth_draw_never,cull_disabled,fog_disabled,shadows_disabled;
+uniform vec3 tint : source_color = vec3(1.,.624,.256);
+varying float show;
+void vertex(){
+	vec3 eye=CAMERA_POSITION_WORLD-NODE_POSITION_WORLD;
+	vec3 direction=normalize(eye);
+	float line=dot(direction,normalize(vec3(-.267,-.961,.052)));
+	show=smoothstep(-.02,.191,line)*smoothstep(.136,.39,length(eye));
+	// Keep the reflection behind anything between the shade and the eye.
+	vec3 center=NODE_POSITION_WORLD+direction*.102;
+	MODELVIEW_MATRIX=VIEW_MATRIX*mat4(INV_VIEW_MATRIX[0],INV_VIEW_MATRIX[1],INV_VIEW_MATRIX[2],vec4(center,1.));
+}
+void fragment(){
+	vec2 coord=2.*(UV-vec2(.5));
+	float radius=dot(coord,coord);
+	float fall=max(0.,1.-radius);
+	float haze=fall*fall/(1.+radius*10.);
+	float filament=exp(-radius*61.);
+	ALBEDO=tint;
+	ALPHA=show*(.145*haze+.127*filament);
+}

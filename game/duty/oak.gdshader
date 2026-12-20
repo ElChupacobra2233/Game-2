@@ -4,7 +4,7 @@ uniform sampler2D timber : source_color, filter_linear_mipmap_anisotropic, repea
 uniform sampler2D slope : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool lamp_on = true;
 uniform float roughness_adjust : hint_range(-.15,.5) = .0;
-uniform float ridge_strength : hint_range(.0,2.) = 1.;
+uniform float ridge_strength : hint_range(.0,2.) = 1.43;
 varying vec3 oak_world;
 varying vec3 oak_normal;
 
@@ -22,7 +22,7 @@ void fragment(){
 	float top=step(.7,oak_normal.y);
 	// The front nosing has continuous grain. It doesn't carry equipment marks.
 	vec2 at=vec2(UV.x,mix(.959+(UV.y-.23)*.43,UV.y,top));
-	vec3 pigment=texture(timber,at).rgb;
+	vec3 pigment=texture(timber,at).rgb*vec3(1.,1.035,1.023);
 	vec3 planes=texture(slope,at).rgb;
 	vec2 grain=(planes.rg-.498)*.80*ridge_strength;
 	vec3 normal=normalize(oak_normal+vec3(grain.x,0.,grain.y)*top);
@@ -50,7 +50,7 @@ void fragment(){
 		vec3 lamp=vec3(.481,1.074,-.143)-oak_world;
 		float d2=dot(lamp,lamp);
 		float align=max(0.,dot(ray,normalize(lamp)));
-		float spot=pow(align,mix(14.,64.,gloss));
+		float spot=pow(align,mix(14.,64.,gloss))+.34*pow(align,244.);
 		float rolloff=1.-smoothstep(.35,1.33,d2);
 		reflected+=vec3(1.,.593,.21)*rolloff*spot*gloss*(.15+.19*outer);
 	}

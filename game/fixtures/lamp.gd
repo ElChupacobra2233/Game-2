@@ -17,6 +17,8 @@ var lamp := Node3D.new()
 var mic := Node3D.new()
 var task := SpotLight3D.new()
 var bounce := OmniLight3D.new()
+var lip := MeshInstance3D.new()
+var return_light := OmniLight3D.new()
 var _mats: Dictionary = {}
 var _button: Node3D
 var _switch: Node3D
@@ -73,12 +75,32 @@ func _ready() -> void:
     task.shadow_blur = 1.15
     lamp.add_child(task)
     bounce.name = "OakBounce"
-    bounce.position = Vector3(-.168,.163,.056)
-    bounce.light_color = Color("ffad5f")
+    bounce.position = Vector3(-.108,.171,.171)
+    bounce.light_color = Color("fcb374")
     bounce.light_specular = .78
     bounce.omni_range = .751
     bounce.omni_attenuation = .74
     lamp.add_child(bounce)
+    # A soft second reflection from the lip of the varnished table. The
+    # point source cannot shine directly onto the shadowed face of a phone.
+    return_light.name = "SeatReturn"
+    return_light.position = Vector3(-.741,.590,1.19)
+    return_light.light_color = Color("ffcb93")
+    return_light.omni_range = 1.86
+    return_light.omni_attenuation = .66
+    return_light.light_specular = .23
+    lamp.add_child(return_light)
+    var haze := ShaderMaterial.new()
+    haze.shader = preload("res://fixtures/corona.gdshader")
+    haze.render_priority = 7
+    lip.name = "BulbScatter"
+    lip.mesh = QuadMesh.new()
+    lip.mesh.size = Vector2(.652,.609)
+    lip.material_override = haze
+    lip.position = Vector3(-.207,.334,-.002)
+    lip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    lip.extra_cull_margin = .163
+    lamp.add_child(lip)
     _apply_light()
     _apply_key()
     # Furniture places the bases immediately after adding this node.
@@ -92,8 +114,10 @@ func _reflect() -> void:
         mat.set_shader_parameter("bulb_world",center)
 
 func _apply_light() -> void:
-    task.light_energy = .435 if _on else 0.
-    bounce.light_energy = .079 if _on else 0.
+    lip.visible = _on
+    return_light.light_energy = .063 if _on else 0.
+    task.light_energy = .365 if _on else 0.
+    bounce.light_energy = .138 if _on else 0.
     for mat in _mats.values():
         mat.set_shader_parameter("lamp_on",float(_on))
     if _switch:

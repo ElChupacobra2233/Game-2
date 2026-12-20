@@ -17,6 +17,10 @@ func run()->void:
     check(f._mats.size()==10,"all finishes bound")
     for branch in [f.lamp,f.mic]:
         var views:Array=branch.find_children("*","MeshInstance3D",true,false)
+        if branch==f.lamp:
+            check(views.has(f.lip) and f.lip.material_override.shader==preload("res://fixtures/corona.gdshader"),"Scatter belongs to lit bulb")
+            check(f.lip.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"No false shadow from bulb scatter")
+            views.erase(f.lip)
         check(views.size()==2,"static and moving assemblies")
         for view in views:
             for i in view.mesh.get_surface_count():
@@ -36,7 +40,7 @@ func run()->void:
     var active_y:=f._switch.position.y
     var idle_y:=f._button.position.y
     f.power(false)
-    check(f.task.light_energy==0 and f.bounce.light_energy==0,"both lights dark")
+    check(f.task.light_energy==0 and f.bounce.light_energy==0 and f.return_light.light_energy==0 and not f.lip.visible,"Bulb, lens and both bounces dark")
     check(f._switch.position.y>active_y,"switch travel")
     f.ceiling(false)
     check(f._mats.Bronze.get_shader_parameter("ceiling_on")==0.,"fluorescent reflection dark")
@@ -52,7 +56,7 @@ func run()->void:
     check(f._mats.Bronze.get_shader_parameter("ceiling_on")==1.,"tube reflection restored")
     check(f._button.position.y==idle_y and f._switch.position.y==active_y,"fixed rest stops")
     check(f._mats.Live.get_shader_parameter("press")==0.,"pilot off")
-    check(f.task.light_energy>0 and f.bounce.light_energy>0,"both lights relit")
+    check(f.task.light_energy>0 and f.bounce.light_energy>0 and f.return_light.light_energy>0 and f.lip.visible,"Bulb, lens and both bounces relit")
     check(f.task.global_position.distance_to(Vector3(.481,1.0742,-.143))<.0001,"light follows base")
     check(-f.task.basis.z.y<-.8,"beam hits desk")
     f.queue_free()
