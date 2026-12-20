@@ -27,8 +27,10 @@ func _test() -> void:
 	cam.look_at(Vector3(0.,1.,4.))
 	weather.sync({"time":0.,"rain":.35,"horror":0})
 	var level0 := weather._flood.position.y
+	_check(is_equal_approx(weather._spill.position.y,level0), "Orchard spill started off the flood plane.")
 	weather.sync({"time":1800.,"rain":.95,"horror":2,"power":false})
 	_check(weather._flood.position.y > level0, "Flood did not rise.")
+	_check(is_equal_approx(weather._spill.position.y,weather._flood.position.y), "Flood left the orchard spill behind.")
 	_check(not weather._lamps[0].visible, "Power cut left yard lights on.")
 	for i in range(30):
 		weather._process(.1)
@@ -57,6 +59,7 @@ func _test() -> void:
 	_check(thunder_count == 1 and weather._lightning.light_energy == 0., "Silence left a queued strike.")
 	weather.sync({"time":0.,"horror":0,"power":true})
 	_check(weather._lamps[0].visible and weather._flood.position.y == level0, "Rewind missed power or water.")
+	_check(is_equal_approx(weather._spill.position.y,level0), "Restoring the shift left the spill in the air.")
 	_check(not weather._witnessed, "Rewind retained completed sighting.")
 	weather.sync({"time":1890.,"horror":2,"witnessed":true})
 	for i in range(30):

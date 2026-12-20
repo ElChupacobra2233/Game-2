@@ -30,6 +30,8 @@ var _coats: Array[ShaderMaterial] = []
 var _reflection := ShaderMaterial.new()
 var _yard := preload("res://storm/yard.gd").new()
 var _flood: MeshInstance3D
+var _spill: MeshInstance3D
+var _drift: ShaderMaterial
 var _figure: MeshInstance3D
 var _lightning: OmniLight3D
 var _beacon: ShaderMaterial
@@ -69,6 +71,8 @@ func _ready() -> void:
 	_parking_lot()
 	_vehicle()
 	_yard.build(self)
+	_drift = _weather("flotsam",true)
+	_spill = _add(preload("res://storm/flotsam.gd").new().make(),"Orchard drift",_drift)
 	_watcher()
 	_rain()
 	_windows()
@@ -459,7 +463,7 @@ func sync(state: Dictionary) -> void:
 	var intensity := snappedf(clampf(float(state.get("rain",.63)),.0,1.),.001)
 	if _storm != intensity:
 		_storm = intensity
-		for mat: ShaderMaterial in [_water,_spray,_glass,_fir]:
+		for mat: ShaderMaterial in [_water,_spray,_glass,_fir,_drift]:
 			mat.set_shader_parameter("rain",_storm)
 	var power := 1. if state.get("power",true) else .0
 	if _electricity != power:
@@ -482,6 +486,7 @@ func sync(state: Dictionary) -> void:
 	if waterline != _water_level:
 		_water_level = waterline
 		_flood.position.y = waterline
+		_spill.position.y = waterline
 		_reflection.set_shader_parameter("waterline",waterline)
 		_figure.material_override.set_shader_parameter("waterline",waterline)
 		for mirror in _mirrors:
