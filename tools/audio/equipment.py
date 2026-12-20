@@ -51,6 +51,41 @@ def handset(lift):
     return d.wet(d.band(x, 60, 7570), .012, .083)
 
 
+def dial_key():
+    """Plastic cap, leaf switch and spring return at the end of the 88 ms hold."""
+    t = d.ticks(.164)
+    shell = [228, 414, 903, 1572]
+    contact = [773, 1671, 2936, 5301]
+    # A fingertip meets the cap, then the foot bottoms on the chassis.
+    x = d.noise(t, 527, 2803) * np.exp(-t/.011) * .081
+    hit(x, .002, .28, [552, 1073, 2355], .006, .69)
+    hit(x, .010, .67, contact, .005, .92)
+    hit(x, .014, .83, shell, .016, .56)
+    hit(x, .018, .19, contact, .005, .6)
+    hit(x, .021, .24, [146, 304, 529], .027, .2)
+    # Much quieter upward tick, with the travel stopped against the top plate.
+    hit(x, .089, .18, contact, .005, .58)
+    hit(x, .096, .36, [494, 981, 2234, 3368], .011, .73)
+    hit(x, .103, .094, shell, .014, .41)
+    return d.wet(d.band(x, 90, 7190), .008, .077)
+
+
+def squelch(variant):
+    """A VHF receiver opens briefly as the carrier changes, then gates shut."""
+    # Let the faceplate detent speak first. Each channel change has a
+    # slightly different lock time, RF hiss and bit of oscillator bleed.
+    stop = [.112, .151, .188][variant]
+    t = d.ticks(stop + .061)
+    gate = d.shape(t, [0., .023, .043, .079, stop-.017, stop, stop+.014],
+                   [0., 0., .63, 1., .69, .97, 0.])
+    hiss = d.noise(t, 385, 3280) + .34*d.noise(t, 1461, 2660)
+    x = gate * hiss * d.contour(t, 89, .44, 1.)
+    birdie = d.shape(t, [0., .031, .064, .148], [2100, 2010, d.random(667, 1275), 316])
+    x += .15*d.wave(t, birdie) * gate * np.exp(-t/.085)
+    hit(x, stop+.002, .55, [273, 612, 1302], .008, .51)
+    return d.band(x, 206, 3670)
+
+
 def cassette(rewind=False):
     """The play lever catches at 35 ms. A second spring settles at 78 ms."""
     x = d.zero(.550 if rewind else .245)

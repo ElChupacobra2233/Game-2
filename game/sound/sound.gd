@@ -87,6 +87,11 @@ var _wax: AudioStreamPlayer3D
 var _patrol: AudioStreamPlayer3D
 var _patrol_age := -1.0
 var _dialtone := AudioStreamPlayer.new()
+var _transport: AudioStreamPlayer3D
+var _tuning: AudioStreamPlayer3D
+var _retune := 0.
+var _contact := ""
+var _contact_frame := -1
 var _reflections := AudioEffectReverb.new()
 var _last_time := -1.0
 var _listener_override := Vector3.INF
@@ -366,6 +371,10 @@ func reset_timeline() -> void:
 			player.stop()
 			player.queue_free()
 	_dialtone.stop()
+	_contact = ""
+	_tuning = null
+	_retune = 0.
+	_transport = null
 	_ringer = null
 	_rumble = null
 	_wax = null
@@ -496,6 +505,12 @@ func voice(id: String) -> float:
 	if recording == null:
 		push_warning("No recorded take loaded for %s" % id)
 		return 0.0
+	# Neither a tuning burst nor a rewind should follow a caller onto the line.
+	_stop_effect(_tuning)
+	_retune = 0.
+	var tape := is_tape(id)
+	if not tape:
+		_stop_effect(_transport)
 	if id == "behind_0":
 		_local.position = BEYOND
 		_chair_heard = false
@@ -505,7 +520,7 @@ func voice(id: String) -> float:
 	elif id == "coda_present_0":
 		_spooling = 0.0
 		_carrier = 0.0
-	elif is_tape(id):
+	elif tape:
 		_spooling = 0.42
 		_carrier = 0.0
 	else:
@@ -642,23 +657,50 @@ func _take(id: String, count: int, first := 0) -> String:
 	_variant[id] = next
 	return id + str(first+next)
 
+func _stop_effect(player) -> void:
+	if is_instance_valid(player) and not player.is_queued_for_deletion():
+		player.stop()
+		player.queue_free()
+
 func _lift_pencil() -> void:
-	if is_instance_valid(_wax) and not _wax.is_queued_for_deletion():
-		_wax.stop()
-		_wax.queue_free()
+	_stop_effect(_wax)
 	_wax = null
+
+func _tune(contact: String, pitch: float) -> void:
+	# A flat panel only submits "static". Treat consecutive switches during
+	# one open-channel interval as retunes, even after a short burst ends.
+	var changing := contact in ["radio_knob", "radio_preset"] or _retune > 0.
+	_stop_effect(_tuning)
+	if _speaking():
+		return
+	_retune = .95
+	var id := _take("squelch", 3) if changing else "static"
+	var gain := .26 if changing else .38
+	_tuning = _shot(id, gain if _ring == "" else gain*.35, RADIO, 2.1, pitch)
 
 func fx(id: String, instrument := "") -> void:
 	if _stopped:
 		return
+	# The physical desk emits a switch contact immediately before it submits
+	# its command. Consume that contact once. Flat controls submit only the
+	# command and need their own switch. Never wait for another input frame.
+	var frame := Engine.get_process_frames()
+	var contact := _contact if _contact_frame == frame else ""
+	_contact = id if id in ["dial_key", "radio_knob", "radio_preset"] else ""
+	_contact_frame = frame
 	if _wax and id in ["wax","bus_pin","click","paper","page_down"]:
 		_lift_pencil()
 	if id in SIGNATURES:
 		stop_memory()
 		signature_used.emit(id)
 	var natural := _rng.randf_range(0.954, 1.045)
-	if id == "hangup" or id.begins_with("dial_"):
+	if id == "hangup" or _family(id) == "digit":
 		_dialtone.stop()
+	if id in ["pickup", "hangup"]:
+		_stop_effect(_tuning)
+		_retune = 0.
+	if id in ["pickup", "cassette", "rewind", "cassette_stop"]:
+		_stop_effect(_transport)
 	match id:
 		"silence":
 			_stop_detail()
@@ -677,11 +719,11 @@ func fx(id: String, instrument := "") -> void:
 		"lamp":
 			_shot(id, .48, LAMP, 1.94)
 		"cassette":
-			_shot(id, .42, TAPE, 2.1)
+			_transport = _shot(id, .42, TAPE, 2.1)
 		"cassette_stop":
 			stop_memory()
 			_spooling = 0.
-			_shot(id, .40, TAPE, 2.1)
+			_transport = _shot(id, .40, TAPE, 2.1)
 		"page_down":
 			_shot(id, .38)
 		"graphite":
@@ -720,8 +762,10 @@ func fx(id: String, instrument := "") -> void:
 		"radio_knob", "radio_preset":
 			_shot(id, 0.23 if id == "radio_knob" else 0.34, RADIO_PANEL, 1.5, natural)
 		"rewind":
-			_shot(id, .36, TAPE, 1.73)
-		"static", "clear":
+			_transport = _shot(id, .36, TAPE, 1.73)
+		"static":
+			_tune(contact, natural)
+		"clear":
 			_shot(id, 0.38, RADIO, 2.1, natural)
 		"creak":
 			_shot(id, 0.47, Vector3(-0.46, 1.2, 4.32), 2.8, natural)
@@ -750,21 +794,25 @@ func fx(id: String, instrument := "") -> void:
 		"switch":
 			_shot(id, .47, Vector3.INF, 1.0, natural)
 		"key", "paper", "click":
-			_shot(id, 0.29, Vector3.INF, 1.0, natural)
+			if id != "click" or contact != "dial_key":
+				_shot(id, 0.29, Vector3.INF, 1.0, natural)
 		"patch_in", "patch_out", "patch_lift", "patch_test":
 			_shot(id, 0.31 if id == "patch_lift" else 0.47, PATCH, 1.8, 1.0 if id == "patch_test" else natural)
 		"gate", "slider", "latch":
 			_shot(id, 0.56 if id == "gate" else 0.39, SELECTOR, 1.86, natural)
 		"dial_key":
-			_shot(id, 0.29, BEIGE, 1.4, natural)
+			_shot(id, .37, BEIGE, 1.4, natural)
 		"dial":
 			_dialtone.play()
 		"beep", "disconnect":
 			_shot(id, 0.34)
 		_:
 			if id.begins_with("dial_"):
+				if contact != "dial_key":
+					_shot("dial_key", .37, BEIGE, 1.4, natural)
 				_shot(id, 0.44)
 			elif id.begins_with("echo_") and id.length()==6 and id[-1].is_valid_int():
+				_shot("dial_key", .25, BEIGE, 3.5, natural)
 				_shot("dial_"+id[-1], 0.34, BEIGE, 3.5)
 			else:
 				push_warning("Unknown station effect %s" % id)
@@ -861,6 +909,7 @@ func _process(delta: float) -> void:
 	if not _recall.is_empty():
 		_memory_tick(delta)
 	_silence = maxf(0.0, _silence - delta)
+	_retune = maxf(0., _retune - delta)
 	var silent := _muted or _silence > 0
 	var speaking := _speaking()
 	var target := 0.0 if silent else (0.55 if speaking else 1.0)

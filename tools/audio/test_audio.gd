@@ -18,6 +18,80 @@ func check(condition: bool, what: String) -> void:
 func _initialize() -> void:
 	run.call_deferred()
 
+func instruments(mixer) -> void:
+	mixer.sync({"receiver":"beige"})
+	mixer.fx("dial")
+	mixer.fx("dial_key")
+	check(mixer._dialtone.playing, "Unaccepted CALL silenced dial tone")
+	var count: int = mixer.get_child_count()
+	mixer.fx("click")
+	check(mixer._dialtone.playing and mixer.get_child_count()==count, "DEL doubled or opened the circuit")
+	for key in "6211":
+		count = mixer.get_child_count()
+		mixer.fx("dial_key")
+		mixer.fx("dial_"+key)
+		var cap = mixer.get_child(-2)
+		var tone = mixer.get_child(-1)
+		check(mixer.get_child_count()==count+2 and cap.playing and cap.position==Mixer.BEIGE, "Key contact count")
+		check(not mixer._dialtone.playing and tone.playing and tone.stream==mixer._field("dial_"+key), "Missed digit "+key)
+		check(tone.pitch_scale==1. and tone is AudioStreamPlayer, "Transposed or displaced DTMF")
+	mixer.fx("dial_key")
+	await process_frame
+	mixer.fx("click")
+	check(mixer.get_child(-1).stream==mixer._field("click"), "Rejected fifth digit swallowed a later UI click")
+	mixer.fx("dial_8")
+	check(mixer.get_child(-2).stream==mixer._field("dial_key"), "Flat keypad lost its contact")
+	mixer.fx("hangup")
+	mixer.sync({})
+	mixer.fx("echo_6")
+	var echo = mixer.get_child(-1)
+	check(echo.position==Mixer.BEIGE and echo.pitch_scale==1. and echo.stream==mixer._field("dial_6"), "Return digit moved")
+	mixer.fx("static")
+	var radio = mixer.get_child(-1)
+	check(radio.stream==mixer._field("static"), "Open circuit lost its noise")
+	for i in 3:
+		mixer._process(.34)
+		mixer.fx("static")
+		check(not radio.playing, "Overlapping flat radio changes")
+		radio = mixer.get_child(-1)
+		check(radio.stream.get_length()<.26, "Flat tuning returned to full static")
+	mixer._process(1.)
+	mixer.fx("static")
+	radio = mixer.get_child(-1)
+	check(radio.stream==mixer._field("static"), "Standalone static lost after tuning")
+	for mechanical in ["radio_knob", "radio_preset", "radio_preset", "radio_knob"]:
+		mixer.fx(mechanical)
+		mixer.fx("static")
+		var switch = mixer.get_child(-2)
+		var lock = mixer.get_child(-1)
+		check(switch.playing and switch.position==Mixer.RADIO_PANEL and switch.stream==mixer._field(mechanical), "Missing detent")
+		check(not radio.playing and lock.playing and lock.stream!=radio.stream, "Repeated or overlapping tuning burst")
+		check(lock.position==Mixer.RADIO and lock.stream.get_length()<.26, "Slow tuning lock")
+		radio = lock
+	mixer.fx("pickup","red")
+	check(not radio.playing, "Static followed pickup")
+	mixer.fx("static")
+	radio = mixer.get_child(-1)
+	mixer.voice("bus_river_1")
+	check(not radio.playing and mixer._speech.playing, "Static across first word")
+	mixer.fx("radio_knob")
+	count = mixer.get_child_count()
+	mixer.fx("static")
+	check(mixer.get_child_count()==count and mixer._speech.playing, "Tuning obscured the call")
+	mixer.reset_timeline()
+	mixer.fx("cassette")
+	var transport = mixer.get_child(-1)
+	for lever in ["rewind", "rewind", "cassette_stop", "cassette"]:
+		mixer.fx(lever)
+		check(not transport.playing, "Previous transport ran through "+lever)
+		transport = mixer.get_child(-1)
+		check(transport.playing and transport.stream==mixer._field(lever), "Missed "+lever)
+	mixer.voice("handover_0")
+	check(transport.playing, "Handover swallowed its own play key")
+	mixer.voice("bus_river_1")
+	check(not transport.playing and mixer._speech.playing, "Transport ran into the emergency")
+	mixer.reset_timeline()
+
 func run() -> void:
 	var initial := AudioServer.bus_count
 	var camera := Camera3D.new()
@@ -53,11 +127,7 @@ func run() -> void:
 	await process_frame
 	check(is_instance_valid(mixer._ringer) and mixer._ringer.position == Mixer.BEIGE, "Beige ringer")
 	mixer.sync({"receiver":"", "ringing":""})
-	mixer.sync({"receiver":"beige"})
-	mixer.fx("dial")
-	check(mixer._dialtone.playing, "Dial tone missing")
-	mixer.fx("dial_2")
-	check(not mixer._dialtone.playing, "Dial tone overlapped DTMF")
+	await instruments(mixer)
 	mixer.sync({"time":1489.0})
 	mixer.fx("silence")
 	mixer.sync({"time":960.0})
@@ -136,6 +206,8 @@ func run() -> void:
 			check(not dialogue.busy() and not mixer._speech.playing and captions[-1][1] == "", "Stale take " + id)
 			total += duration
 			count += 1
+	# Clear the short inter-phrase carrier before trying every idle effect.
+	mixer.reset_timeline()
 	for effect in ["switch", "click", "step", "wet_step", "pickup", "hangup", "paper", "drawer", "locked",
 		"key", "buzz", "static", "radio_knob", "radio_preset", "beep", "disconnect", "drip", "downspout", "siren", "creak", "breath", "thunder", "knock"]:
 		var n := mixer.get_child_count()

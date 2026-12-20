@@ -223,7 +223,6 @@ def clack(kind):
         "key": [(0, 430, .017, 1.), (.016, 213, .028, .78), (.067, 560, .018, .58)],
         "radio_preset": [(0, 473, .014, .67), (.025, 169, .032, .85),
                          (.048, 692, .017, .64), (.087, 384, .019, .48)],
-        "dial_key": [(0, 349, .014, .61), (.016, 182, .020, 1.), (.091, 581, .011, .31)],
         "click": [(0, 768, .011, 1.), (.022, 553, .018, .87)],
         "locked": [(0, 192, .08, .74), (.09, 618, .037, .43), (.19, 129, .088, 1.), (.32, 341, .064, .55)],
     }
@@ -533,12 +532,14 @@ def creak():
 
 
 def dtmf(key):
+    # The oscillator is heard at the receiver. The switch has a separate
+    # physical position and must also sound on a rejected fifth digit.
     row, col = divmod("123456789*0#".index(key), 3)
     t = d.ticks(.164)
     x = d.wave(t, [697,770,852,941][row]) + 1.15 * d.wave(t, [1209,1336,1477][col])
-    x *= d.ramp(t,.013,.05)
-    d.add(x, clack("key"), 0., .94)
-    return x
+    # Match the 88 ms button hold. Release before the cap returns so
+    # quick successive presses of the same digit are separate pulses.
+    return x * d.shape(t, [0., .013, .072, .088], [0., 1., 1., 0.])
 
 
 def dial():
@@ -653,16 +654,21 @@ EFFECTS.update({"lamp": equipment.lamp, "spindle": equipment.spindle, "cassette"
 EFFECTS.update({f"graphite_{i}": (lambda i=i: graphite(i)) for i in range(1,4)})
 EFFECTS.update({f"wax_{i}": equipment.wax_mark for i in range(1,4)})
 EFFECTS["bus_pin"] = equipment.bus_pin
+EFFECTS["dial_key"] = equipment.dial_key
+EFFECTS.update({f"squelch{i}": (lambda i=i: equipment.squelch(i)) for i in range(3)})
 FOLEY_LEVELS = {"rise": -23.5, "sit": -23.5, "turn": -29., "page_down": -24.5,
+               "dial_key": -22.9,
                "lamp": -24.5, "spindle": -24.5, "cassette": -23.1, "rewind": -24., "cassette_stop": -24.2,
                "pickup": -22.2, "hangup": -22.5,
                "wax_1": -25.8, "wax_2": -26.2, "wax_3": -25.5, "bus_pin": -23.4,
                "ceiling": -23., "bleed": -23.5, "bearing": -24.8,
                "graphite_1": -27.3, "graphite_2": -30.2, "graphite_3": -29.1}
 FOLEY_LEVELS.update({f"drip{i}": -28.1 for i in range(4)})
+FOLEY_LEVELS.update({f"squelch{i}": -26.3 for i in range(3)})
+FOLEY_LEVELS.update({f"dial_{i}": -23.5 for i in range(10)})
 FOLEY_LEVELS["siren"] = -22.5
 EFFECTS.update({"file_open": lambda: filing_cabinet(False), "file_shut": lambda: filing_cabinet(True)})
-EFFECTS.update({k: (lambda k=k: clack(k)) for k in ("switch","key","click","locked","dial_key","radio_preset")})
+EFFECTS.update({k: (lambda k=k: clack(k)) for k in ("switch","key","click","locked","radio_preset")})
 EFFECTS.update({f"dial_{i}": (lambda i=i: dtmf(str(i))) for i in range(10)})
 EFFECTS.update({f"step{i}": step for i in range(4)})
 EFFECTS.update({f"lino{i}": (lambda: step(lino=True)) for i in range(4)})

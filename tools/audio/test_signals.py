@@ -70,7 +70,11 @@ def ringing():
     for key in "1234567890":
         row, column = divmod("123456789*0#".index(key), 3)
         expected = [697, 770, 852, 941][row], [1209, 1336, 1477][column]
-        mag = spectrum(read("field/dial_" + key), .024, .129)
+        digit = read("field/dial_" + key)
+        assert len(digit) == round(.164*SR), "Changed keypad slot"
+        assert interval(digit, .012, .070).std() > .08, "Weak touch tone"
+        assert interval(digit, .091, .137).std() < .001, "Repeated digits run together"
+        mag = spectrum(digit, .011, .079)
         peaks, _ = signal.find_peaks(mag, distance=35, height=mag.max()*.46)
         assert np.allclose(peaks, expected, atol=3.), f"Incorrect DTMF for {key}: {peaks}"
 
@@ -132,6 +136,15 @@ def seated():
 
 
 def equipment():
+    switch = read("field/dial_key")
+    assert interval(switch, 0, .01).std() > .026, "Late key contact"
+    down, up = interval(switch, .01, .026), interval(switch, .089, .108)
+    assert .21 < up.std()/down.std() < .62, "Missing or heavy phone spring"
+    gates = [read(f"field/squelch{i}") for i in range(3)]
+    assert np.ptp([len(x) for x in gates]) > .05*SR, "Identical tuning cadence"
+    for gate in gates:
+        assert len(gate) < .26*SR and interval(gate, 0., .02).std() < .001, "Hiss covered detent"
+        assert .032 < gate.std() < .053 and gate[-480:].std() < .003, "Open squelch"
     for key, travel in (("pickup", .161), ("hangup", .315), ("cassette", .035),
                         ("cassette_stop", .078), ("lamp", .022)):
         x = read("field/" + key)
