@@ -21,6 +21,12 @@ const DRAW_TIME:=.51
 const FULL_LIFT:=.013
 const IDLE_LIFT:=.00185
 const INVALID:=Vector2(-10.,-10.)
+# Two local volumes follow Bus 7's orientation and the pitch of the folds.
+# The hood is much lower than the roof. Leave the paper above it free.
+const BUS_BODY:=AABB(Vector3(-.039,.001,-.011),Vector3(.065,.024,.022))
+const BUS_HOOD:=AABB(Vector3(.026,.001,-.011),Vector3(.013,.015,.022))
+const DRAG_PIXELS:=4.
+const EDGE_TRAVEL:=.060
 const COMMANDS:=["mark","bus","zoom","map","crossings","text","close"]
 const WIDTHS:=[92,110,118,132,114,75,94]
 
@@ -36,6 +42,9 @@ var cursor:=NEUTRAL
 var zoom:=1.
 var held:=false
 var dragging:=false
+var drag_point:=Vector2.ZERO
+var drag_moved:=false
+var beyond_edge:=.0
 var over_chart:=true
 var stroke_at:=INVALID
 var stroke_time:=.0
@@ -111,6 +120,8 @@ func enter(cam:Camera3D,sheet:Node3D,write:Callable=Callable(),items:Dictionary=
 	snap_offset=Vector2.ZERO
 	held=false
 	dragging=false
+	drag_moved=false
+	beyond_edge=.0
 	over_chart=true
 	hover=-1
 	rest=INVALID
@@ -165,6 +176,7 @@ func _notification(what:int) -> void:
 		keys.clear()
 		stick=Vector2.ZERO
 		wheel=.0
+		beyond_edge=.0
 		if dragging and camera:
 			held=false
 			dragging=false
@@ -319,17 +331,19 @@ func _move(uv:Vector2) -> void:
 	_store()
 	queue_redraw()
 
-func _toggle_bus() -> void:
+func _toggle_bus(quiet:bool=false) -> void:
 	_stop_drawing()
 	rest=INVALID
 	held=not held
 	dragging=false
+	drag_moved=false
+	beyond_edge=.0
 	snap_offset=Vector2.ZERO
 	if held: _move(survey.bus_at)
 	else: survey.place_bus(cursor)
 	_store()
 	hint_time=4. if settings.get("guide",true) else .0
-	cue.emit("click" if held else "bus_pin")
+	if not quiet: cue.emit("click" if held else "bus_pin")
 	_hand(.0)
 	queue_redraw()
 
@@ -337,6 +351,7 @@ func _zoom(amount:float) -> void:
 	zoom=clampf(zoom+amount,1.,1.6)
 	_store()
 	_apply_camera()
+	if dragging: snap_offset=project(cursor)-drag_point
 	queue_redraw()
 
 func _mark() -> void:
@@ -345,6 +360,8 @@ func _mark() -> void:
 		return
 	_stop_drawing()
 	rest=INVALID
+	over_chart=true
+	beyond_edge=.0
 	hint_time=0.
 	var before:=survey.marks.size()
 	pin_at.emit(cursor)
@@ -373,27 +390,50 @@ func _hit_bar(screen:Vector2) -> int:
 		if hotspots[i].has_point(screen): return i
 	return -1
 
+func _bus_hit(screen:Vector2) -> bool:
+	var local:=survey.bus.global_transform.affine_inverse()
+	var eye:=local*camera.project_ray_origin(screen)
+	var ray:=local.basis*camera.project_ray_normal(screen)
+	return BUS_BODY.intersects_ray(eye,ray)!=null or BUS_HOOD.intersects_ray(eye,ray)!=null
+
+func _start_drag() -> void:
+	if drag_moved: return
+	drag_moved=true
+	cue.emit("click")
+
+func _drag_to(screen:Vector2) -> void:
+	if not drag_moved and drag_point.distance_to(screen)<DRAG_PIXELS: return
+	_start_drag()
+	drag_point=screen
+	_move(locate(screen+snap_offset))
+
 func _mouse(event:InputEventMouse) -> bool:
 	var screen:=event.position
-	var over_bus:=false
-	if not held:
-		var bus_center:=camera.unproject_position(survey.bus.to_global(Vector3(0,.013,0)))
-		var size_x:=project(survey.bus_at+Vector2(.091,0)).distance_to(project(survey.bus_at))
-		var delta:=(screen-bus_center).rotated(.26)
-		over_bus=absf(delta.x)<size_x and absf(delta.y)<size_x*.51
 	if event is InputEventMouseMotion:
 		if event.relative.length_squared()<.01: return true
+		beyond_edge=.0
+		if dragging:
+			_drag_to(screen)
+			return true
 		if screen.y<62. and settings.get("guide",true): hint_time=4.
 		hover=_hit_bar(screen)
-		var uv:=locate(screen+snap_offset)
-		over_chart=uv!=INVALID and hover==-1 and not over_bus
+		if not held and hover==-1 and _bus_hit(screen):
+			# The roof projects well behind the wheels. A key or button
+			# while pointing at the bus marks where it stands.
+			_move(survey.bus_at)
+			over_chart=false
+			return true
+		var uv:=locate(screen)
+		over_chart=uv!=INVALID and hover==-1
 		if over_chart: _move(uv)
 		queue_redraw()
 		return true
 	if event.button_index==MOUSE_BUTTON_LEFT and not event.pressed:
 		if dragging:
-			_move(locate(screen+snap_offset))
-			_toggle_bus()
+			_drag_to(screen)
+			var tapped:=not drag_moved
+			_toggle_bus(tapped)
+			if tapped: _mark()
 		return true
 	if not event.pressed: return false
 	if event.button_index==MOUSE_BUTTON_LEFT and settings.get("guide",true) and not _bar_active() and help_rect.has_point(screen):
@@ -408,8 +448,9 @@ func _mouse(event:InputEventMouse) -> bool:
 			var button:=_hit_bar(screen)
 			if button>=0:
 				_command(COMMANDS[button])
-			elif over_bus:
-				_toggle_bus()
+			elif not held and _bus_hit(screen):
+				_toggle_bus(true)
+				drag_point=screen
 				dragging=true
 				snap_offset=project(survey.bus_at)-screen
 			else:
@@ -482,7 +523,25 @@ func advance(dt:float) -> void:
 	if absf(wheel)>dead: _zoom(-signf(wheel)*(absf(wheel)-dead)*dt)
 	if move.length_squared()>.0001:
 		var delta:=move.limit_length()*Vector2(.54,.81)*dt/zoom
-		_move(cursor+delta)
+		if dragging: _start_drag()
+		var next:=cursor+delta
+		var edge:=next.clamp(Vector2.ZERO,Vector2.ONE)
+		# Continue past an edge to set the pencil aside, as when moving
+		# the mouse off the sheet. Sliding along it keeps the tip visible.
+		if not held and next!=edge and edge.distance_squared_to(cursor)<delta.length_squared()*.0625:
+			beyond_edge+=next.distance_to(edge)
+		else:
+			beyond_edge=.0
+		if beyond_edge<EDGE_TRAVEL:
+			_move(next)
+			# A keyboard or stick nudge during a drag changes the grip
+			# offset. Do not snap back when the mouse button comes up.
+			if dragging: snap_offset=project(cursor)-drag_point
+		elif over_chart:
+			over_chart=false
+			queue_redraw()
+	elif over_chart:
+		beyond_edge=.0
 	_apply_camera()
 	_hand(dt)
 

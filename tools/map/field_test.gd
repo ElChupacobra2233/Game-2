@@ -112,6 +112,90 @@ func projections() -> void:
 	click(Vector2(-180,-310))
 	require(items.markers.is_empty(),"Miss does not mark off the page")
 
+func parked_marks() -> void:
+	var saved:=items
+	var sounds:=[]
+	var record:=func(id:String): sounds.append(id)
+	view.cue.connect(record)
+	for level in [1.,1.6]:
+		for site:Vector2 in [CIDER,PINE,Vector2(.506,.235),Vector2(.57,.754)]:
+			items={"markers":[],"field":{"cursor":[.19,.34],"bus":[site.x,site.y],"zoom":level}}
+			survey.sync([],items.field)
+			view.enter(camera,survey,hand,items,false,prefs)
+			var roof:=camera.unproject_position(survey.bus.to_global(Vector3(-.005,.024,0)))
+			var hood:=camera.unproject_position(survey.bus.to_global(Vector3(.032,.014,0)))
+			var ground:=view.project(site)
+			require(view._bus_hit(roof) and view._bus_hit(hood),"Pick both heights of the casting")
+			drag(roof)
+			key(KEY_E)
+			require(survey.marks==PackedVector2Array([site]),"Point at the roof and mark the wheels by key")
+			click(hood)
+			require(survey.marks.is_empty(),"Tap the hood to erase the same pin")
+			sounds.clear()
+			pointer(roof)
+			drag(roof+Vector2.ONE)
+			pointer(roof+Vector2.ONE,false)
+			require(survey.marks==PackedVector2Array([site]) and survey.bus_at==site,"Small tap movement still marks under the bus")
+			require(sounds==["wax"],"A roof tap only sounds the wax")
+			click(ground)
+			require(survey.marks.is_empty(),"Erase at road level")
+			var road:=site+Vector2(0,.063)
+			click(view.project(road))
+			require(survey.marks.size()==1 and survey.marks[0].distance_to(road)<.002,"Uncovered road remains selectable")
+			click(view.project(road))
+			pointer(roof)
+			view.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+			pointer(roof,false)
+			require(not view.held and not survey.carried and survey.marks.is_empty(),"Focus loss cancels a roof press")
+			sounds.clear()
+			pointer(roof)
+			drag(roof+Vector2(15,0))
+			pointer(roof,false)
+			require(survey.marks.is_empty() and sounds==["click","bus_pin"],"Out-and-back drag sounds the axle once")
+			pointer(roof)
+			key(KEY_RIGHT)
+			tick(.13)
+			key(KEY_RIGHT,false)
+			key(KEY_PLUS if level<1.5 else KEY_MINUS)
+			var nudged:=survey.bus_at
+			pointer(roof,false)
+			require(nudged.x>site.x and survey.bus_at.distance_to(nudged)<.002,"Keep a keyboard nudge through zoom and mouse release")
+			view.leave()
+	view.cue.disconnect(record)
+	items=saved
+	survey.sync([])
+
+func margin() -> void:
+	var saved:=items
+	items={"markers":[],"field":{"cursor":[.37,.008]}}
+	view.enter(camera,survey,hand,items,false,prefs)
+	key(KEY_UP)
+	key(KEY_UP,false)
+	require(writing and is_zero_approx(view.cursor.y),"Stop on the paper edge")
+	key(KEY_UP)
+	key(KEY_RIGHT)
+	tick(.24)
+	require(writing and view.cursor.x>.45,"Slide diagonally along upper margin")
+	key(KEY_RIGHT,false)
+	tick(.16)
+	key(KEY_UP,false)
+	require(not writing and not view.over_chart,"Rest beyond the top edge")
+	key(KEY_UP)
+	key(KEY_UP,false)
+	require(not writing,"Outward nudge leaves the pencil resting")
+	pad(JOY_BUTTON_A)
+	require(writing and survey.marks==PackedVector2Array([view.cursor]),"Mark from the edge with a controller")
+	key(KEY_ENTER)
+	stick(JOY_AXIS_LEFT_X,1.)
+	tick(1.4)
+	stick(JOY_AXIS_LEFT_X,0.)
+	require(not writing and view.cursor==Vector2.RIGHT,"Rest at the corner")
+	key(KEY_E)
+	require(writing and survey.marks==PackedVector2Array([Vector2.RIGHT]),"Mark the exact corner by key")
+	view.leave()
+	items=saved
+	survey.sync([])
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--capture=") and DisplayServer.get_name()!="headless":
@@ -127,6 +211,8 @@ func run() -> void:
 	var pose:=camera.transform
 	var fov:=camera.fov
 	guides()
+	parked_marks()
+	margin()
 	view.enter(camera,survey,hand,items,false,prefs)
 	tick(.1)
 	require(camera.global_position.is_equal_approx(view.EYE) and camera.fov==view.ANGLE,"Camera over survey")

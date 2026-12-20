@@ -131,8 +131,6 @@ func across_minibus(rate:int) -> void:
 	# A parked marker can still be in the way of a different circle. The
 	# low edge of the new grip must also clear the hood while travelling.
 	var dt:=1./rate
-	var lifted:=false
-	var touched:=false
 	low=INF
 	items.field.bus=[CIDER.x,CIDER.y]
 	items.markers.clear()
@@ -143,16 +141,20 @@ func across_minibus(rate:int) -> void:
 		rig.advance(dt,true,.72,true)
 		view.advance(dt)
 		sample_pads()
-	view._move(PINE)
-	view._mark()
-	for i in ceili(rate*.66):
-		rig.advance(dt,true,.72,true)
-		view.advance(dt)
-		sample_pads()
-		if view.stroke_at!=view.INVALID:
-			if rig._down: touched=true
-			else: lifted=true
-	require(lifted and touched,"Lift over Bus 7 then continue drawing at "+str(rate)+" fps")
+	# Draw next to the marker, then circle the spot directly beneath it.
+	for site in [PINE,CIDER]:
+		var lifted:=false
+		var touched:=false
+		view._move(site)
+		view._mark()
+		for i in ceili(rate*.66):
+			rig.advance(dt,true,.72,true)
+			view.advance(dt)
+			sample_pads()
+			if view.stroke_at!=view.INVALID:
+				if rig._down: touched=true
+				else: lifted=true
+		require(lifted and touched,"Clear Bus 7 and resume at %s at %d fps"%[site,rate])
 	require(low>-.001,"Fingers clear the marker roof and hood")
 	print("Bus clearance at %d fps • %.2f mm"%[rate,low*1000.])
 	view.leave()
