@@ -85,6 +85,7 @@ var power := true
 var horror := 0
 var rain := 0.35
 var ringing := ""
+var line_notice := ""
 var ending := ""
 var ending_id := ""
 var objective := ""
@@ -367,12 +368,18 @@ func _arm_whisper() -> void:
         state.seen.whisper_start = time if state.knock_eta<=time else minf(time,state.knock_eta-WHISPER_FALLBACK)
     state.knock_eta = minf(time+WHISPER_FALLBACK,state.seen.whisper_start+2.*WHISPER_FALLBACK)
 
-func _next_ring() -> String:
+func _refresh_line() -> void:
+    # A second forecast is visible while the handset is off the hook.
+    # Only a free line can drive the actual ringer or be answered.
+    line_notice = _incoming_line()
+    ringing = "" if line_notice=="waiting" else line_notice
+
+func _incoming_line() -> String:
     if ending != "":
         return ""
     for id in WHEN:
         if _active(id) and state.records.has(id) and not state.read.has(id):
-            return "" if state.contact == "red" else "red"
+            return "waiting" if state.contact == "red" else "red"
     # There is only one outside line. Ora can ring a free phone or
     # wait for Cal or Lenora to hang up while her offer is still open.
     if state.contact not in ["", "red"]:
@@ -417,7 +424,7 @@ func _report(id: String, take: String) -> void:
     # and the van pulling in. The bridge report still goes on tape.
     if id == "bus" and state.contact == "6211" and _clinic_available():
         return
-    if _waiting and (state.contact != "" or _next_ring() != ""):
+    if _waiting and (state.contact != "" or _incoming_line() != ""):
         return
     _clip(take)
 
@@ -430,7 +437,7 @@ func _exchange_arrival() -> void:
             _log("Tess clear of exchange.")
             # The walkie comes through between calls, never over the final
             # report or a status enquiry the dispatcher has just made.
-            var clear_line: bool = not _waiting and state.contact == "" and _next_ring() == ""
+            var clear_line: bool = not _waiting and state.contact == "" and _incoming_line() == ""
             var checked := float(state.seen.get("tess_checked", -1.0))
             if clear_line and time - checked > REPORT_CLEARANCE and time < RELAY + LEAD - REPORT_CLEARANCE:
                 _clip("relay_cleared")
@@ -447,7 +454,7 @@ func _at_time() -> void:
         _log("Room 6   /   oxygen delivered")
         # On a last-second dispatch the incident report is also the arrival
         # call. Keep the stamp and its replay even when a handset is in use.
-        if not _waiting and state.contact == "" and _next_ring() == "" and time < MEDIC + LEAD - REPORT_CLEARANCE:
+        if not _waiting and state.contact == "" and _incoming_line() == "" and time < MEDIC + LEAD - REPORT_CLEARANCE:
             if state.medic_route == "catwalk":
                 _clip("fire_safe")
             elif state.medic_route == "clinic":
@@ -508,7 +515,7 @@ func _refresh() -> void:
     # The instrument readouts sample once per second. A restore between
     # samples must show the same readings as the frame before the save.
     rain = clampf(0.35 + _second / 3200.0, 0.35, 1.0)
-    ringing = _next_ring()
+    _refresh_line()
     objective = _objective()
     screen = _screen()
     town = _town()
@@ -572,10 +579,8 @@ func _objective() -> String:
         return "Front door at the end of the hall • peephole optional."
     if state.read.has("self"):
         return "Listen."
-    if state.contact == "red":
-        for id in WHEN:
-            if _active(id) and not state.read.has(id):
-                return "Another call is waiting. Hang up the red line."
+    if line_notice=="waiting":
+        return "Another call is waiting. Hang up the red line."
     if ringing == "red":
         return "Answer the red telephone."
     if time < BUS:

@@ -73,6 +73,12 @@ There is no outgoing task, extra ring or time change. The two recorded lines las
 
 On the [controller route](../../tools/qa/player/first.gd) the extra trip from the terminal to the phone and back took 20.82 seconds. The operator played Lenora’s answer a second time at the CRT, took standby and heard Medic 3 at 00:09. All 221 checks passed through the final door decision. Run `godot --headless --fixed-fps 60 --path game -s ../tools/qa/player/first.gd -- --pad --size=1280x800 --ridge-access` to repeat those scripted inputs. Native 720p captures showed the invitation on the glass terminal, the phone choice, Lenora’s supply advice and the filed note in the flat terminal.
 
+The 720p mouse route took 20.1 seconds for the same trip. With `-- --size=1280x720 --seated --rabbit --ridge-access` the dispatcher also asked Cal about the children at 00:12, played the answer again and reached the door with all 231 checks passing. On both terminal layouts an interrupted access check now adds its route to Recent Traffic the instant the recovered line finishes or the reader skips the caption.
+
+### The occupied red line
+
+Keeping red off the hook at 00:03 or at Pat’s 02:34:20 call used to hide the waiting notice along with the current objective. Twenty seconds later the only visible instruction was the ordinary hang-up control. The bell caption now shows CALL WAITING, even with guidance disabled. It reveals no caller or emergency details. The [host checks](../../game/tests/campaign_afterimage_host.gd) cover the battery, restored receiver, both map views with the largest captions, and Pat’s arrival while the earlier decision stands.
+
 ### Who has the wire
 
 The [full clock](extended-1c9c71ff.txt) shows the relief test at 01:47:17. Twenty seconds later, Vega asked for the same test again even though he had accepted the recall. He now calls Quinn back directly when the desk already has proof. Lyle signs without asking for a second test under the same conditions. Either man still gives instructions when the equipment is missing.

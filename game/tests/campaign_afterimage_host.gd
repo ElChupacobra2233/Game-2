@@ -593,16 +593,21 @@ func held_receiver(extended:bool) -> void:
     step(DT)
     check(game.items.receiver=="red" and game.shift.ringing=="" and "Hang up" in game._goal(),
         "receiver occupied at 00:03")
+    check(game.hud.bell.visible and "CALL WAITING" in game.hud.bell.text and not game.hud.alert.visible,
+        "A waiting call supersedes an open line even on battery")
     check(game._save("manual"),"save on red")
     game._load_slot("manual",extended)
     step(DT)
     check(game.shift.time==960.+DT and game.items.receiver=="red" and not game.shift.power and
+        game.hud.bell.visible and "CALL WAITING" in game.hud.bell.text and
         game.shift.state.contact=="red" and "Hang up" in game._goal(),"held receiver restored")
     game._close()
     check(game.shift.ringing=="red","alarm resumed on battery")
+    step(DT)
+    check("RED PHONE RINGING" in game.hud.bell.text,"Handset down resumes the physical alert")
     game.use("red")
     step(.375)
-    check(game.dialogue.current.get("id")=="bus_river_0","first forecast still readable")
+    check(game.dialogue.current.get("id")=="bus_river_0" and game.hud.bell.text=="","first forecast still readable")
     game._load_slot("checkpoint",extended)
     check(game.items.receiver=="" and game.shift.state.contact=="" and game.shift.time==960. and
         game.shift.ringing=="red" and not game.dialogue.busy(),"no stale handset on retry")
@@ -636,6 +641,61 @@ func held_receiver(extended:bool) -> void:
     step(.25)
     check(game.shift.state.read.has("medic") and game.dialogue.current.get("id","").begins_with("medic"),
         "medical call ready following retry")
+
+func waiting_notice(extended:bool,physical:bool) -> void:
+    var prior:Dictionary=game.prefs.duplicate(true)
+    game.prefs.guide=false
+    game.prefs.caption_size=34
+    game.prefs.physical=physical
+    game.begin({},extended)
+    game.shift.tick(1319.5)
+    game.use("red")
+    step(.5)
+    wait_for_sentence("bus_river_1")
+    var bell:Label=game.hud.bell
+    check(game.shift.ringing=="" and not game.shift.state.read.has("medic") and game.hud.caption_bg.visible,
+        "No second ring or forced answer over Cal")
+    check(bell.visible and "CALL WAITING" in bell.text and not game.hud.objective.visible,
+        "Visible above the long caption with guidance disabled")
+    game.use("atlas")
+    step(.5)
+    check(bell.visible and "CALL WAITING" in bell.text and game.items.receiver=="red",
+        "Keep the waiting light over the open map")
+    game._close()
+    game._close()
+    step(.25)
+    check(game.shift.ringing=="red" and "RED PHONE RINGING" in bell.text,
+        "Closing the chart and hanging up restores Medic 3")
+    game.use("red")
+    step(.25)
+    check(bell.text=="" and game.dialogue.current.get("id","").begins_with("medic"),
+        "Medic 3 starts on its first caption")
+    game._close()
+    game.prefs.merge(prior,true)
+
+func western_call() -> void:
+    var route:=Campaign.new()
+    F.opening(route)
+    F.route(route,"self")
+    F.respond(route,"self",["readback"])
+    F.until(route,route.book.lights.at-5.)
+    var point:=source.duplicate(true)
+    point.shift=route.dump()
+    game.begin(point)
+    game.use("red")
+    step(5.-DT)
+    check(game.hud.bell.text=="","No warning before Pat calls")
+    step(DT)
+    check(game.hud.bell.visible and "CALL WAITING" in game.hud.bell.text and game.shift.ringing=="",
+        "A second forecast arrives at West Bench on the same occupied circuit")
+    step(20.)
+    check("CALL WAITING" in game.hud.bell.text and "mains" not in game._goal(),"No premature power instruction")
+    game._close()
+    step(DT)
+    check(game.shift.ringing=="red","Release red for Pat")
+    game.use("red")
+    wait_for_sentence("c5_lights_danger_0")
+    game._close()
 
 func call_line(number:String) -> void:
     game.use("beige")
@@ -1128,6 +1188,10 @@ func run() -> void:
     double_call()
     held_receiver(false)
     held_receiver(true)
+    for extended in [false,true]:
+        for physical in [false,true]:
+            waiting_notice(extended,physical)
+    western_call()
     rollover()
     delayed_return()
     family_request()

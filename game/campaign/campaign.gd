@@ -600,7 +600,7 @@ func _advance_schedule() -> void:
         state.self_report_pending = false
         # A late pickup may have let the knock spill past the stamp. The
         # dispatcher can still retrieve the report on the CRT in this case.
-        if time-state.knock_eta>=KNOCK_CLEARANCE and not _waiting and state.contact=="" and _next_ring()=="":
+        if time-state.knock_eta>=KNOCK_CLEARANCE and not _waiting and state.contact=="" and _incoming_line()=="":
             _clip(state.voice_log.self)
     if time == FINISH:
         _finish()
@@ -842,7 +842,7 @@ func _refresh() -> void:
     horror = 5 if _seen("knocked") else (4 if state.records.has("self") else 3)
     rain = clampf(0.79 + 0.17 * cos((_second - 2430.0) * 0.0023) + 0.09 * sin(_second * 0.0037), 0.43, 1.0)
     _instruments()
-    ringing = _next_ring()
+    _refresh_line()
     objective = _objective()
     screen = _screen()
     town = _town()
@@ -891,16 +891,16 @@ func _town() -> Dictionary:
         "survival":casualties, "timeline":future, "decisions":state.choices.duplicate(true), "trust":state.trust.duplicate()
     }
 
-func _next_ring() -> String:
+func _incoming_line() -> String:
     if state.get("chapter", 1) == 1:
         incoming_number = "6211"
-        return super._next_ring()
+        return super._incoming_line()
     if ending != "":
         return ""
     incoming_number = ""
     for id in state.active:
         if not state.read.has(id):
-            return "" if state.contact == "red" else "red"
+            return "waiting" if state.contact == "red" else "red"
     if not state.incoming.is_empty() and time < state.incoming.until and _ready_to_wait():
         incoming_number = state.incoming.number
         return "beige" if state.contact == "" else ""
@@ -918,9 +918,8 @@ func _objective() -> String:
         return ""
     if ringing == "red":
         return "Answer the red telephone."
-    for id in state.active:
-        if not state.read.has(id):
-            return "Another call is waiting. Hang up the red line."
+    if line_notice=="waiting":
+        return "Another call is waiting. Hang up the red line."
     if "self" in state.active and state.door_reply == "":
         # Both lines are live for 175 seconds. Pat cannot wait for a
         # decision about the visitor, and the door never requires a look.

@@ -242,6 +242,7 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 		if intro_timer<=0 and available: task_timer = maxf(0,task_timer-dt)
 	else:
 		if help_timer>0: intro_timer = 0
+	if ringing=="waiting" and alert.text=="[ Open line ]": alert_timer = 0.
 	alert_timer = maxf(0,alert_timer-dt)
 	alert.position.y = 89 if free else (57 if instrument=="atlas" else -9)
 	alert.visible = alert_timer>0
@@ -252,7 +253,10 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	objective.modulate.a = 1.0 if keep_task else minf(task_timer*2,1)
 	solid_back.visible = objective.visible and solid_back.get_meta("enabled",false)
 	solid_back.modulate.a = objective.modulate.a
-	bell.text = "[ "+ringing.to_upper()+" PHONE RINGING ]" if ringing!="" else ""
+	if ringing=="waiting":
+		bell.text = "[ RED LINE • CALL WAITING ]"
+	else:
+		bell.text = "[ "+ringing.to_upper()+" PHONE RINGING ]" if ringing!="" else ""
 	bell.position.y = 30 if free else -3
 	bell.visible = free or alert_timer<=0
 	dot.visible = free
