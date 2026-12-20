@@ -162,30 +162,38 @@ def monitor():
     with frame((-.552,.7605,-.344),rot_y(.59)), node("Computer"):
         with frame((0.,0.,.044)):
             foots(.121,.117)
-        solid((0,.029,.044),(.299,.046,.288),rim,.004,.008)
-        solid((0,.034,.17),(.300,.046,.041),case,.005,.006)
-        for side in [-1,1]:
-            finishes.service_screw((.138*side,.043,.191),.52*side,.00232)
-        solid((-.037,.04,.191),(.132,.019,.004),rim,.001)
-        block((-.037,.039,.1935),(.103,.004,.001),shoe)
-        block((-.086,.034,.195),(.018,.006,.004),cream)
-        lamp_led((.074,.034,.194),.002,'DiskLed')
-        for i in range(7):
-            with frame((.089+.0067*i,.032,.1905),rot_z(pi*.5)):
-                finishes.vents(.021,.0038,rim,shoe)
+        # One moulded lower housing under the CRT. A narrow shadow seam
+        # separates the removable drive face from the cabinet.
+        solid((0,.012,.044),(.288,.013,.277),rim,.003,.009)
+        solid((0,.056,.031),(.295,.081,.257),case,.0045,.008)
+        solid((0,.056,.160),(.291,.078,.008),rim,.002,.006)
+        solid((0,.056,.177),(.296,.082,.030),case,.005,.008)
+        solid((0,.098,.044),(.282,.015,.267),rim,.0027,.012)
+        with frame((0,.021,.00165)):
+            for side in [-1,1]:
+                finishes.service_screw((.138*side,.043,.191),.52*side,.00232)
+            solid((-.037,.04,.191),(.132,.019,.004),rim,.001)
+            block((-.037,.039,.1935),(.103,.004,.001),shoe)
+            block((-.086,.034,.195),(.018,.006,.004),cream)
+            lamp_led((.074,.034,.194),.002,'DiskLed')
+            for i in range(7):
+                with frame((.089+.0067*i,.032,.1905),rot_z(pi*.5)):
+                    finishes.vents(.021,.0038,rim,shoe)
+        # The tapered rubber gland follows the keyboard lead as it bends
+        # away from the faceplate. Both rings remain square with the case.
+        cylinder((.0344,.02974,.19232),.00662,.00132,shoe,.00034,front,sides=16,fillets=1)
+        cylinder((.0344,.02974,.19314),.00574,.00125,('978972','Metal'),.0003,front,sides=16,fillets=1)
+        with frame((.0344,.02974,.192),rot_y(.167)@rot_x(.156)):
+            cylinder((0.,0.,.0059),.00486,.0094,('5a5348','Rubber'),.00046,front,sides=12,fillets=1,taper=-.267)
+            for z,r in [(.004,.00518),(.006,.00489),(.0083,.00449)]:
+                cylinder((0.,0.,z),r,.00084,grease,.00022,front,sides=12,fillets=1)
         for j in [-1,1]:
+            with frame((j*.1475,.048,.063),rot_y(j*pi*.5)):
+                for i in range(4):
+                    with frame((0.,.0078*i,.0)):
+                        finishes.vents(.086,.0042,case,shoe)
             block((j*.078,.035,-.11),(.032,.019,.018),shoe)
             cord((j*.078,.036,-.11),[(j*.063,.014,-.131),(.083*j,.007,-.195),(.062*j,.007,-.303),(.058*j,-.082,-.359),(.109*j,-.27,-.382)],cable,.0045)
-        cylinder((0,.061,.031),.121,.018,rim,.006,sides=44)
-        cylinder((0,.074,.031),.117,.023,case,.004,sides=44)
-        # The swivel rides on two recessed races and a fork supporting the tilt.
-        cylinder((0,.088,.031),.111,.011,rim,.0028,sides=48)
-        cylinder((0,.094,.031),.106,.005,shoe,.0013,sides=48)
-        solid((0,.102,.032),(.189,.036,.137),case,.008,.031,segments=6,fillets=4)
-        for side in [-1,1]:
-            cylinder((.095*side,.101,.027),.018,.006,rim,.0018,right,sides=24)
-            cylinder((.098*side,.101,.027),.011,.003,case,.001,right,sides=18)
-            block((.0996*side,.101,.027),(.0005,.002,.012),grease)
         with frame((0,.219,0),rot_x(-.042)):
             solid((0,0,.021),(.279,.225,.249),rim,.009,.016,segments=6)
             solid((0,0,.071),(.29,.237,.174),case,.008,.012,segments=5)

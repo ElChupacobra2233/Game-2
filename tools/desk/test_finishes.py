@@ -128,6 +128,9 @@ class Cabinet(TestCase):
 
         keyboard = outline("Keyboard", ["Case", "CaseDark", "Keytops"], .859)
         console = outline("Computer", ["Case", "CaseDark"], 1.)
+        # The keyboard lead enters the lower housing. The chassis and
+        # tilted key field themselves must stay in front of the drive.
+        self.assertGreater(separation(keyboard, console), 0.)
         size = [.785, .85, .785]
         base = outline("BeigeBody", ["IvoryResin", "IvoryBed"], size)
         receiver = outline("BeigeSet", ["IvoryResin", "IvoryCable", "Rubber"], size)
