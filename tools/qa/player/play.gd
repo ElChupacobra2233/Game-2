@@ -2,6 +2,7 @@ extends SceneTree
 ## Drive the production scene through the input queue. Start with a private save folder,
 ## test resolution and flat keypad setting. Walking, decisions and loads use player inputs.
 const Game = preload("res://main.tscn")
+const FREQUENCIES := ["155.7","154.3","162.4","150.9"]
 const POINTS := {
 	"crt": Vector3(0,1.08,-0.23), "red": Vector3(.49,.86,.26), "beige": Vector3(-.49,.86,.26),
 	"radio": Vector3(.73,.95,-.17), "tape": Vector3(-.53,.83,-.11), "directory": Vector3(-.8,.78,.25),
@@ -587,9 +588,52 @@ func select_control(id: String) -> bool:
 	await click(b.get_global_rect().get_center())
 	return true
 
+func turn_radio(n: int) -> void:
+	if pad:
+		var from := FREQUENCIES.find(game.items.frequency)
+		await navigate(JOY_BUTTON_RIGHT_SHOULDER,posmod(n-from,4))
+	else:
+		await tap(KEY_1+n)
+
+func enter_digits(number: String, spacing: int) -> void:
+	var index := 4 # The 5 key carries the tactile locator.
+	for k in number:
+		if pad:
+			var target := "123456789*0#".find(k)
+			var delta := Vector2i(target%3,target/3)-Vector2i(index%3,index/3)
+			await navigate(JOY_BUTTON_DPAD_RIGHT if delta.x>0 else JOY_BUTTON_DPAD_LEFT,absi(delta.x))
+			await navigate(JOY_BUTTON_DPAD_DOWN if delta.y>0 else JOY_BUTTON_DPAD_UP,absi(delta.y))
+			index=target
+			await use()
+		else:
+			await tap(KEY_0+int(k))
+		await frames(spacing)
+
+func place_call() -> void:
+	if pad: await press(JOY_BUTTON_RIGHT_SHOULDER)
+	else: await tap(KEY_ENTER)
+
+func dial_desk(number: String, edit: bool) -> bool:
+	await frames(23)
+	if edit:
+		if pad: await use()
+		else: await tap(KEY_5)
+		await place_call()
+		if pad: await press(JOY_BUTTON_LEFT_SHOULDER)
+		else: await tap(KEY_BACKSPACE)
+		check(game.modal=="dial" and game.console.digits=="","Physical phone rejects a short number and accepts a correction")
+	await enter_digits(number,4)
+	if not check(game.console.digits==number,"Physical keys entered "+number): return false
+	await capture("number-"+number)
+	await place_call()
+	return check(game.modal=="call" and game.items.number==number,"Connected "+number)
+
 func dial(number: String, edit: bool = false) -> bool:
 	if not await interact("beige"): return false
 	if not check(game.modal=="dial","Beige keypad opens"): return false
+	if default_controls():
+		if not check(game.equipment_view=="dial","Physical phone in hand"): return false
+		return await dial_desk(number,edit)
 	if edit:
 		if pad:
 			await select_action("digit|9")
@@ -624,7 +668,11 @@ func skip_speech() -> void:
 func radio(frequency: String, action: String) -> bool:
 	if not await interact("radio"): return false
 	if not check(game.modal=="radio","Radio opens"): return false
-	if not await select_action("tune|"+frequency): return false
+	if default_controls():
+		if not check(game.equipment_view=="radio","Physical radio controls"): return false
+		await turn_radio(FREQUENCIES.find(frequency))
+		await frames(16)
+	elif not await select_action("tune|"+frequency): return false
 	if not check(game.items.frequency==frequency,"Tune "+frequency): return false
 	await capture("radio-"+frequency)
 	if not await select_action("act|"+action): return false
@@ -678,7 +726,8 @@ func watch_cameras() -> void:
 	check(game.feed.channel==0,"Cycle back to first camera")
 	await dismiss()
 	await frames(25)
-	check(game.modal=="crt" and not game.player.cinematic and not game.feed.visible,"Return to terminal")
+	check(game.modal=="crt" and game.player.cinematic==default_controls() and not game.feed.visible,"Return to terminal")
+	if default_controls(): check(game.equipment_view=="crt","Camera restored to the physical terminal")
 	check(game.player.camera.global_position.distance_to(previous)<.05,"Camera restored to player")
 
 func partial_dial() -> void:

@@ -10,6 +10,9 @@ const PAGES := ["roster","routes","gates","pairs","inquest","relief"]
 const CAMERAS := ["SPUR","DAM","GRANGE","TOWER"]
 var operations: Array[String] = []
 
+func default_controls() -> bool:
+	return "--physical" in OS.get_cmdline_user_args()
+
 func enter_extended() -> bool:
 	save_prefix="campaign_"
 	if not await select_action("campaign_menu"): return false

@@ -1,7 +1,6 @@
 extends "play.gd"
 ## Unskipped first shift, beginning with an empty profile and the production
 ## controls. This measures scripted interactions, not a human solving time.
-const FREQUENCIES := ["155.7","154.3","162.4","150.9"]
 var first_frame: int
 var spoken: Array[String] = []
 
@@ -62,11 +61,7 @@ func read_map(location: String, point: Vector2) -> bool:
 func tune(n: int) -> bool:
 	if not await hands_on("radio"): return false
 	if not check(game.equipment_view=="radio","Physical radio"): return false
-	if pad:
-		var from := FREQUENCIES.find(game.items.frequency)
-		await navigate(JOY_BUTTON_RIGHT_SHOULDER,posmod(n-from,4))
-	else:
-		await tap(KEY_1+n)
+	await turn_radio(n)
 	await frames(66)
 	await snapshot("vhf-"+FREQUENCIES[n])
 	return check(game.items.frequency==FREQUENCIES[n],"Selected "+FREQUENCIES[n])
@@ -74,22 +69,10 @@ func tune(n: int) -> bool:
 func phone(number: String) -> bool:
 	if not await hands_on("beige"): return false
 	if not check(game.equipment_view=="dial","Physical telephone"): return false
-	var index := 4 # The 5 key carries the tactile locator.
-	for k in number:
-		if pad:
-			var target := "123456789*0#".find(k)
-			var delta := Vector2i(target%3,target/3)-Vector2i(index%3,index/3)
-			await navigate(JOY_BUTTON_DPAD_RIGHT if delta.x>0 else JOY_BUTTON_DPAD_LEFT,absi(delta.x))
-			await navigate(JOY_BUTTON_DPAD_DOWN if delta.y>0 else JOY_BUTTON_DPAD_UP,absi(delta.y))
-			index=target
-			await use()
-		else:
-			await tap(KEY_0+int(k))
-		await frames(19)
+	await enter_digits(number,19)
 	if not check(game.console.digits==number,"Dial "+number+" on the desk phone"): return false
 	await snapshot("dial-"+number)
-	if pad: await press(JOY_BUTTON_RIGHT_SHOULDER)
-	else: await tap(KEY_ENTER)
+	await place_call()
 	await frames(24)
 	if not check(game.modal=="call" and game.items.number==number,"Reach "+number): return false
 	await snapshot("answer-"+number)

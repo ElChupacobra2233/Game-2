@@ -20,10 +20,76 @@ const LOSSES := {
 var attended: Array[String] = []
 var branches := "--branches" in OS.get_cmdline_user_args()
 
+func effect_text(id: String) -> bool:
+	if pad: await press(JOY_BUTTON_Y)
+	else: await tap(KEY_T)
+	if not check(game.documents.reading,"Text reading for "+id): return false
+	var label: Label = game.documents.reader.get_child(0).get_child(0)
+	check(label.text==game.documents.transcripts[id],"Read the matching transcript for "+id)
+	if pad: await press(JOY_BUTTON_Y)
+	else: await tap(KEY_T)
+	return check(not game.documents.reading,"Return to "+id)
+
+func file_effects() -> bool:
+	if not await interact("cabinet"): return false
+	if not await select_action("act|effects"): return false
+	var subject := ["carbon","wren","booth","sol"]
+	for i in subject.size():
+		var id: String = subject[i]
+		if i!=0:
+			if pad: await switch_page(true)
+			elif i==1: await tap(KEY_RIGHT)
+			elif i==2: await tap(KEY_3)
+			elif not await select_action("supplement|"+id): return false
+		if not check(game.modal==id and game.documents.active==id and game.items.files.has(id),"File the original copy of "+id): return false
+		if not check(game.documents.sheet.texture==load("res://art/"+id+".png") and control("revision|"+id)==null,"No revised version on first viewing of "+id): return false
+		await capture("file-"+id)
+		if not await effect_text(id): return false
+	await dismiss()
+	if not await interact("cabinet"): return false
+	return check(game.modal=="" and not game.items.cabinet,"Return the effects envelope to the cabinet")
+
+func changed_effects() -> bool:
+	if pad: await press(JOY_BUTTON_BACK)
+	else: await tap(KEY_TAB)
+	if not check(game.modal=="notes","Check the night log after the inquest"): return false
+	for item in ["roster","archive","map","directory","photo","evidence"]:
+		check(control("review|"+item)!=null,"Notebook still links to "+item)
+	await capture("all-references")
+	if not await select_action("review|evidence"): return false
+	var revised := {"sol":"sol_late","wren":"wren_late","carbon":"carbon_named"}
+	for id in revised:
+		var result: String = revised[id]
+		if id!="sol":
+			if pad: await navigate(JOY_BUTTON_DPAD_LEFT,2 if id=="wren" else 1)
+			elif not await select_action("supplement|"+id): return false
+		if not check(game.modal==result and game.documents.active==result and game.items.files.has(result),"Recover "+result+" after the relevant incident"): return false
+		check(game.items.files[id]!=game.items.files[result],"Keep separate times for "+id)
+		await capture("file-"+result)
+		if not await select_action("revision|"+id): return false
+		if not check(game.documents.active==id and game.documents.sheet.texture==load("res://art/"+id+".png"),"Earlier copy still available for "+id): return false
+		if id=="carbon":
+			await quicksave()
+			await dismiss()
+			await dismiss()
+			await load_manual()
+			if not check(game.reference_open and game.modal==id and game.documents.active==id,"Restore the redacted sheet alongside the recovered names"): return false
+		if not await select_action("revision|"+result): return false
+		if not check(game.documents.active==result and game.documents.sheet.texture==load("res://art/"+result+".png"),"Return to the revised "+id): return false
+		if not await effect_text(result): return false
+	await dismiss()
+	if not check(game.modal=="notes","Put down the file and return to the log"): return false
+	if not await select_action("review|photo"): return false
+	check(game.documents.active=="photo_late" and game.documents.approach=="orchard","The orchard route remains visible through the log")
+	await dismiss()
+	await dismiss()
+	return check(game.modal=="" and game.items.files.size()==7,"Leave the archive with both versions of the evidence")
+
 func opening() -> bool:
 	if not await enter_extended(): return false
 	if not await binder(): return false
 	if not await walk(2.18,2.04): return false
+	if branches and not await file_effects(): return false
 	if not await interact("archive"): return false
 	check(game.modal=="archive","Read the 1965 register")
 	await dismiss()
@@ -221,7 +287,10 @@ func rescue_case(id: String) -> bool:
 		"return":
 			if not await set_gate(0): return false
 			return await order("return","4820","deny")
-		"self": return await front_door()
+		"self":
+			if not await front_door(): return false
+			if branches: return await changed_effects()
+			return true
 		"lights": return await breaker()
 		"copy":
 			if branches: await quicksave()
