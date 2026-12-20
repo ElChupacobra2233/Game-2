@@ -39,6 +39,19 @@ godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --
 
 Both routes inspect the exchange photograph. The fresh route asks Tess where the wire fell and marks the orchard steps directly on the print. The flat-control route marks the service meter, saves during the accessible transcript, restores, clears the mark and corrects it before calling Vega. The marker should remain on the print after dispatch without changing the wall map.
 
+## Accessibility during calls
+
+```sh
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/legible.gd
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/legible.gd -- --pad --size=1280x800
+```
+
+`legible.gd` enables reduced flashes, persistent high-contrast guidance and the largest captions from the title menu. It follows the detailed opening through the final scene. It opens the largest directory transcript during the handover and reviews the shift log on both telephone lines. The keyboard route also types during both calls.
+
+The script samples each foreground line after the interface has settled. Checks cover text, size, visible line count, screen bounds, task visibility and overlap with buttons whose scroll area is visible. Inspect rendered captures separately for readability, motion and visual contrast.
+
+Add `--sound-cues` after `--` to turn off speech captions. The crossing bell, children, siren pattern, air horn and electrical hum must still appear in writing. The script verifies both the individual captions and the choice saved to the private profile.
+
 ## Live alarms without standby
 
 ```sh
