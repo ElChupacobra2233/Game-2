@@ -50,6 +50,7 @@ float bus_shade(vec3 d){
 void fragment(){
 	vec3 pulp=texture(rag,local.xz*12.65).rgb-.5;
 	vec3 base=texture(stock,UV).rgb*tint*COLOR.rgb;
+	vec3 grain=texture(rag,local.xz*3.82+vec2(.24,.18)).rgb-.5;
 	// Except near the fold the paper lies softly against a rough desk.
 	// Raised fibres brighten the worn peaks and catch the light at a slant.
 	float u=UV.x;
@@ -63,8 +64,17 @@ void fragment(){
 	float edge=min(min(u,1.-u),min(v,1.-v)*.667);
 	float fray=exp(-edge*1550.);
 	base=mix(base,vec3(.86,.795,.657),clamp(worn*(.32+pulp.z)+fray*(.18+.45*pulp.z),.0,.81));
-	base*=1.+pulp.z*.174;
-	vec2 curl=pulp.rg*.084;
+	// The lip catches amber on one face, and shades the other.
+	float crease=abs(hinge)<abs(west) ? hinge : west;
+	crease=abs(crease)<abs(east) ? crease : east;
+	crease=abs(crease)<abs(land)*.667 ? crease : -land*.667;
+	float crest=exp(-abs(crease)*128.);
+	float slant=sign(crease)*crest;
+	float toner=smoothstep(.1,.45,dot(base,vec3(.3,.59,.11)));
+	base*=1.+pulp.z*.148+grain.z*.238;
+	base*=1.+slant*(.067+.046*grain.z)*toner;
+	base+=vec3(.016,.015,.012)*crest*toner;
+	vec2 curl=pulp.rg*.095+grain.rg*.082;
 	curl.x+=sign(hinge)*exp(-abs(hinge)*285.)*.087;
 	curl.x+=sign(west)*exp(-abs(west)*350.)*.126;
 	curl.x+=sign(east)*exp(-abs(east)*350.)*.111;
@@ -81,6 +91,9 @@ void fragment(){
 		float bounced=exp(-dot(d_lamp,d_lamp));
 		EMISSION=base*vec3(.229,.151,.083)*bounced;
 	}
-	SPECULAR=.176;
-	ROUGHNESS=.843+.136*pulp.z;
+	// Hands have burnished patches along the worn folds. Keep the
+	// printed shadows open and the unworked fibres nearly matte.
+	float burnish=clamp(.40+grain.b*.82+pulp.z*.48+crest*.28,.0,1.);
+	SPECULAR=.149+.124*burnish;
+	ROUGHNESS=.886-.214*burnish;
 }

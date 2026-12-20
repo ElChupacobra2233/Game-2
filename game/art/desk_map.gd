@@ -22,6 +22,9 @@ const GRIP_SCALE:=1.174
 const GRIP_YAW:=-.187
 const BUS_LIMITS:=Rect2(.075,.094,.815,.807)
 const SEGMENTS:=74
+const WAX_RISE:=.00063
+const WAX_EDGE:=.00036
+const WAX_VERTICES:=(SEGMENTS*2+1)*3
 const NO_MARK:=Vector2(-10.,-10.)
 const COLUMNS:=144
 const ROWS:=96
@@ -37,6 +40,7 @@ var bus:=preload("res://art/bus7.glb").instantiate() as Node3D
 var bus_at:=NO_MARK
 var carried:=false
 var paper:=ShaderMaterial.new()
+var ink:=ShaderMaterial.new()
 var lamp_on:=true
 # The glTF instance releases its geometry before the five materials.
 var paint:Array[ShaderMaterial]=[]
@@ -89,7 +93,6 @@ func _ready() -> void:
 	add_child(pencil)
 	pencil.name="GreasePencil"
 	pencil.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var ink:=ShaderMaterial.new()
 	ink.shader=preload("res://art/grease.gdshader")
 	ink.set_shader_parameter("rag",preload("res://art/rag.png"))
 	pencil.material_override=ink
@@ -348,8 +351,9 @@ func place_bus(uv:Vector2,lifted:bool=false,force:bool=false) -> void:
 	paper.set_shader_parameter("lift",lift)
 
 func shadow(active:bool,tip:Vector3=Vector3.ZERO) -> void:
-	paper.set_shader_parameter("hand_active",active)
-	if active: paper.set_shader_parameter("hand_tip",tip)
+	for layer in [paper,ink]:
+		layer.set_shader_parameter("hand_active",active)
+		if active: layer.set_shader_parameter("hand_tip",tip)
 
 func sync(markers:Array,field:Dictionary={}) -> void:
 	if is_node_ready() and not carried: place_bus(coord(field.get("bus"),DEFAULT_BUS))
@@ -374,25 +378,36 @@ func radius_limit(mark:Vector2) -> float:
 	var room:=minf((1.-uv.x)*width,clip.length())
 	return clampf(room/.052,.20,1.)
 
-func _sample(mark:Vector2,n:int,side:float,scale_by:float) -> Vector3:
+func _stroke_span(mark:Vector2,n:float,scale_by:float) -> Vector4:
 	var t:=TAU*n/(SEGMENTS-5.)+.071+mark.x*.12
 	var grain:=.00030*sin(t*21.5+mark.y*51.)+.00017*cos(t*33.)
 	var radius:=.0375+.0022*sin(t*3.+mark.y)+.0013*cos(t*5.)+grain
 	radius+=.003*smoothstep(SEGMENTS-7.,SEGMENTS,float(n))
-	radius=radius*scale_by+side*(.00199+.00037*cos(t*3.)+.00015*sin(t*19.))*sqrt(scale_by)
-	var off:=Vector2(cos(t)*1.08,sin(t)*.88)*radius
-	var uv:=field_uv(mark)+off/Vector2(width,depth)
-	return sheet_point(uv)+Vector3.UP*.00063
+	var direction:=Vector2(cos(t)*1.08,sin(t)*.88)/Vector2(width,depth)
+	var center:=field_uv(mark)+direction*(radius*scale_by)
+	var edge:=direction*((.00199+.00037*cos(t*3.)+.00015*sin(t*19.))*sqrt(scale_by))
+	return Vector4(center.x,center.y,edge.x,edge.y)
+
+func _sample(mark:Vector2,n:int,side:float,scale_by:float) -> Vector3:
+	var span:=_stroke_span(mark,n,scale_by)
+	var at:=Vector2(span.x,span.y)+Vector2(span.z,span.w)*side
+	return sheet_point(at)+Vector3.UP*lerpf(WAX_RISE,WAX_EDGE,absf(side))
 
 func _line(tool:SurfaceTool,mark:Vector2,steps:int,offset:int=0) -> void:
+	# Bisect each chord and sample the centre of the ribbon as well as
+	# both edges. Keep the nib on the high centre and bevel the thinner
+	# shoulders down to the paper, even over the old pleats.
 	var zoom:=radius_limit(mark)
-	for n in steps+1:
-		for k in 2:
-			tool.set_uv(Vector2(float(n)/SEGMENTS,k))
+	for n in steps*2+1:
+		var span:=_stroke_span(mark,n*.5,zoom)
+		for k in 3:
+			var uv:=Vector2(span.x,span.y)+Vector2(span.z,span.w)*(k-1)
+			tool.set_uv(Vector2(n*.5/SEGMENTS,k*.5))
+			tool.set_uv2(uv)
 			tool.set_normal(Vector3.UP)
-			tool.add_vertex(_sample(mark,n,k*2.-1.,zoom))
-		if n:
-			for i in [-2,-1,0,0,-1,1]: tool.add_index(offset+n*2+i)
+			tool.add_vertex(sheet_point(uv)+Vector3.UP*(WAX_RISE if k==1 else WAX_EDGE))
+			if n and k:
+				for i in [-4,-3,-1,-1,-3,0]: tool.add_index(offset+n*3+k+i)
 
 func _draw_marks() -> void:
 	var count:=0
@@ -400,7 +415,7 @@ func _draw_marks() -> void:
 	lines.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for mark in marks:
 		if inking.is_equal_approx(mark): continue
-		_line(lines,mark,SEGMENTS,count*(SEGMENTS+1)*2)
+		_line(lines,mark,SEGMENTS,count*WAX_VERTICES)
 		count+=1
 	pencil.visible=count>0
 	pencil.mesh=lines.commit() if count else null

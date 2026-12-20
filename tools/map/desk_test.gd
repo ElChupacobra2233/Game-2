@@ -182,6 +182,53 @@ func inspect_print(strokes:PackedVector3Array) -> void:
 				if level>.59: light+=1
 		require(dark>size.x*size.y*.14 and light>size.x*size.y*.31,"Letter contrast for "+label)
 
+func inspect_wax() -> void:
+	# Sample the real mesh edges between vertices. Checking just the drawn
+	# points cannot detect a chord dipping through a fold between them.
+	var pins:=LANDMARKS.duplicate(true)
+	pins.append_array([[.0,1.],[.333,.0],[.401,.535],[.657,.574],[.923,.878]])
+	survey.sync(pins)
+	var data:=survey.pencil.mesh.surface_get_arrays(0)
+	var vertices:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var chart:PackedVector2Array=data[Mesh.ARRAY_TEX_UV2]
+	var index:PackedInt32Array=data[Mesh.ARRAY_INDEX]
+	require(chart.size()==vertices.size(),"Each wax vertex registered to the survey")
+	if chart.size()!=vertices.size(): return
+	var least:=INF
+	var air:=-INF
+	var shoulder:=-INF
+	var samples:=0
+	for i in range(0,index.size(),3):
+		for j in 3:
+			var a:=index[i+j]
+			var b:=index[i+(j+1)%3]
+			var uv:=(chart[a]+chart[b])*.5
+			var mark:=(vertices[a]+vertices[b])*.5
+			var delta:=Vector2(1./survey.COLUMNS,1./survey.ROWS)*.01
+			var stock:=survey.sheet_point(uv)
+			var across:=survey.sheet_point(uv+Vector2(delta.x,.0))-stock
+			var down:=survey.sheet_point(uv+Vector2(.0,delta.y))-stock
+			var gap:=(mark-stock).dot(down.cross(across).normalized())
+			least=minf(least,gap)
+			air=maxf(air,gap)
+			if a%3!=1 and b%3!=1: shoulder=maxf(shoulder,gap)
+			samples+=1
+	require(least>.00002 and shoulder<.0005 and air<.00075,"Tight wax contact with no clipped edges")
+	print("Wax • %d edge samples • %.3f–%.3f mm above the folded stock • shoulders %.3f mm"%[samples,least*1000.,air*1000.,shoulder*1000.])
+	var peak:=Vector2(.401,.535)
+	var tip:=survey.stroke(peak,.5)
+	var ink:=survey.live.mesh.surface_get_arrays(0)
+	var line:PackedVector3Array=ink[Mesh.ARRAY_VERTEX]
+	require(tip.distance_to(survey.to_global(line[-2]))<.00002,"Nib travels through the centre of the active ribbon")
+	survey.shadow(true,tip)
+	for layer in [survey.live,survey.pencil]:
+		var wax:ShaderMaterial=layer.material_override
+		require(wax.get_shader_parameter("hand_active") and wax.get_shader_parameter("hand_tip")==tip,"Writing hand shades live and finished marks")
+	survey.shadow(false)
+	require(not survey.ink.get_shader_parameter("hand_active"),"Removing the hand releases the wax shadow")
+	survey.finish_stroke()
+	survey.sync([])
+
 func markings() -> void:
 	var pins:=LANDMARKS.duplicate(true)
 	survey.sync(pins)
@@ -320,6 +367,7 @@ func run() -> void:
 	inspect_sheet()
 	inspect_casting()
 	inspect_loading()
+	inspect_wax()
 	await shot("survey-hero")
 	camera.position=Vector3(-.285,1.344,.925)
 	camera.look_at(survey.position)

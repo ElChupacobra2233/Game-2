@@ -52,12 +52,12 @@ def decals(output):
     im=Image.new("RGBA",(1024,512),(255,248,226,0))
     d=ImageDraw.Draw(im)
     ink="#211a13"
-    d.text((512,56),"BELLWETHER   •   DISTRICT   04",font=font("narrow",74),fill=ink,anchor="mm")
+    d.text((512,70),"BELLWETHER  •  SD 04",font=font("narrow",107),fill=ink,anchor="mm")
     d.text((512,168),"S C H O O L   B U S",font=font("narrow",89),fill=ink,anchor="mm")
     d.text((512,282),"EMERGENCY     DOOR",font=font("narrow",92),fill=ink,anchor="mm")
     d.rounded_rectangle((8,369,637,494),radius=13,fill="#eee5ce",outline="#433e30",width=8)
     d.text((320,435),"BW   3 0 7",font=font("rubber",91),fill=ink,anchor="mm")
-    d.text((743,432),"7",font=font("narrow",158),fill=ink,anchor="mm")
+    d.text((743,454),"7",font=font("narrow",184),fill=ink,anchor="mm")
     d.regular_polygon((931,431,75),8,rotation=22.5,fill="#8d2015",outline="#e5d7aa",width=7)
     d.text((931,433),"STOP",font=font("narrow",49),fill="#f8edcf",anchor="mm")
     # Drop some of the screen ink where the casting has scuffed the plate.
@@ -111,13 +111,13 @@ def roof():
         for t in np.linspace(-1.35,1.35,5):
             box((x+t,24.51,0),(.27,.14,4.5),lip,.066,rot=m.rot_z(-.28))
     # Old motor-pool inventory stencil on the rolled crown.
-    print_label((-8.35,24.198,0),6.15,7.13,(653,348,827,512),m.rot_x(-pi/2))
+    print_label((-8.35,24.198,0),7.9,8.35,(653,348,827,512),m.rot_x(-pi/2))
     rng = random.Random(71)
-    for _ in range(126):
+    for _ in range(54):
         i = rng.uniform(-35.7, 23.9)
         j = rng.choice((-1,1))*rng.uniform(7.03,9.45)
         tangent=.026*j+.000432*j**3
-        m.quad((i,crown(j)+.034,j),rng.uniform(.28,1.53),rng.uniform(.08,.69),
+        m.quad((i,crown(j)+.034,j),rng.uniform(.62,2.17),rng.uniform(.26,.77),
                rng.choice((rim,scrape,lip,brass)),rot=m.rot_x(-pi/2+np.arctan(tangent)))
 
 
@@ -154,8 +154,8 @@ def panels():
         for y in (6.24, 10.65, 12.96):
             box((-9, y, s*9.44), (55.1, .93, .64), black, .18)
             box((-9, y+.31, s*9.739), (55.1, .09, .065), scrape, .024)
-        print_label((-2.45,8.43,9.469*s),28.4,3.21,(0,0,1024,111),m.rot_y(0 if s==1 else pi))
-        print_label((-32.16,8.31,9.469*s),3.45,3.29,(648,347,833,512),m.rot_y(0 if s==1 else pi))
+        print_label((-1.31,8.43,9.469*s),30.38,3.41,(0,0,1024,111),m.rot_y(0 if s==1 else pi))
+        print_label((-32.16,8.33,9.469*s),4.3,3.25,(648,347,833,512),m.rot_y(0 if s==1 else pi))
         for x in (-33,-26.4,-20,-13.6,-7.2,-.8,5.6,12):
             box((x,19.89,9.39*s),(5.52,.37,.31),black,.09)
             box((x,14.2,9.291*s),(5.38,.83,.085),resin,.04)

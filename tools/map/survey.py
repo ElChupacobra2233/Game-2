@@ -384,20 +384,18 @@ class Survey(Sheet):
             self.farmland(x,y,w,h,angle)
 
     def relief_wash(self):
-        # Thin the engraved contours for this smaller reproduction. Keep
-        # them on the same elevation lines as the original office print.
-        # Then shade the larger faces of the ridges with a separate wash.
+        # Close narrow engraved lines to isolate the first lithographic
+        # wash. Soften the shaded slopes and lay the contours back on top.
+        # Their path and elevation match the office index exactly.
         terrain=self.img
         value=terrain.convert("L")
-        bloom=ImageChops.subtract(value.filter(ImageFilter.MaxFilter(5)),value)
-        dry=ImageChops.add(value,bloom.point(lambda n:.36*min(n,116)))
-        local=dry.filter(ImageFilter.BoxBlur(4))
-        broad=local.filter(ImageFilter.GaussianBlur(24))
-        ridge=ImageChops.subtract(local,broad,offset=128).point(
-            lambda level:128+.51*(level-128))
-        key=Image.blend(dry,dry.filter(ImageFilter.BoxBlur(1.24)),.24)
-        face=ImageChops.add(key,ridge,offset=-128)
-        face=ImageChops.subtract(face,value,offset=128)
+        ground=value.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.MinFilter(7))
+        copper=ImageChops.subtract(ground,value)
+        slopes=ground.filter(ImageFilter.GaussianBlur(23))
+        valley=Image.blend(ground,slopes,.47)
+        plate=ImageChops.subtract(valley,copper.point(lambda level:.887*min(level,113)))
+        grain=Image.blend(plate,plate.filter(ImageFilter.BoxBlur(1.14)),.16)
+        face=ImageChops.subtract(grain,value,offset=128)
         self.img=Image.merge("RGB",tuple(ImageChops.add(channel,face,offset=-128)
                                           for channel in terrain.split()))
         self.draw=ImageDraw.Draw(self.img)
