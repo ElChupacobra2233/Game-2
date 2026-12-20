@@ -33,6 +33,8 @@ CHAPTERS = tuple(f"c{i}_" for i in range(2,7))
 # The private studio can supply these approved pre-channel masters without
 # installing a synthesis model. Do not silently pair a new script with old audio.
 MASTERS = {
+    "cal_early_0": ("loading", "Seven. Still loading up. The little one's asking if they'll let a rabbit into the shelter."),
+    "cal_early_1": ("jacket", "I told him they will if he keeps it in his jacket."),
     "bus_present_0": ("wheel", "Mercer. Hang on. I'm getting mustard off the wheel."),
     "bus_present_1": ("route", "I've got nine little ones out of the gym. Just passed the school. Is there a change?"),
     "bus_river_1": ("panic", "The bridge is gone! Oh God, the whole bridge is gone! We're going into the river!"),
@@ -40,15 +42,15 @@ MASTERS = {
     "bus_river_3": ("effort", "Seven to dispatch! Please, I can't get the back door open!"),
     "bus_river_5": ("bins", "I can't see the sign. There's apple bins. That packing place, right by the tracks."),
     "bus_river_6": ("light", "Sweetheart, you keep that chin up. Look up at the light. Look at the light."),
+    "bus_saved_0": ("mirror", "Seven to dispatch. Just saw the bridge go out in my mirror. Right where we would've been."),
+    "bus_saved_1": ("count", "All nine aboard. All nine. I don't know who called it in, but you tell them thank you."),
+    "bus_saved_2": ("ridge", "I'm partway up the Ridge. There's a set of lights trying to pass. There's nowhere to pull off."),
     "cal_aftermath_0": ("rabbit", "Funny thing. That boy with the rabbit. He keeps thanking me for getting the back door open."),
     "cal_aftermath_1": ("august", "I haven't used that door since they did the inspection in August."),
     "behind_0": ("visit", "Give me the book. You can go home."),
-    "bus_saved_2": ("ridge", "I'm partway up the Ridge. There's a set of lights trying to pass. There's nowhere to pull off."),
     "medic_blocked_1": ("cut", "Medic Three. That school bus owns the whole cut. I've had my lights on him for a mile."),
     "medic_blocked_2": ("oxygen", "Pine Rest, room six. The man's out of oxygen. There's no shoulder. Can you send somebody over on foot?"),
     "medic_blocked_4": ("place", "Oh, Ora. She says he's gone. I could see the place from here."),
-    "bus_saved_0": ("mirror", "Seven to dispatch. Just saw the bridge go out in my mirror. Right where we would've been."),
-    "bus_saved_1": ("count", "All nine aboard. All nine. I don't know who called it in, but you tell them thank you."),
     "c2_grange_danger_1": ("smoke", "It’s the Grange. There’s smoke coming out of the breaker room on the west side."),
     "c2_grange_danger_2": ("kitchen", "They’ve taken the old folks into the kitchen. The kitchen’s filling up too!"),
     "c2_grange_danger_3": ("cecil", "Cecil? His chair’s here. He couldn’t have got far without it."),

@@ -92,11 +92,13 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 
 | Cue | Private master | Direction |
 | --- | --- | --- |
-| `bus_present_0` | `wheel_prechannel.wav` | Leave a pause after “Mercer.” Turn away from the handset and rub the rim of the wheel. |
-| `bus_present_1` | `route_prechannel.wav` | Count nine. Come back to the line to ask about the route. |
-| `bus_river_1` | `panic_prechannel.wav` | Let the two mentions of the bridge rise at different rates. The final cry runs into the glass. Keep all 110,869 samples, the same duration as the first trailer. |
+| `cal_early_0` | `loading_prechannel.wav` | Give the unit number on its own. Pause after “asking” to glance at the boy. |
+| `cal_early_1` | `jacket_prechannel.wav` | Reassure the boy while reporting to dispatch. Let the smile come through on “jacket.” |
+| `bus_present_0` | `wheel_prechannel.wav` | Ask Mercer to hang on in one breath. Turn away from the handset and rub the rim of the wheel. |
+| `bus_present_1` | `route_prechannel.wav` | Count nine. Come back to the line to ask about the route. Keep the final consonant of “change” audible over the idle motor. |
+| `bus_river_1` | `panic_prechannel.wav` | Let the two mentions of the bridge rise at different rates. Keep the L in “whole” clear of the next word. The final cry runs into the glass. Keep all 110,869 samples, the same duration as the first trailer. |
 | `bus_river_2` | `passenger_prechannel.wav` | Two close breaths frame a distant child saying “I can’t get up!” at 0.81 s. Keep her words captioned as part of the glass cue, even with dialogue off. |
-| `bus_river_3` | `effort_prechannel.wav` | Give “please” one sustained effort. Ease the vowel peak while keeping the P and the final consonant audible over the water. The release of the T in “can’t” comes from a separate take by the same synthetic Cal. Rush through “get” and lean into the door. `tools/audio/passenger.py` adds the latch and its two surrounding sound beds. |
+| `bus_river_3` | `effort_prechannel.wav` | Keep “Seven to dispatch” distinct above the water. Give “please” one sustained effort. Ease the vowel peak while keeping the P and the final consonant audible over the water. The release of the T in “can’t” comes from a separate take by the same synthetic Cal. Rush through “get” and lean into the door. `tools/audio/passenger.py` adds the latch and its two surrounding sound beds. |
 | `bus_river_5` | `bins_prechannel.wav` | Find the bins first. Put the weight of the next thought on the tracks. |
 | `bus_river_6` | `light_prechannel.wav` | Turn from the phone to a child. Get her attention and tell her to keep her chin up in one breath. Catch briefly after the last “at.” Let the second “light” fall almost to a whisper, keeping the final consonant. |
 | `bus_saved_0` | `mirror_prechannel.wav` | The mirror catches Cal’s eye mid-report. Take a moment to work out where those children would have been. |
