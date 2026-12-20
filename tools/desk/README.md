@@ -31,8 +31,9 @@ godot --headless --path game --editor --import
 | `stoneware.py` | Dipped glaze and original cherry illustration |
 | `props.py` | Desk, chrome hook switches, Kit's cassette, VHF plate, controls and hinged guides |
 | `hydro.py` | Line room relief selector, route keys, annunciators and scales |
-| `grip.py` | Receiver hand, gathered sleeves, nails, pores and knit texture |
-| `writer.py` | Tripod writing grip, loose stitches, skin detail and worn red pencil |
+| `grip.py` | Receiver hand, nails, joint creases and fingertip details |
+| `tailor.py` | Uniform sleeves, cuff seams and loose stitches shared by both grips |
+| `writer.py` | Tripod writing grip, skin detail and worn red pencil |
 | `dub.py` | C–2 case, removable two-track review head, mechanical counter and transcript stock |
 
 `props.py`, `hydro.py`, `grip.py`, `writer.py` and `dub.py` use Blender's BVH for a short-range ambient occlusion pass. The baked vertex colors travel with each mesh. Geometry, normals, faces and the baker script identify each cache entry under `build/desk/occlusion`. Removing the cache forces fresh bakes.
@@ -63,6 +64,7 @@ Use a graphical display for captures. The following scripts write to `build/desk
 
 ```sh
 godot --path game --audio-driver Dummy --script ../tools/desk/hand_capture.gd -- --bench --framing
+godot --path game --audio-driver Dummy --resolution 1920x1080 --fixed-fps 60 --disable-render-loop --script ../tools/desk/hold_capture.gd -- approach reach answer blackout dial callback knock recoil
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/hand_capture.gd -- --knock
 godot --path game --audio-driver Dummy --script ../tools/desk/hand_capture.gd -- --stress --only red20 red32 beige32 dial
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/hand_capture.gd -- --bench --profile --only red32 dial
@@ -88,6 +90,8 @@ godot --path game --resolution 1920x1080 --audio-driver Dummy --disable-render-l
 Check that the cuff slopes below the grip, the cord clears the front edge of the desk, the LCD and instructions stay legible, and the analog selector agrees with the illuminated route. The capture scenes omit the game's weather and HUD. Use the full game for final lighting, motion and interface review.
 
 The hand profile prints rendering calls and primitives at 1280 × 720. Compare the same poses and options under the same rendering backend. The counts include the desk and shadow geometry. They do not measure frame rate.
+
+The receiver poses share the operator’s knitted cuff and skin materials with the pencil hand. The plate uses the same knuckles with a closed thumb. `hold_capture.gd` writes live 1080p samples to `build/desk/contact`. Add `--clean` to disable film grain. The optional `blackout` frame temporarily switches off the mains in the isolated shift. Check the changing fingers on pickup, the hand shadow within the handle, and the absence of task light on the blackout frame.
 
 The county pencil has its own right-hand pose. The procedural sculpt, fibres, pencil barrel and packed skin detail are original. Keep the nib at the asset origin. `desk.write(world_tip, down, active)` follows the physical survey, with 13 mm of clearance when hovering and instantaneous contact when drawing. `state.field_view` tucks a live telephone to the shoulder, moves the logged time to the bottom of the CRT and lets an interruption hide the grip. The host supplies both times. Save the resulting pin and bus position. Hand pose, pen pressure and contact shadows are transient.
 

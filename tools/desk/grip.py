@@ -10,9 +10,10 @@ from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.spatial import cKDTree
 from PIL import Image
 from aging import occlusion
+from closed_skin import repair
 from model import objects, node, write, unit, OUT
 
-STEP=1.53
+STEP=1.19
 LOW=np.array([-65.,-43.,-50.])
 HIGH=np.array([57.,71.,127.])
 SIZE=np.ceil((HIGH-LOW)/STEP).astype(int)
@@ -52,6 +53,44 @@ def segment(points,k=1.25):
         radial=np.sqrt(sum((vi-t*di)**2 for vi,di in zip(v,direction)))
         local[:]=blend(local,radial-r0-(r1-r0)*t,k)
 
+def digit(curve):
+    """Cross sections in the local bone frame, with a planar extensor side,
+    fleshy pads, and a narrower oval at the nail bed than at the PIP."""
+    spline=PchipInterpolator(np.arange(11),curve,axis=0)
+    poses=np.linspace(3.,10.,29)
+    for j, (start,finish) in enumerate(zip(poses,poses[1:])):
+        p,q=spline(start),spline(finish)
+        delta=q[:3]-p[:3]
+        length=np.linalg.norm(delta)
+        along=delta/length
+        wide=unit(np.array([1.,.0,.0])-along*along[0])
+        out=unit(np.cross(wide,along))
+        # Ease from circular metacarpal into the flat dorsal surface.
+        plane=np.clip((start-3.)*.46,.0,1.)
+        tip=np.clip((start-8.2)*.67,.0,1.)
+        width=1.-plane*.037+tip*.039
+        extent=max(p[3],q[3])*1.27+4.1
+        low=np.floor((np.minimum(p[:3],q[:3])-extent-LOW)/STEP).astype(int)
+        high=np.ceil((np.maximum(p[:3],q[:3])+extent-LOW)/STEP).astype(int)
+        box=tuple(slice(max(0,lo),min(hi,size)) for lo,hi,size in zip(low,high,SIZE))
+        local=FIELD[box]
+        axes=[(a[b]-u).reshape([-1 if i==k else 1 for k in range(3)]) for i,(a,b,u) in enumerate(zip(AXES,box,p[:3]))]
+        def project(direction):
+            return sum(x*d for x,d in zip(axes,direction))
+        axial=project(along)
+        t=np.clip(axial/length,.0,1.)
+        radius=p[3]*(1.-t)+q[3]*t
+        x=project(wide)/width
+        z=project(out)
+        z/=np.where(z>.0,1.-.109*plane-.031*tip,1.+.117*plane+.062*tip)
+        y=axial-t*length
+        exponent=2.+plane*.46+tip*.16
+        # A capped oval on each section. The shell has an almost
+        # flat nail side and pads rounded into the finger underneath.
+        yz=z*z+y*y
+        radial=(np.abs(x)**exponent+yz**(.5*exponent))**(1./exponent)
+        local[:]=blend(local,radial-radius,.47)
+
 def form():
     global THUMB
     x,y,z=[a.reshape([-1 if i==j else 1 for j in range(3)]) for i,a in enumerate(AXES)]
@@ -68,41 +107,42 @@ def form():
     palm=np.maximum(palm,np.maximum(-9-z,z-119.))
     np.minimum(FIELD,palm,out=FIELD)
     del palm
-    # Four independent lengths and splay angles. The central two fingers wrap deepest.
-    for i,(x0,width,reach,splay) in enumerate([(-27.3,9.10,-.27,-1.22),(-8.4,9.32,4.5,-.23),(10.3,8.68,1.8,.58),(27.,7.61,-5.82,.92)]):
-        curve=[
-            (x0*.86,31.,32.,width+2.7),
-            (x0*.98,32.,17.,width+2.2),
-            (x0,29.,6.,width+1.45),
-            (x0+splay*.5,25.6,-6.,width+.6),
-            (x0+splay,22.,-17.4,width+.14),
-            (x0+splay,16.,-26.9,width+.2),
-            (x0+splay*.85,6.,-31.9,width-.7),
-            (x0+splay*.69,-6.,-32.,width-1.2),
-            (x0+splay*.45,-16.,-27.9,width-1.28),
-            (x0+splay*.16,-23.,-19.5,width-1.9),
-            (x0-splay*.3,-24.5,-10.+reach,width-2.24)]
-        curve=np.array(curve)
-        curve[:,1]-=(x0/30.)**2*1.3
-        if i==3:
-            curve[:,2]+=np.linspace(6,0,len(curve))
-        # Fingers converge around the grip. A rounded path keeps the fine
-        # valleys between joints without long bumps at the segment joins.
-        curl=np.linspace(0.,1.,len(curve))**2
-        curve[:,0]+=curl*[3.14,1.43,-.54,-2.09][i]
-        curve[:,1]+=curl*[.96,-1.06,-.38,1.32][i]
-        curve[5:9,3]+=[.32,-.24,-.17,.37]
-        curve[4:9,2]+=np.array([-.17,-.82,-1.12,-1.48,-.75])*[.13,1.,.52,-.14][i]
-        segment(curve[:4],5.6)
-        smooth=CubicSpline(np.arange(11),curve,axis=0)(np.linspace(3.,10.,25))
-        segment(smooth,.44)
+    # Measured joint arcs, from the metacarpal to the centre of
+    # each pad, with unequal middle and terminal phalanges. Coordinates
+    # are x across the palm, y along the finger and z through the grip.
+    bones = [
+        [(-23.3,32.,31.,12.1),(-26.,32.,17.,11.7),(-27.9,29.,6.,10.4),
+         (-29.3,25.,-7.6,9.7),(-30.2,19.4,-18.8,8.97),(-30.41,13.8,-26.75,9.65),
+         (-29.8,5.8,-30.86,8.51),(-29.2,-2.5,-31.5,7.61),(-28.3,-11.67,-30.34,7.97),
+         (-26.9,-18.3,-22.93,6.62),(-24.9,-24.45,-9.7,5.69)],
+        [(-7.,31.,32.,12.3),(-7.6,32.,17.,11.9),(-8.3,29.,6.,10.9),
+         (-8.9,25.8,-6.,9.8),(-9.6,22.5,-18.,9.36),(-9.8,15.9,-28.25,9.95),
+         (-9.4,6.,-32.3,8.92),(-8.4,-4.7,-32.9,7.98),(-7.68,-13.4,-30.18,8.12),
+         (-7.32,-21.93,-17.66,6.82),(-6.93,-25.3,-4.12,6.03)],
+        [(8.8,31.,32.,11.6),(10.4,32.,17.,11.4),(10.88,29.,5.,10.2),
+         (11.27,24.9,-7.,9.3),(11.43,20.1,-19.2,8.58),(11.52,14.5,-28.,9.08),
+         (10.64,4.8,-31.12,7.75),(10.25,-4.2,-31.73,6.93),(10.25,-12.88,-29.7,7.37),
+         (9.68,-19.4,-20.41,6.12),(9.33,-24.46,-7.94,5.43)],
+        [(23.4,30.,34.,10.6),(26.9,30.,21.,10.4),(28.4,26.9,9.,9.57),
+         (29.6,21.9,-2.,8.03),(30.1,17.,-15.,7.36),(30.8,11.3,-25.6,8.),
+         (29.7,4.1,-29.7,6.43),(28.5,-2.1,-29.3,5.65),(27.,-8.24,-28.4,6.21),
+         (25.31,-15.8,-24.16,5.19),(23.27,-21.14,-15.23,4.63)]
+    ]
+    for row in bones:
+        curve=np.array(row)
+        segment(curve[:4],5.2)
+        digit(curve)
         STEMS.append(curve)
     # Thenar pad, web and a folded thumb opposing the fingertips.
     segment([(-12.,28.,60.,13.4),(-22.,24.,48.,15.9),(-29.,22.,37.,15.),(-32.,24.,23.,11.4),(-29.,29.,13.,9.3)],4.3)
+    segment([(-6.,21.,51.,11.8),(-15.,17.,41.,13.3),(-25.,14.,34.,13.6),
+             (-30.,5.,31.,11.5),(-30.,-2.,30.,9.)],4.6)
+    segment([(-6.,19.,24.,8.),(-16.,16.,22.,10.),(-25.,12.,22.,12.1),
+             (-34.,11.,24.,10.8)],4.7)
     THUMB=np.array([
         (-17.,26.,57.,13.5),(-27.,23.,49.,14.6),(-34.,15.,43.,13.1),
-        (-39.,8.,37.,12.2),(-39.,-1.,33.,11.),(-34.5,-11.,30.,10.3),
-        (-27.,-19.,25.,9.6),(-16.,-24.,17.,8.5)])
+        (-38.,7.,36.,11.98),(-37.,-1.,32.,10.55),(-33.5,-11.,29.,10.35),
+        (-25.6,-17.4,24.,9.51),(-17.1,-21.8,15.3,8.17)])
     segment(THUMB,1.9)
     # Negative mould from the arched Bakelite spine. Establish broad contact patches.
     handle_y=-30.*(x/116.)**2
@@ -111,6 +151,7 @@ def form():
     cut=((np.abs((y-handle_y)/rv)**3.1+np.abs(z/rh)**3.1)**(1/3.1)-1.)*rv
     FIELD[:]=-blend(-FIELD,cut+1.,1.32)
     FIELD[:]=gaussian_filter(FIELD,.53)
+    repair(FIELD,LOW,STEP)
 
 def polygonize():
     from surface_net import polygonize as extract
@@ -147,11 +188,11 @@ def detail(v,n):
             shift-=.21*weight
             lay(weight,[-.067,-.065,-.054])
         # The outer flexion creases sit in shallow pairs on each finger.
-        for j,h in enumerate([12.8,15.6,-9.6,-12.1]):
+        for j,h in enumerate(STEMS[i][[5,8],1]):
             dist=y-h-.39*np.sin(u*.63+j)-.13*u-.059*u**2
             groove=np.exp(-(dist/.91)**2-((x-x0)/6.1)**4)*np.clip(-n[:,2],0.,1.)
-            lay(groove,[-.104,-.096,-.077])
-            shift-=groove*.34
+            lay(groove,[-.051,-.048,-.034])
+            shift-=groove*.22
         # Pads swell slightly across the knuckles, with a small hollow
         # between the two joints and a tendon running down each digit.
         back=np.clip(-n[:,2],0.,1.)
@@ -159,8 +200,8 @@ def detail(v,n):
         knuckle=finger*(.9*np.exp(-((y-14.)/5.2)**2)+.64*np.exp(-((y+11.)/3.7)**2))
         tendon=finger*np.exp(-((u-.083*y)/2.91)**2)
         lay(tendon,[.031,.029,.025])
-        lay(knuckle,[.024,-.051,-.024])
-        shift+=.69*knuckle+.24*tendon-.29*finger
+        lay(knuckle,[.024,-.031,-.018])
+        shift+=.52*knuckle+.25*tendon-.36*finger
         # Cuticle and flexion folds on the visible finger edges.
         low=np.exp(-((x-x0)/7.6)**4)*np.clip(n[:,1],0.,1.)*np.clip(-n[:,2],0.,1.)
         for h in [23.,20.8]:
@@ -190,9 +231,29 @@ def detail(v,n):
     local=np.sqrt((y+2.)**2+z**2)
     lay(np.clip((24.-local)/5.,0.,1.),[-.16,-.13,-.105])
     lay(np.clip((z-88.)/24.,0.,1.),[-.09,-.064,-.049])
+    # Skin gathers against the bend of the two projecting joints.
+    for j,bone in enumerate(STEMS):
+        for index in (5,8):
+            center=bone[index,:3]
+            axis=unit(bone[index+1,:3]-bone[index-1,:3])
+            across=unit(np.cross(axis,[-.13,.09,1.]))
+            q=v-center
+            projection=q@axis
+            sideways=q@across
+            depth=np.clip(-n[:,2],.0,1.)
+            joint=np.exp(-np.sum(q*q,axis=1)/(bone[index,3]*1.23)**2)
+            lay(joint,[.069,-.018,-.047])
+            shift+=.74*joint
+            for k,phase in enumerate([-3.5,-1.2,.89,2.71]):
+                edge=projection+phase+.05*sideways**2+.28*np.sin(.76*sideways+j+k)
+                crease=np.exp(-(edge/.91)**2-(sideways/6.81)**4)*joint*depth
+                lay(crease,[-.184,-.151,-.122])
+                shift-=crease*.52
+        pad=np.exp(-np.sum((v-bone[-1,:3])**2,axis=1)/134.)
+        lay(pad,[.055,-.006,-.018])
     return v+n*shift[:,None],tone
 
-def nail(path,dorsal,width,length):
+def nail(path,dorsal,width,length,rounding=.105,oval=False):
     # Fit a small convex nail plate to the distal pad along its outward normal.
     pos=path[-1,:3]
     d=unit(pos-path[-2,:3])
@@ -200,8 +261,14 @@ def nail(path,dorsal,width,length):
     u=unit(np.cross(d,n))
     x,t=np.meshgrid(np.linspace(-1.,1.,15),np.linspace(0.,1.,17))
     x=x.flatten(); t=t.flatten()
-    cut=1.-.105*(2*t-1)**4
-    along=(t-.60)*length+(1.-t)*x**4*1.64-t*x**6*.62
+    if oval:
+        # Project a soft oval at the fingertip, with the white edge
+        # rolling a little further around the outside of each plate.
+        cut=np.sqrt(1.-.414*(2.*t-1.)**4)
+        along=((t-.5)*np.sqrt(1.-.384*x*x)+.5-.765)*length+.088*x
+    else:
+        cut=1.-rounding*(2*t-1)**4
+        along=(t-.60)*length+(1.-t)*x**4*1.64-t*x**6*.62
     # Aim each sample radially out from the bone. Parallel rays can miss
     # the rounded tip, lifting the nail edge on shorter fingers.
     mid=pos+d*np.minimum(0.,along)[:,None]
@@ -244,57 +311,86 @@ def palm():
     form()
     v,n,f=polygonize()
     skin,tone=detail(v,n)
-    # Keep the soft gradients of the skin field while recovering the
-    # displaced knuckles and the steep creases between adjacent fingers.
-    faces=np.cross(skin[f[:,1]]-skin[f[:,0]],skin[f[:,2]]-skin[f[:,0]])
-    refined=np.zeros_like(n)
-    for i in range(3):
-        np.add.at(refined,f[:,i],faces)
-    n=unit(.60*n+.40*unit(refined))
+    # At narrow joins both the field normals and the area-weighted
+    # normals must remain below the displaced outer surface.
+    edges=np.vstack([f[:,[i,(i+1)%3]] for i in range(3)])
+    outward=n[f].mean(axis=1)
+    for _ in range(32):
+        faces=np.cross(skin[f[:,1]]-skin[f[:,0]],skin[f[:,2]]-skin[f[:,0]])
+        refined=np.zeros_like(n)
+        for i in range(3):
+            np.add.at(refined,f[:,i],faces)
+        refined=unit(.60*n+.40*unit(refined))
+        fold=np.einsum('ij,ij->i',faces,outward)<=1.e-6
+        fold|=np.einsum('ij,ij->i',faces,refined[f].mean(axis=1))<=1.e-6
+        if not np.any(fold):
+            n=refined
+            break
+        ids=np.unique(f[fold])
+        adjacent=edges[np.isin(edges[:,0],ids)]
+        for i in ids:
+            near=adjacent[adjacent[:,0]==i,1]
+            skin[i]+=(skin[near].mean(axis=0)-skin[i])*.37
+    else:
+        raise ValueError("A crease is folded beyond the grip surface")
     # Scale the shared 68 mm bake radius to 41 mm on the hand. There
     # are no direct lights in this contribution, only contact shadows.
     ambient=occlusion(skin*.00165,n,f)
-    tone*=1.-ambient[:,None]*[.256,.343,.357]
+    tone*=1.-ambient[:,None]*[.443,.506,.512]
     with node('Grip'):
         mesh("Grip","Palm",skin,n,f,tone)
-        nail(THUMB,[.01,-.4,1.],12.8,13.5)
+        nail(THUMB,[.01,-.4,1.],12.8,13.5,.165)
         for j,finger in enumerate(STEMS):
-            nail(finger,[0.,-1.,-.4],10.8-j*.6,11.8-j*.55)
+            width=[9.12,9.37,8.13,6.52][j]
+            length=[10.04,10.39,9.21,7.3][j]
+            nail(finger,[-.14+j*.096,-1.,-.42],width,length,oval=True)
 
 def sleeve():
-    # Adjacent shirt edge, ribbed cuff and a gathered wool sleeve. Axis follows +Z.
-    def loft(key,profile,tint,sides=72):
-        a=np.linspace(0,2*np.pi,sides+1)[None,:]
-        z,rx,ry=np.array(profile).T[:,:,None]
-        r=np.zeros((len(z),sides+1))
-        if key=='Cuff':
-            r+=.78*np.cos(30*a+.021*z)+.38*np.cos(5*a-.15*z)+.72*np.cos(3*a+.1*z)
-        elif key=='Wool':
-            r+=1.35*np.cos(10*a+.03*z)+2.16*np.sin(4*a-.008*z)
-            r+=2.9*np.sin(.121*z+np.sin(3*a+.02*z)*1.95)*np.exp(-((z-92.)/61.)**2)
-        else:
-            r+=.91*np.sin(7*a+.045*z)+.43*np.cos(17*a-.092*z)
-        x=(rx+r)*np.cos(a)
-        y=(ry+r)*np.sin(a)
-        zz=z+np.cos(a)*(1.75 if key=="Shirt" else 3.5)+np.cos(3*a)*1.16
-        verts=np.stack((x,y,zz),axis=-1)
-        tangent=np.gradient(verts,axis=1)
-        tangent[:,0]=tangent[:,-1]=(verts[:,1]-verts[:,-2])*.5
-        n=unit(np.cross(tangent,np.gradient(verts,axis=0)))
-        uv=np.stack((np.broadcast_to(a*6/(np.pi*2),x.shape),zz*.026),axis=-1)
-        row=sides+1
-        i=np.arange(len(z)-1)[:,None]*row+np.arange(sides)
-        triangles=np.stack([i,i+1,i+row,i+row,i+1,i+row+1],axis=-1).reshape(-1,3)
-        shade=np.clip(.94+.052*r,.46,1.09)
-        if key=='Shirt':
-            shade*=np.clip(1.-(z-10.)/29.,.4,1.)
-        if key=='Wool':
-            shade*=np.clip(.80+(z-50.)*.014,.64,1.)
-        mesh("Sleeve",key,verts.reshape(-1,3),n.reshape(-1,3),triangles,shade.reshape(-1,1)*tint,uv.reshape(-1,2))
-    with node('Sleeve'):
-        loft('Shirt',[(20,22,17),(7,24,18),(4,26,20),(3,28,21),(4,30,22),(6,31,24),(9,31.3,24.7),(11,31,24.5),(14,32,25),(21,33,26),(33,34,27)],np.array([.46,.57,.48]))
-        loft('Cuff',[(27,27,19),(17,30,22),(14,31.8,23.8),(14,34,26),(15,36,28),(18,36,28.5),(21,36.7,29.6),(24,36,29.2),(26,36.5,29),(33,36.9,29.6),(41,37.3,30.3),(49,39,32),(54,39.5,33.4),(60,39,34),(64,40,35),(68,34,30)],np.array([.113,.194,.20]),96)
-        loft('Wool',[(65,34,28),(56,39,34),(53,41,35),(53,43,38),(56,45,40),(62,46,42),(69,45,41),(77,44,40),(82,47,41),(88,51,44),(94,52,46),(102,50,45),(111,47,43),(122,49,44),(137,52,46),(151,51,45),(179,49,44),(208,53,47),(247,56,51),(277,55,51),(320,58,54),(360,54,49),(390,52,47)],np.array([.164,.231,.245]),56)
+    # Share all the tailoring, down to the frayed cuff, with the pencil hand.
+    from tailor import sleeve as uniform
+    uniform()
+
+def folds():
+    """Dorsal skin creases following the four authored phalanx arcs in millimetres."""
+    rng=np.random.default_rng(1097)
+    n=768
+    y,x=np.mgrid[:n,:n]*80./n-40.
+    depth=np.zeros_like(x)
+    flush=np.zeros_like(x)
+    dry=np.zeros_like(x)
+    # Paired, sometimes broken folds taper away into the sides of the joints.
+    for i,digit in enumerate(STEMS):
+        for j in (5,8):
+            u=x-digit[j,0]
+            v=y-digit[j,1]
+            size=digit[j,3]
+            skew=rng.uniform(-.29,.29)
+            arch=rng.uniform(.019,.065)
+            phase=rng.random()*np.pi*2.
+            span=np.exp(-(u/(.88*size))**4-(v/(size*.875))**2)
+            flush+=span*rng.uniform(.52,.85)
+            dry+=span*rng.uniform(.42,.69)
+            family=skew*u+v-arch*u*u+.15*np.sin(1.56*u+phase)
+            for b in range(rng.integers(4,8)):
+                start=rng.uniform(-2.7,2.7)
+                width=rng.uniform(.123,.34)
+                run=rng.uniform(2.7,size*.85)
+                offset=rng.uniform(-3.1,3.1)
+                weight=rng.uniform(.42,.84)
+                if b==0:
+                    start=offset=0.
+                    run=.78*size
+                    width=.39
+                    weight=1.
+                h=family+offset+u*rng.uniform(-.17,.18)+rng.uniform(.05,.21)*np.sin(.89*u+rng.uniform(0.,6.))
+                line=span*np.exp(-((u-start)/run)**4)
+                fold=line*np.exp(-(h/width)**2)*weight
+                lift=line*np.exp(-((h+width*1.8)/(1.31*width))**2)*weight
+                depth+=.36*lift-.97*fold
+                dry+=.19*lift-.32*fold
+                flush-=.45*fold
+    rgb=np.stack((.5+depth*.385,.5+flush*.389,.5+dry*.398),axis=-1)
+    Image.fromarray(np.uint8(np.clip(rgb*255.,0.,255.))).save(OUT/'creases.png')
 
 def texture():
     # One packed tile. G contains alternating V stitches, R skin pores, B fine colour noise.
@@ -318,4 +414,5 @@ if __name__=='__main__':
     palm()
     sleeve()
     texture()
+    folds()
     write(OUT/'grip.glb')

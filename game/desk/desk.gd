@@ -331,7 +331,7 @@ func _phone(kind: String, side: float) -> void:
 		"hook":hook,"closed":hook.position,"body":body, "handset":handset, "hull":_receiver_shapes[kind.to_lower()], "side":side, "cord":fixed_cord,
 		"lead":lead, "rest":handset.transform, "home":body.position,
 		"axis":cable_yaw, "plug":cable_yaw * Vector3(-.138,-.027,0),
-		"seat":.0,"reach":.0,"arm":null,"lift":0.0, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
+		"seat":.0,"reach":.0,"arm":null,"clasp":.0,"lift":0.0, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
 	}
 
 func sync(state: Dictionary) -> void:
@@ -432,6 +432,10 @@ func _set_power() -> void:
 	for p in _phones.values():
 		p.lead.material.set_shader_parameter("lamp",_lamp)
 		p.lead.material.set_shader_parameter("mains",_overhead)
+		if p.arm!=null:
+			p.arm.illuminate(_lamp,_overhead)
+	if _knock!=null:
+		_knock.illuminate(false,_overhead)
 	_mats.LevelGlass.set_shader_parameter("brightness",.79 if _power else .39)
 	_vhf.power(_power)
 	_dialer.illumination(_lamp)
@@ -478,6 +482,7 @@ func _process(delta: float) -> void:
 		if _hands and picked and phone.arm==null:
 			phone.arm = _grip_script.new()
 			add_child(phone.arm)
+			phone.arm.illuminate(_lamp,_overhead)
 		if not _hands:
 			phone.reach = .0
 		elif picked:
@@ -495,6 +500,11 @@ func _process(delta: float) -> void:
 			phone.arm.grip(phone,get_viewport().get_camera_3d(),_coffee)
 			if _field_view or (_writer!=null and _writer.visible):
 				phone.arm.visible = false
+			var clasp := smoothstep(.76,.995,phone.reach) if phone.arm.visible else .0
+			if clasp>0. or phone.clasp>0.:
+				var finish: ShaderMaterial = _mats.RedLacquer if phone.side>0. else _mats.IvoryResin
+				phone.arm.contact(finish,clasp)
+				phone.clasp = clasp
 
 func _update_instruments(delta: float) -> void:
 	_seek = maxf(0., _seek-delta)
@@ -731,6 +741,7 @@ func knock_enter(camera: Camera3D, center := Vector3.ZERO) -> void:
 	if _knock==null:
 		_knock = load("res://desk/knock.gd").new()
 		add_child(_knock)
+		_knock.illuminate(false,_overhead)
 	_knock.enter(camera,center,_sway)
 
 func knock_tap() -> void:

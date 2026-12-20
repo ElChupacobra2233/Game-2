@@ -29,6 +29,31 @@ class GripStudy(TestCase):
             area = np.einsum("ij,ij->i", cross, n[f].mean(axis=1))
             self.assertGreater(float(area.min()), 0.)
 
+    def test_tapered_terminal_phalanges(self):
+        for digit in grip.STEMS:
+            # The radius narrows beyond the joint, with distinct changes
+            # in direction at the intermediate and distal phalanges.
+            self.assertLess(digit[-1, 3], .72*digit[5, 3])
+            proximal, middle, distal = np.diff(digit[[2,5,8,10], :3], axis=0)
+            self.assertGreater(np.linalg.norm(proximal), np.linalg.norm(middle))
+            self.assertGreater(np.linalg.norm(middle), np.linalg.norm(distal))
+            turn = middle@distal/(np.linalg.norm(middle)*np.linalg.norm(distal))
+            self.assertLess(float(turn), .81)
+        self.assertLess(grip.STEMS[-1][-1, 3], .84*grip.STEMS[0][-1, 3])
+
+    def test_facing_in_the_red_grip(self):
+        # Operator eye measured in the right hand's frame at the end
+        # of the seated 44.5° pickup. Use just the plate, excluding the
+        # narrow return buried beneath the cuticle. A nearly edge-on
+        # nail reads as an extension of the cylindrical finger in game.
+        eye = np.array([-.039,-.161,-.516])
+        for vertices, normals, _, uv, _ in self.nails[1:]:
+            face = (uv[:,1] >= .0) & (np.abs(uv[:,0]) < .86)
+            direction = eye-vertices[face]
+            direction /= np.linalg.norm(direction,axis=1)[:,None]
+            cosine = np.einsum("ij,ij->i", direction, normals[face])
+            self.assertGreater(float(cosine.mean()), .19)
+
     def test_nails_follow_each_pad(self):
         self.assertEqual(len(self.nails), 5)
         for v, _, _, uv, _ in self.nails:

@@ -3,10 +3,14 @@ extends Node3D
 const CUP := preload("res://desk/cup.gd")
 const MODEL := preload("res://desk/grip.glb")
 const SURFACE := preload("res://desk/grip.gdshader")
+const UNIFORM := preload("res://desk/pencil/writing.gdshader")
+const SKIN := preload("res://desk/pencil/surface.png")
 const FIBERS := preload("res://desk/hand_fibers.png")
+const CREASES := preload("res://desk/creases.png")
+const DERMIS := preload("res://desk/pencil/dermis.png")
 const WRIST := Vector3(.029,.033,.069)
 const PARTS := ["Palm","Nail","Shirt","Cuff","Wool"]
-const HOLD_ROLL := -2.89
+const HOLD_ROLL := Vector2(-2.793,-2.725)
 var offset := Vector3.ZERO
 var tilt := 0.
 var _pressure := 0.
@@ -24,20 +28,41 @@ func _ready() -> void:
 	add_child(_rig)
 	_hand = _rig.get_node("Grip")
 	# Keep fine joint silhouettes but avoid subpixel faces at the ear.
-	_hand.lod_bias = .24
+	_hand.lod_bias = 1.12
 	_sleeve = _rig.get_node("Sleeve")
 	_sleeve.position = WRIST
+	_sleeve.lod_bias = 1.48
 	_sleeve.custom_aabb = AABB(Vector3.ONE*-3.3,Vector3.ONE*6.6)
 	_hand.custom_aabb = AABB(Vector3(-.073,-.044,-.074),Vector3(.143,.111,.202))
 	for part in [_hand,_sleeve]:
 		for i in part.mesh.get_surface_count():
 			var key = part.mesh.surface_get_material(i).resource_name
 			var mat := ShaderMaterial.new()
-			mat.shader = SURFACE
+			mat.shader = SURFACE if part==_hand else UNIFORM
+			if part==_hand:
+				mat.set_shader_parameter("knuckle",CREASES)
+			mat.set_shader_parameter("marbling",SKIN)
 			mat.set_shader_parameter("fibers",FIBERS)
+			mat.set_shader_parameter("dermis",DERMIS)
 			mat.set_shader_parameter("part",PARTS.find(key))
 			_materials[key] = mat
 			part.set_surface_override_material(i,mat)
+
+func illuminate(lamp: bool, overhead: bool) -> void:
+	for key in _materials:
+		var material: ShaderMaterial = _materials[key]
+		if key in ["Palm","Nail"]:
+			material.set_shader_parameter("lamp",lamp)
+			material.set_shader_parameter("ceiling",overhead)
+		else:
+			material.set_shader_parameter("lit",lamp or overhead)
+
+func contact(finish: ShaderMaterial, amount: float) -> void:
+	# Share the hand's origin with the moving hard shell. The left hand
+	# mirrors its grip, while the two cabinets can face different walls.
+	if amount>0.:
+		finish.set_shader_parameter("hand_space",_rig.global_transform.affine_inverse())
+	finish.set_shader_parameter("clasp",amount)
 
 func breathe(delta: float, lift: float, motion: float, danger: float, quiet: bool) -> void:
 	# A few millimetres of travel, with a small catch as the room goes quiet.
@@ -63,7 +88,11 @@ func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 		return
 	var side: float = phone.side
 	var target: Transform3D = phone.handset.global_transform*Transform3D(phone.axis,Vector3(0,.024,0))
-	target.basis = target.basis.orthonormalized()*Basis(Vector3.RIGHT,lerpf(-1.09,HOLD_ROLL,smoothstep(.045,.826,phone.lift)))
+	# The right hand turns inward to take the weight. The left leaves
+	# its index clear to pull the telephone away for a call back.
+	var hold := HOLD_ROLL.x if side>0. else HOLD_ROLL.y
+	var roll := lerpf(-1.09,hold-.067*_pressure,smoothstep(.045,.826,phone.lift))
+	target.basis = target.basis.orthonormalized()*Basis(Vector3.RIGHT,roll)
 	var screen := get_viewport().get_visible_rect().size
 	if contact<1.:
 		var approach := smoothstep(0.,1.,contact)
@@ -89,6 +118,7 @@ func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 	for key in ["Palm","Nail"]:
 		_materials[key].set_shader_parameter("looseness",1.-smoothstep(.64,1.,contact))
 		_materials[key].set_shader_parameter("pressure",_pressure)
+		_materials[key].set_shader_parameter("roll",roll)
 	for key in ["Shirt","Cuff","Wool"]:
 		_materials[key].set_shader_parameter("direction",dir)
 		_materials[key].set_shader_parameter("elbow",curve)

@@ -14,6 +14,9 @@ uniform bool rim = false;
 uniform bool lamp = true;
 uniform bool mains = true;
 uniform vec3 pull = vec3(.0);
+uniform mat4 hand_space;
+uniform float clasp = 0.;
+varying vec3 fingers;
 varying vec3 p;
 varying vec3 wt;
 varying vec3 world;
@@ -27,6 +30,8 @@ void vertex(){
 		VERTEX += pull*turn*turn*(3.-2.*turn);
 	}
 	world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	fingers = vec3(1.);
+	if (clasp>0.) { fingers=(hand_space*vec4(world,1.)).xyz; }
 	wt = pow(abs(NORMAL),vec3(6.));
 	wt /= max(.001,dot(wt,vec3(1.)));
 }
@@ -50,6 +55,23 @@ float switch_shadow(vec2 point) {
 	vec2 inner = abs(offset)-extent+vec2(.00132);
 	float d = length(max(inner,vec2(.0)))+min(max(inner.x,inner.y),.0)-.00132;
 	return .639+.361*smoothstep(-.001,.0042,d);
+}
+
+// The reflected window and work light fade where the pads touch the handle.
+// Distances in local hand space prevent a transported shadow on the cradle.
+float coverage(vec3 point) {
+	vec4 x = vec4(-.0263,-.0075,.0095,.0232);
+	vec4 z = vec4(-.0081,-.0022,-.0064,-.0124);
+	vec4 dx = point.x-x;
+	vec4 dz = max(vec4(.0),point.z-z);
+	vec4 gap = sqrt(dx*dx+dz*dz);
+	float finger = min(min(gap.x,gap.y),min(gap.z,gap.w));
+	float thumb = max(.0,length(point.xz-vec2(-.023,.007))-.0035);
+	float proximity = 1.-smoothstep(.003,.018,min(thumb,finger));
+	float web = 1.-smoothstep(.023,.053,abs(point.x));
+	float behind = smoothstep(-.012,.012,point.y);
+	float fade = 1.-smoothstep(.026,.046,length(point.yz));
+	return mix(max(.588*proximity,.284*web),.687*web,behind)*fade;
 }
 
 void fragment(){
@@ -84,6 +106,11 @@ void fragment(){
 	}
 	coat *= vec3(1.)-vec3(.18,.265,.374)*(recess*.32+stain*.743);
 	contact = min(1.,contact*.859+.141);
+	float shade = .0;
+	if (clasp>0. && dot(fingers,fingers)<.005) {
+		shade = clasp*coverage(fingers);
+		contact *= 1.-shade;
+	}
 	ALBEDO = mix(coat,dust,damage)*contact;
 	float base = lead?.157:(red?.109:.181);
 	if (computer) { base = brown?.359:.265; }
@@ -92,7 +119,7 @@ void fragment(){
 	cradle *= (1.-smoothstep(.858,.87,world.y))*float(!lead);
 	float rough = base+.204*finish.b+.269*damage+.083*recess-.03*curve;
 	ROUGHNESS = clamp(rough+.33*cradle,.091,.95);
-	SPECULAR = lead?.568:.51-.44*cradle;
+	SPECULAR = lead?.568:(.51-.44*cradle)*(1.-shade);
 	METALLIC = iron?(rim?.52:.243):.0;
 	vec3 normal = relief(NORMAL,VERTEX,(finish.a-.5)*(lead?.000024:.000179));
 	NORMAL = normal;

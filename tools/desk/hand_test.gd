@@ -118,6 +118,36 @@ func held_motion() -> void:
 	desk.sync({"hands":true})
 	step(35)
 
+func grip_contact() -> void:
+	for id in ["red","beige"]:
+		var phone: Dictionary = desk._phones[id]
+		var mat: ShaderMaterial = desk._mats.RedLacquer if id=="red" else desk._mats.IvoryResin
+		desk.sync({"hands":true,"receiver":id,"lamp":true})
+		step(5)
+		verify(mat.get_shader_parameter("clasp")==.0,id+" open fingers cast no solid shadow")
+		step(27)
+		var space: Transform3D = mat.get_shader_parameter("hand_space")
+		var crease := Vector3(-.026,-.011,-.029)
+		var projected: Vector3 = space*phone.arm._rig.to_global(crease)
+		verify(crease.distance_to(projected)<.00001,id+" contact follows the mirrored grip")
+		verify(mat.get_shader_parameter("clasp")==1.,id+" full contact at the ear")
+		var lit: ShaderMaterial = phone.arm._materials.Palm
+		var cloth: ShaderMaterial = phone.arm._materials.Wool
+		verify(lit.get_shader_parameter("lamp") and cloth.get_shader_parameter("lit"),id+" warm light touches knuckles and flannel")
+		desk.sync({"hands":true,"receiver":id,"power":false})
+		step(2)
+		verify(not lit.get_shader_parameter("lamp") and not lit.get_shader_parameter("ceiling"),id+" no phantom highlights after power loss")
+		verify(not cloth.get_shader_parameter("lit"),id+" cuff fades in the blackout")
+		desk.sync({"hands":true,"receiver":id,"field_view":true})
+		step(1)
+		verify(mat.get_shader_parameter("clasp")==.0,id+" no grip shadow on a tucked receiver")
+		desk.sync({"hands":true,"receiver":id})
+		step(1)
+		verify(mat.get_shader_parameter("clasp")==1.,id+" returning to the line restores the grip")
+		desk.sync({"hands":true,"receiver":""})
+		step(41)
+		verify(mat.get_shader_parameter("clasp")==.0,id+" no ghost on the returned telephone")
+
 func run() -> void:
 	camera = Camera3D.new()
 	camera.position = Vector3(0,1.51,1.24)
@@ -191,6 +221,7 @@ func run() -> void:
 	desk.sync({"hands":true,"receiver":""})
 	step(35)
 	framing()
+	grip_contact()
 	held_motion()
 	print("Grip checks: %d, failures: %d" % [checks,errors])
 	quit(1 if errors else 0)

@@ -2,14 +2,18 @@ shader_type spatial;
 render_mode diffuse_burley,specular_schlick_ggx;
 
 uniform sampler2D fibers : filter_linear_mipmap,repeat_enable;
+uniform sampler2D knuckle : filter_linear_mipmap,repeat_disable;
+uniform sampler2D marbling : filter_linear_mipmap,repeat_enable;
+uniform sampler2D dermis : filter_linear_mipmap,repeat_enable;
+uniform bool lamp = false;
+uniform bool ceiling = false;
+uniform float roll = -2.793;
 uniform int part = 0;
 uniform float looseness = 0.;
 uniform float pressure = 0.;
 uniform bool knocking = false;
-uniform vec3 direction = vec3(0.,0.,1.);
-uniform float reach = .39;
-uniform vec3 elbow = vec3(0.);
 varying vec3 skin;
+varying vec3 world;
 varying vec3 weights;
 
 vec3 rotate_about(vec3 p, vec3 axis, float sine, float cosine) {
@@ -21,55 +25,80 @@ void vertex() {
 	vec3 norm = abs(NORMAL);
 	weights = pow(norm,vec3(3.));
 	weights /= max(.001,dot(weights,vec3(1.)));
-	if(part<=1) {
-		float wrist = smoothstep(.026,.086,skin.z);
-		VERTEX.x += wrist*.031;
-		VERTEX.z -= wrist*.009;
-		NORMAL = rotate_about(NORMAL,vec3(0.,1.,0.),.36*wrist,sqrt(1.-.1296*wrist*wrist));
-		// Outside the cradle, the four fingertips close toward the palm and
-		// the thumb pivots forward to rest across the first two digits.
-		if (knocking) {
-			float thumb = smoothstep(.001,.016,skin.z);
-			float fold = 1.-smoothstep(-.023,.013,skin.y);
-			float curl = fold*smoothstep(-.036,-.011,skin.z);
-			VERTEX += vec3(.007*thumb*fold,curl*(.017-.018*thumb),curl*(.011-.031*thumb));
-		}
-		// Tighten the distal pads around the grip. The nails follow the same skin.
-		float pad = (1.-smoothstep(-.025,.001,skin.y))*pressure;
-		float thumb_pad = smoothstep(.003,.017,skin.z);
-		VERTEX.y += .00084*pad;
-		VERTEX.z += pad*mix(.00154,-.00141,thumb_pad);
-		VERTEX.x += pad*.00068*thumb_pad;
+	float wrist = smoothstep(.026,.086,skin.z);
+	VERTEX.x += wrist*.031;
+	VERTEX.z -= wrist*.009;
+	NORMAL = rotate_about(NORMAL,vec3(0.,1.,0.),.36*wrist,sqrt(1.-.1296*wrist*wrist));
+	// Outside the cradle, the four fingertips close toward the palm and
+	// the thumb pivots forward to rest across the first two digits.
+	if (knocking) {
+		float thumb = smoothstep(.001,.016,skin.z);
+		float fold = 1.-smoothstep(-.023,.013,skin.y);
+		float curl = fold*smoothstep(-.036,-.011,skin.z);
+		VERTEX += vec3(.007*thumb*fold,curl*(.017-.010*thumb),curl*(.011-.036*thumb));
 	}
-	if (part<=1 && looseness>.0) {
+	// Tighten the distal pads around the grip. The nails follow the same skin.
+	float pad = (1.-smoothstep(-.025,.001,skin.y))*pressure;
+	float thumb_pad = smoothstep(.003,.017,skin.z);
+	VERTEX.y += .00084*pad;
+	VERTEX.z += pad*mix(.00154,-.00141,thumb_pad);
+	VERTEX.x += pad*.00068*thumb_pad;
+	if (!knocking) {
+		// As the receiver turns toward the ear, each distal phalanx
+		// hinges about its own joint. The short finger hooks furthest.
+		float turn = smoothstep(1.56,2.66,-roll);
+		float mid = smoothstep(-.0215,-.0135,skin.x);
+		float ring = smoothstep(-.0025,.0045,skin.x);
+		float little = smoothstep(.014,.021,skin.x);
+		float tip = smoothstep(.005,.022,-skin.y)*(1.-smoothstep(.003,.007,skin.z));
+		float hook = -.129-.045*mid-.042*ring-.12*little;
+		float curled = smoothstep(.002,.016,-skin.y)*(1.-smoothstep(.003,.007,skin.z));
+		VERTEX.x += curled*turn*(.00031*ring-.00261*little);
+		vec3 pivot = vec3(.0,-.01167-.00173*mid+.00052*ring+.00464*little,
+			-.03034+.00016*mid+.00048*ring+.0013*little);
+		float bend = hook*tip*turn*(.94+.26*pressure);
+		VERTEX = pivot+rotate_about(VERTEX-pivot,vec3(1.,0.,0.),sin(bend),cos(bend));
+		NORMAL = rotate_about(NORMAL,vec3(1.,0.,0.),sin(bend),cos(bend));
+		// The opposing thumb settles onto the outside of the index as
+		// the two load-bearing fingers take over from the little one.
+		float thumb = (1.-smoothstep(-.019,.011,skin.y))*smoothstep(.002,.006,skin.z) *
+			(1.-smoothstep(-.011,.007,skin.x))*turn;
+		VERTEX += vec3(-.0057,.0,-.01016)*thumb;
+		// Project the soft pads onto the actual moving receiver mould.
+		// The cross-section matches telephone.py's hard casting.
+		float angle = sin(roll);
+		float cosine = cos(roll);
+		vec3 grip = rotate_about(VERTEX,vec3(1.,0.,0.),angle,cosine);
+		float taper = smoothstep(.018,.091,abs(grip.x));
+		float arch = -.030*pow(abs(grip.x)/.116,2.)-.012*taper*taper;
+		vec2 radius = vec2(.016+.0041*taper,.022+.009*taper);
+		vec2 delta = grip.yz-vec2(arch,.0);
+		vec2 profile = pow(abs(delta/radius),vec2(3.1));
+		float depth = pow(max(profile.x+profile.y,.001),1./3.1);
+		float tight = (1.-smoothstep(.047,.065,abs(grip.x))) *
+			(1.-smoothstep(1.003,1.49,depth))*(1.-smoothstep(.0,.34,looseness));
+		grip.yz += delta*(1.001/depth-1.)*tight;
+		VERTEX = rotate_about(grip,vec3(1.,0.,0.),-angle,cosine);
+	}
+	if (looseness>.0) {
 		// Open the four curling digits on approach, then oppose with the thumb.
 		vec3 pivot = vec3(0.,.024,-.008);
 		vec3 p = VERTEX-pivot;
-		float free = 1.-smoothstep(.001,.014,VERTEX.z);
-		float turn = looseness*1.35*smoothstep(.009,.047,length(p.yz))*free;
+		float roots = smoothstep(-.006,.015,skin.y);
+		float free = 1.-smoothstep(.001-.008*roots,.006+.012*roots,skin.z);
+		// The first two fingers guide the receiver. The ring and little
+		// finger curl a fraction earlier, the thumb closes last.
+		float index = 1.-smoothstep(-.029,.026,skin.x);
+		float delay = looseness*(1.-looseness);
+		float travel = looseness+mix(-.43,.23,index)*delay;
+		float turn = travel*1.35*smoothstep(.009,.047,length(p.yz))*free;
 		VERTEX = pivot + rotate_about(p,vec3(1.,0.,0.),sin(turn),cos(turn));
 		NORMAL = rotate_about(NORMAL,vec3(1.,0.,0.),sin(turn),cos(turn));
-		float thumb = smoothstep(.006,.021,skin.z)*(1.-smoothstep(.01,.032,skin.y))*(1.-smoothstep(-.014,.0,skin.x));
-		VERTEX += looseness*thumb*vec3(-.019,.019,.016);
-	} else if(part>1) {
-		// A flexible cuff turns the wrist axis into the forearm axis over 90 mm.
-		vec3 z = vec3(0.,0.,1.);
-		float t = VERTEX.z;
-		float u = clamp((t-.018)/.088,0.,1.);
-		float alpha = u*u*(3.-2.*u);
-		vec3 tangent = normalize(mix(z,direction,alpha));
-		vec3 axis = cross(z,tangent);
-		float s = length(axis);
-		axis /= max(.00001,s);
-		vec3 radial = rotate_about(vec3(VERTEX.xy,0.),axis,s,tangent.z);
-		NORMAL = rotate_about(NORMAL,axis,s,tangent.z);
-		float along = .088*u*u*u*(1.-.5*u)+max(0.,t-.106)*(reach-.106)/.284;
-		float curve = clamp((t-.062)/.328,0.,1.);
-		float bend = sin(curve*PI);
-		radial *= 1.+.16*bend;
-		VERTEX = z*min(.062,t-.088*u*u*u*(1.-.5*u)) + direction*along + radial + elbow*bend;
-
+		float thumb = smoothstep(.002,.007+.02*roots,skin.z) *
+			(1.-smoothstep(-.001,.029,skin.y))*(1.-smoothstep(-.011,.011,skin.x));
+		VERTEX += (looseness+.49*delay)*thumb*vec3(-.019,.019,.016);
 	}
+	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 }
 
 vec3 relief(vec3 n, vec3 point, float height) {
@@ -82,29 +111,95 @@ vec3 relief(vec3 n, vec3 point, float height) {
 	return normalize(max(abs(det),.000000001)*n-gradient);
 }
 
+// Microscopic marks are attached to the skin. Triplanar coverage lets
+// them track the hand through the roll of the wrist and over each knuckle.
+vec3 pores_and_hair(vec3 q) {
+	return texture(dermis,q.xy).rgb*weights.z+
+		texture(dermis,q.xz).rgb*weights.y+
+		texture(dermis,q.zy).rgb*weights.x;
+}
+
+vec3 skin_furrows(vec3 q) {
+	return texture(marbling,q.xy).rgb*weights.z+
+		texture(marbling,q.xz).rgb*weights.y+
+		texture(marbling,q.zy).rgb*weights.x;
+}
+
+vec3 grain(vec3 q) {
+	return texture(fibers,q.xy).rgb*weights.z+
+		texture(fibers,q.xz).rgb*weights.y+
+		texture(fibers,q.yz).rgb*weights.x;
+}
+
 void fragment() {
 	vec3 base = COLOR.rgb;
-	if (part<=1) {
-		vec3 q = skin*42.;
-		vec3 tile = texture(fibers,q.xy).rgb*weights.z+
-			texture(fibers,q.xz).rgb*weights.y+
-			texture(fibers,q.yz).rgb*weights.x;
-		float pores = tile.r-.5;
-		vec3 detail = (tile.b-.5)*vec3(.058,.045,.033)+vec3(.038*pores);
-		NORMAL = relief(NORMAL,VERTEX,(part==0?.000026:.000008)*pores);
-		float blanch = (1.-smoothstep(-.021,.003,skin.y))*pressure;
-		ALBEDO = base*(part==0?.835:.885)+detail+blanch*vec3(.024,.037,.032);
-		float edge = pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),2.);
-		EMISSION = ALBEDO*vec3(.106,.078,.061)*(1.+.63*edge);
-		SPECULAR = part==0?.174:.28;
-		ROUGHNESS = part==0?.655+.14*pores:.47+.051*pores;
-	} else {
-		vec3 tex = texture(fibers,UV).rgb-.5;
-		float weave = part==2 ? tex.b : tex.g;
-		NORMAL = relief(NORMAL,VERTEX,weave*(part==2?.00008:.00038));
-		ALBEDO = base*(1.+.65*weave+.21*tex.r);
-		EMISSION = base*.078;
-		ROUGHNESS = .88;
-		SPECULAR = .19;
+	vec3 tile = grain(skin*37.)-.5;
+	vec3 broad = grain(skin*11.)-.5;
+	vec3 dermal = pores_and_hair(skin*15.6);
+	vec3 oil = skin_furrows(skin*16.12)-.5;
+	float dry = part==0?1.:.09;
+	float pores = tile.r;
+	float hair = smoothstep(.008,.068,skin.z)*smoothstep(.018,.035,skin.y) * dermal.g;
+	float line = dermal.r;
+	float ridges = sin(43.*UV.x+.69*UV.y);
+	float crest = smoothstep(.79,.91,UV.y)*(1.-smoothstep(.94,1.,abs(UV.x)));
+	vec3 tint = vec3(.959,.982,.987);
+	vec3 detail = tile.b*vec3(.021,.019,.018)+vec3(.035*pores);
+	// Finer and cooler on the high points. The skin hollows remain
+	// warm from the paper. A separate layer runs along each nail bed.
+	float warm = broad.b*.13-broad.r*.07;
+	detail += vec3(.055,.052,.046)*oil.r + vec3(.024,.017,.012)*oil.g + vec3(.061,.048,.042)*broad.b + vec3(.011,-.065,-.09)*warm;
+	float height = (.000063*pores+.000098*broad.r+.000118*hair-.00012*line+.000319*oil.r)*dry;
+	if (part==1) { height+=ridges*.000017; }
+	// Shallow, folded skin around each joint. The creases follow the
+	// original finger pads through the grip and along the striking hand.
+	float forward = 1.-smoothstep(-.029,-.018,skin.z);
+	vec3 fold = (texture(knuckle,skin.xy/.08+.5).rgb-.5)*dry*forward;
+	height += .000611*fold.r;
+	NORMAL = relief(NORMAL,VERTEX,height);
+	float blanch = (1.-smoothstep(-.021,.003,skin.y))*pressure;
+	ALBEDO = base*tint*.887+detail*(.32+.68*dry)+blanch*vec3(.023,.035,.026);
+	ALBEDO *= 1. - dry*(.302*hair+.123*line)+.34*fold.r;
+	ALBEDO += vec3(.064,.021,.002)*fold.g;
+	// Thumb pad and creases stay warm. The outer edges carry cool spill.
+	float hollow = smoothstep(.003,.022,skin.y)*smoothstep(-.028,-.015,skin.z);
+	float reflected = 1.-smoothstep(.015,.039,length(skin.yz));
+	ALBEDO *= vec3(1.069,1.038,1.049)*(1.-.173*hollow-.26*reflected);
+	ALBEDO += vec3(.017,.022,.027)*dry*forward;
+	if (part==1) {
+		ALBEDO = mix(ALBEDO,vec3(.857,.701,.575),.34*crest) + ridges*.008;
+		float side = smoothstep(.44,.987,abs(UV.x));
+		float bed = (1.-smoothstep(.0,.39,UV.y))*(1.-side);
+		float cuticle = 1.-smoothstep(.013,.084,abs(UV.y-.031-.119*UV.x*UV.x));
+		ALBEDO *= 1.-.113*side-.103*cuticle;
+		ALBEDO += vec3(.078,.061,.045)*(1.-side);
+		ALBEDO += vec3(.047,.034,.031)*bed;
+		ALBEDO *= vec3(.953,.952,.97);
 	}
+	float edge = pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),2.);
+	EMISSION = ALBEDO*vec3(.101,.086,.072)*(1.+.48*edge);
+	if (lamp || ceiling) {
+		vec3 ray = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
+		vec3 source = vec3(.485,1.1032,-.149)-world;
+		vec3 light = normalize(source);
+		float pool = lamp ? 1.-smoothstep(.54,1.67,length(source)) : 0.;
+		float gloss = max(.0,dot(ray,light));
+		float surface = max(.0,dot(mat3(INV_VIEW_MATRIX)*NORMAL,light));
+		vec3 bounce = normalize(vec3(.43,.83,.47));
+		float bounce_spec = max(.0,dot(ray,bounce));
+		// A cool rim of overhead spill breaks along the top knuckles.
+		vec3 fill = normalize(vec3(-.47,.898,-.53));
+		float glint = pow(max(.0,dot(ray,fill)),15.);
+		if (ceiling) { EMISSION += vec3(.069,.077,.097)*glint*(.89+pores); }
+		float grain_mask = clamp(.86+1.42*oil.b+.45*broad.r-line*1.3,.06,1.67);
+		float sheen = (.03*pow(bounce_spec,25.)+.092*pow(bounce_spec,51.))*grain_mask;
+		float span = dot(ray,normalize(vec3(.58,.715,.21)));
+		float catchlight = pow(max(.0,span),4.);
+		sheen += .031*catchlight*grain_mask*max(0.,1.+oil.r*2.1+pores*1.1);
+		EMISSION += vec3(1.,.864,.734)*sheen*pool;
+		EMISSION += pool*vec3(1.,.788,.625)*((.113*pow(gloss,20.)+.228*pow(gloss,78.))*grain_mask+.048*surface);
+		EMISSION += ALBEDO*vec3(.143,.096,.087)*pool;
+	}
+	SPECULAR = part==0?.367:.382;
+	ROUGHNESS = part==0?.499+.202*pores+.082*line-.194*oil.b-.061*fold.b:.418+.061*pores;
 }

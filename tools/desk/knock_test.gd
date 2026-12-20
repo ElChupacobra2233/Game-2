@@ -28,7 +28,7 @@ func pads(hand) -> PackedVector3Array:
 			var thumb := smoothstep(.001,.016,p.z)
 			var fold := 1.-smoothstep(-.023,.013,p.y)
 			var curl := fold*smoothstep(-.036,-.011,p.z)
-			var finger := Vector3(.007*thumb*fold,curl*(.017-.018*thumb),curl*(.011-.031*thumb))
+			var finger := Vector3(.007*thumb*fold,curl*(.017-.010*thumb),curl*(.011-.036*thumb))
 			points.append(p+Vector3(.031,.0,-.009)*wrist+finger)
 	return points
 

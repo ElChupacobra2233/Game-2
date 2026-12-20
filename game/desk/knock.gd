@@ -4,7 +4,7 @@ extends "res://desk/hand.gd"
 const PLATE := preload("res://world/entry_contact.gd")
 const Shade := preload("res://desk/contact_shade.gd")
 # Forward pad of the middle finger after the skin and wrist deformations.
-const CONTACT := Vector3(-.007625,-.021113,-.035894)
+const CONTACT := Vector3(-0.0063230,-0.0181980,-0.0359350)
 const FACING := Basis(Vector3.UP,PI)
 const BEAT := .224
 var _shadow: Shade
