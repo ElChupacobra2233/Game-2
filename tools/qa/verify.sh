@@ -47,6 +47,7 @@ verify camera_memory_pad --fixed-fps 60 -s ../tools/qa/player/double.gd -- --fla
 verify camera_ordinary --fixed-fps 60 -s ../tools/qa/player/double.gd -- --ivory
 verify camera_pencil --fixed-fps 60 -s ../tools/qa/player/double.gd -- --pencil --pad --size=1280x800
 verify camera_reach --fixed-fps 60 -s ../tools/qa/borrowed.gd
+verify video_loss --fixed-fps 60 -s ../tools/storm/test_loss.gd
 verify shadow_sweep --fixed-fps 60 -s ../tools/storm/test_cart.gd
 verify playback --max-fps 30 -s ../tools/audio/test_playback.gd
 verify mixer_lag --max-fps 30 -s ../tools/audio/test_playback.gd -- --slow-output
