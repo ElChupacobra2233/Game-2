@@ -1,0 +1,84 @@
+"""Pre-import checks use disposable copies of real audio and sidecars."""
+import json
+from pathlib import Path
+import shutil
+from tempfile import TemporaryDirectory
+import unittest
+
+from inventory import ROOT, inventory
+
+
+class InventoryTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.takes = self.root / "tools/audio"
+        self.takes.mkdir(parents=True)
+        self.opening = self.bank("sim/lines.json", "vo", "takes.json", "handover")
+        self.bank("sound/coda.json", "coda", "coda_takes.json", "coda_ora")
+        self.audio = self.root / "game/sound/vo/handover_0.ogg"
+        self.sidecar = self.audio.with_suffix(".ogg.import")
+        self.assertEqual((2, []), inventory(self.root, "demo"))
+
+    def bank(self, name, folder, manifest, scene):
+        source = ROOT / "game" / name
+        dest = self.root / "game" / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        script = {scene: [json.loads(source.read_text())[scene][0]]}
+        dest.write_text(json.dumps(script))
+        key = scene + "_0"
+        data = json.loads((ROOT / "tools/audio" / manifest).read_text())
+        (self.takes / manifest).write_text(json.dumps({key: data[key]}))
+        bank = Path("game/sound") / folder
+        (self.root / bank).mkdir(parents=True, exist_ok=True)
+        for suffix in (".ogg", ".ogg.import"):
+            shutil.copyfile(ROOT / bank / (key + suffix), self.root / bank / (key + suffix))
+        return dest
+
+    def errors(self, edition="demo"):
+        return "\n".join(inventory(self.root, edition)[1])
+
+    def test_missing_take_and_import(self):
+        self.audio.unlink()
+        self.sidecar.unlink()
+        (self.takes / "takes.json").write_text("{}")
+        errors = self.errors()
+        self.assertIn("handover_0: missing .ogg\n", errors)
+        self.assertIn("handover_0: missing .ogg.import", errors)
+        self.assertIn("handover_0: missing from takes.json", errors)
+
+    def test_changed_script_and_delivery(self):
+        script = json.loads(self.opening.read_text())
+        for field, value in (("text", "Revised."), ("delivery", "panic"), ("say", "New pronunciation")):
+            with self.subTest(field=field):
+                changed = dict(script["handover"][0], **{field: value})
+                self.opening.write_text(json.dumps({"handover": [changed]}))
+                self.assertIn("handover_0: stale script signature", self.errors())
+
+    def test_invalid_recording_and_sidecar(self):
+        self.audio.write_bytes(b"")
+        original = self.sidecar.read_text()
+        self.sidecar.write_text(original.replace("handover_0", "handover_1"))
+        self.assertIn("invalid Ogg Vorbis", self.errors())
+        self.assertIn("import points to the wrong recording", self.errors())
+        self.sidecar.write_text(original.replace("loop=false", "loop=true"))
+        self.assertIn("looping Vorbis", self.errors())
+        self.sidecar.write_text("")
+        self.assertIn("invalid .ogg.import", self.errors())
+
+    def test_obsolete_take(self):
+        shutil.copyfile(self.audio, self.audio.with_name("old_0.ogg"))
+        self.assertIn("old_0.ogg: no matching script", self.errors())
+
+    @unittest.skipUnless((ROOT / "game/campaign/lines.json").is_file(), "Standalone edition")
+    def test_campaign_required_only_in_extended(self):
+        self.bank("campaign/lines.json", "campaign/vo", "campaign_takes.json", "c4_ident_danger")
+        self.assertEqual((3, []), inventory(self.root, "extended"))
+        (self.root / "game/sound/campaign/vo/c4_ident_danger_0.ogg.import").unlink()
+        self.assertIn("c4_ident_danger_0: missing .ogg.import", self.errors("extended"))
+        self.assertFalse(self.errors())
+
+
+if __name__ == "__main__":
+    unittest.main()

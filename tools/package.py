@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tarfile
 import zipfile
 
@@ -44,6 +45,10 @@ def main():
         if not (stage/"game/campaign/campaign.gd").is_file():
             raise RuntimeError("Choose --edition demo for a revision before the extended shift.")
     print("Building",args.edition,rev,flush=True)
+    # Inspect only the files in this edition's archive. Godot's import pass
+    # can otherwise hide a missing sidecar, even in a clean staged build.
+    subprocess.run([sys.executable, root/"tools/audio/inventory.py", "--root", stage,
+                    "--edition", args.edition], check=True)
     # Each staged build owns its editor state and test saves. Only the
     # installed engine templates are shared across archive runs.
     settings = stage/"profile"
