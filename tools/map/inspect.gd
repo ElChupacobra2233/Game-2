@@ -109,6 +109,11 @@ func run() -> void:
 		expect(panel.active == item, item + " open")
 		var sheet: TextureRect = panel.sheet
 		expect(sheet.texture == load("res://art/" + item + ".png"), item + " resource")
+		# A clock card is portrait. A single landscape frame would stretch both
+		# IN stamps and make the two copies impossible to compare at a glance.
+		var ratio := 2.0 / 3.0 if item in ["timecard","timecard_late"] else 1.5
+		expect(absf(sheet.size.aspect() - ratio) < .002, item + " paper ratio")
+		expect(sheet.get_rect().get_center().distance_to(Vector2(640,344.5)) < 1, item + " centered on opening")
 		panel.toggle_read()
 		await process_frame
 		var label: Label = panel.reader.get_child(0).get_child(0)
