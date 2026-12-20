@@ -44,6 +44,48 @@ func component(frames: PackedVector2Array, hz: float) -> float:
 		sum += Vector2.from_angle(i * angle) * frames[i].x
 	return sum.length() / maxi(frames.size(), 1)
 
+func line_room(camera: Camera3D) -> void:
+	var state := {"time":12., "campaign":true, "chapter":1, "power":true, "rain":1.,
+		"patch":[1,2,3,4,5,6], "context":{"water":7.8}}
+	camera.position = Vector3(3.6, 1.51, 6.01)
+	mixer.sync(state)
+	mixer.levels(1., 0., 1.)
+	await create_timer(.46).timeout
+	mixer.fx("patch_in")
+	var right := rms("Patch at right", await samples(.48))
+	check(right.y > .018 and right.y > right.x*1.15, "Patch socket location lost")
+	mixer.fx("gate")
+	var left := rms("Gate at left", await samples(.68))
+	check(left.x > .016 and left.x > left.y*1.1, "Selector location lost")
+	state.ringing = "red"
+	mixer.sync(state)
+	await create_timer(.24).timeout
+	var bell := rms("Bell from rack", await samples(.66))
+	check(bell.length() > .016, "Phone inaudible from the switchboard")
+	state.ringing = ""
+	state.power = false
+	mixer.sync(state)
+	mixer.levels(1., 1., 1.)
+	await create_timer(1.).timeout
+	var cells := rms("Battery room", await samples(.69))
+	check(cells.length() > .024, "Line room went dead on battery")
+	check(bell.length() > cells.length()*1.36, "Bell too close to the battery room noise floor")
+	state.chapter = 6
+	state.ending_id = "chorus"
+	mixer.sync(state)
+	await create_timer(2.1).timeout
+	check(mixer._score._score.playing, "Closing theme did not start")
+	rms("Closing theme", await samples(.78))
+	mixer.voice("c6_end_chorus_0")
+	await create_timer(.32).timeout
+	var closing := rms("Closing call", await samples(.88))
+	check(closing.length() > .054 and mixer._score._score.volume_linear < .10, "Closing voice masked")
+	mixer.stop_voice()
+	mixer.fx("silence")
+	await create_timer(.55).timeout
+	var silence := rms("Cue suppression", await samples(.49))
+	check(silence.length() < .001, "Closing song continued during dead air")
+
 func run() -> void:
 	var camera := Camera3D.new()
 	root.add_child(camera)
@@ -102,9 +144,10 @@ func run() -> void:
 	mixer.fx("knock")
 	var door := rms("Three knocks", await samples(1.36))
 	check(door.length() > .025, "Door inaudible")
+	if "--campaign" in OS.get_cmdline_user_args():
+		await line_room(camera)
 	check(peak < .98, "Output clipped")
-	mixer.shutdown()
-	await create_timer(.32).timeout
+	await mixer.drain()
 	AudioServer.remove_bus_effect(0, slot)
 	mixer.queue_free()
 	await process_frame

@@ -148,8 +148,7 @@ func run() -> void:
 		var at := Mixer.PATCH if effect.begins_with("patch") else Mixer.SELECTOR
 		check(mixer.get_child(-1).position == at, "Wrong position " + effect)
 	await process_frame
-	mixer.shutdown()
-	await create_timer(.28).timeout
+	await mixer.drain()
 	mixer.queue_free()
 	await process_frame
 	check(AudioServer.bus_count == initial, "Leaked score bus")

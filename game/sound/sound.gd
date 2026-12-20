@@ -8,6 +8,8 @@ const RED := Vector3(0.49, 0.86, 0.26)
 const BEIGE := Vector3(-0.49, 0.86, 0.26)
 const RADIO := Vector3(0.73, 0.95, -0.17)
 const RADIO_PANEL := Vector3(0.72, 0.92, -0.04)
+const DRAWER := Vector3(0.986, 0.593, 0.57)
+const FILES := Vector3(2.21, 0.985, 3.29)
 const FAN := Vector3(1.11, 1.06, -0.2)
 const TAPE := Vector3(-0.5, 0.82, -0.14)
 const CLOCK := Vector3(0, 2.42, -1.486)
@@ -25,6 +27,8 @@ const CODA_LINES := "res://sound/coda/%s.ogg"
 const LINES := "res://sound/vo/%s.ogg"
 const CAMPAIGN_LINES := "res://sound/campaign/vo/%s.ogg"
 const CAMPAIGN_SCRIPT := "res://campaign/lines.json"
+const MAX_EFFECTS := 20
+const RESERVED := ["beige", "red", "knock"]
 
 # Banks feed a short common room and an output ceiling. The voice stays dry.
 var _buses: Dictionary = {}
@@ -51,6 +55,7 @@ var _carrier := 0.0
 var _rng := RandomNumberGenerator.new()
 var _vol_weather := 1.0
 var _duck := 1.0
+var _stopped := false
 var _silence := 0.0
 var _muted := false
 var _in_title := false
@@ -62,6 +67,7 @@ var _rain := 0.8
 var _power := true
 var _fan := true
 var _lights := true
+var _cabinet := false
 var _drip_at := 11.0
 var _spout_at := 5.8
 var _strain_at := 28.5
@@ -117,11 +123,42 @@ func _index(channel: String) -> int:
 	return AudioServer.get_bus_index(_buses[channel])
 
 func shutdown() -> void:
-	# Stop before tearing down the buses. The mixer thread releases players on its next buffer.
+	if _stopped:
+		return
+	_stopped = true
 	set_process(false)
 	for player in get_children():
 		if player is AudioStreamPlayer or player is AudioStreamPlayer3D:
 			player.stop()
+			player.stream = null
+	_cache.clear()
+
+func drain() -> void:
+	# Playback cleanup runs on the audio clock. A SceneTree timer can run out
+	# inside one mixer block under fixed FPS or an accelerated simulation.
+	shutdown()
+	var tree := get_tree()
+	if not tree:
+		return
+	var start := Time.get_ticks_usec()
+	var last_mix := start
+	var ticks := 0
+	while true:
+		await tree.process_frame
+		var now := Time.get_ticks_usec()
+		var mixed_at := now - int(AudioServer.get_time_since_last_mix() * 1000000.)
+		if mixed_at - last_mix > 1000:
+			last_mix = mixed_at
+			ticks += 1
+		# Leave time for the last fade, stream release and main-thread cleanup.
+		if ticks >= 5 and now - start >= 240000:
+			break
+		# A disconnected driver must not prevent the application from closing.
+		if now - start > 1400000:
+			break
+		if OS.has_feature("editor") and Engine.get_frames_per_second() > 160:
+			OS.delay_msec(1)
+	await tree.process_frame
 
 func _exit_tree() -> void:
 	for channel in ["speech", "room", "weather", "output"]:
@@ -167,7 +204,8 @@ func _loop(id: String, file: String, at := Vector3.INF, reach := 1.0, offset := 
 	var stream := _field(file) as AudioStreamOggVorbis
 	if stream == null:
 		return
-	stream.loop = true
+	if not stream.loop:
+		stream.loop = true
 	var player = _player(at, reach, "weather")
 	player.name = "Bed_" + id
 	player.stream = stream
@@ -189,15 +227,54 @@ func _mix(id: String, gain: float, delta: float) -> void:
 		if absf(previous - gain) > 0.0001:
 			player.volume_linear = maxf(0.0001, lerpf(previous, gain, 1.0 - exp(-6.0 * delta)))
 
+static func _family(id: String) -> String:
+	if id.begins_with("dial_") and id != "dial_key":
+		return "digit"
+	if id.begins_with("lino") or id.begins_with("runner") or id.begins_with("step"):
+		return "footfall"
+	return id
+
+func _reserve_effect(family: String) -> void:
+	# The audio device runs at wall speed even during a fast-forward or a
+	# burst of gamepad input. Retire older repeats before opening another
+	# decoder. Calls and the knock never compete with these sounds for slots.
+	var count := 0
+	var matching := 0
+	var first: Node
+	var oldest_match: Node
+	for child in get_children():
+		if not child.has_meta("transient") or child.is_queued_for_deletion():
+			continue
+		var group: String = child.get_meta("transient")
+		if group == family:
+			matching += 1
+			if not oldest_match:
+				oldest_match = child
+		if group not in RESERVED:
+			count += 1
+			if not first:
+				first = child
+	var limit := 1 if family in RESERVED or family == "digit" else 3
+	var old: Node
+	if matching >= limit:
+		old = oldest_match
+	elif family not in RESERVED and count >= MAX_EFFECTS:
+		old = first
+	if old:
+		old.stop()
+		old.queue_free()
+
 func _shot(id: String, gain: float, at := Vector3.INF, reach := 1.0, pitch := 1.0, channel := "room") -> Node:
 	var stream := _field(id)
 	if stream == null:
 		return null
+	var family := _family(id)
+	_reserve_effect(family)
 	var player = _player(at, reach, channel)
 	player.stream = stream
 	player.volume_linear = gain
 	player.pitch_scale = pitch
-	player.set_meta("transient", true)
+	player.set_meta("transient", family)
 	player.finished.connect(player.queue_free)
 	player.play()
 	return player
@@ -211,7 +288,7 @@ func _listener() -> Vector3:
 func _reset_events() -> void:
 	# A retry must not carry a knock or a patch of dead air back in time.
 	for player in get_children():
-		if player.has_meta("transient"):
+		if player.has_meta("transient") and not player.is_queued_for_deletion():
 			player.stop()
 			player.queue_free()
 	_dialtone.stop()
@@ -223,6 +300,8 @@ func _reset_events() -> void:
 	_carrier = 0.0
 
 func sync(state: Dictionary) -> void:
+	if _stopped:
+		return
 	_listener_override = state.get("listener_position", Vector3.INF)
 	var title: bool = state.get("title", false)
 	var now := float(state.get("time", _last_time))
@@ -250,6 +329,7 @@ func sync(state: Dictionary) -> void:
 			_tracks.title.play()
 	_power = state.get("power", true)
 	_lights = state.get("lights", true)
+	_cabinet = state.get("cabinet", false)
 	_fan = state.get("fan", true)
 	_horror = int(state.get("horror", 0))
 	_rain = clampf(float(state.get("rain", 0.8)), 0.0, 1.0)
@@ -291,6 +371,8 @@ func is_tape(id: String) -> bool:
 	return _tape_takes.has(id)
 
 func voice(id: String) -> float:
+	if _stopped:
+		return 0.0
 	stop_voice()
 	var path := take_path(id)
 	if not ResourceLoader.exists(path):
@@ -323,6 +405,8 @@ func _take(id: String, count: int) -> String:
 	return id + str(next)
 
 func fx(id: String) -> void:
+	if _stopped:
+		return
 	var natural := _rng.randf_range(0.954, 1.045)
 	if id == "hangup" or id.begins_with("dial_"):
 		_dialtone.stop()
@@ -361,7 +445,12 @@ func fx(id: String) -> void:
 			_shot(id, 0.31, Vector3(3.4, 1.7, -1.72), 2.5, natural, "weather")
 		"buzz":
 			_shot(id, 0.44, Vector3(-0.4, 2.7, 1.62), 2.1, natural)
-		"pickup", "hangup", "drawer", "switch":
+		"desk_drawer":
+			_shot("drawer", 0.46, DRAWER, 1.43, natural * 1.13)
+		"file_drawer", "drawer":
+			var closing := _cabinet or id == "drawer"
+			_shot("file_shut" if closing else "file_open", 0.52, FILES, 2.24, natural)
+		"pickup", "hangup", "switch":
 			_shot(id, 0.47, Vector3.INF, 1.0, natural)
 		"key", "paper", "click":
 			_shot(id, 0.29, Vector3.INF, 1.0, natural)
@@ -441,6 +530,9 @@ func _process(delta: float) -> void:
 		_ring_interval = 5.65 if red else 6.0
 	if is_instance_valid(_ringer):
 		_ringer.volume_linear = 0.36 if _speech.playing else 0.83
+		# The hard corridor carries a bell into the service wing. Leave room
+		# above the inverter noise without making the desk any louder.
+		_ringer.unit_size = 2.75 + 0.98 * _inside_service
 	if silent or _speech.playing or _ring != "":
 		return
 	_drip_at -= delta

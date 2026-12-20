@@ -217,6 +217,23 @@ def drawer():
     return x
 
 
+def filing_cabinet(closing):
+    """Steel runners stop after 31 cm of travel. The paper settles a beat later."""
+    t = d.ticks(.74)
+    x = .073*d.noise(t, 161, 720)*d.ramp(t, .034, .412)
+    contacts = d.impact(len(t), 352, 2.)
+    rails = d.ring(contacts, 345, .009) + .61*d.ring(contacts, 811, .006)
+    x += .18*rails*d.ramp(t, .068, .414)
+    for at in (.027, .084, .17, .27):
+        d.add(x, tap(d.ticks(.20), 470, .024), at, .21)
+    d.add(x, clack("click"), .02 if not closing else .356, .47)
+    d.add(x, tap(d.ticks(.37), 144, .077), .326, 1.09 if closing else .69)
+    d.add(x, tap(d.ticks(.28), 296, .047), .334)
+    d.add(x, d.modes(d.ticks(.34), [175, 363, 549, 709], .082, .01), .364, .47)
+    d.add(x, paper()[:round(.32*d.SR)], .271, .18)
+    return d.wet(x, .031, .12)
+
+
 def paper():
     t = d.ticks(.68)
     x = d.noise(t, 2600, 7840) * d.contour(t, 46) * d.ramp(t, .056, .37)
@@ -376,6 +393,7 @@ EFFECTS = {"tick": tick, "breaker": breaker, "red": red, "beige": beige, "knock"
            "drip": drip, "creak": creak, "dial": dial, "beep": beep, "static": static,
            "clear": clear, "disconnect": disconnect, "breath": breath, "buzz": buzz,
            "siren": distant_siren, "downspout": downspout, "radio_knob": radio_knob}
+EFFECTS.update({"file_open": lambda: filing_cabinet(False), "file_shut": lambda: filing_cabinet(True)})
 EFFECTS.update({k: (lambda k=k: clack(k)) for k in ("switch","pickup","hangup","key","click","locked","dial_key","radio_preset")})
 EFFECTS.update({f"dial_{i}": (lambda i=i: dtmf(str(i))) for i in range(10)})
 EFFECTS.update({f"step{i}": step for i in range(4)})

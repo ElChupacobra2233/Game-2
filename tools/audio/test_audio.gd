@@ -124,6 +124,17 @@ func run() -> void:
 		check(mixer.get_child_count() == n + 1, "No emitter " + effect)
 	for digit in range(10):
 		check(mixer._field("dial_" + str(digit)) != null, "Missing DTMF")
+	mixer.fx("desk_drawer")
+	check(mixer.get_child(-1).position == Mixer.DRAWER, "Desk drawer emitter")
+	mixer.sync({"cabinet":false})
+	mixer.fx("file_drawer")
+	check(mixer.get_child(-1).position == Mixer.FILES, "File drawer emitter")
+	check(mixer.get_child(-1).stream == mixer._field("file_open"), "Cabinet must slide out")
+	mixer.sync({"cabinet":true})
+	mixer.fx("file_drawer")
+	check(mixer.get_child(-1).stream == mixer._field("file_shut"), "Cabinet must slide in")
+	mixer.fx("drawer")
+	check(mixer.get_child(-1).position == Mixer.FILES, "Unseen drawer should close behind you")
 	mixer.fx("silence")
 	mixer._process(.75)
 	check(mixer._duck < .001, "Ambience did not duck to silence")
@@ -134,8 +145,7 @@ func run() -> void:
 	check(captions[-1][1] == cue.text, "Audio clue lost with dialogue subtitles off")
 	dialogue.clear()
 	await process_frame
-	mixer.shutdown()
-	await create_timer(.28).timeout
+	await mixer.drain()
 	mixer.queue_free()
 	await process_frame
 	check(AudioServer.bus_count == initial, "Mixer leaked buses")
