@@ -20,6 +20,9 @@ var bounce := OmniLight3D.new()
 var lip := MeshInstance3D.new()
 var return_light := OmniLight3D.new()
 var _mats: Dictionary = {}
+var _neck: Array[ShaderMaterial] = []
+var _fold := 0.0
+const FOLD_ANGLE := 1.7056
 var _button: Node3D
 var _switch: Node3D
 var _button_rest := 0.0
@@ -43,7 +46,15 @@ func _finish(model: Node3D) -> void:
                 for j in 5:
                     mat.set_shader_parameter(["metal","rough","age","reflectance","kind"][j],params[j])
                 _mats[key] = mat
-            part.set_surface_override_material(i,_mats[key])
+            var finish:ShaderMaterial = _mats[key]
+            if model.get_parent()==mic and part.name=="Stationery" and key!="Live":
+                # The lamp and paddle retain fixed pivots and shared finishes.
+                # Only the microphone shell carries the gooseneck parameter.
+                finish = finish.duplicate()
+                _neck.append(finish)
+                finish.set_shader_parameter("neck_angle",FOLD_ANGLE*_fold)
+                part.extra_cull_margin=.11
+            part.set_surface_override_material(i,finish)
 
 func _ready() -> void:
     lamp.name = "AdjustableLamp"
@@ -110,7 +121,7 @@ func _reflect() -> void:
     if not is_inside_tree():
         return
     var center := lamp.to_global(Vector3(-.206,.343,-.009))
-    for mat in _mats.values():
+    for mat in _mats.values()+_neck:
         mat.set_shader_parameter("bulb_world",center)
 
 func _apply_light() -> void:
@@ -118,7 +129,7 @@ func _apply_light() -> void:
     return_light.light_energy = .063 if _on else 0.
     task.light_energy = .365 if _on else 0.
     bounce.light_energy = .138 if _on else 0.
-    for mat in _mats.values():
+    for mat in _mats.values()+_neck:
         mat.set_shader_parameter("lamp_on",float(_on))
     if _switch:
         _switch.position.y = _switch_rest - (.002 if _on else 0.)
@@ -137,10 +148,20 @@ func power(on: bool) -> void:
 func ceiling(on: bool) -> void:
     if on != _overhead:
         _overhead = on
-        for mat in _mats.values():
+        for mat in _mats.values()+_neck:
             mat.set_shader_parameter("ceiling_on",float(_overhead))
 
 func ptt(on: bool) -> void:
     if on != _speaking:
         _speaking = on
         _apply_key()
+
+func stow(amount: float) -> void:
+    # The radio approach controls travel in both directions. No separate
+    # tween can leave the mic folded on a quick exit or a restored view.
+    var fold := clampf(amount,0.,1.) if is_finite(amount) else 0.
+    if _fold==fold:
+        return
+    _fold = fold
+    for mat in _neck:
+        mat.set_shader_parameter("neck_angle",FOLD_ANGLE*fold)

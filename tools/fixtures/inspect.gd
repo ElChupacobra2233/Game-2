@@ -56,6 +56,16 @@ func snap(key:String)->void:
     RenderingServer.force_draw(true)
     root.get_texture().get_image().save_png(target.path_join(key+".png"))
     print("Frame ",key)
+func finish()->void:
+    if host:
+        host.quitting=true
+        for slot in ["casebook","settings","manual","auto","checkpoint"]:
+            host.record.erase(slot)
+        DirAccess.remove_absolute(host.record.directory)
+        await host.sound.drain()
+        host.queue_free()
+        await process_frame
+    quit()
 func run()->void:
     for option in OS.get_cmdline_user_args():
         if option.begins_with("--out="): target=option.get_slice("=",1)
@@ -66,6 +76,9 @@ func run()->void:
         host.record.directory="user://qa-metal-%d"%OS.get_process_id()
         DirAccess.make_dir_recursive_absolute(host.record.directory)
         root.add_child(host)
+        # The X11 window must be mapped before begin captures the pointer.
+        await process_frame
+        await process_frame
         host.begin()
         host.set_process(false)
         host.player.set_physics_process(false)
@@ -90,6 +103,22 @@ func run()->void:
     camera.fov=44.5
     camera.near=.027
     camera.current=true
+    if "--stow" in OS.get_cmdline_user_args():
+        root.size=Vector2i(960,600)
+        camera.position=Vector3(.358,.996,.257)
+        camera.look_at(MIC+Vector3(.019,.118,.026))
+        camera.fov=40.
+        for pose in [0.,.5,1.]:
+            f.stow(pose)
+            await snap("gooseneck-"+str(int(100*pose)))
+        camera.position=Vector3(0,1.015,1.085)
+        camera.rotation=Vector3(-.061,0,0)
+        camera.fov=24.
+        for pose in [0.,1.]:
+            f.stow(pose)
+            await snap("front-"+str(int(100*pose)))
+        await finish()
+        return
     await snap("hero")
     f.power(false)
     await snap("off")
@@ -110,4 +139,4 @@ func run()->void:
     camera.fov=43.
     f.ptt(true)
     await snap("pager")
-    quit()
+    await finish()

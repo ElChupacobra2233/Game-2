@@ -39,7 +39,20 @@ func run()->void:
     check(Device.SHEET.get_width()==1024,"oxide, tool marks and normals present")
     var active_y:=f._switch.position.y
     var idle_y:=f._button.position.y
+    var socket:MeshInstance3D = f.mic.find_child("Stationery",true,false)
+    var base_at := socket.global_transform
+    check(socket.extra_cull_margin>=.1 and f._neck.size()>=4,"travel permitted on all stem and capsule surfaces")
+    for amount in [.53,1.1,.32,-1.,NAN,1.]:
+        f.stow(amount)
+        var expected:float = clampf(amount,0.,1.) if is_finite(amount) else 0.
+        for finish in f._neck:
+            check(is_equal_approx(finish.get_shader_parameter("neck_angle"),expected*f.FOLD_ANGLE),"gooseneck angle")
+        check(socket.global_transform==base_at and f.mic.visible,"constant foot and lead")
+        check(f._button.position.y==idle_y and f._switch.position.y==active_y,"no input from stow")
+        check(f._mats.Steel.get_shader_parameter("neck_angle")==null or f._mats.Steel.get_shader_parameter("neck_angle")==0.,"lamp stays put")
     f.power(false)
+    for finish in f._neck:
+        check(finish.get_shader_parameter("lamp_on")==0.,"mic follows task light power")
     check(f.task.light_energy==0 and f.bounce.light_energy==0 and f.return_light.light_energy==0 and not f.lip.visible,"Bulb, lens and both bounces dark")
     check(f._switch.position.y>active_y,"switch travel")
     f.ceiling(false)
@@ -54,6 +67,9 @@ func run()->void:
     check(f._mats.Bronze.get_shader_parameter("ceiling_on")==0.,"task lamp independent of tubes")
     f.ceiling(true)
     check(f._mats.Bronze.get_shader_parameter("ceiling_on")==1.,"tube reflection restored")
+    f.stow(0.)
+    for finish in f._neck:
+        check(finish.get_shader_parameter("neck_angle")==0. and finish.get_shader_parameter("lamp_on")==1. and finish.get_shader_parameter("ceiling_on")==1.,"mic restored")
     check(f._button.position.y==idle_y and f._switch.position.y==active_y,"fixed rest stops")
     check(f._mats.Live.get_shader_parameter("press")==0.,"pilot off")
     check(f.task.light_energy>0 and f.bounce.light_energy>0 and f.return_light.light_energy>0 and f.lip.visible,"Bulb, lens and both bounces relit")

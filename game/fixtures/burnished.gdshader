@@ -11,6 +11,7 @@ uniform float reflectance : hint_range(0.,1.) = .8;
 uniform float lamp_on : hint_range(0.,1.) = 0.;
 uniform float ceiling_on : hint_range(0.,1.) = 1.;
 uniform float press : hint_range(0.,1.) = 0.;
+uniform float neck_angle = 0.;
 uniform int kind = 0;
 uniform vec3 bulb_world;
 varying vec3 location;
@@ -18,6 +19,29 @@ varying vec3 pos;
 varying vec3 tool;
 
 void vertex() {
+    // Unroll the spring immediately above the threaded foot onto a circular
+    // arc. The capsule and grille turn as one rigid assembly past the arc.
+    // These are local distances in metres from the cast base.
+    if (neck_angle > .00001 && VERTEX.y > .061) {
+        const float length_free = .043;
+        float station = min(VERTEX.y-.061,length_free);
+        float radius = length_free/neck_angle;
+        float angle = neck_angle*station/length_free;
+        float c = cos(angle);
+        float s = sin(angle);
+        mat2 turn = mat2(vec2(c,s),vec2(-s,c));
+        vec2 relative = VERTEX.yz - vec2(.061+station,-.014);
+        // Inner coils close very slightly while the outside of the bend
+        // opens. Correct the normal with the inverse longitudinal stretch.
+        if (station < length_free) {
+            NORMAL.y /= 1.-relative.y/radius;
+        }
+        float half_s = sin(.5*angle);
+        vec2 center = vec2(.061,-.014) + radius*vec2(s,2.*half_s*half_s);
+        VERTEX.yz = center + turn*relative;
+        NORMAL.yz = turn*NORMAL.yz;
+        NORMAL = normalize(NORMAL);
+    }
     pos=VERTEX;
     location=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     vec3 pole=abs(NORMAL.y)>.985 ? vec3(1.,0.,0.) : vec3(0.,1.,0.);
