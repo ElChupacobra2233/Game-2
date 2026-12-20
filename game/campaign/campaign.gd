@@ -150,13 +150,22 @@ func _field_location(unit: String) -> String:
 func _flag(key: String) -> bool:
     return bool(state.flags.get(key, false))
 
+func _predicted(key: String) -> bool:
+    # In the overlap, the newer tape hears what will happen if the present
+    # wiring and selector are left untouched. Physical flags wait for the stamp.
+    if key=="camp_wet" and "release" in state.active:
+        return state.panel.gate==3 or not _solved("release")
+    if key=="old_carrier" and "warning" in state.active:
+        return state.patch[5]==3
+    return _flag(key)
+
 func _test(term: String, id: String) -> bool:
     var negate := term.begins_with("!")
     var rule := term.trim_prefix("!").split(":")
     var found := false
     match rule[0]:
         "flag":
-            found = _flag(rule[1])
+            found = _predicted(rule[1])
         "seen":
             found = _seen(rule[1])
         "case":
@@ -785,10 +794,8 @@ func _delivery_available() -> bool:
 
 func _travel(route: Dictionary) -> float:
     var duration: float = route.get("eta",0.0)
-    if route.has("wet_penalty"):
-        var predicted: bool = "release" in state.active and (state.panel.gate == 3 or not _solved("release"))
-        if _flag("camp_wet") or predicted:
-            duration += route.wet_penalty
+    if route.has("wet_penalty") and _predicted("camp_wet"):
+        duration += route.wet_penalty
     return duration
 
 func _update_camp_approach() -> void:

@@ -24,6 +24,7 @@ func _initialize() -> void:
     _baseline()
     _snapshots()
     _overlap()
+    _overlap_forecasts()
     _late_transfer()
     _shelter_camera()
     _spur_camera()
@@ -144,6 +145,34 @@ func _overlap() -> void:
     _same("two moving vehicles")
     F.until(s,3180.0)
     verify(s.town.available.fire and not s.town.available.police,"units released independently")
+
+func _overlap_forecasts() -> void:
+    s.restore(snapshots.camp)
+    var dry:String=s.state.records.camp
+    verify(dry=="c2_camp_danger","dry Fir Bend before stamp")
+    s.act("telemetry:3")
+    verify(s.state.records.camp=="c2_camp_south" and not s._flag("camp_wet"),"SOUTH reaches tape before road closes")
+    s.act("telemetry:1")
+    verify(s.state.records.camp==dry,"Fir Bend forecast can return to original")
+    s.act("telemetry:3")
+    _same("reversible south flood")
+    var count:int=s.state.changed
+    F.until(s,s._deadline("release"))
+    verify(s.state.records.camp=="c2_camp_south" and s.state.changed==count and s._flag("camp_wet"),"crest confirms forecast exactly once")
+    verify(s.state.originals.camp.size()==2,"no duplicate south variant")
+    s.restore(snapshots.last)
+    var ordinary:String=s.state.records.last
+    s.act("patch:6:3")
+    verify(s.state.records.last=="c6_last_shared" and not s._flag("old_carrier"),"outgoing warning reaches the last call immediately")
+    s.act("patch:1:3")
+    verify(s.state.records.last==ordinary,"withdrawal changes the last call too")
+    s.act("patch:6:3")
+    count=s.state.changed
+    _same("pending old board warning")
+    F.until(s,s._deadline("warning"))
+    verify(s._flag("old_carrier") and s.state.changed==count,"stamp keeps the same prediction")
+    s.act("unplug:6")
+    verify(s.state.records.last=="c6_last_shared" and s.state.originals.last.size()==2,"later rewiring cannot undo the warning")
 
 func _late_transfer() -> void:
     for power_cut in [false,true]:
