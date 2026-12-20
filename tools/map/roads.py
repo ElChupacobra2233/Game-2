@@ -1,15 +1,15 @@
 """Bellwether County's 1997 flood operations map, at 700 dots per mile."""
 import sys
-from math import cos, sin, pi, hypot
+from math import cos, sin
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 from printshop import Sheet, BLACK, GREEN, BLUE, RED, DARK, PAPER, spline, walk, font
 
 sheet = Sheet()
 draw, rng = sheet.draw, sheet.rng
 label,line,circle,box = sheet.label, sheet.line, sheet.circle, sheet.box
 water, shoal = "#70a5ac","#91bcc0"
-earth, green, field = "#b99a72","#d5d9af","#dce1b8"
+field = "#dce1b8"
 rim = "#4a5550"
 road_color,road_casing = "#fff6d6","#5a5846"
 gold = "#edb766"

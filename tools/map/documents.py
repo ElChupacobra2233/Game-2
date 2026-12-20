@@ -1,7 +1,6 @@
 """County dispatch extension card and the surviving carbon of the flood inquest."""
 import sys
-from printshop import Sheet, PAPER, RED, BLACK, DARK, GREEN, BLUE, font
-from PIL import Image, ImageDraw
+from printshop import Sheet, PAPER, RED, BLACK, DARK, GREEN, BLUE
 
 def directory():
     s = Sheet(seed=97)
