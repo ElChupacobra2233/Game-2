@@ -2,6 +2,10 @@
 
 ## Automated
 
+The paired archives at `de9dda42` passed 111 Demo and 134 Extended verification suites and exported for Windows and Linux x64. SHA-256 checks passed on both pairs. On the unmodified Demo, X11 events reached the desk and CRT, saved, walked away, loaded by mouse, dialed 6211, reached the motel and closed cleanly. Linux and the Windows executable under Wine both passed. The profiles were isolated and sound output went to the Dummy driver. The first prototype of this test at `38f6de25` needed manual input when it mistook the keyboard for the CRT and later read a short number as complete. Only subsequent fresh runs that recognized each digit separately are counted.
+
+The new index hand and relief at `532227f` passed 341 switch tests with 2,930 sampled positions. A 1080p X11 route completed all 27 checks on the actual beige phone, including two consecutive presses on 1. The first three digits used the projected buttons and the fourth used the numeric keypad. The separate headless mouse and controller routes passed 22 checks each. These changes follow the `de9dda42` pair.
+
 All [12 isolated controller runs](docs/qa/controller-54e8d586.txt) at `54e8d586` reached the seven distinct campaign reports and reloaded each. Six runs used the physical desk and six the large controls. Across 232,018 injected events, 17,508 assertions passed. This checks repeated startup, fast endings, audio teardown and input routing. The tests ran headless with the Dummy audio driver and no physical gamepad.
 
 At `4af2739f` the Demo verification stopped export with 105 passing suites and one failure. Extended had 128 passing suites and the same failure. The monitor actor missed the repositioned phone by up to 5.87 mm. Moving the cart-view seat 11 mm right and 23 mm forward closed the reach in 4,320 samples. Both isolated builds at `de9dda42` have since passed this check.

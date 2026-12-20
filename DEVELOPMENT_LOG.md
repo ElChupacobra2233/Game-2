@@ -37,3 +37,10 @@
 - The final map zoom step could back away from the player. It now enlarges the sheet across all five tested display shapes. A lifted pin leaves the rescue, incident ledger and earlier calls intact. The lead pays out over the desk lip and follows a moved bus.
 - The duty drawer now reflects six combinations of custody and discovery. The previous register can contribute a single question to the new form. Preserve the quiet gap before returning to the desk.
 - The beige line keeps the carrier until the first digit. Dial pulses now follow the mechanical stroke. Stopping the briefing releases the rewind motor. A frequency change clears its old static on pickup.
+
+## Work at the exchange
+
+- Added a right hand for dialing. The finger lands on the moving cap, then curls away. Real key events still own the number, connection and tone. An unattended repeat moves the switch alone. Disabling hands, reducing motion to zero or using the large alternative keeps the equipment usable.
+- At full magnification the highlights on the first finger broke into square patches. Switched the small skin relief to continuous precomputed slopes. The lacquer and dial key shaders share the moving contact shade.
+- Changed the desk map wax at its shoulders to retain the original pencil pressure at the nib. The bus gained district lettering and detailed windows. Checked the moving cord against the creased paper beneath it.
+- Late calls to the Ridge now respect the bus's actual progress. A crew crossing its cutoff within the current second also refreshes any open order list. The window for the order is unchanged.
