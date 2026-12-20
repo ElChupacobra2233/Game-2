@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+#include "res://storm/gust.gdshaderinc"
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
 uniform float rain = .75;
 uniform vec3 lamp = vec3(.0,3.,.0);
@@ -34,7 +35,7 @@ void vertex(){
 }
 void fragment(){
     vec2 p = here.xz;
-    float t = TIME*(.68+.32*rain);
+    float t = runoff_phase(TIME)*1.13;
     vec3 v = normalize((CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz)-vec3(p.x,.0,p.y));
     vec3 c = vec3(.0);
     if(reservoir) c = channel(p);

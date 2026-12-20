@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
+#include "res://storm/gust.gdshaderinc"
 uniform sampler2D tree : filter_linear_mipmap;
 uniform float rain = .7;
 uniform bool valley = false;
@@ -12,7 +13,8 @@ void vertex(){
     world = VERTEX;
     glow = .23+.77*smoothstep(-.63,.84,dot(normalize(VERTEX.xz),lightning_dir.xz));
     float sway = sin(TIME * 1.8 + world.z * .33 + world.x * .12) + sin(TIME * 3.1 + world.z * .73) * .36;
-    VERTEX.x += (sway + 1.) * rain * .15 * pow(max(0., 1. - UV.y), 1.87);
+    float wind = squall(TIME-.46,world.xz);
+    VERTEX.x += (sway*.68+.52+wind) * rain * (.103+.085*wind) * pow(max(0., 1. - UV.y), 1.87);
     vapor = .88 + .12 * sin(world.x * .23 - world.z*.31 + TIME * .4);
 }
 void fragment(){

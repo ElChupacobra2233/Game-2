@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
+#include "res://storm/gust.gdshaderinc"
 // A sheet of fast falling rain lit by the yard lamps.
 uniform float rain = .6;
 uniform float flash = 0.;
@@ -21,8 +22,13 @@ void vertex() {
         closeness = COLOR.b*cutoff*(.481+.719*rain);
     }else{
         float drop = fract(seed - TIME * (.91 + .48 * COLOR.g));
+        // Each streak remembers the front that carried it over the roof.
+        // Keep a quad's tip and tail together, even in a sharp crosswind.
+        float wind = squall(TIME+(drop-.5)*.51,p.xz);
+        float tilt = (.061+.257*wind)*(.72+.34*rain);
+        p.x += (1.-drop)*7.5*tilt-.967-p.y*(tilt-.133);
+        p.z += (1.-drop)*(.246*wind-.067);
         p.y += 7.5 * drop - .73;
-        p.x -= drop * (.6 + .54 * rain);
         float d = min(distance(p, vec3(-3.98,5.298,-38.)), distance(p,vec3(-13.,3.8,3.65)));
         d = min(d, distance(p,vec3(-.79,3.697,16.408)));
         lit = max(0., 1.-d*.216) * electricity;
@@ -31,6 +37,7 @@ void vertex() {
             closeness = COLOR.b*(.27+rain*.68)*electricity*(.3+.8*max(.0,1.-d*.164));
             closeness *= smoothstep(-.53,.1,p.y)*(1.-smoothstep(5.19,6.22,p.y));
         }else closeness = COLOR.b * (.35 + rain * .75) * step(COLOR.r*.82, .2 + rain) * smoothstep(-.56, .2, p.y);
+        closeness *= .81+.434*wind;
     }
     VERTEX = p;
 }

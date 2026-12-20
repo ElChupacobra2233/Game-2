@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
+#include "res://storm/gust.gdshaderinc"
 
 uniform sampler2D runoff : repeat_enable, filter_linear_mipmap;
 uniform vec3 lamp = vec3(-3.98,5.298,-38.);
@@ -17,10 +18,12 @@ uniform float street_power = 1.;
 uniform vec4 reserve = vec4(.0);
 varying vec2 meters;
 varying vec3 world;
+varying float wind;
 
 void vertex() {
     world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
     meters = vec2(world.x-world.z,-world.y);
+    wind = squall(TIME-.63,world.xz);
 }
 
 // Correct the small translation between off-axis renders at an average room depth.
@@ -43,7 +46,7 @@ void fragment() {
     vec3 eye = normalize(CAMERA_POSITION_WORLD-world);
     float dist = distance(CAMERA_POSITION_WORLD,world);
     float far = smoothstep(.48,2.25,dist);
-    float t = TIME*(.36+.64*rain);
+    float t = runoff_phase(TIME);
     float wet = .41+.59*rain;
 
     // Sparse mobile beads and the meniscus along the upper transom.
@@ -56,20 +59,43 @@ void fragment() {
         coords.y = min(UV.y,.168)*.393+1.026*max(.0,UV.y-.168);
     }
     vec4 held = texture(runoff,coords,-.883);
+    // Overlapping beads collect under the transom, break loose in gusts
+    // and gather again on the lip below. The extra film is confined to
+    // the margins so that a close inspection can still read the relay.
+    float roof = (1.-smoothstep(.17,.452,UV.y))*(.76+.24*wind);
+    float lip = smoothstep(.872,.974,UV.y)*.673;
+    float band = max(roof,lip);
+    if(band>.0){
+        vec2 wet_uv = vec2(UV.x*1.491+.273,UV.y<.5 ? .011+max(.0,UV.y-.113)*.63 :
+            .047+max(.0,.986-UV.y)*1.921);
+        vec4 rim_film = texture(runoff,wet_uv,-.916);
+        if(UV.y>.5) rim_film.g = 1.-rim_film.g;
+        float gather = band*(.66+.39*wet);
+        held.rg += (rim_film.rg-.502)*gather;
+        held.ba = max(held.ba,rim_film.ba*gather);
+    }
     vec2 stagger = vec2(.04,.022)*sin(vec2(.8,.63)*t+meters.x*14.);
     vec2 slow = meters*vec2(.96,.81)-vec2(.0,t*.126+stagger.x);
     vec2 fast = meters*vec2(.773,.71)+vec2(.415,-t*.251+stagger.y);
     vec4 a = texture(traces,slow,-.19);
     vec4 b = texture(traces,fast,-.19);
-    vec4 line = rivulet(UV*sheet_size,t,grit);
+    vec2 pane = UV*sheet_size;
+    vec4 line = rivulet(pane,t,grit);
+    // A smaller pendant behind the first one catches its track. Their
+    // gradients coalesce as the second bead runs into the leading edge.
+    float follow = .5+.5*sin(pane.x*6.71+t*.98);
+    vec2 catch_up = vec2(.0016*follow,.003+follow*.088);
+    vec4 pair = rivulet(pane-catch_up,t,grit);
+    float join = (.43+.34*wind)*(.53+.47*roof);
+    line = mix(line,pair,join*smoothstep(.0,.48,pair.b-line.b));
     vec2 slope = held.rg-.502 + ((a.rg-.502)+.77*(b.rg-.502)+line.rg)*wet;
     float run = max(line.b,max(a.a,b.a*.89))*wet;
     float glaze = max(held.b,run);
     float ridge = max(held.a,max(line.a,(a.b+.77*b.b)*1.52)*wet);
     float margin = min(.5-abs(UV.x-.5),.5-abs(UV.y-.5));
     float intensity = (.38+.62*far)*(.81+.19*wet);
-    float channel = smoothstep(.884,.962,UV.y);
-    float streak = .42*line.b*(1.-line.a);
+    float channel = smoothstep(.884,.962,UV.y)*(.85+.34*wind);
+    float streak = .47*line.b*(1.-line.a);
     float feature = clamp((glaze*.97+ridge*.93)*intensity+channel*.145+streak,.0,.971);
     vec3 refracted = texture(view_tex,clamp(SCREEN_UV+slope*.031,vec2(.001),vec2(.999))).rgb;
     float rim = pow(1.-clamp(dot(eye,n),.0,1.),3.);
@@ -84,7 +110,7 @@ void fragment() {
         light = mix(light,vec3(.943,.119,.052),brake*.72);
     }
     float gleam = clamp(ridge*1.64+max(.0,slope.y*1.32+slope.x*.15)+run*.107,.0,1.);
-    float glow = .672+.43*smoothstep(.0,.237,-eye.y)+.386*flash+amber*1.821;
+    float glow = .662+.216*smoothstep(.0,.237,-eye.y)+.386*flash+amber*2.24;
     if(north && reserve.w>.0){
         vec3 flare = normalize(reserve.xyz-world);
         float glint = 1.-smoothstep(.0,.163,length((-eye-flare)*vec3(.76,1.2,.76)));

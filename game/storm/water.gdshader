@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_always;
+#include "res://storm/gust.gdshaderinc"
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
 uniform sampler2D backdrop : hint_screen_texture, repeat_disable, filter_linear;
 uniform vec3 lightning_dir = vec3(.033,.0,-.999);
@@ -67,29 +68,29 @@ vec3 long_water(vec3 water,vec3 eye,float t,float mask){
     vec3 fine = textureLod(weather,longitudinal * vec2(.571,.0364)-vec2(.074,.021)*t+.031*mid.rg,.66).rgb;
     float crest = (mid.g-.5)*1.21+(low.g-.5)*.87+(fine.g-.5)*1.09;
     float drift = (mid.r-.5)*.86+(low.g-.5)*1.34+(fine.r-.5)*.45;
-    float glare = smoothstep(-.21,.61,crest);
+    float glare = smoothstep(-.267,.563,crest);
     glare = glare*glare*(1.04+mid.r);
     float rough = smoothstep(.086,.491,crest)*.67+fine.r*.53;
     float haze = smoothstep(36.,54.,z);
     vec3 blue = vec3(.056,.072,.089)+vec3(.144,.188,.238)*(rough+haze*.13);
     vec2 ray = normalize(-eye.xz);
     float sway = drift*(.67+rain*.54);
-    float path = stripe(vec3(-3.98,5.298,-38.),ray,.047,sway*.61);
+    float path = stripe(vec3(-3.98,5.298,-38.),ray,.052,sway*.61);
     float red = stripe(stop_left,ray,.0181,sway*.51)+stripe(stop_right,ray,.013,sway*.60);
     red *= 1.-smoothstep(57.,64.,z);
     float angle = smoothstep(.008,.035,eye.y)*(1.-smoothstep(.082,.18,eye.y));
-    vec3 ribbons = vec3(1.,.488,.153)*path*electricity+vec3(.977,.018,.016)*red;
+    vec3 ribbons = vec3(1.,.488,.153)*path*electricity+vec3(1.,.027,.023)*red;
     if (reserve.w>.0) {
         float direct = stripe(reserve.xyz,ray,.029,sway*.62);
         float reflected = stripe(reserve.xyz-vec3(4.71,.0,5.44),ray,.089,sway*.43);
         ribbons += reserve.w*vec3(.691,.777,.863)*(direct*.87+reflected*.31);
     }
-    vec3 sheen = ribbons*(.136+glare*2.053)*(.86+.14*angle);
+    vec3 sheen = ribbons*(.143+glare*2.261)*(.86+.14*angle);
     return mix(water,blue*(1.+flash*.64),.72-.23*mask)+sheen;
 }
 void fragment(){
     vec3 view = normalize(CAMERA_POSITION_WORLD - point);
-    float t = TIME * (.58 + .42 * rain);
+    float t = runoff_phase(TIME)*1.093;
     vec2 uv = point.xz;
     vec3 a = texture(weather, uv * .21 + vec2(t * .067, t * .046)).rgb;
     vec3 b = texture(weather, uv * .427 - vec2(t * .056, t * .17)).rgb;

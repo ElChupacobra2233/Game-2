@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
+#include "res://storm/gust.gdshaderinc"
 // The leaf fold and the lobed skin are geometry. Highlights break up with
 // the wind, including little reflected cold spots from the flooded apron.
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
@@ -8,12 +9,13 @@ uniform float flash = 0.;
 uniform float rain = .62;
 varying vec3 world;
 void vertex(){
-    float strength = .27+.73*rain;
+    float wind = squall(TIME-.14,VERTEX.xz);
+    float strength = (.27+.73*rain)*(.67+.89*wind);
     float gust = sin(.83*TIME+VERTEX.z*.423)+.34*sin(1.87*TIME+VERTEX.x*.65+VERTEX.y*.227);
     float branch = smoothstep(.52,5.47,VERTEX.y);
     float flutter = sin(4.3*TIME+VERTEX.x*8.26+VERTEX.z*6.11);
     float leaf = step(1.5,UV.x)*(1.-step(3.5,UV.x))*UV.y;
-    VERTEX.x += (.056*gust*branch+flutter*.012*leaf)*strength;
+    VERTEX.x += ((.054*gust+.073*wind)*branch+flutter*.014*leaf)*strength;
     VERTEX.y -= .024*leaf*flutter*strength;
     world = VERTEX;
 }

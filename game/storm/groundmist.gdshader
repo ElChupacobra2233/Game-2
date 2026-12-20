@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
+#include "res://storm/gust.gdshaderinc"
 // Two staggered banks of water vapour crossing the ditches and treeline.
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
 uniform float rain = .65;
@@ -13,7 +14,7 @@ void vertex(){
     glow = .23+.77*smoothstep(-.63,.84,dot(normalize(VERTEX.xz),lightning_dir.xz));
 }
 void fragment(){
-    float t = TIME*(.61+.39*rain);
+    float t = runoff_phase(TIME);
     vec2 flow = vec2(p.x-p.z*.71,p.y);
     vec2 uv = flow * vec2(.067,.187);
     float a = texture(weather,uv - t*vec2(.037,.005)).r;

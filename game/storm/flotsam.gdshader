@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://storm/gust.gdshaderinc"
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
 uniform float flash = .0;
 uniform float rain = .63;
@@ -8,10 +9,10 @@ varying vec3 fixed_point;
 void vertex(){
     // The mesh origin follows the waterline. Each rigid item bobs as a whole.
     float phase = COLOR.a * TAU;
-    float t = TIME * (.77 + rain*.32);
+    float t = runoff_phase(TIME)*1.14;
     fixed_point = VERTEX;
     VERTEX.y += .012 * sin(phase+t*2.17) + .006 * sin(phase*2.+t*3.1);
-    VERTEX.xz += vec2(.064,.082) * sin(phase+vec2(t*.68,t*.83));
+    VERTEX.xz += vec2(.064,.082) * sin(phase+vec2(t*.68,t*.83)) * (.74+.26*rain);
 }
 void fragment(){
     vec2 uv = vec2(fixed_point.x + fixed_point.z*.618, fixed_point.y + fixed_point.z*.19);

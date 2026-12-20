@@ -441,12 +441,14 @@ func _lamp(batch: Batch, pos: Vector3, tint: Color, angle: float) -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.emission_enabled = true
 	mat.emission = tint
-	mat.emission_energy_multiplier = 1.55
+	mat.emission_energy_multiplier = 2.41 if bent else 1.55
+	if bent:
+		mat.disable_fog = true
 	var cover := BoxMesh.new()
 	cover.size = Vector3(.36,.098,.55)
 	var lens := SphereMesh.new()
 	lens.radius = .287
-	lens.height = .212
+	lens.height = .254
 	lens.radial_segments = 18
 	lens.rings = 9
 	var bulb := _add(lens if bent else cover, "Refractor", mat, pos)

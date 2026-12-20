@@ -33,11 +33,11 @@ func build(world) -> ShaderMaterial:
 	for s: float in [-1.,1.]:
 		var center: Vector3 = body.transform*(STOP*Vector3(s,1.,1.)-Vector3.BACK*.07)
 		world._water.set_shader_parameter("stop_left" if s>0. else "stop_right",center)
-		var halo: ShaderMaterial = world._glow(center,Color("ff1712"),3.12)
+		var halo: ShaderMaterial = world._glow(center,Color("ff1712"),2.85)
 		halo.set_shader_parameter("strength",.947)
 	var marker: Vector3 = body.transform*Vector3(1.016,.650,2.250)
 	var amber: ShaderMaterial = world._glow(marker,Color("ff8218"),1.17)
-	amber.set_shader_parameter("strength",.482)
+	amber.set_shader_parameter("strength",.644)
 	# The shadow and lower silhouette wrap across the flooded median.
 	var shell := Batch.new()
 	shell.local = body.transform
