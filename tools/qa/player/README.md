@@ -46,9 +46,9 @@ godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/watch.gd
 godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/watch.gd -- --pad --size=1280x800
 ```
 
-`watch.gd` follows the same route as `first.gd -- --details` with every simulated clock tick intact. It takes the four red calls from the notebook, the CRT, the open station and the west window. It checks the incoming stamps, the receiver resting in the cradle when Cal’s number repeats by itself, the 540-second offset from the player’s first keypress and uninterrupted access to both versions of the timecard.
+`watch.gd` follows the same route as `first.gd -- --details` with every simulated clock tick intact. It takes the four red calls from the notebook, the CRT, the open station and the west window. It checks the incoming stamps, the receiver resting in the cradle when Cal’s number repeats by itself, the 540-second offset from the player’s first keypress and uninterrupted access to both versions of the timecard. It also checks that the two crew arrival reports play exactly once and begin within a tenth of a second of the scheduled arrival.
 
-Each wait deliberately leaves the controls alone as soon as the route has solved an emergency. The log measures that wait and its longest stretch without foreground dialogue or the repeated line tones. This allows comparison across changes to dispatch pacing. Rain, room sounds and other station events can still occur during these intervals. The elapsed time is measured in fixed simulation frames. This test runs faster than wall time on most machines.
+Each wait deliberately leaves the controls alone as soon as the route has solved an emergency. The log measures that wait and its longest stretch without foreground dialogue or the repeated line tones. This allows comparison across changes to dispatch pacing. Rain, room sounds and other station events can still occur during these intervals. The elapsed time is measured in fixed simulation frames. Godot runs the frames as quickly as the machine allows.
 
 ## Rendered regression captures
 

@@ -12,6 +12,12 @@ func hear_clip(clip: String) -> void:
 	echoes += clip.trim_prefix("echo_")
 	check(game.items.receiver=="" and not game.dialogue.busy() and game.shift.ringing=="","Hear the idle digits without masking an emergency")
 
+func mark_line(id: String, who: String, words: String) -> void:
+	super.mark_line(id,who,words)
+	if id in ["fire_safe_0","relay_cleared_0"]:
+		var eta: float = game.shift.state.medic_eta if id=="fire_safe_0" else game.shift.state.relay_eta
+		check(absf(game.shift.time-eta)<.1,"Dispatch hears the crew arrive on time • "+id)
+
 func handover() -> bool:
 	details=true
 	game.director.pair.tone.connect(hear_clip)
@@ -63,6 +69,9 @@ func reach_report(id: String) -> bool:
 	if id=="relay":
 		check(echoes=="2174","The beige line repeats Cal’s four digits by itself")
 		check(absf(first_echo-game.director.pair.reel.stamp-540.)<.1,"Exactly nine minutes from the first digit")
+	if id=="self":
+		for cue in ["fire_safe_0","relay_cleared_0"]:
+			check(spoken.count(cue)==1,"Exactly one arrival report • "+cue)
 	if not game.modal.is_empty(): await dismiss()
 	if id=="self" and not await walk(0,1.24): return false
 	return check(game.modal=="","Free to answer the "+id+" call")
