@@ -94,7 +94,7 @@ func inspect_sheet() -> void:
 			var ray_axis:=Vector3(0.,1.,.85 if target.z>.525 else 0.)
 			var query:=PhysicsRayQueryParameters3D.create(target+ray_axis*.1,target-ray_axis*.1)
 			var hit:=space.intersect_ray(query)
-			require(not hit.is_empty() and hit.collider.get_meta("action","")=="map" and hit.position.distance_to(target)<.00025,"Hit survey at "+str(uv))
+			require(not hit.is_empty() and hit.collider.get_meta("action","")=="atlas" and hit.position.distance_to(target)<.00025,"Hit survey at "+str(uv))
 	for uv in [Vector2(.5,.5),Vector2(.81,.51),Vector2(.6,.86)]:
 		var target:=survey.to_global(survey.point(uv))
 		var ray:=PhysicsRayQueryParameters3D.create(camera.position,target+(target-camera.position)*.04)
@@ -166,7 +166,7 @@ func dispatcher_checks() -> void:
 			var uv:=Vector2(sample[0],sample[1])
 			actor.camera.look_at(survey.to_global(survey.point(uv)))
 			var found:=actor.ray_target()
-			require(found=="map","Reach %s from %s, got '%s'" % [uv,eye,found])
+			require(found=="atlas","Reach %s from %s, got '%s'" % [uv,eye,found])
 		for sample in [["crt",Vector3(-.402,.798,.061)],["notes",Vector3(-.026,.774,.142)]]:
 			actor.camera.look_at(sample[1])
 			require(actor.ray_target()==sample[0],"Keep %s accessible at %s" % [sample[0],eye])

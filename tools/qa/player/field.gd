@@ -6,13 +6,16 @@ const TARGETS:={
 	"Quarry":Vector2(.57,.754), "Cider":Vector2(.537,.50)
 }
 
-func default_controls() -> bool: return true
+var flat:bool="--flat" in OS.get_cmdline_user_args()
+var brief:bool="--art" in OS.get_cmdline_user_args()
+
+func default_controls() -> bool: return not flat
 
 func aim_field(area:String) -> bool:
 	var field=game.papers.survey
 	var target:Vector3=field.to_global(field.point(TARGETS[area]))
 	await glance(target-game.player.camera.global_position)
-	return check(game.player.target=="map","Aim at "+area+" on the folded survey")
+	return check(game.player.target=="atlas","Aim at "+area+" on the folded survey")
 
 func reconcile(places:Array) -> bool:
 	await frames(4)
@@ -31,30 +34,126 @@ func reconcile(places:Array) -> bool:
 	var expected:String=places[-1] if places.size() else "none"
 	return check(game.shift.state.pin==expected,"Most recent mark is "+expected)
 
+func steer_field(point:Vector2) -> bool:
+	var view=game.field_view
+	for i in 240:
+		var delta:Vector2=point-view.cursor
+		if delta.length()<.002: break
+		var amount:=Vector2(delta.x,delta.y/1.5)*45.
+		if amount.length()<.51: amount=amount.normalized()*.51
+		axis(JOY_AXIS_LEFT_X,clampf(amount.x,-1,1))
+		axis(JOY_AXIS_LEFT_Y,clampf(amount.y,-1,1))
+		await frames(1)
+	axis(JOY_AXIS_LEFT_X,0.)
+	axis(JOY_AXIS_LEFT_Y,0.)
+	await frames(2)
+	return check(view.cursor.distance_to(point)<.005,"Guide pencil to "+str(point))
+
+func mark_field(area:String) -> bool:
+	var uv:Vector2=TARGETS[area]
+	if pad:
+		if not await steer_field(uv): return false
+		await use()
+	else:
+		await click(game.field_view.project(uv))
+	return true
+
+func inspect_atlas() -> bool:
+	var view=game.field_view
+	var model=game.papers.survey
+	if not check(view.visible and game.modal=="atlas" and game.player.cinematic,"Inspect the physical survey"): return false
+	if not check(view.camera.global_position.distance_to(view.EYE)<.005,"Camera stays over desk after entry"): return false
+	if not check(game.papers.clipboard.model.get_node("Pencil").visible==not game.prefs.hands,"Pencil leaves clipboard"): return false
+	if not await reconcile([]): return false
+	await capture("chart")
+	await frames(380)
+	if not await mark_field("Cider"): return false
+	await frames(22)
+	if not check(model.live.mesh!=null and model.inking.distance_to(TARGETS.Cider)<.006,"Draw visible loop on the sheet"): return false
+	await capture("writing")
+	await frames(12)
+	if not await reconcile(["Cider"]): return false
+	await capture("cider")
+	if brief: return true
+	if pad: await press(JOY_BUTTON_Y)
+	else: await tap(KEY_T)
+	if not check(game.modal=="map" and game.documents.reading and game.documents.typescript.text.contains("Nov. 16, 1965"),"Large-print survey notes"): return false
+	await dismiss()
+	if not await aim_field("Cider"): return false
+	await use()
+	if pad: await press(JOY_BUTTON_DPAD_UP)
+	else: await tap(KEY_Q)
+	if not check(game.modal=="map" and game.documents.active=="crossings","Read crossing sketches"): return false
+	await dismiss()
+	if not await aim_field("Pine"): return false
+	await use()
+	if pad: await press(JOY_BUTTON_RIGHT_SHOULDER)
+	else: await tap(KEY_SPACE)
+	if not check(game.modal=="map" and game.documents.active=="map","Flat map from desk"): return false
+	await dismiss()
+	if not await aim_field("Cider"): return false
+	await use()
+	if not await mark_field("Cider"): return false
+	if not await reconcile([]): return false
+	var destination:=Vector2(.25,.68)
+	if pad:
+		await press(JOY_BUTTON_X)
+		if not await steer_field(destination): return false
+		await press(JOY_BUTTON_A)
+	else:
+		var pick:Vector2=view.project(model.bus_at)-Vector2(0,12)
+		var drop:Vector2=view.project(destination)-Vector2(0,12)
+		mouse(pick,MOUSE_BUTTON_LEFT,true)
+		await frames(2)
+		if not check(view.dragging and model.carried,"Lift miniature by roof"): return false
+		for i in 12:
+			motion(pick.lerp(drop,(i+1.)/12.),(drop-pick)/12.,MOUSE_BUTTON_MASK_LEFT)
+			await frames(2)
+		mouse(drop,MOUSE_BUTTON_LEFT,false)
+		await frames(2)
+	if not check(not model.carried and model.bus_at.distance_to(destination)<.005,"Bus comes to rest at chosen position"): return false
+	if not await reconcile([]): return false
+	if pad: await press(JOY_BUTTON_DPAD_RIGHT)
+	else: await click(view.project(destination),MOUSE_BUTTON_WHEEL_UP)
+	if not check(view.zoom>1.1,"Magnify print"): return false
+	var chosen:=[]
+	for area in TARGETS:
+		if not await mark_field(area): return false
+		chosen.append(area)
+		if not await reconcile(chosen): return false
+	await capture("pins")
+	await quicksave()
+	if not check(view.visible and game.modal=="atlas","Save in place"): return false
+	return true
+
 func exercise_scene() -> void:
 	if pad: await press(JOY_BUTTON_A)
 	else: await choose("new")
 	await frames(430)
 	if not check(game.in_game and game.player.seated,"New shift at the chair"): return
-	await capture("seat")
+	if not brief: await capture("seat")
 	for area in TARGETS:
 		if not await aim_field(area): return
-	await capture("paper")
+	if not brief: await capture("paper")
 	await use()
-	if not check(game.modal=="map" and game.documents.active=="map","Lift field chart at the desk"): return
-	if not await reconcile([]): return
-	if pad: await press(JOY_BUTTON_Y)
-	else: await tap(KEY_T)
-	check(game.documents.reading and game.documents.typescript.text.contains("Nov. 16, 1965"),"Read the older survey note")
-	if pad: await press(JOY_BUTTON_Y)
-	else: await tap(KEY_T)
-	var selected:=[]
-	for area in TARGETS:
-		if not await mark_paper(TARGETS[area]): return
-		selected.append(area)
+	await frames(5)
+	var selected:=TARGETS.keys()
+	if not flat:
+		if not await inspect_atlas() or brief: return
+	else:
+		if not check(game.modal=="map" and game.documents.active=="map","Flat control preference"): return
+		if not await reconcile([]): return
+		if pad: await press(JOY_BUTTON_Y)
+		else: await tap(KEY_T)
+		check(game.documents.reading and game.documents.typescript.text.contains("Nov. 16, 1965"),"Read the older survey note")
+		if pad: await press(JOY_BUTTON_Y)
+		else: await tap(KEY_T)
+		for area in TARGETS:
+			if not await mark_paper(TARGETS[area]): return
 		if not await reconcile(selected): return
-	await capture("pins")
-	await quicksave()
+		await capture("pins")
+		await quicksave()
+	var stored:Dictionary=game.items.get("field",{}).duplicate(true)
 	await dismiss()
 	if not await aim_field("Cider"): return
 	await capture("ink")
@@ -72,8 +171,15 @@ func exercise_scene() -> void:
 		if not await reconcile(selected): return
 	await dismiss()
 	await load_manual()
-	if not check(game.modal=="map" and game.player.seated,"Restore the chart at the desk"): return
+	if not check(game.modal==("map" if flat else "atlas") and game.player.seated,"Restore the chart at the desk"): return
 	if not await reconcile(TARGETS.keys()): return
+	if not flat:
+		var field=game.field_view
+		var expected:=Vector2(stored.bus[0],stored.bus[1])
+		check(game.papers.survey.bus_at.distance_to(expected)<.0001,"Restore miniature")
+		check(absf(field.zoom-stored.zoom)<.001 and field.cursor.distance_to(TARGETS.Cider)<.005,"Restore zoom and pointer")
+		check(field.visible and field.camera.global_position.distance_to(field.EYE)<.005,"Reopen close perspective")
 	await dismiss()
+	check(game.papers.clipboard.model.get_node("Pencil").visible and not game.player.cinematic,"Return pencil and player control")
 	for area in TARGETS:
 		if not await aim_field(area): return

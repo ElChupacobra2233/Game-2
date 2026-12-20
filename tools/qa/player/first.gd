@@ -49,10 +49,10 @@ func desk_chart(location: String) -> bool:
 	var target:Vector3=survey.to_global(survey.point(Vector2(.46,.54)))
 	await glance(target-game.player.camera.global_position)
 	await frames(35)
-	if not check(game.player.target=="map" and game.hud.prompt_bg.visible,"Reach the folded survey from the chair"): return false
+	if not check(game.player.target=="atlas" and game.hud.prompt_bg.visible,"Reach the folded survey from the chair"): return false
 	await use()
 	await frames(24)
-	if not check(game.modal=="map" and game.documents.active=="map","Read the desk copy"): return false
+	if not check(game.modal=="atlas" and game.field_view.visible,"Read the folded desk copy"): return false
 	if location=="Cider":
 		if pad: await press(JOY_BUTTON_DPAD_UP)
 		else: await tap(KEY_Q)
@@ -64,6 +64,10 @@ func desk_chart(location: String) -> bool:
 		if pad: await navigate(JOY_BUTTON_DPAD_RIGHT,2)
 		else: await choose("road|E2")
 		if not check(game.documents.trace=="E2" and game.shift.state.pin=="Pine","Trace the rail crossing before changing the marker"): return false
+	else:
+		if pad: await press(JOY_BUTTON_RIGHT_SHOULDER)
+		else: await tap(KEY_SPACE)
+		if not check(game.modal=="map" and game.documents.active=="map","Read the road index"): return false
 	return true
 
 func read_map(location: String, point: Vector2) -> bool:

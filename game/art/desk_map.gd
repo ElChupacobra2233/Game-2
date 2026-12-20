@@ -6,6 +6,10 @@ const STOCK:=preload("res://art/desk_survey.png")
 # reprinted in the modern road index, measured in original survey dots.
 const FIELD_DOTS:=Vector2(4500,3000)
 const INDEX_DOTS:=Rect2(1400,325,3000,2000)
+const DEFAULT_BUS:=Vector2(.31,.5)
+const BUS_LIMITS:=Rect2(.075,.094,.815,.807)
+const SEGMENTS:=74
+const NO_MARK:=Vector2(-10.,-10.)
 const COLUMNS:=96
 const ROWS:=64
 const STRIDE:=COLUMNS+1
@@ -15,6 +19,13 @@ var overhang:=.074
 var sheet:=MeshInstance3D.new()
 var pencil:=MeshInstance3D.new()
 var contact:=MeshInstance3D.new()
+var trim:=MeshInstance3D.new()
+var bus:=preload("res://art/bus7.glb").instantiate() as Node3D
+var bus_at:=NO_MARK
+var carried:=false
+var paper:=ShaderMaterial.new()
+var inking:=NO_MARK
+var live:=MeshInstance3D.new()
 var body:=StaticBody3D.new()
 var collider:=CollisionShape3D.new()
 var marks:=PackedVector2Array()
@@ -33,15 +44,17 @@ func _ready() -> void:
 	add_child(sheet)
 	sheet.name="RagStock"
 	sheet.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-	var paper:=StandardMaterial3D.new()
-	paper.albedo_texture=STOCK
-	paper.albedo_color=Color("e0dded")
-	paper.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	paper.roughness=.88
-	paper.metallic_specular=.14
-	paper.cull_mode=BaseMaterial3D.CULL_DISABLED
-	paper.vertex_color_use_as_albedo=true
+	paper.shader=preload("res://art/field.gdshader")
+	paper.set_shader_parameter("stock",STOCK)
 	sheet.material_override=paper
+	add_child(trim)
+	trim.name="RawEdge"
+	var deckle:=StandardMaterial3D.new()
+	deckle.albedo_color=Color("b99d75")
+	deckle.roughness=.93
+	deckle.cull_mode=BaseMaterial3D.CULL_DISABLED
+	trim.material_override=deckle
+	trim.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(contact)
 	contact.name="EdgeShade"
 	contact.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -54,15 +67,18 @@ func _ready() -> void:
 	add_child(pencil)
 	pencil.name="GreasePencil"
 	pencil.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Fresh chinagraph marks stay distinct from the old red high-water line.
-	var ink:=StandardMaterial3D.new()
-	ink.roughness=.72
-	ink.albedo_color=Color("123352")
-	ink.cull_mode=BaseMaterial3D.CULL_DISABLED
+	var ink:=ShaderMaterial.new()
+	ink.shader=preload("res://art/grease.gdshader")
 	pencil.material_override=ink
+	add_child(live)
+	live.name="PencilStroke"
+	live.material_override=ink
+	live.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bus)
+	bus.name="Bus7"
 	add_child(body)
 	body.name="RoadIndex"
-	body.set_meta("action","map")
+	body.set_meta("action","atlas")
 	body.collision_layer=2
 	body.collision_mask=0
 	body.add_child(collider)
@@ -163,7 +179,9 @@ func _build() -> void:
 	shape.backface_collision=true
 	collider.shape=shape
 	_edge_shade()
+	_stock_edge()
 	_draw_marks()
+	place_bus(DEFAULT_BUS if bus_at==NO_MARK else bus_at,carried,true)
 
 func _edge_shade() -> void:
 	# Ambient occlusion where a lifted edge is below the shadow map's bias.
@@ -213,7 +231,67 @@ func sheet_point(uv:Vector2) -> Vector3:
 		return vertices[i]*(1.-p.x-p.y)+vertices[i+1]*p.x+vertices[i+STRIDE]*p.y
 	return vertices[i+STRIDE+1]*(p.x+p.y-1.)+vertices[i+1]*(1.-p.y)+vertices[i+STRIDE]*(1.-p.x)
 
-func sync(markers:Array) -> void:
+func _stock_edge() -> void:
+	var edge:=SurfaceTool.new()
+	edge.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ids:=range(COLUMNS)
+	for i in ROWS: ids.append(i*STRIDE+COLUMNS)
+	for j in COLUMNS: ids.append(ROWS*STRIDE+COLUMNS-j)
+	for i in ROWS+1: ids.append((ROWS-i)*STRIDE)
+	for i in ids.size():
+		var p:=vertices[ids[i]]
+		edge.set_normal(Vector3.RIGHT)
+		edge.add_vertex(p)
+		edge.add_vertex(p-Vector3.UP*(.00052+.00014*sin(31.*i)))
+		if i:
+			for j in [-2,-1,0,0,-1,1]: edge.add_index(i*2+j)
+	edge.generate_normals()
+	trim.mesh=edge.commit()
+
+static func coord(values:Variant,fallback:Vector2) -> Vector2:
+	if not values is Array or values.size()!=2: return fallback
+	for value in values:
+		if typeof(value) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(value): return fallback
+	return Vector2(values[0],values[1]).clamp(Vector2.ZERO,Vector2.ONE)
+
+static func bus_coord(uv:Vector2) -> Vector2:
+	# The marker has to rest on the desk. Leave clearance around the clip
+	# and the edge curling over the knee well.
+	uv=uv.clamp(BUS_LIMITS.position,BUS_LIMITS.end)
+	uv.y=minf(uv.y,.775+uv.x*.39)
+	return uv
+
+func place_bus(uv:Vector2,lifted:bool=false,force:bool=false) -> void:
+	uv=bus_coord(uv)
+	if not force and carried==lifted and bus_at.is_equal_approx(uv): return
+	bus_at=uv
+	carried=lifted
+	var center:=field_uv(uv)
+	var p:=sheet_point(center)
+	var wheels:=PackedVector3Array()
+	for x in [-.022,.0293]:
+		for z in [-.0087,.0087]:
+			wheels.append(sheet_point(center+Vector2(x/width,z/depth)))
+	# Seat all four tyres against the actual folded sheet. A single axle
+	# may bridge a millimetre or two of paper if the chassis sits on a fold.
+	var east:=(wheels[2]+wheels[3]-wheels[0]-wheels[1]).normalized()
+	var south:=(wheels[1]+wheels[3]-wheels[0]-wheels[2]).normalized()
+	var up:=south.cross(east).normalized()
+	var level:=-INF
+	for tyre in wheels:
+		level=maxf(level,up.dot(tyre-p))
+	level=maxf(level,-.0026)
+	var lift:=.019 if carried else .0
+	bus.transform=Transform3D(Basis(east,up,east.cross(up)),p+Vector3.UP*(level/up.y+lift))
+	paper.set_shader_parameter("bus_feet",p)
+	paper.set_shader_parameter("lift",lift)
+
+func shadow(active:bool,tip:Vector3=Vector3.ZERO) -> void:
+	paper.set_shader_parameter("hand_active",active)
+	if active: paper.set_shader_parameter("hand_tip",tip)
+
+func sync(markers:Array,field:Dictionary={}) -> void:
+	if is_node_ready() and not carried: place_bus(coord(field.get("bus"),DEFAULT_BUS))
 	var changed:=marks.size()!=markers.size()
 	if not changed:
 		for i in marks.size():
@@ -226,24 +304,49 @@ func sync(markers:Array) -> void:
 		marks.append(Vector2(mark[0],mark[1]).clamp(Vector2.ZERO,Vector2.ONE))
 	if is_node_ready(): _draw_marks()
 
+func _sample(mark:Vector2,n:int,side:float) -> Vector3:
+	var t:=TAU*n/(SEGMENTS-5.)+.071+mark.x*.12
+	var grain:=.00030*sin(t*21.5+mark.y*51.)+.00017*cos(t*33.)
+	var radius:=.0375+.0022*sin(t*3.+mark.y)+.0013*cos(t*5.)+grain
+	radius+=.003*smoothstep(SEGMENTS-7.,SEGMENTS,float(n))
+	radius+=side*(.00161+.00031*cos(t*3.)+.00013*sin(t*19.))
+	var off:=Vector2(cos(t)*1.08,sin(t)*.88)*radius
+	var uv:=field_uv(mark)+off/Vector2(width,depth)
+	return sheet_point(uv)+Vector3.UP*.00063
+
+func _line(tool:SurfaceTool,mark:Vector2,steps:int,offset:int=0) -> void:
+	for n in steps+1:
+		for k in 2:
+			tool.set_uv(Vector2(float(n)/SEGMENTS,k))
+			tool.set_normal(Vector3.UP)
+			tool.add_vertex(_sample(mark,n,k*2.-1.))
+		if n:
+			for i in [-2,-1,0,0,-1,1]: tool.add_index(offset+n*2+i)
+
 func _draw_marks() -> void:
-	pencil.visible=not marks.is_empty()
-	if marks.is_empty():
-		pencil.mesh=null
-		return
+	var count:=0
 	var lines:=SurfaceTool.new()
 	lines.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var i:=0
 	for mark in marks:
-		var center:=field_uv(mark)
-		for n in 57:
-			var t:=TAU*n/46.+mark.x*.81
-			var unit:=Vector2(cos(t),sin(t))/Vector2(width,depth)
-			var r:=.012+.00072*sin(3.*t+mark.y)+.00035*cos(7.*t)+.003*smoothstep(43.,56.,float(n))
-			for dr in [-.001,.001]:
-				lines.set_normal(Vector3.UP)
-				lines.add_vertex(sheet_point(center+unit*(r+dr))+Vector3.UP*.00065)
-			if n:
-				for j in [i-2,i-1,i,i,i-1,i+1]: lines.add_index(j)
-			i+=2
-	pencil.mesh=lines.commit()
+		if inking.is_equal_approx(mark): continue
+		_line(lines,mark,SEGMENTS,count*(SEGMENTS+1)*2)
+		count+=1
+	pencil.visible=count>0
+	pencil.mesh=lines.commit() if count else null
+
+func stroke(mark:Vector2,fraction:float) -> Vector3:
+	if not inking.is_equal_approx(mark):
+		inking=mark
+		_draw_marks()
+	var steps:=clampi(roundi(fraction*SEGMENTS),1,SEGMENTS)
+	var lines:=SurfaceTool.new()
+	lines.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_line(lines,mark,steps)
+	live.mesh=lines.commit()
+	return to_global(_sample(mark,steps,0.))
+
+func finish_stroke() -> void:
+	if inking==NO_MARK: return
+	inking=NO_MARK
+	live.mesh=null
+	_draw_marks()
