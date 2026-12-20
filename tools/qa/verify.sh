@@ -67,6 +67,9 @@ verify passing_cruiser -s ../tools/qa/patrol.gd
 verify line_echo --fixed-fps 60 -s ../tools/qa/pair.gd
 verify handset_echo --fixed-fps 60 -s ../tools/desk/echo_test.gd
 verify cable_contact --fixed-fps 60 -s ../tools/desk/bell_test.gd
+verify winding --fixed-fps 60 -s ../tools/desk/winding_test.gd
+verify fold_contact --fixed-fps 60 -s ../tools/desk/fold_test.gd
+verify fold_support -s ../tools/desk/folds.gd -- --check
 verify pen_contact --fixed-fps 60 -s ../tools/desk/writing_test.gd
 verify kit_keys --fixed-fps 60 -s ../tools/desk/kit_test.gd
 verify kit_table --fixed-fps 60 -s ../tools/desk/kit_host.gd
@@ -106,6 +109,7 @@ if [[ -f tools/qa/player/play.gd ]]; then
 fi
 if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify full_shift -s res://tests/campaign_smoke.gd
+  verify first_calls -s res://tests/campaign_opening.gd
   verify full_cases -s res://tests/campaign_test.gd
   verify full_authoring -s res://tests/campaign_authoring.gd
   verify acoustic_stamp -s res://tests/campaign_afterimage.gd
