@@ -68,6 +68,8 @@ The open journal backing is drawn at twice the 1050 × 587 control size. It cont
 `game/art/road_card.gd` draws on the same 3,000 × 2,000 plate as `roads.py`. Keep the northern bends registered and the grade crossing south of the freight tunnel. Run `godot --headless --path game -s ../tools/map/road_test.gd` to verify destinations, bounds, zoom and mouse input. For graphical review run from a display without `--headless` and append `-- --capture="$PWD/build/qa/approaches"`.
 
 
+Run `python3 tools/map/check_maps.py` after revising the road index or card. It collects the pin positions and lettering used by the print generators, checks 31 sites against the large-print grid and verifies 28 captions in both versions of the illustrated card. Use `--pixels` to reprint all three survey assets in a temporary directory for an exact pixel comparison. The full print pass requires the same fonts and rasterizer versions as the originals.
+
 ## Folded desk survey
 
 Both 3000 × 2000 textures use the same terrain. The original field plate is 4500 × 3000 dots, with the road index at an offset of 1400 × 325 dots. Keep this registration in sync with `game/art/desk_map.gd` when redrawing the roads. The terrain is a synthetic relief with a forty-foot contour interval, heavier two-hundred-foot contours, floodplain, canopy, farmland and streets. The desk carries the older field print with a red 1965 high-water line. The wall has the lighter relief and the current emergency legend. Interaction opens the emergency index from either copy. The large-print reader describes both.
