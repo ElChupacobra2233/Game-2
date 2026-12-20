@@ -5,7 +5,13 @@ const SURFACE := preload("res://desk/grip.gdshader")
 const FIBERS := preload("res://desk/hand_fibers.png")
 const WRIST := Vector3(.029,.033,.069)
 const PARTS := ["Palm","Nail","Shirt","Cuff","Wool"]
-var roll := -2.53
+const HOLD_ROLL := -2.53
+var offset := Vector3.ZERO
+var tilt := 0.
+var _pressure := 0.
+var _phase := 0.
+var _stress := 0.
+var _air := 1.
 var _rig: Node3D
 var _hand: MeshInstance3D
 var _sleeve: MeshInstance3D
@@ -30,6 +36,23 @@ func _ready() -> void:
 			_materials[key] = mat
 			part.set_surface_override_material(i,mat)
 
+func breathe(delta: float, lift: float, motion: float, danger: float, quiet: bool) -> void:
+	# A few millimetres of travel, with a small catch as the room goes quiet.
+	_stress = lerpf(_stress,danger,1.-exp(-delta*(2.7 if danger>_stress else .78)))
+	_air = move_toward(_air,.0 if quiet else 1.,delta*(3.3 if quiet else .94))
+	_phase = fmod(_phase+delta*_air*(1.61+.66*_stress),TAU*8.)
+	var scale_by := smoothstep(.64,.99,lift)*motion
+	if scale_by<=0.:
+		offset = Vector3.ZERO
+		tilt = .0
+		_pressure = .0
+		return
+	var breath := sin(_phase)+.18*sin(_phase*2.-.43)
+	var pulse := .00033*_stress*_air*sin(_phase*5.)
+	offset = Vector3(.0016*sin(.5*_phase+.32),.0036*breath+pulse,.0021*cos(_phase))*scale_by
+	tilt = scale_by*(.0075*sin(_phase-.51)+.003*sin(_phase*.625))
+	_pressure = scale_by*clampf(.21+.47*_stress+.17*(1.-_air)+.139*sin(_phase*.875+.36),0.,1.)
+
 func grip(phone: Dictionary, camera: Camera3D) -> void:
 	var contact: float = phone.reach
 	visible = contact>0. and camera!=null
@@ -37,7 +60,7 @@ func grip(phone: Dictionary, camera: Camera3D) -> void:
 		return
 	var side: float = phone.side
 	var target: Transform3D = phone.handset.global_transform*Transform3D(Basis(Vector3.UP,-side*.244),Vector3(0,.024,0))
-	target.basis *= Basis(Vector3.RIGHT,lerpf(-1.09,roll,smoothstep(.045,.826,phone.lift)))
+	target.basis *= Basis(Vector3.RIGHT,lerpf(-1.09,HOLD_ROLL,smoothstep(.045,.826,phone.lift)))
 	var screen := get_viewport().get_visible_rect().size
 	if contact<1.:
 		var approach := smoothstep(0.,1.,contact)
@@ -61,6 +84,7 @@ func grip(phone: Dictionary, camera: Camera3D) -> void:
 	var curve := _sleeve.global_basis.inverse()*camera.global_basis*Vector3(.012*side,lerpf(-.135,-.034,phone.lift),.046)
 	for key in ["Palm","Nail"]:
 		_materials[key].set_shader_parameter("looseness",1.-smoothstep(.64,1.,contact))
+		_materials[key].set_shader_parameter("pressure",_pressure)
 	for key in ["Shirt","Cuff","Wool"]:
 		_materials[key].set_shader_parameter("direction",dir)
 		_materials[key].set_shader_parameter("elbow",curve)

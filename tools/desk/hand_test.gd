@@ -60,6 +60,63 @@ func framing() -> void:
 			desk.sync({"hands":true,"receiver":""})
 			step(35)
 
+func held_motion() -> void:
+	camera.position = Vector3(0,1.51,1.24)
+	camera.look_at(Vector3(.011,.987,-.03))
+	camera.fov = 63.
+	var red: Dictionary = desk._phones.red
+	var state := {"hands":true,"receiver":"red","danger":0.,"sway":1.}
+	desk.sync(state)
+	step(40)
+	var low := INF
+	var high := -INF
+	var pressure := .0
+	var attached := true
+	for i in 260:
+		step(1)
+		low = minf(low,red.arm.offset.y)
+		high = maxf(high,red.arm.offset.y)
+		pressure = maxf(pressure,red.arm._pressure)
+		var position: Vector3 = red.handset.to_global(Vector3(0,.024,0))
+		attached = attached and position.distance_to(red.arm.global_position)<.0005
+	verify(high-low>.004 and high-low<.01,"Breathing stays within 10 mm")
+	verify(attached,"Arm follows breathing while in contact")
+	state.danger = 1.
+	desk.sync(state)
+	step(90)
+	verify(red.arm._pressure>pressure,"Dispatcher tightens her hold under stress")
+	verify(red.arm._materials.Nail.get_shader_parameter("pressure")==red.arm._materials.Palm.get_shader_parameter("pressure"),"Nails and finger pressures agree")
+	state.silence = true
+	desk.sync(state)
+	step(40)
+	var frozen: Transform3D = red.handset.global_transform
+	step(50)
+	verify(red.handset.global_transform.is_equal_approx(frozen),"Held breath during silence")
+	state.silence = false
+	desk.sync(state)
+	step(51)
+	verify(not red.handset.global_transform.is_equal_approx(frozen),"Breathing resumes")
+	state.sway = 0.
+	desk.sync(state)
+	step(1)
+	var still: Transform3D = red.handset.global_transform
+	step(61)
+	verify(red.handset.global_transform.is_equal_approx(still) and red.arm._pressure==0.,"Movement preference zero")
+	state.receiver = "beige"
+	state.sway = 1.
+	desk.sync(state)
+	step(36)
+	desk.dial_enter(camera,"62")
+	desk._dialer._process(.5)
+	step(1)
+	var beige: Dictionary = desk._phones.beige
+	var posed: Transform3D = beige.handset.global_transform
+	step(60)
+	verify(beige.handset.global_transform.is_equal_approx(posed) and beige.arm._pressure==0.,"Dial close-up remains steady")
+	desk.dial_leave()
+	desk.sync({"hands":true})
+	step(35)
+
 func run() -> void:
 	camera = Camera3D.new()
 	camera.position = Vector3(0,1.51,1.24)
@@ -133,5 +190,6 @@ func run() -> void:
 	desk.sync({"hands":true,"receiver":""})
 	step(35)
 	framing()
+	held_motion()
 	print("Grip checks: %d, failures: %d" % [checks,errors])
 	quit(1 if errors else 0)

@@ -62,6 +62,9 @@ var _open := false
 var _hand := ""
 var _hands := false
 var _grip_script: Script
+var _sway := 0.
+var _danger := 0.
+var _quiet := false
 var _ring := ""
 var _lift_red := 0.
 var _elevation := 0.
@@ -258,6 +261,9 @@ func sync(state: Dictionary) -> void:
 	_open = state.get("drawer",false)
 	_hand = state.get("receiver","")
 	_hands = state.get("hands",false)
+	_sway = clampf(float(state.get("sway",0.)),0.,1.)
+	_danger = clampf(float(state.get("danger",0.)),0.,1.)
+	_quiet = state.get("silence",false)
 	if _hands and _grip_script==null:
 		# Cache the mesh before the first pickup without instancing either arm.
 		_grip_script = load("res://desk/hand.gd")
@@ -330,6 +336,9 @@ func _process(delta: float) -> void:
 			phone.reach = move_toward(phone.reach,1.,delta*6.2)
 		elif phone.lift<=0.:
 			phone.reach = move_toward(phone.reach,.0,delta*6.6)
+		if _hands and phone.arm!=null:
+			var dialing: bool = _dialer.focused and key=="beige"
+			phone.arm.breathe(delta,phone.lift,0. if dialing else _sway,_danger,_quiet)
 		var lifting: bool = picked and (not _hands or phone.reach>=1.)
 		_animate_phone(phone, lifting, key==_ring,delta*(1.23 if _hands else 1.))
 		if phone.arm!=null:
@@ -434,6 +443,9 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 		var depth := clampf(.2218/tan(deg_to_rad(camera.fov)*.5),.251,.48)
 		near_right = camera.project_position(get_viewport().get_visible_rect().size*offset,.236 if pane else depth)
 		basis = camera.global_basis*Basis(Vector3.BACK,-side*1.14)*Basis(Vector3.RIGHT,.451)
+		if not pane and p.arm!=null:
+			near_right += camera.global_basis*p.arm.offset
+			basis = Basis(camera.global_basis.z,p.arm.tilt*side)*basis
 		if not pane and camera.global_position.y<1.31:
 			var cup := near_right+basis*Basis(Vector3.UP,-side*.244)*Vector3(.097*side,-.025,0)
 			if absf(cup.z)<.59 and absf(cup.x)<1.384:

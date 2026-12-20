@@ -51,6 +51,9 @@ func run() -> void:
 	if "--framing" in OS.get_cmdline_user_args():
 		await framing()
 		return
+	if "--stress" in OS.get_cmdline_user_args():
+		state.sway = 1.
+		state.danger = 1.
 	desk.sync(state)
 	for i in 35:
 		desk._process(1./60.)

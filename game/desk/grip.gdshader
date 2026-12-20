@@ -4,6 +4,7 @@ render_mode diffuse_burley,specular_schlick_ggx;
 uniform sampler2D fibers : filter_linear_mipmap,repeat_enable;
 uniform int part = 0;
 uniform float looseness = 0.;
+uniform float pressure = 0.;
 uniform vec3 direction = vec3(0.,0.,1.);
 uniform float reach = .39;
 uniform vec3 elbow = vec3(0.);
@@ -24,6 +25,12 @@ void vertex() {
 		VERTEX.x += wrist*.031;
 		VERTEX.z -= wrist*.009;
 		NORMAL = rotate_about(NORMAL,vec3(0.,1.,0.),.36*wrist,sqrt(1.-.1296*wrist*wrist));
+		// Tighten the distal pads around the grip. The nails follow the same skin.
+		float pad = (1.-smoothstep(-.025,.001,skin.y))*pressure;
+		float thumb_pad = smoothstep(.003,.017,skin.z);
+		VERTEX.y += .00084*pad;
+		VERTEX.z += pad*mix(.00154,-.00141,thumb_pad);
+		VERTEX.x += pad*.00068*thumb_pad;
 	}
 	if (part<=1 && looseness>.0) {
 		// Open the four curling digits on approach, then oppose with the thumb.
@@ -76,7 +83,8 @@ void fragment() {
 		float pores = tile.r-.5;
 		vec3 detail = (tile.b-.5)*vec3(.058,.045,.033)+vec3(.038*pores);
 		NORMAL = relief(NORMAL,VERTEX,(part==0?.000026:.000008)*pores);
-		ALBEDO = base*(part==0?.89:.925)+detail;
+		float blanch = (1.-smoothstep(-.021,.003,skin.y))*pressure;
+		ALBEDO = base*(part==0?.89:.925)+detail+blanch*vec3(.024,.037,.032);
 		float edge = pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),2.);
 		EMISSION = ALBEDO*vec3(.106,.078,.061)*(1.+.63*edge);
 		SPECULAR = part==0?.27:.34;
