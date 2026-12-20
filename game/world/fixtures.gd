@@ -4,6 +4,8 @@ extends Node3D
 
 const FINISHES := "res://world/finishes/"
 var _mat := {}
+var _surface := {}
+var _bevels := {}
 
 func _palette() -> void:
 	_finish("plaster", "ffffff", .92, 0, "plaster", 2.9)
@@ -58,6 +60,16 @@ func _finish(key: String, tint: String, rough: float = .65, metal: float = 0, te
 		m.uv1_world_triplanar = true
 		m.uv1_scale = Vector3.ONE / repeat
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		if key not in ["seat","felt"]:
+			var finish := ShaderMaterial.new()
+			finish.shader = load("res://world/finish.gdshader")
+			finish.set_shader_parameter("occlusion",load(FINISHES+"contact_volume.png"))
+			finish.set_shader_parameter("surface",m.albedo_texture)
+			finish.set_shader_parameter("pigment",m.albedo_color)
+			finish.set_shader_parameter("density",1.0/repeat)
+			finish.set_shader_parameter("metallic",metal)
+			finish.set_shader_parameter("roughness",rough)
+			_surface[m] = finish
 	_mat[key] = m
 	return m
 
@@ -76,7 +88,7 @@ func _at(parent: Node3D, p: Vector3, yaw := 0.0, movable := false) -> Node3D:
 		node.set_meta("movable", true)
 	return node
 
-func _piece(parent: Node3D, mesh: PrimitiveMesh, p: Vector3, key: String) -> MeshInstance3D:
+func _piece(parent: Node3D, mesh: Mesh, p: Vector3, key: String) -> MeshInstance3D:
 	var item := MeshInstance3D.new()
 	parent.add_child(item)
 	item.mesh = mesh
@@ -85,9 +97,41 @@ func _piece(parent: Node3D, mesh: PrimitiveMesh, p: Vector3, key: String) -> Mes
 	return item
 
 func _b(parent: Node3D, p: Vector3, size: Vector3, key: String) -> MeshInstance3D:
+	var shortest := minf(size.x,minf(size.y,size.z))
+	if shortest >= .016 and size.length() < 2.35 and key in ["grille","steel","chrome","arch","enamel","wainscot","seal","tape","box","ivory","red","paint","seat","brass"]:
+		return _piece(parent,_rounded(size),p,key)
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	return _piece(parent,mesh,p,key)
+
+func _rounded(size: Vector3) -> Mesh:
+	# Round the manufactured edges while preserving the original silhouette.
+	# Each distinct component size is built once and shared by its duplicates.
+	if _bevels.has(size):
+		return _bevels[size]
+	var radius := minf(.0085, size[size.min_axis_index()]*.19)
+	var inset := size*.5 - Vector3.ONE*radius
+	var unit := BoxMesh.new()
+	unit.subdivide_width = 2
+	unit.subdivide_height = 2
+	unit.subdivide_depth = 2
+	var arrays := unit.get_mesh_arrays()
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	for i in vertices.size():
+		var vertex: Vector3 = vertices[i]
+		var normal := Vector3.ZERO
+		for axis in 3:
+			if absf(vertex[axis]) > .4:
+				normal[axis] = signf(vertex[axis])
+		normals[i] = normal.normalized()
+		vertices[i] = vertex.sign()*inset + normals[i]*radius
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	_bevels[size] = mesh
+	return mesh
 
 func _c(parent: Node3D, p: Vector3, radius: float, height: float, key: String, along_z := false, top := -1.0) -> MeshInstance3D:
 	var mesh := CylinderMesh.new()
@@ -175,7 +219,7 @@ func _batch_static() -> void:
 		var instance := MeshInstance3D.new()
 		add_child(instance)
 		instance.mesh = batches[mat].commit()
-		instance.material_override = mat
+		instance.material_override = _surface.get(mat,mat)
 		if mat.transparency or mat.emission_enabled or mat.resource_name == "paper":
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

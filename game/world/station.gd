@@ -14,7 +14,10 @@ var _chair: Node3D
 var _drawer: Node3D
 var _trip: Node3D
 var _toggle: Node3D
-var _main: OmniLight3D
+var _main: SpotLight3D
+var _spill: OmniLight3D
+var _map_light: OmniLight3D
+var _bounce: OmniLight3D
 var _rear: OmniLight3D
 var _sconce: OmniLight3D
 var _fallback: OmniLight3D
@@ -79,12 +82,16 @@ func _process(delta: float) -> void:
 
 func _illumination(fraction: float) -> void:
 	var on := _line and _work
-	_main.light_energy = 2.06*fraction if on else 0.
-	_rear.light_energy = .94 if on else 0.
-	_sconce.light_energy = .67 if _line else 0.
+	_main.light_energy = 1.39*fraction if on else 0.
+	_spill.light_energy = .31*fraction if on else 0.
+	_map_light.light_energy = .36 if on else 0.
+	_bounce.light_energy = .245 if on else .043
+	_rear.light_energy = .46 if on else 0.
+	_sconce.light_energy = .33 if _line else 0.
 	_fallback.light_energy = .46 if not on else 0.
-	_emergency.light_energy = .38 if not on else .15
+	_emergency.light_energy = .48 if not on else .35
 	_mat.tube.emission_energy_multiplier = 2.15*fraction if on else 0.
+	_mat.amber.emission_energy_multiplier = 1.3 if _line else 0.
 	_mat.halftube.emission_energy_multiplier = .19 if on else 0.
 	_mat.online.emission_energy_multiplier = 1.35 if _line else 0.
 	_mat.ruby.emission_energy_multiplier = .15 if _line else 2.0
@@ -215,11 +222,27 @@ func _ceiling() -> void:
 	_troffer(Vector3(-1.85,H-.021,2.575),true)
 	_troffer(Vector3(2.466,H-.021,2.575),false)
 	_troffer(Vector3(-1.85,H-.021,-.845),false)
-	_main = _bulb(self,Vector3(.56,2.535,.75),"def0e4",2.06,5.27,true)
-	_rear = _bulb(self,Vector3(-1.72,2.51,2.46),"c3ddd9",.94,4.4)
-	_sconce = _bulb(self,Vector3(-.51,2.16,6.77),"ffbd70",.67,3.45)
+	_main = SpotLight3D.new()
+	add_child(_main)
+	_main.position = Vector3(.56,2.63,.75)
+	_main.rotation.x = -PI / 2.
+	_main.light_color = Color("e3f0e3")
+	_main.light_energy = 1.39
+	_main.spot_angle = 63.
+	_main.spot_angle_attenuation = .57
+	_main.spot_attenuation = 1.41
+	_main.spot_range = 5.76
+	_main.shadow_enabled = true
+	_main.shadow_bias = .053
+	_main.shadow_normal_bias = .9
+	_main.shadow_blur = 1.6
+	_spill = _bulb(self,Vector3(.52,2.37,.72),"c2e5d6",.31,4.9)
+	_map_light = _bulb(self,Vector3(3.17,2.25,.46),"ffda95",.36,2.21)
+	_bounce = _bulb(self,Vector3(2.33,1.94,2.24),"ffba7a",.245,2.58)
+	_rear = _bulb(self,Vector3(-1.72,2.37,2.46),"c3ddd9",.46,3.97)
+	_sconce = _bulb(self,Vector3(-.51,2.16,6.77),"ffa461",.33,2.74)
 	_fallback = _bulb(self,Vector3(2.99,2.21,2.44),"ff5634",.46,3.5)
-	_emergency = _bulb(self,Vector3(.01,2.27,3.61),"ff3722",.15,2.75)
+	_emergency = _bulb(self,Vector3(.018,2.31,3.437),"ff472e",.28,2.98)
 	_card(self,Vector3(2.77,H-.023,-.27),Vector2(.56,.50),"vent").rotation.x = PI*.5
 	_card(self,Vector3(-2.776,H-.023,1.435),Vector2(.52,.49),"vent").rotation.x = PI*.5
 
@@ -246,6 +269,9 @@ func _timepiece() -> void:
 	_b(dial,Vector3(0,0,.007),Vector3(.393,.393,.016),"brass")
 	_b(dial,Vector3(0,0,.016),Vector3(.383,.383,.008),"seal")
 	_card(dial,Vector3(0,0,.021),Vector2(.36,.36),"dial")
+	_mat.ink_dial.emission_enabled = true
+	_mat.ink_dial.emission_texture = _mat.ink_dial.albedo_texture
+	_mat.ink_dial.emission_energy_multiplier = .092
 	for i in 3:
 		var hand := _at(dial,Vector3(0,0,.024+i*.003),0,true)
 		var length: float = [.093,.141,.15][i]
@@ -281,6 +307,11 @@ func _documents() -> void:
 	if ResourceLoader.exists(MAP):
 		_card(board,Vector3(0,0,.09),Vector2(2.37,1.58),MAP)
 	_card(board,Vector3(0,.932,.038),Vector2(1.21,.102),"map_title")
+	# Salvaged archive lamp fitted over the route board.
+	for k in [-1.,1.]:
+		_b(board,Vector3(k*.576,1.026,.184),Vector3(.024,.025,.363),"iron")
+	_b(board,Vector3(0,1.013,.355),Vector3(1.348,.09,.129),"iron")
+	_b(board,Vector3(0,.974,.353),Vector3(1.293,.026,.094),"amber")
 	for s in [-1.,1.]:
 		_b(board,Vector3(0,.846*s,.09),Vector3(2.524,.044,.051),"oak")
 		_b(board,Vector3(1.24*s,0,.09),Vector3(.044,1.71,.051),"oak")

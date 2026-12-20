@@ -8,6 +8,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var stage := Node3D.new()
 	root.add_child(stage)
+	root.msaa_3d = Viewport.MSAA_2X
 	var environment := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -33,7 +34,7 @@ func _run() -> void:
 	print("Station startup ",Time.get_ticks_msec()-start_time,"ms")
 	if ResourceLoader.exists("res://storm/storm.gd"):
 		stage.add_child(load("res://storm/storm.gd").new())
-	if ResourceLoader.exists("res://desk/desk.gd"):
+	if ResourceLoader.exists("res://desk/desk.gd") and not "--room" in OS.get_cmdline_user_args():
 		stage.add_child(load("res://desk/desk.gd").new())
 	var views := {
 		"north":[Vector3(0,1.48,1.15),Vector3(.03,1.24,0)],
@@ -42,15 +43,22 @@ func _run() -> void:
 		"rear":[Vector3(0,1.5,.97),Vector3(-.1,1.31,4.)],
 		"west":[Vector3(1.,1.5,-.97),Vector3(-3.38,1.32,1.54)],
 		"door":[Vector3(-.017,1.54,5.01),Vector3(0,1.31,8.)],
+		"double":[Vector3(0,1.54,7.67),Vector3(0,1.35,0)],
+		"files":[Vector3(1.674,1.52,1.99),Vector3(2.32,1.141,3.48)],
+		"switch":[Vector3(2.52,1.6,1.878),Vector3(3.649,1.351,2.61)],
 		"dark":[Vector3(0,1.5,1.12),Vector3(0,1.27,4.)]
 	}
 	var path := ProjectSettings.globalize_path("res://../build/station")
 	DirAccess.make_dir_recursive_absolute(path)
+	var args := OS.get_cmdline_user_args()
 	for key in views:
+		if "--only" in args and not key in args:
+			continue
 		if key == "rear":
 			station.sync({"cabinet":true,"horror":3,"markers":[[.4,.4]]})
 		if key == "dark":
 			station.sync({"power":false,"horror":4})
+		camera.fov = 41 if key == "double" else 69
 		camera.position = views[key][0]
 		camera.look_at(views[key][1])
 		await process_frame
