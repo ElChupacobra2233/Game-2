@@ -189,6 +189,9 @@ func finish_take(cue: String) -> void:
                 if other != take and _seen(prefix+other):
                     _mark("compared:"+id)
                     break
+            # A save on this frame must show the same instructions as a
+            # reload, even if the clock has not reached the next second.
+            _refresh()
         return
 
 func revised_end(key:String) -> String:
