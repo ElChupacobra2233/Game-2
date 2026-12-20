@@ -68,7 +68,7 @@ The open journal backing is drawn at twice the 1050 × 587 control size. It cont
 `game/art/road_card.gd` draws on the same 3,000 × 2,000 plate as `roads.py`. Keep the northern bends registered and the grade crossing south of the freight tunnel. Run `godot --headless --path game -s ../tools/map/road_test.gd` to verify destinations, bounds, zoom and mouse input. For graphical review run from a display without `--headless` and append `-- --capture="$PWD/build/qa/approaches"`.
 
 
-Run `python3 tools/map/check_maps.py` after revising the road index or card. It collects the pin positions and lettering used by the print generators, checks 31 sites against the large-print grid and verifies 28 captions in both versions of the illustrated card. Use `--pixels` to reprint all three survey assets in a temporary directory for an exact pixel comparison. The full print pass requires the same fonts and rasterizer versions as the originals.
+Run `python3 tools/map/check_maps.py` after revising the road index or card. It collects the pin positions and lettering used by the print generators, checks 31 sites against the large-print grid and verifies 28 captions in both versions of the illustrated card. Use `--pixels` to rebuild the three surveys, paper fibres, transfer sheet and Bus 7 in a temporary directory. The check compares each pixel and the complete glTF binary. The full print pass requires the same fonts and rasterizer versions as the originals.
 
 ## Folded desk survey
 
@@ -80,7 +80,9 @@ Both 3000 × 2000 textures use the same terrain. The original field plate is 450
 
 ### Physical dispatch marker
 
-Run `python3 tools/map/bus.py` to regenerate the original 76 mm school bus with the project's glTF geometry toolkit. Its four wheels sit against the folded paper. Its location records the player's route plan and does not move Cal's actual bus. The saved field data holds normalized `bus` and `cursor` pairs and the optical `zoom` factor. Only the pencil's moving tip and the lift of the bus are temporary. Drawing commits each wall marker on the first input so a phone call can interrupt the stroke safely.
+Run `python3 tools/map/rag.py` for the tiled fibre and tooth texture. It provides matching wear on the stock and the wax. The 144 × 96 mesh carries the long creases, front curl and contact occlusion. Keep `COLUMNS`, `ROWS` and `STRIDE` consistent with the physical camera's triangle tests.
+
+Run `python3 tools/map/bus.py` to regenerate the original 76 mm school bus with the project's glTF geometry toolkit. The script also draws the district, emergency and route transfers in `fleet.png`. A five-surface casting shares custom enamel, glass and metal shading. The lamp switch affects reflected light on the miniature and its cast shadow on the desk survey. Its four wheels sit against the folded paper. Its location records the player's route plan and does not move Cal's actual bus. The saved field data holds normalized `bus` and `cursor` pairs and the optical `zoom` factor. Only the pencil's moving tip and the lift of the bus are temporary. Drawing commits each wall marker on the first input so a phone call can interrupt the stroke safely.
 
 Run `godot --headless --path game -s ../tools/map/field_test.gd` for projection, controls and marker geometry at three magnifications. Run `godot --headless --fixed-fps 60 --path game -s ../tools/qa/player/field.gd` for a walk from the chair to the wall board and back through a manual save. Repeat with `-- --pad` and `-- --flat`. From a display, omit `--headless` and add `-- --art --size=1920x1080 --capture="$PWD/build/qa/survey"` to record a new-shift comparison of the paper, stroke and lifted hand.
 

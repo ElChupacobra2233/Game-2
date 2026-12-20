@@ -1,11 +1,14 @@
 shader_type spatial;
 render_mode diffuse_burley,specular_schlick_ggx;
 
-// Matte rubber, chipped zinc, oil-yellow paint and dark safety glass. The
-// baked vertex values are linear glTF colours, dimensions in millimetres.
+// Dimensions on the original casting are millimetres. Paint loss is
+// concentrated on rolled edges and corners exposed to a child's fingers.
 uniform int trim=0;
+uniform bool lamp_on=true;
+uniform sampler2D transfer : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 varying vec3 mm;
 varying vec3 face;
+varying vec3 world;
 
 float fleck(vec3 cell) {
 	vec3 p=fract(cell*vec3(.1031,.103,.0973));
@@ -16,6 +19,7 @@ float fleck(vec3 cell) {
 void vertex(){
 	mm=VERTEX*1000.;
 	face=NORMAL;
+	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 
 void fragment(){
@@ -23,44 +27,89 @@ void fragment(){
 	float rough=.58;
 	float metal=.0;
 	float spec=.22;
-	float dirt=fleck(floor(mm*1.78));
-	float dotting=fleck(floor(mm*vec3(.44,1.35,.92)));
+	float speck=fleck(floor(mm*3.68));
+	float grain=fleck(floor(mm*vec3(.52,1.47,1.56)));
+	float chip=fleck(floor(mm*1.38));
 	float light=smoothstep(3.,23.,mm.y);
+	float rim=pow(1.-clamp(dot(VIEW,NORMAL),.0,1.),2.);
 	if(trim==0){
-		// Worn paint leaves hairline flecks of the grey undercoat.
 		if(base.r>.20){
-			float yellow=smoothstep(.19,.57,base.g);
-			base=mix(vec3(.68,.482,.134),vec3(.914,.705,.245),yellow);
-			base*=mix(.86,1.,light);
-			float edge=max(smoothstep(.12,.42,abs(face.x*face.y)),smoothstep(.15,.47,abs(face.z*face.y)));
-			float chips=smoothstep(.926-edge*.16,.99,dirt*.69+dotting*.31);
-			base=mix(base,vec3(.34,.29,.24),chips);
-			rough=mix(.38,.64,chips);
-			metal=.06+.42*chips;
-			spec=.27;
+			float yellow=smoothstep(.134,.60,base.g);
+			base=mix(vec3(.705,.493,.131),vec3(.986,.760,.303),yellow);
+			float border=smoothstep(.088,.44,max(abs(face.x*face.y),abs(face.z*face.y)));
+			float rail=smoothstep(6.95,9.1,abs(mm.z))*smoothstep(19.3,22.8,mm.y);
+			float end=smoothstep(33.2,36.8,abs(mm.x));
+			float edge=max(border,max(rail,.79*end));
+			float nick=grain*.34+speck*.27+chip*.39+.25*edge;
+			float loss=smoothstep(.861,.914,nick);
+			float zinc=smoothstep(.899,.955,nick);
+			base=mix(base,vec3(.215,.16,.109),loss);
+			base=mix(base,vec3(.72,.68,.595),zinc);
+			float abrasion=pow(abs(sin(mm.x*.17+mm.z*3.1+mm.y*9.4)),18.)*edge;
+			base=mix(base,vec3(.86,.785,.591),abrasion*.21);
+			base*=mix(.76,1.,light);
+			base+=vec3(.095,.106,.122)*rim;
+			rough=.195+.089*speck+.035*grain+.072*loss;
+			metal=mix(.06,.49,zinc);
+			spec=.66;
 		} else {
-			base=vec3(.067,.057,.045);
+			base=vec3(.086,.072,.058)+vec3(.095,.097,.102)*rim;
+			rough=.32;
+			spec=.38;
 		}
 	} else if(trim==1){
-		base=mix(vec3(.048,.042,.036),vec3(.116,.095,.08),base.r*25.);
-		spec=.14;
-		rough=.73;
+		base=mix(vec3(.055,.051,.047),vec3(.137,.132,.115),base.r*32.);
+		spec=.20;
+		rough=.68;
 	} else if(trim==2){
-		base=vec3(.294,.248,.169)+base*.29;
-		base*=mix(.78,1.,light);
-		metal=.24;
-		spec=.21;
-		rough=.51;
-	} else {
+		base=vec3(.254,.231,.203)+base*.61;
+		base*=mix(.82,1.,light);
+		base+=vec3(.34,.36,.39)*rim;
+		metal=.48;
+		spec=.81;
+		rough=.23+.15*speck;
+	} else if(trim==3){
 		if(base.b>base.r){
-			float glass=smoothstep(15.5,20.,mm.y);
-			base=mix(vec3(.054,.052,.048),vec3(.212,.255,.251),glass);
+			float glass=smoothstep(13.5,20.3,mm.y);
+			float sheen=smoothstep(18.2,20.,mm.y+mm.x*.018);
+			base=mix(vec3(.072,.076,.078),vec3(.147,.198,.195),glass);
+			base+=vec3(.094,.105,.12)*sheen+vec3(.142,.167,.185)*rim;
+			base-=vec3(.032)*step(.48,fract(mm.x*.15625))*glass;
+		} else if (base.r<.15){
+			base=vec3(.105,.087,.062);
+		} else {
+			base=mix(vec3(.61,.084,.043),vec3(.98,.577,.168),smoothstep(.04,.24,base.g));
+			if (COLOR.b>.35) base=vec3(.91,.897,.866);
 		}
-		spec=.33;
-		rough=.27;
+		spec=.84;
+		rough=.16;
+	} else {
+		vec4 type=texture(transfer,UV);
+		if(type.a<.26) discard;
+		base=type.rgb;
+		spec=.31;
+		rough=.435;
 	}
-	ALBEDO=base*(.916+.101*dirt+.055*dotting);
+	ALBEDO=base*(.914+.101*speck+.063*grain);
 	ROUGHNESS=rough;
 	METALLIC=metal;
 	SPECULAR=spec;
+	// Reflect the same desk shade and window band as the oak. Cast zinc
+	// and glass stay glossier than the worn lettering and soft rubber.
+	vec3 normal=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
+	vec3 ray=reflect(normalize(world-CAMERA_POSITION_WORLD),normal);
+	float clarity=1.-smoothstep(.18,.57,rough);
+	float lip=abs(ray.y-.28+.08*ray.x);
+	float window=pow(max(0.,-ray.z),2.)*(1.-smoothstep(.08,.36,lip));
+	float strip=pow(max(0.,dot(ray,normalize(vec3(-.5,.35,-.74)))),24.);
+	vec3 reflected=vec3(.146,.204,.265)*(.53*window+strip);
+	if(lamp_on){
+		vec3 lamp=normalize(vec3(.481,1.074,-.143)-world);
+		float hit=max(.0,dot(ray,lamp));
+		float pool=pow(hit,22.)*.26+pow(hit,94.)*.98;
+		reflected+=vec3(1.,.79,.57)*pool;
+		// Warm desk surface behind the operator, seen in the glass.
+		reflected+=vec3(.105,.067,.041)*smoothstep(.1,.91,ray.z)*(.47+.53*rim);
+	}
+	EMISSION=reflected*clarity*(.69+.27*speck);
 }

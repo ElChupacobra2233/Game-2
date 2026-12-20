@@ -94,11 +94,15 @@ func pencil_contact(drawing:bool) -> bool:
 	var point:Vector3=rig._rig.get_node("Pencil").global_position
 	var shadow:Vector3=survey.paper.get_shader_parameter("hand_tip")
 	if not check(shadow.distance_to(point)<.00008,"Contact shadow follows the physical nib"): return false
+	# A native pointer can round to a physical pixel on mouse release. The
+	# stroke belongs to the mark already accepted at button-down.
+	var mark:Vector2=survey.marks[-1]
+	if not check(mark.distance_to(view.cursor)<.005,"Cursor stays beside the accepted pin"): return false
 	if drawing:
 		var n:=clampi(roundi(view.stroke_time/view.DRAW_TIME*survey.SEGMENTS),1,survey.SEGMENTS)
-		var end:Vector3=survey.to_global(survey._sample(view.cursor,n,.0,survey.radius_limit(view.cursor)))
+		var end:Vector3=survey.to_global(survey._sample(mark,n,.0,survey.radius_limit(mark)))
 		return check(end.distance_to(point)<.00005,"Wax ends at the nib")
-	var offset:Vector3=point-survey.stroke_end(view.cursor)
+	var offset:Vector3=point-survey.stroke_end(mark)
 	return check(Vector2(offset.x,offset.z).length()<.0001 and offset.y>.0029 and offset.y<.0061,"Hold the pencil just over the last stroke")
 
 func inspect_atlas() -> bool:

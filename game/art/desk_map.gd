@@ -11,16 +11,16 @@ const TURN:=.164
 const STOCK_WIDTH:=.760
 const LOG_ORIGIN:=Vector3(.012,.7602,.142)
 const LOG_TURN:=.225
-const DEFAULT_BUS:=Vector2(.327,.5)
-const HEADING:=.149
+const DEFAULT_BUS:=Vector2(.317,.512)
+const HEADING:=.354
 # The hand pivots around the nib. Its local distances are in model metres.
 const GRIP_SCALE:=1.174
 const GRIP_YAW:=-.187
 const BUS_LIMITS:=Rect2(.075,.094,.815,.807)
 const SEGMENTS:=74
 const NO_MARK:=Vector2(-10.,-10.)
-const COLUMNS:=96
-const ROWS:=64
+const COLUMNS:=144
+const ROWS:=96
 const STRIDE:=COLUMNS+1
 var width:=STOCK_WIDTH
 var depth:=STOCK_WIDTH*2./3.
@@ -33,7 +33,8 @@ var bus:=preload("res://art/bus7.glb").instantiate() as Node3D
 var bus_at:=NO_MARK
 var carried:=false
 var paper:=ShaderMaterial.new()
-# The glTF instance releases its geometry before these four materials.
+var lamp_on:=true
+# The glTF instance releases its geometry before the five materials.
 var paint:Array[ShaderMaterial]=[]
 var inking:=NO_MARK
 var live:=MeshInstance3D.new()
@@ -62,6 +63,7 @@ func _ready() -> void:
 	sheet.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	paper.shader=preload("res://art/field.gdshader")
 	paper.set_shader_parameter("stock",STOCK)
+	paper.set_shader_parameter("rag",preload("res://art/rag.png"))
 	sheet.material_override=paper
 	add_child(trim)
 	trim.name="RawEdge"
@@ -85,6 +87,7 @@ func _ready() -> void:
 	pencil.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ink:=ShaderMaterial.new()
 	ink.shader=preload("res://art/grease.gdshader")
+	ink.set_shader_parameter("rag",preload("res://art/rag.png"))
 	pencil.material_override=ink
 	add_child(live)
 	live.name="PencilStroke"
@@ -96,7 +99,8 @@ func _ready() -> void:
 			var model_paint:=ShaderMaterial.new()
 			model_paint.shader=preload("res://art/enamel.gdshader")
 			var name_on_tin:String=part.mesh.surface_get_material(i).resource_name
-			model_paint.set_shader_parameter("trim",["Enamel","Rubber","Chrome","Gloss"].find(name_on_tin))
+			model_paint.set_shader_parameter("trim",["Enamel","Rubber","Chrome","Gloss","Transfer"].find(name_on_tin))
+			if name_on_tin=="Transfer": model_paint.set_shader_parameter("transfer",preload("res://art/fleet.png"))
 			paint.append(model_paint)
 			part.set_surface_override_material(i,model_paint)
 	paper.set_shader_parameter("heading",HEADING)
@@ -109,6 +113,12 @@ func _ready() -> void:
 	body.add_child(collider)
 	_build()
 
+func light(enabled:bool) -> void:
+	if lamp_on==enabled: return
+	lamp_on=enabled
+	paper.set_shader_parameter("lamp_on",enabled)
+	for surface in paint: surface.set_shader_parameter("lamp_on",enabled)
+
 func _free_edge(at:Vector2,center:Vector2,half:Vector2,yaw:float) -> float:
 	var distance:=(at-center).rotated(yaw).abs()-half
 	return smoothstep(.006,.053,maxf(distance.x,distance.y))
@@ -119,26 +129,27 @@ func _position_at(u:float,v:float) -> Vector3:
 	var x:=(u-.5)*width
 	var z:=(v-.5)*depth
 	var fold:=u-.505-.187*v+.004*sin(v*13.)
-	var ridge:=.012*exp(-absf(fold)*17.)+.005*exp(-absf(fold)*65.)
+	var ridge:=.0097*exp(-absf(fold)*15.)+.0043*exp(-absf(fold)*60.)
 	ridge*=.94+.14*sin(v*16.)+.06*cos(27.*v)
 	var crease1:=absf(u-.232-.012*v+.004*cos(13.*v))
 	var crease2:=absf(u-.759+.004*sin(12.*v))
-	var folds:=.006*exp(-crease1*48.)+.0038*exp(-crease2*38.)
+	var folds:=.009*exp(-crease1*35.)+.0053*exp(-crease2*49.)
 	var across:=absf(v-.508+.013*sin(7.*u))
 	var ripple:=.0048*exp(-34.*across)+.00175*cos(21.*u+3.*v)*sin(27.*v+u)
 	ripple+=.0013*cos(51.*u+3.*v)*sin(29.*v+u)+.0007*sin(106.*v-29.*u)
 	var cockle:=.00078*sin(43.*u+35.*v)*sin(34.*u-23.*v)+.00035*sin(158.*u+57.*v)
 	var near_u:=minf(u,1.-u)
 	var near_v:=minf(v,1.-v)
-	var curl:=(.004+.002*sin(v*32.))*exp(-42.*near_u)+(.004+.002*sin(u*36.))*exp(-36.*near_v)
-	curl+=.016*exp(-26.*(1.-u+v))+.009*exp(-22.*(u+1.-v))
+	var curl:=(.006+.0032*sin(v*32.))*exp(-48.*near_u)+(.006+.0038*sin(u*36.))*exp(-43.*near_v)
+	curl+=.018*exp(-26.*(1.-u+v))+.011*exp(-22.*(u+1.-v))
+	curl+=.006*exp(-34.*(u+v))+.005*exp(-24.*absf(u-.367)-83.*v)
 	var y:=.004+ridge+folds+ripple+cockle+curl
 	y=maxf(.00065,y*(1.-.25*smoothstep(.87,1.,v)))
 	# Allow the keyboard to hold down the far edge without hiding the print.
 	var at:=Vector2(x,z).rotated(-rotation.y)+Vector2(position.x,position.z)
 	var keys:=_free_edge(at,Vector2(-.409,-.048),Vector2(.157,.060),.468)
 	var clipboard:=_free_edge(at,Vector2(LOG_ORIGIN.x,LOG_ORIGIN.z),Vector2(.11,.1425),LOG_TURN)
-	y=lerpf(.00062,y,minf(keys,clipboard)*smoothstep(.0,.064,v))
+	y=lerpf(.00062,y,minf(keys,clipboard))
 	# Uneven trimmed edges, worn corners and two short half tears along folds.
 	x+=exp(-75.*near_u)*(.0011*sin(99.*v+u)+.0007*sin(235.*v+u*5.))
 	z+=exp(-66.*near_v)*(.00093*sin(65.*u)+.00065*cos(227.*u+5.*v))
@@ -309,6 +320,9 @@ func place_bus(uv:Vector2,lifted:bool=false,force:bool=false) -> void:
 	var lift:=.019 if carried else .0
 	bus.transform=Transform3D(Basis(east,up,east.cross(up)),p+Vector3.UP*(level/up.y+lift))
 	paper.set_shader_parameter("bus_feet",p)
+	var lamp:=bus.to_local(Vector3(.481,1.074,-.143))
+	var fall:=Vector2(-lamp.x,-lamp.z)/maxf(.18,lamp.y)
+	paper.set_shader_parameter("fall",fall.limit_length(3.9))
 	paper.set_shader_parameter("lift",lift)
 
 func shadow(active:bool,tip:Vector3=Vector3.ZERO) -> void:

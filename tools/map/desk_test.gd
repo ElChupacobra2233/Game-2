@@ -169,6 +169,29 @@ func dispatcher_checks() -> void:
 			actor.camera.look_at(sample[1])
 			require(actor.ray_target()==sample[0],"Keep %s accessible at %s" % [sample[0],eye])
 
+func inspect_casting() -> void:
+	var model:MeshInstance3D=survey.bus.get_node("Stationery")
+	var size:=model.get_aabb().size
+	require(size.x>.075 and size.x<.078 and size.y>.024 and size.y<.026 and size.z>.022 and size.z<.028,"Die-cast marker dimensions")
+	var layers:=[]
+	for surface in survey.paint:
+		var trim:int=surface.get_shader_parameter("trim")
+		layers.append(trim)
+		if trim==4:
+			var paint:Texture2D=surface.get_shader_parameter("transfer")
+			require(paint.get_size()==Vector2(1024,512) and paint.get_image().has_mipmaps(),"Legible district markings")
+	layers.sort()
+	require(layers==[0,1,2,3,4],"Yellow enamel, tyres, metal, lights and transfers")
+	var rag:Texture2D=survey.paper.get_shader_parameter("rag")
+	require(rag.get_size()==Vector2(512,512) and rag.get_image().has_mipmaps(),"Paper fibre relief")
+	require(rag==survey.pencil.material_override.get_shader_parameter("rag"),"Wax follows the same grain")
+	for lit in [false,true]:
+		survey.light(lit)
+		require(survey.paper.get_shader_parameter("lamp_on")==lit,"Paper follows desk lamp switch")
+		for layer in survey.paint: require(layer.get_shader_parameter("lamp_on")==lit,"Bus follows desk lamp switch")
+	var fall:Vector2=survey.paper.get_shader_parameter("fall")
+	require(fall.is_finite() and fall.x<0.,"Shadow falls away from the lamp")
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--capture=") and DisplayServer.get_name()!="headless":
@@ -178,6 +201,7 @@ func run() -> void:
 	await physics_frame
 	await physics_frame
 	inspect_sheet()
+	inspect_casting()
 	await shot("survey-hero")
 	camera.position=Vector3(-.285,1.344,.925)
 	camera.look_at(survey.position)

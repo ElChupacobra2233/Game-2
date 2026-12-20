@@ -84,7 +84,12 @@ def terrain(size=FIELD,offset=OFFSET):
     height=715+(spurs+ravine*undulation)*(1-.875*channel_bed)*(1-.97*town)
     height+=112*(1-y/h)+22*noise(155)+6*noise(76)
     del spurs,channel_bed,dx,dy,undulation
-    gy,gx=np.gradient(height)
+    # Fine noise belongs in the wash. The surveyor followed a much
+    # smoother line with the engraving tool, even across a steep face.
+    smooth=Image.fromarray(height).resize((w//9,h//9),Image.Resampling.LANCZOS)
+    traced=np.asarray(smooth.resize(size,Image.Resampling.BICUBIC))
+    traced=.08*height+.92*traced
+    gy,gx=np.gradient(traced)
     slope=np.sqrt(gx*gx+gy*gy)
     # Hillshade. Preserve legibility of a matte lithographic second ink.
     light=(4.7+.56*gx+.60*gy)/np.sqrt(31.+slope*slope)
@@ -94,12 +99,14 @@ def terrain(size=FIELD,offset=OFFSET):
     apex=np.clip((height-1960)/385,0,1)
     # Forty-foot lines and darker 200-foot index lines. Keep the contours
     # from merging on the steepest faces by attenuating where slope is high.
-    thin=np.clip(1.38-abs((height+20)%40-20)/(slope+.14),0,1)
-    heavy=np.clip(2.-abs((height+100)%200-100)/(slope+.14),0,1)
-    contour=np.maximum(.33*thin,.67*heavy)
-    relief=62*shade+7*noise(5)+2.8*noise(2)+3*noise(43)
+    spacing=1./(slope+.075)
+    thin=np.clip(1.92-abs((traced+20)%40-20)*spacing,0,1)
+    heavy=np.clip(3.1-abs((traced+100)%200-100)*spacing,0,1)
+    body=.79*np.clip(1.26-slope*.06,.23,1.)
+    contour=np.maximum(body*thin,.88*heavy)
+    relief=55*shade+5.6*noise(5)+3.4*noise(2)+2*noise(43)
     pixels=np.empty((h,w,3),dtype=np.uint8)
-    for i,(low,woods,rock,ink) in enumerate([(224,152,185,110),(208,166,165,83),(173,120,124,55)]):
+    for i,(low,woods,rock,ink) in enumerate([(230,149,182,76),(211,162,162,73),(173,107,116,49)]):
         base=low+canopy*(woods-low)+apex*(rock-woods)
         pixels[:,:,i]=np.clip((base+relief)*(1-contour)+contour*ink,0,255)
     return Image.fromarray(pixels)
@@ -171,16 +178,40 @@ class Survey(Sheet):
         shore=spline(reservoir)
         shore=[(x+r.uniform(-4,4),y+r.uniform(-4,4)) for x,y in shore]
         self.polygon(shore,WATER_LIGHT,WATER,6)
-        river=spline(RIVER)
-        for width,color in [(108,INK),(103,PARCHMENT),(97,WATER),(89,WATER_LIGHT),(59,WATER)]:
-            self.line(river,color,width)
-        for x,y,a in walk(river,5):
-            dx=r.choice([-1,1])*r.randrange(23,46)
-            self.line([(x+dx,y),(x+dx*.84,y+12)],WATER,2)
-        for x,y,a in walk(river,43):
-            if r.random()>.17:continue
-            dx=r.choice([-33,-30,28,34])
-            self.polygon([(x+dx,y-22),(x+dx+7,y-6),(x+dx+3,y+12),(x+dx-5,y+23),(x+dx-4,y+1)],PARCHMENT)
+        river=list(walk(spline(RIVER),5))
+        def strand(lateral):
+            pts=[]
+            for n,(x,y,a) in enumerate(river):
+                width=47+5*math.sin(.059*n)+3*math.cos(.21*n+.36)+1.7*math.cos(.094*n)
+                dx=lateral*width+r.uniform(-1.05,1.05)
+                pts.append((x-dx*math.sin(a),y+dx*math.cos(a)))
+            return pts
+        banks=[strand(-1.),strand(1.)]
+        self.polygon(banks[0]+banks[1][::-1],"#698696",INK,3)
+        for s in (-1,1):
+            for fraction,color,width in [(1.18,"#9b8162",1),(1.08,LEAD,2),(.96,WATER_LIGHT,3),(.91,"#9eaeb1",1)]:
+                self.line(strand(fraction*s),color,width)
+        for i in range(270):
+            n=r.randrange(len(river)-27)
+            a=r.uniform(-.88,.88)
+            bunch=[]
+            for k,(x,y,t) in enumerate(river[n:n+r.randrange(2,15)]):
+                off=a*43+1.2*math.sin(k*.35)
+                bunch.append((x-off*math.sin(t),y+off*math.cos(t)))
+            self.line(bunch,r.choice(["#8ca5ad","#527485","#8ca4ae","#9eb0b8"]),r.choice((1,1,2)))
+        for n in range(16,len(river)-8,21):
+            x,y,a=river[n]
+            if min(abs(y-j) for j in (468,1000,1508))<78:continue
+            side=r.choice((-1,1))
+            band=side*r.uniform(21.,34.)
+            length=r.uniform(15.,47.)
+            half=r.uniform(3.,8.)
+            def shoal(u,v):
+                return (x+u*length*math.cos(a)-(band+v*half)*math.sin(a),
+                        y+u*length*math.sin(a)+(band+v*half)*math.cos(a))
+            gravel=[shoal(u,v) for u,v in [(-1.,.0),(-.41,.66),(.0,.92),(.3,.74),(1.,.2),(.65,-.4),(-.43,-.87)]]
+            self.polygon(gravel,"#d3b17b","#705f4a",1)
+            for _ in range(13):self.circle(*shoal(r.uniform(-.62,.6),r.uniform(-.44,.53)),r.uniform(.4,1.6),LEAD)
         if labels:
             self.type(1556,256,"Reservoir",27,"italic",INK,52,0)
 
@@ -193,18 +224,34 @@ class Survey(Sheet):
             for j in range(12,h-6,15): self.circle(*coord(i,j),3,"#727648")
 
     def municipality(self,x,y,w,h,n,m,density=8):
-        # Narrow service lanes with individually inked roofs and alleys.
+        # Narrow service lanes, staggered storefronts and back gardens.
         r=self.rng
         for col in range(n):
             for row in range(m):
                 a,b=x+col*w,y+row*h
-                self.box((a+4,b+4,a+w-4,b+h-4),"#d7bfa0")
-                for i in range(density):
-                    k=r.randint(6,13)
-                    px=r.randint(a+8,a+w-k-8)
-                    py=r.randint(b+8,b+h-26)
-                    self.box((px,py,px+k,py+r.randint(5,13)),r.choice([INK,DARK,LEAD,"#745943"]))
-                    self.line([(px+1,py+1),(px+k,py+1)],"#876a4f",2)
+                self.box((a+4,b+4,a+w-4,b+h-4),r.choice(("#d7bfa0","#dac5a7","#ccbb9d")))
+                bays=max(2,min(w//17,density//2))
+                for side in (0,1):
+                    for lot in range(bays):
+                        c=a+6+lot*(w-12)/bays
+                        d=b+6+side*(h-12)*.5
+                        width=(w-12)/bays
+                        depth=(h-12)*.5
+                        if r.random()<.12:
+                            for _ in range(r.randint(1,4)):
+                                self.circle(c+r.uniform(4,width-4),d+r.uniform(4,depth-4),r.uniform(1.4,3.8),"#738054")
+                            continue
+                        street=(b+h-5 if side else b+5)
+                        u=c+r.uniform(1,3)
+                        v=d+r.uniform(1.,depth*.22)
+                        ru=u+width*r.uniform(.55,.83)
+                        rv=v+depth*r.uniform(.4,.71)
+                        self.line([((u+ru)*.5,(v+rv)*.5),((u+ru)*.5,street)],"#b09471",2)
+                        self.box((c,d,c+width,d+depth),None,"#af9276",1)
+                        self.box((u+2,v+3,ru+3,rv+3),"#8d7c5e")
+                        self.box((u,v,ru,rv),r.choice((INK,DARK,LEAD,"#745943")))
+                        self.line([(u+1,v+2),(ru-1,v+2)],"#ab8662",2)
+                        if width>15:self.line([(u+1,(v+rv)*.5),(ru-1,(v+rv)*.5)],"#8a7459",2)
         for i in range(n+1):self.street([(x+w*i,y),(x+w*i,y+m*h)])
         for i in range(m+1):self.street([(x,y+h*i),(x+w*n,y+h*i)])
 
@@ -312,9 +359,17 @@ class Survey(Sheet):
                         (2249,875,70,63),(1912,706,185,45),(2060,739,50,22),
                         (317,777,159,58),(389,854,83,61),(368,1066,119,72),
                         (562,1167,91,38),(710,1321,65,41),(2246,1018,132,43)]:
-            self.box((x-5,y-5,x+w+7,y+h+6),PARCHMENT)
-            self.box((x,y,x+w,y+h),INK)
-            self.box((x+3,y+3,x+w-4,y+h*.44),"#756853")
+            self.box((x-5,y-5,x+w+9,y+h+9),PARCHMENT)
+            self.box((x+6,y+8,x+w+6,y+h+7),"#8f805e")
+            self.box((x,y,x+w,y+h),DARK)
+            self.box((x+3,y+3,x+w-4,y+h-9),"#786b57")
+            self.box((x+3,y+3,x+w-4,y+h*.44),"#bfab84")
+            self.line([(x+3,y+h*.45),(x+w-4,y+h*.45)],INK,3)
+            for k in range(14,w-8,11):
+                self.line([(x+k,y+3),(x+k,y+h-10)],"#544938",1)
+            for k in range(9,w-13,39):
+                self.box((x+k,y+6,x+k+11,y+12),INK)
+                self.box((x+k+1,y+6,x+k+8,y+10),PARCHMENT)
             for k in range(10,w-9,17):
                 self.line([(x+k,y+h-4),(x+k+6,y+h-4)],PARCHMENT,3)
         for path in [NORTH,[(920,541),(703,405),(548,439),(459,367),(418,245)],
@@ -352,10 +407,16 @@ class Survey(Sheet):
                 self.line([(x+side*w/2,y-24),(x+side*w/2,y+24)],DARK,7)
         # Profile of the Cider span and the two concrete piers at Quarry.
         # The cream deck remains visible in its original registered location.
-        self.line([(1523,986),(1547,961),(1568,955),(1653,955),(1674,961),(1698,986)],DARK,6)
-        for i in range(7):
-            x=1547+i*18
-            self.line([(x,980),(x+9,959),(x+18,980)],DARK,4)
+        truss=[(1520+i*15,983-35*math.sin(math.pi*i/12.)) for i in range(13)]
+        self.line(truss,DARK,6)
+        self.line([(x,y+3) for x,y in truss],PARCHMENT,2)
+        for i,(x,y) in enumerate(truss[1:-1]):
+            self.line([(x,y),(x,985)],DARK,3)
+            self.line([(x,y),(x+(15 if i%2 else -15),985)],DARK,2)
+        for x in (1520,1700):
+            self.box((x-8,982,x+8,1017),DARK)
+            self.box((x-5,988,x+5,999),"#94826a")
+        self.line([(1527,1009),(1693,1009)],LEAD,2)
         for x in (1545,1675):
             self.box((x-4,1010,x+4,1026),DARK)
         for x in (1662,1705,1750):
@@ -430,7 +491,9 @@ class Survey(Sheet):
                 (197,1425,"WEST BENCH",29,-11),(486,1523,"Bell Creek",31,7),
                 (462,1888,"P I N E   C O U L E E",32,-16)]:
             family="italic" if any(c.islower() for c in name) else "narrow"
-            if name=="BELLWETHER":family="serif"
+            if name in ("BELLWETHER","RIDGE CUT","CIDER BRIDGE","QUARRY BRIDGE","PINE REST","PACKING CO.","FIR BEND"):
+                family="serif"
+                if name!="BELLWETHER": size=round(size*.815)
             if size>=39:
                 self.type(x,y,name,size,family,"#1e1c17",angle,9 if size>55 else 6)
             else:
@@ -530,7 +593,7 @@ class Survey(Sheet):
         # paper fibres rather than changing the place where the ink lies.
         for axis,place in [("x",697),("x",1515),("x",2277),("y",1016)]:
             rng=self.rng
-            for n in range(610):
+            for n in range(402):
                 k=rng.gauss(0,7)+place
                 j=rng.randrange(2000 if axis=="x" else 3000)
                 a=rng.randrange(1,18)
@@ -538,7 +601,7 @@ class Survey(Sheet):
                     k+=.28*j
                 pt=(k,j) if axis=="x" else (j,k)
                 end=(k+1,j+a) if axis=="x" else (j+a,k+1)
-                self.line([pt,end],rng.choice(["#e7d6af","#e0d0a8","#c5b69c"]),rng.choice([1,2,3]))
+                self.line([pt,end],rng.choice(["#e7d6af","#e0d0a8","#c5b69c"]),rng.choice([1,1,2]))
         self.finish("desk_survey",[("x",697),("x",2277),("y",1016)],1.45,proof)
 
 

@@ -8,6 +8,8 @@ from collections import defaultdict
 import json
 import re
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -16,6 +18,7 @@ from PIL import Image, ImageChops
 import crossings
 import printshop
 import roads
+import rag
 import survey
 
 ART = printshop.OUT
@@ -123,12 +126,21 @@ def reprint():
             roads.render()
         with patch("sys.argv", ["crossings.py", "--output", temporary]):
             crossings.main()
-        for asset in ["desk_survey", "map", "crossings"]:
+        rag.make(Path(temporary))
+        # The hard-surface toolkit owns a global scene. Build it in a clean
+        # interpreter so the comparison also covers the documented command.
+        subprocess.run([sys.executable, str(Path(__file__).with_name("bus.py")),
+                        "--output", temporary], check=True)
+        require((ART / "bus7.glb").read_bytes() == (Path(temporary) / "bus7.glb").read_bytes(),
+                "The miniature bus differs from its source mesh")
+        print("Identical bus7.glb")
+        for asset in ["desk_survey", "map", "crossings", "rag", "fleet"]:
             name = asset + ".png"
             with Image.open(ART / name) as first, Image.open(Path(temporary) / name) as second:
                 require(first.size == second.size, f"{name} changed dimensions")
-                difference = ImageChops.difference(first.convert("RGB"), second.convert("RGB"))
-                require(not difference.getbbox(), f"Changed printed image {name}")
+                difference = ImageChops.difference(first.convert("RGBA"), second.convert("RGBA"))
+                require(not any(channel.getbbox() for channel in difference.split()),
+                        f"Changed printed image {name}")
             print("Identical", name)
 
 

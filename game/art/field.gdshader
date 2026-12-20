@@ -1,40 +1,79 @@
 shader_type spatial;
 render_mode cull_disabled;
+uniform bool lamp_on=true;
 #include "res://desk/pencil/contact.gdshaderinc"
 
 uniform sampler2D stock : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform vec3 tint : source_color = vec3(.87843,.86667,.92941);
+uniform sampler2D rag : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 tint : source_color = vec3(.923,.904,.943);
 uniform vec3 hand_tip;
 uniform bool hand_active;
 uniform vec3 bus_feet;
 uniform float lift;
 uniform float heading;
+uniform vec2 fall;
 varying vec3 world;
 varying vec3 local;
 
-void vertex() {
-    local = VERTEX;
-    world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+void vertex(){
+	local=VERTEX;
+	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 
-// Broad contact from the body and two narrow bands at the axles. The area
-// gets softer and lighter as the miniature is lifted to clear the folds.
-float bus_shade(vec3 d) {
-    d.xz=mat2(vec2(cos(heading),sin(heading)),vec2(-sin(heading),cos(heading)))*d.xz;
-    vec2 body = vec2(d.x-.003, d.z) / (vec2(.033, .011) + lift * .42);
-    float deck = exp(-dot(body,body));
-    vec2 axle = vec2(abs(d.x-.0035)-.0256, abs(d.z)-.0087);
-    axle /= vec2(.004,.0048)+lift*.56;
-    float wheels = exp(-dot(axle,axle));
-    return max(.14,1.-(.74*deck+.66*wheels)*exp(-lift*65.));
+float rolled_edge(vec2 p,vec2 half_size,float radius){
+	vec2 q=abs(p)-half_size+vec2(radius);
+	return length(max(q,vec2(0.)))+min(max(q.x,q.y),0.)-radius;
 }
 
-void fragment() {
-    vec3 base = texture(stock, UV).rgb * tint * COLOR.rgb;
-    vec3 d = local - bus_feet;
-    if (abs(d.x)<.094 && abs(d.z)<.064) base *= bus_shade(d);
-    if (hand_active) base *= map_hand_contact(world,hand_tip);
-    ALBEDO = base;
-    SPECULAR=.14;
-    ROUGHNESS=.88;
+float bus_shade(vec3 d){
+	vec2 q=mat2(vec2(cos(heading),sin(heading)),vec2(-sin(heading),cos(heading)))*d.xz;
+	float feather=.005+lift*.54;
+	float apron=rolled_edge(q-vec2(-.001,0.),vec2(.036,.011),.006);
+	float under=1.-smoothstep(-.003,feather,apron);
+	vec2 axle=vec2(abs(q.x-.00365)-.02565,abs(q.y)-.009);
+	vec2 sole=axle/(vec2(.0039,.0035)+lift*.56);
+	float rubber=exp(-dot(sole,sole));
+	float shade=(.74*under+.65*rubber)*exp(-lift*75.);
+	if(lamp_on){
+		// The lamp projects the high body and the short engine differently.
+		// The broad synthetic penumbra fills in under the shadow map bias.
+		float penumbra=.008+lift*.47;
+		float top=rolled_edge(q-vec2(-.006,0.)-fall*(.018+lift),vec2(.031,.0104),.005);
+		float mid=rolled_edge(q-vec2(-.006,0.)-fall*(.009+lift),vec2(.031,.0101),.005);
+		float hood=rolled_edge(q-vec2(.029,0.)-fall*(.007+lift),vec2(.008,.0082),.004);
+		float cast=1.-smoothstep(-.005,penumbra,min(min(top,mid),hood));
+		shade+=cast*(.44-lift*4.)*(1.-under*.55);
+	}
+	return max(.08,1.-shade);
+}
+
+void fragment(){
+	vec3 pulp=texture(rag,local.xz*12.65).rgb-.5;
+	vec3 base=texture(stock,UV).rgb*tint*COLOR.rgb;
+	// Except near the fold the paper lies softly against a rough desk.
+	// Raised fibres brighten the worn peaks and catch the light at a slant.
+	float u=UV.x;
+	float v=UV.y;
+	float hinge=u-.505-.187*v+.004*sin(v*13.);
+	float west=u-.232-.012*v+.004*cos(13.*v);
+	float east=u-.759+.004*sin(12.*v);
+	float land=v-.508+.013*sin(7.*u);
+	float seam=min(min(abs(hinge),abs(west)),min(abs(east),abs(land)*.667));
+	float worn=exp(-seam*710.);
+	float edge=min(min(u,1.-u),min(v,1.-v)*.667);
+	float fray=exp(-edge*520.);
+	base=mix(base,vec3(.86,.795,.657),clamp(worn*(.37+pulp.z)+fray*(.29+.36*pulp.z),.0,.81));
+	base*=1.+pulp.z*.21;
+	vec2 curl=pulp.rg*.122;
+	curl.x+=sign(hinge)*exp(-abs(hinge)*285.)*.087;
+	curl.x+=sign(west)*exp(-abs(west)*350.)*.126;
+	curl.x+=sign(east)*exp(-abs(east)*350.)*.111;
+	curl.y+=sign(land)*exp(-abs(land)*235.)*.082;
+	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(curl.x,.0,curl.y));
+	vec3 d=local-bus_feet;
+	if(abs(d.x)<.22 && abs(d.z)<.145) base*=bus_shade(d);
+	if(hand_active) base*=map_hand_contact(world,hand_tip);
+	ALBEDO=base;
+	SPECULAR=.176;
+	ROUGHNESS=.843+.136*pulp.z;
 }
