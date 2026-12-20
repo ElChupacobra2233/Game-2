@@ -54,6 +54,15 @@ MASTERS = {
     "c2_wren_danger_2": ("six", "She’s six. She calls ice rocks. She said there was a big six on the door too."),
     "c2_wren_danger_3": ("moved", "She went looking for me. I told her to stay put and I was the one who moved."),
     "c4_ident_danger_0": ("two_lines", "[A child sobs. The very same sob follows on another line.]"),
+    "c4_ident_danger_1": ("cold", "One of them says she’s cold. The other one says she’s afraid to come in."),
+    "c4_ident_danger_2": ("song", "They both know the song I made up when I was nursing her. Nobody else knows it."),
+    "c4_ident_danger_3": ("door", "You tell me which door to open. I’m afraid I’ll get it wrong."),
+    "c5_lights_danger_1": ("bench", "Fourteen West Bench. The dispatch office. The water’s in the wall behind your desk."),
+    "c5_lights_danger_2": ("main", "Pat’s got his hand on the junction outside. Turn the main off!"),
+    "c5_lights_danger_3": ("shunt", "If you let that woman in, you’ve got two feeds. Put the desk on the shunt too!"),
+    "c6_slope_danger_1": ("bank", "I’ve got six lights moving on the lower bank. They’re up on the pipe. There’s nowhere to go from there."),
+    "c6_slope_danger_2": ("clear", "All the channels look the same from up here. I need to know which one you left clear."),
+    "c6_slope_danger_3": ("south", "Don’t make me throw South again."),
 }
 
 

@@ -108,6 +108,9 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 | `c2_spur_danger_1` and `_3` | `spur`, `hugo` | Ira identifies the truck to dispatch. After the wheels pass he turns to call Hugo. Give “Hugo” space before shouting the rest of the warning toward the loading yard. |
 | `c2_wren_danger_1` to `_3` | `machine`, `six`, `moved` | Bring Maris close to the mouthpiece. Let her recover enough to say “six” and “ice rocks” clearly. Leave a breath after “me” before the last admission. |
 | `c4_ident_danger_0` | `two_lines_prechannel.wav` | Play exactly the same child’s sob twice. A switch separates the two copies. |
+| `c4_ident_danger_1` to `_3` | `cold`, `song`, `door` | Maris leans on “both” as she describes the song. Leave room for her to lose her nerve after “You tell me.” |
+| `c5_lights_danger_1` to `_3` | `bench`, `main`, `shunt` | Keep the sound of Kit’s handover voice. Start with the address, get to Pat quickly, then make both switches clear. Release the T in “shunt” before saying “too.” |
+| `c6_slope_danger_1` to `_3` | `bank`, `clear`, `south` | June calls over the spillway. Count six lights. Take a breath before asking for a clear route. Drop the level on “again.” |
 
 ### Priority pickups
 
