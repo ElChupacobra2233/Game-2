@@ -15,6 +15,8 @@ const PAPER := Color("e2d9bd")
 const GREEN := Color("9cf5a7")
 const DARK := Color("0e1515f8")
 var device := 0
+var dead_zone := 0.16
+var scroll_remainder := 0.
 var first:Control
 var actions := []
 var active := ""
@@ -36,6 +38,24 @@ func reserve(px:float) -> void:
 	dock = px
 	recenter()
 
+func stick_axis(axis:JoyAxis) -> float:
+	# Reject drift on each axis before combining the two sticks for text.
+	# Leave a continuous range for fine aiming even at the largest dead zone.
+	var raw := Input.get_joy_axis(device,axis)
+	return signf(raw)*maxf(0.,absf(raw)-dead_zone)/(1.-dead_zone)
+
+func stick_scroll(target:ScrollContainer,amount:float) -> void:
+	# ScrollContainer takes whole pixels. Keep fractional motion between
+	# frames so small deliberate movements work at high refresh rates.
+	if amount==0.:
+		scroll_remainder=0.
+		return
+	scroll_remainder+=amount
+	var pixels:=int(scroll_remainder)
+	if pixels!=0:
+		target.scroll_vertical+=pixels
+		scroll_remainder-=pixels
+
 func recenter() -> void:
 	# Let printed sheets occupy spare space above the centred layout on
 	# taller screens before reducing type size. Keep the same bottom edge
@@ -49,6 +69,7 @@ func recenter() -> void:
 func clear() -> void:
 	first = null
 	actions = []
+	scroll_remainder=0.
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()

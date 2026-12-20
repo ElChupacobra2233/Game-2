@@ -30,7 +30,7 @@ The reader uses spare height on 4:3 and 16:10 displays before shrinking a docume
 godot --headless --fixed-fps 60 --path game -s ../tools/map/inspect.gd -- --captions
 ```
 
-`aim.gd` moves the stick over the county index and the revised exchange photograph, zooms in and tries to click through the covered areas. For a visual pass, omit `--headless` and append `-- --capture="$PWD/build/qa/aim"`. The graphical test samples the actual red centre pixel after drawing the paper, route overlay and subtitles.
+`aim.gd` moves the stick over the county index and the revised exchange photograph, zooms in and tries to click through the covered areas. At maximum stick dead zone it checks for drift and deliberate motion on both sticks, the transcript, shift log and both CRT layouts. For a visual pass, omit `--headless` and append `-- --capture="$PWD/build/qa/aim"`. The graphical test samples the actual red centre pixel after drawing the paper, route overlay and subtitles.
 
 ## Campaign file
 

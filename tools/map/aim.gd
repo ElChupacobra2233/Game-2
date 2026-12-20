@@ -3,6 +3,7 @@ extends SceneTree
 ## renderer, read back the centre pixel to catch covered aim indicators.
 const Paper = preload("res://ui/documents.gd")
 const Hud = preload("res://ui/hud.gd")
+const Terminal = preload("res://ui/console.gd")
 var paper := Paper.new()
 var hud := Hud.new()
 var failed := 0
@@ -19,10 +20,10 @@ func expect(ok:bool, what:String) -> void:
 		failed += 1
 		push_error(what)
 
-func steer(x:float) -> void:
+func steer(x:float,axis:JoyAxis=JOY_AXIS_LEFT_X) -> void:
 	var event := InputEventJoypadMotion.new()
 	event.device = paper.device
-	event.axis = JOY_AXIS_LEFT_X
+	event.axis = axis
 	event.axis_value = x
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
@@ -95,6 +96,54 @@ func exercise(id:String) -> void:
 	expect(hits==1, "Reach visible print through clipping")
 	paper.close()
 
+func scroll_check(target:ScrollContainer,where:String,dual:=false) -> void:
+	await process_frame
+	await process_frame
+	var from := target.scroll_vertical
+	steer(.30,JOY_AXIS_RIGHT_Y)
+	if dual: steer(.30,JOY_AXIS_LEFT_Y)
+	for i in 8: await process_frame
+	expect(target.scroll_vertical==from,where+" ignores drift before combining sticks")
+	if dual: steer(0.,JOY_AXIS_LEFT_Y)
+	steer(.81,JOY_AXIS_RIGHT_Y)
+	for i in 8: await process_frame
+	steer(0.,JOY_AXIS_RIGHT_Y)
+	await process_frame
+	expect(target.scroll_vertical>from+4,where+" scrolls deliberately")
+
+func check_drift() -> void:
+	paper.use_pad = true
+	paper.dead_zone = .40
+	paper.document("map",[])
+	paper.change_zoom(2.)
+	var start := paper.cursor
+	var corner := paper.sheet.position
+	steer(.30)
+	steer(.30,JOY_AXIS_RIGHT_X)
+	for i in 8: await process_frame
+	expect(paper.cursor==start and paper.sheet.position==corner,"High dead zone prevents aim and pan drift")
+	steer(.55)
+	steer(.55,JOY_AXIS_RIGHT_X)
+	for i in 8: await process_frame
+	steer(0.)
+	steer(0.,JOY_AXIS_RIGHT_X)
+	expect(paper.cursor.x>start.x and paper.sheet.position.x<corner.x,"Small deliberate motions control both sticks")
+	paper.toggle_read()
+	await scroll_check(paper.reader,"Large-print reader",true)
+	var history := []
+	for i in 24: history.append("00:03   Bus 7 on line %d"%i)
+	paper.journal("",history,"Check Bus 7.","00:03",false)
+	await scroll_check(paper.journal_scroll,"Shift log")
+	paper.close()
+	var crt := Terminal.new()
+	root.add_child(crt)
+	crt.dead_zone=.40
+	crt.on_glass("BUS 7",history,{})
+	await scroll_check(crt.history_scroller,"CRT on glass")
+	crt.terminal("BUS 7",history,{})
+	await scroll_check(crt.history_scroller,"Alternate terminal")
+	crt.queue_free()
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--capture="):
@@ -110,6 +159,7 @@ func run() -> void:
 		await process_frame
 		await exercise("map")
 		await exercise("photo_late")
+	await check_drift()
 	paper.queue_free()
 	hud.queue_free()
 	await process_frame

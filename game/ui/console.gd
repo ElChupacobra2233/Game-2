@@ -106,6 +106,7 @@ func terminal(screen:String, history:Array, options:Dictionary, heading:String="
 	var rows := history.slice(maxi(0,history.size()-70))
 	rows.reverse()
 	var logs := scroll_stack(p,Rect2(36,334,425,135))
+	history_scroller=logs.get_parent()
 	for row in rows:
 		label(logs,str(row),Rect2(0,0,419,27),14,Color("7fc48a"),MONO,HORIZONTAL_ALIGNMENT_LEFT,true)
 	choice_list(p,options,Rect2(485,81,493,327),"green",17,41)
@@ -224,5 +225,4 @@ func add_traffic(history:Array) -> void:
 
 func _process(dt:float) -> void:
 	if active in ["crt","units","pair"] and is_visible_in_tree() and is_instance_valid(history_scroller):
-		var y:=Input.get_joy_axis(device,JOY_AXIS_RIGHT_Y)
-		if absf(y)>.19: history_scroller.scroll_vertical+=roundi(dt*y*590)
+		stick_scroll(history_scroller,dt*stick_axis(JOY_AXIS_RIGHT_Y)*590)

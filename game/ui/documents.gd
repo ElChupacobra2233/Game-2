@@ -382,23 +382,20 @@ func hints() -> void:
 func _process(dt:float) -> void:
 	if not is_visible_in_tree(): return
 	if active=="notes" and is_instance_valid(journal_scroll):
-		var y := Input.get_joy_axis(device,JOY_AXIS_RIGHT_Y)
-		if absf(y)>.15: journal_scroll.scroll_vertical+=roundi(dt*y*550)
+		stick_scroll(journal_scroll,dt*stick_axis(JOY_AXIS_RIGHT_Y)*550)
 		return
 	if active not in SHEETS: return
 	hints()
-	var pan := Vector2(Input.get_joy_axis(device,JOY_AXIS_RIGHT_X),Input.get_joy_axis(device,JOY_AXIS_RIGHT_Y))
-	var stick := Vector2(Input.get_joy_axis(device,JOY_AXIS_LEFT_X),Input.get_joy_axis(device,JOY_AXIS_LEFT_Y))
+	var pan := Vector2(stick_axis(JOY_AXIS_RIGHT_X),stick_axis(JOY_AXIS_RIGHT_Y))
+	var stick := Vector2(stick_axis(JOY_AXIS_LEFT_X),stick_axis(JOY_AXIS_LEFT_Y))
 	if reading:
 		_move_aim()
-		var move := pan.y+stick.y
-		if absf(move)>0.18:
-			reader.scroll_vertical += roundi(dt*move*580)
+		stick_scroll(reader,dt*(pan.y+stick.y)*580)
 		return
-	if pan.length()>0.2:
+	if pan!=Vector2.ZERO:
 		sheet.position -= pan*dt*700
 		confine()
-	if reticle and stick.length()>0.2:
+	if reticle and stick!=Vector2.ZERO:
 		cursor += stick*dt*500
 	_move_aim()
 

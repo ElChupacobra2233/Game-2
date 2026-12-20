@@ -261,6 +261,8 @@ func _controller_status(id:int,plugged:bool) -> void:
 func _apply() -> void:
 	player.keys=prefs.keys_map
 	player.dead_zone=prefs.dead_zone
+	documents.dead_zone=prefs.dead_zone
+	console.dead_zone=prefs.dead_zone
 	hud.controls(Keys.names(prefs.keys_map),prefs.contrast,prefs.stay)
 
 	player.sensitivity = prefs.sensitivity
