@@ -10,6 +10,7 @@ const Apron = preload("res://storm/apron.gd")
 const County = preload("res://storm/county.gd")
 const Patrol = preload("res://storm/patrol.gd")
 const Pane = preload("res://storm/pane.gd")
+const Dispatch = preload("res://sim/shift.gd")
 const WEATHER := preload("res://storm/weather.png")
 const GLASS := preload("res://storm/glass.png")
 const FIR := preload("res://storm/fir.png")
@@ -51,6 +52,8 @@ var _fixed_witness := false
 var _haze: MeshInstance3D
 var _lightning: OmniLight3D
 var _beacon: ShaderMaterial
+var _high_bench: ShaderMaterial
+var _traffic := Vector4.ZERO
 var _reply := preload("res://storm/reply.gd").new()
 var _glass: ShaderMaterial
 var _side_glass: ShaderMaterial
@@ -300,7 +303,8 @@ func _headland(trees: Batch, grove: Batch) -> void:
 			var u := _rng.randi_range(0,3)*.25
 			trees.quad(tip-width,tip+width,root+width,root-width,Color.WHITE,u,u+.25)
 			grove.rod(root,root.lerp(tip,.521),.142,WOOD,6,.059)
-	_add(shelf.mesh(),"High bench",_weather("timber",true))
+	_high_bench = _weather("timber",true)
+	_add(shelf.mesh(),"High bench",_high_bench)
 	_rng.state = backup
 
 func _forest() -> void:
@@ -756,6 +760,7 @@ func reset_timeline() -> void:
 	_background_clear = true
 	_window.sync({},false)
 	_patrol.sync(self,{},.0,false)
+	_move_traffic(Vector4.ZERO)
 	_yard.payphone(false,false)
 	_reply.sync({})
 	_atmosphere.reset()
@@ -763,6 +768,39 @@ func reset_timeline() -> void:
 	_next_pane = 0
 	for pane in _panes:
 		pane.invalidate()
+
+# The cut comes into view between two stands of fir. Passenger lamps and
+# rescue lights reach the glass even on battery. No local timeline to save:
+# seek to the positions on the present road, never to the forecast.
+static func ridge_traffic(state: Dictionary, now: float, reduced: bool) -> Vector4:
+	const ENTER := Dispatch.BUS+Dispatch.LEAD
+	const EXIT := Dispatch.MEDIC+Dispatch.LEAD
+	if now<ENTER or now>=EXIT or state.get("chapter",1)!=1 or state.get("title",false):
+		return Vector4.ZERO
+	var units: Dictionary = state.get("vehicles",{})
+	var bus := .0
+	var medic := .0
+	var age := now-ENTER
+	var gain := smoothstep(0.,8.,age)*(1.-smoothstep(EXIT-18.,EXIT,now))
+	if units.get("Bus 7","")=="Ridge Cut":
+		bus = 10.8+2.56*smoothstep(.0,82.,age)+1.86*smoothstep(137.,344.,age)
+		if units.get("Medic 3","")=="blocked":
+			# Reach his bumper and keep the same gap for the rest of the climb.
+			medic = lerpf(1.4,bus-3.87,smoothstep(.0,54.,age))
+	elif units.get("Medic 3","")=="Ridge Cut":
+		var remaining := float(state.get("context",{}).get("medic_eta",-1.))-now
+		if remaining>40. and remaining<123.:
+			medic = lerpf(18.,1.4,(remaining-40.)/83.)
+			gain *= smoothstep(40.,49.,remaining)*(1.-smoothstep(114.,123.,remaining))
+	if bus==.0 and medic==.0:
+		return Vector4.ZERO
+	var rotor := .67 if reduced or medic==.0 else .67+.26*cos(age*TAU*.813)
+	return Vector4(bus,medic,gain,rotor)
+
+func _move_traffic(lights: Vector4) -> void:
+	if _traffic!=lights:
+		_traffic = lights
+		_high_bench.set_shader_parameter("traffic",lights)
 
 ## Update from gameplay. "time" is dispatch time in seconds since 23:47.
 func sync(state: Dictionary) -> void:
@@ -794,6 +832,7 @@ func sync(state: Dictionary) -> void:
 	_quiet = bool(state.get("silence",false))
 	_reduced_flash = bool(state.get("reduced_flashes",false)) or not state.get("flicker",true)
 	_patrol.sync(self,state,now,_reduced_flash)
+	_move_traffic(ridge_traffic(state,now,_reduced_flash))
 	_yard.payphone(bool(state.get("payphone",false)),_reduced_flash)
 	var context: Dictionary = state.get("context",{})
 	_reply.sync(context.get("flags",{}))
