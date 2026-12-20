@@ -86,6 +86,10 @@ def performance(scene, line):
     elif scene == "bus_saved":
         speed = 1.015
         text = text.replace("All nine. ", "All nine... ")
+    elif scene == "ridge_access":
+        # Lenora remembers the joke, then sets out the limits on foot.
+        text = text.replace("top. We", "top... We").replace("both windows", "BOTH windows")
+        text = text.replace("across. No", "across.\nNo")
     elif scene == "relay_advice":
         speed = .954
     elif scene in ("relay_guide", "relay_fire_detour"):

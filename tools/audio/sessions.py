@@ -127,6 +127,7 @@ DIRECTION = {
     "cal_aftermath": "An ordinary return call. Smile at the rabbit. Give August a moment to land.",
     "bus_lost": "Ask for lights quickly. After the order, take a moment to recognize the yellow roof.",
     "medic_blocked": "The patient is slipping away. Keep the message brief enough to help.",
+    "ridge_access": "Your father made you pull your elbow in with both windows closed. Smile at the memory. Keep no stretcher clear.",
     "relay_guide": "Keep the crew away from the fallen wire. Make sure they check the photo.",
     "relay_police_detour": "Leave the patrol car behind. Give a clear estimate for the walk.",
     "relay_fire_detour": "Work out how long the mill route will take. Count every minute.",

@@ -764,6 +764,16 @@
     "source": "1a99fb25c3def8748794d129b470deaedf89b708de48a1ecd4cf656e81e3872d",
     "speaker": "Tess"
   },
+  "ridge_access_0": {
+    "frames": 110634,
+    "source": "37f3ad907a8a22ed0ab47b0099f8892a37a5d0a2bcd4601123f8880ea3babc2e",
+    "speaker": "Lenora"
+  },
+  "ridge_access_1": {
+    "frames": 163751,
+    "source": "f8b6ee2372f14189db8ad9209d66b4e102d00dc87e0c0550c89f57c72b11f9e4",
+    "speaker": "Lenora"
+  },
   "river_report_0": {
     "frames": 74579,
     "source": "d481e08e93f42ba83193f0463d3319e511298bc8781b9a15b739d11456fe955c",

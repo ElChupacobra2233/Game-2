@@ -41,11 +41,11 @@ The roof, windows and gutter have separate positions. The fan bearing rattles ne
 
 | Cue sheet | Recording bank | Spoken lines | Sound clues |
 | --- | --- | ---: | ---: |
-| `game/sim/lines.json` | `game/sound/vo/` | 157 | 14 |
+| `game/sim/lines.json` | `game/sound/vo/` | 159 | 14 |
 | `game/sound/coda.json` | `game/sound/coda/` | 4 | 0 |
 | `game/campaign/lines.json` | `game/sound/campaign/vo/` | 467 | 36 |
 
-The shared opening includes Cal's crossing corrections and five radio lines about the service wire at the exchange. The campaign bank covers chapters two through six, including 38 answers to 14 optional personal questions and seven ending calls. Bea’s penny dish and Lenora’s envelope each get two lines, with a different reading for each rescue outcome. The four aftermaths belong to the demo.
+The shared opening includes Cal's crossing corrections and five radio lines about the service wire at the exchange. Lenora answers the optional Ridge access inquiry on the beige phone. Let the memory of her father land before explaining what crews can carry on the walkway. The campaign bank covers chapters two through six, including 38 answers to 14 optional personal questions and seven ending calls. Bea’s penny dish and Lenora’s envelope each get two lines, with a different reading for each rescue outcome. The four aftermaths belong to the demo.
 
 Vega’s radio reply `c4_badge_confirm` accepts either form of prior confirmation before addressing Quinn. Lyle acknowledges the verified test and tape in `c4_register_signed`. While Maris listens for her daughter, `c4_live_grange` and `c4_wait_register` ask the dispatcher to keep the Grange on tape until 02:16. If a relief cord still carries the siren when the final calls arrive, Lyle asks dispatch to leave it in. His phone cue `c6_live_hold` separates “three twenty-five” from “and forty-five seconds.”
 
