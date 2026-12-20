@@ -4,7 +4,7 @@ The windows frame the flooded valley. Cold blue rain sits beyond a strip of dark
 
 ## Physical station
 
-The room is 7.4 × 5.7 m with a 2.85 m suspended ceiling. A four-metre corridor leads to a locked exit. Godot uses metres, +Y up. Dispatch faces −Z. The map is 2.37 × 1.58 m on the east wall. Its pushpins read normalized coordinates from the same image the player examines. The clock takes elapsed shift seconds. The boot trail follows the storm director. Once the visitor chair turns it holds that direction for the rest of the shift. Twelve boot prints lead inward from the mat. The damaged outer tread stays on the right boot, and the water only catches the wall sconce while it has power. Run `python tools/station/boot.py` to rebuild both pairs of impressions and their wet edges.
+The room is 7.4 × 5.7 m with a 2.85 m suspended ceiling. A four-metre corridor leads to a locked exit. Godot uses metres, +Y up. Dispatch faces −Z. The map is 2.37 × 1.58 m on the east wall. Its pushpins read normalized coordinates from the same image the player examines. The clock takes elapsed shift seconds. The boot trail follows the storm director. Once the visitor chair turns it holds that direction for the rest of the shift. Twelve boot prints lead inward from the threshold drain. The damaged outer tread stays on the right boot, and the water only catches the wall sconce while it has power. Run `python tools/station/boot.py` to rebuild both pairs of impressions and their wet edges.
 
 ## Authoring
 
@@ -20,7 +20,7 @@ Run `godot --headless --path game --script ../tools/station/watch.gd` to check t
 
 ## Lighting and contact shading
 
-One shadow-casting overhead spotlight and localized fluorescent, emergency and archive work lights illuminate the room. The opaque materials sample a shared 96-layer volume. Its channels hold contact shading and two directional fields for a staffed room and battery operation. The field includes the line room and the desktop supports. The dynamic key light remains independent of the baked visibility. After moving permanent fixtures, run `godot --headless --path game --script ../tools/station/trace.gd`, then `python tools/station/bake.py` and reimport the project. Run `python tools/station/check_lighting.py` for six-axis occlusion and atlas checks. Keep the volume texture linear without mipmaps. Mipmaps remain enabled for printed matter and tiled materials.
+One shadow-casting overhead spotlight and localized fluorescent, emergency and archive work lights illuminate the room. The opaque materials sample a shared 96-layer volume. Its channels hold contact shading and two directional fields for a staffed room and battery operation. The field includes the vestibule, line room, desktop supports and surveillance trolley. The operator chair and its caster shadows travel together outside this bake. The dynamic key light remains independent of the baked visibility. After moving permanent fixtures, run `godot --headless --path game --script ../tools/station/trace.gd`, then `python tools/station/bake.py` and reimport the project. Run `python tools/station/check_lighting.py` for six-axis occlusion and atlas checks. Keep the volume texture linear without mipmaps. Mipmaps remain enabled for printed matter and tiled materials.
 
 ## Restricted sightlines
 
@@ -44,7 +44,7 @@ Regenerate these prints with `python tools/station/service_art.py`. Run `godot -
 
 ## Service wear and sightlines
 
-The coat on the west hall wall should resemble a person at a glance. It is a road crew slicker with an empty hood and rain on its surface. Generate its single draped mesh and packed fabric with `python tools/station/slicker.py` using Blender. Check `inspect.gd -- --only shell entry door latch rear dark` while editing. The receiver sightline, door and bolt must remain clear. The door sweep leaks a small amount of cool canopy light against the amber wall fixture. Use `vestibule.py` to rebuild the opaque tile and enamel textures, whose alpha stores roughness.
+The coat on the west hall wall should resemble a person at a glance. It is a road crew slicker with an empty hood and rain on its surface. Generate its single draped mesh and packed fabric with `python tools/station/slicker.py` using Blender. Check `inspect.gd -- --only shell entry door latch rear dark` while editing. The receiver sightline, door and bolt must remain clear. The door sweep leaks a small amount of cool canopy light against the amber wall fixture. Use `python tools/station/vestibule.py` for the tile and old metalwork and `python tools/station/threshold.py` for the scratched green enamel, seepage and hand pressure maps.
 
 Cinematic playback can set `chair_yaw` and `bolt_turn` in radians. Omit both fields when returning to the room so the ordinary props resume their simulation states.
 
@@ -56,9 +56,15 @@ The centre tray carries routine incidents. The brown cabinet carries the dead fi
 
 ## Payroll recorder and coat claim
 
-The green time clock hangs opposite the sconce, past the line room. Its hands follow the main office clock. The side rack holds the dispatcher's card. Only `director_memory.punched` supplies the second impression. A stroke sends one `punch_impact` at 190 ms and releases at 520 ms. A restored card appears silently. The campaign claim hangs beside the slicker, leaving a small stub when torn. The loose receipt lies on the ribbed mat without blocking the door. The cuts follow the desk copy onto the wet sheet and back to the coat pocket if the dispatcher returns it. The tied stub keeps four square corners. The second stamp stays hidden until the two copies are compared.
+The green time clock hangs below the caged light, past the line room. Its hands follow the main office clock. The side rack holds the dispatcher's card. Only `director_memory.punched` supplies the second impression. A stroke sends one `punch_impact` at 190 ms and releases at 520 ms. A restored card appears silently. The campaign claim hangs beside the slicker, leaving a small stub when torn. The loose receipt lies on the wet tile beside the threshold drain, clear of the door. The cuts follow the desk copy onto the wet sheet and back to the coat pocket if the dispatcher returns it. The tied stub keeps four square corners. The second stamp stays hidden until the two copies are compared.
 
 Use `python tools/station/timepiece.py` for the dial and plates. Run `godot --headless --path game --script ../tools/station/payroll.gd` to check timing, both impressions and claim stages. Inspect the corridor with `inspect.gd -- --only payroll transfer second pay_outage coatcheck claim notched stub pocket pinned soaked threshold`.
+
+## Wired glass
+
+The south door retains its viewer, bolt and electrical contact. After the knock, a hand displaces the water film. The body remains indistinct. The hand holds until 10.4 seconds and withdraws. Only the wet mark remains by 17 seconds, and by 31 seconds it has faded. The host supplies elapsed time through `threshold_age`. Restores sample the original motion without a new cue or a camera turn. The same gusts cross the north glass and the entry. The floor responds to the live water level in both directions.
+
+Run `godot --headless --path game -s ../tools/station/threshold_check.gd` for the two routes, pressure, outages and approach rays. Run `threshold_host.gd` the same way for the shift clocks, live choices, skipped warning and typed saves in both modes. On a display use `godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 1920x1080 -s ../tools/station/hall.gd -- before knock entry wire full trail` for matched station views. Repeat at `1280x720` and add `fingers lift trace dark bright extended` for the transitions. The fixture captures use an isolated station with a fixed weather sample and indoor sky.
 
 ## Entry contact
 

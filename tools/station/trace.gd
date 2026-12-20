@@ -36,6 +36,13 @@ func _dump() -> void:
 	root.add_child(shell)
 	root.add_child(wing)
 	shell._export(wing,true)
+	# The runtime host owns the surveillance trolley. Only its fixed frame
+	# enters the offline obstruction field for the rear corner.
+	var cart:Node3D=preload("res://watch/watch.glb").instantiate()
+	root.add_child(cart)
+	cart.position=Vector3(-1.256,.0,2.716)
+	cart.rotation.y=.68
+	shell._export(cart,false)
 	# Match physically static neighbouring props without loading all of their
 	# surfaces. No document, camera-only actor or phone is baked into the room.
 	shell.occupied.append_array([
@@ -47,6 +54,8 @@ func _dump() -> void:
 		[1.47,.768,4.22,2.89,1.14,4.743],
 		[1.47,1.139,4.22,2.89,1.482,4.624],
 		[4.179,.769,4.784,4.748,2.12,7.214],
+		[-.86,.859,6.204,-.75,1.77,6.564],
+		[-.869,1.688,6.263,-.739,1.874,6.489],
 		[-.856,.841,5.505,-.748,1.782,5.934],
 		[-.856,1.031,5.428,-.739,1.678,5.997],
 		[-.874,1.71,5.599,-.713,1.888,5.821],

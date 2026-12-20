@@ -42,7 +42,7 @@ func _run() -> void:
 	var sheet := Vector3(.811,1.48,7.172)
 	var hook := Vector3(.029,1.51,5.989)
 	var tag := Vector3(-.716,1.62,6.11)
-	var mat := Vector3(.046,1.51,6.822)
+	var tile := Vector3(.046,1.51,6.822)
 	var slip := Vector3(-.21,.031,7.663)
 	_check(_aim(pair,sheet)=="timecard","The rack is out of reach.")
 	_check(_aim(pair,Vector3(.82,1.438,6.98))=="timecard","The dial is out of reach.")
@@ -94,14 +94,14 @@ func _run() -> void:
 		await physics_frame
 		var on_hook: bool = stage in ["blank","cut","matched","kept","sent","filed","kit"]
 		_check((_aim(hook,tag)=="ticket")==on_hook,"Peg action incorrect at "+stage)
-		_check((_aim(mat,slip)=="ticket")==(stage=="floor"),"Mat action incorrect at "+stage)
+		_check((_aim(tile,slip)=="ticket")==(stage=="floor"),"Tile action incorrect at "+stage)
 		_check(clock._whole.visible==(stage=="blank"),"Full claim incorrectly visible at "+stage)
 		_check(clock._stub.visible==(stage not in ["blank","other"]),"Missing or extra stub at "+stage)
 		_check((_aim(hook,clock.PIN_AT)=="ticket")==(stage=="kit"),"Dry copy target incorrect at "+stage)
 		_check(clock._pinned.visible==(stage=="kit"),"Dry copy incorrectly pinned at "+stage)
 		_check(clock._wet.visible==(stage=="floor"),"Wet slip incorrectly visible at "+stage)
-		_check(_aim(mat,Vector3(0,1.54,7.883))=="peephole","Clue blocked the peephole.")
-		_check(_aim(mat,Vector3(.386,1.203,7.863))=="door","Clue blocked the bolt.")
+		_check(_aim(tile,Vector3(0,1.54,7.883))=="peephole","Clue blocked the peephole.")
+		_check(_aim(tile,Vector3(.386,1.203,7.863))=="door","Clue blocked the bolt.")
 		if stage=="floor":
 			for x in [-.23,0.,.32]:
 				var origin := Transform3D(Basis.IDENTITY,Vector3(x,.005,6.28))

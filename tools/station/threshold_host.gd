@@ -1,0 +1,94 @@
+extends SceneTree
+## Actual self-call delivery, skipped warning fallback, both door paths,
+## save and reload of the fogged pane. Use a unique local save directory.
+const F=preload("res://tests/campaign_fixture.gd")
+const Shift=preload("res://sim/shift.gd")
+const Campaign=preload("res://campaign/campaign.gd")
+var checks:=0
+var failures:=0
+var game
+
+func _initialize()->void:
+	_run.call_deferred()
+
+func _check(ok: bool, reason: String)->void:
+	checks+=1
+	if ok: return
+	if failures<9: push_error(reason)
+	failures+=1
+
+func _read()-> Vector4:
+	game._sync()
+	return game.station.threshold.contact
+
+func _shift(extended:bool) -> void:
+	var s
+	if extended:
+		s=Campaign.new()
+		F.opening(s)
+		F.route(s,"self")
+	else:
+		s=Shift.new()
+		s.tick(Shift.SELF)
+	var start:=s.dump() as Dictionary
+	for skip in [false,true]:
+		game.begin({},extended)
+		game.shift.restore(start)
+		game.player.restore({"at":Vector3(.0,.005,4.06),"yaw":PI,"pitch":-.19,"torch":false})
+		game.player.set_physics_process(false)
+		_check(_read()==Vector4.ZERO,"A visitor appeared before the warning.")
+		game.shift.act("red")
+		if not skip: game.shift.act("heard:self_0")
+		game.shift.act("hangup")
+		var wait:=8. if skip else 3.
+		game.shift.tick(wait-.003)
+		_check(_read()==Vector4.ZERO and game.shift.options("door").is_empty(),"Pressure or door choices started early.")
+		game.shift.tick(.004)
+		_check(game.shift.state.seen.has("knocked"),"Contact did not knock.")
+		_check(_read().y==0.,"Full palm appeared on the knock.")
+		game.shift.tick(1.89)
+		var arriving:=_read()
+		_check(arriving.y>.07 and arriving.y<.95,"The palm did not arrive gradually.")
+		_check(game._save("pressure"),"Could not save the moving hand.")
+		game.shift.tick(1.99)
+		_check(_read().y>.97,"No pressure at the glass.")
+		game.shift.tick(16.21)
+		var after:=_read()
+		_check(after.x==0. and after.y==0. and after.z>0.,"Glass did not hold the missing film.")
+		_check(game._save("trace"),"Could not save the interrupted water film.")
+		game._load_slot("pressure",extended)
+		_check(_read().is_equal_approx(arriving),"Restore changed the arriving hand.")
+		var here:Transform3D=game.player.camera.global_transform
+		game.shift.tick(3.04)
+		_check(_read().y>.97 and here.is_equal_approx(game.player.camera.global_transform),"Arrival took camera control.")
+		game._load_slot("trace",extended)
+		_check(_read().is_equal_approx(after),"Restore resurrected the hand.")
+		for reply in ["hold","open"]:
+			game._load_slot("pressure",extended)
+			game.shift.tick(1.9)
+			_check(game.shift.options("door").has(reply),"Lost a door response.")
+			game.shift.act(reply)
+			_check(_read()==Vector4.ZERO,"A resolved choice left the pressure held.")
+			if extended:
+				_check(game.shift.state.door_reply==reply,"A physical answer was not recorded.")
+			else:
+				_check(game.shift.ending!="","Door choice did not conclude the shorter shift.")
+	for slot in ["pressure","trace","checkpoint","manual","auto"]:
+		game.record.erase(game._slot(slot,extended))
+
+func _run()->void:
+	game=preload("res://main.tscn").instantiate()
+	game.record.directory="user://station-pressure-"+str(OS.get_process_id())
+	DirAccess.make_dir_recursive_absolute(game.record.directory)
+	root.add_child(game)
+	game.set_process(false)
+	_shift(false)
+	_shift(true)
+	for slot in ["casebook","settings"]: game.record.erase(slot)
+	DirAccess.remove_absolute(game.record.directory)
+	game.quitting=true
+	await game.sound.drain()
+	game.queue_free()
+	await process_frame
+	print("Door timing and typed restores: ",checks," checks. Total failures: ",failures)
+	quit(int(failures>0))

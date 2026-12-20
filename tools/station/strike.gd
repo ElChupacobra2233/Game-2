@@ -1,6 +1,6 @@
 extends SceneTree
 ## Walk the actual capsule to the contact on both shifts. The instrument
-## never takes precedence over the eye, panic bar, exterior door or bolt.
+## never takes precedence over the eye, knob, exterior door or bolt.
 
 var room
 var player

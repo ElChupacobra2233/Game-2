@@ -21,7 +21,7 @@ func _palette() -> void:
 	_finish("iron", "313b39", .53, .26, "paint", .9)
 	_finish("enamel", "90a5a0", .52, .16, "paint", .8)
 	_finish("lino", "ffffff", .64, 0, "linoleum", 1.2192)
-	_finish("hall", "ffffff", .63, 0, "hall", 2.85)
+	_finish("hall", "e1cd9f", .63, 0, "hall", 2.85)
 	_finish("carpet", "ffffff", .97, 0, "carpet", 1.37)
 	_finish("felt", "7b4437", .92, 0, "carpet", .74)
 	_finish("jacket", "dd922b", .66, 0, "paint", .76)
@@ -52,7 +52,7 @@ func _palette() -> void:
 	_glow("safety", "ff3015", 2.6)
 	_glow("online", "82ffc2", 1.45)
 	_glow("amber", "ffac3a", 1.3)
-	_glow("bulkhead", "f5ad5b", .93)
+	_glow("bulkhead", "ff4f2d", .93)
 	_glow("outside", "70a6cc", .81)
 	_glow("ruby", "ff6f39", 1.05)
 

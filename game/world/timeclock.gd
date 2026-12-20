@@ -272,11 +272,11 @@ func _claim() -> void:
 	_stub.rotation.z=.06
 	_paper(_stub,"stub")
 	_peg = _hit(peg,Vector3(0,.026,0),Vector3(.29,.385,.112),"ticket")
-	# The mat ribs rise to 28.5 mm. The loose paper must never block movement.
-	_wet = _at(self,Vector3(-.21,.031,7.663),168.)
+	# The loose paper settles on wet tile clear of the drain and door sweep.
+	_wet = _at(self,Vector3(-.237,.006,7.58),168.)
 	_paper(_wet,"wet")
 	_shade(_wet,Vector3(.004,-.001,.003),Vector2(.263,.179))
-	_floor = _hit(self,Vector3(-.21,.032,7.663),Vector3(.362,.045,.364),"ticket")
+	_floor = _hit(self,Vector3(-.237,.023,7.58),Vector3(.362,.045,.364),"ticket")
 	# The original stays on the garment only if the dispatcher put it there.
 	# A folded lip supports the pin. The receipt remains clear of the sleeve.
 	_pinned=_at(self,PIN_AT,90.)

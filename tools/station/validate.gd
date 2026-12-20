@@ -55,7 +55,7 @@ func _check_station() -> void:
 	var tread: MeshInstance3D=room._footprints.get_child(0)
 	var step_faces: PackedVector3Array = tread.mesh.get_faces()
 	_expect(step_faces.size()==72,"The two boots should leave six pairs.")
-	var last_pos := Vector3(0.,.005,7.61)
+	var last_pos := Vector3(0.,.005,7.967)
 	for i in 12:
 		var center := (step_faces[i*6]+step_faces[i*6+2])*.5
 		_expect(last_pos.z-center.z>.422 and last_pos.z-center.z<.542,"Broken stride.")

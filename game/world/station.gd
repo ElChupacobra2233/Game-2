@@ -19,6 +19,7 @@ const SILL := .832
 const LINTEL := 2.17
 const NIGHT_START := 23*3600 + 47*60
 
+var threshold := preload("res://world/threshold.gd").new()
 var entry_contact := preload("res://world/entry_contact.gd").new()
 var operator_chair := preload("res://world/task_chair.gd").new()
 var timeclock := preload("res://world/timeclock.gd").new()
@@ -152,6 +153,7 @@ func sync(state: Dictionary) -> void:
 	_clock_hands[1].rotation.z = -TAU * fposmod(secs,3600.) / 3600.
 	_clock_hands[2].rotation.z = -TAU * fposmod(floor(secs),60.) / 60.
 	timeclock.sync(state,_clock_hands,restored)
+	threshold.sync(state)
 	operator_chair.sync(state,restored or not _initialized)
 	entry_contact.sync(state.get("reduced_flashes",false),restored or state.get("title",false),_line)
 	_footprints.visible = _fear >= 2
@@ -246,7 +248,7 @@ func _illumination(fraction: float) -> void:
 	_map_light.light_energy = .36 if on else 0.
 	_bounce.light_energy = .279 if on else .051
 	_rear.light_energy = .46 if on else 0.
-	_sconce.light_energy = .369 if _line else 0.
+	_sconce.light_energy = .432 if _line else 0.
 	_warmer.light_energy = .079 if _line else 0.
 	_fallback.light_energy = .46 if not on else 0.
 	_emergency.light_energy = .48 if not on else .35
@@ -569,7 +571,9 @@ func _ceiling() -> void:
 	_map_light = _bulb(self,Vector3(3.17,2.25,.46),"ffda95",.36,2.21)
 	_bounce = _bulb(self,Vector3(2.33,1.94,2.24),"ffba7a",.245,2.58)
 	_rear = _bulb(self,Vector3(-1.72,2.37,2.46),"c3ddd9",.46,3.97)
-	_sconce = _bulb(self,Vector3(-.51,2.16,6.77),"ffa461",.33,2.74)
+	_sconce = _bulb(self,threshold.LIGHT,"ff642e",.433,3.11)
+	_sconce.omni_attenuation=.92
+	_sconce.light_specular=.87
 	_fallback = _bulb(self,Vector3(2.99,2.21,2.44),"ff5634",.46,3.5)
 	_emergency = _bulb(self,Vector3(.018,2.31,3.437),"ff472e",.28,2.98)
 	_card(self,Vector3(2.77,H-.023,-.27),Vector2(.56,.50),"vent").rotation.x = PI*.5
@@ -909,97 +913,7 @@ func _breakers() -> void:
 		_b(alert,Vector3(.029*i,0,.161),Vector3(.006,.156,.008),"steel")
 
 func _entry() -> void:
-	var front := _at(self,Vector3(0,0,8.),180.)
-	_b(front,Vector3(0,1.106,-.044),Vector3(1.102,2.213,.126),"iron")
-	_b(front,Vector3(0,1.065,.014),Vector3(.998,2.135,.051),"wainscot")
-	_card(front,Vector3(0,1.065,.041),Vector2(.987,2.123),"security")
-	_shade(front,Vector3(0,.947,.045),Vector2(.992,.318),true,true)
-	_shade(front,Vector3(-.38,1.184,.044),Vector2(.236,.265),true)
-	_shade(front,Vector3(.239,1.985,.044),Vector2(.50,.217),true,true)
-	_shade(front,Vector3(0,1.519,.043),Vector2(.155,.167),true)
-	for k in [-1.,1.]:
-		_b(front,Vector3(.551*k,1.105,.054),Vector3(.09,2.222,.116),"iron")
-		_b(front,Vector3(.529*k,1.102,.115),Vector3(.031,2.218,.013),"steel")
-		_b(front,Vector3(.451*k,.987,.093),Vector3(.082,.117,.108),"seal")
-		for i in 3:
-			_c(front,Vector3(k*.437,.042+.117*i,.056),.006,.005,"steel",true)
-	_b(front,Vector3(0,2.182,.054),Vector3(1.179,.094,.127),"iron")
-	_b(front,Vector3(0,.032,.045),Vector3(.934,.009,.025),"outside")
-	# Cool daylight ballast in the loading canopy leaks under the sweep.
-	var sill := _bulb(front,Vector3(.083,.097,.292),"7caed0",.118,1.89)
-	sill.omni_attenuation = 1.02
-	sill.light_specular = .56
-	_b(front,Vector3(0,.021,.078),Vector3(1.058,.021,.131),"steel")
-	_b(front,Vector3(0,.027,.124),Vector3(1.044,.009,.013),"seal")
-	for x in [-.363,-.142,.142,.363]:
-		_c(front,Vector3(x,.033,.1),.006,.005,"grille")
-	for k in [-1.,1.]:
-		_b(front,Vector3(.454*k,.987,.156),Vector3(.104,.109,.042),"grille")
-		for t in [-1.,1.]:
-			_c(front,Vector3(.472*k,.989+.029*t,.182),.006,.011,"steel",true)
-		_b(front,Vector3(.342*k,1.,.179),Vector3(.056,.059,.008),"chrome")
-	_b(front,Vector3(0,.992,.144),Vector3(.919,.073,.056),"steel")
-	_b(front,Vector3(0,.992,.178),Vector3(.603,.081,.018),"iron")
-	_card(front,Vector3(0,.992,.19),Vector2(.312,.067),"door")
-	_card(front,Vector3(0,1.79,.044),Vector2(.424,.098),"exit_notice")
-	_b(front,Vector3(0,.163,.046),Vector3(.938,.286,.016),"grille")
-	_card(front,Vector3(0,.163,.055),Vector2(.926,.27),"kick")
-	for y in [.37,1.15,1.902]:
-		_c(front,Vector3(.493,y,.088),.015,.153,"steel")
-		_b(front,Vector3(.472,y,.056),Vector3(.048,.111,.024),"steel")
-		for step in [-1.,1.]:
-			_c(front,Vector3(.462,y+.032*step,.072),.005,.008,"grille",true)
-	_b(front,Vector3(-.418,1.21,.051),Vector3(.165,.207,.015),"grille")
-	_b(front,Vector3(-.452,1.21,.081),Vector3(.17,.052,.037),"steel")
-	_b(front,Vector3(-.52,1.21,.107),Vector3(.055,.098,.065),"iron")
-	for s in [-1.,1.]:
-		_c(front,Vector3(-.418+s*.056,1.29,.063),.007,.009,"steel",true)
-	_insert(front,Vector3(-.38,1.357,.044),Vector2(.171,.036),23,-1.75)
-	_b(front,Vector3(.232,2.015,.087),Vector3(.335,.101,.091),"iron")
-	_b(front,Vector3(.286,2.089,.142),Vector3(.311,.022,.033),"steel").rotation.z=.145
-	_c(front,Vector3(.136,2.067,.143),.024,.053,"grille",true)
-	_b(front,Vector3(.276,2.144,.101),Vector3(.153,.038,.021),"grille")
-	_b(front,Vector3(.365,2.126,.131),Vector3(.147,.021,.031),"grille").rotation.z=-.137
-	_c(front,Vector3(.438,2.113,.152),.014,.051,"chrome",true)
-	for x in [.107,.359]:
-		_c(front,Vector3(x,2.012,.136),.006,.009,"steel",true)
-	_b(front,Vector3(.227,2.014,.136),Vector3(.101,.026,.008),"grille")
-	_insert(front,Vector3(.228,2.014,.141),Vector2(.094,.023),30)
-	_c(front,Vector3(-.386,1.206,.075),.052,.063,"steel",true)
-	_ring(front,Vector3(-.386,1.206,.108),.046,.005,"chrome").rotation.x=PI/2.
-	_c(front,Vector3(-.386,1.206,.11),.034,.022,"grille",true)
-	_bolt = _at(front,Vector3(-.386,1.206,.133),0,true)
-	_b(_bolt,Vector3.ZERO,Vector3(.078,.027,.055),"brass")
-	_b(_bolt,Vector3(0,0,.028),Vector3(.057,.006,.004),"iron")
-	_b(front,Vector3(-.386,1.287,.066),Vector3(.039,.009,.011),"wine")
-	_c(front,Vector3(0,1.54,.065),.046,.051,"seal",true).mesh.radial_segments=44
-	_c(front,Vector3(0,1.54,.089),.039,.024,"brass",true).mesh.radial_segments=44
-	_c(front,Vector3(0,1.54,.106),.028,.018,"iron",true).mesh.radial_segments=44
-	_c(front,Vector3(0,1.54,.12),.018,.017,"rubber",true).mesh.radial_segments=44
-	entry_contact.lens(self,front)
-	_hit(front,Vector3(0,1.098,.013),Vector3(1.106,2.208,.167),"door")
-	_hit(front,Vector3(0,1.54,.124),Vector3(.232,.2,.074),"peephole")
-	entry_contact.build(self,front)
-	_b(front,Vector3(0,.011,.527),Vector3(1.372,.022,.787),"seal")
-	for n in 28:
-		_b(front,Vector3(0,.025,.174+n*.026),Vector3(1.296,.007,.012),"grille")
-	var wall_light := _at(self,Vector3(-.89,2.139,6.751),90.)
-	_shade(wall_light,Vector3(.031,-.04,.024),Vector2(.491,.653),true)
-	_b(wall_light,Vector3.ZERO,Vector3(.227,.355,.077),"seal")
-	_b(wall_light,Vector3(0,0,.042),Vector3(.202,.331,.021),"grille")
-	_c(wall_light,Vector3(0,.285,.062),.013,.22,"steel")
-	_b(wall_light,Vector3(0,.392,.059),Vector3(.083,.079,.061),"iron")
-	_sconce_halo = _halo(wall_light,Vector3(0,0,.257),Vector2(1.674,1.81),"ffc273",.265)
-	_c(wall_light,Vector3(0,0,.096),.069,.252,"bulkhead")
-	for k in [-1.,1.]:
-		_c(wall_light,Vector3(0,k*.142,.097),.094,.035,"grille")
-		_c(wall_light,Vector3(0,k*.124,.097),.099,.016,"iron")
-		_ring(wall_light,Vector3(0,k*.095,.097),.09,.004,"iron")
-		_ring(wall_light,Vector3(0,k*.111,.097),.069,.0027,"amber")
-		_c(wall_light,Vector3(0,k*.174,.097),.016,.037,"steel")
-	for i in range(-4,5):
-		var angle := i*.39
-		_c(wall_light,Vector3(.09*sin(angle),0,.097+.09*cos(angle)),.004,.251,"iron")
+	threshold.build(self)
 	# Locked telephone service closet and the emergency extinguisher.
 	var closet := _at(self,Vector3(.89,0,5.63),-90.,true)
 	_sealed = closet
@@ -1062,6 +976,8 @@ func _slicker() -> void:
 	_coat.shader = load("res://world/slicker.gdshader")
 	_coat.set_shader_parameter("cloth",load(FINISHES+"slicker.png"))
 	_coat.set_shader_parameter("stencil",load(FINISHES+"stencil.png"))
+	_coat.set_shader_parameter("droplets",preload("res://storm/runoff.png"))
+	threshold.shell=_coat
 	for part in coat.find_children("*","MeshInstance3D",true,false):
 		part.material_override = _coat
 
@@ -1277,7 +1193,7 @@ func _trail() -> void:
 		var side := 1 if i%2==0 else 0
 		var weight := side*2.-1.
 		var x := .089*weight+.027*sin(i*2.13)
-		var z := 7.13-i*.481+.022*sin(i*.734)
+		var z := 7.477-i*.492+.022*sin(i*.734)
 		var turn := Basis(Vector3.UP,-weight*.099+.073*sin(i*1.68))
 		var tile := Vector2(side,(i>>1)%2)
 		for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:

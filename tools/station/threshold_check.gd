@@ -1,0 +1,107 @@
+extends SceneTree
+## Motion, saved phases and accessible routes through the actual vestibule.
+const ROOM=preload("res://world/station.gd")
+const ENTRY=preload("res://world/threshold.gd")
+const PLAYER=preload("res://dispatcher.gd")
+var room
+var player
+var checks:=0
+var failures:=0
+var impacts:=0
+
+func _initialize()->void:
+	_run.call_deferred()
+
+func _check(value: bool, reason: String)->void:
+	checks+=1
+	if not value:
+		if failures<10: push_error(reason)
+		failures+=1
+
+func _sample(seconds:float, campaign:bool) -> Vector4:
+	var state:={"campaign":campaign,"time":2478.,"threshold_age":seconds,"horror":5,
+		"director_memory":{},"context":{"coat":{"stage":"blank"}},"power":true,"flood":.79,"rain":.915}
+	var copy:=state.duplicate(true)
+	room.sync(state)
+	_check(state==copy,"The door altered shift state.")
+	_check(room.threshold.pane.get_shader_parameter("contact")==room.threshold.contact,"Pane and pressure disagree.")
+	_check(is_equal_approx(room.threshold.lino.get_shader_parameter("presence"),room.threshold.contact.x),"Reflection out of step.")
+	return room.threshold.contact
+
+func _phases(campaign:bool)->void:
+	var last:=Vector4.ZERO
+	var samples:={}
+	for i in 753:
+		var t:=i/24.-.1
+		var q:=ENTRY.pressure(t)
+		_check(q.is_finite() and q.is_equal_approx(q.clamp(Vector4.ZERO,Vector4.ONE)),"Pressure out of range.")
+		_check(q.distance_to(last)<.108,"A single frame changed pressure abruptly.")
+		if t<=.0 or t>=31.: _check(q==Vector4.ZERO,"A clean pane retained a hand.")
+		if t>=3. and t<10.: _check(q.y==1. and q.z==1.,"The palm did not hold.")
+		if t>17. and t<29.: _check(q.x==0. and q.y==0. and q.z>0.,"The hand left no trace.")
+		if i%25==0:
+			samples[t]=_sample(t,campaign)
+			_check(samples[t].is_equal_approx(q),"Live pressure diverged.")
+		last=q
+	for t in samples.keys():
+		_sample(-1.,campaign)
+		_check(_sample(t,campaign).is_equal_approx(samples[t]),"Restored pressure differs.")
+	_check(impacts==0,"Silently restoring a pane replayed an unrelated physical stroke.")
+
+func _weather() -> void:
+	var threshold=room.threshold
+	room.sync({"threshold_age":3.01,"power":false,"rain":.37,"flood":.16,"lightning":.99,"reduced_flashes":true})
+	var q:Vector4=threshold.contact
+	var receded:float=threshold.sill.light_energy
+	_check(is_zero_approx(threshold.storm.w) and not room._sconce_halo.visible,"Dead cage remained lit.")
+	_check(threshold.storm.z<.06 and q.y>.95,"Reduced flashes hid the clue or allowed a full flash.")
+	for coat in [room._coat,threshold.spray]:
+		_check(coat.get_shader_parameter("lit")==false,"A coat reflected an unpowered cage.")
+	room.sync({"threshold_age":3.01,"power":true,"rain":.79,"flood":1.,"lightning":1.})
+	_check(threshold.storm.z==1. and threshold.storm.w==1.,"Weather was not restored.")
+	for coat in [room._coat,threshold.spray]:
+		_check(coat.get_shader_parameter("lit")==true,"Repaired light missing from cloakroom.")
+	_check(threshold.storm.y==1. and threshold.sill.light_energy>receded,"Spill ignored rising water.")
+	room.sync({"threshold_age":3.01,"power":true,"rain":.37,"flood":.16,"lightning":.99,"reduced_flashes":true,"reflections":false})
+	_check(threshold.contact==q and is_equal_approx(threshold.sill.light_energy,receded),"Receding water or reflections changed the clue.")
+	room.sync({"horror":5,"power":true,"director_memory":{}})
+	_check(threshold.contact==Vector4.ZERO,"A legacy save fabricated a visitor.")
+	_check(room._bolt.global_position.is_equal_approx(Vector3(.386,1.206,7.867)),"Bolt axis moved.")
+
+func _walk(campaign:bool) -> void:
+	room.sync({"campaign":campaign,"threshold_age":3.4,"horror":5,"context":{"coat":{"stage":"blank"}}})
+	await physics_frame
+	await physics_frame
+	for x in [-.205,.0,.205]:
+		player.position=Vector3(x,.005,3.623)
+		for j in 101: player.move_and_collide(Vector3(0.,.0,.032))
+		_check(player.position.z>6.84,"A filing shelf blocked the dispatcher.")
+		for target in [
+			["peephole",Vector3(0.,1.54,7.87)],["door",Vector3(.386,1.206,7.867)],
+			["door",Vector3(.382,.994,7.819)],["strike",room.entry_contact.CENTER],
+			["timecard",Vector3(.714,1.47,6.88)]]:
+			player.camera.look_at(target[1])
+			_check(player.ray_target()==target[0],"Obstructed %s at x %.3f."%[target[0],x])
+		for j in 100: player.move_and_collide(Vector3(0.,.0,-.032))
+		_check(player.position.z<3.69,"A shelf prevented the return trip.")
+	if campaign:
+		player.position=Vector3(.0,.005,5.63)
+		for j in 50: player.move_and_collide(Vector3(.032,.0,.0))
+		_check(player.position.x>1.54,"Entrance blocked the utility room.")
+
+func _run()->void:
+	room=ROOM.new()
+	player=PLAYER.new()
+	root.add_child(room)
+	root.add_child(player)
+	room.set_process(false)
+	player.cinematic=true
+	room.punch_impact.connect(func():impacts+=1)
+	await physics_frame
+	await physics_frame
+	_weather()
+	for campaign in [false,true]:
+		_phases(campaign)
+		await _walk(campaign)
+	print("Wired pane, flood and path: ",checks," checks. Total failures: ",failures)
+	quit(int(failures>0))

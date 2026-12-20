@@ -19,13 +19,13 @@ void fragment() {
 	vec3 to_eye = normalize(CAMERA_POSITION_WORLD-floor_position);
 	vec3 mirrored = reflect(-to_eye,vec3(0.,1.,0.));
 	float raking = pow(1.-max(0.,to_eye.y),2.);
-	vec3 sconce = normalize(vec3(-.51,2.16,6.77)-floor_position);
+	vec3 sconce = normalize(vec3(.632,1.863,7.075)-floor_position);
 	float reflection = on_mains ? pow(max(dot(mirrored,sconce),0.),8.) : 0.;
-	vec3 cool = mix(vec3(.159,.184,.207),vec3(.211,.244,.25),carpet);
-	vec3 sheen = cool*(.67+.78*raking)+vec3(.207,.104,.033)*reflection;
+	vec3 cool = mix(vec3(.212,.284,.343),vec3(.211,.244,.25),carpet);
+	vec3 sheen = cool*(.67+.78*raking)+vec3(.247,.089,.028)*reflection;
 	ALBEDO = vec3(.017,.012,.01);
 	ROUGHNESS = mix(.39,.21,level*water);
 	SPECULAR = .39;
-	EMISSION = sheen*(rim*1.59+water*(.025+.081*raking));
-	ALPHA = clamp((.94*tread+.28*water+.53*rim)*level,0.,.964);
+	EMISSION = sheen*(rim*2.1+water*(.025+.081*raking));
+	ALPHA = clamp((1.035*tread+.39*water+.59*rim)*level,0.,.964);
 }
