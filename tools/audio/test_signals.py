@@ -182,7 +182,28 @@ def lamp_test():
     print("LAMP QA  Desk relay and quieter sympathetic tick in the window")
 
 
+def rear_latch():
+    first = read("vo/bus_river_3")
+    second = read("vo/cal_aftermath_1")
+    # Each latch is mixed over a different bus bed. Compare the actual impacts
+    # and their relative timing after subtracting low engine and water noise.
+    def strikes(x, delay):
+        start = len(x)/SR - 1.78 + delay
+        part = band(interval(x, start, start+.81), 479, 3480)
+        for t in (.367, .481):
+            assert interval(part,t,t+.035).std() > 2*interval(part,t-.04,t-.01).std(), "Weak latch"
+        return interval(part, .365, .548)
+    a = strikes(first, .084)
+    b = strikes(second, .240)
+    gain = 20*np.log10(b.std()/a.std())
+    assert -15. < gain < -11., "Wrong distance on callback"
+    assert np.corrcoef(a, b)[0, 1] > .90, "Changed latch between the two calls"
+    assert np.argmax(signal.correlate(a,b)) == len(b)-1, "Jamb moved between calls"
+    print(f"PASSENGER QA  Both impacts line up, callback {gain:.1f} dB below first call")
+
+
 def demo():
+    rear_latch()
     seated()
     equipment()
     orchard()

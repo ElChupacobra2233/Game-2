@@ -60,6 +60,7 @@ func section(name: String, frames: PackedVector2Array, t0: float, t1: float) -> 
 	return levels
 
 func cancellation() -> void:
+	feed.speaker_name = func(label): return "Return line" if label == "Operator" else label
 	send("window_warning_0")
 	feed.tick(.2)
 	check(captions[-1][1] == sheet.window_warning[0].text, "Wrong open line")
@@ -91,6 +92,22 @@ func cancellation() -> void:
 	check(captions[-1][1].contains("desk"), "Chair location lost with dialogue off")
 	feed.prefs.subtitles=true
 	feed.clear()
+
+func passenger() -> void:
+	for enabled in [true, false]:
+		feed.prefs.subtitles = enabled
+		for id in ["bus_river_3", "cal_aftermath_1"]:
+			send(id)
+			feed.tick(.2)
+			var first: String = captions[-1][1]
+			check((not first.is_empty()) == enabled, "Call ignored dialogue preference")
+			feed.tick(feed.remaining - 1.84)
+			check(captions[-1][1]==first, "Latch revealed before Cal finished")
+			feed.tick(.13)
+			check(captions[-1][0]=="" and captions[-1][1]=="[Metal scrapes. Two clicks.]", "Missing latch")
+			feed.clear()
+			check(captions[-1][1].is_empty(), "Latch caption survived a hangup")
+	feed.prefs.subtitles = true
 
 func echo() -> void:
 	for id in Mixer.SIGNATURES:
@@ -139,6 +156,7 @@ func run() -> void:
 	feed.started.connect(func(id,_who,_words): posted.append(id))
 	mix.sync({"time":0.,"operator_chair":CHAIR})
 	cancellation()
+	passenger()
 	echo()
 	rate=AudioServer.get_mix_rate()
 	analyser.buffer_length=6.

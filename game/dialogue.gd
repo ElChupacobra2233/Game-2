@@ -16,6 +16,7 @@ var _caption_phase := -1
 
 const WINDOW := "window_warning_0"
 const VISITOR := "behind_0"
+const REAR_LATCH := ["bus_river_3","cal_aftermath_1"]
 
 func enqueue(id:String,speaker:String,caption:String) -> void:
 	# An optional open circuit never holds a dispatch instruction in the queue.
@@ -47,6 +48,8 @@ func tick(dt:float) -> void:
 			refresh_caption()
 
 func _phase() -> int:
+	if current.id in REAR_LATCH and remaining <= 1.78:
+		return 1
 	if current.id == VISITOR:
 		var elapsed := _duration - remaining
 		if elapsed >= 2.40: return 2
@@ -58,6 +61,9 @@ func refresh_caption() -> void:
 	_caption_phase = _phase()
 	var who:String = speaker_name.call(current.speaker) if speaker_name.is_valid() else current.speaker
 	var body:String = current.text
+	if current.id in REAR_LATCH and _caption_phase == 1:
+		who = ""
+		body = "[Metal scrapes. Two clicks.]"
 	if current.id == VISITOR:
 		var lines := body.split(". ",false,1)
 		if _caption_phase == 1 or (_caption_phase == 2 and not prefs.subtitles):

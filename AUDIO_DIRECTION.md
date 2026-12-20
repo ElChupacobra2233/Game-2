@@ -37,6 +37,8 @@ The 1965 cassette alternates three callers with supervisor Jean Parr. Keep the n
 
 ## The empty chair
 
+Seven's rear emergency latch sticks, then hits the steel twice. Both impacts return quietly after Cal mentions August. The two bus recordings have different engine and water beds. The latch itself has the same timing and waveform, about 13 dB quieter on the safe callback. Its two captions stay available with dialogue subtitles off. Keep the air on the line afterward.
+
 The window warning is an optional 4.17-second whisper on an open line. Dispatch traffic cuts it off. The door warning remains a distinct recording. The silence after the door warning belongs to the three knocks.
 
 One 4.20-second visitor cue keeps the transcript and restart point together. The first sentence runs from 0.18 to 1.21 s. A palm covers the mouthpiece at 1.30 s. The effects bus plays the real chair at 1.64 s. At 2.45 s the second sentence starts at that chair, dry on the speech bus. The captions follow this movement even if the player leaves the peephole. A skip clears both sources.
@@ -63,7 +65,18 @@ godot --headless --path game --script ../tools/audio/test_mix.gd
 
 `--changed` uses the cue sheet hash. Use `--only bus_river_5 self` to force a new mix after processing changes. To substitute cleared performances, pass `--performances /path/to/dry` with mono WAVs named after the same take IDs. Keep actor files outside source control. Prior recording hashes prevent accidental synthetic replacement. Each caption stays visible for at least 1.72 seconds and allows up to 18 characters per second.
 
-The selected synthetic performance for `bus_river_1` uses a private, syllable-directed master (`panic_prechannel.wav`). Its final cry runs up to the window break. The trailer uses all 110,869 samples at 24 kHz. In `bus_river_2`, two nearby breaths frame a distant child saying “I can’t get up!” at 0.81 seconds. The phrase is part of the window sound cue, so its caption stays available with dialogue off. The private mix is `passenger_prechannel.wav`. The later exchange (`c4_ident_danger_0`) plays the same child’s sob twice from `two_lines_prechannel.wav`, with a switch between the two copies. Keep the three checked-in Ogg files when using the standard synthesizer. A forced remix of these IDs produces the earlier readings.
+The selected synthetic performance for `bus_river_1` uses a private, syllable-directed master (`panic_prechannel.wav`). Its final cry runs up to the window break. The first trailer uses all 110,869 samples at 24 kHz. In `bus_river_2`, two nearby breaths frame a distant child saying “I can’t get up!” at 0.81 seconds. The phrase is part of the window sound cue, so its caption stays available with dialogue off. The private mix is `passenger_prechannel.wav`. Cal strains against the latch on `bus_river_3` (`effort_prechannel.wav`). The later exchange (`c4_ident_danger_0`) plays the same child’s sob twice from `two_lines_prechannel.wav`, with a switch between the two copies.
+
+The authoring studio reads these four synthetic pre-channel takes from `$MODELS/selected_sources/audio` and verifies them against `$MODELS/selected_sources/SHA256SUMS`. Keep the four checked-in Ogg files when using the standard synthesizer alone. A forced mix without these private masters produces alternate readings. The latch and its two surrounding beds are reproducible with `tools/audio/passenger.py`.
+
+### Priority pickups
+
+| Takes | Direction |
+| --- | --- |
+| `bus_river_1`, `bus_river_3` | Start with the physical work of holding a handset while pulling on the latch. Use a safe studio simulation. Keep the final vowel of “river” intelligible. |
+| `bus_river_6`, `bus_saved_1` | Address one passenger close by. The second “light” is reassurance. The second count of nine lets the breath out. |
+| `cal_aftermath_0`, `cal_aftermath_1` | Treat the boy with the rabbit as a fond memory. Leave the last 1.78 seconds to the sound of the bus. |
+| `window_warning_0`, `self_0`, `behind_0` | Record with one dispatcher. Keep intimacy on the open circuit and preserve the pause for the chair between the two peephole phrases. |
 
 `python tools/audio/sessions.py /path/to/private/sheets --campaign` exports one UTF-8 CSV per performer. The dispatcher and Operator have a shared sheet. Each row contains the spoken text, adjacent dialogue, direction, timing and expected filename. Campaign sheets include the incoming call time, personal question or decision that led to a line. Omit `--campaign` for the opening and aftermaths. Use `--performances /path/to/dry` to compare replacement WAVs with the mix. Add `--recorded-only` to a mix command to disable synthetic fallback for selected lines.
 

@@ -19,6 +19,7 @@ import distress
 import campaign
 import clues
 import encounter
+import passenger
 
 DUBS = d.RES / "vo"
 MANIFEST = Path(__file__).parent / "takes.json"
@@ -27,6 +28,34 @@ CODA_MANIFEST = Path(__file__).parent / "coda_takes.json"
 LONG_DUBS = d.RES / "campaign" / "vo"
 LONG_MANIFEST = Path(__file__).parent / "campaign_takes.json"
 CHAPTERS = tuple(f"c{i}_" for i in range(2,7))
+
+# The private studio can supply these approved pre-channel masters without
+# installing a synthesis model. Do not silently pair a new script with old audio.
+MASTERS = {
+    "bus_river_1": ("panic", "The bridge is gone! Oh God, the whole bridge is gone! We're going into the river!"),
+    "bus_river_2": ("passenger", "[Glass breaks. Children cry.] “I can’t get up!”"),
+    "bus_river_3": ("effort", "Seven to dispatch! Please, I can't get the back door open!"),
+    "c4_ident_danger_0": ("two_lines", "[A child sobs. The very same sob follows on another line.]"),
+}
+
+
+def master_take(studio, key, line):
+    if key not in MASTERS or studio is None:
+        return None
+    name, words = MASTERS[key]
+    root = studio.folder / "selected_sources"
+    relative = f"audio/{name}_prechannel.wav"
+    if not (root / relative).exists():
+        return None
+    checks = {path: checksum for checksum, path in
+              (row.split(None, 1) for row in (root / "SHA256SUMS").read_text().splitlines())}
+    if hashlib.sha256((root / relative).read_bytes()).hexdigest() != checks.get(relative):
+        raise ValueError(f"Check the private master for {key}")
+    if words != line["text"]:
+        raise ValueError(f"Review the existing performance for changed line {key}")
+    samples, rate = sf.read(root / relative)
+    assert rate == d.SR and samples.ndim == 1
+    return samples
 
 
 def flood(t):
@@ -301,7 +330,16 @@ def dry_take(performance):
 
 def mix(studio, scene, key, line, performance=None):
     d.seed(key)
-    if not performance and scene == "behind":
+    master = None if performance else master_take(studio, key, line)
+    if master is not None:
+        if key == "bus_river_2":
+            samples = d.master(d.band(master, 130., 4740.), -22.349243536505693)
+        else:
+            d.seed(key + ("2" if scene.startswith(CHAPTERS) else "cabin"))
+            samples = channel(scene, line, master)
+    elif not performance and key in passenger.DIRECTED:
+        samples = channel(scene, line, passenger.direct(studio, key, line))
+    elif not performance and scene == "behind":
         samples = encounter.visitor(studio, line, whisper)
     elif not performance and scene == "window_warning":
         samples = encounter.window(studio, line, whisper)
@@ -324,6 +362,7 @@ def mix(studio, scene, key, line, performance=None):
         if not performance:
             x = distress.direct(key, x)
         samples = channel(scene, line, x)
+    samples = passenger.tail(key, samples)
     # Keep fast lines on screen long enough to read. The host uses clip duration.
     hold = math.ceil(max(1.72, len(line["text"]) / 18.) * d.SR)
     if len(samples) < hold:
