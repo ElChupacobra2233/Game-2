@@ -50,6 +50,10 @@ var shadows := []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var accept := InputEventJoypadButton.new()
+	accept.button_index = JOY_BUTTON_A
+	if not InputMap.action_has_event("ui_accept",accept):
+		InputMap.action_add_event("ui_accept",accept)
 	get_tree().auto_accept_quit = false
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	world.name = "Station"
@@ -145,6 +149,12 @@ func _adjust(id:String,value:float) -> void:
 
 func _sync() -> void:
 	var state := items.duplicate()
+	var tape:bool = str(dialogue.current.get("id","")).begins_with("handover_")
+	state.tape_playing = tape
+	state.radio_playing = dialogue.busy() and items.receiver=="" and not tape
+	state.payphone = items.receiver=="beige" and items.number=="0188"
+	state.double = modal=="peephole" and shift.horror>=5
+	state.double_time = lens_time
 	state.merge({"time":shift.time,"power":shift.power,"rain":shift.rain,"screen":shift.screen,
 		"ringing":shift.ringing if items.receiver!=shift.ringing else "","horror":shift.horror,
 		"title":mode=="title","watching":mode=="play" and modal in ["","window"],"silent":silence>0,"silence":silence>0,"reduced_flashes":prefs.flash_reduce,"flicker":not prefs.flash_reduce})
@@ -296,7 +306,7 @@ func _quit() -> void:
 	if in_game: _save("auto")
 	record.write("settings",prefs)
 	sound.shutdown()
-	await get_tree().create_timer(0.16).timeout
+	await get_tree().create_timer(0.32).timeout
 	get_tree().quit()
 
 func _command(id:String) -> void:
@@ -382,6 +392,11 @@ func _input(event:InputEvent) -> void:
 	if event is InputEventMouseButton: mouse = event.button_index
 	var cancel := key==KEY_ESCAPE or pad==JOY_BUTTON_B
 	var pause := pad==JOY_BUTTON_START or key==KEY_P
+	if mode=="play" and shift.ending!="":
+		if key==KEY_SPACE or pad==JOY_BUTTON_X:
+			dialogue.skip()
+		get_viewport().set_input_as_handled()
+		return
 	if mode!="play":
 		if cancel or (pause and mode=="pause"):
 			if menu.active=="pause": _resume()
@@ -418,9 +433,10 @@ func _input(event:InputEvent) -> void:
 		elif key in [KEY_ENTER,KEY_KP_ENTER] and not console.digits.is_empty(): _digit("CALL")
 		else: return
 	elif modal in ["directory","archive","map","photo"]:
-		if key in [KEY_EQUAL,KEY_PLUS] or pad==JOY_BUTTON_RIGHT_SHOULDER: documents.change_zoom(1.25,documents.cursor)
+		if key==KEY_T or pad==JOY_BUTTON_Y: documents.toggle_read()
+		elif key in [KEY_EQUAL,KEY_PLUS] or pad==JOY_BUTTON_RIGHT_SHOULDER: documents.change_zoom(1.25,documents.cursor)
 		elif key==KEY_MINUS or pad==JOY_BUTTON_LEFT_SHOULDER: documents.change_zoom(0.8,documents.cursor)
-		elif pad==JOY_BUTTON_A: documents.map_pin(documents.cursor)
+		elif pad==JOY_BUTTON_A and not documents.reading: documents.map_pin(documents.cursor)
 		elif key==KEY_E: _close()
 		else: return
 	elif modal in ["peephole","window"]:
@@ -546,6 +562,12 @@ func _panel_command(id:String) -> void:
 	var arg := id.get_slice("|",1)
 	match id.get_slice("|",0):
 		"close": _close()
+		"read": documents.toggle_read()
+		"pin":
+			if documents.PIN_SPOTS.has(arg):
+				_pin(documents.PIN_SPOTS[arg])
+				documents.draw_marks()
+				hud.message("Last marker   /   "+str(shift.state.get("pin","none")),1.8)
 		"zoom_in": documents.change_zoom(1.25)
 		"zoom_out": documents.change_zoom(0.8)
 		"digit": _digit(arg)
@@ -591,17 +613,31 @@ func _digit(digit:String) -> void:
 		sound.fx("dial_"+digit)
 	console.update_digits()
 
+func _record_pin() -> void:
+	var area := "none"
+	if not items.markers.is_empty():
+		var point = items.markers.back()
+		var uv := Vector2(point[0],point[1])
+		area = "other"
+		if Rect2(0.48,0.43,0.12,0.1).has_point(uv): area = "Cider"
+		elif Rect2(0.49,0.69,0.15,0.11).has_point(uv): area = "Quarry"
+		elif Rect2(0.42,0.145,0.29,0.155).has_point(uv): area = "Ridge"
+		elif Rect2(0.61,0.30,0.14,0.11).has_point(uv): area = "Pine"
+	shift.act("pin:"+area)
+
 func _pin(uv:Vector2) -> void:
 	sound.fx("click")
 	for mark in items.markers:
 		if Vector2(mark[0],mark[1]).distance_to(uv)<0.023/documents.zoom_factor:
 			items.markers.erase(mark)
+			_record_pin()
 			_sync()
 			return
 	if items.markers.size()>=24:
 		hud.message("Pin tin empty. Lift a pin to reuse it.")
 		return
 	items.markers.append([uv.x,uv.y])
+	_record_pin()
 	_sync()
 
 func _lens(on:bool) -> void:
@@ -646,10 +682,15 @@ func _process(dt:float) -> void:
 	if shift.ending!="":
 		if ending_delay<0:
 			ending_delay = 2.3
-			dialogue.clear()
 			console.exit()
 			documents.close()
 			player.walking = false
+			hud.frame(0,"","","","",false,false)
+			hud.alert_timer = 0
+		if dialogue.busy():
+			dialogue.tick(dt)
+			if dialogue.busy(): return
+		if ending_delay==2.3:
 			sound.fx("disconnect")
 			hud.visible = false
 		ending_delay -= dt
@@ -665,7 +706,10 @@ func _process(dt:float) -> void:
 	dialogue.tick(dt)
 	autosave += dt
 	silence = maxf(0,silence-dt)
-	if modal in ["window","peephole"]: lens_time += dt
+	if modal in ["window","peephole"]:
+		lens_time += dt
+		if modal=="peephole" and shift.horror>=5:
+			player.camera.fov = 41.0-14.0*smoothstep(0.4,5.4,lens_time)
 	if autosave>=45:
 		_save("auto")
 		autosave = 0

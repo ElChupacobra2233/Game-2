@@ -9,12 +9,20 @@ var dragging := false
 var drag_start := Vector2.ZERO
 var origin := Vector2.ZERO
 var editor:TextEdit
+var reading := false
+var transcript:Panel
+var reader:ScrollContainer
+var paper_toggle:Button
+var transcript_scale := 22
+const PIN_SPOTS := {"Pine Rest":Vector2(0.64,0.38),"Cider":Vector2(0.537,0.50),"Quarry":Vector2(0.57,0.754),"Ridge":Vector2(0.506,0.235)}
+var transcripts:Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/transcripts.json"))
 var pad_mode := false
 var cursor := Vector2(640,345)
 const BOUNDS := Rect2(135,24,1010,625)
 
 func close() -> void:
 	active = ""
+	reading = false
 	dragging = false
 	pad_mode = false
 	clear()
@@ -34,13 +42,32 @@ func document(id:String,marks:Array) -> void:
 	fill(self,Rect2(-2000,662,5500,1200),Color("111817"))
 	button(self,"zoom_out","−",Rect2(46,672,42,36),"dark",22,true)
 	button(self,"zoom_in","+",Rect2(94,672,42,36),"dark",21,true)
-	var hint := "Wheel to zoom    /    Drag to pan"
+	var hint := "Wheel zoom    /    Drag to pan"
 	if id=="map":
-		hint += "    /    Click to place or lift a pin"
-	label(self,hint,Rect2(150,664,950,50),16,CREAM,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+		hint += "    /    Click to pin"
+	label(self,hint,Rect2(144,664,782,50),16,CREAM,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+	paper_toggle = button(self,"read","Read text  [T]",Rect2(940,672,157,36),"dark",17,true)
 	button(self,"close","Put down",Rect2(1112,672,125,36),"dark",17,true)
+	transcript = card(self,Rect2(111,32,1058,625),DARK,4)
+	var stack := scroll_stack(transcript,Rect2(41,33,976,484 if id=="map" else 560))
+	reader = stack.get_parent()
+	label(stack,transcripts.get(id,""),Rect2(0,0,945,420),transcript_scale,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	if id=="map":
+		for index in PIN_SPOTS.size():
+			var area:String = PIN_SPOTS.keys()[index]
+			button(transcript,"pin|"+area,"Pin "+area,Rect2(41+index*245,548,232,46),"dark",20,true)
+	transcript.visible = false
 	draw_marks()
 	cursor = BOUNDS.get_center()
+
+func toggle_read() -> void:
+	reading = not reading
+	transcript.visible = reading
+	sheet.visible = not reading
+	paper_toggle.text = "View paper  [T]" if reading else "Read text  [T]"
+	if reading: reader.scroll_vertical = 0
+	paper_toggle.grab_focus()
+	queue_redraw()
 
 func draw_marks() -> void:
 	if active != "map":
@@ -76,6 +103,10 @@ func paper_input(event:InputEvent) -> void:
 		confine()
 
 func change_zoom(factor:float, anchor:Vector2=Vector2(640,345)) -> void:
+	if reading:
+		transcript_scale = clampi(transcript_scale+(2 if factor>1 else -2),18,36)
+		reader.get_child(0).get_child(0).add_theme_font_size_override("font_size",transcript_scale)
+		return
 	if not is_instance_valid(sheet):
 		return
 	var old := zoom_factor
@@ -93,6 +124,11 @@ func _process(dt:float) -> void:
 		return
 	var pan := Vector2(Input.get_joy_axis(0,JOY_AXIS_RIGHT_X),Input.get_joy_axis(0,JOY_AXIS_RIGHT_Y))
 	var stick := Vector2(Input.get_joy_axis(0,JOY_AXIS_LEFT_X),Input.get_joy_axis(0,JOY_AXIS_LEFT_Y))
+	if reading:
+		var move := pan.y+stick.y
+		if absf(move)>0.18:
+			reader.scroll_vertical += roundi(dt*move*580)
+		return
 	if pan.length()>0.2:
 		sheet.position -= pan*dt*700
 		confine()
@@ -102,7 +138,7 @@ func _process(dt:float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	if pad_mode and active=="map":
+	if pad_mode and active=="map" and not reading:
 		draw_circle(cursor,11,Color.BLACK,false,3,true)
 		draw_circle(cursor,11,CREAM,false,1.5,true)
 		draw_circle(cursor,3,RED)
