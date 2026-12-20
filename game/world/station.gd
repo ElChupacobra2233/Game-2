@@ -15,6 +15,7 @@ const H := 2.85
 const AISLE := 1.78
 const NORTH_POSTS := [-2.105,-1.025,.05,1.185]
 const CLOCK_CENTER := Vector3(1.528,1.703,-1.60)
+const FIELD_TRIP := Vector3(1.563,1.292,-1.694)
 const SILL := .832
 const LINTEL := 2.17
 const NIGHT_START := 23*3600 + 47*60
@@ -70,6 +71,7 @@ var _initialized := false
 var _flicker := true
 var _coat: ShaderMaterial
 var _restencilled := false
+var _submerged := false
 var _sconce_halo: Node3D
 var _strip_halo: Node3D
 var _drip_time := 1.
@@ -94,6 +96,7 @@ func _ready() -> void:
 	_shell()
 	_ceiling()
 	_timepiece()
+	_school_note()
 	_alarm()
 	_documents()
 	_records()
@@ -171,6 +174,7 @@ func sync(state: Dictionary) -> void:
 	var camera := get_viewport().get_camera_3d()
 	_sync_tracks(state,camera,restored)
 	_sync_stencil(state,camera)
+	_sync_note(state,camera,restored)
 	_sync_visitor(state,camera,restored)
 	var opened: bool = state.get("context",{}).get("door_reply","")=="open"
 	_latch_target = state.get("bolt_turn",-.5*PI if opened else .0)
@@ -656,6 +660,53 @@ func _timepiece() -> void:
 	_c(dial,Vector3(0,0,.015),.011,.006,"brass",true)
 	_c(dial,Vector3(0,0,.019),.006,.004,"wine",true)
 	_hit(dial,Vector3(0,0,-.033),Vector3(.437,.437,.129),"clock")
+
+func _school_note() -> void:
+	# A folded letter-size sheet, held just under the clock by two old
+	# pieces of masking tape. Both impressions share the same creases.
+	var sheet := _at(self,FIELD_TRIP)
+	sheet.rotation.z = -.028
+	_shade(sheet,Vector3(.006,-.009,-.003),Vector2(.345,.267),true,true)
+	_printed(sheet,Vector3.ZERO,Vector2(.279,.216),0,0.,.013,"field_trip",1,2)
+	for side in [-1.,1.]:
+		var tape := _b(sheet,Vector3(.106*side,.106,.001),Vector3(.047,.017,.001),"khaki")
+		tape.rotation.z = side*.155
+
+func _sync_note(state: Dictionary, camera: Camera3D, restored: bool) -> void:
+	var memory: Dictionary = state.get("director_memory",{})
+	var stage: Variant = 0 if state.get("title",false) else memory.get("field_trip",0)
+	if _submerged!=(stage==2):
+		_submerged = stage==2
+		_mat.ink_field_trip.uv1_offset = Vector3(.5 if _submerged else .0,0.,0.)
+	if stage==2 or restored or not camera or not state.get("watching",false) or not state.has("director_memory"):
+		return
+	if state.get("chapter",1)!=1 or state.get("title",false) or state.has("bolt_turn"):
+		return
+	var context: Dictionary = state.get("context",{})
+	if stage!=1:
+		# Remember the first picture only after a close or directed look.
+		# A look at the clock counts. Just being in a wide view does not.
+		var eye := camera.global_position
+		var delta := FIELD_TRIP-eye
+		if context.get("bus_result","")!="" or delta.z>-.24 or delta.length_squared()>13.:
+			return
+		if eye.x>1.75 or eye.x<-.15 or eye.y<.95:
+			return
+		if -camera.global_basis.z.dot(delta.normalized())>.974 and camera.is_position_in_frustum(FIELD_TRIP):
+			memory.field_trip = 1
+		return
+	if context.get("bus_result","")!="saved" or not context.get("seen",{}).has("compared:bus"):
+		return
+	if not state.get("background_clear",false):
+		return
+	# Include the curl and the corners of the tilted sheet. Keep even a
+	# sliver over the player's shoulder intact until the next quiet turn.
+	for plane in camera.get_frustum():
+		if plane.distance_to(FIELD_TRIP)>plane.normal.abs().dot(Vector3(.154,.122,.025)):
+			memory.field_trip = 2
+			_submerged = true
+			_mat.ink_field_trip.uv1_offset = Vector3(.5,0.,0.)
+			return
 
 func _alarm() -> void:
 	var exit_panel := _at(self,Vector3(0,2.56,3.885),180.)

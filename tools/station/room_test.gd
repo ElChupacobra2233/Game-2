@@ -1,0 +1,159 @@
+extends SceneTree
+## Keep a single physical drawing under the clock. Its change is optional
+## and persistent. Play the real routes before checking the room and save.
+const Shift := preload("res://sim/shift.gd")
+var game
+var room
+var lens: Camera3D
+var failures := 0
+var checks := 0
+
+func _initialize() -> void: call_deferred("_run")
+
+func _check(ok: bool, label: String) -> void:
+	checks+=1
+	if not ok:
+		failures+=1
+		if failures<=8: push_error(label)
+
+func _sheet(wet: bool, label: String) -> void:
+	_check(room._submerged==wet,label+" state")
+	_check(room._mat.ink_field_trip.uv1_offset.x==(.5 if wet else .0),label+" paper")
+
+func _round_trip() -> void:
+	# Start with the real seat. A peripheral view should not count.
+	game.begin()
+	game.set_process(false)
+	game.player.set_physics_process(false)
+	game._sync()
+	_check(not game.director.memory.has("field_trip"),"The opening noticed its own note")
+	lens.look_at(room.CLOCK_CENTER)
+	game._sync()
+	_check(game.director.memory.get("field_trip",0)==1,"Glance at the clock missed the picture")
+	_sheet(false,"First glance")
+	var sim := Shift.new()
+	var cues: Array[String] = []
+	sim.line.connect(func(id: String, _actor: String, _caption: String): cues.append(id))
+	sim.tick(Shift.BUS)
+	sim.act("red")
+	sim.finish_take(cues.back())
+	for cmd in ["hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"]:
+		sim.act(cmd)
+	sim.tick(Shift.MEDIC-sim.time)
+	sim.act("red")
+	sim.act("hangup")
+	sim.tick(1574.25-sim.time)
+	sim.act("dial:6211")
+	sim.act("motel_clinic")
+	sim.act("hangup")
+	game.shift.restore(sim.dump())
+	game.director.quiet = 17.
+	game.hud.alert_timer = 0.
+	lens.look_at(Vector3(0.,1.,5.))
+	game._sync()
+	_sheet(false,"Uncompared recording")
+	_check(game._background_clear(),"Host never reached a quiet moment")
+	var traffic: Vector4 = game.storm._traffic
+	_check(traffic.x>traffic.y and traffic.y>0.,"Host lost either vehicle")
+	_check(game.storm._high_bench.get_shader_parameter("traffic")==traffic,"Wrong lights on the spur")
+	game.prefs.flash_reduce=true
+	game.prefs.reflections=false
+	var battery_shift := Shift.new()
+	battery_shift.restore(sim.dump())
+	battery_shift.act("breaker")
+	game.shift.restore(battery_shift.dump())
+	game._sync()
+	var batteries: Vector4 = game.storm._traffic
+	_check(not game.shift.power and batteries.x==traffic.x and batteries.y==traffic.y,
+			"Cutting power stopped traffic")
+	_check(is_equal_approx(batteries.w,.67),"Host did not steady the rescue lights")
+	game.prefs.flash_reduce=false
+	game.prefs.reflections=true
+	game.shift.restore(sim.dump())
+	lens.look_at(room.FIELD_TRIP)
+	sim.act("replay:bus")
+	_check(not sim.state.seen.has("compared:bus"),"Selecting a recording completed it")
+	sim.finish_take(cues.back())
+	_check(sim.state.seen.has("compared:bus"),"The new recording never finished")
+	game.shift.restore(sim.dump())
+	game._sync()
+	_sheet(false,"Watched comparison")
+	_check(game._save("school_before"),"Save the first sheet")
+	lens.look_at(Vector3(0.,1.,5.))
+	game.hud.alert_timer = 2.
+	game._sync()
+	_sheet(false,"Busy room")
+	game.hud.alert_timer = 0.
+	game._sync()
+	_sheet(true,"Quiet look away")
+	_check(game._save("school_after"),"Save the second sheet")
+	for wet in [false,true,false,true]:
+		game._load_slot("school_after" if wet else "school_before")
+		_sheet(wet,"Restored drawing")
+		_check(game.storm._traffic==traffic,"Loading moved the rescue lights")
+		_check(game.director.memory.get("field_trip",0)==(2 if wet else 1),"Saved state mismatch")
+	game._title()
+	_check(game.storm._traffic==Vector4.ZERO,"Title carried rescue lights")
+	_sheet(false,"Fresh shift")
+
+func _views() -> void:
+	var state := {"director_memory":{},"watching":true,"background_clear":true,
+			"context":{"bus_result":"saved","seen":{"compared:bus":1560.}}}
+	lens.position=Vector3.ZERO
+	lens.global_position=Vector3(.7,1.464,.331)
+	lens.look_at(Vector3(0.,1.,5.))
+	room.sync(state)
+	room.sync(state)
+	_sheet(false,"Never saw the first picture")
+	for blocked in [{"chapter":2},{"watching":false},{"background_clear":false},{"title":true},
+			{"context":{"bus_result":"lost","seen":{"compared:bus":1551.}}}]:
+		state.director_memory.field_trip=1
+		room.sync(state.merged(blocked,true))
+		_sheet(false,"Out of scope "+str(blocked))
+	var exposed := 0
+	var revised := 0
+	for size: Vector2i in [Vector2i(1280,720),Vector2i(1280,800),Vector2i(1920,1080)]:
+		root.size=size
+		# At the normal approach to the watch wall, a held inspection
+		# should leave at least 16 physical pixels for a 2 cm crayon letter.
+		lens.global_position=Vector3(1.436,1.515,-.787)
+		lens.look_at(room.FIELD_TRIP)
+		lens.fov=game.player.resting_fov()*.57
+		var base := lens.unproject_position(room.FIELD_TRIP)
+		var cap := lens.unproject_position(room.FIELD_TRIP+Vector3.UP*.02)
+		var pixels: float = base.distance_to(cap)*size.y/root.get_visible_rect().size.y
+		_check(pixels>=16.,"Watch wall lettering too small at "+str(size))
+		lens.global_position=Vector3(.7,1.464,.331)
+		lens.fov=game.player.resting_fov()
+		for y in range(72):
+			lens.global_rotation=Vector3(-.07,TAU*y/72.,0.)
+			state.director_memory.field_trip=1
+			room._sync_note(state,lens,false)
+			var corner_seen := false
+			for i in 4:
+				var off := Vector3(.141 if i&1 else -.141,.11 if i&2 else -.11,.01)
+				if lens.is_position_in_frustum(room.FIELD_TRIP+off): corner_seen=true
+			if corner_seen: exposed+=1
+			if room._submerged: revised+=1
+			_check(not (room._submerged and corner_seen),"Drawing changed in view")
+	_check(exposed>20 and revised>75,"Exercise both sides of the lens")
+
+func _run() -> void:
+	root.size=Vector2i(1280,720)
+	game=preload("res://main.tscn").instantiate()
+	game.record.directory="user://qa-school-"+str(OS.get_process_id())
+	DirAccess.make_dir_recursive_absolute(game.record.directory)
+	root.add_child(game)
+	room=game.station
+	lens=game.player.camera
+	_round_trip()
+	_views()
+	for slot in ["auto","manual","checkpoint","settings","casebook","school_before","school_after"]:
+		game.record.erase(slot)
+	DirAccess.remove_absolute(game.record.directory)
+	game.quitting=true
+	await game.sound.drain()
+	game.queue_free()
+	await process_frame
+	print("Field trip ",checks," checks, ",failures," failures")
+	quit(int(failures>0))
