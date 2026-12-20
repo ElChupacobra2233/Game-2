@@ -150,6 +150,13 @@ func run() -> void:
 	stick(JOY_AXIS_LEFT_X,.1)
 	stick(JOY_AXIS_LEFT_Y,-.87)
 	verify(dial._focus==11,"Stick navigates vertically with wrapping")
+	paused = true
+	paused = false
+	stick(JOY_AXIS_LEFT_X,-.66)
+	verify(dial._focus==10,"Dial selection responds after releasing the stick in pause")
+	dial.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	stick(JOY_AXIS_LEFT_Y,-.67)
+	verify(dial._focus==7,"Dial selection responds after releasing the stick out of focus")
 	key(KEY_1)
 	verify(dial.memo.albedo_texture==dial.GUIDE,"Guide follows last active device")
 	desk.dial_leave()

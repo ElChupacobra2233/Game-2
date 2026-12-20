@@ -315,6 +315,11 @@ func _set_route() -> void:
 	_flash_time = 1.16
 	_refresh()
 
+func _notification(what: int) -> void:
+	if _focused and what in [NOTIFICATION_PAUSED,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		_hover = -1
+		_stick_locked = false
+
 func handle(event: InputEvent) -> bool:
 	if not _focused:
 		return false

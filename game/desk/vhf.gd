@@ -113,6 +113,12 @@ func _hovered(index: int) -> void:
 		_hover = index
 		_display()
 
+func _notification(what: int) -> void:
+	# Dropping a captured knob must not act like clicking it on return.
+	if focused and what in [NOTIFICATION_PAUSED,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		_dragging = false
+		_hovered(-1)
+
 func power(mains: bool) -> void:
 	_battery = not mains
 	_display()

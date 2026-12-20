@@ -115,6 +115,18 @@ func run() -> void:
 	verify(click(knob,MOUSE_BUTTON_WHEEL_UP) and state.frequency=="150.9","Wheel previous")
 	verify(click(knob,MOUSE_BUTTON_WHEEL_DOWN) and state.frequency=="155.7","Wheel next")
 	var outside := root.get_visible_rect().size*.76
+	for interruption in ["pause","blur"]:
+		before = requests.size()
+		verify(click(knob) and radio._dragging,"Begin tuning before "+interruption)
+		if interruption=="pause":
+			paused = true
+			paused = false
+		else:
+			radio.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+		verify(not radio._dragging and radio._hover==-1,"Drop knob on "+interruption)
+		drag(outside,outside-knob)
+		click(outside,MOUSE_BUTTON_LEFT,false)
+		verify(requests.size()==before,"Radio stays tuned through "+interruption)
 	verify(not click(outside) and not click(outside,MOUSE_BUTTON_WHEEL_UP),"Right-hand dialogue owns mouse and scroll")
 	state.power = false
 	desk.sync(state)

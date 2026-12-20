@@ -140,6 +140,13 @@ func run() -> void:
 	stick(.18)
 	stick(-.89)
 	verify(board._choice==0,"Stick resets inside dead zone")
+	paused = true
+	paused = false
+	stick(.8)
+	verify(board._choice==1,"Hydro selector accepts fresh input after pause")
+	board.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	stick(-.81)
+	verify(board._choice==0,"Hydro selector accepts fresh input after focus loss")
 	button(JOY_BUTTON_A)
 	verify(actions.back()=="telemetry:0","Transfer available with DC and fault")
 	board._process(.3)

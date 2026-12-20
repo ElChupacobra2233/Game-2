@@ -73,6 +73,12 @@ func equip(body: MeshInstance3D) -> void:
 	_card.visible = false
 	set_process(false)
 
+func _notification(what: int) -> void:
+	# Neutral stick events can go to the pause menu or another window.
+	if focused and what in [NOTIFICATION_PAUSED,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		_stick = Vector2.ZERO
+		_stick_held = false
+
 func enter(camera: Camera3D, digits: String, controller := false) -> void:
 	clear_echo()
 	if not focused:
