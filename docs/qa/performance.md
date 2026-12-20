@@ -1,0 +1,111 @@
+# Rendering checks
+
+High Water Hotline uses Godot 4.7.2 in GL Compatibility. These are automated scene samples and visual inspections. No physical GPU, Steam Deck or human playtest has been measured here.
+
+## Where the work goes
+
+A held 512 × 288 room survey before 2eea6de used the ordinary camera transforms, the complete station and 3D scene, default shadows and grain, no MSAA, no window returns and a fixed clock. The December 20 working tree was under concurrent development. These counts identify expensive paths in that snapshot.
+
+| Camera | Root visible primitives | Root shadow primitives | Server draws | Server primitives |
+|---|---:|---:|---:|---:|
+| Desk | 381,170 | 783,296 | 783 | 1,164,468 |
+| Standing | 297,498 | 600,378 | 787 | 897,878 |
+| Desk with flashlight | 381,170 | 991,602 | 1,076 | 1,372,774 |
+| Looking at monitor, capture due | 475,191 | 683,946 | 1,600 | 2,110,259 |
+| Looking at monitor, cached | 475,191 | 0 | 433 | 475,193 |
+| Dispatch camera | 259,061 | 505,064 | 763 | 764,127 |
+| Motor pool | 190,178 | 210,132 | 271 | 400,312 |
+| South entry | 94,822 | 0 | 30 | 94,824 |
+| County dam | 25,010 | 0 | 14 | 25,012 |
+
+A shadow map can be reused between unchanged frames. The visible draw counter on this Compatibility renderer includes shadow work even when the shadow draw counter is zero. Use the root shadow primitive counter, total server work and per-target update counts together. Server totals include secondary views. Differences between successive frames alone cannot establish a saving.
+
+The live camera on the physical monitor is 640 × 480 and requests up to 12 updates per second nearby or four from farther back. It stops when the screen is hidden. The enlarged and county feeds use the main camera. The note surface updates only on changes. Window reflections share a one-capture-per-frame limit. A six-frame 960 × 540 tracking sample at a simulated 12 Hz updated the 234 × 96 standard north pane twice, the 468 × 192 detailed pane three times, and the disabled pane zero times.
+
+## Caster coverage
+
+The ceiling key used to draw the monitor cart behind the seated dispatcher. Its seven meshes can only cast farther from that light. The guard in `game/world/cart_shadow.gd` checks for a frustum plane with the complete cart bounds at least 22 cm outside, beyond both the plane and the light. Only that light's cart bit can be removed. A new monitor or window capture restores normal coverage for every active light. A zero-energy lamp keeps its place in the Compatibility light list with an empty caster mask. Hiding the lamp entirely changed other lighting during partial outages.
+
+In the held survey a cart-only trial eliminated 65,702 shadow primitives at the desk and 59,428 standing. A separate empty-mask trial with both lights off reduced root shadow primitives from 783,296 to zero while the same 380,808 visible primitives remained. The last figure excludes the flashlight. A motor-pool trial found 210,132 shadow primitives from the room. The view can include light-sensitive debris near the station, so the general bound is used there too.
+
+The automated guard test samples 2,836 poses from 4:3 to 32:9. It checks mesh bounds, extruded shadow rays and fixture states. At 640 × 360, 16 frozen pairs were pixel-identical with the guard enabled and disabled. They include four stages of the chair rise, motor-pool and dispatch cameras, the physical monitor and all power combinations. The test reads back the north glass at two heights, west glass and 640 × 480 tube independently of the main image. Both images in each pair use the same simulation instant.
+
+## Active scene samples
+
+Godot 4.7.2, OpenGL 4.5 Compatibility, Mesa 25.0.7 llvmpipe with LLVM 19.1.7, two raster workers on an AMD EPYC 9V74 virtual host. The host shared four CPU equivalents with other developers' tests. The figures include Xvfb image readback. The scene used the standard pane, full 512 × 288 scale, grain, shadows and no MSAA.
+
+The seated route advanced weather and traffic for eight measured frames after four warmups. Each case ran in a fresh process. The final PNGs matched byte for byte after the desk-map import was held fixed. The active tree was based on fbecbef through 4af2739.
+
+| Seat | Visible primitives | Shadow primitives | Server draws | Server primitives | p50, ms | p95, ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Original masks | 387,518 | 733,048 | 743 | 1,120,568 | 548 | 723 |
+| Guard | 387,518 | 694,184 | 729 | 1,081,704 | 458 | 902 |
+
+Every sampled frame submitted 38,864 fewer shadow primitives (5.3%) and 14 fewer draws. Each run reported 539.4 MiB of textures. An earlier pass in the opposite order returned the same counts and medians of 1,244 and 1,123 ms. Only the later pass kept the same desk-map texture for image comparison. These short samples establish reduced work. They cannot predict frame time on dedicated graphics hardware.
+
+In 12 advancing frames at the physical monitor the tube updated twice, adding 715 draws on each capture. Root shadow primitives remained at 629,618 per frame. The median elapsed time was 1,286 ms and p95 was 3,145 ms. Those samples include animations and cannot be compared directly with the cached monitor in the frozen survey.
+
+## Local video loss
+
+When the mains fail, the full local CCTV screen shows opaque noise, the live clock, labels and controls. `game/ui/surveillance.gd` now suspends the hidden root 3D draw only while that film fills the viewport. The world and the 2D display still advance. Dismissing the screen, losing full coverage, pausing, restoring power or selecting a battery-backed county channel releases the draw restriction.
+
+In held 640 × 360 pairs with 2× MSAA, the complete loss screens were pixel-identical. Each comparison rendered the same camera and noise phase with the 3D scene enabled and suspended. The remaining 17 server calls draw the 2D feed and overlays.
+
+| Local channel | Hidden 3D primitives eliminated | Server draws before | Server draws after |
+|---|---:|---:|---:|
+| Motor pool | 189,826 | 73 | 17 |
+| South entry | 97,358 | 44 | 17 |
+| Dispatch | 329,806 | 393 | 17 |
+
+Eight advancing 512 × 288 motor-pool loss frames each used 17 server calls, with zero 3D primitives, shadow primitives, live monitor or pane captures. The outage test checks power restoration, pause and resume, partial coverage, hidden controls, leaving the failed feed, a pre-existing viewport restriction and scene teardown. The extended project exercises the county battery link.
+
+## Fog budget
+
+The fog shell follows the drifting banks. At the fixed 1920 × 1080 seated lens, central pixel rays through the three panes crossed 3,532,456 original mist samples, 3,191,022 after b3d652b, and 3,000,441 after a951229. This geometric estimate excludes the mullions and ignores props and opaque terrain. It represents 15.06% fewer projected samples in the mist alone. The six banks remain one draw. Triangle count rose from 960 to 1,280.
+
+Two interleaved 800 × 450 llvmpipe comparisons isolated the mist, cycling through every order of the three variants. Median elapsed milliseconds per frame with readback were 56.0, 62.2 and 51.9 for 12 frames per variant, then 110.3, 59.7 and 52.9 for 36 frames per variant. The second run's mean process CPU costs for the last two variants were effectively tied at 54.2 and 55.0 ms. Concurrent jobs affected the results. No whole-game speedup is inferred.
+
+## Reproduce on a target machine
+
+Use a private checkout with Godot 4.7.2 on the path. From the repository root, import once and check the scene bounds. A real display is required for the image comparisons and profiles.
+
+```bash
+godot --headless --path game --import
+godot --headless --path game --script ../tools/storm/test_storm.gd
+godot --headless --path game --script ../tools/storm/test_cart.gd
+godot --headless --path game --script ../tools/storm/test_loss.gd
+out="$PWD/build/performance"
+godot --path game --disable-vsync --audio-driver Dummy --disable-render-loop \
+  --fixed-fps 60 --resolution 1920x1080 --script ../tools/storm/test_cart.gd -- "$out/cart"
+godot --path game --disable-vsync --audio-driver Dummy --disable-render-loop \
+  --fixed-fps 60 --resolution 1920x1080 --script ../tools/storm/test_loss.gd -- "$out/loss"
+```
+
+Keep camera, resolution, lighting and driver constant for each pair. This Bash example writes a final PNG and a JSON file containing every measured sample. Run one process at a time. Use a fresh output directory for every repeat.
+
+```bash
+profile_scene() {
+  godot --path game --disable-vsync --audio-driver Dummy --disable-render-loop \
+    --fixed-fps 60 --resolution 1920x1080 --script ../tools/storm/profile.gd -- "$out" "$@"
+}
+for pose in seat standing track dark watch dispatch pool yard loss; do
+  profile_scene "$pose" standard 180
+done
+profile_scene seat standard 180 unculled
+profile_scene seat standard 180 noshadows
+profile_scene dark standard 180 unculled
+profile_scene track off 180
+profile_scene track high 180
+profile_scene track low 180
+# Additional sets in the extended checkout
+for pose in spur dam grange tower; do
+  profile_scene "$pose" standard 180
+done
+```
+
+- `watch` looks at the physical tube. `dispatch` uses the enlarged room feed. `pool` and `yard` use the exterior mounts. `loss` checks the unpowered local feed.
+- `unculled` restores the original caster masks for a control run without disabling shadows. For a quick diagnostic repeat the enabled and control runs with `--resolution 512x288`, eight frames and the `noaa` flag. Compare the final PNGs and the per-frame server and root counters.
+- `off` removes live pane returns. `standard` and `high` compare the two return sizes. `low` uses 60% linear resolution with returns, grain, shadows and MSAA disabled. Use `noaa` or `noshadows` independently to isolate a cost.
+- Each run warms four frames. The fixed step controls simulation and weather. The recorded milliseconds include the scripted pose, synchronized draw and GPU-to-CPU readback. PNG compression is outside the timed section. `static_peak_mib` tracks Godot allocations and `texture_mib` reports the renderer texture estimate. Neither is total resident memory.
+- Record the commit, OS, display server, GPU, driver, display resolution, CPU, thermals, and power profile. Check the JSON renderer name. Compare at least three alternating runs per setting and report median, p95, p99, worst frame, and mirror and monitor counts. Inspect outliers around cold effects and capture updates.
+- Also run `godot --path game --disable-vsync --resolution 1920x1080 --print-fps` on the same GPU. Compare ordinary play with an external frame-time capture, no readback script and the normal audio backend. Repeat at 1280 × 800 on Steam Deck. The synthetic survey cannot establish final delivered frame rates or audio performance.

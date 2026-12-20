@@ -2,7 +2,8 @@ extends SceneTree
 ## Controlled software or hardware stress cases with the complete room.
 ## From game/ use --disable-render-loop --fixed-fps 60 --resolution 1920x1080
 ## --audio-driver Dummy -s ../tools/storm/profile.gd -- /output track standard 120
-## One case per process. Use seat, track, pool, spur, dam or grange.
+## One case per process. See docs/qa/performance.md for the scene list,
+## shadow counters, monitor captures and recommended hardware protocol.
 ## Off, standard and high isolate the pane cost at full settings. Low tests
 ## minimum 3D scale with no reflections, shadows, grain or MSAA. These are
 ## test combinations of normal settings. Final flags allow noaa to disable MSAA
@@ -13,10 +14,12 @@ extends SceneTree
 ## The synthetic weather and feed states below exercise drawing only.
 var step := 1./60.
 var motion := false
-const CASES := ["seat","track","pool","spur","dam","grange"]
+const View := preload("res://duty/view.gd")
+const CASES := ["seat","standing","track","dark","watch","pool","yard","dispatch","loss","spur","dam","grange","tower"]
 const MODES := ["off","standard","high","low"]
-const REMOTE := {"spur":0,"dam":1,"grange":2}
-const START := {"seat":1941.,"track":1941.,"pool":1941.,"spur":10755.,"dam":12315.,"grange":2518.}
+const LOCAL := {"pool":0,"yard":1,"dispatch":2,"loss":0}
+const REMOTE := {"spur":0,"dam":1,"grange":2,"tower":3}
+const START := {"spur":10755.,"dam":12315.,"grange":2518.,"tower":6020.}
 var game
 var cam: Camera3D
 var sample: String
@@ -24,6 +27,7 @@ var mode: String
 var count: int
 var stem: String
 var aa := true
+var unculled := false
 var failures := 0
 
 func _initialize() -> void:
@@ -37,7 +41,7 @@ func _check(ok: bool, message: String) -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size()<4 or not args[1] in CASES or not args[2] in MODES or int(args[3])<3:
-		push_error("Choose /output [seat|track|pool|spur|dam|grange] [off|standard|high|low] samples [noaa] [motion]")
+		push_error("Choose /output [%s] [%s] samples [noaa] [motion] [noshadows] [unculled]" % ["|".join(CASES),"|".join(MODES)])
 		quit(2)
 		return
 	if DisplayServer.get_name()=="headless" or DirAccess.make_dir_recursive_absolute(args[0])!=OK:
@@ -48,6 +52,7 @@ func _run() -> void:
 	mode = args[2]
 	count = int(args[3])
 	aa = mode!="low" and not "noaa" in args
+	unculled = "unculled" in args
 	motion = "motion" in args
 	if motion and (sample!="track" or count<6):
 		push_error("Motion captures require the track camera and at least six frames")
@@ -58,6 +63,8 @@ func _run() -> void:
 	elif "short" in args:
 		step = .1
 	stem = args[0].path_join(sample+"_"+mode+("_noaa" if "noaa" in args else ""))
+	if "noshadows" in args: stem += "_noshadows"
+	if unculled: stem += "_unculled"
 	if motion:
 		stem += "_motion"
 	game = preload("res://main.tscn").instantiate()
@@ -70,6 +77,13 @@ func _run() -> void:
 		await _finish(2)
 		return
 	game.begin({},county)
+	if unculled:
+		var guard = game.video.get_node_or_null("CartShadows")
+		if not guard:
+			push_error("The shadow control requires the cart visibility guard")
+			await _finish(2)
+			return
+		guard.free()
 	game.set_process(false)
 	game.player.set_physics_process(false)
 	game.storm.set_process(false)
@@ -78,7 +92,7 @@ func _run() -> void:
 	game.prefs.hq_glass = mode=="high"
 	game.prefs.msaa = aa
 	game.prefs.resolution = .6 if mode=="low" else 1.
-	game.prefs.shadows = mode!="low"
+	game.prefs.shadows = mode!="low" and not "noshadows" in args
 	game.prefs.grain = mode!="low"
 	game.prefs.flash_reduce = false
 	game._apply()
@@ -100,6 +114,7 @@ func _run() -> void:
 	var rows: Array = []
 	var frame: Image
 	var captured := _updates()
+	var tube_before: int = game.video.captures
 	for k in count:
 		await process_frame
 		var before := Time.get_ticks_usec()
@@ -111,6 +126,9 @@ func _run() -> void:
 		var ms := (Time.get_ticks_usec()-before)*.001
 		var captures := _updates()-captured
 		captured += captures
+		var tube_updates: int = game.video.captures-tube_before
+		tube_before += tube_updates
+		_check(tube_updates<=1,"Two live monitor updates in a single frame")
 		_check(captures<=1,"Two mirrors in a single frame")
 		_check(sample=="track" and game.prefs.reflections or captures==0,"Unexpected mirror update")
 		var returns := 0
@@ -119,9 +137,15 @@ func _run() -> void:
 			returns = pane.view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
 		var draws := root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
 		var tris := root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
+		var shadow := root.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
+		if sample=="loss":
+			_check(root.disable_3d and tris==0 and shadow==0,"Local video loss still draws the world")
+		var tube_draws := 0
+		if tube_updates:
+			tube_draws = game.video.view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
 		var total_draws := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 		var total_tris := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
-		rows.append([ms,draws,tris,returns,captures,total_draws,total_tris])
+		rows.append([ms,draws,tris,returns,captures,total_draws,total_tris,shadow,tube_draws,tube_updates])
 		if motion:
 			var shot := stem+"_%03d"%k
 			_check(frame!=null and frame.save_png(shot+".png")==OK,"Missing motion image")
@@ -138,9 +162,9 @@ func _run() -> void:
 	await _finish(int(failures>0))
 
 func _prepare() -> void:
-	game.shift.time = START[sample]
+	game.shift.time = START.get(sample,1941.)
 	game.shift.rain = 1.
-	game.shift.power = true
+	game.shift.power = not sample in ["dark","loss"]
 	game.shift.horror = 0
 	var state: Dictionary = game.shift.state
 	state.water = 6.18
@@ -159,6 +183,9 @@ func _prepare() -> void:
 			state.water = 6.48
 			state.flags.grange_waiting = true
 			state.traffic = {"grange":-1./6.}
+		"tower":
+			state.flags.beacon_upper = true
+			state.flags.beacon_lower = true
 		_:
 			state.choices = [{"id":"relay_police","time":1900.}]
 			state.relay_unit = "police"
@@ -168,24 +195,35 @@ func _prepare() -> void:
 		game._remote(REMOTE[sample],false)
 		game.relay.set_process(false)
 		_check(game.relay.channel==REMOTE[sample]+1,"Selected county lens unavailable")
-	elif sample=="pool":
-		game._feed(0,false)
+	elif LOCAL.has(sample):
+		game._feed(LOCAL[sample],false)
+	elif sample=="standing":
+		game.player.reset()
+	elif sample=="watch":
+		game.modal = "watch"
+		game.video.inspect(cam)
 	else:
 		game.player.take_seat(true)
-		cam.rotation = Vector3(-.061,.0,.0)
-		cam.fov = 44.5
+		# Pitch already lives on the player's head. Doubling it on the
+		# camera itself would profile a different crop from the opening.
+		_check(cam.global_position.is_equal_approx(View.EYE),"Unexpected seat anchor")
+		_check(is_equal_approx(cam.global_rotation.x,View.TILT),"Unexpected seat pitch")
+	# The live channel switch also re-enables the player's HUD. Keep the
+	# real CCTV overlays and omit the player's idle interaction panel.
+	game.hud.visible = false
+	cam.force_update_transform()
 
 func _pose(k: int) -> void:
-	game.shift.time = START[sample]+k*step
+	game.shift.time = START.get(sample,1941.)+k*step
 	if sample=="track" or sample=="seat":
 		var x := lerpf(-.21,.21,float(k)/(count-1)) if sample=="track" else .0
-		cam.global_position = Vector3(x,1.015,1.085)
+		cam.global_position = View.EYE+Vector3.RIGHT*x
 		cam.force_update_transform()
 	elif REMOTE.has(sample):
 		if sample=="grange":
 			game.shift.state.traffic.grange = minf(.0,(game.shift.time-2520.)/12.)
 		game.relay._process(step)
-	if sample=="pool" or REMOTE.has(sample):
+	if LOCAL.has(sample) or REMOTE.has(sample):
 		game.feed.update_frame(step,game.shift,false)
 	game._sync(step)
 	game.storm._process(step)
@@ -200,14 +238,14 @@ func _summary(rows: Array) -> void:
 	var stats := {
 		"case":sample,"profile":mode,"reflections":mode if game.prefs.reflections else "off",
 		"resolution":[root.size.x,root.size.y],"scale_3d":root.scaling_3d_scale,
-		"shadows":game.prefs.shadows,"grain":game.prefs.grain,
+		"shadows":game.prefs.shadows,"grain":game.prefs.grain,"unculled":unculled,
 		"sampling":"scene synchronization + forced draw + image readback",
 		"frames":count,"frame_step":step,"motion":motion,"godot":Engine.get_version_info().string,"cpu":OS.get_processor_name(),
 		"renderer":RenderingServer.get_video_adapter_name(),"driver":RenderingServer.get_current_rendering_driver_name(),
 		"lp_num_threads":OS.get_environment("LP_NUM_THREADS"),"msaa_2x":aa,
 		"static_peak_mib":Performance.get_monitor(Performance.MEMORY_STATIC_MAX)/1048576.}
 	var sorted: Array[float] = []
-	var sums := [.0,.0,.0,.0,.0,.0,.0]
+	var sums := [.0,.0,.0,.0,.0,.0,.0,.0,.0,.0]
 	for row in rows:
 		sorted.append(row[0])
 		for i in sums.size():
@@ -222,6 +260,12 @@ func _summary(rows: Array) -> void:
 	stats.mirror_updates = int(sums[4])
 	stats.server_draws = sums[5]/count
 	stats.server_primitives = sums[6]/count
+	stats.shadow_primitives = sums[7]/count
+	stats.extra_monitor_draws = sums[8]/count
+	stats.monitor_updates = int(sums[9])
+	stats.texture_mib = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)/1048576.
+	if sample=="watch" and count>=12:
+		_check(stats.monitor_updates>0,"The physical monitor failed to refresh")
 	if count>=100:
 		var worst := ceili(count*.01)
 		var total := .0
@@ -235,7 +279,8 @@ func _summary(rows: Array) -> void:
 	if not result:
 		_check(false,"Cannot write profile data")
 		return
-	stats.columns = ["ms","root_draws","root_primitives","mirror_draws","mirror_updates","server_draws","server_primitives"]
+	stats.columns = ["ms","root_draws","root_primitives","mirror_draws","mirror_updates","server_draws","server_primitives",
+			"shadow_primitives","monitor_draws","monitor_updates"]
 	stats.samples = rows
 	result.store_string(JSON.stringify(stats,"  ")+"\n")
 	result.close()
@@ -243,6 +288,7 @@ func _summary(rows: Array) -> void:
 func _finish(code: int) -> void:
 	for slot in ["auto","manual","checkpoint","settings","casebook"]:
 		game.record.erase(slot)
+		game.record.erase("campaign_"+slot)
 	DirAccess.remove_absolute(game.record.directory)
 	game.quitting = true
 	await game.sound.drain()
