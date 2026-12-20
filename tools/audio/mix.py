@@ -20,6 +20,7 @@ import campaign
 import clues
 import encounter
 import passenger
+import opening
 
 DUBS = d.RES / "vo"
 MANIFEST = Path(__file__).parent / "takes.json"
@@ -361,6 +362,8 @@ def mix(studio, scene, key, line, performance=None):
             x = perform(scene, line, raw, bool(performance))
         if not performance:
             x = distress.direct(key, x)
+            if key in opening.KIT:
+                x = opening.handover(studio, key, line, x)
         samples = channel(scene, line, x)
     samples = passenger.tail(key, samples)
     # Keep fast lines on screen long enough to read. The host uses clip duration.

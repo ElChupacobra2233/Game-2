@@ -78,6 +78,8 @@ godot --headless --path game --script ../tools/audio/test_mix.gd
 
 `--changed` uses the cue sheet hash. Use `--only bus_river_5 self` to force a new mix after processing changes. To substitute cleared performances, pass `--performances /path/to/dry` with mono WAVs named after the same take IDs. Keep actor files outside source control. Prior recording hashes prevent accidental synthetic replacement. Each take allows at least 1.72 seconds and up to 18 characters per second for the source text. The short visitor captions change with the sound source.
 
+Kit’s seven handover clips share one synthetic voice. `tools/audio/opening.py` sets pitch, pace and distance by hand while preserving the length of each recorded line. The cup, Vega and Ora instructions use individually recorded phrases. Say “VAY-guh” and keep “one fifty-five point seven” together. Hold the silence after “Oh.” The most audible intake comes just before “The clock.” Rebuild with `python tools/audio/mix.py "$MODELS" --only handover`. The approved Ogg files preserve the selected takes. Resynthesis may change the fine texture of unvoiced consonants.
+
 The selected synthetic performance for `bus_river_1` uses a private, syllable-directed master (`panic_prechannel.wav`). Its final cry runs up to the window break. The first trailer uses all 110,869 samples at 24 kHz. In `bus_river_2`, two nearby breaths frame a distant child saying “I can’t get up!” at 0.81 seconds. The phrase is part of the window sound cue, so its caption stays available with dialogue off. The private mix is `passenger_prechannel.wav`. Cal strains against the latch on `bus_river_3` (`effort_prechannel.wav`). The later exchange (`c4_ident_danger_0`) plays the same child’s sob twice from `two_lines_prechannel.wav`, with a switch between the two copies.
 
 The authoring studio reads these four synthetic pre-channel takes from `$MODELS/selected_sources/audio` and verifies them against `$MODELS/selected_sources/SHA256SUMS`. Keep the four checked-in Ogg files when using the standard synthesizer alone. A forced mix without these private masters produces alternate readings. The latch and its two surrounding beds are reproducible with `tools/audio/passenger.py`.
@@ -86,6 +88,7 @@ The authoring studio reads these four synthetic pre-channel takes from `$MODELS/
 
 | Takes | Direction |
 | --- | --- |
+| `handover_0`, `handover_3`, `handover_4`, `handover_6` | One tired worker speaks to another. Smile about the cup. Leave a beat between the number and the wall map. Remember the warning just before switching the recorder off. |
 | `bus_river_1`, `bus_river_3` | Start with the physical work of holding a handset while pulling on the latch. Use a safe studio simulation. Keep the final vowel of “river” intelligible. |
 | `bus_river_6`, `bus_saved_1` | Address one passenger close by. The second “light” is reassurance. The second count of nine lets the breath out. |
 | `cal_aftermath_0`, `cal_aftermath_1` | Treat the boy with the rabbit as a fond memory. Leave the last 1.78 seconds to the sound of the bus. |

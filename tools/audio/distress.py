@@ -78,19 +78,6 @@ def project(x, pitch, stretch, harshness=.14, flutter=1.):
 
 
 def direct(key, x):
-    if key == "handover_0":
-        # A familiar greeting, then a small smile about the warmed cup.
-        x = project(x, [(0, -4), (.4, -16), (1.11, -8), (1.54, -2), (1.76, 3),
-                        (2.37, -7), (2.73, -14), (3.07, -2), (3.38, 13),
-                        (3.66, 7), (3.91, -7), (4.2, -8)],
-                    [(0, 1.), (.73, .94), (1.43, .97), (1.81, 1.07), (2.26, .94),
-                     (2.94, .96), (3.4, 1.02), (3.71, 1.18), (4.2, .85)], .022)
-        t = np.arange(len(x))/d.SR
-        x *= d.shape(t, [0, 1.2, 1.84, 2.39, 3.03, 3.29, 3.79, 4.2],
-                        [.92, .93, .8, 1., .92, .88, .67, .62])
-        inhale = d.ticks(.226)
-        air = d.noise(inhale, 386, 993) + .56*d.noise(inhale, 1530, 2640)
-        d.add(x, air*d.ramp(inhale, .097, .14), 1.947, .033)
     if key == "handover_6" and len(x) > 3*d.SR:
         # A hesitation after "Oh". Borrow the time back from the pause before
         # "The clock" and the tape tail, keeping the original sample count.
