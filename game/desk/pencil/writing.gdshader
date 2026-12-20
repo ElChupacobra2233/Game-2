@@ -55,7 +55,9 @@ vec3 relief(vec3 n, vec3 point, float height) {
 	vec3 b = cross(n,dx);
 	float det = dot(dx,a);
 	vec3 gradient = sign(det)*(dFdx(height)*a+dFdy(height)*b);
-	return normalize(max(abs(det),.000000001)*n-gradient);
+	// Limit the slope of a subpixel pore at grazing angles.
+	vec3 tangent=gradient/max(abs(det),.000000001);
+	return normalize(n-tangent*inversesqrt(1.+3.25*dot(tangent,tangent)));
 }
 
 // Microscopic marks are attached to the skin. Triplanar coverage lets
@@ -92,7 +94,7 @@ void fragment() {
 		// Finger pads are finer than the back of the hand. Leave
 		// ridges on the knuckle and only a little grain above each nail.
 		float back=smoothstep(.055,.095,skin.x)*smoothstep(.018,.049,skin.y);
-		float dry = part==0?mix(.5,.943,back):.09;
+		float dry = part==0?mix(.635,.95,back):.09;
 		float pores = tile.r;
 		float hair = smoothstep(.041,.132,skin.x) * dermal.g;
 		float line = dermal.r;
@@ -104,7 +106,7 @@ void fragment() {
 		// warm from the paper. A separate layer runs along each nail bed.
 		float warm = broad.b*.102-broad.r*.058;
 		detail += vec3(.066,.062,.057)*oil.r + vec3(.036,.019,.016)*oil.g + vec3(.061,.048,.042)*broad.b + vec3(.011,-.065,-.09)*warm;
-		float height = (.000087*pores+.000098*broad.r+.000118*hair-.00012*line+.000413*oil.r)*dry;
+		float height = (.000093*pores+.000109*broad.r+.000118*hair-.00017*line+.000466*oil.r)*dry;
 		if (part==1) { height+=ridges*.000017; }
 
 		float curved=skin.x+.146*(skin.y-.034)+19.*pow(abs(skin.y-.035),2.)+.00031*sin(674.*skin.z+146.*skin.y)+.00043*sin(621.*skin.y+131.*skin.x);
@@ -144,7 +146,7 @@ void fragment() {
 		float rim_strip=smoothstep(.016,.025,skin.z)*(1.-smoothstep(.012,.017,abs(skin.y-.045)));
 		float blanch = (1.-smoothstep(.032,.062,skin.x))*pressure;
 		NORMAL = relief(NORMAL,VERTEX,height+(.000146*roll-.000145*knuckle)*dry);
-		ALBEDO = base*tint*.829+detail*(.144+.5*dry)+blanch*vec3(.023,.035,.026);
+		ALBEDO = base*tint*.805+detail*(.144+.5*dry)+blanch*vec3(.023,.035,.026);
 		ALBEDO *= 1.-dry*(.365*hair+.156*line+.142*knuckle-.11*roll);
 		ALBEDO *= 1.-dry*.175*underside;
 		ALBEDO += vec3(.016,.022,.026)*on_top;
@@ -155,9 +157,28 @@ void fragment() {
 		vec3 lamp_dir=normalize(vec3(.485,1.1032,-.149)-world);
 		float facing=max(0.,dot(mat3(INV_VIEW_MATRIX)*NORMAL,lamp_dir));
 		float warm_edge=smoothstep(.32,.89,facing);
-		ALBEDO*=mix(vec3(1.035,1.011,1.0),vec3(.678,.709,.76),warm_edge);
+		ALBEDO*=mix(vec3(1.035,1.011,1.0),vec3(.631,.644,.702),warm_edge);
 		ALBEDO-=vec3(.048,.024,.018)*dry*line;
-		ALBEDO*=1.+.077*oil.r;
+		ALBEDO*=1.+.159*oil.r;
+		// Drier ridges along the upper folds get a narrow reflected
+		// edge. The orange lamp never lights the inside of the bend.
+		float bend=exp(-dot((skin.xy-vec2(.049,.068))/vec2(.023,.009),(skin.xy-vec2(.049,.068))/vec2(.023,.009)));
+		ALBEDO*=1.-.241*bend*max(.0,pinch);
+		ALBEDO+=vec3(.019,.018,.021)*bend*oil.g;
+		// A bow of compressed skin around the first thumb joint.
+		float groove=0.;
+		float ridge_lip=0.;
+		for(int i=0;i<3;i++){
+			float arc=skin.x-.041-float(i)*.00376+.38*(skin.y-.036)+.00053*sin(342.*skin.y+float(i)*1.03)+.00014*sin(1090.*skin.z+float(i));
+			float fade_curve=clamp(1.-abs(skin.y-.039)*56.,.0,1.);
+			groove+=exp(-arc*arc/.000000375)*fade_curve;
+			float rim=arc+.00115;
+			ridge_lip+=exp(-rim*rim/.00000085)*fade_curve;
+		}
+		ALBEDO*=1.+(.069*ridge_lip-.134*groove)*smoothstep(.026,.032,skin.z);
+		float band=clamp(.67*oil.g+.124*pores+.36*oil.r,-.30,.30);
+		ALBEDO+=vec3(.054,.068,.066)*band*edge_fold;
+		ALBEDO-=vec3(.015,.009,.007)*max(.0,back)*clamp(2.*hair,0.,1.);
 		ALBEDO*=mix(vec3(1.014,1.04,1.065),vec3(.99,.99,1.),back);
 		float mcp=length((skin-vec3(.074,.039,.058))/vec3(.012,.009,.011));
 		ALBEDO+=exp(-mcp*mcp)*vec3(.011,-.009,-.017);
@@ -184,7 +205,7 @@ void fragment() {
 			float glint = pow(max(.0,dot(ray,fill)),15.);
 			EMISSION += vec3(.069,.081,.085)*glint*(.89+pores);
 			float grain_mask = clamp(.86+1.42*oil.b+.45*broad.r-line*1.3,.06,1.67)*mix(.19,1.,edge_fold);
-			float sheen = (.027*pow(bounce_spec,25.)+.093*pow(bounce_spec,48.))*grain_mask;
+			float sheen = (.035*pow(bounce_spec,23.)+.096*pow(bounce_spec,38.))*grain_mask;
 			float span=dot(ray,normalize(vec3(.58,.715,.21)));
 			float catchlight=pow(max(.0,span),4.);
 			sheen+=.057*catchlight*grain_mask*max(0.,1.+oil.r*2.1+pores*1.1);
@@ -194,6 +215,9 @@ void fragment() {
 			sheen+=.044*grain_mask*reflection;
 			float rim=pow(max(.0,dot(ray,normalize(vec3(.41,.75,-.35)))),23.);
 			sheen+=.052*rim*grain_mask;
+			float ridge=clamp(.49+1.66*oil.b+oil.r*.98+.47*pores,.0,1.45);
+			float high=pow(max(.0,dot(ray,normalize(vec3(.56,.78,-.27)))),6.);
+			sheen+=.131*high*ridge*back*(.53+surface);
 			if (part==1){sheen+=.041*grain_mask*edge_fold;}
 			// Wide glancing daylight from the window bank, and transmitted
 			// light at the pads as they bend down against the barrel.
@@ -206,8 +230,8 @@ void fragment() {
 			EMISSION += vec3(.745,.668,.625)*((.023*pow(gloss,18.)+.055*pow(gloss,77.))*grain_mask+.048*surface);
 			EMISSION += ALBEDO*vec3(.173,.168,.157);
 		}
-		SPECULAR = (part==0?.24:.321)*mix(.21,1.,edge_fold);
-		ROUGHNESS = part==0?.517+.149*pores+.094*line-.20*oil.b:.418+.061*pores;
+		SPECULAR = (part==0?.218:.321)*mix(.21,1.,edge_fold);
+		ROUGHNESS = part==0?clamp(.542+.129*pores+.091*line-.155*oil.b,.432,.706):.418+.061*pores;
 	} else if (part==5) {
 		// Most of the lacquer is gone on the ridges, leaving dull wood
 		// between thin patches of polished red and the two brass bands.
@@ -219,7 +243,7 @@ void fragment() {
 		float phi = atan(radial.y,radial.x+1e-8);
 		float peak = smoothstep(.47,.925,cos(phi*6.));
 		float worn = smoothstep(.106,.215,UV.x);
-		float endgrain = smoothstep(.997,.9999,UV.x);
+		float endgrain = smoothstep(.995,.999,UV.x);
 		float scuff = texture(dermis,vec2(dot(skin,along)*18.,radial.x*66.)).b;
 		float score = smoothstep(.179,.487,.67*tile.b+.53*broad.r+.19*peak+scuff);
 		float chip = max(scuff*.91,score);
@@ -228,8 +252,10 @@ void fragment() {
 		// Bare cedar and pigment interrupt the gold lines at the butt.
 		float wear = worn*chip*(1.-endgrain);
 		float along_edge=smoothstep(.0032,.00384,length(radial)+tile.r*.00031);
-		ALBEDO = mix(base*vec3(.882,.914,.998)*(1.+.41*tile.b+.22*broad.b),maple,.94*wear);
-		ALBEDO += vec3(.079,.069,.059)*peak*worn;
+		ALBEDO = mix(base*vec3(.652,.85,.91)*(1.+.41*tile.b+.22*broad.b),maple,.94*wear);
+		ALBEDO+=vec3(.101,.089,.078)*peak*worn;
+		ALBEDO+=vec3(.056,.029,.03)*smoothstep(.7,.956,scuff)*worn;
+		ALBEDO+=vec3(.055,.028,.016)*(1.-paint)*step(.039,UV.x);
 		vec3 cross_section=mix(vec3(.395,.124,.087),vec3(.616,.354,.245),along_edge*.76);
 		ALBEDO=mix(ALBEDO,cross_section*(1.+.54*tile.b+.47*broad.r),endgrain);
 		NORMAL = relief(NORMAL,VERTEX,tile.r*.000073-.00016*wear);
