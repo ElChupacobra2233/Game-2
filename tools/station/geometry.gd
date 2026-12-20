@@ -16,6 +16,8 @@ func _measure(label: String, branch: Node3D) -> void:
 	var triangles := 0
 	var vertices := 0
 	var surfaces := 0
+	var has_enamel := false
+	var has_unpainted := false
 	for instance: MeshInstance3D in branch.find_children("*","MeshInstance3D",true,false):
 		if not instance.is_visible_in_tree():
 			continue
@@ -32,8 +34,18 @@ func _measure(label: String, branch: Node3D) -> void:
 			surfaces += 1
 			var material := instance.get_active_material(s)
 			if material is ShaderMaterial and material.shader.resource_path.ends_with("hardware.gdshader"):
-				for id in [Mesh.ARRAY_COLOR,Mesh.ARRAY_TEX_UV2]:
+				for id in [Mesh.ARRAY_COLOR,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_TEX_UV2]:
 					_check(arrays[id]!=null and arrays[id].size()==count,"Hardware lacks per-vertex paint.")
+				var scales: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+				var faces: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+				for i in range(0,faces.size(),3):
+					var density := scales[faces[i]].x
+					if density<0. or density!=scales[faces[i+1]].x or density!=scales[faces[i+2]].x:
+						_check(false,"A triangle crosses a material boundary.")
+						break
+					has_enamel = has_enamel or density>0.
+					has_unpainted = has_unpainted or density==0.
+	_check(has_enamel and has_unpainted,"Missing finish class in "+label)
 	print(label,": ",triangles," triangles, ",vertices," vertices, ",surfaces," drawable surfaces")
 
 func _verify_chamfer(size: Vector3, mesh: ArrayMesh) -> void:

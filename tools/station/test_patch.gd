@@ -129,6 +129,7 @@ func _run() -> void:
 	state.power=false
 	room.sync(state)
 	check(not room.service._light_field and not room._light_field,"Mains loss did not select backup shading.")
+	check(not board._hardware.get_shader_parameter("work_lights"),"Patch bay contacts were still shaded for work lights.")
 	_mouse(-.765,board._row(5))
 	check(actions[-1]=="unplug:6","Battery operation failed.")
 	_mouse(.827,-.465)

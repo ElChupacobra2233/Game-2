@@ -58,6 +58,19 @@ var _drip_time := 1.
 var _splashes: Array[Node3D] = []
 var _ripples: Array[Node3D] = []
 
+# The small parts in the room can be culled independently of those in
+# the hall, so the dispatch view need not draw the remote filing stacks.
+func _part_zone(point: Vector3) -> int:
+	if point.z < 1.86:
+		return 0
+	if point.z > 4.12:
+		return 1
+	if point.x < -.94:
+		return 2
+	if point.x > .94:
+		return 3
+	return 4
+
 func _ready() -> void:
 	_palette()
 	_shell()

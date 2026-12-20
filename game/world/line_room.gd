@@ -9,6 +9,10 @@ var _alarm: OmniLight3D
 var _powered := true
 var _bodies: Array[Node] = []
 
+# Keep office-facing placards separate from remote annex hardware.
+func _part_zone(point: Vector3) -> int:
+	return int(point.z>4.09)
+
 func _ready() -> void:
 	if _mat.is_empty():
 		_palette()
@@ -54,6 +58,7 @@ func sync(state: Dictionary) -> void:
 	_alarm.light_energy = .11 if _powered else .44
 	_worklight.light_energy = .84 if _powered else .69
 	_mat.power_tool.emission_energy_multiplier = 2.1 if _powered else .08
+	panel._set_field(_light_field)
 	panel.sync(state.get("patch",[0,0,0,0,0,0]))
 
 func _structure() -> void:

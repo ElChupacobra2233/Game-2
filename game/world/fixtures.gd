@@ -291,15 +291,26 @@ func _batch_static() -> void:
 # Rigid groups can share meshes even when their parent animates. Keep their
 # transforms local to preserve the drawer slide and castor swivel.
 func _batch_unit(group: Node3D) -> void:
-	var batches := {}
-	_collect(group,batches,group.global_transform.affine_inverse())
+	var sections := {}
+	_collect(group,sections,group.global_transform.affine_inverse(),group==self)
+	for batches in sections.values():
+		_join_parts(group,batches)
+
+func _part_zone(_point: Vector3) -> int:
+	return 0
+
+func _is_hardware(mat: StandardMaterial3D) -> bool:
+	return not (mat.transparency or mat.emission_enabled) and (not mat.albedo_texture or mat.albedo_texture==_mat.paint.albedo_texture)
+
+func _join_parts(group: Node3D, batches: Dictionary) -> void:
 	var solids := SurfaceTool.new()
 	solids.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var colors := PackedColorArray()
 	var coatings := PackedVector2Array()
+	var finish := PackedVector2Array()
 	for mat in batches:
 		var mesh: ArrayMesh = batches[mat].commit()
-		if not (mat.albedo_texture or mat.transparency or mat.emission_enabled):
+		if _is_hardware(mat):
 			# Preserve the original enamel, brass and paper values per vertex.
 			# Joining these tiny parts removes one shadow pass per paint colour.
 			var count := mesh.surface_get_array_len(0)
@@ -309,8 +320,12 @@ func _batch_unit(group: Node3D) -> void:
 			color.fill(mat.albedo_color)
 			coating.resize(count)
 			coating.fill(Vector2(mat.roughness,mat.metallic))
+			var density := PackedVector2Array()
+			density.resize(count)
+			density.fill(Vector2(mat.uv1_scale.x if mat.albedo_texture else 0.,0.))
 			colors.append_array(color)
 			coatings.append_array(coating)
+			finish.append_array(density)
 			solids.append_from(mesh,0,Transform3D.IDENTITY)
 			continue
 		var instance := MeshInstance3D.new()
@@ -323,6 +338,7 @@ func _batch_unit(group: Node3D) -> void:
 		return
 	var arrays := solids.commit_to_arrays()
 	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = finish
 	arrays[Mesh.ARRAY_TEX_UV2] = coatings
 	var combined := ArrayMesh.new()
 	combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
@@ -330,25 +346,31 @@ func _batch_unit(group: Node3D) -> void:
 		_hardware = ShaderMaterial.new()
 		_hardware.shader = load("res://world/hardware.gdshader")
 		_hardware.set_shader_parameter("occlusion",load(FINISHES+"contact_volume.png"))
-		_hardware.set_shader_parameter("mottle",load(FINISHES+"paint.png"))
+		_hardware.set_shader_parameter("mottle",_mat.paint.albedo_texture)
+		_hardware.set_shader_parameter("surface",_mat.paint.albedo_texture)
 	var joint := MeshInstance3D.new()
 	group.add_child(joint)
 	joint.mesh = combined
 	joint.material_override = _hardware
 
-func _collect(root: Node3D, batches: Dictionary, world_to_group: Transform3D) -> void:
+func _collect(root: Node3D, sections: Dictionary, world_to_group: Transform3D, fixed: bool) -> void:
 	for child in root.get_children():
 		if child.has_meta("movable"):
 			continue
 		if child is MeshInstance3D:
-			var m = child.material_override
+			var m: StandardMaterial3D = child.material_override
+			var pose: Transform3D = world_to_group * child.global_transform
+			var zone := _part_zone(pose.origin) if fixed and _is_hardware(m) else 0
+			if not sections.has(zone):
+				sections[zone] = {}
+			var batches: Dictionary = sections[zone]
 			if not batches.has(m):
 				batches[m] = SurfaceTool.new()
 				batches[m].begin(Mesh.PRIMITIVE_TRIANGLES)
-			batches[m].append_from(child.mesh,0,world_to_group * child.global_transform)
+			batches[m].append_from(child.mesh,0,pose)
 			child.free()
 		elif child is Node3D:
-			_collect(child,batches,world_to_group)
+			_collect(child,sections,world_to_group,fixed)
 
 
 func _paper_mesh(quad: QuadMesh, curl: float) -> Array:

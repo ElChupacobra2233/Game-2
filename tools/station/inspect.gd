@@ -82,9 +82,9 @@ func _run() -> void:
 		camera.fov = 41 if key == "double" else 69
 		camera.position = views[key][0]
 		camera.look_at(views[key][1])
-		await process_frame
-		await RenderingServer.frame_post_draw
-		if room_only:
+		# A cabinet or light transition invalidates the static shadow cache.
+		# Count an idle camera after that one-time pass has completed.
+		for frame in (4 if room_only else 1):
 			await process_frame
 			await RenderingServer.frame_post_draw
 		print(key," (",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," draws, ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," prims)")
