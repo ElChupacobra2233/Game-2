@@ -85,8 +85,8 @@ func deck_key(code: Key, action: JoyButton) -> void:
 	else: await tap(code)
 
 func compare_cassette() -> bool:
-	await glance(Vector3(-.295,.801,.055)-game.player.camera.global_position)
-	if not check(game.player.target=="dub","Aim at the county cassette beside the monitor"): return false
+	await glance(Vector3(.57,.801,.072)-game.player.camera.global_position)
+	if not check(game.player.target=="dub","Aim at the county cassette beside the lamp"): return false
 	await frames(18)
 	await use()
 	await frames(24)
