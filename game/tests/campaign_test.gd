@@ -364,6 +364,27 @@ func _vehicle_camera() -> void:
     s.restore(enroute)
     F.until(s,home)
     verify(s.dump()==again,"uninterrupted ride through next emergency")
+    # At the earliest departure Cal is still driving when he calls.
+    # At the latest he is still loading the crew. The boy stayed behind.
+    for delay in [0.,240.]:
+        s.restore(snapshots.rescue)
+        F.receive(s)
+        s.tick(delay)
+        F.command(s,"rescue","bus")
+        F.respond(s,"hush",["patch:6:6"])
+        F.until(s,s._deadline("rescue")+40.)
+        var back:float=s._bus_return(s.state.orders.rescue)
+        var where: String = "To Grange" if delay==0. else "Packing road"
+        verify(s.town.civilians.Cal==where and s.town.civilians.children=="Pine Rest","the boy is not on this run")
+        verify(s.time<back and not s.state.flags.bus_at_grange,"the rabbit call precedes even the earliest return")
+        verify(s.ringing=="beige" and s.incoming_number=="2174","Cal calls from Bus 7")
+        emitted.clear()
+        F.receive(s)
+        verify(emitted==["c5_sign_0_0","c5_sign_0_1"],"Cal keeps the rabbit promise")
+        var account:String=s._clips[s.state.messages.c5_sign.scene][0].text
+        verify("asked what your name was" in account and "kid here" not in account,"Cal recalls an earlier conversation")
+        F.until(s,back)
+        verify(s.state.flags.bus_at_grange and s.town.civilians.Cal=="Grange","Cal arrives with the road crew")
     s.restore(snapshots.roll)
     F.receive(s)
     s.tick(.625)

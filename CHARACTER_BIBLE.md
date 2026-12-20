@@ -34,6 +34,8 @@ Fourteen optional questions on the local line or VHF open after the relevant cas
 
 Give anyone waiting for an order room to work. Ora can finish a story when a red call comes in. If she is still searching for Wren, wait until the search is covered to ask about supper. June can always explain where the first crest went when that information may save another caller. Any interrupted answer can be heard in full in the CRT mailbox.
 
+At 02:50:40 Cal remembers the boy asking for a name to write on the rabbit’s tag. The children stayed behind when he volunteered for the road crew. Even if he set out at 02:41 sharp, he cannot get back to the Grange until 02:51:45.
+
 ## The names on paper
 
 Jean Parr signed as **J.P.** She authorized the 1965 release and gave instructions for filing the calls. Keep the six Fir Bend names in this order in the testimony, carbon and coda. **Tomás Ríos, Pete Ames, Wesley Du, Joe Lim, Manny Romero, Glen Yates.** Tomás made her spell his name twice. The post office used to return his money.
