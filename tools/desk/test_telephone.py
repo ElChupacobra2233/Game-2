@@ -1,0 +1,68 @@
+"""Millimetre-scale checks for the desk telephone art and its grip."""
+from unittest import TestCase, main
+import numpy as np
+
+import model
+import telephone
+
+
+class Telephone(TestCase):
+    def test_casting(self):
+        vertices, normals, faces = telephone.crown()
+        np.testing.assert_allclose(np.linalg.norm(normals, axis=1), 1., atol=1e-5)
+        edges = np.sort(np.vstack((faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]])), axis=1)
+        edges, counts = np.unique(edges, axis=0, return_counts=True)
+        np.testing.assert_array_equal(counts, np.full_like(counts, 2))
+        self.assertEqual(len(vertices) - len(edges) + len(faces), 2)
+        points = vertices[faces]
+        normals_at_faces = normals[faces].mean(axis=1)
+        area = np.cross(points[:, 1]-points[:, 0], points[:, 2]-points[:, 0])
+        self.assertGreater(float(np.sum(area*normals_at_faces, axis=1).min()), 0.)
+        # The centre of the grip is anchored 24 mm above the handle origin.
+        centre = vertices[np.abs(vertices[:, 0]) < .003]
+        np.testing.assert_allclose((centre.max(0) + centre.min(0)) * .5, [0., .194, 0.], atol=.0008)
+        np.testing.assert_allclose(centre.max(0)[1:] - centre.min(0)[1:], [.032, .044], atol=.0008)
+
+    def test_rubber(self):
+        for red in [True, False]:
+            with model.node("test_coil"):
+                telephone.spring(red, ("ffffff", "lead"))
+            points, normals, _, _, _ = model.objects["test_coil"]["lead"][0]
+            centre = points.reshape((-1, 10, 3)).mean(axis=1)
+            np.testing.assert_allclose(centre[0], [-.094, .021, .066 if red else .046], atol=.0001)
+            np.testing.assert_allclose(centre[-1], [-.138, .079, -.069], atol=.0001)
+            np.testing.assert_allclose(np.linalg.norm(normals, axis=1), 1., atol=.0002)
+            self.assertGreaterEqual(points[:, 1].min(), -.00005)
+            self.assertLess(np.linalg.norm(np.diff(centre, axis=0), axis=1).max(), .004)
+            np.testing.assert_allclose(
+                np.linalg.norm(points.reshape((-1, 10, 3)) - centre[:, None], axis=2),
+                .00346, atol=.00002
+            )
+            # Both instruments use a separate articulated lead when off hook.
+            # The desk lead has to end inside the moulded strain relief.
+            with model.node("test_receiver"):
+                telephone.receiver(("ffffff", "resin"), ("ffffff", "trim"), ("ffffff", "tail"))
+            tail = np.vstack([part[0] for part in model.objects["test_receiver"]["tail"]])
+            tail -= [0., .064, .069]
+            self.assertTrue(np.all(tail.min(0) <= centre[-1]))
+            self.assertTrue(np.all(tail.max(0) >= centre[-1]))
+
+    def test_sloping_keybed(self):
+        strike = []
+        def legend(point, width, depth, key, _angle):
+            strike.append((key, model.R @ point + model.T, width, depth))
+        telephone.phone("Red", 0., 0., 0., None, lambda *_: None, legend)
+        self.assertEqual([k[4:] for k, *_ in strike], list("123456789*0#"))
+        points = np.array([p for _, p, *_ in strike]) - [0., .7605, 0.]
+        self.assertTrue(np.all(np.diff(points[::3, 1]) < 0.))
+        cap_plane = (points-telephone.ORIGIN) @ model.rot_x(telephone.DIAL)
+        np.testing.assert_allclose(cap_plane[:, 1], .03376, atol=.00001)
+        # Verify finger clearance and predictable spacing independently of yaw.
+        for row in range(4):
+            np.testing.assert_allclose(np.diff(cap_plane[3*row:3*row+3, 0]), .024, atol=.00001)
+        for column in range(3):
+            np.testing.assert_allclose(np.diff(cap_plane[column::3, 2]), .023, atol=.00001)
+
+
+if __name__ == "__main__":
+    main()

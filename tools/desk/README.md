@@ -42,6 +42,7 @@ The modelling axes are metres, +Y up and +Z facing the operator. The hand author
 ```sh
 python tools/desk/test_bake.py
 python tools/desk/test_grip.py
+python tools/desk/test_telephone.py
 for script in test hand_test knock_test cup_test pad_test dial_test echo_test vhf_test telemetry_test dub_test
 do
   godot --headless --path game --script "../tools/desk/$script.gd" || exit 1

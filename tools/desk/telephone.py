@@ -138,7 +138,7 @@ def spring(red,lead):
                (.135,.011,.291),(.185,.013,.273),(.205,.034,.253),(.218,.069,.231)]
         knots=[(-.094,.021,.066)]+[rot_y(.632)@(np.array(k)-[.314,.0,.349]) for k in route]+[(-.138,.079,-.069)]
     else:
-        knots=[(-.094,.021,.045),(-.115,.011,.083),(-.163,.011,.097),
+        knots=[(-.094,.021,.046),(-.115,.011,.083),(-.163,.011,.097),
                (-.194,.011,.037),(-.163,.011,-.01),(-.155,.024,-.041),
                (-.157,.063,-.058),(-.138,.079,-.069)]
     length=np.r_[0,np.cumsum(np.linalg.norm(np.diff(knots,axis=0),axis=1))]
@@ -160,6 +160,9 @@ def spring(red,lead):
     amount=np.clip(np.minimum((t-.036)/.077,(.90-t)/.08),0,1)[:,None]
     coil=amount*amount*(3.-2.*amount)
     p+=.0074*coil*(np.cos(phase)*u+np.sin(phase)*v)
+    # Compression where the rubber rests on the laminate.
+    dy=p[:,1]-.00346
+    p[:,1]=.00346+.5*(dy+np.sqrt(dy*dy+.00023**2))
     rope(p,.00346,lead,10)
 
 def phone(kind,x,z,yaw,dial,indicator,legend):

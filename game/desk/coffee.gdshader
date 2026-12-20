@@ -43,5 +43,5 @@ void fragment() {
 		p += ray*stride;
 	}
 	ALBEDO = mix(vec3(.45,.57,.65),vec3(.97,.905,.82),light);
-	ALPHA = min(.244,amount*stride*12.7)*heat*light;
+	ALPHA = min(.169,amount*stride*7.31)*heat*light;
 }

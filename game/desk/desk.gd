@@ -59,6 +59,7 @@ var _fan: MeshInstance3D
 var _blades: MeshInstance3D
 var _phones := {}
 var _power := true
+var _overhead := true
 var _lamp := false
 var _missing := false
 var _spinning := true
@@ -168,6 +169,10 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 					_mats[key] = _vhf.ink
 				"RadioGuide":
 					_mats[key] = _vhf.legend
+				"LevelGlass":
+					var glass := ShaderMaterial.new()
+					glass.shader = preload("res://desk/level_glass.gdshader")
+					_mats[key] = glass
 				"Terminal":
 					_mats[key] = _display
 				"Frequency":
@@ -323,9 +328,10 @@ func sync(state: Dictionary) -> void:
 	_afterimage = state.get("afterimage",false)
 	_lift_red = clampf(float(state.get("lift_red",0.)),0.,1.)
 	var mains: bool = state.get("power",true)
-	_fixture.ceiling(mains and state.get("lights",true))
+	var overhead: bool = mains and state.get("lights",true)
 	var lamp: bool = mains and state.get("lamp",true)
-	if not _initialized or mains != _power or lamp != _lamp:
+	if not _initialized or mains != _power or lamp != _lamp or overhead != _overhead:
+		_overhead = overhead
 		_power = mains
 		_lamp = lamp
 		_set_power()
@@ -373,10 +379,12 @@ func sync(state: Dictionary) -> void:
 		_initialized = true
 
 func _set_power() -> void:
+	_fixture.ceiling(_overhead)
 	for name in ["RedLacquer","RedCable","IvoryResin","IvoryCable","Case","CaseDark"]:
 		if _mats.has(name):
 			_mats[name].set_shader_parameter("lamp",_lamp)
-			_mats[name].set_shader_parameter("mains",_power)
+			_mats[name].set_shader_parameter("mains",_overhead)
+	_mats.LevelGlass.set_shader_parameter("brightness",.79 if _power else .39)
 	_vhf.power(_power)
 	_dialer.illumination(_lamp)
 	_fixture.power(_lamp)
@@ -439,6 +447,7 @@ func _update_instruments(delta: float) -> void:
 		signal_level = 1.03 + .39*sin(_elapsed*11.4) + .127*sin(_elapsed*43.)
 	_chatter = lerpf(_chatter,signal_level,1.-exp(-15.*delta))
 	_vu.basis = Basis(Vector3.UP,.92-_chatter)
+	_mats.LevelGlass.set_shader_parameter("signal_level",1.97+_chatter*1.49)
 	_dial_angle = move_toward(_dial_angle,_next_angle,delta*6.7)
 	_dial.basis = Basis(RADIO_FACE,_dial_angle)
 	if _tape_playing:
@@ -491,6 +500,7 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 		p.glow.light_energy = ember*.027
 	if buzz or p.body.position != p.home:
 		p.body.position = p.home + Vector3(.00125*sin(_elapsed*95.),0,0) if buzz else p.home
+		p.cord.position = p.body.position
 	# Once the second desk has been seen, the earpiece rests on one cradle horn.
 	# Pivot around the fixed cord jack so the cable stays attached. Manual pickup
 	# still follows the usual path, and the handset settles back after replacement.

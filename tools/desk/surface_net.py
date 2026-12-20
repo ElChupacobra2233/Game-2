@@ -37,4 +37,3 @@ def polygonize(FIELD,LOW,STEP):
     vertices=ijk+sums/tally[:,None]
     normals=unit(np.stack([map_coordinates(g,vertices.T,order=1) for g in np.gradient(FIELD)],axis=1))
     return LOW+vertices*STEP,normals,np.vstack(faces)
-

@@ -34,7 +34,7 @@ void fragment() {
 	float rim = smoothstep(.336,.363,edge) * (1.-smoothstep(.404,.452,edge));
 	float flash = selected*.78 + travel*(focused ? .82 : (steady ? .0 : .32));
 	vec3 amber = vec3(1.,.57,.12);
-	ALBEDO = mix(dye,dye*vec3(1.2,.89,.51),selected*.75+travel*.24)*(focused && !dim ? .755 : .91);
+	ALBEDO = mix(dye,dye*vec3(1.2,.89,.51),selected*.75+travel*.24)*(focused ? (dim ? .91 : .755) : .45);
 	ROUGHNESS = .47;
 	SPECULAR = .36;
 	float front = smoothstep(.44,.91,COLOR.r);

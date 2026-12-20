@@ -94,7 +94,7 @@ func _fold() -> void:
 
 func _display() -> void:
 	_line.emission_energy_multiplier = .99 if _hover==KNOB else .62
-	ink.emission_energy_multiplier = .57 if _battery else .34
+	ink.emission_energy_multiplier = (.57 if _battery else .34) if focused else .068
 	legend.emission_energy_multiplier = (.46 if _battery else .19) if focused else .02
 	for i in 4:
 		var active := i==_selected
@@ -105,8 +105,8 @@ func _display() -> void:
 		lamp.albedo_color = Color("8d4730") if active else Color("302d21")
 		var cap := _caps[i]
 		cap.emission = Color("fff0cc") if hot else (Color("ffaf45") if active else Color("ffe6c2"))
-		cap.emission_energy_multiplier = (.61 if _battery else .38) + (.29 if hot else .0)
-		cap.albedo_color = Color("efb973") if active else Color("bdc0b4")
+		cap.emission_energy_multiplier = ((.61 if _battery else .38) + (.29 if hot else .0)) if focused else (.13 if active else .053)
+		cap.albedo_color = (Color("efb973") if active else Color("bdc0b4")) if focused else (Color("9d8461") if active else Color("887e68"))
 
 func _hovered(index: int) -> void:
 	if _hover!=index:

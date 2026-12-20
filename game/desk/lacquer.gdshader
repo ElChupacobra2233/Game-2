@@ -37,15 +37,17 @@ void fragment(){
 	float brittle = smoothstep(.057,.212,edge);
 	float chips = smoothstep(.598,.704,finish.r+.105*bottom+.086*brittle);
 	float lint = smoothstep(.5,.719,finish.r);
-	vec3 coat = red?vec3(.54,.016,.012):vec3(.75,.671,.541);
-	vec3 dust = red?vec3(.61,.535,.377):vec3(.24,.142,.069);
+	vec3 coat = red?vec3(.582,.022,.015):vec3(.75,.671,.541);
+	vec3 dust = red?vec3(.74,.619,.431):vec3(.24,.142,.069);
 	float damage = lead?0.:min(1.,.83*chips+.36*lint);
 	if (computer) { coat = brown?vec3(.395,.331,.238):vec3(.598,.516,.382); }
 	coat *= .68+.39*finish.g;
 	ALBEDO = mix(coat,dust,damage)*COLOR.r;
 	ROUGHNESS = (computer?.42:.0)+(lead?.214:(red?.109:.192))+.167*finish.b+.273*damage;
-	float cradle = (1.-smoothstep(.055,.11,abs(world.x-.316)))*(1.-smoothstep(.286,.37,world.z));
-	SPECULAR = lead?.6:.49-.37*cradle;
+	float cradle = (1.-smoothstep(.068,.118,abs(world.x-.316)))*(1.-smoothstep(.32,.379,world.z));
+	cradle *= (1.-smoothstep(.858,.87,world.y))*float(!lead);
+	ROUGHNESS = clamp(ROUGHNESS+.39*cradle,.08,.98);
+	SPECULAR = lead?.6:.49-.456*cradle;
 	vec3 normal = relief(NORMAL,VERTEX,(finish.a-.5)*(lead?.000012:.000053));
 	NORMAL = normal;
 	// Broad, cool window above the desk and the tungsten bulb reflected
@@ -61,6 +63,18 @@ void fragment(){
 	vec3 outside = vec3(.195,.332,.467)*(pane*bars*.71+.16);
 	float sky = smoothstep(.67,.99,ray.y);
 	vec3 ceiling = mains ? vec3(.29,.316,.301)*sky : vec3(.0);
+	// The two ceiling tubes leave narrow, broken lines on the curved shell.
+	vec2 spot = world.xz + ray.xz*((2.68-world.y)/max(.04,ray.y));
+	vec2 tube_dist = abs(spot-vec2(.62,.65));
+	vec2 gap = max(vec2(.0), vec2(tube_dist.x-.467,abs(tube_dist.y-.086)-.026));
+	float diff = dot(gap,gap);
+	float sweep = max(.0,ray.y)*exp(-diff*42.);
+	vec3 tube = mains ? vec3(.519,.565,.538)*sweep : vec3(.0);
 	vec3 glow = lamp ? vec3(1.,.674,.344)*(pow(gleam,154.)*.65+pow(gleam,38.)*.157):vec3(.0);
-	EMISSION = (computer?.053:1.)*(glow*(1.-.72*cradle)+(outside+ceiling)*sheen)*(1.-.9*damage)*COLOR.r;
+	vec3 highlights = glow*(1.-.93*cradle)+(outside+ceiling)*sheen+tube*(1.-.61*cradle);
+	// Approximate diffuse return from the cream walls and varnished table.
+	vec3 bounce = vec3(.014);
+	if (lamp) { bounce += vec3(.135,.098,.071); }
+	if (mains) { bounce += vec3(.073,.081,.083); }
+	EMISSION = ALBEDO*bounce*(computer?.38:(red ? 1.:.32)) + (computer?.053:1.)*highlights*(1.-.9*damage)*COLOR.r;
 }

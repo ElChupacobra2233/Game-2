@@ -179,6 +179,14 @@ def monitor():
             cord((j*.078,.036,-.11),[(j*.063,.014,-.131),(.083*j,.007,-.195),(.062*j,.007,-.303),(.058*j,-.082,-.359),(.109*j,-.27,-.382)],cable,.0045)
         cylinder((0,.061,.031),.121,.018,rim,.006,sides=44)
         cylinder((0,.074,.031),.117,.023,case,.004,sides=44)
+        # The swivel rides on two recessed races and a fork supporting the tilt.
+        cylinder((0,.088,.031),.111,.011,rim,.0028,sides=48)
+        cylinder((0,.094,.031),.106,.005,shoe,.0013,sides=48)
+        solid((0,.102,.032),(.189,.036,.137),case,.008,.031,segments=6,fillets=4)
+        for side in [-1,1]:
+            cylinder((.095*side,.101,.027),.018,.006,rim,.0018,right,sides=24)
+            cylinder((.098*side,.101,.027),.011,.003,case,.001,right,sides=18)
+            block((.0996*side,.101,.027),(.0005,.002,.012),grease)
         with frame((0,.219,0),rot_x(-.042)):
             solid((0,0,.021),(.279,.225,.249),rim,.009,.016,segments=6)
             solid((0,0,.071),(.29,.237,.174),case,.008,.012,segments=5)
@@ -226,8 +234,26 @@ def vhf_label(key,x,y,z,w,h):
 def vhf():
     # Front-panel instrument. Four milled stops, a detent wheel and numbered presets.
     vhf_label('face',0,.161,.1613,.36,.092)
-    solid((-.018,.183,.163),(.149,.046,.006),black,.002)
-    quad((-.018,.183,.1664),.141,.039,(white,'Frequency'))
+    # An extruded frame connects a smoked signal bar and the frequency readout.
+    solid((-.004,.183,.164),(.178,.045,.005),alum,.0018)
+    solid((-.004,.183,.167),(.175,.042,.004),shoe,.0013)
+    quad((-.047,.183,.1691),.083,.038,(white,'LevelGlass'))
+    quad((.039,.183,.1691),.084,.034,(white,'Frequency'))
+    block((-.004,.183,.1693),(.002,.036,.001),grease)
+    for sx in [-.177,.18]:
+        for sy in [.116,.204]:
+            cylinder((sx,sy,.163),.0034,.004,alum,.0008,front,sides=14)
+            for angle in [0.,pi*.5]:
+                with frame((sx,sy,.1651),rot_z(.401+angle)):
+                    block((0.,0.,0.),(.001,.005,.0004),grease)
+    # The speaker plate is stamped with rows of staggered vents.
+    solid((.134,.182,.163),(.079,.004,.044),('252c2a','Metal'),.0011,.0026,front)
+    for j in range(7):
+        for i in range(9):
+            x=.100+i*.008+(j%2)*.004
+            y=.165+j*.0055
+            solid((x,y,.165),(.0062,.0011,.0038),('161917','Rubber'),.00052,.0018,front,segments=2,fillets=1)
+            block((x,y-.002,.165),(.0036,.00041,.0005),('676759','Metal'))
     # The bezel sits at the pointer's depth so parallax doesn't hide the first stop.
     cylinder((-.137,.164,.179),.042,.035,alum,.002,front,sides=52)
     a=np.arange(52)*2*pi/52
@@ -249,12 +275,10 @@ def vhf():
         x=-.062+.063*i
         solid((x,.135,.167),(.059,.036,.014),shoe,.0035)
         with node('Preset'+str(i),(x,.135,.175)):
-            solid((x,.135,.177),(.053,.031,.018),('bfb49a','Enamel'),.003,.004)
+            solid((x,.135,.177),(.053,.031,.018),('827258','Enamel'),.003,.004)
             vhf_label('preset'+str(i),x,.135,.1862,.047,.025)
         block((x,.155,.164),(.043,.006,.004),black)
         block((x,.155,.166),(.04,.004,.002),(white,'Band'+str(i)))
-    vhf_label('badge',.016,.092,.1653,.079,.019)
-    vhf_label('power',.158,.094,.1653,.058,.016)
     # The guide pivots up from its flat rest on top of the transformer.
     for j in [-1,1]:
         cylinder((.049+.121*j,.219,.101),.007,.045,alum,.001,right,sides=16)
@@ -284,12 +308,8 @@ def radio():
         solid((0,.16,.13),(.388,.106,.052),shoe,.006,.009)
         solid((0,.16,.157),(.378,.097,.008),('484a45','Metal'),.003,.004)
         vhf()
-        for j in range(4):
-            block((-.018,.076-j*.014,.165),(.019,.001,.002),cream)
         for s in [-1,1]:
             rope([(s*.187,.124,.156),(s*.187,.124,.177),(s*.187,.135,.181),(s*.187,.191,.181),(s*.187,.197,.176),(s*.187,.197,.155)],.004,alum,8,4)
-            for j in range(2):
-                cylinder((s*.181,.087-j*.062,.166),.003,.004,steel,.0004,front,10)
         for j in range(17):
             block((-.154+j*.019,.211,-.063),(.011,.001,.104),shoe)
         cord((.13,.126,-.111),[(.171,.107,-.19),(.119,.05,-.245),(.101,-.117,-.242),(.12,-.382,-.245)],cable,.0044)
