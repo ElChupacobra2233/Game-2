@@ -1545,6 +1545,11 @@
     "source": "816bd7d0f1086cfa7201ecb11ee6f4bcb8b97e2607b6a4d019e91f61b70d7403",
     "speaker": "Maris"
   },
+  "c4_live_grange_0": {
+    "frames": 155917,
+    "source": "9826c37405a8ad0812897612dce8a57a956cc164b0eb362510a20523ca838621",
+    "speaker": "Lyle"
+  },
   "c4_names_0_0": {
     "frames": 154283,
     "source": "e32eda74a0f21a4f07b250f69e3b7af532b1b6bf47c9807311aaca99c8b1d372",
@@ -1729,6 +1734,11 @@
     "frames": 158332,
     "source": "56db807ba947e767d86b65093e8fc91604d1b3fec211bbe4ba3c4e03168812b9",
     "speaker": "Vega"
+  },
+  "c4_wait_register_0": {
+    "frames": 162121,
+    "source": "d5f1d3bbad9cea9eac726d1bd077e3ad9cd8d6ab22c60cebb1f6bfc9c6c3dedd",
+    "speaker": "Lyle"
   },
   "c5_check_ira_0_0": {
     "frames": 161618,

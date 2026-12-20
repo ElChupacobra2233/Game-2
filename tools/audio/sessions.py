@@ -59,6 +59,8 @@ def context():
         "c2_idle_1557": ("Radio check", "Patrol is available."),
         "c2_idle_1543": ("Radio check", "Fire Two is available."),
         "c2_idle_1543_loss": ("Radio check", "Tess is gone. Relay calls for Fire Two."),
+        "c4_live_grange": ("While Maris listens to Wren", "The dispatcher dials 5036 with the Grange recording on tape."),
+        "c4_wait_register": ("While Maris listens to Wren", "The dispatcher asks how to certify the register without ending the recording."),
         "c6_live_hold": ("While the siren is on the relief line", "The dispatcher dials 5036 before the warning ends."),
     }
     for chapter in range(2, 7):
@@ -134,6 +136,8 @@ DIRECTION = {
     "c3_dub_line3": "Leave her time to write down your name. Ask for the time as a favor.",
     "c3_dub_desk3": "Give Glen the time. Turn away from the receiver to speak to Ruth.",
     "c4_ident_danger": "You thought the song would settle it. Ask for help choosing a door. Get quieter as you hear yourself ask.",
+    "c4_live_grange": "You can hear Maris working out which voice belongs to her daughter. Give her until two sixteen.",
+    "c4_wait_register": "Let Exhibit C stand alone. Wait until two sixteen to give the old exchange the tape.",
     "c5_lights_danger": "Name the office like an ordinary report. Rush to the main switch warning. Separate the last two words clearly.",
     "c5_sign_0": "The boy with the rabbit asked about dispatch earlier. Retell it as a small favor, then check that Bellwether was the right name.",
     "c6_live_hold": "Keep the cord in through 03:25:45. Give the time clearly, then reassure the dispatcher that there is time for both calls.",
