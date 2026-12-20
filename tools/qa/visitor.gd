@@ -59,7 +59,9 @@ func run()->void:
 	director.quiet=4.01
 	for i in 5: game._sync()
 	check(turns==1,"One movement")
-	check(game.hud.alert_timer>0 and "chair" in game.hud.alert.text,"Caption the swivel")
+	check(game.hud.alert_timer>0 and "squeak across the room" in game.hud.alert.text,"Caption the sound and location")
+	check("chair" not in game.hud.alert.text,"Keep the unseen source ambiguous")
+	check(director.memory.hold>=38.,"Reserve the room after a movement")
 	check(director.memory.has("visitor") and director.quiet==0.,"Remember the movement and avoid double cues")
 	var shifted:float=room._chair.rotation.y
 	game.shift.horror=1
