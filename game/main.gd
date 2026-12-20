@@ -908,6 +908,9 @@ func _input(event:InputEvent) -> void:
 		if Engine.get_process_frames()>recaptured+1:
 			player.look(event.relative)
 		return
+	if mode=="play" and shift.ending=="" and modal=="notes" and documents.note_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if mode=="play" and shift.ending=="" and modal=="atlas" and field_view.handle(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -1642,7 +1645,7 @@ func _panel_command(id:String) -> void:
 		"aim": _approach(arg)
 		"read": documents.toggle_read()
 		"write_notes":
-			if modal=="notes": documents.editor.grab_focus()
+			if modal=="notes": documents.write_notes(gamepad)
 		"listen_log": documents.toggle_log()
 		"notes_smaller": documents.journal_zoom(-2)
 		"notes_larger": documents.journal_zoom(2)

@@ -3,6 +3,7 @@ extends "res://ui/skin.gd"
 signal changed_notes(text:String)
 signal pin_at(uv:Vector2)
 signal approach_at(id:String)
+const NoteKeys = preload("res://ui/note_keys.gd")
 const RoadCard := preload("res://art/road_card.gd")
 const COUNTY := ["map","crossings"]
 const TRACES := ["","E1","E2","E4","D2"]
@@ -35,6 +36,8 @@ var editor:TextEdit
 var journal_rows:VBoxContainer
 var journal_toggle:Button
 var journal_write:Button
+var note_keys:NoteKeys
+var note_heading:Label
 var journal_scroll:ScrollContainer
 var journal_heading:Label
 var journal_time:Label
@@ -85,6 +88,7 @@ func _init() -> void:
 	use_top_margin=true
 
 func close() -> void:
+	note_keys=null
 	active = ""
 	reading = false
 	dragging = false
@@ -426,7 +430,10 @@ func hints() -> void:
 func _process(dt:float) -> void:
 	if not is_visible_in_tree(): return
 	if active=="notes" and is_instance_valid(journal_scroll):
-		stick_scroll(journal_scroll,dt*stick_axis(JOY_AXIS_RIGHT_Y)*550)
+		if note_keys and note_keys.visible:
+			note_keys.advance(dt,device,dead_zone)
+		else:
+			stick_scroll(journal_scroll,dt*stick_axis(JOY_AXIS_RIGHT_Y)*550)
 		return
 	if active not in SHEETS: return
 	hints()
@@ -469,7 +476,7 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	log_voices = voices
 	journal_toggle = button(book,"listen_log","Voices",Rect2(830,26,178,39),"paper",17,true)
 	journal_task = label(book,objective,Rect2(43,78,450,96),22,Color("7e2823"),BOLD,HORIZONTAL_ALIGNMENT_LEFT,true)
-	label(book,"PERSONAL NOTES",Rect2(43,207,165,24),15,INK,MONO)
+	note_heading=label(book,"PERSONAL NOTES",Rect2(43,207,165,24),15,INK,MONO)
 	journal_write=button(book,"write_notes","Write",Rect2(216,200,96,38),"paper",17,true)
 	var copy := button(book,"review|duty","Duty form",Rect2(323,200,165,38),"paper",17,true)
 	# A direct path across the fold keeps arrow and D-pad navigation
@@ -480,7 +487,8 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	# The journal has an explicit Write action. Moving the D-pad between
 	# the log and the tabs must never divert the next arrows into typing.
 	editor.focus_mode=Control.FOCUS_CLICK
-	editor.text = notes
+	editor.text = notes.left(NoteKeys.LIMIT)
+	_note_status()
 	editor.placeholder_text = "Write here…"
 	editor.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	editor.add_theme_stylebox_override("normal",flat(Color("eee6cd44"),1))
@@ -493,11 +501,7 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	editor.add_theme_color_override("selection_color",Color("9fbaaf"))
 	var rows:=ceili(reference.size()/3.0) if reference.size()>4 else 1
 	place(editor,book,Rect2(43,248,445,284-(rows-1)*39))
-	editor.text_changed.connect(func():
-		if editor.text.length() > 8000:
-			editor.text = editor.text.left(8000)
-		changed_notes.emit(editor.text)
-	)
+	editor.text_changed.connect(_note_changed)
 	for i in mini(reference.size(),9):
 		var key:String = reference[i]
 		var caption:String = {"timecard":"Time card","roster":"Field binder","archive":"Exhibit B","directory":"Phone book","map":"County map","evidence":"Effects file","photo":"Exchange print"}.get(key,key.capitalize())
@@ -515,12 +519,11 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	first = button(book,"close","Close log",Rect2(842,504,167,42),"paper",19,true)
 	first.focus_neighbor_top=first.get_path_to(journal_toggle)
 	journal_toggle.focus_neighbor_bottom=journal_toggle.get_path_to(first)
-	if typing:
-		editor.grab_focus()
-		editor.set_caret_line(editor.get_line_count()-1)
-		editor.set_caret_column(editor.get_line(editor.get_caret_line()).length())
-	else:
-		focus_first()
+	# Append on a fresh visit. A restored bookmark takes precedence.
+	editor.set_caret_line(editor.get_line_count()-1)
+	editor.set_caret_column(editor.get_line(editor.get_caret_line()).length())
+	if typing: editor.grab_focus()
+	else: focus_first()
 	journal_help=footer(_journal_hint())
 	editor.focus_entered.connect(_writing_hint)
 	editor.focus_exited.connect(_writing_hint)
@@ -537,11 +540,64 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 				b.grab_focus()
 				break
 
+		if bookmark.get("note_keys") is Dictionary:
+			write_notes(true,bookmark.note_keys)
+
+func _note_status()->void:
+	var left:=NoteKeys.LIMIT-editor.text.length()
+	note_heading.text="PERSONAL NOTES" if left>=100 else ("%d LEFT"%left if left else "NOTEBOOK FULL")
+	if note_keys and note_keys.visible: note_keys.queue_redraw()
+
+func _note_changed()->void:
+	var excess:=editor.text.length()-NoteKeys.LIMIT
+	if excess>0:
+		# Clip only the overlong insertion, never lines that were already
+		# below the caret. This includes a paste from a physical keyboard.
+		var at:=editor.get_caret_column()
+		for line in editor.get_caret_line(): at+=editor.get_line(line).length()+1
+		var stop:=clampi(at-excess,0,NoteKeys.LIMIT)
+		editor.text=editor.text.erase(stop,excess)
+		var before:=editor.text.left(stop)
+		editor.set_caret_line(before.count("\n"))
+		editor.set_caret_column(stop-before.rfind("\n")-1)
+	_note_status()
+	changed_notes.emit(editor.text)
+
+func write_notes(controller:bool, saved:Dictionary={}) -> void:
+	editor.grab_focus()
+	if not controller:return
+	if not note_keys:
+		note_keys=NoteKeys.new()
+		journal_write.get_parent().add_child(note_keys)
+		note_keys.finished.connect(_keys_closed)
+	journal_toggle.hide()
+	journal_scroll.hide()
+	journal_heading.hide()
+	note_keys.open(editor,saved)
+	_writing_hint()
+
+func _keys_closed(on_button:bool) -> void:
+	journal_toggle.show()
+	journal_scroll.show()
+	journal_heading.show()
+	if on_button: journal_write.grab_focus()
+	else: editor.grab_focus()
+	_writing_hint()
+
+func note_input(event:InputEvent) -> bool:
+	if active!="notes":return false
+	if note_keys and note_keys.visible: return note_keys.handle(event)
+	if editor.has_focus() and event is InputEventJoypadButton and event.button_index==JOY_BUTTON_A and event.pressed:
+		write_notes(true)
+		return true
+	return false
+
 func _writing_hint()->void:
 	if active=="notes" and is_instance_valid(journal_help):
 		journal_help.text=_journal_hint()
 
 func _journal_hint()->String:
+	if note_keys and note_keys.visible: return NoteKeys.HINT
 	var typing:=is_instance_valid(editor) and editor.has_focus()
 	if use_pad:
 		return "B  /  Close     •     R  Scroll the log     •     LB / RB  Text size"+("     •     D-pad  Done writing" if typing else "")
@@ -582,6 +638,7 @@ func journal_place(tab:String="") -> Dictionary:
 	var y:=journal_scroll.scroll_vertical
 	var mark:={"voices":log_voices,"scroll":y,"tab":tab,"notes_y":editor.scroll_vertical,
 		"caret":Vector2i(editor.get_caret_column(),editor.get_caret_line())}
+	if note_keys and note_keys.visible and tab=="": mark.note_keys=note_keys.bookmark()
 	if tab=="":
 		var focused:=get_viewport().gui_get_focus_owner()
 		if focused in actions: mark.tab=focused.get_meta("command")
