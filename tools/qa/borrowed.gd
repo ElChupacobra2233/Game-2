@@ -54,7 +54,8 @@ func run()->void:
 					raised+=1
 					check(rig.picked==id,"Wrong line")
 					var left:bool=motion=="left"
-					var offset:=Vector3(-.005,.037,.078) if left else Vector3(.005,.038,.079)
+					var offset:Vector3=a.socket(-1. if left else 1.,a.lift_phone)
+					check(absf(offset.y-.0375)<.001 and absf(Vector2(offset.x,offset.z).length()-.079)<.001,"Keep a palm on the grip")
 					var hand:Node3D=a._left[2] if left else a._right[2]
 					var joint:Vector3=a.phone_pose*offset
 					var distance:=hand.position.distance_to(joint)
@@ -64,6 +65,8 @@ func run()->void:
 					var plug:Vector3=game.desk.to_local(rig.phone.to_global(device.plug))
 					check(plug.is_equal_approx(rig.lead.material.get_shader_parameter("plug")),"Disconnected cord")
 					if a.lift_phone>.995:
+						var shoulder:Vector3=(a._left[0] if left else a._right[0]).global_position
+						check(elbow.y<shoulder.y-.073 and elbow.y>.72,"Tuck elbow during call (%.3f, %.3f)"%[elbow.y,shoulder.y])
 						check(rig.phone.global_position.distance_to(a.head.global_position)<.22,"Handset missed ear")
 						check(rig.phone.global_basis.get_scale().distance_to(Vector3.ONE)<.003,"Handset recalled at display scale")
 				# Directly restore an unrelated action over the previous one.
@@ -80,6 +83,7 @@ func run()->void:
 	print("Peak elbow motion ",snappedf(fastest,.001)," m/s")
 	print("CAM 03, ",events," frames / ",raised," lifted / largest error ",snappedf(worst*1000.,.0001)," mm / ",checked," checks / ",failed," failures")
 	pencil(v,cam,game.papers)
+	region(v,cam,game.papers.survey)
 	game.quitting=true
 	await game.sound.drain()
 	game.queue_free()
@@ -160,3 +164,52 @@ func pencil(v,cam,papers)->void:
 			check(real.global_transform.is_equal_approx(dock) and model.is_equal_approx(bus.global_transform),"The actual desk is still")
 	check(fast<3.1 and traveled<1.85,"Continuous elbow and pencil")
 	print("Pencil / peak elbow ",snappedf(fast,.001)," m/s, nib ",snappedf(traveled,.001)," m/s, grip error ",snappedf(high*1000.,.0001)," mm / ",checked-count," checks / ",failed-failures," failures")
+
+# A broad reach can put two mathematical solutions for the elbow on
+# opposite sides of the same wrist. Sample the path between both sheets,
+# including marks which are nearer to the chair than the elbow.
+func region(v,cam,survey)->void:
+	var rig=v.instruments
+	var errors:=failed
+	var visits:=0
+	var fastest:=.0
+	var palm_speed:=.0
+	var clearance:=INF
+	var sleeve_gap:=INF
+	var state:={"enlarged":true,"watching":false,"occupied":true,"gesture":"write","glance":.0,"acted":.0}
+	for i in 14:
+		for j in 11:
+			var mark:=Vector2(.35+i*.05,.2+j*.07)
+			if not rig._reachable(survey,mark): continue
+			visits+=1
+			survey.sync([[mark.x,mark.y]],{})
+			var prev:=Vector3.ZERO
+			var other:=Vector3.ZERO
+			for tick in 153:
+				state.acted=.024+float(tick)/32.
+				v.sync(state,cam,.03125)
+				var arm=v.actor._right
+				var free=v.actor._left
+				var elbow:Vector3=arm[1].global_position
+				var wrist:Vector3=arm[2].global_position
+				var left:Vector3=free[1].global_position
+				if tick!=0:
+					palm_speed=maxf(palm_speed,other.distance_to(left)*32.)
+					fastest=maxf(fastest,prev.distance_to(elbow)*32.)
+				prev=elbow
+				other=left
+				if not rig.tracing: continue
+				# Taper the sleeve from 57 to 39 mm. The desk lip is
+				# 525 mm from origin, 760 mm above the floor.
+				for n in 10:
+					var point:=elbow.lerp(wrist,n*.1)
+					var gap:=Vector2(maxf(.0,point.y-.76),maxf(.0,point.z-.525)).length()-.057+n*.002
+					clearance=minf(clearance,gap)
+					sleeve_gap=minf(sleeve_gap,point.distance_to(free[2].global_position))
+				var joint:Vector3=v.actor.writing_pose*Vector3(.052,.046,.016)+Vector3(.047,.027,.063)
+				check(arm[2].position.distance_to(joint)<.0005,"Writing reach at "+str(mark))
+	check(visits>62,"Near and far reaches sampled")
+	check(clearance>.0,"Sleeve clear of the desk")
+	check(sleeve_gap>.095,"Writing sleeve cleared the other wrist")
+	check(fastest<3.1 and palm_speed<3.1,"Elbows never change sides")
+	print("Survey ",visits," marks / peak elbows ",snappedf(fastest,.001)," and ",snappedf(palm_speed,.001)," m/s / desk clearance ",snappedf(clearance*1000.,.001)," mm / ",failed-errors," failures")

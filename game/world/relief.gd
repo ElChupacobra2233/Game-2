@@ -217,16 +217,31 @@ func _typing(t: float) -> Vector4:
 	return Vector4(.111*_pulse(beat,.19,.088),.083*_pulse(beat,.351,.082),
 			.094*_pulse(beat,.514,.087),.052*_pulse(beat,.48,.132))
 
-func _arm(parts: Array, side: float, wrist: Vector3, hand_basis: Basis, carry:=.0) -> void:
+func _arm(parts: Array, side: float, wrist: Vector3, hand_basis: Basis, carry:=.0, brace:=.0) -> void:
 	var shoulder := spine.transform * Vector3(side*.171,.468,-.031)
 	var axis := shoulder.direction_to(wrist)
 	var length := clampf(shoulder.distance_to(wrist),absf(UPPER-LOWER)+.004,UPPER+LOWER-.001)
 	# The elbow tucks forward on a telephone call. Keep the wrist on
 	# the receiver and let the forearm pivot down beside the chin.
-	var outward := Vector3(.64*side,-1.,.68).lerp(Vector3(.36*side,-1.,-.941),carry)
+	var outward := Vector3(.64*side,-1.,.68).lerp(Vector3(.31*side,-1.,-.204),carry)
+	outward=outward.lerp(Vector3(side,-.5,-.3),brace)
 	var pole := (outward - axis*axis.dot(outward)).normalized()
 	var a := (length*length + UPPER*UPPER - LOWER*LOWER)/(2.*length)
-	var elbow := shoulder + axis*a + pole*sqrt(maxf(0.,UPPER*UPPER-a*a))
+	var anchor:=shoulder+axis*a
+	var radius:=sqrt(maxf(0.,UPPER*UPPER-a*a))
+	# At the lip of the desk a sleeve needs room below the elbow.
+	# Pivot on the intersection circle of the two arm lengths. Neither
+	# sleeve length changes, and the wrist stays on its physical grip.
+	if _mirror_tag!="" and _mirror_at>=0. and radius>.0001:
+		var up:=Vector3.UP-axis*axis.y
+		if up.length_squared()>.0001:
+			up=up.normalized()
+			var current:=pole.dot(up)
+			var minimum:=clampf((.827-anchor.y)/(radius*up.y),-1.,.998)
+			if minimum>current:
+				var forward:=(pole-up*current).normalized()
+				pole=up*minimum+forward*sqrt(1.-minimum*minimum)
+	var elbow := anchor+pole*radius
 	wrist = shoulder + axis*length
 	parts[0].transform = Transform3D(Basis.looking_at(shoulder.direction_to(elbow), Vector3.BACK),shoulder)
 	parts[1].transform = Transform3D(Basis.looking_at(elbow.direction_to(wrist),Vector3.RIGHT),elbow)
@@ -243,13 +258,32 @@ var phone_pose:=Transform3D.IDENTITY
 var writing_pose:=Transform3D.IDENTITY
 var writing:=false
 
+# As the speaker turns up to the ear, the palm rolls around the handle.
+# Its longitudinal contact stays on the bridge between the two cups.
+func clasp(side:float,amount:float)->Basis:
+	var angle:float=-1.24 if side<0. else -1.85
+	return Basis(Vector3.UP,angle*amount)
+
+func socket(side:float,amount:float)->Vector3:
+	var at:=Vector3(-.005,.037,.078) if side<0. else Vector3(.005,.038,.079)
+	return clasp(side,amount)*at
+
+func _beside_ear(side:float)->Transform3D:
+	# The inner rubber rim lands at the outside of the dispatch headset.
+	# The plug exits underneath, by the chin, on both sets.
+	var high:=Vector3(.087*side,.793,.618).normalized()
+	var back:=high.cross(Vector3.RIGHT*side).normalized()
+	var axis:=head.basis*Basis(high,back.cross(high),back)
+	var receiver:=head.transform*Vector3(.153*side,.065,-.014)
+	return Transform3D(axis,receiver-.106*axis.x)
+
 func roll(t:float,gesture:String)->Vector3:
 	# Wheels move before the arm sets out. A reach to the distant line
 	# without this movement would put the wrist well past full extension.
 	if gesture=="write":
 		var forward:=smoothstep(.14,1.03,t)-smoothstep(3.38,4.4,t)
 		var west:=smoothstep(1.08,1.65,t)-smoothstep(2.63,3.34,t)
-		return Vector3(-.082*west,0.,-.13*forward)
+		return Vector3(.057*west,0.,-.082*forward)
 	if gesture!="left": return Vector3.ZERO
 	var across:=smoothstep(.17,1.19,t)-smoothstep(3.39,4.42,t)
 	return Vector3(-.238,.0,-.163)*across
@@ -276,7 +310,7 @@ func imitate(t:float,gesture:String,glance:float,rest:Transform3D)->void:
 	var reach:=maxf(0.,set_down-listen)
 	match gesture:
 		"right": body=.20*reach; side=.092*set_down
-		"write": body=.26*set_down; side=-.12*set_down
+		"write": body=.31*set_down; side=-.236*set_down
 		"left": body=.566*reach+.038*listen; side=-.423*reach-.095*listen
 		"listen": side=-.095*listen
 		"turn": side=glance*.51*set_down
@@ -290,6 +324,7 @@ func imitate(t:float,gesture:String,glance:float,rest:Transform3D)->void:
 	if gesture=="right": glance_to-=.361*reach
 	if gesture=="left": glance_to+=.566*reach
 	if gesture=="turn": glance_to+=.817
+	if gesture in ["left","right"]: glance_to*=1.-.691*listen
 	var turn:=glance_to*lead-2.027*away
 	var nod:=.071*listen-.125*t1*(1.-release)
 	if gesture=="left": nod-=.237*reach
@@ -313,30 +348,24 @@ func imitate(t:float,gesture:String,glance:float,rest:Transform3D)->void:
 		lift_phone=listen
 		# Grip the receiver along its local X axis. The cord drops from its
 		# lower end. The same transform drives the wrist and the instrument.
-		var ear:=head.transform*Vector3(.155,.049,-.041)
-		var off_hook:=Basis.from_euler(Vector3(.32,.327,-1.254))
-		phone_pose=rest.interpolate_with(Transform3D(off_hook,ear),listen)
+		phone_pose=rest.interpolate_with(_beside_ear(1.),listen)
 		phone_pose.origin+=Vector3(.038*arc,arc,.024*sin(PI*listen))
-		var grip:=phone_pose*Vector3(.005,.038,.079)
+		var grip:=phone_pose*socket(1.,listen)
 		pen_at=pen_at.lerp(grip,set_down)
 		pen_at.y+=.055*sin(PI*set_down)
-		pen_basis=pen_basis.slerp(phone_pose.basis*Basis(Vector3.RIGHT,-.146),set_down)
+		pen_basis=pen_basis.slerp(phone_pose.basis*clasp(1.,listen)*Basis(Vector3.RIGHT,-.146),set_down)
 		r_fingers+=Vector4(.69,.76,.79,.71)*(smoothstep(1.06,1.215,t)-smoothstep(3.35,3.56,t))
 	elif gesture=="left":
 		lift_phone=listen
 		# Keep the receiver's jack at the mouth end. The ear cup meets
 		# the outer pad of the dispatch headset as the shoulder settles.
-		var axis:=Vector3(-.143,.795,.589).normalized()
-		var forward:=axis.cross(Vector3.LEFT).normalized()
-		var lifted:=head.basis*Basis(axis,forward.cross(axis),forward)
-		var ear:=head.transform*Vector3(-.146,.127,.008)
-		phone_pose=rest.interpolate_with(Transform3D(lifted,ear-.098*lifted.x),listen)
+		phone_pose=rest.interpolate_with(_beside_ear(-1.),listen)
 		phone_pose.origin+=Vector3(-.071,.102,.055)*sin(PI*listen)
-		var offset:=Vector3(-.005,.037,.078)
+		var offset:=socket(-1.,listen)
 		var grip:=phone_pose*offset
 		palm_at=palm_at.lerp(grip,set_down)
 		palm_at.y+=.128*sin(PI*set_down)
-		palm_basis=palm_basis.slerp(phone_pose.basis*Basis(Vector3.RIGHT,-.146),set_down)
+		palm_basis=palm_basis.slerp(phone_pose.basis*clasp(-1.,listen)*Basis(Vector3.RIGHT,-.146),set_down)
 		l_fingers+=Vector4(.69,.76,.79,.71)*(smoothstep(1.06,1.215,t)-smoothstep(3.35,3.56,t))
 		pen_at+=Vector3(.072,.003,.031)*set_down
 	elif gesture=="listen":
@@ -357,9 +386,17 @@ func imitate(t:float,gesture:String,glance:float,rest:Transform3D)->void:
 		pen_at.y+=.068*sin(PI*hold)
 		pen_basis=pen_basis.slerp(Basis.from_euler(Vector3(-.16,.72,.79)),hold)
 		r_fingers+=Vector4(.45,.61,.73,.76)*(smoothstep(.89,1.08,t)-smoothstep(3.34,3.56,t))
+		# Pull the free hand clear of the paper before the other sleeve
+		# comes across. Keep it beyond the desk edge as it settles.
+		var withdraw:=smoothstep(.08,.716,t)-smoothstep(3.934,4.693,t)
+		var settle:=smoothstep(.612,1.158,t)-smoothstep(3.451,4.025,t)
+		palm_at=palm_at.lerp(Vector3(-.248,.825,-.064),withdraw)
+		palm_at.y+=.065*sin(PI*withdraw)-.189*settle
+		palm_basis=palm_basis.slerp(Basis.from_euler(Vector3(-.27,.046,-.112)),settle)
+		l_fingers+=Vector4(.24,.29,.34,.36)*settle
 		writing_pose=rest
 		writing=t>1.08 and t<3.34
-	_arm(_right,1.,pen_at,pen_basis,listen if gesture=="right" else .0)
+	_arm(_right,1.,pen_at,pen_basis,listen if gesture=="right" else .0,set_down if gesture=="write" else .0)
 	_arm(_left,-1.,palm_at,palm_basis,listen if gesture in ["left","listen"] else .0)
 	_digits[1].set_shader_parameter("bend",r_fingers)
 	_digits[-1].set_shader_parameter("bend",l_fingers)

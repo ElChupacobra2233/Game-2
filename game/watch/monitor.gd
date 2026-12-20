@@ -13,9 +13,9 @@ const BODY:=8
 const GHOST:=16
 const CHAIR:=32
 const STOOL:=Vector3(0.,0.,.887)
-const MOUNT:=Vector3(-.612,2.228,2.774)
-const AIM:=Vector3(.092,.905,.706)
-const LENS:=37.5
+const MOUNT:=Vector3(-1.075,2.363,2.299)
+const AIM:=Vector3(.005,.894,.560)
+const LENS:=35.4
 const SCREEN:=Vector3(0,1.463,.208)
 const MAX_RANGE:=3.37
 var actor
@@ -90,10 +90,10 @@ func _ready()->void:
 	add_child(tint)
 	service.position=Vector3(.153,1.269,.282)
 	service.light_color=Color("ff2419")
-	service.light_energy=.67
-	service.light_specular=.43
-	service.omni_range=.127
-	service.omni_attenuation=1.32
+	service.light_energy=.113
+	service.light_specular=.14
+	service.omni_range=.081
+	service.omni_attenuation=1.14
 	service.light_cull_mask=BODY
 	add_child(service)
 	# Use the same dimensions for aisle physics, chair deflection and the

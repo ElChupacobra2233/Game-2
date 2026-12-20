@@ -88,7 +88,12 @@ func exercise_scene() -> void:
 		await use()
 	await frames(18)
 	if not check(game.modal=="feeds" and game.feed.channel==2 and game.from_rack,"Large accessible return"): return
-	check(cam.global_position.distance_to(Cart.MOUNT)<.003 and cam.fov==Cart.LENS,"Identical view on enlargement")
+	# The engine stores fov in a 32-bit float. Compare the actual lenses
+	# directly and check both conversions against the specified projection.
+	check(cam.global_position.distance_to(Cart.MOUNT)<.003 and is_equal_approx(cam.fov,Cart.LENS),"Identical view on enlargement")
+	check((-cam.global_basis.z).is_equal_approx(Cart.MOUNT.direction_to(Cart.AIM)),"Enlargement is aimed at the desk")
+	if game.video.view:
+		check(cam.fov==game.video.camera.fov and cam.global_basis.is_equal_approx(game.video.camera.global_basis),"Tube and full view share lens, tilt and aim")
 	frame_checks(true,true)
 	await capture("enlarged")
 	if pad: await press(JOY_BUTTON_RIGHT_SHOULDER)
