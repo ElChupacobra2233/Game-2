@@ -317,15 +317,26 @@ def small_speaker():
         assert len(x) == frames, f"Opening timing changed for {key}"
         assert 20*np.log10(x.std()) <= -18., f"Opening pickup too loud on {key}"
         level(key, start, end)
-    # The driver has just heard glass break. Check the negative and the
-    # word after the breath, then the two landmarks after the siren.
+    # Check the negative and both landmarks in the emergency, then the
+    # head count, the alternate report and the question from room six.
     for key, frames, phrases in (
         ("bus_river_3", 147840, ((2.45, 2.82), (3.59, 4.03))),
         ("bus_river_5", 117263, ((1.66, 2.14), (2.79, 3.23), (3.79, 4.65))),
+        ("bus_saved_1", 125192, ((.16, 1.06), (1.32, 2.26), (4.34, 4.976))),
+        ("bus_lost_0", 124705, ((.75, 1.77), (1.93, 2.9), (3.45, 4.78))),
+        ("medic_saved_1", 104502, ((.10, 1.46), (1.87, 2.49), (3.09, 3.53), (3.79, 4.19))),
     ):
-        assert len(read("vo/" + key)) == frames, f"Emergency timing changed for {key}"
+        assert len(read("vo/" + key)) == frames, f"Rescue timing changed for {key}"
         for start, end in phrases:
             level(key, start, end)
+    # Let the radio fall quiet during both hesitations.
+    for key, first, pause, last in (
+        ("bus_lost_0", (1.93, 2.90), (3.03, 3.35), (3.45, 4.78)),
+        ("medic_saved_1", (.10, 1.46), (1.51, 1.717), (1.87, 2.49)),
+    ):
+        radio = signal.sosfilt(sos, read("vo/" + key))
+        quiet = interval(radio, *pause).std()
+        assert 3 * quiet < min(interval(radio, *first).std(), interval(radio, *last).std()), key
     window = [level("window_warning_0", .19, 1.84), level("window_warning_0", 2.17, 4.06)]
     visitor = [level("behind_0", .21, 1.25), level("behind_0", 2.55, 3.96)]
     assert np.ptp(cal) < 4., "Driver level jumps between phone and revised recording"

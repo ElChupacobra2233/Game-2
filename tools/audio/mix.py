@@ -44,6 +44,14 @@ EARLY_CALLS = {
     "bus_clue_0": ("lowroad", "I'll take the low road under the packing shed. Railroad arm's still working. Why?"),
     "bus_confirm_0": ("floating", "Seven on the Ridge. There's a piece of the bridge floating down by the turn. You called it."),
 }
+# Per-take headroom keeps the pickups at or below the original integrated
+# level. This only applies when the corresponding studio source is selected.
+PICKUP_TRIM = {
+    **dict.fromkeys(EARLY_CALLS, -.4),
+    "bus_lost_0": -.28,
+    "bus_saved_1": -.28,
+    "medic_saved_1": -.28,
+}
 MASTERS = {
     **EARLY_CALLS,
     "cal_early_0": ("loading", "Seven. Still loading up. The little one's asking if they'll let a rabbit into the shelter."),
@@ -61,12 +69,14 @@ MASTERS = {
     "bus_saved_0": ("mirror", "Seven to dispatch. Just saw the bridge go out in my mirror. Right where we would've been."),
     "bus_saved_1": ("count", "All nine aboard. All nine. I don't know who called it in, but you tell them thank you."),
     "bus_saved_2": ("ridge", "I'm partway up the Ridge. There's a set of lights trying to pass. There's nowhere to pull off."),
+    "bus_lost_0": ("yellow", "Bellwether. I need lights at Cider. Bring everything. There's a yellow roof down there."),
     "cal_aftermath_0": ("rabbit", "Funny thing. That boy with the rabbit. He keeps thanking me for getting the back door open."),
     "cal_aftermath_1": ("august", "I haven't used that door since they did the inspection in August."),
     "behind_0": ("visit", "Give me the book. You can go home."),
     "medic_blocked_1": ("cut", "Medic Three. That school bus owns the whole cut. I've had my lights on him for a mile."),
     "medic_blocked_2": ("oxygen", "Pine Rest, room six. The man's out of oxygen. There's no shoulder. Can you send somebody over on foot?"),
     "medic_blocked_4": ("place", "Oh, Ora. She says he's gone. I could see the place from here."),
+    "medic_saved_1": ("certify", "County’s asking me to confirm his time of death. You want me to put him on?"),
     "c2_grange_danger_1": ("smoke", "It’s the Grange. There’s smoke coming out of the breaker room on the west side."),
     "c2_grange_danger_2": ("kitchen", "They’ve taken the old folks into the kitchen. The kitchen’s filling up too!"),
     "c2_grange_danger_3": ("cecil", "Cecil? His chair’s here. He couldn’t have got far without it."),
@@ -391,9 +401,8 @@ def mix(studio, scene, key, line, performance=None):
         else:
             d.seed(key + ("2" if scene.startswith(CHAPTERS) else "cabin"))
             samples = channel(scene, line, master)
-            if key in EARLY_CALLS:
-                # Leave the pickups at or below the previous integrated levels.
-                samples *= d.db(-.4)
+            if key in PICKUP_TRIM:
+                samples *= d.db(PICKUP_TRIM[key])
     elif not performance and key in passenger.DIRECTED:
         samples = channel(scene, line, passenger.direct(studio, key, line))
     elif not performance and scene == "behind":

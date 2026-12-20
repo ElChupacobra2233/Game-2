@@ -117,14 +117,16 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 | `bus_river_5` | `bins_prechannel.wav` | Find the bins first. Start “there’s apple bins” in the same breath as “sign.” Keep the final S from the alternate reading. Breathe before the packing place. Let the next thought land on “tracks.” |
 | `bus_river_6` | `light_prechannel.wav` | Turn from the phone to a child. Get her attention and tell her to keep her chin up in one breath. Catch briefly after the last “at.” Let the second “light” fall almost to a whisper, keeping the final consonant. |
 | `bus_saved_0` | `mirror_prechannel.wav` | The mirror catches Cal’s eye mid-report. Take a moment to work out where those children would have been. |
-| `bus_saved_1` | `count_prechannel.wav` | Count for dispatch, then count for yourself. Let the last part of “thank you” fall away. Keep the nasal release of the second “nine.” |
+| `bus_saved_1` | `count_prechannel.wav` | Count for dispatch, then count for yourself. Keep the nasal release of the second “nine.” Hesitate after “tell them.” Give the thank-you quietly. |
 | `bus_saved_2` | `ridge_prechannel.wav` | Break off just after “lights” to check the mirror. Finish as a driver working out where to pull over. |
+| `bus_lost_0` | `yellow` | Call for lights at Cider in one breath. Get the order out quickly. Take a moment to recognize the roof. Speak to the dispatcher about what you can see. |
 | `cal_aftermath_0` | `rabbit_prechannel.wav` | Start telling the story as if the dispatcher already knows the boy. Let “Funny thing” run on into the thought. |
 | `cal_aftermath_1` | `august_prechannel.wav` | Stop to remember the month. Say it more quietly, then leave the last 1.78 seconds for the same latch as the first call. The background phone line stays open through the pause. |
 | `behind_0` | `visit_prechannel.wav` | Speak plainly through the closed door, keeping the short vowel in “book.” The recording already has the door filter. The game moves it to the desk during the silent gap and plays the spindle separately. Let “You can go home” sound like a kindness. |
 | `medic_blocked_1` | `cut_prechannel.wav` | Lenora closes the radio ID crisply. Let frustration surface on “whole cut” and “mile.” |
 | `medic_blocked_2` | `oxygen_prechannel.wav` | Give the Pine Rest room number time. Tell dispatch what the man needs. Only then think to ask about coming over on foot. |
 | `medic_blocked_4` | `place_prechannel.wav` | Speak Ora’s name clearly. The two readings meet in Lenora’s pause after “gone.” Hear her breath run out as she looks up at the motel. |
+| `medic_saved_1` | `certify` | Stop briefly after “confirm.” Look at the man in front of you. Offer to put him on. Leave room for an answer. |
 | `c2_grange_danger_1` to `_3` | `smoke`, `kitchen`, `cecil` | Maris checks the west side, raises her voice as she looks back toward the kitchen, then turns away to call Cecil. Give his name a long first vowel. |
 | `c2_spur_danger_1` and `_3` | `spur`, `hugo` | Ira identifies the truck to dispatch. After the wheels pass he turns to call Hugo. Give “Hugo” space before shouting the rest of the warning toward the loading yard. |
 | `c2_wren_danger_1` to `_3` | `machine`, `six`, `moved` | Bring Maris close to the mouthpiece. Let her recover enough to say “six” and “ice rocks” clearly. Leave a breath after “me” before the last admission. |
@@ -139,6 +141,8 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 The ten early pickups retain every original sample count, line ID and caption. They measured 0.1 to 0.7 LU quieter than their immediate predecessors using FFmpeg’s EBU R128 meter after Ogg decoding. The opening checks in `test_signals.py` measure the speech band over ten vulnerable phrases. Check names by ear. On the narrow radio channel “Cal’s” can still sound close to “cowls.” The radio, cassette and phone retain separate sound treatments.
 
 The two emergency pickups retain 147,840 and 117,263 samples. They measured −17.3 and −17.9 LUFS after decoding, unchanged to the nearest 0.1 LU. The final 42,240 samples of the first clip match the previous version exactly, including both latch impacts. Check the report on the red line immediately after the double siren. Listen for the final consonants in “bins” and “tracks.”
+
+The two bus outcomes and Lenora’s offer to put the patient on retained their exact durations. The new files measured 0.3 to 0.7 LU below the previous ones. In the small speaker test, Vega’s pause between “everything” and “there’s a yellow roof” was about 19 dB below either phrase. Listen for both “all nine” readings in the saved call and the question at the end of Lenora’s report.
 
 With default levels, the live desk played all three revised bus cues before the window warning. The open red line also carried the warning. On a separate door run, the knock alert followed the warning by three simulation seconds. The chair caption survived with speech subtitles off. With them on, the speaker label moved from the door to the desk.
 
