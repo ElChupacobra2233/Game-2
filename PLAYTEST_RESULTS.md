@@ -2,6 +2,10 @@
 
 ## Automated
 
+On 20 December the clean demo archive `38f6de25` passed 99 checks and Extended `36ac2084` passed 119. Both exported Windows and Linux x64. The first demo Linux input probe paused twice on the correct CRT because it measured dark pixels. It finished with revised probes, then a fresh isolated application run and Wine each completed without intervention. These builds precede the updated receiver turn, camera and cast changes.
+
+At `cbc38c9`, 52,224 frames of handset travel at 24, 60 and 120 Hz included two yaw directions and four pitch angles. No switch of rotation path or upside-down socket was detected. The previous interpolation had 241 spikes. The 1080p physical cart route passed 64 checks. The controller at 1280 × 800 then passed 156 checks including shared framing between the two displays.
+
 The first post-survey archive at `84200fd7` exposed a timecard delay during the power-cut hush. The physical clock now counts unattended time separately from the pause and sound gates. A clean local host run passed 48 timecard and coat checks, 29 director checks, 643 player checks at 720p, 168 acoustic return checks and 508 window checks.
 
 At `14781c71` a loaded machine exposed 149.3 ms of lag between a visitor pose and voice playback. The final live animation pass resamples the mix clock after the station updates. Three repeated real-time checks with this change reported zero observable pose delta at their sampled frames. The separate timing test also reproduced a 4,096-sample offset between capture starts. Starting all three probes at a common audio block recovered the chair squeak 1.672 s into the line. The speech, room and output thresholds remain unchanged.
@@ -21,6 +25,8 @@ An earlier desktop export ran through a virtual display using actual Linux and W
 The clean `7ebdd375` extended archive passed 43 verification stages. Both unmodified desktop packages booted in private X11 displays, started Extended shift, entered the terminal and notebook, saved, restored by clicking the confirmation, and exited normally. Windows used Wine 10. The test did not verify visible movement after the restore. The old test could release the key before a frame rendered.
 
 ## Clock and longer shift
+
+The [unskipped demo at 38f6de25](docs/qa/demo-38f6de25.txt) completed in 31 min 7.09 s elapsed on this shared host. All 39 checks passed, with 78 clips started, a gap of 3.001 s between the end of the warning and the first knock, then readback. The headless route uses known solutions and direct host actions. A separate long run using a copy of a demo import was abandoned in chapter two because Extended voices were absent from its cache. Initialize both projects separately and run the audio bank check before a clock test.
 
 On 20 December 2026 the [unskipped Extended route](docs/qa/extended-1c9c71ff.txt) from frozen source `1c9c71ff` completed in 3 h 38 min 29.76 s on a CPU shared with other tests. All 205 checks passed. This was `tools/qa/campaign_clock.gd` under Godot 4.7.2, headless at a cap of 20 fps. It used host interactions with the production clock and no standby. All six chapters, 29 forecasts, 14 messages, 59 scripted actions and 316 completed voice clips led to Long Book with zero casualties. The simulated knock gap measured 3.000 seconds. The longest voice gap on this route was 429.3 seconds. This is an older revision without the newer optional route. The test neither measures comfort with waiting nor verifies rendering or actual device audio.
 

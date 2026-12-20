@@ -1,0 +1,190 @@
+The Wrong Time | Direct host interactions, no standby or line skips
+Frozen demo source, Godot 4.7.2, headless. No human or graphics timing.
+38f6de25df7553420ff906739a345565780a791c
+godot --headless --path game --max-fps 20 -s ../tools/qa/long_shift.gd
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+   0.00   23:47:00   Task Play the handover cassette on the desk.
+   9.81   23:47:40   Use tape
+   9.86   23:47:40   Task Check in with Vega on the radio • 155.7
+   9.86   23:47:40   Speech handover_0
+  15.59   23:48:00   Speech handover_1
+  21.86   23:48:20   Speech handover_2
+  28.51   23:48:40   Speech handover_3
+  36.79   23:49:07   Speech handover_4
+  43.80   23:49:33   Speech handover_5
+  48.60   23:49:51   Speech handover_6
+  67.37   23:51:04   Use radio
+  67.44   23:51:04   Choose checkin
+  67.50   23:51:04   Task Try a pin at the Pine Rest on the wall map.
+  67.50   23:51:04   Speech checkin_0
+  74.46   23:51:30   Speech checkin_1
+ 105.73   23:53:28   Use map
+ 105.79   23:53:28   Task Look up Pine Rest in the desk directory.
+ 141.05   23:55:48   Use directory
+ 141.50   23:55:48   Task Call the Pine Rest on the beige phone.
+ 162.16   23:57:08   Use beige
+ 164.46   23:57:16   Dial 6211
+ 164.51   23:57:16   Task File the room count at the CRT.
+ 164.56   23:57:16   Speech motel_0
+ 171.80   23:57:44   Speech motel_1
+ 177.25   23:58:06   Speech motel_2
+ 189.91   23:58:56   Use crt
+ 189.93   23:58:56   Choose file_count
+ 189.95   23:58:56   Choose file
+ 190.01   23:58:56   Task On watch. Check the files or wait at the CRT.
+ 207.00   00:00:04   Use window
+ 254.51   00:03:00   Ringing red
+ 254.51   00:03:00   Task Answer the red telephone.
+ 257.85   00:03:03   Use red
+ 257.90   00:03:03   Ringing
+ 257.90   00:03:03   Task Replay Bus 7 at the CRT or check the wall map.
+ 257.90   00:03:03   Speech bus_river_0
+ 262.00   00:03:07   Speech bus_river_1
+ 267.26   00:03:12   Task Match the sounds to a bridge on the wall map.
+ 267.42   00:03:12   Speech bus_river_2
+ 271.44   00:03:16   Speech bus_river_3
+ 279.24   00:03:23   Speech bus_river_4
+ 283.15   00:03:27   Speech bus_river_5
+ 289.10   00:03:33   Speech bus_river_6
+ 295.95   00:03:39   Speech bus_river_7
+ 300.12   00:03:44   Use map
+ 300.19   00:03:44   Task Find Bus 7 in the desk directory.
+ 342.20   00:04:21   Use directory
+ 342.86   00:04:21   Task Reach Bus 7 before 00:12. Sheriff • 155.7
+ 364.82   00:04:43   Use beige
+ 366.93   00:04:45   Dial 2174
+ 367.00   00:04:45   Task Ask about his route and warn him about the crossing.
+ 367.02   00:04:45   Speech bus_present_0
+ 370.75   00:04:48   Speech bus_present_1
+ 387.71   00:05:05   Choose bus_clue
+ 387.74   00:05:05   Speech bus_clue_0
+ 400.15   00:05:17   Choose bus_hazard
+ 400.20   00:05:17   Task Which crossing is in danger? Check the call and the map.
+ 403.30   00:05:20   Choose crossing:Cider
+ 403.35   00:05:20   Task Confirm a detour with Cal before 00:12.
+ 403.35   00:05:20   Speech cross_cider_0
+ 412.09   00:05:28   Choose bus_warn
+ 412.14   00:05:28   Task The tape has changed. Compare it at the CRT.
+ 412.14   00:05:28   Speech bus_warn_0
+ 433.45   00:05:49   Use crt
+ 433.47   00:05:49   Choose replay:bus
+ 433.51   00:05:49   Task On watch. Review the log or wait at the CRT.
+ 433.51   00:05:49   Speech bus_saved_0
+ 439.72   00:05:55   Speech bus_saved_1
+ 445.79   00:06:01   Speech bus_saved_2
+ 463.72   00:06:19   Choose earlier:bus:0
+ 463.79   00:06:19   Speech bus_river_0
+ 467.87   00:06:23   Speech bus_river_1
+ 473.60   00:06:28   Speech bus_river_2
+ 477.45   00:06:31   Speech bus_river_3
+ 485.49   00:06:38   Speech bus_river_4
+ 489.45   00:06:42   Speech bus_river_5
+ 495.35   00:06:48   Speech bus_river_6
+ 502.15   00:06:54   Speech bus_river_7
+ 511.64   00:07:03   Use photo
+ 534.27   00:07:24   Use window
+ 567.35   00:07:57   Use beige
+ 569.46   00:07:59   Dial 0188
+ 569.65   00:07:59   Speech booth_0
+ 573.70   00:08:03   Speech booth_1
+ 578.25   00:08:07   Speech booth_2
+ 633.25   00:09:00   Ringing red
+ 633.25   00:09:00   Task Answer the red telephone.
+ 639.33   00:09:06   Use red
+ 639.37   00:09:06   Ringing
+ 639.37   00:09:06   Task Replay Medic 3 at the CRT or dial 3103. On foot by 00:12.
+ 639.37   00:09:06   Speech medic_blocked_0
+ 642.57   00:09:09   Speech medic_blocked_1
+ 648.75   00:09:15   Speech medic_blocked_2
+ 657.60   00:09:23   Task Pine Rest needs oxygen. Check the map. On foot by 00:12.
+ 657.80   00:09:23   Speech medic_blocked_3
+ 660.89   00:09:25   Speech medic_blocked_4
+ 679.34   00:09:43   Use beige
+ 681.40   00:09:45   Dial 3103
+ 681.50   00:09:45   Speech medic_ridge_0
+ 687.50   00:09:51   Speech medic_ridge_1
+ 692.22   00:09:55   Task Fire 2 can carry oxygen. Leave on foot by 00:12.
+ 699.34   00:10:03   Choose medic_explain
+ 699.39   00:10:03   Speech medic_explain_0
+ 732.35   00:10:33   Use radio
+ 732.36   00:10:33   Choose fire_run
+ 732.40   00:10:33   Task Check the cabinet for old dispatch records.
+ 732.40   00:10:33   Speech fire_run_0
+ 773.65   00:11:11   Use crt
+ 773.87   00:11:11   Choose replay:medic
+ 774.47   00:11:11   Speech medic_saved_0
+ 781.80   00:11:18   Speech medic_saved_1
+ 825.61   00:12:00   Speech bus_confirm_0
+ 888.96   00:13:02   Use archive
+ 890.04   00:13:02   Task Trace the old exchange • 150.9 or 0009
+ 948.92   00:14:00   Use radio
+ 948.95   00:14:00   Choose dead_air
+ 948.97   00:14:00   Task On watch. Review the log or wait at the CRT.
+ 948.97   00:14:00   Speech archive_0
+ 952.02   00:14:03   Speech archive_1
+ 960.94   00:14:11   Speech archive_2
+ 970.79   00:14:21   Speech archive_3
+1007.34   00:14:58   Use beige
+1009.29   00:15:00   Dial 0009
+1103.55   00:16:33   Speech fire_safe_0
+1195.63   00:18:00   Speech medic_confirm_0
+1225.75   00:18:30   Ringing red
+1225.75   00:18:30   Task Answer the red telephone.
+1228.71   00:18:33   Use red
+1228.76   00:18:33   Ringing
+1228.76   00:18:33   Task Replay Exchange at the CRT or reach Fire 2 on 154.3.
+1228.76   00:18:33   Speech relay_shock_0
+1232.26   00:18:36   Speech relay_shock_1
+1238.89   00:18:42   Speech relay_shock_2
+1242.19   00:18:46   Speech relay_shock_3
+1246.41   00:18:50   Task Get the approach note on 154.3 or cut power.
+1246.62   00:18:50   Speech relay_shock_4
+1275.36   00:19:19   Use radio
+1275.38   00:19:19   Choose relay_advice
+1275.45   00:19:19   Speech relay_advice_0
+1281.12   00:19:24   Speech relay_advice_1
+1295.75   00:19:38   Choose relay_guide
+1295.84   00:19:38   Speech relay_guide_0
+1300.95   00:19:43   Speech relay_guide_1
+1307.62   00:19:49   Task Mark the exchange photograph or cut power.
+1308.83   00:19:51   Use photo
+1308.92   00:19:51   Task Send a unit or cut power by 00:27:30.
+1325.10   00:20:07   Use radio
+1325.12   00:20:07   Choose relay_police
+1325.19   00:20:07   Task On watch. Review the log or wait at the CRT.
+1325.19   00:20:07   Speech relay_police_0
+1359.66   00:20:40   Use crt
+1359.75   00:20:40   Choose replay:relay
+1360.01   00:20:40   Speech relay_crew_0
+1365.91   00:20:46   Speech relay_crew_1
+1410.92   00:21:30   Use photo
+1445.21   00:22:00   Use peephole
+1467.23   00:22:20   Use notes
+1580.80   00:24:07   Speech relay_cleared_0
+1588.47   00:24:14   Use radio
+1588.53   00:24:14   Choose police_status
+1611.82   00:24:36   Use beige
+1613.91   00:24:38   Dial 6211
+1614.00   00:24:38   Speech motel_saved_0
+1790.32   00:27:30   Speech relay_thanks_0
+1793.49   00:27:33   Speech relay_thanks_1
+1820.46   00:28:00   Ringing red
+1820.46   00:28:00   Task Answer the red telephone.
+1826.51   00:28:06   Use red
+1826.56   00:28:06   Ringing
+1826.56   00:28:06   Task Listen.
+1826.56   00:28:06   Speech self_0
+1833.12   00:28:12   Task Front door at the end of the hall • peephole optional.
+1840.46   00:28:20   Gap between warning end and knock = 3.001 s
+1840.46   00:28:20   Use peephole
+1840.61   00:28:20   Task Decide who takes the next shift at the door.
+1840.61   00:28:20   Speech behind_0
+1855.70   00:28:35   Use door
+1855.71   00:28:35   Choose readback
+1855.75   00:28:35   Task
+1855.75   00:28:35   Speech readback_0
+1861.02   00:28:35   Speech readback_1
+1864.36   00:28:35   Speech readback_2
+1867.09   00:28:35   Complete. 39 assertions, 0 failures, 78 clips started
