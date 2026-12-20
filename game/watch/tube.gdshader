@@ -33,18 +33,21 @@ void fragment(){
 	vec2 texel=1./vec2(textureSize(video_feed,0));
 	float signal=level(uv);
 	float halo=(level(uv+texel*2.3)+level(uv-texel*2.3)+level(uv+vec2(texel.x,-texel.y)*3.)+level(uv+vec2(-texel.x,texel.y)*3.))*.25;
-	float antenna=signal*.872+halo*.13+.084*halo*halo;
+	float antenna=signal*.855+halo*.147+.064*halo*halo;
 	// A one-line black key keeps the station ID readable over a notice.
 	vec2 title=(uv-vec2(.732,.082))/vec2(.208,.066);
 	float caption=texture(osd,title).r;
 	vec2 inset=texel/vec2(.208,.066);
 	float key=max(texture(osd,title-inset).r,texture(osd,title+inset).r);
-	float lum=pow(max(0.,antenna),.84)*1.36;
+	// A low black pedestal keeps the coat legible in the worker's
+	// shadow. Compress highlights before the white station lettering.
+	float lum=pow(max(0.,antenna),.84)*1.302;
+	lum+=.088*(1.-smoothstep(.0,.433,lum));
 	lum=max(.84*caption,lum*(1.-.79*key));
 	float weave=.5+.5*cos(UV.y*3.14159*442.);
 	float near=1.-smoothstep(.0023,.0063,fwidth(UV.y));
 	lum*=mix(.952,1.-.142*weave,near);
-	lum+=.022*snow+.022*roll+.028*(grime.g-.5);
+	lum+=.017*snow+.022*roll+.028*(grime.g-.5);
 	// Lamp reflection bends over the tube. Dust remains after power loss.
 	vec3 reflected=reflect(-VIEW,NORMAL);
 	float glint=.06*exp(-length(reflected.xy-vec2(.19,.53))*7.);
