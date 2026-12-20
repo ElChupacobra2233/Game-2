@@ -1428,6 +1428,10 @@ func _place_order(code: String) -> void:
                 alert.emit("Order rejected. Set the spillway to HOLD.")
             elif _mark("deny_confirmed"):
                 _clip(route.voice)
+        elif route.has("confirmed_voice") and _solved(id):
+            # The other end can hear the test or recorder already. Don't
+            # send the dispatcher back to equipment that is doing its job.
+            _clip(route.confirmed_voice)
         elif route.has("voice"):
             _clip(route.voice)
         _reevaluate()

@@ -1134,6 +1134,13 @@
       "channel": "radio"
     }
   ],
+  "c4_badge_confirm": [
+    {
+      "speaker": "Vega",
+      "text": "That’s good for me. Quinn, pull over. Leave your lights on. I’ll come find you.",
+      "channel": "radio"
+    }
+  ],
   "c4_badge_read": [
     {
       "speaker": "Vega",
@@ -1474,6 +1481,14 @@
     {
       "speaker": "Lyle",
       "text": "If you got that sworn tape earlier, I’ll stand in for the exhibit. You still need the phone test."
+    }
+  ],
+  "c4_register_signed": [
+    {
+      "speaker": "Lyle",
+      "text": "I’ve signed under the six of them. My hand’s gone a bit. The F still looks like mine.",
+      "channel": "phone",
+      "delivery": "tired"
     }
   ],
   "c4_register_witness": [

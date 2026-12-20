@@ -125,6 +125,9 @@ func _schema() -> void:
                 orders.append(choice.id)
             verify(choice.via in NUMBERS or choice.via in CHANNELS,"unknown device "+id+"."+choice.id)
             verify(catalog.has(choice.voice),"missing response "+choice.voice)
+            if choice.has("confirmed_voice"):
+                verify(not choice.get("ask",false) and choice.voice!=choice.confirmed_voice and catalog.has(choice.confirmed_voice),
+                    "bad confirmation "+id+"/"+choice.id)
             verify(choice.get("eta",0)+choice.get("wet_penalty",0)<Campaign.LEAD,"infeasible travel "+id+"."+choice.id)
             if choice.has("unit"):
                 verify(Campaign.UNITS.has(choice.unit),"unknown responder "+id)
@@ -317,6 +320,14 @@ func _special() -> void:
     F.receive(s)
     F.acts(s,["dial:5036","order:register:file","hangup"])
     verify(s.state.voice=="c4_wait_register","Wren has priority on the recorder")
+    s.restore(first)
+    F.route(s,"badge")
+    F.respond(s,"badge",["patch:5:5","tape"])
+    verify(s.state.voice=="c4_badge_confirm","Vega accepts live recorder")
+    s.tick(1.)  # Skip the default fixture’s dial of 0037 on this call.
+    F.route(s,"register")
+    F.respond(s,"register",["witness"])
+    verify(s.state.voice=="c4_register_witness","Lyle still needs the test")
     s.restore(first)
     F.route(s,"self")
     var before: Dictionary = s.dump()

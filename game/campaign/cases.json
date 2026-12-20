@@ -724,13 +724,15 @@
         "id": "read",
         "via": "155.7",
         "label": "Authenticate with the relief test",
-        "voice": "c4_badge_read"
+        "voice": "c4_badge_read",
+        "confirmed_voice": "c4_badge_confirm"
       },
       {
         "id": "tape",
         "via": "155.7",
         "label": "Authorize a recorded recall",
-        "voice": "c4_badge_tape"
+        "voice": "c4_badge_tape",
+        "confirmed_voice": "c4_badge_confirm"
       },
       {
         "id": "continue",
@@ -995,6 +997,7 @@
         "via": "5036",
         "label": "Have Lyle witness the earlier tape",
         "voice": "c4_register_witness",
+        "confirmed_voice": "c4_register_signed",
         "needs": ["flag:carbon_tape"]
       }
     ],

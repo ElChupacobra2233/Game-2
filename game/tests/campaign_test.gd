@@ -28,6 +28,7 @@ func _initialize() -> void:
     _gate_confirmation()
     _alternate_goals()
     _grange_tape()
+    _verified_replies()
     _late_transfer()
     _shelter_camera()
     _spur_camera()
@@ -219,6 +220,31 @@ func _gate_confirmation() -> void:
     verify("breaker" in s.objective and not s._solved("return"),"local brake needs power")
     F.acts(s,["telemetry:0","breaker"])
     verify(s._solved("return") and "c4_return_deny_0" not in emitted,"superseded denial stays silent")
+
+func _verified_replies() -> void:
+    for proof in ["read","tape"]:
+        for ready in [false,true]:
+            s.restore(snapshots.badge)
+            F.receive(s)
+            var prepare := ["dial:0037","hangup"] if proof=="read" else ["patch:5:5"]
+            if ready:
+                F.acts(s,prepare)
+            _same("setup "+proof+" "+str(ready))
+            emitted.clear()
+            verify(F.command(s,"badge",proof),"patrol authentication "+proof)
+            var expected:String="c4_badge_confirm" if ready else "c4_badge_"+proof
+            verify(s._solved("badge")==ready and emitted==[expected+"_0"],"no repeated hardware instruction "+proof)
+            if not ready:
+                F.acts(s,prepare)
+            verify(s._solved("badge"),"Quinn protected independently of action order")
+            if proof=="tape":
+                s.act("unplug:5")
+                verify(not s._solved("badge") and "tone" in s.objective,"lost wire still requires a recording")
+    s.restore(snapshots.register)
+    F.receive(s)
+    verify(s._flag("carbon_tape") and s._flag("code"),"test and tape preserved")
+    verify(F.command(s,"register","witness") and s._solved("register") and s.state.voice=="c4_register_signed",
+        "Lyle signs the verified copy without requesting the test again")
 
 func _grange_tape() -> void:
     for witness in [false,true]:

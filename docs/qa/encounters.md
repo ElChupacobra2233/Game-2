@@ -67,6 +67,8 @@ One late answer used to crowd the last knock. Playing Pat’s tape first and tak
 
 ### Who has the wire
 
+The [full clock](extended-1c9c71ff.txt) shows the relief test at 01:47:17. Twenty seconds later, Vega asked for the same test again even though he had accepted the recall. He now calls Quinn back directly when the desk already has proof. Lyle signs without asking for a second test under the same conditions. Either man still gives instructions when the equipment is missing.
+
 At 02:13:40 Maris may still need the tape to recognize Wren. Following the original instructions for the register immediately cost her the handoff. Lyle now gives her until 02:16. The recorder then belongs to Exhibit C for another six minutes and forty seconds. If Maris can identify the repaired ear instead, the recorder is available immediately. If the desk preserved the sworn statement, Lyle can sign for it without taking the wire. He cannot offer that oath over a missing tape.
 
 During the last call, Lyle used to tell the desk to put its voice on tape even when the same lead carried a live warning. In the [simulated overlap](../../game/tests/campaign_test.gd), following him immediately left three homes without a warning. Waiting to 03:25:45 kept all three on the line. Lyle now asks the player to let the siren finish if DESK or OLD occupies that socket. Both wiring choices remain available. DAM carries the warning independently. A failed circuit still gets the fault diagnosis first.
