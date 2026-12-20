@@ -51,11 +51,20 @@ def survey():
 
 
 def ringing():
-    red = envelope(read("field/red"), 2200, 6100, .005)
+    emergency = read("field/red")
+    daylight = read("field/beige")
+    for x, low, high, release in ((emergency,702,851,1.137), (daylight,914,1136,1.289)):
+        modes = spectrum(x, .2, 1.14)
+        for hz in (low, high):
+            assert modes[hz-12:hz+12].max() > .4*modes.max(), f"Missing bell cup near {hz} Hz"
+        assert interval(x, release, release+.04).std() > .033, "Missing clapper return"
+    assert interval(emergency, .12, .156).std() > interval(emergency, 0., .033).std()*2, "Missing red pre-ring"
+    assert interval(emergency, 1.64, 1.78).std() > interval(daylight, 1.64, 1.78).std()*3, "Lost red decay"
+    red = envelope(emergency, 2200, 6100, .005)
     peaks, _ = signal.find_peaks(red, prominence=red.max()*.16, distance=8)
     assert len(peaks) == 18, f"Expected nine paired strikes, found {len(peaks)} strikes"
     assert np.allclose(np.diff(peaks[::2])*.005, .112, atol=.018)
-    beige = envelope(read("field/beige"), 3600, 5100, .005)
+    beige = envelope(daylight, 3600, 5100, .005)
     peaks, _ = signal.find_peaks(beige, prominence=beige.max()*.16, distance=8)
     assert len(peaks) >= 21, "Day line sounds like the red bell"
     for key in "1234567890":

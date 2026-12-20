@@ -150,30 +150,11 @@ def crossing_bell(t, shift):
 
 
 def red():
-    """Two spring bells. Nine paired strokes and a reverse bloom before contact."""
-    t = d.ticks(2.43)
-    x = np.zeros_like(t)
-    for i in range(9):
-        at = .18 + .112 * i
-        freq = 702 - i * 6.3
-        level = 1 - .27 * (i % 3 == 2)
-        d.add(x, gong(d.ticks(1.15), freq, .205), at, level)
-        d.add(x, gong(d.ticks(1.1), freq * 1.213, .21), at + .049, level * .83)
-    d.add(x, gong(d.ticks(.18), 712, .047)[::-1], 0, .7)
-    ring = d.wet(x, .036, .26)
-    # An undertone that drifts after the last impact.
-    return ring + .18*d.wave(t, 334 - 22*t) * d.ramp(t, .63, 1.5)
+    return equipment.telephone(True)
 
 
 def beige():
-    t = d.ticks(1.95)
-    ring = np.zeros_like(t)
-    for i in range(25):
-        at = .028 + .051 * i
-        d.add(ring, gong(d.ticks(.52), 914, .094), at, d.random(.63, 1.))
-        d.add(ring, gong(d.ticks(.52), 1136, .077), at+.025, d.random(.73, .91))
-    ring += d.noise(t, 160, 460) * (.07 + .05*d.wave(t, 20)) * d.ramp(t, .018, .64)
-    return d.wet(ring, .019, .16)
+    return equipment.telephone(False)
 
 
 def tap(t, f=130, decay=.065, texture=.38):

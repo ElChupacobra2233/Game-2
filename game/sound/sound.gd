@@ -878,12 +878,16 @@ func _process(delta: float) -> void:
 	var busy: bool = speaking or _ring != "" or (_receiver != "" and _score.ending == "")
 	_score.tick(delta, silent or busy or _brief_quiet or recalling or (_held and _score.ending == ""))
 	_ring_interval -= delta
+	var bell_level := .36 if speaking else .83
 	if _ring != "" and _ring_interval <= 0:
 		var red := _ring == "red"
-		_ringer = _shot(_ring, 0.83, RED if red else BEIGE, 2.75) as AudioStreamPlayer3D
+		_ringer = _shot(_ring, bell_level, RED if red else BEIGE, 2.75) as AudioStreamPlayer3D
 		_ring_interval = 5.65 if red else 6.0
 	if is_instance_valid(_ringer):
-		_ringer.volume_linear = 0.36 if _speech.playing else 0.83
+		# Hold through a breath on the open line, then let the bell come
+		# back over several strikes. An abrupt return sounds like a third gong.
+		var response := .024 if speaking else .164
+		_ringer.volume_linear = lerpf(_ringer.volume_linear, bell_level, 1.-exp(-delta/response))
 		# The hard corridor carries a bell into the service wing. Leave room
 		# above the inverter noise without making the desk any louder.
 		_ringer.unit_size = 2.75 + 0.98 * _inside_service

@@ -4,6 +4,8 @@ The station should be legible with your eyes closed. Glass takes the bright hits
 
 The beige bell is fast and even. The red phone inhales before nine descending pairs of strikes. Keep this sound for the physical instrument. The crossing bell has a slower, constant pulse. Fire Two sounds twice with a clear gap. The signature on the title screen, *Nine, Then the Water*, runs in eight nine-second phrases.
 
+The red set has two steel cups near 702 and 851 Hz. A lower note descends under the cups. Listen for the sprung arm returning to rest while the bells still vibrate. The beige set uses smaller cups near 914 and 1136 Hz, with 25 fast pairs and a shorter decay. If a bell starts under a caller, keep the level down through short breaths on the line and bring it back gradually.
+
 The time clock (`punch`) strikes within ten milliseconds. A brief ballast buzz gives way to the metal return. The ticket pliers (`snip`) cut sharply and spring open. Paper at the foot of the door (`slip`) catches once and slides softly into the room.
 
 Standing up (`rise`) puts sleeve movement ahead of the rollers. Sitting down (`sit`) puts the weight on the chair at 0.266 s. The empty chair (`turn`) keeps only the dry swivel and its stop. A pad leaf (`page_down`) settles in 0.442 s. Alternate `graphite_1`, `graphite_2` and `graphite_3` during writing. Each stroke fits one 125 ms refresh at normal speed.

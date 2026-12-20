@@ -270,3 +270,88 @@ def bus_pin():
         hit(x, at, level, [910, 1602, 3107, 4986, 7120], .0068, .73)
         hit(x, at+.0008, .38*level, [877, 1722, 2124], .034, .15)
     return d.wet(d.band(x, 81, 8430), .0086, .09)
+
+
+def _cup(t, base, decay, high):
+    # Two very close flexural modes beat against one another as the rim
+    # vibrates. A stamped shoulder carries the brighter, shorter contacts.
+    haze = d.random(-.3,.3)
+    x = np.zeros_like(t)
+    groups = [(1., .48,1.00,1.), (1.0116,.36,.87,1.), (1.755,.30,.60,1.26),
+              (2.254,.35,.47,1.34), (2.273,.24,.43,1.17), (3.418,.33,.25,2.33),
+              (3.835,.31,.226,1.88), (4.347,.32,.134,2.24), (5.638,.23,.111,1.98), (7.388,.13,.07,2.19)]
+    bend = 1 + .011*np.exp(-t*227)
+    for harmonic, level, life, edge in groups:
+        freq = harmonic*base
+        freq *= (1.0+high*.00033*harmonic)
+        brightness = 1 + haze*(edge-1)
+        mode = d.wave(t, freq*bend, d.random(-.13,.13))*np.exp(-t/(life*decay*d.random(.93,1.07)))
+        x += mode*level*brightness
+    return x * d.ramp(t,.00044,.048)
+
+
+def _striker(t, high):
+    # Nylon-faced steel throws a sharp edge on the outward stroke before
+    # the sprung arm settles into the coil.
+    clack = d.noise(t,1200,8050)*np.exp(-t*642)
+    clack += .71*d.noise(t,294,2360)*np.exp(-t*280)
+    clack += .57*d.modes(t, [221,437,654,1061], .019,.008)
+    clack += .28*d.noise(t,147,483)*np.exp(-t*91)
+    if high:
+        clack += .61*d.modes(t,[271,381,739,1574],.009,.01)
+    return clack*d.ramp(t,.00016,.007)
+
+
+def telephone(red):
+    """Nine pairs on the red set. Twenty-five faster pairs on the beige set."""
+    t = d.ticks(2.43 if red else 1.95)
+    bells = np.zeros_like(t)
+    base = np.zeros_like(t)
+    cup_t = d.ticks(1.15 if red else .54)
+    hit_t = d.ticks(.092)
+    period = .112 if red else .051
+    count = 9 if red else 25
+    for i in range(count):
+        at = (.18 if red else .028) + period*i + d.random(-.00074,.00074)
+        level = 1-.19*(i%3==2) if red else .98-.16*(i%5==4)
+        for high in (0,1):
+            hz = [702,851][high] if red else [914,1136][high]
+            when = at + high*((.049 if red else .025)+d.random(-.00059,.00059))
+            energy = level*d.random(.86,1.)*(.86 if high and red else 1.)
+            decay = (.202 if red else .091)*[1.,.87][high]
+            bell = _cup(cup_t, hz*(1-i*.003 if red else 1.), decay, high)
+            energy *= d.random(.76,1.04)
+            if i == 0:
+                energy *= .84
+            if high and i == count-1:
+                energy *= .81
+            if red:
+                # The descending note sits under two much steadier gongs.
+                lower = d.wave(cup_t, (634-6.3*i)*[1.,1.211][high])
+                bell += .39*lower*np.exp(-cup_t/.11)*d.ramp(cup_t,.008,.027)
+            d.add(bells,bell,when,energy)
+            d.add(bells,_striker(hit_t,high),when-.0006,.78*energy)
+            # A return impact at the foot of the bridge, transmitted to the desk.
+            latch = d.modes(hit_t,[142,303,419,679],.013,.031)*d.ramp(hit_t,.0024,.035)
+            d.add(base,latch,when+.0049,.48*energy)
+            d.add(base,latch,when+.014,-.14*energy)
+    rising = d.ramp(t,.031,1.34 if red else .75)
+    coil = d.wave(t,100.) + .71*d.wave(t,200.) + .2*d.wave(t,300.) + .37*d.noise(t,78,477)
+    base += coil*.036*rising
+    aw = d.ticks(.108)
+    start = .161 if red else .003
+    stop = 1.137 if red else 1.289
+    for at in (start,stop):
+        spring = d.modes(aw,[137,241,477,814,2660],.025,.002)*d.ramp(aw,.0004,.043)
+        spring += .29*d.noise(aw,1216,4200)*np.exp(-aw*118)
+        d.add(base,spring,at,.38)
+    base *= .78
+    bells = .48*bells + .52*d.band(bells,220,4210)
+    # Two fainter releases of the clapper after the last full pair.
+    for delay in (.017,.05):
+        d.add(base,_striker(hit_t,0),stop+delay,.31 if delay < .02 else .13)
+    if red:
+        lead = d.ticks(.18)
+        d.add(bells,_cup(lead,712,.057,0)[::-1],0,.60)
+        base += .113*d.wave(t,334-22*t)*d.ramp(t,.63,1.5)
+    return d.wet(bells+base,.022 if red else .016,.15)
