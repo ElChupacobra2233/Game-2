@@ -65,6 +65,12 @@ On this route, 212 seconds of ordinary watch followed the glass recording. Anoth
 
 One late answer used to crowd the last knock. Playing Pat’s tape first and taking the handset 0.125 seconds before the stamp put the knock at +6.125 seconds. Its 2.56 seconds overlapped the report at +8. [The host test](../../game/tests/campaign_afterimage_host.gd) now verifies that this report remains available on request, both continuously and after a reload. In a blind session, watch for recognition of the earlier hand movements at the stamp. Avoid prompting the player to listen.
 
+### Who has the wire
+
+During the last call, Lyle used to tell the desk to put its voice on tape even when the same lead carried a live warning. In the [simulated overlap](../../game/tests/campaign_test.gd), following him immediately left three homes without a warning. Waiting to 03:25:45 kept all three on the line. Lyle now asks the player to let the siren finish if DESK or OLD occupies that socket. Both wiring choices remain available. DAM carries the warning independently. A failed circuit still gets the fault diagnosis first.
+
+On the same late route, dialing each idle number three times repeated five greetings verbatim and repeated the threat at the west booth. Keep a quiet line with a manual replay. Bea’s account changes once when she moves the phone, and an actual lamp test still gets a response. A closed road matters if that caller is needed. After the crew or the shelter has another route, calling Cal or Bea about their family no longer displays a stale road alert.
+
 ### Returning to a conversation
 
 On a successful standby route thirteen personal topics stay on file. The fourteenth requires matching the testimony on the county cassette. Cal and Tess depend on earlier rescues. A live order can temporarily occupy a line. A missed ordinary call stays in Messages. Neither method postpones a rescue deadline.

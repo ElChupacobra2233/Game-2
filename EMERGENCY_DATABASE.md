@@ -101,7 +101,7 @@ Reopen the drawer to see which papers and brass fittings remain. A missing wet c
 | `slope` | 03:03:15 → 03:12:15 | Ask June which road stayed clear. NORTH requires dry Ridge, MILL needs stopped cars, SOUTH requires saved campers. If all failed, give Ira three minutes to empty the yard for MILL. |
 | `roll` | 03:10:05 → 03:19:05 | Maris can walk four residents up the highway in six minutes. A saved bus or market convoy can take them. GRANGE → FIRE reaches a high truck. |
 | `warning` | 03:16:45 → 03:25:45 | Recheck Camera 4. Apply the tower test or accept OLD → TOWER, which leaves the line in the Operator’s hands. The CRT can hold a working warning through the stamp. |
-| `last` | 03:23:00 → 03:32:00 | Consult Relief and Lyle. Keep mains on, DESK → TAPE and OLD → SHUNT for a county record. Reverse these cords to stay on duty. OLD carrying the warning with six recovered names can open a party line. |
+| `last` | 03:23:00 → 03:32:00 | If DESK or OLD is carrying the siren, Lyle on 5036 asks you to leave that cord until 03:25:45. DAM leaves both free immediately. Consult Relief. Keep mains on, DESK → TAPE and OLD → SHUNT for a county record. Reverse these cords to stay on duty. OLD carrying the warning with six recovered names can open a party line. |
 
 ## Campaign endings
 

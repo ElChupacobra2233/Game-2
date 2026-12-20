@@ -315,6 +315,10 @@ func _special() -> void:
         s.act("replay:warning")
         F.until(s,12960)
         F.receive(s)
+        if "patch:6:3" in gear:
+            s.act("dial:5036")
+            verify(s.state.voice=="c6_live_hold","Lyle can hear the old cord carrying the siren")
+            s.act("hangup")
         F.until(s,13125)
         s.act("replay:last")
 

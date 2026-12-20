@@ -36,6 +36,7 @@ func _initialize() -> void:
     _mail()
     _quiet_hours()
     _quiet_dials()
+    _road_advice()
     _personal()
     _working_lines()
     _passenger()
@@ -47,6 +48,7 @@ func _initialize() -> void:
     _opening_matrix()
     _final_matrix()
     _last_warning()
+    _live_cords()
     _standby()
     _report_route()
     print("Campaign tests • %d paths • %d checks • %d failures" % [paths,checks,failures])
@@ -533,7 +535,11 @@ func _quiet_hours() -> void:
 func _quiet_dials() -> void:
     s.restore(snapshots.grange)
     F.receive(s)
+    F.command(s,"grange","yard")
     for number in Campaign.GREETINGS:
+        if number=="0188":
+            F.acts(s,["dial:0188","hangup"])
+            verify(s.state.voice=="booth","Cal reaches the booth first")
         if number=="0009":
             F.acts(s,["dial:0009","hangup"])
             verify(s.state.voice=="archive","initial exchange testimony")
@@ -561,6 +567,55 @@ func _quiet_dials() -> void:
     verify(s.state.voice=="" and "repeat_answer" in s.options("call"),"binder contact before field control")
     s.act("repeat_answer")
     verify(s.state.voice=="c2_idle_5036","Lyle audible from opening")
+
+    # A player who heard Bea before the fire still gets her new answer.
+    s.restore(snapshots.sign)
+    F.respond(s,"sign",F.BEST.sign)
+    F.acts(s,["dial:4419","hangup","dial:4419"])
+    verify(s.state.voice=="" and "repeat_answer" in s.options("call"),"pre-fire redial")
+    F.until(s,s._deadline("sign"))
+    verify("repeat_answer" not in s.options("call"),"the till story expires while the player is on the line")
+    F.acts(s,["hangup","dial:4419"])
+    verify(s.state.voice=="c3_masons_now_4419","Bea moves the phone")
+    F.acts(s,["hangup","dial:4419"])
+    verify(s.state.voice=="" and "repeat_answer" in s.options("call"),"quiet crate redial")
+    _same("post-fire greeting")
+    s.act("repeat_answer")
+    verify(s.state.voice=="c3_masons_now_4419","post-fire replay stays by the crate")
+
+func _road_advice() -> void:
+    var alerts := []
+    var observe := func(note): alerts.append(note)
+    s.alert.connect(observe)
+    s.restore(init_save)
+    F.opening(s)
+    F.route(s,"rescue",{"release":["telemetry:1"],"sign":[]})
+    verify(s._flag("ridge_wet") and not s._flag("store_safe"),"both vehicle routes unavailable")
+    for row in [["rescue","2174","Ridge closed"],["roll","4419","no convoy"]]:
+        var id: String=row[0]
+        if id=="roll":
+            F.route(s,"roll")
+        F.receive(s)
+        var dial: String="dial:"+row[1]
+        alerts.clear()
+        s.act(dial)
+        verify(alerts.size()==1 and row[2] in alerts[0],"live vehicle restriction "+id)
+        s.act("hangup")
+        F.command(s,id,F.BEST[id][0])
+        var before: Dictionary = s.town.timeline.duplicate(true)
+        alerts.clear()
+        F.acts(s,[dial,"hangup",dial])
+        verify(alerts.is_empty() and s.state.voice=="","no obsolete road prompt "+id)
+        verify(s._solved(id) and s.town.timeline==before,"personal redial cannot divert "+id)
+        s.act("hangup")
+        if id=="rescue":
+            s.act("unplug:2")
+            alerts.clear()
+            s.act(dial)
+            verify(alerts.size()==1 and row[2] in alerts[0],"broken rescue restores vehicle restriction")
+            F.acts(s,["hangup","patch:2:1"])
+            F.until(s,s._deadline(id))
+    s.alert.disconnect(observe)
 
 func _personal() -> void:
     s.restore(snapshots.grange)
@@ -1013,6 +1068,54 @@ func _last_warning() -> void:
     verify(s.state.casualties==12 and "stay" in s.objective,"warning preserved the earlier cost")
     F.until(s,13500)
     verify(s.ending_id=="staffed","pledge honored after pending emergency")
+
+func _live_cords() -> void:
+    # When Lyle tells us what to record, are his two cords actually free?
+    # Follow his instructions both immediately and after waiting for the stamp.
+    for source in [5,6,1,0]:
+        s.restore(snapshots.roll)
+        F.respond(s,"roll",["walk"])
+        F.command(s,"warning","off" if source==1 else "on")
+        F.acts(s,["unplug:1","unplug:5","unplug:6"])
+        F.until(s,s.book.warning.at)
+        F.receive(s)
+        if source:
+            s.act("patch:%d:3" % source)
+        F.until(s,s.book.last.at)
+        F.receive(s)
+        var busy: bool = source in [5,6]
+        verify(s._solved("warning")==bool(source),"expected carrier "+str(source))
+        var before: Array=s.state.patch.duplicate()
+        s.act("dial:5036")
+        var reply := "c6_live_hold" if busy else ("c6_last_now_5036" if source else "c6_warning_now_5036")
+        verify(s.state.voice==reply,"wire priority "+str(source))
+        for choice in ["order:last:live","order:last:sacrifice"]:
+            var menu: Dictionary=s.options("call")
+            verify(menu.has(choice) and ("03:25:45" in menu[choice])==busy,"timed option "+str(source)+choice)
+        _same("siren and Lyle "+str(source))
+        F.acts(s,["order:last:live","hangup"])
+        verify(s.state.voice=="c6_last_live" and s.state.patch==before,"instructions leave the siren alone")
+        var call: Dictionary=s.dump()
+        F.acts(s,["patch:5:5","patch:6:6"])
+        F.until(s,s._deadline("warning"))
+        verify(s._flag("warning_sent")==(source==1),"only DAM permits immediate transfer "+str(source))
+        s.restore(call)
+        if source:
+            verify("advance" in s.options("crt"),"can wait out stamp "+str(source))
+            s.act("advance")
+            verify(s.time==s._deadline("warning") and s._flag("warning_sent"),"stamp honored "+str(source))
+        else:
+            F.until(s,s._deadline("warning"))
+        s.act("dial:5036")
+        verify(s.state.voice!="c6_live_hold" and "03:25:45" not in s.options("call")["order:last:live"],"hold retired "+str(source))
+        F.acts(s,["hangup","patch:5:5","patch:6:6"])
+        F.command(s,"last","on")
+        F.until(s,s.FINISH)
+        verify(s.state.casualties==(0 if source else 3),"no delayed siren loss "+str(source))
+        if source==5 or source==1:
+            verify(s.ending_id=="long_book","county handover remains reachable")
+        if source==6:
+            verify(s.ending_id=="chorus","OLD keeps the line after the stamp")
 
 func _standby() -> void:
     s.restore(init_save)

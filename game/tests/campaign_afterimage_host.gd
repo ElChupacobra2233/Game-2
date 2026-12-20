@@ -896,6 +896,40 @@ func field_departures() -> void:
         "unit panel follows the fractional return")
     game._close()
 
+func relief_call() -> void:
+    # Let the siren expire while Lyle is still on the same handset.
+    var route:=Campaign.new()
+    F.opening(route)
+    F.route(route,"roll")
+    F.respond(route,"roll",["walk"])
+    F.command(route,"warning","on")
+    F.respond(route,"warning",["carrier"])
+    F.until(route,route.book.last.at)
+    F.receive(route)
+    var stamp:float=route._deadline("warning")
+    F.until(route,stamp-15.)
+    var point:=source.duplicate(true)
+    point.shift=route.dump()
+    game.begin(point)
+    check(game.shift.state.patch[4]==3 and game.shift._solved("warning"),"live DESK siren")
+    call_line("5036")
+    wait_for_sentence("c6_live_hold_0")
+    var key:="order:last:live"
+    check("03:25:45" in game.console.current_options.get(key,""),"hold visible if Lyle is interrupted")
+    check(game._save("manual"),"save with warning in progress")
+    game._load_slot("manual",true)
+    wait_for_sentence("c6_live_hold_1")
+    check(game.shift.time<stamp and game.shift.state.patch[4]==3,"restored sentence before the final siren")
+    step(stamp-game.shift.time-DT)
+    check("03:25:45" in game.console.current_options.get(key,""),"keep pair through final fraction")
+    step(DT)
+    check(game.shift._flag("warning_sent") and game.shift.state.casualties==0,"no loss at handover")
+    check(game.modal=="call" and key in game.console.current_options and "03:25:45" not in game.console.current_options[key],
+        "wire releases on the exact stamp while connected")
+    game._panel_command("act|"+key)
+    wait_for_sentence("c6_last_live_0")
+    game._close()
+
 func run() -> void:
     setup()
     for reply in ["open","hold","readback","silent"]:
@@ -920,6 +954,7 @@ func run() -> void:
     desk_departures(false)
     desk_departures(true)
     field_departures()
+    relief_call()
     double_call()
     held_receiver(false)
     held_receiver(true)

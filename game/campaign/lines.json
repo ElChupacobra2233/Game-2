@@ -2236,6 +2236,18 @@
       "delivery": "relief"
     }
   ],
+  "c6_live_hold": [
+    {
+      "speaker": "Lyle",
+      "text": "If that cord’s carrying the siren, leave it in. Let them hear the whole thing.",
+      "channel": "phone"
+    },
+    {
+      "speaker": "Lyle",
+      "text": "Three twenty-five and forty-five seconds. Then you can see to your own wire.",
+      "channel": "phone"
+    }
+  ],
   "c6_last_now_5036": [
     {
       "speaker": "Lyle",

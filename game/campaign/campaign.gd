@@ -28,7 +28,10 @@ const FINISH := 13500.0 # 03:32
 const ROSTER := ["4820","6550","4419","4170","5036","0037","1406"]
 const GREETINGS := {
     "5036":"Repeat Lyle’s greeting", "6550":"Repeat Ira’s greeting",
-    "3103":"Repeat Lenora’s greeting", "0009":"Repeat the exchange greeting"
+    "3103":"Repeat Lenora’s greeting", "0009":"Repeat the exchange greeting",
+    "2174":"Repeat Cal’s greeting", "4170":"Repeat the Grange greeting",
+    "4419":"Repeat Bea’s greeting", "6211":"Repeat Ora’s greeting",
+    "4820":"Repeat June’s greeting", "0188":"Repeat the booth recording"
 }
 const CONTACTS := {
     "2174":"BUS 7", "6211":"PINE REST", "3103":"MEDIC 3", "6550":"PACKING",
@@ -1155,6 +1158,12 @@ func _recall_engine() -> void:
     state.units.fire = {"until":back, "place":BASES.fire, "case":"recall"}
     _log("Ridge closed. Engine back at Fire 2 by " + _clock(back,true))
 
+func _holding_siren() -> bool:
+    # DAM → TOWER leaves both relief cords free. DESK or OLD in the
+    # same socket has to stay there until the earlier call is stamped.
+    return "warning" in state.active and "last" in state.active and _solved("warning") and (
+        state.patch[4] == 3 or state.patch[5] == 3)
+
 func _offers(via: String) -> Dictionary:
     var menu := {}
     for id in state.active:
@@ -1169,7 +1178,12 @@ func _offers(via: String) -> Dictionary:
             if not ask and (prior.get("id") == route.id or (prior.has("unit") and not recall) or _solved(id)):
                 continue
             var label: String = route.label
-            if _yard_blocked(id,route):
+            if id=="last" and route.id in ["live","sacrifice"] and _holding_siren():
+                # The desk may request instructions without waiting. Preserve
+                # their order even if the caller's greeting is skipped.
+                var stamp := _clock(_deadline("warning"),true)
+                label = ("Ask about filing after " if route.id=="live" else "Ask about reversing after ") + stamp
+            elif _yard_blocked(id,route):
                 label = "Check the freight yard • crossing closed"
             elif route.has("unit") and not _free(route.unit):
                 label = "%s • busy until %s" % [UNITS[route.unit],_clock(state.units[route.unit].until,true)]
@@ -1213,7 +1227,7 @@ func _call_options() -> Dictionary:
         if state.contact=="2174" and not _line_busy(state.contact):
             _passenger_check(menu)
         menu.merge(_checkin_menu(state.contact))
-    if state.contact in GREETINGS and state.get("greeting","")==state.contact:
+    if state.contact in GREETINGS and state.get("greeting","")==_greeting_key(state.contact):
         if not _line_busy(state.contact) and (state.contact!="3103" or not _medic_hold()):
             menu["repeat_answer"] = GREETINGS[state.contact]
     return menu
@@ -1263,6 +1277,14 @@ func options(context: String) -> Dictionary:
             return door
     return super.options(context)
 
+func _greeting_key(number: String) -> String:
+    # After the fire, Bea is no longer asking customers for small bills.
+    # A call held over the stamp cannot replay the stale counter answer.
+    return "4419:crate" if number=="4419" and state.results.has("sign") else number
+
+func _greeting_scene(number: String) -> String:
+    return "c3_masons_now_4419" if _greeting_key(number)=="4419:crate" else "c2_idle_"+number
+
 func _dial(number: String) -> void:
     # The binder can be opened before hydro hands over field control.
     if chapter == 1 and number not in ROSTER:
@@ -1282,16 +1304,17 @@ func _dial(number: String) -> void:
         alert.emit("Medic 3 • calls held at Lenora’s request.")
         effect.emit("click")
         return
+    var lamp_answer: bool = number=="0188" and state.lamp.stage=="booth"
     if number == "0188":
         LampTest.dial(self)
     if number == "2174" and not _flag("bus_saved"):
         _clip("wrong")
         return
-    if number == "4419" and "roll" in state.active and not _flag("store_safe"):
+    if number == "4419" and "roll" in state.active and not _solved("roll") and not _flag("store_safe"):
         _clip("c3_masons_now_4419")
         alert.emit("East Ridge has no convoy after the fire.")
         return
-    if number == "2174" and "rescue" in state.active and _flag("ridge_wet"):
+    if number == "2174" and "rescue" in state.active and not _solved("rescue") and _flag("ridge_wet"):
         _clip("c2_idle_2174")
         alert.emit("Ridge closed. Bus 7 is on the east bank.")
         return
@@ -1305,6 +1328,9 @@ func _dial(number: String) -> void:
     if number == "1406":
         _clip("c2_wrong_time")
         return
+    if number=="5036" and _holding_siren():
+        _clip("c6_live_hold")
+        return
     for id in state.active:
         if book[id].calls.has(number) and not _solved(id):
             _clip(book[id].calls[number])
@@ -1312,25 +1338,20 @@ func _dial(number: String) -> void:
     if number == "4419" and _flag("word_delivered") and _mark("word_thanked"):
         _clip("c2_followup")
         return
-    if number == "4419" and state.results.has("sign"):
-        # After the fire Bea has moved the phone out of harm's way.
-        # She is no longer asking customers to bring small bills.
-        _clip("c3_masons_now_4419")
-        return
     if number == "0188" and _flag("bus_saved") and _mark("heard_booth"):
         _clip("booth")
         return
     if number == "0009" and not _seen("dead_air"):
         _dead_air()
         return
-    # Only idle lines repeat. Preserve every case-specific answer and
-    # dispatch request. Line noise continues while the receiver is held.
+    # Repeat an idle greeting on request. Every case-specific answer still
+    # plays on connection. Line noise continues while the receiver is held.
     if number in GREETINGS:
-        state.greeting = number
-        if not _mark("greeting:"+number):
+        state.greeting = _greeting_key(number)
+        if not _mark("greeting:"+state.greeting) and not lamp_answer:
             state.voice = ""
             return
-    var idle := "c2_idle_" + number
+    var idle := _greeting_scene(number)
     _clip(idle if _clips.has(idle) else "wrong")
 
 func _place_order(code: String) -> void:
@@ -1505,7 +1526,7 @@ func act(id: String) -> void:
         state.greeting = ""
     if id=="repeat_answer":
         if id in _call_options():
-            _clip("c2_idle_"+state.contact)
+            _clip(_greeting_scene(state.contact))
         return
     if id in ["window:north","window:west"]:
         LampTest.look(self,id=="window:west")
