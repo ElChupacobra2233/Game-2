@@ -322,6 +322,8 @@ func _sync(dt:=0.) -> void:
 		state.threshold_age=maxf(0.,shift.time-float(shift.state.knock_eta))
 	state.chapter = shift.state.get("chapter",1)
 	state.context = shift.state
+	# A forecast can change before a vehicle physically reaches Ridge Cut.
+	state.vehicles = shift.town.get("vehicles",{})
 	state.director_memory = director.memory
 	state.reserve_window = director.window.active() and not closing.running
 	state.window_cue = director.window.cue() if state.reserve_window else {}
