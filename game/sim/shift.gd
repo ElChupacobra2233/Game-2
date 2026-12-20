@@ -30,6 +30,7 @@ const OPENING_DETAILS := {
     "motel_alarm_1":"oxygen_call", "motel_recognizes_1":"oxygen_call",
     "medic_ridge_1":"foot_route", "medic_taken_1":"foot_route",
     "medic_explain_0":"foot_route", "motel_hall_1":"foot_route",
+    "cal_pass_1":"foot_route",
     "relay_shock_1":"relay_site", "relay_call_0":"relay_site",
     "relay_shock_3":"relay_feed", "relay_call_1":"relay_feed",
     "relay_dark_0":"relay_feed", "relay_isolated_0":"relay_feed",
@@ -49,6 +50,7 @@ const AMBULANCE_TIME := 300.0
 const DEPUTY_TIME := 240.0
 const CREW_TIME := 300.0
 const DETOUR_TIME := 180.0
+const REPORT_CLEARANCE := 8.0
 const WINDOW_WARNING := "window_warning"
 const WINDOW_LEAD := 30.0
 const WHISPER_FALLBACK := 8.0
@@ -196,7 +198,7 @@ func _detail(clip:String) -> void:
         return
     match detail:
         "oxygen_call": _log("Pine Rest   /   Room 6 needs oxygen")
-        "foot_route": _log("Fire 2   /   oxygen on foot")
+        "foot_route": _log("Fire 2   /   leave on foot by 00:12")
         "relay_site": _log("Fire 2   /   Old Exchange")
         "relay_feed": _log("Exchange feed switches at 00:27:30")
         "meter_note": _log("Exchange   /   wire down by the meter")
@@ -218,6 +220,12 @@ func _bus_safe() -> bool:
 
 func _medic_safe() -> bool:
     return state.medic_route in ["catwalk", "clinic"] or (state.medic_route == "Ridge" and not _bus_safe())
+
+func _foot_available() -> bool:
+    return time + FOOT_TIME <= MEDIC + LEAD
+
+func _ridge_available() -> bool:
+    return not _bus_safe() and time + AMBULANCE_TIME <= MEDIC + LEAD
 
 func _clinic_available() -> bool:
     # A clinic evacuating East Ridge arrives on the far side of the river.
@@ -308,7 +316,7 @@ func _rewrite() -> void:
 func _answer(id: String) -> void:
     if not state.records.has(id):
         return
-    if id=="medic" and not state.read.has(id) and time<=MEDIC+LEAD-FOOT_TIME:
+    if id=="medic" and not state.read.has(id) and _foot_available():
         _log("Medic 3   /   6 min on foot. Leave by 00:12.")
     state.read[id] = true
     _clip(state.records[id])
@@ -347,10 +355,14 @@ func _next_ring() -> String:
     for id in WHEN:
         if _active(id) and state.records.has(id) and not state.read.has(id):
             return "" if state.contact == "red" else "red"
+    # There is only one outside line. Ora can ring a free phone or
+    # wait for Cal or Lenora to hang up while her offer is still open.
+    if state.contact not in ["", "red"]:
+        return ""
     if _clinic_available() and not _seen("clinic_alarm"):
-        return "" if state.contact == "6211" else "beige"
+        return "beige"
     if 1460.0 <= time and time < BUS + LEAD and not _medic_safe() and not _seen("motel_alarm"):
-        return "" if state.contact == "6211" else "beige"
+        return "beige"
     return ""
 
 func tick(delta: float) -> void:
@@ -383,7 +395,10 @@ func _report(id: String, take: String) -> void:
         return
     state.voice_log[id] = take
     state.skip = false
-    # A waiting caller has priority. The report remains available to replay.
+    # Never put Cal's voice between Ora describing her husband's room
+    # and the van pulling in. The bridge report still goes on tape.
+    if id == "bus" and state.contact == "6211" and _clinic_available():
+        return
     if _waiting and (state.contact != "" or _next_ring() != ""):
         return
     _clip(take)
@@ -399,7 +414,7 @@ func _exchange_arrival() -> void:
             # report or a status enquiry the dispatcher has just made.
             var clear_line: bool = not _waiting and state.contact == "" and _next_ring() == ""
             var checked := float(state.seen.get("tess_checked", -1.0))
-            if clear_line and time - checked > 8.0 and time < RELAY + LEAD - 8.0:
+            if clear_line and time - checked > REPORT_CLEARANCE and time < RELAY + LEAD - REPORT_CLEARANCE:
                 _clip("relay_cleared")
     elif _mark("late_unit"):
         _log("Responder arrived after the exchange switch.")
@@ -412,7 +427,9 @@ func _at_time() -> void:
     if time == state.medic_eta and _medic_safe() and _mark("oxygen"):
         _second = -1
         _log("Room 6   /   oxygen delivered")
-        if not _waiting:
+        # On a last-second dispatch the incident report is also the arrival
+        # call. Keep the stamp and its replay even when a handset is in use.
+        if not _waiting and state.contact == "" and _next_ring() == "" and time < MEDIC + LEAD - REPORT_CLEARANCE:
             if state.medic_route == "catwalk":
                 _clip("fire_safe")
             elif state.medic_route == "clinic":
@@ -440,9 +457,10 @@ func _at_time() -> void:
         _report("bus","bus_confirm" if _bus_safe() else "bus_lost")
         if _clinic_available():
             _log("Clinic van at Pine Rest. Call 6211 by 00:16:30.")
-            alert.emit("Pine Rest • clinic van on site. Call by 00:16:30.")
             if state.contact == "6211":
                 _dial("6211")
+            else:
+                alert.emit("Pine Rest • clinic van on site. Call by 00:16:30.")
     elif time == MEDIC + LEAD:
         state.medic_result = "saved" if _medic_safe() else "lost"
         state.trust.Ora += 1 if _medic_safe() else -1
@@ -595,16 +613,28 @@ func _objective() -> String:
         return "Reach Bus 7 before 00:12. Sheriff • 155.7"
     if _active("medic") and not _medic_safe():
         if _clinic_available():
-            if not _bus_safe() and time <= MEDIC + LEAD - AMBULANCE_TIME:
-                return "Call Medic 3 by 00:13 or try Ora's clinic van."
+            if state.contact == "6211":
+                if _ridge_available():
+                    return "Medic 3 can leave by 00:13. Decide on the van by 00:16:30."
+                return "Decide with Ora about the clinic van by 00:16:30."
+            if _ridge_available():
+                if state.contact == "3103":
+                    return "Send Medic 3 by 00:13 or call Ora on 6211."
+                return "Medic 3 by 00:13 • clinic van on 6211 by 00:16:30."
+            if ringing == "beige":
+                return "Pine Rest calling • 6211. Clinic van available until 00:16:30."
             return "Clinic van at Pine Rest. Call 6211 by 00:16:30."
         if time > MEDIC + LEAD - CLINIC_TIME:
+            if state.contact == "6211":
+                return "No unit can arrive in time. Ora is on the line."
             return "No unit can arrive in time. Check on Ora."
         if ringing == "beige":
             return "Pine Rest is calling. On foot by 00:12."
         if not _seen("oxygen_call"):
             if _seen("foot_route"):
                 return "Call Fire 2 on 154.3. On foot by 00:12."
+            if state.contact == "3103":
+                return "Ask Medic 3 about foot access. Leave by 00:12."
             return "Replay Medic 3 at the CRT or dial 3103. On foot by 00:12."
         if _bus_safe():
             if _seen("foot_route") or _seen("medic_map"):
@@ -664,7 +694,7 @@ func _screen() -> String:
         rows.append("* TAPE HAS CHANGED" if state.changed > 0 else "RED / INCOMING LOG")
         if _clinic_available():
             rows.append("CLINIC   6211 BY 00:16:30")
-        elif _active("medic") and not _medic_safe() and time <= MEDIC+LEAD-FOOT_TIME:
+        elif _active("medic") and not _medic_safe() and _foot_available():
             rows.append("ON FOOT   6 MIN   BY 00:12")
         elif state.rolled_over:
             rows.append("VALLEY CALLS  >>>  0009")
@@ -811,7 +841,7 @@ func _radio_options(channel: String) -> Dictionary:
         "154.3":
             if _active("medic") and not _medic_safe():
                 menu["fire_run"] = "Oxygen to Pine Rest • catwalk [6 min]"
-                if time + FOOT_TIME > MEDIC + LEAD:
+                if not _foot_available():
                     menu["fire_run"] = "Check ETA • foot crew too late"
             _relay_choices(menu,false)
             if time < BUS + LEAD and state.read.has("bus"):
@@ -857,7 +887,7 @@ func _call_options() -> Dictionary:
                     }
                 menu["bus_clue"] = "Ask which road he's on"
                 menu["bus_hazard"] = "Warn Cal about the crossing…"
-            if _active("medic") and state.bus_route == "Ridge" and not _medic_safe():
+            if _active("medic") and _foot_available() and state.bus_route == "Ridge" and not _medic_safe():
                 menu["cal_pass"] = "Ask him to let the ambulance pass"
             _passenger_check(menu)
             if state.bus_result == "":
@@ -873,9 +903,11 @@ func _call_options() -> Dictionary:
                 menu["motel_past"] = "Ask about the old exchange"
         "3103":
             if _active("medic") and not _medic_safe():
-                if time <= BUS + LEAD:
+                if _foot_available():
                     menu["medic_explain"] = "Ask about emergency foot access"
-                if state.medic_route != "Ridge" and time <= MEDIC + LEAD - AMBULANCE_TIME:
+                # A blocked driver suggests the catwalk. Don't send the
+                # player there once that advice can no longer help Amos.
+                if state.medic_route != "Ridge" and (_ridge_available() or _foot_available()):
                     menu["medic_go"] = "Take oxygen over the Ridge [5 min]"
         "0009":
             if time >= BUS:
@@ -957,15 +989,15 @@ func _dial(number: String) -> void:
             elif _seen("oxygen"):
                 _clip("medic_confirm")
             elif _clinic_available():
-                _clip("medic_van")
+                _clip("medic_present" if _ridge_available() else "medic_van")
             elif state.medic_route == "clinic":
                 _clip("medic_rolling")
             elif state.medic_route == "catwalk":
                 _clip("medic_fire")
+            elif _active("medic") and not _medic_safe() and time > MEDIC + LEAD - CLINIC_TIME:
+                _clip("medic_late")
             elif state.medic_route == "Ridge":
                 _clip("medic_rolling" if not _bus_safe() else "medic_taken")
-            elif _active("medic") and time > MEDIC + LEAD - CLINIC_TIME:
-                _clip("medic_late")
             elif _active("medic") and _bus_safe():
                 _clip("medic_ridge")
             else:
@@ -1062,9 +1094,9 @@ func _dispatch(id: String) -> void:
                 _choice(id, "Sheriff committed to Bus 7. ETA " + _clock(state.intercept_eta, true))
                 _clip(id)
         "medic_go":
-            if _bus_safe():
+            if _bus_safe() and _foot_available():
                 _clip("medic_taken")
-            elif time + AMBULANCE_TIME <= MEDIC + LEAD:
+            elif _ridge_available():
                 state.medic_route = "Ridge"
                 state.ambulance_sent = true
                 state.medic_eta = time + AMBULANCE_TIME
@@ -1073,7 +1105,7 @@ func _dispatch(id: String) -> void:
             else:
                 _clip("medic_late")
         "fire_run":
-            if time + FOOT_TIME <= MEDIC + LEAD:
+            if _foot_available():
                 state.medic_route = "catwalk"
                 state.medic_eta = time + FOOT_TIME
                 _choice(id, "Fire 2 committed to room 6. ETA " + _clock(state.medic_eta, true))

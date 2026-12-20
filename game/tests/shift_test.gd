@@ -28,6 +28,7 @@ func _initialize() -> void:
     _redactions()
     _map_intercept()
     _final_minute()
+    _oxygen_calls()
     _incident_log()
     _approaches()
     _crew_reports()
@@ -466,6 +467,85 @@ func _final_minute() -> void:
     _run(s,["red","heard:self_0","hangup"])
     _until(s,Shift.SELF+Shift.LEAD-30.)
     _check("peephole" in s.objective and s.options("door").has("hold"),"hold the door at the last minute")
+
+func _oxygen_calls() -> void:
+    var s=_watch()
+    _until(s,Shift.BUS)
+    _run(s,["red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"])
+    _until(s,Shift.MEDIC)
+    _run(s,["red","hangup","dial:3103"])
+    _check("Ask Medic 3" in s.objective and "dial" not in s.objective,"already on Lenora’s line")
+    var unheard:Dictionary=s.dump()
+    _run(s,["hangup","dial:2174","cal_pass","heard:cal_pass_1"])
+    _check(s._seen("foot_route") and "Fire 2" in s.objective and "leave on foot by 00:12" in s.history.back(),
+        "Cal can supply the route with the same deadline")
+    var dispatch:Dictionary=s.dump()
+    _until(s,1460.)
+    _check(s.ringing=="" and "calling" not in s.objective,"no callback on the occupied beige line")
+    _until(s,1500.)
+    _check("cal_pass" in s.options("call"),"last possible foot departure")
+    s.tick(.001)
+    _check("cal_pass" not in s.options("call") and "cal_aftermath" in s.options("call"),
+        "Cal's passenger story stays available after the shortcut closes")
+    _check(s.ringing=="" and "calling" not in s.objective,"no clinic ring while talking to Cal")
+    _round_trip(s,"pending clinic callback")
+    s.act("hangup")
+    _check(s.ringing=="beige" and "calling" in s.objective,"clinic rings back when the line is free")
+    s.act("beige")
+    _check("Decide with Ora" in s.objective and "6211" not in s.objective,"do not redial a connected motel")
+    _run(s,["hangup","dial:3103"])
+    _check("medic_go" not in s.options("call") and "medic_explain" not in s.options("call"),
+        "a blocked unit cannot offer an expired route")
+    _check(words.back()=="medic_van_0" and "6211" in s.objective,"clinic after foot deadline")
+    _round_trip(s,"blocked ambulance")
+    _run(s,["hangup","dial:6211"])
+    _until(s,1770.01)
+    _check("No unit" in s.objective and "on the line" in s.objective,"no false clinic deadline")
+    s.restore(dispatch)
+    _run(s,["hangup","dial:6211"])
+    var alerts: Array = []
+    s.alert.connect(func(note): alerts.append(note))
+    words.clear()
+    _until(s,1500.)
+    _check(alerts.is_empty() and words==["clinic_call_0","clinic_call_1"] and "motel_clinic" in s.options("call"),
+        "a live call to Ora can continue straight to the clinic offer")
+    _run(s,["hangup","debrief:bus"])
+    _check(words.back()=="bus_confirm_0","the bridge report remains on tape")
+    s.restore(unheard)
+    _until(s,1501.)
+    s.act("heard:medic_ridge_1")
+    _check("leave on foot by 00:12" in s.history.back() and "6211" in s.objective,
+        "a foot-access caption that finishes late cannot displace the clinic")
+    for action in ["fire_run","motel_clinic"]:
+        for gap in [0.,Shift.REPORT_CLEARANCE,Shift.REPORT_CLEARANCE+.001,14.]:
+            s.restore(dispatch)
+            s.act("hangup")
+            _until(s,(1500. if action=="fire_run" else 1770.)-gap)
+            if action=="motel_clinic": s.act("beige")
+            _run(s,[action,"hangup"])
+            words.clear()
+            _until(s,1860.)
+            var arrival:="fire_safe_0" if action=="fire_run" else "clinic_confirm_0"
+            _check(words.count(arrival)==int(gap>Shift.REPORT_CLEARANCE) and words.count("medic_confirm_0")==1,
+                "only one confirmation at the stamp "+action)
+            _check(s._seen("oxygen") and s.state.medic_result=="saved" and "debrief:medic" in s.options("crt"),
+                "report remains available at any arrival time")
+    s=_watch()
+    _until(s,1510.)
+    _run(s,["red","hangup","beige","hangup","dial:3103"])
+    _check("medic_go" in s.options("call") and words.back()=="medic_present_0",
+        "the clear Ridge still has its own later departure")
+    _until(s,1560.)
+    _check("Send Medic 3" in s.objective,"do not redial an available unit")
+    s.tick(.001)
+    _check("medic_go" not in s.options("call") and "6211" in s.objective,"after last Ridge departure")
+    s=_watch()
+    _until(s,Shift.MEDIC)
+    _run(s,["red","hangup","red","hangup","dial:3103","medic_go","hangup",
+        "dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"])
+    _until(s,1800.)
+    s.act("dial:3103")
+    _check(words.back()=="medic_late_0","a diverted ambulance never refers late callers to the catwalk")
 
 func _incident_log() -> void:
     var s = _watch()
