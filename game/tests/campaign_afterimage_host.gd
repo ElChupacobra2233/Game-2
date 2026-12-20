@@ -367,6 +367,97 @@ func whisper(replay:bool) -> void:
     step(8.)
     check(knocks.size()==1,"no second knock from an earlier fallback")
 
+func door_audio() -> int:
+    var count:=0
+    for child in game.sound.get_children():
+        if child.is_queued_for_deletion() or child.get_meta("transient","")!="knock": continue
+        count+=1
+        check(child is AudioStreamPlayer3D and child.global_position.is_equal_approx(game.sound.DOOR),
+            "overdue knock source at door")
+    return count
+
+func overdue(path:String, mains:bool) -> void:
+    # Keep an actual unanswered call on the other side. Even a dispatcher
+    # who taught the plate three intervals cannot reopen a stamped choice.
+    var route:=Campaign.new()
+    route.restore(self_call)
+    F.until(route,STAMP-.75)
+    if route.power!=mains: route.act("breaker")
+    var point:=source.duplicate(true)
+    point.shift=route.dump()
+    var wiring:="monitor" if mains else "cut"
+    point.director.entry={"stage":"filed","route":wiring,"taps":[2180.,2180.5,2181.625]}
+    game.begin(point)
+    sounds.clear()
+    words.clear()
+    var label:=path+" / "+wiring
+    game.use("red")
+    step(.25)
+    check(game.dialogue.current.get("id")=="self_0",label+" whispered first")
+    match path:
+        "skip": game.dialogue.skip()
+        "drop": game._close()
+    step(.625)
+    check(game.shift.time>STAMP and game.shift.state.door_reply=="silent",label+" stamped")
+    check(game._save("manual"),label+" save just across stamp")
+    game._load_slot("manual",true)
+    var chimes:=[]
+    var cue:=func(id):
+        if id=="knock": chimes.append(game.shift.time)
+    game.shift.effect.connect(cue)
+    if path=="finish":
+        step(.25)
+        check(game.dialogue.current.get("id")=="self_0",label+" sentence still live")
+        for _i in 48:
+            if game.shift._seen("heard_self"): break
+            step(DT)
+    if path!="drop":
+        check(game.shift._seen("heard_self"),label+" hearing survives")
+        game._close()
+    check(game.shift.ringing=="red" and game.shift.state.power==mains,label+" next call on original circuit")
+    var task:String=game._goal()
+    var orders:Dictionary=game.shift.state.orders.duplicate(true)
+    var patch:Array=game.shift.state.patch.duplicate()
+    var decision:Dictionary=game.shift.state.results.duplicate()
+    if path=="drop":
+        check(game.shift.state.knock_eta<0.,label+" fallback retired")
+        step(9.)
+        check(chimes.is_empty() and not game.shift._seen("late_knock") and door_audio()==0,label+" no sound")
+    else:
+        var due:float=game.shift.state.seen.heard_self+3.
+        check(game.shift.state.knock_eta==due,label+" due three seconds after last word")
+        step(due-game.shift.time-DT)
+        check(chimes.is_empty() and door_audio()==0,label+" no early knock")
+        step(DT)
+        check(chimes==[due] and door_audio()==1,label+" one audible contact")
+        check(game.hud.alert.text=="[ Three knocks at the front door ]" and game.hud.alert_timer>0.,
+            label+" caption reports location only")
+        check(game.shift._seen("late_knock"),label+" sound only marker")
+        step(1.75)
+    check(game.station.threshold.contact==Vector4.ZERO and game.shift.horror==4,label+" no pressure")
+    check(game.shift.state.power==mains and game.shift.state.patch==patch and game.shift.state.orders==orders,
+        label+" no electrical or route change")
+    check(game.shift.state.results==decision and game._goal()==task and "red telephone" in task,
+        label+" dispatch objective retained")
+    check(game.director.entry.data.stage=="filed" and game.director.entry.data.route==wiring and
+        game.director.entry.data.echo<0. and game.director.entry.data.heard==0,label+" service contacts quiet")
+    check(game.shift.options("door").is_empty() and not game.shift._seen("knocked"),label+" no unlocked door")
+    game.use("peephole")
+    step(.5)
+    check(not game.station.replacement.visible and not game.shift._seen("double") and "behind_0" not in words,
+        label+" no visitor in glass")
+    game._close()
+    check(game._save("manual"),label+" save after contact")
+    game._load_slot("manual",true)
+    game.shift.effect.connect(cue)
+    game.use("red")
+    step(.25)
+    check(game.shift.state.read.has("lights") and game.dialogue.current.get("id","").begins_with("c5_lights"),
+        label+" Pat remains reachable")
+    step(11.)
+    check(sounds.is_empty() and chimes.size()==int(path!="drop"),label+" no echo or duplicate")
+    game._close()
+
 func junction() -> void:
     var route:=Campaign.new()
     route.restore(self_call)
@@ -455,6 +546,9 @@ func run() -> void:
     interruption(true)
     whisper(true)
     whisper(false)
+    for path in ["skip","finish","drop"]:
+        overdue(path,true)
+        overdue(path,false)
     junction()
     cup()
     passenger_log(false)
