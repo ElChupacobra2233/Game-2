@@ -621,6 +621,12 @@ func _opening_matrix() -> void:
                     s.act("breaker")
                 F.route(s)
                 _record()
+                var pillows: Dictionary = s.state.messages.c2_pillow
+                var version := 0 if medic=="clinic" else 1
+                if bus=="none":
+                    version = 3 if medic=="clinic" else 2
+                verify(pillows.scene=="c2_pillow_"+str(version),label+" clinic, passenger and room continuity")
+                verify(pillows.number==("6211" if bus=="none" else "2174"),label+" living pillow caller")
                 for id in s.book:
                     verify(s.state.results[id]=="saved",label+" reachable later objective "+id)
 

@@ -629,7 +629,7 @@
     },
     {
       "speaker": "Lyle",
-      "text": "She was down ten minutes before anybody thought to turn the transmitter off again.",
+      "text": "He counted her down a rung at a time. When she stepped off, the counting kept going.",
       "delivery": "relief"
     }
   ],
@@ -2348,6 +2348,18 @@
     {
       "speaker": "Ora",
       "text": "Would it be all right if I left them that way till morning?",
+      "delivery": "grief"
+    }
+  ],
+  "c2_pillow_3": [
+    {
+      "speaker": "Ora",
+      "text": "They’ve got patients in every room. I’m still standing here with nine little bars of soap.",
+      "delivery": "grief"
+    },
+    {
+      "speaker": "Ora",
+      "text": "Would it be all right if I left them out till morning?",
       "delivery": "grief"
     }
   ],

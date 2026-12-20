@@ -20,6 +20,13 @@
         "scene": "c2_pillow_1"
       },
       {
+        "when": [
+          "flag:clinic"
+        ],
+        "number": "6211",
+        "scene": "c2_pillow_3"
+      },
+      {
         "when": [],
         "number": "6211",
         "scene": "c2_pillow_2"
