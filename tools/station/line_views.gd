@@ -34,6 +34,7 @@ func _run() -> void:
 	var views := {
 		"arch":[Vector3(-.23,1.51,4.421),Vector3(1.42,1.51,5.856)],
 		"arrival":[Vector3(1.146,1.51,5.541),Vector3(4.355,1.423,5.539)],
+		"evidence":[Vector3(1.857,1.51,2.073),Vector3(1.947,1.435,3.319)],
 		"manual":[Vector3(2.282,1.51,1.746),Vector3(3.53,1.12,1.997)],
 		"south":[Vector3(3.55,1.51,5.434),Vector3(2.391,1.26,7.75)],
 		"telemetry":[Vector3(2.881,1.51,6.224),Vector3(2.18,1.148,4.671)],

@@ -63,17 +63,19 @@ func _run() -> void:
 	for key in views:
 		if "--only" in args and not key in args:
 			continue
-		if key == "rear":
-			station.sync({"cabinet":true,"horror":3,"markers":[[.4,.4]]})
-		if key == "exchange":
-			station.sync({"horror":3,"director_memory":{"stencil":true}})
-		if key == "entry":
-			station.sync({"horror":3})
-		if key == "register":
-			station.sync({"horror":3,"cabinet":true,"context":{"seen":{"archive":true}}})
-			station._process(.47)
-		if key == "dark":
-			station.sync({"power":false,"horror":4})
+		var state := {}
+		if key in ["rear","files"]:
+			state = {"cabinet":true,"horror":3,"markers":[[.4,.4]]}
+		elif key == "exchange":
+			state = {"horror":3,"director_memory":{"stencil":true}}
+		elif key in ["entry","door"]:
+			state = {"horror":3}
+		elif key == "register":
+			state = {"horror":3,"cabinet":true,"context":{"seen":{"archive":true}}}
+		elif key == "dark":
+			state = {"power":false,"horror":4}
+		station.sync(state)
+		station._process(.47)
 		camera.fov = 41 if key == "double" else 69
 		camera.position = views[key][0]
 		camera.look_at(views[key][1])

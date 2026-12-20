@@ -84,6 +84,9 @@ func _run() -> void:
 	check(not player.test_move(at_door,east),"Service doorway is obstructed.")
 	check(not player.test_move(at_door.translated(east),-east),"Cannot return to the main station.")
 	check(_aim(Vector3(2.314,1.51,1.872),Vector3(3.51,1.04,1.99))=="manual","Manual is out of reach.")
+	for x in [1.56,2.21]:
+		check(_aim(Vector3(x,1.51,2.073),Vector3(x,1.57,3.292))=="cabinet","Supplemental label did not enter cabinet.")
+	check(_aim(Vector3(2.86,1.51,2.073),Vector3(2.86,1.035,3.292))=="archive","Campaign labels obstructed the register.")
 	check(_aim(Vector3(3.225,1.51,5.91),Vector3(4.466,1.46,6.01))=="patch","Panel is out of reach.")
 	var pose: Transform3D = player.camera.transform
 	var field: float = player.camera.fov
@@ -125,6 +128,7 @@ func _run() -> void:
 			check(board._numbers[j].text=="%02d"%(i+1),"Displayed source number is wrong.")
 	state.power=false
 	room.sync(state)
+	check(not room.service._light_field and not room._light_field,"Mains loss did not select backup shading.")
 	_mouse(-.765,board._row(5))
 	check(actions[-1]=="unplug:6","Battery operation failed.")
 	_mouse(.827,-.465)

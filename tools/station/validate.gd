@@ -54,6 +54,7 @@ func _check_station() -> void:
 	_expect(is_equal_approx(room._main.light_energy,0.),"Power outage did not cut mains lighting.")
 	_expect(room._trip.rotation.x > 0., "The red breaker handle should point down when off.")
 	_expect(room._fallback.light_energy > 0.,"Inaccessible breaker during outage.")
+	_expect(not room._light_field and not room._hardware.get_shader_parameter("work_lights"),"Missing standby shadow field.")
 	_expect(absf(room._clock_hands[1].rotation.z + TAU*3./60.)<.001,"At 12:03 minute hand must read 3.")
 	room.sync({"time":1500.,"power":true})
 	room._process(.46)
@@ -64,6 +65,7 @@ func _check_station() -> void:
 	_expect(not room._footprints.visible,"The trail persisted after restart.")
 	_expect(room._trip.rotation.x < 0., "Breaker handle failed to return to the on position.")
 	_expect(room._main.light_energy > 0.,"Mains lighting failed to return.")
+	_expect(room._light_field and room._hardware.get_shader_parameter("work_lights"),"Work lighting field did not restore.")
 	_expect(absf(room._clock_hands[1].rotation.z + TAU*12./60.) < .001,"At 12:12 minute hand must read 12.")
 	room.leak_impact()
 	room._process(.08)
@@ -92,6 +94,7 @@ func _check_station() -> void:
 	room.sync({})
 	room._process(.46)
 	_expect(is_zero_approx(room._archive_drawer.position.z),"Dead files tray stayed open on reset.")
+	_check_trays(room)
 	_check_stencil(room,player.camera)
 	var actor = room.replacement
 	_expect(not actor.visible,"The relief dispatcher is visible in ordinary play.")
@@ -157,3 +160,41 @@ func _check_stencil(room, camera: Camera3D) -> void:
 	_expect(room._restencilled,"Returned coat was lost on restore.")
 	room.sync({})
 	_expect(not room._restencilled,"Returned coat leaked across shifts.")
+
+func _check_trays(room) -> void:
+	var sounds: Array[String] = []
+	room.feedback_requested.connect(func(id:String): sounds.append(id))
+	var shift := {"director_memory":{},"cabinet":true,"tray":"records","context":{"seen":{"archive":0}}}
+	room.sync(shift)
+	room._process(.42)
+	_expect(is_equal_approx(room._drawer.position.z,.31) and is_zero_approx(room._archive_drawer.position.z),"Explicit records selection lost to legacy archive state.")
+	shift.tray="archive"
+	room.sync(shift)
+	room._process(.1)
+	room._process(.4)
+	_expect(sounds==["archive_open"],"Opening sounded more than once.")
+	shift.tray="records"
+	room.sync(shift)
+	room._process(.4)
+	_expect(sounds==["archive_open","archive_close"],"Changing trays did not close the archive once.")
+	var restored := shift.duplicate(true)
+	restored.tray="archive"
+	room.sync(restored)
+	_expect(is_equal_approx(room._archive_drawer.position.z,.31),"Restore did not place the archive immediately.")
+	room._process(.4)
+	_expect(sounds.size()==2,"An archive restore made a sound.")
+	restored.cabinet=false
+	room.sync(restored)
+	room._process(.46)
+	_expect(sounds==["archive_open","archive_close","archive_close"],"Closing after restore did not play exactly once.")
+	restored.listener_position=Vector3(2.86,1.51,3.)
+	restored.cabinet=true
+	room.sync(restored)
+	room._process(.46)
+	_expect(sounds.size()==3,"A blocked drawer made a sound without moving.")
+	restored.listener_position.z=2.31
+	room.sync(restored)
+	room._process(.46)
+	_expect(sounds.size()==4 and sounds.back()=="archive_open","Backing away lost the pending movement.")
+	room.sync({})
+	room._process(.46)

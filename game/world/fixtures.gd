@@ -7,6 +7,7 @@ var _mat := {}
 var _surface := {}
 var _bevels := {}
 var _hardware: ShaderMaterial
+var _light_field := true
 
 func _palette() -> void:
 	_finish("plaster", "ffffff", .92, 0, "plaster", 2.9)
@@ -85,6 +86,17 @@ func _finish(key: String, tint: String, rough: float = .65, metal: float = 0, te
 			_surface[m] = finish
 	_mat[key] = m
 	return m
+
+# This only changes a uniform at a switch transition. Dynamic spotlights
+# keep their own shadows and are not part of the packed visibility field.
+func _set_field(working: bool) -> void:
+	if _light_field == working:
+		return
+	_light_field = working
+	for material in _surface.values():
+		material.set_shader_parameter("work_lights",working)
+	if _hardware:
+		_hardware.set_shader_parameter("work_lights",working)
 
 func _glow(key: String, tint: String, energy: float) -> void:
 	var m := _finish(key,tint)
@@ -334,18 +346,18 @@ func _insert(parent: Node3D, p: Vector3, size: Vector2, index: int, angle := 0.)
 func _form(parent: Node3D, p: Vector3, size: Vector2, index: int, angle := 0., curl := 0.) -> MeshInstance3D:
 	return _printed(parent,p,size,index,angle,curl,"paperwork",4)
 
-func _printed(parent: Node3D, p: Vector3, size: Vector2, index: int, angle: float, curl: float, stock: String, rows: int) -> MeshInstance3D:
+func _printed(parent: Node3D, p: Vector3, size: Vector2, index: int, angle: float, curl: float, stock: String, rows: int, columns := 4) -> MeshInstance3D:
 	var quad := QuadMesh.new()
 	quad.size = size
 	var data := _paper_mesh(quad,curl)
 	var coords: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
-	var start := Vector2(index%4,floorf(float(index)*.25))
+	var start := Vector2(index%columns,floorf(float(index)/columns))
 	var fit := Vector2.ONE
 	if stock=="paperwork":
 		var aspect: float = [1,1,1,2,.25,.25,.25,.25,1,1,1,1,4,2,.5,1][index]
 		fit = Vector2(minf(1.,aspect),minf(1.,1./aspect))
 	for n in coords.size():
-		coords[n] = (start+Vector2.ONE*.5+(coords[n]-Vector2.ONE*.5)*.968*fit)/Vector2(4,rows)
+		coords[n] = (start+Vector2.ONE*.5+(coords[n]-Vector2.ONE*.5)*.968*fit)/Vector2(columns,rows)
 	data[Mesh.ARRAY_TEX_UV] = coords
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)

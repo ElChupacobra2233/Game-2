@@ -26,7 +26,9 @@ var _bolt: Node3D
 var _drawer: Node3D
 var _archive_drawer: Node3D
 var _file_latch: StaticBody3D
-var _read_register := false
+var _archive_selected := false
+var _active_cues := {}
+var _pending_sound := ""
 var _opening_limit := .31
 var _warmer: OmniLight3D
 var _trip: Node3D
@@ -83,16 +85,27 @@ func sync(state: Dictionary) -> void:
 	_line = state.get("power", true)
 	_work = state.get("lights", true)
 	_fear = state.get("horror", 0)
+	var had_archive := _archive_selected and _open
+	var restored := state.has("director_memory") and not is_same(_active_cues,state.director_memory)
+	if restored:
+		_active_cues = state.director_memory
 	_open = state.get("cabinet", false)
-	_read_register = state.get("context",{}).get("seen",{}).has("archive")
+	var old_register: bool = state.get("context",{}).get("seen",{}).has("archive")
+	_archive_selected = state.get("tray","archive" if old_register else "records")=="archive"
+	var wants_archive := _archive_selected and _open
+	if had_archive!=wants_archive:
+		_pending_sound = "archive_open" if wants_archive else "archive_close"
+	if restored or state.get("title",false) or state.get("ending_id","")!="":
+		_pending_sound = ""
 	# Leave room for the dispatcher's capsule when working at arm's length.
 	var eye: Vector3 = state.get("listener_position",Vector3.ZERO)
-	var axis := 2.86 if _read_register else 2.21
+	var axis := 2.86 if _archive_selected else 2.21
 	_opening_limit = clampf(2.991-eye.z,0.,.31) if absf(eye.x-axis)<.587 else .31
 	_flicker = state.get("flicker", true)
 	if not is_node_ready() and _clock_hands.is_empty():
 		return
 	_sync_wing(state)
+	_set_field(_line and _work)
 	var secs: float = NIGHT_START + float(state.get("time",0))
 	_clock_hands[0].rotation.z = -TAU * fposmod(secs,43200.) / 43200.
 	_clock_hands[1].rotation.z = -TAU * fposmod(secs,3600.) / 3600.
@@ -112,12 +125,17 @@ func sync(state: Dictionary) -> void:
 	# Cinematic cues are sampled, never integrated into world state.
 	_chair.rotation.y = state.get("chair_yaw",_chair_direction)
 	_bolt.rotation.z = state.get("bolt_turn",0.)
-	if not _initialized:
+	if not _initialized or restored:
+		# A newly restored director owns a fresh dictionary. Snap the
+		# recorded posture without sounding a second drawer movement.
 		_trip.rotation.x = -.56 if _line else .56
 		_toggle.rotation.x = -.42 if _work else .42
-		_drawer.position.z = _opening_limit if _open and not _read_register else 0.
-		_archive_drawer.position.z = _opening_limit if _open and _read_register else 0.
+		_drawer.position.z = _opening_limit if _open and not _archive_selected else 0.
+		_archive_drawer.position.z = _opening_limit if _open and _archive_selected else 0.
 		_initialized = true
+	var action := "cabinet" if wants_archive else "archive"
+	if _file_latch.get_meta("action")!=action:
+		_file_latch.set_meta("action",action)
 	_illumination(1.)
 
 func _process(delta: float) -> void:
@@ -125,11 +143,16 @@ func _process(delta: float) -> void:
 		_ripple(_drip_time + delta)
 	_trip.rotation.x = move_toward(_trip.rotation.x, -.56 if _line else .56, delta*8.5)
 	_toggle.rotation.x = move_toward(_toggle.rotation.x, -.42 if _work else .42, delta*15.)
-	_drawer.position.z = move_toward(_drawer.position.z,_opening_limit if _open and not _read_register else 0.,delta*.95)
-	_archive_drawer.position.z = move_toward(_archive_drawer.position.z,_opening_limit if _open and _read_register else 0.,delta*.95)
-	var action := "cabinet" if _open and _read_register else "archive"
-	if _file_latch.get_meta("action")!=action:
-		_file_latch.set_meta("action",action)
+	_drawer.position.z = move_toward(_drawer.position.z,_opening_limit if _open and not _archive_selected else 0.,delta*.95)
+	var previous := _archive_drawer.position.z
+	_archive_drawer.position.z = move_toward(previous,_opening_limit if _open and _archive_selected else 0.,delta*.95)
+	if _pending_sound!="":
+		var travel := _archive_drawer.position.z-previous
+		if (travel>0. and _pending_sound=="archive_open") or (travel<0. and _pending_sound=="archive_close"):
+			feedback_requested.emit(_pending_sound)
+			_pending_sound = ""
+		elif _pending_sound=="archive_close" and is_zero_approx(previous):
+			_pending_sound = ""
 	_sweep += delta
 	# A short double stumble from a tired fluorescent ballast, then long stillness.
 	var phase := fposmod(_sweep, 79.6)
@@ -143,9 +166,9 @@ func _illumination(fraction: float) -> void:
 	_main.light_energy = 1.39*fraction if on else 0.
 	_spill.light_energy = .31*fraction if on else 0.
 	_map_light.light_energy = .36 if on else 0.
-	_bounce.light_energy = .245 if on else .043
+	_bounce.light_energy = .279 if on else .051
 	_rear.light_energy = .46 if on else 0.
-	_sconce.light_energy = .33 if _line else 0.
+	_sconce.light_energy = .369 if _line else 0.
 	_warmer.light_energy = .079 if _line else 0.
 	_fallback.light_energy = .46 if not on else 0.
 	_emergency.light_energy = .48 if not on else .35

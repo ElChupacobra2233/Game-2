@@ -28,6 +28,7 @@ func _ready() -> void:
 	_battery()
 	_lights()
 	_manual()
+	_supplemental_labels()
 	_batch_static()
 	panel = BOARD.new()
 	panel.name = "TieLines"
@@ -48,6 +49,7 @@ func enable(value: bool) -> void:
 
 func sync(state: Dictionary) -> void:
 	_powered = state.get("power",true)
+	_set_field(_powered and state.get("lights",true))
 	_main.light_energy = .78 if _powered else .22
 	_alarm.light_energy = .11 if _powered else .44
 	_worklight.light_energy = .84 if _powered else .69
@@ -238,3 +240,16 @@ func _manual() -> void:
 	for y in [-.11,0.,.11]:
 		_c(book,Vector3(-.148,y,.041),.013,.027,"steel",true)
 	_hit(book,Vector3.ZERO,Vector3(.391,.372,.142),"manual")
+
+func _supplemental_labels() -> void:
+	# These two trays carry the optional evidence during an extended shift.
+	# The original short shift has only the 1965 exhibit and no such labels.
+	for i in 2:
+		var plate := _at(self,Vector3(1.56+.65*i,1.57,3.327),180.)
+		_b(plate,Vector3.ZERO,Vector3(.601,.112,.047),"iron")
+		_b(plate,Vector3(0,0,.023),Vector3(.591,.101,.018),"steel")
+		_printed(plate,Vector3(0,0,.034),Vector2(.563,.086),i,0.,0.,"case_cards",1,2)
+		for k in [-1.,1.]:
+			_c(plate,Vector3(k*.289,0,.034),.005,.009,"grille",true)
+			_b(plate,Vector3(k*.219,-.044,-.051),Vector3(.028,.087,.097),"iron")
+		_hit(plate,Vector3(0,0,.012),Vector3(.618,.134,.067),"cabinet")

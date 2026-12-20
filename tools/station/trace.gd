@@ -1,14 +1,15 @@
 extends SceneTree
-## Offline export of structural volumes for the ambient occlusion pass.
+## Export static obstructions for indirect contact and directional shadows.
+## Animated contacts use small real-time decals.
 
 class Structure extends "res://world/station.gd":
 	var occupied: Array = []
 	func _batch_static() -> void:
-		_export(self)
+		_export(self,false)
 
-	func _export(node: Node3D) -> void:
+	func _export(node: Node3D, annex: bool) -> void:
 		for child in node.get_children():
-			if child.has_meta("movable"):
+			if child.has_meta("movable") or child.name=="TieLines":
 				continue
 			if child is MeshInstance3D:
 				if child.mesh is QuadMesh:
@@ -16,19 +17,43 @@ class Structure extends "res://world/station.gd":
 				var bounds: AABB = child.global_transform * child.mesh.get_aabb()
 				if bounds.size.length() < .07:
 					continue
+				if annex and (bounds.end.z<4.09 or bounds.end.x<1.05):
+					continue
 				occupied.append([bounds.position.x,bounds.position.y,bounds.position.z,bounds.end.x,bounds.end.y,bounds.end.z])
 			elif child is Node3D:
-				_export(child)
+				_export(child,annex)
+
+class LineRoom extends "res://world/line_room.gd":
+	func _batch_static() -> void:
+		pass
 
 func _initialize() -> void:
 	call_deferred("_dump")
 
 func _dump() -> void:
 	var shell := Structure.new()
+	var wing := LineRoom.new()
 	root.add_child(shell)
+	root.add_child(wing)
+	shell._export(wing,true)
+	# Match physically static neighbouring props without loading all of their
+	# surfaces. No document, camera-only actor or phone is baked into the room.
+	shell.occupied.append_array([
+		[-1.325,.689,-.525,1.325,.76,.525],
+		[-1.225,.095,-.433,1.225,.715,-.391],
+		[-1.282,.012,-.456,-.69,.689,.436],
+		[.69,.012,-.456,1.282,.689,.436],
+		[1.47,0.,4.22,2.89,.771,4.82],
+		[1.47,.768,4.22,2.89,1.14,4.743],
+		[1.47,1.139,4.22,2.89,1.482,4.624],
+		[4.179,.769,4.784,4.748,2.12,7.214],
+		[-.856,.841,5.505,-.748,1.782,5.934],
+		[-.856,1.031,5.428,-.739,1.678,5.997],
+		[-.874,1.71,5.599,-.713,1.888,5.821],
+	])
 	var path := ProjectSettings.globalize_path("res://../build/station")
 	DirAccess.make_dir_recursive_absolute(path)
-	var file := FileAccess.open(path + "/volumes.json",FileAccess.WRITE)
+	var file := FileAccess.open(path+"/volumes.json",FileAccess.WRITE)
 	file.store_string(JSON.stringify(shell.occupied))
 	print(shell.occupied.size()," volumes exported")
 	quit()
