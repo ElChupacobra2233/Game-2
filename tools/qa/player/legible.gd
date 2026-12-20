@@ -2,8 +2,10 @@ extends "first.gd"
 ## Check the complete spoken demo through the normal accessibility controls.
 const ESSENTIAL_SOUNDS := {
 	"bus_river_0":"crossing bell", "bus_river_2":"Children cry", "bus_river_4":"twice",
-	"medic_blocked_0":"air horn", "relay_shock_0":"electrical hum"
+	"medic_blocked_0":"air horn", "relay_shock_0":"electrical hum",
+	"bus_river_3":"Metal scrapes. Two clicks."
 }
+const TIMED := ["bus_river_3","cal_aftermath_1","behind_0"]
 var sound_only := "--sound-cues" in OS.get_cmdline_user_args()
 var sounds := {}
 var layout := ""
@@ -57,6 +59,8 @@ func inspect_frame() -> void:
 		layout=""
 		return
 	var view: String = game.modal+"_"+cue
+	var phase: int = game.dialogue._caption_phase
+	if cue in TIMED: view += "_"+str(phase)
 	# Wait for two layout passes and the host’s caption reservation.
 	if layout!=view:
 		layout=view
@@ -67,6 +71,22 @@ func inspect_frame() -> void:
 	var caption: Rect2 = hud.caption_bg.get_global_rect()
 	var spoken_line: Label = hud.speech
 	var speaker: String = game.dialogue.current.speaker
+	var words: String = game.dialogue.current.text
+	# The archive keeps the whole sentence. The live performance carries
+	# speaker locations and physical sounds that change within one take.
+	if cue == "behind_0":
+		if phase == 1 or (phase == 2 and sound_only):
+			speaker = ""
+			words = "[Chair creaks at the desk.]" if sound_only else "[A chair creaks.]"
+		elif phase == 0:
+			speaker = "Through the door"
+			words = "Give me the book."
+		else:
+			speaker = "At the desk"
+			words = "You can go home."
+	elif cue in TIMED and phase == 1:
+		speaker = ""
+		words = "[Metal scrapes. Two clicks.]"
 	observed[cue]=true
 	sampled+=1
 	if sound_only and not speaker.is_empty():
@@ -74,7 +94,7 @@ func inspect_frame() -> void:
 		return
 	if speaker.is_empty(): sounds[cue]=spoken_line.text
 	check(hud.speaker.text==speaker.to_upper() and hud.speaker.visible==(not speaker.is_empty()),"Speaker identification • "+view)
-	check(hud.caption_bg.is_visible_in_tree() and spoken_line.text==game.dialogue.current.text,"Caption text • "+view)
+	check(hud.caption_bg.is_visible_in_tree() and spoken_line.text==words,"Caption text • "+view)
 	check(spoken_line.get_theme_font_size("font_size")==34,"Caption size • "+view)
 	check(spoken_line.get_line_count()<=spoken_line.get_visible_line_count() and root.get_visible_rect().encloses(caption),"Complete caption fits • "+view)
 	check(not hud.solid_back.visible and not hud.objective.visible,"No task over speech • "+view)

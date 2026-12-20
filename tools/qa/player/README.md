@@ -63,9 +63,9 @@ godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/legible.gd -- 
 
 `legible.gd` enables reduced flashes, persistent high-contrast guidance and the largest captions from the title menu. It follows the detailed opening through the final scene. It opens the largest directory transcript during the handover and reviews the shift log on both telephone lines. The keyboard route also types during both calls.
 
-The script samples each foreground line after the interface has settled. Checks cover text, size, visible line count, screen bounds, task visibility and overlap with buttons whose scroll area is visible. Inspect rendered captures separately for readability, motion and visual contrast.
+The script samples each foreground line after the interface has settled. Checks cover text, size, visible line count, screen bounds, task visibility and overlap with buttons whose scroll area is visible. It inspects the sound of the rear latch within Cal’s recording and the change of speaker location during the visit. Add `--rabbit` to test both plays of Cal’s later call. Use `tools/audio/test_visitor.gd` at `--max-fps 60` for the actual audio clock and phase timing. Inspect rendered captures separately for readability, motion and visual contrast.
 
-Add `--sound-cues` after `--` to turn off speech captions. The crossing bell, children, siren pattern, air horn and electrical hum must still appear in writing. The script verifies both the individual captions and the choice saved to the private profile.
+Add `--sound-cues` after `--` to turn off speech captions. The crossing bell, children, rear latch, siren pattern, air horn and electrical hum must still appear in writing. The script verifies both the individual captions and the choice saved to the private profile.
 
 ## Live alarms without standby
 

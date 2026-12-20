@@ -93,7 +93,7 @@ Run `godot --headless --path game -s ../tools/map/field_test.gd` for projection,
 
 The production layout is shared by the test rig and desk host through `DeskMap.layout()`. The 760 × 507 mm paper sits just clear of the duty clipboard and curls at the front of the desk. The grip follows the paper, raising the wrist over the largest crease and lifting the tip when the school bus crosses its path. The observer can interrupt the drawing by returning to the receiver.
 
-Run `godot --headless --fixed-fps 60 --path game -s ../tools/map/reach_test.gd` to sample the underside of the imported grip over the sheet, miniature and clipboard. The test projects all four corners at five zoom positions, then simulates writing and releasing the pencil at 20, 60 and 144 fps. It checks contact with the wax, the shadow position, a 3–6 mm breathing arc above a completed stroke and clearance while moving over the parked miniature. Inspect the moving cuff, cast shadows and letter spacing on a graphical display.
+Run `godot --headless --fixed-fps 60 --path game -s ../tools/map/reach_test.gd` to sample the underside of the imported grip over the sheet, miniature and clipboard. The test projects all four corners at five zoom positions, then simulates writing and releasing the pencil at 20, 60 and 144 fps. It checks contact with the wax, the shadow position, a 1.3–2.4 mm breathing arc above a completed stroke and clearance while moving over the parked miniature. Inspect the moving cuff, cast shadows and letter spacing on a graphical display.
 
 Additional switches on `tools/qa/player/field.gd` exercise the same equipment through the production scene.
 
