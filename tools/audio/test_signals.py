@@ -1,0 +1,114 @@
+"""Measure audible clue patterns in the actual encoded game assets."""
+from __future__ import annotations
+
+import argparse
+
+import numpy as np
+from scipy import signal
+import soundfile as sf
+
+from dsp import RES, SR, band
+
+
+def read(name):
+    samples, rate = sf.read(RES / (name + ".ogg"))
+    assert rate == SR and samples.ndim == 1, f"Wrong signal format for {name}"
+    return samples
+
+
+def interval(x, start, end):
+    part = x[round(start*SR):round(end*SR)]
+    assert len(part), f"Empty interval {start} to {end}"
+    return part
+
+
+def spectrum(x, start, end):
+    part = interval(x, start, end)
+    return np.abs(np.fft.rfft(part * np.hanning(len(part)), SR))
+
+
+def envelope(x, low, high, step=.01):
+    sos = signal.butter(4, [low, high], "bandpass", fs=SR, output="sos")
+    y = signal.sosfilt(sos, x)
+    n = round(step*SR)
+    return np.sqrt(np.mean(y[:len(y)//n*n].reshape(-1, n)**2, axis=1))
+
+
+def ringing():
+    red = envelope(read("field/red"), 2200, 6100, .005)
+    peaks, _ = signal.find_peaks(red, prominence=red.max()*.16, distance=8)
+    assert len(peaks) == 18, f"Expected nine paired strikes, found {len(peaks)} strikes"
+    assert np.allclose(np.diff(peaks[::2])*.005, .112, atol=.018)
+    beige = envelope(read("field/beige"), 3600, 5100, .005)
+    peaks, _ = signal.find_peaks(beige, prominence=beige.max()*.16, distance=8)
+    assert len(peaks) >= 21, "Day line sounds like the red bell"
+    for key in "1234567890":
+        row, column = divmod("123456789*0#".index(key), 3)
+        expected = [697, 770, 852, 941][row], [1209, 1336, 1477][column]
+        mag = spectrum(read("field/dial_" + key), .024, .129)
+        peaks, _ = signal.find_peaks(mag, distance=35, height=mag.max()*.46)
+        assert np.allclose(peaks, expected, atol=3.), f"Incorrect DTMF for {key}: {peaks}"
+
+
+def crossing(name, first):
+    bell = envelope(read(name), 690, 795, .035)
+    strong = 0
+    for time in np.arange(first, 3.1, .382):
+        start = round(time/.035)
+        strong += bell[start:start+4].max() >= .43*bell.max()
+    assert strong >= 7, f"Crossing bell obscured in {name}"
+
+
+def fire_two(name):
+    horn = envelope(read(name), 393, 890, .05)
+    pulses = signal.find_peaks(horn, distance=19, prominence=horn.max()*.51)[0]
+    assert len(pulses) == 2, f"Expected two pulses, found {len(pulses)} in {name}"
+    assert horn[24:31].mean() < horn.max()*.23, f"Lost gap in {name}"
+
+
+def demo():
+    ringing()
+    crossing("vo/bus_river_0", .20)
+    fire_two("vo/bus_river_4")
+    exchange = read("vo/relay_shock_4")
+    assert interval(exchange, .07, .34).std() > .04
+    assert interval(exchange, .85, 1.54).std() < .002, "The main did not cut out"
+    print("DEMO SIGNAL QA  Both bells, ten DTMF pairs, crossing bell, double siren and power loss")
+
+
+def campaign():
+    root = "campaign/vo/"
+    crossing(root + "c2_spur_danger_0", .15)
+    carrier = read(root + "c3_tower_danger_0")
+    high = np.argmax(spectrum(carrier, .14, .45))
+    low = np.argmax(spectrum(carrier, 2.65, 2.96))
+    assert abs(high/low - 2.) < .012, "Tower carrier did not fall a full octave"
+    cutoff = read(root + "c3_tower_danger_3")
+    assert np.argmax(spectrum(cutoff, .14, .45)) == low, "Tower carrier changed frequency"
+    assert interval(cutoff, 1.78, 2.14).std() < .038, "Carrier did not drop"
+    contacts = envelope(read(root + "c3_party_danger_0"), 540, 3270)[:95]
+    pulses = signal.find_peaks(contacts, distance=9, prominence=contacts.max()*.18)[0]
+    assert len(pulses) == 6, f"Expected six contacts, found {len(pulses)}"
+    sob = read(root + "c4_ident_danger_0")
+    correlation = np.corrcoef(interval(sob, .2, 1.7), interval(sob, 2.2, 3.7))[0, 1]
+    assert correlation > .965, f"Expected exactly repeated sob, similarity {correlation:.2f}"
+    fire_two(root + "c5_hush_danger_0")
+    office = read("field/hum")
+    call = read(root + "c5_lights_danger_0")
+    assert np.argmax(spectrum(office, .14, .45)) == np.argmax(spectrum(call, .14, .45))
+    # The telephone channel changes phase near 120 Hz. Put the room through
+    # the same passband before comparing the actual waveform between arcs.
+    relayed = band(office, 130., 4740.)
+    for start, end in ((.07, .47), (.95, 1.22), (2.01, 3.01)):
+        correlation = np.corrcoef(interval(relayed, start, end), interval(call, start, end))[0, 1]
+        assert correlation > .97, f"Ballast on the call differs from the room: {correlation:.2f}"
+    print("CAMPAIGN SIGNAL QA  Crossing, octave, carrier, six contacts, repeated sob, siren and ballast")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--campaign", action="store_true")
+    args = parser.parse_args()
+    demo()
+    if args.campaign:
+        campaign()

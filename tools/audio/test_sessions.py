@@ -1,0 +1,77 @@
+"""Verify private actor exports and offline replacement from a synthetic WAV fixture."""
+from __future__ import annotations
+
+import csv
+import hashlib
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+import soundfile as sf
+
+import actors
+import dsp as d
+import mix
+import sessions
+
+
+class Sessions(unittest.TestCase):
+    def setUp(self):
+        work = TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.folder = Path(work.name)
+        self.file = self.folder / "coda_present_0.wav"
+        self.entry = {"speaker": "You", "channel": "local", "text": "Present."}
+        t = np.arange(48000)/48000
+        self.tone = .12 * np.sin(2*np.pi*321*t) * np.sin(np.pi*t)**2
+        sf.write(self.file, self.tone, 48000)
+
+    def test_actor_sheets(self):
+        extended = actors.CAMPAIGN.exists()
+        expected = {f"{scene}_{i}.wav" for full, coda in [(False, False), (False, True), (extended, False)]
+                    for scene, i, entry in actors.cue_sheet(full, coda) if entry["speaker"]}
+        sessions.write(self.folder, sessions.rows(extended))
+        names = []
+        for sheet in self.folder.glob("*.csv"):
+            with sheet.open(encoding="utf-8-sig") as handle:
+                for line in csv.DictReader(handle):
+                    self.assertEqual(line["actor"], sessions.actor_name(line["character"]))
+                    self.assertEqual(sheet.stem, line["actor"])
+                    self.assertTrue(line["spoken"].strip())
+                    names.append(line["file"])
+        self.assertEqual(len(names), len(expected))
+        self.assertEqual(set(names), expected)
+
+    def test_offline_replacement(self):
+        with patch.object(mix, "CODA_DUBS", self.folder), \
+                patch.object(mix.distress, "direct", side_effect=AssertionError("Acted twice")):
+            result = mix.mix(None, "coda_present", self.file.stem, self.entry, self.file)
+        ogg = self.file.with_suffix(".ogg")
+        x, rate = sf.read(ogg)
+        self.assertEqual(rate, d.SR)
+        self.assertEqual(result["frames"], len(x))
+        self.assertGreaterEqual(len(x), int(d.SR*1.72))
+        self.assertEqual(result["recording"], hashlib.sha256(self.file.read_bytes()).hexdigest())
+        self.assertEqual(np.argmax(abs(np.fft.rfft(x[:rate], rate))), 321)
+        self.assertFalse(mix.should_render(self.file.stem, self.entry, result, ogg, self.file, True))
+        self.assertFalse(mix.should_render(self.file.stem, self.entry, result, ogg, None, True))
+        with self.assertRaises(ValueError):
+            mix.should_render(self.file.stem, self.entry, result, ogg, None, False)
+        with self.assertRaises(ValueError):
+            mix.should_render(self.file.stem, self.entry, {}, ogg, None, True, recorded_only=True)
+        sf.write(self.file, self.tone*.5, 48000)
+        self.assertTrue(mix.should_render(self.file.stem, self.entry, result, ogg, self.file, True))
+
+    def test_invalid_files(self):
+        for audio in [np.zeros(48000), np.full(48000, np.nan), np.column_stack([self.tone, self.tone])]:
+            sf.write(self.file, audio, 48000, subtype="FLOAT")
+            with self.assertRaises(ValueError):
+                mix.dry_take(self.file)
+        with self.assertRaises(ValueError):
+            mix.mix(None, "coda_present", self.file.stem, {"speaker":"", "cue":"drip"}, self.file)
+
+
+if __name__ == "__main__":
+    unittest.main()

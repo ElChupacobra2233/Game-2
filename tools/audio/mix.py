@@ -180,6 +180,8 @@ def perform(scene, line, raw, recorded=False):
     distress = scene in ("bus_river", "booth") or (scene == "relay_shock" and "!" in line["text"])
     peak = .0024
     active = np.flatnonzero(abs(raw) > peak)
+    if not len(active):
+        raise ValueError(f"No audible voice samples for {scene}")
     x = raw[max(0,active[0]-1200):active[-1]+2040]
     if recorded:
         pass
@@ -207,17 +209,29 @@ def perform(scene, line, raw, recorded=False):
     return np.concatenate((d.zero(before), x, d.zero(.17)))
 
 
+def route(scene, line):
+    """Share monitoring and script directions with the recording sheets."""
+    if line.get("channel"):
+        return line["channel"]
+    if scene in ("handover", "archive"):
+        return "tape"
+    if scene == "behind":
+        return "local"
+    if line["speaker"] in ("Tess", "Vega", "Lenora", "June", "Ira") or scene == "weather":
+        return "radio"
+    return "phone"
+
+
 def channel(scene, line, x):
     speaker = line["speaker"]
     if not speaker:
         gain = -31. if scene == "line_dead" else -21.5
         return d.master(d.band(x, 130., 4740.), gain)
     t = np.arange(len(x)) / d.SR
-    tape = scene in ("handover", "archive") or line.get("channel") == "tape"
-    hall = scene == "behind" or line.get("channel") == "local"
-    radio = speaker in ("Tess", "Vega", "Lenora", "June", "Ira") or scene == "weather"
-    if line.get("channel"):
-        radio = line["channel"] == "radio"
+    feed = route(scene, line)
+    tape = feed == "tape"
+    hall = feed == "local"
+    radio = feed == "radio"
     crisis = scene in ("bus_river", "medic_blocked", "relay_shock", "booth")
     operator = speaker in ("Operator", "You")
     x = d.wet(x, .016 if not hall else .081, .079 if not hall else .28)
@@ -271,13 +285,19 @@ def digest(line):
     return hashlib.sha256(json.dumps(line, sort_keys=True).encode()).hexdigest()
 
 
+def dry_take(performance):
+    raw, rate = sf.read(performance)
+    if raw.ndim != 1 or not raw.size or not np.isfinite(raw).all() or np.std(raw) < .002:
+        raise ValueError(f"Expected one audible dry mono line at {performance}")
+    return signal.resample_poly(raw, d.SR, rate)
+
+
 def mix(studio, scene, key, line, performance=None):
     d.seed(key)
     if performance:
-        raw, rate = sf.read(performance)
-        if raw.ndim != 1 or not line["speaker"] or np.std(raw) < .002:
-            raise ValueError(f"Expected one dry mono spoken line at {performance}")
-        raw = signal.resample_poly(raw, d.SR, rate)
+        if not line["speaker"]:
+            raise ValueError(f"A spoken take cannot replace sound clue {key}")
+        raw = dry_take(performance)
     else:
         raw = studio.take(scene, line)
     if raw is None:
@@ -313,6 +333,21 @@ def save_manifest(path, meta):
     os.replace(temp, path)
 
 
+def should_render(key, line, previous, audio, performance, changed, recorded_only=False):
+    """Protect cleared takes when a local recording folder is unavailable."""
+    if recorded_only and line["speaker"] and not performance:
+        raise ValueError(f"No dry recording for {key} in recorded-only mode")
+    same = previous.get("source") == digest(line) and audio.exists()
+    if performance:
+        same &= previous.get("recording") == hashlib.sha256(performance.read_bytes()).hexdigest()
+    same &= previous.get("dependency") == clues.dependency(key)
+    if changed and same:
+        return False
+    if previous.get("recording") and not performance:
+        raise ValueError(f"Missing recording for {key}. Supply --performances to preserve it.")
+    return True
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("models", type=Path)
@@ -322,7 +357,10 @@ if __name__ == "__main__":
     bank.add_argument("--campaign", action="store_true", help="Work only on chapters 2 through 6")
     bank.add_argument("--coda", action="store_true", help="Work only on recorded demo aftermaths")
     parser.add_argument("--performances", type=Path, help="Directory of optional dry, mono WAV takes")
+    parser.add_argument("--recorded-only", action="store_true", help="Disable synthetic voice fallback")
     args = parser.parse_args()
+    if args.recorded_only and not args.performances:
+        parser.error("--recorded-only requires --performances")
     studio = Studio(args.models)
     manifest = CODA_MANIFEST if args.coda else (LONG_MANIFEST if args.campaign else MANIFEST)
     dubs = CODA_DUBS if args.coda else (LONG_DUBS if args.campaign else DUBS)
@@ -340,15 +378,9 @@ if __name__ == "__main__":
         performance = args.performances / f"{key}.wav" if args.performances else None
         if performance and not performance.is_file():
             performance = None
-        previous = meta.get(key, {})
-        same = previous.get("source") == digest(line) and (dubs/f"{key}.ogg").exists()
-        if performance:
-            same &= previous.get("recording") == hashlib.sha256(performance.read_bytes()).hexdigest()
-        same &= previous.get("dependency") == clues.dependency(key)
-        if args.changed and same:
+        if not should_render(key, line, meta.get(key, {}), dubs/f"{key}.ogg", performance,
+                             args.changed, args.recorded_only):
             continue
-        if previous.get("recording") and not performance:
-            raise ValueError(f"Missing recording for {key}. Supply --performances to preserve it.")
         meta[key] = mix(studio, scene, key, line, performance)
         changed += 1
         if changed % 8 == 0:

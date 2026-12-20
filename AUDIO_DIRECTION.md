@@ -21,12 +21,16 @@ python tools/audio/score.py
 python tools/audio/mix.py "$MODELS" --changed
 python tools/audio/mix.py "$MODELS" --coda --changed
 python tools/audio/verify.py
+python tools/audio/test_signals.py
+python tools/audio/test_sessions.py
 godot --headless --path game --import
 godot --headless --path game --script ../tools/audio/test_audio.gd
 godot --headless --path game --script ../tools/audio/test_mix.gd
 ```
 
 `--changed` uses the cue sheet hash. Use `--only bus_river self` to force a new mix after processing changes. To substitute cleared performances, pass `--performances /path/to/dry` with mono WAVs named after the same take IDs. Keep actor files outside source control. Prior recording hashes prevent accidental synthetic replacement. The renderer holds captions to at most 18 characters per second.
+
+`python tools/audio/sessions.py /path/to/private/sheets --campaign` exports one UTF-8 CSV per performer. The dispatcher and Operator have a shared sheet. Each row contains the spoken text, adjacent dialogue, decision context, direction, timing and expected filename. Omit `--campaign` for the opening and aftermaths. Use `--performances /path/to/dry` to compare replacement WAVs with the mix. Add `--recorded-only` to a mix command to disable synthetic fallback for selected lines.
 
 `python tools/audio/trailer.py build/private_audio` writes a private 60-second sound edit, score stem and SRT. Verify timing after dialogue edits.
 
@@ -41,6 +45,7 @@ python tools/audio/campaign.py
 python tools/audio/underscore.py
 python tools/audio/mix.py "$MODELS" --campaign --changed
 python tools/audio/verify.py --campaign
+python tools/audio/test_signals.py --campaign
 godot --headless --path game --import
 godot --headless --path game --script ../tools/audio/test_audio.gd -- --campaign
 godot --headless --path game --script ../tools/audio/test_score.gd
