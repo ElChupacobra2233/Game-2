@@ -898,5 +898,11 @@
       "speaker": "Tess",
       "text": "They won't make it before the switch. Cut your breaker. Don't wait for them!"
     }
+  ],
+  "window_warning": [
+    {
+      "speaker": "You",
+      "text": "Don't look out the window. He'll know you can see him."
+    }
   ]
 }

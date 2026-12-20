@@ -33,6 +33,8 @@ Every interrupted death leaves someone waiting for an answer. The Operator hears
 
 A voice alone cannot authenticate a caller. Look for another witness, an old entry or a sound captured on an independent circuit. The voice on the 1965 tape, the person outside the door and the woman answering the next call need not be the same person. The first unmistakable physical contradiction is the view through the glass. Earlier traces can have ordinary explanations.
 
+The warning at the window is optional. Let a parked car and a light crossing a page suggest that the instruction came too late. Leave open which dispatcher said it. At the later self-call stamp, borrow a small habit from the player’s hands. The side of the door it comes from is the evidence.
+
 Preserve the small contradictions. Cal opens the bus door and watches himself drive past. A boy has a rabbit, while Wren has one stitched to her bag. June remembers SOUTH even on a night when the player never selected it. Ruth says she had both hands in her pockets and never knocked.
 
 [Character notes](CHARACTER_BIBLE.md) · [Case solutions and ending conditions](EMERGENCY_DATABASE.md) · [Clock and persistence](TIMELINE_RULES.md)

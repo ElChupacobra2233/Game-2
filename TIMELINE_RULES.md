@@ -32,6 +32,12 @@ The first four minutes of real time cover sixteen minutes on the desk clock. Wit
 12. Personal invitations reach the CRT at `file_at` or at the start of the suggestion window. Standby preserves them. The desk can list a number quietly before it suggests making the call. A new forecast clears the selected reminder. Only asking the question retires it and stores the answer in Messages.
 13. Automatic decision checkpoints precede answering each red call. Loading a save restores its own contacts, orders, evidence, tape history and previous decisions. Campaign and standalone saves use separate slots.
 
+## Optional encounters
+
+The window warning plays at most once per shift. The director needs a free line or a revised recording. The shift must have recorded the rescue of Bus 7, Vega must be back at base and the local board must have power and a live carrier. A dispatch, a signal test, a waiting call or a transfer to 0009 excludes it. The opener reserves the wet step, Cal’s confirmation and the medical crew’s actual arrival. Chapter two also protects a moving evacuation and an unsafe rail crossing. Looking and looking away leave the same resources and callers available.
+
+The extended self call transmits at 02:28:15. At 02:37:15 the result locks, even if the player answered late. A clear line can return two to four earlier equipment sounds with their actual spacing. The save retains only known equipment names and shift times for this cue. It never stores recordings, typed text or numbers dialed. Admitting the visitor puts the return at the chair. A held bolt, a successful readback and an unanswered door leave it outside. No source or an occupied channel means a permanent miss. Standby passes directly to the report. A live shift files the report immediately on the CRT and leaves eight seconds before its automatic playback. Listening manually cancels the automatic take.
+
 ## Verification
 
 From the repository root run `godot --headless --path game --script res://tests/campaign_test.gd`. The companion `campaign_smoke.gd` follows a clean route. `campaign_deadlines.gd` walks all 26 later incidents at 30 seconds remaining, including blocked searches, live alternatives and alerts at the exact last departure. The test suite covers full timelines, typed saves, standby, delayed outcomes and the ending matrix. Each of 576 late histories checks the prediction against the result, including the effects of prior losses and a disputed visitor.
@@ -45,3 +51,5 @@ From the repository root run `godot --headless --path game --script res://tests/
 `campaign_lamp.gd` checks both tower supplies, both early bus outcomes, the interrupted circuit, the booth deadline, duplicate sounds, and accessible window captions.
 
 Run `godot --headless --path game --script ../tools/qa/optional_clock.gd -- --rehearsal` for an accelerated night without standby. The host visits both windows, compares the cassette tracks, makes fourteen personal calls, matches the door rhythm and ticket, and listens to two possible handovers. The test positions the camera for the west window. The player input suite checks walking and aiming separately.
+
+`shift_afterimage.gd` checks the opportunity, protected arrivals and all eight reports. `campaign_afterimage.gd` covers transfer, line and power exclusions, the +540 return, spacing across the opening clock change, restored and malformed gesture data, manual playback and all seven extended reports. These tests inspect simulation state and emitted events.

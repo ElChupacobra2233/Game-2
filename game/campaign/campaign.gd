@@ -22,6 +22,7 @@ const LAST_CREST := 12315.0 # 03:12:15
 const BUS_UNLOAD := 2520.0 # 00:29
 const BOARDING := 45.0
 const DRIVE_BY := 12.0
+const SELF_REPORT_GAP := 8.0
 const FINISH := 13500.0 # 03:32
 const ROSTER := ["4820","6550","4419","4170","5036","0037","1406"]
 const CONTACTS := {
@@ -47,6 +48,7 @@ const EXTRA := {
     "coat": Claim.INITIAL, "lamp": LampTest.INITIAL, "traffic": {},
     "panel": {"gate": 0, "head": 7.5, "trend": 0.0, "battery": false, "fault": false},
     "follow_open": false, "follow_key": "",
+    "self_report_pending": false,
     "incoming": {}, "messages": {}, "checkins": {}, "mail_open": false, "original_board": "", "room_cost": false
 }
 
@@ -74,6 +76,7 @@ func _init() -> void:
     for prompt in JSON.parse_string(FileAccess.get_file_as_string(CHECKINS)):
         _checkins[prompt.id] = prompt
     _schedule = _at.keys() + _due.keys() + TRANSITIONS.slice(1) + [FINISH]
+    _schedule.append(_deadline("self")+SELF_REPORT_GAP)
     for event in _callbacks:
         _schedule.append(event)
     _schedule.sort()
@@ -429,7 +432,15 @@ func _resolve(id: String) -> void:
         state.trust[c.bond] = state.trust.get(c.bond, 0) + (1 if saved else -1)
     _log(c.won if saved else c.lost)
     var outcome: String = c.get("report" if saved else "loss", "")
-    if outcome != "":
+    if id=="self" and not _waiting:
+        # Stamp the result immediately. Give the optional acoustic return
+        # clear air at +540. The report remains accessible on tape throughout.
+        state.voice_log[id] = outcome
+        state.self_report_pending = true
+        state.skip = false
+    elif outcome != "":
+        if id=="self":
+            state.flags.self_standby = true
         _report(id,outcome)
     _reevaluate()
 
@@ -500,6 +511,10 @@ func _advance_schedule() -> void:
         _second = -1
     if _due.has(time):
         _resolve(_due[time])
+    if state.self_report_pending and time==_deadline("self")+SELF_REPORT_GAP:
+        state.self_report_pending = false
+        if not _waiting and state.contact=="" and _next_ring()=="":
+            _clip(state.voice_log.self)
     if time == FINISH:
         _finish()
         return
@@ -545,6 +560,21 @@ func _ready_to_wait() -> bool:
         if not _solved(id):
             return false
     return true
+
+func _window_until() -> float:
+    if state.chapter==1:
+        return super._window_until()
+    # After the exchange handover, require a working board, normal traffic,
+    # and an observed rescue. Never trespass on a live lamp or booth puzzle.
+    if state.chapter!=2 or state.lamp.stage!="idle" or 3 in state.patch:
+        return -1.
+    if not _flag("bus_saved") or _flag("train") or _flag("grange_waiting"):
+        return -1.
+    if time>=2750. and time<book.spur.at and _solved("grange"):
+        return book.spur.at
+    if time>=_deadline("grange")+30. and time<book.release.at and _flag("grange_safe") and _flag("spur_clear"):
+        return book.release.at
+    return -1.
 
 func _head(t: float) -> float:
     var value := 7.74 + minf(t / 7200.0, 1.12)
@@ -1293,10 +1323,15 @@ func _review(code: String) -> void:
             _mark("compare:" + id)
             _mark("compare")
         "debrief":
+            if id=="self":
+                state.self_report_pending = false
             _clip(state.voice_log[id])
 
 func act(id: String) -> void:
     if ending != "":
+        return
+    if id==WINDOW_WARNING:
+        super.act(id)
         return
     if id in ["window:north","window:west"]:
         LampTest.look(self,id=="window:west")

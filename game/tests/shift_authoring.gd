@@ -125,6 +125,8 @@ func _initialize() -> void:
     _probe_menu(caller,"call")
     caller.act("crossing:Cider")
     _probe_menu(caller,"call")
+    _route([960,"red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup",
+        1160,"replay:bus","window_warning"])
     _route(["dial:6211","heard:motel_1","hangup","file_count","file",1320,
         "radio:154.3","fire_run",1890,"lamp","dial:0009","operator"])
     _route([2200,"red","hangup","photo","approach:orchard","radio:155.7","relay_police"])

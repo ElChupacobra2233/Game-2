@@ -30,6 +30,8 @@ const AMBULANCE_TIME := 300.0
 const DEPUTY_TIME := 240.0
 const CREW_TIME := 300.0
 const DETOUR_TIME := 180.0
+const WINDOW_WARNING := "window_warning"
+const WINDOW_LEAD := 30.0
 const APPROACHES := {
     "orchard":"Apple trees • front steps",
     "meter":"Truck • office windows",
@@ -549,6 +551,40 @@ func _ready_to_wait() -> bool:
         return false
     return true
 
+func _window_until() -> float:
+    # Let the wet step at 00:05:30 clear. Protect the next forecast,
+    # Cal's confirmation, and Lenora's or the crew's actual arrival.
+    if time>=BUS+195. and time<MEDIC:
+        return MEDIC
+    if time<BUS+LEAD+45. or time>=MEDIC+LEAD or not _medic_safe():
+        return -1.
+    if state.medic_eta>0.:
+        if time<state.medic_eta:
+            return minf(state.medic_eta-6.,MEDIC+LEAD)
+        if time<state.medic_eta+25.:
+            return -1.
+    return MEDIC+LEAD
+
+func window_present() -> bool:
+    # Rechecked on every frame of a live cue. The reserve sedan stays
+    # parked. Never stage the headlights over a dispatch or a signal test.
+    if ending!="" or _waiting or time>=_window_until() or not state.power or state.rolled_over:
+        return false
+    if not town.get("tower",false) or not town.get("local_line",false):
+        return false
+    if not town.available.police or town.vehicles.Sheriff!="Sheriff":
+        return false
+    if not _bus_safe() or not state.read.has("bus") or state.records.get("bus")!="bus_saved":
+        return false
+    if state.changed<1 or not _ready_to_wait() or ringing!="" or state.contact not in ["","red"]:
+        return false
+    return not _seen(WINDOW_WARNING) or time<=state.seen[WINDOW_WARNING]+45.
+
+func window_open() -> bool:
+    # Whether a player is listening to an open line or an altered recording
+    # belongs to the host. Never spend the cue unless the host chooses it.
+    return not _seen(WINDOW_WARNING) and not state.skip and time<=_window_until()-WINDOW_LEAD and window_present()
+
 func _next_incident() -> float:
     # End each jump at a report or a call. The host can resume after the
     # report finishes. A still-ringing red phone outranks the motel callback.
@@ -907,6 +943,10 @@ func _dispatch(id: String) -> void:
 
 func act(id: String) -> void:
     if ending != "":
+        return
+    if id==WINDOW_WARNING:
+        if window_open() and _mark(id):
+            _clip(id)
         return
     if id == "skip_accept" and not state.skip:
         return
