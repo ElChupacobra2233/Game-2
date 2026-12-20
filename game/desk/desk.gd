@@ -66,6 +66,7 @@ var _open := false
 var _hand := ""
 var _hands := false
 var _grip_script: Script
+var _knock
 var _sway := 0.
 var _danger := 0.
 var _quiet := false
@@ -332,6 +333,11 @@ func _set_power() -> void:
 
 func _process(delta: float) -> void:
 	_elapsed += delta
+	if _knock!=null and _knock.visible:
+		if _hands:
+			_knock.advance(delta,_sway)
+		else:
+			_knock.leave()
 	_running = move_toward(_running,1. if _spinning else 0.,delta*.83)
 	_swing += _running*delta*.604
 	if _running > 0.:
@@ -492,6 +498,22 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 		move.origin.y += clearance
 	handset.global_transform = move
 	p.lead.stretch(to_local(handset.to_global(p.plug)),_coffee.rim)
+
+func knock_enter(camera: Camera3D, center := Vector3.ZERO) -> void:
+	if not _hands:
+		return
+	if _knock==null:
+		_knock = load("res://desk/knock.gd").new()
+		add_child(_knock)
+	_knock.enter(camera,center,_sway)
+
+func knock_tap() -> void:
+	if _hands and _knock!=null:
+		_knock.tap()
+
+func knock_leave() -> void:
+	if _knock!=null:
+		_knock.leave()
 
 func _load_dub() -> void:
 	if _dub!=null:

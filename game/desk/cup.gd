@@ -1,5 +1,6 @@
 extends MeshInstance3D
 ## Only the two shift timestamps matter. Loading a save never resets the heat.
+const Shade := preload("res://desk/contact_shade.gd")
 const VAPOR := preload("res://desk/coffee.gdshader")
 const WARM := 45.
 const COOL := 468.
@@ -31,28 +32,11 @@ func equip(cup: MeshInstance3D) -> void:
 	_mist.set_shader_parameter("bounds",PLUME*.5)
 	material_override = _mist
 	# A little contact darkening where the clay foot sits on the laminate.
-	var shade := MeshInstance3D.new()
-	_cup.add_child(shade)
 	var patch := PlaneMesh.new()
 	patch.size = Vector2(.171,.171)
-	shade.mesh = patch
+	var shade := Shade.new(patch,[.0,.39,.55,1.],[.68,.61,.26,.0])
+	_cup.add_child(shade)
 	shade.position.y = .00035
-	shade.cast_shadow = SHADOW_CASTING_SETTING_OFF
-	var gradient := Gradient.new()
-	gradient.offsets = PackedFloat32Array([.0,.39,.55,1.])
-	gradient.colors = PackedColorArray([Color(0.,0.,0.,.68),Color(0.,0.,0.,.61),Color(0.,0.,0.,.26),Color(0.,0.,0.,.0)])
-	var map := GradientTexture2D.new()
-	map.gradient = gradient
-	map.width = 64
-	map.height = 64
-	map.fill = GradientTexture2D.FILL_RADIAL
-	map.fill_from = Vector2(.5,.5)
-	map.fill_to = Vector2(1.,.5)
-	var contact := StandardMaterial3D.new()
-	contact.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	contact.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	contact.albedo_texture = map
-	shade.material_override = contact
 	_place()
 
 func _place() -> void:

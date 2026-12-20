@@ -5,6 +5,7 @@ uniform sampler2D fibers : filter_linear_mipmap,repeat_enable;
 uniform int part = 0;
 uniform float looseness = 0.;
 uniform float pressure = 0.;
+uniform bool knocking = false;
 uniform vec3 direction = vec3(0.,0.,1.);
 uniform float reach = .39;
 uniform vec3 elbow = vec3(0.);
@@ -25,6 +26,14 @@ void vertex() {
 		VERTEX.x += wrist*.031;
 		VERTEX.z -= wrist*.009;
 		NORMAL = rotate_about(NORMAL,vec3(0.,1.,0.),.36*wrist,sqrt(1.-.1296*wrist*wrist));
+		// Outside the cradle, the four fingertips close toward the palm and
+		// the thumb pivots forward to rest across the first two digits.
+		if (knocking) {
+			float thumb = smoothstep(.001,.016,skin.z);
+			float fold = 1.-smoothstep(-.023,.013,skin.y);
+			float curl = fold*smoothstep(-.036,-.011,skin.z);
+			VERTEX += vec3(.007*thumb*fold,curl*(.017-.018*thumb),curl*(.011-.031*thumb));
+		}
 		// Tighten the distal pads around the grip. The nails follow the same skin.
 		float pad = (1.-smoothstep(-.025,.001,skin.y))*pressure;
 		float thumb_pad = smoothstep(.003,.017,skin.z);

@@ -48,6 +48,9 @@ func run() -> void:
 	camera.global_position = Vector3(0,1.51,1.24)
 	camera.look_at(Vector3(.024,.977,-.032))
 	camera.fov = 63.
+	if "--knock" in OS.get_cmdline_user_args():
+		await knock()
+		return
 	if "--framing" in OS.get_cmdline_user_args():
 		await framing()
 		return
@@ -135,3 +138,25 @@ func framing() -> void:
 		desk.sync(state)
 		for i in 34: desk._process(1./60.)
 	quit(0 if proof.save_png(dest+"hand_framing.png")==OK else 1)
+
+func knock() -> void:
+	if room==null:
+		push_error("--knock uses the station. Remove --bench.")
+		quit(1)
+		return
+	state.receiver = ""
+	state.sway = .72
+	desk.sync(state)
+	room.set_process(false)
+	room.sync(state)
+	room.strike_pose(camera)
+	desk.knock_enter(camera)
+	await shot("ready")
+	room.strike_hit()
+	desk.knock_tap()
+	await shot("contact")
+	room._process(.112)
+	desk._process(.112)
+	await shot("return")
+	desk.knock_leave()
+	quit()
