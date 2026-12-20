@@ -6,6 +6,7 @@ signal chapter_changed(index: int, title: String)
 const CASES := "res://campaign/cases.json"
 const VOICES := "res://campaign/lines.json"
 const CALLBACKS := "res://campaign/callbacks.json"
+const CHECKINS := "res://campaign/checkins.json"
 const TRANSITIONS := [0.0, 2430.0, 4620.0, 7140.0, 9660.0, 11760.0]
 const TITLES := ["THE WRONG TIME", "THE WATER RISES", "DEAD AIR",
     "THE OTHER DISPATCHER", "NINE MINUTES", "THE LAST CALL"]
@@ -36,7 +37,7 @@ const EXTRA := {
     "feed": 1, "water": 2.1, "rain": 0.35, "patch": [0, 0, 0, 0, 0, 0],
     "patch_source": 0, "door_reply": "", "page": 0, "casualties": 0,
     "panel": {"gate": 0, "head": 7.5, "trend": 0.0, "battery": false, "fault": false},
-    "incoming": {}, "messages": {}, "mail_open": false, "original_board": "", "room_cost": false
+    "incoming": {}, "messages": {}, "checkins": {}, "mail_open": false, "original_board": "", "room_cost": false
 }
 
 var chapter := 1
@@ -47,6 +48,7 @@ var _schedule := []
 var _at := {}
 var _due := {}
 var _callbacks := {}
+var _checkins := {}
 
 func _init() -> void:
     super()
@@ -59,6 +61,8 @@ func _init() -> void:
         _due[t + LEAD] = definition.id
     for event in JSON.parse_string(FileAccess.get_file_as_string(CALLBACKS)):
         _callbacks[float(event.at)] = event
+    for prompt in JSON.parse_string(FileAccess.get_file_as_string(CHECKINS)):
+        _checkins[prompt.id] = prompt
     _schedule = _at.keys() + _due.keys() + TRANSITIONS.slice(1) + [FINISH]
     for event in _callbacks:
         _schedule.append(event)
@@ -165,6 +169,8 @@ func _test(term: String, id: String) -> bool:
         "order":
             var order: Dictionary = state.orders.get(id, {})
             found = order.get("id") == rule[1] and order.get("eta", INF) <= _deadline(id)
+        "trust":
+            found = state.trust.get(rule[1],0) >= int(rule[2])
         "evidence":
             found = _evidence() >= int(rule[1])
         "losses":
@@ -224,7 +230,36 @@ func _return_call(event: Dictionary) -> void:
             _log("Message   /   " + take.number)
             return
 
+func _checkin_menu(via: String) -> Dictionary:
+    var options := {}
+    for key in _checkins:
+        var question: Dictionary = _checkins[key]
+        if via != question.via or key in state.checkins:
+            continue
+        if question.after != "opening" and not state.results.has(question.after):
+            continue
+        if _all(question.needs,""):
+            options["personal:"+key] = question.label
+    return options
+
+func _ask_personal(code: String) -> void:
+    # Preserve the actual answer even if the two later become close.
+    var via: String = state.contact if state.contact != "" else state.channel
+    if not _checkin_menu(via).has(code):
+        return
+    var key := code.trim_prefix("personal:")
+    var prompt: Dictionary = _checkins[key]
+    for take in prompt.variants:
+        if _all(take.when,""):
+            state.checkins[key] = {"number":via, "scene":take.scene, "time":time, "heard":true}
+            _log("Personal   /   %s   /   %s" % [prompt.bond,via])
+            _clip(take.scene)
+            return
+
 func _message(key: String) -> void:
+    if state.checkins.has(key):
+        _clip(state.checkins[key].scene)
+        return
     if not state.messages.has(key):
         return
     var message: Dictionary = state.messages[key]
@@ -565,12 +600,14 @@ func _crt_options() -> Dictionary:
     var menu := {}
     if state.mail_open:
         menu["mail_back"] = "Return to call records"
-        var callbacks: Array = state.messages.keys()
-        callbacks.reverse()
+        var inbox: Dictionary = state.messages.merged(state.checkins)
+        var callbacks: Array = inbox.keys()
+        callbacks.sort_custom(func(a,b): return inbox[a].time > inbox[b].time)
         for key in callbacks:
-            var item: Dictionary = state.messages[key]
+            var item: Dictionary = inbox[key]
+            var who: String = _checkins[key].bond if key in _checkins else CONTACTS.get(item.number,"LOCAL")
             menu["mail:" + key] = "%s   %s   %s   %s" % [_clock(item.time,true),item.number,
-                CONTACTS.get(item.number,"LOCAL"),"PLAY" if item.heard else "NEW"]
+                who.to_upper(),"PLAY" if item.heard else "NEW"]
         return menu
     if _ready_to_wait():
         menu["advance"] = "Hold through final stamp" if "last" in state.active else "Wait for the next incident"
@@ -578,11 +615,11 @@ func _crt_options() -> Dictionary:
             menu["advance"] = "Hold tower through 03:25:45"
     else:
         menu["skip_request"] = "Wait without intervening…"
-    if not state.messages.is_empty():
+    if not state.messages.is_empty() or not state.checkins.is_empty():
         var unread := 0
         for item in state.messages.values():
             unread += int(not item.heard)
-        menu["mailbox"] = "Beige line messages • %d new" % unread
+        menu["mailbox"] = "Messages & personal calls • %d new" % unread
     var ordered: Array = state.records.keys()
     ordered.reverse()
     var pages := ceili(ordered.size()/4.0)
@@ -667,6 +704,7 @@ func _radio_options(channel: String) -> Dictionary:
         "150.9":
             menu["dead_air"] = "Play the exchange test"
             menu["operator"] = "Listen to the return circuit"
+    menu.merge(_checkin_menu(channel))
     return menu
 
 func _call_options() -> Dictionary:
@@ -679,6 +717,7 @@ func _call_options() -> Dictionary:
         menu["deliver:sol"] = "Tell Sol his family made it out"
     if state.contact == "5036" and chapter >= 3:
         menu["question:lyle"] = "Ask about the outside crew in 1965"
+    menu.merge(_checkin_menu(state.contact))
     return menu
 
 func options(context: String) -> Dictionary:
@@ -908,6 +947,8 @@ func act(id: String) -> void:
         state.skip = false
     if id.begins_with("order:"):
         _place_order(id)
+    elif id.begins_with("personal:"):
+        _ask_personal(id)
     elif id.begins_with("mail:"):
         _message(id.trim_prefix("mail:"))
     elif id.begins_with("dial:"):

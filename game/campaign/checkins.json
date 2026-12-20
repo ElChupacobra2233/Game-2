@@ -1,0 +1,294 @@
+[
+  {
+    "id": "c2_check_ora",
+    "via": "6211",
+    "bond": "Ora",
+    "after": "opening",
+    "label": "Ask if Ora has eaten",
+    "needs": [],
+    "variants": [
+      {
+        "when": [
+          "trust:Ora:2"
+        ],
+        "scene": "c2_check_ora_0"
+      },
+      {
+        "when": [
+          "flag:medic_saved"
+        ],
+        "scene": "c2_check_ora_1"
+      },
+      {
+        "when": [],
+        "scene": "c2_check_ora_2"
+      }
+    ]
+  },
+  {
+    "id": "c2_check_cal",
+    "via": "2174",
+    "bond": "Cal",
+    "after": "opening",
+    "label": "Ask what his daughter remembers",
+    "needs": [
+      "flag:bus_saved"
+    ],
+    "variants": [
+      {
+        "when": [
+          "flag:clinic"
+        ],
+        "scene": "c2_check_cal_0"
+      },
+      {
+        "when": [],
+        "scene": "c2_check_cal_1"
+      }
+    ]
+  },
+  {
+    "id": "c2_check_june",
+    "via": "4820",
+    "bond": "June",
+    "after": "release",
+    "label": "Ask where the first crest went",
+    "needs": [],
+    "variants": [
+      {
+        "when": [
+          "!flag:dam_safe"
+        ],
+        "scene": "c2_check_june_0"
+      },
+      {
+        "when": [
+          "flag:ridge_wet"
+        ],
+        "scene": "c2_check_june_1"
+      },
+      {
+        "when": [
+          "flag:mill_wet"
+        ],
+        "scene": "c2_check_june_2"
+      },
+      {
+        "when": [],
+        "scene": "c2_check_june_3"
+      }
+    ]
+  },
+  {
+    "id": "c4_check_quinn",
+    "via": "155.7",
+    "bond": "Vega",
+    "after": "badge",
+    "label": "Ask what Quinn heard on the radio",
+    "needs": [],
+    "variants": [
+      {
+        "when": [
+          "trust:Vega:2",
+          "flag:badge_safe"
+        ],
+        "scene": "c4_check_quinn_0"
+      },
+      {
+        "when": [
+          "flag:badge_safe"
+        ],
+        "scene": "c4_check_quinn_1"
+      },
+      {
+        "when": [],
+        "scene": "c4_check_quinn_2"
+      }
+    ]
+  },
+  {
+    "id": "c4_check_bea",
+    "via": "4419",
+    "bond": "Bea",
+    "after": "gravel",
+    "label": "Ask if Sol got through",
+    "needs": [],
+    "variants": [
+      {
+        "when": [
+          "!flag:packing_safe"
+        ],
+        "scene": "c4_check_bea_0"
+      },
+      {
+        "when": [
+          "trust:Bea:3"
+        ],
+        "scene": "c4_check_bea_1"
+      },
+      {
+        "when": [],
+        "scene": "c4_check_bea_2"
+      }
+    ]
+  },
+  {
+    "id": "c4_check_lyle",
+    "via": "5036",
+    "bond": "Lyle",
+    "after": "booth",
+    "label": "Ask about Mari’s mother",
+    "needs": [],
+    "variants": [
+      {
+        "when": [
+          "trust:Lyle:2"
+        ],
+        "scene": "c4_check_lyle_0"
+      },
+      {
+        "when": [
+          "flag:booth_safe"
+        ],
+        "scene": "c4_check_lyle_1"
+      },
+      {
+        "when": [],
+        "scene": "c4_check_lyle_2"
+      }
+    ]
+  },
+  {
+    "id": "c4_check_maris",
+    "via": "4170",
+    "bond": "Maris",
+    "after": "ident",
+    "label": "Ask if Wren can hear the other girl",
+    "needs": [],
+    "variants": [
+      {
+        "when": [
+          "!flag:child_home"
+        ],
+        "scene": "c4_check_maris_0"
+      },
+      {
+        "when": [
+          "trust:Maris:3"
+        ],
+        "scene": "c4_check_maris_1"
+      },
+      {
+        "when": [],
+        "scene": "c4_check_maris_2"
+      }
+    ]
+  },
+  {
+    "id": "c4_check_ruth",
+    "via": "0009",
+    "bond": "Ruth",
+    "after": "register",
+    "label": "Ask who kept the carbon copy",
+    "needs": [],
+    "variants": [
+      {
+        "when": [
+          "trust:Ruth:2"
+        ],
+        "scene": "c4_check_ruth_0"
+      },
+      {
+        "when": [
+          "flag:names_saved"
+        ],
+        "scene": "c4_check_ruth_1"
+      },
+      {
+        "when": [],
+        "scene": "c4_check_ruth_2"
+      }
+    ]
+  },
+  {
+    "id": "c4_check_lenora",
+    "via": "3103",
+    "bond": "Lenora",
+    "after": "return",
+    "label": "Ask about her family",
+    "needs": [],
+    "variants": [
+      {
+        "when": [
+          "flag:west_safe",
+          "flag:latch_held"
+        ],
+        "scene": "c4_check_lenora_0"
+      },
+      {
+        "when": [
+          "flag:west_safe"
+        ],
+        "scene": "c4_check_lenora_1"
+      },
+      {
+        "when": [
+          "flag:latch_held"
+        ],
+        "scene": "c4_check_lenora_2"
+      },
+      {
+        "when": [],
+        "scene": "c4_check_lenora_3"
+      }
+    ]
+  },
+  {
+    "id": "c5_check_tess",
+    "via": "154.3",
+    "bond": "Tess",
+    "after": "hush",
+    "label": "Ask what she saw inside the exchange",
+    "needs": [
+      "flag:tess_alive"
+    ],
+    "variants": [
+      {
+        "when": [
+          "flag:bell_cut"
+        ],
+        "scene": "c5_check_tess_0"
+      },
+      {
+        "when": [],
+        "scene": "c5_check_tess_1"
+      }
+    ]
+  },
+  {
+    "id": "c5_check_ira",
+    "via": "6550",
+    "bond": "Ira",
+    "after": "hush",
+    "label": "Ask if he and Vic still walk to work",
+    "needs": [],
+    "variants": [
+      {
+        "when": [
+          "trust:Ira:3"
+        ],
+        "scene": "c5_check_ira_0"
+      },
+      {
+        "when": [
+          "flag:bell_cut"
+        ],
+        "scene": "c5_check_ira_1"
+      },
+      {
+        "when": [],
+        "scene": "c5_check_ira_2"
+      }
+    ]
+  }
+]

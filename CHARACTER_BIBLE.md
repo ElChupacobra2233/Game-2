@@ -19,6 +19,10 @@
 | Ruth | Ruth Rowe, Board 2, 0009 or 150.9 MHz | The recorded relief operator. Two entries, nine minutes apart. Wants a copy of the tape for her sister so someone will know she was there. Ask for an entry, listen to the date she chooses. |
 | Operator | Return circuit | Borrows the dispatcher’s voice. Courteous, even when erasing her name. Notices the height of the chair, where the pencil is, which calls were changed. Can offer the whole valley a conversation with its dead. |
 
+## Personal calls
+
+Eleven optional questions on the local line or VHF open after the relevant case closes. [The responses](game/campaign/checkins.json) depend on who lived, which work the dispatcher did and whether a caller has reason to confide. Ask once, then use the CRT to hear the original answer. For example, Lenora has four ways to answer a question about home depending on whether Ansel and Dean survived. Vega is willing to describe a voice on Quinn’s radio if the dispatcher checked in or earned his trust on another job.
+
 ## The names on paper
 
 Jean Parr signed as **J.P.** She authorized the 1965 release and gave instructions for filing the calls. Keep the six Fir Bend names in this order in the testimony, carbon and coda. **Tomás Ríos, Pete Ames, Wesley Du, Joe Lim, Manny Romero, Glen Yates.** Tomás made her spell his name twice. The post office used to return his money.

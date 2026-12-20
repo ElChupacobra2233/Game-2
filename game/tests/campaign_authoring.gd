@@ -35,6 +35,7 @@ func _initialize() -> void:
     _sweep(true)
     _sweep(false)
     _special()
+    _personal()
     for scene in catalog:
         for i in catalog[scene].size():
             var key: String = scene+"_"+str(i)
@@ -71,6 +72,7 @@ func _terms(terms: Array,id: String, previous: Array, flags: Array, available_or
             "seen": verify(fields[1] in transcript,why)
             "door": verify(fields[1] in ["open","hold","readback","silent"],why)
             "power": verify(fields.size()==1,why)
+            "trust": verify(fields.size()==3 and fields[2].is_valid_int(),why)
             "evidence","losses": verify(fields[1].is_valid_int(),why)
             _: verify(false,why)
 
@@ -130,6 +132,14 @@ func _schema() -> void:
             _terms(variant.when,event.id,earlier,flags,[])
         for id in s.book:
             verify(s.book[id].at < event.at or s.book[id].at > event.until,"phone conflict "+id)
+    for prompt in s._checkins.values():
+        verify(prompt.via in NUMBERS or prompt.via in CHANNELS,"personal contact "+prompt.id)
+        verify(prompt.after=="opening" or s.book.has(prompt.after),"personal order "+prompt.id)
+        verify(prompt.variants.back().when.is_empty(),"personal default "+prompt.id)
+        _terms(prompt.needs,prompt.id,earlier,flags,[])
+        for variant in prompt.variants:
+            _terms(variant.when,prompt.id,earlier,flags,[])
+            verify(catalog.has(variant.scene) and catalog[variant.scene][0].speaker==prompt.bond,"personal answer "+variant.scene)
     for scene in catalog:
         verify(not catalog[scene].is_empty(),"empty scene "+scene)
         for clip in catalog[scene]:
@@ -253,3 +263,30 @@ func _special() -> void:
         F.receive(s)
         F.until(s,13125)
         s.act("replay:last")
+
+func _personal() -> void:
+    # Help Ora and Quinn without building familiarity in the handover.
+    s.restore(blank)
+    F.until(s,960)
+    F.receive(s)
+    F.acts(s,["dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"])
+    F.until(s,1320)
+    F.receive(s)
+    F.acts(s,["radio:154.3","fire_run"])
+    F.until(s,2430)
+    F.route(s,"gravel",{"release":["telemetry:1"]})
+    F.until(s,7696)
+    _probe()
+    # Family members can have different fates on a single shift.
+    for changes in [
+        {"tower":[],"return":[],"grange":[],"hush":[]},
+        {"party":[],"carbon":[],"gravel":[]},
+        {"release":["telemetry:3"]}
+    ]:
+        s.restore(blank)
+        F.opening(s,"call","clinic","crew")
+        F.route(s,"tower",changes)
+        if changes.has("release"):
+            F.acts(s,["mailbox","mail:c2_baby","mail_back","dial:6550","deliver:sol","hangup"])
+        F.route(s,"slope",changes)
+        _probe()

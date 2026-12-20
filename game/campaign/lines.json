@@ -2713,5 +2713,239 @@
       "text": "Board two test. Kit here. If you get my voice, the local pair’s good. Try again after midnight.",
       "channel": "tape"
     }
+  ],
+  "c2_check_ora_0": [
+    {
+      "speaker": "Ora",
+      "text": "Amos made us sandwiches before he got sick. He cut the crusts off mine. I’m sixty years old.",
+      "delivery": "relief"
+    }
+  ],
+  "c2_check_ora_1": [
+    {
+      "speaker": "Ora",
+      "text": "There’s a machine down the hall. You know you can buy an egg sandwich at any hour of the night?",
+      "delivery": "tired"
+    }
+  ],
+  "c2_check_ora_2": [
+    {
+      "speaker": "Ora",
+      "text": "If I set this phone down, the room gets very quiet. Let’s leave it a minute.",
+      "delivery": "grief"
+    }
+  ],
+  "c2_check_cal_0": [
+    {
+      "speaker": "Cal",
+      "text": "She says the chairs feel like the back seat. She wants to know when we get to the other side.",
+      "delivery": "tired"
+    }
+  ],
+  "c2_check_cal_1": [
+    {
+      "speaker": "Cal",
+      "text": "She drew the bus on a napkin. There’s a little square at the back. She says that’s where I got out."
+    }
+  ],
+  "c2_check_june_0": [
+    {
+      "speaker": "June",
+      "text": "All three gauges went over. I’ve got water on every road. I’ll write that down myself.",
+      "delivery": "grief"
+    }
+  ],
+  "c2_check_june_1": [
+    {
+      "speaker": "June",
+      "text": "North. We cut a trench along the Ridge. Don’t put an ambulance on that shoulder."
+    }
+  ],
+  "c2_check_june_2": [
+    {
+      "speaker": "June",
+      "text": "Mill. That packing road will be wet till Christmas. I’m sorry about the fruit."
+    }
+  ],
+  "c2_check_june_3": [
+    {
+      "speaker": "June",
+      "text": "South. Fir Bend took it. I know those cabins. My sister used to take me down there.",
+      "delivery": "tired"
+    }
+  ],
+  "c4_check_quinn_0": [
+    {
+      "speaker": "Vega",
+      "text": "He heard me, too. Telling him to drive through. I was in the next car back, leaning on my horn.",
+      "delivery": "tired",
+      "channel": "radio"
+    }
+  ],
+  "c4_check_quinn_1": [
+    {
+      "speaker": "Vega",
+      "text": "He’ll have to put that on his own sheet. If he tells me first we’ll start remembering it the same way.",
+      "channel": "radio"
+    }
+  ],
+  "c4_check_quinn_2": [
+    {
+      "speaker": "Vega",
+      "text": "I put his radio in the glove box. Something in there keeps telling me I’m clear to proceed.",
+      "delivery": "grief",
+      "channel": "radio"
+    }
+  ],
+  "c4_check_bea_0": [
+    {
+      "speaker": "Bea",
+      "text": "The woman on the other line said I could have his last call back. I told her to get off my phone.",
+      "delivery": "grief"
+    }
+  ],
+  "c4_check_bea_1": [
+    {
+      "speaker": "Bea",
+      "text": "He stayed up there talking about baseball. He hates baseball. I kept asking him about the rules.",
+      "delivery": "relief"
+    }
+  ],
+  "c4_check_bea_2": [
+    {
+      "speaker": "Bea",
+      "text": "I heard him. First thing he said was, did I still need a ride home. I forgot all about going home.",
+      "delivery": "tired"
+    }
+  ],
+  "c4_check_lyle_0": [
+    {
+      "speaker": "Lyle",
+      "text": "She kept a scorecard in the kitchen drawer. Mari asked me if I thought she still knew who’d won.",
+      "delivery": "tired"
+    }
+  ],
+  "c4_check_lyle_1": [
+    {
+      "speaker": "Lyle",
+      "text": "I got Mari out of there. I wish I’d been able to do the same for the girl up on the steel.",
+      "delivery": "grief"
+    }
+  ],
+  "c4_check_lyle_2": [
+    {
+      "speaker": "Lyle",
+      "text": "Mari’s mother came to the house for her. I was at that woman’s funeral. I couldn’t make myself answer.",
+      "delivery": "whisper"
+    }
+  ],
+  "c4_check_maris_0": [
+    {
+      "speaker": "Maris",
+      "text": "I’ve got both my hands out. I think if I move either of them she’ll know I’m guessing.",
+      "delivery": "grief"
+    }
+  ],
+  "c4_check_maris_1": [
+    {
+      "speaker": "Maris",
+      "text": "She’s drawing me a picture of the two of them. They’re sharing a coat. I’m in the other pocket.",
+      "delivery": "relief"
+    }
+  ],
+  "c4_check_maris_2": [
+    {
+      "speaker": "Maris",
+      "text": "She keeps the receiver down under her chin. When she thinks I’m busy she tells it what we’re doing.",
+      "delivery": "whisper"
+    }
+  ],
+  "c4_check_ruth_0": [
+    {
+      "speaker": "Ruth",
+      "text": "I hid it in the paper round my lunch. All those years I was afraid somebody would throw it away.",
+      "delivery": "tired",
+      "channel": "tape"
+    }
+  ],
+  "c4_check_ruth_1": [
+    {
+      "speaker": "Ruth",
+      "text": "A man from the county gave it back. He said I’d have to come in and sign for it in person.",
+      "channel": "tape"
+    }
+  ],
+  "c4_check_ruth_2": [
+    {
+      "speaker": "Ruth",
+      "text": "You can see where I pressed too hard. Run your nail down the page. Six little rows of holes.",
+      "delivery": "grief",
+      "channel": "tape"
+    }
+  ],
+  "c4_check_lenora_0": [
+    {
+      "speaker": "Lenora",
+      "text": "Dad wants to buy Dean a drink. They haven’t spoken in nine years. I’m taking them both to breakfast.",
+      "delivery": "relief"
+    }
+  ],
+  "c4_check_lenora_1": [
+    {
+      "speaker": "Lenora",
+      "text": "Dad’s asking after Dean. I told him the water’s going down. I couldn’t think of anything else.",
+      "delivery": "grief"
+    }
+  ],
+  "c4_check_lenora_2": [
+    {
+      "speaker": "Lenora",
+      "text": "Dean says he’ll come over and sit with me. He’ll do it, too. He’ll sit there till I say something.",
+      "delivery": "grief"
+    }
+  ],
+  "c4_check_lenora_3": [
+    {
+      "speaker": "Lenora",
+      "text": "I’ve been sitting in the cab counting the houses where I’m going to have to stop on my way home.",
+      "delivery": "grief"
+    }
+  ],
+  "c5_check_tess_0": [
+    {
+      "speaker": "Tess",
+      "text": "A row of hooks at the door. All the girls’ coats were still there. One of them had my name in it.",
+      "delivery": "whisper",
+      "channel": "radio"
+    }
+  ],
+  "c5_check_tess_1": [
+    {
+      "speaker": "Tess",
+      "text": "There was a light on in the room where they found Vic. I thought it was somebody coming to get us.",
+      "delivery": "grief",
+      "channel": "radio"
+    }
+  ],
+  "c5_check_ira_0": [
+    {
+      "speaker": "Ira",
+      "text": "We trade lunches on the way. Same sandwich, same apple. He says his tastes better when I make it.",
+      "delivery": "relief"
+    }
+  ],
+  "c5_check_ira_1": [
+    {
+      "speaker": "Ira",
+      "text": "Not tomorrow. We’ve got a family to see. He said he’d drive if I could do the talking.",
+      "delivery": "tired"
+    }
+  ],
+  "c5_check_ira_2": [
+    {
+      "speaker": "Ira",
+      "text": "There’s a spot halfway up where he’d stop to tie his shoe. I never let on I knew his leg hurt.",
+      "delivery": "grief"
+    }
   ]
 }
