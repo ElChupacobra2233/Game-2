@@ -89,8 +89,11 @@ func terminal() -> bool:
 	await frames(50)
 	return check(game.modal=="crt" and game.equipment_view=="crt","Read the physical CRT")
 
+func reach_report(_id: String) -> bool:
+	return await select_action("act|advance")
+
 func report(id: String) -> bool:
-	if not await select_action("act|advance"): return false
+	if not await reach_report(id): return false
 	await frames(90)
 	if not check(game.shift.ringing=="red" and game.hud.bell.visible,"Red line rings for "+id): return false
 	await snapshot("alert-"+id)

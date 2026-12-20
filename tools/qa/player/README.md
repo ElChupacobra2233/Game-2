@@ -39,6 +39,17 @@ godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --
 
 Both routes inspect the exchange photograph. The fresh route asks Tess where the wire fell and marks the orchard steps directly on the print. The flat-control route marks the service meter, saves during the accessible transcript, restores, clears the mark and corrects it before calling Vega. The marker should remain on the print after dispatch without changing the wall map.
 
+## Live alarms without standby
+
+```sh
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/watch.gd
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/watch.gd -- --pad --size=1280x800
+```
+
+`watch.gd` follows the same route as `first.gd -- --details` with every simulated clock tick intact. It takes the four red calls from the notebook, the CRT, the open station and the west window. It checks the incoming stamps, the receiver resting in the cradle when Cal’s number repeats by itself, the 540-second offset from the player’s first keypress and uninterrupted access to both versions of the timecard.
+
+Each wait deliberately leaves the controls alone as soon as the route has solved an emergency. The log measures that wait and its longest stretch without foreground dialogue or the repeated line tones. This allows comparison across changes to dispatch pacing. Rain, room sounds and other station events can still occur during these intervals. The elapsed time is measured in fixed simulation frames. This test runs faster than wall time on most machines.
+
 ## Rendered regression captures
 
 For isolated X11 testing, install Xvfb and run on a private display. The `--native-pointer` option moves the actual window pointer so the OS and Godot agree during paper dragging. Use it only on the isolated display.
