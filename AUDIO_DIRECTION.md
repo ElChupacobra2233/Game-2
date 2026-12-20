@@ -1,6 +1,6 @@
 # Audio direction
 
-The station should be legible with your eyes closed. Glass takes the bright hits, the roof carries bass and the fan flutters on the right. The downspout establishes a harmless explanation for a bang. A wet step in the hallway has a different distance, floor texture and direction. Let the weather fall away before the dispatcher hears herself.
+The station should be legible with your eyes closed. Glass takes the bright hits, the roof carries bass and the fan flutters to the left of the desk. The downspout establishes a harmless explanation for a bang. A wet step in the hallway has a different distance, floor texture and direction. Let the weather fall away before the dispatcher hears herself.
 
 The beige bell is fast and even. The red phone inhales before nine descending pairs of strikes. Keep this sound for the physical instrument. The crossing bell has a slower, constant pulse. Fire Two sounds twice with a clear gap. The signature on the title screen, *Nine, Then the Water*, runs in eight nine-second phrases.
 
@@ -10,13 +10,17 @@ Standing up (`rise`) puts sleeve movement ahead of the rollers. Sitting down (`s
 
 The tower lamp test closes a relay at the desk (`lamp_relay`). Its faint high ring returns from the glass (`lamp_glass`) with the second answer. Keep the two sources separate so the player can locate the window.
 
-The operator's chair has a split bushing. Its two short squeaks (`spindle`) are present when getting up and sitting down. The handset fork springs release at 161 ms and the receiver settles at 315 ms. The cassette lever catches at 35 ms. The lamp switch leaves a short ring in the shade.
+The operator's chair has a split bushing. Its two short squeaks (`spindle`) are present when getting up and sitting down. The handset fork springs release at 161 ms and the receiver settles at 315 ms. The cassette lever catches at 35 ms. The stop key releases it at 78 ms and brakes the reel. Its return plays only at the recorder and stays out of the saved echo. The lamp switch leaves a short ring in the shade.
 
 The intercom test uses three hand positions on a thin metal plate (`strike_1` through `strike_3`). From the other side, `reply_1` through `reply_3` transmit more through the wood and leave a short latch rattle. Keep the player’s intervals intact at every tempo. A short terminal bell (`teletype`) announces equipment messages on the CRT.
 
 The cruiser passes the orchard window six seconds into its 12-second sound. Engine, wet tires and a brief radio chirp share one moving source. The coat ticket’s brass snap reaches the wooden drawer at 0.532 s, just after the paper lands. With both snaps present, the rims roll together and close once.
 
 ## Runtime
+
+The roof, windows and gutter have separate positions. The fan bearing rattles near a turn, the desk radio briefly picks up a carrier without words, and rain moves weight across the ceiling. A distant siren comes from the road. Leave at least 13 seconds between these details. The first gutter and bearing sounds have captions. The rarer sounds keep theirs on each return. The wet step in the hall has separate heel and toe impacts, water pushed aside, and a short release.
+
+`director_memory.hold` defers optional sounds while ordinary rain and fan noise continue. `audio_quiet` pulls the fan down and leaves a little room tone. Ringing, speech, electrical state, active equipment and the self-call return take precedence. Standby never queues a backlog of room sounds. Weather and incidental sounds follow the ambience control. Physical actions remain on the effects control.
 
 - The game ships local Ogg Vorbis files. No network, microphone, AI runtime or account is required.
 - `game/sound/sound.gd` positions equipment, windows and the hallway in world space. Telephone voices stay centered. The peephole conversation travels from the door to the desk. The ambience ducks under dialogue. A common ceiling limits peaks.
@@ -63,7 +67,7 @@ godot --headless --path game --script ../tools/audio/test_encounter.gd
 godot --headless --path game --script ../tools/audio/test_mix.gd
 ```
 
-`--changed` uses the cue sheet hash. Use `--only bus_river_5 self` to force a new mix after processing changes. To substitute cleared performances, pass `--performances /path/to/dry` with mono WAVs named after the same take IDs. Keep actor files outside source control. Prior recording hashes prevent accidental synthetic replacement. Each caption stays visible for at least 1.72 seconds and allows up to 18 characters per second.
+`--changed` uses the cue sheet hash. Use `--only bus_river_5 self` to force a new mix after processing changes. To substitute cleared performances, pass `--performances /path/to/dry` with mono WAVs named after the same take IDs. Keep actor files outside source control. Prior recording hashes prevent accidental synthetic replacement. Each take allows at least 1.72 seconds and up to 18 characters per second for the source text. The short visitor captions change with the sound source.
 
 The selected synthetic performance for `bus_river_1` uses a private, syllable-directed master (`panic_prechannel.wav`). Its final cry runs up to the window break. The first trailer uses all 110,869 samples at 24 kHz. In `bus_river_2`, two nearby breaths frame a distant child saying “I can’t get up!” at 0.81 seconds. The phrase is part of the window sound cue, so its caption stays available with dialogue off. The private mix is `passenger_prechannel.wav`. Cal strains against the latch on `bus_river_3` (`effort_prechannel.wav`). The later exchange (`c4_ident_danger_0`) plays the same child’s sob twice from `two_lines_prechannel.wav`, with a switch between the two copies.
 
@@ -106,7 +110,7 @@ godot --headless --verbose --path game --fixed-fps 60 --time-scale 6 --script ..
 
 `tools/audio/clues.py` scores individual captioned details. The empty reel runs back the actual preceding performance. A repeated sob reuses the same sound on both lines. The room on the call has the same ballast hum as the room around you.
 
-The score uses brief phrases separated by minutes of room tone. Chapter four answers each note nine seconds later. Chapter five leaves space for the door. The seven closing arrangements use different intervals and instrumentation. Calls and intentional silence take priority. Music follows the ambience level. At the switchboard, loaded lines raise the rack noise, a loss of mains brings up the battery inverter and the rubber mats soften the player's footsteps. The flood grows audible under the door as the valley level rises.
+The score uses brief phrases separated by minutes of room tone. Keep the opening free of musical accents. Later edits can receive a low accent after 3.5 seconds of quiet, at most once every 218 seconds within a chapter. A long call lets the accent expire. Chapter four answers each note nine seconds later. Chapter five leaves space for the door. The seven closing arrangements use different intervals and instrumentation. Calls and intentional silence take priority. Music follows the ambience level. At the switchboard, loaded lines raise the rack noise, a loss of mains brings up the battery inverter and the rubber mats soften the player's footsteps. The flood grows audible under the door as the valley level rises.
 
 ## Provenance and verification
 

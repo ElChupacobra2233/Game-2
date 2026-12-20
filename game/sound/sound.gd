@@ -17,6 +17,10 @@ const FILES := Vector3(2.21, 0.985, 3.29)
 const ARCHIVE := Vector3(2.86, 1.03, 3.29)
 const FAN := Vector3(-1.143,1.022,-.258)
 const TAPE := Vector3(.373,.837,-.168)
+const ROOF := Vector3(-.34,3.21,1.46)
+const OVERHEAD := Vector3(-.86,2.82,1.84)
+const GUTTER := Vector3(3.4,1.7,-1.72)
+const ROAD := Vector3(-5.,1.5,-5.5)
 const CLOCK := Vector3(1.528,1.703,-1.60)
 const BREAKER := Vector3(3.55, 1.4, 2.64)
 const DOOR := Vector3(0, 1.25, 8)
@@ -35,6 +39,18 @@ const CAMPAIGN_SCRIPT := "res://campaign/lines.json"
 const MAX_EFFECTS := 20
 const RESERVED := ["beige", "red", "knock"]
 const SIGNATURES := ["lamp", "cassette", "rewind", "page_down", "pickup", "sit", "rise"]
+# Timers only advance during ordinary work. A queue on the shift clock would
+# release several minutes of missed details together after a standby jump.
+const FIRST_DETAIL := {"downspout":5.8, "bearing":26., "bleed":61., "siren":93., "ceiling":126.}
+const DETAIL_INTERVALS := {
+	"downspout":Vector2(24.,55.), "bearing":Vector2(93.,177.), "bleed":Vector2(181.,311.),
+	"siren":Vector2(166.,279.), "ceiling":Vector2(203.,339.)
+}
+const DETAIL_TEXT := {
+	"downspout":"[ Water knocks in the gutter. ]", "bearing":"[ The desk fan rattles. ]",
+	"bleed":"[ A hiss from the desk radio. ]", "siren":"[ A distant siren. ]",
+	"ceiling":"[ A low scrape overhead. ]"
+}
 const CHAIR_AT := 1.64
 const CHAIR_VOICE_AT := 2.45
 const DEFAULT_CHAIR := Vector3(-.732,.43,1.671)
@@ -98,9 +114,12 @@ var _fan := true
 var _lights := true
 var _cabinet := false
 var _drip_at := 11.0
-var _spout_at := 5.8
-var _strain_at := 28.5
-var _siren_at := 88.0
+var _detail_at := FIRST_DETAIL.duplicate()
+var _detail_rest := 0.
+var _detail: AudioStreamPlayer3D
+var _introduced := {}
+var _held := false
+var _occupied := false
 var _variant: Dictionary = {}
 
 func _ready() -> void:
@@ -134,7 +153,7 @@ func _ready() -> void:
 	_local.attenuation_filter_db = 0.
 	_local.panning_strength = .9
 	add_child(_local)
-	_loop("roof", "roof")
+	_loop("roof", "roof", ROOF, 2.62)
 	_loop("pane", "pane", Vector3(1.6, 1.9, -1.68), 2.4)
 	_loop("side", "pane", Vector3(-3.66, 1.65, 0.0), 2.1, 7.3)
 	_loop("wind", "wind", Vector3(-3.5, 2.4, -3.7), 4.5)
@@ -324,6 +343,11 @@ func _listener() -> Vector3:
 func _reset_events() -> void:
 	# A retry must not carry a knock or a patch of dead air back in time.
 	stop_memory()
+	_stop_detail()
+	_detail_at = FIRST_DETAIL.duplicate()
+	_detail_rest = 0.
+	_drip_at = 11.
+	_introduced.clear()
 	if _speech == _local:
 		stop_voice()
 	for player in get_children():
@@ -366,6 +390,8 @@ func sync(state: Dictionary) -> void:
 		return
 	_chair = state.get("operator_chair", DEFAULT_CHAIR)
 	_brief_quiet = state.get("audio_quiet", false)
+	_held = state.get("director_memory", {}).get("hold", 0.) > 0.
+	_occupied = not state.get("watching", true) or state.get("radio_playing", false) or state.get("tape_playing", false)
 	_listener_override = state.get("listener_position", Vector3.INF)
 	var title: bool = state.get("title", false)
 	var now := float(state.get("time", _last_time))
@@ -414,6 +440,8 @@ func sync(state: Dictionary) -> void:
 		_ringer = null
 	if _ring != "" or _receiver != "" or _muted or title:
 		stop_memory()
+	if is_instance_valid(_detail) and (_protected() or not _available(_detail.get_meta("transient"))):
+		_stop_detail()
 
 static func campaign_take(id: String) -> bool:
 	return id.length() > 3 and id[0] == "c" and id[1] in ["2", "3", "4", "5", "6"] and id[2] == "_"
@@ -441,6 +469,7 @@ func voice(id: String) -> float:
 	if _stopped:
 		return 0.0
 	stop_memory()
+	_stop_detail()
 	stop_voice()
 	var path := take_path(id)
 	if not ResourceLoader.exists(path):
@@ -535,6 +564,7 @@ func play_memory(sequence: Array, entered: bool) -> bool:
 		last = at
 		pending.append({"id":entry.id, "at":at})
 	stop_memory()
+	_stop_detail()
 	_recall = pending
 	_recall_here = entered
 	_memory_tick(0.)
@@ -580,6 +610,7 @@ func fx(id: String, instrument := "") -> void:
 		_dialtone.stop()
 	match id:
 		"silence":
+			_stop_detail()
 			_silence = 7.0
 		"thunder":
 			var where := Vector3(_rng.randf_range(-9, 9), 4.2, -12.0)
@@ -596,6 +627,10 @@ func fx(id: String, instrument := "") -> void:
 			_shot(id, .48, LAMP, 1.94)
 		"cassette":
 			_shot(id, .42, TAPE, 2.1)
+		"cassette_stop":
+			stop_memory()
+			_spooling = 0.
+			_shot(id, .40, TAPE, 2.1)
 		"page_down":
 			_shot(id, .38)
 		"graphite":
@@ -638,11 +673,9 @@ func fx(id: String, instrument := "") -> void:
 			_shot(id, 0.55)
 		"drip":
 			leak_impact.emit()
-			_shot(id, 0.32, Vector3(-2.85, 0.1, 2.65), 2.5, natural)
-		"siren":
-			_shot(id, 0.16, Vector3(-5, 1.5, -5.5), 5.7, natural, "weather")
-		"downspout":
-			_shot(id, 0.31, Vector3(3.4, 1.7, -1.72), 2.5, natural, "weather")
+			_shot(id, 0.28, Vector3(-2.85, 0.1, 2.65), 2.5, natural, "weather")
+		"siren", "downspout", "ceiling", "bleed", "bearing":
+			_station_detail(id, natural)
 		"buzz":
 			_shot(id, 0.44, Vector3(-0.4, 2.7, 1.62), 2.1, natural)
 		"brass_drop", "brass_pair":
@@ -698,6 +731,65 @@ func _service_mix(ear: Vector3, delta: float) -> void:
 	_mix("threshold", _water * (0.17 + _hall * 0.135) if _service else 0.0, delta)
 	_reflections.damping = 0.74 - 0.21 * _inside_service
 
+func _protected() -> bool:
+	return (_held or _brief_quiet or _occupied or _in_title or _muted or _silence > 0.
+		or _horror >= 4 or _receiver != "" or _ring != "" or _speech.playing
+		or memory_playing() or _score.ending != "")
+
+func _available(id: String) -> bool:
+	match id:
+		"bearing": return _power and _fan and _motor > .94
+		"bleed": return _power and _spooling <= 0. and _carrier <= 0.
+		"siren": return _horror <= 2 and _patrol_age < 0.
+		"ceiling", "downspout": return _rain > .36
+	return false
+
+func _stop_detail() -> void:
+	if is_instance_valid(_detail) and not _detail.is_queued_for_deletion():
+		_detail.stop()
+		_detail.queue_free()
+	_detail = null
+
+func _station_detail(id: String, pitch: float) -> void:
+	_stop_detail()
+	match id:
+		"siren": _detail = _shot(id, .16, ROAD, 5.7, pitch, "weather")
+		"downspout": _detail = _shot(id, .29, GUTTER, 2.5, pitch, "weather")
+		"ceiling": _detail = _shot(id, .26, OVERHEAD, 2.45, pitch, "weather")
+		"bleed": _detail = _shot(id, .135, RADIO, 1.8, pitch, "weather")
+		"bearing": _detail = _shot(id, .24, FAN, 1.64, pitch, "weather")
+
+func _ordinary_room(delta: float) -> void:
+	if _protected():
+		_stop_detail()
+		# Neither an interruption nor a fast-forward creates a cue on release.
+		_detail_rest = maxf(_detail_rest, 4.5)
+		return
+	_drip_at -= delta
+	_detail_rest = maxf(0., _detail_rest-delta)
+	for id in _detail_at:
+		if _available(id):
+			_detail_at[id] -= delta
+	if _detail_rest <= 0. and not (is_instance_valid(_detail) and _detail.playing):
+		for id in _detail_at:
+			if _detail_at[id] > 0. or not _available(id):
+				continue
+			# The brass bushing only chatters at the turn of the fan.
+			if id == "bearing" and absf(sin(_swing)) < .84:
+				continue
+			var interval: Vector2 = DETAIL_INTERVALS[id]
+			_detail_at[id] = _rng.randf_range(interval.x, interval.y)
+			_detail_rest = _rng.randf_range(13., 21.)
+			_drip_at = maxf(_drip_at, 3.4)
+			fx(id)
+			if not _introduced.has(id) or id not in ["downspout", "bearing"]:
+				sound_caption.emit(DETAIL_TEXT[id])
+				_introduced[id] = true
+			return
+	if _drip_at <= 0. and _rain > .21:
+		fx("drip")
+		_drip_at = _rng.randf_range(9.1, 27.)
+
 func _process(delta: float) -> void:
 	# Let the previous mixer callback finish before replacing this frame's
 	# spatial gains, even when an uncapped game is several mix blocks ahead.
@@ -736,7 +828,8 @@ func _process(delta: float) -> void:
 	var toward := maxf(0.0, air.dot((ear - FAN).normalized()))
 	if _tracks.has("fan"):
 		_tracks.fan.pitch_scale = 0.46 + 0.54 * _motor
-	_mix("fan", _motor * (0.128 + 0.112 * pow(toward, 4.0)), delta)
+	var fan_gain := _motor * (0.128 + 0.112 * pow(toward, 4.0))
+	_mix("fan", fan_gain * (.07 if _brief_quiet else 1.), delta)
 	if not _speech.playing:
 		_spooling = maxf(0.0, _spooling - delta)
 		_carrier = maxf(0.0, _carrier - delta)
@@ -744,7 +837,7 @@ func _process(delta: float) -> void:
 	_mix("line", 0.11 if _receiver != "" or _carrier > 0 else 0.0, delta)
 	_mix("undertow", minf(_horror, 5) * 0.012 if _score.chapter == 0 and not _brief_quiet else 0.0, delta)
 	var busy: bool = _speech.playing or _ring != "" or (_receiver != "" and _score.ending == "")
-	_score.tick(delta, silent or busy or _brief_quiet or recalling)
+	_score.tick(delta, silent or busy or _brief_quiet or recalling or (_held and _score.ending == ""))
 	_ring_interval -= delta
 	if _ring != "" and _ring_interval <= 0:
 		var red := _ring == "red"
@@ -755,22 +848,4 @@ func _process(delta: float) -> void:
 		# The hard corridor carries a bell into the service wing. Leave room
 		# above the inverter noise without making the desk any louder.
 		_ringer.unit_size = 2.75 + 0.98 * _inside_service
-	if silent or _speech.playing or _ring != "" or _brief_quiet or recalling:
-		return
-	_drip_at -= delta
-	_spout_at -= delta
-	_strain_at -= delta
-	_siren_at -= delta
-	if _drip_at <= 0.0:
-		fx("drip")
-		_drip_at = _rng.randf_range(5.8, 20.)
-	if _spout_at <= 0.0:
-		fx("downspout")
-		_spout_at = _rng.randf_range(9.3, 26.)
-	if _strain_at <= 0.0:
-		fx("creak")
-		_strain_at = _rng.randf_range(33., 81.)
-	if _siren_at <= 0.0:
-		if _horror <= 2:
-			fx("siren")
-		_siren_at = _rng.randf_range(107., 229.)
+	_ordinary_room(delta)

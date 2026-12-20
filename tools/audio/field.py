@@ -715,19 +715,22 @@ EFFECTS.update({"sit": lambda: equipment.loaded_chair(chair()),
                 "rise": lambda: equipment.loaded_chair(chair(True)), "page_down": page_down,
                 "turn": lambda: chair(True, empty=True)})
 EFFECTS.update({"lamp": equipment.lamp, "spindle": equipment.spindle, "cassette": equipment.cassette,
+                "cassette_stop": equipment.cassette_stop,
                 "rewind": lambda: equipment.cassette(True), "pickup": lambda: equipment.handset(True),
                 "hangup": lambda: equipment.handset(False)})
 EFFECTS.update({f"graphite_{i}": (lambda i=i: graphite(i)) for i in range(1,4)})
-DESK_LEVELS = {"rise": -23.5, "sit": -23.5, "turn": -29., "page_down": -24.5,
-               "lamp": -24.5, "spindle": -24.5, "cassette": -23.1, "rewind": -24.,
+FOLEY_LEVELS = {"rise": -23.5, "sit": -23.5, "turn": -29., "page_down": -24.5,
+               "lamp": -24.5, "spindle": -24.5, "cassette": -23.1, "rewind": -24., "cassette_stop": -24.2,
                "pickup": -22.2, "hangup": -22.5,
+               "ceiling": -23., "bleed": -23.5, "bearing": -24.8,
                "graphite_1": -27.3, "graphite_2": -30.2, "graphite_3": -29.1}
 EFFECTS.update({"file_open": lambda: filing_cabinet(False), "file_shut": lambda: filing_cabinet(True)})
 EFFECTS.update({k: (lambda k=k: clack(k)) for k in ("switch","key","click","locked","dial_key","radio_preset")})
 EFFECTS.update({f"dial_{i}": (lambda i=i: dtmf(str(i))) for i in range(10)})
 EFFECTS.update({f"step{i}": step for i in range(4)})
 EFFECTS.update({f"lino{i}": (lambda: step(lino=True)) for i in range(4)})
-EFFECTS.update({f"wet_step{i}": (lambda: step(True)) for i in range(3)})
+EFFECTS.update({f"wet_step{i}": equipment.wet_step for i in range(3)})
+EFFECTS.update({"ceiling": equipment.ceiling, "bleed": equipment.bleed, "bearing": equipment.bearing})
 EFFECTS.update({f"thunder{i}": thunder for i in range(3)})
 
 
@@ -742,8 +745,8 @@ if __name__ == "__main__":
             continue
         d.seed(key)
         rms = levels.get(key, -19 if key in LOOPS else -21)
-        if key in DESK_LEVELS:
-            audio = d.master(build(), DESK_LEVELS[key], peak=-5.)
+        if key in FOLEY_LEVELS:
+            audio = d.master(build(), FOLEY_LEVELS[key], peak=-5.)
         elif key.startswith(("strike_", "reply_")):
             # Match the active part of the old three-beat knock, excluding the gaps.
             rms = -15.7 if key.startswith("strike_") else -16.6

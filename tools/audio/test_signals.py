@@ -107,7 +107,8 @@ def seated():
 
 
 def equipment():
-    for key, travel in (("pickup", .161), ("hangup", .315), ("cassette", .035), ("lamp", .022)):
+    for key, travel in (("pickup", .161), ("hangup", .315), ("cassette", .035),
+                        ("cassette_stop", .078), ("lamp", .022)):
         x = read("field/" + key)
         assert abs(x[:round(.01*SR)]).max() > .09, "No initial " + key
         assert interval(x, travel, travel+.014).std() > .104, "Mistimed equipment contact " + key
@@ -120,6 +121,21 @@ def equipment():
     for edges in ((100, 350), (3600, 7100)):
         assert band(back, *edges).std() > 3*band(front, *edges).std(), "Lost door filter"
     print("EQUIPMENT QA  Receiver springs, tape key, lamp, two visitor positions")
+
+
+def room():
+    roof, fan, radio = (read("field/" + k) for k in ("ceiling", "bearing", "bleed"))
+    assert band(roof, 49, 224).std() > 4*band(roof, 471, 2300).std(), "Lost weight overhead"
+    assert band(fan, 289, 963).std() > 5*band(fan, 1710, 4560).std(), "Bearing too bright"
+    assert band(radio, 970, 1670).std() > 4*band(radio, 49, 224).std(), "Lost radio band"
+    boots = [read("field/wet_step" + str(i)) for i in range(3)]
+    for boot in boots:
+        heel, toe = interval(boot, 0., .104), interval(boot, .134, .227)
+        assert .53*heel.std() < toe.std() < .98*heel.std(), "Wet step lost its heel or toe"
+        assert band(toe, 950, 3790).std() > .014, "Dry tread"
+        assert interval(boot, .333, .43).std() < .14*toe.std(), "Late water masks next step"
+    assert abs(np.corrcoef(boots)-np.eye(len(boots))).max() < .6, "Identical steps"
+    print("ROOM QA  Roof strain, turning fan, radio spill and three wet steps")
 
 
 def orchard():
@@ -206,6 +222,7 @@ def demo():
     rear_latch()
     seated()
     equipment()
+    room()
     orchard()
     door_patterns()
     lamp_test()

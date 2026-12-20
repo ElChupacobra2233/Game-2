@@ -52,7 +52,7 @@ def handset(lift):
 
 
 def cassette(rewind=False):
-    """The play lever catches at 35 ms. A second spring returns at 78 ms."""
+    """The play lever catches at 35 ms. A second spring settles at 78 ms."""
     x = d.zero(.550 if rewind else .245)
     for at, level in ((.003,.35),(.035,1.),(.049,.29),(.078,.53),(.084,.21)):
         hit(x, at, level, [245, 504, 991, 1918], .012, .81)
@@ -70,6 +70,24 @@ def cassette(rewind=False):
         d.add(x, core*d.ramp(t, .076, .122), .048, .115)
         hit(x, .463, .27, [260, 772, 1262], .013)
     return d.wet(d.band(x, 80, 6610), .010, .097)
+
+
+def cassette_stop():
+    """The stop key trips a spring. The moving play lever meets its upper stop."""
+    t = d.ticks(.271)
+    body = [245, 504, 991, 1918]
+    x = d.noise(t, 364, 1850)*d.ramp(t, .003, .204)*.037
+    wheel = d.wave(t, d.shape(t, [0., .018, .097, .145], [408., 411., 171., 75.]))
+    x += .043*wheel*d.ramp(t, .008, .15)*np.exp(-t*23)
+    hit(x, .003, .47, body, .012, .66)
+    hit(x, .023, .37, [278, 919, 1677], .008, .58)
+    for at, level in ((.041,.14), (.049,.16), (.061,.20), (.072,.14)):
+        hit(x, at, level, [827, 1638, 3276], .0054, .45)
+    hit(x, .078, .94, body, .017, .88)
+    hit(x, .079, .52, [135, 256, 343], .026, .31)
+    hit(x, .095, .25, [269, 818, 1442], .009, .53)
+    hit(x, .141, .092, [167, 263, 458], .018, .37)
+    return d.wet(d.band(x, 80, 6420), .010, .097)
 
 
 def spindle():
@@ -95,3 +113,98 @@ def loaded_chair(body):
     cue = spindle()
     d.rng.bit_generator.state = state
     return d.add(body, d.norm(cue), .011, .42*body.std())
+
+
+def ceiling():
+    """Water shifts on the roof. Gypsum presses into its metal track, then lets go."""
+    t = d.ticks(2.72)
+    weight = d.shape(t, [0.,.06,.27,.46,.72,.98,1.05,1.28,1.76,2.,2.72],
+                     [0.,.12,.77,.38,.30,.11,.67,.92,.26,.073,0.])
+    x = .22*d.noise(t, 53, 113)*weight
+    x += .09*d.noise(t,131,341)*weight*d.contour(t,17,.04,1.)
+    # The screw shank shifts sideways in the old timber. A single short clink
+    # waits until the board unloads and the dry paper backing stops moving.
+    for at, level, decay in ((.132,.32,.032),(.197,.75,.064),(.216,.33,.021),
+                             (.49,.13,.035),(1.073,.42,.059),(1.131,.73,.045),
+                             (1.185,.17,.018),(1.316,.46,.055),(1.49,.22,.024),
+                             (1.721,.14,.045),(2.228,.23,.024)):
+        hit(x, at, level, [87,137,213,326], decay, .062)
+    strain = d.impact(len(t), 92, 1.43)
+    groan = d.ring(strain,191,.021) + .49*d.ring(strain,366,.014)
+    x += d.norm(groan)*weight**2*.16
+    grit = d.noise(t, 710, 2843) + .29*d.noise(t, 138, 741)
+    x += grit*weight*d.contour(t, 67, .02, .95)*.037
+    hit(x, 2.251, .052, [532, 874, 1418], .028, .35)
+    return d.wet(d.band(x, 49, 2470), .023, .22)
+
+
+def bleed():
+    """The base set catches an indistinct carrier. There is no spoken message."""
+    t = d.ticks(1.733)
+    fade = d.shape(t,[0.,.033,.072,.106,.215,.26,.45,.516,.71,.84,1.07,1.18,1.37,1.43,1.733],
+                   [0.,.09,.61,.31,.49,.18,.35,.22,.42,.065,.16,.37,.23,.61,0.])
+    leak = d.noise(t, 482, 2833)*.61 + d.noise(t, 996, 1541)*.36
+    leak += d.noise(t, 2650, 3824)*.18
+    leak += .19*d.wave(t, 120) + .17*d.wave(t, 240)
+    leak *= d.contour(t, 39., .31, 1.)
+    fringe = d.wave(t, d.contour(t, 4., 929, 1250))*d.contour(t, 15, .01, .14)
+    x = (leak+fringe)*fade
+    hit(x, .066, .087, [254, 314, 976], .012, .55)
+    hit(x, 1.469, .169, [187, 312, 621], .026, .58)
+    return d.band(d.wet(x, .009, .13), 237, 3260)
+
+
+def bearing():
+    """The fan bushing chatters on one end of its sweep."""
+    t = d.ticks(1.62)
+    arc = d.shape(t,[0.,.13,.29,.48,.66,.97,1.10,1.286,1.43,1.62],
+                  [0.,.17,.22,.8,.36,.16,.58,.31,.12,0.])
+    drag = d.noise(t, 146, 502) + .36*d.noise(t, 411, 1081)
+    crossings = np.diff((d.wave(t, 42.*d.contour(t, 4,.97,1.028))>.88).astype(float), prepend=0.).clip(0.)
+    lash = d.ring(crossings, 374, .0087) + .49*d.ring(crossings, 791, .0049)
+    squeal = d.wave(t, d.contour(t, 11., 561, 623))*d.contour(t, 65., .025, .19)
+    x = (.14*drag + .36*lash + squeal)*arc
+    hit(x, .497, .14, [232, 716, 1008], .025, .23)
+    hit(x, 1.121, .079, [232, 737, 1004], .021, .23)
+    return d.wet(d.band(x, 96, 2539), .014, .116)
+
+
+def wet_step():
+    """A hard heel and the front of a boot in a flooded corridor."""
+    x = d.zero(.48)
+    heel = d.random(.011, .021)
+    toe = d.random(.124, .187)
+    for at, strength, center in [(heel, 1., 94.), (toe, d.random(.54, .78), 133.)]:
+        # Low heel pressure and shorter front tread on the hard floor.
+        t = d.ticks(.19)
+        heel_boost = d.random(.96, 1.13)
+        weight = d.wave(t, center*heel_boost*(1+.52*np.exp(-95*t))) * np.exp(-t*29)
+        weight += .63*d.noise(t, 57, 244)*np.exp(-t*23) + .27*d.noise(t, 171, 453)*np.exp(-t*31)
+        hit(x, at, .33*strength, [center, 317, 719], .036, .44)
+        d.add(x, weight*d.ramp(t, .0035, .041), at, strength*1.09)
+        # Water leaves both sides of the sole in two short, broken sheets.
+        for delta, level in [(-.007, .75), (.013, 1.), (d.random(.038, .060), .67)]:
+            t = d.ticks(.15)
+            slap = .42*d.noise(t, 426, 2078) + .28*d.noise(t, 1350, 5610)
+            slap += .23*d.noise(t, 170, 512)
+            slap *= d.contour(t, d.random(55, 106), .1, 1.) * np.exp(-t*d.random(19, 41))
+            d.add(x, slap*d.ramp(t, .002, .055), at+delta, strength*level*.55)
+        # Minnaert resonance for bubbles released as the water moves back.
+        t = d.ticks(.052)
+        for _ in range(112):
+            radius = d.random(.62, 4.66)  # mm
+            base = 3260/radius
+            start = at+d.random(.019, .219)**1.32
+            chirp = d.wave(t, base*(1+d.random(1.5, 14.)*t))
+            pop = chirp*np.exp(-t*d.random(90, 211))*d.ramp(t, .0006, .015)
+            d.add(x, pop, start, 2.1*d.random(.018, .122)*strength*(.41+radius/5))
+    # The last edge unsticks before water drips off the tread.
+    peel = d.random(.264, .319)
+    t = d.ticks(.104)
+    pull = d.wave(t, 248*(1+.69*(1-np.exp(-t*61))))*np.exp(-t*67)
+    pull += .66*d.noise(t, 486, 1341)*np.exp(-t*47) + .26*d.noise(t, 1370, 4437)*np.exp(-t*32)
+    d.add(x, pull*d.ramp(t, .003, .054), peel, .19)
+    for at in [peel+d.random(.013, .028), d.random(.363, .401), d.random(.396, .444)]:
+        drop = d.wave(t, d.random(535, 1388)*(1+8*t))*np.exp(-t*d.random(66, 123))
+        d.add(x, drop*d.ramp(t, .0008, .019), at, d.random(.044, .12))
+    return d.wet(d.band(x, 49, 6630), .017, .143)

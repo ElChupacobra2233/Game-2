@@ -13,6 +13,7 @@ var feed := Dialogue.new()
 var camera := Camera3D.new()
 var analyser := AudioEffectCapture.new()
 var rails: Array = []
+var room_text: Array = []
 var captions: Array = []
 var heard: Array = []
 var posted: Array = []
@@ -58,6 +59,71 @@ func section(name: String, frames: PackedVector2Array, t0: float, t1: float) -> 
 	print("%-16s L %6.1f dB  R %6.1f dB  Mono %6.1f dB" % [
 		name, linear_to_db(levels.x), linear_to_db(levels.y), linear_to_db(sqrt(mono/maxi(1,chunk.size())))])
 	return levels
+
+func room() -> void:
+	var locations := {"ceiling":Mixer.OVERHEAD, "bearing":Mixer.FAN, "bleed":Mixer.RADIO,
+		"siren":Mixer.ROAD, "downspout":Mixer.GUTTER}
+	check(mix._tracks.roof is AudioStreamPlayer3D and mix._tracks.roof.position == Mixer.ROOF, "Roof lost its height")
+	mix.sync({"time":960., "rain":.87})
+	var last := -100.
+	var finish := -1.
+	var first := {}
+	var starts := 0
+	for i in 560:
+		var at := i*.5
+		if finish > 0. and at >= finish:
+			mix._stop_detail()
+			finish = -1.
+		mix._process(.5)
+		if finish < 0. and is_instance_valid(mix._detail):
+			var name := str(mix._detail.get_meta("transient"))
+			check(at-last >= 13., "Two ambient details overlapped")
+			check(locations[name] == mix._detail.position and mix._detail.bus == mix._buses.weather, "Misplaced " + name)
+			check(mix._detail.volume_linear < .31, "Loud " + name)
+			if not first.has(name):
+				first[name] = at
+				check(room_text[-1] == Mixer.DETAIL_TEXT[name], "Missing caption for " + name)
+			if name=="bearing":
+				check(absf(sin(mix._swing)) >= .84, "Bearing off the turn")
+			last = at
+			finish = last+mix._detail.stream.get_length()/mix._detail.pitch_scale
+			starts += 1
+	check(first.size()==locations.size() and starts <= 14, "Room too empty or too busy")
+	check(rails.is_empty() and not mix._score._score.playing, "Generated an action or a sting")
+	print("Ordinary work    %d sounds in 280 s, first heard %s" % [starts,first])
+	mix.sync({"time":959.})
+	mix._detail_at["bleed"] = 0.
+	mix._ordinary_room(.01)
+	check(mix._detail and mix._detail.position==Mixer.RADIO, "Radio bleed missing")
+	mix.sync({"time":959., "power":false})
+	check(not is_instance_valid(mix._detail) and not mix._available("bearing"), "Dead equipment made noise")
+	mix.sync({"time":959., "fan":false})
+	check(not mix._available("bearing") and mix._available("bleed"), "Fan switch also killed the radio")
+	for state in [{"director_memory":{"hold":19.}}, {"audio_quiet":true}, {"watching":false}, {"radio_playing":true},
+			{"tape_playing":true}, {"horror":4}, {"ringing":"red"}, {"receiver":"beige"}, {"silent":true}]:
+		mix.sync(state)
+		var times := mix._detail_at.duplicate()
+		mix._ordinary_room(61.)
+		check(times == mix._detail_at and not is_instance_valid(mix._detail), "Detail during " + str(state))
+	mix.sync({"time":958., "director_memory":{"hold":20.}})
+	mix._process(1.)
+	check(mix._duck > .96, "A long reservation flattened the ordinary sound")
+	mix.sync({"time":959., "audio_quiet":true})
+	mix._process(.75)
+	check(mix._duck>.3 and mix._duck<.4 and mix._tracks.fan.volume_linear<.024, "No local quiet before a reveal")
+	mix.sync({"time":959.})
+	mix._detail_at["ceiling"] = 0.
+	mix._ordinary_room(2.)
+	check(not is_instance_valid(mix._detail), "Deferred event released on first free frame")
+	mix._ordinary_room(3.)
+	check(mix._detail and mix._detail.position == Mixer.OVERHEAD, "No return after rest")
+	mix.voice("window_warning_0")
+	check(not is_instance_valid(mix._detail), "The warning competed with a scrape")
+	mix.stop_voice()
+	mix.fx("siren")
+	check(mix.play_memory(SEQUENCE, false) and not is_instance_valid(mix._detail), "Siren masked the return")
+	mix.sync({"time":0.})
+	check(mix._detail_at == Mixer.FIRST_DETAIL and not mix.memory_playing(), "Clock restore retained old room events")
 
 func cancellation() -> void:
 	feed.speaker_name = func(label): return "Return line" if label == "Operator" else label
@@ -113,6 +179,14 @@ func echo() -> void:
 	for id in Mixer.SIGNATURES:
 		mix.fx(id)
 	check(rails == Mixer.SIGNATURES, "A real equipment sound was missed or recorded twice")
+	mix.voice("handover_0")
+	check(mix._spooling > 0., "Tape failed to start")
+	mix.stop_voice()
+	mix.fx("cassette_stop")
+	check(mix._spooling==0. and rails==Mixer.SIGNATURES, "Stop entered memory or left a running tape")
+	var stop = mix.get_child(-1)
+	check(stop.position == Mixer.TAPE and stop.stream == mix._field("cassette_stop"), "Wrong tape stop")
+	check(not mix.play_memory([{"id":"lamp","at":0.},{"id":"cassette_stop","at":.4}],true), "Return pressed stop")
 	mix.sync({"time":3.})
 	mix.sync({"time":1.})
 	check(not mix.play_memory([],true), "Echo without a source")
@@ -149,12 +223,14 @@ func run() -> void:
 	camera.current=true
 	root.add_child(mix)
 	mix.signature_used.connect(func(id): rails.append(id))
+	mix.sound_caption.connect(func(words): room_text.append(words))
 	feed.hud=self
 	feed.prefs={"subtitles":true,"caption_size":23}
 	feed.sound=mix
 	feed.heard.connect(func(id): heard.append(id))
 	feed.started.connect(func(id,_who,_words): posted.append(id))
 	mix.sync({"time":0.,"operator_chair":CHAIR})
+	room()
 	cancellation()
 	passenger()
 	echo()
