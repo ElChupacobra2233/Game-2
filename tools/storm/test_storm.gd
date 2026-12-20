@@ -116,6 +116,7 @@ func _test() -> void:
 	_check_stage(weather,level0)
 	_check_carrier_routes(weather)
 	_check_views(weather,cam)
+	_check_valley(weather,cam)
 	print("Storm regression: ", failed, " failure(s).")
 	quit(failed)
 
@@ -486,3 +487,55 @@ func _check_patrol(weather: Node3D) -> void:
 			_check(patrol.last.z!=patrol.last.w,"Normal roof lights stopped rotating")
 	weather.sync({})
 	_check(not patrol.body.visible and not patrol.lamps.visible,"Restart retained a passing car")
+
+func _check_valley(weather: Node3D, cam: Camera3D) -> void:
+	weather.sync({"time":.0})
+	var chair := Vector3(.0,1.015,1.085)
+	cam.position = chair
+	cam.rotation = Vector3(-.061,.0,.0)
+	cam.fov = 44.5
+	var frame := cam.global_transform
+	_check(weather.valley_view(cam),"Seated camera lost the parked cruiser")
+	_check(cam.global_transform==frame,"Checking the valley turned the player")
+	cam.look_at(Vector3(.0,.76,.28))
+	_check(not weather.valley_view(cam),"Reading paper counted as looking at the car")
+	cam.look_at(Vector3(.0,1.,6.))
+	_check(not weather.valley_view(cam),"Hall counted as looking at the car")
+	cam.position = Vector3(.043,1.41,-1.64)
+	cam.look_at(Vector3(.0,1.,-19.))
+	_check(not weather.valley_view(cam),"Mullion let the entire cruiser through")
+	for x in [-1.565,-.4875,.6175]:
+		cam.position = Vector3(x,1.58,-1.29)
+		cam.look_at(Vector3(-2.,.8,-12.))
+		cam.fov = 57.
+		_check(weather.valley_view(cam),"Inspection missed the cruiser")
+	cam.position = Vector3(3.52,2.5,-2.08)
+	cam.look_at(Vector3(-.36,.55,-9.2))
+	_check(not weather.valley_view(cam),"Exterior feed triggered the office cue")
+	_check(weather.approach_clear({"power":true}),"Available window stayed excluded")
+	for item in [{"payphone":true},{"power":false},{"flags":{"ridge_reply":true}},
+			{"context":{"flags":{"lot_reply":true}}}]:
+		_check(not weather.approach_clear(item),"Window would interrupt a live clue")
+	cam.global_transform = frame
+	cam.fov = 44.5
+	weather.sync({"time":1944.,"horror":2,"reserve_window":true})
+	var remaining: float = weather._next
+	for i in range(60):
+		weather._process(.5)
+	_check(not weather._figure.visible and weather.flash_strength()==.0 and weather._next==remaining,
+			"Unscheduled weather intruded into a reserved interval")
+	weather.sync({"time":.0})
+	weather.strike()
+	weather._process(.111)
+	var origin: Vector3 = weather.thunder_origin()
+	_check(weather.flash_strength()>.9 and weather.flash_strength()<=1.,"Lost normalized flash")
+	_check(chair.distance_to(origin)>12. and chair.distance_to(origin)<16.,"Thunder source escaped mix range")
+	_check(not weather.approach_clear(),"Window began in a storm strike")
+	weather._process(1.1)
+	_check(weather.flash_strength()==.0 and not weather.approach_clear(),"Pending thunder was ignored")
+	cam.rotation.y = PI
+	_check(weather.thunder_origin()==origin,"Turning moved an earlier strike")
+	weather._process(5.)
+	_check(weather.approach_clear(),"Window stayed blocked after the thunder")
+	weather.strike()
+	_check(weather.thunder_origin()!=origin,"Different strike shared an audio source")

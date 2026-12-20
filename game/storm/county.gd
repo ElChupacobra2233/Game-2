@@ -9,10 +9,13 @@ const SCALE := Vector3(2.793,2.917,2.793)
 const YAW := -2.45
 const STOP := Vector3(.820,.710,-2.528)
 
+static func frame() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP,YAW).scaled(SCALE),PARK)
+
 func build(world) -> void:
 	var body := preload("res://storm/sedan/sedan.glb").instantiate()
 	body.name = "Reserve car"
-	body.transform = Transform3D(Basis(Vector3.UP,YAW).scaled(SCALE),PARK)
+	body.transform = frame()
 	world._scenery.add_child(body)
 	var trim: MeshInstance3D = body.get_node("CountySedan")
 	trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -4,6 +4,7 @@ extends RefCounted
 
 const Batch = preload("res://storm/batch.gd")
 const BANKS := [.033,-1.429,-.287,.264,-.183,-1.863,.171,-.373]
+var bearing := Vector3.FORWARD
 var _lit: Array[ShaderMaterial] = []
 var _mist: ShaderMaterial
 var _fork: Array[MeshInstance3D] = []
@@ -73,6 +74,7 @@ func begin(from_lot: bool, reduced: bool) -> Vector3:
 		_fork[_live].visible = false
 	var angle: float = -.24 if from_lot else BANKS[_last%BANKS.size()]
 	var direction := Vector3(sin(angle),.0,-cos(angle))
+	bearing = direction
 	for material in _lit:
 		material.set_shader_parameter("lightning_dir",direction)
 	# The first flash above the ridge forks. Most later flashes are in cloud.

@@ -6,6 +6,7 @@ signal thunder
 signal witnessed
 
 const Batch = preload("res://storm/batch.gd")
+const County = preload("res://storm/county.gd")
 const Patrol = preload("res://storm/patrol.gd")
 const Pane = preload("res://storm/pane.gd")
 const WEATHER := preload("res://storm/weather.png")
@@ -75,6 +76,8 @@ var _reduced_flash := false
 var _witnessed := false
 var _reveal_armed := false
 var _watched := 0.
+var _flash := .0
+var _window_reserved := false
 var _watching := true
 
 func _ready() -> void:
@@ -105,7 +108,7 @@ func _ready() -> void:
 	_tower()
 	_parking_lot()
 	_vehicle()
-	preload("res://storm/county.gd").new().build(self)
+	County.new().build(self)
 	_yard.build(self)
 	_drift = _weather("flotsam",true)
 	_spill = _add(preload("res://storm/flotsam.gd").new().make(),"Orchard drift",_drift)
@@ -686,6 +689,9 @@ func sync(state: Dictionary) -> void:
 		_watched = 0.
 	_dread = tension
 	_watching = state.get("watching",true)
+	_window_reserved = bool(state.get("reserve_window",false))
+	if _window_reserved:
+		_watched = .0
 	_reflections = state.get("reflections",true)
 	_update_glass = _watching or state.get("title",false)
 	_room_lamp = state.get("lamp",true)
@@ -736,6 +742,60 @@ func sync(state: Dictionary) -> void:
 		for mirror in _mirrors:
 			mirror.position.y = waterline * 2.
 
+## Actual visibility of the parked car from the desk or an inspection
+## position. Each sample must clear the sash, sill and overhanging shade.
+## This only observes the camera. The director owns player intent and timing.
+func valley_view(cam: Camera3D) -> bool:
+	if not is_instance_valid(cam) or not cam.is_inside_tree():
+		return false
+	var eye := cam.global_position
+	if eye.z<=-1.7 or eye.z>4. or eye.y<.82 or absf(eye.x)>3.64:
+		return false
+	var aperture := cam.get_viewport().get_visible_rect()
+	var inner := aperture.grow_individual(-aperture.size.x*.071,-aperture.size.y*.163,
+			-aperture.size.x*.071,-aperture.size.y*.124)
+	var body := County.frame()
+	var count := 0
+	for point: Vector3 in [Vector3(.34,1.46,-.26),Vector3(.97,.981,.29),
+			Vector3(.89,.83,1.943),County.STOP]:
+		var p := body*point
+		if not cam.is_position_in_frustum(p) or not inner.has_point(cam.unproject_position(p)):
+			continue
+		var glass := eye.lerp(p,(-1.70-eye.z)/(p.z-eye.z))
+		if glass.x< -2.058 or glass.x>1.14 or glass.y<.88 or glass.y>2.12:
+			continue
+		if absf(glass.x+1.025)<.058 or absf(glass.x-.05)<.058:
+			continue
+		if glass.x< -1.025 and glass.y>1.89:
+			continue
+		count += 1
+	return count>=2
+
+## The shift owns routes and unit availability. Protect active visual clues
+## and the natural lightning delay without starting a second event clock.
+func approach_clear(state: Dictionary = {}) -> bool:
+	if not is_node_ready() or _strike>=.0 or _thunder_delay>.0 or _fixed_witness or _figure.visible:
+		return false
+	if not state.get("power",_electricity>.5) or state.get("payphone",false):
+		return false
+	if _reply.ridge.visible or _reply.lot.visible or _yard._alarm.light_energy>.0:
+		return false
+	var context: Dictionary = state.get("context",state)
+	var flags: Dictionary = context.get("flags",{})
+	if flags.get("ridge_reply",false) or flags.get("lot_reply",false):
+		return false
+	if _patrol.body and _patrol.body.visible:
+		return false
+	return Patrol.patrol_elapsed(context,float(state.get("time",_mission_time)))<.0
+
+func flash_strength() -> float:
+	return _flash
+
+func thunder_origin() -> Vector3:
+	# The thunder mix is normalized for a 12–16 m spatial proxy. Retain
+	# the actual strike's bearing when the player turns during the delay.
+	return to_global(_atmosphere.bearing*13.2+Vector3.UP*5.41)
+
 func _in_sight() -> bool:
 	var cam := get_viewport().get_camera_3d()
 	if not cam:
@@ -758,6 +818,7 @@ func _in_sight() -> bool:
 
 func _set_flash(intensity: float) -> void:
 	var strength := intensity * (.21 if _reduced_flash else 1.)
+	_flash = clampf(strength,.0,1.)
 	_atmosphere.flash(strength)
 	if _haze.visible and not _fixed_witness:
 		_haze.material_override.set_shader_parameter("strength",.643+strength*.49)
@@ -825,6 +886,8 @@ func _process(delta: float) -> void:
 		_thunder_delay -= delta
 		if _thunder_delay <= .0:
 			thunder.emit()
+	if _window_reserved and _strike<.0:
+		return
 	_next -= delta
 	if _reveal_armed and _strike < .0 and not _fixed_witness:
 		if _watching and _in_sight():
