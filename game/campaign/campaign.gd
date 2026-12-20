@@ -3,6 +3,7 @@ extends "res://sim/shift.gd"
 ## deadline for each later recording remains nine minutes from transmission.
 signal chapter_changed(index: int, title: String)
 
+const LampTest := preload("res://campaign/lamp_test.gd")
 const Claim := preload("res://campaign/claim.gd")
 const CASES := "res://campaign/cases.json"
 const VOICES := "res://campaign/lines.json"
@@ -38,7 +39,7 @@ const EXTRA := {
     "people": {}, "flags": {}, "units": {}, "channel": "162.4",
     "feed": 1, "water": 2.1, "rain": 0.35, "patch": [0, 0, 0, 0, 0, 0],
     "patch_source": 0, "door_reply": "", "page": 0, "casualties": 0,
-    "coat": Claim.INITIAL,
+    "coat": Claim.INITIAL, "lamp": LampTest.INITIAL,
     "panel": {"gate": 0, "head": 7.5, "trend": 0.0, "battery": false, "fault": false},
     "incoming": {}, "messages": {}, "checkins": {}, "mail_open": false, "original_board": "", "room_cost": false
 }
@@ -473,6 +474,7 @@ func _instruments() -> void:
     if chapter == 1:
         flags.bus_saved = state.bus_result == "saved"
         flags.tower_live = state.power and not state.rolled_over
+    LampTest.sync(self)
     flags.bus_at_grange = _flag("bus_saved") and t >= 2520 and not _flag("shelter_empty")
     var evacuation: Dictionary = state.orders.get("grange",{})
     var moved: bool = evacuation.get("id","") in ["yard","crew"] and evacuation.eta <= time
@@ -628,12 +630,17 @@ func _objective() -> String:
         if id == "last" and "warning" in state.active:
             return "Keep the warning up until 03:25:45. The CRT can hold the line."
         if not _solved(id):
+            if id=="booth" and _flag("lamp_trace"):
+                return "Mari’s in the booth you traced. Reach 0188 or call Lyle."
             return book[id].goal
     if _delivery_available():
         return "Bea asked you to get a message to Ira at the packing shed."
     var errand := Claim.hint(self)
     if errand != "" and state.contact == "":
         return errand
+    var lamp_hint := LampTest.hint(self)
+    if lamp_hint != "" and state.contact == "":
+        return lamp_hint
     var prompt := _quiet_contact()
     if not prompt.is_empty():
         var keep := "Keep settings. " if not state.active.is_empty() else ""
@@ -853,6 +860,8 @@ func _dial(number: String) -> void:
     if time < MIDNIGHT and number == "0037":
         _clip("c2_before_0037")
         return
+    if number == "0188":
+        LampTest.dial(self)
     if number == "2174" and not _flag("bus_saved"):
         _clip("wrong")
         return
@@ -972,6 +981,8 @@ func _equipment(id: String) -> bool:
             effect.emit("disconnect")
         "test":
             _mark(id)
+            if LampTest.test(self,value):
+                return true
             var dst: int = state.patch[src]
             var test: String = OUTPUTS[dst-1] if dst else "open"
             alert.emit("%02d %s → %s   /   local battery" % [value,SOURCES[src],test])
@@ -1004,6 +1015,10 @@ func _review(code: String) -> void:
 
 func act(id: String) -> void:
     if ending != "":
+        return
+    if id in ["window:north","window:west"]:
+        LampTest.look(self,id=="window:west")
+        _refresh()
         return
     if id.begins_with("coat:"):
         Claim.act(self,id)

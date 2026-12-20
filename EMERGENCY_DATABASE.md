@@ -59,6 +59,8 @@ Use [the case file](game/campaign/cases.json) for exact predicates, victim count
 | `carbon` | 01:29:20 → 01:38:20 | Route OLD → TAPE to preserve Ruth’s sworn testimony before it is filed as a test. |
 | `masons` | 01:36:45 → 01:45:45 | Alice’s chair can go via a dry Ridge, a clear Grange, the motel clinic or a saved store. If all fail, have Lenora hold her above the drain with the selector on HOLD. |
 
+**Optional lamp test.** With the correct lead on TOWER, press its TEST button. Check the north window behind the desk for two white lamps. Press the same TEST button again. The ridge lamps go dark, but an identical pair appears over the empty west booth. Look through the west window for the number. Dial 0188 before 02:00 to extinguish the lamps. The trace will remind the dispatcher of the number when Mari calls. No rescue depends on having seen the test.
+
 **Optional recording.** Once the carbon case closes, match Glen’s request for the time to Jean Parr’s 00:46 reply on the cassette deck. The CRT keeps the reply under “Six names on one slip.” Ask Lyle on 5036 whether a bus could turn at Fir Bend. This discovery cannot restore a lost sworn recording.
 
 ### 4 · The Other Dispatcher

@@ -28,7 +28,8 @@ The first four minutes of real time cover sixteen minutes on the desk clock. Wit
 8. Standby pauses at each stamped report and at urgent telephone requests. A waiting call takes priority over spoken results. Each committed report is replayable from the CRT. Unresolved work needs confirmation. During the final overlap a ready warning lets the desk hold through 03:25:45 while leaving the last call open. Keep the warning lead connected until that boundary. The remaining 375 seconds are for repatching.
 9. The SPUR camera waits until the actual arrival of a crew or completion of a live connection. A valid order can revise the recording sooner. The camera waterline and the road display share the same flood state.
 10. The optional wet claim ticket is issued at the door reply, or the self-call deadline when nobody answers. Its OUT stamp is exactly 540 seconds later. The IN time and corner cuts belong to the original dry ticket. The wet copy cannot be created by cutting a ticket after the self call.
-11. Automatic decision checkpoints precede answering each red call. Loading a save restores its own contacts, orders, evidence, tape history and previous decisions. Campaign and standalone saves use separate slots.
+11. The northern test lamps need the correct TOWER feed. Disconnecting it before observing and clearing the test resets the sequence. The western answer persists without power until the observed booth is dialed or the 02:00 emergency begins. The number enters the record only on inspection.
+12. Automatic decision checkpoints precede answering each red call. Loading a save restores its own contacts, orders, evidence, tape history and previous decisions. Campaign and standalone saves use separate slots.
 
 ## Verification
 
@@ -39,3 +40,5 @@ From the repository root run `godot --headless --path game --script res://tests/
 `campaign_replay.gd` pairs an uninterrupted simulation with a second copy restored from typed snapshots between decisions. It compares instruments, case outcomes, distinct tapes and the order of voice, effect and checkpoint signals. The default covers 24 seeded runs. Append `-- --long` for 192.
 
 `campaign_claim.gd` tests all fifteen private marks and six dispositions through completed shifts. `campaign_ticket.gd` checks the paper controls, interrupted alignment, ordinary window and lamp actions, and the text alternative. With an active rendering display, pass `-- --frames=/absolute/path` to inspect all eleven views on a frozen station background.
+
+`campaign_lamp.gd` checks both tower supplies, both early bus outcomes, the interrupted circuit, the booth deadline, duplicate sounds, and accessible window captions.
