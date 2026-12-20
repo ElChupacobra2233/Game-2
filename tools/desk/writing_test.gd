@@ -1,5 +1,6 @@
 extends SceneTree
 ## The actual writing hand, including both live receivers and paper overhangs.
+const Field := preload("res://art/field_view.gd")
 const CIDER := Vector3(-.322,.766,.318)
 var camera: Camera3D
 var desk
@@ -29,7 +30,7 @@ func stroke() -> void:
 	var elbow_clear := true
 	var angle_ok := true
 	var face_ok := true
-	for fov in [32.,28.,20.]:
+	for fov in [Field.ANGLE,32.,28.,20.]:
 		camera.fov = fov
 		for center in [CIDER,Vector3(-.575,.763,.274),Vector3(-.206,.767,.457),Vector3(-.538,.743,.537)]:
 			for i in 56:
@@ -112,7 +113,7 @@ func run() -> void:
 	desk = preload("res://desk/desk.gd").new()
 	root.add_child(desk)
 	desk.set_process(false)
-	desk.write(Vector3.ZERO,false,false)
+	verify(desk.write(CIDER,false,false).is_equal_approx(CIDER),"No shadow offset from an inactive pencil")
 	verify(desk._writer==null,"No resources allocated before first inspection")
 	compare_clock()
 	desk.write(CIDER,false,true)
@@ -120,6 +121,8 @@ func run() -> void:
 	var pen = desk._writer
 	verify(pen.visible and pen._sleeve.visible and pen._hand.visible,"Physical grip enabled")
 	verify(pen.global_position.y-CIDER.y>.011,"No dry mark during hover")
+	var hover: Vector3 = desk.write(CIDER,false,true)
+	verify(hover.is_equal_approx(pen.global_position),"Paper shadow follows the breathing offset")
 	desk.write(CIDER,true,true)
 	verify(CIDER.is_equal_approx(pen.global_position),"Immediate stroke on the first input")
 	update(8)
@@ -131,6 +134,9 @@ func run() -> void:
 	desk.write(CIDER,true,true)
 	update()
 	verify(pen.global_basis.x.y<.03,"A flat section releases the hand")
+	stroke()
+	camera.global_position = Field.EYE
+	camera.global_rotation = Field.ANGLES
 	stroke()
 	state.power = false
 	state.hands = false
