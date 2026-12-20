@@ -19,6 +19,7 @@ const MIDNIGHT := 780.0
 const LAST_CREST := 12315.0 # 03:12:15
 const BUS_UNLOAD := 2520.0 # 00:29
 const BOARDING := 45.0
+const DRIVE_BY := 12.0
 const FINISH := 13500.0 # 03:32
 const ROSTER := ["4820","6550","4419","4170","5036","0037","1406"]
 const CONTACTS := {
@@ -41,7 +42,7 @@ const EXTRA := {
     "people": {}, "flags": {}, "units": {}, "channel": "162.4",
     "feed": 1, "water": 2.1, "rain": 0.35, "patch": [0, 0, 0, 0, 0, 0],
     "patch_source": 0, "door_reply": "", "page": 0, "casualties": 0,
-    "coat": Claim.INITIAL, "lamp": LampTest.INITIAL,
+    "coat": Claim.INITIAL, "lamp": LampTest.INITIAL, "traffic": {},
     "panel": {"gate": 0, "head": 7.5, "trend": 0.0, "battery": false, "fault": false},
     "incoming": {}, "messages": {}, "checkins": {}, "mail_open": false, "original_board": "", "room_cost": false
 }
@@ -400,6 +401,10 @@ func tick(delta: float) -> void:
         _advance_schedule()
     if int(time) != _second:
         _refresh()
+    elif time >= BUS_UNLOAD - DRIVE_BY:
+        # Lamps and instruments use one-second updates. A rolling vehicle
+        # needs a continuous position even within a single clock second.
+        _traffic()
 
 func _advance_schedule() -> void:
     _exchange_arrival()
@@ -507,6 +512,41 @@ func _bus_position() -> String:
         return "To highway" if time < last.eta else "Mountain Hwy"
     return "Mountain Hwy" if _flag("shelter_empty") else "Grange"
 
+func _passage(site:String,arrival:float,departure:float) -> void:
+    if time < arrival-DRIVE_BY or time > departure+DRIVE_BY:
+        return
+    if time < arrival:
+        state.traffic[site] = (time-arrival)/DRIVE_BY
+    elif time >= departure:
+        # Distinguish departure on the exact dispatch frame from parking.
+        state.traffic[site] = maxf(.000001,(time-departure)/DRIVE_BY)
+    else:
+        state.traffic[site] = 0.0
+
+func _traffic() -> void:
+    state.traffic.clear()
+    if not _flag("bus_saved") or time < BUS_UNLOAD-DRIVE_BY:
+        return
+    var last:Dictionary = state.orders.get("roll",{})
+    var leaves := _deadline("roll") if _flag("shelter_empty") else INF
+    if last.get("id")=="bus":
+        leaves = last.at
+    var pickup:Dictionary = state.orders.get("rescue",{})
+    if pickup.get("id")=="bus":
+        _passage("grange",BUS_UNLOAD,pickup.at)
+        _passage("spur",pickup.eta,pickup.eta+BOARDING)
+        _passage("grange",_bus_return(pickup),leaves)
+    else:
+        _passage("grange",BUS_UNLOAD,leaves)
+
+func _camera_bus(site:String) -> String:
+    if not state.traffic.has(site):
+        return ""
+    var phase:float=state.traffic[site]
+    if phase<0:
+        return " Bus 7 arriving."
+    return " Bus 7 leaving." if phase>0 else " Bus 7 outside."
+
 func _children() -> String:
     # The nine were checked in hours before Cal went back out for the crew.
     if not _flag("bus_saved") or time < BUS_UNLOAD:
@@ -540,6 +580,7 @@ func _instruments() -> void:
         flags.tower_live = state.power and not state.rolled_over
     LampTest.sync(self)
     flags.bus_at_grange = _bus_position()=="Grange"
+    _traffic()
     var evacuation: Dictionary = state.orders.get("grange",{})
     var moved: bool = evacuation.get("id","") in ["yard","crew"] and evacuation.eta <= time
     flags.grange_waiting = not moved and not state.results.has("grange")
@@ -565,22 +606,24 @@ func _instruments() -> void:
 func camera_caption(feed: int) -> String:
     match feed:
         1:
-            var wet := " • Road flooded" if _flag("spur_wet") else ""
+            var wet := " Road flooded." if _flag("spur_wet") else ""
+            var bus := _camera_bus("spur")
             if _flag("train"):
                 return "Freight approaching. A truck is on the crossing." + wet
             if _flag("spur_clear"):
-                return "Green signal. Cars stopped before the crossing." + wet
-            return ("Cars across the low road." if time >= 3410 else "The packing spur is still.") + wet
+                var road := "Green signal. Cars stopped." if bus else "Green signal. Cars stopped before the crossing."
+                return road + wet + bus
+            return ("Cars across the low road." if time >= 3410 else "The packing spur is still.") + wet + bus
         2:
             return "Head %.2f m • %s • %s" % [state.panel.head, GATES[state.panel.gate],
                 "spill" if state.panel.head >= 11.2 else ("caution" if state.panel.fault else "below warning")]
         3:
-            var description := "Smoke stains the upper window." if _flag("grange_burned") else "The hall windows are intact."
+            var description := "Smoke at the upper window." if _flag("grange_burned") else "The hall windows are intact."
             if _flag("grange_waiting"):
                 description += " Two figures downstairs."
             elif _flag("grange_burned"):
                 description += " Empty chair downstairs."
-            return description + (" Bus 7 outside." if _flag("bus_at_grange") else "")
+            return description + _camera_bus("grange")
         4:
             return "Upper TX lamp %s • Lower AUX lamp %s" % [
                 "lit" if _flag("beacon_upper") else "dark", "lit" if _flag("beacon_lower") else "dark"]
