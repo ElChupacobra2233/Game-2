@@ -30,3 +30,10 @@
 - Preserved the overdue self-call sound as a sound alone. At the deadline the door remains settled and Pat can still get through. The original three-second knock still uses the completion or skip time.
 - A clean archive failed playback after only 5.57 seconds of a briefing clip emerged during 7.74 seconds on the caption clock. The host now follows measured progress with a rate floor and a stall limit. A separate slowed-mixer run matched the final voiced word to the master. Keep both tests.
 - The unskipped Extended route from frozen source reached Long Book. The [run log](docs/qa/extended-1c9c71ff.txt) is distinct from accelerated checks and input-driven ending sweeps. It has no human pacing observations.
+
+## Receiver contact and the door
+
+- A close-up of the lifted red line showed a small ridge of wrist skin passing through the plaid. The handset hand now bends under the cuff. Each separate nail bed rolls into its pad. Refit the closed knuckle against the door spring after the sculpt changed.
+- The final map zoom step could back away from the player. It now enlarges the sheet across all five tested display shapes. A lifted pin leaves the rescue, incident ledger and earlier calls intact. The lead pays out over the desk lip and follows a moved bus.
+- The duty drawer now reflects six combinations of custody and discovery. The previous register can contribute a single question to the new form. Preserve the quiet gap before returning to the desk.
+- The beige line keeps the carrier until the first digit. Dial pulses now follow the mechanical stroke. Stopping the briefing releases the rewind motor. A frequency change clears its old static on pickup.

@@ -2,6 +2,10 @@
 
 ## Automated
 
+At `4af2739f` the Demo verification stopped export with 105 passing suites and one failure. Extended had 128 passing suites and the same failure. The monitor actor missed the repositioned phone by up to 5.87 mm. Moving the cart-view seat 11 mm right and 23 mm forward closed the reach in 4,320 samples. Both isolated builds at `de9dda42` have since passed this check.
+
+At `de9dda42` the cuff test sampled 2,168 points across 162 poses. All 649 assertions passed. The real X11 player path passed 28 checks including 8.6 mm of hook movement on both phones. The forecast and full zoom route passed 112 checks at 1080p. These routes include actual input with a staged forecast. Five display sizes passed 3,030 zoom checks. Separate code and model checks verified that changing the grip preserved knuckle contact at the door.
+
 On 20 December the clean demo archive `38f6de25` passed 99 checks and Extended `36ac2084` passed 119. Both exported Windows and Linux x64. The first demo Linux input probe paused twice on the correct CRT because it measured dark pixels. It finished with revised probes, then a fresh isolated application run and Wine each completed without intervention. These builds precede the updated receiver turn, camera and cast changes.
 
 At `cbc38c9`, 52,224 frames of handset travel at 24, 60 and 120 Hz included two yaw directions and four pitch angles. No switch of rotation path or upside-down socket was detected. The previous interpolation had 241 spikes. The 1080p physical cart route passed 64 checks. The controller at 1280 × 800 then passed 156 checks including shared framing between the two displays.
@@ -43,3 +47,11 @@ Inspected Godot frames of the menu, station, view through both windows, wall sur
 ## Human playtests
 
 None recorded. For a first blind run, give the player only the desktop archive. Observe time to identify the tape, interpret the conflicting clock, complete or lose the bus case, and explain the ambulance consequence. Record time spent waiting and whether the player discovers earlier recordings, the archive, and the door. Repeat with audio muted, with a controller, and with reduced flashing enabled. Collect headphone comfort and emotional response separately.
+
+## Paired inspection
+
+The private comparison of `34e4c801` and `de9dda42` uses the current `tools/look/match.gd` against both imported trees. Both were drawn in Godot at 1920 × 1080 under X11 using llvmpipe. Start, the desk after Enter and each revision's usual seated view retain the actual camera settings. The new seat is 10 mm farther back. The seven other views match their logged pose, time, angle and field of view. Power, rain and decision count also match in the three incident fixtures. Keep the two late pairs separate.
+
+- The red handset stays in frame when control passes to the player. The CRT header is readable, and the player no longer starts by targeting the radio. The parked car and points of reflected light still take work to distinguish in motion.
+- The closer survey shows lift at the paper edge, shadow beneath the fingers, the cord and the model bus. The grain on the roof and contrast of the wax line still warrant refinement.
+- The empty chair and occupied return share a real viewing angle. The coat can merge with the headset from a distance. A closer view of the entry shows the dark tread, the slicker and the spread fingers behind the wet glazing. The pressure appears without forcing the player to turn.
