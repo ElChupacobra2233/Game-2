@@ -1,0 +1,61 @@
+extends SceneTree
+## Launch from repository with godot --path game --script ../tools/station/inspect.gd
+## Writes stills outside the repository for local art direction checks.
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var stage := Node3D.new()
+	root.add_child(stage)
+	var environment := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("20394f")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("94acbb")
+	env.ambient_light_energy = .28
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.05
+	env.fog_enabled = true
+	env.fog_light_color = Color("274259")
+	env.fog_density = .015
+	environment.environment = env
+	stage.add_child(environment)
+	var camera := Camera3D.new()
+	stage.add_child(camera)
+	camera.current = true
+	camera.near = .025
+	camera.fov = 69
+	var start_time := Time.get_ticks_msec()
+	var station = load("res://world/station.gd").new()
+	stage.add_child(station)
+	print("Station startup ",Time.get_ticks_msec()-start_time,"ms")
+	if ResourceLoader.exists("res://storm/storm.gd"):
+		stage.add_child(load("res://storm/storm.gd").new())
+	if ResourceLoader.exists("res://desk/desk.gd"):
+		stage.add_child(load("res://desk/desk.gd").new())
+	var views := {
+		"north":[Vector3(0,1.48,1.15),Vector3(.03,1.24,0)],
+		"wide":[Vector3(-.016,1.54,3.89),Vector3(.015,1.31,-1.0)],
+		"east":[Vector3(-.38,1.5,1.0),Vector3(3.65,1.38,1.16)],
+		"rear":[Vector3(0,1.5,.97),Vector3(-.1,1.31,4.)],
+		"west":[Vector3(1.,1.5,-.97),Vector3(-3.38,1.32,1.54)],
+		"door":[Vector3(-.017,1.54,5.01),Vector3(0,1.31,8.)],
+		"dark":[Vector3(0,1.5,1.12),Vector3(0,1.27,4.)]
+	}
+	var path := ProjectSettings.globalize_path("res://../build/station")
+	DirAccess.make_dir_recursive_absolute(path)
+	for key in views:
+		if key == "rear":
+			station.sync({"cabinet":true,"horror":3,"markers":[[.4,.4]]})
+		if key == "dark":
+			station.sync({"power":false,"horror":4})
+		camera.position = views[key][0]
+		camera.look_at(views[key][1])
+		await process_frame
+		await RenderingServer.frame_post_draw
+		print(key," (",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," draws, ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," prims)")
+		var img := root.get_texture().get_image()
+		img.save_png(path+"/"+key+".png")
+	quit()

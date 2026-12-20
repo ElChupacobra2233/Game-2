@@ -1,0 +1,603 @@
+extends "res://world/fixtures.gd"
+## Bellwether Station 2, November 1997. Origin under the dispatch console.
+
+const MAP := "res://art/map.png"
+const W := 7.4
+const D := 5.7
+const H := 2.85
+const AISLE := 1.78
+const NIGHT_START := 23*3600 + 47*60
+
+var _clock_hands: Array[Node3D] = []
+var _footprints: Node3D
+var _chair: Node3D
+var _drawer: Node3D
+var _trip: Node3D
+var _toggle: Node3D
+var _main: OmniLight3D
+var _rear: OmniLight3D
+var _sconce: OmniLight3D
+var _fallback: OmniLight3D
+var _emergency: OmniLight3D
+var _pinboard: Node3D
+var _markers: Array = []
+var _line := true
+var _work := true
+var _open := false
+var _fear := 0
+var _sweep := 0.0
+var _initialized := false
+var _flicker := true
+
+func _ready() -> void:
+	_palette()
+	_shell()
+	_ceiling()
+	_timepiece()
+	_alarm()
+	_documents()
+	_records()
+	_breakers()
+	_entry()
+	_staff()
+	_seat()
+	_trail()
+	_batch_static()
+	sync({})
+
+func sync(state: Dictionary) -> void:
+	_line = state.get("power", true)
+	_work = state.get("lights", true)
+	_fear = state.get("horror", 0)
+	_open = state.get("cabinet", false)
+	_flicker = state.get("flicker", true)
+	if not is_node_ready() and _clock_hands.is_empty():
+		return
+	var secs: float = NIGHT_START + float(state.get("time",0))
+	_clock_hands[0].rotation.z = -TAU * fposmod(secs,43200.) / 43200.
+	_clock_hands[1].rotation.z = -TAU * fposmod(secs,3600.) / 3600.
+	_clock_hands[2].rotation.z = -TAU * fposmod(floor(secs),60.) / 60.
+	_trip.rotation.x = .56 if _line else -.56
+	_toggle.rotation.x = -.42 if _work else .42
+	_footprints.visible = _fear >= 2
+	_update_pins(state.get("markers",[]))
+	_chair.rotation.y = deg_to_rad(-134.0 if _fear < 3 else 47.0)
+	if not _initialized:
+		_drawer.position.z = .31 if _open else 0.0
+		_initialized = true
+	_illumination(1.)
+
+func _process(delta: float) -> void:
+	_drawer.position.z = move_toward(_drawer.position.z,.31 if _open else 0., delta*.95)
+	_sweep += delta
+	# A short double stumble from a tired fluorescent ballast, then long stillness.
+	var phase := fposmod(_sweep, 79.6)
+	var strength := .995 + .005*sin(_sweep*92.)
+	if _flicker and ((phase > 29.1 and phase < 29.18) or (phase > 29.39 and phase < 29.43)):
+		strength = .52
+	_illumination(strength if _flicker else 1.)
+
+func _illumination(fraction: float) -> void:
+	var on := _line and _work
+	_main.light_energy = 2.06*fraction if on else 0.
+	_rear.light_energy = .94 if on else 0.
+	_sconce.light_energy = .67 if _line else 0.
+	_fallback.light_energy = .46 if not on else 0.
+	_emergency.light_energy = .38 if not on else .15
+	_mat.tube.emission_energy_multiplier = 2.15*fraction if on else 0.
+	_mat.halftube.emission_energy_multiplier = .19 if on else 0.
+	_mat.online.emission_energy_multiplier = 1.35 if _line else 0.
+	_mat.ruby.emission_energy_multiplier = .15 if _line else 2.0
+
+func _solid_wall(root: Node3D, cx: float, width: float, top := H, bottom := 0.) -> void:
+	_b(root, Vector3(cx,(bottom+top)*.5,-.07),Vector3(width,top-bottom,.14),"plaster")
+	_hit(root,Vector3(cx,(bottom+top)*.5,-.07),Vector3(width,top-bottom,.14))
+	if bottom == 0.:
+		_b(root,Vector3(cx,.42,.009),Vector3(width,.84,.018),"panel")
+		_b(root,Vector3(cx,.055,.023),Vector3(width,.11,.026),"strap")
+		_b(root,Vector3(cx,.115,.021),Vector3(width,.012,.022),"trim")
+		_b(root,Vector3(cx,.825,.021),Vector3(width,.053,.038),"trim")
+		_b(root,Vector3(cx,.86,.025),Vector3(width,.016,.051),"oak")
+		_b(root,Vector3(cx,.79,.017),Vector3(width,.017,.023),"seal")
+		_shade(root,Vector3(cx,.09,.041),Vector2(width*1.09,.42),true,true)
+		_shade(root,Vector3(cx,.0025,.04),Vector2(width*1.1,.53),false,true)
+	if top == H:
+		_b(root,Vector3(cx,H-.039,.021),Vector3(width,.078,.052),"iron")
+		_shade(root,Vector3(cx,H-.047,.008),Vector2(width*1.1,.52),true,true)
+
+func _shell() -> void:
+	_b(self,Vector3(0,-.06,1.15),Vector3(W,.12,D),"carpet")
+	_hit(self,Vector3(0,-.10,3.15),Vector3(W+.1,.2,9.9))
+	_shade(self,Vector3(0,.0015,.06),Vector2(4.3,2.46))
+	var north := _at(self,Vector3(0,0,-1.7))
+	_window_bank(north,6.72,5)
+	for k in [-1.,1.]:
+		_solid_wall(north,3.53*k,.34)
+	var west := _at(self,Vector3(-3.7,0,.24),90)
+	_window_bank(west,3.02,2)
+	_solid_wall(west,-2.635,2.25)
+	_solid_wall(west,1.725,.43)
+	var east := _at(self,Vector3(3.7,0,1.15),-90)
+	_solid_wall(east,0,D)
+	var south := _at(self,Vector3(0,0,4),180)
+	for k in [-1.,1.]:
+		_solid_wall(south,k*(W+AISLE)*.25,(W-AISLE)*.5)
+		_b(south,Vector3(k*.929,1.156,.034),Vector3(.078,2.312,.077),"iron")
+	_solid_wall(south,0,AISLE, H,2.31)
+	_b(south,Vector3(0,2.31,.034),Vector3(AISLE+.156,.094,.077),"iron")
+	_b(south,Vector3(0,2.302,-.076),Vector3(AISLE,.042,.215),"iron")
+	_b(south,Vector3(0,.011,0),Vector3(AISLE,.022,.093),"steel")
+	# Narrow service corridor. Darker floor and paint separate the vestibule.
+	_b(self,Vector3(0,-.056,6),Vector3(AISLE,.112,4),"lino")
+	for k in [-1.,1.]:
+		var side := _at(self,Vector3(k*AISLE*.5,0,6),-90*k)
+		_solid_wall(side,0.,4.)
+		_b(side,Vector3(0,1.77,.008),Vector3(4,1.79,.013),"wainscot")
+		_b(side,Vector3(0,1.02,.024),Vector3(4,.046,.036),"iron")
+		_b(side,Vector3(0,1.05,.021),Vector3(4,.011,.041),"brass")
+		for i in 2:
+			_c(side,Vector3(0,2.53+.061*i,.056),.018,4.,"grille").rotation.z = PI/2.
+		for i in 5:
+			_b(side,Vector3(-1.7+i*.81,2.56,.06),Vector3(.029,.153,.042),"steel")
+		var end := _at(self,Vector3(0,0,8),180.)
+		_solid_wall(end,k*.718,.344)
+	_solid_wall(_at(self,Vector3(0,0,8),180.),0.,1.1,H,2.21)
+	# A shallow convector under each end of the window.
+	for x in [-2.42,2.42]:
+		_convector(_at(self,Vector3(x,0,-1.64)))
+	_convector(_at(self,Vector3(-3.63,0,-.4),90.))
+
+func _window_bank(root: Node3D, width: float, count: int) -> void:
+	_solid_wall(root,0,width,.93)
+	_solid_wall(root,0,width,H,2.45)
+	_hit(root,Vector3(0,1.69,.011),Vector3(width,1.52,.095),"window")
+	var span := width/count
+	for i in count+1:
+		var x := i*span-width*.5
+		_b(root,Vector3(x,1.69,.004),Vector3(.068,1.59,.136),"iron")
+		_b(root,Vector3(x,1.69,.078),Vector3(.049,1.55,.018),"enamel")
+		_b(root,Vector3(x+.014,1.69,.089),Vector3(.003,1.55,.006),"steel")
+		for y in [1.03,1.70,2.36]:
+			_c(root,Vector3(x,y,.091),.005,.005,"grille",true)
+	for y in [.93,2.45]:
+		_b(root,Vector3(0,y,.021),Vector3(width+.08,.076,.165),"iron")
+		_b(root,Vector3(0,y,.103),Vector3(width+.11,.047,.014),"enamel")
+	_b(root,Vector3(0,.882,.094),Vector3(width+.17,.068,.268),"oak")
+	_b(root,Vector3(0,.866,.219),Vector3(width+.18,.049,.031),"trim")
+	_hit(root,Vector3(0,.881,.094),Vector3(width+.17,.071,.268),"window")
+	# Painted steel Venetian blinds. The string catches in the left cord.
+	for i in count:
+		var x := span*(i+.5)-width*.5
+		var broad := count == 5
+		var slats: int = [9,4,3,4,8][i] if broad else [5,12][i]
+		var drop := _at(root,Vector3(x,2.42,.143))
+		_b(drop,Vector3(0,.018,0),Vector3(span-.011,.062,.091),"paint")
+		_b(drop,Vector3(0,-.022,-.004),Vector3(span-.022,.021,.058),"strap")
+		for n in slats:
+			var slat := _b(drop,Vector3(0,-.05-.039*n,0),Vector3(span-.041,.004,.059),"paint")
+			slat.rotation.x = -.41 + sin(n*1.33+i)*.071
+			slat.rotation.z = .012 if (i==0 and n>5) else 0.
+		_b(drop,Vector3(0,-.046-.039*slats,0),Vector3(span-.035,.017,.06),"tile")
+		for s in [-1.,1.]:
+			for z in [-.024,.024]:
+				_c(drop,Vector3(s*span*.315,-slats*.019-.026,z),.0021,.039*slats+.051,"khaki")
+		if i == count-1 or i == 0:
+			_c(drop,Vector3(span*.423,-.44,.028),.0026,.869,"ivory")
+			_c(drop,Vector3(span*.423,-.88,.028),.011,.044,"strap",false,.006)
+		_b(root, Vector3(x,.967,.088),Vector3(.132,.034,.052),"iron")
+		_b(root, Vector3(x,.995,.096),Vector3(.109,.022,.036),"steel")
+
+func _convector(root: Node3D) -> void:
+	_shade(root,Vector3(0,.002,.13),Vector2(1.66,.77),false,true)
+	_b(root,Vector3(0,.4,.05),Vector3(1.26,.468,.13),"paint")
+	_b(root,Vector3(0,.493,.121),Vector3(1.16,.204,.011),"seal")
+	for i in 8:
+		_b(root,Vector3(0,.401+i*.026,.132),Vector3(1.17,.013,.012),"paint").rotation.x = .31
+	for i in [-1.,1.]:
+		_b(root,Vector3(i*.423,.492,.14),Vector3(.016,.234,.008),"paint")
+		_c(root,Vector3(i*.514,.083,.038),.022,.166,"iron")
+	_c(root,Vector3(.489,.263,.129),.034,.033,"iron",true)
+	_hit(root,Vector3(0,.393,.07),Vector3(1.28,.502,.163))
+
+func _ceiling() -> void:
+	for entry in [[W,D,1.15,12,10],[AISLE,4.,6.,3,7]]:
+		var width: float = entry[0]
+		var depth: float = entry[1]
+		var z: float = entry[2]
+		var xstep: float = width/entry[3]
+		var zstep: float = depth/entry[4]
+		_b(self,Vector3(0,H+.03,z),Vector3(width,.06,depth),"acoustic")
+		for i in entry[3]+1:
+			_b(self,Vector3(-width*.5+xstep*i,H-.008,z),Vector3(.016,.019,depth),"tile")
+		for i in entry[4]+1:
+			_b(self,Vector3(0,H-.008,z-depth*.5+zstep*i),Vector3(width,.02,.016),"tile")
+	_troffer(Vector3(.617,H-.021,.865),true)
+	_troffer(Vector3(-1.85,H-.021,2.575),true)
+	_troffer(Vector3(2.466,H-.021,2.575),false)
+	_troffer(Vector3(-1.85,H-.021,-.845),false)
+	_main = _bulb(self,Vector3(.56,2.535,.75),"def0e4",2.06,5.27,true)
+	_rear = _bulb(self,Vector3(-1.72,2.51,2.46),"c3ddd9",.94,4.4)
+	_sconce = _bulb(self,Vector3(-.51,2.16,6.77),"ffbd70",.67,3.45)
+	_fallback = _bulb(self,Vector3(2.99,2.21,2.44),"ff5634",.46,3.5)
+	_emergency = _bulb(self,Vector3(.01,2.27,3.61),"ff3722",.15,2.75)
+	_card(self,Vector3(2.77,H-.023,-.27),Vector2(.56,.50),"vent").rotation.x = PI*.5
+	_card(self,Vector3(-2.776,H-.023,1.435),Vector2(.52,.49),"vent").rotation.x = PI*.5
+
+func _troffer(p: Vector3, working: bool) -> void:
+	var node := _at(self,p)
+	_b(node,Vector3.ZERO,Vector3(1.212,.035,.557),"iron")
+	_b(node,Vector3(0,-.019,0),Vector3(1.177,.024,.521),"paint")
+	for i in [-1.,1.]:
+		_b(node,Vector3(0,-.042,.261*i),Vector3(1.21,.061,.023),"grille")
+		_b(node,Vector3(.576*i,-.049,0),Vector3(.059,.065,.549),"enamel")
+		_b(node,Vector3(0,-.063,.27*i),Vector3(1.211,.026,.026),"paint")
+	for i in 4:
+		var color := "tube" if working and i != 0 else "halftube"
+		_c(node,Vector3(0,-.059,(i-1.5)*.127),.019,1.106,color).rotation.z = PI/2.
+	for i in 14:
+		_b(node,Vector3(-.552+i*.085,-.085,0),Vector3(.008,.021,.52),"enamel")
+	_b(node,Vector3(0,-.08,0),Vector3(1.134,.021,.021),"enamel")
+
+func _timepiece() -> void:
+	var dial := _at(self,Vector3(0,2.42,-1.486))
+	_b(dial,Vector3(0,.271,-.033),Vector3(.047,.269,.037),"iron")
+	_b(dial,Vector3(0,.389,-.033),Vector3(.134,.032,.113),"grille")
+	_b(dial,Vector3(0,0,-.026),Vector3(.411,.411,.067),"strap")
+	_b(dial,Vector3(0,0,.007),Vector3(.393,.393,.016),"brass")
+	_b(dial,Vector3(0,0,.016),Vector3(.383,.383,.008),"seal")
+	_card(dial,Vector3(0,0,.021),Vector2(.36,.36),"dial")
+	for i in 3:
+		var hand := _at(dial,Vector3(0,0,.024+i*.003),0,true)
+		var length: float = [.093,.141,.15][i]
+		_b(hand,Vector3(0,(length-.027)*.5,0),Vector3([.013,.009,.004][i],length+.027,.002),"wine" if i == 2 else "seal")
+		_clock_hands.append(hand)
+	_c(dial,Vector3(0,0,.033),.011,.009,"brass",true)
+	_c(dial,Vector3(0,0,.039),.005,.004,"wine",true)
+	_hit(dial,Vector3.ZERO,Vector3(.437,.437,.092),"clock")
+
+func _alarm() -> void:
+	var exit_panel := _at(self,Vector3(0,2.56,3.885),180.)
+	_b(exit_panel,Vector3.ZERO,Vector3(.585,.251,.093),"seal")
+	_card(exit_panel,Vector3(0,0,.048),Vector2(.54,.20),"exit")
+	for i in [-1.,1.]:
+		_c(exit_panel,Vector3(i*.36,.02,-.016),.068,.117,"grille",true)
+		_c(exit_panel,Vector3(i*.36,.02,.051),.055,.013,"ruby",true)
+		_c(exit_panel,Vector3(i*.36,.02,.059),.04,.011,"safety",true)
+	var panel := _at(self,Vector3(-1.20,1.30,3.906),180.)
+	_b(panel,Vector3.ZERO,Vector3(.114,.154,.042),"ivory")
+	for y in [-.055,.055]:
+		_c(panel,Vector3(0,y,.024),.005,.005,"steel",true)
+	_b(panel,Vector3(0,0,.024),Vector3(.041,.059,.01),"seal")
+	_toggle = _at(panel,Vector3(0,0,.024),0,true)
+	_b(_toggle,Vector3(0,0,.017),Vector3(.021,.035,.038),"paper")
+	_hit(panel,Vector3(0,0,.023),Vector3(.19,.236,.095),"switch")
+
+func _documents() -> void:
+	var board := _at(self,Vector3(3.7,1.6,.40),-90.)
+	_pinboard = _at(board,Vector3(0,0,.094),0,true)
+	_shade(board,Vector3(0,-.043,.024),Vector2(3.01,2.08),true,true)
+	_b(board,Vector3(0,0,.057),Vector3(2.51,1.73,.047),"strap")
+	_b(board,Vector3(0,0,.081),Vector3(2.44,1.664,.014),"cork")
+	if ResourceLoader.exists(MAP):
+		_card(board,Vector3(0,0,.09),Vector2(2.37,1.58),MAP)
+	_card(board,Vector3(0,.932,.038),Vector2(1.21,.102),"map_title")
+	for s in [-1.,1.]:
+		_b(board,Vector3(0,.846*s,.09),Vector3(2.524,.044,.051),"oak")
+		_b(board,Vector3(1.24*s,0,.09),Vector3(.044,1.71,.051),"oak")
+		for t in [-1.,1.]:
+			_c(board,Vector3(1.164*s,.771*t,.101),.011,.019,"brass",true)
+	_b(board,Vector3(0,-.861,.13),Vector3(1.94,.031,.144),"iron")
+	for n in 3:
+		var x := .65-.184*n
+		_c(board,Vector3(x,-.835,.142),.01,.149,"paint").rotation.z = PI/2.
+		_c(board,Vector3(x+.062,-.835,.142),.012,.044,["wine","green","seal"][n]).rotation.z = PI/2.
+	_b(board,Vector3(-.54,-.82,.156),Vector3(.146,.051,.075),"seal")
+	_hit(board,Vector3(0,0,.073),Vector3(2.49,1.72,.118),"map")
+	# Watch card and a timing memo, clipped at different heights.
+	var notes := _at(self,Vector3(3.645,1.53,-1.216),-90.)
+	_memo(notes,Vector3(0,.23,.015),"storm_card",-.8)
+	_memo(notes,Vector3(0,-.21,.015),"notice",3.)
+	var calendar := _at(self,Vector3(3.653,1.418,1.986),-90.)
+	_b(calendar,Vector3.ZERO,Vector3(.337,.445,.017),"paper")
+	_card(calendar,Vector3(0,0,.011),Vector2(.337,.445),"calendar")
+	_b(calendar,Vector3(0,.231,.003),Vector3(.337,.019,.025),"seal")
+	for n in 8:
+		_b(calendar,Vector3(-.144+n*.041,.226,.017),Vector3(.005,.033,.004),"steel")
+	_c(calendar,Vector3(0,.256,0),.01,.027,"brass",true)
+
+func _memo(parent: Node3D, p: Vector3, key: String, tilt: float, w := .258) -> void:
+	var note := _at(parent,p)
+	note.rotation.z = deg_to_rad(tilt)
+	_shade(note,Vector3(.014,-.025,-.005),Vector2(w*1.34,w*1.84),true,true)
+	_card(note,Vector3.ZERO,Vector2(w,w*1.304),key)
+	_c(note,Vector3(0,w*.607,.007),.008,.015,"brass",true)
+
+func _records() -> void:
+	for i in 3:
+		var stack := _at(self,Vector3(1.56+.65*i,0,3.965),180.)
+		_b(stack,Vector3(0,.78,.307),Vector3(.631,1.536,.594),"arch" if i == 2 else "enamel")
+		_b(stack,Vector3(0,.071,.319),Vector3(.579,.138,.536),"iron")
+		_shade(stack,Vector3(0,.003,.36),Vector2(.927,1.27))
+		_shade(stack,Vector3(0,1.01,.034),Vector2(.892,1.96),true,true)
+		for n in 4:
+			var movable := i == 1 and n == 2
+			var front := _at(stack,Vector3(0,.263+.361*n,0),0,movable)
+			if movable:
+				_drawer = front
+				_b(front,Vector3(0,-.151,.381),Vector3(.563,.032,.49),"iron")
+				for k in [-1.,1.]:
+					_b(front,Vector3(k*.281,-.056,.361),Vector3(.021,.223,.49),"enamel")
+				for j in 16:
+					var y := .016*sin(4.1*j)
+					_b(front,Vector3(0,y,.57-j*.017),Vector3(.48,.273,.012),"khaki")
+					_b(front,Vector3(.064*(j%6-3),y+.141,.57-j*.017),Vector3(.114,.022,.005),"ticket" if j%4 else "ivory")
+				_hit(front,Vector3(0,0,.625),Vector3(.593,.351,.098),"cabinet")
+			var tint := "arch" if i == 2 else "enamel"
+			_b(front,Vector3(0,0,.606),Vector3(.602,.351,.026),"iron")
+			_b(front,Vector3(0,0,.622),Vector3(.589,.339,.023),tint)
+			_b(front,Vector3(0,.053,.636),Vector3(.241,.073,.017),"grille")
+			_b(front,Vector3(0,.053,.646),Vector3(.218,.055,.008),"ivory")
+			if n == 2:
+				_card(front,Vector3(0,.053,.653),Vector2(.212,.052),"file_old" if i == 2 else "file")
+			else:
+				_b(front,Vector3(.002,.057,.651),Vector3(.11,.006,.002),"strap")
+			_b(front,Vector3(0,-.048,.636),Vector3(.212,.051,.012),"iron")
+			for k in [-1.,1.]:
+				_b(front,Vector3(k*.093,-.043,.658),Vector3(.023,.043,.053),"steel")
+			_b(front,Vector3(0,-.042,.682),Vector3(.211,.039,.024),"chrome")
+			_b(front,Vector3(0,-.051,.696),Vector3(.158,.008,.005),"steel")
+			_c(front,Vector3(.221,.113,.637),.015,.013,"grille",true)
+		_hit(stack,Vector3(0,.78,.316),Vector3(.64,1.56,.718),"archive" if i == 2 else "cabinet")
+		if i == 0:
+			_box_file(_at(stack,Vector3(.009,1.554,.325),-5.))
+		elif i == 2:
+			_box_file(_at(stack,Vector3(.02,1.554,.351),5.))
+			_box_file(_at(stack,Vector3(-.032,1.878,.311),-8.))
+		else:
+			_binders(_at(stack,Vector3(.009,1.554,.401)),7)
+	var signboard := _at(self,Vector3(2.201,2.438,3.967),180.)
+	_b(signboard,Vector3.ZERO,Vector3(1.829,.278,.031),"iron")
+	_card(signboard,Vector3(0,0,.018),Vector2(1.78,.235),"district")
+
+func _box_file(node: Node3D) -> void:
+	_b(node,Vector3(0,.155,0),Vector3(.413,.31,.496),"box")
+	_b(node,Vector3(0,.291,0),Vector3(.428,.063,.511),"tape")
+	_b(node,Vector3(0,.325,0),Vector3(.073,.006,.51),"khaki")
+	_b(node,Vector3(0,.215,.251),Vector3(.124,.033,.009),"strap")
+	_b(node,Vector3(0,.112,.25),Vector3(.253,.104,.008),"ivory")
+	for n in 3:
+		_b(node,Vector3(-.014,.091+.023*n,.256),Vector3(.109+.064*sin(n*1.39),.006,.003),"strap")
+
+func _binders(node: Node3D, count: int) -> void:
+	for i in count:
+		var h := .33+cos(i*4.51)*.012
+		var binder := _at(node,Vector3(.068*(i-(count-1)*.5),0,sin(i*7.2)*.015))
+		_b(binder,Vector3(0,h*.5,0),Vector3(.061,h,.262),["seal","green","wine","iron","strap"][i%5])
+		_b(binder,Vector3(0,h*.636,.133),Vector3(.045,.156,.005),"paper")
+		_b(binder,Vector3(0,h*.77,.136),Vector3(.043,.017,.003),"wine" if i%2 else "khaki")
+		_c(binder,Vector3(0,.071,.134),.016,.006,"steel",true)
+		_c(binder,Vector3(0,.071,.14),.012,.005,"rubber",true)
+
+func _breakers() -> void:
+	var cabinet := _at(self,Vector3(3.7,1.4,2.64),-90.)
+	_shade(cabinet,Vector3(.049,-.061,.031),Vector2(.98,1.34),true,true)
+	for i in 3:
+		var x := -.124+.111*i
+		_c(cabinet,Vector3(x,.859,.058),.021,1.057,"iron")
+		_c(cabinet,Vector3(x,.917,.058),.027,.043,"steel")
+		_c(cabinet,Vector3(x,-.646,.061),.017,.738,"iron")
+	_b(cabinet,Vector3(0,0,.078),Vector3(.493,.703,.151),"grille")
+	_b(cabinet,Vector3(0,0,.158),Vector3(.461,.657,.026),"enamel")
+	_b(cabinet,Vector3(0,.014,.178),Vector3(.367,.354,.019),"seal")
+	_card(cabinet,Vector3(0,.267,.175),Vector2(.329,.093),"breaker")
+	_card(cabinet,Vector3(0,-.241,.175),Vector2(.295,.061),"panel_card")
+	_trip = _at(cabinet,Vector3(-.059,0,.192),0,true)
+	for k in [-1.,1.]:
+		_b(_trip,Vector3(.064*k,0,.054),Vector3(.023,.029,.131),"steel")
+		_c(cabinet,Vector3(-.059*k,.38,.093),.018,.032,"iron")
+		for j in [-1.,1.]:
+			_c(cabinet,Vector3(k*.202,j*.297,.175),.009,.009,"steel",true)
+	_c(_trip,Vector3(0,0,.127),.03,.179,"red").rotation.z = PI/2.
+	for j in 4:
+		_c(cabinet,Vector3(.126,.114-j*.071,.19),.022,.021,"grille",true)
+		_c(cabinet,Vector3(.126,.114-j*.071,.203),.014,.011,"ruby" if j==3 else "online",true)
+	_hit(cabinet,Vector3(0,0,.163),Vector3(.52,.718,.279),"breaker")
+	var alert := _at(cabinet,Vector3(0,.773,.103))
+	_b(alert,Vector3.ZERO,Vector3(.285,.172,.1),"grille")
+	_c(alert,Vector3(0,0,.093),.074,.124,"ruby",true)
+	for i in range(-2,3):
+		_b(alert,Vector3(.029*i,0,.161),Vector3(.006,.156,.008),"steel")
+
+func _entry() -> void:
+	var front := _at(self,Vector3(0,0,8.),180.)
+	_b(front,Vector3(0,1.106,-.044),Vector3(1.102,2.213,.126),"iron")
+	_b(front,Vector3(0,1.065,.014),Vector3(.998,2.135,.051),"wainscot")
+	for k in [-1.,1.]:
+		_b(front,Vector3(.551*k,1.105,.054),Vector3(.09,2.222,.116),"iron")
+		_b(front,Vector3(.529*k,1.102,.115),Vector3(.031,2.218,.013),"steel")
+		_b(front,Vector3(.451*k,.987,.093),Vector3(.082,.117,.108),"seal")
+		for i in 3:
+			_c(front,Vector3(k*.437,.042+.117*i,.056),.006,.005,"steel",true)
+	_b(front,Vector3(0,2.182,.054),Vector3(1.179,.094,.127),"iron")
+	_b(front,Vector3(0,.992,.144),Vector3(.919,.073,.056),"steel")
+	_b(front,Vector3(0,.992,.178),Vector3(.603,.081,.018),"iron")
+	_card(front,Vector3(0,.992,.19),Vector2(.312,.067),"door")
+	_card(front,Vector3(0,1.79,.044),Vector2(.424,.098),"exit_notice")
+	_b(front,Vector3(0,.163,.046),Vector3(.938,.286,.016),"grille")
+	_b(front,Vector3(.232,2.015,.087),Vector3(.335,.101,.091),"iron")
+	_b(front,Vector3(.309,2.089,.129),Vector3(.312,.028,.042),"steel").rotation.z=.145
+	_c(front,Vector3(-.386,1.206,.075),.052,.063,"steel",true)
+	_b(front,Vector3(-.386,1.206,.125),Vector3(.078,.027,.055),"brass")
+	_c(front,Vector3(0,1.54,.065),.046,.051,"seal",true)
+	_c(front,Vector3(0,1.54,.089),.039,.024,"brass",true)
+	_c(front,Vector3(0,1.54,.106),.028,.018,"iron",true)
+	_c(front,Vector3(0,1.54,.12),.018,.017,"rubber",true)
+	_c(front,Vector3(0,1.54,.13),.007,.003,"steel",true)
+	_hit(front,Vector3(0,1.098,.013),Vector3(1.106,2.208,.167),"door")
+	_hit(front,Vector3(0,1.54,.124),Vector3(.232,.2,.074),"peephole")
+	_b(front,Vector3(0,.011,.527),Vector3(1.372,.022,.787),"seal")
+	for n in 28:
+		_b(front,Vector3(0,.025,.174+n*.026),Vector3(1.296,.007,.012),"grille")
+	var wall_light := _at(self,Vector3(-.89,2.139,6.751),90.)
+	_b(wall_light,Vector3.ZERO,Vector3(.227,.355,.077),"seal")
+	_c(wall_light,Vector3(0,0,.086),.077,.263,"amber")
+	for k in [-1.,1.]:
+		_c(wall_light,Vector3(0,k*.124,.086),.097,.042,"grille")
+	for i in range(-2,3):
+		_c(wall_light,Vector3(i*.041,0,.165),.005,.272,"iron")
+	# Locked telephone service closet and the emergency extinguisher.
+	var closet := _at(self,Vector3(.89,0,5.63),-90.)
+	_b(closet,Vector3(0,1.079,.04),Vector3(.916,2.145,.079),"seal")
+	_b(closet,Vector3(0,1.056,.06),Vector3(.861,2.07,.068),"arch")
+	_b(closet,Vector3(0,.426,.094),Vector3(.516,.258,.022),"iron")
+	for n in 9:
+		_b(closet,Vector3(0,.331+n*.024,.114),Vector3(.493,.017,.016),"arch")
+	_card(closet,Vector3(0,1.62,.096),Vector2(.515,.084),"store")
+	_c(closet,Vector3(-.347,1.014,.127),.041,.069,"steel",true)
+	_ball(closet,Vector3(-.347,1.014,.17),Vector3(.076,.076,.085),"brass")
+	_hit(closet,Vector3(0,1.079,.04),Vector3(.916,2.158,.156))
+	var bottle := _at(self,Vector3(-.89,.37,4.658),90.)
+	_b(bottle,Vector3(0,.368,.073),Vector3(.162,.361,.077),"iron")
+	_c(bottle,Vector3(0,.298,.144),.085,.455,"red")
+	_ball(bottle,Vector3(0,.52,.144),Vector3(.166,.122,.166),"red")
+	_c(bottle,Vector3(0,.585,.144),.022,.079,"brass")
+	_c(bottle,Vector3(0,.302,.144),.086,.172,"ivory")
+	_c(bottle,Vector3(0,.351,.144),.087,.028,"wine")
+	_b(bottle,Vector3(.057,.626,.144),Vector3(.157,.024,.054),"iron").rotation.z=-.125
+	_b(bottle,Vector3(-.128,.416,.144),Vector3(.038,.363,.038),"seal").rotation.z=-.176
+	_b(bottle,Vector3(-.069,.6,.144),Vector3(.139,.033,.034),"seal")
+	_hit(bottle,Vector3(0,.397,.132),Vector3(.326,.649,.231))
+
+func _staff() -> void:
+	var counter := _at(self,Vector3(-2.553,0,3.976),180.)
+	_b(counter,Vector3(0,.447,.288),Vector3(1.856,.846,.545),"strap")
+	_b(counter,Vector3(0,.886,.309),Vector3(1.957,.063,.632),"oak")
+	_b(counter,Vector3(0,.937,.048),Vector3(1.938,.086,.074),"trim")
+	_hit(counter,Vector3(0,.452,.3),Vector3(1.937,.915,.615))
+	_shade(counter,Vector3(0,.004,.53),Vector2(2.496,.99),false,true)
+	for i in 4:
+		var x := -.681+i*.454
+		_b(counter,Vector3(x,.466,.564),Vector3(.446,.746,.026),"wainscot")
+		_b(counter,Vector3(x,.469,.577),Vector3(.407,.703,.011),"enamel")
+		_c(counter,Vector3(x+(.168 if i%2==0 else -.168),.749,.599),.02,.043,"brass",true)
+	var pinboard := _at(counter,Vector3(-.352,1.734,.058))
+	_b(pinboard,Vector3.ZERO,Vector3(1.097,.784,.035),"strap")
+	_b(pinboard,Vector3(0,0,.021),Vector3(1.049,.74,.014),"cork")
+	_memo(pinboard,Vector3(-.32,.066,.036),"notice",-4.)
+	_memo(pinboard,Vector3(-.038,.13,.044),"fax",6.1)
+	_memo(pinboard,Vector3(.289,-.039,.047),"storm_card",-.9,.284)
+	_b(pinboard,Vector3(-.143,-.17,.053),Vector3(.165,.165,.002),"ticket").rotation.z=-.115
+	_b(pinboard,Vector3(.35,.228,.035),Vector3(.149,.128,.002),"ivory")
+	for pos in [Vector3(-.15,-.111,.063),Vector3(.35,.283,.046)]:
+		_c(pinboard,pos,.01,.017,"red",true)
+	# Wire basket in-tray and a scatter of misplaced requisition forms.
+	for i in 2:
+		var tier := _at(counter,Vector3(-.584,.93+i*.074,.303))
+		_b(tier,Vector3.ZERO,Vector3(.377,.014,.33),"seal")
+		for k in [-1.,1.]:
+			_b(tier,Vector3(k*.187,.026,0),Vector3(.011,.075,.33),"iron")
+		_b(tier,Vector3(0,.025,0),Vector3(.294,.046,.245),"ivory")
+		for j in 4:
+			_b(tier,Vector3(0,.051+j*.002,.028),Vector3(.291,.002,.231),"paper" if j%2==0 else "khaki").rotation.y=.037*j
+	_binders(_at(counter,Vector3(-.099,.918,.213)),6)
+	var coffee := _at(counter,Vector3(.692,.92,.28),-8.)
+	_shade(coffee,Vector3(0,.002,0),Vector2(.55,.629))
+	_b(coffee,Vector3(0,.027,0),Vector3(.329,.054,.345),"seal")
+	_b(coffee,Vector3(0,.24,-.12),Vector3(.324,.416,.105),"iron")
+	_b(coffee,Vector3(0,.397,0),Vector3(.338,.121,.347),"grille")
+	_b(coffee,Vector3(0,.397,.165),Vector3(.336,.076,.032),"seal")
+	_b(coffee,Vector3(-.129,.394,.184),Vector3(.023,.028,.007),"amber")
+	_c(coffee,Vector3(.079,.392,.193),.026,.036,"steel",true)
+	_c(coffee,Vector3(0,.057,.047),.114,.018,"iron")
+	_ball(coffee,Vector3(0,.157,.047),Vector3(.216,.173,.213),"bottle")
+	_c(coffee,Vector3(0,.178,.047),.107,.076,"strap")
+	_c(coffee,Vector3(0,.236,.047),.081,.046,"seal")
+	_c(coffee,Vector3(0,.267,.047),.057,.021,"seal")
+	_b(coffee,Vector3(.111,.239,.047),Vector3(.112,.028,.044),"seal")
+	_b(coffee,Vector3(.149,.178,.047),Vector3(.029,.142,.044),"seal")
+	for i in 3:
+		_c(counter,Vector3(.327,.974+i*.022,.427),.039,.106,"paper",false,.051)
+		_c(counter,Vector3(.327,1.027+i*.022,.427),.052,.01,"khaki")
+	_c(counter,Vector3(.327,1.077,.427),.045,.002,"strap")
+	# Low auxiliary radio rack under the long side window.
+	var rack := _at(self,Vector3(-3.66,0,2.446),90.)
+	_b(rack,Vector3(0,.624,.348),Vector3(.861,1.207,.621),"iron")
+	_b(rack,Vector3(0,1.232,.347),Vector3(.866,.027,.623),"grille")
+	_b(rack,Vector3(0,.603,.67),Vector3(.779,1.122,.039),"rubber")
+	_hit(rack,Vector3(0,.62,.349),Vector3(.884,1.24,.728))
+	_shade(rack,Vector3(0,.004,.515),Vector2(1.19,1.098))
+	for k in [-1.,1.]:
+		_b(rack,Vector3(.379*k,.611,.692),Vector3(.032,1.164,.051),"steel")
+		for j in 8:
+			_c(rack,Vector3(.378*k,.131+j*.134,.723),.007,.008,"seal",true)
+	for i in 4:
+		var unit := _at(rack,Vector3(0,.235+i*.248,.696))
+		_b(unit,Vector3.ZERO,Vector3(.698,.217,.025),"grille" if i%2 else "enamel")
+		_card(unit,Vector3(-.186,0,.015),Vector2(.245,.144),"vent")
+		_c(unit,Vector3(.247,.016,.034),.048,.042,"seal",true)
+		_c(unit,Vector3(.247,.016,.057),.036,.009,"steel",true)
+		_b(unit,Vector3(.246,.044,.064),Vector3(.004,.023,.005),"seal")
+		_b(unit,Vector3(.06,.038,.019),Vector3(.156,.044,.009),"rubber")
+		for j in 5:
+			_b(unit,Vector3(.003+j*.023,.038,.029),Vector3(.012,.024,.007),"online" if j < (i+2) else "iron")
+		for j in 3:
+			_c(unit,Vector3(.012+j*.047,-.037,.027),.012,.035,"seal",true)
+			_c(unit,Vector3(.012+j*.047,-.037,.048),.008,.011,"red" if j==0 else "ivory",true)
+	_box_file(_at(rack,Vector3(.107,1.248,.332),8.))
+	# Emergency stores and a battered wastebasket.
+	var bin := _at(self,Vector3(-1.43,0,3.367))
+	_shade(bin,Vector3(0,.0026,0),Vector2(.613,.613))
+	_c(bin,Vector3(0,.189,0),.116,.374,"iron",false,.15)
+	_c(bin,Vector3(0,.37,0),.157,.019,"grille")
+	_c(bin,Vector3(0,.382,0),.139,.005,"rubber")
+	_ball(bin,Vector3(-.066,.392,.03),Vector3(.112,.075,.099),"ivory")
+	_ball(bin,Vector3(.037,.38,.013),Vector3(.154,.048,.106),"paper")
+	_hit(bin,Vector3(0,.194,0),Vector3(.288,.388,.288))
+
+func _seat() -> void:
+	var stem := _at(self,Vector3(-2.055,0,2.626))
+	_shade(stem,Vector3(0,.004,0),Vector2(1.193,1.193))
+	_hit(stem,Vector3(0,.462,0),Vector3(.622,.926,.616))
+	_c(stem,Vector3(0,.227,0),.049,.318,"seal")
+	_c(stem,Vector3(0,.346,0),.033,.153,"steel")
+	for i in 5:
+		var foot := _at(stem,Vector3.ZERO,i*72.)
+		_b(foot,Vector3(0,.11,.156),Vector3(.047,.037,.297),"grille").rotation.x=.16
+		_c(foot,Vector3(0,.066,.297),.019,.079,"iron")
+		_c(foot,Vector3(0,.041,.311),.041,.063,"rubber").rotation.z=PI/2.
+		_c(foot,Vector3(0,.041,.311),.021,.068,"steel").rotation.z=PI/2.
+	_chair = _at(stem,Vector3(0,.43,0),0,true)
+	_b(_chair,Vector3(0,-.02,0),Vector3(.441,.064,.421),"seal")
+	_ball(_chair,Vector3(0,.038,0),Vector3(.589,.139,.548),"seat")
+	_b(_chair,Vector3(0,.032,0),Vector3(.432,.081,.427),"seat")
+	_b(_chair,Vector3(0,.233,-.254),Vector3(.096,.526,.037),"grille").rotation.x=-.122
+	var back := _at(_chair,Vector3(0,.411,-.245))
+	back.rotation.x = -.163
+	_ball(back,Vector3(0,0,-.026),Vector3(.527,.391,.092),"seal")
+	_ball(back,Vector3(0,0,.015),Vector3(.53,.387,.134),"seat")
+	for i in [-1.,1.]:
+		_b(_chair,Vector3(.264*i,.116,0),Vector3(.027,.264,.103),"grille")
+		_b(_chair,Vector3(.264*i,.248,.012),Vector3(.072,.044,.327),"seal")
+		_b(_chair,Vector3(.264*i,-.013,0),Vector3(.136,.026,.1),"steel")
+
+func _trail() -> void:
+	_footprints = _at(self,Vector3.ZERO,0,true)
+	# Boots point in the direction of travel. No return journey.
+	for i in 12:
+		var x := (-.093 if i%2 else .091) + .036*sin(i*2.13)
+		var z := 7.13-i*.481
+		var print_root := _at(_footprints,Vector3(x,.005,z),float(i%3)*8.-7.)
+		var tread := _card(print_root,Vector3.ZERO,Vector2(.148,.296),"track")
+		tread.rotation.x = -PI/2.
+
+func _update_pins(markers: Array) -> void:
+	if _markers == markers:
+		return
+	_markers = markers.duplicate(true)
+	for pin in _pinboard.get_children():
+		pin.queue_free()
+	for uv in markers:
+		var point := Vector3((float(uv[0])-.5)*2.37,(.5-float(uv[1]))*1.58,.017)
+		var tack := _at(_pinboard,point)
+		_c(tack,Vector3.ZERO,.006,.042,"steel",true)
+		_ball(tack,Vector3(0,0,.024),Vector3.ONE*.04,"red")

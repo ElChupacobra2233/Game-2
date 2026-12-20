@@ -1,0 +1,59 @@
+extends SceneTree
+## Run via 'godot --headless --path game --script ../tools/station/validate.gd'.
+## Exercise the physical hit targets with the actual dispatcher reach policy.
+
+var failures: Array[String] = []
+
+func _initialize() -> void:
+	call_deferred("_check_station")
+
+func _expect(test: bool, reason: String) -> void:
+	if not test:
+		failures.append(reason)
+		push_error(reason)
+
+func _check_station() -> void:
+	var room = load("res://world/station.gd").new()
+	var player = load("res://dispatcher.gd").new()
+	root.add_child(room)
+	root.add_child(player)
+	await physics_frame
+	await physics_frame
+	var views := {
+		"clock":[Vector3(0,1.51,1.24),Vector3(0,2.42,-1.49)],
+		"window":[Vector3(-2.7,1.51,.24),Vector3(-3.64,1.66,.24)],
+		"map":[Vector3(1.83,1.51,.44),Vector3(3.61,1.6,.40)],
+		"breaker":[Vector3(2.07,1.51,2.56),Vector3(3.57,1.4,2.64)],
+		"archive":[Vector3(2.59,1.51,2.14),Vector3(2.86,1.03,3.3)],
+		"cabinet":[Vector3(2.04,1.51,2.14),Vector3(2.21,1.03,3.3)],
+		"switch":[Vector3(-.87,1.51,2.69),Vector3(-1.20,1.30,3.89)],
+		"door":[Vector3(0,1.51,6.38),Vector3(0,1.02,7.92)],
+		"peephole":[Vector3(.26,1.51,6.74),Vector3(0,1.54,7.90)],
+	}
+	for key in views:
+		player.camera.global_position = views[key][0]
+		player.camera.look_at(views[key][1])
+		var result: String = player.ray_target()
+		_expect(result == key,"Wanted %s, ray saw %s"%[key,result])
+	_expect(not room._footprints.visible,"The trail should be hidden initially.")
+	var initial_chair: float = room._chair.rotation.y
+	room.sync({"markers":[[.25,.25],[.75,.75]],"time":960.,"horror":3,"power":false,"cabinet":true})
+	room._process(.46)
+	_expect(room._pinboard.get_child_count()==2,"Map pins failed to appear.")
+	_expect(is_equal_approx(room._drawer.position.z,.31),"Cabinet did not open.")
+	_expect(room._footprints.visible,"The impossible trail should be visible.")
+	_expect(not is_equal_approx(room._chair.rotation.y,initial_chair),"Chair facing did not change.")
+	_expect(is_equal_approx(room._main.light_energy,0.),"Power outage did not cut mains lighting.")
+	_expect(room._fallback.light_energy > 0.,"Inaccessible breaker during outage.")
+	_expect(absf(room._clock_hands[1].rotation.z + TAU*3./60.)<.001,"At 12:03 minute hand must read 3.")
+	room.sync({"time":1500.,"power":true})
+	room._process(.46)
+	await process_frame
+	_expect(room._pinboard.get_child_count()==0,"Stale pins remained after restart.")
+	_expect(is_zero_approx(room._drawer.position.z),"Cabinet did not close.")
+	_expect(is_equal_approx(room._chair.rotation.y,initial_chair),"Chair facing persisted after restart.")
+	_expect(not room._footprints.visible,"The trail persisted after restart.")
+	_expect(room._main.light_energy > 0.,"Mains lighting failed to return.")
+	_expect(absf(room._clock_hands[1].rotation.z + TAU*12./60.) < .001,"At 12:12 minute hand must read 12.")
+	print("Station validation: ",views.size()," ray targets. Total failures: ",failures.size())
+	quit(0 if failures.is_empty() else 1)

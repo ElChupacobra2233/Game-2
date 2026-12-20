@@ -1,0 +1,194 @@
+extends Node3D
+## Room construction toolkit in metres. Local +Z points towards the user.
+## Static primitives are folded down by material once the station is furnished.
+
+const FINISHES := "res://world/finishes/"
+var _mat := {}
+
+func _palette() -> void:
+	_finish("plaster", "ffffff", .92, 0, "plaster", 2.9)
+	_finish("acoustic", "ffffff", .94, 0, "acoustic", 2.38)
+	_finish("panel", "ffffff", .73, 0, "panel", 2.35)
+	_finish("oak", "ffffff", .62, 0, "oak", 1.25)
+	_finish("paint", "e2d8bd", .85, 0, "paint", 1.61)
+	_finish("wainscot", "6d8882", .63, 0, "paint", 1.34)
+	_finish("iron", "313b39", .53, .26, "paint", .9)
+	_finish("enamel", "90a5a0", .52, .16, "paint", .8)
+	_finish("lino", "ffffff", .84, 0, "linoleum", 1.41)
+	_finish("carpet", "ffffff", .97, 0, "carpet", 1.37)
+	_finish("felt", "7b4437", .92, 0, "carpet", .74)
+	_finish("jacket", "dd922b", .66, 0, "paint", .76)
+	_finish("cork", "ffffff", .96, 0, "cork", .78)
+	_finish("steel", "acb4ad", .36, .63)
+	_finish("chrome", "dfdfcf", .25, .78)
+	_finish("brass", "b29056", .35, .42)
+	_finish("tile", "80918b", .68)
+	_finish("grille", "535751", .48)
+	_finish("seal", "1e201e", .72)
+	_finish("rubber", "0d1212", .75)
+	_finish("seat", "3c484b", .67, 0, "carpet", .67)
+	_finish("strap", "3e2920", .69)
+	_finish("trim", "704433", .53)
+	_finish("ivory", "d7cea7", .67)
+	_finish("wine", "7c291e", .51)
+	_finish("red", "b73627", .33, .15)
+	_finish("khaki", "ac9e72", .82)
+	_finish("green", "334843", .77)
+	_finish("arch", "7d7564", .71, .19, "paint", .95)
+	_finish("paper", "eee5c9", .93)
+	_finish("ticket", "e4c97c", .88)
+	_finish("box", "a58766", .92, 0, "paint", .96)
+	_finish("tape", "b0997c", .4)
+	_finish("bottle", "294e43", .26)
+	_glow("tube", "e2fff4", 2.3)
+	_glow("halftube", "bed6d4", .10)
+	_glow("safety", "ff3015", 2.6)
+	_glow("online", "82ffc2", 1.45)
+	_glow("amber", "ffac3a", 1.3)
+	_glow("ruby", "ff6f39", 1.05)
+
+func _finish(key: String, tint: String, rough: float = .65, metal: float = 0, texture: String = "", repeat: float = 1) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(tint)
+	m.roughness = rough
+	m.metallic = metal
+	if texture:
+		m.albedo_texture = load(FINISHES + texture + ".png")
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_scale = Vector3.ONE / repeat
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_mat[key] = m
+	return m
+
+func _glow(key: String, tint: String, energy: float) -> void:
+	var m := _finish(key,tint)
+	m.emission_enabled = true
+	m.emission = Color(tint)
+	m.emission_energy_multiplier = energy
+
+func _at(parent: Node3D, p: Vector3, yaw := 0.0, movable := false) -> Node3D:
+	var node := Node3D.new()
+	parent.add_child(node)
+	node.position = p
+	node.rotation.y = deg_to_rad(yaw)
+	if movable:
+		node.set_meta("movable", true)
+	return node
+
+func _piece(parent: Node3D, mesh: PrimitiveMesh, p: Vector3, key: String) -> MeshInstance3D:
+	var item := MeshInstance3D.new()
+	parent.add_child(item)
+	item.mesh = mesh
+	item.material_override = _mat[key]
+	item.position = p
+	return item
+
+func _b(parent: Node3D, p: Vector3, size: Vector3, key: String) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return _piece(parent,mesh,p,key)
+
+func _c(parent: Node3D, p: Vector3, radius: float, height: float, key: String, along_z := false, top := -1.0) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top if top >= 0.0 else radius
+	mesh.bottom_radius = radius
+	mesh.radial_segments = 20 if radius > .017 else 10
+	mesh.rings = 1
+	mesh.height = height
+	var part := _piece(parent,mesh,p,key)
+	if along_z:
+		part.rotation.x = PI / 2.0
+	return part
+
+func _ball(parent: Node3D, p: Vector3, size: Vector3, key: String) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radial_segments = 18
+	mesh.rings = 9
+	mesh.radius = .5
+	mesh.height = 1
+	var item := _piece(parent,mesh,p,key)
+	item.scale = size
+	return item
+
+func _card(parent: Node3D, p: Vector3, size: Vector2, key: String, angle := 0.0) -> MeshInstance3D:
+	var mesh := QuadMesh.new()
+	mesh.size = size
+	var k := "ink_" + key
+	var translucent := key in ["track", "contact", "bar"]
+	if not _mat.has(k):
+		var m := _finish(k,"ffffff",.91)
+		m.albedo_texture = load(key if key.begins_with("res://") else FINISHES + key + ".png")
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		if translucent:
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		if key == "exit":
+			m.emission_enabled = true
+			m.emission = Color.BLACK
+			m.emission_texture = m.albedo_texture
+			m.emission_energy_multiplier = 3.4
+	var piece := _piece(parent,mesh,p,k)
+	piece.rotation.z = deg_to_rad(angle)
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return piece
+
+func _shade(parent: Node3D, p: Vector3, size: Vector2, wall := false, bar := false) -> MeshInstance3D:
+	var blob := _card(parent,p,size,"bar" if bar else "contact")
+	if not wall:
+		blob.rotation.x = -PI/2.0
+	return blob
+
+func _hit(parent: Node3D, p: Vector3, size: Vector3, action: String = "") -> StaticBody3D:
+	var body := StaticBody3D.new()
+	parent.add_child(body)
+	body.position = p
+	body.name = action.capitalize() if action else "Structure"
+	if action:
+		body.set_meta("action",action)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	return body
+
+func _bulb(parent: Node3D, p: Vector3, tint: String, intensity: float, reach: float, shadows := false) -> OmniLight3D:
+	var light := OmniLight3D.new()
+	parent.add_child(light)
+	light.position = p
+	light.light_color = Color(tint)
+	light.light_energy = intensity
+	light.omni_range = reach
+	light.omni_attenuation = 1.38
+	light.shadow_enabled = shadows
+	light.shadow_bias = .03
+	light.shadow_normal_bias = .85
+	light.shadow_blur = 1.3
+	light.light_specular = .66
+	return light
+
+func _batch_static() -> void:
+	var batches := {}
+	_collect(self, batches)
+	for mat in batches:
+		var instance := MeshInstance3D.new()
+		add_child(instance)
+		instance.mesh = batches[mat].commit()
+		instance.material_override = mat
+		if mat.transparency or mat.emission_enabled or mat.resource_name == "paper":
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _collect(root: Node3D, batches: Dictionary) -> void:
+	for child in root.get_children():
+		if child.has_meta("movable"):
+			continue
+		if child is MeshInstance3D:
+			var m = child.material_override
+			if not batches.has(m):
+				batches[m] = SurfaceTool.new()
+				batches[m].begin(Mesh.PRIMITIVE_TRIANGLES)
+			batches[m].append_from(child.mesh, 0, global_transform.affine_inverse() * child.global_transform)
+			child.free()
+		elif child is Node3D:
+			_collect(child,batches)
