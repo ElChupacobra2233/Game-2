@@ -173,3 +173,10 @@ rgba=np.zeros((512,256,4))
 rgba[:,:,:3]=(12,16,18)
 rgba[:,:,3]=np.asarray(im)*np.clip(noise(4)[:,:256]*.36+.8+noise(1)[:,:256]*.27,0,1)
 save('track',rgba)
+
+# Packed actor grain. Red is combed hair, green is skin and blue is wool.
+grain=np.zeros((N,N,3))
+grain[:,:,0]=127+31*noise(14,.44)+17*noise(7,.4)+13*noise(32,3)
+grain[:,:,1]=127+21*noise(.74)+14*noise(5)+12*noise(17)+16*noise(30)
+grain[:,:,2]=127+15*noise(.4)+21*noise(1.2)+18*np.cos(2*pi*X*118)+18*np.sin(2*pi*Y*128)+9*noise(13)
+save('grain',grain)

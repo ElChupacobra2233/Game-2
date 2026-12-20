@@ -15,3 +15,9 @@ The room is 7.4 × 5.7 m with a 2.85 m suspended ceiling. A four-metre corridor 
 ## Lighting and contact shading
 
 One shadow-casting overhead spotlight and localized fluorescent, emergency and archive work lights illuminate the room. Metal and wood observe a prebaked 96-layer room-space occlusion field independent of the chosen shadow setting. After moving permanent fixtures, run `godot --headless --path game --script ../tools/station/trace.gd`, then `python tools/station/bake.py` and reimport the project. Keep the volume texture linear without mipmaps. Mipmaps remain enabled for printed matter and tiled materials.
+
+## Restricted sightlines
+
+The relief dispatcher belongs only to an impossible camera view. The 1990s headset, raincoat, collar and keyboard posture identify her before she turns. The shape of the chair stays fixed. She touches the earpiece at 2.05 seconds, turns between 2.15 and 3.38, then leans from 4.10 to 4.52. Save the elapsed viewing time if a feed can be restored. Closing the feed must hide the actor.
+
+Regenerate the original rig with `blender -b --factory-startup -t 2 --python tools/station/relief.py`, then reimport. Check the view with `godot --path game --script ../tools/station/cue.gd -- aperture 0 2.05 3.38 4.52`. The `near` and `profile` cameras isolate the rig without exterior scenery. These captures are visual checks, separate from playtesting.

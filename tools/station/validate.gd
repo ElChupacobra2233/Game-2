@@ -55,5 +55,24 @@ func _check_station() -> void:
 	_expect(not room._footprints.visible,"The trail persisted after restart.")
 	_expect(room._main.light_energy > 0.,"Mains lighting failed to return.")
 	_expect(absf(room._clock_hands[1].rotation.z + TAU*12./60.) < .001,"At 12:12 minute hand must read 12.")
+	var actor = room.replacement
+	_expect(not actor.visible,"The relief dispatcher is visible in ordinary play.")
+	room.sync({"double":true,"double_time":0.})
+	_expect(actor.visible and actor.head.basis.z.z > .92,"Double did not face the console initially.")
+	var first: Transform3D = actor.head.transform
+	for frame in 240:
+		var seconds := frame/40.
+		actor.pose(seconds)
+		_expect(actor.head.transform.is_finite(),"Nonfinite head pose at %f." % seconds)
+		for rig in [actor._right,actor._left]:
+			for limb in rig:
+				_expect(limb.transform.is_finite(),"Nonfinite arm pose at %f." % seconds)
+			_expect(is_equal_approx(rig[0].position.distance_to(rig[1].position),actor.UPPER),"Upper arm detached at %f." % seconds)
+			_expect(is_equal_approx(rig[1].position.distance_to(rig[2].position),actor.LOWER),"Forearm detached at %f." % seconds)
+	_expect(actor.head.basis.z.z < -.94,"Double did not look back towards the door.")
+	room.sync({"double":true,"double_time":0.})
+	_expect(actor.head.transform.is_equal_approx(first),"Replay of the turn was nondeterministic.")
+	room.sync({})
+	_expect(not actor.visible,"Double remained in the room after the feed closed.")
 	print("Station validation: ",views.size()," ray targets. Total failures: ",failures.size())
 	quit(0 if failures.is_empty() else 1)

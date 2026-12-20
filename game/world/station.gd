@@ -8,6 +8,7 @@ const H := 2.85
 const AISLE := 1.78
 const NIGHT_START := 23*3600 + 47*60
 
+var replacement := preload("res://world/relief.gd").new()
 var _clock_hands: Array[Node3D] = []
 var _footprints: Node3D
 var _chair: Node3D
@@ -46,6 +47,9 @@ func _ready() -> void:
 	_seat()
 	_trail()
 	_batch_static()
+	replacement.name = "Relief"
+	add_child(replacement)
+	replacement.position = Vector3(0,0,.887)
 	sync({})
 
 func sync(state: Dictionary) -> void:
@@ -63,6 +67,9 @@ func sync(state: Dictionary) -> void:
 	_trip.rotation.x = .56 if _line else -.56
 	_toggle.rotation.x = -.42 if _work else .42
 	_footprints.visible = _fear >= 2
+	replacement.visible = state.get("double",false)
+	if replacement.visible:
+		replacement.pose(state.get("double_time",0.))
 	_update_pins(state.get("markers",[]))
 	_chair.rotation.y = deg_to_rad(-134.0 if _fear < 3 else 47.0)
 	if not _initialized:
@@ -227,6 +234,7 @@ func _ceiling() -> void:
 	_main.position = Vector3(.56,2.63,.75)
 	_main.rotation.x = -PI / 2.
 	_main.light_color = Color("e3f0e3")
+	_main.light_cull_mask = 3
 	_main.light_energy = 1.39
 	_main.spot_angle = 63.
 	_main.spot_angle_attenuation = .57
