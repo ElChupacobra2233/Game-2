@@ -496,6 +496,11 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 		if not data.items.has("tray") and shift.state.seen.has("archive"): items.tray="archive"
 		player.restore(data.player)
 		dialogue.queue = data.get("queue",[]).duplicate(true)
+		# Before chapter briefings were saved, clean retry points and
+		# their autosaves had an empty view and discarded every line.
+		# A normal save (including one after hanging up) owns its queue.
+		if full_shift and data.get("view") is Dictionary and data.view.is_empty() and dialogue.queue.is_empty():
+			dialogue.queue = shift.checkpoint_briefing()
 		shift.resume_whisper(dialogue.queue)
 		director.window.reconcile(shift,items,dialogue)
 		silence = data.get("silence",0.0)
@@ -616,7 +621,7 @@ func _save(slot:String, clean:bool=false) -> bool:
 		data.shift.state.skip = false
 		data.shift.state.filing = false
 		data.shift.state.bus_readback = ""
-		data.queue = []
+		data.queue = shift.checkpoint_briefing() if full_shift else []
 	if slot=="checkpoint":
 		data.checkpoint = true
 		checkpoint_data = data.duplicate(true)
