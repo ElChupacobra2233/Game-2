@@ -36,7 +36,7 @@ Use [the case file](game/campaign/cases.json) for exact predicates, victim count
 
 **Coat 582.** The extended shift opens with Kit’s repair ticket beside the hall clock. Before the self call, cut any combination of corners and detach the marked ticket. The large piece goes in the desk drawer. A duplicate arrives under the door when the dispatcher answers the visitor or misses that deadline. Collect it, take out the dry copy, then align both at a lit desk lamp or the window. A clean transcript and a button support the same comparison. During or after the desk proof at 02:53:45, use the drawer to keep the wet copy or leave it for relief. After the 03:25:45 warning stamp, file the original or reserve it for the other dispatcher at the drawer. To give Kit his copy, return to his coat in the hall. The six results leave the emergency outcomes intact.
 
-**Personal questions.** During a lull, choose *Mark a personal call* at the CRT to review open invitations, including those missed on standby. Mark a name for a reminder, then use the beige phone or radio to reach them. A new red call clears the reminder. Unasked questions stay on file while the caller remains available. Afterward, replay their answer under Messages.
+**Personal questions.** During a lull, choose *Mark a personal call* at the CRT to review open invitations, including those missed on standby. Mark a name for a reminder, then use the beige phone or radio to reach them. A new red call clears the reminder. Unasked questions stay on file while the caller remains available. Afterward, replay their answer under Messages. A partial conversation is marked PART until its last caption completes. Personal recordings include the topic so two calls to the same person remain distinct.
 
 ### 2 · The Water Rises
 
@@ -48,7 +48,7 @@ Use [the case file](game/campaign/cases.json) for exact predicates, victim count
 | `camp` | 00:49:15 → 00:58:15 | The map and Routes show the cemetery trail. Ask Bea on 4419 for the flower van in five minutes, or send Fire 2 in six if Ridge stays open. SOUTH adds a minute. NORTH or overflow cuts off the engine. Call Bea to replace a recalled engine. |
 | `wren` | 00:54:45 → 01:03:45 | Ask Maris about the tree sign. The machine making “rocks” by room six is at the Pine Rest. Ora on 6211 can check behind it. The market has bagged ice. |
 
-**Optional favor.** After saving the campers, hear Bea’s 01:01:20 call or replay it from the beige mailbox. Tell Ira on 6550 to keep Sol upstairs before 02:02. The prompt lasts two minutes and returns at 01:49:30 if still needed. The call stays available in between. Ira then accounts for him on the later tape without needing a crew.
+**Optional favor.** After saving the campers, hear Bea’s 01:01:20 call or replay BEA / MARKET from the CRT mailbox. Tell Ira on 6550 to keep Sol upstairs before 02:02. Bea’s second sentence supplies the journal entry. A dispatcher who already knows the message can relay it after pickup. The prompt lasts two minutes from the first complete hearing and returns at 01:49:30 if still needed. The call stays available in between. Ira then accounts for him on the later tape without needing a crew.
 
 ### 3 · Dead Air
 

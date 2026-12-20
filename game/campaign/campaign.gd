@@ -31,7 +31,7 @@ const GREETINGS := {
 }
 const CONTACTS := {
     "2174":"BUS 7", "6211":"PINE REST", "3103":"MEDIC 3", "6550":"PACKING",
-    "4419":"MARKET", "5036":"FITCH", "4170":"GRANGE", "0009":"EXCHANGE",
+    "4419":"BEA / MARKET", "5036":"FITCH", "4170":"GRANGE", "0009":"EXCHANGE",
     "0188":"WEST LOT", "4820":"HYDRO"
 }
 const SOURCES := ["DAM", "SPUR", "GRANGE", "EAST", "DESK", "OLD"]
@@ -65,6 +65,7 @@ var _at := {}
 var _due := {}
 var _callbacks := {}
 var _checkins := {}
+var _mail_ends := {}
 var _leads := {}
 
 func _init() -> void:
@@ -82,6 +83,10 @@ func _init() -> void:
         _callbacks[float(event.at)] = event
     for prompt in JSON.parse_string(FileAccess.get_file_as_string(CHECKINS)):
         _checkins[prompt.id] = prompt
+    for prompt in _callbacks.values() + _checkins.values():
+        for take in prompt.variants:
+            var last: int = _clips.get(take.scene,[]).size() - 1
+            _mail_ends["%s_%d" % [take.scene,last]] = prompt.id
     _schedule = _at.keys() + _due.keys() + TRANSITIONS.slice(1) + [FINISH]
     _schedule.append(_deadline("self")+SELF_REPORT_GAP)
     for event in _callbacks:
@@ -376,7 +381,7 @@ func _ask_personal(code: String) -> void:
         if _all(take.when,""):
             if key==state.follow_key:
                 state.follow_key = ""
-            state.checkins[key] = {"number":via, "scene":take.scene, "time":time, "heard":true}
+            state.checkins[key] = {"number":via, "scene":take.scene, "time":time, "heard":true, "partial":true}
             _log("Personal   /   %s   /   %s" % [prompt.bond,via])
             _clip(take.scene)
             return
@@ -400,14 +405,26 @@ func _message(key: String) -> void:
     if not state.messages.has(key):
         return
     var message: Dictionary = state.messages[key]
-    if not message.heard and key == "c2_baby" and _flag("camp_clear") and time < _deadline("gravel"):
-        state.flags.word_requested = true
-        _mark("word_requested")
-        _log("Bea   /   tell Ira to keep Sol by the phone.")
-    message.heard = true
+    if not message.heard:
+        # Picking up releases the circuit. Only finishing the take clears
+        # its reminder. A later interrupted replay never resets that state.
+        message.heard = true
+        message.partial = true
+        if key == "c2_baby" and _flag("camp_clear") and time < _deadline("gravel"):
+            state.flags.word_requested = true
     if state.incoming.get("id") == key:
         state.incoming = {}
     _clip(message.scene)
+
+func _heard_message(clip: String) -> void:
+    var key: String = _mail_ends[clip]
+    var row: Dictionary = state.messages.get(key,state.checkins.get(key,{}))
+    if not row.get("partial",false) or row.scene != clip.left(clip.rfind("_")):
+        return
+    row.erase("partial")
+    if key=="c2_baby" and _delivery_available() and _mark("word_requested"):
+        _log("Bea   /   tell Ira to keep Sol by the phone.")
+    _refresh()
 
 func _reevaluate(quiet:=false) -> void:
     _update_camp_approach()
@@ -901,7 +918,7 @@ func _objective() -> String:
     var lamp_hint := LampTest.hint(self)
     if lamp_hint != "" and state.contact == "":
         return lamp_hint
-    if _delivery_available():
+    if _delivery_available() and not _unfinished_request():
         # Give the player time to follow up, then make room for the tower,
         # register and other contacts. The obligation stays in the log.
         var first: float = state.seen.get("word_requested",state.messages.c2_baby.time)
@@ -989,9 +1006,16 @@ func _crt_options() -> Dictionary:
         callbacks.sort_custom(func(a,b): return inbox[a].time > inbox[b].time)
         for key in callbacks:
             var item: Dictionary = inbox[key]
-            var who: String = _checkins[key].bond if key in _checkins else CONTACTS.get(item.number,"LOCAL")
-            menu["mail:" + key] = "%s   %s   %s   %s" % [_clock(item.time,true),item.number,
-                who.to_upper(),"PLAY" if item.heard else "NEW"]
+            var status := "PART" if item.get("partial",false) else ("PLAY" if item.heard else "NEW")
+            var summary: String
+            if key in _checkins:
+                # The same person can tell two stories in one conversation.
+                # A minute stamp and the actual topic distinguish both takes.
+                var q: Dictionary = _checkins[key]
+                summary = "%s %s %s  %s" % [_clock(item.time),item.number,q.bond.to_upper(),q.topic]
+            else:
+                summary = "%s  %s  %s" % [_clock(item.time,true),item.number,CONTACTS.get(item.number,"LOCAL")]
+            menu["mail:" + key] = "%-31s %4s" % [summary,status]
         return menu
     if _ready_to_wait():
         menu["advance"] = _wait_label()
@@ -999,9 +1023,13 @@ func _crt_options() -> Dictionary:
         menu["skip_request"] = "Wait for the report…" if Guidance.all_closed(self) else "Wait without intervening…"
     if not state.messages.is_empty() or not state.checkins.is_empty():
         var unread := 0
-        for item in state.messages.values():
+        var partial := 0
+        for item in state.messages.values() + state.checkins.values():
             unread += int(not item.heard)
+            partial += int(item.get("partial",false))
         menu["mailbox"] = "Messages & personal calls • %d new" % unread
+        if partial:
+            menu["mailbox"] = "Messages • %d new • %d partial" % [unread,partial]
     if ringing=="" and menu.has("advance"):
         var unasked := 0
         for prompt in _checkins.values():
@@ -1037,6 +1065,9 @@ func _crt_options() -> Dictionary:
 
 func _delivery_available() -> bool:
     return _flag("word_requested") and not _flag("word_delivered") and time < _deadline("gravel")
+
+func _unfinished_request() -> bool:
+    return state.messages.get("c2_baby",{}).get("partial",false)
 
 func _yard_blocked(id: String, route: Dictionary) -> bool:
     # Ira can still answer questions about a flooded yard. A conversation
@@ -1128,7 +1159,7 @@ func _call_options() -> Dictionary:
             if _seen("dead_air"):
                 menu["dead_air"] = "Replay the exchange test"
         if state.contact == "6550" and _delivery_available():
-            menu["deliver:sol"] = "Tell Sol his family made it out"
+            menu["deliver:sol"] = "Pass on Bea’s message" if _unfinished_request() else "Tell Sol his family made it out"
         if state.contact == "5036" and chapter >= 3 and not _line_busy("5036",["carbon","register","copy","last"]):
             menu["question:lyle"] = "Ask about the outside crew in 1965"
         if state.contact=="2174" and not _line_busy(state.contact):
@@ -1392,13 +1423,16 @@ func _review(code: String) -> void:
             _clip(state.voice_log[id])
 
 func listens_for(clip:String) -> bool:
-    return _leads.has(clip) or super.listens_for(clip)
+    return _mail_ends.has(clip) or _leads.has(clip) or super.listens_for(clip)
 
 func act(id: String) -> void:
     if ending != "":
         return
     if id.begins_with("heard:"):
         var clip := id.trim_prefix("heard:")
+        if _mail_ends.has(clip):
+            _heard_message(clip)
+            return
         if _leads.has(clip):
             var incident: String = _leads[clip]
             if incident in state.active and _mark("lead:"+incident):

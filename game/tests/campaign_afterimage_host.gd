@@ -197,6 +197,8 @@ func interruption(hang_up:bool) -> void:
         step(14.)
         check(words==[first,second] and not game.dialogue.busy(),"uninterrupted second sentence")
     game._close()
+    check(game.shift.state.checkins.c3_check_counter.get("partial",false)==hang_up,
+        "only the cut conversation is partial")
     game.use("red")
     step(.25)
     check(game.shift.ringing=="" and game.dialogue.current.get("id")=="c3_masons_danger_0","urgent dispatch starts immediately")
@@ -207,6 +209,8 @@ func interruption(hang_up:bool) -> void:
     check(game.shift.ringing=="red" and not game.dialogue.busy() and game.items.receiver=="","retry at clean incoming call")
     game.use("crt")
     game._panel_command("act|mailbox")
+    var line:String=game.console.current_options.get("mail:c3_check_counter","")
+    check("Store counter" in line and line.ends_with("PART"),"checkpoint keeps the unfinished topic")
     game._panel_command("act|mail:c3_check_counter")
     step(.25)
     check(game.dialogue.current.get("id")==first and game.dialogue.queue.size()==1,"entire answer still in mailbox")
@@ -666,6 +670,49 @@ func delayed_return() -> void:
     check(game.dialogue.current.get("id")==message.scene+"_0" and game.shift.state.messages[first.id].heard,
         "same take after restore in mailbox")
 
+func family_request() -> void:
+    var route:=Campaign.new()
+    F.opening(route)
+    F.route(route,"wren")
+    F.respond(route,"wren",F.BEST.wren)
+    F.until(route,4460.-DT)
+    var point:=source.duplicate(true)
+    point.shift=route.dump()
+    game.begin(point)
+    step(DT)
+    game.use("beige")
+    step(.25)
+    check(game.dialogue.current.get("id")=="c2_baby_0_0","Bea calling about the baby")
+    game._close()
+    check(not game.shift._seen("word_requested") and "packing shed" not in game._goal(),
+        "no details from the unheard request")
+    game.use("crt")
+    check("1 partial" in game.console.current_options.mailbox,"partial message distinguished from unread calls")
+    game._panel_command("act|mailbox")
+    var row:String=game.console.current_options["mail:c2_baby"]
+    check("BEA" in row and row.ends_with("PART"),"market callback matches Bea’s name")
+    game._panel_command("act|mail:c2_baby")
+    step(.25)
+    game.dialogue.skip()
+    step(.5)
+    check(game.dialogue.current.get("id")=="c2_baby_0_1" and game._save("manual"),"save during favor")
+    game._load_slot("manual",true)
+    step(.25)
+    check(not game.shift._seen("word_requested") and game.console.current_options["mail:c2_baby"]==row,
+        "last words still to come on restore")
+    game.dialogue.skip()
+    step(1.)
+    check(game.shift._seen("word_requested") and "packing shed" in game._goal() and
+        game.console.current_options["mail:c2_baby"].ends_with("PLAY"),"Skip counts as reading the last words")
+    game._panel_command("act|mail_back")
+    check("partial" not in game.console.current_options.mailbox,"completed requests retired")
+    game._close()
+    call_line("6550")
+    check("Sol" in game.console.current_options.get("deliver:sol",""),"Ira can accept the message")
+    game._panel_command("act|deliver:sol")
+    check(game.shift._flag("word_delivered"),"family reunited")
+    game._close()
+
 func run() -> void:
     setup()
     for reply in ["open","hold","readback","silent"]:
@@ -690,6 +737,7 @@ func run() -> void:
     held_receiver(true)
     rollover()
     delayed_return()
+    family_request()
     print("Acoustic return in host • %d checks • %d failures"%[checked,errors])
     game.quitting=true
     for slot in ["casebook","settings","manual","auto","checkpoint","campaign_auto","campaign_manual","campaign_checkpoint"]:

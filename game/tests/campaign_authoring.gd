@@ -139,6 +139,16 @@ func _schema() -> void:
         last[deadline]=id
         before=c.at
     verify(s.book.size()==26,"expected 26 additional forecasts")
+    # A caption must complete exactly one mailbox entry. Reusing a scene
+    # between two different callers would strand one with a PART marker.
+    var identifiers: Dictionary = {}
+    for message in messages + s._checkins.values():
+        verify(not identifiers.has(message.id),"duplicate mail key "+message.id)
+        identifiers[message.id]=true
+        for take in message.variants:
+            var cue := "%s_%d" % [take.scene,catalog.get(take.scene,[]).size()-1]
+            verify(s._mail_ends.get(cue)==message.id and not s._leads.has(cue),
+                "mail completion belongs to "+message.id+" / "+cue)
     var prior := 0.0
     for event in messages:
         verify(event.at>prior and event.until>event.at,"overlapping callbacks "+event.id)

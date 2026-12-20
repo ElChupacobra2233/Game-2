@@ -35,7 +35,12 @@ static func receive(s) -> void:
                 s.act("heard:"+cue)
         s.act("hangup")
     elif s.ringing == "beige":
-        acts(s, ["beige", "hangup"])
+        s.act("beige")
+        if s.state.get("chapter",1) > 1:
+            var scene: String = s.state.voice
+            var last: String = "%s_%d" % [scene,s._clips.get(scene,[]).size()-1]
+            if s.listens_for(last): s.act("heard:"+last)
+        s.act("hangup")
 
 static func opening(s, bus := "call", medic := "crew", relay := "patrol") -> void:
     acts(s, ["tape","radio:155.7","checkin","map","directory","dial:6211","heard:motel_1","hangup","file_count","file"])

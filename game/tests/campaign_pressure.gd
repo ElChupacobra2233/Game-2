@@ -104,8 +104,102 @@ func missed_message(id:String) -> void:
     reload_point(id+" message inbox")
     s.act("mail:"+id)
     verify(s.state.messages[id].heard and s.state.voice==copy.scene,id+" original answer")
+    verify(s.options("crt")["mail:"+id].ends_with("PART"),id+" interrupted after pickup")
+    reload_point(id+" unfinished")
+    hear_last(s.state.messages[id])
+    verify(s.options("crt")["mail:"+id].ends_with("PLAY"),id+" heard after return")
     s.act("mail_back")
     reload_point(id+" answer retained")
+
+func hear_last(row:Dictionary) -> void:
+    var take:String=row.scene
+    var last:="%s_%d" % [take,s._clips[take].size()-1]
+    verify(s.listens_for(last),take+" terminal caption registered")
+    s.act("heard:"+last)
+
+func after_standby() -> void:
+    # Pick up and hang up before the request. Bea's message
+    # can still reach the shed after repeated waits in a different chapter.
+    s.restore(calls.c2_baby)
+    F.until(s,4460.)
+    F.acts(s,["beige","hangup"])
+    verify(not s._seen("word_requested") and "packing shed" not in s.objective,"no unspoken request")
+    s.act("dial:6550")
+    verify(s.options("call").get("deliver:sol")=="Pass on Bea’s message","experienced caller can still act")
+    s.act("hangup")
+    var departure:=s.dump()
+    var jumps:=0
+    while s.time<s.book.gravel.at and jumps<30:
+        if s.ringing=="red":
+            var emergency:String=s.state.active.back()
+            F.respond(s,emergency,F.BEST[emergency])
+        if s.ringing=="beige":
+            F.receive(s)
+        var prior:=s.time
+        s.act("advance")
+        jumps+=1
+        if prior==s.time: break
+    verify(s.time==s.book.gravel.at and jumps>5,"cross two handovers on standby")
+    F.receive(s)
+    F.until(s,s._deadline("gravel")-30.)
+    F.receive(s)
+    verify("mailbox" in s.objective and "Bea" in s.objective,"name the unfinished callback after travel closes")
+    verify("1 partial" in s.options("crt").get("mailbox",""),"one unfinished conversation survives")
+    s.act("mailbox")
+    var caption:String=s.options("crt").get("mail:c2_baby","")
+    verify("BEA" in caption and "PART" in caption,"find the person in messages")
+    s.act("mail:c2_baby")
+    s.act("heard:c2_baby_0_0")
+    reload_point("Bea interrupted again")
+    verify(not s._seen("word_requested") and "PART" in s.options("crt")["mail:c2_baby"],"first line leaves invitation intact")
+    var before:=s.dump()
+    hear_last(s.state.messages.c2_baby)
+    verify(s._seen("word_requested") and "PLAY" in s.options("crt")["mail:c2_baby"],"finish reply after standby")
+    F.acts(s,["mail_back","dial:6550"])
+    verify("Sol" in s.options("call")["deliver:sol"],"message available by name")
+    F.acts(s,["deliver:sol","hangup"])
+    F.until(s,s._deadline("gravel"))
+    verify(s.state.results.gravel=="saved" and s._flag("word_delivered"),"late follow-through saves Sol")
+    s.restore(before)
+    F.until(s,s._deadline("gravel"))
+    hear_last(s.state.messages.c2_baby)
+    verify(not s._delivery_available() and not s._seen("word_requested"),"no expired assignment on late playback")
+    s.restore(departure)
+    F.acts(s,["dial:6550","deliver:sol","hangup","mailbox","mail:c2_baby"])
+    hear_last(s.state.messages.c2_baby)
+    verify(s._flag("word_delivered") and not s._seen("word_requested"),"actions prior to hearing do not generate a duplicate request")
+
+func simultaneous_questions() -> void:
+    # An operator who waited through every suggested interval can recover
+    # several stories from one caller. The archive needs more than a time.
+    s.restore(forecasts.roll)
+    F.respond(s,"roll",F.BEST.roll)
+    s.act("dub:matched")
+    for prompt in s._checkins.values():
+        var via:String=prompt.via
+        var contact:String=("radio:" if "." in via else "dial:")+via
+        F.acts(s,[contact,"personal:"+prompt.id,"hangup"])
+    verify(s.state.checkins.size()==s._checkins.size(),"every eligible topic recovered")
+    verify("14 partial" in s.options("crt").get("mailbox",""),"interrupted personal count")
+    s.act("mailbox")
+    reload_point("fourteen interrupted conversations")
+    var labels:=[]
+    for prompt in s._checkins.values():
+        var code:String="mail:"+prompt.id
+        var label:String=s.options("crt").get(code,"")
+        verify(label not in labels and label.length()==36 and prompt.topic in label and prompt.via in label,
+            "distinguish same-time conversations "+prompt.id)
+        labels.append(label)
+        s.act(code)
+        var stored:Dictionary=s.state.checkins[prompt.id]
+        verify(s.state.voice==stored.scene and label.ends_with("PART"),"correct take "+prompt.id)
+        hear_last(stored)
+        verify(s.options("crt")[code].ends_with("PLAY"),"finish "+prompt.id)
+        s.act(code)
+        verify(s.options("crt")[code].ends_with("PLAY"),"interrupted repeat does not undo listening")
+    s.act("mail_back")
+    verify("partial" not in s.options("crt").mailbox,"all interrupted topics heard")
+    reload_point("completed conversations")
 
 func pending(id:String) -> void:
     s.restore(forecasts[id])
@@ -228,6 +322,8 @@ func _initialize() -> void:
                 occupied(id,contact,down)
         pending(id)
     for id in calls: missed_message(id)
+    after_standby()
+    simultaneous_questions()
     unattended()
     last_second()
     standalone()

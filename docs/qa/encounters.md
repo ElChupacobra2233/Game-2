@@ -38,6 +38,24 @@ Use `godot --headless --path game -s ../tools/qa/optional_clock.gd -- --encounte
 
 The first accelerated run of this sampler completed 398 checks and 362 cues across 12,780 play seconds with no sampling gap. The 50 pauses between lines became 42 ordinary stretches over 90 seconds. Four lasted over three minutes. The longest ran from 01:41:06 to 01:45:44, about 279 seconds. Lyle had just realized they could have backed a bus out of Fir Bend. In blind sessions, watch whether players use this space to take another look at the register, stand by at the CRT or lose track of their next step. The accelerated route cannot measure unscored stretches.
 
+## What the long pauses contain
+
+The [continuous run at 1c9c71ff](extended-1c9c71ff.txt) went from 23:47 to 03:32 with no standby. It used the known route through the town. It did not ask the personal questions. Three intervals deserve a blind test.
+
+| Dispatch time | What happened | What to watch |
+| --- | --- | --- |
+| 00:20:21–00:27:30 | The 429.3 seconds began after Tess’s revised tape. The old shift reported a successful arrival only on request. On the current accelerated route the crew confirms it at 00:23:56, splitting this stretch into 214.4 and 208.6 seconds between lines. The optional route used Fitch’s plate at 00:21:10 and cut Kit’s claim by 00:22:53. It still left 169 seconds of ordinary watch before handover. | Can a first player tell that the photo route worked and that the desk can stand by? The location report belongs here. Another threat would crowd out the discovery in the hall. |
+| 01:41:06–01:45:44 | A player who checks the cassette has just heard Lyle admit the bus could have backed out. The register and the two voices are still there to compare. A dispatcher can also check in with Bea or use standby. | Leave space for the admission. Watch for uncertainty about whether the private ambulance still needs orders. |
+| 03:25:45–03:32 | The known route leaves 371.4 seconds after the siren report. The side route returned the ticket to Kit, called Lyle and Ruth, tried both patch combinations and replayed both forecasts. It left about 149 ordinary seconds. | Can players say whose voice each connection preserves? If they choose early, can they find standby without taking the cable back out? |
+
+### Returning to a conversation
+
+On a successful standby route thirteen personal topics stay on file. The fourteenth requires matching the testimony on the county cassette. Cal and Tess depend on earlier rescues. A live order can temporarily occupy a line. A missed ordinary call stays in Messages. Neither method postpones a rescue deadline.
+
+An interrupted call used to look complete. Dropping Bea’s first sentence even put Sol’s name into the journal before she gave the message. The CRT now counts partial recordings separately, names Bea beside the market number and distinguishes two stories recorded from the same person in one minute. A final spoken sentence or an explicit caption skip clears the partial mark. A subsequent interrupted replay cannot put it back. The player can still pass on a known message immediately. A first hearing after the packing deadline creates no new errand.
+
+[Simulation checks](../../game/tests/campaign_pressure.gd) recover an unfinished callback across two handovers, deliver it after the roads close and distinguish all fourteen stories filed together. [Host checks](../../game/tests/campaign_afterimage_host.gd) interrupt Bea, save mid-sentence, acknowledge the caption, and verify the journal and the actual command on Ira’s line. These are automated tests. No player has judged these intervals in a blind session here.
+
 ## After the verdict
 
 The original short films aimed the camera at the lot figure, a turning chair or a second dispatcher. The revised [codas](../../game/epilogue/epilogue.gd) leave those sightings to the player. Vega gets to finish his question over an ordinary rainy window. A creak can follow when his transmission clears. The phones stay on their cradles. The evidence still carries the right names, date and count. The closing report supplies those details in text.

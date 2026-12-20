@@ -96,7 +96,7 @@ static func next_step(s,id: String) -> String:
             if order=="tape":
                 return "Vega is waiting for the recording tone. Route the desk to tape."
         "gravel":
-            if s._delivery_available():
+            if s._delivery_available() and not s._unfinished_request():
                 return "Sol is at the loading bay. Remember Bea’s call about her brother."
             if not _can_move_crew(s):
                 return "No route out. Check Bea’s earlier message in the CRT mailbox."
