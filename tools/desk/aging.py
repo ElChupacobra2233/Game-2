@@ -1,16 +1,42 @@
 """Offline modelling pass. No additional shader cost to bake mould seams and recesses."""
 import subprocess
+from hashlib import blake2b
+from tempfile import TemporaryDirectory
 import numpy as np
 from pathlib import Path
 from model import objects,origins,ROOT
 from PIL import Image,ImageDraw
 from scipy.ndimage import gaussian_filter
 
-def bake():
-    work=ROOT/'build'/'desk'
+def occlusion(vertices,normals,faces):
+    # Each model has an independent cache. Never reuse a stale or partial bake.
+    script=Path(__file__).with_name('occlude.py')
+    digest=blake2b(script.read_bytes(),digest_size=16)
+    for values in (vertices,normals,faces):
+        digest.update(f"{values.shape} {values.dtype}".encode())
+        digest.update(np.ascontiguousarray(values))
+    work=ROOT/'build'/'desk'/'occlusion'
     work.mkdir(exist_ok=True,parents=True)
-    source=work/'radiance.npz'
-    target=work/'occlusion.npy'
+    target=work/(digest.hexdigest()+'.npy')
+    def read(path):
+        result=np.load(path,allow_pickle=False)
+        if result.shape!=(len(vertices),) or not np.isfinite(result).all():
+            raise ValueError("Invalid occlusion data")
+        return result
+    try:
+        return read(target)
+    except (OSError,EOFError,ValueError):
+        pass
+    with TemporaryDirectory(dir=work) as temporary:
+        source=Path(temporary)/'radiance.npz'
+        result=Path(temporary)/'result.npy'
+        np.savez(source,v=vertices,n=normals,f=faces)
+        subprocess.run(['blender','--factory-startup','--background','-t','1','--python-exit-code','1','--python',str(script),'--',str(source),str(result)],check=True)
+        occluded=read(result)
+        result.replace(target)
+        return occluded
+
+def bake():
     groups=[]
     v,n,f=[],[],[]
     offset=0
@@ -23,15 +49,7 @@ def bake():
                 f.append(triangles+offset)
                 offset+=len(pos)
     vertices,normals,faces=map(np.vstack,(v,n,f))
-    recalc=True
-    if source.exists() and target.exists():
-        cached=np.load(source)
-        recalc=any(not np.array_equal(cached[k],a) for k,a in zip('vnf',(vertices,normals,faces)))
-    if recalc:
-        np.savez(source,v=vertices,n=normals,f=faces)
-        script=Path(__file__).with_name('occlude.py')
-        subprocess.run(['blender','--factory-startup','--background','-t','1','--python-exit-code','1','--python',str(script),'--',str(source),str(target)],check=True)
-    occ=np.load(target)
+    occ=occlusion(vertices,normals,faces)
     offset=0
     for node,mat,items,i in groups:
         pos,normal,colors,uv,triangles=items[i]

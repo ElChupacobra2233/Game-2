@@ -1,0 +1,51 @@
+# Dispatch equipment
+
+The imported meshes, textures and shader sources live in `game/desk`. Normal play and Godot export use those files directly. The scripts here rebuild the art offline.
+
+## Rebuild the art
+
+Run these commands from the repository root. The authoring environment used Python 3.12 with NumPy, SciPy and Pillow, Blender 4.3.2 on PATH, and the DejaVu and Liberation fonts under `/usr/share/fonts/truetype`. See `printshop.py` for the individual font paths.
+
+```sh
+python tools/desk/printshop.py
+python tools/desk/aging.py
+python tools/desk/props.py
+python tools/desk/hydro.py
+python tools/desk/grip.py
+godot --headless --path game --editor --import
+```
+
+| Script | Output |
+| --- | --- |
+| `printshop.py` | Paper, legends, keycaps, terminal glyphs and walnut grain |
+| `aging.py` | Bakelite tint and wear |
+| `props.py` | Desk and equipment, VHF plate, controls and hinged guides |
+| `hydro.py` | Line room relief selector, route keys, annunciators and scales |
+| `grip.py` | Receiver hand, gathered sleeves, nails, pores and knit texture |
+
+`props.py` and `hydro.py` use Blender's BVH for a short-range ambient occlusion pass. The baked vertex colors travel with each mesh. Geometry, normals, faces and the baker script identify each cache entry under `build/desk/occlusion`. Removing the cache forces fresh bakes.
+
+The modelling axes are metres, +Y up and +Z facing the operator. The hand authoring field uses millimetres internally. Preserve node and material names when changing a mesh. The runtime uses names to bind animated components, and the two reflected grips use the same right-hand source. Changing the receiver spine also requires updating the contact mould in `grip.py`, plug offset and wrist pose.
+
+## Verify changes
+
+```sh
+python tools/desk/test_bake.py
+for script in test hand_test dial_test vhf_test telemetry_test
+do
+  godot --headless --path game --script "../tools/desk/$script.gd" || exit 1
+done
+godot --headless --path game --fixed-fps 60 --script ../tools/qa/equipment.gd
+```
+
+Use a graphical display for captures. The following scripts write to `build/desk`. Add `-- --bench` to isolate the equipment under a single work light. The hand framing sheet shows a crouched pickup at 50°, a standing pickup at 63° and the far reach at 88°.
+
+```sh
+godot --path game --audio-driver Dummy --script ../tools/desk/hand_capture.gd -- --bench --framing
+godot --path game --audio-driver Dummy --script ../tools/desk/hand_capture.gd -- --stress --only red20 red32 beige32 dial
+godot --path game --audio-driver Dummy --script ../tools/desk/dial_capture.gd
+godot --path game --audio-driver Dummy --script ../tools/desk/vhf_capture.gd
+godot --path game --audio-driver Dummy --script ../tools/desk/telemetry_capture.gd
+```
+
+Check that the cuff slopes below the grip, the cord clears the front edge of the desk, the LCD and instructions stay legible, and the analog selector agrees with the illuminated route. The capture scenes omit the game's weather and HUD. Use the full game for final lighting, motion and interface review.
