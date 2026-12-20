@@ -108,6 +108,7 @@ func _test() -> void:
 	weather._process(.1)
 	_check(not weather._atmosphere._fork[0].visible, "Reduced flash failed to suppress lightning channel.")
 	_check_lamps(weather,cam)
+	_check_booth(weather)
 	_check_stage(weather,level0)
 	_check_views(weather,cam)
 	print("Storm regression: ", failed, " failure(s).")
@@ -139,10 +140,84 @@ func _check_lamps(weather: Node3D, cam: Camera3D) -> void:
 	weather.sync({"time":1.,"payphone":true})
 	_check(not reply.ridge.visible and not reply.lot.visible,"Answer persisted on restart")
 
+func _check_booth(weather: Node3D) -> void:
+	var site = weather._yard.booth
+	var handset: Transform3D = site.handset.transform
+	var door: Transform3D = site.door.transform
+	_check(site.mari==null and site.ring==null,"Built west lot outcomes during the short shift")
+	var story := {"active":["booth"],"orders":{},"results":{},"patch":[0,0,0,0,0,0],"water":7.27}
+	var state := {"time":8100.125,"context":story}
+	weather.sync(state)
+	_check(site.mari.root.visible and not site._hooked,"Missing Mari on her live call")
+	_check(handset.origin.distance_to(site.handset.position)>.35,"Phone never lifted from the keeper")
+	var start: Transform3D = site.mari.root.transform
+	var eta := 8120.125
+	story.orders.booth = {"id":"sleeve","eta":eta}
+	var last_angle := .0
+	var last := start.origin
+	var receiver := Transform3D.IDENTITY
+	var walking := Transform3D.IDENTITY
+	for i in 401:
+		state.time = eta-20.+i*.05
+		weather.sync(state)
+		_check(site._amount>=last_angle,"Booth door swung shut on rescue")
+		last_angle = site._amount
+		var p: Vector3 = site.mari.root.position
+		_check(p.distance_to(last)<.088,"Mari jumped a step during rescue")
+		last = p
+		_check(site.mari.root.visible==(i<400),"Wrong side of the rescue ETA")
+		for arm in site.mari.lower:
+			_check(arm.transform.is_finite(),"Invalid hand pose")
+		var cord: Vector3 = site._cord.get_shader_parameter("end")
+		var socket: Vector3 = site.handset.transform*(Vector3.DOWN*.137)
+		_check(socket.is_equal_approx(site.frame*cord),"Cable disconnected from moving handset")
+		if i==98:
+			receiver = site.handset.transform
+		if i==270:
+			walking = site.mari.root.transform
+			_check(site.has_wake,"No displacement in water during exit")
+	_check(not site.has_wake and site._amount>.92 and site._hooked,"Wrong final door or phone state")
+	_check(handset.is_equal_approx(site.handset.transform),"Mari left the line off-hook on the good route")
+	state.time = eta-6.5
+	weather.sync(state)
+	_check(walking.is_equal_approx(site.mari.root.transform),"Rewind missed a walking pose")
+	state.time = eta-15.1
+	weather.sync(state)
+	_check(receiver.is_equal_approx(site.handset.transform),"Rewind missed a receiver pose")
+
+	story.orders.booth = {"id":"sleeve","eta":site.STAMP+.25}
+	state.time = site.STAMP-.01
+	weather.sync(state)
+	_check(site.mari.root.transform.is_equal_approx(start),"Late rescue appeared successful")
+	story.orders.booth = {"id":"cut"}
+	story.patch[5] = 6
+	weather.sync(state)
+	_check(site.mari.root.visible and site._amount>.22,"Shunt did not loosen her grip")
+	story.patch[5] = 0
+	weather.sync(state)
+	_check(site.mari.root.visible and site.door.transform.is_equal_approx(door),"Disconnection left door open")
+	story.active.clear()
+	story.results.booth = "lost"
+	state.time = site.STAMP
+	weather.sync(state)
+	_check(not site.mari.root.visible and site.ring.visible,"Missing empty booth or silver ring")
+	_check(not site._hooked and site.handset.position.y<.34,"Receiver should hang low on failure")
+	story.results.booth = "saved"
+	weather.sync(state)
+	_check(not site.ring.visible and site.mari.root.visible,"Shunt rescue lost the apprentice")
+	state.time += 14.
+	weather.sync(state)
+	_check(not site.mari.root.visible and site._hooked and site._amount>.92,"Shunt rescue never ended")
+	weather.sync({})
+	_check(site._hooked and site.door.transform.is_equal_approx(door),"Side effects survived restart")
+	_check(not site.mari.root.visible and not site.ring.visible and not site.has_wake,
+			"West lot outcome survived restart")
+
 func _check_stage(weather: Node3D, start: float) -> void:
 	if not ResourceLoader.exists("res://campaign/campaign.gd"):
 		return
 	var shift = load("res://campaign/campaign.gd").new()
+	_check(shift._deadline("booth")==weather._yard.booth.STAMP,"Payphone deadline drifted from the script")
 	var crest := .0
 	var level := start
 	for t in range(0,int(shift.FINISH)+1,15):

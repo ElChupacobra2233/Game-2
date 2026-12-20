@@ -68,5 +68,7 @@ func cable(a: Vector3, b: Vector3, sag: float, width: float, color: Color,
 		bar(prev,p,width,color)
 		prev = p
 
-func mesh() -> ArrayMesh:
+func mesh(smooth := false) -> ArrayMesh:
+	if smooth:
+		_st.generate_normals()
 	return _st.commit()

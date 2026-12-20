@@ -522,6 +522,7 @@ func sync(state: Dictionary) -> void:
 	_yard.payphone(bool(state.get("payphone",false)),_reduced_flash)
 	var context: Dictionary = state.get("context",{})
 	_reply.sync(context.get("flags",{}))
+	_yard.booth.sync(context,now)
 
 	# Inputs arrive every game frame. Only mutate render objects when a perceptible
 	# change occurs. The small quantization also avoids noise near exact save times.

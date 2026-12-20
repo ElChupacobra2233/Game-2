@@ -1,7 +1,8 @@
 extends SceneTree
 ## Render station with real desk and glass, comparing fixed camera positions.
 ## From game/ run godot --audio-driver Dummy --fixed-fps 24 --script ../tools/storm/glass.gd -- /output/path
-## Add "off" for the fallback, "hold" for the witness, "reply" for the manual lamp test, or
+## Add "off" for the fallback, "hold" for the witness, "reply" for the lamp test,
+## "booth" for the rescue route and the lost call, or
 ## "bench" for alternating movement/turning and hidden-pane timings.
 ## "frustum" compares frozen images pixel for pixel with and without indoor
 ## culling. Use --disable-render-loop --resolution 640x360 for this check.
@@ -60,6 +61,28 @@ func _run() -> void:
 		return
 	if "bench" in args:
 		await _benchmark()
+		quit(failed)
+		return
+	if "booth" in args:
+		state.power = true
+		state.rain = .87
+		state.reduced_flashes = true
+		state.time = 8100.
+		state.context = {"water":7.27,"active":["booth"]}
+		camera.fov = 57.
+		camera.position = Vector3(-3.31,1.58,1.01)
+		camera.look_at(Vector3(-13.,1.,1.))
+		_sync()
+		await _shot("listening")
+		state.context.orders = {"booth":{"id":"sleeve","eta":8120.}}
+		for t in [8105.,8111.3,8113.8,8120.]:
+			state.time = t
+			_sync()
+			await _shot("sleeve"+str(int(t)))
+		state.time = 8520.
+		state.context = {"water":7.32,"results":{"booth":"lost"}}
+		_sync()
+		await _shot("band")
 		quit(failed)
 		return
 	if "reply" in args:

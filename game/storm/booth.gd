@@ -20,9 +20,18 @@ var door: MeshInstance3D
 var handset: MeshInstance3D
 var line: MeshInstance3D
 var _amount := -1.
+var mari
+var ring: MeshInstance3D
+var has_wake := false
+var _cord := ShaderMaterial.new()
+var _hooked := true
+const STAMP := 8520.
 var _metal: Material
+var _world
+var _dangling := false
 
 func build(world, basis: Transform3D, body: Batch, mirror: Batch, surface: Material) -> void:
+	_world = world
 	frame = basis
 	_metal = surface
 	body.box(Vector3(.0,-.406,.429),Vector3(1.229,.301,1.509),FLOOR)
@@ -91,9 +100,98 @@ func _build_handset(world) -> void:
 	handset = world._add(receiver.mesh(),"West lot receiver",_metal)
 	handset.transform = frame*Transform3D(Basis.IDENTITY,HOOK)
 	var cable := Batch.new()
-	cable.cable(Vector3(-.13,.769,.203),Vector3(-.221,.598,.085),.16,.012,SEAL,16)
-	line = world._add(cable.mesh(),"Armored flex",_metal)
+	for i in 18:
+		cable.rod(Vector3.UP*i/18.,Vector3.UP*(i+1)/18.,.01,SEAL,7)
+	_cord.shader = preload("res://storm/armored.gdshader")
+	line = world._add(cable.mesh(),"Armored flex",_cord)
 	line.transform = frame
+	line.extra_cull_margin = 2.
+	_receiver(Transform3D(Basis.IDENTITY,HOOK))
+
+func _receiver(pose: Transform3D) -> void:
+	handset.transform = frame*pose
+	var p := pose*(Vector3.DOWN*.137)
+	_cord.set_shader_parameter("end",p)
+	_cord.set_shader_parameter("sag",clampf(.369-.274*p.distance_to(Vector3(-.223,.589,.154)),.089,.296))
+
+func _restore() -> void:
+	if not _hooked:
+		_hooked = true
+		_receiver(Transform3D(Basis.IDENTITY,HOOK))
+
+func _lost_ring() -> void:
+	# Lyle asks the dispatcher for a little silver ring from the sill.
+	var band := Batch.new()
+	var center := Vector3(.236,.442,.211)
+	var prev := center+Vector3.RIGHT*.012
+	for i in range(1,15):
+		var angle := i*TAU/14.
+		var next := center+Vector3(cos(angle),.09*sin(angle),sin(angle))*.012
+		band.rod(prev,next,.003,FRAME,6)
+		prev = next
+	band.box(center+Vector3(.0,.005,.012),Vector3(.009,.01,.006),LAMP)
+	var silver := StandardMaterial3D.new()
+	silver.albedo_color = Color("e5edfc")
+	silver.metallic = .68
+	silver.roughness = .168
+	silver.emission_enabled = true
+	silver.emission = Color("8b9597")
+	ring = _world._add(band.mesh(),"Silver band",silver)
+	ring.transform = frame
+
+func _wake(active: bool, progress: float) -> void:
+	if active:
+		var p: Vector3 = mari.root.position
+		var strength := smoothstep(10.44,12.,progress)*(1.-smoothstep(17.6,19.94,progress))
+		_world._water.set_shader_parameter("wake",Vector4(p.x,p.z,progress,strength))
+	elif has_wake:
+		_world._water.set_shader_parameter("wake",Vector4.ZERO)
+	has_wake = active
+
+func sync(context: Dictionary, time: float) -> void:
+	if _hooked and is_zero_approx(_amount) and not context.has("active") and not context.has("results"):
+		return
+	var result: String = context.get("results",{}).get("booth","")
+	var live: bool = "booth" in context.get("active",[])
+	var order: Dictionary = context.get("orders",{}).get("booth",{})
+	var sleeve: bool = order.get("id","")=="sleeve"
+	var escape := .0
+	if result=="saved":
+		escape = 20. if sleeve else 2.48+maxf(.0,time-STAMP)*1.34
+	elif live:
+		if sleeve and order.get("eta",INF)<=STAMP:
+			escape = clampf(time-float(order.eta)+20.,.0,20.)
+		elif order.get("id","")=="cut":
+			var patch: Array = context.get("patch",[])
+			if patch.size()>5 and patch[5]==6:
+				escape = 2.48
+	var seen := (live or result=="saved") and escape<20.
+	if _dangling and result=="lost" and time>=STAMP+92.:
+		return
+	_dangling = result=="lost" and time>=STAMP+92.
+	if result=="lost" and not ring:
+		_lost_ring()
+	if ring:
+		ring.visible = result=="lost"
+	if seen and not mari:
+		mari = preload("res://storm/mari.gd").new()
+		mari.build(_world)
+	if mari:
+		mari.root.visible = seen
+	if seen:
+		_hooked = false
+		_receiver(mari.pose(frame,HOOK,time,escape))
+		_open(.264*smoothstep(.17,2.31,escape)+.71*smoothstep(7.31,10.45,escape))
+	elif result=="lost":
+		# No body. The receiver is just out of reach above the water.
+		_hooked = false
+		_open(.137)
+		var drift := .038*sin(time*1.54)*(1.-smoothstep(.0,92.,time-STAMP))
+		_receiver(Transform3D(Basis(Vector3.BACK,2.76+drift),Vector3(-.217,.231,.432)))
+	else:
+		_restore()
+		_open(.974 if escape>=20. else .0)
+	_wake(seen and escape>10.43,escape)
 
 func _open(amount: float) -> void:
 	if is_equal_approx(amount,_amount):

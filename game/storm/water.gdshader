@@ -7,6 +7,7 @@ uniform float flash = 0.;
 uniform float rain = .63;
 uniform float electricity = 1.;
 uniform float payphone = 0.;
+uniform vec4 wake = vec4(.0);
 varying vec3 point;
 void vertex(){
     point = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
@@ -56,6 +57,16 @@ void fragment(){
         vec2 skew = mat2(vec2(.84,.54),vec2(-.54,.84))*uv + .023*(a.rg-.5);
         ring = impact(skew*2.65,t*1.87)*near_rain;
         ripple += ring.xy*.85;
+    }
+    // Short bow waves where the line worker wades through the car park.
+    float swell = 0.;
+    if (wake.w>0.) {
+        vec2 offset = uv-wake.xy;
+        float trail = clamp(offset.y,.0,1.);
+        float d = length(offset*vec2(1.6,1.0-.63*trail));
+        float surge = .5+.5*sin(d*24.-wake.z*10.+a.r*2.);
+        swell = wake.w*surge*surge*(1.-smoothstep(.04,.94,d));
+        ripple += swell*normalize(offset+vec2(.001))*.68;
     }
     float fresnel = pow(1. - abs(view.y), 2.);
     vec3 water = vec3(.037,.063,.077) + vec3(.077,.123,.143) * fresnel * (.64 + .32 * ripple.y + .52 * a.r);
@@ -111,6 +122,6 @@ void fragment(){
     // Mist skimming the surface near the tree line.
     float mist = smoothstep(13.,34.,length(uv - vec2(.0,max(.0,min(uv.y,9.))))) * (.55 + a.r*.45);
     water = mix(water,vec3(.084,.133,.157)*(1.+flash*.76),mist);
-    ALBEDO = max(vec3(.0),water + vec3(.044,.061,.07) * crowns * rain);
+    ALBEDO = max(vec3(.0),water + vec3(.074,.136,.177)*swell + vec3(.044,.061,.07) * crowns * rain);
     ALPHA = 1.;
 }
