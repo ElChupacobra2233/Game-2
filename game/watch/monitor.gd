@@ -39,6 +39,8 @@ var camera:Camera3D
 var tube:MeshInstance3D
 var normal_mask:=0
 var _cooldown:=0.
+var _last_pose:=-1.
+var _last_action:=""
 var _mains:=false
 var _lit:=false
 var _key:Node3D
@@ -213,6 +215,23 @@ func in_view(cam:Camera3D)->bool:
 	var p:=to_global(SCREEN)
 	return cam.global_position.distance_squared_to(p)<MAX_RANGE*MAX_RANGE and cam.is_position_in_frustum(p)
 
+# The eye can still see one shoulder when the centre of the tube
+# has left the frame. If that performance ended or changed, replace
+# the stale field once. A partial view never counts as a deliberate
+# look for the director, and a stationary aisle does not keep drawing.
+func _stale_edge(cam:Camera3D,state:Dictionary)->bool:
+	if _last_pose<.0 or cam.cull_mask&BODY==0: return false
+	if state.get("occupied",false) and _last_action==state.get("gesture","") and is_equal_approx(_last_pose,state.get("acted",.54)):
+		return false
+	if to_local(cam.global_position).z<.183: return false
+	# The bowed glass is 434 x 328 mm at its widest, 30 mm deep.
+	var centre:=to_global(Vector3(.0,SCREEN.y,.198))
+	var basis_t:=global_basis.transposed()
+	for plane in cam.get_frustum():
+		var support:float=(basis_t*plane.normal).abs().dot(Vector3(.217,.164,.015))
+		if plane.distance_to(centre)>support: return false
+	return true
+
 static func sight(cam:Camera3D)->void:
 	cam.global_position=MOUNT
 	cam.look_at(AIM)
@@ -228,7 +247,10 @@ func select()->void:
 
 func sync(state:Dictionary,cam:Camera3D,dt:float)->void:
 	var power:bool=state.get("power",true)
-	var viewing:bool=power and state.get("watching",true) and in_view(cam)
+	var working:bool=power and state.get("watching",true)
+	var viewing:bool=working and in_view(cam)
+	var refresh:bool=working and not viewing and not state.get("enlarged",false) and _stale_edge(cam,state)
+	viewing=viewing or refresh
 	if _press>0.:
 		_press=maxf(0.,_press-dt)
 		_key.position.z=_start_key-.0034*sin(_press*PI/.162)
@@ -265,7 +287,9 @@ func sync(state:Dictionary,cam:Camera3D,dt:float)->void:
 		return
 	camera.cull_mask=3|(GHOST if occupied else CHAIR)
 	_cooldown-=dt
-	if _cooldown>0. and not change: return
+	if _cooldown>0. and not change and not refresh: return
+	_last_pose=state.get("acted",.54) if occupied else -1.
+	_last_action=gesture
 	captures+=1
 	material.set_shader_parameter("reduced",state.get("reduced_flashes",false))
 	material.set_shader_parameter("frame_index",float(captures%128))

@@ -261,7 +261,46 @@ func _sample()->void:
 				_check(visible==(state.lean>.0),"Listener persisted outside the cue")
 				_check(cam.cull_mask&Video.GHOST!=0 and cam.cull_mask&Video.CHAIR==0,"Visible real chair during the call")
 	_at_rest()
+	_fringe()
 
+func _fringe()->void:
+	# The headless cart normally skips the subviewport. Wire one here to
+	# count real requests, including a partial view after looking away.
+	if not cart.view: cart._wire()
+	var state:=_cue("right",5.83)
+	state.watching=true
+	state.enlarged=false
+	cart.inspect(cam)
+	cart.sync(state,cam,.3)
+	var before:int=cart.captures
+	_check(before>0 and cart.coat.visible,"No listener on first return")
+	cam.global_position=cart.to_global(Vector3(.0,1.463,1.266))
+	cam.fov=7.
+	var edge:Vector3=cart.to_global(Vector3(.157,1.463,.207))
+	cam.look_at(edge)
+	cam.force_update_transform()
+	_check(not cart.in_view(cam) and cam.is_position_in_frustum(edge),"Expected a sliver of the tube")
+	cart.sync(state,cam,.2)
+	_check(cart.captures==before and not cart.live,"Holding the same field should sleep")
+	var returned:={"occupied":true,"acted":.53,"watching":true}
+	cart.sync(returned,cam,.01)
+	_check(cart.captures==before+1 and cart.live and not cart.coat.visible,"Listener frozen at the edge")
+	for i in 9: cart.sync(returned,cam,.18)
+	_check(cart.captures==before+1,"A narrow edge forced continual updates")
+	cam.look_at(cart.to_global(Vector3(1.18,1.463,.21)))
+	cam.force_update_transform()
+	returned.occupied=false
+	cart.sync(returned,cam,.1)
+	_check(cart.captures==before+1,"Offscreen cart woke on a changed field")
+	cam.look_at(edge)
+	cam.force_update_transform()
+	returned.power=false
+	cart.sync(returned,cam,.2)
+	_check(cart.captures==before+1,"Unpowered glass requested an update")
+	returned.power=true
+	cart.sync(returned,cam,.01)
+	_check(cart.captures==before+2 and cart.camera.cull_mask&Video.CHAIR!=0,"Removed figure remained on restored glass")
+	cart.sight(cam)
 
 func _mount()->void:
 	var housing:Node3D=cart.housing

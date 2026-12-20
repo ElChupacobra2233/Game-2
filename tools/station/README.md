@@ -34,6 +34,8 @@ godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --re
 
 The first command samples five gestures at both glance limits, checks the safe image area, tests settings changes during pause and returns to a saved pose. The second checks the tube, its enlarged return, both work lamps off, loss at the breaker and recovery. Keep `watch`, `emergency` and `outage` at 16:9 for the pixel check. Use `idle ports ports_out vents` to see the powered and unpowered cabinet from the room. For the bare 4:3 return use `--resolution 640x480` and `-- empty ivory left right listen write turn reach lean after`. Both display scripts accept `--dir=/absolute/folder` after `--`. The signal test compares static fields on both displays. In reduced mode the phosphor stays still while the rain, tower signals and train remain live.
 
+Use `godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 640x360 -s ../tools/station/sliver.gd` to crop one side of the tube with a narrow test lens. The source should advance once when the wet sleeve withdraws and once more when an empty room returns after an outage. The partial view must never count as a deliberate look or keep the camera drawing.
+
 ### Lighting
 
 A shadow-casting overhead spotlight works alongside localized fixtures. The 96-slice field stores ambient contact in red, work and standby visibility in green and blue, and inverted wet-window bounce in alpha. Spill stays below 95 cm and within 91 cm of the glass. Keep this volume linear with mipmaps and alpha border correction off. The bake includes the annex, trolley, desktop supports and hanging garments in 6.25 cm sections. Keep the operator chair and its caster shadows mobile.
