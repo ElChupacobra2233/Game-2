@@ -814,6 +814,7 @@ func _effect(id:String) -> void:
 	sound.fx(id)
 
 func _speech_started(id:String,who:String,words:String) -> void:
+	if id=="window_warning_0" and hud.alert.text=="[ Open line ]": hud.alert_timer=0.
 	if not in_game: return
 	items.log.append({"at":clock_text(),"who":"Sound" if who.is_empty() else shift.speaker_label(who),"words":words,"cue":id})
 	if items.log.size()>250: items.log.pop_front()
@@ -1022,7 +1023,7 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 					items.number = incoming_code
 					modal = "call"
 				elif not incoming and not dialogue.busy():
-					hud.message("[ Open line ]")
+					hud.message("[ Open line ]",1.9)
 					director.window.request(shift,"red")
 		"tape":
 			var seeking:=hud.handover_playing
