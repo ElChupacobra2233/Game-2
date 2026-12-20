@@ -89,6 +89,23 @@ def key(sym,hold=.16):
     fake_input(d, X.KeyRelease, k)
     d.sync()
 
+def walk_back():
+    # A key held for a fixed wall time can be missed when two events fall
+    # into a single long software-rendered frame. Wait for the paper and
+    # phone to move out of their initial positions, then release the key.
+    k = d.keysym_to_keycode(XK.string_to_keysym("s"))
+    assert k
+    fake_input(d, X.KeyPress, k)
+    d.sync()
+    try:
+        capture("motion",lambda im:
+            area(im,(821,388,945,550),red)<.07 and
+            area(im,(942,450,1096,565),lit)<.09 and
+            area(im,(580,140,922,450),red)>.004)
+    finally:
+        fake_input(d, X.KeyRelease, k)
+        d.sync()
+
 def click(x,y):
     pos = root.translate_coords(window,0,0)
     fake_input(d,X.MotionNotify,x=pos.x+round(x*w/1280),y=pos.y+round(y*h/720))
@@ -118,6 +135,7 @@ key('Escape')
 capture('desk',desk)
 key('F5')
 capture('saved',lambda im: desk(im) and area(im,(512,97,752,143),amber)>.016)
+walk_back()
 key('F9')
 capture('restore',confirm)
 if '--mouse-restore' in sys.argv:
@@ -127,9 +145,6 @@ else:
     key('Return')
 capture('restored',desk)
 key('f')
-key('s',hold=1.25)
-sleep(.8)
-screen().save(dest/'motion.png')
 key('Escape')
 capture('paused',pause)
 # Last row of the pause menu with manual and retry slots.
