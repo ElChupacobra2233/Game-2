@@ -174,7 +174,7 @@ func sync(state: Dictionary) -> void:
 	_sync_visitor(state,camera,restored)
 	var opened: bool = state.get("context",{}).get("door_reply","")=="open"
 	_latch_target = state.get("bolt_turn",-.5*PI if opened else .0)
-	if restored or not _initialized or state.has("bolt_turn") or state.get("title",false):
+	if not opened or restored or not _initialized or state.has("bolt_turn") or state.get("title",false):
 		threshold.set_bolt(_bolt,_latch_target)
 	if not _initialized or restored:
 		# A newly restored director owns a fresh dictionary. Snap the
