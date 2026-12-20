@@ -82,9 +82,9 @@ godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --
 godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --details --pad --size=1280x800
 ```
 
-`first.gd` starts with a fresh profile and keeps the physical telephone, radio and CRT. It lets the briefing, calls and survivor reports play in full. It checks that objectives wait for speech and handset return, files Ora’s occupancy count, compares both clocks, marks the crossing, verifies Cal’s readback and hears the altered call before dispatching aid. The script follows the archive clue through the final door decision. Verbose logs show fixed-frame seconds next to station time and individual cues. The route knows the answers and uses standby between incidents, so these times measure scripted interactions only.
+`first.gd` starts with a fresh profile and keeps the physical telephone, radio and CRT. It lets the briefing, calls and survivor reports play in full. It checks that objectives wait for speech and handset return, files Ora’s occupancy count, compares both clocks, marks the crossing, verifies Cal’s readback and hears the altered call before dispatching aid. It checks the three clues on the CRT, then checks that OVERDUB stays locked through dispatch and tape selection. The completed revision includes the horn behind Seven. The script follows the archive clue through the final door decision. Verbose logs show fixed-frame seconds next to station time and individual cues. The route knows the answers and uses standby between incidents, so these times measure scripted interactions only.
 
-`--seated` uses the folded survey, checks the crossing illustrations and traces E2 before changing the Pine Rest marker. The opening through Cal’s successful detour must work without taking a step. Combining `--seated` and `--details` adds the scheduled hall visits and returns to the chair with C or D-pad down.
+`--seated` uses the folded survey, checks the crossing illustrations and traces E2 before changing the Pine Rest marker. Cal’s description of the sheds enables the direct E2 readback. This route takes it, while the wall map route names the crossing manually. The opening through Cal’s successful detour must work without taking a step. Combining `--seated` and `--details` adds the scheduled hall visits and returns to the chair with C or D-pad down.
 
 `--details` takes two detours down the hall. The dispatcher checks the single punch, comes back after the clock stamps the card again, compares the two copies in large print and plays the two sets of four digits on the terminal. Playback must leave the receiver down and the town’s dispatch decisions unchanged.
 
@@ -103,7 +103,7 @@ godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/legible.gd -- 
 
 The script samples each foreground line after the interface has settled. Checks cover text, size, visible line count, screen bounds, task visibility and overlap with buttons whose scroll area is visible. It inspects the sound of the rear latch within Cal’s recording and the change of speaker location during the visit. Add `--rabbit` to test both plays of Cal’s later call. Use `tools/audio/test_visitor.gd` at `--max-fps 60` for the actual audio clock and phase timing. Inspect rendered captures separately for readability, motion and visual contrast.
 
-Add `--sound-cues` after `--` to turn off speech captions. The crossing bell, children, rear latch, siren pattern, air horn and electrical hum must still appear in writing. The script verifies both the individual captions and the choice saved to the private profile.
+Add `--sound-cues` after `--` to turn off speech captions. The crossing bell, children, rear latch, siren pattern, both perspectives on the air horn and electrical hum must still appear in writing. The script verifies both the individual captions and the choice saved to the private profile.
 
 ## Live alarms without standby
 
