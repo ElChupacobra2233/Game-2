@@ -153,7 +153,13 @@ DIRECTION = {
 # Keep the action beside the exact line when the actor reads a partial sheet.
 TAKE_DIRECTION = {
     "handover_0": "The warm cup is a small favor for the next shift. Let a little pride slip through.",
+    "handover_3": "Say VAY-guh. Keep one fifty-five point seven together. Glance at the map before suggesting a pin.",
+    "handover_4": "Remember which phone they need after you mention the directory. Let beige phone stand alone.",
     "handover_6": "You remember one last thing just as you reach to stop the tape. Leave a beat after Oh.",
+    "weather_1": "Read the bridge closure and the instruction to report obstructions separately. The next bulletin is at one.",
+    "checkin_0": "Acknowledge the dispatcher. Picture the roof bending over the gym. The first syllable of bowing rhymes with low.",
+    "checkin_1": "Let the dispatcher hear the L in Cal’s and both numbers. Lower your voice when you admit there are only chairs.",
+    "motel_1": "Catch yourself. It was a suite. Remember who sleeps there and offer the other rooms.",
     "cal_early_0": "Give the unit number first. Pause after “asking” to check that you understood the boy.",
     "bus_river_1": "Turn to the windshield. You see how much of the bridge has gone. Keep the last vowel in river.",
     "bus_river_3": "Try the door while calling dispatch. Make the T in can’t audible. Leave the last 1.78 seconds to the latch.",

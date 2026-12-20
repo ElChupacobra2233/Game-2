@@ -32,7 +32,20 @@ CHAPTERS = tuple(f"c{i}_" for i in range(2,7))
 
 # The private studio can supply these approved pre-channel masters without
 # installing a synthesis model. Do not silently pair a new script with old audio.
+EARLY_CALLS = {
+    "handover_0": ("cup", "Saturday night handover. It's Kit. I warmed the cup first this time."),
+    "handover_3": ("map", "Check in with Sheriff Vega on one fifty-five point seven. Try a pin at the Pine Rest on the wall map."),
+    "handover_4": ("directory", "Give Ora a call. The number's in the directory. Beige phone. Ask how many rooms she can spare."),
+    "handover_6": ("clock", "Oh. If the red one rings, take down the time. The clock on that thing runs fast."),
+    "weather_1": ("forecast", "Avoid Quarry Bridge. Report obstructions to the county sheriff. Next bulletin at one."),
+    "checkin_0": ("roof", "Bellwether, I've got you. They moved the kids out of the school gym after the roof started bowing."),
+    "checkin_1": ("school", "Cal's taking the last nine over in Seven. See if the Pine Rest has beds for them. Shelter's down to folding chairs."),
+    "motel_1": ("suite", "Well, it was a suite. My husband sleeps there now. You can have the other three."),
+    "bus_clue_0": ("lowroad", "I'll take the low road under the packing shed. Railroad arm's still working. Why?"),
+    "bus_confirm_0": ("floating", "Seven on the Ridge. There's a piece of the bridge floating down by the turn. You called it."),
+}
 MASTERS = {
+    **EARLY_CALLS,
     "cal_early_0": ("loading", "Seven. Still loading up. The little one's asking if they'll let a rabbit into the shelter."),
     "cal_early_1": ("jacket", "I told him they will if he keeps it in his jacket."),
     "bus_present_0": ("wheel", "Mercer. Hang on. I'm getting mustard off the wheel."),
@@ -378,6 +391,9 @@ def mix(studio, scene, key, line, performance=None):
         else:
             d.seed(key + ("2" if scene.startswith(CHAPTERS) else "cabin"))
             samples = channel(scene, line, master)
+            if key in EARLY_CALLS:
+                # Leave the pickups at or below the previous integrated levels.
+                samples *= d.db(-.4)
     elif not performance and key in passenger.DIRECTED:
         samples = channel(scene, line, passenger.direct(studio, key, line))
     elif not performance and scene == "behind":

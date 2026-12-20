@@ -78,12 +78,14 @@ def render(folder, *, sync_dial=False):
         clip("pickup",20.058,.55,-.14)
         clip("dial",20.119,.34,-.12,.081,fade=.017)
         for digit, frame in zip("2174", (485,494,503,512)):
+            clip("dial_key",frame/24,.30,-.14)
             clip("dial_"+digit,frame/24,.43,-.14)
         clip("dial_key",521/24,.30,-.14)
     else:
         clip("pickup",20.16,.57,-.14)
         clip("dial",20.39,.45,-.12,.42)
         for i, digit in enumerate("2174"):
+            clip("dial_key",20.845+i*.225,.30,-.14)
             clip("dial_"+digit,20.845+i*.225,.43,-.14)
     captions.append((20.12,21.83,"[Dialing the beige telephone.]"))
     voice("bus_present_0",21.98)

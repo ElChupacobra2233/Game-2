@@ -299,6 +299,24 @@ def small_speaker():
 
     cal = [level(key) for key in ("cross_cider_0", "bus_warn_0", "cal_ridge_0",
                                   "bus_saved_0", "bus_saved_1", "bus_saved_2")]
+    # Exact slots matter for the handover, trailer and rescue deadlines.
+    # Listen for a few words that can disappear on a narrow speaker.
+    for key, frames, start, end in (
+        ("handover_0", 100819, 2.89, 3.33),     # first
+        ("handover_3", 141879, 1.67, 3.27),     # 155.7
+        ("handover_4", 137023, 2.87, 3.66),     # beige phone
+        ("handover_6", 112864, .695, .86),      # if
+        ("weather_1", 130979, 4.63, 5.21),      # at one
+        ("checkin_0", 133331, 4.71, 5.37),      # bowing
+        ("checkin_1", 171394, .157, .63),       # Cal's
+        ("motel_1", 116972, .82, 1.097),        # was
+        ("bus_clue_0", 133343, 4.84, 5.346),    # why
+        ("bus_confirm_0", 130570, 4.384, 5.23), # you called it
+    ):
+        x = read("vo/" + key)
+        assert len(x) == frames, f"Opening timing changed for {key}"
+        assert 20*np.log10(x.std()) <= -18., f"Opening pickup too loud on {key}"
+        level(key, start, end)
     window = [level("window_warning_0", .19, 1.84), level("window_warning_0", 2.17, 4.06)]
     visitor = [level("behind_0", .21, 1.25), level("behind_0", 2.55, 3.96)]
     assert np.ptp(cal) < 4., "Driver level jumps between phone and revised recording"

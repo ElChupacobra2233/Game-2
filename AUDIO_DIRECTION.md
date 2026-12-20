@@ -86,16 +86,26 @@ godot --headless --path game --script ../tools/audio/test_mix.gd
 
 `--changed` uses the cue sheet hash. Use `--only bus_river_5 self` to force a new mix after processing changes. To substitute cleared performances, pass `--performances /path/to/dry` with mono WAVs named after the same take IDs. Keep actor files outside source control. Prior recording hashes prevent accidental synthetic replacement. Each take allows at least 1.72 seconds and up to 18 characters per second for the source text. The short visitor captions change with the sound source.
 
-Kit’s seven handover clips share one synthetic voice. `tools/audio/opening.py` sets pitch, pace and distance by hand while preserving the length of each recorded line. The cup, Vega and Ora instructions use individually recorded phrases. Say “VAY-guh” and keep “one fifty-five point seven” together. Hold the silence after “Oh.” The most audible intake comes just before “The clock.” Rebuild with `python tools/audio/mix.py "$MODELS" --only handover`. The approved Ogg files preserve the selected takes. Resynthesis may change the fine texture of unvoiced consonants.
+Kit’s seven handover clips share one synthetic voice. `tools/audio/opening.py` provides the base delivery. Four pickups use the private masters listed below. The capstan and tape floor stay quiet under the voice. A gentle cut above 3.36 kHz softens sharp consonants in the pickups. Keep “one fifty-five point seven” together and hold the silence after “Oh.” The clearest intake comes just before “The clock.” Rebuild with `python tools/audio/mix.py "$MODELS" --only handover` when the selected masters are present. Resynthesis can change the texture of unvoiced consonants.
 
 Cal uses one synthetic timbre in the moving bus, the river and the rescue. The selected synthetic masters receive their final filtering and mix in `tools/audio/mix.py`. They are stored as 24 kHz mono WAVs in `$MODELS/selected_sources/audio`. Short master names in the table use the suffix `_prechannel.wav`. The studio checks their hashes against `$MODELS/selected_sources/SHA256SUMS` and compares the words with the cue sheet. Preserve the selected Ogg files when working without the private masters. A forced mix from the standard synthesizer alone produces alternate performances.
 
 | Cue | Private master | Direction |
 | --- | --- | --- |
+| `handover_0` | `cup` | Give the date for the tape. Talk to the next dispatcher about the cup. Allow the smile to come through on “first.” |
+| `handover_3` | `map` | Say “VAY-guh.” Leave room after the frequency to look up at the wall. |
+| `handover_4` | `directory` | Remember which phone they need as an aside. Then ask about the rooms. |
+| `handover_6` | `clock` | Keep the original “Oh” separate. Let the warning arrive when the cassette is about to stop. |
+| `weather_1` | `forecast` | Separate the bridge closure from “Report obstructions.” Keep the time “one” distinct. |
+| `checkin_0` | `roof` | Acknowledge the dispatcher first. The roof is bending. The first syllable of “bowing” rhymes with “low.” |
+| `checkin_1` | `school` | Let the L in “Cal’s” reach the receiver. Give the head count and the bus number separately. Drop your voice on the folding chairs. |
+| `motel_1` | `suite` | Stress “was” as you correct yourself. Take a moment to think of your husband before offering the other rooms. |
 | `cal_early_0` | `loading_prechannel.wav` | Give the unit number on its own. Pause after “asking” to glance at the boy. |
 | `cal_early_1` | `jacket_prechannel.wav` | Reassure the boy while reporting to dispatch. Let the smile come through on “jacket.” |
 | `bus_present_0` | `wheel_prechannel.wav` | Ask Mercer to hang on in one breath. Turn away from the handset and rub the rim of the wheel. |
 | `bus_present_1` | `route_prechannel.wav` | Count nine. Come back to the line to ask about the route. Keep the final consonant of “change” audible over the idle motor. |
+| `bus_clue_0` | `lowroad` | Describe the familiar turn as you approach it. Listen to the silence on the line before asking “Why?” |
+| `bus_confirm_0` | `floating` | A piece of the bridge drifts past. Let the thank-you land quietly on “You called it.” |
 | `cross_cider_0` | `crossing_prechannel.wav` | Recognize Cider from the tracks. Give “road” a lift and wait for an answer before turning. |
 | `bus_warn_0` | `climb_prechannel.wav` | Repeat “Cider” lower. Take the turn wide, then remember to tell traffic about the climb. |
 | `cal_ridge_0` | `question_prechannel.wav` | Give the unit number quietly. Listen for the reason dispatch called back. |
@@ -123,6 +133,8 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 | `c6_slope_danger_1` to `_3` | `bank`, `clear`, `south` | June calls over the spillway. Count six lights. Take a breath before asking for a clear route. Drop the level on “again.” |
 
 ### Speaker and caption QA
+
+The ten early pickups retain every original sample count, line ID and caption. They measured 0.1 to 0.7 LU quieter than their immediate predecessors using FFmpeg’s EBU R128 meter after Ogg decoding. The opening checks in `test_signals.py` measure the speech band over ten vulnerable phrases. Check names by ear. On the narrow radio channel “Cal’s” can still sound close to “cowls.” The radio, cassette and phone retain separate sound treatments.
 
 With default levels, the live desk played all three revised bus cues before the window warning. The open red line also carried the warning. On a separate door run, the knock alert followed the warning by three simulation seconds. The chair caption survived with speech subtitles off. With them on, the speaker label moved from the door to the desk.
 
