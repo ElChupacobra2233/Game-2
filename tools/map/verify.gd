@@ -4,11 +4,11 @@ const PAPER_IDS := ["map", "photo", "photo_late", "directory", "archive",
 	"roster", "routes", "gates", "pairs", "inquest", "relief",
 	"carbon", "carbon_named", "wren", "wren_late", "booth", "sol", "sol_late",
 	"timecard", "timecard_late"]
-const PROPS := ["coat_ticket","coat_stub","ticket"]
+const PROPS := ["coat_ticket","coat_stub","ticket","journal"]
 const UNUSUAL_SIZES := {
 	"timecard": Vector2i(1600, 2400), "timecard_late": Vector2i(1600, 2400),
 	"coat_ticket": Vector2i(1100, 640), "coat_stub": Vector2i(1100, 210),
-	"ticket": Vector2i(1200, 1800)
+	"ticket": Vector2i(1200, 1800), "journal": Vector2i(2100, 1174)
 }
 
 # These are authored observations, independent of the raster generator. Keep the
