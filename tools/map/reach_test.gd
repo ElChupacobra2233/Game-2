@@ -5,6 +5,9 @@ const Writer=preload("res://desk/pencil/writing.gd")
 var rig:=Writer.new()
 var pads:=PackedVector3Array()
 var sampled:=0
+var support_gap:=INF
+var heel_gap:=INF
+var pad_gap:=INF
 var low:=INF
 var high:=.0
 
@@ -57,13 +60,20 @@ func contact(mark:Vector2,touch:bool) -> void:
 
 func sample_pads() -> void:
 	var transform:Transform3D=rig._hand.global_transform
-	var shaft:=Vector3(.668,.716,.201).normalized()
+	support_gap=INF
+	heel_gap=INF
+	pad_gap=INF
+	var shaft:=Vector3(.727,.647,.227).normalized()
 	for p in pads:
 		if rig._pressure>.0:
 			var bend:=1.-smoothstep(.032,.061,p.x)
 			p-=(p-shaft*p.dot(shaft))*.032*bend*rig._pressure
 		var pos:=transform*p
-		low=minf(low,pos.y-ground_height(pos))
+		var gap:=pos.y-ground_height(pos)
+		low=minf(low,gap)
+		support_gap=minf(support_gap,gap)
+		if p.x>.095: heel_gap=minf(heel_gap,gap)
+		if p.x<.075: pad_gap=minf(pad_gap,gap)
 		sampled+=1
 
 func place_pen(tip:Vector3,touch:bool,active:bool,slope:=.0) -> Vector3:
@@ -103,8 +113,11 @@ func write_and_hold(rate:int) -> void:
 			if i>rate:
 				min_hover=minf(min_hover,rise)
 				max_hover=maxf(max_hover,rise)
+	sample_pads()
+	print("At Cider %d Hz: support %.2f, heel %.2f, fingers %.2f mm"%[rate,support_gap*1000.,heel_gap*1000.,pad_gap*1000.])
+	require(support_gap>.0 and pad_gap<.0028 and heel_gap<.006,"Weight on the hand after releasing the stroke")
 	require(frames_down>rate*.36,"A continuous stroke")
-	require(min_hover>.0029 and max_hover<.0061,"Rest 3–6 mm above the wax")
+	require(min_hover>.0013 and max_hover<.0024,"Rest 1.3–2.4 mm above the wax")
 	require(steepest_rise<.094,"No jumping off the paper")
 	drag(view.project(PINE))
 	require(view.pen_lift>view.IDLE_LIFT,"Moving to another fold raises the point")
@@ -182,7 +195,7 @@ func run() -> void:
 			for x in 31:
 				contact(Vector2(x/30.,y/20.),touch)
 		print("Minimum palm clearance • ","drawing" if touch else "hover"," ",snappedf(low*1000.,.01)," mm")
-		require(low>-.001,"No visible penetration over creases or clipboard")
+		require(low>.0,"No visible penetration over creases or clipboard")
 	require(high<.5,"Wrist compensation remains below half a radian")
 	await corners()
 	view.leave()

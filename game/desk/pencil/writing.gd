@@ -97,15 +97,16 @@ func _pose() -> void:
 	# Pin the point under the pad even at 20 fps. The digits compress a
 	# fraction after contact. Their motion never shifts the graphite.
 	var airborne := .0 if _down else HOVER
-	var lift := .0 if _down else .0014*sin(_clock)*_motion*(1.-_pressure)
+	var lift := .0 if _down else .00048*sin(_clock)*_motion*(1.-_pressure)
 	global_position = _tip + Vector3.UP*(airborne+lift)
 	var breath := .013*sin(_clock-.26)*_motion*(1.-.64*_pressure)
 	var yaw := clampf((-.324-_tip.x)*.95,-.22,.245)
 	var twist := yaw - .187 + _incline.y*_motion + breath
-	var cant := maxf(.0,(.771-_tip.y)*1.58)
-	var tilt := cant+.051*(1.-_pressure)-_incline.x*_motion
-	# The survey supplies the minimum wrist angle over its local ridges.
-	global_basis = (Basis(Vector3.UP,twist)*Basis(Vector3.BACK,maxf(tilt,_clearance))).scaled(Vector3.ONE*1.174)
+	# As the point comes off the page the hand pivots around its lower
+	# edge. Lift only while moving between places or clearing an obstacle.
+	var moving:=smoothstep(.004,.048,_incline.length())*_motion
+	var tilt:=_clearance+maxf(.0,.034-_incline.x)*moving
+	global_basis = (Basis(Vector3.UP,twist)*Basis(Vector3.BACK,tilt)).scaled(Vector3.ONE*1.174)
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return

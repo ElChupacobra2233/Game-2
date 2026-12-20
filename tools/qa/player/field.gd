@@ -103,7 +103,7 @@ func pencil_contact(drawing:bool) -> bool:
 		var end:Vector3=survey.to_global(survey._sample(mark,n,.0,survey.radius_limit(mark)))
 		return check(end.distance_to(point)<.00005,"Wax ends at the nib")
 	var offset:Vector3=point-survey.stroke_end(mark)
-	return check(Vector2(offset.x,offset.z).length()<.0001 and offset.y>.0029 and offset.y<.0061,"Hold the pencil just over the last stroke")
+	return check(Vector2(offset.x,offset.z).length()<.0001 and offset.y>.0013 and offset.y<.0024,"Hold the pencil just over the last stroke")
 
 func glass_point(glass:MeshInstance3D,arrays:Array,cell:Vector2) -> Vector2:
 	# Invert the rounded screen in desk/phosphor.gdshader, then evaluate

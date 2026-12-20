@@ -19,7 +19,7 @@ const DRAW_TIME:=.51
 # The writing rig lifts the point into the air by HOVER. Use the full
 # clearance for travelling across paper and a low stance for studying it.
 const FULL_LIFT:=.013
-const IDLE_LIFT:=.0045
+const IDLE_LIFT:=.00185
 const INVALID:=Vector2(-10.,-10.)
 const COMMANDS:=["mark","bus","zoom","map","crossings","text","close"]
 const WIDTHS:=[92,110,118,132,114,75,94]

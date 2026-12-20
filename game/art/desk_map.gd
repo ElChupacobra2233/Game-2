@@ -17,6 +17,7 @@ const LOG_TURN:=.225
 const DEFAULT_BUS:=Vector2(.317,.512)
 const HEADING:=.354
 # The hand pivots around the nib. Its local distances are in model metres.
+const PROFILE:=preload("res://desk/pencil/profile.gd")
 const GRIP_SCALE:=1.174
 const GRIP_YAW:=-.187
 const BUS_LIMITS:=Rect2(.075,.094,.815,.807)
@@ -425,8 +426,10 @@ func grip(tip:Vector3,down:bool) -> Vector2:
 	var yaw:=clampf((-.324-tip.x)*.95,-.22,.245)+GRIP_YAW
 	var east:=Vector3.RIGHT.rotated(Vector3.UP,yaw)
 	var south:=east.cross(Vector3.UP)
-	var hand_y:=tip.y+(.0 if down else .0115)
-	var slope:=.0
+	var hand_y:=tip.y+(.0 if down else .01242)
+	# The resting edge can settle below the nib. A fixed positive angle
+	# would lift the wrist and the little finger when the pencil comes up.
+	var slope:=-.127
 	var lift:=.0
 	var on_board:=tip.x>-.32
 	var relief:=global_transform.affine_inverse()
@@ -449,29 +452,29 @@ func grip(tip:Vector3,down:bool) -> Vector2:
 				if gap<=.0: continue
 				slope=maxf(slope,(gap+.00145)/x)
 				lift=maxf(lift,gap+.002-.366*x)
-	for k in [.038,.046,.054,.062,.071,.081,.093,.107,.123,.14,.158]:
-		var x:float=k*GRIP_SCALE
-		var first:int=-2 if k<.04 else -4
-		var last:int=5 if k<.075 else 9
-		for j in range(first,last):
-			var z:=j*.009*GRIP_SCALE
-			var at:Vector3=tip+east*x+south*z
-			var height:=base
-			var p:=relief*at
-			var uv:=Vector2(.5+p.x/width,.5+p.z/depth)
-			if uv.x>=.0 and uv.x<=1. and uv.y>=.0 and uv.y<=1.:
-				height+=sheet_point(uv).y
-			if on_board:
-				var board:=Vector2(at.x-LOG_ORIGIN.x,at.z-LOG_ORIGIN.z).rotated(LOG_TURN)
-				if absf(board.x)<.113 and absf(board.y)<.147: height=maxf(height,LOG_ORIGIN.y+.014)
-			if near_bus:
-				var local:=miniature*at
-				if absf(local.x)<.044 and absf(local.z)<.018:
-					height=maxf(height,bus.to_global(Vector3(local.x,.027,local.z)).y)
-			var gap:=height-hand_y
-			if gap<=0.:continue
-			slope=maxf(slope,(gap+.00145)/x)
-			lift=maxf(lift,gap+.002-.366*x)
+	for patch:Vector3 in PROFILE.PATCHES:
+		var x:=patch.x*GRIP_SCALE
+		var z:=patch.z*GRIP_SCALE
+		var at:Vector3=tip+east*x+south*z
+		var height:=base
+		var p:=relief*at
+		var uv:=Vector2(.5+p.x/width,.5+p.z/depth)
+		if uv.x>=.0 and uv.x<=1. and uv.y>=.0 and uv.y<=1.:
+			height+=sheet_point(uv).y
+		if on_board:
+			var board:=Vector2(at.x-LOG_ORIGIN.x,at.z-LOG_ORIGIN.z).rotated(LOG_TURN)
+			if absf(board.x)<.113 and absf(board.y)<.147: height=maxf(height,LOG_ORIGIN.y+.014)
+		if near_bus:
+			var local:=miniature*at
+			if absf(local.x)<.044 and absf(local.z)<.018:
+				height=maxf(height,bus.to_global(Vector3(local.x,.027,local.z)).y)
+		# A partial roll leaves most of the pad's original height. Correct
+		# only for the small change through the observed range of the wrist.
+		var gap:=height-hand_y-patch.y*GRIP_SCALE*.946
+		var allowance:=.00133 if down else .001145
+		if near_bus and gap>0.: allowance=.0014
+		slope=maxf(slope,(gap+allowance)/x)
+		lift=maxf(lift,gap+.002-.366*x)
 	# A miniature directly under the knuckles requires a brief pen lift.
 	# The wrist follows the rise and the tip clears the roof before coming
 	# down on the next visible section of the mark.
