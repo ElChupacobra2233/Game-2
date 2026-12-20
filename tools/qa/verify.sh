@@ -86,6 +86,9 @@ verify seated_first --fixed-fps 60 -s ../tools/qa/player/first.gd -- --seated
 verify seated_pad --fixed-fps 60 -s ../tools/qa/player/first.gd -- --seated --pad --size=1280x800
 verify ridge_advice --fixed-fps 60 -s ../tools/qa/player/first.gd -- --pad --size=1280x800 --ridge-access
 verify paper_clearance --fixed-fps 60 -s ../tools/map/paper_prompts.gd
+verify free_line --fixed-fps 60 -s ../tools/qa/call_waiting.gd
+verify note_layout --fixed-fps 60 -s ../tools/map/typewriter.gd
+verify note_stick --fixed-fps 60 -s ../tools/qa/player/notes_pad.gd -- --pad --size=1280x720
 verify plate_pad --fixed-fps 60 -s ../tools/qa/player/entry.gd -- --pad --size=1280x800
 verify switch_inputs --fixed-fps 60 -s ../tools/qa/player/change_device.gd
 verify handset_turn --fixed-fps 60 -s ../tools/desk/turning.gd
@@ -118,6 +121,7 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify first_calls -s res://tests/campaign_opening.gd
   verify full_cases -s res://tests/campaign_test.gd
   verify full_authoring -s res://tests/campaign_authoring.gd
+  verify note_transfer --fixed-fps 60 -s ../tools/qa/player/notes_pad.gd -- --pad --extended --size=1280x800
   verify acoustic_stamp -s res://tests/campaign_afterimage.gd
   verify acoustic_return --fixed-fps 60 -s res://tests/campaign_afterimage_host.gd
   verify handover_paths --fixed-fps 60 -s res://tests/campaign_handover.gd

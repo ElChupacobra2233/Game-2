@@ -31,6 +31,8 @@ Extract an entire desktop archive and run `HighWaterHotline.exe` or `./HighWater
 | Pin, read transcript | Click, T | Left stick + A, Y |
 | Road card, trace route | Q, left or right arrow | D-pad up, left or right |
 
+To write with a controller, open the log with View and choose Write. Move between keys with the D-pad or left stick. Press A to type, X to erase or Y to add a space. Use the right stick to move the caret and B to return to the log. You can switch to a physical keyboard during an edit.
+
 Movement gets you up from the chair. Look left for the directory and dial four digits, then CALL. Choose either the folded map on the desk or the map on the right wall. They share pins. Trace a route to compare the approach to each crossing. The CRT can play an old version of a call, compare it to a revision and wait for the next report. The clock runs while using equipment. Retry restores the last incident. A manual save is independent of autosave. Interrupted speech repeats from the start of the sentence.
 
 ## Run from source
