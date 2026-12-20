@@ -48,7 +48,7 @@ func _approach() -> void:
 
 func _bank(x: float, side: String, height: float) -> String:
 	var at := Vector3(x,1.51,.04)
-	var point := Vector3(x,height,-1.58) if side=="north" else Vector3(-3.51,height,.04)
+	var point := Vector3(room.pane_at_x(x),height,-1.58) if side=="north" else Vector3(-3.51,height,.04)
 	check(_aim(at,point)=="window","Window target missed from "+str(at))
 	var bank: String=room.window_side(player.camera)
 	check(bank==side,"Wrong pane at "+str(at)+", expected "+side)

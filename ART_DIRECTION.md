@@ -1,6 +1,6 @@
 # Art direction
 
-The windows frame the flooded valley. Cold blue rain sits beyond a strip of warm wood, yellowed paint, green enamel and ageing office fluorescents. Selective red belongs to the rescue line, controls and escape signage. Keep the telephone silhouette and the wall clock legible without a flashlight. In the corridor the peephole is the visual destination.
+The windows frame the flooded valley. Cold blue rain sits beyond a strip of dark fir, olive plaster, yellowed paper, green enamel and ageing office fluorescents. Selective red belongs to the rescue line, controls and escape signage. Keep the telephone silhouette and the wall clock legible without a flashlight. In the corridor the peephole is the visual destination.
 
 ## Physical station
 
@@ -8,9 +8,15 @@ The room is 7.4 × 5.7 m with a 2.85 m suspended ceiling. A four-metre corridor 
 
 ## Authoring
 
-- Keep original geometry and finishes reproducible. Run `python tools/station/make_finishes.py` with NumPy, SciPy, Pillow and DejaVu installed to rebuild station prints, carpet, paint, panelling and metal finishes.
+- Keep original geometry and finishes reproducible. Run `python tools/station/make_finishes.py` with NumPy, SciPy, Pillow and DejaVu installed to rebuild station prints, carpet, paint and metal finishes. Run `python tools/station/north.py` for the fir boards, olive plaster, steel sash and cream dial. The first three textures carry roughness in their alpha channels.
 - Run `godot --headless --path game --script ../tools/station/validate.gd` after changing interactions or sight lines. For render inspection, run `godot --path game --script ../tools/station/inspect.gd` on a graphical display. It writes room and detail views into `build/station/`. Add `-- --bare --only north rear files entry` to isolate the room and compare the same camera positions without weather or desk equipment. Run `godot --headless --path game --script ../tools/station/geometry.gd` for mesh counts, chamfer topology and paint coverage.
 - Avoid baking time, subtitles, chapter-specific directions or route choices into decorative geometry. Keep clues legible on low-end graphics settings and preserve overhead emergency illumination on a mains failure.
+
+## Watch wall
+
+The three north lights extend from −2.105 to 1.185 m along the wall at −1.70 m. Use `station.pane_at_x(x)` to snap to a clear bay. Keep the short shade on the left clear of the ridge signal. The clock centre is `station.CLOCK_CENTER`. Its glass and hands are separate from the printed face. Switching off the task lamp removes the warm reflection below the clock.
+
+Run `godot --headless --path game --script ../tools/station/watch.gd` to check the clock, access paths and lamp circuits with the actual desk. Use `godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 1672x941 -s ../tools/qa/duty.gd -- seat standing wide reverse` for a matched capture. For details use `godot --disable-render-loop --path game -s ../tools/station/inspect.gd -- --force --bare --only face roll watch trail mat trail_dark`.
 
 ## Lighting and contact shading
 

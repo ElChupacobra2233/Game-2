@@ -39,6 +39,12 @@ func _run() -> void:
 		stage.add_child(load("res://desk/desk.gd").new())
 	var views := {
 		"north":[Vector3(0,1.48,1.15),Vector3(.03,1.24,0)],
+		"watch":[Vector3(.242,1.465,-.512),Vector3(1.548,1.445,-1.604),44.],
+		"face":[Vector3(1.357,1.526,-.912),Vector3(1.528,1.703,-1.6),37.],
+		"roll":[Vector3(.727,1.417,-1.159),Vector3(1.802,1.377,-1.356),53.],
+		"trail":[Vector3(.066,1.512,1.229),Vector3(.011,.581,3.773),61.],
+		"trail_dark":[Vector3(.066,1.512,1.229),Vector3(.011,.581,3.773),61.],
+		"mat":[Vector3(.081,1.51,4.766),Vector3(.014,.307,6.869),62.],
 		"wide":[Vector3(-.016,1.54,3.89),Vector3(.015,1.31,-1.0)],
 		"east":[Vector3(-.38,1.5,1.0),Vector3(3.65,1.38,1.16)],
 		"rear":[Vector3(0,1.5,.97),Vector3(-.1,1.31,4.)],
@@ -80,7 +86,9 @@ func _run() -> void:
 		if "--only" in args and not key in args:
 			continue
 		var state := {}
-		if key in ["rear","files"]:
+		if key in ["mat","trail","trail_dark"]:
+			state = {"horror":2,"power":key!="trail_dark"}
+		elif key in ["rear","files"]:
 			state = {"cabinet":true,"horror":3,"markers":[[.4,.4]]}
 		elif key == "exchange":
 			state = {"horror":3,"director_memory":{"stencil":true}}
@@ -108,9 +116,13 @@ func _run() -> void:
 				station.strike_hit()
 		# A cabinet or light transition invalidates the static shadow cache.
 		# Count an idle camera after that one-time pass has completed.
-		for frame in (4 if room_only else 1):
+		if "--force" in args:
 			await process_frame
-			await RenderingServer.frame_post_draw
+			RenderingServer.force_draw(true)
+		else:
+			for frame in (4 if room_only else 1):
+				await process_frame
+				await RenderingServer.frame_post_draw
 		print(key," (",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," draws, ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," prims)")
 		var img := root.get_texture().get_image()
 		img.save_png(path+"/"+key+".png")

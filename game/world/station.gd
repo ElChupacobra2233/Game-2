@@ -12,6 +12,10 @@ const W := 7.4
 const D := 5.7
 const H := 2.85
 const AISLE := 1.78
+const NORTH_POSTS := [-2.105,-1.025,.05,1.185]
+const CLOCK_CENTER := Vector3(1.528,1.703,-1.60)
+const SILL := .832
+const LINTEL := 2.17
 const NIGHT_START := 23*3600 + 47*60
 
 var entry_contact := preload("res://world/entry_contact.gd").new()
@@ -22,6 +26,9 @@ var _sealed: Node3D
 var _partition: StaticBody3D
 var _campaign := false
 var _clock_hands: Array[Node3D] = []
+var _lens := ShaderMaterial.new()
+var _return_light: OmniLight3D
+var _task_lamp := true
 var _footprints: Node3D
 var _chair: Node3D
 var _chair_direction := deg_to_rad(-134.)
@@ -105,6 +112,7 @@ func _ready() -> void:
 func sync(state: Dictionary) -> void:
 	_line = state.get("power", true)
 	_work = state.get("lights", true)
+	_task_lamp = state.get("lamp", true)
 	_fear = state.get("horror", 0)
 	var had_archive := _archive_selected and _open
 	var restored := state.has("director_memory") and not is_same(_active_cues,state.director_memory)
@@ -127,6 +135,9 @@ func sync(state: Dictionary) -> void:
 		return
 	_sync_wing(state)
 	_set_field(_line and _work)
+	var glow := _line and (_work or _task_lamp)
+	if _lens.get_shader_parameter("powered") != glow:
+		_lens.set_shader_parameter("powered",glow)
 	var secs: float = NIGHT_START + float(state.get("time",0))
 	_clock_hands[0].rotation.z = -TAU * fposmod(secs,43200.) / 43200.
 	_clock_hands[1].rotation.z = -TAU * fposmod(secs,3600.) / 3600.
@@ -198,8 +209,9 @@ func _process(delta: float) -> void:
 
 func _illumination(fraction: float) -> void:
 	var on := _line and _work
-	_main.light_energy = 1.39*fraction if on else 0.
-	_spill.light_energy = .31*fraction if on else 0.
+	_return_light.light_energy = .138 if _task_lamp and _line else 0.
+	_main.light_energy = 0.42*fraction if on else 0.
+	_spill.light_energy = .11*fraction if on else 0.
 	_map_light.light_energy = .36 if on else 0.
 	_bounce.light_energy = .279 if on else .051
 	_rear.light_energy = .46 if on else 0.
@@ -216,16 +228,16 @@ func _illumination(fraction: float) -> void:
 	_mat.online.emission_energy_multiplier = 1.35 if _line else 0.
 	_mat.ruby.emission_energy_multiplier = .15 if _line else 2.0
 
-func _solid_wall(root: Node3D, cx: float, width: float, top := H, bottom := 0.) -> void:
+func _solid_wall(root: Node3D, cx: float, width: float, top := H, bottom := 0., rail := .86) -> void:
 	_b(root, Vector3(cx,(bottom+top)*.5,-.07),Vector3(width,top-bottom,.14),"plaster")
 	_hit(root,Vector3(cx,(bottom+top)*.5,-.07),Vector3(width,top-bottom,.14))
 	if bottom == 0.:
-		_b(root,Vector3(cx,.42,.009),Vector3(width,.84,.018),"panel")
+		_b(root,Vector3(cx,(rail-.02)*.5,.009),Vector3(width,rail-.02,.018),"panel")
 		_b(root,Vector3(cx,.055,.023),Vector3(width,.11,.026),"strap")
 		_b(root,Vector3(cx,.115,.021),Vector3(width,.012,.022),"trim")
-		_b(root,Vector3(cx,.825,.021),Vector3(width,.053,.038),"trim")
-		_b(root,Vector3(cx,.86,.025),Vector3(width,.016,.051),"oak")
-		_b(root,Vector3(cx,.79,.017),Vector3(width,.017,.023),"seal")
+		_b(root,Vector3(cx,rail-.035,.021),Vector3(width,.053,.038),"trim")
+		_b(root,Vector3(cx,rail,.025),Vector3(width,.016,.051),"oak")
+		_b(root,Vector3(cx,rail-.07,.017),Vector3(width,.017,.023),"seal")
 		_shade(root,Vector3(cx,.09,.041),Vector2(width*1.09,.42),true,true)
 		_shade(root,Vector3(cx,.0025,.04),Vector2(width*1.1,.53),false,true)
 	if top == H:
@@ -237,11 +249,9 @@ func _shell() -> void:
 	_hit(self,Vector3(.53,-.10,3.15),Vector3(8.61,.2,9.9))
 	_shade(self,Vector3(0,.0015,.06),Vector2(4.3,2.46))
 	var north := _at(self,Vector3(0,0,-1.7))
-	_window_bank(north,6.72,5,"north")
-	for k in [-1.,1.]:
-		_solid_wall(north,3.53*k,.34)
+	_watch_wall(north)
 	var west := _at(self,Vector3(-3.7,0,.24),90)
-	_window_bank(west,3.02,2,"west")
+	_west_bank(west)
 	_solid_wall(west,-2.635,2.25)
 	_solid_wall(west,1.725,.43)
 	var east := _at(self,Vector3(3.7,0,1.15),-90)
@@ -273,7 +283,7 @@ func _shell() -> void:
 		_solid_wall(end,k*.718,.344)
 	_solid_wall(_at(self,Vector3(0,0,8),180.),0.,1.1,H,2.21)
 	# A shallow convector under each end of the window.
-	for x in [-2.42,2.42]:
+	for x in [-2.42,2.788]:
 		_convector(_at(self,Vector3(x,0,-1.64)))
 	_convector(_at(self,Vector3(-3.63,0,-.4),90.))
 
@@ -295,7 +305,149 @@ func window_side(camera: Camera3D) -> String:
 	# Scripted interactions can open the lens without aiming at either pane.
 	return "west" if origin.x< -2.28 else "north"
 
-func _window_bank(root: Node3D, width: float, count: int, side: String) -> void:
+# The three plate lights are independent of the narrower western return.
+# The window lens uses these same centre lines to keep all views clear.
+func pane_at_x(x: float) -> float:
+	for i in 3:
+		if x < NORTH_POSTS[i+1] or i==2:
+			return (NORTH_POSTS[i]+NORTH_POSTS[i+1])*.5
+	return 0.
+
+func _watch_wall(root: Node3D) -> void:
+	var left: float = NORTH_POSTS[0]
+	var right: float = NORTH_POSTS[3]
+	var middle := (left+right)*.5
+	var width := right-left
+	var y := (SILL+LINTEL)*.5
+	var height := LINTEL-SILL
+	_solid_wall(root,0,W,SILL,0.,.799)
+	_solid_wall(root,(left-W*.5)*.5,left+W*.5,H,SILL)
+	_solid_wall(root,(right+W*.5)*.5,W*.5-right,H,SILL)
+	_solid_wall(root,middle,width,H,LINTEL)
+	_b(root,Vector3(0,.815,.022),Vector3(W,.034,.059),"oak")
+	_hit(root,Vector3(middle,y,.011),Vector3(width,height,.095),"window").set_meta("bank","north")
+	_hit(root,Vector3(middle,SILL-.009,.071),Vector3(width+.11,.084,.213),"window").set_meta("bank","north")
+	# Painted sash, rubber weather strip, brass bead and a return that
+	# catches the light from the flooded lot at the edge of each pane.
+	for x in NORTH_POSTS:
+		_b(root,Vector3(x,y,-.013),Vector3(.083,height+.056,.103),"rubber")
+		_b(root,Vector3(x,y,.041),Vector3(.069,height+.049,.052),"transom")
+		_b(root,Vector3(x,y,.067),Vector3(.042,height+.011,.019),"transom")
+		_b(root,Vector3(x-.018,y,.077),Vector3(.003,height-.039,.0027),"grille")
+		for s in [-1.,1.]:
+			_b(root,Vector3(x+s*.034,y,.049),Vector3(.006,height-.051,.019),"iron")
+			_b(root,Vector3(x+s*.038,y,.012),Vector3(.004,height-.046,.012),"seal")
+		for h in [SILL+.069,SILL+.443,LINTEL-.297,LINTEL-.076]:
+			_c(root,Vector3(x,h,.078),.0051,.004,"grille",true)
+			_b(root,Vector3(x,h,.0802),Vector3(.0069,.0015,.0006),"seal").rotation.z=sin(x+h*6.)
+	for h in [SILL,LINTEL]:
+		_b(root,Vector3(middle,h,.003),Vector3(width+.093,.071,.112),"rubber")
+		_b(root,Vector3(middle,h,.044),Vector3(width+.091,.056,.068),"transom")
+		_b(root,Vector3(middle,h,.075),Vector3(width+.082,.031,.021),"transom")
+		_b(root,Vector3(middle,h+.016,.081),Vector3(width+.078,.003,.006),"grille")
+	_b(root,Vector3(middle,SILL-.034,.071),Vector3(width+.173,.02,.197),"oak")
+	_b(root,Vector3(middle,SILL-.046,.164),Vector3(width+.18,.029,.022),"strap")
+	_b(root,Vector3(middle,SILL-.054,.173),Vector3(width+.181,.005,.008),"trim")
+	# The roller is stowed above the glass for the night watch.
+	_b(root,Vector3(middle,LINTEL+.113,.051),Vector3(width+.069,.118,.031),"strap")
+	for i in 3:
+		var x: float = (NORTH_POSTS[i]+NORTH_POSTS[i+1])*.5
+		var span: float = NORTH_POSTS[i+1]-NORTH_POSTS[i]
+		_c(root,Vector3(x,LINTEL+.105,.116),.041,span-.031,"paint").rotation.z=PI*.5
+		_b(root,Vector3(x,LINTEL+.077,.155),Vector3(span-.026,.048,.005),"khaki")
+		_b(root,Vector3(x,LINTEL+.056,.159),Vector3(span-.025,.012,.012),"trim")
+		for s in [-1.,1.]:
+			_b(root,Vector3(x+s*(span*.5-.01),LINTEL+.108,.107),Vector3(.018,.048,.124),"iron")
+			_c(root,Vector3(x+s*(span*.5-.01),LINTEL+.106,.17),.006,.005,"steel",true)
+	var hem := _at(root,Vector3(-1.565,2.013,.135))
+	hem.rotation.z=.021
+	_b(hem,Vector3.ZERO,Vector3(1.036,.192,.005),"transom")
+	_b(hem,Vector3(0,-.096,.004),Vector3(1.045,.026,.021),"iron")
+	_b(hem,Vector3(0,-.108,.001),Vector3(1.047,.007,.022),"rubber")
+	_call_notices(root)
+	# Galvanized conduit, porcelain bell switch and cloth-insulated
+	# connection through the chair rail to the power panel.
+	var line_shadow := _shade(root,Vector3(1.329,1.773,.003),Vector2(2.14,.046),true,true)
+	line_shadow.rotation.z=PI*.5
+	for run in [[.809,.931],[1.055,1.281],[1.426,2.76]]:
+		_c(root,Vector3(1.32,(run[0]+run[1])*.5,.024),.0098,run[1]-run[0],"steel")
+		for h in run:
+			_c(root,Vector3(1.32,h,.024),.013,.028,"grille")
+	for h in [1.48,1.868,2.34,2.66]:
+		_b(root,Vector3(1.32,h,.013),Vector3(.059,.018,.017),"grille")
+		_c(root,Vector3(1.32,h,.024),.0124,.012,"steel")
+		for s in [-1.,1.]:
+			_c(root,Vector3(1.32+s*.021,h,.025),.004,.01,"chrome",true)
+	for h in [.994,1.353]:
+		_shade(root,Vector3(1.333,h+.009,.004),Vector2(.132,.219),true,true)
+		_b(root,Vector3(1.32,h,.026),Vector3(.081,.128,.048),"iron")
+		_b(root,Vector3(1.32,h,.053),Vector3(.085,.131,.011),"arch")
+		_b(root,Vector3(1.32,h,.059),Vector3(.076,.122,.003),"grille")
+		for s in [-1.,1.]:
+			_c(root,Vector3(1.32,h+s*.051,.062),.0035,.004,"steel",true)
+		_c(root,Vector3(1.32,h,.064),.016,.012,"iron",true)
+		_c(root,Vector3(1.32,h,.073),.011,.009,"brass",true)
+		_c(root,Vector3(1.32,h,.081),.006,.011,"seal",true)
+
+func _call_notices(root: Node3D) -> void:
+	# An enclosed cable chase provides a short return for the watch log.
+	# Both adjacent passages clear the dispatcher's collision capsule.
+	_b(root,Vector3(1.956,H*.5,.321),Vector3(.23,H,.642),"plaster")
+	_hit(root,Vector3(1.956,H*.5,.321),Vector3(.23,H,.642))
+	for s in [-1.,1.]:
+		var side := _at(root,Vector3(1.956+s*.115,0,.321),90.*s)
+		_wainscot(side,.642)
+	var end := _at(root,Vector3(1.956,0,.642))
+	_wainscot(end,.271)
+	_b(end,Vector3(0,1.58,.013),Vector3(.169,.29,.026),"iron")
+	_b(end,Vector3(0,1.58,.029),Vector3(.151,.27,.008),"arch")
+	for j in 7:
+		_b(end,Vector3(0,1.546-j*.013,.033),Vector3(.086,.004,.004),"grille")
+	for s in [-1.,1.]:
+		for t in [-1.,1.]:
+			_c(end,Vector3(s*.059,1.58+t*.12,.037),.0036,.009,"steel",true)
+	var board := _at(root,Vector3(1.809,1.377,.341),-90.)
+	_shade(board,Vector3(.003,-.019,-.029),Vector2(.679,1.184),true,true)
+	_b(board,Vector3.ZERO,Vector3(.55,.918,.047),"strap")
+	_b(board,Vector3(0,0,.021),Vector3(.521,.888,.026),"cork")
+	for s in [-1.,1.]:
+		_b(board,Vector3(s*.264,0,.024),Vector3(.023,.923,.047),"oak")
+		_b(board,Vector3(0,s*.448,.024),Vector3(.515,.025,.047),"oak")
+		for t in [-1.,1.]:
+			_c(board,Vector3(s*.264,t*.446,.048),.004,.004,"brass",true)
+	for note in [
+			[-.132,.197,.041,.186,9,-3.1,"ticket"],
+			[.104,.19,.041,.21,"storm_card",4.2,"red"],
+			[-.193,-.153,.061,.227,8,3.8,"red"],
+			[.069,-.114,.043,.196,14,-.5,"wine"],
+			[.164,-.292,.067,.13,10,-5.1,"green"]]:
+		var sheet := _at(board,Vector3(note[0],note[1],note[2]))
+		sheet.rotation.z=deg_to_rad(note[5])
+		var width: float=note[3]
+		var height := width*1.295
+		_shade(sheet,Vector3(.009,-.011,-.004),Vector2(width*1.22,height*1.23),true,true)
+		if note[4] is String:
+			_card(sheet,Vector3.ZERO,Vector2(width,height),note[4])
+		else:
+			_form(sheet,Vector3.ZERO,Vector2(width,height),note[4],0.,.021)
+		var pin := Vector3(-width*.071,height*.445,.004)
+		_c(sheet,pin,.004,.013,"steel",true)
+		_c(sheet,pin+Vector3(0,0,.006),.0086,.007,note[6],true,.005)
+		_c(sheet,pin+Vector3(0,0,.012),.0067,.007,note[6],true)
+		_ball(sheet,pin+Vector3(0,0,.015),Vector3(.014,.014,.007),note[6])
+
+func _wainscot(wall: Node3D, width: float) -> void:
+	_b(wall,Vector3(0,.423,.009),Vector3(width,.846,.018),"panel")
+	_b(wall,Vector3(0,.056,.023),Vector3(width,.112,.029),"strap")
+	_b(wall,Vector3(0,.82,.021),Vector3(width,.056,.035),"trim")
+	_b(wall,Vector3(0,.854,.025),Vector3(width,.015,.048),"oak")
+	_b(wall,Vector3(0,.793,.02),Vector3(width,.011,.035),"strap")
+	_b(wall,Vector3(0,H-.039,.021),Vector3(width,.078,.047),"iron")
+
+func _west_bank(root: Node3D) -> void:
+	var width := 3.02
+	var count := 2
+	var side := "west"
 	_solid_wall(root,0,width,.93)
 	_solid_wall(root,0,width,H,2.45)
 	_hit(root,Vector3(0,1.69,.011),Vector3(width,1.52,.095),"window").set_meta("bank",side)
@@ -316,8 +468,7 @@ func _window_bank(root: Node3D, width: float, count: int, side: String) -> void:
 	# Painted steel Venetian blinds. The string catches in the left cord.
 	for i in count:
 		var x := span*(i+.5)-width*.5
-		var broad := count == 5
-		var slats: int = [9,4,3,4,8][i] if broad else [5,12][i]
+		var slats: int = [5,12][i]
 		var drop := _at(root,Vector3(x,2.42,.143))
 		_b(drop,Vector3(0,.018,0),Vector3(span-.011,.062,.091),"paint")
 		_b(drop,Vector3(0,-.022,-.004),Vector3(span-.022,.021,.058),"strap")
@@ -367,9 +518,9 @@ func _ceiling() -> void:
 	add_child(_main)
 	_main.position = Vector3(.56,2.63,.75)
 	_main.rotation.x = -PI / 2.
-	_main.light_color = Color("e3f0e3")
+	_main.light_color = Color("f5e2cb")
 	_main.light_cull_mask = 3
-	_main.light_energy = 1.39
+	_main.light_energy = .42
 	_main.spot_angle = 63.
 	_main.spot_angle_attenuation = .57
 	_main.spot_attenuation = 1.41
@@ -378,7 +529,10 @@ func _ceiling() -> void:
 	_main.shadow_bias = .053
 	_main.shadow_normal_bias = .9
 	_main.shadow_blur = 1.6
-	_spill = _bulb(self,Vector3(.52,2.37,.72),"c2e5d6",.31,4.9)
+	_spill = _bulb(self,Vector3(.52,2.37,.72),"f5e2cb",.11,4.9)
+	_return_light = _bulb(self,Vector3(1.096,1.133,-.912),"ff9f48",.138,1.69)
+	_return_light.omni_attenuation=.91
+	_return_light.light_specular=.855
 	_map_light = _bulb(self,Vector3(3.17,2.25,.46),"ffda95",.36,2.21)
 	_bounce = _bulb(self,Vector3(2.33,1.94,2.24),"ffba7a",.245,2.58)
 	_rear = _bulb(self,Vector3(-1.72,2.37,2.46),"c3ddd9",.46,3.97)
@@ -403,25 +557,78 @@ func _troffer(p: Vector3, working: bool) -> void:
 		_b(node,Vector3(-.552+i*.085,-.085,0),Vector3(.008,.021,.52),"enamel")
 	_b(node,Vector3(0,-.08,0),Vector3(1.134,.021,.021),"enamel")
 
+func _clock_face(radius: float) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var points := PackedVector3Array([Vector3.ZERO])
+	var normals := PackedVector3Array([Vector3.BACK])
+	var uv := PackedVector2Array([Vector2(.5,.5)])
+	var indices := PackedInt32Array()
+	for i in 96:
+		var a := i*TAU/96.
+		points.append(Vector3(sin(a),cos(a),0.)*radius)
+		normals.append(Vector3.BACK)
+		uv.append(Vector2(.5+.5*sin(a),.5-.5*cos(a)))
+		indices.append_array([0,i+1,1+(i+1)%96])
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_INDEX] = indices
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return mesh
+
 func _timepiece() -> void:
-	var dial := _at(self,Vector3(0,2.42,-1.486))
-	_b(dial,Vector3(0,.271,-.033),Vector3(.047,.269,.037),"iron")
-	_b(dial,Vector3(0,.389,-.033),Vector3(.134,.032,.113),"grille")
-	_b(dial,Vector3(0,0,-.026),Vector3(.411,.411,.067),"strap")
-	_b(dial,Vector3(0,0,.007),Vector3(.393,.393,.016),"brass")
-	_b(dial,Vector3(0,0,.016),Vector3(.383,.383,.008),"seal")
-	_card(dial,Vector3(0,0,.021),Vector2(.36,.36),"dial")
-	_mat.ink_dial.emission_enabled = true
-	_mat.ink_dial.emission_texture = _mat.ink_dial.albedo_texture
-	_mat.ink_dial.emission_energy_multiplier = .092
+	var dial := _at(self,CLOCK_CENTER)
+	dial.scale=Vector3.ONE*.932
+	_shade(dial,Vector3(.024,-.023,-.102),Vector2(.749,.746),true)
+	# Stepped steel box, baked enamel bezel, brass crimp around the glass.
+	for shell in [
+		[-.061,.194,.069,"iron",.209],
+		[-.037,.207,.029,"transom",.213],
+		[-.018,.213,.014,"transom",.207],
+		[-.011,.205,.006,"grille",.201],
+		[-.008,.201,.005,"seal",.196],
+		[-.005,.196,.003,"brass",.193]]:
+		var bezel := _c(dial,Vector3(0,0,shell[0]),shell[1],shell[2],shell[3],true,shell[4])
+		bezel.mesh.radial_segments=96
+	for bead in [[.202,.004,"rubber"],[.193,.002,"brass"],[.19,.0025,"seal"]]:
+		var lip := _ring(dial,Vector3(0,0,.004),bead[0],bead[1],bead[2])
+		lip.rotation.x = PI/2.
+		lip.mesh.rings = 96
+	var face := _card(dial,Vector3.ZERO,Vector2(.38,.38),"rainier")
+	face.mesh = _clock_face(.192)
+	_mat.ink_rainier.emission_enabled = true
+	_mat.ink_rainier.emission_texture = _mat.ink_rainier.albedo_texture
+	_mat.ink_rainier.emission_energy_multiplier = .021
+	_mat.ink_rainier.albedo_color = Color("d0ae87")
+	var cover := MeshInstance3D.new()
+	dial.add_child(cover)
+	cover.set_meta("movable",true)
+	cover.position.z=.024
+	cover.mesh=face.mesh
+	cover.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lens.shader=preload("res://world/dial_glass.gdshader")
+	_lens.set_shader_parameter("wear",_mat.paint.albedo_texture)
+	cover.material_override=_lens
 	for i in 3:
-		var hand := _at(dial,Vector3(0,0,.024+i*.003),0,true)
-		var length: float = [.093,.141,.15][i]
-		_b(hand,Vector3(0,(length-.027)*.5,0),Vector3([.013,.009,.004][i],length+.027,.002),"wine" if i == 2 else "seal")
+		var hand := _at(dial,Vector3(0,0,.006+i*.0037),0,true)
+		var length: float = [.117,.163,.176][i]
+		var width: float = [.0116,.007,.0028][i]
+		var counter: float = [.014,.018,.062][i]
+		var paint := "wine" if i == 2 else "rubber"
+		_b(hand,Vector3(0,(length-counter)*.5,0),Vector3(width,length+counter,.002),paint)
+		_c(hand,Vector3.ZERO,.008,.003,paint,true)
+		if i<2:
+			_b(hand,Vector3(0,length*.39,.0007),Vector3(width*1.36,length*.56,.0016),paint)
+			_c(hand,Vector3(0,length-.0008,0),width*.5,.002,paint,true)
+		else:
+			_c(hand,Vector3(0,-counter,.0004),.0064,.002,paint,true)
 		_clock_hands.append(hand)
-	_c(dial,Vector3(0,0,.033),.011,.009,"brass",true)
-	_c(dial,Vector3(0,0,.039),.005,.004,"wine",true)
-	_hit(dial,Vector3.ZERO,Vector3(.437,.437,.092),"clock")
+		_batch_unit(hand)
+	_c(dial,Vector3(0,0,.015),.011,.006,"brass",true)
+	_c(dial,Vector3(0,0,.019),.006,.004,"wine",true)
+	_hit(dial,Vector3(0,0,-.033),Vector3(.437,.437,.129),"clock")
 
 func _alarm() -> void:
 	var exit_panel := _at(self,Vector3(0,2.56,3.885),180.)

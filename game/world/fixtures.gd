@@ -11,9 +11,10 @@ var _hardware: ShaderMaterial
 var _light_field := true
 
 func _palette() -> void:
-	_finish("plaster", "ffffff", .92, 0, "plaster", 2.9)
+	_finish("plaster", "ffffff", .89, 0, "moss", 2.48)
+	_finish("transom", "ffffff", .49, .23, "transom", .89)
 	_finish("acoustic", "ffffff", .94, 0, "acoustic", 2.38)
-	_finish("panel", "ffffff", .73, 0, "panel", 2.35)
+	_finish("panel", "ffffff", .53, 0, "fir", 1.964)
 	_finish("oak", "ffffff", .62, 0, "oak", 1.25)
 	_finish("paint", "e2d8bd", .85, 0, "paint", 1.61)
 	_finish("wainscot", "6d8882", .63, 0, "paint", 1.34)
@@ -76,12 +77,12 @@ func _finish(key: String, tint: String, rough: float = .65, metal: float = 0, te
 			finish.set_shader_parameter("density",1.0/repeat)
 			finish.set_shader_parameter("metallic",metal)
 			finish.set_shader_parameter("roughness",rough)
-			finish.set_shader_parameter("rough_map",key in ["hall","lino"])
+			finish.set_shader_parameter("rough_map",key in ["hall","lino","plaster","panel","transom"])
 			finish.set_shader_parameter("waxed",key=="lino")
 			var height := .0012
 			if key in ["acoustic","carpet","cork","blocks","blueblocks"]:
 				height = .0038
-			elif key in ["lino","panel","plaster","hall","oak"]:
+			elif key in ["lino","panel","plaster","hall","oak","transom"]:
 				height = .002
 			finish.set_shader_parameter("relief",height)
 			_surface[m] = finish
@@ -124,7 +125,7 @@ func _piece(parent: Node3D, mesh: Mesh, p: Vector3, key: String) -> MeshInstance
 
 func _b(parent: Node3D, p: Vector3, size: Vector3, key: String) -> MeshInstance3D:
 	var shortest := minf(size.x,minf(size.y,size.z))
-	if shortest >= .016 and size.length() < 2.35 and key in ["grille","steel","chrome","arch","enamel","wainscot","seal","tape","box","ivory","red","paint","seat","brass"]:
+	if key=="transom" or (shortest >= .016 and size.length() < 2.35 and key in ["grille","steel","chrome","arch","enamel","wainscot","seal","tape","box","ivory","red","paint","seat","brass"]):
 		return _piece(parent,_rounded(size),p,key)
 	var mesh := BoxMesh.new()
 	mesh.size = size

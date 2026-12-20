@@ -20,7 +20,7 @@ func _check_station() -> void:
 	await physics_frame
 	await physics_frame
 	var views := {
-		"clock":[Vector3(0,1.51,1.24),Vector3(0,2.42,-1.49)],
+		"clock":[Vector3(0,1.51,1.24),room.CLOCK_CENTER],
 		"window":[Vector3(-2.7,1.51,.24),Vector3(-3.64,1.66,.24)],
 		"map":[Vector3(1.83,1.51,.44),Vector3(3.61,1.6,.40)],
 		"breaker":[Vector3(2.07,1.51,2.56),Vector3(3.57,1.4,2.64)],
@@ -35,6 +35,13 @@ func _check_station() -> void:
 		player.camera.look_at(views[key][1])
 		var result: String = player.ray_target()
 		_expect(result == key,"Wanted %s, ray saw %s"%[key,result])
+	for i in 3:
+		var x: float = room.pane_at_x([-2.65,-.465,2.65][i])
+		_expect(is_equal_approx(x,[-1.565,-.4875,.6175][i]),"Lens landed on a sash.")
+		player.camera.global_position = Vector3(x,1.51,.07)
+		player.camera.look_at(Vector3(x,1.55,-1.7))
+		_expect(player.ray_target()=="window","New north pane unreachable.")
+		_expect(room.window_side(player.camera)=="north","Wrong bank at a north opening.")
 	var shell: Node3D = room.find_child("RainShell",true,false)
 	_expect(is_instance_valid(shell),"Rain shell did not load.")
 	if is_instance_valid(shell):
