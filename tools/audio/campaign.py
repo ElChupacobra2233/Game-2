@@ -315,7 +315,53 @@ def latch():
     return x
 
 
+def brass_buttons(pair=False):
+    """A coat snap on the wooden drawer floor, or two rims rolling into each other."""
+    x = d.zero(1.117 if not pair else 1.582)
+
+    def hit(at, gain, size, wood=1.):
+        s = d.ticks(.187)
+        rim = d.modes(s, np.array([1243, 2359, 3829, 5950, 7520])*size, .019, .006, .28)
+        rim += .62*d.noise(s, 2100, 8740) * np.exp(-s/.0028)
+        bed = field.tap(s, 176, .033, .32) + .38*field.tap(s, 442, .015, .23)
+        rim += .48*d.noise(s, 496, 5340) * np.exp(-s/.0037)
+        d.add(x, rim*0.528 + wood*0.77*bed, at, gain)
+        d.add(x, field.tap(s, 1177*size, .006, .51), at+.004, .17*gain)
+
+    # The paper has a small tap at .48 s. Let it clear before the first impact.
+    hit(.532, 1., 1.)
+    hit(.617, .548, 1., .74)
+    hit(.669, .34, 1., .89)
+    hit(.701, .184, 1.)
+    if pair:
+        hit(.735, .75, 1.084)
+        hit(.804, .38, 1.084)
+        hit(.85, .223, 1.084, .84)
+        # Shortening steps of the wobbling rims. Rolling friction stays below the impacts.
+        for start, size in ((.751, 1.), (.881, 1.084)):
+            at = start
+            gap = .058
+            while at < 1.21:
+                hit(at, d.random(.055, .113), size, .49)
+                at += gap
+                gap = max(.014, gap*.913)
+            t = d.ticks(1.219-start)
+            skid = d.noise(t, 458, 1531) + .32*d.noise(t, 2314, 5910)
+            d.add(x, skid*d.contour(t, 60., .23, 1.)*d.ramp(t, .04, .11), start, .03)
+        # Two metal halves close once, leaving a small wooden knock.
+        hit(1.227, .991, 1.084, .61)
+        hit(1.231, .91, 1., .24)
+        hit(1.277, .126, 1., .48)
+        d.add(x, field.tap(d.ticks(.169), 268, .027, .57), 1.236, .39)
+    else:
+        hit(.728, .109, 1., .79)
+        hit(.747, .087, 1., .83)
+        hit(.766, .047, 1., .66)
+    return d.wet(d.band(x, 116, 8760), .009, .128)
+
+
 UTILITY = {
+    "brass_drop": brass_buttons, "brass_pair": lambda: brass_buttons(True),
     "patch_in": lambda: jack(True), "patch_out": lambda: jack(False),
     "patch_lift": lift, "patch_test": jack_test,
     "gate": gate, "slider": slider, "latch": latch,
@@ -388,6 +434,9 @@ if __name__ == "__main__":
             continue
         d.seed(name)
         loop = name in BEDS
-        samples = d.master(build(), -19 if loop else -21, loop=loop)
+        if name in ("brass_drop", "brass_pair"):
+            samples = d.master(build(), -26. if name == "brass_drop" else -24.5, peak=-4.7)
+        else:
+            samples = d.master(build(), -19 if loop else -21, loop=loop)
         d.write(d.RES / "campaign/field" / f"{name}.ogg", samples)
         print(f"{name:15s} {len(samples)/d.SR:.2f}s  {np.std(samples):.3f}")

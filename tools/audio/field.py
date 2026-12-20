@@ -227,6 +227,46 @@ def door_contact(index, reply=False):
     return d.wet(panel, .017 if reply else .009, .163 if reply else .094)
 
 
+def cruiser():
+    """One sedan on the wet orchard road. It passes the listener at six seconds."""
+    t = d.ticks(12.)
+    along = (t-6.) * 3.4
+    radial = 3.4 * along / np.hypot(along, 20.65)
+    doppler = 343. / (343. + radial)
+    # At a crawl, four firings per turn of the crank and a little uneven exhaust.
+    rpm = d.shape(t, [0, 1.42, 3.46, 4.2, 5.46, 6.01, 7.12, 8.95, 10.8, 12.],
+                     [928, 1032, 1163, 1090, 973, 985, 1145, 1294, 1089, 1020])
+    firing = rpm/15. * doppler * d.contour(t, 7.2, .987, 1.015)
+    exhaust = np.zeros_like(t)
+    for harmonic, strength in ((.75, .24), (1, .73), (1.5, .31), (2, .58), (3, .37),
+                               (4, .23), (5, .112), (6, .09), (8, .045)):
+        exhaust += strength*d.wave(t, firing*harmonic, d.random(0., d.TAU))
+    exhaust *= 1. + .09*d.wave(t, firing/4.) + .05*d.wave(t, firing/8.)
+    exhaust += .41*d.noise(t, 56, 317) * (.78 + .24*d.wave(t, firing))
+    exhaust *= d.contour(t, 4., .74, .97)
+    # Tires roll slowly through shallow standing water. The back axle follows.
+    tread = .87 + .09*d.wave(t, 1.67) + .04*d.wave(t, 3.34)
+    tires = (.53*d.noise(t, 135, 741) + .29*d.noise(t, 574, 2298))*tread
+    tires *= d.contour(t, 8., .62, 1.1)
+    for at, gain in ((1.62, .439), (4.28, 1.), (6.65, .78), (8.912, .38)):
+        for delay, level in ((0., gain), (.798, gain*.69)):
+            s = d.ticks(.688)
+            spray = .49*d.noise(s, 250, 1300) + .32*d.noise(s, 970, 3360)
+            spray += .26*d.noise(s, 82, 268)
+            spray *= d.ramp(s, .088, .57)*d.contour(s, 38., .36, 1.04)
+            d.add(tires, spray, at+delay, level)
+    x = .72*exhaust + tires
+    # A distant burst of radio squelch. No words and no emergency horn.
+    s = d.ticks(.247)
+    carrier = .68*d.noise(s, 441, 2137) + .3*d.noise(s, 1620, 3460)
+    chirp = d.wave(s, 1368. + 98.*np.exp(-s/.021))
+    carrier += chirp*d.shape(s, [0, .023, .03, .104, .116], [0, 0, 1., .89, 0])
+    d.add(x, carrier*d.ramp(s, .012, .093), 5.439, .58)
+    distance = np.interp(t, [0, 1.6, 3.9, 5.8, 6.65, 8.2, 10.7, 12],
+                         [0, .19, .68, 1., .95, .68, .21, 0])
+    return d.wet(d.band(x*distance, 49, 2780), .093, .124)
+
+
 def teletype():
     """A short receipt bell through a small terminal speaker and its plastic cabinet."""
     t = d.ticks(.283)
@@ -562,7 +602,7 @@ EFFECTS = {"tick": tick, "breaker": breaker, "red": red, "beige": beige, "knock"
            "siren": distant_siren, "downspout": downspout, "radio_knob": radio_knob}
 EFFECTS.update({f"strike_{i}": (lambda i=i: door_contact(i)) for i in range(1,4)})
 EFFECTS.update({f"reply_{i}": (lambda i=i: door_contact(i, True)) for i in range(1,4)})
-EFFECTS.update({"teletype": teletype})
+EFFECTS.update({"teletype": teletype, "cruiser": cruiser})
 EFFECTS.update({"lamp_relay": lamp_relay, "lamp_glass": lamp_glass})
 EFFECTS.update({"punch": punch, "slip": slip, "snip": snip})
 EFFECTS.update({"file_open": lambda: filing_cabinet(False), "file_shut": lambda: filing_cabinet(True)})
@@ -578,7 +618,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("only", nargs="*")
     opts = parser.parse_args()
-    levels = {"slip": -26.5, "snip": -22.5, "lamp_relay": -23.5, "lamp_glass": -29., "teletype": -26.}
+    levels = {"slip": -26.5, "snip": -22.5, "lamp_relay": -23.5, "lamp_glass": -29.,
+              "teletype": -26., "cruiser": -24.5}
     for key, build in {**LOOPS, **EFFECTS}.items():
         if opts.only and key not in opts.only:
             continue

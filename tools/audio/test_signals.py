@@ -79,6 +79,28 @@ def paperwork():
     print(f"PAPER QA  Time clock at {1000*onset:.2f} ms, spring return, paper slide and ticket cut")
 
 
+def orchard():
+    car = read("field/cruiser")
+    assert len(car) == 12*SR, "The car no longer passes the window at six seconds"
+    near = interval(car, 5., 7.).std()
+    assert near > 5*max(interval(car, 0., 1.).std(), interval(car, 11., 12.).std())
+    radio = spectrum(car, 5.465, 5.536)[1280:1550]
+    assert radio.max() > 4*np.median(radio) and abs(np.argmax(radio)+1280-1373) < 12
+    print("ORCHARD QA  Twelve-second center pass and short radio chirp")
+
+
+def coat_ticket():
+    single = read("campaign/field/brass_drop")
+    pair = read("campaign/field/brass_pair")
+    for x in (single, pair):
+        onset = np.flatnonzero(abs(x) > .23*np.max(abs(x)))[0]/SR
+        assert .50 < onset < .56, "Button overlapped the end of the paper"
+    roll = interval(pair, .832, 1.08).std()
+    assert roll > 6*interval(single, .832, 1.08).std(), "Missing second rim"
+    assert interval(pair, 1.22, 1.286).std() > 2*roll, "No final click"
+    print("COAT QA  One brass snap, two rolling rims and a final click")
+
+
 def door_patterns():
     reference = read("field/knock")
     hits = [interval(reference, at, at+.219).std() for at in (0., .359, .953)]
@@ -118,6 +140,7 @@ def lamp_test():
 
 
 def demo():
+    orchard()
     door_patterns()
     lamp_test()
     paperwork()
@@ -131,6 +154,7 @@ def demo():
 
 
 def campaign():
+    coat_ticket()
     root = "campaign/vo/"
     crossing(root + "c2_spur_danger_0", .15)
     carrier = read(root + "c3_tower_danger_0")
