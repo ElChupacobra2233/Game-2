@@ -19,7 +19,7 @@ const DEFAULTS := {
 	"flash_reduce":false,"reflections":true,"physical":true,"hands":true,"grain":true,"fullscreen":false,"shadows":true,"msaa":true
 }
 const INITIAL := {"lamp":true,"fan":true,"drawer":false,"lights":true,"cabinet":false,
-	"frequency":"162.4","receiver":"","markers":[],"notes":"","log":[],"number":"","witnessed":false,"audited":{},"tray":"records","files":{},"last_file":"carbon","photo_print":false,"cards":{},
+	"frequency":"162.4","receiver":"","markers":[],"trace":"","notes":"","log":[],"number":"","witnessed":false,"audited":{},"tray":"records","files":{},"last_file":"carbon","photo_print":false,"cards":{},
 	"dub":{"counter":0.0,"track":0,"marked":false,"read":0},"dub_notified":false}
 var prefs := DEFAULTS.duplicate(true)
 var items := INITIAL.duplicate(true)
@@ -449,6 +449,9 @@ func _restore_view(view:Dictionary) -> void:
 		_ when modal in Documents.SHEETS:
 			documents.visible = true
 			var path:String = "photo_late" if modal=="photo" and shift.horror>=2 else modal
+			if modal=="map" and view.get("sheet")=="crossings":
+				path="crossings"
+				documents.map_view=view.get("map_view",{})
 			if modal=="photo" and view.get("sheet") in Documents.PRINTS: path=view.sheet
 			if modal=="timecard" and view.get("sheet") in Documents.CARDS: path=view.sheet
 			_inspect_paper(path)
@@ -470,6 +473,7 @@ func _store_view() -> Dictionary:
 		view.scroll = documents.journal_scroll.scroll_vertical
 	if modal in Documents.SHEETS and is_instance_valid(documents.sheet):
 		view.sheet = documents.active
+		if view.sheet=="crossings": view.map_view=documents.map_view
 		view.zoom = documents.zoom_factor
 		view.pan = documents.sheet.position
 		view.reading = documents.reading
@@ -740,6 +744,7 @@ func _input(event:InputEvent) -> void:
 	if event is InputEventJoypadButton: pad = event.button_index
 	if event is InputEventMouseButton: mouse = event.button_index
 	var action:Variant=prefs.keys_map.find_key(Keys.physical(event)) if event is InputEventKey else null
+	if modal=="map" and key in [KEY_Q,KEY_LEFT,KEY_RIGHT]: action=null
 	if modal in Documents.SHEETS and (key==KEY_T or (key in [KEY_LEFT,KEY_RIGHT,KEY_Q,KEY_X] and (modal in Documents.BINDER or modal in Documents.EVIDENCE))):
 		action=null
 	var cancel := key==KEY_ESCAPE or pad==JOY_BUTTON_B
@@ -793,7 +798,8 @@ func _input(event:InputEvent) -> void:
 		elif key in [KEY_ENTER,KEY_KP_ENTER] and not console.digits.is_empty(): _digit("CALL")
 		else: return
 	elif modal in Documents.SHEETS:
-		if modal in Documents.EVIDENCE and (key in [KEY_Q,KEY_LEFT,KEY_X,KEY_RIGHT] or pad in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]):
+		if modal=="map" and documents.county_input(key,pad): pass
+		elif modal in Documents.EVIDENCE and (key in [KEY_Q,KEY_LEFT,KEY_X,KEY_RIGHT] or pad in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]):
 			var by:=-1 if key in [KEY_Q,KEY_LEFT] or pad==JOY_BUTTON_DPAD_LEFT else 1
 			var i:=Documents.INDEX.find(Documents.original(modal))
 			_supplement(Documents.INDEX[posmod(i+by,Documents.INDEX.size())])
@@ -806,7 +812,7 @@ func _input(event:InputEvent) -> void:
 		elif key==KEY_T or pad==JOY_BUTTON_Y: documents.toggle_read()
 		elif key in [KEY_EQUAL,KEY_PLUS] or pad==JOY_BUTTON_RIGHT_SHOULDER: documents.change_zoom(1.25,documents.cursor)
 		elif key==KEY_MINUS or pad==JOY_BUTTON_LEFT_SHOULDER: documents.change_zoom(0.8,documents.cursor)
-		elif pad==JOY_BUTTON_A and not documents.reading and (modal=="map" or documents.routing):
+		elif pad==JOY_BUTTON_A and not documents.reading and (documents.active=="map" or documents.routing):
 			documents.map_pin(documents.cursor)
 		elif action=="use": _close()
 		else: return
@@ -1294,6 +1300,15 @@ func _panel_command(id:String) -> void:
 			if modal=="ticket" and arg in ["lamp","window"]:
 				_close()
 				use(arg,true,true)
+		"road_card":
+			if modal=="map":
+				sound.fx("paper")
+				documents.flip_card()
+		"road":
+			if modal=="map" and documents.active=="map" and arg in Documents.TRACES:
+				items.trace=arg
+				documents.choose_trace(arg)
+				sound.fx("click")
 		"card_copy":
 			if modal=="timecard" and items.cards.has(arg): _timecard(arg)
 		"view": _view(int(arg))
@@ -1448,6 +1463,9 @@ func _digit(digit:String) -> void:
 	if equipment_view=="dial": desk.dial_update(console.digits)
 
 func _inspect_paper(path:String) -> void:
+	if path in Documents.COUNTY:
+		documents.trace=items.trace if items.trace in Documents.TRACES else ""
+		if path=="map": documents.map_view={}
 	if path in Documents.PRINTS:
 		documents.document(path,items.markers,shift.options("photo"),shift.state.get("approach","none"))
 	else:

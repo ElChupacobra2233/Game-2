@@ -3,6 +3,15 @@ extends "res://ui/skin.gd"
 signal changed_notes(text:String)
 signal pin_at(uv:Vector2)
 signal approach_at(id:String)
+const RoadCard := preload("res://art/road_card.gd")
+const COUNTY := ["map","crossings"]
+const TRACES := ["","E1","E2","E4","D2"]
+var road_flap:Button
+var trace_controls:Dictionary
+var trace:=""
+var typescript:Label
+var map_view:={}
+
 const CARDS := ["timecard","timecard_late"]
 const JOURNAL := preload("res://art/journal.png")
 const PRINTS := ["photo","photo_late"]
@@ -48,7 +57,7 @@ const FILE_LABELS := ["Carbon 2","Motel","Line 52174","Packing"]
 const IMPRINTS := {"carbon":"carbon_named","wren":"wren_late","sol":"sol_late"}
 const CHANGES := {"carbon":"names_saved","wren":"child_home","sol":"word_delivered"}
 const EVIDENCE := INDEX + ["carbon_named","wren_late","sol_late"]
-const SHEETS := ["timecard","archive","photo","photo_late","directory","map"] + BINDER + EVIDENCE
+const SHEETS := ["timecard","archive","photo","photo_late","directory","map","crossings"] + BINDER + EVIDENCE
 const TABS := ["Roster","Routes","Spillway","Lines","Inquest","Relief"]
 const PIN_SPOTS := {"Pine Rest":Vector2(0.64,0.38),"Cider":Vector2(0.537,0.50),"Quarry":Vector2(0.57,0.754),"Ridge":Vector2(0.506,0.235)}
 var transcripts:Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/transcripts.json"))
@@ -94,7 +103,7 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 	transcript = card(self,Rect2(111,32,1058,625),DARK,4)
 	var stack := scroll_stack(transcript,Rect2(41,33,976,484 if id=="map" or routing else 560))
 	reader = stack.get_parent()
-	label(stack,transcripts.get(id,""),Rect2(0,0,945,420),transcript_scale,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	typescript=label(stack,transcripts.get(id,""),Rect2(0,0,945,420),transcript_scale,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	if id=="map":
 		for index in PIN_SPOTS.size():
 			var area:String = PIN_SPOTS.keys()[index]
@@ -106,6 +115,7 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 			button(transcript,"aim|"+aim,route_choices[key],Rect2(41+index*325,548,313,46),"dark",18,true)
 			index+=1
 	transcript.visible = false
+	if id in COUNTY: _county_tabs()
 	if id in BINDER:
 		# Tabs are siblings of the paper. Panning a large sheet never hides them.
 		for i in BINDER.size():
@@ -118,6 +128,75 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 	# Start clear of every actionable landmark. A single confirm should never
 	# supply the right bridge without the dispatcher moving the pencil.
 	cursor = sheet.position+sheet.size*Vector2(.41,.59) if id=="map" else BOUNDS.get_center()
+
+func _county_tabs()->void:
+	# This tab and the pencil marks never supply a pin to the simulation.
+	# Turning the small inspection card over preserves the previous zoom.
+	road_flap=button(self,"road_card","",Rect2(9,201,122,81),"paper",17,true)
+	if active!="map": return
+	label(self,"TRACE",Rect2(1157,119,102,34),15,AMBER,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+	trace_controls={}
+	for i in TRACES.size():
+		var key:String=TRACES[i]
+		var b:=button(self,"road|"+key,"None" if key=="" else key,Rect2(1165,159+56*i,88,49),"paper",18,true)
+		trace_controls[key]=b
+	_choose_trace()
+	hints()
+
+func _choose_trace()->void:
+	if active!="map": return
+	var text:String=transcripts.map
+	if trace!="": text=trace+"     "+RoadCard.DESCRIPTIONS[trace]+"\n\n"+text
+	typescript.text=text
+	for code in trace_controls:
+		var chosen:bool=code==trace
+		var b:Button=trace_controls[code]
+		b.add_theme_stylebox_override("normal",flat(Color("753023") if chosen else Color("cfc5ac"),2,2))
+		b.add_theme_color_override("font_color",CREAM if chosen else INK)
+		b.text=("• " if chosen else "")+("None" if code=="" else code)
+
+func choose_trace(code:String)->void:
+	if active!="map" or code not in TRACES: return
+	trace=code
+	_choose_trace()
+	draw_marks()
+	if reading: reader.scroll_vertical=0
+	# Focus the map, so A continues to pin and never changes the selected route.
+	if get_viewport().gui_get_focus_owner(): get_viewport().gui_get_focus_owner().release_focus()
+
+func flip_card()->void:
+	if active not in COUNTY: return
+	var text_first:=reading
+	if active=="map":
+		map_view={"zoom":zoom_factor,"pan":sheet.position,"cursor":cursor,"scroll":reader.scroll_vertical}
+		document("crossings",pins)
+	else:
+		document("map",pins)
+		change_zoom(map_view.get("zoom",1.))
+		sheet.position=map_view.get("pan",sheet.position)
+		cursor=map_view.get("cursor",cursor)
+		confine()
+	if text_first:
+		toggle_read()
+		if active=="map": reader.set_deferred("scroll_vertical",int(map_view.get("scroll",0)))
+	hints()
+
+func county_input(key:int,pad:int)->bool:
+	if active not in COUNTY: return false
+	if key==KEY_Q or (not reading and pad==JOY_BUTTON_DPAD_UP):
+		send("road_card")
+		return true
+	if active!="map": return false
+	var delta:=0
+	if key==KEY_LEFT or (not reading and pad==JOY_BUTTON_DPAD_LEFT): delta=-1
+	if key==KEY_RIGHT or (not reading and pad==JOY_BUTTON_DPAD_RIGHT): delta=1
+	if delta!=0:
+		send("road|"+TRACES[posmod(TRACES.find(trace)+delta,TRACES.size())])
+		return true
+	if key>=KEY_0 and key<=KEY_4:
+		send("road|"+TRACES[key-KEY_0])
+		return true
+	return false
 
 static func original(id:String) -> String:
 	return str(IMPRINTS.find_key(id)) if id in IMPRINTS.values() else id
@@ -189,6 +268,7 @@ func draw_marks() -> void:
 					label_mark.add_point(here+Vector2(44+pass_number*3,32-pass_number*3)*Vector2(cos(a),sin(a)).rotated(-.2)+Vector2(sin(a*3.),cos(a*4.)))
 				sheet.add_child(label_mark)
 		return
+	if trace!="": sheet.add_child(RoadCard.new(trace))
 	for marker in pins:
 		var pos := Vector2(marker[0],marker[1])*sheet.size
 		var pin := card(sheet,Rect2(pos-Vector2(8,8),Vector2(16,16)),Color("a52a17"),9,4)
@@ -253,6 +333,10 @@ func hints() -> void:
 		var current:String = {"orchard":"Front steps","meter":"Office windows"}.get(approach,"No approach marked")
 		var control:="L  Aim    A  Mark" if use_pad else "Click the approach"
 		instructions.text = control+"      /      "+current if not reading else "Crew approach    /    "+current
+	if active in COUNTY:
+		road_flap.text=("Road card" if active=="map" else "Road map")+("\nD-pad ↑" if use_pad and not reading else ("" if use_pad else "\n[Q]"))
+		# In text mode arrows belong to the focus graph and the transcript.
+		if active=="map" and not reading: instructions.text+="    D-pad ← →  Trace" if use_pad else "    ← →  Trace"
 	if active in BINDER or active in EVIDENCE: instructions.text += "     D-pad  Pages" if use_pad else "     ← / →  Pages"
 	paper_toggle.text = ("View paper" if reading else "Read text")+("  [Y]" if use_pad else "  [T]")
 
