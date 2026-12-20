@@ -7,6 +7,8 @@ const PAPER_IDS := ["map", "photo", "photo_late", "directory", "archive",
 # These are authored observations, independent of the raster generator. Keep the
 # complete puzzle readable without colour or a usable picture of the paper.
 const FACTS := {
+	"photo": ["Two women", "on the steps", "dark-framed glasses", "apple tree stands to the left of the double doors", "service meter", "two office windows", "utility truck"],
+	"photo_late": ["One woman", "double doors are empty", "dark-framed glasses", "apple tree stands to the left of the double doors", "service meter", "two office windows", "utility truck"],
 	"carbon": ["00:46", "Fir Bend bunkhouse", "TEST", "No subscriber", "J. Parr"],
 	"carbon_named": ["00:46", "Tomas Rios", "Pete Ames", "Wesley Du", "Joe Lim", "Manny Romero", "Glen Yates", "Tomás Ríos", "spelling confirmed"],
 	"wren": ["ice machine", "Room 6", "WREN", "rabbit", "threads", "One empty ice bucket"],
