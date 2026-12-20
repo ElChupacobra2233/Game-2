@@ -219,6 +219,14 @@ func _grange() -> void:
 	check(absf(vehicle.position.y-.0015)<.01,"Bus wheels missed road surface")
 	check(coach.mesh.get_surface_count()==1,"School bus body fragmented into multiple draws")
 	check(vehicle.position.z>2.5 and vehicle.end.z<6.419,"Bus left the curb lane")
+	var elevations: Array[float] = []
+	for stage in [2.1,6.77,7.86,7.06,7.86]:
+		relay.sync({"water":stage,"flags":{"bus_at_grange":true}})
+		elevations.append(scene.flood.position.y)
+		check(scene.flood.position.y<-.05,"Shelter access lane submerged")
+		check(coach.get_aabb()==vehicle,"Bus moved with the river")
+	check(elevations[0]<elevations[1] and elevations[1]<elevations[2],"Shelter ditch did not rise")
+	check(elevations[3]<elevations[2] and elevations[4]==elevations[2],"Ditch failed to recede or restore")
 	var bay = scene.waiting
 	for occupied in [true,false,true]:
 		for burned in [false,true]:

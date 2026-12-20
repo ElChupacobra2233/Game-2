@@ -1,5 +1,6 @@
 extends SceneTree
 ## From game/ run godot --audio-driver Dummy --fixed-fps 24 --script ../tools/storm/capture_relay.gd -- /output/path
+## Append ditch to check the same Grange approach across the crest.
 ## Append raw to bypass the monochrome CRT pass. Requires a display.
 var rig
 var cam: Camera3D
@@ -46,6 +47,14 @@ func _run() -> void:
 		filter.material = mat
 		filter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		root.add_child(filter)
+	if "ditch" in args:
+		state.flags = {"bus_at_grange":true,"grange_safe":true}
+		for level in [[6.43,"low"],[7.86,"peak"],[7.06,"recession"]]:
+			state.water = level[0]
+			await shot(3,"grange_"+level[1])
+		rig.off()
+		quit(failed)
+		return
 	await shot(2,"dam_closed")
 	state.time = 3821.
 	state.panel = {"head":11.2,"gate":0}

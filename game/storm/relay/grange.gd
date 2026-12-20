@@ -106,6 +106,17 @@ func _porch() -> void:
 
 func _drive() -> void:
 	site.box(Vector3(0.,-.332,-8.7),Vector3(51.,.667,31.982),TREAD)
+	# The shelter sits on the old concrete loading apron. Drainage ports
+	# in the retaining face disappear one by one as the ditch backs up.
+	site.box(Vector3(.0,-.339,7.287),Vector3(41.,.673,.052),SAND)
+	for k in range(8):
+		var x := -8.379+2.731*k
+		var y := -.162-.047*posmod(k,3)
+		var drain := Vector3(x,y,7.327)
+		site.box(drain,Vector3(.596,.187,.042),INK)
+		for j in range(5):
+			site.box(drain+Vector3(.095*(j-2),.0,.029),Vector3(.017,.181,.019),METAL)
+		site.box(Vector3(x+.96,-.327,7.321),Vector3(.036,.632,.019),TREAD)
 	site.box(Vector3(0.,-.136,1.124),Vector3(24.,.388,2.86),SAND)
 	site.box(Vector3(.0,.041,2.581),Vector3(24.,.052,.218),WHITE)
 	for k in range(6):
@@ -152,7 +163,10 @@ func conditions(state: Dictionary) -> void:
 	burn_light.visible = not lost
 	for item in burned:
 		item.visible = lost
-	flood.position.y = clampf(float(state.get("water",2.1))-8.33,-.36,.47)
+	# Stage 7.86 is the maximum on this route. Water rises into
+	# the drains without ever covering the apron, shelter or bus lane.
+	var stage := clampf(inverse_lerp(6.43,7.86,float(state.get("water",2.1))),.0,1.)
+	flood.position.y = lerpf(-.486,-.063,stage)
 
 func pulse(t: float, _reduced: bool) -> void:
 	waiting.pulse(t)
