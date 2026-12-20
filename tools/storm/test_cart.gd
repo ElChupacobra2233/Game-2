@@ -2,6 +2,7 @@ extends SceneTree
 ## Test all shadow rays from a cart around seated and standing cameras.
 ## A display additionally compares unmodified and bounded images at fixed time.
 const BODY = preload("res://watch/monitor.gd").BODY
+const View = preload("res://duty/view.gd")
 var game
 var cam: Camera3D
 var guard
@@ -83,11 +84,11 @@ func _geometry() -> void:
 		probe.size = size
 		for j in 13:
 			var t := j/12.
-			var position := Vector3(.0,1.015,1.085).lerp(Vector3(.0,1.515,1.24),t)
-			lens.fov = lerpf(44.5,63.,t)
+			var position := View.EYE.lerp(Vector3(.0,1.515,1.24),t)
+			lens.fov = lerpf(View.FOV,63.,t)
 			lens.global_position = position
 			for i in 49:
-				lens.global_rotation = Vector3(lerpf(-.061,-.41,t),TAU*i/48.,.0)
+				lens.global_rotation = Vector3(lerpf(View.TILT,-.41,t),TAU*i/48.,.0)
 				_sample(lens,box)
 		for point in [Vector3(.13,1.54,1.72),Vector3(-.76,1.46,3.71),
 				Vector3(-2.1,1.57,2.46),Vector3(-.71,1.49,-1.13)]:
@@ -135,25 +136,57 @@ func _sample(lens: Camera3D, box: AABB) -> void:
 					return
 
 func _image() -> Image:
+	# These pairs share one idle tick. Flush each changed transform,
+	# including off-axis glass lenses, before forcing the draw.
+	cam.force_update_transform()
+	for pane in game.storm._panes:
+		pane.lens.force_update_transform()
+	game.video.camera.force_update_transform()
 	RenderingServer.force_draw(false,.0)
 	return root.get_texture().get_image()
 
-func _pair(label: String) -> void:
-	# Use a direct frame with the same clock, fixtures and camera. Change
-	# only the shadow test. Do not time the readbacks or PNG writes here.
+func _control() -> void:
 	if RenderingServer.frame_pre_draw.is_connected(guard._draw):
 		RenderingServer.frame_pre_draw.disconnect(guard._draw)
 	for lamp in guard._lights:
 		lamp.shadow_caster_mask = guard._lights[lamp]
+
+func _pair(label: String) -> void:
+	# Use a direct frame with the same clock, fixtures and camera. Change
+	# only the shadow test. Cached shadow counts cannot be compared here.
+	_control()
 	var base := _image()
-	var before := root.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
 	RenderingServer.frame_pre_draw.connect(guard._draw)
 	var actual := _image()
-	var after := root.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
+	_compare(label,base,actual)
+
+func _compare(label: String, base: Image, actual: Image) -> void:
+	_check(not actual.is_empty() and not actual.is_invisible(),label+" missing image")
 	_check(base.get_data()==actual.get_data(),label+" pixels changed")
 	_check(base.save_png(output.path_join(label+"-control.png"))==OK,"Could not save control")
 	_check(actual.save_png(output.path_join(label+"-result.png"))==OK,"Could not save result")
-	print("Pair ",label," / ",before," and ",after," shadow primitives")
+	print("Pair ",label," / ",actual.get_size()," eye ",cam.global_position)
+
+func _secondary(label: String, side := -1) -> void:
+	var target = game.video if side<0 else game.storm._panes[side]
+	var control: Image
+	for i in 2:
+		if i==0: _control()
+		else: RenderingServer.frame_pre_draw.connect(guard._draw)
+		var before: int = target.captures
+		if side<0:
+			game._sync(.4)
+			game.storm._frame(cam)
+		else:
+			target.invalidate()
+			game.storm._next_pane = side
+			game.storm._refresh_windows(.5)
+		_check(target.captures==before+1,label+" did not request a fresh return")
+		_image()
+		_check((key.shadow_caster_mask&BODY)!=0,label+" skipped the trolley")
+		var pic: Image = target.view.get_texture().get_image()
+		if i==0: control = pic
+		else: _compare(label,control,pic)
 
 func _images() -> void:
 	game.player.reset()
@@ -166,23 +199,24 @@ func _images() -> void:
 	_image()
 	_check((key.shadow_caster_mask&BODY)==0,"Held camera kept capturing the room")
 	_pair("seat")
+	_secondary("seat-glass",0)
 	var a := cam.global_transform
 	game.player.reset()
 	var b := cam.global_transform
 	for fraction: float in [.25,.50,.75,1.]:
 		cam.global_transform = a.interpolate_with(b,fraction)
-		cam.fov = lerpf(44.5,63.,fraction)
+		cam.fov = lerpf(View.FOV,63.,fraction)
 		game._sync()
 		game.storm._refresh_windows(.5)
 		_image()
 		_check((key.shadow_caster_mask&BODY)!=0,"Changing reflection skipped the trolley")
 		_pair("rise-%03d"%roundi(fraction*100.))
+	_secondary("standing-glass",0)
+	cam.look_at(Vector3(-3.7,1.69,.24))
+	_secondary("west-glass",1)
 	game.video.inspect(cam)
 	game.modal = "watch"
-	game._sync(.4)
-	game.storm._frame(cam)
-	_image()
-	_check((key.shadow_caster_mask&BODY)!=0,"The 640x480 monitor capture skipped the trolley")
+	_secondary("tube")
 	_pair("watch")
 	game._feed(0,false)
 	game.feed.update_frame(.4,game.shift,false)
