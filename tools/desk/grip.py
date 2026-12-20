@@ -9,9 +9,10 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.spatial import cKDTree
 from PIL import Image
+from aging import occlusion
 from model import objects, node, write, unit, OUT
 
-STEP=1.22
+STEP=1.53
 LOW=np.array([-65.,-43.,-50.])
 HIGH=np.array([57.,71.,127.])
 SIZE=np.ceil((HIGH-LOW)/STEP).astype(int)
@@ -68,7 +69,7 @@ def form():
     np.minimum(FIELD,palm,out=FIELD)
     del palm
     # Four independent lengths and splay angles. The central two fingers wrap deepest.
-    for i,(x0,width,reach,splay) in enumerate([(-27.3,9.25,0.,-2.2),(-8.4,9.26,3.,-.45),(10.3,8.76,.4,1.3),(27.,7.7,-6.,2.2)]):
+    for i,(x0,width,reach,splay) in enumerate([(-27.3,9.10,-.27,-1.22),(-8.4,9.32,4.5,-.23),(10.3,8.68,1.8,.58),(27.,7.61,-5.82,.92)]):
         curve=[
             (x0*.86,31.,32.,width+2.7),
             (x0*.98,32.,17.,width+2.2),
@@ -85,15 +86,23 @@ def form():
         curve[:,1]-=(x0/30.)**2*1.3
         if i==3:
             curve[:,2]+=np.linspace(6,0,len(curve))
+        # Fingers converge around the grip. A rounded path keeps the fine
+        # valleys between joints without long bumps at the segment joins.
+        curl=np.linspace(0.,1.,len(curve))**2
+        curve[:,0]+=curl*[3.14,1.43,-.54,-2.09][i]
+        curve[:,1]+=curl*[.96,-1.06,-.38,1.32][i]
+        curve[5:9,3]+=[.32,-.24,-.17,.37]
+        curve[4:9,2]+=np.array([-.17,-.82,-1.12,-1.48,-.75])*[.13,1.,.52,-.14][i]
         segment(curve[:4],5.6)
-        segment(curve[3:],1.1)
+        smooth=CubicSpline(np.arange(11),curve,axis=0)(np.linspace(3.,10.,25))
+        segment(smooth,.44)
         STEMS.append(curve)
     # Thenar pad, web and a folded thumb opposing the fingertips.
     segment([(-12.,28.,60.,13.4),(-22.,24.,48.,15.9),(-29.,22.,37.,15.),(-32.,24.,23.,11.4),(-29.,29.,13.,9.3)],4.3)
     THUMB=np.array([
         (-17.,26.,57.,13.5),(-27.,23.,49.,14.6),(-34.,15.,43.,13.1),
         (-39.,8.,37.,12.2),(-39.,-1.,33.,11.),(-34.5,-11.,30.,10.3),
-        (-27.,-19.,25.,9.6),(-16.,-24.,19.,8.4)])
+        (-27.,-19.,25.,9.6),(-16.,-24.,17.,8.5)])
     segment(THUMB,1.9)
     # Negative mould from the arched Bakelite spine. Establish broad contact patches.
     handle_y=-30.*(x/116.)**2
@@ -146,7 +155,7 @@ def detail(v,n):
     # Dorsal tension, tendon valleys, mottling, soft veins and flexion grooves.
     x,y,z=v.T
     dorsal=np.clip(n[:,1],0.,1.)
-    tone=np.tile([.681,.49,.372],(len(v),1))
+    tone=np.tile([.673,.492,.393],(len(v),1))
     shift=np.zeros(len(v))
     def lay(weight,delta):
         tone[:]+=weight[:,None]*delta
@@ -168,11 +177,26 @@ def detail(v,n):
             shift-=.21*weight
             lay(weight,[-.067,-.065,-.054])
         # The outer flexion creases sit in shallow pairs on each finger.
-        for j,h in enumerate([13.3,16.4,-9.4,-12.1]):
-            dist=y-h-.23*np.sin(u*.63+j)-.1*u
-            groove=np.exp(-(dist/.78)**2-((x-x0)/6.8)**4)*np.clip(-n[:,2],0.,1.)
-            lay(groove,[-.07,-.083,-.066])
-            shift-=groove*.22
+        for j,h in enumerate([12.8,15.6,-9.6,-12.1]):
+            dist=y-h-.39*np.sin(u*.63+j)-.13*u-.059*u**2
+            groove=np.exp(-(dist/.91)**2-((x-x0)/6.1)**4)*np.clip(-n[:,2],0.,1.)
+            lay(groove,[-.104,-.096,-.077])
+            shift-=groove*.34
+        # Pads swell slightly across the knuckles, with a small hollow
+        # between the two joints and a tendon running down each digit.
+        back=np.clip(-n[:,2],0.,1.)
+        finger=np.exp(-((x-x0)/6.7)**4-((y-3.)/19.)**4)*back
+        knuckle=finger*(.9*np.exp(-((y-14.)/5.2)**2)+.64*np.exp(-((y+11.)/3.7)**2))
+        tendon=finger*np.exp(-((u-.083*y)/2.91)**2)
+        lay(tendon,[.031,.029,.025])
+        lay(knuckle,[.024,-.051,-.024])
+        shift+=.69*knuckle+.24*tendon-.29*finger
+        # Cuticle and flexion folds on the visible finger edges.
+        low=np.exp(-((x-x0)/7.6)**4)*np.clip(n[:,1],0.,1.)*np.clip(-n[:,2],0.,1.)
+        for h in [23.,20.8]:
+            arc=np.exp(-((y-h-u*.1-.032*u**2)/1.27)**2)*low
+            lay(arc,[-.075,-.077,-.072])
+            shift-=arc*.32
     for line in [
         [(-17.,44.,14.),(-21.,45.,29.),(-15.,47.,47.),(-17.,48.,59.),(-10.,49.,83.)],
         [(2.,43.,15.),(-4.,46.,27.),(-5.,48.,35.),(-14.,47.,46.)],
@@ -208,27 +232,59 @@ def nail(path,dorsal,width,length):
     x=x.flatten(); t=t.flatten()
     cut=1.-.105*(2*t-1)**4
     along=(t-.60)*length+(1.-t)*x**4*1.64-t*x**6*.62
-    mid=pos+u*x[:,None]*width*cut[:,None]*.5+d*along[:,None]
-    dist=np.full(len(mid),13.)
-    for j in range(7):
-        val=map_coordinates(FIELD,((mid+n*dist[:,None]-LOW)/STEP).T,order=1)
-        dist-=val
-    ridge=.29+.44*(1.-x**2)-.28*(1.-t)**4-.14*x**8
-    points=mid+n*(dist+ridge)[:,None]
+    # Aim each sample radially out from the bone. Parallel rays can miss
+    # the rounded tip, lifting the nail edge on shorter fingers.
+    mid=pos+d*np.minimum(0.,along)[:,None]
+    radial=unit(u*x[:,None]*width*cut[:,None]*.5+d*np.maximum(0.,along)[:,None]+n*path[-1,3]*.68)
+    low=np.zeros(len(mid))
+    high=np.full(len(mid),13.)
+    for _ in range(12):
+        dist=(low+high)*.5
+        val=map_coordinates(FIELD,((mid+radial*dist[:,None]-LOW)/STEP).T,order=1)
+        low=np.where(val<0.,dist,low)
+        high=np.where(val<0.,high,dist)
+    ridge=.077+.19*(1.-x**2)-.23*(1.-t)**4-.19*x**8
+    points=mid+radial*(dist+ridge)[:,None]
     grid=points.reshape(17,15,3)
     normal=unit(np.cross(np.gradient(grid,axis=1),np.gradient(grid,axis=0))).reshape(-1,3)
     base=np.arange(16)[:,None]*15+np.arange(14)
     faces=np.stack([base,base+1,base+15,base+15,base+1,base+16],axis=-1).reshape(-1,3)
     color=np.tile([.748,.488,.415],(len(points),1))
-    color+=(t>.81+.08*x*x)[:,None]*[.1,.21,.182]
+    color+=np.clip((t-.865-.072*x*x)*29.,0.,1.)[:,None]*[.061,.15,.117]
     color+=np.clip(1.-t*5.-x**2,0.,1.)[:,None]*[.071,.14,.11]
     color-=(x**8+(1.-t)**15)[:,None]*[.115,.086,.062]
-    mesh("Grip","Nail",points,normal,faces,color,np.stack((x,t),axis=-1))
+    # Return the perimeter into the pad. At a grazing angle this narrow
+    # cuticle is what connects the nail to the finger, even on coarser LODs.
+    grid=np.arange(17*15).reshape(17,15)
+    rim=np.r_[grid[0,:-1],grid[:-1,-1],grid[-1,:0:-1],grid[:0:-1,0]]
+    edge=points[rim]
+    tangent=np.roll(edge,-1,axis=0)-np.roll(edge,1,axis=0)
+    side=unit(.25*unit(np.cross(tangent,normal[rim]))+.75*normal[rim])
+    root=mid[rim]+radial[rim]*(dist[rim,None]-1.12)
+    top=np.arange(len(edge))+len(points)
+    tip=np.roll(top,-1)
+    wrap=np.stack((top,top+len(edge),tip,tip,top+len(edge),tip+len(edge)),axis=-1).reshape(-1,3)
+    uv=np.stack((x,t),axis=-1)
+    warm=np.tile([.686,.460,.376],(len(edge),1))
+    mesh("Grip","Nail",np.vstack((points,edge,root)),np.vstack((normal,side,side)),
+        np.vstack((faces,wrap)),np.vstack((color,warm,warm*.97)),
+        np.vstack((uv,uv[rim],np.full((len(rim),2),-1.))))
 
 def palm():
     form()
     v,n,f=polygonize()
     skin,tone=detail(v,n)
+    # Keep the soft gradients of the skin field while recovering the
+    # displaced knuckles and the steep creases between adjacent fingers.
+    faces=np.cross(skin[f[:,1]]-skin[f[:,0]],skin[f[:,2]]-skin[f[:,0]])
+    refined=np.zeros_like(n)
+    for i in range(3):
+        np.add.at(refined,f[:,i],faces)
+    n=unit(.60*n+.40*unit(refined))
+    # Scale the shared 68 mm bake radius to 41 mm on the hand. There
+    # are no direct lights in this contribution, only contact shadows.
+    ambient=occlusion(skin*.00165,n,f)
+    tone*=1.-ambient[:,None]*[.256,.343,.357]
     with node('Grip'):
         mesh("Grip","Palm",skin,n,f,tone)
         nail(THUMB,[.01,-.4,1.],12.8,13.5)

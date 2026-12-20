@@ -84,11 +84,11 @@ void fragment() {
 		vec3 detail = (tile.b-.5)*vec3(.058,.045,.033)+vec3(.038*pores);
 		NORMAL = relief(NORMAL,VERTEX,(part==0?.000026:.000008)*pores);
 		float blanch = (1.-smoothstep(-.021,.003,skin.y))*pressure;
-		ALBEDO = base*(part==0?.89:.925)+detail+blanch*vec3(.024,.037,.032);
+		ALBEDO = base*(part==0?.835:.885)+detail+blanch*vec3(.024,.037,.032);
 		float edge = pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),2.);
 		EMISSION = ALBEDO*vec3(.106,.078,.061)*(1.+.63*edge);
-		SPECULAR = part==0?.27:.34;
-		ROUGHNESS = part==0?.59+.16*pores:.4+.051*pores;
+		SPECULAR = part==0?.174:.28;
+		ROUGHNESS = part==0?.655+.14*pores:.47+.051*pores;
 	} else {
 		vec3 tex = texture(fibers,UV).rgb-.5;
 		float weave = part==2 ? tex.b : tex.g;

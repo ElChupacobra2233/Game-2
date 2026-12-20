@@ -5,7 +5,7 @@ const SURFACE := preload("res://desk/grip.gdshader")
 const FIBERS := preload("res://desk/hand_fibers.png")
 const WRIST := Vector3(.029,.033,.069)
 const PARTS := ["Palm","Nail","Shirt","Cuff","Wool"]
-const HOLD_ROLL := -2.53
+const HOLD_ROLL := -2.89
 var offset := Vector3.ZERO
 var tilt := 0.
 var _pressure := 0.
@@ -22,10 +22,12 @@ func _ready() -> void:
 	_rig = MODEL.instantiate()
 	add_child(_rig)
 	_hand = _rig.get_node("Grip")
+	# Keep fine joint silhouettes but avoid subpixel faces at the ear.
+	_hand.lod_bias = .24
 	_sleeve = _rig.get_node("Sleeve")
 	_sleeve.position = WRIST
 	_sleeve.custom_aabb = AABB(Vector3.ONE*-3.3,Vector3.ONE*6.6)
-	_hand.custom_aabb = AABB(Vector3.ONE*-.16,Vector3.ONE*.32)
+	_hand.custom_aabb = AABB(Vector3(-.073,-.044,-.074),Vector3(.143,.111,.202))
 	for part in [_hand,_sleeve]:
 		for i in part.mesh.get_surface_count():
 			var key = part.mesh.surface_get_material(i).resource_name

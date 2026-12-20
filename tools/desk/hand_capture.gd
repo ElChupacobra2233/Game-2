@@ -92,7 +92,14 @@ func shot(tag: String) -> void:
 	if "--only" in args and tag not in args:
 		return
 	await process_frame
-	await RenderingServer.frame_post_draw
+	RenderingServer.force_draw(true)
+	if "--profile" in args:
+		# Separate a stable render from any light or shadow queue invalidation.
+		await process_frame
+		RenderingServer.force_draw(true)
+		print("Pose %s, calls %d, primitives %d" % [tag,
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	var image := root.get_texture().get_image()
 	var filename := dest+"hand_"+tag+".png"
 	if image.save_png(filename)!=OK:
@@ -118,7 +125,7 @@ func framing() -> void:
 			desk._process(1./60.)
 			if i in frames:
 				await process_frame
-				await RenderingServer.frame_post_draw
+				RenderingServer.force_draw(true)
 				var snap := root.get_texture().get_image()
 				snap.convert(Image.FORMAT_RGB8)
 				var rect := Rect2i(424 if i==9 else 620 if i==20 else 840,236 if i==9 else 116 if i==20 else 330,440,390)
