@@ -29,9 +29,12 @@ godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/field.gd
 godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/field.gd -- --pad --size=1280x800
 godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/roads.gd
 godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/roads.gd -- --pad --size=1280x800
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/page_restore.gd -- --size=1280x800
 ```
 
 `field.gd` starts in the chair and marks four landmarks from the folded survey. It opens the neighbouring clipboard and CRT, walks to the wall, lifts tacks, then restores the chart at the desk. It checks each position on both copies and the selected location in the shift. `roads.gd` covers the route overlays, card, transcript and zoom through a manual save.
+
+`page_restore.gd` uses the gamepad to aim at Cider, zoom in and save a scrolled 36 px transcript. It starts another headless Godot process with the same private slot at 1024 × 768, uses Continue from the title and checks both the visible lines and the next pin. The second process starts with no in-memory reader preferences.
 
 ## First shift with default controls
 

@@ -135,6 +135,14 @@ func reading_clearance(panel: Papers) -> void:
 	hud.instrument = "map"
 	hud.reading = true
 	panel.document("map", [])
+	var neutral := panel.cursor
+	panel.restore_reader({})
+	expect(panel.cursor == neutral and panel.transcript_scale == 22, "earlier save without reader fields")
+	panel.restore_reader({"transcript_scale":null,"paper_cursor":Vector2.INF})
+	expect(panel.cursor == neutral and panel.transcript_scale == 22, "ignore invalid optional reader values")
+	panel.restore_reader({"transcript_scale":48,"paper_cursor":Vector2(-170,950)})
+	expect(panel.transcript_scale == 36 and panel.sheet.get_rect().has_point(panel.cursor), "keep saved point and reading size in range")
+	panel.restore_reader({"transcript_scale":22,"paper_cursor":neutral})
 	panel.toggle_read()
 	var focal: Button
 	for b in panel.actions:
