@@ -32,3 +32,5 @@ The survey grid has 700 image pixels per mile and columns A–H from the west, r
 | `relief` | Apply a time format to the first entry on `archive`, then isolate duplicate traffic. The example uses an unrelated time. |
 
 The import test checks 69 observations across the page transcripts. The player still needs the original register to complete the relief test. Review the pages at 938 × 625 before committing changes to a puzzle.
+
+`python tools/map/check_binder.py` traces the actual lettering calls, compares 57 clues with the large-print text, checks each new contact against the original survey grid, and follows ordinary phone numbers used by the available campaign cases. Add `--pixels` to rebuild the six sheets in temporary storage and compare them pixel for pixel with the shipped PNGs. Exact reproduction depends on the rasterizer and font versions.

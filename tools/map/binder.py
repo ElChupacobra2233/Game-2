@@ -12,7 +12,7 @@ from printshop import Sheet, BLACK, DARK, PAPER, GREEN, BLUE, RED, OUT, font, sp
 NIGHT = [
     ("E1", "Hydro Dam", "June Han", "dam operator", "4820"),
     ("D3", "Apple Packing", "Ira Cole", "packing foreman / rail", "6550"),
-    ("H2", "East Ridge Store", "Bea Levin", "night clerk", "4419"),
+    ("H2", "East Ridge Market", "Bea Levin", "night clerk", "4419"),
     ("G2", "Grange Hall", "Maris Snow", "shelter / school", "4170"),
     ("A4", "West Bench", "Lyle Fitch", "retired telephone tech", "5036"),
 ]
@@ -285,7 +285,7 @@ def pairs():
         for y in (456,1409):
             s.circle(x,y,16,"#aaba9f")
             s.line([(x-10,y-7),(x+10,y+7)],plate,5)
-    t(596,494,"SOURCE",61,"narrow",cream,"mm")
+    t(596,494,"INCOMING",61,"narrow",cream,"mm")
     t(1164,494,"DESTINATION",61,"narrow",cream,"mm")
     for i, (src, dst) in enumerate(zip(SOURCES,RETURNS)):
         y = 604+137*i
@@ -325,12 +325,12 @@ def pairs():
     t(1590,1712,"06   SHUNT isolates without answering.",62,"narrow",ink)
     t(1590,1812,"OLD is the flood party line.   — Lyle",76,"ink",BLUE)
     s.line([(240,1888),(2860,1888)],ink,4)
-    t(241,1940,"REPEATER   /   ROUTE SELECTED SOURCE TO 03 TOWER",38,"rubber",green)
+    t(241,1940,"TEST    LISTEN      /      CUT    DISCONNECT      /      STANDBY DC",38,"rubber",green)
     t(2855,1940,"T–18    REV 09/89",38,"rubber",green,"rm")
     words = ["Bellwether Telephone Service • Battery board • T–18",
              "Line identification • Field copy", "",
              "Source first, then destination. Reusing a destination moves the lead. Keep it in place through the incident time.",
-             "", "Source jacks • Left side"]
+             "", "TEST to listen. CUT to disconnect. Standby DC power.", "", "Incoming source jacks • Left side"]
     words += [f"0{i+1}   {label}" for i,label in enumerate(SOURCES)]
     words += ["", "Destination jacks • Right side"]
     words += [f"0{i+1}   {label}" for i,label in enumerate(RETURNS)]
@@ -471,17 +471,33 @@ def routes():
         t(155,y,unit,63,"narrow",ink)
         t(502,y,number,57,"rubber",green)
         t(866,y,duration,62,"reg",ink,limit=996)
-    t(2018,1513,"PINE REST    /    F2",60,"narrow",green)
-    t(2428,1651,"Room 6 is by",87,"ink",BLUE,"mm",angle=3)
-    t(2430,1760,"the ice machine.",87,"ink",BLUE,"mm",angle=3)
-    s.scribble([(2144,1847),(2297,1824),(2741,1810)],BLUE,5)
+    # A motel message slip tucked into the field guide. The tree is another
+    # way to match a caller's description if the player missed the ice noise.
+    s.box((1985,1483,2896,1909),"#af9e78")
+    s.box((1976,1474,2887,1900),"#faf1d8")
+    s.box((1993,1494,2869,1882),None,green,4)
+    s.box((2004,1505,2858,1871),None,green,2)
+    x0,y0=2112,1541
+    s.box((x0-9,y0+83,x0+9,y0+222),green)
+    for dy,w,h in [(0,45,85),(37,61,95),(75,75,102),(121,89,85)]:
+        s.draw.polygon([(x0,y0+dy),(x0+w,y0+dy+h),(x0,y0+dy+h-17),(x0-w,y0+dy+h)],green)
+    t(2112,1817,"F2",50,"rubber",green,"mm")
+    s.line([(2228,1533),(2228,1849)],green,3)
+    t(2541,1574,"PINE REST",76,"serif",green,"mm")
+    t(2541,1647,"MOTOR COURT   •   6211",39,"rubber",green,"mm")
+    s.line([(2278,1696),(2805,1696)],"#a3a180",3)
+    t(2538,1740,"Room 6 is by",68,"ink",BLUE,"mm",angle=2)
+    t(2541,1810,"the ice machine.",68,"ink",BLUE,"mm",angle=2)
+    for x,y,sign in [(2009,1507,-1),(2857,1866,-1)]:
+        s.draw.polygon([(x+a,y+b*sign) for a,b in [(-91,-28),(29,90),(91,30),(-28,-91)]], "#d7c899")
+        s.line([(x-88,y-26*sign),(x+28,y+89*sign)],"#af9f76",3)
     words = ["Bellwether County • Field approaches • Night crew", "North is up.", "",
              "G2   Grange Hall", "Kitchen to the north. Breaker room to the west. The south exit leads to the stock pens on high ground.", "",
              "D3   Packing spur", "Triangle lever • Sand drag. Stops the train.", "White diamond lever • Through road.", "",
              "F4   Fir Bend Camp", "Take the high trail along Forest Service Road to the old cemetery. The low river ford west of camp is unsafe.", "",
              "Response times"]
     words += [f"{unit} • {number} • {duration}" for unit,number,duration in TIMES]
-    words += ["", "F2   Pine Rest", "Handwritten in blue • Room 6 is by the ice machine."]
+    words += ["", "F2   Pine Rest Motor Court • 6211", "A pine tree is printed on a motel message slip.", "Handwritten in blue • Room 6 is by the ice machine."]
     return s, "\n".join(words), [("x",1020), ("x",1981)], .92
 
 
