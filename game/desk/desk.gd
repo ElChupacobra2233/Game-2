@@ -60,6 +60,8 @@ var _spinning := true
 var _running := 1.0
 var _open := false
 var _hand := ""
+var _hands := false
+var _grip_script: Script
 var _ring := ""
 var _lift_red := 0.
 var _elevation := 0.
@@ -224,7 +226,7 @@ func _phone(kind: String, side: float) -> void:
 		"body":body, "handset":handset, "side":side, "cord":fixed_cord,
 		"lead":lead, "rest":handset.transform, "home":body.position,
 		"plug":cable_yaw * Vector3(side*.135,-.027,0),
-		"lift":0.0, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
+		"reach":.0,"arm":null,"lift":0.0, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
 	}
 
 func sync(state: Dictionary) -> void:
@@ -255,6 +257,10 @@ func sync(state: Dictionary) -> void:
 	_spinning = _power and state.get("fan",true)
 	_open = state.get("drawer",false)
 	_hand = state.get("receiver","")
+	_hands = state.get("hands",false)
+	if _hands and _grip_script==null:
+		# Cache the mesh before the first pickup without instancing either arm.
+		_grip_script = load("res://desk/hand.gd")
 	_dialer.connected(str(state.get("number","")) if _hand=="beige" else "")
 	_reduce_flashes = state.get("reduced_flashes",false)
 	var ring := str(state.get("ringing",""))
@@ -312,7 +318,22 @@ func _process(delta: float) -> void:
 		disk.emission_energy_multiplier = .69 if blink else 0.
 	_update_instruments(delta)
 	for key in _phones:
-		_animate_phone(_phones[key], key == _hand, key == _ring, delta)
+		var phone: Dictionary = _phones[key]
+		var picked: bool = key==_hand
+		if _hands and picked and phone.arm==null:
+			phone.arm = _grip_script.new()
+			add_child(phone.arm)
+		if not _hands:
+			phone.reach = .0
+		elif picked:
+			if phone.lift>0.: phone.reach = 1.
+			phone.reach = move_toward(phone.reach,1.,delta*6.2)
+		elif phone.lift<=0.:
+			phone.reach = move_toward(phone.reach,.0,delta*6.6)
+		var lifting: bool = picked and (not _hands or phone.reach>=1.)
+		_animate_phone(phone, lifting, key==_ring,delta*(1.23 if _hands else 1.))
+		if phone.arm!=null:
+			phone.arm.grip(phone,get_viewport().get_camera_3d())
 
 func _update_instruments(delta: float) -> void:
 	_seek = maxf(0., _seek-delta)
@@ -381,7 +402,7 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 		p.skew = minf(1.,p.skew+delta*.34)
 	var rest: Transform3D = p.rest
 	if p.side>0. and (_lift_red>0. or _elevation>0. or _red_grip.collision_layer!=0):
-		rest = _raised_red(p,picked)
+		rest = _raised_red(p,picked or (_hands and _hand=="red"))
 	if p.skew > 0.:
 		var ease := smoothstep(0.,1.,p.skew)
 		rest.basis = Basis(Vector3.UP,-.296*ease) * Basis(Vector3.BACK,.147*ease)
@@ -406,10 +427,21 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 	if _dialer.focused and p.side<0.:
 		near_right = camera.project_position(get_viewport().get_visible_rect().size*Vector2(1.164,.654),.231)
 		basis = camera.global_basis*Basis(Vector3.BACK,-1.261)*Basis(Vector3.RIGHT,.338)*Basis(Vector3.UP,PI)
+	if _hands:
+		var side: float = p.side
+		var pane := _dialer.focused and side<0.
+		var offset := Vector2(-.186,.654) if pane else Vector2(.5+.349*side,.687)
+		var depth := clampf(.2218/tan(deg_to_rad(camera.fov)*.5),.251,.48)
+		near_right = camera.project_position(get_viewport().get_visible_rect().size*offset,.236 if pane else depth)
+		basis = camera.global_basis*Basis(Vector3.BACK,-side*1.14)*Basis(Vector3.RIGHT,.451)
+		if not pane and camera.global_position.y<1.31:
+			var cup := near_right+basis*Basis(Vector3.UP,-side*.244)*Vector3(.097*side,-.025,0)
+			if absf(cup.z)<.59 and absf(cup.x)<1.384:
+				near_right.y += maxf(0.,.82-cup.y)
 	var t := smoothstep(0.,1.,p.lift)
 	var move: Transform3D = p.body.global_transform * rest
 	move = move.interpolate_with(Transform3D(basis,near_right),t)
-	move.origin.y += .224*sin(PI*t)
+	move.origin.y += (.119 if _hands else .224)*sin(PI*t)
 	handset.global_transform = move
 	p.lead.stretch(to_local(handset.to_global(p.plug)))
 

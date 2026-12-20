@@ -20,8 +20,8 @@ vec3 centerline(float t, vec3 wind_u, vec3 wind_v, float slack) {
 	float case_edge = 1.-smoothstep(.125,.179,abs(p.x-.484*outward));
 	float below_hook = 1.-smoothstep(.884,.978,p.y);
 	p.z += max(0.,.462-p.z)*case_edge*below_hook*smoothstep(.18,.31,t)*(1.-smoothstep(.86,1.,t));
-	float support = (1. - smoothstep(.517,.61,abs(p.z))) * (1. - smoothstep(1.31,1.42,abs(p.x)));
-	p.y += max(0., .775 - p.y)*support*(1.-smoothstep(.87,1.,t));
+	float support = (1. - smoothstep(.535,.57,abs(p.z))) * (1. - smoothstep(1.335,1.38,abs(p.x)));
+	p.y += max(0., .775 - p.y)*support;
 	// A stretched spring loses coil radius as its pitch increases.
 	float theta = TAU*22.*t;
 	float radius = (.003 + .005*slack) * smoothstep(0.,.067,t) * (1.-smoothstep(.906,1.,t));
