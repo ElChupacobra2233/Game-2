@@ -1,6 +1,7 @@
 """Generate Bellwether's console in one material-batched, articulated model."""
 from model import *
 import printshop as shop
+import aging
 shop.make()
 top = rot_x(-pi/2)
 front = rot_x(pi/2)
@@ -118,13 +119,12 @@ def handset(shell,trim):
             for count,r in [(1,0),(8,.007),(15,.014)]:
                 for a in np.arange(count)*2*pi/count:
                     cylinder((r*cos(a),-.03178,r*sin(a)),.0015,.00045,shoe,.0001,sides=7,fillets=1)
-        # Mould seam around the base of each horn.
-        rope([(j*.128,.158,-.015),(j*.123,.166,-.025),(j*.102,.172,-.029),(j*.086,.174,-.029)],.00047,trim,5,4)
+        # Collar follows the inclined diaphragm.
 
 def phone(kind,x,z,yaw):
     red = kind=='Red'
     side = 1 if red else -1
-    shell=('dd1c15','Gloss') if red else ('e8d6b3','Enamel')
+    shell=('c92018','Gloss') if red else ('e8d6b3','Enamel')
     dark=('97130d','Enamel') if red else ('a9977e','Enamel')
     trim=('641b10','Rubber') if red else ('665c4d','Rubber')
     lead=('711813','Rubber') if red else ('ac9a7b','Rubber')
@@ -249,7 +249,7 @@ def monitor():
         solid((0,.019,.008),(.066,.027,.096),cream,.012,.024)
         for j in [-1,1]:
             solid((.016*j,.023,-.029),(.03,.015,.043),'bbae94',.005,.007,rot=rot_x(-.166))
-        cord((0,.015,-.046),[(0,.006,-.082),(.022,.001,-.145),(.003,.002,-.217),(-.078,.004,-.532)],('aba18a','Rubber'),.0027)
+        cord((0,.015,-.046),[(0,.006,-.082),(.022,.001,-.145),(-.019,.003,-.222),(-.089,.019,-.347)],('aba18a','Rubber'),.0027)
 
 def radio():
     # County base set, stacked over a transformer with a brushed face and VU meter.
@@ -262,7 +262,9 @@ def radio():
             block((.018+.009*i,.055,.164),(.004,.064,.002),shoe)
         block((-.114,.057,.165),(.126,.062,.005),shoe)
         quad((-.114,.056,.168),.116,.049,(white,'Meter'),shop.uv['meter'])
-        block((-.145,.054,.169),(.0018,.046,.001),shoe)
+        with node('VuNeedle',(-.114,.034,.169)):
+            block((-.114,.053,.169),(.00145,.038,.001),shoe)
+            cylinder((-.114,.034,.169),.004,.002,grease,.0004,front,sides=10)
         for j in range(3):
             lamp_led((-.036,.078-.019*j,.1645),.0035,['SystemLed','RadioLed','DiskLed'][j])
         solid((.16,.055,.167),(.037,.05,.012),black,.004)
@@ -282,7 +284,12 @@ def radio():
         cylinder((-.14,.148,.204),.019,.003,grease,.001,front)
         for a in np.arange(24)*pi/12:
             block((-.14+.024*cos(a),.148+.024*sin(a),.183),(.002,.002,.027),black)
-        block((-.14,.161,.206),(.002,.01,.001),cream)
+        with node('TuningMark',(-.14,.148,.206)):
+            block((-.14,.161,.206),(.002,.01,.001),cream)
+        label((.112,.118,.162),.124,.01,'channel')
+        label((-.006,.121,.162),.129,.01,'keypad')
+        for j in range(4):
+            block((-.018,.076-j*.014,.165),(.019,.001,.002),cream)
         for s in [-1,1]:
             rope([(s*.187,.124,.156),(s*.187,.124,.177),(s*.187,.135,.181),(s*.187,.191,.181),(s*.187,.197,.176),(s*.187,.197,.155)],.004,alum,8,4)
             for j in range(2):
@@ -307,14 +314,22 @@ def radio():
 def vcr():
     # Mono cassette voice logger. Cover plate and rollers sit behind a printed cassette shell.
     with frame((-.50,.76,-.142),rot_y(.128)):
+        # Two handover tapes stored under the logger so the keys clear the telephone.
+        solid((0,.03,0),(.278,.056,.229),'5a5b55',.004,.009)
+        for j in range(2):
+            yy=.018+.024*j
+            block((0,yy,.115),(.259,.021,.004),grease)
+            for i,code in enumerate(('task','brief') if j==0 else ('brief','task')):
+                label((-.065+.13*i,yy,.1173),.122,.016,code)
+    with frame((-.50,.818,-.142),rot_y(.128)):
         foots(.107,.085)
-        with frame((0,.061,0),rot_x(.212)):
+        with frame((0,.068,0),rot_x(.278)):
             solid((0,-.009,0),(.267,.071,.225),('43443d','Metal'),.008,.012)
             solid((0,.024,0),(.269,.015,.224),'a69c87',.004,.006)
             block((-.033,.033,-.015),(.17,.01,.11),shoe)
             label((-.033,.0383,-.015),.165,.103,'tape',top)
-            with node('Reels',(-.033,.039,-.015)):
-                for xx in [-.081,.015]:
+            for xx in [-.081,.015]:
+                with node('Takeup' if xx>0 else 'Supply',(xx,.039,-.018)):
                     cylinder((xx,.039,-.018),.012,.004,cream,.0007,sides=20)
                     cylinder((xx,.041,-.018),.009,.002,grease,.0005,sides=14)
                     for a in np.arange(5)*pi*.4:
@@ -325,9 +340,9 @@ def vcr():
                 for i in range(3):
                     block((-.1+j*.031,.0476,.087-i*.003),(.023,.001,.0009),shoe)
             label((-.007,.0477,.063),.026,.011,'button',top)
-            lamp_led((.092,.032,.069),.005,'RadioLed',I)
-            label((-.03,.032,-.089),.141,.02,'task',top)
-        cord((0,.028,-.11),[(-.065,.021,-.177),(-.263,.006,-.204),(-.305,.009,-.382),(-.27,-.171,-.431)])
+            lamp_led((.092,.032,.069),.005,'TapeLed',I)
+            label((-.03,.032,-.089),.153,.023,'night',top)
+        cord((0,.028,-.11),[(-.065,-.034,-.177),(-.263,-.051,-.204),(-.305,-.047,-.382),(-.27,-.171,-.431)])
 
 def lathe(profile,base,sides=36):
     """Turn a profile around Y. Input is radius-height points, bottom to top."""
@@ -471,7 +486,15 @@ def papers():
             arc((0,y,0),.0498 if y>.03 else .0471,(0,pi*2),.0018,'2f554b',top,48)
         cylinder((0,.093,0),.045,.003,('251308','Gloss'),.001,sides=48)
         arc((.052,.057,0),.031,(-1.95,1.88),.0074,mug,steps=20,sides=9)
-        quad((0,.057,.050),.064,.03,(white,'Atlas'),shop.uv['county'])
+        # Ceramic county logo wraps the curved surface.
+        u,v=np.meshgrid(np.linspace(0,1,16),np.linspace(0,1,3))
+        a=(u-.5)*1.45
+        y=.058+(.5-v)*.023
+        radius=.04745+(y-.028)*.039
+        n=np.stack((np.sin(a),np.zeros_like(a),np.cos(a)),axis=-1)
+        xyz=np.stack((np.sin(a)*radius,y,np.cos(a)*radius),axis=-1)
+        x1,y1,x2,y2=shop.uv['county']
+        surface(xyz,n,joins(3,16,False),(white,'Atlas'),np.stack((x1+u*(x2-x1),y1+v*(y2-y1)),axis=-1))
     with frame((-1.174,.76,-.044)):
         cylinder((0,.044,0),.039,.088,pepper,.003)
         cylinder((0,.087,0),.036,.003,shoe,.001)
@@ -490,6 +513,7 @@ def make():
     fan()
     task_lamp()
     papers()
+    aging.bake()
     write(OUT/'console.glb')
 
 if __name__=='__main__':

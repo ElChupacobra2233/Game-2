@@ -4,7 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D glyphs : filter_linear, repeat_disable;
 uniform sampler2D text : filter_nearest, repeat_disable;
 uniform vec2 cells = vec2(28.0,10.0);
-uniform bool powered = true;
+uniform float brightness = 1.0;
 uniform bool radio = false;
 uniform vec3 phosphor : source_color = vec3(.39,.98,.64);
 
@@ -36,7 +36,5 @@ void fragment() {
 	ALBEDO = vec3(.017,.033,.025) + vec3(reflet);
 	ROUGHNESS = .24;
 	SPECULAR = .35;
-	if (powered) {
-		EMISSION = phosphor * ((.056 + .116 * glow) + 1.67 * ink) * (.78 + .22*glow) * scan * sweep;
-	}
+	EMISSION = brightness * phosphor * ((.056 + .116 * glow) + 1.67 * ink) * (.78 + .22*glow) * scan * sweep;
 }
