@@ -170,3 +170,9 @@ The mouse route leaves the damp ticket for night relief. The controller route ke
 ## Epilogue controls
 
 The default demo and campaign walkthroughs wait up to 1,200 fixed frames per end card. They check that the expected camera shots play, pending speech finishes and in-game retry returns control. Add `--skip-epilogues` after `--` to press Space or controller X during each opening shot instead. In rendered mode the full route captures a frame inside each shot as well as the end card.
+
+## Returning to the switchboard
+
+Run `godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/receiver.gd` for both hands and hooks. The test enters from a new shift and times the first and last 0.2 mm of travel. Add `-- --pad --size=1280x800` or `-- --flat`. On a display, replace `--headless` with `--disable-render-loop --audio-driver Dummy --resolution 1920x1080` and append `-- --size=1920x1080 --native-pointer --capture=/absolute/path`. The ten frames preserve the clock being measured. Use `tools/desk/turning.gd` for angular velocity and socket orientation during a turn.
+
+For the controller and audio soak, first import an Extended checkout and run `tools/qa/controller_soak.sh . 12` from the root. The third argument accepts an output directory. Each attempt launches a new headless process with an isolated profile, visits all seven reports in `night.gd` and checks for errors before continuing. Odd attempts use flat controls. Even attempts use the physical equipment. This accelerates the simulation and uses standby. Keep it separate from a real-time listening run and physical pad testing.
