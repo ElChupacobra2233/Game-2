@@ -680,6 +680,26 @@
     "source": "ad558d2a3dc1bd81da0b579e5c2fcf8a72820d8a1fff25bb4d103dfef3c57631",
     "speaker": "Lyle"
   },
+  "c3_check_counter_0_0": {
+    "frames": 90667,
+    "source": "0ac63d28865b57e629f76822b1925a578d9b38df8896d853bfa3dc5854ea1842",
+    "speaker": "Bea"
+  },
+  "c3_check_counter_0_1": {
+    "frames": 110667,
+    "source": "ed267e08a97d5e1bf072f8420ac573ab34d99873c09f2328c7c01ffc474de766",
+    "speaker": "Bea"
+  },
+  "c3_check_counter_1_0": {
+    "frames": 95643,
+    "source": "292f0a7f4cd4bbfadd6612cafab75d2df87b9265b2ce545f9a46053bb6f0ba69",
+    "speaker": "Bea"
+  },
+  "c3_check_counter_1_1": {
+    "frames": 97334,
+    "source": "372e505d3585a4988f529faa5f7ae46ef0bf5c499c5128bff56888fff46c0680",
+    "speaker": "Bea"
+  },
   "c3_check_dub_0_0": {
     "frames": 161788,
     "source": "c5e76be3abcca3c1224318d3dcb823968bee288167037784e73a1f7b3e22a780",
@@ -1279,6 +1299,26 @@
     "frames": 130667,
     "source": "b04b306e2e91a265c0599184d011b473b037d706887e16c407cbf64b9c20910b",
     "speaker": "Bea"
+  },
+  "c4_check_keys_0_0": {
+    "frames": 96823,
+    "source": "72b0f0b852a954e089ec6460e72cf85936281f7a22b0e89792687943e6cd89f5",
+    "speaker": "Lenora"
+  },
+  "c4_check_keys_0_1": {
+    "frames": 105025,
+    "source": "570188b937d1cddbdd23187e07676469dc72082720973a09ae9adf00ff69865e",
+    "speaker": "Lenora"
+  },
+  "c4_check_keys_1_0": {
+    "frames": 75029,
+    "source": "ced0ed79f02b81ed4eb3b52e9cddc2850dc370a11cea3fec4d105c657455e632",
+    "speaker": "Lenora"
+  },
+  "c4_check_keys_1_1": {
+    "frames": 89457,
+    "source": "dea2016049d890ed34098fa18111d2fb8e7b1783b4437d7c6033bc40599b31fb",
+    "speaker": "Lenora"
   },
   "c4_check_lenora_0_0": {
     "frames": 145859,

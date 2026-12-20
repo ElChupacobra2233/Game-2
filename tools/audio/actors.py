@@ -119,6 +119,12 @@ def performance(scene, line):
         # Separate the two counts so "gloves" survives the patrol radio filter.
         speed = .875
         text = text.replace("two gloves and", "two gloves, and")
+    elif scene == "c3_check_counter_0":
+        # Let Bea finish the name before she explains the promise.
+        text = text.replace("Nell took one. ", "Nell took one.\n")
+    elif scene == "c3_check_counter_1":
+        # Use the long final vowel in "pennies" and hold before the memory.
+        text = text.replace("pennies. ", "penny's.\n")
     elif scene == "c3_dub_line2":
         # Hold the surname clear of the following sentence on the cassette.
         text = text.replace("Du. ", "Du.\n")
