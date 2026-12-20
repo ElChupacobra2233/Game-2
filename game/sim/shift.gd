@@ -54,6 +54,7 @@ const REPORT_CLEARANCE := 8.0
 const WINDOW_WARNING := "window_warning"
 const WINDOW_LEAD := 30.0
 const WHISPER_FALLBACK := 8.0
+const METER_WARNING := "Downed wire at meter • detour adds 3 minutes."
 const APPROACHES := {
     "orchard":"Apple trees • front steps",
     "meter":"Truck • office windows",
@@ -1207,7 +1208,7 @@ func act(id: String) -> void:
                 state.approach = point
                 _choice(id, "Exchange   /   " + APPROACHES[point])
                 if point == "meter":
-                    alert.emit("Downed wire at meter • detour adds 3 minutes.")
+                    alert.emit(METER_WARNING)
     elif id.begins_with("pin:"):
         var place := id.trim_prefix("pin:")
         if place in MAP_POINTS:

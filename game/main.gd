@@ -13,6 +13,7 @@ const Console = preload("res://ui/console.gd")
 const Documents = preload("res://ui/documents.gd")
 const Dialogue = preload("res://dialogue.gd")
 const MAP_PIN_AREAS := Documents.MAP_PIN_AREAS
+const MISSED_APPROACH := "Mark the steps or the office windows."
 const DEFAULTS := {
 	"keys_map":Keys.STANDARD,"dead_zone":.16,"limit":0,"resolution":1.0,"contrast":false,"stay":false,
 	"master":0.86,"speech":1.0,"ambience":0.82,"effects":1.0,"sensitivity":1.0,"invert":false,"look_speed":1.0,
@@ -1784,9 +1785,13 @@ func _inspect_paper(path:String) -> void:
 func _approach(route:String) -> void:
 	if modal!="photo" or not documents.routing: return
 	if route=="miss":
-		hud.message("Mark the steps or the office windows.",2.1)
+		hud.message(MISSED_APPROACH,2.1)
 		return
 	if not shift.options("photo").has("approach:"+route): return
+	# A fast correction invalidates the last approach prompt. A save
+	# failure or another independent notice must remain on the page.
+	if hud.alert.text==MISSED_APPROACH or (route!="meter" and hud.alert.text==Shift.METER_WARNING):
+		hud.alert_timer=.0
 	shift.act("approach:"+route)
 	sound.fx("paper")
 	documents.update_approach(shift.state.approach,not shift.options("photo").is_empty())
