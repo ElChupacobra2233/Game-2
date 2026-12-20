@@ -1,21 +1,24 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, cull_disabled;
 uniform float flash = .0;
+uniform bool held = false;
 uniform float waterline = -.42;
 varying float elevation;
 varying vec3 local;
 void vertex() {
     local = VERTEX;
     elevation = (MODEL_MATRIX*vec4(VERTEX,1.)).y;
+    float motion = held ? .0 : 1.;
     float cord = smoothstep(.405,.46,VERTEX.x);
-    VERTEX.x += cord * sin(TIME*3.2+VERTEX.y*3.) * .013;
+    VERTEX.x += motion * cord * sin(TIME*3.2+VERTEX.y*3.) * .013;
     float hem = smoothstep(.445,.49,VERTEX.y)*(1.-smoothstep(.48,.88,VERTEX.y));
-    VERTEX.x -= .012 * hem * (1. + sin(TIME*4.2+VERTEX.x*3.));
+    VERTEX.x -= motion * .012 * hem * (1. + sin(TIME*4.2+VERTEX.x*3.));
 }
 void fragment(){
     if(elevation < waterline) discard;
     float edge = pow(1. - max(.0,dot(NORMAL,VIEW)), 2.);
     float rain = .74 + .26*sin(local.x*97.+local.y*13.);
     vec3 rim = vec3(.057,.113,.15) * edge * rain;
-    ALBEDO = COLOR.rgb * (.57+flash*.67) + rim*(.27+flash*.73);
+    if(held) rim += vec3(.047,.086,.115) * edge;
+    ALBEDO = COLOR.rgb * ((held ? .84 : .57)+flash*.67) + rim*(.27+flash*.73);
 }

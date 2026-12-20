@@ -66,6 +66,10 @@ func _run() -> void:
 	await _shot("emergency")
 	_pose(Vector3(0.,1.58,-1.29),Vector3(-2.,.8,-12.),57.)
 	await _shot("power")
+	scene.sync({"power":false,"time":12600.,"silence":true,"reduced_flashes":true})
+	scene.set_witness(true)
+	await _shot("still")
+	scene.set_witness(false)
 	quit(failed)
 
 func _pose(eye: Vector3, aim: Vector3, fov: float) -> void:

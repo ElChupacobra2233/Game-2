@@ -33,6 +33,8 @@ var _flood: MeshInstance3D
 var _spill: MeshInstance3D
 var _drift: ShaderMaterial
 var _figure: MeshInstance3D
+var _fixed_witness := false
+var _haze: MeshInstance3D
 var _lightning: OmniLight3D
 var _beacon: ShaderMaterial
 var _glass: ShaderMaterial
@@ -394,6 +396,24 @@ func _watcher() -> void:
 	_figure = _add(coat, "Spare coat", _weather("oilskin"), WATCHER)
 	_figure.rotation.y = .29
 	_figure.visible = false
+	var backlight := ShaderMaterial.new()
+	backlight.shader = preload("res://storm/backlight.gdshader")
+	backlight.set_shader_parameter("weather",WEATHER)
+	backlight.render_priority = -6
+	var mist := QuadMesh.new()
+	mist.size = Vector2(3.66,3.46)
+	_haze = _add(mist,"Mist behind the caller",backlight,WATCHER+Vector3(-.19,1.34,-.616))
+	_haze.visible = false
+
+## Hold the coat in the lot without consuming an incidental lightning sighting.
+## The caller controls duration. No sound, flash, or state-change signal is sent.
+func set_witness(on: bool) -> void:
+	if _fixed_witness == on:
+		return
+	_fixed_witness = on
+	_figure.material_override.set_shader_parameter("held",on)
+	_haze.visible = on
+	_figure.visible = on
 
 func _rain() -> void:
 	var drops := Batch.new()
@@ -434,6 +454,7 @@ func sync(state: Dictionary) -> void:
 	var now := float(state.get("time",.0))
 	var rewound := now < _mission_time - 1.
 	if rewound:
+		set_witness(false)
 		_figure.visible = false
 		_witnessed = false
 		_reveal_armed = false
@@ -521,7 +542,7 @@ func strike(reveal := false) -> void:
 	_strike = .0
 	_next = _rand(32.,69.) / (.57 + _storm*.74)
 	_thunder_delay = _rand(1.8, 4.7)
-	if reveal and not _witnessed:
+	if reveal and not _witnessed and not _fixed_witness:
 		_figure.visible = true
 		_witnessed = true
 		_reveal_armed = false
@@ -535,7 +556,7 @@ func _process(delta: float) -> void:
 		if _strike >= .0:
 			_set_flash(0.)
 			_strike = -1.
-			_figure.visible = false
+			_figure.visible = _fixed_witness
 		_thunder_delay = -1.
 		return
 	if _thunder_delay > .0:
@@ -543,7 +564,7 @@ func _process(delta: float) -> void:
 		if _thunder_delay <= .0:
 			thunder.emit()
 	_next -= delta
-	if _reveal_armed and _strike < .0:
+	if _reveal_armed and _strike < .0 and not _fixed_witness:
 		if _watching and _in_sight():
 			_watched += delta
 			if _watched > 1.15:
@@ -560,5 +581,5 @@ func _process(delta: float) -> void:
 			flash += .31 * maxf(.0, 1.-absf(_strike-.32)*10.)
 		_set_flash(flash)
 		if _strike > 1.07:
-			_figure.visible = false
+			_figure.visible = _fixed_witness
 			_strike = -1.
