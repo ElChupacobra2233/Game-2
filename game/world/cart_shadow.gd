@@ -66,8 +66,8 @@ static func clipped(planes: Array[Plane], box: AABB, light: Vector3) -> bool:
 
 ## The light can only reach a finite distance down a shadow ray.
 ## For a caster at C, all affected points have the form L+t(C-L)
-## with t between 1 and range/distance. A plane that excludes both
-## endpoints excludes the entire shadow, including at a window close-up.
+## with t between 1 and range/distance. Each camera plane can raise
+## that lower bound before the light cone is checked.
 static func outside(planes: Array[Plane], box: AABB, lamp: SpotLight3D) -> bool:
 	var light := lamp.global_position
 	var nearest := light.distance_to(light.clamp(box.position,box.end))
@@ -77,18 +77,23 @@ static func outside(planes: Array[Plane], box: AABB, lamp: SpotLight3D) -> bool:
 	var centre := box.get_center()
 	var half := box.size*.5
 	var extension := reach/nearest
+	var entry := 1.
 	for plane in planes:
 		var front := plane.distance_to(centre)-plane.normal.abs().dot(half)
 		if front>MARGIN:
 			var origin := plane.distance_to(light)
-			if origin+extension*(front-origin)>MARGIN: return true
-	# A clock hand can be in the camera frustum but beyond the edge
-	# of the light cone. Separate the whole bounding sphere from it.
+			if origin<=front: return true
+			entry = maxf(entry,(origin-MARGIN)/(origin-front))
+			if entry>extension: return true
+	# A clock hand just outside the cone can project into the window
+	# frustum much farther down its ray. Separation from the cone
+	# scales by t, so test the earliest possible entry with the full
+	# margin. The enclosing sphere bounds every corner of the hand.
 	var offset := centre-light
 	var axial := offset.dot(-lamp.global_basis.z.normalized())
 	var radial := sqrt(maxf(.0,offset.length_squared()-axial*axial))
 	var angle := deg_to_rad(lamp.spot_angle)
-	return angle<PI*.5 and radial*cos(angle)-axial*sin(angle)>half.length()+MARGIN
+	return angle<PI*.5 and (radial*cos(angle)-axial*sin(angle)-half.length())*entry>MARGIN
 
 func _clear(planes: Array[Plane], lamps: Array[SpotLight3D]) -> bool:
 	if planes.is_empty() or lamps.is_empty() or _movers.is_empty():

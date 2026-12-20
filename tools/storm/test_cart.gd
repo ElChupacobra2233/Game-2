@@ -55,6 +55,7 @@ func _run() -> void:
 	_geometry()
 	if render: _images()
 	_turns(render)
+	_joint_margin()
 	print("Cart shadows / ",cases," poses / ",culled," culls / ",failures," failures")
 	print("Hidden moving casters / ",quiet," poses")
 	for slot in ["auto","manual","checkpoint","settings","casebook"]:
@@ -105,6 +106,8 @@ func _geometry() -> void:
 	_check(culled>0 and cases>culled,"Expected a mix of visible and culled cart shadows")
 	_check(guard._movers.size()>=7 and quiet>0 and quiet<cases,"Missing idle shadow coverage")
 	game.player.torch.visible = false
+	probe.size = Vector2i(1280,720)
+	_clock_edge(lens)
 	probe.free()
 	game.player.reset()
 	game.player.take_seat(true)
@@ -124,6 +127,40 @@ func _geometry() -> void:
 		_check((task.shadow_caster_mask!=0)==pair[0],"Task lamp applied the wrong mask")
 		_check((key.shadow_caster_mask!=0)==pair[1],"Fluorescent applied the wrong mask")
 	guard.update(cam,true)
+
+func _clock_edge(lens: Camera3D) -> void:
+	# At the rightmost window some positions of the minute and second
+	# hands approach the cone before their rays can enter the picture.
+	lens.fov = 57.
+	lens.global_position = Vector3(.6175,1.58,-1.29)
+	lens.look_at(Vector3(-2,.8,-12))
+	var original: float = game.shift.time
+	for t in [0.,15.,21.,35.,45.,1831.,1941.,1960.,2190.,2300.]:
+		game.shift.time = t
+		game._sync()
+		guard.update(lens,false)
+		_check(guard._cached,"Clock triggered an offscreen shadow at "+str(t))
+		if guard._cached: _rays(lens)
+	game.shift.time = original
+	game._sync()
+
+func _joint_margin() -> void:
+	# A small part near a 30° beam projects farther outside the beam
+	# as its ray approaches the lens. Keep it if either margin overlaps.
+	var lamp := SpotLight3D.new()
+	lamp.visible = false
+	lamp.spot_angle = 30.
+	lamp.spot_range = 3.
+	root.add_child(lamp)
+	var planes: Array[Plane] = [Plane(Vector3.BACK,-1.8)]
+	var box := AABB(Vector3(.776,-.004,-1.004),Vector3.ONE*.008)
+	_check(guard.outside(planes,box,lamp),"Separated cone and camera still redraw")
+	box.position.x = .696
+	_check(not guard.outside(planes,box,lamp),"Lost spotlight filtering allowance")
+	box.position.x = .776
+	planes[0] = Plane(Vector3.BACK,-1.05)
+	_check(not guard.outside(planes,box,lamp),"Lost near-camera filtering allowance")
+	lamp.free()
 
 func _sample(lens: Camera3D, box: AABB) -> void:
 	guard.update(lens,false)
@@ -322,6 +359,14 @@ func _turns(render: bool) -> void:
 	game._load_slot("manual")
 	_check(game.modal=="window","Lost the saved inspection lens")
 	_first("restore-lens",render)
+	var time: float = game.shift.time
+	var x: float = game.player.position.x
+	game.shift.time = 1941.
+	game.player.position.x = .6175
+	game._lens(true)
+	_first("north-clock",render)
+	game.player.position.x = x
+	game.shift.time = time
 	game._close()
 	game._restore_view({"modal":"radio"})
 	_first("radio-close",render)
