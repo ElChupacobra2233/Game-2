@@ -101,6 +101,7 @@ func _ready() -> void:
 	world.add_child(papers)
 	world.add_child(video)
 	video.commission(player.camera,station.operator_chair)
+	if storm.has_method("bind_return"): storm.bind_return(video.view)
 	sound = preload("res://sound/sound.gd").new()
 	world.add_child(sound)
 	world.add_child(closing)
@@ -401,8 +402,10 @@ func _title() -> void:
 	menu.front(_has("auto",false),profile.has_file(_campaign_ready()),_campaign_ready())
 
 func _reset_views() -> void:
+	if desk.has_method("kit_reset"): desk.kit_reset()
 	from_rack=false
-	sound.stop_memory()
+	if sound.has_method("reset_timeline"): sound.reset_timeline()
+	else: sound.stop_memory()
 	last_acoustic=""
 	if modal=="strike": desk.knock_leave()
 	hud.plate.visible=false
@@ -494,7 +497,7 @@ func _restore_view(view:Dictionary) -> void:
 	modal = view.get("modal","")
 	reference_open = view.get("reference",false)
 	under_log = view.get("under",{})
-	if modal!="notes" and not reference_open:
+	if modal!="notes" and not reference_open and not (items.receiver=="red" and modal in ["atlas","map"]):
 		if items.receiver=="red": modal = ""
 		if items.receiver=="beige": modal = "dial" if items.number.is_empty() else "call"
 	_mouse()
@@ -946,8 +949,12 @@ func _input(event:InputEvent) -> void:
 		if action=="use" or mouse==MOUSE_BUTTON_LEFT or pad==JOY_BUTTON_A: _close()
 		else: return
 	elif modal!="": return
+	elif player.target=="tape" and items.receiver=="" and hud.handover_playing and (key==KEY_BACKSPACE or pad==JOY_BUTTON_RIGHT_SHOULDER):
+		_stop_tape()
 	elif action=="use" or pad==JOY_BUTTON_A or mouse==MOUSE_BUTTON_LEFT:
-		if items.receiver!="": _close()
+		if items.receiver=="red" and player.target=="atlas":
+			use("atlas")
+		elif items.receiver!="": _close()
 		else: use(player.target)
 	elif action=="light" or pad==JOY_BUTTON_Y:
 		player.torch.visible = not player.torch.visible
@@ -959,6 +966,18 @@ func _input(event:InputEvent) -> void:
 		player.turn_back()
 	else: return
 	get_viewport().set_input_as_handled()
+
+func _stop_tape(rewinding:=false)->void:
+	# Eject just the county handover. An incoming line queued behind Kit
+	# should still sound, including a call received during a tape restore.
+	var keep:=dialogue.queue.filter(func(row):return not str(row.id).begins_with("handover_"))
+	if str(dialogue.current.get("id","")).begins_with("handover_"):
+		dialogue.clear()
+	dialogue.queue=keep
+	if not rewinding or not keep.is_empty():
+		hud.handover_playing=false
+		sound.fx("cassette_stop")
+		_sync()
 
 func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 	if id=="": return
@@ -987,8 +1006,14 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 				elif not incoming and not dialogue.busy(): hud.message("[ Open line ]")
 		"tape":
 			var seeking:=hud.handover_playing
-			dialogue.clear()
-			if seeking and desk.has_method("kit_rewind"): desk.kit_rewind()
+			if seeking:
+				_stop_tape(true)
+				# Do not rewind over the top of a new caller.
+				if dialogue.busy(): return
+				if desk.has_method("kit_rewind"): desk.kit_rewind()
+			elif dialogue.busy():
+				hud.message("Line in use",1.6)
+				return
 			sound.fx("rewind" if seeking else "cassette")
 			shift.act(id)
 		"crt","radio":
@@ -1340,7 +1365,7 @@ func _close() -> void:
 	if modal in ["patch","telemetry","dub","atlas"] or equipment_view!="": _leave_device()
 	if modal=="ticket" and ticket: ticket.close()
 	if modal in ["window","peephole","strike","watch"]: hud.alert_timer = 0
-	if items.receiver!="" and not reference_open:
+	if items.receiver!="" and not reference_open and modal not in ["atlas","map"]:
 		if items.receiver=="red":
 			hud.shown_task=""
 			if hud.alert.text=="[ Open line ]": hud.alert_timer=0

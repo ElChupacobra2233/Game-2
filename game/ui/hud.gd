@@ -196,7 +196,8 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	dot.visible = free
 	prompt_bg.visible = free and id!="" and receiver=="" and intro_timer<=0
 	var name_text:String = VERBS.get(id,id)
-	if id=="tape" and handover_playing: name_text="Restart handover"
+	if id=="tape" and handover_playing:
+		name_text="Rewind     RB  Stop" if use_pad else "Rewind     Backspace  Stop"
 	if id in ["red","beige"] and id==ringing:
 		name_text = "Answer "+id+" phone"
 	
@@ -204,7 +205,11 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	hint.visible = free and intro_timer<.45 and help_timer>0 and not caption_bg.visible and receiver==""
 	hint.text = "L  Move    R  Look    A  Interact    ↓  Sit / stand    View  Log" if use_pad else "%s  Move     Mouse  Look     %s  Interact     %s  Sit / stand     %s  Log     %s  Flashlight"%[keys.walk,keys.use,keys.seat,keys.log,keys.light]
 	hook.visible = free
-	if receiver!="":
+	if receiver=="red" and free and id=="atlas":
+		hook.text = "A  Mark map   B  Hang up   X  Skip" if use_pad else "%s  Mark map   Esc  Hang up   %s  Skip"%[keys.use,keys.skip]
+	elif receiver=="red" and instrument in ["atlas","map"]:
+		hook.text = ""
+	elif receiver!="":
 		hook.text = "B  Hang up   X  Skip   View  Log" if use_pad else "%s  Hang up   %s  Skip   %s  Log"%[keys.use,keys.skip,keys.log]
 	elif caption_bg.visible:
 		hook.text = "X  Skip" if use_pad else keys.skip+"  Skip"

@@ -24,7 +24,7 @@ func observe_contact() -> void:
 			check(whisper>0 and absf(outside[0]-whisper-3.)<.034,"First outside tap three seconds after the whisper")
 		if index==3:
 			await frames(2)
-			check(game.hud.alert.visible and "same rhythm" in game.hud.alert.text,"Caption for the returned rhythm")
+			check(game.hud.alert.visible and game.hud.alert.text=="[ A third knock outside. ]","Caption the last outside knock without explaining it")
 			await snapshot("entry-outside")
 	)
 
