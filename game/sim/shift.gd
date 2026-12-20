@@ -23,8 +23,28 @@ const INDEX := [
 const BUS_CLUES := {
     "heard:bus_river_0":"railroad crossing bell",
     "heard:bus_river_1":"", # Identifies the structure, not a location clue.
+    "heard:bus_river_3":"", # The same emergency latch is heard again after the rescue.
     "heard:bus_river_4":"double fire siren",
     "heard:bus_river_5":"apple bins by the tracks"
+}
+# Local witnesses can corroborate the sounds without supplying a bridge
+# name. The duplicate latch is deliberately left off the incident sheet.
+const ROAD_NOTES := {
+    "bridge_radio_0":"Fire 2   /   double horn near the freight gate",
+    "vega_bus_1":"Vega   /   dam road. One vehicle at a time.",
+    "bus_clue_0":"Cal   /   low road, rail arm by the shed",
+    "cal_list_0":"Bus 7   /   eight for the Grange. His daughter stays aboard.",
+    "motel_patient_1":"Ora   /   Amos in Room 6, by the ice machine",
+    "bus_saved_1":"Bus 7   /   00:12. All nine aboard.",
+    "bus_saved_3":"Bus 7   /   00:12. Air horn behind him.",
+    "medic_blocked_0":"Medic 3   /   00:18. Air horn.",
+    "cal_aftermath_1":""
+}
+const APPROACH_GRID := {"Ridge":"E1", "Cider":"E2", "Quarry":"E4"}
+const FIELD_NOTES := {
+    "E1":"DAM GATE   SINGLE LANE",
+    "E2":"CO-OP   RAIL   FIRE 2",
+    "E4":"ROCK HOPPER   BARRIER"
 }
 const OPENING_DETAILS := {
     "ridge_access_1":"pipe_walk",
@@ -191,7 +211,27 @@ func _seen(id: String) -> bool:
 func listens_for(clip:String) -> bool:
     # Only completed or consciously skipped captions can contribute details
     # to the incident journal. Never advance a contact on a dropped line.
-    return ("heard:"+clip) in BUS_CLUES or clip in OPENING_DETAILS
+    return ("heard:"+clip) in BUS_CLUES or clip in ROAD_NOTES or clip in OPENING_DETAILS
+
+func _road_note(clip:String) -> void:
+    # The host sends this receipt only after a complete line or deliberate
+    # caption skip. Later calls can be queued while a tape is playing.
+    if state.get("chapter",1)!=1:
+        return
+    var take:String=clip.rsplit("_",true,1)[0]
+    if take in ["bus_saved","medic_blocked"]:
+        if take not in state.originals.get(take.get_slice("_",0),[]):
+            return
+    elif take=="cal_aftermath":
+        if not _seen("cal_aftermath"):
+            return
+    elif state.voice!=take:
+        return
+    if not _mark("heard:"+clip):
+        return
+    if ROAD_NOTES[clip]!="":
+        _log(ROAD_NOTES[clip])
+    _refresh()
 
 func _detail(clip:String) -> void:
     var detail:String=OPENING_DETAILS[clip]
@@ -205,10 +245,15 @@ func _detail(clip:String) -> void:
     var incident:="medic" if detail in ["oxygen_call","foot_route"] else "relay"
     # A later archive replay still has its transcript. Never add a new
     # request for oxygen or a live relay hazard after the result is in.
-    if not _active(incident) or not state.records.has(incident) or not _mark(detail):
+    if not _active(incident) or not state.records.has(incident):
+        return
+    if clip=="motel_recognizes_1":
+        _mark("named_amos")
+    if not _mark(detail):
         return
     match detail:
-        "oxygen_call": _log("Pine Rest   /   Room 6 needs oxygen")
+        "oxygen_call":
+            _log("Room 6   /   Amos needs oxygen" if _knows_amos() else "Pine Rest   /   Room 6 needs oxygen")
         "foot_route": _log("Fire 2   /   leave on foot by 00:12")
         "relay_site": _log("Fire 2   /   Old Exchange")
         "relay_feed": _log("Exchange feed switches at 00:27:30")
@@ -236,6 +281,24 @@ func _bridge_reported() -> bool:
     # Opening the map or hearing just a crossing bell cannot establish
     # what collapsed. Older saves have only the later siren and bins.
     return _seen("heard:bus_river_1") or _seen("heard:bus_river_4") or _seen("heard:bus_river_5")
+
+func _can_read_mark() -> bool:
+    # A local witness and three sounds are enough to read a pin directly.
+    # Offer the same shortcut on every crossing. Cal can still disagree.
+    return (state.pin in APPROACH_GRID and _seen("map_after") and
+        _seen("heard:bus_river_0") and _seen("heard:bus_river_4") and _seen("heard:bus_river_5") and
+        (_seen("heard:bus_clue_0") or _seen("heard:bridge_radio_0") or _seen("heard:vega_bus_1")))
+
+func _read_crossing(point:String) -> void:
+    _mark("crossing:"+point)
+    state.bus_readback = "choose"
+    if point == "Cider":
+        state.bus_readback = point
+        _log("Bus 7   /   Cider read back. Awaiting detour.")
+    _clip("cross_" + point.to_lower())
+
+func _knows_amos() -> bool:
+    return _seen("heard:motel_patient_1") or _seen("named_amos")
 
 func _medic_safe() -> bool:
     return state.medic_route in ["catwalk", "clinic"] or (state.medic_route == "Ridge" and not _bus_safe())
@@ -615,9 +678,9 @@ func _objective() -> String:
                 return "Ask about Cal’s route or replay Bus 7 at the CRT."
             return "Ask about his route and warn him before 00:12."
         if _seen("fix_requested") and _patrol_in_time():
-            if state.pin != "Cider":
+            if state.pin not in APPROACH_GRID:
                 return "Pin a crossing on the map for Vega by 00:10."
-            return "Give Vega the crossing on 155.7 by 00:10."
+            return "Give Vega your map mark on 155.7 by 00:10."
         if not _bridge_reported():
             if not _seen("map_after"):
                 return "Replay Bus 7 at the CRT or check the wall map • 00:12."
@@ -629,7 +692,7 @@ func _objective() -> String:
         if not _seen("map_after"):
             if not _patrol_in_time():
                 return "Check the bridge on the map. Call Bus 7 before 00:12."
-            return "Match the sounds to a bridge on the wall map."
+            return "Match the sounds to a bridge. Both maps have a road card."
         if not _seen("directory_after"):
             return "Find Bus 7 in the desk directory. Call before 00:12."
         if not _patrol_in_time():
@@ -661,6 +724,8 @@ func _objective() -> String:
                 return "Ask Medic 3 about foot access. Leave by 00:12."
             return "Replay Medic 3 at the CRT or dial 3103. On foot by 00:12."
         if _bus_safe():
+            if _seen("pipe_walk"):
+                return "Fire 2 • Lenora’s pipe walk. Leave on foot by 00:12."
             if _seen("foot_route") or _seen("medic_map"):
                 return "Fire 2 can carry oxygen. Leave on foot by 00:12."
             return "Pine Rest needs oxygen. Check the map. On foot by 00:12."
@@ -697,6 +762,31 @@ func _objective() -> String:
 
 func _ridge_window() -> bool:
     return time<ACCESS_CUTOFF and state.records.get("bus")=="bus_saved" and _seen("compare")
+
+func _booth_hold() -> bool:
+    # A trace of the other driver. Checking the caller's story against both
+    # tapes can put his unit in two places. Never ring or assign a task.
+    return (BUS+LEAD+20.<=time and time<MEDIC+LEAD-30. and state.power and
+        state.contact=="" and line_notice=="" and state.bus_result=="saved" and _medic_safe() and
+        _seen("heard:bus_river_3") and _seen("heard:bus_saved_1") and
+        _seen("heard:cal_aftermath_1") and not _seen("heard_booth"))
+
+func _road_check(rows: PackedStringArray) -> void:
+    # Put the last field mark next to the sound notes, even if it is the
+    # wrong crossing. The dispatcher makes the match. Keep the space free
+    # as soon as a second emergency is on the board.
+    if time>=MEDIC or _bus_safe():
+        return
+    var sounds:=PackedStringArray()
+    if _seen("heard:bus_river_0"): sounds.append("BELL")
+    if _seen("heard:bus_river_4"): sounds.append("2 BLASTS")
+    if _seen("heard:bus_river_5"): sounds.append("BINS")
+    if sounds.is_empty():
+        return
+    rows.append("TAPE  "+"  ".join(sounds))
+    if state.pin in APPROACH_GRID:
+        var grid:String=APPROACH_GRID[state.pin]
+        rows.append("PIN "+grid+" "+FIELD_NOTES[grid])
 
 func _access_tape(menu: Dictionary) -> void:
     if not _seen("ridge_access"):
@@ -740,13 +830,18 @@ func _screen() -> String:
             rows.append("RELAY ON BATTERY")
         else:
             rows.append("LOCAL  /  0009")
+        _road_check(rows)
         if _ridge_window() and not _seen("ridge_access") and state.contact=="" and ringing=="":
-            rows.append("RIDGE ACCESS   MEDIC 3 3103")
+            # The first sound of the horn belongs to the bus. Let it land
+            # before naming the unit on the other end of the access number.
+            rows.append("RIDGE ACCESS   MEDIC 3 3103" if _seen("heard:bus_saved_3") else "RIDGE ACCESS   COUNTY  3103")
         # Wait until Cal has reported in and an oxygen route is covered.
         # Add a desk entry without replacing the archive or a deadline.
         if BUS + LEAD + 20. <= time and time < MEDIC + LEAD - 30.:
             if state.bus_result=="saved" and _medic_safe() and not _seen("cal_aftermath") and state.contact=="" and ringing=="":
                 rows.append("BUS 7  /  CALL BACK 2174")
+            if _booth_hold():
+                rows.append("BUS 7  /  WEST BOOTH  /  HOLD")
     return "\n".join(rows)
 
 func _ready_to_wait() -> bool:
@@ -884,7 +979,9 @@ func _radio_options(channel: String) -> Dictionary:
                 if not _foot_available():
                     menu["fire_run"] = "Check ETA • foot crew too late"
                 elif _seen("oxygen_call"):
-                    menu["fire_run"] = "Pine Rest oxygen • both on foot [6 min]"
+                    var patient:="Amos" if _knows_amos() else "Pine Rest"
+                    var route:="via pipe" if _seen("pipe_walk") else "on foot"
+                    menu["fire_run"] = "%s • oxygen • both %s [6 min]" % [patient,route]
                 else:
                     menu["fire_run"] = "Assist Medic 3 • both on foot [6 min]"
             _relay_choices(menu,false)
@@ -918,25 +1015,31 @@ func _call_options() -> Dictionary:
                 if state.bus_readback == "choose":
                     # North to south unless the player has marked a crossing.
                     # A pin reorders the list without making a decision.
-                    var crossings := ["Ridge", "Cider", "Quarry"]
+                    var crossings := APPROACH_GRID.keys()
                     if state.pin in crossings:
                         crossings.erase(state.pin)
                         crossings.push_front(state.pin)
                     for point in crossings:
                         var pin := " • map pin" if state.pin == point else ""
-                        menu["crossing:" + point] = "Danger at " + MAP_POINTS[point] + pin
+                        var grid:String = APPROACH_GRID[point]+"  /  " if _seen("map_after") else ""
+                        menu["crossing:" + point] = grid + MAP_POINTS[point] + pin
                     menu["bus_back"] = "Ask Cal another question"
                     return menu
                 if state.bus_readback == "Cider":
                     return {
-                        "bus_warn":"Ridge Cut detour • confirm before 00:12",
-                        "bus_wrong":"Send him toward closed Quarry Bridge",
+                        "bus_warn":"Take Ridge Cut • turn before 00:12",
+                        "bus_wrong":"Take Quarry Road • turn before 00:12",
                         "bus_back":"Correct the crossing"
                     }
-                menu["bus_clue"] = "Ask which road he's on"
+                menu["bus_clue"] = "Ask about the packing sheds" if _seen("heard:bus_river_5") else "Ask which road he's on"
+                if _can_read_mark():
+                    menu["bus_mark"] = "Read my pin • %s  /  %s" % [APPROACH_GRID[state.pin], MAP_POINTS[state.pin]]
                 menu["bus_hazard"] = "Warn Cal about the crossing…" if _bridge_reported() else "Report a road hazard…"
             if _active("medic") and _foot_available() and state.bus_route == "Ridge" and not _medic_safe():
-                menu["cal_pass"] = "Ask him to let the ambulance pass" if _seen("oxygen_call") else "Ask if anyone can get past"
+                if _seen("heard:bus_saved_3") and _seen("heard:medic_blocked_0"):
+                    menu["cal_pass"] = "Can you let those lights past?"
+                else:
+                    menu["cal_pass"] = "Ask him to let the ambulance pass" if _seen("oxygen_call") else "Ask if anyone can get past"
             _passenger_check(menu)
             if state.bus_result == "":
                 menu["cal_list"] = "Check the passenger list"
@@ -1217,6 +1320,9 @@ func _dispatch(id: String) -> void:
 func act(id: String) -> void:
     if ending != "":
         return
+    if id.begins_with("heard:") and id.substr(6) in ROAD_NOTES:
+        _road_note(id.substr(6))
+        return
     if id.begins_with("heard:") and id.substr(6) in OPENING_DETAILS:
         _detail(id.substr(6))
         return
@@ -1230,8 +1336,10 @@ func act(id: String) -> void:
                 return
             for row in history:
                 if str(row).ends_with("Bus 7   /   bell, double siren, apple bins"):
+                    _refresh()
                     return # Combined clue entry from an older save.
             _log("Bus 7   /   " + BUS_CLUES[id])
+            _refresh()
         return
     if id==WINDOW_WARNING:
         if window_open() and _mark(id):
@@ -1269,19 +1377,14 @@ func act(id: String) -> void:
         var parts := id.split(":")
         _clip(state.originals[parts[1]][int(parts[2])])
         _mark("compare")
-    elif id in ["bus_hazard","bus_back"] or id.begins_with("crossing:"):
+    elif id in ["bus_hazard","bus_back","bus_mark"] or id.begins_with("crossing:"):
         if options("call").has(id):
             if id == "bus_hazard":
                 state.bus_readback = "choose"
             elif id == "bus_back":
                 state.bus_readback = "choose" if state.bus_readback == "Cider" else ""
             else:
-                var point := id.trim_prefix("crossing:")
-                _mark(id)
-                if point == "Cider":
-                    state.bus_readback = point
-                    _log("Bus 7   /   Cider read back. Awaiting detour.")
-                _clip("cross_" + point.to_lower())
+                _read_crossing(state.pin if id == "bus_mark" else id.trim_prefix("crossing:"))
     elif id in ["bus_warn", "bus_wrong", "intercept", "medic_go", "fire_run", "motel_clinic", "relay_police", "relay_fire"]:
         if options("call").has(id) or options("radio:155.7").has(id) or options("radio:154.3").has(id):
             _dispatch(id)
@@ -1390,6 +1493,11 @@ func act(id: String) -> void:
             "archive":
                 if _mark(id):
                     _log("1965   /   Ruth Rowe. Dead exchange • 150.9")
+            "window:west":
+                if _booth_hold():
+                    if _mark("booth_plate"):
+                        _log("West booth   /   0188")
+                    alert.emit("[ The west booth is empty. On the glass, 0188. ]")
             "clock":
                 if state.read.has("bus") and _mark("clock_after"):
                     _log("Bus 7   /   00:03 received, 00:12 stamped")
