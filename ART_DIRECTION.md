@@ -20,7 +20,9 @@ One shadow-casting overhead spotlight and localized fluorescent, emergency and a
 
 The relief dispatcher belongs only to an impossible camera view. The 1990s headset, raincoat, collar and keyboard posture identify her before she turns. The shape of the chair stays fixed. She touches the earpiece at 2.05 seconds, turns between 2.15 and 3.38, then leans from 4.10 to 4.52. Save the elapsed viewing time if a feed can be restored. Closing the feed must hide the actor.
 
-Regenerate the original rig with `blender -b --factory-startup -t 2 --python tools/station/relief.py`, then reimport. Check the view with `godot --path game --script ../tools/station/cue.gd -- aperture 0 2.05 3.38 4.52`. The `near` and `profile` cameras isolate the rig without exterior scenery. These captures are visual checks, separate from playtesting.
+Regenerate the original rig in Blender 4.3 with `blender -b --factory-startup -t 1 --python tools/station/relief.py`, then reimport. The hands use a voxel remesh, the collar follows the knit garment and the slicker folds over the chair. Each moving part packs its finishes into vertex colours and UVs. The two eye highlights use a separate material. A shader bends the headset cord from the jack to the console.
+
+Run `godot --path game --script ../tools/station/cue.gd -- suite` to inspect the turn, peephole zoom, seated ending and security view. The `near` and `profile` cameras isolate the rig without exterior scenery. These captures are visual checks, separate from playtesting. The geometry check covers finish boundaries. The station validation checks the earpiece reach, 240 sampled poses, reflected layers and a sequence of out-of-order restores.
 
 ## Beyond the glass
 

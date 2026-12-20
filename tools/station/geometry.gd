@@ -12,7 +12,7 @@ func _check(value: bool, message: String) -> void:
 		push_error(message)
 		_failures += 1
 
-func _measure(label: String, branch: Node3D) -> void:
+func _measure(label: String, branch: Node3D, painted := true) -> void:
 	var triangles := 0
 	var vertices := 0
 	var surfaces := 0
@@ -45,8 +45,46 @@ func _measure(label: String, branch: Node3D) -> void:
 						break
 					has_enamel = has_enamel or density>0.
 					has_unpainted = has_unpainted or density==0.
-	_check(has_enamel and has_unpainted,"Missing finish class in "+label)
+	if painted:
+		_check(has_enamel and has_unpainted,"Missing finish class in "+label)
 	print(label,": ",triangles," triangles, ",vertices," vertices, ",surfaces," drawable surfaces")
+
+func _verify_actor(root_actor: Node3D) -> void:
+	var seen := {}
+	for part: MeshInstance3D in root_actor.find_children("*","MeshInstance3D",true,false):
+		if part.name=="Drape":
+			var panels := part.mesh.surface_get_arrays(0)
+			_check(panels[Mesh.ARRAY_TEX_UV]!=null,"Canvas has no panel coordinates.")
+			if panels[Mesh.ARRAY_TEX_UV]!=null:
+				for uv in panels[Mesh.ARRAY_TEX_UV]:
+					if uv.x<0. or uv.y<0. or uv.x>1. or uv.y>1.:
+						_check(false,"Canvas samples outside of the folded panels.")
+						break
+			continue
+		for n in part.mesh.get_surface_count():
+			var mat := part.get_active_material(n)
+			if not mat is ShaderMaterial or not mat.shader.resource_path.ends_with("relief.gdshader"):
+				continue
+			var data := part.mesh.surface_get_arrays(n)
+			if data[Mesh.ARRAY_TEX_UV]==null or data[Mesh.ARRAY_COLOR]==null:
+				_check(false,"Relief has missing paint coordinates.")
+				continue
+			var uv: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+			var colors: PackedColorArray = data[Mesh.ARRAY_COLOR]
+			var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+			for i in range(0,indices.size(),3):
+				var a := indices[i]
+				var b := indices[i+1]
+				var c := indices[i+2]
+				if uv[a]!=uv[b] or uv[b]!=uv[c] or colors[a]!=colors[b] or colors[a]!=colors[c]:
+					_check(false,"Actor finish changed across a face of "+part.name)
+					break
+				if colors[a].a<.99 or uv[a].y<.1 or uv[a].y>1.:
+					_check(false,"Corrupt actor pigment or roughness.")
+					break
+				seen[floori(uv[a].x)] = true
+	for k in 7:
+		_check(seen.has(k),"Missing actor finish %d."%k)
 
 func _verify_chamfer(size: Vector3, mesh: ArrayMesh) -> void:
 	var arrays := mesh.surface_get_arrays(0)
@@ -76,6 +114,9 @@ func _run() -> void:
 	_measure("Station",room)
 	room.sync({"campaign":true,"chapter":2,"patch":[0,0,0,0,0,0]})
 	_measure("Annex",room.service)
+	room.sync({"double":true,"double_time":2.05})
+	_measure("Relief",room.replacement,false)
+	_verify_actor(room.replacement.model)
 	for size in room._bevels:
 		_verify_chamfer(size,room._bevels[size])
 	print("Checked ",room._bevels.size()," component sizes. Total failures: ",_failures)

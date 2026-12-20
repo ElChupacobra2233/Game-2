@@ -4,6 +4,7 @@ uniform sampler2D cloth : source_color, filter_linear_mipmap_anisotropic, repeat
 
 uniform sampler2D stencil : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool returned = false;
+uniform bool folded = false;
 
 void fragment() {
 	vec4 fabric = texture(cloth,UV);
@@ -17,6 +18,11 @@ void fragment() {
 	ROUGHNESS = fabric.a;
 	SPECULAR = .48;
 	METALLIC = .068;
+	if (folded) {
+		ALBEDO *= vec3(.73,.72,.65);
+		ROUGHNESS = min(.96,ROUGHNESS+.115);
+		SPECULAR = .31;
+	}
 	if (!FRONT_FACING) {
 		ALBEDO *= .46;
 		NORMAL = -NORMAL;

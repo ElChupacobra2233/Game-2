@@ -9,42 +9,32 @@ const LOWER := .251
 var model: Node3D
 var spine: Node3D
 var head: Node3D
-var _wire := ImmediateMesh.new()
-var _lead := StandardMaterial3D.new()
+var _lead := ShaderMaterial.new()
 var _eyes := StandardMaterial3D.new()
 var _right: Array
 var _left: Array
 var _last := -1.
-var _finishes := {}
-const HAIR := ["WetHair","Streak","Grey"]
-const SKIN := ["Wax","Clay"]
-const CLOTH := ["Wool","Ribbing","Piping","Uniform","Collar","Cream","Slicker","Reflector","SlickerHem","Twill","Chair","Seams"]
 
 func _ready() -> void:
 	model = MODEL.instantiate()
 	add_child(model)
 	spine = model.get_node("Spine")
 	head = model.get_node("Head")
+	var fabric := ShaderMaterial.new()
+	fabric.shader = preload("res://world/relief.gdshader")
+	fabric.set_shader_parameter("grain",preload("res://world/finishes/grain.png"))
 	for part in model.find_children("*","MeshInstance3D",true,false):
 		part.layers = FIGURE_LAYER
 		for n in part.mesh.get_surface_count():
 			var m: StandardMaterial3D = part.mesh.surface_get_material(n)
-			if m.resource_name in HAIR or m.resource_name in SKIN or m.resource_name in CLOTH:
-				var kind := 0
-				if m.resource_name in HAIR:
-					kind = 1
-				if m.resource_name in SKIN:
-					kind = 2 if part.name == "Head" else 3
-				var key := m.resource_name + str(kind)
-				if not _finishes.has(key):
-					var finish := ShaderMaterial.new()
-					finish.shader = preload("res://world/relief.gdshader")
-					finish.set_shader_parameter("grain",preload("res://world/finishes/grain.png"))
-					finish.set_shader_parameter("pigment",m.albedo_color)
-					finish.set_shader_parameter("roughness",m.roughness)
-					finish.set_shader_parameter("fabric",kind)
-					_finishes[key] = finish
-				part.set_surface_override_material(n,_finishes[key])
+			if m.resource_name == "Relief":
+				part.set_surface_override_material(n,fabric)
+			if part.name == "Drape":
+				var canvas := ShaderMaterial.new()
+				canvas.shader = preload("res://world/slicker.gdshader")
+				canvas.set_shader_parameter("cloth",preload("res://world/finishes/slicker.png"))
+				canvas.set_shader_parameter("folded",true)
+				part.set_surface_override_material(n,canvas)
 			if m.resource_name == "Return":
 				_eyes = m.duplicate()
 				_eyes.emission_enabled = true
@@ -53,11 +43,21 @@ func _ready() -> void:
 	_right = [model.get_node("UpperR"),model.get_node("ForeR"),model.get_node("HandR")]
 	_left = [model.get_node("UpperL"),model.get_node("ForeL"),model.get_node("HandL")]
 	var cord := MeshInstance3D.new()
-	cord.mesh = _wire
+	# A single jacketed cord follows the left earpiece through the turn.
+	# Bend a static cylinder so the wire keeps its width at side angles.
+	var jacket := CylinderMesh.new()
+	jacket.top_radius = .0026
+	jacket.bottom_radius = .0026
+	jacket.height = 1.
+	jacket.radial_segments = 7
+	jacket.rings = 32
+	jacket.cap_top = false
+	jacket.cap_bottom = false
+	cord.mesh = jacket
 	cord.layers = FIGURE_LAYER
-	_lead.albedo_color = Color("1b1913")
-	_lead.roughness = .47
-	_lead.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cord.custom_aabb = AABB(Vector3(-.56,.51,-.67),Vector3(.92,1.,1.05))
+	_lead.shader = preload("res://world/cord.gdshader")
+	cord.material_override = _lead
 	add_child(cord)
 	_spill(Vector3(-.31,1.49,-.38),"92d9df",.71,1.32)
 	_spill(Vector3(.42,1.39,.36),"ffb075",.23,.88)
@@ -108,7 +108,9 @@ func pose(seconds: float) -> void:
 	var hand := keyboard.slerp(headset,reach).slerp(Basis.from_euler(Vector3(-1.04,.16,-1.26)),lower)
 	_arm(_right,1.,target,hand)
 	_arm(_left,-1.,Vector3(-.116,.821-tap,-.408),Basis.from_euler(Vector3(-.101,.111,.03)))
-	_cable(head.transform*Vector3(-.099,.094,.007),Vector3(-.318,.792,-.521))
+	_lead.set_shader_parameter("jack",head.transform*Vector3(-.104,.069,.016))
+	_lead.set_shader_parameter("hang",head.transform*Vector3(-.151,-.098,-.014))
+	_lead.set_shader_parameter("turn",turn)
 
 func _arm(parts: Array, side: float, wrist: Vector3, hand_basis: Basis) -> void:
 	var shoulder := spine.transform * Vector3(side*.171,.468,-.031)
@@ -122,15 +124,3 @@ func _arm(parts: Array, side: float, wrist: Vector3, hand_basis: Basis) -> void:
 	parts[0].transform = Transform3D(Basis.looking_at(shoulder.direction_to(elbow), Vector3.BACK),shoulder)
 	parts[1].transform = Transform3D(Basis.looking_at(elbow.direction_to(wrist),Vector3.RIGHT),elbow)
 	parts[2].transform = Transform3D(hand_basis,wrist)
-
-func _cable(start: Vector3, end: Vector3) -> void:
-	_wire.clear_surfaces()
-	var loop := Vector3(-.342,.63,-.13)
-	_wire.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP,_lead)
-	for i in 22:
-		var f := float(i)/21.
-		var point := start.bezier_interpolate(start+Vector3(-.17,-.29,.091),loop,end,f)
-		_wire.surface_set_normal(Vector3.BACK)
-		_wire.surface_add_vertex(point+Vector3.RIGHT*.0028)
-		_wire.surface_add_vertex(point-Vector3.RIGHT*.0028)
-	_wire.surface_end()

@@ -97,6 +97,10 @@ func _check_station() -> void:
 	_check_trays(room)
 	_check_stencil(room,player.camera)
 	var actor = room.replacement
+	for part in actor.find_children("*","MeshInstance3D",true,false):
+		_expect(part.layers==actor.FIGURE_LAYER,"A body part leaked into the office reflection.")
+	for bulb in actor.find_children("*","Light3D",true,false):
+		_expect(bulb.light_cull_mask==actor.FIGURE_LAYER,"Viewing the double changed office illumination.")
 	_expect(not actor.visible,"The relief dispatcher is visible in ordinary play.")
 	room.sync({"double":true,"double_time":0.})
 	_expect(actor.visible and actor.head.basis.z.z > .92,"Double did not face the console initially.")
@@ -104,6 +108,12 @@ func _check_station() -> void:
 	for frame in 240:
 		var seconds := frame/40.
 		actor.pose(seconds)
+		var jack: Vector3 = actor._lead.get_shader_parameter("jack")
+		_expect(jack.is_equal_approx(actor.head.transform*Vector3(-.104,.069,.016)),"Headset cable detached.")
+		if frame==82:
+			var hand: Vector3=actor._right[2].transform*Vector3(0.,.006,-.105)
+			var ear: Vector3=actor.head.transform*Vector3(.122,.122,.013)
+			_expect(hand.distance_to(ear)<.047,"The hand missed the earpiece.")
 		_expect(actor.head.transform.is_finite(),"Nonfinite head pose at %f." % seconds)
 		for rig in [actor._right,actor._left]:
 			for limb in rig:
@@ -111,12 +121,30 @@ func _check_station() -> void:
 			_expect(is_equal_approx(rig[0].position.distance_to(rig[1].position),actor.UPPER),"Upper arm detached at %f." % seconds)
 			_expect(is_equal_approx(rig[1].position.distance_to(rig[2].position),actor.LOWER),"Forearm detached at %f." % seconds)
 	_expect(actor.head.basis.z.z < -.94,"Double did not look back towards the door.")
+	var samples := [0.,1.04,1.29,2.05,2.15,2.75,3.38,4.10,4.52]
+	var poses := []
+	for t in samples:
+		room.sync({"double":true,"double_time":t})
+		poses.append(_pose(actor))
+	room.sync({})
+	for i in [4,7,1,8,5,3,2,6,0]:
+		room.sync({"double":true,"double_time":samples[i]})
+		_expect(poses[i]==_pose(actor),"Scrubbing gave a different pose or light level.")
 	room.sync({"double":true,"double_time":0.})
 	_expect(actor.head.transform.is_equal_approx(first),"Replay of the turn was nondeterministic.")
 	room.sync({})
 	_expect(not actor.visible,"Double remained in the room after the feed closed.")
 	print("Station validation: ",views.size()," ray targets. Total failures: ",failures.size())
 	quit(0 if failures.is_empty() else 1)
+
+func _pose(actor) -> Array:
+	var result := [actor.spine.transform,actor.head.transform,actor._eyes.emission_energy_multiplier]
+	for rig in [actor._right,actor._left]:
+		for joint in rig:
+			result.append(joint.transform)
+	for key in ["jack","hang","turn"]:
+		result.append(actor._lead.get_shader_parameter(key))
+	return result
 
 func _check_stencil(room, camera: Camera3D) -> void:
 	var cue := {"horror":3,"context":{"seen":{"archive":620.}},"director_memory":{}}
