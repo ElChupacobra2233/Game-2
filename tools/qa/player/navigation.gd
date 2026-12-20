@@ -11,10 +11,48 @@ func _pause_cycle(label:String) -> void:
 	check(game.menu.active=="pause" and focus()=="resume","Pause "+label)
 	var at:float=game.shift.time
 	await frames(8)
+	if label=="terminal row":
+		if not await select_action("settings"): return
+		await press(JOY_BUTTON_RIGHT_SHOULDER)
+		await dismiss()
+		check(game.menu.active=="pause","Return to pause from Picture")
 	check(game.shift.time==at,"No elapsed shift while paused at "+label)
 	await press(JOY_BUTTON_START)
 	check(game.mode=="play","Resume "+label)
 	check(focus()==choice and choice!="(none)","Retain "+label+" "+choice)
+
+func _focus_ink(b:Button) -> void:
+	var style:StyleBoxFlat=b.get_theme_stylebox("focus")
+	var text:=b.get_theme_color("font_focus_color").srgb_to_linear().get_luminance()
+	var bg:=style.bg_color.srgb_to_linear().get_luminance()
+	var ratio:=(maxf(text,bg)+.05)/(minf(text,bg)+.05)
+	check(ratio>=4.5 and style.border_width_left>=3,"Legible text and distinct controller focus for "+str(b.get_meta("command")))
+
+func _long_keys() -> void:
+	# Try both punctuation and the longest printed names the player can
+	# assign. Keep this separate fixture out of the stored preferences.
+	var keys:=preload("res://controls.gd")
+	var m:=preload("res://ui/menu.gd").new()
+	var h:=preload("res://ui/hud.gd").new()
+	root.add_child(m)
+	root.add_child(h)
+	for row in [[KEY_PAGEDOWN,KEY_PAGEUP,KEY_BRACKETLEFT,KEY_BRACKETRIGHT,KEY_APOSTROPHE,KEY_SEMICOLON,KEY_INSERT,KEY_PERIOD],
+			[KEY_INSERT,KEY_SHIFT,KEY_SPACE,KEY_RIGHT,KEY_PAGEDOWN,KEY_PAGEUP,KEY_LEFT,KEY_HOME]]:
+		var layout:=keys.STANDARD.duplicate()
+		var actions:=["forward","left","backward","right","use","light","log","seat"]
+		for index in actions.size(): keys.assign(layout,actions[index],row[index])
+		var names:Dictionary=keys.names(layout)
+		m.help(names)
+		h.controls(names,true,true)
+		h.frame(.1,"radio","","","",true,true)
+		await frames(3)
+		check(h.hint.text.contains(names.walk) and root.get_visible_rect().encloses(h.hint.get_global_rect()),"First-use hint fits "+names.walk)
+		var headings:={}
+		for l in m.find_children("*","Label",true,false): headings[l.text]=l.get_global_rect()
+		check(headings[names.walk].end.x<headings["Left stick"].position.x,"Key legends stay clear of controller instructions")
+	h.queue_free()
+	m.queue_free()
+	await frames()
 
 func _fresh() -> void:
 	var m=game.menu
@@ -30,6 +68,8 @@ func _fresh() -> void:
 	if m.capture_key!="": await press(JOY_BUTTON_B)
 	await press(JOY_BUTTON_LEFT_SHOULDER)
 	check(m.category==3,"Accessibility from keyboard")
+	_focus_ink(m.widgets.flash_reduce)
+	_focus_ink(m.done_button)
 	await press(JOY_BUTTON_A)
 	await press(JOY_BUTTON_DPAD_DOWN)
 	await press(JOY_BUTTON_A)
@@ -68,6 +108,11 @@ func _objects() -> void:
 	await press(JOY_BUTTON_DPAD_LEFT)
 	check(focus()!="close","Select a log control")
 	await _pause_cycle("log control")
+	await click(game.documents.editor.get_global_rect().get_center())
+	await type_text("lane")
+	await _pause_cycle("typing")
+	await type_text(" 1")
+	check(game.items.notes=="lane 1","Keep the cursor inside the notebook across pause")
 	await dismiss()
 	if not await interact("crt"): return
 	await press(JOY_BUTTON_DPAD_DOWN)
@@ -133,3 +178,4 @@ func exercise_scene() -> void:
 	await frames(115)
 	await _objects()
 	await _archive()
+	await _long_keys()

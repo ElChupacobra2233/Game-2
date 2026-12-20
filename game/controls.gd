@@ -17,6 +17,11 @@ static func name_of(key:int) -> String:
 	if DisplayServer.get_name()!="headless":
 		var legend := DisplayServer.keyboard_get_keycode_from_physical(key)
 		if legend!=KEY_NONE: code=legend
+	# Use the cap printed on the local keyboard, not long engine names
+	# such as BracketRight. Four of those can cover the controller column.
+	if code>=33 and code<=126: return String.chr(code)
+	if code==KEY_PAGEUP: return "PgUp"
+	if code==KEY_PAGEDOWN: return "PgDn"
 	return OS.get_keycode_string(code)
 
 static func physical(event:InputEventKey) -> int:
@@ -61,5 +66,5 @@ static func names(keys:Dictionary) -> Dictionary:
 	for id in STANDARD:
 		out[id]=name_of(keys.get(id,STANDARD[id]))
 	var walk:Array[String]=[out.forward,out.left,out.backward,out.right]
-	out.walk=(" " if walk.any(func(k): return k.length()>1) else "").join(walk)
+	out.walk=(" " if walk.any(func(k): return k.length()>1 or k<"A" or k>"Z") else "").join(walk)
 	return out

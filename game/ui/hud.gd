@@ -23,6 +23,7 @@ var speech:Label
 var speaker:Label
 var subtitle_stack:VBoxContainer
 var hint:Label
+var key_hint := ""
 var intro:Control
 var dateline:Label
 var title:Label
@@ -58,6 +59,7 @@ func _ready() -> void:
 	bell = label(self,"",Rect2(867,30,370,50),18,AMBER,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
 	shadow(bell)
 	hint = label(self,"",Rect2(70,656,1140,38),16,CREAM,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+	_key_hint()
 	shadow(hint)
 	hook = label(self,"",Rect2(791,659,445,32),15,CREAM,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
 	shadow(hook)
@@ -112,6 +114,7 @@ func on_plate(entry,enabled:bool)->void:
 
 func controls(labels:Dictionary,strong:bool,stay:bool) -> void:
 	keys=labels
+	_key_hint()
 	keep_task=stay
 	solid_back.set_meta("enabled",strong)
 	prompt.add_theme_font_size_override("font_size",21 if strong else 18)
@@ -120,6 +123,13 @@ func controls(labels:Dictionary,strong:bool,stay:bool) -> void:
 	var dot_size:=6 if strong else 4
 	dot.position=Vector2(640,360)-Vector2.ONE*dot_size*.5
 	dot.size=Vector2.ONE*dot_size
+
+func _key_hint() -> void:
+	# Full-size type, even when the walking keys all have long names.
+	var cues:=PackedStringArray([keys.walk+"  Move","Mouse  Look",keys.use+"  Interact",keys.seat+"  Sit / stand",keys.log+"  Log",keys.light+"  Flashlight"])
+	key_hint="     ".join(cues)
+	if MONO.get_string_size(key_hint,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x>1140.:
+		key_hint="   ".join(cues)
 
 func _place_prompt(id:String) -> void:
 	# From the seated eye the VHF display is directly below the reticle.
@@ -221,7 +231,7 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 		prompt.text=wording
 		_place_prompt(id)
 	hint.visible = free and intro_timer<.45 and help_timer>0 and not caption_bg.visible and receiver==""
-	hint.text = "L  Move    R  Look    A  Interact    ↓  Sit / stand    View  Log" if use_pad else "%s  Move     Mouse  Look     %s  Interact     %s  Sit / stand     %s  Log     %s  Flashlight"%[keys.walk,keys.use,keys.seat,keys.log,keys.light]
+	hint.text = "L  Move    R  Look    A  Interact    ↓  Sit / stand    View  Log" if use_pad else key_hint
 	hook.visible = free
 	if receiver=="red" and free and id=="atlas":
 		hook.text = "A  Mark map   B  Hang up   X  Skip" if use_pad else "%s  Mark map   Esc  Hang up   %s  Skip"%[keys.use,keys.skip]

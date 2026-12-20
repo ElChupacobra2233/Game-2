@@ -122,7 +122,7 @@ func settings(prefs:Dictionary,page:int=0) -> void:
 	fill(left,Rect2(303,0,803,608),SURFACE)
 	fill(left,Rect2(0,0,1106,4),Color("ad3e30"))
 	label(left,"SETTINGS",Rect2(33,28,266,76),54,CREAM,DISPLAY)
-	label(left,"BELLWETHER  /  911",Rect2(36,96,255,32),15,AMBER,MONO)
+	label(left,"BELLWETHER  /  911",Rect2(36,104,255,24),15,AMBER,MONO)
 	for i in CATEGORIES.size():
 		var tab:=button(left,"tab|"+str(i),CATEGORIES[i],Rect2(23,168+i*56,257,49),"menu",21)
 		if i==category:
@@ -141,7 +141,7 @@ func settings(prefs:Dictionary,page:int=0) -> void:
 		var i:=0
 		for row in ROWS[category]:
 			var y:=93+i*(42 if ROWS[category].size()>8 else 48)
-			label(left,row[1],Rect2(340,y,358,45),21,CREAM)
+			label(left,row[1],Rect2(340,y,319,45),21,CREAM)
 			var id:String=row[0]
 			var node:Control
 			match row.size():
