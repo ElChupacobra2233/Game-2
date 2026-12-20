@@ -54,7 +54,7 @@ The selected synthetic performance for `bus_river_1` uses a private, syllable-di
 
 `python tools/audio/sessions.py /path/to/private/sheets --campaign` exports one UTF-8 CSV per performer. The dispatcher and Operator have a shared sheet. Each row contains the spoken text, adjacent dialogue, direction, timing and expected filename. Campaign sheets include the incoming call time, personal question or decision that led to a line. Omit `--campaign` for the opening and aftermaths. Use `--performances /path/to/dry` to compare replacement WAVs with the mix. Add `--recorded-only` to a mix command to disable synthetic fallback for selected lines.
 
-`python tools/audio/trailer.py build/private_audio` writes a private 60-second sound edit, score stem and SRT. Verify timing after dialogue edits.
+`python tools/audio/trailer.py build/private_audio` writes a private 60-second sound edit, score stem and SRT. For the 24 fps in-engine cut, add `--sync-dial` and render to a separate folder. The four tones follow frames 485, 494, 503 and 512, with the CALL button at 521. Both cuts keep the same dialogue, score and captions. Verify timing after dialogue edits.
 
 ## Extended shift
 

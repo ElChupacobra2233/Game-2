@@ -21,7 +21,7 @@ def stamp(seconds):
     return f"00:{minutes:02d}:{whole:02d},{decimal:03d}"
 
 
-def render(folder):
+def render(folder, *, sync_dial=False):
     folder.mkdir(parents=True, exist_ok=True)
     lines = json.loads(SCRIPT.read_text())
     music = score.room(True)
@@ -73,10 +73,18 @@ def render(folder):
     glass = lines["bus_river"][2]["text"].replace("] ", "]\n", 1)
     captions.append((18.28,20.04,glass))
     clip("hangup",19.84,.6)
-    clip("pickup",20.16,.57,-.14)
-    clip("dial",20.39,.45,-.12,.42)
-    for i, digit in enumerate("2174"):
-        clip("dial_"+digit,20.845+i*.225,.43,-.14)
+    if sync_dial:
+        # Beige keypad highlights in the 24 fps cut, including the final CALL.
+        clip("pickup",20.058,.55,-.14)
+        clip("dial",20.119,.34,-.12,.081,fade=.017)
+        for digit, frame in zip("2174", (485,494,503,512)):
+            clip("dial_"+digit,frame/24,.43,-.14)
+        clip("dial_key",521/24,.30,-.14)
+    else:
+        clip("pickup",20.16,.57,-.14)
+        clip("dial",20.39,.45,-.12,.42)
+        for i, digit in enumerate("2174"):
+            clip("dial_"+digit,20.845+i*.225,.43,-.14)
     captions.append((20.12,21.83,"[Dialing the beige telephone.]"))
     voice("bus_present_0",21.98)
     clip("clear",25.24,.56)
@@ -113,4 +121,7 @@ def render(folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    render(parser.parse_args().folder)
+    parser.add_argument("--sync-dial", action="store_true",
+                        help="Align 2174 and CALL with the 24 fps in-engine camera edit")
+    args = parser.parse_args()
+    render(args.folder, sync_dial=args.sync_dial)
