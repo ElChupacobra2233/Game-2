@@ -321,6 +321,10 @@ func _broadcast(id: String) -> void:
     checkpoint.emit()
 
 func _return_call(event: Dictionary) -> void:
+    # An older shift may have filed the same call a minute earlier.
+    # Keep its actual take, timestamp and unread or partial status.
+    if state.messages.has(event.id):
+        return
     # Snapshot the actual take here. Later decisions never replace an
     # ordinary message with a different branch of the original conversation.
     for take in event.variants:

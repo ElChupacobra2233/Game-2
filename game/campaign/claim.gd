@@ -52,7 +52,9 @@ static func hint(s) -> String:
         "blank":
             # Make room for Fitch's plate test. The ticket stays on the peg.
             var first: bool = s.time >= 1980 and s.time < EntryContact.INVITE and s._relay_safe()
-            var later: bool = 3585<=s.time and s.time<3710 and "release" in s.state.active and s._solved("release")
+            # After the spur report and before Ira rings. Leave the same
+            # 125 seconds for an unhurried first look down the hall.
+            var later: bool = 3435<=s.time and s.time<3560 and "release" in s.state.active and s._solved("release")
             if first or later:
                 return "Optional • Kit left a claim ticket on his coat in the hall."
         "taken":

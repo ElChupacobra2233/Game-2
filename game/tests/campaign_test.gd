@@ -558,6 +558,33 @@ func _river() -> void:
     verify(is_equal_approx(s.state.water,7.06),"final gauge")
 
 func _mail() -> void:
+    s.restore(snapshots.release)
+    F.respond(s,"release",F.BEST.release)
+    F.until(s,3510.)
+    verify(not s.state.messages.has("c2_record"),"Let the spur report settle")
+    var before:Dictionary=s.dump()
+    F.until(s,3570.)
+    verify(s.ringing=="beige" and s.incoming_number=="6550","Ira in the interval before Fir Bend")
+    verify(s.state.incoming.until-s.time==70.,"Preserve the full answer window")
+    # A save between the two mail times can already contain this call.
+    var legacy:Dictionary=s._callbacks[3570.].duplicate(true)
+    legacy.at=3510.
+    legacy.until=3580.
+    for progress in ["missed","interrupted","heard"]:
+        s.restore(before)
+        s._return_call(legacy)
+        s.tick(1.)
+        if progress=="heard": F.receive(s)
+        if progress=="interrupted": F.acts(s,["beige","hangup"])
+        var saved:Dictionary=s.dump()
+        var count:int=s.history.size()
+        s.restore(saved)
+        F.until(s,3570.)
+        verify(s.state.messages==saved.state.messages and s.state.incoming==saved.state.incoming,
+            "Keep original voicemail and clock "+progress)
+        verify(s.history.size()==count,"Never log the same return twice "+progress)
+        F.until(s,3580.)
+        verify(s.ringing!="beige","Honor the original end of the call "+progress)
     s.restore(snapshots.wren)
     F.respond(s,"wren",F.BEST.wren)
     F.until(s,4460)
@@ -967,6 +994,9 @@ func _suggestions() -> void:
                 last = id
         s.restore(snapshots[last])
         F.respond(s,last,F.BEST[last])
+        if q.id == "c3_check_dub":
+            F.until(s,s._deadline("carbon"))
+            s.act("dub:matched")
         if q.has("file_at"):
             F.until(s,q.file_at)
             if s.ringing=="beige":
@@ -977,8 +1007,6 @@ func _suggestions() -> void:
             verify("follow:"+q.id in s.options("crt"),"available before reminder "+q.id)
             s.act("mail_back")
         F.until(s,q.suggest[0])
-        if q.id == "c3_check_dub":
-            s.act("dub:matched")
         if s.ringing == "beige":
             F.receive(s)
         verify(q.via in s.screen,"number on the CRT "+q.id)
@@ -1027,8 +1055,15 @@ func _followups() -> void:
     verify(not s.state.follow_open and "replay:spur" in s.options("crt"),"new forecast closes index")
     s.restore(snapshots.release)
     F.respond(s,"release",F.BEST.release)
-    F.until(s,3586)
-    verify("Kit" in s.objective,"second chance to notice claim")
+    F.until(s,3434.)
+    verify("Kit" not in s.objective,"Let the spur report settle before the ticket")
+    for second in [3435.,3559.99]:
+        F.until(s,second)
+        verify("Kit" in s.objective and s.ringing=="","Full second chance to notice claim")
+    F.until(s,3560.)
+    verify("Kit" not in s.objective,"Clear the reminder before Ira calls")
+    F.until(s,3570.)
+    verify(s.ringing=="beige" and "Kit" not in s.objective,"Ira has the line to himself")
     s.restore(snapshots.masons)
     F.respond(s,"masons",F.BEST.masons)
     s.act("archive")
