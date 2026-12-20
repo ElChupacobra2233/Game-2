@@ -119,6 +119,19 @@ func run() -> void:
 		game.use("crt")
 		await view("terminal_night")
 		edges()
+		await click("act|units")
+		await view("terminal_flood")
+		var screen:Label=game.console.screen_text
+		var face:Font=screen.get_theme_font("font")
+		var size:=screen.get_theme_font_size("font_size")
+		for route in game.shift.town.roads:
+			var status:String=game.shift.town.roads[route]
+			if status=="foot only": status="foot"
+			check((route+" "+status).to_upper() in screen.text,"Road visible: "+route)
+		check(screen.text.split("\n").size()<=9,"All rows visible")
+		for row in screen.text.split("\n"):
+			check(face.get_string_size(row,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x<=screen.size.x,"Road label width: "+row)
+		await click("act|back_log")
 		await click("act|remote")
 		check(game.modal=="remote" and game.equipment_view=="","Remote view")
 		game._close()

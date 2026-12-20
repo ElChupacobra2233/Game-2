@@ -134,9 +134,20 @@ func dispatch_summary(shift) -> String:
 		rows.append("%-10s  %s" % [str(name_).left(10).to_upper(),str(units[name_]).left(17).to_upper()])
 	rows.append("---------------------------")
 	var roads:Dictionary = town.get("roads",{})
-	for name_ in roads:
-		rows.append("%-10s  %s" % [str(name_).left(10).to_upper(),str(roads[name_]).left(17).to_upper()])
-	return "\n".join(rows.slice(0,9))
+	if roads.size()<=4:
+		for name_ in roads:
+			rows.append("%-10s  %s" % [str(name_).left(10).to_upper(),str(roads[name_]).left(17).to_upper()])
+	else:
+		# The spillway opens three more routes on the board. The tube has four
+		# road rows, so double the columns instead of cutting off live closures.
+		var cells:=PackedStringArray()
+		for name_ in roads:
+			var status:String=roads[name_]
+			if status=="foot only": status="foot"
+			cells.append((name_+" "+status).to_upper())
+		for i in range(0,cells.size(),2):
+			rows.append("%-16s %s"%[cells[i],cells[i+1]] if i+1<cells.size() else cells[i])
+	return "\n".join(rows)
 
 func field_options(shift) -> Dictionary:
 	var choices := {"back_log":"[ Return to call records ]"}
