@@ -23,6 +23,7 @@ verify shift -s res://tests/shift_test.gd
 verify smoke -s res://tests/shift_smoke.gd
 verify authoring -s res://tests/shift_authoring.gd
 verify integrated -s res://tests/integration.gd
+verify seat --fixed-fps 60 -s ../tools/qa/seat.gd
 verify reference --fixed-fps 60 -s ../tools/qa/reference.gd
 verify guidance --fixed-fps 60 -s ../tools/qa/guidance.gd
 verify preferences --fixed-fps 60 -s ../tools/qa/options.gd

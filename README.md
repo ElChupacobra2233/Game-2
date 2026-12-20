@@ -8,11 +8,12 @@ The opening takes about half an hour if you stay on the normal clock. A full nig
 
 ## Play
 
-Extract an entire desktop archive and run `HighWaterHotline.exe` or `./HighWaterHotline.x86_64`. Leave the adjacent PCK in place. Start with the cassette behind the beige telephone. Use headphones. The story involves children in peril, flooding, implied deaths, and medical distress. A reduced-flash option is available.
+Extract an entire desktop archive and run `HighWaterHotline.exe` or `./HighWaterHotline.x86_64`. Leave the adjacent PCK in place. Start with the cassette behind the red telephone, next to the coffee cup. Use headphones. The story involves children in peril, flooding, implied deaths, and medical distress. A reduced-flash option is available.
 
 | Action | Keyboard and mouse | Controller |
 |---|---|---|
 | Walk, look | WASD, mouse | Left stick, right stick |
+| Sit or stand at the desk | C | D-pad down |
 | Use, pick up, put down | E or click | A |
 | Step away | Esc or right click | B |
 | Inspect, lower viewpoint | Hold right click, Ctrl | LT, left stick press |
@@ -23,8 +24,9 @@ Extract an entire desktop archive and run `HighWaterHotline.exe` or `./HighWater
 | Save, restore | F5, F9 | Pause menu |
 | Paper size, pan | Wheel, drag | LB/RB, right stick |
 | Pin, read transcript | Click, T | Left stick + A, Y |
+| Road card, trace route | Q, left or right arrow | D-pad up, left or right |
 
-Use four digits and CALL. The map is on the right wall. The CRT can play an old version of a call, compare it to a revision and wait for the next report. The clock runs while using equipment. Retry restores the last incident. A manual save is independent of autosave. Interrupted speech repeats from the start of the sentence.
+Movement gets you up from the chair. Look left for the directory and dial four digits, then CALL. Choose either the folded map on the desk or the map on the right wall. They share pins. Trace a route to compare the approach to each crossing. The CRT can play an old version of a call, compare it to a revision and wait for the next report. The clock runs while using equipment. Retry restores the last incident. A manual save is independent of autosave. Interrupted speech repeats from the start of the sentence.
 
 ## Run from source
 

@@ -184,7 +184,7 @@ func _connect_focus() -> void:
 		c.focus_neighbor_bottom=c.get_path_to(done_button if bottom else nodes[i+1])
 		if c is Button:
 			c.focus_neighbor_left=c.get_path_to(nodes[i-7] if i>=7 and category==KEY_PAGE else tab)
-			if category==KEY_PAGE and i<6: c.focus_neighbor_right=c.get_path_to(nodes[i+7])
+			if category==KEY_PAGE and i<7: c.focus_neighbor_right=c.get_path_to(nodes[i+7])
 	done_button.focus_neighbor_left=done_button.get_path_to(default_button)
 	done_button.focus_neighbor_top=done_button.get_path_to(nodes.back())
 	default_button.focus_neighbor_right=default_button.get_path_to(done_button)

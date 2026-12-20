@@ -4,12 +4,12 @@ extends RefCounted
 const STANDARD := {
 	"forward":KEY_W, "left":KEY_A, "backward":KEY_S, "right":KEY_D, "lower":KEY_CTRL,
 	"use":KEY_E, "light":KEY_F, "turn":KEY_R, "log":KEY_TAB, "skip":KEY_SPACE,
-	"pause":KEY_P, "save":KEY_F5, "load":KEY_F9
+	"pause":KEY_P, "save":KEY_F5, "load":KEY_F9, "seat":KEY_C
 }
 const LABELS := {
 	"forward":"Forward", "left":"Left", "backward":"Back", "right":"Right", "lower":"Lower view",
 	"use":"Use", "light":"Flashlight", "turn":"Turn around", "log":"Shift log", "skip":"Skip speech",
-	"pause":"Pause", "save":"Quick save", "load":"Restore"
+	"pause":"Pause", "save":"Quick save", "load":"Restore", "seat":"Sit / stand"
 }
 
 static func name_of(key:int) -> String:
@@ -33,6 +33,15 @@ static func validate(saved:Variant) -> Dictionary:
 	if not (saved is Dictionary): return STANDARD.duplicate()
 	var out:=STANDARD.duplicate()
 	var used:={}
+	# A pre-chair layout can already have C assigned. Carry that binding
+	# forward and use its former key for the new action.
+	if not saved.has("seat") and saved.find_key(KEY_C)!=null:
+		var free:int=KEY_C
+		for code in STANDARD.values():
+			if code not in saved.values():
+				free=code
+				break
+		saved=saved.merged({"seat":free})
 	for id in STANDARD:
 		var value:Variant=saved.get(id,STANDARD[id])
 		if typeof(value)!=TYPE_INT or not allowed(value) or used.has(value): return STANDARD.duplicate()

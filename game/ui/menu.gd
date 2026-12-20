@@ -82,6 +82,7 @@ func help(legends:Dictionary={},page:int=0) -> void:
 	var rows := [
 		[
 			["Walk",k.walk,"Left stick"],
+			["Sit / stand at desk",k.seat,"D-pad down"],
 			["Look","Mouse","Right stick"],
 			["Use / lift / put down",k.use+"  or  Left click","A"],
 			["Back / hang up","Esc  or  Right click","B"],
@@ -101,6 +102,7 @@ func help(legends:Dictionary={},page:int=0) -> void:
 			["Select a response","Click  or  Enter","D-pad  +  A"],
 			["Camera feeds","1–4","LB  /  RB"],
 			["Read transcript","T","Y"],
+			["Road card / trace route","Q  /  Left or Right","D-pad  ↑  /  ← →"],
 			["Zoom paper","Wheel  or  + / –","LB  /  RB"],
 			["Pan paper","Drag","Right stick"],
 			["Place or lift a pin","Click","Left stick  +  A"],
@@ -119,10 +121,10 @@ func help(legends:Dictionary={},page:int=0) -> void:
 	var y:=126
 	for row in rows[page]:
 		fill(p,Rect2(45,y,936,1),Color("394040"))
-		label(p,row[0],Rect2(45,y,310,35),19)
-		label(p,row[1],Rect2(376,y,350,35),17,PALE,MONO)
-		label(p,row[2],Rect2(742,y,237,35),17,PALE,MONO)
-		y+=35
+		label(p,row[0],Rect2(45,y,310,32),19)
+		label(p,row[1],Rect2(376,y,350,32),17,PALE,MONO)
+		label(p,row[2],Rect2(742,y,237,32),17,PALE,MONO)
+		y+=32
 	var tip:="Change keys in Settings. Your shift log always keeps the current task." if page==0 else "The clock runs while you work. Use the terminal to replay calls or wait for reports."
 	label(p,tip,Rect2(45,557,727,67),19,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	first=button(p,"back","Back",Rect2(813,570,165,45),"primary",20,true)

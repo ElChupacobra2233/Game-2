@@ -201,8 +201,8 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 		name_text = "Answer "+id+" phone"
 	
 	prompt.text = ("A    " if use_pad else keys.use+"    ")+name_text
-	hint.visible = free and help_timer>0 and not caption_bg.visible and receiver==""
-	hint.text = "L  Move     R  Look     A  Interact     View  Log" if use_pad else "%s  Move      Mouse  Look      %s  Interact      %s  Log      %s  Flashlight"%[keys.walk,keys.use,keys.log,keys.light]
+	hint.visible = free and intro_timer<.45 and help_timer>0 and not caption_bg.visible and receiver==""
+	hint.text = "L  Move    R  Look    A  Interact    ↓  Sit / stand    View  Log" if use_pad else "%s  Move     Mouse  Look     %s  Interact     %s  Sit / stand     %s  Log     %s  Flashlight"%[keys.walk,keys.use,keys.seat,keys.log,keys.light]
 	hook.visible = free
 	if receiver!="":
 		hook.text = "B  Hang up   X  Skip   View  Log" if use_pad else "%s  Hang up   %s  Skip   %s  Log"%[keys.use,keys.skip,keys.log]

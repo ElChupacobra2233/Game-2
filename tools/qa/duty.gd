@@ -38,9 +38,9 @@ func run()->void:
 			game.shift.time=960.
 			game.shift.ringing="red"
 		game.player.reset()
+		if id not in ["standing","title","reverse","wide"]: game.player.take_seat(true)
 		game.player.cinematic=true
 		game._sync()
-		View.seat(cam)
 		match id:
 			"standing":
 				game.player.reset()
@@ -79,7 +79,7 @@ func run()->void:
 			if result!=OK: failed+=1
 			print("Saved ",id,"  ",root.size,"  draws ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),"  tris ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 		if id=="seat":
-			if not cam.global_position.is_equal_approx(View.EYE) or not is_equal_approx(cam.fov,View.FOV): failed+=1
+			if not cam.global_position.is_equal_approx(View.EYE) or not is_equal_approx(cam.fov,game.player.resting_fov()): failed+=1
 			for p in [Vector3(.314,.76,.349),Vector3(-.751,.76,-.013),Vector3(.49,1.115,-.144),Vector3(1.56,1.73,-1.6)]:
 				print(p,"  →  ",(root.get_final_transform()*cam.unproject_position(p)).round())
 	for slot in ["auto","manual","checkpoint","settings","casebook"]: game.record.erase(slot)

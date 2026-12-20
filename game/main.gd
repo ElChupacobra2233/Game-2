@@ -69,6 +69,7 @@ var ui_ready := false
 var lens_time := 0.0
 var window_pane := "north"
 var recaptured := -10
+var pencil_time := -1000
 var closing := preload("res://epilogue/epilogue.gd").new()
 var shadows := []
 
@@ -109,6 +110,7 @@ func _ready() -> void:
 		sound.connect("leak_impact",Callable(station,"leak_impact"))
 	sound.car_passing.connect(_hear_car)
 	player.footfall.connect(_step)
+	player.chair_moved.connect(func(sitting:bool): sound.fx("sit" if sitting else "rise"))
 	storm.thunder.connect(_effect.bind("thunder"))
 	storm.witnessed.connect(func(): items.witnessed = true)
 	_interface()
@@ -173,7 +175,15 @@ func _interface() -> void:
 		panel.adjustment.connect(_adjust)
 	documents.pin_at.connect(_pin)
 	documents.approach_at.connect(_approach)
-	documents.changed_notes.connect(func(text:String): items.notes = text)
+	documents.changed_notes.connect(_write_note)
+
+func _write_note(text:String) -> void:
+	if text==items.notes: return
+	items.notes=text
+	var now:=Time.get_ticks_msec()
+	if text.strip_edges()!="" and now-pencil_time>=125:
+		sound.fx("graphite")
+		pencil_time=now
 
 func _campaign_ready() -> bool:
 	return ResourceLoader.exists(FULL_SHIFT) and ResourceLoader.exists(FIELD_FEEDS) and ResourceLoader.exists("res://art/roster.png") and desk.has_method("enter") and station.has_method("enter")
@@ -275,6 +285,9 @@ func _sync() -> void:
 	state.danger = clampf(0.08*shift.horror+0.24*shift.state.get("active",[]).size()+(0.24 if shift.ringing=="red" else 0.0),0.0,1.0)
 	state.ending_id = shift.ending_id
 	state.listener_position = player.head.global_position
+	state.seat_blend=player.seat_blend
+	state.operator_position=player.global_position
+	state.operator_heading=player.rotation.y
 	state.tape_playing = tape
 	hud.handover_playing = cue.begins_with("handover_") or (cue=="" and not dialogue.queue.is_empty() and str(dialogue.queue[0].id).begins_with("handover_"))
 	state.radio_playing = dialogue.busy() and items.receiver=="" and not tape
@@ -382,6 +395,7 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 	if data.is_empty():
 		record.erase(_slot("checkpoint"))
 		record.erase(_slot("manual"))
+		player.take_seat(true)
 		hud.opening()
 		curtain = 1
 	else:
@@ -840,6 +854,9 @@ func _input(event:InputEvent) -> void:
 	elif action=="light" or pad==JOY_BUTTON_Y:
 		player.torch.visible = not player.torch.visible
 		sound.fx("switch")
+	elif action=="seat" or pad==JOY_BUTTON_DPAD_DOWN:
+		if player.seated: player.get_up()
+		elif not player.take_seat(): hud.message("Move behind the dispatch desk to sit.",2.3)
 	elif action=="turn" or pad==JOY_BUTTON_RIGHT_STICK:
 		player.turn_back()
 	else: return
@@ -1077,7 +1094,7 @@ func _county_frame(dt:float) -> void:
 			desk.dub_update(dt)
 	elif not items.dub_notified and _dub_ready() and modal=="" and items.receiver=="" and not dialogue.busy() and shift.ringing=="" and hud.alert_timer<=0 and hud.intro_timer<=0:
 		items.dub_notified=true
-		hud.message("Exhibit C–2   /   Review the county cassette beside the monitor.",6.0)
+		hud.message("Exhibit C–2   /   Review the county cassette beside the lamp.",6.0)
 
 func _control(id:String,observe:bool=true) -> void:
 	if not full_shift: return
@@ -1100,7 +1117,7 @@ func _leave_device() -> void:
 	if equipment_view=="radio": desk.radio_leave()
 	if equipment_view=="crt":
 		player.camera.transform=Transform3D.IDENTITY
-		player.camera.fov=player.field
+		player.camera.fov=player.resting_fov()
 	equipment_view = ""
 	if modal=="dub": desk.dub_leave()
 	elif modal=="telemetry": desk.leave()
@@ -1166,7 +1183,7 @@ func _close() -> void:
 		var back := under_log
 		under_log = {}
 		documents.close()
-		sound.fx("paper")
+		sound.fx("page_down")
 		_restore_view(back)
 		_mouse()
 		_sync()
@@ -1186,7 +1203,7 @@ func _close() -> void:
 	elif modal in ["peephole","window","strike"]:
 		_lens(false)
 	elif documents.active!="":
-		sound.fx("paper")
+		sound.fx("page_down")
 	elif modal=="crt":
 		shift.act("skip_cancel")
 	else:
@@ -1226,6 +1243,7 @@ func _prioritize_tapes(choices:Dictionary) -> Dictionary:
 	for key in ["file_count","advance"]:
 		if choices.has(key): sorted[key]=choices[key]
 	if full_shift and choices.has("mailbox"): sorted.mailbox=choices.mailbox
+	if full_shift and choices.has("followups"): sorted.followups=choices.followups
 	var controls := {"feeds":"Security monitors   /   CCTV","units":"Roads, units and call deadlines"}
 	if full_shift:
 		controls["remote"]="County video links   /   4 cameras"
@@ -1551,7 +1569,7 @@ func _lens(on:bool) -> void:
 			hud.plate.visible=false
 		vignette.set_shader_parameter("aperture",0.0)
 		cam.transform = Transform3D.IDENTITY
-		cam.fov = player.field
+		cam.fov = player.resting_fov()
 		curtain = 0.48
 
 func _process(dt:float) -> void:

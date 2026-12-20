@@ -5,7 +5,7 @@ const Game = preload("res://main.tscn")
 const FREQUENCIES := ["155.7","154.3","162.4","150.9"]
 const POINTS := {
 	"crt": Vector3(-.474,.978,-.203), "red": Vector3(.314,.827,.349), "beige": Vector3(-.697,.815,-.055),
-	"radio": Vector3(-.047,.823,-.149), "tape": Vector3(.373,.854,-.168), "directory": Vector3(-.987,.787,.214),
+	"radio": Vector3(-.047,.823,-.149), "tape": Vector3(.278,.876,-.152), "directory": Vector3(-.987,.787,.214),
 	"notes": Vector3(-.026,.771,.142), "photo": Vector3(1.084,.863,-.326), "lamp": Vector3(.485,1.112,-.149),
 	"fan": Vector3(-1.143,1.022,-.258), "drawer": Vector3(.98,.59,.52), "clock": Vector3(1.528,1.703,-1.60),
 	"map": Vector3(3.61,1.60,.4), "breaker": Vector3(3.57,1.4,2.64), "switch": Vector3(-1.2,1.30,3.88),
@@ -253,6 +253,10 @@ func keyboard_menus() -> bool:
 func keyboard_basics() -> void:
 	print("Keyboard movement and optics")
 	await capture("start")
+	check(game.player.seated and game.player.camera.global_position.distance_to(game.player.View.EYE)<.004,"Start at the desk")
+	await tap(KEY_C)
+	await frames(45)
+	check(not game.player.seated and game.player.seat_blend==0.,"Stand using C")
 	var center := root.get_visible_rect().get_center()
 	mouse(center,MOUSE_BUTTON_RIGHT,true)
 	await frames(15)
@@ -374,6 +378,10 @@ func pad_menus() -> bool:
 	if not check(game.mode=="play","Controller started shift"): return false
 	await press(JOY_BUTTON_Y)
 	check(game.player.torch.visible,"Controller flashlight")
+	check(game.player.seated,"Start seated on controller")
+	await press(JOY_BUTTON_DPAD_DOWN)
+	await frames(45)
+	check(not game.player.seated and game.player.seat_blend==0.,"Stand using D-pad")
 	await press(JOY_BUTTON_Y)
 	axis(JOY_AXIS_TRIGGER_LEFT,1.0)
 	await frames(25)

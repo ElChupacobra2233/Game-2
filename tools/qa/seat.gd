@@ -1,0 +1,132 @@
+extends SceneTree
+## Exercise the in-world desk without setting the camera transform. Pixel
+## extents are measured at 1672x941. --mask also writes the physics coverage.
+const Points:=preload("player/play.gd").POINTS
+const Keys:=preload("res://controls.gd")
+const View:=preload("res://duty/view.gd")
+const COLORS:={"tape":"f7b848","red":"ae1430","lamp":"73563c","notes":"c4b688","crt":"409ce5","beige":"e8e1da","map":"937644","radio":"5dce8a","fan":"adbab9","directory":"ba68be","photo":"778aae","clock":"e4ccaa","window":"152032"}
+var game
+var camera:Camera3D
+var checks:=0
+var failed:=0
+
+func _init()->void: run.call_deferred()
+
+func check(ok:bool,what:String)->void:
+	checks+=1
+	if not ok:
+		failed+=1
+		push_error(what)
+
+func frames(n:int)->void:
+	for i in n: await physics_frame
+
+func tap(code:Key)->void:
+	for down in [true,false]:
+		var key:=InputEventKey.new()
+		key.physical_keycode=code
+		key.keycode=code
+		key.pressed=down
+		Input.parse_input_event(key)
+		Input.flush_buffered_events()
+		await frames(1)
+
+func sample(from:Vector3,ray:Vector3)->String:
+	var q:=PhysicsRayQueryParameters3D.create(from,from+ray*3.8,0xffffffff,[game.player.get_rid()])
+	q.collide_with_areas=true
+	var o:=camera.get_world_3d().direct_space_state.intersect_ray(q)
+	if o.is_empty(): return ""
+	var id:String=o.collider.get_meta("action","")
+	if from.distance_to(o.position)>game.player.REMOTE.get(id,game.player.REACH): return ""
+	return id
+
+func screen(p:Vector2)->String:
+	return sample(camera.global_position,camera.project_ray_normal(root.get_final_transform().affine_inverse()*p))
+
+func coverage()->void:
+	var dim:=Vector2i(836,471)
+	var image:=Image.create(dim.x,dim.y,false,Image.FORMAT_RGB8)
+	var total:={}
+	for y in dim.y:
+		for x in dim.x:
+			var id:=screen(Vector2(2*x,2*y))
+			image.set_pixel(x,y,Color(COLORS.get(id,"0a0b0a")))
+			total[id]=total.get(id,0)+4
+	print("Reachable pixels ",total)
+	var where:=ProjectSettings.globalize_path("res://../build/duty")
+	DirAccess.make_dir_recursive_absolute(where)
+	image.save_png(where.path_join("seat-hits.png"))
+
+func run()->void:
+	root.size=View.RESOLUTION
+	game=preload("res://main.tscn").instantiate()
+	game.record.directory="user://qa-eye-"+str(OS.get_process_id())
+	DirAccess.make_dir_recursive_absolute(game.record.directory)
+	root.add_child(game)
+	game.begin()
+	var player=game.player
+	camera=player.camera
+	await frames(75)
+	check(player.seated and player.seat_blend==1.,"Start at work")
+	check(camera.global_position.distance_to(View.EYE)<.003,"Seat position")
+	check(is_equal_approx(camera.fov,View.FOV),"Seat projection")
+	check(is_equal_approx(camera.global_rotation.x,View.TILT),"Tilt at seat")
+	if "--mask" in OS.get_cmdline_user_args(): coverage()
+	for station in ["tape","red","beige","radio","crt","notes","lamp","fan","directory","photo","clock","map"]:
+		var point:Vector3=Points[station] if station!="map" else Vector3(-.414,.78,.382)
+		var ray:Vector3=(point-camera.global_position).normalized()
+		var hits:={}
+		var point2:Vector2=root.get_final_transform()*camera.unproject_position(point)
+		for dx in [-1,0,1]:
+			for dy in [-1,0,1]:
+				var cursor:=point2+Vector2(dx,dy)*11.
+				var hit:=screen(cursor)
+				hits[hit]=hits.get(hit,0)+1
+		print(station,"   ",point2.round(),"   ",hits)
+		check(sample(camera.global_position,ray)==station,"Reach "+station+" in the chair")
+		check(hits.get(station,0)>=7,"Forgiving aim at "+station)
+	var original:Dictionary=player.store()
+	player.look(Vector2(-393.,57.))
+	var post:Dictionary=player.store()
+	check(camera.global_position.distance_to(View.EYE)<.004,"Look without sliding")
+	game._save("manual")
+	await tap(KEY_C)
+	await frames(43)
+	check(not player.seated and player.seat_blend==0. and camera.global_position.y>1.5,"Get up")
+	check(camera.fov>62.,"Back to standing optics")
+	game.begin(game.record.read(game._slot("manual")))
+	await frames(2)
+	check(player.seated,"Seat persists in save")
+	check(is_equal_approx(player.rotation.y,post.yaw) and is_equal_approx(player.pitch,post.pitch),"Keep seated look when loading")
+	var legacy:=original.duplicate()
+	legacy.erase("seated")
+	player.restore(legacy)
+	check(not player.seated and camera.global_position.y>1.5,"Restore previous standing format")
+	player.position+=Vector3(.57,0.,.26)
+	player.rotation.y=1.
+	var last:=camera.global_position
+	await tap(KEY_C)
+	for i in 45:
+		await frames(1)
+		check(camera.global_position.distance_to(last)<.13,"Continuous seat approach, frame "+str(i))
+		last=camera.global_position
+	check(last.distance_to(View.EYE)<.004 and absf(camera.global_rotation.y)<.01,"Settle at the desk")
+	player.get_up()
+	await frames(40)
+	player.position.z=3.
+	await tap(KEY_C)
+	await frames(35)
+	check(not player.seated and player.position.z>2.9,"Cannot teleport from other side of the room")
+	var rebound:=Keys.STANDARD.duplicate()
+	rebound.erase("seat")
+	rebound.use=KEY_C
+	var migrated:=Keys.validate(rebound)
+	check(migrated.use==KEY_C and migrated.seat==KEY_E,"Respect old binding of C")
+	print("Seat ",checks," checks, ",failed," failures")
+	for slot in ["auto","manual","checkpoint","settings","casebook"]: game.record.erase(slot)
+	DirAccess.remove_absolute(game.record.directory)
+	game.quitting=true
+	await game.sound.drain()
+	game.queue_free()
+	await process_frame
+	quit(int(failed>0))
