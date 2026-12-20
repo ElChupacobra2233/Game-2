@@ -5,6 +5,7 @@ render_mode unshaded;
 uniform vec4 cuts = vec4(0.0);
 uniform bool damp = false;
 uniform bool shade = false;
+uniform bool waterline = false;
 uniform bool stub = false;
 uniform float backlit : hint_range(0.0, 1.0) = 0.0;
 
@@ -33,7 +34,13 @@ void fragment() {
     float torn = length(vec2(mod(p.x,16.)-8.,seam));
     edge = min(edge, torn-1.25);
     float alpha = smoothstep(tooth-1., tooth+1.,edge);
-    if (shade) {
+    if (waterline) {
+        // The removed half leaves the exact cut silhouette on Form 97-B.
+        float tide = paper(p/48.)*13. + paper(p/6.)*8. + paper(p/2.)*4.;
+        float stain = 1. - smoothstep(.2, 2.8, abs(edge-tide));
+        alpha *= .06 + .16 * paper(p/50.) + .22 * stain + .07 * sin(UV.y*6.);
+        COLOR.rgb = vec3(.18,.09,.012);
+    } else if (shade) {
         COLOR.rgb = vec3(.012,.009,.004);
     } else {
         vec3 ink = COLOR.rgb;

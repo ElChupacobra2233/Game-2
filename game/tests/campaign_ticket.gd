@@ -62,6 +62,32 @@ func reload_panel() -> void:
     panel.present(s,context.origin,context)
     verify(panel.dump()==context,"resume at same position")
 
+func drawer_review(wet:String,dry:String) -> void:
+    var heard:=sounds.size()
+    var before:=s.dump()
+    panel.present(s,"drawer")
+    verify(not panel._at_choice,"reopening the drawer does not narrate an earlier action")
+    var view:=panel._transcript()
+    var tray:=panel.find_child("PencilTray",true,false)
+    verify(tray!=null and not is_instance_valid(panel.dry),"no returned dry ticket "+wet+"/"+dry)
+    verify(is_instance_valid(panel.damp)==(wet=="kept"),"only a retained wet ticket is visible")
+    if tray:
+        verify(tray.has_node("Waterline")==(wet=="sent"),"missing copy leaves its exact silhouette")
+        verify(tray.has_node("Stud")== (dry=="kit" and wet=="kept" or dry=="other" and wet=="sent"),
+            "a dropped snap stays in the drawer")
+        verify(tray.has_node("Socket")==(dry=="other" and wet=="sent"),"a second snap for the pair")
+        verify(tray.has_node("Writing")==(dry=="kit") and ("Why is my coat wet?" in view)==(dry=="kit"),
+            "old entry on its own copy and transcript")
+        if tray.has_node("Writing"): verify(tray.get_node("Writing").flip_h,"the bolt stayed on")
+        verify((tray.find_child("Envelope",true,false)!=null)==(dry=="filed"),"only filed slips enter an envelope")
+    await frame("drawer-"+wet+"-"+dry)
+    reload_panel()
+    verify(s.dump()==before and sounds.size()==heard,"review is quiet and unchanged")
+    press("read")
+    verify(view==panel._transcript(),"same account in the text view")
+    if wet=="kept" and dry=="kit": await frame("drawer-text")
+    panel.close()
+
 func run() -> void:
     for key in OS.get_cmdline_user_args():
         if key.begins_with("--frames="):
@@ -196,8 +222,10 @@ func run() -> void:
             press("coat:"+dry)
             press("read")
             reload_panel()
+            verify(panel._at_choice,"loading a choice keeps its original explanation")
             verify(sounds.count("brass_drop")==int(wet=="kept" and dry=="kit"),"single drop "+wet+"/"+dry)
             verify(sounds.count("brass_pair")==int(wet=="sent" and dry=="other"),"paired snap "+wet+"/"+dry)
             panel.close()
+            await drawer_review(wet,dry)
     print("Ticket UI • %d checks • %d failures" % [checks,errors])
     quit(int(errors>0))

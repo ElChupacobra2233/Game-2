@@ -31,6 +31,8 @@ The Glover’s repair stub hangs from a brass snap on Kit’s amber slicker. Onl
 
 Who gets the physical evidence is a separate question from who takes the next shift. Keep the wet copy or leave it for relief. Decide later whether the dry original belongs in the county envelope, on Kit’s coat or with the other dispatcher. Each pairing leaves a different trace. Keep the first encounter optional and preserve the untouched coat on an unmarked run.
 
+A missing wet slip leaves its exact outline on an incident form. The two sharp clicks belong to the halves of a brass snap. If the dispatcher has already read the register when she pins the dry copy to Kit’s coat, the form carries the question Ruth wrote at 01:00. If she let the visitor in, the writing faces her. Otherwise it comes through from the back. Nobody comments on it.
+
 ## The Operator
 
 Every interrupted death leaves someone waiting for an answer. The Operator hears open circuits and retains overwritten calls. It borrows a voice, a habit, a private memory. It can offer a genuine rescue. The cost is often a line that stays open.

@@ -21,3 +21,16 @@ godot --path game --audio-driver Dummy --disable-render-loop --script ../tools/f
 godot --path game --audio-driver Dummy --disable-render-loop --script ../tools/fixtures/inspect.gd -- --production --out=../build/fixtures-station
 godot --path game --audio-driver Dummy --disable-render-loop --script ../tools/fixtures/inspect.gd -- --production --stow --out=../build/fixtures-travel
 ```
+
+## Personal effects
+
+`claim.py` draws the contents of the right drawer in the extended shift. It uses the [county printing tools and fonts](../map/README.md) to match Form 97-B, the clipped phone card and the original claim. The two WebP files in `game/campaign/` are loaded only when a final receipt is inspected. The panel adds the player's corner cuts and the original stamps. Keep the atlas coordinates in [effects_drawer.gd](../../game/campaign/effects_drawer.gd) synchronized with the lettering and hardware.
+
+```sh
+python3 tools/fixtures/claim.py
+godot --headless --path game --import
+godot --headless --path game --script res://tests/campaign_claim.gd
+godot --headless --fixed-fps 60 --path game --script res://tests/campaign_ticket.gd
+```
+
+For all six inspection views, run the ticket test on a display without `--headless` and append `-- --frames=/absolute/directory`.

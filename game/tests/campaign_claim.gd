@@ -91,10 +91,33 @@ func handover() -> void:
     check(s.options("ticket").has("coat:kit"),"no deadline on the physical ticket")
     restored()
 
+func old_register(reply:String, seen:bool) -> void:
+    s.restore(original)
+    F.opening(s)
+    issue(9)
+    F.route(s,"self",{"badge":[]})
+    if seen: s.act("archive")
+    F.respond(s,"self",[] if reply=="silent" else [reply])
+    F.until(s,s._deadline("self"))
+    check(s.state.door_reply==reply and s._seen("archive")==seen,"genuine register and door decisions")
+    retrieve()
+    F.until(s,s.book.copy.at)
+    s.act("coat:sent")
+    F.until(s,s._deadline("warning"))
+    s.act("coat:kit")
+    var side:="" if not seen else ("inside" if reply=="open" else "outside")
+    check(s.state.coat.stage=="kit" and s.state.coat.get("ink","")==side,"original orientation "+reply)
+    s.act("archive")
+    check(s.state.coat.get("ink","")==side,"a late reading cannot add an impression")
+    restored()
+
 func _initialize() -> void:
     s = Campaign.new()
     original = s.dump()
     invitation()
+    for reply in ["open","hold","silent"]:
+        for seen in [false,true]:
+            old_register(reply,seen)
     for mask in range(1,16):
         s.restore(original)
         F.opening(s)

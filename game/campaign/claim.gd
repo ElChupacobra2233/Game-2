@@ -135,4 +135,8 @@ static func act(s,code:String) -> void:
         "filed","kit","other":
             c.dry = action
             c.stage = action
+            # The old ledger was visible before the dispatcher pinned the
+            # receipt. Reading it later cannot add a mark to a closed claim.
+            if action=="kit" and s._seen("archive"):
+                c.ink = "inside" if s.state.door_reply=="open" else "outside"
             s._choice(code, BACK[action][c.wet])

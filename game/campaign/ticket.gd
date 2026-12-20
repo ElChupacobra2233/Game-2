@@ -3,6 +3,7 @@ extends "res://ui/skin.gd"
 ## The shift owns all consequential choices, including the private corner cuts.
 signal feedback_requested(id:String)
 const Claim = preload("res://campaign/claim.gd")
+const EffectsDrawer = preload("res://campaign/effects_drawer.gd")
 const STOCK = preload("res://campaign/receipt.gdshader")
 const TICKET = "res://art/coat_ticket.png"
 const STUB = "res://art/coat_stub.png"
@@ -39,6 +40,7 @@ var _texture:Texture2D
 var _stub:Texture2D
 var _marker:Tween
 var _impression:Control
+var _at_choice := false
 
 func _ready() -> void:
     super()
@@ -54,6 +56,7 @@ func present(when,at:String,saved:Dictionary={}) -> void:
     shift = when
     origin = at
     reading = saved.get("reading",false)
+    _at_choice = saved.get("at_choice",false)==true
     dragging = false
     var offset:Array = saved.get("offset",shift.state.coat.offset)
     delta = _bound(Vector2(offset[0],offset[1]))
@@ -76,7 +79,8 @@ func close() -> void:
     _impression = null
 
 func dump() -> Dictionary:
-    return {"origin":origin, "reading":reading, "offset":[roundi(delta.x),roundi(delta.y)]}
+    return {"origin":origin, "reading":reading, "at_choice":_at_choice,
+        "offset":[roundi(delta.x),roundi(delta.y)]}
 
 func _fingerprint() -> String:
     return "%s/%d/%d/%d/%d" % [shift.state.coat.stage,shift.state.coat.cuts,
@@ -96,6 +100,9 @@ func _comparing() -> bool:
 func _garment() -> bool:
     return origin=="ticket" and _stage() in ["cut","paired","matched","kept","sent","filed"]
 
+func _in_drawer() -> bool:
+    return origin=="drawer" and _stage() in ["kit","filed","other"]
+
 func _can_act() -> bool:
     match _stage():
         "blank","floor":
@@ -113,6 +120,8 @@ func _title() -> String:
         return "Two desk copies"
     if _garment():
         return "The garment stub"
+    if _in_drawer() and _stage()=="kit":
+        return "The desk drawer"
     match _stage():
         "blank": return "Kit’s slicker"
         "cut": return "The desk copy"
@@ -131,7 +140,21 @@ func _description() -> String:
     if _garment():
         return "Kit’s stub is still tied to the brass snap. All four corners are square."
     if c.stage=="kit" and origin=="drawer":
-        return "The dry copy is on Kit’s coat in the hall."
+        if c.wet=="kept":
+            return "The dry copy is on Kit’s coat in the hall. A brass snap lies beside the wet one."
+        return "The dry copy is on Kit’s coat. You left the wet one for night relief."
+    if not _at_choice:
+        match c.stage:
+            "kit":
+                return "The dry ticket is still pinned to the pocket. The OUT box is empty."
+            "filed":
+                if c.wet=="kept":
+                    return "The county envelope holds your copy. A corner of the wet one sticks out beneath it."
+                return "Two signatures on the same line. One is on the back."
+            "other":
+                if c.wet=="kept":
+                    return "The wet copy is still in the drawer. There’s a note beneath the two stamps."
+                return "Neither ticket is in the drawer. The brass snaps are still touching."
     match c.stage:
         "blank":
             if shift.state.records.has("self"):
@@ -155,6 +178,8 @@ func _description() -> String:
     return Claim.BACK[c.dry][c.wet]
 
 func _transcript() -> String:
+    if _in_drawer():
+        return EffectsDrawer.transcript(shift)
     var c:Dictionary = shift.state.coat
     var text := PackedStringArray()
     if not _garment():
@@ -170,7 +195,9 @@ func _transcript() -> String:
             text.append("Water has darkened the paper at the bottom edge.")
             if c.stage=="paired":
                 text.append("Both pieces say DESK COPY. Both have the same cuts.")
-        if c.stage in ["matched","kept","sent","filed","kit","other"]:
+        if c.stage=="kit":
+            text.append("OUT     Blank. Pinned to Kit’s pocket.")
+        elif c.stage in ["matched","kept","sent","filed","other"]:
             text.append("Under the door     "+shift._clock(c.returned,true))
             text.append("OUT on the wet copy     "+shift._clock(c.out,true))
     if _garment() or c.stage=="blank":
@@ -258,6 +285,9 @@ func _scene() -> void:
         var text := label(sheet,_transcript(),Rect2(37,25,717,434),22,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
         text.add_theme_constant_override("line_spacing",7)
         return
+    if _in_drawer():
+        EffectsDrawer.show_contents(self)
+        return
     if _garment():
         dry = Control.new()
         dry.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -307,7 +337,8 @@ func _hint_keys() -> void:
     if is_instance_valid(_controls):
         _controls.text = "D-pad   /   A to compare" if use_pad else "W A S D   /   drag"
     if _buttons.has("read"):
-        var format := "See ticket" if reading else "Read text"
+        var format := "Read text"
+        if reading: format = "See drawer" if _in_drawer() else "See ticket"
         _buttons.read.text = format + ("  [Y]" if use_pad else "  [T]")
     if _buttons.has("close"):
         _buttons.close.text = "Put down  [B]" if use_pad else "Put down"
@@ -446,6 +477,7 @@ func send(code:String) -> void:
                 sound = "punch"
             elif code in ["coat:sent","coat:other"]:
                 sound = "slip"
+            _at_choice = code in ["coat:kit","coat:other","coat:filed"]
             feedback_requested.emit(sound)
             # These two impressions come from the drawer even when the
             # dispatcher is down the hall. Reading the slip again stays quiet.
