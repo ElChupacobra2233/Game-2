@@ -24,7 +24,7 @@ Regenerate the original rig with `blender -b --factory-startup -t 2 --python too
 
 ## Beyond the glass
 
-The flooded parking lot, conifers, generator yard, light shafts, rain and road markings use original procedural textures and Godot geometry. The county wagon is an original glTF model. Regenerate from the repository root using `tools/storm/weather_maps.py`, `tools/storm/rescue.py`, `tools/storm/lettering.py` and `tools/storm/rivulets.py`. From `game/`, run `godot --headless --script ../tools/storm/test_storm.gd` and `godot --audio-driver Dummy --script ../tools/storm/capture.gd -- ../build/storm` on a display for the pictures. Check both the storm and the dark intervals between lightning strikes. Compare the moving rivulets and reflected office with `godot --audio-driver Dummy --fixed-fps 24 --script ../tools/storm/glass.gd -- /absolute/path` from `game/`. Append `off` or `bench` for a comparison.
+The flooded parking lot, conifers, generator yard, light shafts, rain and road markings use original procedural textures and Godot geometry. The county wagon is an original glTF model. Regenerate from the repository root using `tools/storm/weather_maps.py`, `tools/storm/rescue.py`, `tools/storm/lettering.py` and `tools/storm/rivulets.py`. From `game/`, run `godot --headless --script ../tools/storm/test_storm.gd` and `godot --audio-driver Dummy --script ../tools/storm/capture.gd -- ../build/storm` on a display for the pictures. Check both the storm and the dark intervals between lightning strikes. The three indoor additive halos render after the paper and contact decals so hiding the outdoor fog does not change their brightness on the compatibility renderer. Compare the moving rivulets and reflected office with `godot --audio-driver Dummy --fixed-fps 24 --script ../tools/storm/glass.gd -- /absolute/path` from `game/`. Append `off`, `bench` or `frustum` for a comparison.
 
 ## Campaign line room
 
@@ -43,3 +43,9 @@ After reading the register, the exit-hall stencil can change from Road Crew to E
 ## Records and paper
 
 The centre tray carries routine incidents. The brown cabinet carries the dead files. Campaign headers for Personal Effects and Supplemental Records use `python tools/station/case_cards.py`. Reading the register moves the dossier into view. The selected tray is carried in `tray` and older saves infer it from the register entry. Aim at the paper to reread it and at the handle to close the drawer. The extension is limited by the dispatcher's distance. Rebuild the carton panels, carbon copies, pie sale flyer and handwriting with `python tools/station/paperwork.py`. The bundled Caveat licence is in `tools/map/fonts/OFL.txt`. Run `godot --headless --path game --script ../tools/station/archive_access.gd` for the complete E-key and restore sequence. For images, use `inspect.gd -- --only files register labels bench worker`.
+
+## Payroll recorder and coat claim
+
+The green time clock hangs opposite the sconce, past the line room. Its hands follow the main office clock. The side rack holds the dispatcher's card. Only `director_memory.punched` supplies the second impression. A stroke sends one `punch_impact` at 190 ms and releases at 520 ms. A restored card appears silently. The campaign claim hangs beside the slicker, leaving a small stub when torn. The loose receipt lies on the ribbed mat without blocking the door.
+
+Use `python tools/station/timepiece.py` for the dial and plates. Run `godot --headless --path game --script ../tools/station/payroll.gd` to check timing, both impressions and claim stages. Inspect the corridor with `inspect.gd -- --only payroll transfer second pay_outage coatcheck claim stub threshold`.

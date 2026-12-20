@@ -37,8 +37,6 @@ func _run() -> void:
 		stage.add_child(load("res://storm/storm.gd").new())
 	if not room_only and ResourceLoader.exists("res://desk/desk.gd") and not "--room" in OS.get_cmdline_user_args():
 		stage.add_child(load("res://desk/desk.gd").new())
-	if room_only:
-		station.set_process(false)
 	var views := {
 		"north":[Vector3(0,1.48,1.15),Vector3(.03,1.24,0)],
 		"wide":[Vector3(-.016,1.54,3.89),Vector3(.015,1.31,-1.0)],
@@ -57,6 +55,14 @@ func _run() -> void:
 		"worker":[Vector3(-2.18,1.51,2.872),Vector3(-2.273,1.258,3.74)],
 		"basin":[Vector3(-1.5,1.2,1.36),Vector3(-2.756,.386,2.65)],
 		"latch":[Vector3(.1,1.51,6.76),Vector3(0,1.329,7.92)],
+		"payroll":[Vector3(.083,1.51,6.873),Vector3(.82,1.438,6.98),46.],
+		"transfer":[Vector3(.083,1.51,6.873),Vector3(.82,1.438,6.98),46.],
+		"second":[Vector3(.257,1.51,7.21),Vector3(.821,1.478,7.172),28.],
+		"pay_outage":[Vector3(.019,1.51,6.558),Vector3(.82,1.431,6.98),49.],
+		"coatcheck":[Vector3(.029,1.51,5.989),Vector3(-.778,1.567,5.937),49.],
+		"claim":[Vector3(-.224,1.51,6.21),Vector3(-.72,1.627,6.113),28.],
+		"stub":[Vector3(-.224,1.51,6.21),Vector3(-.72,1.627,6.113),28.],
+		"threshold":[Vector3(.046,1.51,6.822),Vector3(-.161,.032,7.614),43.],
 		"switch":[Vector3(2.52,1.6,1.878),Vector3(3.649,1.351,2.61)],
 		"dark":[Vector3(0,1.5,1.12),Vector3(0,1.27,4.)]
 	}
@@ -75,11 +81,18 @@ func _run() -> void:
 			state = {"horror":3}
 		elif key == "register":
 			state = {"horror":3,"cabinet":true,"context":{"seen":{"archive":true}}}
+		elif key in ["payroll","transfer","second","pay_outage","coatcheck","claim","stub","threshold"]:
+			var item_state = "cut" if key=="stub" else ("floor" if key=="threshold" else "blank")
+			state={"time":1980.,"campaign":true,"power":key!="pay_outage","director_memory":{"punched":key in ["transfer","second","pay_outage"]},"context":{"coat":{"stage":item_state}}}
 		elif key == "dark":
 			state = {"power":false,"horror":4}
+		station.set_process(not room_only and key!="transfer")
 		station.sync(state)
 		station._process(.47)
-		camera.fov = 41 if key == "double" else 69
+		if key=="transfer":
+			station.punch()
+			station._process(.194)
+		camera.fov = views[key][2] if views[key].size()>2 else (41 if key=="double" else 69)
 		camera.position = views[key][0]
 		camera.look_at(views[key][1])
 		# A cabinet or light transition invalidates the static shadow cache.

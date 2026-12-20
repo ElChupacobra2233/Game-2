@@ -4,6 +4,7 @@ extends "res://world/fixtures.gd"
 signal action_requested(id: String)
 signal feedback_requested(id: String)
 signal close_requested
+signal punch_impact
 
 const LINE_ROOM := preload("res://world/line_room.gd")
 const MAP := "res://art/map.png"
@@ -13,6 +14,7 @@ const H := 2.85
 const AISLE := 1.78
 const NIGHT_START := 23*3600 + 47*60
 
+var timeclock := preload("res://world/timeclock.gd").new()
 var replacement := preload("res://world/relief.gd").new()
 var service: LINE_ROOM
 var _sealed: Node3D
@@ -89,6 +91,11 @@ func _ready() -> void:
 	for unit in [_drawer,_archive_drawer,_chair,_footprints,_sealed,_bolt]:
 		_batch_unit(unit)
 	_batch_static()
+	timeclock.name = "Payroll"
+	timeclock._mat = _mat.duplicate()
+	timeclock._surface = _surface.duplicate()
+	timeclock._bevels = _bevels
+	add_child(timeclock)
 	replacement.name = "Relief"
 	add_child(replacement)
 	replacement.position = Vector3(0,0,.887)
@@ -123,6 +130,7 @@ func sync(state: Dictionary) -> void:
 	_clock_hands[0].rotation.z = -TAU * fposmod(secs,43200.) / 43200.
 	_clock_hands[1].rotation.z = -TAU * fposmod(secs,3600.) / 3600.
 	_clock_hands[2].rotation.z = -TAU * fposmod(floor(secs),60.) / 60.
+	timeclock.sync(state,_clock_hands,restored)
 	_footprints.visible = _fear >= 2
 	replacement.visible = state.get("double",false)
 	if replacement.visible:
@@ -151,7 +159,12 @@ func sync(state: Dictionary) -> void:
 		_file_latch.set_meta("action",action)
 	_illumination(1.)
 
+func punch() -> void:
+	timeclock.punch()
+
 func _process(delta: float) -> void:
+	if timeclock.advance(delta):
+		punch_impact.emit()
 	if _drip_time<.74:
 		_ripple(_drip_time + delta)
 	_trip.rotation.x = move_toward(_trip.rotation.x, -.56 if _line else .56, delta*8.5)
