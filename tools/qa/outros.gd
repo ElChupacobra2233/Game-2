@@ -1,5 +1,6 @@
 extends SceneTree
-## Staged visual/transition checks for every coda. Simulation and input tests verify reachability.
+## Bring each real route to its last decision, then verify the host's
+## transition. The long-form input drivers test the walk to the door.
 var game
 var checks := 0
 var errors := 0
@@ -7,14 +8,28 @@ var capture := DisplayServer.get_name()!="headless"
 var target := ProjectSettings.globalize_path("res://../build/epilogue")
 var vo := []
 var shots := {}
-var selected := OS.get_cmdline_user_args()
+var selected := PackedStringArray()
+const LATE := {
+	"long_book":{},
+	"staffed":{"last":["on","patch:5:6","patch:6:5"]},
+	"chorus":{"warning":["patch:6:3"],"last":[]},
+	"low_count":{"roll":[],"slope":["telemetry:0"]},
+	"county_line":{"copy":["unplug:5"]},
+	"lost_station":{"roll":[],"warning":[],"last":[]},
+	"late_relief":{"self":["open"],"lights":["off","patch:5:6"],"copy":["unplug:5"]}
+}
 const PROBES := {
 	"nine_minutes":{"bolt":.63,"lot":.76,"chair":.54},
 	"first_entry":{"form":.78,"phone":.60},
 	"carbon":{"form":.75},
 	"low_water":{"attendance":.81,"clock":.61},
 	"relief":{"desk":.79,"hall":.52},
-	"staffed":{"radio":.70},
+	"staffed":{"radio":.70,"desk":.65},
+	"chorus":{"desk":.70},
+	"roll_call":{"phone":.71,"desk":.40},
+	"county_line":{"chair":.62},
+	"late_relief":{"desk":.71},
+	"lost_station":{"hall":.71},
 	"folding_chairs":{"beige":.70,"photo":.76},
 	"long_book":{"form":.83},
 }
@@ -30,10 +45,61 @@ func check(ok:bool,which:String) -> void:
 func show_shot(name_:String) -> void:
 	for i in 3: await process_frame
 	RenderingServer.force_draw(true)
+	await process_frame
+	RenderingServer.force_draw(true)
 	var rc := root.get_texture().get_image().save_png(target.path_join(name_+".png"))
+	check(rc==OK,name_+" / screenshot")
 	print("Saved ",name_," ",rc)
 
+func prepare(kind:String) -> void:
+	var route = game.shift.get_script().new()
+	if kind in LATE:
+		# Loaded only when running the Extended tree.
+		var fixture=load("res://tests/campaign_fixture.gd")
+		fixture.opening(route)
+		fixture.route(route,"last",LATE[kind])
+		fixture.respond(route,"last",LATE[kind].get("last",fixture.BEST.last))
+		fixture.until(route,route.FINISH-.125)
+		game.shift.restore(route.dump())
+		game.shift.tick(.125)
+		check("03:32:00" in game.shift.screen,kind+" / actual stamp")
+		return
+	var points := ["tape","radio:155.7","checkin","map","directory","dial:6211",
+		"heard:motel_1","hangup","file_count","file",960,"red","heard:bus_river_0",
+		"heard:bus_river_4","heard:bus_river_5","hangup"]
+	if kind!="low_water":
+		points+=["dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"]
+	points+=[1320,"red","hangup"]
+	match kind:
+		"folding_chairs": points+=[1500,"beige","motel_clinic","hangup"]
+		"low_water": points+=["dial:3103","medic_go","hangup"]
+		"carbon","roll_call": pass
+		_: points+=["radio:154.3","fire_run"]
+	points+=[1890,"red","hangup"]
+	if kind=="no_carrier":
+		points.append("breaker")
+	else:
+		points+=["radio:154.3","relay_guide","photo","approach:orchard","radio:155.7","relay_police"]
+	var readback:=kind in ["first_entry","roll_call"]
+	if readback: points+=["archive","radio:150.9","dead_air"]
+	points+=[2460,"red",2464,"heard:self_0","hangup",2468]
+	if kind in ["first_entry","relief","carbon"]: points.append("peephole")
+	points+=[2481,"door"]
+	for item in points:
+		if item is String: route.act(item)
+		else: route.tick(item-route.time)
+	game.shift.restore(route.dump())
+	game.shift.act("readback" if readback else ("open" if kind=="relief" else "hold"))
+	check("00:28:21" in game.shift.screen and "00:37:00" in game.shift.screen,kind+" / actual stamp")
+
 func run() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="):
+			target=arg.trim_prefix("--out=")
+		elif arg=="--1080p":
+			root.size=Vector2i(1920,1080)
+		else:
+			selected.append(arg)
 	DirAccess.make_dir_recursive_absolute(target)
 	game = preload("res://main.tscn").instantiate()
 	game.record.directory="user://qa-outro-"+str(OS.get_process_id())
@@ -43,46 +109,58 @@ func run() -> void:
 	await physics_frame
 	game.dialogue.started.connect(func(id,_who,_line): vo.append(id))
 	for kind in game.closing.CUTS:
-		var full:bool = kind in ["staffed","long_book","chorus","late_relief","county_line","low_count","lost_station"]
+		var full:bool = kind in LATE
 		if full and not game._campaign_ready(): continue
 		game.begin({},full)
 		var test_id:String="relief" if kind=="late_relief" else kind
-		game.shift.time=13500 if full else 2481
-		game.shift.horror=5
-		game.shift.ending_id=test_id
-		game.shift.ending="Incident "+kind
-		game.shift.state.ending_id=test_id
-		game.shift.state.ending=game.shift.ending
-		game.shift.state.medic_result="lost"
-		game.shift.state.seen.double=2463
-		game.shift.ringing=""
 		vo.clear()
 		shots.clear()
-		if kind=="first_entry": game.shift._clip("readback")
-		if kind=="relief": game.shift._clip("operator_open")
+		prepare(kind)
+		check(game.shift.ending_id==test_id,kind+" / simulation gave "+game.shift.ending_id)
+		if game.shift.ending_id!=test_id: continue
+		var poses := {}
+		var stable:=true
+		var private:=true
+		var cradle:=true
+		var latch:=true
+		var original_chair:float=game.station._chair.rotation.y
 		for i in 250:
 			game._process(.1)
 			if game.mode=="ending": break
 			var c=game.closing
 			var mark:String=kind+"_"+c.shot
 			shots[c.shot]=true
+			var camera:Camera3D=game.player.camera
+			if not poses.has(mark): poses[mark]=[camera.global_transform,camera.fov]
+			stable=stable and camera.global_transform.is_equal_approx(poses[mark][0]) and is_equal_approx(camera.fov,poses[mark][1])
+			private=private and not game.storm._fixed_witness and not game.station.replacement.visible and not game.video.live
+			cradle=cradle and is_zero_approx(game.desk._lift_red) and is_equal_approx(game.station._chair.rotation.y,original_chair)
+			if c.seconds>1.3:
+				var open:bool=kind=="relief" or game.shift.state.get("door_reply","")=="open"
+				latch=latch and is_equal_approx(game.station._bolt.rotation.z,-PI*.5 if open else 0.)
 			if capture and PROBES.has(kind) and PROBES[kind].has(c.shot) and c.blend>=PROBES[kind][c.shot] and not shots.has(mark):
 				if selected.is_empty() or mark in selected:
 					await show_shot(mark)
 				shots[mark]=true
 		check(game.mode=="ending" and not game.dialogue.busy() and not game.closing.running,kind+" / exit")
+		check(stable,kind+" / no camera push or automatic turn within the shot")
+		check(private,kind+" / no forced figure, second dispatcher or monitor reveal")
+		check(cradle,kind+" / no compulsory lifting handset or moving a chair in view")
+		check(latch,kind+" / chosen bolt position through every cut")
 		for cut in game.closing.CUTS[kind]:
 			check(shots.has(cut[0]),kind+" / missing "+cut[0])
 		if game.closing.EXTRA_LINES.has(kind):
 			var key:String=game.closing.EXTRA_LINES[kind][1]+"_0"
 			check(vo.count(key)==1,kind+" / did not hear "+key)
+		if full: check(vo.count("c6_end_"+test_id+"_0")==1,kind+" / final voice")
+		if kind=="first_entry": check(vo.count("readback_2")==1,kind+" / coat")
+		if kind=="relief": check(vo.count("operator_open_0")==1,kind+" / admission")
 		check(game.profile.reports.has(("night/" if full else "")+test_id),kind+" / no record")
 		check(not game.storm._fixed_witness,kind+" / lot silhouette remains")
 	if game._campaign_ready():
 		check(game.profile.reports.size()==15,"Two different outcomes for relief")
 	game.begin()
-	game.shift.ending="Test"
-	game.shift.ending_id="low_water"
+	prepare("low_water")
 	game._process(.2)
 	var key:=InputEventKey.new()
 	key.keycode=KEY_SPACE

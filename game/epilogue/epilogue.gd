@@ -1,6 +1,7 @@
 extends Node3D
-## Short live-action blocking in the same station, sampled by elapsed time so slow frames
-## cannot miss a voice, a shutter or the moment a piece of evidence reaches the floor.
+## After the last decision, hold a few still views of the actual station.
+## The voices continue over them. Nothing the player declined to investigate
+## during the shift should have a compulsory second appearance here.
 const CUTS := {
 	"nine_minutes":[["bolt",1.5],["lot",7.8],["chair",3.2]],
 	"first_entry":[["chair",3.0],["form",5.4],["phone",2.4]],
@@ -39,13 +40,12 @@ var duration := 0.0
 var cuts := []
 var previous := ""
 var played := {}
-var witness := false
 var seconds := 0.0
 var blend := 0.0
 var skip_requested := false
 
 func _ready() -> void:
-	# A creased, ruled sheet. The leading edge catches the tile as it moves.
+	# A creased, ruled copy lying just inside the sill.
 	paper = MeshInstance3D.new()
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -85,7 +85,6 @@ func begin(game) -> void:
 	running = true
 	complete = false
 	skip_requested = false
-	witness = false
 	kind = game.shift.ending_id
 	if kind=="relief" and game.full_shift: kind="late_relief"
 	cuts = CUTS.get(kind,CUTS.lost_station)
@@ -110,11 +109,9 @@ func begin(game) -> void:
 	show()
 	_sample(game)
 
-func close(game) -> void:
-	if witness and game.storm.has_method("set_witness"): game.storm.set_witness(false)
+func close(_game) -> void:
 	hide()
 	running=false
-	witness=false
 	complete=false
 
 func skip() -> void:
@@ -141,7 +138,8 @@ func advance(dt:float,game) -> void:
 				game.dialogue.enqueue(voice[1]+"_"+str(idx),line.speaker,line.text)
 				idx+=1
 	_sample(game)
-	if seconds>=duration-1.0 and _once("tail"): game.sound.fx("disconnect")
+	if shot=="phone" and seconds>=duration-1.0 and _once("tail") and not game.dialogue.busy():
+		game.sound.fx("disconnect")
 	complete = seconds>=duration and not game.dialogue.busy()
 
 func _sample(game) -> void:
@@ -154,55 +152,53 @@ func _sample(game) -> void:
 			break
 		elapsed-=length
 	blend=smoothstep(0.,1.,elapsed/length)
-	var blink := .28 if game.prefs.flash_reduce else .15
+	var blink := .40 if game.prefs.flash_reduce else .28
 	fade=1.-smoothstep(0.,blink,minf(elapsed,length-elapsed))
 	fade=maxf(fade,smoothstep(duration-1.05,duration,draw_time))
 	if kind=="lost_station" and shot=="hall": fade=maxf(fade,.2)
-	var outside:bool = shot=="lot" and elapsed>=1.4 and kind=="nine_minutes"
-	if witness!=outside:
-		witness=outside
-		if game.storm.has_method("set_witness"): game.storm.set_witness(witness)
 	paper.visible=shot=="form"
 	paper_light.visible=paper.visible
 	if shot!=previous:
 		match shot:
 			"bolt": game.sound.fx("locked" if kind!="relief" else "switch")
-			"chair": game.sound.fx("creak")
+			"chair":
+				if kind=="nine_minutes" and not game.dialogue.busy(): game.sound.fx("creak")
 			"form": game.sound.fx("paper")
-			"radio": game.sound.fx("static")
+			"radio":
+				if not game.dialogue.busy(): game.sound.fx("static")
 			"attendance": game.sound.fx("beep")
-			"hall": game.sound.fx("wet_step")
 		previous=shot
 	var cam:Camera3D=game.player.camera
-	var f := blend*clampf(game.prefs.sway,0.,1.)
 	match shot:
 		"bolt":
-			_frame(cam,Vector3(.12,1.4,7.35),Vector3(.396,1.21,7.85),31.-4.*f)
+			_frame(cam,Vector3(.12,1.4,7.35),Vector3(.396,1.21,7.85),31.)
 		"lot":
-			_frame(cam,Vector3(-1.35,1.47,-1.28),Vector3(-3.43,.48,-9.89),22.-9.*f)
+			# Vega can see the lot from where he is. We only get the same
+			# rain-streaked glass the dispatcher has looked through all night.
+			_frame(cam,Vector3(-.30,1.105,1.04),Vector3(.19,.83,-3.49),33.)
 		"chair":
-			_frame(cam,Vector3(-.57,1.08,1.45),Vector3(-2.055,.66,2.626),44.-7.*f)
+			_frame(cam,Vector3(1.615,1.175,2.398),Vector3(.08,.944,.85),36.)
 		"form":
-			var track:=smoothstep(.07,1.75,elapsed)
-			paper.position=Vector3(.04,.0315,lerpf(8.14,7.53,track))
-			paper.rotation.y=.2-.16*track
-			_frame(cam,Vector3(.04,.422,7.425),Vector3(.04,.0315,7.57-.04*track),48.-11.*f)
+			paper.position=Vector3(.04,.0315,7.53)
+			paper.rotation.y=.04
+			_frame(cam,Vector3(.04,.422,7.425),Vector3(.04,.0315,7.53),39.)
 		"phone":
-			_frame(cam,Vector3(.129,1.044,.8),Vector3(.316,.856,.341),33.-4.*f)
+			_frame(cam,Vector3(.055,1.02,1.01),Vector3(.247,.837,.029),26.)
 		"beige":
-			_frame(cam,Vector3(-.415,1.112,.423),Vector3(-.704,.834,-.042),29.-2.*f)
+			_frame(cam,Vector3(-.415,1.112,.423),Vector3(-.704,.834,-.042),28.)
 		"desk":
-			_frame(cam,Vector3(0,1.45,4.65-.69*f),Vector3(.04,1.207,.547),34.-12.*f)
+			_frame(cam,Vector3(0,1.36,4.50),Vector3(0,1.118,.38),31.)
 		"radio":
-			_frame(cam,Vector3(-.217,.981,.403),Vector3(-.043,.838,-.112),26.-2.*f)
+			# Sight across the right edge of the standing talkback mic.
+			_frame(cam,Vector3(.184,1.035,.333),Vector3(-.041,.84,-.141),28.)
 		"photo":
-			_frame(cam,Vector3(1.004,1.028,.078),Vector3(1.084,.866,-.354),24.-3.*f)
+			_frame(cam,Vector3(1.004,1.028,.078),Vector3(1.084,.866,-.354),23.)
 		"clock":
-			_frame(cam,Vector3(.997,1.516,-.226),game.station.CLOCK_CENTER,25.-6.*f)
+			_frame(cam,Vector3(.997,1.516,-.226),game.station.CLOCK_CENTER,22.)
 		"attendance":
-			_frame(cam,Vector3(-.166,1.086,.126),Vector3(-.468,.977,-.2),35.-6.*f)
+			_frame(cam,Vector3(-.166,1.086,.126),Vector3(-.468,.977,-.2),30.)
 		"hall":
-			_frame(cam,Vector3(.17,1.49,3.118+.43*f),Vector3(0,1.23,7.848),46.-8.*f)
+			_frame(cam,Vector3(.17,1.49,3.4),Vector3(0,1.23,7.848),41.)
 
 func _frame(cam:Camera3D,eye:Vector3,focus:Vector3,angle:float) -> void:
 	cam.global_position=eye
@@ -212,11 +208,14 @@ func _frame(cam:Camera3D,eye:Vector3,focus:Vector3,angle:float) -> void:
 func overlay(state:Dictionary) -> void:
 	state.receiver=""
 	state.ringing=""
-	state.double=shot=="desk" and kind in ["relief","late_relief","roll_call","staffed","chorus"]
-	state.double_time=elapsed if state.double else 0.0
-	state.lift_red=smoothstep(.4,2.05,elapsed) if shot=="phone" else 0.
-	state.bolt_turn=-.5*PI*smoothstep(.32,1.21,elapsed) if kind=="relief" and shot=="bolt" else 0.
-	if shot=="chair": state.chair_yaw=lerpf(.82,-2.34,smoothstep(.3,2.75,elapsed))
+	state.double=false
+	state.occupied=false
+	state.lift_red=0.
+	# The knob keeps its last angle through the cut back to the hall.
+	# Extended relief can also be earned without letting anybody inside.
+	var admitted:bool=state.get("context",{}).get("door_reply","")=="open"
+	var turned:=smoothstep(.32,1.21,draw_time) if kind=="relief" else float(admitted)
+	state.bolt_turn=-.5*PI*turned
 	if shot=="attendance":
 		var count:=clampi(ceili(9.*smoothstep(.02,3.25,elapsed)),0,9)
 		state.screen="BELLWETHER  /  DISPATCH\nATTENDANCE   16 NOV 97\n------------------------\n\nRETURN PAIR   0009\nPRESENT    "+str(count)+" / 9\n\n"+"I  ".repeat(count)+"\n\nLINE OPEN" if kind=="low_water" else "BELLWETHER   03:32\n\nSOUTH BANK\nNO RESPONSE\n\nEND OF REGISTER\n\nSTART AGAIN"
