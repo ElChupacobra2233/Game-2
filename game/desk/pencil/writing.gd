@@ -95,11 +95,11 @@ func _pose() -> void:
 	global_position = _tip + Vector3.UP*(airborne+lift)
 	var breath := .013*sin(_clock-.26)*_motion*(1.-.64*_pressure)
 	var yaw := clampf((-.324-_tip.x)*.95,-.22,.245)
-	var twist := yaw + _incline.y*_motion + breath
+	var twist := yaw - .187 + _incline.y*_motion + breath
 	var cant := maxf(.0,(.771-_tip.y)*1.58)
 	var tilt := cant+.051*(1.-_pressure)-_incline.x*_motion
 	# The survey supplies the minimum wrist angle over its local ridges.
-	global_basis = Basis(Vector3.UP,twist)*Basis(Vector3.BACK,maxf(tilt,_clearance))
+	global_basis = (Basis(Vector3.UP,twist)*Basis(Vector3.BACK,maxf(tilt,_clearance))).scaled(Vector3.ONE*1.174)
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return

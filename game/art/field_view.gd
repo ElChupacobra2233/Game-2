@@ -10,9 +10,9 @@ signal cue(id:String)
 const Survey=preload("res://art/desk_map.gd")
 const Styles=preload("res://ui/skin.gd")
 const Keys=preload("res://controls.gd")
-const EYE:=Vector3(-.32,1.428,1.063)
-const ANGLES:=Vector3(-.616,-.052,0)
-const ANGLE:=36.
+const EYE:=Vector3(-.308,1.239,1.117)
+const ANGLES:=Vector3(-.457,-.008,0)
+const ANGLE:=29.375
 const NEUTRAL:=Vector2(.765,.625)
 const DRAW_TIME:=.51
 # The writing rig lifts the point into the air by HOVER. Use the full
@@ -137,7 +137,7 @@ func _fit() -> void:
 	for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
 		var ray:=fitted.affine_inverse()*survey.to_global(survey.point(uv))
 		var x:=absf(ray.x)*lens_size.y/(lens_size.x*.935)
-		var y:=absf(ray.y)/(.83 if ray.y>.0 else .93)
+		var y:=absf(ray.y)/(.83 if ray.y>.0 else .964)
 		cone=maxf(cone,maxf(x,y)/-ray.z)
 	fitted_fov=rad_to_deg(2.*atan(cone))
 
@@ -251,15 +251,52 @@ func locate(screen:Vector2) -> Vector2:
 	for i in 9:
 		var here:=project(uv)
 		var offset:=screen-here
-		if offset.length_squared()<.04: break
+		if offset.length_squared()<.000025: break
 		var east:=project(uv+Vector2(.001,0))-here
 		var south:=project(uv+Vector2(0,.001))-here
 		var det:=east.cross(south)
-		if absf(det)<.00015: return INVALID
+		if absf(det)<.00015: break
 		uv+=Vector2(offset.cross(south),east.cross(offset))*.001/det
 	uv=uv.clamp(Vector2.ZERO,Vector2.ONE)
-	if (project(uv)-screen).length_squared()>5.: return INVALID
-	return uv
+	if (project(uv)-screen).length_squared()<.000625: return uv
+	# On the far side of a steep accordion crease, the two slopes can
+	# bounce Newton's step between adjacent faces. Walk the paper cells
+	# crossed by this ray and use the exact rendered triangle instead.
+	var hit:=_on_crease(survey.to_local(eye),survey.global_basis.inverse()*ray)
+	if hit!=INVALID: return hit
+	# Retain the two-pixel allowance at the printed edge, never inside.
+	if uv.x in [0.,1.] or uv.y in [0.,1.]:
+		if (project(uv)-screen).length_squared()<=5.: return uv
+	return INVALID
+
+func _on_crease(eye:Vector3,ray:Vector3)->Vector2:
+	var grid:=Vector2(Survey.COLUMNS,Survey.ROWS)
+	var dims:=Vector2(survey.width,survey.depth)
+	var near:=eye+ray*((.043-eye.y)/ray.y)
+	var far:=eye+ray*((-.006-eye.y)/ray.y)
+	var a:=(Vector2(near.x,near.z)/dims+Vector2(.5,.5))*grid
+	var b:=(Vector2(far.x,far.z)/dims+Vector2(.5,.5))*grid
+	var lo:=Vector2i(a.min(b).floor())-Vector2i.ONE
+	var hi:=Vector2i(a.max(b).ceil())+Vector2i.ONE
+	var table:=survey.vertices
+	var nearest:=INF
+	var result:=INVALID
+	for y in range(maxi(0,lo.y),mini(Survey.ROWS,hi.y)):
+		for x in range(maxi(0,lo.x),mini(Survey.COLUMNS,hi.x)):
+			var i:=x+y*Survey.STRIDE
+			var right:=table[i+1]
+			var down:=table[i+Survey.STRIDE]
+			for side in 2:
+				var corner:=table[i if side==0 else i+Survey.STRIDE+1]
+				var point:Variant=Geometry3D.ray_intersects_triangle(eye,ray,corner,right,down)
+				if point==null or eye.distance_squared_to(point)>=nearest: continue
+				var w:=Geometry3D.get_triangle_barycentric_coords(point,corner,right,down)
+				var texel:=(Vector2(x,y)+Vector2(w.y,w.z)+Vector2.ONE*(w.x*side))/grid
+				var uv:=(texel*Survey.FIELD_DOTS-Survey.INDEX_DOTS.position)/Survey.INDEX_DOTS.size
+				if uv!=uv.clamp(Vector2.ZERO,Vector2.ONE): continue
+				nearest=eye.distance_squared_to(point)
+				result=uv
+	return result
 
 func _move(uv:Vector2) -> void:
 	if uv==INVALID: return
