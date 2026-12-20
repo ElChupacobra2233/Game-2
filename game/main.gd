@@ -1195,7 +1195,7 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 			modal = id
 			if id=="window": window_pane=station.window_side(player.camera)
 			_lens(true)
-			if id=="window" and full_shift: shift.act("window:"+window_pane)
+			if id=="window": shift.act("window:"+window_pane)
 		_: shift.act(id)
 	_mouse()
 	_refresh_panel(true)

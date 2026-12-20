@@ -1603,7 +1603,7 @@ func act(id: String) -> void:
         if id in _call_options():
             _clip(_greeting_scene(state.contact))
         return
-    if id in ["window:north","window:west"]:
+    if chapter >= 2 and id in ["window:north","window:west"]:
         LampTest.look(self,id=="window:west")
         _refresh()
         return
