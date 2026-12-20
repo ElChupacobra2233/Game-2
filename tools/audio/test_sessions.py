@@ -68,7 +68,7 @@ class Sessions(unittest.TestCase):
         if actors.CAMPAIGN.exists():
             cues.update({f"{scene}_{i}": entry for scene, i, entry in actors.cue_sheet(True)})
         for key, (_, words) in mix.MASTERS.items():
-            if key.startswith("c4_") and not actors.CAMPAIGN.exists():
+            if key.startswith(mix.CHAPTERS) and not actors.CAMPAIGN.exists():
                 continue
             self.assertEqual(words, cues[key]["text"], key)
         studio = SimpleNamespace(folder=self.folder)

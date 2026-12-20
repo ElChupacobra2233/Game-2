@@ -80,7 +80,7 @@ godot --headless --path game --script ../tools/audio/test_mix.gd
 
 Kit’s seven handover clips share one synthetic voice. `tools/audio/opening.py` sets pitch, pace and distance by hand while preserving the length of each recorded line. The cup, Vega and Ora instructions use individually recorded phrases. Say “VAY-guh” and keep “one fifty-five point seven” together. Hold the silence after “Oh.” The most audible intake comes just before “The clock.” Rebuild with `python tools/audio/mix.py "$MODELS" --only handover`. The approved Ogg files preserve the selected takes. Resynthesis may change the fine texture of unvoiced consonants.
 
-Cal uses one synthetic timbre in the moving bus, the river and the rescue. The selected synthetic masters receive their final filtering and mix in `tools/audio/mix.py`. They are stored as 24 kHz mono WAVs in `$MODELS/selected_sources/audio`. The studio checks their hashes against `$MODELS/selected_sources/SHA256SUMS` and compares the words with the cue sheet. Preserve the selected Ogg files when working without the private masters. A forced mix from the standard synthesizer alone produces alternate performances.
+Cal uses one synthetic timbre in the moving bus, the river and the rescue. The selected synthetic masters receive their final filtering and mix in `tools/audio/mix.py`. They are stored as 24 kHz mono WAVs in `$MODELS/selected_sources/audio`. Short master names in the table use the suffix `_prechannel.wav`. The studio checks their hashes against `$MODELS/selected_sources/SHA256SUMS` and compares the words with the cue sheet. Preserve the selected Ogg files when working without the private masters. A forced mix from the standard synthesizer alone produces alternate performances.
 
 | Cue | Private master | Direction |
 | --- | --- | --- |
@@ -96,6 +96,9 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 | `medic_blocked_1` | `cut_prechannel.wav` | Lenora closes the radio ID crisply. Let frustration surface on “whole cut” and “mile.” |
 | `medic_blocked_2` | `oxygen_prechannel.wav` | Give the Pine Rest room number time. Tell dispatch what the man needs. Only then think to ask about coming over on foot. |
 | `medic_blocked_4` | `place_prechannel.wav` | Speak Ora’s name clearly. The two readings meet in Lenora’s pause after “gone.” Hear her breath run out as she looks up at the motel. |
+| `c2_grange_danger_1` to `_3` | `smoke`, `kitchen`, `cecil` | Maris checks the west side, raises her voice as she looks back toward the kitchen, then turns away to call Cecil. Give his name a long first vowel. |
+| `c2_spur_danger_1` and `_3` | `spur`, `hugo` | Ira identifies the truck to dispatch. After the wheels pass he turns to call Hugo. Give “Hugo” space before shouting the rest of the warning toward the loading yard. |
+| `c2_wren_danger_1` to `_3` | `machine`, `six`, `moved` | Bring Maris close to the mouthpiece. Let her recover enough to say “six” and “ice rocks” clearly. Leave a breath after “me” before the last admission. |
 | `c4_ident_danger_0` | `two_lines_prechannel.wav` | Play exactly the same child’s sob twice. A switch separates the two copies. |
 
 ### Priority pickups

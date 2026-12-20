@@ -45,6 +45,14 @@ MASTERS = {
     "medic_blocked_4": ("place", "Oh, Ora. She says he's gone. I could see the place from here."),
     "bus_saved_0": ("mirror", "Seven to dispatch. Just saw the bridge go out in my mirror. Right where we would've been."),
     "bus_saved_1": ("count", "All nine aboard. All nine. I don't know who called it in, but you tell them thank you."),
+    "c2_grange_danger_1": ("smoke", "It’s the Grange. There’s smoke coming out of the breaker room on the west side."),
+    "c2_grange_danger_2": ("kitchen", "They’ve taken the old folks into the kitchen. The kitchen’s filling up too!"),
+    "c2_grange_danger_3": ("cecil", "Cecil? His chair’s here. He couldn’t have got far without it."),
+    "c2_spur_danger_1": ("spur", "Those four cars are moving. There’s nobody on them! Hugo’s got his truck across the spur."),
+    "c2_spur_danger_3": ("hugo", "Hugo, leave the damn apples! Get out of there!"),
+    "c2_wren_danger_1": ("machine", "My daughter just called me. She said she was under a machine that makes rocks for drinks."),
+    "c2_wren_danger_2": ("six", "She’s six. She calls ice rocks. She said there was a big six on the door too."),
+    "c2_wren_danger_3": ("moved", "She went looking for me. I told her to stay put and I was the one who moved."),
     "c4_ident_danger_0": ("two_lines", "[A child sobs. The very same sob follows on another line.]"),
 }
 
