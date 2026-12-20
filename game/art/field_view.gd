@@ -15,6 +15,10 @@ const ANGLES:=Vector3(-.616,-.052,0)
 const ANGLE:=36.
 const NEUTRAL:=Vector2(.765,.625)
 const DRAW_TIME:=.51
+# The writing rig lifts the point into the air by HOVER. Use the full
+# clearance for travelling across paper and a low stance for studying it.
+const FULL_LIFT:=.013
+const IDLE_LIFT:=.0045
 const INVALID:=Vector2(-10.,-10.)
 const COMMANDS:=["mark","bus","zoom","map","crossings","text","close"]
 const WIDTHS:=[139,158,171,162,146,109,99]
@@ -48,6 +52,8 @@ var fitted_fov:=ANGLE
 var lens_size:=Vector2.ZERO
 var lens_zoom:=-1.
 var wrist:=.0
+var pen_lift:=IDLE_LIFT
+var last_surface:=Vector3.INF
 var last_tip:=Vector3.INF
 var last_down:=false
 var minimum_wrist:=.0
@@ -76,6 +82,8 @@ func enter(cam:Camera3D,sheet:Node3D,write:Callable=Callable(),items:Dictionary=
 	survey=sheet as Survey
 	writer=write
 	wrist=.0
+	pen_lift=IDLE_LIFT
+	last_surface=Vector3.INF
 	last_tip=Vector3.INF
 	minimum_wrist=.0
 	settings=prefs
@@ -173,6 +181,22 @@ func _stop_drawing() -> void:
 	stroke_at=INVALID
 	stroke_time=.0
 
+func _approach(tip:Vector3,down:bool,dt:float) -> Vector3:
+	# Raise the tip gently after drawing. A moving hand clears the ridges
+	# sooner. The solver below checks the adjusted pose, including at rest.
+	if down:
+		pen_lift=.0
+	elif not last_surface.is_finite() or settings.get("sway",1.)<=.0:
+		pen_lift=IDLE_LIFT
+	elif dt>.0:
+		var speed:=tip.distance_to(last_surface)/dt
+		var target:=lerpf(IDLE_LIFT,FULL_LIFT,smoothstep(.05,.53,speed))
+		var rate:=.055 if target<=IDLE_LIFT else .155
+		pen_lift=move_toward(pen_lift,target,rate*dt)
+	last_surface=tip
+	if not down: tip.y-=FULL_LIFT-pen_lift
+	return tip
+
 func _hand(dt:float) -> void:
 	var down:=stroke_at!=INVALID
 	var active:=bool(settings.get("hands",true)) and writer.is_valid() and not held and (down or over_chart)
@@ -186,8 +210,10 @@ func _hand(dt:float) -> void:
 			queue_redraw()
 	elif rest!=INVALID:
 		tip=survey.stroke_end(rest)
+	var nib:=tip
 	if writer.is_valid():
 		if active and writer.get_argument_count()>=4:
+			tip=_approach(tip,down,dt)
 			if last_down!=down or last_tip.distance_squared_to(tip)>.00000016:
 				var pose:=survey.grip(tip,down)
 				minimum_wrist=pose.x
@@ -198,12 +224,15 @@ func _hand(dt:float) -> void:
 			if lift>.0:
 				tip.y+=maxf(.0,lift-(.011 if down else .0))
 				down=false
-			writer.call(tip,down,active,wrist)
+			var placed:Variant=writer.call(tip,down,active,wrist)
+			nib=placed if placed is Vector3 else tip+Vector3.UP*(.0 if down else FULL_LIFT)
 		else:
 			last_tip=Vector3.INF
+			last_surface=Vector3.INF
 			wrist=.0
 			writer.call(tip,down,active)
-	survey.shadow(active,tip+Vector3.UP*(.0 if down else .013))
+			if not down: nib.y+=FULL_LIFT
+	survey.shadow(active,nib)
 
 func project(uv:Vector2) -> Vector2:
 	return camera.unproject_position(survey.to_global(survey.point(uv)))

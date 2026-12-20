@@ -38,7 +38,10 @@ func ground_height(candidate:Vector3) -> float:
 	return desk_height
 
 func contact(mark:Vector2,touch:bool) -> void:
-	var target:Vector3=survey.to_global(survey.point(mark))
+	# Sample the lowest resting pose on each crease as well as the stroke.
+	# No motion means the tip has returned to its settled elevation.
+	view.last_surface=Vector3.INF
+	var target:Vector3=view._approach(survey.to_global(survey.point(mark)),touch,.01667)
 	var support:=survey.grip(target,touch)
 	if support.y>.0:
 		target.y+=maxf(.0,support.y-(.011 if touch else .0))
@@ -58,6 +61,54 @@ func contact(mark:Vector2,touch:bool) -> void:
 		sampled+=1
 	if touch:
 		require(target.distance_to(rig._rig.get_node("Pencil").global_position)<.0001,"Pencil tip stays on "+str(mark))
+
+func place_pen(tip:Vector3,touch:bool,active:bool,slope:=.0) -> Vector3:
+	rig.place(tip,touch,active,slope)
+	rig.advance(.0,true,1.,true)
+	return rig.global_position if active else tip
+
+func write_and_hold(rate:int) -> void:
+	var dt:=1./rate
+	rig.place(Vector3.ZERO,false,false)
+	view.enter(camera,survey,place_pen,items,false,prefs)
+	var screen:=view.project(CIDER)
+	click(screen)
+	var end:=survey.stroke_end(view.cursor)
+	var frames_down:=0
+	var min_hover:=INF
+	var max_hover:=.0
+	var steepest_rise:=.0
+	var previous:=.0
+	for i in range(5*rate):
+		rig.advance(dt,true,1.,true)
+		view.advance(dt)
+		var point:Vector3=rig._rig.get_node("Pencil").global_position
+		var shadow:Vector3=survey.paper.get_shader_parameter("hand_tip")
+		require(shadow.distance_to(point)<.00004,"Contact shadow follows the point and its breathing arc")
+		if rig._down:
+			frames_down+=1
+			var n:=clampi(roundi(view.stroke_time/view.DRAW_TIME*survey.SEGMENTS),1,survey.SEGMENTS)
+			if view.stroke_at==view.INVALID: n=survey.SEGMENTS
+			var wax:=survey.to_global(survey._sample(view.cursor,n,.0,survey.radius_limit(view.cursor)))
+			require(wax.distance_to(point)<.00005,"Live nib in the wax at "+str(rate)+" fps")
+		else:
+			var rise:=point.y-end.y
+			require(absf(point.x-end.x)<.00004 and absf(point.z-end.z)<.00004,"Release at the end of the circle")
+			steepest_rise=maxf(steepest_rise,absf(previous-rise)/dt)
+			previous=rise
+			if i>rate:
+				min_hover=minf(min_hover,rise)
+				max_hover=maxf(max_hover,rise)
+	require(frames_down>rate*.36,"A continuous stroke")
+	require(min_hover>.0029 and max_hover<.0061,"Rest 3–6 mm above the wax")
+	require(steepest_rise<.094,"No jumping off the paper")
+	drag(view.project(PINE))
+	require(view.pen_lift>view.IDLE_LIFT,"Moving to another fold raises the point")
+	click(screen)
+	key(KEY_M)
+	require(not survey.paper.get_shader_parameter("hand_active"),"Bus pickup clears the hand shadow")
+	view.leave()
+	print("Pencil at %d fps • %d contact frames • rest %.2f–%.2f mm • peak rise %.1f mm/s"%[rate,frames_down,min_hover*1000.,max_hover*1000.,steepest_rise*1000.])
 
 func corners() -> void:
 	var home:=Vector2.ZERO
@@ -89,6 +140,7 @@ func run() -> void:
 	desk.add_child(rig)
 	view.enter(camera,survey,rig.place,items,false,prefs)
 	await process_frame
+	require(view.FULL_LIFT==Writer.HOVER,"Rig and survey air gap agree")
 	lower_palm()
 	for touch in [false,true]:
 		low=INF
@@ -100,6 +152,8 @@ func run() -> void:
 	require(high<.5,"Wrist compensation remains below half a radian")
 	await corners()
 	view.leave()
+	view.pin_at.connect(new_pin)
+	for rate in [20,60,144]: write_and_hold(rate)
 	desk.queue_free()
 	view.queue_free()
 	await process_frame

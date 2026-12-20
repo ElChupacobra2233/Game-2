@@ -86,6 +86,21 @@ func corners() -> bool:
 		else: await tap(KEY_MINUS)
 	return true
 
+func pencil_contact(drawing:bool) -> bool:
+	var survey=game.papers.survey
+	var rig=game.desk._writer
+	var view=game.field_view
+	if not check(is_instance_valid(rig) and rig.visible and rig._down==drawing,"Pencil pressure state"): return false
+	var point:Vector3=rig._rig.get_node("Pencil").global_position
+	var shadow:Vector3=survey.paper.get_shader_parameter("hand_tip")
+	if not check(shadow.distance_to(point)<.00008,"Contact shadow follows the physical nib"): return false
+	if drawing:
+		var n:=clampi(roundi(view.stroke_time/view.DRAW_TIME*survey.SEGMENTS),1,survey.SEGMENTS)
+		var end:Vector3=survey.to_global(survey._sample(view.cursor,n,.0,survey.radius_limit(view.cursor)))
+		return check(end.distance_to(point)<.00005,"Wax ends at the nib")
+	var offset:Vector3=point-survey.stroke_end(view.cursor)
+	return check(Vector2(offset.x,offset.z).length()<.0001 and offset.y>.0029 and offset.y<.0061,"Hold the pencil just over the last stroke")
+
 func inspect_atlas() -> bool:
 	var view=game.field_view
 	var model=game.papers.survey
@@ -98,9 +113,11 @@ func inspect_atlas() -> bool:
 	if not await mark_field("Cider"): return false
 	await frames(22)
 	if not check(model.live.mesh!=null and model.inking.distance_to(TARGETS.Cider)<.006,"Draw visible loop on the sheet"): return false
+	if not pencil_contact(true): return false
 	if not forecast: await capture("writing")
 	await frames(12)
 	if not await reconcile(["Cider"]): return false
+	if not pencil_contact(false): return false
 	if forecast:
 		var face:String=game.desk._display._last
 		if not check(face.contains("00:03") and face.contains("00:12"),"Actual clock beside Cal’s future call"): return false
