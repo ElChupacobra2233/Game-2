@@ -202,7 +202,8 @@
         "order:trail"
       ],
       [
-        "order:engine"
+        "order:engine",
+        "!flag:ridge_wet"
       ]
     ],
     "calls": {
@@ -237,7 +238,10 @@
         "eta": 360,
         "unit": "fire",
         "busy": 360,
-        "wet_penalty": 60
+        "wet_penalty": 60,
+        "needs": [
+          "!flag:ridge_wet"
+        ]
       }
     ],
     "danger": "c2_camp_danger",
@@ -248,6 +252,7 @@
       {
         "when": [
           "flag:camp_wet",
+          "!flag:ridge_wet",
           "!order:trail",
           "!order:engine"
         ],
@@ -507,7 +512,8 @@
         "patch:4:2"
       ],
       [
-        "order:engine"
+        "order:engine",
+        "!flag:ridge_wet"
       ]
     ],
     "calls": {
@@ -528,7 +534,10 @@
         "voice": "c3_sign_engine",
         "eta": 360,
         "unit": "fire",
-        "busy": 370
+        "busy": 370,
+        "needs": [
+          "!flag:ridge_wet"
+        ]
       }
     ],
     "danger": "c3_sign_danger",
@@ -902,7 +911,10 @@
         "id": "ear",
         "via": "4170",
         "label": "Have Ora identify the bag",
-        "voice": "c4_ident_ear"
+        "voice": "c4_ident_ear",
+        "needs": [
+          "flag:wren_found"
+        ]
       },
       {
         "id": "voices",
@@ -1015,7 +1027,7 @@
       {
         "id": "deny",
         "via": "4820",
-        "label": "Reject the order and take HOLD",
+        "label": "Reject the order • select HOLD at the desk",
         "voice": "c4_return_deny"
       },
       {
@@ -1137,7 +1149,8 @@
     ],
     "rules": [
       [
-        "order:bus"
+        "order:bus",
+        "!flag:ridge_wet"
       ],
       [
         "order:deputy"
@@ -1158,7 +1171,8 @@
         "voice": "c5_rescue_bus",
         "eta": 300,
         "needs": [
-          "flag:bus_saved"
+          "flag:bus_saved",
+          "!flag:ridge_wet"
         ]
       },
       {

@@ -8,7 +8,7 @@ Before the first call, reach Ora at 6211. Her husband occupies the suite. File t
 | --- | --- | --- | --- |
 | 00:03 · Bus 7 | 00:12 | Rail bell, double fire siren, apple packing. Cider is the only matching crossing. Quarry is closed. | Dial 2174. Warn Cal, name the crossing, then confirm the Ridge detour. An incorrect identification gets a correction. A marker only moves that route to the top of Cal's list. For an escort, pin Cider on the map and call Vega on 155.7 by 00:10. He needs two minutes. A safe bus blocks the one-lane cut. A Quarry diversion leaves him on the low road until corrected. |
 | 00:09 · Medic 3 | 00:18 | Room 6 at the Pine Rest needs oxygen. The map shows a six-minute pipe catwalk from Fire 2. Lenora and Ora can confirm foot access. | Dispatch Fire 2 at 154.3 by 00:12. If the Ridge is free, Lenora at 3103 can drive it in five minutes if sent by 00:13. A later bus diversion can defeat that plan. At 00:12 the East Ridge clinic van arrives. If necessary, authorize Ora on 6211 to open the motel to the clinic by 00:16:30. This takes the last beds from the children. |
-| 00:18:30 · Old exchange | 00:27:30 | Ask Tess for the approach note. A wire is down below the meter. Mark the [exchange photograph](game/art/photo.png) at the orchard steps or truck-side windows. | Orchard route requires Vega by 00:23:30 or Fire 2 by 00:22:30. The truck side adds three minutes. A late detour spends the unit. Leave the breaker off through the switch to save Tess independently, with valley calls transferred to board 0009. |
+| 00:18:30 · Old exchange | 00:27:30 | Ask Tess for the approach note. A wire is down below the meter. Mark the [exchange photograph](game/art/photo.png) at the orchard steps or truck-side windows. | Orchard route requires Vega by 00:23:30 or Fire 2 by 00:22:30. The truck side adds three minutes. A late detour spends the unit. Tess can report her arrival on the sidewalk between calls before the final stamp. Leave the breaker off through the switch to save Tess independently, with valley calls transferred to board 0009. |
 | 00:28 · Dispatch, standalone | 00:37 | The caller's voice, the bolt, the glass, the 1965 report and the old test circuit after 00:03. | Inspect the peephole. Hold, open or request a readback if both historical clues were found. |
 
 The last map pin is the point sent to Vega. A misplaced pin elicits a correction and does not spend the cruiser. The optional payphone call to 0188 after diverting the bus preserves a voice from the overwritten emergency.
@@ -43,7 +43,7 @@ Use [the case file](game/campaign/cases.json) for exact predicates, victim count
 | `grange` | 00:28:15 → 00:37:15 | Routes shows the kitchen north and fire west. Send Maris on 4170 through the south exit to the stock pens. Fire 2 takes six minutes. |
 | `spur` | 00:34:50 → 00:43:50 | Camera 1 and Routes identify the truck and triangle lever. Ira on 6550 can put four runaway cars in the sand drag. Patrol or SPUR → SHERIFF also works. |
 | `release` | 00:42:00 → 00:51:00 | June on 4820 explains Gates. MILL needs the freight stopped. NORTH wets the Ridge. SOUTH slows Fire 2 at Fir Bend. HOLD floods all three roads. A late freight intervention can revise both tapes. |
-| `camp` | 00:49:15 → 00:58:15 | The map and Routes show the cemetery trail. Ask Bea on 4419 for the flower van in five minutes, or send Fire 2 in six. Add a minute to the engine trip if the south road floods. |
+| `camp` | 00:49:15 → 00:58:15 | The map and Routes show the cemetery trail. Ask Bea on 4419 for the flower van in five minutes, or send Fire 2 in six if Ridge stays open. SOUTH adds a minute. NORTH or overflow cuts off the engine. Call Bea to replace a recalled engine. |
 | `wren` | 00:54:45 → 01:03:45 | Ask Maris about the tree sign. The machine making “rocks” by room six is at the Pine Rest. Ora on 6211 can check behind it. The market has bagged ice. |
 
 **Optional favor.** After saving the campers, hear Bea’s 01:01:20 call or replay it from the beige mailbox. Tell Ira on 6550 to keep Sol upstairs before 02:02. Ira then accounts for him on the later tape without needing a crew.
@@ -55,7 +55,7 @@ Use [the case file](game/campaign/cases.json) for exact predicates, victim count
 | `tower` | 01:04:15 → 01:13:15 | Use Camera 4 and Line Pairs. Lower lamp lit means DESK → TOWER. Both dark means DAM → TOWER. Lyle on 5036 can explain the fault. |
 | `ward` | 01:10:50 → 01:19:50 | Lenora on 3103 can clear the rear stairs. Fire 2 can pump. June explains a third route using HOLD with mains on. |
 | `party` | 01:16:55 → 01:25:55 | Lyle identifies the flood party line. Patch OLD → MEDIC or send Medic 3 to West Bench. Ansel is Lenora’s father. |
-| `sign` | 01:22:50 → 01:31:50 | Ask Bea what the store phone says. EAST → FIRE lets the crew talk Nell out. A free engine can drive. |
+| `sign` | 01:22:50 → 01:31:50 | Ask Bea what the store phone says. EAST → FIRE lets the crew talk Nell out. A free engine can drive if Ridge stayed open. |
 | `carbon` | 01:29:20 → 01:38:20 | Route OLD → TAPE to preserve Ruth’s sworn testimony before it is filed as a test. |
 | `masons` | 01:36:45 → 01:45:45 | Alice’s chair can go via a dry Ridge, a clear Grange, the motel clinic or a saved store. If all fail, have Lenora hold her above the drain with the selector on HOLD. |
 
@@ -72,7 +72,7 @@ Use [the case file](game/campaign/cases.json) for exact predicates, victim count
 | `booth` | 02:00:00 → 02:09:00 | Get the booth number from the west window or Lyle. Dial 0188 and release Mari. Alternatively ask Lyle to hold the splice and patch OLD → SHUNT. |
 | `ident` | 02:07:00 → 02:16:00 | Ask Maris about the rabbit’s ear if Ora found Wren. Otherwise use GRANGE → TAPE and have Maris compare voices. Both girls know the song. |
 | `register` | 02:13:40 → 02:22:40 | Dial 0037. Read Exhibit C and patch OLD → TAPE. A saved sworn tape plus Lyle’s witness order can replace the exhibit and cord. |
-| `return` | 02:18:30 → 02:27:30 | June wore blue at handover. Reject the false order with HOLD or have her set the brake with mains on. Dean needs the gate shut. |
+| `return` | 02:18:30 → 02:27:30 | June wore blue at handover. Reject the false order on 4820 and set HOLD at the desk. June confirms only when all gates are shut. The other option is a local brake with mains on. Dean needs the gate shut. |
 
 ### 5 · Nine Minutes
 
@@ -80,7 +80,7 @@ Use [the case file](game/campaign/cases.json) for exact predicates, victim count
 | --- | --- | --- |
 | `self` | 02:28:15 → 02:37:15 | Listen, then look through the glass. Keep the bolt on or challenge the visitor with the test code or both original clues. Opening the door creates a second feed. Silence forfeits the verified handoff. |
 | `lights` | 02:34:20 → 02:43:20 | Kit reports a shock at the dispatcher’s own address. Switch the mains off. If the visitor is inside, also patch DESK → SHUNT. |
-| `rescue` | 02:41:00 → 02:50:00 | Cal and Quinn can help if saved. Otherwise the packing crew can reach the wall phone. Patch SPUR → SHERIFF. |
+| `rescue` | 02:41:00 → 02:50:00 | A surviving Cal can drive across a dry Ridge. Quinn can help from the west bank if saved. Otherwise the packing crew can reach the wall phone. Patch SPUR → SHERIFF. |
 | `hush` | 02:47:00 → 02:56:00 | The horn was removed decades ago. A surviving Tess can countermand the call on 154.3. Otherwise isolate OLD → SHUNT. |
 | `copy` | 02:53:45 → 03:02:45 | DESK → TAPE and the relief code or a successful door readback prove who worked the shift. |
 

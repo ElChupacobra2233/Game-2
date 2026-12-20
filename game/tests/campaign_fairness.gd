@@ -158,13 +158,15 @@ func _prepare_departure(id: String, route: Dictionary, wet: bool, at: float) -> 
     while s.ringing=="red":
         F.receive(s)
     for term in route.get("needs",[]):
-        s.state.flags[term.get_slice(":",1)]=true
+        s.state.flags[term.get_slice(":",1)]=not term.begins_with("!")
     for unit in Campaign.UNITS:
         s.state.units[unit].until=0.0
     if id=="ward":
         s.act("telemetry:1")
     if route.has("wet_penalty"):
         s.state.flags.camp_wet=wet
+        if "release" in s.state.active:
+            s.act("telemetry:3")
     s._reevaluate()
     s._refresh()
 
@@ -212,14 +214,52 @@ func _moving_crest() -> void:
     verify(s.state.orders.camp.eta==4155.0,"south side flooded after departure")
     verify(s.state.units.fire.until==4515.0,"changed ETA delays availability")
     s.act("telemetry:1")
-    verify(s.state.orders.camp.eta==4095.0,"switch to north before crest")
+    verify(not s._solved("camp") and "Bea" in s.objective,"north closes engine route")
+    s.act("telemetry:2")
+    verify(s._solved("camp") and s.state.orders.camp.eta==4095.0,"can reopen Ridge before crest")
     s.act("telemetry:0")
-    verify(s.state.orders.camp.eta==4155.0,"dam overflow affects all roads")
+    verify(not s._solved("camp"),"dam overflow cuts off engine")
+    s.act("telemetry:3")
     F.until(s,3840.0)
     s.act("telemetry:1")
     verify(s.state.orders.camp.eta==4155.0,"post-crest change cannot drain the road")
-    verify(s.town.roads.Spur=="flooded" and s.town.roads["Fir Bend"]=="flooded","wet approaches in town model")
+    verify(s.town.roads.Ridge=="open" and s.town.roads["Fir Bend"]=="flooded","Ridge open for detour")
     F.until(s,4095.0)
     verify(not s._seen("arrived:camp"),"retired ETA did not trigger")
     F.until(s,4155.0)
     verify(s._seen("arrived:camp"),"fire crew arrived after detour")
+
+    for gate in ["telemetry:0","telemetry:1"]:
+        for early in [false,true]:
+            s.restore(blank)
+            F.opening(s)
+            F.route(s,"camp")
+            F.respond(s,"camp",["engine"])
+            F.until(s,3795.125)
+            s.act(gate)
+            verify("order:camp:trail" in s._offers("4419"),"civilian route during forecast change")
+            verify(s.state.records.camp=="c2_camp_danger","uncontrolled spill never claims SOUTH was selected")
+            if early:
+                verify(F.command(s,"camp","trail"),"can withdraw engine for local van")
+            else:
+                F.until(s,3840.0)
+                verify("camp" not in s.state.orders,"blocked response withdrawn at crest")
+                verify("Bea" in s.objective,"aid on east bank after closure")
+            verify(s.town.vehicles["Fire 2"]=="To Fire 2","engine backtracks to station")
+            var home: float = s.time + (s.time-3735.0)
+            verify(s.state.units.fire.until==home,"actual return travel")
+            s.restore(s.dump())
+            F.until(s,home-.001)
+            verify(not s.town.available.fire,"engine stays busy on return")
+            F.until(s,home)
+            verify(s.town.available.fire and s.town.vehicles["Fire 2"]=="Fire 2","returned to base")
+            verify(s._flag("ridge_wet") and s.town.roads.Ridge=="flooded","closure committed")
+            s.act("telemetry:2")
+            verify("order:camp:engine" not in s._offers("154.3"),"too late to reopen road")
+            if early:
+                verify(s.state.orders.camp.id=="trail","crest keeps replacement driver")
+            else:
+                verify(F.command(s,"camp","trail"),"local van even after engine returned")
+            F.until(s,s._deadline("camp"))
+            verify(s._flag("camp_clear") and s.state.orders.camp.id=="trail","van reached the campers")
+            verify(s.state.seen["arrived:camp"]==s.state.orders.camp.eta,"no ghost arrival from recalled engine")

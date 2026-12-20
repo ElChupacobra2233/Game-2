@@ -144,6 +144,8 @@ func _field_location(unit: String) -> String:
     if _free(unit):
         return BASES[unit]
     var duty: Dictionary = state.units[unit]
+    if duty.case == "recall":
+        return "To " + str(duty.place)
     var job: Dictionary = state.orders.get(duty.case, {})
     var arrival: float = state.relay_eta if duty.case == "relay" else job.get("eta",0.0)
     return ("To " if arrival > time else "") + str(duty.place)
@@ -154,6 +156,8 @@ func _flag(key: String) -> bool:
 func _predicted(key: String) -> bool:
     # In the overlap, the newer tape hears what will happen if the present
     # wiring and selector are left untouched. Physical flags wait for the stamp.
+    if key=="ridge_wet" and "release" in state.active:
+        return state.panel.gate==1 or not _solved("release")
     if key=="camp_wet" and "release" in state.active:
         return state.panel.gate==3 or not _solved("release")
     if key=="old_carrier" and "warning" in state.active:
@@ -343,11 +347,13 @@ func _resolve(id: String) -> void:
         state.flags.ridge_wet = state.panel.gate == 1 or not saved
         state.flags.mill_wet = state.panel.gate == 2 or not saved
         state.flags.camp_wet = state.panel.gate == 3 or not saved
+        if state.flags.ridge_wet:
+            _recall_engine()
         var side: String = "All three channels" if not saved else GATES[state.panel.gate]
         _log("%s   /   water over the service road" % side)
     if id == "grange":
         state.flags.grange_burned = not saved
-    if id == "ident":
+    if id in ["wren","ident"]:
         state.flags.wren_found = saved
         state.people["Wren Snow"] = "saved" if saved else "unconfirmed"
     if id == "self" and state.door_reply == "":
@@ -735,6 +741,18 @@ func _objective() -> String:
         if id == "last" and "warning" in state.active:
             return "Keep the warning up until 03:25:45. The CRT can hold the line."
         if not _solved(id):
+            if id == "camp" and _predicted("ridge_wet"):
+                return "Fire 2 can’t cross the Ridge. Call Bea at East Ridge Market."
+            if id == "ident" and not _flag("wren_found"):
+                return "Ora didn’t find Wren. Ask Maris how to compare the two voices."
+            if id == "return":
+                var order: Dictionary = state.orders.get(id, {})
+                if order.get("id") == "deny":
+                    return "Order rejected. Set the spillway to HOLD by " + _clock(_deadline(id),true) + "."
+                if order.get("id") == "brake":
+                    return "June needs mains power for the brake. Reset the hall breaker."
+            if id == "rescue" and (not _flag("bus_saved") or _flag("ridge_wet")):
+                return "The crew is above the packing yard. Ask Ira about a working line."
             if id=="booth" and _flag("lamp_trace"):
                 return "Mari’s in the booth you traced. Reach 0188 or call Lyle."
             return book[id].goal
@@ -857,6 +875,17 @@ func _update_camp_approach() -> void:
             _log("Fire 2   /   revised Fir Bend ETA " + _clock(arrival,true))
         return
 
+func _recall_engine() -> void:
+    # The crest commits at most 105 s after Fir Bend calls. The engine is
+    # still west of the crossing. Allow the same time for the drive back.
+    var job: Dictionary = state.orders.get("camp", {})
+    if job.get("id") != "engine" or "camp" not in state.active:
+        return
+    state.orders.erase("camp")
+    var back: float = time + (time - job.at)
+    state.units.fire = {"until":back, "place":BASES.fire, "case":"recall"}
+    _log("Ridge closed. Engine back at Fire 2 by " + _clock(back,true))
+
 func _offers(via: String) -> Dictionary:
     var menu := {}
     for id in state.active:
@@ -865,7 +894,10 @@ func _offers(via: String) -> Dictionary:
             if route.via != via or not _all(route.get("needs", []),id):
                 continue
             var ask: bool = route.get("ask", false)
-            if not ask and (prior.get("id") == route.id or prior.has("unit") or _solved(id)):
+            # Before the crest stamps the closure, a driver on the east
+            # bank can still replace an engine cut off to the west.
+            var recall: bool = id == "camp" and _predicted("ridge_wet")
+            if not ask and (prior.get("id") == route.id or (prior.has("unit") and not recall) or _solved(id)):
                 continue
             var label: String = route.label
             if route.has("unit") and not _free(route.unit):
@@ -968,6 +1000,10 @@ func _dial(number: String) -> void:
     if number == "2174" and not _flag("bus_saved"):
         _clip("wrong")
         return
+    if number == "2174" and "rescue" in state.active and _flag("ridge_wet"):
+        _clip("c2_idle_2174")
+        alert.emit("Ridge closed. Bus 7 is on the east bank.")
+        return
     if number == "0037":
         if not _flag("code"):
             state.flags.code = true
@@ -1017,6 +1053,8 @@ func _place_order(code: String) -> void:
         if eta > _deadline(id):
             alert.emit("Arrival %s • too late for %s" % [_clock(eta,true), _label(id)])
             return
+        if id == "camp" and _predicted("ridge_wet"):
+            _recall_engine()
         var order := {"id":route.id, "at": time, "eta": eta}
         if route.has("unit"):
             order.unit = route.unit
@@ -1025,7 +1063,12 @@ func _place_order(code: String) -> void:
         _choice(code, "%s • %s" % [_label(id),route.label])
         if eta > time:
             _log("ETA %s • %s" % [_clock(eta,true),_label(id)])
-        if route.has("voice"):
+        if code == "order:return:deny":
+            if state.panel.gate != 0:
+                alert.emit("Order rejected. Set the spillway to HOLD.")
+            elif _mark("deny_confirmed"):
+                _clip(route.voice)
+        elif route.has("voice"):
             _clip(route.voice)
         _reevaluate()
         return
@@ -1053,6 +1096,10 @@ func _equipment(id: String) -> bool:
             state.panel.gate = value
             state.panel.since = time
             _choice(id,"Gate selector • " + GATES[value])
+        # Rejecting a false caller does not operate a physical selector.
+        # June can only confirm the gate position once it actually changes.
+        if value == 0 and "return" in state.active and _test("order:deny","return") and _mark("deny_confirmed"):
+            _clip("c4_return_deny")
         effect.emit("beep")
         _reevaluate()
         return true
