@@ -100,7 +100,7 @@ func _ready() -> void:
 	world.add_child(desk)
 	world.add_child(papers)
 	world.add_child(video)
-	video.commission(player.camera,station.operator_chair)
+	video.commission(player.camera,station.operator_chair,desk)
 	storm.bind_return(video.view)
 	sound = preload("res://sound/sound.gd").new()
 	world.add_child(sound)
@@ -316,10 +316,8 @@ func _sync(dt:=0.) -> void:
 	state.window_cue = director.window.cue() if state.reserve_window else {}
 	state.audio_quiet = state.reserve_window
 	state.visitor_has_turned=director.memory.has("visitor")
-	state.visitor_allowed=(mode=="play" and not state.reserve_window and not director.window.armed() and not state.visitor_has_turned and modal=="" and
-		not standing_by and shift.ending.is_empty() and shift.ringing.is_empty() and
-		items.receiver=="" and not dialogue.busy() and not director.pair.playing and
-		hud.alert_timer<=0. and director.quiet>4. and silence<=0. and shift.horror<4)
+	state.background_clear=_background_clear()
+	state.visitor_allowed=state.background_clear and not state.visitor_has_turned and modal==""
 	state.echo_digits = director.pair.digits
 	state.echo_press = director.pair.key
 	state.panel = shift.state.get("panel",{})
@@ -342,7 +340,9 @@ func _sync(dt:=0.) -> void:
 	state.double = modal=="peephole" and shift.horror>=5
 	state.enlarged = modal=="feeds" and feed.channel==2 and mode=="play" and not closing.running
 	state.occupied = _camera_signal()
-	state.acted = minf(1.23,feed.age) if state.enlarged else .53
+	state.acted = .53
+	if state.occupied and shift.horror<4 and not state.reserve_window:
+		state.merge(director.routine.screen(),true)
 	state.afterimage = shift.state.seen.has("double") and modal!="peephole"
 	state.double_time = lens_time
 	if state.double and not closing.running: state.through_door = _mouthpiece(cue)
@@ -481,6 +481,7 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 		if not data.items.has("tray") and shift.state.seen.has("archive"): items.tray="archive"
 		player.restore(data.player)
 		dialogue.queue = data.get("queue",[]).duplicate(true)
+		shift.resume_whisper(dialogue.queue)
 		director.window.reconcile(shift,items,dialogue)
 		silence = data.get("silence",0.0)
 		# Keep retry on the restored branch even if another playthrough progressed further.
@@ -761,9 +762,9 @@ func _chair_turned()->void:
 	# position of the chair. Never replay the sound from a discarded timeline.
 	if director.memory.has("visitor"): return
 	director.memory.visitor=true
-	director.quiet=0.
+	director.postpone(39.)
 	sound.fx("turn")
-	hud.message("[ A chair swivels across the room. ]",2.9)
+	hud.message("[ A short squeak across the room. ]",2.9)
 
 func _hear_car()->void:
 	if mode=="play" and modal in ["","window"] and not dialogue.busy() and hud.alert_timer<=0 and not standing_by:
@@ -799,13 +800,21 @@ func _signature(id:String)->void:
 	if mode=="play" and in_game and not standing_by and shift.ending.is_empty():
 		director.record_gesture(shift,id)
 
+func _background_clear()->bool:
+	return (mode=="play" and not standing_by and not closing.running and shift.ending.is_empty() and
+		shift.horror<4 and silence<=0. and not dialogue.busy() and items.receiver=="" and shift.ringing=="" and
+		not director.window.active() and not director.window.armed() and not director.routine.showing() and
+		not director.pair.playing and not sound.memory_playing() and director.memory.hold<=0. and
+		director.echo<0. and hud.alert_timer<=0. and director.quiet>4.)
+
 func _trace(id:String)->void:
-	if mode!="play" or standing_by or silence>0. or dialogue.busy() or shift.ringing!="" or items.receiver!="": return
+	if not _background_clear(): return
 	if director.reserve_trace(shift):
 		_effect(id)
 		if id=="breath": _acoustic_caption("[ A breath, very close. ]")
 
 func _effect(id:String) -> void:
+	if id in ["creak","buzz"] and (standing_by or silence>0. or dialogue.busy() or shift.ringing!="" or items.receiver!=""): return
 	if id=="silence": silence = 7.0
 	if id=="knock":
 		if director.entry.return_signal(shift): return
@@ -824,6 +833,7 @@ func _heard(id:String) -> void:
 	director.window.heard(id)
 	if id in ["self_0","c5_lights_danger_2","c5_lights_danger_3","c5_lights_isolate_0"]:
 		shift.act("heard:"+id)
+	if id.begins_with("bus_river_"): shift.act("heard:"+id)
 	if id=="motel_1":
 		shift.act("heard:motel_1")
 		if modal=="call": _refresh_panel()
@@ -1000,6 +1010,8 @@ func _stop_tape(rewinding:=false)->void:
 
 func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 	if id=="": return
+	if not (id=="tape" and dialogue.busy() and not hud.handover_playing):
+		director.routine.use(id)
 	player.oriented=true
 	standing_by=false
 	var stage:String=shift.state.get("coat",{}).get("stage","")
@@ -1777,6 +1789,19 @@ func _lens(on:bool) -> void:
 		cam.fov = player.resting_fov()
 		curtain = 0.48
 
+func _watch_frame(dt:float)->void:
+	var routine=director.routine
+	if routine.data.seen: return
+	var available:bool=_camera_signal() and shift.horror<4
+	var at_tube:bool=modal=="watch" or (modal=="feeds" and feed.channel==2)
+	if modal=="" and player.target=="watch" and player.oriented:
+		at_tube=video.in_view(player.camera)
+	var clear:bool=not standing_by and silence<=0. and not dialogue.busy() and items.receiver=="" and shift.ringing=="" and not director.pair.playing
+	clear=clear and not director.window.active() and not director.window.armed() and not sound.memory_playing()
+	clear=clear and director.memory.hold<=0. and director.echo<0. and (routine.showing() or director.quiet>2.7)
+	if routine.watch(dt,available and at_tube,clear,shift.state):
+		director.postpone(43.)
+
 func _window_frame(dt:float)->void:
 	var circuit=director.window
 	if not circuit.active() and not circuit.armed(): return
@@ -1809,7 +1834,8 @@ func _process(dt:float) -> void:
 	var replay:=director.reprise.frame(shift,not director.window.active() and not standing_by and not dialogue.busy() and shift.ringing=="" and items.receiver=="" and not director.pair.playing and silence<=0. and modal in ["","notes","atlas","window","crt"])
 	if not replay.is_empty() and sound.play_memory(replay,shift.state.get("door_reply","")=="open"):
 		director.postpone(24.)
-	director.frame(dt,shift,player,items,modal,dialogue.busy())
+	director.frame(dt,shift,player,items,modal,dialogue.busy(),standing_by or silence>0. or sound.memory_playing())
+	_watch_frame(dt)
 	autosave += dt
 	silence = maxf(0,silence-dt)
 	if modal=="atlas": field_view.advance(dt)

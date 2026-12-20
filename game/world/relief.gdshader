@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform vec3 neck_axis = vec3(0.,1.,0.);
+uniform bool plaid=true;
 uniform float neck_lift = 0.;
 uniform float hand_side = 0.;
 uniform vec4 bend = vec4(0.);
@@ -51,7 +52,24 @@ void fragment() {
 	float gloss = .22;
 	METALLIC = 0.;
 	float surface = roughness;
-	if(fabric==1) {
+	if(plaid && fabric==0 && COLOR.g>.12 && COLOR.g<.285 && COLOR.b>COLOR.r) {
+		// A brushed check breaks across the shoulder blades. Keep the
+		// turned collar and the seam above the yoke free of the pattern.
+		vec2 check_uv=vec2(p.x+.164*p.z,p.y+.238*p.z);
+		check_uv+=.0033*sin(vec2(32.,42.)*p.y+vec2(p.x*18.,p.z*93.));
+		vec2 square=abs(fract(check_uv*15.4)-.5);
+		float warp=smoothstep(.14,.177,square.x);
+		float weft=smoothstep(.132,.177,square.y);
+		float stitch=1.-smoothstep(.018,.058,min(abs(square.x-.337),abs(square.y-.337)));
+		float selvedge=1.-smoothstep(.015,.046,min(abs(square.x-.073),abs(square.y-.073)));
+		float down=texture(grain,check_uv*19.4).g;
+		vec3 band=vec3(.24,.222,.176)*stitch;
+		color*=.452+.529*(warp+weft);
+		color+=band*.323;
+		color*=vec3(1.55,1.02,.809)*(.71+.43*down+.17*fibers.g-.23*selvedge);
+		surface=.966;
+		gloss=.088;
+	} else if(fabric==1) {
 		float r = atan(p.x,p.z+.013);
 		float hair = texture(grain,vec2(r*.41+p.y*.87+.028*fibers.g,p.y*1.86)).r;
 		color *= .36 + 1.12*hair + .11*fibers.r;

@@ -19,6 +19,7 @@ verify record -s res://tests/record_test.gd
 verify profile -s res://tests/profile_test.gd
 verify personnel --fixed-fps 60 -s ../tools/qa/casebook.gd
 verify director -s res://tests/director_test.gd
+verify habits -s res://tests/routine_test.gd
 verify shift -s res://tests/shift_test.gd
 verify smoke -s res://tests/shift_smoke.gd
 verify authoring -s res://tests/shift_authoring.gd
@@ -37,6 +38,9 @@ verify video_flat --fixed-fps 60 -s ../tools/qa/player/monitor.gd -- --flat
 verify seat --fixed-fps 60 -s ../tools/qa/seat.gd
 verify visitor --fixed-fps 60 -s ../tools/qa/visitor.gd
 verify glass_voice --fixed-fps 60 -s ../tools/look/through.gd
+verify camera_memory --fixed-fps 60 -s ../tools/qa/player/double.gd
+verify camera_memory_pad --fixed-fps 60 -s ../tools/qa/player/double.gd -- --flat --pad --size=1280x800
+verify playback --max-fps 30 -s ../tools/audio/test_playback.gd
 verify visitor_audio --max-fps 60 -s ../tools/audio/test_visitor.gd
 verify chair_body --fixed-fps 60 -s ../tools/station/seat_camera.gd
 verify office_walk --fixed-fps 60 -s ../tools/station/walk.gd
@@ -56,7 +60,7 @@ verify kit_keys --fixed-fps 60 -s ../tools/desk/kit_test.gd
 verify kit_table --fixed-fps 60 -s ../tools/desk/kit_host.gd
 verify kit_stick --fixed-fps 60 -s ../tools/desk/kit_host.gd -- --pad
 verify outros --fixed-fps 60 -s ../tools/qa/outros.gd
-for script in map/verify map/inspect map/road_test map/desk_test map/field_test map/reach_test duty/test fixtures/test storm/sedan/test storm/test_storm storm/test_relay audio/test_audio audio/test_mix audio/test_encounter audio/test_score desk/test desk/telemetry_test desk/hand_test desk/dial_test desk/vhf_test desk/cup_test desk/knock_test station/strike station/chair station/watch station/validate station/test_patch station/stencil_save station/archive_access; do
+for script in map/verify map/inspect map/road_test map/desk_test map/field_test map/reach_test duty/test fixtures/test storm/sedan/test storm/test_storm storm/test_relay audio/test_audio audio/test_mix audio/test_encounter audio/test_score desk/test desk/telemetry_test desk/hand_test desk/dial_test desk/vhf_test desk/cup_test desk/knock_test station/strike station/equipment_check station/chair station/watch station/validate station/test_patch station/stencil_save station/archive_access; do
   if [[ -e "tools/$script.gd" ]]; then
     verify "${script//\//_}" -s "../tools/$script.gd"
   fi
@@ -68,6 +72,7 @@ verify seated_pad --fixed-fps 60 -s ../tools/qa/player/first.gd -- --seated --pa
 verify plate_pad --fixed-fps 60 -s ../tools/qa/player/entry.gd -- --pad --size=1280x800
 verify switch_inputs --fixed-fps 60 -s ../tools/qa/player/change_device.gd
 verify desk_sheet --fixed-fps 60 -s ../tools/qa/player/field.gd -- --size=1280x720
+verify map_caption --fixed-fps 60 -s ../tools/qa/player/field.gd -- --art --forecast --size=1280x720
 verify live_fold --fixed-fps 60 -s ../tools/qa/player/field.gd -- --live --size=1280x720
 verify live_stick --fixed-fps 60 -s ../tools/qa/player/field.gd -- --live --pad --size=1280x800
 verify live_text --fixed-fps 60 -s ../tools/qa/player/field.gd -- --live --flat --size=1280x720

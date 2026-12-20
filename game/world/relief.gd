@@ -25,12 +25,14 @@ func _ready() -> void:
 	var fabric := ShaderMaterial.new()
 	fabric.shader = preload("res://world/relief.gdshader")
 	fabric.set_shader_parameter("grain",preload("res://world/finishes/grain.png"))
+	var upholstery:ShaderMaterial=fabric.duplicate()
+	upholstery.set_shader_parameter("plaid",false)
 	for part in model.find_children("*","MeshInstance3D",true,false):
 		part.layers = FIGURE_LAYER
 		for n in part.mesh.get_surface_count():
 			var m: StandardMaterial3D = part.mesh.surface_get_material(n)
 			if m.resource_name == "Relief":
-				var finish := fabric
+				var finish:ShaderMaterial=upholstery if part.name=="Base" else fabric
 				if part.name == "Spine":
 					_throat = fabric.duplicate()
 					finish = _throat
@@ -87,6 +89,9 @@ func _spill(point: Vector3, color: String, energy: float, reach: float) -> void:
 	lamp.position = point
 
 func pose(seconds: float) -> void:
+	_mirror_at=-1.
+	lift_phone=.0
+	writing=false
 	if _last == seconds or not is_instance_valid(head):
 		return
 	_last = seconds
@@ -207,3 +212,108 @@ func _arm(parts: Array, side: float, wrist: Vector3, hand_basis: Basis) -> void:
 	parts[0].transform = Transform3D(Basis.looking_at(shoulder.direction_to(elbow), Vector3.BACK),shoulder)
 	parts[1].transform = Transform3D(Basis.looking_at(elbow.direction_to(wrist),Vector3.RIGHT),elbow)
 	parts[2].transform = Transform3D(hand_basis,wrist)
+
+# The return has no awareness of player controls. Its entire performance
+# is a function of one recalled action and time actually spent watching.
+# It stops short of a frontal portrait. Only the peephole gets that view.
+var _mirror_tag:=""
+var _mirror_at:=-1.
+var _mirror_angle:=0.
+var lift_phone:=.0
+var phone_pose:=Transform3D.IDENTITY
+var writing_pose:=Transform3D.IDENTITY
+var writing:=false
+
+func imitate(t:float,gesture:String,glance:float,rest:Transform3D)->void:
+	if _mirror_tag==gesture and _mirror_at==t and _mirror_angle==glance: return
+	_mirror_tag=gesture
+	_mirror_at=t
+	_mirror_angle=glance
+	_last=-1.
+	_voice=-1.
+	var t0:=smoothstep(.25,.64,t)
+	var t1:=smoothstep(.6,1.21,t)
+	var t2:=smoothstep(1.185,1.934,t)
+	var release:=smoothstep(2.581,3.375,t)
+	var back:=smoothstep(3.375,4.03,t)
+	var away:=smoothstep(3.245,4.886,t)*(1.-smoothstep(6.359,7.518,t))
+	var torso:=smoothstep(3.519,5.072,t)*(1.-smoothstep(6.017,7.15,t))
+	var still:=smoothstep(1.944,2.33,t)*(1.-smoothstep(6.333,7.4,t))
+	var body:=.0
+	var side:=.0
+	var listen:=t2-release
+	var set_down:=t1-back
+	var reach:=maxf(0.,set_down-listen)
+	match gesture:
+		"right": body=.20*reach; side=.092*set_down
+		"write": body=.26*set_down; side=-.12*set_down
+		"left","listen": side=-.095*listen
+		"turn": side=glance*.51*set_down
+	var breath:=sin(2.18*t+.28)*.0034*(1.-.76*still)
+	var shoulder:=Vector3(-.086-body+.093*torso,-side-.691*torso,-.31*side-.052*torso)
+	spine.transform=Transform3D(Basis.from_euler(shoulder),Vector3(side*.276,.596+breath-.014*reach,-body*.11))
+	var lift:=.009*torso
+	var neck:=spine.transform*Vector3(0.,.593+lift,-.057)
+	var lead:=t0*(1.-smoothstep(2.49,2.99,t))
+	var glance_to:=glance
+	if gesture=="right": glance_to-=.361*reach
+	if gesture=="left": glance_to+=.379*reach
+	if gesture=="turn": glance_to+=.817
+	var turn:=glance_to*lead-2.027*away
+	var nod:=.071*listen-.125*t1*(1.-release)
+	if gesture=="write": nod-=.061*set_down
+	var tilt:=.087*listen*(-1. if gesture in ["left","listen"] else 1.)
+	head.transform=Transform3D(Basis.from_euler(Vector3(-.169+nod+.17*away,turn,tilt+.038*torso)),neck)
+	_eyes.emission_energy_multiplier=.0
+	_throat.set_shader_parameter("neck_axis",spine.basis.inverse()*head.basis.y)
+	_throat.set_shader_parameter("neck_lift",lift)
+	var typing:=1.-t0+smoothstep(7.28,7.64,t)
+	var pen_at:=Vector3(.007,.809,-.474)
+	var pen_basis:=Basis.from_euler(Vector3(-.029,.095,.017))
+	var palm_at:=Vector3(-.188,.81,-.425)
+	var palm_basis:=Basis.from_euler(Vector3(-.049,.184,-.046))
+	var r_fingers:=_typing(t)*typing
+	var l_fingers:=_typing(t+.114)*typing
+	lift_phone=.0
+	writing=false
+	if gesture=="right":
+		var arc:=.084*sin(PI*listen)
+		lift_phone=listen
+		# Grip the receiver along its local X axis. The cord drops from its
+		# lower end. The same transform drives the wrist and the instrument.
+		var ear:=head.transform*Vector3(.155,.049,-.041)
+		var off_hook:=Basis.from_euler(Vector3(.32,.327,-1.254))
+		phone_pose=rest.interpolate_with(Transform3D(off_hook,ear),listen)
+		phone_pose.origin+=Vector3(.038*arc,arc,.024*sin(PI*listen))
+		var grip:=phone_pose*Vector3(.005,.038,.079)
+		pen_at=pen_at.lerp(grip,set_down)
+		pen_at.y+=.055*sin(PI*set_down)
+		pen_basis=pen_basis.slerp(phone_pose.basis*Basis(Vector3.RIGHT,-.146),set_down)
+		r_fingers+=Vector4(.69,.76,.79,.71)*(smoothstep(1.06,1.215,t)-smoothstep(3.35,3.56,t))
+	elif gesture in ["left","listen"]:
+		var ear:=head.transform*Vector3(-.144,.059,.038)
+		var hold:=smoothstep(.598,1.64,t)*(1.-smoothstep(2.55,3.62,t))
+		palm_at=palm_at.lerp(ear,hold)
+		palm_at.x-=.128*sin(hold*PI)
+		var upward:=Basis.looking_at(Vector3(.149,.957,-.185).normalized(),Vector3.LEFT)
+		palm_basis=palm_basis.slerp(upward,hold)
+		l_fingers+=Vector4(.245,.206,.139,.162)*hold
+		if gesture=="listen":
+			pen_at.z-=.113*set_down
+			pen_at.y+=.046*set_down
+			r_fingers+=Vector4(.083,.472,.421,.414)*set_down
+	elif gesture=="write":
+		var u:=smoothstep(1.18,2.435,t)
+		var bend:=Vector3(cos(TAU*u),.0,sin(TAU*u))*.031
+		var at:=Vector3(-.195,.822,-.456)+bend
+		pen_at=pen_at.lerp(at,set_down)
+		pen_at.y+=.072*sin(PI*set_down)
+		pen_basis=pen_basis.slerp(Basis.from_euler(Vector3(-.125,.661,.842)),set_down)
+		r_fingers+=Vector4(.47,.65,.71,.78)*set_down
+		writing_pose=Transform3D(Basis.from_euler(Vector3(-.49,-.09,.86)),pen_at+Vector3(-.059,-.034,-.067))
+		writing=true
+	_arm(_right,1.,pen_at,pen_basis)
+	_arm(_left,-1.,palm_at,palm_basis)
+	_digits[1].set_shader_parameter("bend",r_fingers)
+	_digits[-1].set_shader_parameter("bend",l_fingers)
+	_cable(.657*away)

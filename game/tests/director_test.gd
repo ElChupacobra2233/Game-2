@@ -39,6 +39,9 @@ func run() -> void:
 	shift.act("red")
 	shift.act("hangup")
 	player.position.z=3.6
+	for _i in 6: director.footfall(shift,player.position)
+	check(not director.memory.has("pursuit"),"No extra step on the way to the video cart")
+	player.position.z=5.1
 	director.frame(5,shift,player,items,"",false)
 	for _i in 4: director.footfall(shift,player.position)
 	director.frame(.66,shift,player,items,"",false)
@@ -47,11 +50,15 @@ func run() -> void:
 	check(fired.back()=="wet_step","Trailing step")
 	shift.act("breaker")
 	director.frame(15,shift,player,items,"",false)
-	check(items.frequency=="150.9","Power cut picks up the old line")
+	check(fired.back()=="wet_step","No overlay on a recent footstep")
+	director.frame(16,shift,player,items,"",false)
+	check(items.frequency=="155.7" and fired.back()=="static","Power cut leaves the working channel usable")
 	shift.tick(570)
 	shift.act("red")
 	shift.act("hangup")
 	player.position.z=1.24
+	director.frame(32,shift,player,items,"",false,true)
+	check(items.cabinet,"No movement during standby or the silent interval")
 	director.frame(20,shift,player,items,"",false)
 	check(not items.cabinet,"File cabinet shifted while looking away")
 	items.cabinet=true
@@ -59,5 +66,27 @@ func run() -> void:
 	other.restore(director.memory)
 	other.frame(20,shift,player,items,"",false)
 	check(items.cabinet,"Restore latches")
+	var fresh:=preload("res://director.gd").new()
+	var story:=preload("res://sim/shift.gd").new()
+	story.tick(960.)
+	for event in ["red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"]: story.act(event)
+	player.target=""
+	fresh.frame(65,story,player,items,"",false)
+	player.target="window"
+	fresh.frame(.18,story,player,items,"",false)
+	check(not fresh.memory.has("answered"),"Only time spent actually looking")
+	fresh.frame(4.,story,player,items,"",false)
+	player.camera.rotation.x=-.3
+	fresh.frame(1.3,story,player,items,"",false)
+	check(not fresh.memory.has("answered"),"Pitch releases the gaze")
+	fresh.frame(4.,story,player,items,"",false)
+	check(fresh.memory.has("answered"),"Deliberate window pause")
+	player.camera.rotation.x=.0
+	for archived in [false,true]:
+		var target:=Vector3(2.86 if archived else 2.21,.985,3.44)
+		player.camera.look_at(target)
+		check(not fresh._drawer_hidden(player.camera,archived),"Observed tray")
+		player.camera.look_at(player.camera.global_position+Vector3.FORWARD)
+		check(fresh._drawer_hidden(player.camera,archived),"Tray behind operator")
 	print("Director ",total," checks, ",failed," failures")
 	quit(int(failed>0))

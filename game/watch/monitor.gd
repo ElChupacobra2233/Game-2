@@ -12,12 +12,16 @@ const ANGLE:=.68
 const BODY:=8
 const GHOST:=16
 const CHAIR:=32
-const MOUNT:=Vector3(-.548,2.091,2.403)
-const AIM:=Vector3(.016,1.016,.549)
-const LENS:=34.5
+const MOUNT:=Vector3(-.612,2.228,2.774)
+const AIM:=Vector3(.092,.905,.706)
+const LENS:=37.5
 const SCREEN:=Vector3(0,1.463,.208)
 const MAX_RANGE:=3.37
 var actor
+var instruments:=preload("res://watch/instruments.gd").new()
+var coat:Node3D
+var blackout:ShaderMaterial
+var slick:=ShaderMaterial.new()
 var live:=false
 var seen:=false
 var captures:=0
@@ -25,6 +29,7 @@ var cart:Node3D
 var material:=ShaderMaterial.new()
 var lamp:=StandardMaterial3D.new()
 var tint:=OmniLight3D.new()
+var service:=OmniLight3D.new()
 var view:SubViewport
 var camera:Camera3D
 var tube:MeshInstance3D
@@ -82,6 +87,14 @@ func _ready()->void:
 	tint.position=Vector3(0,1.466,.553)
 	tint.light_cull_mask=BODY
 	add_child(tint)
+	service.position=Vector3(.153,1.269,.282)
+	service.light_color=Color("ff2419")
+	service.light_energy=.67
+	service.light_specular=.43
+	service.omni_range=.127
+	service.omni_attenuation=1.32
+	service.light_cull_mask=BODY
+	add_child(service)
 	# Use the same dimensions for aisle physics, chair deflection and the
 	# offline contact bake. The trolley itself is not an interaction target.
 	_body("Stand",Vector3(0,.599,0),Vector3(.617,1.194,.52))
@@ -122,7 +135,8 @@ func _wire()->void:
 	sight(camera)
 	material.set_shader_parameter("video_feed",view.get_texture())
 
-func commission(player:Camera3D,chair:Node3D)->void:
+func commission(player:Camera3D,chair:Node3D,equipment=null)->void:
+	instruments.setup(equipment,GHOST,CHAIR)
 	# On the return, the seated dispatcher brings a period chair of her own.
 	# On the floor the real chair can be pushed aside or left by the desk.
 	player.cull_mask&=~GHOST
@@ -135,12 +149,41 @@ func _stand_in()->void:
 	actor=RELIEF.new()
 	add_child(actor)
 	actor.top_level=true
+	actor.model.get_node("Drape").visible=false
 	actor.global_transform=Transform3D(Basis.IDENTITY,Vector3(0.,0.,.887))
 	for part:GeometryInstance3D in actor.find_children("*","GeometryInstance3D",true,false):
 		part.layers=GHOST
 		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for light:Light3D in actor.find_children("*","Light3D",true,false):
 		light.light_cull_mask=GHOST
+
+func _listen(nearness:float)->void:
+	if nearness<=0.:
+		if coat: coat.visible=false
+		return
+	if not coat:
+		coat=preload("res://watch/oilskin.glb").instantiate()
+		add_child(coat)
+		coat.top_level=true
+		slick.shader=preload("res://watch/wet.gdshader")
+		slick.set_shader_parameter("cloth",preload("res://world/finishes/grain.png"))
+		slick.set_shader_parameter("rain",PATINA)
+		blackout=slick.duplicate()
+		blackout.set_shader_parameter("lining",true)
+		for part:MeshInstance3D in coat.find_children("*","MeshInstance3D",true,false):
+			part.layers=GHOST
+			part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for j in part.mesh.get_surface_count():
+				var mat:StandardMaterial3D=part.mesh.surface_get_material(j)
+				part.set_surface_override_material(j,slick if mat.resource_name=="Oil" else blackout)
+	coat.visible=true
+	var lean:=smoothstep(.38,1.,nearness)
+	var step:=smoothstep(.0,.677,nearness)
+	coat.global_position=Vector3(.529+1.12*(1.-step),.003,1.418+.196*(1.-step))
+	coat.rotation.y=.781+.033*lean
+	for layer in [slick,blackout]:
+		layer.set_shader_parameter("listening",lean)
+		layer.set_shader_parameter("pitch",.452*(1.-lean)+.021)
 
 func in_view(cam:Camera3D)->bool:
 	var pos:=to_local(cam.global_position)
@@ -155,8 +198,8 @@ static func sight(cam:Camera3D)->void:
 	cam.fov=LENS
 
 func inspect(cam:Camera3D)->void:
-	cam.global_position=Vector3(-.899,1.60,3.46)
-	cam.look_at(Vector3(-1.006,1.41,2.722))
+	cam.global_position=Vector3(-.884,1.684,3.543)
+	cam.look_at(Vector3(-.99,1.437,2.722))
 	cam.fov=41.
 
 func select()->void:
@@ -171,7 +214,8 @@ func sync(state:Dictionary,cam:Camera3D,dt:float)->void:
 	if _mains!=power or not _lit:
 		_lit=true
 		_mains=power
-		lamp.emission_energy_multiplier=1.37 if power else .0
+		lamp.emission_energy_multiplier=.99 if power else .0
+		service.visible=power
 		tint.visible=power
 		material.set_shader_parameter("powered",power)
 	seen=viewing
@@ -182,8 +226,15 @@ func sync(state:Dictionary,cam:Camera3D,dt:float)->void:
 	cam.cull_mask=(3|(GHOST if occupied else CHAIR)) if enlarged else normal_mask
 	if occupied:
 		_stand_in()
-		actor.pose(state.get("acted",.54))
+		var gesture:String=state.get("gesture","")
+		if gesture=="":
+			actor.pose(state.get("acted",.54))
+		else:
+			var rest:Transform3D=actor.global_transform.affine_inverse()*instruments.rest
+			actor.imitate(state.acted,gesture,state.glance,rest)
+	instruments.hand(actor,occupied)
 	if actor: actor.visible=occupied
+	_listen(state.get("lean",.0) if occupied else .0)
 	var change:=live!=occupied
 	live=occupied
 	if not view: return

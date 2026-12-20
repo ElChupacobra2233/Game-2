@@ -8,7 +8,7 @@ const AREAS := ["desk","archive","west","passage","threshold","floor"]
 const MOTIONS := ["","left","right","write","listen","turn"]
 const SAMPLE := .125
 const END := 8.85
-const NORTH := 0
+const LEAVE := 1.37
 var data := {}
 var _step := .0
 var _inside := 0
@@ -153,7 +153,9 @@ func _begin(state:Dictionary) -> void:
 	data.pause=clampf(.106*mini(5,data.checks)+route+.091*mini(3,data.visits.get("passage",0)),.0,1.3)
 
 func showing() -> bool:
-	return data.film!="" and not data.seen
+	# A quick glance can be continued later. It must not reserve the
+	# entire night if the player goes back to work after the first frame.
+	return data.film!="" and not data.seen and _gone<LEAVE
 
 func watch(dt:float,engaged:bool,clear:bool,state:Dictionary) -> bool:
 	if data.seen or dt<=0.: return false
@@ -162,7 +164,7 @@ func watch(dt:float,engaged:bool,clear:bool,state:Dictionary) -> bool:
 		_gone+=minf(dt,.25)
 		# A switch between the tube and the large readable view isn't
 		# leaving the room. After a glimpse of the coat it cannot restart.
-		if _gone>=1.37 and data.time>=4.7+data.pause:
+		if _gone>=LEAVE and data.time>=4.7+data.pause:
 			data.seen=true
 			return true
 		return false
@@ -180,5 +182,5 @@ func screen() -> Dictionary:
 	# An ordinary action, a pause, a glance down the hall. The coat only
 	# closes the distance after the seated figure has stopped listening.
 	var delayed:=t-clampf(t-2.52,.0,data.pause)
-	var lean:=smoothstep(3.92,5.71,delayed)*(1.-smoothstep(6.13,7.41,delayed))
+	var lean:=smoothstep(4.14,5.81,delayed)*(1.-smoothstep(6.13,7.41,delayed))
 	return {"gesture":data.film,"glance":data.angle,"acted":delayed,"lean":lean}
