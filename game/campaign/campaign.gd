@@ -3,6 +3,7 @@ extends "res://sim/shift.gd"
 ## deadline for each later recording remains nine minutes from transmission.
 signal chapter_changed(index: int, title: String)
 
+const Claim := preload("res://campaign/claim.gd")
 const CASES := "res://campaign/cases.json"
 const VOICES := "res://campaign/lines.json"
 const CALLBACKS := "res://campaign/callbacks.json"
@@ -37,6 +38,7 @@ const EXTRA := {
     "people": {}, "flags": {}, "units": {}, "channel": "162.4",
     "feed": 1, "water": 2.1, "rain": 0.35, "patch": [0, 0, 0, 0, 0, 0],
     "patch_source": 0, "door_reply": "", "page": 0, "casualties": 0,
+    "coat": Claim.INITIAL,
     "panel": {"gate": 0, "head": 7.5, "trend": 0.0, "battery": false, "fault": false},
     "incoming": {}, "messages": {}, "checkins": {}, "mail_open": false, "original_board": "", "room_cost": false
 }
@@ -337,6 +339,7 @@ func _resolve(id: String) -> void:
         state.people["Wren Snow"] = "saved" if saved else "unconfirmed"
     if id == "self" and state.door_reply == "":
         state.door_reply = "silent"
+        Claim.deliver(self)
     if id == "warning":
         state.flags.old_carrier = state.patch[5] == 3
     if c.has("bond"):
@@ -602,7 +605,12 @@ func _next_ring() -> String:
 
 func _objective() -> String:
     if state.get("chapter", 1) == 1:
-        return super._objective()
+        var primary := super._objective()
+        if state.has("coat") and primary.begins_with("On watch"):
+            var errand := Claim.hint(self)
+            if errand != "":
+                return errand
+        return primary
     if ending != "":
         return ""
     if "self" in state.active and state.door_reply == "" and state.read.has("self"):
@@ -623,6 +631,9 @@ func _objective() -> String:
             return book[id].goal
     if _delivery_available():
         return "Bea asked you to get a message to Ira at the packing shed."
+    var errand := Claim.hint(self)
+    if errand != "" and state.contact == "":
+        return errand
     var prompt := _quiet_contact()
     if not prompt.is_empty():
         var keep := "Keep settings. " if not state.active.is_empty() else ""
@@ -789,6 +800,8 @@ func options(context: String) -> Dictionary:
     if ending != "":
         return {}
     match context:
+        "ticket":
+            return Claim.choices(self)
         "manual":
             return BINDER.duplicate()
         "camera":
@@ -992,6 +1005,10 @@ func _review(code: String) -> void:
 func act(id: String) -> void:
     if ending != "":
         return
+    if id.begins_with("coat:"):
+        Claim.act(self,id)
+        _refresh()
+        return
     if id in BINDER:
         _mark(id)
         if chapter >= 2:
@@ -1086,6 +1103,7 @@ func act(id: String) -> void:
                 if options("door").has(id):
                     state.door_reply = id
                     _choice(id, "Door   /   " + id.to_upper())
+                    Claim.deliver(self)
                     if id == "open":
                         _clip("operator_open")
                     elif id == "readback":
