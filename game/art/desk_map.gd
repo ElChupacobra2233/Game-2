@@ -35,7 +35,7 @@ func _ready() -> void:
 	sheet.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	var paper:=StandardMaterial3D.new()
 	paper.albedo_texture=STOCK
-	paper.albedo_color=Color("c8c8d1")
+	paper.albedo_color=Color("e0dded")
 	paper.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	paper.roughness=.88
 	paper.metallic_specular=.14
