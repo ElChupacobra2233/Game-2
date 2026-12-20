@@ -63,6 +63,19 @@ godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/watch.gd -- --
 
 Each wait deliberately leaves the controls alone as soon as the route has solved an emergency. The log measures that wait and its longest stretch without foreground dialogue or the repeated line tones. This allows comparison across changes to dispatch pacing. Rain, room sounds and other station events can still occur during these intervals. The elapsed time is measured in fixed simulation frames. Godot runs the frames as quickly as the machine allows.
 
+## West Bench 14
+
+```sh
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/entry.gd
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/entry.gd -- --pad --size=1280x800
+```
+
+`entry.gd` uses the uninterrupted watch to reach Fitch’s service message. It restores the follow-up on the CRT, walks to the door and aims at three separate targets. The manual route saves after one tap, leaves the plate, restores the partial pattern and finishes it with two different intervals. Mouse and keyboard disconnect the leads. Controller keeps the monitor connected.
+
+The script measures the inside taps and outside reply in station time. It expects the first reply three seconds after the whisper, verifies each interval to within two simulation frames and continues through the final door decision. These checks use the game’s strike and reply signals. They do not measure audio output latency.
+
+Add `--assisted` after `--` to use F or controller Y for the whole pattern instead of recording a partial tap.
+
 ## Rendered regression captures
 
 For isolated X11 testing, install Xvfb and run on a private display. The `--native-pointer` option moves the actual window pointer so the OS and Godot agree during paper dragging. Use it only on the isolated display.
