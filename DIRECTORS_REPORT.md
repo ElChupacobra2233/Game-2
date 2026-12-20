@@ -42,3 +42,13 @@ A blind route needs a chance to notice something and decide what it means. The m
 The new movement probe measured a worst sampled reversal of 6.0 mm and 0.23 degrees, down from a discontinuity of 1,012.9 mm and 69.31 degrees. The crouch bob step fell from 3.54 to 0.70 mm. Automated sampling passed 43 motion checks and 97 seat checks. No near-plane intrusion was detected in 832 seated samples. Those measurements establish continuity, not comfort.
 
 The first pacing intervention keeps the red lamp and caption live. A fully covered call still rings normally three times, then once per 28 seconds. A new call, dropped protection or restore resets it. The CRT uses a spare line for the ordinary wait command. No hazardous skip is advertised there. The simulation and mixer ran 180 assertions across both rule sets with no failures. This does not measure human annoyance or prove that the player understood the opportunity to wait.
+
+## Who picked up
+
+Wren's test is a live decision. With GRANGE connected to TAPE, Maris taps a pencil twice at each door. The two returns carry the same child and the same note, a quarter second after the second tap at the kitchen and 1.15 seconds after it at the yard. The text stages those sounds and records the delay only after playback. A caption reader can compare the same evidence with speech captions disabled. Saving the voices occupies the recorder when Exhibit C needs it. Ora can still identify Wren without using that socket.
+
+The wedding question puts the two accounts on separate lines. A player can ask either first, compare what June wore with the incoming handover and send either order to Dean. The physical selector still matters. The local brake remains independent. In the last minutes, preparation alone can protect every life. Ruth waits for an answer if no one listens. A dispatcher who hears the safe forecast can choose to read a name back or leave that question open.
+
+The new simulation passed 82 initial checks. A separate headless run through the actual scene passed 43 checks including the queue, muted caption stages, saved evidence and final exchange. The independent prior-knowledge test passed 116 checks at intake and again on the changed campaign, with 29 rescues, zero red pickups, just the DISPATCH replay and the Long Book. Its last command was at 03:16:45. This demonstrates a preserved route. It cannot establish that a first-time player will infer the right door, remember June or want to answer Ruth.
+
+The highest-value blind test is whether players hear a delay as a reason to doubt a recording. The game never announces the true door on the test screen. Preserve that uncertainty unless real players cannot connect the two events.
