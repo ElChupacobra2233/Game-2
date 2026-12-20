@@ -58,6 +58,8 @@ The selected synthetic performance for `bus_river_1` uses a private, syllable-di
 
 `python tools/audio/trailer.py build/private_audio` writes a private 60-second sound edit, score stem and SRT. For the 24 fps in-engine cut, add `--sync-dial` and render to a separate folder. The four tones follow frames 485, 494, 503 and 512, with the CALL button at 521. Both cuts keep the same dialogue, score and captions. Verify timing after dialogue edits.
 
+After encoding, run `python tools/audio/test_trailer.py build/trailer build/HighWaterHotline.mp4` with the synced audio folder and the private movie. This uses FFmpeg and FFprobe to compare the English captions, stereo mix, mono dialogue and audible evidence with the masters. It also checks that the five key sounds coincide with the visible highlights in the 1080p keypad shot.
+
 ## Extended shift
 
 Four brief aftermaths in `game/sound/coda.json` use `game/sound/coda/`. The campaign shares the opening calls with the demo. New scenes in `game/campaign/lines.json` start with `c2_` through `c6_`. Their recordings, score and equipment live under `game/sound/campaign/`. Each recording bank has its own manifest.
