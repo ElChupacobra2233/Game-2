@@ -491,6 +491,8 @@ func camera_caption(feed: int) -> String:
             var description := "Smoke stains the upper window." if _flag("grange_burned") else "The hall windows are intact."
             if _flag("grange_waiting"):
                 description += " Two figures downstairs."
+            elif _flag("grange_burned"):
+                description += " Empty chair downstairs."
             return description + (" Bus 7 outside." if _flag("bus_at_grange") else "")
         4:
             return "Upper TX lamp %s • Lower AUX lamp %s" % [

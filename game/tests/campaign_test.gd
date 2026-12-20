@@ -183,7 +183,7 @@ func _shelter_camera() -> void:
     _same("empty downstairs window")
     s.restore(snapshots.grange)
     F.until(s,s._deadline("grange"))
-    verify(not s.state.flags.grange_waiting and "Smoke" in s.camera_caption(3),"fire replaces the waiting figures")
+    verify(not s.state.flags.grange_waiting and "Smoke" in s.camera_caption(3) and "Empty chair" in s.camera_caption(3),"empty chair replaces the waiting figures after fire")
 
 func _hardware() -> void:
     s.restore(init_save)
