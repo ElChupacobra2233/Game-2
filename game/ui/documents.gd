@@ -65,6 +65,14 @@ const EVIDENCE := INDEX + ["carbon_named","wren_late","sol_late"]
 const SHEETS := ["timecard","archive","photo","photo_late","directory","map","crossings"] + BINDER + EVIDENCE
 const TABS := ["Roster","Routes","Spillway","Lines","Inquest","Relief"]
 const PIN_SPOTS := {"Pine Rest":Vector2(0.64,0.38),"Cider":Vector2(0.537,0.50),"Quarry":Vector2(0.57,0.754),"Ridge":Vector2(0.506,0.235)}
+# Both surveys and the transcript use the same index. Include the lettering
+# as well as the structures, e.g. Cider's title below the field truss.
+const MAP_PIN_AREAS := {
+	"Cider":Rect2(.477,.43,.123,.135),
+	"Quarry":Rect2(.49,.69,.15,.11),
+	"Ridge":Rect2(.42,.145,.30,.155),
+	"Pine":Rect2(.607,.30,.143,.11),
+}
 var transcripts:Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/transcripts.json"))
 var cursor := Vector2(640,345)
 var reticle:Node2D
@@ -139,9 +147,11 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 	reader = stack.get_parent()
 	typescript=label(stack,transcripts.get(id,""),Rect2(0,0,945,420),transcript_scale,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	if id=="map":
+		var last_pin:=button(transcript,"pin|last","",Rect2(41,548,168,46),"dark",20,true)
+		last_pin.add_theme_color_override("font_disabled_color",Color("a5afa8"))
 		for index in PIN_SPOTS.size():
 			var area:String = PIN_SPOTS.keys()[index]
-			button(transcript,"pin|"+area,"Pin "+area,Rect2(41+index*245,548,232,46),"dark",20,true)
+			button(transcript,"pin|"+area,"Pin "+area,Rect2(221+index*202,548,190,46),"dark",20,true)
 	if routing:
 		var index:=0
 		for key in route_choices:
@@ -199,9 +209,11 @@ func choose_trace(code:String)->void:
 	trace=code
 	_choose_trace()
 	draw_marks()
-	if reading: reader.scroll_vertical=0
-	# Focus the map, so A continues to pin and never changes the selected route.
-	if get_viewport().gui_get_focus_owner(): get_viewport().gui_get_focus_owner().release_focus()
+	if reading:
+		reader.scroll_vertical=0
+	# On the paper itself A pins the map. The reader keeps its button focus.
+	elif get_viewport().gui_get_focus_owner():
+		get_viewport().gui_get_focus_owner().release_focus()
 
 func flip_card()->void:
 	if active not in COUNTY: return
@@ -227,8 +239,8 @@ func county_input(key:int,pad:int)->bool:
 		return true
 	if active!="map": return false
 	var delta:=0
-	if key==KEY_LEFT or (not reading and pad==JOY_BUTTON_DPAD_LEFT): delta=-1
-	if key==KEY_RIGHT or (not reading and pad==JOY_BUTTON_DPAD_RIGHT): delta=1
+	if not reading and (key==KEY_LEFT or pad==JOY_BUTTON_DPAD_LEFT): delta=-1
+	if not reading and (key==KEY_RIGHT or pad==JOY_BUTTON_DPAD_RIGHT): delta=1
 	if delta!=0:
 		send("road|"+TRACES[posmod(TRACES.find(trace)+delta,TRACES.size())])
 		return true
@@ -298,6 +310,30 @@ func update_approach(route:String,receiving:bool) -> void:
 	draw_marks()
 	hints()
 
+func pin_index(area:String) -> int:
+	# An area may have several marks at different magnifications. Match
+	# the most recent one, even if it is far from the canonical pin.
+	if area=="last": return pins.size()-1
+	if not PIN_SPOTS.has(area): return -1
+	var bounds:Rect2=MAP_PIN_AREAS["Pine" if area=="Pine Rest" else area]
+	for i in range(pins.size()-1,-1,-1):
+		if bounds.has_point(Vector2(pins[i][0],pins[i][1])): return i
+	return -1
+
+func _pin_labels() -> void:
+	for b in actions:
+		var command_id:String=b.get_meta("command","")
+		if not command_id.begins_with("pin|"): continue
+		var area:=command_id.trim_prefix("pin|")
+		if area=="last":
+			if pins.is_empty() and b.has_focus(): paper_toggle.grab_focus()
+			b.text="No marks yet" if pins.is_empty() else "Lift last (%d)"%pins.size()
+			b.disabled=pins.is_empty()
+			b.focus_mode=Control.FOCUS_NONE if b.disabled else Control.FOCUS_ALL
+			b.mouse_default_cursor_shape=Control.CURSOR_ARROW if b.disabled else Control.CURSOR_POINTING_HAND
+		else:
+			b.text=("Lift " if pin_index(area)>=0 else "Pin ")+area
+
 func draw_marks() -> void:
 	if active!="map" and active not in PRINTS: return
 	for child in sheet.get_children():
@@ -317,6 +353,7 @@ func draw_marks() -> void:
 					label_mark.add_point(here+Vector2(44+pass_number*3,32-pass_number*3)*Vector2(cos(a),sin(a)).rotated(-.2)+Vector2(sin(a*3.),cos(a*4.)))
 				sheet.add_child(label_mark)
 		return
+	_pin_labels()
 	if trace!="": sheet.add_child(RoadCard.new(trace))
 	for marker in pins:
 		var pos := Vector2(marker[0],marker[1])*sheet.size

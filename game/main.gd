@@ -12,14 +12,7 @@ const Hud = preload("res://ui/hud.gd")
 const Console = preload("res://ui/console.gd")
 const Documents = preload("res://ui/documents.gd")
 const Dialogue = preload("res://dialogue.gd")
-# Both editions use normalized road index coordinates. Include the printed
-# names as well as the structures, e.g. Cider's title below the field truss.
-const MAP_PIN_AREAS := {
-	"Cider":Rect2(.477,.43,.123,.135),
-	"Quarry":Rect2(.49,.69,.15,.11),
-	"Ridge":Rect2(.42,.145,.30,.155),
-	"Pine":Rect2(.607,.30,.143,.11),
-}
+const MAP_PIN_AREAS := Documents.MAP_PIN_AREAS
 const DEFAULTS := {
 	"keys_map":Keys.STANDARD,"dead_zone":.16,"limit":0,"resolution":1.0,"contrast":false,"stay":false,
 	"master":0.86,"speech":1.0,"ambience":0.82,"effects":1.0,"sensitivity":1.0,"invert":false,"look_speed":1.0,
@@ -1628,10 +1621,18 @@ func _panel_command(id:String) -> void:
 		"notes_smaller": documents.journal_zoom(-2)
 		"notes_larger": documents.journal_zoom(2)
 		"pin":
-			if documents.PIN_SPOTS.has(arg):
+			if modal!="map" or not documents.reading or documents.active!="map": return
+			var index:=documents.pin_index(arg)
+			if index>=0:
+				_lift_pin(index)
+			elif documents.PIN_SPOTS.has(arg):
+				var count:int=items.markers.size()
 				_pin(documents.PIN_SPOTS[arg])
-				documents.draw_marks()
-				hud.message("Last marker   /   "+str(shift.state.get("pin","none")),1.8)
+				if items.markers.size()==count: return # Preserve the empty tin notice.
+			else: return
+			documents.draw_marks()
+			var latest:String=shift.state.get("pin","none")
+			hud.message("No pins on the map." if latest=="none" else "Last marker   /   "+Shift.MAP_POINTS[latest],1.8)
 		"zoom_in": documents.change_zoom(1.25)
 		"zoom_out": documents.change_zoom(0.8)
 		"digit": _digit(arg)
@@ -1799,16 +1800,27 @@ func _record_pin() -> void:
 				break
 	shift.act("pin:"+area)
 
+func _lift_pin(index:int) -> void:
+	sound.fx("click")
+	items.markers.remove_at(index)
+	_record_pin()
+	_sync()
+
 func _pin(uv:Vector2) -> void:
+	# Zooming back out can put two marks in reach. Lift the nearest one.
+	var scale:float = field_view.zoom if modal=="atlas" else documents.zoom_factor
+	var radius:=0.023/scale
+	var index:=-1
+	for i in items.markers.size():
+		var point=items.markers[i]
+		var distance:=Vector2(point[0],point[1]).distance_to(uv)
+		if distance<radius:
+			index=i
+			radius=distance
+	if index>=0:
+		_lift_pin(index)
+		return
 	if modal!="atlas": sound.fx("click")
-	for mark in items.markers:
-		var scale:float = field_view.zoom if modal=="atlas" else documents.zoom_factor
-		if Vector2(mark[0],mark[1]).distance_to(uv)<0.023/scale:
-			if modal=="atlas": sound.fx("click")
-			items.markers.erase(mark)
-			_record_pin()
-			_sync()
-			return
 	if items.markers.size()>=24:
 		if modal=="atlas": sound.fx("click")
 		hud.message("Pin tin empty. Lift a pin to reuse it.")

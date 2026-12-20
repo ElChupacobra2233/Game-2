@@ -134,7 +134,12 @@ func reading_clearance(panel: Papers) -> void:
 	root.add_child(fixed)
 	hud.instrument = "map"
 	hud.reading = true
-	panel.document("map", [])
+	var marks: Array = []
+	for i in 20:
+		marks.append([.09+.05*(i%5),.61+.08*floorf(i/5.)])
+	for spot: Vector2 in Papers.PIN_SPOTS.values():
+		marks.append([spot.x,spot.y])
+	panel.document("map", marks)
 	var neutral := panel.cursor
 	panel.restore_reader({})
 	expect(panel.cursor == neutral and panel.transcript_scale == 22, "earlier save without reader fields")
@@ -150,7 +155,7 @@ func reading_clearance(panel: Papers) -> void:
 	focal.grab_focus()
 	var lines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://sim/lines.json"))
 	var line: Dictionary = lines.bridge_radio[0]
-	for display in [Vector2i(1280,720), Vector2i(1280,800), Vector2i(1024,768)]:
+	for display in [Vector2i(1280,720), Vector2i(1280,800), Vector2i(1024,768), Vector2i(1920,1080)]:
 		root.size = display
 		await process_frame
 		await process_frame
@@ -175,10 +180,18 @@ func reading_clearance(panel: Papers) -> void:
 			expect(fixed.position.y == roundf(margin) and is_equal_approx(fixed.scale.y,1.-reserve/720.), "camera panels keep their origin " + note)
 			expect(hud.speaker.visible and hud.speech.get_visible_line_count() >= hud.speech.get_line_count(), "full spoken line " + note)
 			expect(not panel.reader.get_global_rect().intersects(caption), "transcript above caption " + note)
+			var row: Array[Rect2] = []
 			for b in panel.actions:
 				if not b.is_visible_in_tree(): continue
 				var target: Rect2 = b.get_global_rect()
 				expect(bounds.encloses(target) and not caption.intersects(target), "readable " + b.get_meta("command") + " " + note)
+				if not str(b.get_meta("command")).begins_with("pin|"): continue
+				var width: float = b.get_theme_font("font").get_string_size(b.text,HORIZONTAL_ALIGNMENT_LEFT,-1,b.get_theme_font_size("font")).x
+				expect(b.text.begins_with("Lift ") and width<=b.size.x-12., "readable full pin row " + b.text + " " + note)
+				expect(panel.transcript.get_global_rect().encloses(target) and not panel.reader.get_global_rect().intersects(target), "pin row within transcript " + note)
+				for other in row: expect(not target.intersects(other), "separate pin buttons " + note)
+				row.append(target)
+			expect(row.size()==5, "lift latest and all four named stops " + note)
 			expect(root.gui_get_focus_owner() == focal, "keep pin focus when speech begins " + note)
 			for label in [hud.alert,hud.bell]:
 				if label == hud.bell:
