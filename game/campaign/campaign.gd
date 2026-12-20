@@ -33,7 +33,7 @@ const UNITS := {"police": "Vega", "medic": "Medic 3", "fire": "Fire 2"}
 const BASES := {"police": "Sheriff", "medic": "Hospital", "fire": "Fire 2"}
 const EXTRA := {
     "campaign": true, "chapter": 1, "active": [], "results": {}, "orders": {},
-    "people": {}, "flags": {}, "units": {}, "channel": "162.4", "voice_log": {},
+    "people": {}, "flags": {}, "units": {}, "channel": "162.4",
     "feed": 1, "water": 2.1, "rain": 0.35, "patch": [0, 0, 0, 0, 0, 0],
     "patch_source": 0, "door_reply": "", "page": 0, "casualties": 0,
     "panel": {"gate": 0, "head": 7.5, "trend": 0.0, "battery": false, "fault": false},
@@ -319,8 +319,7 @@ func _resolve(id: String) -> void:
     _log(c.won if saved else c.lost)
     var outcome: String = c.get("report" if saved else "loss", "")
     if outcome != "":
-        state.voice_log[id] = outcome
-        _clip(outcome)
+        _report(id,outcome)
     _reevaluate()
 
 func tick(delta: float) -> void:
@@ -382,9 +381,25 @@ func _next_incident() -> float:
     if "warning" in state.active and "last" in state.active:
         return _deadline("warning")
     for instant in _schedule:
-        if instant > time and (instant in TRANSITIONS or _at.has(instant)):
+        if instant <= time:
+            continue
+        if instant in TRANSITIONS or _at.has(instant) or _due.has(instant):
             return instant
+        if _callbacks.has(instant):
+            var event: Dictionary = _callbacks[instant]
+            if event.has("urgent") and _all(event.urgent,"") and _ready_to_wait():
+                return instant
     return FINISH
+
+func _wait_label() -> String:
+    if state.chapter == 1:
+        return super._wait_label()
+    var next := _next_incident()
+    if "last" in state.active:
+        return "Hold tower through 03:25:45" if "warning" in state.active else "Hold through final stamp"
+    if _due.has(next):
+        return "Wait for %s report • %s" % [_label(_due[next]),_clock(next,true)]
+    return "Wait for the next incident"
 
 func _ready_to_wait() -> bool:
     if state.chapter == 1:
@@ -610,9 +625,7 @@ func _crt_options() -> Dictionary:
                 who.to_upper(),"PLAY" if item.heard else "NEW"]
         return menu
     if _ready_to_wait():
-        menu["advance"] = "Hold through final stamp" if "last" in state.active else "Wait for the next incident"
-        if "warning" in state.active and "last" in state.active:
-            menu["advance"] = "Hold tower through 03:25:45"
+        menu["advance"] = _wait_label()
     else:
         menu["skip_request"] = "Wait without intervening…"
     if not state.messages.is_empty() or not state.checkins.is_empty():
@@ -1010,8 +1023,7 @@ func act(id: String) -> void:
                 state.skip = true
             "advance", "skip_accept":
                 if id == "skip_accept" or _ready_to_wait():
-                    _log("Desk held on standby.")
-                    tick(_next_incident() - time)
+                    _standby()
             "door":
                 if options("door").is_empty():
                     alert.emit("Unbolted." if state.door_reply == "open" else "Bolted from inside.")

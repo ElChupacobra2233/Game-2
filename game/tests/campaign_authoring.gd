@@ -127,6 +127,7 @@ func _schema() -> void:
         verify(event.at>prior and event.until>event.at,"overlapping callbacks "+event.id)
         prior=event.until
         verify(event.variants.back().when.is_empty(),"callback lacks default "+event.id)
+        _terms(event.get("urgent",[]),event.id,earlier,flags,[])
         for variant in event.variants:
             verify(variant.number in Campaign.CONTACTS and catalog.has(variant.scene),"callback content "+event.id)
             _terms(variant.when,event.id,earlier,flags,[])

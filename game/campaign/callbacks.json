@@ -62,6 +62,9 @@
         "number": "4419",
         "scene": "c2_baby_1"
       }
+    ],
+    "urgent": [
+      "flag:camp_clear"
     ]
   },
   {

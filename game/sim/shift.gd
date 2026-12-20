@@ -43,7 +43,7 @@ const DEFAULTS := {
     "knock_eta": -1.0, "power": true,
     "skip": false, "warmup": false, "filing": false, "choices": [], "changed": 0,
     "trust": {"Cal": 0, "Ora": 0, "Vega": 0, "Tess": 0},
-    "voice": "", "ending": "", "ending_id": ""
+    "voice": "", "voice_log": {}, "ending": "", "ending_id": ""
 }
 
 var time := 0.0
@@ -60,6 +60,7 @@ var town: Dictionary = {}
 var state: Dictionary = DEFAULTS.duplicate(true)
 var _clips: Dictionary
 var _second := -1
+var _waiting := false
 
 func _init() -> void:
     _clips = JSON.parse_string(FileAccess.get_file_as_string(SOURCE))
@@ -229,6 +230,16 @@ func tick(delta: float) -> void:
                 _refresh()
                 break
 
+func _report(id: String, take: String) -> void:
+    if id in state.voice_log:
+        return
+    state.voice_log[id] = take
+    state.skip = false
+    # A waiting caller has priority. The report remains available to replay.
+    if _waiting and (state.contact != "" or _next_ring() != ""):
+        return
+    _clip(take)
+
 func _at_time() -> void:
     if time == state.intercept_eta and _mark("intercepted"):
         _second = -1
@@ -237,10 +248,11 @@ func _at_time() -> void:
     if time == state.medic_eta and _medic_safe() and _mark("oxygen"):
         _second = -1
         _log("Room 6   /   oxygen delivered")
-        if state.medic_route == "catwalk":
-            _clip("fire_safe")
-        elif state.medic_route == "clinic":
-            _clip("clinic_confirm")
+        if not _waiting:
+            if state.medic_route == "catwalk":
+                _clip("fire_safe")
+            elif state.medic_route == "clinic":
+                _clip("clinic_confirm")
     if time == state.relay_eta and _mark("out"):
         _second = -1
         _log("Tess clear of exchange.")
@@ -264,7 +276,7 @@ func _at_time() -> void:
         state.bus_result = "saved" if _bus_safe() else "lost"
         state.trust.Cal += 1 if _bus_safe() else -1
         _log("Cider down   /   Bus 7 %s" % state.bus_result)
-        _clip("bus_confirm" if _bus_safe() else "bus_lost")
+        _report("bus","bus_confirm" if _bus_safe() else "bus_lost")
         if _clinic_available():
             _log("Clinic van at Pine Rest. Call 6211 by 00:16:30.")
             alert.emit("Pine Rest • clinic van on site. Call by 00:16:30.")
@@ -274,7 +286,7 @@ func _at_time() -> void:
         state.medic_result = "saved" if _medic_safe() else "lost"
         state.trust.Ora += 1 if _medic_safe() else -1
         _log("Pine Rest   /   Amos Bell %s" % state.medic_result)
-        _clip("medic_confirm" if _medic_safe() else "medic_lost")
+        _report("medic","medic_confirm" if _medic_safe() else "medic_lost")
     elif time == RELAY:
         _new_record("relay")
     elif time == 2010.0:
@@ -286,7 +298,7 @@ func _at_time() -> void:
             _log("Valley calls transferred to board 0009.")
         state.trust.Tess += 1 if _relay_safe() else -1
         _log("Exchange   /   Tess %s" % state.relay_result)
-        _clip("relay_thanks" if _relay_safe() else "relay_grief")
+        _report("relay","relay_thanks" if _relay_safe() else "relay_grief")
     elif time == SELF:
         _new_record("self")
     elif time == SELF + LEAD:
@@ -472,10 +484,33 @@ func _ready_to_wait() -> bool:
     return true
 
 func _next_incident() -> float:
-    for id in WHEN:
-        if time < WHEN[id]:
-            return WHEN[id]
+    # End each jump at a report or a call. The host can resume after the
+    # report finishes. A still-ringing red phone outranks the motel callback.
+    if time < BUS:
+        return BUS
+    if time < MEDIC:
+        return MEDIC
+    if time < 1460.0 and not _medic_safe() and not _seen("motel_alarm") and state.read.has("medic"):
+        return 1460.0
+    for t in [BUS+LEAD,MEDIC+LEAD,RELAY,RELAY+LEAD,SELF]:
+        if time < t:
+            return t
     return SELF + LEAD
+
+func _standby() -> void:
+    if _waiting:
+        return
+    _waiting = true
+    _log("Desk held on standby.")
+    tick(_next_incident()-time)
+    _waiting = false
+
+func _wait_label() -> String:
+    var next := _next_incident()
+    for id in WHEN:
+        if next == WHEN[id] + LEAD:
+            return "Wait for %s report • %s" % [NAMES[id],_clock(next,true)]
+    return "Wait for the next incident"
 
 func _has_evidence() -> bool:
     return _seen("archive") and _seen("dead_air")
@@ -496,7 +531,7 @@ func _crt_options() -> Dictionary:
         menu["file_count"] = "File the room count…"
     if time < SELF:
         if _ready_to_wait():
-            menu["advance"] = "Wait for the next incident"
+            menu["advance"] = _wait_label()
         else:
             menu["skip_request"] = "Wait without intervening…"
     var ordered: Array = state.records.keys()
@@ -508,6 +543,8 @@ func _crt_options() -> Dictionary:
         for i in versions.size():
             if versions[i] != state.records[id]:
                 menu["earlier:%s:%d" % [id, i]] = prefix + "  /  COPY %d" % [i + 1]
+        if state.voice_log.has(id):
+            menu["debrief:" + id] = prefix + "  /  REPORT"
     if _seen("tape"):
         menu["tape"] = "Replay Kit's handover"
     return menu
@@ -816,6 +853,8 @@ func act(id: String) -> void:
         _answer(which)
         if state.originals[which].size() > 1:
             _mark("compare")
+    elif id.begins_with("debrief:") and options("crt").has(id):
+        _clip(state.voice_log[id.trim_prefix("debrief:")])
     elif id.begins_with("earlier:") and options("crt").has(id):
         var parts := id.split(":")
         _clip(state.originals[parts[1]][int(parts[2])])
@@ -893,8 +932,7 @@ func act(id: String) -> void:
                     state.skip = true
             "advance", "skip_accept":
                 if time < SELF and (id == "skip_accept" or _ready_to_wait()):
-                    _log("Desk held on standby.")
-                    tick(_next_incident() - time)
+                    _standby()
             "bus_clue", "motel_hall", "medic_explain", "motel_patient", "motel_past", "cal_list", "cal_pass", "cal_aftermath":
                 if options("call").has(id):
                     _clip(id)

@@ -32,6 +32,7 @@ func _initialize() -> void:
     _opening_matrix()
     _final_matrix()
     _standby()
+    _report_route()
     print("Campaign tests • %d paths • %d checks • %d failures" % [paths,checks,failures])
     print("Observed ",endings)
     quit(int(failures > 0))
@@ -328,7 +329,7 @@ func _final_matrix() -> void:
 func _standby() -> void:
     s.restore(init_save)
     var waits := 0
-    while s.ending=="" and waits<45:
+    while s.ending=="" and waits<90:
         var prior: float = s.time
         if s.options("crt").has("advance"):
             s.act("advance")
@@ -338,3 +339,44 @@ func _standby() -> void:
         waits += 1
     _record()
     verify(s.ending_id=="low_count","passive run concludes")
+
+func _report_route() -> void:
+    s.restore(init_save)
+    F.opening(s)
+    verify(s.state.voice_log.size()==3,"opening reports cross the handover")
+    var stops := 0
+    var heard_bea := false
+    while s.ending=="" and stops<90:
+        if s.ringing=="red":
+            var active: String = s.state.active.back()
+            F.receive(s)
+            for action in F.BEST[active]:
+                F.command(s,active,action)
+        elif s.ringing=="beige":
+            if s.time==4460.0:
+                heard_bea=true
+            F.receive(s)
+        if not s.options("crt").has("advance"):
+            verify(false,"report route missing standby")
+            return
+        emitted.clear()
+        var previous: int = s.state.voice_log.size()
+        var time_before: float = s.time
+        s.act("advance")
+        verify(s.time>time_before,"standby advances past report")
+        var delta: int = s.state.voice_log.size()-previous
+        verify(delta<=1,"standby never groups two reports")
+        if delta==1:
+            var id: String = s.state.voice_log.keys().back()
+            var take: String = s.state.voice_log[id]
+            verify(s.time==s._deadline(id),"stop on report "+id)
+            if s.ringing!="":
+                verify(not emitted.has(take+"_0"),"a live phone outranks the report")
+            else:
+                verify(emitted.count(take+"_0")==1,"report voiced once "+id)
+        if s.ringing=="red":
+            verify(emitted.is_empty(),"no result voiced over a new forecast")
+        stops+=1
+    verify(heard_bea,"family request breaks standby")
+    verify(s.ending_id=="long_book","standby through reports supports the full solution")
+    verify(s.state.voice_log.size()==28,"all reports available before the final call")
