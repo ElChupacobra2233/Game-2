@@ -79,6 +79,8 @@ The 720p mouse route took 20.1 seconds for the same trip. With `-- --size=1280x7
 
 Keeping red off the hook at 00:03 or at Pat’s 02:34:20 call used to hide the waiting notice along with the current objective. Twenty seconds later the only visible instruction was the ordinary hang-up control. The bell caption now shows CALL WAITING, even with guidance disabled. It reveals no caller or emergency details. The [host checks](../../game/tests/campaign_afterimage_host.gd) cover the battery, restored receiver, both map views with the largest captions, and Pat’s arrival while the earlier decision stands.
 
+In the resting chair, the old bell text crossed the clock face. Run `godot --headless --fixed-fps 60 --path game -s ../tools/qa/call_waiting.gd` to check the new position against the projected clock bezel, optional hint, long mapped keys and widest 34 px caption at four aspect ratios. At a field setting of 50 the narrow lens itself crops the clock’s right edge. Free look still reaches the entire face. The paper viewer retains the outside margin for its notices.
+
 ### Who has the wire
 
 The [full clock](extended-1c9c71ff.txt) shows the relief test at 01:47:17. Twenty seconds later, Vega asked for the same test again even though he had accepted the recall. He now calls Quinn back directly when the desk already has proof. Lyle signs without asking for a second test under the same conditions. Either man still gives instructions when the equipment is missing.

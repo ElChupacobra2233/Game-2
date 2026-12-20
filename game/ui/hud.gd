@@ -45,6 +45,11 @@ var plate_label:Label
 var plate_help:Label
 var impacts:Array[ColorRect]
 
+# Keep the seated sightline to the clock clear. The paper reader uses
+# the outside margin so the notice stays off the centre of the sheet.
+const BELL_DESK := Vector2(686,30)
+const BELL_PAPER := Vector2(933,-3)
+
 func _ready() -> void:
 	super()
 	dot = fill(self,Rect2(638,358,4,4),Color("fff5d6cc"))
@@ -56,7 +61,7 @@ func _ready() -> void:
 	solid_back.visible=false
 	objective = label(self,"",Rect2(43,28,620,65),21,CREAM,BOLD,HORIZONTAL_ALIGNMENT_LEFT,true)
 	shadow(objective)
-	bell = label(self,"",Rect2(867,30,370,50),18,AMBER,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
+	bell = label(self,"",Rect2(BELL_DESK,Vector2(304,50)),18,AMBER,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
 	shadow(bell)
 	hint = label(self,"",Rect2(70,656,1140,38),16,CREAM,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	_key_hint()
@@ -257,7 +262,7 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 		bell.text = "[ RED LINE • CALL WAITING ]"
 	else:
 		bell.text = "[ "+ringing.to_upper()+" PHONE RINGING ]" if ringing!="" else ""
-	bell.position.y = 30 if free else -3
+	bell.position = BELL_DESK if free else BELL_PAPER
 	bell.visible = free or alert_timer<=0
 	dot.visible = free
 	prompt_bg.visible = free and id!="" and receiver=="" and (intro_timer<=0 or id=="tape")
