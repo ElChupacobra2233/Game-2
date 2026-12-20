@@ -1,0 +1,94 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+// The sheet and its dirt are in object space. Distant window panes,
+// ceiling tubes and the wooden work surface are reflected in room space.
+uniform sampler2D coupon : filter_linear_mipmap_anisotropic,repeat_enable;
+uniform float metal : hint_range(0.,1.) = .67;
+uniform float rough : hint_range(0.,1.) = .34;
+uniform float age : hint_range(0.,2.) = 1.;
+uniform float reflectance : hint_range(0.,1.) = .8;
+uniform float lamp_on : hint_range(0.,1.) = 0.;
+uniform float ceiling_on : hint_range(0.,1.) = 1.;
+uniform float press : hint_range(0.,1.) = 0.;
+uniform int kind = 0;
+uniform vec3 bulb_world;
+varying vec3 location;
+varying vec3 pos;
+varying vec3 tool;
+
+void vertex() {
+    pos=VERTEX;
+    location=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+    vec3 pole=abs(NORMAL.y)>.985 ? vec3(1.,0.,0.) : vec3(0.,1.,0.);
+    tool=normalize(mat3(MODELVIEW_MATRIX) * cross(pole,NORMAL));
+}
+
+float band(float c, float width, float soft) {
+    return 1.-smoothstep(width,width+soft,abs(c));
+}
+
+void fragment() {
+    vec4 sheet=texture(coupon,UV);
+    vec3 n=normalize(NORMAL);
+    vec3 tangent=normalize(tool+.000001);
+    n=normalize(n+(tangent*(sheet.b-.5)+cross(n,tangent)*(sheet.a-.5))*age*.64);
+    NORMAL=n;
+    vec3 color=COLOR.rgb;
+    float oxide=clamp(sheet.r*age,0.,1.);
+    float fine=smoothstep(.24,1.,1.-sheet.g);
+    float bright=pow(1.-clamp(dot(n,VIEW),0.,1.),3.);
+    float gloss=clamp(rough+(sheet.g-.39)*age*.66,.14,.88);
+    vec3 ray=normalize(mat3(INV_VIEW_MATRIX)*reflect(-VIEW,n));
+    float pane=smoothstep(.34,.7,-ray.z)*band(ray.y-.17,.26,.19);
+    pane*=1.-.86*band(abs(ray.x)-.39,.016,.051);
+    pane*=1.-.54*band(ray.y-.04,.009,.03);
+    float tube=smoothstep(.34,.69,ray.y)*band(ray.z-.25,.01,.07+gloss*.16);
+    float bounce=smoothstep(.08,.59,-ray.y);
+    float pool=smoothstep(.79,.995,dot(ray,normalize(vec3(-.42,-.58,.45))));
+    vec3 refl=vec3(.24,.34,.47)*pane + vec3(.34,.38,.42)*tube*ceiling_on;
+    refl+=vec3(.52,.28,.108)*lamp_on*(pool+.28*bounce);
+    refl+=vec3(.15,.125,.083)*smoothstep(.84,1.,ray.x);
+    // Broad amber return from the varnished table. It catches the inward
+    // facing channels of the arm, and vanishes if the task lamp goes out.
+    vec3 delta=bulb_world-location;
+    vec3 nw=mat3(INV_VIEW_MATRIX)*n;
+    float range=length(delta);
+    vec3 direct=delta/max(.0001,range);
+    vec3 lower=normalize(delta+vec3(-.07,-.315,.041));
+    float lobe=max(0.,dot(nw,direct));
+    float near_arm=smoothstep(.102,.143,range)*(1.-smoothstep(.38,.74,range));
+    float hot=pow(max(0.,dot(ray,direct)),mix(51.,13.,gloss));
+    float bench=pow(max(0.,dot(ray,lower)),10.);
+    float diffuse=.75*lobe+.44*max(0.,dot(nw,lower));
+    refl+=vec3(1.,.59,.29)*lamp_on*near_arm*(.82*diffuse+1.35*hot+1.76*bench);
+    refl*=reflectance*(.46+bright*.94)*clamp(1.38-1.46*gloss,.12,1.);
+    // The thin oxide darkens the brass in broken islands while clean
+    // tool marks stay visible at a distance through mipmapped roughness.
+    vec3 body=mix(color,color*vec3(.35,.45,.44),oxide);
+    ALBEDO=body*(.86+.29*fine);
+    METALLIC=metal*(1.-.69*oxide);
+    ROUGHNESS=gloss;
+    SPECULAR=.52;
+    EMISSION=refl*mix(vec3(1.),sqrt(max(vec3(.001),color)),.53)+body*.028;
+    if(kind==1) {
+        // White porcelain reflector warmed by the bulb in its recess.
+        float radial=distance(pos,vec3(-.206,.343,-.009));
+        float inner=1.-smoothstep(.044,.118,radial);
+        EMISSION+=lamp_on*vec3(1.166,.723,.286)*(.96+inner*.58)*(.98-.32*oxide);
+    }
+    if(kind==2) {
+        // Frosted glass. At grazing angles a warmer shell surrounds the hot core.
+        EMISSION=lamp_on*vec3(2.9,2.27,1.41)*(1.-.37*bright);
+    }
+    if(kind==3) {
+        EMISSION=press*vec3(2.,.45,.055)*(1.-.4*bright);
+    }
+    if(kind==4) {
+        vec3 p=pos-vec3(-.212,.3198,-.0082);
+        float lip=band(length(p)-.102,.003,.004)*band(dot(p,vec3(.249,.968,-.035)),.002,.003);
+        float half_tone=max(0.,dot(normalize(direct+mat3(INV_VIEW_MATRIX)*VIEW),nw));
+        float burnish=near_arm*pow(half_tone,4.3);
+        EMISSION+=lamp_on*(lip*vec3(.68,.31,.059)+burnish*vec3(.84,.54,.32));
+    }
+}
