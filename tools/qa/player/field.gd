@@ -193,6 +193,13 @@ func inspect_atlas() -> bool:
 		if not check(face.contains("00:03") and face.contains("00:12"),"Actual clock beside Cal’s future call"): return false
 		if not check(game.shift.state.records.bus=="bus_river","Pencil cannot dispatch a bus"): return false
 	await capture("forecast" if forecast else "cider")
+	if brief and forecast:
+		for step in 4:
+			if pad: await press(JOY_BUTTON_DPAD_RIGHT)
+			else: await tap(KEY_EQUAL)
+		if not check(view.zoom>1.59,"Close print from the marked call"): return false
+		if not await reconcile(["Cider"]) or not pencil_contact(false): return false
+		await capture("near")
 	if brief: return true
 	if pad: await press(JOY_BUTTON_Y)
 	else: await tap(KEY_T)

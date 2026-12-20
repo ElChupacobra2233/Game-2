@@ -12,6 +12,10 @@ const Styles=preload("res://ui/skin.gd")
 const Keys=preload("res://controls.gd")
 const EYE:=Vector3(-.438,1.294,1.245)
 const NEAR_EYE:=Vector3(-.343,1.228,1.092)
+# The two nearer paper corners fill the lens together at full zoom.
+# Looking at the index centre would let the right edge hit the guard
+# early, forcing a wider lens through the last part of the stick throw.
+const NEAR_ANGLES:=Vector3(-.552,-.013,0.)
 const ANGLES:=Vector3(-.451,-.218,0)
 const ANGLE:=28.875
 const NEUTRAL:=Vector2(.765,.625)
@@ -151,8 +155,7 @@ func _fit() -> void:
 	var eye:=EYE.lerp(NEAR_EYE,fraction)
 	camera.global_position=eye
 	camera.global_rotation=ANGLES
-	var look_at_index:=camera.global_transform.looking_at(survey.to_global(survey.point(Vector2(.48,.58))),Vector3.UP)
-	var axis:=camera.global_basis.slerp(look_at_index.basis,fraction)
+	var axis:=Basis.from_euler(ANGLES).slerp(Basis.from_euler(NEAR_ANGLES),fraction)
 	fitted=Transform3D(axis,eye)
 	# The entire index stays reachable even at 4:3 and 16:10. The desk may
 	# extend out of view but all corners of the 1997 chart must remain in it.
