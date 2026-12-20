@@ -8,9 +8,13 @@ uniform float rain = .63;
 uniform float electricity = 1.;
 uniform float payphone = 0.;
 uniform vec4 cruiser = vec4(.0);
+uniform vec3 stop_left;
+uniform vec3 stop_right;
 uniform vec4 wake = vec4(.0);
 varying vec3 point;
+varying vec3 eye_world;
 void vertex(){
+    eye_world = CAMERA_POSITION_WORLD;
     point = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 }
 float specular_trail(vec3 loc, vec3 view, vec2 ripple) {
@@ -41,6 +45,38 @@ vec3 impact(vec2 location, float t) {
     float wave = (1.-smoothstep(.0,1.,abs(ridge)))*(1.-age)*(.34+.66*seed.z);
     float core = (1.-smoothstep(.0,.074,radius))*(1.-smoothstep(.0,.159,age));
     return vec3((delta/max(radius,.008))*wave*(ridge+.36), wave*.37+core*.61);
+}
+// At grazing angles one pixel may span a metre of water. Parameterize
+// the capillary bands by reciprocal distance so they stay broken into
+// horizontal flecks rather than averaging to a flat smear at that angle.
+float stripe(vec3 bulb,vec2 ray,float spread,float sway){
+    vec2 heading = normalize(bulb.xz-eye_world.xz);
+    float offset = dot(heading,vec2(-ray.y,ray.x));
+    float d = abs(offset/spread+sway);
+    return (1.-smoothstep(.0,1.,d))*(.517+.61*exp(-3.*d));
+}
+vec3 long_water(vec3 water,vec3 eye,float t,float mask){
+    float z = max(4.,-point.z);
+    vec2 longitudinal = vec2(point.x * 42./z,1486./z);
+    vec3 low = textureLod(weather,longitudinal * vec2(.084,.0063)-vec2(.021,.0102)*t,1.).rgb;
+    vec3 mid = textureLod(weather,longitudinal * vec2(.252,.0138)+vec2(.057,.016)*t-.017*low.rg,.72).rgb;
+    vec3 fine = textureLod(weather,longitudinal * vec2(.571,.0364)-vec2(.074,.021)*t+.031*mid.rg,.66).rgb;
+    float crest = (mid.g-.5)*1.21+(low.g-.5)*.87+(fine.g-.5)*1.09;
+    float drift = (mid.r-.5)*.86+(low.g-.5)*1.34+(fine.r-.5)*.45;
+    float glare = smoothstep(-.21,.61,crest);
+    glare = glare*glare*(1.04+mid.r);
+    float rough = smoothstep(.086,.491,crest)*.67+fine.r*.53;
+    float haze = smoothstep(36.,54.,z);
+    vec3 blue = vec3(.054,.071,.092)+vec3(.136,.185,.234)*(rough+haze*.13);
+    vec2 ray = normalize(-eye.xz);
+    float sway = drift*(.67+rain*.54);
+    float path = stripe(vec3(-3.98,5.298,-38.),ray,.047,sway*.61);
+    float red = stripe(stop_left,ray,.0181,sway*.51)+stripe(stop_right,ray,.013,sway*.60);
+    red *= 1.-smoothstep(48.,55.,z);
+    float angle = smoothstep(.008,.035,eye.y)*(1.-smoothstep(.082,.18,eye.y));
+    vec3 ribbons = vec3(1.,.446,.129)*path*electricity+vec3(.936,.013,.007)*red;
+    vec3 sheen = ribbons*(.136+glare*2.053)*(.86+.14*angle);
+    return mix(water,blue*(1.+flash*.64),.72-.23*mask)+sheen;
 }
 void fragment(){
     vec3 view = normalize(CAMERA_POSITION_WORLD - point);
@@ -91,7 +127,7 @@ void fragment(){
         lamps = specular_trail(vec3(-.79,3.697,16.408),view,ripple);
         lamps += .29 * specular_trail(vec3(0.,2.47,9.86),view,ripple);
     } else {
-        lamps = specular_trail(vec3(-3.98,5.298,-38.), view, ripple);
+        lamps = .41*specular_trail(vec3(-3.98,5.298,-38.),view,ripple);
         lamps += specular_trail(vec3(-13., 3.8,3.65), view, ripple);
         far = specular_trail(vec3(15.6,4.2,-12.), view, ripple);
     }
@@ -129,6 +165,11 @@ void fragment(){
     // Mist skimming the surface near the tree line.
     float mist = smoothstep(48.,94.,length(uv - vec2(.0,max(.0,min(uv.y,9.))))) * (.55 + a.r*.45);
     water = mix(water,vec3(.084,.133,.157)*(1.+flash*.76),mist);
+    if(point.z< -9.){
+        float strength = smoothstep(9.,19.,-point.z)*(1.-smoothstep(54.,71.,-point.z));
+        strength *= 1.-smoothstep(.54,.89,abs(view.x));
+        water = mix(water,long_water(water,view,t,mask),strength);
+    }
     ALBEDO = max(vec3(.0),water + vec3(.074,.136,.177)*swell + vec3(.044,.061,.07) * crowns * rain);
     ALPHA = 1.;
 }

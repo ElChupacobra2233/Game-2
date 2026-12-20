@@ -21,7 +21,7 @@ const SODIUM := Color("#ffad61")
 const MERCURY := Color("#8ed8ea")
 const ASPHALT := -.61
 const LAMP := Vector3(-3.98,5.298,-38.)
-const LOT_GAUGE := Vector3(.828, ASPHALT, -5.834)
+const LOT_GAUGE := Vector3(-2.38, ASPHALT, -5.834)
 const WATCHER := Vector3(-3.46, ASPHALT, -9.89)
 
 var _rng := RandomNumberGenerator.new()
@@ -88,6 +88,7 @@ func _ready() -> void:
 	_tower()
 	_parking_lot()
 	_vehicle()
+	preload("res://storm/county.gd").new().build(self)
 	_yard.build(self)
 	_drift = _weather("flotsam",true)
 	_spill = _add(preload("res://storm/flotsam.gd").new().make(),"Orchard drift",_drift)
@@ -170,7 +171,7 @@ func _headland(trees: Batch, grove: Batch) -> void:
 	var backup := _rng.state
 	_rng.seed = 2947116
 	for row in range(4):
-		var count := 74+row*42
+		var count := 83+row*39
 		for i in count:
 			var a := lerpf(-1.045,1.037,(i+_rand(-.48,.48))/count)
 			var r := 83.4+row*9.73+_rand(-1.54,1.54)
@@ -178,8 +179,11 @@ func _headland(trees: Batch, grove: Batch) -> void:
 			brow += row*.021+.023*_rand(-1.,1.)
 			brow -= .027*exp(-.5*pow((a-.184)*14.,2.))
 			if row==0:
-				brow = .13+.037*cos(a*15.+2.)+.026*sin(a*19.)+_rand(-.034,.031)
-			var base := _rand(-.61,.51)+row*1.45
+				brow = .126+.025*cos(a*15.+1.67)+.008*sin(a*49.)+_rand(-.028,.021)
+				brow += .022*exp(-.5*pow((a+.117)*23.,2.))
+				brow += .029*exp(-.5*pow((a-.31)*17.,2.))
+			brow -= .033*row/3.
+			var base := _rand(-.61,.51)+row*1.12
 			var origin := Vector3(sin(a)*r,base,-cos(a)*r)
 			var tall := maxf(4.,brow*r+1.48-base)
 			var side := Vector3(cos(a),.0,sin(a))*_rand(.112,.167)*tall
@@ -188,6 +192,30 @@ func _headland(trees: Batch, grove: Batch) -> void:
 			trees.quad(tip-side,tip+side,origin+side,origin-side,Color.WHITE,u,u+.25)
 			if tall>9. and row<1:
 				grove.rod(origin,tip.lerp(origin,.59),.175,WOOD,5,.071)
+	# A band of small trees marks the far bank beneath the snow line. The
+	# sawtooth should still read in silhouette through a wet pane.
+	var shelf := Batch.new()
+	for bank in [0,1]:
+		var previous := Vector3.ZERO
+		for i in range(248):
+			var a := lerpf(-1.04,1.03,i/247.)
+			var r := 92.1 if bank==0 else 122.1
+			var angle := .071+.014*cos(a*14.3)+.003*sin(a*52.) if bank==0 else .177+.014*cos(a*19.)-.007*cos(a*38.)
+			angle -= .026*exp(-.5*pow((a-.187)*17.,2.))
+			var point := Vector3(sin(a)*r,1.3+r*angle,-cos(a)*r)
+			var roots := Vector3(sin(a)*(r-1.78),point.y-.18,-cos(a)*(r-1.78))
+			if i:
+				shelf.quad(previous,point,Vector3(point.x,-2.,point.z),
+						Vector3(previous.x,-2.,previous.z),Color.WHITE)
+			previous = point
+			for j in range(3):
+				var off := Vector3(cos(a),.0,sin(a))*r*.00838*(j+_rand(-.2,.2))/3.
+				var top := roots+off+Vector3.UP*_rand(.51,1.63)
+				var foot := roots+off-Vector3.UP*1.68
+				var side := Vector3(cos(a),.0,sin(a))*_rand(.315,.531)
+				var u := (i%4)*.25
+				trees.quad(top-side,top+side,foot+side,foot-side,Color.WHITE,u,u+.25)
+	_add(shelf.mesh(),"High bench",_weather("timber",true))
 	_rng.state = backup
 
 func _forest() -> void:
@@ -266,26 +294,26 @@ func _forest() -> void:
 	_fir.set_shader_parameter("tree", FIR)
 	_fir.set_shader_parameter("valley",true)
 	_add(trees.mesh(), "Second growth", _fir)
-	_add(grove.mesh(), "Wet bark")
+	_add(grove.mesh(), "Wet bark",_weather("timber",true))
 
 func _tower() -> void:
 	var tower := Batch.new()
 	var center := Vector3(21.64,5.85,-101.15)
-	var base_width := 1.18
+	var base_width := 1.98
 	var prev: Array[Vector3] = []
 	for i in range(19):
 		var ring: Array[Vector3] = []
 		for j in range(3):
 			var a := (j+.21)*TAU/3.
-			var p := center + Vector3.UP*i*1.12 + Vector3(cos(a),0.,sin(a))*(base_width-i*.044)
+			var p := center + Vector3.UP*i*1.12 + Vector3(cos(a),0.,sin(a))*(base_width-i*.089)
 			ring.append(p)
 		var coat := Color("#96493a") if (i/3)%2 == 0 else ZINC
 		for j in range(3):
 			var n := (j+1)%3
-			tower.bar(ring[j],ring[n],.047,coat)
+			tower.bar(ring[j],ring[n],.071,coat)
 			if i > 0:
-				tower.bar(prev[j],ring[j],.088,coat)
-				tower.bar(prev[j],ring[n],.058,coat)
+				tower.bar(prev[j],ring[j],.112,coat)
+				tower.bar(prev[j],ring[n],.071,coat)
 				if i == 12:
 					var anchor := center + (ring[j]-center) * 19.
 					anchor.y = -.48
@@ -298,8 +326,26 @@ func _tower() -> void:
 		tower.box(top+Vector3(i*1.31,-1.34,0.), Vector3(.32,1.72,.22), PAINT)
 	tower.rod(top+Vector3(0,-4.,0.),top+Vector3(-1.5,-4.,.56),.77,PAINT,16,.98)
 	_reply.mount_tower(self,tower,top)
-	_add(tower.mesh(), "County relay 4")
-	_beacon = _glow(top+Vector3.UP*2.15,Color("#ff1821"),3.042)
+	# The aircraft marker and the white manual test circuit are separate.
+	var signals := Batch.new()
+	for sign_ in [-1.,1.]:
+		var crown := top+Vector3(sign_*.256,2.15,.217)
+		var shoulder := top+Vector3(sign_*.593,-1.57,.743)
+		tower.bar(top+Vector3.UP*2.,crown,.08,TAR)
+		tower.bar(top+Vector3.DOWN*1.57,shoulder,.086,TAR)
+		for light in [crown,shoulder]:
+			var p: Vector3 = light+Vector3.BACK*.14
+			var scale_ := 2.051 if light==crown else 1.45
+			var weight := 1. if light==crown else .76
+			tower.rod(light-Vector3.UP*.074,light+Vector3.UP*.143,.112,TAR,10)
+			var dx := Vector3.RIGHT*scale_
+			var dy := Vector3.UP*scale_
+			signals.quad(p-dx+dy,p+dx+dy,p+dx-dy,p-dx-dy,Color(weight,.0,.0))
+	var steel := _weather("timber",true)
+	_add(tower.mesh(), "County relay 4",steel)
+	_beacon = _weather("redline")
+	_beacon.render_priority = -1
+	_add(signals.mesh(),"Aviation lights",_beacon)
 	_poles()
 
 func _poles() -> void:
@@ -346,11 +392,26 @@ func _lamp(batch: Batch, pos: Vector3, tint: Color, angle: float) -> void:
 	var bend := pos - direction*1.25 + Vector3.UP*.16
 	var bottom := Vector3(bend.x,ASPHALT,bend.z)
 	batch.rod(bottom,bottom+Vector3.UP*.84,.245, Color("#777563"), 10,.205)
-	batch.rod(bottom,bend,.12,IRON,10,.057)
-	batch.rod(bend-Vector3.UP*.5,bend+direction*.72,.042,IRON)
-	batch.rod(bend,bend+direction*1.36,.059,IRON)
-	batch.box(pos+Vector3.UP*.128,Vector3(.41,.18,.61),IRON,Basis(Vector3.UP,angle))
-	batch.box(pos+Vector3.UP*.23,Vector3(.29,.061,.48),TAR,Basis(Vector3.UP,angle))
+	var bent := pos==LAMP
+	if bent:
+		var elbow := bend-Vector3.UP*.84
+		batch.rod(bottom,elbow,.078,IRON,10,.067)
+		var previous := elbow
+		for i in range(1,8):
+			var x := i/7.
+			var next := elbow.lerp(bend,x).lerp(bend.lerp(bend+direction*.912,x),x)
+			batch.rod(previous,next,.067,ZINC,10)
+			previous = next
+		batch.rod(previous,bend+direction*1.39,.061,IRON,10)
+		batch.rod(pos+Vector3.UP*.051,pos+Vector3.UP*.127,.33,IRON,16,.319)
+		batch.rod(pos+Vector3.UP*.127,pos+Vector3.UP*.236,.319,TAR,16,.16)
+		batch.rod(pos+Vector3.UP*.236,pos+Vector3.UP*.252,.16,TAR,16,.044)
+	else:
+		batch.rod(bottom,bend,.12,IRON,10,.057)
+		batch.rod(bend-Vector3.UP*.5,bend+direction*.72,.042,IRON)
+		batch.rod(bend,bend+direction*1.36,.059,IRON)
+		batch.box(pos+Vector3.UP*.128,Vector3(.41,.18,.61),IRON,Basis(Vector3.UP,angle))
+		batch.box(pos+Vector3.UP*.23,Vector3(.29,.061,.48),TAR,Basis(Vector3.UP,angle))
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = tint
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -359,18 +420,26 @@ func _lamp(batch: Batch, pos: Vector3, tint: Color, angle: float) -> void:
 	mat.emission_energy_multiplier = 1.55
 	var cover := BoxMesh.new()
 	cover.size = Vector3(.36,.098,.55)
-	var bulb := _add(cover, "Refractor", mat, pos)
+	var lens := SphereMesh.new()
+	lens.radius = .287
+	lens.height = .212
+	lens.radial_segments = 18
+	lens.rings = 9
+	var bulb := _add(lens if bent else cover, "Refractor", mat, pos)
 	bulb.rotation.y = angle
 	_bulbs.append(bulb)
-	_shimmer.append(_glow(pos-Vector3.UP*.041,tint, 4.6))
+	_shimmer.append(_glow(pos-Vector3.UP*.041,tint, 6.62 if bent else 4.6))
+	if bent:
+		_shimmer.append(_glow(pos-Vector3.UP*.084,Color("ff7221"),3.164))
 	var mist := ShaderMaterial.new()
 	mist.shader = preload("res://storm/mist.gdshader")
 	mist.set_shader_parameter("tint",tint)
 	mist.set_shader_parameter("weather",WEATHER)
+	mist.set_shader_parameter("sodium",bent)
 	mist.render_priority = -2
 	var veil := QuadMesh.new()
-	veil.size = Vector2(6.5, 4.4)
-	_add(veil,"Light shaft", mist, pos - Vector3.UP*2.2)
+	veil.size = Vector2(12.7,6.08) if bent else Vector2(6.5,4.4)
+	_add(veil,"Light shaft", mist, pos - Vector3.UP*veil.size.y*.5)
 	_shimmer.append(mist)
 	var lamp := _light("Yard light",pos-Vector3.UP*.21,tint,2.77,9.7)
 	lamp.light_cull_mask = 2
@@ -381,7 +450,7 @@ func _parking_lot() -> void:
 	var park := Batch.new()
 	Patrol.road(park)
 	preload("res://storm/staff.gd").new().mount(park,LOT_GAUGE,.054)
-	_lamp(park, LAMP, SODIUM, 1.23)
+	_lamp(park, LAMP, Color("ff893a"), 1.23)
 	_lamp(park, Vector3(-13.,3.8,3.65), SODIUM, 2.42)
 	_lamp(park, Vector3(15.6,4.2,-12.), MERCURY, -1.27)
 	# Crash barrier at the edge of the drainage channel.
@@ -392,6 +461,21 @@ func _parking_lot() -> void:
 		park.box(a+Vector3(1.09,.82,.02),Vector3(2.27,.045,.054), PAINT)
 		if i%2 == 1:
 			park.box(a+Vector3(0,.85,.067),Vector3(.17,.105,.042), OCHRE)
+	# Wheel stops and a guardrail separate the flooded lot from the shoulder.
+	for x: float in [-5.01,-3.96,-2.01,1.28,2.35,3.69,6.0,7.08]:
+		var p := Vector3(x,ASPHALT,-20.915+x*.135)
+		var top := p+Vector3.UP*1.091
+		park.rod(p,top,.076,Color("28251e"),10)
+		park.rod(top-Vector3.UP*.028,top,.079,Color("a78532"),10,.074)
+		for y in [.021,.427]:
+			park.rod(top-Vector3.UP*y,top-Vector3.UP*(y+.273),.077,Color("dca048"),10)
+	for x in [-14.4,-12.6,-8.,-6.2,-4.4]:
+		var p := Vector3(x,ASPHALT,-49.28)
+		var cap := p+Vector3.UP*2.45
+		park.rod(p,cap,.093,TAR,8)
+		park.rod(cap-Vector3.UP*.21,cap,.096,OCHRE,8)
+		for h in [.0,.51]:
+			park.box(cap+Vector3(.88,-h,.0),Vector3(1.83,.143,.139),ZINC)
 	# Road works marking the drainage ditch.
 	preload("res://storm/drums.gd").new().build(park,ASPHALT)
 	for side in [-1.,1.]:
@@ -486,6 +570,14 @@ func _rain() -> void:
 		var streak := Vector3(.133,-1.,.018) * _rand(.05,.265)
 		var data := Color(_rand(.0,1.), _rand(.0,1.), _rand(.21,.91))
 		drops.quad(p-direction, p+direction, p+direction+streak, p-direction+streak, data)
+	# A second column of rain catches the lamp long before it reaches
+	# the apron. Match the projected width of drops at that distance.
+	for i in range(2832):
+		var p := Vector3(LAMP.x+_rand(-5.1,6.1),.0,LAMP.z+_rand(-4.37,4.77))
+		var side := Vector3.RIGHT*_rand(.011,.033)
+		var streak := Vector3(.159,-1.,.034)*_rand(.044,.217)
+		var data := Color(_rand(.0,1.),_rand(.0,1.),_rand(.15,.87))
+		drops.quad(p-side,p+side,p+side+streak,p-side+streak,data)
 	_spray = _weather("spray")
 	_spray.render_priority = -3
 	var obj := _add(drops.mesh(), "Downpour", _spray)
@@ -671,7 +763,7 @@ func _process(delta: float) -> void:
 	# During a manual carrier test the visible reference is the red marker.
 	# Keep it lit above the paired white lamps for the whole observation.
 	var fixed := _reduced_flash or _reply.ridge.visible or _reply.lot.visible
-	_beacon.set_shader_parameter("strength",1.37 if fixed else smoothstep(.55,.97,sin(_age*2.3)) * 1.77)
+	_beacon.set_shader_parameter("strength",1.37 if fixed else .61+smoothstep(.55,.97,cos(_age*2.3)) * 1.16)
 	if _quiet:
 		if _strike >= .0:
 			_set_flash(0.)

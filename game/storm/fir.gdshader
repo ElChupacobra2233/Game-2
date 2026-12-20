@@ -22,9 +22,9 @@ void fragment(){
         float r = length(world.xz);
         float f = smoothstep(79.,118.,r);
         float low_branch = 1.-smoothstep(1.,8.,world.y);
-        vec3 trunk = vec3(.012,.027,.041) + vec3(.029,.055,.074)*twig.r;
-        vec3 cloud = vec3(.139,.209,.284);
-        float fog = (.091+.568*f+.163*low_branch)*vapor;
+        vec3 trunk = vec3(.022,.039,.052) + vec3(.029,.055,.074)*twig.r;
+        vec3 cloud = vec3(.141,.188,.244);
+        float fog = (.093+.511*f+.089*low_branch)*vapor;
         ALBEDO = mix(trunk,cloud,fog)+vec3(.184,.277,.366)*(flash*glow*(.31+fog));
     }
     else {

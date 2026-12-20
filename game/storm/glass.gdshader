@@ -63,10 +63,10 @@ void fragment() {
     float grit = texture(weather,meters*.874).r;
     vec3 source = north ? lamp : vec3(-13.,3.8,3.65);
     float d = length(-eye-normalize(source-world));
-    float amber = exp(-8.86*d)*electricity;
-    vec3 light = mix(vec3(.405,.579,.754),vec3(.94,.566,.243),min(1.,amber*2.56));
+    float amber = exp(-10.86*d)*electricity;
+    vec3 light = mix(vec3(.47,.57,.633),vec3(.97,.534,.182),min(1.,amber*2.56));
     float gleam = clamp(ridge*1.64+max(.0,slope.y*1.32+slope.x*.15)+run*.107,.0,1.);
-    float glow = .71+.29*smoothstep(.0,.237,-eye.y)+.386*flash+amber*1.27;
+    float glow = .71+.29*smoothstep(.0,.237,-eye.y)+.386*flash+amber*1.59;
     float edge = 1.-smoothstep(.0,.029,margin);
     vec3 drop = refracted*(.48+.27*grit)+vec3(.018,.035,.071);
     drop += light*(gleam*.575+ridge*.41)*glow*(.61+.66*grit);

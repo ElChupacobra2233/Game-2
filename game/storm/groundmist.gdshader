@@ -30,8 +30,15 @@ void fragment(){
     ALPHA = clamp(shape*smoothstep(.173,.89,density)*(.37+.12*layer)*(.73+.27*rain),.0,.54);
     float far = length(p.xz);
     if(far>73.){
-        float band = 1.-smoothstep(.0,10.46,abs(p.y-15.31-9.*(a-.5)));
-        ALBEDO = vec3(.255,.376,.498)*(1.+flash*glow*.94);
-        ALPHA = band*smoothstep(.163,.843,density)*.63;
-    }else if(p.z< -4.){ ALPHA *= far>34.?.42:.11; }
+        float band = 1.-smoothstep(.0,7.23,abs(p.y-15.73-5.2*(a-.5)));
+        ALBEDO = vec3(.267,.342,.423)*(1.+flash*glow*.94);
+        ALPHA = band*smoothstep(.163,.843,density)*.414;
+    }else if(p.z< -4. && far>34.){
+        vec2 flow2 = vec2(flow.x*.032,flow.y*.43)-vec2(t*.031,.0);
+        float w = texture(weather,flow2).g;
+        float fog1 = 1.-smoothstep(.0,1.021+w*1.419,abs(p.y-.74));
+        float gold = exp(-abs(p.x-.103*p.z)*.54)*electricity;
+        ALBEDO = vec3(.107,.163,.206)+vec3(.616,.294,.082)*gold*(.73+w*.55);
+        ALPHA = fog1*(.31+.24*a+.23*w);
+    }else if(p.z< -4.){ ALPHA *= .17; }
 }

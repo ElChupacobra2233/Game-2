@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled, blend_add, fog_disabled, depth_draw_never;
 // Scattering under a high pressure sodium or mercury vapour fixture.
 uniform vec3 tint : source_color;
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
+uniform bool sodium = false;
 uniform float strength = 1.;
 void vertex(){
     vec3 look = normalize(INV_VIEW_MATRIX[3].xyz - MODEL_MATRIX[3].xyz);
@@ -19,4 +20,13 @@ void fragment(){
     float beam = smoothstep(.19, 1., 1.-length(pos * vec2(2.0,.83)));
     ALBEDO = tint;
     ALPHA = strength * (cone * spread * .44 + beam * .102) * (fog * .78 + gust * .22);
+    if(sodium){
+        float hot = exp(-abs(pos.x)*7.5) * exp(-pos.y*1.27);
+        float beam_edge = 1.-smoothstep(.016+.07*pos.y,.162+.34*pos.y,abs(pos.x));
+        float beam_drop = 1.-smoothstep(.0,1.,pos.y);
+        beam_drop *= smoothstep(-.016,.087,pos.y);
+        float flare = pow(max(.0,1.-length(vec2(pos.x*8.,pos.y*3.))),1.8);
+        ALBEDO = vec3(1.,.471,.166);
+        ALPHA = strength*(hot*.177+beam_edge*beam_drop*.373+flare*.177)*(.44+fog*.57+gust*.47);
+    }
 }

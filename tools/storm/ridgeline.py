@@ -39,24 +39,24 @@ def sat(v):
 # Lead ridges. The central cirque and the two lower eastern shoulders frame
 # the approach light. Rock spurs run diagonally off separate breaks in slope.
 cut = np.array([[-1.53,.19],[-.92,.25],[-.73,.165],[-.64,.231],[-.51,.186],
-                [-.381,.233],[-.338,.226],[-.278,.239],[-.252,.250],[-.187,.242],
+                [-.381,.222],[-.338,.238],[-.278,.254],[-.232,.258],[-.187,.241],
                 [-.148,.257],[-.09,.265],[-.058,.263],[-.017,.231],[.031,.206],
-                [.068,.23],[.089,.221],[.133,.198],[.168,.184],[.221,.172],
+                [.068,.238],[.089,.234],[.133,.198],[.168,.184],[.221,.172],
                 [.29,.198],[.367,.191],[.462,.163],[.578,.215],[.71,.241],[1.37,.20]])
 profile = np.interp(a,cut[:,0],cut[:,1])
 profile += (.014+.048*sat((abs(a)-.62)/1.))*line(73)*.46
-profile += .0026*line(9)+.0012*line(1.7)
+profile += .0024*line(9)+.00089*line(1.7)
 # Keep the same high point above the dispatcher's desk across bakes.
 profile += np.exp(-((a+.084)/.064)**2)*(.265-profile[np.argmin(abs(a+.084))])
-drift = line(47)*.245+line(119)*.397
+drift = line(47)*.282+line(119)*.251+.54*np.cos(a*39.+3.4)
 curved = x+(y-283.)*drift.astype(np.float32)
-curved += field(x,y,22.,41.)*5.3 + field(x,y,7.,12.)*1.2
+curved += field(x,y,22.,41.)*3.87 + field(x,y,7.,12.)*.87
 gullies = .7*field(curved,y,35.,82.) + .44*field(curved,y,17.,68.)
 gullies += .218*field(curved,y,7.,32.) + .15*field(curved,y,3.1,19.)
-fracture = field(x,y,2.4,5.)*.002 + field(x,y,1.9,2.36)*.00094
-scarp = (.013*field(curved,y,49.,103.)-.024*abs(gullies)+fracture)
+fracture = field(x,y,2.4,5.)*.00146 + field(x,y,1.9,2.36)*.00066
+scarp = (.013*field(curved,y,49.,103.)-.018*abs(gullies)+fracture)
 crest = profile[None,:]-.439*abs(depth-.915)**1.09 + scarp
-crest -= gaussian_filter1d(crest.max(axis=0)-profile,3.31,mode="wrap")
+crest -= gaussian_filter1d(crest.max(axis=0)-profile,1.27,mode="wrap")
 crest = crest.astype(np.float32)
 # Surface light and snow deposition measured against physical gradients.
 rock = gaussian_filter1d(crest*depth,1.28,axis=0)
@@ -65,9 +65,9 @@ dr = np.gradient(rock,axis=0)/(depth[1]-depth[0])
 up = 1./np.sqrt(du*du+dr*dr+1.)
 lit = sat((.51+.66*du+.29*dr)*up)
 crust = sat((up-.31)*2.9)
-dent = sat((.21+.27*lit+.63*crust)-.45*sat(gullies*.41+.5))
+dent = sat((.24+.24*lit+.43*crust)-.38*sat(gullies*.41+.5))
 high = sat((crest-.172)/.056)
-cover = sat((dent+.22*high-.615)*3.67)*high
+cover = sat((dent+.22*high-.539)*3.67)*high
 shade = sat(.23+.58*lit+.16*up+.07*gullies)
 cover *= (.47+.53*lit)
 dist = sat((depth-.54)*1.96)

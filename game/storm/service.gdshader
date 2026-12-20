@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, fog_disabled;
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
 uniform float flash = .0;
 uniform float electricity = 1.;
@@ -27,6 +27,15 @@ void fragment(){
     // The county markings and bands return more light to their source.
     EMISSION += COLOR.rgb*reflector_gain*(.18+.42*electricity+.68*flash);
     EMISSION += COLOR.rgb*(1.-COLOR.a)*(.075+.217*electricity+.123*flash);
+    // The dark shoulder between the last parking bay and the trees.
+    if(world.z< -26.){
+        float hazy = smoothstep(27.,53.,-world.z);
+        vec3 veil = vec3(.054,.084,.112)*(.71+n.r*.42);
+        float lit = exp(-abs(world.x+.105*(-world.z))*.4);
+        vec3 gold = vec3(.29,.127,.043)*lit;
+        EMISSION = mix(EMISSION,veil+gold*(.66+n.g*.54)*electricity,hazy);
+        ALBEDO *= 1.-.64*hazy;
+    }
     ROUGHNESS = clamp(.66 - wet*.5, .16, .76);
     METALLIC = .18;
 }
