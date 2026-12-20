@@ -24,7 +24,7 @@ godot --headless --path game --editor --import
 | `pencil.py` | Original pencil strokes and TrueType outlines for recent notes |
 | `printshop.py` | Paper, legends, keycaps, terminal glyphs and walnut grain |
 | `aging.py` | Bakelite tint and wear |
-| `telephone.py` | Sintered enamel, scuffs, chips, lacquer variation and roughness |
+| `telephone.py` | Scuffed enamel and the packed centreline and winding direction for both telephone leads |
 | `stoneware.py` | Dipped glaze and original cherry illustration |
 | `props.py` | Desk and equipment, VHF plate, controls and hinged guides |
 | `hydro.py` | Line room relief selector, route keys, annunciators and scales |
@@ -35,7 +35,7 @@ godot --headless --path game --editor --import
 
 The lamp and microphone come from `game/fixtures`. `game/duty` supplies the stained oak veneer and paper log. The survey art and annotations live in `game/art`.
 
-The modelling axes are metres, +Y up and +Z facing the operator. The hand authoring field uses millimetres internally. Preserve node and material names when changing a mesh. The runtime uses names to bind animated components, and the two reflected grips use the same right-hand source. Changing the receiver spine also requires updating the contact mould in `grip.py`, plug offset and wrist pose.
+The modelling axes are metres, +Y up and +Z facing the operator. The hand authoring field uses millimetres internally. The two receiver leads share their authored path between the static geometry and a six-row, lossless texture sampled only during handling. Keep the data texture uncompressed and out of sRGB conversion. Preserve node and material names when changing a mesh. The runtime uses names to bind animated components, and the two reflected grips use the same right-hand source. Changing the receiver spine also requires updating the contact mould in `grip.py`, plug offset and wrist pose.
 
 ## Verify changes
 
@@ -43,7 +43,7 @@ The modelling axes are metres, +Y up and +Z facing the operator. The hand author
 python tools/desk/test_bake.py
 python tools/desk/test_grip.py
 python tools/desk/test_telephone.py
-for script in test hand_test knock_test cup_test pad_test dial_test echo_test vhf_test telemetry_test dub_test
+for script in test bell_test hand_test knock_test cup_test pad_test dial_test echo_test vhf_test telemetry_test dub_test
 do
   godot --headless --path game --script "../tools/desk/$script.gd" || exit 1
 done
@@ -57,6 +57,8 @@ godot --path game --audio-driver Dummy --script ../tools/desk/hand_capture.gd --
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/hand_capture.gd -- --knock
 godot --path game --audio-driver Dummy --script ../tools/desk/hand_capture.gd -- --stress --only red20 red32 beige32 dial
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/hand_capture.gd -- --bench --profile --only red32 dial
+godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/inspect.gd -- "$PWD/build/desk" --red-grip
+godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/inspect.gd -- "$PWD/build/desk" --float
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/inspect.gd -- "$PWD/build/desk" --controls
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/inspect.gd -- "$PWD/build/desk" --cup
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/inspect.gd -- "$PWD/build/desk" --notes

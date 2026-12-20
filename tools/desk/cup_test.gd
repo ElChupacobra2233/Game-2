@@ -3,6 +3,7 @@ extends SceneTree
 var desk
 var coffee
 var camera: Camera3D
+var guide: Image
 var checks := 0
 var errors := 0
 
@@ -23,6 +24,40 @@ func clearance(point: Vector3, radius: float) -> float:
 	var loop := maxf(xz.distance_to(handle)-.029,absf(offset.y-.057)-.046)
 	return minf(body,loop)-radius
 
+func rest_wire(index: int, row: int) -> Vector3:
+	var high := guide.get_pixel(index,row)
+	var low := guide.get_pixel(index,row+1)
+	return (Vector3(high.r,high.g,high.b)*256.+Vector3(low.r,low.g,low.b))*(.5/257.)-Vector3.ONE*.25
+
+# Centreline mirror of receiver_lead.gdshader for checking the new cup against
+# the actual authored path. The 11 mm margin includes the round cable section.
+func lead_position(t: float, base: Vector3, shift: Vector3, red: bool, plug: Vector3, outlet: Vector3, amount: float) -> Vector3:
+	var tension := smoothstep(.11,1.04,shift.length())
+	var q := smoothstep(lerpf(.45,.11,tension),1.,t)
+	var open := smoothstep(.0,.42,amount)
+	var p := base+shift*q
+	p.y -= (.168+.11*tension)*sin(PI*q)*open
+	p.z += (.081+.075*tension)*sin(PI*q)*open
+	var f := clampf((1.-t)/.32,.0,1.)
+	var collar := outlet*(.078*f)
+	if red:
+		collar -= camera.global_basis.x*.064*f*f+Vector3.UP*.173*f*f*f
+	p = p.lerp(plug+collar,smoothstep(.60,.774,t)*smoothstep(.19,.81,amount))
+	var support := (1.-smoothstep(.525,.577,absf(p.z)))*(1.-smoothstep(1.33,1.375,absf(p.x)))
+	var resting := .77145 if red else .76931
+	p.y += maxf(0.,resting-p.y)*support*(1.-smoothstep(.88,1.,t))
+	var casing := 1.-smoothstep(.103,.174,absf(p.x-(.314 if red else -.697)))
+	var below := 1.-smoothstep(.847,.939,p.y)
+	p.z += maxf(0.,(.493 if red else .065)-p.z)*casing*below*smoothstep(.18,.46,t)*(1.-smoothstep(.72,1.,t))*open
+	if p.x>-.23 and p.y<1.07 and p.z<.46:
+		var d: Vector3 = p-coffee.rim
+		var front := smoothstep(-.369,-.158,d.z)*(1.-smoothstep(.082,.284,absf(d.x)))
+		var low := 1.-smoothstep(.02,.16,d.y)
+		p.z += maxf(0.,.121-d.z)*front*low*(1.-smoothstep(.84,1.,t))
+		var lip := 1.-smoothstep(.081,.124,Vector2(d.x,p.z-coffee.rim.z).length())
+		p.y += maxf(.0,coffee.rim.y+.024-p.y)*lip*(1.-smoothstep(.962,1.,t))
+	return p
+
 func check_pickup(state: Dictionary, side: String, where: Vector3) -> void:
 	camera.position = where
 	var phone: Dictionary = desk._phones[side]
@@ -35,9 +70,16 @@ func check_pickup(state: Dictionary, side: String, where: Vector3) -> void:
 	var receiver := INF
 	var yaw: Basis = phone.axis
 	var jack: Vector3 = phone.lead.material.get_shader_parameter("jack")
-	var corner := jack+Vector3(-.068,-.016,.142)
-	# The first coils are next to the phone. Sample the hanging line after
-	# the desk bend, allowing the full helix radius around its centreline.
+	var mat: ShaderMaterial = phone.lead.material
+	var pin: Vector3 = mat.get_shader_parameter("return_pin")
+	var mount: Basis = mat.get_shader_parameter("align")
+	var red := side=="red"
+	var row := 0 if red else 3
+	var first := rest_wire(0,row)
+	var wire := PackedVector3Array()
+	for j in 34:
+		wire.append(jack+mount*(rest_wire(j*31,row)-first))
+	attached = attached and pin.distance_to(wire[-1])<.00003
 	for i in 36:
 		desk._process(1./60.)
 		palm = minf(palm,clearance(phone.arm.global_position,.066))
@@ -48,20 +90,13 @@ func check_pickup(state: Dictionary, side: String, where: Vector3) -> void:
 		if not phone.lead.visible:
 			continue
 		var plug: Vector3 = phone.handset.to_global(phone.plug)
-		var slack := 1.-smoothstep(.38,1.93,plug.distance_to(jack))
-		for j in 31:
-			var u := float(j)/30.
-			var p := corner.lerp(plug,u)
-			p.z += .081*sin(PI*minf(1.,u*1.54))
-			p.y = maxf(.775,p.y-(.16+.127*slack)*sin(PI*u))
-			var d: Vector3 = p-coffee.rim
-			var front := smoothstep(-.369,-.158,d.z)*(1.-smoothstep(.082,.284,absf(d.x)))
-			var low := 1.-smoothstep(.02,.16,d.y)
-			p.z += maxf(0.,.121-d.z)*front*low*(1.-smoothstep(.84,1.,u))
-			var lip := 1.-smoothstep(.081,.124,Vector2(d.x,p.z-coffee.rim.z).length())
-			p.y += maxf(.0,coffee.rim.y+.024-p.y)*lip*(1.-smoothstep(.962,1.,u))
+		var outlet: Vector3 = mat.get_shader_parameter("outlet")
+		var amount: float = mat.get_shader_parameter("lift")
+		for j in wire.size():
+			var t := float(j)/33.
+			var p := lead_position(t,wire[j],plug-pin,red,plug,outlet,amount)
 			cord = minf(cord,clearance(p,.011))
-			if j==30 and plug.y>=.775:
+			if j==33:
 				attached = attached and p.distance_to(plug)<.001
 	var target := "%s from %s with cup at %s" % [side,where,coffee._cup.position]
 	verify(palm>0.,"%s arm clearance %.3f m" % [target,palm])
@@ -74,6 +109,8 @@ func check_pickup(state: Dictionary, side: String, where: Vector3) -> void:
 		desk._process(1./60.)
 
 func run() -> void:
+	guide = preload("res://desk/lead_paths.png").get_image()
+	verify(guide.get_size()==Vector2i(1024,6),"Shared rubber trajectory texture imported at authored dimensions")
 	camera = Camera3D.new()
 	root.add_child(camera)
 	camera.make_current()

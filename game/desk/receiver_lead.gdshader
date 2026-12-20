@@ -1,62 +1,101 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
-uniform vec3 plug = vec3(.25,1.21,1.13);
-uniform vec3 rim = vec3(1.15,.876,.214);
-uniform vec3 jack = vec3(.63,.79,.29);
-const float outward = -1.;
+uniform sampler2D path_table : filter_linear, repeat_disable;
+uniform vec3 plug;
+uniform vec3 jack;
+uniform vec3 rim;
+uniform vec3 return_pin;
+uniform vec3 outlet;
+uniform vec3 left;
+uniform mat3 align;
+uniform float turns;
+uniform float lift;
 uniform bool red = true;
 uniform vec3 tint : source_color;
 
-vec3 centerline(float t, vec3 wind_u, vec3 wind_v, float slack) {
-	// Guide the first coils out past the base before they head to the handset.
-	vec3 corner = jack + vec3(outward*.068,-.016,.142);
-	float u = clamp((t-.23)/.77,0.,1.);
-	vec3 p = mix(jack, corner, clamp(t/.23,0.,1.));
-	p += (plug - corner) * u;
-	p.x += outward * .020 * sin(PI*clamp(t/.26,0.,1.));
-	p.z += .081 * sin(PI*clamp(u*1.54,0.,1.));
-	p.y -= (.16 + .127*slack) * sin(PI*u);
-	// A close pickup can carry the earpiece back across the keypad. Keep the
-	// lower loop on the near side of the case until it clears the cradle.
-	float case_edge = 1.-smoothstep(.125,.179,abs(p.x-(red?.314:-.697)));
-	float below_hook = 1.-smoothstep(.884,.978,p.y);
-	p.z += max(0.,(red?.501:.074)-p.z)*case_edge*below_hook*smoothstep(.18,.31,t)*(1.-smoothstep(.86,1.,t));
-	float support = (1. - smoothstep(.535,.57,abs(p.z))) * (1. - smoothstep(1.335,1.38,abs(p.x)));
-	p.y += max(0., .775 - p.y)*support;
-	// As the receiver goes around the right edge, the loose lead folds
-	// in front of the cup and rises over the rim on the return stroke.
+vec3 line_at(float t) {
+	float u = (clamp(t,0.,1.)*1023.+.5)/1024.;
+	float v = red ? .5/6. : 3.5/6.;
+	vec3 whole = textureLod(path_table,vec2(u,v),0.).rgb;
+	vec3 fine = textureLod(path_table,vec2(u,v+1./6.),0.).rgb;
+	vec3 local = ((whole*256.+fine)/257.-.5)*.5;
+	vec3 start = vec3(-.094,.021,red?.066:.046);
+	return jack+align*(local-start);
+}
+
+vec3 pull(float t, vec3 baseline) {
+	// Pull slack from the earpiece end first. Preserve the wound loop
+	// on the wood until the tension reaches that part of the spring.
+	vec3 delta = plug-return_pin;
+	float tension = smoothstep(.11,1.04,length(delta));
+	float delay = mix(.45,.11,tension);
+	float q = smoothstep(delay,1.,t);
+	float open = smoothstep(.0,.42,lift);
+	vec3 p = baseline+delta*q;
+	p.y -= (.168+.11*tension)*sin(PI*q)*open;
+	p.z += (.081+.075*tension)*sin(PI*q)*open;
+	// Lead out of the strain relief in the correct direction. At the right
+	// ear the cord must come over the cap, then descend beside the shoulder.
+	float f = clamp((1.-t)/.32,0.,1.);
+	vec3 collar = outlet*(.078*f);
+	if (red) { collar += left*.064*f*f-vec3(0.,.173,0.)*f*f*f; }
+	p = mix(p,plug+collar,smoothstep(.60,.774,t)*smoothstep(.19,.81,lift));
+	float support = (1.-smoothstep(.525,.577,abs(p.z)))*(1.-smoothstep(1.33,1.375,abs(p.x)));
+	float rest = red ? .77145 : .76931;
+	// The final path to the socket is allowed to leave the desk.
+	p.y += max(0.,rest-p.y)*support*(1.-smoothstep(.88,1.,t));
+	float casing = 1.-smoothstep(.103,.174,abs(p.x-(red?.314:-.697)));
+	float below = 1.-smoothstep(.847,.939,p.y);
+	p.z += max(0.,(red?.493:.065)-p.z)*casing*below*smoothstep(.18,.46,t)*(1.-smoothstep(.72,1.,t))*open;
 	if (p.x>-.23 && p.y<1.07 && p.z<.46) {
 		vec2 d = p.xz-rim.xz;
 		float front = smoothstep(-.369,-.158,d.y)*(1.-smoothstep(.082,.284,abs(d.x)));
-		float low = 1.-smoothstep(.02,.16,p.y-rim.y);
-		p.z += max(0.,.121-d.y)*front*low*(1.-smoothstep(.84,1.,u));
+		float low = 1.-smoothstep(.02,.16,d.y);
+		p.z += max(0.,.121-d.y)*front*low*(1.-smoothstep(.84,1.,t));
 		float lip = 1.-smoothstep(.081,.124,length(p.xz-rim.xz));
-		p.y += max(0.,rim.y+.024-p.y)*lip*(1.-smoothstep(.962,1.,u));
+		p.y += max(0.,rim.y+.024-p.y)*lip*(1.-smoothstep(.962,1.,t));
 	}
-	// A stretched spring loses coil radius as its pitch increases.
-	float theta = TAU*(red?48.:36.)*t;
-	float radius = (.003 + .005*slack) * smoothstep(0.,.067,t) * (1.-smoothstep(.906,1.,t));
-	return p + radius * (wind_u*cos(theta) + wind_v*sin(theta));
+	return p;
 }
 
 void vertex() {
-	vec3 delta = plug-jack;
-	float slack = 1.-smoothstep(.38,1.93,length(delta));
-	vec3 direction = normalize(delta+vec3(.00001,0.,0.));
-	vec3 u = abs(direction.y) > .999 ? vec3(1.,0.,0.) : normalize(vec3(direction.z,0.,-direction.x));
-	vec3 v = normalize(cross(direction,u));
 	float t = UV.x;
-	vec3 p = centerline(t,u,v,slack);
-	vec3 tangent = normalize(centerline(t+.0009,u,v,slack)-centerline(t-.0009,u,v,slack));
-	vec3 radial = u*cos(TAU*(red?48.:36.)*t) + v*sin(TAU*(red?48.:36.)*t);
+	float v = red ? 2.5/6. : 5.5/6.;
+	vec3 upright = align*(textureLod(path_table,vec2((t*1023.+.5)/1024.,v),0.).rgb*2.-1.);
+	vec3 a = line_at(t-.0025);
+	vec3 b = line_at(t+.0025);
+	vec3 center = pull(t,line_at(t));
+	vec3 old_axis = normalize(b-a);
+	vec3 forward = pull(t+.0025,b)-pull(t-.0025,a);
+	vec3 axis = length(forward)>.00001 ? normalize(forward) : old_axis;
+	// Transport the original rubber cross section onto the bent guide.
+	vec3 spin = cross(old_axis,axis);
+	float cosine = dot(old_axis,axis);
+	vec3 across = upright+cross(spin,upright)+cross(spin,cross(spin,upright))/max(.0001,1.+cosine);
+	vec3 u = normalize(across-axis*dot(across,axis));
+	vec3 z = cross(axis,u);
+	// A suspended length takes some turns off the tightly bunched loops
+	// at both ends. Preserve the pitch and the two fixed endpoints at rest.
+	float taut = smoothstep(.05,.39,length(plug-return_pin))*smoothstep(.0,.65,lift);
+	float travel = mix(t,smoothstep(.398,.845,t),.281*taut);
+	float phase = TAU*turns*travel;
+	vec3 radial = u*cos(phase) + z*sin(phase);
+	vec3 crook = z*cos(phase) - u*sin(phase);
+	float coil = smoothstep(.036,.113,t)*(1.-smoothstep(.82,.90,t));
+	float slack = 1.-smoothstep(.34,1.96,length(plug-jack));
+	float radius = mix(.004,.0074,slack)*coil*(red?1.:.764);
+	float progress = clamp((t-.398)/.447,.0,1.);
+	float rate = mix(1.,6.*progress*(1.-progress)/.447,.281*taut);
+	vec3 tangent = normalize(forward+.005*rate*TAU*turns*crook*radius+axis*.00001);
 	vec3 around = normalize(cross(tangent,radial));
-	vec3 normal = cross(around,tangent);
-	NORMAL = normal*cos(UV.y) + around*sin(UV.y);
-	VERTEX = p + NORMAL*.00328;
+	NORMAL = radial*cos(UV.y)+around*sin(UV.y);
+	VERTEX = center+radius*radial+NORMAL*(red?.00346:.00265);
 }
 
 void fragment() {
 	ALBEDO = tint;
-	ROUGHNESS = .34;
+	EMISSION = tint*.059;
+	SPECULAR = .59;
+	ROUGHNESS = .262;
 }

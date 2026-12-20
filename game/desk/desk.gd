@@ -75,7 +75,7 @@ var _quiet := false
 var _ring := ""
 var _lift_red := 0.
 var _elevation := 0.
-var _suspension := ShaderMaterial.new()
+var _suspension: ShaderMaterial
 var _red_grip: StaticBody3D
 var _receiver_shapes := {}
 var _initialized := false
@@ -106,8 +106,7 @@ func _ready() -> void:
 	_red_grip = _hit(Vector3.ZERO,Vector3(.264,.091,.074),"red")
 	_red_grip.collision_layer = 0
 	_red_grip.get_child(0).shape = _receiver_shapes.red.shape
-	_suspension.shader = preload("res://desk/raised_cord.gdshader")
-	_suspension.set_shader_parameter("finish",WEAR)
+	_suspension = _mats.RedCable.duplicate()
 	_phone("Red",1.0)
 	_phone("Beige",-1.0)
 	add_child(_dialer)
@@ -280,7 +279,7 @@ func _phone(kind: String, side: float) -> void:
 		body.scale = Vector3(.72,.82,.72)
 		fixed_cord.scale = body.scale
 	var jack := body.position + body.basis * cable_yaw * Vector3(-.094,.021,.066 if side>0. else .046)
-	var lead := ReceiverLead.new(jack,side)
+	var lead := ReceiverLead.new(jack,side,body.basis*cable_yaw)
 	add_child(lead)
 	# A small pool of spill from the message lamp, masked by the cradle.
 	var glow := OmniLight3D.new()
@@ -295,7 +294,7 @@ func _phone(kind: String, side: float) -> void:
 		"body":body, "handset":handset, "hull":_receiver_shapes[kind.to_lower()], "side":side, "cord":fixed_cord,
 		"lead":lead, "rest":handset.transform, "home":body.position,
 		"axis":cable_yaw, "plug":cable_yaw * Vector3(-.138,-.027,0),
-		"reach":.0,"arm":null,"lift":0.0, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
+		"seat":.0,"reach":.0,"arm":null,"lift":0.0, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
 	}
 
 func sync(state: Dictionary) -> void:
@@ -380,6 +379,8 @@ func sync(state: Dictionary) -> void:
 
 func _set_power() -> void:
 	_fixture.ceiling(_overhead)
+	_suspension.set_shader_parameter("mains",_overhead)
+	_suspension.set_shader_parameter("lamp",_lamp)
 	for name in ["RedLacquer","RedCable","IvoryResin","IvoryCable","Case","CaseDark"]:
 		if _mats.has(name):
 			_mats[name].set_shader_parameter("lamp",_lamp)
@@ -476,15 +477,37 @@ func _raised_red(p: Dictionary, picked: bool) -> Transform3D:
 		_red_grip.transform = p.body.transform*rest*Transform3D(axis,Vector3.ZERO)
 		if not p.cord.material_override:
 			p.cord.material_override = _suspension
-		_suspension.set_shader_parameter("pull",rest*p.plug-p.rest*p.plug+p.body.position-p.home)
+		_suspension.set_shader_parameter("pull",rest*p.plug-p.rest*p.plug)
 	return rest
+
+# The known stroke times come from tools/audio/field.py. Two unequal bells
+# flex the outer shell in opposite directions. The previous strike leaves
+# a small residual displacement in the rubber feet.
+static func _striker(red: bool, elapsed: float) -> float:
+	var age := elapsed-(.18 if red else .028)
+	if age<.0:
+		return .0
+	var period := .112 if red else .051
+	var first := mini(floori(age/period),8 if red else 24)
+	var kick := .0
+	for i in range(maxi(0,first-1),first+1):
+		var a := age-i*period
+		var b := a-(.049 if red else .025)
+		var gain := .73 if red and i%3==2 else 1.
+		kick += gain*exp(-47.*a)*cos(138.*a)
+		if b>=.0:
+			kick -= gain*.83*exp(-47.*b)*cos(138.*b)
+	return kick
 
 func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) -> void:
 	var buzz := false
+	var impulse := .0
 	if ringing:
 		var red := _ring == "red"
 		_bell_time = fmod(_bell_time,5.65 if red else 6.)
 		buzz = _bell_time < (1.25 if red else 1.32)
+		if buzz and not _reduce_flashes and _sway>.0:
+			impulse = _striker(red,_bell_time)*_sway
 		_bell_time += delta
 	var skewed: bool = _afterimage and p.side < 0.
 	var ember := 0.
@@ -499,7 +522,7 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 		p.glow.visible = ember > 0.
 		p.glow.light_energy = ember*.027
 	if buzz or p.body.position != p.home:
-		p.body.position = p.home + Vector3(.00125*sin(_elapsed*95.),0,0) if buzz else p.home
+		p.body.position = p.home + (p.axis as Basis).x*(.00054*impulse)
 		p.cord.position = p.body.position
 	# Once the second desk has been seen, the earpiece rests on one cradle horn.
 	# Pivot around the fixed cord jack so the cable stays attached. Manual pickup
@@ -515,12 +538,25 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 		var ease := smoothstep(0.,1.,p.skew)
 		rest.basis = Basis(Vector3.UP,-.296*ease) * Basis(Vector3.BACK,.147*ease)
 		rest.origin += p.plug - rest.basis*p.plug
+	p.seat = maxf(.0,p.seat-delta)
+	if not picked and p.lift<=.0 and p.skew<=.0 and (p.side<0. or _elevation<=.0):
+		var bounce := .0
+		if p.seat>.0:
+			var age: float = .151-p.seat
+			bounce = .014*_sway*absf(sin(84.*age))*exp(-31.*age)
+		# Lift one cap about the attached plug, never breaking contact
+		# between the handset socket and the last turn on the desk.
+		if impulse!=.0 or bounce>.0:
+			var axis: Basis = p.axis
+			var cant := bounce+.0049*absf(impulse)
+			rest.basis = Basis(axis.z,cant)*Basis(Vector3.UP,.0044*impulse)
+			rest.origin += p.plug-rest.basis*p.plug
 	var hull: CollisionShape3D = p.hull
 	var away: bool = picked or p.lift>0. or (p.side>0. and _elevation>0.)
 	if hull.disabled!=away:
 		hull.disabled = away
 	if not picked and p.lift <= 0.:
-		if p.side<0. and p.handset.transform!=rest:
+		if p.side<0. and p.handset.transform!=rest and impulse==.0 and p.seat<=.0:
 			var axis: Basis = p.axis
 			hull.transform = Transform3D(axis.inverse()*rest.basis*axis,p.body.scale*(axis.inverse()*rest.origin))
 		if p.handset.transform != rest:
@@ -533,6 +569,8 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 	p.cord.visible = not up
 	p.lead.visible = up
 	if not up:
+		if _hands and not picked:
+			p.seat = .151
 		handset.transform = rest
 		return
 	var near_right := camera.project_position(get_viewport().get_visible_rect().size*Vector2(.90,.745),.362)
@@ -579,7 +617,8 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 			clearance = maxf(clearance,_coffee.clear_by(cup,.055))
 		move.origin.y += clearance
 	handset.global_transform = move
-	p.lead.stretch(to_local(handset.to_global(p.plug)),_coffee.rim)
+	var exit: Vector3 = -(handset.global_basis*(p.axis as Basis).x)
+	p.lead.stretch(to_local(handset.to_global(p.plug)),_coffee.rim,exit,-camera.global_basis.x,t)
 
 func knock_enter(camera: Camera3D, center := Vector3.ZERO) -> void:
 	if not _hands:

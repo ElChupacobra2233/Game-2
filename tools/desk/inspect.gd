@@ -73,6 +73,27 @@ func _run() -> void:
 			return
 		quit()
 		return
+	if "--float" in args:
+		desk.set_process(false)
+		var eye := Vector3(.086,1.041,.866)
+		var target := Vector3(.249,.902,.324)
+		for level in [0.,.5,1.]:
+			desk.sync({"hands":true,"lift_red":level,"time":1502.})
+			desk._process(.01667)
+			await capture("floating_"+str(int(100*level)),eye,target,33.)
+		quit()
+		return
+	if "--red-grip" in args:
+		desk.set_process(false)
+		camera.fov = 44.5
+		preload("res://duty/view.gd").seat(camera)
+		desk.sync({"hands":true,"receiver":"red","time":960.})
+		for i in 34:
+			desk._process(1./60.)
+			if i in [7,10,13,16,20,24,32]:
+				await photograph("red_"+str(i))
+		quit()
+		return
 	if "--controls" in args:
 		desk.set_process(false)
 		var state := {"hands":true,"power":true,"lights":true,"lamp":true,"frequency":"155.7","time":621.}

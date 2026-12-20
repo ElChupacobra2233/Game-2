@@ -1,0 +1,87 @@
+extends SceneTree
+## Compare the moving telephone with the paired, unequal strokes authored in
+## tools/audio/field.py. The audio samples have their own DSP tests.
+var failures := 0
+var checks := 0
+var desk
+
+func _init() -> void:
+	call_deferred("run")
+
+func check(ok: bool, detail: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		push_error(detail)
+
+func strikes(id: String, start: float, period: float, delay: float, count: int) -> void:
+	var phone: Dictionary = desk._phones[id]
+	var state := {"hands":true,"sway":1.,"ringing":id,"reduced_flashes":false}
+	desk.sync(state)
+	var pin: Vector3 = phone.rest*phone.plug
+	desk._process(start)
+	check(phone.handset.transform==phone.rest,id+" steady before impact")
+	for cycle in count:
+		for offset in [.0001,delay+.0001]:
+			var at: float = start+period*cycle+offset
+			desk._process(at-desk._bell_time)
+			desk._process(0.)
+			var shift: Vector3 = phone.body.position-phone.home
+			var along: float = shift.dot(phone.axis.x)
+			check(along>.00023 if offset<delay else along<-.00023,id+" striker pair "+str(cycle+1))
+			check(shift.length()<.00081,id+" rubber feet stay seated")
+			check(phone.cord.position.is_equal_approx(phone.body.position),id+" lead follows the base")
+			check(not phone.handset.transform.is_equal_approx(phone.rest),id+" receiver rocks against its stop")
+			check(pin.distance_to(phone.handset.transform*phone.plug)<.00001,id+" rock about the socket")
+	desk.sync({"hands":true,"sway":1.})
+	desk._process(.0)
+	check(phone.handset.transform==phone.rest and phone.body.position==phone.home,id+" all motion stops on silence")
+	state.reduced_flashes = true
+	desk.sync(state)
+	desk._process(start)
+	desk._process(.01)
+	check(phone.handset.transform==phone.rest and phone.body.position==phone.home,id+" accessibility steady position")
+	check(phone.led.emission_energy_multiplier>0.,id+" steady indicator stays on")
+	desk.sync({"hands":true,"sway":.0})
+	desk.sync({"ringing":id,"hands":true,"sway":.0})
+	desk._process(start)
+	desk._process(.01)
+	check(phone.handset.transform==phone.rest and phone.body.position==phone.home,id+" zero movement stationary")
+	desk.sync({"hands":true,"sway":1.,"receiver":id})
+	for i in 74: desk._process(1./120.)
+	check(phone.lift==1.,id+" grasped")
+	var tail: Vector3 = phone.lead.material.get_shader_parameter("plug")
+	check(phone.handset.to_global(phone.plug).distance_to(tail)<.00001,id+" live lead follows earpiece")
+	desk.sync({"hands":true,"sway":1.})
+	var touched := false
+	var held := false
+	for i in 71:
+		desk._process(1./120.)
+		if phone.seat>0.:
+			touched = touched or not phone.handset.transform.is_equal_approx(phone.rest)
+			held = held or pin.distance_to(phone.handset.transform*phone.plug)>.00001
+	check(touched and not held,id+" settling motion keeps socket connected")
+	check(phone.handset.transform==phone.rest and phone.seat==0.,id+" settles precisely")
+
+func run() -> void:
+	var eye := Camera3D.new()
+	root.add_child(eye)
+	eye.make_current()
+	preload("res://duty/view.gd").seat(eye)
+	desk = preload("res://desk/desk.gd").new()
+	root.add_child(desk)
+	desk.set_process(false)
+	strikes("red",.18,.112,.049,9)
+	strikes("beige",.028,.051,.025,25)
+	desk.sync({"power":true,"lights":false,"lamp":true})
+	check(desk._mats.RedLacquer.get_shader_parameter("mains")==false,"Fluorescent reflection extinguished")
+	check(desk._mats.RedLacquer.get_shader_parameter("lamp")==true,"Task light independent")
+	var glass: ShaderMaterial = desk._mats.LevelGlass
+	var active: float = glass.get_shader_parameter("brightness")
+	desk.sync({"power":false})
+	var backup: float = glass.get_shader_parameter("brightness")
+	check(backup>0. and backup<active,"Signal lamps dim on battery")
+	desk.queue_free()
+	await process_frame
+	print("Bell checks: %d, failures: %d" % [checks,failures])
+	quit(int(failures>0))

@@ -130,7 +130,7 @@ def round_seam(c,w,d,r,h,tint):
                                       (d*.5-r)*[1,1,-1,-1][i]+r*sin(a)]))
     rope(points+[points[0]],h,tint,8)
 
-def spring(red,lead):
+def _spline(red):
     # A true pitched helix around a distance-resampled spline. The final turns
     # rise off the desk toward the strain relief on the left earpiece.
     if red:
@@ -155,6 +155,23 @@ def spring(red,lead):
     for i,axis in enumerate(tangent):
         u[i]=unit(v-axis*v.dot(axis))
         v=u[i]
+    return p,u,tangent,t,turns
+
+def lead_paths():
+    # A six-row lookup, sampled in the cable shader. Two bytes per axis
+    # retain the centre to within 0.01 mm as the handset leaves the fork.
+    rows=[]
+    for red in [True,False]:
+        positions,up,_,t,_=_spline(red)
+        sample=np.linspace(0.,1.,1024)
+        xyz=CubicSpline(t,positions,axis=0)(sample)
+        direction=CubicSpline(t,up,axis=0)(sample)
+        packed=np.clip(np.rint((xyz/.5+.5)*65535.),0.,65535.).astype('uint16')
+        rows.extend((packed >> 8,packed & 255,np.rint((direction*.5+.5)*255.)))
+    return np.asarray(rows,dtype='uint8')
+
+def spring(red,lead):
+    p,u,tangent,t,turns=_spline(red)
     v=np.cross(tangent,u)
     phase=(t*turns*2*pi)[:,None]
     amount=np.clip(np.minimum((t-.036)/.077,(.90-t)/.08),0,1)[:,None]
@@ -251,3 +268,4 @@ def lacquer():
 
 if __name__=='__main__':
     lacquer()
+    Image.fromarray(lead_paths()).save(OUT/"lead_paths.png")

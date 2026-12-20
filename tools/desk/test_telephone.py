@@ -1,6 +1,7 @@
 """Millimetre-scale checks for the desk telephone art and its grip."""
 from unittest import TestCase, main
 import numpy as np
+from PIL import Image
 
 import model
 import telephone
@@ -46,6 +47,26 @@ class Telephone(TestCase):
             tail -= [0., .064, .069]
             self.assertTrue(np.all(tail.min(0) <= centre[-1]))
             self.assertTrue(np.all(tail.max(0) >= centre[-1]))
+
+    def test_lead_rest_positions(self):
+        table = telephone.lead_paths()
+        self.assertEqual(table.shape, (6, 1024, 3))
+        with Image.open(model.OUT / "lead_paths.png") as actual:
+            np.testing.assert_array_equal(table, np.asarray(actual))
+        for red in [True, False]:
+            positions, vertical, _, progress, turns = telephone._spline(red)
+            self.assertEqual(turns, 63 if red else 44)
+            row = 0 if red else 3
+            packed = table[row].astype(float)*256. + table[row+1].astype(float)
+            xyz = (packed / 65535. - .5)*.5
+            u = table[row+2]/127.5 - 1.
+            samples = np.linspace(0., 1., 1024)
+            def at(samples_3d):
+                return np.column_stack([np.interp(progress, samples, axis) for axis in samples_3d.T])
+            # Bound the error in metres between the packed samples used by the
+            # GPU and the original high precision winding at the transfer.
+            np.testing.assert_allclose(at(xyz), positions, atol=.000012)
+            np.testing.assert_allclose(at(u), vertical, atol=.005)
 
     def test_sloping_keybed(self):
         strike = []

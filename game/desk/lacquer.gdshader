@@ -8,6 +8,7 @@ uniform bool computer = false;
 uniform bool brown = false;
 uniform bool lamp = true;
 uniform bool mains = true;
+uniform vec3 pull = vec3(.0);
 varying vec3 p;
 varying vec3 wt;
 varying vec3 world;
@@ -15,6 +16,12 @@ varying float edge;
 
 void vertex(){
 	p = VERTEX*4.85;
+	// During the impossible lift the plug pulls only the free coils.
+	// Wear coordinates remain attached to each turn of rubber.
+	if (lead && red) {
+		float turn = clamp((VERTEX.y-.026)/.05,0.,1.);
+		VERTEX += pull*turn*turn*(3.-2.*turn);
+	}
 	world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	wt = pow(abs(NORMAL),vec3(6.));
 	wt /= max(.001,dot(wt,vec3(1.)));
