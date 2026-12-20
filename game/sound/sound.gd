@@ -4,16 +4,19 @@ extends Node
 
 signal leak_impact
 signal car_passing
+signal signature_used(id: String)
+signal sound_caption(text: String)
 
-const RED := Vector3(.314,.827,.349)
-const BEIGE := Vector3(-.697,.815,-.055)
+const RED := Vector3(.314,.895,.349)
+const BEIGE := Vector3(-.697,.872,-.055)
+const LAMP := Vector3(.691,.794,-.14)
 const RADIO := Vector3(-.047,.823,-.149)
 const RADIO_PANEL := Vector3(-.039,.827,-.067)
 const DRAWER := Vector3(0.986, 0.593, 0.57)
 const FILES := Vector3(2.21, 0.985, 3.29)
 const ARCHIVE := Vector3(2.86, 1.03, 3.29)
 const FAN := Vector3(-1.143,1.022,-.258)
-const TAPE := Vector3(.373,.854,-.168)
+const TAPE := Vector3(.373,.837,-.168)
 const CLOCK := Vector3(1.528,1.703,-1.60)
 const BREAKER := Vector3(3.55, 1.4, 2.64)
 const DOOR := Vector3(0, 1.25, 8)
@@ -31,13 +34,35 @@ const CAMPAIGN_LINES := "res://sound/campaign/vo/%s.ogg"
 const CAMPAIGN_SCRIPT := "res://campaign/lines.json"
 const MAX_EFFECTS := 20
 const RESERVED := ["beige", "red", "knock"]
+const SIGNATURES := ["lamp", "cassette", "rewind", "page_down", "pickup", "sit", "rise"]
+const CHAIR_AT := 1.64
+const CHAIR_VOICE_AT := 2.45
+const DEFAULT_CHAIR := Vector3(-.732,.43,1.671)
+const BEYOND := Vector3(0,1.32,8.65)
+const MEMORY_NAMES := {
+	"lamp":"a switch snaps", "cassette":"a key clicks down", "rewind":"a reel whirs",
+	"page_down":"a page turns", "pickup":"a receiver lifts", "sit":"a chair creaks",
+	"rise":"casters roll"
+}
 
 # Banks feed a short common room and an output ceiling. The voice stays dry.
 var _buses: Dictionary = {}
 var _tracks: Dictionary = {}
 var _cache: Dictionary = {}
 var _score := preload("res://sound/underscore.gd").new()
-var _speech := AudioStreamPlayer.new()
+var _handset := AudioStreamPlayer.new()
+# The visitor reuses a single moving source. The two halves share a timeline,
+# including when the listener ends the peephole view during the silence.
+var _local := AudioStreamPlayer3D.new()
+var _speech = _handset
+var _chair := DEFAULT_CHAIR
+var _creak: AudioStreamPlayer3D
+var _chair_heard := false
+var _brief_quiet := false
+var _recall: Array = []
+var _recall_at := 0.
+var _recall_here := false
+var _recall_players: Array = []
 var _ringer: AudioStreamPlayer3D
 var _patrol: AudioStreamPlayer3D
 var _patrol_age := -1.0
@@ -103,6 +128,12 @@ func _ready() -> void:
 	_speech.name = "CloseFeed"
 	_speech.bus = _buses.speech
 	add_child(_speech)
+	_local.name = "ThroughDoor"
+	_local.bus = _buses.speech
+	_local.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+	_local.attenuation_filter_db = 0.
+	_local.panning_strength = .9
+	add_child(_local)
 	_loop("roof", "roof")
 	_loop("pane", "pane", Vector3(1.6, 1.9, -1.68), 2.4)
 	_loop("side", "pane", Vector3(-3.66, 1.65, 0.0), 2.1, 7.3)
@@ -292,6 +323,9 @@ func _listener() -> Vector3:
 
 func _reset_events() -> void:
 	# A retry must not carry a knock or a patch of dead air back in time.
+	stop_memory()
+	if _speech == _local:
+		stop_voice()
 	for player in get_children():
 		if player.has_meta("transient") and not player.is_queued_for_deletion():
 			player.stop()
@@ -330,6 +364,8 @@ func _pass_car(age: float, origin: Vector3) -> void:
 func sync(state: Dictionary) -> void:
 	if _stopped:
 		return
+	_chair = state.get("operator_chair", DEFAULT_CHAIR)
+	_brief_quiet = state.get("audio_quiet", false)
 	_listener_override = state.get("listener_position", Vector3.INF)
 	var title: bool = state.get("title", false)
 	var now := float(state.get("time", _last_time))
@@ -376,6 +412,8 @@ func sync(state: Dictionary) -> void:
 			_ringer.stop()
 			_ringer.queue_free()
 		_ringer = null
+	if _ring != "" or _receiver != "" or _muted or title:
+		stop_memory()
 
 static func campaign_take(id: String) -> bool:
 	return id.length() > 3 and id[0] == "c" and id[1] in ["2", "3", "4", "5", "6"] and id[2] == "_"
@@ -402,12 +440,19 @@ func is_tape(id: String) -> bool:
 func voice(id: String) -> float:
 	if _stopped:
 		return 0.0
+	stop_memory()
 	stop_voice()
 	var path := take_path(id)
 	if not ResourceLoader.exists(path):
 		push_warning("No recorded take for %s" % id)
 		return 0.0
-	if id == "coda_present_0":
+	if id == "behind_0":
+		_local.position = BEYOND
+		_chair_heard = false
+		_speech = _local
+		_spooling = 0.0
+		_carrier = 0.0
+	elif id == "coda_present_0":
 		_spooling = 0.0
 		_carrier = 0.0
 	elif is_tape(id):
@@ -418,7 +463,7 @@ func voice(id: String) -> float:
 		_spooling = 0.0
 	_speech.stream = load(path)
 	_speech.play()
-	var duration := _speech.stream.get_length()
+	var duration: float = _speech.stream.get_length()
 	if id == "self_0" and _receiver == "red":
 		# Waiting before answering must not spoil the three-second gap.
 		_silence = maxf(_silence, duration + 4.6)
@@ -426,6 +471,97 @@ func voice(id: String) -> float:
 
 func stop_voice() -> void:
 	_speech.stop()
+	_speech = _handset
+	if is_instance_valid(_creak):
+		_creak.stop()
+		_creak.queue_free()
+	_creak = null
+
+func visitor_elapsed() -> float:
+	if _speech != _local or not _local.playing:
+		return -1.
+	return _local.get_playback_position()
+
+func _visitor() -> void:
+	var elapsed := visitor_elapsed()
+	if elapsed < CHAIR_AT:
+		return
+	# Move only in the breath of silence. The first phrase carries the sound
+	# of the door on its recording. The second bypasses the room reverb.
+	_local.position = _chair + Vector3.UP * .81
+	if not _chair_heard:
+		_chair_heard = true
+		if elapsed < CHAIR_VOICE_AT-.55:
+			_creak = _shot("spindle", .45, _chair, 7.3)
+
+func stop_memory() -> void:
+	for player in _recall_players:
+		if is_instance_valid(player) and not player.is_queued_for_deletion():
+			player.stop()
+			player.queue_free()
+	_recall_players.clear()
+	_recall.clear()
+	_recall_at = 0.
+
+func memory_playing() -> bool:
+	if not _recall.is_empty():
+		return true
+	for player in _recall_players:
+		if is_instance_valid(player) and not player.is_queued_for_deletion() and player.playing:
+			return true
+	return false
+
+func play_memory(sequence: Array, entered: bool) -> bool:
+	# Never dispatch these sounds back through fx(). The echo must not write
+	# another signature, move equipment, alter a telephone, or spool a tape.
+	if _stopped or _speech.playing or _ring != "" or _receiver != "" or _in_title or _muted or _silence > 0.:
+		return false
+	if sequence.size() < 2 or sequence.size() > 4 or memory_playing():
+		return false
+	var pending := []
+	var first := 0.
+	var last := -1.
+	for entry in sequence:
+		if not entry is Dictionary or entry.get("id") not in SIGNATURES:
+			return false
+		if typeof(entry.get("at")) not in [TYPE_INT, TYPE_FLOAT]:
+			return false
+		var time := float(entry.at)
+		if pending.is_empty():
+			first = time
+		var at := time-first
+		if not is_finite(at) or at <= last or at > 5.:
+			return false
+		last = at
+		pending.append({"id":entry.id, "at":at})
+	stop_memory()
+	_recall = pending
+	_recall_here = entered
+	_memory_tick(0.)
+	return true
+
+func _memory_tick(delta: float) -> void:
+	_recall_at += delta
+	while not _recall.is_empty() and _recall[0].at <= _recall_at:
+		var entry: Dictionary = _recall.pop_front()
+		var origin := _chair if _recall_here else BEYOND
+		var gain := .46 if _recall_here else .32
+		var source := _shot(entry.id, gain, origin, 7.1) as AudioStreamPlayer3D
+		if source:
+			_recall_players.append(source)
+			# Standing against the bolt must not turn a distant sound into a hit.
+			source.max_db = -4.5 if _recall_here else -7.5
+			if not _recall_here:
+				source.attenuation_filter_cutoff_hz = 2230.
+				source.attenuation_filter_db = -16.
+			var place := "At the desk" if _recall_here else "Beyond the door"
+			sound_caption.emit("[ %s, %s. ]" % [place, MEMORY_NAMES[entry.id]])
+
+func thunder_at(origin: Vector3) -> void:
+	if _stopped or _muted or _brief_quiet or _silence > 0.:
+		return
+	var gain := .32 if _speech.playing else .69
+	_shot(_take("thunder",3), gain, origin, 13., _rng.randf_range(.954,1.045), "weather")
 
 func _take(id: String, count: int, first := 0) -> String:
 	var last := int(_variant.get(id, 0))
@@ -433,9 +569,12 @@ func _take(id: String, count: int, first := 0) -> String:
 	_variant[id] = next
 	return id + str(first+next)
 
-func fx(id: String) -> void:
+func fx(id: String, instrument := "") -> void:
 	if _stopped:
 		return
+	if id in SIGNATURES:
+		stop_memory()
+		signature_used.emit(id)
 	var natural := _rng.randf_range(0.954, 1.045)
 	if id == "hangup" or id.begins_with("dial_"):
 		_dialtone.stop()
@@ -444,7 +583,7 @@ func fx(id: String) -> void:
 			_silence = 7.0
 		"thunder":
 			var where := Vector3(_rng.randf_range(-9, 9), 4.2, -12.0)
-			_shot(_take(id, 3), 0.69, where, 13.0, natural, "weather")
+			thunder_at(where)
 		"strike_1","strike_2","strike_3":
 			_shot(id,.58,Vector3(-.263,1.298,7.851),2.4)
 		"reply_1","reply_2","reply_3":
@@ -452,7 +591,11 @@ func fx(id: String) -> void:
 		"turn":
 			_shot(id,.46,Vector3(-2.055,.43,2.626),3.35)
 		"rise", "sit":
-			_shot(id, .42)
+			_shot(id, .42, _chair, 1.7)
+		"lamp":
+			_shot(id, .48, LAMP, 1.94)
+		"cassette":
+			_shot(id, .42, TAPE, 2.1)
 		"page_down":
 			_shot(id, .38)
 		"graphite":
@@ -486,10 +629,7 @@ func fx(id: String) -> void:
 		"radio_knob", "radio_preset":
 			_shot(id, 0.23 if id == "radio_knob" else 0.34, RADIO_PANEL, 1.5, natural)
 		"rewind":
-			# The mechanical transport locks with a click and winds down on
-			# the room bus. A second press keeps the same motor running.
-			_shot("switch", 0.28, TAPE, 1.3, natural * .87)
-			_spooling = maxf(_spooling,.55)
+			_shot(id, .36, TAPE, 1.73)
 		"static", "clear":
 			_shot(id, 0.38, RADIO, 2.1, natural)
 		"creak":
@@ -514,8 +654,12 @@ func fx(id: String) -> void:
 			_shot("file_shut" if closing else "file_open", 0.52, FILES, 2.24, natural)
 		"archive_open", "archive_close":
 			_shot("file_shut" if id == "archive_close" else "file_open", 0.43, ARCHIVE, 1.9, natural * 0.92)
-		"pickup", "hangup", "switch":
-			_shot(id, 0.47, Vector3.INF, 1.0, natural)
+		"pickup", "hangup":
+			var phone := instrument if instrument != "" else _receiver
+			var where := (RED if phone == "red" else BEIGE) if phone != "" else Vector3.INF
+			_shot(id, .47, where, 2.05)
+		"switch":
+			_shot(id, .47, Vector3.INF, 1.0, natural)
 		"key", "paper", "click":
 			_shot(id, 0.29, Vector3.INF, 1.0, natural)
 		"patch_in", "patch_out", "patch_lift", "patch_test":
@@ -560,9 +704,16 @@ func _process(delta: float) -> void:
 	# Never do work or wait for a signal while owning the audio device.
 	AudioServer.lock()
 	AudioServer.unlock()
+	if _speech == _local:
+		_visitor()
+	if not _recall.is_empty():
+		_memory_tick(delta)
 	_silence = maxf(0.0, _silence - delta)
 	var silent := _muted or _silence > 0
 	var target := 0.0 if silent else (0.55 if _speech.playing else 1.0)
+	var recalling := memory_playing()
+	if _brief_quiet or _speech == _local or recalling:
+		target = minf(.36, target)
 	var duration := 0.055 if target < _duck else 0.68
 	if absf(_duck - target) > 0.0001:
 		_duck = lerpf(_duck, target, 1.0 - exp(-delta/duration))
@@ -591,9 +742,9 @@ func _process(delta: float) -> void:
 		_carrier = maxf(0.0, _carrier - delta)
 	_mix("reel", 0.21 if _spooling > 0 else 0.0, delta)
 	_mix("line", 0.11 if _receiver != "" or _carrier > 0 else 0.0, delta)
-	_mix("undertow", minf(_horror, 5) * 0.028 if _score.chapter == 0 else 0.0, delta)
-	var busy := _speech.playing or _ring != "" or (_receiver != "" and _score.ending == "")
-	_score.tick(delta, silent or busy)
+	_mix("undertow", minf(_horror, 5) * 0.012 if _score.chapter == 0 and not _brief_quiet else 0.0, delta)
+	var busy: bool = _speech.playing or _ring != "" or (_receiver != "" and _score.ending == "")
+	_score.tick(delta, silent or busy or _brief_quiet or recalling)
 	_ring_interval -= delta
 	if _ring != "" and _ring_interval <= 0:
 		var red := _ring == "red"
@@ -604,7 +755,7 @@ func _process(delta: float) -> void:
 		# The hard corridor carries a bell into the service wing. Leave room
 		# above the inverter noise without making the desk any louder.
 		_ringer.unit_size = 2.75 + 0.98 * _inside_service
-	if silent or _speech.playing or _ring != "":
+	if silent or _speech.playing or _ring != "" or _brief_quiet or recalling:
 		return
 	_drip_at -= delta
 	_spout_at -= delta

@@ -81,9 +81,12 @@ def paperwork():
 
 def seated():
     seat, rise = (read("field/" + name) for name in ("sit", "rise"))
+    squeak = read("field/spindle")
     for sound in (seat, rise):
         assert .50 < len(sound)/SR < .72 and np.max(abs(sound)) < .54, "Chair transient too strong"
         assert band(sound, 1250, 5540).std() > .011, "Missing cloth movement"
+        loaded = sound[round(.011*SR):][:len(squeak)]
+        assert np.corrcoef(loaded, squeak[:len(loaded)])[0, 1] > .30, "Unfamiliar chair sound"
     # The feet take the load early when sitting. When rising the rollers follow.
     def weight_time(sound):
         low = band(sound, 64, 354)**2
@@ -101,6 +104,22 @@ def seated():
         assert nib.std() < leaf.std() and abs(nib).max()<.32, "Pencil competes with the page"
         assert band(nib,1870,7110).std() > 5*band(nib,77,390).std(), "Lost graphite texture"
     print("SEATED QA  Chair load, empty spindle, page contact and three fast graphite strokes")
+
+
+def equipment():
+    for key, travel in (("pickup", .161), ("hangup", .315), ("cassette", .035), ("lamp", .022)):
+        x = read("field/" + key)
+        assert abs(x[:round(.01*SR)]).max() > .09, "No initial " + key
+        assert interval(x, travel, travel+.014).std() > .104, "Mistimed equipment contact " + key
+    visitor = read("vo/behind_0")
+    assert len(visitor) == round(4.2*SR), "Check mouthpiece and chair timing"
+    assert interval(visitor, 1.64, 2.24).std() < .0001, "Voice leaked into the spindle sound"
+    front, back = interval(visitor, .17, 1.21), interval(visitor, 2.44, 3.69)
+    assert front.std() < back.std()*.83, "Voice no longer approaches"
+    # The midrange stays legible. Both the bass and air return at the desk.
+    for edges in ((100, 350), (3600, 7100)):
+        assert band(back, *edges).std() > 3*band(front, *edges).std(), "Lost door filter"
+    print("EQUIPMENT QA  Receiver springs, tape key, lamp, two visitor positions")
 
 
 def orchard():
@@ -165,6 +184,7 @@ def lamp_test():
 
 def demo():
     seated()
+    equipment()
     orchard()
     door_patterns()
     lamp_test()

@@ -10,8 +10,18 @@ var current := {}
 var remaining := 0.0
 var gap := 0.0
 var prefs:Dictionary
+var _duration := 0.
+var _caption_phase := -1
+
+const WINDOW := "window_warning_0"
+const VISITOR := "behind_0"
 
 func enqueue(id:String,speaker:String,caption:String) -> void:
+	# An optional open circuit never holds a dispatch instruction in the queue.
+	if id == WINDOW and busy():
+		return
+	if current.get("id","") == WINDOW or (not queue.is_empty() and queue[0].id == WINDOW):
+		clear()
 	queue.append({"id":id,"speaker":speaker,"text":caption})
 
 func busy() -> bool:
@@ -27,11 +37,35 @@ func tick(dt:float) -> void:
 			started.emit(current.id,current.speaker,current.text)
 			current.logged = true
 		if remaining <= 0: remaining = clampf(current.text.length()/15.0,1.5,8)
-		if prefs.subtitles or current.speaker.is_empty():
-			hud.caption(current.speaker,current.text,prefs.caption_size)
+		_duration = remaining
+		refresh_caption()
 	else:
 		remaining -= dt
 		if remaining<=0: skip()
+		elif _caption_phase != _phase():
+			refresh_caption()
+
+func _phase() -> int:
+	if current.id == VISITOR:
+		var elapsed := _duration - remaining
+		if elapsed >= 2.40: return 2
+		if elapsed >= 1.61: return 1
+	return 0
+
+func refresh_caption() -> void:
+	if current.is_empty(): return
+	_caption_phase = _phase()
+	var who:String = current.speaker
+	var body:String = current.text
+	if current.id == VISITOR:
+		var lines := body.split(". ",false,1)
+		if _caption_phase == 1 or (_caption_phase == 2 and not prefs.subtitles):
+			who = ""
+			body = "[Chair creaks at the desk.]" if not prefs.subtitles else "[A chair creaks.]"
+		elif lines.size()==2:
+			who = "Through the door" if _caption_phase==0 else "At the desk"
+			body = lines[0]+"." if _caption_phase==0 else lines[1]
+	hud.caption(who,body if prefs.subtitles or who.is_empty() else "",prefs.caption_size)
 
 func skip() -> void:
 	if current.is_empty():

@@ -10,6 +10,8 @@ Standing up (`rise`) puts sleeve movement ahead of the rollers. Sitting down (`s
 
 The tower lamp test closes a relay at the desk (`lamp_relay`). Its faint high ring returns from the glass (`lamp_glass`) with the second answer. Keep the two sources separate so the player can locate the window.
 
+The operator's chair has a split bushing. Its two short squeaks (`spindle`) are present when getting up and sitting down. The handset fork springs release at 161 ms and the receiver settles at 315 ms. The cassette lever catches at 35 ms. The lamp switch leaves a short ring in the shade.
+
 The intercom test uses three hand positions on a thin metal plate (`strike_1` through `strike_3`). From the other side, `reply_1` through `reply_3` transmit more through the wood and leave a short latch rattle. Keep the player’s intervals intact at every tempo. A short terminal bell (`teletype`) announces equipment messages on the CRT.
 
 The cruiser passes the orchard window six seconds into its 12-second sound. Engine, wet tires and a brief radio chirp share one moving source. The coat ticket’s brass snap reaches the wooden drawer at 0.532 s, just after the paper lands. With both snaps present, the rims roll together and close once.
@@ -17,13 +19,13 @@ The cruiser passes the orchard window six seconds into its 12-second sound. Engi
 ## Runtime
 
 - The game ships local Ogg Vorbis files. No network, microphone, AI runtime or account is required.
-- `game/sound/sound.gd` positions equipment, windows and the hallway in world space. The voice feed stays centered. The ambience ducks under dialogue. A common ceiling limits peaks.
+- `game/sound/sound.gd` positions equipment, windows and the hallway in world space. Telephone voices stay centered. The peephole conversation travels from the door to the desk. The ambience ducks under dialogue. A common ceiling limits peaks.
 - Each cue sheet maps a line or sound clue to `<scene>_<zero-based index>.ogg` in its recording bank. The host takes its subtitle duration from the clip. Nonverbal clues retain captions when speech subtitles are off.
 - The present cast uses **temporary synthetic performances**. Cal’s first call uses hand-directed vowels, pitch and breath, with pitch analysis through [Praat Parselmouth](https://parselmouth.readthedocs.io/). Preserve a recognizable timbre when the player calls him back. The Operator borrows the dispatcher's vocal blend. Distress, distant crying, storm effects, instruments and room sounds use synthesis and filtering. Human direction and headphone listening tests remain essential before commercial release.
 
 | Cue sheet | Recording bank | Spoken lines | Sound clues |
 | --- | --- | ---: | ---: |
-| `game/sim/lines.json` | `game/sound/vo/` | 156 | 14 |
+| `game/sim/lines.json` | `game/sound/vo/` | 157 | 14 |
 | `game/sound/coda.json` | `game/sound/coda/` | 4 | 0 |
 | `game/campaign/lines.json` | `game/sound/campaign/vo/` | 459 | 36 |
 
@@ -32,6 +34,14 @@ The shared opening includes Cal's crossing corrections and five radio lines abou
 The same pencil writes Ruth’s 00:37 entry and both impressions of the final time through carbon paper. At the Grange a rubber foot drags twice before twelve steel folding chairs fall. Let the last frame hit the cabinet and leave room for the handles to settle.
 
 The 1965 cassette alternates three callers with supervisor Jean Parr. Keep the names and the time clear on both sides of the recording. The player can replay the two sides separately. The private recording sheets show the exchange in conversation order.
+
+## The empty chair
+
+The window warning is an optional 4.17-second whisper on an open line. Dispatch traffic cuts it off. The door warning remains a distinct recording. The silence after the door warning belongs to the three knocks.
+
+One 4.20-second visitor cue keeps the transcript and restart point together. The first sentence runs from 0.18 to 1.21 s. A palm covers the mouthpiece at 1.30 s. The effects bus plays the real chair at 1.64 s. At 2.45 s the second sentence starts at that chair, dry on the speech bus. The captions follow this movement even if the player leaves the peephole. A skip clears both sources.
+
+At the extended shift's self-call stamp the mixer accepts two to four equipment IDs with relative times. A closed door puts the sound just outside. Otherwise it comes from the operator's chair. Only lamp, cassette, rewind, page, handset lift, sit and rise can enter the sequence. A new call cancels playback. No sound from the room is recorded.
 
 ## Offline authoring
 
@@ -47,6 +57,7 @@ python tools/audio/test_signals.py
 python tools/audio/test_sessions.py
 godot --headless --path game --import
 godot --headless --path game --script ../tools/audio/test_audio.gd
+godot --headless --path game --script ../tools/audio/test_encounter.gd
 godot --headless --path game --script ../tools/audio/test_mix.gd
 ```
 

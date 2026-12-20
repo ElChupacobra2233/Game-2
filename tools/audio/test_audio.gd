@@ -115,7 +115,10 @@ func run() -> void:
 			check(absf(recording.get_length() - duration) < .0001, "Bad duration " + id)
 			var reading_time := maxf(1.72, line.text.length() / 18.0)
 			check(duration + .001 >= reading_time, "Fast caption " + id)
-			check(captions[-1] == [line.speaker, line.text, 24], "Mismatched caption " + id)
+			var expected := [line.speaker, line.text, 24]
+			if id == "behind_0":
+				expected = ["Through the door", "Give me the book.", 24]
+			check(captions[-1] == expected, "Mismatched caption " + id)
 			dialogue.tick(duration - .01)
 			check(dialogue.busy() and mixer._speech.playing, "Premature stop " + id)
 			dialogue.tick(.02)

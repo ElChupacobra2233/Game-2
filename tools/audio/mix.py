@@ -18,6 +18,7 @@ import field
 import distress
 import campaign
 import clues
+import encounter
 
 DUBS = d.RES / "vo"
 MANIFEST = Path(__file__).parent / "takes.json"
@@ -300,24 +301,29 @@ def dry_take(performance):
 
 def mix(studio, scene, key, line, performance=None):
     d.seed(key)
-    if performance:
-        if not line["speaker"]:
-            raise ValueError(f"A spoken take cannot replace sound clue {key}")
-        raw = dry_take(performance)
+    if not performance and scene == "behind":
+        samples = encounter.visitor(studio, line, whisper)
+    elif not performance and scene == "window_warning":
+        samples = encounter.window(studio, line, whisper)
     else:
-        raw = studio.take(scene, line)
-    if raw is None:
-        if key in clues.REVERSE:
-            x = clues.backward(key)
-        elif key in clues.BY_TAKE:
-            x = clues.BY_TAKE[key]()
+        if performance:
+            if not line["speaker"]:
+                raise ValueError(f"A spoken take cannot replace sound clue {key}")
+            raw = dry_take(performance)
         else:
-            x = nonverbal(scene, line["cue"])
-    else:
-        x = perform(scene, line, raw, bool(performance))
-    if not performance:
-        x = distress.direct(key, x)
-    samples = channel(scene, line, x)
+            raw = studio.take(scene, line)
+        if raw is None:
+            if key in clues.REVERSE:
+                x = clues.backward(key)
+            elif key in clues.BY_TAKE:
+                x = clues.BY_TAKE[key]()
+            else:
+                x = nonverbal(scene, line["cue"])
+        else:
+            x = perform(scene, line, raw, bool(performance))
+        if not performance:
+            x = distress.direct(key, x)
+        samples = channel(scene, line, x)
     # Keep fast lines on screen long enough to read. The host uses clip duration.
     hold = math.ceil(max(1.72, len(line["text"]) / 18.) * d.SR)
     if len(samples) < hold:
