@@ -78,6 +78,22 @@ The full shift test drives the production scene from the menu to 03:32. It resol
 
 The remaining branches retry the last call three times and reload the isolated Chapter 5 save three times. These routes exercise all seven campaign end cards, including the warnings for deliberately abandoned incidents. The expected casualties on each route are part of the assertions. These are accelerated input tests with known solutions, so playthrough duration and puzzle clarity still require human testing.
 
+## Window signal, county tape and Kit’s claim
+
+```sh
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/evidence.gd -- --physical
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/coat.gd -- --physical --branches
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/coat.gd -- --physical --branches --pad --size=1280x800
+```
+
+`evidence.gd` adds two detours to the normal campaign. The dispatcher checks the live tower patch using TEST, looks through both windows in turn, saves and restores a north-facing view from the west side of the desk, switches the test off and checks the same panes again. The west booth’s number must appear in both the caption and the shift log. Calling the number extinguishes the lights. Cal’s response depends on the bus rescue.
+
+At the C–2 deck the player tries to mark a timestamp without a witness, switches tracks without losing the stopped counter, restores the saved position, authenticates the response, replays the passage through the CRT and calls Lyle.
+
+`coat.gd` adds a personal errand to that route. The dispatcher cuts two corners off a repair ticket, hears the second punch in the hall, retrieves a damp duplicate under the door and compares both tickets under the desk lamp. The mouse route drags the copies partway, saves, restores and finishes the drag. The controller uses the alignment button. Large print must preserve the chosen cuts and withhold the OUT time until the second stamp develops.
+
+The mouse route leaves the damp ticket for night relief. The controller route keeps it. With `--branches`, each retry starts before the dry original changes hands. Across the two runs the player reaches all six pairs of recipients. Returning the ticket to Kit requires walking to his slicker in the hall. Both routes can still reach all seven campaign endings. Omit `--branches` for a single ending.
+
 ## Epilogue controls
 
 The default demo and campaign walkthroughs wait up to 1,200 fixed frames per end card. They check that the expected camera shots play, pending speech finishes and in-game retry returns control. Add `--skip-epilogues` after `--` to press Space or controller X during each opening shot instead. In rendered mode the full route captures a frame inside each shot as well as the end card.

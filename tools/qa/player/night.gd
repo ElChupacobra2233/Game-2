@@ -56,6 +56,11 @@ func changed_effects() -> bool:
 	for item in ["roster","archive","map","directory","photo","evidence"]:
 		check(control("review|"+item)!=null,"Notebook still links to "+item)
 	await capture("all-references")
+	if game.items.cards.size()==2:
+		if not await select_action("review|timecard"): return false
+		if not check(game.documents.active=="timecard_late" and control("card_copy|timecard")!=null,"Review both time stamps on the seventh journal tab"): return false
+		await dismiss()
+		if not check(game.modal=="notes","Return to the night log from the time card"): return false
 	if not await select_action("review|evidence"): return false
 	var revised := {"sol":"sol_late","wren":"wren_late","carbon":"carbon_named"}
 	for id in revised:
@@ -222,7 +227,7 @@ func testimony() -> bool:
 	await dismiss()
 	return await order("badge","155.7","read")
 
-func front_door() -> bool:
+func challenge_visitor() -> bool:
 	if not await walk(0,6.8): return false
 	if not await interact("peephole"): return false
 	await frames(80)
@@ -232,6 +237,10 @@ func front_door() -> bool:
 	if not await select_action("act|readback"): return false
 	check(game.shift.state.door_reply=="readback","Challenge the visitor with the first entry")
 	if game.modal!="": await dismiss()
+	return true
+
+func front_door() -> bool:
+	if not await challenge_visitor(): return false
 	return await walk(0,1.24)
 
 func pass_message() -> bool:
