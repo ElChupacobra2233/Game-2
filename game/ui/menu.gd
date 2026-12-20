@@ -15,12 +15,19 @@ func gradient_back() -> void:
 	fill(self,Rect2(-2400,-2000,2401,4500),Color("060a0bf8"))
 	picture(self,grad,Rect2(0,-1600,910,4000))
 
+func _station_name(top:int) -> void:
+	# Align the baseline and the ink on the logo with the menu's text.
+	label(self,"BELLWETHER, WASHINGTON",Rect2(79,top,329,27),17,CREAM,MONO)
+	fill(self,Rect2(327,top+13,89,1),Color("b2bcb690"))
+	label(self,"NOV 1997",Rect2(418,top,102,27),17,AMBER,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
+
 func front(saved:bool,archive:bool=false,extended:bool=false) -> void:
 	clear()
 	active = "title"
 	gradient_back()
-	label(self,"B E L L W E T H E R    /    W A",Rect2(79,66,430,26),15,CREAM,MONO)
-	picture(self,TITLE,Rect2(70,111,454,251))
+	_station_name(41)
+	picture(self,TITLE,Rect2(75,86,450,249))
+	label(self,"THE WRONG TIME",Rect2(80,350,234,24),15,AMBER,MONO)
 	var items := {"new":"Begin night shift","settings":"Settings","help":"Controls","credits":"Credits","quit":"Quit"}
 	if saved:
 		items = {"continue":"Continue", "new":"New shift","settings":"Settings","help":"Controls","credits":"Credits","quit":"Quit"}
@@ -32,24 +39,32 @@ func front(saved:bool,archive:bool=false,extended:bool=false) -> void:
 		items["new"] = "New demo" if saved else "Play demo"
 		if saved: items["continue"] = "Continue demo"
 	var y := 382
-	var h := mini(42,268/items.size())
+	var h := mini(42,224/(items.size()-1))
 	for id in items:
-		button(self,id,items[id],Rect2(67,y,246,h-2),"menu",21)
-		y += h
+		var top := y==382
+		button(self,id,items[id],Rect2(67,y,232,42 if top else h-2),"menu",22 if top else 20)
+		y += 50 if top else h
 	if extended:
-		button(self,"campaign_menu","Extended shift   →",Rect2(325,382,214,40),"dark",20,true)
-	label(self,"HEADPHONES RECOMMENDED",Rect2(80,659,430,25),13,PALE,MONO)
+		label(self,"SIX CHAPTERS",Rect2(330,350,210,24),15,AMBER,MONO)
+		var other := button(self,"campaign_menu","Extended shift   →",Rect2(317,382,216,42),"menu",22)
+		# Both shifts are peers. Keep a straight column to Settings and
+		# preserve the returning operator's Continue selection on the left.
+		first.focus_neighbor_right = first.get_path_to(other)
+		other.focus_neighbor_left = other.get_path_to(first)
+		other.focus_neighbor_bottom = other.get_path_to(actions[1])
+	label(self,"HEADPHONES RECOMMENDED",Rect2(80,658,430,26),15,PALE,MONO)
 	focus_first()
 
 func campaign(saved:bool,chapter:int=1) -> void:
 	clear()
 	active = "campaign"
 	gradient_back()
-	label(self,"B E L L W E T H E R    /    W A",Rect2(79,80,510,26),15,AMBER,MONO)
-	label(self,"EXTENDED SHIFT",Rect2(74,121,655,92),68,CREAM,DISPLAY)
-	label(self,"SIX CHAPTERS     /     DEVELOPMENT BUILD",Rect2(80,221,602,38),17,AMBER,MONO)
-	label(self,"Stay on duty until 3:32 AM. Use the field binder beside the calendar. The door to the line room is halfway down the hall.",Rect2(80,272,482,114),21,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
-	label(self,"Your demo save is kept separately.",Rect2(80,389,479,42),18,PALE,BODY)
+	_station_name(73)
+	label(self,"EXTENDED SHIFT",Rect2(76,118,655,96),71,CREAM,DISPLAY)
+	label(self,"SIX CHAPTERS    /    11:47 PM – 3:32 AM",Rect2(80,221,602,38),17,AMBER,MONO)
+	label(self,"I left the field binder by the calendar. If you need the line room, it’s halfway down the hall.",Rect2(80,269,454,102),22,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	label(self,"— Kit",Rect2(80,374,440,32),20,CREAM,BOLD)
+	label(self,"Your demo save stays separate.",Rect2(80,411,480,36),18,PALE,BODY)
 	var y := 465
 	if saved:
 		button(self,"campaign_continue","Continue   /   Chapter %d"%chapter,Rect2(67,y,305,45),"menu",21)

@@ -24,6 +24,9 @@ var speaker:Label
 var subtitle_stack:VBoxContainer
 var hint:Label
 var key_hint := ""
+var seat_hint := ""
+var seated := false
+var waiting_at_crt := false
 var intro:Control
 var dateline:Label
 var title:Label
@@ -95,7 +98,7 @@ void fragment() {
     COLOR=vec4(.012,.035,.042,COLOR.a*.81*edge*band);
 }"""
 	backing.material=ink
-	dateline = label(intro,"N O V   1 5    1 9 9 7     /     1 1 : 4 7   P M",Rect2(65,480,660,38),16,AMBER,MONO)
+	dateline = label(intro,"SAT   15 NOV 1997      /      11:47 PM",Rect2(65,480,660,38),16,AMBER,MONO)
 	title = label(intro,"THE WRONG TIME",Rect2(62,517,740,83),62,CREAM,DISPLAY)
 	shadow(dateline)
 	shadow(title)
@@ -131,7 +134,8 @@ func controls(labels:Dictionary,strong:bool,stay:bool) -> void:
 
 func _key_hint() -> void:
 	# Full-size type, even when the walking keys all have long names.
-	var cues:=PackedStringArray([keys.walk+"  Move","Mouse  Look",keys.use+"  Interact",keys.seat+"  Sit / stand",keys.log+"  Log",keys.light+"  Flashlight"])
+	seat_hint="Mouse  Look     %s or click  Use     %s  Stand     %s  Shift log"%[keys.use,keys.seat,keys.log]
+	var cues:=PackedStringArray([keys.walk+"  Move","Mouse  Look",keys.use+" or click  Use",keys.seat+"  Sit",keys.log+"  Shift log"])
 	key_hint="     ".join(cues)
 	if MONO.get_string_size(key_hint,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x>1140.:
 		key_hint="   ".join(cues)
@@ -224,7 +228,7 @@ func chapter(index:int,heading:String,at:String) -> void:
 
 func opening() -> void:
 	intro.position.y = 0
-	dateline.text = "N O V   1 5    1 9 9 7     /     1 1 : 4 7   P M"
+	dateline.text = "SAT   15 NOV 1997      /      11:47 PM"
 	title.text = "THE WRONG TIME"
 	intro_timer = 5.2
 	help_timer = 25.0
@@ -267,6 +271,8 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	dot.visible = free
 	prompt_bg.visible = free and id!="" and receiver=="" and (intro_timer<=0 or id=="tape")
 	var name_text:String = VERBS.get(id,id)
+	if id=="crt" and waiting_at_crt and guide and not speaking:
+		name_text="Terminal  /  Review or wait"
 	if id=="tape" and handover_playing:
 		name_text="Rewind     RB  Stop" if use_pad else "Rewind     Backspace  Stop"
 	if id in ["red","beige"] and id==ringing:
@@ -277,7 +283,10 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 		prompt.text=wording
 		_place_prompt(id)
 	hint.visible = free and intro_timer<.45 and help_timer>0 and not caption_bg.visible and receiver==""
-	hint.text = "L  Move    R  Look    A  Interact    ↓  Sit / stand    View  Log" if use_pad else key_hint
+	if seated:
+		hint.text = "R  Look     A  Use     ↓  Stand     View  Shift log" if use_pad else seat_hint
+	else:
+		hint.text = "L  Move    R  Look    A  Use    ↓  Sit    View  Shift log" if use_pad else key_hint
 	hook.visible = free
 	if receiver=="red" and free and id=="atlas":
 		hook.text = "A  Mark map   B  Hang up   X  Skip" if use_pad else "%s  Mark map   Esc  Hang up   %s  Skip"%[keys.use,keys.skip]
