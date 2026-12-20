@@ -1,0 +1,70 @@
+extends RefCounted
+## Quiet events triggered by what the player actually did. All latches live in the save.
+signal sound(id:String)
+signal caption(text:String)
+var memory := {}
+var quiet := 0.0
+var distance := 0
+var echo := -1.0
+var still := 0.0
+var start_yaw := 0.0
+
+func restore(data:Dictionary={}) -> void:
+	memory = data.duplicate()
+	quiet = 0
+	still = 0
+	distance = 0
+	echo = -1
+
+func footfall(shift,position:Vector3) -> void:
+	if shift.horror<2 or shift.horror>=4 or memory.has("pursuit"):
+		return
+	if position.z<2:
+		distance=0
+		return
+	distance += 1
+	if distance==4 and quiet>3 and shift.state.changed>0:
+		echo=0.67
+		memory.pursuit=true
+
+func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool) -> void:
+	var calm:bool = shift.ringing.is_empty() and not speech and items.receiver=="" and shift.horror<4
+	quiet = quiet+dt if calm else 0.0
+	if not calm:
+		echo=-1
+		return
+	if echo>=0:
+		echo-=dt
+		if echo<=0:
+			echo=-1
+			sound.emit("wet_step")
+			caption.emit("[ Another step follows yours. ]")
+	if modal!="" or shift.horror==0 or shift.state.changed==0:
+		return
+	var speed:float = player.velocity.length()
+	var yaw:float = player.rotation.y
+	if speed>.15 or absf(angle_difference(start_yaw,yaw))>.1:
+		start_yaw=yaw
+		still=0
+	else:
+		still+=dt
+	# A held gaze out the window earns a sound behind the listening position.
+	if not memory.has("answered") and quiet>13 and still>5 and player.target=="window":
+		memory.answered=true
+		sound.emit("creak")
+		caption.emit("[ Wood settles behind you. ]")
+		quiet=0
+	# Every dead circuit returns to the same frequency, once, after the first power cut.
+	if not shift.power and shift.horror>=2 and not memory.has("tuning") and quiet>12 and player.position.z>1.8 and items.frequency!="150.9":
+		memory.tuning=true
+		items.frequency="150.9"
+		sound.emit("static")
+		caption.emit("[ A burst of static from the desk radio. ]")
+		quiet=0
+	# A filing cabinet closes only when it is out of sight.
+	if items.cabinet and shift.horror>=3 and not memory.has("filed") and quiet>16 and not player.camera.is_position_in_frustum(Vector3(2.6,1.03,3.5)):
+		items.cabinet=false
+		memory.filed=true
+		sound.emit("drawer")
+		caption.emit("[ A file drawer slides shut. ]")
+		quiet=0

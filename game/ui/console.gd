@@ -62,15 +62,18 @@ func telephone(receiver:String,options:Dictionary,number:String="") -> void:
 	clear()
 	active = "call"
 	current_options = options.duplicate()
-	var p := card(self,Rect2(45,109,479,410),Color("0f1617ed"),3)
-	fill(p,Rect2(0,0,4,410),RED if receiver=="red" else CREAM)
+	var choice_height := mini(255,options.size()*52)
+	var height := 151+choice_height
+	var p := card(self,Rect2(45,127,479,height),Color("0f1617ed"),3)
+	fill(p,Rect2(0,0,4,height),RED if receiver=="red" else CREAM)
 	var title := "LINE  2" if receiver=="red" else "LINE  1"
-	label(p,title+"     /     "+(number if number else "INCOMING"),Rect2(25,13,429,40),17,AMBER,MONO)
-	choice_list(p,options,Rect2(24,68,432,255))
-	button(p,"close","Hang up",Rect2(24,341,142,44),"primary",18,true)
+	label(p,title+"     /     "+(number if number else "INCOMING"),Rect2(25,13,369,40),17,AMBER,MONO)
+	card(p,Rect2(437,26,12,12),AMBER,6,3)
+	if choice_height>0: choice_list(p,options,Rect2(24,65,432,choice_height))
+	button(p,"close","Hang up",Rect2(24,height-66,142,44),"primary",18,true)
 	focus_first()
 
-func terminal(screen:String, history:Array, options:Dictionary) -> void:
+func terminal(screen:String, history:Array, options:Dictionary, heading:String="CALL RECORDS") -> void:
 	clear()
 	active = "crt"
 	current_options = options.duplicate()
@@ -78,12 +81,12 @@ func terminal(screen:String, history:Array, options:Dictionary) -> void:
 	var shell := card(self,Rect2(109,49,1062,566),Color("4e4b3f"),25)
 	var bezel := card(shell,Rect2(15,14,1032,520),Color("161c19"),23,4)
 	var p := card(bezel,Rect2(9,9,1014,502),Color("0d211b"),20,0)
-	label(p,"BELLWETHER COUNTY   /   CALL RECORDS",Rect2(35,14,622,44),19,GREEN,MONO)
+	label(p,"BELLWETHER COUNTY   /   "+heading,Rect2(35,14,622,44),19,GREEN,MONO)
 	current_time = label(p,"",Rect2(737,14,240,44),19,GREEN,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
 	fill(p,Rect2(36,63,941,2),Color("528361"))
 	screen_text = label(p,screen,Rect2(35,74,448,236),18,GREEN,MONO)
 	screen_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	var rows := history.duplicate()
+	var rows := history.slice(maxi(0,history.size()-70))
 	rows.reverse()
 	var logs := scroll_stack(p,Rect2(36,334,425,135))
 	for row in rows:
@@ -104,3 +107,28 @@ func decisions(id:String,options:Dictionary,caption:String) -> void:
 	choice_list(p,options,Rect2(28,80,450,223))
 	button(p,"close","Step away",Rect2(286,320,186,44),"plain",19,true)
 	focus_first()
+
+func dispatch_summary(shift) -> String:
+	var town:Dictionary = shift.town
+	var rows := PackedStringArray()
+	rows.append("VALLEY   /   %.2f m"%town.get("flood_m",0.0))
+	var units:Dictionary = town.get("responders",{})
+	for name_ in units:
+		rows.append("%-10s  %s" % [str(name_).left(10).to_upper(),str(units[name_]).left(17).to_upper()])
+	rows.append("---------------------------")
+	var roads:Dictionary = town.get("roads",{})
+	for name_ in roads:
+		rows.append("%-10s  %s" % [str(name_).left(10).to_upper(),str(roads[name_]).left(17).to_upper()])
+	return "\n".join(rows.slice(0,9))
+
+func field_options(shift) -> Dictionary:
+	var choices := {"back_log":"[ Return to call records ]"}
+	var timeline:Dictionary = shift.town.get("timeline",{})
+	var now:float = shift.time
+	for key in timeline:
+		var deadline:float = timeline[key].get("deadline",-1)
+		if deadline>now and deadline-now<=540:
+			var left := ceili(deadline-now)
+			choices["deadline:"+str(key)] = "%s   /   %02d:%02d remaining" % [str(key).to_upper().left(24),left/60,left%60]
+	choices["staff"]="Unit availability"
+	return choices

@@ -44,7 +44,7 @@ func gradient_back() -> void:
 	fill(self,Rect2(-2400,-2000,2401,4500),Color("060a0bf8"))
 	picture(self,grad,Rect2(0,-1600,910,4000))
 
-func front(saved:bool) -> void:
+func front(saved:bool,archive:bool=false,extended:bool=false) -> void:
 	clear()
 	active = "title"
 	gradient_back()
@@ -53,10 +53,17 @@ func front(saved:bool) -> void:
 	var items := {"new":"Begin night shift","settings":"Settings","help":"Controls","credits":"Credits","quit":"Quit"}
 	if saved:
 		items = {"continue":"Continue", "new":"New shift","settings":"Settings","help":"Controls","credits":"Credits","quit":"Quit"}
-	var y := 387
+	if archive:
+		items.erase("quit")
+		items["casebook"] = "Case files"
+		items["quit"] = "Quit"
+	var y := 382
+	var h := mini(42,268/items.size())
 	for id in items:
-		button(self,id,items[id],Rect2(67,y,246,40),"menu",22)
-		y += 42
+		button(self,id,items[id],Rect2(67,y,246,h-2),"menu",21)
+		y += h
+	if extended:
+		button(self,"campaign_menu","Extended shift   →",Rect2(325,382,214,40),"dark",20,true)
 	label(self,"HEADPHONES RECOMMENDED",Rect2(80,659,430,25),13,PALE,MONO)
 	focus_first()
 
@@ -167,4 +174,39 @@ func end_card(text:String, retry:bool) -> void:
 	if retry: button(self,"retry","Retry last decision",Rect2(155,601,230,48),"primary",20,true)
 	button(self,"new","Restart shift",Rect2(397,601,189,48),"dark",20,true)
 	button(self,"title","Main menu",Rect2(601,601,184,48),"plain",20,true)
+	button(self,"casebook","Case files",Rect2(811,601,166,48),"plain",20,true)
+	focus_first()
+
+func casebook(profile, report_id:String="") -> void:
+	clear()
+	active = "casebook"
+	shade(0.72)
+	var folder := card(self,Rect2(112,53,1056,614),PAPER)
+	fill(folder,Rect2(17,21,4,568),Color("813b2b"))
+	label(folder,"PERSONNEL FILE",Rect2(44,9,600,75),46,INK,DISPLAY)
+	label(folder,"BELLWETHER   /   NIGHT DESK",Rect2(644,24,363,41),16,INK,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
+	fill(folder,Rect2(44,86,963,2),Color("8f8a78"))
+	label(folder,"DISCOVERIES   %02d / %02d" % [profile.earned.size(),profile.BADGES.size()],Rect2(45,100,470,47),17,Color("713026"),MONO)
+	var stack := scroll_stack(folder,Rect2(45,155,520,366),11)
+	for key in profile.BADGES:
+		var owned:bool = profile.earned.has(key)
+		var data:Array = profile.BADGES[key]
+		var l := label(stack,("✓  " if owned else "·  ")+str(data[0]),Rect2(0,0,478,29),21,INK if owned else Color("5d6057"),BOLD)
+		l.custom_minimum_size.y = 27
+		if owned:
+			label(stack,data[1],Rect2(0,0,478,28),17,INK,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	label(folder,"CLOSING REPORTS   %02d"%profile.reports.size(),Rect2(610,100,390,47),17,Color("713026"),MONO)
+	var reports := scroll_stack(folder,Rect2(610,155,397,362))
+	if profile.reports.is_empty():
+		label(reports,"No incidents filed.",Rect2(0,0,375,37),20,INK)
+	elif report_id!="" and profile.reports.has(report_id):
+		label(reports,profile.reports[report_id],Rect2(0,0,378,311),18,INK,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+		button(folder,"casebook","All reports",Rect2(610,542,157,45),"paper",18,true)
+	else:
+		for key in profile.reports:
+			var text:String = profile.reports[key]
+			var b := button(reports,"report|"+key,text.get_slice("\n",0),Rect2(0,0,380,42),"paper",18)
+			b.custom_minimum_size.y = 42
+	label(folder,"RETAINED BETWEEN SHIFTS",Rect2(45,542,493,45),15,Color("6c6652"),MONO)
+	button(folder,"back","Close",Rect2(845,542,159,45),"paper",19,true)
 	focus_first()

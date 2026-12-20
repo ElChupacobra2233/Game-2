@@ -18,6 +18,8 @@ const INITIAL := {"lamp":true,"fan":true,"drawer":false,"lights":true,"cabinet":
 var prefs := DEFAULTS.duplicate()
 var items := INITIAL.duplicate(true)
 var record := Record.new()
+var director := preload("res://director.gd").new()
+var profile := preload("res://profile.gd").new()
 var world := Node3D.new()
 var environment := Environment.new()
 var player := Operator.new()
@@ -81,6 +83,10 @@ func _ready() -> void:
 	_bind_shift()
 	for node in world.find_children("*","Light3D",true,false):
 		if node.shadow_enabled: shadows.append(node)
+	director.sound.connect(sound.fx)
+	director.caption.connect(hud.message)
+	profile.setup(record)
+	profile.write_failed.connect(hud.message.bind("Case file could not be written."))
 	prefs.merge(record.read("settings"),true)
 	_apply()
 	ui_ready = true
@@ -193,7 +199,7 @@ func _title() -> void:
 	silence = 0
 	_sync()
 	_mouse()
-	menu.front(_has("auto"))
+	menu.front(_has("auto"),not profile.earned.is_empty())
 
 func _reset_views() -> void:
 	console.exit()
@@ -212,6 +218,7 @@ func begin(data:Dictionary={}) -> void:
 	_bind_shift()
 	player.reset()
 	items = INITIAL.duplicate(true)
+	director.restore(data.get("director",{}))
 	in_game = true
 	mode = "play"
 	autosave = 0
@@ -254,7 +261,7 @@ func _restore_view(view:Dictionary) -> void:
 			console.update_digits()
 			console.focus_first.call_deferred()
 			if console.digits.is_empty(): sound.fx("dial")
-		"crt","radio","call","cabinet","door": _refresh_panel(true)
+		"crt","radio","call","cabinet","door","units": _refresh_panel(true)
 		"feeds": _feed(int(view.get("channel",0)))
 		"window","peephole":
 			_lens(true)
@@ -289,7 +296,7 @@ func _has(slot:String) -> bool:
 
 func _save(slot:String, clean:bool=false) -> bool:
 	if not in_game or shift.ending!="": return false
-	var data := {"view":{} if clean else _store_view(),"shift":shift.dump(),"items":items.duplicate(true),"player":player.store(),"queue":dialogue.dump(),"silence":silence}
+	var data := {"director":director.memory.duplicate(),"view":{} if clean else _store_view(),"shift":shift.dump(),"items":items.duplicate(true),"player":player.store(),"queue":dialogue.dump(),"silence":silence}
 	if clean:
 		data.items.receiver = ""
 		data.items.number = ""
@@ -335,7 +342,7 @@ func _back_menu() -> void:
 	elif mode=="ending":
 		menu.end_card(shift.ending,_has("checkpoint"))
 	else:
-		menu.front(_has("auto"))
+		menu.front(_has("auto"),not profile.earned.is_empty())
 
 func _notification(what:int) -> void:
 	if not ui_ready or quitting: return
@@ -347,6 +354,7 @@ func _notification(what:int) -> void:
 func _quit() -> void:
 	if quitting: return
 	quitting = true
+	profile.flush()
 	if in_game: _save("auto")
 	record.write("settings",prefs)
 	sound.shutdown()
@@ -358,6 +366,9 @@ func _command(id:String) -> void:
 		_panel_command(id)
 		return
 	if mode!="pause": sound.fx("click")
+	if id.begins_with("report|"):
+		menu.casebook(profile,id.get_slice("|",1))
+		return
 	if id.begins_with("toggle|"):
 		var key := id.get_slice("|",1)
 		prefs[key] = not prefs[key]
@@ -375,6 +386,7 @@ func _command(id:String) -> void:
 		"settings": menu.settings(prefs)
 		"help": menu.help()
 		"credits": menu.credits()
+		"casebook": menu.casebook(profile)
 		"new":
 			if _has("auto"):
 				menu.confirm("new","Start over? This replaces the saved shift and its checkpoints.","Begin new shift")
@@ -404,6 +416,7 @@ func clock_text() -> String:
 
 func _step() -> void:
 	sound.fx("step")
+	director.footfall(shift,player.position)
 
 func _effect(id:String) -> void:
 	if id=="silence": silence = 7.0
@@ -414,6 +427,7 @@ func _effect(id:String) -> void:
 
 func _heard(id:String) -> void:
 	if id=="self_0": shift.act("heard:self_0")
+	if id=="booth_1": profile.unlock("PARTY_LINE")
 
 func _input(event:InputEvent) -> void:
 	if not ui_ready or quitting: return
@@ -591,6 +605,10 @@ func _return_terminal() -> void:
 	_refresh_panel(true)
 
 func _close() -> void:
+	if modal=="units":
+		modal = "crt"
+		_refresh_panel(true)
+		return
 	if modal=="feeds":
 		_return_terminal()
 		return
@@ -616,10 +634,26 @@ func _close() -> void:
 	_sync()
 
 func _refresh_panel(force:bool=false) -> void:
+	if modal=="units":
+		var board:Dictionary = console.field_options(shift)
+		if force or not console.active=="units" or board.keys()!=console.current_options.keys():
+			console.terminal(console.dispatch_summary(shift),shift.history,board,"FIELD STATUS")
+			console.active = "units"
+			console.visible = mode=="play"
+			console.focus_first()
+		else:
+			console.current_options=board
+			console.screen_text.text=console.dispatch_summary(shift)
+			for b in console.actions:
+				var key:String = b.get_meta("command","").trim_prefix("act|")
+				if board.has(key): b.text = board[key]
+		return
 	if modal not in ["radio","crt","door","cabinet","call"]: return
 	var context:String = "radio:"+items.frequency if modal=="radio" else modal
 	var choices:Dictionary = shift.options(context)
-	if modal=="crt" and not shift.state.skip: choices["feeds"] = "Security monitors   /   CCTV"
+	if modal=="crt" and not shift.state.skip:
+		choices["feeds"] = "Security monitors   /   CCTV"
+		choices["units"] = "Roads, units and call deadlines"
 	if not force and console.active==modal and choices==console.current_options:
 		if modal=="crt": console.screen_text.text = shift.screen
 		return
@@ -654,6 +688,20 @@ func _panel_command(id:String) -> void:
 			_refresh_panel(true)
 		"act":
 			if not console.current_options.has(arg): return
+			if arg=="units" or arg=="back_log":
+				modal = "units" if arg=="units" else "crt"
+				sound.fx("key")
+				_refresh_panel(true)
+				return
+			if arg=="staff":
+				var available:Dictionary = shift.town.get("available",{})
+				var summary := PackedStringArray()
+				for unit in available: summary.append(str(unit).capitalize()+(" available" if available[unit] else " assigned"))
+				hud.message("    /    ".join(summary))
+				return
+			if arg.begins_with("deadline:"):
+				hud.message(shift.objective)
+				return
 			if arg=="feeds":
 				_feed(0)
 				return
@@ -761,6 +809,7 @@ func _process(dt:float) -> void:
 	if mode!="play": return
 	if shift.ending!="":
 		if ending_delay<0:
+			profile.observe(shift,items)
 			ending_delay = 2.3
 			console.exit()
 			documents.close()
@@ -785,6 +834,7 @@ func _process(dt:float) -> void:
 	var step:float = minf(dt*rate,960-shift.time) if rate>1 else dt
 	shift.tick(step)
 	dialogue.tick(dt)
+	director.frame(dt,shift,player,items,modal,dialogue.busy())
 	autosave += dt
 	silence = maxf(0,silence-dt)
 	if modal in ["window","peephole"]:
@@ -796,12 +846,15 @@ func _process(dt:float) -> void:
 		autosave = 0
 	if last_second!=int(shift.time) or last_ringing!=shift.ringing:
 		last_second = int(shift.time)
+		profile.observe(shift,items)
 		_refresh_panel()
 		last_ringing = shift.ringing
-	if modal=="crt": console.current_time.text = clock_text()
-	if modal=="feeds": feed.update_frame(dt,shift,_camera_echo())
+	if modal in ["crt","units"]: console.current_time.text = clock_text()
+	if modal=="feeds":
+		feed.update_frame(dt,shift,_camera_echo())
+		if _camera_echo() and feed.age>1.25: profile.unlock("MONITOR")
 	_sync()
-	hud.reading = documents.active!="" or modal=="crt"
+	hud.reading = documents.active!="" or modal in ["crt","units"]
 	hud.frame(dt,player.target,items.receiver,shift.ringing,shift.objective,prefs.guide,modal=="")
 	curtain = maxf(0,curtain-dt*1.4)
 	vignette.set_shader_parameter("fade",curtain)

@@ -16,6 +16,8 @@ verify() {
 }
 verify import --import
 verify record -s res://tests/record_test.gd
+verify profile -s res://tests/profile_test.gd
+verify director -s res://tests/director_test.gd
 verify shift -s res://tests/shift_test.gd
 verify smoke -s res://tests/shift_smoke.gd
 verify authoring -s res://tests/shift_authoring.gd

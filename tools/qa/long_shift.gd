@@ -236,7 +236,7 @@ func run() -> void:
 	expect(game.shift.ending_id=="first_entry","First entry ending")
 	expect(events.size()==4,"Four incoming red rings")
 	log_event("Complete. %s assertions, %s failures, %s clips started" % [checks,failed,spoken])
-	for slot in ["manual","auto","checkpoint","settings"]: game.record.erase(slot)
+	for slot in ["casebook","manual","auto","checkpoint","settings"]: game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
 	game.sound.shutdown()
 	await create_timer(0.4).timeout

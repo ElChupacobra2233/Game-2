@@ -91,6 +91,9 @@ func run() -> void:
 	game._close()
 	game.use("crt")
 	button("act|file")
+	button("act|units")
+	verify(game.modal=="units" and game.console.screen_text.text.contains("VALLEY"),"Live unit board")
+	button("act|back_log")
 	button("act|advance")
 	verify(game.shift.time==960 and game.shift.ringing=="red","Red ring")
 	game.use("red")
@@ -150,6 +153,9 @@ func run() -> void:
 	verify(game.shift.ending_id=="nine_minutes","All survivors")
 	game._process(3)
 	verify(game.mode=="ending","Ending card")
+	button("casebook")
+	verify(game.profile.reports.has("nine_minutes") and game.menu.active=="casebook","Closing report persisted")
+	button("back")
 	button("retry")
 	verify(game.mode=="play" and game.shift.time==2460,"Retry from ending")
 	game.use("red")
@@ -158,7 +164,7 @@ func run() -> void:
 	game.use("door")
 	button("act|open")
 	verify(game.shift.ending_id!="" and game.shift.ending_id!="nine_minutes","Alternative ending")
-	for slot in ["settings","manual","auto","checkpoint"]:
+	for slot in ["casebook","settings","manual","auto","checkpoint"]:
 		game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
 	print("Integration checks: ",checks,", failures: ",failures)

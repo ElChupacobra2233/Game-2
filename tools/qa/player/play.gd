@@ -861,7 +861,7 @@ func run() -> void:
 
 func finish() -> void:
 	print("Input events ",sent," / footsteps ",steps," / checks ",checks," / failures ",failures)
-	for slot in ["manual","checkpoint","auto","settings"]:
+	for slot in ["casebook","manual","checkpoint","auto","settings"]:
 		game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
 	game.sound.shutdown()
