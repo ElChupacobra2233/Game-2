@@ -4,7 +4,7 @@ const PAPER_IDS := ["map", "crossings", "photo", "photo_late", "directory", "arc
 	"roster", "routes", "gates", "pairs", "inquest", "relief",
 	"carbon", "carbon_named", "wren", "wren_late", "booth", "sol", "sol_late",
 	"timecard", "timecard_late"]
-const PROPS := ["coat_ticket","coat_stub","ticket","journal"]
+const PROPS := ["coat_ticket","coat_stub","ticket","journal","desk_survey"]
 const UNUSUAL_SIZES := {
 	"timecard": Vector2i(1600, 2400), "timecard_late": Vector2i(1600, 2400),
 	"coat_ticket": Vector2i(1100, 640), "coat_stub": Vector2i(1100, 210),
@@ -14,6 +14,7 @@ const UNUSUAL_SIZES := {
 # These are authored observations, independent of the raster generator. Keep the
 # complete puzzle readable without colour or a usable picture of the paper.
 const FACTS := {
+	"map": ["passes under North Fork", "Desk copy • County survey", "High water • Nov. 16, 1965"],
 	"crossings": ["E1   North Fork", "11 ft wide • One lane", "No shoulder", "E2   Main highway", "bell and two lights",
 		"fire house marked 2", "co-op on the right", "Upper apron off the west road", "E4   South turn", "Closed by supper.",
 		"D2   Service walk", "Six minutes in boots.", "No vehicle access."],

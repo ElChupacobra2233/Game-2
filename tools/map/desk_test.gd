@@ -1,0 +1,184 @@
+extends SceneTree
+## Place the relief sheet in a neutral rig at the production camera pose.
+const DeskMap=preload("res://art/desk_map.gd")
+const LANDMARKS := [[.506,.235],[.537,.50],[.57,.754],[.64,.38]]
+var checks:=0
+var failures:=0
+var frames:=""
+var camera:=Camera3D.new()
+var desk:=Node3D.new()
+var survey:=DeskMap.new()
+
+func _init() -> void:
+	run.call_deferred()
+
+func require(ok:bool,desc:String) -> void:
+	checks+=1
+	if not ok:
+		failures+=1
+		printerr("FAIL ",desc)
+
+func setup_rig() -> void:
+	root.size=Vector2i(1672,941)
+	root.add_child(desk)
+	var table:=MeshInstance3D.new()
+	var surface:=BoxMesh.new()
+	surface.size=Vector3(2.65,.045,1.05)
+	var matte:=StandardMaterial3D.new()
+	matte.albedo_color=Color("674329")
+	matte.roughness=.69
+	table.mesh=surface
+	table.material_override=matte
+	table.position.y=.7377
+	desk.add_child(table)
+	desk.add_child(camera)
+	camera.position=Vector3(0,1.015,1.085)
+	camera.rotation.x=-.061
+	camera.fov=44.5
+	camera.near=.012
+	var env:=Environment.new()
+	env.background_mode=Environment.BG_COLOR
+	env.background_color=Color("0e171c")
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color=Color("e2ebff")
+	env.ambient_light_energy=.25
+	camera.environment=env
+	var lamp:=OmniLight3D.new()
+	lamp.light_color=Color("ffd091")
+	lamp.position=Vector3(.31,1.37,.08)
+	lamp.light_energy=.55
+	lamp.omni_range=2.2
+	lamp.shadow_enabled=true
+	lamp.shadow_bias=.035
+	lamp.shadow_normal_bias=.45
+	desk.add_child(lamp)
+	survey.position=Vector3(-.4143,.7602,.382)
+	survey.rotation.y=.38
+	survey.configure(.65,.434,.074)
+	desk.add_child(survey)
+
+func shot(id:String) -> void:
+	if frames.is_empty(): return
+	await process_frame
+	RenderingServer.force_draw(false)
+	RenderingServer.force_draw(false)
+	var pic:=root.get_texture().get_image()
+	require(pic!=null and pic.save_png(frames.path_join(id+".png"))==OK,"Save "+id)
+
+func inspect_sheet() -> void:
+	var minimum:=1.
+	var maximum:=-1.
+	var top_hits:=0
+	for v in survey.vertices:
+		var world:=survey.to_global(v)
+		if world.z<=.525:
+			minimum=minf(minimum,world.y-.7602)
+			var near_keys:=Vector2(world.x+.402,world.z-.061).rotated(.14).abs()
+			var near_board:=Vector2(world.x+.026,world.z-.142).rotated(.225).abs()
+			if (near_keys.x<=.225 and near_keys.y<=.085) or (near_board.x<=.11 and near_board.y<=.1425):
+				require(world.y-.7602<.001,"Paper held flat under another object")
+			maximum=maxf(maximum,world.y-.7602)
+		else: top_hits+=1
+	require(minimum>0,"Above desk, clearance "+str(minimum))
+	require(maximum>.019 and maximum<.043,"Raised central crease")
+	require(top_hits>120,"Front edge drapes over lip")
+	require(survey.to_global(survey.point(Vector2(.2,1))).y<.759,"Left fold falls over lip")
+	var space:=desk.get_world_3d().direct_space_state
+	for j in 8:
+		for i in 12:
+			var uv:=Vector2((i+.47)/12.,(j+.52)/8.)
+			var target:=survey.to_global(survey.point(uv))
+			var ray_axis:=Vector3(0.,1.,.85 if target.z>.525 else 0.)
+			var query:=PhysicsRayQueryParameters3D.create(target+ray_axis*.1,target-ray_axis*.1)
+			var hit:=space.intersect_ray(query)
+			require(not hit.is_empty() and hit.collider.get_meta("action","")=="map" and hit.position.distance_to(target)<.00025,"Hit survey at "+str(uv))
+	for uv in [Vector2(.5,.5),Vector2(.81,.51),Vector2(.6,.86)]:
+		var target:=survey.to_global(survey.point(uv))
+		var ray:=PhysicsRayQueryParameters3D.create(camera.position,target+(target-camera.position)*.04)
+		var hit:=space.intersect_ray(ray)
+		require(not hit.is_empty() and hit.collider==survey.body,"Reach field map from the desk")
+	var print_rect:=Rect2()
+	var first:=true
+	for vertex in survey.vertices:
+		var projected:=camera.unproject_position(survey.to_global(vertex))
+		if first:
+			print_rect=Rect2(projected,Vector2.ZERO)
+			first=false
+		print_rect=print_rect.expand(projected)
+	print("Desk projection ",print_rect," / tabletop range ",snappedf(minimum,.0001)," to ",snappedf(maximum,.0001)," m")
+
+func markings() -> void:
+	var pins:=LANDMARKS.duplicate(true)
+	survey.sync(pins)
+	require(survey.marks.size()==4 and survey.pencil.visible,"Draw four indexed marks")
+	var lines:Mesh=survey.pencil.mesh
+	survey.sync(pins)
+	require(lines==survey.pencil.mesh,"No rebuild with unchanged coordinates")
+	pins[3][0]+=.02
+	survey.sync(pins)
+	require(lines!=survey.pencil.mesh and survey.marks[3].x>.65,"Respond to moved pin")
+	for j in range(4,24):
+		pins.append([j/24.,j/24.])
+	survey.sync(pins)
+	require(survey.marks.size()==24,"Full marker tin")
+	survey.sync([])
+	require(survey.marks.is_empty() and not survey.pencil.visible,"Lift markers")
+	survey.sync(LANDMARKS)
+
+func blocker(at:Vector3,extent:Vector3,yaw:float,id:String) -> void:
+	var body:=StaticBody3D.new()
+	body.position=at
+	body.rotation.y=yaw
+	body.set_meta("action",id)
+	var box:=BoxShape3D.new()
+	box.size=extent
+	var collider:=CollisionShape3D.new()
+	collider.shape=box
+	body.add_child(collider)
+	desk.add_child(body)
+
+func dispatcher_checks() -> void:
+	# The player's real ray is a different length from the rig's short probes.
+	# Check it from both normal postures with neighbouring equipment present.
+	var actor:=preload("res://dispatcher.gd").new()
+	desk.add_child(actor)
+	actor.set_physics_process(false)
+	blocker(Vector3(0,.38,0),Vector3(2.65,.76,1.05),0,"")
+	blocker(Vector3(-.402,.78,.061),Vector3(.45,.04,.17),.14,"crt")
+	blocker(Vector3(-.026,.7672,.142),Vector3(.22,.014,.285),.225,"notes")
+	await physics_frame
+	await physics_frame
+	for eye in [Vector3(0,1.015,1.085),Vector3(0,1.51,1.24)]:
+		actor.camera.global_position=eye
+		for sample in LANDMARKS:
+			var uv:=Vector2(sample[0],sample[1])
+			actor.camera.look_at(survey.to_global(survey.point(uv)))
+			var found:=actor.ray_target()
+			require(found=="map","Reach %s from %s, got '%s'" % [uv,eye,found])
+		for sample in [["crt",Vector3(-.402,.798,.061)],["notes",Vector3(-.026,.774,.142)]]:
+			actor.camera.look_at(sample[1])
+			require(actor.ray_target()==sample[0],"Keep %s accessible at %s" % [sample[0],eye])
+
+func run() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--capture=") and DisplayServer.get_name()!="headless":
+			frames=arg.trim_prefix("--capture=")
+			DirAccess.make_dir_recursive_absolute(frames)
+	setup_rig()
+	await physics_frame
+	await physics_frame
+	inspect_sheet()
+	await shot("survey-hero")
+	camera.position=Vector3(-.285,1.344,.925)
+	camera.look_at(survey.position)
+	await shot("survey-near")
+	markings()
+	await shot("survey-marks")
+	camera.position=Vector3(-.42,1.53,.43)
+	camera.look_at(survey.position)
+	await shot("survey-overhead")
+	await dispatcher_checks()
+	desk.queue_free()
+	await process_frame
+	print("Field map • ",checks," checks, ",failures," failures.")
+	quit(1 if failures else 0)

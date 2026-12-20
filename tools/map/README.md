@@ -1,9 +1,11 @@
 # Bellwether print shop
 
-The fifteen 3000 × 2000 paper assets, four 1536 × 1024 photographs, two portrait timecards, three repair claim textures and the open journal in `game/art/` are final textures for offline play. The generators need Python 3.12, Pillow, NumPy and Debian's fonts-liberation and fonts-urw-base35. Nimbus Sans Narrow and Liberation faces are rasterized using the system installation. The handwriting is [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat) by the Caveat Project Authors, bundled under the [SIL OFL 1.1](fonts/OFL.txt). From the repository root, run
+The fifteen 3000 × 2000 paper assets, four 1536 × 1024 photographs, two portrait timecards, three repair claim textures, folded terrain survey and open journal in `game/art/` are final textures for offline play. The generators need Python 3.12, Pillow, NumPy and Debian's fonts-liberation and fonts-urw-base35. Nimbus Sans Narrow and Liberation faces are rasterized using the system installation. The handwriting is [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat) by the Caveat Project Authors, bundled under the [SIL OFL 1.1](fonts/OFL.txt). From the repository root, run
 
 ```sh
 python tools/map/roads.py
+python tools/map/survey.py
+python tools/map/crossings.py
 python tools/map/documents.py
 python tools/map/binder.py
 python tools/map/evidence.py
@@ -11,13 +13,15 @@ python tools/map/clockroom.py
 godot --headless --path game --import
 godot --headless --path game --script ../tools/map/verify.gd
 godot --headless --path game --script ../tools/map/inspect.gd
+godot --headless --path game --script ../tools/map/road_test.gd
+godot --headless --path game --script ../tools/map/desk_test.gd
 ```
 
-All five generators accept `--proof` for a quick plain-stock pass. For roads and documents it replaces the corresponding PNG, so run again without the flag before committing. Binder, evidence and timecard proofs go to the ignored `build/proofs` directory and leave the production assets untouched. The county seal, streets, typography, notes, forms and weathering are constructed in code. All four photographs were generated for this game with OpenAI ImageGen. The two 1965 exchange photographs depict invented people and a fictional building. The two motel snapshots show a still life of a school bag, pails and an ice dispenser, without people. Preserve these four offline assets in the Steam content disclosure inventory.
+All seven generators accept `--proof` for a quick plain-stock pass. For roads and documents it replaces the corresponding PNG, so run again without the flag before committing. For the survey and crossing card, use `--output build/proofs --proof` to leave the game textures in place. Binder, evidence and timecard proofs go to the ignored `build/proofs` directory and leave the production assets untouched. The county seal, streets, typography, notes, forms and weathering are constructed in code. All four photographs were generated for this game with OpenAI ImageGen. The two 1965 exchange photographs depict invented people and a fictional building. The two motel snapshots show a still life of a school bag, pails and an ice dispenser, without people. Preserve these four offline assets in the Steam content disclosure inventory.
 
 The survey grid has 700 image pixels per mile and columns A–H from the west, rows 1–4 from the north. The in-game directory uses the grid cells of the circular map pins. Keep numbers and radio channels aligned with `game/sim/shift.gd`. Preserve the distinction between Cider Bridge and the foot-only pipe crossing. Texture mipmaps support inspection on the wall as well as up close.
 
-`game/art/transcripts.json` carries the large-print text for each prop, including the original and revised versions of each photograph. Keep the map cells and distances synchronized with the printed map. The verification script checks resource dimensions, mipmaps and key text. The interaction script opens all twenty documents using the game's viewer, tests full-size transcripts, the zoom pivot and margins, and checks seven map locations through multiple zoom levels. It also samples eight landmarks on both exchange prints. The apple tree, doors and steps indicate the orchard approach. The meter and windows indicate the truck side. The sign and remaining telephonist should leave both routes unselected. The script calls the viewer directly. See `tools/qa/player` for full scene input tests.
+`game/art/transcripts.json` carries the large-print text for each prop, including the original and revised versions of each photograph. Keep the map cells and distances synchronized with the printed map. The verification script checks resource dimensions, mipmaps and key text. The interaction script opens all 21 documents using the game's viewer, tests full-size transcripts, the zoom pivot and margins, and checks seven map locations through multiple zoom levels. It also samples eight landmarks on both exchange prints. The apple tree, doors and steps indicate the orchard approach. The meter and windows indicate the truck side. The sign and remaining telephonist should leave both routes unselected. The script calls the viewer directly. See `tools/qa/player` for full scene input tests.
 
 
 ## Campaign file
@@ -33,7 +37,7 @@ The survey grid has 700 image pixels per mile and columns A–H from the west, r
 | `inquest` | Read Jean Parr’s testimony against the 1965 duty register. |
 | `relief` | Apply a time format to the first entry on `archive`, then isolate duplicate traffic. The example uses an unrelated time. |
 
-The import test checks 135 observations across the page transcripts. The player still needs the original register to complete the relief test. Review the landscape pages at 938 × 625 and the timecards at 417 × 625 before committing changes to a puzzle. The interaction test checks the aspect ratio and initial position of each page.
+The import test checks 151 observations across the page transcripts. The player still needs the original register to complete the relief test. Review the landscape pages at 938 × 625 and the timecards at 417 × 625 before committing changes to a puzzle. The interaction test checks the aspect ratio and initial position of each page.
 
 `python tools/map/check_binder.py` traces the actual lettering calls, compares 57 clues with the large-print text, checks each new contact against the original survey grid, and follows the phone and VHF inputs for calls, dispatch decisions and callback variants. It checks that the unlisted payphone can be located through Lyle’s dialogue. Add `--pixels` to rebuild the six sheets in temporary storage and compare them pixel for pixel with the shipped PNGs. Exact reproduction depends on the rasterizer and font versions.
 
@@ -62,3 +66,12 @@ The open journal backing is drawn at twice the 1050 × 587 control size. It cont
 `python3 tools/map/crossings.py` draws the three driver's-eye views, field observations, catwalk elevation and accessible text. `--output DIR --proof` writes a quick unweathered proof. The illustrated card uses survey grids to keep identifying each crossing a separate decision.
 
 `game/art/road_card.gd` draws on the same 3,000 × 2,000 plate as `roads.py`. Keep the northern bends registered and the grade crossing south of the freight tunnel. Run `godot --headless --path game -s ../tools/map/road_test.gd` to verify destinations, bounds, zoom and mouse input. For graphical review run from a display without `--headless` and append `-- --capture="$PWD/build/qa/approaches"`.
+
+
+## Folded desk survey
+
+The field edition and the wall index share the same 3000 × 2000 survey plate. The terrain is a synthetic relief with a forty-foot contour interval, heavier two-hundred-foot contours, floodplain, canopy, farmland and streets. The desk carries the older field print with a red 1965 high-water line. The wall has the lighter relief and the current emergency legend. Interaction opens the emergency index from either copy. The large-print reader describes both.
+
+`game/art/desk_map.gd` builds a pleated paper mesh over the front lip of the desk. Set the position and yaw in local desk coordinates, then call `configure(width_m, depth_m, front_overhang_m)` before attaching the node. The front overhang measures the excess of the unrotated sheet beyond the lip. Keep the two equipment footprints in `_position_at` aligned with the keyboard and clipboard. The mask-2 surface exposes the `map` action. Call `sync` with the saved array of normalized coordinate pairs. For an exact location, `point(uv)` returns the triangle-interpolated sheet position in local space.
+
+`desk_test.gd` checks short rays, dispatcher's reach, clearance and marker changes. It uses a neutral desk rig with the same camera and approximate collision boxes for its neighbours. From a graphical display, append `-- --capture="$PWD/build/qa/field-map"` to save seated, standing, marked and overhead views.

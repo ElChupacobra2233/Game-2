@@ -1,7 +1,7 @@
 """Bellwether County's 1997 flood operations map, at 700 dots per mile."""
 import sys
 from math import cos, sin
-import numpy as np
+import survey
 from PIL import Image
 from printshop import Sheet, BLACK, GREEN, BLUE, RED, DARK, PAPER, spline, walk, font
 
@@ -16,29 +16,11 @@ gold = "#edb766"
 left,top,right,bottom = 100,260,2900,1820
 
 def terrain():
-    # Green lithograph forest stipple with subtle printed elevation contours.
-    W,H = sheet.img.size
-    x,y = np.arange(W,dtype=np.float32)[None,:],np.arange(H,dtype=np.float32)[:,None]
-    rng2 = np.random.default_rng(1981)
-    def noise(w,h):
-        arr = rng2.standard_normal((h,w),dtype=np.float32)
-        return np.asarray(Image.fromarray(arr).resize((W,H), Image.Resampling.BICUBIC))
-    z = 17*noise(7,5) + 5*noise(16,12) + 1.6*noise(34,24) + .4*noise(100,66)
-    z += np.abs(x-1500)/18 + np.abs(y-980)/13
-    z += np.clip(620-y,0,480)/8
-    canopy = (z + noise(330,180)*2 > 94) | ((y<590)&(z>49))
-    ridge = ((z%6.5)<.6)&(z>63)
-    index = ((z%32.5)<1.15)&(z>63)
-    base = np.array(sheet.img)
-    base[canopy] = [210,218,178]
-    base[ridge] -= np.uint8([11,19,22])
-    base[index] -= np.uint8([17,27,26])
-    sheet.img.paste(Image.fromarray(base))
-    for _ in range(650):
-        px,py = rng.randrange(left,right), rng.randrange(top,bottom)
-        if canopy[py,px]:
-            line([(px-5,py+4),(px,py-6),(px+5,py+4)],"#8a9c73",2)
-            line([(px,py+2),(px,py+9)],"#8a9c73",2)
+    # A lighter second impression of the same relief as the field edition.
+    # Lane colours and emergency notes remain visible under the route acetate.
+    relief = survey.Survey()
+    relief.tracts()
+    sheet.img.paste(Image.blend(sheet.img, relief.img, .72))
 
 def blocks(x,y,cols,rows,w,h):
     for i in range(cols):
