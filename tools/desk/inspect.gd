@@ -1,7 +1,7 @@
 extends SceneTree
 ## Run from game with --script ../tools/desk/inspect.gd -- /path/to/capture/folder
 
-var desk: Node3D
+var desk
 var camera: Camera3D
 var directory := ""
 
@@ -25,6 +25,8 @@ func _run() -> void:
 	root.add_child(world)
 	desk = load("res://desk/desk.gd").new()
 	root.add_child(desk)
+	var copies := preload("res://duty/desk_papers.gd").new()
+	root.add_child(copies)
 	camera = Camera3D.new()
 	root.add_child(camera)
 	camera.current = true
@@ -50,20 +52,20 @@ func _run() -> void:
 	rear.light_color = Color("c3ddd9")
 	if "--notes" in args:
 		desk.set_process(false)
-		var origin := Vector3(.812,1.307,.658)
-		var target := Vector3(.826,.768,.275)
-		desk.sync({"time":960.,"notes":"12:03 • Bus 7 / Cider\nFitch says keep that line open.\n\nAsk Vega at 155.7\nPacking plant? 2174\n- Don't send anyone in."})
-		desk._process(.2)
+		var origin := Vector3(-.061,1.192,.451)
+		var target := Vector3(-.020,.774,.170)
+		copies.sync({"time":960.,"notes":"12:03 • Bus 7 / Cider\nFitch says keep that line open.\n\nAsk Vega at 155.7\nPacking plant? 2174\n- Don't send anyone in."})
+		copies.clipboard._process(.2)
 		await capture("handwriting",origin,target,32.)
-		desk.sync({"time":960.,"notes":"Torre 4 / Café\n雪 と 雨  3 km\nСкорая помощь\nآخر مكالمة ١٧\nΠοταμός\nLínea pública 0188\nEm-dash — 9 minutes\n#2 - North"})
-		desk._process(.2)
+		copies.sync({"time":960.,"notes":"Torre 4 / Café\n雪 と 雨  3 km\nСкорая помощь\nآخر مكالمة ١٧\nΠοταμός\nLínea pública 0188\nEm-dash — 9 minutes\n#2 - North"})
+		copies.clipboard._process(.2)
 		await capture("language",origin,target,32.)
-		var view: SubViewport = desk._notepad._view
+		var view: SubViewport = copies.clipboard.leaf._view
 		if view.get_texture().get_image().is_invisible():
 			push_error("No pencil strokes in the rendered preview")
 			quit(1)
 			return
-		desk.sync({"notes":"This must never be visible","title":true})
+		copies.sync({"notes":"This must never be visible","title":true})
 		await capture("wiped",origin,target,32.)
 		if not view.get_texture().get_image().is_invisible():
 			push_error("The title left the private surface populated")
@@ -71,10 +73,51 @@ func _run() -> void:
 			return
 		quit()
 		return
+	if "--controls" in args:
+		desk.set_process(false)
+		var state := {"hands":true,"power":true,"lights":true,"lamp":true,"frequency":"155.7","time":621.}
+		preload("res://duty/view.gd").seat(camera)
+		desk.sync(state)
+		desk.radio_enter(camera,"155.7")
+		desk._vhf.set_process(false)
+		desk._vhf._process(.5)
+		desk._process(.5)
+		await photograph("vhf")
+		desk.radio_leave()
+		state.receiver = "beige"
+		desk.sync(state)
+		desk.dial_enter(camera,"2174")
+		desk._dialer.set_process(false)
+		for i in 42:
+			desk._dialer._process(.01667)
+			desk._process(.01667)
+		await photograph("dial")
+		desk.dial_leave()
+		desk._process(.1)
+		await photograph("hold_beige")
+		state.receiver = ""
+		desk.sync(state)
+		for i in 42: desk._process(.01667)
+		state.receiver = "red"
+		desk.sync(state)
+		for i in 42:
+			desk._process(.01667)
+			if i==14: await photograph("raise_red")
+		await photograph("hold_red")
+		state.receiver = ""
+		state.dub_available = true
+		state.dub = {}
+		desk.sync(state)
+		for i in 42: desk._process(.01667)
+		desk.dub_enter(camera,state.dub,false,{"sway":0.})
+		await photograph("dub")
+		desk.dub_leave()
+		quit()
+		return
 	if "--cup" in args:
 		desk.set_process(false)
-		var origin := Vector3(.942,1.22,.835)
-		var target := Vector3(1.09,.913,.163)
+		var origin := Vector3(.213,1.104,.422)
+		var target := Vector3(.211,.84,.014)
 		for i in 83: desk._process(1./60.)
 		await capture("hot",origin,target,34.)
 		desk.sync({"time":960.})
@@ -87,12 +130,12 @@ func _run() -> void:
 		return
 	await capture("wide",Vector3(0,1.51,1.24),Vector3(0,.98,0),63.)
 	await capture("title",Vector3(.84,1.066,.942),Vector3(.28,.948,-.063),41.5)
-	await capture("red",Vector3(.36,1.256,.72),Vector3(.484,.864,.245),37.)
-	await capture("beige",Vector3(-.45,1.432,.84),Vector3(-.695,.832,.147),48.)
-	await capture("crt",Vector3(-.092,1.245,.817),Vector3(.021,1.077,-.11),35.)
+	await capture("red",Vector3(.092,.98,.731),Vector3(.299,.864,.352),29.)
+	await capture("beige",Vector3(-.438,1.112,.245),Vector3(-.697,.815,-.055),31.)
+	await capture("crt",Vector3(-.206,1.01,.154),Vector3(-.474,.978,-.203),37.)
 	desk.sync({"lift_red":1.})
 	desk._process(.033)
-	await capture("raised",Vector3(.104,1.169,.986),Vector3(.54,.941,.248),34.)
+	await capture("raised",Vector3(.104,1.169,.986),Vector3(.305,.941,.322),34.)
 	desk.sync({"receiver":"red","drawer":true})
 	for j in 6:
 		desk._process(.09)
@@ -108,13 +151,16 @@ func _run() -> void:
 	desk.sync({"horror":5,"afterimage":true})
 	for j in 31:
 		desk._process(.1)
-	await capture("echo",Vector3(-.29,1.20,.674),Vector3(-.485,.877,.245),37.)
+	await capture("echo",Vector3(-.29,1.20,.674),Vector3(-.697,.842,-.055),37.)
 	quit()
 
 func capture(id: String, origin: Vector3, at: Vector3, fov: float) -> void:
 	camera.global_position = origin
 	camera.look_at(at)
 	camera.fov = fov
+	await photograph(id)
+
+func photograph(id: String) -> void:
 	await process_frame
 	RenderingServer.force_draw(true)
 	var image := root.get_texture().get_image()

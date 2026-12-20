@@ -62,8 +62,8 @@ func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 	if not visible:
 		return
 	var side: float = phone.side
-	var target: Transform3D = phone.handset.global_transform*Transform3D(Basis(Vector3.UP,-side*.244),Vector3(0,.024,0))
-	target.basis *= Basis(Vector3.RIGHT,lerpf(-1.09,HOLD_ROLL,smoothstep(.045,.826,phone.lift)))
+	var target: Transform3D = phone.handset.global_transform*Transform3D(phone.axis,Vector3(0,.024,0))
+	target.basis = target.basis.orthonormalized()*Basis(Vector3.RIGHT,lerpf(-1.09,HOLD_ROLL,smoothstep(.045,.826,phone.lift)))
 	var screen := get_viewport().get_visible_rect().size
 	if contact<1.:
 		var approach := smoothstep(0.,1.,contact)

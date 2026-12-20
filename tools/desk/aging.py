@@ -55,6 +55,9 @@ def bake():
         pos,normal,colors,uv,triangles=items[i]
         factor=occ[offset:offset+len(pos),None]
         offset+=len(pos)
+        if mat in ['RedLacquer','IvoryResin','RedCable','IvoryCable','Case','CaseDark','Ceramic']:
+            items[i]=(pos,normal,colors*(1.-.68*factor),uv,triangles)
+            continue
         if mat not in ['Enamel','Metal','Rubber','Chrome','Gloss','Ink']:
             continue
         # Avoid crushed black detail in older Compatibility drivers that shade in sRGB.

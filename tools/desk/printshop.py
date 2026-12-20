@@ -178,12 +178,24 @@ def make_keys():
         for j,s in enumerate('123456789*0#'):
             i=j%3
             y=j//3
-            im=Image.new('RGB',(112,90),['#e6d8bd','#352623'][n])
+            im=Image.new('RGB',(112,90),['#e6d8bd','#d5bf99'][n])
             d=ImageDraw.Draw(im)
-            fg=['#261f17','#f9edd6'][n]
+            fg=['#261f17','#2a2014'][n]
             letters=['','ABC','DEF','GHI','JKL','MNO','PRS','TUV','WXY','','OPER',''][j]
-            txt(d,(55,35),s,56,title,fg)
-            txt(d,(55,72),letters,16,sans,fg)
+            if theme=='r':
+                # Each cap has its own pattern of polished oxide and rubbed ink.
+                grain=np.random.default_rng(2009+j)
+                tint=grain.uniform(-6,7)
+                txt(d,(55+int(grain.integers(-1,2)),45 if s!='*' else 57),s,66 if s!='*' else 87,base+'liberation/LiberationSans-Regular.ttf',fg)
+                fine=grain.normal(size=(90,112))
+                spots=gaussian_filter(fine,1.41)
+                y0,x0=np.mgrid[:90,:112]
+                rim=np.minimum(np.minimum(x0,112-x0),np.minimum(y0,90-y0))
+                shading=tint+5.*fine+19.*spots+np.minimum(spots+.33,0.)*170.-np.exp(-rim/12.)*15.
+                im=rgb(np.asarray(im)+shading[:,:,None]+np.array([4.,-2.,-9.]))
+            else:
+                txt(d,(55,35),s,56,title,fg)
+                txt(d,(55,72),letters,16,sans,fg)
             print_on(im,(440+i*124+n*391,862+y*102),'key'+theme+s)
     for x,y,w,h,key,mod,col in keyboard():
         if key.strip():

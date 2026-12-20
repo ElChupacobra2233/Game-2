@@ -18,17 +18,17 @@ func verify(ok: bool, what: String) -> void:
 func ink(text: String) -> void:
 	state.notes = text
 	desk.sync(state)
-	page = desk._notepad
+	page = desk.clipboard.leaf
 	page.advance(.2)
 
 func run() -> void:
-	desk = load("res://desk/desk.gd").new()
+	desk = load("res://duty/desk_papers.gd").new()
 	root.add_child(desk)
 	desk.set_process(false)
 	desk.sync({"notes":"PRIVATE", "title":true})
-	verify(desk._notepad==null,"Title cannot create a note surface")
+	verify(desk.clipboard.leaf==null,"Title cannot create a note surface")
 	desk.sync({"notes":""})
-	verify(desk._notepad==null,"No resources on a blank first run")
+	verify(desk.clipboard.leaf==null,"No resources on a blank first run")
 	ink("12:03  /  Bus 7\r\n\nCall Cider\rTess\t1609")
 	var view: SubViewport = page._view
 	var paper: Node2D = page._paper
@@ -39,7 +39,7 @@ func run() -> void:
 	verify(view.render_target_update_mode==SubViewport.UPDATE_ONCE,"Only draw after a change")
 	verify(layout.get_line_count()==4 and layout.get_line_size(1).x==.0,"CR, CRLF and a deliberate blank line")
 	verify(layout.get_line_range(2).x>layout.get_line_range(0).y,"A later row starts after the first")
-	verify(absf(page.rotation.y+.169)<.0001,"Angle follows the paper")
+	verify(page.global_basis.is_equal_approx(desk.clipboard.global_basis) and page.mesh.size.is_equal_approx(Vector2(.17,.1109)),"Angle follows the paper")
 	var has_glyphs := true
 	for code in range(32,127):
 		has_glyphs = has_glyphs and page.PENCIL.has_char(code)

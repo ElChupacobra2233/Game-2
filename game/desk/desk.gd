@@ -16,8 +16,8 @@ const WALNUT := preload("res://desk/walnut.jpg")
 const WEAR := preload("res://desk/bakelite.png")
 const Display := preload("res://desk/terminal.gd")
 const ReceiverLead := preload("res://desk/receiver_lead.gd")
-const RADIO_FACE := Vector3(-.186895,0.,.98238)
-const TAPE_AXIS := Vector3(.03503,.96160,.27219)
+const RADIO_FACE := Vector3(-.047982,0.,.998848)
+const TAPE_AXIS := Vector3(-.03503,.96160,.27219)
 
 const LEDs := {
 	"RedRing": Color("ff7424"), "BeigeRing": Color("ffc140"),
@@ -35,6 +35,7 @@ var _model: Node3D
 var _mats := {}
 var _display := Display.new()
 var _tuner := Display.new(true)
+var _fixture := preload("res://fixtures/lamp.gd").new()
 var _task: SpotLight3D
 var _spill: OmniLight3D
 var _drawer: MeshInstance3D
@@ -53,7 +54,6 @@ var _afterimage := false
 var _reel_clock := 0.0
 var _seek := 0.
 var _chatter := .0
-var _notepad
 var _coffee := preload("res://desk/cup.gd").new()
 var _fan: MeshInstance3D
 var _blades: MeshInstance3D
@@ -83,6 +83,7 @@ var _swing := 0.0
 func _ready() -> void:
 	_model = CONSOLE.instantiate()
 	add_child(_model)
+	_model.get_node("Keyboard").scale = Vector3.ONE*.763
 	# Keep material state independent between saves and in-editor previews.
 	for mesh in _model.find_children("*","MeshInstance3D",true,false):
 		_apply_materials(mesh)
@@ -131,6 +132,15 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 					mat.roughness_texture = WEAR
 					mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
 					mat.roughness = minf(1.,mat.roughness*1.3+.065)
+				"RedLacquer","RedCable","IvoryResin","IvoryCable","Case","CaseDark":
+					var resin := ShaderMaterial.new()
+					resin.shader = preload("res://desk/lacquer.gdshader")
+					resin.set_shader_parameter("wear",preload("res://desk/lacquer.png"))
+					resin.set_shader_parameter("red",key.begins_with("Red"))
+					resin.set_shader_parameter("lead",key.ends_with("Cable"))
+					resin.set_shader_parameter("computer",key.begins_with("Case"))
+					resin.set_shader_parameter("brown",key=="CaseDark")
+					_mats[key] = resin
 				"Wood":
 					mat.albedo_texture = WALNUT
 				"Atlas", "Meter":
@@ -139,6 +149,11 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 				"Photo":
 					mat.albedo_texture = PHOTO
 					mat.albedo_color = Color(.83,.83,.83)
+				"Ceramic":
+					mat.albedo_texture = preload("res://desk/cherries.png")
+					mat.roughness_texture = mat.albedo_texture
+					mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
+					mat.roughness = 1.
 				"Brew":
 					_mats[key] = _coffee.brew
 				"DialPad":
@@ -164,27 +179,20 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 				elif key != "Reflector":
 					mat.albedo_color = LEDs[key].darkened(.58)
 		instance.set_surface_override_material(i,_mats[key])
+		if key=="Wood":
+			_mats[key]=preload("res://duty/oak.gd").replace(instance,i)
 
 func _lights() -> void:
-	_task = SpotLight3D.new()
-	add_child(_task)
-	_task.position = Vector3(-.896,1.141,-.079)
-	_task.look_at(to_global(Vector3(-.67,.76,.109)))
-	_task.light_color = Color("ffb866")
-	_task.spot_range = 1.79
-	_task.spot_attenuation = .87
-	_task.spot_angle = 59.0
-	_task.spot_angle_attenuation = .96
-	_task.shadow_enabled = true
-	_task.shadow_bias = .036
-	_task.shadow_normal_bias = .46
-	_task.shadow_blur = 1.35
+	add_child(_fixture)
+	_fixture.lamp.position = Vector3(.691,.7602,-.14)
+	_fixture.mic.position = Vector3(-.038,.7602,-.072)
+	_task = _fixture.task
 	_spill = OmniLight3D.new()
 	add_child(_spill)
-	_spill.position = Vector3(0,1.053,.127)
+	_spill.position = Vector3(-.395,.972,.042)
 	_spill.omni_range = .644
 	_spill.light_specular = 0.
-	_spill.light_color = Color("55ffa4")
+	_spill.light_color = Color("ff9734")
 	_spill.omni_attenuation = .86
 
 func _hit(center: Vector3, size: Vector3, action := "", yaw := 0.) -> StaticBody3D:
@@ -204,32 +212,35 @@ func _hit(center: Vector3, size: Vector3, action := "", yaw := 0.) -> StaticBody
 
 func _collision() -> void:
 	_hit(Vector3(0,.38,0),Vector3(2.65,.76,1.05))
-	_hit(Vector3(0,1.019,-.202),Vector3(.434,.52,.467),"crt")
-	_hit(Vector3(0,.805,.31),Vector3(.453,.088,.186),"crt")
-	_hit(Vector3(-.484,.851,.278),Vector3(.273,.182,.235),"beige",.244)
-	_hit(Vector3(.484,.851,.278),Vector3(.273,.182,.235),"red",-.244)
-	_hit(Vector3(.724,.896,-.203),Vector3(.413,.28,.327),"radio",-.188)
-	_hit(Vector3(-.5,.862,-.142),Vector3(.273,.209,.237),"tape",.128)
-	_hit(Vector3(-.806,.789,.233),Vector3(.24,.061,.303),"directory",.154)
-	_hit(Vector3(.831,.78,.266),Vector3(.224,.041,.29),"notes",-.169)
-	_hit(Vector3(-.816,.866,-.119),Vector3(.269,.208,.068),"photo",.201)
-	_hit(Vector3(1.121,1.022,-.23),Vector3(.364,.544,.32),"fan")
-	_hit(Vector3(-.957,1.258,-.147),Vector3(.293,.239,.289),"lamp")
-	_hit(Vector3(-1.146,.967,-.285),Vector3(.219,.414,.222),"lamp")
+	_hit(Vector3(-.579,.934,-.313),Vector3(.307,.348,.302),"crt",.801)
+	_hit(Vector3(-.409,.787,-.048),Vector3(.314,.057,.12),"crt",.468)
+	_hit(Vector3(-.697,.819,-.055),Vector3(.174,.122,.156),"beige",.833)
+	_hit(Vector3(.314,.834,.349),Vector3(.231,.149,.218),"red",-.632)
+	_hit(Vector3(-.035,.819,-.318),Vector3(.393,.119,.328),"radio",-.048)
+	_hit(Vector3(-.038,.858,-.072),Vector3(.106,.205,.096),"radio")
+	_hit(Vector3(.373,.826,-.168),Vector3(.266,.132,.224),"tape",-.128)
+	_hit(Vector3(-.987,.787,.214),Vector3(.228,.058,.298),"directory",.06)
+	_hit(Vector3(1.084,.863,-.326),Vector3(.269,.208,.068),"photo",-.46)
+	_hit(Vector3(-1.143,1.022,-.258),Vector3(.364,.544,.32),"fan",.188)
+	_hit(Vector3(.49,1.138,-.144),Vector3(.211,.203,.216),"lamp")
+	_hit(Vector3(.691,.831,-.14),Vector3(.203,.148,.203),"lamp")
 	_drawer_handle = _hit(Vector3(.986,.593,.49),Vector3(.555,.184,.074),"drawer")
 
 func _phone(kind: String, side: float) -> void:
 	var body: MeshInstance3D = _model.get_node(kind+"Body")
 	var handset: MeshInstance3D = body.get_node(kind+"Set")
 	var fixed_cord: MeshInstance3D = _model.get_node(kind+"Cord")
-	var cable_yaw := Basis(Vector3.UP,-side*.244)
-	var jack := body.position + cable_yaw * Vector3(side*.106,.031,.049)
+	var cable_yaw := Basis(Vector3.UP,-.632 if side>0. else .833)
+	if side<0.:
+		body.scale = Vector3(.72,.82,.72)
+		fixed_cord.scale = body.scale
+	var jack := body.position + body.basis * cable_yaw * Vector3(-.094,.021,.066 if side>0. else .046)
 	var lead := ReceiverLead.new(jack,side)
 	add_child(lead)
 	# A small pool of spill from the message lamp, masked by the cradle.
 	var glow := OmniLight3D.new()
 	body.add_child(glow)
-	glow.position = cable_yaw * Vector3(.079,.119,.004)
+	glow.position = cable_yaw * Vector3(.062,.098,-.003)
 	glow.omni_range = .162
 	glow.omni_attenuation = 1.03
 	glow.light_specular = .18
@@ -238,7 +249,7 @@ func _phone(kind: String, side: float) -> void:
 	_phones[kind.to_lower()] = {
 		"body":body, "handset":handset, "side":side, "cord":fixed_cord,
 		"lead":lead, "rest":handset.transform, "home":body.position,
-		"plug":cable_yaw * Vector3(side*.135,-.027,0),
+		"axis":cable_yaw, "plug":cable_yaw * Vector3(-.138,-.027,0),
 		"reach":.0,"arm":null,"lift":0.0, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
 	}
 
@@ -272,17 +283,12 @@ func sync(state: Dictionary) -> void:
 	_afterimage = state.get("afterimage",false)
 	_lift_red = clampf(float(state.get("lift_red",0.)),0.,1.)
 	var mains: bool = state.get("power",true)
+	_fixture.ceiling(mains and state.get("lights",true))
 	var lamp: bool = mains and state.get("lamp",true)
 	if not _initialized or mains != _power or lamp != _lamp:
 		_power = mains
 		_lamp = lamp
 		_set_power()
-	var notes := "" if state.get("title",false) else str(state.get("notes",""))
-	if _notepad==null and not notes.is_empty():
-		_notepad = load("res://desk/pad.gd").new()
-		add_child(_notepad)
-	if _notepad!=null:
-		_notepad.sync(notes,null if state.get("title",false) else state.get("context",{}).get("seen"))
 	_coffee.sync(float(state.get("time",0.)),state.get("context",{}).get("seen",{}),_afterimage,_power)
 	_spinning = _power and state.get("fan",true)
 	_open = state.get("drawer",false)
@@ -310,6 +316,7 @@ func sync(state: Dictionary) -> void:
 		_tape_playing = playing
 		_mats.TapeLed.emission_energy_multiplier = .79 if playing else 0.
 	_radio_playing = state.get("radio_playing",false)
+	_fixture.ptt(_radio_playing)
 	var freq := str(state.get("frequency","155.7"))
 	if freq != _frequency:
 		_frequency = freq
@@ -326,12 +333,15 @@ func sync(state: Dictionary) -> void:
 		_initialized = true
 
 func _set_power() -> void:
+	for name in ["RedLacquer","RedCable","IvoryResin","IvoryCable","Case","CaseDark"]:
+		if _mats.has(name):
+			_mats[name].set_shader_parameter("lamp",_lamp)
+			_mats[name].set_shader_parameter("mains",_power)
 	_vhf.power(_power)
 	_dialer.illumination(_lamp)
-	_task.light_energy = .41 if _lamp else 0.
+	_fixture.power(_lamp)
+	_mats.Wood.set_shader_parameter("lamp_on",_lamp and _power)
 	_spill.light_energy = .045 if _power else .022
-	_mats.Bulb.emission_energy_multiplier = 1.9 if _lamp else 0.
-	_mats.Reflector.emission_energy_multiplier = .46 if _lamp else 0.
 	_mats.RadioLed.emission_energy_multiplier = .54 if _power else .28
 	_mats.SystemLed.emission_energy_multiplier = .61 if _power else .3
 	_mats.Meter.emission_energy_multiplier = .46 if _power else .26
@@ -348,11 +358,9 @@ func _process(delta: float) -> void:
 	_running = move_toward(_running,1. if _spinning else 0.,delta*.83)
 	_swing += _running*delta*.604
 	if _running > 0.:
-		_fan.rotation.y = -.31 + .585*sin(_swing)
+		_fan.rotation.y = .905 + .585*sin(_swing)
 		_blades.rotation.z -= _running*delta*12.47
 	_coffee.drift(delta,_fan,_running)
-	if _notepad!=null:
-		_notepad.advance(delta)
 	var destination := .273 if _open else -.01
 	if not is_equal_approx(_drawer.position.z,destination):
 		_drawer.position.z = move_toward(_drawer.position.z,destination,delta*.81)
@@ -390,7 +398,7 @@ func _update_instruments(delta: float) -> void:
 	if _radio_playing or _seek > 0.:
 		signal_level = 1.03 + .39*sin(_elapsed*11.4) + .127*sin(_elapsed*43.)
 	_chatter = lerpf(_chatter,signal_level,1.-exp(-15.*delta))
-	_vu.basis = Basis(RADIO_FACE,.92-_chatter)
+	_vu.basis = Basis(Vector3.UP,.92-_chatter)
 	_dial_angle = move_toward(_dial_angle,_next_angle,delta*6.7)
 	_dial.basis = Basis(RADIO_FACE,_dial_angle)
 	if _tape_playing:
@@ -411,8 +419,8 @@ func _raised_red(p: Dictionary, picked: bool) -> Transform3D:
 		if p.cord.material_override:
 			p.cord.material_override = null
 		return rest
-	var axis := Basis(Vector3.UP,-.244)
-	var tilt := Basis(axis.z,-.214*_elevation)*Basis(axis.x,.095*_elevation)
+	var axis: Basis = p.axis
+	var tilt := Basis(axis.z,.214*_elevation)*Basis(axis.x,.095*_elevation)
 	rest.basis = tilt*Basis(Vector3.UP,.081*_elevation)
 	rest.origin += Vector3(.004,.120,-.008)*_elevation
 	if active:
@@ -487,20 +495,28 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float) ->
 		if not pane and p.arm!=null:
 			near_right += camera.global_basis*p.arm.offset
 			basis = Basis(camera.global_basis.z,p.arm.tilt*side)*basis
-		if not pane and camera.global_position.y<1.31:
-			var cup := near_right+basis*Basis(Vector3.UP,-side*.244)*Vector3(.097*side,-.025,0)
+	# Keep the lifted grip aligned with the original wrist pose, regardless
+	# of how the instrument is turned on the desk.
+	basis = basis*Basis(Vector3.UP,-p.side*.244)*(p.axis as Basis).inverse()
+	if _hands and not _dialer.focused and camera.global_position.y<1.31:
+		# In the low seated view, account for both the earpiece rim and jack.
+		for end in [-1.,1.]:
+			var cup: Vector3 = near_right+basis*(p.axis as Basis)*Vector3(.098*end,-.026,0.)
 			if absf(cup.z)<.59 and absf(cup.x)<1.384:
-				near_right.y += maxf(0.,.82-cup.y)
+				near_right.y += maxf(0.,.819-cup.y)
+		var tail: Vector3 = near_right+basis*p.plug
+		if absf(tail.z)<.59 and absf(tail.x)<1.384:
+			near_right.y += maxf(0.,.785-tail.y)
 	var t := smoothstep(0.,1.,p.lift)
 	var move: Transform3D = p.body.global_transform * rest
 	move = move.interpolate_with(Transform3D(basis,near_right),t)
 	move.origin.y += (.119 if _hands else .224)*sin(PI*t)
 	# A crouched player can reach over the right end of the desk. Raise the
 	# receiver at the side of the mug instead of pushing the hand through it.
-	if move.origin.x>.61 and move.origin.y<1.21:
+	if move.origin.x>-.31 and move.origin.y<1.21:
 		var clearance := _coffee.clear_by(move*Vector3(0.,.024,0.),.137)
 		clearance = maxf(clearance,_coffee.clear_by(move*p.plug,.093))
-		var yaw := Basis(Vector3.UP,-p.side*.244)
+		var yaw: Basis = p.axis
 		for sign_x in [-1.,1.]:
 			var cup: Vector3 = move*(yaw*Vector3(.094*sign_x,-.024,0.))
 			clearance = maxf(clearance,_coffee.clear_by(cup,.055))
@@ -529,7 +545,7 @@ func _load_dub() -> void:
 		return
 	_dub = load("res://desk/dub/transport.gd").new()
 	add_child(_dub)
-	_dub_case = _hit(Vector3(-.295,.801,.055),Vector3(.124,.098,.081),"dub",.168)
+	_dub_case = _hit(Vector3(.57,.801,.072),Vector3(.124,.098,.081),"dub",.168)
 	_dub.marked.connect(dub_marked.emit)
 	_dub.close_requested.connect(close_requested.emit)
 	_dub.feedback_requested.connect(feedback_requested.emit)
@@ -584,9 +600,13 @@ func dial_handle(event: InputEvent) -> bool:
 	return _dialer.handle(event)
 
 func radio_enter(camera: Camera3D, frequency: String, controller := false) -> void:
+	# The close lens sits on the far side of the gooseneck. The wider
+	# service panel view should never obscure the frequencies with it.
+	_fixture.mic.visible = false
 	_vhf.enter(camera,frequency,controller,_reduce_flashes)
 
 func radio_leave() -> void:
+	_fixture.mic.visible = true
 	_vhf.leave()
 
 func radio_handle(event: InputEvent) -> bool:

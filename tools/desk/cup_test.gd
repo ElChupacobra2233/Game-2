@@ -33,9 +33,9 @@ func check_pickup(state: Dictionary, side: String, where: Vector3) -> void:
 	var cord := INF
 	var attached := true
 	var receiver := INF
-	var yaw := Basis(Vector3.UP,-phone.side*.244)
+	var yaw: Basis = phone.axis
 	var jack: Vector3 = phone.lead.material.get_shader_parameter("jack")
-	var corner := jack+Vector3(phone.side*.068,-.016,.142)
+	var corner := jack+Vector3(-.068,-.016,.142)
 	# The first coils are next to the phone. Sample the hanging line after
 	# the desk bend, allowing the full helix radius around its centreline.
 	for i in 36:
@@ -113,10 +113,10 @@ func run() -> void:
 		desk.sync(state)
 		var cup_bounds: AABB = coffee._cup.global_transform*coffee._cup.get_aabb()
 		verify(cup_bounds.end.x<1.314 and cup_bounds.end.z<.513,"Clear of the desk edges")
-		verify(cup_bounds.position.x>.948 or cup_bounds.end.z<.106,"Clear of the notes")
-		verify(cup_bounds.position.z>-.069,"Clear of the radio fascia and fan")
+		verify(cup_bounds.position.x>.119 or cup_bounds.end.z<.001,"Clear of the notes")
+		verify(cup_bounds.position.z>-.110,"Clear of the radio fascia and fan")
 		for line in ["red","beige"]:
-			for where in [Vector3(0.,1.51,1.24),Vector3(.52,1.04,.89),Vector3(.84,1.51,.88),Vector3(1.13,1.04,.9)]:
+			for where in [Vector3(0.,1.015,1.085),Vector3(0.,1.51,1.24),Vector3(.52,1.04,.89),Vector3(.84,1.51,.88),Vector3(1.13,1.04,.9)]:
 				check_pickup(state,line,where)
 		# Approach from the right flank, including the low diagonal that
 		# drapes a slack coil by the handle.
@@ -125,7 +125,7 @@ func run() -> void:
 				for y in [1.04,1.51]:
 					check_pickup(state,"red",Vector3(x,y,z))
 	var again: Transform3D = coffee._cup.transform
-	verify(again.origin.distance_to(initial.origin)>.15 and again.basis.x.dot(initial.basis.x)<-.65,"Moved and turned")
+	verify(again.origin.distance_to(initial.origin)>.15 and again.basis.x.normalized().dot(initial.basis.x.normalized())<-.81,"Moved and turned")
 	verify(coffee.visible and coffee._heat==1.,"Freshly filled")
 	state.afterimage = false
 	desk.sync(state)

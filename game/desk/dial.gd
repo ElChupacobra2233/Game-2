@@ -11,7 +11,7 @@ const GUIDE := preload("res://desk/dial_keyboard.png")
 const GUIDE_PAD := preload("res://desk/dial_pad.png")
 const ACTIONS := ["1","2","3","4","5","6","7","8","9","DEL","0","CALL"]
 const ROWS := ["row_0","row_1","row_2","row_3"]
-const CENTER := Vector3(0.,.075,.013)
+const CENTER := Basis(Vector3.UP,.833)*Vector3(0.,.0696,-.0085)
 const PLANE := .0375
 const DEPTH := .411
 const TARGET := Vector3(-.042,.034,.029)
@@ -29,7 +29,7 @@ var reduced := false
 var _body: MeshInstance3D
 var _card: MeshInstance3D
 var _card_origin := Vector3.ZERO
-var _axes := Basis(Vector3.UP,.244)*Basis(Vector3.RIGHT,.279)
+var _axes := Basis(Vector3.UP,.833)*Basis(Vector3.RIGHT,.42120967)
 var _camera: Camera3D
 var _return_camera: Camera3D
 var _controller := false

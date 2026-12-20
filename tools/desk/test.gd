@@ -24,6 +24,8 @@ func ray(origin: Vector3, target: Vector3) -> String:
 func run() -> void:
 	desk = preload("res://desk/desk.gd").new()
 	root.add_child(desk)
+	var field := preload("res://duty/desk_papers.gd").new()
+	root.add_child(field)
 	desk.set_process(false)
 	camera = Camera3D.new()
 	root.add_child(camera)
@@ -35,18 +37,18 @@ func run() -> void:
 	await physics_frame
 	var origin := camera.position
 	var spots := {
-		"crt": Vector3(0,1.08,0), "red": Vector3(.484,.824,.326),
-		"beige": Vector3(-.484,.824,.326), "tape":Vector3(-.50,.93,-.152),
-		"radio":Vector3(.697,.936,-.061), "lamp":Vector3(-.93,1.216,-.14),
-		"fan":Vector3(1.098,1.074,-.077), "photo":Vector3(-.816,.866,-.119),
-		"directory":Vector3(-.806,.799,.233), "notes": Vector3(.831,.768,.266)
+		"crt": Vector3(-.474,.978,-.203), "red": Vector3(.314,.827,.349),
+		"beige": Vector3(-.697,.815,-.055), "tape":Vector3(.373,.855,-.168),
+		"radio":Vector3(-.047,.823,-.149), "lamp":Vector3(.485,1.112,-.149),
+		"fan":Vector3(-1.143,1.022,-.258), "photo":Vector3(1.084,.863,-.326),
+		"directory":Vector3(-.987,.787,.214), "notes": Vector3(-.026,.771,.142)
 	}
 	for key in spots:
 		var id := ray(origin,spots[key])
 		verify(id==key, "Spawn ray to "+key+" hit "+id)
 	for x in [-.24,0.,.24]:
 		var eye := origin + Vector3(x,0,0)
-		var tape := ray(eye,Vector3(-.50,.939,-.174))
+		var tape := ray(eye,Vector3(.373,.854,-.168))
 		verify(tape=="tape", "Handover tape access from "+str(eye)+" hit "+tape)
 	var handle := Vector3(.986,.594,.52)
 	var drawer_eye := Vector3(.986,1.38,1.365)
@@ -70,7 +72,7 @@ func run() -> void:
 	for i in 90:
 		desk._process(1./60.)
 	verify(desk._mats.Photo.albedo_texture==paper,"Photo restored across earlier save")
-	verify(desk._running==0. and desk._task.light_energy==0., "Power cuts fan and lamp")
+	verify(desk._running==0. and (not desk._task.visible or desk._task.light_energy==0.), "Power cuts fan and lamp")
 	verify(desk._display._last=="23:47   BATTERY" and desk._tuner._last=="150.9","Battery-backed displays update")
 	for screen in [desk._display,desk._tuner]:
 		var gain: float = screen.get_shader_parameter("brightness")
@@ -132,7 +134,7 @@ func run() -> void:
 	await physics_frame
 	await physics_frame
 	verify(is_equal_approx(red.handset.position.y-seated.origin.y,.12),"Red rise limited to 120 mm")
-	verify(red.handset.basis.x.y<0.,"Cord end droops")
+	verify((red.handset.basis*red.plug).y<red.plug.y,"Cord end droops")
 	verify(red.cord.visible and not red.lead.visible and red.lift==0.,"Rising handset stays at desk")
 	var offset: Vector3 = red.handset.transform*red.plug-seated*red.plug
 	verify(offset.is_equal_approx(desk._suspension.get_shader_parameter("pull")),"Cord plug follows raised red receiver")
@@ -145,5 +147,8 @@ func run() -> void:
 	desk.sync({})
 	desk._process(.55)
 	verify(red.handset.transform.is_equal_approx(seated) and red.cord.material_override==null,"Red cue clears fully across saves")
+	desk.queue_free()
+	field.queue_free()
+	await process_frame
 	print("Desk checks: %d, failures: %d" % [checks,errors])
 	quit(1 if errors else 0)

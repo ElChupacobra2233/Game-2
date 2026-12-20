@@ -80,12 +80,12 @@ func run() -> void:
 	desk.feedback_requested.connect(func(id): sounds.append(id))
 	await physics_frame
 	check(desk._dub==null,"No transport in the opening")
-	check(aim(Vector3(-.53,.83,-.11))=="tape","First interaction preserved")
+	check(aim(Vector3(.373,.854,-.168))=="tape","First interaction preserved")
 	state.dub = memo
 	desk.sync(state)
 	await physics_frame
-	check(aim(Vector3(-.295,.801,.055))=="dub","C–2 case visible from spawn")
-	check(aim(Vector3(-.53,.83,-.11))=="tape","Kit replay remains reachable")
+	check(aim(Vector3(.57,.801,.072))=="dub","C–2 case visible from spawn")
+	check(aim(Vector3(.373,.854,-.168))=="tape","Kit replay remains reachable")
 	check(desk.prompt("dub").contains("Fir Bend"),"Review prompt")
 	check(camera.current and camera.transform.is_equal_approx(original),"Passive availability leaves camera alone")
 	enter()
@@ -189,7 +189,7 @@ func run() -> void:
 	desk.sync(state)
 	await physics_frame
 	check(desk._dub==null and camera.current and desk._reels[0].visible,"Campaign teardown restores existing player")
-	check(aim(Vector3(-.295,.801,.055))!="dub","Case collider removed")
+	check(aim(Vector3(.57,.801,.072))!="dub","Case collider removed")
 	# Mixer disposal runs after a stream stops, independently of the physics clock.
 	var clock := Time.get_ticks_msec()
 	while Time.get_ticks_msec()-clock<280:

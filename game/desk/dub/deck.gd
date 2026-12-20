@@ -3,14 +3,14 @@ extends Node3D
 const MODEL := preload("res://desk/dub/logger.glb")
 const PRINT := preload("res://desk/dub/ledger.png")
 const WEAR := preload("res://desk/bakelite.png")
-const ORIGIN := Vector3(-.50,.886,-.142)
-const CASE := Vector3(-.295,.801,.055)
+const ORIGIN := Vector3(.373,.8285,-.168)
+const CASE := Vector3(.57,.801,.072)
 const JOG := Vector3(.091,.057,-.020)
 const FIRST_KEY := -.106
 const PITCH := .033
 const SHUTTLE := 6
 const DURATION := .26
-const DISTANCE := .482
+const DISTANCE := .221
 var _model: Node3D
 var _case: MeshInstance3D
 var _camera: Camera3D
@@ -39,7 +39,7 @@ func _ready() -> void:
 	_model = MODEL.instantiate()
 	add_child(_model)
 	_model.position = ORIGIN
-	_model.basis = Basis(Vector3.UP,.128)*Basis(Vector3.RIGHT,.278)
+	_model.basis = Basis(Vector3.UP,-.128)*Basis(Vector3.RIGHT,.278)
 	for node in _model.find_children("*","MeshInstance3D",true,false):
 		_fit(node)
 	_case = _model.get_node("Case")
@@ -145,9 +145,9 @@ func leave() -> void:
 
 func _frame() -> void:
 	_size = get_viewport().get_visible_rect().size
-	var density := minf(2090.,(_size.x*.5-54.)/.272)
-	var center := _model.to_global(Vector3(310./density,.042,.018))
-	_camera.global_position = center+_model.global_basis*Vector3(.016,.974,.223).normalized()*DISTANCE
+	var density := minf(2020.,(_size.x*.5-86.)/.272)
+	var center := _model.to_global(Vector3(304./density,.042,.018))
+	_camera.global_position = center+_model.global_basis*Vector3(-.003,.997,.052).normalized()*DISTANCE
 	_camera.look_at(center,-_model.global_basis.z)
 	_camera.fov = rad_to_deg(2.*atan(_size.y*.5/(density*DISTANCE)))+4.*pow(_entry/DURATION,2.)
 

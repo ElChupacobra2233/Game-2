@@ -2,8 +2,8 @@ extends MeshInstance3D
 ## A reusable indexed tube. Only plug positions change once the receiver leaves its cradle.
 
 const LEAD := preload("res://desk/receiver_lead.gdshader")
-const RINGS := 22 * 10
-const SIDES := 6
+const RINGS := 48 * 10
+const SIDES := 8
 
 var material := ShaderMaterial.new()
 var _rim := Vector3.ZERO
@@ -14,7 +14,7 @@ func _init(jack: Vector3, side: float) -> void:
 	custom_aabb = AABB(Vector3(-3.,-.25,-3.),Vector3(6.,3.,6.))
 	material.shader = LEAD
 	material.set_shader_parameter("jack", jack)
-	material.set_shader_parameter("outward", side)
+	material.set_shader_parameter("red",side>0.)
 	material.set_shader_parameter("tint", Color("781c14" if side > 0 else "ad987c"))
 	material_override = material
 	mesh = _tube()

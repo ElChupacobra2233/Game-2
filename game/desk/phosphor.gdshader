@@ -33,8 +33,8 @@ void fragment() {
 		(1.0-smoothstep(.001,.012,fwidth(UV.y)));
 	float sweep = 1.0 - .056*exp(-140.0*pow(abs(fract(TIME*.48)-UV.y),2.0));
 	float reflet = .024*max(0.0,1.0-abs((UV.y-.014)+UV.x*.09)*8.0);
-	ALBEDO = vec3(.017,.033,.025) + vec3(reflet);
+	ALBEDO = vec3(.033,.029,.024) + vec3(reflet);
 	ROUGHNESS = .24;
 	SPECULAR = .35;
-	EMISSION = brightness * phosphor * ((.056 + .116 * glow) + 1.67 * ink) * (.78 + .22*glow) * scan * sweep;
+	EMISSION = brightness * phosphor * ((.012 + .031 * glow) + (radio ? 1.05 : .92) * ink) * (.78 + .22*glow) * scan * sweep;
 }

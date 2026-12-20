@@ -119,7 +119,7 @@ func framing() -> void:
 	]
 	for j in cases.size():
 		camera.global_position=cases[j][0]
-		camera.look_at(Vector3(.484,.87,.28))
+		camera.look_at(desk._phones.red.handset.global_position)
 		camera.fov=cases[j][1]
 		state.receiver = "red"
 		desk.sync(state)

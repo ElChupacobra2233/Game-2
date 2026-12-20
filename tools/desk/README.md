@@ -10,6 +10,8 @@ Run these commands from the repository root. The authoring environment used Pyth
 python tools/desk/printshop.py
 python tools/desk/pencil.py
 python tools/desk/aging.py
+python tools/desk/telephone.py
+python tools/desk/stoneware.py
 python tools/desk/props.py
 python tools/desk/hydro.py
 python tools/desk/grip.py
@@ -22,12 +24,16 @@ godot --headless --path game --editor --import
 | `pencil.py` | Original pencil strokes and TrueType outlines for recent notes |
 | `printshop.py` | Paper, legends, keycaps, terminal glyphs and walnut grain |
 | `aging.py` | Bakelite tint and wear |
+| `telephone.py` | Sintered enamel, scuffs, chips, lacquer variation and roughness |
+| `stoneware.py` | Dipped glaze and original cherry illustration |
 | `props.py` | Desk and equipment, VHF plate, controls and hinged guides |
 | `hydro.py` | Line room relief selector, route keys, annunciators and scales |
 | `grip.py` | Receiver hand, gathered sleeves, nails, pores and knit texture |
 | `dub.py` | C–2 case, removable two-track review head, mechanical counter and transcript stock |
 
 `props.py`, `hydro.py`, `grip.py` and `dub.py` use Blender's BVH for a short-range ambient occlusion pass. The baked vertex colors travel with each mesh. Geometry, normals, faces and the baker script identify each cache entry under `build/desk/occlusion`. Removing the cache forces fresh bakes.
+
+The lamp and microphone come from `game/fixtures`. `game/duty` supplies the stained oak veneer and paper log. The survey art and annotations live in `game/art`.
 
 The modelling axes are metres, +Y up and +Z facing the operator. The hand authoring field uses millimetres internally. Preserve node and material names when changing a mesh. The runtime uses names to bind animated components, and the two reflected grips use the same right-hand source. Changing the receiver spine also requires updating the contact mould in `grip.py`, plug offset and wrist pose.
 
@@ -50,6 +56,7 @@ godot --path game --audio-driver Dummy --script ../tools/desk/hand_capture.gd --
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/hand_capture.gd -- --knock
 godot --path game --audio-driver Dummy --script ../tools/desk/hand_capture.gd -- --stress --only red20 red32 beige32 dial
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/hand_capture.gd -- --bench --profile --only red32 dial
+godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/inspect.gd -- "$PWD/build/desk" --controls
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/inspect.gd -- "$PWD/build/desk" --cup
 godot --path game --fixed-fps 60 --audio-driver Dummy --disable-render-loop --script ../tools/desk/inspect.gd -- "$PWD/build/desk" --notes
 godot --path game --audio-driver Dummy --disable-render-loop --script ../tools/desk/dub_capture.gd

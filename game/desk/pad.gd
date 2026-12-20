@@ -1,7 +1,7 @@
 extends MeshInstance3D
 ## The actual journal lives in the save. This is the last eight lines on the desk.
 const ROWS := 8
-const PAGE := Vector2i(646,720)
+const PAGE := Vector2i(1080,720)
 const RULE := 86.
 const PENCIL := preload("res://desk/DeskPencil.ttf")
 const WASH := preload("res://desk/graphite.gdshader")
@@ -18,14 +18,10 @@ var _cooldown := .0
 func _ready() -> void:
 	visible = false
 	cast_shadow = SHADOW_CASTING_SETTING_OFF
-	# The atlas covers 560 × 760 on the yellow pad. Keep the pencil's
-	# right margin clear. Two samples per source pixel preserve small ink.
+	# The carbon form uses eight ruled lines inside the open dispatch field.
 	var sheet := PlaneMesh.new()
-	sheet.size = Vector2(.215*PAGE.x/1120.,.284*PAGE.y/1520.)
+	sheet.size = Vector2(.17,.1109)
 	mesh = sheet
-	rotation.y = -.169
-	var inset := Vector3((.5*PAGE.x+146.-560.)*.215/1120.,.0,(.5*PAGE.y+684.-760.)*.284/1520.)
-	position = Vector3(.831,.76843,.266)+basis*inset
 	_view = SubViewport.new()
 	_view.size = PAGE
 	_view.disable_3d = true

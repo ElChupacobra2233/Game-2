@@ -22,6 +22,7 @@ func framing() -> void:
 	var cases := [
 		[Vector3(.51,1.04,.84),50.], # Crouched, immediately beside the desk.
 		[Vector3(0,1.51,1.24),63.],
+		[Vector3(0,1.015,1.085),44.5],
 		[Vector3(-.26,1.51,1.86),88.], # Near the end of the interaction ray.
 		[Vector3(.15,1.51,1.43),28.5] # 50 degree lens while zooming.
 	]
@@ -31,7 +32,7 @@ func framing() -> void:
 		for pose in cases:
 			camera.position = pose[0]*Vector3(side,1.,1.)
 			camera.fov = pose[1]
-			camera.look_at(Vector3(.484*side,.87,.28))
+			camera.look_at(phone.handset.global_position)
 			desk.sync({"hands":true,"receiver":id})
 			var elbow_hidden := true
 			var elbow_below_wrist := true

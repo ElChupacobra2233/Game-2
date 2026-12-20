@@ -7,12 +7,12 @@ uniform vec3 pull = vec3(0.);
 void vertex() {
 	// Keep the cable's jack and all coils touching the wood motionless. Take
 	// the slack from the final turn, then guide the free end with the plug.
-	float t = clamp((VERTEX.y-.017)/.116,0.,1.);
+	float t = clamp((VERTEX.y-.026)/.05,0.,1.);
 	VERTEX += pull*t*t*(3.-2.*t);
 }
 
 void fragment() {
 	vec4 grain = texture(finish,UV);
-	ALBEDO = COLOR.rgb*grain.rgb;
-	ROUGHNESS = grain.a;
+	ALBEDO = vec3(.444,.01,.006)*COLOR.r;
+	ROUGHNESS = .27;
 }

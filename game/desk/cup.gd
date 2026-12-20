@@ -4,7 +4,7 @@ const Shade := preload("res://desk/contact_shade.gd")
 const VAPOR := preload("res://desk/coffee.gdshader")
 const WARM := 45.
 const COOL := 468.
-const SECOND := Vector3(1.067,.7605,.039)
+const SECOND := Vector3(.326,.7605,.067)
 const PLUME := Vector3(.238,.232,.274)
 
 var rim := Vector3.ZERO
@@ -23,6 +23,7 @@ func _init() -> void:
 
 func equip(cup: MeshInstance3D) -> void:
 	_cup = cup
+	_cup.scale = Vector3(.88,.87,.88)
 	_home = cup.position
 	cast_shadow = SHADOW_CASTING_SETTING_OFF
 	var box := BoxMesh.new()
@@ -43,12 +44,12 @@ func _place() -> void:
 	_wind = Vector2.ZERO
 	_cup.position = SECOND if _second else _home
 	_cup.rotation.y = -2.69 if _second else .0
-	position = _cup.position+Vector3(0.,.094+PLUME.y*.5,.046)
+	position = _cup.position+Vector3(0.,.0818+PLUME.y*.5,.046)
 	# Include the handle in a soft exclusion radius for a side pickup.
 	rim = _cup.position+_cup.basis*Vector3(.019,.115,.006)
 
 func clear_by(point: Vector3, reach: float) -> float:
-	if point.x < .67 or point.y > 1.05:
+	if point.x < -.23 or point.y > 1.05:
 		return 0.
 	var distance := Vector2(point.x-rim.x,point.z-rim.z).length()
 	return maxf(.0,rim.y+reach-point.y)*(1.-smoothstep(.089+reach,.171+reach,distance))
