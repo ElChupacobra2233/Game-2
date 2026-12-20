@@ -110,6 +110,7 @@ func _test() -> void:
 	_check_lamps(weather,cam)
 	_check_booth(weather)
 	_check_stage(weather,level0)
+	_check_carrier_routes(weather)
 	_check_views(weather,cam)
 	print("Storm regression: ", failed, " failure(s).")
 	quit(failed)
@@ -121,7 +122,7 @@ func _check_lamps(weather: Node3D, cam: Camera3D) -> void:
 			"context":{"flags":{"ridge_reply":true}}}
 	weather.sync(state)
 	cam.fov = 57.
-	for x in [-1.344,.0,1.344,2.688]:
+	for x in [-2.688,-1.344,.0,1.344,2.688]:
 		cam.position = Vector3(x,1.58,-1.29)
 		cam.look_at(Vector3(-2.,.8,-12.))
 		_check(cam.is_position_in_frustum(reply.ridge.get_aabb().get_center()),"Ridge lamps out of view")
@@ -243,6 +244,55 @@ func _check_stage(weather: Node3D, start: float) -> void:
 	shift._instruments()
 	weather.sync({"time":shift.time,"context":shift.state})
 	_check(weather._water_level==crest, "Restoring at the crest did not reflood the landing.")
+
+func _check_carrier_routes(weather: Node3D) -> void:
+	# Public campaign actions. Exercise the battery route as well as the live
+	# carrier. The export omits the fixture, the short version omits both.
+	if not ResourceLoader.exists("res://campaign/campaign.gd") or not ResourceLoader.exists("res://tests/campaign_fixture.gd"):
+		return
+	var fixture = load("res://tests/campaign_fixture.gd")
+	var campaign = load("res://campaign/campaign.gd")
+	var feedback = weather._reply
+	for route in ["patrol","blackout"]:
+		var shift = campaign.new()
+		fixture.opening(shift,"call","crew",route)
+		fixture.route(shift,"tower")
+		fixture.receive(shift)
+		var line := "5" if route=="patrol" else "1"
+		fixture.acts(shift,["patch:"+line+":3","test:"+line])
+		weather.sync({"time":shift.time,"context":shift.state,"power":shift.power})
+		_check(feedback.ridge.visible and not feedback.lot.visible,"Carrier did not reach the tower")
+		for i in 36:
+			weather._process(.1)
+			_check(weather._beacon.get_shader_parameter("strength")>1.,"Missing red tower landmark")
+		fixture.acts(shift,["window:north","test:"+line,"unplug:"+line,"window:west"])
+		weather.sync({"time":shift.time,"context":shift.state,"power":shift.power})
+		_check(feedback.lot.visible and not feedback.ridge.visible,"Removing the wire darkened the west lot")
+		var snapshot: Dictionary = shift.dump()
+		shift.act("dial:0188")
+		weather.sync({"time":shift.time,"context":shift.state,"power":shift.power})
+		_check(not feedback.ridge.visible and not feedback.lot.visible,"Carrier remained after dialing")
+		shift.restore(snapshot)
+		weather.sync({"time":shift.time,"context":shift.state,"power":shift.power})
+		_check(feedback.lot.visible,"Restoring after a window visit lost the reply")
+		fixture.acts(shift,["dial:0188","hangup","patch:"+line+":3"])
+		fixture.route(shift,"booth")
+		fixture.receive(shift)
+		var site = weather._yard.booth
+		weather.sync({"time":shift.time,"context":shift.state,"power":shift.power})
+		_check(site.mari.root.visible,"Window empty after the West Lot call")
+		_check(fixture.command(shift,"booth","sleeve"),"Dialing early blocked the rescue")
+		shift.tick(11.175)
+		weather.sync({"time":shift.time,"context":shift.state,"power":shift.power})
+		var during: Transform3D = site.mari.root.transform
+		var save: Dictionary = shift.dump()
+		shift.tick(9.)
+		weather.sync({"time":shift.time,"context":shift.state,"power":shift.power})
+		_check(not site.mari.root.visible and site._hooked,"Live route did not vacate the booth")
+		shift.restore(save)
+		weather.sync({"time":shift.time,"context":shift.state,"power":shift.power})
+		_check(site.mari.root.visible and site.mari.root.transform.is_equal_approx(during),
+				"Actual save did not resume her rescue in place")
 
 func _check_views(weather: Node3D, cam: Camera3D) -> void:
 	weather.sync({"time":.0,"watching":true})

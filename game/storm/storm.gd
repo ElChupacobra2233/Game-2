@@ -630,7 +630,10 @@ func _process(delta: float) -> void:
 	if _panes[0].view:
 		_refresh_windows(delta)
 	_yard.tick(delta)
-	_beacon.set_shader_parameter("strength",1.37 if _reduced_flash else smoothstep(.55,.97,sin(_age*2.3)) * 1.77)
+	# During a manual carrier test the visible reference is the red marker.
+	# Keep it lit above the paired white lamps for the whole observation.
+	var fixed := _reduced_flash or _reply.ridge.visible or _reply.lot.visible
+	_beacon.set_shader_parameter("strength",1.37 if fixed else smoothstep(.55,.97,sin(_age*2.3)) * 1.77)
 	if _quiet:
 		if _strike >= .0:
 			_set_flash(0.)

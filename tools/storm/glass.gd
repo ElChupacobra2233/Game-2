@@ -93,7 +93,7 @@ func _run() -> void:
 		state.context = {"water":7.1,"flags":{"ridge_reply":true}}
 		_sync()
 		camera.fov = 57.
-		for x in [-1.344,.0,1.344,2.688]:
+		for x in [-2.688,-1.344,.0,1.344,2.688]:
 			camera.position = Vector3(x,1.58,-1.29)
 			camera.look_at(Vector3(-2.,.8,-12.))
 			await _shot("ridge"+str(int(x*1000)))
