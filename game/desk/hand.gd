@@ -171,10 +171,16 @@ func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 	# While reaching across the desk, support the forearm above its front
 	# edge. Let the elbow drop close to the ribs as the hand comes back.
 	var supported := _over_table(joint)*(1.-smoothstep(.92,1.15,joint.y))
-	var returning := smoothstep(.18,.84,phone.lift)*(1.-supported)
-	var low := lerpf(-.229,-.53,returning)
-	var below := camera.to_local(joint).y-lerpf(.075,.14,returning)
-	var elbow := camera.to_global(Vector3(.285*side,minf(low,below),.12))
+	var carry := smoothstep(.18,.84,phone.lift)
+	var returning := carry*(1.-supported)
+	# Bring the elbow in for a sideways reach. Otherwise the forearm
+	# hides the entire grasp until the receiver is past the lamp.
+	var wrist := camera.to_local(joint)
+	var tuck := smoothstep(.16,.35,side*wrist.x/maxf(.31,-wrist.z))*(1.-carry)
+	var room := smoothstep(.68,1.02,absf(camera.global_position.z))
+	var low := lerpf(-.229,-.53,returning)-.082*tuck*room
+	var below := wrist.y-lerpf(.075,.14,returning)
+	var elbow := camera.to_global(Vector3((.285-.181*tuck)*side,minf(low,below),.12))
 	var desired := (_rig.global_basis.inverse()*(elbow-joint)).normalized()
 	var tangent := rest_axis.z.lerp(down,.52).normalized()
 	# Avoid folding the cuff back on itself if the operator turns during a release.
@@ -182,7 +188,7 @@ func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 	_set_cuff(Basis(Quaternion(rest_axis.z,tangent))*rest_axis)
 	var axis := _sleeve.global_basis.inverse()*(elbow-joint)-Vector3.BACK*.062
 	var dir := axis.normalized()
-	var sag := camera.global_basis*Vector3(.012*side,lerpf(-.024,-.034,returning),.046)
+	var sag := camera.global_basis*Vector3((.012-.080*tuck)*side,lerpf(-.024,-.034,returning),.046)
 	var curve := _sleeve.global_basis.inverse()*(sag + Vector3.UP*.026*supported)
 	for key in ["Palm","Nail"]:
 		_materials[key].set_shader_parameter("looseness",1.-smoothstep(.64,1.,contact))

@@ -52,7 +52,8 @@ func run() -> void:
 	if clean:
 		game.prefs.grain = false
 		game._apply()
-	await advance(130)
+	# Finish the opening dateline before moving the clock to Bus 7.
+	await advance(330)
 	game.shift.tick(960.-game.shift.time)
 	game.use("red")
 	await advance(8)

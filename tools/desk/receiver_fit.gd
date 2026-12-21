@@ -62,7 +62,7 @@ func exercise(id: String, fps: int, hands: bool) -> void:
 
 # Sample the actual sleeve through the same bend as pencil/writing.gdshader.
 # A straight line from the wrist to the elbow misses the lowest fold.
-func clearance(arm: Node3D) -> float:
+func clearance(arm: Node3D, grasp := false) -> float:
 	var sleeve: MeshInstance3D = arm._sleeve
 	var cloth: ShaderMaterial = arm._materials.Wool
 	var direction: Vector3 = cloth.get_shader_parameter("direction")
@@ -73,6 +73,12 @@ func clearance(arm: Node3D) -> float:
 			var points: PackedVector3Array = sleeve.mesh.surface_get_arrays(index)[Mesh.ARRAY_VERTEX]
 			for j in range(0,points.size(),29): vertices.append(points[j])
 	var low := INF
+	# Outer thumb joint in tools/desk/grip.py. Sample the visible edge
+	# of the sleeve across the knuckle as the hand takes the handset.
+	var thumb := Vector2.ZERO
+	var screen := root.get_visible_rect().size
+	var right := -INF
+	if grasp: thumb = eye.unproject_position(arm._hand.to_global(Vector3(-.037,-.001,.032)))
 	for v in vertices:
 		var u := clampf((v.z-.018)/.088,0.,1.)
 		var normal := Vector3.BACK.lerp(direction,smoothstep(0.,1.,u)).normalized()
@@ -84,6 +90,11 @@ func clearance(arm: Node3D) -> float:
 		var point := sleeve.to_global(center+radial*(1.+.16*bend))
 		if absf(point.x)<1.32 and absf(point.z)<.52:
 			low = minf(low,point.y-.760)
+		if grasp and not eye.is_position_behind(point):
+			var pixel := eye.unproject_position(point)
+			if absf(pixel.y-thumb.y)<.02*screen.y: right = maxf(right,pixel.x)
+	if grasp:
+		check(right<thumb.x-.012*screen.x,"The sleeve leaves the grasp visible from the chair")
 	poses += 1
 	return low
 
@@ -104,7 +115,8 @@ func reach(id: String, pose: String) -> void:
 			if desk._dialer.focused: desk._dialer._process(1./60.)
 			desk._process(1./60.)
 			if phone.arm.visible and (frame%2==0 or frame==9):
-				low = minf(low,clearance(phone.arm))
+				var grasp: bool = held and id=="red" and pose=="seat" and frame in [6,8,9,12,14]
+				low = minf(low,clearance(phone.arm,grasp))
 	if desk._dialer.focused: desk.dial_leave()
 	print(id," / ",pose," / minimum desktop clearance %.2f mm" % [low*1000.])
 	check(low>0. and low<INF,id+" clears desktop on "+pose+" reach")
