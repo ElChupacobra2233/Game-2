@@ -711,7 +711,7 @@ func _objective() -> String:
         if not _seen("checkin"):
             return "Check in with Vega on the radio • 155.7"
         if not _seen("map"):
-            return "Try a pin at the Pine Rest on the wall map."
+            return "Try a pin at Pine Rest on the desk or wall map."
         if not _seen("directory"):
             return "Look up Pine Rest in the desk directory."
         if not _seen("motel"):
@@ -742,8 +742,8 @@ func _objective() -> String:
             return "Give Vega your map mark on 155.7 by 00:10."
         if not _bridge_reported():
             if not _checked_crossings():
-                return "Replay Bus 7 at the CRT or check the wall map • 00:12."
-            if not _seen("directory_after"):
+                return "Replay Bus 7 at the CRT or check either map • 00:12."
+            if not _knows_cab():
                 return "Replay Bus 7 at the CRT or use the desk directory. Call by 00:12."
             if not _patrol_in_time():
                 return "Call the driver directly by 00:12. Replay Bus 7 at the CRT if needed."

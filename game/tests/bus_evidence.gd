@@ -111,6 +111,7 @@ func beds() -> void:
     for omitted in ["vega","directory","filing","none"]:
         fresh()
         send(["tape","radio:155.7","checkin"])
+        check("desk or wall" in s.objective,"the dispatch chair is an option in training")
         if omitted!="vega": s.act("heard:checkin_1")
         send(["map","pin:Pine"])
         if omitted!="directory": s.act("directory")
@@ -130,6 +131,13 @@ func beds() -> void:
         send(["hangup","advance"])
         check(s.time==960. and str(s.history).count("rabbit")==int(called),"one jacket note on receipt")
         check(("EXT2174" in s.screen)==called,"remember a completed call before red pickup")
+        var before:Dictionary=s.dump()
+        send(["red","heard:bus_river_0","hangup"])
+        check("either map" in s.objective and "bridge" not in s.objective,"both charts after an interrupted bell")
+        s.act("map")
+        check(("directory" in s.objective)!=called and "Replay Bus 7" in s.objective,
+            "the dispatcher can call back without a redundant directory visit")
+        s.restore(before)
         send(RIVER)
         check("EXT2174" in s.screen,"match Seven to the previous directory when Cal identifies himself")
         readable()
