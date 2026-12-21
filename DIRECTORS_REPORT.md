@@ -59,7 +59,7 @@ This is the spoiler log for the current playable route. The [emergency database]
 
 | Decisions reviewed | What the player can work out | Remaining risk to test |
 | --- | --- | --- |
-| Bus 7, Medic 3, Exchange | Corroborate the road from two witnesses or paper. Hear the obstruction before naming it. Compare an approach photograph against a live hazard. | A practiced player can send the walking crew immediately. Watch where a new player thinks the queue came from. |
+| Bus 7, Medic 3, Exchange | Name the crossing from memory, or read a pin directly after all three sounds and a response from Cal, Vega or Tess. Hear the obstruction before naming it. Compare an approach photograph against a live hazard. | A practiced player can send the walking crew immediately. Watch where a new player thinks the queue came from. |
 | Grange, Spur, Release | Interpret the exits and lever markings, then decide which district takes water. The spur changes which gate can be used. | Pulling the other lever costs only the correction time. A caller’s objection needs to sound urgent. |
 | Fir Bend, missing Wren | Use the wet route, sign and ice machine to place people. A favor to Bea can save Sol much later. | The offer to help Sol is easy to miss on standby. Check discovery before adding guidance. |
 | Radio tower, County, West Bench | Read the exterior lamps, compare June’s gate with Lenora’s stairs, recognize a party line. Losing Ansel closes a line briefly and costs a vehicle later. | Counting lit lamps is easy once learned. Preserve the second use of this knowledge under time pressure. |
@@ -103,10 +103,27 @@ The goal of the first minute is to let the operator make out a crossing through 
 | Same horn from Medic 3 | 15.3 dB |
 | Lenora's two reports | 17.2 and 16.7 dB |
 
-Twelve streams were active together at the busiest sampled pickup. The highest observed output peak was −5.9 dBFS. No captured blocks were dropped. Cutting power left the four weather players and the previous voice was gone. The two caption inventories passed at 178 takes and 796.92 seconds for the standalone shift, 693 takes and 3,238.39 seconds for Extended. That includes the two delayed replies with dialogue text off. The open question is whether a listener recognizes the same horn from the two positions at home volume. The captions preserve that route.
+Twelve streams were active together at the busiest sampled pickup. The highest observed output peak was −5.9 dBFS. No captured blocks were dropped. All four weather loops continued through power loss. The previous voice was gone. The two caption inventories passed at 178 takes and 796.92 seconds for the standalone shift, 693 takes and 3,238.39 seconds for Extended. That includes the two delayed replies with dialogue text off. The open question is whether a listener recognizes the same horn from the two positions at home volume. The captions preserve that route.
 
 ## Loading the desk
 
 The direct scene loaded and exited cleanly in an eight-frame headless launch. It took 210.1 seconds under contention, with 37.86 seconds of user CPU and a peak resident size of 759 MiB. Six local textures now avoid lossless WebP decoding at first inspection. The before and after images and mip levels matched. In two full-scene tests, combined first opens of the directory and crossing card used 1.78 → 1.08 and 2.25 → 1.57 CPU seconds. The price is 95.36 MiB of installed data and about 20.64 MiB in a level-six ZIP of these assets. Actual package sizes are a separate measurement.
 
 Whole-scene CPU times moved in opposite directions across the two pairs. There is no basis for promising faster startup. The next point to measure is the first time the operator starts the Extended shift. A separate headless comparison measured 31 ms of main-thread CPU at clock-in for standalone and 5,958 ms for Extended. The extra cost of loading the late equipment on this first selection needs isolating.
+
+
+## Second look at the opening
+
+The revised 720p seated view now says where Kit left the cassette, shows how to stand and keeps the clocks visible. A newly visible signal on the radio lined up with a menu arrow. Read together, they implied that Extended shift selected 162.4. The arrow has gone and the title shade extends over the dial. The geometry suite passed 3,344 checks after that change. The 1080p original confirms the separate issue of the lamp’s nearly white underside. Check the same angle on the final build.
+
+There is another way into Cal’s story. Hear Vega’s request, consult the directory and file the three rooms. Now you can ask Cal who is aboard before the first red ring. One child has a live rabbit, the other a bag. If you call again after the rescue, Cal remembers the question. The first recorded panic and ordinary conversation still work if you never ask. That is the better reason to make the optional call. A future performance should clarify that eight children get off at the Grange before anyone finds them a bed.
+
+The latest save pass included 268 recovery checks and 173 transfer checks. All passed. A file with a valid length and checksum but a malformed recording, incident log or patch board now falls back to a playable copy. The handover survives, and the damaged primary cannot displace the useful backup.
+
+### Performance notes for direction
+
+The five priority roles need an acting session. In the first isolated listening pass through all 42 Cal cues and all 67 Lenora cues, the strongest details are a stubborn latch, a child with space on a rabbit’s tag and a pair of shoes left on a mat. Cal calls into the river at nearly the same distance from the microphone as when driving. In the quiet version, the child is just about audible through the language he uses. In the dangerous version he should turn away halfway through a word to try the handle again. Keep a separately recorded line at the original microphone position for intelligibility.
+
+In Lenora’s emergency, try a take where she is counting the seconds of oxygen remaining and cannot afford a second explanation. On the call about her father, leave time to hear whatever she thinks of saying instead of asking for her calls to be held. Her later offer of the lift van needs to land as the next thing she thought of doing for him. A conspicuous pause splits “Mrs. Dunn” in the transport report. Lyle’s “lead” on the tower circuit can sound like the metal. Both have been sent back for an offline pronunciation check.
+
+Kit is most believable on the last sentence of the first cassette. Let the red phone’s faulty clock be the irritating detail he has nearly forgotten to mention. The later identity test works because the cup is already familiar. In the full 25-cue comparison his delivery on “Tell Pat’s wife” is too close to his weather bulletin. Ask for a second version where he has just looked through the cab window and has to turn his back to finish.
