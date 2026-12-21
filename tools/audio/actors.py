@@ -136,6 +136,13 @@ def performance(scene, line):
         # Separate the two counts so "gloves" survives the patrol radio filter.
         speed = .875
         text = text.replace("two gloves and", "two gloves, and")
+    elif scene == "c3_tower_leads":
+        # A patch cable. Keep the long vowel distinct through the line filter.
+        text = text.replace("old lead", "old leed")
+    elif scene == "c3_masons_safe" and "Mrs. Dunn" in text:
+        # A period after the title made Lenora stop before the surname.
+        text = text.replace("Mrs. Dunn", "Missus Dunn")
+        speed *= .946
     elif scene == "c3_check_counter_0":
         # Let Bea finish the name before she explains the promise.
         text = text.replace("Nell took one. ", "Nell took one.\n")

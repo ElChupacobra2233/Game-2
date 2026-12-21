@@ -22,6 +22,8 @@
 | `bus_saved_1`, `bus_saved_2` | Carry the second count into the glance behind him. The current “there’s a set of lights” begins a new, evenly stressed report too quickly. Let the thank-you live a little longer. |
 | `medic_blocked_2`, `medic_blocked_4` | The request for someone on foot still has an audible join. Keep “somebody over” on one breath. An almost half-second listening beat now fits after “gone”. Do a take where Lenora is too late to hide how close she was. |
 | `handover_1`, `handover_5` | Kit’s instructions still fall in pairs. Let the downspout distract you once. Leave the last filing tip to the moment you put the checklist down. |
+| `c5_lights_loss_0` | The pause after “wife” works. The rest is too measured. Try keying off to send Pat’s wife a better account of what happened, then finding there isn’t one. |
+| `c3_masons_safe_0`, `c3_tower_leads_0` | Say “Missus Dunn” as a single name. The old lead is a patch cable and rhymes with “feed”. Retain the ordinary spellings on the page. |
 | `motel_alarm_1`, `motel_lost_0` | The driver’s absence is a private realization. Keep the request for help alive into the last word. On the loss branch, prepare to speak to Amos’s sister before the line goes quiet. |
 | `relay_shock_3` | The repeated plea has a synthetic register change. Keep both warnings in Tess’s voice and make the second one cost more time. |
 | `window_warning_0`, `behind_0`, `c6_readback_0` | The shared voice risks disappearing into the air filter. Get strong dry consonants in the whisper. At the desk let the editor put the faint other voice back on the circuit. |

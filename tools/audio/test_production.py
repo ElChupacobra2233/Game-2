@@ -60,6 +60,17 @@ class Production(unittest.TestCase):
     def test_extended(self):
         self.verify(True)
 
+    @unittest.skipUnless(actors.CAMPAIGN.is_file(), "Extended script absent")
+    def test_spoken_names(self):
+        lines = {f"{scene}_{index}": line for scene, index, line in actors.cue_sheet(True)}
+        for key, printed, spoken in (
+                ("c3_masons_safe_0", "Mrs. Dunn", "Missus Dunn"),
+                ("c3_tower_leads_0", "old lead", "old leed")):
+            line = lines[key]
+            directed, _, _ = actors.performance(key.rsplit("_", 1)[0], line)
+            self.assertIn(spoken, directed)
+            self.assertIn(printed, line["text"])
+
     def verify(self, campaign):
         with TemporaryDirectory() as name:
             path = Path(name) / "packet.zip"

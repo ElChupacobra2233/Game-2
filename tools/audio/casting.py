@@ -145,6 +145,7 @@ ALTERNATES = {
     "relay_shock_3": "The first warning is for the operator. The second time the water has moved. Let it change the pace.",
     "c2_wren_danger_3": "You have been correcting her all night. Hear who moved only when you say it.",
     "c3_tower_leads_0": "Point to each end of the cable. Say “lead” to rhyme with “feed” on the second sentence.",
+    "c3_masons_safe_0": "Speak “Mrs. Dunn” as a single name. Check the driver is letting go of the keys before you say where they went.",
     "c4_ident_wait_0": "Ask dispatch to stay with you. The bolt has already moved a fraction.",
     "c4_ident_danger_3": "Try opening one hand. You cannot take the risk without a witness.",
     "c4_gravel_word_0": "Check that Sol has heard the first bit before giving him the part about the baby.",

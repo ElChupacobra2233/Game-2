@@ -207,7 +207,8 @@ def direct(x, line):
         offsets = d.random(lo, hi, n)
         x = distress.project(x, list(zip(times, offsets)), None, rough)
         if delivery in ("urgent", "relief"):
-            intake(x, .19)
+            # Give the name and the driver room on the same radio report.
+            intake(x, .08 if "Mrs. Dunn" in line["text"] else .19)
     return x
 
 
