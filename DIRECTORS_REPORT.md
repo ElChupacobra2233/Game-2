@@ -353,3 +353,21 @@ The first desktop retry at 1280 × 720 on the previous candidate timed out waiti
 In a separate window at 640 × 360 on `a123f867`, the keyboard could already open the notebook while the chapter name was up. Closing it exposed the desk. The operator saved at 23:47:04, stood up, moved back and clicked Load shift. The desk, camera and saved time returned. Mouse movement reached the terminal and the beige telephone. All four digits of 6211 appeared, Ora picked up at Pine Rest and Quit to desktop closed the window without a reported engine error. This was a source run under Xvfb with synthetic X11 input, a disposable profile and the Dummy audio driver.
 
 The [two handheld workloads](docs/qa/performance.md) suggest a priority for hardware testing. A window update or refreshing CAM 03 can nearly double the submitted draw calls. On the monitor the room must exist twice in the same view. Watch the frame as the operator turns away from it. Check the smallest writing before recommending reduced resolution. These scenes used 25 ms simulation steps and software rendering. No tested frame rate on a handheld follows from those settings.
+
+
+## Where I would watch for drifting attention
+
+I marked the last spoken line before each ordinary pause in both controlled rehearsals. My question was what an operator who had already solved the case might still want to do. These are editorial judgments made after seeing the route. A blind session could change every category.
+
+| What the pause seems to offer | Original count | Original seconds | Revised count | Revised seconds |
+| --- | ---: | ---: | ---: | ---: |
+| Follow a lead or check a contradiction | 14 | 1,927.8 | 17 | 2,250.6 |
+| Sit with the result | 11 | 1,510.0 | 10 | 1,395.4 |
+| Wait for something specific to happen | 10 | 1,365.0 | 10 | 1,365.0 |
+| Little left for a prepared operator to do | 7 | 1,305.0 | 7 | 1,079.4 |
+
+The same seven lines precede the last group on both routes. Three waits shortened by a total of 225.6 seconds. After Hugo’s sandwich, 205.0 seconds became 145.0. After the recorded exchange about backing out the bus, 278.8 became 173.2. After Alice’s appointment, 201.8 became 141.8. Much of that time moved into other long pauses.
+
+The untouched waits deserve attention next. They follow the baby at the camp (178.2 seconds), the ward evacuation (172.6), the joke about the shoes (102.0) and the boy’s tag for the rabbit (166.6). Watch for an operator checking the same completed item repeatedly. Ask afterward what they were waiting for. Someone protecting Wren until the promised report may look just as still as someone who has lost track of the shift.
+
+The private timing review pairs each interval with the preceding recording, the next event and a question for the observer. It allows a direct comparison only when both samples contain a long pause after that same cue. The first-time operator should never see those questions or hear the examples before play.
