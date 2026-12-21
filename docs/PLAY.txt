@@ -38,9 +38,11 @@ Standby lets field reports finish. Move or press Esc to end standby.
 The clock runs during conversations and while you examine papers. Pause
 the game to stop it.
 
-Retry returns to the most recent incoming incident. The game keeps
-a local autosave and a separate manual save. New shift replaces both.
-Interrupted dialogue restarts at the beginning of the current sentence.
+Retry returns to the latest incident or chapter handover. The autosave,
+manual save and retry point stay on this computer. If an autosave is
+damaged, Continue checks the other saves for that shift. New shift asks
+before replacing progress. Cancel keeps your night intact. An interrupted
+sentence restarts from the beginning when you restore a save.
 
 Controller   Left stick to walk, right stick to look, A to interact, B to
 back out. Press View for notes, Menu to pause, Y for your light and X to

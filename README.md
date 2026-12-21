@@ -33,7 +33,9 @@ Extract an entire desktop archive and run `HighWaterHotline.exe` or `./HighWater
 
 To write with a controller, open the log with View and choose Write. Move between keys with the D-pad or left stick. Press A to type, X to erase or Y to add a space. Use the right stick to move the caret and B to return to the log. You can switch to a physical keyboard during an edit.
 
-Movement gets you up from the chair. Look left for the directory and dial four digits, then CALL. Choose either the folded map on the desk or the map on the right wall. They share pins. Trace a route to compare the approach to each crossing. The CRT can play an old version of a call, compare it to a revision and wait for the next report. The clock runs while using equipment. Retry restores the last incident. A manual save is independent of autosave. Interrupted speech repeats from the start of the sentence.
+Movement gets you up from the chair. Look left for the directory and dial four digits, then CALL. Choose either the folded map on the desk or the map on the right wall. They share pins. Trace a route to compare the approach to each crossing. The CRT can play an old version of a call, compare it to a revision and wait for the next report. The clock runs while using equipment. Retry restores the latest incoming incident or chapter handover. A manual save stays independent of autosave. Continue checks the other save slots and backups when the primary autosave is unreadable. Starting over asks for confirmation. Interrupted speech repeats from the start of the sentence.
+
+For a comparison, listen through the end of two versions of the same incident. Reading and advancing the captions counts too. The timecard in the hall has the same zoom, pan and transcript controls on both impressions.
 
 ## Run from source
 
@@ -46,6 +48,8 @@ tools/qa/verify.sh
 python3 tools/package.py --edition demo
 python3 tools/package.py --edition extended
 ```
+
+The verification script audits the recording manifest, source files, script signatures and import metadata before Godot opens the project. Run `python3 tools/audio/inventory.py` for that audit alone. For a contended build computer, set `HWH_QA_TIMEOUT` to the time available in seconds per stage. Each failure still blocks export. See [the director’s report](DIRECTORS_REPORT.md) for the evidence and remaining hardware checks.
 
 The packager requires Python 3.12+, Bash, Git and a Linux build host. It builds a clean Git revision, tests it and verifies both archives under `build/packages`. Uncommitted changes are deliberately excluded. For a real-time, headless opening run `godot --headless --max-fps 30 --path game -s ../tools/qa/long_shift.gd`. Use `campaign_clock.gd` in the same directory for the longer shift. See the [input tests](tools/qa/player/README.md) for keyboard and controller routes. Use `tools/qa/capture.sh` with a private display for scripted frame captures. See [QA](PLAYTEST_RESULTS.md) and [limitations](KNOWN_ISSUES.md).
 
