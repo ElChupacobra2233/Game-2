@@ -76,6 +76,27 @@ func _progress_paths(prefix:String) -> Array[String]:
 		files.append(primary+".old")
 	return files
 
+# An absent name authorizes deletion. Check every entry and the complete
+# rollback set before moving the first file. Legacy markers lack a prefix.
+func _valid_restart(prefix:String, journal:Dictionary, files:Array[String]) -> bool:
+	var owner:Variant = journal.get("prefix",prefix)
+	if not owner is String or owner!=prefix: return false
+	if not journal.get("present") is Array or journal.present.size()>files.size(): return false
+	var absent := {}
+	for file in files: absent[file.get_file()] = true
+	for name in journal.present:
+		if not name is String or not absent.erase(name): return false
+	for file in files:
+		var prior := FileAccess.file_exists(file+".prior")
+		if absent.has(file.get_file()):
+			# Only fresh auto and checkpoint files can appear during install.
+			if prior: return false
+			if file!=path(prefix+"auto") and file!=path(prefix+"checkpoint") and FileAccess.file_exists(file):
+				return false
+		elif not prior and not FileAccess.file_exists(file):
+			return false
+	return true
+
 # A restart spans six names. While this marker exists the previous night
 # still owns the desk. A crash during rename or rollback is recoverable
 # by replaying the same steps against only this edition's known filenames.
@@ -83,8 +104,9 @@ func recover(prefix:String) -> bool:
 	var marker := path(prefix+"restart")
 	if not FileAccess.file_exists(marker): return true
 	var journal := read_path(marker)
-	if not journal.get("present") is Array: return false
-	for file in _progress_paths(prefix):
+	var files := _progress_paths(prefix)
+	if not _valid_restart(prefix,journal,files): return false
+	for file in files:
 		if file.get_file() in journal.present:
 			if FileAccess.file_exists(file+".prior"):
 				if DirAccess.rename_absolute(file+".prior",file)!=OK: return false
@@ -118,7 +140,7 @@ func replace_shift(prefix:String, checkpoint:Dictionary) -> bool:
 			return false
 	for file in fresh:
 		if not _stage(file,fresh[file]): return false
-	if not write(prefix+"restart",{"present":present}): return false
+	if not write(prefix+"restart",{"prefix":prefix,"present":present}): return false
 	if not _install(prefix,present,fresh):
 		recover(prefix)
 		return false
