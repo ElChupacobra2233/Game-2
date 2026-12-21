@@ -61,6 +61,11 @@ func run()->void:
 	g.record.write("settings",{"master":10.,"field":-2.,"caption_size":INF,"subtitles":"false","limit":21,"keys_map":{"log":KEY_W}})
 	root.add_child(g)
 	m=g.menu
+	var original_size:=root.size
+	for size in [Vector2i(1280,800),Vector2i(1920,1080),original_size]:
+		root.size=size
+		await process_frame
+		check(is_equal_approx(g.vignette.get_shader_parameter("aspect"),root.get_visible_rect().size.aspect()),"Iris fits "+str(size))
 	g.curtain=0
 	check(g.prefs.master==1 and g.prefs.field==50 and g.prefs.limit==0 and g.prefs.subtitles and g.prefs.caption_size==23,"Invalid settings recover")
 	check(g.player.keys==Keys.STANDARD,"Duplicate binding repaired")
@@ -124,7 +129,11 @@ func run()->void:
 	await screenshot("credits")
 	g._command("back")
 	g.begin()
-	g.curtain=0
+	check(is_equal_approx(g.vignette.get_shader_parameter("fade"),1.),"Start of shift closes iris")
+	g._process(.25)
+	check(is_equal_approx(g.vignette.get_shader_parameter("fade"),.65),"Transition draws its intermediate state")
+	for tick in 3: g._process(.25)
+	check(g.curtain==0. and g.vignette.get_shader_parameter("fade")==0.,"Fully open on the first clear frame")
 	g.hud.intro_timer=0
 	g.hud.task_timer=0
 	g.hud.shown_task=g.shift.objective

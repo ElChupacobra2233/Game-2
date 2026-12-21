@@ -141,9 +141,8 @@ def aimed_at_terminal(im):
             not desk(im))
 
 def turn_to_terminal():
-    # Rotate the seated view to the CRT. Motion in the test display is
-    # scaled, like real X input, into the 1280-wide logical viewport.
-    fake_input(d, X.MotionNotify, detail=1, x=-round(285*w/1280), y=-round(25*h/720))
+    # The captured camera consumes the same physical delta at every resolution.
+    fake_input(d, X.MotionNotify, detail=1, x=-285, y=-25)
     d.sync()
     capture("aim", aimed_at_terminal)
 
@@ -188,7 +187,7 @@ def phone_register(im):
     return area(im,(641,189,897,231),lcd)>.58
 
 def call_from_desk():
-    fake_input(d,X.MotionNotify,detail=1,x=-round(156*w/1280),y=round(95*h/720))
+    fake_input(d,X.MotionNotify,detail=1,x=-156,y=95)
     d.sync()
     capture("aim-phone",aimed_at_beige)
     key('e')

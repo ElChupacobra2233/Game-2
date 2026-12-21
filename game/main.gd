@@ -64,7 +64,10 @@ var last_ringing := ""
 var silence := 0.0
 var autosave := 0.0
 var last_second := -1
-var curtain := 0.0
+var curtain := 0.0:
+	set(value):
+		curtain = value
+		vignette.set_shader_parameter("fade",value)
 var gamepad := false
 var applied_limit := -1
 var last_acoustic := ""
@@ -182,6 +185,11 @@ func _environment() -> void:
 	sky.environment = environment
 	world.add_child(sky)
 
+func _fit_iris() -> void:
+	var size := get_viewport().get_visible_rect().size
+	if size.x>0 and size.y>0:
+		vignette.set_shader_parameter("aspect",size.aspect())
+
 func _interface() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -191,6 +199,8 @@ func _interface() -> void:
 	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vignette.shader = preload("res://ui/surface.gdshader")
 	film.material = vignette
+	get_viewport().size_changed.connect(_fit_iris)
+	_fit_iris()
 	layer.add_child(field_view)
 	field_view.pin_at.connect(_pin)
 	field_view.close_requested.connect(_close)
@@ -454,7 +464,6 @@ func _reset_views() -> void:
 	menu.clear()
 	modal = ""
 	curtain = 0
-	vignette.set_shader_parameter("fade",0.0)
 	vignette.set_shader_parameter("aperture",0.0)
 	closing.close(self)
 
@@ -1001,7 +1010,17 @@ func _heard(id:String) -> void:
 
 func _input(event:InputEvent) -> void:
 	if not ui_ready or quitting: return
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value)>maxf(.32,prefs.dead_zone)):
+	if mode=="play" and event is InputEventMouseMotion and modal=="":
+		if Engine.get_process_frames()<=recaptured+1: return
+		# Canvas stretch rescales relative motion at 1080p. Use the physical
+		# sweep, with a canvas fallback for synthetic events.
+		var sweep:Vector2 = event.screen_relative if event.screen_relative!=Vector2.ZERO else event.relative
+		player.look(sweep)
+		# A resting mouse can drift. Keep showing the controller commands
+		# until there is a deliberate turn or an actual click.
+		if not gamepad or sweep.length_squared()<=4.: return
+		gamepad = false
+	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value)>maxf(.32,prefs.dead_zone)):
 		if player.device!=event.device: _controller(event.device)
 		gamepad = true
 	elif event is InputEventKey or event is InputEventMouseButton:
@@ -1013,8 +1032,6 @@ func _input(event:InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if mode=="play" and event is InputEventMouseMotion and modal=="":
-		if Engine.get_process_frames()>recaptured+1:
-			player.look(event.relative)
 		return
 	if mode=="play" and shift.ending=="" and modal=="notes" and documents.note_input(event):
 		get_viewport().set_input_as_handled()
@@ -2047,7 +2064,6 @@ func _window_frame(dt:float)->void:
 
 func _process(dt:float) -> void:
 	if not ui_ready or quitting: return
-	vignette.set_shader_parameter("aspect",get_viewport().get_visible_rect().size.aspect())
 	if mode=="title":
 		player.title_camera(dt)
 		return
@@ -2115,8 +2131,7 @@ func _process(dt:float) -> void:
 	hud.on_plate(director.entry,modal=="strike")
 	if standing_by:
 		hud.hook.text = "B  End standby     X  Skip line" if gamepad else "Esc  End standby     "+hud.keys.skip+"  Skip line"
-	curtain = maxf(0,curtain-dt*1.4)
-	vignette.set_shader_parameter("fade",curtain)
+	if curtain>0: curtain = maxf(0,curtain-dt*1.4)
 
 func _fade_out(dt:float) -> void:
 	if not closing.running:
