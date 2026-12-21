@@ -175,6 +175,10 @@ func is_revised(id: String) -> bool:
     return not versions.is_empty() and state.records.get(id,versions[0]) != versions[0]
 
 func finish_take(cue: String) -> void:
+    # The desk stamps the ending before speech advances on the last frame.
+    # A late caption cannot change the shot after Ruth has started her reply.
+    if not ending.is_empty():
+        return
     # Called by the dialogue queue on completion or an explicit caption
     # skip, never on selection or hang-up. A second call can be queued
     # while this one plays, so use the delivered cue rather than state.voice.
