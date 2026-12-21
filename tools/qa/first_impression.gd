@@ -115,6 +115,26 @@ func introduction() -> void:
 		check(not hud.hint.visible and not hud.objective.visible,"Leave large captions clear")
 		hud.caption("","",34)
 
+func crossing_record() -> void:
+	# The three audible clues can land together at the top of RECENT TRAFFIC.
+	var desk:=preload("res://ui/console.gd").new()
+	root.add_child(desk)
+	var calls:=["00:03:00   Red phone"]
+	for line in ["0","4","5"]:
+		calls.append("00:03:26   Bus 7   /   "+Shift.BUS_CLUES["heard:bus_river_"+line])
+	desk.on_glass("BUS 7",calls,{"replay:bus":"00:12:00   BUS 7   •   PLAY"})
+	for n in 3: await process_frame
+	var frame:=desk.history_scroller.get_global_rect()
+	var list:=desk.history_scroller.get_child(0)
+	for i in 3:
+		var row:Label=list.get_child(i)
+		check(row.text==calls[3-i] and frame.encloses(row.get_global_rect()),"Whole traffic clue visible  "+row.text)
+	check(frame.end.y<=desk.global_position.y+550.,"Traffic clears the ruled footer")
+	check(desk.history_scroller.get_v_scroll_bar().visible,"Older calls remain scrollable")
+	save_proof("crossing-log")
+	desk.queue_free()
+	await process_frame
+
 func run() -> void:
 	root.add_child(menu)
 	root.add_child(hud)
@@ -123,6 +143,7 @@ func run() -> void:
 		await process_frame
 		hud.hide()
 		await titles()
+		await crossing_record()
 		hud.show()
 		introduction()
 	menu.queue_free()

@@ -197,7 +197,9 @@ func on_glass(screen:String,history:Array,options:Dictionary,heading:String="CAL
 	screen_text.vertical_alignment=VERTICAL_ALIGNMENT_TOP
 	fill(self,Rect2(271,347,303,2),Color("cd883b"))
 	_phosphor("RECENT TRAFFIC",Rect2(271,357,300,26),15)
-	var list:=scroll_stack(self,Rect2(271,391,307,142),9)
+	# Three two-line entries fit before the bottom rule, including
+	# Cal’s bell when the siren and packing bins have just been logged.
+	var list:=scroll_stack(self,Rect2(271,385,307,156),6)
 	history_scroller=list.get_parent()
 	add_traffic(history,true)
 	choice_list(self,options,Rect2(597,116,413,417),"glass",17,42)
