@@ -216,3 +216,25 @@ One original desktop audio check reported a lost word. It stopped recording afte
 When a save has an intact checksum but broken links to its recordings, a malformed trust table or an impossible gate position, the menu now checks the next copy. The repeat host test passed 316 recovery and 173 transfer checks. The controller-only route with guidance off passed 245 checks at 1280 × 800. The guided keyboard and mouse route passed 472 checks at 1280 × 720 with sound captions retained, speech text disabled, enlarged transcripts, reduced flashing and high contrast. Both used injected input. In a second desktop configuration, a 40 Hz simulation passed 53 checks in 160 events. A physical handheld is still needed.
 
 The Extended title now prepares five textures after its first frame. An instrumented prototype reduced first clock-in work from 9.24 to 4.91 main-thread CPU seconds at the cost of keeping 47 MiB ready earlier. Both live entries worked with five requests still pending. Standalone leaves the helper out. Direct entry can still wait for demanded files, and quitting drains outstanding work. The service-room lights, spillway panel and radio now avoid resending unchanged values. A lighting test spanning 45 actions and the 81 telemetry and 101 radio checks passed. Those savings alone do not establish frame rates.
+
+## What a returning dispatcher keeps
+
+I used the original source to create 22 saves in the old file format. Both editions stopped in the middle of Cal’s emergency. The Extended shift also saved the initial retry point and the autosave on arrival in chapters II through VI, once after Tess survived and again after losing her. The source confirmed that those 20 saves discarded the briefing.
+
+With the originals out of reach except for a single copy, both editions recovered the time, handset, sentence and handwritten note. Cal's line resumed once and the transcript stayed the same length. Both transfer slots restored their calls and consequences. The standalone reader passed eight checks. An Extended repeat advanced the desk, cleared the line and explicitly confirmed Retry so that an ignored command would fail. All 416 checks passed. These [source-to-source checks](docs/qa/continuity.md) exercise real saved bytes on Godot 4.7.2. They do not cover a change to the words inside a recorded sentence. That needs its own comparison.
+
+## How expensive is the view from the chair?
+
+Both 720p runs used four warmup frames and eight measured frames in the same seated pose. Each sample synchronously read the image back from Mesa llvmpipe. The camera stayed still. Neither monitor nor pane requested an update during those eight frames.
+
+| Counter | 924b2113 | e6483e35 |
+| --- | ---: | ---: |
+| Server draw calls | 723 | 721 |
+| Submitted primitives | 1,378,398 | 1,378,460 |
+| Main viewport shadow primitives | 847,484 | 847,460 |
+| Texture estimate in MiB | 571.4 | 576.0 |
+| Peak resident memory in MiB | 2,102.5 | 2,042.5 |
+| Preparation / first draw in seconds | 76.704 / 165.874 | 261.974 / 518.933 |
+| Median / slowest readback in seconds | 64.894 / 84.760 | 48.000 / 81.688 |
+
+The VM lost 61–62% of CPU time to host contention, and its CPU quota throttled almost every sampling period. Those are **seconds** per readback. There is no credible speed comparison here. Shadows account for about three fifths of submitted primitives in the seated view. Measure their GPU cost as the camera starts moving, separately from recapturing the room or updating the security screen. The [profiling protocol](docs/qa/performance.md) specifies the two hardware targets.
