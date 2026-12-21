@@ -41,11 +41,17 @@ The roof, windows and gutter have separate positions. The fan bearing rattles ne
 
 | Cue sheet | Recording bank | Spoken lines | Sound clues |
 | --- | --- | ---: | ---: |
-| `game/sim/lines.json` | `game/sound/vo/` | 159 | 14 |
+| `game/sim/lines.json` | `game/sound/vo/` | 159 | 15 |
 | `game/sound/coda.json` | `game/sound/coda/` | 4 | 0 |
-| `game/campaign/lines.json` | `game/sound/campaign/vo/` | 467 | 36 |
+| `game/campaign/lines.json` | `game/sound/campaign/vo/` | 477 | 38 |
 
-The shared opening includes Cal's crossing corrections and five radio lines about the service wire at the exchange. Lenora answers the optional Ridge access inquiry on the beige phone. Let the memory of her father land before explaining what crews can carry on the walkway. The campaign bank covers chapters two through six, including 38 answers to 14 optional personal questions and seven ending calls. Bea’s penny dish and Lenora’s envelope each get two lines, with a different reading for each rescue outcome. The four aftermaths belong to the demo.
+The shared opening includes Cal's crossing corrections and five radio lines about the service wire at the exchange. Lenora answers the optional Ridge access inquiry on the beige phone. Let the memory of her father land before explaining what crews can carry on the walkway. The campaign bank covers chapters two through six, including 14 optional personal questions and seven endings. Bea’s penny dish and Lenora’s envelope each get two lines, with a different reading for each rescue outcome. The four aftermaths belong to the demo.
+
+Listen to the fourth revised Bus 7 cue, `bus_saved_3`, as one last moment inside the bus. The three pitches of a horn come through the back windows. A bottle rolls and comes to rest. Preserve the horn’s pitch intervals in `medic_blocked_0`, heard from beside the driver of the ambulance. Give the listener time to make the connection before Lenora describes the road.
+
+At the Grange the pencil hits twice at 0.18 and 0.49 s. The near line answers at 0.74 s and the delayed line at 1.64 s. The same intake, sob and hummed note return in both 3.8 s slots. Keep the two timed captions and the complete transcript equivalent. Changing the source sob in `c4_ident_danger_0` also requires rebuilding `c4_ident_kitchen_0` and `c4_ident_stockyard_0`.
+
+The line to Sol on the orchard steps, `c4_gravel_word`, has two separate recordings. Ira turns away from the phone into the yard, then comes back to it. Preserve the change of distance. Dawn has a similar listening decision. Leave the open line after Ruth’s first unanswered question, and on the attended route give “Tomás Ríos” the full weight of a name.
 
 Vega’s radio reply `c4_badge_confirm` accepts either form of prior confirmation before addressing Quinn. Lyle acknowledges the verified test and tape in `c4_register_signed`. While Maris listens for her daughter, `c4_live_grange` and `c4_wait_register` ask the dispatcher to keep the Grange on tape until 02:16. If a relief cord still carries the siren when the final calls arrive, Lyle asks dispatch to leave it in. His phone cue `c6_live_hold` separates “three twenty-five” from “and forty-five seconds.”
 
@@ -67,6 +73,14 @@ At the extended shift's self-call stamp the mixer accepts two to four equipment 
 
 ## Offline authoring
 
+Run the checkout inventory **before opening the editor**. It needs only the Python standard library. It checks each cue against its script signature, mono 24 kHz Vorbis page sequence and final frame count, imported resource path, loop setting and manifest. It also checks dependencies for repeated and reversed sounds. Use `--edition demo` for the two shared banks or `--edition extended` to require the campaign bank as well. Both package targets run the corresponding preflight before import.
+
+```sh
+python3 tools/audio/inventory.py
+python3 tools/audio/test_inventory.py
+python3 tools/audio/test_production.py
+```
+
 Use Python 3.12 and a dedicated virtual environment. From the repository root, install `tools/audio/requirements.txt`. For synthetic voice generation only, put [kokoro-v1.0.onnx and voices-v1.0.bin](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.1) in a local directory outside the project. Set `MODELS` to that directory. The tool verifies the expected model hashes and caches dry reads there.
 
 ```sh
@@ -83,6 +97,7 @@ godot --headless --path game --script ../tools/audio/test_encounter.gd
 godot --headless --path game --max-fps 60 --script ../tools/audio/test_visitor.gd
 godot --headless --path game --max-fps 60 --script ../tools/audio/test_survey.gd
 godot --headless --path game --max-fps 30 --script ../tools/audio/test_playback.gd
+godot --headless --path game --max-fps 60 --script ../tools/audio/test_dispatch.gd
 godot --headless --path game --script ../tools/audio/test_mix.gd
 ```
 
@@ -104,7 +119,7 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 | `motel_1` | `suite` | Stress “was” as you correct yourself. Take a moment to think of your husband before offering the other rooms. |
 | `cal_early_0` | `loading_prechannel.wav` | Give the unit number on its own. Pause after “asking” to glance at the boy. |
 | `cal_early_1` | `jacket_prechannel.wav` | Reassure the boy while reporting to dispatch. Let the smile come through on “jacket.” |
-| `bus_present_0` | `wheel_prechannel.wav` | Mercer is Cal’s surname. Give it in one breath with “hang on.” Wipe the rim after “mustard” and finish the thought turned slightly away from the handset. |
+| `bus_present_0` | `wheel_prechannel.wav` | Mercer is Cal’s surname. Give him a beat before “Hang on.” Wipe the rim and finish the thought turned slightly away from the handset. |
 | `bus_present_1` | `route_prechannel.wav` | Count nine. Come back to the line to ask about the route. Keep the final consonant of “change” audible over the idle motor. |
 | `bus_clue_0` | `lowroad` | Describe the familiar turn as you approach it. Listen to the silence on the line before asking “Why?” |
 | `bus_confirm_0` | `floating` | A piece of the bridge drifts past. Let the thank-you land quietly on “You called it.” |
@@ -139,6 +154,14 @@ Cal uses one synthetic timbre in the moving bus, the river and the rescue. The s
 
 ### Speaker and caption QA
 
+The current three banks contain 640 spoken lines and 53 sound clues. The complete playback duration, including mutually exclusive outcomes, is 3,238.18 s. The fastest source caption is 18.00 characters per second. The encoded latch returns 13.3 dB below the original. The two Grange responses measure 0.994 correlation after time alignment. See [listening notes](docs/voice/LISTENING_NOTES.md) for the remaining performance problems.
+
+Ten temporary opening performances were edited from the approved, filtered 24 kHz Ogg files because the private dry masters were unavailable. `python tools/audio/pickups.py` checks these cuts against the original `924b2113` archive. Applying the cuts requires `--apply` and the unedited source files in an isolated checkout. This protects subsequent performances against double processing. The resulting ten Ogg files include one additional lossy encode. Use the original dry sources for a future studio remix. Nine timings remain identical. Lenora has 526 ms more to hear Ora after “gone” in `medic_blocked_4`.
+
+`test_dispatch.gd` runs the mixer and dialogue queue in real time with a camera at the seated position, default levels and maximum rain. It compares the speech feed to the rest of the sum before limiting. It crosses each weather loop boundary, interrupts the red set with a beige pickup, checks the dial tone, plays both sides of the ambulance obstruction and drops the power. One headless Godot 4.7.2 pass observed 12 simultaneous streams, a highest captured output peak of −5.9 dBFS and no dropped capture blocks. The feed cleared the rest of the mix by 8.6 dB during the first pickup, 15.7 dB over thunder, 16.3 dB during the mustard call, 13.0 and 15.3 dB during the two horns, and 17.2 and 16.7 dB on Lenora’s radio. This measures internal mix levels in selected windows. Device output, latency and comprehension still need live tests.
+
+### Earlier studio measurements before Operation First Impression
+
 The ten early pickups retain every original sample count, line ID and caption. They measured 0.1 to 0.7 LU quieter than their immediate predecessors using FFmpeg’s EBU R128 meter after Ogg decoding. The opening checks in `test_signals.py` measure the speech band over ten vulnerable phrases. Check names by ear. On the narrow radio channel “Cal’s” can still sound close to “cowls.” The radio, cassette and phone retain separate sound treatments.
 
 The two emergency pickups retain 147,840 and 117,263 samples. They measured −17.3 and −17.9 LUFS after decoding, unchanged to the nearest 0.1 LU. The final 42,240 samples of the first clip match the previous version exactly, including both latch impacts. Check the report on the red line immediately after the double siren. Listen for the final consonants in “bins” and “tracks.”
@@ -152,6 +175,13 @@ With default levels, the live desk played all three revised bus cues before the 
 Folding the mixer capture to mono cost at most 0.1 dB on speech and 0.6 dB on the chair. In a 380–3650 Hz speaker simulation the measured speech sections averaged at least 19 dB above the other sounds in each section. The chair cleared the background by 15.9 dB. These are Godot capture measurements. Physical laptop speakers and phones still need a listening pass. `test_signals.py` checks the encoded speech in this frequency band. `test_encounter.gd` checks mono cancellation in the live mix.
 
 ### Human pickup priorities
+
+Create the private recording books with the commands below. Each archive opens offline at `INDEX.html` after extraction. There is a printable script and matching CSV per performer. Keep the complete package and the selection log with production. The director should read the [session guide](docs/voice/SESSION_GUIDE.md) and [supervisor notes](docs/voice/SUPERVISOR.md) before separating role folders. Only use cleared adult performances for child sound elements.
+
+```sh
+python3 tools/audio/production.py build/private_audio/HighWaterHotline_Voice.zip --campaign
+python3 tools/audio/production.py build/private_audio/HighWaterHotline_Voice_Standalone.zip
+```
 
 Cast Cal first. The revised readings of “Cider” distinguish the question from the turn. His repeated unit number can still sound rehearsed, the strain can sound pitched, and Kit’s checklist sometimes falls on a regular beat. Have another reader play dispatch. Record the scene straight through before cutting individual files. Keep one actor across the school pickup, the emergency, the detour and the later calls.
 

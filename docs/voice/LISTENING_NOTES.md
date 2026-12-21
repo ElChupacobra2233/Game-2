@@ -1,0 +1,34 @@
+# Listening notes for Operation First Impression
+
+Private editorial reference. These are synthetic scratch performances. No actor, headphone panel or human playtest was involved in this review.
+
+## How to read the evidence
+
+The isolated audition used actual decoded game cues, including 24 kHz originals and 12 kHz review copies. The second pass logged an observation and a direction for every line from Cal, Lenora, Kit, Ora and the shared dispatcher role. The private evidence file `CUE_LEDGER.csv` covers all 693 timed cues. It has notes on these 225 lines and 33 additional performances and sound clues. An empty note means no individual judgment is recorded there. The mixed level, peak, speech-band level, duration, reading rate, script hash and encoded file checksum columns are measurements for each recording. A soft cue with a long listening pause will have a lower average. Do not level the cast by matching those averages.
+
+The diagnostic used digital samples from Godot at the desk. The wet-weather section in `AUDIO_DIRECTION.md` gives the measurements. Neither an isolated audition nor an internal digital capture tests the timing of a player reaching for the receiver, the listener's speakers or the emotional effect of choosing a route. The next review needs people who have never seen the chapter, with no spoken hints from the team. Ask what they think the lights were, what they heard next and when they connected the two vehicles.
+
+## First session
+
+| Role | Edited in the temporary mix | Remaining work for the actor |
+| --- | --- | --- |
+| Cal Mercer, 42 lines | A little engine idle now separates the surname from “Hang on”. The release on “river” is shorter, the second attack on “please” is gone, and there is less space between “lights” and “trying to pass”. Both rear-door impacts remain. | “Oh God” and “open” are still pitched. Give a real response to a door resisting his hand. The second “all nine”, the quiet last “light” and the question about the dam road are the strongest reference beats. Keep looking in the mirror as the words slow down. |
+| Lenora, 67 lines | A break moved away from “somebody over”. The listen after “gone” now has a quieter breath, with 526 ms added to the cue. “Mrs. Dunn” is joined and the gasp is lower. The lift and Grange calls sound like practical dispatch work. | There is still a seam in the request for someone on foot. “I could see the place from here” is too controlled. Give her the same view of the motel on both takes, and let her decide whether to admit it. Her hospital and family outcomes need more separation in the voice itself. |
+| Kit, 25 lines | Short room-tone edits and gain changes keep the existing pitch on the downspout and filing lines. | The checklist often falls in pairs. Find the next instruction on a real page. Keep the isolated “Oh” before the clock. The line to Pat’s wife starts well, then becomes too measured. Try to get it out without rehearsing it. |
+| Ora, 35 lines | Edits to the oxygen request and the call to his sister retain the original register. | The empty bottle and driver are stated more evenly than the stakes warrant. On the loss branch, what will she tell his sister? Keep the open-line request quiet. Her coda changes register while quoting the girl. Capture an alternative where Ora stays in her own voice throughout. |
+| Dispatcher, 56 lines across You and Operator | The readback has more unfiltered voice and clear stresses on Tomás Ríos. The faint leading syllables are the intentional second signal on the line. | Many late whispers are metallic. Keep the same adult actor behind the door and at the chair. Try the invitation to go home as a kindness. Print one unprocessed performance of each side before any double is added. |
+
+Cal’s statement about the Grange may be heard as a decision about lodging. If this confuses new players, audition “Nine. Eight check in at the Grange. My girl stays with me.” as an intake clarification. The current caption and recording remain unchanged. Clear a script revision before substituting new words.
+
+## Supporting performances and evidence
+
+- **Vega and Tess.** Vega’s delayed recognition of the yellow roof is effective. “Cal’s” still brushes against “cowls” over the radio. The second “cut the feed” at `relay_shock_3` shifts register so sharply that it can sound like another speaker. Have Tess hold her voice and spend more breath the second time.
+- **June.** On the order to lift South the scratch breath after “South” is rough and the line about Dean is too neutral. Record an uninterrupted safety take. The unverified circuit must still be June’s voice. The actor must have a practical reason to report the slicker without signalling the answer.
+- **Maris, Ora and Wren.** Keep Maris close and low while she holds the bolt. The child’s sob is recognizable and repetitive but has a synthesized vowel shape. Record one quiet effort with an adult and duplicate it. Keep both pencil tests identical apart from timing. Preserve the ice sound behind the first six and the independent route through Ora.
+- **Ira and Bea.** The two recovered orchard calls turn out toward Sol and return to the phone. Keep that change of distance. Hugo’s name still rings unusually high over the spur. Bea’s quiet focus on carrying the dish of pennies is stronger than her warnings. Use the former as an identity reference.
+- **Lyle.** The old lead is a cable. His new direction uses the vowel in “feed”, still softened by the line filter. The refusal at `c6_last_sacrifice_1` needs a clearer “don’t do it”. In the booth remember that the apprentice is listening to a sports page, with her hands already locked on the receiver.
+- **The 1965 exchange.** Pete and Wesley have similar vowel weight through the cassette. Cast three distinct adults. Let Glen’s request for the time finish. Parr should turn away from the caller for the order to Ruth. The listener can separate the tracks.
+- **Ruth.** The readback request sounds like a memory. The unanswered question “Are you still there?” sounds firm. Try concern for the person at the far end and leave a real chance for that person to speak.
+- **Recurring artifacts.** In the later campaign some urgent and relieved deliveries have almost the same inserted breath in the longest gap. Adjacent calls about the ward, the van or the keys make this especially obvious. Keep the production actor’s own breaths, including small, irregular ones. Use the unprocessed recording to judge the delivery before applying the phone, tape or radio sound.
+
+The repeated latch, the two sides of the ambulance horn, the duplicate sob, the reverse recording, the whispered double and the delayed chair movement are evidence. Their timing matters more than an exact match to the temporary voices. The recording books carry the line text and alternate intentions. The supervisor guide covers editorial sounds, two-position recording and timing constraints.
