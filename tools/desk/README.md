@@ -69,9 +69,13 @@ godot --headless --path game --fixed-fps 60 --script ../tools/qa/equipment.gd
 godot --headless --path game --fixed-fps 60 --script ../tools/desk/kit_host.gd
 godot --headless --path game --fixed-fps 60 --script ../tools/qa/player/motion.gd
 godot --headless --path game --fixed-fps 60 --script ../tools/desk/drawer_test.gd
+godot --headless --path game --fixed-fps 24 --script ../tools/desk/input_check.gd -- --pad --size=1920x1080
+godot --headless --path game --fixed-fps 40 --script ../tools/desk/input_check.gd -- --pad --size=1280x800 --extended
 ```
 
-The movement fixture sends keyboard and stick events to the dispatcher on a bare floor at 60 Hz. It measures the eye when a player starts to sit from the side and then walks away, reverses direction, crouches or turns. It also checks slow diagonal aim just outside the configured dead zone. Follow it with `tools/qa/seat.gd` and `tools/station/seat_camera.gd` in the furnished office.
+The movement fixture sends keyboard and stick events to the dispatcher on a bare floor at 60 Hz. It measures the eye when a player starts to sit from the side and then walks away, reverses direction, crouches or turns. It also checks slow diagonal aim just outside the configured dead zone and changes of target between physics ticks. Follow it with `tools/qa/seat.gd` and `tools/station/seat_camera.gd` in the furnished office.
+
+`input_check.gd` mixes mouse, keyboard and controller events in the production scene. It mutes the shift, reduces flashes, enlarges speech to 34 and the map transcript to 36. Only the jump to the Bus 7 call advances the incident clock directly. Both rates above are simulated. For camera tests, `mouse_look` receives screen pixels. For documents and instrument panels, `motion` receives canvas coordinates. A single mouse sample may traverse several 32-pixel radio detents. Keep the unused fraction of the turn and accept the final position on release.
 
 Loading a shift rebuilds the receiver, its lead and the operator’s hand at the saved line. A return to title closes both hook switches immediately. The drawer uses the same change of director memory to reset its position.
 

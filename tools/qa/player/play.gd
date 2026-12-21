@@ -102,6 +102,12 @@ func motion(pos: Vector2, delta: Vector2 = Vector2.ZERO, mask: int = 0) -> void:
 	e.button_mask = mask
 	send(e)
 
+func mouse_look(pixels: Vector2) -> void:
+	# A captured camera stroke is measured in screen pixels. The general
+	# motion helper takes canvas coordinates for dragging documents.
+	var delta := root.get_final_transform().affine_inverse().basis_xform(pixels)
+	motion(root.get_visible_rect().get_center(),delta)
+
 func mouse(pos: Vector2, code: MouseButton, pressed: bool) -> void:
 	var e := InputEventMouseButton.new()
 	e.button_index = code
@@ -166,7 +172,7 @@ func glance(dir: Vector3) -> void:
 			await frames(1)
 		else:
 			var factor: float = game.player.sensitivity * .00175 * game.player.camera.fov / 63.0
-			motion(root.get_visible_rect().get_center(),(err/factor).limit_length(380.0))
+			mouse_look((err/factor).limit_length(380.0))
 			await frames(1)
 	if pad:
 		axis(JOY_AXIS_RIGHT_X,0)

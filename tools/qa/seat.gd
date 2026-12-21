@@ -72,7 +72,7 @@ func face(point:Vector3,id:String)->void:
 		var mouse:=InputEventMouseMotion.new()
 		mouse.position=root.get_final_transform()*root.get_visible_rect().get_center()
 		mouse.global_position=mouse.position
-		mouse.relative=root.get_final_transform().basis_xform((error/rate).limit_length(360.))
+		mouse.relative=(error/rate).limit_length(360.)
 		mouse.screen_relative=mouse.relative
 		Input.parse_input_event(mouse)
 		Input.flush_buffered_events()

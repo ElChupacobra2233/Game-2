@@ -17,13 +17,12 @@ func point_at(target:Vector3,duration:float)->void:
 	var yaw:=atan2(-axis.x,-axis.z)
 	var pitch:=atan2(axis.y,Vector2(axis.x,axis.z).length())
 	var delta:=Vector2(angle_difference(from.x,yaw),pitch-from.y)
-	var middle:=root.get_visible_rect().get_center()
 	for i in range(1,count+1):
 		var u:=float(i)/count
 		var desire:=from+delta*smoothstep(.0,1.,u)
 		var error:=Vector2(angle_difference(desire.x,game.player.rotation.y),game.player.pitch-desire.y)
 		var scale:float=game.player.sensitivity*.00175*game.player.camera.fov/63.
-		motion(middle,(error/scale).limit_length(180.))
+		mouse_look((error/scale).limit_length(180.))
 		await frames(1)
 	await frames(3)
 
