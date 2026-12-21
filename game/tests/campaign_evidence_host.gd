@@ -109,6 +109,16 @@ func june() -> void:
     check("blue dress" in game.shift.history.back() and game.shift.state.panel.gate==2,"comparison is evidence, never a gate order")
     game._close()
 
+func tap_key(code:Key) -> void:
+    for down in [true,false]:
+        var key:=InputEventKey.new()
+        key.keycode=code
+        key.physical_keycode=code
+        key.pressed=down
+        Input.parse_input_event(key)
+        Input.flush_buffered_events()
+        await process_frame
+
 func night() -> void:
     var route:=Campaign.new()
     F.opening(route)
@@ -124,13 +134,26 @@ func night() -> void:
             press("replay:last")
             wait_for_sentence("c6_last_safe_2")
             check(not game.console.current_options.has("ruth_readback"),"the last sentence is still playing")
-            game.dialogue.skip()
+            await tap_key(KEY_SPACE)
             step(.25)
+            check(game.shift.options("crt").has("ruth_readback"),"Space completes the last muted caption")
+            # The panel can still show standby until the next clock tick.
+            await tap_key(KEY_SPACE)
+            check(game.shift.ending_id.is_empty(),"an extra skip cannot activate standby during the refresh")
+            if not game.shift.ending_id.is_empty(): return
+            step(1.)
+            check(game.console.current_options.has("ruth_readback"),"the CRT now offers the reply")
+            await tap_key(KEY_SPACE)
+            check(game.shift.ending_id.is_empty() and game.console.current_options.has("ruth_readback"),
+                "a second skip never signs the book")
+            if not game.shift.ending_id.is_empty(): return
             check(game._save("manual"),"save at the final decision")
             game._load_slot("manual",true)
             step(.25)
             await proof("ruth")
-            press("ruth_readback")
+            var focused:=root.gui_get_focus_owner()
+            check(focused!=null and focused.get_meta("command","")=="act|ruth_readback","the final answer has keyboard focus")
+            await tap_key(KEY_ENTER)
         else:
             press("advance")
         check(game.shift.ending_id=="long_book" and game.shift.time==route.FINISH,"same rescues, same stamp")

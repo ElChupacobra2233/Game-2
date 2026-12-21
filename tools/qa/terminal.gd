@@ -96,6 +96,17 @@ func run() -> void:
 	game.use("crt")
 	await view("terminal_two")
 	check(game.console.actions.front().get_meta("command")=="act|replay:bus","Revised tape ahead of standby")
+	# Space also maps to ui_accept in Godot. A late caption skip must
+	# leave an unheard recording alone, even on a focused button.
+	game.console.actions.front().grab_focus()
+	for down in [true,false]:
+		var skip:=InputEventKey.new()
+		skip.keycode=KEY_SPACE
+		skip.physical_keycode=KEY_SPACE
+		skip.pressed=down
+		root.push_input(skip,true)
+		await process_frame
+	check(not game.items.audited.has("bus_saved") and not game.dialogue.busy(),"A spare skip keeps the tape unheard")
 	await click("act|replay:bus")
 	check(game.console.actions.front().get_meta("command")=="act|earlier:bus:0","Earlier copy highlighted next")
 	await click("act|earlier:bus:0")

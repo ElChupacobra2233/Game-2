@@ -851,16 +851,29 @@ func _notification(what:int) -> void:
 	elif what==NOTIFICATION_APPLICATION_FOCUS_OUT and mode=="play":
 		_pause()
 
-func _quit() -> void:
+func _quit(discard_changes:=false) -> void:
 	if quitting: return
+	# Window close and Quit to desktop must offer the same way back.
+	# An ending has no live shift to save.
+	if not discard_changes and in_game and shift.ending=="" and not _save("auto"):
+		if mode=="play": _pause()
+		menu.confirm("discard","Could not save this shift. Quit and lose the changes since your last save?","Quit anyway")
+		return
 	quitting = true
 	profile.flush()
-	if in_game: _save("auto")
 	record.write("settings",prefs)
 	await sound.drain()
 	get_tree().quit()
 
+func _confirming(id:String) -> bool:
+	# Ignore stale input after cancellation or an edition change.
+	if menu.active!="confirm": return false
+	for action in menu.actions:
+		if action.get_meta("command","")==id: return true
+	return false
+
 func _command(id:String) -> void:
+	if quitting: return
 	if mode=="play":
 		_panel_command(id)
 		return
@@ -917,12 +930,7 @@ func _command(id:String) -> void:
 				menu.confirm("campaign_new" if extended else "new","Start over? This replaces the "+which+" autosave, manual save and retry point.","Begin new shift")
 			else: begin({},extended)
 		"yes|campaign_new","yes|new":
-			# Ignore stale input after cancellation or an edition change.
-			if menu.active!="confirm": return
-			for action in menu.actions:
-				if action.get_meta("command","")==id:
-					begin({},id=="yes|campaign_new")
-					return
+			if _confirming(id): begin({},id=="yes|campaign_new")
 		"continue": _load_slot("auto")
 		"resume": _resume()
 		"save":
@@ -940,6 +948,8 @@ func _command(id:String) -> void:
 			if in_game and shift.ending=="" and not _save("auto"): return
 			_title()
 		"quit": _quit()
+		"yes|discard":
+			if mode=="pause" and _confirming(id): _quit(true)
 
 func clock_text() -> String:
 	var t := (int(shift.time)+85620)%86400
@@ -1146,7 +1156,9 @@ func _input(event:InputEvent) -> void:
 	elif typing: return
 	elif action=="skip" or pad==JOY_BUTTON_X:
 		if dialogue.busy(): dialogue.skip()
-		else: return
+		# Space is also Godot's ui_accept. A second tap between lines
+		# must not sign a readback or send the desk into standby.
+		elif not event.is_action("ui_accept"): return
 	elif action=="save":
 		if _save("manual"):
 			_save("auto")

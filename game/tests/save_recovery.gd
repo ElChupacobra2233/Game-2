@@ -264,6 +264,32 @@ func replacement() -> void:
 			if initial.has(file+suffix):
 				check(FileAccess.get_file_as_bytes(file+suffix)==initial[file+suffix],"other edition unchanged")
 
+func interrupted_quit() -> void:
+	clear_slots()
+	game.begin({},extended)
+	for close_window in [false,true]:
+		game.items.notes="previous save"
+		check(game._save("manual") and game._save("auto"),"save before exit")
+		var before:=snapshots()
+		game.items.notes="new message from the driver"
+		var block:String=game.record.path(slot("auto"))+".new"
+		check(DirAccess.make_dir_absolute(block)==OK,"interrupt the closing write")
+		if close_window: game._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+		else:
+			game._pause()
+			press("quit")
+		check(not game.quitting and game.mode=="pause" and paused and offers("yes|discard"),
+			"failed close offers an explicit choice")
+		check(game.menu.actions.front().get_meta("command")=="back","Cancel first on failed close")
+		check(snapshots()==before,"a failed close preserves the previous saves")
+		press("back")
+		game._command("yes|discard")
+		check(not game.quitting and game.menu.active=="pause","stale discard cannot close the game")
+		check(DirAccess.remove_absolute(block)==OK,"unblock storage")
+		press("save")
+		check(game.mode=="play" and not paused and game.record.read(slot("auto")).items.notes==game.items.notes,
+			"save the live note after canceling the exit")
+
 func exercise() -> void:
 	saved=seed_shift()
 	if game._campaign_ready():
@@ -290,6 +316,7 @@ func exercise() -> void:
 		check(not offers("campaign_continue" if extended else "continue"),"foreign saves never cross editions")
 	both_survive()
 	interrupted_incident()
+	interrupted_quit()
 	replacement()
 
 func run() -> void:
