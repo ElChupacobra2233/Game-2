@@ -30,6 +30,9 @@ const BUS_CLUES := {
 # Local witnesses can corroborate the sounds without supplying a bridge
 # name. The duplicate latch is deliberately left off the incident sheet.
 const ROAD_NOTES := {
+    "checkin_1":"", # Vega connects the nine children to the motel count.
+    "cal_early_1":"Bus 7   /   a rabbit in the boy’s jacket",
+    "clinic_call_1":"Pine Rest   /   the clinic needs the children’s rooms",
     "bridge_radio_0":"Fire 2   /   double horn near the freight gate",
     "vega_bus_1":"Vega   /   dam road. One vehicle at a time.",
     "bus_clue_0":"Cal   /   low road, rail arm by the shed",
@@ -331,6 +334,12 @@ func _read_crossing(point:String) -> void:
         state.bus_readback = point
         _log("Bus 7   /   Cider read back. Awaiting detour.")
     _clip("cross_" + point.to_lower())
+
+func _knows_cab() -> bool:
+    # Remember the directory match when Seven identifies the unit on the
+    # red line. An early conversation in the cab also establishes its number.
+    return (_seen("directory_after") or _seen("heard:cal_early_1") or
+        (_seen("directory") and _seen("heard:bus_river_3")))
 
 func _knows_amos() -> bool:
     return _seen("heard:motel_patient_1") or _seen("named_amos")
@@ -743,11 +752,11 @@ func _objective() -> String:
             if not _patrol_in_time():
                 return "Check the bridge on the map. Call Bus 7 before 00:12."
             return "Match the sounds to a bridge. Both maps have a road card."
-        if not _seen("directory_after"):
+        if not _knows_cab():
             return "Find Bus 7 in the desk directory. Call before 00:12."
         if not _patrol_in_time():
-            return "Patrol can’t get there. Call Bus 7 directly before 00:12."
-        return "Sheriff 155.7 by 00:10 • Bus 7 directly before 00:12."
+            return "Patrol can’t get there. Call Bus 7 on 2174 before 00:12."
+        return "Sheriff 155.7 by 00:10 • Bus 7 on 2174 before 00:12."
     if _active("medic") and not _medic_safe():
         if _clinic_available():
             if state.contact == "6211":
@@ -857,15 +866,22 @@ func _screen() -> String:
         rows.append("FIRE TWO 154.3   SO 155.7")
         rows.append("MEDIC 3           EXT3103")
         rows.append("")
-        rows.append("NIGHT DESK   /   KIT")
-        rows.append("LOG FILED" if state.warmup else "ROOM COUNT PENDING")
+        if state.warmup and _seen("heard:checkin_1"):
+            # A routine accommodation check can lead to Cal while he is
+            # still loading. The dispatcher's option to wait stays put.
+            rows.append("PINE REST   /   3 ROOMS FILED")
+            rows.append("BUS 7   9 CHILDREN" + ("   EXT2174" if _seen("directory") else ""))
+        else:
+            rows.append("NIGHT DESK   /   KIT")
+            rows.append("LOG FILED" if state.warmup else "ROOM COUNT PENDING")
     else:
         var changed := false
         for id in state.records:
             var mark := "*" if is_revised(id) else " "
             changed = changed or mark=="*"
             if id == "bus" and state.records.size() == 1:
-                rows.append(mark + "BUS 7  /  RECORD 01")
+                var cab:="  EXT2174" if _knows_cab() and not _bus_safe() else ""
+                rows.append(mark + "BUS 7  /  RECORD 01" + cab)
                 rows.append("RCD %s  STAMP %s" % [_clock(BUS,true),_clock(BUS+LEAD,true)])
             else:
                 rows.append("%s%s  %s" % [mark, _clock(WHEN[id] + LEAD, true), NAMES[id]])
@@ -1053,7 +1069,8 @@ func _radio_options(channel: String) -> Dictionary:
 
 func _passenger_check(menu: Dictionary) -> void:
     if state.contact=="2174" and state.bus_result=="saved":
-        menu["cal_aftermath"] = "Replay Cal’s answer about the children" if _seen("cal_aftermath") else "Ask about the children"
+        var question:="Ask about the boy with the rabbit" if _seen("heard:cal_early_1") else "Ask about the children"
+        menu["cal_aftermath"] = "Replay Cal’s answer about the children" if _seen("cal_aftermath") else question
 
 func _booth_replay(menu: Dictionary) -> void:
     if _seen("heard_booth"):
@@ -1064,6 +1081,7 @@ func _call_options() -> Dictionary:
     match state.contact:
         "2174":
             var can_warn:=_active("bus") and not _bus_safe()
+            var pin_ready:=can_warn and _can_read_mark()
             if can_warn:
                 if state.bus_readback == "choose":
                     # North to south unless the player has marked a crossing.
@@ -1084,8 +1102,14 @@ func _call_options() -> Dictionary:
                         "bus_wrong":"Take Quarry Road • turn before 00:12",
                         "bus_back":"Correct the crossing"
                     }
-                menu["bus_clue"] = "Ask about the packing sheds" if _seen("heard:bus_river_5") else "Ask which road he's on"
-                menu["bus_hazard"] = "Warn Cal about the crossing…" if _bridge_reported() else "Report a road hazard…"
+                if _seen("heard:bus_clue_0"):
+                    menu["bus_clue"] = "Have Cal repeat his route"
+                else:
+                    menu["bus_clue"] = "Ask about the packing sheds" if _seen("heard:bus_river_5") else "Ask which road he's on"
+                if pin_ready:
+                    menu["bus_hazard"] = "Name a crossing yourself…"
+                else:
+                    menu["bus_hazard"] = "Warn Cal about the crossing…" if _bridge_reported() else "Report a road hazard…"
             if _active("medic") and _foot_available() and state.bus_route == "Ridge" and not _medic_safe():
                 if _seen("heard:bus_saved_3") and _seen("heard:medic_blocked_0"):
                     menu["cal_pass"] = "Can you let those lights past?"
@@ -1093,18 +1117,21 @@ func _call_options() -> Dictionary:
                     menu["cal_pass"] = "Ask him to let the ambulance pass" if _seen("oxygen_call") else "Ask if anyone can get past"
             _passenger_check(menu)
             if state.bus_result == "":
-                menu["cal_list"] = "Check the passenger list"
+                menu["cal_list"] = "Check the passenger list again" if _seen("heard:cal_list_0") else "Check the passenger list"
             # Cal's last word can unlock this while the pointer rests on
             # another question. Keep those actions in their original rows.
-            if can_warn and _can_read_mark():
-                menu["bus_mark"] = "Read my pin • %s  /  %s" % [APPROACH_GRID[state.pin], MAP_POINTS[state.pin]]
+            if pin_ready:
+                menu["bus_mark"] = "Read back my pin • %s  /  %s" % [APPROACH_GRID[state.pin], MAP_POINTS[state.pin]]
         "6211":
             if _clinic_available():
-                menu["motel_clinic"] = "Give clinic all dry beds by 00:16:30 [90 s]"
+                if state.warmup and _seen("heard:clinic_call_1"):
+                    menu["motel_clinic"] = "Give clinic the kids’ rooms by 00:16:30 [90 s]"
+                else:
+                    menu["motel_clinic"] = "Give clinic all dry beds by 00:16:30 [90 s]"
             elif _active("medic") and not _medic_safe() and time < BUS + LEAD:
                 menu["motel_hall"] = "Ask what Ora has on hand"
             if time < MEDIC and _seen("heard_motel"):
-                menu["motel_patient"] = "Ask about her husband"
+                menu["motel_patient"] = "Check Amos’s room again" if _seen("heard:motel_patient_1") else "Ask about her husband"
             if time < MEDIC or state.medic_result == "saved":
                 menu["motel_past"] = "Ask about the old exchange"
         "3103":

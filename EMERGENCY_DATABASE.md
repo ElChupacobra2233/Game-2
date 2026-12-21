@@ -4,6 +4,8 @@
 
 Before the first call, reach Ora at 6211. Her husband occupies the suite. File three spare rooms at the CRT. Including the suite reopens the count. The question about Amos becomes available after Ora mentions him. Filing is optional. The first red call displays both its received time and its future stamp.
 
+If you heard Vega request beds, filing the count pairs the three rooms with the nine children on the CRT. Looking up the directory adds 2174. Call before 00:03 to hear about the boy with the rabbit while Cal is still loading. You can still catch him cleaning mustard off the wheel if you call back promptly after the emergency.
+
 | Red line | Stamp | Evidence | Intervention and consequence |
 | --- | --- | --- | --- |
 | 00:03 · Bus 7 | 00:12 | Rail bell, double fire siren, apple packing. Cider is the only matching crossing. Quarry is closed. | Dial 2174. Warn Cal, name the crossing, then confirm the Ridge detour. An incorrect identification gets a correction. A marker puts that crossing first. Corroborated marks also allow a direct readback. For an escort, pin Cider on the map and call Vega on 155.7 by 00:10. He needs two minutes. A safe bus blocks the one-lane cut. A Quarry diversion leaves him on the low road until corrected. |
@@ -21,7 +23,7 @@ The crossing bell alone leaves the hazard unknown. Before Cal gives his account 
 
 The outside line can take only one call. If Ora is already speaking when the clinic arrives, she continues into the request for beds. The bridge report goes onto the CRT. If somebody else is speaking, the phone rings for Ora as soon as the line is free, up to her cutoff. When the Ridge is clear, the CRT shows 3103 alongside 6211 until Lenora’s last departure, even on battery. An oxygen delivery in the last eight seconds shares the 00:18 report.
 
-After the bus has cleared Cider and an oxygen route is covered, the CRT adds a reminder to call Bus 7 from 00:12:20 until 00:17:30. Dial 2174 and ask about the children. Cal’s account stays available on the same line through handover. After the first answer the option is labeled as a replay. When Cal is taking an urgent order, finish the dispatch first.
+If you filed the count and saved the bus, the clinic order mentions the children’s rooms once Ora explains what she needs. After the bus has cleared Cider and an oxygen route is covered, the CRT adds a reminder to call Bus 7 from 00:12:20 until 00:17:30. Dial 2174 and ask about the children, or specifically about the boy if you heard Cal’s early call. Cal’s account stays available on the same line through handover. After the first answer the option is labeled as a replay. When Cal is taking an urgent order, finish the dispatch first.
 
 Hear the failed latch, Cal’s new head count and the boy with the rabbit’s memory of an open door. Hang up. During the callback interval the powered CRT can show Seven on hold at the west booth. Check the west glass for the number, 0188. The optional call after diverting the bus preserves a voice from the overwritten emergency. It also works by memory, without the hold. Redial for the first call on request. The hold clears before the 00:18 report. The later lamp test still needs both observations, and a live rescue at the booth takes priority over the old recordings.
 

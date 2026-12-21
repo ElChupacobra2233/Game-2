@@ -107,6 +107,65 @@ func survey() -> void:
     check("PIN " not in s.screen and "ON FOOT" in s.screen,"make room for the live clock")
     readable()
 
+func beds() -> void:
+    for omitted in ["vega","directory","filing","none"]:
+        fresh()
+        send(["tape","radio:155.7","checkin"])
+        if omitted!="vega": s.act("heard:checkin_1")
+        send(["map","pin:Pine"])
+        if omitted!="directory": s.act("directory")
+        send(["dial:6211","heard:motel_1","hangup"])
+        check("3 ROOMS" not in s.screen,"filing remains the dispatcher’s count")
+        if omitted!="filing": send(["file_count","file"])
+        check(("EXT2174" in s.screen)==(omitted=="none"),"earned cab listing "+omitted)
+        check(("9 CHILDREN" in s.screen)==(omitted not in ["vega","filing"]),"Vega’s room request "+omitted)
+        check(("advance" in s.options("crt"))==(omitted!="filing"),"count alone permits waiting")
+        readable()
+    var filled:Dictionary=s.dump()
+    for called in [true,false]:
+        s.restore(filled)
+        send(["dial:2174"])
+        check(s.state.voice=="cal_early" and "rabbit" not in str(s.history),"ordinary pre-alarm cab")
+        if called: send(["heard:cal_early_1","heard:cal_early_1"])
+        send(["hangup","advance"])
+        check(s.time==960. and str(s.history).count("rabbit")==int(called),"one jacket note on receipt")
+        check(("EXT2174" in s.screen)==called,"remember a completed call before red pickup")
+        send(RIVER)
+        check("EXT2174" in s.screen,"match Seven to the previous directory when Cal identifies himself")
+        readable()
+        send(["dial:2174"])
+        check(s.state.voice=="bus_present","the callback still starts with mustard")
+        for i in 3:
+            var first:String=s.options("call").keys()[0]
+            check(first=="bus_clue" and ("repeat" in s.options("call")[first])==(i>0),
+                "default button repeats the account without committing")
+            send([first,"heard:bus_clue_0"])
+        check(not s._bus_safe() and s.state.bus_readback=="","no crossing guessed from repeated presses")
+        send(["cal_list","heard:cal_list_0"])
+        check("again" in s.options("call").cal_list,"a second passenger check is explicit")
+        send(["bus_hazard"])
+        var route:String=s.options("call").keys()[0]
+        check(route=="crossing:Ridge","first crossing follows geography without a route pin")
+        send([route,route])
+        check(not s._bus_safe() and not s.options("call").has("bus_warn"),"a repeated wrong crossing never reroutes")
+        send(["crossing:Cider","bus_warn","hangup"])
+        at(1320.)
+        send(["red","hangup"])
+        at(1500.)
+        send(["beige"])
+        check(s.state.voice=="clinic_call" and "kids" not in s.options("call").motel_clinic,
+            "let Ora explain the cost herself")
+        send(["heard:clinic_call_1"])
+        var label:String=s.options("call").motel_clinic
+        check("kids" in label and "00:16:30" in label and "90 s" in label,
+            "the same three rooms are at stake, with the same deadline")
+        round_trip()
+        send(["motel_clinic","hangup","dial:2174"])
+        check(("rabbit" in s.options("call").cal_aftermath)==called,"remember the boy only after hearing about him")
+        check(s.state.medic_route=="clinic" and s.state.medic_eta==1590.,"child detail never changes the transfer")
+        send(["cal_aftermath","hangup","dial:2174"])
+        check("Replay" in s.options("call").cal_aftermath,"explicit replay after either question")
+
 func first_pin() -> void:
     for point in ["Cider","Quarry","Pine"]:
         fresh()
@@ -199,6 +258,7 @@ func _initialize() -> void:
         edition=path
         data=load(path)
         survey()
+        beds()
         first_pin()
         personal()
         return_line()
