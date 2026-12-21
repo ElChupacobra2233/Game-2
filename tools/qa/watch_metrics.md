@@ -17,6 +17,15 @@ alone, plays DISPATCH once and prepares the final connections in advance.
 This checks that experienced play can still save everyone. It bypasses
 physical input and playback time.
 
+For the corresponding host rehearsal without standby, use
+`godot --headless -s ../tools/qa/foreknowledge.gd`. Its `FOREKNOWLEDGE`
+summary counts starts of the red bell player, seconds with an active
+forecast and seconds when waiting was available. It also reports the last
+action, every forecast selected on the CRT and whether the red handset
+ever came off the hook. This route steps the mixer and desk at 0.2 seconds
+per tick. A count of starts cannot establish how loud or intrusive the
+ringer sounds at play speed.
+
 The two longer runs use the main scene and the existing
 [`optional_clock.gd`](optional_clock.gd) encounter route. They hear the
 forecasts and callbacks, take the personal calls, investigate the office

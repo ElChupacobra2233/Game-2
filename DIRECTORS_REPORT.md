@@ -273,6 +273,19 @@ A separate controller run used ordinary standby at the CRT. This operator knew t
 
 The jumps accounted for 12,293.20 of 12,780 play seconds. The simulated operator spent just 487.15 seconds on the clock, including 0.37 seconds later rewound by a restore. In the opening, standby displaced 1,660.08 of 1,710 seconds. This is a warning about the limits of a perfect-route test. The same game can feel very empty with the operator waiting for the next call or very thin if they race straight through it. A blind session should track what a newcomer does after the first change to Cal's recording and when they first decide to trust standby. Retain prior knowledge and the option to skip, then compare against the [unskipped route](tools/qa/watch_metrics.md).
 
+I also let the expert leave the red phone on its hook the whole night, with no standby. The same host rehearsal ran on both revisions in 0.2-second steps. The simulation counted starts of the red bell player. It cannot measure what someone would hear through a pair of headphones.
+
+| Unanswered line | 924b2113 | ca453a03 |
+| --- | ---: | ---: |
+| Seconds with a red alert | 11,965.6 | 11,965.6 |
+| Seconds when the desk could safely wait | 11,651.0 | 11,651.0 |
+| Red bell starts | 2,068 | 539 |
+| Last command | 03:16:59 | 03:16:59 |
+| Red pickups / CRT replays | 0 / 1 | 0 / 1 |
+| Rescues / casualties | 29 / 0 | 29 / 0 |
+
+The lamp stayed live for the same amount of time with 73.9% fewer bell starts. Each run passed 135 checks with DISPATCH as the only replay. In the newer run Ruth asked her last question into the silence. Both reports were The Long Book. Even 539 rings could wear out someone who ignores every call. Listen for fatigue after the first covered rescue before slowing it any further.
+
 ## Finish the sentence that was saved
 
 The first transfer test missed an important distinction. A save can restore the exact right call, but show a different script from the recording on disk. Five more original saves caught June's old answers giving away the wedding question and two missing endings to other calls. The first test writer incorrectly used the campaign answer helper on the short shift. I corrected the writer and recreated all 27 files using the original game. The clean writer passed 64 checks.
