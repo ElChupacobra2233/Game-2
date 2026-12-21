@@ -47,8 +47,11 @@ def main():
     print("Building",args.edition,rev,flush=True)
     # Inspect only the files in this edition's archive. Godot's import pass
     # can otherwise hide a missing sidecar, even in a clean staged build.
-    subprocess.run([sys.executable, root/"tools/audio/inventory.py", "--root", stage,
-                    "--edition", args.edition], check=True)
+    checker = stage/"tools/audio/inventory.py"
+    if not checker.is_file():  # Snapshots from before the pre-import check.
+        checker = root/"tools/audio/inventory.py"
+    subprocess.run([sys.executable, checker, "--root", stage,
+                    "--edition", args.edition], cwd=stage, check=True)
     # Each staged build owns its editor state and test saves. Only the
     # installed engine templates are shared across archive runs.
     settings = stage/"profile"
