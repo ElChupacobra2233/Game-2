@@ -168,6 +168,10 @@ func run() -> void:
 	var stressed := "--slow-output" in OS.get_cmdline_user_args()
 	var time := 0.
 	var wall_start:=Time.get_ticks_msec()
+	var last_position := -1.
+	var progressed_at := -1.
+	var live_extension := false
+	var invalid_extension := false
 	while feed.busy():
 		await process_frame
 		# The UI is moving a little faster than the audio device under load.
@@ -177,11 +181,26 @@ func run() -> void:
 		if stressed:
 			dt=maxf(.0,tap.get_frames_available()*1.39/rate-time)
 		time += dt
+		# A loaded host can deliver 5.31 s of audio in 7.93 s of UI time
+		# without the forced slowdown. Check the real output clock before
+		# ticking, since ending a line stops the stream and clears it.
+		var position := mix.voice_elapsed()
+		if last_position>=0. and position>last_position:
+			progressed_at=time
+		last_position=position
 		feed.tick(dt)
-		if time>(duration/Dialogue.LIVE_LIMIT+.1 if stressed else duration+2.) or Time.get_ticks_msec()-wall_start>20000: break
+		if time>=duration+1.8 and feed.busy():
+			live_extension=true
+			if position<time*.60 or position>=duration or time-progressed_at>=.34 or caption_text.is_empty():
+				invalid_extension=true
+		if time>duration/.60+.1 or Time.get_ticks_msec()-wall_start>20000: break
 	check(not feed.busy() and ends.back()==LINE,"Late handover line remained active")
+	check(not invalid_extension,"A stale, stopped or finished voice held the caption beyond grace")
+	check(caption_text.is_empty(),"Caption held after the last word")
 	if stressed:
 		check(time>duration+1.8 and time<duration*1.49,"The slow output never crossed the old cutoff or did not release")
+	elif live_extension:
+		check(time>=duration+1.8 and time<duration/.60+.1,"Live output exceeded its hard limit")
 	else:
 		check(time>=duration and time<duration+1.91,"Caption outside bounded grace")
 	var actual := tap.get_buffer(tap.get_frames_available())
