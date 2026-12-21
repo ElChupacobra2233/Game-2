@@ -59,6 +59,10 @@ func run() -> void:
 		var id := ray(origin,spots[key])
 		verify(id==key, "Spawn ray to "+key+" hit "+id)
 	var seated_eye := preload("res://duty/view.gd").EYE
+	for point in [Vector3(.723,.947,-.147),Vector3(.767,1.058,-.154),Vector3(.675,1.11,-.153)]:
+		verify(ray(seated_eye,point)=="lamp","Follow the angle of the lamp from the chair")
+		verify(ray(origin,point)=="lamp","Follow the angle of the lamp while standing")
+	verify(ray(seated_eye,Vector3(.67,1.014,-.145))!="lamp","Open sight line between the two rails")
 	for name in ["red","beige","tape","crt","radio","notes"]:
 		var touched := ray(seated_eye,spots[name])
 		verify(touched==name,"Seated ray to "+name+" hit "+touched)

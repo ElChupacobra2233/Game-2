@@ -275,6 +275,16 @@ func _collision() -> void:
 	_hit(Vector3(-1.143,1.022,-.258),Vector3(.364,.544,.32),"fan",.188)
 	_hit(Vector3(.49,1.138,-.144),Vector3(.211,.203,.216),"lamp")
 	_hit(Vector3(.691,.831,-.14),Vector3(.203,.148,.203),"lamp")
+	# Follow the two hinged rails in tools/fixtures/lamp.py. Keep the
+	# open triangle between them available to look through.
+	var pivots := PackedVector3Array([
+		Vector3(-.014,.075,.0),Vector3(.076,.298,-.014),Vector3(-.1074,.4012,-.0118)
+	])
+	for i in 2:
+		var rail := pivots[i+1]-pivots[i]
+		var center: Vector3 = _fixture.lamp.position+pivots[i]+rail*.5
+		var arm := _hit(center,Vector3(.036,rail.length()+.024,.036),"lamp")
+		arm.basis = Basis(Quaternion(Vector3.UP,rail.normalized()))
 	# The front includes the bow. The box reaches back beneath the work
 	# surface even when the tray is fully extended.
 	_drawer_handle = _hit(Vector3(.986,.593,.49),Vector3(DRAWER_WIDTH,.184,.30),"drawer")
@@ -781,10 +791,16 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float, re
 	if _hands:
 		var side: float = p.side
 		var pane := _dialer.focused and side<0.
-		var offset := Vector2(-.186,.654) if pane else Vector2(.5+.349*side,.687)
+		# The heavier rescue set sits high under the lamp. Carry the
+		# shorter local set lower to read the stamped time on the CRT.
+		var offset := Vector2(.849,.706) if side>0. else Vector2(.151,.743)
+		var angle := -1. if side>0. else .725
+		if pane:
+			offset = Vector2(-.186,.654)
+			angle = 1.14
 		var depth := clampf(.2218/tan(deg_to_rad(camera.fov)*.5),.251,.48)
 		near_right = camera.project_position(get_viewport().get_visible_rect().size*offset,.236 if pane else depth)
-		basis = camera.global_basis*Basis(Vector3.BACK,-side*1.14)*Basis(Vector3.RIGHT,.451)
+		basis = camera.global_basis*Basis(Vector3.BACK,angle)*Basis(Vector3.RIGHT,.451)
 		if not pane and p.arm!=null:
 			near_right += camera.global_basis*p.arm.offset
 			basis = Basis(camera.global_basis.z,p.arm.tilt*side)*basis

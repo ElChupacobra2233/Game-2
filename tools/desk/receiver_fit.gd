@@ -151,6 +151,36 @@ func hands_hidden(id: String) -> void:
 			if absf(plug.z)<.54: low=minf(low,plug.y-.772)
 	check(low>=0. and low<INF,id+" clears desktop with hands hidden")
 
+func silhouette(part: MeshInstance3D, material: String, bottom: bool) -> float:
+	var edge := -INF if bottom else INF
+	for index in part.mesh.get_surface_count():
+		if part.mesh.surface_get_material(index).resource_name!=material: continue
+		var points: PackedVector3Array = part.mesh.surface_get_arrays(index)[Mesh.ARRAY_VERTEX]
+		for point in points:
+			var height := eye.unproject_position(part.to_global(point)).y
+			edge = maxf(edge,height) if bottom else minf(edge,height)
+	return edge
+
+func framing() -> void:
+	# At the top of a breath the red ear cap used to graze the lit rim.
+	root.size = preload("res://duty/view.gd").RESOLUTION
+	preload("res://duty/view.gd").seat(eye)
+	desk.sync({"director_memory":{},"receiver":"red","hands":true,"sway":1.})
+	for i in 54: desk._process(1./60.)
+	var metal := desk._fixture.lamp.find_child("Stationery",true,false) as MeshInstance3D
+	var shade := silhouette(metal,"Reflector",true)
+	var receiver := silhouette(desk._phones.red.handset,"RedLacquer",false)
+	var gap := (receiver-shade)/root.get_visible_rect().size.y
+	print("Rim to earpiece / %.2f percent of screen height" % [gap*100.])
+	check(is_finite(gap) and gap>.006,"Held red line stays separate from the lamp in the opening view")
+	desk.sync({"director_memory":{},"receiver":"beige","hands":true,"sway":1.})
+	for i in 54: desk._process(1./60.)
+	var glass := silhouette(desk._model.get_node("Computer"),"Terminal",true)
+	receiver = silhouette(desk._phones.beige.handset,"IvoryResin",false)
+	gap = (receiver-glass)/root.get_visible_rect().size.y
+	print("Glass to earpiece / %.2f percent of screen height" % [gap*100.])
+	check(is_finite(gap) and gap>.0,"Hold the local line clear of the monitor clock and incident stamp")
+
 func run() -> void:
 	root.add_child(eye)
 	root.add_child(desk)
@@ -171,6 +201,7 @@ func run() -> void:
 			reach(id,pose)
 		hands_hidden(id)
 	restore()
+	framing()
 	check(poses>200 and vertices.size()>200, "Both sleeves sampled across the work surface")
 	print("Sleeves / ", poses, " poses with ", vertices.size(), " surface samples each")
 	print("Handset fit / %d poses / %d checks / %d failures" % [samples, checks, failures])
