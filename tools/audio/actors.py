@@ -178,6 +178,10 @@ def performance(scene, line):
               "tired": .914, "grief": .882, "relief": .987}.get(delivery, 1.)
     if delivery == "panic":
         text = text.replace("! ", "!\n")
+    if scene == "c6_last_sacrifice" and "do it unless" in text:
+        # Separate the T from the following vowel without changing the caption.
+        text = text.replace("do it unless", "do it, unless")
+        speed *= 1.04
     return text, speed, blend
 
 

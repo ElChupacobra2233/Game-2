@@ -61,11 +61,12 @@ class Production(unittest.TestCase):
         self.verify(True)
 
     @unittest.skipUnless(actors.CAMPAIGN.is_file(), "Extended script absent")
-    def test_spoken_names(self):
+    def test_pronunciation(self):
         lines = {f"{scene}_{index}": line for scene, index, line in actors.cue_sheet(True)}
         for key, printed, spoken in (
                 ("c3_masons_safe_0", "Mrs. Dunn", "Missus Dunn"),
-                ("c3_tower_leads_0", "old lead", "old leed")):
+                ("c3_tower_leads_0", "old lead", "old leed"),
+                ("c6_last_sacrifice_1", "do it unless", "do it, unless")):
             line = lines[key]
             directed, _, _ = actors.performance(key.rsplit("_", 1)[0], line)
             self.assertIn(spoken, directed)

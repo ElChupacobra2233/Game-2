@@ -478,6 +478,10 @@ def mix(studio, scene, key, line, performance=None):
             x = distress.direct(key, x)
             if key in opening.KIT:
                 x = opening.handover(studio, key, line, x)
+            if key == "c6_last_sacrifice_1" and len(x) < 91021:
+                # Let Lyle wait on the wire for the rest of the original slot.
+                # Pad before channel processing so the line stays audible.
+                x = np.pad(x, (0, 91021 - len(x)))
         samples = channel(scene, line, x)
     samples = passenger.tail(key, samples)
     # Keep fast lines on screen long enough to read. The host uses clip duration.

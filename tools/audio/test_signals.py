@@ -473,6 +473,8 @@ def campaign():
     speech_pause(root + "c4_gravel_word_0", 111716, (.20, 1.12), (1.29, 1.88), (2.01, 2.55))
     question = band(read(root + "c4_gravel_word_1"), 380., 3650.)
     assert interval(question, .22, .83).std() > .055 and interval(question, 1.62, 1.97).std() > .055
+    # Lyle releases “it” before “unless”. Protect the original decision window.
+    speech_pause(root + "c6_last_sacrifice_1", 91021, (.61, .74), (.81, .95), (1., 1.18))
     speech_pause(root + "c6_readback_0", 116659, (.4, 1.45), (1.81, 2.04), (2.2, 2.69))
     wire = band(read(root + "c6_end_unattended_0"), 380., 3650.)
     assert interval(wire, 1.54, 2.89).std() < .012, "Ruth did not wait on the wire"
