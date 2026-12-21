@@ -270,7 +270,7 @@ func _illumination(fraction: float) -> void:
 	if _light_level!=level:
 		_light_level = level
 		_main.light_energy = .42*level
-		_spill.light_energy = .11*level
+		_spill.light_energy = .087*level
 		_rear.light_energy = .46*level
 		_mat.tube.emission_energy_multiplier = 2.15*level
 		equipment.diffuser.emission_energy_multiplier = .361*level
@@ -580,21 +580,23 @@ func _ceiling() -> void:
 	add_child(_main)
 	_main.position = Vector3(.56,2.63,.75)
 	_main.rotation.x = -PI / 2.
-	_main.light_color = Color("f5e2cb")
+	# Cool white above the operator. Keep the warm end of the desk
+	# tied to the incandescent bulb and the reflection off the oak.
+	_main.light_color = Color("dceadf")
 	# Keep the trolley and the room chair lit after the monitor separates
 	# them from the return feed. The actor has a dedicated light rig.
 	_main.light_cull_mask = 3 | 8 | 32
 	_main.light_energy = .42
-	_main.spot_angle = 63.
-	_main.spot_angle_attenuation = .57
+	_main.spot_angle = 61.
+	_main.spot_angle_attenuation = .84
 	_main.spot_attenuation = 1.41
 	_main.spot_range = 5.76
 	_main.shadow_enabled = true
 	_main.shadow_bias = .053
 	_main.shadow_normal_bias = .9
 	_main.shadow_blur = 1.6
-	_spill = _bulb(self,Vector3(.52,2.37,.72),"f5e2cb",.11,4.9)
-	_return_light = _bulb(self,Vector3(1.096,1.133,-.912),"ff9f48",.138,1.69)
+	_spill = _bulb(self,Vector3(.52,2.37,.72),"c9dae2",.087,4.9)
+	_return_light = _bulb(self,Vector3(1.096,1.133,-.912),"ffa75d",.138,1.69)
 	_return_light.omni_attenuation=.91
 	_return_light.light_specular=.855
 	_map_light = _bulb(self,Vector3(3.17,2.25,.46),"ffda95",.36,2.21)
@@ -652,7 +654,7 @@ func _timepiece() -> void:
 	_mat.ink_rainier.emission_enabled = true
 	_mat.ink_rainier.emission_texture = _mat.ink_rainier.albedo_texture
 	_mat.ink_rainier.emission_energy_multiplier = .021
-	_mat.ink_rainier.albedo_color = Color("d0ae87")
+	_mat.ink_rainier.albedo_color = Color("dfc29e")
 	var cover := MeshInstance3D.new()
 	dial.add_child(cover)
 	cover.set_meta("movable",true)

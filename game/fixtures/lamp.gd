@@ -81,7 +81,7 @@ func _ready() -> void:
     task.spot_attenuation = .95
     task.spot_angle = 60.
     task.spot_angle_attenuation = .773
-    task.light_specular = .529
+    task.light_specular = .434
     task.shadow_enabled = true
     task.shadow_bias = .026
     task.shadow_normal_bias = .34

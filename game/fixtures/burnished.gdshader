@@ -127,14 +127,20 @@ void fragment() {
         EMISSION+=cured*(lamp_on*(table+warm)+glass*(.31+.69*ceiling_on));
     }
     if(kind==1) {
-        // White porcelain reflector warmed by the bulb in its recess.
-        float radial=distance(pos,vec3(-.206,.343,-.009));
-        float inner=1.-smoothstep(.044,.118,radial);
-        EMISSION+=lamp_on*vec3(1.188,.731,.384)*(.885+inner*.516)*(.98-.32*oxide);
+        // The rolled lip screens the edge of the enamel. The bowl turns
+        // toward the opal glass as it narrows, then meets the dark socket.
+        vec3 shell=pos-vec3(-.212,.3198,-.0082);
+        float axial=dot(shell,vec3(.249,.968,-.035));
+        float edge=mix(.51,1.,smoothstep(.001,.012,axial));
+        float socket=1.-.47*smoothstep(.069,.082,axial);
+        float inner=1.-smoothstep(.066,.106,range);
+        float porcelain=(.334+.431*inner+.063*lobe)*edge*socket;
+        EMISSION+=lamp_on*vec3(1.,.636,.299)*porcelain*(.95+.069*fine-.29*oxide);
     }
     if(kind==2) {
         // Frosted glass. At grazing angles a warmer shell surrounds the hot core.
-        EMISSION=lamp_on*vec3(2.9,2.27,1.41)*(1.-.37*bright);
+        float core=smoothstep(.061,.723,clamp(dot(n,VIEW),0.,1.));
+        EMISSION=lamp_on*mix(vec3(.779,.437,.176),vec3(1.49,1.142,.789),core);
     }
     if(kind==3) {
         EMISSION=press*vec3(2.,.45,.055)*(1.-.4*bright);
