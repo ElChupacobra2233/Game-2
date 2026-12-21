@@ -22,7 +22,7 @@ The reference machine has four CPU equivalents, a 32 GiB memory limit and no exp
 
 The missing paths were the two lines of Ira's high-ground reply. Their generated takes, sidecars and production records are back. The audio preflight reads authored lines, recording manifests, Vorbis metadata and import sidecars before the editor can silently recreate missing imports. It also checks named dependencies such as Wren’s source recording. The first five Python fault fixtures passed. The later eight-case run includes missing or corrupt pages and stale dependencies. Judging the mix still requires listening.
 
-On the original shift a lost auto could expose “New shift” with a perfectly good night still in another slot. The title now checks recoverable progress in the requested edition. Continue prefers an intact primary auto and otherwise the furthest usable candidate. A confirmed restart stages and reads back both fresh saves, then protects the outgoing night with a rollback journal until the two installed files have been verified. Cancel is the first choice. A failed write keeps the player at the menu with an explicit notice.
+On the original shift a lost auto could expose “New shift” with a perfectly good night still in another slot. The title now checks recoverable progress in the requested edition. Continue now respects the order of verified writes. For older saves that lack this information, it still prefers an intact primary auto and otherwise checks the other candidates. A confirmed restart stages and reads back both fresh saves, then protects the outgoing night with a rollback journal until the two installed files have been verified. Cancel is the first choice. A failed write keeps the player at the menu with an explicit notice.
 
 At a transfer the correct unit of recovery is the incoming briefing, including the extra sentence when Tess is missing. The checkpoint reconstructs it without collecting earlier dispatches, turning the clock back or issuing another order. Copies of a mid-sentence save keep their own queue.
 
@@ -276,3 +276,18 @@ Blocking the autosave immediately after a new emergency exposed another loss. Bo
 On an overloaded mixer the original room check failed, then passed without a change. An instrumented repeat started measuring silence with 2.917 of 3.118 seconds of voice played. The test was recording the end of the whisper. There was a separate in-game issue. If the last word arrived late enough, the weather could return while the operator was waiting for the knock.
 
 At 62% playback speed the previous mixer had no suppression left at the last word and the room measured −27.6 and −30.0 dB. The new mixer protects the three-second gap while the live red-line warning is playing. It leaves other recordings alone. The test waits for the last word with a hard deadline and measures the next 1.2 seconds after the filter tail. It also requires at least three seconds of suppression at the end of speech. In the slowed repeat, 3.250 seconds remained and the room measured −116.1 and −118.5 dB. The ordinary run and the separate Extended mix with the line room passed. These are captured engine samples. A real audio device is still needed for sign-off.
+
+
+## Reading the desk at three sizes
+
+The title and first playable view now have matched pairs at 1280 × 720, 1280 × 800 and 1920 × 1080. The originals come from 924b2113 and the revised frames from e6483e35. One X11 display failed to start on the initial attempt. After a retry on a separate display, I could review all twelve frames. This comparison covers the full-build menu with both shifts available. Separate checks are needed for the standalone archive.
+
+The 16:10 seat opens the vertical field to 48.87° from 44.50°. The cassette instruction stays clear of the radio. The extra space shows a little more of the clock and map without shrinking the words. At all three sizes the title submitted 698 draws in both versions. The seated view went from 728 to 726. The small change in submissions says little about frame rate.
+
+The separate controller reach at 1280 × 800 passed 28 checks on 100 injected events. On both sets the hookswitch moved 8.6 mm. At a steep angle, the sleeve briefly hides the grasp on the red set. A more central reach exposed the thumb earlier but covered the right side of the case on the lift. We kept the clearer view of the phone. Try a natural pickup on a physical controller before adjusting the reach again.
+
+## What the room clock misses
+
+An unskipped headless opening at e6483e35 failed on the first call and on the gap before the knock. The knock arrived 3.616 seconds after the warning. The test ran out of wall time at 00:28:23 and its end card check failed. The eight river recordings total 33.53 seconds before gaps. A slow audio driver can use up the rest of the 41 seconds that the scripted operator allows for that call. This run cannot establish the cause on its own.
+
+A 90-second diagnostic on one virtual CPU looped the fourth river clip. The simulated clock advanced at 99.6% of wall rate and the dummy mixer delivered 91.0%. On two reserved virtual CPUs these figures were 99.2% and 96.4%. Both probes used a 20 Hz cap. A previous dry probe requested playback before the audio node entered the tree and is excluded. These runs describe the test environment. The full route still has to complete with the original timing checks.
