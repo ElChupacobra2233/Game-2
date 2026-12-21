@@ -52,12 +52,14 @@ func enable(value: bool) -> void:
 		panel.leave()
 
 func sync(state: Dictionary) -> void:
-	_powered = state.get("power",true)
-	_set_field(_powered and state.get("lights",true))
-	_main.light_energy = .78 if _powered else .22
-	_alarm.light_energy = .11 if _powered else .44
-	_worklight.light_energy = .84 if _powered else .69
-	_mat.power_tool.emission_energy_multiplier = 2.1 if _powered else .08
+	var powered: bool = state.get("power",true)
+	_set_field(powered and state.get("lights",true))
+	if _powered!=powered:
+		_powered = powered
+		_main.light_energy = .78 if _powered else .22
+		_alarm.light_energy = .11 if _powered else .44
+		_worklight.light_energy = .84 if _powered else .69
+		_mat.power_tool.emission_energy_multiplier = 2.1 if _powered else .08
 	panel._set_field(_light_field)
 	panel.sync(state.get("patch",[0,0,0,0,0,0]))
 	panel.tower_check(state.get("context",{}).get("lamp",{}),state.get("reduced_flashes",false))

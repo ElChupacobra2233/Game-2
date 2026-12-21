@@ -19,6 +19,11 @@ func check(valid: bool, why: String) -> void:
 		push_error(why)
 		failures += 1
 
+func _line_lights() -> Dictionary:
+	var wing = room.service
+	return {"main":wing._main.light_energy, "alarm":wing._alarm.light_energy,
+		"work":wing._worklight.light_energy, "tube":wing._mat.power_tool.emission_energy_multiplier}
+
 func _event(id: String) -> void:
 	actions.append(id)
 	var fields := id.split(":")
@@ -180,12 +185,22 @@ func _run() -> void:
 		board._process(.2)
 		check(board._lamps[4].material_override==board._mat.trace,"Monitoring displaced the test reminder.")
 	state.context={}
+	var ordinary := _line_lights()
 	state.power=false
 	room.sync(state)
+	var backup := _line_lights()
+	check(backup.main<ordinary.main and backup.work<ordinary.work and backup.tube<ordinary.tube and backup.alarm>ordinary.alarm,"Line room failed to switch to battery lighting.")
 	check(not room.service._light_field and not room._light_field,"Mains loss did not select backup shading.")
 	check(not board._hardware.get_shader_parameter("work_lights"),"Patch bay contacts were still shaded for work lights.")
 	_mouse(-.765,board._row(5))
 	check(actions[-1]=="unplug:6","Battery operation failed.")
+	state.power=true
+	state.lights=false
+	room.sync(state)
+	check(_line_lights()==ordinary and not room.service._light_field,"Mains recovery changed the wall switch or left battery lights on.")
+	state.lights=true
+	room.sync(state)
+	check(room.service._light_field and board._hardware.get_shader_parameter("work_lights"),"Wall switch failed after mains recovery.")
 	_mouse(.827,-.465)
 	check(closed,"Physical release button did not exit.")
 	room.leave()
