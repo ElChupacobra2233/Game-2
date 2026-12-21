@@ -8,6 +8,7 @@ mkdir -p build/qa
 # Run against the checkout before the editor can regenerate a missing sidecar.
 python3 tools/audio/inventory.py
 python3 tools/audio/test_inventory.py
+python3 tools/audio/test_production.py
 verify() {
   local name="$1" logfile=build/qa/"$1".log
   local limit=${HWH_QA_TIMEOUT:-600} start=$SECONDS rc=0
@@ -69,6 +70,7 @@ verify ridge_traffic -s ../tools/storm/ridge_test.gd
 verify field_trip --fixed-fps 60 -s ../tools/station/room_test.gd
 verify shadow_sweep --fixed-fps 60 -s ../tools/storm/test_cart.gd
 verify playback --max-fps 30 -s ../tools/audio/test_playback.gd
+verify dispatch_audio --max-fps 60 -s ../tools/audio/test_dispatch.gd
 verify mixer_lag --max-fps 30 -s ../tools/audio/test_playback.gd -- --slow-output
 verify visitor_audio --max-fps 60 -s ../tools/audio/test_visitor.gd -- --stagger
 verify chair_body --fixed-fps 60 -s ../tools/station/seat_camera.gd
