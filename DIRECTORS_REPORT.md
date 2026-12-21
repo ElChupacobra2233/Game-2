@@ -2,6 +2,16 @@
 
 Private development review • High Water Hotline • Godot 4.7.2
 
+## The first decision for the director
+
+I would put the opening in front of a first-time player now, in private. I would keep it out of a public demo until we hear what they think happened on the Ridge. Watch the player when Cal thanks them for saving all nine children. If they turn back to the map when he says there is nowhere to pull off, the next call has already started in their head. Let Lenora’s horn land before asking them anything. The [observer sheet](docs/qa/first-watch.md) leaves space for their first explanation.
+
+**What works in the rehearsal.** Cal’s call gives the player enough evidence to identify the crossing. The rail bell, two blasts and packing sheds all point to the same mark on the map. A player who knows the answer can still act. The best new detail is optional. After the diversion a boy thanks Cal for opening a door he never opened. Nobody at the desk explains it.
+
+**What still feels weak.** Cal sounds almost as composed in the river as he does at the wheel. His first distress call is my first casting priority. The quiet shift still depends heavily on the operator noticing standby or wanting to investigate. The worst ordinary wait fell from 278.8 to 212.0 seconds, yet total time in the longer pauses fell by just 17.4 seconds. The fastest automated operator spent most of the night in standby. Neither route tells us whether a new player will want to finish.
+
+The current game candidate is `ca453a03` on private development. Later commits correct the guides and document the review. The comparisons below identify the source revision and the type of test. The decision about performance on a real PC or handheld remains open.
+
 ## Intake at 924b2113
 
 The requested branch and the independent review point are the same commit. The cloud checkout initially showed the older main snapshot. I fetched the private development ref, checked the clean tree and started the unmodified verification script from a separate Git archive. Results from the earlier environment setup on main do not count here.
@@ -269,7 +279,7 @@ The first transfer test missed an important distinction. A save can restore the 
 
 Against those same 27 files the first package candidate failed 17 of 480 checks. With the repair, the Extended source passed 483. The extra checks reach the newly appended cues. Only speech still pending follows the installed take. The interrupted transcript line is corrected at its original timestamp. A finished conversation stays in the operator’s own history. The horn now plays exactly once after Cal mentions the lights. Lenora has time to offer Dean’s van. The player still has to listen or finish that caption. The separate opening simulation passed 30,137 checks across 340 decision paths and the later evidence simulation passed 193.
 
-Blocking the autosave immediately after a new emergency exposed another loss. Both editions returned to the previous incident despite a successful checkpoint write. Saves now carry an increasing write order within a shift. A stale automatic copy cannot hide a newer manual note, even in the same second. Choosing an earlier branch is a new decision and takes priority over an old future checkpoint. Undated saves keep the old preference for an intact auto. The final host repeat passed 334 recovery and 173 chapter transfer checks. Repeat the 27-file comparison on each packaged source before signing off.
+Blocking the autosave immediately after a new emergency exposed another loss. Both editions returned to the previous incident despite a successful checkpoint write. Saves now carry an increasing write order within a shift. A stale automatic copy cannot hide a newer manual note, even in the same second. Choosing an earlier branch is a new decision and takes priority over an old future checkpoint. Undated saves keep the old preference for an intact auto. The final host repeat passed 334 recovery and 173 chapter transfer checks. The clean source comparisons are recorded below.
 
 ## The pause before the knock
 
@@ -291,3 +301,12 @@ The separate controller reach at 1280 × 800 passed 28 checks on 100 injected ev
 An unskipped headless opening at e6483e35 failed on the first call and on the gap before the knock. The knock arrived 3.616 seconds after the warning. The test ran out of wall time at 00:28:23 and its end card check failed. The eight river recordings total 33.53 seconds before gaps. A slow audio driver can use up the rest of the 41 seconds that the scripted operator allows for that call. This run cannot establish the cause on its own.
 
 A 90-second diagnostic on one virtual CPU looped the fourth river clip. The simulated clock advanced at 99.6% of wall rate and the dummy mixer delivered 91.0%. On two reserved virtual CPUs these figures were 99.2% and 96.4%. Both probes used a 20 Hz cap. A previous dry probe requested playback before the audio node entered the tree and is excluded. These runs describe the test environment. The full route still has to complete with the original timing checks.
+
+
+## What survived the clean import
+
+The first clean import of the standalone candidate took 1,574 seconds on this VM and Extended took 1,620. The recording preflight ran before either import. Both editions passed the restart matrix, including interruptions while restoring an interrupted restart.
+
+The legacy reader ran again on both fresh copies of the candidate. The standalone build loaded the two applicable original files, a manual save and Cal’s interrupted reply. It passed all 22 checks. The Extended build loaded all 27 original files and passed 483 checks, including the 20 handover files for two histories, five chapters and two slots. Both runs used disposable profiles and new processes. The files were written by 924b2113. The tests used the imported source trees and carry no claim about an installed application.
+
+The [operator guide](docs/PLAY.txt) and [Extended instructions](docs/EXTENDED.txt) now distinguish reading a caption from cutting the line, and pausing from loading a save. The controls stay in the line room after the third incident. The [case guide](EMERGENCY_DATABASE.md) also identifies the action that gets Ora to verify the bag. Asking about its contents alone leaves the child at risk. These guide corrections follow the frozen build source.
