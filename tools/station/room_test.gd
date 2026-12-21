@@ -1,6 +1,9 @@
 extends SceneTree
 ## Keep a single physical drawing under the clock. Its change is optional
 ## and persistent. Play the real routes before checking the room and save.
+## Run from game/ with a display to save matched images.
+## godot --disable-render-loop --fixed-fps 60 --resolution 1280x720 \
+##     -s ../tools/station/room_test.gd -- --dir=/tmp/watch-wall
 const Shift := preload("res://sim/shift.gd")
 var game
 var room
@@ -59,6 +62,7 @@ func _round_trip(extended: bool) -> void:
 	sim.act("red")
 	sim.act("hangup")
 	sim.tick(1574.25-sim.time)
+	var unanswered := sim.dump()
 	sim.act("dial:6211")
 	sim.act("motel_clinic")
 	sim.act("hangup")
@@ -96,6 +100,19 @@ func _round_trip(extended: bool) -> void:
 	_sheet(false,"Watched comparison")
 	_check(game._save("school_before"),"Save the first sheet")
 	lens.look_at(Vector3(0.,1.,5.))
+	# The same listen without the clinic assignment leaves Ora ringing.
+	# Give her the dispatcher's full attention even if they turn away.
+	var assigned := sim.dump()
+	sim.restore(unanswered)
+	sim.act("replay:bus")
+	sim.finish_take(cues.back())
+	game.shift.restore(sim.dump())
+	game._sync()
+	_check(game.shift.ringing=="beige" and game.shift.state.seen.has("compared:bus")
+			and not game._background_clear(),"Ora should still be calling")
+	_sheet(false,"While Ora rings")
+	sim.restore(assigned)
+	game.shift.restore(assigned)
 	game.hud.alert_timer = 2.
 	game._sync()
 	_sheet(false,"Busy room")
@@ -204,7 +221,40 @@ func _lights() -> void:
 		room._process(dt)
 		_check(room._main.light_energy==steady,"Periodic ballast stutter")
 
+func _frame(path: String) -> void:
+	game.player.cinematic = true
+	game._sync()
+	game.hud.visible = false
+	game.vignette.set_shader_parameter("fade",.0)
+	for i in 9: await process_frame
+	RenderingServer.force_draw(true)
+	var image := root.get_texture().get_image()
+	_check(image!=null and not image.is_empty() and image.save_png(path)==OK,"Write "+path)
+	print("Watch wall ",path," ",root.size," at ",game.clock_text())
+
+func _captures(home: String) -> void:
+	if home.is_empty() or DirAccess.make_dir_recursive_absolute(home)!=OK:
+		_check(false,"Supply a writable capture directory")
+		return
+	# Same time, route, weather and lens. Restore real saves either side
+	# of the quiet turn, without setting the memory or paper by hand.
+	for wet in [false,true]:
+		game._load_slot("school_after" if wet else "school_before",false)
+		_sheet(wet,"Capture")
+		if not wet:
+			game.player.reset()
+			game.player.take_seat(true)
+			await _frame(home.path_join("blocked.png"))
+		game.player.reset()
+		game.player.position = Vector3(1.436,.005,-.787)
+		lens.look_at(room.FIELD_TRIP)
+		lens.fov = game.player.resting_fov()*.57
+		await _frame(home.path_join("revised.png" if wet else "first.png"))
+	game.begin()
+	await _frame(home.path_join("seat.png"))
+
 func _run() -> void:
+	var size := root.size
 	root.size=Vector2i(1280,720)
 	game=preload("res://main.tscn").instantiate()
 	game.record.directory="user://qa-school-"+str(OS.get_process_id())
@@ -217,6 +267,14 @@ func _run() -> void:
 		_round_trip(true)
 	_views()
 	_lights()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--dir="):
+			if DisplayServer.get_name()=="headless":
+				_check(false,"Captures require a renderer")
+				break
+			root.size = size
+			await _captures(arg.trim_prefix("--dir="))
+			break
 	for slot in ["auto","manual","checkpoint","school_before","school_after"]:
 		game.record.erase(slot)
 		game.record.erase(game._slot(slot,true))
