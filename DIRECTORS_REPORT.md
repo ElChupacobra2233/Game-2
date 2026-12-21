@@ -162,3 +162,17 @@ The 42 long ordinary pauses consumed nearly 48% of the route. A safe wait was av
 * **Reflection**. In the original, the warning report came 136.8 seconds after the last danger tape. There were 148.8 seconds after the revised tape. The new readback gives someone a reason to stay on the line and an immediate way to decide. The listener may still do nothing.
 
 The repeat uses the same route and step. A split gap can raise the number of pauses while shortening the time spent without a decision. Watch what a new player chooses when the desk goes quiet before cutting those clocks again.
+
+## Where the handset belongs
+
+These are two intermediate iterations of the same staged 720p callback. The first version of the new grip hid the evidence. The second keeps the wrist below the display. The dispatcher can check what time Cal called and what time the tape says it is while he is still cleaning the wheel.
+
+| [Earlier grip](docs/qa/first-impression/call-first.png) | [Stamp visible](docs/qa/first-impression/call-clear.png) |
+| --- | --- |
+| ![Earlier call](docs/qa/first-impression/call-first.png) | ![Revised call](docs/qa/first-impression/call-clear.png) |
+
+A separate 1080p breaker-off frame at default brightness keeps the ivory dial, radio and battery terminal visible. The red plastic loses contrast with the table. The light keys and cable still read. Keep a low-contrast laptop on the human test list before approving this exposure.
+
+The same 90-pixel mouse sweep turned the seated camera 6.374° at 720p but only 4.249° at 1080p. After taking motion in physical units, the 1080p headless input run measured 6.374°. It passed 49 checks in 137 injected events at 24 simulated steps per second. These included a same-frame turn and click, a deliberately interrupted phone call, controller drift, changed prompts, the muted bell and a maximum-size index. The separately run settings and fade test passed 606 checks. This measures simulated responsiveness. End-to-end latency on a real mouse, controller and screen remains unknown.
+
+Six more 720p captures used just the interface layers, with the 3D viewport disabled. Both measured delays fit together on the CRT. June’s two versions stayed on screen with her old handover. The final readback and the unattended desk produced different text on the same outcome. That run passed 49 checks, including the screenshots. It does not test contrast against real-world light through the station glass.
