@@ -130,8 +130,8 @@ void fragment() {
     float gleam = clamp(ridge*1.64+max(.0,slope.y*1.32+slope.x*.15)+run*.107,.0,1.);
     float high = smoothstep(.086,.345,-eye.y);
     float moon = north ? smoothstep(.0,.397,-eye.x) : .0;
-    float glow = .636+(.064+.132*moon)*high+.386*flash+amber*1.63;
-    glow *= 1.+(.208*roof+.184*catchment)*far-.283*shade;
+    float glow = .572+(.031+.112*moon)*high+.386*flash+amber*1.63;
+    glow *= 1.+(.165*roof+.132*catchment)*far-.283*shade;
     if(north && reserve.w>.0){
         vec3 flare = normalize(reserve.xyz-world);
         float glint = 1.-smoothstep(.0,.163,length((-eye-flare)*vec3(.76,1.2,.76)));
@@ -167,7 +167,7 @@ void fragment() {
     drop += vec3(1.,.424,.122)*(amber*.129+.422*task)*glaze;
     drop += light*(gleam*.493+ridge*.309+hairline)*glow*(.66+.59*grit);
     // Faint, physically projected return of the room behind the player.
-    vec3 veil = vec3(.126,.221,.314)*(.72+.38*grit+flash*.28);
+    vec3 veil = vec3(.113,.191,.276)*(.72+.38*grit+flash*.28);
     float haze = .021+abs(grit-.46)*.073+rim*.172+edge*.11;
     if(reflection){
         vec2 sample_uv = room_sample(n,north,CAMERA_POSITION_WORLD-world,UV);

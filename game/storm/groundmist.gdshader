@@ -34,7 +34,7 @@ void fragment(){
         float shoulder = smoothstep(3.,13.,p.x);
         ALBEDO = vec3(.166,.224,.272)-vec3(.042,.065,.093)*shoulder;
         ALBEDO += vec3(.731,.349,.103)*gold*(.73+w*.71);
-        ALBEDO += vec3(.278,.021,.006)*spill;
+        ALBEDO += vec3(.193,.018,.007)*spill;
         ALPHA = fog1*(.331+.312*a+.248*w)*(1.-.747*shoulder);
     }else{
         float b = texture(weather,uv*vec2(1.71,2.36)-t*vec2(.079,.007)+vec2(.19,a*.21)).r;
@@ -42,13 +42,13 @@ void fragment(){
         if(radius>82.){
             float shoulder = 15.09+1.61*sin(p.x*.21)+.81*cos(p.x*.31);
             float band = 1.-smoothstep(.0,7.18,abs(p.y-shoulder-4.3*(a-.5)));
-            ALBEDO = vec3(.267,.342,.423)*(1.+flash*glow*.94);
+            ALBEDO = vec3(.218,.274,.334)*(1.+flash*glow*.94);
             ALPHA = band*smoothstep(.093,.873,density)*.379;
         }else if(radius>74.){
             float shelf = 1.-smoothstep(.0,8.69,abs(p.y-6.19-4.12*(b-.51)));
             // A thinner bank softens the seam between the deck of fog and the ridge.
             float upper = 1.-smoothstep(.0,7.16,abs(p.y-16.63+3.47*(b-.5)));
-            vec3 veil = mix(vec3(.159,.231,.285),vec3(.224,.297,.375),upper);
+            vec3 veil = mix(vec3(.139,.189,.236),vec3(.189,.247,.31),upper);
             ALBEDO = veil*(1.+flash*glow*.91);
             ALPHA = (shelf*.435+.247*upper)*smoothstep(.0,.94,density);
         }else{

@@ -28,10 +28,11 @@ void fragment(){
     float rock = (.41+.68*g.r)*(.63+.37*clouds);
     vec3 scatter = vec3(.061,.091,.132)*rock;
     vec3 burst = base*(.81+.86*g.r)+scatter;
-    ALBEDO = mix(base,fog,veil)+burst*glow*flash;
+    vec3 night = vec3(.831,.79,.778);
+    ALBEDO = mix(base,fog,veil)*night+burst*glow*flash;
     if(COLOR.r<.5){
         vec3 shelf = vec3(.103,.162,.224)+base*.354;
         shelf = mix(shelf,vec3(.241,.318,.384),clouds*.438);
-        ALBEDO = shelf+glow*flash*(vec3(.164,.233,.307)+burst*.447);
+        ALBEDO = shelf*night+glow*flash*(vec3(.164,.233,.307)+burst*.447);
     }
 }

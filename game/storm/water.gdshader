@@ -84,9 +84,9 @@ vec3 long_water(vec3 water,vec3 eye,float t,float mask){
     float sway = drift*(.633+rain*.54);
     float path = stripe(vec3(-3.98,5.298,-38.),ray,.061,sway*.62);
     path += .357*stripe(vec3(-3.98,5.298,-38.),ray,.099,sway*.29);
-    float red = stripe(stop_left,ray,.0239,sway*.582)+.555*stripe(stop_right,ray,.0116,sway*.716);
+    float red = stripe(stop_left,ray,.0197,sway*.582)+.555*stripe(stop_right,ray,.0108,sway*.716);
     // Only a short red filament reaches the choppier foreground.
-    red *= (.49+.68*haze)*(1.-smoothstep(57.,63.,z));
+    red *= (.234+.737*haze)*(1.-smoothstep(57.,63.,z));
     // The red path remains visible in troughs. A moving wave crest
     // catches the filament cleanly without washing its colour to white.
     float angle = smoothstep(.008,.035,eye.y)*(1.-smoothstep(.082,.18,eye.y));
@@ -97,7 +97,7 @@ vec3 long_water(vec3 water,vec3 eye,float t,float mask){
         float reflected = stripe(reserve.xyz-vec3(4.71,.0,5.44),ray,.089,sway*.43);
         ribbons += reserve.w*vec3(.691,.777,.863)*(direct*1.29+reflected*.395)*(.267+glare*2.36);
     }
-    vec3 sheen = ribbons+vec3(1.027,.006,.003)*min(1.39,red*(.347+glare*5.14));
+    vec3 sheen = ribbons+vec3(.791,.009,.004)*min(1.025,red*(.251+glare*4.42));
     vec3 base = mix(water,blue*(1.+flash*.64),(.69-.21*mask)*(.677+.323*surface));
     return base*(1.-.279*red)+sheen*(.86+.14*angle);
 }

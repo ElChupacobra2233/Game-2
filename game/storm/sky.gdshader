@@ -22,7 +22,7 @@ void fragment(){
     sky += vec3(.021,.024,.014)*(.33+cloud);
     float west = (1.-smoothstep(-.58,-.32,ray.x))*smoothstep(.45,.76,-ray.z);
     sky += vec3(.027,.031,.029)*west*(.46+cloud);
-    sky += vec3(.57,.79,.88)*halo*.164*cloud;
+    sky += vec3(.57,.79,.88)*halo*.117*cloud;
     if (flash>.0) {
         vec3 bearing = normalize(lightning_dir+vec3(.0,.38,.0));
         float center = max(.0,dot(ray,bearing));
@@ -43,10 +43,13 @@ void fragment(){
     float veil = ray.y-.236+.091*(n-.5)+east*(fall+.057*(curtain-.5));
     float horizon = exp(-abs(veil)*17.23);
     float lee = smoothstep(.0,.077,.003-lip);
-    sky += vec3(.103,.153,.191)*horizon*(.17+curtain)*(1.-.18*east);
+    sky += vec3(.084,.115,.143)*horizon*(.17+curtain)*(1.-.18*east);
     sky *= 1.-east*(ceiling*(.135+.115*m)+.158*lee);
     sky += vec3(.045,.077,.092)*rim*east*(.27+1.1*curtain);
     sky += vec3(.031,.025,.015)*east*ceiling;
-    sky *= vec3(.986,.905,.935);
+    // The lit underside of the low deck picks up the town. Above the
+    // saddle the cloud falls into darkness, except during a real strike.
+    vec3 night = mix(vec3(.852,.741,.747),vec3(.62,.571,.615),smoothstep(.17,.407,ray.y));
+    sky *= mix(night,vec3(.986,.905,.935),smoothstep(.0,.66,flash));
     ALBEDO = sky;
 }

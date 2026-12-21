@@ -60,7 +60,7 @@ void fragment(){
         float tide = 14.06+1.41*cos(.31*p.x)+1.37*(2.*cloud-1.);
         float layer = 1.-smoothstep(.0,5.68,abs(p.y-tide));
         vec3 relief = vec3(.077,.111,.151)*(.79+timber.r*.31+.157*timber.g);
-        vec3 frost = vec3(.214,.289,.354)*(.61+.381*cloud+.257*twig.g);
+        vec3 frost = vec3(.184,.248,.309)*(.61+.381*cloud+.257*twig.g);
         land = mix(relief,frost,layer*(.43+.42*cloud));
         if(traffic.z>0.) land += road_light(p.xy,cloud);
     }
