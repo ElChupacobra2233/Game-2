@@ -71,6 +71,22 @@ class InventoryTests(unittest.TestCase):
         self.sidecar.write_text("")
         self.assertIn("invalid .ogg.import", self.errors())
 
+    def test_truncated_pages(self):
+        recorded = self.audio.read_bytes()
+        for cut in (44, len(recorded) // 2, len(recorded) - 1):
+            with self.subTest(size=cut):
+                self.audio.write_bytes(recorded[:cut])
+                self.assertIn("invalid Ogg Vorbis", self.errors())
+        # Removing an interior page leaves both the header and tail intact.
+        second = recorded.index(b"OggS", 4)
+        third = recorded.index(b"OggS", second + 4)
+        self.audio.write_bytes(recorded[:second] + recorded[third:])
+        self.assertIn("invalid Ogg Vorbis", self.errors())
+
+    def test_substituted_recording(self):
+        shutil.copyfile(ROOT / "game/sound/vo/handover_1.ogg", self.audio)
+        self.assertIn("handover_0: wrong frame count", self.errors())
+
     def test_obsolete_take(self):
         shutil.copyfile(self.audio, self.audio.with_name("old_0.ogg"))
         self.assertIn("old_0.ogg: no matching script", self.errors())

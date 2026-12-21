@@ -27,6 +27,37 @@ def digest(line):
     return hashlib.sha256(json.dumps(line, sort_keys=True).encode()).hexdigest()
 
 
+def recording_frames(audio):
+    """Read the last Vorbis sample position from a complete, single-stream file."""
+    data = audio.read_bytes()
+    page = sequence = 0
+    while page + 27 <= len(data):
+        header = data[page:page + 27]
+        if (not header.startswith(b"OggS\0") or header[14:18] != data[14:18]
+                or int.from_bytes(header[18:22], "little") != sequence):
+            break
+        # Each lacing byte is the size of one segment of the page payload.
+        table = page + 27
+        payload = table + header[26]
+        end = payload + sum(data[table:payload])
+        if end > len(data):
+            break
+        if page == 0:
+            identification = data[payload:payload + 16]
+            if not (end >= payload + 16 and header[5] & 2 and identification.startswith(b"\x01vorbis")
+                    and identification[11:12] == b"\x01"
+                    and int.from_bytes(identification[12:16], "little") == 24000):
+                break
+        if header[5] & 4:
+            # A truncated last page can still contain a plausible duration.
+            if end == len(data):
+                return int.from_bytes(header[6:14], "little", signed=True)
+            break
+        sequence += 1
+        page = end
+    return 0
+
+
 def check_import(path, resource):
     if not path.is_file():
         return "missing .ogg.import"
@@ -59,17 +90,16 @@ def check_bank(root, folder, manifest, scenes, errors):
             key = f"{scene}_{index}"
             expected.add(key)
             audio = bank / (key + ".ogg")
+            entry = takes.get(key)
             if not audio.is_file():
                 errors.append(f"{folder}/{key}: missing .ogg")
-            else:
-                with audio.open("rb") as stream:
-                    header = stream.read(44)
-                if not header.startswith(b"OggS") or b"\x01vorbis" not in header:
-                    errors.append(f"{folder}/{key}: invalid Ogg Vorbis recording")
+            elif (frames := recording_frames(audio)) <= 0:
+                errors.append(f"{folder}/{key}: invalid Ogg Vorbis recording, expected complete 24 kHz mono")
+            elif entry and frames != entry.get("frames"):
+                errors.append(f"{folder}/{key}: wrong frame count for {manifest}")
             reason = check_import(audio.with_suffix(".ogg.import"), f"res://sound/{folder}/{key}.ogg")
             if reason:
                 errors.append(f"{folder}/{key}: {reason}")
-            entry = takes.get(key)
             if not entry:
                 errors.append(f"{folder}/{key}: missing from {manifest}")
                 continue
