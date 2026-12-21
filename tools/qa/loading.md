@@ -61,3 +61,40 @@ The timed region covers a fresh texture load.
 Pixel comparison happens afterward. Reimport the six textures if the new
 checkout still has compressed cache files. Compare exported pack sizes and
 their compressed ZIP entries separately when evaluating distribution cost.
+
+## Extended title and clock-in
+
+The Extended edition can decode five existing textures in the background
+after the first title frame. They supply the spillway panel, service room
+and timecard. The title retains approximately 47 MiB of decoded textures
+until play starts. Starting a demo on this installation releases unused
+textures as pending requests complete. The standalone package omits the
+helper. The game still loads each asset normally when it needs it.
+
+Run these checks from an imported Extended `game/`. Each case needs its
+own process because Godot can retain preloaded script dependencies across
+scene instances.
+
+```sh
+for mode in skip ready immediate refused dispose quit demo
+do
+    godot --headless -s ../tools/qa/loading_campaign.gd -- "$mode" || exit 1
+done
+```
+
+* `skip` leaves the title before any work starts.
+* `ready` and `immediate` compare ordinary texture loads and the real
+  telemetry preload with the objects held by the helper. One waits for
+  decoding and the other starts with outstanding requests.
+* `refused` rejects one request and sends a Down key to the real front
+  menu. Focus must move while other requests can still finish.
+* `dispose` leaves during loading and checks for retained textures.
+* `quit` exits with outstanding requests. Check the whole log for Godot
+  errors and leaks, including messages after the script returns.
+* `demo` instantiates the full host, starts the demo as soon as all five
+  requests are pending, checks that the seated shift advances and verifies
+  that the helper and unused textures are gone.
+
+These scripted checks exercise resource lifetimes and input routing.
+GPU upload time, frame pacing during upload and time to exit while loading
+still need to be measured on target hardware.
