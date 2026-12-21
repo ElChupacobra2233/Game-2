@@ -50,6 +50,7 @@ var full_shift := false
 var relay
 var ticket
 var checkpoint_data := {}
+var save_sequence := 0
 var last_sheet := "roster"
 var reference_open := false
 var equipment_view := ""
@@ -479,6 +480,7 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 	_reset_views()
 	full_shift = requested
 	checkpoint_data = {}
+	save_sequence = 0
 	last_sheet = data.get("last_sheet","roster")
 	_bind_shift()
 	player.reset()
@@ -501,12 +503,18 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 		hud.opening()
 		curtain = 1
 	else:
+		# A deliberate load of an earlier branch must sort after the
+		# incident it replaces, even if the retry file cannot be updated.
+		save_sequence = _sequence(data)
+		for slot in ["auto","checkpoint","manual"]:
+			var prior := record.read(_slot(slot),_valid_save.bind(full_shift))
+			save_sequence = maxi(save_sequence,_sequence(prior))
 		shift.restore(data.shift)
 		if data.get("journal_size") is int: documents.journal_size=clampi(data.journal_size,18,32)
 		items.merge(data.items.duplicate(true),true)
 		if not data.items.has("tray") and shift.state.seen.has("archive"): items.tray="archive"
 		player.restore(data.player)
-		dialogue.queue = data.get("queue",[]).duplicate(true)
+		dialogue.queue = shift.restored_speech(data.get("queue",[]),items.log)
 		# Before chapter briefings were saved, clean retry points and
 		# their autosaves had an empty view and discarded every line.
 		# A normal save (including one after hanging up) owns its queue.
@@ -691,20 +699,31 @@ func _read_slot(slot:String,extended:Variant=null) -> Dictionary:
 func _has(slot:String,extended:Variant=null) -> bool:
 	return not _read_slot(slot,extended).is_empty()
 
+func _sequence(data:Dictionary) -> int:
+	# Original shifts had no write order. Zero keeps their auto-first rule.
+	# Ignore impossible values before advancing the counter on the next save.
+	var value:Variant = data.get("write_order")
+	return value if value is int and value>0 and value<(1<<60) else 0
+
 func _progress(extended:bool) -> Dictionary:
 	var prefix := _slot("",extended)
 	if not record.recover(prefix): return {}
 	var path := record.path(prefix+"auto")
 	var saved := record.read_path(path)
-	if _valid_save(saved,extended): return saved
-	# A damaged autosave can leave an older backup and a more recent
-	# incident. Keep the furthest surviving point reachable. A manual
-	# save can still be loaded independently from the pause menu.
-	saved = record.read_path(path+".old")
-	if not _valid_save(saved,extended): saved={}
+	var primary := _valid_save(saved,extended)
+	if not primary:
+		saved = record.read_path(path+".old")
+		if not _valid_save(saved,extended): saved={}
+	# A manual save or incident writes its own slot before updating auto.
+	# If that update failed, the previous shift can be a whole call behind.
+	# For older undated files keep a working primary, otherwise use the
+	# furthest surviving moment. Manual Load still selects its own branch.
 	for name in ["manual","checkpoint"]:
 		var point := record.read(prefix+name,_valid_save.bind(extended))
-		if not point.is_empty() and (saved.is_empty() or point.shift.time>saved.shift.time):
+		if point.is_empty(): continue
+		if saved.is_empty() or _sequence(point)>_sequence(saved):
+			saved = point
+		elif not primary and _sequence(point)==_sequence(saved) and point.shift.time>saved.shift.time:
 			saved = point
 	return saved
 
@@ -727,6 +746,8 @@ func _snapshot(clean:bool) -> Dictionary:
 func _save(slot:String, clean:bool=false) -> bool:
 	if not in_game or shift.ending!="": return false
 	var data := _snapshot(clean)
+	save_sequence += 1
+	data.write_order = save_sequence
 	if slot=="checkpoint":
 		data.checkpoint = true
 		checkpoint_data = data.duplicate(true)

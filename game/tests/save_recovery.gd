@@ -191,6 +191,42 @@ func both_survive() -> void:
 		if not press("campaign_continue" if extended else "continue"): return
 		check(game.full_shift==extended and not game._has("checkpoint"),"foreign embedded retry cannot cross editions")
 
+func interrupted_incident() -> void:
+	clear_slots()
+	game.begin({},extended)
+	game.shift.tick(960.)
+	game.items.notes="before standby"
+	check(game._save("manual") and game._save("auto"),"older shift before incident")
+	var old:Dictionary=game.record.read(slot("auto"))
+	var block:String=game.record.path(slot("auto"))+".new"
+	check(DirAccess.make_dir_absolute(block)==OK,"block only the next autosave")
+	game.items.notes="next ring"
+	game.shift.tick(360.)
+	var point:Dictionary=game.record.read(slot("checkpoint"))
+	check(point.shift.time==1320. and game.record.read(slot("auto"))==old,"interrupt between incident writes")
+	DirAccess.remove_absolute(block)
+	page()
+	if not press("campaign_continue" if extended else "continue"): return
+	check(game.shift.time==1320. and game.items.notes=="next ring","torn pair recovers the newer incident")
+	game._pause()
+	if not press("load") or not press("yes|load"): return
+	check(game.shift.time==960. and game.items.notes=="before standby","explicit manual restores the earlier branch")
+	# Model a lost retry write on a deliberate load of an earlier branch.
+	game.record.write(slot("checkpoint"),point)
+	page()
+	if not press("campaign_continue" if extended else "continue"): return
+	check(game.shift.time==960. and game.items.notes=="before standby","a future retry cannot undo the deliberate restore")
+	game.items.notes="manual on the same second"
+	check(game._save("manual"),"save a new note before its matching auto")
+	page()
+	if not press("campaign_continue" if extended else "continue"): return
+	check(game.shift.time==960. and game.items.notes=="manual on the same second","newest manual by write order, not office time")
+	game.record.write(slot("checkpoint"),point)
+	corrupt("auto")
+	page()
+	if not press("campaign_continue" if extended else "continue"): return
+	check(game.shift.time==960. and game.items.notes=="manual on the same second","a fresh note survives a corrupt auto and stale future checkpoint")
+
 func replacement() -> void:
 	clear_slots()
 	for name in SLOTS:
@@ -253,6 +289,7 @@ func exercise() -> void:
 		page()
 		check(not offers("campaign_continue" if extended else "continue"),"foreign saves never cross editions")
 	both_survive()
+	interrupted_incident()
 	replacement()
 
 func run() -> void:

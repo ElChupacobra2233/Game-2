@@ -40,6 +40,7 @@ func _initialize() -> void:
     _quiet_exchange()
     _operator()
     _restarted_whisper()
+    _restore_bus_tape()
     _endings()
     _random_walk()
     print("Shift tests • %d checks • %d decision paths • %d failures" % [checks, paths, failures])
@@ -903,6 +904,17 @@ func _operator() -> void:
     _run(s, ["red", "hangup"])
     s.tick(8.1)
     _check(cues.count("knock") == 1, "hangup cannot lose finale")
+
+func _restore_bus_tape() -> void:
+    var s := Shift.new()
+    var first := {"id":"bus_saved_2","speaker":"Cal","text":s._clips.bus_saved[2].text,"logged":true}
+    var other := {"id":"motel_0","speaker":"Ora","text":s._clips.motel[0].text}
+    var old := [first,other]
+    var queued := s.restored_speech(old,[])
+    _check(queued.map(func(row): return row.id)==["bus_saved_2","bus_saved_3","motel_0"],"Horn follows Cal before the next call")
+    _check(queued.front()==first and old==[first,other] and old.size()==2,"Restoring a sentence preserves the saved queue")
+    _check(s.restored_speech(queued,[])==queued,"Repeat load keeps a single horn")
+    _check(s.restored_speech([],[]).is_empty() and s.restored_speech([other],[])==[other],"No hanging up into a new sound")
 
 func _restarted_whisper() -> void:
     var s = _watch()

@@ -29,10 +29,26 @@ func _initialize() -> void:
     test_grange()
     test_hydro()
     test_book()
+    test_old_speech()
     test_pikes()
     test_decision_windows()
     print("Two callers, two orders and the last name • %d checks • %d failures"%[checks,failed])
     quit(int(failed>0))
+
+func test_old_speech() -> void:
+    var cue := "c4_return_danger_2"
+    var old := [{"id":cue,"speaker":"June","text":"Former question","logged":true},
+                {"id":"c4_return_danger_3","speaker":"June","text":"Former answer"}]
+    var records := [{"cue":cue,"words":"Former question","at":"02:11"},
+                    {"cue":cue,"words":"Former question","at":"02:19"}]
+    var rows := s.restored_speech(old,records)
+    check(rows[0].text==s._clips.c4_return_danger[2].text and rows[0].logged,"Interrupted June uses the installed take")
+    check(rows[1].text==s._clips.c4_return_danger[3].text and not rows[1].has("logged"),"No credit for unplayed speech")
+    check(records.size()==2 and records[1].words==rows[0].text and records[1].at=="02:19","Correct the interrupted transcript in place")
+    check(records[0].words=="Former question" and old[0].text=="Former question","Earlier testimony and source save are unchanged")
+    var family := s.restored_speech([{"id":"c4_check_lenora_0_0","speaker":"Lenora","text":"Breakfast"}],[])
+    check(family.size()==2 and family.back().id=="c4_check_lenora_0_1","Lenora still has time to offer the lift van")
+    check(s.restored_speech(family,[])==family,"Lenora makes the offer only once")
 
 func test_grange() -> void:
     s.restore(opening)

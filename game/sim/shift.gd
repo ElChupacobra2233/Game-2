@@ -453,6 +453,44 @@ func _answer(id: String) -> void:
     if id == "self":
         _arm_whisper()
 
+func restored_speech(saved: Array, transcript: Array) -> Array:
+    # Audio is looked up by ID. Only pending words follow the installed
+    # recording. Keep earlier testimony and its original timestamps intact.
+    var rows: Array = []
+    for i in saved.size():
+        var row: Dictionary = saved[i].duplicate()
+        rows.append(row)
+        var id: String = row.id
+        var cut := id.rfind("_")
+        if cut <= 0 or not id.substr(cut+1).is_valid_int():
+            continue
+        var take := id.left(cut)
+        var lines: Array = _clips.get(take, [])
+        var index := id.substr(cut+1).to_int()
+        if index < 0 or index >= lines.size():
+            continue
+        var clip: Dictionary = lines[index]
+        if i == 0 and row.get("logged", false) and row.text != clip.text:
+            # The current sentence was logged when it started. Restarting
+            # it must not create a second entry or expose a future reply.
+            for j in range(transcript.size()-1, -1, -1):
+                var entry: Variant = transcript[j]
+                if entry is Dictionary and entry.get("cue") == id:
+                    if entry.get("words") == row.text:
+                        entry.words = clip.text
+                    break
+        row.speaker = clip.speaker
+        row.text = clip.text
+        # Two takes from 924b2113 were extended. Restore their final cue
+        # only when still on the line, never after the player hung up.
+        if id not in ["bus_saved_2", "c4_check_lenora_0_0"] or index+1 >= lines.size():
+            continue
+        var next_id := "%s_%d" % [take, index+1]
+        if i+1 == saved.size() or saved[i+1].id != next_id:
+            var tail: Dictionary = lines[index+1]
+            rows.append({"id":next_id, "speaker":tail.speaker, "text":tail.text})
+    return rows
+
 func resume_whisper(queue: Array) -> void:
     # A restored sentence starts from its first word. A save made after
     # hanging up has no such sentence and retains its original fallback.

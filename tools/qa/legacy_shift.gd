@@ -42,6 +42,7 @@ func snapshot() -> void:
 		var slot:String=game._slot("manual",extended)
 		copy(game.record.path(slot),folder.path_join(slot+".hwh"))
 	var fixture=load("res://tests/campaign_fixture.gd")
+	changed_calls(fixture)
 	for saved in [true,false]:
 		game.begin({},true)
 		if saved: fixture.opening(game.shift)
@@ -124,6 +125,7 @@ func run() -> void:
 	if args[0]=="write":
 		if check(game._campaign_ready(),"Write from an old Extended checkout"): snapshot()
 	else:
+		read_changes()
 		read_call(false)
 		if game._campaign_ready():
 			read_call(true)
@@ -139,3 +141,84 @@ func run() -> void:
 	await process_frame
 	print("Legacy saves ",args[0],"  ",checks," checks, ",failed," failures")
 	quit(int(failed>0))
+
+func save_sentence(name: String, cue: String) -> void:
+	for i in 50:
+		game.dialogue.tick(.2)
+		if game.dialogue.current.get("id")==cue: break
+		if game.dialogue.current.is_empty(): break
+		game.dialogue.skip()
+	if not check(game.dialogue.current.get("id")==cue, "Original dialogue reached "+cue): return
+	var slot:String=game._slot("manual")
+	check(game._save("manual"),"Save original "+cue)
+	copy(game.record.path(slot),folder.path_join(name+".hwh"))
+
+func changed_calls(fixture) -> void:
+	# These old calls have either a rewritten sentence or a newly recorded tail.
+	for extended in [false,true]:
+		game.begin({},extended)
+		fixture.until(game.shift,960)
+		fixture.acts(game.shift,["red","hangup"])
+		fixture.acts(game.shift,["dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"])
+		game.dialogue.clear()
+		game.use("crt")
+		game._panel_command("act|replay:bus")
+		save_sentence("bus-"+str(extended),"bus_saved_2")
+	game.begin({},true)
+	fixture.opening(game.shift)
+	fixture.route(game.shift,"return")
+	game.dialogue.clear()
+	game.use("red")
+	save_sentence("june","c4_return_danger_2")
+	game._close()
+	game.dialogue.clear()
+	fixture.acts(game.shift,["dial:4820","order:return:yellow"])
+	save_sentence("yellow","c4_return_yellow_0")
+	game.begin({},true)
+	fixture.opening(game.shift)
+	fixture.route(game.shift,"hush")
+	fixture.receive(game.shift)
+	fixture.acts(game.shift,["dial:3103"])
+	game.dialogue.clear()
+	game.shift.act("personal:c4_check_lenora")
+	save_sentence("pike","c4_check_lenora_0_0")
+
+func read_change(name: String, extended: bool, cues: Array) -> void:
+	slots_clear()
+	var slot:String=game._slot("manual",extended)
+	if not copy(folder.path_join(name+".hwh"),game.record.path(slot)): return
+	var original:Dictionary=game.record.read(slot)
+	resume_slot(extended)
+	check(game.shift.time==original.shift.time,"Preserve "+name+" stamp")
+	check(game.dialogue.queue.map(func(row):return row.id)==cues,"Cues in order for "+name)
+	var before:int=original.items.log.size()
+	check(game.items.log.size()==before and game.items.log.back().cue==cues.front(),"Keep original transcript position for "+name)
+	for row in game.dialogue.queue:
+		var scene:String=row.id.left(row.id.rfind("_"))
+		var line:Dictionary=game.shift._clips[scene][row.id.get_slice("_",row.id.count("_")).to_int()]
+		check(row.speaker==line.speaker and row.text==line.text,"Current words and speaker for "+row.id)
+	game.dialogue.tick(.1)
+	if not check(game.dialogue.current.get("id")==cues.front(),"Repeat interrupted line from "+name): return
+	var prefix:String=cues[0].left(cues[0].rfind("_"))
+	var first:Dictionary=game.shift._clips[prefix][int(cues[0].right(1))]
+	check(game.items.log.size()==before and game.items.log.back().words==first.text and game.items.log.back().at==original.items.log.back().at,"One correct transcript for "+name)
+	check(game._save("manual"),"Resave "+name)
+	game._load_slot("manual")
+	check(game.dialogue.queue.map(func(row):return row.id)==cues,"Second load preserves "+name+" without an extra tail")
+	if name=="pike": check(not game.shift._flag("pike_van"),"No early lift van")
+	for id in cues:
+		game.dialogue.tick(.2)
+		if not check(game.dialogue.current.get("id")==id,"Play "+id): break
+		game.dialogue.skip()
+	if name=="pike": check(game.shift._flag("pike_van"),"Hear the offer before routing the lift van")
+	elif name.begins_with("bus-"):
+		check(game.shift._seen("heard:bus_saved_3") and game.shift._seen("listened:bus:bus_saved"),"Hear the horn and finish the revised tape")
+
+func read_changes() -> void:
+	for extended in [false,true]:
+		if extended and not game._campaign_ready(): continue
+		read_change("bus-"+str(extended),extended,["bus_saved_2","bus_saved_3"])
+	if game._campaign_ready():
+		read_change("june",true,["c4_return_danger_2","c4_return_danger_3"])
+		read_change("yellow",true,["c4_return_yellow_0"])
+		read_change("pike",true,["c4_check_lenora_0_0","c4_check_lenora_0_1"])
