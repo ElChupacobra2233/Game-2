@@ -11,6 +11,7 @@ import sys
 from Xlib import display, XK, X, error
 from Xlib.ext.xtest import fake_input
 from PIL import Image
+from dial_readback import dial_readback
 
 dest = Path(sys.argv[1])
 dest.mkdir(exist_ok=True, parents=True)
@@ -220,14 +221,16 @@ def call_from_desk():
     capture("aim-phone",aimed_at_beige)
     key('e')
     capture("beige",phone_register)
-    # Wait for each individual digit, including the two consecutive ones.
-    # The lower edge of each cell contains the blinking cursor.
-    for index, (digit, x) in enumerate(zip("6211",(675,737,798,858))):
+    # Wait for the exact prefix. A dark border in the pickup animation
+    # used to satisfy all four checks with an empty register.
+    number = "6211"
+    for index, digit in enumerate(number, 1):
         key(digit)
-        capture(f'digit-{index+1}', lambda im: phone_register(im) and
-                area(im,(x-18,186,x+18,216),lambda r,g,b:g<83 and r<82)>.054)
+        capture(f'digit-{index}', lambda im: phone_register(im) and
+                dial_readback(im) == number[:index])
     green = lambda r,g,b:g>78 and g>r*1.42 and g>b*1.22
-    capture('number',lambda im: phone_register(im) and area(im,(840,474,916,550),green)>.11)
+    capture('number',lambda im: phone_register(im) and dial_readback(im) == number and
+            area(im,(840,474,916,550),green)>.11)
     key('Return')
     capture('motel',lambda im: not phone_register(im) and area(im,(781,188,1197,227),red)>.42)
     key('Escape')
