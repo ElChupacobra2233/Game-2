@@ -92,6 +92,16 @@ godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --
 
 Both routes inspect the exchange photograph. The fresh route asks Tess where the wire fell and marks the orchard steps directly on the print. The flat-control route marks the service meter, saves during the accessible transcript, restores, clears the mark and corrects it before calling Vega. The marker should remain on the print after dispatch without changing the wall map.
 
+## Optional controller audit with tasks hidden
+
+```sh
+godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first_unaided.gd -- --seated --pad --size=1280x800 --ridge-access
+```
+
+The route turns off **Show current task** through Settings and checks that the usual instructions stay hidden. It uses the folded survey, files the three rooms, calls Cal while he is still loading and returns to the CRT before the first alarm. After the E2 mark and Cal’s description of the road, another press of A must repeat his answer without naming a crossing or changing the recording. The route then gives the separate detour order, asks Lenora about access and finishes at the door.
+
+Use this optional audit to catch changes to focus or controls. The script knows the answers and uses standby. A first-time player still needs to test how readily the evidence leads from one call to the next.
+
 ## Accessibility during calls
 
 ```sh
