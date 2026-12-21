@@ -247,9 +247,13 @@ func _wind(plug: Vector3, outlet: Vector3, left: Vector3, lift: float) -> void:
 		if _red and t>.045 and t<.995 and p.y<.904:
 			var local := _body*p
 			var edge := maxf(absf(local.x)-.095,absf(local.z-.010)-.120)
-			if edge<.046:
+			if edge<.106:
+				# At the tall back of the cradle, the flex takes a wider
+				# bend down to the wood. A sharp drop here puts almost
+				# the whole change in height on a single turn.
+				var span := lerpf(.106,.046,smoothstep(.0,.069,local.z))
 				var slip := Vector2(p.x-_rest[i].x,p.z-_rest[i].z).length()
-				var touch := (1.-smoothstep(.013,.046,edge))*smoothstep(.0007,.0032,slip)
+				var touch := (1.-smoothstep(.013,span,edge))*smoothstep(.0007,.0032,slip)
 				touch *= smoothstep(.045,.099,t)*(1.-smoothstep(.943,.995,t))
 				var across := 1.-smoothstep(.053,.092,absf(local.x))
 				var roof := clampf(.106-.471*local.z,.047,.115)+.015+across*.009

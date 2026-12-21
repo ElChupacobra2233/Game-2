@@ -77,7 +77,7 @@ vec3 pull(float t, vec3 baseline) {
 	if (p.x>-.23 && p.y<1.07 && p.z<.46) {
 		vec2 d = p.xz-rim.xz;
 		float front = smoothstep(-.369,-.158,d.y)*(1.-smoothstep(.082,.284,abs(d.x)));
-		float low = 1.-smoothstep(.02,.16,d.y);
+		float low = 1.-smoothstep(.02,.16,p.y-rim.y);
 		p.z += max(0.,.121-d.y)*front*low*(1.-smoothstep(.84,1.,t));
 		float lip = 1.-smoothstep(.081,.124,length(p.xz-rim.xz));
 		p.y += max(0.,rim.y+.024-p.y)*lip*(1.-smoothstep(.962,1.,t));
@@ -88,7 +88,8 @@ vec3 pull(float t, vec3 baseline) {
 	if (red && t>.045 && t<.995 && p.y<.904) {
 		vec3 local = transpose(align)*(p-jack)+entry;
 		float edge = max(abs(local.x)-.095,abs(local.z-.010)-.120);
-		float touch = (1.-smoothstep(.013,.046,edge))*smoothstep(.0007,.0032,length(p.xz-baseline.xz));
+		float span = mix(.106,.046,smoothstep(.0,.069,local.z));
+		float touch = (1.-smoothstep(.013,span,edge))*smoothstep(.0007,.0032,length(p.xz-baseline.xz));
 		touch *= smoothstep(.045,.099,t)*(1.-smoothstep(.943,.995,t));
 		float across = 1.-smoothstep(.053,.092,abs(local.x));
 		float top = clamp(.106-.471*local.z,.047,.115)+.015+across*.009;

@@ -73,7 +73,8 @@ func lead_position(t: float, base: Vector3, shift: Vector3, red: bool, plug: Vec
 	if red and t>.045 and t<.995 and p.y<.904:
 		var local := Basis(Vector3.UP,.632)*(p-Vector3(.314,.7605,.349))
 		var edge := maxf(absf(local.x)-.095,absf(local.z-.010)-.120)
-		var touch := (1.-smoothstep(.013,.046,edge))*smoothstep(.0007,.0032,Vector2(p.x-base.x,p.z-base.z).length())
+		var span := lerpf(.106,.046,smoothstep(.0,.069,local.z))
+		var touch := (1.-smoothstep(.013,span,edge))*smoothstep(.0007,.0032,Vector2(p.x-base.x,p.z-base.z).length())
 		touch *= smoothstep(.045,.099,t)*(1.-smoothstep(.943,.995,t))
 		var across := 1.-smoothstep(.053,.092,absf(local.x))
 		var roof := .7605+minf(.115,maxf(.047,.106-.471*local.z))+.015+across*.009
