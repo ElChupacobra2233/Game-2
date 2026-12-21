@@ -53,6 +53,8 @@ The verification script audits the recording manifest, source files, script sign
 
 The packager requires Python 3.12+, Bash, Git and a Linux build host. It builds a clean Git revision, tests it and verifies both archives under `build/packages`. Uncommitted changes are deliberately excluded. For a real-time, headless opening run `godot --headless --max-fps 30 --path game -s ../tools/qa/long_shift.gd`. Use `campaign_clock.gd` in the same directory for the longer shift. See the [input tests](tools/qa/player/README.md) for keyboard and controller routes. Use `tools/qa/capture.sh` with a private display for scripted frame captures. See [QA](PLAYTEST_RESULTS.md) and [limitations](KNOWN_ISSUES.md).
 
+After packaging, [audit the Linux and Windows pair](docs/qa/package-audit.md) against the source commit. The host editor can check the packed scripts, timed audio and edition boundaries without running either executable. Extract the two editions in separate directories for desktop input tests. Each has a data file named `HighWaterHotline.pck`.
+
 The Godot compatibility renderer keeps the room testable with software OpenGL. [Art](ART_DIRECTION.md), [sound](AUDIO_DIRECTION.md) and [printed evidence](tools/map/README.md) have offline source pipelines. The shipped package contains their outputs. The opening simulation lives in `game/sim`, the long shift in `game/campaign`, spatial presentation in `game/desk`, `game/world`, `game/storm` and `game/sound`. `game/main.gd` connects the player, devices and saves.
 
 ## Production
