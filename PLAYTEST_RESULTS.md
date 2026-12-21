@@ -1,5 +1,19 @@
 # Validation record
 
+## Operation First Impression
+
+The current [director’s report](DIRECTORS_REPORT.md) identifies the source of each comparison. The older paired builds below predate this work.
+
+| Exercise | Result | Scope |
+| --- | --- | --- |
+| Original v4 saves from `924b2113` | 22 checks in standalone and 483 in Extended | Two applicable files and all 27 files respectively on clean `ca453a03` imports |
+| Opening clock at `ca453a03` | The First Entry, 39 checks passed, 79 clips started, 3.058 s between warning and knock | Unskipped headless play with a virtual PulseAudio output and a scripted operator |
+| Emergency history at `6e2a478` | Both early-dispatch reminders reproduced, 30,154 checks passed after repair | Simulation across 340 paths |
+| Competing use of the recorder at `e53c952` | Six failures reproduced, then 201 evidence checks passed | Campaign simulation including two unfinished comparisons |
+| Exit and keyboard fixes in `a123f867` | 366 recovery checks, 173 transfers, 47 evidence host checks and 67 terminal checks passed | Separate headless runs during development. Injected input, simulated blocked writes and disposable profiles |
+
+These results do not cover blind play, a physical pad, output through speakers or actual PC and handheld frame rates.
+
 ## Automated
 
 The next paired package `d79f6084` passed 117 Demo suites and 141 Extended suites in clean source trees. Both editions exported Windows and Linux x64 with matching SHA-256. Both editions passed the packaged test described below on both platforms. The Windows checks use Wine. That package contains the new dial hand and the revised wax, miniature bus and cord. It precedes the medium zoom, revised skin, Lenora’s access inquiry and later monitor changes.

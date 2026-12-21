@@ -10,7 +10,7 @@ I would put the opening in front of a first-time player now, in private. I would
 
 **What still feels weak.** Cal sounds almost as composed in the river as he does at the wheel. His first distress call is my first casting priority. The quiet shift still depends heavily on the operator noticing standby or wanting to investigate. The worst ordinary wait fell from 278.8 to 212.0 seconds, yet total time in the longer pauses fell by just 17.4 seconds. The fastest automated operator spent most of the night in standby. Neither route tells us whether a new player will want to finish.
 
-The current game candidate is `ca453a03` on private development. Later commits correct the guides and document the review. The comparisons below identify the source revision and the type of test. The decision about performance on a real PC or handheld remains open.
+The current game candidate is `a123f867` on private development. The comparisons below identify the source revision and the type of test. The decision about performance on a real PC or handheld remains open.
 
 ## Intake at 924b2113
 
@@ -305,8 +305,28 @@ A 90-second diagnostic on one virtual CPU looped the fourth river clip. The simu
 
 ## What survived the clean import
 
-The first clean import of the standalone candidate took 1,574 seconds on this VM and Extended took 1,620. The recording preflight ran before either import. Both editions passed the restart matrix, including interruptions while restoring an interrupted restart.
+The first clean import at `ca453a03` took 1,574 seconds for standalone on this VM and 1,620 for Extended. The recording preflight ran before either import. Both editions passed the restart matrix, including interruptions while restoring an interrupted restart.
 
 The legacy reader ran again on both fresh copies of the candidate. The standalone build loaded the two applicable original files, a manual save and Cal’s interrupted reply. It passed all 22 checks. The Extended build loaded all 27 original files and passed 483 checks, including the 20 handover files for two histories, five chapters and two slots. Both runs used disposable profiles and new processes. The files were written by 924b2113. The tests used the imported source trees and carry no claim about an installed application.
 
 The [operator guide](docs/PLAY.txt) and [Extended instructions](docs/EXTENDED.txt) now distinguish reading a caption from cutting the line, and pausing from loading a save. The controls stay in the line room after the third incident. The [case guide](EMERGENCY_DATABASE.md) also identifies the action that gets Ora to verify the bag. Asking about its contents alone leaves the child at risk. These guide corrections follow the frozen build source.
+
+## The last tap on the keyboard
+
+The operator who prepared for The Long Book could skip the last caption and press Space once more. The second press took the desk straight from 03:26:06 to 03:32. The standby button still had focus between the end of speech and the next clock tick. Space was both Skip and a standard Godot button press. It could also start a tape the player had yet to choose.
+
+The first keyboard probe expected the new options to be on screen within a quarter of a second. That assumption was wrong. A second run checked the available reply separately from the visible panel and reproduced the jump. The updated desk consumes the extra press while leaving Enter available. The injected keyboard test now finishes the caption, taps Space before and after the refresh, restores a manual save and deliberately answers with Enter. All 47 host checks passed. The separate terminal run passed 67 checks, including a late skip with Cal’s revised recording in focus.
+
+Two less obvious clues gave the wrong impression. Dispatching Fire 2 before hearing Medic 3 could leave an obsolete 00:12 departure in the journal. Both live pickup and replay failed. The updated opening passed 30,154 checks across 340 paths. Lyle could also give away the right door by objecting to a recorder change only after a correct choice. He now hears a live comparison even before the player chooses a door. This warning cannot secure Wren’s rescue. Six failed checks became a clean 201 in the evidence test.
+
+## When the disk fills on the way out
+
+I blocked only the next automatic write in a disposable profile. The last saved note was “The patient is on the Ridge”. The live note was “The ambulance cannot get past the bus”. The old host exited with just the first message. This was a loss of unsaved play even though the existing file survived.
+
+The pause menu and window close now keep the game paused on failure. Cancel has focus. After unblocking the write I could save the second message. A separate run chose Quit anyway and verified the first note survived. Both editions ran inside the Extended recovery test. Its 366 checks and 173 transfer checks passed. No one physically disconnected a drive.
+
+## Hearing the knock on the room clock
+
+At `ca453a03` the unskipped opening reached The First Entry. The warning ended 3.058 seconds before the knock. All four red calls arrived and the test started 79 clips. All 39 timing and outcome assertions passed. The measured route took 1,828.54 seconds, with 1,893.37 seconds for the process and 809.6 MiB peak resident memory. The real-time headless test used a private virtual PulseAudio output at 44.1 kHz with a 180 ms buffer and a 20 Hz cap. It exercises the station clock and mixer. It cannot tell us how the horn sounds over speakers.
+
+I stopped the `ca453a03` package runs after 16 standalone stages and 14 Extended stages so the handoff could include the keyboard, exit and caller fixes as well as the corrected controls guide. Neither stopped run produced an archive. Both fresh archive checks for `a123f867` started from their own Git snapshot. The pre-import inventory found all 178 opening recordings and 693 in Extended.
