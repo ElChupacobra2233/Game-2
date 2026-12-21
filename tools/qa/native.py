@@ -54,6 +54,18 @@ def screen():
     frame = window.get_image(0, 0, w, h, X.ZPixmap, 0xffffffff)
     return Image.frombytes('RGB', (w, h), frame.data, 'raw', 'BGRX')
 
+def wait_for_capture(previous):
+    # The first two ticks after pointer capture deliberately ignore recenter
+    # motion. A slow renderer can show the same desk for many polls. Require
+    # two fresh frames of rain, grain or reflected light before one real turn.
+    def new_frame():
+        current = screen().tobytes()
+        if current != previous:
+            return current
+    previous = previous.tobytes()
+    for _ in range(2):
+        previous = waitfor(new_frame)
+
 def area(im, box, test):
     # Coordinates in the 1280 x 720 design canvas.
     region = im.crop(tuple(int(c*(w/1280 if i%2 == 0 else h/720)) for i,c in enumerate(box)))
@@ -168,12 +180,12 @@ if '--mouse-restore' in sys.argv:
 else:
     key('Right')
     key('Return')
-capture('restored',desk)
+wait_for_capture(capture('restored',desk))
 turn_to_terminal()
 key('e')
 capture('terminal',terminal)
 key('Escape')
-capture('back',aimed_at_terminal)
+wait_for_capture(capture('back',aimed_at_terminal))
 
 def aimed_at_beige(im):
     # The CRT is now to the right. The beige set crosses the centre line.
