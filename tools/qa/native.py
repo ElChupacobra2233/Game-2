@@ -27,13 +27,18 @@ def windows():
             continue
     return result
 
-# Cold software drivers can spend many minutes compiling the first room.
-# Allow an explicit startup budget while keeping the same pixel predicates.
+# Cold software drivers can spend minutes compiling the first room and
+# tens of seconds on one frame. Keep input timing and all pixel tests fixed.
 boot_seconds = int(os.environ.get("HWH_NATIVE_BOOT_TIMEOUT","260"))
+frame_seconds = int(os.environ.get("HWH_NATIVE_FRAME_TIMEOUT","260"))
+close_seconds = int(os.environ.get("HWH_NATIVE_FRAME_TIMEOUT","45"))
 if boot_seconds <= 0:
     raise ValueError("HWH_NATIVE_BOOT_TIMEOUT must be positive")
+if frame_seconds <= 0:
+    raise ValueError("HWH_NATIVE_FRAME_TIMEOUT must be positive")
+started = monotonic()
 
-def waitfor(event, seconds=260):
+def waitfor(event, seconds=frame_seconds):
     deadline = monotonic() + seconds
     while monotonic() < deadline:
         result = event()
@@ -99,12 +104,12 @@ def capture(name, predicate):
             return im
         return None
     try:
-        im = waitfor(ready, boot_seconds if name=="boot" else 260)
+        im = waitfor(ready, boot_seconds if name=="boot" else frame_seconds)
     except TimeoutError:
         screen().save(dest/(name+'-failed.png'))
         raise AssertionError('Frame not visible: '+name) from None
     im.save(dest/(name+'.png'))
-    print(name, w, h, flush=True)
+    print(name, w, h, f"{monotonic()-started:.2f}s", flush=True)
     return im
 
 def key(sym,hold=.16):
@@ -225,5 +230,5 @@ key('Escape')
 capture('paused',pause)
 # Last row of the pause menu with manual and retry slots.
 click(154,645)
-waitfor(lambda:not windows(),45)
+waitfor(lambda:not windows(),close_seconds)
 print('Clean close request processed')

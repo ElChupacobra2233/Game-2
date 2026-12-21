@@ -175,3 +175,11 @@ done
 - Each run warms four frames. The fixed step controls simulation and weather. The recorded milliseconds include the scripted pose, synchronized draw and GPU-to-CPU readback. PNG compression is outside the timed section. `static_peak_mib` tracks Godot allocations and `texture_mib` reports the renderer texture estimate. Neither is total resident memory.
 - Record the commit, OS, display server, GPU, driver, display resolution, CPU, thermals, and power profile. Check the JSON renderer name. Compare at least three alternating runs per setting and report median, p95, p99, worst frame, and mirror and monitor counts. Inspect outliers around cold effects and capture updates.
 - Also run `godot --path game --disable-vsync --resolution 1920x1080 --print-fps` on the same GPU. Compare ordinary play with an external frame-time capture, no readback script and the normal audio backend. Repeat at 1280 × 800 on Steam Deck. The synthetic survey cannot establish final delivered frame rates or audio performance.
+
+## Desktop input under software rendering
+
+Use `tools/qa/native.py` only on a private Xvfb display containing the unmodified desktop archive under test and an empty game profile. The probe takes the output directory and display number as positional arguments. Add `--handset --mouse-restore` for the motel and mouse confirmation, and `--extended` for the full shift. It uses Python Xlib with XTest and Pillow.
+
+A first room can spend minutes in the software shader compiler. Set `HWH_NATIVE_BOOT_TIMEOUT` to a positive number of wall seconds for the window and title. `HWH_NATIVE_FRAME_TIMEOUT` sets the wait for the next visible state and the clean close. Defaults are 260 seconds per visual state and 45 seconds for close. The overrides change the observer’s deadline. They leave the game clock, input events and pixel requirements alone. The timestamps record elapsed time at each successful capture. They include polling and file writing, so use the in-engine measurements for frame times.
+
+Inspect the application log, controller log or input log, saved frames and both process exits before marking a build usable. A source launch, the packaged Linux executable and the Windows executable under Wine are three different checks. Native Windows and handheld performance require their own results.
