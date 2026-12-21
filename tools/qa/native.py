@@ -1,6 +1,7 @@
 """Validate unmodified exports on a dedicated Xvfb display with isolated profiles.
 Reads the rendered output. Wait for visible changes instead of assuming a frame rate.
 Use --handset to call the motel after restoring the desk, with --extended for the longer shift.
+Use --early-log on slow displays to open the notebook while the chapter card is visible.
 Requires Python Xlib and Pillow. Never use this on the user's interactive desktop.
 """
 from pathlib import Path
@@ -87,6 +88,13 @@ ledger = lambda r,g,b: r>125 and g>94 and b>48 and b<r
 dark = lambda r,g,b: r<30 and g<26 and b<22
 desk = lambda im: area(im,(899,445,1122,597),resin)>.30 and area(im,(545,519,677,556),ledger)>.66
 title = lambda im: area(im,(83,222,514,350),red)>.30
+def entry_card(im):
+    # The chapter title sits on top of the blotter. Prove we can use
+    # Tab while it is on screen, then check the full desk on return.
+    return (not title(im) and area(im,(899,445,1122,597),resin)>.30 and
+            area(im,(61,530,451,592),lit)>.24 and
+            area(im,(545,519,677,556),ledger)<.25)
+
 def terminal(im):
     # The gold selection and both ruled edges of the terminal are
     # recognizable through reflections and lightning.
@@ -170,7 +178,10 @@ if '--extended' in sys.argv:
     click(212,485)
 else:
     key('Return')
-capture('start', lambda im: not title(im) and desk(im))
+if '--early-log' in sys.argv:
+    capture('chapter-card',entry_card)
+else:
+    capture('start', lambda im: not title(im) and desk(im))
 key('Tab')
 capture('notebook',notebook)
 key('Escape')
