@@ -89,3 +89,24 @@ The revised opening bank now contains 178 recordings including the four closing 
 An experimental threaded load of the full station reached the title and then logged resource errors during shutdown. A smaller load-only probe aborted. The experiment was removed. The shipping path still uses the original scene entry, with the game’s phone emblem in place of the engine splash. Startup responsiveness during import-heavy work remains a performance concern.
 
 The unskipped baseline also left 201.8 seconds after Lenora’s hospital keys. The number stays on file at its original time, while the optional CRT reminder now comes a minute later. All 314 focused checks passed with this third timing adjustment. Its measured effect still needs the repeat run.
+
+## Listening at the desk
+
+The goal of the first minute is to let the operator make out a crossing through the rain. Godot played all four rain and wind loops across a common wrap, added thunder, interrupted Cal at the switch between handsets and dialled the first key on the outside line. The dry reference here is the voice circuit. The comparison is with everything else at the simulated seat, before the master limiter. No output device, headphones or human listener is represented in these figures.
+
+| Sampled event | Voice circuit above the rest of the mix |
+| --- | --- |
+| Crossing and pickup | 8.6 dB |
+| Cal over thunder | 15.7 dB |
+| Cal cleaning the wheel | 16.3 dB |
+| Horn inside the bus | 13.0 dB |
+| Same horn from Medic 3 | 15.3 dB |
+| Lenora's two reports | 17.2 and 16.7 dB |
+
+Twelve streams were active together at the busiest sampled pickup. The highest observed output peak was −5.9 dBFS. No captured blocks were dropped. Cutting power left the four weather players and the previous voice was gone. The two caption inventories passed at 178 takes and 796.92 seconds for the standalone shift, 693 takes and 3,238.39 seconds for Extended. That includes the two delayed replies with dialogue text off. The open question is whether a listener recognizes the same horn from the two positions at home volume. The captions preserve that route.
+
+## Loading the desk
+
+The direct scene loaded and exited cleanly in an eight-frame headless launch. It took 210.1 seconds under contention, with 37.86 seconds of user CPU and a peak resident size of 759 MiB. Six local textures now avoid lossless WebP decoding at first inspection. The before and after images and mip levels matched. In two full-scene tests, combined first opens of the directory and crossing card used 1.78 → 1.08 and 2.25 → 1.57 CPU seconds. The price is 95.36 MiB of installed data and about 20.64 MiB in a level-six ZIP of these assets. Actual package sizes are a separate measurement.
+
+Whole-scene CPU times moved in opposite directions across the two pairs. There is no basis for promising faster startup. The next point to measure is the first time the operator starts the Extended shift. A separate headless comparison measured 31 ms of main-thread CPU at clock-in for standalone and 5,958 ms for Extended. The extra cost of loading the late equipment on this first selection needs isolating.
