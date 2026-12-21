@@ -57,13 +57,24 @@ static func all_closed(s) -> bool:
         any = true
     return any
 
+static func _comparison_replies(s,id: String) -> int:
+    # A delivered reply can move the investigation forward even when the
+    # forecast cut out. A question cut short keeps the replay reminder.
+    match id:
+        "ident":
+            return int(s._seen("heard:c4_ident_kitchen_0")) + int(s._seen("heard:c4_ident_stockyard_0"))
+        "return":
+            return int(s._seen("heard:c4_return_dress_0")) + int(s._seen("heard:c4_return_slicker_0"))
+    return 0
+
 static func next_step(s,id: String) -> String:
     var order: String = s.state.orders.get(id,{}).get("id","")
+    var replies := _comparison_replies(s,id)
     # On pickup the dispatch board has a source and stamp. An actual
     # dispatch always gets its live ETA, even if the red line was dropped.
     # Replays can supply the missing words without blocking any equipment.
     var row: Dictionary = s.book[id]
-    if order=="" and row.has("lead") and not s._seen("lead:"+id):
+    if order=="" and replies==0 and row.has("lead") and not s._seen("lead:"+id):
         var deadline: String = s._clock(s._deadline(id),true)
         if s.state.contact=="red":
             return "%s   /   recording stamped %s" % [row.label,deadline]
@@ -108,9 +119,11 @@ static func next_step(s,id: String) -> String:
             if s._flag("lamp_trace"):
                 return "Mari’s in the booth you traced. Reach 0188 or call Lyle."
         "ident":
-            if not s._test("patch:3:5",id) and (order in ["voices","yard"] or s._seen("asked:recorder")):
+            if not s._test("patch:3:5",id) and (replies>0 or order in ["voices","yard"] or s._seen("asked:recorder")):
                 return "Maris is listening. Send the Grange line to the recorder."
             if s.Evidence.can_compare(s):
+                if replies==2:
+                    return "One voice waits for the other. Call Maris on 4170 to choose a door."
                 return "Play both returns on 4170 or the CRT. Compare the pause after the taps."
             if not s._flag("wren_found"):
                 return "Ora didn’t find Wren. Ask Maris how to compare the two voices."
@@ -124,6 +137,8 @@ static func next_step(s,id: String) -> String:
                 return "Order rejected. Set the spillway to HOLD by "+s._clock(s._deadline(id),true)+"."
             if order=="brake":
                 return "June needs mains power for the brake. Reset the hall breaker."
+            if replies==1:
+                return "Ask the other caller on 4820 or compare June’s handover at the CRT."
             if s._seen("order:return:dress") or s._seen("order:return:slicker"):
                 return "Compare the two callers with June’s handover at the CRT."
         "lights":

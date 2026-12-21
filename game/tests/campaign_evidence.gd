@@ -37,6 +37,23 @@ func _initialize() -> void:
 func test_grange() -> void:
     s.restore(opening)
     F.route(s,"ident",{"wren":[],"carbon":[]})
+    var ring:=s.dump()
+    # A prewired Grange skips Maris's explanation of the delayed voice.
+    # Drop the red warning before her song and leave the first test unfinished.
+    F.acts(s,["red","hangup","patch:3:5","dial:4170","order:ident:test","sample:stockyard","hangup"])
+    check("Replay" in s.objective and "4170" in s.objective,"No inference from an interrupted sample")
+    F.acts(s,["dial:4170","sample:stockyard","heard:c4_ident_stockyard_0","hangup"])
+    check("Compare" in s.objective and "4170" in s.objective and "Replay" not in s.objective,
+        "One delivered return points to the comparison after a dropped forecast")
+    F.acts(s,["dial:4170","sample:kitchen","heard:c4_ident_kitchen_0","hangup"])
+    check("waits" in s.objective and "4170" in s.objective and "kitchen" not in s.objective,
+        "The prewired route gives the timing premise without choosing a door")
+    check(not s._seen("lead:ident") and not s._solved("ident"),"Neither the dropped song nor a decision is credited")
+    reload_run()
+    s.act("patch:6:5")
+    check("recorder" in s.objective and not s.options("crt").has("sample:kitchen"),
+        "Moving the recorder before choosing a door gives a live recovery step")
+    s.restore(ring)
     F.receive(s)
     s.act("dial:4170")
     var start:=s.dump()
@@ -106,6 +123,17 @@ func test_grange() -> void:
 func test_hydro() -> void:
     s.restore(opening)
     F.route(s,"return")
+    var ring:=s.dump()
+    F.acts(s,["red","hangup","dial:4820","order:return:slicker","hangup"])
+    check("Replay" in s.objective and "4820" in s.objective,"An unfinished interview keeps the forecast reminder")
+    F.acts(s,["dial:4820","order:return:dress","heard:c4_return_dress_0","hangup"])
+    check("handover" in s.objective and "Replay" not in s.objective and "blue" not in s.objective,
+        "One delivered reply leads to June's original account without revealing the answer")
+    F.acts(s,["dial:4820","order:return:slicker","heard:c4_return_slicker_0","hangup"])
+    check("handover" in s.objective and s.options("crt").has("june_handover") and not s._seen("lead:return"),
+        "Phone evidence works without having heard the red gate order")
+    reload_run()
+    s.restore(ring)
     F.receive(s)
     var start:=s.dump()
     var at:=s.time
@@ -149,6 +177,8 @@ func test_book() -> void:
     F.until(s,s.FINISH)
     check(s.ending_id=="long_book" and s.state.casualties==0 and not s.state.read.has("last"),"Prepared absence protects the valley")
     check("c6_end_unattended_1" in calls and "second witness" in s.ending,"Ruth hears no reply")
+    s.finish_take("c6_last_safe_2")
+    check(s.Relief.attendance(s)=="unattended","Finishing a caption after the stamp cannot change the empty cradle")
     var unattended:String=s.ending
     s.restore(prepared)
     s.act("red")
