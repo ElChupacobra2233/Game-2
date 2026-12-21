@@ -624,7 +624,26 @@ func _valid_save(data:Dictionary,extended:bool) -> bool:
 	if state.get("campaign",false)!=extended or data.get("full_shift",extended)!=extended: return false
 	for key in ["seen","records","originals","read"]:
 		if not state.get(key) is Dictionary: return false
-	if extended and (not state.get("chapter") is int or state.chapter<1 or state.chapter>6): return false
+	# A complete file can still have an unreadable payload. Validate the
+	# collections used on the first frame before they can hide a good backup.
+	# Absent fields in older saves are populated by begin() and restore().
+	for versions in state.originals.values():
+		if not versions is Array or versions.is_empty(): return false
+		for take in versions:
+			if not take is String: return false
+	for take in state.records.values():
+		if not take is String: return false
+	for field in ["log","markers"]:
+		if data.items.has(field) and not data.items[field] is Array: return false
+	if extended:
+		if not state.get("chapter") is int or state.chapter<1 or state.chapter>6: return false
+		for field in ["results","orders","flags","units","messages","checkins","panel"]:
+			if state.has(field) and not state[field] is Dictionary: return false
+		if state.has("active") and not state.active is Array: return false
+		if state.has("patch"):
+			if not state.patch is Array or state.patch.size()!=6: return false
+			for output in state.patch:
+				if not output is int or output<0 or output>6: return false
 	var pose:Dictionary = data.player
 	if not pose.get("at") is Vector3 or not pose.at.is_finite() or not pose.get("torch") is bool:
 		return false
