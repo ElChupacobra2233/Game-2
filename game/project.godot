@@ -2,6 +2,9 @@ config_version=5
 [application]
 config/name="High Water Hotline"
 config/icon="res://icon.png"
+boot_splash/image="res://icon.png"
+boot_splash/stretch_mode=0
+boot_splash/bg_color=Color(0.0980392, 0.121569, 0.12549, 1)
 config/features=PackedStringArray("4.6", "GL Compatibility")
 run/main_scene="res://main.tscn"
 [display]
