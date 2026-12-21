@@ -286,6 +286,8 @@ I also let the expert leave the red phone on its hook the whole night, with no s
 
 The lamp stayed live for the same amount of time with 73.9% fewer bell starts. Each run passed 135 checks with DISPATCH as the only replay. In the newer run Ruth asked her last question into the silence. Both reports were The Long Book. Even 539 rings could wear out someone who ignores every call. Listen for fatigue after the first covered rescue before slowing it any further.
 
+The current candidate `a123f867` reproduced every value in the right column, including the last action at 03:16:59. It passed the same 135 checks. In the final minute the operator had left no one in danger. At 03:32 the audio queue still had someone waiting for an answer. Ruth said “I’ll spell it again.” Then “Are you still there?” The two ending cues started in order. Whether a player finds that moment moving or punitive is the question for a blind session. Keep the rescue credit either way.
+
 ## Finish the sentence that was saved
 
 The first transfer test missed an important distinction. A save can restore the exact right call, but show a different script from the recording on disk. Five more original saves caught June's old answers giving away the wedding question and two missing endings to other calls. The first test writer incorrectly used the campaign answer helper on the short shift. I corrected the writer and recreated all 27 files using the original game. The clean writer passed 64 checks.
