@@ -238,3 +238,21 @@ Both 720p runs used four warmup frames and eight measured frames in the same sea
 | Median / slowest readback in seconds | 64.894 / 84.760 | 48.000 / 81.688 |
 
 The VM lost 61–62% of CPU time to host contention, and its CPU quota throttled almost every sampling period. Those are **seconds** per readback. There is no credible speed comparison here. Shadows account for about three fifths of submitted primitives in the seated view. Measure their GPU cost as the camera starts moving, separately from recapturing the room or updating the security screen. The [profiling protocol](docs/qa/performance.md) specifies the two hardware targets.
+
+## Looking through the front window
+
+| [Title at 924b2113](docs/qa/first-impression/title-before.png) | [Title at e6483e35](docs/qa/first-impression/title-after.png) |
+| --- | --- |
+| ![Original menu at 720p](docs/qa/first-impression/title-before.png) | ![Revised menu at 720p](docs/qa/first-impression/title-after.png) |
+
+These are unedited frames from the same seat and time on a software display. The date and place now sit above the title. The two lengths of play are explicit. The arrow is gone. The lamp shows the enamel of the reflector, and Kit already has a thank-you on the wall. In the first playable view the tape sits immediately above the red phone, with the control for standing visible by default. The number on the radio is still just legible beside the second menu item. Watch for new operators reading it as part of the option.
+
+[![Captioned call with the survey on the desk at 720p](docs/qa/first-impression/large-survey.png)](docs/qa/first-impression/large-survey.png)
+
+At 00:03, Cal's call is stamped 00:12. His crossing bell, both clocks and the control strip fit together on the map. The marking hand briefly crosses part of Cider's name. The enlarged reader shows a partial next row at its scroll boundary. The muted, reduced-flash route passed 52 checks on 190 injected events. This was a rendered 720p run with a 34 px caption and a 36 px index. Ask a player who relies on these settings whether they can still mark the right crossing while Cal is speaking.
+
+## A second look at missed calls
+
+After an interrupted forecast, the guide kept asking for a replay even when a caller had already supplied the evidence. Five checks reproduced it. The guide now reacts to completed phone interviews. An operator who patched the Grange before speaking to Maris can still discover the reason to compare the two returns. A test at the other end of the night rules out changing the empty cradle shot on the same frame Ruth starts her answer. The revised tests passed 187 checks, then 1,503 checks covering deadlines on 26 calls and 23 late saves.
+
+I stopped the first two package trials before export. The new restart test had demonstrated that a well-formed but misplaced recovery file could erase progress in the other edition. The marker now names the edition and the recovery code checks the entire file list before it touches a slot. Original untagged markers still work. An old empty marker contains no evidence of which edition created it. The record test passed and the repeated interruption matrix passed all 32,440 checks over 1,536 simulated cuts. These are focused results. Full verification has to start again from a new archive.
