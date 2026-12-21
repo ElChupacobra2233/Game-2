@@ -20,6 +20,20 @@ func _sheet(wet: bool, label: String) -> void:
 	_check(room._submerged==wet,label+" state")
 	_check(room._mat.ink_field_trip.uv1_offset.x==(.5 if wet else .0),label+" paper")
 
+func _sightline() -> void:
+	# The two upper hinges on the articulated arm in tools/fixtures/lamp.py.
+	# Allow for both pressings, the rolled edges and the end cap. Keep the
+	# passengers, number and wheels clear from the resting eye.
+	var lamp: Node3D = game.desk._fixture.lamp
+	var hinge := lamp.to_global(Vector3(.076,.298,-.014))
+	var socket := lamp.to_global(Vector3(-.1074,.4012,-.0118))
+	for corner: Vector3 in [Vector3(-.09,.008,.004),Vector3(.076,.008,.004),
+			Vector3(-.01,-.026,.005),Vector3(-.071,-.054,.008),Vector3(.078,-.054,.008)]:
+		var target: Vector3 = room.FIELD_TRIP+corner
+		var hit := Geometry3D.get_closest_points_between_segments(lens.global_position,target,hinge,socket)
+		_check(lens.is_position_in_frustum(target) and hit[0].distance_to(hit[1])>.022,
+				"The lamp arm cuts across the bus")
+
 func _round_trip(extended: bool) -> void:
 	# Start with the real seat. A peripheral view should not count.
 	game.begin({},extended)
@@ -28,6 +42,7 @@ func _round_trip(extended: bool) -> void:
 	game.player.set_physics_process(false)
 	game._sync()
 	_check(not game.director.memory.has("field_trip"),"The opening noticed its own note")
+	_sightline()
 	lens.look_at(room.CLOCK_CENTER)
 	game._sync()
 	_check(game.director.memory.get("field_trip",0)==1,"Glance at the clock missed the picture")
