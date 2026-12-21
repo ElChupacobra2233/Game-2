@@ -640,15 +640,29 @@ func _valid_save(data:Dictionary,extended:bool) -> bool:
 		if not versions is Array or versions.is_empty(): return false
 		for take in versions:
 			if not take is String: return false
-	for take in state.records.values():
-		if not take is String: return false
+	for incident in state.records:
+		if not incident is String or not state.originals.has(incident): return false
+		if not state.records[incident] in state.originals[incident]: return false
+	if state.has("trust"):
+		if not state.trust is Dictionary: return false
+		for caller in Shift.DEFAULTS.trust:
+			if not _finite_number(state.trust.get(caller)): return false
+	if state.has("choices") and not state.choices is Array: return false
+	if state.has("voice_log") and not state.voice_log is Dictionary: return false
 	for field in ["log","markers"]:
 		if data.items.has(field) and not data.items[field] is Array: return false
 	if extended:
 		if not state.get("chapter") is int or state.chapter<1 or state.chapter>6: return false
-		for field in ["results","orders","flags","units","messages","checkins","panel"]:
+		for field in ["results","orders","flags","units","messages","checkins","panel","people","incoming","traffic"]:
 			if state.has(field) and not state[field] is Dictionary: return false
-		if state.has("active") and not state.active is Array: return false
+		if state.has("active"):
+			if not state.active is Array: return false
+			for id in state.active:
+				if not id is String or not state.records.has(id): return false
+		if state.has("panel"):
+			var panel:Dictionary = state.panel
+			if not panel.get("gate") is int or panel.gate<0 or panel.gate>3: return false
+			if not _finite_number(panel.get("since",0.)): return false
 		if state.has("patch"):
 			if not state.patch is Array or state.patch.size()!=6: return false
 			for output in state.patch:

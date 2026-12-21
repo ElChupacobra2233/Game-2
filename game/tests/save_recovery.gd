@@ -109,14 +109,19 @@ func recovery(name:String, damage:String) -> void:
 			var bad:Dictionary=saved[name].duplicate(true)
 			bad.shift.history = "wrong type"
 			game.record.write(slot(name),bad)
-		"bad_take","bad_log","bad_board":
+		"bad_take","bad_log","bad_board","bad_key","bad_current","bad_trust","bad_gate","bad_active":
 			# Bypass the normal producer, preserving the length and checksum.
 			var broken:Dictionary=saved[name].duplicate(true)
 			broken.items.notes="unreadable primary"
 			match damage:
 				"bad_take": broken.shift.state.originals.bus=17
+				"bad_key": broken.shift.state.originals.erase("bus")
+				"bad_current": broken.shift.state.records.bus="not_on_tape"
+				"bad_trust": broken.shift.state.trust=0
 				"bad_log": broken.items.log="lost"
 				"bad_board": broken.shift.state.patch=[0,0]
+				"bad_gate": broken.shift.state.panel.gate=9
+				"bad_active": broken.shift.state.active=["missing_record"]
 			game.record.write(slot(name),broken)
 		"foreign":
 			game.record.write(slot(name),other[name])
@@ -133,7 +138,7 @@ func recovery(name:String, damage:String) -> void:
 	var point:Dictionary = saved[name]
 	check(game.mode=="play" and game.full_shift==extended and game.shift.time==point.shift.time and
 		game.items.notes==point.items.notes,label+" restores same-edition progress")
-	if damage in ["malformed","foreign","bad_take","bad_log","bad_board"]:
+	if damage in ["malformed","foreign"] or damage.begins_with("bad_"):
 		check(game.record.read_path(game.record.path(slot(name))+".old")==point,label+" preserves valid backup")
 	game._load_slot("checkpoint")
 	var retry:Dictionary = point if name=="checkpoint" else point.retry
@@ -234,8 +239,14 @@ func exercise() -> void:
 			if damage=="foreign" and other.is_empty(): continue
 			recovery(name,damage)
 	recovery("auto","bad_take")
+	recovery("auto","bad_key")
+	recovery("manual","bad_current")
+	recovery("checkpoint","bad_trust")
 	recovery("manual","bad_log")
-	if extended: recovery("checkpoint","bad_board")
+	if extended:
+		recovery("checkpoint","bad_board")
+		recovery("auto","bad_gate")
+		recovery("manual","bad_active")
 	if not other.is_empty():
 		clear_slots()
 		for name in SLOTS: game.record.write(slot(name),other[name])
