@@ -20,7 +20,7 @@ The reference machine has four CPU equivalents, a 32 GiB memory limit and no exp
 
 ## Recovery and evidence
 
-The missing paths were the two lines of Ira's high-ground reply. Their generated takes, sidecars and production records are back. The audio preflight reads the authored lines and mix recipes before the editor can silently recreate missing imports. Its Python fault fixtures ran five tests successfully. Full dialog, package and runtime results belong below once they run.
+The missing paths were the two lines of Ira's high-ground reply. Their generated takes, sidecars and production records are back. The audio preflight reads authored lines, recording manifests, Vorbis metadata and import sidecars before the editor can silently recreate missing imports. It also checks named dependencies such as Wren’s source recording. The first five Python fault fixtures passed. The later eight-case run includes missing or corrupt pages and stale dependencies. Judging the mix still requires listening.
 
 On the original shift a lost auto could expose “New shift” with a perfectly good night still in another slot. The title now checks recoverable progress in the requested edition. Continue prefers an intact primary auto and otherwise the furthest usable candidate. A confirmed restart stages and reads back both fresh saves, then protects the outgoing night with a rollback journal until the two installed files have been verified. Cancel is the first choice. A failed write keeps the player at the menu with an explicit notice.
 

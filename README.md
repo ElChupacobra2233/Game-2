@@ -49,13 +49,15 @@ python3 tools/package.py --edition demo
 python3 tools/package.py --edition extended
 ```
 
-The verification script audits the recording manifest, source files, script signatures and import metadata before Godot opens the project. Run `python3 tools/audio/inventory.py` for that audit alone. For a contended build computer, set `HWH_QA_TIMEOUT` to the time available in seconds per stage. Each failure still blocks export. See [the director’s report](DIRECTORS_REPORT.md) for the evidence and remaining hardware checks.
+The verification script audits the recording manifest, source files, script signatures and import metadata before Godot opens the project. Run `python3 tools/audio/inventory.py` for that audit alone. On a shared build computer, `export HWH_QA_TIMEOUT=14400` before running verification or packaging gives each stage the same wall-clock allowance as the cloud rehearsal. The default 600 seconds can cut off an entire night in mid-test. Each failure still blocks export. See [the director’s report](DIRECTORS_REPORT.md) for the evidence and remaining hardware checks.
 
 The packager requires Python 3.12+, Bash, Git and a Linux build host. It builds a clean Git revision, tests it and verifies both archives under `build/packages`. Uncommitted changes are deliberately excluded. For a real-time, headless opening run `godot --headless --max-fps 30 --path game -s ../tools/qa/long_shift.gd`. Use `campaign_clock.gd` in the same directory for the longer shift. See the [input tests](tools/qa/player/README.md) for keyboard and controller routes. Use `tools/qa/capture.sh` with a private display for scripted frame captures. See [QA](PLAYTEST_RESULTS.md) and [limitations](KNOWN_ISSUES.md).
 
 The Godot compatibility renderer keeps the room testable with software OpenGL. [Art](ART_DIRECTION.md), [sound](AUDIO_DIRECTION.md) and [printed evidence](tools/map/README.md) have offline source pipelines. The shipped package contains their outputs. The opening simulation lives in `game/sim`, the long shift in `game/campaign`, spatial presentation in `game/desk`, `game/world`, `game/storm` and `game/sound`. `game/main.gd` connects the player, devices and saves.
 
 ## Production
+
+Use the [private observation sheet](docs/qa/first-watch.md) for a blind opening session. Keep the observer’s copy and the [voice direction](docs/voice/SUPERVISOR.md) away from first-time players.
 
 [Design](GAME_DESIGN.md) · [Roadmap](ROADMAP.md) · [Writing](STORY_BIBLE.md) · [Characters](CHARACTER_BIBLE.md) · [Timeline](TIMELINE_RULES.md) · [Incidents](EMERGENCY_DATABASE.md) · [Steam research](docs/MARKET.md) · [Log](DEVELOPMENT_LOG.md) · [Handoff](NEXT_SESSION.md)
 
