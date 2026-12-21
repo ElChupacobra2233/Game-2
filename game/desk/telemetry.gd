@@ -156,21 +156,29 @@ func _lamp(key: String, color: Color) -> void:
 
 func sync(state: Dictionary) -> void:
 	var data: Dictionary = state.get("panel",{})
-	_chapter = int(state.get("chapter",1))
+	var chapter := int(state.get("chapter",1))
 	var gate := clampi(int(data.get("gate",0)),0,3)
+	var head := clampf(float(data.get("head",9.1)),7.,12.)
+	var trend := clampf(float(data.get("trend",0.)),-.5,.5)
+	var battery: bool = data.get("battery",not state.get("power",true))
+	var fault: bool = data.get("fault",false)
+	# While focused, the input device can change the legend between readings.
+	if not _focused and not _first and chapter==_chapter and gate==_gate and \
+			head==_head and trend==_trend and battery==_battery and fault==_fault:
+		return
+	_chapter = chapter
 	if _first or (gate!=_gate and (_choice==_gate or not _focused)):
 		_choice = gate
 	_gate = gate
-	_head = clampf(float(data.get("head",9.1)),7.,12.)
-	_trend = clampf(float(data.get("trend",0.)),-.5,.5)
-	var battery: bool = data.get("battery",not state.get("power",true))
+	_head = head
+	_trend = trend
 	if _first or battery!=_battery:
 		_battery = battery
 		_lamps.clear()
 		_light.light_energy = .45 if battery else .67
 		for display in [_ticker,_head_display,_rate_display]:
 			display.set_shader_parameter("brightness",.82 if battery else 1.)
-	_fault = data.get("fault",false)
+	_fault = fault
 	_head_display.write("%05.2f"%_head)
 	_rate_display.write("%+.2f"%_trend)
 	if _first:

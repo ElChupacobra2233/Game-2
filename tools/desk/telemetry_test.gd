@@ -81,6 +81,19 @@ func run() -> void:
 	await physics_frame
 	verify(aim()=="telemetry","Cabinet ray from utility aisle")
 	verify(desk.prompt("telemetry").contains("NORTH") and desk.prompt("telemetry").contains("8.94"),"Aim shows live head and gate")
+	# The simulation edits the same dictionary while the operator is away.
+	var original: Dictionary = state.panel.duplicate()
+	state.panel.head = 8.95
+	desk.sync(state)
+	verify(board._head_display._last=="08.95","Unattended head reading")
+	state.panel.gate = 2
+	desk.sync(state)
+	verify(board._choice==2 and board._ticker._last.contains("MILL"),"Unattended gate transfer")
+	state.panel.fault = true
+	desk.sync(state)
+	verify(board._lamps.Alarm==board.AMBER,"Unattended fault below warning level")
+	state.panel = original
+	desk.sync(state)
 	verify(desk.prompt("red").is_empty(),"No help text leakage")
 	verify(root.get_camera_3d()==camera and not key(KEY_ENTER),"Walking view keeps input and camera")
 	desk.enter(camera)

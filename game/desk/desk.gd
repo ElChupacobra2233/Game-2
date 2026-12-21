@@ -63,6 +63,7 @@ var _reduce_flashes := false
 var _afterimage := false
 var _kit := preload("res://desk/kit.gd").new()
 var _seek := 0.
+var _tracking := -1.
 var _start_angle := 0.
 var _detent_time := .24
 var _stow := .0
@@ -618,8 +619,10 @@ func _update_instruments(delta: float) -> void:
 		_dial_angle = _next_angle
 	if _reduce_flashes:
 		noise = .0
-	_tuner.set_shader_parameter("tracking",noise)
-	_mats.LevelGlass.set_shader_parameter("tracking",noise)
+	if _tracking!=noise:
+		_tracking = noise
+		_tuner.set_shader_parameter("tracking",noise)
+		_mats.LevelGlass.set_shader_parameter("tracking",noise)
 	_dial.basis = Basis(RADIO_FACE,_dial_angle+_vhf.preview)
 	var stowed := 1. if _vhf.focused else .0
 	if _stow!=stowed:
