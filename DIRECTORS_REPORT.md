@@ -225,7 +225,7 @@ With the originals out of reach except for a single copy, both editions recovere
 
 ## How expensive is the view from the chair?
 
-Both 720p runs used four warmup frames and eight measured frames in the same seated pose. Each sample synchronously read the image back from Mesa llvmpipe. The camera stayed still. Neither monitor nor pane requested an update during those eight frames.
+Both 720p runs used four warmup frames and eight measured frames in the same seated pose. Each timed sample includes pose synchronization, a forced draw and synchronous image readback on Mesa llvmpipe. The camera stayed still. Neither monitor nor pane requested an update during those eight frames.
 
 | Counter | 924b2113 | e6483e35 |
 | --- | ---: | ---: |
@@ -235,9 +235,9 @@ Both 720p runs used four warmup frames and eight measured frames in the same sea
 | Texture estimate in MiB | 571.4 | 576.0 |
 | Peak resident memory in MiB | 2,102.5 | 2,042.5 |
 | Preparation / first draw in seconds | 76.704 / 165.874 | 261.974 / 518.933 |
-| Median / slowest readback in seconds | 64.894 / 84.760 | 48.000 / 81.688 |
+| Median / slowest synchronized sample in seconds | 65.956 / 84.760 | 49.915 / 81.688 |
 
-The VM lost 61–62% of CPU time to host contention, and its CPU quota throttled almost every sampling period. Those are **seconds** per readback. There is no credible speed comparison here. Shadows account for about three fifths of submitted primitives in the seated view. Measure their GPU cost as the camera starts moving, separately from recapturing the room or updating the security screen. The [profiling protocol](docs/qa/performance.md) specifies the two hardware targets.
+The VM lost 61–62% of CPU time to host contention, and its CPU quota throttled almost every sampling period. The table reports **seconds** per sample. The median averages the middle two values. The profiling tool reports the fourth value as its nearest-rank p50. There is no credible speed comparison here. Shadows account for about three fifths of submitted primitives in the seated view. Measure their GPU cost as the camera starts moving, separately from recapturing the room or updating the security screen. The [profiling protocol](docs/qa/performance.md) specifies the two hardware targets.
 
 ## Looking through the front window
 

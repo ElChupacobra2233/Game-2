@@ -7,15 +7,17 @@ saves and retries. Case files are shared between shifts.
 Look for a binder under the calendar beside the county map. Click the
 tabs or use Left and Right to turn pages. Use T or Y to read clean text.
 The switchboard and spillway controls are in the line room, halfway down
-the hall. They transfer to the desk after the first three incidents.
+the hall. Use them there from 00:27:30, after the first three incidents.
 
 The green records cabinet contains Personal Effects. Look back at a file
 you saw earlier when someone on the phone tells you their news. The log
 keeps a shortcut to the cabinet and binder after the first inspection.
 
 Switchboard     Choose a source and a destination. A destination takes
-                only one plug. T tests a pair and X pulls it out.
-Spillway        Pick 1–4 and confirm with E or SET. Confirm with A on a pad.
+                only one plug. T tests a pair and X pulls it out. On a
+                controller use the D-pad, A to plug, Y to test and X to pull.
+Spillway        Pick 1–4 and confirm with E or SET. On a controller,
+                use the D-pad to select and A to set.
 Video           Open county links at the CRT. Use 1–4 or LB and RB.
 Standby         Waiting on unresolved work may cost lives. Read the
                 warning before accepting. Escape returns to the desk.
@@ -38,5 +40,5 @@ Some switchboard tests have a visible answer outside. Walk to the window
 that faces the tower or the one that overlooks the parking lot and use it.
 The log records the answer even when sound is muted.
 
-There is no penalty for pausing. You may resume an in-progress call from
-the start of the interrupted line. The game is entirely offline.
+Pause to hold the clock and the call. Loading a save made during speech
+restarts the interrupted line. The game is entirely offline.
