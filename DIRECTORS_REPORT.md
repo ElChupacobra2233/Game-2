@@ -192,3 +192,27 @@ I reviewed the 693 individual cues in 169 short groups, including the effects. T
 * Let Pete and Wesley work at different distances on the 1965 tape. The two men sound too similar. Parr should speak to Ruth across the desk when she orders the change on the slip. Save a clean recording of Ruth’s instruction to write it down before the circuit filter goes on.
 
 The private recording books cover 640 spoken cues across 17 roles, with alternate direction on 43. The standalone extract has 163 spoken cues. Ten opening edits use one more lossy generation because the dry sources were unavailable. These performances remain temporary. No cast or audience has evaluated the game. The [session guide](docs/voice/SESSION_GUIDE.md) and [listening notes](docs/voice/LISTENING_NOTES.md) are the starting point for a director.
+
+## The second unskipped night
+
+The accelerated host rehearsal through 748aaff finished at 03:32 with no deaths and The Long Book. All 364 cues finished, including the two extra lines. There were 14 live messages, 31 tape revisions and no skipped samples in 12,780 seconds on the play clock. The knock still followed the last word by three seconds. All 400 checks passed. Sampled Godot static memory peaked at 804.2 MiB, up from 799.5. Wall time after setup was 1,543.06 seconds on a less busy machine. The wall times cannot be used to infer a speedup.
+
+| Chapter | Gaps over 90 s | Over 180 s | Total seconds in long gaps | Longest in seconds |
+| --- | ---: | ---: | ---: | ---: |
+| I | 2 | 0 | 297.6 | 169.2 |
+| II | 9 | 0 | 1,204.6 | 178.2 |
+| III | 10 | 0 | 1,310.4 | 173.2 |
+| IV | 9 | 0 | 1,188.0 | 158.2 |
+| V | 8 | 1 | 1,162.8 | 212.0 |
+| VI | 6 | 0 | 927.0 | 169.0 |
+| Whole night | 44 | 1 | 6,090.4 | 212.0 |
+
+Three of the four gaps above three minutes are gone. The remaining one gives the dispatcher time to reconsider the closed door before Pat arrives. Moving the notices for Lyle and Lenora split two holds into shorter intervals, taking the count above 90 seconds from 42 to 44. Optional follow-ups were ready in seven intervals, up from five. The ordinary wait command was on the CRT throughout all 6,090.4 seconds. The task appeared on the HUD for only 274 seconds. This route still spends almost half its time in long gaps. Total time in those gaps fell by just 17.4 seconds. Visibility of standby, willingness to use it and whether a player trusts it to stop for the next call are the next pacing questions. [Repeat the measurement](tools/qa/watch_metrics.md) with the clock running in real time before evaluating the effects of the mix.
+
+## What the early tests missed
+
+One original desktop audio check reported a lost word. It stopped recording after 7.927 seconds of caption time with only 5.306 seconds mixed. It passed on repeat. The same limit failed twice in three attempts on development. The sampler was closing before a still-advancing voice could finish. Every extra frame now has to show a live clock covering at least 60% of elapsed time, recent progress and a visible caption. The line must clear on completion. The original cap for an ordinary voice, the controlled slowdown, interruption checks, capture integrity and final-word comparison remain. No runtime timing changed in this repair. At 15, 24, 30 and 60 fps caps and under imposed mixer lag, seven headless passes each completed 31 checks with a measured final-word match of 1.000. The separate real-device question remains open.
+
+When a save has an intact checksum but broken links to its recordings, a malformed trust table or an impossible gate position, the menu now checks the next copy. The repeat host test passed 316 recovery and 173 transfer checks. The controller-only route with guidance off passed 245 checks at 1280 × 800. The guided keyboard and mouse route passed 472 checks at 1280 × 720 with sound captions retained, speech text disabled, enlarged transcripts, reduced flashing and high contrast. Both used injected input. In a second desktop configuration, a 40 Hz simulation passed 53 checks in 160 events. A physical handheld is still needed.
+
+The Extended title now prepares five textures after its first frame. An instrumented prototype reduced first clock-in work from 9.24 to 4.91 main-thread CPU seconds at the cost of keeping 47 MiB ready earlier. Both live entries worked with five requests still pending. Standalone leaves the helper out. Direct entry can still wait for demanded files, and quitting drains outstanding work. The service-room lights, spillway panel and radio now avoid resending unchanged values. A lighting test spanning 45 actions and the 81 telemetry and 101 radio checks passed. Those savings alone do not establish frame rates.
