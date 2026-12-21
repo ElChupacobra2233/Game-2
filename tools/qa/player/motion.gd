@@ -121,6 +121,8 @@ func aim() -> void:
 	check(not person.turning and absf(absf(angle_difference(previous, person.rotation.y))-PI)<.001, "Quick turn ends on axis")
 	person.turn_back()
 	await ticks(4)
+	person.look(Vector2.ZERO)
+	check(person.turning, "A stationary pointer leaves the controller turn alone")
 	person.look(Vector2(6., 0.))
 	previous = person.rotation.y
 	await ticks(10)
@@ -145,6 +147,39 @@ func cord() -> void:
 	key(KEY_W, false)
 	check(Vector2(person.position.x,person.position.z).length()<1.7, "Walk back toward the receiver base freely")
 
+func prop(id: String, at: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.set_meta("action",id)
+	var contact := CollisionShape3D.new()
+	var size := BoxShape3D.new()
+	size.size = Vector3.ONE*.095
+	contact.shape = size
+	body.add_child(contact)
+	body.position = at
+	root.add_child(body)
+	return body
+
+func between_ticks() -> void:
+	person.reset()
+	person.sway = 0.
+	await ticks(3)
+	var view := person.camera.global_transform
+	var turn := .33
+	var delta := Vector2(turn/(person.sensitivity*.00175*person.camera.fov/63.),0)
+	var radio := prop("radio",view.origin-view.basis.z)
+	var notes := prop("notes",view.origin-view.basis.z.rotated(Vector3.UP,-turn))
+	await ticks(2)
+	check(person.target=="radio","Initial ray hits the radio")
+	person.look(delta)
+	check(person.target=="notes","An immediate click uses the new direction before another physics tick")
+	check(person.target_shape==notes.get_child(0),"The shape and action belong to the same target")
+	person.look(delta)
+	check(person.target=="" and person.target_shape==null,"No stale interaction over an empty part of the desk")
+	person.look(-delta*2.)
+	check(person.target=="radio","Return to the original direction in the same tick")
+	radio.free()
+	notes.free()
+
 func run() -> void:
 	var floor_body := StaticBody3D.new()
 	var collider := CollisionShape3D.new()
@@ -163,5 +198,6 @@ func run() -> void:
 	await strides(true)
 	await aim()
 	await cord()
+	await between_ticks()
 	print("Movement / ", checks, " checks / ", failures, " failures")
 	quit(int(failures>0))

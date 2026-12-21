@@ -41,7 +41,18 @@ var pitch := -0.41
 var travel := 0.0
 var bob := 0.0
 var _breath := 0.
-var target := ""
+var _aim_changed := false
+var target := "":
+	get:
+		# A mouse sweep and click can arrive between two physics ticks.
+		# Cast once on demand to avoid extra queries during the sweep.
+		if _aim_changed and walking and not cinematic:
+			target = ray_target()
+			_aim_changed = false
+		return target
+	set(value):
+		target = value
+		_aim_changed = false
 var target_shape:CollisionShape3D
 var cinematic := false
 var _turn_phase := 0.
@@ -82,6 +93,8 @@ func _ready() -> void:
 func reset() -> void:
 	oriented=true
 	cinematic = false
+	target = ""
+	target_shape = null
 	seated = false
 	seat_blend = 0.
 	_phase = 1.
@@ -196,8 +209,9 @@ static func _turn_at(t: float) -> float:
 	return (t-.5*RAMP)/(1.-RAMP)
 
 func look(motion:Vector2) -> void:
-	if not walking or cinematic:
+	if not walking or cinematic or motion.is_zero_approx():
 		return
+	_aim_changed = true
 	turning = false
 	if motion.length_squared()>.02: _align=false
 	var factor := sensitivity * 0.00175 * camera.fov / 63.0
