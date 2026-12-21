@@ -203,3 +203,15 @@ The default demo and campaign walkthroughs wait up to 1,200 fixed frames per end
 Run `godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/receiver.gd` for both hands and hooks. The test enters from a new shift and times the first and last 0.2 mm of travel. Add `-- --pad --size=1280x800` or `-- --flat`. On a display, replace `--headless` with `--disable-render-loop --audio-driver Dummy --resolution 1920x1080` and append `-- --size=1920x1080 --native-pointer --capture=/absolute/path`. The ten frames preserve the clock being measured. Use `tools/desk/turning.gd` for angular velocity and socket orientation during a turn.
 
 For the controller and audio soak, first import an Extended checkout and run `tools/qa/controller_soak.sh . 12` from the root. The third argument accepts an output directory. Each attempt launches a new headless process with an isolated profile, visits all seven reports in `night.gd` and checks for errors before continuing. Odd attempts use flat controls. Even attempts use the physical equipment. This accelerates the simulation and uses standby. Keep it separate from a real-time listening run and physical pad testing.
+
+## How much time does standby cover?
+
+Use an imported Extended project and start at the repository root.
+
+```sh
+godot --headless --path game --fixed-fps 60 --resolution 1280x800 -s ../tools/qa/player/standby_audit.gd -- --pad --physical --size=1280x800
+```
+
+This reuses the six-chapter input route. It counts requests for ordinary standby separately from the advances that can follow a radio report. Every jump must start with a covered desk and land at the next scheduled event. The route checks for unsafe overrides and accounts for reloads. The first four minutes use the accelerated office clock. All totals are converted to play seconds.
+
+This operator knows the route and skips speech. The time left on the clock is a lower bound for this specific rehearsal. Use the [unskipped night](../watch_metrics.md) to measure pauses between performances. Neither method measures the attention of a new player.
