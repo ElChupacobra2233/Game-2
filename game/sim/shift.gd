@@ -446,7 +446,7 @@ func _rewrite() -> void:
 func _answer(id: String) -> void:
     if not state.records.has(id):
         return
-    if id=="medic" and not state.read.has(id) and _foot_available():
+    if id=="medic" and not state.read.has(id) and not _medic_safe() and _foot_available():
         _log("Medic 3   /   6 min on foot. Leave by 00:12.")
     state.read[id] = true
     _clip(state.records[id])

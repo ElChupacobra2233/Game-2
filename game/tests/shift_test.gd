@@ -618,7 +618,17 @@ func _incident_log() -> void:
     _until(s,Shift.BUS)
     _run(s,["red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"])
     _until(s,Shift.MEDIC)
+    var first_ring:Dictionary=s.dump()
+    for listen in ["red","replay:medic"]:
+        s.restore(first_ring)
+        _run(s,["fire_run",listen])
+        _check(s.state.records.medic=="medic_saved" and s.state.read.has("medic"),
+            "early Fire 2 dispatch is audible on "+listen)
+        _check("Leave by 00:12" not in str(s.history) and "ON FOOT" not in s.screen,
+            "a crew already on the way needs no departure reminder on "+listen)
+    s.restore(first_ring)
     _run(s,["red","hangup","breaker"])
+    _check("Leave by 00:12" in str(s.history),"unassigned crew keeps the on-foot deadline in the journal")
     _check("ON FOOT" in s.screen and "BY 00:12" in s.screen and not s.power,"battery preserves six-minute cutoff")
     _check("Room 6" not in str(s.history) and "3103" in s.objective,"no clinical diagnosis on pickup")
     var medic:Dictionary=s.dump()
