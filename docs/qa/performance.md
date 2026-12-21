@@ -118,6 +118,21 @@ Each rivulet has a leading edge at most 8.03 mm ahead of its tip. Behind it the 
 
 An isolated 800 × 450 pane against a textured card used alternating variants and CPU time from Linux process ticks. In 60 samples per variant with 2× MSAA, mean CPU milliseconds per draw and readback changed from 65.5 to 63.2 seated and 95.3 to 88.2 near the glass. Without MSAA, 48 samples per variant yielded 52.1 to 40.2 and 56.3 to 48.8 respectively. A horizontal bound lost its advantage on the repeat and was omitted. These are software rasterizer measurements under load. The 640 × 360 image test checks eight phases each at the seated view, close north and west panes, and reduced settings.
 
+## Handheld workload at 1280 × 800
+
+At `ca453a03` we rendered two short sequences on Mesa llvmpipe. These are four warmups followed by 16 samples per view. Each sample includes a forced draw and a synchronous readback. We advanced the simulation by 25 ms each step, with 80% 3D resolution, standard glass, shadows and grain enabled and MSAA off. The camera and lighting are scripted. The tracking fixture advances the world without advancing the opening text on the CRT. Do not use its clock as a continuity test.
+
+| View | Samples | Mean draw calls | Mean submitted primitives | Median readback sample, seconds |
+| --- | ---: | ---: | ---: | ---: |
+| Moving, no pane update | 14 | 718 | 1,366,081 | 34.218 |
+| Moving, window reflection | 2 | 1,478 | 2,067,551 | 251.167 |
+| Security monitor, held picture | 12 | 777 | 1,376,391 | 15.479 |
+| Security monitor, new picture | 4 | 1,495 | 2,300,199 | 27.163 |
+
+The two pane samples lasted 467.03 and 35.30 seconds. Both added 740 reflection draws. Wall time varied too much to predict GPU cost. Each 640 × 480 CAM 03 refresh contributed 717 monitor draws. The monitor and the real desk were in view together. Peak resident memory was 2,596.9 MiB in motion and 2,159.6 MiB at the monitor. Estimated texture memory was 566.7 and 567.8 MiB. The VM reported 55.1% and 54.8% CPU steal.
+
+At 80% scale the handset, radio frequency and map remain identifiable. The smallest labels soften and the cable and microphone show visible stair steps. On a handheld, compare the same pose at native resolution before accepting that tradeoff. Measure ordinary frames and the individual refresh frames against a 25 ms budget, then check the worst overlap while turning. A lower capture frequency can reduce average work while leaving a visible hitch on each refresh.
+
 ## Reproduce on a target machine
 
 Use a private checkout with Godot 4.7.2 on the path. From the repository root, import once and check the scene bounds. A real display is required for the image comparisons and profiles.
