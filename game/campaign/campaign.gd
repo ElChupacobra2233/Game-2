@@ -1277,10 +1277,17 @@ func _recall_engine() -> void:
     _log("Ridge closed. Engine back at Fire 2 by " + _clock(back,true))
 
 func _grange_recording() -> bool:
-    # Maris can identify Wren either by the repaired ear or by voice.
-    # Only a live comparison ties up the recorder for the earlier stamp.
+    # Standby can hold the tape only after a valid handoff.
     return "ident" in state.active and "register" in state.active and (
         _test("order:voices","ident") and _solved("ident"))
+
+func _lyle_hears_grange() -> bool:
+    # Lyle hears the actual recorder, not the outcome. His advice must
+    # neither give away the right door nor cut off an unfinished test.
+    if "ident" not in state.active or "register" not in state.active or not _test("patch:3:5","ident"):
+        return false
+    if _test("order:ear","ident"): return false
+    return _seen("order:ident:test") or _test("order:voices","ident") or _test("order:yard","ident")
 
 func _holding_siren() -> bool:
     # DAM → TOWER leaves both relief cords free. DESK or OLD in the
@@ -1311,7 +1318,7 @@ func _offers(via: String) -> Dictionary:
             var label: String = route.label
             if id=="ident" and route.id=="test" and _test("patch:3:5",id):
                 label = "Ask Maris to tap on both lines"
-            elif id=="register" and route.id=="file" and _grange_recording():
+            elif id=="register" and route.id=="file" and _lyle_hears_grange():
                 label = "Ask about the recorder after " + _clock(_deadline("ident"),true)
             elif id=="last" and route.id in ["live","sacrifice"] and _holding_siren():
                 # The desk may request instructions without waiting. Preserve
@@ -1470,7 +1477,7 @@ func _dial(number: String) -> void:
     if number == "1406":
         _clip("c2_wrong_time")
         return
-    if number=="5036" and _grange_recording() and not _solved("register"):
+    if number=="5036" and _lyle_hears_grange() and not _solved("register"):
         _clip("c4_live_grange")
         return
     if number=="5036" and _holding_siren():
@@ -1516,7 +1523,7 @@ func _place_order(code: String) -> void:
             return
         if route.get("ask", false) or _yard_blocked(id,route):
             _mark(code)
-            _clip("c4_wait_register" if code=="order:register:file" and _grange_recording() else route.voice)
+            _clip("c4_wait_register" if code=="order:register:file" and _lyle_hears_grange() else route.voice)
             return
         if route.has("unit") and not _free(route.unit):
             alert.emit("%s busy until %s" % [UNITS[route.unit], _clock(state.units[route.unit].until,true)])

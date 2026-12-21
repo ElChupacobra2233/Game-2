@@ -54,6 +54,23 @@ func test_grange() -> void:
     s.restore(opening)
     F.route(s,"ident",{"wren":[],"carbon":[]})
     var ring:=s.dump()
+    # Lyle can hear the open line. He cannot tell which child is real.
+    for choice in ["test","yard"]:
+        s.restore(ring)
+        F.receive(s)
+        F.acts(s,["patch:3:5","dial:4170","order:ident:"+choice,"hangup"])
+        F.until(s,s.book.register.at)
+        F.receive(s)
+        s.act("dial:5036")
+        check(s.state.voice=="c4_live_grange" and not s._grange_recording() and not s._solved("ident"),
+            "Lyle hears the unfinished comparison without making standby safe "+choice)
+        check("02:16" in s.options("call").get("order:register:file",""),
+            "the recorder warning does not depend on a correct guess "+choice)
+        s.act("order:register:file")
+        check(s.state.voice=="c4_wait_register","no instruction to pull a live patch "+choice)
+        F.acts(s,["hangup","patch:6:5","dial:5036"])
+        check(s.state.voice=="c4_register_now_5036","moving the cable frees the line "+choice)
+    s.restore(ring)
     # A prewired Grange skips Maris's explanation of the delayed voice.
     # Drop the red warning before her song and leave the first test unfinished.
     F.acts(s,["red","hangup","patch:3:5","dial:4170","order:ident:test","sample:stockyard","hangup"])
