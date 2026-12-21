@@ -127,3 +127,38 @@ The five priority roles need an acting session. In the first isolated listening 
 In Lenora’s emergency, try a take where she is counting the seconds of oxygen remaining and cannot afford a second explanation. On the call about her father, leave time to hear whatever she thinks of saying instead of asking for her calls to be held. Her later offer of the lift van needs to land as the next thing she thought of doing for him. A conspicuous pause splits “Mrs. Dunn” in the transport report. Lyle’s “lead” on the tower circuit can sound like the metal. Both have been sent back for an offline pronunciation check.
 
 Kit is most believable on the last sentence of the first cassette. Let the red phone’s faulty clock be the irritating detail he has nearly forgotten to mention. The later identity test works because the cup is already familiar. In the full 25-cue comparison his delivery on “Tell Pat’s wife” is too close to his weather bulletin. Ask for a second version where he has just looked through the cab window and has to turn his back to finish.
+
+## A quiet desk at 23:47
+
+These are matched 1280 × 720 Godot frames with the interface hidden. The camera is at the initial seat. Look at the enamel inside the lamp, the gap above its arm, the clock and the light under the cruiser.
+
+| [Original at 924b2113](docs/qa/first-impression/desk-before.png) | [Lighting pass through fda2d40](docs/qa/first-impression/desk-after.png) |
+| --- | --- |
+| ![Desk before](docs/qa/first-impression/desk-before.png) | ![Desk after](docs/qa/first-impression/desk-after.png) |
+
+In a fixed region over the reflector, the fraction above luminance 230 on an eight-bit scale fell from 93.9% to 21.4%. The bulb itself moved from median 245 to 243. The clock face lifted from 65 to 74. With the wet window in its original position, the dark ridge now has space for a queue that appears only if the operator sends both vehicles there. In the [00:14:10 view](docs/qa/first-impression/ridge-queue.png), look above the parked sheriff’s car. The red and white light is behind the three amber lights. Checking the road in person is optional. The boy's thanks at the back door and the horn keep the contradiction accessible without spotting distant lights.
+
+The two seated views submitted 722 and 719 draws and 1,375,064 and 1,375,102 primitives. Treat this as a change of visual emphasis. A difference of three draws establishes very little about playing speed.
+
+## What happened in the long gaps
+
+The untouched night at 924b2113 ran to The Long Book with zero losses in an accelerated, unskipped host rehearsal. The clock sampled 12,780 seconds of play with no unsampled jumps. All 362 clips finished and the knock followed the warning by 3.0 seconds. It passed 400 checks. This runner heard the calls, retrieved the personal notes and selected every altered recording. Its 4,366.47 seconds of wall time exclude scene preparation. The highest sampled Godot static allocation was 799.5 MiB.
+
+| Chapter | Play minutes | Ordinary gaps over 90 s | Seconds in those gaps | Longest in seconds |
+| --- | ---: | ---: | ---: | ---: |
+| I | 28.5 | 2 | 297.0 | 169.2 |
+| II | 36.5 | 9 | 1,264.6 | 205.0 |
+| III | 42 | 9 | 1,313.6 | 278.8 |
+| IV | 42 | 8 | 1,137.8 | 201.8 |
+| V | 35 | 8 | 1,167.8 | 212.0 |
+| VI | 29 | 6 | 927.0 | 169.0 |
+| Whole night | 213 | 42 | 6,107.8 | 278.8 |
+
+The 42 long ordinary pauses consumed nearly 48% of the route. A safe wait was available throughout. The suggested task was actually visible for 269.6 seconds, or 4.4% of those intervals. Eight had no visible objective. Five had optional calls ready. There were also 50 gaps between lines of speech, with the longest at 282.6 seconds. The distinction matters. A dispatcher trying to read a meter has something to do during a break in speech.
+
+* **Investigation**. The two early gaps can hold a call to Cal, a look at the ridge, a visit to the cabinet or a call to the old line. Leave the 137.6 seconds after Wren and 158 seconds around June's contradictory accounts available to compare and reconsider.
+* **Inactivity**. The old 205-second pause around Ira, 278.8 seconds after the recorder and 201.8 after Lenora’s keys cost a prepared operator too much time. The revised offers and their fallback windows are the timing experiment.
+* **Anticipation**. The 212 seconds after the dispatcher’s own recorded reply leave the door physically present, with Pat due before the stamp. Preserve this, with ordinary standby available.
+* **Reflection**. In the original, the warning report came 136.8 seconds after the last danger tape. There were 148.8 seconds after the revised tape. The new readback gives someone a reason to stay on the line and an immediate way to decide. The listener may still do nothing.
+
+The repeat uses the same route and step. A split gap can raise the number of pauses while shortening the time spent without a decision. Watch what a new player chooses when the desk goes quiet before cutting those clocks again.
