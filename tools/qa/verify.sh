@@ -73,6 +73,7 @@ verify shadow_sweep --fixed-fps 60 -s ../tools/storm/test_cart.gd
 verify playback --max-fps 30 -s ../tools/audio/test_playback.gd
 verify dispatch_audio --max-fps 60 -s ../tools/audio/test_dispatch.gd
 verify mixer_lag --max-fps 30 -s ../tools/audio/test_playback.gd -- --slow-output
+verify warning_gap --max-fps 30 -s ../tools/audio/test_mix.gd -- --slow-warning
 verify visitor_audio --max-fps 60 -s ../tools/audio/test_visitor.gd -- --stagger
 verify chair_body --fixed-fps 60 -s ../tools/station/seat_camera.gd
 verify office_walk --fixed-fps 60 -s ../tools/station/walk.gd

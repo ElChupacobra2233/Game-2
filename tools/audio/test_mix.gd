@@ -135,10 +135,22 @@ func run() -> void:
 	mixer.levels(1.0, 1.0, 1.0)
 	mixer.sync({"receiver":"red", "rain":1.0, "horror":4, "time":2474.0})
 	var warning := mixer.voice("self_0")
+	var slowed := "--slow-warning" in OS.get_cmdline_user_args()
+	if slowed: mixer._speech.pitch_scale = .62
 	await create_timer(.19).timeout
 	var whisper := rms("Dispatch", await samples(.94))
 	check(whisper.length() > .04, "Last warning inaudible")
-	await create_timer(warning).timeout
+	# The game counts three seconds from the last word, even if the audio
+	# device has run slowly. A timer can start this measurement mid-sentence.
+	var limit := Time.get_ticks_msec() + int(warning*4000)
+	while mixer._speech.playing and Time.get_ticks_msec()<limit:
+		await process_frame
+	check(not mixer._speech.playing, "Warning never finished")
+	check(mixer._silence>=3., "A delayed last word shortened the silence before the knock")
+	print("Warning ended with %.3f s of room suppression" % mixer._silence)
+	if slowed: mixer._speech.pitch_scale = 1.
+	# Allow the handset filter to decay before checking the room bed.
+	await samples(.25)
 	var silence := rms("Before knock", await samples(1.20))
 	check(silence.length() < .001, "Room must fall silent before the knock")
 	mixer.fx("knock")

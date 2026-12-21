@@ -112,6 +112,7 @@ var _voice_enabled := true
 var _duck := 1.0
 var _stopped := false
 var _silence := 0.0
+var _live_warning := false
 var _muted := false
 var _in_title := false
 var _ring := ""
@@ -542,10 +543,12 @@ func voice(id: String) -> float:
 	var duration := recording.get_length()
 	if id == "self_0" and _receiver == "red":
 		# Waiting before answering must not spoil the three-second gap.
+		_live_warning = true
 		_silence = maxf(_silence, duration + 4.6)
 	return duration
 
 func stop_voice() -> void:
+	_live_warning = false
 	_speech.stop()
 	_speech = _handset
 	if is_instance_valid(_creak):
@@ -920,6 +923,11 @@ func _process(delta: float) -> void:
 	if not _recall.is_empty():
 		_memory_tick(delta)
 	_silence = maxf(0.0, _silence - delta)
+	if _live_warning:
+		# The knock follows the last word, not the file's nominal length.
+		# Keep the room down through that gap on a slow audio device.
+		_silence = maxf(_silence, 3.25)
+		_live_warning = _speech.playing
 	_retune = maxf(0., _retune - delta)
 	var silent := _muted or _silence > 0
 	var speaking := _speaking()
