@@ -9,8 +9,10 @@ func gradient_back() -> void:
 	grad.width = 512
 	grad.height = 1
 	var g := Gradient.new()
-	g.colors = PackedColorArray([Color("060a0bf8"),Color("080e10da"),Color("05080700")])
-	g.offsets = PackedFloat32Array([0,0.38,1])
+	# Keep the receiver in full light. Stop the radio's amber dial from
+	# reading as part of the second title action on the same baseline.
+	g.colors = PackedColorArray([Color("060a0bf8"),Color("080e10df"),Color("080e10cb"),Color("05080700")])
+	g.offsets = PackedFloat32Array([0,0.38,0.58,0.94])
 	grad.gradient = g
 	fill(self,Rect2(-2400,-2000,2401,4500),Color("060a0bf8"))
 	picture(self,grad,Rect2(0,-1600,910,4000))
@@ -46,7 +48,7 @@ func front(saved:bool,archive:bool=false,extended:bool=false) -> void:
 		y += 50 if top else h
 	if extended:
 		label(self,"SIX CHAPTERS",Rect2(330,350,210,24),15,AMBER,MONO)
-		var other := button(self,"campaign_menu","Extended shift   →",Rect2(317,382,216,42),"menu",22)
+		var other := button(self,"campaign_menu","Extended shift",Rect2(317,382,216,42),"menu",22)
 		# Both shifts are peers. Keep a straight column to Settings and
 		# preserve the returning operator's Continue selection on the left.
 		first.focus_neighbor_right = first.get_path_to(other)
