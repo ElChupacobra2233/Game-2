@@ -272,6 +272,25 @@ func _choose(index: int, preset: bool, dragging := false) -> void:
 	feedback_requested.emit("radio_preset" if preset else "radio_knob")
 	tune_requested.emit(CHANNELS[n])
 
+func _drag_to(pixel: Vector2) -> void:
+	# Motion events can cover several detents. Land on the requested
+	# channel once, retaining the distance already turned toward the next.
+	var change := pixel-_anchor
+	var travel := change.x-change.y
+	# An off-axis drag can have zero net twist and must suppress the click.
+	if change.length_squared()>25. or absf(travel)>5.:
+		_moved = true
+	# Content scaling leaves fractional pixels. Tolerate float rounding
+	# when the projected displacement lands exactly on a stop.
+	var steps := int((travel+signf(travel)*.0001)/DRAG)
+	if steps!=0:
+		_anchor.x += steps*DRAG
+		travel -= steps*DRAG
+		preview = .0
+		if steps%CHANNELS.size()!=0:
+			_choose(_selected+steps,false,true)
+	_twist = -.412*clampf(travel/DRAG,-1.,1.)
+
 func handle(event: InputEvent) -> bool:
 	if not focused:
 		return false
@@ -280,20 +299,13 @@ func handle(event: InputEvent) -> bool:
 			_device(false)
 			_hovered(_pick(event.position))
 		if _dragging:
-			var change: Vector2 = event.position-_anchor
-			var movement := change.x-change.y
-			_twist = -.412*clampf(movement/DRAG,-1.,1.)
-			if absf(movement)>5.:
-				_moved = true
-			if absf(movement)>=DRAG:
-				_twist = .0
-				preview = .0
-				_anchor = event.position
-				_choose(_selected+signi(roundi(movement)),false,true)
+			_drag_to(event.position)
 			return true
 		return _hover>=0
 	if event is InputEventMouseButton:
 		if event.button_index==MOUSE_BUTTON_LEFT and not event.pressed and _dragging:
+			# A quick flick may begin and end between motion samples.
+			_drag_to(event.position)
 			_dragging = false
 			_twist = .0
 			if not _moved:
