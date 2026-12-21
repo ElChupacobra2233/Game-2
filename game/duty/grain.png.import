@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/grain.png-414592f2bb148c6bfb52f7aa54810fe4.ct
 
 [params]
 
-compress/mode=0
+compress/mode=3
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

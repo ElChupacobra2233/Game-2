@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/planes.png-7e992e3ad3a0cfe4753276b4333cc6e2.c
 
 [params]
 
-compress/mode=0
+compress/mode=3
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

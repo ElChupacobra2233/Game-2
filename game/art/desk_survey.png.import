@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/desk_survey.png-ea0462cd21915a7a4bf1daa8db3a3
 
 [params]
 
-compress/mode=0
+compress/mode=3
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
