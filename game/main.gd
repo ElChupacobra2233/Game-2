@@ -158,6 +158,8 @@ func _ready() -> void:
 	_apply()
 	ui_ready = true
 	_title()
+	if _campaign_ready() and ResourceLoader.exists("res://campaign/desk_art.gd"):
+		add_child(load("res://campaign/desk_art.gd").new())
 
 func _environment() -> void:
 	var sky := WorldEnvironment.new()

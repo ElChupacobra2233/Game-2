@@ -57,6 +57,7 @@ verify wired_walk --fixed-fps 60 -s ../tools/station/threshold_play.gd
 verify wired_pad --fixed-fps 60 -s ../tools/station/threshold_play.gd -- --pad --size=1280x800
 verify video_flat --fixed-fps 60 -s ../tools/qa/player/monitor.gd -- --flat
 verify movement --fixed-fps 60 -s ../tools/qa/player/motion.gd
+verify desk_slow --fixed-fps 24 --resolution 1920x1080 -s ../tools/desk/input_check.gd -- --pad --size=1920x1080
 verify seat --fixed-fps 60 -s ../tools/qa/seat.gd
 verify visitor --fixed-fps 60 -s ../tools/qa/visitor.gd
 verify glass_voice --fixed-fps 60 -s ../tools/look/through.gd
@@ -140,6 +141,10 @@ if [[ -f tools/qa/player/play.gd ]]; then
   verify player_pad --fixed-fps 60 -s ../tools/qa/player/play.gd -- --pad --size=1280x800
 fi
 if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
+  for mode in skip ready immediate refused dispose quit demo; do
+    verify "title_${mode}" -s ../tools/qa/loading_campaign.gd -- "$mode"
+  done
+  verify desk_handheld --fixed-fps 40 --resolution 1280x800 -s ../tools/desk/input_check.gd -- --pad --size=1280x800 --extended
   verify full_shift -s res://tests/campaign_smoke.gd
   verify first_calls -s res://tests/campaign_opening.gd
   verify full_cases -s res://tests/campaign_test.gd
