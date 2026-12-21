@@ -9,13 +9,13 @@ import re
 from functools import cached_property
 from pathlib import Path
 
-import numpy as np
-import soundfile as sf
-
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "game/sim/lines.json"
 CAMPAIGN = ROOT / "game/campaign/lines.json"
 CODA = ROOT / "game/sound/coda.json"
+MANIFEST = Path(__file__).parent / "takes.json"
+CODA_MANIFEST = Path(__file__).parent / "coda_takes.json"
+LONG_MANIFEST = Path(__file__).parent / "campaign_takes.json"
 MODEL = {
     "kokoro-v1.0.onnx": "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a",
     "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
@@ -44,6 +44,19 @@ ACTORS = {
 }
 ACTORS["Operator"] = ACTORS["You"]
 SR = 24000
+
+
+def route(scene, line):
+    """Share monitoring and script directions with the recording sheets."""
+    if line.get("channel"):
+        return line["channel"]
+    if scene in ("handover", "archive"):
+        return "tape"
+    if scene == "behind":
+        return "local"
+    if line["speaker"] in ("Tess", "Vega", "Lenora", "June", "Ira") or scene == "weather":
+        return "radio"
+    return "phone"
 
 
 def cue_sheet(campaign=False, coda=False):
@@ -183,6 +196,9 @@ class Studio:
         return Kokoro.from_session(session, str(self.folder / "voices-v1.0.bin"))
 
     def take(self, scene, line):
+        # Script and cue sheets also run on machines without the studio installed.
+        import numpy as np
+        import soundfile as sf
         if not line["speaker"]:
             return None
         text, speed, blend = performance(scene, line)

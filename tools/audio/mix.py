@@ -12,7 +12,7 @@ import numpy as np
 from scipy import ndimage, signal
 import soundfile as sf
 
-from actors import Studio, cue_sheet
+from actors import CODA_MANIFEST, LONG_MANIFEST, MANIFEST, Studio, cue_sheet, route
 from inventory import digest
 import dsp as d
 import field
@@ -24,11 +24,8 @@ import passenger
 import opening
 
 DUBS = d.RES / "vo"
-MANIFEST = Path(__file__).parent / "takes.json"
 CODA_DUBS = d.RES / "coda"
-CODA_MANIFEST = Path(__file__).parent / "coda_takes.json"
 LONG_DUBS = d.RES / "campaign" / "vo"
-LONG_MANIFEST = Path(__file__).parent / "campaign_takes.json"
 CHAPTERS = tuple(f"c{i}_" for i in range(2,7))
 
 # The private studio can supply these approved pre-channel masters without
@@ -368,19 +365,6 @@ def gravel_message(studio, scene, line):
     second = perform(scene, line, call)
     second = d.wet(d.band(second, 154., 3060.), .043, .21) * d.db(-2.7)
     return np.concatenate((first, d.zero(.142), second))
-
-
-def route(scene, line):
-    """Share monitoring and script directions with the recording sheets."""
-    if line.get("channel"):
-        return line["channel"]
-    if scene in ("handover", "archive"):
-        return "tape"
-    if scene == "behind":
-        return "local"
-    if line["speaker"] in ("Tess", "Vega", "Lenora", "June", "Ira") or scene == "weather":
-        return "radio"
-    return "phone"
 
 
 def channel(scene, line, x):

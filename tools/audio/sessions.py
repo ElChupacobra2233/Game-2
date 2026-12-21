@@ -12,9 +12,8 @@ import hashlib
 import json
 from pathlib import Path
 
-from actors import ROOT, SCRIPT, CAMPAIGN, CODA
-from dsp import SR
-from mix import MANIFEST, LONG_MANIFEST, CODA_MANIFEST, digest, dry_take, route
+from actors import ROOT, SCRIPT, CAMPAIGN, CODA, SR, MANIFEST, LONG_MANIFEST, CODA_MANIFEST, route
+from inventory import digest
 
 
 # Explain alternate recordings in story terms on the private performer sheets.
@@ -221,6 +220,8 @@ def adjacent(lines, index):
 
 
 def rows(campaign=False, performances=None):
+    if performances is not None:
+        from mix import dry_take
     banks = [(SCRIPT, MANIFEST, "Opening"), (CODA, CODA_MANIFEST, "Aftermath")]
     scenarios = {}
     if campaign:
