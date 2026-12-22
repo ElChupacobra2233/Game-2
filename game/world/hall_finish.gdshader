@@ -29,6 +29,19 @@ float seen_in_groove(float d, float along, float into) {
 	return s*(x-k*t);
 }
 
+// A number from 0 to 1 that is drawn alike on every graphics card.
+float lot(float n) {
+	n = fract(n*.1031);
+	n *= n+33.33;
+	return fract(2.*n*n);
+}
+
+// One number after the other along a board, and nothing in common with its neighbour.
+float along_board(float plank, float y) {
+	float i = plank*7.13+floor(y), f = fract(y);
+	return mix(lot(i),lot(i+1.),f*f*(3.-2.*f));
+}
+
 void fragment() {
 	vec3 g = normalize(hall_normal);
 	vec3 p = hall_position;
@@ -53,7 +66,7 @@ void fragment() {
 		uv.x = turn.x*(uv.x-run+floor(16.*fract(run*.381+.13*sign(g.x)))/16.);
 	} else {
 		// The end of the partition has a piece of the sheet to itself.
-		uv.x -= stagger*max(round(-g.x),0.)+(flank ? .32 : 0.);
+		uv.x -= stagger*max(round(-g.x),0.)+(flank ? .69 : 0.);
 	}
 	// Rain has found its way in over the front door and round the riser. The nearer
 	// a wall is to them, the more of the runs on it are wet tonight.
@@ -71,7 +84,14 @@ void fragment() {
 	float wet = soaks*leaks*shape.b;
 	if (stands) slope = -slope.yx;
 	vec3 albedo = hall_linear(paint.rgb*pigment.rgb)*(1.+.10*pores.z);
+	float bare = 0.;
 	if (boarded) {
+		// Knees, pails and wet boots have taken the varnish off, on every board in other
+		// places and along its grain. Mops have blackened the feet, some higher than others.
+		float plank = floor((at.x-pin.x)/PITCH)+41.*g.x+17.*g.z;
+		bare = .56*along_board(plank,p.y*4.3+3.*lot(plank))+.44*along_board(plank+51.,p.y*15.);
+		bare = smoothstep(.50,.69,bare+2.2*(dot(paint.rgb,vec3(.3,.6,.1))-.229)+.08*smoothstep(.75,.25,p.y));
+		albedo *= mix(vec3(.88,.86,.84),vec3(1.37,1.27,1.09),bare)*(1.-.42*smoothstep(.10+.16*lot(plank*3.7),.02,p.y-.135+.02*pores.z));
 		// Dirt and old varnish have filled the bottom of the joints.
 		albedo = max(albedo,vec3(.013,.0085,.0060));
 		shape.a = mix(shape.a,1.,.3);
@@ -79,7 +99,7 @@ void fragment() {
 	// The lantern has baked the varnish on its own side, and the boards beside the door
 	// have been wet every autumn. Coats have rubbed the ones under them bright, and the
 	// end of the partition has seen the most hands and the most soap.
-	if (boarded) albedo *= abs(g.z)>.7 ? vec3(.86,.75,.66) : flank ? vec3(1.42,1.48,1.58) : g.x>0. ? vec3(1.52,1.37,1.28) : vec3(1.10,1.,.66);
+	if (boarded) albedo *= abs(g.z)>.7 ? vec3(.86,.75,.66) : flank ? vec3(1.30,1.33,1.36) : g.x>0. ? vec3(1.52,1.37,1.28) : vec3(1.10,1.,.66);
 	else if (flank) {
 		// Everybody who comes round it holds on to its corners.
 		float rim = smoothstep(.055+.014*sin(p.y*19.+1.)+.008*sin(p.y*47.),.0,min(4.982-p.z,p.z-4.704));
@@ -91,7 +111,7 @@ void fragment() {
 		float hands = smoothstep(1.42,1.02,p.y+.22*pores.z+.05*sin(p.z*5.3+p.x*3.1));
 		albedo *= (g.x<-.7 ? vec3(1.12,1.05,.76) : vec3(1.03,1.03,.83))*mix(vec3(1.),vec3(.82,.79,.70),hands);
 	}
-	float rough = clamp(paint.a+.07*pores.w,.05,1.);
+	float rough = clamp(paint.a+.07*pores.w+.16*bare,.05,1.);
 	if (labelled) {
 		vec3 ink = texture(legend,UV,-.5).rgb;
 		vec2 plate = abs(UV-vec2(.0719,.7981))-vec2(.0199,.1256);

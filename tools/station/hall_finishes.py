@@ -12,10 +12,12 @@ in game/world/finishes:
                             A    roughness, 0 mirror to 1 matt
     hall_<name>_relief.png  R    slope of the surface towards +u, .5 is flat
                             G    slope towards the top of the picture
-                            B    height, .5 is the original face. On the steel
-                                 1 where the enamel is whole and 0 in chips and
-                                 rust, on brass and the kick plate 1 where the
-                                 metal is clean and 0 under tarnish or dirt
+                            B    height, .5 is the original face. On the paint
+                                 and the boards how much water runs there, 0 is
+                                 dry. On the steel 1 where the enamel is whole
+                                 and 0 in chips and rust, on brass and the kick
+                                 plate 1 where the metal is clean and 0 under
+                                 tarnish or dirt
                             A    how open the point is, 0 deep in a crack
 
 R and G hold the unit normal, n = 2*c-1 with z = sqrt(1-x*x-y*y).
