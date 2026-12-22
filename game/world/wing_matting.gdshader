@@ -23,7 +23,7 @@ void fragment() {
 	float step_ = length(vec2(lx.y,ly.y))/RIB;
 	vec4 pores = wing_grit(at,dx,dy);
 	vec2 chart = (p.xz-WING_LOW.xz)/(WING_HIGH.xz-WING_LOW.xz);
-	vec4 mark = texture(wear,WING_FLOOR.xy+clamp(chart,0.,1.)*WING_FLOOR.zw);
+	vec4 mark = texture(wear,(WING_FLOOR.xy+clamp(chart,0.,1.)*WING_FLOOR.zw)*WING_WEAR);
 	vec4 torn = textureGrad(surface,at.yx*vec2(.83,1.9),dx.yx*vec2(.83,1.9),dy.yx*vec2(.83,1.9));
 	vec4 broad = textureGrad(grit,at*.61,dx*.61,dy*.61)*2.-1.;
 	float edge = min(UV.x,UV.y);
