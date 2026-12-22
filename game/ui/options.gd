@@ -14,7 +14,7 @@ const ROWS := [
 		["brightness","Exposure",.65,1.8,.05],
 		["fullscreen","Full screen"],
 		["limit","Frame limit",["Off","30","40","60","90","120","144"]],
-		["resolution","3D resolution",.60,1,.05],
+		["drawn","3D resolution",["Automatic","100%","90%","80%","70%","60%"]],
 		["shadows","Dynamic shadows"],
 		["msaa","Edge smoothing"],
 		["reflections","Window reflections"],
@@ -51,7 +51,7 @@ const HINTS := {
 	"brightness":"Adjust until you can see the dark wall behind the desk.",
 	"fullscreen":"Switch between a resizable window and the full display.",
 	"limit":"Sets a maximum frame rate. Display sync can impose a lower limit.",
-	"resolution":"Renders the 3D world at a lower resolution. Menus and paper stay sharp.",
+	"drawn":"Automatic lowers it while the computer cannot keep up. Menus and paper stay sharp.",
 	"shadows":"Turn off moving shadows to reduce the work for the graphics card.",
 	"msaa":"Smooths jagged edges on objects in the station.",
 	"reflections":"Show the room reflected in the wet windows and floor.",
@@ -74,6 +74,7 @@ const HINTS := {
 	"contrast":"Larger prompts on a dark background, and papers without shadows."
 }
 const FPS := [0,30,40,60,90,120,144]
+const DRAWN := [0.,1.,.9,.8,.7,.6]
 const KEY_PAGE := 4
 const STRIP := Color("111918")
 const SURFACE := Color("182220")
@@ -274,6 +275,12 @@ func finish_capture(swap:String="") -> void:
 		detail.text=Keys.LABELS[id]+" and "+Keys.LABELS[swap].to_lower()+" exchanged keys."
 
 func update_choice(id:String) -> void:
-	if widgets.has(id):
-		if id=="limit": widgets[id].text="Off" if options_data.limit==0 else str(FPS[options_data.limit])
+	if not widgets.has(id): return
+	for row in ROWS[category]:
+		if row[0]!=id: continue
+		if row.size()==3: widgets[id].text=row[2][options_data[id]]
 		else: widgets[id].text="On" if options_data[id] else "Off"
+
+func next_choice(id:String) -> void:
+	for row in ROWS[category]:
+		if row[0]==id: options_data[id]=posmod(options_data[id]+1,row[2].size()) if row.size()==3 else not options_data[id]

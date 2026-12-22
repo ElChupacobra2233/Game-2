@@ -20,7 +20,7 @@ const MISSED_APPROACH := "Mark the steps or the office windows."
 const LONGEST_STEP := .35
 const LAST_WORD := 3.
 const DEFAULTS := {
-	"keys_map":Keys.STANDARD,"dead_zone":.16,"limit":0,"resolution":1.0,"contrast":false,"stay":false,
+	"keys_map":Keys.STANDARD,"dead_zone":.16,"limit":0,"drawn":0,"contrast":false,"stay":false,
 	"master":0.86,"speech":1.0,"ambience":0.82,"effects":1.0,"sensitivity":1.0,"invert":false,"look_speed":1.0,
 	"field":63.0,"sway":0.72,"brightness":1.05,"subtitles":true,"caption_size":23,"guide":true,
 	"flash_reduce":false,"reflections":true,"hq_glass":false,"physical":true,"hands":true,"grain":true,"after_hours":true,"fullscreen":false,"shadows":true,"msaa":true,"focus":true,"pace":true
@@ -106,6 +106,7 @@ var after_line := 0.
 var after_missed := false
 var off_desk := preload("res://epilogue/off_desk.gd").new()
 var shadows := []
+var resolution := preload("res://world/resolution.gd").new()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -117,6 +118,7 @@ func _ready() -> void:
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	world.name = "Station"
 	add_child(world)
+	add_child(resolution)
 	_environment()
 	world.add_child(player)
 	var ears := AudioListener3D.new()
@@ -321,7 +323,7 @@ func _apply() -> void:
 			light.light_specular = Room.SHADOWED if prefs.shadows else .5
 	get_viewport().msaa_3d = Viewport.MSAA_4X if prefs.msaa else Viewport.MSAA_DISABLED
 	if DisplayServer.get_name()!="headless":
-		get_viewport().scaling_3d_scale=prefs.resolution
+		resolution.choose(Menu.DRAWN[prefs.drawn])
 		if applied_limit!=prefs.limit:
 			if applied_limit!=-1 or prefs.limit>0: Engine.max_fps=Menu.FPS[prefs.limit]
 			applied_limit=prefs.limit
@@ -1040,8 +1042,7 @@ func _command(id:String) -> void:
 				return
 			"toggle","cycle":
 				if not menu.widgets.has(arg): return
-				if arg=="limit": prefs.limit=(prefs.limit+1)%Menu.FPS.size()
-				else: prefs[arg]=not prefs[arg]
+				menu.next_choice(arg)
 				menu.update_choice(arg)
 				_apply()
 				return

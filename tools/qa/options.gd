@@ -58,7 +58,7 @@ func run()->void:
 	g=preload("res://main.tscn").instantiate()
 	g.record.directory="user://qa-options-"+str(OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(g.record.directory)
-	g.record.write("settings",{"master":10.,"field":-2.,"caption_size":INF,"subtitles":"false","limit":21,"keys_map":{"log":KEY_W}})
+	g.record.write("settings",{"master":10.,"field":-2.,"caption_size":INF,"subtitles":"false","limit":21,"drawn":-1,"resolution":.7,"keys_map":{"log":KEY_W}})
 	root.add_child(g)
 	m=g.menu
 	var original_size:=root.size
@@ -67,7 +67,7 @@ func run()->void:
 		await process_frame
 		check(g.pressed.get_global_rect().is_equal_approx(root.get_visible_rect()),"The door's glass fills "+str(size))
 	g.curtain=0
-	check(g.prefs.master==1 and g.prefs.field==50 and g.prefs.limit==0 and g.prefs.subtitles and g.prefs.caption_size==23,"Invalid settings recover")
+	check(g.prefs.master==1 and g.prefs.field==50 and g.prefs.limit==0 and g.prefs.drawn==0 and g.prefs.subtitles and g.prefs.caption_size==23,"Invalid settings recover")
 	check(g.player.keys==Keys.STANDARD,"Duplicate binding repaired")
 	check(g.menu.BOLD.fallbacks.has(g.menu.MONO),"Bundled fallback for markers")
 	await screenshot("front")
@@ -91,8 +91,16 @@ func run()->void:
 		if page==1:
 			g._command("cycle|limit")
 			check(g.prefs.limit==1 and m.widgets.limit.text=="30","Frame limit choice")
+			check(m.widgets.drawn.text=="Automatic","The computer chooses the resolution")
+			for share in ["100%","90%","80%","70%","60%"]:
+				g._command("cycle|drawn")
+				check(m.widgets.drawn.text==share and is_equal_approx(m.DRAWN[g.prefs.drawn]*100.,float(share)),"3D resolution "+share)
+				if proof: check(is_equal_approx(root.scaling_3d_scale,m.DRAWN[g.prefs.drawn]),"Drawn at "+share)
+			g._command("cycle|drawn")
+			check(g.prefs.drawn==0 and is_equal_approx(root.scaling_3d_scale,1.),"Back to every pixel")
+			g._command("cycle|drawn")
 			g._command("defaults")
-			check(g.prefs.limit==0,"Picture reset")
+			check(g.prefs.limit==0 and g.prefs.drawn==0,"Picture reset")
 		if page==3:
 			g._command("toggle|contrast")
 			g._command("toggle|stay")

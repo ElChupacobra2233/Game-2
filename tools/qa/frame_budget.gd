@@ -25,7 +25,7 @@ func _prepare() -> void:
 			"Handheld trial requires standard, noaa, and enabled shadows")
 		stem += "_handheld"
 		step = 1./40.
-		game.prefs.resolution = .8
+		game.prefs.drawn = game.Menu.DRAWN.find(.8)
 		game._apply()
 		_check(is_equal_approx(root.scaling_3d_scale,.8), "Handheld 3D scale was not applied")
 	super._prepare()

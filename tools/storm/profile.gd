@@ -105,13 +105,13 @@ func _run() -> void:
 	game.prefs.reflections = not mode in ["off","low"]
 	game.prefs.hq_glass = mode=="high"
 	game.prefs.msaa = aa
-	game.prefs.resolution = .6 if mode=="low" else 1.
+	game.prefs.drawn = game.Menu.DRAWN.find(.6 if mode=="low" else 1.)
 	game.prefs.shadows = mode!="low" and not "noshadows" in args
 	game.prefs.grain = mode!="low"
 	game.prefs.flash_reduce = false
 	game._apply()
-	_check(is_equal_approx(root.scaling_3d_scale,game.prefs.resolution),"3D scale was not applied")
-	_check((root.msaa_3d==Viewport.MSAA_2X)==aa,"Unexpected MSAA setting")
+	_check(is_equal_approx(root.scaling_3d_scale,game.Menu.DRAWN[game.prefs.drawn]),"3D scale was not applied")
+	_check((root.msaa_3d==Viewport.MSAA_4X)==aa,"Unexpected MSAA setting")
 	game.vignette.set_shader_parameter("fade",.0)
 	game.hud.visible = false
 	cam = game.player.camera

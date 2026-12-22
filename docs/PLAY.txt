@@ -34,6 +34,10 @@ Once you have found a document, look for it again in the log. If a record
 changes, its earlier version may still be there. Look for the punch clock
 in the hall to check your time card.
 
+On a slow computer the 3D resolution goes down by itself. If the picture
+still stutters, open Settings, Picture. Turn off Detailed reflections first,
+then Edge smoothing, Dynamic shadows and Window reflections.
+
 Use the computer to replay a call, compare versions or wait for a report.
 Standby lets field reports finish. Move or press Esc to end standby.
 A ringing phone ends it too. You can let it ring.

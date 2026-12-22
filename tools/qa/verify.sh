@@ -79,6 +79,7 @@ verify profile -s res://tests/profile_test.gd
 verify personnel --fixed-fps 60 -s ../tools/qa/casebook.gd
 verify director -s res://tests/director_test.gd
 verify habits -s res://tests/routine_test.gd
+verify resolution -s res://tests/resolution_test.gd
 verify shift -s res://tests/shift_test.gd
 verify smoke -s res://tests/shift_smoke.gd
 verify shift_rings -s res://tests/shift_rings.gd

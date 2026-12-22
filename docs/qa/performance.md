@@ -214,6 +214,12 @@ done
 - Record the commit, OS, display server, GPU, driver, display resolution, CPU, thermals, and power profile. Check the JSON renderer name. Compare at least three alternating runs per setting and report median, p95, p99, worst frame, and mirror and monitor counts. Inspect outliers around cold effects and capture updates.
 - Also run `godot --path game --disable-vsync --resolution 1920x1080 --print-fps` on the same GPU. Compare ordinary play with an external frame-time capture, no readback script and the normal audio backend. Repeat at 1280 × 800 on Steam Deck. The synthetic survey cannot establish final delivered frame rates or audio performance.
 
+## When the card is too slow
+
+[resolution.gd](../../game/world/resolution.gd) counts the frames of every second and a half of play. Two looks in a row below 92% of the wanted rate cost the 3D scale 5 to 25%, down to 60% in a small window and to about 620 lines on a large display. The wanted rate is 60, the refresh rate of the display or the frame limit, whichever is lowest. After thirty seconds of full speed it takes 5% back, provided the card's own timer says there is room. A step up that costs frames doubles the wait for the next one. If the lowest scale is not at least a tenth faster than the first slow look, the picture was not the reason and gets its pixels back.
+
+`game/tests/resolution_test.gd` plays the frame times of six invented computers to it, with and without a timer and with and without display sync. In the running game on llvmpipe the scale went from 100 to 60% within the first six frames after the opening three seconds. No real card has been measured. A tool that brings its own scene tree always draws every pixel, so pictures and profiles do not depend on the machine. Settings, Picture has fixed values too.
+
 ## Desktop input under software rendering
 
 Use `tools/qa/native.py` only on a private Xvfb display containing the unmodified desktop archive under test and an empty game profile. The probe takes the output directory and display number as positional arguments. Add `--handset --mouse-restore` for the motel and mouse confirmation, and `--extended` for the full shift. It uses Python Xlib with XTest and Pillow.
