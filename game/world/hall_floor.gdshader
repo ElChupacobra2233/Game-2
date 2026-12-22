@@ -41,10 +41,11 @@ void fragment() {
 	// The hall, upside down: dull and upright in wax, clear in water, which
 	// fills the joints as well.
 	float open = mix(shape.a*shape.a*(1.-.6*w.grime),.86+.14*shape.a,w.film);
+	vec3 returned = open*mix(vec3(mix(.095,.012,smoothstep(.30,.66,facing))),fresnel,w.film);
 	if (hall_looks_down(CAMERA_POSITION_WORLD)) {
-		seen += open*mix(vec3(mix(.095,.012,smoothstep(.30,.66,facing))),fresnel,w.film)*hall_reflection(p,n,v,mix(mix(.10,.055,w.damp),.03+.05*w.slack,w.film),mix(11.,4.,w.film),mix(1.,.12,w.film),w.film);
+		seen += returned*hall_reflection(p,n,v,mix(mix(.10,.055,w.damp),.03+.05*w.slack,w.film),mix(11.,4.,w.film),mix(1.,.12,w.film),w.film);
 	} else {
-		seen += open*fresnel*h.around*vec3(.76,.69,.57);
+		seen += returned*h.around*mix(vec3(.88,.62,.37),vec3(.40,.36,.32),w.film);
 	}
 	// The storm in the glass. Water shows it in sharp crests, over a wide haze
 	// of what is too small to see.
