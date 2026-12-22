@@ -220,13 +220,18 @@ func look_down(game) -> void:
 	move_child(ground,0)
 	ground.draw.connect(_draw_ground)
 	get_viewport().size_changed.connect(ground.queue_redraw,CONNECT_DEFERRED)
+	# The lens took its picture of the screen before there was a desk on it.
+	var taken := BackBufferCopy.new()
+	taken.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(taken)
+	move_child(taken,1)
 	var blur := ColorRect.new()
 	blur.material = ShaderMaterial.new()
 	blur.material.shader = DEPTH
 	blur.material.set_shader_parameter("page",_corners(PLACE))
 	blur.material.set_shader_parameter("level",1.05)
 	_lay(blur,Rect2(-2500,-1600,6400,4000))
-	move_child(blur,1)
+	move_child(blur,2)
 	RenderingServer.frame_post_draw.connect(_drawn)
 
 func _drawn() -> void:

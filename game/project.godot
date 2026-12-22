@@ -15,6 +15,7 @@ window/stretch/aspect="expand"
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.012, 0.014, 0.015, 1)
 textures/default_filters/use_nearest_mipmap_filter=false
 
 [audio]
