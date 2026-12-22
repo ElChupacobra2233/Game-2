@@ -7,6 +7,9 @@ const Patrol := preload("res://storm/patrol.gd")
 ## thing to happen by itself.
 const CLEAR := 12.
 const LEANS := 3.4
+## The light under the south door, and how long she looks before she has seen it.
+const GAP := AABB(Vector3(-.47,.0,7.9),Vector3(.94,.06,.1))
+const SEEN := .8
 var memory := {}
 var routine := preload("res://afterimage/routine.gd").new()
 var at_clock:=0.0
@@ -23,6 +26,8 @@ var echo := -1.0
 var still := 0.0
 var register := 0.0
 var leaning := 0.0	# How long she has looked past them.
+var boots := 0.0	# How much of the light under the door they take away.
+var minded := 0.0	# How long she has looked at that.
 var watching := Vector3.ZERO
 
 func _init() -> void:
@@ -53,6 +58,8 @@ func restore(data:Dictionary={}) -> void:
 	echo = -1
 	register = 0
 	leaning = 0
+	boots = 0
+	minded = 0
 
 ## Something in the room that has to be seen or heard at its own speed.
 func occupied()->bool:
@@ -122,6 +129,28 @@ func beside(dt:float,shift,looking:bool,busy:bool) -> bool:
 	postpone(24.)
 	return true
 
+## Boots on the step block the light under the south door in two places. While
+## somebody is at the glass, threshold.gd takes that from the visit itself.
+## Once, in a night in which nobody has come to the glass, the gaps are there
+## all the same. They come while she looks elsewhere, stay for as long as she
+## looks at them, and have gone when she looks again. Nothing tells of it.
+func step(dt:float,shift,camera:Camera3D) -> void:
+	var hidden:bool=last.unseen(camera,GAP)
+	var empty:bool=not shift.state.seen.has("knocked") and shift.ending=="" and shift.horror>=2 and shift.horror<4
+	minded=minded+dt if boots>0. and _in_the_hall(camera,GAP.get_center()) else 0.
+	if boots>0.:
+		if minded>=SEEN and not memory.has("boots"):
+			memory.boots=true
+			postpone(24.)
+		if hidden and (memory.has("boots") or not empty): boots=0.
+	elif hidden and empty and not memory.has("boots") and memory.hold<=0. and not occupied(): boots=1.
+
+## Whether she can see a place in the south hall from where she is.
+func _in_the_hall(camera:Camera3D,place:Vector3) -> bool:
+	if not camera or not camera.is_position_in_frustum(place): return false
+	var eye:=camera.global_position
+	return eye.z>=4. or absf(eye.lerp(place,(4.-eye.z)/(place.z-eye.z)).x)<.89
+
 func _drawer_hidden(camera:Camera3D,archived:bool)->bool:
 	# Include the protruding handle and full travel of either drawer. Being
 	# unable to see its centre is insufficient at a wide aspect ratio.
@@ -138,11 +167,11 @@ func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool,occup
 	var viewing:=routine.showing()
 	var space:bool=not occupied and not muted and not viewing and not other and memory.hold<=0. and echo<0.
 	pair.frame(dt,shift,modal=="" and items.receiver=="" and space,modal=="pair",speech)
+	# The lens at the glass or the strike is not her eye. She stands at the
+	# door all the same, and nothing there may move meanwhile.
+	var eye:Camera3D=null if modal in ["peephole","strike"] else player.camera
+	step(dt,shift,eye)
 	if not shift.state.get("campaign",false):
-		# The lens at the glass or the strike is not her eye. She stands at
-		# the door all the same, and nothing there may move meanwhile.
-		var eye:Camera3D=player.camera
-		if modal in ["peephole","strike"]: eye=null
 		last.frame(dt,shift,eye,not speech and not occupied and not muted and shift.ringing=="" and not pair.playing)
 	if other:
 		at_clock=0.

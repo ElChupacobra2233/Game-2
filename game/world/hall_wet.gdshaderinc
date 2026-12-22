@@ -1,16 +1,24 @@
-// Still water on the tiles shows the hall itself, drawn a second time from
-// below the floor by hall_mirror.gd. Without that view, fall back to the
-// analytic image of the glass and the lantern.
+// The tiles are dry, soaked or under water, and each looks different: wax,
+// a dull dark mirror, and a black one. hall_water.py lays down where one ends
+// and the next begins. Still water shows the hall itself, drawn a second time
+// from below the floor by hall_mirror.gd.
 uniform sampler2D hall_below : filter_linear, repeat_disable;
 uniform sampler2D water : repeat_disable, filter_linear_mipmap_anisotropic;
-uniform sampler2D drops : repeat_enable, filter_linear;
-uniform sampler2D ripple : repeat_enable, filter_linear;
+uniform sampler2D drops : repeat_enable, filter_linear_mipmap;
+uniform sampler2D ripple : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool hall_mirrored = false;
+uniform mat4 hall_look;
 uniform vec3 hall_eye;
 uniform vec4 storm = vec4(.85,.38,.0,1.);
 uniform float tracked = 0.;	// Somebody has walked in.
 
-const vec2 HALL_TAPS[7] = vec2[7](vec2(0.,.12),vec2(.44,-.62),vec2(-.71,.25),vec2(.55,.58),vec2(-.28,-.55),vec2(-.21,.86),vec2(.88,-.02));
+// As in hall_water.py, in metres.
+const float HALL_DEEP = 1.02;
+const float HALL_BESIDE = .25;
+const float HALL_RIM = .016;
+// The edge of a film stands up like a lens of this width.
+const float HALL_LENS = .0034;
+const vec2 HALL_SWEAT = vec2(.174,.733);
 
 // Light of the dispatch room arrives at a slant, and less of it the closer to
 // the door.
@@ -26,10 +34,10 @@ float hall_travel(vec3 p, vec3 r) {
 	return clamp(min(t.x,min(t.y,t.z)),.02,6.);
 }
 
-// The mirrored camera sees the room upside down, so a point above the floor
-// lies in its picture where the same point below the floor lies in ours.
-vec2 hall_image(vec3 at, mat4 view, mat4 projection) {
-	vec4 c = projection*(view*vec4(at.x,-at.y,at.z,1.));
+// Where the lens below the floor sees what this ray meets.
+vec2 hall_image(vec3 p, vec3 r) {
+	r.y = max(r.y,.004);
+	vec4 c = hall_look*vec4(p+r*hall_travel(p,r),1.);
 	return .5+.5*c.xy/max(c.w,.001);
 }
 
@@ -37,34 +45,31 @@ bool hall_looks_down(vec3 eye) {
 	return hall_mirrored && distance(eye,hall_eye)<.02;
 }
 
-// Mirror image spread over the facets of a rough film. Sampling facets rather
-// than pixels stretches a light towards the viewer, as wet floors do.
-vec3 hall_reflection(vec3 p, vec3 n, vec3 v, float rough, vec3 f0, mat4 view, mat4 projection, vec2 pixel) {
-	float a = rough*rough;
-	float turn = 6.2831853*fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))));
-	mat2 spin = mat2(vec2(cos(turn),sin(turn)),vec2(-sin(turn),cos(turn)));
+// Radiance of the hall in a face that is uneven by slack. At this slant its
+// facets draw everything out into an upright streak and hardly widen it, so
+// the picture is read along one line. Most is the brightest thing it returns.
+vec3 hall_reflection(vec3 p, vec3 n, vec3 v, float slack, float most) {
+	vec2 away = normalize(v.xz+vec2(1e-5));
+	vec3 lean = vec3(away.x,0.,away.y)*slack;
+	vec2 low = hall_image(p,reflect(-v,normalize(n-lean)));
+	vec2 high = hall_image(p,reflect(-v,normalize(n+lean)));
 	vec3 sum = vec3(0.);
 	float weight = 0.;
-	for (int i=0; i<7; i++) {
-		vec2 lean = spin*HALL_TAPS[i]*a*1.15;
-		vec3 facet = normalize(n+vec3(lean.x,0.,lean.y));
-		vec3 r = reflect(-v,facet);
-		r.y = max(r.y,.004);
-		vec2 at = hall_image(p+r*hall_travel(p,r),view,projection);
+	for (int i=0; i<5; i++) {
+		float t = (float(i)+.5)*.2;
+		vec2 at = mix(low,high,t);
 		vec2 border = smoothstep(vec2(-.02),vec2(.01),at)*smoothstep(vec2(-.02),vec2(.01),1.-at);
-		vec3 seen = texture(hall_below,vec2(at.x,1.-at.y)).rgb;
-		seen = pow((max(seen,vec3(0.))+.055)/1.055,vec3(2.4))*border.x*border.y;
-		float facing = max(dot(facet,v),.02);
-		vec3 fresnel = f0+(1.-f0)*pow(1.-facing,5.);
-		sum += fresnel*seen;
-		weight += 1.;
+		float w = exp(-6.*(t-.5)*(t-.5));
+		sum += w*border.x*border.y*min(pow((max(texture(hall_below,at).rgb,vec3(0.))+.055)/1.055,vec3(2.4)),vec3(most));
+		weight += w;
 	}
 	return sum/weight;
 }
 
 // A streak of the lantern. The glossy wall under the jar carries its light down,
 // so take the point of a vertical line that lies nearest to the mirror ray.
-vec3 hall_streak(vec3 p, vec3 n, vec3 v, float alpha, vec3 f0) {
+// The floor spreads it by so much across the hall and along it.
+vec3 hall_streak(vec3 p, vec3 n, vec3 v, vec2 alpha, vec3 f0) {
 	vec3 r = reflect(-v,n);
 	vec3 o = HALL_LAMP-p;
 	float down = clamp((r.y*dot(o,r)-o.y)/max(1.-r.y*r.y,.02),-1.42,0.);
@@ -72,18 +77,17 @@ vec3 hall_streak(vec3 p, vec3 n, vec3 v, float alpha, vec3 f0) {
 	float d = max(length(l),.06);
 	l /= d;
 	vec3 h = normalize(l+v);
-	float nh = clamp(dot(n,h),.05,1.);
-	float nv = clamp(dot(n,v),.04,1.);
-	float a = alpha+.045/d;
-	float lean = (1.-nh*nh)/(nh*nh*a*a);
+	vec3 along = normalize(vec3(v.x,0.,v.z)-n*dot(n,vec3(v.x,0.,v.z)));
+	vec2 a = alpha+.045/d;
+	vec2 lean = vec2(dot(h,cross(n,along)),dot(h,along))/(max(dot(n,h),.05)*a);
+	float shape = 1.+dot(lean,lean);
 	float size = .115/d;
 	vec3 fresnel = f0+(1.-f0)*pow(1.-clamp(dot(v,h),0.,1.),5.);
-	return fresnel*hall_fill(size,3.54*alpha)*hall_fill(size+.10,3.54*alpha*nv)/((1.+lean)*(1.+lean))
-			*exp(down*1.0)*smoothstep(0.,.05,dot(n,l));
+	return fresnel/(shape*shape)*hall_fill(size,3.54*alpha.x)*hall_fill(size+.10,3.54*alpha.y*clamp(dot(n,v),.04,1.))
+			*exp(down)*smoothstep(0.,.05,dot(n,l));
 }
 
-// The glass, as standing water shows it: narrow across the hall and long down
-// it. Of the pane only the middle carries that far.
+// The glass, as uneven water shows it: narrow across the hall and long down it.
 vec3 hall_path(vec3 p, vec3 n, vec3 v, vec2 alpha, vec3 f0, vec3 centre, vec2 extent) {
 	vec3 r = reflect(-v,n);
 	float t = (centre.z-p.z)/max(r.z,.06);
@@ -102,76 +106,74 @@ vec3 hall_path(vec3 p, vec3 n, vec3 v, vec2 alpha, vec3 f0, vec3 centre, vec2 ex
 			*smoothstep(0.,.05,dot(n,l))*smoothstep(-.02,.06,l.z);
 }
 
-// Drops and ripples are read from a larger copy of their sheet the further away
-// they lie, so that their marks stay a few pixels wide. Smaller ones would
-// flicker, and averaged ones would lose their glitter. Shift makes the border
-// between two sizes ragged.
-float hall_octave(float foot, float fine, float shift) {
-	return max(0.,floor(log2(max(foot*fine*2048.,1.))+.5+shift));
-}
-
-vec4 hall_scattered(sampler2D sheet, vec3 p, float octave, float stretch, float seed) {
-	float size = .5*exp2(octave);
-	return textureLod(sheet,p.xz/vec2(size,size*(1.+stretch*min(octave,1.)))+vec2(.37,.61)*octave+seed,0.);
+// How much of a curved edge of water finds a light at this place. Its facets
+// lean out by anything up to forty degrees.
+float hall_edge(vec2 out_there, vec3 v, vec3 to) {
+	vec3 h = v+normalize(to);
+	vec2 lean = h.xz/h.y;
+	float steep = max(length(lean),1e-4);
+	float facing = max(dot(out_there,lean)/steep,0.);
+	return facing*facing*smoothstep(.80,.55,steep);
 }
 
 struct HallWater {
-	float film;		// Standing water, 0 to 1.
-	float torn;		// What is left of it where boots have dragged it apart.
-	float wet;		// Splashed floor around it.
-	float damp;		// Soaked floor around that.
+	float film;		// Share of this pixel that is under water,
+	float rim;		// and under the edge of it.
+	vec2 out_there;	// Which way that edge looks.
+	float damp;		// Soaked tile.
 	float grime;	// Dirt the water draws back from.
-	float wear;
-	float drop;
-	float luck;		// Some drops catch more of the light than others.
-	float grit;		// Specks that break the shine of the film.
-	float mark;		// Mud that the boots have left in it.
-	vec2 calm;		// Slopes of the damp wax, of water that stands,
-	vec2 swell;
-	vec2 chop;		// of water that is stirred, of a drop
+	float drop;		// Drops from close by, and their slope,
 	vec2 bead;
-	vec2 rough;		// and of the wet floor as the lantern finds it.
+	float glint;	// and from afar.
+	vec2 swell;		// Slope of the water,
+	float slack;	// and what is too small to see of it.
 };
 
-// How far the film has crept in tonight, what boots have carried further, and
-// the drops around both. Hollow is how low the tile lies here.
-HallWater hall_water(vec3 p, float seconds, float hollow) {
+// Metres to the edge of the water, less than nought within it.
+float hall_shore(vec4 map, float reach) {
+	float edge = map.r*HALL_DEEP-reach;
+	if (tracked>.5) edge = max(min(edge,(map.g*2.-1.)*HALL_BESIDE),(map.a*2.-1.)*HALL_RIM);
+	return edge;
+}
+
+HallWater hall_water(vec3 p, float seconds) {
 	HallWater w;
-	vec4 map = texture(water,(p.xz-vec2(-.89,4.))/vec2(1.78,4.));
-	float foot = clamp(min(length(dFdx(p.xz)),length(dFdy(p.xz))),.0002,.05);
-	float blots = (textureLod(ripple,p.xz/3.1,0.).b*6.-3.)+.6*(textureLod(ripple,p.xz/1.3+vec2(.3,.7),0.).b*6.-3.);
-	float ragged = .035*blots+.10*hollow;
-	float entry = .02+.06*storm.x+.20*storm.y-map.r+ragged;
-	float steps = tracked*.125-map.g+.45*ragged;
-	float walked = smoothstep(-.10,.12,steps);
-	w.film = max(smoothstep(0.,.05,entry),smoothstep(.01,.10,steps));
-	w.wet = max(smoothstep(-.16,.04,entry),walked);
-	w.damp = max(smoothstep(-.35,0.,entry),smoothstep(-.34,.02,steps));
-	w.grime = map.a;
-	w.wear = map.b;
+	vec2 span = vec2(1.78,4.);
+	vec2 at = (p.xz-vec2(-.89,4.))/span;
+	vec2 dx = dFdx(p.xz), dy = dFdy(p.xz);
+	float foot = max(max(length(dx),length(dy)),.0002);
+	float reach = -.02+.12*storm.x+.62*storm.y*storm.y;
 
-	float octave = hall_octave(foot,.8,.12*blots);
-	vec2 wave = hall_scattered(ripple,p,octave,1.3,.21).rg*8.-4.;
-	float web = hall_scattered(ripple,p,max(octave-1.5,0.),1.3,.63).b*6.-3.;
-	w.torn = smoothstep(-1.5,.7,web+1.2*(w.film-.45)+.30*blots);
-	w.mark = smoothstep(.80,.85,web+.45*blots-.55*(1.-walked))*(.35+.65*walked);
-	w.calm = wave*.012;
-	w.swell = (hall_scattered(ripple,p,octave+2.,1.3,.47).rg*8.-4.)*vec2(.022,.055);
-	w.chop = wave*mix(.035,.07,walked);
-	w.rough = wave*vec2(.032,.085);
-	// Water that is still coming in under the door keeps the film moving.
-	float near = smoothstep(6.4,7.85,p.z)*storm.x;
-	vec2 run = vec2(sin(p.x*41.+p.z*23.-seconds*3.1)+sin(p.x*67.-p.z*31.+seconds*2.3),sin(p.z*58.+p.x*19.+seconds*4.3)+sin(p.z*37.-p.x*44.+seconds*2.9));
-	w.chop += run*(.0022+.0050*near)*w.film;
+	vec4 map = texture(water,at);
+	vec4 skin = texture(ripple,p.xz*2.);
+	float pace = clamp(.6*foot,.0022,.02);
+	float edge = hall_shore(map,reach);
+	vec2 rise = (vec2(hall_shore(texture(water,at+vec2(pace/span.x,0.)),reach),hall_shore(texture(water,at+vec2(0.,pace/span.y)),reach))-edge)/pace;
+	float steep = length(rise);
+	w.out_there = rise/max(steep,.01);
+	edge = edge/max(steep,.45)+(skin.b-.5)*.055;
+	float pixel = abs(dot(dx,w.out_there))+abs(dot(dy,w.out_there))+.0002;
+	w.film = clamp(.5-edge/pixel,0.,1.);
+	w.rim = w.film-clamp(.5-(edge+HALL_LENS)/pixel,0.,1.);
+	// Cold tiles sweat on a night like this. They do it in patches.
+	vec4 blot = texture(ripple,p.xz/2.3+HALL_SWEAT,2.);
+	float sweat = blot.a+(skin.b-.5)*.05-.86+.42*storm.y;
+	w.damp = max(w.film,max(smoothstep(.120,.095,edge+(skin.b-.5)*.10),smoothstep(-.03,.03,sweat)));
+	w.grime = smoothstep(.62,.86,skin.a)*(1.-w.film);
+	w.glint = map.b*(1.-w.film);
 
-	vec4 drop = hall_scattered(drops,p,hall_octave(foot,.45,.12*blots),1.1,0.);
-	// Drops gather along the joints.
-	vec2 joint = abs(fract(p.xz/.3048+.5)-.5)*.3048;
-	float held = .34*w.wet*smoothstep(.011,.002,min(joint.x,joint.y));
-	w.drop = smoothstep(.012,-.012,drop.a-.0012-.24*w.wet*w.wet*w.wet-held)*(1.-.75*w.film);
+	// What still comes in under the door keeps the water moving there.
+	float near = smoothstep(6.7,7.9,p.z)*storm.x;
+	vec2 drift = vec2(sin(seconds*.61),cos(seconds*.47))*.011;
+	vec2 fresh = texture(ripple,p.zx*3.1+drift+vec2(.37,.12)).gr;
+	// It lies calm in one place and is wrinkled in the next.
+	w.swell = ((skin.rg-.5)+(fresh-.5)*mix(.35,1.,near))*mix(.45,1.3,smoothstep(.36,.62,blot.b));
+	w.slack = clamp(foot*22.,.05,1.);
+
+	vec4 drop = texture(drops,p.xz*2.);
+	float close = smoothstep(.0021,.0009,foot);
+	w.drop = smoothstep(.012,-.012,drop.a-.0012-.24*w.damp*w.damp)*(1.-w.film)*close;
 	w.bead = drop.rg*2.-1.;
-	w.grit = smoothstep(.04,.30,drop.b)*smoothstep(.62,.50,drop.a);
-	w.luck = fract(drop.a*245.7);
-	w.luck = .25+1.5*w.luck*w.luck*sqrt(w.luck);
+	w.glint *= 1.-close;
 	return w;
 }

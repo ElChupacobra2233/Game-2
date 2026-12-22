@@ -2,13 +2,16 @@ shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, shadows_disabled, ambient_light_disabled, fog_disabled;
 // The gap under the front door. A rubber lip hangs down to the saddle, chewed by
 // thirty-six years of mops and torn where boots kick it. The step behind it is
-// under water and has the sky in it. What gets in hangs in drops along the lip,
-// creeps up the plate and runs down again, and is only seen against that light.
+// under water and has the sky in it. Rain that gets round the glass runs down
+// the plate, crosses the gap and ends on the saddle. All of it is only seen
+// against that light, and most of the light is where the lip is torn.
 #include "res://world/hall_light.gdshaderinc"
 uniform vec4 storm = vec4(.85,.38,.0,1.);
 uniform float water_time = 0.;
+uniform float stood = 0.;	// Boots on the step.
 
 const float SADDLE = .0056;
+const vec2 BOOTS = vec2(.026,-.164);
 
 float chance(float n) {
 	return fract(sin(n*12.9898+4.1414)*43758.5453);
@@ -29,15 +32,17 @@ void fragment() {
 	// From the far end of the hall a pixel is wider than any of this. Things get
 	// broader then and keep the sum of their light.
 	vec2 pixel = max(abs(dFdx(p))+abs(dFdy(p)),vec2(.0002));
-	float torn = exp(-pow((p.x-.050)/.090,2.));
-	float lip = .0128+.0014*sin(p.x*13.+.9)+.0030*(ragged(p.x*61.+40.)-.5)+.0016*(ragged(p.x*310.)-.5)+.0050*torn;
-	lip -= .0090*smoothstep(.60,.90,ragged(p.x*17.+90.))*(1.-torn);
+	float torn = exp(-pow((p.x-.045)/.088,2.));
+	float lip = .0118+.0012*sin(p.x*13.+.9)+.0030*(ragged(p.x*61.+40.)-.5)+.0016*(ragged(p.x*310.)-.5)+.0056*torn;
+	lip -= .0090*smoothstep(.55,.90,ragged(p.x*17.+90.))*(1.-torn);
 	lip = max(lip,SADDLE+.0004);
 
-	// The step is never still.
-	float rises = .25+2.1*ragged(p.x*46.+water_time*.9)*ragged(p.x*88.-water_time*.7+31.);
-	float edges = 1.-.75*smoothstep(.16,.42,abs(p.x-.02));
-	float behind = (.012+.036*ragged(p.x*7.+3.)*edges+.62*torn+.10*exp(-pow((p.x+.115)/.045,2.)))*rises*(.72+.5*storm.y);
+	// The step is never still, and towards the jambs the lip is whole.
+	float rises = .45+1.5*ragged(p.x*46.+water_time*.9)*ragged(p.x*88.-water_time*.7+31.)+.10*sin(water_time*1.7+p.x*9.);
+	float jambs = exp(-pow((p.x-.015)/.200,2.));
+	float feet = max(smoothstep(.060,.047,abs(p.x-BOOTS.x)),smoothstep(.058,.045,abs(p.x-BOOTS.y)));
+	float open = (1.-.97*stood*feet)*smoothstep(.4655,.40,abs(p.x));
+	float behind = (.0026+.110*jambs*pow(ragged(p.x*9.+3.),1.5)+.66*torn)*rises*(.72+.5*storm.y)*open;
 	float light = behind*between(p.y,SADDLE,lip,pixel.y);
 	float rubber = between(p.y,lip,.0225,pixel.y);
 	light += .08*behind*between(p.y,lip,lip+.0016,pixel.y);
@@ -50,22 +55,36 @@ void fragment() {
 		vec2 at = vec2((fract(p.x/size)-.25-.5*chance(cell*2.3))*size,p.y-mix(SADDLE+.0012,lip+.0008,chance(cell*3.1)));
 		float r = size*(.075+.09*luck);
 		vec2 wide = vec2(r)+.45*pixel;
-		light += step(k==0 ? .52 : .70,luck)*(.05*edges+.8*behind+.75*pow(luck,8.))*exp(-dot(at/wide,at/wide))*r*r/(wide.x*wide.y);
+		light += step(k==0 ? .52 : .70,luck)*(.03*jambs+.8*behind+.35*open*pow(luck,8.))*exp(-dot(at/wide,at/wide))*r*r/(wide.x*wide.y);
 	}
-	// Runs on the plate. Some have come a long way up with the wind.
-	float cell = floor(p.x/.0430);
-	float luck = chance(cell*5.3+2.);
-	float tall = .0065+.0110*chance(cell*7.9)+.030*pow(luck,9.);
-	float sway = .0009*sin(p.y*170.+cell)+.0005*sin(p.y*410.+cell*3.);
-	float across = (fract(p.x/.0430)-.2-.6*chance(cell*3.7))*.0430+sway;
-	float thin = .00045+.0006*luck;
-	float wide = thin+.45*pixel.x;
-	float up = max(p.y-SADDLE,0.);
-	float broken = .25+1.5*ragged(p.y*330.+cell*19.)*ragged(p.y*140.+cell*7.);
-	// Now and then one of them lets a drop go.
-	float fall = fract(water_time*(.05+.05*luck)+chance(cell));
-	float drop = exp(-pow((p.y-SADDLE-.055*(1.-fall*9.))/(.0016+.4*pixel.y),2.))*step(fall,.111);
-	light += step(.28,luck)*(.18+.5*luck+.5*behind)*(1.3*broken*exp(-up/tall)+1.2*drop)*exp(-across*across/(wide*wide))*thin/wide;
+	// Runs. They start wherever the water found its way out of the frame, waver
+	// down the plate, break into beads, and hang across the gap like threads.
+	float glow = (.10+.66*exp(-pow((p.x-.045)/.150,2.)))*(1.-.75*stood*feet)*(.75+.35*storm.x);
+	float up = p.y-SADDLE;
+	for (int k=0; k<2; k++) {
+		float pitch = k==0 ? .0730 : .1270;
+		float cell = floor(p.x/pitch+float(k)*.37)+float(k)*57.;
+		float luck = chance(cell*5.3+2.);
+		float along = (fract(p.x/pitch+float(k)*.37)-.14-.72*chance(cell*3.7+9.))*pitch;
+		float sway = .0015*sin(p.y*43.+cell*3.1)+.0006*sin(p.y*151.+cell*1.7);
+		float thin = .00055+.0007*chance(cell*2.9);
+		float wide = thin+.45*pixel.x;
+		float thread = exp(-(along+sway)*(along+sway)/(wide*wide))*thin/wide;
+		float top = .026+.175*pow(chance(cell*7.9),1.8);
+		// The light climbs up in the water and is lost on the way.
+		float climb = 1.1*exp(-max(up,0.)/.0085)+.26*exp(-max(up,0.)/(.016+.040*luck))+.014;
+		float broken = .30+.9*ragged(p.y*74.+cell*19.)*ragged(p.y*190.+cell*3.)+2.2*smoothstep(.84,.98,ragged(p.y*150.+cell*7.));
+		broken = mix(1.1,broken,smoothstep(.003,.012,up));
+		// Now and then one of them lets a drop go.
+		float fall = fract(water_time*(.05+.05*luck)+chance(cell));
+		float drop = exp(-pow((up-top*(1.-fall*9.))/(.0016+.4*pixel.y),2.))*step(fall,.111);
+		float runs = step(.40,luck)*glow;
+		light += runs*thread*step(0.,up+.4*pixel.y)*smoothstep(top,top*.55,up)*(climb*broken+.5*drop);
+		// What lands on the saddle spreads and jumps.
+		vec2 foot = vec2(along+.0015*sin(SADDLE*43.+cell*3.1),up+.0006);
+		vec2 flat_ = vec2(.0050+.0035*luck,.0011)+.45*pixel;
+		light += .9*runs*exp(-dot(foot/flat_,foot/flat_))*(.0050+.0035*luck)*.0011/(flat_.x*flat_.y)*(.5+.5*ragged(p.x*900.+water_time*3.));
+	}
 
 	float ends = smoothstep(.4655,.4600,abs(p.x));
 	vec3 seen = HALL_SKY*hall_power.x*light*ends*vec3(1.12,1.04,1.);

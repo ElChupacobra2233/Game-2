@@ -6,6 +6,8 @@ extends Node
 
 const FLOOR := Rect2(-.89,4.,1.78,4.)
 const REACH := 9.5
+# Water that is not quite level looks this much higher or lower, in degrees.
+const LEAN := 22.
 
 var view: SubViewport
 var lens: Camera3D
@@ -63,23 +65,32 @@ func follow(eye: Camera3D) -> void:
 		for m in materials: m.set_shader_parameter("hall_mirrored",seen)
 	if not seen: return
 	var frame: Vector2 = preload("res://storm/focus.gd").pixels(eye.get_viewport())
-	var rows := clampi(roundi(frame.y*(.8 if fine else .5)),240,1080)
+	var rows := clampi(roundi(frame.y*(.55 if fine else .35)),240,720)
 	var size := Vector2i(roundi(rows*frame.x/frame.y),rows)
 	if view.size!=size: view.size = size
-	lens.global_transform = below(eye.global_transform)
-	lens.fov = eye.fov
+	var range := heights(eye)
+	lens.global_transform = below(eye.global_transform,.5*(range.x+range.y))
+	lens.fov = range.y-range.x
 	lens.near = eye.near
 	lens.far = 14.
-	lens.keep_aspect = eye.keep_aspect
-	lens.h_offset = eye.h_offset
-	lens.v_offset = -eye.v_offset
-	for m in materials: m.set_shader_parameter("hall_eye",eye.global_position)
+	var look := lens.get_camera_projection()*Projection(lens.global_transform.affine_inverse())
+	for m in materials:
+		m.set_shader_parameter("hall_look",look)
+		m.set_shader_parameter("hall_eye",eye.global_position)
 
-## Reflect a pose in the floor. Turning the vertical axis over once more keeps
-## the basis right-handed, so the picture comes out upside down instead.
-static func below(pose: Transform3D) -> Transform3D:
-	var flip := func(v: Vector3) -> Vector3: return Vector3(v.x,-v.y,v.z)
-	return Transform3D(Basis(flip.call(pose.basis.x),-flip.call(pose.basis.y),flip.call(pose.basis.z)),flip.call(pose.origin))
+## Lowest and highest angle at which the floor in this picture sees the hall.
+## Below the horizon there is nothing to see.
+static func heights(eye: Camera3D) -> Vector2:
+	var down := rad_to_deg(asin(clampf(eye.global_basis.z.normalized().y,-1.,1.)))
+	var low := maxf(-1.5,down-.5*eye.fov-LEAN)
+	return Vector2(low,clampf(down+.5*eye.fov+LEAN,low+30.,low+112.))
+
+## The eye as it stands in the mirror, looking up at this angle.
+static func below(pose: Transform3D, angle: float) -> Transform3D:
+	var ahead := -pose.basis.z.normalized()
+	if absf(ahead.y)>.96: ahead = pose.basis.y.normalized()*-signf(ahead.y)
+	var turn := Basis(Vector3.UP,atan2(-ahead.x,-ahead.z))*Basis(Vector3.RIGHT,deg_to_rad(angle))
+	return Transform3D(turn,Vector3(pose.origin.x,-pose.origin.y,pose.origin.z))
 
 ## Sample the floor. From the dispatch room only the part in line with the
 ## opening can be seen.
