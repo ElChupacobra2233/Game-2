@@ -32,7 +32,7 @@ Reimport after changing textures or meshes. Preserve roughness in the alpha chan
 
 ### Water on the hall floor
 
-A tile is dry, soaked or under water, and `hall_floor.gdshader` keeps the three apart with a ragged edge. `hall_water.png` says how far the water must come before it covers a place, so rain, flood and whoever walked in move that edge without another sheet. `hall_ripple.png` holds the waves, the frayed edge and the grime, `hall_prints.png` the soles. Run `python tools/station/hall_water.py prints floor` in one go, because the floor map takes the outline of the soles from the sheet of prints. The steps stand in `steps()` there and in `_trail()` of `station.gd`, and `boot_sheet.gdshader` repeats the first of them on paper. Change all three together. `hall_mirror.gd` draws the hall again from below the floor, between the lowest and the highest angle at which the visible part of the floor can see it. `hall_runs.gdshaderinc` says where rain runs down the kick plate, for the strip under the door and for the tiles that mirror it.
+A tile is dry, soaked or under water, and `hall_floor.gdshader` keeps the three apart with a ragged edge. `hall_water.png` says how far the water must come before it covers a place, so rain, flood and whoever walked in move that edge without another sheet. `hall_ripple.png` holds the waves, the frayed edge and the grime, `hall_prints.png` the soles. Run `python tools/station/hall_water.py prints floor` in one go, because the floor map takes the outline of the soles from the sheet of prints. The steps stand in `steps()` there and in `_trail()` of `station.gd`, and `game/epilogue/record.gdshader` repeats the first of them on paper. Change all three together. `hall_mirror.gd` draws the hall again from below the floor, between the lowest and the highest angle at which the visible part of the floor can see it. `hall_runs.gdshaderinc` says where rain runs down the kick plate, for the strip under the door and for the tiles that mirror it.
 
 ### Dispatch room furniture
 
@@ -110,20 +110,6 @@ The first script writes the furnished room to `build/station/wing.bin`, one grou
 The light that goes out through the doorway stands in `wing_lamps.json`: for each source its colour, and for mains and battery the radiance of an even screen in the doorway that would send as much into the hall, and how that is spread between the sill and the lintel. `world/wing_leaves.gd` holds the short form for the game.
 
 Shaders of this room include `wing_light.gdshaderinc` and end in `ROOM_SURFACE` like those of the dispatch room. A finish of the dispatch room can be used as it is: `Wing.shader(path)` in `world/wing.gd` compiles it with the light of this room. `line_views.gd` takes stills with the light and the grading of the game.
-
-### Lighting
-
-The pieces that move keep the older fields. A shadow-casting overhead spotlight works alongside localized fixtures. The 96-slice field stores ambient contact in red, work and standby visibility in green and blue, and inverted wet-window bounce in alpha. Spill stays below 95 cm and within 91 cm of the glass. Keep this volume linear with mipmaps and alpha border correction off. The bake includes the annex, trolley, desktop supports and hanging garments in 6.25 cm sections. Keep the operator chair and its caster shadows mobile.
-
-After moving permanent fixtures, refresh the imports and rebuild the field.
-
-```sh
-godot --headless --path game --import
-godot --headless --path game -s ../tools/station/trace.gd
-python tools/station/bake.py
-godot --headless --path game --import
-python tools/station/check_lighting.py
-```
 
 ## Regression checks
 

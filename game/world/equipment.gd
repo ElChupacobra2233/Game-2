@@ -56,7 +56,6 @@ func rack(s) -> void:
 	var face: MeshInstance3D = s._card(body,at(512.,1024.),Vector2(1024.,2048.)*SCALE,"substation")
 	panel.shader=load("res://world/substation.gdshader")
 	panel.set_shader_parameter("surface",face.material_override.albedo_texture)
-	panel.set_shader_parameter("occlusion",load("res://world/finishes/contact_volume.png"))
 	panel.set_shader_parameter("channels",load("res://world/finishes/substation_vhf.png"))
 	s._surface[face.material_override]=panel
 	for x in DIALS:
@@ -84,7 +83,6 @@ func convector(s,root: Node3D) -> void:
 		var mat := ShaderMaterial.new()
 		mat.shader=load("res://world/equipment_print.gdshader")
 		mat.set_shader_parameter("surface",coat.material_override.albedo_texture)
-		mat.set_shader_parameter("occlusion",load("res://world/finishes/contact_volume.png"))
 		s._surface[coat.material_override]=mat
 	s.fittings.place(s,root,"convector")
 

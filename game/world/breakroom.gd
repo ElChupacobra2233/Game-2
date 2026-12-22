@@ -13,7 +13,6 @@ func visitor(s,stem: Node3D,chair: Node3D) -> void:
 	cover.shader=load("res://world/visitor.gdshader")
 	cover.set_shader_parameter("twill",load("res://world/finishes/twill.png"))
 	cover.set_shader_parameter("scuffs",load("res://world/finishes/vinyl.png"))
-	cover.set_shader_parameter("occlusion",load("res://world/finishes/contact_volume.png"))
 	s._surface[s._mat.seat]=cover
 	guest=base.get_node("Guest")
 	spindle=base.get_node("Spindle")
@@ -39,7 +38,6 @@ func brewer(s,node: Node3D,counter: Node3D) -> void:
 	glass=unit.get_node("Carafe")
 	kitchen.shader=load("res://world/brewer.gdshader")
 	kitchen.set_shader_parameter("patina",load("res://world/finishes/vinyl.png"))
-	kitchen.set_shader_parameter("occlusion",load("res://world/finishes/contact_volume.png"))
 	pot.shader=load("res://world/carafe.gdshader")
 	pot.set_shader_parameter("scale_ink",load("res://world/finishes/cups.png"))
 	s._surface[s._mat.bottle]=kitchen

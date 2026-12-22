@@ -8,7 +8,6 @@ var _surface := {}
 var _bevels := {}
 var _bevel_indices := PackedInt32Array()
 var _hardware: ShaderMaterial
-var _light_field := true
 ## Pieces in this zone take their light from the traced hall instead.
 const HALL := 1
 const Stock := preload("res://world/stock.gd")
@@ -101,12 +100,9 @@ func _finish(key: String, tint: String, rough: float = .65, metal: float = 0, te
 		m.uv1_world_triplanar = true
 		m.uv1_scale = Vector3.ONE / repeat
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		if _traced or key not in ["seat","felt"]:
+		if _traced:
 			var finish := ShaderMaterial.new()
-			finish.shader = _lit("res://world/room_finish.gdshader") if _traced else load("res://world/finish.gdshader")
-			if not _traced:
-				finish.set_shader_parameter("occlusion",load(FINISHES+"contact_volume.png"))
-				finish.set_shader_parameter("waxed",key=="lino")
+			finish.shader = _lit("res://world/room_finish.gdshader")
 			finish.set_shader_parameter("surface",m.albedo_texture)
 			finish.set_shader_parameter("pigment",m.albedo_color)
 			finish.set_shader_parameter("density",1.0/repeat)
@@ -122,17 +118,6 @@ func _finish(key: String, tint: String, rough: float = .65, metal: float = 0, te
 			_surface[m] = finish
 	_mat[key] = m
 	return m
-
-# This only changes a uniform at a switch transition. Dynamic spotlights
-# keep their own shadows and are not part of the packed visibility field.
-func _set_field(working: bool) -> void:
-	if _traced or _light_field == working:
-		return
-	_light_field = working
-	for material in _surface.values():
-		material.set_shader_parameter("work_lights",working)
-	if _hardware:
-		_hardware.set_shader_parameter("work_lights",working)
 
 func _glow(key: String, tint: String, energy: float) -> void:
 	var m := _finish(key,tint)
@@ -556,8 +541,7 @@ func _join_parts(group: Node3D, batches: Dictionary, hall := false) -> void:
 	combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	if not hall and not _hardware:
 		_hardware = ShaderMaterial.new()
-		_hardware.shader = _lit("res://world/room_hardware.gdshader") if _traced else load("res://world/hardware.gdshader")
-		if not _traced: _hardware.set_shader_parameter("occlusion",load(FINISHES+"contact_volume.png"))
+		_hardware.shader = _lit("res://world/room_hardware.gdshader")
 		_hardware.set_shader_parameter("mottle",_mat.paint.albedo_texture)
 		_hardware.set_shader_parameter("surface",_mat.paint.albedo_texture)
 	var joint := MeshInstance3D.new()
