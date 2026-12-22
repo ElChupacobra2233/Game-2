@@ -128,14 +128,14 @@ func red_line() -> void:
 	check(quiet>=game.LAST_WORD,"Not before the last word has settled")
 	check(beeps==0 and notes.is_empty(),"Nothing had told her that it worked: "+str(notes))
 	from = clock
-	var written := true
-	var task := false
+	var blank := []
+	var tasks := []
 	until(func():
-		written = written and (clock==from or (game.hud.bell.visible and game.hud.bell.text=="[ RED PHONE RINGING ]"))
-		task = task or "telephone" in game._goal() or "tape" in game._goal().to_lower()
+		if clock>from and not (game.hud.bell.visible and game.hud.bell.text=="[ RED PHONE RINGING ]"): blank.append(clock-from)
+		if "telephone" in game._goal() or "tape" in game._goal().to_lower(): tasks.append(game._goal())
 		return game.shift.ringing=="",60.)
-	check(written,"Without sound the screen says which phone it is")
-	check(not task,"Nothing tells her to answer it")
+	check(blank.is_empty(),"Without sound the screen says which phone it is "+str(blank.slice(0,3)))
+	check(tasks.is_empty(),"Nothing tells her to answer it "+str(tasks.slice(0,1)))
 	check(absf(clock-from-RingBack.RING)<=2.*DT,"It rings for %.2f s" % (clock-from))
 	check(bursts.size()==7,"Seven bursts, not %d" % bursts.size())
 	for i in range(1,bursts.size()):

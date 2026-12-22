@@ -112,10 +112,14 @@ func seconds(m:RegExMatch,first:int) -> int:
 	return int(m.get_string(first))*3600+int(m.get_string(first+1))*60+int(m.get_string(first+2))
 
 func same_log() -> void:
-	# The rows of a real night, then the one on the page.
+	# The rows of a real night, then the one on the page. Whoever rang back and
+	# got no answer was in no danger, so there is no stamp on those.
 	game.begin({},false)
 	prepare("nine_minutes")
-	var rows:Array = game.shift.history.filter(func(r): return "   RED   /" in r)
+	var red:Array = game.shift.history.filter(func(r): return "   RED   /" in r)
+	var gave_up := red.filter(func(r): return r.ends_with("   /   no answer"))
+	check(gave_up.map(func(r): return r.substr(8))==["   RED   /   MEDIC 3   /   no answer","   RED   /   EXCHANGE   /   no answer"],"who rang back "+str(gave_up))
+	var rows := red.filter(func(r): return r not in gave_up)
 	check(rows.size()>=3,"red calls in the log "+str(rows))
 	var form := RegEx.create_from_string("^(\\d\\d):(\\d\\d):(\\d\\d)   RED   /   ([^/]+)   /   stamped (\\d\\d):(\\d\\d):(\\d\\d)$")
 	for row in rows+[SECOND]:

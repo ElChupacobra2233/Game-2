@@ -328,6 +328,20 @@ func called_away() -> void:
 	game.use("beige")
 	check(game.modal=="dial" and game.items.number=="" and not game.stay.on(),"And there is a tone")
 	game._close()
+	# She lets the red phone ring and wants somebody else on this one.
+	open("warned")
+	folds(20.)
+	until(func(): return game.shift.ringing=="red",200.)
+	game._close()
+	check(held().by=="red","Put down for the bell")
+	game.use("beige")
+	step(1.)
+	check(game.stay.on(),"He is there once")
+	press()
+	check(game.items.receiver=="" and game.shift.ringing=="red" and held().by=="you","And put down for good, with the bell still going")
+	game.use("beige")
+	check(game.modal=="dial" and not game.stay.on(),"So she can call anybody while it rings")
+	game._close()
 	# Ora has been on the telephone in the meantime.
 	taken.call(false)
 	check(until(func(): return game.shift.ringing=="beige",200.),"The other end of the county rings")
@@ -489,6 +503,28 @@ func dry() -> void:
 	step(2.3)
 	check(road.volume_linear>wet*.8,"Then the water is back")
 	game._close()
+
+## She has let Medic 3 ring for three minutes. That bell does not strike into
+## the other one, on either road, and goes on behind it.
+func red_rings_on() -> void:
+	for road in ["bus_warn","bus_wrong"]:
+		open("choice")
+		ask(road)
+		# On the low road there is something left to say, so the panel stays.
+		check((folds(20.)<INF)==(road=="bus_warn"),"On the line, "+road)
+		game.shift.tick(1480.-game.shift.time)
+		var bursts := []
+		var heard := {}
+		until(func():
+			var bell = game.sound._ringer
+			if is_instance_valid(bell) and not heard.has(bell.get_instance_id()):
+				heard[bell.get_instance_id()] = true
+				bursts.append(game.shift.time-STAMP)
+			return game.shift.time>=STAMP+12.,60.)
+		check(game.shift.ringing=="red" and bursts.any(func(at): return at<-Stay.DRY),"It rings all the way there "+str(bursts))
+		check(bursts.all(func(at): return at<=-Stay.DRY+dt or at>=Stay.BELL-dt),"Not into the crossing bell "+str(bursts))
+		check(bursts.any(func(at): return at>0. and at<Stay.BELL+2.*dt),"And it has not given up "+str(bursts))
+		game._close()
 
 ## The panel is still up when the stamp comes, on either road.
 func at_the_panel() -> void:
@@ -732,7 +768,7 @@ func filed(rows:Array) -> void:
 
 func scenes() -> Dictionary:
 	evening()
-	return {"ridge":ridge,"the_stop":the_stop,"hands_on":hands_on,"called_away":called_away,"the_tape":the_tape,"midnight":midnight,"dry":dry,"at_the_panel":at_the_panel,"low_road":low_road,
+	return {"ridge":ridge,"the_stop":the_stop,"hands_on":hands_on,"called_away":called_away,"the_tape":the_tape,"midnight":midnight,"dry":dry,"red_rings_on":red_rings_on,"at_the_panel":at_the_panel,"low_road":low_road,
 		"notices":notices,"rates_30":func(): rates(30),"rates_60":func(): rates(60),"rates_144":func(): rates(144),"files":files,"the_log":the_log,"the_room":the_room,"the_report":the_report}
 
 func run() -> void:

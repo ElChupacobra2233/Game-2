@@ -275,6 +275,12 @@ func other() -> void:
 	var at:String = game.shift._clock(game.shift.time,true)
 	game._close()
 	check(game.items.receiver=="" and Stayed.lines(game.shift)==PackedStringArray(["The other line / still breathing at %s." % at]),str(Stayed.lines(game.shift)))
+	# The red phone has been ringing since 02:18:30, so it is still there when
+	# she lifts the receiver again. After that there is a tone.
+	check(game.shift.ringing=="red","The red phone rings beside it")
+	game.use("beige")
+	step(.5)
+	check(game.stay.id=="other" and game.stay.stage=="own","The child has not gone")
 	dial("4170")
 	quiet()
 	check(not game.console.current_options.has("other_line"),"Once in a night")

@@ -1172,7 +1172,7 @@ func _process(delta: float) -> void:
 	_score.tick(delta, silent or busy or _brief_quiet or recalling or _open != "" or (_held and _score.ending == ""))
 	_ring_interval -= delta
 	var bell_level := .36 if speaking else .83
-	if _ring != "" and _ring_interval <= 0:
+	if _ring != "" and _ring_interval <= 0 and far.alone <= 0.:
 		var red := _ring == "red"
 		_ringer = _shot("beige_once" if _once else _ring, bell_level, RED if red else BEIGE, 2.75) as AudioStreamPlayer3D
 		_ring_interval = INF if _once else (5.65 if red else 6.0)

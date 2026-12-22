@@ -31,6 +31,8 @@ const CLUTCH := 1.25
 
 var bus := &"Master"
 var place := ""
+## Seconds in which neither bell of this room strikes into what is heard here.
+var alone := 0.
 var _beds := {}
 var _share := {}
 var _under := 1.
@@ -103,6 +105,7 @@ func pick_up(stream:AudioStream,gain:float,pitch:=1.) -> void:
 ## The receiver goes down, here or there. Nothing rings on after that.
 func close() -> void:
 	place = ""
+	alone = 0.
 	_beds.clear()
 	_share.clear()
 	_clutch = INF
@@ -138,6 +141,7 @@ func _feed(name:String) -> AudioStreamPlayer:
 func frame(dt:float,speaking:bool,ringing:bool) -> float:
 	_age += dt
 	_clutch += dt
+	alone = maxf(0.,alone-dt)
 	if not _fetch.is_empty():
 		var next:String = _fetch.pop_front()
 		_kept[next] = _stream(next)

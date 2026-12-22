@@ -166,6 +166,10 @@ func frame(game,dt:float) -> void:
 		_fresh()
 		if on(): put_down(game)
 		return
+	# A red phone that has been ringing all the while leaves the bell from the
+	# tape alone, whichever road he is on and whatever is still on the panel.
+	var eve:float = game.shift.back_at("cal")-game.shift.time
+	if game.shift.state.contact==Stayed.CAL.number and eve>0. and eve<DRY: game.sound.far.alone = eve+BELL
 	if not on():
 		_panel(game,dt)
 		return
@@ -434,6 +438,7 @@ func _stamp(game,came:String) -> void:
 	_turn("tape")
 	Stayed.tell(game.shift.state,id,"tape")
 	game.sound.far.close()
+	game.sound.far.alone = BELL
 	game.dialogue.clear()
 	game.shift._clip(Tape)
 
@@ -482,10 +487,12 @@ func _cider(game) -> void:
 			far.fade_to(0.,.03)
 			_turn("dead")
 
+## A red phone that goes on ringing gives him back to her only once. She may
+## want the beige one for somebody else.
 func _way(shift) -> String:
 	if stage=="dead": return Stayed.THEM
 	if shift.came_back(id)=="lost": return Stayed.NOBODY
-	return Stayed.RED if shift.ringing=="red" else Stayed.YOU
+	return Stayed.RED if shift.ringing=="red" and not Stayed.told(shift.state,id,"found") else Stayed.YOU
 
 ## Her own receiver goes down. The number is still on the line.
 func put_down(game) -> void:
