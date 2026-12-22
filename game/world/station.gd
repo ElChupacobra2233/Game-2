@@ -128,7 +128,10 @@ func _ready() -> void:
 	add_child(timeclock)
 	replacement.name = "Relief"
 	add_child(replacement)
-	replacement.position = Vector3(0,0,.887)
+	# A hand's width off the middle and turned a little to the terminal. From the
+	# door the post of the window must not grow out of her head.
+	replacement.position = Vector3(-.115,0,.9)
+	replacement.rotation.y = .21
 	for leaf in [threshold.front,find_child("RainShell",true,false),find_child("SpareShell",true,false),_footprints,_sealed,timeclock]:
 		_hall.take(leaf)
 	_furnish(self)
@@ -711,7 +714,7 @@ func _slicker() -> void:
 	_dress_parts(_at(self,rail.position,0,true),preload("res://world/coat_hook.glb"),_hall.adopt(bronze))
 	_coat = _cloth()
 	_coat.set_shader_parameter("stencil",preload("res://world/finishes/coat_stencil.png"))
-	_coat.set_shader_parameter("lettering",Vector4(.4252,.5821,.0786,.0737))
+	_coat.set_shader_parameter("lettering",Vector4(.4152,.5821,.0786,.0737))
 	_hang(preload("res://world/coat_amber.glb"),5.78,_coat).name = "RainShell"
 	threshold.shell=_coat
 

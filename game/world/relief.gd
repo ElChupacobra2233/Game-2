@@ -224,11 +224,11 @@ func visitor(seconds:float)->void:
 	# down the passage over that shoulder instead of turning in her seat.
 	var breath:=.003*sin(1.91*t)*(1.-pause)
 	var pitch:=-.086+.082*turn
-	var torso:=Vector3(pitch,-.21-.73*turn-.143*glancing,-.061*turn)
+	var torso:=Vector3(pitch,-.21-.73*turn-.27*glancing,-.061*turn)
 	spine.transform=Transform3D(Basis.from_euler(torso),Vector3(.026*turn,.596+breath,.0))
 	var lift:=.006*turn
 	var neck:=spine.transform*Vector3(0.,.593+lift,-.057)
-	var yaw:=-.64-1.17*turn-.55*glancing
+	var yaw:=-.64-1.17*turn-.76*glancing
 	var tilt:=Vector3(-.134+.128*turn+.017*glancing,yaw,.021-.081*grip)
 	head.transform=Transform3D(Basis.from_euler(tilt),neck)
 	_throat.set_shader_parameter("neck_axis",spine.basis.inverse()*head.basis.y)
@@ -476,7 +476,7 @@ func imitate(t:float,gesture:String,glance:float,rest:Transform3D,note:=Transfor
 		writing=t>1.08 and t<3.34
 	# Clear the lip of the folded survey, slide the right hand back
 	# past the red coil and settle on the same two creases every time.
-	palm_at+=Vector3(-.008,-.001,.013)*rest_hands+Vector3(0.,0.,_drawn(t))
+	palm_at+=Vector3(-.008,-.001,.013)*rest_hands+Vector3(0.,-.075,1.)*_drawn(t)
 	palm_at.y+=.0014*sin(PI*rest_hands)
 	palm_basis=palm_basis.slerp(Basis.from_euler(Vector3(-.044,.095,-.05)),rest_hands)
 	l_fingers+=Vector4(.028,.024,.061,.107)*rest_hands
@@ -490,6 +490,7 @@ func imitate(t:float,gesture:String,glance:float,rest:Transform3D,note:=Transfor
 			writing=true
 	_ledge=.827-.1*_drawn(t)
 	_arm(_right,1.,pen_at,pen_basis,listen if gesture=="right" else .0,maxf(set_down if gesture=="write" else .0,log_))
+	_ledge-=.09*_drawn(t)
 	_arm(_left,-1.,palm_at,palm_basis,listen if gesture in ["left","listen"] else .0)
 	_digits[1].set_shader_parameter("bend",r_fingers)
 	_digits[-1].set_shader_parameter("bend",l_fingers)

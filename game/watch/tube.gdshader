@@ -1,6 +1,10 @@
 shader_type spatial;
 render_mode fog_disabled;
 #include "res://world/room_light.gdshaderinc"
+// CAM 03 on the county's set: the cheapest camera of 1988 over a desk with one
+// lamp on. What the lamp finds burns white and runs along the line, whoever
+// stands in front of it is a dark shape, and the rest is noise. The picture is
+// larger than the glass, as on any set, so it ends behind the bezel.
 uniform sampler2D video_feed : filter_linear, repeat_disable;
 uniform sampler2D wear : filter_linear_mipmap, repeat_enable;
 uniform sampler2D osd : filter_linear, repeat_disable;
@@ -9,6 +13,8 @@ uniform bool reduced=false;
 uniform float drive=1.0;
 uniform float frame_index=0.;
 uniform float turn_on=1.;
+const float LINES=144.;	// Wide enough for the pixels of any screen.
+const vec4 TITLE=vec4(.719,.094,.207,.072);
 
 float hash(vec2 p) {
 	vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
@@ -16,44 +22,48 @@ float hash(vec2 p) {
 	return fract((q.x+q.y)*q.z);
 }
 float level(vec2 uv) {
-	return dot(texture(video_feed,clamp(uv,vec2(.002),vec2(.998))).rgb,vec3(.24,.65,.11));
+	return dot(textureLod(video_feed,clamp(uv,vec2(.002),vec2(.998)),0.).rgb,vec3(.24,.65,.11));
 }
 void fragment(){
 	vec2 p=UV-.5;
-	vec2 grid=vec2(597.,433.);
-	float line=floor(UV.y*grid.y);
-	// The phosphor texture remains, but the reduced setting locks tracking
-	// and film noise to the glass while the return itself keeps moving.
+	float square=dot(p,p);
+	float line=floor(UV.y*LINES);
+	// With flashes reduced the noise is fixed to the glass, and only the
+	// people move.
 	float field=reduced?0.:frame_index;
-	float snow=hash(floor(UV*grid)+vec2(0.,field))*2.-1.;
-	vec2 uv=p*(1.+.089*dot(p,p))+.5;
+	vec2 uv=p*(.930+.075*square)+.5;
 	float roll=reduced?0.:exp(-abs(fract(.00413*frame_index-uv.y+.33)-.8)*92.);
-	if(!reduced) uv.x+=(hash(vec2(line,field))-.5)*.00141+.0032*roll;
-	vec3 grime=texture(wear,UV*.9).rgb;
-	float ramp=1.-smoothstep(.42,.742,length(p));
+	if(!reduced) uv.x+=(hash(vec2(line,field))-.5)*.0016+.0032*roll;
+	// Three hundred lines across at the most.
 	vec2 texel=1./vec2(textureSize(video_feed,0));
-	float signal=level(uv);
-	float halo=(level(uv+texel*2.3)+level(uv-texel*2.3)+level(uv+vec2(texel.x,-texel.y)*3.)+level(uv+vec2(-texel.x,texel.y)*3.))*.25;
-	float antenna=signal*.855+halo*.147+.064*halo*halo;
-	// A one-line black key keeps the station ID readable over a notice.
-	vec2 title=(uv-vec2(.732,.082))/vec2(.208,.066);
-	float caption=texture(osd,title).r;
-	vec2 inset=texel/vec2(.208,.066);
-	float key=max(texture(osd,title-inset).r,texture(osd,title+inset).r);
-	// A low black pedestal keeps the coat legible in the worker's
-	// shadow. Compress highlights before the white station lettering.
-	float lum=pow(max(0.,antenna),.84)*1.302;
-	lum+=.088*(1.-smoothstep(.0,.433,lum));
-	lum=max(.84*caption,lum*(1.-.79*key));
-	float weave=.5+.5*cos(UV.y*3.14159*442.);
-	float near=1.-smoothstep(.0023,.0063,fwidth(UV.y));
-	lum*=mix(.952,1.-.142*weave,near);
-	lum+=.017*snow+.022*roll+.028*(grime.g-.5);
+	float signal=.44*level(uv)+.28*(level(uv+texel*vec2(-2.1,.6))+level(uv+texel*vec2(2.1,-.6)));
+	float grain=hash(floor(UV*vec2(620.,LINES*3.))+vec2(3.,field*5.));
+	float burn=.5*(level(uv-texel*vec2(4.+15.*grain,1.6-3.2*grain))+level(uv+texel*vec2(3.+11.*grain,1.6-3.2*grain)));
+	burn=max(burn-.27,0.)*1.5;
+	float lum=pow(signal*2.5,1.62)+burn*(.35+3.2*burn);
+	lum=1.06*lum/pow(1.+lum*lum*lum,.3333);
+	// The gain is up as far as it goes, and what it finds in the dark is itself.
+	float snow=.6*hash(floor(UV*vec2(250.,LINES))+vec2(17.,3.)*field)+.4*grain-.5;
+	lum+=.030+2.*snow*(.012+.040*(1.-smoothstep(0.,.55,lum)));
+	vec2 title=(uv-TITLE.xy)/TITLE.zw;
+	if(all(lessThan(abs(title-.5),vec2(.54)))) {
+		// A black edge keeps the name readable over a notice.
+		float caption=texture(osd,title).r;
+		vec2 inset=texel*1.4/TITLE.zw;
+		float key=max(caption,max(texture(osd,title-inset).r,texture(osd,title+inset).r));
+		lum=max(.80*caption,lum*(1.-.78*key));
+	}
+	float beam=.5-.5*cos(UV.y*LINES*6.2831853);
+	float near=1.-smoothstep(.32,.62,fwidth(UV.y)*LINES);
+	lum*=1.-mix(.13,.27*beam,near)*(1.-.5*min(lum,1.));
+	vec3 grime=texture(wear,UV*.9).rgb;
+	lum+=.022*roll+.028*(grime.g-.5);
 	// The bowed faceplate returns the room at the angle that it should. It
 	// is a grey piece of glass with a greasy oval of dust once the set is off.
-	float feed=powered?turn_on*drive*ramp:0.;
-	vec3 phosphor=vec3(.817,1.,.939)*max(lum,0.)+vec3(.004,.018,.017);
-	float dust=.4+.6*smoothstep(.31,.61,length(p));
+	float reach=sqrt(square);
+	float feed=powered?turn_on*drive*(1.-.45*smoothstep(.40,.72,reach)):0.;
+	vec3 phosphor=vec3(.86,1.,.95)*max(lum,0.)+vec3(.004,.012,.011);
+	float dust=.4+.6*smoothstep(.31,.61,reach);
 	vec3 pane=vec3(.034,.037,.036)*(1.+dust*(1.4*grime.g+.9*smoothstep(.44,.7,grime.b)));
 	ROOM_SURFACE(pane,.09+.10*grime.r,0.,1.,room_linear(feed*phosphor)*1.35)
 }

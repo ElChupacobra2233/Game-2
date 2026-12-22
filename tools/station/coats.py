@@ -61,7 +61,7 @@ COATS = {
                            ('rest', 12), ('folds', .6, 41, 'l'), ('folds', .5, 42, 'r'), ('cuffs',), ('rest', 8),
                            ('parted', 2), ('calm', 5)], grains=2,
                        finest=dict(B=2.2e-5, cling=1., crumple=1.9, firm=4., collar=10., tuck=.05, gap=.012, tape=.05),
-                       last=[('cuffs',), ('rest', 10), ('parted', 2, 4), ('calm', 4)]),
+                       last=[('cuffs',), ('spin', 24.), ('rest', 10), ('parted', 2, 4), ('calm', 4)]),
     'coat_dark_a': dict(z=6.38, cloth=dict(WORN, B=4e-5, crumple=1.6, wseed=5), tucks=(.09,),
                         pose=dict(LAID, theta=88., roll=6., forward=(80., 60.), elbow=(70., 8.)),
                         hands=[('r', (-.68, .66, 5.66), .05)], finer=dict(B=2.6e-5, cling=.8, hug=.5, crumple=1.8),

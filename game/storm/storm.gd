@@ -651,8 +651,11 @@ func _frame(cam: Camera3D) -> void:
 	var service := show or not is_instance_valid(_return_view) or not _jamb.is_point_over(p)
 	if _service_truck.visible!=service:
 		_service_truck.visible = service
+	# In the lens of the south door the eye rests on the desk as well, and
+	# the panes behind it are as wet and as soft as from the chair.
+	var lens := p.z>7.6 and p.z<7.9 and absf(p.x)<.3
 	for pane in _panes:
-		pane.in_frame = not blocked and (inside or (_update_glass and _reflections)) and pane._seen(cam)
+		pane.in_frame = not blocked and (inside or lens or (_update_glass and _reflections)) and pane._seen(cam)
 		show = show or pane.in_frame
 	if _scenery.visible != show:
 		_scenery.visible = show

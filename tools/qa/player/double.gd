@@ -142,7 +142,7 @@ func exercise_scene()->void:
 			check(part.layers==Cart.GHOST and part.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"No borrowed light or shadow")
 	var look:Vector3=-world.actor.head.global_basis.z
 	var eye:Vector3=world.actor.head.global_position
-	check(look.z>.34 and look.dot(eye.direction_to(Cart.MOUNT))<.46,"Looks down the hall without a frontal portrait")
+	check(look.y<-.5 and look.dot(eye.direction_to(Cart.MOUNT))<-.5 and world.actor.writing,"Writes on, away from the lens, and knows of nobody")
 	check(not game.station.replacement.visible,"No physical reveal")
 	check(cam.global_transform.is_equal_approx(original) and is_equal_approx(cam.fov,lens),"No camera pull")
 	await capture("listener")

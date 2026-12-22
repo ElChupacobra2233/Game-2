@@ -16,6 +16,12 @@ uniform float hand_side = 0.;
 uniform vec4 bend = vec4(0.);
 varying vec3 p;
 varying vec4 more;
+global uniform vec4 storm_state;
+// Where the lamp leaves its light on the desk: in front of her, low on her right.
+const vec3 POOL = vec3(.43,.93,-.12);
+const vec3 SODIUM = vec3(1.,.47,.17);
+const float LAMPLIT = 1.1;
+const float PANE = .55;
 
 // Three joints of index, middle, ring and little finger: height and depth.
 const vec2 JOINT[12] = {vec2(.0018,-.0814),vec2(-.0073,-.1208),vec2(-.0196,-.1412),
@@ -190,6 +196,19 @@ void fragment() {
 			blood *= outer;
 		}
 		glow = behind.falling*(fuzz*edge+blood*away*away)*mix(.35,1.,open);
+		if (!under_glass) {
+			// From the door the lamp and the wet window are both behind her.
+			// Neither is more than an edge: the lamp along her right side as
+			// far as it reaches round, the window along whatever stands
+			// before it.
+			vec3 w = normalize(mat3(INV_VIEW_MATRIX)*round_);
+			vec3 way = POOL-room_position;
+			float square = dot(way,way);
+			float round_the = clamp((dot(w,way)/sqrt(square)+.38)/1.38,0.,1.);
+			glow += (colour*.55+fuzz*away*away*.9)*ROOM_LAMP*(room_power.x*LAMPLIT*round_the*round_the/square*open);
+			float pane = smoothstep(.98,1.10,room_position.y+.10*w.y)*edge*away;
+			glow += (fuzz*2.2+.03)*pane*(SODIUM*(PANE*storm_state.y)+vec3(.55,.72,1.)*(.8*storm_state.x));
+		}
 	}
 	NORMAL = n;
 	ROOM_SURFACE(colour,rough,metal,open,glow)
