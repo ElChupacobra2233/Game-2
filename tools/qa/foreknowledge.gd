@@ -103,6 +103,8 @@ func run() -> void:
 	game.record.directory = "user://qa-foreknowledge-" + str(OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(game.record.directory)
 	root.add_child(game)
+	game.prefs.pace = false
+	game._apply()
 	game.begin({},true)
 	game.set_process(false)
 	game.sound.set_process(false)

@@ -34,6 +34,7 @@ var _sealed: Node3D
 var _partition: StaticBody3D
 var _campaign := false
 var _clock_hands: Array[Node3D] = []
+var _second_hand := 0.
 var _lens := ShaderMaterial.new()
 var _return_light: OmniLight3D
 var _task_lamp := true
@@ -172,7 +173,11 @@ func sync(state: Dictionary) -> void:
 	var secs: float = NIGHT_START + float(state.get("time",0))
 	_clock_hands[0].rotation.z = -TAU * fposmod(secs,43200.) / 43200.
 	_clock_hands[1].rotation.z = -TAU * fposmod(secs,3600.) / 3600.
-	_clock_hands[2].rotation.z = -TAU * fposmod(floor(secs),60.) / 60.
+	# On a hurried clock the second hand sweeps. It waits for the beat to
+	# catch up afterwards and never steps back.
+	if state.get("hurried",false): _second_hand = secs
+	elif secs<_second_hand or floor(secs)>_second_hand: _second_hand = floor(secs)
+	_clock_hands[2].rotation.z = -TAU * fposmod(_second_hand,60.) / 60.
 	timeclock.sync(state,_clock_hands,restored)
 	threshold.sync(state)
 	equipment.sync(state)

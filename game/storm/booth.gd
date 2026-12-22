@@ -148,7 +148,8 @@ func _wake(active: bool, progress: float) -> void:
 		_world._water.set_shader_parameter("wake",Vector4.ZERO)
 	has_wake = active
 
-func sync(context: Dictionary, time: float) -> void:
+## "sway" keeps the pace of the rain when the clock of the shift hurries.
+func sync(context: Dictionary, time: float, sway: float) -> void:
 	if _hooked and is_zero_approx(_amount) and not context.has("active") and not context.has("results"):
 		return
 	var result: String = context.get("results",{}).get("booth","")
@@ -180,13 +181,13 @@ func sync(context: Dictionary, time: float) -> void:
 		mari.root.visible = seen
 	if seen:
 		_hooked = false
-		_receiver(mari.pose(frame,HOOK,time,escape))
+		_receiver(mari.pose(frame,HOOK,sway,escape))
 		_open(.264*smoothstep(.17,2.31,escape)+.71*smoothstep(7.31,10.45,escape))
 	elif result=="lost":
 		# No body. The receiver is just out of reach above the water.
 		_hooked = false
 		_open(.137)
-		var drift := .038*sin(time*1.54)*(1.-smoothstep(.0,92.,time-STAMP))
+		var drift := .038*sin(sway*1.54)*(1.-smoothstep(.0,92.,time-STAMP))
 		_receiver(Transform3D(Basis(Vector3.BACK,2.76+drift),Vector3(-.217,.231,.432)))
 	else:
 		_restore()

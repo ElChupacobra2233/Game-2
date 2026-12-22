@@ -22,6 +22,7 @@ const MIDNIGHT := 780.0
 const LAST_CREST := 12315.0 # 03:12:15
 const BUS_UNLOAD := 2520.0 # 00:29
 const BOARDING := 45.0
+const CLIMB := 20.0 # Mari, from the receiver to the shoulder of the road.
 const DRIVE_BY := 12.0
 const SELF_REPORT_GAP := 8.0
 const KNOCK_CLEARANCE := 3.0 # Leaves room for the 2.56 s recording of the three knocks.
@@ -669,6 +670,43 @@ func _next_incident() -> float:
                 return instant
     return FINISH
 
+func next_moment() -> float:
+    if state.chapter == 1:
+        return minf(super.next_moment(), TRANSITIONS[1])
+    var next := FINISH
+    for moment in _schedule:
+        if moment > time:
+            next = moment
+            break
+    var arrivals: Array = [state.relay_eta, state.knock_eta]
+    for order in state.orders.values():
+        arrivals.append(order.eta)
+    var pickup: Dictionary = state.orders.get("rescue",{})
+    if pickup.get("id")=="bus":
+        arrivals.append_array([pickup.eta + BOARDING, _bus_return(pickup)])
+    # Mari climbs out of the west booth in front of the window, in the last
+    # seconds before she is on the shoulder or right after the stamp. She
+    # takes her own time over it.
+    var way_out: Dictionary = state.orders.get("booth",{})
+    var climb := INF
+    if way_out.get("id")=="sleeve":
+        climb = way_out.eta-CLIMB
+    elif way_out.get("id")=="cut":
+        climb = _deadline("booth")
+    if climb <= time and time < climb+CLIMB and state.results.get("booth")!="lost":
+        return time
+    arrivals.append(climb)
+    for eta in arrivals:
+        if eta > time and eta < next:
+            next = eta
+    return next
+
+func at_rest() -> bool:
+    # A wait at the CRT may leave the recorder promised to a second call and
+    # the siren to the last one. Here every call has to be covered, and the
+    # last forecast is the dispatcher's own. It gets all of its nine minutes.
+    return super.at_rest() and "last" not in state.active and state.active.all(_solved)
+
 func _wait_label() -> String:
     if state.chapter == 1:
         return super._wait_label()
@@ -958,7 +996,7 @@ func _incoming_line() -> String:
 func _objective() -> String:
     if state.get("chapter", 1) == 1:
         var primary := super._objective()
-        if state.has("coat") and primary.begins_with("On watch"):
+        if state.has("coat") and primary.begins_with("On watch") and primary!=CABINET:
             var errand := Claim.hint(self)
             if errand != "":
                 return errand
@@ -1041,7 +1079,7 @@ func _objective() -> String:
         return "Read the old register in the records cabinet."
     if chapter >= 4 and not _flag("code"):
         return "Check the relief test and the first entry in the 1965 register."
-    return "On watch. Review the tapes or wait at the CRT."
+    return "On watch. Sit still and the night passes." if passes else "On watch. Review the tapes or wait at the CRT."
 
 func _watch_note(id: String) -> String:
     # A forecast can already be safe on pickup. Reserve the comparison cue

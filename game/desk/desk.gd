@@ -35,6 +35,7 @@ const LEDs := {
 var _dialer := preload("res://desk/dial.gd").new()
 var _vhf := preload("res://desk/vhf.gd").new()
 var _telemetry
+var _minute := -1
 var _dub
 var _dub_case: StaticBody3D
 var _model: Node3D
@@ -406,6 +407,10 @@ func _phone(kind: String, side: float) -> void:
 	}
 
 func sync(state: Dictionary) -> void:
+	# On a hurried clock the tube and the gauges follow by the minute.
+	var minute := int(float(state.get("time",0.))/60.)
+	var follows: bool = not state.get("hurried",false) or minute!=_minute
+	_minute = minute
 	if state.get("dub_available",false):
 		_load_dub()
 		_dub.illuminate(state.get("power",true) and state.get("lamp",true),state.get("dub",{}))
@@ -423,7 +428,7 @@ func sync(state: Dictionary) -> void:
 			_telemetry.action_requested.connect(action_requested.emit)
 			_telemetry.feedback_requested.connect(feedback_requested.emit)
 			_telemetry.close_requested.connect(close_requested.emit)
-		_telemetry.sync(state)
+		if follows: _telemetry.sync(state)
 	elif _telemetry != null:
 		_telemetry.leave()
 		_telemetry.queue_free()
@@ -475,7 +480,7 @@ func sync(state: Dictionary) -> void:
 		_dialer.echo(state.get("echo_digits",""),int(state.get("echo_press",-1)),_reduce_flashes)
 	else:
 		_dialer.clear_echo()
-	_display.write(str(state.get("screen","BELLWETHER     23:47:00\nNIGHT DISPATCH\n--------------------------\nTOWER ON  /  RIVER 2.1 m\n\nQUARRY CLOSED / BANK LOST\n\nFIRE TWO 154.3    SO 155.7\nMEDIC 3            EXT3103")),_field_view)
+	if follows: _display.write(str(state.get("screen","BELLWETHER     23:47:00\nNIGHT DISPATCH\n--------------------------\nTOWER ON  /  RIVER 2.1 m\n\nQUARRY CLOSED / BANK LOST\n\nFIRE TWO 154.3    SO 155.7\nMEDIC 3            EXT3103")),_field_view)
 	var ordinary: bool = state.get("kit_playing",state.get("tape_playing",false))
 	var playing: bool = ordinary or (_dub!=null and _dub.playing)
 	_kit.sync(ordinary,str(state.get("kit_cue","")),_reduce_flashes)

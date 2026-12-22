@@ -360,7 +360,7 @@ func pad_menus() -> bool:
 			var row:Array=rows[i]
 			var id:String=row[0]
 			if not check(root.gui_get_focus_owner()==game.menu.widgets[id],"D-pad to "+id): break
-			if id in ["subtitles","invert","guide","flash_reduce","stay","contrast","physical"]:
+			if id in ["subtitles","invert","guide","flash_reduce","stay","contrast","physical","pace"]:
 				var was: bool = game.prefs[id]
 				await press(JOY_BUTTON_A)
 				check(game.prefs[id]!=was,"Toggle "+id)

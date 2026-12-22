@@ -6,13 +6,15 @@ Answer a distressed voice, reconstruct a location, contact someone who has yet t
 
 ## The room
 
-The first camera looks across the desk. The handover establishes the work through an ordinary call to find dry beds. Equipment is reachable by a short ray. Paper gets a closer view, the radio has four channel presets, the red handset leaves the player's head free to turn. Players who cannot read a texture can switch to text, enlarge it and place an equivalent pin. The log records evidence and accepts notes. Use the CRT to avoid uneventful stretches.
+The first camera looks across the desk. The handover establishes the work through an ordinary call to find dry beds. Equipment is reachable by a short ray. Paper gets a closer view, the radio has four channel presets, the red handset leaves the player's head free to turn. Players who cannot read a texture can switch to text, enlarge it and place an equivalent pin. The log records evidence and accepts notes. Use the CRT to skip an uneventful stretch, or sit still and let it pass.
 
 The windows supply a view into the valley. During a flash, something can be seen beyond the glass. The archive and a second version of the photograph connect 1965 to this shift. The breaker's cost becomes visible in the world and the radio. A camera can report the desk occupied. At the door, the same wired glass that previously showed an exterior landing can now show the entire office.
 
 ## Clock and decisions
 
 The demo begins at 23:47. Before 00:03 the clock runs four times wall speed. Then decisions run in real time. A normal, unadvanced run reaches the final call near minute 29 and, with the bolt on, its stamp near minute 31. The deadline is anchored to the ring, so waiting to answer consumes part of the window. Only the pause menu stops time. The player may deliberately pass calls and continue through loss.
+
+A covered desk asks for nothing. Whoever sits still sees the clock on the wall start to run while the rain keeps falling at its own speed. It slows down before anything happens. After the first two or three times that is what the player watches it for: when the clock slows, something is close. Three times it slows and nothing had been due. The clock is the only sign of all this. No icon, number or sound of speed belongs here, and a movement always stops it. Waiting must never cost a second of anybody’s deadline.
 
 The last nine minutes of the short shift belong to whoever kept the bolt on. The clock hurries only while the dispatcher waits at the desk with her back to the door. Everything at the door happens behind her, one fact at a time, and stays as it is for as long as she looks. The camera is never taken and nothing asks her to turn. Phones, radio, tapes, papers and the door itself keep working. Opening after all still ends the night at once.
 

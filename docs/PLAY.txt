@@ -36,6 +36,7 @@ in the hall to check your time card.
 
 Use the computer to replay a call, compare versions or wait for a report.
 Standby lets field reports finish. Move or press Esc to end standby.
+With nobody in danger you can also sit still and the night passes.
 The clock runs during conversations and while you examine papers. Pause
 the game to stop it.
 

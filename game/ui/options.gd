@@ -36,7 +36,8 @@ const ROWS := [
 		["contrast","High contrast prompts"],
 		["subtitles","Speech captions"],
 		["caption_size","Caption size",18,34,1],
-		["after_hours","Calls after the shift"]
+		["after_hours","Calls after the shift"],
+		["pace","Time passes while you sit still"]
 	],[]
 ]
 const HINTS := {
@@ -67,6 +68,7 @@ const HINTS := {
 	"guide":"Show the next task when it changes. The log always keeps a copy.",
 	"stay":"With guidance on, keep the task visible while moving between calls.",
 	"after_hours":"After you quit, the red line keeps its own time. Nothing runs while the game is closed.",
+	"pace":"Any movement brings the clock back to normal speed.",
 	"contrast":"Add a dark background and increase the size of interaction prompts."
 }
 const FPS := [0,30,40,60,90,120,144]

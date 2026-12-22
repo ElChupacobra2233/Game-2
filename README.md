@@ -4,7 +4,7 @@
 
 A private first-person horror game for Windows and Linux. Choose **Begin night shift** in the standalone demo. In the full build, choose **Play demo** for the same opening or **Extended shift** to stay at the desk for six chapters. The two modes keep separate saves and share your case files. Both run offline. Calls use temporary synthetic performances. Some photographs use generated imagery.
 
-Allow a little over half an hour for the opening. The station clock runs from 23:47 to 03:32 over a full night. The first sixteen minutes on the clock take four minutes to play. That leaves about 3 hours and 33 minutes of play in all, before pauses or standby. How long a first visit takes still needs a human playtest.
+Allow a little over half an hour for the opening. The station clock runs from 23:47 to 03:32 over a full night. The first sixteen minutes on the clock take four minutes to play. That leaves about 3 hours and 33 minutes of play in all, before pauses, standby or sitting still. How long a first visit takes still needs a human playtest.
 
 ## Play
 
@@ -33,7 +33,7 @@ Extract an entire desktop archive and run `HighWaterHotline.exe` or `./HighWater
 
 To write with a controller, open the log with View and choose Write. Move between keys with the D-pad or left stick. Press A to type, X to erase or Y to add a space. Use the right stick to move the caret and B to return to the log. You can switch to a physical keyboard during an edit.
 
-Movement gets you up from the chair. Look left for the directory and dial four digits, then CALL. Choose either the folded map on the desk or the map on the right wall. They share pins. Trace a route to compare the approach to each crossing. The CRT can play an old version of a call, compare it to a revision and wait for the next report. The clock runs while using equipment. Retry restores the latest incoming incident or chapter handover. A manual save stays independent of autosave. Continue finds the newest successful save for that shift, including a manual save or retry point made just before a failed autosave. Starting over asks for confirmation when recoverable progress exists. Interrupted speech repeats from the start of the sentence.
+Movement gets you up from the chair. Look left for the directory and dial four digits, then CALL. Choose either the folded map on the desk or the map on the right wall. They share pins. Trace a route to compare the approach to each crossing. The CRT can play an old version of a call, compare it to a revision and wait for the next report. The clock runs while using equipment. Sit still at the desk while nobody is in danger and the clock on the wall runs ahead to whatever comes next. Any movement stops it. Turn this off under Settings, Accessibility. Retry restores the latest incoming incident or chapter handover. A manual save stays independent of autosave. Continue finds the newest successful save for that shift, including a manual save or retry point made just before a failed autosave. Starting over asks for confirmation when recoverable progress exists. Interrupted speech repeats from the start of the sentence.
 
 For a comparison, listen through the end of two versions of the same incident. Reading and advancing the captions counts too. The timecard in the hall has the same zoom, pan and transcript controls on both impressions.
 

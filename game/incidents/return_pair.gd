@@ -64,6 +64,10 @@ func _start(at:float,other:bool,manual:bool) -> void:
 func audition(at:float,other:bool) -> void:
 	if shown: _start(at+.18,other,true)
 
+## When the idle pair dials the number back, if it still has to.
+func repeats_at() -> float:
+	return reel.stamp+LEAD if reel.has("stamp") and not shown else INF
+
 func frame(dt:float,shift,free:bool,studying:bool,voice:bool) -> void:
 	if not reel.has("stamp"): return
 	var due:float=reel.stamp+LEAD
