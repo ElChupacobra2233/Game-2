@@ -533,6 +533,14 @@ func _saves() -> void:
     s.restore(data)
     _until(s,Shift.RELAY,7.0)
     _check(_rows(s,"nobody").is_empty() and _rows(s,"no answer").size()==2,"unknown callers stay unknown")
+    # Nor does a last bell that never was keep the next one from coming.
+    s = _medic_heard(1360.0)
+    _run(s,["fire_run"])
+    data = s.dump()
+    for odd in [INF,-INF,NAN,"x",true,{}]:
+        data.state.seen.last_ring = odd
+        s.restore(data.duplicate(true))
+        _check(_next_bell(s,1500.0)==1360.0+RingBack.SOON,"a last bell at %s" % odd)
 
 func _older_saves() -> void:
     var s = _medic_heard(1360.0)

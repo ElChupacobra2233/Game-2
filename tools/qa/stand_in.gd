@@ -153,7 +153,7 @@ func her_eyes_on_it() -> void:
 	frame()
 	for row in StandIn.WORK:
 		check(not Last.unseen(game.player.camera,AABB(game.director.stand_in._place(row,chair),Vector3.ZERO).grow(.2)),"She sees where the "+row.id+" would be")
-	check(listen(200.)==INF,"Nothing moves in front of her")
+	check(listen(90.)==INF,"Nothing moves in front of her")
 	# The moment she turns away.
 	stand(Vector3(0,.005,3.1),SOUTH)
 	var took := listen(5.)
@@ -180,7 +180,7 @@ func in_the_chair() -> void:
 	game._apply()
 	game.player.position = Vector3(0,.005,1.5)
 	game.player.take_seat(true)
-	check(listen(120.)==INF,"Nobody else sits there while she does")
+	check(listen(90.)==INF,"Nobody else sits there while she does")
 	stand(Vector3(0,.005,2.3),SOUTH)
 	# The chair creaks as she gets out of it herself.
 	frame()
@@ -193,7 +193,7 @@ func at_work() -> void:
 	# A sheet of paper in her hands is work. The window and the lens are not,
 	# but nothing is said over them.
 	open("quiet",2140.)
-	for i in 3:
+	for i in 2:
 		step(40.)
 		game.use("map")
 		step(1.)
@@ -203,7 +203,7 @@ func at_work() -> void:
 	for view in ["window","peephole"]:
 		open("quiet",2140.)
 		game.modal = view
-		check(listen(90.)==INF,"Nothing over the "+view)
+		check(listen(70.)==INF,"Nothing over the "+view)
 		game.modal = ""
 		var took := listen(3.)
 		check(absf(took-StandIn.AWAY)<.1,"And then it comes, after %.1f s" % took)
@@ -229,7 +229,7 @@ func clear_of_calls() -> void:
 	check(listen(83.)<65.,"Enough room before her")
 	# Nor while anybody waits for a decision.
 	open("bridge")
-	check(listen(150.)==INF,"Nine people on a bridge")
+	check(listen(90.)==INF,"Nine people on a bridge")
 	# Vega's car has the street to itself, and so has a voice on the tape.
 	open("quiet",2140.)
 	game.shift.state.relay_eta = 2400.

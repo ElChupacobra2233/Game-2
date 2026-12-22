@@ -3,7 +3,6 @@ extends RefCounted
 ## On the truck-side detour Vega explicitly leaves the car behind.
 
 const Batch := preload("res://storm/batch.gd")
-const RingBack := preload("res://sim/ring_back.gd")
 const LANE := -20.65
 const PAVEMENT := .327
 const DEPTH := 3.68
@@ -20,13 +19,15 @@ const GOLD := Color("ddab44")
 const RED := Color("de2812")
 const BLUE := Color("1546c9")
 const HEADLIGHT := Color("ffe7bc")
-## From Vega's order to the frontage, and what Tess takes to say it.
-const DRIVE := 32.
-const HER_CALL := 10.
 
 var body: MeshInstance3D
 var lamps: MeshInstance3D
 var last := Vector4.ZERO
+
+const RingBack := preload("res://sim/ring_back.gd")
+## From Vega's order to the frontage, and what Tess takes to say it.
+const DRIVE := 32.
+const HER_CALL := 10.
 
 ## When the car sets out along the frontage, or never. However late somebody
 ## answers, it drives neither through Tess's bell nor through her call.

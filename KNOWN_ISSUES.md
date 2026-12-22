@@ -2,6 +2,7 @@
 
 - Both builds are for private evaluation. The standalone demo has eight closing reports. Extended shift has seven separate reports. Standby can greatly shorten play. Untimed exploration and long quiet intervals need human evaluation.
 - Voice performances are synthetic. The driver needs a human distress performance. Captions help with names, radio speech and rapid cues.
+- A dispatcher on her feet hears eight small noises from the empty desk in the course of a quiet first chapter. Whether people take them for somebody, for the building or for a fault of the sound is untested. With mono speakers only the caption says where they come from.
 - The smallest text on equipment and prints can be difficult on handheld screens. Use the larger phone and radio controls, paper transcripts and the voice log. The controller tray supports A–Z, case, digits, punctuation and new lines. Use a physical keyboard for other characters.
 - Only the changed tape of Bus 7 announces itself. Later orders that work are silent, and in the first chapter somebody rings the desk afterwards without being in trouble. Whether a first player trusts the silence, answers that bell or thinks something went wrong is untested with people.
 - The real-time window after each ring continues while handling papers. Interrupting the wrong conversation may truncate a line. A restored sentence restarts at its beginning.

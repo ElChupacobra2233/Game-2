@@ -1139,8 +1139,8 @@ func _effect(id:String) -> void:
 		# At the very end of the self-call window the sound still lands
 		# three seconds later. There is no new visitor or door choice.
 		if not shift.state.seen.has("late_knock") and director.entry.return_signal(shift): return
-		hud.message("[ Three knocks at the front door ]")
-	if id=="wet_step": hud.message("[ A wet footstep in the hall ]",2.6)
+		hud.message("[ Three knocks at the front door. ]")
+	if id=="wet_step": hud.message("[ A wet footstep in the hall. ]",2.6)
 	sound.fx(id)
 
 func _speech_started(id:String,who:String,words:String) -> void:
@@ -2396,9 +2396,9 @@ func _process(dt:float) -> void:
 		director.postpone(24.)
 	director.frame(dt,shift,player,items,modal,dialogue.busy(),standing_by or sound.memory_playing(),silence>0.)
 	if director.vigil.frame(shift,waited>0.): _nobody()
-	_stand_in(dt)
 	_watch_frame(dt)
 	_lot_frame(dt)
+	_stand_in(dt)
 	autosave += dt
 	silence = maxf(0,silence-dt)
 	if modal=="atlas": field_view.advance(dt)

@@ -64,7 +64,7 @@ static func expected(s, id: String) -> bool:
 
 static func _since(s, key: String) -> float:
     var at: Variant = s.state.seen.get(key)
-    return float(at) if at is float or at is int else -INF
+    return float(at) if (at is float or at is int) and is_finite(at) else -INF
 
 ## The first moment from here on that a bell would have to itself.
 static func _opening(s, id: String, at: float) -> float:

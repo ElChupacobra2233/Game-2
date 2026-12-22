@@ -31,6 +31,7 @@ Allow silence. Let the player decide whether to think aloud. If they ask for hel
 | First phone that rings with nobody in danger: lifted at once, after some bursts or not at all, and what they expected to hear | | | |
 | First long pause, standby selection or reason to stay at the desk | | | |
 | First time the clock on the wall runs ahead: whether they notice, and what they do when it slows down | | | |
+| First noise from the desk while they stand with their back to it: whether they turn round, and what they say made it | | | |
 | Last deliberate action before Tess’s deadline or the 30-minute mark | | | |
 | With the bolt on: what they do at the desk, and what is happening when they first turn round | | | |
 | With the bolt on: how long they watch the door in one go, and what they say they saw on the glass | | | |
