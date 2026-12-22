@@ -10,7 +10,7 @@ uniform sampler2D relief : repeat_disable, filter_linear_mipmap_anisotropic;
 varying vec3 lot_right;
 varying vec3 lot_up;
 varying vec3 lot_still;		// The point before anything has moved it.
-varying flat float lot_image;	// More than 1 for what only the water shows.
+varying float lot_image;	// More than 1 for what only the water shows.
 
 #define LOT_VERTEX NIGHT_VERTEX \
 	{ \
@@ -19,7 +19,7 @@ varying flat float lot_image;	// More than 1 for what only the water shows.
 		lot_up = (mat3(MODEL_MATRIX)*BINORMAL)*vec3(1.,over,1.); \
 		/* The ripples scatter most of a thing's image. Near the windows it is */ \
 		/* painted stronger, or nobody would find it in the black water. */ \
-		lot_image = 1.+(.6-.6*over)*(1.-smoothstep(9.,24.,distance(MODEL_MATRIX[3].xyz,CAMERA_POSITION_WORLD))); \
+		lot_image = 1.+(.6-.6*over)*(1.-smoothstep(9.,24.,distance(night_point,night_eye))); \
 	}
 
 // Light from a wet thing. Tone is a tint and how much of the sky it can see.

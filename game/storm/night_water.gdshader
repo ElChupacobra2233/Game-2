@@ -237,9 +237,11 @@ void fragment() {
 	vec2 bend = vec2(0.);
 	float rim = 0.;
 	if (near.x<.75) {
-		float facing = .25+.75*max(0.,-dot(near.yz,FLOOD_WIND));
-		float shake = .4+1.2*patch_.g;
-		bend += near.yz*(.20*facing*shake*sin(near.x*92.-29.8*TIME+patch_.b*9.)*exp(-near.x/.24)/(1.+pow(texel/.021,2.)));
+		// It also drips off the thing, so they go round it on the side that is
+		// out of the wind.
+		float facing = .5+.5*max(0.,-dot(near.yz,FLOOD_WIND));
+		float shake = .5+patch_.g;
+		bend += near.yz*(.27*facing*shake*sin(near.x*64.-25.*TIME+patch_.b*9.)*exp(-near.x/.21)/(1.+pow(texel/.030,2.)));
 	}
 	if (caller.w>-9. && dot(caller,caller)>0.) {
 		// Somebody stands there and does not shift his weight. The waves go
