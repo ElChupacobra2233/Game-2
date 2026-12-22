@@ -47,7 +47,7 @@ func covered() -> bool:
 
 func marks() -> Array:
 	var s = game.shift
-	return [happened,s.history.size(),s.ringing,s.ending,s.state.get("results",{}).size(),s.state.changed,s.state.get("chapter",1)]
+	return [happened,s.history.size(),s.ringing,s.ending,s.state.get("results",{}).size(),s.state.changed,s.state.get("chapter",1),game._goal()]
 
 ## One frame of the wait. Returns how fast the night went.
 func frame(dt:float) -> float:
@@ -67,7 +67,7 @@ func frame(dt:float) -> float:
 	if game.haste>0. and not held: unsafe += 1
 	fastest = maxf(fastest,rate)
 	if marks()!=before and s.time-fast<Vigil.CLEAR-.001:
-		check(false,"Only %.2f s of warning at %d fps. %s" % [s.time-fast,roundi(1./dt),"  ".join(s.history.slice(-2))])
+		check(false,"Only %.2f s of warning at %d fps. %s  %s" % [s.time-fast,roundi(1./dt),"  ".join(s.history.slice(-2)),game._goal()])
 	return rate
 
 func open(state:Dictionary) -> void:

@@ -569,7 +569,7 @@ func longer_nights() -> void:
 	var fixture = load(FIXTURE)
 	var route = load(CAMPAIGN).new()
 	fixture.opening(route)
-	for stop in [["party",3],["rescue",5]]:
+	for stop in [["party",3],["lights",5]]:
 		fixture.route(route,stop[0])
 		fixture.respond(route,stop[0],fixture.BEST[stop[0]])
 		game.begin({},true)

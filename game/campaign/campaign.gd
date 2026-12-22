@@ -670,9 +670,33 @@ func _next_incident() -> float:
                 return instant
     return FINISH
 
+func _mentions() -> Array:
+    # The task line mentions a few things that nobody rings about. They come
+    # and go by the clock.
+    var hours: Array = []
+    for prompt in _checkins.values():
+        if _can_ask(prompt):
+            hours.append_array(prompt.suggest)
+    if state.get("coat",{}).get("stage","")=="blank":
+        hours.append_array(Claim.FIRST+Claim.LATER)
+    if state.lamp.stage=="ready":
+        hours.append_array(LampTest.MENTIONED)
+    if _delivery_available():
+        hours.append_array([_word_asked()+120.0, book.gravel.at-210.0])
+    return hours
+
+func _word_asked() -> float:
+    return state.seen.get("word_requested",state.messages.c2_baby.time)
+
+func _soonest(moments: Array, next: float) -> float:
+    for moment in moments:
+        if moment > time and moment < next:
+            next = moment
+    return next
+
 func next_moment() -> float:
     if state.chapter == 1:
-        return minf(super.next_moment(), TRANSITIONS[1])
+        return _soonest(_mentions(), minf(super.next_moment(), TRANSITIONS[1]))
     var next := FINISH
     for moment in _schedule:
         if moment > time:
@@ -696,10 +720,7 @@ func next_moment() -> float:
     if climb <= time and time < climb+CLIMB and state.results.get("booth")!="lost":
         return time
     arrivals.append(climb)
-    for eta in arrivals:
-        if eta > time and eta < next:
-            next = eta
-    return next
+    return _soonest(arrivals+_mentions(), next)
 
 func at_rest() -> bool:
     # A wait at the CRT may leave the recorder promised to a second call and
@@ -1062,8 +1083,7 @@ func _objective() -> String:
     if _delivery_available() and not _unfinished_request():
         # Give the player time to follow up, then make room for the tower,
         # register and other contacts. The obligation stays in the log.
-        var first: float = state.seen.get("word_requested",state.messages.c2_baby.time)
-        if time < first + 120.0:
+        if time < _word_asked() + 120.0:
             return "Bea asked you to get a message to Ira at the packing shed."
         if book.gravel.at - 210.0 <= time and time < book.gravel.at:
             return "Optional • Bea is waiting to hear from Sol. Ira has the shed phone."
