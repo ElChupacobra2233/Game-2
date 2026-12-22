@@ -1,8 +1,10 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;
 // The air under a lamp, full of drops too small to follow. night_glare() lays
-// an even glow over everything behind it. This is the rain that makes the glow:
-// thousands of fine lines, in sheets that the wind drives through the light.
+// an even glow over everything behind it. This is the rain that makes the glow.
+// Of three sheets, one behind the other, the two behind are the glow itself and
+// the many faint threads in it. The one in front is nearly empty: a few large
+// drops, near enough to be long and bright.
 #include "res://storm/night.gdshaderinc"
 #include "res://storm/gust.gdshaderinc"
 #include "res://storm/downpour.gdshaderinc"
@@ -12,14 +14,8 @@ varying flat float layer;
 varying flat float deep;
 varying flat float thick;
 
-const float BODY = .022;	// Share of the light that a metre of it turns aside.
+const float BODY = .020;	// Share of the light that a metre of it turns aside.
 varying vec3 seen;
-
-float hash11(float p) {
-	p = fract(p*.1031);
-	p *= p+33.33;
-	return fract(p*(p+p));
-}
 
 // Light as this renderer keeps it until the film sees it.
 vec3 kept(vec3 light) {
@@ -49,14 +45,18 @@ void fragment() {
 	float x = dot(seen.xz-centre.xz,vec2(-way.y,way.x));
 	float lean = rain_lean(centre.xz,TIME)*dot(RAIN_WIND,vec2(-way.y,way.x));
 	x += (seen.y-centre.y)*lean;
-	float rows = 0.;
-	for (int i=0; i<2; i++) {
-		float speed = i==0 ? 7.6 : 6.3;
-		float v = (centre.y-seen.y)/5.12-TIME*speed/5.12+layer*.37+float(i)*.51;
-		float turn = hash11(floor(v)+layer*17.+float(i)*53.+centre.x);
-		rows += texture(veil,vec2((x+turn*1.28)/1.28*(i==0 ? 1. : .83),v)).r;
-	}
-	rows *= 255./36.;	// The two of them average one.
+	// Threads that are thinner than a pixel are glow and nothing else.
+	float pixel = distance(eye,seen)/(abs(PROJECTION_MATRIX[1][1])*VIEWPORT_SIZE.y*.5);
+	float scale = 1.-.22*layer;
+	float speed = 7.4-1.1*layer;
+	// Every width of the tile hangs a good way lower than the one beside it, and
+	// all of it drifts, so that neither the eye nor the clock finds the pattern.
+	vec2 at = vec2(x,centre.y-seen.y-TIME*speed)/(vec2(1.28,5.12)*scale);
+	at += vec2(TIME*.137+layer*.37+centre.x*.11,at.x*.382);
+	vec3 air = texture(veil,at).rgb;
+	float mixed = .55+.9*air.b;
+	float thread = air.r*(255./90.)-1.;
+	float rows = layer<-.5 ? .34*mixed+5.5*air.g*min(1.,.012/pixel) : 1.33*mixed*(1.+thread*.42/(1.+pow(pixel/.011,2.)));
 	vec3 light = thick<1. ? rain_tube(seen,look)+rain_porch(seen,look) : rain_light(seen,look);
 	float sheet = rain_sheet(seen.xz+vec2(0.,seen.y*.35),TIME);
 	float wide = clamp(1.-4.*(UV.x-.5)*(UV.x-.5),0.,1.);
