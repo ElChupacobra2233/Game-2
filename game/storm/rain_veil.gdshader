@@ -58,6 +58,10 @@ void fragment() {
 	float thread = air.r*(255./90.)-1.;
 	float rows = layer<-.5 ? .34*mixed+5.5*air.g*min(1.,.012/pixel) : 1.33*mixed*(1.+thread*.42/(1.+pow(pixel/.011,2.)));
 	vec3 light = thick<1. ? rain_tube(seen,look)+rain_porch(seen,look) : rain_light(seen,look);
+	// A sheet stands for all the air half way to the next one, and only a little
+	// of that is right at the glass.
+	float off = 2.*distance(seen,centre)/deep;
+	light *= off*atan(1./max(off,.001));
 	float sheet = rain_sheet(seen.xz+vec2(0.,seen.y*.35),TIME);
 	float wide = clamp(1.-4.*(UV.x-.5)*(UV.x-.5),0.,1.);
 	float edge = wide*wide*smoothstep(0.,.02,UV.y);
