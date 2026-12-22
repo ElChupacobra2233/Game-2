@@ -28,8 +28,9 @@ float hash(vec2 p) {
 	q+=dot(q,q.yzx+33.33);
 	return fract((q.x+q.y)*q.z);
 }
+// Such a chip sees red better than anybody does.
 float level(vec2 uv) {
-	return dot(textureLod(video_feed,clamp(uv,vec2(.002),vec2(.998)),0.).rgb,vec3(.24,.65,.11));
+	return dot(textureLod(video_feed,clamp(uv,vec2(.002),vec2(.998)),0.).rgb,vec3(.42,.48,.10));
 }
 void fragment(){
 	vec2 p=UV-.5;
@@ -47,11 +48,13 @@ void fragment(){
 	float grain=hash(floor(UV*vec2(620.,LINES*3.))+vec2(3.,field*5.));
 	float burn=.5*(level(uv-texel*vec2(4.+15.*grain,1.6-3.2*grain))+level(uv+texel*vec2(3.+11.*grain,1.6-3.2*grain)));
 	burn=max(burn-.27,0.)*1.5;
-	float lum=pow(signal*2.12,1.2)+burn*(.35+3.2*burn);
+	// With the desk lamp out the gain goes up as far as it can, and most of what
+	// it finds in the dark is itself.
+	float dark=1.-smoothstep(.0,.6,room_power.x+.05*room_power.y);
+	float lum=pow(signal*mix(2.05,6.,dark),mix(1.2,1.05,dark))+burn*(.35+3.2*burn);
 	lum=1.06*lum/pow(1.+lum*lum*lum,.3333);
-	// The gain is up as far as it goes, and what it finds in the dark is itself.
 	float snow=.6*hash(floor(UV*vec2(250.,LINES))+vec2(17.,3.)*field)+.4*grain-.5;
-	lum+=.030+2.*snow*(.012+.040*(1.-smoothstep(0.,.55,lum)));
+	lum+=.030+2.*snow*(.012+mix(.040,.075,dark)*(1.-smoothstep(0.,.55,lum)));
 	vec2 title=(uv-TITLE.xy)/TITLE.zw;
 	if(all(lessThan(abs(title-.5),vec2(.54)))) {
 		// A black edge keeps the name readable over a notice.

@@ -75,10 +75,11 @@ void fragment() {
 	vec4 seen = clamp(COLOR,0.,1.);
 	float side = 1.;
 	if (!FRONT_FACING) {
-		// The lining: bare cotton, dull and dark.
+		// The lining: bare cotton, dull and brown. What gets in at the front
+		// goes to and fro between two walls of cloth.
 		side = 0.;
 		g = -g;
-		seen = vec4(UV2.x,.25*UV2.x,UV2.y,.5*UV2.y);
+		seen = vec4(.24+.76*UV2.x,.06+.25*UV2.x,.05+.95*UV2.y,.5*UV2.y);
 	}
 	vec3 across = normalize(coat_across);
 	vec3 down = normalize(coat_down);
@@ -95,7 +96,7 @@ void fragment() {
 	// Amber that has soaked for a night is deeper than the dye on the sheet,
 	// under a bloom that rubber gets with age.
 	else albedo = albedo*vec3(.90,.82,.66)+vec3(.008,.007,.006);
-	if (side<.5) albedo = vec3(dot(albedo,vec3(.3,.5,.2)))*(spare ? vec3(.7,.75,.6) : vec3(.36,.27,.17));
+	if (side<.5) albedo = vec3(dot(albedo,vec3(.3,.5,.2)))*(spare ? vec3(.7,.75,.6) : vec3(.80,.60,.36));
 	float water = form.a*side;
 	albedo *= 1.-.34*water;
 	float cavity = form.b;
