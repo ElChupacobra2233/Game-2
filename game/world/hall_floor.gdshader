@@ -52,7 +52,7 @@ void fragment() {
 	// of what is too small to see.
 	vec3 light = HALL_SKY*hall_power.x;
 	vec3 shown = light*open*h.sees_glass*(1.-.56*hall_visitor)*vec3(.80,.95,1.14);
-	seen += shown*mix(mix(.10,.35,w.damp),13.*w.vein,w.film)*hall_path(p,n,v,mix(vec2(.10,.16),vec2(.045,.050+.02*w.slack),w.film),f0,HALL_PANE,HALL_WINDOW*vec2(.35,1.));
+	seen += shown*mix(mix(.10,.35,w.damp),mix(13.,8.,w.calm)*w.vein,w.film)*hall_path(p,n,v,mix(vec2(.10,.16),vec2(.045,.050+.02*w.slack),w.film),f0,HALL_PANE,HALL_WINDOW*vec2(.35,1.));
 	seen += shown*mix(mix(.20,2.2,w.damp),7.*w.vein,w.film)*hall_path(p,normalize(vec3(n.x*.4,n.y,n.z*.4)),v,vec2(.057,.20),f0,HALL_PANE,vec2(.12,.392));
 	// The gap under the door, and whoever stands in front of it.
 	float far = HALL_GAP.z-p.z;
