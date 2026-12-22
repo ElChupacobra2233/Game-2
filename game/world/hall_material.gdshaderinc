@@ -152,7 +152,7 @@ const vec3 HALL_DUSK = vec3(.00060,.00074,.00086);
 // down, this many times as far as across, and breaks it into streaks. No streak is
 // brighter than what the coat can mirror of the jar.
 const float HALL_DRAWN = 3.2;
-const float HALL_JAR = .115;
+const float HALL_JAR = .22;
 
 vec3 hall_run(vec3 p, vec3 n, vec3 v, float alpha, vec3 f0) {
 	vec3 l = HALL_LAMP-p;
@@ -167,7 +167,7 @@ vec3 hall_run(vec3 p, vec3 n, vec3 v, float alpha, vec3 f0) {
 	float size = .115/d;
 	float share = hall_fill(size,3.54*alpha)*hall_fill(size,3.54*alpha*nv);
 	vec3 fresnel = f0+(1.-f0)*pow(1.-clamp(dot(v,h),0.,1.),5.);
-	return 1.5*fresnel*share/((1.+lean)*(1.+lean))*smoothstep(0.,.05,dot(n,l));
+	return .25*fresnel*share/((1.+lean)*(1.+lean))*smoothstep(0.,.05,dot(n,l));
 }
 
 // Water runs down a wall in ridges, and swells and thins on its way. Somewhere on each
@@ -214,12 +214,12 @@ vec3 hall_shade_coat(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, floa
 	if (bar.x>0.) {
 		vec4 a = hall_round(p,g,v,HALL_PANE-p,bar.x,alpha), b = hall_round(p,g,v,HALL_LAMP-p,bar.x,alpha);
 		shine = HALL_SKY*hall_power.x*bar.y*(1.-.56*hall_visitor)*a.w*hall_sheet(p,a.xyz,v,reflect(-v,a.xyz),alpha,f0,HALL_PANE,vec2(.391,.392));
-		jar *= b.w*hall_bulb(p,b.xyz,v,alpha,f0);
+		jar *= .5*b.w*hall_bulb(p,b.xyz,v,alpha,f0);
 	} else {
 		shine = HALL_SKY*hall_power.x*h.sees_glass*(
 				mix(glare,1.4,metal*metal)*(1.-.56*hall_visitor)*hall_sheet(p,n,v,r,alpha,f0,HALL_PANE,vec2(.391,.392))
 				+.03*HALL_LEAK*hall_sheet(p,n,v,r,alpha,f0,HALL_GAP,vec2(.09,.0105)));
-		jar *= metal<.5 && carry>.2 ? hall_run(p,n,v,alpha,f0) : mix(.45,1.,metal)*hall_bulb(p,n,v,alpha,f0);
+		jar *= metal<.5 && carry>.2 ? hall_run(p,n,v,alpha,f0) : mix(.30,1.,metal)*hall_bulb(p,n,v,alpha,f0);
 	}
 	shine += metal<.5 ? jar/(1.+jar.r/HALL_JAR) : jar;
 	if (wet>.01) {
@@ -229,8 +229,8 @@ vec3 hall_shade_coat(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, floa
 		// The recorder keeps the lantern off the lower half of the corner beside it, but
 		// the runs come down from above it and bring the light along.
 		float brought = max(h.sees_lantern,smoothstep(.85,1.65,p.y)*smoothstep(.25,.6,p.x)*step(7.85,p.z));
-		vec3 red = HALL_CAGE*hall_power.y*HALL_BULB*brought*hall_run(p,b,v,.030,vec3(.03));
-		shine = mix(shine,share*(drops+red/(1.+red.r/(3.*HALL_JAR))),wet);
+		vec3 red = HALL_CAGE*hall_power.y*HALL_BULB*brought*9.*hall_run(p,b,v,.030,vec3(.03));
+		shine = mix(shine,share*(drops+red/(1.+red.r/(1.6*HALL_JAR))),wet);
 	}
 	shine += fresnel*h.around*mix(1.,.5,rough);
 	return seen+shine*mix(cavity,1.,.35)+hall_lamp(card,p,g,n,eye,tight,f0)*cavity*(1.+1.4*metal)+HALL_DUSK*hall_power.x*mix(.4,1.,cavity);

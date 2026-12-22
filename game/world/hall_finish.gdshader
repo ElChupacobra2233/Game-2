@@ -115,7 +115,7 @@ void fragment() {
 	hall_mirror = mix(vec3(.04),albedo,metallic);
 	float open = metallic>0. ? cavity : hall_shut(cavity,dot(n,v),rough);
 	hall_seen = hall_shade_coat(stands_at,g,n,v,CAMERA_POSITION_WORLD,albedo*cavity/open,rough,tight,metallic,.26,open,HALL_GLARE,
-			wet,smoothstep(.0008,.0026,length(vec2(dx.x,dy.x))),flank ? 0. : 1.,vec2(0.))*shade;
+			wet,smoothstep(.0008,.0026,length(vec2(dx.x,dy.x))),flank || g.y<-.7 ? 0. : 1.,vec2(0.))*shade;
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
 	ROUGHNESS = rough;

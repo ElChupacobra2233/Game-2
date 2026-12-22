@@ -14,7 +14,7 @@ uniform vec2 sheet = vec2(.76,1.42);	// The enamel, as it lies on the cabinet.
 uniform vec2 pin = vec2(.546,-1.42);		// Its drawers, and the floor.
 
 const vec3 STOVED = vec3(.1120,.1180,.1100);	// Its own colour, linear.
-const vec3 OLIVE = vec3(.050,.053,.041);		// The walls, and the door casing.
+const vec3 OLIVE = vec3(.034,.034,.026);		// The stop inside the casing.
 const vec3 FRAME = vec3(.043,.050,.040);		// The steel frame inside it.
 varying vec3 part;
 varying vec3 part_face;
@@ -42,9 +42,9 @@ void fragment() {
 	// The pulls stand out into the hall, and hands have worn them all round.
 	float pull = kind==1. ? smoothstep(.570,.535,abs(p.x)) : 0.;
 	float arris = (1.-clamp(COLOR.a,0.,1.))*(1.-.75*(1.-pull)*smoothstep(.0022,.0075,length(fwidth(p))));
-	if (kind==1. && p.x>.6 && p.z>6.4) arris *= .55;	// Nobody handles the plates of the recorder.
+	if (kind==1. && p.x>.6 && p.z>6.4) arris *= .30;	// Nobody handles the plates of the recorder.
 	float rough = UV2.x, metal = UV2.y, cavity = 1., glare = HALL_GLARE, damp = 0.;
-	vec2 bar = vec2(.006,1.4)*pull;	// See hall_shade_coat.
+	vec2 bar = pull>.9 ? vec2(.006,1.4) : vec2(0.);	// See hall_shade_coat.
 	vec2 slope = vec2(0.);
 	vec3 albedo;
 	// The casing was painted with the walls and the frame with the door.
@@ -166,11 +166,11 @@ void fragment() {
 		// The cabinet that the sheet was made for. Its side has not been wiped
 		// since it was put there.
 		if (kind==7.) {
-			stock *= abs(f.z)>.7 ? vec3(.74,.70,.56)*(1.+.80*smoothstep(.02,.28,bare)) : vec3(.88,.74,.58);
+			stock *= abs(f.z)>.7 ? vec3(.96,.84,.62)*(1.+.80*smoothstep(.02,.28,bare)) : vec3(.88,.74,.58);
 			arris = smoothstep(.70,1.,arris);	// The sheet has worn its faces already.
 			glare = .60;	// Stoved enamel is smoother than anything put on with a brush.
 		}
-		else if (kind==6.) stock *= .85;
+		else if (kind==6.) stock *= fixed ? .56 : .85;	// Hands and draught have darkened the one round the door.
 		else if (casing) stock = OLIVE;
 		else if (fixed) stock = mix(FRAME,stock,.25);
 		else stock *= UV.x>0. ? .67 : .85;	// Old coats swallow light.
@@ -206,7 +206,7 @@ void fragment() {
 	float tight = rough;
 	rough = hall_spread(g,rough);
 	if (kind==1.) {
-		float far = max(mix(length(fwidth(p)),1.4*min(length(dFdx(p)),length(dFdy(p))),pull)-.0022,0.)/.004;
+		float far = max(mix(length(fwidth(p)),1.4*min(length(dFdx(p)),length(dFdy(p))),pull)-.0014,0.)/.004;
 		rough = sqrt(sqrt(rough*rough*rough*rough+min(.6*far*far,.7)));
 	}
 	hall_base = albedo*(1.-metal)*cavity;
