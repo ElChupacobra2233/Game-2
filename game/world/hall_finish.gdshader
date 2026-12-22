@@ -85,6 +85,12 @@ void fragment() {
 		float rim = smoothstep(.055+.014*sin(p.y*19.+1.)+.008*sin(p.y*47.),.0,min(4.982-p.z,p.z-4.704));
 		albedo *= vec3(1.03,1.08,.88)*mix(vec3(1.),vec3(.60,.54,.44),rim*(.25+.60*exp(-(p.y-1.32)*(p.y-1.32)/.09)));
 	}
+	else if (soaks>0. && abs(g.y)<.7) {
+		// Thirty-six years of cigarettes, most of them under the lantern, and coats and
+		// shoulders along the rail.
+		float hands = smoothstep(1.42,1.02,p.y+.22*pores.z+.05*sin(p.z*5.3+p.x*3.1));
+		albedo *= (g.x<-.7 ? vec3(1.12,1.05,.76) : vec3(1.03,1.03,.83))*mix(vec3(1.),vec3(.82,.79,.70),hands);
+	}
 	float rough = clamp(paint.a+.07*pores.w,.05,1.);
 	if (labelled) {
 		vec3 ink = texture(legend,UV,-.5).rgb;

@@ -176,7 +176,9 @@ void fragment() {
 		else if (fixed) stock = mix(FRAME,stock,.25);
 		else {
 			stock *= UV.x>0. ? .67 : .85;	// Old coats swallow light.
-			if (kind==0. && p.z<6.2) glare *= .55;	// The leaf was sprayed, and has gone dull.
+			// The leaf of the side door was sprayed a shade lighter, and has gone dull. It
+			// has to come out of the dark for anybody who stops in front of it.
+			if (kind==0. && p.z<6.2) { stock *= vec3(1.95,1.95,1.75); glare *= .55; }
 		}
 		// The latch side is wiped by everybody and the hinge side by nobody.
 		if (casing || fixed) stock *= mix(.60,1.,smoothstep(-.50,.10,p.x));
