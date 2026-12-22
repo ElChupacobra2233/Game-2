@@ -62,7 +62,13 @@ func _run() -> void:
 			verify((reflectance.emission_energy_multiplier>.0)==on,"Reflector cannot stay lit alone")
 			verify(faint.emission_energy_multiplier<=.061,"Spent phosphor should not illuminate")
 			if on:
+				# The wall switch was off. The first frame is still warming up.
+				var cold:=reflectance.emission_energy_multiplier
+				var cold_glass:=glass.emission_energy_multiplier
+				room._process(room.WARM_UP)
 				var full:=reflectance.emission_energy_multiplier
+				verify(cold>0. and cold<full,"Reflector rises from a dim start")
+				verify(is_equal_approx(cold*glass.emission_energy_multiplier,cold_glass*full),"Reflector tracks the tube during warm-up")
 				room._illumination(.52)
 				verify(is_equal_approx(reflectance.emission_energy_multiplier,full*.52),"Return fades with the lamp")
 				room.sync({"flicker":false})
