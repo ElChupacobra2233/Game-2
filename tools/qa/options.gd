@@ -65,7 +65,7 @@ func run()->void:
 	for size in [Vector2i(1280,800),Vector2i(1920,1080),original_size]:
 		root.size=size
 		await process_frame
-		check(is_equal_approx(g.vignette.get_shader_parameter("aspect"),root.get_visible_rect().size.aspect()),"Iris fits "+str(size))
+		check(g.pressed.get_global_rect().is_equal_approx(root.get_visible_rect()),"The door's glass fills "+str(size))
 	g.curtain=0
 	check(g.prefs.master==1 and g.prefs.field==50 and g.prefs.limit==0 and g.prefs.subtitles and g.prefs.caption_size==23,"Invalid settings recover")
 	check(g.player.keys==Keys.STANDARD,"Duplicate binding repaired")
