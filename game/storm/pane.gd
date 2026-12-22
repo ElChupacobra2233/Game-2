@@ -6,6 +6,8 @@ extends RefCounted
 # Physical fixtures and the real dispatch chair only. Never recurse
 # through another screen or show either of the surveillance-only actors.
 const ROOM := 1 | 32
+## The south hall has its own light, and the lamps in ROOM must not reach it.
+const HALL := preload("res://world/hall.gd").TRACED
 
 var view: SubViewport
 var lens: Camera3D
@@ -49,7 +51,7 @@ func _init(host: Node3D, surface: MeshInstance3D, span: float) -> void:
 	host.add_child(view)
 	lens = Camera3D.new()
 	lens.name = "Room"
-	lens.cull_mask = ROOM
+	lens.cull_mask = ROOM|HALL
 	lens.current = true
 	view.add_child(lens)
 	glass.set_shader_parameter("room",view.get_texture())

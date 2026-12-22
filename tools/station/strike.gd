@@ -47,8 +47,10 @@ func _walk(campaign: bool) -> void:
 	room.strike_pose(player.camera)
 	_check(player.camera.global_position.is_equal_approx(contact.VIEW),"Unexpected closeup origin.")
 	_check(is_equal_approx(player.camera.fov,contact.FOV),"Unexpected closeup field of view.")
-	for point in [contact.CENTER,Vector3(0.,1.54,7.87),Vector3(-.366,1.53,7.881)]:
-		_check(player.camera.is_position_in_frustum(point),"Lost the lens or plate in closeup.")
+	# The struck plate and the near edge of the glass stay in one frame, so
+	# a player can watch the pane while the knock goes out.
+	for point in [contact.CENTER,contact.plate.global_position,Vector3(-.39,1.42,7.976)]:
+		_check(player.camera.is_position_in_frustum(point),"Lost the glass or plate in closeup at %s."%point)
 
 func _run() -> void:
 	room=preload("res://world/station.gd").new()

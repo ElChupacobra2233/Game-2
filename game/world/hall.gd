@@ -4,6 +4,11 @@ extends RefCounted
 ## bright each source is now. The old room lights never reach this layer.
 
 const LAYER := 64
+## The floor is left out of its own reflection. The glass and the wet sweep
+## belong to the room but have to appear in it.
+const FLOOR := 128
+const MIRRORED := 256
+const TRACED := LAYER|FLOOR
 const MAPS := {
 	"hall_light":preload("res://world/finishes/hall_light.png"),
 	"hall_shade":preload("res://world/finishes/hall_shade.png"),
@@ -19,7 +24,7 @@ const MOTTLE := preload("res://world/finishes/paint.png")
 const PAINTED := ["ink_contact","ink_bar"]
 ## What the dispatch room sends down the hall: the desk lamp, the ceiling
 ## tubes when the work light is on, or the battery lights in an outage.
-const LAMP := Vector3(1.,.82,.58)
+const LAMP := Vector3(1.,.87,.68)
 const TUBES := Vector3(.80,.95,.78)
 const STANDBY := Vector3(1.,.21,.09)
 
@@ -82,10 +87,20 @@ func take(root: Node) -> void:
 		elif stock in materials:
 			part.layers = LAYER
 
-## Only the torch lights this layer directly.
+## Only the torch lights these layers directly.
 static func keep_out(root: Node) -> void:
 	for light: Light3D in root.find_children("*","Light3D",true,false):
-		light.light_cull_mask &= ~LAYER
+		light.light_cull_mask &= ~TRACED
+
+## Everything that lies in the water, and everything the water has to show.
+func flood(root: Node3D, wet: Array, shown: Array) -> Node:
+	for part: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
+		if part.material_override in wet: part.layers = FLOOR
+	for part: MeshInstance3D in shown: part.layers |= MIRRORED
+	var mirror := preload("res://world/hall_mirror.gd").new()
+	root.add_child(mirror)
+	mirror.bind(wet,LAYER|MIRRORED)
+	return mirror
 
 ## Storm: rain, flood, lightning and mains. Contact: mass, touch, trace, retreat.
 ## Duty is the output of the tubes, and annex the open line room.

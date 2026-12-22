@@ -109,7 +109,11 @@ void fragment() {
 	light+=vec3(.243,.089,.033)*exp(-5.26*angle)*storm.w*(.04+.917*glint+skin_glint);
 	vec2 margin=(.5-abs(UV-.5))*size;
 	float frame=smoothstep(.0,.046,min(margin.x,margin.y));
-	EMISSION=light*mix(.322,1.,frame);
+	light*=mix(.322,1.,frame);
+	// The mirrored eye below the wet floor needs the real strength of the
+	// sky, not what the film can show of it.
+	if (CAMERA_POSITION_WORLD.y<0.) light*=1.+3.*smoothstep(.08,.6,light.b);
+	EMISSION=light;
 	ALBEDO=vec3(.036,.044,.048);
 	ROUGHNESS=.365-.244*drop*lens;
 	SPECULAR=.23;

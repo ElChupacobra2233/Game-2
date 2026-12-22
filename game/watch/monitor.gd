@@ -12,6 +12,8 @@ const ANGLE:=.68
 const BODY:=8
 const GHOST:=16
 const CHAIR:=32
+## The room, the yard and the south hall with its own traced light.
+const ROOMS:=3|preload("res://world/hall.gd").TRACED
 const STOOL:=Vector3(0.,0.,.887)
 # Optical centre of the box camera under the hall lintel. Keep the
 # bracket on its ceiling strip when moving these two vectors.
@@ -149,7 +151,7 @@ func _wire()->void:
 	camera=Camera3D.new()
 	camera.name="DispatchCamera"
 	camera.current=true
-	camera.cull_mask=3|CHAIR
+	camera.cull_mask=ROOMS|CHAIR
 	camera.fov=LENS
 	camera.far=102.
 	view.add_child(camera)
@@ -266,7 +268,7 @@ func sync(state:Dictionary,cam:Camera3D,dt:float)->void:
 	var occupied:bool=power and (viewing or enlarged) and state.get("occupied",false)
 	# The large accessible return and the physical tube use the same mount
 	# and mutually exclusive actors. Never let the cart see its own feed.
-	cam.cull_mask=(3|(GHOST if occupied else CHAIR)) if enlarged else normal_mask
+	cam.cull_mask=(ROOMS|(GHOST if occupied else CHAIR)) if enlarged else normal_mask
 	var gesture:String=state.get("gesture","")
 	if occupied:
 		_stand_in()
@@ -285,7 +287,7 @@ func sync(state:Dictionary,cam:Camera3D,dt:float)->void:
 	if not viewing:
 		_cooldown=0.
 		return
-	camera.cull_mask=3|(GHOST if occupied else CHAIR)
+	camera.cull_mask=ROOMS|(GHOST if occupied else CHAIR)
 	_cooldown-=dt
 	if _cooldown>0. and not change and not refresh: return
 	_last_pose=state.get("acted",.54) if occupied else -1.

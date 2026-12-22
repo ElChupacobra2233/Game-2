@@ -39,6 +39,7 @@ var _task_lamp := true
 var _footprints: Node3D
 var _track_bounds: AABB
 var _water_marks := ShaderMaterial.new()
+var wet_floor: Node
 var _chair: Node3D
 var _visitor_has_turned := false
 var _bolt: Node3D
@@ -131,6 +132,7 @@ func _ready() -> void:
 	for leaf in [threshold.front,find_child("RainShell",true,false),find_child("SpareShell",true,false),_footprints,_sealed,timeclock]:
 		_hall.take(leaf)
 	_hall.keep_out(self)
+	wet_floor = _hall.flood(self,[threshold.lino,_water_marks],[find_child("WiredGlass",true,false),find_child("Door sweep",true,false)])
 	sync({})
 
 func sync(state: Dictionary) -> void:
@@ -182,6 +184,10 @@ func sync(state: Dictionary) -> void:
 	_update_pins(state.get("markers",[]))
 	var camera := get_viewport().get_camera_3d()
 	_sync_tracks(state,camera,restored)
+	if wet_floor:
+		wet_floor.allowed = state.get("reflections",true)
+		wet_floor.fine = state.get("reflection_quality",0)>0
+		wet_floor.track(_footprints.visible)
 	_sync_stencil(state,camera)
 	_sync_note(state,camera,restored)
 	_sync_visitor(state,camera,restored)
@@ -1230,7 +1236,7 @@ func _trail() -> void:
 		var turn := Basis(Vector3.UP,-weight*.119+.122*sin(i*1.31+.679))
 		var tile := Vector2(side,(i>>1)%2)
 		for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
-			var local := Vector3((uv.x-.5)*.163,0.,(uv.y-.5)*.339)
+			var local := Vector3((uv.x-.5)*.27,0.,(uv.y-.5)*.54)
 			marks.set_normal(Vector3.UP)
 			marks.set_uv((tile+uv)*.5)
 			marks.add_vertex(Vector3(x,.005,z)+turn*local)
@@ -1241,7 +1247,7 @@ func _trail() -> void:
 	trail.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_water_marks.shader=preload("res://world/boot.gdshader")
 	_hall.adopt(_water_marks)
-	_water_marks.set_shader_parameter("treads",preload("res://world/finishes/boot.png"))
+	_water_marks.set_shader_parameter("treads",preload("res://world/finishes/hall_prints.png"))
 	trail.material_override=_water_marks
 
 func _update_pins(markers: Array) -> void:

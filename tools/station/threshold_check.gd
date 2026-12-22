@@ -25,10 +25,17 @@ func _sample(seconds:float, campaign:bool) -> Vector4:
 	room.sync(state)
 	_check(state==copy,"The door altered shift state.")
 	_check(room.threshold.pane.get_shader_parameter("contact")==room.threshold.contact,"Pane and pressure disagree.")
-	_check(is_equal_approx(room.threshold.lino.get_shader_parameter("presence"),room.threshold.contact.x),"Reflection out of step.")
+	_check(_shared("hall_visitor",room.threshold.contact.x),"A wall, coat or tile missed whoever stands at the glass.")
 	_check(room.threshold.gasket.get_shader_parameter("storm")==room.threshold.storm,"Rain at sill diverged from glass.")
-	_check(room.threshold.hall.get_shader_parameter("storm")==room.threshold.storm,"Hall sheen disagreed with the cage or the wet door.")
+	_check(room.threshold.lino.get_shader_parameter("storm")==room.threshold.storm,"The water on the tiles disagreed with the weather.")
+	_check(_shared("hall_power",room._hall.power),"Two finishes in the hall saw different light.")
 	return room.threshold.contact
+
+func _shared(key:String,value:Variant) -> bool:
+	# Every finish in the hall reads the same sources.
+	for material:ShaderMaterial in room._hall.materials:
+		if material.get_shader_parameter(key)!=value: return false
+	return room._hall.materials.size()>8
 
 func _phases(campaign:bool)->void:
 	var last:=Vector4.ZERO
@@ -57,16 +64,13 @@ func _weather() -> void:
 	var receded:float=threshold.sill.light_energy
 	_check(is_zero_approx(threshold.storm.w) and not room._sconce_halo.visible,"Dead cage remained lit.")
 	_check(threshold.storm.z<.06 and q.y>.95,"Reduced flashes hid the clue or allowed a full flash.")
-	_check(not threshold.brass.get_shader_parameter("caged"),"Dead lantern appeared in the brass.")
-	_check(not room.timeclock._crystal.get_shader_parameter("caged"),"A power cut left the cage reflected in the time clock.")
-	for coat in [room._coat,threshold.spray]:
-		_check(coat.get_shader_parameter("lit")==false,"A coat reflected an unpowered cage.")
+	_check(_shared("hall_power",room._hall.power) and room._hall.power.y==0.,"Dead lantern still lit a coat or the brass.")
+	var dim:float=room._hall.power.x
+	_check(room.timeclock._crystal in room._hall.materials,"The time-clock glass kept a light of its own.")
 	room.sync({"threshold_age":3.01,"power":true,"rain":.79,"flood":1.,"lightning":1.})
 	_check(threshold.storm.z==1. and threshold.storm.w==1.,"Weather was not restored.")
-	_check(threshold.brass.get_shader_parameter("caged"),"Repaired lamp missing from the brass.")
-	_check(room.timeclock._crystal.get_shader_parameter("caged"),"The time-clock glass stayed dark after power returned.")
-	for coat in [room._coat,threshold.spray]:
-		_check(coat.get_shader_parameter("lit")==true,"Repaired light missing from cloakroom.")
+	_check(_shared("hall_power",room._hall.power) and room._hall.power.y>0.,"Repaired lamp missing from the hall.")
+	_check(room._hall.power.x>3.*dim,"Lightning did not light the hall through the glass.")
 	_check(threshold.storm.y==1. and threshold.sill.light_energy>receded,"Spill ignored rising water.")
 	room.sync({"threshold_age":3.01,"power":true,"rain":.37,"flood":.16,"lightning":.99,"reduced_flashes":true,"reflections":false})
 	_check(threshold.enamel.get_shader_parameter("storm")==threshold.storm,"Rain and receding flood did not reach the lower door.")
@@ -153,7 +157,8 @@ func _fittings()->void:
 		_check(consistent,"A fixture is degenerate or turned inside out.")
 	_check(bore>.0142 and bore<.015,"The crossbar binds or is loose inside the keeper.")
 	_check(grip.get_aabb().end.z<.068 and grip.get_aabb().end.z>.049,"Gloved grip no longer clears the files.")
-	var skin:StandardMaterial3D=room._mat.ink_file_end
+	var stock:StandardMaterial3D=room._mat.ink_file_end
+	var skin:Material=room._hall.finish(stock)
 	var panels:=0
 	var draws:=0
 	for part:MeshInstance3D in room.find_children("*","MeshInstance3D",true,false):
@@ -161,7 +166,7 @@ func _fittings()->void:
 			draws+=part.mesh.get_surface_count()
 			panels+=part.mesh.surface_get_array_len(0)
 	_check(draws==1 and panels>=20,"The four road files and their end panel should use one material.")
-	_check(skin.albedo_texture.get_size()==Vector2(2176,800),"The steel cabinet atlas has the wrong dimensions.")
+	_check(stock.albedo_texture.get_size()==Vector2(2176,800),"The steel cabinet atlas has the wrong dimensions.")
 	var forms:Node3D=room.get_node("RoadFiles")
 	_check(forms.global_position.z<5.1 and forms.global_position.x>.658,"The records entered the path.")
 

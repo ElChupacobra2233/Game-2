@@ -149,7 +149,7 @@ func _ready() -> void:
 	for node in world.find_children("*","Light3D",true,false):
 		if node.shadow_enabled: shadows.append(node)
 		# The south hall carries traced light. Only the torch adds to it.
-		if node!=player.torch: node.light_cull_mask&=~station._hall.LAYER
+		if node!=player.torch: node.light_cull_mask&=~station._hall.TRACED
 	preload("res://world/cart_shadow.gd").new().bind(video,shadows,storm._panes,desk,station)
 	director.sound.connect(sound.fx)
 	director.caption.connect(hud.message)

@@ -106,6 +106,7 @@ func _capture()->void:
 		room._process(.012)
 		await process_frame
 		if DisplayServer.get_name()=="headless": continue
+		room.wet_floor.follow(camera)
 		RenderingServer.force_draw(true)
 		if root.get_texture().get_image().save_png(folder.path_join(name+".png"))!=OK: failed=true
 		print("Vestibule ",name," ",root.size," visible draws ",root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),

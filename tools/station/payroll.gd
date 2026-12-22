@@ -23,9 +23,9 @@ func _aim(origin: Vector3, point: Vector3) -> String:
 	return player.ray_target()
 
 func _paper(late: bool) -> void:
-	var stock: StandardMaterial3D = clock._slip.material_override
-	_check(stock.albedo_texture.resource_path==(clock.LATE if late else clock.EARLY),"Unexpected payroll stamp.")
-	_check(stock.albedo_texture==stock.emission_texture,"The previous stamp bled through the card.")
+	var card: ShaderMaterial = clock._slip.material_override
+	_check(card.get_shader_parameter("ink").resource_path==(clock.LATE if late else clock.EARLY),"Unexpected payroll stamp.")
+	_check(card in room._hall.materials,"The card is not lit by the hall it hangs in.")
 
 func _cloth_contact() -> void:
 	# Test the actual mesh against the folded pocket. The action target

@@ -485,7 +485,7 @@ func _profile() -> void:
 			if pane.get_size()!=north.target_size(mode) or pane.save_png(output.path_join(label+"_return.png"))!=OK:
 				push_error("Missing reflected frame "+label)
 				failed = 1
-			if captures<1 or captures>=frames or not north.active or north.lens.cull_mask!=(1 | 32):
+			if captures<1 or captures>=frames or not north.active or north.lens.cull_mask!=(1 | 32 | 64 | 128):
 				push_error("Stale or unbounded reflection in "+label)
 				failed = 1
 		samples.sort()

@@ -38,7 +38,6 @@ func sync(state: Dictionary) -> void:
 	if next!=contact or not _synced:
 		contact=next
 		pane.set_shader_parameter("contact",contact)
-		lino.set_shader_parameter("presence",contact.x)
 	var rain:=clampf(float(state.get("rain",.54)),.0,1.)
 	var flood:=clampf(float(state.get("flood",.18)),.0,1.)
 	var sky:=clampf(float(state.get("lightning",0.)),0.,.057 if state.get("reduced_flashes",false) else 1.)
@@ -56,6 +55,7 @@ func sync(state: Dictionary) -> void:
 		sill.light_energy=.082+.068*flood+.172*sky
 	if state.has("water_time"):
 		pane.set_shader_parameter("water_time",float(state.water_time))
+		lino.set_shader_parameter("water_time",fposmod(float(state.water_time),600.))
 	_synced=true
 
 func build(s) -> void:
@@ -71,7 +71,7 @@ func build(s) -> void:
 	_frame(s,front)
 	_latch(s,front)
 	_viewer(s,front)
-	_drain(s,front)
+	_tiles(s)
 	_cage(s)
 	_skins(s)
 	_soffit(s)
@@ -311,26 +311,21 @@ func _viewer(s,front:Node3D) -> void:
 	# There is no peephole. To see who is there, the dispatcher has to put
 	# their own face up to the wired glass.
 	s._hit(front,Vector3(0,1.098,.013),Vector3(1.106,2.208,.167),"door")
-	s._hit(front,Vector3(0,1.604,.124),Vector3(.76,.76,.074),"peephole")
+	# Its target lies almost flush with the door. A deeper box would also catch
+	# a downward look at the bolt or the middle rail.
+	s._hit(front,Vector3(0,1.64,.109),Vector3(.76,.66,.018),"peephole")
 	s.entry_contact.build(s,front)
 
-func _drain(s,front:Node3D) -> void:
-	# Retain clearance for Kit's receipt while exposing the inward trail.
-	s._b(front,Vector3(0,.001,.234),Vector3(.836,.007,.127),"seal")
-	for n in 6:
-		s._b(front,Vector3(0,.005,.179+n*.02),Vector3(.803,.006,.006),"grille")
-		s._b(front,Vector3(0,.008,.179+n*.02),Vector3(.796,.001,.002),"steel")
-	for i in range(-4,5):
-		s._b(front,Vector3(.098*i,.006,.234),Vector3(.006,.003,.119),"grille")
-	for side in [-1.,1.]:
-		s._b(front,Vector3(.412*side,.007,.234),Vector3(.023,.008,.127),"iron")
-		for z in [.192,.276]:
-			s._c(front,Vector3(.413*side,.011,z),.004,.002,"steel")
+func _tiles(s) -> void:
+	# Bare tile runs up to the sill, so nothing covers the light that comes
+	# in under the door.
 	lino.shader=preload("res://world/hall_floor.gdshader")
 	s._hall.adopt(lino)
 	lino.set_shader_parameter("surface",s._mat.entry_tile.albedo_texture)
 	lino.set_shader_parameter("density",s._mat.entry_tile.uv1_scale.x)
-	lino.set_shader_parameter("pools",preload("res://world/finishes/seepage.png"))
+	for wet in [lino,s._water_marks]:
+		wet.set_shader_parameter("water",preload("res://world/finishes/hall_water.png"))
+		wet.set_shader_parameter("drops",preload("res://world/finishes/hall_drops.png"))
 
 func _cage(s) -> void:
 	var light:Node3D=s._at(s,BULKHEAD,-90.)

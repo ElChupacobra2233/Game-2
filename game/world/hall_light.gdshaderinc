@@ -23,6 +23,9 @@ const float HALL_FILL = .0014;
 // The pane lights the room harder than the film shows it. Mirror images
 // follow what the eye sees in the glass.
 const float HALL_GLARE = .30;
+const vec3 HALL_GAP = vec3(.02,.036,7.934);
+const float HALL_LEAK = 26.;
+const float HALL_BULB = 6.;
 
 varying vec3 hall_position;
 varying vec3 hall_normal;
@@ -155,38 +158,63 @@ HallLight hall_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 	return h;
 }
 
-float hall_box(float at, float size, float blur) {
-	return .5*(tanh((at+size)/blur)-tanh((at-size)/blur));
+// Share of a facet lobe that a source of this angular size can fill.
+float hall_fill(float size, float lobe) {
+	return size/(size+lobe);
 }
 
-// Mirror image of the glass and the bulb, spread by the roughness of the
-// surface. A narrow lobe keeps their outline and a wide one only their glow.
-// At a glancing angle the smear runs along the line of sight.
+// Reflection of an upright bright sheet in the end wall, seen in facets that
+// lean by alpha. Take the point of the sheet nearest to the mirror ray. The
+// long tail of the lobe is what draws streaks over wet floors and old varnish.
+vec3 hall_sheet(vec3 p, vec3 n, vec3 v, vec3 r, float alpha, vec3 f0, vec3 centre, vec2 extent) {
+	float t = (centre.z-p.z)/max(r.z,.06);
+	vec2 near = p.xy+r.xy*t-centre.xy;
+	near = near/sqrt(1.+near*near/(extent*extent))+centre.xy;
+	vec3 l = vec3(near,centre.z)-p;
+	float d = max(length(l),.05);
+	l /= d;
+	vec3 h = normalize(l+v);
+	float nh = clamp(dot(n,h),.05,1.);
+	float nv = clamp(dot(n,v),.04,1.);
+	float lean = (1.-nh*nh)/(nh*nh*alpha*alpha);
+	float shape = 1./((1.+lean)*(1.+lean));
+	vec3 side = normalize(cross(v,n)+vec3(1e-5));
+	vec2 lobe = 3.54*alpha*mix(vec2(1.),vec2(nv),side.xy*side.xy);
+	vec2 size = 2.*extent/d;
+	size.y *= clamp(l.z+.15,0.,1.);
+	vec3 fresnel = f0+(1.-f0)*pow(1.-clamp(dot(v,h),0.,1.),5.);
+	return fresnel*shape*hall_fill(size.x,lobe.x)*hall_fill(size.y,lobe.y)*smoothstep(0.,.05,dot(n,l))*smoothstep(-.02,.06,l.z);
+}
+
+vec3 hall_bulb(vec3 p, vec3 n, vec3 v, float alpha, vec3 f0) {
+	vec3 l = HALL_LAMP-p;
+	float d = max(length(l),.06);
+	l /= d;
+	vec3 h = normalize(l+v);
+	float nh = clamp(dot(n,h),.05,1.);
+	float nv = clamp(dot(n,v),.04,1.);
+	// The jar is not a point. Its size softens the tightest highlights.
+	float a = alpha+.045/d;
+	float lean = (1.-nh*nh)/(nh*nh*a*a);
+	float size = .115/d;
+	float share = hall_fill(size,3.54*alpha)*hall_fill(size,3.54*alpha*nv);
+	vec3 fresnel = f0+(1.-f0)*pow(1.-clamp(dot(v,h),0.,1.),5.);
+	return fresnel*share/((1.+lean)*(1.+lean))*smoothstep(0.,.05,dot(n,l));
+}
+
+// Highlights of the glass, the gap under the door and the caged lantern.
+vec3 hall_shine(vec3 p, vec3 n, vec3 v, vec3 r, float rough, vec3 f0, HallLight h, float glare, float leak) {
+	float alpha = max(rough*rough,.0025);
+	vec3 light = HALL_SKY*hall_power.x*h.sees_glass*(
+			glare*(1.-.56*hall_visitor)*hall_sheet(p,n,v,r,alpha,f0,HALL_PANE,vec2(.391,.392))
+			+leak*hall_sheet(p,n,v,r,alpha,f0,HALL_GAP,vec2(.09,.0105)));
+	return light+HALL_CAGE*hall_power.y*HALL_BULB*h.sees_lantern*hall_bulb(p,n,v,alpha,f0);
+}
+
 vec3 hall_gloss(vec3 p, vec3 n, vec3 v, vec3 r, float rough, vec3 f0, HallLight h) {
 	float facing = clamp(dot(n,v),.03,1.);
-	vec3 rim = max(vec3(1.-rough),f0)-f0;
-	vec3 fresnel = f0+rim*pow(1.-facing,5.);
-	float spread = .010+.95*rough*rough;
-	vec3 side = normalize(cross(v,n)+vec3(1e-5));
-	float squeeze = mix(1.,facing,.8);
-	vec3 light = vec3(0.);
-	if (r.z>.02) {
-		float t = (HALL_PANE.z-p.z)/r.z;
-		vec3 hit = p+r*t-HALL_PANE;
-		vec2 blur = max(vec2(.012),spread*t*mix(vec2(1.),vec2(squeeze),abs(side.xy)));
-		float shape = hall_box(hit.x,.391,blur.x)*hall_box(hit.y,.392,blur.y);
-		light += HALL_SKY*shape*hall_power.x*HALL_GLARE*h.sees_glass*(1.-.56*hall_visitor);
-	}
-	vec3 lamp = HALL_LAMP-p;
-	float d = length(lamp);
-	vec3 off = lamp/d-r;
-	float across = dot(off,side)/squeeze;
-	float along = length(off-side*dot(off,side));
-	float size = .052/d;
-	float lobe = spread*spread+size*size;
-	light += HALL_CAGE*exp(-(across*across+along*along)/lobe)*(size*size/(lobe*squeeze))*hall_power.y*.62*h.sees_lantern;
-	light += h.around*mix(1.,.5,rough);
-	return fresnel*light;
+	vec3 fresnel = f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-facing,5.);
+	return hall_shine(p,n,v,r,rough,f0,h,HALL_GLARE,.03*HALL_LEAK)+fresnel*h.around*mix(1.,.5,rough);
 }
 
 // Eight-bit output shows contours in light this low. Spread them out.
