@@ -8,6 +8,9 @@ render_mode unshaded, cull_disabled, blend_premul_alpha, depth_draw_never, fog_d
 #include "res://storm/car_pane.gdshaderinc"
 uniform sampler2D pane : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D drops : repeat_enable, filter_linear_mipmap_anisotropic;	// car_rain.py
+// A patch of fresh breath on the inside: its middle on the pane in metres, half
+// its width, and how thick it lies.
+uniform vec4 mouth = vec4(0.);
 varying vec3 along;
 
 void vertex() {
@@ -22,6 +25,15 @@ void fragment() {
 	vec3 n = NIGHT_NORMAL;
 	vec4 marks = texture(pane,UV);
 	float breath = marks.r*marks.r*.85+marks.r*.05;
+	float fresh = 0.;
+	if (mouth.w>0.) {
+		vec2 from = ((UV-.5)*vec2(.862,-1.262)-mouth.xy)/mouth.z;
+		// Frayed, thick where it struck, and already going from the rim.
+		float fray = .16*sin(from.x*4.7+from.y*2.9+mouth.z*300.)+.10*sin(from.y*8.3-from.x*5.1);
+		float r = length(from*vec2(.90,1.06))+fray+.45*(marks.r-.25)+.35*(marks.b-.25);
+		fresh = mouth.w*(1.-smoothstep(.05,1.12,r));
+		breath += .62*fresh*(1.-breath);
+	}
 	vec3 out_ = abs(n.y)<.5 ? n : vec3(1.,0.,0.);
 	vec3 side = normalize(cross(vec3(0.,1.,0.),out_));
 	vec2 q = vec2(dot(p,side),p.y);

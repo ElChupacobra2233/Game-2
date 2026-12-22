@@ -112,7 +112,10 @@ void fragment() {
 
 	vec3 f0 = mix(vec3(.04),paint,metal);
 	vec3 matt = paint*(1.-metal);
-	vec3 seen = matt*(night_dome(n)*open+thrown*form.b);
+	// What light there is without the lamps comes from behind all this, over the
+	// flats. It finds what lies on top of things, and their edges.
+	vec3 flats = NIGHT_FLATS*(.45*max(0.,.20+.45*n.y+.55*n.z));
+	vec3 seen = matt*((night_dome(n)+flats)*open+thrown*form.b);
 	vec3 came;
 	vec3 l = porch_toward(p,came);
 	seen += lit(came*traced.r,l,n,v,matt,rough,f0);
@@ -132,7 +135,8 @@ void fragment() {
 	vec3 ray = reflect(-v,n);
 	float off;
 	vec3 deck = porch_deck(p,ray,rough,off);
-	seen += (night_deck(ray)*(woods_open(p,ray)*smoothstep(0.,.6,traced.a)*(1.-off))+deck+thrown*.35)*f*form.b;
+	float sky = max(woods_open(p,ray),.36*smoothstep(0.,.7,ray.z))*smoothstep(0.,.6,traced.a);
+	seen += (night_deck(ray)*(sky*(1.-off))+deck+thrown*.35)*f*form.b;
 	if (kind==1.) {
 		// The bulb behind wet glass, and what is left of it when it is out.
 		float core = pow(ndv,2.5);

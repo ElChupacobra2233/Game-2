@@ -40,9 +40,11 @@ varying vec3 night_eye;		// who looks at it, from below the water for a twin
 const float NIGHT_PI = 3.14159265;
 
 // The cloud deck. It hangs low, and the town behind the ridge keeps it from
-// ever being black.
+// ever being black. In the south, over the flats behind the gate, it has thinned
+// and a grey light stands low in it.
 const vec3 NIGHT_LOW = vec3(.0310,.0396,.0506);
 const vec3 NIGHT_HIGH = vec3(.0070,.0101,.0143);
+const vec3 NIGHT_FLATS = vec3(.0480,.0660,.0880);
 const vec3 NIGHT_TOWN = vec3(.0190,.0158,.0118);
 const vec2 NIGHT_TOWN_AT = vec2(.485,-.874);
 const vec3 NIGHT_BOLT = vec3(.72,.88,1.);
@@ -85,7 +87,7 @@ vec3 night_film_grain(vec3 light, vec2 pixel) {
 void night_parts(vec3 ray, out vec3 calm, out vec3 town, out vec3 lit) {
 	float up = abs(ray.y);
 	vec2 flat_ = ray.xz/max(.001,length(ray.xz));
-	calm = mix(NIGHT_HIGH,NIGHT_LOW,exp(-up*4.2));
+	calm = mix(NIGHT_HIGH,NIGHT_LOW,exp(-up*4.2))+NIGHT_FLATS*pow(max(0.,flat_.y*.5+.5),6.)*exp(-up*3.);
 	town = NIGHT_TOWN*pow(max(0.,dot(flat_,NIGHT_TOWN_AT)*.5+.5),9.)*exp(-up*7.5);
 	float near = max(0.,dot(ray,normalize(vec3(storm_bolt.x,.36,storm_bolt.z))));
 	lit = NIGHT_BOLT*(.030+.20*pow(near,4.)+.95*pow(near,24.))*(.30+.70*exp(-up*1.3));

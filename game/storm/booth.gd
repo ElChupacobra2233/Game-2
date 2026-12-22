@@ -12,6 +12,10 @@ const HOOK := Vector3(-.129,.913,.219)
 const FOOT := Vector3(-.150,.572,.134)
 const PAD := -.223
 const PANE := Vector2(.862,1.262)
+# As high as a mouth, between the handset and whoever looks from the station.
+const MOUTH := Vector2(.020,.348)
+# Half the width of the patch, from one look to the next.
+const LOOKS := [.104,.091,.117,.098,.110,.087,.114]
 
 var frame: Transform3D
 var door: MeshInstance3D
@@ -30,6 +34,9 @@ var _pieces := {}
 var _shell: ShaderMaterial
 var _leaf: ShaderMaterial
 var _loose: ShaderMaterial
+var _fogged: ShaderMaterial	# The pane in the door.
+var _looks := 0
+var _breath := true
 var _below := {}	# What the flood shows of the parts that move.
 
 func build(world, basis: Transform3D) -> void:
@@ -75,9 +82,18 @@ func _glaze() -> void:
 	glass.set_shader_parameter("drops",preload("res://storm/car_rain.png"))
 	var pane := QuadMesh.new()
 	pane.size = PANE
-	var window: MeshInstance3D = _world._add(pane,"Tempered glass",glass)
+	_fogged = glass.duplicate()
+	var window: MeshInstance3D = _world._add(pane,"Tempered glass",_fogged)
 	window.reparent(door,false)
 	window.position = Vector3(.488,.845,.0)
+	var view := VisibleOnScreenNotifier3D.new()
+	view.layers = window.layers
+	view.aabb = AABB(Vector3(-PANE.x*.5,-PANE.y*.5,-.02),Vector3(PANE.x,PANE.y,.04))
+	window.add_child(view)
+	view.screen_entered.connect(func() -> void:
+		_looks += 1
+		_breathe())
+	_breathe()
 	for s: float in [-1.,1.]:
 		var bays := Batch.new()
 		var x := s*.5325
@@ -89,6 +105,20 @@ func _glaze() -> void:
 				(a if s<.0 else b)-Vector3.UP*1.276,Color.WHITE,from,from+.68)
 		var side: MeshInstance3D = _world._add(bays.mesh(),"Side panes",glass)
 		side.transform = frame
+
+## Somebody has just breathed on the inside of the door. Nobody is in there, and
+## whoever looks again finds the patch a little larger or smaller.
+func _breathe() -> void:
+	var mouth := Vector4.ZERO
+	if _breath:
+		var at := MOUTH+Vector2(sin(_looks*2.4),cos(_looks*1.7))*.011
+		mouth = Vector4(at.x,at.y,LOOKS[_looks%LOOKS.size()],1.)
+	_fogged.set_shader_parameter("mouth",mouth)
+
+## The glass is clear from the moment a call from this box has been answered and
+## nobody was in it, and as long as somebody stands there for all to see.
+func _known(context: Dictionary) -> bool:
+	return context.get("seen",{}).has("heard_booth") or "booth" in context.get("active",[]) or context.get("results",{}).has("booth")
 
 func _flex() -> void:
 	var cable := Batch.new()
@@ -138,6 +168,9 @@ func _wake(active: bool, progress: float) -> void:
 
 ## "sway" keeps the pace of the rain when the clock of the shift hurries.
 func sync(context: Dictionary, time: float, sway: float) -> void:
+	if _breath==_known(context):
+		_breath = not _breath
+		_breathe()
 	if _hooked and is_zero_approx(_amount) and not context.has("active") and not context.has("results"):
 		return
 	var result: String = context.get("results",{}).get("booth","")
