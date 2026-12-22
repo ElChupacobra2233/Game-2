@@ -133,6 +133,7 @@ struct HallWater {
 	vec2 fine;
 	float slack;	// and what is too small to see of it.
 	float vein;		// Nought where grain and grease stand out of the film.
+	float torn;		// Short pieces, for a light that is a point.
 };
 
 // Metres to the edge of the water, less than nought within it.
@@ -160,7 +161,7 @@ HallWater hall_water(vec3 p, float seconds) {
 	// A boot leaves a cleaner edge than water that finds its own way.
 	float trodden = tracked*smoothstep(-.012,.004,(map.a*2.-1.)*HALL_RIM);
 	edge = edge/max(steep,.45)+(skin.b-.5)*mix(.055,.012,trodden);
-	float pixel = abs(dot(dx,w.out_there))+abs(dot(dy,w.out_there))+.0002;
+	float pixel = abs(dot(dx,w.out_there))+abs(dot(dy,w.out_there))+.0006;
 	pixel *= 1.5;
 	w.film = clamp(.5-edge/pixel,0.,1.);
 	w.rim = w.film-clamp(.5-(edge+HALL_LENS)/pixel,0.,1.);
@@ -179,7 +180,8 @@ HallWater hall_water(vec3 p, float seconds) {
 	w.swell = ((skin.rg-.5)+(fresh-.5)*mix(.7,1.,near))*mix(.45,1.3,smoothstep(.36,.62,blot.b));
 	w.fine = fresh-.5;
 	w.slack = clamp(foot*22.,.05,1.);
-	w.vein = mix(1.,mix(.35,1.,smoothstep(.0,.035,abs(skin.b-.5))),smoothstep(.0045,.0015,foot))*smoothstep(.80,.68,skin.a);
+	w.torn = smoothstep(.50,.64,skin.b);
+	w.vein = mix(1.,mix(.35,1.,smoothstep(.0,.035,abs(skin.b-.5))),smoothstep(.0045,.0015,foot)*smoothstep(.0005,.0012,foot))*smoothstep(.80,.68,skin.a);
 
 	vec4 drop = texture(drops,p.xz*2.);
 	float close = smoothstep(.0021,.0009,foot);

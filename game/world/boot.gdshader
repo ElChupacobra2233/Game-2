@@ -6,7 +6,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled, ambient_light_disabled, 
 // from its own map. Here is what the boot left: mud under the lugs, a stain
 // between them, and beads round the edge.
 uniform sampler2D treads : filter_linear_mipmap_anisotropic, repeat_disable;
-const vec3 SILT = vec3(.026,.0185,.0128);
+const vec3 SILT = vec3(.032,.0225,.0155);
 const vec3 MUD = vec3(.0105,.0074,.0052);
 
 void fragment() {
@@ -36,6 +36,6 @@ void fragment() {
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(seen),FRAGCOORD.xy);
 	ROUGHNESS = mix(.34,.62,mud);
-	ALPHA = clamp(max(max(mud*.92,.46*sole),.85*held)*age,0.,.95);
+	ALPHA = clamp(max(max(mud*.92,.42*sole),.85*held)*age,0.,.95);
 }
 #include "res://world/hall_torch.gdshaderinc"

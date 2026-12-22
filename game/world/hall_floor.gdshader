@@ -61,6 +61,7 @@ void fragment() {
 	// A line of light where the edge of the water faces one of them, and beads.
 	vec3 gap = vec3(clamp(p.x,-.34,.40),HALL_GAP.yz)-p;
 	float strip = .42/(.30+length(gap));
+	strip *= min(1.4*strip,1.);
 	float glass = h.sees_glass*(1.-.56*hall_visitor);
 	float line = 3.*strip*hall_edge(w.out_there,v,gap)+1.1*glass*hall_edge(w.out_there,v,HALL_PANE-p);
 	seen += light*fresnel*(w.rim*line+w.glint*(11.*strip+2.2*glass));
@@ -72,7 +73,9 @@ void fragment() {
 	// The lantern stands in the wet floor as one upright, broken streak.
 	if (hall_power.y*h.sees_lantern>.001) {
 		vec3 facets = normalize(vec3(lean.x+w.fine.x*.10*w.damp,1.,lean.y+w.fine.y*.85*w.damp));
-		seen += HALL_CAGE*hall_power.y*h.sees_lantern*open*mix(.8,2.4,soaked)*hall_streak(p,facets,v,mix(vec2(.050,.10),vec2(.013,.015),soaked),f0);
+		vec3 even = normalize(vec3(n.x*.5,n.y,n.z*.5));
+		seen += HALL_CAGE*hall_power.y*h.sees_lantern*open*(mix(.8,3.2*w.torn,soaked)*hall_streak(p,facets,v,mix(vec2(.050,.10),vec2(.016,.024),soaked),f0)
+				+.8*soaked*hall_streak(p,even,v,vec2(.030,.13),f0));
 	}
 
 	hall_base = albedo;

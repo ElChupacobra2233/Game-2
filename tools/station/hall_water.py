@@ -119,12 +119,12 @@ def floor_map():
     clump = np.clip(.35 + .75 * grain(.055, 4, .65) + .35 * grain(.25, 2), 0., 3.)
     along = np.exp(-(joint / .0035)**2) * np.clip(.2 + .9 * grain(.05, 3), 0., 2.)
     across = np.exp(-((np.abs((Z / TILE + .5) % 1. - .5) * TILE - .0015) / .0024)**2) * np.clip(.15 + .9 * grain(.07, 3), 0., 2.)
-    near = np.exp(-np.clip(walked, 0., 9.) / .050) + .25 * np.exp(-np.clip(entry - .45, 0., 9.) / .14)
+    near = np.exp(-np.clip(walked, 0., 9.) / .050) + .02 * np.exp(-np.clip(entry - .45, 0., 9.) / .14)
     # A joint that runs across the hall holds a row of them far beyond the lane.
     chance = clump**2. * (.0007 + near) * (1. + 7. * along) + 1.6 * across * np.exp(-np.clip(walked, 0., 9.) / .13)
     chance = np.cumsum(chance.ravel())
     beads = np.zeros((rows, columns))
-    for k in np.searchsorted(chance, RNG.random(11500) * chance[-1]):
+    for k in np.searchsorted(chance, RNG.random(9500) * chance[-1]):
         j, i = divmod(int(k), columns)
         wide, tall = np.clip(RNG.lognormal(np.log(.0027), .50), .0013, .0105), np.clip(RNG.lognormal(np.log(.0016), .28), .0010, .0030)
         reach, turn = int(wide / cell * 1.7) + 2, RNG.normal(0., .22)
@@ -281,8 +281,8 @@ def sole(left, seed, slip=0., filled=0., weight=1., arch=0.):
 
 
 def prints():
-    # A clean one, one that slipped, a light one, and one that filled up again.
-    kinds = [dict(weight=1.05), dict(slip=.024, arch=.4), dict(weight=.90, arch=.8), dict(filled=.42, weight=1.05)]
+    # A clean one, one that slipped, the deepest, and one that filled up again.
+    kinds = [dict(weight=1.05, arch=.2), dict(slip=.024, arch=.4), dict(weight=1.15, arch=.2), dict(filled=.40, weight=1.05)]
     sheet = np.concatenate([np.concatenate([sole(i % 2 == 0, 60 + i, **kinds[i]) for i in pair], 1) for pair in ((0, 1), (2, 3))])
     Image.fromarray(sheet, 'RGBA').save(OUT / 'hall_prints.png', optimize=True)
 
