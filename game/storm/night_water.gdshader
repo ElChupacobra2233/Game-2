@@ -9,7 +9,7 @@ render_mode unshaded, fog_disabled, cull_disabled, depth_draw_always;
 // The rays keep their direction when the head turns, so the glitter stays put.
 // All rays of one height above the horizon meet the water equally far off, so
 // a crest is one level streak out there and not a row of loose sparks.
-#include "res://storm/night.gdshaderinc"
+#include "res://storm/woods.gdshaderinc"
 #include "res://storm/gust.gdshaderinc"
 #include "res://storm/flood.gdshaderinc"
 #include "res://storm/strike.gdshaderinc"
@@ -17,7 +17,7 @@ render_mode unshaded, fog_disabled, cull_disabled, depth_draw_always;
 #include "res://storm/car_road.gdshaderinc"
 #include "res://storm/box_porch.gdshaderinc"
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
-uniform sampler2D below : hint_screen_texture, repeat_disable, filter_linear_mipmap;
+uniform sampler2D below : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D deep : hint_depth_texture, repeat_disable, filter_nearest;
 uniform float payphone = 0.;
 uniform vec4 cruiser = vec4(0.);
@@ -279,7 +279,7 @@ void fragment() {
 			float r = length(offset);
 			vec2 look = vec2(r/(.16*scale),strike.z/(.72*pow(scale,1.5)));
 			if (look.x>1. || look.y>1.) continue;
-			vec2 row = textureLod(ring,look,log2(max(1.,texel/(.0014*scale)))).rg;
+			vec2 row = textureLod(ring,look,log2(max(1.,blur/(.0014*scale)))).rg;
 			float s = (row.r*255.-128.)/127.;
 			bend += offset/max(r,.001)*(.95*s*abs(s)*close);
 			white += row.g*close;
@@ -404,10 +404,14 @@ void fragment() {
 	vec3 air = night_air(eye,p,vec3(0.));
 	float clear_ = night_clear(eye,p);
 
-	// Three rays of a triangular lattice in angles around the eye.
-	vec2 g = vec2(atan(out_.x,-out_.y),atan(high,reach))*focal*vec2(.85,1.15);
-	g.x += g.y*.57735;
-	g.y *= 1.1547;
+	// Three rays of a triangular lattice in angles around the eye. Its cells grow
+	// wide with the distance, but no higher: a ripple out there is seen from the
+	// side, and its light lies on the water as a level dash. Each row has one
+	// width, and they change in steps.
+	vec2 g = vec2(atan(out_.x,-out_.y),atan(high,reach))*focal*vec2(.85,1.3279);
+	float narrow = 4.4/high*sin((floor(g.y)+.5)/(focal*1.3279));
+	narrow = exp2(.25*floor(4.*log2(clamp(narrow,.17,1.))));
+	g.x = g.x*narrow+g.y*.5;
 	vec2 cell = floor(g);
 	vec2 f = g-cell;
 	float upper = step(1.,f.x+f.y);
@@ -422,7 +426,7 @@ void fragment() {
 		at.y += (luck.x-.5)*.7;
 		at.y /= 1.1547;
 		at.x -= at.y*.57735;
-		at /= focal*vec2(.85,1.15);
+		at /= focal*vec2(.85*narrow,1.15);
 		float d = min(high/max(tan(at.y),.004),150.);
 		vec2 onward = vec2(sin(at.x),-cos(at.x));
 		vec2 q = eye.xz+onward*d;
@@ -485,9 +489,16 @@ void fragment() {
 		// thing is, the wider the ripples that no ray has seen tear it apart.
 		float off = found.z>0. ? found.z : 60.;
 		float torn = .9*calm*focal*off/(off+far);
-		vec3 mirror = min(night_linear(textureLod(below,inside,clamp(log2(1.+torn)-.7,0.,4.8)).rgb),vec3(3.));
-		mirror = max(mirror-air,vec3(0.))/clear_;
-		mirror = mix(mirror,night_deck(r),smoothstep(0.,.08,max(abs(uv.x-.5),abs(uv.y-.5))-.5));
+		// The picture has one size only. Where those ripples would blur it, and
+		// beyond its edge, the wood and the sky over it are worked out. Or else each
+		// ray brings home another needle, and the water glitters like foil.
+		float blind = smoothstep(12.,40.,torn)*smoothstep(7.,16.,off);
+		blind = max(blind,smoothstep(0.,.08,max(abs(uv.x-.5),abs(uv.y-.5))-.5));
+		vec3 mirror = night_deck(r)*woods_open(place,r);
+		if (blind<1.) {
+			vec3 shown = min(night_linear(textureLod(below,inside,0.).rgb),vec3(3.));
+			mirror = mix(max(shown-air,vec3(0.))/clear_,mirror,blind);
+		}
 		// What light there is behind the gate stands low between the trunks.
 		mirror += NIGHT_FLATS*(.42*still*smoothstep(0.,.7,r.z)*exp(-3.*r.y)*smoothstep(2.,9.,off));
 		// A thing close by darkens the water it is seen in, too, so that its image
