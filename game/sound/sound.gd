@@ -58,15 +58,15 @@ const CHAIR_AT := 1.64
 const CHAIR_VOICE_AT := 2.45
 const DEFAULT_CHAIR := Vector3(-.732,.43,1.671)
 const BEYOND := Vector3(0,1.32,8.65)
-# What stays on a line after the last voice. A telephone has only its own
-# hiss. An open radio brings in the rain at the other end.
-const OPEN_LINE := {"phone":{"line":.07}, "radio":{"line":.035, "side":.053}}
-const RELEASE := {"phone":["hangup",.47], "radio":["clear",.38]}
 const MEMORY_NAMES := {
 	"lamp":"a switch snaps", "cassette":"a key clicks down", "rewind":"a reel whirs",
 	"page_down":"a page turns", "pickup":"a receiver lifts", "sit":"a chair creaks",
 	"rise":"casters roll"
 }
+# What stays on a line after the last voice. A telephone has only its own
+# hiss. An open radio brings in the rain at the other end.
+const OPEN_LINE := {"phone":{"line":.07}, "radio":{"line":.035, "side":.053}}
+const RELEASE := {"phone":["hangup",.47], "radio":["clear",.38]}
 
 # Banks feed a short common room and an output ceiling. The voice stays dry.
 var _buses: Dictionary = {}
