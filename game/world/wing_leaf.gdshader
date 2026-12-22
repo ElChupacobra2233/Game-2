@@ -14,7 +14,7 @@ void fragment() {
 	vec2 at = wing_lay(p,g);
 	vec4 pores = wing_grit(at,dFdx(at),dFdy(at));
 	vec3 albedo = room_linear(wood.rgb)*(1.+.10*pores.z);
-	float edge = 1.-smoothstep(.1,.9,COLOR.a);
+	float edge = smoothstep(.1,.9,wing_arris(COLOR.a));
 	// The arris has been knocked down to the wood all round.
 	float bare = smoothstep(.45,.75,edge+.35*pores.z);
 	albedo = mix(albedo,vec3(.150,.098,.055),.75*bare);

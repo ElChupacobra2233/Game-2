@@ -44,6 +44,11 @@ float wing_hairline(float off, float wide, float pixel) {
 	return (1.-smoothstep(.35*w,.75*w,abs(off)))*min(1.,wide/w);
 }
 
+// How worn an edge looks. A band finer than a pixel would break into dashes.
+float wing_arris(float open) {
+	return (1.-open)/max(1.,2.6*fwidth(open));
+}
+
 float wing_hash(vec2 p) {
 	p = fract(p*vec2(.1031,.1097));
 	p += dot(p,p.yx+33.33);

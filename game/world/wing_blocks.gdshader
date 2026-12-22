@@ -9,10 +9,10 @@ uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wear : filter_linear_mipmap, repeat_disable;
 
 const vec3 UPPER = vec3(.400,.360,.262);	// Off-white of 1974, gone yellow.
-const vec3 LOWER = vec3(.040,.074,.066);	// Gloss, to be washed down.
+const vec3 LOWER = vec3(.056,.098,.086);	// Gloss, to be washed down.
 const vec3 BEFORE = vec3(.150,.172,.128);	// What was on the wall until then.
 const vec3 BARE = vec3(.215,.200,.168);
-const vec3 SALT = vec3(.480,.465,.425);
+const vec3 SALT = vec3(.360,.345,.305);
 
 void fragment() {
 	vec3 g = normalize(room_normal);
@@ -43,8 +43,9 @@ void fragment() {
 	// Lost paint: first down to the coat before, then to the block.
 	float split = (mark.a-.5)*.06;
 	float loose = .0020+.050*mark.b*mark.b+.05*exp(-abs(split)/.010)+.10*mark.g*mark.g;
-	float gone = smoothstep(1.-loose,1.006-loose,coat.b);
-	float deep = smoothstep(1.-.42*loose,1.008-.42*loose,coat.b);
+	vec2 due = pow(vec2(1.-loose,1.-.42*loose),vec2(6.));
+	float gone = smoothstep(due.x,due.x+.05,coat.b);
+	float deep = smoothstep(due.y,due.y+.06,coat.b);
 	float rim = gone*(1.-gone)*4.;
 	albedo = mix(albedo,mix(BEFORE,UPPER*.62,low)*(.8+.4*coat.r),gone);
 	albedo = mix(albedo,BARE*(.86+.30*pores.z),deep);
@@ -56,8 +57,9 @@ void fragment() {
 	vec4 cloud = textureGrad(grit,at*1.7,dx*1.7,dy*1.7)*2.-1.;
 	float damp = mark.g;
 	albedo *= mix(vec3(1.),vec3(.70,.60,.46),smoothstep(.04,.42,damp));
-	float powder = smoothstep(.30,1.05,damp*(1.02+.42*cloud.z+.30*shape.b+.22*(1.-shape.a)+.50*gone)+.10*pores.z*damp);
-	albedo = mix(albedo,SALT*(.72+.20*pores.z),.62*powder);
+	float seat = .34*shape.b+.24*(1.-shape.a)+.30*gone;
+	float powder = smoothstep(.0,.30,damp*(1.10+seat)+.34*cloud.z+.16*pores.z-.66)*smoothstep(.02,.20,damp);
+	albedo = mix(albedo,SALT*(.80+.24*pores.z+.16*cloud.w),.74*powder);
 	rough = mix(rough,.95,max(powder,.5*smoothstep(.05,.45,damp)));
 
 	// Soot in the pores, dust on ledges, and hands.

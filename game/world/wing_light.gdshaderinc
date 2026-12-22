@@ -34,6 +34,7 @@ global uniform vec4 wing_power;		// Tubes, strip, emergency lens, hall.
 // Finishes that ask for the lamp of the dispatch desk get the one over the board.
 const vec3 ROOM_LAMP = vec3(1.,.66,.33);
 const vec3 ROOM_BULB = vec3(4.1,2.2,6.01);
+const vec2 WING_TOE = vec2(1.4,.035);
 // Lights that cast live shadows carry this value in light_specular.
 const float ROOM_SHADOWED = 1.09375;
 
@@ -171,7 +172,11 @@ RoomLight room_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 	}
 	light.tubes = room_tone(tone.xy*tone.xy);
 	light.strip = room_tone(tone.zw*tone.zw);
-	light.falling = room_mix(fall,light.tubes,light.strip)+torch_return(p,n);
+	light.falling = room_mix(fall,light.tubes,light.strip);
+	// The grading of the game loses the darkest tenth of what film would keep.
+	// Give it back here, where a lamp only reaches by detours.
+	light.falling *= 1.+WING_TOE.x*exp(-dot(light.falling,vec3(.2126,.7152,.0722))/WING_TOE.y);
+	light.falling += torch_return(p,n);
 	light.around = room_mix(light.toward,light.tubes,light.strip);
 	return light;
 }

@@ -176,7 +176,7 @@ def door():
         add("iron", *[turned(m.warp(bent)) for m in [mitred(rim, [(-a, y-b), (a, y-b), (a, y+b), (-a, y+b)], r=.0010, cuts=8).move(0, 0, z)]])
         add("void", turned(box(2*a, 2*b, .0008, .0002).move(0, y, z+.0002)))
         for k in range(11):
-            blade = run([(0, .0125), (.0016, .0131), (.0115, .0012, .0010), (.0112, -.0010), (.0098, -.0008)], -a, a, .0006, ticks=np.linspace(-.24, .24, 9), caps="", inner=.004)
+            blade = run([(0, .0125), (.0016, .0131), (.0115, .0012, .0010), (.0112, -.0010), (.0098, -.0008)], -a, a, .0006, ticks=np.linspace(-.24, .24, 5), caps="", inner=.004)
             add("iron", turned(blade.move(0, y-b+.0150+k*.0276, z-.0012).warp(bent).shade(.72)))
         for sx in (-1, 1):
             for sy in (-1, 1):
@@ -220,7 +220,7 @@ def door():
     add("brass", edge(latch.move(0, .0100, .0060).handled(.5)))
     add("void", edge(box(.0120, .0300, .0006, .0001).move(0, -.0350, .0011)))
     for y in HINGES:
-        barrel = knuckle(.0068, .0226, 5, 14).kept(.35)
+        barrel = knuckle(.0068, .0226, 5, 10).kept(.35)
         tips = lathe([(0, -.0625), (.0056, -.0620), (.0062, -.0570), (.0062, .0570), (.0056, .0620), (0, .0625)], 12, .0008).kept(.35)
         for m in (barrel, tips): fx.add("steel", m.move(PIN[0], y, PIN[2]))
         flap = plate(rounded(.0400, .1140, .0050, 4), .0022, .0006).turn("y", 90).move(w/2, y, -.0030)
@@ -265,7 +265,7 @@ def rolled(z, seed):
     line = [(-flange, low), (flange, low), (flange, low+deep*.75), (web+.008, low+deep*1.25), (web, low+deep*2.2), (web, top-deep*2.2), (web+.008, top-deep*1.25),
             (flange, top-deep*.75), (flange, top-.0002), (-flange, top-.0002), (-flange, top-deep*.75), (-web-.008, top-deep*1.25), (-web, top-deep*2.2),
             (-web, low+deep*2.2), (-web-.008, low+deep*1.25), (-flange, low+deep*.75)]
-    beam = run([(a, b, .0024 if abs(a) > .04 else 0) for a, b in line], W, E, .0024, 1, True, np.arange(W+.12, E, .16), "", .008)
+    beam = run([(a, b, .0024 if abs(a) > .04 else 0) for a, b in line], W, E, .0024, 1, True, np.arange(W+.12, E, .30), "", .008)
     rough = lumps(seed, .9)
     mesh = rubs(beam.move(0, 0, z), seed+1, .34).shade(dirt(seed+2, .7, .22))
     mesh.e = np.where(mesh.e < .4, np.maximum(mesh.e, .34+.30*rough(mesh.p)), mesh.e)
@@ -457,7 +457,7 @@ def cables(fx):
         fx.add(stock, tube(path, r, n=n, e=1.).shade(np.asarray(tone, float)*np.ones(3)).shade(dirt(seed, .30, .30)))
         return path
     # Bundles: centre line, then the cables around it.
-    bundles = (((x0-.118, .0000), 7, .0088, "lead", .11, 501), ((x0-.030, 0.), 7, .0074, "cloth", .13, 521), ((x0+.074, 0.), 6, .0100, "lead", .16, 541))
+    bundles = (((x0-.118, .0000), 7, .0088, "lead", .16, 501), ((x0-.030, 0.), 7, .0074, "cloth", .19, 521), ((x0+.074, 0.), 6, .0100, "lead", .21, 541))
     for (cx, cy), count, r, stock, pitch, seed in bundles:
         f = lumps(seed, 1.6)
         around = [(0., 0.)]+[(2.02*r*cos(t), 2.02*r*sin(t)) for t in np.arange(6)*pi/3+pi/6]
@@ -466,6 +466,7 @@ def cables(fx):
         z = step
         core = np.stack([cx+.010*f(np.stack([0*z, 0*z, z], 1)), BED+3.02*r-slack(z)-dip(z), z], 1)
         for k, (a, b) in enumerate(around):
+            if k == 0: continue			# Nobody will ever see the one in the middle.
             turn = twist*(z-6.)
             path = core+np.stack([a*np.cos(turn)-b*np.sin(turn), a*np.sin(turn)+b*np.cos(turn), 0*z], 1)
             path += .0007*np.random.default_rng(seed+k).normal(0, 1, path.shape)*[1, 1, 0]
@@ -501,7 +502,7 @@ def cables(fx):
 
 def lace(fx, c, r, rng, way=(0, 0, 1)):
     """One turn of waxed twine with its knot."""
-    a = np.linspace(0, 2*pi, 11)[:-1]
+    a = np.linspace(0, 2*pi, 10)[:-1]
     ring = np.stack([(r+.0009)*np.cos(a), (r+.0009)*np.sin(a), .0030*np.sin(a+rng.uniform(0, 6))], 1)
     knot = rng.uniform(3.4, 5.9)
     parts = tube(ring, .0011, n=3, closed=True, e=.8)+lathe([(0, -.0030), (.0026, 0, 0), (0, .0030)], 5, 0., axis="x").move((r+.0018)*cos(knot), (r+.0018)*sin(knot), 0)
@@ -535,7 +536,7 @@ def striplight():
         for x, way in ((a, -1), (b, 1)):
             cap = [(0, 0), (.0186, 0), (.0186, .0130), (.0172, .0142), (0, .0145)] if way < 0 else [(0, 0), (.0172, .0003), (.0186, .0015), (.0186, .0145), (0, .0145)]
             fx.add("tin", lathe(cap, 18, .0008, axis="x").kept(.4).move(x-.0005 if way < 0 else x-.0140, ty, z))
-        glass = tube([(a+t*(b-a), ty, z) for t in np.linspace(0, 1, 25)], plan.TUBE, n=16, e=1.)
+        glass = tube([(a+t*(b-a), ty, z) for t in (0, .03, .08, .16, .5, .84, .92, .97, 1)], plan.TUBE, n=16, e=1.)
         # UV runs along the tube, and v says which lamp it is.
         glass.uv = np.stack([(glass.p[:, 0]-a)/(b-a), np.full(len(glass.p), 0. if s < 0 else 1.)], 1)
         glass.tone[:] = [1, 0, 0]
@@ -578,12 +579,12 @@ def hood():
         x = z-cz
         r, half = plan.LAMP
         # Porcelain holder on the north side of each lamp, on a bent foot.
-        fx.add("porcelain", lathe([(0, -.0420), (.0170, -.0420), (.0170, -.0060), (.0135, 0), (0, 0)], 18, .0020, axis="x").move(x-half-.0010, ly, out))
+        fx.add("porcelain", lathe([(0, -.0420), (.0170, -.0420), (.0170, -.0060), (.0135, 0), (0, 0)], 14, .0020, axis="x").move(x-half-.0010, ly, out))
         fx.add("steel", box(.0160, .0560, .0014, .0004).move(x-half-.0240, ly+.0330, out-.0160))
         fx.add("tin", lathe([(0, 0), (.0125, 0), (.0125, .0120), (0, .0120)], 16, .0010, axis="x").move(x-half-.0040, ly, out))
-        a = np.linspace(0, 1, 13)
+        a = np.array([0, .06, .16, .40, .70, .88, .93, .97, .99, 1.])
         shape = np.minimum(1, np.sqrt(np.clip(1-((a-.88)/.12).clip(0)**2, 0, 1)))*np.minimum(1, .72+a*3.)
-        glass = tube([(x-half+t*2*half, ly, out) for t in a], np.maximum(r*shape, .0006), n=14, e=1.)
+        glass = tube([(x-half+t*2*half, ly, out) for t in a], np.maximum(r*shape, .0006), n=12, e=1.)
         glass.uv = np.stack([(glass.p[:, 0]-x+half)/(2*half), np.full(len(glass.p), k/3.)], 1)
         glass.tone[:] = [0, 1, 0]
         fx.add("glow", glass)
@@ -627,10 +628,10 @@ def emergency():
     for k in range(4):
         a = k*pi/4
         wire = curve([(.0520*cos(a), .0520*sin(a), .0210), (.0510*cos(a), .0510*sin(a), out+.010), (.0330*cos(a), .0330*sin(a), out+.0380), (0, 0, out+.0460),
-                      (-.0330*cos(a), -.0330*sin(a), out+.0380), (-.0510*cos(a), -.0510*sin(a), out+.010), (-.0520*cos(a), -.0520*sin(a), .0210)], 4)
-        fx.add("zinc", tube(wire, .0016, n=5, e=.5))
+                      (-.0330*cos(a), -.0330*sin(a), out+.0380), (-.0510*cos(a), -.0510*sin(a), out+.010), (-.0520*cos(a), -.0520*sin(a), .0210)], 3)
+        fx.add("zinc", tube(wire, .0016, n=4, e=.5))
     for d, r in ((out+.004, .0515), (.0230, .0524)):
-        a = np.linspace(0, 2*pi, 29)[:-1]
+        a = np.linspace(0, 2*pi, 23)[:-1]
         fx.add("zinc", tube(np.stack([r*np.cos(a), r*np.sin(a), 0*a+d], 1), .0016, n=5, closed=True, e=.5))
     conduit(fx, [(0, .0600, .0130), (0, .2480, .0130), (0, .2600, .0700)], .0085, "zinc", (), 462, 9)
 
@@ -663,7 +664,7 @@ def mats():
         m.uv = np.stack([np.minimum(flat[0], 1-flat[0])*w, np.minimum(flat[1], 1-flat[1])*d], 1)
         lo = Mesh(m.p*[1, 0, 1]+[0, .0012, 0], -m.n, m.t, 1., m.uv, m.tone*.5) if curl else None
         fx.add("matting", m, *([lo] if lo is not None else []))
-    mat(3.652, 6.046, .957, 2.390, 471, (-1, 1, .30, .034))
+    mat(3.652, 6.046, .957, 2.390, 471, (-1, -1, .34, .040))
     mat(2.180, 5.188, 1.391, .840, 472)
 
 

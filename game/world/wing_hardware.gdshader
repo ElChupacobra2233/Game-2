@@ -33,7 +33,7 @@ void fragment() {
 	vec4 pores = wing_grit(at,dx,dy);
 	vec3 stock = room_linear(COLOR.rgb);
 	float kind = floor(UV.y+.5);
-	float arris = 1.-COLOR.a;
+	float arris = wing_arris(COLOR.a);
 	float rough = UV2.x, metal = UV2.y, cavity = 1.;
 	vec2 slope = vec2(0.);
 	vec3 albedo;

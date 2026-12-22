@@ -10,7 +10,7 @@ real one was. All of them go to game/world/finishes:
 
     wing_blocks.png        2.4 x 1.2 m of hollow block, painted many times
         R  tone of the paint, .5 is neutral       G  dirt in pores and joints
-        B  how soon a flake lets go, 1 first      A  roughness
+        B  how soon a flake lets go, to the 6th    A  roughness
     wing_blocks_relief.png
         R, G  slope towards +u and up, .5 flat    B  depth of a joint
         A  how open the point is
@@ -149,7 +149,8 @@ def blocks():
     flake[order] = np.linspace(0., 1., rank.size, dtype=F)
     flake = flake.reshape(rank.shape)
     flake *= .35 + .65 * fade(-.002, .003, far)
-    flake = s.soften(flake, .0009)
+    # Only the first of them ever go. Give those most of the steps there are.
+    flake = s.soften(flake, .0009)**6
 
     rough = .57 + .035 * s.noise(.35, .05, 1.2) + .020 * hair + .16 * dirt - .05 * drowned
     cavity = s.open(height, .0016, .0050) * (1. - .20 * dirt)
@@ -411,7 +412,7 @@ def scale():
     return {k: vec('WING_' + k.upper()) for k in ('north', 'east', 'south', 'west', 'floor', 'ceiling')}
 
 
-SHEET = 988, 1232
+SHEET = 992, 1232
 SPAN = {'north': (plan.EAST - plan.SILL, plan.HEIGHT), 'south': (plan.EAST - plan.SILL, plan.HEIGHT),
         'east': (plan.SOUTH - plan.NORTH, plan.HEIGHT), 'west': (plan.SOUTH - plan.NORTH, plan.HEIGHT),
         'floor': (plan.EAST - plan.SILL, plan.SOUTH - plan.NORTH), 'ceiling': (plan.EAST - plan.SILL, plan.SOUTH - plan.NORTH)}
@@ -441,14 +442,21 @@ def stair(s, points, fork=.0):
     return best
 
 
-def climb(x, y, steps, way):
-    """Corner points of a stair through the bond, in metres from the floor."""
-    out = [(x, y)]
+def climb(x, y, steps, way, foot=.0, head=.0):
+    """Corner points of a stair through the bond, in metres from the floor. It
+    starts at the upright joint next to x in the course on top of y, and runs on
+    from both ends for a little: up the block below and into the bed above."""
+    course = int(round(y / COURSE))
+    y = course * COURSE
+    shift = .5 * BLOCK * (course % 2 == 0)
+    x = round((x - shift) / BLOCK) * BLOCK + shift
+    out = [(x - way * .3 * foot, y - foot), (x, y)] if foot else [(x, y)]
     for k in range(steps):
         out.append((x, y + COURSE))
         y += COURSE
         out.append((x + way * .5 * BLOCK, y))
         x += way * .5 * BLOCK
+    if head: out[-1] = (out[-2][0] + way * head, y)
     return out
 
 
@@ -493,19 +501,20 @@ def walls(name, seed):
         door = np.maximum(np.abs(x - 5.63) - .4985, up - 2.199)
         grime += .42 * np.exp(-np.maximum(door, 0.) / .035) * fade(.1, .5, up) + .22 * np.exp(-np.maximum(door, 0.) / .12) * np.exp(-((up - 1.2) / .35)**2)
         knocked += .40 * np.exp(-np.maximum(door, 0.) / .03)
-        cut([(5.13, 2.20)] + climb(5.0, 2.2, 2, -1)[0:] + [(4.60, 2.68)])
-        cut([(6.13, 2.10), (6.2, 2.2), (6.2, 2.4), (6.4, 2.4), (6.4, 2.6), (6.6, 2.6), (6.6, 2.8)])
-        cut(climb(7.4, .4, 4, 1)[:7])
+        # From both corners of the opening up to the slab, as in every such wall.
+        cut([(5.150, 2.2)] + climb(4.9, 2.2, 2, -1, head=.12))
+        cut([(6.110, 2.2)] + climb(6.4, 2.2, 3, 1, head=.10))
+        cut(climb(7.3, .4, 4, 1, .05, .13))
     if name == 'south':
-        cut(climb(1.6, 1.0, 6, 1))
-        cut(climb(4.4, .2, 5, -1)[1:9])
+        cut(climb(1.6, 1.0, 6, 1, .04, .10))
+        cut(climb(4.4, .2, 5, -1, head=.12))
         # Pipes sweat behind the batteries.
         grime += .20 * np.exp(-((up - .75) / .25)**2) * np.exp(-((x - 2.6) / 1.1)**2)
     if name == 'north':
-        cut([(3.4, 2.72), (3.4, 2.6), (3.2, 2.6), (3.2, 2.4), (3.0, 2.4), (3.0, 2.2), (3.0, 2.06)])
-        cut(climb(1.2, .0, 3, 1)[1:])
+        cut(climb(3.0, 1.8, 4, 1, .06, .12))
+        cut(climb(1.2, .2, 3, 1, head=.08))
     if name == 'east':
-        cut(climb(6.8, 1.2, 6, 1)[:11])
+        cut(climb(7.3, 1.2, 3, 1, .03, .10))
         # Heat of the lamps over the board has drawn soot up the wall.
         grime += .34 * np.exp(-((x - 6.01) / .85)**4) * fade(1.95, 2.35, up) * (1. + .2 * s.noise(.10, .02, 1.))
     # Bundles and boxes stood against it, and their ghosts are cleaner.

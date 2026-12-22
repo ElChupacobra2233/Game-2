@@ -60,7 +60,7 @@ DUSK = np.array([.96, 1., 1.16])
 # Linear colours of what stands in the room, for the light that it sends on.
 PAINT = {
     # The shell: walls, floor, slab and what is built into them.
-    'blocks': (.355, .315, .230), 'dado': (.038, .076, .069), 'lino': (.082, .070, .053), 'slab': (.190, .172, .142),
+    'blocks': (.355, .315, .230), 'dado': (.056, .096, .084), 'lino': (.082, .070, .053), 'slab': (.190, .172, .142),
     'cove': (.020, .019, .017), 'frame': (.070, .096, .080), 'leaf': (.120, .062, .026), 'beam': (.080, .087, .075),
     'mortar': (.250, .225, .175), 'zinc': (.230, .238, .220), 'steel': (.26, .27, .25), 'tin': (.42, .43, .40),
     'brass': (.26, .17, .06), 'grip': (.36, .25, .11), 'iron': (.045, .052, .048), 'void': (.002, .002, .002),
@@ -106,12 +106,19 @@ DRAFT = {'direct': 16, 'bounce': 64, 'coarse': 5., 'soft': 1.5, 'near': 16, 'far
 CALM = {'lens': .5, 'hall': .5}
 
 
+# The room is exposed for its lamps, and film would lose the corners. Let every
+# surface but the sheet at the lamps send on a little more than its paint does.
+FILL = 1.35
+
+
 def colour(name, stock):
     if name in PAINT:
-        return PAINT[name]
-    if name.startswith('console_'):
-        return .05, .05, .05
-    return hall.finish(name, stock)
+        tone = PAINT[name]
+    elif name.startswith('console_'):
+        tone = .05, .05, .05
+    else:
+        tone = hall.finish(name, stock)
+    return tone if name == 'stoved' else tuple(min(.78, v * FILL) for v in tone)
 
 
 def lamps():

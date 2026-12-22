@@ -5,11 +5,10 @@ extends RefCounted
 
 const Wing := preload("res://world/wing.gd")
 const Hall := preload("res://world/hall.gd")
-const SHEETS := "res://world/finishes/wing_"
 ## Numbers that wing_hardware.gdshader knows. Paint on iron is the rest.
 const STUFF := {"steel":1,"tin":1,"chrome":1,"copper":5,"brass":5,"jack":5,"grip":8,"zinc":6,"mortar":9,
 	"stoved":7,"porcelain":7,"seal":3,"rubber":3,"void":3,"cove":3,"bakelite":3,"urea":3,"pvc":3,"lead":3,"ivory":3,"wine":3,"coil":3,"joint":3,"empty":3,
-	"cloth":4,"twine":4,"strap":4,"oak":4,"paper":4,"ticket":4}
+	"cloth":4,"twine":4,"strap":4,"paper":4,"ticket":4}
 ## Tint, roughness, metal and, under paint, the repeat of its mottle in metres.
 const STOCKS := {
 	"zinc":["999c96",.50,.80,.0],"tin":["b3b5ae",.36,.80,.0],"grip":["c9a873",.24,.90,.0],"void":["060606",.95,.0,.0],
@@ -19,13 +18,14 @@ const STOCKS := {
 }
 ## Finishes with a sheet: the shader and what lies on it.
 const LAID := {
-	"blocks":["wing_blocks",{"surface":"blocks","relief":"blocks_relief","wear":"wear"}],
-	"lino":["wing_tiles",{"surface":"tiles","relief":"tiles_relief","wear":"wear"}],
-	"slab":["wing_slab",{"relief":"slab","wear":"wear"}],
-	"leaf":["wing_leaf",{"surface":"leaf","relief":"leaf_relief"}],
-	"matting":["wing_matting",{"surface":"blocks","wear":"wear"}],
-	"prints":["wing_print",{"ink":"prints"}],
-	"cobweb":["wing_veil",{"ink":"prints"}],
+	"blocks":["wing_blocks",{"surface":"wing_blocks","relief":"wing_blocks_relief","wear":"wing_wear"}],
+	"lino":["wing_tiles",{"surface":"wing_tiles","relief":"wing_tiles_relief","wear":"wing_wear"}],
+	"slab":["wing_slab",{"relief":"wing_slab","wear":"wing_wear"}],
+	"leaf":["wing_leaf",{"surface":"wing_leaf","relief":"wing_leaf_relief"}],
+	"oak":["wing_timber",{"surface":"hall_boards_rail","relief":"hall_boards_rail_relief"}],
+	"matting":["wing_matting",{"surface":"wing_blocks","wear":"wing_wear"}],
+	"prints":["wing_print",{"ink":"wing_prints"}],
+	"cobweb":["wing_veil",{"ink":"wing_prints"}],
 	"glow":["wing_lamp",{}]
 }
 
@@ -39,7 +39,7 @@ static func fill(room: Node3D) -> void:
 		made.shader = load("res://world/%s.gdshader"%LAID[key][0])
 		made.resource_name = key
 		made.set_shader_parameter("grit",Hall.GRIT)
-		for sheet in LAID[key][1]: made.set_shader_parameter(sheet,load(SHEETS+LAID[key][1][sheet]+".png"))
+		for sheet in LAID[key][1]: made.set_shader_parameter(sheet,load("res://world/finishes/%s.png"%LAID[key][1][sheet]))
 		var stock: StandardMaterial3D = room._finish(key,"ffffff",.8)
 		if key=="cobweb": stock.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		if key=="glow": stock.emission_enabled = true

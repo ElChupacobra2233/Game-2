@@ -46,6 +46,11 @@ class LineRoom extends "res://world/line_room.gd":
 	func _batch_static() -> void:
 		pass
 
+	# The shell is modelled in pieces as long as the room, and their boxes would
+	# fill it up. Nothing in there reads this field any more.
+	func _fixture(_parent: Node3D, _title: String) -> void:
+		pass
+
 func _initialize() -> void:
 	call_deferred("_dump")
 

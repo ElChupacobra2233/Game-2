@@ -69,6 +69,9 @@ func _lit(path: String) -> Shader:
 func _stuff(stock: StandardMaterial3D) -> float:
 	return Goods.stuff(stock)
 
+func _is_hardware(mat: StandardMaterial3D) -> bool:
+	return not Goods.laid(mat) and super(mat)
+
 func _ready() -> void:
 	_traced = true
 	_weathered = true
