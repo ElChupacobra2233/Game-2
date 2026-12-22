@@ -183,6 +183,22 @@ class Hands:
         s.ang = packed(s.C, bent(s.C, s.x, s.C.rest, (1., 0.), 5.), much)
         s.firm(firm)
 
+    def cuffs(s, firm=30., wide=.052, flat=.35):
+        """The ends of the sleeves are double and taped. They stand open, a little flattened by their own weight."""
+        c, C = s.C.c, s.C
+        for side in 'lr':
+            name = 'sleeve_' + side
+            m = c.pn == name
+            g = np.zeros(c.n, bool)
+            g[c.part[m][c.uv[m, 1] > cut.SLEEVE - wide]] = True
+            g = g[C.H].all(1)
+            round_ = sum(np.linalg.norm(np.diff(c.uv[c.edges[name, k]], axis=0), axis=1).sum() for k in ('cufff_' + side, 'cuffb_' + side)) / (2 * np.pi)
+            e = s.x[C.H[g, 1]] - s.x[C.H[g, 0]]
+            along = (e[:, 1] / np.linalg.norm(e, axis=1)) ** 2
+            s.ang[g] = wear.SIGN * .577 * C.h / round_ * along * (1 - flat) + np.clip(wear.angles(s.x, C.H[g]), -1.2, 1.2) * flat
+            C.k = C.k.copy()
+            C.k[g] = C.k0[g] * firm
+
     def folds(s, much, seed=None, side=None):
         s.x = pressed(s.C, s.x, FOLDS if seed is None else stuffed(s.C, s.x, seed, side), much)
         s.v = None
@@ -332,11 +348,11 @@ class Hands:
         s.C.tacks = (np.r_[q, np.stack([a for a, _ in s.tied])], np.r_[l, [d for _, d in s.tied]],
                 np.r_[k, np.full(len(s.tied), 2e-6)])
 
-    def elbow(s, side, mid, at, deep, out, sag, back, way, half=.075, up=.095, hold=3.):
+    def elbow(s, side, mid, at, deep, out, sag, back, way, half=.075, up=.095, hold=3., gap=.003):
         """an arm that dried bent: the cloth above hangs out over the forearm, and a deep crease under it"""
         c, C = s.C.c, s.C
         old = C.tacks
-        C.stick(C.tuck(side, deep, at, mid), .03)
+        C.stick(C.tuck(side, deep, at, mid, gap=gap), .03)
         C.tacks = tuple(np.concatenate(k) for k in zip(old, C.tacks))
         m = c.pn == 'sleeve_' + side
         u, v = c.uv[m].T

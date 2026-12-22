@@ -25,8 +25,9 @@ BASE = dict(dt=1 / 60, substeps=17, frames=60, every=2, led=0, gravity=9.81, dra
 class Cloth:
     """the coat as woven triangles, hinges and tethers"""
     def __init__(s, h, B=4e-5, density=.5, seed=7, loop=.058, half=.012, crumple=1., wseed=5, fold=2.6, collar=2.2,
-            cling=0., hug=0., M=None):
-        s.made = dict(B=B, density=density, seed=seed, loop=loop, half=half, crumple=crumple, wseed=wseed, fold=fold, collar=collar, cling=cling, hug=hug)
+            cling=0., hug=0., tape=.24, M=None):
+        s.made = dict(B=B, density=density, seed=seed, loop=loop, half=half, crumple=crumple, wseed=wseed, fold=fold, collar=collar, cling=cling, hug=hug,
+                tape=tape)
         c = s.c = Coat(h, seed, density, M)
         c.crease = 10.
         s.h = h
@@ -37,7 +38,7 @@ class Cloth:
         name = np.array(c.names)[c.panel[T[:, 0]]]
         # tape runs in the hem above each cuff and draws it together
         v = uv[T].mean(1)[:, 1] - (cut.SLEEVE - .062)
-        draw = 1 - .24 * np.char.startswith(name.astype(str), 'sleeve') * np.exp(-(v / max(.008, .5 * h)) ** 2) * min(1., .012 / h)
+        draw = 1 - tape * np.char.startswith(name.astype(str), 'sleeve') * np.exp(-(v / max(.008, .5 * h)) ** 2) * min(1., .012 / h)
         s.weave[:, [0, 2]] /= draw[:, None]
         s.firm = np.where(np.isin(name, ['collar', 'leaf']), 1.8, 1.)
         s.pad = np.ones(c.n)
@@ -81,7 +82,7 @@ class Cloth:
             L.append(g[m])
         s.tacks = (np.concatenate(P), np.concatenate(L), np.full(sum(map(len, P)), comply))
 
-    def tuck(s, side, deep, at=.335, mid=.11, half=.105):
+    def tuck(s, side, deep, at=.335, mid=.11, half=.105, gap=.003):
         """an elbow that was dried bent keeps a fold across its inside, deepest in the middle and never straight"""
         r = np.random.default_rng(s.made['wseed'] * 10 + ord(side))
         p = r.uniform(0, 2 * np.pi, 4)
@@ -90,7 +91,7 @@ class Cloth:
         v = at + .012 * t + .009 * np.sin(2.4 * t + p[1]) + .004 * np.sin(6.1 * t + p[2])
         u = mid + half * t
         return [('sleeve_' + side, np.stack([u, v - .45 * d], 1), np.stack([u, v + .55 * d], 1),
-                .003 + .008 * np.abs(t) * (.6 + .4 * np.sin(5.2 * t + p[3])))]
+                gap + .008 * np.abs(t) * (.6 + .4 * np.sin(5.2 * t + p[3])))]
 
     def finer(s, x, **new):
         """half the grain, in the same place"""
