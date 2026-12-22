@@ -467,6 +467,8 @@ void fragment() {
 		vec3 mirror = min(night_linear(textureLod(below,inside,clamp(log2(1.+torn)-.7,0.,3.5)).rgb),vec3(3.));
 		mirror = max(mirror-air,vec3(0.))/clear_;
 		mirror = mix(mirror,night_deck(r),smoothstep(0.,.08,max(abs(uv.x-.5),abs(uv.y-.5))-.5));
+		// What light there is behind the gate stands low between the trunks.
+		mirror += NIGHT_FLATS*(.42*still*smoothstep(0.,.7,r.z)*exp(-3.*r.y)*smoothstep(2.,9.,off));
 		// A thing close by darkens the water it is seen in, too, so that its image
 		// starts out black and whole and goes to pieces on the way down.
 		float here = found.z>0. ? exp(-found.z/1.1) : 0.;

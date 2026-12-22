@@ -137,6 +137,10 @@ void fragment() {
 	vec3 deck = porch_deck(p,ray,rough,off);
 	float sky = max(woods_open(p,ray),.36*smoothstep(0.,.7,ray.z))*smoothstep(0.,.6,traced.a);
 	seen += (night_deck(ray)*(sky*(1.-off))+deck+thrown*.35)*f*form.b;
+	// The light over the flats stands behind everything here, low between the
+	// trunks, and runs along whatever is wet and turned a little away.
+	float edge = pow(1.-ndv,3.);
+	seen += NIGHT_FLATS*(1.5*edge*max(0.,.72*n.y+.22*n.z-.04)*(1.-.65*rough)*form.b*smoothstep(.12,.7,traced.a)*(1.-off));
 	if (kind==1.) {
 		// The bulb behind wet glass, and what is left of it when it is out.
 		float core = pow(ndv,2.5);
