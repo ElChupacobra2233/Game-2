@@ -474,22 +474,22 @@ func nobody() -> void:
 func the_stamp() -> void:
 	# The payroll clock only waits while she sits still. Otherwise it prints
 	# after nine seconds as it always did.
-	open("exchange",1960.)
+	open("exchange",1975.)
 	var from := clock
 	while not game.director.memory.has("punched") and clock-from<20.:
 		if roundi((clock-from)/DT)%60==0: give("key")
 		frame()
 	check(clock-from>8.5 and clock-from<10.,"At work, after %.1f s" % (clock-from))
-	open("exchange",1960.)
+	open("exchange",1975.)
 	game.player.get_up()
 	game.player.position = Vector3(0.,.005,1.24)
 	from = clock
 	until(func(): return game.director.memory.has("punched"),20.)
 	check(not game.player.seated and clock-from>8.5 and clock-from<10.,"On her feet, after %.1f s" % (clock-from))
-	open("exchange",1960.)
+	open("exchange",1975.)
 	step(20.)
 	check(not game.director.memory.has("punched"),"In the chair it waits")
-	open("exchange",1960.)
+	open("exchange",1975.)
 	game.prefs.pace = false
 	game._apply()
 	from = clock
@@ -497,6 +497,16 @@ func the_stamp() -> void:
 	check(clock-from>8.5 and clock-from<10.,"With the option off, after %.1f s" % (clock-from))
 	game.prefs.pace = true
 	game._apply()
+	# Vega's car has the street to itself, and then nine seconds go by.
+	open("exchange",1960.)
+	game.player.get_up()
+	game.player.position = Vector3(0.,.005,1.24)
+	check(game.storm.patrol_passing(),"The car goes by")
+	from = INF
+	while not game.director.memory.has("punched") and game.shift.time<2000.:
+		frame()
+		if from==INF and not game.storm.patrol_passing(): from = clock
+	check(clock-from>8.5 and clock-from<10.,"Not under the car, %.1f s after it" % (clock-from))
 
 func stand_in() -> void:
 	# Somebody keeps the desk while it is held at the terminal. One row each,
@@ -559,6 +569,37 @@ func switched_off() -> void:
 	game._read_prefs({})
 	game._apply()
 
+func the_key() -> void:
+	# The keys are only listed for the first half minute. Whoever is told to
+	# sit still later on is told once more how to sit down.
+	var hud = game.hud
+	open("quiet",2140.)
+	game.player.get_up()
+	step(1.)
+	hud.shown_task = ""
+	step(.1)
+	check(hud.objective.visible and hud.objective.text=="On watch. Sit still and the night passes.","The advice: "+hud.objective.text)
+	check(hud.hint.visible and hud.hint.text==hud.keys.seat+"  Sit","With the key for it: "+hud.hint.text)
+	send(event("pad"))
+	hud.shown_task = ""
+	step(.1)
+	check(hud.hint.visible and hud.hint.text=="↓  Sit","And the button: "+hud.hint.text)
+	give("key")
+	step(11.)
+	check(not hud.objective.visible and not hud.hint.visible,"Both are gone again")
+	hud.shown_task = ""
+	seat()
+	step(.1)
+	check(hud.objective.visible and not hud.hint.visible,"Nothing of the kind for somebody in the chair")
+	# Without the hurry sitting down is only sitting down.
+	game.prefs.pace = false
+	game._apply()
+	game.player.get_up()
+	step(1.2)
+	check(hud.objective.visible and not hud.hint.visible,"Nor with the option off: "+hud.objective.text)
+	game.prefs.pace = true
+	game._apply()
+
 func older() -> void:
 	# Saves from before know nothing of it. Damaged ones are put right.
 	var plain:Dictionary = nights.quiet.duplicate(true)
@@ -618,7 +659,7 @@ func run() -> void:
 	await physics_frame
 	game.station.punch_impact.connect(func(): strikes.append(game.shift.time))
 	evening()
-	var scenes := {"the_run":the_run,"touches":touches,"hold_offs":hold_offs,"switched_off":switched_off,"older":older,
+	var scenes := {"the_run":the_run,"touches":touches,"hold_offs":hold_offs,"switched_off":switched_off,"the_key":the_key,"older":older,
 		"the_room":the_room,"mari":mari,"nobody":nobody,"the_stamp":the_stamp,"stand_in":stand_in}
 	if ResourceLoader.exists(CAMPAIGN) and ResourceLoader.exists(FIXTURE) and game._campaign_ready(): scenes.longer_nights = longer_nights
 	var only := OS.get_cmdline_user_args()

@@ -3,9 +3,10 @@ extends RefCounted
 ## have to say, so nothing tells her to answer. Whoever gets no answer is in
 ## the log, and his words stay on the tape or behind his number.
 ##
-## state.rings holds the second at which each bell starts, or -1 once it has
-## rung. Both ends of a ring are moments of the night. A wait at the CRT stops
-## there, and a clock that runs away is back in its beat before.
+## state.rings holds the second at which each bell starts. Once nobody rings any
+## more it holds the second of that below zero. Both ends of a ring are moments
+## of the night. A wait at the CRT stops there, and a clock that runs away is
+## back in its beat before.
 
 ## Seven bursts of either bell. The caller gives up in the pause after them.
 const RING := 39.5
@@ -128,27 +129,27 @@ static func _begin(s, id: String) -> void:
         s.state.rings.erase(id)
         return
     var at := _opening(s,id,s.time if _line_free(s) and not s.listening else s.time+STEP)
-    s.state.rings[id] = at if at <= _latest(s,id) else -1.0
+    s.state.rings[id] = at if at <= _latest(s,id) else -s.time
     if at == s.time:
         s._second = -1
 
 static func _over(s, id: String) -> void:
-    s.state.rings[id] = -1.0
+    s.state.rings[id] = -s.time
     s.state.seen.last_ring = s.time
 
 ## Lifted, or played at the CRT in the meantime.
 static func heard(s, id: String) -> void:
     if _ringing(s,id):
         _over(s,id)
-    elif s.state.rings.has(id):
-        s.state.rings[id] = -1.0
+    elif expected(s,id):
+        s.state.rings[id] = -s.time
 
 ## A tape on the red line has just come right. A call that nobody has picked up
 ## yet is still ringing, and brings the news itself.
 static func rescued(s, id: String) -> void:
     if s.state.read.has(id) and not s.state.rings.has(id):
         var at: float = s.time+(DARK if s.state.records[id]=="relay_dark" else SOON)
-        s.state.rings[id] = at if at <= _latest(s,id) else -1.0
+        s.state.rings[id] = at if at <= _latest(s,id) else -s.time
 
 ## It has gone wrong again. The next rescue may ring once more.
 static func undone(s, id: String) -> void:

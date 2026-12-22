@@ -97,8 +97,9 @@ verify wired_host -s ../tools/station/threshold_host.gd
 verify wired_walk --fixed-fps 60 -s ../tools/station/threshold_play.gd
 verify wired_pad --fixed-fps 60 -s ../tools/station/threshold_play.gd -- --pad --size=1280x800
 verify last_nine --fixed-fps 60 -s ../tools/qa/last_nine.gd
-verify sitting_still --fixed-fps 60 -s ../tools/qa/vigil.gd -- the_run touches hold_offs switched_off older stand_in
+verify sitting_still --fixed-fps 60 -s ../tools/qa/vigil.gd -- the_run touches hold_offs switched_off the_key older stand_in
 verify slowed_down --fixed-fps 60 -s ../tools/qa/vigil.gd -- the_room mari nobody the_stamp longer_nights
+verify empty_desk --fixed-fps 60 -s ../tools/qa/stand_in.gd
 verify idle_short --fixed-fps 60 -s ../tools/qa/idle_nights.gd -- short
 verify video_flat --fixed-fps 60 -s ../tools/qa/player/monitor.gd -- --flat
 verify movement --fixed-fps 60 -s ../tools/qa/player/motion.gd

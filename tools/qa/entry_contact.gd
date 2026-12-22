@@ -61,7 +61,7 @@ func opening(cut:bool=false)->void:
 		# Reports and people who ring back stop a wait on the way.
 		for _i in 9:
 			if s.time<id: s.act("advance")
-	expect(s.time==1890 and s.state.rings.medic==-1. and s.state.rings["2174"]==-1.,"Relay incident")
+	expect(s.time==1890 and s.state.rings.values().all(func(at): return at<-1320. and at>-1890.) and s.state.rings.keys()==["medic","2174"],"Relay incident %s" % s.state.rings)
 	s.act("breaker" if cut else "relay_police")
 	s.act("archive")
 	s.act("dead_air")

@@ -3,6 +3,9 @@ extends RefCounted
 signal sound(id:String)
 signal caption(text:String)
 const Patrol := preload("res://storm/patrol.gd")
+## Seconds of the shift that a sound which can wait keeps clear of the next
+## thing to happen by itself.
+const CLEAR := 12.
 var memory := {}
 var routine := preload("res://afterimage/routine.gd").new()
 var at_clock:=0.0
@@ -12,6 +15,7 @@ var pair := preload("res://incidents/return_pair.gd").new()
 var entry:=preload("res://incidents/entry_contact.gd").new()
 var last:=preload("res://incidents/last_nine.gd").new()
 var vigil:=preload("res://incidents/vigil.gd").new()
+var stand_in:=preload("res://incidents/stand_in.gd").new()
 var quiet := 0.0
 var distance := 0
 var echo := -1.0
@@ -21,6 +25,7 @@ var watching := Vector3.ZERO
 func _init() -> void:
 	pair.tone.connect(sound.emit)
 	pair.noise.connect(caption.emit)
+	stand_in.caption.connect(caption.emit)
 	restore()
 
 func restore(data:Dictionary={}) -> void:
@@ -36,6 +41,7 @@ func restore(data:Dictionary={}) -> void:
 	entry.setup(memory.entry)
 	last.setup(memory)
 	vigil.setup(memory)
+	stand_in.setup(memory)
 	at_clock=0.
 	quiet = 0
 	still = 0
@@ -53,6 +59,9 @@ func next_moment(shift)->float:
 	for due in [pair.repeats_at(),Patrol.patrol_due(shift.state)]:
 		if due>shift.time: next=minf(next,due)
 	return next
+
+func undisturbed(shift)->bool:
+	return next_moment(shift)-shift.time>CLEAR
 
 func record_gesture(shift,id:String)->void:
 	reprise.record(shift,id)
@@ -106,12 +115,14 @@ func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool,occup
 		still=0.
 		echo=-1.
 		return
-	var free:bool=modal=="" and not speech and items.receiver=="" and shift.ringing=="" and not pair.playing
+	# While Vega's car goes by outside, nothing in here makes a sound.
+	var alone:bool=not speech and not occupied and items.receiver=="" and shift.ringing=="" and not pair.playing and Patrol.patrol_elapsed(shift.state,shift.time)<0.
+	var free:bool=alone and modal==""
 	# Nine seconds away marks the card even while other cues have the room.
 	# The host rechecks the mix when the arm strikes the paper.
-	_payroll(dt,shift,free and not occupied and not viewing,free and space,player)
+	_payroll(dt,shift,free and not viewing,free and space,player)
 	entry.listening(shift,free,modal=="strike")
-	var calm:bool = not occupied and not muted and shift.ringing.is_empty() and not speech and items.receiver=="" and shift.horror<4 and not pair.playing
+	var calm:bool=alone and not muted and shift.horror<4
 	quiet = quiet+dt if calm else 0.0
 	if not calm:
 		echo=-1.
@@ -150,13 +161,12 @@ func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool,occup
 		postpone(31.)
 		return
 	var archived:bool=items.get("tray","records")=="archive"
-	if items.cabinet and shift.horror>=3 and not memory.has("filed") and quiet>16 and _drawer_hidden(player.camera,archived):
+	if items.cabinet and shift.horror>=3 and not memory.has("filed") and quiet>16 and _drawer_hidden(player.camera,archived) and undisturbed(shift):
 		items.cabinet=false
 		memory.filed=true
-		if not archived:
-			sound.emit("drawer")
-			caption.emit("[ Metal slides along a track. ]")
-		# The station already sounds and captions an archive tray itself.
+		# The station sounds an archive tray itself once it moves.
+		if not archived: sound.emit("drawer")
+		caption.emit("[ Metal slides along a track. ]")
 		postpone(37.)
 
 ## Nothing about the card or the clock above it may change in front of her.

@@ -3,6 +3,7 @@ extends RefCounted
 ## On the truck-side detour Vega explicitly leaves the car behind.
 
 const Batch := preload("res://storm/batch.gd")
+const RingBack := preload("res://sim/ring_back.gd")
 const LANE := -20.65
 const PAVEMENT := .327
 const DEPTH := 3.68
@@ -19,19 +20,25 @@ const GOLD := Color("ddab44")
 const RED := Color("de2812")
 const BLUE := Color("1546c9")
 const HEADLIGHT := Color("ffe7bc")
+## From Vega's order to the frontage, and what Tess takes to say it.
+const DRIVE := 32.
+const HER_CALL := 10.
 
 var body: MeshInstance3D
 var lamps: MeshInstance3D
 var last := Vector4.ZERO
 
-## When the car sets out along the frontage, or never.
+## When the car sets out along the frontage, or never. However late somebody
+## answers, it drives neither through Tess's bell nor through her call.
 static func patrol_due(context: Dictionary) -> float:
 	if context.get("relay_unit","")!="police" or context.get("approach","")!="orchard":
 		return INF
 	var orders: Array = context.get("choices",[])
 	for i in range(orders.size()-1,-1,-1):
 		if orders[i].get("id")=="relay_police":
-			var due := float(orders[i].time)+32.
+			var bell := float(context.get("rings",{}).get("relay",-1.))
+			var over := bell+RingBack.RING if bell>=0. else -bell
+			var due := maxf(float(orders[i].time)+DRIVE,over+HER_CALL)
 			return due if due<float(context.get("relay_eta",INF)) else INF
 	return INF
 

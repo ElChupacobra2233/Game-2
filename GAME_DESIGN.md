@@ -6,7 +6,7 @@ Answer a distressed voice, reconstruct a location, contact someone who has yet t
 
 ## The room
 
-The first camera looks across the desk. The handover establishes the work through an ordinary call to find dry beds. Equipment is reachable by a short ray. Paper gets a closer view, the radio has four channel presets, the red handset leaves the player's head free to turn. Players who cannot read a texture can switch to text, enlarge it and place an equivalent pin. The log records evidence and accepts notes. Use the CRT to skip an uneventful stretch, or sit still and let it pass.
+The first camera looks across the desk. The handover establishes the work through an ordinary call to find dry beds. Equipment is reachable by a short ray. Paper gets a closer view, the radio has four channel presets, the red handset leaves the player's head free to turn. Players who cannot read a texture can switch to text, enlarge it and place an equivalent pin. The log records evidence and accepts notes. Use the CRT to skip an uneventful stretch, or sit still and let it pass. Whoever stays on her feet instead hears her work go on at the desk behind her.
 
 The windows supply a view into the valley. During a flash, something can be seen beyond the glass. The archive and a second version of the photograph connect 1965 to this shift. The breaker's cost becomes visible in the world and the radio. A camera can report the desk occupied. At the door, the same wired glass that previously showed an exterior landing can now show the entire office.
 

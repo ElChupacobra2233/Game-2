@@ -425,7 +425,9 @@ func sync(state: Dictionary) -> void:
 	_chair = state.get("operator_chair", DEFAULT_CHAIR)
 	_brief_quiet = state.get("audio_quiet", false)
 	_held = state.get("director_memory", {}).get("hold", 0.) > 0.
-	_occupied = not state.get("watching", true) or state.get("radio_playing", false) or state.get("tape_playing", false)
+	# The whole drive counts, not only the seconds in which the car is heard.
+	_occupied = (not state.get("watching", true) or state.get("radio_playing", false) or
+		state.get("tape_playing", false) or state.get("patrol_elapsed", -1.0) >= 0.0)
 	_listener_override = state.get("listener_position", Vector3.INF)
 	var title: bool = state.get("title", false)
 	var now := float(state.get("time", _last_time))
@@ -866,6 +868,11 @@ func fx(id: String, instrument := "") -> void:
 			else:
 				push_warning("Unknown station effect %s" % id)
 
+## One of her own sounds, from a place where she is not.
+func from_desk(take: String, at: Vector3) -> void:
+	if not _stopped:
+		_shot(take, .44, at, 3.1, _rng.randf_range(0.954, 1.045))
+
 static func _on_runner(ear: Vector3) -> bool:
 	var rack_mat := absf(ear.x - 3.652) < 0.479 and absf(ear.z - 6.046) < 1.195
 	var gate_mat := absf(ear.x - 2.18) < 0.696 and absf(ear.z - 5.188) < 0.42
@@ -893,7 +900,7 @@ func _available(id: String) -> bool:
 	match id:
 		"bearing": return _power and _fan and _motor > .94
 		"bleed": return _power and _spooling <= 0. and _carrier <= 0.
-		"siren": return _horror <= 2 and _patrol_age < 0.
+		"siren": return _horror <= 2
 		"ceiling", "downspout": return _rain > .36
 	return false
 

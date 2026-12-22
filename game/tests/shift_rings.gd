@@ -5,6 +5,7 @@ extends SceneTree
 
 const Shift = preload("res://sim/shift.gd")
 const RingBack = preload("res://sim/ring_back.gd")
+const Patrol = preload("res://storm/patrol.gd")
 const STEPS := [0.016, 1.0, 60.0]
 const EVIDENCE := ["heard:bus_river_3","heard:bus_saved_1"]
 const NIGHTS := 240
@@ -27,6 +28,7 @@ func _initialize() -> void:
     _west_booth()
     _lost_bus()
     _clearances()
+    _the_car()
     _asked_already()
     _waits()
     _saves()
@@ -126,7 +128,7 @@ func _step_sizes() -> void:
         _check(_rows(s,"RED   /   MEDIC 3   /   no answer")==["00:10:30   RED   /   MEDIC 3   /   no answer"],"missed call on the log at %s" % step)
         _check(_rows(s,"no answer")[1]=="00:13:54   LINE 1   /   2174   /   no answer" and _rows(s,"no answer").size()==2,"missed line on the log at %s" % step)
         _check("cal_aftermath_0" not in words and "medic_saved_0" not in words,"nothing is said to an empty chair")
-        _check(s.state.rings.values().all(func(at): return at==-1.0),"every ring is spent")
+        _check(s.state.rings.values().all(func(at): return at <= -Shift.MEDIC and at >= -s.time),"every ring is spent")
 
 func _answers() -> void:
     for step in [0.016,1.0]:
@@ -138,7 +140,7 @@ func _answers() -> void:
         words.clear()
         s.act("red")
         _check(words==["medic_saved_0","medic_saved_1"] and s.ringing=="" and s.state.contact=="red","the patient is on the line")
-        _check(s._seen("compare") and s.state.rings.medic==-1.0,"one lift uses up the ring")
+        _check(s._seen("compare") and s.state.rings.medic==-s.time,"one lift uses up the ring")
         s.act("hangup")
         words.clear()
         _check(_next_bell(s,1574.9,step)==INF and _rows(s,"no answer").is_empty(),"he does not ring twice")
@@ -212,7 +214,7 @@ func _off_the_hook() -> void:
     _run(s,["fire_run","dial:0009"])
     _until(s,1801.0,0.5)
     s.act("hangup")
-    _check(s.state.rings.medic==-1.0 and _next_bell(s,1890.0)==INF and _rows(s,"no answer").is_empty(),"a call that never got through is not on the log")
+    _check(s.state.rings.medic<0.0 and _next_bell(s,1890.0)==INF and _rows(s,"no answer").is_empty(),"a call that never got through is not on the log")
     _check("replay:medic" in s.options("crt"),"it stays on the tape")
 
 func _spoken_over() -> void:
@@ -245,7 +247,7 @@ func _breaker() -> void:
     s.act("breaker")
     _until(s,1957.0)
     _run(s,["red","hangup","photo","approach:orchard","relay_police"])
-    _check(s.state.records.relay=="relay_crew" and beeps==0 and s.state.rings.relay==-1.0,"safe twice, one call")
+    _check(s.state.records.relay=="relay_crew" and beeps==0 and s.state.rings.relay==-1957.0,"safe twice, one call")
     _check(_next_bell(s,2430.0)==INF,"she has already rung")
 
 func _undone() -> void:
@@ -385,6 +387,60 @@ func _clearances() -> void:
     s.pair_repeats = 1550.0
     _check(_next_bell(s,1700.0)==1575.0,"once they are done he keeps his time")
 
+func _the_car() -> void:
+    # Vega drives past the front window half a minute after the order. Tess has
+    # the line to herself, and the car is never suddenly half way along.
+    for wait in [0.0,2.5,13.0,24.0,39.0,INF]:
+        for held in [0.0,45.0]:
+            _drive_past(1925.0,wait,held)
+    # The other line is open until it is too late for her bell.
+    _drive_past(2189.0,0.0,190.0)
+    # An old tape is playing at the CRT until hers follows it.
+    for played in [20.0,34.0,41.0]:
+        _drive_past(1925.0,INF,0.0,played)
+
+## Orders Vega out with a second line open for so long, and picks Tess up after
+## so many seconds of her bell or plays her tape.
+func _drive_past(at: float, wait: float, held: float, played := INF) -> void:
+    var s = _exchange_heard(at)
+    _run(s,["photo","approach:orchard","relay_police"])
+    if held > 0.0:
+        s.act("dial:6211")
+    var ordered: float = s.time
+    var rang := INF
+    var lifted := INF
+    var left := INF
+    var age := -1.0
+    while s.time < ordered+maxf(150.0,held+40.0):
+        s.listening = played < INF and s.time-ordered > 4.0 and s.time-ordered < played+9.0
+        s.tick(0.25)
+        if held > 0.0 and s.time == ordered+held:
+            s.act("hangup")
+        if s.time == ordered+played:
+            s.act("replay:relay")
+            lifted = s.time
+        if s.called_back == "relay":
+            rang = minf(rang,s.time)
+            if s.time >= rang+wait:
+                s.act("red")
+                lifted = s.time
+        if lifted < INF and s.time == lifted+9.0:
+            s.act("hangup")
+        var next := Patrol.patrol_elapsed(s.state,s.time)
+        if next >= 0.0:
+            left = minf(left,s.time)
+            _check(next == age+0.25 if age >= 0.0 else next < 0.25,"the car comes from the end of the road, not %.2f after %.2f" % [next,age])
+            _check(s.called_back == "" and (s.time < rang or s.time >= lifted+10.0 or lifted == INF),"and not under Tess, %s after the bell" % (s.time-rang))
+        age = next
+    # Lifted, played, rung out or given up.
+    var over := lifted
+    if lifted == INF:
+        over = rang+RingBack.RING if rang < INF else -float(s.state.rings.relay)
+    var due := maxf(ordered+32.0,over+10.0)
+    if due >= s.state.relay_eta:
+        due = INF
+    _check(left == due and age < 0.0,"half a minute after the order or once Tess is done, not %.2f" % (left-ordered))
+
 func _asked_already() -> void:
     # She calls Cal while he is about to ring.
     var s = _medic_heard(1360.0)
@@ -399,7 +455,7 @@ func _asked_already() -> void:
         _until(s,at)
         words.clear()
         s.act("replay:medic")
-        _check(words.front()=="medic_saved_0" and s.ringing=="" and s.state.rings.medic==-1.0,"heard on the tape")
+        _check(words.front()=="medic_saved_0" and s.ringing=="" and s.state.rings.medic==-s.time,"heard on the tape")
         _check(_next_bell(s,1500.0)==INF and _rows(s,"no answer").is_empty(),"so he need not ring")
     # An unanswered red phone brings the news itself.
     s = _watch()
@@ -583,4 +639,4 @@ func _random_nights() -> void:
                     s.pending_red==("%s/back/%d" % [s.called_back,s.state.records.size()] if red else ""),"the right set")
                 _check(not "Answer the red telephone." in s.objective,"never a task")
             last = maxf(last,RingBack._since(s,"last_ring"))
-            _check(s.state.rings.values().all(func(at): return at==-1.0 or at+RingBack.RING>s.time),"no ring is left behind")
+            _check(s.state.rings.values().all(func(at): return at+RingBack.RING>s.time if at >= 0.0 else at <= -Shift.MEDIC and at >= -s.time),"no ring is left behind, %s at %s" % [s.state.rings,s.time])
