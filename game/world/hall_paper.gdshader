@@ -6,7 +6,10 @@ render_mode ambient_light_disabled, fog_disabled;
 // Paper, card and carton board share one printed sheet. Alpha is roughness.
 void fragment() {
 	vec3 g = normalize(hall_normal);
-	vec4 stock = texture(surface,UV);
+	// A line of type that is a few pixels high is a grey bar to a lens. Sharp maps
+	// would leave blocks of it.
+	float foot = max(length(dFdx(hall_position)),length(dFdy(hall_position)));
+	vec4 stock = texture(surface,UV,1.6*smoothstep(.0011,.0040,foot));
 	// A cut or crushed edge shows the brown core of the board.
 	float cut = 1.-clamp(COLOR.a,0.,1.);
 	vec3 paint = mix(stock.rgb,vec3(.56,.47,.34),.42*cut*cut)*clamp(COLOR.rgb,0.,1.);
@@ -15,7 +18,7 @@ void fragment() {
 	vec3 v = normalize(CAMERA_POSITION_WORLD-hall_position);
 	hall_base = hall_linear(paint);
 	hall_mirror = vec3(.04);
-	hall_seen = hall_shade_surface(hall_position,g,n,v,hall_base,stock.a,0.,1.);
+	hall_seen = hall_shade_stock(hall_position,g,n,v,hall_base,stock.a,0.,1.);
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
 	ROUGHNESS = stock.a;

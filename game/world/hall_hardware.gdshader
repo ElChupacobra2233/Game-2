@@ -37,8 +37,10 @@ void fragment() {
 	vec4 pores = hall_grit(at,dx,dy);
 	vec3 stock = hall_linear(clamp(COLOR.rgb,0.,1.));
 	float kind = floor(UV.y+.5);
-	float arris = 1.-clamp(COLOR.a,0.,1.);
-	float rough = UV2.x, metal = UV2.y, cavity = 1.;
+	// Wear along an arris is a few millimetres wide. Once a pixel is wider, it goes
+	// into the colour of the face beside it.
+	float arris = (1.-clamp(COLOR.a,0.,1.))*(1.-.75*smoothstep(.0022,.0075,length(fwidth(p))));
+	float rough = UV2.x, metal = UV2.y, cavity = 1., glare = HALL_GLARE;
 	vec2 slope = vec2(0.);
 	vec3 albedo;
 	// The casing was painted with the walls and the frame with the door.
@@ -57,15 +59,28 @@ void fragment() {
 		float bare = smoothstep(.42,.72,arris+.55*(wood.a-.5)+.12*pores.z);
 		albedo = hall_linear(wood.rgb)*(1.16+.36*smoothstep(.03,.08,stock.r));
 		albedo = mix(albedo,vec3(.105,.062,.036),.6*bare);
+		rough = wood.a;
 		if (kind==9.) {
 			// Nobody varnished the shelves. Dust and damp cartons have turned the
 			// planks grey, and their edges are rubbed down to dry fir.
 			float grain = clamp(dot(albedo,vec3(.3,.5,.2))/.0245,.35,1.9);
 			albedo = mix(vec3(.082,.064,.051)*grain,vec3(.128,.103,.078),.6*bare);
 		}
-		// Every hand on the way out slides along the top of the rail.
-		float held = max(smoothstep(.6,.95,f.y)*step(.9,p.y),.8*smoothstep(.2,.7,arris));
-		rough = mix(wood.a,.48,held*(1.-.4*bare));
+		else if (lying && p.y<1.2) {
+			// Rail and skirting have a coat more than the boards. Hands polish the
+			// round of the one and mops the bead of the other, in lengths, and
+			// between them the varnish is scuffed.
+			float round_ = smoothstep(.12,.62,f.y)*(1.-.6*smoothstep(.985,1.,f.y));
+			float lengths = smoothstep(-.7,.8,sin(at.x*9.1+2.*p.y)+.6*sin(at.x*23.7+1.3)+.35*sin(at.x*61.+.7));
+			rough = mix(rough-.22,mix(.47,.38,lengths),round_);
+			glare = mix(HALL_GLARE,1.1,round_*lengths*(1.-.4*bare));
+			// Mop water stands in the angle with the floor.
+			float foot = smoothstep(.0085,.0030,p.y);
+			albedo *= 1.-.6*max(foot,.7*smoothstep(.045,.0,p.y-.02*pores.z));
+			rough = mix(rough,.16,foot);
+			glare = mix(glare,1.,foot);
+			slope *= 1.-foot;
+		}
 		cavity = shape.a;
 		metal = 0.;
 	} else if (kind==1. || kind==5. || kind==8.) {
@@ -169,17 +184,20 @@ void fragment() {
 	vec3 lean = MODEL_NORMAL_MATRIX*hall_bump(f,slope,f);
 	vec3 n = normalize(lean);
 	n = normalize(n+v*max(0.,.05-dot(n,v)));
+	// What is narrower than a pixel would draw a line of bright dashes.
+	float whole = hall_whole(g);
+	rough = mix(.80,rough,whole);
+	glare = mix(.06,glare,whole);
 	float tight = rough;
 	rough = hall_spread(g,rough);
 	if (kind==1.) {
-		// Plated trim narrower than a pixel would draw a line of bright dashes.
 		float far = max(length(fwidth(p))-.0022,0.)/.004;
 		rough = sqrt(sqrt(rough*rough*rough*rough+min(.6*far*far,.7)));
 	}
 	hall_base = albedo*(1.-metal)*cavity;
 	hall_mirror = mix(vec3(.04),albedo,metal);
 	float open = metal>.1 ? cavity : hall_shut(cavity,dot(n,v),rough);
-	hall_seen = hall_shade_metal(p,g,n,v,CAMERA_POSITION_WORLD,albedo*cavity/open,rough,tight,metal,.26,open);
+	hall_seen = hall_shade_coat(p,g,n,v,CAMERA_POSITION_WORLD,albedo*cavity/open,rough,tight,metal,.26,open,glare,0.,0.);
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
 	ROUGHNESS = rough;

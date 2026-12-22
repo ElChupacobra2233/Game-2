@@ -12,7 +12,7 @@ void fragment() {
 	vec3 albedo = hall_linear(texture(ink,UV).rgb*pigment.rgb);
 	hall_base = albedo*(1.-metallic);
 	hall_mirror = mix(vec3(.04),albedo,metallic);
-	hall_seen = hall_shade_surface(hall_position,g,g,v,albedo,roughness,metallic,1.);
+	hall_seen = hall_shade_stock(hall_position,g,g,v,albedo,roughness,metallic,1.);
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
 	ROUGHNESS = roughness;

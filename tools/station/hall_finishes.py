@@ -305,7 +305,10 @@ def boards():
         for field, part in zip((grain, knot, bark), made):
             field[cut] = part.reshape(rows, wide, fine).mean(2)
     pores = fade(1.7, 2.6, s.noise(.0017, .0011, 0., (1., 16.)))
-    stock = np.exp(lerp(np.log(tint((.262, .148, .086))), np.log(tint((.122, .064, .036))), np.clip(grain, 0., 1.)[..., None]))
+    stock = np.exp(lerp(np.log(tint((.268, .164, .094))), np.log(tint((.112, .063, .035))), np.clip(grain, 0., 1.)[..., None]))
+    # Bands of slow and fast years run the whole length and still show from across the hall.
+    band = s.noise(.018, .0050, .7, (1., 70.))
+    stock *= np.exp(.21 * band)[..., None]
     stock = cover(stock, tint((.052, .025, .014)), knot * .75)
     stock = cover(stock, tint((.018, .010, .006)), bark * .80)
     stock = cover(stock, tint((.034, .017, .010)), .55 * pores)
@@ -329,10 +332,10 @@ def boards():
     slow = s.line(1.1, .22, count, 1.3)[board, row]
     brush = s.noise(.012, .0018, .5, (1., 90.))
     pool = np.exp(-np.maximum(edge - mouth, 0.) / .0038)
-    body = .98 - .44 * own[board] - .050 * slow + .035 * brush + .16 * pool + .16 * fade(.900, .952, up)
-    seen = stock * np.exp(-body[..., None] * tint((.92, 1.12, 1.28)))
+    body = .98 - .56 * own[board] - .065 * slow + .035 * brush + .16 * pool + .16 * fade(.900, .952, up)
+    seen = stock * np.exp(-body[..., None] * tint((.94, 1.08, 1.26)))
     warm = each(r.uniform(-1., 1., count))
-    seen *= 1. + warm[..., None] * tint((.045, .0, -.075))
+    seen *= 1. + warm[..., None] * tint((.040, .0, -.085))
     # Some boards have gone grey with smoke under the last coat.
     smoke = each(np.clip(.10 + .09 * r.standard_normal(count) - .10 * own, .02, .30))
     seen = cover(seen, tint((.0220, .0160, .0115)), smoke)
@@ -377,16 +380,18 @@ def boards():
             height -= .00022 * np.exp(-(far / .0019)**2)
 
     # The joints are black with dirt. The arris beside them is where every coat has worn
-    # first: bare pale fir in short lengths, and brown varnish between them.
+    # first: fir gone grey in short lengths, and brown varnish between them.
     height -= groove * mouth * .90 + gap * .0008
-    shore = np.exp(-np.maximum(edge - mouth, 0.) / .0017) * (.55 + .30 * s.noise(.10, .010, 1.1, (1., 5.))).clip(0., 1.2)
-    seen *= np.exp(-.55 * shore)[..., None]
-    dirt = fade(.20, .85, groove)
+    # Some joints have closed and are full of varnish, others stand open.
+    wear = np.random.default_rng(16).permutation(np.linspace(.15, 1., count)).astype(F)[(board - (off < 0.)) % count]
+    shore = np.exp(-np.maximum(edge - mouth, 0.) / .0015) * (.55 + .30 * s.noise(.10, .010, 1.1, (1., 5.))).clip(0., 1.2)
+    seen *= np.exp(-.62 * wear * shore)[..., None]
+    dirt = fade(.20, .85, groove) * (.35 + .65 * wear)
     seen *= (1. - .74 * dirt)[..., None] * (1. - .85 * gap)[..., None]
     flank = np.where(off > 0., s.line(.50, .020, count, 1.1)[board, row], s.line(.50, .020, count, 1.1)[(board + 5) % count, row])
     rubbed = fade(.75, 1.35, flank + .25 * s.noise(.010, .002, .7, (1., 6.)) + .35 * np.exp(-((up - .52) / .22)**2))
     arris = np.exp(-((edge - mouth * 1.15) / .00075)**2) * rubbed
-    seen = cover(seen, stock * tint((.86, .82, .78)), .80 * np.clip(arris, 0., 1.))
+    seen = cover(seen, stock * tint((.74, .68, .62)), .55 * np.clip(arris, 0., 1.))
     lint = fade(.35, .75, groove) * (1. - gap) * fade(1.2, 2.1, s.noise(.10, .004, 1., (1., 4.)) + .5 * (1. - fade(.1, .5, up)))
     seen = cover(seen, tint((.050, .043, .034)), .35 * lint)
 
@@ -398,7 +403,8 @@ def boards():
     gloss = lerp(gloss, .52, .6 * rubber)
     height += brush * .0000032 - pores * .000014
     cavity = s.open(height, .0011, .0035) * (1. - .55 * dirt) * (1. - .75 * gap)
-    s.save('boards', seen, np.clip(gloss, .2, .95), height, cavity, .0042)
+    water = running(s, [(x, .0, .022, 5, y) for x, y in ((.09, .72), (.26, .50), (.41, .80), (.58, .44), (.73, .84), (.90, .60), (1.05, .74), (1.21, .52))])
+    s.save('boards', seen, np.clip(gloss, .2, .95), height + .000100 * water, cavity, metal=water)
 
 
 # --- Paint -----------------------------------------------------------------
@@ -483,6 +489,24 @@ def trickle(s, paths):
         w = w * (1. + .55 * np.exp(-((tail / half - 1.5) / 1.4)**2)) * np.sqrt(np.clip(1. - (1. - tail / (1.5 * half)).clip(0., 1.)**2, 0., 1.))
         lay(s, track, rim, j, cx, np.maximum(w, 0.), 1.)
     return track
+
+
+def running(s, sources):
+    """Runs of water under the places that let it in: X, Y, spread, how many threads and
+    the length of the longest. 1 in the thread that moves, .5 in the wider track that it
+    has wetted. Both have sharp edges."""
+    r = s.rng
+    paths, tracks = [], []
+    for x, y, wide, count, long in sources:
+        for k in range(count):
+            at = x + wide * r.standard_normal()
+            size, half = long * r.uniform(.30, 1.), .0011 * 2.8**r.random()
+            begin = max(0., y + .10 * r.standard_normal())
+            paths.append((at, begin, size, half))
+            if k % 3 == 0:
+                tracks.append((at + r.uniform(-.004, .004), max(0., begin - .04), size * r.uniform(.6, .98), r.uniform(.0050, .0115)))
+    thread, track = trickle(s, paths), trickle(s, tracks)
+    return np.maximum(s.soften(thread, .0005), .5 * s.soften(track, .0006))
 
 
 def domes(s, places, tall=1.):
@@ -745,6 +769,10 @@ def paint():
         dew.append((x, y, size, size * .32))
     beads, bead = domes(s, dew, 1.12)
     height += sweat * .00018 + beads
+    # At the river end of the hall the wall itself is wet. The sheet only knows where the
+    # water runs, in relief B: hall_finish.gdshader decides how much of it there is.
+    water = running(s, [(1.42, .0, .034, 11, 1.7), (1.60, .0, .040, 9, 1.5), (1.80, .0, .045, 11, 1.6), (.085, .05, .045, 10, 1.5), (.33, .33, .030, 5, 1.1),
+                        (.69, .0, .032, 8, 1.6), (.83, .0, .034, 9, 1.7), (1.04, .0, .034, 9, 1.7), (1.19, .02, .036, 6, 1.3), (.50, .0, .060, 5, 1.2)])
     gloss = lerp(gloss, .13, np.clip(fade(.25, .75, sweat) + bead, 0., 1.))
     seen *= (1. - .24 * np.clip(np.maximum(sweat, bead), 0., 1.))[..., None]
 
@@ -768,7 +796,7 @@ def paint():
     height += .00006 * speck
     gloss += .10 * split + .10 * lip
     cavity = s.open(height, .0016, .005) * (1. - .45 * split) * (1. - .30 * lip)
-    s.save('paint', seen, gloss, height, cavity, .0016)
+    s.save('paint', seen, gloss, height + .000100 * water, cavity, metal=np.maximum(water, np.clip(sweat + bead, 0., 1.)))
 
 
 # --- Front door ------------------------------------------------------------
@@ -1205,9 +1233,10 @@ def steel():
     # Damp has got under the enamel in small brown spots that keep together, and
     # a few drops have run down it and dried.
     crowd = np.zeros(s.shape, dtype=F)
+    torn_ = 1. + .55 * s.noise(.050, .010, 1.2)
     for x, y, size in ((.10, .27, .05), (.21, .66, .045), (.06, .92, .05), (.27, 1.24, .05), (.17, 1.02, .035), (.46, .18, .05), (.68, .74, .05), (.41, 1.05, .04), (.62, 1.30, .06)):
-        crowd = np.maximum(crowd, np.exp(-(around(s, x, y, 1.5) / size)**2))
-    mould = fade(1.35, 1.75, .62 * s.noise(.011, .0026, .7) + 1.15 * crowd)
+        crowd = np.maximum(crowd, np.clip(np.exp(-(around(s, x, y, 1.5) / size)**2) * torn_, 0., 1.))
+    mould = fade(1.45, 1.85, .62 * s.noise(.011, .0026, .9) + 1.10 * crowd)
     seen = cover(seen, tint((.034, .026, .018)), mould * lerp(.72, .45, fade(.29, .35, s.x)))
     drips = trickle(s, [(.262, .06, .47, .0019), (.118, .31, .33, .0015), (.226, .74, .30, .0014), (.052, .95, .27, .0016), (.372, .09, .22, .0013), (.700, .43, .36, .0016), (.402, .82, .26, .0013), (.566, 1.02, .19, .0014), (.735, .80, .33, .0014)])
     track = s.soften(drips, .0006)

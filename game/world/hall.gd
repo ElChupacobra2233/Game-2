@@ -92,6 +92,7 @@ func finish(stock: StandardMaterial3D) -> Material:
 	if SHEETS.has(stock.resource_name):
 		m.shader = preload("res://world/hall_finish.gdshader")
 		lay(m,SHEETS[stock.resource_name])
+		m.set_shader_parameter("soaks",float(SHEETS[stock.resource_name] in [PAINT,BOARDS]))
 		if stock.resource_name=="ink_file_end":
 			m.set_shader_parameter("legend",stock.albedo_texture)
 			m.set_shader_parameter("labelled",true)

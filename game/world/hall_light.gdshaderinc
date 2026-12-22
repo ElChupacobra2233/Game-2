@@ -61,6 +61,8 @@ struct HallLight {
 	vec3 lantern;
 	vec3 room;
 	vec3 around;	// Dim radiance from the direction of a reflection.
+	vec3 storm;		// What the glass has in that,
+	vec3 far;		// and the dispatch room.
 	float sees_glass;
 	float sees_lantern;
 	float contact;
@@ -131,8 +133,8 @@ HallLight hall_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 	vec3 at = hall_coordinates(p+g*.03+r*.10);
 	vec4 sky = hall_cell(at,0.);
 	vec4 cage = hall_cell(at,1.);
-	h.around = HALL_SKY*hall_lobe(sky,HALL_FIELD_SCALE.x,r)*hall_power.x*(1.-.44*hall_visitor)
-			+HALL_CAGE*hall_shaded(hall_lobe(cage,HALL_FIELD_SCALE.y,r)*hall_power.y);
+	h.storm = HALL_SKY*hall_lobe(sky,HALL_FIELD_SCALE.x,r)*hall_power.x*(1.-.44*hall_visitor);
+	h.around = h.storm+HALL_CAGE*hall_shaded(hall_lobe(cage,HALL_FIELD_SCALE.y,r)*hall_power.y);
 	if (hall_chart(p,g,uv)) {
 		vec4 e = texture(hall_light,uv);
 		vec4 s = texture(hall_shade,uv);
@@ -148,7 +150,8 @@ HallLight hall_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 		h.room = hall_office*(e.a*hall_relief(n,g,HALL_DESK-p,.7)+HALL_FILL*s.a)*hall_power.z*hall_stood(p)
 				+HALL_ANNEX*annex*hall_power.w;
 		h.room += torch_return(p,n);
-		h.around += .7*h.room;
+		h.far = .7*h.room;
+		h.around += h.far;
 		return h;
 	}
 	at = hall_coordinates(p+g*.026);
@@ -161,12 +164,34 @@ HallLight hall_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 		h.room += HALL_ANNEX*hall_lobe(hall_cell(at,3.),HALL_FIELD_SCALE.w,n)*hall_power.w;
 	}
 	h.room += torch_return(p,n);
-	h.around += .7*h.room;
+	h.far = .7*h.room;
+	h.around += h.far;
 	// The lean of a cell also says how much of its light is a clear view.
 	h.sees_glass = smoothstep(.42,.82,length(sky.rgb*2.-1.));
 	h.sees_lantern = smoothstep(.42,.82,length(cage.rgb*2.-1.));
 	h.contact = 1.;
 	return h;
+}
+
+// The trace knew every wall as a dull one. These wear old gloss paint and varnish,
+// brown with smoke: they hand little of the storm's blue on as a colour of their own
+// and mirror it instead. The wall of the door turns its back on the glass and has
+// only what the wet floor hands up to it, which the trace took for a dry one.
+const vec2 HALL_BLUE = vec2(.42,.26);	// On the coats' wall and on the lantern's.
+const float HALL_BACK = 2.2;
+const float HALL_POOL = .045;
+const float HALL_SMOKE = .82;
+
+// What a coat mirrors at a glancing angle is the wall across the hall and not the
+// lamp that lights both, so the dispatch room leaves no veil on it. The lantern goes
+// further along a glossy wall than along a dull one, and nowhere on paper.
+void hall_settle(inout HallLight h, vec3 p, vec3 g, float metal, float gloss) {
+	float back = smoothstep(7.5,7.9,p.z)*smoothstep(.0,.8,-g.z);
+	h.glass *= mix(mix(HALL_BLUE.x,HALL_BLUE.y,smoothstep(-.2,.6,p.x)),HALL_BACK,back);
+	h.glass += HALL_SKY*hall_power.x*HALL_POOL*back*exp(-max(p.y,0.)/.75)*exp(-p.x*p.x/.90);
+	h.room *= HALL_SMOKE;
+	h.lantern *= mix(.62,1.+8.*gloss*exp(-9.*h.lantern.r),smoothstep(-.35,.5,p.x));
+	h.around -= (1.-metal)*(.80*h.storm+.78*h.far);
 }
 
 // Share of a facet lobe that a source of this angular size can fill.
@@ -242,6 +267,15 @@ vec3 hall_shade_surface(vec3 p, vec3 g, vec3 n, vec3 v, vec3 albedo, float rough
 	vec3 seen = albedo*(1.-metal)*cavity*(h.glass+h.lantern+h.room);
 	seen += hall_gloss(p,n,v,r,rough,f0,h)*mix(cavity,1.,.35);
 	return seen;
+}
+
+// The same for what hangs on these walls and hangs in their smoke.
+vec3 hall_shade_stock(vec3 p, vec3 g, vec3 n, vec3 v, vec3 albedo, float rough, float metal, float cavity) {
+	vec3 r = reflect(-v,n);
+	HallLight h = hall_lit(p,g,n,r);
+	hall_settle(h,p,g,metal,0.);
+	vec3 f0 = mix(vec3(.04),albedo,metal);
+	return albedo*(1.-metal)*cavity*(h.glass+h.lantern+h.room)+hall_gloss(p,n,v,r,rough,f0,h)*mix(cavity,1.,.35);
 }
 
 // The curves of the renderer itself, for light that is added after encoding.
