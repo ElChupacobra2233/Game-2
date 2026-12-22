@@ -68,9 +68,9 @@ func follow(eye: Camera3D) -> void:
 	var rows := clampi(roundi(frame.y*(.55 if fine else .35)),240,720)
 	var size := Vector2i(roundi(rows*frame.x/frame.y),rows)
 	if view.size!=size: view.size = size
-	var range := heights(eye)
-	lens.global_transform = below(eye.global_transform,.5*(range.x+range.y))
-	lens.fov = range.y-range.x
+	var span := heights(eye)
+	lens.global_transform = below(eye.global_transform,.5*(span.x+span.y))
+	lens.fov = span.y-span.x
 	lens.near = eye.near
 	lens.far = 14.
 	lens.force_update_transform()
