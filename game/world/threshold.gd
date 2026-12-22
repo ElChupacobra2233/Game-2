@@ -7,7 +7,15 @@ const GLASS := Vector3(0.,1.604,.023)
 const LIGHT := Vector3(.632,1.863,7.075)
 const BULKHEAD := Vector3(.89,1.866,7.084)
 const WINDOW := Vector3(.0,1.617,7.461)
-const SHADOW := preload("res://world/finishes/impression.png")
+const PLATES := {
+	"beads":preload("res://world/finishes/pane_beads.png"),
+	"runs":preload("res://world/finishes/pane_runs.png"),
+	"sky":preload("res://world/finishes/pane_storm.png"),
+	"rain":preload("res://world/finishes/pane_rain.png"),
+	"body":preload("res://world/finishes/visitor_body.png"),
+	"palm":preload("res://world/finishes/visitor_hand.png"),
+	"left":preload("res://world/finishes/visitor_print.png")
+}
 
 var pane := ShaderMaterial.new()
 var lino := ShaderMaterial.new()
@@ -23,6 +31,7 @@ var crossbar: Node3D
 var front: Node3D
 var contact := Vector4.ZERO
 var storm := Vector4.ZERO
+var strike := 0.
 var _synced:=false
 
 static func pressure(seconds: float) -> Vector4:
@@ -45,6 +54,10 @@ func sync(state: Dictionary) -> void:
 	var weather:=Vector4(rain,flood,sky,line)
 	if not _synced or storm.w!=line:
 		bounce.light_energy=.084*line
+	if sky>.06 and (storm.z<=.06 or not _synced):
+		# Every flash takes its own channel, and the same one on a replay.
+		strike=fposmod(floorf(float(state.get("time",0.))),997.)
+		pane.set_shader_parameter("strike",strike)
 	if weather!=storm or not _synced:
 		storm=weather
 		pane.set_shader_parameter("storm",storm)
@@ -124,11 +137,9 @@ func _leaf(s, front:Node3D) -> void:
 	mesh.size=PANE
 	sheet.mesh=mesh
 	pane.shader=preload("res://world/threshold.gdshader")
-	pane.set_shader_parameter("weather",preload("res://storm/weather.png"))
-	pane.set_shader_parameter("runoff",preload("res://storm/runoff.png"))
-	pane.set_shader_parameter("traces",preload("res://storm/traces.png"))
-	pane.set_shader_parameter("impression",SHADOW)
+	for key in PLATES: pane.set_shader_parameter(key,PLATES[key])
 	sheet.material_override=pane
+	sheet.layers=s._hall.LAYER
 	sheet.position=GLASS
 	sheet.set_meta("movable",true)
 	front.add_child(sheet)

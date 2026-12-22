@@ -18,12 +18,14 @@ const RETURNING := .35
 # Seconds in the doorway. Somebody comes to the glass, stays, and lets go.
 const COMES := 17.
 const PALM := 5.		# On the clock of threshold.gd: the hand is on the pane.
+const LIT := 6.2		# One stroke of lightning behind whoever it is.
 const LETS_GO := 10.4
 const STAYS := 21.
 const FADED := 31.
 # The mains drop out once. When the lantern is back the floor is not the same.
 const DROPS := 9.
 const DROP := .42
+const STAMP := 3022.	# Every clock in the hall has reached 00:37.
 
 var main: Node
 var hall := false		# Seen from the doorway and not from the desk.
@@ -107,7 +109,7 @@ func advance(dt: float) -> void:
 	if not hall:
 		main.player.title_camera(dt)
 		return
-	if main.after_line>0.: _answered()
+	if main.after_line>0.: _answered(dt)
 	elif met: _visit(dt)
 	_camera()
 	main._sync(dt)
@@ -121,7 +123,9 @@ func _visit(dt: float) -> void:
 		if glass>FADED: glass = -1.
 	match _stage:
 		0: if _since>COMES: _next(0.)
-		1: if _since>STAYS: _next(LETS_GO)
+		1:
+			_light(_since,LIT,dt)
+			if _since>STAYS: _next(LETS_GO)
 		2: if _since>DROPS: _next(glass)
 		3:
 			dark = _since<DROP
@@ -134,9 +138,13 @@ func _next(at: float) -> void:
 
 ## The line is open. Pick up, and this is what stands behind the chair. The
 ## other end breathes with four seconds to go, and by then the hand is up.
-func _answered() -> void:
+func _answered(dt: float) -> void:
 	var held: float = main.after.OPEN_LINE-main.after_line
 	glass = clampf(held-2.,-1.,PALM) if met else -1.
+	_light(held,main.after.OPEN_LINE-3.4,dt)
+
+func _light(now: float, at: float, dt: float) -> void:
+	if now>=at and now-dt<at: main.storm.strike()
 
 func _camera() -> void:
 	var lens: Camera3D = main.player.camera
@@ -150,6 +158,7 @@ func _camera() -> void:
 
 func stage(state: Dictionary) -> void:
 	if not hall: return
+	state.time = STAMP
 	state.threshold_age = glass
 	state.title_tracks = tracks
 	state.power = not dark

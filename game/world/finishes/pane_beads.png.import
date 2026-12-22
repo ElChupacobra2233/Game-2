@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bqt6chp5v2ybg"
-path="res://.godot/imported/impression.png-28ee9dc7d6a0d70dcc9c03804e14d083.ctex"
+uid="uid://13ca2aq1qek3"
+path="res://.godot/imported/pane_beads.png-bc26fca61cc28b40cee60988462b54f6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://world/finishes/impression.png"
-dest_files=["res://.godot/imported/impression.png-28ee9dc7d6a0d70dcc9c03804e14d083.ctex"]
+source_file="res://world/finishes/pane_beads.png"
+dest_files=["res://.godot/imported/pane_beads.png-bc26fca61cc28b40cee60988462b54f6.ctex"]
 
 [params]
 

@@ -184,9 +184,9 @@ def verify(folder):
         assert mean(image, head, .038) < .51 * mean(clean, head, .038), 'Backlight lost the silhouette'
         assert mean(image, palm, .018) < .49 * mean(clean, palm, .018), 'Palm failed to displace water'
         hits = 0
-        for y in np.arange(1.596, 1.624, .003):
-            left, row = project(.314, y)
-            right, _ = project(.11, y)
+        for y in np.arange(1.567, 1.595, .003):     # below the tip of the little finger
+            left, row = project(.33, y)
+            right, _ = project(.146, y)
             solid = image[row, left:right] < .52 * clean[row, left:right]
             boundaries = np.flatnonzero(np.diff(np.r_[False, solid, False]))
             widths = boundaries[1::2] - boundaries[::2]

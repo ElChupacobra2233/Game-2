@@ -4,7 +4,7 @@ Read [Art direction](../../ART_DIRECTION.md) for story and movement constraints.
 
 ## Source assets
 
-Use `python tools/station/north.py` for a Python generator and `blender -b --factory-startup -t 1 --python tools/station/brewer.py` for a Blender script. Substitute the file from the table. Run the Python generators before the corresponding mesh exports. `slicker.py` starts Blender itself.
+Use `python tools/station/north.py` for a Python generator and `blender -b --factory-startup -t 1 --python tools/station/brewer.py` for a Blender script. Substitute the file from the table. Run the Python generators before the corresponding mesh exports. `slicker.py` starts Blender itself. `visitor_plate.py` is plain Python and needs the `bpy` and `mitsuba` modules.
 
 | Area | Python | Blender |
 |---|---|---|
@@ -14,7 +14,9 @@ Use `python tools/station/north.py` for a Python generator and `blender -b --fac
 | Coffee counter and visitor chair | `breakroom.py` | `brewer.py`, `visitor.py` |
 | Uniform, operator chair, relief dispatcher | `seat_hide.py` | `task_chair.py`, `lap.py`, `relief.py` |
 | Radio, gauges, fluorescents, battery and patch panel | `equipment.py`, `service_art.py` | |
-| Tile, enamel, brass, road files, wet prints, hand and rain | `vestibule.py`, `threshold.py`, `boot.py` | |
+| Tile, enamel, brass, road files and wet prints | `vestibule.py`, `threshold.py`, `boot.py` | |
+| South door glass, its water and the storm | `pane_plate.py` | |
+| Figure and hand behind that glass | | `visitor_plate.py` |
 | Coats, time recorder and test contact | `slicker.py`, `timepiece.py`, `entry_contact.py` | |
 
 Reimport after changing textures or meshes. Preserve roughness in the alpha channel of the plaster, boards, metal and door. Keep mipmaps on printed matter. The hanging slicker stores ambient visibility in red and cage visibility in green. The folded coat uses the same atlas. The relief dispatcher packs finishes into vertex colours and UVs.

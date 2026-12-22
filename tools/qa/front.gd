@@ -110,6 +110,12 @@ func run() -> void:
 	check(front.glass==front.PALM and game.station.threshold.contact.y>.99,"then a hand on the glass, and it stays")
 	await snap("met")
 	check(not game.station._footprints.visible,"the floor is clean")
+	var brightest := 0.
+	for i in 90:
+		await process_frame
+		brightest = maxf(brightest,game.station.threshold.storm.z)
+	check(brightest>.6 and brightest<=1.,"lightning shows who it is: %.2f" % brightest)
+	check(is_equal_approx(fposmod(-game.station._clock_hands[1].rotation.z,TAU),TAU*37./60.+TAU*22./3600.),"and the clocks stand at the minute on the stamp")
 	await press(KEY_DOWN)
 	await seconds(front.STAYS-front.PALM+6.)
 	check(game.station.threshold.contact.x<.02,"then it has gone")

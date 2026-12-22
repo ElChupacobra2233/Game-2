@@ -1,121 +1,277 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+render_mode cull_disabled, fog_disabled, ambient_light_disabled;
+#define HALL_OWN_VERTEX
+#include "res://world/hall_light.gdshaderinc"
 #include "res://storm/rain.gdshaderinc"
 #include "res://storm/gust.gdshaderinc"
+// Wired glass in the south door, read from the room outwards: a dry face, the
+// mesh, a wet face, somebody, the rain, the storm. Water and weather are drawn
+// by tools/station/pane_plate.py, the figure by tools/station/visitor_plate.py.
+// The visitor is only ever the absence of light. All of it is linear until
+// the end.
 
-uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
-uniform sampler2D runoff : repeat_enable, filter_linear_mipmap;
-uniform sampler2D traces : repeat_enable, filter_linear_mipmap;
-uniform sampler2D impression : repeat_disable, filter_linear_mipmap;
-uniform vec4 contact = vec4(0.); // shape, pressure, water displaced, retreat
-uniform vec4 storm = vec4(.85,.38,0.,1.); // weather, flood, sky, cage
+uniform sampler2D beads : repeat_disable, filter_linear_mipmap;	// slope, light let through, open sky gathered
+uniform sampler2D runs : repeat_disable, filter_linear_mipmap;	// offset from the track, lag, track. What mists over first
+uniform sampler2D sky : repeat_enable, filter_linear_mipmap;	// cloud, cloud under lightning, two forks
+uniform sampler2D rain : repeat_enable, filter_linear_mipmap;	// far, middle, near, ripple
+uniform sampler2D body : repeat_disable, filter_linear_mipmap;	// light past the figure: near, soft, far. Wet cloth
+uniform sampler2D palm : repeat_disable, filter_linear_mipmap;	// light past the hand: pressed, held off. Skin, water held up
+uniform sampler2D left : repeat_disable, filter_linear_mipmap;	// glass wiped clear, beads round it, drips. The arm once it hangs
+uniform vec4 contact = vec4(0.);	// shape, pressure, water displaced, retreat
+uniform vec4 storm = vec4(.85,.38,0.,1.);	// rain, flood, lightning, mains
 uniform float water_time = -1.;
+uniform float strike = 0.;	// Which channel the last flash took.
+
+const vec2 PANE = vec2(.782,.784);
+const vec2 OPEN = vec2(.378,.378);	// half the daylight between the gaskets
+const vec3 COLD = vec3(.350,.588,1.);
+const vec3 PALE = vec3(.500,.715,1.);	// the break in the cloud, as a drop gathers it
+const float LANES = 32.;
 varying vec3 point;
+varying vec3 wet;		// normal of the water, seen from inside
+varying vec3 catches;	// wire, drops, falling rain
 
 void vertex() {
-	point=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	point = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 
-float blur(vec2 p,vec2 size,float width) {
-	return 1.-smoothstep(.97-width,1.+width,length(p/size));
+// Which way the outside is seen through a slope of the water. Up is positive.
+vec2 bend(vec2 s) {
+	vec3 d = refract(vec3(0.,0.,1.),normalize(vec3(s,-1.)),1.333);
+	return d.xy/max(d.z,.25);
+}
+
+// The generator reads a standing bead the same way.
+vec2 lens(vec2 s) {
+	vec2 e = bend(s);
+	float above = e.y>0. ? 1.+1.6*smoothstep(.02,.50,e.y) : exp(e.y*7.);
+	above *= 1.-.70*smoothstep(.10,.60,abs(e.x));
+	vec2 q = (e-vec2(.05,.36))/vec2(.21,.15);
+	above += 13.*exp(-dot(q,q));
+	float straight = exp(-dot(e,e)*34.6)*min(above,1.);
+	return vec2(straight,max(above-straight,0.))*(1.-smoothstep(.95,1.14,length(s)));
 }
 
 void fragment() {
-	vec2 size=vec2(.782,.784);
-	vec2 m=(UV-.5)*size;
-	vec3 transmission=normalize(point-CAMERA_POSITION_WORLD);
-	vec2 through=clamp(-transmission.xy/max(.22,transmission.z),vec2(-1.9),vec2(1.9));
-	float seconds=water_time<.0 ? TIME : water_time;
-	float t=runoff_phase(seconds);
-	float wind=squall(seconds-.63,point.xz);
-	float wetness=.496+.414*storm.x+.139*wind;
-	float noise=texture(weather,m*.874).r;
-	vec4 fine=texture(weather,m*3.15+vec2(.124,.774));
-	vec4 beads=texture(runoff,m*vec2(.51,.742)+.5,-.48);
-	vec4 loose=texture(traces,m*vec2(1.12,.76)-vec2(.133+(wind-.5)*m.y*.013,.159*t),-.29);
-	vec4 mist=texture(runoff,m*vec2(1.37,2.31)+vec2(.674,.131),-.23);
-	vec4 trail=rivulet(m+vec2(.61,.394),t,noise);
-	vec2 slope=beads.rg-.502+(loose.rg-.502+trail.rg)*wetness;
-	float drop=max(beads.b,max(loose.a,trail.b)*wetness);
-	float glint=max(beads.a,max(loose.b,trail.a)*wetness);
-	// Wired glass. A soft shadow and the wire itself are at different
-	// depths in the pane. Fine lines fade at distance instead of aliasing.
-	vec2 grid=(m+through*.0043+vec2(.0027,.0065)+slope*.0025)*vec2(42.4,41.8);
-	vec2 edge=max(fwidth(grid)*.74,vec2(.017));
-	vec2 lines=abs(fract(grid)-.5);
-	vec2 wire=(1.-smoothstep(vec2(.0),edge+.014,lines))*min(vec2(1.),.054/edge);
-	float mesh=max(wire.x,wire.y);
-	float woven=min(wire.x,wire.y);
-	// Pressure displaces only the outer film. The transmission image
-	// behind it retains its own parallax under a moving flashlight.
-	vec2 fixed_hand=m-vec2(-.211,.064);
-	float gap=1.-contact.y;
-	vec2 knuckle=fixed_hand+through*(.008+.066*gap);
-	knuckle+=vec2(.018,-.02)*gap+vec2(.029,-.073)*contact.w;
-	knuckle.x+=.039*knuckle.y;
-	vec2 hand_uv=.5+knuckle/vec2(.35,.425);
-	vec4 skin=texture(impression,clamp(hand_uv,vec2(.001),vec2(.999)));
-	float inside=blur(hand_uv-.5,vec2(.477,.507),.055);
-	vec4 stain=texture(impression,.5+fixed_hand/vec2(.35,.425));
-	float hold=stain.g*contact.z;
-	float force=skin.g*contact.y*inside;
-	float rim=skin.a*inside*contact.y;
-	float lens=1.-.94*max(force,hold);
-	// The canopy light catches in the mist behind the wire. The visible
-	// mass is a changing penumbra, with no face or marks behind the glass.
-	vec2 p=m+slope*(.027*lens)+through*.073;
-	vec2 body=p+through*(.079+.083*contact.w)+vec2(.088*(1.-contact.x),.039*(1.-contact.x));
-	body+=vec2(fine.g-.5,noise-.5)*.026;
-	vec2 outline=body-vec2(.078,-.131);
-	outline.x+=.165*outline.y;
-	outline.x*=1.+.127*smoothstep(.002,.112,outline.y);
-	float head=blur(outline,vec2(.096,.128),.324);
-	float collar=blur(body-vec2(.068,.007),vec2(.088,.126),.369);
-	float nape=blur(body-vec2(.081,-.055),vec2(.107,.057),.457);
-	vec2 mantle=body-vec2(.054,.252);
-	mantle.y-=mantle.x*.086;
-	float shoulders=blur(mantle,vec2(.268,.227),.212);
-	vec2 arm=p+through*.017-vec2(-.253,.272)+vec2(.017,-.02)*gap+vec2(.029,-.073)*contact.w;
-	arm.x-=.14*arm.y;
-	float cuff=blur(arm,vec2(.061,.116),.18);
-	float sleeve=max(cuff,blur(body-vec2(-.183,.362),vec2(.146,.131),.258));
-	float penumbra=max(max(max(head,nape),collar),max(shoulders,sleeve))*contact.x;
-	vec2 sky=p+through*.192;
-	float cloud=.348*noise+.173*fine.b+.216*texture(weather,sky*.613+vec2(.127,.585)).g;
-	float skylight=exp(-length((sky-vec2(.104,-.182))*vec2(2.16,2.74)));
-	float cold=(.59+.51*cloud+skylight*.76-.155*UV.y)*(1.+storm.z*.92);
-	vec3 scatter=mix(vec3(.119,.183,.239),vec3(.311,.453,.545),skylight);
-	vec3 light=scatter*cold*(.86+.16*storm.x);
-	float canopy=exp(-length((sky-vec2(.173,-.294))*vec2(10.,15.)));
-	float cloud_break=exp(-abs(sky.x-sky.y*.76-.391+.054*(noise-.5))*35.);
-	light+=vec3(.26,.334,.414)*(canopy*.714+cloud_break*(.19+.23*storm.z));
-	light*=1.-penumbra*.784;
-	float palm=mix(skin.b,smoothstep(.448,.527,skin.r),.25+.75*contact.y);
-	float released=contact.w*(1.-contact.y);
-	palm*=inside*contact.x*(1.-released);
-	light*=1.-.87*palm*(1.-.72*cuff);
-	// The rolled wire and a stippled skin of fine drops sit on the
-	// inside face. They stay put when the outer film is disturbed.
-	light*=1.-.278*mesh-.082*woven;
-	float skin_glint=.43*mist.a+.086*mist.b;
-	light+=vec3(.253,.336,.415)*skin_glint*(.81+.66*skylight);
-	light*=1.-.24*mist.b;
-	light*=1.-.44*drop*lens;
-	light+=vec3(.076,.122,.134)*(hold*(1.-force)*.7+.19*rim);
-	light+=vec3(.341,.445,.511)*(glint*lens*1.56+.174*drop*lens+.294*rim);
-	vec3 from_lamp=normalize(vec3(.632,1.863,7.075)-point);
-	float angle=length(transmission*vec3(1.,1.,-1.)-from_lamp);
-	light+=vec3(.46,.137,.026)*exp(-12.7*angle)*storm.w;
-	light+=vec3(.243,.089,.033)*exp(-5.26*angle)*storm.w*(.04+.917*glint+skin_glint);
-	vec2 margin=(.5-abs(UV-.5))*size;
-	float frame=smoothstep(.0,.046,min(margin.x,margin.y));
-	light*=mix(.322,1.,frame);
+	vec2 m = (UV-.5)*PANE;
+	vec3 ray = normalize(point-CAMERA_POSITION_WORLD);
+	vec2 through = clamp(-ray.xy/max(.16,abs(ray.z)),vec2(-1.9),vec2(1.9));
+	float px = max(length(dFdx(m)),length(dFdy(m)));
+	float seconds = water_time<.0 ? TIME : water_time;
+	float t = runoff_phase(seconds);
+
+	// Standing water, and the film that never stops draining between it.
+	vec4 bead = texture(beads,UV,-.3);
+	vec2 slope = (bead.rg-.5)*3.;
+	float straight = bead.b;
+	float open = bead.a*8.;
+	// From across the hall a bead is a point that glares, not a grey average.
+	float across = smoothstep(.0009,.0034,px);
+	open = max(0.,mix(open,.15+(open-.17)*1.9,across));
+	straight = max(0.,1.-(1.-straight)*(1.+1.35*across));
+	if (px<.004) slope.x += (textureLod(rain,vec2(m.x*1.9+.13,m.y*.55-t*.021),max(0.,log2(px*973.))).a-.5)*.16*(1.-smoothstep(.0008,.004,px));
+
+	// Glass that skin has wiped, and what ran from under it.
+	vec4 track = texture(runs,UV);
+	vec4 mark = texture(left,vec2((m.x+.405)/.36,(m.y+.115)/.48));
+	float gone = 1.-contact.z;
+	float clear = mark.r*smoothstep(track.a*.72,track.a*.72+.28,contact.z);
+	float ran = mark.b>.004 ? smoothstep(-.02,.02,gone*1.5-(1.-mark.b)) : 0.;
+	ran *= smoothstep(.02,.25,contact.z)*smoothstep(0.,.12,contact.z-contact.y);	// only once the hand has gone
+	float cleared = clamp(clear+ran*.85,0.,1.);
+	open = mix(open,mark.g*2.6*smoothstep(0.,.3,contact.z)*mix(.22,1.,gone+1.-contact.y),max(cleared,mark.g*step(.001,contact.z)));
+	straight = mix(straight,1.,cleared);
+	slope *= 1.-cleared;
+
+	// Heavy drops gather under the gasket, let go and run down a track.
+	// Halfway between two tracks their numbers must not blend, or drops
+	// flicker up there that belong to neither.
+	vec3 way = texelFetch(runs,ivec2(UV*1024.),0).rgb;
+	float lane = way.b*LANES;
+	if (abs(track.b*LANES-lane)<.1) way = track.rgb;
+	float dx = (way.r-.5)*.024;
+	vec3 luck = fract(vec3(lane*.7391,lane*.4177,lane*.8713)+.137);
+	float cycle = t*(.034+.050*luck.x)+luck.y;
+	float turn = floor(cycle);
+	vec2 start = fract(vec2(turn*.618+luck.z,turn*.381+luck.x*3.1));
+	float go = clamp((cycle-turn-.40)/.60,0.,1.);
+	float fall = go*go*(1.6-.6*go)+.035*sin(go*21.+lane)*go*(1.-go);
+	float tip = -.40+.34*start.x*start.x+fall*1.03;
+	float w = .0025+.0013*start.y;
+	float behind = tip+(way.g-.5)*.030-m.y;
+	vec2 q = vec2(dx,-behind)/w;	// down is positive
+	float egg = q.y>0. ? 1.08 : 1.75;
+	float r = length(vec2(q.x,q.y/egg));
+	float aa = clamp(px*.75/w,.05,4.);
+	float ready = smoothstep(0.,.03,go)*(1.-smoothstep(.985,1.,go));
+	float head = (1.-smoothstep(1.-aa,1.+aa,r))/max(1.,aa*.8);
+	float thin = .44-.20*smoothstep(0.,.05,behind);
+	float tail = (1.-smoothstep(thin-aa,thin+aa,abs(q.x)))*smoothstep(0.,w,behind)*(1.-smoothstep(.004,.042+.024*start.y,behind))/max(1.,aa*1.6);
+	vec2 dome = vec2(-q.x,q.y/(egg*egg))/sqrt(max(1.95-r*r,.85));
+	vec2 ridge = vec2(-q.x/thin*.24,-.05);
+	vec2 seen = mix(lens(dome),vec2(.45,1.9),smoothstep(w*.5,w*1.6,px));
+	// It takes standing beads along and leaves fresh ones a hand's breadth back.
+	float swept = (1.-smoothstep(w,w*1.7,abs(dx)))*smoothstep(-w,0.,behind)*(1.-smoothstep(.052,.066,behind))*ready;
+	straight = mix(straight,1.,swept);
+	open *= 1.-swept;
+	slope = mix(slope*(1.-swept),ridge,tail*ready);
+	open += .28*tail*ready;
+	straight = mix(straight,seen.x,head*ready);
+	open = mix(open,seen.y,head*ready);
+	slope = mix(slope,dome,head*ready);
+
+	vec2 bent = bend(slope)*vec2(1.,-1.);
+	vec2 look = through+bent;
+
+	// The storm. Its cloud hangs close enough to slide a little as you move.
+	vec2 at = m+look*.42;
+	float lod = log2(max(px,.0004)*640.);
+	vec4 cloud = textureLod(sky,at/1.6+.5,lod);
+	vec2 broad = textureLod(sky,at*.71+vec2(seconds*.0031,.31),lod+2.).rg;
+	float calm = cloud.r*cloud.r*(.50+1.25*broad.r);
+	float lit = cloud.g*cloud.g*2.2;
+	float flash = storm.z;
+	float bolt = 0.;
+	if (flash>.06) {
+		// The capped flash of the reduced setting never gets this far.
+		vec3 chance = fract(strike*vec3(.61803,.38197,.75488)+vec3(.5,.5,.75));
+		vec2 fork = textureLod(sky,at/1.6+.5+(chance.xy-.5)*vec2(.060,.026),lod).ba;
+		bolt = -log(1.-.98*(chance.z<.5 ? fork.x : fork.y))*smoothstep(.06,.34,flash);
+	}
+
+	// Rain between the step and the cloud.
+	float lean = .035+.05*squall(seconds-.63,point.xz);
+	vec2 fast = m+through*.9;
+	fast.x += fast.y*lean;
+	vec3 fine = textureLod(rain,vec2(fast.x*2.9,fast.y*1.15-fract(seconds*4.7)),max(0.,log2(px*1500.))).rgb;
+	vec2 near = m+through*.42;
+	near.x += near.y*lean*1.4;
+	vec3 close = textureLod(rain,vec2(near.x*1.27+.31,near.y*.61-fract(seconds*3.9)),max(0.,log2(px*700.))).rgb;
+	float streaks = .55*fine.r+.50*close.g+.35*close.b-.42;
+
+	// Somebody, seen past the glass and that much air. Lower down the sheet is
+	// thicker and spreads what stands behind it further.
+	float low = smoothstep(.06,.385,m.y);
+	float away = 1.75*(1.-contact.x);
+	float held = 1.-contact.y;
+	float raised = smoothstep(.30,.72,contact.x)*(1.-smoothstep(.2,.95,contact.w)*held);
+	vec2 p = m+look*(.25+away)+vec2(.055,.012)*contact.w;
+	vec4 shape = textureLod(body,vec2(p.x/1.2+.5,(p.y+.42)/1.2),max(0.,log2(px*853.)));
+	float edge = max(mix(.26,.10,smoothstep(.1,.6,flash)),smoothstep(0.,.55,low));
+	float past = mix(mix(shape.r,shape.g,max(edge,smoothstep(0.,.28,away))),shape.b,max(.72*smoothstep(.40,1.,low),smoothstep(.2,1.1,away)));
+	if (raised<.999) past *= mix(textureLod(left,vec2((p.x+.405)/.36,(p.y+.115)/.48),max(0.,log2(px*2667.))).a,1.,raised);
+	float there = smoothstep(0.,.42,contact.x)*exp(-away*.5);
+	float shade = 1.-(1.-past)*there;
+	float around = 1.-(1.-shape.b)*there;
+
+	// One hand on the glass. The little finger lands first, the heel last. The
+	// arm leads away from it and is gone within a hand's length.
+	vec2 hand = m-vec2(-.226,.0995);
+	float order = clamp(.42+hand.x*3.6+max(0.,hand.y+.01)*4.2,0.,1.);
+	float touch = smoothstep(order*.55,order*.55+.45,contact.y);
+	float gap = 1.-touch;
+	float sunk = smoothstep(.060,.215,hand.y);
+	vec2 g = m+look*(.004+.055*gap+max(0.,hand.y-.070)*.85)+vec2(.012,-.018)*held;
+	g.y -= .19*smoothstep(.40,1.,held);
+	vec4 skin = textureLod(palm,vec2((g.x+.405)/.36,(g.y+.115)/.48),max(0.,log2(px*2667.)));
+	float block = 1.-(1.-mix(skin.g,skin.r,touch*(1.-.45*sunk)))*raised;
+	float press = skin.b*touch*raised;
+
+	float weather = .72+.40*storm.x;
+	float beyond = calm*weather*(1.+.55*streaks)+lit*flash*.36+bolt*2.7;
+	float overhead = .22*weather+.62*flash;
+	// The film is not quite clear, and warm skin leaves breath on cold glass.
+	vec2 warm = (m-vec2(-.223,.064))/vec2(.118,.128);
+	float mist = .50*exp(-dot(warm,warm)*(1.25-.7*track.a))*contact.z*smoothstep(.15,.90,1.-contact.y);
+	float milk = 1.-(1.-(.070+.115*track.a+.05*low)*(1.-.80*flash))*(1.-mist);
+	milk *= 1.-.94*cleared;
+	float grease = 1.-.30*clear*(1.-.35*track.a);	// what skin leaves on it turns light aside
+	float uneven = .74+.52*track.a;	// the film draws the light together and apart
+	float light = (1.-milk)*straight*grease*uneven*beyond*shade*block;
+	light += milk*(.80*overhead+.25*beyond)*mix(.40,1.,around)*mix(mix(.18-.08*skin.b*touch,.30,sunk),1.,block);
+	// Light creeps round the fingers. The palm is too broad for that.
+	light += (1.-block)*(1.-smoothstep(-.085,.005,hand.y))*(.022+.020*track.a)*overhead;
+	light += shape.a*there*1.35*overhead*block;
+	light += (.052*close.g+.030*close.b)*overhead*mix(.42,1.,around)*block;	// rain on this side of the coat
+
+	// What the drops gather comes from the whole sky and is paler than the
+	// cloud right behind them. Water on the sill sees past whoever is there.
+	float sill = .45*smoothstep(.364,.372,m.y);
+	float spark = open*1.36*mix(.165+sill,.76,around)*mix(mix(.07,.55,sunk)+sill,1.,block)*(1.-press);
+	spark += skin.a*touch*raised*3.2*(1.-sunk);
+	// Each finds the brightest cloud near where it hangs, and lightning
+	// blows out what is behind the coat before the drops in front of it.
+	float nearby = smoothstep(.02,.42,calm);
+	float glare = smoothstep(.1,.5,flash);
+	spark *= overhead*mix(1.-.36*glare,mix(.66-.10*glare,2.35,nearby),around);
+	if (!FRONT_FACING) {	// from the step there is only a dark hall
+		light = .55*milk*overhead;
+		spark = .22*open*overhead;
+	}
+	vec3 colour = COLD*light+mix(PALE,vec3(.71,.84,.96),1.-around)*spark;
+
+	// Wire cast into the glass, never quite straight. The eye rests on the
+	// water behind it, so it is soft, and a drop at its back throws it aside.
+	vec2 mesh = m+through*.0030+bent*.0034;
+	mesh += .00070*vec2(sin(m.y*47.+m.x*19.)+.6*sin(m.y*113.-m.x*31.),sin(m.x*53.-m.y*23.)+.6*sin(m.x*97.+m.y*41.));
+	mesh = vec2(mesh.x+mesh.y,mesh.x-mesh.y)*32.;	// inch diamonds
+	float mp = px*45.3;
+	vec2 d = abs(fract(mesh)-.5);
+	vec2 half_wide = .0105+.0060*(1.-smoothstep(vec2(.0),vec2(.045),d.yx));	// welded where two cross
+	float soft = .00062+mp*mp*.15;
+	vec2 line = min(vec2(1.),half_wide*.80/sqrt(soft))*exp(-d*d/(2.*soft));
+	float plain = 1.-smoothstep(.3,.6,mp);
+	// Here and there the water behind a wire hides it. The sheet is never flat
+	// over one, which shows from further off than the wire does.
+	vec2 worn = .52+.30*sin(mesh.yx*vec2(.71,.93)+mesh*vec2(1.93,2.31))+.24*sin(mesh.yx*vec2(1.47,1.21)-mesh*vec2(.83,1.27)+track.a*2.);
+	line *= .10+1.02*worn;
+	float wire = max(line.x,line.y)*plain;
+	vec2 dent = (1.-smoothstep(vec2(.01),vec2(.055+mp*.62),d))*worn;
+	float bump = max(dent.x,dent.y)*plain;
+	vec3 lamp = HALL_LAMP-point;
+	float far_off = length(lamp);
+	float reach = max(-lamp.z,0.)/(far_off*far_off*far_off)*storm.w;
+	colour *= (1.-.86*wire)*(1.-mix(.03,.22,smoothstep(.0004,.0024,px))*bump);
+	colour += HALL_CAGE*reach*(.030*wire+.0022);
+	colour += vec3(.0094,.0095,.0096)+vec3(.0012,.0009,.0007)*press;
+	// Skin so close to the glass takes some of the lantern.
+	colour += HALL_CAGE*reach*.0013*(1.-block)*(1.-smoothstep(.02,.115,hand.y))*(.55+.45*skin.b+.35*track.a);
+	// Every drop is a small mirror too, and somewhere in it the lantern stands.
+	vec2 facing = (vec2(ray.x,ray.y)+vec2(-lamp.x,-lamp.y)/far_off)/1.333;
+	facing /= sqrt(1.-dot(ray.xy,ray.xy)*.5627)+sqrt(1.-dot(lamp.xy,lamp.xy)/(far_off*far_off)*.5627);
+	vec2 miss = vec2(slope.x,-slope.y)-facing;
+	float ember = mix(.34*exp(-dot(miss,miss)*24.),.10*open*smoothstep(.45,.95,reach),smoothstep(.0005,.0018,px))*(1.-straight);
+	if (FRONT_FACING) colour += HALL_CAGE*reach*ember;
+
+	// The lantern again, standing in the dry face.
+	vec3 back = vec3(ray.xy,-ray.z);
+	float along = dot(lamp,back);
+	vec3 off = lamp-back*along;
+	float polish = .045+.55*pow(1.-min(1.,abs(ray.z)),5.);
+	float bars = .30+.70*smoothstep(.10,.32,abs(fract(off.x*41.+.5)-.5));
+	colour += HALL_CAGE*storm.w*step(0.,along)*polish*(9.*bars*exp(-dot(off,off)*640.)+.55*exp(-dot(off,off)*46.));
+
+	vec3 shown = hall_encode(colour);
 	// The mirrored eye below the wet floor needs the real strength of the
 	// sky, not what the film can show of it.
-	if (CAMERA_POSITION_WORLD.y<0.) light*=1.+3.*smoothstep(.08,.6,light.b);
-	EMISSION=light;
-	ALBEDO=vec3(.036,.044,.048);
-	ROUGHNESS=.365-.244*drop*lens;
-	SPECULAR=.23;
-	NORMAL=normalize(NORMAL+vec3(slope*.47*lens,.0));
+	if (CAMERA_POSITION_WORLD.y<0.) shown *= 1.+3.*smoothstep(.08,.6,shown.b);
+	EMISSION = hall_grain(shown,FRAGCOORD.xy);
+	ALBEDO = vec3(0.);
+	ROUGHNESS = .3;
+	hall_seen = colour;
+	wet = normalize(NORMAL+(VIEW_MATRIX*vec4(-slope.x,slope.y,0.,0.)).xyz);
+	catches = vec3(wire,1.-straight,(.6*close.g+.4*close.b)*block);
+}
+
+// The torch finds the wire, the water and its own reflection. It does not find
+// whoever is there: a black coat against the sky stays black behind a lit pane.
+void light() {
+	vec3 beam = hall_linear(LIGHT_COLOR)*ATTENUATION*ATTENUATION;
+	vec3 middle = normalize(LIGHT+VIEW);
+	float facing = max(dot(NORMAL,LIGHT),0.);
+	float mirror = max(dot(NORMAL,middle),0.);
+	float glint = pow(max(dot(wet,middle),0.),70.)*catches.y;
+	float sum = facing*(.0075*catches.x+.00004+.0004*catches.z)+.045*glint;
+	sum += .42*pow(mirror,3800.)+.00025*pow(mirror,50.);
+	SPECULAR_LIGHT += hall_encode(hall_seen+beam*sum)-hall_encode(hall_seen);
 }

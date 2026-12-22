@@ -122,7 +122,8 @@ func _ready() -> void:
 	for leaf in [threshold.front,find_child("RainShell",true,false),find_child("SpareShell",true,false),_footprints,_sealed,timeclock]:
 		_hall.take(leaf)
 	_furnish(self)
-	wet_floor = _hall.flood(self,[threshold.lino,_water_marks],[find_child("WiredGlass",true,false),find_child("Door sweep",true,false)])
+	# The glass is already on the hall's layer, out of reach of the room lights.
+	wet_floor = _hall.flood(self,[threshold.lino,_water_marks],[find_child("Door sweep",true,false)])
 	sync({})
 
 func sync(state: Dictionary) -> void:
