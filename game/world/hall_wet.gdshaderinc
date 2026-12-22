@@ -23,7 +23,7 @@ const vec2 HALL_SWEAT = vec2(.174,.733);
 // Light of the dispatch room arrives at a slant, and less of it the closer to
 // the door.
 float hall_slant(float z) {
-	return 4.4*mix(1.,.32,smoothstep(4.9,7.6,z));
+	return 4.1*mix(1.,.19,smoothstep(4.9,7.6,z));
 }
 
 // Where a ray that leaves the floor meets the walls, the door or the ceiling.
@@ -171,7 +171,9 @@ HallWater hall_water(vec3 p, float seconds) {
 	vec4 blot = texture(ripple,p.xz/5.7+HALL_SWEAT,2.);
 	float sweat = blot.a+(skin.b-.5)*.10-.86+.42*storm.y;
 	w.damp = max(w.film,max(smoothstep(.120,.095,edge+(skin.b-.5)*.10),smoothstep(-.05,.05,sweat)));
-	w.grime = smoothstep(.62,.86,skin.a)*(1.-w.film);
+	// The same half metre lies beside itself, so let it differ in dirt.
+	float dirt = skin.a+.75*(blot.b-.56);
+	w.grime = smoothstep(.60,.96,dirt)*(1.-w.film);
 	w.glint = map.b*(1.-w.film)*mix(smoothstep(.55,.95,map.g),1.,tracked);
 
 	// What still comes in under the door keeps the water moving there.
@@ -185,7 +187,7 @@ HallWater hall_water(vec3 p, float seconds) {
 	w.torn = smoothstep(.50,.64,skin.b);
 	w.kept = smoothstep(.50,.62,blot.b)*w.damp;
 	w.foot = foot;
-	w.vein = mix(1.,mix(.35,1.,smoothstep(.0,.035,abs(skin.b-.5))),smoothstep(.0045,.0015,foot)*smoothstep(.0005,.0012,foot))*smoothstep(.80,.68,skin.a);
+	w.vein = mix(1.,mix(.35,1.,smoothstep(.0,.035,abs(skin.b-.5))),smoothstep(.0045,.0015,foot)*smoothstep(.0005,.0012,foot))*smoothstep(.80,.68,dirt);
 
 	vec4 drop = texture(drops,p.xz*2.);
 	float close = smoothstep(.0021,.0009,foot);
