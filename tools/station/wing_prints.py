@@ -32,6 +32,7 @@ CELLS = {
     "drawing": (1592, 530, 400, 110), "ring_a": (1592, 646, 120, 120), "ring_b": (1718, 646, 120, 120), "burn_a": (1844, 646, 100, 44), "burn_b": (1844, 696, 100, 44),
     "acid_a": (1592, 772, 420, 240), "acid_b": (0, 796, 420, 220), "blister": (0, 648, 600, 140), "crust": (430, 796, 300, 110),
     "run_a": (610, 648, 70, 140), "run_b": (688, 648, 70, 140), "run_c": (766, 648, 70, 140), "tape_b": (1790, 136, 250, 60),
+    "lid_a": (844, 684, 236, 330), "lid_b": (1088, 684, 236, 330),
 }
 for i in range(4):
     CELLS |= {f"kick_{i}": (1028+254*i, 4, 248, 56), f"bay_{i}": (1028+254*i, 66, 250, 64), f"cell_{i}": (1592, 202+82*i, 344, 76), f"strip_{i}": (1028, 548+30*i, 300, 26)}
@@ -331,7 +332,7 @@ def meter(key, unit, top, reading, seed):
         d.line((*at(k/top, .80), *at(k/top, .66 if big else .74)), "#24211d", (3 if big else 1)*zoom)
         if big: d.text(at(k/top, .52), str(k), "#24211d", font(SANS, 15*zoom), anchor="mm")
     d.arc((c-.80*r, c-.80*r, c+.80*r, c+.80*r), 135, 45, "#24211d", zoom)
-    d.text((c, c+.72*r), unit, "#24211d", font(SANS, int(10.5*zoom)), anchor="mm")
+    d.text((c, c+.66*r), unit, "#24211d", font(SANS, int(9.5*zoom)), anchor="mm")
     a, b = at(reading/top, .74), at(reading/top, -.20)
     d.line((*b, *a), "#17150f", 2*zoom)
     d.ellipse((c-.09*r, c-.09*r, c+.09*r, c+.09*r), "#17150f")
@@ -441,6 +442,60 @@ def acid(key, seed, pale):
     return np.clip(page, 0, 1), np.clip(np.maximum(much, .72*salt), 0, .9)*smooth(0, 8, border(w, h))
 
 
+def lid(key, seed):
+    """Top of a cell, drawn as it is seen from above with its front edge below and laid
+    on its side in the sheet: pitch that was poured round the lid from a ladle,
+    dust that nobody lifts, the ring that hands keep clear round the cap, and
+    fifty years' charging spat out of it."""
+    x, y, w, h = CELLS[key]
+    w, h = h, w
+    s = w/.4170
+    v, u = np.mgrid[0:h, 0:w].astype(float)
+    rng = np.random.default_rng(seed)
+    cloud, fine = noise(w, h, 90, seed+1), noise(w, h, 14, seed+2, 4)
+    page, cover = np.ones((h, w, 3))*rgb("4d4531"), .34*smooth(.40, .75, cloud)
+
+    def lay(tint, much):
+        nonlocal page, cover
+        much = np.clip(much, 0, 1)
+        whole = much+cover*(1-much)
+        page = (rgb(tint)*np.ones((h, w, 3))*much[..., None]+page*(cover*(1-much))[..., None])/np.maximum(whole, 1e-4)[..., None]
+        cover = whole
+    # From the middle of the lid to the pitch, square with short corners.
+    ax, az = abs(u-w/2)/s, abs(v-h/2)/s
+    edge = np.maximum.reduce([ax-.1870, az-.1280, (ax+az-.3020)/2**.5])
+    cap = np.hypot(u-w/2, v-h/2-.0100*s)/s
+    hands = smooth(.075, .034, cap+.022*(noise(w, h, 60, seed+3)-.5))
+    front = smooth(0, .10, (v-h*.62)/h)
+    dust = (.10+1.05*cloud)*(.55+.45*smooth(.2, .8, 1-v/h))*(1-.85*hands)*(1-.45*front*smooth(.45, .60, noise(w, h, 80, seed+4)))
+    lay("7a705a", .62*dust*(.72+.5*fine))
+    # What boiled over ran the short way to the front, and dried in tide lines.
+    for k in range(3):
+        a, reach = rng.uniform(.2, 2.9), rng.uniform(.045, .085)
+        blob = np.hypot((u-w/2)/s-cos(a)*reach*.6, (v-h/2)/s-.010-sin(a)*reach*.5)/reach+.55*(noise(w, h, 40, seed+7+k, 4)-.5)
+        lay("231e15", (.12+.30*fine)*np.exp(-((blob-.62)/.075)**2)+.16*smooth(.66, .40, blob))
+    drop, ring = np.zeros((h, w)), np.zeros((h, w))
+    for k in range(130):
+        cx, cz, far = ((0, .010, .042), (-.138, -.030, .024), (.138, -.030, .024), (0, 0, .13))[min(3, k % 5)]
+        q = np.hypot((u-w/2)/s-rng.normal(cx, far), (v-h/2)/s-rng.normal(cz, far*.8))
+        r = min(.0032, .0007*np.exp(rng.normal(0, .62)))
+        drop = np.maximum(drop, rng.uniform(.4, 1.)*smooth(r+.0007, r-.0003, q))
+        ring = np.maximum(ring, smooth(.0014, .0002, abs(q-r-.0008))*(r > .0011))
+    lay("2a2419", .40*ring)
+    lay("9c9680", .66*drop*(.5+.8*fine))
+    # The pitch itself: never one width, slumped over the edge here and there.
+    wide = .0052+.0042*(noise(w, h, 46, seed+12)-.5)+.0024*(fine-.5)
+    slump = .0100*smooth(.60, .74, noise(w, h, 70, seed+13))
+    off = np.maximum(edge-.0010-slump, -edge-.0010-.4*slump)
+    lay("0f0d0a", .96*smooth(wide+.0008, wide-.0008, off))
+    lay("3d3627", .55*smooth(wide+.0040, wide, off)*(1-smooth(wide+.0008, wide-.0008, off)))
+    lay("6a6250", .50*smooth(.52, .70, noise(w, h, 22, seed+14, 4))*smooth(wide+.0008, wide-.0008, off))
+    # Corners and rims that jars and spanners have knocked.
+    rim = border(w, h)/s
+    lay("7d7257", .50*smooth(.56, .70, noise(w, h, 26, seed+15, 4)+.18*np.exp(-rim/.004)-.12)*smooth(.012, .002, rim))
+    return np.rot90(np.clip(page, 0, 1)), np.rot90(np.clip(cover, 0, .97))
+
+
 def crept(key, seed, tint):
     """Salt that has crept down a jar from the post above it."""
     x, y, w, h = CELLS[key]
@@ -518,6 +573,7 @@ def equipment():
             "ring_a": ring_mark("ring_a", 931, .35), "ring_b": ring_mark("ring_b", 938, .15), "burn_a": burn("burn_a", 941), "burn_b": burn("burn_b", 947),
             "acid_a": acid("acid_a", 951, "8f8b78"), "acid_b": acid("acid_b", 955, "7f9086"), "blister": blister(), "crust": crust(),
             "run_a": crept("run_a", 1001, "b5b4a4"), "run_b": crept("run_b", 1012, "a9aca0"), "run_c": crept("run_c", 1023, "93a89c"), "tape_b": masked(),
+            "lid_a": lid("lid_a", 1101), "lid_b": lid("lid_b", 1130),
             "keep_clear": plate("keep_clear", "KEEP CLEAR", "b4a988", "1f211d", 471, 66, (7, 3, 3.4), .9)}
     return out
 

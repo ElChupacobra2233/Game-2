@@ -399,9 +399,9 @@ def jar(put, n, rng):
     shell = strip(rows, normal, edge, closed=True)
     put("jar", shell.shade(dirt(870+n, .10, .30, .10, .0)))
     lid = box(w+.0060, .0300, d+.0060, .0050, 1, (4, 0, 2), .008, "Y").move(0, h+.0080, 0)
-    crack = lumps(880+n, .09)
-    put("jar", lid.shade(lambda p: 1.10-.25*smooth(-.2, .9, crack(p))))
-    put("void", mitred([(-.0080, .0002, 0), (-.0020, .0028, 0), (.0040, .0002, 0)], rounded(w-.040, d-.040, .02, 1), r=0.).turn("x", -90).move(0, h+.0228, 0).shade(2.2))
+    put("jar", lid.shade(rng.uniform(.92, 1.10)))
+    # Pitch, dust and spatter, turned about so that no two lids are the same.
+    put("cobweb", flat(card("lid_"+"ab"[n % 2], .2970, .4170).turn("z", -90 if n % 4 < 2 else 90)).move(0, h+.0234, 0))
     top = h+.0230
     for s in (-1, 1):
         x, z = s*.1380, -.0300

@@ -44,7 +44,7 @@ void vertex() {
 	float width = sqrt(solid*solid+soft*soft)*1.35;
 	float all = 0.;
 	for (int i = 0; i<4; i++) all += falls(at,burner(i));
-	dark = min(1.,.94*solid/width*1.35)*falls(at,l)/all*(1.-smoothstep(1.6,3.4,k));
+	dark = min(1.,1.9*solid/width)*falls(at,l)/all*(1.-smoothstep(1.6,3.4,k));
 	VERTEX = vec3(at+off*side*width,FACE);
 }
 

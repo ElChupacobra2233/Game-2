@@ -371,9 +371,9 @@ def build():
     panel()
     field()
     for k, (name, (x0, y0, x1, y1, lines)) in enumerate(PLATES.items()):
-        # The two long ones hang close under the lamp and shone in everybody's eyes
-        # until somebody took steel wool to them.
-        laminate(x0, y0, x1, y1, lines, 200+13*k, *(("bcae89", "1b1a17") if name in PALE else ()), rough=.56 if name in ("name", "title") else .42)
+        # The three that hang close under the lamp shone in everybody's eyes until
+        # somebody took steel wool to them.
+        laminate(x0, y0, x1, y1, lines, 200+13*k, *(("bcae89", "1b1a17") if name in PALE else ()), rough={"name": .72, "title": .80, "route": .76}.get(name, .42))
     bezel(*WINDOW, .016, 301)
     bezel(*CHECK, .012, 311)
     face.rough[window(*CHECK)[0]] = .10
@@ -386,7 +386,7 @@ def build():
         x, wide, high = COUNTER
         bezel(x-wide/2, y-high/2, x+wide/2, y+high/2, .0085, 360+i)
     bezel(BACK[0]-BACK_KEY[0]/2-.0015, BACK[1]-BACK_KEY[1]/2-.0015, BACK[0]+BACK_KEY[0]/2+.0015, BACK[1]+BACK_KEY[1]/2+.0015, .0100, 390)
-    keycap(*BACK, *BACK_KEY, "STEP BACK", .0250, 820, "654a2a", "dccfa6", .30)
+    keycap(*BACK, *BACK_KEY, "STEP BACK", .0250, 820, "98927c", "1a1916", .34)
     figures()
     store("wing_board", (1024, 584))
     hammer()
