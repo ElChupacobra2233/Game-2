@@ -404,7 +404,7 @@ def main():
     enc = lambda a: (np.clip(a, 0, 1)**(1/2.2)*255+.5).astype(np.uint8)
     if FILE:
         # The title burns one lamp of its own over it, see casebook.gd.
-        look = Image.fromarray(enc((got["lamp"]*.36+got["room"]*.50)*np.array([1.05, 1., .92])), "RGB")
+        look = Image.fromarray(enc((got["lamp"]*.17+got["room"]*.73)*np.array([1.04, 1., .90])), "RGB")
         look.resize((2100, 1174), Image.Resampling.LANCZOS).save((WORK if QUICK else ROOT/"game/art")/"journal.png", optimize=True)
         return
     lamp, room, pane = got["lamp"]*.5, got["room"], got["pane"].mean(2)/np.maximum(got["room"].mean(2), 1e-4)
