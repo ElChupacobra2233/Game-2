@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode ambient_light_disabled, fog_disabled;
 #include "res://world/hall_light.gdshaderinc"
 #include "res://world/hall_wet.gdshaderinc"
+#include "res://world/hall_runs.gdshaderinc"
 uniform sampler2D surface : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float density = .82021;
@@ -59,6 +60,19 @@ void fragment() {
 	float feet = stood*smoothstep(.062+.10*far,.040-.10*far,min(heel.x,heel.y))*smoothstep(.9,.1,far);
 	seen += light*open*(1.-.97*feet)*mix(mix(.20,.80,w.damp),9.,w.film)
 			*hall_sheet(p,n,v,r,mix(mix(.22,.16,w.damp),.055+.05*w.slack,w.film),f0,HALL_GAP,HALL_SLIT);
+	// The runs above it go on downwards in the wet tiles.
+	float across = abs(dFdx(p.x))+abs(dFdy(p.x));
+	if (far<.60) {
+		vec3 back = reflect(-v,normalize(vec3(n.x*.12,n.y,n.z*.12)));
+		vec2 at = p.xy+back.xy*far/max(back.z,.06);
+		float threads = 0.;
+		for (int k=0; k<2; k++) {
+			HallRun run = hall_run(k,at);
+			float wide = .0012+.45*across+.006*far;
+			threads += exp(-run.off*run.off/(wide*wide))*run.thin/wide*hall_climb(run,at.y*.7,at.y);
+		}
+		seen += light*fresnel*open*soaked*7.*hall_glow(at.x)*(1.-.75*feet)*smoothstep(.466,.460,abs(at.x))*threads;
+	}
 	// A line of light where the edge of the water faces one of them, and beads.
 	vec3 gap = vec3(clamp(p.x,-.34,.40),HALL_GAP.yz)-p;
 	float strip = .42/(.30+length(gap));
