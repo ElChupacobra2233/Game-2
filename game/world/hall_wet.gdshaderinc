@@ -168,7 +168,7 @@ HallWater hall_water(vec3 p, float seconds) {
 	w.film = clamp(.5-edge/pixel,0.,1.);
 	w.rim = w.film-clamp(.5-(edge+HALL_LENS)/pixel,0.,1.);
 	// From close by the lens is a hair's breadth and shines in a few places only.
-	w.rim *= mix(smoothstep(.003,.008,foot),1.,trodden);
+	w.rim *= mix(smoothstep(.004,.012,foot),1.,trodden);
 	// Cold tiles sweat on a night like this. They do it in patches, and always
 	// below the pipe that leads to the lantern.
 	vec4 blot = texture(ripple,p.xz/5.7+HALL_SWEAT,2.);
