@@ -360,8 +360,11 @@ func the_room() -> void:
 	before = ticks()
 	step(6.)
 	check(absi(ticks()-before-6)<=1,"It ticks for her once a second, %d in six" % (ticks()-before))
+	var prompt:Control = game.hud.prompt_bg
+	check(prompt.modulate.a==0. and game.hud.dot.modulate.a==0.,"Nothing is written across the room meanwhile")
 	give("key")
 	frame()
+	check(prompt.visible and prompt.modulate.a==1. and game.hud.dot.modulate.a==1.,"The first touch brings the prompt back")
 	before = ticks()
 	step(3.)
 	check(ticks()==before,"Until she moves")

@@ -25,6 +25,8 @@ var subtitle_stack:VBoxContainer
 var hint:Label
 var key_hint := ""
 var seat_hint := ""
+## Real seconds since the clock on the wall began to run in front of her.
+var rested := 0.
 var seated := false
 var waiting_at_crt := false
 var intro:Control
@@ -287,6 +289,10 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 		hint.text = "R  Look     A  Use     ↓  Stand     View  Shift log" if use_pad else seat_hint
 	else:
 		hint.text = "L  Move    R  Look    A  Use    ↓  Sit    View  Shift log" if use_pad else key_hint
+	# Nobody needs a prompt while the night passes by itself. The first touch
+	# brings it back.
+	dot.modulate.a = 1.-smoothstep(0.,1.5,rested)
+	prompt_bg.modulate.a = dot.modulate.a
 	hook.visible = free
 	if receiver=="red" and free and id=="atlas":
 		hook.text = "A  Mark map   B  Hang up   X  Skip" if use_pad else "%s  Mark map   Esc  Hang up   %s  Skip"%[keys.use,keys.skip]

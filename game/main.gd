@@ -2370,6 +2370,7 @@ func _process(dt:float) -> void:
 		console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units","pair","entry"] else 0.0)
 	_sync(dt)
 	hud.reading = documents.active!="" or modal in ["atlas","crt","units","pair","entry","ticket"]
+	hud.rested = hud.rested+dt if director.vigil.ran else 0.
 	hud.seated = player.seated
 	hud.waiting_at_crt = shift.standby_ready and shift.line_notice==""
 	hud.frame(dt,player.target if player.oriented else "",items.receiver,shift.line_notice,_goal(),prefs.guide,modal=="",dialogue.busy() or standing_by or (director.window.active() and not hud.keep_task),player.target_shape)
