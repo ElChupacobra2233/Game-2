@@ -135,9 +135,11 @@ func run() -> void:
 	# Long enough to read the report and for the prompt to come up under it.
 	for _i in 36: game._process(.25)
 	await snap("ending")
-	game.sign_off.takes(game,true)
-	for _i in 10: game._process(.25)
-	await snap("ending-buttons")
+	# The page from the desk is turned to by hand. Then the receiver goes down.
+	for id in ["names","buttons"]:
+		game.sign_off.takes(game,true)
+		for _i in 16: game._process(.25)
+		await snap("ending-"+id)
 	print("Captured.")
 	game.quitting = true
 	await game.sound.drain()

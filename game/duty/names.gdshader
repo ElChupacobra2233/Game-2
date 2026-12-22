@@ -35,7 +35,7 @@ void fragment() {
 	float line = abs(fract((at.y-rule.x)/rule.y+.5)-.5)*rule.y;
 	float soft = .00016+.5*fwidth(at.y);
 	stock *= 1.-vec3(.30,.22,.14)*(1.-smoothstep(0.,soft,line))*min(1.,.00032/soft)*step(rule.x-.004,at.y);
-	stock *= mix(vec3(1.),vec3(.27,.29,.32),clamp(mark.g*(1.02+.5*pulp.z),0.,1.));
+	stock *= mix(vec3(1.),vec3(.135,.14,.155),clamp(mark.g*(1.02+.5*pulp.z),0.,1.));
 	float wax = clamp(mark.r*1.15,0.,1.);
 	stock = mix(stock,room_linear(mix(vec3(.800,.235,.180),vec3(.560,.080,.075),mark.r)),wax*.94);
 	NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(fibre.x,0.,fibre.y)*.10);

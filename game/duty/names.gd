@@ -13,8 +13,9 @@ const SPAN := Vector2(.102,.190)
 const DOTS := 6000.	# In a metre.
 const CORNER := Vector3(-.0615,.76,.262)
 const FORM := .027	# So much of the leaf stays under the form.
-const DROP := .150	# And after this it lies on the desk.
-const RISE := .0109
+const HELD := .041	# So far the sheets below it hold it up.
+const DROP := .136	# And after this it lies on the desk.
+const RISE := .01078	# Between the form and the first carbon.
 const FIRST := .049
 const PITCH := .0178
 const SIZE := 74
@@ -136,7 +137,7 @@ func _lay() -> void:
 ## It leaves the set between two sheets, comes down over the edge of the board
 ## and has a corner that somebody always turns it over by.
 static func height(x:float,z:float) -> float:
-	var way := clampf((z-FORM)/DROP,0.,1.)
+	var way := clampf((z-HELD)/DROP,0.,1.)
 	var rise := RISE*pow(1.-way,1.35)+.0008
 	rise += .00035*way*sin(x*71.+z*23.)*(1.-.5*way)
 	var corner := maxf(0.,(x-.066)/.036+(z-.146)/.044-.9)

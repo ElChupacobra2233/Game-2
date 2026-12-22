@@ -37,7 +37,7 @@ func frame() -> void:
 	game.papers.names._process(DT)
 	for part in [game.storm,game.station,game.desk,game.sound]: part._process(DT)
 	clock += DT
-	if game.sound._ring_count!=before and game.sound._ring_count>0: bells.append(clock)
+	if game.sound._ring_count!=before and game.sound._ring_count>0 and game.sound._ring=="beige": bells.append(clock)
 	if game.sound._dead_at>tick+.5 and game.sound._dead: ticks.append(clock)
 
 func step(seconds:float) -> void:
@@ -187,6 +187,41 @@ func unseen_hand() -> void:
 	game._title()
 	step(.2)
 	check(leaf().is_empty() and not names.visible,"Nobody finds the names of another night at the title")
+
+## It comes out between the form and the first carbon, and touches neither.
+func between_two_sheets() -> void:
+	var names = game.papers.names
+	open("lost")
+	var over := INF
+	var under := INF
+	for mesh in game.papers.clipboard.model.find_children("Fibreboard","MeshInstance3D",true,false):
+		for i in mesh.mesh.get_surface_count():
+			var form:bool = mesh.mesh.surface_get_material(i).resource_name=="Duty"
+			var parts:Array = mesh.mesh.surface_get_arrays(i)
+			var at:PackedVector3Array = parts[Mesh.ARRAY_VERTEX]
+			var corners:PackedInt32Array = parts[Mesh.ARRAY_INDEX]
+			var top := {}
+			for t in range(0,corners.size(),3):
+				var part := []
+				for k in 3: part.append(names.global_transform.affine_inverse()*(mesh.global_transform*at[corners[t+k]]))
+				var flat := part.map(func(p): return Vector2(p.x,p.z))
+				var turn:float = (flat[1]-flat[0]).cross(flat[2]-flat[0])
+				if absf(turn)<1e-12: continue
+				var box := Rect2(flat[0],Vector2.ZERO).expand(flat[1]).expand(flat[2])
+				for x in range(maxi(1,ceili(box.position.x/.005)),mini(20,floori(box.end.x/.005))+1):
+					for z in range(maxi(1,ceili(box.position.y/.003)),mini(62,floori(box.end.y/.003))+1):
+						var p := Vector2(x*.005,z*.003)
+						var u:float = (p-flat[0]).cross(flat[2]-flat[0])/turn
+						var v:float = (flat[1]-flat[0]).cross(p-flat[0])/turn
+						if u<0. or v<0. or u+v>1.: continue
+						var place := Vector2i(x,z)
+						top[place] = maxf(top.get(place,-1.),part[0].y+u*(part[1].y-part[0].y)+v*(part[2].y-part[0].y))
+			for place in top:
+				var gap:float = top[place]-names.height(place.x*.005,place.y*.003)
+				if form: over = minf(over,gap)
+				else: under = minf(under,-gap)
+	check(over>.00005 and over<.001,"Under the form everywhere, %.2f mm" % (1000.*over))
+	check(under>.00005 and under<.001,"Over the carbon and the edge of the board, %.2f mm" % (1000.*under))
 
 func a_line() -> void:
 	open("lost")
@@ -432,6 +467,78 @@ func large_and_plain() -> void:
 	game.documents.journal_size = 18
 	game._apply()
 
+## Several open names on one page, and what the messages keep of a ring. Only
+## the edition with the longer shift has any of this.
+func long_shift() -> void:
+	if not ResourceLoader.exists("res://campaign/campaign.gd"): return
+	var F = load("res://tests/campaign_fixture.gd")
+	var lost := ["spur","release"]
+	game.begin({},true)
+	seat()
+	settle()
+	var s = game.shift
+	F.opening(s,"none","none")
+	var plan := []
+	for id in s.book:
+		for pause in [0.,45.]: plan.append([float(s.book[id].at)+pause,id,pause==0.])
+	plan.sort_custom(func(a,b): return a[0]<b[0])
+	for part in plan:
+		if part[0]>3920.: break
+		F.until(s,part[0])
+		if part[2]: F.receive(s)
+		elif part[1] not in lost:
+			for action in F.BEST[part[1]]: F.command(s,part[1],action)
+	F.until(s,3941.)
+	s.pen()
+	keep("county")
+	open("county")
+	look(-.35,-.12)
+	step(.3)
+	var all:Array = game.shift.names()
+	check(leaf()==all.slice(-8) and all.size()==6,"The page of the longer shift: %s" % [all.map(func(row): return row.who+" "+row.fate)])
+	check(until(func(): return game.shift.ringing=="beige",12.) and absf(game.shift.time-3950.)<=2.*DT,"To the second, %.2f" % game.shift.time)
+	frame()
+	check(game.hud.bell.text=="[ BEIGE PHONE • ONE RING ]\n6550","Hugo Marr had a number: "+game.hud.bell.text)
+	step(9.)
+	check(bells.size()==1 and game.shift.ringing=="","And that was it")
+	# Four open names. The arrows go through them and nothing else.
+	game.use("notes",false)
+	frame()
+	var open_rows:Array = rows().filter(func(line): return line.open())
+	check(open_rows.map(func(line): return line.row.id)==["release","spur","medic","bus"],"The newest stands on top: %s" % [open_rows.map(func(line): return line.row.id)])
+	game.documents.journal_toggle.grab_focus()
+	for line in open_rows:
+		pad(JOY_BUTTON_DPAD_DOWN,true)
+		pad(JOY_BUTTON_DPAD_DOWN,false)
+		frame()
+		check(line.has_focus(),"Down to "+line.row.who)
+		if line.row.id=="medic": continue
+		pad(JOY_BUTTON_A,true)
+		step(.6 if line.row.id=="spur" else 1.4)
+		pad(JOY_BUTTON_A,false)
+		frame()
+	var cut:Dictionary = game.shift.state.struck
+	check(cut.keys()==["release","spur","bus"] and cut.release==1. and cut.bus==1. and cut.spur>.2 and cut.spur<.8,"Two lines and a half: %s" % cut)
+	game._close()
+	step(.2)
+	for line in leaf(): check(line.share==cut.get(line.id,0.),"The same on the desk, "+line.who)
+	check(game.shift.state.knells.release>game.shift.time,"The next number was due")
+	game.shift.tick(4380.-game.shift.time-3.)
+	settle()
+	bells.clear()
+	step(12.)
+	check(bells.is_empty() and game.shift.state.knells.release==Tally.NEVER,"And does not ring any more")
+	# What the terminal has kept of the first one.
+	game.shift.act("mailbox")
+	var kept:String = game.shift.options("crt").get("mail:open:spur","")
+	check(kept.begins_with("00:52:50  6550  No message."),"In the messages: "+kept)
+	game.shift.act("mail:open:spur")
+	step(.5)
+	check(game.dialogue.current.get("id","")=="line_dead_0" and game.hud.caption_bg.visible,"Nothing is on it")
+	ticks.clear()
+	step(16.)
+	check(ticks.is_empty(),"A message ends. Only a line that is open goes on ticking")
+
 func run() -> void:
 	game = preload("res://main.tscn").instantiate()
 	game.record.directory = "user://names"
@@ -446,7 +553,7 @@ func run() -> void:
 	for part in [game.storm,game.station,game.desk,game.sound,game.documents,game.papers.names]: part.set_process(false)
 	evening()
 	var only := OS.get_cmdline_user_args()
-	for scene in ["unseen_hand","a_line","in_one_go","one_ring","large_and_plain"]:
+	for scene in ["unseen_hand","between_two_sheets","a_line","in_one_go","one_ring","large_and_plain","long_shift"]:
 		if not only.is_empty() and scene not in only: continue
 		print(scene)
 		call(scene)

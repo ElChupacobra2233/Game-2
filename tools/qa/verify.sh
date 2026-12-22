@@ -171,7 +171,8 @@ verify paper_clearance --fixed-fps 60 -s ../tools/map/paper_prompts.gd
 verify free_line --fixed-fps 60 -s ../tools/qa/call_waiting.gd
 verify standby_bell --fixed-fps 60 -s ../tools/qa/standby_bell.gd
 verify ring_back --fixed-fps 60 -s ../tools/qa/ring_back.gd
-verify names_host --fixed-fps 60 -s ../tools/qa/names.gd
+verify names_host --fixed-fps 60 -s ../tools/qa/names.gd -- unseen_hand between_two_sheets a_line in_one_go large_and_plain
+verify names_ring --fixed-fps 60 -s ../tools/qa/names.gd -- one_ring long_shift
 verify note_layout --fixed-fps 60 -s ../tools/map/typewriter.gd
 verify note_stick --fixed-fps 60 -s ../tools/qa/player/notes_pad.gd -- --pad --size=1280x720
 verify plate_pad --fixed-fps 60 -s ../tools/qa/player/entry.gd -- --pad --size=1280x800
