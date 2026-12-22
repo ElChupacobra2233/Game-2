@@ -96,7 +96,7 @@ On the board and on the console a point takes its picture from the place where i
 
 `COLOR_0` of the models holds how much of its surroundings each corner of a mesh sees. Use `sheltered()` in `wing_set.py` for it and not the one of the hall: it gives a corner that lies behind a handle or a hood the tone of its neighbours, so that the dark of a small part does not run over a whole panel.
 
-The last step of `wing_set.py` is `in_sight()`. It leaves out the faces that no eye in the room or in the hall ever sees and no lamp falls on, about 17,000 of 148,000 triangles, and names every part that shows its back: such a part is not drawn and leaves a hole. A hollow outline does this, because `section()` in `hall_shapes.py` takes the outer side from the outline. Close it behind, or turn the piece with `outwards()`. `python tools/station/wing_set.py whole` keeps every face.
+The last step of `wing_set.py` is `in_sight()`. It leaves out the faces that no eye in the room or in the hall ever sees and no lamp falls on, about 17,500 of 152,000 triangles, and names every part that shows its back: such a part is not drawn and leaves a hole. A hollow outline does this, because `section()` in `hall_shapes.py` takes the outer side from the outline. Close it behind, or turn the piece with `outwards()`. `python tools/station/wing_set.py whole` keeps every face.
 
 Shaders of this room include `wing_light.gdshaderinc` and end in `ROOM_SURFACE` like those of the dispatch room. A finish of the dispatch room can be used as it is: `Wing.shader(path)` in `world/wing.gd` compiles it with the light of this room. `line_views.gd` takes stills with the light and the grading of the game.
 

@@ -522,7 +522,7 @@ def crust(rng, r, green, on=None, step=.0028):
     m = skin(field, lump[:, :3].min(0)-[edge, 0, edge], lump[:, :3].max(0)+edge, step)
     # Four millimetres out from a fold there is another lump, from a tip there is
     # none. The tips have dried white, the folds hold the colour, and dust lies on
-    # what faces up. Near the lug the copper has got into all of it.
+    # what faces up. The copper has got into it in patches.
     tip = smooth(-.0026, -.0003, field(m.p+m.n*.0040)-.0040+.0005*coarse(m.p*.8))[:, None]
     blue = np.clip(green*(.62+.75*coarse(m.p*.6+3.)), 0, 1)[:, None]
     fold = np.array([.56, .53, .44])*(1-blue)+np.array([.15, .33, .29])*blue
