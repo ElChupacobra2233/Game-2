@@ -108,6 +108,8 @@ func run() -> void:
 	await snap("east")
 	game.player.rotation.y = PI/2
 	await snap("west")
+	# The second camera behind the panes follows once per frame of play.
+	for _i in 3: await process_frame
 	game._pause()
 	await snap("pause")
 	game._resume()
