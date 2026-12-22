@@ -23,7 +23,7 @@ const vec2 HALL_SWEAT = vec2(.174,.733);
 // Light of the dispatch room arrives at a slant, and less of it the closer to
 // the door.
 float hall_slant(float z) {
-	return 3.0*mix(1.,.20,smoothstep(4.9,7.4,z));
+	return 3.0*mix(1.,.30,smoothstep(4.9,7.4,z));
 }
 
 // Where a ray that leaves the floor meets the walls, the door or the ceiling.
