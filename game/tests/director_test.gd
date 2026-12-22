@@ -117,6 +117,7 @@ func run() -> void:
 		check(fired.size()==(0 if hushed else 1),"No late or duplicate slide")
 	_two_readers(preload("res://sim/shift.gd").new())
 	_beside_the_glass(preload("res://sim/shift.gd").new())
+	_on_the_step(preload("res://sim/shift.gd").new())
 	print("Director ",total," checks, ",failed," failures")
 	quit(int(failed>0))
 
@@ -171,3 +172,68 @@ func _beside_the_glass(shift) -> void:
 	loaded.memory.hold=0.
 	check(not loaded.beside(60.,shift,true,false),"A saved night remembers that too")
 	check(fired.is_empty(),"No sound goes with it, and no caption")
+
+## Boots that block the light under the south door while nobody is at the glass.
+func _on_the_step(shift) -> void:
+	var director := preload("res://director.gd").new()
+	fired.clear()
+	director.sound.connect(func(id): fired.append(id))
+	director.caption.connect(func(id): fired.append(id))
+	var eye := Camera3D.new()
+	root.add_child(eye)
+	var desk := func(): eye.look_at_from_position(Vector3(0.,1.2,.9),Vector3(0.,1.,-3.))
+	var hall := func(from:=Vector3(.02,1.5,4.2)): eye.look_at_from_position(from,Vector3(0.,.4,7.9))
+	desk.call()
+	shift.horror=1
+	director.step(1.,shift,eye)
+	check(director.boots==0.,"Nobody before the wet prints have come in")
+	shift.horror=2
+	hall.call()
+	director.step(1.,shift,eye)
+	check(director.boots==0.,"Nothing changes under the door while she looks at it")
+	director.step(1.,shift,null)
+	check(director.boots==0.,"Nor while she has her eye to the glass")
+	desk.call()
+	director.memory.hold=3.
+	director.step(1.,shift,eye)
+	check(director.boots==0.,"Another cue holds it off")
+	director.memory.hold=0.
+	director.step(1.,shift,eye)
+	check(director.boots==1. and not director.memory.has("boots"),"They come behind her back")
+	hall.call(Vector3(1.6,1.5,.9))
+	for i in 9: director.step(.3,shift,eye)
+	check(director.boots==1. and not director.memory.has("boots"),"The wall is in the way from there")
+	hall.call(Vector3(0.,1.2,.9))
+	director.step(.5,shift,eye)
+	desk.call()
+	director.step(.1,shift,eye)
+	check(director.boots==1. and not director.memory.has("boots"),"A glance in passing does not count")
+	hall.call()
+	for i in 40: director.step(.5,shift,eye)
+	check(director.boots==1. and director.memory.has("boots"),"They stay for as long as she looks")
+	check(director.memory.hold>9.,"Other cues wait until it is over")
+	desk.call()
+	director.step(.1,shift,eye)
+	check(director.boots==0.,"They have gone when she looks away")
+	director.memory.hold=0.
+	for i in 40: director.step(.5,shift,eye)
+	hall.call()
+	director.step(1.,shift,eye)
+	check(director.boots==0.,"Once")
+	var loaded := preload("res://director.gd").new()
+	loaded.restore(director.memory)
+	loaded.memory.hold=0.
+	desk.call()
+	loaded.step(1.,shift,eye)
+	check(loaded.boots==0.,"A saved night remembers that too")
+	# Whoever does come to the glass brings boots of his own.
+	var late := preload("res://director.gd").new()
+	late.step(1.,shift,eye)
+	check(late.boots==1.,"Another night, another pair")
+	shift.state.seen.knocked=shift.time
+	late.step(1.,shift,eye)
+	check(late.boots==0. and not late.memory.has("boots"),"They make way for somebody at the glass")
+	late.step(1.,shift,eye)
+	check(late.boots==0.,"And do not come after him")
+	check(fired.is_empty(),"No sound goes with it, and no caption")
+	eye.queue_free()

@@ -2,19 +2,16 @@ shader_type spatial;
 render_mode ambient_light_disabled, fog_disabled;
 #include "res://world/hall_light.gdshaderinc"
 #include "res://world/hall_wet.gdshaderinc"
+#include "res://world/hall_runs.gdshaderinc"
 uniform sampler2D surface : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float density = .82021;
 uniform float water_time = 0.;
-// Water returns the storm itself, far brighter than the film can show it.
-const vec3 HALL_STORM = vec3(3.2,4.2,5.2);
-const vec3 HALL_SPRAY = vec3(12.2,13.2,14.4);
+uniform float stood = 0.;	// Boots on the step, see entry_sill.gdshader.
 const vec2 HALL_WINDOW = vec2(.391,.392);
-const vec2 HALL_SLIT = vec2(.09,.0105);
-// What the figure and the frame leave of the pane far down the wet floor, and
-// how far water spreads it to the side and towards the viewer.
-const vec2 HALL_STRIP = vec2(.10,.392);
-const vec2 HALL_SPREAD = vec2(.055,.26);
+// Most of the light under the door comes through where the lip is torn.
+const vec2 HALL_SLIT = vec2(.17,.0105);
+const vec2 HALL_BOOTS = vec2(.075,-.155);
 
 vec2 tilt_of(vec3 p) {
 	vec2 id = floor(p.xz/.3048);
@@ -27,65 +24,97 @@ void fragment() {
 	vec3 v = normalize(CAMERA_POSITION_WORLD-p);
 	vec4 tile = texture(surface,p.xz*density);
 	vec4 shape = texture(relief,p.xz*density);
-	HallWater w = hall_water(p,water_time,.5-shape.b);
-	vec3 albedo = hall_linear(tile.rgb)*shape.a*mix(1.,.70,w.damp)*(1.-.35*w.grime);
-	// Old wax is glossy where nobody walks. Water fills the wear.
-	float rough = mix(mix(.27,.42,w.wear)+.25*(tile.a-.5)+.15*w.grime,.13+.08*w.wear+.10*w.grime,w.damp);
-	vec2 bump = (shape.rg*2.-1.)*vec2(1.,-1.)*mix(1.,.4,w.film)+tilt_of(p);
-	vec3 n = normalize(vec3(bump.x+w.calm.x,1.,bump.y+w.calm.y));
+	HallWater w = hall_water(p,water_time);
+	float soaked = max(w.damp,w.film);
+	vec3 albedo = hall_linear(tile.rgb)*mix(1.,shape.a,.75)*mix(1.,.68,soaked)*(1.-.22*w.grime);
+	vec2 bump = (shape.rg*2.-1.)*vec2(1.,-1.);
+	// Old wax is glossy where nobody walks. Water levels the tile.
+	// Seen from above, the pane lies in it whole and only its edge is wrinkled.
+	float above = smoothstep(.40,.75,v.y);
+	vec2 lean = mix(bump+tilt_of(p)+w.swell*vec2(.10,.18),.12*bump+w.swell*mix(.80,.64,above),w.film);
+	vec3 n = normalize(vec3(lean.x,1.,lean.y));
 	vec3 r = reflect(-v,n);
 	HallLight h = hall_lit(p,g,n,r);
-	vec3 f0 = vec3(.040);
-	vec3 seen = albedo*(.15*h.glass+h.lantern+hall_slant(p.z)*vec3(.95,.98,1.10)*h.room);
+	vec3 f0 = vec3(mix(.040,.022,w.film));
+	float facing = clamp(dot(n,v),.03,1.);
+	float rough = mix(mix(.46,.30,w.damp)+.25*(tile.a-.5)+.15*w.grime,.10,w.film);
+	vec3 fresnel = f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-facing,5.);
+	vec3 seen = albedo*(.15*h.glass+h.lantern+hall_slant(p.z)*vec3(.94,.97,1.20)*h.room);
 
-	// The room, in the damp wax.
-	vec3 room;
+	// The hall, upside down: dull and upright in wax, clear in water, which
+	// fills the joints as well.
+	float open = mix(shape.a*shape.a*(1.-.6*w.grime),.86+.14*shape.a,w.film);
+	vec3 returned = open*mix(vec3(mix(.095,.012,smoothstep(.30,.66,facing))),fresnel,w.film);
 	if (hall_looks_down(CAMERA_POSITION_WORLD)) {
-		room = 2.6*hall_reflection(p,n,v,rough,f0,VIEW_MATRIX,PROJECTION_MATRIX,FRAGCOORD.xy);
+		seen += returned*hall_reflection(p,n,v,mix(mix(.10,.055,w.damp),.03+.05*w.slack,w.film),mix(11.,4.,w.film),mix(1.,.12,w.film),w.film);
 	} else {
-		room = hall_gloss(p,n,v,r,rough,f0,h);
+		seen += returned*h.around*mix(vec3(.88,.62,.37),vec3(.40,.36,.32),w.film);
 	}
-	// The storm: a wide sheen, a film that is broken into glitter, and drops.
-	vec3 light = HALL_SKY*hall_power.x*h.sees_glass;
-	float shown = 1.-.56*hall_visitor;
-	float clean = 1.-.6*w.grime;
-	// Damp wax is not smooth. Its sheen breaks into a fine grain.
-	vec2 lean = bump+w.rough*vec2(1.5,.6);
-	vec3 matt = normalize(vec3(lean.x,1.,lean.y));
-	vec3 back = reflect(-v,matt);
-	vec3 sheen = 3.2*shown*hall_sheet(p,matt,v,back,.19,f0,HALL_PANE,HALL_WINDOW)+.35*hall_sheet(p,matt,v,back,.19,f0,HALL_GAP,HALL_SLIT);
-	// Standing water levels the tile. It carries the storm to the viewer in one
-	// strip, except where a boot has left mud. From above it is clear, and only
-	// down the hall does it glare.
-	float along = smoothstep(1.7,3.4,distance(CAMERA_POSITION_WORLD,p));
-	vec3 level = normalize(vec3(.05*bump.x+w.swell.x,1.,.05*bump.y+w.swell.y));
-	float whole = w.damp*(1.-.9*w.mark)*(1.-.7*w.grit)*mix(.7,1.,w.torn);
-	sheen = sheen*mix(.30,1.,w.wet)+mix(4.,11.,along)*whole*vec3(.76,.92,1.12)*(shown*hall_path(p,level,v,HALL_SPREAD,f0,HALL_PANE,HALL_STRIP)
-			+.35*hall_path(p,level,v,HALL_SPREAD,f0,HALL_GAP,HALL_SLIT));
-	lean = mix(bump+w.chop,w.bead,w.drop);
-	vec3 facet = normalize(vec3(lean.x,1.,lean.y));
-	vec3 glance = reflect(-v,facet);
-	float film = w.film*w.torn*clean;
-	// A drop shows the storm in a point, which is smaller than a pixel. Its
-	// lobe is widened until every drop finds one.
-	float fine = mix(.09,.19,w.drop);
-	vec3 glitter = mix(.35*HALL_STORM*film,3.6*HALL_SPRAY*w.luck*mix(.45,1.,w.wet),w.drop)*shown*hall_sheet(p,facet,v,glance,fine,f0,HALL_PANE,HALL_WINDOW)
-			+mix(5.*film,50.*w.luck,w.drop)*hall_sheet(p,facet,v,glance,fine,f0,HALL_GAP,HALL_SLIT);
-	// Joints lie too deep to show any of it.
-	seen += room*clean*shape.a*shape.a*(1.-.25*w.drop)+light*(sheen*clean*(1.-.45*w.drop)+glitter);
-	// The lantern, drawn out over the rough of the wet floor.
-	lean = mix(bump+w.rough,w.bead,w.drop);
-	facet = normalize(vec3(lean.x,1.,lean.y));
-	float soaked = mix(.35,1.,w.damp)*(.45+.55*w.torn);
-	seen += HALL_CAGE*hall_power.y*h.sees_lantern*mix(4.*soaked,2.8,w.drop)*hall_streak(p,facet,v,mix(.06,.09,w.drop),f0);
+	// The storm in the glass. Water shows it in sharp crests, over a wide haze
+	// of what is too small to see.
+	vec3 light = HALL_SKY*hall_power.x;
+	vec3 shown = light*open*h.sees_glass*(1.-.56*hall_visitor)*vec3(.80,.95,1.14);
+	seen += shown*mix(mix(.10,.35,w.damp),mix(8.5,6.5,w.calm)*w.vein,w.film)*hall_path(p,n,v,mix(vec2(.10,.16),vec2(.045,.050+.02*w.slack)*mix(1.,1.85,above),w.film),f0,HALL_PANE,HALL_WINDOW*vec2(.35,1.));
+	seen += shown*mix(mix(.20,3.4,w.damp),7.*w.vein,w.film)*hall_path(p,normalize(vec3(n.x*.4,n.y,n.z*.4)),v,vec2(.092,.20),f0,HALL_PANE,vec2(.12,.392));
+	// The gap under the door, and whoever stands in front of it.
+	float far = HALL_GAP.z-p.z;
+	vec2 heel = abs(vec2(p.x+r.x*far/max(r.z,.06))-HALL_BOOTS);
+	float feet = stood*smoothstep(.076+.10*far,.038-.10*far,min(heel.x,heel.y))*smoothstep(.9,.1,far);
+	seen += light*open*(1.-.97*feet)*mix(mix(.20,.80,w.damp),9.,w.film)
+			*hall_sheet(p,n,v,r,mix(mix(.22,.16,w.damp),.055+.05*w.slack,w.film),f0,HALL_GAP,HALL_SLIT);
+	// The runs above it go on downwards in the wet tiles.
+	float across = abs(dFdx(p.x))+abs(dFdy(p.x));
+	if (far<.60) {
+		vec3 back = reflect(-v,normalize(vec3(n.x*.12,n.y,n.z*.12)));
+		vec2 at = p.xy+back.xy*far/max(back.z,.06);
+		float threads = 0.;
+		for (int k=0; k<2; k++) {
+			HallRun run = hall_run(k,at);
+			float wide = .0012+.45*across+.006*far;
+			threads += exp(-run.off*run.off/(wide*wide))*run.thin/wide*hall_climb(run,at.y*.7,at.y);
+		}
+		seen += light*fresnel*open*soaked*7.*hall_glow(at.x)*(1.-.75*feet)*smoothstep(.466,.460,abs(at.x))*threads;
+	}
+	// A line of light where the edge of the water faces one of them, and beads.
+	vec3 gap = vec3(clamp(p.x,-.34,.40),HALL_GAP.yz)-p;
+	float strip = .42/(.30+length(gap));
+	strip *= min(1.4*strip,1.);
+	float glass = h.sees_glass*(1.-.56*hall_visitor);
+	float line = 3.*strip*hall_edge(w.out_there,v,gap)+1.1*glass*hall_edge(w.out_there,v,HALL_PANE-p);
+	seen += light*fresnel*(w.rim*line+w.glint*(11.*strip+2.2*glass));
+	// The lips of the joints on both sides of the trail catch some of it.
+	float ridge = length(bump);
+	float lip = smoothstep(.05,.50,ridge)*soaked*(.25+.75*w.torn)*w.vein*w.vein*w.vein*exp(-4.*p.x*p.x);
+	vec2 looks = bump/max(ridge,1e-3);
+	seen += light*fresnel*lip*(1.9*strip*hall_edge(looks,v,gap)+.9*glass*hall_edge(looks,v,HALL_PANE-p));
+	// Along the skirting stands a thread of it that no mop has reached.
+	float wall = .8455-abs(p.x);
+	float thin = .0016+.6*w.foot;
+	float thread = .0016/thin*exp(-wall*wall/(thin*thin))*w.torn*w.kept;
+	seen += light*fresnel*thread*(2.4*strip+.9*glass);
+	if (w.drop>.001) {
+		vec3 facet = normalize(vec3(w.bead.x,1.,w.bead.y));
+		seen += light*w.drop*(3.*glass*hall_sheet(p,facet,v,reflect(-v,facet),.10,f0,HALL_PANE,HALL_WINDOW)
+				+12.*hall_sheet(p,facet,v,reflect(-v,facet),.10,f0,HALL_GAP,HALL_SLIT));
+	}
+	// The lantern stands in the wet floor as one upright streak, broken by short
+	// waves that lie across the hall.
+	if (hall_power.y*h.sees_lantern>.001) {
+		vec3 comb = texture(ripple,p.xz*vec2(2.3,7.1)+vec2(.13,.41),-.8).rgb-.5;
+		vec3 facets = normalize(vec3(lean.x+comb.x*.12*w.damp,1.,lean.y+comb.y*.80*w.damp));
+		vec3 even = normalize(vec3(n.x*.5,n.y,n.z*.5));
+		float torn = smoothstep(-.03,.10,comb.z);
+		seen += HALL_CAGE*hall_power.y*h.sees_lantern*open*(mix(vec3(.8),vec3(4.4,6.6,6.6)*torn,soaked)*hall_streak(p,facets,v,mix(vec2(.050,.10),vec2(.016,.024),soaked),f0)
+				+.8*soaked*hall_streak(p,even,v,vec2(.030,.13),f0));
+	}
 
 	hall_base = albedo;
 	hall_mirror = f0;
 	hall_seen = seen;
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(seen),FRAGCOORD.xy);
-	ROUGHNESS = mix(mix(rough,.16,film),.12,w.drop);
-	lean = mix(bump+mix(w.calm,w.chop,film),w.bead,w.drop);
+	ROUGHNESS = mix(rough,.12,w.drop);
+	lean = mix(lean,w.bead,w.drop);
 	NORMAL = normalize(mat3(VIEW_MATRIX)*vec3(lean.x,1.,lean.y));
 }
 #include "res://world/hall_torch.gdshaderinc"

@@ -49,6 +49,7 @@ var complete := false
 var paper:MeshInstance3D
 var paper_ink := StandardMaterial3D.new()
 var paper_light := OmniLight3D.new()
+var tread := ShaderMaterial.new()	# The boot that came down on it.
 ## The copy is lit for the camera, apart from the traced light around it.
 const STAGE := 1024
 var kind := ""
@@ -95,6 +96,9 @@ func _ready() -> void:
 	paper_ink.emission_energy_multiplier=.25
 	paper.material_override=paper_ink
 	paper.layers=STAGE
+	tread.shader=preload("res://world/boot_sheet.gdshader")
+	tread.set_shader_parameter("treads",preload("res://world/finishes/hall_prints.png"))
+	paper.material_overlay=tread
 	add_child(paper)
 	add_child(paper_light)
 	paper_light.light_cull_mask=STAGE
@@ -226,9 +230,12 @@ func _sample(game) -> void:
 			# The seat stays clear of the captions.
 			_frame(cam,Vector3(1.3,1.2,2.75),Vector3(.02,.74,.95),34.)
 		"form":
-			paper.position=Vector3(.04,.0315,7.53)
-			paper.rotation.y=.04
-			_frame(cam,Vector3(.04,.422,7.425),Vector3(.04,.0315,7.53),39.)
+			# Whoever came in stood on the corner of the last one.
+			var trodden:bool=kind=="carbon" and game.station._footprints.visible
+			paper.material_overlay=tread if trodden else null
+			paper.position=Vector3(-.03,.0315,7.515) if trodden else Vector3(.04,.0315,7.53)
+			paper.rotation.y=-.07 if trodden else .04
+			_frame(cam,paper.position+Vector3(0.,.3905,-.105),paper.position,39.)
 		"phone":
 			_frame(cam,Vector3(.055,1.02,1.01),Vector3(.247,.837,.029),26.)
 		"beige":

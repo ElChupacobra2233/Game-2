@@ -1051,7 +1051,7 @@ def tile():
     tone[[1, 6, 11, 12]] = (.70, .60, .76, 1.16)
     olive = np.zeros(16, dtype=F)
     olive[[1, 6, 11]] = (.5, .8, .6)
-    base = tint((.212, .176, .138))
+    base = tint((.226, .187, .147))
     seen = base * tone[number][..., None] * (1. + batch[:, 1][number][..., None] * tint((.030, .0, -.035)))
     seen = seen * (1. + olive[number][..., None] * tint((-.10, .02, .0)))
     cloud = laid(lambda pull: s.noise(.09, .020, 1.2, pull))
@@ -1059,12 +1059,16 @@ def tile():
     seen = seen * (1. + .040 * cloud + .030 * small)[..., None]
     ragged = laid(lambda pull: s.noise(.030, .0024, 1.05, pull))
     swarm = .50 * batch[:, 2][number] + .80 * s.noise(.26, .05, 1.3)
-    dark = fade(1.86, 2.04, ragged + .62 * swarm)
-    dark = np.maximum(dark, fade(2.20, 2.36, laid(lambda pull: s.noise(.070, .0028, 1.35, pull)) + .45 * swarm))
+    dark = fade(1.86, 2.44, ragged + .62 * swarm)
+    dark = np.maximum(dark, fade(2.20, 2.86, laid(lambda pull: s.noise(.070, .0028, 1.35, pull)) + .45 * swarm))
     pale = fade(1.95, 2.15, laid(lambda pull: s.noise(.026, .0026, 1., pull)))
     seen = cover(seen, seen * tint((1.30, 1.32, 1.34)), .55 * pale)
-    seen = cover(seen, tint((.052, .043, .032)), (.80 + .10 * small) * dark)
+    seen = cover(seen, tint((.064, .052, .038)), (.70 + .10 * small) * dark)
     seen = cover(seen, tint((.060, .050, .038)), .55 * fade(2.7, 3.1, s.noise(.0060, .0022, .2) + .3 * swarm))
+    # Polish has turned black in the low places, in flecks that come in crowds.
+    crowd = .85 * s.noise(.24, .040, 1.25) + .35 * batch[:, 1][number]
+    fleck = fade(1.38, 1.68, s.noise(.032, .0050, .95, (1.5, 1.)) + .95 * crowd)
+    seen = cover(seen, tint((.042, .033, .023)), (.62 + .10 * small) * fleck)
 
     # Shape: not one of them lies level any more, and the edges curl.
     lean = (r.standard_normal((16, 2)) * .0011).astype(F)

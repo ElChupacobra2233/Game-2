@@ -33,6 +33,7 @@ var front: Node3D
 var contact := Vector4.ZERO
 var storm := Vector4.ZERO
 var strike := 0.
+var stood := 0.	# Boots on the step.
 var _synced:=false
 
 ## Paint, plate and print that only the hall uses: tint, roughness, metal and,
@@ -71,6 +72,11 @@ func sync(state: Dictionary) -> void:
 	if next!=contact or not _synced:
 		contact=next
 		pane.set_shader_parameter("contact",contact)
+	var blocked:=maxf(contact.x,float(state.get("boots",0.)))
+	if blocked!=stood or not _synced:
+		stood=blocked
+		gasket.set_shader_parameter("stood",stood)
+		lino.set_shader_parameter("stood",stood)
 	var rain:=clampf(float(state.get("rain",.54)),.0,1.)
 	var flood:=clampf(float(state.get("flood",.18)),.0,1.)
 	var sky:=clampf(float(state.get("lightning",0.)),0.,.057 if state.get("reduced_flashes",false) else 1.)
@@ -172,9 +178,10 @@ func _frame(s,front:Node3D) -> void:
 	var strip:=MeshInstance3D.new()
 	strip.name="Door sweep"
 	var seal:=QuadMesh.new()
-	seal.size=Vector2(.931,.079)
+	# As high as the plate, because the water comes down all of it.
+	seal.size=Vector2(.931,.232)
 	strip.mesh=seal
-	strip.position=Vector3(0,.0415,.0625)
+	strip.position=Vector3(0,.118,.0625)
 	gasket.shader=preload("res://world/entry_sill.gdshader")
 	s._hall.adopt(gasket)
 	strip.material_override=gasket
