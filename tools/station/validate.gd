@@ -73,7 +73,12 @@ func _check_station() -> void:
 	_expect(not is_equal_approx(room._chair.rotation.y,initial_chair),"Chair facing did not change.")
 	_expect(Room._power.y==0. and Room._glow.w==0.,"Power outage did not cut mains lighting.")
 	_expect(room._trip.rotation.x > 0., "The red breaker handle should point down when off.")
-	_expect(Room._power.w==Room.EXIT.y and Room._glow.x==Room.ALERT.y,"Inaccessible breaker during outage.")
+	_expect(Room._power.w>=Room.EXIT.y and Room._glow.x==Room.ALERT.y,"Inaccessible breaker during outage.")
+	Room._wide = 0.
+	Room._apply()
+	var blind := Room._power.z
+	Room.adapt(Room.PATIENCE)
+	_expect(Room._power.z>blind*2.,"The eyes never got used to the outage.")
 	_expect(Traced.takes(room._hardware),"The fittings left the traced light.")
 	_expect(absf(room._clock_hands[1].rotation.z + TAU*3./60.)<.001,"At 12:03 minute hand must read 3.")
 	room.sync({"time":1500.,"power":true,"director_memory":{},"visitor_has_turned":false})

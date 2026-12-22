@@ -265,6 +265,194 @@ class Room(hall.Tracer):
         return total.reshape(size, size, 3)
 
 
+REACH = .0002    # Step off a face before the next ray leaves it.
+SHADE = .16      # What the bulb lights nearer than this belongs to its shade.
+
+
+def split(tri, extra, limit):
+    """Halve the longest edge until every face is small for its distance from the bulb."""
+    for _ in range(40):
+        edge = np.linalg.norm(tri[:, [1, 2, 0]] - tri, axis=2)
+        long, size = edge.argmax(1), edge.max(1)
+        cut = size > limit(tri.mean(1))
+        if not cut.any():
+            break
+        t, k = tri[cut], long[cut]
+        n = np.arange(len(t))
+        a, b, c = t[n, k], t[n, (k + 1) % 3], t[n, (k + 2) % 3]
+        m = (a + b) / 2
+        tri = np.concatenate([tri[~cut], np.stack([a, m, c], 1), np.stack([m, b, c], 1)])
+        extra = np.concatenate([extra[~cut], extra[cut], extra[cut]])
+    return tri, extra
+
+
+class Lit:
+    """Faces that give off light, chosen in proportion to how much of it."""
+
+    def __init__(self, leaves, area, weight):
+        grey = leaves @ weight
+        power = grey * area
+        self.power = power.sum()
+        self.leaves = mi.Color3f(*leaves.T.astype('f4'))
+        self.chance = mi.Float((grey / self.power).astype('f4'))    # Per square metre.
+        self.pick = mi.DiscreteDistribution(mi.Float(power.astype('f4')))
+
+
+class Relit(Room):
+    """The room after the desk lamp has lit it once.
+
+    The bulb hides in its shade, so a path that starts at a wall finds the
+    bright patch on the desk only by chance, and the walls come out in blotches.
+    Here the bulb lights its shade, both light whatever they reach, and every
+    face they have lit is a source of its own that paths aim for. The sum is the
+    same. A wall needs a few hundred times fewer paths to come out as clean."""
+
+    def __init__(self, folder, depth=6, rays=64):
+        super().__init__('lamp', folder, depth)
+        self.bounces = depth - 1
+        tri, paint = [], []
+        for name, points, stock in hall.read(SOURCE):
+            if name not in CLEAR and len(points):
+                tri.append(points.reshape(-1, 3, 3).astype('f8'))
+                paint.append(np.broadcast_to(np.array(colour(name, stock), 'f8'), (len(tri[-1]), 3)))
+        tri, paint = np.concatenate(tri), np.concatenate(paint)
+        extent = lambda t: np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1) / 2
+        whole = extent(tri) > 1e-12
+        tri, paint = split(tri[whole], paint[whole], lambda c: np.maximum(.025, .09 * np.linalg.norm(c - BULB, axis=1)))
+        area, centre = extent(tri), tri.mean(1)
+        normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]) / (2 * area[:, None])
+        normal *= np.where(((BULB - centre) * normal).sum(1) < 0, -1., 1.)[:, None]    # The side toward the bulb.
+        mesh = mi.Mesh('room', len(tri) * 3, len(tri))
+        data = mi.traverse(mesh)
+        data['vertex_positions'] = np.ravel(tri.astype('f4'))
+        data['faces'] = np.arange(len(tri) * 3, dtype='u4')
+        data.update()
+        mesh.write_ply(f'{folder}/relit.ply')
+        self.whole = mi.load_dict({'type': 'scene', 'room': {'type': 'ply', 'filename': f'{folder}/relit.ply', 'face_normals': True}})
+        vector = lambda v: mi.Vector3f(*v.T.astype('f4'))
+        self.normals, self.corner = vector(normal), self._load(tri[:, 0])
+        self.along, self.across = vector(tri[:, 1] - tri[:, 0]), vector(tri[:, 2] - tri[:, 0])
+        self.paint = mi.Color3f(*paint.T.astype('f4'))
+        grey = self.weight / self.weight.sum()
+        light = np.repeat(self._bulb(centre, normal, rays)[:, None], 3, 1)
+        shade = (np.linalg.norm(centre - BULB, axis=1) < SHADE) & (light[:, 0] > 0.)
+        own = np.where(shade[:, None], light, 0.)
+        total = own
+        for _ in range(4):    # Back and forth inside the shade.
+            total, shine = own.copy(), Lit(paint * total / np.pi, area, grey)
+            total[shade] += self._from(shine, centre[shade], normal[shade], 2 * rays)
+        self.shine = Lit(paint * total / np.pi, area, grey)
+        light[~shade] += self._from(self.shine, centre[~shade], normal[~shade], rays // 4)
+        light[shade] = 0.
+        self.patch = Lit(paint * light / np.pi, area, grey)
+        print(f'  {len(tri)} faces, shade gives {self.shine.power:.3f}, room {self.patch.power:.3f}', flush=True)
+
+    def _bulb(self, centre, normal, rays):
+        """Irradiance of each face from a 54 mm globe of unit intensity."""
+        total, at, up = np.zeros(len(centre)), self._load(centre), self._load(normal)
+        for share, index, sampler in self._batches(len(centre), rays):
+            p, n = dr.gather(mi.Point3f, at, index), mi.Vector3f(dr.gather(mi.Point3f, up, index))
+            out = mi.warp.square_to_uniform_sphere(sampler.next_2d())
+            d = mi.Point3f(*[float(v) for v in BULB]) + out * .027 - p
+            far = dr.squared_norm(d)
+            reach = dr.sqrt(far)
+            d /= reach
+            value = dr.maximum(dr.dot(n, d), 0.) * dr.maximum(-dr.dot(out, d), 0.) / far * 4.
+            clear = (value > 0.) & ~self.whole.ray_test(mi.Ray3f(p + n * REACH, d, reach - 2 * REACH, 0., []))
+            total += np.array(dr.block_sum(dr.select(clear, value, 0.), share), dtype='f8') / rays
+        return total
+
+    def _from(self, source, centre, normal, rays):
+        """Irradiance from one source, half by aiming at it and half by looking round."""
+        total, at, up = np.zeros((len(centre), 3)), self._load(centre), self._load(normal)
+        for share, index, sampler in self._batches(len(centre), rays):
+            p, n = dr.gather(mi.Point3f, at, index), mi.Vector3f(dr.gather(mi.Point3f, up, index))
+            value, _ = self._aim(source, p, n, sampler)
+            way = mi.warp.square_to_cosine_hemisphere(sampler.next_2d())
+            d = mi.Frame3f(n).to_world(way)
+            hit = self.whole.ray_intersect_preliminary(mi.Ray3f(p + n * REACH, d), coherent=False)
+            value += self._met(source, hit, d, way.z * dr.inv_pi, hit.is_valid())
+            total += self._three(value * dr.pi, share) * share / rays
+        return total
+
+    def _aim(self, source, p, n, sampler):
+        """Light from one face of a source: the radiance of a white patch, or without a normal the mean at a free point."""
+        face = source.pick.sample(sampler.next_1d())
+        u = sampler.next_2d()
+        r = dr.sqrt(u.x)
+        q = (dr.gather(mi.Point3f, self.corner, face) + dr.gather(mi.Vector3f, self.along, face) * (r * (1. - u.y))
+             + dr.gather(mi.Vector3f, self.across, face) * (r * u.y))
+        d = q - p
+        far = dr.squared_norm(d)
+        reach = dr.sqrt(far)
+        d /= reach
+        there = -dr.dot(dr.gather(mi.Vector3f, self.normals, face), d)
+        aimed = dr.gather(mi.Float, source.chance, face) * far / dr.maximum(there, 1e-6)
+        met = mi.Float(.25 * dr.inv_pi) if n is None else dr.maximum(dr.dot(n, d), 0.) * dr.inv_pi
+        good = (there > 1e-6) & (met > 0.)
+        start = p if n is None else p + n * REACH
+        good &= ~self.whole.ray_test(mi.Ray3f(start, d, reach - 2 * REACH, 0., []), coherent=False, active=good)
+        return dr.gather(mi.Color3f, source.leaves, face) * dr.select(good, met / (aimed + met), 0.), d
+
+    def _met(self, source, hit, d, chance, active):
+        """The same light when a random direction happens to come across it."""
+        face = dr.select(active, hit.prim_index, 0)
+        there = -dr.dot(dr.gather(mi.Vector3f, self.normals, face), d)
+        aimed = dr.gather(mi.Float, source.chance, face) * hit.t * hit.t / dr.maximum(there, 1e-6)
+        return dr.gather(mi.Color3f, source.leaves, face) * dr.select(active & (there > 1e-6), chance / (chance + aimed), 0.)
+
+    def _walk(self, p, d, chance, sampler):
+        """What comes back along a random direction. Only its start can see into the shade."""
+        total, carried, active = mi.Color3f(0.), mi.Color3f(1.), mi.Bool(True)
+        for turn in range(self.bounces):
+            hit = self.whole.ray_intersect_preliminary(mi.Ray3f(p, d), coherent=False, active=active)
+            active &= hit.is_valid()
+            if turn == 0:
+                total += self._met(self.shine, hit, d, chance, active)
+            total += carried * self._met(self.patch, hit, d, chance, active)
+            if turn == self.bounces - 1:
+                break
+            face = dr.select(active, hit.prim_index, 0)
+            carried *= dr.gather(mi.Color3f, self.paint, face)
+            n = dr.gather(mi.Vector3f, self.normals, face)
+            n = dr.select(dr.dot(n, d) < 0., n, -n)
+            p = p + d * hit.t + n * REACH
+            light, _ = self._aim(self.patch, p, n, sampler)
+            total += carried * light * dr.select(active, 1., 0.)
+            way = mi.warp.square_to_cosine_hemisphere(sampler.next_2d())
+            d, chance = mi.Frame3f(n).to_world(way), way.z * dr.inv_pi
+        return total
+
+    def face(self, points, normals, direct, indirect):
+        light, seen = super().face(points, normals, direct, 0)
+        at, facing = self._load(points), self._load(normals)
+        for share, index, sampler in self._batches(len(points), indirect):
+            p, n = dr.gather(mi.Point3f, at, index), mi.Vector3f(dr.gather(mi.Point3f, facing, index))
+            value = self._aim(self.shine, p, n, sampler)[0] + self._aim(self.patch, p, n, sampler)[0]
+            way = mi.warp.square_to_cosine_hemisphere(sampler.next_2d())
+            value += self._walk(p + n * REACH, mi.Frame3f(n).to_world(way), way.z * dr.inv_pi, sampler)
+            dr.eval(value)
+            light += self._three(value, share) * share / indirect
+        return light, seen
+
+    def cells(self, points, direct, indirect):
+        count, at = len(points), self._load(points)
+        mean, moment = np.zeros((count, 3)), np.zeros((count, 3))
+        w = self.weight / self.weight.sum()
+        for share, index, sampler in self._batches(count, indirect):
+            p, d = dr.gather(mi.Point3f, at, index), mi.warp.square_to_uniform_sphere(sampler.next_2d())
+            found = (self._aim(self.shine, p, None, sampler), self._aim(self.patch, p, None, sampler),
+                     (self._walk(p, d, mi.Float(.25 * dr.inv_pi), sampler), d))
+            for value, way in found:
+                value = dr.select(dr.isfinite(value), value, 0.)
+                grey = value[0] * float(w[0]) + value[1] * float(w[1]) + value[2] * float(w[2])
+                dr.eval(value, grey, way)
+                mean += self._three(value, share) * share / indirect
+                for axis in range(3):
+                    moment[:, axis] += self._collect(grey * way[axis], share) * share / indirect
+        return mean, moment
+
+
 def unfold(u, v):
     """Directions of an octahedral picture, y up. Beyond its edge it folds back."""
     x, z = np.asarray(u) * 2. - 1., np.asarray(v) * 2. - 1.
@@ -595,7 +783,7 @@ def main():
         with tempfile.TemporaryDirectory() as folder:
             for layer in args.layers.split(','):
                 start = time.time()
-                room = Room(layer, folder)
+                room = Relit(folder) if layer == 'lamp' else Room(layer, folder)
                 if args.only in (None, 'faces'):
                     bake_faces(args, room, faces)
                 if args.only in (None, 'cells'):

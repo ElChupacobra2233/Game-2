@@ -37,7 +37,7 @@ func _init() -> void:
 	spot_angle_attenuation = .12
 	light_color = Color("ffdca8")
 	light_energy = 3.
-	shadow_bias = .04
+	shadow_bias = .12
 	casts(true)
 	add_to_group(Room.LIVE)
 	visible = false

@@ -8,11 +8,11 @@ extends RefCounted
 
 ## Radiant intensity of the desk bulb. The live spot uses BULB/PI for energy.
 const BULB := .9
-const TUBES := 18.
+const TUBES := 26.
 ## Night sky over the valley, then the same sky under a stroke of lightning.
-const SKY := .3
-const STROKE := 2.6
-const EXIT := Vector2(26.,58.)		# On mains, and with the emergency heads.
+const SKY := 1.1
+const STROKE := 4.2
+const EXIT := Vector2(32.,58.)		# On mains, and with the emergency heads.
 const ALERT := Vector2(1.2,34.)
 const TERMINAL := .55
 const MONITOR := 3.
@@ -26,11 +26,17 @@ const SHADOWED := .546875
 const TRACED := 1|4|8|16|32
 const LIVE := &"live"
 
+## With every lamp out the eye gets used to the dark. The windows begin to light
+## the walls, and red stays behind blue, as it does for real eyes.
+const USED_TO := Vector2(2.6,1.6)		# Times the sky, times the exit light.
+const PATIENCE := 6.5
+
 static var _power := Vector4(-1.,0.,0.,0.)
 static var _glow := Vector4(-1.,0.,0.,0.)
 static var _lamp := 0.
 static var _tubes := 0.
 static var _stroke := 0.
+static var _wide := 0.
 static var _mains := true
 static var _terminal := 1.
 static var _monitor := 1.
@@ -53,6 +59,14 @@ static func lightning(level: float) -> void:
 	_stroke = level
 	_apply()
 
+## Called every frame. A film that opens in the dark asks for all of it at once.
+static func adapt(delta: float) -> void:
+	var dark := _lamp<=0. and _tubes<=0.
+	var next := move_toward(_wide,float(dark),delta/(PATIENCE if dark else .3))
+	if next==_wide: return
+	_wide = next
+	_apply()
+
 static func terminal(level: float) -> void:
 	_terminal = level
 	_apply()
@@ -62,7 +76,9 @@ static func monitor(level: float) -> void:
 	_apply()
 
 static func _apply() -> void:
-	var power := Vector4(BULB*_lamp,TUBES*_tubes,SKY+STROKE*_stroke,EXIT.x if _mains else EXIT.y)
+	var used := smoothstep(0.,1.,_wide)
+	var power := Vector4(BULB*_lamp,TUBES*_tubes,SKY*lerpf(1.,USED_TO.x,used)+STROKE*_stroke,
+		(EXIT.x if _mains else EXIT.y)*lerpf(1.,USED_TO.y,used))
 	var glow := Vector4(ALERT.x if _mains else ALERT.y,TERMINAL*_terminal,MONITOR*_monitor,STRIP if _tubes>0. else 0.)
 	if power!=_power:
 		_power = power
