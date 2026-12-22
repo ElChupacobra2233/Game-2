@@ -27,6 +27,13 @@ static func name_of(key:int) -> String:
 static func physical(event:InputEventKey) -> int:
 	return event.physical_keycode if event.physical_keycode!=KEY_NONE else event.keycode
 
+## Digits follow the key's position, like the rest of the controls. On an
+## AZERTY row the unshifted legends are symbols and never report a number.
+static func digit(event:InputEventKey) -> Key:
+	var code := event.physical_keycode
+	if code>=KEY_0 and code<=KEY_9: return code
+	return event.keycode if event.keycode!=KEY_NONE else code
+
 static func allowed(code:int) -> bool:
 	return (code>=KEY_A and code<=KEY_Z) or (code>=KEY_F1 and code<=KEY_F12) or code in [
 		KEY_SPACE, KEY_TAB, KEY_SHIFT, KEY_CTRL, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT,

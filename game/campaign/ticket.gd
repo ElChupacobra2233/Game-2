@@ -2,6 +2,7 @@ extends "res://ui/skin.gd"
 ## A two-piece repair ticket. Leaving the inspection never changes the paper.
 ## The shift owns all consequential choices, including the private corner cuts.
 signal feedback_requested(id:String)
+const Keys = preload("res://controls.gd")
 const Claim = preload("res://campaign/claim.gd")
 const EffectsDrawer = preload("res://campaign/effects_drawer.gd")
 const STOCK = preload("res://campaign/receipt.gdshader")
@@ -520,8 +521,9 @@ func handle(event:InputEvent) -> bool:
             if key==KEY_T:
                 send("read")
                 return true
-            if key>=KEY_1 and key<=KEY_4 and _stage()=="blank":
-                send("coat:notch:%d"%(key-KEY_1))
+            var number:Key = Keys.digit(event)
+            if number>=KEY_1 and number<=KEY_4 and _stage()=="blank":
+                send("coat:notch:%d"%(number-KEY_1))
                 return true
     if not _comparing() or reading:
         return false

@@ -3,6 +3,7 @@ extends Node3D
 signal tune_requested(frequency: String)
 signal feedback_requested(id: String)
 
+const Keys := preload("res://controls.gd")
 const PLATE := preload("res://desk/vhf_plate.png")
 const LABEL := preload("res://desk/vhf_closed.png")
 const KEYS := preload("res://desk/vhf_keyboard.png")
@@ -338,8 +339,9 @@ func handle(event: InputEvent) -> bool:
 	if event is InputEventKey and event.pressed and not event.echo:
 		_device(false)
 		var key: Key = event.keycode if event.keycode!=KEY_NONE else event.physical_keycode
-		if key>=KEY_1 and key<=KEY_4:
-			_choose(key-KEY_1,true)
+		var number := Keys.digit(event)
+		if number>=KEY_1 and number<=KEY_4:
+			_choose(number-KEY_1,true)
 			return true
 		if key>=KEY_KP_1 and key<=KEY_KP_4:
 			_choose(key-KEY_KP_1,true)

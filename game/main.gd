@@ -84,6 +84,7 @@ var paused_widget:WeakRef
 var paused_command := ""
 var pencil_time := -1000
 var closing := preload("res://epilogue/epilogue.gd").new()
+var opened_by := KEY_NONE
 var shadows := []
 
 func _ready() -> void:
@@ -934,7 +935,9 @@ func _command(id:String) -> void:
 		"continue": _load_slot("auto")
 		"resume": _resume()
 		"save":
-			if _save("manual"):
+			if shift.ending!="":
+				menu.storage_notice("This shift has ended. There is nothing left to save.")
+			elif _save("manual"):
 				_save("auto")
 				_resume()
 				hud.message("Shift saved   /   "+clock_text())
@@ -1102,13 +1105,21 @@ func _input(event:InputEvent) -> void:
 		if not (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT) and equipment.handle(event):
 			get_viewport().set_input_as_handled()
 			return
+	# Holding Use to pick up the pencil must not type that letter in the notes.
+	if event is InputEventKey and opened_by!=KEY_NONE and Keys.physical(event)==opened_by:
+		if event.is_echo():
+			get_viewport().set_input_as_handled()
+			return
+		opened_by=KEY_NONE
 	if not event.is_pressed() or event.is_echo(): return
 	var key := KEY_NONE
+	var number := KEY_NONE
 	var pad := -1
 	var mouse := 0
 	if event is InputEventKey:
 		key = event.keycode
 		if key==KEY_NONE: key = event.physical_keycode
+		number = Keys.digit(event)
 	if event is InputEventJoypadButton: pad = event.button_index
 	if event is InputEventMouseButton: mouse = event.button_index
 	var action:Variant=prefs.keys_map.find_key(Keys.physical(event)) if event is InputEventKey else null
@@ -1171,29 +1182,31 @@ func _input(event:InputEvent) -> void:
 	elif modal=="dial" and equipment_view=="" and pad in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
 		_digit("DEL" if pad==JOY_BUTTON_LEFT_SHOULDER else "CALL")
 	elif modal=="radio" and equipment_view=="":
-		if key>=KEY_1 and key<=KEY_4: _tune_requested(Console.CHANNELS[key-KEY_1])
+		if number>=KEY_1 and number<=KEY_4: _tune_requested(Console.CHANNELS[number-KEY_1])
 		elif pad in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
 			var step := -1 if pad==JOY_BUTTON_LEFT_SHOULDER else 1
 			_tune_requested(Console.CHANNELS[posmod(Console.CHANNELS.find(items.frequency)+step,Console.CHANNELS.size())])
 		else: return
 	elif modal=="dial" and key!=KEY_NONE:
-		if key>=KEY_0 and key<=KEY_9: _digit(str(key-KEY_0))
+		if number>=KEY_0 and number<=KEY_9: _digit(str(number-KEY_0))
 		elif key>=KEY_KP_0 and key<=KEY_KP_9: _digit(str(key-KEY_KP_0))
 		elif key==KEY_BACKSPACE: _digit("DEL")
 		elif key in [KEY_ENTER,KEY_KP_ENTER] and not console.digits.is_empty(): _digit("CALL")
 		else: return
 	elif modal in Documents.SHEETS:
-		if modal=="map" and documents.county_input(key,pad): pass
+		# A layout can print the zoom signs on the number row. They win here.
+		if key in [KEY_EQUAL,KEY_PLUS,KEY_MINUS]: number=key
+		if modal=="map" and documents.county_input(number,pad): pass
 		elif modal in Documents.EVIDENCE and (key in [KEY_Q,KEY_LEFT,KEY_X,KEY_RIGHT] or pad in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]):
 			var by:=-1 if key in [KEY_Q,KEY_LEFT] or pad==JOY_BUTTON_DPAD_LEFT else 1
 			var i:=Documents.INDEX.find(Documents.original(modal))
 			_supplement(Documents.INDEX[posmod(i+by,Documents.INDEX.size())])
-		elif modal in Documents.EVIDENCE and key>=KEY_1 and key<=KEY_4: _supplement(Documents.INDEX[key-KEY_1])
+		elif modal in Documents.EVIDENCE and number>=KEY_1 and number<=KEY_4: _supplement(Documents.INDEX[number-KEY_1])
 		elif modal in Documents.BINDER and (key in [KEY_Q,KEY_LEFT] or pad==JOY_BUTTON_DPAD_LEFT):
 			_sheet(Documents.BINDER[posmod(Documents.BINDER.find(modal)-1,Documents.BINDER.size())])
 		elif modal in Documents.BINDER and (key in [KEY_X,KEY_RIGHT] or pad==JOY_BUTTON_DPAD_RIGHT):
 			_sheet(Documents.BINDER[posmod(Documents.BINDER.find(modal)+1,Documents.BINDER.size())])
-		elif modal in Documents.BINDER and key>=KEY_1 and key<=KEY_6: _sheet(Documents.BINDER[key-KEY_1])
+		elif modal in Documents.BINDER and number>=KEY_1 and number<=KEY_6: _sheet(Documents.BINDER[number-KEY_1])
 		elif key==KEY_T or pad==JOY_BUTTON_Y: documents.toggle_read()
 		elif key in [KEY_EQUAL,KEY_PLUS] or pad==JOY_BUTTON_RIGHT_SHOULDER: documents.change_zoom(1.25,documents.cursor)
 		elif key==KEY_MINUS or pad==JOY_BUTTON_LEFT_SHOULDER: documents.change_zoom(0.8,documents.cursor)
@@ -1202,7 +1215,7 @@ func _input(event:InputEvent) -> void:
 		elif action=="use": _close()
 		else: return
 	elif modal in ["feeds","remote"]:
-		if key in [KEY_1,KEY_2,KEY_3] or (modal=="remote" and key==KEY_4): _view(key-KEY_1)
+		if number in [KEY_1,KEY_2,KEY_3] or (modal=="remote" and number==KEY_4): _view(number-KEY_1)
 		elif pad==JOY_BUTTON_LEFT_SHOULDER: _view(feed.channel-1)
 		elif pad==JOY_BUTTON_RIGHT_SHOULDER: _view(feed.channel+1)
 		else: return
@@ -1228,7 +1241,9 @@ func _input(event:InputEvent) -> void:
 		if items.receiver=="red" and player.target=="atlas":
 			use("atlas")
 		elif items.receiver!="": _close()
-		else: use(player.target)
+		else:
+			use(player.target)
+			if event is InputEventKey and modal=="notes": opened_by=Keys.physical(event)
 	elif action=="light" or pad==JOY_BUTTON_Y:
 		player.torch.visible = not player.torch.visible
 		sound.fx("switch")

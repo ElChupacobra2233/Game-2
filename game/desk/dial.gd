@@ -4,6 +4,7 @@ signal digit_requested(value: String)
 signal feedback_requested(id: String)
 signal close_requested
 
+const Keys := preload("res://controls.gd")
 const PAD_SHADER := preload("res://desk/dial_keys.gdshader")
 const LCD_SHADER := preload("res://desk/dial_window.gdshader")
 const BUTTONS := preload("res://desk/dial_keys.png")
@@ -358,8 +359,9 @@ func handle(event: InputEvent) -> bool:
 	if event is InputEventKey and event.pressed and not event.echo:
 		_device(false)
 		var k: Key = event.keycode if event.keycode!=KEY_NONE else event.physical_keycode
-		if k>=KEY_0 and k<=KEY_9:
-			_activate(ACTIONS.find(str(k-KEY_0)))
+		var number := Keys.digit(event)
+		if number>=KEY_0 and number<=KEY_9:
+			_activate(ACTIONS.find(str(number-KEY_0)))
 			return true
 		if k>=KEY_KP_0 and k<=KEY_KP_9:
 			_activate(ACTIONS.find(str(k-KEY_KP_0)))
