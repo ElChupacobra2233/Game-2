@@ -74,6 +74,7 @@ func _ready() -> void:
 	paper.mesh = net
 	paper_ink.shader = preload("res://epilogue/record.gdshader")
 	paper_ink.set_shader_parameter("soaked",preload("res://epilogue/soaked.png"))
+	paper_ink.set_shader_parameter("treads",preload("res://world/finishes/hall_prints.png"))
 	paper.material_override = paper_ink
 	paper.layers = Hall.LAYER
 	# The shader rolls a corner up. Without this it could leave with the flat one.
@@ -213,9 +214,12 @@ func _sample(game) -> void:
 			# The seat stays clear of the captions.
 			_frame(cam,Vector3(1.3,1.2,2.75),Vector3(.02,.74,.95),34.)
 		"form":
-			paper.position=Vector3(.04,.0045,7.53)
-			paper.rotation.y=.04
-			_frame(cam,Vector3(.04,.395,7.425),Vector3(.04,.0045,7.53),39.)
+			# Whoever came in stood on the corner of the last one.
+			var trodden:bool = kind=="carbon" and game.station._footprints.visible
+			paper_ink.set_shader_parameter("trodden",1. if trodden else 0.)
+			paper.position=Vector3(-.03,.0045,7.515) if trodden else Vector3(.04,.0045,7.53)
+			paper.rotation.y=-.07 if trodden else .04
+			_frame(cam,paper.position+Vector3(0.,.3905,-.105),paper.position,39.)
 		"phone":
 			_frame(cam,Vector3(.055,1.02,1.01),Vector3(.247,.837,.029),26.)
 		"beige":

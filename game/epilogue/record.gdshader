@@ -9,6 +9,8 @@ render_mode ambient_light_disabled, fog_disabled, cull_disabled;
 uniform sampler2D ink : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D soaked : filter_linear_mipmap, repeat_disable;	// Wet, height, dirt.
 uniform sampler2D tile : filter_linear_mipmap, repeat_enable;	// The floor below it.
+uniform sampler2D treads : filter_linear_mipmap_anisotropic, repeat_disable;	// The prints of the hall.
+uniform float trodden = 0.;	// 1 when somebody has stood on it.
 const vec2 SHEET = vec2(.298,.211);
 const vec2 DOTS = vec2(1640.,1160.);
 const float DENSITY = .82021;	// Of the tiles, as in world/hall.gd.
@@ -17,6 +19,7 @@ const float ROLL = .026;	// Radius of the corner that dried first.
 const float GLASS = .31;
 const float OFFICE = .085;
 const float LEAK = .036;
+const vec3 STANDS = vec3(.1049,7.477,-.0424);	// The first print of _trail() in station.gd: place on the floor, and turn.
 const vec2 WAY = vec2(.848,.530);	// Towards that corner, at one hundred and thirty.
 
 // The flat sheet on its waves, with one corner rolled up.
@@ -64,13 +67,32 @@ void fragment() {
 	vec2 step_of = vec2(1./820.,1./580.);
 	vec2 slope = vec2(texture(soaked,UV+vec2(step_of.x,0.)).g-texture(soaked,UV-vec2(step_of.x,0.)).g,
 			texture(soaked,UV+vec2(0.,step_of.y)).g-texture(soaked,UV-vec2(0.,step_of.y)).g)*RISE*(1.-.75*s.r)/(2.*step_of*SHEET);
-	vec3 n = normalize(g+vec3(slope.x,0.,slope.y)*.8);
+	// The first print inside the door runs on over whatever lies there. Under
+	// the sole the waves are pressed out.
+	float sole = 0., mud = 0.;
+	if (trodden>0.) {
+		vec2 off = p.xz-STANDS.xy;
+		float cs = cos(STANDS.z), sn = sin(STANDS.z);
+		vec2 on = vec2(cs*off.x-sn*off.y,sn*off.x+cs*off.y)/vec2(.31,.62)+.5;
+		vec4 mark = texture(treads,(vec2(1.,0.)+clamp(on,.002,.998))*.5);
+		sole = mark.g*trodden;
+		mud = mark.r*trodden;
+	}
+	float pressed = smoothstep(.44,.60,sole);
+	g = normalize(mix(g,vec3(0.,face ? 1. : -1.,0.),.7*pressed));
+	vec3 n = normalize(g+vec3(slope.x,0.,slope.y)*.8*(1.-.7*pressed));
 	// Carbon runs a little where it is wet. The sheet goes dark there and lets
 	// the tile through.
 	vec3 stock = hall_linear(texture(ink,UV,1.2*s.r).rgb);
 	if (!face) stock = vec3(.50,.47,.40);
 	vec3 below = hall_linear(texture(tile,p.xz*DENSITY).rgb);
 	stock = mix(stock,stock*vec3(.40,.43,.45)+below*1.1,s.r*.92)*(1.-.30*s.b);
+	// Paper takes the water up under the whole sole, dries with a brown edge and
+	// keeps the mud in its grain.
+	float damp = smoothstep(.17,.24,sole);
+	stock *= mix(vec3(1.),vec3(.66,.62,.55),damp*(1.-.7*s.r));
+	stock *= mix(vec3(1.),vec3(.72,.60,.42),.7*damp*smoothstep(.40,.20,sole));
+	stock = mix(stock,vec3(.030,.022,.0155),.88*mud);
 	float close = smoothstep(.0035,.0,hole/DOTS.x*SHEET.x)*.35;
 	// The trace knows the floor, and the film shows the pane dimmer there than it
 	// is. What comes under the door grazes the sheet: every wave that faces it is
@@ -87,9 +109,9 @@ void fragment() {
 	vec3 light = GLASS*h.glass+1.5*h.lantern+OFFICE*h.room+leak;
 	hall_base = stock;
 	hall_mirror = vec3(.04);
-	float rough = mix(.74,.24,s.r);
+	float rough = mix(mix(.74,.24,s.r),.46,max(mud,.4*pressed));
 	hall_seen = stock*(1.-close)*light;
-	hall_seen += hall_gloss(p,n,v,reflect(-v,n),rough,hall_mirror,h)*mix(.35,1.,s.r);
+	hall_seen += hall_gloss(p,n,v,reflect(-v,n),rough,hall_mirror,h)*mix(.35,1.,s.r)*(1.-.75*mud);
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
 	ROUGHNESS = rough;
