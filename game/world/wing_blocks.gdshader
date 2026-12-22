@@ -28,7 +28,7 @@ void fragment() {
 	vec4 shape = textureGrad(relief,uv,dx/vec2(2.4,1.2),dy/vec2(2.4,1.2));
 	vec4 pores = wing_grit(at,dx,dy);
 	vec2 chart = vec2(0.);
-	vec4 mark = room_chart(p,g,chart) ? texture(wear,chart) : vec4(.2,0.,.2,1.);
+	vec4 mark = room_chart(p,g,chart) ? texture(wear,chart*WING_WEAR) : vec4(.2,0.,.2,1.);
 	float pixel = .5*length(abs(dx)+abs(dy));
 	float tone = coat.r*2.;
 

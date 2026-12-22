@@ -17,7 +17,6 @@ python tools/desk/crumple.py
 python tools/desk/props.py
 python tools/duty/board.py
 python tools/duty/mill.py
-python tools/desk/hydro.py
 python tools/desk/grip.py
 python tools/desk/press.py
 python tools/desk/tuning.py
@@ -47,7 +46,6 @@ godot --headless --path game --editor --import
 | `finishes.py` | Double-shot keys, button wells, convex wear, stamped vents and the CRT return |
 | `stoneware.py` | Slipped rim, pulled handle, thumb wear and original cherry illustration |
 | `props.py` | Desk, chrome hook switches, Kit's cassette, VHF plate, controls and hinged guides |
-| `hydro.py` | Line room relief selector, route keys, annunciators and scales |
 | `grip.py`, `press.py`, `tuning.py` | Sleeves and wool for three of the models, with a stand-in for the hand |
 | `tailor.py` | Uniform sleeves, cuff seams and loose stitches shared by both grips |
 | `writer.py` | Worn red pencil, its sleeve and the grain of the cloth, with a stand-in for the hand |
@@ -58,7 +56,7 @@ godot --headless --path game --editor --import
 | `skin_paint.py` | `skin_tone.png` and `skin_relief.png`, shared by every pose |
 | `dub.py` | C–2 case, removable two-track review head, mechanical counter and transcript stock |
 
-`props.py`, `hydro.py`, `grip.py`, `press.py`, `tuning.py`, `writer.py` and `dub.py` use Blender's BVH for a short-range ambient occlusion pass. The baked vertex colors travel with each mesh. Geometry, normals, faces and the baker script identify each cache entry under `build/desk/occlusion`. Removing the cache forces fresh bakes.
+`props.py`, `grip.py`, `press.py`, `tuning.py`, `writer.py` and `dub.py` use Blender's BVH for a short-range ambient occlusion pass. The baked vertex colors travel with each mesh. Geometry, normals, faces and the baker script identify each cache entry under `build/desk/occlusion`. Removing the cache forces fresh bakes.
 
 Everything here is read from as near as 40 cm. `desk_light.gdshaderinc` adds to the traced room light what shows from there: the globe and the mouth of the shade in a gloss, hair lines round that highlight, prints, and dust under a low lamp. A shader reads the marks with `desk_handled()` and ends with `DESK_SURFACE()`. `lacquer`, `keytops`, `tube`, `fitting` (anything that came in as a plain material), `paper`, and `burnished`, `oak` and `bond` in their own folders all do. Define `DESK_SHEET` for a sheet that lies on the wood: it reads the air above it, not the map of the desk top.
 

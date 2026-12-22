@@ -30,11 +30,23 @@ class Room extends "res://world/line_room.gd":
 	func _board() -> BOARD:
 		return Board.new()
 
+class Console extends "res://desk/telemetry.gd":
+	func _batch_static() -> void:
+		pass
+
+	func _batch_unit(_node: Node3D) -> void:
+		pass
+
+	func _glasses() -> void:
+		pass
+
+	func _lamp(_key: String, _color: Color) -> void:
+		pass
+
 ## Glass and lamps that the tracer supplies by itself, and lettering in the air.
 const LAMPS := ["glow","cobweb"]
 ## The walls change their paint at this height, see wing_plan.py.
 const DADO := .904
-const CONSOLE := Vector3(2.18,0.,4.52)
 
 var groups := {}
 var stock := {}
@@ -66,7 +78,9 @@ func _describe(key: String, m: Material) -> void:
 func _dump() -> void:
 	var wing := Room.new()
 	root.add_child(wing)
-	for item in wing.find_children("*","MeshInstance3D",true,false):
+	var console := Console.new()
+	root.add_child(console)
+	for item in wing.find_children("*","MeshInstance3D",true,false)+console.find_children("*","MeshInstance3D",true,false):
 		if not item.mesh or not item.is_visible_in_tree() or item.layers!=wing.LAYER: continue
 		var mat: Material = item.material_override
 		if mat is StandardMaterial3D and (mat.transparency or mat.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED): continue
@@ -74,12 +88,6 @@ func _dump() -> void:
 		if key in LAMPS: continue
 		for surface in item.mesh.get_surface_count(): _add(key,item.global_transform,item.mesh,surface)
 		_describe(key,mat)
-	var console: Node3D = load("res://desk/spillway.glb").instantiate()
-	root.add_child(console)
-	console.position = CONSOLE
-	for item in console.find_children("*","MeshInstance3D",true,false):
-		for surface in item.mesh.get_surface_count():
-			_add("console_"+item.mesh.surface_get_material(surface).resource_name,item.global_transform,item.mesh,surface)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://../build/station"))
 	var out := FileAccess.open("res://../build/station/wing.bin",FileAccess.WRITE)
 	out.store_line(JSON.stringify({"materials":stock,"groups":groups.keys(),

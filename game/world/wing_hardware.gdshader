@@ -14,6 +14,7 @@ uniform vec2 sheet = vec2(.76,1.42);	// The enamel, as it lies on the cabinet.
 uniform vec2 pin = vec2(.546,-1.42);
 
 const vec3 STOVED = vec3(.1120,.1180,.1100);	// Its own colour, linear.
+const vec3 KEPT = vec3(1.10,1.24,1.44);		// The side of the cabinet has not yellowed.
 varying vec3 part;
 varying vec3 part_face;
 
@@ -100,10 +101,11 @@ void fragment() {
 	} else {
 		// Paint on iron. The sheet holds a stoved enamel and its damage: take the
 		// wear for any colour, and the chips as they are. Fold it so that its
-		// worst corner does not come back every metre.
+		// worst corner does not come back every metre. On what faces north or south
+		// it starts at the handles of the meter cabinet and folds behind the louvres.
 		vec2 lie = at-pin, turn = vec2(1.);
 		float h = sheet.y-lie.y;
-		lie.x = mod(lie.x+.056+.31*floor(p.z*.5),1.24);
+		lie.x = mod(lie.x+(side.z*side.z>.5 ? .256 : .056)+.31*floor(p.z*.5),1.24);
 		turn.x = lie.x<.62 ? 1. : -1.;
 		lie.x = .13+min(lie.x,1.24-lie.x);
 		if (h<0. || h>1.21) {
@@ -123,7 +125,8 @@ void fragment() {
 			gone = smoothstep(.80,.92,arris*rub+.3*(paint.a-.45));
 			bare *= .35;
 		}
-		albedo = mix(stock*coat/STOVED,coat,smoothstep(.42,.90,bare));
+		vec3 oven = STOVED*mix(KEPT,vec3(1.),smoothstep(.315,.345,lie.x));
+		albedo = mix(stock*coat/oven,coat,smoothstep(.42,.90,bare));
 		albedo = mix(albedo,vec3(.108,.090,.069),.8*gone*(1.-.5*smoothstep(.75,1.,arris)));
 		slope = (shape.rg*2.-1.)*turn*(kind==7. ? .4 : 1.)+pores.xy*.05;
 		rough = clamp(paint.a+.5*(UV2.x-.52)*shape.b+.06*pores.w,.2,.92);

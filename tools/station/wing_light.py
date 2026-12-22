@@ -9,7 +9,8 @@ Requires Mitsuba 3 (pip install mitsuba). Nothing here ships. The outputs are
 
     game/world/finishes/wing_field.png    the whole room, 5 cm cells
     game/world/finishes/wing_hue.png      colours of tubes and strip in it, 10 cm cells
-    game/world/finishes/wing_faces.png    walls, floor and ceiling, 7.8 mm: four sources
+    game/world/finishes/wing_faces.png    walls, floor and ceiling, 7.8 mm, board and
+                                          console, 3.9 mm: four sources
     game/world/finishes/wing_tones.png    the same faces: colours of tubes and strip
     game/world/finishes/wing_shares.png   the same faces: how much of tubes and strip
                                           can be seen from there, and contact
@@ -66,17 +67,16 @@ PAINT = {
     'brass': (.26, .17, .06), 'grip': (.36, .25, .11), 'iron': (.045, .052, .048), 'void': (.002, .002, .002),
     'stoved': (.600, .550, .410), 'urea': (.500, .435, .290), 'porcelain': (.680, .640, .530), 'hood': (.040, .057, .044),
     'lead': (.105, .108, .106), 'cloth': (.052, .034, .023), 'pvc': (.140, .143, .130), 'twine': (.270, .205, .115),
-    'bakelite': (.016, .009, .006), 'matting': (.028, .026, .022), 'prints': (.300, .270, .200), 'seal': (.012, .013, .012),
+    'matting': (.028, .026, .022), 'prints': (.300, .270, .200), 'seal': (.012, .013, .012),
     'rubber': (.012, .013, .012), 'ivory': (.50, .46, .33), 'wine': (.15, .022, .014),
     # The equipment.
     'grille': (.085, .088, .080), 'arch': (.15, .13, .092), 'copper': (.30, .12, .05), 'oak': (.14, .075, .035),
-    'red': (.32, .03, .02), 'coil': (.035, .032, .030), 'safety_yellow': (.35, .21, .040),
-    'ink_tie_lines': (.09, .10, .09), 'ink_archive': (.13, .12, .10), 'ink_cabinet_b': (.13, .13, .11), 'ink_vent': (.05, .05, .045),
-    'ink_battery': (.35, .33, .28), 'ink_keep_clear': (.4, .3, .05), 'ink_inserts': (.5, .48, .38), 'ink_exit_key': (.05, .05, .05),
-    'joint': (.03, .03, .03), 'jack': (.25, .18, .07), 'empty': (.03, .03, .03), 'dc': (.2, .1, .03),
-    'console_Rubber': (.014, .014, .014), 'console_Metal': (.16, .16, .15), 'console_Enamel': (.07, .09, .085),
-    'console_Chrome': (.36, .36, .34), 'console_PanelInk': (.07, .09, .085), 'console_Ivory': (.42, .39, .30),
-    'console_RouteInk': (.10, .11, .10),
+    'coil': (.035, .032, .030), 'rack': (.098, .120, .098), 'kick': (.165, .175, .145), 'cabinet': (.120, .145, .128), 'tray': (.130, .140, .115),
+    'shelf': (.034, .033, .025), 'jar': (.092, .086, .064), 'strap_lead': (.20, .22, .23), 'salt': (.36, .40, .36), 'bulb': (.45, .42, .35), 'clear': (.09, .10, .09),
+    'bottle': (.022, .062, .045), 'enamel_black': (.006, .006, .005), 'stick': (.14, .07, .030), 'rag': (.20, .16, .11), 'form': (.28, .23, .14),
+    'strand': (.26, .21, .13), 'cord': (.15, .10, .07), 'paper': (.33, .28, .19), 'bakelite': (.016, .009, .006),
+    'board': (.110, .118, .092), 'drums': (.09, .08, .05),
+    'console': (.150, .140, .100), 'desk': (.092, .102, .083), 'chrome': (.36, .36, .33), 'pilots': (.10, .09, .07),
 }
 
 # One chart per plane, all from the hall side of the doorway to the far walls.
@@ -92,7 +92,20 @@ CHARTS = {
     'floor': ((LONG, DEEP), lambda u, v: (LOW[0] + u, 0., LOW[2] + v), (0, -1, 0), DENSITY, .016),
     'ceiling': ((LONG, DEEP), lambda u, v: (LOW[0] + u, plan.HEIGHT, LOW[2] + v), (0, 1, 0), DENSITY, .012),
 }
-ROWS = (('north', 'east'), ('south', 'west'), ('floor', 'ceiling'))
+
+def upright(middle, size, u, v):
+    """Point u from the left and v from the top on the face of the console."""
+    return tuple(middle[i] + (u - size[0] / 2 if i == 0 else 0.) + (size[1] / 2 - v) * plan.PANEL_UP[i] for i in range(3))
+
+
+# What stands out there by less than the last number is part of the same chart.
+CHARTS.update({
+    'board': (plan.BOARD_SIZE, lambda u, v: (plan.BOARD[0], plan.BOARD[1] + plan.BOARD_SIZE[1] / 2 - v, plan.BOARD[2] - plan.BOARD_SIZE[0] / 2 + u), (1, 0, 0), 256, .062),
+    'console': (plan.PANEL_SIZE, lambda u, v: upright(plan.PANEL, plan.PANEL_SIZE, u, v), tuple(-plan.PANEL_OUT), 256, .062),
+    'racks': (plan.RACKS_SIZE, lambda u, v: (plan.RACKS[0] - plan.RACKS_SIZE[0] / 2 + u, plan.RACKS[1] + plan.RACKS_SIZE[1] / 2 - v, plan.RACKS[2]), (0, 0, 1), 112, .090),
+})
+ROWS = (('north', 'east'), ('south', 'west'), ('floor', 'ceiling'), ('board', ('console', 'racks')))
+WEAR = 992, 1232			# wing_wear.png lies over the walls in the first three rows.
 GUTTER = 2
 ORIGIN, CELL, CELLS, COLUMNS = np.array([.86, -.02, 4.06]), .05, (80, 58, 80), 8
 
@@ -114,8 +127,6 @@ FILL = 1.35
 def colour(name, stock):
     if name in PAINT:
         tone = PAINT[name]
-    elif name.startswith('console_'):
-        tone = .05, .05, .05
     else:
         tone = hall.finish(name, stock)
     return tone if name == 'stoved' else tuple(min(.78, v * FILL) for v in tone)
@@ -346,9 +357,10 @@ def tones(value):
     return np.sqrt(np.clip(value[..., [0, 2]] / total[..., None], 0., 1.))
 
 
-def bake_faces(room, faces, dose):
+def bake_faces(room, faces, dose, only=()):
     layer, calm = room.layer, CALM.get(room.layer, 1.)
     for name, (_, _, _, density, _) in CHARTS.items():
+        if only and name not in only: continue
         start = time.time()
         points, normals, valid = office.receivers(room, name, density)
         light, seen = room.struck(points, normals, int(dose['direct'] * calm))
@@ -464,11 +476,15 @@ def pack(faces, cells, views, leaves):
     shape = {k: faces['tubes', k].shape[1::-1] for k in CHARTS}
     even = {k: tuple(2 * -(-v // 2) for v in shape[k]) for k in shape}
     for row in ROWS:
-        x = GUTTER
-        for k in row:
-            place[k] = (x, y)
-            x += even[k][0] + 2 * GUTTER
-        y += max(even[k][1] for k in row) + 2 * GUTTER
+        x, low = GUTTER, y
+        for stack in row:
+            down, stack = y, (stack,) if isinstance(stack, str) else stack
+            for k in stack:
+                place[k] = (x, down)
+                down += even[k][1] + 2 * GUTTER
+            x += max(even[k][0] for k in stack) + 2 * GUTTER
+            low = max(low, down)
+        y = low
     width = 8 * -(-(max(place[k][0] + shape[k][0] for k in shape) + GUTTER) // 8)
     height = 8 * -(-(max(place[k][1] + shape[k][1] for k in shape) + GUTTER) // 8)
     sheets = {'wing_faces': np.zeros((height, width, 4), 'uint8'), 'wing_tones': np.zeros((height // 2, width // 2, 4), 'uint8'),
@@ -485,10 +501,14 @@ def pack(faces, cells, views, leaves):
         into = sheets[sheet][y:y + padded.shape[0], x:x + padded.shape[1], channel]
         into[...] = padded[:into.shape[0], :into.shape[1]]
 
-    scale = [float(np.quantile(np.concatenate([grey(faces[k, n]).ravel() for n in CHARTS]), .9997)) for k in LAYERS]
+    # The board hangs right under its lamps. Put on one scale with it, the walls
+    # would keep too few steps.
+    near = [k for row in ROWS[3:] for stack in row for k in ((stack,) if isinstance(stack, str) else stack)]
+    peak = lambda names: [float(np.quantile(np.concatenate([grey(faces[k, n]).ravel() for n in names]), .9997)) for k in LAYERS]
+    scale, close = peak([k for k in CHARTS if k not in near]), peak(near)
     for name in CHARTS:
         for i, layer in enumerate(LAYERS):
-            store('wing_faces', i, name, encode(grey(faces[layer, name]), scale[i]))
+            store('wing_faces', i, name, encode(grey(faces[layer, name]), (close if name in near else scale)[i]))
         for i, layer in enumerate(('tubes', 'strip')):
             soft = np.stack([ndimage.gaussian_filter(faces[layer, name][..., c], 2.5, mode='nearest') for c in range(3)], -1)
             for c in range(2):
@@ -517,8 +537,21 @@ const vec3 WING_SPAN = vec3({vector(np.array(CELLS) * CELL)});
 const vec3 WING_CELLS = vec3({vector(CELLS)});
 const vec4 WING_FIELD_SCALE = vec4({vector(field)});
 const vec4 WING_FACE_SCALE = vec4({vector(scale)});
-// Offset and size of each chart in the three face sheets.
+const vec4 WING_NEAR_SCALE = vec4({vector(close)});		// For the charts below this height in the sheet.
+const float WING_NEAR = {vector([(min(place[k][1] for k in near) - GUTTER) / height])};
+// Offset and size of each chart in the three face sheets, and how those places
+// are found in the sheet with the wear of the walls.
 {charts}
+const vec2 WING_WEAR = vec2({vector([width / WEAR[0], height / WEAR[1]])});
+// Middle and size of the board, of the face of the console and of the terminal
+// frame. WING_PANEL_UP is the upward edge of the console's face, in y and z.
+const vec3 WING_BOARD_AT = vec3({vector(plan.BOARD)});
+const vec2 WING_BOARD_SIZE = vec2({vector(plan.BOARD_SIZE)});
+const vec3 WING_PANEL = vec3({vector(plan.PANEL)});
+const vec2 WING_PANEL_SIZE = vec2({vector(plan.PANEL_SIZE)});
+const vec2 WING_PANEL_UP = vec2({vector(plan.PANEL_UP[1:])});
+const vec3 WING_RACKS_AT = vec3({vector(plan.RACKS)});
+const vec2 WING_RACKS_SIZE = vec2({vector(plan.RACKS_SIZE)});
 // The lamps, for their highlights: both tubes, then the row in the hood. The
 // colours are radiances in a level of one.
 const vec3 WING_TUBE_A = vec3({vector(plan.NEW[0])});
@@ -588,6 +621,7 @@ def main():
     parser.add_argument('--draft', action='store_true')
     parser.add_argument('--layers', default=','.join(LAYERS), help='trace only these again')
     parser.add_argument('--only', choices=['faces', 'cells', 'views'])
+    parser.add_argument('--charts', default='', help='with --only faces: trace only these again')
     parser.add_argument('--pack', action='store_true', help='write the maps from the last bake')
     parser.add_argument('--threads', type=int, default=2)
     args = parser.parse_args()
@@ -606,7 +640,7 @@ def main():
                 start = time.time()
                 room = Wing(layer, folder)
                 if args.only in (None, 'faces'):
-                    bake_faces(room, faces, dose)
+                    bake_faces(room, faces, dose, args.charts.split(',') if args.charts else ())
                     bake_leaves(room, leaves, dose)
                 if args.only in (None, 'cells'):
                     bake_cells(room, cells, dose)

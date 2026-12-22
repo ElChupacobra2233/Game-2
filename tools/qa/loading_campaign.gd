@@ -117,7 +117,7 @@ func run() -> void:
 		await wait_for_art(art)
 		check(art._held.size()==Art.FILES.size(),"Incomplete title cache")
 	if mode in ["ready","immediate"]:
-		# The real telemetry script preloads instrument.png when first loaded.
+		# The real telemetry script preloads the sheet of its face when first loaded.
 		var telemetry = load("res://desk/telemetry.gd")
 		var used := [telemetry.PRINT]
 		for path in Art.FILES:

@@ -26,7 +26,7 @@ void fragment() {
 	vec4 shape = textureGrad(relief,at/span,dx/span,dy/span);
 	vec4 pores = wing_grit(at,dx,dy);
 	vec2 chart = vec2(0.);
-	vec4 mark = room_chart(p,g,chart) ? texture(wear,chart) : vec4(.4,0.,.3,1.);
+	vec4 mark = room_chart(p,g,chart) ? texture(wear,chart*WING_WEAR) : vec4(.4,0.,.3,1.);
 	float own = wing_hash(number+vec2(3.,11.));
 
 	float path = mark.b;

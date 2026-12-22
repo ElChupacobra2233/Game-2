@@ -2,8 +2,8 @@ extends Node
 ## Decode the spillway panel, service room sheets and timecard stock while
 ## the first title menu is open. Play still uses the ordinary resource loads.
 const FILES := [
-	"res://desk/instrument.png",
-	"res://world/finishes/tie_lines.png",
+	"res://world/finishes/wing_console.png",
+	"res://world/finishes/wing_board.png",
 	"res://world/finishes/manual.png",
 	"res://art/ticket.png",
 	"res://art/coat_ticket.png"

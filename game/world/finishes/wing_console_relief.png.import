@@ -2,21 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bd8hdgkpimsxl"
-path="res://.godot/imported/test_key.png-57dfdf41d94e050b96fea81e818f19dc.ctex"
+uid="uid://b864iimafex2m"
+path.bptc="res://.godot/imported/wing_console_relief.png-d6a3ca76446c115ed161f7940439a55d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
-source_file="res://world/finishes/test_key.png"
-dest_files=["res://.godot/imported/test_key.png-57dfdf41d94e050b96fea81e818f19dc.ctex"]
+source_file="res://world/finishes/wing_console_relief.png"
+dest_files=["res://.godot/imported/wing_console_relief.png-d6a3ca76446c115ed161f7940439a55d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -31,7 +32,7 @@ process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2
 process/channel_remap/alpha=3
-process/fix_alpha_border=true
+process/fix_alpha_border=false
 process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
