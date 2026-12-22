@@ -5,6 +5,7 @@ const NAMES := ["MOTOR POOL","SOUTH ENTRY","DISPATCH"]
 const SITES := ["SPUR","DAM","GRANGE","TOWER"]
 const MOUNTS := [Vector3(3.52,2.5,-2.08),Vector3(0.81,2.46,8.44),Watch.MOUNT]
 const TARGETS := [Vector3(-0.36,0.55,-9.2),Vector3(-0.51,0.61,14.1),Watch.AIM]
+const WRITTEN := Color("dff2ec")	# What the camera writes into the picture.
 var channel := 0
 var remote := false
 var material_fx := ShaderMaterial.new()
@@ -22,16 +23,20 @@ func _ready() -> void:
 	super()
 	visible = false
 	material_fx.shader = preload("res://ui/feed.gdshader")
+	material_fx.set_shader_parameter("wear",Watch.PATINA)
 	viewport_film = fill(self,Rect2(-2400,-1500,6000,4000),Color.WHITE)
 	viewport_film.material = material_fx
 	viewport_film.visibility_changed.connect(_coverage)
 	viewport_film.item_rect_changed.connect(_coverage)
 	get_viewport().size_changed.connect(_coverage)
-	stamp = label(self,"",Rect2(494,42,568,48),21,CREAM,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
-	camera_name = label(self,"",Rect2(219,42,395,48),21,CREAM,MONO)
-	status = label(self,"",Rect2(219,310,842,70),24,CREAM,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+	stamp = label(self,"",Rect2(494,42,568,48),21,WRITTEN,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
+	camera_name = label(self,"",Rect2(219,42,395,48),21,WRITTEN,MONO)
+	status = label(self,"",Rect2(219,310,842,70),24,WRITTEN,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	description = label(self,"",Rect2(204,516,872,84),19,CREAM,MONO,HORIZONTAL_ALIGNMENT_CENTER,true)
 	for l in [stamp,camera_name,status,description]: shadow(l)
+	var written := ShaderMaterial.new()
+	written.shader = preload("res://ui/osd.gdshader")
+	for l in [stamp,camera_name,status]: l.material = written
 	for i in 4:
 		button(self,"view|"+str(i),"",Rect2(223+212*i,612,198,44),"dark",17,true)
 	button(self,"return_crt","Terminal",Rect2(866,612,183,44),"dark",18,true)
@@ -70,6 +75,7 @@ func _switch(index:int,reduced:bool,field:bool) -> void:
 	age = 0
 	roll = 0.17
 	material_fx.set_shader_parameter("reduced",reduced)
+	material_fx.set_shader_parameter("indoors",float(channel==2 and not remote))
 	camera_name.text = ("LINK" if remote else "CAM")+" %02d    %s" % [channel+1,names[channel]]
 	description.visible = remote
 	var width := 848/(names.size()+1)
