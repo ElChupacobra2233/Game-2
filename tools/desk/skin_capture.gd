@@ -4,6 +4,7 @@ extends SceneTree
 ## camera leans in from the same place.
 ## usage: … -s ../tools/desk/skin_capture.gd -- --dir=OUT pose[+option…] …
 ## options: wide (the whole picture) w=METRES d=X_Y_Z f=FRAMES into the reach
+## f=0…11 names the switch for the pose strike
 ## at=X_Y_Z (what to lean towards, in millimetres of the model)
 ## nolamp notubes dark flash torch noshadow local (print the eye in the space of the hand)
 const Atmosphere := preload("res://world/atmosphere.gd")
@@ -71,6 +72,15 @@ func pose(id: String, frames := 0) -> Array:
 			state("beige",{"number":"2174"})
 			step(frames if frames>0 else {"swing":6,"come":14,"beige":90}[id])
 			return [desk._phones.beige.arm._hand,Vector3(0.,-.004,-.014),.19]
+		"strike":
+			# Down on a switch: f=0 to 11 in the order of the pad.
+			desk.dial_enter(camera,"21")
+			step(80)
+			desk._dialer._focus_key(frames)
+			step(30)
+			desk._dialer._activate(frames)
+			step(5)
+			return [desk._dialer._index._hand,Vector3(.035,.02,-.01),.17]
 		"key","wheel":
 			desk.radio_enter(camera,"155.7")
 			step(80)

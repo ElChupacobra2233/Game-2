@@ -22,6 +22,14 @@ const FRAME_WIDTH := .398
 const FRAME_HEIGHT := .215
 const DURATION := .235
 const HANGUP := 12
+## The computer stands close on the right of the telephone and the keyboard in
+## front of it. The forearm comes up between them: its turn, how much that
+## changes from column to column with the elbow at rest, and its rise.
+## tools/desk/dial_reach.gd feels for everything it could go through.
+const ELBOW := Vector3(-1.54,.20,.27)
+## Between two keys the finger waits here, from the middle of the 2: clear of
+## the last column, so that every figure can be read, and of the computer.
+const WAITING := Vector3(.088,.064,.105)
 
 var switches := ShaderMaterial.new()
 var lcd := ShaderMaterial.new()
@@ -425,15 +433,15 @@ func _finger(delta: float) -> void:
 	var x := frame.x.normalized()
 	var z := frame.z.normalized()
 	var axes := Basis(x,z.cross(x),z)
-	var rest := _body.to_global(CENTER+_axes*Vector3(.073,.064,.105))
+	var rest := _body.to_global(CENTER+_axes*WAITING)
 	var hovering := _focus>=0 and _focus<12
 	if hovering:
-		rest += axes*Vector3(-.004,.004,(_focus/3-3)*.0074)
+		rest += axes*Vector3(-.004,.004,(_focus/3-3)*.0036)
 	if _settled and _index.global_position.is_equal_approx(rest):
 		return
 	_settled = false
 	if not _index.visible:
-		_start = rest + axes*Vector3(.062,.007,.047)
+		_start = rest + axes*Vector3(.034,.014,.070)
 		_age = 0.
 	_age += delta
 	var flex := 1.
@@ -448,6 +456,9 @@ func _finger(delta: float) -> void:
 		var chord := _start.distance_to(cap)
 		var crown := clampf(.24*chord,.009,.024)
 		tip = _start.lerp(cap,down).lerp(rest,up)
+		# Round the corner of the computer: over first and then up, and back the same way.
+		var ahead := (_start-cap).dot(x)*down*(1.-down)*(1.-up)+(rest-cap).dot(x)*up*(1.-up)
+		tip -= x*maxf(ahead,0.)*1.8
 		tip += axes.y*crown*(4.*down*(1.-down)+3.*up*(1.-up))
 		press = _travel[_struck]*reach
 		flex = 1.-reach
@@ -460,9 +471,9 @@ func _finger(delta: float) -> void:
 			tip = rest
 			_settled = true
 	var center := _body.to_global(CENTER+_axes.y*PLANE)
-	var angle := -1.052+.139*clampf((tip-center).dot(x)/.058,-1.,1.)
+	var angle := ELBOW.x-ELBOW.y*clampf((tip-center).dot(x)/.058,-1.,1.)
 	flex *= smoothstep(.004,.016,(tip-center).dot(axes.y))
-	_index.place(tip,axes,angle,flex,press)
+	_index.place(tip,axes,angle,flex,press,ELBOW.z)
 	var inverse := _index.global_transform.affine_inverse()
 	for material in _mouldings:
 		material.set_shader_parameter("tap_space",inverse)

@@ -50,8 +50,9 @@ func _wrist(arm: Vector3) -> void:
 		_materials[key].set_shader_parameter("joint",_sleeve.position)
 		_materials[key].set_shader_parameter("arm",arm.normalized())
 
-func place(tip: Vector3, basis_at_cap: Basis, turn: float, bend: float, pressure: float) -> void:
-	global_transform = Transform3D(basis_at_cap*Basis(Vector3.UP,turn),tip)
+## rise lifts the forearm off the plane of the switches, about the fingertip.
+func place(tip: Vector3, basis_at_cap: Basis, turn: float, bend: float, pressure: float, rise := 0.) -> void:
+	global_transform = Transform3D(basis_at_cap*Basis(Vector3.UP,turn)*Basis(Vector3.BACK,rise),tip)
 	for key in ["Palm","Nail"]:
 		_materials[key].set_shader_parameter("force",pressure)
 		_materials[key].set_shader_parameter("flex",bend)

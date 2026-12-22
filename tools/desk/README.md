@@ -113,7 +113,7 @@ python tools/desk/test_writer.py
 python tools/desk/test_closed_skin.py
 python tools/desk/test_telephone.py
 python tools/desk/test_finishes.py
-for script in test bell_test kit_test hand_test receiver_fit writing_test knock_test cup_test winding_test fold_test turning pad_test dial_test echo_test vhf_test telemetry_test dub_test
+for script in test bell_test kit_test hand_test receiver_fit writing_test knock_test cup_test winding_test fold_test turning pad_test dial_test dial_reach echo_test vhf_test telemetry_test dub_test
 do
   godot --headless --path game --script "../tools/desk/$script.gd" || exit 1
 done

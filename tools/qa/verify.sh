@@ -154,6 +154,7 @@ verify line_echo --fixed-fps 60 -s ../tools/qa/pair.gd
 verify handset_echo --fixed-fps 60 -s ../tools/desk/echo_test.gd
 verify cable_contact --fixed-fps 60 -s ../tools/desk/bell_test.gd
 verify winding --fixed-fps 60 -s ../tools/desk/winding_test.gd
+verify dial_reach --fixed-fps 60 -s ../tools/desk/dial_reach.gd
 verify fold_contact --fixed-fps 60 -s ../tools/desk/fold_test.gd
 verify fold_support -s ../tools/desk/folds.gd -- --check
 verify pen_contact --fixed-fps 60 -s ../tools/desk/writing_test.gd
