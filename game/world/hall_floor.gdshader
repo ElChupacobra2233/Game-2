@@ -36,13 +36,13 @@ void fragment() {
 	float facing = clamp(dot(n,v),.03,1.);
 	float rough = mix(mix(.46,.30,w.damp)+.25*(tile.a-.5)+.15*w.grime,.10,w.film);
 	vec3 fresnel = f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-facing,5.);
-	vec3 seen = albedo*(.15*h.glass+h.lantern+hall_slant(p.z)*vec3(.95,.98,1.10)*h.room);
+	vec3 seen = albedo*(.15*h.glass+h.lantern+hall_slant(p.z)*vec3(.94,.97,1.20)*h.room);
 
 	// The hall, upside down: dull and upright in wax, clear in water, which
 	// fills the joints as well.
 	float open = mix(shape.a*shape.a*(1.-.6*w.grime),.75+.25*shape.a,w.film);
 	if (hall_looks_down(CAMERA_POSITION_WORLD)) {
-		seen += open*fresnel*hall_reflection(p,n,v,mix(mix(.14,.07,w.damp),.03+.05*w.slack,w.film),mix(14.,8.,w.film),mix(1.,.12,w.film),w.film);
+		seen += open*fresnel*hall_reflection(p,n,v,mix(mix(.10,.055,w.damp),.03+.05*w.slack,w.film),mix(24.,10.,w.film),mix(1.,.12,w.film),w.film);
 	} else {
 		seen += open*fresnel*h.around*.5;
 	}
@@ -65,6 +65,11 @@ void fragment() {
 	float glass = h.sees_glass*(1.-.56*hall_visitor);
 	float line = 3.*strip*hall_edge(w.out_there,v,gap)+1.1*glass*hall_edge(w.out_there,v,HALL_PANE-p);
 	seen += light*fresnel*(w.rim*line+w.glint*(11.*strip+2.2*glass));
+	// Along the skirting stands a thread of it that no mop has reached.
+	float wall = .8455-abs(p.x);
+	float thin = .0016+.6*w.foot;
+	float thread = .0016/thin*exp(-wall*wall/(thin*thin))*w.torn*w.kept;
+	seen += light*fresnel*thread*(2.4*strip+.9*glass);
 	if (w.drop>.001) {
 		vec3 facet = normalize(vec3(w.bead.x,1.,w.bead.y));
 		seen += light*w.drop*(3.*glass*hall_sheet(p,facet,v,reflect(-v,facet),.10,f0,HALL_PANE,HALL_WINDOW)

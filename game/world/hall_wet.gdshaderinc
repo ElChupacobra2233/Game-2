@@ -134,6 +134,8 @@ struct HallWater {
 	float slack;	// and what is too small to see of it.
 	float vein;		// Nought where grain and grease stand out of the film.
 	float torn;		// Short pieces, for a light that is a point.
+	float kept;		// Where water stays longest.
+	float foot;		// Width of a pixel on the floor.
 };
 
 // Metres to the edge of the water, less than nought within it.
@@ -170,7 +172,7 @@ HallWater hall_water(vec3 p, float seconds) {
 	float sweat = blot.a+(skin.b-.5)*.10-.86+.42*storm.y;
 	w.damp = max(w.film,max(smoothstep(.120,.095,edge+(skin.b-.5)*.10),smoothstep(-.05,.05,sweat)));
 	w.grime = smoothstep(.62,.86,skin.a)*(1.-w.film);
-	w.glint = map.b*(1.-w.film);
+	w.glint = map.b*(1.-w.film)*mix(smoothstep(.55,.95,map.g),1.,tracked);
 
 	// What still comes in under the door keeps the water moving there.
 	float near = smoothstep(6.7,7.9,p.z)*storm.x;
@@ -181,6 +183,8 @@ HallWater hall_water(vec3 p, float seconds) {
 	w.fine = fresh-.5;
 	w.slack = clamp(foot*22.,.05,1.);
 	w.torn = smoothstep(.50,.64,skin.b);
+	w.kept = smoothstep(.50,.62,blot.b)*w.damp;
+	w.foot = foot;
 	w.vein = mix(1.,mix(.35,1.,smoothstep(.0,.035,abs(skin.b-.5))),smoothstep(.0045,.0015,foot)*smoothstep(.0005,.0012,foot))*smoothstep(.80,.68,skin.a);
 
 	vec4 drop = texture(drops,p.xz*2.);
