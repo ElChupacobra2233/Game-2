@@ -1,5 +1,6 @@
 extends SceneTree
 ## Drives production scene, interaction rays, UI buttons, audio queue, restore and retry, not a second simulation.
+const Shift := preload("res://sim/shift.gd")
 var game
 var checks := 0
 var failures := 0
@@ -220,6 +221,15 @@ func run() -> void:
 	game._close()
 	game.use("door")
 	button("act|hold")
+	verify(game.modal=="" and game.shift.ending=="","The answer closes the panel, not the night")
+	game.use("crt")
+	verify(game.console.current_options.has("sit") and not game.console.current_options.has("advance"),"Wait in the chair, no jump to the stamp")
+	button("act|sit")
+	verify(game.modal=="" and game.player.seated and game.shift.time<Shift.SELF+Shift.LEAD,"Seated to wait")
+	for _i in 2000:
+		if game.shift.ending!="": break
+		game._process(.25)
+	verify(game.shift.time==Shift.SELF+Shift.LEAD,"Held until the stamp")
 	verify(game.shift.ending_id=="nine_minutes","All survivors")
 	for _i in 100:
 		if game.mode=="ending": break

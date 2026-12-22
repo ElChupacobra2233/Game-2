@@ -517,7 +517,7 @@ func junction() -> void:
     game.begin(point)
     check(game._save("manual"),"save before the competing transmission")
     game._load_slot("manual",true)
-    check("peephole" in game.shift.objective,"the bolt is undecided before Pat")
+    check("looking is optional" in game.shift.objective,"the bolt is undecided before Pat")
     step(.5)
     check(game.shift.ringing=="red" and "red telephone" in game.shift.objective,"Pat’s call interrupts the question")
     game.use("red")
@@ -539,7 +539,7 @@ func junction() -> void:
     game._close()
     check(game.shift._seen("lights_feeds"),"Kit explained the second circuit")
     game.use("breaker")
-    check(game.shift._solved("lights") and "peephole" in game.shift.objective,
+    check(game.shift._solved("lights") and "looking is optional" in game.shift.objective,
         "Pat clear, both door choices still available")
     game.use("door")
     game._panel_command("act|open")

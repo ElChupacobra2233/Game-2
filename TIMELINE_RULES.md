@@ -7,14 +7,15 @@
 | 0 | 23:47:00 | The Wrong Time |
 | 960 | 00:03:00 | First red call. Host changes from 4× to 1× |
 | 2430 | 00:27:30 | Extended shift enters The Water Rises |
-| 2460 | 00:28:00 | Standalone shift alone receives the self call, ending by 00:37 |
+| 2460 | 00:28:00 | Standalone shift alone receives the self call |
+| 3000 | 00:37:00 | Standalone shift closes on a held bolt or no answer |
 | 4620 | 01:04:00 | Dead Air |
 | 7140 | 01:46:00 | The Other Dispatcher |
 | 9660 | 02:28:00 | Nine Minutes |
 | 11760 | 03:03:00 | The Last Call |
 | 13500 | 03:32:00 | Extended shift closes |
 
-The first four minutes of real time cover sixteen minutes on the desk clock. Without standby or pauses, the standalone warning arrives at 29 minutes and the extended shift ends at 3 hours 33 minutes. Those figures are arithmetic. Human completion times and the amount of time players spend on standby are unmeasured.
+The first four minutes of real time cover sixteen minutes on the desk clock. Without standby or pauses, the standalone warning arrives at 29 minutes and the extended shift ends at 3 hours 33 minutes. A bolt held from the desk brings the standalone stamp at about 31 minutes. Watching the door the whole time brings it at 38. Those figures are arithmetic. Human completion times and the amount of time players spend on standby are unmeasured.
 
 ## Commit and replay
 
@@ -46,11 +47,34 @@ The first four minutes of real time cover sixteen minutes on the desk clock. Wit
 
 The window warning plays at most once per shift. The player must listen to an open red receiver for 2.2 seconds or choose a revised take and leave room after it ends. A player who keeps watching the sedan hears nothing. Selecting an earlier copy cancels any pending warning, even during the pause after the last word. A later deliberate return to the revision can still earn it. The shift must have recorded the rescue of Bus 7, Vega must be back at base and the local board must have power and a live carrier. A dispatch, a signal test, a waiting call or a transfer to 0009 excludes it. The window cue stays out of the first 195 seconds of the bus case and avoids Cal’s confirmation and the medical crew’s actual arrival. No wet step fires at a fixed time. Chapter two also protects a moving evacuation and an unsafe rail crossing. Looking up during the warning or in the next two seconds sends light across the ceiling. Looking away sends it across the papers. Skipping the sentence preserves that choice. Losing the connection or opening the breaker abandons it. Neither response moves a patrol or changes a rescue.
 
-A knock due before the stamp gives the player a live door choice. In the standalone chapter the shift ends at 00:37. In the extended shift an answer begun before 02:37:15 can finish on either side of that stamp, including after a save and reload. A knock due at or after the stamp still sounds three seconds after the last word or Skip. The caption identifies the door. The plate stays quiet, the lock holds and the next dispatch stays in front of the player. The overdue knock takes precedence over any simultaneous return of equipment sounds. A dropped line loses its eight-second fallback at the stamp. Playing the archive afterward cannot bring anyone to the door. Older saves can recover a sentence still on the red handset. A late knock already played in an older save remains in the past without creating a visitor on the next look.
+A knock due before the stamp gives the player a live door choice. In the standalone chapter an open door or a readback ends the shift at once. A held bolt or no answer ends it at 00:37:00. In the extended shift an answer begun before 02:37:15 can finish on either side of that stamp, including after a save and reload. A knock due at or after the stamp still sounds three seconds after the last word or Skip. The caption identifies the door. The plate stays quiet, the lock holds and the next dispatch stays in front of the player. The overdue knock takes precedence over any simultaneous return of equipment sounds. A dropped line loses its eight-second fallback at the stamp. Playing the archive afterward cannot bring anyone to the door. Older saves can recover a sentence still on the red handset. A late knock already played in an older save remains in the past without creating a visitor on the next look.
 
 The extended self call transmits at 02:28:15. At 02:37:15 the result locks, even if the player answered late. Holding the bolt or asking for the readback without looking records the cold cup. Looking before the stamp quietly files that take and substitutes the glass. A later look can move the mug. It cannot change a stamped recording. Neither take counts as evidence.
 
 A clear line can return two to four earlier equipment sounds with their actual spacing. The save retains only known equipment names and shift times for this cue. It never stores recordings, typed text or numbers dialed. Admitting the visitor puts the return at the chair. A held bolt, a successful readback and an unanswered door leave it outside. No source or an occupied channel means a permanent miss. Standby passes directly to the report. A live shift files the report immediately on the CRT and leaves eight seconds before its automatic playback. If a late knock is still due or started less than three seconds ago, the report stays on the CRT. Listening manually cancels the automatic take.
+
+## The last nine minutes
+
+This applies to the standalone chapter. Keeping the bolt on marks `door_hold`, closes the panel and leaves the desk in use until 00:37:00. Twenty seconds without an answer start the same wait. An answer given after that does not start it again.
+
+Apart from the jumps on the terminal, `_pace` in [main.gd](game/main.gd) is the only place that turns seconds in the room into seconds of the shift. The usual rate is 4× before 00:03 and 1× after it. A scene may add one reason to hurry, with a rate, a delay, a ramp and a time that must not be passed. When the reason ends the clock is back at its usual rate within a tenth of a second. A hurried frame never moves the shift by more than 0.35 s. Add further reasons there and nowhere else.
+
+During the wait the rate is what remains until 00:36:40 divided by 75 s, limited to 7×. It needs the work aisle, her back to the hall, no open panel, no lifted receiver and nobody speaking. The clock keeps the speed of the room for three seconds after every sound and from 00:36:40 on. Held at 00:28:11, the wait takes about 110 seconds at the desk.
+
+| When | Heard at the desk | Seen at the door |
+| --- | --- | --- |
+| 27% of the way to 00:36:40 | The handle turns, the bolt holds | A shape and a palm for as long as she looks |
+| 58% | A wet step in the hall | Nobody. Prints lead from the bolted door to the chair |
+| 87% | A breath | The same |
+| 00:36:52.5 | The storm stops | The shape and the palm again, above the prints |
+| 00:36:56.4 | The line from the red phone, through the door | The same. One flash without thunder if she is looking |
+| 00:37:00 | The report | Nobody |
+
+The first three keep at least twelve seconds of the room between them. Each waits until the door has been out of view for a second and the desk is quiet. One that finds no such moment before the next is due does not come. `unseen` in [last_nine.gd](game/incidents/last_nine.gd) decides this for the figure, the handle and the prints alike: their whole bounds must lie outside one plane of the view. With the hall in front of her and the door behind, a visitor needs time to reach the glass, because his shadow crosses the floor she can see. No caption or task mentions the figure or the prints.
+
+The figure in the lot belongs to both editions. It appears once, from the first ring until the voice has finished. Hanging up, the window view, a loss of power or ninety seconds end it as well.
+
+A save keeps the next sound, the moment at the glass, the answer and the spent flash. Damaged values start the wait again. A shift saved before this rule loads with a dry floor and the bolt still to be answered. After a load, a whisper that can no longer finish before the stamp stays silent.
 
 ## Verification
 
@@ -71,6 +95,8 @@ Run `godot --headless --path game -s res://tests/campaign_handover.gd` for 216 c
 Run `godot --headless --path game --script ../tools/qa/optional_clock.gd -- --rehearsal` for an accelerated night without standby. The host calls Cal about the children, visits both windows, compares the cassette tracks, makes fourteen additional personal calls, matches the door rhythm and ticket, and listens to two possible handovers. The test positions the camera for the west window. The player input suite checks walking and aiming separately. Replace `--rehearsal` with `--encounters` to add a voluntary listen, a look toward the parked sedan and four early gestures heard again through the door. Append `--realtime` to that version for the normal clock. The accelerated version advances game, sound and weather in 200 ms steps.
 
 `shift_afterimage.gd` checks the opportunity, protected arrivals and all eight reports. `campaign_afterimage.gd` covers transfer, line and power exclusions, the +540 return, spacing across the opening clock change, restored and malformed gesture data, manual playback and all seven extended reports. These tests inspect simulation state and emitted events.
+
+`shift_hold.gd` holds the bolt at several step sizes, late and after a load, and checks both immediate endings. `tools/qa/last_nine.gd` plays the wait through the real host, frame by frame: the order and spacing of the sounds, every view in which nothing may change, a player who never turns, never looks away or never answers, very late answers, saves in the middle and work at the desk in between. It also follows the lines of sight from the chair to the glass and to every print on the tiles, so nothing left in the hall can cover them. On a graphical display append `-- --capture=/absolute/path` to photograph the door from the chair and from two metres.
 
 `campaign_afterimage_host.gd` uses actual desk controls, scripted campaign saves and the game and audio clocks advancing together. It checks the four door outcomes, directional captions, source positions, quiet redials, interrupted restores, the heat and location of the mug and the timing of all three bus clues in both editions. Run it headless with `--fixed-fps 60`.
 

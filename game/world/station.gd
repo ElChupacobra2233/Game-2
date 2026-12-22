@@ -7,6 +7,7 @@ signal close_requested
 signal punch_impact
 signal visitor_turned
 
+const LastNine := preload("res://incidents/last_nine.gd")
 const LINE_ROOM := preload("res://world/line_room.gd")
 const Room := preload("res://world/room.gd")
 const MAP := "res://art/map.png"
@@ -1149,6 +1150,9 @@ func _sync_tracks(state: Dictionary,camera: Camera3D,restored: bool) -> void:
 		# showed the tracks. Director.restore normalizes both these fields.
 		memory.tracks=restored and _fear>=2 and memory.has("entry") and memory.has("pair")
 	_footprints.visible=memory.tracks
+	# In the short shift nobody gets this far before the last nine minutes.
+	if not state.get("campaign",true):
+		return
 	if _footprints.visible or restored or _fear<2 or not camera or not state.get("watching",false):
 		return
 	if _fear<4 and not state.background_clear:
@@ -1166,11 +1170,9 @@ func _sync_tracks(state: Dictionary,camera: Camera3D,restored: bool) -> void:
 			return
 	# The toes can be visible at the edge of a wide lens even when the
 	# centre is behind the player. Exclude the complete padded mesh.
-	for plane in camera.get_frustum():
-		if plane.distance_to(_track_bounds.get_center())>plane.normal.abs().dot(_track_bounds.size*.5):
-			memory.tracks=true
-			_footprints.visible=true
-			return
+	if LastNine.unseen(camera,_track_bounds):
+		memory.tracks=true
+		_footprints.visible=true
 
 func _trail() -> void:
 	# One sheet in a single draw. The broken outer tread is always on

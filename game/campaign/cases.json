@@ -1105,7 +1105,7 @@
     "flag": "door_held",
     "victim": "",
     "count": 0,
-    "goal": "Front door at the end of the hall • peephole optional.",
+    "goal": "Front door at the end of the hall • looking is optional.",
     "won": "Night relief   /   bolt held.",
     "lost": "Night relief   /   door unbolted.",
     "ledger": [

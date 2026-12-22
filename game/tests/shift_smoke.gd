@@ -14,5 +14,7 @@ func _initialize() -> void:
         s.act(action)
     s.tick(3)
     s.act("hold")
+    var waits: bool = s.ending == "" and s.time < Shift.SELF + Shift.LEAD
+    s.tick(Shift.SELF + Shift.LEAD - s.time)
     print(s.ending)
-    quit(0 if s.ending_id == "nine_minutes" else 1)
+    quit(0 if waits and s.ending_id == "nine_minutes" else 1)

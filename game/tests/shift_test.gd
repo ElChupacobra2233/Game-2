@@ -527,7 +527,7 @@ func _final_minute() -> void:
     _until(s,Shift.SELF)
     _run(s,["red","heard:self_0","hangup"])
     _until(s,Shift.SELF+Shift.LEAD-30.)
-    _check("peephole" in s.objective and s.options("door").has("hold"),"hold the door at the last minute")
+    _check("looking is optional" in s.objective and s.options("door").has("hold"),"hold the door at the last minute")
 
 func _oxygen_calls() -> void:
     var s=_watch()
@@ -802,6 +802,8 @@ func _clinic() -> void:
         _run(s, ["red", "heard:self_0", "hangup"])
         s.tick(3.0)
         s.act("hold")
+        _check(s.ending == "", "a held door still has to reach the stamp")
+        _until(s, Shift.SELF + Shift.LEAD)
         _check(s.ending_id == ("folding_chairs" if late == 0.0 else "carbon"), "clinic ending")
 
 func _overlap() -> void:
@@ -902,7 +904,7 @@ func _operator() -> void:
     s.tick(10.0)
     _check(cues.count("knock") == 1 and s.horror == 5, "knock never repeats")
     _check(not s.options("door").has("readback"), "secret requires both clues")
-    _check("dispatcher" not in s.options("door").open and "peephole optional" in s.objective, "no automatic identification")
+    _check("dispatcher" not in s.options("door").open and "looking is optional" in s.objective, "no automatic identification")
     _run(s, ["archive", "peephole"])
     _check("dispatcher" in s.options("door").open,"identity available after inspection")
     _check(s.options("door").has("readback") and words.has("behind_0"), "file plus dead channel unlock")
@@ -1014,7 +1016,12 @@ func _endings() -> void:
                     _check((s.state.medic_result == "saved") == medic_ok, trace + " medic")
                     _check((s.state.relay_result == "saved") == tess_ok, trace + " relay")
                     _check(decision in s.options("door"), trace + " door accessible")
+                    var answered: float = s.time
                     s.act(decision)
+                    if decision == "hold":
+                        _check(s.ending == "" and s.time == answered, trace + " bolt held, night not over")
+                        _until(s, Shift.SELF + Shift.LEAD)
+                    _check(s.time == (Shift.SELF + Shift.LEAD if decision == "hold" else answered), trace + " stamp")
                     var expected := "nine_minutes"
                     if decision == "open":
                         expected = "relief"

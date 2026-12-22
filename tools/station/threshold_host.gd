@@ -69,6 +69,9 @@ func _shift(extended:bool) -> void:
 			game.shift.tick(1.9)
 			_check(game.shift.options("door").has(reply),"Lost a door response.")
 			game.shift.act(reply)
+			if not extended and reply=="hold":
+				_held()
+				continue
 			_check(_read()==Vector4.ZERO,"A resolved choice left the pressure held.")
 			if extended:
 				_check(game.shift.state.door_reply==reply,"A physical answer was not recorded.")
@@ -86,6 +89,31 @@ func _shift(extended:bool) -> void:
 				_check(game.shift.ending!="","Door choice did not conclude the shorter shift.")
 	for slot in ["pressure","trace","response","checkpoint","manual","auto"]:
 		game.record.erase(game._slot(slot,extended))
+
+## The short shift goes on behind a held bolt. The hand has to come off the
+## glass the way it does on an unanswered door, and only its water stays.
+func _held()->void:
+	_check(game.shift.ending=="" and not game.shift.options("door").has("hold") and game.shift.options("door").has("open"),"A held door closed the shift or lost its other answer.")
+	var pressed:=_read()
+	_check(pressed.x==1. and pressed.y>.97 and pressed.w==0.,"The answer cut the hand off the glass.")
+	game.shift.tick(1.3)
+	var leaving:=_read()
+	_check(leaving.y>.04 and leaving.y<.96 and leaving.x>.99 and leaving.w>0.,"The hand did not lift before the shape went.")
+	_check(game._save("response"),"Could not save a hand coming off the glass.")
+	game.shift.tick(6.)
+	var film:=_read()
+	_check(film.x==0. and film.y==0. and film.z>0.,"The held door kept somebody at the glass.")
+	game._load_slot("response",false)
+	_check(_read().is_equal_approx(leaving) and game.shift.state.seen.has("door_hold"),"Restore changed the departing hand.")
+	game.shift.tick(21.)
+	_check(_read()==Vector4.ZERO,"The print never dried.")
+	# An answer before the palm has landed still lets it land.
+	game._load_slot("pressure",false)
+	var arriving:=_read()
+	game.shift.act("hold")
+	_check(_read().is_equal_approx(arriving),"An early answer jumped ahead.")
+	game.shift.tick(1.)
+	_check(_read().y>.97,"An early answer stopped the hand in the air.")
 
 func _run()->void:
 	game=preload("res://main.tscn").instantiate()

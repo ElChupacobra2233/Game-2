@@ -22,6 +22,7 @@ const STALL_LIMIT := .34
 
 const WINDOW := "window_warning_0"
 const VISITOR := "behind_0"
+const OUTSIDE := "self_door_0"
 # The same two strikes anchor both source channels. The audible returns
 # are timed from the second strike in tools/audio/clues.py::pencil_reply.
 const PENCIL := {"c4_ident_kitchen_0":.25, "c4_ident_stockyard_0":1.15}
@@ -118,6 +119,10 @@ func refresh_caption() -> void:
 		elif lines.size()==2:
 			who = "Through the door" if _caption_phase==0 else "At the desk"
 			body = lines[0]+"." if _caption_phase==0 else lines[1]
+	if current.id == OUTSIDE and not prefs.subtitles:
+		# Where it comes from matters as much as what it says.
+		who = ""
+		body = "[A whisper at the front door.]"
 	hud.caption(who,body if prefs.subtitles or who.is_empty() else "",prefs.caption_size)
 
 func skip() -> void:

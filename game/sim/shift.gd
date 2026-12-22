@@ -737,10 +737,12 @@ func _town() -> Dictionary:
 func _objective() -> String:
     if ending != "":
         return ""
+    if _seen("door_hold"):
+        return "Bolt on. The call was stamped %s. Wait at the desk." % _clock(SELF + LEAD,true)
     if _seen("knocked"):
         if _seen("double"):
             return "Decide who takes the next shift at the door."
-        return "Front door at the end of the hall • peephole optional."
+        return "Front door at the end of the hall • looking is optional."
     if state.read.has("self"):
         return "Listen."
     if line_notice=="waiting":
@@ -1050,6 +1052,9 @@ func _crt_options() -> Dictionary:
             menu["advance"] = _wait_label()
         else:
             menu["skip_request"] = "Wait without intervening…"
+    elif _seen("door_hold"):
+        # Nothing is left to jump to. The host puts her back in the chair.
+        menu["sit"] = "Sit and wait for " + _clock(SELF + LEAD,true)
     var ordered: Array = state.records.keys()
     ordered.reverse()
     for id in ordered:
@@ -1228,8 +1233,11 @@ func options(context: String) -> Dictionary:
     return {}
 
 func _door_choices() -> Dictionary:
-    return {"hold":"Keep the bolt on",
+    var menu := {"hold":"Keep the bolt on",
         "open":"Let the other dispatcher in" if _seen("double") else "Unbolt the door and let them in"}
+    if _seen("door_hold"):
+        menu.erase("hold")
+    return menu
 
 func _dial(number: String) -> void:
     state.bus_readback = ""
@@ -1653,11 +1661,18 @@ func act(id: String) -> void:
                     alert.emit("Bolted from inside.")
                     effect.emit("creak")
             "peephole":
-                if _seen("knocked") and _mark("double"):
-                    _clip("behind")
-                elif not _seen("knocked"):
+                if not _seen("knocked"):
                     _trace_once(id,"wet_step")
-            "open", "hold", "readback":
+                elif not _seen("door_hold") and _mark("double"):
+                    # A bolt kept on without a look stays that way. Nobody
+                    # speaks to her through the glass afterwards.
+                    _clip("behind")
+            "hold":
+                # The call was stamped nine minutes ahead, like all the
+                # others. The night still has to get there.
+                if options("door").has(id) and _mark("door_hold"):
+                    _log("Front door   /   bolt held")
+            "open", "readback":
                 if options("door").has(id):
                     _end(id)
     _refresh()

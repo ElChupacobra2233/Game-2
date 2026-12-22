@@ -187,7 +187,7 @@ func _cup() -> void:
         F.receive(s)
         s.tick(3.)
         var proof:=s._evidence()
-        verify("Front door" in s.objective and "peephole optional" in s.objective,"the choice is visible before the decision")
+        verify("Front door" in s.objective and "looking is optional" in s.objective,"the choice is visible before the decision")
         verify("dispatcher" not in s.options("door").open,"no identity before choosing to look")
         F.acts(s,["door",choice])
         verify(not s._seen("double") and s.state.records.self=="c5_self_cold","no claim of eye contact "+choice)

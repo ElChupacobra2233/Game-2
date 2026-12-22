@@ -18,12 +18,20 @@ The evidence is split between the cabinet register, the auxiliary tape, the reli
 | 2 · The Water Rises | The Grange fills with smoke. Four freight cars roll loose. The dam selector passes to the player, who now faces Parr’s choice with a map of the people downstream. A family rescue at Fir Bend opens a small favor for Bea. A child asks for two ice buckets. |
 | 3 · Dead Air | Lyle talks the dispatcher through battery service. Repairing a tower changes the light in his kitchen. The hospital, Lenora's father and the store compete for lines. Ruth asks to have her own name on a sworn recording. Alice Dunn needs a dry room the player may have given away. |
 | 4 · The Other Dispatcher | Two dispatchers share a call sign. One knows a deputy’s first name. A woman hears her mother reading sports scores at a payphone. Two girls know the same private song. Recover the six names before another order goes out in June’s voice. |
-| 5 · Nine Minutes | The dispatcher hears her own warning. Three seconds after the whisper someone knocks. Through the peephole the hall leads back to the desk. The visitor can put a second feed through a wall already wet inside. A saved driver, deputy or firefighter can give the dispatcher time to prove she was at work. |
+| 5 · Nine Minutes | The dispatcher hears her own warning. Three seconds after the whisper someone knocks. Through the wired glass the hall leads back to the desk. The visitor can put a second feed through a wall already wet inside. A saved driver, deputy or firefighter can give the dispatcher time to prove she was at work. |
 | 6 · The Last Call | Send the crest down a channel the earlier shift left clear. Move the shelter uphill. The warning and the last call overlap. A pair doing one job cannot do the other until the sirens finish. Decide who will take the calls the county leaves off its sheet. |
+
+## The bolt
+
+In the shorter shift the answer at the door does not end the night. The call about the dispatcher carries the stamp 00:37:00, and like every other call it takes its nine minutes. Somebody stands in the lot while the red phone rings, a receiver at one ear and its cord running into the flood. He is gone when her own voice has finished speaking, and then there are three knocks.
+
+She keeps the bolt on and goes back to work, with the hall behind her. The handle turns. A wet step comes from inside. Something breathes. Each time she turns round the room has changed by one fact: a palm on the glass, then an empty pane and boot prints that lead from a bolted door to her chair. Before the stamp the storm holds still. He is at the glass again, the prints are on the floor, and the sentence from the red line comes through the door in her own voice.
+
+The bolt never moves. Nothing in the log, on the terminal or in a caption says who he is or how the prints got in. Once he has stepped back from her answer nothing at the door may change in front of her, and nobody tells her to turn round. A player who never does has only heard it. Leave Vega’s question in the closing scene without an answer.
 
 ## Kit’s cup
 
-Kit warms the cup before he pours. He mentions it on the handover tape as a small apology. Three hours later, the player can keep the bolt on without looking outside. On the revised tape her own voice remembers doing the same small kindness for someone who never came to the door. The coffee on the desk stays cold. If she looks through the peephole, it moves and gives off steam again. She can keep both versions of the call.
+Kit warms the cup before he pours. He mentions it on the handover tape as a small apology. Three hours later, the player can keep the bolt on without looking outside. On the revised tape her own voice remembers doing the same small kindness for someone who never came to the door. The coffee on the desk stays cold. If she looks through the glass, it moves and gives off steam again. She can keep both versions of the call.
 
 ## Kit’s ticket
 

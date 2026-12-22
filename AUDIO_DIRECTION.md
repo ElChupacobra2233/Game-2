@@ -35,7 +35,7 @@ The roof, windows and gutter have separate positions. The fan bearing rattles ne
 `director_memory.hold` defers optional sounds while ordinary rain and fan noise continue. `audio_quiet` pulls the fan down and leaves a little room tone. Ringing, speech, electrical state, active equipment and the self-call return take precedence. Standby never queues a backlog of room sounds. Thunder follows the strike bearing. If a call arrives during a long roll, let it recede through the gaps between lines. Hold new thunder during the visitor or a remembered action. Weather and incidental sounds follow the ambience control. Physical actions remain on the effects control.
 
 - The game ships local Ogg Vorbis files. No network, microphone, AI runtime or account is required.
-- `game/sound/sound.gd` positions equipment, windows and the hallway in world space. Telephone voices stay centered. The peephole conversation travels from the door to the desk. The ambience ducks under dialogue. A common ceiling limits peaks.
+- `game/sound/sound.gd` positions equipment, windows and the hallway in world space. Telephone voices stay centered. The conversation at the door glass travels from the door to the desk. The ambience ducks under dialogue. A common ceiling limits peaks.
 - Each cue sheet maps a line or sound clue to `<scene>_<zero-based index>.ogg` in its recording bank. The host takes its subtitle duration from the clip. Nonverbal clues retain captions when speech subtitles are off.
 - The present cast uses **temporary synthetic performances**. Cal’s first call uses hand-directed vowels, pitch and breath, with pitch analysis through [Praat Parselmouth](https://parselmouth.readthedocs.io/). Preserve a recognizable timbre when the player calls him back. The Operator borrows the dispatcher's vocal blend. Distress, distant crying, storm effects, instruments and room sounds use synthesis and filtering. Human direction and headphone listening tests remain essential before commercial release.
 
@@ -70,6 +70,10 @@ Keeping the bolt closed without looking through the glass leaves a memory of col
 One 4.20-second visitor cue keeps the transcript and restart point together. The first sentence runs from 0.18 to 1.21 s. A palm covers the mouthpiece at 1.30 s. The effects bus plays the real chair at 1.64 s. At 2.45 s the second sentence starts at that chair, dry on the speech bus. The captions and the hand at the mouthpiece follow the live playback position. Looking away leaves the sound intact. A skip clears both sources.
 
 At the extended shift's self-call stamp the mixer accepts two to four equipment IDs with relative times. A closed door puts the sound just outside. Otherwise it comes from the operator's chair. Only lamp, cassette, rewind, page, handset lift, sit and rise can enter the sequence. A new call cancels playback. No sound from the room is recorded.
+
+In the short shift a held bolt leaves nine minutes in which every sound comes from behind the player. `handle` is the `locked` take slowed to 0.86 at the front door and carries as far as the chair. It must never be mistaken for the player’s own hand on the bolt. `wet_step` falls inside the hall and `breath` at the listener’s ear. At the desk each peaks at least 6 dB above the storm between 1 and 4 kHz. All three keep their captions with dialogue subtitles off.
+
+At 00:36:52.5 the storm stops and leaves nothing in the mix. The sentence from the red line follows 3.9 s later. `self_door_0` plays the recording `self_0` from the far side of the door, with distance and a 2.2 kHz shelf in place of the receiver. Do not record another version. The player has to know it again. It ends half a second before the stamp and the storm returns with the closing scene.
 
 ## Offline authoring
 

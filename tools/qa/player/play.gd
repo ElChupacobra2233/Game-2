@@ -1002,6 +1002,33 @@ func interrupt_standby() -> bool:
 	if not await listen_through_standby(): return false
 	return check(game.modal=="" and game.shift.ringing=="red" and game.shift.state.voice_log.size()==2,"Continue through both results without duplicate reports")
 
+func sit_out_the_stamp() -> bool:
+	# Back to the chair with the ordinary controls. The night may hurry
+	# there, but it has to reach the stamp by itself.
+	const STAMP := 3000.
+	if not check(game.modal=="" and game.mode=="play" and game.shift.ending=="","A held door leaves the night running"): return false
+	check(not game.station._footprints.visible,"Nothing has come in yet")
+	if not await walk(0,1.55): return false
+	if pad: await press(JOY_BUTTON_DPAD_DOWN)
+	else: await tap(KEY_C)
+	await frames(40)
+	if not check(game.player.seated and absf(game.player.rotation.y)<.01,"In the chair with the hall behind"): return false
+	var from: float = game.shift.time
+	var waited := 0
+	while waited<9000 and game.shift.ending=="":
+		await frames(1)
+		waited += 1
+		if game.shift.time>=STAMP-.05: break
+		if game.modal!="" or not game.player.seated or game.player.cinematic:
+			return check(false,"The wait took a control or the camera away")
+	while waited<9000 and game.shift.ending=="":
+		await frames(1)
+		waited += 1
+	check(game.station._footprints.visible and game.director.last.data.next==5,"Every sound found her with her back to the door")
+	var seconds := waited/60.
+	check(seconds>70. and seconds<150.,"%.0f seconds of the night in %.0f at the desk" % [STAMP-from,seconds])
+	return check(game.shift.time==STAMP and game.shift.ending!="","Reach the stamp in the chair")
+
 func wait_end_card(outcome: String) -> bool:
 	var kind := "late_relief" if outcome=="relief" and game.full_shift else outcome
 	var seen: Array[String] = []
@@ -1097,6 +1124,7 @@ func rescue() -> bool:
 	await dismiss()
 	if not await interact("door"): return false
 	if not await select_action("act|hold"): return false
+	if not await sit_out_the_stamp(): return false
 	if not await wait_end_card("nine_minutes"): return false
 	await capture("ending")
 	if not await select_action("retry"): return false

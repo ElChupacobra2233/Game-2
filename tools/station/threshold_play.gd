@@ -62,7 +62,7 @@ func stance()->bool:
 	var target:Transform3D=cam.global_transform
 	await frames(42)
 	if not check(game.shift.state.seen.has("knocked") and contact().y>.99,"A sustained hand at the glass"): return false
-	check(game.station._footprints.visible and game.director.memory.get("tracks",false),"Unseen tracks are established on the approach")
+	check(not game.station._footprints.visible and not game.director.memory.get("tracks",true),"The floor is bare while he is still outside")
 	if not check(cam.is_position_in_frustum(HAND) and cam.is_position_in_frustum(GLASS),"A regular camera can see both contact points"): return false
 	if not check(target.origin.distance_to(cam.global_position)<.011 and target.basis.z.dot(cam.global_basis.z)>.9998,"The pressure never turns the head"): return false
 	await capture("threshold")

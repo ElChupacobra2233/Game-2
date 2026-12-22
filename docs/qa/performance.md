@@ -88,9 +88,9 @@ The first and last runs submitted the same geometry but differed by more than 2�
 
 ## Hallway
 
-The wired exterior door has an opaque weather shader. From the corridor the only sightline to the outdoor meshes is through the opening back to dispatch. The renderer can omit those meshes if a single frustum plane excludes the whole opening with a 15 cm border. Lightning and wet glass remain active. Peephole and outdoor cameras are outside this check. A live monitor capture restores the complete exterior.
+The wired exterior door has an opaque weather shader. From the corridor the only sightline to the outdoor meshes is through the opening back to dispatch. The renderer can omit those meshes if a single frustum plane excludes the whole opening with a 15 cm border. Lightning and wet glass remain active. The view through the door glass and outdoor cameras are outside this check. A live monitor capture restores the complete exterior.
 
-At 512 × 288 with 2× MSAA and detailed glass, ten same-instant comparisons were pixel-identical. Seven views inside the hall omitted 44,452 to 84,602 visible primitives, including flashlight, lightning and visitor states. The view toward the rear door from z = 4.64 m fell from 160,878 to 93,702. A turn into dispatch, a glimpse past the jamb and the peephole retained all visible geometry. Visible primitives isolate these changes from shadow redraws on motion and monitor captures.
+At 512 × 288 with 2× MSAA and detailed glass, ten same-instant comparisons were pixel-identical. Seven views inside the hall omitted 44,452 to 84,602 visible primitives, including flashlight, lightning and visitor states. The view toward the rear door from z = 4.64 m fell from 160,878 to 93,702. A turn into dispatch, a glimpse past the jamb and the view through the door glass retained all visible geometry. Visible primitives isolate these changes from shadow redraws on motion and monitor captures.
 
 ## Local video loss
 

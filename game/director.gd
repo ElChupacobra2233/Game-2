@@ -9,6 +9,7 @@ var window := preload("res://afterimage/window.gd").new()
 var reprise := preload("res://afterimage/echo.gd").new()
 var pair := preload("res://incidents/return_pair.gd").new()
 var entry:=preload("res://incidents/entry_contact.gd").new()
+var last:=preload("res://incidents/last_nine.gd").new()
 var quiet := 0.0
 var distance := 0
 var echo := -1.0
@@ -31,6 +32,7 @@ func restore(data:Dictionary={}) -> void:
 	pair.setup(memory.pair)
 	if not memory.has("entry"): memory.entry={}
 	entry.setup(memory.entry)
+	last.setup(memory)
 	at_clock=0.
 	quiet = 0
 	still = 0
@@ -78,6 +80,12 @@ func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool,occup
 	var viewing:=routine.showing()
 	var space:bool=not occupied and not muted and not viewing and not other and memory.hold<=0. and echo<0.
 	pair.frame(dt,shift,modal=="" and items.receiver=="" and space,modal=="pair",speech)
+	if not shift.state.get("campaign",false):
+		# The lens at the glass or the strike is not her eye. She stands at
+		# the door all the same, and nothing there may move meanwhile.
+		var eye:Camera3D=player.camera
+		if modal in ["peephole","strike"]: eye=null
+		last.frame(dt,shift,eye,not speech and not occupied and not muted and shift.ringing=="" and not pair.playing)
 	if other:
 		at_clock=0.
 		quiet=0.

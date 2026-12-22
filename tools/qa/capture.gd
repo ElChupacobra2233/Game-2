@@ -125,7 +125,8 @@ func run() -> void:
 	game._close()
 	game.use("door")
 	await snap("door")
-	game.shift.act("hold")
+	game._panel_command("act|hold")
+	game.shift.tick(540)
 	for _i in 100:
 		if game.mode=="ending": break
 		game._process(.25)

@@ -50,6 +50,10 @@ var _spill: MeshInstance3D
 var _drift: ShaderMaterial
 var _figure: MeshInstance3D
 var _fixed_witness := false
+## How much of the held figure the rain lets through, and where that is going.
+var _presence := 1.
+var _presence_to := 1.
+var _presence_over := .0
 var _haze: MeshInstance3D
 var _lightning: OmniLight3D
 var _beacon: ShaderMaterial
@@ -80,6 +84,7 @@ var _mission_time := 0.
 var _age := 0.
 var _next := 17.5
 var _strike := -1.
+var _sheet := false
 var _thunder_delay := -1.
 var _quiet := false
 var _reduced_flash := false
@@ -639,24 +644,46 @@ func _watcher() -> void:
 
 ## Hold the coat in the lot without consuming an incidental lightning sighting.
 ## The caller controls duration. No sound, flash, or state-change signal is sent.
-func set_witness(on: bool) -> void:
+## With a time in seconds the rain thins in front of it instead of a cut.
+func set_witness(on: bool, place := WATCHER, over := .0) -> void:
+	if on:
+		_presence_to = 1.
+		_presence_over = over
 	if _fixed_witness == on:
 		return
 	_fixed_witness = on
-	_figure.position = WATCHER if on else SIGHTING
-	_figure.rotation.y = .29 if on else .178
-	_haze.position = _figure.position+Vector3(-.19 if on else -.098,1.34,-.616)
+	var near := not on or place == SIGHTING
+	_figure.position = place if on else SIGHTING
+	_figure.rotation.y = .178 if near else .29
+	_haze.position = _figure.position+Vector3(-.098 if near else -.19,1.34,-.616)
 	_figure.material_override.set_shader_parameter("held",on)
+	_presence = .0 if on and over > .0 else 1.
 	_show_witness(on)
+
+## Let the rain close over the held figure again.
+func release_witness(over: float) -> void:
+	_presence_to = .0
+	_presence_over = over
 
 func _show_witness(on: bool) -> void:
 	_haze.visible = on
 	_figure.visible = on
-	_haze.material_override.set_shader_parameter("strength",1. if _fixed_witness else .117)
-	_figure.material_override.set_shader_parameter("presence",1. if _fixed_witness else .0)
+	var held := smoothstep(.0,1.,_presence)
+	_haze.material_override.set_shader_parameter("strength",held if _fixed_witness else .117)
+	_figure.material_override.set_shader_parameter("presence",held if _fixed_witness else .0)
 	var p := _figure.position
-	var contact := Vector4(p.x,p.z,_figure.rotation.y,p.y) if on else Vector4.ZERO
+	var standing := on and (not _fixed_witness or held > .5)
+	var contact := Vector4(p.x,p.z,_figure.rotation.y,p.y) if standing else Vector4.ZERO
 	_water.set_shader_parameter("caller",contact)
+
+func _ease_witness(delta: float) -> void:
+	if not _fixed_witness or _presence == _presence_to:
+		return
+	_presence = move_toward(_presence,_presence_to,delta/maxf(_presence_over,.001))
+	if _presence <= .0 and _presence_to <= .0:
+		set_witness(false)
+	else:
+		_show_witness(true)
 
 func _rain() -> void:
 	var drops := Batch.new()
@@ -758,6 +785,7 @@ func reset_timeline() -> void:
 	_watched = .0
 	_dread = 0
 	_strike = -1.
+	_sheet = false
 	_thunder_delay = -1.
 	_next = 17.5
 	_mission_time = .0
@@ -837,8 +865,10 @@ func sync(state: Dictionary) -> void:
 		_glass.set_shader_parameter("task_light",lamp)
 	_quiet = bool(state.get("silence",false))
 	_reduced_flash = bool(state.get("reduced_flashes",false)) or not state.get("flicker",true)
-	_patrol.sync(self,state,now,_reduced_flash)
-	_move_traffic(ridge_traffic(state,now,_reduced_flash))
+	# On a hurried clock a turning lamp would flicker. Hold those steady too.
+	var steady := _reduced_flash or bool(state.get("hurried",false))
+	_patrol.sync(self,state,now,steady)
+	_move_traffic(ridge_traffic(state,now,steady))
 	_yard.payphone(bool(state.get("payphone",false)),_reduced_flash)
 	var context: Dictionary = state.get("context",{})
 	_reply.sync(context.get("flags",{}))
@@ -976,8 +1006,11 @@ func _set_flash(intensity: float) -> void:
 		var presence := smoothstep(.0,.24,_strike)*(1.-smoothstep(.486,1.052,_strike))
 		_figure.material_override.set_shader_parameter("presence",presence*.91)
 		_haze.material_override.set_shader_parameter("strength",presence*(.117+strength*.163))
-	_lightning.light_energy = strength * 2.89
-	Room.lightning(strength)
+	# The silent one stands over the south steps. Little of it reaches the
+	# windows, so the hall is lit from the door and not from the desk.
+	var windows := strength * (.125 if _sheet else 1.)
+	_lightning.light_energy = windows * 2.89
+	Room.lightning(windows)
 	for mat in _weather_materials:
 		mat.set_shader_parameter("flash",strength)
 
@@ -997,6 +1030,18 @@ func strike(reveal := false) -> void:
 		_witnessed = true
 		_reveal_armed = false
 		witnessed.emit()
+
+## A single flash behind the south door, with no thunder to follow. It is
+## the only light that can come while the storm itself holds still.
+func sheet() -> void:
+	if _strike >= .0:
+		return
+	_strike = .0
+	_sheet = true
+	_lightning.position = _atmosphere.begin(false,true)
+
+func patrol_passing() -> bool:
+	return _patrol.body != null and _patrol.body.visible
 
 ## The physical surveillance monitor may see the flooded apron while
 ## the main eye looks away. Retain the shared meshes on capture frames
@@ -1072,8 +1117,11 @@ func _process(delta: float) -> void:
 	# Keep it lit above the paired white lamps for the whole observation.
 	var fixed := _reduced_flash or _reply.ridge.visible or _reply.lot.visible
 	_beacon.set_shader_parameter("strength",1.37 if fixed else .61+smoothstep(.55,.97,cos(_age*2.3)) * 1.16)
+	_ease_witness(delta)
 	if _quiet:
-		if _strike >= .0:
+		if _sheet:
+			_brighten(delta)
+		elif _strike >= .0:
 			_set_flash(0.)
 			_strike = -1.
 			_show_witness(_fixed_witness)
@@ -1096,12 +1144,16 @@ func _process(delta: float) -> void:
 	if _next <= .0 and _storm > .18:
 		strike()
 	if _strike >= .0:
-		_strike += delta
-		# Single broad cloud pulse with one muted secondary return.
-		var flash := smoothstep(.0,.099,_strike) * (1. - smoothstep(.11,.82,_strike))
-		if not _reduced_flash:
-			flash += .31 * maxf(.0, 1.-absf(_strike-.32)*10.)
-		_set_flash(flash)
-		if _strike > 1.07:
-			_show_witness(_fixed_witness)
-			_strike = -1.
+		_brighten(delta)
+
+func _brighten(delta: float) -> void:
+	_strike += delta
+	# Single broad cloud pulse with one muted secondary return.
+	var flash := smoothstep(.0,.099,_strike) * (1. - smoothstep(.11,.82,_strike))
+	if not _reduced_flash:
+		flash += .31 * maxf(.0, 1.-absf(_strike-.32)*10.)
+	_set_flash(flash)
+	if _strike > 1.07:
+		_show_witness(_fixed_witness)
+		_strike = -1.
+		_sheet = false

@@ -81,6 +81,7 @@ verify director -s res://tests/director_test.gd
 verify habits -s res://tests/routine_test.gd
 verify shift -s res://tests/shift_test.gd
 verify smoke -s res://tests/shift_smoke.gd
+verify held_door -s res://tests/shift_hold.gd
 verify authoring -s res://tests/shift_authoring.gd
 verify bus_evidence -s res://tests/bus_evidence.gd
 verify warning_windows -s res://tests/shift_afterimage.gd
@@ -94,6 +95,7 @@ verify wired_door -s ../tools/station/threshold_check.gd
 verify wired_host -s ../tools/station/threshold_host.gd
 verify wired_walk --fixed-fps 60 -s ../tools/station/threshold_play.gd
 verify wired_pad --fixed-fps 60 -s ../tools/station/threshold_play.gd -- --pad --size=1280x800
+verify last_nine --fixed-fps 60 -s ../tools/qa/last_nine.gd
 verify video_flat --fixed-fps 60 -s ../tools/qa/player/monitor.gd -- --flat
 verify movement --fixed-fps 60 -s ../tools/qa/player/motion.gd
 verify desk_slow --fixed-fps 24 --resolution 1920x1080 -s ../tools/desk/input_check.gd -- --pad --size=1920x1080

@@ -175,6 +175,8 @@ func finish(scenario: String, extended: bool) -> void:
         F.acts(s,["red","heard:self_0","hangup"])
         s.tick(3.)
         F.acts(s,["door","hold"])
+        test(s.ending_id=="" and s._seen("door_hold"),"a held door leaves the night running")
+        s.tick(Demo.SELF+Demo.LEAD-s.time)
         var expected: String = {"interrupted":"nine_minutes","escort":"no_carrier","late":"folding_chairs"}.get(scenario,"low_water")
         test(s.ending_id==expected,"standalone ending "+s.ending_id)
     outcomes[s.ending_id]=outcomes.get(s.ending_id,0)+1
