@@ -1,9 +1,21 @@
 // How a falling drop catches the light, and how the rain comes in sheets.
 
+#include "res://storm/box_light.gdshaderinc"
+#include "res://storm/box_porch.gdshaderinc"
+
 const float RAIN_SHUTTER = .025;	// A film camera at a fortieth.
 const float RAIN_STREAM = 17.;	// Film is kinder to rain than the eye is.
 const float RAIN_IRIS = .017;	// A fast lens, open, set for the far side of the lot.
 const vec2 RAIN_WIND = vec2(.8689,.4949);	// The way squall() travels.
+
+// The tube of the call box, for what falls close to its panes.
+vec3 rain_tube(vec3 p, vec3 look) {
+	if (p.x>-4. || p.x<-9.5 || abs(p.z-1.22)>3.) return vec3(0.);
+	vec3 way = BOX_PANEL-p;
+	float d2 = dot(way,way);
+	float ahead = max(0.,dot(look,way/sqrt(d2)));
+	return BOX_COLD*(BOX_FACE*max(.10,way.y/sqrt(d2))*box_open(p)/d2*(9.+34.*pow(ahead,7.))/(4.*NIGHT_PI));
+}
 
 // What a drop sends to the eye. It is a small lens: nearly all of the light goes
 // on within forty degrees, a little comes back off its far side.
@@ -16,7 +28,7 @@ vec3 rain_light(vec3 p, vec3 look) {
 		float a2 = ahead*ahead;
 		sum += NIGHT_LAMP[i]*(share*(.8+15.*a2*a2*a2*ahead));
 	}
-	return sum/(4.*NIGHT_PI);
+	return sum/(4.*NIGHT_PI)+rain_tube(p,look)+rain_porch(p,look);
 }
 
 // The sky and the dark ground behind it, upside down in every drop.

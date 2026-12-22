@@ -23,7 +23,7 @@ const STAGES := [-.40,-.24,-.08]	# The flood rises. What it meets changes.
 const COARSE := 192
 const STATION := Rect2(-3.7,-1.7,7.4,9.76)
 # Flat cut-outs of trees, reeds and hills, not a place where anything stands.
-const FLAT := ["Second growth","Drowned brush","Winter twigs","High bench","Cascade foothills"]
+const FLAT := ["Second growth","Drowned brush","Winter twigs","South lines","High bench","Cascade foothills"]
 # Seen from the windows and the south door, not farther off than a burst shows.
 const TOPS := {Rect2(-9.6,-10.4,13.2,8.4):170,Rect2(4.4,-9.2,6.4,6.2):150,Rect2(-13.4,-3.,9.4,6.6):120,Rect2(-5.2,10.2,10.4,7.6):100}
 

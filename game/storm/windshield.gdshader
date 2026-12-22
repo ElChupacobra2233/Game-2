@@ -1,42 +1,56 @@
 shader_type spatial;
-render_mode unshaded, cull_back, depth_draw_never, fog_disabled;
-
-uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
-uniform sampler2D condensation : repeat_enable, filter_linear_mipmap;
-uniform sampler2D traces : repeat_enable, filter_linear_mipmap;
-uniform sampler2D forest : filter_linear_mipmap;
-uniform float flash = .0;
-uniform float electricity = 1.;
-varying vec3 world;
+render_mode unshaded, cull_back, blend_premul_alpha, depth_draw_never, fog_disabled;
+// The panes of the vehicles. They mirror the sky and the lamps, the rain stands
+// on them, and behind them it is dark.
+#include "res://storm/car_wet.gdshaderinc"
+#include "res://storm/car_pane.gdshaderinc"
+uniform float smoke = .30;		// What the tinted glass keeps back, on this side and on the other.
 
 void vertex() {
-    world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
+	CAR_VERTEX
 }
+
 void fragment() {
-    vec3 eye = normalize(CAMERA_POSITION_WORLD-world);
-    vec3 n = normalize((INV_VIEW_MATRIX*vec4(NORMAL,.0)).xyz);
-    float front = smoothstep(.3,.5,n.y);
-    vec2 p = UV*vec2(.814+.81*front,.505);
-    vec2 bead = texture(condensation,p).rg-.502;
-    vec4 tail = texture(traces,p*1.21-vec2(.0,TIME*.126));
-    vec2 wet = (tail.rg-.502)+bead;
-    vec3 ray = reflect(-eye,normalize(n+vec3(wet,wet.y)*.24));
-    float fresnel = pow(clamp(1.-dot(n,eye),.0,1.),2.);
-    float stain = texture(weather,p.yx*vec2(.37,.69)).g;
-    float glint = clamp(dot(wet,vec2(.62,.87))+tail.b*1.47,.0,1.);
-    vec3 sodium = normalize(vec3(-4.2,3.75,-10.)-world);
-    vec3 blue = normalize(vec3(10.6,4.2,-18.)-world);
-    float amber = pow(max(.0,dot(ray,sodium)),16.);
-    float cold = pow(max(.0,dot(ray,blue)),10.);
-    vec3 sky = mix(vec3(.061,.115,.15),vec3(.153,.218,.263),smoothstep(-.13,.82,ray.y));
-    vec2 branches = vec2(fract((ray.x+ray.z)*1.73),clamp(.914-ray.y*1.63,.0,1.));
-    float tree = texture(forest,branches).a;
-    vec3 reflection = sky*(.61+.61*stain)*(.67+.27*front-.39*tree);
-    reflection += (vec3(.54,.317,.176)*amber+vec3(.17,.34,.394)*cold)*electricity;
-    reflection += (.42*glint+.06*tail.a)*vec3(.578,.72,.82);
-    // The top band stays blue. Seat backs, steering wheel and mirror remain
-    // visible through the lower glass, even at a steep angle from the desk.
-    float tint = 1.-smoothstep(.04,.18,UV.y);
-    ALBEDO = reflection*(1.+flash*.88)*(.96-.38*tint);
-    ALPHA = clamp(.378+fresnel*.44+tint*.25+glint*.53+tail.a*.17,.0,.933);
+	NIGHT_CLIP
+	vec3 p = night_point;
+	vec3 v = normalize(night_eye-p);
+	vec3 flat_ = normalize(night_face);
+	vec3 side = abs(car_side);
+	bool ends = side.z>side.x;
+	vec2 q = ends ? vec2(car_still.x,car_still.y*1.6) : vec2(car_still.z,car_still.y);
+	vec3 along = normalize(ends ? car_ax : car_az);
+	vec3 rise = normalize(cross(flat_,along));
+	rise *= rise.y<0. ? -1. : 1.;
+	vec4 rain = texture(drops,q*CAR_RAIN);
+	vec4 more = texture(drops,q*CAR_RAIN*.61+vec2(.37,.11));
+	float near = 1.-smoothstep(.9,2.6,length(fwidth(q))*CAR_RAIN*512.);
+	float strings = max(rain.a,more.a*.8)*mix(.3,1.,storm_state.z);
+	float cover = max(rain.b,more.b*.85)*(1.-strings);
+	vec2 tilt = (mix(rain.rg,more.rg,step(rain.b,more.b*.85))*2.-1.)*near;
+	// Under the drops a film comes down the pane in uneven sheets. Where it is
+	// thick it bends the sky, and lets less of the cab through.
+	vec2 way = vec2(q.x*2.3+q.y*.31,q.y*.62+TIME*.017);
+	float film = texture(weather,way).r;
+	float beside = texture(weather,way+vec2(.012,0.)).r;
+	float thick = smoothstep(.34,.74,film)*mix(.55,1.,storm_state.z);
+	tilt.x += (film-beside)*1.6;
+	vec3 wet = normalize(flat_+along*tilt.x+rise*tilt.y);
+	float ndv = max(dot(wet,v),.05);
+	float f = .045+.93*pow(1.-ndv,5.);
+	vec3 seen = car_round(p,reflect(-v,wet))*f;
+	seen += car_gloss(p,wet,v,.10,vec3(.04),car_lit);
+	seen += car_gloss(p,flat_,v,.40,vec3(.03),car_lit)*.6;
+	// Every drop holds the view behind it upside down, so the sky stands at its foot.
+	vec3 through = refract(-v,wet,.75);
+	vec3 round = car_round(p,vec3(through.x,-through.y*.8+.12,through.z));
+	float drop = max(cover,strings*.7);
+	seen += round*drop*mix(.045,.34,near);
+	// The film between them scatters a little of the deck and the lamps.
+	seen += car_matt(p,flat_,COLOR.a,car_lit)*mix(.025,.05,thick);
+	float held = clamp(smoke+f+drop*mix(.12,.30,near)+.17*thick,0.,.96);
+	vec3 colour;
+	float share;
+	night_pane(car_dim(seen),held,car_round(p,-v),FRAGCOORD.xy,colour,share);
+	ALBEDO = colour;
+	ALPHA = share;
 }

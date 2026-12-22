@@ -10,6 +10,7 @@ uniform sampler2D veil : repeat_enable, filter_linear_mipmap_anisotropic;
 varying flat vec3 centre;
 varying flat float layer;
 varying flat float deep;
+varying flat float thick;
 
 const float BODY = .022;	// Share of the light that a metre of it turns aside.
 varying vec3 seen;
@@ -34,6 +35,7 @@ void vertex() {
 	centre = at;
 	layer = CUSTOM0.z;
 	deep = CUSTOM0.y;
+	thick = 1.+CUSTOM0.w;
 	at.xz += way*(layer*deep)+vec2(-way.y,way.x)*((UV.x-.5)*span);
 	at.y = mix(at.y+.10,storm_state.w,UV.y);
 	seen = at;
@@ -55,11 +57,11 @@ void fragment() {
 		rows += texture(veil,vec2((x+turn*1.28)/1.28*(i==0 ? 1. : .83),v)).r;
 	}
 	rows *= 255./36.;	// The two of them average one.
-	vec3 light = rain_light(seen,look);
+	vec3 light = thick<1. ? rain_tube(seen,look)+rain_porch(seen,look) : rain_light(seen,look);
 	float sheet = rain_sheet(seen.xz+vec2(0.,seen.y*.35),TIME);
 	float wide = clamp(1.-4.*(UV.x-.5)*(UV.x-.5),0.,1.);
 	float edge = wide*wide*smoothstep(0.,.02,UV.y);
-	vec3 glow = light*(BODY*deep*storm_state.z*sheet*rows*edge*night_clear(eye,seen));
+	vec3 glow = light*(BODY*thick*deep*storm_state.z*sheet*rows*edge*night_clear(eye,seen));
 	// Kept light does not add up like light. This is the step from what is behind
 	// to the two together.
 	vec3 behind = night_glare(eye,seen)+.6*night_deck(normalize(vec3(look.x,.08,look.z)));

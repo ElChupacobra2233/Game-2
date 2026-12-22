@@ -1,67 +1,68 @@
 shader_type spatial;
-render_mode unshaded, fog_disabled, cull_disabled;
-// Across the flooded apron, wet enamel picks up a cold stripe of sky at
-// grazing angles, the sodium lamp to the west, and stray red from the trunk.
-uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
-uniform vec3 lamp;
+render_mode unshaded, cull_disabled, fog_disabled;
+// The reserve car in the flood. One pair of sheets (tools/storm/car_sedan.py)
+// serves the paint, the trim and the lenses, and part tells which one it is.
+#include "res://storm/car_wet.gdshaderinc"
 uniform int part;
-uniform float beam = .0;
-uniform float electricity = 1.;
-uniform float flash = 0.;
-varying vec3 world;
-varying vec3 local;
-void vertex(){
-    local = VERTEX;
-    world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
+uniform float beam = 0.;	// How far her head lamps have come up.
+
+const vec3 STOP = vec3(.820,.710,-2.528);
+const vec3 RED = vec3(1.,.0135,.0032);
+
+void vertex() {
+	CAR_VERTEX
 }
-void fragment(){
-    vec3 eye = normalize(CAMERA_POSITION_WORLD-world);
-    vec3 normal = normalize((INV_VIEW_MATRIX * vec4(NORMAL,0.)).xyz);
-    vec3 ray = reflect(-eye,normal);
-    vec3 source = normalize(lamp-world);
-    vec3 paint = max(vec3(.0),COLOR.rgb);
-    if(OUTPUT_IS_SRGB) paint = pow(paint,vec3(.4545));
-    float rim = pow(1.-clamp(abs(dot(eye,normal)),.0,1.),3.);
-    float sky = smoothstep(.04,.88,ray.y);
-    float cloud = texture(weather,world.xz*vec2(.77,.44)+world.y*.41).r;
-    float hazard = electricity*pow(max(.0,dot(ray,source)),26.);
-    float shadow = .38+.62*smoothstep(-.13,.61,world.y);
-    vec3 light = vec3(.183,.201,.224)+vec3(.072,.084,.119)*max(normal.y,.0);
-    light += vec3(.116,.064,.023)*max(.0,dot(normal,source))*electricity;
-    vec3 gloss = vec3(.202,.307,.406)*(.034+sky*(.37+rim*.86))*(.78+cloud*.44);
-    // The crowns of the roof and wheel arches return the low strip
-    // of cloud even at angles too shallow to reflect the upper sky.
-    float edge = rim*max(.0,normal.y)*(.57+.92*cloud);
-    gloss += vec3(.126,.17,.228)*edge;
-    gloss += vec3(.867,.381,.121)*hazard*.47;
-    vec3 finish = paint*light;
-    if(part==0) finish *= .793;
-    if(part==5) finish *= .81;
-    if(part==1){
-        gloss *= .774;
-        finish *= .38;
-    }
-    if(part==2||part==4) gloss *= 1.79;
-    if(part==3){
-        gloss *= .119;
-        finish *= .727;
-    }
-    if(part==6) finish *= 1.45;
-    float red = smoothstep(.21,.65,paint.r-paint.g*.72);
-    if(part==7){
-        gloss *= .134;
-        float lens = 1.-smoothstep(.0,.181,distance(vec2(abs(local.x),local.y),vec2(.82,.71)));
-        float grate = .756+.244*sin(local.y*160.);
-        finish += (vec3(.737,.003,.001)+vec3(.34,.053,.025)*lens)*grate*red*(.246+.754*COLOR.r);
-    }
-    if(part==9) finish += vec3(1.,.988,.933)*(1.67+.23*sin(local.x*184.))*beam;
-    if(part==8) {
-        // Amber side marker and a cold return on its wet chrome bezel.
-        finish += vec3(.835,.172,.015)+vec3(.63,.931,1.03)*beam;
-    }
-    float taillight = smoothstep(1.12,2.62,-local.z)*max(.0,normal.y+.17);
-    // A thin run of brake light on the lip of the wet bumper.
-    gloss += vec3(.224,.013,.005)*taillight;
-    vec3 haze = vec3(.028,.034,.04)*(.82+.35*cloud);
-    ALBEDO = (finish+gloss)*shadow+haze + vec3(.31,.43,.54)*(paint+.17)*flash;
+
+void fragment() {
+	NIGHT_CLIP
+	vec3 p = night_point;
+	vec3 v = normalize(night_eye-p);
+	vec3 flat_ = NIGHT_NORMAL;
+	vec4 coat = texture(sheet,UV);
+	vec4 form = texture(relief,UV);
+	vec3 paint = night_linear(coat.rgb)*night_linear(clamp(COLOR.rgb,0.,1.));
+	float open = COLOR.a*mix(.22,1.,form.b);
+	vec2 slope = form.xy*2.-1.;
+	vec3 n = normalize(flat_+car_right*slope.x+car_up*slope.y);
+	vec3 at = vec3(abs(car_still.x),car_still.yz);
+	vec3 seen;
+	if (part==1) {
+		// Her glass as the flood shows it.
+		seen = car_finish(p,flat_,flat_,v,vec3(.0015),.08,0.,.9,car_lit,.4,0.);
+	} else if (part==2) {
+		// Two bulbs to a side behind pressed red plastic. The outer one is the
+		// newer of the two.
+		vec2 d = at.xy-STOP.xy;
+		vec2 e = d+vec2(.190,.004);
+		float hot = exp(-dot(d,d)/.0019)+.42*exp(-dot(e,e)/.0016);
+		float wide = exp(-dot(d*vec2(.72,1.),d*vec2(.72,1.))/.0088)+.55*exp(-dot(e,e)/.0080);
+		float cells = paint.r;
+		seen = RED*(.13+1.15*wide+10.*hot)*mix(.35,1.25,cells);
+		seen += car_finish(p,flat_,n,v,vec3(.10,.004,.003)*cells,.10,0.,open,car_lit,.8,0.);
+	} else if (part==3) {
+		float cells = paint.g;
+		vec2 d = vec2(at.z-2.30,at.y-.652);
+		seen = vec3(1.,.30,.022)*(.16+1.25*exp(-dot(d,d)/.006))*mix(.4,1.2,cells);
+		seen += car_finish(p,flat_,n,v,vec3(.30,.085,.010)*cells,.10,0.,open,car_lit,.8,0.);
+		seen += vec3(1.,.96,.88)*(beam*.9*cells);
+	} else if (part==4) {
+		// A dead lamp is a dish of grey light behind ribs.
+		vec3 dish = car_round(p,reflect(-v,normalize(flat_-car_right*(fract((at.x-.40)/.40)*2.-1.)*.9+car_up*.25)));
+		seen = dish*.55*paint+car_finish(p,flat_,n,v,vec3(.02),.08,0.,open,car_lit,.8,0.);
+		seen += vec3(1.,.95,.86)*(beam*14.*mix(.4,1.2,paint.g));
+	} else if (part==5) {
+		// The beacons are off. What light there is goes in and comes out dyed, but
+		// for where the lamps and their mirrors stand in its way.
+		float works = smoothstep(.30,.62,abs(fract(car_still.x/.205+.31)*2.-1.));
+		seen = car_finish(p,flat_,n,v,paint*.30,.12,0.,open,car_lit,.8,0.);
+		seen += paint*car_round(p,normalize(-v+vec3(0.,.25,0.)))*mix(.07,.30,works);
+	} else {
+		seen = car_finish(p,flat_,n,v,paint,coat.a,UV2.y,open,car_lit,1.,1.);
+		// The tail lamps reach the bumper, the pocket of the plate and the rain on both.
+		vec3 way = vec3(STOP.x,STOP.y,-2.60)-at;
+		float far = dot(way,way)+.004;
+		float back = (1.-smoothstep(-2.52,-2.35,car_still.z));
+		seen += RED*(back*open*.030/far)*(paint+.02)*max(.12,dot(car_side*vec3(sign(car_still.x),1.,1.),way/sqrt(far)));
+	}
+	ALBEDO = night_film_grain(night_air(night_eye,p,car_dim(seen)),FRAGCOORD.xy);
 }

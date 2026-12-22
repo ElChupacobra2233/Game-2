@@ -12,9 +12,11 @@ const MAPS := {
 }
 
 # What keeps a lamp off the water, by its outline seen from above and its top.
-const BOOTH := Rect2(-8.47,.40,1.5,1.52)
-const BODY := Rect2(-1.02,-2.4,2.04,4.88)
-const CAB := Rect2(-.97,-2.38,1.94,3.4)
+const BOOTH := Rect2(-8.41,.655,1.36,1.13)
+const BODY := Rect2(-.96,-2.36,1.92,4.86)
+const CAB := Rect2(-.93,-2.32,1.86,3.1)
+const SHED := Rect2(-6.01,11.28,3.4,3.62)
+const TANK := Rect2(1.77,12.45,3.3,1.32)
 
 ## Called when everything stands in its place.
 static func fill(world: Node3D) -> void:
@@ -23,7 +25,7 @@ static func fill(world: Node3D) -> void:
 	var truck: Transform3D = world._service_truck.global_transform
 	var at := PackedVector4Array()
 	var half := PackedVector4Array()
-	for thing: Array in [[Transform3D.IDENTITY,BOOTH,1.72],[truck,BODY,.98],[truck,CAB,1.85]]:
+	for thing: Array in [[Transform3D.IDENTITY,BOOTH,1.85],[truck,BODY,1.07],[truck,CAB,1.78],[Transform3D.IDENTITY,SHED,2.9],[Transform3D.IDENTITY,TANK,1.36]]:
 		var pose: Transform3D = thing[0]
 		var middle: Vector2 = thing[1].get_center()
 		var place := pose*Vector3(middle.x,thing[2],middle.y)

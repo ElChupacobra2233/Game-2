@@ -31,8 +31,8 @@ uniform float flash = .0;
 uniform float electricity = 1.;
 uniform float street_power = 1.;
 uniform vec4 reserve = vec4(.0);
-uniform vec3 stop_left = vec3(15.4,.92,-56.5);	// tail lamps of the car beyond the lot
-uniform vec3 stop_right = vec3(15.4,.92,-56.5);
+uniform vec3 stop_left = vec3(6.58,.10,-28.53);	// tail lamps of the car in the lot
+uniform vec3 stop_right = vec3(7.84,.10,-29.58);
 uniform float exposure = 1.0815;	// What the picture behind the pane has been given.
 
 const float LAMP = .6;		// focus.gdshader leaves out what is brighter
@@ -113,7 +113,7 @@ Lamps lamps_beyond(bool north) {
 	l.arriving[0] = NIGHT_LAMP[i]*share;
 	l.count = 1;
 	if (north) {
-		const vec3 STOP = vec3(19.,.42,.10);
+		const vec3 STOP = vec3(4.8,.106,.025);
 		vec3 way = stop_left-world;
 		l.way[1] = normalize(way);
 		l.arriving[1] = STOP/dot(way,way);
@@ -125,7 +125,7 @@ Lamps lamps_beyond(bool north) {
 		if (reserve.w>0.) {
 			way = reserve.xyz-world;
 			l.way[3] = normalize(way);
-			l.arriving[3] = vec3(60.,66.,70.)*reserve.w/dot(way,way);
+			l.arriving[3] = vec3(13.8,15.2,16.1)*reserve.w/dot(way,way);
 			l.count = 4;
 		}
 	}

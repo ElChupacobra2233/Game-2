@@ -14,8 +14,6 @@ const Pane = preload("res://storm/pane.gd")
 const Night = preload("res://storm/night.gd")
 const Dispatch = preload("res://sim/shift.gd")
 const WEATHER := preload("res://storm/weather.png")
-const GLASS := preload("res://storm/glass.png")
-const FIR := preload("res://storm/fir.png")
 const SODIUM := Color("#ffad61")
 const MERCURY := Color("#8ed8ea")
 const ASPHALT := -.61
@@ -211,29 +209,7 @@ func _parking_lot() -> void:
 	_flood = _add(apron, "High water", _water, Vector3(.0,-.42,-14.))
 
 func _vehicle() -> void:
-	var van := preload("res://storm/rescue.glb").instantiate()
-	van.name = "County radio service"
-	van.transform = Transform3D(Basis(Vector3.UP,-.973),Vector3(7.81, ASPHALT, -5.92))
-	_scenery.add_child(van)
-	var truck: MeshInstance3D = van.get_node("RadioTruck")
-	_service_truck = truck
-	truck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	truck.layers = 2
-	for i in truck.mesh.get_surface_count():
-		var label := truck.mesh.surface_get_material(i).resource_name
-		var paint := _weather("windshield" if label=="Glass" else "unit",true)
-		paint.set_shader_parameter("condensation",GLASS)
-		if label=="Glass":
-			paint.set_shader_parameter("traces",preload("res://storm/traces.png"))
-			paint.set_shader_parameter("forest",FIR)
-			paint.render_priority = -4
-		else:
-			paint.set_shader_parameter("stencils",preload("res://storm/motor_pool.png"))
-			paint.set_shader_parameter("stencilled",label=="Stencils")
-		truck.set_surface_override_material(i,paint)
-		_coats.append(paint)
-
-	_mirror(truck)
+	_service_truck = preload("res://storm/car_truck.gd").new().build(self)
 
 func _watcher() -> void:
 	# The handset's cord continues into the flood. Every barrel and pole casts

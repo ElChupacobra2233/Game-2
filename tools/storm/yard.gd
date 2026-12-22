@@ -30,6 +30,7 @@ const VIEWS := {
 	"drums":[Vector3(-1.2,1.5,-1.3),Vector3(-5.2,.2,-8.),34.],
 	"water":[Vector3(-.3,1.7,-1.4),Vector3(-.7,-.4,-5.),50.],
 	"booth":[Vector3(-3.9,1.6,.6),Vector3(-7.6,.9,1.2),46.],
+	"porch":[Vector3(0.,1.54,8.19),Vector3(0.,.90,13.7),78.],
 	"south":[Vector3(0.,1.55,8.3),Vector3(.2,1.1,16.),62.],
 	"gate":[Vector3(1.2,1.5,10.6),Vector3(-1.4,1.1,15.),56.],
 }
@@ -90,7 +91,7 @@ func _take(shot: String, out: String) -> void:
 		var at := float(flags["car"]) if "=" in shot and flags["car"]!="1" else 10.
 		state["context"] = {"relay_unit":"police","approach":"orchard","choices":[{"id":"relay_police","time":state.time-32.-at}]}
 	weather.reset_timeline()
-	weather.sync(state)
+	for i in 2: weather.sync(state)
 	for pane in weather.focus._panes: pane.visible = not flags.has("bare")
 	weather.set_witness(flags.has("fig"))
 	for i in 24: await process_frame

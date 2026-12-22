@@ -1,56 +1,45 @@
 shader_type spatial;
-render_mode cull_disabled;
-uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
-uniform sampler2D condensation : repeat_enable, filter_linear_mipmap;
-uniform sampler2D stencils : source_color, filter_linear_mipmap;
-uniform float flash = 0.;
-uniform float electricity = 1.;
-uniform bool stencilled = false;
-varying vec3 world;
-varying vec3 local;
+render_mode unshaded, cull_disabled, fog_disabled;
+// The radio truck: fleet enamel gone chalky, pitted chrome, rubber, and lamps
+// that nobody will switch on again tonight (tools/storm/car_truck.py).
+#include "res://storm/car_wet.gdshaderinc"
+uniform int part;
 
 void vertex() {
-    local = VERTEX;
-    world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
+	CAR_VERTEX
 }
-void fragment(){
-    vec3 eye = normalize(CAMERA_POSITION_WORLD-world);
-    vec3 normal = normalize((INV_VIEW_MATRIX * vec4(NORMAL,0.)).xyz);
-    vec3 ray = reflect(-eye,normal);
-    float horizontal = smoothstep(.38,.94,abs(normal.y));
-    vec2 p = mix(vec2(world.x+world.z, world.y),world.xz,horizontal);
-    vec3 dirt = texture(weather,p * vec2(.683,.547)).rgb;
-    vec2 beads = texture(condensation,p*.89).rg-.502;
-    float stains = texture(weather,p.yx * vec2(.39,.79)).g;
-    float wetness = smoothstep(-.39,.59,world.y);
-    float shadow = (.69+.31*wetness)*(.871+dirt.r*.197);
-    vec3 coat = COLOR.rgb;
-    if (OUTPUT_IS_SRGB) coat = pow(max(coat,vec3(.0)),vec3(.4545));
-    if (stencilled) coat = texture(stencils,UV).rgb;
-    vec3 beam = normalize(vec3(-4.2,3.75,-10.)-world);
-    vec3 back = normalize(vec3(10.6,4.2,-18.)-world);
-    vec3 blue = vec3(.13,.26,.35);
-    vec3 amber = vec3(.38,.27,.142);
-    float fresnel = pow(clamp(1.-abs(dot(eye,normal)),.0,1.),2.4);
-    vec3 reflected = smoothstep(.01,.80,ray.y) * vec3(.105,.156,.17);
-    reflected += electricity * (amber * pow(max(dot(ray,beam),0.),18.) + blue * pow(max(dot(ray,back),0.),12.));
-    vec3 ambient = (amber*max(.0,dot(normal,beam)) + blue*max(.0,dot(normal,back))) * electricity;
-    coat *= .877 + mix(stains*.135,dirt.r*.089,horizontal);
-    float shine = max(.0,dot(beads,vec2(-.78,.92)));
-    reflected *= .22 + .84*fresnel;
-    float lamp = min(1.,.26+max(.0,normal.y)*.77);
-    reflected += vec3(.178,.234,.285)*lamp*shine;
-    float sky = max(.0,normal.y);
-    vec3 bounce = vec3(.021,.038,.049)*(.75+.57*sky);
-    // Pressed glass fluting catches the yard light on the sealed beams.
-    if (local.z>2.44 && abs(local.x)>.55 && local.y>.833) {
-        float flutes = pow(abs(sin(local.x*257.)),3.);
-        float ridge = pow(abs(cos(local.y*63.)),4.);
-        reflected += vec3(.128,.156,.158) * (.36*ridge+flutes*.54+shine)*(.48+.52*electricity);
-        coat *= .57+.31*flutes+.12*ridge;
-    }
-    ALBEDO = coat*shadow;
-    EMISSION = (ambient*coat*.56 + bounce*coat + reflected*(1.+flash))*shadow;
-    ROUGHNESS = .177 + .169*dirt.r;
-    METALLIC = .27;
+
+void fragment() {
+	NIGHT_CLIP
+	vec3 p = night_point;
+	vec3 v = normalize(night_eye-p);
+	vec3 flat_ = NIGHT_NORMAL;
+	vec4 coat = texture(sheet,UV);
+	vec4 form = texture(relief,UV);
+	vec3 paint = night_linear(coat.rgb)*night_linear(clamp(COLOR.rgb,0.,1.));
+	float open = COLOR.a*mix(.22,1.,form.b);
+	vec2 slope = form.xy*2.-1.;
+	vec3 n = normalize(flat_+car_right*slope.x+car_up*slope.y);
+	vec3 seen;
+	if (part==1) {
+		seen = car_finish(p,flat_,flat_,v,vec3(.0015),.08,0.,.9,car_lit,.4,0.);
+	} else if (part==2) {
+		// A silvered dish behind ribbed glass. It gathers the yard upside down: sky
+		// at its foot, the dark lot under its brow, and the ribs draw it apart.
+		vec2 d = UV2*2.-1.;
+		vec3 dish = normalize(flat_-car_right*(d.x*1.05+slope.x*.8)-car_up*(d.y*.75));
+		vec3 deep = car_round(p,reflect(-v,dish))*.66;
+		deep += car_gloss(p,dish,v,.22,vec3(.62),car_lit);
+		seen = deep*paint*mix(1.,.35,smoothstep(.72,1.05,max(abs(d.x),abs(d.y))));
+		seen += car_finish(p,flat_,n,v,paint*.02,.07,0.,open,car_lit,.7,.6);
+	} else if (part==3) {
+		// Amber and red plastic with prisms in it.
+		seen = car_finish(p,flat_,n,v,paint*.30,.12,0.,open,car_lit,.8,.6);
+		seen += paint*car_round(p,normalize(-v+vec3(0.,.3,0.)))*.30;
+		seen += paint*night_beaded(p,normalize(mix(flat_,n,.5)),v)*.16;
+	} else {
+		seen = car_finish(p,flat_,n,v,paint,coat.a,UV2.y,open,car_lit,1.,1.);
+		seen += paint*night_beaded(p,normalize(mix(flat_,n,.4)),v)*(form.a*1.55);
+	}
+	ALBEDO = night_film_grain(night_air(night_eye,p,car_dim(seen)),FRAGCOORD.xy);
 }

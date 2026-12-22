@@ -1,10 +1,11 @@
 extends SceneTree
 ## From game/ after import, run godot --headless --script ../tools/storm/sedan/test.gd
 
-const FINISHES := ["Paint","Rubber","Chrome","Metal","Glass","Livery","Beacon","Tail","Marker","Headlamp","Plate"]
+const FINISHES := ["Body","Glass","Tail","Marker","Headlamp","Beacon"]
 const TAIL := Vector3(.820,.710,-2.528)
 var errors := 0
 var checks := 0
+var sheet: Image
 
 
 func check(condition: bool, message: String) -> void:
@@ -16,6 +17,9 @@ func check(condition: bool, message: String) -> void:
 
 func _initialize() -> void:
 	var sedan: Node3D = preload("res://storm/sedan/sedan.glb").instantiate()
+	sheet = Image.load_from_file(ProjectSettings.globalize_path("res://storm/car_sheet.png"))
+	# storm/county.gdshader knows a lens from the paint by its place in this list.
+	check(preload("res://storm/county.gd").SURFACES==FINISHES,"The finishes changed places")
 	var parts := sedan.find_children("*","MeshInstance3D")
 	check(parts.size()==1, "Expected one static exterior mesh")
 	if parts.size()==1:
@@ -28,8 +32,8 @@ func _initialize() -> void:
 func inspect(part: MeshInstance3D) -> void:
 	var mesh := part.mesh
 	var body := part.get_aabb()
-	check(body.position.distance_to(Vector3(-1.1114,0.,-2.66))<.002,"Ground-centered pivot moved")
-	check(body.size.distance_to(Vector3(2.2228,1.568,5.32))<.002,"Vehicle envelope changed")
+	check(body.position.distance_to(Vector3(-1.1450,-.0025,-2.6249))<.002,"Ground-centered pivot moved")
+	check(body.size.distance_to(Vector3(2.2900,1.5625,5.3849))<.002,"Vehicle envelope changed")
 	check(mesh.get_surface_count()==FINISHES.size(),"Material grouping changed")
 	var points := {}
 	var faces := {}
@@ -52,19 +56,30 @@ func inspect(part: MeshInstance3D) -> void:
 		triangles += indices.size()/3
 		points[key]=positions
 		faces[key]=indices
-		if key!="Headlamp":
-			check(mat.vertex_color_use_as_albedo, "Imported material lost its vertex colors: "+key)
+		# The shaders read what a surface is and which lamps it sees from here.
+		check(arrays[Mesh.ARRAY_TEX_UV2]!=null and arrays[Mesh.ARRAY_TEX_UV2].size()==positions.size()
+			and arrays[Mesh.ARRAY_CUSTOM0]!=null, "Imported surface lost its lamps: "+key)
 		if key=="Tail":
-			check(mat.emission_enabled and mat.emission.r>mat.emission.g,"Tail lamp fallback is unlit")
-	check(triangles<66000,"Exterior geometry exceeds its triangle budget")
+			check(pressed(arrays[Mesh.ARRAY_TEX_UV]),"Tail lamp lens lost its ribs on the sheet")
+	check(triangles<40000,"Exterior geometry exceeds its triangle budget")
 	for side in [-1.,1.]:
 		near(points,"Tail",Vector3(side*TAIL.x,TAIL.y,TAIL.z),.061)
 		crosses(points,faces,"Marker",Vector3(side*.955,.65,2.25),Vector3.RIGHT*.018)
 		crosses(points,faces,"Beacon",Vector3(side*.50,1.515,-.257),Vector3.UP*.06)
 		for axle in [-1.474,1.448]:
-			near(points,"Rubber",Vector3(side*.845,0.,axle),.018)
-			near(points,"Metal",Vector3(side*.97,.343,axle),.045)
+			crosses(points,faces,"Body",Vector3(side*.845,0.,axle),Vector3.UP*.018)
+			near(points,"Body",Vector3(side*.97,.343,axle),.045)
 	print("SEDAN  %.3f m long, %d materials, %d triangles" % [body.size.z,points.size(),triangles])
+
+
+func pressed(places: PackedVector2Array) -> bool:
+	var low := 1.
+	var high := 0.
+	for uv in places:
+		var cell := sheet.get_pixelv(Vector2i((uv*Vector2(sheet.get_size())).clamp(Vector2.ZERO,Vector2(sheet.get_size())-Vector2.ONE))).r
+		low = minf(low,cell)
+		high = maxf(high,cell)
+	return high-low>.25
 
 
 func near(points: Dictionary, key: String, location: Vector3, tolerance: float) -> void:
@@ -76,7 +91,7 @@ func near(points: Dictionary, key: String, location: Vector3, tolerance: float) 
 
 
 func crosses(points: Dictionary, faces: Dictionary, key: String, center: Vector3, extent: Vector3) -> void:
-	# The marker and beacon have broad, flat lens faces with no center vertex.
+	# Lenses and the foot of a tyre are broad faces with no center vertex.
 	var vertices: PackedVector3Array = points.get(key,PackedVector3Array())
 	var indices: PackedInt32Array = faces.get(key,PackedInt32Array())
 	for i in range(0,indices.size(),3):

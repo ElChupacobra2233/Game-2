@@ -20,8 +20,10 @@ const NEAR := [Rect2(-7.4,-11.2,14.6,9.2),Rect2(-13.2,-4.2,9.,11.),Rect2(-5.2,10
 const NORTH := [-2.36,-2.03,-1.94,-1.72,-1.49,-1.19,-1.07,-.84,-.61,-.31,-.24,.17,.31,.45,.72,.98,1.21,1.29]
 const WEST := [-1.31,-1.12,-.95,-.71,-.38,-.12,.05,.33,.64,.71,.98,1.29,1.58]
 const SOUTH := [-1.31,-1.12,-.93,-.77,-.42,-.12,.06,.37,.51,.86,1.05,1.22]
-# Lamps of the lot, width of the lit rain below each, and its depth.
-const LIT := [[Vector3(-3.98,5.262,-38.),17.,2.4],[Vector3(-13.,3.76,3.65),11.,1.7],[Vector3(15.6,4.16,-12.),11.,1.7],[Vector3(-.79,3.65,16.408),9.,1.5]]
+# Lamps of the lot, width of the lit rain below each, its depth, and what is
+# added to its strength. Rain in front of the call box has only the tube, and
+# rain in front of the awning only the lamp under it.
+const LIT := [[Vector3(-3.98,5.262,-38.),17.,2.4],[Vector3(-13.,3.76,3.65),11.,1.7],[Vector3(15.6,4.16,-12.),11.,1.7],[Vector3(-.79,3.65,16.408),9.,1.5],[Vector3(-6.75,1.62,1.22),2.6,.55,-.55],[Vector3(0.,2.62,11.5),5.6,.95,-.5]]
 
 var _points := PackedVector3Array()
 var _corners := PackedVector2Array()
@@ -48,7 +50,7 @@ func build(world: Node3D) -> ShaderMaterial:
 	drops.render_priority = -3
 	_place(world,"Downpour",drops)
 	for lamp: Array in LIT:
-		for layer in [-1.,0.,1.]: _sheet(lamp[0],Vector4(lamp[1],lamp[2],layer,0.))
+		for layer in [-1.,0.,1.]: _sheet(lamp[0],Vector4(lamp[1],lamp[2],layer,lamp[3] if lamp.size()>3 else .0))
 	var veil: ShaderMaterial = world._weather("rain_veil")
 	veil.set_shader_parameter("veil",preload("res://storm/rain_veil.png"))
 	veil.render_priority = -4
