@@ -37,7 +37,7 @@ varying flat vec4 turn_a;
 varying flat vec4 turn_b;
 
 const vec3 SILT = vec3(.042,.031,.019);	// What brown river water gives back at night.
-const vec3 FOAM = vec3(.34,.315,.29);
+const vec3 FOAM = vec3(.165,.150,.130);
 const vec3 BARK = vec3(.030,.020,.012);
 const vec3 PAINT = vec3(.150,.145,.128);
 const vec3 ASPHALT = vec3(.022,.0215,.0205);
@@ -283,7 +283,8 @@ void fragment() {
 	vec2 over = vec2(0.,max(1.2,.011*focal/far)/VIEWPORT_SIZE.y);
 	vec4 above = back*vec4((SCREEN_UV+over)*2.-1.,textureLod(deep,SCREEN_UV+over,0.).r*2.-1.,1.);
 	vec3 wall = above.xyz/above.w;
-	if (wall.y>level+.001 && wall.y<level+.16) rim = max(rim,1.-smoothstep(.012,.045,distance(wall.xz,p.xz)));
+	float row = 2.6*texel*clamp(far/high,1.,30.);	// From one line of the picture to the next.
+	if (wall.y>level+.001 && wall.y<level+.16+row) rim = max(rim,1.-smoothstep(.012+row,.045+2.*row,distance(wall.xz,p.xz)));
 	lost += .045*rim;
 	// Froth that the ripples have pushed off a thing lies round it in pieces of
 	// one or two rings.
@@ -350,6 +351,9 @@ void fragment() {
 	// Rain has beaten air into the crests, and close to the windows they hold the
 	// light that falls out over them.
 	float catch_ = 7.*close;
+
+	// Whatever stands in the water keeps half of the sky and of the lamps off it.
+	matt *= 1.-.62*exp(-near.x/.085);
 
 	// How far off the mirrored picture is at this pixel.
 	vec4 behind = INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,textureLod(deep,SCREEN_UV,0.).r*2.-1.,1.);
@@ -442,7 +446,7 @@ void fragment() {
 	seen = mix(seen,(FOAM+.02)*light,clamp(foam*.55+white*.42+coil*.38,0.,.9));
 	// Water climbs a hair up whatever stands in it, and that edge finds a lamp or
 	// the sky wherever it is.
-	seen += rim*(night_deck(normalize(vec3(-v.x,.22,-v.z)))*.20+level_*.10);
+	seen += rim*(night_deck(normalize(vec3(-v.x,.22,-v.z)))*.26+level_*.12);
 	seen = mix(seen,BARK*light+night_deck(reflect(-v,up))*.02,clamp(litter*.9,0.,.9));
 	// Warm lamps on brown water. What is left of them in the dark is grey.
 	float warm = max(gate,(1.-smoothstep(-6.,-3.6,p.x))*smoothstep(-9.,-5.,p.z));

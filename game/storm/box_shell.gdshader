@@ -99,9 +99,10 @@ void fragment() {
 	// Silt where the flood has stood, black where it stands now.
 	vec3 broad = texture(weather,(p.xz+p.yy*vec2(.3,1.7))*.53).rgb;
 	float silt = 1.-smoothstep(.02,.20,under+.16*(broad.r-.55));
-	paint = mix(paint,vec3(.020,.016,.011),silt*.72);
+	float soak = 1.-smoothstep(-.012,.014,under-(.075+.10*(broad.r-.5)+.05*(broad.g-.5)));
+	paint = mix(paint,vec3(.020,.016,.011),silt*.72)*mix(1.,.35,soak);
 	metal *= 1.-.7*silt;
-	rough = mix(mix(rough,.36,silt*.6),.07,1.-smoothstep(0.,.03,under+.02*(broad.g-.5)));
+	rough = mix(mix(rough,.36,silt*.6),.09,soak);
 
 	// An edge narrower than a pixel spreads what it mirrors.
 	vec3 dx = dFdx(skin);
