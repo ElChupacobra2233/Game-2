@@ -319,6 +319,7 @@ func _apply() -> void:
 	documents.holds=prefs.hold
 	documents.use_key=prefs.keys_map.use
 	menu.plain=prefs.contrast
+	menu.film=documents.film
 	console.dead_zone=prefs.dead_zone
 	hud.controls(Keys.names(prefs.keys_map),prefs.contrast,prefs.stay)
 

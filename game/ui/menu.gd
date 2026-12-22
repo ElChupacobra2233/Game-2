@@ -2,6 +2,9 @@ extends "res://ui/options.gd"
 const TITLE = preload("res://ui/title.png")
 var help_page:=0
 const HAND := preload("res://ui/fonts/Caveat.ttf")
+const Slip := preload("res://ui/slip.gd")
+const SLIP_BOXES := {"telephoned":"[x] TELEPHONED","came":"[x] CAME TO SEE YOU","wants":"[x] WANTS TO SEE YOU",
+	"returned":"[x] RETURNED YOUR CALL","call":"[x] PLEASE CALL","again":"[x] WILL CALL AGAIN"}
 const Report := preload("res://ui/report.gd")
 const Entry := preload("res://duty/entry.gd")
 var second_line:Control
@@ -99,12 +102,24 @@ func open_line() -> void:
 	active = "line"
 	label(self,"[ Open line ]",Rect2(340,640,600,40),22,PALE,BODY,HORIZONTAL_ALIGNMENT_CENTER)
 
+## Somebody took a call for this desk. BW-02 is the desk itself.
 func message_slip(data:Dictionary) -> void:
 	clear()
 	active = "slip"
-	shade(.82)
+	if plain: _plain_slip(data)
+	else:
+		behind(Slip.PLACE,.5)
+		var slip := Slip.new()
+		slip.film = film
+		place(slip,self,Rect2(0,0,1280,720))
+		slip.fill_in(data)
+		label(self,"BW-02   YOUR STATION",Rect2(360,650,190,46),15,PALE,MONO)
+		button(self,"back","Put it down",Rect2(748,650,172,46),"dark",19,true)
+	focus_first()
+
+func _plain_slip(data:Dictionary) -> void:
+	shade(.86)
 	var p := card(self,Rect2(360,96,560,528),PAPER,2,34)
-	p.rotation = -.011
 	label(p,"TELEPHONE MESSAGE",Rect2(36,20,380,40),30,INK,DISPLAY)
 	label(p,"LINE 2",Rect2(400,24,124,32),17,Color("a5281f"),MONO,HORIZONTAL_ALIGNMENT_RIGHT)
 	fill(p,Rect2(36,64,488,2),INK)
@@ -115,13 +130,16 @@ func message_slip(data:Dictionary) -> void:
 		fill(p,Rect2(108,y+33,416,1),Color("8f866c90"))
 		y += 41
 	label(p,"MESSAGE",Rect2(36,254,120,24),13,Color("6a6350"),MONO)
+	var boxes := Slip.ticked(data.get("id","")).map(func(id): return SLIP_BOXES[id])
+	label(p,"   ".join(boxes),Rect2(140,254,384,24),13,Color("6a6350"),MONO,HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in 4: fill(p,Rect2(36,316+i*36,488,1),Color("8f866c90"))
-	label(p,data.words,Rect2(38,279,486,148),31,Color("23355c"),HAND,HORIZONTAL_ALIGNMENT_LEFT,true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	var words := label(p,data.words,Rect2(38,281,486,148),31,Color("23355c"),HAND,HORIZONTAL_ALIGNMENT_LEFT,true)
+	words.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	words.add_theme_constant_override("line_spacing",Slip.SPACING)
 	label(p,"TAKEN BY",Rect2(36,446,100,28),13,Color("6a6350"),MONO)
 	label(p,"BW-02",Rect2(126,440,200,38),31,Color("23355c"),HAND)
 	label(p,"YOUR STATION",Rect2(36,476,200,24),13,Color("6a6350"),MONO)
 	button(p,"back","Put it down",Rect2(352,452,172,46),"dark",19,true)
-	focus_first()
 
 ## Two rows in the type of the shift log. Everything else has gone dark.
 func off_desk(entry:String,call:String) -> void:

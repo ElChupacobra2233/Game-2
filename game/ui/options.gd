@@ -82,6 +82,7 @@ const STRIP := Color("111918")
 const SURFACE := Color("182220")
 const DEPTH := preload("res://ui/depth.gdshader")
 var plain := false	# High contrast.
+var film := 0.	# Grain for whatever is held up to the eyes, see film.gdshaderinc.
 var room:ColorRect
 var category := 0
 var options_data:Dictionary

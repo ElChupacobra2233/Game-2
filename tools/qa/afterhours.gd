@@ -31,6 +31,11 @@ func offers(id: String) -> bool:
 func printed(words: String) -> bool:
 	return game.menu.find_children("*","Label",true,false).any(func(l): return l.text==words and l.is_visible_in_tree())
 
+## The county's form, as it comes off the pad or in plain type.
+func form() -> bool:
+	if game.menu.plain: return printed("TELEPHONE MESSAGE")
+	return game.menu.find_children("*","TextureRect",true,false).any(func(t): return t.texture==preload("res://art/slip.png") and t.is_visible_in_tree())
+
 ## Which name it is. The last one she crossed out, whenever that was, before the
 ## last one she left.
 func names() -> void:
@@ -138,7 +143,7 @@ func run() -> void:
 		if slip.id=="door": check("3 times" in slip.words,"count the looks through the door")
 		if slip.id=="words": check("ask who is on the ridge" in slip.words and "check the bell" not in slip.words,"quote the last note")
 		game._command("message")
-		check(printed("TELEPHONE MESSAGE") and printed("BW-02"),"the slip is still signed from this desk")
+		check(form() and printed("BW-02"),"the slip is still signed from this desk")
 		await snap("slip_"+slip.id+("" if i<8 else "_again"))
 		game._command("back")
 	check(seen==["struck","unstruck","desk","door","number","words","reading","same","same"],"order "+str(seen))
