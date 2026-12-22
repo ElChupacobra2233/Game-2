@@ -89,7 +89,7 @@ At 00:36:52.5 the storm stops and leaves nothing in the mix. A caption says so, 
 
 Some callers lay the receiver down instead of hanging up. What it hears goes through the `wire` bus: from 320 to 2900 Hz, then on to the speech bus, so that it follows the volume of the voices. The bed of a place opens over 1.2 s and rests between -27 and -31 LUFS, eleven to fourteen decibels below a voice. That is about as loud as the rain in the room, which drops to 70% while a line is open. The booth in the rain is some four decibels louder than the others, the other line five quieter. An event reaches -20 to -24. A voice on the line takes the bed down by ten decibels, a burst of either bell by seven and a half until it has rung out. A carbon microphone bends whatever is close and loud. That is in the files. Nothing on this bus ever runs faster, however fast the clock on the wall is.
 
-`far_end.gd` plays two loops of different length for most places and starts each call somewhere else in them. No loop is only rain. It breathes over five to ten seconds, and what gives a place its name stands at a distance of its own:
+`far_end.gd` plays two loops of different length for most places and starts each call somewhere else in them. The recordings of a call come in one a frame while the caller is still talking. No loop is only rain. It breathes over five to ten seconds, and what gives a place its name stands at a distance of its own:
 
 | Bed | Lies on | Never stops | Happens |
 | --- | --- | --- | --- |

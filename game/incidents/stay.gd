@@ -173,6 +173,7 @@ func _panel(game,dt:float) -> void:
 			_stamp(game,shift.came_back(id))
 			return
 	var key:String = shift.open_line()
+	if key!="": game.sound.far.expect(key,shift.far_end(key))
 	if key=="" or game.modal!="call" or game.dialogue.busy(): return
 	var left:float = shift.back_at(key)-shift.time
 	if shift.far_end(key).has("own"):

@@ -37,6 +37,26 @@ var _under := 1.
 var _age := 0.
 var _clutch := INF
 var _calls := 0
+var _expected := ""
+var _fetch := []
+var _kept := {}
+
+## Somebody is going to lay the receiver down and has not finished talking. The
+## recordings of that call come in one a frame meanwhile, so that none of them
+## holds up the frame in which it is needed.
+func expect(id:String,call:Dictionary) -> void:
+	if id==_expected: return
+	_expected = id
+	_kept = {}
+	_fetch = BEDS.get(call.get("place",""),{}).keys()+call.get("air",[])
+	_gather(call)
+
+func _gather(part:Variant) -> void:
+	if part is Dictionary:
+		if part.has("sound"): _fetch.append(part.sound)
+		for key in part: _gather(part[key])
+	elif part is Array:
+		for one in part: _gather(one)
 
 ## Everything a place has, from nothing. A second call changes nothing.
 func open(where:String,seconds:=OPENS) -> void:
@@ -97,12 +117,16 @@ func _once(feed:AudioStreamPlayer,gain:float) -> AudioStreamPlayer:
 	feed.play()
 	return feed
 
-func _feed(name:String) -> AudioStreamPlayer:
+func _stream(name:String) -> AudioStream:
+	if _kept.has(name): return _kept[name]
 	var path := BANK % name
 	if not ResourceLoader.exists(path):
 		push_warning("Missing sound on the line %s" % name)
 		return null
-	var stream := load(path) as AudioStream
+	return load(path) as AudioStream
+
+func _feed(name:String) -> AudioStreamPlayer:
+	var stream := _stream(name)
 	if stream==null: return null
 	var feed := AudioStreamPlayer.new()
 	feed.bus = bus
@@ -114,6 +138,9 @@ func _feed(name:String) -> AudioStreamPlayer:
 func frame(dt:float,speaking:bool,ringing:bool) -> float:
 	_age += dt
 	_clutch += dt
+	if not _fetch.is_empty():
+		var next:String = _fetch.pop_front()
+		_kept[next] = _stream(next)
 	var want := VOICE if speaking else (BELL if ringing else 1.)
 	_under = lerpf(_under,want,1.-exp(-dt/(.06 if want<_under else .7)))
 	# The clutch takes the load off for a moment. The lower gear brings it back.

@@ -170,6 +170,7 @@ func ridge() -> void:
 	open("choice")
 	game._panel_command("act|bus_warn")
 	check(until(func(): return not game.dialogue.busy(),20.),"He says that he will take the Ridge")
+	check(["bus_cab","bus_road","bus_laid","bus_halt","bus_puddle"].all(func(name): return game.sound.far._kept.has(name)) and game.sound.far._fetch.is_empty(),"All his sounds are at hand by then")
 	listen()
 	var late := folds(20.)
 	check(absf(late-Stay.ASKS)<=2.*DT,"There is a question left on the panel, so it stays for %.2f s" % late)
