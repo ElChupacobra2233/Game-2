@@ -162,8 +162,7 @@ func _answers() -> void:
 
 func _silent_success() -> void:
     # The bus still announces itself. That is where she learns what tapes do.
-    var s = _medic_heard(1000.0,false)
-    s = _watch()
+    var s = _watch()
     _until(s,Shift.BUS)
     _run(s,["red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"])
     _check(beeps==1 and notes==["BUS 7 tape changed. Compare on CRT."],"Bus 7 keeps its message")
@@ -403,7 +402,6 @@ func _asked_already() -> void:
         _check(words.front()=="medic_saved_0" and s.ringing=="" and s.state.rings.medic==-1.0,"heard on the tape")
         _check(_next_bell(s,1500.0)==INF and _rows(s,"no answer").is_empty(),"so he need not ring")
     # An unanswered red phone brings the news itself.
-    var bell := INF
     s = _watch()
     _until(s,Shift.BUS)
     _run(s,["red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"])
@@ -426,7 +424,7 @@ func _asked_already() -> void:
     _check(s.ringing=="red" and s.called_back=="" and s.state.rings["2174"]>1590.0,"never under another bell")
     _run(s,["red","hangup"])
     var hung: float = s.time
-    bell = _next_bell(s,1700.0)
+    var bell := _next_bell(s,1700.0)
     _check(s.incoming_number=="2174" and bell>=hung+4.0 and bell<=hung+10.0,"his turn comes")
     _check(_rows(s,"no answer").is_empty(),"nobody was missed")
 

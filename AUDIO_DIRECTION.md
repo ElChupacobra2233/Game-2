@@ -6,7 +6,7 @@ The beige bell is fast and even. The red phone inhales before nine descending pa
 
 The red set has two steel cups near 702 and 851 Hz. A lower note descends under the cups. Listen for the sprung arm returning to rest while the bells still vibrate. The beige set uses smaller cups near 914 and 1136 Hz, with 25 fast pairs and a shorter decay. If a bell starts under a caller, keep the level down through short breaths on the line and bring it back gradually.
 
-Whoever rings back uses the ordinary bell at its ordinary level. Seven bursts, evenly spaced, and the last one rings out before the caller gives up. Only the first changed tape, the one of Bus 7, has a `beep`. For the other rescues of the first chapter the bell takes that place, and in the later chapters silence does. There a `beep` belongs to danger alone. After the breaker the red bell falls into the seven seconds in which the storm holds its breath, and nothing else may.
+Whoever rings back uses the ordinary bell at its ordinary level. Seven bursts, evenly spaced, and the last one rings out before the caller gives up. Of the rescues only the first one, the changed tape of Bus 7, has a `beep`. For the others in the first chapter the bell takes that place, and in the later chapters silence does. A `beep` belongs to danger there. After the breaker the red bell falls into the seven seconds in which the storm holds its breath, and nothing else may.
 
 The time clock (`punch`) strikes within ten milliseconds. A brief ballast buzz gives way to the metal return. The ticket pliers (`snip`) cut sharply and spring open. Paper at the foot of the door (`slip`) catches once and slides softly into the room.
 
