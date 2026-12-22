@@ -33,12 +33,13 @@ void fragment() {
 	// broader then and keep the sum of their light.
 	vec2 pixel = max(abs(dFdx(p))+abs(dFdy(p)),vec2(.0002));
 	float torn = exp(-pow((p.x-.045)/.088,2.));
-	float lip = .0118+.0012*sin(p.x*13.+.9)+.0030*(ragged(p.x*61.+40.)-.5)+.0016*(ragged(p.x*310.)-.5)+.0056*torn;
+	float lip = .0116+.0010*sin(p.x*13.+.9)+.0020*(ragged(p.x*61.+40.)-.5)+.0009*(ragged(p.x*310.)-.5)+.0052*torn;
 	lip -= .0090*smoothstep(.55,.90,ragged(p.x*17.+90.))*(1.-torn);
 	lip = max(lip,SADDLE+.0004);
 
 	// The step is never still, and towards the jambs the lip is whole.
-	float rises = .45+1.5*ragged(p.x*46.+water_time*.9)*ragged(p.x*88.-water_time*.7+31.)+.10*sin(water_time*1.7+p.x*9.);
+	float waves = ragged(p.x*46.+water_time*.9)*ragged(p.x*88.-water_time*.7+31.);
+	float rises = mix(.03+3.4*waves*waves,.45+1.5*waves,torn)+.03*sin(water_time*1.7+p.x*9.);
 	float jambs = exp(-pow((p.x-.005)/.225,2.));
 	float feet = max(smoothstep(.057,.046,abs(p.x-BOOTS.x)),smoothstep(.054,.043,abs(p.x-BOOTS.y)));
 	float open = (1.-.995*stood*feet)*smoothstep(.4655,.40,abs(p.x));
@@ -72,9 +73,8 @@ void fragment() {
 		float thread = exp(-(along+sway)*(along+sway)/(wide*wide))*thin/wide;
 		float top = .026+.175*pow(chance(cell*7.9),1.8);
 		// The light climbs up in the water and is lost on the way.
-		float climb = 1.1*exp(-max(up,0.)/.0085)+.30*exp(-max(up,0.)/(.022+.055*luck))+.022;
-		float broken = .30+.9*ragged(p.y*74.+cell*19.)*ragged(p.y*190.+cell*3.)+2.2*smoothstep(.84,.98,ragged(p.y*150.+cell*7.));
-		broken = mix(1.1,broken,smoothstep(.003,.012,up));
+		float climb = .34*exp(-max(up,0.)/.012)+.30*exp(-max(up,0.)/(.026+.060*luck))+.020;
+		float broken = .10+1.2*ragged(p.y*74.+cell*19.)*ragged(p.y*190.+cell*3.)+3.4*smoothstep(.70,.96,ragged(p.y*170.+cell*7.));
 		// Now and then one of them lets a drop go.
 		float fall = fract(water_time*(.05+.05*luck)+chance(cell));
 		float drop = exp(-pow((up-top*(1.-fall*9.))/(.0016+.4*pixel.y),2.))*step(fall,.111);
