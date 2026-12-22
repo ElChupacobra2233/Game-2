@@ -92,6 +92,8 @@ const OPEN := 2.15	# The room behind a page, out of focus and exposed for the da
 var thumb:ColorRect
 ## High contrast keeps every page flat and evenly lit.
 var plain := false
+## Grain, as much as the picture of the room has.
+var film := .021
 ## Whoever reads along behind the chair, from nobody to one. See the director.
 var company := 0.
 var _breath := 0.
@@ -293,6 +295,7 @@ func _hold_light(dt:float) -> void:
 		mat.set_shader_parameter("aim",aim)
 		mat.set_shader_parameter("beside",other)
 		mat.set_shader_parameter("breath",own)
+		mat.set_shader_parameter("film",film)
 	var place_of := get_global_transform()
 	var layout := Vector3(place_of.origin.x,place_of.origin.y,place_of.x.x)
 	if on_print: on_print.set_shader_parameter("layout",layout)
@@ -302,6 +305,7 @@ func _hold_light(dt:float) -> void:
 		mat.set_shader_parameter("origin",position)
 		mat.set_shader_parameter("size",scale.x)
 		mat.set_shader_parameter("frame",get_viewport_rect().size)
+		mat.set_shader_parameter("film",film)
 
 ## The lamp stays where it is. The page moves under it.
 func _laid(page:Rect2) -> void:

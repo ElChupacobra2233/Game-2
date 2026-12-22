@@ -2,6 +2,7 @@ shader_type canvas_item;
 render_mode unshaded;
 // The room behind something held close to the eyes. The eyes are used to the
 // page, so the room is out of focus, but it is lit by the same lamps.
+#include "res://ui/film.gdshaderinc"
 uniform sampler2D source : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform float level = .82;
 uniform float open = 0.;	// How far the picture is exposed for the room as well.
@@ -30,5 +31,6 @@ void fragment() {
 	float away = length(max(q,0.));
 	float shade = 1.-.55*exp(-away*away/1500.);
 	vec2 s = SCREEN_UV-.5;
-	COLOR = vec4(sqrt(c)*shade*(1.-.62*dot(s,s)),1.);
+	c = sqrt(c)*shade*(1.-.62*dot(s,s));
+	COLOR = vec4(c+grain(FRAGCOORD.xy,c),1.);
 }

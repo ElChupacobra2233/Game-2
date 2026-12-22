@@ -4,6 +4,7 @@ render_mode unshaded, blend_mul;
 // on it, so a page goes dark with the mains and brightens with the storm.
 #include "res://ui/page_light.gdshaderinc"
 #include "res://ui/held.gdshaderinc"
+#include "res://ui/film.gdshaderinc"
 
 uniform vec4 field = vec4(112.,32.,1168.,625.);	// What this covers. Corner and size.
 uniform vec4 page = vec4(171.,32.,938.,625.);	// The page on it.
@@ -18,5 +19,6 @@ void fragment() {
 	// It ends with the paper, which is not cut quite straight.
 	float near = page.w/625.;
 	float there = on.w*smoothstep(0.,1.,(within(on.xy,page.zw,near)-.6*near)/max(fwidth(here.x)+fwidth(here.y),.001));
-	COLOR = vec4(mix(vec3(1.),pow(clamp(light,0.,1.),vec3(.4545)),there),1.);
+	vec3 seen = pow(clamp(light,0.,1.),vec3(.4545));
+	COLOR = vec4(mix(vec3(1.),seen+grain(FRAGCOORD.xy,seen),there),1.);
 }

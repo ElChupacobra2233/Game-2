@@ -5,6 +5,7 @@ render_mode unshaded;
 // a little further down, and the page in front keeps the light off it.
 #include "res://ui/page_light.gdshaderinc"
 #include "res://ui/held.gdshaderinc"
+#include "res://ui/film.gdshaderinc"
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 uniform vec2 corner = vec2(0.);	// In design pixels.
 uniform vec2 size = vec2(100.,52.);
@@ -38,5 +39,6 @@ void fragment() {
 	float r = p.y<0. ? (p.x<0. ? cut.x : cut.y) : (p.x<0. ? cut.w : cut.z);
 	vec2 e = abs(p)-half_size+r;
 	float outside = min(max(e.x,e.y),0.)+length(max(e,0.))-r+1.1*(stock.b-.35);
-	COLOR = vec4(card*pow(clamp(light,0.,1.),vec3(.4545)),COLOR.a*(1.-smoothstep(-.6,.6,outside)));
+	card *= pow(clamp(light,0.,1.),vec3(.4545));
+	COLOR = vec4(card+grain(FRAGCOORD.xy,card),COLOR.a*(1.-smoothstep(-.6,.6,outside)));
 }

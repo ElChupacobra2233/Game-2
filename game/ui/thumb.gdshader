@@ -5,6 +5,7 @@ render_mode unshaded;
 // colour and the strength that it has at this moment.
 #include "res://ui/page_light.gdshaderinc"
 #include "res://ui/held.gdshaderinc"
+#include "res://ui/film.gdshaderinc"
 uniform sampler2D hand : filter_linear_mipmap, repeat_disable;
 uniform vec4 box = vec4(-220.,510.,578.,578.);	// Where it lies on the flat page.
 uniform vec4 page = vec4(171.,32.,938.,625.);
@@ -37,5 +38,7 @@ void fragment() {
 	// The fingers go on behind the page.
 	a *= mix(1.,shadow.a,on);
 	float shade = (1.-pow(shaded,.4545))*(1.-a)*on;
-	COLOR = vec4(pow(skin,vec3(.4545))*a/max(a+shade,.0001),(a+shade)*grasp);
+	skin = pow(skin,vec3(.4545));
+	skin = max(skin+grain(FRAGCOORD.xy,skin),0.);
+	COLOR = vec4(skin*a/max(a+shade,.0001),(a+shade)*grasp);
 }

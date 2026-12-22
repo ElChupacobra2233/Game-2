@@ -4,6 +4,7 @@ render_mode unshaded;
 // light by itself. Here each gets its strength and colour of the moment, and
 // the shadows of whoever sits over it.
 #include "res://ui/page_light.gdshaderinc"
+#include "res://ui/film.gdshaderinc"
 uniform sampler2D by_lamp : filter_linear_mipmap, repeat_disable;	// Alpha is the window side.
 uniform sampler2D from_above : filter_linear_mipmap, repeat_disable;
 uniform vec2 corner = vec2(-240.,-120.);
@@ -24,5 +25,6 @@ void fragment() {
 	vec3 pane = vec3(.0245,.0350,.0530)*2.6*storm_state.x+vec3(.0215,.0285,.0360)*blackout();
 	c += above*lamp.a*lamp.a*2.4*pane;
 	vec2 rim = (UV-.5)*vec2(1.76,.96);
-	COLOR = vec4(pow(c,vec3(.4545))*(1.-smoothstep(.55,.98,length(rim))),1.);
+	c = pow(c,vec3(.4545))*(1.-smoothstep(.55,.98,length(rim)));
+	COLOR = vec4(c+grain(FRAGCOORD.xy,c),1.);
 }
