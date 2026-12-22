@@ -13,6 +13,9 @@ varying vec2 at;
 void vertex() {
 	at = UV*span;
 	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	// The traced map of the desk top has the shape and the grain of what lay
+	// here then. A sheet reads the air above the wood instead.
+	room_position.y = max(room_position.y,.7942);
 	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
 
