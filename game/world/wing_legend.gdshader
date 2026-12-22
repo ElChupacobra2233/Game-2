@@ -44,7 +44,7 @@ void fragment() {
 			vec2 off = (at-vec2(middle,at.y>0. ? .321 : -.201))/vec2(.062,.031);
 			burning = (.42+1.15*exp(-dot(off,off)))*mix(.72,1.12,strength(vec2(round(middle*8.),3.)));
 		} else if (at.x>.39 && at.y<-.10) {
-			burning = .5;	// Only what strays behind the plate round the last key.
+			burning = .30;	// Only what strays behind the plate round the last key.
 		}
 		// Counted as the share of ink in this pixel, so that small print keeps
 		// its light when it is seen from the other side of the room.
