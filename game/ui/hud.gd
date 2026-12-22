@@ -271,7 +271,8 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 		bell.text = "[ RED LINE • CALL WAITING ]"
 	else:
 		bell.text = "[ "+ringing.to_upper()+" PHONE RINGING ]" if ringing!="" else ""
-		if ringing!="" and single!="": bell.text = "[ BEIGE PHONE • ONE RING ]\n"+single
+		# Above an open page there is room for one line.
+		if ringing!="" and single!="": bell.text = "[ BEIGE PHONE • ONE RING ]\n"+single if free else "[ BEIGE • ONE RING • "+single+" ]"
 	bell.position = BELL_DESK if free else BELL_PAPER
 	bell.visible = free or alert_timer<=0
 	dot.visible = free

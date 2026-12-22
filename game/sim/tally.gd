@@ -6,9 +6,10 @@ extends RefCounted
 ## Nine minutes after the stamp the number of an open name rings the desk, once.
 ## Nobody says so, neither before nor after.
 ##
-## state.struck  how much of each name the red line covers, 0 to 1
-## state.penned  how many rows have found their way onto the leaf
-## state.knells  the second in which a number rings, or how that came out
+## state.struck   how much of each name the red line covers, 0 to 1
+## state.penned   how many rows have found their way onto the leaf
+## state.knells   the second in which a number rings, or how that came out
+## state.ticking  whose dead line she has at her ear
 
 const ROWS := 8
 const FIRST := {
@@ -113,8 +114,8 @@ static func recall(s, saved: Dictionary) -> void:
             s.state.knells.erase(id)
         elif s.state.knells[id] >= 0.0 and s.state.knells[id]+RING <= s.time:
             s.state.knells[id] = NEVER
-    if s.state.contact in ["","red"] or not s._outcomes().has(s.state.open_line):
-        s.state.open_line = ""
+    if s.state.contact in ["","red"] or not s._outcomes().has(s.state.ticking):
+        s.state.ticking = ""
 
 static func _since(s, key: String) -> float:
     var at: Variant = s.state.seen.get(key)
@@ -237,7 +238,7 @@ static func answer(s) -> void:
         return
     _heard(s,id)
     s.state.contact = s._person(id).number
-    s.state.open_line = id
+    s.state.ticking = id
     s._clip("line_dead")
 
 ## She has dialled out over it, and whoever it was has lost the line.
@@ -249,7 +250,7 @@ static func cut(s) -> void:
 ## Nobody rings on the click of a receiver. Whoever had made room for a long
 ## call looks again as soon as it is over.
 static func hung_up(s) -> void:
-    s.state.open_line = ""
+    s.state.ticking = ""
     for id in s.state.knells:
         if s.state.knells[id] > s.time and _due(s,id) < s.time+CLICK:
             s.state.knells[id] = minf(s.time+CLICK,_last(s,id))

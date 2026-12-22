@@ -16,6 +16,7 @@ const FORM := .027	# So much of the leaf stays under the form.
 const HELD := .041	# So far the sheets below it hold it up.
 const DROP := .136	# And after this it lies on the desk.
 const RISE := .01078	# Between the form and the first carbon.
+const DEEP := .012	# From its edge to where it is dark under it.
 const FIRST := .049
 const PITCH := .0178
 const SIZE := 74
@@ -162,8 +163,8 @@ static func _sheet() -> ArrayMesh:
 			for k in [a,a+1,a+wide+1,a+1,a+wide+2,a+wide+1]: tool.add_index(k)
 	return tool.commit()
 
-## What the leaf keeps from the desk around it. Close and dark where it lies
-## flat, wide and pale where it stands off.
+## What the leaf keeps from the desk under it and around it. Close and dark
+## where it lies flat, wide and pale where it stands off.
 static func _shade() -> ArrayMesh:
 	var rim := []
 	for i in 21: rim.append([Vector2(0.,FORM+(SPAN.y-FORM)*i/20.),Vector2(-1.,0.)])
@@ -173,16 +174,22 @@ static func _shade() -> ArrayMesh:
 	for i in 21: rim.append([Vector2(SPAN.x,SPAN.y-(SPAN.y-FORM)*i/20.),Vector2(1.,0.)])
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var put := func(at:Vector2,dark:float) -> void:
+		tool.set_color(Color(0.,0.,0.,dark))
+		tool.add_vertex(Vector3(at.x,.0005,at.y))
+	# One layer everywhere, or it would be black under the corner.
+	var core := Rect2(DEEP,FORM,SPAN.x-2.*DEEP,SPAN.y-FORM-DEEP)
 	for step in rim:
 		var p:Vector2 = step[0]
 		var off := height(p.x,p.y)
 		var dark := lerpf(.62,.34,clampf(off/RISE,0.,1.))
-		for ring in [[-.004-off,dark],[0.,dark*.8],[.0016+.7*off,dark*.32],[.005+2.*off,0.]]:
-			var q:Vector2 = p+step[1]*ring[0]
-			tool.set_color(Color(0.,0.,0.,ring[1]))
-			tool.add_vertex(Vector3(q.x,.0005,q.y))
+		put.call(p.clamp(core.position,core.end),.62)
+		for ring in [[0.,dark*.8],[.0016+.7*off,dark*.32],[.005+2.*off,0.]]: put.call(p+step[1]*ring[0],ring[1])
 	for i in rim.size()-1:
 		for k in 3:
 			var a := i*4+k
 			for n in [a,a+1,a+4,a+1,a+5,a+4]: tool.add_index(n)
+	var last := rim.size()*4
+	for at in [core.position,Vector2(core.end.x,core.position.y),core.end,Vector2(core.position.x,core.end.y)]: put.call(at,.62)
+	for n in [0,1,2,0,2,3]: tool.add_index(last+n)
 	return tool.commit()

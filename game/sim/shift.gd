@@ -111,7 +111,7 @@ const DEFAULTS := {
     "skip": false, "warmup": false, "filing": false, "choices": [], "changed": 0,
     "trust": {"Cal": 0, "Ora": 0, "Vega": 0, "Tess": 0},
     "voice": "", "voice_log": {}, "rings": {}, "ending": "", "ending_id": "",
-    "struck": {}, "penned": 0, "knells": {}, "open_line": ""
+    "struck": {}, "penned": 0, "knells": {}, "ticking": ""
 }
 
 var time := 0.0
@@ -1380,7 +1380,7 @@ func options(context: String) -> Dictionary:
             return _crt_options()
         "call":
             # Nobody is on an open line to be asked anything.
-            return _call_options() if state.open_line == "" else {}
+            return _call_options() if state.ticking == "" else {}
         "door":
             if _seen("knocked"):
                 var menu := _door_choices()
@@ -1674,7 +1674,7 @@ func act(id: String) -> void:
     if id != "skip_request":
         state.skip = false
     if id in ["red","beige"] or id.begins_with("dial:"):
-        state.open_line = ""
+        state.ticking = ""
     if id.begins_with("dial:"):
         _dial(id.trim_prefix("dial:"))
     elif id.begins_with("approach:"):

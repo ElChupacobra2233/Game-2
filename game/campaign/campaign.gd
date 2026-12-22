@@ -1800,7 +1800,7 @@ func act(id: String) -> void:
         return
     if id in ["hangup","red","beige"] or id.begins_with("dial:"):
         state.greeting = ""
-        state.open_line = ""
+        state.ticking = ""
     if id=="repeat_answer":
         if id in _call_options():
             _clip(_greeting_scene(state.contact))

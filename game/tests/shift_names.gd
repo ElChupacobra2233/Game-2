@@ -181,14 +181,14 @@ func _lifted() -> void:
         _until(s,2040.0+after)
         s.act("beige")
         _check(words==["line_dead_0"] and s.state.contact=="2174" and s.ringing=="","dead air")
-        _check(s.state.open_line=="bus" and s.options("call").is_empty(),"nobody to ask anything")
+        _check(s.state.ticking=="bus" and s.options("call").is_empty(),"nobody to ask anything")
         _until(s,2100.0,1.0)
         _check(s.state.contact=="2174" and words==["line_dead_0"],"nobody hangs up")
         _check(_rows(s,"No message").is_empty(),"nothing was missed")
         s.act("hangup")
-        _check(s.state.contact=="" and s.state.open_line=="","until she does")
+        _check(s.state.contact=="" and s.state.ticking=="","until she does")
         s.act("dial:2174")
-        _check(s.state.open_line=="" and s.state.contact=="2174","the number is the number it always was")
+        _check(s.state.ticking=="" and s.state.contact=="2174","the number is the number it always was")
         s.act("hangup")
         _until(s,Shift.SELF)
         _check(_rows(s,"No message").is_empty() and s.state.knells.bus==Tally.RANG,"and it does not come back")
@@ -196,13 +196,13 @@ func _lifted() -> void:
     var s = _night(["medic","relay"],2040.0)
     s.act("beige")
     s.act("red")
-    _check(s.state.open_line=="" and s.state.contact!="2174","one line at a time")
+    _check(s.state.ticking=="" and s.state.contact!="2174","one line at a time")
 
 func _dialled_over() -> void:
     var s = _open_bus()
     _until(s,2042.0)
     s.act("dial:6211")
-    _check(s.state.contact=="6211" and s.ringing=="" and s.state.open_line=="","she can dial out over it")
+    _check(s.state.contact=="6211" and s.ringing=="" and s.state.ticking=="","she can dial out over it")
     _check(_rows(s,"No message")==["00:21:00   2174   /   No message."],"whoever it was has lost the line")
 
 func _waiting() -> void:
@@ -328,17 +328,17 @@ func _saves() -> void:
     s = _open_bus(2041.0)
     s.act("beige")
     var copy = _copy(s)
-    _check(copy.state.open_line=="bus" and copy.options("call").is_empty(),"an open line is still open")
+    _check(copy.state.ticking=="bus" and copy.options("call").is_empty(),"an open line is still open")
     var clean: Dictionary = s.dump()
     clean.state.contact = ""
     copy.restore(clean)
-    _check(copy.state.open_line=="","without a receiver in the hand it is not")
+    _check(copy.state.ticking=="","without a receiver in the hand it is not")
 
 func _older_saves() -> void:
     for at in [1700.0,2039.0,2041.0,2300.0]:
         var s = _open_bus(at)
         var old: Dictionary = s.dump()
-        for key in ["struck","penned","knells","open_line"]:
+        for key in ["struck","penned","knells","ticking"]:
             old.state.erase(key)
         old.history = old.history.filter(func(row): return "No message" not in row)
         var copy = Shift.new()
@@ -354,10 +354,10 @@ func _damaged() -> void:
     data.state.struck = {"bus":7.5,"medic":1.0,"nobody":0.5}
     data.state.penned = 90
     data.state.knells = {"nobody":2010.0,"medic":2020.0,"bus":1000.0}
-    data.state.open_line = "nobody"
+    data.state.ticking = "nobody"
     s.restore(data)
     _check(Tally.rows(s).map(func(row): return row.share)==[1.0,0.0],"no more than a whole line, and none on the living")
-    _check(s.names().size()==2 and s.state.open_line=="" and s.state.knells=={"bus":Tally.NEVER},"odd names in a file ring nothing: %s" % s.state.knells)
+    _check(s.names().size()==2 and s.state.ticking=="" and s.state.knells=={"bus":Tally.NEVER},"odd names in a file ring nothing: %s" % s.state.knells)
     data.state.struck = {"bus":-3.0}
     data.state.penned = -4
     s.restore(data)

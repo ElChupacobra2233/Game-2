@@ -217,7 +217,7 @@ func _saves() -> void:
         F.until(s,minf(at+700.0,Campaign.FINISH-1.0))
         check(copy.dump() == s.dump(),"and the same hours after it")
         # A save from before there was such a page.
-        for key in ["struck","penned","knells","open_line"]: data.state.erase(key)
+        for key in ["struck","penned","knells","ticking"]: data.state.erase(key)
         for key in data.state.messages.keys():
             if key.begins_with("open:"): data.state.messages.erase(key)
         copy = Campaign.new()

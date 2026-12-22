@@ -393,7 +393,7 @@ func _sync(dt:=0.) -> void:
 		state.ring_age = shift.time-float(shift.state.knells[shift.knell])
 		state.caller = shift.incoming_number
 	hud.single = shift.incoming_number if state.ring_once else ""
-	state.dead_air = shift.state.open_line!="" and items.receiver=="beige"
+	state.dead_air = shift.state.ticking!="" and items.receiver=="beige"
 	state.danger = clampf(0.08*shift.horror+0.24*shift.state.get("active",[]).size()+(0.24 if shift.ringing=="red" else 0.0),0.0,1.0)
 	state.ending_id = shift.ending_id
 	state.listener_position = player.head.global_position
@@ -719,7 +719,7 @@ func _valid_save(data:Dictionary,extended:bool) -> bool:
 		for at in state[field].values():
 			if not _finite_number(at): return false
 	if state.has("penned") and not state.penned is int: return false
-	if state.has("open_line") and not state.open_line is String: return false
+	if state.has("ticking") and not state.ticking is String: return false
 	if state.has("choices") and not state.choices is Array: return false
 	if state.has("voice_log") and not state.voice_log is Dictionary: return false
 	for field in ["log","markers"]:

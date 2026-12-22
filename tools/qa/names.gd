@@ -209,39 +209,59 @@ func unseen_hand() -> void:
 	check(leaf().is_empty() and not names.visible,"Nobody finds the names of another night at the title")
 
 ## It comes out between the form and the first carbon, and touches neither.
+## The highest point of a mesh every few millimetres over the leaf.
+func tops(mesh:MeshInstance3D,surface:int) -> Dictionary:
+	var names = game.papers.names
+	var parts:Array = mesh.mesh.surface_get_arrays(surface)
+	var at:PackedVector3Array = parts[Mesh.ARRAY_VERTEX]
+	var corners:PackedInt32Array = parts[Mesh.ARRAY_INDEX]
+	var top := {}
+	for t in range(0,corners.size(),3):
+		var part := []
+		for k in 3: part.append(names.global_transform.affine_inverse()*(mesh.global_transform*at[corners[t+k]]))
+		var flat := part.map(func(p): return Vector2(p.x,p.z))
+		var turn:float = (flat[1]-flat[0]).cross(flat[2]-flat[0])
+		if absf(turn)<1e-12: continue
+		var box := Rect2(flat[0],Vector2.ZERO).expand(flat[1]).expand(flat[2])
+		for x in range(maxi(1,ceili(box.position.x/.005)),mini(20,floori(box.end.x/.005))+1):
+			for z in range(maxi(1,ceili(box.position.y/.003)),mini(62,floori(box.end.y/.003))+1):
+				var p := Vector2(x*.005,z*.003)
+				var u:float = (p-flat[0]).cross(flat[2]-flat[0])/turn
+				var v:float = (flat[1]-flat[0]).cross(p-flat[0])/turn
+				if u<0. or v<0. or u+v>1.: continue
+				var place := Vector2i(x,z)
+				top[place] = maxf(top.get(place,-1.),part[0].y+u*(part[1].y-part[0].y)+v*(part[2].y-part[0].y))
+	return top
+
+## How far something is above the leaf where it comes closest.
+func above(top:Dictionary) -> float:
+	var least := INF
+	for place in top: least = minf(least,top[place]-game.papers.names.height(place.x*.005,place.y*.003))
+	return least
+
 func between_two_sheets() -> void:
 	var names = game.papers.names
 	open("lost")
 	var over := INF
-	var under := INF
+	var under := {}
 	for mesh in game.papers.clipboard.model.find_children("Fibreboard","MeshInstance3D",true,false):
 		for i in mesh.mesh.get_surface_count():
-			var form:bool = mesh.mesh.surface_get_material(i).resource_name=="Duty"
-			var parts:Array = mesh.mesh.surface_get_arrays(i)
-			var at:PackedVector3Array = parts[Mesh.ARRAY_VERTEX]
-			var corners:PackedInt32Array = parts[Mesh.ARRAY_INDEX]
-			var top := {}
-			for t in range(0,corners.size(),3):
-				var part := []
-				for k in 3: part.append(names.global_transform.affine_inverse()*(mesh.global_transform*at[corners[t+k]]))
-				var flat := part.map(func(p): return Vector2(p.x,p.z))
-				var turn:float = (flat[1]-flat[0]).cross(flat[2]-flat[0])
-				if absf(turn)<1e-12: continue
-				var box := Rect2(flat[0],Vector2.ZERO).expand(flat[1]).expand(flat[2])
-				for x in range(maxi(1,ceili(box.position.x/.005)),mini(20,floori(box.end.x/.005))+1):
-					for z in range(maxi(1,ceili(box.position.y/.003)),mini(62,floori(box.end.y/.003))+1):
-						var p := Vector2(x*.005,z*.003)
-						var u:float = (p-flat[0]).cross(flat[2]-flat[0])/turn
-						var v:float = (flat[1]-flat[0]).cross(p-flat[0])/turn
-						if u<0. or v<0. or u+v>1.: continue
-						var place := Vector2i(x,z)
-						top[place] = maxf(top.get(place,-1.),part[0].y+u*(part[1].y-part[0].y)+v*(part[2].y-part[0].y))
-			for place in top:
-				var gap:float = top[place]-names.height(place.x*.005,place.y*.003)
-				if form: over = minf(over,gap)
-				else: under = minf(under,-gap)
+			if mesh.mesh.surface_get_material(i).resource_name=="Duty": over = minf(over,above(tops(mesh,i)))
+			else: under = tops(mesh,i)
 	check(over>.00005 and over<.001,"Under the form everywhere, %.2f mm" % (1000.*over))
-	check(under>.00005 and under<.001,"Over the carbon and the edge of the board, %.2f mm" % (1000.*under))
+	var stands := INF
+	for place in under: stands = minf(stands,names.height(place.x*.005,place.y*.003)-under[place])
+	check(stands>.00005 and stands<.001,"Over the carbon and the edge of the board, %.2f mm" % (1000.*stands))
+	var map := above(tops(game.papers.survey.sheet,0))
+	check(map>.0003,"The county map lies on its corner, %.2f mm" % (1000.*map))
+	# One layer of shadow, or it would be black under the corner that stands up.
+	var shade:PackedVector3Array = names.leaf.get_node("Shade").mesh.get_faces()
+	var flat := Array(shade).map(func(p): return Vector2(p.x,p.z))
+	for x in 10:
+		for z in 16:
+			var p := Vector2(.0031+.0106*x,.0295+.0106*z)
+			var layers := range(0,flat.size(),3).filter(func(i): return Geometry2D.point_is_inside_triangle(p,flat[i],flat[i+1],flat[i+2]))
+			check(layers.size()==1,"One layer of shadow at %s, not %d" % [p,layers.size()])
 
 func a_line() -> void:
 	open("lost")
@@ -418,6 +438,16 @@ func one_ring() -> void:
 	check(game.shift.history.back()=="00:21:00   2174   /   No message.","The row it leaves: "+game.shift.history.back())
 	step(20.)
 	check(game.shift.ringing=="" and bells.size()==1,"Once")
+	# With a page in front of her there is a strip of one line above the print.
+	for page in ["names","directory"]:
+		open("late",2036.)
+		game.use(page)
+		check(until(func(): return game.shift.ringing=="beige",8.),"It rings over the "+page)
+		frame()
+		var bell:Label = game.hud.bell
+		check(bell.visible and bell.text=="[ BEIGE • ONE RING • 2174 ]" and bell.get_line_count()==1,"On the page as well: "+bell.text)
+		check(bell.size.x<=304.,"In its place, %.0f wide" % bell.size.x)
+		game._close()
 	# Picked up in time.
 	for captions in [true,false]:
 		open("late",2038.)
@@ -427,7 +457,7 @@ func one_ring() -> void:
 		step(6.5)
 		game.use("beige")
 		step(.4)
-		check(game.items.number=="2174" and game.modal=="call" and game.shift.state.open_line=="bus","Her hand is quick enough")
+		check(game.items.number=="2174" and game.modal=="call" and game.shift.state.ticking=="bus","Her hand is quick enough")
 		check(game.dialogue.current.get("id","")=="line_dead_0" and game.hud.caption_bg.visible and "Dead air" in game.hud.speech.text,"What there is to hear is written, captions %s" % captions)
 		check(game.shift.options("call").is_empty() and game.hud.bell.text=="","Nobody to ask")
 		step(30.)
@@ -437,7 +467,7 @@ func one_ring() -> void:
 		game._close()
 		var many := ticks.size()
 		step(5.)
-		check(ticks.size()==many and game.shift.state.open_line=="" and "No message" not in str(game.shift.history),"Down, and that was all")
+		check(ticks.size()==many and game.shift.state.ticking=="" and "No message" not in str(game.shift.history),"Down, and that was all")
 	game.prefs.subtitles = true
 	game._apply()
 	# A line that is finished in the last second.
