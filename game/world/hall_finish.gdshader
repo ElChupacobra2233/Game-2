@@ -77,7 +77,9 @@ void fragment() {
 		shape.a = mix(shape.a,1.,.3);
 	}
 	// The boards beside the door stand in its draught, and the varnish has gone pale.
-	if (boarded && abs(g.z)>.7) albedo *= vec3(1.32,1.38,1.42);
+	// The end of the partition has seen the most hands and the most soap.
+	if (boarded) albedo *= abs(g.z)>.7 ? vec3(1.30,1.16,1.) : flank ? vec3(1.15,1.35,1.55) : vec3(1.14,1.02,.96);
+	else if (flank) albedo *= vec3(.94,1.10,1.02);
 	float rough = clamp(paint.a+.07*pores.w,.05,1.);
 	if (labelled) {
 		vec3 ink = texture(legend,UV,-.5).rgb;
@@ -114,7 +116,7 @@ void fragment() {
 	hall_mirror = mix(vec3(.04),albedo,metallic);
 	float open = metallic>0. ? cavity : hall_shut(cavity,dot(n,v),rough);
 	hall_seen = hall_shade_coat(stands_at,g,n,v,CAMERA_POSITION_WORLD,albedo*cavity/open,rough,tight,metallic,.26,open,HALL_GLARE,
-			wet,smoothstep(.0008,.0026,length(vec2(dx.x,dy.x))))*shade;
+			wet,smoothstep(.0008,.0026,length(vec2(dx.x,dy.x))),flank ? 0. : 1.)*shade;
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
 	ROUGHNESS = rough;

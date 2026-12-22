@@ -48,7 +48,7 @@ void fragment() {
 	bool casing = kind==6. || fixed && kind==2.;
 	if ((kind==2. || kind==9.) && !casing) {
 		// Varnished fir. Rails run along the wall and everything else stands up.
-		bool lying = kind==9. || p.y<.17 && p.x>-.58 || abs(p.y-.966)<.046 || (p.x<-.78 && p.y>1.87 && p.y<2.04);
+		bool lying = kind==9. || p.y<.17 && p.x>-.58 || abs(p.y-.966)<.046 && (p.z>4.7035 || abs(p.x)>.6) || (p.x<-.78 && p.y>1.87 && p.y<2.04);
 		vec2 way = lying ? at : at.yx;
 		vec2 wx = lying ? dx : dx.yx, wy = lying ? dy : dy.yx;
 		vec2 scale = vec2(.625,2.5);
@@ -57,7 +57,7 @@ void fragment() {
 		slope = shape.rg*2.-1.;
 		if (!lying) slope = vec2(-slope.y,-slope.x);
 		float bare = smoothstep(.42,.72,arris+.55*(wood.a-.5)+.12*pores.z);
-		albedo = hall_linear(wood.rgb)*(1.16+.36*smoothstep(.03,.08,stock.r));
+		albedo = hall_linear(wood.rgb)*vec3(.94,1.24,.96)*(1.16+.36*smoothstep(.03,.08,stock.r));
 		albedo = mix(albedo,vec3(.105,.062,.036),.6*bare);
 		rough = wood.a;
 		if (kind==9.) {
@@ -161,8 +161,9 @@ void fragment() {
 		// The cabinet that the sheet was made for. Its side has not been wiped
 		// since it was put there.
 		if (kind==7.) {
-			stock *= abs(f.z)>.7 ? .51+.41*smoothstep(.02,.28,bare) : .72;
+			stock *= abs(f.z)>.7 ? vec3(.51+.41*smoothstep(.02,.28,bare)) : vec3(1.12,1.04,.90);
 			arris = smoothstep(.70,1.,arris);	// The sheet has worn its faces already.
+			glare = .60;	// Stoved enamel is smoother than anything put on with a brush.
 		}
 		else if (kind==6.) stock *= .85;
 		else if (casing) stock = OLIVE;
@@ -174,7 +175,9 @@ void fragment() {
 		float rub = .86+.60*(textureGrad(grit,at.yx*vec2(.42,1.3),dx.yx*vec2(.42,1.3),dy.yx*vec2(.42,1.3)).z-.5);
 		float gone = smoothstep(.50,.66,arris*rub+.62*(paint.a-.45)+.16*pores.z);
 		albedo = mix(stock*coat/STOVED,coat,smoothstep(.42,.90,bare));
-		albedo = mix(albedo,casing || fixed ? vec3(.098,.083,.062) : vec3(.108,.090,.069),.8*gone*(1.-.5*smoothstep(.75,1.,arris)));
+		// Drawers rub each other bright, and knees and trolleys the corners of the case.
+		vec3 iron = kind==7. ? vec3(.27,.255,.225) : casing || fixed ? vec3(.098,.083,.062) : vec3(.108,.090,.069);
+		albedo = mix(albedo,iron,.8*gone*(kind==7. ? 1. : 1.-.5*smoothstep(.75,1.,arris)));
 		slope = (shape.rg*2.-1.)*turn+pores.xy*.05;
 		rough = clamp(paint.a+.5*(UV2.x-.52)*shape.b+.06*pores.w,.2,.92);
 		rough = mix(rough,.42,gone);
@@ -197,7 +200,8 @@ void fragment() {
 	hall_base = albedo*(1.-metal)*cavity;
 	hall_mirror = mix(vec3(.04),albedo,metal);
 	float open = metal>.1 ? cavity : hall_shut(cavity,dot(n,v),rough);
-	hall_seen = hall_shade_coat(p,g,n,v,CAMERA_POSITION_WORLD,albedo*cavity/open,rough,tight,metal,.26,open,glare,0.,0.);
+	hall_seen = hall_shade_coat(p,g,n,v,CAMERA_POSITION_WORLD,albedo*cavity/open,rough,tight,metal,.26,open,glare,0.,0.,
+			kind==2. || casing || kind==0. && p.z<6.2 ? 1. : 0.);	// The leaf and the woodwork of the wall.
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
 	ROUGHNESS = rough;

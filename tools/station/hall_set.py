@@ -458,7 +458,7 @@ def cartons():
 def clipboard():
     """Facilities order on its board, hung from a cut nail in the closet's casing."""
     fx = Fixture("clipboard", (.8035, 1.348, 6.095), -90)
-    fx.add("hardboard", plate(rounded(.2320, .3240, .0110, 4), .0036, .0010).move(0, 0, .0050).shade(.46))
+    fx.add("hardboard", plate(rounded(.2320, .3240, .0110, 4), .0036, .0010).move(0, 0, .0050).shade(.30))
     rng = np.random.default_rng(52)
     for k in range(3):
         curl = (.004, .007, .021)[k]
@@ -547,6 +547,9 @@ def recorder():
     fx.add("hose", lathe(plug, 20, .0010, 2, "z", .003).move(x, y, .0462).kept(.6))
     fx.add("hose", tube([(x-.0100, y+.0005, .0585), (x-.0240, y+.0010, .0650), (x-.0350, y+.0010, .0702)], .0072, n=10, e=.6, caps=True))
     fx.add("tube_steel", lathe([(0, 0), (.0140, 0), (.0140, .0090, .001), (0, .0090)], 8, .0010).move(x, y-.0580, .0210))
+    # Hammered enamel, dark from the works and darker since. A red lamp beside it must
+    # not turn it into a red box.
+    for stock, tone in (("recorder", .56), ("varnish", .70)): fx.parts[stock] = [m.shade(tone) for m in fx.parts[stock]]
     return fx
 
 
@@ -982,6 +985,8 @@ def contact():
         omega = [(.0290, .0270), (.0306, .0270), (.0306, r+.0012), (.0560, r), *[(.0660+r*sin(t), r*cos(t)) for t in np.linspace(.3, pi-.3, 6)], (.0560, -r), (.0306, -r-.0012), (.0306, -.0140), (.0290, -.0140)]
         fx.add("tube_steel", run(omega[::-1], -.0080, .0080, .0006, inner=.004).turn("z", 90).move(.0340, y, 0).kept(.2))
         fix(fx, "tinned", [(.0340-.0195, y)], .0306, .0034, int(y*100))
+    # Its bead is as grey as the wall, or it would be an outline from across the hall.
+    for stock, tone in (("enamel", .44), ("iron", .8)): fx.parts[stock] = [m.shade(tone) for m in fx.parts[stock]]
     return fx
 
 

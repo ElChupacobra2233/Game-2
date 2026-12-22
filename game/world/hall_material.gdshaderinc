@@ -152,7 +152,7 @@ const vec3 HALL_DUSK = vec3(.00050,.00057,.00064);
 // down, this many times as far as across, and breaks it into streaks. No streak is
 // brighter than what the coat can mirror of the jar.
 const float HALL_DRAWN = 3.2;
-const float HALL_JAR = .22;
+const float HALL_JAR = .16;
 
 vec3 hall_run(vec3 p, vec3 n, vec3 v, float alpha, vec3 f0) {
 	vec3 l = HALL_LAMP-p;
@@ -186,10 +186,11 @@ vec3 hall_ridged(vec3 n, vec3 v, vec3 to, float reach) {
 // Glare says how much of the pane a coat holds: HALL_GLARE is what the film shows
 // of it in paint, a polished arris has more. Wet is the share of the face under
 // running water, whose ridges the relief no longer shows beyond a pixel size of far.
-vec3 hall_shade_coat(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, float rough, float tight, float metal, float haze, float cavity, float glare, float wet, float far) {
+// Carry belongs to walls, see hall_settle.
+vec3 hall_shade_coat(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, float rough, float tight, float metal, float haze, float cavity, float glare, float wet, float far, float carry) {
 	vec3 r = reflect(-v,n);
 	HallLight h = hall_lit(p,g,n,r);
-	hall_settle(h,p,g,metal,1.);
+	hall_settle(h,p,g,metal,carry);
 	vec3 f0 = mix(vec3(.04),albedo,metal);
 	vec3 card = hall_card(p,g);
 	if (metal>.1) h.around = mix(h.around,hall_mirrored(p,r,eye,card,rough)/mix(1.,.5,rough),metal*(1.-haze)*(1.-.75*smoothstep(.35,.85,rough)));
@@ -210,9 +211,9 @@ vec3 hall_shade_coat(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, floa
 		shine = mix(shine,share*(drops+red/(1.+red.r/(3.*HALL_JAR))),wet);
 	}
 	shine += fresnel*h.around*mix(1.,.5,rough);
-	return seen+shine*mix(cavity,1.,.35)+hall_lamp(card,p,g,n,eye,tight,f0)*cavity+HALL_DUSK*hall_power.x*mix(.4,1.,cavity);
+	return seen+shine*mix(cavity,1.,.35)+hall_lamp(card,p,g,n,eye,tight,f0)*cavity*(1.+1.4*metal)+HALL_DUSK*hall_power.x*mix(.4,1.,cavity);
 }
 
 vec3 hall_shade_metal(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, float rough, float tight, float metal, float haze, float cavity) {
-	return hall_shade_coat(p,g,n,v,eye,albedo,rough,tight,metal,haze,cavity,HALL_GLARE,0.,0.);
+	return hall_shade_coat(p,g,n,v,eye,albedo,rough,tight,metal,haze,cavity,HALL_GLARE,0.,0.,1.-metal);
 }

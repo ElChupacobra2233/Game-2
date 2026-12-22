@@ -9,7 +9,7 @@ void fragment() {
 	// A line of type that is a few pixels high is a grey bar to a lens. Sharp maps
 	// would leave blocks of it.
 	float foot = max(length(dFdx(hall_position)),length(dFdy(hall_position)));
-	vec4 stock = texture(surface,UV,1.6*smoothstep(.0011,.0040,foot));
+	vec4 stock = texture(surface,UV,2.3*smoothstep(.0011,.0042,foot));
 	// A cut or crushed edge shows the brown core of the board.
 	float cut = 1.-clamp(COLOR.a,0.,1.);
 	vec3 paint = mix(stock.rgb,vec3(.56,.47,.34),.42*cut*cut)*clamp(COLOR.rgb,0.,1.);

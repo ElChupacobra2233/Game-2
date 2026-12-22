@@ -177,20 +177,25 @@ HallLight hall_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 // brown with smoke: they hand little of the storm's blue on as a colour of their own
 // and mirror it instead. The wall of the door turns its back on the glass and has
 // only what the wet floor hands up to it, which the trace took for a dry one.
-const vec2 HALL_BLUE = vec2(.42,.26);	// On the coats' wall and on the lantern's.
-const float HALL_BACK = 2.2;
+const vec2 HALL_BLUE = vec2(.42,.22);	// On the coats' wall and on the lantern's.
+const float HALL_BACK = 1.8;
 const float HALL_POOL = .045;
-const float HALL_SMOKE = .82;
+const vec3 HALL_SMOKE = vec3(.80,.90,.97);	// The desk's light has crossed a green room.
 
 // What a coat mirrors at a glancing angle is the wall across the hall and not the
-// lamp that lights both, so the dispatch room leaves no veil on it. The lantern goes
-// further along a glossy wall than along a dull one, and nowhere on paper.
-void hall_settle(inout HallLight h, vec3 p, vec3 g, float metal, float gloss) {
+// lamp that lights both, so the dispatch room leaves no veil on it. Carry is the gloss
+// of a wall: the lantern's light goes further along it, from lap to lap, as far as the
+// side door and the front one. On paper and on whatever stands out from the wall it
+// falls off as it would from a jar in a cage.
+void hall_settle(inout HallLight h, vec3 p, vec3 g, float metal, float carry) {
 	float back = smoothstep(7.5,7.9,p.z)*smoothstep(.0,.8,-g.z);
 	h.glass *= mix(mix(HALL_BLUE.x,HALL_BLUE.y,smoothstep(-.2,.6,p.x)),HALL_BACK,back);
 	h.glass += HALL_SKY*hall_power.x*HALL_POOL*back*exp(-max(p.y,0.)/.75)*exp(-p.x*p.x/.90);
 	h.room *= HALL_SMOKE;
-	h.lantern *= mix(.62,1.+8.*gloss*exp(-9.*h.lantern.r),smoothstep(-.35,.5,p.x));
+	float side = smoothstep(-.35,.5,p.x), reach = carry*side*smoothstep(4.9,6.3,p.z);
+	float red = max(h.lantern.r,.004);
+	h.lantern *= mix(.62,pow(red,mix(.55,-.45,reach)),side);
+	h.around += 2.*reach*exp(-6.*red)*(h.around-h.storm-h.far);
 	h.around -= (1.-metal)*(.80*h.storm+.78*h.far);
 }
 
