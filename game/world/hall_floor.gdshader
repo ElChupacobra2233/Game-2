@@ -54,7 +54,7 @@ void fragment() {
 	// From above it is clear water, and only down the hall does it glare.
 	float along = smoothstep(1.7,3.4,distance(CAMERA_POSITION_WORLD,p));
 	vec3 calm = normalize(vec3(bump.x+1.6*w.calm.x,1.,bump.y+1.6*w.calm.y));
-	sheen = sheen*mix(.30,1.,w.wet)+mix(4.2,15.6,along)*w.skin*w.skin*mix(mix(.72,.30,along),1.,w.torn)*(shown*hall_sheet(p,calm,v,reflect(-v,calm),.15,f0,HALL_PANE,HALL_WINDOW)
+	sheen = sheen*mix(.30,1.,w.wet)+mix(4.2,15.6,along)*w.skin*w.skin*mix(mix(.72,.42,along),1.,w.torn)*(1.-.62*w.grit)*vec3(.84,.95,1.08)*(shown*hall_sheet(p,calm,v,reflect(-v,calm),.15,f0,HALL_PANE,HALL_WINDOW)
 			+.35*hall_sheet(p,calm,v,reflect(-v,calm),.15,f0,HALL_GAP,HALL_SLIT));
 	lean = mix(bump+w.chop,w.bead,w.drop);
 	vec3 facet = normalize(vec3(lean.x,1.,lean.y));

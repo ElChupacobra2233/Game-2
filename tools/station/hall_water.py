@@ -130,12 +130,12 @@ def floor_map():
 
 def drops():
     """Every pixel belongs to the drop that comes first there."""
-    n, size, count = 1024, .5, 26000
+    n, size, count = 1024, .5, 38000
     rng = np.random.default_rng(3)
     clump = noise((n, n), 46., 4, .6, True)
     slope, height, order = np.zeros((n, n, 2)), np.zeros((n, n)), np.ones((n, n))
     x, y = rng.random(count) * n, rng.random(count) * n
-    radius = np.clip(rng.lognormal(np.log(.00105), .52, count), .00045, .0062) * n / size
+    radius = np.clip(rng.lognormal(np.log(.00085), .36, count), .00045, .0026) * n / size
     rank = np.clip(rng.random(count) - .17 * clump[y.astype(int), x.astype(int)], 0., .98)
     for i in np.argsort(-rank):
         r = radius[i]

@@ -105,6 +105,7 @@ struct HallWater {
 	float wear;
 	float drop;
 	float luck;		// Some drops catch more of the light than others.
+	float grit;		// Specks that break the shine of the film.
 	vec2 calm;		// Slopes of the damp wax, of the film, of a drop
 	vec2 chop;
 	vec2 bead;
@@ -142,8 +143,12 @@ HallWater hall_water(vec3 p, float seconds, float hollow) {
 	w.chop += run*(.0022+.0050*near)*w.film;
 
 	vec4 drop = hall_scattered(drops,p,hall_octave(foot,.36,.12*blots),1.1,0.);
-	w.drop = smoothstep(.012,-.012,drop.a-.0012-.27*w.wet*w.wet*w.wet)*(1.-.75*w.film);
+	// Drops gather along the joints.
+	vec2 joint = abs(fract(p.xz/.3048+.5)-.5)*.3048;
+	float held = .20*w.wet*smoothstep(.011,.002,min(joint.x,joint.y));
+	w.drop = smoothstep(.012,-.012,drop.a-.0012-.24*w.wet*w.wet*w.wet-held)*(1.-.75*w.film);
 	w.bead = drop.rg*2.-1.;
+	w.grit = smoothstep(.04,.30,drop.b)*smoothstep(.62,.50,drop.a);
 	w.luck = fract(drop.a*245.7);
 	w.luck = .25+1.5*w.luck*w.luck*sqrt(w.luck);
 	return w;
