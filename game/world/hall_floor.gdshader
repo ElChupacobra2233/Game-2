@@ -42,7 +42,7 @@ void fragment() {
 	// fills the joints as well.
 	float open = mix(shape.a*shape.a*(1.-.6*w.grime),.86+.14*shape.a,w.film);
 	if (hall_looks_down(CAMERA_POSITION_WORLD)) {
-		seen += open*mix(vec3(mix(.052,.012,smoothstep(.34,.74,facing))),fresnel,w.film)*hall_reflection(p,n,v,mix(mix(.10,.055,w.damp),.03+.05*w.slack,w.film),mix(15.,4.,w.film),mix(1.,.12,w.film),w.film);
+		seen += open*mix(vec3(mix(.095,.012,smoothstep(.30,.66,facing))),fresnel,w.film)*hall_reflection(p,n,v,mix(mix(.10,.055,w.damp),.03+.05*w.slack,w.film),mix(11.,4.,w.film),mix(1.,.12,w.film),w.film);
 	} else {
 		seen += open*fresnel*h.around*vec3(.76,.69,.57);
 	}
@@ -75,11 +75,14 @@ void fragment() {
 		seen += light*w.drop*(3.*glass*hall_sheet(p,facet,v,reflect(-v,facet),.10,f0,HALL_PANE,HALL_WINDOW)
 				+12.*hall_sheet(p,facet,v,reflect(-v,facet),.10,f0,HALL_GAP,HALL_SLIT));
 	}
-	// The lantern stands in the wet floor as one upright, broken streak.
+	// The lantern stands in the wet floor as one upright streak, broken by short
+	// waves that lie across the hall.
 	if (hall_power.y*h.sees_lantern>.001) {
-		vec3 facets = normalize(vec3(lean.x+w.fine.x*.10*w.damp,1.,lean.y+w.fine.y*.85*w.damp));
+		vec3 comb = texture(ripple,p.xz*vec2(2.3,7.1)+vec2(.13,.41)).rgb-.5;
+		vec3 facets = normalize(vec3(lean.x+comb.x*.12*w.damp,1.,lean.y+comb.y*.80*w.damp));
 		vec3 even = normalize(vec3(n.x*.5,n.y,n.z*.5));
-		seen += HALL_CAGE*hall_power.y*h.sees_lantern*open*(mix(.8,3.2*w.torn,soaked)*hall_streak(p,facets,v,mix(vec2(.050,.10),vec2(.016,.024),soaked),f0)
+		float torn = smoothstep(-.03,.10,comb.z);
+		seen += HALL_CAGE*hall_power.y*h.sees_lantern*open*(mix(vec3(.8),vec3(4.4,6.6,6.6)*torn,soaked)*hall_streak(p,facets,v,mix(vec2(.050,.10),vec2(.016,.024),soaked),f0)
 				+.8*soaked*hall_streak(p,even,v,vec2(.030,.13),f0));
 	}
 

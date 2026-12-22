@@ -23,7 +23,7 @@ const vec2 HALL_SWEAT = vec2(.174,.733);
 // Light of the dispatch room arrives at a slant, and less of it the closer to
 // the door.
 float hall_slant(float z) {
-	return 3.0*mix(1.,.38,smoothstep(4.9,7.6,z));
+	return 3.0*mix(1.,.20,smoothstep(4.9,7.4,z));
 }
 
 // Where a ray that leaves the floor meets the walls, the door or the ceiling.
@@ -167,9 +167,11 @@ HallWater hall_water(vec3 p, float seconds) {
 	pixel *= 1.5;
 	w.film = clamp(.5-edge/pixel,0.,1.);
 	w.rim = w.film-clamp(.5-(edge+HALL_LENS)/pixel,0.,1.);
-	// Cold tiles sweat on a night like this. They do it in patches.
+	// Cold tiles sweat on a night like this. They do it in patches, and always
+	// below the pipe that leads to the lantern.
 	vec4 blot = texture(ripple,p.xz/5.7+HALL_SWEAT,2.);
-	float sweat = blot.a+(skin.b-.5)*.10-.86+.42*storm.y;
+	float pipe = (p.x-.60)/.19;
+	float sweat = blot.a+(skin.b-.5)*.10-.86+.42*storm.y+.34*exp(-pipe*pipe)*smoothstep(4.3,4.9,p.z);
 	w.damp = max(w.film,max(smoothstep(.120,.095,edge+(skin.b-.5)*.10),smoothstep(-.05,.05,sweat)));
 	// The same half metre lies beside itself, so let it differ in dirt.
 	float dirt = skin.a+.75*(blot.b-.56);
