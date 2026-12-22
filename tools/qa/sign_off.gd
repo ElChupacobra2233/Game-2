@@ -35,6 +35,9 @@ func offered() -> Array:
 func shots_of(id:String) -> int:
 	return game.sound.get_children().filter(func(p): return p.get_meta("transient","")==id and not p.is_queued_for_deletion()).size()
 
+func thunders() -> int:
+	return range(3).reduce(func(sum,i): return sum+shots_of("thunder"+str(i)),0)
+
 func held() -> bool:
 	var feeds:Array = game.sound._feeds.keys()
 	return feeds.size()>0 and feeds.all(func(p): return p.playing and p.stream.loop)
@@ -156,13 +159,15 @@ func room() -> void:
 	check(absf(game.sound._duck-.07)<.01,"room behind the line "+str(game.sound._duck))
 	check(levels.max()-levels.min()>1.5 and levels.max()-levels.min()<4.,"the line keeps moving %.2f dB"%[levels.max()-levels.min()])
 	game.sound.thunder_at(Vector3(0,4,-12))
-	check(shots_of("thunder")==0,"no thunder over it")
+	check(thunders()==0,"no thunder over it")
 	step(3.6)
 	tap("use")
 	for i in 20: game.sound._process(.05)
 	check(game.sound._duck<.001,"nothing at all after the click")
 	for i in 200: game.sound._process(.05)
 	check(game.sound._duck>.9,"the room comes back")
+	game.sound.thunder_at(Vector3(0,4,-12))
+	check(thunders()==1,"and the storm with it")
 
 func score() -> void:
 	opening("chorus")
