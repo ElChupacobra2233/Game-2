@@ -15,8 +15,12 @@ var grab := AudioEffectCapture.new()
 var heard := PackedVector2Array()
 var rate := AudioServer.get_mix_rate()
 var began := -1
-# What the page did, with the second on the wall and in the recording.
+# What the page did, with the second on the wall, in the recording and on the page.
 var marks := {}
+# A frame that comes late counts for a tenth of a second on the page. The rest
+# is lost there.
+var stalled := 0.
+var last := 0.
 var stage := ""
 var spoken := -1.
 var stuck := false
@@ -24,8 +28,9 @@ var page := ""
 # Players that kept a recording, and words that stayed, once it was over.
 var held := 0
 var left := 0
-# What the room was full of when it was cut off.
+# What the room was full of when it was cut off, and in the menu after that.
 var loud := -180.
+var near := -180.
 var store
 
 func _init() -> void: run.call_deferred()
@@ -39,10 +44,13 @@ func check(ok:bool,which:String) -> void:
 func wall() -> float: return (Time.get_ticks_usec()-began)/1000000.
 
 func mark(id:String) -> void:
-	if not marks.has(id): marks[id] = [wall(),heard.size()/rate]
+	if not marks.has(id): marks[id] = [wall(),heard.size()/rate,wall()-stalled]
 
 func _process(_dt:float) -> bool:
 	if began<0: return false
+	var now := wall()
+	stalled += maxf(0.,now-last-.1)
+	last = now
 	heard.append_array(grab.get_buffer(grab.get_frames_available()))
 	if game.off_desk.stage!=stage:
 		stage = game.off_desk.stage
@@ -77,6 +85,7 @@ func level(from:float,to:float) -> float:
 
 func at(id:String) -> float: return marks.get(id,[-1.,-1.])[0]
 func tape(id:String) -> float: return marks.get(id,[-1.,-1.])[1]
+func due(id:String) -> float: return marks.get(id,[-1.,-1.,-1.])[2]
 
 func run() -> void:
 	for arg in OS.get_cmdline_user_args(): way = arg
@@ -111,7 +120,10 @@ func run() -> void:
 	heard.clear()
 	if way!="close": game._pause()
 	if way=="title": game._command("title")
-	if way!="close": await create_timer(.5).timeout
+	if way!="close":
+		await create_timer(.5).timeout
+		heard = grab.get_buffer(grab.get_frames_available())
+		near = level(maxf(0.,heard.size()/rate-.15),heard.size()/rate)
 	grab.clear_buffer()
 	heard.clear()
 	began = Time.get_ticks_usec()
@@ -134,21 +146,25 @@ func _finalize() -> void:
 			check(end<1.9 and stage=="" and page!="leaving","at once, with no page")
 			check(tail<loud-20.,"the room dies away, from %.1f to %.1f"%[loud,tail])
 		"stuck":
-			check(at("gone")-at("voice")<LINE+.75 and spoken<LINE,"the page keeps the time without a mixer")
+			check(due("gone")-due("voice")<LINE+.75 and spoken<LINE,"the page keeps the time without a mixer")
 			check(marks.has_all(["entry","bell","open","voice","gone"]),"every line of it")
 		_:
-			# The mixer hands over whole blocks. Allow two of them.
-			check(level(.3,tape("bell")-.1)<-60.,"silence under the first row %.1f"%level(.3,tape("bell")-.1))
+			# The mixer hands over whole blocks. Allow two of them. The echo of a
+			# loud room takes a little longer to fall than that of a quiet one.
+			var still := tape("bell")-1.1
+			var echo := level(.3,still)
+			check(echo<maxf(near-25.,-60.),"the room falls away, from %.1f to %.1f"%[near,echo])
+			check(level(still,still+1.)<-60.,"a second of silence before the bell %.1f"%level(still,still+1.))
 			var bell := level(tape("bell"),tape("bell")+.9)
 			check(bell>-30. and bell<-8.,"the bell %.1f"%bell)
-			check(at("bell")>1.74 and at("bell")<2.1,"the bell at %.2f"%at("bell"))
+			check(due("bell")>1.74 and due("bell")<2.1,"the bell at %.2f"%due("bell"))
 			if way=="title":
 				# The gong is cut short. The room around it takes its time.
 				check(tail<bell-20.,"then only the room, from %.1f to %.1f"%[bell,tail])
-				check(not marks.has("open") and at("gone")>2.79 and at("gone")<3.1,"gone at %.2f"%at("gone"))
+				check(not marks.has("open") and due("gone")>2.79 and due("gone")<3.1,"gone at %.2f"%due("gone"))
 				check(level(tape("gone")-.15,tape("gone"))>-30.,"in the middle of the bell")
 			else:
-				check(at("open")>2.79 and at("open")<3.1 and at("voice")>3.69 and at("voice")<4.,"picked up at %.2f, a voice at %.2f"%[at("open"),at("voice")])
+				check(due("open")>2.79 and due("open")<3.1 and due("voice")>3.69 and due("voice")<4.,"picked up at %.2f, a voice at %.2f"%[due("open"),due("voice")])
 				# The recording can run behind the wall. The line has come up by the
 				# last quarter of the wait.
 				var open := level(lerpf(tape("open"),tape("voice"),.75),tape("voice")-.03)
@@ -159,7 +175,7 @@ func _finalize() -> void:
 				check(spoken>LINE-.1,"heard to the last word %.2f"%spoken)
 				check(at("gone")-at("voice")<LINE+.55,"and not a breath longer %.2f"%(at("gone")-at("voice")))
 	for id in marks: print("%-6s %5.2f s"%[id,at(id)])
-	print("end    %5.2f s, room %.1f dBFS"%[end,tail])
+	print("end    %5.2f s, room %.1f dBFS, %.2f s of it stalled"%[end,tail,stalled])
 	for slot in ["casebook","settings","manual","auto","checkpoint","afterhours"]: store.erase(slot)
 	print("Way out: ",way,"  checks: ",checks," errors: ",errors)
 	if errors>0: quit(1)
