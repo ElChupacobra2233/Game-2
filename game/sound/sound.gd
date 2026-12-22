@@ -65,7 +65,7 @@ const MEMORY_NAMES := {
 }
 # What stays on a line after the last voice. A telephone has only its own
 # hiss. An open radio brings in the rain at the other end.
-const OPEN_LINE := {"phone":{"line":.07}, "radio":{"line":.035, "side":.053}}
+const OPEN_LINE := {"phone":{"line":.11}, "radio":{"line":.055, "side":.085}}
 const RELEASE := {"phone":["hangup",.47], "radio":["clear",.38]}
 
 # Banks feed a short common room and an output ceiling. The voice stays dry.

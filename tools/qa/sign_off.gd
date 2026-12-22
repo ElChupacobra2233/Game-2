@@ -111,6 +111,20 @@ func buttons(kind:String) -> void:
 			for tint in [style.bg_color,style.border_color]:
 				check(tint.a<.2 or tint.s<.5 or (tint.h>.05 and tint.h<.95),kind+" / no red on "+b.text)
 
+## Nothing may offer a way out over somebody's reading. Four words a second is
+## quick for a page nobody has seen before.
+func reading(kind:String) -> float:
+	var words:int = game.shift.ending.replace("\n"," ").split(" ",false).size()
+	check(game.sign_off._read>=words/4. and game.sign_off._read<=words/3.+1.5,kind+" / %.1f s for %d words"%[game.sign_off._read,words])
+	return game.sign_off._read
+
+## The way an impatient player gets to the prompt.
+func hurry() -> void:
+	step(.6)
+	tap("use")
+	check(game.sign_off.stage=="asked" and held(),"a press brings the prompt up")
+	step(.6)
+
 func hang_up(kind:String,hand:String,line:String) -> void:
 	var menu = game.menu
 	var page = game.sign_off
@@ -120,9 +134,9 @@ func hang_up(kind:String,hand:String,line:String) -> void:
 	step(.2)
 	tap(hand)
 	check(page.stage=="report",kind+" / too early for "+hand)
-	step(2.5)
+	step(reading(kind)-.4)
 	check(page.stage=="report" and menu.open_cue.is_visible_in_tree() and menu.open_cue.modulate.a==1. and menu.open_prompt.text=="",kind+" / the sound is named before the prompt")
-	step(.4)
+	step(.3)
 	check(page.stage=="asked" and menu.open_prompt.is_visible_in_tree() and menu.open_prompt.text==words,kind+" / prompt "+menu.open_prompt.text)
 	tap(hand)
 	check(page.stage=="asked",kind+" / a press already under way")
@@ -160,7 +174,7 @@ func room() -> void:
 	check(levels.max()-levels.min()>1.5 and levels.max()-levels.min()<4.,"the line keeps moving %.2f dB"%[levels.max()-levels.min()])
 	game.sound.thunder_at(Vector3(0,4,-12))
 	check(thunders()==0,"no thunder over it")
-	step(3.6)
+	hurry()
 	tap("use")
 	for i in 20: game.sound._process(.05)
 	check(game.sound._duck<.001,"nothing at all after the click")
@@ -174,7 +188,7 @@ func score() -> void:
 	play_out()
 	for i in 200: game.sound._process(.05)
 	check(not game.sound._score._score.playing and game.sound._score.ending=="chorus","the score waits for the receiver")
-	step(3.6)
+	hurry()
 	tap("a")
 	for i in 40: game.sound._process(.05)
 	check(not game.sound._score._score.playing,"silence first")
@@ -190,6 +204,7 @@ func run() -> void:
 	game.sound.set_process(false)
 	await physics_frame
 	var open := []
+	var shut := 0
 	for kind in game.closing.CUTS:
 		if kind in LATE and not game._campaign_ready(): continue
 		var line:String = "radio" if kind in RADIO else ("phone" if kind in PHONE else "")
@@ -204,17 +219,28 @@ func run() -> void:
 			hang_up(kind,HANDS[open.size()%HANDS.size()],line)
 			open.append(kind)
 			continue
-		step(1.9)
+		step(.4)
 		for hand in HANDS: tap(hand)
+		check(game.sign_off.stage=="report",kind+" / the key that skipped the scene")
+		step(reading(kind)-.6)
+		for hand in ["skip","x"]: tap(hand)
 		check(game.sign_off.stage=="report" and offered().is_empty() and game.mode=="ending",kind+" / the report alone")
-		step(.65)
+		# Whoever has read it can ask for the rest. That press chooses nothing.
+		if shut%2==0: tap(HANDS[shut%HANDS.size()])
+		else: step(.3)
+		check(game.sign_off.stage=="free",kind+" / then a way out")
+		for hand in HANDS: tap(hand)
+		check(game.mode=="ending" and game.menu.active=="ending",kind+" / nobody leaves by accident")
+		step(.55)
 		buttons(kind)
+		shut += 1
 	check(open.size()==(8 if game._campaign_ready() else 3),"open endings "+str(open))
 	# The longest report of all. Nobody can scroll it while the line is open.
 	opening("low_water")
 	game.shift.ending = game.shift.ending.replace("\n\n","\n\nPine Rest became a clinic. No dry beds remain.\n\n")
 	play_out()
 	await type("low_water, clinic")
+	reading("low_water, clinic")
 	game.prefs.subtitles = true
 	# Every hand on every edition, whichever endings it ships with.
 	for i in range(open.size(),HANDS.size()):
@@ -284,13 +310,14 @@ func run() -> void:
 		opening("low_water")
 		step(2.)
 		send(key)
-		for i in 120:
+		for i in 200:
+			if key=="use" and game.closing.seconds>10.: break
 			game._process(.05)
 			send(key,true,true)
 		if key=="use":
 			check(game.mode=="play","Use does not skip the scene")
 			send("skip")
-			for i in 90:
+			for i in 200:
 				game._process(.05)
 				send(key,true,true)
 		check(game.mode=="ending" and game.sign_off.stage=="asked" and held(),"holding "+key+" does not hang up")
@@ -300,7 +327,7 @@ func run() -> void:
 		if closed:
 			opening("low_water")
 			play_out()
-			step(3.6)
+			hurry()
 			tap("left")
 			step(2.2)
 		check((game.sound._open=="")==closed,"retry / line")
@@ -311,14 +338,13 @@ func run() -> void:
 	opening("carbon")
 	game.checkpoint_data = {}
 	play_out()
-	step(2.6)
+	step(reading("carbon")+.1)
 	check(offered()==["title","casebook","new"],"no empty offer")
 
 	# Close the window on the caller.
 	opening("nine_minutes")
 	play_out()
-	step(3.6)
-	check(held(),"still on the line")
+	hurry()
 	for slot in ["casebook","settings","manual","auto","checkpoint","campaign_manual","campaign_auto","campaign_checkpoint","afterhours"]:
 		game.record.erase(slot)
 	game._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)

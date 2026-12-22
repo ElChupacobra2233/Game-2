@@ -33,6 +33,15 @@ const PROBES := {
 	"folding_chairs":{"beige":.70,"photo":.76},
 	"long_book":{"form":.83},
 }
+# What is heard once the last voice has gone, and how often. The nine marks
+# have no voice before them.
+const ANSWERS := {"nine_minutes":["sit",1],"relief":["sit",1],"late_relief":["graphite",3],
+	"roll_call":["cassette_stop",1],"first_entry":["disconnect",1],"lost_station":["disconnect",1],
+	"low_water":["graphite",9]}
+var known := []
+var heard := []
+var hush := 0.
+
 func _init() -> void:
 	call_deferred("run")
 
@@ -92,6 +101,24 @@ func prepare(kind:String) -> void:
 	game.shift.act("readback" if readback else ("open" if kind=="relief" else "hold"))
 	check("00:28:21" in game.shift.screen and "00:37:00" in game.shift.screen,kind+" / actual stamp")
 
+## One look at the film. An answer never talks over a voice or into the black.
+func witness(kind:String,dt:float) -> void:
+	hush = 0. if game.dialogue.busy() else hush+dt
+	for player in game.sound.get_children():
+		if player in known: continue
+		known.append(player)
+		var id:String = player.get_meta("transient","").rstrip("_123")
+		if id not in ["sit","cassette_stop","graphite","disconnect"]: continue
+		heard.append(id)
+		check(ANSWERS.has(kind) and ANSWERS[kind][0]==id,kind+" / unexpected "+id)
+		check(kind=="low_water" or hush>=.2,kind+" / "+id+" over a voice")
+		check(game.closing.fade<.5,kind+" / "+id+" in the black")
+		check(kind=="low_water" or (game.hud.caption_bg.visible and game.hud.speech.text.begins_with("[")),kind+" / no caption for "+id)
+
+func answered(kind:String) -> void:
+	check(heard.size()==ANSWERS.get(kind,["",0])[1],kind+" / answers "+str(heard))
+	check(not game.hud.caption_bg.visible,kind+" / a caption left over")
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
@@ -124,10 +151,24 @@ func run() -> void:
 		var cradle:=true
 		var latch:=true
 		var original_chair:float=game.station._chair.rotation.y
+		# The operator's own chair can be anywhere. She may have pushed it off
+		# and gone to the door on her feet.
+		var seat = game.station.operator_chair
+		game.player.reset()
+		game._sync()
+		seat._blend = 0.
+		seat._loose = Vector2(-1.21,1.62)
+		seat._place(0.)
+		heard.clear()
+		known = game.sound.get_children()
 		for i in 250:
 			game._process(.1)
+			seat.advance(.1)
+			witness(kind,.1)
 			if game.mode=="ending": break
 			var c=game.closing
+			if c.shot in ["chair","desk"] and c.elapsed>.4:
+				check(seat.position.distance_to(Vector3(0,0,1.06))<.05,kind+" / an empty chair away from the desk "+str(seat.position))
 			var mark:String=kind+"_"+c.shot
 			shots[c.shot]=true
 			var camera:Camera3D=game.player.camera
@@ -143,6 +184,7 @@ func run() -> void:
 					await show_shot(mark)
 				shots[mark]=true
 		check(game.mode=="ending" and not game.dialogue.busy() and not game.closing.running,kind+" / exit")
+		answered(kind)
 		check(stable,kind+" / no camera push or automatic turn within the shot")
 		check(private,kind+" / no forced figure, second dispatcher or monitor reveal")
 		check(cradle,kind+" / no compulsory lifting handset or moving a chair in view")
@@ -159,6 +201,25 @@ func run() -> void:
 		check(not game.storm._fixed_witness,kind+" / lot silhouette remains")
 	if game._campaign_ready():
 		check(game.profile.reports.size()==15,"Two different outcomes for relief")
+	# A slow audio device drags the last sentence out. The picture waits for it
+	# and the answer still comes afterwards.
+	for kind in ["first_entry","nine_minutes","relief"]:
+		game.begin()
+		prepare(kind)
+		heard.clear()
+		known = game.sound.get_children()
+		var dragged := false
+		for i in 400:
+			game._process(.05)
+			witness(kind,.05)
+			if game.mode=="ending": break
+			if not dragged and not game.dialogue.current.is_empty() and game.dialogue.queue.is_empty() and game.closing.seconds>1.:
+				game.dialogue._duration += 7.
+				dragged = true
+			if game.dialogue.busy() and game.closing.seconds>game.closing.duration-game.closing.REST:
+				check(false,kind+" / the film ran past the voice")
+		check(dragged and game.mode=="ending",kind+" / a dragged voice")
+		answered(kind)
 	game.begin()
 	prepare("low_water")
 	game._process(.2)

@@ -24,6 +24,9 @@ const GRACE := .5
 # No fault in here may keep the program open.
 const LIMIT := 12.
 const WHEEL := [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_LEFT,MOUSE_BUTTON_WHEEL_RIGHT]
+# Somebody who turns the sound up or takes a picture of the page wants to stay.
+const MACHINE := [KEY_SHIFT,KEY_CTRL,KEY_ALT,KEY_META,KEY_CAPSLOCK,KEY_NUMLOCK,KEY_SCROLLLOCK,KEY_PRINT,KEY_UNKNOWN,
+	KEY_VOLUMEDOWN,KEY_VOLUMEMUTE,KEY_VOLUMEUP,KEY_MEDIAPLAY,KEY_MEDIASTOP,KEY_MEDIAPREVIOUS,KEY_MEDIANEXT]
 
 # entry, bell, open, voice
 var stage := ""
@@ -85,11 +88,13 @@ func frame(dt: float, game) -> bool:
 		else: _last = clampf(words.length()/15.,1.5,8.)
 	return stage=="voice" and _said(game)
 
-## Any key or button ends it. A turning wheel or a leaning stick does not.
+## Any key or button ends it. A turning wheel or a leaning stick does not, nor
+## do the keys that belong to the machine.
 func ends(event: InputEvent) -> bool:
 	if age<=DEAF or not event.is_pressed() or event.is_echo(): return false
 	if event is InputEventMouseButton: return event.button_index not in WHEEL
-	return event is InputEventKey or event is InputEventJoypadButton
+	if event is InputEventKey: return event.keycode not in MACHINE
+	return event is InputEventJoypadButton
 
 ## There are two who can pick up. Neither of them does it twice.
 func _answer(game) -> String:

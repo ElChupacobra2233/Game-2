@@ -7,8 +7,10 @@ const WORDS := {"phone":["[ Open line ]","Hang up"],
 # A key that was already on its way when the words came up is not an answer.
 const DEAF := .5
 const CUE := 1.1
-const ASK := 3.
-const READ := 2.
+# The way out is not held out to somebody who is still reading. Seconds, and
+# seconds a word.
+const SETTLE := 1.5
+const PACE := .22
 # The click has rung out after .7 s. Then eight tenths with nothing in them.
 const STILL := 1.5
 var line := ""
@@ -16,17 +18,20 @@ var line := ""
 var stage := ""
 var age := 0.
 var away := false
+var _read := 0.
 
 func begin(game) -> void:
 	line = game.closing.open_line
+	_read = SETTLE+PACE*game.shift.ending.replace("\n"," ").split(" ",false).size()
 	_turn("report")
 	_draw(game)
 	for node in [game.menu.page,game.menu.open_cue]: node.modulate.a = 0.
 	game.sound.hold_line(line,true)
+	# The room is black behind the page, and the page can stay up all night.
+	game.get_viewport().disable_3d = true
 
 ## Coming back from Case files does not put anybody back on the line.
 func resume(game) -> void:
-	game.sound.let_go()
 	_draw(game)
 	_offer(game)
 	age = DEAF
@@ -40,8 +45,7 @@ func frame(dt:float,game) -> void:
 	match stage:
 		"report":
 			if age>=CUE: _rise(menu.open_cue,dt)
-			if line!="" and age>=ASK: _ask(game)
-			elif line=="" and age>=READ: _offer(game)
+			if age>=_read: _next(game)
 		"asked":
 			_rise(menu.open_cue,dt)
 			_rise(menu.open_prompt,dt)
@@ -61,9 +65,10 @@ func takes(game,deliberate:bool) -> bool:
 	if game.menu.active!="ending" or (stage=="free" and age>=DEAF and not away): return false
 	# Some desktops deliver that click before they report the window is back.
 	if away: attention(true)
-	elif deliberate and age>=DEAF and line!="":
-		# Nobody hangs up before the page has said that this is what it does.
-		if stage=="report": _ask(game)
+	elif deliberate and age>=DEAF:
+		# A press can cut the reading short. It never answers something the
+		# page has not asked yet.
+		if stage=="report": _next(game)
 		elif stage=="asked": _hang_up(game)
 	return true
 
@@ -80,7 +85,10 @@ func _draw(game) -> void:
 func _prompt(game) -> String:
 	return ("B    " if game.gamepad else game.hud.keys.use+"    ")+WORDS[line][1]
 
-func _ask(game) -> void:
+func _next(game) -> void:
+	if line=="":
+		_offer(game)
+		return
 	_turn("asked")
 	game.menu.open_prompt.text = _prompt(game)
 	game.menu.open_prompt.modulate.a = 0.

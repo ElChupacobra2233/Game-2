@@ -3,27 +3,40 @@ extends Node3D
 ## The voices continue over them. Nothing the player declined to investigate
 ## during the shift should have a compulsory second appearance here.
 const CUTS := {
-	"nine_minutes":[["bolt",1.5],["lot",7.8],["chair",3.2]],
-	"first_entry":[["chair",3.0],["form",5.4],["phone",2.4]],
-	"roll_call":[["hall",3.4],["phone",3.8],["desk",2.1]],
-	"low_water":[["clock",2.6],["phone",3.2],["attendance",4.1]],
+	"nine_minutes":[["bolt",1.5],["lot",7.8],["chair",3.9]],
+	"first_entry":[["form",4.6],["chair",6.0],["phone",2.6]],
+	"roll_call":[["hall",3.4],["phone",3.8],["desk",3.5]],
+	"low_water":[["clock",2.6],["phone",3.2],["attendance",7.3]],
 	"carbon":[["bolt",1.9],["form",6.4]],
-	"no_carrier":[["radio",2.2],["clock",2.2],["desk",5.0]],
+	"no_carrier":[["radio",2.2],["clock",2.2],["desk",6.2]],
 	"folding_chairs":[["beige",3.5],["photo",3.2],["hall",3.8]],
-	"relief":[["bolt",1.8],["hall",2.8],["desk",5.8]],
+	"relief":[["bolt",1.8],["desk",2.8],["hall",5.4]],
 	"long_book":[["form",6.1],["photo",3.5]],
 	"staffed":[["radio",2.4],["desk",4.9],["phone",2.8]],
 	"chorus":[["beige",2.8],["phone",2.8],["desk",4.3]],
 	"county_line":[["photo",3.5],["clock",2.3],["chair",4.2]],
 	"late_relief":[["hall",3.1],["desk",5.8]],
 	"low_count":[["lot",4.4],["attendance",4.3]],
-	"lost_station":[["radio",2.6],["hall",4.2],["phone",2.6]]
+	"lost_station":[["radio",2.6],["hall",4.2],["phone",4.4]]
 }
 const EXTRA_LINES := {"nine_minutes":[.45,"coda_vega"],"roll_call":[4.3,"coda_present"],
 	"folding_chairs":[.45,"coda_ora"],"no_carrier":[4.5,"coda_old"]}
 # Whoever spoke last in these is still there when the picture goes.
 const OPEN := {"nine_minutes":"radio","no_carrier":"radio","low_count":"radio",
 	"low_water":"phone","chorus":"phone","staffed":"phone","late_relief":"phone"}
+# The last picture outstays the last voice by this much, fade included.
+const REST := 2.6
+# The sound that answers that voice, its caption, and how long before the end.
+const REPLY := {
+	"nine_minutes":["sit","[A chair creaks.]",2.4],
+	"relief":["sit","[Chair creaks at the desk.]",2.4],
+	"late_relief":["graphite","[A pencil writes.]",2.4,2.1,1.65],
+	"roll_call":["cassette_stop","[The tape stops.]",2.1],
+	"first_entry":["disconnect","[Three falling tones.]",1.6],
+	"lost_station":["disconnect","[Three falling tones.]",1.6]
+}
+# Seconds into the roll at which each child is marked present. One is late.
+const MARKS := [.7,1.05,1.5,1.85,2.3,2.65,3.1,3.45,4.9]
 const COUNTY := {
 	"amos":preload("res://epilogue/amos.jpg"),"tess":preload("res://epilogue/tess.jpg"),
 	"first":preload("res://epilogue/first.jpg"),"six":preload("res://epilogue/six.jpg")
@@ -46,6 +59,7 @@ var previous := ""
 var played := {}
 var seconds := 0.0
 var blend := 0.0
+var present := 0
 var skip_requested := false
 
 func _ready() -> void:
@@ -104,6 +118,7 @@ func begin(game) -> void:
 	duration = 0
 	for cut in cuts: duration+=cut[1]
 	played.clear()
+	present=0
 	previous=""
 	seconds=0
 	draw_time=0
@@ -122,10 +137,12 @@ func begin(game) -> void:
 	show()
 	_sample(game)
 
-func close(_game) -> void:
+func close(game) -> void:
 	hide()
 	running=false
 	complete=false
+	# The report behind it does without the room.
+	game.get_viewport().disable_3d=false
 
 func skip() -> void:
 	skip_requested=true
@@ -141,7 +158,8 @@ func advance(dt:float,game) -> void:
 		complete=true
 		fade=1.0
 		return
-	seconds+=dt
+	# Nobody has to finish a sentence over black.
+	seconds=minf(seconds+dt,maxf(seconds,duration-REST) if game.dialogue.busy() else duration)
 	draw_time=minf(seconds,duration-.001)
 	if EXTRA_LINES.has(kind):
 		var voice:Array = EXTRA_LINES[kind]
@@ -151,9 +169,13 @@ func advance(dt:float,game) -> void:
 				game.dialogue.enqueue(voice[1]+"_"+str(idx),line.speaker,line.text)
 				idx+=1
 	_sample(game)
-	if open_line=="" and shot=="phone" and seconds>=duration-1.0 and _once("tail") and not game.dialogue.busy():
-		game.sound.fx("disconnect")
-	complete = seconds>=duration and not game.dialogue.busy()
+	var reply:Array = REPLY.get(kind,[])
+	for at in reply.slice(2):
+		if seconds>=duration-at and _once(str(at)):
+			game.sound.fx(reply[0])
+			game.hud.caption("",reply[1],game.prefs.caption_size)
+	complete = seconds>=duration
+	if complete: game.hud.caption("","",21)
 
 func _sample(game) -> void:
 	elapsed=draw_time
@@ -174,13 +196,18 @@ func _sample(game) -> void:
 	if shot!=previous:
 		match shot:
 			"bolt": game.sound.fx("locked" if kind!="relief" else "switch")
-			"chair":
-				if kind=="nine_minutes" and not game.dialogue.busy(): game.sound.fx("creak")
 			"form": game.sound.fx("paper")
 			"radio":
 				if not game.dialogue.busy(): game.sound.fx("static")
 			"attendance": game.sound.fx("beep")
+		if shot==cuts.back()[0]:
+			# The room makes way for whatever is left to hear in it.
+			if kind=="relief": game.sound.fx("silence")
+			else: game.sound.hold_line(open_line,true)
 		previous=shot
+	if kind=="low_water" and shot=="attendance" and present<MARKS.size() and elapsed>=MARKS[present]:
+		present+=1
+		game.sound.fx("graphite")
 	var cam:Camera3D=game.player.camera
 	match shot:
 		"bolt":
@@ -229,6 +256,8 @@ func overlay(state:Dictionary) -> void:
 	var admitted:bool=state.get("context",{}).get("door_reply","")=="open"
 	var turned:=smoothstep(.32,1.21,draw_time) if kind=="relief" else float(admitted)
 	state.bolt_turn=-.5*PI*turned
+	# The chair is back at the desk wherever it was left. Nobody is in it.
+	state.seat_blend=1.
+	state.operator_heading=0.
 	if shot=="attendance":
-		var count:=clampi(ceili(9.*smoothstep(.02,3.25,elapsed)),0,9)
-		state.screen="BELLWETHER  /  DISPATCH\nATTENDANCE   16 NOV 97\n------------------------\n\nRETURN PAIR   0009\nPRESENT    "+str(count)+" / 9\n\n"+"I  ".repeat(count)+"\n\nLINE OPEN" if kind=="low_water" else "BELLWETHER   03:32\n\nSOUTH BANK\nNO RESPONSE\n\nEND OF REGISTER\n\nSTART AGAIN"
+		state.screen="BELLWETHER  /  DISPATCH\nATTENDANCE   16 NOV 97\n------------------------\n\nRETURN PAIR   0009\nPRESENT    "+str(present)+" / 9\n\n"+"I  ".repeat(present)+"\n\nLINE OPEN" if kind=="low_water" else "BELLWETHER   03:32\n\nSOUTH BANK\nNO RESPONSE\n\nEND OF REGISTER\n\nSTART AGAIN"
