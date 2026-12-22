@@ -30,7 +30,7 @@ var _metal: Material
 var _world
 var _dangling := false
 
-func build(world, basis: Transform3D, body: Batch, mirror: Batch, surface: Material) -> void:
+func build(world, basis: Transform3D, body: Batch, surface: Material) -> void:
 	_world = world
 	frame = basis
 	_metal = surface
@@ -42,9 +42,6 @@ func build(world, basis: Transform3D, body: Batch, mirror: Batch, surface: Mater
 	body.box(Vector3(.0,1.707,.416),Vector3(1.117,.298,1.365),BLUE)
 	body.box(Vector3(.0,1.543,.816),Vector3(.788,.031,.247),LAMP)
 	body.box(Vector3(.0,1.71,1.116),Vector3(.875,.253,.041),SEAL)
-	mirror.box(Vector3(.0,.764,-.121),Vector3(1.06,2.208,.191),BLUE)
-	mirror.box(Vector3(.0,1.724,.471),Vector3(1.107,.308,1.31),BLUE)
-	mirror.box(Vector3(.0,-.36,.486),Vector3(1.17,.311,1.353),FLOOR)
 	for side in [-1.,1.]:
 		var x: float = .519*side
 		for z in [-.213,.403,1.056]:
@@ -53,7 +50,6 @@ func build(world, basis: Transform3D, body: Batch, mirror: Batch, surface: Mater
 		body.box(Vector3(x,-.01,.41),Vector3(.055,.39,1.24),BLUE)
 		body.box(Vector3(x,.634,.41),Vector3(.062,.051,1.243),FRAME)
 		body.box(Vector3(x,.689,.41),Vector3(.052,.033,1.211),SEAL)
-		mirror.box(Vector3(x,.703,1.058),Vector3(.074,1.861,.099),FRAME)
 	for i in 13:
 		body.box(Vector3(-.439+i*.073,1.509,-.152),Vector3(.036,.061,.037),SEAL)
 	for y in [.163,.895,1.432]:

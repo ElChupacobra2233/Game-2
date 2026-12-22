@@ -161,7 +161,7 @@ func _check_sighting(weather: Node3D, cam: Camera3D) -> void:
 
 # The high banks can drift 2.15 m above or below the fixed shoulder.
 # Check the full continuous support, including the gap between a chord
-# of the mesh and the curved centreline in groundmist.gdshader.
+# of the mesh and the curved centreline in night_mist.gdshader.
 func _check_mist(weather: Node3D) -> void:
 	var mesh: Mesh = weather._scenery.get_node("Rising mist").mesh
 	var faces := mesh.get_faces()

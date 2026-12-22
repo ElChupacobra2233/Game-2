@@ -5,7 +5,6 @@ extends RefCounted
 const Batch = preload("res://storm/batch.gd")
 const BANKS := [.033,-1.429,-.287,.264,-.183,-1.863,.171,-.373]
 var bearing := Vector3.FORWARD
-var _lit: Array[ShaderMaterial] = []
 var _mist: ShaderMaterial
 var _fork: Array[MeshInstance3D] = []
 var _channel := ShaderMaterial.new()
@@ -13,12 +12,8 @@ var _rng := RandomNumberGenerator.new()
 var _last := 0
 var _live := -1
 var _rain := -1.
-var _mains := -1.
 
-func reflect_flash(material: ShaderMaterial) -> void:
-	_lit.append(material)
-
-# The upper fog banks have a fixed shoulder. In groundmist.gdshader
+# The upper fog banks have a fixed shoulder. In night_mist.gdshader
 # the noise can move each edge at most 7.18 + 4.30/2 metres away from it.
 # Between vertices, linear interpolation misses the sine waves by at
 # most max(abs(second derivative)) * span_x^2 / 8. The bound is under
@@ -56,7 +51,7 @@ func build(world) -> void:
 				var h := Vector3.UP*((3.38 if over_road else limit)+.88)
 				arcs.quad(prev+h,foot+h,foot,prev,Color.WHITE)
 			prev = foot
-	_mist = world._weather("groundmist",true)
+	_mist = world._weather("night_mist",true)
 	_mist.render_priority = -5
 	world._add(arcs.mesh(),"Rising mist",_mist)
 	_rng.seed = 19651116
@@ -88,13 +83,10 @@ func _leader(shape: Batch, start: Vector3, finish: Vector3, count: int, strength
 			_leader(shape,p,spur,10,_rng.randf_range(.23,.54))
 		prev = p
 
-func weather(rain: float, power: float) -> void:
+func weather(rain: float) -> void:
 	if _rain != rain:
 		_rain = rain
 		_mist.set_shader_parameter("rain",rain)
-	if _mains != power:
-		_mains = power
-		_mist.set_shader_parameter("electricity",power)
 
 func begin(from_lot: bool, reduced: bool) -> Vector3:
 	if _live >= 0:
@@ -102,8 +94,6 @@ func begin(from_lot: bool, reduced: bool) -> Vector3:
 	var angle: float = -.24 if from_lot else BANKS[_last%BANKS.size()]
 	var direction := Vector3(sin(angle),.0,-cos(angle))
 	bearing = direction
-	for material in _lit:
-		material.set_shader_parameter("lightning_dir",direction)
 	# The first flash above the ridge forks. Most later flashes are in cloud.
 	# Keep lightning away from the figure so its outline reads against the rain.
 	_live = -1

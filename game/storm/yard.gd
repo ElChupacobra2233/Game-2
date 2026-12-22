@@ -31,13 +31,12 @@ var _world
 var _surface: Material
 var _signs := StandardMaterial3D.new()
 var _yard := Batch.new()
-var _mirror := Batch.new()
 var _plates := Batch.new()
 var _weave := Batch.new()
 
 func build(world) -> void:
 	_world = world
-	_surface = world._weather("service",true)
+	_surface = world._weather("night_work",true)
 	_signs.albedo_texture = ATLAS
 	_signs.roughness = .46
 	_signs.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -51,14 +50,12 @@ func build(world) -> void:
 	_power_house()
 	_telegraph()
 	_payphone()
-	world._add(_yard.mesh(),"South entrance",_surface)
+	world._mirror(world._add(_yard.mesh(),"South entrance",_surface))
 	world._add(_plates.mesh(),"Posted notices",_signs)
 	var fence := ShaderMaterial.new()
 	fence.shader = preload("res://storm/fence.gdshader")
 	world._add(_weave.mesh(),"Storm gate",fence)
-	world._mirror(_mirror.mesh())
 	_yard = null
-	_mirror = null
 	_plates = null
 	_weave = null
 
@@ -79,7 +76,6 @@ func _stoop() -> void:
 		_yard.box(p+Vector3(0.,.061,.15),Vector3(2.265,.055,.072),ROAD)
 		for k in range(3):
 			_yard.box(p+Vector3(0.,.084,.091-k*.025),Vector3(2.05,.005,.009),IRON)
-	_mirror.box(Vector3(0.,-.4,9.18),Vector3(2.37,.74,2.32),BOARD)
 	# A shallow sheet-metal awning and square posts anchored through the landing.
 	_yard.box(Vector3(0.,2.79,9.273),Vector3(3.08,.113,2.28),IRON)
 	_yard.box(Vector3(0.,2.725,10.41),Vector3(3.14,.184,.069),ZINC)
@@ -121,7 +117,6 @@ func _gate() -> void:
 		var radius := .073 if i in [5,6] else .041
 		_yard.rod(base,base+Vector3.UP*2.718,radius,ZINC,10)
 		_yard.rod(base+Vector3.UP*2.713,base+Vector3.UP*2.76,radius*1.22,IRON,10)
-		_mirror.bar(base,base+Vector3.UP*2.75,radius*1.94,IRON)
 		if i == 0 or i == 6:
 			continue
 		var a := Vector3(positions[i-1],1.828,15.06)
@@ -143,8 +138,6 @@ func _gate() -> void:
 		for h in [1.424,.134]:
 			_yard.box(Vector3(s*1.52,h,15.046),Vector3(.168,.105,.146),IRON)
 		_weave.quad(top,latch,latch+drop,top+drop,Color.WHITE)
-		_mirror.bar(latch,latch+drop,.064,IRON)
-		_mirror.bar(top,latch,.059,IRON)
 	for i in range(4):
 		var y := .88+i*.042
 		_yard.cable(Vector3(-.126,y,14.87),Vector3(.146,y-.061,14.89),.095,.023,IRON,6)
@@ -157,7 +150,6 @@ func _gate() -> void:
 func _diesel() -> void:
 	var center := Vector3(3.419,.697,13.11)
 	_yard.rod(center-Vector3.RIGHT*1.44, center+Vector3.RIGHT*1.44,.697,FUEL,40)
-	_mirror.bar(center-Vector3.RIGHT*1.45, center+Vector3.RIGHT*1.45,1.35,FUEL)
 	for s in [-1.,1.]:
 		var p: Vector3 = center + Vector3.RIGHT * 1.43*s
 		# A pressed elliptical head. Seven rings hold the curve at the peephole.
@@ -174,7 +166,6 @@ func _diesel() -> void:
 			bollard.y = ASPHALT
 			_yard.rod(bollard,bollard+Vector3.UP*1.58,.098,ROAD,12)
 			_yard.rod(bollard+Vector3.UP*1.29,bollard+Vector3.UP*1.466,.101,RUBBER,12)
-			_mirror.bar(bollard,bollard+Vector3.UP*1.58,.177,ROAD)
 	var filler := center + Vector3(.666,.655,0.)
 	_yard.rod(filler,filler+Vector3.UP*.35,.062,IRON)
 	_yard.rod(filler+Vector3.UP*.31,filler+Vector3.UP*.386,.088,RED,12)
@@ -185,7 +176,6 @@ func _diesel() -> void:
 func _power_house() -> void:
 	var shed := Vector3(-4.31,1.121,13.09)
 	_yard.box(shed,Vector3(3.397,3.426,3.621),IRON)
-	_mirror.box(shed,Vector3(3.397,3.426,3.621),IRON)
 	var front := shed-Vector3.BACK*1.835
 	for i in range(29):
 		_yard.box(front+Vector3(-1.657+i*.118,0.,0.),Vector3(.071,3.41,.039),KHAKI)
@@ -215,7 +205,6 @@ func _telegraph() -> void:
 		var foot := Vector3(x,ASPHALT,17.84)
 		var top := foot+Vector3.UP*6.52
 		_yard.rod(foot,top,.163,BOARD,10,.089)
-		_mirror.bar(foot,top,.264,BOARD)
 		_yard.box(top-Vector3.UP*.424,Vector3(1.893,.127,.12),BOARD)
 		for dx in [-.834,-.48,.48,.834]:
 			_yard.rod(top+Vector3(dx,-.4,0.),top+Vector3(dx,-.159,0.),.042,ZINC)
@@ -244,16 +233,13 @@ func _payphone() -> void:
 	var frame := Transform3D(Basis(Vector3.UP,PI*.5),BOX_ORIGIN)
 	var shell := Batch.new()
 	var signs := Batch.new()
-	var underside := Batch.new()
-	for b: Batch in [shell,signs,underside]:
+	for b: Batch in [shell,signs]:
 		b.local = frame
-	booth.build(_world,frame,shell,underside,_surface)
+	booth.build(_world,frame,shell,_surface)
 	_world._reply.mount_booth(_world,shell,frame)
 	shell.box(Vector3(0.,.225,0.),Vector3(.273,.896,.239),IRON)
 	shell.box(Vector3(0.,.037,0.),Vector3(.313,.546,.329),ZINC)
 	shell.box(Vector3(0.,.367,.0),Vector3(.541,.101,.514),IRON)
-	underside.box(Vector3(0.,.08,.0),Vector3(.319,1.,.327),IRON)
-	underside.box(Vector3(0.,.901,.0),Vector3(.671,1.126,.48),BLUE)
 	# Cast aluminum back, two folded steel cheeks, drip edge and deep blue enamel hood.
 	shell.box(Vector3(0.,.886,-.165),Vector3(.678,1.066,.095),BLUE)
 	shell.box(Vector3(0.,.886,-.111),Vector3(.589,1.001,.042),ZINC)
@@ -274,7 +260,6 @@ func _payphone() -> void:
 		var x: float = side*.786
 		shell.rod(Vector3(x,ASPHALT,.06),Vector3(x,.406,.06),.073,ROAD,12)
 		shell.rod(Vector3(x,.267,.06),Vector3(x,.347,.06),.075,RUBBER,12)
-		underside.bar(Vector3(x,ASPHALT,.06),Vector3(x,.406,.06),.152,ROAD)
 	# Reflective number plate. This is an inspectable clue from the west window.
 	_sign(signs,"number",Vector3(0.,1.71,1.139),Vector2(.752,.212),.0)
 	# Chrome coin unit, coin slot, rotary return, twelve plunger buttons.
@@ -292,8 +277,7 @@ func _payphone() -> void:
 	# Receiver hook.
 	for y in [.787,1.061]:
 		shell.box(Vector3(-.129,y,.15),Vector3(.096,.046,.085),IRON)
-	_world._add(shell.mesh(),"Valley public telephone",_surface)
-	_world._mirror(underside.mesh())
+	_world._mirror(_world._add(shell.mesh(),"Valley public telephone",_surface))
 	var lettering: StandardMaterial3D = _signs.duplicate()
 	lettering.emission_enabled = false
 	lettering.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
