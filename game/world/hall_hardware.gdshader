@@ -39,8 +39,10 @@ void fragment() {
 	float kind = floor(UV.y+.5);
 	// Wear along an arris is a few millimetres wide. Once a pixel is wider, it goes
 	// into the colour of the face beside it.
-	float arris = (1.-clamp(COLOR.a,0.,1.))*(1.-.75*smoothstep(.0022,.0075,length(fwidth(p))));
-	float rough = UV2.x, metal = UV2.y, cavity = 1., glare = HALL_GLARE;
+	// The pulls stand out into the hall, and hands have worn them all round.
+	float pull = kind==1. ? smoothstep(.570,.535,abs(p.x)) : 0.;
+	float arris = (1.-clamp(COLOR.a,0.,1.))*(1.-.75*(1.-pull)*smoothstep(.0022,.0075,length(fwidth(p))));
+	float rough = UV2.x, metal = UV2.y, cavity = 1., glare = HALL_GLARE, damp = 0., view = 0.;
 	vec2 slope = vec2(0.);
 	vec3 albedo;
 	// The casing was painted with the walls and the frame with the door.
@@ -48,7 +50,7 @@ void fragment() {
 	bool casing = kind==6. || fixed && kind==2.;
 	if ((kind==2. || kind==9.) && !casing) {
 		// Varnished fir. Rails run along the wall and everything else stands up.
-		bool lying = kind==9. || p.y<.17 && p.x>-.58 || abs(p.y-.966)<.046 && (p.z>4.7035 || abs(p.x)>.6) || (p.x<-.78 && p.y>1.87 && p.y<2.04);
+		bool lying = kind==9. || p.y<.17 && (p.x>-.58 || p.z>5.) || abs(p.y-.966)<.046 && (p.z>4.7035 || abs(p.x)>.6) || (p.x<-.78 && p.y>1.87 && p.y<2.04);
 		vec2 way = lying ? at : at.yx;
 		vec2 wx = lying ? dx : dx.yx, wy = lying ? dy : dy.yx;
 		vec2 scale = vec2(.625,2.5);
@@ -74,11 +76,12 @@ void fragment() {
 			float lengths = smoothstep(-.7,.8,sin(at.x*9.1+2.*p.y)+.6*sin(at.x*23.7+1.3)+.35*sin(at.x*61.+.7));
 			rough = mix(rough-.22,mix(.47,.38,lengths),round_);
 			glare = mix(HALL_GLARE,1.1,round_*lengths*(1.-.4*bare));
-			// Mop water stands in the angle with the floor.
-			float foot = smoothstep(.0085,.0030,p.y);
+			view = .75*max(round_,smoothstep(.0155,.0105,p.y))*lengths;
+			// Mop water stands in the angle with the floor and creeps up the shoe.
+			float foot = smoothstep(.0155,.0105,p.y);
 			albedo *= 1.-.6*max(foot,.7*smoothstep(.045,.0,p.y-.02*pores.z));
 			rough = mix(rough,.16,foot);
-			glare = mix(glare,1.,foot);
+			glare = mix(glare,.25+1.4*lengths,foot);
 			slope *= 1.-foot;
 		}
 		cavity = shape.a;
@@ -161,7 +164,7 @@ void fragment() {
 		// The cabinet that the sheet was made for. Its side has not been wiped
 		// since it was put there.
 		if (kind==7.) {
-			stock *= abs(f.z)>.7 ? vec3(.51+.41*smoothstep(.02,.28,bare)) : vec3(1.12,1.04,.90);
+			stock *= abs(f.z)>.7 ? vec3(.74,.70,.56)*(1.+.80*smoothstep(.02,.28,bare)) : vec3(.88,.74,.58);
 			arris = smoothstep(.70,1.,arris);	// The sheet has worn its faces already.
 			glare = .60;	// Stoved enamel is smoother than anything put on with a brush.
 		}
@@ -174,9 +177,12 @@ void fragment() {
 		// Doors and frames are touched in some places and in others never.
 		float rub = .86+.60*(textureGrad(grit,at.yx*vec2(.42,1.3),dx.yx*vec2(.42,1.3),dy.yx*vec2(.42,1.3)).z-.5);
 		float gone = smoothstep(.50,.66,arris*rub+.62*(paint.a-.45)+.16*pores.z);
+		// The casing sweats like the walls. The lantern finds the runs on its own side.
+		if (casing) damp = .36*smoothstep(-.02,.20,rub-.86)*smoothstep(.0,.3,p.x);
 		albedo = mix(stock*coat/STOVED,coat,smoothstep(.42,.90,bare));
 		// Drawers rub each other bright, and knees and trolleys the corners of the case.
-		vec3 iron = kind==7. ? vec3(.27,.255,.225) : casing || fixed ? vec3(.098,.083,.062) : vec3(.108,.090,.069);
+		vec3 iron = casing || fixed ? vec3(.098,.083,.062) : vec3(.108,.090,.069);
+		if (kind==7.) iron = mix(iron,vec3(.30,.285,.25),smoothstep(.55,.95,arris));
 		albedo = mix(albedo,iron,.8*gone*(kind==7. ? 1. : 1.-.5*smoothstep(.75,1.,arris)));
 		slope = (shape.rg*2.-1.)*turn+pores.xy*.05;
 		rough = clamp(paint.a+.5*(UV2.x-.52)*shape.b+.06*pores.w,.2,.92);
@@ -188,20 +194,25 @@ void fragment() {
 	vec3 n = normalize(lean);
 	n = normalize(n+v*max(0.,.05-dot(n,v)));
 	// What is narrower than a pixel would draw a line of bright dashes.
+	// Its own faces are turned away as well and would draw a dotted black one, so
+	// it takes the light of the face that it ends.
 	float whole = hall_whole(g);
+	vec3 shown = max(g*v,vec3(0.));
+	n = normalize(mix(normalize(sign(g)*shown*shown+.0001*n),n,whole));
 	rough = mix(.80,rough,whole);
 	glare = mix(.06,glare,whole);
 	float tight = rough;
 	rough = hall_spread(g,rough);
 	if (kind==1.) {
-		float far = max(length(fwidth(p))-.0022,0.)/.004;
+		float far = max(mix(length(fwidth(p)),1.4*min(length(dFdx(p)),length(dFdy(p))),pull)-.0022,0.)/.004;
 		rough = sqrt(sqrt(rough*rough*rough*rough+min(.6*far*far,.7)));
 	}
 	hall_base = albedo*(1.-metal)*cavity;
 	hall_mirror = mix(vec3(.04),albedo,metal);
 	float open = metal>.1 ? cavity : hall_shut(cavity,dot(n,v),rough);
-	hall_seen = hall_shade_coat(p,g,n,v,CAMERA_POSITION_WORLD,albedo*cavity/open,rough,tight,metal,.26,open,glare,0.,0.,
-			kind==2. || casing || kind==0. && p.z<6.2 ? 1. : 0.);	// The leaf and the woodwork of the wall.
+	hall_seen = hall_shade_coat(p,g,n,v,CAMERA_POSITION_WORLD,albedo*cavity/open,rough,tight,metal,.26,open,glare,damp,1.,
+			kind==2. || casing || kind==0. && p.z<6.2 ? 1. : 0.,	// The leaf and the woodwork of the wall.
+			max(view,pull));
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
 	ROUGHNESS = rough;

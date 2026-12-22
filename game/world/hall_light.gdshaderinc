@@ -194,7 +194,7 @@ void hall_settle(inout HallLight h, vec3 p, vec3 g, float metal, float carry) {
 	h.room *= HALL_SMOKE;
 	float side = smoothstep(-.35,.5,p.x), reach = carry*side*smoothstep(4.9,6.3,p.z);
 	float red = max(h.lantern.r,.004);
-	h.lantern *= mix(.62,pow(red,mix(.55,-.45,reach)),side);
+	h.lantern *= mix(.62,pow(red,mix(.55,-.45,reach))*mix(.72,1.,reach),side);
 	h.around += 2.*reach*exp(-6.*red)*(h.around-h.storm-h.far);
 	h.around -= (1.-metal)*(.80*h.storm+.78*h.far);
 }

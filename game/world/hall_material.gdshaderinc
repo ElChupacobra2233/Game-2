@@ -146,7 +146,7 @@ vec3 hall_mirrored(vec3 p, vec3 r, vec3 eye, vec3 card, float rough) {
 
 // Even the darkest corner of a glossy coat shows a little of the rest of the hall,
 // and by night that is grey.
-const vec3 HALL_DUSK = vec3(.00050,.00057,.00064);
+const vec3 HALL_DUSK = vec3(.00060,.00074,.00086);
 
 // Runs, laps and grain all stand upright on a wall. It draws the lantern out up and
 // down, this many times as far as across, and breaks it into streaks. No streak is
@@ -186,11 +186,13 @@ vec3 hall_ridged(vec3 n, vec3 v, vec3 to, float reach) {
 // Glare says how much of the pane a coat holds: HALL_GLARE is what the film shows
 // of it in paint, a polished arris has more. Wet is the share of the face under
 // running water, whose ridges the relief no longer shows beyond a pixel size of far.
-// Carry belongs to walls, see hall_settle.
-vec3 hall_shade_coat(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, float rough, float tight, float metal, float haze, float cavity, float glare, float wet, float far, float carry) {
+// Carry belongs to walls, see hall_settle. View is for a narrow part that has the whole
+// pane before it where the traced volume only knows the wall behind.
+vec3 hall_shade_coat(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, float rough, float tight, float metal, float haze, float cavity, float glare, float wet, float far, float carry, float view) {
 	vec3 r = reflect(-v,n);
 	HallLight h = hall_lit(p,g,n,r);
 	hall_settle(h,p,g,metal,carry);
+	h.sees_glass = max(h.sees_glass,view);
 	vec3 f0 = mix(vec3(.04),albedo,metal);
 	vec3 card = hall_card(p,g);
 	if (metal>.1) h.around = mix(h.around,hall_mirrored(p,r,eye,card,rough)/mix(1.,.5,rough),metal*(1.-haze)*(1.-.75*smoothstep(.35,.85,rough)));
@@ -207,7 +209,10 @@ vec3 hall_shade_coat(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, floa
 		float reach = mix(.02,.55,far), share = min(1.,.17/reach);
 		vec3 a = hall_ridged(n,v,HALL_PANE-p,reach), b = hall_ridged(n,v,HALL_LAMP-p,reach);
 		vec3 drops = HALL_SKY*hall_power.x*h.sees_glass*(1.-.56*hall_visitor)*hall_sheet(p,a,v,reflect(-v,a),.030,vec3(.03),HALL_PANE,vec2(.391,.392));
-		vec3 red = HALL_CAGE*hall_power.y*HALL_BULB*h.sees_lantern*hall_run(p,b,v,.030,vec3(.03));
+		// The recorder keeps the lantern off the lower half of the corner beside it, but
+		// the runs come down from above it and bring the light along.
+		float brought = max(h.sees_lantern,smoothstep(.85,1.65,p.y)*smoothstep(.25,.6,p.x)*step(7.85,p.z));
+		vec3 red = HALL_CAGE*hall_power.y*HALL_BULB*brought*hall_run(p,b,v,.030,vec3(.03));
 		shine = mix(shine,share*(drops+red/(1.+red.r/(3.*HALL_JAR))),wet);
 	}
 	shine += fresnel*h.around*mix(1.,.5,rough);
@@ -215,5 +220,5 @@ vec3 hall_shade_coat(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, floa
 }
 
 vec3 hall_shade_metal(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, float rough, float tight, float metal, float haze, float cavity) {
-	return hall_shade_coat(p,g,n,v,eye,albedo,rough,tight,metal,haze,cavity,HALL_GLARE,0.,0.,1.-metal);
+	return hall_shade_coat(p,g,n,v,eye,albedo,rough,tight,metal,haze,cavity,HALL_GLARE,0.,0.,1.-metal,0.);
 }
