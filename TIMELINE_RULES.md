@@ -63,7 +63,7 @@ A bell waits until every open case is covered, both receivers are down, no unrea
 
 If a rescue comes undone the ring stops, and the message and the beep are back. The next rescue may ring again.
 
-The clinic van reaches the Pine Rest at 00:12:12, twelve seconds behind the stamp of Bus 7, so that what Vega has just seen in the river has the room to itself. The task line, the CRT and Ora's bell all wait for it, and a wait at the CRT stops for both. With Ora already on the line nobody rings: Vega's report goes onto the CRT and she comes to the beds by herself.
+The clinic van reaches the Pine Rest at 00:12:12, twelve seconds behind the stamp of Bus 7, so that what Vega has just seen in the river has the room to itself. The task line, the CRT and Ora's bell all wait for it, and a wait at the CRT stops for both. In between, the task line only drops the walk, for which it is too late. With Ora already on the line nobody rings: Vega's report goes onto the CRT and she comes to the beds by herself.
 
 From chapter two on nobody rings back. A case that comes right makes no sound and brings no message. A beep there means only that somebody is in danger, still or again. She can ask the terminal, which marks the case and offers the revised take, and the task line names the report until which the settings count. The spillway selector clicks when it is set.
 
