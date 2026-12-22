@@ -117,6 +117,7 @@ verify mixer_lag --max-fps 30 -s ../tools/audio/test_playback.gd -- --slow-outpu
 verify warning_gap --max-fps 30 -s ../tools/audio/test_mix.gd -- --slow-warning
 verify visitor_audio --max-fps 60 -s ../tools/audio/test_visitor.gd -- --stagger
 verify chair_body --fixed-fps 60 -s ../tools/station/seat_camera.gd
+verify torch --fixed-fps 60 -s ../tools/station/torch_check.gd
 verify office_walk --fixed-fps 60 -s ../tools/station/walk.gd
 verify office_walk_pad --fixed-fps 60 -s ../tools/station/walk.gd -- --pad --size=1280x800
 verify reference --fixed-fps 60 -s ../tools/qa/reference.gd

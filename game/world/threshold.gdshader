@@ -266,12 +266,14 @@ void fragment() {
 // The torch finds the wire, the water and its own reflection. It does not find
 // whoever is there: a black coat against the sky stays black behind a lit pane.
 void light() {
-	vec3 beam = hall_linear(LIGHT_COLOR)*ATTENUATION*ATTENUATION;
-	vec3 middle = normalize(LIGHT+VIEW);
-	float facing = max(dot(NORMAL,LIGHT),0.);
-	float mirror = max(dot(NORMAL,middle),0.);
-	float glint = pow(max(dot(wet,middle),0.),70.)*catches.y;
-	float sum = facing*(.0075*catches.x+.00004+.0004*catches.z)+.045*glint;
-	sum += .42*pow(mirror,3800.)+.00025*pow(mirror,50.);
-	SPECULAR_LIGHT += hall_encode(hall_seen+beam*sum)-hall_encode(hall_seen);
+	if (torch_is(SPECULAR_AMOUNT)) {
+		vec3 beam = 3.*torch_falling(hall_position)*torch_shade(hall_position,ATTENUATION);
+		vec3 middle = normalize(LIGHT+VIEW);
+		float facing = max(dot(NORMAL,LIGHT),0.);
+		float mirror = max(dot(NORMAL,middle),0.);
+		float glint = pow(max(dot(wet,middle),0.),70.)*catches.y;
+		float sum = facing*(.0075*catches.x+.00004+.0004*catches.z)+.045*glint;
+		sum += .42*pow(mirror,3800.)+.00025*pow(mirror,50.);
+		SPECULAR_LIGHT += hall_step(beam*sum,SPECULAR_AMOUNT);
+	}
 }

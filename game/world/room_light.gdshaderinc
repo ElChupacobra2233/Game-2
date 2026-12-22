@@ -14,6 +14,7 @@
 // as display values, so pass them through room_linear(). cavity is 1 on an
 // open face and falls towards 0 in a seam. Never write ALBEDO or EMISSION.
 #include "res://world/room_scale.gdshaderinc"
+#include "res://world/torch.gdshaderinc"
 
 // How far in front of a face its light is read. Thin sheet metal next to the
 // bulb asks for more, or the light of its other side would show through.
@@ -207,6 +208,7 @@ RoomLight room_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 				+room_little(p)*small*small*small*ROOM_FACE_SMALL*turn_red.z;
 		light.contact = lamp.a;
 	}
+	light.falling += torch_return(p,n);
 	return light;
 }
 
@@ -329,15 +331,18 @@ void light() {
 		float nh = clamp(dot(NORMAL,h),0.,1.);
 		float nv = clamp(dot(NORMAL,VIEW),.04,1.);
 		float a = room_rough*room_rough;
+		bool torch = torch_is(SPECULAR_AMOUNT);
 		// An opal bulb in an enamel bowl. The bulb draws the sharp glint and the
 		// bowl around it draws the soft one that shows the shape of a surface.
-		float bulb = room_facet(nh,min(1.,a+.035));
-		float bowl = room_facet(nh,min(1.,a+.16));
+		// The torch is a bright coil in a mirror as wide as three fingers.
+		float bulb = room_facet(nh,min(1.,a+(torch ? .022 : .035)));
+		float bowl = room_facet(nh,min(1.,a+(torch ? .06 : .16)));
 		float shape = min(mix(bulb,bowl,.42),42.);
 		float shade = .5/(facing*mix(nv,1.,a)+nv*mix(facing,1.,a));
 		vec3 fresnel = room_mirror+(1.-room_mirror)*pow(1.-clamp(dot(LIGHT,h),0.,1.),5.);
-		vec3 sum = (room_base*.318309886+fresnel*shape*shade)*facing*LIGHT_COLOR*ATTENUATION;
-		if (abs(SPECULAR_AMOUNT-ROOM_SHADOWED)<.004) {
+		vec3 falling = torch ? torch_falling(room_position)*torch_shade(room_position,ATTENUATION)*3.14159265 : LIGHT_COLOR*ATTENUATION;
+		vec3 sum = (room_base*.318309886+fresnel*shape*shade)*facing*falling;
+		if (abs(SPECULAR_AMOUNT-ROOM_SHADOWED)<.004 || abs(SPECULAR_AMOUNT-TORCH_CASTS)<.004) {
 			// This renderer adds shadowed lights after encoding for display.
 			// Return the step that they make there, not the light itself.
 			sum = room_radiance(room_display(room_seen+sum)-room_display(room_seen));
