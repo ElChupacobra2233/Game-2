@@ -32,7 +32,7 @@ CELLS = {
     "drawing": (1592, 530, 400, 110), "ring_a": (1592, 646, 120, 120), "ring_b": (1718, 646, 120, 120), "burn_a": (1844, 646, 100, 44), "burn_b": (1844, 696, 100, 44),
     "acid_a": (1592, 772, 420, 240), "acid_b": (0, 796, 420, 220), "blister": (0, 648, 600, 140), "crust": (430, 796, 300, 110),
     "run_a": (610, 648, 70, 140), "run_b": (688, 648, 70, 140), "run_c": (766, 648, 70, 140), "tape_b": (1790, 136, 250, 60),
-    "lid_a": (844, 684, 236, 330), "lid_b": (1088, 684, 236, 330),
+    "lid_a": (844, 684, 236, 330), "lid_b": (1088, 684, 236, 330), "news": (1346, 772, 236, 168),
 }
 for i in range(4):
     CELLS |= {f"kick_{i}": (1028+254*i, 4, 248, 56), f"bay_{i}": (1028+254*i, 66, 250, 64), f"cell_{i}": (1592, 202+82*i, 344, 76), f"strip_{i}": (1028, 548+30*i, 300, 26)}
@@ -271,7 +271,7 @@ def engraved(key, text, seed, ground="191a18", core="b9ae92", size=.50, holes=Tr
         v, u = np.mgrid[0:h, 0:w]
         for cx in (.42*h, w-.42*h):
             far = np.hypot(u-cx, v-h/2)
-            page *= (1-.75*smooth(.150*h, .125*h, far))[..., None]
+            page *= (1-.75*smooth(.118*h, .095*h, far))[..., None]
     dust = smooth(.55, .9, noise(w, h, 30, seed+5, 4))*.16+.18*np.exp(-edge/5.)
     return np.clip(page*(1-dust[..., None])+rgb("6d6453")*.75*dust[..., None], 0, 1), np.ones((h, w))
 
@@ -381,23 +381,73 @@ def check():
 
 
 def drawing():
-    """Outside of a rolled print: the lines of a wiring sheet show at its edge."""
+    """Outside of a rolled whiteprint, once round. Its edge is the top of the cell."""
     x, y, w, h = CELLS["drawing"]
-    page = paper(w, h, "b3a988", 981, .5, 2, 1)
+    page = paper(w, h, "c7c5b6", 981, .12, 1)
+    v, u = np.mgrid[0:h, 0:w].astype(float)
+    # Light has browned what lay outermost, up to where the next turn covered it.
+    page *= 1-(.16*np.exp(-v/16)+.30*np.exp(-(v+3*noise(w, h, 18, 985))/2.4))[..., None]*np.array([.6, .85, 1.2])
     rng = np.random.default_rng(982)
 
     def lines(d):
-        for k in range(9):
-            a = 14+k*10.5
-            d.line((40, a, w-30, a), 170, 1)
-            for q in range(7):
-                u = rng.uniform(50, w-60)
-                if rng.random() < .5: d.ellipse((u-3, a-3, u+3, a+3), outline=210)
-                else: d.line((u, a, u, min(h, a+10.5*rng.integers(1, 4))), 170, 1)
-        d.rectangle((w-122, 58, w-10, h-8), outline=220, width=2)
-        d.text((w-116, 64), "BELLWETHER", 220, font(BOLD, 17)); d.text((w-116, 84), "TIE LINES", 200, font(SANS, 12))
-    page = ink(page, lines, "2f3a4c", .62, 983, .5, .5)
-    return rubbed(page, .45, 984, "6b5f46"), np.ones((h, w))
+        for k in range(15):
+            a = 12+k*5.6
+            left, right = (rng.uniform(24, 90), w-rng.uniform(30, 150)) if k < 7 else (rng.uniform(24, 60), w-rng.uniform(136, 170))
+            d.line((left, a, right, a), 200, 1)
+            for q in range(6):
+                g = rng.uniform(left, right)
+                if rng.random() < .4: d.ellipse((g-2, a-2, g+2, a+2), outline=255)
+                else: d.line((g, a, g, min(h-14, a+5.6*rng.integers(1, 5))), 200, 1)
+        d.rectangle((14, 6, w-10, h-6), outline=150, width=1)
+        d.rectangle((w-126, 56, w-14, h-10), outline=230, width=1)
+        d.line((w-126, 80, w-14, 80), 200, 1)
+        d.text((w-120, 60), "BELLWETHER", 235, font(BOLD, 16)); d.text((w-120, 84), "TIE LINES", 220, font(SANS, 11))
+    page = ink(page, lines, "3b3f5c", .66, 983, .45, .45)
+    grime = smooth(.52, .80, noise(w, h, 44, 986, 4))
+    page = page*(1-.24*grime[..., None])+rgb("5d5545")*.24*grime[..., None]
+    return np.clip(page, 0, 1), np.ones((h, w))
+
+
+def news():
+    """Back page of a paper, folded to the crossword. Half of it is done."""
+    x, y, w, h = CELLS["news"]
+    zoom, rng = 4, np.random.default_rng(1151)
+    im = Image.new("L", (w*zoom, h*zoom), 0)
+    d = ImageDraw.Draw(im)
+    n, cell, left, top = 13, 8*zoom, 10*zoom, 34*zoom
+    black = np.zeros((n, n), bool)
+    for a, b in ((0, 4), (0, 9), (1, 4), (2, 7), (3, 0), (3, 1), (3, 5), (3, 11), (4, 3), (4, 8), (5, 6), (6, 6)): black[a, b] = black[n-1-a, n-1-b] = True
+    for i in range(n):
+        for j in range(n):
+            if black[i, j]: d.rectangle((left+j*cell, top+i*cell, left+(j+1)*cell, top+(i+1)*cell), fill=235)
+    for k in range(n+1):
+        d.line((left+k*cell, top, left+k*cell, top+n*cell), 215, zoom//2+1)
+        d.line((left, top+k*cell, left+n*cell, top+k*cell), 215, zoom//2+1)
+    # Clues, a rule under the head, and what else fills a page.
+    d.text((left, 9*zoom), "CROSSWORD", 235, font(BOLD, 19*zoom))
+    d.line((left, 30*zoom, (w-10)*zoom, 30*zoom), 200, zoom)
+    for column in (124, 178):
+        v = 38
+        while v < h-8:
+            short = rng.random() < .35
+            u, end = column, column+(rng.uniform(14, 34) if short else 46)
+            while u < end:
+                word = min(rng.uniform(1.6, 7.5), end-u)
+                d.line((u*zoom, v*zoom, (u+word)*zoom, v*zoom), int(rng.uniform(110, 190)), int(1.7*zoom))
+                u += word+1.3
+            v += 4.6 if not short else 6.8
+    page = paper(w, h, "b7ae95", 1152, .30, 1)
+    page = page*(1-.80*(np.asarray(im.resize((w, h), Image.LANCZOS), float)/255)[..., None]*(1-rgb("23211f")))
+
+    def pencil_(q):
+        for i, j, word, down in ((0, 0, "SALT", 0), (0, 5, "OARS", 0), (1, 5, "TINSMITH", 0), (4, 4, "LAMP", 0), (0, 0, "SEE", 1), (4, 4, "LEAN", 1), (7, 0, "ROMAN", 0), (8, 5, "TENT", 0), (6, 0, "ARCH", 1)):
+            for k, letter in enumerate(word):
+                a, b = (i+k, j) if down else (i, j+k)
+                q.text(((left+(b+.5)*cell)/zoom+rng.normal(0, .3), (top+(a+.5)*cell)/zoom+rng.normal(0, .3)), letter, 235, font(HAND, 9), anchor="mm")
+    page = ink(page, pencil_, "26303f", .74, 1153, .25, .2)
+    v = np.mgrid[0:h, 0:w][0]
+    page *= (1-.16*np.exp(-((v-h*.52)/1.6)**2)+.05*np.exp(-((v-h*.52-4)/2.4)**2))[..., None]
+    return np.clip(page, 0, 1), np.ones((h, w))
 
 
 def ring_mark(key, seed, share):
@@ -573,7 +623,7 @@ def equipment():
             "ring_a": ring_mark("ring_a", 931, .35), "ring_b": ring_mark("ring_b", 938, .15), "burn_a": burn("burn_a", 941), "burn_b": burn("burn_b", 947),
             "acid_a": acid("acid_a", 951, "8f8b78"), "acid_b": acid("acid_b", 955, "7f9086"), "blister": blister(), "crust": crust(),
             "run_a": crept("run_a", 1001, "b5b4a4"), "run_b": crept("run_b", 1012, "a9aca0"), "run_c": crept("run_c", 1023, "93a89c"), "tape_b": masked(),
-            "lid_a": lid("lid_a", 1101), "lid_b": lid("lid_b", 1130),
+            "news": news(), "lid_a": lid("lid_a", 1101), "lid_b": lid("lid_b", 1130),
             "keep_clear": plate("keep_clear", "KEEP CLEAR", "b4a988", "1f211d", 471, 66, (7, 3, 3.4), .9)}
     return out
 

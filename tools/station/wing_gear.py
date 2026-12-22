@@ -130,7 +130,7 @@ def kick(fx):
                 parts.append(("void", slit(.1780, .0062, col*.1130, y+.0002, .0086)))
         parts.append(("prints", card(f"kick_{i}", .2050, .0460).move(0, .1470, .0118)))
         parts.append(("bakelite", plate(rounded(.2070, .0480, .0016, 1), .0030, .0008).move(0, .1470, .0082)))
-        for x in (-.0790, .0790): parts.append(("steel", stud(.0030, .0012, 6).move(x, .1470, .0116)))
+        for x in (-.0831, .0831): parts += [("steel", stud(.0040, .0014, 8).move(x, .1470, .0118)), ("seal", slot(.0038, .0014, 700*x+130*i).move(x, .1470, .0118))]
         for x, y in ((-.2350, .2350), (.2350, .2350), (-.2350, -.2350), (.2350, -.2350)):
             if (i, x > 0, y > 0) == (2, True, False): parts.append(("void", disc(.0085, x, y, .0084, 8))); continue
             parts += [("tin", lathe([(.0165, 0, 0), (.0160, .0016, 0), (.0118, .0020, 0), (.0106, .0062, 0), (0, .0066)], 9, 0., axis="z").kept(.35).move(x, y, .0078)), ("seal", slot(.0105, .0146, 90*(i*7 % 5)+40*x).move(x, y, 0))]
@@ -170,18 +170,22 @@ def shelf(fx):
 
 def roll(fx, lay, long, r):
     """A print rolled loosely, its outer leaf standing off, held by a band."""
-    turns, n = 2.6, 30
-    a = np.linspace(.2*pi, (.2+2*turns)*pi, n)
-    far = r*(.62+.38*np.linspace(0, 1, n))
-    far[-5:] += np.array([.0002, .0007, .0014, .0024, .0036])
-    y, z = far*np.cos(a), far*np.sin(a)
-    xs = np.array([-.5, -.3, 0, .3, .5])*long
-    rows = np.array([np.column_stack([np.full(n, x), y, z]) for x in xs])
-    normal = np.broadcast_to(np.column_stack([0*a, np.cos(a), np.sin(a)]), rows.shape)
-    outer = strip(rows, normal, .9)
+    turns, n = 2.3, 30
+    end = 4.32*pi		# The edge of the sheet lies on top, a little to the front.
+    a = np.linspace(end-2*turns*pi, end, n)
+    far = r*(.66+.34*np.linspace(0, 1, n))
+    far[-6:] += np.array([.0001, .0003, .0007, .0013, .0021, .0031])
+    rows = []
+    for x, flat_, slack in ((-.5, .05, .06), (-.42, .03, .03), (-.22, .0, .0), (.0, .05, -.02), (.09, .10, -.05), (.2, .02, .0), (.43, .03, .04), (.5, .07, .09)):
+        q = far*(1+slack)
+        rows.append(np.column_stack([np.full(n, x*long), q*np.cos(a)*(1-flat_), q*np.sin(a)*(1+.6*flat_)]))
+    normal = np.broadcast_to(np.column_stack([0*a, np.cos(a), np.sin(a)]), (len(rows), n, 3))
+    outer = strip(np.array(rows), normal, .9)
     x0, y0, w, h = face("drawing")
-    outer.uv = np.stack([x0+w*(outer.p[:, 0]/long+.5), y0+h*(.02+.96*((np.tile(a, len(xs))/pi) % 2)/2)], 1)
-    fx.add("prints", lay(outer), lay(Mesh(outer.p*[1, .985, .985], -outer.n, outer.t, .9, outer.uv, outer.tone*.7)))
+    round_ = np.clip((end-np.tile(a, len(rows)))/(2*pi), 0, 1)
+    outer.uv = np.stack([x0+w*(outer.p[:, 0]/long+.5), y0+h*(.01+.98*round_)], 1)
+    fx.add("prints", lay(outer), lay(Mesh(outer.p*[1, .985, .985], -outer.n, outer.t, .9, outer.uv, outer.tone*.5)))
+    for s in (-1, 1): fx.add("void", lay(disc(r*.70, 0, 0, 0, 10).turn("y", 90*s).move(s*(long/2-.0140), 0, 0)))
     band = np.linspace(0, 2*pi, 15)[:-1]
     fx.add("rubber", lay(tube(np.stack([.06+.004*np.sin(band), (r+.0020)*np.cos(band), (r+.0020)*np.sin(band)], 1), .0009, .0014, 4, True)).shade([1.9, 1.3, .9]))
 
@@ -263,7 +267,7 @@ def meters():
                 parts.append(("bakelite", lathe([(.0610, 0, 0), (.0610, .0040, 0), (.0585, .0056, 0), (.0560, .0062, 0), (.0500, .0062, 0), (.0470, .0030, 0)], 22, 0., axis="z").move(*c, at)))
                 parts.append(("prints", card(name, .0960, .0960).move(*c, at+.0032)))
         parts.append(("prints", card(f"door_{i}", .2100, .0500).turn("z", (.6, -.4, .2)[i]).move(.1270, .1360, at+.0014)))
-        for x in (-.0800, .0800): parts.append(("steel", stud(.0030, .0012, 6).move(.1270+x, .1360, at+.0014)))
+        for x in (-.0838, .0838): parts += [("steel", stud(.0043, .0014, 8).move(.1270+x, .1360+x*sin((.6, -.4, .2)[i]*pi/180), at+.0016)), ("seal", slot(.0041, .0014, 800*x+170*i).move(.1270+x, .1360+x*sin((.6, -.4, .2)[i]*pi/180), at+.0016))]
         # T handle on a worn plate, and the keyhole that nobody has a key for.
         hx, hy = -.2850, -.0380
         parts.append(("steel", plate(rounded(.0520, .1240, .0060, 2), .0022, 0.).move(hx, hy, at).kept(.35).handled(.72)))
@@ -462,7 +466,8 @@ def growth(rng, r, green, count):
         mix = np.clip(green+rng.normal(0, .28), 0, 1)
         tone = (np.array([.92, .91, .84])*(1-mix)+np.array([.42, .72, .66])*mix)*rng.uniform(.75, 1.05)
         y = r*.62*max(0, 1-(far/r)**1.6)
-        grain = Mesh(GRAIN*q*[1, rng.uniform(.65, .95), 1], GRAIN, GRAIN_FACES, 1.).turn("y", rng.uniform(0, 70)).turn("x", rng.uniform(-25, 25))
+        rough = 1+rng.uniform(-.24, .24, (12, 1))
+        grain = Mesh(GRAIN*rough*q*[1, rng.uniform(.65, .95), rng.uniform(.8, 1.2)], GRAIN, GRAIN_FACES, 1.).turn("y", rng.uniform(0, 70)).turn("x", rng.uniform(-25, 25))
         out.append(grain.move(far*cos(a), y, far*sin(a)).shade(tone))
     return join(out)
 
@@ -521,10 +526,15 @@ def bottles(fx):
     cloth = sheet(rag, 12, 9, back=False)
     cloth.n = np.where(cloth.n[:, 1:2] < 0, -cloth.n, cloth.n)
     fx.add("rag", cloth.turn("y", 9, (0, y, .11)).move(-.2100, 0, 0).shade([.52, .46, .38]).shade(dirt(905, .05, .5)))
-    # Tins, one without its lid.
-    for x, r, h, tone in ((-.6600, .0440, .1160, (.55, .50, .38)), (-.7560, .0370, .0920, (.32, .40, .37))):
-        tin = lathe([(r, 0, 0), (r+.0012, .0014, 0), (r, .0044, 0), (r, h-.0050, 0), (r+.0014, h-.0030, 0), (r+.0010, h, 0), (r-.0014, h, 0), (r-.0016, h-.0060, 0), (0, h-.0060)], 18, 0.).kept(.3)
-        fx.add("rack", tin.shade(np.array(tone)*2.2).shade(dirt(906, .06, .4)).move(x, y, .1040))
+    # Two tins from somebody's kitchen, their labels soaked off.
+    for k, (x, r, h) in enumerate(((-.6600, .0440, .1160), (-.7560, .0370, .0920))):
+        beads = [(r-.0012*(j % 2), h*(.30+.060*j), 0) for j in range(7)]
+        tin = lathe([(r+.0012, .0002, 0), (r+.0012, .0014, 0), (r, .0044, 0), *beads, (r, h-.0050, 0), (r+.0014, h-.0030, 0), (r+.0010, h, 0), (r-.0014, h, 0), (r-.0018, h*.45, 0), (0, h*.45)], 14, 0.).kept(.3)
+        rust = dirt(906+k, .035, .75)
+        fx.add("tin", tin.shade(lambda p: np.array([.60, .56, .48])*(1-.55*smooth(h*.98, h*.80, p[:, 1])*(np.hypot(p[:, 0], p[:, 2]) < r-.0012))[:, None]).shade(rust).turn("y", 50*k).move(x, y, .1040))
+    # A brush that went hard in one of them.
+    brush = join([sheet(lambda u, v: ((u-.5)*(.0110+.0100*np.sin(pi*np.clip(v*1.15, 0, 1))**2), .040+.150*v, s*(.0030+.0010*np.sin(pi*v))), 3, 8, back=False).kept(.4) for s in (-1, 1)])
+    fx.add("stick", brush.shade([.46, .33, .19]).shade(dirt(908, .03, .5)).turn("z", 13).turn("x", -8).turn("y", 25).move(-.7520, y, .1040))
     # The record of the cells, on a wire from the post of the stand.
     fx.add("steel", tube([(-1.0080, .5800, .5790), (-1.0060, .5520, .5800)], .0009, n=4, e=.5))
     fx.add("prints", card("check", .0900, .1700, .0030, True, 5).turn("z", -3).move(-.9880, .4740, .5810))
@@ -612,7 +622,7 @@ def block(fx, x, y, i, j, rng, colours):
                 # Down, round the eye of the tag, with a bead of solder.
                 p = [(u-.0040, ylane, .0410), (u-.0014+rng.normal(0, .0012), (ylane*.72+v*.28), .0500+rng.normal(0, .0020)), (u+bend, v+(.0040 if row == 0 else -.0040), z0+.0092)]
                 wires.append(thread(p, .00085, np.array(colours[int(rng.integers(8))])*rng.uniform(.75, 1.1)))
-                solder.append(lathe([(.0027, 0, 0), (0, .0036)], 5, 0., axis="z").move(u+bend, v+(.0040 if row == 0 else -.0040), z0+.0095))
+                solder.append(lathe([(.0027, 0, 0), (0, .0036)], 4, 0., axis="z").move(u+bend, v+(.0040 if row == 0 else -.0040), z0+.0095))
     fx.add("tin", *[at(m).kept(.4) for m in tags])
     if wires: fx.add("strand", *[at(m) for m in wires])
     if solder: fx.add("tin", *[at(m).kept(.5) for m in solder])
@@ -683,7 +693,7 @@ def spares():
     fix(fx, "steel", [(-.2350, 1.6900), (.2350, 1.6900)], .0196, .0046, 1103)
     fx.add("prints", card("tape_b", .1300, .0312).turn("z", 1.5).move(-.0300, 1.7300, .0012))
     rng = np.random.default_rng(1102)
-    tones = [(.56, .17, .11), (.60, .43, .17), (.28, .45, .31), (.25, .42, .52), (.62, .58, .46), (.42, .24, .33)]
+    tones = [(.38, .20, .15), (.54, .40, .18), (.27, .40, .29), (.25, .38, .46), (.58, .54, .43), (.34, .23, .27)]
     for k in range(5):
         x = -.2000+.1000*k
         hook = curve([(x, 1.7000, .0190), (x, 1.6960, .0380), (x, 1.6760, .0500), (x, 1.6700, .0640), (x, 1.6860, .0720)], 3)
@@ -697,16 +707,17 @@ def spares():
             p = [(x-.0130+o+swing, 1.6780-la, z+.004), (x-.0140+o+.6*swing, 1.6780-.55*la, z), (x-.0110+o, 1.6400, z), (x-.0050, 1.6780, z), (x+.0050, 1.6780, z), (x+.0120+o, 1.6380, z), (x+.0150+o-.6*swing, 1.6780-.5*lb, z+.002), (x+.0140+o-swing, 1.6780-lb, z+.005)]
             path = curve(p, 3)
             fx.add("cord", tube(path, .0047, n=5, e=1.).shade(tone).shade(dirt(1110+3*k+q, .1, .3)))
-            for end in (path[0], path[-1]): fx.add("bakelite", jack_plug(tone).turn("x", 180).move(*(end+[0, .004, 0])))
-    fx.add("bakelite", jack_plug((.6, .5, .3)).turn("z", 96).turn("y", 40).move(-.0700, .0130, .2600))
+            for end in (path[0], path[-1]):
+                for stock, part in jack_plug().items(): fx.add(stock, part.turn("x", 180).move(*(end+[0, .004, 0])))
+    for stock, part in jack_plug().items(): fx.add(stock, part.turn("z", 96).turn("y", 40).move(-.0700, .0130, .2600))
     path = curve([(-.0700, .0060, .2600), (-.0100, .0052, .2900), (.0900, .0052, .2500), (.1200, .0052, .1600), (.0200, .0052, .1100), (-.1200, .0052, .1400), (-.1600, .0052, .2100)], 3)
     fx.add("cord", tube(path, .0047, n=6, e=1.).shade([.52, .40, .18]))
 
 
-def jack_plug(tone):
+def jack_plug():
     """Quarter-inch plug, tip up along Y from its cord."""
-    shell = lathe([(.0048, 0, 0), (.0076, .0030, 0), (.0088, .0140, 0), (.0088, .0420, 0), (.0070, .0450, 0), (0, .0450)], 8, 0.).kept(.5)
-    return shell
+    return {"bakelite": lathe([(.0048, 0, 0), (.0076, .0030, 0), (.0088, .0140, 0), (.0088, .0420, 0), (.0070, .0450, 0), (.0034, .0450)], 8, 0.).kept(.5),
+            "brass": lathe([(.0032, .0450, 0), (.0032, .0655, 0), (.0021, .0680, 0), (.0031, .0712, 0), (.0014, .0755, 0), (0, .0760)], 6, 0.).kept(.4)}
 
 
 def stool():
@@ -723,7 +734,10 @@ def stool():
     ring = tube(np.stack([.1395*np.cos(a), 0*a+.2050, .1395*np.sin(a)], 1), .0070, n=6, closed=True, e=.4)
     fx.add("rack", ring.handled(.35))
     # Its cushion is a folded newspaper from some other night.
-    fx.add("paper", box(.2150, .0120, .1500, .0030, 1, (3, 0, 3)).turn("y", 12).move(.0100, .6580, .0050).shade([.62, .57, .46]).shade(dirt(1206, .05, .3)))
+    lay = lambda m: m.turn("y", 12).move(.0100, .6520, .0050)
+    puff = lambda u, v: .0085*np.clip(np.sin(pi*u), 0, 1)**.45*np.clip(1-((v-.5)/.5)**6, 0, 1)
+    fx.add("prints", lay(sheet(lambda u, v: ((u-.5)*.2130, .0035+puff(u, v)*(.8+.2*u), (.5-v)*.1500), 7, 7, face("news"), back=False)).shade(.92))
+    for k in range(4): fx.add("paper", lay(sheet(lambda u, v, k=k: ((u-.5)*(.2170-.0016*(k % 2)), .0004+.0010*k+0*u, (.5-v)*(.1530-.0014*(k % 3))), 1, 1, back=False)).shade(np.array([.62, .57, .46])*(.62+.10*k)))
 
 
 # --- Tie-line board -----------------------------------------------------

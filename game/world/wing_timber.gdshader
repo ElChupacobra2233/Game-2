@@ -20,11 +20,14 @@ void fragment() {
 	vec4 wood = textureGrad(surface,at/size,dx/size,dy/size);
 	vec4 shape = textureGrad(relief,at/size,dx/size,dy/size);
 	vec4 pores = wing_grit(at,dx,dy);
-	vec3 albedo = room_linear(wood.rgb)*vec3(1.52,1.60,1.66)*(1.+.10*pores.z);
+	// Wear follows the grain.
+	const vec2 GRAIN = vec2(.11,1.);
+	float streak = wing_grit(at*GRAIN,dx*GRAIN,dy*GRAIN).z;
+	vec3 albedo = room_linear(wood.rgb)*vec3(1.42,1.60,1.80)*(1.+.10*pores.z);
 	float edge = smoothstep(.1,.9,wing_arris(COLOR.a));
 	// Sleeves and plugs have been over the shelf for thirty-six years.
 	float rubbed = p.y<.80 && p.x<4.36 ? .22 : 0.;
-	float bare = smoothstep(.42,.80,edge+rubbed+.40*pores.z+.5*(wood.a-.5));
+	float bare = smoothstep(.34,.96,edge+rubbed+.34*streak+.08*pores.z+.5*(wood.a-.5));
 	albedo = mix(albedo,vec3(.140,.088,.046)*(.8+.5*wood.g),.72*bare);
 	float rough = mix(wood.a,.66,bare)+.05*pores.w;
 	vec2 slope = (shape.rg*2.-1.)*.8+pores.xy*.04;
