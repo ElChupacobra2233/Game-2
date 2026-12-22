@@ -7,6 +7,8 @@ const Last := preload("res://incidents/last_nine.gd")
 const Breath := Last.Breath
 const STAMP := Last.STAMP
 const DT := 1./30.
+## For the empty stretches. Longer frames would run into LONGEST_STEP.
+const LONG := .05
 const CAMPAIGN := "res://campaign/campaign.gd"
 const FIXTURE := "res://tests/campaign_fixture.gd"
 const NIGHT := ["tape","radio:155.7","checkin","map","directory","dial:6211","heard:motel_1","hangup","file_count","file",
@@ -541,7 +543,7 @@ func where_she_waits() -> void:
 		var from := clock
 		step(8.)
 		check(pace()>4.,"The clock moves, "+where)
-		until_time(STAMP,.1)
+		until_time(STAMP,LONG)
 		check(ids()==["handle","step","breath","hush","whisper"] and game.shift.ending_id=="nine_minutes","The same night, "+where)
 		check(clock-from<130.,"In %.1f s, %s" % [clock-from,where])
 	# She never hangs up, and turns round with it in her hand.
@@ -557,7 +559,7 @@ func where_she_waits() -> void:
 	check(game.items.receiver=="red" and glass().y==1.,"She turns with it")
 	game.player.turn_back()
 	step(1.)
-	until_time(STAMP,.1)
+	until_time(STAMP,LONG)
 	check(ids()==["handle","step","breath","hush","whisper"] and clock<150.,"Not nine real minutes, %.1f s" % clock)
 	# With her face at the lens there is only the porch, and it passes too.
 	knock()
@@ -573,7 +575,7 @@ func where_she_waits() -> void:
 	check(fastest<1.001,"A look through the lens")
 	step(8.)
 	check(is_equal_approx(pace(),slowly()),"A long one")
-	until_time(STAMP,.1)
+	until_time(STAMP,LONG)
 	check(ids()==["hush","whisper"] and game.shift.ending_id=="nine_minutes","Nothing moved while her face was at the glass")
 
 func on_the_glass(box:Control) -> bool:

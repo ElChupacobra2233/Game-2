@@ -2384,8 +2384,8 @@ func _process(dt:float) -> void:
 
 func _fade_out(dt:float) -> void:
 	if not closing.running:
-		# The stamp cuts off whatever she is listening to. An answer at the door
-		# is still being spoken.
+		# The stamp cuts off whatever she is listening to. An answer that ended
+		# the night before it is still being spoken.
 		if not full_shift and shift.time>=Shift.SELF+Shift.LEAD: dialogue.clear()
 		if modal=="strike": desk.knock_leave()
 		hud.plate.visible=false
