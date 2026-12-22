@@ -26,7 +26,7 @@ void fragment() {
 	albedo = mix(albedo,albedo*vec3(.72,.56,.36),smoothstep(.02,.30,ring));
 	albedo = mix(albedo,RUST*(.8+.5*shape.b),.62*smoothstep(.34,.95,ring+.05*pores.z));
 	float split = (mark.a-.5)*.06;
-	float open = wing_hairline(split+.007*(shape.b-.5),.0011,pixel);
+	float open = wing_crack(split,.007*(shape.b-.5),.0011,pixel);
 	// Lime has come out along it and hangs there.
 	float lime = exp(-abs(split)/.0085)*smoothstep(.02,.25,ring);
 	albedo = mix(albedo,vec3(.42,.39,.33),.55*lime);

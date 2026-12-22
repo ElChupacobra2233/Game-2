@@ -51,7 +51,7 @@ void fragment() {
 	rough = mix(rough,.80,.7*lime);
 
 	float split = (mark.a-.5)*.06;
-	float open = wing_hairline(split+.012*(body.r-.5),.0016,pixel);
+	float open = wing_crack(split,.012*(body.r-.5),.0016,pixel);
 	albedo = mix(albedo,vec3(.008),.9*open);
 	vec2 slope = (shape.rg*2.-1.)*(1.-.45*worn)+pores.xy*mix(.035,.09,worn);
 	NORMAL = mat3(VIEW_MATRIX)*wing_bump(g,slope);

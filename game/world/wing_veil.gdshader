@@ -7,6 +7,9 @@ uniform sampler2D ink : source_color, filter_linear_mipmap_anisotropic, repeat_d
 
 void fragment() {
 	vec4 page = texture(ink,UV);
-	ALPHA = page.a*COLOR.a;
-	ROOM_SURFACE(room_linear(page.rgb)*COLOR.rgb,.95,0.,1.,vec3(0.))
+	// Threads stay as strong as they are when they get finer than a pixel, and
+	// soot has made them darker than the wall behind.
+	bool web = UV.y>.505 && UV.x<.495;
+	ALPHA = COLOR.a*(web ? min(page.a*2.3,.92) : page.a);
+	ROOM_SURFACE(room_linear(page.rgb)*COLOR.rgb*(web ? .62 : 1.),.95,0.,1.,vec3(0.))
 }

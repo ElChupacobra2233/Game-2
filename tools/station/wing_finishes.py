@@ -271,7 +271,7 @@ def slab():
     hole, _ = domes(s, [(x, y0, q, q) for x, y0, q, _ in places])
     height -= np.minimum(hole * .8, .0034)
     height += .00010 * s.noise(.012, .005, .4)
-    tone = .5 + per(-.055, .055) + .035 * s.noise(.70, .10, 1.2) + .030 * grain * .5 + .020 * s.noise(.02, .005, .6) - .030 * knots
+    tone = .5 + per(-.072, .072) + .013 * s.noise(.70, .10, 1.2, (3., 1.)) + .030 * grain * .5 + .020 * s.noise(.02, .005, .6) - .030 * knots
     tone += .012 * rings * fade(-.6, .9, s.noise(.3, .08, 1.2, (4., 1.)))
     tone += .055 * np.clip(fin, 0., 1.) - .20 * fade(.0002, .0020, hole)
     # Lime that bled out along the fins.

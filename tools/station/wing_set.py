@@ -688,6 +688,19 @@ def webs():
     web((E, H, S), (E-.02, H-.01, S-.52), (E-.30, H-.24, S-.01), "web_a", 483)
     web((W+.01, H-.01, BEAMS[1]+.05), (W+.36, H-.01, BEAMS[1]+.06), (W+.02, H-.25, BEAMS[1]+.17), "web_b", 484)
     web((2.17, H-.005, 5.23), (2.38, H-.008, 5.19), (2.171, 2.62, 5.235), "web_b", 485)
+    # From the ladder up to the slab and across to the wall, over the board.
+    x, half = RAILS
+    web((x-half, H-.004, 6.93), (x-half+.004, H-.006, 6.42), (x-half-.012, BED+.070, 6.80), "web_a", 486)
+    web((x-half, H-.004, 5.26), (x-half, BED+.072, 5.20), (x-half-.004, H-.005, 5.60), "web_b", 487)
+    web((E-.004, H-.004, 6.15), (E-.006, 2.52, 6.09), (x+half, BED+.072, 6.22), "web_a", 488)
+    web((E-.004, H-.004, 4.90), (E-.005, 2.56, 4.94), (x+half, BED+.072, 5.05), "web_b", 489)
+    # Between the beam and the slab, and behind the conduits.
+    web((3.02, H-.004, BEAMS[1]-.052), (3.40, H-.006, BEAMS[1]-.058), (3.05, H-.150, BEAMS[1]-.052), "web_b", 490)
+    web((W+.004, H-.004, 5.44), (W+.006, 2.60, 5.40), (1.10, RAIL+.03, 5.70), "web_a", 491)
+    web((W+.004, H-.004, 7.24+.054), (W+.005, 2.58, 7.32), (1.40, H-.12, 7.295), "web_a", 492)
+    # Where the rack stands off the wall, and at the end of the hood.
+    web((3.62, 1.02, S-.004), (3.60, .73, S-.006), (3.80, 1.10, S-.004), "web_b", 493)
+    web((4.050, 2.284, 6.965), (E-.40, 2.52, 7.02), (4.070, 2.170, 6.975), "web_a", 494)
 
 
 def pencils():

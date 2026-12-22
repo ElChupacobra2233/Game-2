@@ -44,6 +44,13 @@ float wing_hairline(float off, float wide, float pixel) {
 	return (1.-smoothstep(.35*w,.75*w,abs(off)))*min(1.,wide/w);
 }
 
+// The same for a crack, whose signed distance is cut off at three centimetres.
+// Where one ends the distance jumps, and no line must show there.
+float wing_crack(float off, float stray, float wide, float pixel) {
+	float leap = length(vec2(dFdx(off),dFdy(off)))/max(pixel,1e-6);
+	return wing_hairline(off+stray,wide,pixel)*(1.-smoothstep(2.4,3.6,leap));
+}
+
 // How worn an edge looks. A band finer than a pixel would break into dashes.
 float wing_arris(float open) {
 	return (1.-open)/max(1.,2.6*fwidth(open));

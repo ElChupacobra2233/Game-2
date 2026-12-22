@@ -21,7 +21,7 @@ void fragment() {
 	vec2 dx = dFdx(at), dy = dFdy(at);
 	// The sheet is six courses high. Each time it repeats it starts two blocks
 	// further on, and every wall starts elsewhere in it.
-	float band = floor(p.y/1.2);
+	float band = floor(wing_shared(p,FRAGCOORD.xy).y/1.2);
 	float wall = abs(g.x)>.7 ? (g.x>0. ? 1. : 4.) : (g.z>0. ? 0. : 3.);
 	vec2 uv = vec2(at.x+.8*band+.4*wall,at.y)/vec2(2.4,1.2);
 	vec4 coat = textureGrad(surface,uv,dx/vec2(2.4,1.2),dy/vec2(2.4,1.2));
@@ -69,7 +69,7 @@ void fragment() {
 	albedo *= 1.-.30*rim-.35*seam*(1.-gone);
 	rough = clamp(rough+.10*dirt+.10*mark.r,.12,.97);
 
-	float open = wing_hairline(split+.0016*(tone-1.)*8.+.0004*pores.z,.0013,pixel);
+	float open = wing_crack(split,.0050*(tone-1.)+.0004*pores.z,.0013,pixel);
 	albedo = mix(albedo,vec3(.012,.011,.009),.9*open);
 	vec2 slope = shape.rg*2.-1.;
 	slope += pores.xy*mix(.10,.05,low)*(1.+1.5*max(deep,powder));
