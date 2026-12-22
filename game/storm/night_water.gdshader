@@ -289,12 +289,22 @@ void fragment() {
 		}
 	}
 	// The line where the water meets whatever stands up out of it here.
-	vec2 over = vec2(0.,max(1.2,.011*focal/far)/VIEWPORT_SIZE.y);
+	// The picture stands on its head in this renderer, and the projection says so.
+	vec2 over = vec2(0.,sign(PROJECTION_MATRIX[1][1])*max(1.2,.0075*focal/far)/VIEWPORT_SIZE.y);
 	vec4 above = back*vec4((SCREEN_UV+over)*2.-1.,textureLod(deep,SCREEN_UV+over,0.).r*2.-1.,1.);
 	vec3 wall = above.xyz/above.w;
 	float row = 2.6*texel*clamp(far/high,1.,30.);	// From one line of the picture to the next.
-	if (wall.y>level+.007 && wall.y<level+.16+row) rim = max(rim,1.-smoothstep(.012+row,.045+2.*row,distance(wall.xz,p.xz)));
-	lost += .045*rim;
+	if (wall.y>level+.0005 && wall.y<level+.12+row && far<30.) {
+		// A leaf ends right there. What stands goes on upwards.
+		above = back*vec4((SCREEN_UV+over*4.)*2.-1.,textureLod(deep,SCREEN_UV+over*4.,0.).r*2.-1.,1.);
+		vec3 higher = above.xyz/above.w;
+		if (higher.y>level+.012 && distance(higher.xz,wall.xz)<.06+row) {
+			// Each wave that comes along lifts it and lets it go.
+			float lift = sin(dot(p.xz,vec2(41.,-37.))-TIME*6.1)*sin(dot(p.xz,vec2(-17.,23.))+TIME*4.3+patch_.b*9.);
+			rim = max(rim,(1.-smoothstep(.008+row,.024+2.*row,distance(wall.xz,p.xz)))*(.55+.75*lift)*(1.-smoothstep(20.,30.,far)));
+		}
+	}
+	lost += .045*max(rim,0.);
 	// Froth that the ripples have pushed off a thing lies round it in pieces of
 	// one or two rings.
 	float coil = 0.;
@@ -460,7 +470,7 @@ void fragment() {
 		// A thing close by darkens the water it is seen in, too, so that its image
 		// starts out black and whole and goes to pieces on the way down.
 		float here = found.z>0. ? exp(-found.z/1.1) : 0.;
-		fresnel = mix(fresnel,sqrt(fresnel),.8*here);
+		fresnel = mix(fresnel,sqrt(fresnel),.85*sqrt(sqrt(here)));
 		// Light comes back from the first few centimetres, so the brown shows the
 		// slope of the waves, only softer.
 		vec3 body = matt*(1.-.72*here)*(night_dome(normalize(vec3(-soft.x,1.,-soft.y)))+max(level_-east*(soft.x+bend.x*catch_)-south*(soft.y+bend.y*catch_),level_*.10));
@@ -477,7 +487,8 @@ void fragment() {
 	seen = mix(seen,(FOAM+.02)*light,clamp(foam*.55+white*.42+coil*.38,0.,.9));
 	// Water climbs a hair up whatever stands in it, and that edge finds a lamp or
 	// the sky wherever it is.
-	seen += rim*(night_deck(normalize(vec3(-v.x,.22,-v.z)))*.26+level_*.12);
+	vec2 front = normalize(v.xz);
+	seen += max(rim,0.)*(night_deck(normalize(vec3(-v.x,.22,-v.z)))*.24+max(level_*.5+east*front.x+south*front.y,vec3(0.))*.20+PANES*(pane*.12));
 	seen = mix(seen,BARK*light+night_deck(reflect(-v,up))*.02,clamp(litter*.9,0.,.9));
 	// Warm lamps on brown water. What is left of them in the dark is grey.
 	float warm = max(gate,(1.-smoothstep(-6.,-3.6,p.x))*smoothstep(-9.,-5.,p.z));
