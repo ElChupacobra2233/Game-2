@@ -315,6 +315,7 @@ func _apply() -> void:
 	player.dead_zone=prefs.dead_zone
 	documents.dead_zone=prefs.dead_zone
 	documents.plain=prefs.contrast
+	documents.film=.021 if prefs.grain else 0.
 	documents.holds=prefs.hold
 	documents.use_key=prefs.keys_map.use
 	menu.plain=prefs.contrast

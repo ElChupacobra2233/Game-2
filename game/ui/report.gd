@@ -45,7 +45,8 @@ class Struck extends Control:
 	var edge := Rect2()
 	func _draw() -> void:
 		if edge.has_area(): draw_rect(edge,RUBBER,false,2.4)
-		for hit in hits: draw_char(hit.font,hit.at,hit.mark,hit.size,hit.ink)
+		# The machine has one type for the letter and the nought.
+		for hit in hits: draw_char(hit.font,hit.at,"O" if hit.mark=="0" else hit.mark,hit.size,hit.ink)
 
 var top := Control.new()
 var under:Names

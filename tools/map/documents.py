@@ -1,21 +1,16 @@
 """County dispatch extension card and the surviving carbon of the flood inquest."""
 import sys
-from printshop import Sheet, PAPER, RED, BLACK, DARK, GREEN, BLUE
+from printshop import Sheet, RED, BLACK, DARK, GREEN, BLUE, LEAD
 
 def directory():
-    s = Sheet(seed=97)
+    s = Sheet(paper="#ffffff",seed=97)
     label,box,line,circle = s.label,s.box,s.line,s.circle
-    # Photocopied on three-hole stock with a punched edge on the left.
-    for y in [275,1000,1725]:
-        circle(94,y,43,"#c0ae8d")
-        circle(91,y-6,40,"#322f29")
-        circle(93,y-9,37,"#151917")
-    line([(186,85),(186,1915)],"#b48f75",4)
+    line([(186,85),(186,1915)],DARK,4)
     s.seal(368,235,120)
     label(551,161,"BELLWETHER COUNTY",113,"narrow",DARK,"lm")
     label(553,284,"EMERGENCY COMMUNICATIONS     /     NIGHT DESK",55,"bold",DARK,"lm")
-    s.stamp(2457,195,"INTERNAL USE",82,-3)
-    label(2725,339,"ISSUED   11 / 01 / 97",40,"rubber",BLACK,"rm")
+    s.stamp(2457,195,"INTERNAL USE",82,-3,BLACK,"narrow")
+    label(2725,339,"ISSUED   11 / 01 / 97",40,"struck",BLACK,"rm")
     line([(275,391),(2860,391)],DARK,10)
     line([(275,413),(2860,413)],DARK,3)
     # Read the cab telephone number in its own column, well clear of the map code.
@@ -25,8 +20,8 @@ def directory():
     ]
     for y,title,note in headers:
         box((275,y-53,2860,y+53),GREEN)
-        label(317,y-3,title,70,"narrow",PAPER,"lm")
-        label(2815,y,note,48,"rubber",PAPER,"rm")
+        label(317,y-3,title,70,"narrow","#ffffff","lm")
+        label(2815,y,note,48,"bold","#ffffff","rm")
     phones = [
         ("B2","School Bus 7","Cal Mercer","cab","2174"),
         ("B3","Medic 3","Lenora Pike","County Hospital","3103"),
@@ -41,44 +36,45 @@ def directory():
         for i,(grid,title,who,site,num) in enumerate(rows):
             y = y0+i*137
             if i%2 == 0:
-                box((275,y-64,2860,y+64),"#e6dec0")
+                box((275,y-64,2860,y+64),"#dedede")
             line([(275,y+65),(2860,y+65)],"#7d806b",3)
-            label(320,y,grid,52,"rubber",GREEN,"lm")
+            label(320,y,grid,52,"struck",GREEN,"lm")
             label(493,y-2,title,74,"narrow",BLACK,"lm")
-            label(1219,y,who,61,"type",BLACK,"lm")
+            label(1219,y,who,61,"typed",BLACK,"lm")
             label(1843,y,site,53,"reg",BLACK,"lm")
-            label(2763,y,num,92,"rubber",DARK,"rm")
+            label(2763,y,num,92,"struck",DARK,"rm")
         for x in [446,1166,1790,2400]:
             line([(x,y0-73),(x,y0+340)],"#7d806b",3)
-    s.ring(2663,899,166,58,BLUE,.08)
-    label(2862,906,"beds?",42,"ink",BLUE,angle=8)
     # Outdated lines are marked as such. The crossed-out extension still answers.
     line([(275,1650),(2860,1650)],DARK,4)
-    label(301,1605,"RETIRED    /    D3    Old Telephone Exchange",47,"rubber",BLACK,"lm")
-    label(2708,1606,"EXT. 0009      VHF 150.9",52,"rubber",BLACK,"rm")
-    s.scribble([(297,1620),(1085,1605),(1730,1592),(2390,1610),(2752,1599)],RED,5)
-    label(1466,1720,"Dispatch, the tower and the old exchange are on one breaker.",76,"ink",BLUE,angle=1)
-    label(1425,1828,"Battery keeps local radio up. Valley calls roll over.    — Kit",76,"ink",BLUE,angle=1)
-    label(2845,1932,"BCES    14–C      •      1 OF 1",31,"rubber",GREEN,"rm")
+    label(301,1605,"RETIRED    /    D3    Old Telephone Exchange",47,"struck",BLACK,"lm")
+    label(2708,1606,"EXT. 0009      VHF 150.9",52,"struck",BLACK,"rm")
+    label(2845,1932,"BCES    14–C      •      1 OF 1",33,"struck",BLACK,"rm")
+    # Copied for tonight on white three-hole stock. The binder of the original had
+    # two other holes. What Kit wrote on it is ink.
+    s.photocopy("#f3f0e6",skew=-.46,shift=(5,-4),ghosts=[(66,618,36),(63,1382,36)],streaks=[(.713,.34)])
+    s.holes = [(94,y,41) for y in (275,1000,1725)]
+    s.loop(*s.at(2656,897),150,56,BLUE,.06,"ball",6.5)
+    label(*s.at(2915,888),"beds?",50,"kit",BLUE,angle=8)
+    s.drag([s.at(*spot) for spot in [(290,1622),(1085,1605),(1730,1592),(2390,1610),(2766,1596)]],RED,width=11)
+    label(1466,1716,"Dispatch, the tower and the old exchange are on one breaker.",80,"kit",BLUE,angle=1)
+    label(1425,1824,"Battery keeps local radio up. Valley calls roll over.    — Kit",80,"kit",BLUE,angle=1)
     s.finish("directory",[("y",1025)],.88,"--proof" in sys.argv)
 
 def archive():
-    stock = "#e9d5b1"
+    stock = "#eedab7"
     s = Sheet(paper=stock,seed=65)
     label,box,line,circle = s.label,s.box,s.line,s.circle
-    ink = "#34313c"
-    purple = "#554870"
+    ink = "#1e1c24"
+    purple = "#241c3a"
     # Faint worn tractor feed, carbon copy type and horizontal ruled ledger.
     for x in [57,2943]:
         line([(x+(-48 if x>1500 else 48),23),(x+(-48 if x>1500 else 48),1977)],"#b4a286",2)
-        for y in range(54,1980,89):
-            circle(x,y,20,"#d0b992")
-            circle(x,y-4,18,"#3a3632")
-            circle(x,y-7,15,"#211e1d")
+        s.holes += [(x,y,18) for y in range(54,1980,89)]
     label(219,142,"BELLWETHER   •   TELEPHONE EXCHANGE",84,"serif",ink,"lm")
-    label(223,248,"RELIEF REGISTER   /   BOARD NO. 2",59,"rubber",ink,"lm")
-    label(2730,253,"16 NOV 1965",67,"rubber",purple,"rm")
-    s.stamp(2360,133,"FILE COPY",73,4,RED)
+    label(223,248,"RELIEF REGISTER   /   BOARD NO. 2",59,"struck",ink,"lm")
+    label(2730,253,"16 NOV 1965",67,"struck",purple,"rm")
+    s.stamp(2360,133,"FILE COPY",73,4,RED,"narrow")
     line([(220,335),(2780,335)],ink,7)
     line([(220,348),(2780,348)],ink,3)
     for x,t in [(263,"TIME"),(663,"OPR."),(1052,"RECORD OF INTERRUPTION")]:
@@ -98,19 +94,20 @@ def archive():
     for i,record in enumerate(entries):
         y = 543+i*131
         for x,t in zip((263,663,1052),record):
-            label(x,y,t,64,"type",purple,"lm")
-    s.ring(416,675,164,54,RED,-.03)
-    s.ring(416,935,164,57,RED,.05)
-    s.scribble([(353,737),(244,784),(247,844),(348,884)],RED,6)
-    s.scribble([(321,864),(347,890),(353,859)],RED,6)
-    s.scribble([(1044,674),(1562,679),(2061,670),(2631,685)],RED,5)
-    label(2040,1350,"Cross out the second name before filing.",72,"ink",RED,angle=2)
-    s.stamp(751,1441,"WITHHELD",77,-6,RED)
+            label(x,y,t,64,"typed",purple,"lm")
+    s.loop(416,675,164,54,RED,-.03)
+    s.loop(416,935,164,57,RED,.05)
+    s.drag([(353,737),(244,784),(247,844),(348,884)],RED)
+    s.drag([(321,862),(349,888),(355,855)],RED)
+    s.drag([(1030,672),(1562,681),(2061,668),(2652,687)],RED,width=13)
+    label(2040,1350,"Cross out the second name before filing.",78,"orders",RED,angle=2)
+    s.stamp(751,1441,"WITHHELD",77,-6,RED,"narrow")
     line([(224,1545),(2781,1545)],ink,4)
-    label(273,1620,"TEST PAIR    0009    /    150.9 MHz",61,"rubber",ink,"lm")
-    label(1462,1748,"If two of us report for duty, bolt the door.",94,"ink",BLUE,angle=1)
-    label(1578,1863,"Ask for the first entry.     — R. Rowe",89,"ink",BLUE,angle=1)
-    label(2760,1932,"FORM 11-B    03/62",34,"rubber",ink,"rm")
+    label(273,1620,"TEST PAIR    0009    /    150.9 MHz",61,"struck",ink,"lm")
+    # In the pencil that lay on the board.
+    label(1462,1740,"If two of us report for duty, bolt the door.",100,"rowe",LEAD,angle=1,room=1560)
+    label(1578,1862,"Ask for the first entry.     — R. Rowe",100,"rowe",LEAD,angle=1,room=1270)
+    label(2760,1932,"FORM 11-B    03/62",34,"struck",ink,"rm")
     s.finish("archive",[("x",1474),("y",1510),("y",515)],1.36,"--proof" in sys.argv)
 
 if __name__ == "__main__":

@@ -82,7 +82,7 @@ func exercise_scene() -> void:
 	check(book.journal_size==20,"Enlarge text without closing the keypad")
 	if large:
 		await navigate(JOY_BUTTON_RIGHT_SHOULDER,6)
-		check(book.journal_size==32 and book.editor.get_theme_font_size("font_size")==32,"Maximum notebook text size")
+		check(book.journal_size==32 and book.penned(32)>=38 and book.editor.get_theme_font_size("font_size")==book.penned(32),"Maximum notebook text size")
 		check(not book.journal_help.get_global_rect().intersects(game.hud.caption_bg.get_global_rect()),"Large captions clear the writing controls")
 	await capture("writing")
 	await navigate(JOY_BUTTON_DPAD_DOWN,2)

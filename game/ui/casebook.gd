@@ -5,7 +5,7 @@ const LEDGER := preload("res://art/journal.png")
 const LAMP := preload("res://ui/page_light.gdshader")
 const PLACE := Rect2(73,44,1134,632)
 const STAMP := Color("80362a")
-const IRON := Color("44504b")
+const IRON := Color("36403c")
 const BLUE := Color("173d51")
 const ROWS := 5
 # The printed file starts with administrative subjects. A signed entry

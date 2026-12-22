@@ -14,6 +14,7 @@ const INK := Color("151e1f")
 const PAPER := Color("e2d9bd")
 const GREEN := Color("9cf5a7")
 const DARK := Color("0e1515f8")
+const WORD := 2	# Pixels that every space between two words gets on top.
 var device := 0
 var dead_zone := 0.16
 var scroll_remainder := 0.
@@ -26,8 +27,11 @@ var use_top_margin := false
 func _ready() -> void:
 	# Ship a deterministic fallback for arrows and check marks even when a
 	# clean desktop has no matching system fonts installed.
-	for font in [BODY,BOLD,DISPLAY]:
+	for font in [BODY,BOLD,DISPLAY,preload("res://desk/DeskPencil.ttf")]:
 		if font.fallbacks.is_empty(): font.fallbacks=[MONO]
+	# Barlow is spaced for signs. At the size of a caption its words close up.
+	for font in [BODY,BOLD]:
+		font.set_extra_spacing(0,TextServer.SPACING_SPACE,WORD)
 	size = Vector2(1280,720)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	get_viewport().size_changed.connect(recenter)
@@ -136,7 +140,7 @@ func label(parent:Node, content:String, rect:Rect2, font_size:int=20, color:Colo
 	place(l,parent,rect)
 	return l
 
-func shadow(l:Label) -> void:
+func shadow(l:Control) -> void:
 	l.add_theme_color_override("font_shadow_color",Color.BLACK)
 	l.add_theme_constant_override("shadow_offset_x",1)
 	l.add_theme_constant_override("shadow_offset_y",2)
@@ -186,9 +190,22 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 			fg = INK
 			hot = Color("913e32")
 		"pencil":
+			# Lettering on a page. A red pencil goes under what is chosen.
 			bg = Color.TRANSPARENT
 			fg = INK
-			hot = Color("8f3a2eeb")
+			hot = Color.TRANSPARENT
+			text_hot = Color("82201a")
+		"bare":
+			# Lettering on the dark below a page. What is chosen is lit and ruled.
+			bg = Color.TRANSPARENT
+			hot = Color.TRANSPARENT
+			text_hot = Color("ffcf87")
+		"tab":
+			# Letters pressed white into the tape of a divider.
+			bg = Color.TRANSPARENT
+			fg = Color("e2dac4")
+			hot = Color.TRANSPARENT
+			text_hot = Color("ffcf87")
 		"key":
 			font = MONO
 			bg = Color("e5ddc6")
@@ -207,11 +224,18 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 		if theme_id == "key":
 			style.border_width_bottom = 4
 			style.border_color = Color("877e68")
-		if state=="focus":
+		if theme_id in ["bare","tab"]:
+			if is_hot:
+				style.border_width_bottom = 2 if theme_id=="bare" else 3
+				style.border_color = text_hot
+				style.expand_margin_bottom = -3.
+				style.set_corner_radius_all(0)
+		elif state=="focus" and theme_id!="pencil":
 			style.border_width_left=3
 			style.border_color=text_hot
 		b.add_theme_stylebox_override(state,style)
 		b.add_theme_color_override("font_"+("" if state=="normal" else state+"_")+"color",text_hot if is_hot else fg)
+	if theme_id=="bare": shadow(b)
 	if theme_id=="pencil": b.draw.connect(_ruled.bind(b))
 	b.pressed.connect(send.bind(id))
 	b.mouse_entered.connect(func():
@@ -227,11 +251,29 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 	actions.append(b)
 	return b
 
-## Whatever can be pressed on a written page is boxed in with the desk's pencil.
-## The four strokes belong to the word, so they stay put when it is drawn again.
+## Whatever can be pressed on a written page has a thin pencil line under it, and
+## a red one drawn twice when it is chosen.
 func _ruled(b:Button) -> void:
-	boxed(b,Rect2(Vector2.ZERO,b.size),b.text)
+	var chosen := b.has_focus() or b.is_hovered()
+	var points := b.get_theme_font_size("font_size")
+	var wide := minf(BOLD.get_string_size(b.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x,b.size.x-8.)
+	var left := (b.size.x-wide)*.5 if b.alignment==HORIZONTAL_ALIGNMENT_CENTER else b.get_theme_stylebox("normal").content_margin_left
+	var hand := RandomNumberGenerator.new()
+	hand.seed = hash(b.text)
+	for pass_ in 2 if chosen else 1:
+		var line := PackedVector2Array()
+		var lead := PackedColorArray()
+		var low := b.size.y*.5+BOLD.get_height(points)*.5+hand.randf_range(-.5,1.)+pass_*1.6
+		var lean := hand.randf_range(-1.2,1.2)
+		var steps := maxi(6,roundi(wide/7.))
+		for i in steps+1:
+			var t := float(i)/steps
+			line.append(Vector2(left-4.+(wide+9.)*(t if pass_==0 else 1.-t*.93),low+lean*(t-.5)+sin(t*PI)*.9+hand.randf_range(-.25,.25)))
+			lead.append(Color(.62,.12,.08,hand.randf_range(.62,.95)) if chosen else Color(.15,.165,.18,hand.randf_range(.16,.42)))
+		b.draw_polyline_colors(line,lead,2.4 if chosen else 1.2,true)
 
+## A name on the page is boxed in with the desk's pencil. The four strokes belong
+## to the word, so they stay put when it is drawn again.
 static func boxed(b:Control,box:Rect2,words:String) -> void:
 	var hand := RandomNumberGenerator.new()
 	hand.seed = hash(words)

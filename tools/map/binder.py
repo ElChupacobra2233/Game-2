@@ -42,11 +42,8 @@ class Form(Sheet):
             assert font(face, size).getlength(words) <= limit, (words, size, limit)
         self.label(x, y, words, size, face, ink, anchor, **options)
 
-    def punch(self, x=90, ys=(281, 1000, 1719), r=42, edge="#baa878"):
-        for y in ys:
-            self.circle(x, y+4, r, edge)
-            self.circle(x-3, y-2, r-3, "#403530")
-            self.circle(x-3, y-6, r-6, "#181811")
+    def punch(self, x=90, ys=(281, 1000, 1719), r=42):
+        self.holes += [(x, y, r) for y in ys]
 
     def dash(self, points, color, width, stride=28, ratio=.6):
         for x, y, a in walk(points, stride):
@@ -62,51 +59,52 @@ class Form(Sheet):
 
 @page
 def roster():
-    s = Form("#f1e4b8", 5036)
+    s = Form("#ffffff", 5036)
     t = s.text
-    rule, line, mark = "#8a8360", "#143b3b", "#993f22"
-    s.box((0, 0, 167, 2000), "#dfc88e")
-    s.punch()
+    rule, line, mark = "#6a6a6a", "#101416", "#303030"
     s.line([(181, 0), (181, 2000)], mark, 3)
     s.line([(189, 0), (189, 2000)], mark, 2)
     s.seal(385, 192, 106, line)
     t(543, 139, "FLOOD DUTY ROSTER", 115, "narrow", line)
     t(546, 252, "BELLWETHER COUNTY     /     NIGHT DESK", 52, "bold", line)
-    s.stamp(2486, 154, "15 NOV 1997", 80, 4, mark)
-    t(2850, 287, "SUPPLEMENT   14–C", 40, "rubber", line, "rm")
+    s.stamp(2486, 154, "15 NOV 1997", 80, 4, mark, "narrow")
+    t(2850, 287, "SUPPLEMENT   14–C", 40, "struck", line, "rm")
     s.line([(271, 347), (2860, 347)], line, 8)
     s.box((272, 372, 2860, 481), line)
-    t(320, 423, "ON CALL", 70, "narrow", PAPER)
-    t(2800, 423, "BEIGE PHONE    /    DIAL FOUR DIGITS", 49, "rubber", PAPER, "rm")
+    t(320, 423, "ON CALL", 70, "narrow", "#ffffff")
+    t(2800, 423, "BEIGE PHONE    /    DIAL FOUR DIGITS", 49, "bold", "#ffffff", "rm")
     for i, (grid, place, name, role, number) in enumerate(NIGHT):
         y = 564 + 152*i
         if i % 2 == 0:
-            s.box((272, y-76, 2860, y+76), "#e3d6a9")
+            s.box((272, y-76, 2860, y+76), "#dcdcdc")
         s.line([(272, y+76), (2860, y+76)], rule, 3)
-        t(312, y, grid, 53, "rubber", line)
+        t(312, y, grid, 53, "struck", line)
         t(484, y-4, place, 81, "narrow", line, limit=665)
-        t(1247, y-4, name, 67, "rubber", BLACK, limit=500)
+        t(1247, y-4, name, 67, "struck", BLACK, limit=500)
         t(1800, y-3, role, 58, "reg", BLACK, limit=558)
-        t(2795, y-3, number, 97, "rubber", line, "rm")
+        t(2795, y-3, number, 97, "struck", line, "rm")
     for x in (439, 1195, 1764, 2417):
         s.line([(x, 486), (x, 1248)], rule, 3)
-    s.ring(2678, 1170, 184, 65, BLUE, .05)
-    s.scribble([(2540, 1225), (2523, 1279), (2386, 1319), (2290, 1316)], BLUE, 5)
-    note = "Lyle said he’d stay up until the river turns.    — Kit"
-    t(1360, 1335, note, 84, "ink", BLUE, "mm", angle=1)
     for top, heading, records in [(1453, "LOCAL", LOCAL), (1662, "VHF  /  MHz", RADIO)]:
         s.line([(272, top), (2860, top)], line, 5)
         s.box((272, top+10, 665, top+197), line)
-        t(469, top+104, heading, 59, "narrow", PAPER, "mm")
+        t(469, top+104, heading, 59, "narrow", "#ffffff", "mm")
         for i, (name, number) in enumerate(records):
             x = 943 + 545*i
             if i:
                 s.line([(x-270, top+12), (x-270, top+196)], rule, 3)
             t(x, top+54, name, 58, "narrow", line, "mm")
-            t(x, top+137, number, 75, "rubber", line, "mm")
+            t(x, top+137, number, 75, "struck", line, "mm")
     s.line([(272, 1871), (2860, 1871)], line, 5)
-    t(275, 1931, "GRID REFERENCES    •    COUNTY ROAD INDEX    04 / 97", 33, "rubber", line)
-    t(2850, 1931, "EMERGENCY SERVICES     BCES 14–C / A", 33, "rubber", line, "rm")
+    t(275, 1931, "GRID REFERENCES    •    COUNTY ROAD INDEX    04 / 97", 35, "struck", line)
+    t(2850, 1931, "EMERGENCY SERVICES     BCES 14–C / A", 35, "struck", line, "rm")
+    # Run off on the goldenrod that the county keeps for supplements.
+    s.photocopy("#f0e2b2", skew=.52, shift=(-4, 6), streaks=[(.286, .30), (.291, .16)])
+    s.punch(97)
+    s.loop(*s.at(2678, 1168), 176, 62, BLUE, .05, "ball", 6.5)
+    s.drag([s.at(2540, 1228), s.at(2523, 1279), s.at(2386, 1319), s.at(2290, 1316)], BLUE, "ball", 6)
+    note = "Lyle said he’d stay up until the river turns.    — Kit"
+    t(1360, 1335, note, 88, "kit", BLUE, "mm", angle=1)
     words = ["Bellwether County • Flood duty roster • 15 Nov 1997",
              "Night desk supplement • Use the wall map for grid references.",
              "", "On call • Beige phone • Dial four digits"]
@@ -139,16 +137,16 @@ def gates():
     for inset, width in [(51,5),(63,2)]:
         s.box((inset, inset, 3000-inset, 2000-inset), None, pale, width)
     for x, name in zip([416,1136,1856,2576], "ABCD"):
-        t(x, 28, name, 30, "rubber", pale, "mm")
-        t(x, 1970, name, 30, "rubber", pale, "mm")
+        t(x, 28, name, 30, "struck", pale, "mm")
+        t(x, 1970, name, 30, "struck", pale, "mm")
     s.line([(64,320),(2935,320)], pale, 5)
     s.line([(64,1645),(2935,1645)], pale, 5)
     s.line([(1600,320),(1600,1645)], pale, 5)
     t(137,161,"SPILLWAY SELECTOR",109,"narrow",light)
-    t(140,256,"BELLWETHER HYDRO    /    EMERGENCY CONTROL",48,"rubber",pale)
+    t(140,256,"BELLWETHER HYDRO    /    EMERGENCY CONTROL",48,"struck",pale)
     s.line([(2230,65),(2230,320)], pale, 4)
     t(2290,143,"CONTROL ROOM",55,"narrow",light)
-    t(2292,233,"EXT. 4820",69,"rubber",pencil)
+    t(2292,233,"EXT. 4820",69,"struck",pencil)
     # Plan view of the gates. A dark casing separates the channels from the grid.
     def channel(path):
         points=spline(path)
@@ -162,7 +160,7 @@ def gates():
     def signal(x,y,index):
         # The panel and number keys start at one. Only telemetry events are zero-based.
         s.circle(x,y,57,dark,light,5)
-        t(x,y,f"{index+1:02d}",59,"rubber",pencil,"mm")
+        t(x,y,f"{index+1:02d}",59,"struck",pencil,"mm")
     # Reservoir rim, retaining walls and three outlets.
     bank = [(370,523),(423,540),(459,602),(524,610),(583,687),(629,699),(653,791),
             (952,791),(982,722),(1038,714),(1132,637),(1164,558),(1191,519)]
@@ -173,7 +171,7 @@ def gates():
         for x in range(int(start),int(end)-43,63):
             s.line([(x,y),(x+38,y)],pale,3)
     s.line(bank, light, 7)
-    t(806,451,"RESERVOIR",59,"rubber",light,"mm")
+    t(806,451,"RESERVOIR",59,"struck",light,"mm")
     for k in range(2):
         d = 1 if k==0 else -1
         x = 590 if k==0 else 1024
@@ -210,7 +208,7 @@ def gates():
     # Survey north and revision identifier.
     s.arrow([(225,655),(225,491)],light,5,49)
     t(225,437,"N",59,"serif",light,"mm")
-    t(136,1565,"PLAN    /    NOT TO SCALE",38,"rubber",pale)
+    t(136,1565,"PLAN    /    NOT TO SCALE",38,"struck",pale)
     t(1682,401,"ONE CHANNEL AT A TIME",64,"narrow",pencil)
     for i,(name,action,warning) in enumerate(GATES):
         y = 516 + 287*i
@@ -223,12 +221,12 @@ def gates():
     s.line([(1488,1645),(1488,1936)],pale,4)
     s.line([(2204,1645),(2204,1936)],pale,4)
     t(147,1755,"WATER LEVEL",74,"narrow",light)
-    t(147,1842,"HEAD   /   METRES",46,"rubber",pale)
+    t(147,1842,"HEAD   /   METRES",46,"struck",pale)
     for x,value,title in [(1129,"10.5 m","WATCH   /   AMBER"),(1846,"11.2 m","SPILL")]:
-        t(x,1742,value,92,"rubber",pencil,"mm")
+        t(x,1742,value,92,"struck",pencil,"mm")
         t(x,1859,title,61,"narrow",light,"mm")
-    t(2270,1746,"DWG   H–04",61,"rubber",light)
-    t(2270,1840,"REV. 6    02/93",46,"rubber",pale)
+    t(2270,1746,"DWG   H–04",61,"struck",light)
+    t(2270,1840,"REV. 6    02/93",46,"struck",pale)
     words = ["Bellwether Hydro • Emergency control • H–04 • February 1993",
              "Spillway selector • Control room 4820", "",
              "Water level in metres", "10.5 m   WATCH / AMBER", "11.2 m   SPILL", "",
@@ -264,7 +262,7 @@ def mast(s, x, y, lower):
             s.line([(x-18,cy),(x+18,cy)],s.stock,5)
         else:
             s.circle(x,cy,17,s.stock)
-        s.text(x+140,cy, "LIT" if on else "DARK",50,"rubber",RED if on else ink)
+        s.text(x+140,cy, "LIT" if on else "DARK",50,"struck",RED if on else ink)
 
 
 @page
@@ -273,11 +271,11 @@ def pairs():
     t = s.text
     ink, plate, cream, green = "#183638", "#2d433f", "#f2e6c4", "#284d4b"
     # A contact print of the physical board, with mounting screws and paper legends.
-    s.punch(94,r=38,edge="#b2b8a1")
+    s.punch(94,r=38)
     s.line([(161,75),(161,1918)],green,4)
     t(240,153,"LINE IDENTIFICATION",109,"narrow",ink)
-    t(241,258,"BELLWETHER TELEPHONE SERVICE   /   BATTERY BOARD",47,"rubber",green)
-    s.stamp(2450,173,"FIELD COPY",80,3,BLUE)
+    t(241,258,"BELLWETHER TELEPHONE SERVICE   /   BATTERY BOARD",47,"struck",green)
+    s.stamp(2450,173,"FIELD COPY",80,3,BLUE,"narrow")
     s.line([(240,327),(2860,327)],green,7)
     s.line([(240,342),(2860,342)],green,2)
     s.box((241,406,1491,1456),plate,ink,8)
@@ -292,9 +290,9 @@ def pairs():
         y = 604+137*i
         s.box((333,y-49,692,y+49),cream)
         s.box((1026,y-49,1402,y+49),cream)
-        t(355,y,"0"+str(i+1),47,"rubber",green)
+        t(355,y,"0"+str(i+1),47,"struck",green)
         t(453,y,src,61,"narrow",ink)
-        t(1049,y,"0"+str(i+1),47,"rubber",green)
+        t(1049,y,"0"+str(i+1),47,"struck",green)
         t(1143,y,dst,61,"narrow",ink,limit=244)
         for x,rim in [(762,WIRE_COLORS[i]),(959,cream)]:
             s.circle(x,y,49,rim)
@@ -304,7 +302,7 @@ def pairs():
     # The two test branches cross without joining. Stroke and bridge shape both
     # identify the selected lead, even without colour vision.
     t(1625,456,"TOWER FEED TEST",79,"narrow",ink)
-    t(2854,454,"CAM 04",58,"rubber",green,"rm")
+    t(2854,454,"CAM 04",58,"struck",green,"rm")
     t(1626,560,"Trace lamps to the source for 03 TOWER.",64,"reg",green,limit=1230)
     mast(s,1801,709,True)
     mast(s,2445,709,False)
@@ -316,7 +314,7 @@ def pairs():
     for x,item in [(1801,"01   DAM"),(2445,"05   DESK")]:
         s.circle(x,1300,17,s.stock,ink,5)
         s.box((x-170,1324,x+285,1441),None,ink,4)
-        t(x+57,1380,item,62,"rubber",ink,"mm")
+        t(x+57,1380,item,62,"struck",ink,"mm")
     s.line([(239,1519),(2860,1519)],ink,5)
     s.line([(1512,1559),(1512,1868)],ink,3)
     t(241,1611,"Source first, then destination.",68,"narrow",ink)
@@ -324,10 +322,10 @@ def pairs():
     t(241,1808,"Keep it in place through the incident time.",60,"reg",ink)
     t(1590,1611,"05   TAPE records sworn traffic.",65,"narrow",ink)
     t(1590,1712,"06   SHUNT isolates without answering.",62,"narrow",ink)
-    t(1590,1812,"OLD is the flood party line.   — Lyle",76,"ink",BLUE)
+    t(1590,1812,"OLD is the flood party line.   — Lyle",80,"lyle",BLUE,room=1200)
     s.line([(240,1888),(2860,1888)],ink,4)
-    t(241,1940,"TEST    LISTEN      /      CUT    DISCONNECT      /      STANDBY DC",38,"rubber",green)
-    t(2855,1940,"T–18    REV 09/89",38,"rubber",green,"rm")
+    t(241,1940,"TEST    LISTEN      /      CUT    DISCONNECT      /      STANDBY DC",38,"struck",green)
+    t(2855,1940,"T–18    REV 09/89",38,"struck",green,"rm")
     words = ["Bellwether Telephone Service • Battery board • T–18",
              "Line identification • Field copy", "",
              "Source first, then destination. Reusing a destination moves the lead. Keep it in place through the incident time.",
@@ -355,15 +353,15 @@ TIMES = [
 
 @page
 def routes():
-    s = Form("#eee7c9",1543)
+    s = Form("#ffffff",1543)
     t = s.text
-    ink, red, green = "#293333","#962d1d","#245248"
+    ink, red, green = "#1b2020","#30201c","#20302b"
     s.box((61,59,2939,1941),None,ink,6)
     s.box((72,70,2928,1930),None,ink,2)
     s.seal(230,207,94)
     t(385,174,"FIELD APPROACHES",99,"narrow",ink)
     t(387,265,"BELLWETHER COUNTY    /    RESPONSE NOTES",44,"bold",green)
-    s.stamp(2293,203,"NIGHT CREW",66,3,red)
+    s.stamp(2293,203,"NIGHT CREW",66,3,red,"narrow")
     t(2772,147,"N",53,"serif",ink,"mm")
     s.arrow([(2772,306),(2772,192)],green,7,50)
     s.line([(72,348),(2928,348)],ink,6)
@@ -372,7 +370,7 @@ def routes():
     for i,(code,name) in enumerate([("G2","GRANGE HALL"),("D3","PACKING SPUR"),("F4","FIR BEND CAMP")]):
         x = 76+951*i
         s.box((x,351,x+943,461),green)
-        t(x+55,402,code,54,"rubber",s.stock)
+        t(x+55,402,code,54,"struck",s.stock)
         t(x+196,402,name,71,"narrow",s.stock)
     # The shelter has a north kitchen. The switch room opens off the west wall.
     s.box((154,530,942,1174),"#e4ddbc",ink,12)
@@ -397,7 +395,7 @@ def routes():
     s.box((211,1004,353,1101),None,ink,4)
     for x in range(231,352,33):
         s.line([(x,1022),(x,1085)],ink,8)
-    t(724,799,"HALL",57,"rubber",green,"mm")
+    t(724,799,"HALL",57,"struck",green,"mm")
     for y in (887,955,1023):
         for x in (653,766):
             s.box((x,y,x+93,y+38),None,green,4)
@@ -417,7 +415,7 @@ def routes():
     s.box((1454,532,1538,734),ink)
     s.line([(1497,542),(1497,702)],s.stock,5)
     s.arrow([(1497,553),(1497,705)],s.stock,9,36)
-    t(1237,594,"LEVER",55,"rubber",green,"mm")
+    t(1237,594,"LEVER",55,"struck",green,"mm")
     s.arrow([(1338,594),(1435,594)],green,6,24)
     # Shapes, words and path geometry all convey the selection.
     s.draw.polygon([(1258,702),(1360,878),(1156,878)],s.stock,outline=red,width=12)
@@ -433,7 +431,7 @@ def routes():
     t(1733,1225,"WHITE DIAMOND",55,"narrow",ink,"mm")
     t(1261,1304,"Sand drag",59,"reg",ink,"mm")
     t(1733,1304,"Through road",59,"reg",ink,"mm")
-    t(1261,1371,"STOP",58,"rubber",red,"mm")
+    t(1261,1371,"STOP",58,"struck",red,"mm")
     # The ford is on the river to the west. The high trail links the forest
     # service road to the cemetery, northeast of the camp.
     river=spline([(2105,483),(2114,573),(2053,734),(2099,868),(2112,1037),(2057,1155),(2118,1210)])
@@ -470,10 +468,16 @@ def routes():
         y=1625+i*108
         s.line([(132,y-56),(1880,y-56)],"#998d66",3)
         t(155,y,unit,63,"narrow",ink)
-        t(502,y,number,57,"rubber",green)
+        t(502,y,number,57,"struck",green)
         t(866,y,duration,62,"reg",ink,limit=996)
+    # White copies for the crews. Somebody has gone over the two dangers in red.
+    s.photocopy("#eeeee9",skew=-.38,shift=(-3,5),streaks=[(.119,.22),(.872,.30)],dark=.06)
+    s.drag([s.at(1253,690),s.at(1372,886),s.at(1144,888),s.at(1246,694)],RED,width=14)
+    s.drag([s.at(2042,902),s.at(2112,968),s.at(2182,1032)],RED,width=15)
+    s.drag([s.at(2180,904),s.at(2110,966),s.at(2046,1034)],RED,width=15)
     # A motel message slip tucked into the field guide. The tree is another
     # way to match a caller's description if the player missed the ice noise.
+    green = "#245248"
     s.box((1985,1483,2896,1909),"#af9e78")
     s.box((1976,1474,2887,1900),"#faf1d8")
     s.box((1993,1494,2869,1882),None,green,4)
@@ -482,13 +486,13 @@ def routes():
     s.box((x0-9,y0+83,x0+9,y0+222),green)
     for dy,w,h in [(0,45,85),(37,61,95),(75,75,102),(121,89,85)]:
         s.draw.polygon([(x0,y0+dy),(x0+w,y0+dy+h),(x0,y0+dy+h-17),(x0-w,y0+dy+h)],green)
-    t(2112,1817,"F2",50,"rubber",green,"mm")
+    t(2112,1817,"F2",50,"struck",green,"mm")
     s.line([(2228,1533),(2228,1849)],green,3)
     t(2541,1574,"PINE REST",76,"serif",green,"mm")
-    t(2541,1647,"MOTOR COURT   •   6211",39,"rubber",green,"mm")
+    t(2541,1647,"MOTOR COURT   •   6211",39,"struck",green,"mm")
     s.line([(2278,1696),(2805,1696)],"#a3a180",3)
-    t(2538,1740,"Room 6 is by",68,"ink",BLUE,"mm",angle=2)
-    t(2541,1810,"the ice machine.",68,"ink",BLUE,"mm",angle=2)
+    t(2538,1740,"Room 6 is by",72,"clerk",BLUE,"mm",angle=2)
+    t(2541,1812,"the ice machine.",72,"clerk",BLUE,"mm",angle=2)
     for x,y,sign in [(2009,1507,-1),(2857,1866,-1)]:
         s.draw.polygon([(x+a,y+b*sign) for a,b in [(-91,-28),(29,90),(91,30),(-28,-91)]], "#d7c899")
         s.line([(x-88,y-26*sign),(x+28,y+89*sign)],"#af9f76",3)
@@ -540,22 +544,22 @@ def inquest():
     s.line([(320,314),(2733,314)],ink,6)
     s.line([(320,327),(2733,327)],ink,3)
     t(321,125,"CORONER’S INQUEST",95,"serif",ink)
-    t(326,235,"BELLWETHER COUNTY    /    EXCHANGE FIRE",52,"rubber",ink)
-    t(2734,137,"EXHIBIT C",66,"rubber",purple,"rm")
-    t(2734,240,"FIRE   16 NOV 1965",55,"type",purple,"rm")
-    t(327,417,"JEAN PARR   (J.P.)   /   BOARD SUPERVISOR",62,"rubber",purple)
+    t(326,235,"BELLWETHER COUNTY    /    EXCHANGE FIRE",52,"struck",ink)
+    t(2734,137,"EXHIBIT C",66,"struck",purple,"rm")
+    t(2734,240,"FIRE   16 NOV 1965",55,"typed",purple,"rm")
+    t(327,417,"JEAN PARR   (J.P.)   /   BOARD SUPERVISOR",62,"struck",purple)
     s.line([(320,494),(2735,494)],rule,4)
     for n,(role,words) in enumerate(TESTIMONY):
         y=588+n*103+(n//2)*30
-        t(193,y,"%02d" % (n+1),43,"type","#806458","rm")
-        t(320,y,role,67,"rubber",ink)
-        t(492,y,words,68,"type",purple,limit=2242)
-    s.scribble([(466,1148),(752,1157),(1135,1154),(1178,1159)],RED,4)
+        t(193,y,"%02d" % (n+1),43,"typed","#806458","rm")
+        t(320,y,role,67,"struck",ink)
+        t(492,y,words,68,"typed",purple,limit=2242)
+    s.drag([(466,1148),(752,1160),(1135,1152),(1192,1163)],RED)
     s.line([(320,1642),(2734,1642)],ink,3)
-    t(324,1736,"WARNING SHEET   /   ERASED",61,"rubber",ink)
-    t(327,1846,"Original withheld from file.",66,"type",purple)
-    s.stamp(2281,1790,"WITHHELD",101,-4,RED)
-    t(189,1889,"C–7",42,"rubber",ink,"rm")
+    t(324,1736,"WARNING SHEET   /   ERASED",61,"struck",ink)
+    t(327,1846,"Original withheld from file.",66,"typed",purple)
+    s.stamp(2281,1790,"WITHHELD",101,-4,RED,"narrow")
+    t(189,1889,"C–7",42,"struck",ink,"rm")
     words = ["Coroner’s inquest • Bellwether County • Exhibit C",
              "Exchange fire • 16 November 1965", "Jean Parr (J.P.) • Board supervisor", ""]
     words += [(prefix+"   " if prefix else "")+sentence for prefix,sentence in TESTIMONY]
@@ -574,8 +578,7 @@ def relief():
     s.box((74,71,2926,1929),None,line,3)
     for x in (117,2883):
         for y in (116,1884):
-            s.circle(x,y,18,"#a68b6b")
-            s.circle(x,y-3,15,"#3a2520")
+            s.holes.append((x,y,13))
     s.line([(133,394),(2861,394)],ink,8)
     s.line([(133,405),(2861,405)],ink,3)
     t(1500,163,"B E L L W E T H E R    T E L E P H O N E    E X C H A N G E",46,"bold",dark,"mm")
@@ -585,11 +588,11 @@ def relief():
     t(176,633,"Use the time of the first entry in the relief register for Board No. 2.",64,"sans",ink,limit=2360)
     t(176,735,"Dial four digits on the local line. Keep any leading zeroes.",64,"sans",ink)
     s.box((181,819,1637,1022),"#e4ceaa",line,4)
-    t(243,919,"EXAMPLE",51,"rubber",dark)
-    t(597,919,"14:06",79,"rubber",ink)
+    t(243,919,"EXAMPLE",51,"struck",dark)
+    t(597,919,"14:06",79,"struck",ink)
     s.arrow([(945,919),(1136,919)],dark,7,31)
-    t(1280,919,"1406",79,"rubber",ink)
-    t(2255,905,"Use the beige phone.  — Kit",78,"ink",BLUE,"mm",angle=3)
+    t(1280,919,"1406",79,"struck",ink)
+    t(2255,905,"Use the beige phone.  — Kit",82,"kit",BLUE,"mm",angle=3)
     s.line([(146,1100),(2854,1100)],line,3)
     t(179,1207,"II.   DUPLICATE TRAFFIC",69,"serif",dark)
     t(177,1323,"If two parties claim the desk, hold both connections for the record.",64,"sans",ink,limit=2588)
@@ -600,12 +603,12 @@ def relief():
         y=1494+163*i
         for x,w,name in [(182,541,source),(1050,593,dst)]:
             s.box((x,y-64,x+w,y+64),None,ink,5)
-            t(x+w/2,y,name,65,"rubber",ink,"mm")
+            t(x+w/2,y,name,65,"struck",ink,"mm")
         s.arrow([(739,y),(1023,y)],dark,8,38)
         t(1770,y,details,71,"italic",ink)
     s.line([(146,1785),(2854,1785)],line,3)
-    t(185,1859,"KEEP WITH THE BOARD   /   NIGHT SUPERVISOR",42,"rubber",dark)
-    t(2802,1859,"B.T.E.    7–B    09 / 65",42,"rubber",dark,"rm")
+    t(185,1859,"KEEP WITH THE BOARD   /   NIGHT SUPERVISOR",42,"struck",dark)
+    t(2802,1859,"B.T.E.    7–B    09 / 65",42,"struck",dark,"rm")
     words = ["Bellwether Telephone Exchange • Night relief test • September 1965",
              "Keep with the board • Night supervisor", "",
              "I. Verification", "Use the time of the first entry in the relief register for Board No. 2.",

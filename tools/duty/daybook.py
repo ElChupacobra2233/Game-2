@@ -1,4 +1,5 @@
-"""Three-part dispatch form, fibreboard and spring clip.
+"""Three-part dispatch form, fibreboard and spring clip. --canary prints only
+the second sheet of the set, game/art/duty.png.
 
 The pencil is shared with the hand, including its moving shadow.
 
@@ -154,23 +155,81 @@ def letterpress():
     # Keep the paper clean when the pencil is lifted.
     stock+=n[:,:,None]*np.array([.69,.91,1.16],np.float32)
     Image.fromarray(np.uint8(np.clip(stock,0,255))).save(out/'docket.png',compress_level=7)
-    # The canary sheet travelled folded in half. Carbon strokes have a
-    # violet cast, a pale second edge, and tiny breaks along the main crease.
-    tint=np.clip(1.-((stock[:,:,0]-76.)/143.),0.,1.)
-    press=np.clip(.90+.09*fray+.02*weather,.55,1.)
-    ridge=y-726.-np.sin(x*.012)*1.9-fray*.21
-    canary=stock*np.array([1.,.957,.806],dtype=np.float32)
-    oxide=(stock[:,:,0]-stock[:,:,1]>45.) & (tint>.15)
-    blue_ink=np.array([64.,54.,95.],dtype=np.float32)
-    cool=blue_ink[None,None,:]+np.clip(1.-press,0.,1.)[:,:,None]*132.
-    hard=(np.minimum(tint,np.clip((stock[:,:,2]-stock[:,:,0]+3.)/31.,0.,1.))
-          *np.clip((y-321.)/14.,0.,1.)*np.clip((630.-y)/14.,0.,1.))
-    hard=np.where(oxide,0.,hard)
-    carbon=np.roll(hard,shift=(1,-2),axis=(0,1))
-    canary=canary*(1.-.48*hard[:,:,None])+cool*.48*hard[:,:,None]
-    grain=np.exp(-((ridge+2.)*.45)**2)*15.-14.*np.exp(-((ridge-1.)*.71)**2)-7.*np.exp(-abs(ridge)*.056)
-    canary+=(grain-.14*carbon*press*112.)[:,:,None]
-    Image.fromarray(np.uint8(np.clip(canary,0,255))).save(files/'duty.png',compress_level=7)
+
+def canary():
+    """The second sheet of the set, folded in half to travel. The press gave it
+    its rules. What Kit wrote only came through the carbon."""
+    sys.path.insert(0,str(base/'tools'/'map'))
+    import hands
+    import stock
+    from printshop import Sheet
+    w,h=2200,2780
+    blue,red,black='#56636a','#a04a3f','#3d3c3a'
+    page=Sheet((w,h),'#e9dca6',seed=582)
+    under=Sheet((w,h),'#ffffff',seed=2347)
+    def text(x,y,s,size,face='reg',ink=blue,align='lm'):
+        page.label(round(x*2),round(y*2),s,size*2,face,ink,align)
+    def line(x,y,X,Y,ink=blue,pen=1.):
+        page.line([(x*2,y*2),(X*2,Y*2)],ink,max(1,round(pen*2)))
+    def rect(x,y,X,Y,ink=blue,pen=1.):
+        page.box((x*2,y*2,X*2,Y*2),None,ink,max(1,round(pen*2)))
+    # The seal is the county's, three firs on a line.
+    for r in (68,64,54): page.circle(230,366,r*2,None,blue,4)
+    for x,j in [(90,0),(118,-21),(139,8)]:
+        for level in range(3):
+            long,top=9+level*4,j+level*10+168
+            page.draw.polygon([(2*x,2*top),(2*(x-long),2*(top+25)),(2*(x+long),2*(top+25))],fill=blue)
+        line(x,j+207,x,j+214,blue,3)
+    line(74,220,155,219,blue,2)
+    text(209,131,'BELLWETHER COUNTY',32)
+    text(207,185,'DISPATCH  •  DUTY LOG',57,'narrow',black)
+    text(211,235,'COMMUNICATIONS     /     SHERIFF’S OFFICE',21)
+    rect(828,134,1040,240,red,2.5)
+    text(934,156,'NIGHT SHIFT',26,'narrow',red,'mm')
+    text(1042,80,'Form 14   REV. 6/89',20,'reg',blue,'rm')
+    line(51,267,1042,267,blue,3.5)
+    for row in (275,325,403,478,553,628): line(51,row,1042,row,blue,1.5)
+    for x in (51,190,455,859,1042): line(x,274,x,628,blue,1.5)
+    for x,s in [(65,'TIME'),(205,'REPORTING PARTY'),(476,'LOCATION  /  DETAILS'),(871,'STATUS')]: text(x,301,s,23)
+    text(58,661,'NOTES   /   CALL BACK, UNIT AND TIME SENT',22)
+    text(1040,661,'DESK  BW–02',22,align='rm')
+    rect(51,690,1042,1285,blue,1.5)
+    line(93,690,93,1285,red,1.2)
+    for i in range(1,9): line(51,690+73*i,1042,690+73*i,'#a3a083',1.2)
+    text(54,1318,'WHITE   DESK        CANARY   S.O.        PINK   RECORDS',19)
+    text(1040,1316,'No.   0582',30,'narrow',red,'rm')
+    # Kit's pen, and the date from the machine by the door.
+    under.label(1868,392,'11/15/97',58,'struck','#000000','mm')
+    for i,(t,who,what,status) in enumerate(ROWS):
+        y=2*(364+75*i)
+        lean=[-.6,1.2,-.4,.6][i]
+        for x,s,size,drift in ((66,t,42,0.),(204,who,46,-1.4),(468,what,41 if i!=3 else 44,0.),(883,status,42,-1.1)):
+            if s: under.label(2*x,y,s,2*size,'kit','#000000','lm',angle=lean+drift)
+    for off in (0,9): under.drag([(946+263*(off>0),1222+off),(1180,1226+off),(1462-24*(off>0),1218+off)],'#000000','ball',5)
+    ink=1-np.asarray(under.img.convert('L'),np.float32)/255
+    dice=np.random.default_rng(582)
+    from scipy.ndimage import gaussian_filter
+    soft=gaussian_filter(ink,2.7)
+    tooth=stock.soft(dice,h,w,1)*.10+stock.soft(dice,h,w,4)*.09+stock.soft(dice,h,w,120)*.11
+    force=np.clip((soft-.08)*1.45,0,1)*np.clip(.88+tooth,.35,1)
+    slip=.17*np.roll(np.roll(gaussian_filter(ink,3.4),6,0),-5,1)
+    # A hand leaned on the pad while it wrote. That came through as well.
+    rub=np.zeros((h,w),np.float32)
+    v,u=np.ogrid[:h,:w]
+    for x,y,r in [(860,1010,240),(1500,1130,300),(560,1330,260),(1240,1560,340),(1700,820,170)]:
+        rub=np.maximum(rub,np.exp(-(((u-x)/r)**2+((v-y)/(r*.42))**2)))
+    rub*=.075*np.clip(.6+.5*stock.soft(dice,h,w,3),0,1.4)
+    a=np.clip(np.maximum(np.maximum(force,.12*gaussian_filter(ink,10.)+rub),slip+rub),0,.93)[...,None]
+    out_of=np.asarray(page.img,np.float32)
+    page.img=Image.fromarray(np.uint8(np.clip(out_of*(1-a)+np.array([48,46,78],np.float32)*a,0,255)))
+    page.draw=ImageDraw.Draw(page.img)
+    # Relief is ringed on the copy itself, once it had arrived.
+    page.loop(1853,1027,121,56,red,-.06,'wax',13)
+    pixels,left=stock.live(page,[('y',1452)],stock.LIVES['duty'],1.)
+    small=lambda im,how: np.asarray(Image.fromarray(im).resize((1100,1390),how))
+    stock.save(small(pixels,Image.Resampling.LANCZOS),small(np.uint8(left*255),Image.Resampling.BOX)/255.,files/'duty.png')
+
+def log_text():
     path=files/'transcripts.json'
     captions=json.loads(path.read_text()) if path.exists() else {}
     captions["duty"]=carbon_text()
@@ -240,7 +299,12 @@ def clip():
         for k in [-1,1]:cylinder((.0428*k,.01287,-.104),.00228,.00356,black,.00045,horizontal,16)
 
 if __name__=='__main__':
+    if '--canary' in sys.argv:
+        canary()
+        sys.exit()
     letterpress()
+    canary()
+    log_text()
     model.fine=.0002
     board()
     clip()

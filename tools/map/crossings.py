@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 
 import printshop
-from printshop import Sheet, PAPER, BLUE, RED, spline
+from printshop import Sheet, PAPER, BLUE, LEAD, RED, spline
 
 INK = "#173d40"
 MID = "#60827b"
@@ -307,8 +307,8 @@ def footway(page):
     for x in range(1195,1902,35):
         page.draw.arc((x,1743,x+36,1778),5,175,fill=BLUE,width=5)
     line([(2181,1549),(2181,1772)],INK,3)
-    label(2534,1617,"Six minutes in boots.",61,"ink",BLUE,angle=2)
-    label(2667,1711,"— Tess",57,"ink",BLUE,angle=3)
+    label(2534,1617,"Six minutes in boots.",61,"tess",BLUE,angle=2)
+    label(2667,1711,"— Tess",57,"tess",BLUE,angle=3)
 
 
 def render():
@@ -351,13 +351,13 @@ def render():
         label(x+24,1207,a,54,"reg",INK,"lm")
         label(x+24,1284,b,54,"reg",INK,"lm")
         line([(x,1336),(x+W,1336)],MID,2)
-        label(x+W*.48,1407,note,61,"ink",RED if i==2 else BLUE,angle=1+2*i)
+        label(x+W*.48,1407,note,66,"crew",RED if i==2 else LEAD,angle=1+2*i)
         if i==2:
-            page.scribble([(2192,1468),(2384,1469),(2665,1439),(2815,1430)],RED,5)
+            page.drag([(2192,1468),(2384,1469),(2665,1439),(2815,1430)],RED,"pencil",7)
         if i!=2:
             for j in range(295,1485,34): line([(x+931,j),(x+931,j+17)],MID,2)
     footway(page)
-    label(1434,1885,"Don’t ask them east or west. Ask what they drove past.   — Kit",65,"ink",BLUE,angle=.55)
+    label(1434,1885,"Don’t ask them east or west. Ask what they drove past.   — Kit",65,"kit",BLUE,angle=.55)
     return page
 
 

@@ -43,10 +43,11 @@ func expect(condition: bool, description: String) -> void:
 func pointer(panel: Papers, at: Vector2, button: MouseButton, pressed: bool) -> void:
 	# The sheet receives a local event position. Leave the OS pointer still so
 	# a later cursor query cannot accidentally stand in for this queued event.
+	# Whoever clicks means what lies under the pointer on the leaning page.
 	var event := InputEventMouseButton.new()
 	event.button_index = button
 	event.pressed = pressed
-	event.position = at - panel.sheet.position
+	event.position = panel.seen(at) - panel.sheet.position
 	panel.paper_input(event)
 
 func click_paper(panel: Papers, at: Vector2) -> void:
@@ -60,13 +61,30 @@ func drag_paper(panel: Papers) -> void:
 	pointer(panel, start, MOUSE_BUTTON_LEFT, true)
 	for offset in [Vector2(-28,15), Vector2(-43,9)]:
 		var event := InputEventMouseMotion.new()
-		event.position = start + offset - panel.sheet.position
+		event.position = panel.seen(start + offset) - panel.sheet.position
 		panel.paper_input(event)
 		expect(panel.sheet.position.is_equal_approx(origin + offset), "queued drag uses sheet coordinates")
 	pointer(panel, start + Vector2(-43,9), MOUSE_BUTTON_LEFT, false)
 	expect(not panel.dragging and approaches.is_empty() and placed.is_empty(), "drag never chooses a route")
 	pointer(panel, start, MOUSE_BUTTON_WHEEL_DOWN, true)
 	expect(panel.zoom_factor == 1.0, "wheel restores minimum zoom")
+
+## Every page is held at its own angle with the far edge a little narrower. All
+## of it stays between the notices and the controls, and what is under the
+## pointer is what the page takes a click for.
+func held(panel: Papers, item: String) -> void:
+	var page := panel.sheet.get_rect()
+	var corners: Array = [page.position, Vector2(page.end.x,page.position.y), page.end, Vector2(page.position.x,page.end.y)].map(panel.seen)
+	var narrower: float = 1.-corners[0].distance_to(corners[1])/corners[3].distance_to(corners[2])
+	expect(narrower > .03 and narrower < .06, "%s far edge %.3f narrower" % [item, narrower])
+	var lean: float = absf(rad_to_deg((corners[2]-corners[3]).angle()))
+	expect(lean > .3 and lean < 2.2, "%s held at %.2f degrees" % [item, lean])
+	for corner: Vector2 in corners:
+		expect(Rect2(100,20,1080,650).has_point(corner), "%s in view %s" % [item, corner])
+	for i in 7:
+		for j in 7:
+			var there := page.position+page.size*Vector2(i,j)/6.
+			expect(panel.pointed(panel.seen(there)).distance_to(there) < .01, "%s pointer at %s" % [item, there])
 
 func verify_wax(sheet: TextureRect, route: String) -> void:
 	# Measure the mark relative to the actual photographic negative after
@@ -296,6 +314,7 @@ func run() -> void:
 		panel.plain = true
 		panel.document(item, [])
 		expect(panel.light == null and panel.sheet.material == null, item + " stays flat with high contrast")
+		expect(panel.seen(Vector2(200,50)) == Vector2(200,50) and panel.thumb == null, item + " lies square with high contrast")
 		panel.plain = false
 		panel.document(item, [])
 		await process_frame
@@ -308,6 +327,7 @@ func run() -> void:
 		if item=="duty": ratio=1100./1390.
 		expect(absf(sheet.size.aspect() - ratio) < .002, item + " paper ratio")
 		expect(sheet.get_rect().get_center().distance_to(Vector2(640,344.5)) < 1, item + " centered on opening")
+		held(panel, item)
 		panel.toggle_read()
 		await process_frame
 		var label: Label = panel.reader.get_child(0).get_child(0)
