@@ -957,6 +957,12 @@ func _objective() -> String:
             if state.contact == "6211":
                 return "No unit can arrive in time. Ora is on the line."
             return "No unit can arrive in time. Check on Ora."
+        if not _foot_available():
+            if ringing == "beige":
+                return "Pine Rest is calling."
+            if not _ridge_available():
+                return "Nobody gets there on foot now."
+            return "Medic 3 can leave by 00:13." if state.contact == "3103" else "Medic 3 on 3103 by 00:13."
         if ringing == "beige":
             return "Pine Rest is calling. On foot by 00:12."
         if not _seen("oxygen_call"):
