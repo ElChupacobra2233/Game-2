@@ -25,8 +25,10 @@ void fragment() {
 	// broader then and keep the sum of their light.
 	vec2 pixel = max(abs(dFdx(p))+abs(dFdy(p)),vec2(.0002));
 	float torn = exp(-pow((p.x-.045)/.095,2.));
-	float lip = .0116+.0010*sin(p.x*13.+.9)+.0020*(hall_ragged(p.x*61.+40.)-.5)+.0009*(hall_ragged(p.x*310.)-.5)+.0052*torn;
-	lip -= .0060*smoothstep(.55,.90,hall_ragged(p.x*17.+90.))*(1.-torn);
+	// The other foot has kicked it as well, though less.
+	float worn = exp(-pow((p.x+.160)/.105,2.));
+	float lip = .0116+.0010*sin(p.x*13.+.9)+.0020*(hall_ragged(p.x*61.+40.)-.5)+.0009*(hall_ragged(p.x*310.)-.5)+.0052*torn+.0024*worn;
+	lip -= .0060*smoothstep(.55,.90,hall_ragged(p.x*17.+90.))*(1.-torn)*(1.-worn);
 	lip = max(lip,SADDLE+.0004);
 
 	// The step is never still, and towards the jambs the lip is whole.
@@ -36,7 +38,7 @@ void fragment() {
 	// They stand a hand's breadth behind the leaf, so the light comes round them.
 	float feet = max(smoothstep(.078,.040,abs(p.x-BOOTS.x)),smoothstep(.074,.037,abs(p.x-BOOTS.y)));
 	float open = (1.-.995*stood*feet)*smoothstep(.4655,.40,abs(p.x));
-	float behind = (.0026+.150*jambs*pow(hall_ragged(p.x*9.+3.),1.5)+.32*torn*torn)*rises*(.72+.5*storm.y)*open;
+	float behind = (.0026+.220*jambs*pow(hall_ragged(p.x*9.+99.5),1.5)+.32*torn*torn+.13*worn)*rises*(.72+.5*storm.y)*open;
 	float light = behind*between(p.y,SADDLE,lip,pixel.y);
 	float rubber = between(p.y,lip,.0225,pixel.y);
 	light += .08*behind*between(p.y,lip,lip+.0016,pixel.y);
