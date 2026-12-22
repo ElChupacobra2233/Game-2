@@ -144,7 +144,7 @@ def verify(folder):
 
     palm = (.21, 1.543)
     head = (-.036, 1.723)
-    cage = (.77, 1.863, 7.08)
+    cage = (.792, 1.7, 6.6)
     # The impression interrupts a wet film, without moving the player or
     # changing any other object on this side of the room.
     assert np.abs(clean[:, :w//4] - press[:, :w//4]).mean() < 1.5, 'Lens or room lighting changed'

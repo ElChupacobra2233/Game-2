@@ -56,9 +56,12 @@ BOUNCE = {
     'acoustic': (.30, .29, .25), 'entry_tile': (.185, .145, .098), 'iron': (.040, .048, .043),
     'shader_hall_door': (.034, .041, .034), 'ink_file_end': (.080, .085, .066),
     'arch': (.080, .085, .066), 'shader_hall_hardware': (.075, .08, .072),
-    'shader_hall_coat': (.16, .11, .02), 'shader_hall_finish': (.09, .05, .03),
+    'shader_hall_coat': (.23, .18, .10), 'shader_hall_finish': (.09, .05, .03),
+    'papers': (.30, .25, .15),
 }
-METAL = {'steel': .34, 'chrome': .5, 'grille': .09, 'oxidized': .28, 'pewter': .3, 'brass': .3}
+METAL = {'steel': .34, 'chrome': .5, 'grille': .09, 'oxidized': .28, 'pewter': .3, 'brass': .3,
+         'nickel': .42, 'satin': .45, 'tinned': .42, 'tube_steel': .55, 'rivets': .5, 'sill': .4, 'tack': .5}
+JAR = .079  # Square metres of glowing glass that the lantern's output refers to.
 WEIGHT = {'glass': (.18, .40, .42), 'lantern': (.86, .12, .02), 'office': (.45, .37, .18), 'annex': (.3, .4, .3)}
 
 
@@ -151,7 +154,10 @@ class Tracer:
                     'bsdf': {'type': 'twosided', 'inner': {'type': 'diffuse', 'reflectance': {
                         'type': 'rgb', 'value': [float(v) for v in finish(name, stock)]}}}}
             if name == 'bulkhead' and layer == 'lantern':
-                part['emitter'] = emitter(1.)
+                # The bulb gives the same light whatever the size of its jar.
+                tri = points.reshape(-1, 3, 3)
+                area = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1).sum() / 2
+                part['emitter'] = emitter(JAR / area)
             scene[f'part{index}'] = part
         mask = silhouette()
         if layer == 'figure':

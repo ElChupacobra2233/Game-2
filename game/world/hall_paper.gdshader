@@ -1,0 +1,23 @@
+shader_type spatial;
+render_mode ambient_light_disabled, fog_disabled;
+#include "res://world/hall_light.gdshaderinc"
+#include "res://world/finish_sample.gdshaderinc"
+
+// Paper, card and carton board share one printed sheet. Alpha is roughness.
+void fragment() {
+	vec3 g = normalize(hall_normal);
+	vec4 stock = texture(surface,UV);
+	// A cut or crushed edge shows the brown core of the board.
+	float cut = 1.-COLOR.a;
+	vec3 paint = mix(stock.rgb,vec3(.56,.47,.34),.42*cut*cut)*COLOR.rgb;
+	NORMAL = finish_normal(NORMAL,VERTEX,stock.rgb,.0007);
+	vec3 n = normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
+	vec3 v = normalize(CAMERA_POSITION_WORLD-hall_position);
+	hall_base = hall_linear(paint);
+	hall_mirror = vec3(.04);
+	hall_seen = hall_shade_surface(hall_position,g,n,v,hall_base,stock.a,0.,1.);
+	ALBEDO = vec3(0.);
+	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
+	ROUGHNESS = stock.a;
+}
+#include "res://world/hall_torch.gdshaderinc"

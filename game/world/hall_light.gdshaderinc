@@ -17,7 +17,7 @@ const vec3 HALL_SKY = vec3(.40,.66,1.);
 const vec3 HALL_CAGE = vec3(1.,.165,.036);
 const vec3 HALL_ANNEX = vec3(.80,.95,.93);
 const vec3 HALL_PANE = vec3(0.,1.604,7.976);
-const vec3 HALL_LAMP = vec3(.767,1.866,7.084);
+const vec3 HALL_LAMP = vec3(.792,1.700,6.600);
 const vec3 HALL_DESK = vec3(.1,1.34,-.4);
 // Light from the desk that has already crossed the room several times.
 const float HALL_FILL = .0014;
@@ -71,7 +71,7 @@ bool hall_chart(vec3 p, vec3 g, out vec2 uv) {
 	vec2 at = vec2((p.z-4.)*.25,1.-p.y/2.85);
 	if (g.x*sign(p.x)<-.72 && abs(p.x)>.815) {
 		chart = p.x>0. ? HALL_LANTERN : HALL_COATS;
-	} else if (g.z<-.72 && p.z>7.87) {
+	} else if (g.z<-.72 && p.z>7.882) {	// As deep as the trace looks, see DEPTH in radiance.py.
 		at.x = (p.x+.89)/1.78;
 		chart = HALL_DOOR;
 	} else if (abs(g.y)>.72 && (p.y<.035 || p.y>2.815)) {
@@ -108,8 +108,9 @@ float hall_lobe(vec4 cell, float scale, vec3 n) {
 }
 
 // Whoever looks down the hall stands in the light of the desk behind them.
+// The cabinet and the shelf along the walls are out of that shadow.
 float hall_stood(vec3 p) {
-	return mix(.26,1.,smoothstep(4.,7.3,p.z));
+	return mix(.26,1.,max(smoothstep(4.,7.3,p.z),.75*smoothstep(.34,.56,abs(p.x))));
 }
 
 vec3 hall_coordinates(vec3 p) {

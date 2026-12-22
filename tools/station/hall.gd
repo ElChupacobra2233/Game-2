@@ -25,6 +25,8 @@ func _capture()->void:
 	var room=preload("res://world/station.gd").new()
 	stage.add_child(room)
 	room.set_process(false)
+	# main.gd keeps these lamps off the traced surfaces.
+	for light in room.find_children("*","Light3D",true,false): light.light_cull_mask&=~room._hall.TRACED
 	var args:=OS.get_cmdline_user_args()
 	for arg in args:
 		if arg.begins_with("--dir="):
@@ -53,8 +55,8 @@ func _capture()->void:
 		"shell":[Vector3(.262,1.486,5.514),Vector3(-.753,1.393,5.766),64.,-1.],
 		"reverse":[Vector3(.322,1.493,6.895),Vector3(-.768,1.423,5.74),56.,-1.],
 		"shroud":[Vector3(.262,1.486,5.514),Vector3(-.753,1.393,5.766),64.,-1.],
-		"stamp":[Vector3(-.253,1.511,5.667),Vector3(-.764,1.627,5.725),42.,-1.],
-		"returned":[Vector3(-.253,1.511,5.667),Vector3(-.764,1.627,5.725),42.,-1.],
+		"stamp":[Vector3(-.16,1.46,5.72),Vector3(-.75,1.27,5.70),46.,-1.],
+		"returned":[Vector3(-.16,1.46,5.72),Vector3(-.75,1.27,5.70),46.,-1.],
 		"claim":[Vector3(.262,1.486,5.514),Vector3(-.753,1.393,5.766),64.,-1.],
 		"clasp":[Vector3(-.327,1.472,6.07),Vector3(-.712,1.229,5.769),32.,-1.],
 		"payroll":[Vector3(-.171,1.49,6.244),Vector3(.688,1.47,6.87),57.,-1.],

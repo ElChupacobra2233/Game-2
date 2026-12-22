@@ -134,9 +134,8 @@ func _door_skin()->void:
 
 func _fittings()->void:
 	var guide:ArrayMesh=room.threshold._barrel()
-	var grip:ArrayMesh=room.threshold._service_pull()
 	var bore:=1.
-	for mesh:ArrayMesh in [guide,grip]:
+	for mesh:ArrayMesh in [guide]:
 		var data:=mesh.surface_get_arrays(0)
 		var points:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
 		var normals:PackedVector3Array=data[Mesh.ARRAY_NORMAL]
@@ -156,17 +155,20 @@ func _fittings()->void:
 				bore=minf(bore,((side+next)*.5).length())
 		_check(consistent,"A fixture is degenerate or turned inside out.")
 	_check(bore>.0142 and bore<.015,"The crossbar binds or is loose inside the keeper.")
-	_check(grip.get_aabb().end.z<.068 and grip.get_aabb().end.z>.049,"Gloved grip no longer clears the files.")
-	var stock:StandardMaterial3D=room._mat.ink_file_end
-	var skin:Material=room._hall.finish(stock)
+	# Pulls and card frames share a stock. The face of the drawers is at 153 mm.
+	var stock:Node=preload("res://world/hall_set.glb").instantiate()
+	var grip:float=stock.find_child("file__nickel",true,false).mesh.get_aabb().end.z-.153
+	_check(grip<.038 and grip>.027,"Gloved grip no longer clears the files.")
+	stock.free()
+	# The closet's sign moves with its leaf and the recorder folds its own parts.
 	var panels:=0
 	var draws:=0
 	for part:MeshInstance3D in room.find_children("*","MeshInstance3D",true,false):
-		if part.material_override==skin:
+		if part.material_override==room._hall.special[room._mat.papers] and not (room._sealed.is_ancestor_of(part) or room.timeclock.is_ancestor_of(part)):
 			draws+=part.mesh.get_surface_count()
 			panels+=part.mesh.surface_get_array_len(0)
-	_check(draws==1 and panels>=20,"The four road files and their end panel should use one material.")
-	_check(stock.albedo_texture.get_size()==Vector2(2176,800),"The steel cabinet atlas has the wrong dimensions.")
+	_check(draws==1 and panels>=2000,"Everything on paper in the hall should use one material.")
+	_check(room._mat.papers.albedo_texture.get_size()==Vector2(2048,2048),"The sheet of papers has the wrong dimensions.")
 	var forms:Node3D=room.get_node("RoadFiles")
 	_check(forms.global_position.z<5.1 and forms.global_position.x>.658,"The records entered the path.")
 

@@ -21,6 +21,13 @@ var _hall: RefCounted
 var _traced := false
 var _furnished := false
 var _layer := 1
+## Fixtures modelled by tools/station/hall_set.py, one mesh per stock.
+const HALL_SET := "res://world/hall_set.glb"
+var _models := {}
+## Hall edges after thirty-six years of use, by stock. Sheet steel is the rest.
+const ARRIS := {"oak":.0032,"panel":.0026,"strap":.003,"trim":.003,"hall":.004,"plaster":.004,"acoustic":.0022,"paper":.0004,"ticket":.0004}
+const SHEET := .0014
+var _worn := {}
 
 func _palette() -> void:
 	_finish("plaster", "ffffff", .89, 0, "moss", 2.48)
@@ -196,6 +203,7 @@ func _rounded(size: Vector3) -> Mesh:
 	arrays[Mesh.ARRAY_INDEX] = _bevel_indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	mesh.set_meta("box",size)
 	_bevels[size] = mesh
 	return mesh
 
@@ -325,6 +333,151 @@ func _bulb(parent: Node3D, p: Vector3, tint: String, intensity: float, reach: fl
 	light.light_specular = .66
 	return light
 
+## Place every part of a modelled fixture at its own origin.
+func _fixture(parent: Node3D, title: String) -> void:
+	if _models.is_empty():
+		var kit: Node = load(HALL_SET).instantiate()
+		for part: MeshInstance3D in kit.find_children("*","MeshInstance3D",true,false):
+			var label := part.name.split("__")
+			if not _models.has(label[0]): _models[label[0]] = []
+			_models[label[0]].append([label[1],part.mesh])
+		kit.free()
+	for part in _models[title]:
+		_piece(parent,part[1],Vector3.ZERO,part[0])
+
+## Hall version of a primitive. Its edges are eased to suit the stock, and
+## COLOR.a says how exposed a point is: 1 on an open face, 0 on the arris where
+## paint goes first. Models bring their own, with shelter in COLOR.rgb.
+func _aged(mesh: Mesh, stretch: Vector3, stock: String) -> Mesh:
+	if mesh is ArrayMesh and mesh.surface_get_format(0)&Mesh.ARRAY_FORMAT_COLOR and stretch.is_equal_approx(Vector3.ONE):
+		return mesh
+	if mesh is BoxMesh or mesh.has_meta("box"):
+		var size: Vector3 = (mesh.size if mesh is BoxMesh else mesh.get_meta("box"))*stretch
+		var key := [size.snappedf(.00001),ARRIS.get(stock,SHEET)]
+		if not _worn.has(key): _worn[key] = _aged_box(size,key[1])
+		return _worn[key]
+	if mesh is CylinderMesh and is_equal_approx(stretch.x,stretch.z):
+		var key := [mesh.top_radius*stretch.x,mesh.bottom_radius*stretch.x,mesh.height*stretch.y,mesh.radial_segments]
+		if not _worn.has(key): _worn[key] = _aged_rod(key[0],key[1],key[2],key[3])
+		return _worn[key]
+	var data := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+	for i in points.size():
+		points[i] *= stretch
+		normals[i] = (normals[i]/stretch).normalized()
+	data[Mesh.ARRAY_VERTEX] = points
+	data[Mesh.ARRAY_NORMAL] = normals
+	if data[Mesh.ARRAY_COLOR]==null:
+		var tint := PackedColorArray()
+		tint.resize(points.size())
+		tint.fill(Color(1.,1.,1.,.5 if mesh is TorusMesh or mesh is SphereMesh and mesh.get_aabb().size.x*stretch.x<.02 else 1.))
+		data[Mesh.ARRAY_COLOR] = tint
+	data[Mesh.ARRAY_TANGENT] = null
+	return _surface_mesh(data)
+
+func _surface_mesh(data: Array) -> ArrayMesh:
+	var made := ArrayMesh.new()
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	return made
+
+func _aged_box(size: Vector3, radius: float) -> ArrayMesh:
+	var r := minf(radius,size[size.min_axis_index()]*.24)
+	var half := size*.5
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var tint := PackedColorArray()
+	var quads := []
+	var first := []
+	# The slightest parts have no open face left and keep some of their paint.
+	var middle := size.x+size.y+size.z-size[size.min_axis_index()]-size[size.max_axis_index()]
+	var edge := .55*(1.-smoothstep(.004,.013,middle))
+	for f in 6:
+		var axis := f/2
+		var u := (axis+1)%3
+		var v := (axis+2)%3
+		var normal := Vector3.ZERO
+		normal[axis] = 1. if f%2 else -1.
+		var reach := Vector2(half[u]-r,half[v]-r)
+		var j := points.size()
+		first.append(j)
+		var open := minf(reach.x,reach.y)>.009
+		for ring in (2 if open else 1):
+			var at := reach-Vector2.ONE*.007*ring
+			for k in 4:
+				var p := normal*half[axis]
+				p[u] = at.x if k&1 else -at.x
+				p[v] = at.y if k&2 else -at.y
+				points.append(p)
+				normals.append(normal)
+				tint.append(Color(1.,1.,1.,edge if ring==0 else 1.))
+		if open:
+			quads.append_array([[j,j+1,j+5,j+4],[j+1,j+3,j+7,j+5],[j+3,j+2,j+6,j+7],[j+2,j,j+4,j+6],[j+4,j+5,j+7,j+6]])
+		else:
+			quads.append([j,j+1,j+3,j+2])
+	# Twelve rolled edges, then the corners between them.
+	for axis in 3:
+		var u := (axis+1)%3
+		var v := (axis+2)%3
+		for a in 2:
+			for b in 2:
+				var left: int = first[2*u+a]
+				var right: int = first[2*v+b]
+				# Face u counts its corners along v, then axis. Face v along axis, then u.
+				quads.append([left+b,left+b+2,right+2*a+1,right+2*a])
+	var faces := PackedInt32Array()
+	for q in quads:
+		for t in [[q[0],q[1],q[2]],[q[0],q[2],q[3]]]: _outward(faces,points,t)
+	for k in 8:
+		var x := k&1
+		var y := (k>>1)&1
+		var z := (k>>2)&1
+		_outward(faces,points,[first[x]+y+2*z,first[2+y]+z+2*x,first[4+z]+x+2*y])
+	return _coloured(points,normals,tint,faces)
+
+func _outward(faces: PackedInt32Array, points: PackedVector3Array, t: Array) -> void:
+	# Clockwise from outside, for shapes that surround their origin.
+	var turned := (points[t[1]]-points[t[0]]).cross(points[t[2]]-points[t[0]]).dot(points[t[0]]+points[t[1]]+points[t[2]])>0.
+	faces.append_array([t[0],t[2],t[1]] if turned else t)
+
+func _coloured(points: PackedVector3Array, normals: PackedVector3Array, tint: PackedColorArray, faces: PackedInt32Array) -> ArrayMesh:
+	var data := []
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX] = points
+	data[Mesh.ARRAY_NORMAL] = normals
+	data[Mesh.ARRAY_COLOR] = tint
+	data[Mesh.ARRAY_INDEX] = faces
+	return _surface_mesh(data)
+
+func _aged_rod(top: float, bottom: float, height: float, sides: int) -> ArrayMesh:
+	var narrow := minf(maxf(top,.0002),maxf(bottom,.0002))
+	var r := minf(SHEET*.8,minf(height*.22,narrow*.3))
+	var edge := .55*(1.-smoothstep(.003,.009,narrow))
+	var lean := Vector2(height,bottom-top).normalized()
+	var y := height*.5
+	var rings := [[0.,y,Vector2(0.,1.),1.],[top-r,y,Vector2(0.,1.),edge],[top,y-r,lean,edge]]
+	if height>.03 and edge<.3:
+		for side in [1.,-1.]:
+			var at: float = (y-r-.007)*side
+			rings.append([lerpf(bottom,top,.5+at/height),at,lean,1.])
+	rings.append_array([[bottom,r-y,lean,edge],[bottom-r,-y,Vector2(0.,-1.),edge],[0.,-y,Vector2(0.,-1.),1.]])
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var tint := PackedColorArray()
+	var faces := PackedInt32Array()
+	for k in rings.size():
+		var ring: Array = rings[k]
+		for i in sides:
+			var a := TAU*i/sides
+			points.append(Vector3(sin(a)*ring[0],ring[1],cos(a)*ring[0]))
+			normals.append(Vector3(sin(a)*ring[2].x,ring[2].y,cos(a)*ring[2].x))
+			tint.append(Color(1.,1.,1.,ring[3]))
+			if k:
+				var q := [(k-1)*sides+i,(k-1)*sides+(i+1)%sides,k*sides+(i+1)%sides,k*sides+i]
+				if k>1: faces.append_array([q[0],q[1],q[2]])
+				if k<rings.size()-1: faces.append_array([q[0],q[2],q[3]])
+	return _coloured(points,normals,tint,faces)
+
 func _batch_static() -> void:
 	_batch_unit(self)
 
@@ -358,8 +511,13 @@ func _join_parts(group: Node3D, batches: Dictionary, hall := false) -> void:
 			var count := mesh.surface_get_array_len(0)
 			var color := PackedColorArray()
 			var coating := PackedVector2Array()
-			color.resize(count)
-			color.fill(mat.albedo_color)
+			if hall:
+				# Shelter darkens the paint. Exposure stays in alpha.
+				color = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+				for i in count: color[i] *= Color(mat.albedo_color,1.)
+			else:
+				color.resize(count)
+				color.fill(mat.albedo_color)
 			coating.resize(count)
 			coating.fill(Vector2(mat.roughness,mat.metallic))
 			var density := PackedVector2Array()
@@ -414,7 +572,12 @@ func _collect(root: Node3D, sections: Dictionary, world_to_group: Transform3D, f
 			if not batches.has(m):
 				batches[m] = SurfaceTool.new()
 				batches[m].begin(Mesh.PRIMITIVE_TRIANGLES)
-			batches[m].append_from(child.mesh,0,pose)
+			var mesh: Mesh = child.mesh
+			if _hall and zone==HALL:
+				var stretch := pose.basis.get_scale()
+				mesh = _aged(mesh,stretch,m.resource_name)
+				pose = pose.orthonormalized()
+			batches[m].append_from(mesh,0,pose)
 			child.free()
 		elif child is Node3D:
 			_collect(child,sections,world_to_group,fixed,home)

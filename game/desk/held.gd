@@ -13,7 +13,7 @@ const IRIS := .0145		# Radius of the disc in picture heights.
 const PLUG := Vector3(-.138,-.027,0.)	# In the receiver's own axes.
 const PLACE := Vector3(.0790,-.1215,-.42)	# From the left edge of the frame.
 # The window of the south door, the caged lantern, the desk lamp, the tubes.
-const SOURCES: Array[Vector3] = [Vector3(-.03,1.52,7.97),Vector3(.767,1.866,7.084),Vector3(.485,1.103,-.149),Vector3(.62,2.83,.87)]
+const SOURCES: Array[Vector3] = [Vector3(-.03,1.52,7.97),Vector3(.792,1.700,6.600),Vector3(.485,1.103,-.149),Vector3(.62,2.83,.87)]
 
 var view: SubViewport
 var shown := 0.		# 0 while it is out of sight, 1 at the cheek.
