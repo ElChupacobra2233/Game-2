@@ -159,8 +159,10 @@ func advance(dt:float,game) -> void:
 		complete=true
 		fade=1.0
 		return
-	# Nobody has to finish a sentence over black.
-	seconds=minf(seconds+dt,maxf(seconds,duration-REST) if game.dialogue.busy() else duration)
+	# Nobody has to finish a sentence over black, or to be answered at once.
+	var reply:Array = REPLY.get(kind,[])
+	var rest := REST if reply.is_empty() else maxf(REST,reply[2]+1.)
+	seconds=minf(seconds+dt,maxf(seconds,duration-rest) if game.dialogue.busy() else duration)
 	draw_time=minf(seconds,duration-.001)
 	if EXTRA_LINES.has(kind):
 		var voice:Array = EXTRA_LINES[kind]
@@ -170,7 +172,6 @@ func advance(dt:float,game) -> void:
 				game.dialogue.enqueue(voice[1]+"_"+str(idx),line.speaker,line.text)
 				idx+=1
 	_sample(game)
-	var reply:Array = REPLY.get(kind,[])
 	for at in reply.slice(2):
 		if seconds>=duration-at and _once(str(at)):
 			game.sound.fx(reply[0])

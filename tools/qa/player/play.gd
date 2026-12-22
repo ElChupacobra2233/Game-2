@@ -1008,7 +1008,8 @@ func wait_end_card(outcome: String) -> bool:
 	var seen: Array[String] = []
 	var skip := "--skip-epilogues" in OS.get_cmdline_user_args()
 	var pressed := false
-	for _i in 1200:
+	# A film waits for the recording, which may take a while longer here.
+	for _i in 1500:
 		if game.mode=="ending": break
 		await frames(1)
 		var closing = game.closing

@@ -129,8 +129,8 @@ func run() -> void:
 	for _i in 100:
 		if game.mode=="ending": break
 		game._process(.25)
-	# Long enough for the prompt to come up under the report.
-	for _i in 16: game._process(.25)
+	# Long enough to read the report and for the prompt to come up under it.
+	for _i in 36: game._process(.25)
 	await snap("ending")
 	game.sign_off.takes(game,true)
 	for _i in 10: game._process(.25)

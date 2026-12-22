@@ -196,7 +196,7 @@ The mouse route leaves the damp ticket for night relief. The controller route ke
 
 ## Epilogue controls
 
-The default demo and campaign walkthroughs wait up to 1,200 fixed frames per end card. They check that the expected camera shots play, pending speech finishes and in-game retry returns control. Where the closing report keeps a caller on the line, they wait for the prompt and hang up with Use or B before choosing a button. Add `--skip-epilogues` after `--` to press Space or controller X during each opening shot instead. In rendered mode the full route captures a frame inside each shot as well as the end card.
+The default demo and campaign walkthroughs wait up to 1,500 fixed frames per end card, since a film lasts as long as its recording. They check that the expected camera shots play, pending speech finishes and in-game retry returns control. Where the closing report keeps a caller on the line, they wait for the prompt and hang up with Use or B before choosing a button. Add `--skip-epilogues` after `--` to press Space or controller X during each opening shot instead. In rendered mode the full route captures a frame inside each shot as well as the end card.
 
 ## Returning to the switchboard
 

@@ -111,7 +111,7 @@ func witness(kind:String,dt:float) -> void:
 		if id not in ["sit","cassette_stop","graphite","disconnect"]: continue
 		heard.append(id)
 		check(ANSWERS.has(kind) and ANSWERS[kind][0]==id,kind+" / unexpected "+id)
-		check(kind=="low_water" or hush>=.2,kind+" / "+id+" over a voice")
+		check(kind=="low_water" or hush>=.9,kind+" / "+id+" %.2f s after a voice"%hush)
 		check(game.closing.fade<.5,kind+" / "+id+" in the black")
 		check(kind=="low_water" or (game.hud.caption_bg.visible and game.hud.speech.text.begins_with("[")),kind+" / no caption for "+id)
 
