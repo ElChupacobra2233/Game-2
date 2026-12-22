@@ -81,7 +81,7 @@ func _show(m,focus_id:String="")->void:
 		var title:String=data[0] if owned else SUBJECTS.get(id,"Unfiled")
 		lines.append(m.label(book,title,Rect2(128,y-2,395,30),21,BLUE if owned else IRON,m.BOLD))
 		if owned:
-			var description=m.label(book,data[1],Rect2(128,y+26,392,44),17,m.INK,m.BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+			var description=m.label(book,data[1],Rect2(128,y+26,410,44),17,m.INK,m.BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 			description.vertical_alignment=VERTICAL_ALIGNMENT_TOP
 			lines.append(description)
 	var left=m.button(book,"file|left","←  Previous",Rect2(55,540,137,47),box,18,true)
