@@ -10,6 +10,7 @@ const NameRow := preload("res://ui/name_row.gd")
 const DT := 1./60.
 const NOTES := "Ora  6211\nthree rooms, not six\n\n  Cal?  2174 \t+ 9\nü – „nobody“ …\n"
 const KEEP := "Hold  /  Cross out"
+const ROOMS := ["tape","radio:155.7","checkin","map","directory","dial:6211","heard:motel_1","hangup","file_count","file"]
 var game
 var checks := 0
 var failures := 0
@@ -119,16 +120,18 @@ func open(id:String,at:=0.) -> void:
 	bells.clear()
 	ticks.clear()
 
+func play(night:Array) -> void:
+	for item in night:
+		if item is String: game.shift.act(item)
+		else: game.shift.tick(item-game.shift.time)
+
 ## The bus has gone down with Cal and nine children, Amos is out of the motel.
 func evening() -> void:
 	game.begin()
 	seat()
 	settle()
 	game.items.notes = NOTES
-	for item in ["tape","radio:155.7","checkin","map","directory","dial:6211","heard:motel_1","hangup","file_count","file",
-			960.,"red","hangup",1320.,"red","hangup","fire_run",1371.]:
-		if item is String: game.shift.act(item)
-		else: game.shift.tick(item-game.shift.time)
+	play(ROOMS+[960.,"red","hangup",1320.,"red","hangup","fire_run",1371.])
 	game.dialogue.clear()
 	game.shift.act("red")
 	game.shift.act("hangup")
@@ -140,9 +143,7 @@ func evening() -> void:
 	keep("lost")
 	# The exchange has been on the red phone in the meantime. A deputy is with
 	# Tess, and nobody on the board needs the desk.
-	for item in [1892.,"red","hangup","approach:orchard","relay_police",2020.]:
-		if item is String: game.shift.act(item)
-		else: game.shift.tick(item-game.shift.time)
+	play([1892.,"red","hangup","approach:orchard","relay_police",2020.])
 	keep("late")
 	print("   ",game.shift.names())
 
@@ -192,6 +193,17 @@ func unseen_hand() -> void:
 	step(.6)
 	check(leaf().size()==1,"Behind another page")
 	game._close()
+	# So does the dark while she lets the night run at the terminal.
+	game.begin()
+	seat()
+	play(ROOMS+[960.,"red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup",1320.,"red","hangup","radio:154.3","fire_run",1494.])
+	settle()
+	frame()
+	check(game.shift.options("crt").has("advance") and leaf().is_empty(),"There is time to wait")
+	game._watch("advance")
+	check(game.shift.time>=1500. and leaf().is_empty(),"The stamp fell in the meantime")
+	frame()
+	check(leaf().size()>0 and leaf()[0].fate=="saved" and game.curtain>.95,"The page is written before there is light: %s" % [leaf()])
 	game._title()
 	step(.2)
 	check(leaf().is_empty() and not names.visible,"Nobody finds the names of another night at the title")
