@@ -109,6 +109,11 @@ func sync(world, state: Dictionary, now: float, reduced: bool) -> void:
 	lamps.material_override.set_shader_parameter("deep",world._water_level-(ROAD-.05))
 	_below.position = Vector3(out,2.*world._water_level-ROAD+.05,origin.z*DEPTH)
 
+func stand_by(world) -> void:
+	if body: return
+	_build(world)
+	for part: MeshInstance3D in [body,lamps,_below]: part.visible = false
+
 func _build(world) -> void:
 	var carriage := Node3D.new()
 	carriage.name = "Exchange frontage"

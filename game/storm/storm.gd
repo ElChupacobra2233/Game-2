@@ -592,6 +592,10 @@ func sheet() -> void:
 func patrol_passing() -> bool:
 	return _patrol.body != null and _patrol.body.visible
 
+## Puts the patrol car on its road, out of sight, before anybody waits for it.
+func set_out() -> void:
+	_patrol.stand_by(self)
+
 ## The physical surveillance monitor may see the flooded apron while
 ## the main eye looks away. Retain the shared meshes on capture frames
 ## only. This secondary view never drives mirrors, weather or sightings.

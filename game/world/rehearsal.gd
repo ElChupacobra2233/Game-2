@@ -20,9 +20,11 @@ const SPREAD := 6000.
 const HEIGHT := 2500.
 ## Seconds before the wait is explained, and before a key may cut it short.
 const PATIENCE := 1.2
-## Made at the first touch or, like the line room, for the extended shift only.
+## Made at the first touch.
 const LATER := ["res://desk/hand.gd","res://desk/press.gd","res://desk/radio_reach.gd","res://desk/pencil/writing.gd",
 	"res://desk/knock.gd"]
+## The cameras along the river, built when somebody tunes to them.
+const FIELD := preload("res://storm/relay.gd")
 ## Which lights burn. A thing meets no other mixture than one of these.
 enum Light {ALL, NONE, BULBS, CONES, AS_FOUND}
 const REHEARSED := [Light.NONE,Light.BULBS,Light.CONES,Light.ALL]
@@ -129,9 +131,16 @@ func _make_ready(game) -> void:
 	if game.storm.focus.lens: game.storm.focus._stock(game.player.camera)
 	for pane in game.storm._panes:
 		if pane.lens: pane._stock()
+	game.storm.set_out()
 	_spare = Node3D.new()
 	add_child(_spare)
 	for path: String in LATER: _spare.add_child(load(path).new())
+	for place in FIELD.SITES: _spare.add_child(place.new())
+	if game._campaign_ready() and not is_instance_valid(game.station.service):
+		# The line room asks for its own shaders and maps, and lets them go again.
+		var next_door = load("res://world/line_room.gd").new()
+		next_door._bevels = game.station._bevels
+		_spare.add_child(next_door)
 
 ## One name for every program that the surfaces of a thing need.
 static func kinds(node: GeometryInstance3D) -> Array:
