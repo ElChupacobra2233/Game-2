@@ -62,6 +62,13 @@
   "licence": "Original synthesis, no recorded or third-party material",
   "sha256": "14bf78c514c3887773a13224e5cd61de3ef1219997d01b665f0e0452e1c669aa"
  },
+ "bus_halt": {
+  "place": "bus",
+  "frames": 333600,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "60b77091111f1142201a1f44b478834bea59c126ead0ee75f0d9467afd108e74"
+ },
  "bus_bell": {
   "place": "bus",
   "frames": 82320,

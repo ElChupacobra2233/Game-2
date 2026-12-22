@@ -64,7 +64,7 @@ var _step := 0
 ## A call that is nothing like the others brings its own hand.
 var _own:RefCounted
 var _echo := INF
-var _spare := 0
+var _extras := 0
 var _wait := 0.
 var _air := -1
 var _quiet := 0.
@@ -77,7 +77,7 @@ var _captions := []
 var _shown := 0.
 var _notice := ""
 var _goal := -1.
-var _rate := 0.
+var _rate := 1.
 var _coming := INF
 var _lingers := 0.
 var _rng := RandomNumberGenerator.new()
@@ -101,6 +101,7 @@ func reset() -> void:
 	_shown = 0.
 	_notice = ""
 	_goal = -1.
+	_rate = 1.
 	_coming = INF
 	_lingers = 0.
 
@@ -250,7 +251,7 @@ func _plan(shift) -> void:
 	var fresh := func(event): return not Stayed.told(state,id,event.id)
 	_list = _call.events.filter(fresh)
 	if _list.is_empty() and Stayed.told(state,id,"again"): _list = _call.get("later",[]).filter(fresh)
-	_spare = _call.get("spare",2)
+	_extras = 0
 	_air = -1
 	# The desk's own window takes the place of something that can be missed.
 	if _call.has("gutter") and not shift._seen(OWN.id):
@@ -330,11 +331,11 @@ func _listen(game,dt:float) -> void:
 			var next:Dictionary = _list.pop_front()
 			var grows:bool = next.get("grows",false)
 			if next.has("says") and not grows:
-				if _spare<=0: continue
-				_spare -= 1
+				if _extras>=_room(shift): continue
+				_extras += 1
 			event = next
 	if event.is_empty() and _call.has("air"): event = {"sound":_passing(),"lasts":2.4}
-	if event.is_empty() or _left(game,left)<event.lasts+back.before:
+	if event.is_empty() or _left(left)<event.lasts+back.before:
 		_list = []
 		return
 	_say(game,event)
@@ -345,10 +346,15 @@ func _listen(game,dt:float) -> void:
 	if event.has("id"): Stayed.tell(shift.state,id,event.id)
 	_wait = _until_next(event.lasts)
 
-## Real seconds until somebody is back. A night that hurries has fewer of them.
-func _left(game,seconds:float) -> float:
-	if game.haste<=0.: return seconds
-	return minf(seconds,CLEAR)+maxf(0.,seconds-CLEAR)/maxf(1.,_rate)
+## What a call may tell besides its beginning and its end. The phone for Medic 3
+## cuts the first one with Bus 7 short, which has no end to leave room for.
+func _room(shift) -> int:
+	if _call.has("early") and shift.time<shift.MEDIC: return _call.early
+	return _call.get("spare",2)
+
+## Real seconds until somebody is back, if the night hurries from here on.
+func _left(seconds:float) -> float:
+	return minf(seconds,CLEAR)+maxf(0.,seconds-CLEAR)/_rate
 
 ## Rain, tyres and wipers go, as if there were a roof over the road.
 func _dry(game,seconds:float) -> void:

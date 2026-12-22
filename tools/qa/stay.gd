@@ -15,7 +15,8 @@ const STAMP := Shift.BUS+Shift.LEAD
 const WAIT := 55.1
 const LAID := "[ He lays the telephone on the dash. Wipers. Nobody talks. ]"
 const AGAIN := "[ The telephone goes back on the dash. ]"
-const COUNTED := ["[ A ring taps the wheel. Nine. ]","[ A ring taps the wheel. Nine. Nine again. ]"]
+const COUNTED := ["[ A ring taps the wheel. Nine. ]","[ A ring taps the wheel. Nine again. ]"]
+const STOPS := ["[ The bus stops. The door opens. ]","[ The bus stops. The door opens. Nobody gets on. ]"]
 const THERMOS := "[ A thermos rolls the length of the bus. ]"
 const BELL := "[ The crossing bell from the tape. No water under it. ]"
 const CLIPPED := "[ He clips the telephone back. ]"
@@ -185,7 +186,7 @@ func ridge() -> void:
 		most[0] = maxi(most[0],int(game.hud.alert.visible)+int(game.hud.caption_bg.visible))
 		return game.shift.ringing=="red",300.)
 	print("   first hold: %.1f s for %.0f s of the night" % [clock-from,game.shift.time-began])
-	check(names(words)==[LAID]+COUNTED and most==[1],"Three captions, one at a time: "+str(names(words)))
+	check(names(words)==[LAID,COUNTED[0]]+STOPS+[COUNTED[1]] and most==[1],"Four things to read, one at a time: "+str(names(words)))
 	check(voices.is_empty(),"Not a word is spoken: "+str(names(voices)))
 	check(game.shift.history.size()-rows==1 and "RED" in game.shift.history.back(),"The log knows nothing about it: "+str(game.shift.history.slice(rows)))
 	check(game.shift.time-Shift.MEDIC<=DT and clock-from<60. and clock-from>40.,"The red phone rings after %.1f s" % (clock-from))
@@ -247,6 +248,54 @@ func hands_on() -> void:
 	check(folds(25.)==INF and game.modal=="call","He stays on the line and she has to say it again")
 	game._close()
 
+## He stops on the way up and opens the door. The other engine and the road wait
+## for as long as that takes, and nothing may run over it.
+func the_stop() -> void:
+	open("warned")
+	folds(20.)
+	check(until(func(): return when(far,"bus_halt")[0]<INF,40.),"He stops")
+	var wet:float = beds().bus_road.volume_linear
+	remember("stop")
+	step(4.5)
+	check(beds().bus_cab.volume_linear<.001 and beds().bus_road.volume_linear<.001,"One engine and one pair of wipers at a time")
+	var before := far.size()
+	step(5.5)
+	check(far.size()==before and words.back()[1]==STOPS[0] and game.hud.alert_timer>0.,"The door stands open for six seconds, and that is all")
+	step(1.)
+	check(words.back()[1]==STOPS[1],"It is read when the door has shut")
+	step(5.)
+	check(beds().bus_cab.volume_linear>.25 and absf(beds().bus_road.volume_linear-wet)<.01,"Then he drives on")
+	until(func(): return game.shift.ringing=="red",60.)
+	var again := when(far,"bus_nine_again")
+	check(again[0]-when(far,"bus_halt")[0]>Stayed.CAL.events[2].lasts,"And counts them again: "+str(names(far)))
+	# Out of a file from the middle of it the bus is on the road.
+	open("stop")
+	step(1.)
+	check(beds().bus_cab.volume_linear>.25 and beds().bus_road.volume_linear>wet*.9,"Loaded, it is on its way")
+	until(func(): return game.shift.ringing=="red",60.)
+	check(when(far,"bus_halt")[0]==INF and names(words)==[COUNTED[1]],"He has stopped once: "+str(names(words)))
+	# Whoever hung up before it may have it on the next call, and all of it.
+	open("warned")
+	folds(20.)
+	until(func(): return when(words,COUNTED[0])[0]<INF,30.)
+	game._close()
+	act([1320.,"red","hangup","fire_run"])
+	settle()
+	remember("counted")
+	for at in [1460.,1470.]:
+		open("counted")
+		game.shift.tick(at-game.shift.time)
+		dial("2174")
+		quiet()
+		folds(20.)
+		listen()
+		until(func(): return game.stay.stage=="bell",200.)
+		var on_time:bool = at<1470.
+		check((when(far,"bus_halt")[0]<INF)==on_time,"Called at %s, stops %s" % [game.shift._clock(at,true),on_time])
+		check(names(words).slice(0,3)==[AGAIN]+(STOPS if on_time else []) and COUNTED[1] not in names(words),"One thing on the way: "+str(names(words)))
+		if on_time: check(clock-when(far,"bus_halt")[0]>Stayed.CAL.events[2].lasts,"%.1f s until the bell" % (clock-when(far,"bus_halt")[0]))
+	game._close()
+
 ## Midnight and twelve minutes, on the right road and on the line.
 func midnight() -> void:
 	open("later")
@@ -258,7 +307,7 @@ func midnight() -> void:
 	var from := clock
 	check(until(func(): return game.items.receiver=="",200.),"The receiver goes down by itself")
 	print("   second hold: %.1f s, %.1f s of it from the stamp on" % [clock-from,clock-when(far,"bus_bell")[0]])
-	check(names(words)==[LAID,COUNTED[0],COUNTED[1],BELL,CLIPPED],"What she reads: "+str(names(words)))
+	check(names(words)==[LAID,COUNTED[0],BELL,CLIPPED] and when(far,"bus_halt")[0]==INF,"What she reads: "+str(names(words)))
 	var bell := when(far,"bus_bell")
 	check(absf(bell[2]-STAMP)<=DT+.001,"The bell is there at 00:12:00, not %.3f s off" % (bell[2]-STAMP))
 	check(names(voices)==["bus_confirm_0"],"He says it to her: "+str(names(voices)))
@@ -537,7 +586,7 @@ func the_report() -> void:
 
 func scenes() -> Dictionary:
 	evening()
-	return {"ridge":ridge,"hands_on":hands_on,"midnight":midnight,"dry":dry,"at_the_panel":at_the_panel,"low_road":low_road,
+	return {"ridge":ridge,"the_stop":the_stop,"hands_on":hands_on,"midnight":midnight,"dry":dry,"at_the_panel":at_the_panel,"low_road":low_road,
 		"notices":notices,"rates_30":func(): rates(30),"rates_60":func(): rates(60),"rates_144":func(): rates(144),"files":files,"the_log":the_log,"the_room":the_room,"the_report":the_report}
 
 func run() -> void:

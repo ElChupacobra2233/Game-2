@@ -92,6 +92,8 @@ What she hears takes real seconds, however fast the night goes by. Only the retu
 
 Bus 7 is different, because its tape has a stamp. The rain under the tyres has gone when the bell starts at exactly 00:12:00. On the low road `bus_river` plays once more on the line in the same order and at the same length, and after that the line is empty. Neither waits for a panel or for the end of a question. A notice that falls into the end of a call is shown when it is over.
 
+His first call has no end of its own, because the phone for Medic 3 cuts it short. Four things happen in its first fifty seconds: the telephone on the dash, the count after 18 s, the stop with the open door between 27 and 41 s, and the second count after 48 s. Every other call with him leaves room for one thing between its beginning and the bell. Nothing begins that might still be going on when the bell comes, even if the night hurries from there on, and nothing is told twice.
+
 `haste` in stay.gd is the reason given to `_pace` meanwhile: what remains until eight seconds before the next ring, the change of the hour or the return, divided by 38 s and limited to 15×. It starts four seconds after the last word or bell, gathers speed for three, and is not worth it for less than twenty seconds of the night. She may turn round and walk as far as the cord reaches without stopping it. *Time passes while you sit still* turns this off as well. No sound ever runs faster.
 
 `next_for_listener` names what can still reach her: the red bell and the change of the hour. Stamps, arrivals and messages only go on file while she holds a line, and the director brings nobody.

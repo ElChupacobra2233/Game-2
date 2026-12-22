@@ -29,17 +29,10 @@ LICENCE = "Original synthesis, no recorded or third-party material"
 # ---------------------------------------------------------------------------
 # Bus 7 on the Ridge. A radio telephone lies on the dash with its key open.
 
-def bus_cab():
-    """A diesel six in second gear, the heater and a body with ten windows.
-
-    The slope and the gears are not in here. The game leans on the pitch.
-    """
-    t = d.ticks(24.15)
-    # No two strokes last equally long under load.
-    rate = 77.5*d.contour(t, .31, .965, 1.031)*d.contour(t, 37., .955, 1.045)
+def _diesel(t, rate):
+    """Six injectors, none of them quite like the next, and the pipe under the floor."""
     phase = np.cumsum(rate)/d.SR
     fire = np.flatnonzero(np.diff(np.floor(phase), prepend=0.) > 0)
-    # Six injectors, none of them quite like the next.
     each = [1., .72, .91, .58, 1.09, .83]
     knock = np.zeros_like(t)
     knock[fire] = [each[i % 6]*d.random(.7, 1.2) for i in range(len(fire))]
@@ -47,10 +40,21 @@ def bus_cab():
     for hz, decay, gain in ((402, .0024, .55), (655, .0021, .6), (1130, .0017, .55),
                             (1840, .0013, .43), (2610, .0010, .3)):
         x += gain*d.norm(d.ring(knock, hz, decay))
-    # The pipe under the floor. Only its upper orders reach the wire.
+    # Only the upper orders of the pipe reach the wire.
     for k in range(4, 13):
         wander = d.contour(t, 11., -.9, .9)
         x += .09*np.sin(d.TAU*phase*k + 1.7*k + wander)*d.contour(t, 5., .3, 1.)
+    return x, knock
+
+
+def bus_cab():
+    """A diesel six in second gear, the heater and a body with ten windows.
+
+    The slope and the gears are not in here. The game leans on the pitch.
+    """
+    t = d.ticks(24.15)
+    # No two strokes last equally long under load.
+    x, knock = _diesel(t, 77.5*d.contour(t, .31, .965, 1.031)*d.contour(t, 37., .955, 1.045))
     x *= d.contour(t, .55, .5, 1.12)*d.contour(t, 9., .82, 1.12)
     # The heater blows over the dash. It is the nearest thing to the capsule.
     x += .61*d.noise(t, 330, 1420)*d.contour(t, .4, .71, 1.12)
@@ -78,6 +82,26 @@ def bus_cab():
     return x
 
 
+def _roof(n):
+    return grains(n, 170, ((830, .0047, .7), (1390, .0033, .8), (2240, .0021, .55)))
+
+
+def _wipe(x, start, count, period=1.3):
+    """One arm leads the other. The blade drags on the way back."""
+    for i in range(count):
+        out = d.ticks(.47)
+        sheet = d.noise(out, 480, 2300)*np.sin(np.pi*out/out[-1])**1.4
+        around(x, sheet, start + i*period, 2.1*d.random(.8, 1.1))
+        back = d.ticks(.51)
+        speed = np.sin(np.pi*back/back[-1])
+        stick = d.wave(back, 71 + 43*speed + d.contour(back, 21., -9., 9.))
+        rubber = d.ring(np.diff((stick > .8).astype(float), prepend=0.).clip(0.), 690, .006)
+        rubber = d.norm(rubber)*speed**2 + .81*d.noise(back, 420, 1900)*speed
+        around(x, rubber, start + i*period + .56, 1.36*d.random(.75, 1.15))
+        for at, gain in ((.50, .72), (.523, .31), (1.09, 1.), (1.118, .37)):
+            around(x, field.tap(d.ticks(.13), 243, .019, .47), start + i*period + at, 2.9*gain)
+
+
 def bus_road():
     """Standing water under six tyres, rain on the roof and two wipers."""
     t = d.ticks(26.75)
@@ -87,25 +111,11 @@ def bus_road():
     x += .62*d.noise(t, 1500, 3400)*(.17 + .83*depth**1.6)
     x += .3*d.noise(t, 250, 560)*d.contour(t, 1.7, .4, 1.)
     x *= d.contour(t, 7.3, .8, 1.12)
-    roof = grains(len(t), 170, ((830, .0047, .7), (1390, .0033, .8), (2240, .0021, .55)))
+    roof = _roof(len(t))
     drops = grains(len(t), 13, ((470, .012, 1.), (910, .008, .7), (1810, .004, .5)), 2.)
     x += .37*roof*d.contour(t, .5, .3, 1.) + .27*drops
     x = d.norm(d.seam(x))*.71
-    n = len(x)
-    # One arm leads the other. The blade drags on the way back.
-    period = 1.3
-    for i in range(round(n/d.SR/period)):
-        out = d.ticks(.47)
-        sheet = d.noise(out, 480, 2300)*np.sin(np.pi*out/out[-1])**1.4
-        around(x, sheet, i*period, 2.1*d.random(.8, 1.1))
-        back = d.ticks(.51)
-        speed = np.sin(np.pi*back/back[-1])
-        stick = d.wave(back, 71 + 43*speed + d.contour(back, 21., -9., 9.))
-        rubber = d.ring(np.diff((stick > .8).astype(float), prepend=0.).clip(0.), 690, .006)
-        rubber = d.norm(rubber)*speed**2 + .81*d.noise(back, 420, 1900)*speed
-        around(x, rubber, i*period + .56, 1.36*d.random(.75, 1.15))
-        for at, gain in ((.50, .72), (.523, .31), (1.09, 1.), (1.118, .37)):
-            around(x, field.tap(d.ticks(.13), 243, .019, .47), i*period + at, 2.9*gain)
+    _wipe(x, 0., round(len(x)/d.SR/1.3))
     return x
 
 
@@ -211,6 +221,51 @@ def bus_gear():
     return room(x, .22, .24, 2100.)
 
 
+def bus_halt():
+    """He stops where there is nothing, opens the door and shuts it again.
+
+    The engine of the bed goes out in the first half second and comes back in the
+    last. In between this one runs down with the wheels, idles and pulls away.
+    The road of the bed goes with the tyres, so the roof and the blades are here too.
+    """
+    t = d.ticks(13.9)
+    halt, away = 2.5, 11.4
+    # In gear down to a walk, then the clutch. An idle hunts a little.
+    rate = d.shape(t, [0., .45, 2.05, 2.5, 3.1, away, away+.35, 13.3], [77.5, 76., 47., 36., 33.4, 33.4, 45., 77.5])
+    still = d.shape(t, [2.3, 3.1, away-.1, away+.2], [0., 1., 1., 0.])
+    rate = rate*(1. + still*.034*d.contour(t, 1.6, -1., 1.))*d.contour(t, 37., .96, 1.04)
+    x, knock = _diesel(t, rate)
+    x *= d.shape(t, [0., .45, 1.1, halt, away, away+.5, 13.3], [1., .8, .5, .5, .5, 1.12, 1.])
+    # Without a load the dash rattles with every stroke.
+    x += .5*still*d.norm(d.ring(knock, 508, .012))
+    x += .61*d.noise(t, 330, 1420)*d.contour(t, .4, .8, 1.05)
+    x += .17*d.noise(t, 1500, 3300)*d.contour(t, 2.3, .42, 1.)
+    # As far below a door as it is in the bed.
+    x = d.norm(x)*d.ramp(t, .4, .6)*.29
+    wet = .32*_roof(len(t))
+    _wipe(wet, .7, 10)
+    x += wet*d.shape(t, [.9, 2.4, 11.9, 13.4], [0., 1., 1., 0.])*.28
+    # The drums sing on the last few yards and are cut off with the wheels.
+    s = d.ticks(1.5)
+    turn = np.cumsum(d.shape(s, [0., 1.5], [3.1, .35]))/d.SR
+    hold = d.shape(s, [0., .35, 1.2, 1.44, 1.5], [0., .3, .8, 1., 0.])*(.62+.38*np.sin(d.TAU*turn))
+    pitch = d.shape(s, [0., 1., 1.5], [1212., 1178., 1096.])*d.contour(s, 23., .994, 1.006)
+    sing = d.wave(s, pitch) + .33*d.wave(s, 2.013*pitch) + .5*d.noise(s, 700, 2400)
+    d.add(x, sing*hold, halt-1.47, .9)
+    # The body goes on for another inch and comes back.
+    for at, gain in ((.02, .8), (.07, .45), (.31, .55), (.36, .3), (.52, .16)):
+        equipment.hit(x, halt+at, 1.5*gain, [612, 1040, 1730], .012, .5)
+    county.bus_door(x, 3.45, 2.7)
+    # The road outside, and what falls off the rubber onto the first step.
+    s = d.ticks(6.75)
+    rain = .62*d.noise(s, 500, 2300)*d.contour(s, 2.2, .75, 1.1)
+    rain += .36*grains(len(s), 5.5, ((612, .012, 1.), (1190, .008, .6), (2070, .004, .4)), 2.)
+    d.add(x, rain*d.ramp(s, .3, .25), 3.7, .33)
+    county.bus_door(x, 10.05, 2.5)
+    d.add(x, bus_gear(), away-.55, 2.1)
+    return x
+
+
 def bus_puddle():
     """The left wheels cross a deeper place, front axle and then the back."""
     x = d.zero(2.32)
@@ -263,7 +318,7 @@ BUS = {
     "bus_cab": bus_cab, "bus_road": bus_road, "bus_laid": bus_laid,
     "bus_nine": bus_nine, "bus_nine_again": bus_nine_again,
     "bus_thermos": bus_thermos, "bus_seat": bus_seat, "bus_puddle": bus_puddle,
-    "bus_gear": bus_gear, "bus_bell": bus_bell, "bus_lifted": bus_lifted, "bus_clip": bus_clip,
+    "bus_gear": bus_gear, "bus_halt": bus_halt, "bus_bell": bus_bell, "bus_lifted": bus_lifted, "bus_clip": bus_clip,
 }
 
 PLACES = {"bus": {**BUS, **county.bus(_ring_tap)}, **county.PLACES}
@@ -272,7 +327,7 @@ BEDS = {"bus_cab", "bus_road"} | county.BEDS
 # One loudness for the beds. What lies next to the receiver stands above it,
 # what happens at the far end of the room does not.
 LEVELS = {"bus_nine": -24., "bus_nine_again": -24.5, "bus_thermos": -25., "bus_seat": -30.,
-          "bus_puddle": -25., "bus_gear": -27., "bus_laid": -23., "bus_lifted": -23.5, "bus_clip": -23.,
+          "bus_puddle": -25., "bus_gear": -27., "bus_halt": -28., "bus_laid": -23., "bus_lifted": -23.5, "bus_clip": -23.,
           **county.LEVELS}
 
 

@@ -115,12 +115,17 @@ def bus_line():
         taps = envelope(read("line/" + name), 1300, 2700, .01)
         peaks = signal.find_peaks(taps, height=taps.max()*.22, distance=14)[0]
         assert len(peaks) == 9, f"{len(peaks)} taps in {name}"
+    # The door opens and shuts. In between nobody sets a foot on the iron step.
+    halt = band(read("line/bus_halt"), 320., 2900.)
+    loudest = [np.sqrt(np.convolve(interval(halt, *part)**2, np.ones(1200)/1200, "valid")).max()
+               for part in ((3.4, 4.2), (4.4, 9.9), (10., 10.8))]
+    assert loudest[1] < .7*min(loudest[0], loudest[2]), "Somebody gets on"
     clip = read("line/bus_clip")
     assert interval(clip, .70, 1.0).std() < .03*clip.std(), "Something is left after the key has come up"
     wipers = envelope(read("line/bus_road"), 1500, 2300, .02)
     turn = np.array([wipers[(np.arange(len(wipers)) % 65)//5 == i].mean() for i in range(13)])
     assert turn.max() > 1.7*turn.min(), "No wipers"
-    print(f"LINE QA  Nine taps twice, wipers every 1.3 s, the bell of the tape. "
+    print(f"LINE QA  Nine taps twice, a door that nobody uses, wipers every 1.3 s, the bell of the tape. "
           f"Under it {under[0]:.0f} dB on the tape, {under[1]:.0f} dB on the Ridge")
 
 

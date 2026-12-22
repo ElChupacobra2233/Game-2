@@ -170,8 +170,11 @@ verify paper_clearance --fixed-fps 60 -s ../tools/map/paper_prompts.gd
 verify free_line --fixed-fps 60 -s ../tools/qa/call_waiting.gd
 verify standby_bell --fixed-fps 60 -s ../tools/qa/standby_bell.gd
 verify ring_back --fixed-fps 60 -s ../tools/qa/ring_back.gd
-verify open_line --fixed-fps 60 -s ../tools/qa/stay.gd -- ridge hands_on dry at_the_panel notices
-verify open_line_stamp --fixed-fps 60 -s ../tools/qa/stay.gd -- midnight low_road the_log the_room the_report
+verify open_line --fixed-fps 60 -s ../tools/qa/stay.gd -- ridge hands_on notices
+verify open_line_stop --fixed-fps 60 -s ../tools/qa/stay.gd -- the_stop
+verify open_line_stamp --fixed-fps 60 -s ../tools/qa/stay.gd -- midnight dry at_the_panel
+verify open_line_low --fixed-fps 60 -s ../tools/qa/stay.gd -- low_road the_report
+verify open_line_room --fixed-fps 60 -s ../tools/qa/stay.gd -- the_log the_room
 verify open_line_files --fixed-fps 60 -s ../tools/qa/stay.gd -- files
 verify open_line_rates --fixed-fps 60 -s ../tools/qa/stay.gd -- rates_30 rates_60
 verify open_line_fast --fixed-fps 60 -s ../tools/qa/stay.gd -- rates_144
@@ -217,8 +220,10 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify first_calls -s res://tests/campaign_opening.gd
   verify full_cases -s res://tests/campaign_test.gd
   verify quiet_rescues -s res://tests/campaign_rings.gd
-  verify open_lines --fixed-fps 60 -s ../tools/qa/stay_county.gd -- yard trail ice high spur booth
-  verify open_lines_late --fixed-fps 60 -s ../tools/qa/stay_county.gd -- rescue slope walk last_run chapter_one
+  verify open_lines --fixed-fps 60 -s ../tools/qa/stay_county.gd -- yard trail ice
+  verify open_lines_high --fixed-fps 60 -s ../tools/qa/stay_county.gd -- high spur booth
+  verify open_lines_late --fixed-fps 60 -s ../tools/qa/stay_county.gd -- rescue slope
+  verify open_lines_last --fixed-fps 60 -s ../tools/qa/stay_county.gd -- walk last_run chapter_one
   verify open_lines_left --fixed-fps 60 -s ../tools/qa/stay_county.gd -- nobody bell window on_file
   verify open_lines_files --fixed-fps 60 -s ../tools/qa/stay_county.gd -- files
   verify other_line --fixed-fps 60 -s ../tools/qa/stay_county.gd -- other

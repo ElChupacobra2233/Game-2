@@ -841,7 +841,7 @@ def bus_some(tap, count):
     return room(x, .24, .22, 2500.)
 
 
-def _bus_door(x, at, gain=1.):
+def bus_door(x, at, gain=1.):
     """A hand lever and a rod. The leaves slap the seal."""
     for off, level in ((0., .7), (.06, .4), (.41, 1.), (.47, .5), (.55, .2)):
         d.add(x, far(field.tap(d.ticks(.4), 268, .05, .8), .8), at+off, 2.1*level*gain)
@@ -853,7 +853,7 @@ def _bus_door(x, at, gain=1.):
 def bus_boards():
     """Three men with nothing in their hands but a sign."""
     x = d.zero(6.9)
-    _bus_door(x, .03)
+    bus_door(x, .03)
     t = d.ticks(5.4)
     d.add(x, d.noise(t, 500, 2300)*d.ramp(t, .1, .5), .4, .085)
     for man, at in enumerate((.85, 1.95, 3.0)):
@@ -864,14 +864,14 @@ def bus_boards():
         s = d.ticks(.9)
         sign = d.modes(s, [318, 507, 794, 1236, 1870], .16, .003, .2)*(1.+.3*d.wave(s, 9.))
         d.add(x, far(sign + .7*d.noise(s, 800, 3200)*np.exp(-s/.004), .72), at, 1.35*gain)
-    _bus_door(x, 5.75, .9)
+    bus_door(x, 5.75, .9)
     return room(x, .3, .3, 2200.)
 
 
 def bus_doors():
     """Four people who take the steps one at a time, and a cane."""
     x = d.zero(9.)
-    _bus_door(x, .03)
+    bus_door(x, .03)
     t = d.ticks(7.5)
     d.add(x, d.noise(t, 500, 2300)*d.ramp(t, .1, .6), .4, .085)
     at = .9
@@ -886,7 +886,7 @@ def bus_doors():
         sigh = d.noise(s, 380, 1500)*d.ramp(s, .05, .6)**2
         d.add(x, far(sigh, .62-.06*i), end+.5, .85)
         at += 1.55
-    _bus_door(x, 7.6, .9)
+    bus_door(x, 7.6, .9)
     return room(x, .3, .3, 2200.)
 
 

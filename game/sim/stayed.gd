@@ -22,16 +22,21 @@ const LINES := 4
 ## Bus 7 has a radio telephone clipped to the dash, and the Ridge takes both
 ## hands. "wait" and "lasts" are real seconds. "says" has the second in which a
 ## caption comes, the caption, and how long it stays if that is not as usual.
-## His ring taps the wheel once for every head in the mirror.
+## His ring taps the wheel once for every head in the mirror. "spare" counts what
+## a call may tell besides its beginning and its end. One that the red phone is
+## going to cut short has no end, and "early" is what it may tell.
 const CAL := {
     "who":"Cal", "bond":"Cal", "them":"him", "came":"you were on the line at 00:12:00.", "mark":"bell",
-    "number":"2174", "place":"bus", "spare":1,
+    "number":"2174", "place":"bus", "spare":1, "early":3,
     "laid":{"sound":"bus_laid", "says":[[1.0,"[ He lays the telephone on the dash. Wipers. Nobody talks. ]"]], "lasts":2.2},
     "again":{"sound":"bus_laid", "says":[[1.0,"[ The telephone goes back on the dash. ]"]], "lasts":2.2},
     "events":[
         {"id":"gear", "wait":5.0, "sound":"bus_gear", "lasts":1.6},
-        {"id":"nine", "wait":5.5, "sound":"bus_nine", "lasts":5.4, "says":[[3.8,"[ A ring taps the wheel. Nine. ]",8.0]]},
-        {"id":"nine_again", "wait":0.2, "sound":"bus_nine_again", "lasts":5.4, "says":[[3.8,"[ A ring taps the wheel. Nine. Nine again. ]"]], "grows":true},
+        {"id":"nine", "wait":5.5, "sound":"bus_nine", "lasts":5.4, "says":[[3.8,"[ A ring taps the wheel. Nine. ]"]]},
+        {"id":"halt", "wait":7.0, "sound":"bus_halt", "lasts":13.8,
+            "says":[[3.9,"[ The bus stops. The door opens. ]",6.6],[10.3,"[ The bus stops. The door opens. Nobody gets on. ]"]],
+            "moves":[[0.0,"bus_cab",0.0,0.5],[0.4,"bus_road",0.0,2.0],[11.5,"bus_road",1.0,4.0],[13.2,"bus_cab",1.0,0.6]]},
+        {"id":"nine_again", "wait":3.6, "sound":"bus_nine_again", "lasts":5.4, "says":[[3.8,"[ A ring taps the wheel. Nine again. ]"]]},
     ],
     "later":[
         {"id":"thermos", "wait":7.0, "sound":"bus_thermos", "lasts":5.0, "says":[[3.4,"[ A thermos rolls the length of the bus. ]"]]},

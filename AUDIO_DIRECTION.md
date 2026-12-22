@@ -93,7 +93,7 @@ Some callers lay the receiver down instead of hanging up. What it hears goes thr
 
 | Bed | Lies on | Never stops | Happens |
 | --- | --- | --- | --- |
-| `bus` | The dash of Bus 7 | Diesel, wipers every 1.3 s, tyres in water | A lower gear, a seat, a puddle, a thermos on the floor, the ring on the wheel |
+| `bus` | The dash of Bus 7 | Diesel, wipers every 1.3 s, tyres in water | A lower gear, a seat, a puddle, a thermos on the floor, the ring on the wheel, a stop with the door open |
 | `hall` | The counter at the Grange | Rain on the length of a roof, old ballasts | A chain, a kettle, wheels on a plank ramp, folding chairs, three switches, a big door |
 | `store` | The counter of Bea’s store | An awning, a cooler with bottles on it | A van behind the wall, the cooler that stops |
 | `motel` | A desk at Pine Rest | A heater, a clock, rain on a storm window | Keys, ice into a bucket and into another |
@@ -105,7 +105,7 @@ What lies beside a receiver has no room around it. What is far away has no edge 
 
 The bell at 00:12:00 is the bell of the tape. `bus_bell` is the first line of `bus_river` without the river, stroke for stroke and as long, and `mix.py` makes both from the same `strokes`. The bed gives up its rain and its tyres in the two seconds before it. On the low road the line plays the eight recordings of the red call and nothing else.
 
-Cal’s ring taps the wheel once for every head that he counts. The strokes are uneven the way a hand is, and there are nine and nine again. On his later runs there is one more than got on. Do not explain it and do not make it louder.
+Cal’s ring taps the wheel once for every head that he counts. The strokes are uneven the way a hand is, and there are nine and nine again. In between he stops. `bus_halt` is that whole stop in one recording, 13.9 s with its own engine, roof and blades, and the bed is silent for as long as it plays. The door stands open for six seconds. What comes in is the road and a few drops on the step, and no foot. On his later runs there is one more than got on. Do not explain it and do not make it louder.
 
 The breath on the other line is one intake from `c4_ident_stockyard_0`, 1.67 to 1.86 s, drawn out four ways. Rebuild `line.py` after changing that take. The gutter that she hears twice is the ordinary `downspout`, from its place in the room and half a second later through the wire.
 
