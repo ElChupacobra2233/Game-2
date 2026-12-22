@@ -93,7 +93,7 @@ func _fit(piece: MeshInstance3D) -> void:
 				var pale: float = {"Lettering":.54,"Legend":.55}.get(id,.63)	# The lamp hangs right above the deck.
 				mat.albedo_color = Color(pale,pale,pale)
 				mat.roughness = .68
-				mat.emission_enabled = true
+				mat.emission_enabled = id!="CaseInk"	# A card has no light of its own.
 				mat.emission_texture = PRINT
 				mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 				mat.emission = Color("fff5dc")
@@ -127,7 +127,6 @@ func illuminate(lit: bool, marked: bool) -> void:
 	_ink()
 
 func _ink() -> void:
-	_mats.CaseInk.emission_energy_multiplier = .18 if _dim else .0
 	_mats.Lettering.emission_energy_multiplier = .48 if _dim else .17
 	_mats.Numbers.emission_energy_multiplier = .76 if _dim else .38
 	for i in _caps.size():

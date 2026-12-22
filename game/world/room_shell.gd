@@ -8,6 +8,7 @@ const PARTS := preload("res://world/room_shell.glb")
 const FRAME := {"surface":preload("res://world/finishes/room_frame.png"),"relief":preload("res://world/finishes/room_frame_relief.png"),"sheet":Vector2(1.6,.4)}
 const TILES := {"surface":preload("res://world/finishes/room_tiles.png"),"soaked":preload("res://world/finishes/room_tiles_wear.png"),"sheet":Vector2(.6167,.57)}
 const CARPET := {"surface":preload("res://world/finishes/room_carpet.png"),"wear":preload("res://world/finishes/room_carpet_wear.png"),"sheet":Vector2(.52,.52)}
+const BLIND := {"surface":preload("res://world/finishes/room_blind.png"),"sheet":Vector2(1.12,.42)}
 const HISTORY := preload("res://world/finishes/room_paint.png")
 
 ## The finishes, and next to each the mean colour that the light is traced with.
@@ -18,6 +19,7 @@ static func stocks(s: Node3D) -> void:
 	_lay(s,"sash",Color("827f6f"),"room_fitting",FRAME,{"enamelled":true})
 	_lay(s,"fibre",Color("b2a892"),"room_ceiling",TILES)
 	_lay(s,"carpet",Color("534e46"),"room_carpet",CARPET)
+	_lay(s,"holland",Color("82775b"),"room_blind",BLIND)
 	_lay(s,"marks",Color("706c52"),"room_marks",{"marks":preload("res://world/finishes/room_marks.png")})
 	s._finish("saddle","8b8a80",.47,.75)
 

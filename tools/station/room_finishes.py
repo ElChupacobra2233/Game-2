@@ -20,6 +20,9 @@ say what happened to them in this room. All go to game/world/finishes:
                        through, alpha: dust.
     room_carpet.png    Loop pile, .52 by .52 m. R ply, G height, BA slopes.
     room_carpet_wear   The whole floor, 7.4 by 5.7 m. R crushed, G soil, B stains, A lint.
+    room_blind.png     The lowest 42 cm of a spring blind, 1.12 m wide, hem at the bottom.
+                       R thread, G water marks, B where the filling has cracked out and
+                       light comes through, A height of the creases.
 """
 from __future__ import annotations
 
@@ -346,6 +349,47 @@ def paint():
 REACH = .030	# Metres from a crack at which its distance runs out of range.
 
 
+def blind():
+    """Glazed holland after thirty-six summers over a radiator, and two leaks."""
+    s = Sheet(1.12, .42, 2048, 768, 71, (False, False))
+    r = s.rng
+    thread = .55 * s.noise(.09, .0011, .55, (12., 1.)) + .45 * s.noise(.09, .0011, .55, (1., 12.))
+    tone = .5 + .055 * thread + .075 * s.noise(.6, .05, 1.1)
+    # Water stood in the cloth three times. It carries the dirt to its edge, so
+    # each mark is a thin line on the outside and next to nothing within.
+    water = np.zeros(s.shape, dtype=F)
+    for depth, wild, much in ((.205, .024, 1.), (.150, .017, .55), (.262, .030, .34)):
+        front = depth + wild * s.line(.7, .0014, 1, 1.05, 'x')[0]
+        inside = s.y < front[None, :]
+        inward, outward = s.reach(~inside), s.reach(inside)
+        here = np.clip(.62 + .42 * s.noise(.5, .07, 1.), 0., 1.) * much
+        line = np.where(inside, np.exp(-inward / .0021), np.exp(-(outward / .0007)**2))
+        water += here * (.62 * line + np.where(inside, .26 * np.exp(-inward / .030) + .06, 0.))
+    # Every turn on the roll breaks the filling along the same few lines.
+    thin = np.zeros(s.shape, dtype=F)
+    for turn in np.arange(.03, .42, .052):
+        for _ in range(26):
+            start, length = r.uniform(-.05, 1.1), min(.16, r.lognormal(np.log(.021), .8))
+            x = np.linspace(start, start + length, 14)
+            y = turn + r.normal(0., .0065) + .0007 * np.cumsum(r.normal(0., .5, 14)) + .004 * (x - .56)
+            s.mark(thin, np.stack([x, y], -1), r.uniform(.0005, .0011), r.uniform(.12, .75))
+    for _ in range(46):
+        j, i = r.integers(4, s.shape[0] - 4), r.integers(4, s.shape[1] - 4)
+        thin[j:j + 2, i:i + 2] = np.maximum(thin[j:j + 2, i:i + 2], r.uniform(.3, 1.))
+    # Creases of the roll, two folds from the time it was pulled down crooked.
+    height = .00022 * s.noise(.2, .03, 1.2)
+    for turn, deep in ((.046, .0003), (.119, .00045), (.187, .0003), (.243, .0005), (.318, .00035), (.371, .0004)):
+        way = turn + .006 * (s.x - .56) + .0011 * s.line(.6, .03, 1, 1., 'x')
+        height = height + deep * np.exp(-((s.y - way) / .0023)**2) * np.clip(.7 + .5 * s.noise(.4, .08, 1.), 0., 1.3)
+    for a, b, deep in (((.02, .09), (.41, .40), .0006), ((1.10, .12), (.79, .41), .00045)):
+        a, b = np.array(a), np.array(b)
+        n = np.array([a[1] - b[1], b[0] - a[0]]) / np.hypot(*(b - a))
+        far = (s.x - a[0]) * n[0] + (s.y - a[1]) * n[1] + .0042 * s.noise(.7, .09, 1.2)
+        height = height + deep * np.exp(-(far / .0036)**2) * np.clip(.35 + .5 * s.noise(.3, .06, 1.), 0., 1.)
+    store('blind', np.clip(tone, 0., 1.), np.clip(water, 0., 1.), np.clip(s.soften(thin, .00045), 0., 1.),
+          np.clip(.5 + height / .004, 0., 1.), half=True)
+
+
 def settle(s, r, along, up, start, heading, size):
     """The house has settled and the plaster has parted at the corner of an opening.
     Gives the distance to the crack, one side of it negative, and how loose the
@@ -486,7 +530,7 @@ def marks():
     print(f"{'marks':13} {clear.shape[1]}x{clear.shape[0]}  {file.stat().st_size / 1e6:.1f} MB", flush=True)
 
 
-ALL = {'frame': frame, 'tiles': tiles, 'leaks': leaks, 'carpet': carpet, 'wear': wear, 'paint': paint, 'marks': marks}
+ALL = {'frame': frame, 'tiles': tiles, 'leaks': leaks, 'carpet': carpet, 'wear': wear, 'paint': paint, 'marks': marks, 'blind': blind}
 
 
 if __name__ == '__main__':

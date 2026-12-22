@@ -46,7 +46,7 @@ All panels share one sheet: `coat_cloth.png` holds colour and roughness, `coat_r
 
 ### Dispatch room shell
 
-`python tools/station/room_finishes.py` draws the sheets, seeded, in about two minutes, and `python tools/station/room_shell.py` builds `world/room_shell.glb`, one mesh for each stock. Name sheets to make only those: `frame tiles leaks carpet wear paint marks`. The walls and the boards take the hall's sheets, and `room_paint.png` says what happened to each wall in here. `world/room_shell.gd` lays the finishes and keeps next to each the mean colour that the light is traced with, so change both together.
+`python tools/station/room_finishes.py` draws the sheets, seeded, in about two minutes, and `python tools/station/room_shell.py` builds `world/room_shell.glb`, one mesh for each stock. Name sheets to make only those: `frame tiles leaks carpet wear paint marks blind`. The walls and the boards take the hall's sheets, and `room_paint.png` says what happened to each wall in here. The spring blinds over the north window are cloth: `world/roller.gd` hangs them, and their sheet is laid from the hem up, so a blind that is let down further shows more of the same cloth. `world/room_shell.gd` lays the finishes and keeps next to each the mean colour that the light is traced with, so change both together.
 
 ### CAM 03
 

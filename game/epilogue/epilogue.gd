@@ -2,6 +2,7 @@ extends Node3D
 ## After the last decision, hold a few still views of the actual station.
 ## The voices continue over them. Nothing the player declined to investigate
 ## during the shift should have a compulsory second appearance here.
+const Atmosphere := preload("res://world/atmosphere.gd")
 const CUTS := {
 	"nine_minutes":[["bolt",1.5],["lot",7.8],["chair",3.9]],
 	"first_entry":[["form",4.6],["chair",6.0],["phone",2.6]],
@@ -24,6 +25,9 @@ const EXTRA_LINES := {"nine_minutes":[.45,"coda_vega"],"roll_call":[4.3,"coda_pr
 # Whoever spoke last in these is still there when the picture goes.
 const OPEN := {"nine_minutes":"radio","no_carrier":"radio","low_count":"radio",
 	"low_water":"phone","chorus":"phone","staffed":"phone","late_relief":"phone"}
+# With the mains off a picture needs longer in the camera. The windows are all
+# the light there is then, and an empty chair has to be seen to be empty.
+const OPENED := {"desk":2.3,"chair":2.3,"phone":1.9,"beige":1.9,"photo":1.9,"clock":1.9,"radio":1.7,"attendance":1.4}
 # The last picture outstays the last voice by this much, fade included.
 const REST := 2.6
 # The sound that answers that voice, its caption, and how long before the end.
@@ -142,10 +146,14 @@ func begin(game) -> void:
 	show()
 	_sample(game)
 
+func _expose(game,open:float) -> void:
+	game.environment.tonemap_exposure = game.prefs.brightness*Atmosphere.EXPOSURE*open
+
 func close(game) -> void:
 	hide()
 	running=false
 	complete=false
+	_expose(game,1.)
 	# The report behind it does without the room.
 	game.get_viewport().disable_3d=false
 
@@ -214,6 +222,7 @@ func _sample(game) -> void:
 	if kind=="low_water" and shot=="attendance" and present<MARKS.size() and elapsed>=MARKS[present]:
 		present+=1
 		game.sound.fx("graphite")
+	_expose(game,1. if game.shift.power else OPENED.get(shot,1.))
 	var cam:Camera3D=game.player.camera
 	match shot:
 		"bolt":
@@ -234,7 +243,8 @@ func _sample(game) -> void:
 		"beige":
 			_frame(cam,Vector3(-.415,1.112,.423),Vector3(-.704,.834,-.042),28.)
 		"desk":
-			_frame(cam,Vector3(0,1.36,4.50),Vector3(0,.92,.38),32.)
+			# From the doorway, a hand off the middle. Nobody stands on an axis.
+			_frame(cam,Vector3(.12,1.36,4.50),Vector3(.045,.92,.38),32.)
 		"radio":
 			# Sight across the right edge of the standing talkback mic.
 			_frame(cam,Vector3(.184,1.035,.333),Vector3(-.041,.84,-.141),28.)
@@ -245,7 +255,9 @@ func _sample(game) -> void:
 		"attendance":
 			_frame(cam,Vector3(-.166,1.086,.126),Vector3(-.468,.977,-.2),30.)
 		"hall":
-			_frame(cam,Vector3(.17,1.49,3.4),Vector3(0,1.23,7.848),41.)
+			# Low enough for the wet trail to run out of the picture at the bottom,
+			# with the sill well above the captions.
+			_frame(cam,Vector3(.11,1.24,3.46),Vector3(.02,.74,7.75),42.)
 
 func _frame(cam:Camera3D,from:Vector3,focus:Vector3,angle:float) -> void:
 	eye=from

@@ -10,6 +10,7 @@ signal visitor_turned
 const LastNine := preload("res://incidents/last_nine.gd")
 const Room := preload("res://world/room.gd")
 const Shell := preload("res://world/room_shell.gd")
+const Roller := preload("res://world/roller.gd")
 const MAP := "res://art/map.png"
 const W := 7.4
 const D := 5.7
@@ -407,22 +408,15 @@ func _watch_wall(root: Node3D) -> void:
 	_solid_wall(root,middle,width,H,LINTEL)
 	_hit(root,Vector3(middle,y,.011),Vector3(width,height,.095),"window").set_meta("bank","north")
 	_hit(root,Vector3(middle,SILL-.009,.071),Vector3(width+.11,.084,.213),"window").set_meta("bank","north")
-	# The roller is stowed above the glass for the night watch.
+	# The blinds are up for the night watch, all but one.
 	_b(root,Vector3(middle,LINTEL+.113,.051),Vector3(width+.069,.118,.031),"strap")
 	for i in 3:
 		var x: float = (NORTH_POSTS[i]+NORTH_POSTS[i+1])*.5
 		var span: float = NORTH_POSTS[i+1]-NORTH_POSTS[i]
-		_c(root,Vector3(x,LINTEL+.105,.116),.041,span-.031,"paint").rotation.z=PI*.5
-		_b(root,Vector3(x,LINTEL+.077,.155),Vector3(span-.026,.048,.005),"khaki")
-		_b(root,Vector3(x,LINTEL+.056,.159),Vector3(span-.025,.012,.012),"trim")
+		Roller.hang(self,root,x,span,[.345,.058,.071][i],[-.030,.004,-.003][i],i+3)
 		for s in [-1.,1.]:
 			_b(root,Vector3(x+s*(span*.5-.01),LINTEL+.108,.107),Vector3(.018,.048,.124),"iron")
 			_c(root,Vector3(x+s*(span*.5-.01),LINTEL+.106,.17),.006,.005,"steel",true)
-	var hem := _at(root,Vector3(-1.565,2.013,.135))
-	hem.rotation.z=.021
-	_b(hem,Vector3.ZERO,Vector3(1.036,.192,.005),"transom")
-	_b(hem,Vector3(0,-.096,.004),Vector3(1.045,.026,.021),"iron")
-	_b(hem,Vector3(0,-.108,.001),Vector3(1.047,.007,.022),"rubber")
 	_call_notices(root)
 	# Galvanized conduit, porcelain bell switch and cloth-insulated
 	# connection through the chair rail to the power panel.
