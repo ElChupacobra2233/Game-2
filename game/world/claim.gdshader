@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, ambient_light_disabled, fog_disabled;
+#include "res://world/hall_light.gdshaderinc"
 
 uniform sampler2D stock : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D print_die : filter_linear_mipmap, repeat_disable;
@@ -60,6 +61,7 @@ void fragment() {
 		ink = mix(ink,vec3(.151,.058,.133),impression(uv,false));
 		ink = mix(ink,vec3(.086,.098,.077),impression(uv,true));
 	}
+	float gloss = .85;
 	if (wet) {
 		float ripple = texture(fibers,uv*vec2(.93,.46)).g;
 		float salt = texture(fibers,uv*vec2(3.9,1.9)).r;
@@ -67,12 +69,17 @@ void fragment() {
 		float soak = smoothstep(-.042,.027,tide);
 		float rim = 1.-smoothstep(.0,.018,abs(tide+.01));
 		ink *= vec3(.769,.815,.816)*(1.-.235*soak-.155*rim);
-		ROUGHNESS = .476-.21*soak+.183*ripple;
-		SPECULAR = .57;
-	} else {
-		ROUGHNESS = .849;
-		SPECULAR = .22;
+		gloss = .476-.21*soak+.183*ripple;
 	}
-	ALBEDO = ink;
-	EMISSION = ink*(wet?.088:.044);
+	vec3 g = normalize(hall_normal);
+	vec3 v = normalize(CAMERA_POSITION_WORLD-hall_position);
+	if (dot(g,v)<0.) g = -g;
+	vec3 albedo = hall_linear(ink);
+	hall_base = albedo;
+	hall_mirror = vec3(.04);
+	hall_seen = hall_shade_surface(hall_position,g,g,v,albedo,gloss,0.,1.);
+	ALBEDO = vec3(0.);
+	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
+	ROUGHNESS = gloss;
 }
+#include "res://world/hall_torch.gdshaderinc"

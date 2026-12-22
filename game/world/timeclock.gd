@@ -14,7 +14,6 @@ const PIN_AT := Vector3(-.685,1.202,5.776)
 const SLOT := Vector3(.292,.02,.079)
 const CLAIM_SIZE := Vector2(.118,.177)
 var _crystal := ShaderMaterial.new()
-var _caged := true
 var _hands: Array[Node3D] = []
 var _lever: Node3D
 var _slip: MeshInstance3D
@@ -38,6 +37,8 @@ var _floor: StaticBody3D
 func _ready() -> void:
 	if _mat.is_empty():
 		_palette()
+	if not _hall:
+		_hall = preload("res://world/hall.gd").new()
 	_finish("recorder","657668",.57,.16,"paint",.67)
 	_finish("biscuit","d6c6a7",.65,.07,"paint",.52)
 	_finish("button","953026",.39,.13,"paint",.64)
@@ -48,7 +49,11 @@ func _ready() -> void:
 	_rack(body)
 	_crank(body)
 	_batch_static()
+	_hall.take(self)
 	_show_claim("none")
+
+func _part_zone(_point: Vector3) -> int:
+	return HALL
 
 func _case(body: Node3D) -> void:
 	# The heavy recorder sits on an oak mounting board with a lower
@@ -132,7 +137,7 @@ func _dial(body: Node3D) -> void:
 	face.albedo_texture=load(FINISHES+"payroll_dial.png")
 	_crystal.shader=preload("res://world/payroll_glass.gdshader")
 	_crystal.set_shader_parameter("dial",face.albedo_texture)
-	_surface[face]=_crystal
+	_hall.special[face]=_hall.adopt(_crystal)
 	var disc := SurfaceTool.new()
 	disc.begin(Mesh.PRIMITIVE_TRIANGLES)
 	disc.set_normal(Vector3.BACK)
@@ -174,11 +179,6 @@ func _rack(body: Node3D) -> void:
 			_c(frame,Vector3(side*.064,-.062-.042*i,.055),.003,.007,"steel",true)
 	_carriage = _at(body,SLOT,0,true)
 	_slip = _card(_carriage,Vector3.ZERO,Vector2(.112,.168),EARLY,-1.38)
-	# The card is yellowed stock, bright enough to locate under the work light.
-	var paper := _slip.material_override as StandardMaterial3D
-	paper.emission_enabled=true
-	paper.emission_texture=paper.albedo_texture
-	paper.emission_energy_multiplier=.067
 
 func _crank(body: Node3D) -> void:
 	_c(body,Vector3(.179,-.175,.127),.021,.067,"steel",true)
@@ -195,9 +195,7 @@ func _display(stamp: bool) -> void:
 	if stamp==_shown:
 		return
 	_shown=stamp
-	var paper := _slip.material_override as StandardMaterial3D
-	paper.albedo_texture=load(LATE if stamp else EARLY)
-	paper.emission_texture=paper.albedo_texture
+	_slip.material_override.set_shader_parameter("ink",load(LATE if stamp else EARLY))
 
 func sync(state: Dictionary, hands: Array[Node3D], restored: bool) -> void:
 	for i in 3:
@@ -218,10 +216,6 @@ func sync(state: Dictionary, hands: Array[Node3D], restored: bool) -> void:
 	var claim: Dictionary = state.get("context",{}).get("coat",{})
 	var stage: String = claim.get("stage","blank") if state.get("campaign",false) and not title else "none"
 	_show_claim(stage,claim.get("cuts",0),int(claim.get("issued",-1.)))
-	if _caged!=state.get("power",true):
-		_caged=state.get("power",true)
-		_crystal.set_shader_parameter("caged",_caged)
-	_set_field(state.get("power",true) and state.get("lights",true))
 
 func punch() -> void:
 	if _age<0.:
@@ -271,7 +265,8 @@ func _paper(parent: Node3D, part: String) -> void:
 	material.set_shader_parameter("fibers",load(FINISHES+"grain.png"))
 	material.set_shader_parameter("wet",wet)
 	material.set_shader_parameter("joined",joined)
-	paper.material_override=material
+	paper.material_override=_hall.adopt(material)
+	paper.layers=_hall.LAYER
 	_copies.append(material)
 	if wet:
 		paper.rotation.x=-PI/2.

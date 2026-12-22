@@ -94,6 +94,7 @@ func _part_zone(point: Vector3) -> int:
 	return 4
 
 func _ready() -> void:
+	_hall = preload("res://world/hall.gd").new()
 	_palette()
 	_shell()
 	_ceiling()
@@ -122,10 +123,14 @@ func _ready() -> void:
 	timeclock._mat = _mat.duplicate()
 	timeclock._surface = _surface.duplicate()
 	timeclock._bevels = _bevels
+	timeclock._hall = _hall
 	add_child(timeclock)
 	replacement.name = "Relief"
 	add_child(replacement)
 	replacement.position = Vector3(0,0,.887)
+	for leaf in [threshold.front,find_child("RainShell",true,false),find_child("SpareShell",true,false),_footprints,_sealed,timeclock]:
+		_hall.take(leaf)
+	_hall.keep_out(self)
 	sync({})
 
 func sync(state: Dictionary) -> void:
@@ -169,9 +174,7 @@ func sync(state: Dictionary) -> void:
 	threshold.sync(state)
 	equipment.sync(state)
 	operator_chair.sync(state,restored or not _initialized)
-	entry_contact.sync(state.get("reduced_flashes",false),restored or state.get("title",false),_line)
-	if _water_marks.get_shader_parameter("on_mains") != _line:
-		_water_marks.set_shader_parameter("on_mains",_line)
+	entry_contact.sync(state.get("reduced_flashes",false),restored or state.get("title",false))
 	replacement.visible = state.get("double",false)
 	if replacement.visible:
 		if state.has("through_door"): replacement.visitor(state.through_door)
@@ -267,6 +270,7 @@ func _ballast() -> float:
 func _illumination(fraction: float) -> void:
 	var on := _line and _work
 	var level := fraction if on else .0
+	_hall.drive(threshold.storm,threshold.contact,_task_lamp,level,.9 if _campaign and _line else 0.)
 	if _light_level!=level:
 		_light_level = level
 		_main.light_energy = .42*level
@@ -354,7 +358,7 @@ func _shell() -> void:
 		for i in 5:
 			_b(side,Vector3(-1.7+i*.81,2.56,.06),Vector3(.029,.153,.042),"steel")
 		var end := _at(self,Vector3(0,0,8),180.)
-		_solid_wall(end,k*.718,.344)
+		_corridor_wall(end,k*.718,.344)
 	_solid_wall(_at(self,Vector3(0,0,8),180.),0.,1.1,H,2.21)
 	# A shallow convector under each end of the window.
 	for x in [-2.42,2.788]:
@@ -362,10 +366,17 @@ func _shell() -> void:
 	equipment.convector(self,_at(self,Vector3(-3.63,0,-.4),90.))
 
 func _corridor_wall(side: Node3D, center: float, width: float) -> void:
-	_solid_wall(side,center,width)
-	_b(side,Vector3(center,1.77,.008),Vector3(width,1.79,.013),"hall")
-	_b(side,Vector3(center,1.02,.024),Vector3(width,.046,.036),"iron")
-	_b(side,Vector3(center,1.05,.021),Vector3(width,.011,.041),"brass")
+	# Beaded boards to hand height, a moulded cap, then painted plaster.
+	_hit(side,Vector3(center,H*.5,-.07),Vector3(width,H,.14))
+	_b(side,Vector3(center,H*.5,-.07),Vector3(width,H,.14),"plaster")
+	_b(side,Vector3(center,1.82,.008),Vector3(width,1.69,.013),"hall")
+	_b(side,Vector3(center,.526,.009),Vector3(width,.86,.018),"panel")
+	_b(side,Vector3(center,.064,.013),Vector3(width,.128,.026),"strap")
+	_b(side,Vector3(center,.133,.0105),Vector3(width,.011,.021),"trim")
+	_b(side,Vector3(center,.958,.0135),Vector3(width,.034,.027),"trim")
+	_b(side,Vector3(center,.982,.0205),Vector3(width,.014,.041),"trim")
+	_b(side,Vector3(center,.994,.0125),Vector3(width,.011,.025),"trim")
+	_b(side,Vector3(center,H-.039,.021),Vector3(width,.078,.052),"iron")
 
 # Both panes are reachable from the northwest corner. Use the same camera
 # ray as the dispatcher so a glance at the tower cannot count as the booth.
@@ -1025,7 +1036,8 @@ func _slicker() -> void:
 	var coat: Node3D = preload("res://world/slicker.glb").instantiate()
 	hanger.add_child(coat)
 	_coat = ShaderMaterial.new()
-	_coat.shader = load("res://world/slicker.gdshader")
+	_coat.shader = load("res://world/hall_coat.gdshader")
+	_hall.adopt(_coat)
 	_coat.set_shader_parameter("cloth",load(FINISHES+"slicker.png"))
 	_coat.set_shader_parameter("stencil",load(FINISHES+"stencil.png"))
 	_coat.set_shader_parameter("droplets",preload("res://storm/runoff.png"))
@@ -1228,6 +1240,7 @@ func _trail() -> void:
 	_track_bounds=trail.global_transform*trail.get_aabb().grow(.062)
 	trail.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_water_marks.shader=preload("res://world/boot.gdshader")
+	_hall.adopt(_water_marks)
 	_water_marks.set_shader_parameter("treads",preload("res://world/finishes/boot.png"))
 	trail.material_override=_water_marks
 

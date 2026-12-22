@@ -1,33 +1,23 @@
 extends RefCounted
-## Hinged-side entry contact. The host records the rhythm and owns sound.
-## The plate and indicator have no hidden timer affecting the input.
+## Entry contact on the hinge side of the frame. The wired glass stays clear,
+## so whoever taps has the pane at the corner of their eye the whole time.
+## The host records the rhythm and owns sound. The plate and indicator have
+## no hidden timer affecting the input.
 
-const CENTER := Vector3(-.263,1.298,7.851)
-const VIEW := Vector3(-.119,1.446,7.254)
-const LOOK := Vector3(-.201,1.387,7.937)
+const MOUNT := Vector3(.753,1.373,-.029)
+const CENTER := Vector3(-.753,1.298,7.88)
+const VIEW := Vector3(-.437,1.452,7.137)
+const LOOK := Vector3(-.548,1.391,7.94)
 const FOV := 54.
 var plate: Node3D
 var pilot: StandardMaterial3D
-var optic: ShaderMaterial
 var _age := 1.
 var _steady := false
-var _line := true
-
-func lens(s, door: Node3D) -> void:
-	# The aperture catches the sconce and a much fainter, moving highlight
-	# from the pilot. Keep the viewing glass dark and expose no figure.
-	var mounting: Node3D=s._at(door,Vector3(0.,1.54,.127),0.,true)
-	var dome: MeshInstance3D=s._ball(mounting,Vector3.ZERO,Vector3(.027,.027,.012),"rubber")
-	dome.mesh.radial_segments=32
-	dome.mesh.rings=12
-	dome.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	optic=ShaderMaterial.new()
-	optic.shader=preload("res://world/entry_glass.gdshader")
-	dome.material_override=optic
 
 func build(s, door: Node3D) -> void:
-	var body: Node3D = s._at(door,Vector3(.263,1.373,0))
+	var body: Node3D = s._at(door,MOUNT)
 	s._shade(body,Vector3(.012,-.022,.044),Vector2(.374,.575),true,true)
+	s._b(body,Vector3(0.,0.,.05),Vector3(.261,.418,.012),"iron")
 	s._b(body,Vector3(0.,0.,.061),Vector3(.248,.399,.034),"seal")
 	s._b(body,Vector3(0.,0.,.085),Vector3(.237,.389,.057),"enamel")
 	s._b(body,Vector3(0.,0.,.108),Vector3(.226,.374,.018),"steel")
@@ -73,7 +63,7 @@ func build(s, door: Node3D) -> void:
 	plunger.mesh.radial_segments=56
 	_disc(s)
 	s._batch_unit(plate)
-	_flex(s,body)
+	_riser(s,body)
 	# The door blocks the capsule. The contact is a shallow query target
 	# that cannot trap a dispatcher standing against the latch.
 	var target: StaticBody3D=s._hit(body,Vector3(0.,0.,.121),Vector3(.246,.386,.067),"strike")
@@ -101,30 +91,22 @@ func _disc(s) -> void:
 			top.add_index(k)
 	s._piece(plate,top.commit(),Vector3(0,0,.149),"ink_entry_disk")
 
-func _flex(s, body: Node3D) -> void:
-	var a := Vector3(.119,.015,.078)
-	var b := Vector3(.253,.096,.117)
-	s._b(body,a,Vector3(.026,.027,.031),"seal")
-	s._b(body,b,Vector3(.038,.045,.022),"steel")
-	var last := a
-	for i in range(1,19):
-		var pt := a.bezier_interpolate(a+Vector3(.118,-.033,.041),b+Vector3(-.069,.017,.086),b,i/18.)
-		var lead: MeshInstance3D=s._c(body,(pt+last)*.5,.0068,pt.distance_to(last)+.0015,"rubber")
-		lead.quaternion=Quaternion(Vector3.UP,last.direction_to(pt))
-		if i%2==0:
-			var clamp_ring: MeshInstance3D=s._c(body,pt,.0078,.0023,"steel" if i in [2,4,14,16] else "iron")
-			clamp_ring.quaternion=lead.quaternion
-		last=pt
+func _riser(s, body: Node3D) -> void:
+	# The test circuit climbs the wall in thin conduit, clear of the hinges,
+	# and ends in the pull box under the ceiling.
+	s._c(body,Vector3(.034,.222,.066),.0145,.034,"steel")
+	s._c(body,Vector3(.034,.246,.066),.0125,.018,"grille")
+	s._c(body,Vector3(.034,.727,.066),.0082,.96,"grille")
+	for y in [.411,.808,1.123]:
+		s._b(body,Vector3(.034,y,.057),Vector3(.049,.017,.021),"steel")
+		s._c(body,Vector3(.053,y,.069),.0036,.003,"grille",true)
 
 func frame(camera: Camera3D) -> void:
 	camera.global_position=VIEW
 	camera.look_at(LOOK)
 	camera.fov=FOV
 
-func sync(reduced: bool, reset: bool, power: bool) -> void:
-	if power!=_line:
-		_line=power
-		optic.set_shader_parameter("sconce",power)
+func sync(reduced: bool, reset: bool) -> void:
 	_steady=reduced
 	if reset and _age<.24:
 		advance(.25)
@@ -143,4 +125,3 @@ func advance(delta: float) -> void:
 	plate.position.z=-offset(_age)
 	var intensity := (.095 if _steady else 1.48)*(1.-smoothstep(.031,.211,_age))
 	pilot.emission_energy_multiplier=.24+intensity
-	optic.set_shader_parameter("response",intensity)

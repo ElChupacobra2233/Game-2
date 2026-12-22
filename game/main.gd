@@ -12,6 +12,7 @@ const Hud = preload("res://ui/hud.gd")
 const Console = preload("res://ui/console.gd")
 const Documents = preload("res://ui/documents.gd")
 const Dialogue = preload("res://dialogue.gd")
+const Atmosphere = preload("res://world/atmosphere.gd")
 const MAP_PIN_AREAS := Documents.MAP_PIN_AREAS
 const MISSED_APPROACH := "Mark the steps or the office windows."
 const DEFAULTS := {
@@ -30,8 +31,6 @@ var director := preload("res://director.gd").new()
 var profile := preload("res://profile.gd").new()
 var world := Node3D.new()
 var environment := Environment.new()
-const EXPOSURE := .87
-const GLOW_LEVELS := [0.,.35,.6,.8,.7,.45,.2]
 var player := Operator.new()
 var menu := Menu.new()
 var hud := Hud.new()
@@ -149,6 +148,8 @@ func _ready() -> void:
 	_bind_shift()
 	for node in world.find_children("*","Light3D",true,false):
 		if node.shadow_enabled: shadows.append(node)
+		# The south hall carries traced light. Only the torch adds to it.
+		if node!=player.torch: node.light_cull_mask&=~station._hall.LAYER
 	preload("res://world/cart_shadow.gd").new().bind(video,shadows,storm._panes,desk,station)
 	director.sound.connect(sound.fx)
 	director.caption.connect(hud.message)
@@ -173,42 +174,7 @@ func _ready() -> void:
 
 func _environment() -> void:
 	var sky := WorldEnvironment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color("20394f")
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("acb9c6")
-	environment.ambient_light_energy = .305
-	# A fixed indoor reflection field is filtered once at load. The valley
-	# itself stays fully 3D, with its own moving lights and reflected traffic.
-	var material:=ShaderMaterial.new()
-	material.shader=preload("res://duty/north.gdshader")
-	var indirect:=Sky.new()
-	indirect.radiance_size=Sky.RADIANCE_SIZE_128
-	indirect.process_mode=Sky.PROCESS_MODE_QUALITY
-	indirect.sky_material=material
-	environment.sky=indirect
-	environment.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
-	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
-	environment.tonemap_exposure = 1.05*EXPOSURE
-	environment.fog_enabled = true
-	environment.fog_light_color = Color("274259")
-	environment.fog_density = 0.015
-	environment.fog_sky_affect = 0.3
-	# Real light spill from bulbs, dials and tail lamps. Paper and enamel sit
-	# below the threshold, so print keeps a hard edge at reading distance.
-	environment.glow_enabled = true
-	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	environment.glow_intensity = .55
-	environment.glow_strength = 1.05
-	environment.glow_bloom = .02
-	environment.glow_hdr_threshold = .82
-	environment.glow_hdr_scale = 1.6
-	# Glow moves the scene to a linear buffer, where overlapping lamps add up
-	# brighter. Take that back in the exposure and let the corners fall off.
-	environment.adjustment_enabled = true
-	environment.adjustment_contrast = 1.045
-	environment.adjustment_saturation = 1.06
-	for level in GLOW_LEVELS.size(): environment.set_glow_level(level,GLOW_LEVELS[level])
+	Atmosphere.fill(environment)
 	sky.environment = environment
 	world.add_child(sky)
 
@@ -314,7 +280,7 @@ func _apply() -> void:
 	player.sway = prefs.sway
 	player.field = prefs.field
 	dialogue.prefs = prefs
-	environment.tonemap_exposure = prefs.brightness*EXPOSURE
+	environment.tonemap_exposure = prefs.brightness*Atmosphere.EXPOSURE
 	sound.levels(prefs.master,prefs.ambience,prefs.speech,prefs.effects)
 	vignette.set_shader_parameter("amount",0.021 if prefs.grain else 0.0)
 	if is_instance_valid(feed): feed.material_fx.set_shader_parameter("reduced",prefs.flash_reduce)

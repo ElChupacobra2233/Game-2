@@ -1,26 +1,26 @@
 shader_type spatial;
+render_mode ambient_light_disabled, fog_disabled;
+#include "res://world/hall_light.gdshaderinc"
 uniform sampler2D dial : source_color,filter_linear_mipmap_anisotropic,repeat_disable;
-uniform bool caged = true;
 
 void fragment() {
 	// A shallow sheet of pressed glass stands in front of the dial.
 	// It catches the wet doorway as a narrow arc when seen from the desk.
-	vec2 p=(UV-.5)*2.;
-	float radius=length(p);
-	vec3 lens=normalize(vec3(-1.,-p.y*.127,p.x*.127));
-	vec3 point=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz;
-	vec3 view=normalize(point-CAMERA_POSITION_WORLD);
-	vec3 angle=reflect(view,lens);
-	vec3 window=normalize(vec3(.0,1.604,7.967)-point);
-	vec3 lamp=normalize(vec3(.632,1.863,7.075)-point);
-	float sky=pow(max(dot(angle,window),.0),19.);
-	float reflection=pow(max(dot(angle,lamp),.0),21.);
-	float lip=smoothstep(.789,1.,radius);
-	vec3 stock=texture(dial,UV).rgb;
-	ALBEDO=stock*(.953-.393*lip);
-	EMISSION=.067*stock+vec3(.133,.207,.246)*sky*(.441+.551*lip);
-	if(caged) EMISSION+=vec3(.271,.146,.073)*reflection;
-	ROUGHNESS=.379;
-	SPECULAR=.246;
-	NORMAL=normalize(mat3(VIEW_MATRIX)*lens);
+	vec2 q = (UV-.5)*2.;
+	vec3 p = hall_position;
+	vec3 g = normalize(hall_normal);
+	vec3 v = normalize(CAMERA_POSITION_WORLD-p);
+	vec3 lens = normalize(vec3(-1.,-q.y*.16,q.x*.16));
+	vec3 stock = hall_linear(texture(dial,UV).rgb)*(.95-.4*smoothstep(.789,1.,length(q)));
+	vec3 r = reflect(-v,lens);
+	HallLight h = hall_lit(p,g,g,r);
+	vec3 seen = stock*(h.glass+h.lantern+h.room);
+	seen += hall_gloss(p,lens,v,r,.09,vec3(.045),h);
+	hall_base = stock;
+	hall_mirror = vec3(.045);
+	hall_seen = seen;
+	ALBEDO = vec3(0.);
+	EMISSION = hall_grain(hall_encode(seen),FRAGCOORD.xy);
+	ROUGHNESS = .3;
 }
+#include "res://world/hall_torch.gdshaderinc"

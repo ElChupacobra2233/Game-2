@@ -16,11 +16,11 @@ var enamel := ShaderMaterial.new()
 var spray := ShaderMaterial.new()
 var shell: ShaderMaterial
 var brass: ShaderMaterial
-var hall: ShaderMaterial
 var spill: OmniLight3D
 var bounce: OmniLight3D
 var sill: OmniLight3D
 var crossbar: Node3D
+var front: Node3D
 var contact := Vector4.ZERO
 var storm := Vector4.ZERO
 var _synced:=false
@@ -45,9 +45,6 @@ func sync(state: Dictionary) -> void:
 	var line:=1. if state.get("power",true) else 0.
 	var weather:=Vector4(rain,flood,sky,line)
 	if not _synced or storm.w!=line:
-		shell.set_shader_parameter("lit",line>0.)
-		spray.set_shader_parameter("lit",line>0.)
-		brass.set_shader_parameter("caged",line>0.)
 		bounce.light_energy=.084*line
 	if weather!=storm or not _synced:
 		storm=weather
@@ -55,7 +52,6 @@ func sync(state: Dictionary) -> void:
 		lino.set_shader_parameter("storm",storm)
 		gasket.set_shader_parameter("storm",storm)
 		enamel.set_shader_parameter("storm",storm)
-		hall.set_shader_parameter("storm",storm)
 		spill.light_energy=.234+.086*rain+.364*sky
 		sill.light_energy=.082+.068*flood+.172*sky
 	if state.has("water_time"):
@@ -63,20 +59,14 @@ func sync(state: Dictionary) -> void:
 	_synced=true
 
 func build(s) -> void:
-	var paint:StandardMaterial3D=s._mat.hall
-	hall=s._surface[paint]
-	hall.shader=preload("res://world/hall.gdshader")
-	hall.set_shader_parameter("occlusion",preload("res://world/finishes/contact_volume.png"))
-	hall.set_shader_parameter("surface",paint.albedo_texture)
-	hall.set_shader_parameter("pigment",paint.albedo_color)
-	hall.set_shader_parameter("density",paint.uv1_scale.x)
 	var patina:StandardMaterial3D=s._finish("oxidized","fff3db",.414,.602,"threshold_brass",.229)
-	brass=s._surface[patina]
-	brass.shader=preload("res://world/threshold_brass.gdshader")
-	brass.set_shader_parameter("occlusion",preload("res://world/finishes/contact_volume.png"))
+	brass=s._hall.adopt(ShaderMaterial.new())
+	brass.shader=preload("res://world/hall_brass.gdshader")
 	brass.set_shader_parameter("surface",patina.albedo_texture)
 	brass.set_shader_parameter("density",patina.uv1_scale.x)
-	var front:Node3D=s._at(s,Vector3(0.,0.,8.),180.)
+	s._hall.special[patina]=brass
+	s._hall.special[s._mat.entry_tile]=lino
+	front=s._at(s,Vector3(0.,0.,8.),180.)
 	_leaf(s,front)
 	_frame(s,front)
 	_latch(s,front)
@@ -116,7 +106,8 @@ func _leaf(s, front:Node3D) -> void:
 		s._b(front,Vector3(r.get_center().x,r.get_center().y,-.018),Vector3(r.size.x,r.size.y,.116),"iron")
 		_skin_panel(skin,r)
 	_skin_panel(skin,Rect2(-.4635,.043,.927,.208),true)
-	enamel.shader=preload("res://world/entry_skin.gdshader")
+	enamel.shader=preload("res://world/hall_door.gdshader")
+	s._hall.adopt(enamel)
 	enamel.set_shader_parameter("surface",preload("res://world/finishes/door_enamel.png"))
 	enamel.set_shader_parameter("plate",preload("res://world/finishes/kick.png"))
 	enamel.set_shader_parameter("runoff",preload("res://storm/runoff.png"))
@@ -317,21 +308,10 @@ func _latch(s,front:Node3D) -> void:
 	s._insert(front,Vector3(-.211,1.033,.045),Vector2(.152,.035),23,-1.75)
 
 func _viewer(s,front:Node3D) -> void:
-	# A brass through-glass viewer and a steel saddle for the test circuit.
-	for z in [.008,.051]:
-		s._c(front,Vector3(0.,1.54,z),.061,.026,"rubber",true).mesh.radial_segments=40
-	s._c(front,Vector3(0.,1.54,.065),.049,.051,"seal",true).mesh.radial_segments=44
-	s._c(front,Vector3(0.,1.54,.089),.037,.024,"oxidized",true).mesh.radial_segments=44
-	s._ring(front,Vector3(0.,1.54,.1),.034,.0024,"grille").rotation.x=PI/2.
-	s._c(front,Vector3(0.,1.54,.106),.028,.018,"iron",true).mesh.radial_segments=44
-	s._c(front,Vector3(0.,1.54,.12),.018,.017,"rubber",true).mesh.radial_segments=44
-	for i in 4:
-		var a:=PI*(.27+.5*i)
-		s._c(front,Vector3(.051*cos(a),1.54+.051*sin(a),.064),.004,.005,"oxidized",true)
-	s.entry_contact.lens(s,front)
+	# There is no peephole. To see who is there, the dispatcher has to put
+	# their own face up to the wired glass.
 	s._hit(front,Vector3(0,1.098,.013),Vector3(1.106,2.208,.167),"door")
-	s._hit(front,Vector3(0,1.54,.124),Vector3(.232,.2,.074),"peephole")
-	s._b(front,Vector3(.294,1.372,.032),Vector3(.332,.428,.027),"iron")
+	s._hit(front,Vector3(0,1.604,.124),Vector3(.76,.76,.074),"peephole")
 	s.entry_contact.build(s,front)
 
 func _drain(s,front:Node3D) -> void:
@@ -346,10 +326,10 @@ func _drain(s,front:Node3D) -> void:
 		s._b(front,Vector3(.412*side,.007,.234),Vector3(.023,.008,.127),"iron")
 		for z in [.192,.276]:
 			s._c(front,Vector3(.413*side,.011,z),.004,.002,"steel")
-	lino.shader=preload("res://world/threshold_floor.gdshader")
+	lino.shader=preload("res://world/hall_floor.gdshader")
+	s._hall.adopt(lino)
 	lino.set_shader_parameter("surface",s._mat.entry_tile.albedo_texture)
 	lino.set_shader_parameter("density",s._mat.entry_tile.uv1_scale.x)
-	lino.set_shader_parameter("occlusion",preload("res://world/finishes/contact_volume.png"))
 	lino.set_shader_parameter("pools",preload("res://world/finishes/seepage.png"))
 
 func _cage(s) -> void:
@@ -361,7 +341,7 @@ func _cage(s) -> void:
 	s._b(light,Vector3(0.,.708,.058),Vector3(.086,.087,.051),"iron")
 	for y in [.292,.586]:
 		s._b(light,Vector3(0,y,.042),Vector3(.043,.018,.073),"steel")
-	s._sconce_halo=s._halo(light,Vector3(.0,.0,.234),Vector2(1.325,1.227),"ff7243",.334)
+	s._sconce_halo=s._halo(light,Vector3(.0,.0,.234),Vector2(1.325,1.227),"ff5a2c",.10)
 	s._ball(light,Vector3(.0,.0,.123),Vector3(.129,.218,.129),"bulkhead")
 	for k in [-1.,1.]:
 		s._ring(light,Vector3(.0,.091*k,.123),.059,.0031,"grille")
@@ -387,7 +367,8 @@ func _skins(s) -> void:
 	var coat:Node3D=preload("res://world/slicker.glb").instantiate()
 	hanger.add_child(coat)
 	coat.scale=Vector3(.871,.928,.857)
-	spray.shader=preload("res://world/slicker.gdshader")
+	spray.shader=preload("res://world/hall_coat.gdshader")
+	s._hall.adopt(spray)
 	spray.set_shader_parameter("cloth",preload("res://world/finishes/slicker.png"))
 	spray.set_shader_parameter("spare",true)
 	spray.set_shader_parameter("droplets",preload("res://storm/runoff.png"))

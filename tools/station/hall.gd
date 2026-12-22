@@ -16,25 +16,7 @@ func _capture()->void:
 	root.add_child(stage)
 	root.msaa_3d=Viewport.MSAA_2X
 	var env:=Environment.new()
-	env.background_mode=Environment.BG_COLOR
-	env.background_color=Color("20394f")
-	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("acb9c6")
-	env.ambient_light_energy=.305
-	var material:=ShaderMaterial.new()
-	material.shader=preload("res://duty/north.gdshader")
-	var sky:=Sky.new()
-	sky.radiance_size=Sky.RADIANCE_SIZE_128
-	sky.process_mode=Sky.PROCESS_MODE_QUALITY
-	sky.sky_material=material
-	env.sky=sky
-	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode=Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure=1.05
-	env.fog_enabled=true
-	env.fog_light_color=Color("274259")
-	env.fog_density=.015
-	env.fog_sky_affect=.3
+	preload("res://world/atmosphere.gd").fill(env)
 	var camera:=Camera3D.new()
 	camera.environment=env
 	stage.add_child(camera)
@@ -51,6 +33,7 @@ func _capture()->void:
 			break
 	DirAccess.make_dir_recursive_absolute(folder)
 	var cuts:={
+		"still":[Vector3(.022,1.07,3.62),Vector3(.022,.671,7.62),43.,2.81],
 		"before":[EYE,AIM,FOV,-1.],
 		"knock":[EYE,AIM,FOV,2.81],
 		"fingers":[EYE,AIM,FOV,1.927],

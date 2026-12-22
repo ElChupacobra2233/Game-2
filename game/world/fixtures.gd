@@ -9,6 +9,9 @@ var _bevels := {}
 var _bevel_indices := PackedInt32Array()
 var _hardware: ShaderMaterial
 var _light_field := true
+## Pieces in this zone take their light from the traced hall instead.
+const HALL := 1
+var _hall: RefCounted
 
 func _palette() -> void:
 	_finish("plaster", "ffffff", .89, 0, "moss", 2.48)
@@ -293,9 +296,10 @@ func _batch_static() -> void:
 # transforms local to preserve the drawer slide and castor swivel.
 func _batch_unit(group: Node3D) -> void:
 	var sections := {}
-	_collect(group,sections,group.global_transform.affine_inverse(),group==self)
-	for batches in sections.values():
-		_join_parts(group,batches)
+	var home := HALL if _hall and _part_zone(group.global_position)==HALL else 0
+	_collect(group,sections,group.global_transform.affine_inverse(),group==self,home)
+	for zone in sections:
+		_join_parts(group,sections[zone],zone==HALL and _hall!=null)
 
 func _part_zone(_point: Vector3) -> int:
 	return 0
@@ -303,13 +307,14 @@ func _part_zone(_point: Vector3) -> int:
 func _is_hardware(mat: StandardMaterial3D) -> bool:
 	return not (mat.transparency or mat.emission_enabled) and (not mat.albedo_texture or mat.albedo_texture==_mat.paint.albedo_texture)
 
-func _join_parts(group: Node3D, batches: Dictionary) -> void:
+func _join_parts(group: Node3D, batches: Dictionary, hall := false) -> void:
 	var solids := SurfaceTool.new()
 	solids.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var colors := PackedColorArray()
 	var coatings := PackedVector2Array()
 	var finish := PackedVector2Array()
 	for mat in batches:
+		if hall and mat.resource_name in _hall.PAINTED: continue
 		var mesh: ArrayMesh = batches[mat].commit()
 		if _is_hardware(mat):
 			# Preserve the original enamel, brass and paper values per vertex.
@@ -332,7 +337,8 @@ func _join_parts(group: Node3D, batches: Dictionary) -> void:
 		var instance := MeshInstance3D.new()
 		group.add_child(instance)
 		instance.mesh = mesh
-		instance.material_override = _surface.get(mat,mat)
+		instance.material_override = _hall.finish(mat) if hall else _surface.get(mat,mat)
+		if hall: instance.layers = _hall.LAYER
 		if mat.transparency or mat.emission_enabled or mat.resource_name.begins_with("ink_"):
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if colors.is_empty():
@@ -343,7 +349,7 @@ func _join_parts(group: Node3D, batches: Dictionary) -> void:
 	arrays[Mesh.ARRAY_TEX_UV2] = coatings
 	var combined := ArrayMesh.new()
 	combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-	if not _hardware:
+	if not hall and not _hardware:
 		_hardware = ShaderMaterial.new()
 		_hardware.shader = load("res://world/hardware.gdshader")
 		_hardware.set_shader_parameter("occlusion",load(FINISHES+"contact_volume.png"))
@@ -352,16 +358,20 @@ func _join_parts(group: Node3D, batches: Dictionary) -> void:
 	var joint := MeshInstance3D.new()
 	group.add_child(joint)
 	joint.mesh = combined
-	joint.material_override = _hardware
+	joint.material_override = _hall.small_parts() if hall else _hardware
+	if hall: joint.layers = _hall.LAYER
 
-func _collect(root: Node3D, sections: Dictionary, world_to_group: Transform3D, fixed: bool) -> void:
+func _collect(root: Node3D, sections: Dictionary, world_to_group: Transform3D, fixed: bool, home := 0) -> void:
 	for child in root.get_children():
 		if child.has_meta("movable"):
 			continue
 		if child is MeshInstance3D:
 			var m: StandardMaterial3D = child.material_override
 			var pose: Transform3D = world_to_group * child.global_transform
-			var zone := _part_zone(pose.origin) if fixed and _is_hardware(m) else 0
+			var zone := home
+			if fixed:
+				zone = _part_zone(pose.origin)
+				if not _is_hardware(m) and not (_hall and zone==HALL): zone = 0
 			if not sections.has(zone):
 				sections[zone] = {}
 			var batches: Dictionary = sections[zone]
@@ -371,7 +381,7 @@ func _collect(root: Node3D, sections: Dictionary, world_to_group: Transform3D, f
 			batches[m].append_from(child.mesh,0,pose)
 			child.free()
 		elif child is Node3D:
-			_collect(child,sections,world_to_group,fixed)
+			_collect(child,sections,world_to_group,fixed,home)
 
 
 func _paper_mesh(quad: QuadMesh, curl: float) -> Array:

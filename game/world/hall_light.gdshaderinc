@@ -1,0 +1,224 @@
+// The south hall is shaded from light traced through the furnished room by
+// tools/station/radiance.py. Each source keeps its own layer: the glass in the
+// front door, the caged lantern, the dispatch room and the annex. Walls,
+// floor, ceiling and door read a fine map. Everything else reads a volume that
+// also stores which way the light arrives.
+#include "res://world/hall_scale.gdshaderinc"
+
+uniform sampler2D hall_light : filter_linear, repeat_disable;
+uniform sampler2D hall_shade : filter_linear, repeat_disable;
+uniform sampler3D hall_field : filter_linear, repeat_disable;
+uniform vec4 hall_power = vec4(9.,17.,60.,0.); // glass, lantern, office, annex
+uniform vec3 hall_office = vec3(.82,.95,.86);
+uniform float hall_visitor = 0.;	// Share of the sky behind somebody.
+
+const vec3 HALL_SKY = vec3(.40,.66,1.);
+const vec3 HALL_CAGE = vec3(1.,.165,.036);
+const vec3 HALL_ANNEX = vec3(.80,.95,.93);
+const vec3 HALL_PANE = vec3(0.,1.604,7.976);
+const vec3 HALL_LAMP = vec3(.767,1.866,7.084);
+const vec3 HALL_DESK = vec3(.1,1.34,-.4);
+// Light from the desk that has already crossed the room several times.
+const float HALL_FILL = .0014;
+// The pane lights the room harder than the film shows it. Mirror images
+// follow what the eye sees in the glass.
+const float HALL_GLARE = .30;
+
+varying vec3 hall_position;
+varying vec3 hall_normal;
+varying vec3 hall_seen;		// Linear radiance, passed on to the torch.
+varying vec3 hall_base;
+varying vec3 hall_mirror;
+
+#ifndef HALL_OWN_VERTEX
+void vertex() {
+	hall_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	hall_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
+}
+#endif
+
+// This renderer hands textures over as display values and converts whatever
+// comes back. Work in linear light and undo its own curve at the end.
+vec3 hall_linear(vec3 c) {
+	return c*(c*(c*.305306011+.682171111)+.012522878);
+}
+
+vec3 hall_encode(vec3 light) {
+	vec3 l = max(light,vec3(0.));
+	vec3 s = (sqrt(vec3(.000156822)+2.728684444*l)-.012522878)/1.364342222;
+	for (int i=0; i<2; i++) {
+		s -= (s*(s*(s*.305306011+.682171111)+.012522878)-l)/(s*(s*.915918033+1.364342222)+.012522878);
+	}
+	return s;
+}
+
+struct HallLight {
+	vec3 glass;		// Radiance of a white surface, one term per source.
+	vec3 lantern;
+	vec3 room;
+	vec3 around;	// Dim radiance from the direction of a reflection.
+	float sees_glass;
+	float sees_lantern;
+	float contact;
+};
+
+bool hall_chart(vec3 p, vec3 g, out vec2 uv) {
+	vec4 chart;
+	vec2 at = vec2((p.z-4.)*.25,1.-p.y/2.85);
+	if (g.x*sign(p.x)<-.72 && abs(p.x)>.815) {
+		chart = p.x>0. ? HALL_LANTERN : HALL_COATS;
+	} else if (g.z<-.72 && p.z>7.87) {
+		at.x = (p.x+.89)/1.78;
+		chart = HALL_DOOR;
+	} else if (abs(g.y)>.72 && (p.y<.035 || p.y>2.815)) {
+		at.y = (p.x+.89)/1.78;
+		chart = p.y<1. ? HALL_FLOOR : HALL_CEILING;
+	} else {
+		return false;
+	}
+	uv = chart.xy+clamp(at,0.,1.)*chart.zw;
+	return true;
+}
+
+// A traced value belongs to a flat face. Let grooves, grain and drips turn
+// towards or away from the source that dominates there.
+float hall_relief(vec3 n, vec3 g, vec3 to, float trust) {
+	vec3 l = normalize(to);
+	float flat_face = max(dot(g,l),.10);
+	return mix(1.,clamp(dot(n,l)/flat_face,0.,2.6),trust);
+}
+
+vec4 hall_cell(vec3 at, float layer) {
+	return texture(hall_field,vec3((clamp(at.x,.0105,.9895)+layer)*.25,at.yz));
+}
+
+// Mean radiance and its lean, reconstructed without the ringing of a plain
+// first-order harmonic. A single beam comes back as a single lit side.
+float hall_lobe(vec4 cell, float scale, vec3 n) {
+	float mean = cell.a*cell.a*cell.a*scale;
+	vec3 lean = cell.rgb*2.-1.;
+	float k = clamp(length(lean),.001,.97);
+	float q = .5+.5*dot(lean,n)/k;
+	float a = (1.-k)/(1.+k);
+	return mean*(a+(1.-a)*(2.+2.*k)*pow(max(q,0.),1.+2.*k));
+}
+
+// Whoever looks down the hall stands in the light of the desk behind them.
+float hall_stood(vec3 p) {
+	return mix(.26,1.,smoothstep(4.,7.3,p.z));
+}
+
+vec3 hall_coordinates(vec3 p) {
+	return clamp((p-HALL_FIELD_ORIGIN)/HALL_FIELD_SPAN,vec3(.004),vec3(.996));
+}
+
+HallLight hall_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
+	HallLight h;
+	vec2 uv;
+	float covered = 1.-.93*hall_visitor;
+	vec3 at = hall_coordinates(p+g*.03+r*.10);
+	vec4 sky = hall_cell(at,0.);
+	vec4 cage = hall_cell(at,1.);
+	h.around = HALL_SKY*hall_lobe(sky,HALL_FIELD_SCALE.x,r)*hall_power.x*(1.-.44*hall_visitor)
+			+HALL_CAGE*hall_lobe(cage,HALL_FIELD_SCALE.y,r)*hall_power.y;
+	if (hall_chart(p,g,uv)) {
+		vec4 e = texture(hall_light,uv);
+		vec4 s = texture(hall_shade,uv);
+		e = e*e*e*HALL_SURFACE_SCALE;
+		float annex = s.r*s.r*s.r*HALL_ANNEX_SCALE;
+		h.sees_glass = s.g;
+		h.sees_lantern = min(1.,s.b*2.4);
+		h.contact = s.a;
+		h.glass = HALL_SKY*(e.r*covered+e.g)*hall_power.x
+				*hall_relief(n,g,HALL_PANE-p,.86*smoothstep(.02,.4,s.g));
+		h.lantern = HALL_CAGE*e.b*hall_power.y
+				*hall_relief(n,g,HALL_LAMP-p,.86*smoothstep(.02,.4,h.sees_lantern));
+		h.room = hall_office*(e.a*hall_relief(n,g,HALL_DESK-p,.7)+HALL_FILL*s.a)*hall_power.z*hall_stood(p)
+				+HALL_ANNEX*annex*hall_power.w;
+		h.around += .7*h.room;
+		return h;
+	}
+	at = hall_coordinates(p+g*.026);
+	sky = hall_cell(at,0.);
+	cage = hall_cell(at,1.);
+	h.glass = HALL_SKY*hall_lobe(sky,HALL_FIELD_SCALE.x,n)*hall_power.x*(1.-.44*hall_visitor);
+	h.lantern = HALL_CAGE*hall_lobe(cage,HALL_FIELD_SCALE.y,n)*hall_power.y;
+	h.room = hall_office*(hall_lobe(hall_cell(at,2.),HALL_FIELD_SCALE.z,n)+.6*HALL_FILL)*hall_power.z*hall_stood(p);
+	if (hall_power.w>0.) {
+		h.room += HALL_ANNEX*hall_lobe(hall_cell(at,3.),HALL_FIELD_SCALE.w,n)*hall_power.w;
+	}
+	h.around += .7*h.room;
+	// The lean of a cell also says how much of its light is a clear view.
+	h.sees_glass = smoothstep(.42,.82,length(sky.rgb*2.-1.));
+	h.sees_lantern = smoothstep(.42,.82,length(cage.rgb*2.-1.));
+	h.contact = 1.;
+	return h;
+}
+
+float hall_box(float at, float size, float blur) {
+	return .5*(tanh((at+size)/blur)-tanh((at-size)/blur));
+}
+
+// Mirror image of the glass and the bulb, spread by the roughness of the
+// surface. A narrow lobe keeps their outline and a wide one only their glow.
+// At a glancing angle the smear runs along the line of sight.
+vec3 hall_gloss(vec3 p, vec3 n, vec3 v, vec3 r, float rough, vec3 f0, HallLight h) {
+	float facing = clamp(dot(n,v),.03,1.);
+	vec3 rim = max(vec3(1.-rough),f0)-f0;
+	vec3 fresnel = f0+rim*pow(1.-facing,5.);
+	float spread = .010+.95*rough*rough;
+	vec3 side = normalize(cross(v,n)+vec3(1e-5));
+	float squeeze = mix(1.,facing,.8);
+	vec3 light = vec3(0.);
+	if (r.z>.02) {
+		float t = (HALL_PANE.z-p.z)/r.z;
+		vec3 hit = p+r*t-HALL_PANE;
+		vec2 blur = max(vec2(.012),spread*t*mix(vec2(1.),vec2(squeeze),abs(side.xy)));
+		float shape = hall_box(hit.x,.391,blur.x)*hall_box(hit.y,.392,blur.y);
+		light += HALL_SKY*shape*hall_power.x*HALL_GLARE*h.sees_glass*(1.-.56*hall_visitor);
+	}
+	vec3 lamp = HALL_LAMP-p;
+	float d = length(lamp);
+	vec3 off = lamp/d-r;
+	float across = dot(off,side)/squeeze;
+	float along = length(off-side*dot(off,side));
+	float size = .052/d;
+	float lobe = spread*spread+size*size;
+	light += HALL_CAGE*exp(-(across*across+along*along)/lobe)*(size*size/(lobe*squeeze))*hall_power.y*.62*h.sees_lantern;
+	light += h.around*mix(1.,.5,rough);
+	return fresnel*light;
+}
+
+// Eight-bit output shows contours in light this low. Spread them out.
+vec3 hall_grain(vec3 colour, vec2 pixel) {
+	float noise = fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))));
+	return max(vec3(0.),colour+(noise-.5)*.0085);
+}
+
+// Diffuse and mirrored light on one finish. Albedo is linear here.
+vec3 hall_shade_surface(vec3 p, vec3 g, vec3 n, vec3 v, vec3 albedo, float rough, float metal, float cavity) {
+	vec3 r = reflect(-v,n);
+	HallLight h = hall_lit(p,g,n,r);
+	vec3 f0 = mix(vec3(.04),albedo,metal);
+	vec3 seen = albedo*(1.-metal)*cavity*(h.glass+h.lantern+h.room);
+	seen += hall_gloss(p,n,v,r,rough,f0,h)*mix(cavity,1.,.35);
+	return seen;
+}
+
+// The torch is the only engine light on this layer. Add it in linear light
+// too, so its beam falls off and saturates like a real one.
+vec3 hall_beam(vec3 n, vec3 v, vec3 l, vec3 colour, float reach, float rough) {
+	float facing = max(dot(n,l),0.);
+	if (facing<=0. || reach<=0.) return vec3(0.);
+	vec3 half_way = normalize(l+v);
+	float a = max(rough*rough,.02);
+	float nh = max(dot(n,half_way),0.);
+	float d = nh*nh*(a*a-1.)+1.;
+	float ggx = a*a/(3.14159265*d*d);
+	float nv = max(dot(n,v),.05);
+	float vis = .25/mix(facing*nv,1.,a);
+	vec3 fresnel = hall_mirror+(1.-hall_mirror)*pow(1.-max(dot(l,half_way),0.),5.);
+	vec3 light = hall_linear(colour)*reach*reach*facing;
+	vec3 sum = (hall_base+fresnel*min(ggx*vis,24.))*light;
+	return hall_encode(hall_seen+sum)-hall_encode(hall_seen);
+}
