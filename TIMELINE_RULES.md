@@ -15,7 +15,7 @@
 | 11760 | 03:03:00 | The Last Call |
 | 13500 | 03:32:00 | Extended shift closes |
 
-The first four minutes of real time cover sixteen minutes on the desk clock. Without standby or pauses, the standalone warning arrives at 29 minutes and the extended shift ends at 3 hours 33 minutes. A bolt held from the desk brings the standalone stamp at about 31 minutes. Watching the door the whole time brings it at 38. Those figures are arithmetic. Human completion times and the amount of time players spend on standby are unmeasured. Sitting still between two calls shortens all of them. In the test host, with every action taken at once, nobody speaking and somebody sitting still for the rest, the standalone warning arrives after about six minutes and the extended shift ends after a little over an hour. Nobody plays that fast.
+The first four minutes of real time cover sixteen minutes on the desk clock. Without standby or pauses, the standalone warning arrives at 29 minutes and the extended shift ends at 3 hours 33 minutes. A bolt held from the desk brings the standalone stamp at about 31 minutes. Watching the door the whole time brings it at 38. Those figures are arithmetic. Human completion times and the amount of time players spend on standby are unmeasured. Sitting still between two calls shortens all of them. In the test host, with every action taken at once, nobody speaking and somebody sitting still for the rest, the standalone warning arrives after about seven minutes and the extended shift ends after an hour and twenty. Nobody plays that fast.
 
 ## Commit and replay
 
