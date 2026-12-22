@@ -115,7 +115,24 @@ void fragment() {
 	} else {
 		// Paint on iron. The sheet holds the stoved enamel and its damage: take
 		// the wear for any colour, and the chips as they are.
-		vec2 uv = (at-pin)/sheet, gx = dx/sheet, gy = dy/sheet;
+		// Only the cabinet has that worn corner, and the flood came up once: fold
+		// the sheet before it repeats either of them. The fold in the line room's
+		// door lies near its lock.
+		vec2 lie = at-pin, turn = vec2(1.);
+		if (kind!=7.) {
+			float h = sheet.y-lie.y;
+			if (!casing && !fixed) {
+				lie.x = mod(lie.x+.056,1.24);
+				turn.x = lie.x<.62 ? 1. : -1.;
+				lie.x = .13+min(lie.x,1.24-lie.x);
+			}
+			if (h<0. || h>1.21) {
+				h = mod(h-1.21,2.10)-1.05;
+				turn.y = h<0. ? -1. : 1.;
+				lie.y = sheet.y-.16-abs(h);
+			}
+		}
+		vec2 uv = lie/sheet, gx = dx/sheet, gy = dy/sheet;
 		vec4 paint = textureGrad(surface,uv,gx,gy);
 		vec4 shape = textureGrad(relief,uv,gx,gy);
 		vec3 coat = hall_linear(paint.rgb);
@@ -133,11 +150,11 @@ void fragment() {
 		// The latch side is wiped by everybody and the hinge side by nobody.
 		if (casing || fixed) stock *= mix(.60,1.,smoothstep(-.50,.10,p.x));
 		// Doors and frames are touched in some places and in others never.
-		float rub = casing || fixed ? .86+.60*(textureGrad(grit,at.yx*vec2(.42,1.3),dx.yx*vec2(.42,1.3),dy.yx*vec2(.42,1.3)).z-.5) : 1.05;
+		float rub = .86+.60*(textureGrad(grit,at.yx*vec2(.42,1.3),dx.yx*vec2(.42,1.3),dy.yx*vec2(.42,1.3)).z-.5);
 		float gone = smoothstep(.50,.66,arris*rub+.62*(paint.a-.45)+.16*pores.z);
 		albedo = mix(stock*coat/STOVED,coat,smoothstep(.42,.90,bare));
-		albedo = mix(albedo,casing || fixed ? vec3(.098,.083,.062) : vec3(.115,.088,.060),.8*gone*(1.-.5*smoothstep(.75,1.,arris)));
-		slope = (shape.rg*2.-1.)+pores.xy*.05;
+		albedo = mix(albedo,casing || fixed ? vec3(.098,.083,.062) : vec3(.108,.090,.069),.8*gone*(1.-.5*smoothstep(.75,1.,arris)));
+		slope = (shape.rg*2.-1.)*turn+pores.xy*.05;
 		rough = clamp(paint.a+.5*(UV2.x-.52)*shape.b+.06*pores.w,.2,.92);
 		rough = mix(rough,.42,gone);
 		metal = .55*gone;
