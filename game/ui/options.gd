@@ -28,7 +28,8 @@ const ROWS := [
 		["sway","Camera movement",0,1,.05],
 		["focus","Depth of field"],
 		["invert","Invert vertical look"],
-		["hands","First-person hands"]
+		["hands","First-person hands"],
+		["hold","Hold buttons down"]
 	],[
 		["flash_reduce","Reduce flashes"],
 		["physical","Physical desk controls"],
@@ -65,6 +66,7 @@ const HINTS := {
 	"focus":"Your eyes adjust. While you look at the desk, the yard outside is out of focus.",
 	"invert":"Push forward to look down. Applies to mouse and controller.",
 	"hands":"Show your hand lifting the beige or red receiver.",
+	"hold":"Turn off to press once to start and once more to stop.",
 	"flash_reduce":"Soften lightning and fluorescent flicker. Storm and power cues remain.",
 	"physical":"Turn off for larger phone, radio and terminal buttons.",
 	"guide":"Show the next task when it changes. The log always keeps a copy.",

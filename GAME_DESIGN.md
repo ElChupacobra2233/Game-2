@@ -20,6 +20,8 @@ The last nine minutes of the short shift belong to whoever kept the bolt on. The
 
 The tape of Bus 7 says so when it changes, because that is how the dispatcher learns that a tape can. No later order does. In the first chapter the phone rings a while after it, and somebody she has just helped mentions something that does not fit. It is the same bell that brings the next emergency, and it costs nothing to let it ring. It happens four times in a night at the most, never within a minute of the last time, never while something is left to decide and never over a voice. After the breaker it is the first sound in the dark. From the second chapter on it stops altogether. An order that works is silent, and a beep means that somebody is in danger. A player who asks the terminal always gets the truth, and the task line says how long the settings have to stand. A bell that rings often means nothing, so do not add to these.
 
+The game has no ceremony for somebody who is lost. The leaf under the duty form has the name on it the next time the dispatcher looks at the clipboard, in her own handwriting. Those who lived have a tick. The others stay open. In the shift log an open name takes the red pencil for exactly as long as a button is held, and a line that stops halfway stays halfway. Nine minutes after the stamp the number of a name that is still open rings, once. Lifted, the line ticks and nobody hangs up. Nothing asks for the line, counts it, rewards it or explains the ring, neither a task nor the log nor the report. Three rings are the most in one night. Only the lost can be crossed out, and her own notes beside the leaf are never touched.
+
 The direct warning, ridge diversion and police escort make different claims on shared resources. A late clinic rescue spends the beds arranged during handover. The relay breaker can spare a responder at a cost to the valley. The final confrontation also depends on prior discoveries. See [the incident database](EMERGENCY_DATABASE.md) for spoilers.
 
 ## After the first three rescues
@@ -32,6 +34,8 @@ During lulls the operator can compare two tracks of county tape, recognize their
 
 The log signs the operator off to the second. Then the red line does what it has done all night. It rings now and is stamped nine minutes ahead. The first time, somebody picks it up. On every later exit the window goes in the middle of the bell. Whoever was let in during the longer shift has one line of their own, heard once, when the operator has come to expect nothing but the bell. Closing the window leaves at once and shows nothing. Calls after the shift is the setting that removes all of it.
 
+The message that waits at the next start asks for a name first, the last one that was crossed out or else the last one left open. The answer on the slip is what the page says and nothing more.
+
 A night that has ended has nothing left to continue. The title offers a new shift first and then the last decision, the moment that the end card goes back to.
 
 ## Acceptance tests for further work
@@ -41,6 +45,8 @@ A night that has ended has nothing left to continue. The title offers a new shif
 - A player who did the right thing can find out that it worked without a sound having said so.
 - A player can make a bad decision and keep playing. A retry skips work already settled.
 - A consequence changes at least one later request, visible condition or voice.
+- A player who never opens the log can read tonight’s names on the desk.
+- The page at the end is the page from the desk, with every line as far as the hand took it. The player turns to it.
 - Where somebody is still on the line at the end, the player puts the receiver down. Nothing on the page does it for them or hurries them.
 - The game stays playable through loss of mains lighting and without sound.
 - Timing, dialogue, interfaces and consequences are verified together. Human tests must separately establish fear, pacing and clarity.

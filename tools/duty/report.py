@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""The blank the closing report is typed on: the desk's own copy, half a page.
+"""The blanks the closing report is typed on: the desk's own copy, half a page,
+and the second sheet with the page from the clipboard.
 
-Only what the county printed is in the picture. The time, the subject and the
-narrative are struck in game by game/ui/report.gd, which shares the places
-below. The rules are 38 design pixels apart, one line of type.
+Only what the county printed is in the pictures. The time, the subject and the
+narrative are struck in game by game/ui/report.gd, the names are written by
+game/ui/report_names.gd. They share the places below. The rules are 38 design
+pixels apart, one line of type.
 
     python tools/duty/report.py        then import the project
 """
@@ -18,6 +20,7 @@ sys.path.insert(0, str(ROOT/"tools/map"))
 from printshop import Sheet  # noqa: E402
 
 OUT = ROOT/"game/art/report.png"
+SECOND = ROOT/"game/art/report_2.png"
 K = 2.4                     # picture pixels to a design pixel
 W, H = 1010, 610            # the sheet in design pixels
 STOCK = "#dfbfab"           # pink once
@@ -29,7 +32,28 @@ LEFT, RIGHT = 66, 948
 FIELDS = 160                # top of the row of boxes
 SUBJECT = 218
 RULES = [342+38*i for i in range(6)]
+# On the second sheet the page from the desk covers the left half.
+COLUMN = 456
+REMARKS = [152+38*i for i in range(12)]
 rng = np.random.default_rng(583)
+
+
+def second():
+    s = Sheet((round(W*K), round(H*K)), STOCK, 584)
+    p = lambda *v: tuple(round(i*K) for i in v)
+    say = lambda x, y, t, size, face="narrow", ink=INK, align="ls": s.label(*p(x, y), t, round(size*K), face, ink, align)
+    rule = lambda x, y, u, v, ink=INK, w=.8: s.line([p(x, y), p(u, v)], ink, max(1, round(w*K)))
+    say(COLUMN, 78, "INCIDENT REPORT", 34)
+    say(COLUMN+272, 77, "SHEET 2", 17, "bold")
+    say(RIGHT, 78, "No.  0583", 24, "rubber", SPOT, "rs")
+    rule(COLUMN, 92, RIGHT, 92, INK, 3)
+    say(COLUMN+8, 110, "REMARKS.   ATTACH THE DESK PAGE AT LEFT.", 13, "reg")
+    for y in REMARKS:
+        rule(COLUMN, y, RIGHT, y, PALE, .7)
+    for x in (COLUMN, RIGHT):
+        rule(x, 92, x, REMARKS[-1])
+    say(RIGHT, H-14, "DESK KEEPS THIS COPY", 13, "bold", INK, "rs")
+    return np.asarray(s.img, np.float32)
 
 
 def printed():
@@ -69,8 +93,7 @@ def cloud(size, sx=1.):
     return z/z.std()
 
 
-def sheet():
-    ink = printed()
+def sheet(ink, thumbs, glove):
     h, w = ink.shape[:2]
     y, x = np.mgrid[:h, :w].astype(np.float32)
     bare = np.array([int(STOCK[i:i+2], 16) for i in (1, 3, 5)], np.float32)
@@ -87,15 +110,15 @@ def sheet():
 
     # It was the third sheet of the set. The hand that filled in the others
     # pressed through to it, and the carbon came off on the thumb.
-    for cx, cy, r, deep in ((25, 430, 30, .15), (984, 236, 26, .11), (966, 566, 34, .12)):
+    for cx, cy, r, deep in thumbs:
         u, v = x/K-cx, y/K-cy
         turn = .5
         a, b = u*np.cos(turn)+v*np.sin(turn), -u*np.sin(turn)+v*np.cos(turn)
         spot = np.exp(-((a/r)**2+(b/(r*.68))**2)**1.6)
         whorl = .5+.5*np.sin(np.hypot(a*1.05, b*.72+7)*2.35+1.3*cloud(18))
         page *= (1-deep*spot*(.45+.55*whorl)*np.clip(1+.4*cloud(3), 0, 2))[..., None]*np.array([1, 1.02, 1.05])
-    glove = np.exp(-(((x/K-650)/200)**2+((y/K-596)/46)**2))
-    page *= (1-.06*glove*np.clip(1+.8*cloud(9), 0, 3))[..., None]
+    rubbed = np.exp(-(((x/K-glove[0])/200)**2+((y/K-glove[1])/46)**2))
+    page *= (1-.06*rubbed*np.clip(1+.8*cloud(9), 0, 3))[..., None]
 
     # Torn from a stub along the top. Two holes for the binder it never went in.
     tear = 5.0+1.1*cloud(3)[0]+1.6*np.sin(np.arange(w)/K*2*np.pi/6.35)*(np.arange(w)/K % 6.35 < 3.4)
@@ -111,6 +134,9 @@ def sheet():
 
 
 if __name__ == "__main__":
-    picture = sheet()
-    picture.save(OUT, optimize=True)
-    print(OUT, picture.size, OUT.stat().st_size//1024, "KB")
+    for out, ink, thumbs, glove in (
+            (OUT, printed, ((25, 430, 30, .15), (984, 236, 26, .11), (966, 566, 34, .12)), (650, 596)),
+            (SECOND, second, ((990, 402, 29, .14), (560, 30, 25, .09)), (720, 20))):
+        picture = sheet(ink(), thumbs, glove)
+        picture.save(out, optimize=True)
+        print(out, picture.size, out.stat().st_size//1024, "KB")

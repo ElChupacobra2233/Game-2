@@ -230,9 +230,12 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 ## Whatever can be pressed on a written page is boxed in with the desk's pencil.
 ## The four strokes belong to the word, so they stay put when it is drawn again.
 func _ruled(b:Button) -> void:
+	boxed(b,Rect2(Vector2.ZERO,b.size),b.text)
+
+static func boxed(b:Control,box:Rect2,words:String) -> void:
 	var hand := RandomNumberGenerator.new()
-	hand.seed = hash(b.text)
-	var corners := [Vector2.ONE,Vector2(b.size.x-1.,1.),b.size-Vector2.ONE,Vector2(1.,b.size.y-1.)]
+	hand.seed = hash(words)
+	var corners := [box.position+Vector2.ONE,box.position+Vector2(box.size.x-1.,1.),box.end-Vector2.ONE,box.position+Vector2(1.,box.size.y-1.)]
 	for i in 4:
 		var side:Vector2 = corners[(i+1)%4]-corners[i]
 		var along := side.normalized()

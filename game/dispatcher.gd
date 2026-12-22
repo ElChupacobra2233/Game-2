@@ -338,7 +338,7 @@ func ray_target() -> String:
 	var id := str(collider.get_meta("action",""))
 	if origin.distance_to(hit.position) > float(REMOTE.get(id,REACH)):
 		return ""
-	if id in ["photo","notes","peephole"] and collider is CollisionObject3D:
+	if id in ["photo","notes","names","peephole"] and collider is CollisionObject3D:
 		target_shape=collider.shape_owner_get_owner(collider.shape_find_owner(hit.shape)) as CollisionShape3D
 	return id
 

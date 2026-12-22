@@ -49,6 +49,8 @@ A page is read under the lamp that is burning in the room. It is brightest at th
 
 The closing report is one of these pages: the desk's pink copy of a county form, folded in three, with the desk behind it as the night left it. Type and stamp are struck in game, so every report keeps its own words. The red stamp under RECEIVED is nine minutes older than the time under CLOSED. Leave that for the player to find. High contrast shows the same words white on black.
 
+Tonight’s names lie on a slip of their own that sticks out from under the duty form, in the hand and the pencil of the notes above it. From the chair it is a quiet patch of paper beside the map. Leaning over it is enough to read it. The red pencil on it is dull wax: it skips over the tooth of the sheet, is heaviest where it went down, thins out where it left the paper and stops blunt where the hand only stopped. Desk, log and closing report draw a row through [entry.gd](game/duty/entry.gd), so a line is as long and as crooked on one as on the others. The second sheet of the report has the slip stapled to its left half and is ruled for remarks on the right.
+
 The dispatcher's own shadow lies along the lower edge, because the ceiling light is behind the chair. Once a night, while the relief register is open after the first call has changed, a second head and shoulders come in beside it and stay until the page is put down. No sound, caption, task or log entry mentions them. `shoulder` in [director.gd](game/director.gd) decides when, `director_memory.shoulder` remembers it.
 
 ## The empty chair

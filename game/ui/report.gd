@@ -5,8 +5,12 @@ extends Control
 ## The night ended at the time in the box marked CLOSED. The stamp beside it is
 ## nine minutes older. Nothing in the game says so.
 ##
+## Under it lies the second sheet with the names from the clipboard. The first
+## goes aside for it as far as the edge of the lamp, and comes back.
+##
 ## The blank comes from tools/duty/report.py, which holds the same places.
 const BLANK := preload("res://art/report.png")
+const Names := preload("res://ui/report_names.gd")
 const RELIEF := preload("res://ui/paper_relief.png")
 const STOCK := preload("res://ui/paper.gdshader")
 const LAMP := preload("res://ui/page_light.gdshader")
@@ -27,6 +31,11 @@ const PITCH := .6	# Every type is this wide, in sizes. The font rounds it.
 const MARGIN := 78.
 const NARRATIVE := 334.	# Where the first line of type stands.
 # From above the chair, straight down on the work it has been all night.
+const ASIDE := Vector2(-1074,14)
+const LEAN := -2.1	# Degrees.
+const UNDER := Vector2(-27,6)	# How the second sheet lies below the first.
+const SLANT := -.7
+const TURN := .46	# Seconds for a hand to move a sheet of paper.
 const EYE := Vector3(.03,1.86,.30)
 const AIM := Vector3(.03,.76,-.06)
 
@@ -38,6 +47,9 @@ class Struck extends Control:
 		if edge.has_area(): draw_rect(edge,RUBBER,false,2.4)
 		for hit in hits: draw_char(hit.font,hit.at,hit.mark,hit.size,hit.ink)
 
+var top := Control.new()
+var under:Names
+var turned := false
 var typed := Struck.new()
 var stamp := Struck.new()
 var view:SubViewport
@@ -45,33 +57,37 @@ var ground:Control
 var _face:FontFile
 var _dice := RandomNumberGenerator.new()
 var _frames := 0
+var _way := 0.	# 1 once the first sheet is out of the way.
+var _sheet := TextureRect.new()
+var _light := ColorRect.new()
 
 func fill_in(subject:String,narrative:String,shift) -> void:
 	var closed:float = shift.time
 	_dice.seed = hash(narrative)
 	_face = FACE.duplicate()
 	_face.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
-	var sheet := TextureRect.new()
-	sheet.texture = BLANK
-	sheet.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	sheet.material = _material(STOCK)
+	_lay(top,PLACE)
+	top.pivot_offset = PLACE.size*.5
+	var whole := Rect2(Vector2.ZERO,PLACE.size)
+	_sheet.texture = BLANK
+	_sheet.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_sheet.material = _material(STOCK)
 	for pair in [["rest",PLACE.size],["page",_corners(PLACE)],["down",FOLDS],["limp",1.15]]:
-		sheet.material.set_shader_parameter(pair[0],pair[1])
-	_lay(sheet,PLACE)
+		_sheet.material.set_shader_parameter(pair[0],pair[1])
+	_lay(_sheet,whole,top)
 	typed.material = _material(TYPE)
-	_lay(typed,PLACE)
+	_lay(typed,whole,top)
 	stamp.material = _material(TYPE)
 	stamp.material.set_shader_parameter("worn",1.)
 	stamp.material.set_shader_parameter("creep",1.1)
-	_lay(stamp,Rect2(PLACE.position+Vector2(676,173),Vector2(262,44)))
+	_lay(stamp,Rect2(676,173,262,44),top)
 	stamp.pivot_offset = stamp.size*.5
 	stamp.rotation = deg_to_rad(-2.6)
-	var light := ColorRect.new()
-	light.material = _material(LAMP)
-	light.material.set_shader_parameter("field",_corners(PLACE))
-	light.material.set_shader_parameter("page",_corners(PLACE))
-	light.material.set_shader_parameter("steady",1.)
-	_lay(light,PLACE)
+	_light.material = _material(LAMP)
+	_light.material.set_shader_parameter("field",_corners(PLACE))
+	_light.material.set_shader_parameter("page",_corners(PLACE))
+	_light.material.set_shader_parameter("steady",1.)
+	_lay(_light,whole,top)
 
 	_strike("11 %d 97"%_day(closed),Vector2(MARGIN-2.,207),23)
 	_strike("BW-02",Vector2(222,207),23)
@@ -86,17 +102,79 @@ func fill_in(subject:String,narrative:String,shift) -> void:
 	stamp.edge = Rect2(4,4,254,37)
 	_strike(words,Vector2(131.-words.length()*25*PITCH*.5,31),25,stamp,RUBBER)
 
+## The names from the clipboard and whatever there is to remark, up to four
+## lines. Without either there is no second sheet.
+func attach(names:Array,remarks:=[]) -> void:
+	if names.is_empty() and remarks.is_empty(): return
+	var type := Struck.new()
+	var at := Names.REMARK
+	var left := Names.ROOM
+	for remark in remarks.slice(0,4):
+		for row in rows(remark,Names.COLUMNS):
+			if left<=0: break
+			_strike(row,Vector2(Names.COLUMN,at),SIZE,type)
+			at += LINE
+			left -= 1
+	under = Names.new()
+	_lay(under,PLACE)
+	move_child(under,top.get_index())
+	under.pivot_offset = PLACE.size*.5
+	under.fill_in(names,type,PLACE)
+	# What the upper sheet keeps from the lower one.
+	var shade := Panel.new()
+	var soft := StyleBoxFlat.new()
+	soft.draw_center = false
+	soft.shadow_color = Color(.04,.02,.01,.42)
+	soft.shadow_size = 11
+	soft.shadow_offset = Vector2(-4,5)
+	shade.add_theme_stylebox_override("panel",soft)
+	_lay(shade,Rect2(Vector2(4,4),PLACE.size-Vector2(8,8)),top)
+	top.move_child(shade,0)
+	_move()
+
+func turn(names:bool,at_once:=false) -> void:
+	turned = names and under!=null
+	if at_once: _way = float(turned)
+	_move()
+
+func _process(dt:float) -> void:
+	if _way==float(turned): return
+	_way = move_toward(_way,float(turned),dt/TURN)
+	_move()
+
+func _move() -> void:
+	if not under: return
+	var far := smoothstep(0.,1.,_way)
+	# Lifted off first, then drawn across.
+	var by := ASIDE*far+Vector2(0.,-13.*sin(PI*_way))
+	top.position = PLACE.position+by
+	top.rotation_degrees = LEAN*far
+	var here := _corners(Rect2(PLACE.position+by,PLACE.size))
+	_sheet.material.set_shader_parameter("page",here)
+	for part in ["field","page"]: _light.material.set_shader_parameter(part,here)
+	var back := UNDER*(1.-far)
+	under.position = PLACE.position+back
+	under.rotation_degrees = SLANT*(1.-far)
+	under.moved(back)
+
+## The sheet that is not being read, as far as it can be seen and touched. The
+## page from the desk sticks out of the second one.
+func aside(at:Vector2) -> bool:
+	var other:Control = top if turned else under
+	if other==null or PLACE.has_point(at): return false
+	return Rect2(Vector2.ZERO,PLACE.size).expand(Names.LEAF.position).grow(4.).has_point(other.get_transform().affine_inverse()*at)
+
 static func _day(time:float) -> int:
 	return 15 if time<MIDNIGHT else 16
 
 ## The lines of a report as the carriage breaks them.
-static func rows(text:String) -> PackedStringArray:
+static func rows(text:String,columns:=COLUMNS) -> PackedStringArray:
 	var found := PackedStringArray()
 	for line in text.split("\n"):
 		if line.strip_edges()=="": continue
 		var row := ""
 		for word in line.split(" ",false):
-			if row!="" and row.length()+1+word.length()>COLUMNS:
+			if row!="" and row.length()+1+word.length()>columns:
 				found.append(row)
 				row = word
 			else: row += word if row=="" else " "+word
@@ -118,6 +196,9 @@ func _strike(words:String,at:Vector2,size_of:int,on:Struck=typed,ink:Color=RIBBO
 
 ## The desk as it was left, taken once. The room can go dark afterwards.
 func look_down(game) -> void:
+	# The page has come off the desk. It is back there with the next frame of
+	# a night, whichever that is.
+	if under: game.papers.names.hide()
 	if DisplayServer.get_name()=="headless": return
 	view = SubViewport.new()
 	view.size = Vector2i(960,540)
@@ -160,9 +241,9 @@ func _draw_ground() -> void:
 	ground.draw_set_transform_matrix(ground.get_global_transform().affine_inverse())
 	ground.draw_texture_rect(view.get_texture(),Rect2((window-wide)*.5,wide),false)
 
-func _lay(node:Control,box:Rect2) -> void:
+func _lay(node:Control,box:Rect2,on:Control=self) -> void:
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(node)
+	on.add_child(node)
 	node.position = box.position
 	node.size = box.size
 

@@ -3,7 +3,10 @@ extends "res://ui/skin.gd"
 signal changed_notes(text:String)
 signal pin_at(uv:Vector2)
 signal approach_at(id:String)
+signal crossed(id:String,share:float)
+signal stroke(speed:float)
 const NoteKeys = preload("res://ui/note_keys.gd")
+const NameRow := preload("res://ui/name_row.gd")
 const RoadCard := preload("res://art/road_card.gd")
 const COUNTY := ["map","crossings"]
 const TRACES := ["","E1","E2","E4","D2"]
@@ -66,10 +69,15 @@ var journal_task:Label
 var journal_point:Label
 var journal_size:=18
 var journal_last:=""
+var journal_count:=0
 var journal_help:Label
 var log_voices := false
 var log_history := []
 var log_lines := []
+## Tonight's names as they stand on the clipboard, oldest first.
+var names := []
+var holds := true
+var use_key := KEY_E
 var reading := false
 var transcript:Panel
 var reader:ScrollContainer
@@ -620,8 +628,7 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	_fit_task()
 	refresh_log(bookmark)
 	first = button(book,"close","Close log",Rect2(842,504,167,42),box,19,true)
-	first.focus_neighbor_top=first.get_path_to(journal_toggle)
-	journal_toggle.focus_neighbor_bottom=journal_toggle.get_path_to(first)
+	_thread_names()
 	# Append on a fresh visit. A restored bookmark takes precedence.
 	editor.set_caret_line(editor.get_line_count()-1)
 	editor.set_caret_column(editor.get_line(editor.get_caret_line()).length())
@@ -643,7 +650,7 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 			if b.get_meta("command")==key:
 				b.grab_focus()
 				break
-
+		_take_up(str(key))
 		if bookmark.get("note_keys") is Dictionary:
 			write_notes(true,bookmark.note_keys)
 
@@ -691,6 +698,10 @@ func _keys_closed(on_button:bool) -> void:
 func note_input(event:InputEvent) -> bool:
 	if active!="notes":return false
 	if note_keys and note_keys.visible: return note_keys.handle(event)
+	var row := get_viewport().gui_get_focus_owner() as NameRow
+	if row and row.take(event,use_key):
+		journal_scroll.ensure_control_visible(row)
+		return true
 	if editor.has_focus() and event is InputEventJoypadButton and event.button_index==JOY_BUTTON_A and event.pressed:
 		write_notes(true)
 		return true
@@ -703,6 +714,9 @@ func _writing_hint()->void:
 func _journal_hint()->String:
 	if note_keys and note_keys.visible: return NoteKeys.HINT
 	var typing:=is_instance_valid(editor) and editor.has_focus()
+	if name_at_hand():
+		return ("Hold" if holds else "Press")+"  /  Cross out     •     "+("B  /  Close     •     R  Scroll the log     •     LB / RB  Text size" if use_pad else
+			"Esc  /  Close     •     Ctrl + / −  Text size")
 	if use_pad:
 		return "B  /  Close     •     R  Scroll the log     •     LB / RB  Text size"+("     •     D-pad  Done writing" if typing else "")
 	if typing: return "Esc  /  Close     •     Ctrl + / −  Text size     •     Shift + Tab  Done writing"
@@ -724,8 +738,11 @@ func journal_status(objective:String,time:String,history:Array) -> void:
 		journal_task.text=objective
 		_fit_task()
 	log_history=history
-	if not log_voices and journal_last!=str(history.back() if not history.is_empty() else ""):
-		refresh_log()
+	# A row about an earlier second can come in below the last one. The page
+	# is not turned under a hand that is drawing a line on it.
+	if not log_voices and (journal_last!=str(history.back() if not history.is_empty() else "") or journal_count!=history.size()):
+		var hand := name_at_hand()
+		if not hand or not hand.held: refresh_log()
 
 func journal_zoom(by:int) -> void:
 	if active!="notes": return
@@ -746,6 +763,7 @@ func journal_place(tab:String="") -> Dictionary:
 	if tab=="":
 		var focused:=get_viewport().gui_get_focus_owner()
 		if focused in actions: mark.tab=focused.get_meta("command")
+		elif focused is NameRow: mark.tab=focused.get_meta("entry")
 	# While reading older testimony keep the same line under the eye, even
 	# when a new recording arrives at the front of the live voice log.
 	if y>0:
@@ -777,6 +795,9 @@ func refresh_log(bookmark:Dictionary={}) -> void:
 	if active!="notes": return
 	var mark:=bookmark if not bookmark.is_empty() else journal_place()
 	journal_last=str(log_history.back() if not log_history.is_empty() else "")
+	journal_count=log_history.size()
+	var hand:=name_at_hand()
+	var written:=[] if log_voices else names.duplicate()
 	journal_heading.text = "VOICE LOG" if log_voices else "SHIFT LOG"
 	journal_toggle.text = "Shift log" if log_voices else "Voices"
 	for child in journal_rows.get_children():
@@ -793,10 +814,54 @@ func refresh_log(bookmark:Dictionary={}) -> void:
 			label(entry,str(row.at)+"   "+str(row.who).to_upper(),Rect2(0,0,430,22),journal_size-3,Color("7e2823"),MONO,HORIZONTAL_ALIGNMENT_LEFT,true)
 			label(entry,str(row.words),Rect2(0,0,430,26),journal_size+1,INK,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 		else:
+			# The stamp first, then who it was. The newest stands on top.
+			while not written.is_empty() and written.back().at>=NameRow.Entry.read(str(row)):
+				_write_name(written.pop_back())
 			label(journal_rows,str(row),Rect2(0,0,430,36),journal_size,INK,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 		journal_rows.get_child(-1).set_meta("entry",str(row))
+	while not written.is_empty(): _write_name(written.pop_back())
+	_thread_names()
+	if hand: _take_up(str(hand.get_meta("entry")))
 	if mark.get("scroll",0)!=0:
 		journal_rows.sort_children.connect(_restore_log.bind(journal_rows,mark),CONNECT_ONE_SHOT)
+
+func _write_name(row:Dictionary) -> void:
+	var line := NameRow.new()
+	line.holds = holds
+	line.write(row,journal_size,430.,plain,BODY)
+	line.drawn.connect(crossed.emit)
+	line.moving.connect(stroke.emit)
+	line.approached.connect(_writing_hint)
+	journal_rows.add_child(line)
+
+func _open_names() -> Array:
+	return journal_rows.get_children().filter(func(row): return row is NameRow and row.open())
+
+## The name the pencil would go to now, if any.
+func name_at_hand() -> NameRow:
+	if active!="notes" or not is_instance_valid(journal_rows): return null
+	for row in _open_names():
+		if row.has_focus() or row.hovered: return row
+	return null
+
+func _take_up(entry:String) -> void:
+	for row in _open_names():
+		if row.get_meta("entry")==entry: row.grab_focus()
+
+## Whoever points at the names on the desk has come for one of them.
+func to_names() -> void:
+	var open := _open_names()
+	if not open.is_empty(): open[0].grab_focus()
+
+## Arrows and the D-pad step from open name to open name and leave out
+## everything typed between them.
+func _thread_names() -> void:
+	if not is_instance_valid(first) or first==journal_toggle: return
+	var way := [journal_toggle]+(_open_names() if not log_voices else [])+[first]
+	for i in way.size()-1:
+		way[i].focus_neighbor_bottom=way[i].get_path_to(way[i+1])
+		way[i+1].focus_neighbor_top=way[i+1].get_path_to(way[i])
+		if i>0: way[i].focus_neighbor_left=way[i].get_path_to(journal_write)
 
 func toggle_log() -> void:
 	if active!="notes": return

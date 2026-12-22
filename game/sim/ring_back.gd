@@ -91,7 +91,7 @@ static func start(s, id: String) -> float:
 ## Never into an open call or under another bell, and never while somebody on
 ## the board still needs her.
 static func _line_free(s) -> bool:
-    return s.state.contact == "" and s._ready_to_wait() and s._unheard() == ""
+    return s.state.contact == "" and s._ready_to_wait() and s._unheard() == "" and s.knell == ""
 
 ## The next second in which a bell starts or stops by itself.
 static func next(s) -> float:

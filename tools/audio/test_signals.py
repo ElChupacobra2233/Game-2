@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 
 import numpy as np
 from scipy import signal
@@ -87,6 +88,49 @@ def ringing():
         mag = spectrum(digit, .011, .079)
         peaks, _ = signal.find_peaks(mag, distance=35, height=mag.max()*.46)
         assert np.allclose(peaks, expected, atol=3.), f"Incorrect DTMF for {key}: {peaks}"
+
+
+def one_ring():
+    """The day set once, by hand. Its cups, and nothing of the way the exchange rings."""
+    once, daylight = read("field/beige_once"), read("field/beige")
+    modes = spectrum(once, .2, 1.14)
+    for hz in (914, 1136):
+        assert modes[hz-12:hz+12].max() > .4*modes.max(), f"Not the cup near {hz} Hz"
+    assert abs(20*np.log10(once.std()/daylight.std())) < 1.5, "Louder or softer than the bell it is"
+    clapper = envelope(once, 3600, 5100, .005)
+    strikes = signal.find_peaks(clapper, prominence=clapper.max()*.10, distance=4)[0]*.005
+    pairs = np.diff(strikes[::2])
+    # The desk shakes and lights its lamp from this list.
+    desk = (RES.parent / "desk/desk.gd").read_text(encoding="utf-8")
+    listed = [float(n) for n in re.search(r"const SINGLE := \[(.*?)\]", desk, re.S).group(1).split(",")]
+    assert len(strikes) == 2*len(listed)-1 and np.allclose(strikes[::2], listed, atol=.009), "The desk moves out of time"
+    assert pairs[0] > 1.5*pairs[8] and pairs[-1] > 3.*pairs[8], "It neither gathers speed nor runs down"
+    assert np.all(np.diff(pairs[-8:]) > 0.), "It is stopped and does not run down"
+    steady = signal.find_peaks(envelope(daylight, 3600, 5100, .005), prominence=clapper.max()*.10, distance=4)[0]
+    assert np.diff(steady).max()*.005 < .04, "The exchange rings evenly"
+    assert interval(once, 2.6, 2.86).std() < .001, "Cut off while it still sounds"
+    print(f"SINGLE RING QA  {len(strikes)} strokes, {1000*pairs[0]:.0f}, {1000*pairs[8]:.0f} and {1000*pairs[-1]:.0f} ms a pair, gone after {listed[-1]:.2f} s")
+
+
+def red_pencil():
+    """The pencil of the survey pulled along a line, for as long as somebody pulls."""
+    line = read("field/wax_line")
+    marks = [interval(read(f"field/wax_{i}"), .02, .48) for i in (1,2,3)]
+    level = np.mean([20*np.log10(mark.std()) for mark in marks])
+    assert abs(20*np.log10(line.std())-level) < 1.5, "Not as loud as on the survey"
+    for hz in (250, 500, 1000, 2000, 4000):
+        share = [20*np.log10(band(x, hz/1.414, hz*1.414).std()/x.std()) for x in [line, *marks]]
+        assert abs(share[0]-np.mean(share[1:])) < 2.5, f"Another pencil near {hz} Hz"
+    # A seam or a repeating grain would turn the hand into a machine.
+    assert abs(line[0]-line[-1]) < np.quantile(np.abs(np.diff(line)), .95), "Click at the seam"
+    drag = envelope(line, 300, 6500, .01)
+    drag = drag-drag.mean()
+    again = np.correlate(np.r_[drag, drag], drag, "valid")[8:len(drag)//2]/np.dot(drag, drag)
+    assert again.max() < .35, "The paper repeats itself"
+    assert len(line) >= 2*SR, "One stroke hears the seam"
+    tone = spectrum(line, 0., 2.)
+    assert tone.max() < 12.*np.median(tone[300:3000]), "A tone in the scratch"
+    print(f"PENCIL QA  {len(line)/SR:.2f} s without a seam, {20*np.log10(line.std()):.1f} dB beside {level:.1f} dB on the survey")
 
 
 def crossing(name, first):
@@ -392,6 +436,8 @@ def demo():
     lamp_test()
     paperwork()
     ringing()
+    one_ring()
+    red_pencil()
     crossing("vo/bus_river_0", .20)
     fire_two("vo/bus_river_4")
     exchange = read("vo/relay_shock_4")

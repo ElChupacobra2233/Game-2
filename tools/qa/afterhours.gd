@@ -31,6 +31,32 @@ func offers(id: String) -> bool:
 func printed(words: String) -> bool:
 	return game.menu.find_children("*","Label",true,false).any(func(l): return l.text==words and l.is_visible_in_tree())
 
+## Which name it is. The last one she crossed out, whenever that was, before the
+## last one she left.
+func names() -> void:
+	var s = game.shift.get_script()
+	for turn in [[[],{}],[["medic"],{"name":"Amos Bell","struck":true}],[["medic","bus"],{"name":"Cal Mercer + 9","struck":true}],
+			[["bus","medic"],{"name":"Amos Bell","struck":true}],[["half"],{"name":"Tess","struck":false}]]:
+		var night = s.new()
+		for id in ["bus","medic","relay"]: night.state[id+"_result"] = "" if turn[1].is_empty() else ("saved" if id=="relay" and turn[0]!=["half"] else "lost")
+		for i in turn[0].size():
+			night.time = 1900.+60.*i
+			if turn[0][i]=="half": night.strike("bus",.6)
+			else: night.strike(turn[0][i],1.)
+		game.after.remember(night,{},{})
+		var kept:Dictionary = game.after.facts
+		check(kept.name==turn[1].get("name","") and kept.struck==turn[1].get("struck",false),"the name for %s is %s"%[turn[0],[kept.name,kept.struck]])
+	# Nobody is asked for after a night without a loss.
+	var quiet = s.new()
+	for id in ["bus","medic","relay"]: quiet.state[id+"_result"] = "saved"
+	game.after.remember(quiet,{},{})
+	check(game.after.facts.name=="" and not game.after.facts.struck,"nobody is missing")
+	# The longest name still fits the four lines of the slip.
+	game.menu.message_slip({"date":"11 / 16 / 97","time":"00:37","words":"Asked for Three families below the dam.\nI said there’s a line through that one."})
+	var words:Label = game.menu.find_children("*","Label",true,false).filter(func(l): return "Three families" in l.text)[0]
+	check(words.get_line_count()<=4 and words.get_line_count()*36<=148,"the longest name on a slip, %d lines"%words.get_line_count())
+	game._title()
+
 func returned() -> void:
 	# Read the book back from disk, as a new launch would.
 	game.after.setup(game.record)
@@ -84,11 +110,17 @@ func run() -> void:
 	game._command("back")
 	check(game.menu.active=="title" and not offers("message"),"one call, one slip")
 
-	# Missed calls. Every fact used once, then the same caller for good.
+	# Missed calls. Every fact used once, then the same caller for good. The
+	# last name on the clipboard comes first, crossed out or not.
 	var seen := []
-	for i in 7:
+	for i in 9:
 		game.begin({},false)
 		await frames(2)
+		game.shift.state.bus_result = "lost"
+		game.shift.state.medic_result = "lost"
+		if i!=1:
+			game.shift.strike("medic",1.)
+			game.shift.strike("bus",1. if i==0 else .9)
 		game.items.number = "6211"
 		game.items.notes = "check the bell\nask who is on the ridge"
 		game.director.memory.habits.used = {"door":1,"peephole":2}
@@ -101,13 +133,16 @@ func run() -> void:
 		var slip: Dictionary = game.after.message()
 		seen.append(slip.id)
 		check(slip.time==game.after.stamp(game.after.book.left+540),"the slip keeps the time of the call")
+		if slip.id=="struck": check(slip.words.begins_with("Asked for Amos Bell.") or slip.words.begins_with("Asked for Cal Mercer + 9."),"a name from the clipboard: "+slip.words)
+		if slip.id=="unstruck": check(slip.words=="Asked for Amos Bell.\nI said that one is still open.","the last one she left: "+slip.words)
 		if slip.id=="door": check("3 times" in slip.words,"count the looks through the door")
 		if slip.id=="words": check("ask who is on the ridge" in slip.words and "check the bell" not in slip.words,"quote the last note")
 		game._command("message")
 		check(printed("TELEPHONE MESSAGE") and printed("BW-02"),"the slip is still signed from this desk")
-		await snap("slip_"+slip.id+("" if i<6 else "_again"))
+		await snap("slip_"+slip.id+("" if i<8 else "_again"))
 		game._command("back")
-	check(seen==["desk","door","number","words","reading","same","same"],"order "+str(seen))
+	check(seen==["struck","unstruck","desk","door","number","words","reading","same","same"],"order "+str(seen))
+	names()
 
 	# Unanswered while present.
 	game.begin({},false)
@@ -131,7 +166,7 @@ func run() -> void:
 	game._title()
 	check(not offers("message") and not game.menu.has_meta("due"),"the setting removes every trace from the title")
 	game.prefs.after_hours = true
-	game.record.write("afterhours",{"due":"soon","left":-4,"told":[3,"desk"],"rung":"often","relieved":1,"facts":{"door":"many","words":7,"let_in":1}})
+	game.record.write("afterhours",{"due":"soon","left":-4,"told":[3,"desk"],"rung":"often","relieved":1,"facts":{"door":"many","words":7,"let_in":1,"name":["Tess"],"struck":"yes"}})
 	game.after.setup(game.record)
 	check(not game.after.expected() and game.after.book.told==["desk"] and game.after.book.facts.is_empty(),"ignore a damaged book")
 	for key in ["rung","relieved"]: check(game.after.book[key] is bool and not game.after.book[key],"nobody has picked up in a damaged book / "+key)

@@ -1,22 +1,37 @@
 extends "outros.gd"
-## The closing report on every real route. A caller left on the line stays there
-## until the operator lets go. Nothing else on the page can do it for them.
+## The closing report on every real route. The page with the names is turned to
+## by hand. A caller left on the line stays there until the operator lets go.
+## Nothing else on the page can do it for them.
 const RADIO := ["nine_minutes","no_carrier","low_count"]
 const PHONE := ["low_water","chorus","staffed","late_relief","long_book"]
 const HANDS := ["use","left","enter","esc","a","right","keypad","b"]
+const PAD := {"a":JOY_BUTTON_A,"b":JOY_BUTTON_B,"x":JOY_BUTTON_X,"lb":JOY_BUTTON_LEFT_SHOULDER,"rb":JOY_BUTTON_RIGHT_SHOULDER,
+	"up":JOY_BUTTON_DPAD_UP,"down":JOY_BUTTON_DPAD_DOWN,"back":JOY_BUTTON_DPAD_LEFT,"on":JOY_BUTTON_DPAD_RIGHT}
+const MOUSE := {"left":MOUSE_BUTTON_LEFT,"right":MOUSE_BUTTON_RIGHT,"wheel up":MOUSE_BUTTON_WHEEL_UP,"wheel down":MOUSE_BUTTON_WHEEL_DOWN}
+const KEYS := {"use":KEY_E,"enter":KEY_ENTER,"keypad":KEY_KP_ENTER,"esc":KEY_ESCAPE,"skip":KEY_SPACE,"arrow up":KEY_UP,"arrow down":KEY_DOWN,
+	"arrow left":KEY_LEFT,"arrow right":KEY_RIGHT,"page up":KEY_PAGEUP,"page down":KEY_PAGEDOWN}
+# As many as the leaf has rows, the longest names of the longer shift, and four
+# lines of somebody else's.
+const EIGHT := [["bus",1500.,"Cal Mercer + 9","saved",0.],["medic",1860.,"Amos Bell","lost",1.],["relay",2430.,"Tess","saved",0.],
+	["grange",3240.,"Nita Park + 4","lost",1.],["spur",3510.,"Three families below the dam","lost",.5],["release",3920.,"Two county patients","saved",0.],
+	["wren",4300.,"Wren Snow","missing",0.],["camp",4435.,"June Han","lost",0.]]
+const REMARKS := ["Bea   /   you were on the line when she got back.","Maris   /   you put her down at 01:12:40 to answer the red phone.",
+	"Cal   /   you were on the line when three men climbed in.","Ora   /   you were on the line when she brought Wren back."]
+var spot := Vector2(640,360)
 
 func send(hand:String,down:=true,echo:=false) -> void:
 	var event:InputEvent
-	if hand in ["a","b","x"]:
+	if hand in PAD:
 		event = InputEventJoypadButton.new()
-		event.button_index = {"a":JOY_BUTTON_A,"b":JOY_BUTTON_B,"x":JOY_BUTTON_X}[hand]
-	elif hand in ["left","right"]:
+		event.button_index = PAD[hand]
+	elif hand in MOUSE:
 		event = InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT if hand=="left" else MOUSE_BUTTON_RIGHT
-		event.position = Vector2(640,360)
+		event.button_index = MOUSE[hand]
+		event.position = spot
+		event.global_position = spot
 	else:
 		event = InputEventKey.new()
-		event.physical_keycode = {"use":KEY_E,"enter":KEY_ENTER,"keypad":KEY_KP_ENTER,"esc":KEY_ESCAPE,"skip":KEY_SPACE}[hand]
+		event.physical_keycode = KEYS[hand]
 		event.keycode = event.physical_keycode
 		event.echo = echo
 	event.pressed = down
@@ -27,7 +42,9 @@ func tap(hand:String) -> void:
 	send(hand,false)
 
 func step(seconds:float) -> void:
-	for i in roundi(seconds*20.): game._process(.05)
+	for i in roundi(seconds*20.):
+		game._process(.05)
+		if game.menu.active=="ending" and game.menu.report: game.menu.report._process(.05)
 
 func offered() -> Array:
 	return game.menu.actions.map(func(b): return b.get_meta("command")) if game.menu.active=="ending" else []
@@ -82,6 +99,8 @@ func alone(kind:String,line:String) -> void:
 	check(menu.open_cue.text=={"phone":"[ Open line ]","radio":"[ Rain on an open radio. ]","":""}[line],kind+" / cue")
 	pointer(false,kind+" / no pointer on a page without buttons")
 	check(shots_of("disconnect")==int(kind in ["first_entry","lost_station"]),kind+" / dead line only where the line is dead")
+	check(menu.two_sheets()==not game.shift.names().is_empty() and not game.shift.unwritten,kind+" / a second sheet for the names")
+	check(not game.sign_off.names and menu.page.visible and menu.open_prompt.text=="",kind+" / the report lies on top")
 
 # Minutes of arc on a 43 inch television 2.5 m away. A capital in these faces is
 # seven tenths of the type size. Sixteen can be read, twenty is comfortable.
@@ -131,6 +150,112 @@ func sheet(kind:String) -> void:
 	var closed:float = game.shift.time
 	check(stamp.ends_with(game.shift._clock(closed-540.)) and stamp.begins_with("15NOV97" if closed-540.<780. else "16NOV97"),kind+" / received "+stamp)
 
+## The page from the clipboard as it was left, with room for more beside it.
+func names(kind:String) -> void:
+	var menu = game.menu
+	var rows:Array = game.shift.names().slice(-8)
+	if menu.plain:
+		var lines:Array = menu.second.get_children().filter(func(n): return n.get_class()=="Control")
+		check(menu.second.visible and not menu.page.visible and lines.size()==rows.size(),kind+" / the names on a page of their own")
+		for line in lines: check(line.position.y+line.size.y<=menu.open_cue.position.y,kind+" / a name over the cue")
+		return
+	var page = menu.report
+	var sheet = page.under
+	check(page.turned and page._way==1. and page.under.position.is_equal_approx(page.PLACE.position) and page.under.rotation==0.,kind+" / the second sheet lies where the first one lay")
+	var strip:Rect2 = page.top.get_transform()*Rect2(Vector2.ZERO,page.PLACE.size)
+	check(strip.end.x>40. and strip.end.x<page.PLACE.position.x+sheet.LEAF.position.x,kind+" / the first one has gone aside and is still there")
+	check(sheet.names==rows,kind+" / the page as it was left")
+	check(sheet.typed.hits.is_empty(),kind+" / nobody remarks on it")
+	leaf(kind)
+
+func leaf(kind:String) -> void:
+	var sheet = game.menu.report.under
+	for i in sheet.names.size():
+		var row:Dictionary = sheet.names[i]
+		var room:float = sheet.LEAF.size.x-2.*sheet.MARGIN
+		var points:int = sheet.Entry.fit(row,sheet.SIZE,room/sheet.NARROW)
+		check(sheet.Entry.places(row,points).z*sheet.NARROW<=room+.5,kind+" / %s runs off the page"%row.who)
+		check(capital(points)>=18.,kind+" / %s is readable from a sofa, %d"%[row.who,points])
+	check(sheet.FIRST+sheet.PITCH*7.+sheet.SIZE*.3<sheet.LEAF.size.y and sheet.LEAF.end.y<sheet.size.y,kind+" / room for eight")
+
+## Eight rows and four remarks. Nothing gets smaller than the report itself, and
+## nothing is cut off.
+func full_page(contrast:bool) -> void:
+	var menu = game.menu
+	var rows := EIGHT.map(func(row): return {"id":row[0],"at":row[1],"who":row[2],"fate":row[3],"share":row[4]})
+	if contrast:
+		menu.second.free()
+		menu._names(rows,REMARKS)
+		menu.turn(true,true)
+		await process_frame
+		var words:Array = menu.second.find_children("*","Label",true,false).filter(func(n): return n.text in REMARKS)
+		var frame:Control = words[0].get_parent().get_parent()
+		check(words.size()==4 and words[0].get_parent().size.y<=frame.size.y and frame.get_rect().end.y<=menu.open_cue.position.y,"four remarks on the plain page, nothing to scroll")
+		for word in words: check(capital(points(word))>=18.,"a remark is readable from a sofa")
+		for line in menu.second.get_children().filter(func(n): return n.get_class()=="Control"): check(line.get_rect().end.y<=menu.open_cue.position.y and line.get_rect().end.x<frame.position.x,"eight names on the plain page")
+		return
+	var page = menu.report
+	page.under.free()
+	page.under = null
+	page.attach(rows,REMARKS)
+	page.turn(true,true)
+	leaf("eight names")
+	var type = page.under.typed
+	var struck := {}
+	for hit in type.hits:
+		var box := Rect2(hit.at-Vector2(0.,hit.size*.72),Vector2(hit.size*page.PITCH,hit.size*.94))
+		check(hit.size==page.SIZE and box.position.x>=page.under.LEAF.end.x+20. and box.end.x<=945. and box.end.y<=572.,"a remark off the form / "+hit.mark)
+		var row:int = roundi((hit.at.y-page.under.REMARK)/page.LINE)
+		struck[row] = struck.get(row,"")+hit.mark
+	check(struck.size()<=page.under.ROOM and "".join(struck.values())=="".join(REMARKS).replace(" ",""),"every word of four remarks, %d lines"%struck.size())
+
+## Nothing turns by itself. The press that has done everything else tonight
+## turns the page, and it does not do two things at once.
+func turn_over(kind:String,hand:String) -> void:
+	var menu = game.menu
+	var page = game.sign_off
+	if not menu.two_sheets(): return
+	var before := held()
+	# The glyph follows the hand, whatever that is about to do.
+	tap("x" if hand in PAD else "skip")
+	step(.6)
+	check(page.stage=="report" and menu.open_prompt.is_visible_in_tree() and menu.open_prompt.modulate.a==1. and menu.open_prompt.text==("A" if hand in PAD else "E")+"    Turn page",kind+" / prompt "+menu.open_prompt.text)
+	for i in 600: game._process(1.)
+	for other in ["skip","x"]: tap(other)
+	check(page.stage=="report" and not page.names and offered().is_empty(),kind+" / nobody turns the page for her")
+	var rustled := shots_of("paper")
+	tap(hand)
+	check(page.stage=="names" and page.names and held()==before and shots_of("paper")==rustled+1,kind+" / "+hand+" turns the page")
+	check(menu.open_prompt.text=="" and offered().is_empty(),kind+" / and asks nothing yet")
+	step(.2)
+	tap(hand)
+	check(page.stage=="names",kind+" / a press still under way")
+	step(.4)
+	names(kind)
+	var read:float = page._read
+	var many:int = game.shift.names().size()
+	check(read>=1.5+.3*many and read<=2.+.6*many,kind+" / %.1f s for %d names"%[read,many])
+	step(read-.8)
+	check(page.stage=="names" and menu.open_prompt.text=="" and offered().is_empty(),kind+" / the names alone")
+	step(.3)
+
+## Either sheet can be had back whenever she likes. No way of asking for it
+## answers anything else on the page.
+func leafing(kind:String,buttoned:bool) -> void:
+	var page = game.sign_off
+	var menu = game.menu
+	var stage:String = page.stage
+	var ways := [["arrow up","arrow down"],["page up","page down"],["lb","rb"],["up","down"],["wheel up","wheel down"]]
+	if not buttoned: ways.append_array([["arrow left","arrow right"],["back","on"]])
+	check(page.names,kind+" / the names are up")
+	for way in ways:
+		for side in 2:
+			for again in 2: tap(way[side])
+			step(.1)
+			check(page.names==(side==1) and page.stage==stage and held()==(page.line!="" and not buttoned),kind+" / "+way[side])
+			check(menu.report==null or menu.report.turned==page.names,kind+" / the sheet itself, "+way[side])
+	step(.6)
+
 func buttons(kind:String) -> void:
 	check(offered()==["title","casebook","new","retry"],kind+" / leave first, second thoughts last "+str(offered()))
 	var focus := root.gui_get_focus_owner()
@@ -154,6 +279,10 @@ func reading(kind:String) -> float:
 func hurry() -> void:
 	step(.6)
 	tap("use")
+	if game.menu.two_sheets():
+		check(game.sign_off.stage=="names" and held(),"a press turns the page")
+		step(.6)
+		tap("use")
 	check(game.sign_off.stage=="asked" and held(),"a press brings the prompt up")
 	step(.6)
 
@@ -169,9 +298,11 @@ func hang_up(kind:String,hand:String,line:String) -> void:
 	step(reading(kind)-.4)
 	check(page.stage=="report" and menu.open_cue.is_visible_in_tree() and menu.open_cue.modulate.a==1. and menu.open_prompt.text=="",kind+" / the sound is named before the prompt")
 	step(.3)
+	turn_over(kind,hand)
 	check(page.stage=="asked" and menu.open_prompt.is_visible_in_tree() and menu.open_prompt.text==words,kind+" / prompt "+menu.open_prompt.text)
 	tap(hand)
 	check(page.stage=="asked",kind+" / a press already under way")
+	if menu.two_sheets(): leafing(kind,false)
 	# Ten minutes. Nobody hangs up for the player.
 	for i in 600: game._process(1.)
 	check(page.stage=="asked" and game.mode=="ending" and offered().is_empty() and held(),kind+" / no time limit")
@@ -192,6 +323,31 @@ func hang_up(kind:String,hand:String,line:String) -> void:
 	check(game.mode=="ending" and menu.active=="ending",kind+" / a late press does not leave the page")
 	step(.5)
 	buttons(kind)
+	if menu.two_sheets(): beside(kind)
+
+## Behind the buttons the sheets can still be turned. The buttons keep left and
+## right, and the pointer takes hold of whatever sticks out.
+func beside(kind:String) -> void:
+	var menu = game.menu
+	var hint:Label = menu.turn_hint
+	check(hint.is_visible_in_tree() and hint.text=="↑    Turn page" and capital(points(hint))>=17.,kind+" / the way back to the first sheet")
+	var room := hint.get_theme_font("font").get_string_size(hint.text,HORIZONTAL_ALIGNMENT_LEFT,-1,hint.get_theme_font_size("font_size")).x
+	check(room<=hint.size.x and hint.position.x>=menu.actions.back().position.x+menu.actions.back().size.x and hint.position.x+hint.size.x+menu.choices.position.x<=1160.,kind+" / clear of the buttons")
+	leafing(kind,true)
+	check(root.gui_get_focus_owner()==menu.actions[0],kind+" / the focus stays with the buttons")
+	tap("arrow right")
+	check(game.sign_off.names and root.gui_get_focus_owner()==menu.actions[1],kind+" / right belongs to them")
+	menu.actions[0].grab_focus()
+	if menu.report:
+		for at in [Vector2(30,300),Vector2(95,300)]:
+			spot = root.get_final_transform()*menu.get_global_transform_with_canvas()*at
+			tap("left")
+			step(.6)
+			check(game.sign_off.names==(at.x>60.) and game.mode=="ending",kind+" / taken hold of at %s"%at)
+		spot = Vector2(640,360)
+		tap("left")
+		check(game.sign_off.names and game.mode=="ending",kind+" / the one that is up stays up")
+	check(hint.text=="↑    Turn page",kind+" / hint")
 
 ## What is left of the rain on the roof by the time it reaches the ear.
 func rain() -> float:
@@ -226,6 +382,7 @@ func room() -> void:
 	for i in 160: game.sound._process(.05)
 	check(absf(rain()-.07)<.01 and game.sound._feeds.is_empty(),"room behind the report %.3f"%rain())
 	step(reading("carbon")+.1)
+	turn_over("carbon","enter")
 	check(shots_of("hangup")==0 and shots_of("clear")==0,"nothing to put down")
 	for i in 10: game.sound._process(.05)
 	check(rain()<.3,"no hurry %.2f"%rain())
@@ -286,13 +443,21 @@ func run() -> void:
 		for hand in ["skip","x"]: tap(hand)
 		check(game.sign_off.stage=="report" and offered().is_empty() and game.mode=="ending",kind+" / the report alone")
 		# Whoever has read it can ask for the rest. That press chooses nothing.
-		if shut%2==0: tap(HANDS[shut%HANDS.size()])
+		if shut%2==0:
+			tap(HANDS[shut%HANDS.size()])
+			if game.menu.two_sheets():
+				check(game.sign_off.stage=="names" and offered().is_empty(),kind+" / the other sheet")
+				step(.6)
+				names(kind)
+				tap(HANDS[shut%HANDS.size()])
+		elif game.menu.two_sheets(): turn_over(kind,HANDS[shut%HANDS.size()])
 		else: step(.3)
 		check(game.sign_off.stage=="free",kind+" / then a way out")
 		for hand in HANDS: tap(hand)
 		check(game.mode=="ending" and game.menu.active=="ending",kind+" / nobody leaves by accident")
 		step(.55)
 		buttons(kind)
+		if game.menu.two_sheets(): beside(kind)
 		shut += 1
 	check(open.size()==(8 if game._campaign_ready() else 3),"open endings "+str(open))
 	# The longest report of all. Nobody can scroll it while the line is open.
@@ -306,6 +471,13 @@ func run() -> void:
 		check((game.menu.report==null)==contrast,"the sheet and high contrast")
 		await type("low_water, clinic"+(", plain" if contrast else ""))
 		reading("low_water, clinic")
+		step(.6)
+		tap("use")
+		step(.6)
+		names("low_water"+(", plain" if contrast else ""))
+		tap("use")
+		leafing("low_water"+(", plain" if contrast else ""),false)
+		await full_page(contrast)
 	game.prefs.contrast = false
 	game._apply()
 	game.prefs.subtitles = true
@@ -326,6 +498,12 @@ func run() -> void:
 	opening("nine_minutes")
 	play_out()
 	step(.8)
+	tap("b")
+	check(game.sign_off.stage=="names" and game.sign_off.names and held(),"a press turns the page")
+	step(.1)
+	tap("b")
+	check(game.sign_off.stage=="names" and game.menu.open_prompt.text=="","a double press turns one page")
+	step(.6)
 	tap("b")
 	check(game.sign_off.stage=="asked" and game.menu.open_prompt.text=="B    Sign off" and held(),"a press brings the prompt up")
 	step(.1)
@@ -363,12 +541,15 @@ func run() -> void:
 	check(game.mode=="ending" and game.menu.active=="ending","nor is it meant for a button")
 	step(.4)
 	for page in ["casebook","new"]:
+		# Whichever sheet was up is up again.
+		game.sign_off._show(game,page=="new")
 		game._command(page)
 		check(game.menu.active==("casebook" if page=="casebook" else "confirm"),"leave the report for "+page)
 		step(3.)
 		tap("esc" if page=="casebook" else "b")
 		buttons("Back from "+page)
 		check(game.sign_off.stage=="free" and game.sound._open=="" and game.menu.choices.modulate.a==1.,"straight back to the buttons from "+page)
+		check(game.menu.report.turned==(page=="new") and game.menu.report._way==float(page=="new") and game.menu.turn_hint.text.begins_with("↑" if page=="new" else "↓"),"to the same sheet from "+page)
 	tap("esc")
 	check(game.mode=="title","Esc leaves once the line is closed")
 
@@ -387,7 +568,7 @@ func run() -> void:
 			for i in 200:
 				game._process(.05)
 				send(key,true,true)
-		check(game.mode=="ending" and game.sign_off.stage=="asked" and held(),"holding "+key+" does not hang up")
+		check(game.mode=="ending" and game.sign_off.stage=="report" and not game.sign_off.names and held(),"holding "+key+" neither turns the page nor hangs up")
 		send(key,false)
 	# Retry with the caller still there, and after.
 	for closed in [false,true]:
@@ -406,6 +587,7 @@ func run() -> void:
 	game.checkpoint_data = {}
 	play_out()
 	step(reading("carbon")+.1)
+	turn_over("carbon","a")
 	check(offered()==["title","casebook","new"],"no empty offer")
 
 	# Close the window on the caller.
