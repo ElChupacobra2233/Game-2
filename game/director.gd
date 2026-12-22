@@ -3,6 +3,7 @@ extends RefCounted
 signal sound(id:String)
 signal caption(text:String)
 const Patrol := preload("res://storm/patrol.gd")
+const LEANS := 3.4
 var memory := {}
 var routine := preload("res://afterimage/routine.gd").new()
 var at_clock:=0.0
@@ -17,6 +18,7 @@ var distance := 0
 var echo := -1.0
 var still := 0.0
 var register := 0.0
+var leaning := 0.0	# How long she has looked past them.
 var watching := Vector3.ZERO
 
 func _init() -> void:
@@ -44,6 +46,7 @@ func restore(data:Dictionary={}) -> void:
 	distance = 0
 	echo = -1
 	register = 0
+	leaning = 0
 
 ## Something in the room that has to be seen or heard at its own speed.
 func occupied()->bool:
@@ -95,6 +98,20 @@ func shoulder(dt:float,shift,page:String,busy:bool) -> float:
 			memory.shoulder=true
 			postpone(24.)
 	return clampf((register-14.)/7.,0.,1.)
+
+## Somebody leans on the south door, right beside the place she has wiped clear.
+## One lightning shows them in the mist, once, in the first night. The steps in
+## front of her are empty before it and after, and nothing tells of it. True on
+## the frame on which the lightning has to come.
+func beside(dt:float,shift,looking:bool,busy:bool) -> bool:
+	if not looking or busy or memory.has("beside") or shift.state.get("chapter",1)!=1 or shift.horror<2 or shift.horror>=4 or memory.hold>0. or occupied():
+		leaning = 0.
+		return false
+	leaning += dt
+	if leaning<LEANS: return false
+	memory.beside = true
+	postpone(24.)
+	return true
 
 func _drawer_hidden(camera:Camera3D,archived:bool)->bool:
 	# Include the protruding handle and full travel of either drawer. Being
