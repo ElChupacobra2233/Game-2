@@ -23,7 +23,7 @@ const vec2 HALL_SWEAT = vec2(.174,.733);
 // Light of the dispatch room arrives at a slant, and less of it the closer to
 // the door.
 float hall_slant(float z) {
-	return 3.7*mix(1.,.30,smoothstep(4.9,7.6,z));
+	return 4.4*mix(1.,.32,smoothstep(4.9,7.6,z));
 }
 
 // Where a ray that leaves the floor meets the walls, the door or the ceiling.
@@ -132,6 +132,7 @@ struct HallWater {
 	vec2 swell;		// Slope of the water, its smallest waves,
 	vec2 fine;
 	float slack;	// and what is too small to see of it.
+	float vein;		// Nought where grain and grease stand out of the film.
 };
 
 // Metres to the edge of the water, less than nought within it.
@@ -178,6 +179,7 @@ HallWater hall_water(vec3 p, float seconds) {
 	w.swell = ((skin.rg-.5)+(fresh-.5)*mix(.7,1.,near))*mix(.45,1.3,smoothstep(.36,.62,blot.b));
 	w.fine = fresh-.5;
 	w.slack = clamp(foot*22.,.05,1.);
+	w.vein = mix(1.,mix(.35,1.,smoothstep(.0,.035,abs(skin.b-.5))),smoothstep(.0045,.0015,foot))*smoothstep(.80,.68,skin.a);
 
 	vec4 drop = texture(drops,p.xz*2.);
 	float close = smoothstep(.0021,.0009,foot);

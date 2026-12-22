@@ -35,6 +35,7 @@ WIDTH, LENGTH, TILE = 1.78, 4., .3048
 DEEP, BESIDE, RIM = 1.02, .25, .016
 # One print fills a sheet of this size, as in _trail() of station.gd.
 SHEET = np.array([.31, .62])
+PUSHED = 1.06
 RNG = np.random.default_rng(141197)
 
 
@@ -117,10 +118,13 @@ def floor_map():
     # Drops hang in groups: along joints, round the lane, and where it dripped.
     clump = np.clip(.35 + .75 * grain(.055, 4, .65) + .35 * grain(.25, 2), 0., 3.)
     along = np.exp(-(joint / .0035)**2) * np.clip(.2 + .9 * grain(.05, 3), 0., 2.)
+    across = np.exp(-((np.abs((Z / TILE + .5) % 1. - .5) * TILE - .0015) / .0024)**2) * np.clip(.15 + .9 * grain(.07, 3), 0., 2.)
     near = np.exp(-np.clip(walked, 0., 9.) / .050) + .25 * np.exp(-np.clip(entry - .45, 0., 9.) / .14)
-    chance = np.cumsum((clump**2. * (.003 + near) * (1. + 7. * along)).ravel())
+    # A joint that runs across the hall holds a row of them far beyond the lane.
+    chance = clump**2. * (.0007 + near) * (1. + 7. * along) + 1.6 * across * np.exp(-np.clip(walked, 0., 9.) / .13)
+    chance = np.cumsum(chance.ravel())
     beads = np.zeros((rows, columns))
-    for k in np.searchsorted(chance, RNG.random(11000) * chance[-1]):
+    for k in np.searchsorted(chance, RNG.random(11500) * chance[-1]):
         j, i = divmod(int(k), columns)
         wide, tall = np.clip(RNG.lognormal(np.log(.0027), .50), .0013, .0105), np.clip(RNG.lognormal(np.log(.0016), .28), .0010, .0030)
         reach, turn = int(wide / cell * 1.7) + 2, RNG.normal(0., .22)
@@ -180,14 +184,14 @@ def ripple():
                     'RGBA').save(OUT / 'hall_ripple.png', optimize=True)
 
 
-def outline(x, y, along, inner, outer):
+def outline(shape, along, inner, outer):
     """Metres to the edge of a sole, more than nought within."""
-    h, w = x.shape
+    h, w = shape
     walk = np.linspace(along[0], along[-1], 400)
     ring = np.concatenate([np.stack([PchipInterpolator(along, outer)(walk), walk], 1), np.stack([PchipInterpolator(along, inner)(walk), walk], 1)[::-1]])
     canvas = Image.new('L', (w * 2, h * 2))
     scale = 2. * w / SHEET[0]
-    ImageDraw.Draw(canvas).polygon([(scale * (a + SHEET[0] / 2), scale * (b + SHEET[1] / 2)) for a, b in ring], fill=255)
+    ImageDraw.Draw(canvas).polygon([(scale * (a * PUSHED + SHEET[0] / 2), scale * (b * PUSHED + SHEET[1] / 2)) for a, b in ring], fill=255)
     body = np.asarray(canvas) > 127
     away = (ndimage.distance_transform_edt(body) - ndimage.distance_transform_edt(~body)) / scale
     return away.reshape(h, 2, w, 2).mean((1, 3))
@@ -204,10 +208,12 @@ def sole(left, seed, slip=0., filled=0., weight=1., arch=0.):
     x, y = (x + .5 - w / 2) / px, (y + .5 - h / 2) / px
     grain = lambda size, *more: noise((h, w), size, *more, rng=rng)
 
-    # Measured round a rubber boot, size 46, worn over two pairs of socks. Under
-    # the arch only its outer edge comes down.
+    # Measured round a rubber boot, size 46, worn over two pairs of socks. The
+    # water gives way a little further than the rubber reaches. Under the arch
+    # only the outer edge comes down.
+    x, y = x / PUSHED, y / PUSHED
     along = np.array([-.172, -.169, -.160, -.139, -.103, -.060, -.020, .012, .040, .066, .100, .131, .154, .165, .168])
-    whole = outline(x, y, along, -np.array([.003, .017, .031, .048, .0575, .0575, .0480, .0360, .0320, .0365, .0425, .0435, .0350, .0210, .003]),
+    whole = outline((h, w), along, -np.array([.003, .017, .031, .048, .0575, .0575, .0480, .0360, .0320, .0365, .0425, .0435, .0350, .0210, .003]),
                     np.array([.007, .026, .041, .055, .0630, .0615, .0545, .0465, .0420, .0430, .0465, .0460, .0365, .0220, .003]))
     ball = np.minimum(whole, .004 + 3.1 * x * x - y - .45 * (x + .01))
     heel = np.minimum(whole, y - .061 - 1.6 * x * x)
@@ -243,7 +249,7 @@ def sole(left, seed, slip=0., filled=0., weight=1., arch=0.):
 
     # Water stays in the channels and under the arch, and creeps back from the side.
     chain = np.exp(-(row / .0050)**2) * (y < .012)
-    held = grain(24., 4, .6) + .80 * chain + 1.1 * fade(-.002, -.012, tread) - .15
+    held = grain(24., 4, .6) + .80 * chain + .75 * arch * fade(-.002, -.012, tread) - .45
     water = np.clip(1. - 1.15 * lug, 0., 1.) * fade(.0, .9, held) * fade(.0006, .0024, whole)
     if filled:
         front = x * .45 + (y + .03) * .95 + .026 * grain(44., 4, .6)
@@ -256,6 +262,7 @@ def sole(left, seed, slip=0., filled=0., weight=1., arch=0.):
     whole = np.where(brushed > 0., np.minimum(whole, .0110 - .0115 * arch * brushed * (1. + .9 * grain(17., 3, .6))), whole)
 
     # Pushed out, it stands in beads along the edge and lies in spray beyond.
+    x, y = x * PUSHED, y * PUSHED
     beads = np.zeros((h, w))
     for luck in rng.random(5200):
         cx, cy = rng.uniform(-.095, .095), rng.uniform(-.205, .200)
@@ -275,7 +282,7 @@ def sole(left, seed, slip=0., filled=0., weight=1., arch=0.):
 
 def prints():
     # A clean one, one that slipped, a light one, and one that filled up again.
-    kinds = [dict(weight=1.05), dict(slip=.024, arch=.4), dict(weight=.90, arch=1.), dict(filled=.42, weight=1.05)]
+    kinds = [dict(weight=1.05), dict(slip=.024, arch=.4), dict(weight=.90, arch=.8), dict(filled=.42, weight=1.05)]
     sheet = np.concatenate([np.concatenate([sole(i % 2 == 0, 60 + i, **kinds[i]) for i in pair], 1) for pair in ((0, 1), (2, 3))])
     Image.fromarray(sheet, 'RGBA').save(OUT / 'hall_prints.png', optimize=True)
 
