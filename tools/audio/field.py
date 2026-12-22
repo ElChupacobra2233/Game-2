@@ -633,7 +633,8 @@ def downspout():
 
 LOOPS = {"reel": reel, "roof": weather.roof, "pane": weather.glass, "side": lambda: weather.glass(True),
          "wind": wind, "fan": fan, "hum": hum,
-         "transformer": weather.transformer, "line": current, "undertow": overtone}
+         "transformer": weather.transformer, "line": current, "undertow": overtone,
+         "wax_line": equipment.wax_line}
 EFFECTS = {"tick": tick, "breaker": breaker, "red": red, "beige": beige, "knock": knock, "drawer": drawer, "paper": paper,
            "creak": creak, "dial": dial, "beep": beep, "static": static,
            "clear": clear, "disconnect": disconnect, "breath": breath, "buzz": buzz,
@@ -654,6 +655,7 @@ EFFECTS.update({"lamp": equipment.lamp, "spindle": equipment.spindle, "cassette"
 EFFECTS.update({f"graphite_{i}": (lambda i=i: graphite(i)) for i in range(1,4)})
 EFFECTS.update({f"wax_{i}": equipment.wax_mark for i in range(1,4)})
 EFFECTS["bus_pin"] = equipment.bus_pin
+EFFECTS["beige_once"] = equipment.single_ring
 EFFECTS["dial_key"] = equipment.dial_key
 EFFECTS.update({f"squelch{i}": (lambda i=i: equipment.squelch(i)) for i in range(3)})
 FOLEY_LEVELS = {"rise": -23.5, "sit": -23.5, "turn": -29., "page_down": -24.5,
@@ -681,7 +683,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("only", nargs="*")
     opts = parser.parse_args()
-    levels = {"slip": -26.5, "snip": -22.5, "lamp_relay": -23.5, "lamp_glass": -29.,
+    levels = {"wax_line": -25.5, "beige_once": -21.6, "slip": -26.5, "snip": -22.5, "lamp_relay": -23.5, "lamp_glass": -29.,
               "teletype": -26., "cruiser": -24.5}
     for key, build in {**LOOPS, **EFFECTS}.items():
         if opts.only and key not in opts.only:

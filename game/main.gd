@@ -23,7 +23,7 @@ const DEFAULTS := {
 	"keys_map":Keys.STANDARD,"dead_zone":.16,"limit":0,"resolution":1.0,"contrast":false,"stay":false,
 	"master":0.86,"speech":1.0,"ambience":0.82,"effects":1.0,"sensitivity":1.0,"invert":false,"look_speed":1.0,
 	"field":63.0,"sway":0.72,"brightness":1.05,"subtitles":true,"caption_size":23,"guide":true,
-	"flash_reduce":false,"reflections":true,"hq_glass":false,"physical":true,"hands":true,"grain":true,"after_hours":true,"fullscreen":false,"shadows":true,"msaa":true,"focus":true,"pace":true
+	"flash_reduce":false,"reflections":true,"hq_glass":false,"physical":true,"hands":true,"grain":true,"after_hours":true,"fullscreen":false,"shadows":true,"msaa":true,"focus":true,"pace":true,"hold":true
 }
 const INITIAL := {"lamp":true,"fan":true,"drawer":false,"lights":true,"cabinet":false,
 	"frequency":"162.4","receiver":"","field":{},"markers":[],"trace":"","notes":"","log":[],"number":"","witnessed":false,"audited":{},"tray":"records","files":{},"last_file":"carbon","photo_print":false,"cards":{},
@@ -234,6 +234,8 @@ func _interface() -> void:
 	documents.pin_at.connect(_pin)
 	documents.approach_at.connect(_approach)
 	documents.changed_notes.connect(_write_note)
+	documents.crossed.connect(func(id,share): shift.strike(id,share))
+	documents.stroke.connect(func(speed): sound.stroke(speed))
 
 func _write_note(text:String) -> void:
 	if text==items.notes: return
@@ -296,6 +298,8 @@ func _apply() -> void:
 	player.dead_zone=prefs.dead_zone
 	documents.dead_zone=prefs.dead_zone
 	documents.plain=prefs.contrast
+	documents.holds=prefs.hold
+	documents.use_key=prefs.keys_map.use
 	menu.plain=prefs.contrast
 	console.dead_zone=prefs.dead_zone
 	hud.controls(Keys.names(prefs.keys_map),prefs.contrast,prefs.stay)
@@ -364,6 +368,7 @@ func _sync(dt:=0.) -> void:
 	state.clock_heard = director.vigil.ran
 	state.chapter = shift.state.get("chapter",1)
 	state.context = shift.state
+	state.names = shift.names()
 	# A forecast can change before a vehicle physically reaches Ridge Cut.
 	state.vehicles = shift.town.get("vehicles",{})
 	state.director_memory = director.memory
@@ -383,6 +388,12 @@ func _sync(dt:=0.) -> void:
 	# rings back has seven bursts and no more.
 	state.covered = shift.standby_ready and shift.called_back==""
 	state.ring_age = shift.time-float(shift.state.rings[shift.called_back]) if shift.called_back!="" else 0.
+	state.ring_once = shift.knell!=""
+	if state.ring_once:
+		state.ring_age = shift.time-float(shift.state.knells[shift.knell])
+		state.caller = shift.incoming_number
+	hud.single = shift.incoming_number if state.ring_once else ""
+	state.dead_air = shift.state.open_line!="" and items.receiver=="beige"
 	state.danger = clampf(0.08*shift.horror+0.24*shift.state.get("active",[]).size()+(0.24 if shift.ringing=="red" else 0.0),0.0,1.0)
 	state.ending_id = shift.ending_id
 	state.listener_position = player.head.global_position
@@ -630,6 +641,7 @@ func _restore_view(view:Dictionary) -> void:
 			lens_time = view.get("lens",0.0)
 		"notes":
 			documents.visible = true
+			documents.names = shift.names()
 			documents.journal(items.notes,shift.history,_goal(),clock_text(),false,_references(),items.log,view.get("voices",false),view)
 		_ when modal in Documents.SHEETS:
 			documents.visible = true
@@ -1292,8 +1304,8 @@ func _input(event:InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if mode!="play":
-		if mode=="ending" and sign_off.takes(self,cancel or action=="use" or pad==JOY_BUTTON_A or
-				key in [KEY_ENTER,KEY_KP_ENTER] or mouse in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]):
+		if mode=="ending" and (sign_off.turns(self,event) or sign_off.takes(self,cancel or action=="use" or pad==JOY_BUTTON_A or
+				key in [KEY_ENTER,KEY_KP_ENTER] or mouse in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT])):
 			get_viewport().set_input_as_handled()
 		elif cancel or (pause and mode=="pause"):
 			if menu.active=="pause": _resume()
@@ -1431,6 +1443,10 @@ func _stop_tape(rewinding:=false)->void:
 
 func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 	if id=="": return
+	var by_name := id=="names"
+	if by_name:
+		id = "notes"
+		typing = false
 	if not (id=="tape" and dialogue.busy() and not hud.handover_playing):
 		director.routine.use(id)
 	player.oriented=true
@@ -1485,10 +1501,13 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 		"notes":
 			sound.fx("paper")
 			shift.act(id)
+			shift.pen()
 			modal = id
 			documents.visible = true
+			documents.names = shift.names()
 			documents.journal(items.notes,shift.history,_goal(),clock_text(),typing and not gamepad,_references(),items.log,reference_place.get("voices",false),reference_place)
 			reference_place={}
+			if by_name: documents.to_names()
 		"dub": _county_dub()
 		"ticket": _claim("ticket")
 		"timecard":
@@ -1827,6 +1846,8 @@ func _close() -> void:
 	if modal in ["feeds","remote"]:
 		_return_terminal()
 		return
+	# Nobody saw the desk while the log lay open.
+	if modal=="notes": shift.pen()
 	if modal=="notes" and not under_log.is_empty():
 		var back := under_log
 		under_log = {}
@@ -2480,7 +2501,9 @@ func _process(dt:float) -> void:
 		documents.reserve(reserve if documents.active!="" else 0.0)
 		console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units","pair","entry"] else 0.0)
 	# The last frame leaves the room as she saw it. The next one is black.
-	if shift.ending=="": _sync(dt)
+	if shift.ending=="":
+		if shift.unwritten and modal!="notes" and papers.names.unseen(get_viewport().get_camera_3d()): shift.pen()
+		_sync(dt)
 	hud.reading = documents.active!="" or modal in ["atlas","crt","units","pair","entry","ticket"]
 	hud.rested = hud.rested+dt if director.vigil.ran else 0.
 	hud.seated = player.seated

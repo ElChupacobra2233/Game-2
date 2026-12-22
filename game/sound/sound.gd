@@ -40,7 +40,7 @@ const LINES := "res://sound/vo/%s.ogg"
 const CAMPAIGN_LINES := "res://sound/campaign/vo/%s.ogg"
 const CAMPAIGN_SCRIPT := "res://campaign/lines.json"
 const MAX_EFFECTS := 20
-const RESERVED := ["beige", "red", "knock"]
+const RESERVED := ["beige", "beige_once", "red", "knock"]
 const SIGNATURES := ["lamp", "cassette", "rewind", "page_down", "pickup", "sit", "rise"]
 # Timers only advance during ordinary work. A queue on the shift clock would
 # release several minutes of missed details together after a standby jump.
@@ -69,6 +69,10 @@ const MEMORY_NAMES := {
 # hiss. An open radio brings in the rain at the other end.
 const OPEN_LINE := {"phone":{"line":.11}, "radio":{"line":.055, "side":.085}}
 const RELEASE := {"phone":["hangup",.47], "radio":["clear",.38]}
+# On a dead line something ticks at the other end, a little slower than a
+# clock would. The recording has it twice. The first one after it comes here.
+const DEAD_BEAT := 1.08
+const DEAD_NEXT := .32
 
 # Banks feed a short common room and an output ceiling. The voice stays dry.
 var _buses: Dictionary = {}
@@ -92,6 +96,10 @@ var _recall_players: Array = []
 var _ringer: AudioStreamPlayer3D
 var _rumble: AudioStreamPlayer3D
 var _wax: AudioStreamPlayer3D
+var _drag: AudioStreamPlayer
+var _hand := 0.
+var _dead := false
+var _dead_at := DEAD_NEXT
 var _patrol: AudioStreamPlayer3D
 var _patrol_age := -1.0
 var _dialtone := AudioStreamPlayer.new()
@@ -126,6 +134,7 @@ var _in_title := false
 var _ring := ""
 var _receiver := ""
 var _ring_interval := 0.0
+var _once := false
 var _ring_call := ""
 var _ring_count := 0
 var _covered := false
@@ -403,6 +412,10 @@ func reset_timeline() -> void:
 	_ringer = null
 	_rumble = null
 	_wax = null
+	_drag = null
+	_hand = 0.
+	_dead = false
+	_once = false
 	_ring = ""
 	_pass_car(-1.0, Vector3.ZERO)
 	_score.reset()
@@ -481,13 +494,16 @@ func sync(state: Dictionary) -> void:
 	_receiver = state.get("receiver", "")
 	if _receiver != "beige" and _dialtone.playing:
 		_dialtone.stop()
+	_dead = _receiver == "beige" and state.get("dead_air", false)
 	var next: String = state.get("ringing", "")
 	if next == _receiver:
 		next = ""
 	var call: String = state.get("pending_red","") if next=="red" else ""
 	var covered: bool = next=="red" and call!="" and state.get("covered",false)
-	if _ring != next or call != _ring_call or (_covered and not covered):
+	var once: bool = next=="beige" and state.get("ring_once",false)
+	if _ring != next or call != _ring_call or (_covered and not covered) or once != _once:
 		_ring = next
+		_once = once
 		_ring_call = call
 		_ring_count = 0
 		# A save can be loaded halfway through a ring that ends by itself.
@@ -495,6 +511,7 @@ func sync(state: Dictionary) -> void:
 		var age: float = state.get("ring_age", 0.0)
 		var beat := 5.65 if next=="red" else 6.0
 		_ring_interval = beat-fmod(age,beat) if age >= 1.0 else 0.0
+		if once and age >= 1.0: _ring_interval = INF
 		if is_instance_valid(_ringer):
 			_ringer.stop()
 			_ringer.queue_free()
@@ -792,6 +809,28 @@ func _stop_effect(player) -> void:
 		player.stop()
 		player.queue_free()
 
+## The red pencil on the page of the log. It scratches while the hand moves and
+## no longer, and as fast as the hand does.
+func stroke(speed: float) -> void:
+	_hand = 0. if _stopped else maxf(0., speed)
+	if _hand <= 0. or is_instance_valid(_drag):
+		return
+	_drag = _shot("wax_line", .0001, Vector3.INF, 1., .9) as AudioStreamPlayer
+	if _drag:
+		_drag.stream.loop = true
+		_drag.seek(_rng.randf_range(0., 1.6))
+
+func _drag_frame(delta: float) -> void:
+	if not is_instance_valid(_drag):
+		return
+	var gain := 0. if _hand <= 0. else (.30 if _speaking() else .47)*clampf(.42 + .47*_hand, 0., 1.15)
+	_drag.volume_linear = lerpf(_drag.volume_linear, gain, 1. - exp(-delta/.018))
+	if _hand > 0.:
+		_drag.pitch_scale = lerpf(_drag.pitch_scale, .80 + .21*_hand, 1. - exp(-delta/.05))
+	elif _drag.volume_linear < .004:
+		_stop_effect(_drag)
+		_drag = null
+
 func _lift_pencil() -> void:
 	_stop_effect(_wax)
 	_wax = null
@@ -1087,6 +1126,11 @@ func _process(delta: float) -> void:
 	_mix("reel", 0.21 if _spooling > 0 else 0.0, delta)
 	_mix("line", 0.11 if _receiver != "" or _carrier > 0 else 0.0, delta)
 	_line_frame(delta)
+	_drag_frame(delta)
+	_dead_at = _dead_at-delta if _dead and not _speech.playing else DEAD_NEXT
+	if _dead_at <= 0.:
+		_shot("tick", .27, Vector3.INF, 1., .93, "speech")
+		_dead_at += DEAD_BEAT
 	_mix("undertow", minf(_horror, 5) * 0.012 if _score.chapter == 0 and not _brief_quiet else 0.0, delta)
 	var busy: bool = speaking or _ring != "" or (_receiver != "" and _score.ending == "")
 	_score.tick(delta, silent or busy or _brief_quiet or recalling or _open != "" or (_held and _score.ending == ""))
@@ -1094,8 +1138,8 @@ func _process(delta: float) -> void:
 	var bell_level := .36 if speaking else .83
 	if _ring != "" and _ring_interval <= 0:
 		var red := _ring == "red"
-		_ringer = _shot(_ring, bell_level, RED if red else BEIGE, 2.75) as AudioStreamPlayer3D
-		_ring_interval = 5.65 if red else 6.0
+		_ringer = _shot("beige_once" if _once else _ring, bell_level, RED if red else BEIGE, 2.75) as AudioStreamPlayer3D
+		_ring_interval = INF if _once else (5.65 if red else 6.0)
 		# A prepared crew can leave an already covered prediction on the
 		# hook for nine minutes. Keep its first three pairs and the lamp.
 		# The next caller gets a fresh attack even on an overlapping line.

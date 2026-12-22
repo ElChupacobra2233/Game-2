@@ -5,7 +5,7 @@ const VERBS := {
 	"dub":"Review county dub","patch":"Emergency tie lines","manual":"Field binder","telemetry":"Spillway selector",
 	"red":"Red telephone","beige":"Beige telephone","crt":"Dispatch terminal",
 	"radio":"VHF radio","lamp":"Desk lamp","fan":"Desk fan","directory":"Telephone directory",
-	"notes":"Write a note","photo":"Inspect photograph","tape":"Play handover tape",
+	"notes":"Write a note","names":"Shift log","photo":"Inspect photograph","tape":"Play handover tape",
 	"drawer":"Desk drawer","clock":"Check time","door":"Front door","peephole":"Look through",
 	"cabinet":"Records cabinet","archive":"Read file","switch":"Ceiling lights",
 	"breaker":"Main breaker","window":"Look outside","map":"County map","atlas":"Mark desk map"
@@ -30,6 +30,7 @@ var rested := 0.
 var seated := false
 var waiting_at_crt := false
 var company := false	# She is looking at somebody at the glass.
+var single := ""	# The number that rings the beige phone once.
 var intro:Control
 var dateline:Label
 var title:Label
@@ -148,7 +149,7 @@ func _place_prompt(id:String) -> void:
 	# Leave the station number, signal lights and keys visible even on battery.
 	prompt_id=id
 	var width:=374. if solid_back.get_meta("enabled",false) else 340.
-	if id in ["radio","notes","photo","peephole"]:
+	if id in ["radio","notes","names","photo","peephole"]:
 		width=maxf(164.,ceilf(prompt.get_combined_minimum_size().x)+44.)
 	prompt_bg.position=Vector2(640.-width*.5,220. if id=="radio" else 396.).round()
 	prompt_bg.size.x=width
@@ -270,6 +271,7 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 		bell.text = "[ RED LINE • CALL WAITING ]"
 	else:
 		bell.text = "[ "+ringing.to_upper()+" PHONE RINGING ]" if ringing!="" else ""
+		if ringing!="" and single!="": bell.text = "[ BEIGE PHONE • ONE RING ]\n"+single
 	bell.position = BELL_DESK if free else BELL_PAPER
 	bell.visible = free or alert_timer<=0
 	dot.visible = free
@@ -312,5 +314,5 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 		hook.text = ""
 	if caption_bg.visible:
 		place_caption()
-	if prompt_bg.visible and id in ["notes","photo","peephole"]:
+	if prompt_bg.visible and id in ["notes","names","photo","peephole"]:
 		_beside_paper(target_shape,speaking)

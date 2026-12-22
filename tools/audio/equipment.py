@@ -301,6 +301,29 @@ def wax_mark():
     return d.wet(d.band(x, 162, 7820), .008, .075)
 
 
+def wax_line():
+    """The same pencil pulled along a line of writing, with the board under the page.
+
+    It has no beginning and no end. The hand gives it both, and its pace."""
+    t = d.ticks(2.45)
+    fibres = d.rng.standard_normal(2*len(t))
+    pace = d.contour(t, 9., .87, 1.12)
+    rough = np.interp(np.cumsum(.78*pace), np.arange(len(fibres)), fibres)
+    load = d.contour(t, 17., .63, 1.)
+    x = d.norm(d.band(rough, 1340, 6550))*.27 + d.norm(d.band(rough, 354, 1494))*.50
+    x *= load*d.contour(t, 211., .47, 1.13)
+    # Wax lets go of the tooth of the paper grain by grain.
+    fleck = d.impact(len(t), 1933., 2.28)
+    grain = d.ring(fleck, 1371, .00135) + .59*d.ring(fleck, 2697, .00097)
+    x += d.norm(grain)*load*.23
+    body = d.ring(fleck, 410, .0062) + .60*d.ring(fleck, 705, .0051) + .74*d.ring(fleck, 188, .015)
+    x += .58*(.66*d.norm(body) + .55*d.noise(t, 357, 1244))*load*d.contour(t, 123., .12, .86)
+    skips = d.wave(t, d.contour(t, 29., 65, 144))
+    scratch = d.ring(np.diff((skips>.46).astype(float), prepend=0.).clip(0.), 1168, .0013)
+    x += d.norm(scratch)*d.contour(t, 38., .0, .53)*load
+    return d.seam(d.band(x, 142, 7820), .35)
+
+
 def bus_pin():
     """Rubber wheels land on paper. The loose axle taps a cast zinc body."""
     t = d.ticks(.272)
@@ -318,6 +341,36 @@ def bus_pin():
         hit(x, at, level, [910, 1602, 3107, 4986, 7120], .0068, .73)
         hit(x, at+.0008, .38*level, [877, 1722, 2124], .034, .15)
     return d.wet(d.band(x, 81, 8430), .0086, .09)
+
+
+def single_ring():
+    """The day set rung once, by somebody and not by the exchange. The pairs gather
+    speed, run down, and the last stroke only reaches the lower gong."""
+    t = d.ticks(2.86)
+    bells, base = np.zeros_like(t), np.zeros_like(t)
+    cup_t, hit_t = d.ticks(.86), d.ticks(.092)
+    gaps = [.090, .079, .069, .061, .056, .053] + [.051]*11
+    gaps += [.053, .057, .063, .072, .084, .101, .125, .158, .203, .0]
+    at = .028
+    for i, gap in enumerate(gaps):
+        left = len(gaps)-1-i
+        level = min(1., .52+.12*i)*min(1., .30+.095*left)
+        for high in (0, 1):
+            if high and not left:
+                break
+            when = at + high*.49*gap + d.random(-.0006, .0006)
+            energy = level*d.random(.84, 1.)*(.88 if high else 1.)
+            # Nothing stops the rim any more once the clapper slows down.
+            decay = (.091 if gap and gap<.06 else .148)*[1., .87][high]
+            d.add(bells, _cup(cup_t, [914, 1136][high], decay, high), when, energy)
+            d.add(bells, _striker(hit_t, high), when-.0006, .74*energy)
+            latch = d.modes(hit_t, [142,303,419,679], .013, .031)*d.ramp(hit_t, .0024, .035)
+            d.add(base, latch, when+.0049, .46*energy)
+        at += gap
+    crank = d.shape(t, [0., .3, 1.05, at, at+.05], [.4, 1., 1., .12, 0.])
+    base += (d.wave(t, 100.) + .71*d.wave(t, 200.) + .37*d.noise(t, 78, 477))*.034*crank
+    bells = .48*bells + .52*d.band(bells, 220, 4210)
+    return d.wet(bells+.78*base, .016, .15)
 
 
 def _cup(t, base, decay, high):
