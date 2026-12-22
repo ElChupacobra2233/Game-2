@@ -8,6 +8,7 @@ uniform bool held = false;
 uniform float presence = 1.;
 
 void vertex() {
+	VERTEX = figure_afloat(VERTEX,UV2,MODEL_MATRIX);
 	figure_still = VERTEX;
 	FIGURE_VERTEX
 }
@@ -16,6 +17,6 @@ void fragment() {
 	NIGHT_CLIP
 	if (fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))))>presence) discard;
 	vec3 seen = figure_seen(UV,UV2,night_point,night_eye,normalize(night_face),COLOR,TIME);
-	seen = figure_rain(seen,night_point,night_eye,held);
-	ALBEDO = night_film_grain(night_air(night_eye,night_point,seen),FRAGCOORD.xy);
+	seen = figure_rain(seen,night_point,night_eye,normalize(night_face),COLOR,UV2,held);
+	ALBEDO = night_film_grain(figure_air(night_eye,night_point,UV2,seen),FRAGCOORD.xy);
 }

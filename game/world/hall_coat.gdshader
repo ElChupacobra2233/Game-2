@@ -75,10 +75,11 @@ void fragment() {
 	vec4 seen = clamp(COLOR,0.,1.);
 	float side = 1.;
 	if (!FRONT_FACING) {
-		// The lining: bare cotton, dull and dark.
+		// The lining: bare cotton, dull and brown. What gets in at the front
+		// goes to and fro between two walls of cloth.
 		side = 0.;
 		g = -g;
-		seen = vec4(UV2.x,.25*UV2.x,UV2.y,.5*UV2.y);
+		seen = vec4(.24+.76*UV2.x,.06+.25*UV2.x,.05+.95*UV2.y,.5*UV2.y);
 	}
 	vec3 across = normalize(coat_across);
 	vec3 down = normalize(coat_down);
@@ -92,7 +93,10 @@ void fragment() {
 		float dirt = clamp(1.-3.*light,0.,1.);
 		albedo = mix(vec3(.064,.069,.056)*clamp(.45+1.6*light,.82,1.5),vec3(.084,.071,.053),.75*dirt);
 	}
-	if (side<.5) albedo = vec3(dot(albedo,vec3(.3,.5,.2)))*(spare ? vec3(.7,.75,.6) : vec3(.36,.27,.17));
+	// Amber that has soaked for a night is deeper than the dye on the sheet,
+	// under a bloom that rubber gets with age.
+	else albedo = albedo*vec3(.90,.82,.66)+vec3(.008,.007,.006);
+	if (side<.5) albedo = vec3(dot(albedo,vec3(.3,.5,.2)))*(spare ? vec3(.7,.75,.6) : vec3(.80,.60,.36));
 	float water = form.a*side;
 	albedo *= 1.-.34*water;
 	float cavity = form.b;
@@ -116,7 +120,7 @@ void fragment() {
 	// A cell of the field smears the lamp over faces that only graze it. On
 	// folds this small the edge of its light is sharp.
 	float turned = smoothstep(-.10,.62,dot(n,normalize(HALL_DESK-p)));
-	h.room *= mix((spare ? 1.5 : .95)*deep,vec3(1.),seen.g*turned)*mix(spare ? .75 : .50,1.30,turned)*cavity*open;
+	h.room *= mix((spare ? 1.5 : .8)*deep,vec3(1.),seen.g*turned)*mix(spare ? .75 : .38,spare ? 1.30 : 1.02,turned)*cavity*open;
 	// The two dark coats hang between the amber one and the door.
 	// Edge on, dents and creases hide most of the pane from one another.
 	float along = smoothstep(.06,.42,dot(g,v));
@@ -144,7 +148,7 @@ void fragment() {
 	vec2 at = UV*10.8125*exp2(-floor(octave));
 	float blur = log2(max(wide,.3125)/.3125)-floor(octave);
 	float held = mix(textureLod(rain,at,blur).b,textureLod(rain,at*.5,blur-1.).b,fract(octave));
-	float broken = mix(1.,.05+4.6*smoothstep(.10,.56,held),1.-fine);
+	float broken = mix(1.,.05+4.6*smoothstep(.10,.56,held),smoothstep(.10,.62,1.-fine));
 	// Seen along the cloth the dents would run together into hairs: take the
 	// film as blurred across as it is along.
 	vec2 sheet = vec2(textureSize(relief,0));
@@ -158,7 +162,7 @@ void fragment() {
 	vec3 turn_x = dFdx(g);
 	vec3 turn_y = dFdy(g);
 	float skin = clamp(.095+.022*grain+.10*bead*(1.-fine),.095,.40);
-	skin = pow(pow(skin,4.)+min(.22*(dot(turn_x,turn_x)+dot(turn_y,turn_y)),.028),.25);
+	skin = pow(pow(skin,4.)+min(.16*(dot(turn_x,turn_x)+dot(turn_y,turn_y)),.020),.25);
 	// A bead is a dome of about a millimetre. It mirrors the lamp in one speck,
 	// which is much brighter than the skin around it and smaller than a pixel.
 	float dome = bead*fine;
@@ -170,6 +174,8 @@ void fragment() {
 	// afar the glint is lost among the other drops in a pixel.
 	h.sees_lantern = .22*dome*smoothstep(.02,.6,seen.a);
 	vec3 gleam = side>.5 ? rail_shine(q,wet,v,skin,vec3(spare ? .032 : .04),h,desk*mix(1.,12.,dome)) : vec3(0.);
+	// Many small creases that all find the lamp are still only a wet sleeve.
+	gleam /= 1.+(spare ? .4 : 1.8)*max(gleam.r,max(gleam.g,gleam.b));
 	// Rubber under water hardly shines by itself.
 	hall_seen += (dry*(1.-.92*film)+gleam*broken*max(film,bead))*mix(cavity,1.,.3);
 

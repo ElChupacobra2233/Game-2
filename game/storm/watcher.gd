@@ -14,6 +14,7 @@ const STANCE := .384
 var figure: MeshInstance3D
 var twin: MeshInstance3D
 var mist: MeshInstance3D
+var ring: MeshInstance3D
 var _spray: Array[MeshInstance3D] = []
 
 func build(world, place: Vector3) -> void:
@@ -31,6 +32,12 @@ func build(world, place: Vector3) -> void:
 	mist = world._add(sheet,"Mist behind the caller",world._weather("backlight",true))
 	mist.material_override.render_priority = -6
 	mist.visible = false
+	var pool := PlaneMesh.new()
+	pool.size = Vector2(.76,.76)
+	ring = world._add(pool,"Rings round the cord",world._weather("cord_ring"),place)
+	ring.material_override.render_priority = -6
+	ring.extra_cull_margin = .6
+	ring.visible = false
 
 ## Rain bounces off the hood and the shoulders and runs from the hem.
 func wet(world, drops: ShaderMaterial, places: Array) -> void:
@@ -52,11 +59,14 @@ func stand(place: Vector3, yaw: float) -> void:
 	figure.position = place
 	figure.rotation.y = yaw
 	mist.position = place+Vector3(0.,2.05,-1.3)
+	ring.position = figure.transform*Rain.CORD
 
 ## The flood and the rain keep to what the coat does.
 func follow() -> void:
 	var seen: float = figure.material_override.get_shader_parameter("presence")
 	twin.visible = figure.visible and seen>.01
+	ring.visible = twin.visible
+	ring.material_override.set_shader_parameter("presence",seen)
 	twin.transform = Transform3D(Basis.from_scale(Vector3(1.,-1.,1.))*figure.basis,Vector3(figure.position.x,twin.position.y,figure.position.z))
 	twin.material_override.set_shader_parameter("presence",seen)
 	twin.material_override.set_shader_parameter("held",figure.material_override.get_shader_parameter("held"))

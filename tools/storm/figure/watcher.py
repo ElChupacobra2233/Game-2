@@ -9,11 +9,11 @@ from body import unit
 
 # The weight is on the right leg and the hip above it is out. The left shoulder
 # is up, because the receiver is, and the head leans to it.
-REST = dict(pelvis=(-.042, .960, -.006), hips=(-15., 2., 6.5), loin=(0., 1., -6.), ribs=(3., 10., -4.5), neck=(4., 13., 3.), head=(5., -13., 8.),
+REST = dict(pelvis=(-.042, .960, -.006), hips=(-15., 2., 6.5), loin=(0., 1., -6.), ribs=(3., 10., -4.5), neck=(4., 12., 3.), head=(4., -23., 7.),
             shrug_l=(.0, .018, .010), shrug_r=(.002, -.010, .010), arm_l=(.6, -.7, .35), fore_l=(-.4, .85, .2), arm_r=(-.235, -.97, .03), fore_r=(-.045, -.955, .29),
             foot_l=(.172, .105, .075), foot_r=(-.088, .105, -.030), toe_l=(.46, 0., 1.), toe_r=(-.42, 0., 1.), knee_l=(.36, 0., 1.), knee_r=(-.36, 0., 1.))
-EAR, MOUTH = np.array([.121, .050, .006]), np.array([.066, -.060, .122])     # the two caps, from the atlas and in the turn of the head
-GRIP = np.array([.130, -.010, .064])
+EAR, MOUTH = np.array([.115, .054, .016]), np.array([.066, -.050, .128])     # the two caps, from the atlas and in the turn of the head
+GRIP = np.array([.124, -.002, .072])
 POLE = (.52, -.78, .36)
 
 
@@ -38,7 +38,7 @@ def handset(p, size=1.):
     ax, side = unit(MOUTH - EAR), unit([.80, .10, .05])
     e, m = h + r @ EAR, h + r @ MOUTH
     g = r @ side
-    rows = [[*(e - g * .010), *(e + g * .012), .031, .026], [*(m - g * .008), *(m + g * .012), .030, .026], [*(e + g * .022), *(m + g * .022), .016, .016]]
+    rows = [[*(e + g * .014), *(e + g * .024), .022, .020], [*(m + g * .012), *(m + g * .024), .020, .020], [*(e + g * .026), *(m + g * .026), .015, .015]]
     out = np.array(rows)
     out[:, 6:] *= size
     return out
@@ -82,23 +82,29 @@ def hands(p):
     return done
 
 
-def cord(p, foot=(.98, -.02, .50), turns=60):
-    """the line the cord hangs in. The flood has hold of its lower end and pulls it out to the side"""
-    a, b = held(p).tail, np.array(foot, float)
-    t = np.linspace(0, 1, turns + 1)
-    k = 2.1                         # a chain, steep where it carries the most
-    y = np.sinh(k * (1 - t)) / np.sinh(k) * .8 + (1 - t) * .2
-    return np.stack([a[0] + (b[0] - a[0]) * t, b[1] + (a[1] - b[1]) * y, a[2] + (b[2] - a[2]) * t], 1)
+WATER = .20                      # where the cord comes to lie, above the asphalt. game/storm/oilskin.gdshader lifts it with the flood
+
+
+def cord(p, away=(1.42, .62), slack=1.12, turns=72):
+    """It hangs down in front of the coat and runs out along the water. The flood has hold of its far end"""
+    a = held(p).tail
+    far, high = np.hypot(*away), a[1] - WATER
+    # the lowest place of the chain is where it lies down
+    s = np.linspace(0, 1, 4 * turns + 1)
+    y = (np.cosh(slack * (1 - s)) - 1) / (np.cosh(slack) - 1)
+    q = np.stack([a[0] + away[0] * s, WATER + high * y, a[2] + away[1] * s], 1)
+    l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+    return np.stack([np.interp(np.linspace(0, l[-1], turns + 1), l, q[:, i]) for i in range(3)], 1)
 
 
 def shape(p, size):
     c, g = body.cones(p)
-    h = handset(p, size)
-    return np.concatenate([c, h]), np.r_[g, np.full(len(h), .4)]
+    h, w = handset(p, size), body.brim(p, .45 + .55 * size)
+    return np.concatenate([c, h, w]), np.r_[g, np.full(len(h), .4), np.full(len(w), .8)]
 
 
 def drape(sizes=(.024, .0125), say=print, wind=(1.1, 0., -.4), look=None, B=3.2e-5, wet=dict(cling=.012, reach=.004)):
-    m = wd.COAT
+    m = wd.SLICKER
     P, S = wd.coat(m), wd.coat_seams(m)
     way = [dict(body.SPREAD, hand_l=unit([.7, -.7, .14]), hand_r=unit([-.7, -.7, .14])), halfway(), pose()]
     last = None
@@ -117,9 +123,10 @@ def drape(sizes=(.024, .0125), say=print, wind=(1.1, 0., -.4), look=None, B=3.2e
         c.ply[c.at('front_l', [(0, .3)])] = c.ply.max()
         ties = wd.snaps(c, m, np.linspace(.11, .72, 9), gap=.75 * h)
         kw = dict(ties=ties, B=B, wind=wind, drag=1.1)
+        kept = sew.pressed(c, lambda n, q: 1.9 * wd.folded(n, q))
         if last is None:
             a, g = shape(way[0], .05)
-            x, v, f = sew.wear(c, base, body=a, grip=g, frames=30, gravity=0, damp=20, visc=.3, shrink=.3, **dict(kw, wind=(0, 0, 0)))
+            x, v, f = sew.wear(c, base, None, kept, body=a, grip=g, frames=30, gravity=0, damp=20, visc=.3, shrink=.3, **dict(kw, wind=(0, 0, 0)))
             x, v, f = sew.wear(c, x, v, f, body=a, grip=g, frames=30, damp=3, **kw)
             say('worn', c.n, np.quantile(sew.stretch(c, x), [.01, .99]).round(3))
             for p, q, s0, s1, n in ((way[0], way[1], .05, .05, 6), (way[1], way[2], .05, 1., 10)):
@@ -133,7 +140,7 @@ def drape(sizes=(.024, .0125), say=print, wind=(1.1, 0., -.4), look=None, B=3.2e
         else:
             x = c.carry(*last)
             a, g = shape(way[2], 1.)
-            x, v, f = sew.wear(c, x, None, None, body=a, grip=g, frames=14, damp=10, visc=.3, thick=.5 * h, **kw)
+            x, v, f = sew.wear(c, x, None, kept, body=a, grip=g, frames=14, damp=10, visc=.3, thick=.5 * h, **kw)
             x, v, f = sew.wear(c, x, v, f, body=a, grip=g, frames=60, damp=1.5, **wet, **kw)
         x, v, f = sew.wear(c, x, v, f, body=a, grip=g, frames=14, damp=25, visc=.4, **wet, **kw)
         say('drape', h, c.n, 'stretch', np.quantile(sew.stretch(c, x), [.01, .5, .99]).round(3), 'speed', np.linalg.norm(v, axis=1).mean().round(4), 'crossed', int(sew.crossings(c, x).sum()),

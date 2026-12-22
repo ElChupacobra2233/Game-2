@@ -55,8 +55,8 @@ void fragment(){
 		// Old oilcloth is pale where it has been folded and rubbed.
 		colour*=.72+.56*broad.g;
 		colour=mix(colour,colour*1.7+vec3(.006),form.a*.6);
-		rough=mix(.42,.52,form.a);
-		rough=mix(rough,.16,clamp(.35*broad.b+.75*string_*smoothstep(.40,.62,bead)+.55*level,0.,1.));
+		rough=mix(.50,.60,form.a);
+		rough=mix(rough,.20,clamp(.20*broad.b+.50*string_*smoothstep(.40,.62,bead)+.30*level,0.,1.));
 		vec2 slope=(form.xy*2.-1.)*1.25+(vec2(broad.g,bead)-.5)*(.10+.20*string_);
 		open*=mix(.35,1.,form.b);
 		NORMAL=normalize(NORMAL+TANGENT*slope.x+BINORMAL*slope.y);

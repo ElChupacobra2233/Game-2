@@ -6,6 +6,9 @@ from sew import arc, bezier, flip, line
 
 COAT = dict(neck=.088, tip=.232, chest=.312, hem=.390, long=1.075, pit=.285, lap=.045, drop=.034, sleeve=.665, bicep=.222, wrist=.160, cap=.135,
             deep=.078, hood=(.222, .322, .062), ease=1.)
+# The same coat after more winters: let out below the pit so that it falls in long folds, a hem that has caught on things,
+# and a hood whose edge has a wire in it and does not reach over the brow any more.
+SLICKER = dict(COAT, hem=.418, wave=.016, brim=.034)
 
 
 def cut(c, l):
@@ -14,6 +17,39 @@ def cut(c, l):
     i = np.searchsorted(d, l)
     p = np.array([[np.interp(l, d, c[:, k]) for k in (0, 1)]])
     return np.concatenate([c[:i], p]), np.concatenate([p, c[i:]])
+
+
+# Folds it has kept from locker and chair back: where they start and end on the panel, how far they stand out at the
+# lower end, and half their width. They run from the pits and the shoulder blades to the hem.
+FOLDS = {'back': [((-.045, .30), (-.065, 1.08), .026, .034), ((.045, .26), (.030, 1.08), -.024, .030), ((.130, .28), (.150, 1.08), .028, .036),
+                  ((.215, .30), (.245, 1.08), -.024, .032), ((.285, .33), (.335, 1.08), .024, .034), ((-.130, .27), (-.155, 1.08), -.026, .034),
+                  ((-.205, .30), (-.250, 1.08), .028, .036), ((-.285, .34), (-.340, 1.08), -.022, .032)],
+         'front_l': [((.245, .31), (.300, 1.09), .026, .034), ((.170, .30), (.205, 1.09), -.022, .030), ((.100, .36), (.110, 1.09), .020, .032), ((.300, .33), (.375, 1.09), -.020, .028)],
+         'front_r': [((-.255, .30), (-.310, 1.09), .028, .036), ((-.180, .32), (-.200, 1.09), -.024, .032), ((-.095, .40), (-.105, 1.09), .018, .030), ((-.305, .34), (-.380, 1.09), -.018, .028)],
+         'sleeve_l': [((.060, .06), (.050, .62), .010, .020), ((-.050, .08), (-.045, .60), -.009, .018), ((.125, .12), (.095, .60), -.009, .018)],
+         'sleeve_r': [((.050, .08), (.040, .62), .011, .020), ((-.060, .06), (-.050, .60), .009, .018), ((.000, .10), (-.004, .58), -.010, .018)]}
+
+
+def folded(name, q, folds=FOLDS):
+    """how far the folds of a panel stand out"""
+    h = np.zeros(len(q))
+    for a, b, high, wide in folds.get(name, ()):
+        a, d = np.array(a), np.array(b) - np.array(a)
+        l = np.hypot(*d)
+        t = (q - a) @ d / l ** 2
+        o = (q - a) @ np.array([-d[1], d[0]]) / l
+        sleeve = name.startswith('sleeve')
+        grow = np.clip(np.minimum(t, 1 - t) / .2 + .1, 0, 1) if sleeve else np.clip(t, 0, 1.1) ** .6
+        h += high * grow * np.exp(-(o / wide) ** 2)
+    return h
+
+
+def uneven(c, high, seed):
+    """a hem that hangs lower here than there. Its ends stay where the seams are"""
+    d = arc(c)
+    end = np.clip(np.minimum(d, d[-1] - d) / .05, 0, 1)
+    w = .95 * np.sin(d / .071 + seed) + .40 * np.sin(d / .029 + 2.1 * seed) + .12 * np.sin(d / .0085 + 3.7 * seed)
+    return c + np.stack([0 * d, high * w * end], 1)
 
 
 def coat(m):
@@ -28,7 +64,8 @@ def coat(m):
     hem = bezier((0, m['long']), (.2, m['long'] + .002), H)
     nape = m['hood'][2] * .55 if m.get('hood') else .030
     mid, neck = cut(neck, nape)
-    P['back'] = [('nape_l', mid), ('neck_l', neck), ('shoulder_l', shoulder), ('arm_l', arm), ('side_l', side), ('hem_l', hem[::-1]), ('hem_r', flip(hem)),
+    worn = m.get('wave', 0)
+    P['back'] = [('nape_l', mid), ('neck_l', neck), ('shoulder_l', shoulder), ('arm_l', arm), ('side_l', side), ('hem_l', uneven(hem, worn, 1.)[::-1]), ('hem_r', flip(uneven(hem, worn, 2.3))),
                  ('side_r', flip(side)[::-1]), ('arm_r', flip(arm)[::-1]), ('shoulder_r', flip(shoulder)[::-1]), ('neck_r', flip(neck)[::-1]), ('nape_r', flip(mid)[::-1])]
     C = (0, m['deep'])
     fneck = bezier(N, (m['neck'] - .004, .048), (.045, m['deep'] - .002), C)
@@ -37,8 +74,8 @@ def coat(m):
     fhem = bezier((-m['lap'], m['long'] + .010), (.15, m['long'] + .010), H)
     lap = [('fneck', fneck), ('lapt', line(C, (-m['lap'], m['deep']))), ('edge', line((-m['lap'], m['deep']), (-m['lap'], m['long'] + .010))), ('hem', fhem),
            ('side', fside[::-1]), ('arm', farm[::-1]), ('shoulder', shoulder[::-1])]
-    P['front_l'] = lap
-    P['front_r'] = [(k, flip(c)) for k, c in lap]
+    P['front_l'] = [(k, uneven(c, worn, 4.1) if k == 'hem' else c) for k, c in lap]
+    P['front_r'] = [(k, flip(uneven(c, worn, 5.2) if k == 'hem' else c)) for k, c in lap]
     s = np.linspace(0, m['bicep'], 64)
     cap = np.stack([s, m['cap'] * np.sin(np.pi * s / (2 * m['bicep'])) ** 2], 1)
     under = bezier((m['bicep'], m['cap']), (m['bicep'] - .035, .36), (m['wrist'], m['sleeve']))
@@ -48,9 +85,10 @@ def coat(m):
     if m.get('hood'):
         w, t, g = m['hood']         # depth, height and half the strip that runs over the crown
         ln, lf = arc(neck)[-1], arc(fneck)[-1]
+        b = m.get('brim', 0.)
         back = (lf + ln, .008)
-        crown = np.concatenate([bezier(back, (w + .030, -.10), (w + .034, -.22), (w - .035, -t + .040)), bezier((w - .035, -t + .040), (w - .085, -t - .008), (.070, -t - .004), (-.036, -t + .016))[1:]])
-        face = bezier((-.036, -t + .016), (-.026, -.22), (-.010, -.09), (-.030, .0))
+        crown = np.concatenate([bezier(back, (w + .030, -.10), (w + .034, -.22), (w - .035, -t + .040)), bezier((w - .035, -t + .040), (w - .085, -t - .008), (.070 + b, -t - .004), (-.036 + b, -t + .016))[1:]])
+        face = bezier((-.036 + b, -t + .016), (-.026 + b, -.22), (-.010 + .8 * b, -.09), (-.030, .0))
         half = [('front', line((0, 0), (lf, .006))), ('nape', line((lf, .006), back)), ('crown', crown), ('face', face), ('throat', line((-.030, .0), (0, 0)))]
         P['hood_l'] = half
         P['hood_r'] = [(k, flip(c)) for k, c in half]

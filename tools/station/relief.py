@@ -330,7 +330,7 @@ def slicker(say, again):
     c, _ = slung.cloth(float(h))
     sheet = finish.Atlas(1.80, pixels=512, gap=3)
     sheet.lay({n: (c.uv[c.panel == i].min(0), c.uv[c.panel == i].max(0)) for i, n in enumerate(c.names)})
-    g = uniform.Thin(c, sew.untangle(c, x), '', sheet, 3200)
+    g = uniform.Thin(c, sew.untangle(c, x), '', sheet, 4600)
     n = sheet.pixels
     at, hit = finish.paint(g.uv, c.tri, np.c_[c.panel, c.uv], n)
     dye = np.asarray(Image.open(WORLD / 'finishes/coat_cloth.png'), float)

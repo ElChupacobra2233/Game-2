@@ -202,11 +202,12 @@ func _listen(nearness:float)->void:
 	coat.visible=true
 	var lean:=smoothstep(.38,1.,nearness)
 	var step:=smoothstep(.0,.677,nearness)
-	coat.global_position=Vector3(.549+1.12*(1.-step),.018,1.458+.196*(1.-step))
-	coat.rotation.y=.746-.182*lean
+	# At the end of it the left hand lies on the back of her chair (tools/storm/figure/listener.py).
+	coat.global_position=Vector3(.569+1.12*(1.-step),.018,1.231+.423*(1.-step))
+	coat.rotation.y=.734-.182*lean
 	for layer in [slick,blackout]:
 		layer.set_shader_parameter("listening",lean)
-		layer.set_shader_parameter("pitch",.452*(1.-lean)+.021)
+		layer.set_shader_parameter("pitch",.446*(1.-lean)+.006)
 
 func in_view(cam:Camera3D)->bool:
 	var pos:=to_local(cam.global_position)
@@ -273,8 +274,9 @@ func sync(state:Dictionary,cam:Camera3D,dt:float)->void:
 		if gesture=="":
 			actor.pose(state.get("acted",.54))
 		else:
-			var rest:Transform3D=actor.global_transform.affine_inverse()*instruments.pose(gesture,state.acted,state.get("logbook",false))
-			actor.imitate(state.acted,gesture,state.glance,rest)
+			var seat:Transform3D=actor.global_transform.affine_inverse()
+			var note:Transform3D=seat*instruments.jot(state.acted) if is_instance_valid(instruments.papers) else Transform3D.IDENTITY
+			actor.imitate(state.acted,gesture,state.glance,seat*instruments.pose(gesture,state.acted,state.get("logbook",false)),note)
 	instruments.hand(actor,occupied,gesture)
 	if actor: actor.visible=occupied
 	_listen(state.get("lean",.0) if occupied else .0)

@@ -9,7 +9,7 @@ from scipy.spatial import cKDTree
 import cut
 import tidy
 import wear
-from drop import HOOK, bent
+from drop import HOOK, WALLS, bent
 GRAIN = (dict(thick=.0034, margin=.007, substeps=17, every=2, vmax=.9), dict(thick=.0029, margin=.0025, substeps=26,
         every=2, vmax=.6), dict(thick=.0024, margin=.0011, substeps=34, every=4, vmax=.35))
 # The sleeves lay flat: two hard edges, and between them ridges and furrows from being stuffed. Line in the pattern,
@@ -183,6 +183,22 @@ class Hands:
         s.ang = packed(s.C, bent(s.C, s.x, s.C.rest, (1., 0.), 5.), much)
         s.firm(firm)
 
+    def cuffs(s, firm=30., wide=.052, flat=.35):
+        """The ends of the sleeves are double and taped. They stand open, a little flattened by their own weight."""
+        c, C = s.C.c, s.C
+        for side in 'lr':
+            name = 'sleeve_' + side
+            m = c.pn == name
+            g = np.zeros(c.n, bool)
+            g[c.part[m][c.uv[m, 1] > cut.SLEEVE - wide]] = True
+            g = g[C.H].all(1)
+            round_ = sum(np.linalg.norm(np.diff(c.uv[c.edges[name, k]], axis=0), axis=1).sum() for k in ('cufff_' + side, 'cuffb_' + side)) / (2 * np.pi)
+            e = s.x[C.H[g, 1]] - s.x[C.H[g, 0]]
+            along = (e[:, 1] / np.linalg.norm(e, axis=1)) ** 2
+            s.ang[g] = wear.SIGN * .577 * C.h / round_ * along * (1 - flat) + np.clip(wear.angles(s.x, C.H[g]), -1.2, 1.2) * flat
+            C.k = C.k.copy()
+            C.k[g] = C.k0[g] * firm
+
     def folds(s, much, seed=None, side=None):
         s.x = pressed(s.C, s.x, FOLDS if seed is None else stuffed(s.C, s.x, seed, side), much)
         s.v = None
@@ -195,6 +211,20 @@ class Hands:
             d = s.x - HOOK
             s.x = HOOK + np.stack([d[:, 0] * np.cos(a) + d[:, 2] * np.sin(a), d[:, 1], d[:, 2] * np.cos(a) - d[:, 0] * np.sin(a)], 1)
             s.rest(1, 4.)
+
+    def swing(s, deg, rub=.6, limit=-.585, steps=40):
+        """Taken off the wall, turned on its loop and let back. Rubber grips the panelling, so it stays turned, and one
+        shoulder stands out into the hall."""
+        a, d = np.radians(deg), s.x - HOOK
+        s.x = HOOK + np.stack([d[:, 0] * np.cos(a) + d[:, 2] * np.sin(a), d[:, 1], d[:, 2] * np.cos(a) - d[:, 0] * np.sin(a)], 1)
+        s.v = None
+        s.q = {**s.q, 'wall_friction': rub, 'limit': limit}
+        deep = min(s.x[:, 0].min() - WALLS['wall'], 0.)
+        for i in range(steps):
+            t = 1 - (i + 1) / steps
+            s.rest(2, 6., **{k: v + deep * t for k, v in WALLS.items()})
+        s.rest(30)
+        s.calm(8)
 
     def arm(s, side, deg, a=.18, b=.50, step=1.06):
         """a forearm turned about its own middle line, faster than which cloth would slip through cloth"""
@@ -332,11 +362,11 @@ class Hands:
         s.C.tacks = (np.r_[q, np.stack([a for a, _ in s.tied])], np.r_[l, [d for _, d in s.tied]],
                 np.r_[k, np.full(len(s.tied), 2e-6)])
 
-    def elbow(s, side, mid, at, deep, out, sag, back, way, half=.075, up=.095, hold=3.):
+    def elbow(s, side, mid, at, deep, out, sag, back, way, half=.075, up=.095, hold=3., gap=.003):
         """an arm that dried bent: the cloth above hangs out over the forearm, and a deep crease under it"""
         c, C = s.C.c, s.C
         old = C.tacks
-        C.stick(C.tuck(side, deep, at, mid), .03)
+        C.stick(C.tuck(side, deep, at, mid, gap=gap), .03)
         C.tacks = tuple(np.concatenate(k) for k in zip(old, C.tacks))
         m = c.pn == 'sleeve_' + side
         u, v = c.uv[m].T
@@ -451,17 +481,18 @@ def gathered(c, x, keep=.13, rounds=70, soft=3, rate=.2):
     return x
 
 
-def finest(h, frames=14, crumple=.8, firm=2.5, collar=4., tuck=.09, near=(), **new):
+def finest(h, frames=14, crumple=.8, firm=2.5, collar=4., tuck=.09, gap=.003, near=(), **new):
     """half the grain: the bending gathers into ridges, the small creases come back, and it falls on a little"""
     C, x = h.C.finer(h.x, **new)
     if near:
         C.neighbours(near)
     f = Hands(C, gathered(C.c, x), 2)
     f.led = h.led
+    f.q = {**f.q, **{k: h.q[k] for k in ('wall_friction', 'limit') if k in h.q}}
     plain = wear.rest(C.c, C.H, 1e-6, C.made['wseed'], fold=C.made['fold'])
     f.ang = np.clip(wear.angles(f.x, C.H), -2.7, 2.7) + crumple * (C.rest - plain)
     C.k = C.k0 * np.where(f.on('sleeve_l', 'sleeve_r'), firm, np.where(f.on('leaf', 'collar'), collar, 1.3))
-    C.stick(C.tuck('l', tuck), .03)
+    C.stick(C.tuck('l', tuck, gap=gap), .03)
     if h.tied:
         f.tied = h.tied
         f.tie()

@@ -180,7 +180,13 @@ func _at_rest()->void:
 	var seat:=_gate(back.to_global(Vector3(.0,.935,.24)))
 	var skull:=_gate(ear)
 	var look:Vector3=-head.global_basis.z
-	_check(look.z>.34 and look.dot(ear.direction_to(cam.global_position))<.46,"Return reveals face")
+	# She bends over the duty log, away from the lens, and writes. Nothing
+	# about her says that she knows who holds the back of her chair.
+	_check(look.y<-.5 and absf(look.x)<.2 and look.dot(ear.direction_to(cam.global_position))<-.5,"Return reveals face")
+	var page:Node3D=cart.instruments.papers.clipboard
+	var eyes:=head.to_global(Vector3(.0,.1,-.085))
+	var reads:=page.to_local(eyes+look*((page.global_position.y+.012-eyes.y)/look.y))
+	_check(actor.writing and absf(reads.x)<.14 and absf(reads.z)<.17,"She looks up from the pad "+str(reads))
 	_check(actor._cover==1. and game.station.replacement._cover==.0,"Shadow escaped the return")
 	_check(actor._eyes.emission_energy_multiplier==.0,"Eyes lit away from the door")
 	_check(actor.under_glass and not game.station.replacement.under_glass,"Wrong uniform on the door actor")
@@ -349,6 +355,7 @@ func _preferences()->void:
 # The desk lead's support image already accounts for folds in the atlas.
 # Remove the radius of the coiled wire when checking the hand at rest.
 func _support(actor)->void:
+	var page:Node3D=cart.instruments.papers.clipboard
 	for n in ["HandL","HandR","ForeL"]:
 		var limb:=actor.model.get_node(n) as MeshInstance3D
 		var gap:=INF
@@ -362,6 +369,8 @@ func _support(actor)->void:
 				var place:=limb.to_global(point)
 				if place.z>.525: continue
 				var height:=maxf(.7602,Wire.folded_height(place)-.01242)
+				var on:Vector3=page.to_local(place)
+				if absf(on.x)<.115 and absf(on.z)<.16: height=page.global_position.y+.012
 				gap=minf(gap,place.y-height)
 		_check(gap>-.001 and gap<.009,"Check contact with the survey "+n+" / "+str(gap))
 		print("Map / ",n," / ",snappedf(gap*1000.,.01)," mm")

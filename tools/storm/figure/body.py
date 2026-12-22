@@ -127,6 +127,15 @@ def cones(p, pad=.008, hands=True, wade=False):
     return np.array(out), np.array(grip)
 
 
+def brim(p, size=1., wide=.086, high=.114, at=(0., .074, .100), lean=.014, wire=.009, open_=126., n=12):
+    """The edge of a storm hood has a wire in it. It stands off the brow and the cheeks and leaves the front open."""
+    j, f = joints(p)
+    a = np.radians(np.linspace(-open_, open_, n + 1))
+    q = np.stack([np.sin(a) * wide * size, np.cos(a) * high * size, np.cos(a) * lean - .05 * (1 - size)], 1) + at
+    q = j['atlas'] + q @ f['head'].T
+    return np.c_[q[:-1], q[1:], np.full((n, 2), wire)]
+
+
 def reach(p, side, grip, pole, hand=.090):
     """turn an arm so that the middle of its straight hand comes to a point"""
     j, _ = joints(p)
