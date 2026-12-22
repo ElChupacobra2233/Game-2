@@ -21,6 +21,7 @@ const VIEWS := {
 	"floor":[Vector3(1.9,1.51,5.4),Vector3(3.4,.0,6.4)],
 	"knob":[Vector3(1.9,1.3,6.5),Vector3(1.4,1.0,6.2)],
 	"lock":[Vector3(2.2,1.35,5.5),Vector3(1.82,1.0,6.13)],
+	"gates":[Vector3.ZERO,Vector3.RIGHT],
 	"bay":[Vector3.ZERO,Vector3.RIGHT],
 	"preview":[Vector3.ZERO,Vector3.RIGHT],
 	"dark":[Vector3.ZERO,Vector3.RIGHT],
@@ -60,6 +61,7 @@ func _run() -> void:
 	# The desk brings the spillway console along. Its shadow is in the light.
 	var console = load("res://desk/telemetry.gd").new()
 	stage.add_child(console)
+	console._camera.environment = env
 	var names := []
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--dir="): folder = arg.trim_prefix("--dir=")
@@ -85,6 +87,9 @@ func _run() -> void:
 		for i in 40: room._process(1./30.)
 		if key in CHECKS or key in ["bay","preview","dark"]: room.enter(camera)
 		if key in CHECKS: room.service.panel._focus_cell(Vector2i(0,4))
+		if key=="gates":
+			console.enter(camera)
+			for i in 40: console._process(1./30.)
 		if key=="preview":
 			var event := InputEventKey.new()
 			event.keycode = KEY_ENTER
@@ -99,4 +104,5 @@ func _run() -> void:
 		print("Line room ",name," draws ",root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
 			" triangles ",root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
 		room.leave()
+		console.leave()
 	quit(int(failed))

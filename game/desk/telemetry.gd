@@ -6,6 +6,7 @@ signal feedback_requested(id: String)
 
 const Wing := preload("res://world/wing.gd")
 const Stock := preload("res://world/stock.gd")
+const LEGEND := preload("res://world/wing_legend.gdshader")
 const HOUSING := preload("res://desk/spillway.glb")
 const PRINT := preload("res://desk/instrument.png")
 const TEXTURE := preload("res://desk/bakelite.png")
@@ -129,7 +130,7 @@ func _paint(key: String, source: StandardMaterial3D) -> Material:
 		mat.emission_enabled = true
 		mat.emission_texture = PRINT
 		mat.emission = Color("fff0db")
-		mat.emission_energy_multiplier = .34 if key=="Ivory" else .3
+		mat.emission_energy_multiplier = .48
 		mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	else:
 		mat.albedo_texture = TEXTURE
@@ -137,7 +138,11 @@ func _paint(key: String, source: StandardMaterial3D) -> Material:
 		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
 		mat.roughness = minf(1.,mat.roughness*1.31+.048)
 	var made := Stock.from(mat)
-	made.shader = Wing.shader(made.shader.resource_path)
+	if key in ["Ivory","PanelInk","RouteInk"]:
+		made.shader = LEGEND
+		made.set_shader_parameter("cap",key=="Ivory")
+	else:
+		made.shader = Wing.shader(made.shader.resource_path)
 	return made
 
 func _lamp(key: String, color: Color) -> void:
