@@ -20,6 +20,7 @@ const VIEWS := {
 	"ceiling":[Vector3(3.3,1.45,7.2),Vector3(2.9,2.7,5.0)],
 	"floor":[Vector3(1.9,1.51,5.4),Vector3(3.4,.0,6.4)],
 	"knob":[Vector3(1.9,1.3,6.5),Vector3(1.4,1.0,6.2)],
+	"lock":[Vector3(2.2,1.35,5.5),Vector3(1.82,1.0,6.13)],
 	"bay":[Vector3.ZERO,Vector3.RIGHT],
 	"preview":[Vector3.ZERO,Vector3.RIGHT],
 	"dark":[Vector3.ZERO,Vector3.RIGHT],

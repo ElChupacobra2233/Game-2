@@ -47,8 +47,8 @@ LAYERS = ('tubes', 'strip', 'lens', 'hall')
 
 # Radiance of the lamps in a level of one. A tube is darker towards its ends,
 # and the older one has gone pink there.
-COOL = np.array([.80, 1., .86])
-STALE = np.array([.98, .95, .72]) * .66
+COOL = np.array([.72, 1., .95])
+STALE = np.array([.90, .95, .79]) * .66
 BURNT = np.array([.90, .46, .36]) * .30
 TUNGSTEN = np.array([1., .60, .26])
 SOOT = [1., .96, .42, .90]			# What the glass of each lamp in the hood still lets out.

@@ -72,7 +72,7 @@ The room of the extended shift has its own traced light and its own shell. Nothi
 | Source | What it makes |
 |---|---|
 | `wing_plan.py` | Where the planes, the lamps, the ladder and the mats are. The scripts below read their places from it |
-| `wing_set.py`, `wing_prints.py` | `world/wing_set.glb`, the modelled shell, and the sheet with its plates, tags and pencil marks. About 15 seconds in Blender's `bpy` |
+| `wing_set.py`, `wing_prints.py` | `world/wing_set.glb`, the modelled shell, and the sheet with its plates, tags, pencil marks, screw holes, tape and cobwebs. About 15 seconds with Mitsuba. Run both after a change of the sheet's layout |
 | `wing_finishes.py` | Paint, tiles, slab, veneer and the wear that belongs to one place. Name sheets to make only those: `blocks tiles slab leaf wear` |
 | `wing_light.gd`, `wing_light.py` | The light |
 
@@ -83,7 +83,7 @@ python tools/station/wing_light.py --draft
 godot --headless --path game --import
 ```
 
-The first script writes the furnished room to `build/station/wing.bin`, one group per finish. A finish that `PAINT` in `wing_light.py` does not know is reported and counts as dark grey, so name it there with its mean linear colour. The second traces the layers `tubes`, `strip`, `lens` and `hall`, about four minutes on two cores as a draft and under half an hour without `--draft`. Bake again after anything as large as a hand has moved. `--layers strip` traces only those layers and keeps the others from `build/station/wing_cache.npz`, `--only faces` or `--only cells` only that part of them, and `--pack` only packs the cache again, which is enough after a level in `world/wing.gd` has changed.
+The first script writes the furnished room to `build/station/wing.bin`, one group per finish. A finish that `PAINT` in `wing_light.py` does not know is reported and counts as dark grey, so name it there with its mean linear colour. The second traces the layers `tubes`, `strip`, `lens` and `hall`, about four minutes on two free cores as a draft and under half an hour without `--draft`, and twice that on a machine that others use. Bake again after anything as large as a hand has moved. `--layers strip` traces only those layers and keeps the others from `build/station/wing_cache.npz`, `--only faces` or `--only cells` only that part of them, and `--pack` only packs the cache again, which is enough after a level in `world/wing.gd` has changed.
 
 The light that goes out through the doorway stands in `wing_lamps.json`: for each source its colour, and for mains and battery the radiance of an even screen in the doorway that would send as much into the hall, and how that is spread between the sill and the lintel. `world/wing_leaves.gd` holds the short form for the game.
 

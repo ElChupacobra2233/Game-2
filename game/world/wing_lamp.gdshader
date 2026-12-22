@@ -4,7 +4,7 @@ shader_type spatial;
 // one of the lamps in the hood, blue the emergency lens. UV.x runs along the
 // glass, UV.y tells the lamps apart. How far their light reaches was traced, so
 // the glass only has to look as bright as it does to an eye in the room.
-const vec3 NEW = vec3(.80,1.,.90);
+const vec3 NEW = vec3(.76,1.,.94);
 const vec3 OLD = vec3(1.,.90,.70);
 const vec3 PINK = vec3(1.,.60,.47);
 const vec3 WARM = vec3(1.,.56,.21);
