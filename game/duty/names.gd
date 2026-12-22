@@ -40,7 +40,9 @@ func sync(rows:Array,record:Variant) -> void:
 		_record = record
 		_cooldown = 0.
 	var last := rows.slice(-ROWS)
-	if last==_rows: return
+	if last==_rows:
+		visible = not _rows.is_empty()
+		return
 	_rows = last.duplicate(true)
 	if _rows.is_empty() and not leaf: return
 	if not leaf: _lay()

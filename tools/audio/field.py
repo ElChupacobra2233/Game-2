@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
+from pathlib import Path
 
 import numpy as np
 from scipy import signal
@@ -683,8 +686,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("only", nargs="*")
     opts = parser.parse_args()
-    levels = {"wax_line": -25.5, "beige_once": -21.6, "slip": -26.5, "snip": -22.5, "lamp_relay": -23.5, "lamp_glass": -29.,
-              "teletype": -26., "cruiser": -24.5}
+    levels = {"slip": -26.5, "snip": -22.5, "lamp_relay": -23.5, "lamp_glass": -29.,
+              "teletype": -26., "cruiser": -24.5, "wax_line": -25.5, "beige_once": -21.6}
+    register = Path(__file__).with_name("field_takes.json")
+    takes = json.loads(register.read_text(encoding="utf-8"))
     for key, build in {**LOOPS, **EFFECTS}.items():
         if opts.only and key not in opts.only:
             continue
@@ -700,5 +705,9 @@ if __name__ == "__main__":
             audio = d.master(build(), rms, peak=-4.)
         else:
             audio = d.master(build(), rms, loop=key in LOOPS or key == "dial")
-        d.write(d.RES / "field" / f"{key}.ogg", audio)
+        path = d.RES / "field" / f"{key}.ogg"
+        d.write(path, audio)
+        if key in takes:
+            takes[key].update(frames=len(audio), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
         print(f"{key:15s} {len(audio)/d.SR:.2f}s  {np.std(audio):.3f}", flush=True)
+    register.write_text(json.dumps(takes, indent=1) + "\n", encoding="utf-8")

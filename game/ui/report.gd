@@ -196,6 +196,9 @@ func _strike(words:String,at:Vector2,size_of:int,on:Struck=typed,ink:Color=RIBBO
 
 ## The desk as it was left, taken once. The room can go dark afterwards.
 func look_down(game) -> void:
+	# The page has come off the desk. It is back there with the next frame of
+	# a night, whichever that is.
+	if under: game.papers.names.hide()
 	if DisplayServer.get_name()=="headless": return
 	view = SubViewport.new()
 	view.size = Vector2i(960,540)

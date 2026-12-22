@@ -118,8 +118,27 @@ def check_bank(root, folder, manifest, scenes, errors):
     return len(expected)
 
 
+def check_field(root, errors):
+    """Sounds of the place with a register entry. It names their script and licence."""
+    takes = json.loads((root / "tools/audio/field_takes.json").read_text(encoding="utf-8"))
+    for key, entry in takes.items():
+        audio = root / "game/sound/field" / (key + ".ogg")
+        if not audio.is_file():
+            errors.append(f"field/{key}: missing .ogg")
+        elif (frames := recording_frames(audio)) <= 0:
+            errors.append(f"field/{key}: invalid Ogg Vorbis recording, expected complete 24 kHz mono")
+        elif frames != entry.get("frames") or hashlib.sha256(audio.read_bytes()).hexdigest() != entry.get("sha256"):
+            errors.append(f"field/{key}: does not match field_takes.json")
+        reason = check_import(audio.with_suffix(".ogg.import"), f"res://sound/field/{key}.ogg")
+        if reason:
+            errors.append(f"field/{key}: {reason}")
+        if not entry.get("licence") or not (root / str(entry.get("source", "?"))).is_file():
+            errors.append(f"field/{key}: no source or licence in field_takes.json")
+
+
 def inventory(root, edition):
     errors = []
+    check_field(root, errors)
     script = json.loads((root / "game/sim/lines.json").read_text(encoding="utf-8"))
     coda = json.loads((root / "game/sound/coda.json").read_text(encoding="utf-8"))
     total = check_bank(root, "vo", "takes.json", script, errors)
