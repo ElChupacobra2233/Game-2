@@ -355,13 +355,15 @@ func the_room() -> void:
 	check(second==floorf(NIGHT_START+game.shift.time),"And beats the seconds again")
 	# From her chair she hears the clock once it has slowed down, and only then.
 	check(running("quiet") and ticks()==0,"Not one while it runs")
+	# She has looked about before. The radio in front of her has its label.
+	game.player.oriented = true
 	until(usually,20.)
 	frame()
 	before = ticks()
 	step(6.)
 	check(absi(ticks()-before-6)<=1,"It ticks for her once a second, %d in six" % (ticks()-before))
 	var prompt:Control = game.hud.prompt_bg
-	check(prompt.modulate.a==0. and game.hud.dot.modulate.a==0.,"Nothing is written across the room meanwhile")
+	check(prompt.visible and prompt.modulate.a==0. and game.hud.dot.modulate.a==0.,"Nothing is written across the room meanwhile")
 	give("key")
 	frame()
 	check(prompt.visible and prompt.modulate.a==1. and game.hud.dot.modulate.a==1.,"The first touch brings the prompt back")
