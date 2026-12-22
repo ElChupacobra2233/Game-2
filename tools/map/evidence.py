@@ -253,8 +253,8 @@ def booth():
         note.line([(0,y),(980,y)],"#bbb6a2",2)
     note.line([(81,0),(81,642)],"#c99482",3)
     for i,line in enumerate(("Mari,","I saved the scores.","Call after supper and","I’ll read you the whole","game, even the outs.")):
-        note.text(112,142+78*i,line,82,"mom",BLUE,room=min(835,font("ink",78).getlength(line)*1.04))
-    note.text(763,557,"Mom",92,"mom",BLUE,"mm",angle=6)
+        note.text(112,158+93*i,line,80,"mom",BLUE,room=min(835,font("ink",76).getlength(line)*1.04))
+    note.text(790,585,"Mom",88,"mom",BLUE,"mm",angle=6)
     folder.mount(note,(1860,1233),-3,True)
     folder.mount(newspaper(),(1828,128),-3.4,True)
     folder.clip(411,149,-.2)
