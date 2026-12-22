@@ -1002,7 +1002,8 @@ func _set_flash(intensity: float) -> void:
 		_haze.material_override.set_shader_parameter("strength",presence*(.117+strength*.163))
 	# The silent one stands over the south steps. Little of it reaches the
 	# windows, so the hall is lit from the door and not from the desk.
-	_lightning.light_energy = strength * (.36 if _sheet else 2.89)
+	var windows := strength * (.125 if _sheet else 1.)
+	_lightning.light_energy = windows * 2.89
 	for mat in _weather_materials:
 		mat.set_shader_parameter("flash",strength)
 

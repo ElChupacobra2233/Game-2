@@ -498,6 +498,9 @@ func turning_round() -> void:
 	check(ids()==["handle","hush","flash","whisper"] or ids()==["handle","hush","whisper","flash"],"The whisper comes from the glass "+str(ids()))
 
 func last_look() -> void:
+	# Where the room has a traced layer of its own for lightning, that has
+	# to stay as dark as the lamp behind the windows.
+	var room:Variant = game.storm.get_script().get_script_constant_map().get("Room")
 	for reduced in [false,true]:
 		waiting()
 		game.prefs.flash_reduce = reduced
@@ -516,6 +519,7 @@ func last_look() -> void:
 			if game.storm.flash_strength()>peak+.001 and peak<.2 and not reduced and game.storm._strike>.09: await shot("beat5-lightning")
 			peak = maxf(peak,game.storm.flash_strength())
 			glare = maxf(glare,game.storm._lightning.light_energy)
+			if room: glare = maxf(glare,room.get("_stroke")*2.89)
 		check(game.director.last.data.flash and (peak>.9 if not reduced else peak>.05 and peak<=.211),"One flash, %s, %.2f" % ["reduced" if reduced else "full",peak])
 		check(glare<.4,"From the door side of the building")
 		check(game.storm._strike<0. and game.storm.flash_strength()==0. and game.storm._quiet,"And dark again, still silent")
