@@ -11,7 +11,7 @@ uniform float water_time = 0.;
 uniform float stood = 0.;	// Boots on the step.
 
 const float SADDLE = .0056;
-const vec2 BOOTS = vec2(.026,-.164);
+const vec2 BOOTS = vec2(.075,-.155);
 
 float chance(float n) {
 	return fract(sin(n*12.9898+4.1414)*43758.5453);
@@ -39,10 +39,10 @@ void fragment() {
 
 	// The step is never still, and towards the jambs the lip is whole.
 	float rises = .45+1.5*ragged(p.x*46.+water_time*.9)*ragged(p.x*88.-water_time*.7+31.)+.10*sin(water_time*1.7+p.x*9.);
-	float jambs = exp(-pow((p.x-.015)/.200,2.));
-	float feet = max(smoothstep(.060,.047,abs(p.x-BOOTS.x)),smoothstep(.058,.045,abs(p.x-BOOTS.y)));
-	float open = (1.-.97*stood*feet)*smoothstep(.4655,.40,abs(p.x));
-	float behind = (.0026+.110*jambs*pow(ragged(p.x*9.+3.),1.5)+.66*torn)*rises*(.72+.5*storm.y)*open;
+	float jambs = exp(-pow((p.x-.005)/.225,2.));
+	float feet = max(smoothstep(.057,.046,abs(p.x-BOOTS.x)),smoothstep(.054,.043,abs(p.x-BOOTS.y)));
+	float open = (1.-.995*stood*feet)*smoothstep(.4655,.40,abs(p.x));
+	float behind = (.0026+.150*jambs*pow(ragged(p.x*9.+3.),1.5)+.66*torn)*rises*(.72+.5*storm.y)*open;
 	float light = behind*between(p.y,SADDLE,lip,pixel.y);
 	float rubber = between(p.y,lip,.0225,pixel.y);
 	light += .08*behind*between(p.y,lip,lip+.0016,pixel.y);
@@ -72,7 +72,7 @@ void fragment() {
 		float thread = exp(-(along+sway)*(along+sway)/(wide*wide))*thin/wide;
 		float top = .026+.175*pow(chance(cell*7.9),1.8);
 		// The light climbs up in the water and is lost on the way.
-		float climb = 1.1*exp(-max(up,0.)/.0085)+.26*exp(-max(up,0.)/(.016+.040*luck))+.014;
+		float climb = 1.1*exp(-max(up,0.)/.0085)+.30*exp(-max(up,0.)/(.022+.055*luck))+.022;
 		float broken = .30+.9*ragged(p.y*74.+cell*19.)*ragged(p.y*190.+cell*3.)+2.2*smoothstep(.84,.98,ragged(p.y*150.+cell*7.));
 		broken = mix(1.1,broken,smoothstep(.003,.012,up));
 		// Now and then one of them lets a drop go.

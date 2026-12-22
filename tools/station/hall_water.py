@@ -118,9 +118,9 @@ def floor_map():
     clump = np.clip(.35 + .75 * grain(.055, 4, .65) + .35 * grain(.25, 2), 0., 3.)
     along = np.exp(-(joint / .0035)**2) * np.clip(.2 + .9 * grain(.05, 3), 0., 2.)
     near = np.exp(-np.clip(walked, 0., 9.) / .050) + .25 * np.exp(-np.clip(entry - .45, 0., 9.) / .14)
-    chance = np.cumsum((clump**2. * (.012 + near) * (1. + 7. * along)).ravel())
+    chance = np.cumsum((clump**2. * (.003 + near) * (1. + 7. * along)).ravel())
     beads = np.zeros((rows, columns))
-    for k in np.searchsorted(chance, RNG.random(13000) * chance[-1]):
+    for k in np.searchsorted(chance, RNG.random(11000) * chance[-1]):
         j, i = divmod(int(k), columns)
         wide, tall = np.clip(RNG.lognormal(np.log(.0027), .50), .0013, .0105), np.clip(RNG.lognormal(np.log(.0016), .28), .0010, .0030)
         reach, turn = int(wide / cell * 1.7) + 2, RNG.normal(0., .22)
@@ -193,9 +193,10 @@ def outline(x, y, along, inner, outer):
     return away.reshape(h, 2, w, 2).mean((1, 3))
 
 
-def sole(left, seed, slip=0., filled=0., weight=1.):
+def sole(left, seed, slip=0., filled=0., weight=1., arch=0.):
     """One boot, toe at the top, and the water that it pushed aside. Slip is how
-    far the toe slid before it held, filled how much has run back since."""
+    far the toe slid before it held, filled how much has run back since, and
+    arch how much of the water under the instep closed again."""
     rng = np.random.default_rng(seed)
     w, h = 512, 1024
     px = w / SHEET[0]
@@ -250,9 +251,9 @@ def sole(left, seed, slip=0., filled=0., weight=1.):
         mud *= 1. - .72 * back
         whole = np.where(back > .5, np.minimum(whole, -.004), whole)
         water = np.maximum(water * (1. - back), 0.)
-    # Under the arch the rubber only brushed the water. Part of it closed again.
+    # Under the arch the rubber only brushed the water.
     brushed = fade(.0, -.010, tread) * (whole > 0.)
-    whole = np.where(brushed > 0., np.minimum(whole, .0075 - .0080 * brushed * (1. + .9 * grain(17., 3, .6))), whole)
+    whole = np.where(brushed > 0., np.minimum(whole, .0110 - .0115 * arch * brushed * (1. + .9 * grain(17., 3, .6))), whole)
 
     # Pushed out, it stands in beads along the edge and lies in spray beyond.
     beads = np.zeros((h, w))
@@ -274,7 +275,7 @@ def sole(left, seed, slip=0., filled=0., weight=1.):
 
 def prints():
     # A clean one, one that slipped, a light one, and one that filled up again.
-    kinds = [dict(weight=1.05), dict(slip=.024), dict(weight=.90), dict(filled=.42, weight=1.05)]
+    kinds = [dict(weight=1.05), dict(slip=.024, arch=.4), dict(weight=.90, arch=1.), dict(filled=.42, weight=1.05)]
     sheet = np.concatenate([np.concatenate([sole(i % 2 == 0, 60 + i, **kinds[i]) for i in pair], 1) for pair in ((0, 1), (2, 3))])
     Image.fromarray(sheet, 'RGBA').save(OUT / 'hall_prints.png', optimize=True)
 

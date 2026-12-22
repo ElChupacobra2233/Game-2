@@ -73,17 +73,21 @@ func follow(eye: Camera3D) -> void:
 	lens.fov = range.y-range.x
 	lens.near = eye.near
 	lens.far = 14.
+	lens.force_update_transform()
 	var look := lens.get_camera_projection()*Projection(lens.global_transform.affine_inverse())
 	for m in materials:
 		m.set_shader_parameter("hall_look",look)
 		m.set_shader_parameter("hall_eye",eye.global_position)
 
 ## Lowest and highest angle at which the floor in this picture sees the hall.
-## Below the horizon there is nothing to see.
+## Everything in it stands on the floor, so the far end is the lowest there is.
 static func heights(eye: Camera3D) -> Vector2:
-	var down := rad_to_deg(asin(clampf(eye.global_basis.z.normalized().y,-1.,1.)))
-	var low := maxf(-1.5,down-.5*eye.fov-LEAN)
-	return Vector2(low,clampf(down+.5*eye.fov+LEAN,low+30.,low+112.))
+	var at := eye.global_position
+	var ahead := -eye.global_basis.z.normalized()
+	var down := rad_to_deg(asin(clampf(-ahead.y,-1.,1.)))
+	var end := maxf(8.-at.z if ahead.z>-.6 else 0.,at.z-3.4 if ahead.z<.6 else 0.)
+	var low := rad_to_deg(atan2(at.y,maxf(end,.3)))-1.
+	return Vector2(low,clampf(down+.5*eye.fov+LEAN,low+24.,low+110.))
 
 ## The eye as it stands in the mirror, looking up at this angle.
 static func below(pose: Transform3D, angle: float) -> Transform3D:

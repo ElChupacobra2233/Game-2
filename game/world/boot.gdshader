@@ -23,12 +23,19 @@ void fragment() {
 	float mud = mark.r;
 	vec3 dirt = mix(SILT,MUD,mud);
 	vec3 seen = dirt*(.15*h.glass+h.lantern+hall_slant(p.z)*h.room);
+	// Water in the channels returns what the floor round the boot returns.
+	float held = mark.b*(1.-mud)*(1.-carpet);
+	float bead = mark.a*(1.-carpet);
+	vec2 swell = texture(ripple,p.xz*2.).rg-.5;
+	vec3 n = normalize(vec3(swell.x*.5,1.,swell.y*.5));
+	vec3 light = HALL_SKY*hall_power.x*h.sees_glass*(1.-.56*hall_visitor)*vec3(.80,.95,1.14);
+	seen += light*held*6.*hall_path(p,n,v,vec2(.07,.17),f0,HALL_PANE,vec2(.14,.392));
 	hall_base = dirt;
 	hall_mirror = f0;
 	hall_seen = seen;
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(seen),FRAGCOORD.xy);
 	ROUGHNESS = mix(.34,.62,mud);
-	ALPHA = clamp(max(mud*.95,.42*sole)*age,0.,.95);
+	ALPHA = clamp(max(max(mud*.95,.42*sole),.85*held)*age,0.,.95);
 }
 #include "res://world/hall_torch.gdshaderinc"
