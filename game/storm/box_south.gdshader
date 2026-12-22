@@ -101,9 +101,9 @@ void fragment() {
 	// A hand's breadth above the water it is soaked, black and glossy. Where that
 	// ends is a matter of the last few waves.
 	float soak = 1.-smoothstep(-.012,.014,above-(.085+.10*(broad.r-.5)+.07*(run-.5)+.05*(broad.g-.5)));
-	paint = mix(paint,vec3(.017,.0135,.0092),silt*.82)*mix(1.,.30,soak);
+	paint = mix(paint,vec3(.034,.027,.0185),silt*.80)*mix(1.,.34,soak);
 	metal *= 1.-.8*silt;
-	rough = mix(mix(rough,.30,silt*.6),.09,soak);
+	rough = mix(mix(rough,.30,silt*.6),.17,soak);
 	open *= mix(1.,.62,1.-smoothstep(.0,.35,above));
 	// A pipe thinner than a pixel spreads what it mirrors.
 	vec3 dx = dFdx(n);

@@ -100,9 +100,9 @@ void fragment() {
 	vec3 broad = texture(weather,(p.xz+p.yy*vec2(.3,1.7))*.53).rgb;
 	float silt = 1.-smoothstep(.02,.20,under+.16*(broad.r-.55));
 	float soak = 1.-smoothstep(-.012,.014,under-(.075+.10*(broad.r-.5)+.05*(broad.g-.5)));
-	paint = mix(paint,vec3(.020,.016,.011),silt*.72)*mix(1.,.35,soak);
+	paint = mix(paint,vec3(.034,.027,.0185),silt*.72)*mix(1.,.38,soak);
 	metal *= 1.-.7*silt;
-	rough = mix(mix(rough,.36,silt*.6),.09,soak);
+	rough = mix(mix(rough,.36,silt*.6),.17,soak);
 
 	// An edge narrower than a pixel spreads what it mirrors.
 	vec3 dx = dFdx(skin);

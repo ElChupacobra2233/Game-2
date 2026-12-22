@@ -56,10 +56,10 @@ vec3 lot_seen(vec2 uv, vec3 p, vec3 eye, vec3 flat_, vec4 tone, float metal, flo
 	// ends is a matter of the last few waves.
 	float soak = 1.-smoothstep(-.012,.014,above-(.085+.10*(broad.r-.5)+.07*(run-.5)+.05*(broad.g-.5)));
 	soak *= mix(.55,1.,mud);
-	paint = mix(paint,vec3(.017,.0135,.0092),silt*mix(.42,.82,thirst));
-	paint *= mix(1.,mix(.52,.28,thirst),soak);
+	paint = mix(paint,vec3(.034,.027,.0185),silt*mix(.38,.78,thirst));
+	paint *= mix(1.,mix(.55,.34,thirst),soak);
 	rough = mix(rough,.30,silt*.6);
-	rough = mix(rough,.09,soak);
+	rough = mix(rough,.17,soak);
 	film *= (1.-.85*silt)*(1.-soak);
 	open *= mix(1.,.62,mud*(1.-smoothstep(.0,.35,above)));
 	vec3 seen = woods_surface(p,n,v,paint,rough,metal,open);

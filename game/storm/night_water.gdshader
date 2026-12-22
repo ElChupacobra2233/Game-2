@@ -409,6 +409,7 @@ void fragment() {
 		s += flood_band(chop,q,vec2(.9365,.3507),3.6,.215*TIME,turn_a.zw,lod.y)*amp.y;
 		vec2 soft = s.xy+bend*.6;
 		if (lod.z<4.) s += flood_band(fine,q,vec2(.8320,.5548),1.02,.186*TIME,turn_b.xy,lod.z)*amp.z;
+		vec2 wave = s.xy;
 		if (lod.w<4.) s += flood_band(shower,q,vec2(.6,.8),1.6,0.,turn_b.zw,lod.w)*amp.w;
 		soft = mix(soft,s.xy+bend,.45);
 		vec2 slope = s.xy*(1.+1.2*clamp(s.z,-.4,.5))+bend;
@@ -463,7 +464,7 @@ void fragment() {
 		// Light comes back from the first few centimetres, so the brown shows the
 		// slope of the waves, only softer.
 		vec3 body = matt*(1.-.72*here)*(night_dome(normalize(vec3(-soft.x,1.,-soft.y)))+max(level_-east*(soft.x+bend.x*catch_)-south*(soft.y+bend.y*catch_),level_*.10));
-		vec3 seen = (mirror*fresnel+body*(1.-fresnel)+PANES*(pane*smoothstep(.04,.34,-dot(slope,sill))*.30))*show;
+		vec3 seen = (mirror*fresnel+body*(1.-fresnel)+PANES*(pane*smoothstep(.05,.36,-dot(slope-.65*wave,sill))*.32))*show;
 		for (int i=0; i<lit; i++) {
 			vec2 miss = need[i]-slope;
 			float past = 1.-smoothstep(0.,1.,(edge[i].x+dot(slope,vec2(1.1,-.7)))/edge[i].y);
