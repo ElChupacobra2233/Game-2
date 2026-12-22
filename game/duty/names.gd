@@ -23,6 +23,9 @@ const SIZE := 74
 const NARROW := .76	# A slip is written on in narrow letters.
 const MARGIN := .0065
 const REFRESH := .125
+## Wax on a leaf that nobody ever sees. With it the renderer knows the pencil
+## before the first line, which must not stop the hand that draws it.
+const BLANK := {"id":"","at":0.,"who":"","fate":"lost","share":1.}
 var leaf: MeshInstance3D
 var _view: SubViewport
 var _lead: Node2D
@@ -35,6 +38,9 @@ var _cooldown := 0.
 func _ready() -> void:
 	name = "Names"
 	position = CORNER
+	# With the desk and not with the first name. Making it takes a moment.
+	_lay()
+	_ink()
 
 ## Null for a record is the title, where nobody has written anything yet.
 func sync(rows:Array,record:Variant) -> void:
@@ -46,8 +52,6 @@ func sync(rows:Array,record:Variant) -> void:
 		visible = not _rows.is_empty()
 		return
 	_rows = last.duplicate(true)
-	if _rows.is_empty() and not leaf: return
-	if not leaf: _lay()
 	_pending = true
 	if _cooldown<=0.: _ink()
 
@@ -67,9 +71,9 @@ func _ink() -> void:
 	_wax.queue_redraw()
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
-func _each(on:Node2D,mark:Callable) -> void:
-	for i in _rows.size():
-		var row:Dictionary = _rows[i]
+func _each(on:Node2D,rows:Array,mark:Callable) -> void:
+	for i in rows.size():
+		var row:Dictionary = rows[i]
 		var size := Entry.fit(row,SIZE,(PAGE.x-2.*MARGIN*DOTS)/NARROW)
 		var place := Vector2(MARGIN*DOTS+4.*cos(2.32*i),(FIRST+PITCH*i)*DOTS+1.8*sin(2.32*i))
 		on.draw_set_transform_matrix(Transform2D(.006*sin(1.33*i-.41),Vector2(NARROW,1.),0.,place))
@@ -89,14 +93,14 @@ func _lay() -> void:
 	_lead = Node2D.new()
 	_lead.material = CanvasItemMaterial.new()
 	_lead.material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	_lead.draw.connect(func(): _each(_lead,func(row,size): Entry.write(_lead,row,size,Color(0.,1.,0.))))
+	_lead.draw.connect(func(): _each(_lead,_rows,func(row,size): Entry.write(_lead,row,size,Color(0.,1.,0.))))
 	_view.add_child(_lead)
 	_wax = Node2D.new()
 	_wax.material = ShaderMaterial.new()
 	_wax.material.shader = preload("res://duty/wax.gdshader")
 	_wax.material.set_shader_parameter("relief",RELIEF)
 	_wax.material.set_shader_parameter("plate",true)
-	_wax.draw.connect(func(): _each(_wax,func(row,size): Entry.cross(_wax,row,size,row.share)))
+	_wax.draw.connect(func(): _each(_wax,[BLANK] if _rows.is_empty() else _rows,func(row,size): Entry.cross(_wax,row,size,row.share)))
 	_view.add_child(_wax)
 
 	leaf = MeshInstance3D.new()

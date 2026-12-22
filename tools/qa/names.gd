@@ -153,7 +153,7 @@ func leaf() -> Array:
 func unseen_hand() -> void:
 	var names = game.papers.names
 	open("before")
-	check(not names.leaf or not names.visible,"No leaf before there is a name")
+	check(names.leaf!=null and not names.visible and names.leaf.get_node("Slip/Shape").disabled,"The leaf is ready before there is a name, and nobody can see it or point at it")
 	check(not names.unseen(game.player.camera),"The place is in view from the chair")
 	step(9.)
 	check(game.shift.time>1500. and game.shift.unwritten,"The stamp has fallen")
