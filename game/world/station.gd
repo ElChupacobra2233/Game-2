@@ -10,6 +10,7 @@ signal visitor_turned
 const LastNine := preload("res://incidents/last_nine.gd")
 const LINE_ROOM := preload("res://world/line_room.gd")
 const Room := preload("res://world/room.gd")
+const Shell := preload("res://world/room_shell.gd")
 const MAP := "res://art/map.png"
 const W := 7.4
 const D := 5.7
@@ -91,6 +92,7 @@ func _ready() -> void:
 	_hall = preload("res://world/hall.gd").new()
 	_traced = true
 	_palette()
+	Shell.stocks(self)
 	threshold.stocks(self)
 	_shell()
 	_ceiling()
@@ -296,20 +298,11 @@ func _illumination(fraction: float) -> void:
 	_level(_mat.ruby,.15 if _line else 2.0)
 
 func _solid_wall(root: Node3D, cx: float, width: float, top := H, bottom := 0., rail := .86) -> void:
-	_b(root, Vector3(cx,(bottom+top)*.5,-.07),Vector3(width,top-bottom,.14),"plaster")
+	# Three millimetres of coats, so the end of the hall's wall stays behind them.
+	_b(root, Vector3(cx,(bottom+top)*.5,-.0685),Vector3(width,top-bottom,.143),"plaster")
 	_hit(root,Vector3(cx,(bottom+top)*.5,-.07),Vector3(width,top-bottom,.14))
 	if bottom == 0.:
 		_b(root,Vector3(cx,(rail-.02)*.5,.009),Vector3(width,rail-.02,.018),"panel")
-		_b(root,Vector3(cx,.055,.023),Vector3(width,.11,.026),"strap")
-		_b(root,Vector3(cx,.115,.021),Vector3(width,.012,.022),"trim")
-		_b(root,Vector3(cx,rail-.035,.021),Vector3(width,.053,.038),"trim")
-		_b(root,Vector3(cx,rail,.025),Vector3(width,.016,.051),"oak")
-		_b(root,Vector3(cx,rail-.07,.017),Vector3(width,.017,.023),"seal")
-		_shade(root,Vector3(cx,.09,.041),Vector2(width*1.09,.42),true,true)
-		_shade(root,Vector3(cx,.0025,.04),Vector2(width*1.1,.53),false,true)
-	if top == H:
-		_b(root,Vector3(cx,H-.039,.021),Vector3(width,.078,.052),"iron")
-		_shade(root,Vector3(cx,H-.047,.008),Vector2(width*1.1,.52),true,true)
 
 func _shell() -> void:
 	_b(self,Vector3(0,-.06,1.15),Vector3(W,.12,D),"carpet")
@@ -326,11 +319,12 @@ func _shell() -> void:
 	var south := _at(self,Vector3(0,0,4),180)
 	for k in [-1.,1.]:
 		_solid_wall(south,k*(W+AISLE)*.25,(W-AISLE)*.5)
-		_b(south,Vector3(k*.929,1.156,.034),Vector3(.078,2.312,.077),"iron")
 	_solid_wall(south,0,AISLE, H,2.31)
-	_b(south,Vector3(0,2.31,.034),Vector3(AISLE+.156,.094,.077),"iron")
-	_b(south,Vector3(0,2.302,-.076),Vector3(AISLE,.042,.215),"iron")
-	_b(south,Vector3(0,.011,0),Vector3(AISLE,.022,.093),"steel")
+	# Seen from the hall the wall over the doorway has the hall's paint and light.
+	var head := _at(self,Vector3(0,0,4.14))
+	_b(head,Vector3(0,(H+2.31)*.5,.0065),Vector3(AISLE,H-2.31,.013),"hall")
+	_b(head,Vector3(0,H-.039,.021),Vector3(AISLE,.078,.052),"casing")
+	Shell.parts(self)
 	# Only this strip sees the exterior door. Give the wet projection its
 	# own material so the adjoining service floor stays behind the wall.
 	_mat.entry_tile=_mat.lino.duplicate()
@@ -346,6 +340,8 @@ func _shell() -> void:
 			_corridor_wall(side,1.05,1.90)
 			_solid_wall(side,-.37,.94,H,2.15)
 			_b(side,Vector3(-.37,2.478,.008),Vector3(.94,.644,.013),"hall")
+			_b(side,Vector3(-.37,H-.039,.021),Vector3(.94,.078,.052),"iron")
+			_shade(side,Vector3(-.37,H-.047,.008),Vector2(.94*1.1,.52),true,true)
 		var hand := "west" if k<0. else "east"
 		_fixture(side,"joinery_"+hand)
 		_fixture(side,"conduit_"+hand)
@@ -401,30 +397,8 @@ func _watch_wall(root: Node3D) -> void:
 	_solid_wall(root,(left-W*.5)*.5,left+W*.5,H,SILL)
 	_solid_wall(root,(right+W*.5)*.5,W*.5-right,H,SILL)
 	_solid_wall(root,middle,width,H,LINTEL)
-	_b(root,Vector3(0,.815,.022),Vector3(W,.034,.059),"oak")
 	_hit(root,Vector3(middle,y,.011),Vector3(width,height,.095),"window").set_meta("bank","north")
 	_hit(root,Vector3(middle,SILL-.009,.071),Vector3(width+.11,.084,.213),"window").set_meta("bank","north")
-	# Painted sash, rubber weather strip, brass bead and a return that
-	# catches the light from the flooded lot at the edge of each pane.
-	for x in NORTH_POSTS:
-		_b(root,Vector3(x,y,-.013),Vector3(.083,height+.056,.103),"rubber")
-		_b(root,Vector3(x,y,.041),Vector3(.069,height+.049,.052),"transom")
-		_b(root,Vector3(x,y,.067),Vector3(.042,height+.011,.019),"transom")
-		_b(root,Vector3(x-.018,y,.077),Vector3(.003,height-.039,.0027),"grille")
-		for s in [-1.,1.]:
-			_b(root,Vector3(x+s*.034,y,.049),Vector3(.006,height-.051,.019),"iron")
-			_b(root,Vector3(x+s*.038,y,.012),Vector3(.004,height-.046,.012),"seal")
-		for h in [SILL+.069,SILL+.443,LINTEL-.297,LINTEL-.076]:
-			_c(root,Vector3(x,h,.078),.0051,.004,"grille",true)
-			_b(root,Vector3(x,h,.0802),Vector3(.0069,.0015,.0006),"seal").rotation.z=sin(x+h*6.)
-	for h in [SILL,LINTEL]:
-		_b(root,Vector3(middle,h,.003),Vector3(width+.093,.071,.112),"rubber")
-		_b(root,Vector3(middle,h,.044),Vector3(width+.091,.056,.068),"transom")
-		_b(root,Vector3(middle,h,.075),Vector3(width+.082,.031,.021),"transom")
-		_b(root,Vector3(middle,h+.016,.081),Vector3(width+.078,.003,.006),"grille")
-	_b(root,Vector3(middle,SILL-.034,.071),Vector3(width+.173,.02,.197),"oak")
-	_b(root,Vector3(middle,SILL-.046,.164),Vector3(width+.18,.029,.022),"strap")
-	_b(root,Vector3(middle,SILL-.054,.173),Vector3(width+.181,.005,.008),"trim")
 	# The roller is stowed above the glass for the night watch.
 	_b(root,Vector3(middle,LINTEL+.113,.051),Vector3(width+.069,.118,.031),"strap")
 	for i in 3:
@@ -515,69 +489,26 @@ func _call_notices(root: Node3D) -> void:
 
 func _wainscot(wall: Node3D, width: float) -> void:
 	_b(wall,Vector3(0,.423,.009),Vector3(width,.846,.018),"panel")
-	_b(wall,Vector3(0,.056,.023),Vector3(width,.112,.029),"strap")
-	_b(wall,Vector3(0,.82,.021),Vector3(width,.056,.035),"trim")
-	_b(wall,Vector3(0,.854,.025),Vector3(width,.015,.048),"oak")
-	_b(wall,Vector3(0,.793,.02),Vector3(width,.011,.035),"strap")
-	_b(wall,Vector3(0,H-.039,.021),Vector3(width,.078,.047),"iron")
 
 func _west_bank(root: Node3D) -> void:
 	var width := 3.02
-	var count := 2
 	var side := "west"
 	_solid_wall(root,0,width,.93)
 	_solid_wall(root,0,width,H,2.45)
 	_hit(root,Vector3(0,1.69,.011),Vector3(width,1.52,.095),"window").set_meta("bank",side)
-	var span := width/count
-	for i in count+1:
-		var x := i*span-width*.5
-		_b(root,Vector3(x,1.69,.004),Vector3(.068,1.59,.136),"iron")
-		_b(root,Vector3(x,1.69,.078),Vector3(.049,1.55,.018),"enamel")
-		_b(root,Vector3(x+.014,1.69,.089),Vector3(.003,1.55,.006),"steel")
-		for y in [1.03,1.70,2.36]:
-			_c(root,Vector3(x,y,.091),.005,.005,"grille",true)
-	for y in [.93,2.45]:
-		_b(root,Vector3(0,y,.021),Vector3(width+.08,.076,.165),"iron")
-		_b(root,Vector3(0,y,.103),Vector3(width+.11,.047,.014),"enamel")
-	_b(root,Vector3(0,.882,.094),Vector3(width+.17,.068,.268),"oak")
-	_b(root,Vector3(0,.866,.219),Vector3(width+.18,.049,.031),"trim")
 	_hit(root,Vector3(0,.881,.094),Vector3(width+.17,.071,.268),"window").set_meta("bank",side)
-	# Painted steel Venetian blinds. The string catches in the left cord.
-	for i in count:
-		var x := span*(i+.5)-width*.5
-		var slats: int = [5,12][i]
-		var drop := _at(root,Vector3(x,2.42,.143))
-		_b(drop,Vector3(0,.018,0),Vector3(span-.011,.062,.091),"paint")
-		_b(drop,Vector3(0,-.022,-.004),Vector3(span-.022,.021,.058),"strap")
-		for n in slats:
-			var slat := _b(drop,Vector3(0,-.05-.039*n,0),Vector3(span-.041,.004,.059),"paint")
-			slat.rotation.x = -.41 + sin(n*1.33+i)*.071
-			slat.rotation.z = .012 if (i==0 and n>5) else 0.
-		_b(drop,Vector3(0,-.046-.039*slats,0),Vector3(span-.035,.017,.06),"tile")
-		for s in [-1.,1.]:
-			for z in [-.024,.024]:
-				_c(drop,Vector3(s*span*.315,-slats*.019-.026,z),.0021,.039*slats+.051,"khaki")
-		if i == count-1 or i == 0:
-			_c(drop,Vector3(span*.423,-.44,.028),.0026,.869,"ivory")
-			_c(drop,Vector3(span*.423,-.88,.028),.011,.044,"strap",false,.006)
-		_b(root, Vector3(x,.967,.088),Vector3(.132,.034,.052),"iron")
-		_b(root, Vector3(x,.995,.096),Vector3(.109,.022,.036),"steel")
+	for x in [-.755,.755]:
+		_b(root, Vector3(x,.985,.088),Vector3(.132,.034,.052),"iron")
+		_b(root, Vector3(x,1.013,.096),Vector3(.109,.022,.036),"steel")
 
 func _ceiling() -> void:
-	var xstep := W/12.
-	var zstep := D/10.
-	_b(self,Vector3(0,H+.03,1.15),Vector3(W,.06,D),"acoustic")
-	for i in 13:
-		_b(self,Vector3(-W*.5+xstep*i,H-.008,1.15),Vector3(.016,.019,D),"tile")
-	for i in 11:
-		_b(self,Vector3(0,H-.008,1.15-D*.5+zstep*i),Vector3(W,.02,.016),"tile")
+	# The slab above the boards shows through where one of them is broken.
+	_b(self,Vector3(0,H+.16,1.15),Vector3(W,.06,D),"seal")
 	_hall_ceiling()
 	equipment.troffer(self,_at(self,Vector3(.617,H-.021,.865)),true)
 	equipment.troffer(self,_at(self,Vector3(-1.85,H-.021,2.575)),true)
 	equipment.troffer(self,_at(self,Vector3(2.466,H-.021,2.575)),false)
 	equipment.troffer(self,_at(self,Vector3(-1.85,H-.021,-.845)),false)
-	_card(self,Vector3(2.77,H-.023,-.27),Vector2(.56,.50),"vent").rotation.x = PI*.5
-	_card(self,Vector3(-2.776,H-.023,1.435),Vector2(.52,.49),"vent").rotation.x = PI*.5
 
 func _hall_ceiling() -> void:
 	# Boards lie loose in steel tees. Damp has bowed them, each one its own way.
@@ -742,7 +673,7 @@ func _alarm() -> void:
 		_ball(optic,Vector3(0,0,.079),Vector3(.084,.084,.043),"safety")
 		for k in [-1.,1.]:
 			_c(optic,Vector3(.071*k,0,.065),.005,.014,"grille",true)
-	var panel := _at(self,Vector3(-1.20,1.30,3.906),180.)
+	var panel := _at(self,Vector3(-1.20,1.30,3.976),180.)
 	_b(panel,Vector3.ZERO,Vector3(.114,.154,.042),"ivory")
 	for y in [-.055,.055]:
 		_c(panel,Vector3(0,y,.024),.005,.005,"steel",true)
@@ -1225,7 +1156,6 @@ func _basin() -> void:
 	var bucket := _at(self,Vector3(-2.738,0,2.657))
 	_hit(bucket,Vector3(0,.13,0),Vector3(.296,.26,.296))
 	_shade(bucket,Vector3(0,.004,0),Vector2(.712,.594))
-	_card(bucket,Vector3(-.028,2.821,.014),Vector2(.986,1.27),"leak").rotation.x=PI/2.
 	_c(bucket,Vector3(0,.133,0),.124,.262,"paint",false,.158)
 	_c(bucket,Vector3(0,.261,0),.16,.015,"iron")
 	_finish("rainwater","4c6568",.116,.17)

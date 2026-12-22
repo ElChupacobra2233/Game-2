@@ -30,10 +30,10 @@ const SHEET := .0014
 var _worn := {}
 
 func _palette() -> void:
-	_finish("plaster", "ffffff", .89, 0, "moss", 2.48)
+	_finish("plaster", "ffffff", .89)
 	_finish("transom", "ffffff", .49, .23, "transom", .89)
 	_finish("acoustic", "ffffff", .94, 0, "acoustic", 2.38)
-	_finish("panel", "ffffff", .53, 0, "fir", 1.964)
+	_finish("panel", "ffffff", .53)
 	_finish("oak", "ffffff", .62, 0, "oak", 1.25)
 	_finish("paint", "e2d8bd", .85, 0, "paint", 1.61)
 	_finish("wainscot", "6d8882", .63, 0, "paint", 1.34)
