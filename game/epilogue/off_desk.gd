@@ -91,7 +91,7 @@ func ends(event: InputEvent) -> bool:
 	if event is InputEventMouseButton: return event.button_index not in WHEEL
 	return event is InputEventKey or event is InputEventJoypadButton
 
-## Two callers can pick up, and each of them does it once.
+## There are two who can pick up. Neither of them does it twice.
 func _answer(game) -> String:
 	var book: Dictionary = game.after.book
 	var id := "" if book.rung else STRANGER

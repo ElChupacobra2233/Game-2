@@ -947,7 +947,6 @@ func _shut() -> void:
 	quitting = true
 	# Print and sound go in the same frame. The mixer takes another quarter of
 	# a second to let go of the device.
-	sound.shutdown()
 	if mode=="leaving": menu.off_desk_end()
 	profile.flush()
 	record.write("settings",prefs)

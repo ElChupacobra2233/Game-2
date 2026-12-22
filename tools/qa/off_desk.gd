@@ -91,7 +91,7 @@ func full(words:String,which:String,captions:=true,voice:=true,gone:=7.3) -> voi
 	check(text()==[FIRST,SECOND]+([words] if captions else []),which+" / page "+str(text()))
 	if voice: check(speaking()==TAKES[words],which+" / the voice "+speaking())
 	var book:Dictionary = game.record.read("afterhours")
-	check(book.rung==true and (book.relieved or words!=LET_IN),which+" / on file")
+	check(book.rung==true and book.relieved==(words==LET_IN),which+" / on file")
 
 func short(rows:Array,which:String,rung:=true) -> void:
 	check(text()==rows.slice(0,-1),which+" / before the bell "+str(text()))
@@ -283,16 +283,16 @@ func run() -> void:
 		leave()
 		full(STRANGER,"a first exit before the door")
 		# Everybody knows by now that nobody picks up any more.
+		var heard := false
 		for kind in ["long_book","late_relief","late_relief","staffed"]:
 			var opened:bool = kind=="late_relief"
-			var first:bool = opened and not game.after.book.relieved
 			leave(true,func():
 				prepare(kind)
 				play_out())
 			check(game.after.book.facts.let_in==opened,kind+" / the door")
-			if first: full(LET_IN,kind,true,true,7.86)
+			if opened and not heard: full(LET_IN,kind,true,true,7.86)
 			else: short([FIRST,SECOND] if kind!="staffed" else [SECOND],kind)
-		check(game.after.book.relieved and game.record.read("afterhours").relieved==true,"once each")
+			heard = heard or opened
 
 	# Nothing in here can keep the window open.
 	nobody_yet()

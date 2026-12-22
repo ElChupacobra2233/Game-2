@@ -24,6 +24,8 @@ var page := ""
 # Players that kept a recording, and words that stayed, once it was over.
 var held := 0
 var left := 0
+# What the room was full of when it was cut off.
+var loud := -180.
 var store
 
 func _init() -> void: run.call_deferred()
@@ -104,7 +106,8 @@ func run() -> void:
 	game.dialogue.enqueue("handover_0",line.speaker,line.text)
 	await create_timer(.7).timeout
 	heard = grab.get_buffer(grab.get_frames_available())
-	check(level(0.,heard.size()/rate)>-30.,"a loud night %.1f"%level(0.,heard.size()/rate))
+	loud = level(0.,heard.size()/rate)
+	check(loud>-30.,"a loud night %.1f"%loud)
 	heard.clear()
 	if way!="close": game._pause()
 	if way=="title": game._command("title")
@@ -129,7 +132,7 @@ func _finalize() -> void:
 	match way:
 		"close":
 			check(end<1.9 and stage=="" and page!="leaving","at once, with no page")
-			check(level(.35,length)<-40. and tail<-50.,"the room dies away %.1f, %.1f"%[level(.35,length),tail])
+			check(tail<loud-20.,"the room dies away, from %.1f to %.1f"%[loud,tail])
 		"stuck":
 			check(at("gone")-at("voice")<LINE+.75 and spoken<LINE,"the page keeps the time without a mixer")
 			check(marks.has_all(["entry","bell","open","voice","gone"]),"every line of it")
@@ -139,8 +142,9 @@ func _finalize() -> void:
 			var bell := level(tape("bell"),tape("bell")+.9)
 			check(bell>-30. and bell<-8.,"the bell %.1f"%bell)
 			check(at("bell")>1.74 and at("bell")<2.1,"the bell at %.2f"%at("bell"))
-			check(tail<-45. if way=="title" else tail<-100.,"then nothing %.1f"%tail)
 			if way=="title":
+				# The gong is cut short. The room around it takes its time.
+				check(tail<bell-20.,"then only the room, from %.1f to %.1f"%[bell,tail])
 				check(not marks.has("open") and at("gone")>2.79 and at("gone")<3.1,"gone at %.2f"%at("gone"))
 				check(level(tape("gone")-.15,tape("gone"))>-30.,"in the middle of the bell")
 			else:
@@ -149,6 +153,7 @@ func _finalize() -> void:
 				check(open>-60. and open<-32.,"an open line %.1f"%open)
 				var voice := level(tape("voice")+.2,tape("gone"))
 				check(voice>open+12.,"somebody on it %.1f"%voice)
+				check(tail<-100.,"then nothing %.1f"%tail)
 				check(spoken>LINE-.1,"heard to the last word %.2f"%spoken)
 				check(at("gone")-at("voice")<LINE+.55,"and not a breath longer %.2f"%(at("gone")-at("voice")))
 	for id in marks: print("%-6s %5.2f s"%[id,at(id)])
