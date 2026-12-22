@@ -337,6 +337,8 @@ func in_order() -> void:
 	seat()
 	check(until_cue("breath"),"Then a breath")
 	check("very close" in game.hud.alert.text and glass()==Vector4.ZERO,"And still nobody at the glass")
+	# The mixer counts for itself, and nothing here runs that down.
+	game.sound._silence = 0.
 	check(until_cue("hush"),"Then the storm stops")
 	check(game.silence>=STAMP-game.shift.time-.05 and glass()==Vector4(1.,1.,1.,0.),"He is back before she can turn")
 	check(game.sound._silence>6.5,"Out of the mix as well")
@@ -783,6 +785,8 @@ func busy_at_the_stamp() -> void:
 		step(.1)
 		check(game.dialogue.current.get("id","")=="self_door_0" and game.hud.caption_bg.visible and "don't open" in game.hud.speech.text,"Her own voice over "+what)
 		check([game.modal,game.items.receiver]==busy,"Nothing taken out of her hands")
+		# The closing scene clears the lot, even of somebody left there.
+		game.storm.set_witness(true,game.storm.SIGHTING)
 		until_time(STAMP)
 		check(game.shift.ending_id=="nine_minutes" and game.shift.time==STAMP and not game.dialogue.busy(),"The stamp with "+what)
 		aftermath()
