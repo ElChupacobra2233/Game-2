@@ -1,28 +1,94 @@
 shader_type spatial;
 render_mode ambient_light_disabled, fog_disabled;
 #include "res://world/hall_light.gdshaderinc"
-#include "res://world/finish_sample.gdshaderinc"
+#include "res://world/hall_material.gdshaderinc"
 uniform vec4 pigment : source_color = vec4(1.);
-uniform float roughness = .7;
 uniform float metallic = 0.;
-uniform float density = 1.;
-uniform float relief = 0.;
-uniform bool rough_map = false;
+uniform vec2 sheet = vec2(1.875);	// Metres covered by the sheet.
+uniform vec2 pin = vec2(0.,-2.85);	// Where its top left corner is fixed.
+uniform bool boarded = false;
+uniform bool planked = false;		// X of the sheet runs with the grain.
+uniform float stagger = 0.;			// Sets the lantern's wall apart from the one across.
+uniform float close_up = .06;		// Slope of the pores that show close up.
+uniform sampler2D legend : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform bool labelled = false;		// County plate and tape on the filing cabinet.
+
+const float PITCH = .08;	// Tongue and groove, from the dado to the skirting.
+const float LIP = .0034;
+const float VEE = .0031;
+
+// Look into the V between two boards. The near side of it is out of sight
+// for anybody who looks along the wall.
+float seen_in_groove(float d, float along, float into) {
+	float s = along<0. ? -1. : 1.;
+	float x = d*s, k = abs(along), slope = VEE/LIP;
+	if (abs(x)>=LIP) return d;
+	float t = into>k*slope ? VEE*(1.-x/LIP)/(into-k*slope) : -1.;
+	if (x<0. || t<0. || x-k*t<0.) t = VEE*(1.+x/LIP)/(into+k*slope);
+	return s*(x-k*t);
+}
 
 void fragment() {
 	vec3 g = normalize(hall_normal);
-	vec4 paint = finish_sample(g,hall_position*density);
-	paint.rgb *= pigment.rgb;
-	float gloss = rough_map ? paint.a : roughness;
-	if (relief>0.) NORMAL = finish_normal(NORMAL,VERTEX,paint.rgb,relief);
-	vec3 n = normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
-	vec3 v = normalize(CAMERA_POSITION_WORLD-hall_position);
-	vec3 albedo = hall_linear(paint.rgb);
-	hall_base = albedo*(1.-metallic);
+	vec3 p = hall_position;
+	vec3 v = normalize(CAMERA_POSITION_WORLD-p);
+	vec3 side = hall_shared(g,FRAGCOORD.xy);
+	vec2 at = hall_lay(p,side);
+	vec2 dx = hall_lay(dFdx(p),side), dy = hall_lay(dFdy(p),side);
+	vec4 pores = hall_grit(at,dx,dy);
+	vec2 uv = (at-pin)/sheet;
+	vec2 gx = dx/sheet, gy = dy/sheet;
+	vec2 turn = vec2(1.);
+	if (boarded) {
+		float d = (fract(uv.x*16.+.5)-.5)*PITCH;
+		float near = 1.-smoothstep(.15,.7,.5*length(abs(dx)+abs(dy))/LIP);
+		vec3 along = abs(g.x)>.7 ? vec3(0.,0.,1.) : vec3(1.,0.,0.);
+		uv.x += (seen_in_groove(d,dot(v,along),max(dot(v,g),.02))-d)*near/sheet.x;
+		// Every run of sixteen boards starts elsewhere in the sheet, and every
+		// second one is turned round.
+		float run = floor((hall_lay(hall_shared(p,FRAGCOORD.xy),side).x-pin.x)/sheet.x);
+		turn.x = mod(run,2.)<.5 ? 1. : -1.;
+		uv.x = turn.x*(uv.x-run+floor(16.*fract(run*.381+.13*sign(g.x)))/16.);
+	} else {
+		uv.x -= stagger*max(round(-g.x),0.);
+	}
+	// Planks lie along the hall and stand up its sides.
+	bool stands = planked && abs(g.x)>.7;
+	if (stands) {
+		uv = at.yx/sheet+vec2(0.,.31*p.z);
+		gx = dx.yx/sheet;
+		gy = dy.yx/sheet;
+	}
+	vec4 paint = textureGrad(surface,uv,gx,gy);
+	vec4 shape = textureGrad(relief,uv,gx,gy);
+	vec2 slope = (shape.rg*2.-1.)*turn;
+	if (stands) slope = -slope.yx;
+	vec3 albedo = hall_linear(paint.rgb*pigment.rgb)*(1.+.10*pores.z);
+	// The boards beside the door stand in its draught. The weather has made them
+	// grey and much alike.
+	if (boarded && abs(g.z)>.7) albedo = mix(albedo,vec3(.084,.043,.023),.42)*vec3(1.02,1.30,1.72);
+	float rough = clamp(paint.a+.07*pores.w,.05,1.);
+	if (labelled) {
+		vec3 ink = texture(legend,UV,-.5).rgb;
+		vec2 plate = abs(UV-vec2(.0719,.7981))-vec2(.0199,.1256);
+		vec2 tape = abs(UV-vec2(.2334,.7906))-vec2(.0217,.1331);
+		float screwed = step(max(plate.x,plate.y),0.);
+		float stuck = max(screwed,step(max(tape.x,tape.y),0.)*smoothstep(.04,.09,ink.r-ink.b));
+		albedo = mix(albedo,hall_linear(ink),stuck);
+		rough = mix(rough,mix(.78,.42,screwed),stuck);
+		slope *= 1.-.8*stuck;
+	}
+	vec3 n = hall_bump(g,slope+pores.xy*close_up,v);
+	float tight = rough;
+	rough = hall_spread(g,rough);
+	float cavity = shape.a;
+	hall_base = albedo*(1.-metallic)*cavity;
 	hall_mirror = mix(vec3(.04),albedo,metallic);
-	hall_seen = hall_shade_surface(hall_position,g,n,v,albedo,gloss,metallic,1.);
+	float open = metallic>0. ? cavity : hall_shut(cavity,dot(n,v),rough);
+	hall_seen = hall_shade_surface(p,g,n,v,albedo*cavity/open,rough,metallic,open)+hall_desk(p,g,n,CAMERA_POSITION_WORLD,tight,hall_mirror)*open;
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
-	ROUGHNESS = gloss;
+	ROUGHNESS = rough;
+	NORMAL = normalize(mat3(VIEW_MATRIX)*n);
 }
 #include "res://world/hall_torch.gdshaderinc"

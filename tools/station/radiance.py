@@ -48,16 +48,17 @@ FIELD_ORIGIN = np.array([-.96, -.02, 3.88])
 FIELD_STEP = .04
 FIELD_SIZE = (48, 72, 104)
 
-# Diffuse colours used for the bounce. They follow the finishes in the hall
-# shaders, which are darker than the neutral stock used in the office.
+# Diffuse colours used for the bounce: the linear means of the sheets that
+# tools/station/hall_finishes.py makes, with the share of dirt and damp that the
+# shaders lay over them.
 BOUNCE = {
-    'hall': (.112, .135, .083), 'plaster': (.20, .22, .165), 'panel': (.080, .040, .023),
-    'strap': (.045, .026, .017), 'trim': (.070, .034, .020), 'oak': (.105, .055, .030),
-    'acoustic': (.30, .29, .25), 'entry_tile': (.185, .145, .098), 'iron': (.040, .048, .043),
-    'shader_hall_door': (.034, .041, .034), 'ink_file_end': (.080, .085, .066),
+    'hall': (.063, .066, .047), 'plaster': (.063, .066, .047), 'panel': (.069, .035, .020),
+    'strap': (.035, .017, .010), 'trim': (.035, .017, .010), 'oak': (.033, .015, .008),
+    'acoustic': (.30, .29, .25), 'entry_tile': (.135, .112, .086), 'iron': (.040, .048, .043),
+    'shader_hall_door': (.034, .037, .031), 'ink_file_end': (.115, .122, .118),
     'arch': (.080, .085, .066), 'shader_hall_hardware': (.075, .08, .072),
     'shader_hall_coat': (.23, .18, .10), 'shader_hall_finish': (.09, .05, .03),
-    'papers': (.30, .25, .15),
+    'papers': (.33, .276, .186),
 }
 METAL = {'steel': .34, 'chrome': .5, 'grille': .09, 'oxidized': .28, 'pewter': .3, 'brass': .3,
          'nickel': .42, 'satin': .45, 'tinned': .42, 'tube_steel': .55, 'rivets': .5, 'sill': .4, 'tack': .5}
@@ -164,7 +165,7 @@ class Tracer:
             scene['pane'] = panel(GLASS, PANE / 2, sky() * mask, '-z')
         elif layer == 'glass':
             scene['pane'] = panel(GLASS, PANE / 2, sky() * (1. - mask), '-z')
-            scene['sill'] = panel((0., .036, 7.934), (.465, .0105), 34., '-z')
+            scene['sill'] = panel((0., .0125, 7.934), (.465, .0060), 28., '-z')
         elif layer == 'office':
             # The lamp and the lit desk, eight metres straight up the hall
             # from the door. The tubes themselves hide behind the lintel.

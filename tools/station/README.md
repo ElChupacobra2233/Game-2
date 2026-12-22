@@ -19,6 +19,10 @@ Use `python tools/station/north.py` for a Python generator and `blender -b --fac
 | Figure and hand behind that glass | | `visitor_plate.py` |
 | Hanging slickers and their hooks | `coats.py` | |
 | Folded coat, time recorder and test contact | `slicker.py`, `timepiece.py`, `entry_contact.py` | |
+| South hall: furniture, joinery and hardware | `hall_papers.py`, `hall_set.py` | |
+| South hall: paint, boards, tile, steel, brass and door | `hall_finishes.py` | |
+| South hall: water, drops, ripples and prints | `hall_water.py` | |
+| Beam of the flashlight | `torch_beam.py` | |
 
 Reimport after changing textures or meshes. Preserve roughness in the alpha channel of the plaster, boards, metal and door. Keep mipmaps on printed matter. The folded coat keeps the atlas of `slicker.py`. The relief dispatcher packs finishes into vertex colours and UVs.
 
@@ -43,9 +47,27 @@ The first command samples five gestures at both glance limits, checks the safe i
 
 Use `godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 640x360 -s ../tools/station/sliver.gd` to crop one side of the tube with a narrow test lens. The source should advance once when the wet sleeve withdraws and once more when an empty room returns after an outage. The partial view must never count as a deliberate look or keep the camera drawing.
 
+### Traced light
+
+The hall and the dispatch room take their light from a path tracer. Each source has its own layer, so the game can fade, cut or flash any of them. Both bakes need Mitsuba 3. Trace again after moving, adding or repainting anything large.
+
+```sh
+godot --headless --path game -s ../tools/station/radiance.gd
+python tools/station/radiance.py --draft
+godot --headless --path game -s ../tools/station/office_light.gd
+python tools/station/office_light.py --draft
+godot --headless --path game --import
+```
+
+The first script of each pair writes the furnished room to `build/station`. The second traces it and packs the result into `game/world/finishes`. Leave out `--draft` for the final bake, which takes hours rather than minutes. `--source lantern` or `--layers lamp` repeats one source and keeps the others. Run one bake at a time. The mean colours of the finishes stand in `BOUNCE` in `radiance.py` and have to follow a repaint.
+
+Shaders of the hall light a surface with `hall_lit` and end in `hall_encode`. Shaders of the room end in `ROOM_SURFACE`. Engine lights are switched off for both, except those in the group `live`: the flashlight, the desk lamp's shadow, a ringing phone and the light that the water throws back through the window.
+
+`torch_check.gd` checks that the flashlight tells these shaders where its beam goes, follows the eyes a moment late, works without shadows and leaves nothing lit when it is switched off.
+
 ### Lighting
 
-A shadow-casting overhead spotlight works alongside localized fixtures. The 96-slice field stores ambient contact in red, work and standby visibility in green and blue, and inverted wet-window bounce in alpha. Spill stays below 95 cm and within 91 cm of the glass. Keep this volume linear with mipmaps and alpha border correction off. The bake includes the annex, trolley, desktop supports and hanging garments in 6.25 cm sections. Keep the operator chair and its caster shadows mobile.
+The line room and the pieces that move keep the older fields. A shadow-casting overhead spotlight works alongside localized fixtures. The 96-slice field stores ambient contact in red, work and standby visibility in green and blue, and inverted wet-window bounce in alpha. Spill stays below 95 cm and within 91 cm of the glass. Keep this volume linear with mipmaps and alpha border correction off. The bake includes the annex, trolley, desktop supports and hanging garments in 6.25 cm sections. Keep the operator chair and its caster shadows mobile.
 
 After moving permanent fixtures, refresh the imports and rebuild the field.
 

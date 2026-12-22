@@ -1,35 +1,41 @@
 """Water on the tiles of the south hall, and the boots that walked through it.
 
-    python tools/station/hall_water.py
+    python tools/station/hall_water.py [floor] [drops] [ripple] [prints]
 
-Writes three maps to game/world/finishes:
+Writes four maps to game/world/finishes:
 
     hall_water.png  1024x2048 over the floor (x -.89 to .89, z 4 to 8 m)
         R    how far the water has to come from the sill to arrive here
-        G    the same from the nearest boot print
+        G    the same from the nearest boot print, or from what dripped between
         B    worn wax: 0 polished, 1 scuffed through
         A    grime that water draws back from
-    hall_drops.png  1024x1024, repeating every 60 cm
-        R,G  slope of the drop   B  height   A  order in which drops appear
+    hall_drops.png  1024x1024, repeating every 50 cm
+        R,G  slope of the drop, .5 is flat and the ends are one   B  height
+        A    order in which drops appear, 1 where none ever does
+    hall_ripple.png 1024x1024, repeating every 50 cm: a troubled skin of water
+        R,G  slope, .5 is flat and the ends are four times the usual slope
+        B    height, .5 is the middle and the ends three times the usual height
     hall_prints.png 1024x2048, four different prints, two left and two right
-        R    mud left by the lugs   G  water between and around them
-        B,A  slope of the water
+        R    mud left by the lugs   G  how far the sole covered the floor
+        B,A  slope of the water that was pushed out around it
 
 The film follows joints and hollows because the arrival maps are the cost of
 the cheapest way in, not a picture of a puddle. Rain, flood and the visitor
 move its edge while the shift is running.
 """
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
+from scipy.interpolate import PchipInterpolator
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 
 OUT = Path(__file__).resolve().parents[2] / 'game/world/finishes'
 WIDTH, LENGTH, TILE = 1.78, 4., .3048
-SHEET = .48
+SHEET = .27
 RNG = np.random.default_rng(141197)
 
 
@@ -85,7 +91,12 @@ def arrival(rows, columns):
     for px, pz, turn in steps():
         c, s = np.cos(turn), np.sin(turn)
         u, v = c * (X - px) - s * (Z - pz), s * (X - px) + c * (Z - pz)
-        tread |= (u / .052)**2 + (v / .150)**2 < 1.
+        tread |= (u / .060)**2 + (v / .172)**2 < 1.
+    # Whoever walked here dripped all the way, a little to either side.
+    trail = np.array(list(steps()))
+    trail = trail[np.argsort(trail[:, 1])]
+    middle = np.interp(Z, trail[:, 1], ndimage.gaussian_filter1d(trail[:, 0], 1.1))
+    tread |= (RNG.random((rows, columns)) < .030 * np.exp(-((X - middle) / .045)**2)) & (Z > 4.6)
     return [dijkstra(graph, directed=False, indices=i, min_only=True).reshape(rows, columns) for i in (sill, index[tread])]
 
 
@@ -115,123 +126,99 @@ def floor_map():
 
 
 def drops():
-    n = 1024
-    height, order = np.zeros((n, n)), np.ones((n, n))
-    pixel = .6 / n
-    count = 2600
-    radius = np.clip(RNG.lognormal(np.log(.0014), .52, count), .0006, .0062) / pixel
-    for r, cx, cy, rank in sorted(zip(radius, RNG.uniform(0, n, count), RNG.uniform(0, n, count), RNG.uniform(0, 1, count)), reverse=True):
-        reach = int(np.ceil(r * 1.5)) + 1
-        ys, xs = np.arange(int(cy) - reach, int(cy) + reach + 1), np.arange(int(cx) - reach, int(cx) + reach + 1)
-        Y, X = np.meshgrid(ys - cy, xs - cx, indexing='ij')
-        angle = np.arctan2(Y, X)
-        a, b = RNG.uniform(0, 6.28, 2)
-        edge = r * (1. + .10 * np.cos(2 * angle + a) + .06 * np.cos(3 * angle + b))
-        q = np.hypot(X, Y) / edge
-        dome = np.sqrt(np.clip(1. - q**2, 0., 1.)) * np.minimum(r, 9.) * .52
-        iy, ix = np.ix_(ys % n, xs % n)
-        over = dome > height[iy, ix]
-        height[iy, ix] = np.where(over, dome, height[iy, ix])
-        order[iy, ix] = np.where(over, rank, order[iy, ix])
-    height = ndimage.gaussian_filter(height, .55, mode='wrap')
-    gy, gx = np.gradient(np.pad(height, 1, mode='wrap'))
-    gx, gy = gx[1:-1, 1:-1], gy[1:-1, 1:-1]
-    order = np.where(height > .02, order, 1.)
-    Image.fromarray(byte(np.stack([.5 - .5 * np.clip(gx / 1.4, -1, 1), .5 - .5 * np.clip(gy / 1.4, -1, 1),
-                                   np.clip(height / 5., 0., 1.), order], -1)), 'RGBA').save(OUT / 'hall_drops.png', optimize=True)
+    """Every pixel belongs to the drop that comes first there."""
+    n, size, count = 1024, .5, 26000
+    rng = np.random.default_rng(3)
+    clump = noise((n, n), 46., 4, .6, True)
+    slope, height, order = np.zeros((n, n, 2)), np.zeros((n, n)), np.ones((n, n))
+    x, y = rng.random(count) * n, rng.random(count) * n
+    radius = np.clip(rng.lognormal(np.log(.00105), .52, count), .00045, .0062) * n / size
+    rank = np.clip(rng.random(count) - .17 * clump[y.astype(int), x.astype(int)], 0., .98)
+    for i in np.argsort(-rank):
+        r = radius[i]
+        reach = int(r * 1.5) + 2
+        ix, iy = np.arange(int(x[i]) - reach, int(x[i]) + reach + 1), np.arange(int(y[i]) - reach, int(y[i]) + reach + 1)
+        dx, dy = (ix + .5 - x[i])[None], (iy + .5 - y[i])[:, None]
+        # Drops that hang on to grit are never quite round.
+        turn, long = rng.random() * 6.283, 1. + .28 * rng.random()
+        u, v = (dx * np.cos(turn) + dy * np.sin(turn)) / r / long, (dy * np.cos(turn) - dx * np.sin(turn)) / r * long**.5
+        angle = np.arctan2(v, u)
+        q = np.hypot(u, v) / (1. + .09 * np.sin(2 * angle + rng.random() * 6.28) + .07 * np.sin(3 * angle + rng.random() * 6.28))
+        inside = q < 1.
+        # The water meets the wax at some forty degrees. Large drops lie flatter.
+        steep = .74 * min(1., (.0016 * n / size / r)**.35)
+        lean = steep * q / np.maximum(np.hypot(dx, dy), 1e-6)
+        at = np.ix_(iy % n, ix % n)
+        order[at] = np.where(inside, rank[i], order[at])
+        height[at] = np.where(inside, (1. - q * q) * r * size / n * steep * .5, height[at])
+        slope[at] = np.where(inside[..., None], -lean[..., None] * np.stack(np.broadcast_arrays(dx, dy), -1), slope[at])
+    Image.fromarray(byte(np.concatenate([.5 + .5 * np.clip(slope, -1., 1.), np.clip(height / .0012, 0., 1.)[..., None], order[..., None]], -1)),
+                    'RGBA').save(OUT / 'hall_drops.png', optimize=True)
+
+
+def ripple():
+    """Waves between two and fifty millimetres long, steeper the shorter they are."""
+    n, size = 1024, .5
+    k = np.fft.fftfreq(n, size / n)
+    kx, ky = np.meshgrid(k, k)
+    q = np.maximum(np.hypot(kx, ky), 1e-9)
+    band = np.exp(-.7 * (q * .0022)**2) * (1. - np.exp(-.7 * (q * .05)**2)) * q**-1.2
+    wave = np.fft.fft2(np.random.default_rng(11).standard_normal((n, n))) * band
+    height, gx, gy = (np.fft.ifft2(wave * f).real for f in (1., 2j * np.pi * kx, 2j * np.pi * ky))
+    usual = np.sqrt((gx**2 + gy**2).mean() / 2)
+    Image.fromarray(byte(np.clip(np.stack([.5 + gx / usual / 8., .5 + gy / usual / 8., .5 + height / height.std() / 6.], -1), 0., 1.)),
+                    'RGB').save(OUT / 'hall_ripple.png', optimize=True)
 
 
 def sole(left, seed):
-    """One boot, heel down, with the water it threw. 512x1024 px for 24 by 48 cm."""
+    """One boot, toe at the top, and the water that it pushed aside. 512x1024 px for 27 by 54 cm."""
     rng = np.random.default_rng(seed)
-    w, h = 512, 1024
-    px = h / SHEET
-    at = lambda x, y: (w / 2 + x * px, h / 2 + y * px)
-    big = 3
+    w, h, big = 512, 1024, 3
+    px = w / SHEET
+    y, x = np.mgrid[:h, :w]
+    x, y = (x + .5 - w / 2) / px, (y + .5 - h / 2) / px
 
-    def outline(grow=0.):
-        # Toe at the top. Measured round a size 45 work boot.
-        side = [(-.004, -.153), (.021, -.150), (.040, -.134), (.050, -.107), (.052, -.077), (.047, -.044), (.038, -.012),
-                (.033, .022), (.034, .058), (.038, .090), (.038, .118), (.030, .143), (.012, .154), (-.010, .154), (-.028, .143),
-                (-.036, .118), (-.036, .088), (-.031, .056), (-.030, .022), (-.037, -.014), (-.046, -.046), (-.050, -.078), (-.045, -.112), (-.030, -.140)]
-        p = np.array(side)
-        k = np.arange(len(p) + 1)
-        from scipy.interpolate import CubicSpline
-        curve = CubicSpline(k, np.vstack([p, p[:1]]), bc_type='periodic')(np.linspace(0, len(p), 320))
-        centre = np.array([0., 0.])
-        away = curve - centre
-        return curve + away / np.linalg.norm(away, axis=1)[:, None] * grow
+    # Measured round a size 45 work boot.
+    along = np.array([-.158, -.155, -.147, -.127, -.092, -.050, -.010, .022, .052, .082, .117, .141, .150, .154])
+    inner = -np.array([.003, .015, .027, .042, .0495, .0485, .041, .036, .035, .0372, .0382, .032, .021, .003])
+    outer = np.array([.009, .023, .035, .047, .0535, .0545, .049, .041, .037, .0382, .0392, .033, .022, .003])
+    walk = np.linspace(along[0], along[-1], 260)
+    ring = np.concatenate([np.stack([PchipInterpolator(along, outer)(walk), walk], 1),
+                           np.stack([PchipInterpolator(along, inner)(walk), walk], 1)[::-1]])
+    canvas = Image.new('L', (w * big, h * big))
+    ImageDraw.Draw(canvas).polygon([((px * a + w / 2) * big, (px * b + h / 2) * big) for a, b in ring], fill=255)
+    body = np.asarray(canvas.resize((w, h), Image.BOX), 'float64') / 255.
+    within = ndimage.distance_transform_edt(body > .5) / px
 
-    def fill(shapes):
-        im = Image.new('L', (w * big, h * big), 0)
-        d = ImageDraw.Draw(im)
-        for s in shapes:
-            d.polygon([(X * big, Y * big) for X, Y in (at(*q) for q in s)], fill=255)
-        return np.asarray(im.resize((w, h), Image.BOX), 'float64') / 255.
+    def channel(distance, wide):
+        return np.clip((np.abs(distance) - wide * .5) * px + .5, 0., 1.)
 
-    body = fill([outline()])
-    inner = fill([outline(-.0115)])
-    lugs = []
+    # Heavy lugs with channels between them that hold water: a line along the
+    # ball and bowed ones across it, straight ones in the heel.
+    ball, heel = y < .018, y > .060
+    lugs = np.where(ball, channel(x - .004 - 1.4 * (y + .06)**2, .0062), 1.)
+    for k in range(6):
+        # The bars bow round the ball and open towards the edge, like a tyre.
+        flare = .0068 + .055 * np.clip(.0165 - within, 0., 1.)
+        lugs = np.where(ball, lugs * channel(y + (5.6 - .34 * k) * x * x + .137 - k * .0268 + .0062 * np.sign(x - .004), flare), lugs)
+    for k in range(3):
+        lugs = np.where(heel, lugs * channel(y - .0815 - k * .0255 + 2.2 * x * x, .0064 + .050 * np.clip(.0140 - within, 0., 1.)), lugs)
+    lugs = np.where(heel, lugs * np.where(abs(y - .110) < .016, channel(x - .002, .0055), 1.), lugs)
+    lugs = np.where(ball | heel, lugs, 0.) * body * np.clip(within / .0016, 0., 1.)
 
-    def bar(x0, y0, x1, y1, thick, taper=1.):
-        a, b = np.array([x0, y0]), np.array([x1, y1])
-        n = np.array([-(b - a)[1], (b - a)[0]]) / np.linalg.norm(b - a) * thick * .5
-        lugs.append([a - n, b - n * taper, b + n * taper, a + n])
-
-    # Chevrons under the ball, square cleats along the edge, bars at the heel.
-    for y in np.arange(-.127, -.018, .0262):
-        bar(-.0030, y, -.0325, y + .0125, .0172, .92)
-        bar(.0030, y, .0335, y + .0125, .0172, .92)
-    for y in np.arange(.080, .138, .0235):
-        bar(-.0235, y - .003, .0235, y + .003, .0158)
-    centre = fill(lugs) * inner
-    lugs = []
-    ring = outline()
-    walk = np.concatenate([[0.], np.cumsum(np.linalg.norm(np.diff(ring, axis=0), axis=1))])
-    for s in np.arange(0., walk[-1], .0262):
-        i = [min(int(np.searchsorted(walk, v)), len(ring) - 1) for v in (s, s + .0074, s + .0148, s + .0192)]
-        if abs(ring[i[1]][1] - .028) < .029:
-            continue
-        outer = [ring[j] for j in i]
-        lugs.append(outer + [p * [.74, .925] + [0., .0008] for p in reversed(outer)])
-    edge = fill(lugs) * body * (1. - fill([outline(-.0135)]))
-    waist = fill([[(-.017, .004), (.018, .002), (.020, .052), (-.018, .054)]]) * .55
-    tread = np.clip(centre + edge + waist * (noise((h, w), 5., 3) > .2), 0., 1.)
     # Weight goes through the ball and the outside of the heel.
-    Y, X = np.mgrid[:h, :w]
-    x, y = (X - w / 2) / px, (Y - h / 2) / px
-    load = np.exp(-(((x - .008) / .046)**2 + ((y + .082) / .060)**2)) + 1.05 * np.exp(-(((x - .008) / .036)**2 + ((y - .112) / .040)**2)) + .16
-    load = np.clip(load * (1. + .22 * noise((h, w), 42., 3)), 0., 1.25)
-    broken = np.clip(.86 + .42 * noise((h, w), 2.4, 3, .7) + .9 * (load - .35), 0., 1.)
-    ragged = ndimage.gaussian_filter(tread, 1.1)
-    mud = np.clip((ragged - .5 + .12 * noise((h, w), 2., 2)) * 5. + .5, 0., 1.) * broken * np.clip(load * 1.25, 0., 1.)
-    # Water was squeezed out of the lugs and stands between and beside them.
-    gap = np.clip(ndimage.gaussian_filter(fill([outline(.004)]), 2.5) - ragged, 0., 1.)
-    ridge = np.clip(ndimage.gaussian_filter(ragged, 5.) * (1. - ragged) * 2.6, 0., 1.)
-    beads = np.zeros((h, w))
-    for _ in range(620):
-        # Each step throws a ring of drops, long and thin the further they fly.
-        base = ring[rng.integers(len(ring))]
-        out = base / np.linalg.norm(base)
-        fly = abs(rng.normal(0., .026)) + rng.exponential(.006)
-        p = base + out * fly + rng.normal(0., .003, 2)
-        cx, cy = at(*p)
-        if not (6 < cx < w - 6 and 6 < cy < h - 6):
-            continue
-        r = np.clip(rng.lognormal(np.log(1.9), .55), .9, 7.5)
-        reach = int(r * 3) + 2
-        ys, xs = np.mgrid[max(0, int(cy) - reach):min(h, int(cy) + reach), max(0, int(cx) - reach):min(w, int(cx) + reach)]
-        dx, dy = xs - cx, ys - cy
-        along = dx * out[0] + dy * out[1]
-        across = -dx * out[1] + dy * out[0]
-        q = np.hypot(along / (1. + 16. * fly), across) / r
-        part = beads[ys[0, 0]:ys[-1, 0] + 1, xs[0, 0]:xs[0, -1] + 1]
-        np.maximum(part, np.sqrt(np.clip(1. - q * q, 0., 1.)) * min(1., r / 4.), out=part)
-    pool = np.clip(1.15 + .55 * noise((h, w), 26., 3), 0., 1.)
-    height = np.clip((.50 * gap + .34 * ridge) * pool + beads, 0., 1.)
-    height = ndimage.gaussian_filter(height, 1.)
-    gy, gx = np.gradient(height)
-    out = np.stack([mud, height, .5 - np.clip(gx * 3.4, -.5, .5), .5 - np.clip(gy * 3.4, -.5, .5)], -1)
+    load = np.exp(-(((x - .005) / .060)**2 + ((y + .074) / .077)**2)**1.4) + 1.02 * np.exp(-(((x - .003) / .045)**2 + ((y - .112) / .048)**2)**1.3)
+    load = np.clip(load * (1. + .20 * noise((h, w), 44., 4)), 0., 1.3)
+    edge = ndimage.gaussian_filter(lugs, .9) - .46 + .10 * noise((h, w), 2.2, 2)
+    mud = np.clip(edge * 4. + .5, 0., 1.) * np.clip(1.1 + .30 * noise((h, w), 7., 4, .7) + .6 * (load - .7), 0., 1.) * np.clip(load * 1.7, 0., 1.)
+    whole = ndimage.gaussian_filter(body, 2.2) * np.clip(.55 + load * .6, 0., 1.)
+
+    # It stands in short beads along the edge, where there was enough of it.
+    out = ndimage.distance_transform_edt(body < .5) / px
+    left_over = np.clip(1.5 * noise((h, w), 21., 3) - .55, 0., 1.)
+    bead = np.exp(-((out - .0030) / .0036)**2) * (body < .5) * left_over
+    gy, gx = np.gradient(ndimage.gaussian_filter(bead * 2.0, 1.6))
+    out = np.stack([mud, whole, .5 - np.clip(gx * 2.2, -.5, .5), .5 - np.clip(gy * 2.2, -.5, .5)], -1)
     if left:
         out = out[:, ::-1].copy()
         out[..., 2] = 1. - out[..., 2]
@@ -246,9 +233,10 @@ def prints():
     Image.fromarray(sheet, 'RGBA').save(OUT / 'hall_prints.png', optimize=True)
 
 
+MAPS = {'floor': (floor_map, 'hall_water'), 'drops': (drops, 'hall_drops'), 'ripple': (ripple, 'hall_ripple'), 'prints': (prints, 'hall_prints')}
+
 if __name__ == '__main__':
-    floor_map()
-    drops()
-    prints()
-    for name in ('hall_water', 'hall_drops', 'hall_prints'):
+    for part in sys.argv[1:] or MAPS:
+        make, name = MAPS[part]
+        make()
         print(name, Image.open(OUT / f'{name}.png').size, (OUT / f'{name}.png').stat().st_size // 1024, 'KB')

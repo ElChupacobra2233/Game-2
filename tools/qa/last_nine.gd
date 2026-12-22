@@ -225,7 +225,8 @@ func in_plain_view() -> void:
 	for i in marks.size()/6:
 		var toe := sheet.global_transform*((marks[i*6]+marks[i*6+1])*.5)
 		var heel := sheet.global_transform*((marks[i*6+2]+marks[i*6+5])*.5)
-		if minf(toe.z,heel.z)<4.2: continue
+		# The sheet is larger than the boot. Its middle says where it stands.
+		if toe.lerp(heel,.5).z<4.3: continue
 		for part in [.2,.5,.8]:
 			var place:Vector3 = toe.lerp(heel,part)+Vector3.UP*.012
 			check(eye.is_position_in_frustum(place),"The print is in the picture")

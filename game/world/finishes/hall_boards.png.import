@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwovi8gm5xi3u"
-path="res://.godot/imported/seepage.png-d50c5dcfb5a61920b3b19b779e21028c.ctex"
+uid="uid://cictm0k1c32tp"
+path="res://.godot/imported/hall_boards.png-da69197f54936aef4b4312f817d42cfc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://world/finishes/seepage.png"
-dest_files=["res://.godot/imported/seepage.png-d50c5dcfb5a61920b3b19b779e21028c.ctex"]
+source_file="res://world/finishes/hall_boards.png"
+dest_files=["res://.godot/imported/hall_boards.png-da69197f54936aef4b4312f817d42cfc.ctex"]
 
 [params]
 

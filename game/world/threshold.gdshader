@@ -14,6 +14,7 @@ uniform sampler2D beads : repeat_disable, filter_linear_mipmap;	// slope, light 
 uniform sampler2D runs : repeat_disable, filter_linear_mipmap;	// offset from the track, lag, track. What mists over first
 uniform sampler2D sky : repeat_enable, filter_linear_mipmap;	// cloud, cloud under lightning, two forks
 uniform sampler2D rain : repeat_enable, filter_linear_mipmap;	// far, middle, near, ripple
+uniform sampler2D drops : repeat_enable, filter_linear_mipmap;	// slope, height, order of drying. Shared with the floor
 uniform sampler2D body : repeat_disable, filter_linear_mipmap;	// light past the figure: near, soft, far. Wet cloth
 uniform sampler2D palm : repeat_disable, filter_linear_mipmap;	// light past the hand: pressed, held off. Skin, water held up
 uniform sampler2D left : repeat_disable, filter_linear_mipmap;	// glass wiped clear, beads round it, drips. The arm once it hangs
@@ -33,6 +34,7 @@ varying vec3 catches;	// wire, drops, falling rain
 
 void vertex() {
 	point = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	hall_position = point;
 }
 
 // Which way the outside is seen through a slope of the water. Up is positive.
@@ -50,6 +52,13 @@ vec2 lens(vec2 s) {
 	above += 13.*exp(-dot(q,q));
 	float straight = exp(-dot(e,e)*34.6)*min(above,1.);
 	return vec2(straight,max(above-straight,0.))*(1.-smoothstep(.95,1.14,length(s)));
+}
+
+// Fine drops, drawn larger the further away the pane is, so that they stay about
+// two pixels wide. Slope, and whether there is one here.
+vec3 spatter(vec2 m, float octave) {
+	vec4 d = textureLod(drops,m/(.5*exp2(octave))+vec2(.37,.61)*octave,1.2);
+	return vec3((d.rg*2.-1.)*vec2(1.,-1.),smoothstep(.03,-.03,d.a-.40-.30*storm.x));
 }
 
 void fragment() {
@@ -119,6 +128,29 @@ void fragment() {
 	straight = mix(straight,seen.x,head*ready);
 	open = mix(open,seen.y,head*ready);
 	slope = mix(slope,dome,head*ready);
+
+	// From across the hall no single bead can be made out. What is left of them
+	// is a tremble in the light, a frayed outline, and tracks that the eye can
+	// follow all the way down.
+	if (across>0.) {
+		float size = log2(max(px*420.,1.));
+		float whole = floor(size);
+		vec3 fine_drop = mix(spatter(m,whole),spatter(m,whole+1.),smoothstep(.3,.7,size-whole));
+		vec2 optics = lens(fine_drop.xy);
+		float k = across*fine_drop.z*(1.-cleared)*(1.-max(head,tail)*ready);
+		straight *= mix(1.,.42+.58*optics.x,k);
+		open += .34*optics.y*k;
+		slope = mix(slope,fine_drop.xy*.45,.8*k);
+		// Most of them are used up before they reach the sill.
+		float broken = textureLod(rain,vec2(lane*.137,m.y*1.7+luck.x),2.).a;
+		float ends = -.12+.50*luck.y+.10*broken;
+		float trail = across*step(.24,luck.z)*smoothstep(ends,ends-.16,m.y)*(1.-cleared)*(1.-ready*max(head,tail));
+		// Water hangs on in it as a string of drops, dark above and bright below.
+		float pearl = fract(m.y/max(.0065,px*3.4)+luck.x*7.+3.*broken);
+		vec2 side = vec2(dx+px*.30,dx-px*.20)/max(.0010,px*.50);
+		straight *= 1.-trail*exp(-side.x*side.x)*mix(.30,.80,smoothstep(.55,.95,pearl)+smoothstep(.35,.05,pearl));
+		open += .95*trail*exp(-side.y*side.y)*smoothstep(.18,.42,pearl)*smoothstep(.86,.56,pearl)*(.35+.9*broken);
+	}
 
 	vec2 bent = bend(slope)*vec2(1.,-1.);
 	vec2 look = through+bent;
@@ -224,7 +256,7 @@ void fragment() {
 	// Here and there the water behind a wire hides it. The sheet is never flat
 	// over one, which shows from further off than the wire does.
 	vec2 worn = .52+.30*sin(mesh.yx*vec2(.71,.93)+mesh*vec2(1.93,2.31))+.24*sin(mesh.yx*vec2(1.47,1.21)-mesh*vec2(.83,1.27)+track.a*2.);
-	line *= .10+1.02*worn;
+	line *= (.10+1.02*worn)*(1.+1.5*across);
 	float wire = max(line.x,line.y)*plain;
 	vec2 dent = (1.-smoothstep(vec2(.01),vec2(.055+mp*.62),d))*worn;
 	float bump = max(dent.x,dent.y)*plain;

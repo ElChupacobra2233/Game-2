@@ -658,65 +658,66 @@ LEVELS = (.100, .400, .690, .935, 1.085, 1.415, 1.822)
 
 
 def shelving():
-    """Slotted-angle unit. Folded steel shelves, moved so often that no two gaps agree."""
-    fx = Fixture("shelving", (-.709, 0, 4.834), 180)
-    W, D, H = .2640, .2920, 1.856
+    """Shelves that a county carpenter built in: fir boards, housed planks and a narrow face frame, rubbed pale by coats and elbows."""
+    fx = Fixture("shelving", (-.722, 0, 4.834), 180)
+    W, D, H = .2900, .2960, 1.856
     w, d = W/2, D/2
-    for sx, sz, slots in ((-1, 1, True), (1, 1, True), (-1, -1, True), (1, -1, False)):
-        fx.add("racking", facing(angle_post(H, -sx, -sz, slots, lined=sz > 0).move(sx*w, 0, sz*d).shade(dirt(74, .30, .20, .3, .0)), .52, .33))
-        fx.add("seal", box(.040, .010, .040, .002).move(sx*(w-.018), .005, sz*(d-.018)))
-    fx.add("racking", box(W-.006, H-.06, .0016, .0005, cut=(3, 6, 0)).move(0, H/2+.01, -d+.0032).warp(
-        lambda p, f=lumps(70, .5): p+np.stack([0*p[:, 0], 0*p[:, 0], .004*f(p)*np.cos(np.clip(p[:, 0]/w, -1, 1)*pi/2)], 1)))
-    # A steel sheet in the green of the walls closes the side that faces the corridor. It has bowed between its bolts.
-    flex = lumps(78, .47)
 
-    def buckled(p):
-        q = p.copy()
-        q[:, 0] += .0026*flex(p)*smooth(0, .03, d-.036-abs(p[:, 2]))*smooth(.06, .12, p[:, 1])*smooth(H-.02, H-.08, p[:, 1])
-        return q
-    panel = box(.0012, H-.060, 2*d-.008, .0004, cut=(0, 18, 18), inner=.02).move(-w+.0028, H/2+.005, 0).warp(buckled)
-    # Water has run down it from the ceiling, more than once.
-    runs = lumps(84, .052)
-    streaks = lambda p: 1-.46*smooth(-.15, .85, runs(p*[0, .055, 1])+.35*flex(p*[0, .6, 1.4]))
-    fx.add("siding", panel.shade(dirt(79, .24, .36, .5, .04)).shade(streaks))
-    lip = [(0, 0), (.0022, -.0022, .0018), (.0022, -.0340, .0012), (-.0100, -.0340, .0008), (-.0100, -.0328, .0004), (.0008, -.0328, .0004)]
-    rng = np.random.default_rng(71)
+    def knocks(long, count, seed):
+        """Where things have hit an edge, and the lines that it needs to bend along."""
+        r = np.random.default_rng(seed)
+        at = np.sort(r.uniform(-long/2+.015, long/2-.015, count))
+        wide, deep = r.uniform(.004, .013, count), r.uniform(.0012, .0036, count)
+        return at, wide, deep, sorted({round(float(x+k*q), 5) for x, q in zip(at, wide) for k in (-1.4, -.5, .5, 1.4)})
+
+    def knocked(m, along, across, hits, soft=.64):
+        """Rounds and bares one corner at a time. Between knocks the varnish has held."""
+        near, t = 1-m.e, m.p[:, along]
+        half = abs(m.p[:, across]).max()
+        q, e = m.p.copy(), np.maximum(m.e, soft)
+        for k, (x, wide, deep) in enumerate(zip(*hits[:3])):
+            f = np.exp(-((t-x)/wide)**2)*smooth(.15, .75, m.p[:, across]/half*(-1)**(k*k//2))
+            q -= m.n*(near*deep*f)[:, None]
+            e = e*(1-.85*f)
+        return Mesh(q, m.n, m.t, e, m.uv, m.tone)
+
+    # Two boards to a side. The joint has opened a little over the years.
+    for sx in (-1, 1):
+        for k, (z0, z1) in enumerate(((-d+.006, .0210), (.0216, d-.0170))):
+            bow = lumps(73+k+sx, .9)
+            m = box(.0210, H-.004, z1-z0, .0016, seg=1, cut=(0, 9, 0), inner=.004).move(sx*(w-.0115), H/2-.002, (z0+z1)/2)
+            m = m.warp(lambda p, bow=bow: p+np.stack([.0011*bow(p*[0, 1, 1]), 0*p[:, 0], 0*p[:, 0]], 1))
+            fx.add("varnish", m.shade(dirt(74+k, .34, .30, .30, .0)).shade((.93, 1.05)[k]))
+        # The face frame stands a thumb proud of the side.
+        hits = knocks(H, 13, 81+sx)
+        stile = knocked(box(.0340, H, .0190, .0024, seg=2, cut=(2, hits[3], 0), inner=.005), 1, 0, hits).move(sx*(w-.0150), H/2, d-.0080)
+        fx.add("varnish", stile.shade(dirt(83+sx, .26, .26, .26, .0)).shade(1.10))
+        fix(fx, "tinned", [(sx*(w-.0150)+.0015*(-1)**k, y-.0125) for k, y in enumerate(LEVELS)], d+.0014, .0028, 86, "seal", .30)
+        fx.add("seal", box(.030, .012, .110, .003).move(sx*(w-.018), .006, .020))
+    # The back is boarded too. Its gaps are dark.
+    for k in range(3):
+        x0 = -w+.022+k*(W-.044)/3
+        fx.add("varnish", box((W-.044)/3-.0012, H-.050, .0100, .0012, cut=(0, 3, 0)).move(x0+(W-.044)/6, H/2+.012, -d+.0070+.0006*k).shade(dirt(88+k, .4, .3)).shade((.82, .95, .74)[k]))
     for k, y in enumerate(LEVELS):
-        a, b = w-.0044, d-.0044
-        f = lumps(72+k, .19)
-        sag = (.002, .003, .006, .004, .0035, .003, .002)[k]
-        knocks = [(rng.uniform(-a, a), rng.uniform(.012, .022), rng.uniform(.0015, .004)) for _ in range(3)]
-
-        def tired(p, sag=sag, f=f, knocks=knocks, y=y):
-            q = p.copy()
-            q[:, 1] -= sag*np.cos(np.clip(p[:, 0]/w, -1, 1)*pi/2)
-            out = smooth(-.004, -.030, p[:, 1]-y)*(abs(p[:, 2]) > d-.02)
-            q[:, 2] += np.sign(p[:, 2])*out*.0011*f(p)
-            for x, r, deep in knocks: q[:, 2] -= deep*np.exp(-((p[:, 0]-x)/r)**2)*out*(p[:, 2] > 0)
-            return q
-        # The lip needs lines to bend along, so it is swept side by side.
-        ticks = sorted({round(t, 4) for t in [*np.linspace(-a, a, 6)[1:-1], *[x+s*r for x, r, _ in knocks for s in (-1, 0, 1)]] if abs(t) < a-.004})
-        for quarter in (0, 2):
-            half, far = a, b
-            edge = run([(far+p[0], p[1], *p[2:]) for p in lip], -half-.0018, half+.0018, seg=2 if quarter == 0 else 1, ticks=ticks if quarter == 0 else (0,), inner=.005)
-            fx.add("racking", edge.turn("y", 90*quarter).move(0, y, 0).warp(tired).shade(dirt(76+k, .14, .22)))
-        top = sheet(lambda u, v: ((u-.5)*2*a, 0*u+y, (.5-v)*2*b), 6, 3, back=False, rim=.4)
-        under = sheet(lambda u, v: ((u-.5)*2*a, 0*u+y-.0016, (v-.5)*2*b), 6, 1, back=False)
-        fx.add("racking", (top+under).warp(tired))
-        for sx, sz in ((-1, 1), (1, 1), (-1, -1)):
-            hexagon = [(.0050*cos(i*pi/3+k), .0050*sin(i*pi/3+k)) for i in range(6)]
-            bolt = plate(hexagon, .0030, .0006).kept(.15).shade(.62)
-            fx.add("tinned", bolt.move(sx*(w-.0170), y-.0165, sz*(d-.0008)) if sz > 0 else bolt.turn("y", -90).move(-w-.0002, y-.0165, sz*(d-.0170)))
-            if sx < 0 and sz > 0: fx.add("tinned", bolt.turn("y", -90).move(-w-.0002, y-.0165, sz*(d-.0170)))
-    # A card strip somebody clipped to one lip.
-    fx.add("tinned", box(.066, .0215, .0016, .0005).move(.012, LEVELS[4]-.0175, d+.0004))
-    fx.add("papers", sheet(lambda u, v: ((u-.5)*.060, (v-.5)*.0165, 0*u+.0010), 2, 1, cell("tab_1"), back=False).move(.012, LEVELS[4]-.0175, d+.0004))
+        sag = (.001, .002, .0035, .0045, .0030, .002, .001)[k]
+        f = lumps(90+k, .16)
+        hits = knocks(W-.0440, 5, 95+k)
+        m = knocked(box(W-.0440, .0250, D-.0300, .0026, seg=2, cut=(hits[3], 2, 0), inner=.005), 0, 1, hits).move(0, y-.0125, .0010)
+        m = m.warp(lambda p, sag=sag, f=f: p+np.stack([0*p[:, 0], -sag*np.cos(np.clip(p[:, 0]/w, -1, 1)*pi/2), .0008*f(p*[1, 0, 0])*(p[:, 2] > 0)], 1))
+        fx.add("plank", m.shade(dirt(97+k, .16, .30)))
+    # A cap board, set down slightly askew.
+    hits = knocks(W+.018, 4, 105)
+    fx.add("plank", knocked(box(W+.018, .0200, D+.016, .0030, seg=2, cut=(hits[3], 2, 0), inner=.005), 0, 1, hits).turn("y", .5).move(0, H+.0100, .002).shade(dirt(106, .2, .3)))
+    # A card strip somebody screwed to one edge.
+    front = (D-.0300)/2+.0010
+    fx.add("tinned", box(.066, .0205, .0016, .0005).move(.012, LEVELS[4]-.0155, front+.0008))
+    fx.add("papers", sheet(lambda u, v: ((u-.5)*.060, (v-.5)*.0160, 0*u+.0018), 2, 1, cell("tab_1"), back=False).move(.012, LEVELS[4]-.0155, front))
     return fx
 
 
 def shelved():
     """What the unit carries, bottom to top."""
-    fx = Fixture("shelved", (-.709, 0, 4.834), 180)
+    fx = Fixture("shelved", (-.722, 0, 4.834), 180)
     rng = np.random.default_rng(80)
     on = lambda k, x=0., z=0., yaw=0.: (lambda m: m.turn("y", yaw).move(x, LEVELS[k]-.001, z))
     carton(fx, .2240, .2050, .2300, 81, front="label_3", place=on(0, .004, .004, -2.0), tone=(.40, .40))
@@ -870,23 +871,24 @@ def doorway():
     bead = [(0, -.0220), (0, .0440, .0008), (.0028, .0500), (.0070, .0560), (.0118, .0584), (.0172, .0578), (.0205, .0545, .0012), (.0205, .0520), (.0345, .0508, .0010), (.0372, .0405, .0010)]
     fx.add("casing", mitred(bead, [(-.3800, 1.2230), (.3800, 1.2230), (.3800, 1.9850), (-.3800, 1.9850)], r=.0007, joint=.0002, cuts=7).shade(.86).shade(dirt(136, .16, .20)))
     fix(fx, "casing", [(s*x, 1.604+t*y) for s in (-1, 1) for x, y in ((.4075, .1900), (.2100, .4085)) for t in (-1, 1)], .0512, .0040, 133, "casing")
-    # Ribbed bar over the sill, worn down where people step.
-    ribs = [(.0120, 0), (.0120, .0140, .001)]
+    # A low ribbed bar over the sill, worn almost flat where people step. The
+    # light that gets under the door has to reach the tiles over it.
+    ribs = [(.0120, 0), (.0120, .0046, .0006)]
     for k in range(6):
         z = .0255+.0158*k
-        ribs += [(z-.0022, .0165, .0006), (z, .0132, .0006), (z+.0022, .0165, .0006)]
-    ribs += [(.1180, .0162, .002), (.1440, .0030, .0015), (.1440, 0)]
+        ribs += [(z-.0022, .0056, .0004), (z, .0044, .0004), (z+.0022, .0056, .0004)]
+    ribs += [(.1180, .0054, .0014), (.1440, .0012, .0006), (.1440, 0)]
     wave = lumps(130, .21)
 
     def trod(p):
         q = p.copy()
         mid = np.exp(-((p[:, 0]-.06)/.21)**2)
-        q[:, 1] -= smooth(.004, .013, p[:, 1])*(.0021*mid+.0008*(1+wave(p))+.0035*bump(p, (-.21, .016, .118), .022)+.0030*bump(p, (.33, .016, .10), .018))
+        q[:, 1] -= smooth(.0014, .0046, p[:, 1])*(.0008*mid+.0003*(1+wave(p))+.0010*bump(p, (-.21, .005, .118), .022)+.0009*bump(p, (.33, .005, .10), .018))
         return q
-    fx.add("sill", run(ribs, -JAMB+.0004, JAMB-.0004, .0006, ticks=[*np.linspace(-.44, .44, 9), -.225, -.21, -.195, .318, .33, .342], caps="", inner=.02).warp(trod))
+    fx.add("sill", run(ribs, -JAMB+.0004, JAMB-.0004, .0004, ticks=[*np.linspace(-.44, .44, 9), -.225, -.21, -.195, .318, .33, .342], caps="", inner=.02).warp(trod))
     for x in (-.42, -.14, .15, .43):
         head, cut = screw(.0046, 40*x*9)
-        for stock, m in (("tinned", head), ("seal", cut)): fx.add(stock, m.turn("x", -90).move(x, .0152, .0712))
+        for stock, m in (("tinned", head), ("seal", cut)): fx.add(stock, m.turn("x", -90).move(x, .0046, .0712))
     # Domed rivets round the kick plate. Three have been replaced by screws.
     rng = np.random.default_rng(131)
     spots = [(x+rng.normal(0, .0028), .2345+rng.normal(0, .0012)) for x in np.linspace(-.448, .448, 9)]

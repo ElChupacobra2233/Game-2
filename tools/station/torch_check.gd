@@ -61,6 +61,7 @@ func run() -> void:
 	torch.visible = false
 	await settle(2)
 	check(torch._told==Vector4.ZERO and torch._patch==Vector4.ZERO,"Nothing stays lit")
+	await game.sound.drain()
 	game.queue_free()
 	await process_frame
 	await process_frame

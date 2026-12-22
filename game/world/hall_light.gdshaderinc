@@ -14,19 +14,19 @@ uniform vec3 hall_office = vec3(.82,.95,.86);
 uniform float hall_visitor = 0.;	// Share of the sky behind somebody.
 
 const vec3 HALL_SKY = vec3(.40,.66,1.);
-const vec3 HALL_CAGE = vec3(1.,.165,.036);
+const vec3 HALL_CAGE = vec3(1.,.150,.075);
 const vec3 HALL_ANNEX = vec3(.80,.95,.93);
 const vec3 HALL_PANE = vec3(0.,1.604,7.976);
 const vec3 HALL_LAMP = vec3(.792,1.700,6.600);
 const vec3 HALL_DESK = vec3(.1,1.34,-.4);
 // Light from the desk that has already crossed the room several times.
-const float HALL_FILL = .0014;
+const float HALL_FILL = .0040;
 // The pane lights the room harder than the film shows it. Mirror images
 // follow what the eye sees in the glass.
-const float HALL_GLARE = .30;
-const vec3 HALL_GAP = vec3(.02,.036,7.934);
-const float HALL_LEAK = 26.;
-const float HALL_BULB = 6.;
+const float HALL_GLARE = .17;
+const vec3 HALL_GAP = vec3(.04,.012,7.934);
+const float HALL_LEAK = 12.;
+const float HALL_BULB = 3.6;
 
 varying vec3 hall_position;
 varying vec3 hall_normal;
@@ -110,7 +110,13 @@ float hall_lobe(vec4 cell, float scale, vec3 n) {
 // Whoever looks down the hall stands in the light of the desk behind them.
 // The cabinet and the shelf along the walls are out of that shadow.
 float hall_stood(vec3 p) {
-	return mix(.26,1.,max(smoothstep(4.,7.3,p.z),.75*smoothstep(.34,.56,abs(p.x))));
+	return mix(.26,1.,max(smoothstep(4.,7.3,p.z),.52*smoothstep(.34,.56,abs(p.x))));
+}
+
+// The trace knows the lantern as a bare glowing jar. The rim of its plate and
+// the guard shade the wall right beside it.
+float hall_shaded(float light) {
+	return .82*light/(1.+light*.30);
 }
 
 vec3 hall_coordinates(vec3 p) {
@@ -125,7 +131,7 @@ HallLight hall_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 	vec4 sky = hall_cell(at,0.);
 	vec4 cage = hall_cell(at,1.);
 	h.around = HALL_SKY*hall_lobe(sky,HALL_FIELD_SCALE.x,r)*hall_power.x*(1.-.44*hall_visitor)
-			+HALL_CAGE*hall_lobe(cage,HALL_FIELD_SCALE.y,r)*hall_power.y;
+			+HALL_CAGE*hall_shaded(hall_lobe(cage,HALL_FIELD_SCALE.y,r)*hall_power.y);
 	if (hall_chart(p,g,uv)) {
 		vec4 e = texture(hall_light,uv);
 		vec4 s = texture(hall_shade,uv);
@@ -136,7 +142,7 @@ HallLight hall_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 		h.contact = s.a;
 		h.glass = HALL_SKY*(e.r*covered+e.g)*hall_power.x
 				*hall_relief(n,g,HALL_PANE-p,.86*smoothstep(.02,.4,s.g));
-		h.lantern = HALL_CAGE*e.b*hall_power.y
+		h.lantern = HALL_CAGE*hall_shaded(e.b*hall_power.y)
 				*hall_relief(n,g,HALL_LAMP-p,.86*smoothstep(.02,.4,h.sees_lantern));
 		h.room = hall_office*(e.a*hall_relief(n,g,HALL_DESK-p,.7)+HALL_FILL*s.a)*hall_power.z*hall_stood(p)
 				+HALL_ANNEX*annex*hall_power.w;
@@ -148,7 +154,7 @@ HallLight hall_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 	sky = hall_cell(at,0.);
 	cage = hall_cell(at,1.);
 	h.glass = HALL_SKY*hall_lobe(sky,HALL_FIELD_SCALE.x,n)*hall_power.x*(1.-.44*hall_visitor);
-	h.lantern = HALL_CAGE*hall_lobe(cage,HALL_FIELD_SCALE.y,n)*hall_power.y;
+	h.lantern = HALL_CAGE*hall_shaded(hall_lobe(cage,HALL_FIELD_SCALE.y,n)*hall_power.y);
 	h.room = hall_office*(hall_lobe(hall_cell(at,2.),HALL_FIELD_SCALE.z,n)+.6*HALL_FILL)*hall_power.z*hall_stood(p);
 	if (hall_power.w>0.) {
 		h.room += HALL_ANNEX*hall_lobe(hall_cell(at,3.),HALL_FIELD_SCALE.w,n)*hall_power.w;

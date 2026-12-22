@@ -1,32 +1,157 @@
 shader_type spatial;
 render_mode ambient_light_disabled, fog_disabled;
+#define HALL_OWN_VERTEX
 #include "res://world/hall_light.gdshaderinc"
-#include "res://world/finish_sample.gdshaderinc"
-uniform sampler2D mottle : filter_linear_mipmap, repeat_enable;
+#include "res://world/hall_material.gdshaderinc"
+// Small parts of every stock, joined into one mesh. COLOR.rgb is the stock's
+// own colour and COLOR.a its exposure, 0 on an arris. UV.y says what it is
+// made of, by the numbers in hall.gd, and UV2 holds roughness and metal.
+uniform sampler2D timber : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D timber_relief : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D brass : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D brass_relief : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec2 sheet = vec2(.76,1.42);	// The enamel, as it lies on the cabinet.
+uniform vec2 pin = vec2(.546,-1.42);		// Its drawers, and the floor.
+
+const vec3 STOVED = vec3(.1120,.1180,.1100);	// Its own colour, linear.
+const vec3 OLIVE = vec3(.050,.053,.041);		// The walls, and the door casing.
+const vec3 FRAME = vec3(.043,.050,.040);		// The steel frame inside it.
+varying vec3 part;
+varying vec3 part_face;
+
+void vertex() {
+	hall_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	hall_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
+	part = VERTEX;
+	part_face = NORMAL;
+}
 
 void fragment() {
 	vec3 g = normalize(hall_normal);
-	vec3 paint = COLOR.rgb;
-	float gloss;
-	if (UV.x>0.) {
-		vec3 coat = finish_sample(g,hall_position*UV.x).rgb;
-		NORMAL = finish_normal(NORMAL,VERTEX,coat,.0012);
-		paint *= coat;
-		gloss = UV2.x;
+	vec3 f = normalize(part_face);
+	vec3 p = hall_position;
+	vec3 v = normalize(CAMERA_POSITION_WORLD-p);
+	vec3 side = hall_shared(f,FRAGCOORD.xy);
+	vec2 at = hall_lay(part,side);
+	vec2 dx = hall_lay(dFdx(part),side), dy = hall_lay(dFdy(part),side);
+	vec4 pores = hall_grit(at,dx,dy);
+	vec3 stock = hall_linear(COLOR.rgb);
+	float kind = floor(UV.y+.5);
+	float arris = 1.-COLOR.a;
+	float rough = UV2.x, metal = UV2.y, cavity = 1.;
+	vec2 slope = vec2(0.);
+	vec3 albedo;
+	// The casing was painted with the walls and the frame with the door.
+	bool fixed = p.z>7.86 && abs(p.x)<.622 && p.y>.034 && p.y<2.26;
+	bool casing = kind==6. || fixed && kind==2.;
+	if ((kind==2. || kind==9.) && !casing) {
+		// Varnished fir. Rails run along the wall and everything else stands up.
+		bool lying = kind==9. || p.y<.17 && p.x>-.58 || abs(p.y-.966)<.046 || (p.x<-.78 && p.y>1.87 && p.y<2.04);
+		vec2 way = lying ? at : at.yx;
+		vec2 wx = lying ? dx : dx.yx, wy = lying ? dy : dy.yx;
+		vec2 scale = vec2(.625,2.5);
+		vec4 wood = textureGrad(timber,way*scale,wx*scale,wy*scale);
+		vec4 shape = textureGrad(timber_relief,way*scale,wx*scale,wy*scale);
+		slope = shape.rg*2.-1.;
+		if (!lying) slope = vec2(-slope.y,-slope.x);
+		float bare = smoothstep(.42,.72,arris+.55*(wood.a-.5)+.12*pores.z);
+		albedo = hall_linear(wood.rgb)*(1.16+.36*smoothstep(.03,.08,stock.r));
+		albedo = mix(albedo,vec3(.105,.062,.036),.6*bare);
+		// Every hand on the way out slides along the top of the rail.
+		float held = max(smoothstep(.6,.95,f.y)*step(.9,p.y),.8*smoothstep(.2,.7,arris));
+		rough = mix(wood.a,.48,held*(1.-.4*bare));
+		cavity = shape.a;
+		metal = 0.;
+	} else if (kind==1. || kind==5. || kind==8.) {
+		vec4 worn = textureGrad(brass,at*3.125,dx*3.125,dy*3.125);
+		vec4 shape = textureGrad(brass_relief,at*3.125,dx*3.125,dy*3.125);
+		slope = (shape.rg*2.-1.)*1.5;
+		float bare = max(shape.b,smoothstep(.3,.9,arris+.3*(shape.b-.5)));
+		if (kind!=1.) {
+			// Brass. The bolt's plates have gone dull and brown behind it, the
+			// hinges are plated and turn all day.
+			bool plate = kind==8. && p.x>0.;
+			float held = smoothstep(.3,.9,arris)*(plate ? .34 : .5);
+			albedo = mix(hall_linear(worn.rgb),vec3(.60,.440,.255),held)*clamp(stock.r*2.4,.2,1.);
+			rough = mix(worn.a,.26,held);
+			if (plate) {
+				// Everybody who tried the door has kept the knob bright.
+				float grip = 1.-smoothstep(.036,.041,length(p.xy-vec2(.381,.994)));
+				albedo = mix(albedo*vec3(.80,.79,.86),vec3(.36,.290,.215)*(.6+.4*bare),.85*grip);
+				rough = mix(max(rough+.10,.50),.24+.10*(1.-bare),grip);
+				slope *= mix(.35,1.,grip);
+				bare *= mix(.62,1.,grip);
+			} else if (kind==8.) {
+				albedo = mix(albedo,vec3(.42,.36,.27),.6);
+				rough = .6*rough;
+			}
+		} else {
+			// Plated steel: brown where the plating has gone.
+			stock = mix(stock,vec3(dot(stock,vec3(.3,.6,.1))),.5);
+			albedo = mix(vec3(.060,.046,.034),stock*.90+.02,.25+.75*bare);
+			rough = clamp(rough*.80+.85*(worn.a-.40),.16,.8);
+			rough = mix(rough,.24,.8*smoothstep(.5,1.,arris));
+			// Fingers keep the pulls bright.
+			float held = smoothstep(.6,.9,arris)*smoothstep(.10,.28,stock.r);
+			albedo = mix(albedo,vec3(.64,.61,.55),.9*held);
+			rough = mix(rough,.18,held);
+		}
+		metal = .25+.70*bare;
+		cavity = shape.a;
+	} else if (kind==3. || kind==4.) {
+		// Rubber and bakelite go grey with dust. Card goes brown at the edges.
+		float soil = .5+.5*pores.z;
+		vec4 worn = textureGrad(brass,at*1.7,dx*1.7,dy*1.7);
+		float spot = clamp(1.6*worn.a-.5,0.,1.);
+		if (kind==3.) {
+			albedo = mix(stock,vec3(.062,.056,.046),.10+.18*spot);
+			rough = clamp(rough+.25*(spot-.4)-.15*arris,.2,.95);
+			slope = pores.xy*.05;
+		} else {
+			albedo = stock*mix(vec3(1.),vec3(.70,.60,.46),.45*spot+.55*arris)*(1.-.12*soil);
+			slope = pores.xy*.10;
+			metal = 0.;
+		}
 	} else {
-		vec2 uv = hall_position.xy+hall_position.z*vec2(.460,1.14);
-		float wear = texture(mottle,uv*1.128).r;
-		paint *= mix(.53+.53*wear,1.,.35);
-		gloss = clamp(UV2.x+.58*(.95-wear),.09,1.);
+		// Paint on iron. The sheet holds the stoved enamel and its damage: take
+		// the wear for any colour, and the chips as they are.
+		vec2 uv = (at-pin)/sheet, gx = dx/sheet, gy = dy/sheet;
+		vec4 paint = textureGrad(surface,uv,gx,gy);
+		vec4 shape = textureGrad(relief,uv,gx,gy);
+		vec3 coat = hall_linear(paint.rgb);
+		// The cabinet that the sheet was made for. Its side has not been wiped
+		// since it was put there.
+		if (kind==7.) stock *= abs(f.z)>.7 ? .37 : .76;
+		else if (kind==6.) stock *= .85;
+		else if (casing) stock = OLIVE;
+		else if (fixed) stock = mix(FRAME,stock,.25);
+		else stock *= UV.x>0. ? .67 : .85;	// Old coats swallow light.
+		// The latch side is wiped by everybody and the hinge side by nobody.
+		if (casing || fixed) stock *= mix(.60,1.,smoothstep(-.50,.10,p.x));
+		// Doors and frames are touched in some places and in others never.
+		float rub = casing || fixed ? .86+.60*(textureGrad(grit,at.yx*vec2(.42,1.3),dx.yx*vec2(.42,1.3),dy.yx*vec2(.42,1.3)).z-.5) : 1.05;
+		float gone = smoothstep(.50,.66,arris*rub+.62*(paint.a-.45)+.16*pores.z);
+		vec3 below = kind==7. && abs(f.z)>.7 ? coat*.58 : coat;
+		albedo = mix(stock*coat/STOVED,below,smoothstep(.32,.88,1.-shape.b));
+		albedo = mix(albedo,casing || fixed ? vec3(.098,.083,.062) : vec3(.115,.088,.060),.8*gone*(1.-.5*smoothstep(.75,1.,arris)));
+		slope = (shape.rg*2.-1.)+pores.xy*.05;
+		rough = clamp(paint.a+.5*(UV2.x-.52)*shape.b+.06*pores.w,.2,.92);
+		rough = mix(rough,.42,gone);
+		metal = .55*gone;
+		cavity = shape.a;
 	}
-	vec3 n = normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
-	vec3 v = normalize(CAMERA_POSITION_WORLD-hall_position);
-	vec3 albedo = hall_linear(paint);
-	hall_base = albedo*(1.-UV2.y);
-	hall_mirror = mix(vec3(.04),albedo,UV2.y);
-	hall_seen = hall_shade_surface(hall_position,g,n,v,albedo,gloss,UV2.y,1.);
+	vec3 lean = MODEL_NORMAL_MATRIX*hall_bump(f,slope,f);
+	vec3 n = normalize(lean);
+	n = normalize(n+v*max(0.,.05-dot(n,v)));
+	float tight = rough;
+	rough = hall_spread(g,rough);
+	hall_base = albedo*(1.-metal)*cavity;
+	hall_mirror = mix(vec3(.04),albedo,metal);
+	float open = metal>.1 ? cavity : hall_shut(cavity,dot(n,v),rough);
+	hall_seen = hall_shade_metal(p,g,n,v,CAMERA_POSITION_WORLD,albedo*cavity/open,rough,tight,metal,.26,open);
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
-	ROUGHNESS = gloss;
+	ROUGHNESS = rough;
+	NORMAL = normalize(mat3(VIEW_MATRIX)*n);
 }
 #include "res://world/hall_torch.gdshaderinc"

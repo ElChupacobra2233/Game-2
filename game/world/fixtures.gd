@@ -522,7 +522,7 @@ func _join_parts(group: Node3D, batches: Dictionary, hall := false) -> void:
 			coating.fill(Vector2(mat.roughness,mat.metallic))
 			var density := PackedVector2Array()
 			density.resize(count)
-			density.fill(Vector2(mat.uv1_scale.x if mat.albedo_texture else 0.,0.))
+			density.fill(Vector2(mat.uv1_scale.x if mat.albedo_texture else 0.,_hall.stuff(mat) if hall else 0.))
 			colors.append_array(color)
 			coatings.append_array(coating)
 			finish.append_array(density)

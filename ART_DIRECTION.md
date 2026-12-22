@@ -15,16 +15,32 @@ Godot uses metres with +Y up. Dispatch faces −Z. The office measures 7.4 × 5.
 - **Records.** The green cabinet holds current work and personal effects. The brown one holds the dead files. After the register, aim at the dossier to reread it or at the pull to close the tray. Limit extension to the available room. Old saves infer `tray` from the register.
 - **Coffee counter.** Leave the spares empty beside the used filter. The hot-plate reflection disappears on power loss. The visitor chair’s spindle stays fixed. A single unseen turn within its 37 cm radius holds for the rest of the shift.
 
+## Light
+
+Everything indoors is lit by light that was traced through the furnished rooms, one layer for each source. The desk lamp, tubes, exit sign, monitors, lantern and storm can fail, dim or flash on their own, and what they leave behind is still right. Light nothing by hand. If a corner is too dark to read, move a source or a pale object into it and trace again. Let black stay black where nobody has to read anything.
+
+A flashlight is the one lamp the player aims. It hangs a hand's width below and beside the eye, trails a turn of the head by a fraction of a second and throws the uneven disc of a reflector and a bulb. It answers in every wet, painted and varnished surface. Switched off, it leaves no residue.
+
 ## The threshold
 
-Frame the glass between the warm wire cage and two hanging slickers. Weight falls from the collar loop. The amber hood collapses over a shoulder. The empty sleeves leave the stencil clear. Once the third incident has begun and the dispatcher has read the register, Road Crew can change to Exchange 02 while the coat is out of view. Save that change in `director_memory.stencil`.
+This is the picture the game is remembered by. Hold every other view to it. Stand at the end of a dark corridor with one red lamp. Cold light comes through a square of wired glass and breaks on the wet floor. Somebody stands behind the glass with a palm against it. Boot prints lead from the sill towards the viewer, and the door is bolted from the inside.
 
-Twelve wet impressions lead **in** from the drain. Leave the outer lug missing on the right and the heel worn on the left. A shallow pool catches blue light under the road files. The carpet takes up the water. The trail appears off camera on a quiet line from threat level two, or on hangup before the knock. Preserve `director_memory.tracks` across reloads. Legacy saves retain already visible prints.
+Frame the glass between the steel filing cabinet with its wire tray and three hanging slickers, two almost black and one amber. The door is the only bright thing. Chipped olive paint hangs above dark fir boards, brass has gone brown except where hands pass, and nothing is square, clean or new. Weight falls from the collar loop of each coat. The empty sleeves leave the stencil clear. Once the third incident has begun and the dispatcher has read the register, Road Crew can change to Exchange 02 while the coat is out of view. Save that change in `director_memory.stencil`.
+
+The floor is old wax over beige tile. Damp wax mirrors the room, standing water breaks the storm into glitter along the prints, and drops lie around both. The lantern draws one long broken streak. The film creeps from the sill as the night gets wetter and comes with the prints when they appear.
+
+Twelve wet impressions lead **in** from the drain, toes towards the dispatcher. Leave the bars of the sole readable. The water between them catches blue light. The carpet takes up the water. The trail appears off camera on a quiet line from threat level two, or on hangup before the knock. Preserve `director_memory.tracks` across reloads. Legacy saves retain already visible prints.
 
 - **Time card.** Only `director_memory.punched` reveals the second impression. A stroke emits `punch_impact` at 190 ms and releases at 520 ms. Restore silently. Keep Kit’s receipt clear of the drain. The desk cuts follow the receipt onto the tile and back to the coat. The tied stub keeps its four square corners. The second stamp on the receipt stays hidden until the dispatcher compares the copies.
 - **West Bench 14.** The contact plate and striking hand share 6 mm of travel. The pilot uses backup power and respects reduced flashes. Preserve separate interaction rays for the plate, viewer and bolt.
 - **Wired glass.** A pressure mark disturbs the moving water after the knock. Keep the body indistinct. The hand begins withdrawing at 10.4 seconds. Only a wet trace remains by 17 seconds. It fades by 31. Sample `threshold_age` on restore without a new sound or camera turn.
 - **Bolt.** A clockwise quarter turn withdraws the crossbar 81 mm, leaving a dark bore. Follow the saved `door_reply`. A new shift starts locked. Film shots can override `chair_yaw` and `bolt_turn` in radians.
+
+## The yard
+
+The flooded lot is a night photograph taken through a wet window. Five lamps light it: a sodium lamp far out over the cars, one at the booth, a mercury lamp by the drums, one at the gate and one above the panes. Each has a direction, a colour and haze of its own, and each goes out with its circuit. Trees, posts and cars stand as shapes against the glow of the town on low cloud. The water returns every lamp as a long broken path and rises through the night. Lightning shows the whole valley for a moment, then the dark is deeper than before.
+
+Keep the window itself present. Drops, runs and a tired film lie on the glass, and the eye focuses on either the glass or the lot. Let anything out there be seen badly at first. Rising water, a missing lamp or a car that has moved has to be found by the player, with the clue still legible at 720p.
 
 ## The empty chair
 

@@ -974,7 +974,7 @@ func _slicker() -> void:
 	var peg := _at(self,Vector3(-.89,1.955,6.062))
 	_b(peg,Vector3(.017,.004,0),Vector3(.034,.126,.079),"strap")
 	_b(peg,Vector3(.036,.004,0),Vector3(.004,.114,.067),"trim")
-	_finish("hook","8f8a7d",.27,.86)
+	_finish("hook","6a5740",.27,.86)
 	var cast := preload("res://world/coat_hook.glb").instantiate()
 	for part in cast.find_children("*","MeshInstance3D",true,false):
 		_piece(peg,part.mesh,Vector3.ZERO,"hook")
@@ -1186,7 +1186,7 @@ func _trail() -> void:
 		var turn := Basis(Vector3.UP,-weight*.119+.122*sin(i*1.31+.679))
 		var tile := Vector2(side,(i>>1)%2)
 		for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
-			var local := Vector3((uv.x-.5)*.27,0.,(uv.y-.5)*.54)
+			var local := Vector3((uv.x-.5)*.31,0.,(uv.y-.5)*.62)
 			marks.set_normal(Vector3.UP)
 			marks.set_uv((tile+uv)*.5)
 			marks.add_vertex(Vector3(x,.005,z)+turn*local)

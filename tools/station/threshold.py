@@ -24,7 +24,7 @@ def fade(low,high,x):
 
 def pack(name,*fields):
     rgba=np.dstack([np.clip(255.*v+.5,0,255).astype('uint8') for v in fields])
-    if name in ['door_enamel','seepage']:
+    if name=='door_enamel':
         # Preserve a millimetre-class pitch without paying for invisible
         # low bits in several packed channels.
         rgba=rgba & 252
@@ -275,54 +275,8 @@ def fronts(end):
     Image.fromarray(pixels).save(OUTPUT/'file_end.png',compress_level=7)
 
 
-def seepage():
-    # x follows world X and z the length of the corridor.
-    rng=np.random.default_rng(1187)
-    shape=(2048,1024)
-    v,u=np.mgrid[:shape[0],:shape[1]].astype('float32')
-    x=(u/shape[1]-.5)*1.78
-    z=4.*(1.+v/shape[0])
-    coarse=fog(rng,shape,145)
-    mid=fog(rng,shape,39)
-    grit=fog(rng,shape,9)
-    fine=fog(rng,shape,2)
-    grains=fog(rng,shape,1)
-    # Water entering under the rubber lip follows the worn grout
-    # edges. Each channel coincides with one 12-inch vinyl tile in
-    # vestibule.py. The floor falls slightly towards the cable run.
-    across=np.abs(np.mod(x+.1524,.3048)-.1524)
-    along=np.abs(np.mod(z+.1524,.3048)-.1524)
-    channel=np.minimum(across,along)
-    line=np.exp(-(channel/.0045)**2)
-    level=.083*coarse+.078*mid+.033*grit+.022*fine+.015*grains
-    level+=.179+.327*fade(4.24,7.71,z)
-    center=.047*np.sin(z*3.1)+.027*np.sin(z*7.1)
-    level+=.27*np.exp(-((x-center)/.309)**2)
-    level+=.234*np.exp(-((x+.62)/.214)**2-((z-5.637)/.372)**2)
-    level+=.109*np.exp(-((x-.42)/.151)**2-((z-5.339)/.573)**2)
-    level+=.117*line+.037*np.exp(-(channel/.022)**2)
-    level+=.143*fade(7.512,7.861,z)
-    # Islands of splashed water and small, low rings from the wet garment.
-    drops=Image.new('L',(shape[1],shape[0]))
-    d=ImageDraw.Draw(drops)
-    for i in range(13100):
-        x0,z0=rng.uniform(0,shape[1]),rng.uniform(0,shape[0])
-        r=min(9.,.84+rng.exponential(.96))
-        d.ellipse((x0-r,z0-r*.86,x0+r,z0+r*.86),fill=int(rng.integers(119,256)))
-    beads=gaussian_filter(np.asarray(drops,dtype='float32')/255.,.63)
-    # Smooth centres carry the skylight, scattered point highlights
-    # survive at the broken edges where the wax is already drying.
-    rim=gaussian_filter(fade(.465,.584,level),2.33)
-    apron=fade(7.09,7.785,z)
-    surface=.033*mid+.021*grit+.011*fine+.004*grains+.095*beads
-    height=surface*(.783-.21*apron)+.235*rim-.081*line
-    dz,dx=np.gradient(height)
-    pack('seepage',.5+dx*4.7,.5+dz*5.1,level,beads)
-
-
 if __name__=='__main__':
     hand()
     surface()
     brass()
     fronts(endcap())
-    seepage()

@@ -12,6 +12,7 @@ const PLATES := {
 	"runs":preload("res://world/finishes/pane_runs.png"),
 	"sky":preload("res://world/finishes/pane_storm.png"),
 	"rain":preload("res://world/finishes/pane_rain.png"),
+	"drops":preload("res://world/finishes/hall_drops.png"),
 	"body":preload("res://world/finishes/visitor_body.png"),
 	"palm":preload("res://world/finishes/visitor_hand.png"),
 	"left":preload("res://world/finishes/visitor_print.png")
@@ -37,13 +38,13 @@ var _synced:=false
 ## Paint, plate and print that only the hall uses: tint, roughness, metal and,
 ## under paint, the repeat of its mottle in metres.
 const STOCKS := {
-	"filing":["a5957e",.44,.16,.71],"casing":["5f6050",.42,.04,.62],"racking":["494d44",.80,.10,.57],"siding":["6c7c6b",.80,.04,.60],
+	"filing":["a5957e",.44,.16,.71],"casing":["5f6050",.42,.04,.62],"plank":["4a2f22",.44,.0,.59],
 	"lockbox":["716d62",.50,.24,.44],"register":["514f44",.5,.22,.5],"shutter":["a58d63",.80,.04,.83],
 	"cast":["472a24",.43,.22,.31],"tube_steel":["74746c",.46,.5,.47],
 	"skirting":["2a221b",.5,.0,.66],"varnish":["432b20",.36,.0,.59],"hardboard":["42301f",.55,.0,.39],
 	"binder_black":["2b2c2f",.52,.0,.23],"binder_brown":["3b2c21",.6,.0,.21],"binder_green":["2b3427",.6,.0,.22],
 	"tee":["8b8570",.5,.12,.37],"nickel":["beb8a9",.3,.8,.0],"satin":["ae9a82",.25,.84,.0],"tinned":["86827a",.44,.66,.0],
-	"rivets":["6b6458",.46,.55,.0],"fire":["55281f",.4,.03,.47],"hose":["2a2825",.62,.0,.2],"sill":["756b55",.42,.66,.0],"tack":["3a332a",.36,.5,.0],
+	"rivets":["6b6458",.46,.55,.0],"fire":["55281f",.4,.03,.47],"hose":["2a2825",.62,.0,.2],"sill":["4d4537",.38,.70,.0],"tack":["3a332a",.36,.5,.0],
 }
 
 static func stocks(s) -> void:
@@ -92,14 +93,14 @@ func sync(state: Dictionary) -> void:
 	if state.has("water_time"):
 		pane.set_shader_parameter("water_time",float(state.water_time))
 		lino.set_shader_parameter("water_time",fposmod(float(state.water_time),600.))
+		gasket.set_shader_parameter("water_time",fposmod(float(state.water_time),600.))
 	_synced=true
 
 func build(s) -> void:
 	var patina:StandardMaterial3D=s._finish("oxidized","fff3db",.414,.602,"threshold_brass",.229)
 	brass=s._hall.adopt(ShaderMaterial.new())
 	brass.shader=preload("res://world/hall_brass.gdshader")
-	brass.set_shader_parameter("surface",patina.albedo_texture)
-	brass.set_shader_parameter("density",patina.uv1_scale.x)
+	s._hall.lay(brass,s._hall.BRASS)
 	s._hall.special[patina]=brass
 	s._hall.special[s._mat.entry_tile]=lino
 	front=s._at(s,Vector3(0.,0.,8.),180.)
@@ -141,13 +142,11 @@ func _leaf(s, front:Node3D) -> void:
 			Rect2(-.505,1.212,.114,.784),Rect2(.391,1.212,.114,.784)]:
 		s._b(front,Vector3(r.get_center().x,r.get_center().y,-.018),Vector3(r.size.x,r.size.y,.116),"iron")
 		_skin_panel(skin,r)
-	_skin_panel(skin,Rect2(-.4635,.043,.927,.208),true)
+	_skin_panel(skin,Rect2(-.4635,.020,.927,.231),true)
 	enamel.shader=preload("res://world/hall_door.gdshader")
 	s._hall.adopt(enamel)
-	enamel.set_shader_parameter("surface",preload("res://world/finishes/door_enamel.png"))
-	enamel.set_shader_parameter("plate",preload("res://world/finishes/kick.png"))
+	s._hall.lay(enamel,s._hall.LEAF)
 	enamel.set_shader_parameter("runoff",preload("res://storm/runoff.png"))
-	enamel.set_shader_parameter("pools",preload("res://world/finishes/seepage.png"))
 	var face:=MeshInstance3D.new()
 	face.name="Enamel"
 	face.mesh=skin.commit()
@@ -173,11 +172,11 @@ func _frame(s,front:Node3D) -> void:
 	var strip:=MeshInstance3D.new()
 	strip.name="Door sweep"
 	var seal:=QuadMesh.new()
-	seal.size=Vector2(.931,.021)
+	seal.size=Vector2(.931,.079)
 	strip.mesh=seal
-	strip.position=Vector3(0,.036,.061)
+	strip.position=Vector3(0,.0415,.0625)
 	gasket.shader=preload("res://world/entry_sill.gdshader")
-	gasket.set_shader_parameter("pools",preload("res://world/finishes/seepage.png"))
+	s._hall.adopt(gasket)
 	strip.material_override=gasket
 	strip.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	strip.set_meta("movable",true)
@@ -255,11 +254,11 @@ func _tiles(s) -> void:
 	# in under the door.
 	lino.shader=preload("res://world/hall_floor.gdshader")
 	s._hall.adopt(lino)
-	lino.set_shader_parameter("surface",s._mat.entry_tile.albedo_texture)
-	lino.set_shader_parameter("density",s._mat.entry_tile.uv1_scale.x)
+	s._hall.lay(lino,s._hall.TILE)
 	for wet in [lino,s._water_marks]:
 		wet.set_shader_parameter("water",preload("res://world/finishes/hall_water.png"))
 		wet.set_shader_parameter("drops",preload("res://world/finishes/hall_drops.png"))
+		wet.set_shader_parameter("ripple",preload("res://world/finishes/hall_ripple.png"))
 
 func _cage(s) -> void:
 	var light:Node3D=s._at(s,BULKHEAD,-90.)
@@ -310,7 +309,7 @@ func _shelves(s) -> void:
 	ledge.name="FormsShelf"
 	s._hit(ledge,Vector3(.0,.928,.0),Vector3(.32,1.856,.302))
 	# It stands off the wall by the depth of the cap rail.
-	var unit:Node3D=s._at(ledge,Vector3(-.025,.0,.0))
+	var unit:Node3D=s._at(ledge,Vector3(-.012,.0,.0))
 	s._fixture(unit,"shelving")
 	s._fixture(unit,"shelved")
 	# The order about the line panel hangs from the casing of the closet.

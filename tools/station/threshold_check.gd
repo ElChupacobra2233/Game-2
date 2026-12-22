@@ -129,7 +129,7 @@ func _door_skin()->void:
 			plate+=.5*normal.length()
 		else:
 			area+=.5*normal.length()
-	_check(is_equal_approx(plate,.927*.208),"The steel plate changed dimensions.")
+	_check(is_equal_approx(plate,.927*.231),"The steel plate changed dimensions.")
 	_check(is_equal_approx(area,1.01*2.145-.782*.784),"Paint was lost or overlapped the glass.")
 
 func _fittings()->void:
