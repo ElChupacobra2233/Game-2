@@ -17,8 +17,9 @@ func shots_of(id:String) -> int:
 func transients() -> int:
 	return game.sound.get_children().filter(func(p): return p.has_meta("transient") and not p.is_queued_for_deletion()).size()
 
+## By its recording. Whoever lost hold of the bell has not stopped it.
 func ringing() -> bool:
-	return is_instance_valid(game.sound._ringer) and not game.sound._ringer.is_queued_for_deletion() and game.sound._ringer.playing
+	return game.sound.get_children().any(func(p): return p.get_meta("transient","")=="red" and not p.is_queued_for_deletion() and p.playing)
 
 func speaking() -> String:
 	var voice = game.sound._speech
@@ -55,7 +56,7 @@ func turn(limit:=1000) -> Dictionary:
 		wall += STEP
 		var over:bool = game.off_desk.frame(STEP,game)
 		var now := {"bell":ringing(),"row":game.menu.second_line.modulate.a==1.,"lift":shots_of("pickup")==1,"line":game.sound._open=="phone",
-			"rung":game.after.book.rung,"voice":speaking()!="","words":text().size()>0 and text().back() in TAKES}
+			"rung":game.after.book.rung,"relieved":game.after.book.relieved,"voice":speaking()!="","words":text().size()>0 and text().back() in TAKES}
 		if at.has("bell") and not now.bell: now.cut = true
 		for id in now:
 			if now[id] and not at.has(id): at[id] = i
@@ -81,7 +82,7 @@ func full(words:String,which:String,captions:=true,voice:=true,gone:=7.3) -> voi
 	# The row is printed on the stroke.
 	on(at,"row",1.91,which)
 	on(at,"lift",2.8,which)
-	for id in ["cut","line","rung"]: check(at.get(id)==at.lift,which+" / lifting it is "+id)
+	for id in ["cut","line","relieved" if words==LET_IN else "rung"]: check(at.get(id)==at.lift,which+" / lifting it is "+id)
 	if captions: on(at,"words",3.7,which)
 	else: never(at,["words"],which)
 	if voice: on(at,"voice",3.7,which)
@@ -89,7 +90,8 @@ func full(words:String,which:String,captions:=true,voice:=true,gone:=7.3) -> voi
 	on(at,"gone",gone,which)
 	check(text()==[FIRST,SECOND]+([words] if captions else []),which+" / page "+str(text()))
 	if voice: check(speaking()==TAKES[words],which+" / the voice "+speaking())
-	check(game.record.read("afterhours").rung==true,which+" / on file")
+	var book:Dictionary = game.record.read("afterhours")
+	check(book.rung==true and (book.relieved or words!=LET_IN),which+" / on file")
 
 func short(rows:Array,which:String,rung:=true) -> void:
 	check(text()==rows.slice(0,-1),which+" / before the bell "+str(text()))
@@ -104,6 +106,7 @@ func short(rows:Array,which:String,rung:=true) -> void:
 
 func nobody_yet() -> void:
 	game.after.book.rung = false
+	game.after.book.relieved = false
 
 func seconds(m:RegExMatch,first:int) -> int:
 	return int(m.get_string(first))*3600+int(m.get_string(first+1))*60+int(m.get_string(first+2))
@@ -183,17 +186,19 @@ func run() -> void:
 
 	# The first exit, in the middle of everything and from the far end of the hall.
 	leave(false,func():
+		game.player.position = Vector3(0,game.player.position.y,6.1)
 		game.shift.ringing = "red"
 		game._sync()
-		game.sound._process(.02)
+		for i in 20: game.sound._process(.05)
 		game.sound.fx("knock")
 		var line:Dictionary = game.shift._clips.handover[0]
 		game.dialogue.enqueue("handover_0",line.speaker,line.text)
-		game.player.position = Vector3(0,game.player.position.y,6.1)
-		check(transients()>1 and ringing(),"a loud night"))
+		check(transients()>1 and ringing() and game.sound._hall>.9,"a loud night at the far end"))
 	check(absf(game.record.read("auto").player.at.z-6.1)<.01,"the shift is saved where the operator stood")
-	var red:Vector3 = game.sound.RED
-	check(game.sound._listener().distance_to(red)<1.7,"it rings within reach %.2f"%game.sound._listener().distance_to(red))
+	for i in 20: game.sound._process(.05)
+	for ear in [game.player.head.global_position,game.sound._listener()]:
+		check(ear.distance_to(game.sound.RED)<1.7,"it rings within reach %.2f"%ear.distance_to(game.sound.RED))
+	check(game.sound._hall<.05,"and in this room")
 	check(game.sound.can_process() and not game.world.can_process(),"only the telephone still works")
 	full(STRANGER,"first exit")
 	await layout(STRANGER,"first exit")
@@ -252,8 +257,7 @@ func run() -> void:
 	leave(false,func():
 		game.shift.ending = "You are not off the desk."
 		game.shift.ending_id = "staffed")
-	check(game.after.book.facts.ending=="staffed","the ending is in the book")
-	short([SECOND],"still on duty") if game.after.book.rung else check(text()==[],"still on duty / an empty page")
+	check(game.after.book.facts.ending=="staffed" and text()==[],"still on duty / an empty page")
 	turn()
 	check(text()==[SECOND,STRANGER],"still on duty / "+str(text()))
 	# The one who was let in. In the demo that is somebody else, and an edition
@@ -264,23 +268,31 @@ func run() -> void:
 		play_out())
 	check(game.after.book.facts.ending=="relief" and not game.after.book.facts.let_in,"Kit is not the one who was let in")
 	full(STRANGER,"relieved")
-	game.after.book.rung = false
-	game.after.book.facts = {"let_in":true}
 	var ships:bool = ResourceLoader.exists(TAKES[LET_IN])
 	check(ships==game._campaign_ready(),"recording and edition belong together")
-	check(game.off_desk.line(game.off_desk._answer(game))==(LET_IN if ships else STRANGER),"let in / fallback")
+	# Who picks up, by the two marks in the book and the open door.
+	for row in [[false,false,STRANGER],[true,false,""],[true,true,""]]:
+		for let_in in [false,true]:
+			game.after.book.rung = row[0]
+			game.after.book.relieved = row[1]
+			game.after.book.facts = {"let_in":let_in}
+			var words:String = LET_IN if ships and let_in and not row[1] else row[2]
+			check(game.off_desk.line(game.off_desk._answer(game))==words,"who picks up / %s, let in %s"%[row,let_in])
 	if game._campaign_ready():
-		for kind in ["late_relief","long_book","staffed"]:
-			nobody_yet()
+		nobody_yet()
+		leave()
+		full(STRANGER,"a first exit before the door")
+		# Everybody knows by now that nobody picks up any more.
+		for kind in ["long_book","late_relief","late_relief","staffed"]:
+			var opened:bool = kind=="late_relief"
+			var first:bool = opened and not game.after.book.relieved
 			leave(true,func():
 				prepare(kind)
 				play_out())
-			var opened:bool = kind=="late_relief"
 			check(game.after.book.facts.let_in==opened,kind+" / the door")
-			if kind=="staffed":
-				turn()
-				check(text()==[SECOND,STRANGER],kind+" / "+str(text()))
-			else: full(LET_IN if opened else STRANGER,kind,true,true,7.86 if opened else 7.3)
+			if first: full(LET_IN,kind,true,true,7.86)
+			else: short([FIRST,SECOND] if kind!="staffed" else [SECOND],kind)
+		check(game.after.book.relieved and game.record.read("afterhours").relieved==true,"once each")
 
 	# Nothing in here can keep the window open.
 	nobody_yet()

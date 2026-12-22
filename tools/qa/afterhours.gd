@@ -131,17 +131,18 @@ func run() -> void:
 	game._title()
 	check(not offers("message") and not game.menu.has_meta("due"),"the setting removes every trace from the title")
 	game.prefs.after_hours = true
-	game.record.write("afterhours",{"due":"soon","left":-4,"told":[3,"desk"],"rung":"often","facts":{"door":"many","words":7,"let_in":1}})
+	game.record.write("afterhours",{"due":"soon","left":-4,"told":[3,"desk"],"rung":"often","relieved":1,"facts":{"door":"many","words":7,"let_in":1}})
 	game.after.setup(game.record)
 	check(not game.after.expected() and game.after.book.told==["desk"] and game.after.book.facts.is_empty(),"ignore a damaged book")
-	check(game.after.book.rung is bool and not game.after.book.rung,"nobody has picked up in a damaged book")
+	for key in ["rung","relieved"]: check(game.after.book[key] is bool and not game.after.book[key],"nobody has picked up in a damaged book / "+key)
 	# A book from before anybody could pick up, and one from after.
-	for told in [{},{"rung":true}]:
+	for told in [{},{"rung":true,"relieved":true}]:
 		var book := {"left":clock-60,"due":clock+480,"slips":2,"told":["desk"],"facts":{"open":true,"let_in":true}}
 		book.merge(told)
 		game.record.write("afterhours",book)
 		game.after.setup(game.record)
-		check(game.after.book.rung==not told.is_empty() and game.after.expected() and game.after.book.slips==2,"book on file "+str(told))
+		check(game.after.book.rung==not told.is_empty() and game.after.book.relieved==game.after.book.rung,"who has picked up "+str(told))
+		check(game.after.expected() and game.after.book.slips==2,"book on file "+str(told))
 		check(game.after.book.facts=={"open":true,"let_in":true},"facts on file")
 	game.record.erase("afterhours")
 	game.after.setup(game.record)

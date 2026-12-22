@@ -23,8 +23,9 @@ func setup(record) -> void:
 		var value: Variant = saved.get(key,0)
 		book[key] = clampi(value,0,4102444800) if value is int else 0
 	book.told = saved.told.filter(func(id): return id is String) if saved.get("told") is Array else []
-	# Whether anybody has been heard to pick up the red line yet.
-	book.rung = saved.get("rung") is bool and saved.rung
+	# Who has been heard to pick up the red line: anybody at all, and whoever
+	# the operator let in.
+	for key in ["rung","relieved"]: book[key] = saved.get(key) is bool and saved[key]
 	book.facts = _clean(saved.get("facts"))
 	facts = {}
 
@@ -58,9 +59,10 @@ func leave() -> bool:
 	book.facts = facts
 	return _write()
 
-## Somebody has picked up. Nobody does it again.
-func taken() -> void:
+## Somebody has picked up. Neither of them says it a second time.
+func taken(relief: bool) -> void:
 	book.rung = true
+	book.relieved = book.relieved or relief
 	_write()
 
 func _write() -> bool:
