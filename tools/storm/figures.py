@@ -331,6 +331,11 @@ def make_watcher(again=False):
     c.place(wardrobe.lay_coat(m, body.SPREAD))
     x = sew.untangle(c, x)
     say('coat', c.n, 'crossed', int(sew.crossings(c, x).sum()))
+    # No old coat ends in a straight line. The raised arm hitches it up on one side, and it has dropped in front.
+    j = body.joints(pose)[0]
+    up = np.sign((j['wrist_l'] - j['wrist_r'])[0] * (j['wrist_l'] - j['wrist_r'])[1])
+    turn = np.arctan2(x[:, 0] * up, -x[:, 2])
+    x[:, 1] += sew_step(-x[:, 1], -1.05, -.50) * (.024 * np.sin(turn) - .012 * np.cos(turn) + .012 * np.sin(3 * turn + 2.1) + .007 * np.sin(7 * turn + .4))
     way = [body.SPREAD, pose]
 
     def legs():
@@ -353,7 +358,7 @@ def make_watcher(again=False):
     e = finish.thin(d, y, 1900, low)
     say('thinned', len(f), len(e))
     fig = Figure(atlas)
-    coat = (.305, .295, .240)                   # wet through, no paler than a trunk
+    coat = (.435, .42, .33)
     edge = edges_of(c, RIMS)
     hood = np.isin(c.name, ['hood_l', 'hood_r', 'hood_m'])
     q, T, side = fig.cloth(c, x, f, names, coat, COAT, lambda f: (edge[c.part[f]].min(1) < .10) | hood[f].all(1))

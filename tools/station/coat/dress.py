@@ -9,7 +9,7 @@ from scipy.spatial import cKDTree
 import cut
 import tidy
 import wear
-from drop import HOOK, bent
+from drop import HOOK, WALLS, bent
 GRAIN = (dict(thick=.0034, margin=.007, substeps=17, every=2, vmax=.9), dict(thick=.0029, margin=.0025, substeps=26,
         every=2, vmax=.6), dict(thick=.0024, margin=.0011, substeps=34, every=4, vmax=.35))
 # The sleeves lay flat: two hard edges, and between them ridges and furrows from being stuffed. Line in the pattern,
@@ -211,6 +211,20 @@ class Hands:
             d = s.x - HOOK
             s.x = HOOK + np.stack([d[:, 0] * np.cos(a) + d[:, 2] * np.sin(a), d[:, 1], d[:, 2] * np.cos(a) - d[:, 0] * np.sin(a)], 1)
             s.rest(1, 4.)
+
+    def swing(s, deg, rub=.6, limit=-.585, steps=40):
+        """Taken off the wall, turned on its loop and let back. Rubber grips the panelling, so it stays turned, and one
+        shoulder stands out into the hall."""
+        a, d = np.radians(deg), s.x - HOOK
+        s.x = HOOK + np.stack([d[:, 0] * np.cos(a) + d[:, 2] * np.sin(a), d[:, 1], d[:, 2] * np.cos(a) - d[:, 0] * np.sin(a)], 1)
+        s.v = None
+        s.q = {**s.q, 'wall_friction': rub, 'limit': limit}
+        deep = min(s.x[:, 0].min() - WALLS['wall'], 0.)
+        for i in range(steps):
+            t = 1 - (i + 1) / steps
+            s.rest(2, 6., **{k: v + deep * t for k, v in WALLS.items()})
+        s.rest(30)
+        s.calm(8)
 
     def arm(s, side, deg, a=.18, b=.50, step=1.06):
         """a forearm turned about its own middle line, faster than which cloth would slip through cloth"""
@@ -474,6 +488,7 @@ def finest(h, frames=14, crumple=.8, firm=2.5, collar=4., tuck=.09, gap=.003, ne
         C.neighbours(near)
     f = Hands(C, gathered(C.c, x), 2)
     f.led = h.led
+    f.q = {**f.q, **{k: h.q[k] for k in ('wall_friction', 'limit') if k in h.q}}
     plain = wear.rest(C.c, C.H, 1e-6, C.made['wseed'], fold=C.made['fold'])
     f.ang = np.clip(wear.angles(f.x, C.H), -2.7, 2.7) + crumple * (C.rest - plain)
     C.k = C.k0 * np.where(f.on('sleeve_l', 'sleeve_r'), firm, np.where(f.on('leaf', 'collar'), collar, 1.3))

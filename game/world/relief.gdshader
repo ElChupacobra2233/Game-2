@@ -20,8 +20,8 @@ global uniform vec4 storm_state;
 // Where the lamp leaves its light on the desk: in front of her, low on her right.
 const vec3 POOL = vec3(.43,.93,-.12);
 const vec3 SODIUM = vec3(1.,.47,.17);
-const float LAMPLIT = 1.1;
-const float PANE = .55;
+const float LAMPLIT = 3.4;
+const float PANE = 1.1;
 
 // Three joints of index, middle, ring and little finger: height and depth.
 const vec2 JOINT[12] = {vec2(.0018,-.0814),vec2(-.0073,-.1208),vec2(-.0196,-.1412),

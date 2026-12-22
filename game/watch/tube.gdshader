@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode fog_disabled;
+#define ROOM_OWN_VERTEX
 #include "res://world/room_light.gdshaderinc"
 // CAM 03 on the county's set: the cheapest camera of 1988 over a desk with one
 // lamp on. What the lamp finds burns white and runs along the line, whoever
@@ -16,6 +17,12 @@ uniform float turn_on=1.;
 const float LINES=144.;	// Wide enough for the pixels of any screen.
 const vec4 TITLE=vec4(.719,.094,.207,.072);
 
+void vertex() {
+	// The lip of the cabinet touches the glass in the corners and stays behind it.
+	VERTEX.z += .0026*smoothstep(.40,.60,length(UV-.5));
+	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
+}
 float hash(vec2 p) {
 	vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
 	q+=dot(q,q.yzx+33.33);
@@ -40,7 +47,7 @@ void fragment(){
 	float grain=hash(floor(UV*vec2(620.,LINES*3.))+vec2(3.,field*5.));
 	float burn=.5*(level(uv-texel*vec2(4.+15.*grain,1.6-3.2*grain))+level(uv+texel*vec2(3.+11.*grain,1.6-3.2*grain)));
 	burn=max(burn-.27,0.)*1.5;
-	float lum=pow(signal*2.5,1.62)+burn*(.35+3.2*burn);
+	float lum=pow(signal*2.4,1.5)+burn*(.35+3.2*burn);
 	lum=1.06*lum/pow(1.+lum*lum*lum,.3333);
 	// The gain is up as far as it goes, and what it finds in the dark is itself.
 	float snow=.6*hash(floor(UV*vec2(250.,LINES))+vec2(17.,3.)*field)+.4*grain-.5;

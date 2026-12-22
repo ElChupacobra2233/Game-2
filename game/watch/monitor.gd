@@ -207,7 +207,7 @@ func _listen(nearness:float)->void:
 	coat.rotation.y=.734-.182*lean
 	for layer in [slick,blackout]:
 		layer.set_shader_parameter("listening",lean)
-		layer.set_shader_parameter("pitch",.437*(1.-lean)+.036)
+		layer.set_shader_parameter("pitch",.446*(1.-lean)+.006)
 
 func in_view(cam:Camera3D)->bool:
 	var pos:=to_local(cam.global_position)
