@@ -919,6 +919,16 @@ func _station_detail(id: String, pitch: float) -> void:
 		"bleed": _detail = _shot(id, .135, RADIO, 1.8, pitch, "weather")
 		"bearing": _detail = _shot(id, .24, FAN, 1.64, pitch, "weather")
 
+## It has been quiet for too long. The next of the rarer noises comes now.
+func stir() -> void:
+	var next := ""
+	for id in ["bleed", "siren", "ceiling"]:
+		if _available(id) and (next == "" or _detail_at[id] < _detail_at[next]):
+			next = id
+	if next != "":
+		_detail_at[next] = 0.
+		_detail_rest = minf(_detail_rest, 2.5)
+
 func _ordinary_room(delta: float) -> void:
 	if _protected():
 		_stop_detail()

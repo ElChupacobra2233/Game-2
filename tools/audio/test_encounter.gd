@@ -125,6 +125,33 @@ func room() -> void:
 	mix.sync({"time":0.})
 	check(mix._detail_at == Mixer.FIRST_DETAIL and not mix.memory_playing(), "Clock restore retained old room events")
 
+func stirred() -> void:
+	# After too much quiet the next of the rarer noises comes at once.
+	var due := {"downspout":900., "bearing":900., "bleed":700., "siren":650., "ceiling":800.}
+	mix.sync({"time":959., "rain":.87})
+	for row in [["siren",Mixer.ROAD,{}],["bleed",Mixer.RADIO,{"horror":3}],["ceiling",Mixer.OVERHEAD,{"horror":3,"power":false}]]:
+		mix._stop_detail()
+		mix.sync({"time":959., "rain":.87}.merged(row[2]))
+		mix._detail_at = due.duplicate()
+		mix._detail_rest = 19.
+		var before := room_text.size()
+		mix.stir()
+		mix._ordinary_room(2.)
+		check(not is_instance_valid(mix._detail), "No room between the gutter and the "+row[0])
+		mix._ordinary_room(1.)
+		check(mix._detail and mix._detail.position == row[1], "Not the next noise that can be made, but "+str(mix._detail))
+		check(room_text.size() == before+1 and room_text[-1] == Mixer.DETAIL_TEXT[row[0]], "Stirred without a caption")
+		check(due.keys().all(func(id): return id == row[0] or mix._detail_at[id] > 600.), "More than one noise at a time")
+	# It is no way around anything that keeps the room still.
+	for state in [{"audio_quiet":true}, {"horror":4}, {"ringing":"red"}, {"receiver":"beige"}, {"silent":true}]:
+		mix._stop_detail()
+		mix.sync(state)
+		mix._detail_at = due.duplicate()
+		mix.stir()
+		mix._ordinary_room(30.)
+		check(not is_instance_valid(mix._detail), "Stirred during " + str(state))
+	mix.sync({"time":0.})
+
 func leak() -> void:
 	var splashes: Array = []
 	var contact := func(): splashes.append(true)
@@ -311,6 +338,7 @@ func run() -> void:
 	feed.started.connect(func(id,_who,_words): posted.append(id))
 	mix.sync({"time":0.,"operator_chair":CHAIR})
 	room()
+	stirred()
 	leak()
 	restore()
 	thunder()

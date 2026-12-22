@@ -1631,14 +1631,16 @@ func _nobody() -> void:
 	if full_shift: station.punch()
 	else: director.memory.punched = true
 
-## She is on her feet, everybody is covered and nothing has happened for a
-## minute. Somebody else sees to the desk.
+## She is on her feet, everybody is covered and it will be a while until
+## anything happens. Somebody else sees to the desk.
 func _stand_in(dt:float) -> void:
 	var other = director.stand_in
+	var waited:bool = other.frame(dt,player,modal,director.quiet,hud.alert_timer>0.)
+	if other.too_quiet(director.quiet): sound.stir()
+	if not waited or shift.horror<1 or shift.state.get("chapter",1)>1 or not shift.at_rest(): return
 	var chair:Vector3 = station.operator_chair.global_position
-	var row:Dictionary = other.frame(dt,player,modal,director.quiet,chair)
-	if row.is_empty() or shift.horror<1 or shift.state.get("chapter",1)>1: return
-	if not _background_clear() or not shift.at_rest() or not director.undisturbed(shift): return
+	var row:Dictionary = other.due(dt,director.quiet,shift.time,director.next_moment(shift),player,modal,chair)
+	if row.is_empty() or not _background_clear() or not director.undisturbed(shift): return
 	other.work(row,chair)
 	director.postpone(other.HUSH)
 
