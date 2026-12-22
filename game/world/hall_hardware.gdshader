@@ -14,7 +14,7 @@ uniform vec2 sheet = vec2(.76,1.42);	// The enamel, as it lies on the cabinet.
 uniform vec2 pin = vec2(.546,-1.42);		// Its drawers, and the floor.
 
 const vec3 STOVED = vec3(.1120,.1180,.1100);	// Its own colour, linear.
-const vec3 OLIVE = vec3(.050,.053,.041);		// The walls, and the door casing.
+const vec3 OLIVE = vec3(.034,.034,.026);		// The stop inside the casing.
 const vec3 FRAME = vec3(.043,.050,.040);		// The steel frame inside it.
 varying vec3 part;
 varying vec3 part_face;
@@ -37,8 +37,14 @@ void fragment() {
 	vec4 pores = hall_grit(at,dx,dy);
 	vec3 stock = hall_linear(clamp(COLOR.rgb,0.,1.));
 	float kind = floor(UV.y+.5);
-	float arris = 1.-clamp(COLOR.a,0.,1.);
-	float rough = UV2.x, metal = UV2.y, cavity = 1.;
+	// Wear along an arris is a few millimetres wide. Once a pixel is wider, it goes
+	// into the colour of the face beside it.
+	// The pulls stand out into the hall, and hands have worn them all round.
+	float pull = kind==1. ? smoothstep(.570,.535,abs(p.x)) : 0.;
+	float arris = (1.-clamp(COLOR.a,0.,1.))*(1.-.75*(1.-pull)*smoothstep(.0022,.0075,length(fwidth(p))));
+	if (kind==1. && p.x>.6 && p.z>6.4) arris *= .30;	// Nobody handles the plates of the recorder.
+	float rough = UV2.x, metal = UV2.y, cavity = 1., glare = HALL_GLARE, damp = 0.;
+	vec2 bar = pull>.9 ? vec2(.006,1.4) : vec2(0.);	// See hall_shade_coat.
 	vec2 slope = vec2(0.);
 	vec3 albedo;
 	// The casing was painted with the walls and the frame with the door.
@@ -46,7 +52,7 @@ void fragment() {
 	bool casing = kind==6. || fixed && kind==2.;
 	if ((kind==2. || kind==9.) && !casing) {
 		// Varnished fir. Rails run along the wall and everything else stands up.
-		bool lying = kind==9. || p.y<.17 && p.x>-.58 || abs(p.y-.966)<.046 || (p.x<-.78 && p.y>1.87 && p.y<2.04);
+		bool lying = kind==9. || p.y<.17 && (p.x>-.58 || p.z>5.) || abs(p.y-.966)<.046 && (p.z>4.7035 || abs(p.x)>.6) || (p.x<-.78 && p.y>1.87 && p.y<2.04);
 		vec2 way = lying ? at : at.yx;
 		vec2 wx = lying ? dx : dx.yx, wy = lying ? dy : dy.yx;
 		vec2 scale = vec2(.625,2.5);
@@ -55,17 +61,32 @@ void fragment() {
 		slope = shape.rg*2.-1.;
 		if (!lying) slope = vec2(-slope.y,-slope.x);
 		float bare = smoothstep(.42,.72,arris+.55*(wood.a-.5)+.12*pores.z);
-		albedo = hall_linear(wood.rgb)*(1.16+.36*smoothstep(.03,.08,stock.r));
+		albedo = hall_linear(wood.rgb)*vec3(.94,1.24,.96)*(1.16+.36*smoothstep(.03,.08,stock.r));
 		albedo = mix(albedo,vec3(.105,.062,.036),.6*bare);
+		rough = wood.a;
 		if (kind==9.) {
 			// Nobody varnished the shelves. Dust and damp cartons have turned the
 			// planks grey, and their edges are rubbed down to dry fir.
 			float grain = clamp(dot(albedo,vec3(.3,.5,.2))/.0245,.35,1.9);
 			albedo = mix(vec3(.082,.064,.051)*grain,vec3(.128,.103,.078),.6*bare);
 		}
-		// Every hand on the way out slides along the top of the rail.
-		float held = max(smoothstep(.6,.95,f.y)*step(.9,p.y),.8*smoothstep(.2,.7,arris));
-		rough = mix(wood.a,.48,held*(1.-.4*bare));
+		else if (lying && p.y<1.2) {
+			// Rail and skirting have a coat more than the boards. Hands polish the
+			// round of the one and mops the bead of the other, in lengths, and
+			// between them the varnish is scuffed. Radii from joinery() in hall_set.py:
+			// the bead and the arris below it, and the shoe with the water at its foot.
+			float along = p.z+p.x, lengths = smoothstep(-.7,.8,sin(along*9.1+2.*p.y)+.6*sin(along*23.7+1.3)+.35*sin(along*61.+.7));
+			float radius = p.y>.9850 ? .0088 : p.y>.9775 ? .0024 : p.y>.1370 ? 0. : p.y>.1112 ? .0108 : p.y>.1040 ? .0030 : p.y>.0160 ? 0. : p.y>.0080 ? .0150 : .0050;
+			float foot = smoothstep(.0155,.0105,p.y);
+			albedo *= 1.-.6*max(foot,.7*smoothstep(.045,.0,p.y-.02*pores.z));
+			albedo *= p.y>.5 ? vec3(1.40,.92,.60) : vec3(1.42,1.16,.94);	// Mahogany stain on the one, floor polish on the other.
+			rough -= .22;
+			if (radius>0. && abs(f.z)<.3) {
+				rough = mix(.46,.38,lengths);
+				bar = vec2(radius,(p.y>.5 ? 2.4 : 3.6)*(.10+.90*lengths)*(1.-.4*bare));
+			}
+			slope *= 1.-foot;
+		}
 		cavity = shape.a;
 		metal = 0.;
 	} else if (kind==1. || kind==5. || kind==8.) {
@@ -146,21 +167,30 @@ void fragment() {
 		// The cabinet that the sheet was made for. Its side has not been wiped
 		// since it was put there.
 		if (kind==7.) {
-			stock *= abs(f.z)>.7 ? .51+.41*smoothstep(.02,.28,bare) : .72;
+			stock *= abs(f.z)>.7 ? vec3(1.12,.80,.56)*(1.+.80*smoothstep(.02,.28,bare)) : vec3(.93,.74,.51);
 			arris = smoothstep(.70,1.,arris);	// The sheet has worn its faces already.
+			glare = .60;	// Stoved enamel is smoother than anything put on with a brush.
 		}
-		else if (kind==6.) stock *= .85;
+		else if (kind==6.) stock *= fixed ? vec3(.54,.54,.43)*mix(.70,1.,smoothstep(.15,1.2,p.y)) : vec3(.85);	// Hands have darkened the one round the door, and boots its foot.
 		else if (casing) stock = OLIVE;
 		else if (fixed) stock = mix(FRAME,stock,.25);
-		else stock *= UV.x>0. ? .67 : .85;	// Old coats swallow light.
+		else {
+			stock *= UV.x>0. ? .67 : .85;	// Old coats swallow light.
+			if (kind==0. && p.z<6.2) glare *= .55;	// The leaf was sprayed, and has gone dull.
+		}
 		// The latch side is wiped by everybody and the hinge side by nobody.
 		if (casing || fixed) stock *= mix(.60,1.,smoothstep(-.50,.10,p.x));
 		// Doors and frames are touched in some places and in others never.
 		float rub = .86+.60*(textureGrad(grit,at.yx*vec2(.42,1.3),dx.yx*vec2(.42,1.3),dy.yx*vec2(.42,1.3)).z-.5);
 		float gone = smoothstep(.50,.66,arris*rub+.62*(paint.a-.45)+.16*pores.z);
+		// The casing sweats like the walls. The lantern finds the runs on its own side.
+		if (casing) damp = .24*smoothstep(-.24,.36,rub-.86)*smoothstep(.0,.3,p.x);
 		albedo = mix(stock*coat/STOVED,coat,smoothstep(.42,.90,bare));
-		albedo = mix(albedo,casing || fixed ? vec3(.098,.083,.062) : vec3(.108,.090,.069),.8*gone*(1.-.5*smoothstep(.75,1.,arris)));
-		slope = (shape.rg*2.-1.)*turn+pores.xy*.05;
+		// Drawers rub each other bright, and knees and trolleys the corners of the case.
+		vec3 iron = casing || fixed ? vec3(.098,.083,.062) : vec3(.108,.090,.069);
+		if (kind==7.) iron = mix(iron,vec3(.30,.285,.25),smoothstep(.55,.95,arris));
+		albedo = mix(albedo,iron,.8*gone*(kind==7. ? 1. : 1.-.5*smoothstep(.75,1.,arris)));
+		slope = (shape.rg*2.-1.)*turn*(kind==0. && p.z<6.2 ? .5 : 1.)+pores.xy*.05;	// The leaf is new and flat beside the cabinet.
 		rough = clamp(paint.a+.5*(UV2.x-.52)*shape.b+.06*pores.w,.2,.92);
 		rough = mix(rough,.42,gone);
 		metal = .55*gone;
@@ -169,17 +199,29 @@ void fragment() {
 	vec3 lean = MODEL_NORMAL_MATRIX*hall_bump(f,slope,f);
 	vec3 n = normalize(lean);
 	n = normalize(n+v*max(0.,.05-dot(n,v)));
+	// The steps of the door casing stand edge on to anybody in the hall. One that is thinner
+	// than a pixel goes into the face beside it, or it is met now and then as a black dash.
+	if (fixed && abs(p.x)<.612 && abs(f.z)<.5) n = normalize(mix(vec3(0.,0.,-1.),n,smoothstep(.7,2.6,.010*abs(dot(v,g))/min(length(dFdx(p)),length(dFdy(p))))));
+	// What is narrower than a pixel would draw a line of bright dashes.
+	// Its own faces are turned away as well and would draw a dotted black one, so
+	// it takes the light of the face that it ends.
+	float whole = bar.x>0. ? 1. : hall_whole(g);
+	vec3 shown = max(g*v,vec3(0.));
+	n = normalize(mix(normalize(sign(g)*shown*shown+.0001*n),n,whole));
+	rough = mix(.80,rough,whole);
+	glare = mix(.06,glare,whole);
 	float tight = rough;
 	rough = hall_spread(g,rough);
 	if (kind==1.) {
-		// Plated trim narrower than a pixel would draw a line of bright dashes.
-		float far = max(length(fwidth(p))-.0022,0.)/.004;
+		float far = max(mix(length(fwidth(p)),1.4*min(length(dFdx(p)),length(dFdy(p))),pull)-.0014,0.)/.004;
 		rough = sqrt(sqrt(rough*rough*rough*rough+min(.6*far*far,.7)));
 	}
 	hall_base = albedo*(1.-metal)*cavity;
 	hall_mirror = mix(vec3(.04),albedo,metal);
 	float open = metal>.1 ? cavity : hall_shut(cavity,dot(n,v),rough);
-	hall_seen = hall_shade_metal(p,g,n,v,CAMERA_POSITION_WORLD,albedo*cavity/open,rough,tight,metal,.26,open);
+	hall_seen = hall_shade_coat(p,g,n,v,CAMERA_POSITION_WORLD,albedo*cavity/open,rough,tight,metal,.26,open,glare,damp,1.,
+			kind==0. && p.z<6.2 ? .55 : (kind==2. && p.y<1.1) || casing ? mix(.5,1.,smoothstep(6.2,6.4,p.z)) : 0.,	// The leaf and the woodwork of the wall.
+			bar);
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
 	ROUGHNESS = rough;

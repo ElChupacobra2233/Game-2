@@ -18,7 +18,7 @@ const MAPS := {
 ## in full rain and under lightning, the lantern, then lamp, tubes and battery.
 const GLASS := Vector3(4.4,1.9,15.)
 const CAGE := 15.
-const ROOM := Vector3(19.,8.,5.)
+const ROOM := Vector3(19.,8.,3.7)
 ## Sheets by stock: the maps, the metres that they cover and where the top left
 ## corner is pinned. Paint hangs from the ceiling, boards from the dado rail and
 ## the enamel stands on the floor under the filing cabinet.
@@ -92,6 +92,7 @@ func finish(stock: StandardMaterial3D) -> Material:
 	if SHEETS.has(stock.resource_name):
 		m.shader = preload("res://world/hall_finish.gdshader")
 		lay(m,SHEETS[stock.resource_name])
+		m.set_shader_parameter("soaks",float(SHEETS[stock.resource_name] in [PAINT,BOARDS]))
 		if stock.resource_name=="ink_file_end":
 			m.set_shader_parameter("legend",stock.albedo_texture)
 			m.set_shader_parameter("labelled",true)

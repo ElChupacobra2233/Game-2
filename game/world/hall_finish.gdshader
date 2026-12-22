@@ -12,6 +12,7 @@ uniform float stagger = 0.;			// Sets the lantern's wall apart from the one acro
 uniform float close_up = .06;		// Slope of the pores that show close up.
 uniform sampler2D legend : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool labelled = false;		// County plate and tape on the filing cabinet.
+uniform float soaks = 0.;			// The sheet holds in relief B where water runs down it.
 
 const float PITCH = .08;	// Tongue and groove, from the dado to the skirting.
 const float LIP = .0018;
@@ -39,6 +40,7 @@ void fragment() {
 	vec2 uv = (at-pin)/sheet;
 	vec2 gx = dx/sheet, gy = dy/sheet;
 	vec2 turn = vec2(1.);
+	bool flank = g.x>.7 && abs(p.x+.577)<.014;
 	if (boarded) {
 		float d = (fract(uv.x*16.+.5)-.5)*PITCH;
 		float near = 1.-smoothstep(.15,.7,.5*length(abs(dx)+abs(dy))/LIP);
@@ -50,8 +52,12 @@ void fragment() {
 		turn.x = mod(run,2.)<.5 ? 1. : -1.;
 		uv.x = turn.x*(uv.x-run+floor(16.*fract(run*.381+.13*sign(g.x)))/16.);
 	} else {
-		uv.x -= stagger*max(round(-g.x),0.);
+		// The end of the partition has a piece of the sheet to itself.
+		uv.x -= stagger*max(round(-g.x),0.)+(flank ? .32 : 0.);
 	}
+	// Rain has found its way in over the front door and round the riser. The nearer
+	// a wall is to them, the more of the runs on it are wet tonight.
+	float leaks = flank ? 0. : g.z<-.7 ? .2+.8*smoothstep(-.1,.8,sin(6.3*p.x+4.)) : g.x<-.7 ? smoothstep(5.6,6.3,p.z) : smoothstep(6.1,7.3,p.z);
 	// Planks lie along the hall and stand up its sides.
 	bool stands = planked && abs(g.x)>.7;
 	if (stands) {
@@ -62,16 +68,23 @@ void fragment() {
 	vec4 paint = textureGrad(surface,uv,gx,gy);
 	vec4 shape = textureGrad(relief,uv,gx,gy);
 	vec2 slope = (shape.rg*2.-1.)*turn;
+	float wet = soaks*leaks*shape.b;
 	if (stands) slope = -slope.yx;
 	vec3 albedo = hall_linear(paint.rgb*pigment.rgb)*(1.+.10*pores.z);
 	if (boarded) {
-		// Old varnish has run into the joints and fills them half up.
-		albedo = max(albedo,vec3(.036,.018,.0095));
-		shape.a = mix(shape.a,1.,.5);
+		// Dirt and old varnish have filled the bottom of the joints.
+		albedo = max(albedo,vec3(.013,.0085,.0060));
+		shape.a = mix(shape.a,1.,.3);
 	}
-	// The boards beside the door stand in its draught. The weather has made them
-	// grey and much alike.
-	if (boarded && abs(g.z)>.7) albedo = mix(albedo,vec3(.084,.043,.023),.42)*vec3(1.10,1.46,2.50);
+	// The lantern has baked the varnish on its own side, and the boards beside the door
+	// have been wet every autumn. Coats have rubbed the ones under them bright, and the
+	// end of the partition has seen the most hands and the most soap.
+	if (boarded) albedo *= abs(g.z)>.7 ? vec3(.86,.75,.66) : flank ? vec3(1.42,1.48,1.58) : g.x>0. ? vec3(1.52,1.37,1.28) : vec3(1.08,1.,.80);
+	else if (flank) {
+		// Everybody who comes round it holds on to its corners.
+		float rim = smoothstep(.055+.014*sin(p.y*19.+1.)+.008*sin(p.y*47.),.0,min(4.982-p.z,p.z-4.704));
+		albedo *= vec3(1.03,1.08,.88)*mix(vec3(1.),vec3(.60,.54,.44),rim*(.25+.60*exp(-(p.y-1.32)*(p.y-1.32)/.09)));
+	}
 	float rough = clamp(paint.a+.07*pores.w,.05,1.);
 	if (labelled) {
 		vec3 ink = texture(legend,UV,-.5).rgb;
@@ -79,18 +92,24 @@ void fragment() {
 		vec2 tape = abs(UV-vec2(.2334,.7906))-vec2(.0217,.1331);
 		float screwed = step(max(plate.x,plate.y),0.);
 		float stuck = max(screwed,step(max(tape.x,tape.y),0.)*smoothstep(.04,.09,ink.r-ink.b));
-		albedo = mix(albedo,hall_linear(ink),stuck);
+		vec3 inked = hall_linear(ink);
+		inked = mix(inked,vec3(dot(inked,vec3(.3,.6,.1)))*vec3(1.25,1.,.72),.60*screwed);	// The enamel of the plate has yellowed.
+		albedo = mix(albedo,inked,stuck);
 		rough = mix(rough,mix(.78,.42,screwed),stuck);
 		slope *= 1.-.8*stuck;
 	}
-	// The side of the shelf was boarded and painted last. It is out of true,
-	// a little towards the desk, and nobody stands in its light.
-	bool flank = g.x>.7 && abs(p.x+.577)<.014;
+	albedo *= 1.-.16*wet;
+	slope *= 1.+wet;
+	rough = mix(rough,.17,wet);
+	// The side of the shelf is out of true, a little towards the desk.
 	vec3 stands_at = p;
+	float shade = 1.;
 	if (flank) {
 		g = normalize(g-vec3(0.,0.,.32));
 		stands_at.x += .03;
-		albedo *= boarded ? vec3(1.44,1.66,2.30) : vec3(2.15,2.15,2.45);
+		// The slicker hangs against its far edge and keeps the light off, and
+		// whoever stands at the shelf keeps it off the foot.
+		shade = (1.-.62*exp(-(4.978-p.z)/.060)*smoothstep(1.86,1.62,p.y))*mix(.42,1.,smoothstep(.10,1.05,p.y));
 	}
 	// Years of heat have blistered the paint round the lantern.
 	vec3 lamp = p-HALL_LAMP;
@@ -102,7 +121,8 @@ void fragment() {
 	hall_base = albedo*(1.-metallic)*cavity;
 	hall_mirror = mix(vec3(.04),albedo,metallic);
 	float open = metallic>0. ? cavity : hall_shut(cavity,dot(n,v),rough);
-	hall_seen = hall_shade_surface(stands_at,g,n,v,albedo*cavity/open,rough,metallic,open)+hall_desk(p,g,n,CAMERA_POSITION_WORLD,tight,hall_mirror)*open;
+	hall_seen = hall_shade_coat(stands_at,g,n,v,CAMERA_POSITION_WORLD,albedo*cavity/open,rough,tight,metallic,.26,open,HALL_GLARE,
+			wet,smoothstep(.0008,.0026,length(vec2(dx.x,dy.x))),flank || g.y<-.7 ? 0. : 1.,vec2(0.))*shade;
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
 	ROUGHNESS = rough;
