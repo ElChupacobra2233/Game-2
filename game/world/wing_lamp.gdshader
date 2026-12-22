@@ -6,7 +6,7 @@ shader_type spatial;
 // the glass only has to look as bright as it does to an eye in the room.
 const vec3 NEW = vec3(.80,1.,.90);
 const vec3 OLD = vec3(1.,.90,.70);
-const vec3 PINK = vec3(1.,.42,.36);
+const vec3 PINK = vec3(1.,.60,.47);
 const vec3 WARM = vec3(1.,.56,.21);
 const vec3 LENS = vec3(1.,.060,.018);
 

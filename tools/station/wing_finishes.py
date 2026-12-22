@@ -121,7 +121,7 @@ def blocks():
     height += sag * .00042
 
     # Tone: the film is thin on what stands out and thick in what lies back.
-    tone = .5 + .020 * s.noise(.60, .10, 1.2) + .013 * hair * (.6 + .4 * np.sign(sweep)) + per(-.022, .022) + .010 * s.noise(.030, .006, .9)
+    tone = .5 + .020 * s.noise(.60, .10, 1.2) + .013 * hair * (.6 + .4 * np.sign(sweep)) + per(-.008, .008) + .010 * s.noise(.030, .006, .9)
     tone += .030 * np.clip(drowned, 0., 1.) - .020 * fade(.6, 2.2, coarse)
     # Somebody touched it up with a tin that did not match.
     for x, y, w, h, shift in ((.55, .33, .16, .12, .050), (1.86, .72, .21, .09, -.045), (1.22, 1.05, .10, .15, .035)):
@@ -133,11 +133,11 @@ def blocks():
 
     # Pores that no coat has closed are full of soot, and dust lies on the ledges.
     hollow = np.maximum(0., s.soften(height, .0030) - height)
-    dirt = fade(.00007, .00042, hollow) * .85
+    pore = fade(.00007, .00042, hollow) * fade(-.001, .006, far)
     under = np.roll(height, int(.0030 / s.dy), 0) - height
-    dirt = np.maximum(dirt, .55 * fade(.0004, .0016, under))
-    dirt = np.maximum(dirt, .42 * (1. - fade(-.001, .004, far)) * fade(-1.2, 1.2, s.noise(.09, .012, 1.)))
-    dirt *= .72 + .28 * fade(-1., 1., s.noise(.25, .03, 1.1))
+    seam = (1. - fade(-.0015, .0035, far)) * fade(-.9, 1.7, s.noise(.16, .016, 1.1))
+    dirt = np.maximum(.72 * pore, np.maximum(.34 * fade(.0004, .0016, under), .30 * seam))
+    dirt *= .55 + .45 * fade(-1., 1., s.noise(.25, .03, 1.1))
 
     # What will flake first: plates of paint near an arris or a hole.
     plate, _ = s.cells(.0105, (1.15, .9), .0011)
@@ -152,7 +152,7 @@ def blocks():
     flake = s.soften(flake, .0009)
 
     rough = .57 + .035 * s.noise(.35, .05, 1.2) + .020 * hair + .16 * dirt - .05 * drowned
-    cavity = s.open(height, .0016, .0050) * (1. - .30 * dirt)
+    cavity = s.open(height, .0016, .0050) * (1. - .20 * dirt)
     save('blocks', [tone, dirt, flake, rough])
     relief(s, 'blocks_relief', height, 1. - face, cavity)
     return s
@@ -340,8 +340,8 @@ def leaf():
         wood *= (1. - .52 * np.clip(hand, 0., 1.))[..., None]
         coat -= .10 * hand
         # Bare wood in the middle of that, grey with sweat.
-        thin = hand + .16 * s.noise(.024, .004, 1., (1., 3.)) + .06 * fibre
-        bare = fade(.88, 1.05, thin) * .85
+        thin = hand + .07 * s.noise(.045, .012, 1.1, (1., 9.)) + .09 * fibre - .10 * late
+        bare = fade(.68, 1.26, thin) * .62
         # Feet and trolleys: scuffs up to the knee, black from rubber heels.
         low = np.exp(-(np.maximum(0., up - .16) / .17)**2)
         kicks = s.scratches(230, (.02, .20), (.0011, .0036), .05, .55, .02 + .98 * low * mask, .10, .45)
@@ -464,17 +464,19 @@ def walls(name, seed):
     up = plan.HEIGHT - s.y + 0. * s.x
     left = np.minimum(x - (plan.WEST if name in ('north', 'south') else plan.NORTH), (plan.EAST if name in ('north', 'south') else plan.SOUTH) - x)
     # Soot under the slab and over the lamps, dust in the corners.
-    grime = .34 * fade(2.05, 2.85, up + .10 * s.noise(.60, .10, 1.2)) + .30 * np.exp(-np.maximum(left, 0.) / .16) + .12 * fade(-.4, 1.8, s.noise(.9, .16, 1.2))
+    grime = .34 * fade(2.05, 2.85, up + .10 * s.noise(.60, .10, 1.2)) + .30 * np.exp(-np.maximum(left, 0.) / .16) + .07 * fade(-.4, 1.8, s.noise(1.1, .30, 1.3))
     grime += .26 * (1. - fade(.0, .42, up + .06 * s.noise(.3, .05, 1.)))
     grime += .10 * np.exp(-((up - .905) / .022)**2) * fade(-1., 1., s.noise(.25, .03, 1.))
     streak = s.noise(.070, .022, 1.1, (1., 24.))
     grime += .14 * fade(.5, 2.0, streak) * fade(2.75, 1.2, up)
-    # Ground water has been up here more than once. Salt blooms at its edge.
-    level = .25 + .055 * s.line(1.9, .30, 1, 1.4, 'x')[0][None, :] + .008 * s.noise(.16, .04, 1.)
-    wet = {'north': .55, 'south': 1., 'east': .9, 'west': .75}[name]
-    tide = np.exp(-((up - level) / .017)**2) * .75 + .35 * np.exp(-((up - level * .62) / .014)**2)
-    bloom = fade(.35, 1.7, s.noise(.14, .034, 1.1) + 1.3 * np.exp(-((up - level + .05) / .085)**2) - .45) * fade(.07, .02, up - level)
-    water = np.clip(wet * (.55 * tide + .95 * bloom), 0., 1.)
+    # Ground water has been up here more than once and has left its edge. Below
+    # it the wall stays damp in places, and that is where the salt comes out.
+    level = .25 + .055 * s.line(1.9, .30, 1, 1.4, 'x')[0][None, :] + .006 * s.noise(.16, .04, 1.)
+    wet = {'north': .60, 'south': 1., 'east': .85, 'west': .65}[name]
+    below = fade(.012, -.010, up - level)
+    edge = np.exp(-((up - level) / .013)**2) * .30 + .18 * np.exp(-((up - .6 * level) / .012)**2)
+    place = fade(-.3, 1.9, s.noise(.42, .10, 1.2) + .7 * np.exp(-((up - level + .06) / .07)**2) - .3)
+    water = np.clip(wet * (edge + below * (.16 + .84 * place)), 0., 1.)
     knocked = .20 + .28 * np.exp(-((up - .33) / .20)**2) + .16 * np.exp(-((up - .92) / .14)**2) + .25 * np.exp(-np.maximum(left, 0.) / .05) + .10 * s.noise(.6, .12, 1.2)
     knocked += .30 * water
     split = np.full(s.shape, .06, dtype=F)
@@ -536,7 +538,7 @@ def ground():
         grime += .46 * np.exp(-d / .045) + .14 * np.exp(-d / .16)
     # Under the leak in the slab the wax has gone white.
     ring = np.hypot((x - 2.05) / 1.15, z - 6.72) + .030 * s.noise(.22, .07, 1.1)
-    water = .55 * np.exp(-((ring - .24) / .012)**2) + .40 * np.exp(-((ring - .17) / .014)**2) + .30 * (1. - fade(.19, .25, ring)) * fade(-.8, 1.2, s.noise(.12, .035, 1.))
+    water = .34 * np.exp(-((ring - .24) / .012)**2) + .16 * np.exp(-((ring - .17) / .014)**2) + .26 * (1. - fade(.19, .25, ring)) * fade(-.8, 1.2, s.noise(.16, .05, 1.))
     # The slab under the tiles has cracked right across, and the tiles followed.
     line = [(2.95, 0.)]
     r = s.rng

@@ -53,26 +53,31 @@ BURNT = np.array([.90, .46, .36]) * .30
 TUNGSTEN = np.array([1., .60, .26])
 SOOT = [1., .96, .42, .90]			# What the glass of each lamp in the hood still lets out.
 RED = np.array([1., .105, .022])
-# The hall as one white screen in the doorway: lantern, storm and what is left
-# of the light from the dispatch room.
-DUSK = np.array([.95, .62, .40])
+# The hall as one white screen in the doorway: the sky behind the glass of the
+# front door, the lantern and what is left of the light from the dispatch room.
+DUSK = np.array([.96, 1., 1.16])
 
 # Linear colours of what stands in the room, for the light that it sends on.
 PAINT = {
-    'blocks': (.40, .38, .30), 'blueblocks': (.085, .135, .125), 'lino': (.12, .115, .095), 'acoustic': (.27, .262, .24),
-    'traction': (.028, .027, .026), 'iron': (.045, .052, .048), 'grille': (.085, .088, .080), 'arch': (.15, .13, .092),
-    'steel': (.26, .27, .25), 'brass': (.26, .17, .06), 'copper': (.30, .12, .05), 'oak': (.14, .075, .035),
-    'red': (.32, .03, .02), 'ivory': (.50, .46, .33), 'wine': (.15, .022, .014), 'coil': (.035, .032, .030),
-    'safety_yellow': (.42, .28, .055), 'seal': (.012, .013, .012), 'rubber': (.012, .013, .012), 'wainscot': (.11, .17, .155),
+    # The shell: walls, floor, slab and what is built into them.
+    'blocks': (.355, .315, .230), 'dado': (.038, .076, .069), 'lino': (.082, .070, .053), 'slab': (.190, .172, .142),
+    'cove': (.020, .019, .017), 'frame': (.070, .096, .080), 'leaf': (.120, .062, .026), 'beam': (.080, .087, .075),
+    'mortar': (.250, .225, .175), 'zinc': (.230, .238, .220), 'steel': (.26, .27, .25), 'tin': (.42, .43, .40),
+    'brass': (.26, .17, .06), 'grip': (.36, .25, .11), 'iron': (.045, .052, .048), 'void': (.002, .002, .002),
+    'stoved': (.600, .550, .410), 'urea': (.500, .435, .290), 'porcelain': (.680, .640, .530), 'hood': (.040, .057, .044),
+    'lead': (.105, .108, .106), 'cloth': (.052, .034, .023), 'pvc': (.140, .143, .130), 'twine': (.270, .205, .115),
+    'bakelite': (.016, .009, .006), 'matting': (.028, .026, .022), 'prints': (.300, .270, .200), 'seal': (.012, .013, .012),
+    'rubber': (.012, .013, .012), 'ivory': (.50, .46, .33), 'wine': (.15, .022, .014),
+    # The equipment.
+    'grille': (.085, .088, .080), 'arch': (.15, .13, .092), 'copper': (.30, .12, .05), 'oak': (.14, .075, .035),
+    'red': (.32, .03, .02), 'coil': (.035, .032, .030), 'safety_yellow': (.35, .21, .040),
     'ink_tie_lines': (.09, .10, .09), 'ink_archive': (.13, .12, .10), 'ink_cabinet_b': (.13, .13, .11), 'ink_vent': (.05, .05, .045),
-    'ink_control': (.10, .10, .09), 'ink_relay_room': (.10, .10, .09), 'ink_store': (.12, .12, .10), 'ink_battery': (.35, .33, .28),
-    'ink_keep_clear': (.4, .3, .05), 'ink_inserts': (.5, .48, .38), 'ink_exit_key': (.05, .05, .05), 'joint': (.03, .03, .03),
-    'jack': (.25, .18, .07), 'empty': (.03, .03, .03), 'dc': (.2, .1, .03),
+    'ink_battery': (.35, .33, .28), 'ink_keep_clear': (.4, .3, .05), 'ink_inserts': (.5, .48, .38), 'ink_exit_key': (.05, .05, .05),
+    'joint': (.03, .03, .03), 'jack': (.25, .18, .07), 'empty': (.03, .03, .03), 'dc': (.2, .1, .03),
     'console_Rubber': (.014, .014, .014), 'console_Metal': (.16, .16, .15), 'console_Enamel': (.07, .09, .085),
     'console_Chrome': (.36, .36, .34), 'console_PanelInk': (.07, .09, .085), 'console_Ivory': (.42, .39, .30),
     'console_RouteInk': (.10, .11, .10),
 }
-METAL = {'steel', 'brass', 'copper', 'console_Chrome', 'console_Metal'}
 
 # One chart per plane, all from the hall side of the doorway to the far walls.
 LOW = np.array([plan.SILL, 0., plan.NORTH])
@@ -125,25 +130,27 @@ def lamps():
     return out
 
 
+# White sheet right beside the lamps. It is small, far brighter than anything else
+# and hardly ever met by chance, so it is measured first and then counts as a lamp.
+MIRROR = {'tubes': lambda x: x < 3.6, 'strip': lambda x: x > 3.6}
+
+
 class Wing(office.Room):
     """The furnished line room with exactly one group of sources switched on."""
 
     BATCH = 3_000_000
 
     def __init__(self, layer, folder, depth=7):
-        self.layer = layer
-        scene = {'type': 'scene'}
+        self.layer, self.folder = layer, folder
+        scene, sheet = {'type': 'scene'}, None
         for index, (name, points, stock) in enumerate(hall.read(SOURCE)):
-            mesh = mi.Mesh(f'part{index}', len(points), len(points) // 3)
-            data = mi.traverse(mesh)
-            data['vertex_positions'] = np.ravel(points.astype('f4'))
-            data['faces'] = np.arange(len(points), dtype='u4')
-            data.update()
-            path = f'{folder}/{layer}_{index}.ply'
-            mesh.write_ply(path)
-            scene[f'part{index}'] = {'type': 'ply', 'filename': path, 'face_normals': True, 'bsdf': {
-                'type': 'twosided', 'inner': {'type': 'diffuse', 'reflectance': {
-                    'type': 'rgb', 'value': [float(v) for v in colour(name, stock)]}}}}
+            parts = [points]
+            if name == 'stoved' and layer in MIRROR:
+                near = np.repeat(MIRROR[layer](points.reshape(-1, 3, 3)[..., 0].mean(1)), 3)
+                parts, sheet = [points[~near]], (f'part{index}n', points[near], colour(name, stock))
+                scene[sheet[0]] = self.part(*sheet)
+            for k, part in enumerate(parts):
+                scene[f'part{index}{k}'] = self.part(f'part{index}{k}', part, colour(name, stock))
         glow = lambda v: {'type': 'area', 'radiance': {'type': 'rgb', 'value': [float(x) for x in v]}}
         for index, (group, a, b, radius, tone) in enumerate(lamps()):
             if group == layer:
@@ -155,10 +162,67 @@ class Wing(office.Room):
             pose = mi.ScalarTransform4f().translate([plan.SILL - .04, plan.LINTEL / 2, (plan.NEAR + plan.FAR) / 2]).rotate([0, 1, 0], 90.)
             scene['door'] = {'type': 'rectangle', 'emitter': glow(DUSK),
                              'to_world': pose.scale([(plan.FAR - plan.NEAR) / 2, plan.LINTEL / 2, 1.])}
-        self.scene = mi.load_dict(scene)
+        self.scene, self.lit = mi.load_dict(scene), None
         self.shell = scene
         self.paths = mi.load_dict({'type': 'path', 'max_depth': depth, 'hide_emitters': True})
         self.direct, self.seed, self.weight = True, 1, GREY
+        if sheet:
+            del (rest := dict(scene))[sheet[0]]
+            self.lit = mi.load_dict({**rest, **self.shine(*sheet)})
+
+    def part(self, name, points, tone):
+        """One finish of the room."""
+        mesh = mi.Mesh(name, len(points), len(points) // 3)
+        data = mi.traverse(mesh)
+        data['vertex_positions'] = np.ravel(points.astype('f4'))
+        data['faces'] = np.arange(len(points), dtype='u4')
+        data.update()
+        path = f'{self.folder}/{self.layer}_{name}.ply'
+        mesh.write_ply(path)
+        return {'type': 'ply', 'filename': path, 'face_normals': True, 'bsdf': {'type': 'twosided', 'inner': {'type': 'diffuse', 'reflectance': {
+            'type': 'rgb', 'value': [float(v) for v in tone]}}}}
+
+    def shine(self, name, points, tone, spots=24, steps=40):
+        """The same sheet as lamps: every triangle with what it gives off, all
+        bounces included. Triangles that are about as bright share one."""
+        tri = points.reshape(-1, 3, 3).astype('f8')
+        normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+        size = np.linalg.norm(normal, axis=1, keepdims=True)
+        normal = np.repeat(normal / np.maximum(size, 1e-12), spots, 0)
+        a, b = np.random.default_rng(3).random((2, len(tri), spots, 1))
+        a, b = np.where(a + b > 1., 1. - a, a), np.where(a + b > 1., 1. - b, b)
+        at = (tri[:, None, 0] + a * (tri[:, None, 1] - tri[:, None, 0]) + b * (tri[:, None, 2] - tri[:, None, 0])).reshape(-1, 3)
+        light, _ = office.Room.face(self, at + normal * 1e-4, normal, 16, 64)
+        light = light.reshape(len(tri), spots, 3).mean(1) * np.array(tone)
+        power = grey(light) * size[:, 0]
+        order = np.argsort(grey(light))
+        step = np.minimum((np.cumsum(power[order]) / power.sum() * steps).astype(int), steps - 1)
+        out = {}
+        for k in np.unique(step):
+            own = order[step == k]
+            own = own[size[own, 0] > 1e-10]
+            if not len(own): continue
+            mean = np.average(light[own], 0, size[own, 0])
+            made = self.part(f'{name}_{k}', tri[own].reshape(-1, 3), (0., 0., 0.))
+            made['emitter'] = {'type': 'area', 'radiance': {'type': 'rgb', 'value': [float(v) for v in mean]}, 'sampling_weight': 12. / steps}
+            out[f'{name}_{k}'] = made
+        return out
+
+    def bright(self, sample, *args):
+        """Sample the room with that sheet among the lamps."""
+        if not self.lit: return sample(self, *args)
+        plain, self.scene = self.scene, self.lit
+        value = sample(self, *args)
+        self.scene = plain
+        return value
+
+    def face(self, points, normals, direct, indirect):
+        light, seen = self.bright(office.Room.face, points, normals, direct, indirect)
+        if direct and self.lit: seen = office.Room.face(self, points, normals, direct, 0)[1]
+        return light, seen
+
+    def cells(self, points, direct, indirect):
+        return self.bright(office.Room.cells, points, direct, indirect)
 
     def picture(self, center, size, samples):
         """What stands around that place. The lamps are drawn by the shader."""

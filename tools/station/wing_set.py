@@ -60,9 +60,12 @@ def shell():
     fx = Fixture("shell")
     outer = JAMB+.047
     a, b = MIDDLE-outer, MIDDLE+outer
-    fx.add("blocks", quad((W, 0, N), (E-W, 0, 0), (0, H, 0), (0, 0, 1)), quad((W, 0, S), (E-W, 0, 0), (0, H, 0), (0, 0, -1)),
-           quad((E, 0, N), (0, 0, S-N), (0, H, 0), (-1, 0, 0)), quad((W, 0, N), (0, 0, a-N), (0, H, 0), (1, 0, 0)),
-           quad((W, 0, b), (0, 0, S-b), (0, H, 0), (1, 0, 0)), quad((W, LINTEL+.047, a), (0, 0, b-a), (0, H-LINTEL-.047, 0), (1, 0, 0)))
+    # Cut where the paint changes, so that the tracer can tell the two apart.
+    for low, high in ((0, plan.DADO), (plan.DADO, H)):
+        up = (0, high-low, 0)
+        fx.add("blocks", quad((W, low, N), (E-W, 0, 0), up, (0, 0, 1)), quad((W, low, S), (E-W, 0, 0), up, (0, 0, -1)), quad((E, low, N), (0, 0, S-N), up, (-1, 0, 0)),
+               quad((W, low, N), (0, 0, a-N), up, (1, 0, 0)), quad((W, low, b), (0, 0, S-b), up, (1, 0, 0)))
+    fx.add("blocks", quad((W, LINTEL+.047, a), (0, 0, b-a), (0, H-LINTEL-.047, 0), (1, 0, 0)))
     fx.add("lino", quad((W, 0, N), (E-W, 0, 0), (0, 0, S-N), (0, 1, 0)), quad((plan.SILL-.03, 0, a), (W-plan.SILL+.03, 0, 0), (0, 0, b-a), (0, 1, 0)))
     fx.add("slab", quad((W, H, N), (E-W, 0, 0), (0, 0, S-N), (0, -1, 0)))
 

@@ -31,7 +31,9 @@ class Room extends "res://world/line_room.gd":
 		return Board.new()
 
 ## Glass and lamps that the tracer supplies by itself, and lettering in the air.
-const LAMPS := ["tube","lamp","lens","flies","cobweb","power_tool","backup"]
+const LAMPS := ["glow","cobweb"]
+## The walls change their paint at this height, see wing_plan.py.
+const DADO := .904
 const CONSOLE := Vector3(2.18,0.,4.52)
 
 var groups := {}
@@ -41,15 +43,18 @@ func _initialize() -> void:
 	_dump.call_deferred()
 
 func _add(key: String, pose: Transform3D, mesh: Mesh, surface: int) -> void:
-	if not groups.has(key): groups[key] = [PackedVector3Array(),PackedVector3Array()]
 	var turn := pose.basis.inverse().transposed()
 	var data := mesh.surface_get_arrays(surface)
 	var vertices: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
 	var order: PackedInt32Array = data[Mesh.ARRAY_INDEX] if data[Mesh.ARRAY_INDEX]!=null else PackedInt32Array(range(vertices.size()))
-	for i in order:
-		groups[key][0].append(pose*vertices[i])
-		groups[key][1].append((turn*normals[i]).normalized())
+	for i in range(0,order.size(),3):
+		var face: Array[Vector3] = [pose*vertices[order[i]],pose*vertices[order[i+1]],pose*vertices[order[i+2]]]
+		var paint := "dado" if key=="blocks" and maxf(face[0].y,maxf(face[1].y,face[2].y))<DADO+.001 else key
+		if not groups.has(paint): groups[paint] = [PackedVector3Array(),PackedVector3Array()]
+		for k in 3:
+			groups[paint][0].append(face[k])
+			groups[paint][1].append((turn*normals[order[i+k]]).normalized())
 
 func _describe(key: String, m: Material) -> void:
 	if stock.has(key) or not (m is StandardMaterial3D or m is Stock): return

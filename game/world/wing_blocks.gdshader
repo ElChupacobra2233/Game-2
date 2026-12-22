@@ -9,7 +9,7 @@ uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wear : filter_linear_mipmap, repeat_disable;
 
 const vec3 UPPER = vec3(.400,.360,.262);	// Off-white of 1974, gone yellow.
-const vec3 LOWER = vec3(.036,.078,.071);	// Gloss, to be washed down.
+const vec3 LOWER = vec3(.040,.074,.066);	// Gloss, to be washed down.
 const vec3 BEFORE = vec3(.150,.172,.128);	// What was on the wall until then.
 const vec3 BARE = vec3(.215,.200,.168);
 const vec3 SALT = vec3(.480,.465,.425);
@@ -42,7 +42,7 @@ void fragment() {
 
 	// Lost paint: first down to the coat before, then to the block.
 	float split = (mark.a-.5)*.06;
-	float loose = .0020+.050*mark.b*mark.b+.05*exp(-abs(split)/.010);
+	float loose = .0020+.050*mark.b*mark.b+.05*exp(-abs(split)/.010)+.10*mark.g*mark.g;
 	float gone = smoothstep(1.-loose,1.006-loose,coat.b);
 	float deep = smoothstep(1.-.42*loose,1.008-.42*loose,coat.b);
 	float rim = gone*(1.-gone)*4.;
@@ -51,11 +51,14 @@ void fragment() {
 	rough = mix(rough,.74,gone);
 	rough = mix(rough,.92,deep);
 
-	// Ground water leaves a brown line and salt that pushes the paint off.
-	float crust = smoothstep(.38,.72,mark.g+.16*(coat.b-.5)+.16*pores.z+.10*(tone-1.)*4.);
-	albedo *= mix(vec3(1.),vec3(.66,.56,.42),smoothstep(.05,.45,mark.g)*(1.-crust));
-	albedo = mix(albedo,SALT*(.80+.25*pores.z),.82*crust);
-	rough = mix(rough,.95,max(crust,.6*smoothstep(.05,.45,mark.g)));
+	// Ground water leaves a brown edge. Where the wall never dried, salt grows
+	// out of the joints and the pores as a powder and pushes the paint off.
+	vec4 cloud = textureGrad(grit,at*1.7,dx*1.7,dy*1.7)*2.-1.;
+	float damp = mark.g;
+	albedo *= mix(vec3(1.),vec3(.70,.60,.46),smoothstep(.04,.42,damp));
+	float powder = smoothstep(.30,1.05,damp*(1.02+.42*cloud.z+.30*shape.b+.22*(1.-shape.a)+.50*gone)+.10*pores.z*damp);
+	albedo = mix(albedo,SALT*(.72+.20*pores.z),.62*powder);
+	rough = mix(rough,.95,max(powder,.5*smoothstep(.05,.45,damp)));
 
 	// Soot in the pores, dust on ledges, and hands.
 	float dirt = coat.g*(.55+.75*mark.r);
@@ -67,7 +70,7 @@ void fragment() {
 	float open = wing_hairline(split+.0016*(tone-1.)*8.+.0004*pores.z,.0013,pixel);
 	albedo = mix(albedo,vec3(.012,.011,.009),.9*open);
 	vec2 slope = shape.rg*2.-1.;
-	slope += pores.xy*mix(.10,.05,low)*(1.+1.5*max(deep,crust));
+	slope += pores.xy*mix(.10,.05,low)*(1.+1.5*max(deep,powder));
 	// The edge of a flake stands off the wall.
 	slope -= vec2(dFdx(gone)*dx.x+dFdy(gone)*dy.x,dFdx(gone)*dx.y+dFdy(gone)*dy.y)/max(dot(dx,dx)+dot(dy,dy),1e-9)*vec2(1.,-1.)*.00022;
 	NORMAL = mat3(VIEW_MATRIX)*wing_bump(g,clamp(slope,vec2(-.8),vec2(.8)));

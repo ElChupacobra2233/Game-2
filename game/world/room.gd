@@ -25,6 +25,8 @@ const SHADOWED := .546875
 ## LIVE may still light them, because it moves or throws a moving shadow.
 const TRACED := 1|4|8|16|32
 const LIVE := &"live"
+## The line room of an extended shift. Only the torch reaches in there.
+const WING := 512
 
 static var _power := Vector4(-1.,0.,0.,0.)
 static var _glow := Vector4(-1.,0.,0.,0.)

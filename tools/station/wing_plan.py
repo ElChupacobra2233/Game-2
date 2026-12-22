@@ -7,6 +7,7 @@ fixtures hold them.
 import numpy as np
 
 WEST, EAST, NORTH, SOUTH, HEIGHT = 1.056, 4.75, 4.156, 7.97, 2.85
+DADO = .904					# The walls are blue-green gloss up to here.
 # The passage to the hall: its near and far jamb, its height and its hall side.
 NEAR, FAR, LINTEL, SILL = 5.16, 6.10, 2.15, .92
 

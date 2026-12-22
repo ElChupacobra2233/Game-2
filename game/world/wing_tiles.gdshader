@@ -46,8 +46,8 @@ void fragment() {
 	albedo = mix(albedo,vec3(.034,.028,.020),.74*dirt);
 	rough = mix(rough,.90,.75*dirt);
 	// Lime where the slab has dripped.
-	float lime = smoothstep(.12,.60,mark.g+.14*pores.z);
-	albedo = mix(albedo,vec3(.215,.205,.180),.42*lime);
+	float lime = smoothstep(.08,.62,mark.g+.14*pores.z+.10*(body.a-.6));
+	albedo = mix(albedo,vec3(.180,.170,.148),.36*lime);
 	rough = mix(rough,.80,.7*lime);
 
 	float split = (mark.a-.5)*.06;

@@ -36,7 +36,10 @@ void fragment() {
 	float rough = mix(mix(.62,.46,trod),.93,dust);
 	// Yellow was painted along the edge in the eighties. Heels have had most of it.
 	float line = smoothstep(.0015,.003,edge)*(1.-smoothstep(.031,.034,edge+.003*(torn.r-.5)));
-	float kept = 1.-smoothstep(.42+.42*(1.-trod),.47+.42*(1.-trod),torn.b+.10*pores.z);
+	// Long stretches are gone where feet turn. Elsewhere it is only thin.
+	vec4 stretch = textureGrad(grit,at*.61,dx*.61,dy*.61)*2.-1.;
+	float held = .80-.62*trod+.42*stretch.z;
+	float kept = 1.-smoothstep(held,held+.16,torn.b*.55+.24+.16*pores.z);
 	line *= kept;
 	albedo = mix(albedo,YELLOW*(.62+.5*torn.r)*mix(1.,.55,dust),line);
 	rough = mix(rough,.60+.25*dust,line);
