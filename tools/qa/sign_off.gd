@@ -242,9 +242,28 @@ func run() -> void:
 	check(game.sign_off.stage=="asked","the old key does nothing")
 	game.prefs.keys_map.use = KEY_E
 	game._apply()
+	# Somebody looks something up in another window, then clicks on this one.
+	# The desktop may report the return before the click, after it or never.
+	for told in ["before","after","never"]:
+		game.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+		step(90.)
+		if told=="before": game.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+		tap("left")
+		if told=="after": game.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+		tap("left")
+		check(game.sign_off.stage=="asked" and held(),"fetching the window back is not an answer / told "+told)
+		step(.6)
 	# Another page and back. Nobody is put on the line again.
 	tap("use")
-	step(2.2)
+	check(game.sign_off.stage=="closed","the next press is")
+	step(1.)
+	game.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	step(1.6)
+	tap("left")
+	step(.2)
+	tap("enter")
+	check(game.mode=="ending" and game.menu.active=="ending","nor is it meant for a button")
+	step(.4)
 	for page in ["casebook","new"]:
 		game._command(page)
 		check(game.menu.active==("casebook" if page=="casebook" else "confirm"),"leave the report for "+page)

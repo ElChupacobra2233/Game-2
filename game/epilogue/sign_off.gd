@@ -15,6 +15,7 @@ var line := ""
 # report, asked, closed, free
 var stage := ""
 var age := 0.
+var away := false
 
 func begin(game) -> void:
 	line = game.closing.open_line
@@ -49,10 +50,18 @@ func frame(dt:float,game) -> void:
 			if age>=STILL: _offer(game)
 		"free": _rise(menu.choices,dt)
 
+## The page can wait behind another window. A click that fetches it back is
+## meant for the window, not for the receiver.
+func attention(here:bool) -> void:
+	away = not here
+	age = 0.
+
 ## True while the page keeps every press to itself.
 func takes(game,deliberate:bool) -> bool:
-	if game.menu.active!="ending" or (stage=="free" and age>=DEAF): return false
-	if deliberate and age>=DEAF and line!="":
+	if game.menu.active!="ending" or (stage=="free" and age>=DEAF and not away): return false
+	# Some desktops deliver that click before they report the window is back.
+	if away: attention(true)
+	elif deliberate and age>=DEAF and line!="":
 		# Nobody hangs up before the page has said that this is what it does.
 		if stage=="report": _ask(game)
 		elif stage=="asked": _hang_up(game)
@@ -63,6 +72,7 @@ func _turn(id:String) -> void:
 	age = 0.
 
 func _draw(game) -> void:
+	away = false
 	game.menu.end_card(game.shift.ending,game.shift.chapter_title if game.full_shift else "THE WRONG TIME",
 		WORDS[line][0] if line!="" else "")
 

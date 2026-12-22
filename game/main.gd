@@ -890,6 +890,8 @@ func _notification(what:int) -> void:
 		_quit()
 	elif what==NOTIFICATION_APPLICATION_FOCUS_OUT and mode=="play":
 		_pause()
+	elif mode=="ending" and what in [NOTIFICATION_WM_WINDOW_FOCUS_IN,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		sign_off.attention(what==NOTIFICATION_WM_WINDOW_FOCUS_IN)
 
 func _quit(discard_changes:=false,card:=false) -> void:
 	if quitting: return
