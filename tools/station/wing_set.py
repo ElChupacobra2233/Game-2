@@ -73,7 +73,8 @@ def shell():
 def skirting():
     """Black rubber cove, glued on in 1961. It has let go in two places."""
     fx = Fixture("skirting")
-    line = [(.0195, .0008), (.0190, .0035, .0010), (.0090, .0065), (.0050, .0130), (.0038, .0300), (.0034, .0985), (.0022, .1010), (0, .1012)]
+    # The last point is behind it at the foot. Without it the hollow outline counts as its own back.
+    line = [(.0195, .0008), (.0190, .0035, .0010), (.0090, .0065), (.0050, .0130), (.0038, .0300), (.0034, .0985), (.0022, .1010), (0, .1012), (0, .0008)]
     wave = lumps(301, .55)
 
     def length(x0, x1, seed, loose=()):
@@ -671,8 +672,7 @@ def mats():
         m.n = np.where(m.n[:, 1:2] < 0, -m.n, m.n)
         flat = (m.p[:, 0]-cx)/w+.5, (m.p[:, 2]-cz)/d+.5
         m.uv = np.stack([np.minimum(flat[0], 1-flat[0])*w, np.minimum(flat[1], 1-flat[1])*d], 1)
-        lo = Mesh(m.p*[1, 0, 1]+[0, .0012, 0], -m.n, m.t, 1., m.uv, m.tone*.5) if curl else None
-        fx.add("matting", m, *([lo] if lo is not None else []))
+        fx.add("matting", m)
     mat(3.652, 6.046, .957, 2.390, 471, (-1, -1, .34, .040))
     mat(2.180, 5.188, 1.391, .840, 472)
 
@@ -797,19 +797,108 @@ def sheltered(walls, reach=.11):
         m.tone = m.tone*(fair/np.maximum(share, 1e-6))[:, None]
 
 
+# Where a head, the flashlight or the camera in the hall can be: x, y and z.
+STANDS = ((1.08, 4.42), (.72, 1.86), (4.12, 7.92)), ((-.89, 1.08), (.72, 2.76), (4.00, 7.96))
+# The part of the floor that is free, away from the door leaf.
+FREE = (1.30, 4.20), (4.95, 7.30)
+# Keys, counters and plugs move, and the light is traced from the lamps: they stay whole.
+WHOLE = {"board", "plug", "jewel", "striplight", "hood", "emergency"}
+# Paper and dirt are drawn from both sides, and what lies behind them shows through.
+SHEER = {"prints", "cobweb"}
+
+
+def in_sight(walls, rounds=5000):
+    """Leave out what nobody ever sees and no lamp falls on: backs against the wall,
+    undersides, whatever is shut in. From every triangle lines go out at random to
+    where an eye or a lamp can be, until one of them gets through.
+    A face that is only ever seen from behind is a hole in the picture and is named."""
+    import mitsuba as mi
+    import drjit as dr
+    mi.set_variant("llvm_ad_rgb")
+    rng = np.random.default_rng(1400)
+    items = [(name, stock, m) for name, fx in shop.fixtures.items() for stock, parts in fx.parts.items() for m in parts]
+    P, T, base = [], [], 0
+    for m in [m for _, stock, m in items if stock not in SHEER | {"glow"}]+walls:
+        P.append(m.p); T.append(m.t+base); base += len(m.p)
+    P, T = np.concatenate(P), np.concatenate(T)
+    mesh = mi.Mesh("room", len(P), len(T))
+    params = mi.traverse(mesh)
+    params["vertex_positions"] = P.astype("f4").ravel()
+    params["faces"] = T.astype("u4").ravel()
+    params.update()
+    scene = mi.load_dict({"type": "scene", "room": mesh})
+    lamps = np.concatenate([m.p for _, stock, m in items if stock == "glow"])
+    corner = np.concatenate([m.p[m.t] for _, _, m in items])
+    way = np.cross(corner[:, 1]-corner[:, 0], corner[:, 2]-corner[:, 0])
+    way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-12)
+    both = np.concatenate([np.full(len(m.t), stock in SHEER) for _, stock, m in items])
+    seen = np.concatenate([np.full(len(m.t), name in WHOLE) for name, _, m in items])
+    behind = np.zeros((2, len(seen)))
+    done = 0
+    while done < rounds and not seen.all():
+        left = np.flatnonzero(~seen)
+        lines = min(max(1, 1500000//len(left)), rounds-done); done += lines
+        who = np.repeat(left, lines)
+        u, v = np.sqrt(rng.random(len(who)))[:, None], rng.random(len(who))[:, None]
+        at = corner[who, 0]*(1-u)+corner[who, 1]*u*(1-v)+corner[who, 2]*u*v
+        low, high = np.array(STANDS)[rng.integers(0, 2, len(who))].transpose(2, 0, 1)
+        to = low+(high-low)*rng.random((len(who), 3))
+        lit = rng.random(len(who)) < .25
+        to[lit] = lamps[rng.integers(0, len(lamps), lit.sum())]
+        ray = to-at
+        far = np.linalg.norm(ray, axis=1)
+        ray /= far[:, None]
+        side = np.einsum("ij,ij->i", ray, way[who])
+        side = np.where(both[who], 1., np.where(abs(side) > .002, np.sign(side), 0.))
+        inside = ~lit & (to[:, 0] > FREE[0][0]) & (to[:, 0] < FREE[0][1]) & (to[:, 2] > FREE[1][0]) & (to[:, 2] < FREE[1][1])
+        fair = (side > 0) | (side < 0) & inside
+        who, at, ray, far, side = who[fair], at[fair]+np.where(both[who, None], ray, side[:, None]*way[who])[fair]*.0004, ray[fair], far[fair], side[fair]
+        clear = ~np.array(scene.ray_test(mi.Ray3f(mi.Point3f(at.T.astype("f4")), mi.Vector3f(ray.T.astype("f4")), mi.Float(far.astype("f4")*.999), 0., mi.Color0f())))
+        seen[who[clear & (side > 0)]] = True
+        for k, some in enumerate((side < 0, clear & (side < 0))): behind[k] += np.bincount(who[some], minlength=len(seen))
+    size = np.linalg.norm(np.cross(corner[:, 1]-corner[:, 0], corner[:, 2]-corner[:, 0]), axis=1)/2
+    shown = size*behind[1]/np.maximum(behind[0], 1)*~seen*1e4
+    start = 0
+    for name, stock, m in items:
+        span = slice(start, start+len(m.t)); start = span.stop
+        keep, turned = seen[span], way[span]
+        if shown[span].sum() > 5.: print(f"{name}: {shown[span].sum():.0f} cm2 of {stock} round {m.p.mean(0).round(2).tolist()} show their back")
+        if keep.all(): continue
+        # A gap in a smooth surface is one the lines have missed.
+        _, weld = np.unique(np.round(m.p, 5), axis=0, return_inverse=True)
+        edge = np.sort(weld.reshape(-1)[m.t][:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), 1)
+        _, key = np.unique(edge, axis=0, return_inverse=True)
+        owner = np.repeat(np.arange(len(m.t)), 3)
+        order = np.argsort(key.reshape(-1), kind="stable")
+        a, b = order[:-1], order[1:]
+        same = key.reshape(-1)[a] == key.reshape(-1)[b]
+        a, b = owner[a[same]], owner[b[same]]
+        level = np.einsum("ij,ij->i", turned[a], turned[b]) > .77
+        round_ = np.bincount(a[level], keep[b[level]], len(m.t))+np.bincount(b[level], keep[a[level]], len(m.t))
+        keep = keep | (round_ >= 2)
+        used, m.t = np.unique(m.t[keep], return_inverse=True)[0], m.t[keep]
+        new = np.zeros(len(m.p), int); new[used] = np.arange(len(used))
+        m.t = new[m.t]
+        m.p, m.n, m.e, m.uv, m.tone = m.p[used], m.n[used], m.e[used], m.uv[used], m.tone[used]
+    for fx in shop.fixtures.values():
+        fx.parts = {k: some for k, v in fx.parts.items() if (some := [m for m in v if len(m.t)])}
+
+
 def build():
     from wing_gear import GEAR
     for make in (shell, skirting, frame, door, stop, casing, beams, services, switch, ladder, striplight, hood, emergency, mats, webs, pencils, traces, flies, *GEAR): make()
     flat = {"blocks", "lino", "slab", "cobweb", "glow", "board", "drums", "jewel"}
     keep = {name: {k: fx.parts.pop(k) for k in list(fx.parts) if k in flat} for name, fx in shop.fixtures.items()}
-    sheltered([box(.10, 3., 3.9, .001).move(E+.05, 1.45, 6.06), box(3.8, 3., .10, .001).move(2.9, 1.45, N-.05), box(3.8, 3., .10, .001).move(2.9, 1.45, S+.05),
-               box(3.9, .10, 3.9, .001).move(2.88, -.05, 6.06), box(3.9, .10, 3.9, .001).move(2.88, H+.05, 6.06),
-               box(.10, 3., .9, .001).move(W-.05, 1.45, 4.7), box(.10, 3., 1.8, .001).move(W-.05, 1.45, 7.03), box(.10, .65, 1., .001).move(W-.05, 2.53, MIDDLE)])
+    walls = [box(.10, 3., 3.9, .001).move(E+.05, 1.45, 6.06), box(3.8, 3., .10, .001).move(2.9, 1.45, N-.05), box(3.8, 3., .10, .001).move(2.9, 1.45, S+.05),
+             box(3.9, .10, 3.9, .001).move(2.88, -.05, 6.06), box(3.9, .10, 3.9, .001).move(2.88, H+.05, 6.06),
+             box(.10, 3., .9, .001).move(W-.05, 1.45, 4.7), box(.10, 3., 1.8, .001).move(W-.05, 1.45, 7.03), box(.10, .65, 1., .001).move(W-.05, 2.53, MIDDLE)]
+    sheltered(walls)
     for name, parts in keep.items(): shop.fixtures[name].parts.update(parts)
     # Everything stands where it was built, so the scene has no poses in it.
     for fx in shop.fixtures.values():
         fx.parts = {k: [fx.world(m) for m in v] for k, v in fx.parts.items()}
         fx.at, fx.yaw = (0, 0, 0), 0.
+    if "whole" not in sys.argv: in_sight(walls)
     shop.export(OUT, "tools/station/wing_set.py")
 
 

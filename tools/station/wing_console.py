@@ -339,7 +339,7 @@ def quad(x0, y0, x1, y1, z):
 
 
 def model():
-    from wing_gear import cap, disc, jewel_seat, laid, nut, slit, slot, stud, surround_
+    from wing_gear import cap, disc, jewel_seat, laid, nut, outwards, slit, slot, stud, surround_
     fx = Fixture("housing")
     put_ = lambda stock, *ms: fx.add(stock, *[slope(m) for m in ms])
     lay = lambda *ms: put_("console", *[laid(m) for m in ms])
@@ -356,7 +356,7 @@ def model():
     lay(slab(*HAZARD, .0024))
     for a in (HAZARD[0]+.0080, HAZARD[2]-.0080):
         for b in (HAZARD[1]+.0080, HAZARD[3]-.0080): put_("tin", stud(.0036, .0014, 7).move(a, b, .0024)); put_("seal", slot(.0034, .0038, 900*a+300*b).move(a, b, 0))
-    gauge(put_, lay, lathe)
+    gauge(put_, lay, lathe, outwards)
     rim = lambda t, high: [(0, .0004), (0, high*.80), (t*.18, high), (t*.82, high), (t, high*.72), (t, 0)]
     # The meter: a moulded case, its window, and a cover over the works below it.
     cx, cy, a, b = METER
@@ -369,7 +369,9 @@ def model():
         put_("enamel_black", quad(x-a/2, y-b/2, x+a/2, y+b/2, .0012))
     for i, (x, y, a, b) in enumerate(KEYS): lay(surround_(x-a/2-.0015, y-b/2-.0015, x+a/2+.0015, y+b/2+.0015, rim(.0080, .0150)))
     # Fins keep a sleeve from pressing two keys at once.
-    fin = lambda x, high, long_, seed: rubs(plate([(-long_/2, 0), (long_/2, 0), (long_/2, high*.55), (long_/2-high*.45, high), (-long_/2+high*.45, high), (-long_/2, high*.55)], .0042, .0012, .004, -.0008).turn("x", 90).turn("z", 90), seed, .03).move(x, 0, 0)
+    def fin(x, high, long_, seed):
+        side = plate([(-long_/2, 0), (long_/2, 0), (long_/2, high*.55), (long_/2-high*.45, high), (-long_/2+high*.45, high), (-long_/2, high*.55)], .0025, .0012, .004)
+        return rubs((side+side.turn("y", 180)).move(0, 0, .0017).turn("x", 90).turn("z", 90), seed, .03).move(x, 0, 0)
     for i in range(4):
         for s in (-1, 1): put_("rack", fin(KEYS[i][0]+s*.1080, .0440, .1040, 1201+2*i+s).move(0, -.2100, .0030).kept(.55).shade(.86))
     for s in (-1, 1): put_("steel", fin(KEYS[4][0]+s*.0920, .0560, .0980, 1211+s).move(0, KEYS[4][1]+.0010, .0024).kept(.5).handled(.72))
@@ -412,14 +414,14 @@ def model():
     shop.export(MODEL, "tools/station/wing_console.py")
 
 
-def gauge(put_, lay, lathe):
+def gauge(put_, lay, lathe, outwards):
     """Twelve inches of cast iron with a brass ring, screwed on from the front."""
     x, y, r = DIAL
     a = np.arange(41)[:-1]*2*pi/40
     p = np.column_stack([x+r*np.cos(a), y+r*np.sin(a), np.full(40, .0100)])
     lay(Mesh(np.vstack([p, [x, y, .0100]]), np.tile([0, 0, 1.], (41, 1)), [(k, (k+1) % 40, 40) for k in range(40)]))
     ring = lambda line, n=48: lathe(line, n, 0., axis="z").move(x, y, 0)
-    put_("enamel_black", ring([(.1550, .0002, 0), (.1550, .0060, 0), (.1520, .0085, 0), (.1470, .0095, 0), (.1470, .0240, 0), (.1440, .0270, 0)]).kept(.35).shade(dirt(1231, .06, .3)))
+    put_("enamel_black", outwards(ring([(.1550, .0002, 0), (.1550, .0060, 0), (.1520, .0085, 0), (.1470, .0095, 0), (.1470, .0240, 0), (.1440, .0270, 0)])).kept(.35).shade(dirt(1231, .06, .3)))
     put_("chrome", ring([(.1445, .0262, 0), (.1430, .0300, 0), (.1400, .0318, 0), (.1360, .0312, 0), (.1335, .0290, 0), (.1330, .0270, 0)]).kept(.2).shade(dirt(1232, .05, .5)))
     put_("enamel_black", ring([(.1332, .0275, 0), (.1338, .0098, 0)]))
     for k in range(3):

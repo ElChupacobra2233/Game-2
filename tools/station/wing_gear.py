@@ -25,6 +25,12 @@ def post(outline, y0, y1, r=.0012, seg=1, ticks=(), caps="both", inner=.005):
     return run([(z, -x) for x, z, *_ in outline], y0, y1, r, seg, True, ticks, caps, inner).turn("z", 90)
 
 
+def outwards(m):
+    """The kit reads the outer side of a turned piece off its outline. A waisted one
+    fools it, and what faces inwards is not drawn. This turns such a piece round."""
+    return Mesh(m.p, -m.n, m.t, m.e, m.uv, m.tone)
+
+
 def disc(r, x, y, z, n=6):
     """A dark hole seen from the front."""
     a = np.arange(n)*2*pi/n
@@ -416,7 +422,7 @@ def jar(put, n, rng):
     top = h+.0230
     for s in (-1, 1):
         x, z = s*.1380, -.0300
-        put("strap_lead", lathe([(.0240, 0, 0), (.0235, .0040, 0), (.0160, .0085, 0), (.0132, .0360, 0)], 10, 0.).kept(.3).move(x, top, z))
+        put("strap_lead", outwards(lathe([(.0240, 0, 0), (.0235, .0040, 0), (.0160, .0085, 0), (.0132, .0360, 0)], 10, 0.)).kept(.3).move(x, top, z))
         put("steel", nut(.0100, .0080, 6, 30*n+20*s).turn("x", -90).move(x, top+.0390, z))
     # Vent cap: a fluted collar to turn it by, a flat crown with its holes, and on
     # two cells the porcelain thimble that came with the last lot.
@@ -572,7 +578,7 @@ def terminals():
     fx = Fixture("terminals", (2.813, 1.678, 7.945), 180)
     rng = np.random.default_rng(1001)
     w, h = 1.8940, 1.1210
-    fx.add("rack", rubs(mitred([(-.0320, .0960), (-.0320, .1010), (0, .1010, .0024), (0, -.0250)], [(-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2)], r=.0024, seg=1, cuts=6), 1002, .2).shade(dirt(1003, .4, .3)))
+    fx.add("rack", rubs(mitred([(-.0022, .0220), (-.0022, .0986), (-.0320, .0986), (-.0320, .1010), (0, .1010, .0024), (0, -.0250)], [(-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2)], r=.0024, seg=1, cuts=6), 1002, .2).shade(dirt(1003, .4, .3)))
     # Tray of sheet iron behind, painted once.
     fx.add("tray", box(w-.0040, h-.0040, .0040, .0010, 1, (8, 6, 0)).move(0, 0, .0200).shade(dirt(1004, .3, .3)))
     for i in range(3): fx.add("rack", box(.0260, h-.0500, .0560, .0016, 1, (0, 5, 0), 1., "ZyY").move(-.4610+.4560*i, 0, .0500).shade(dirt(1005+i, .3, .3)))
@@ -860,8 +866,8 @@ def plug():
     fx = Fixture("plug")
     body, spring, _ = shell()
     fx.add("bakelite", body); fx.add("tin", spring)
-    fx.add("brass", lathe([(.0118, .0215, 0), (.0118, .0190, 0), (.0070, .0186, 0), (.0070, -.0060, 0)], 12, 0., axis="z").kept(.1).handled(.3))
-    fx.add("rubber", lathe([(.0073, -.0060, 0), (.0073, -.0085, 0)], 12, 0., axis="z"))
+    fx.add("brass", outwards(lathe([(.0118, .0215, 0), (.0118, .0190, 0), (.0070, .0186, 0), (.0070, -.0060, 0)], 12, 0., axis="z")).kept(.1).handled(.3))
+    fx.add("rubber", outwards(lathe([(.0073, -.0060, 0), (.0073, -.0085, 0)], 12, 0., axis="z")))
     fx.add("brass", lathe([(.0070, -.0085, 0), (.0070, -.0150, 0), (.0050, -.0185, 0), (.0070, -.0225, 0), (.0062, -.0280, 0), (0, -.0320, 0)], 12, 0., axis="z").kept(.1).handled(.3))
 
 
