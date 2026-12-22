@@ -8,6 +8,7 @@ signal effect(id: String)
 signal trace(id: String)
 signal checkpoint
 
+const RingBack = preload("res://sim/ring_back.gd")
 const LEAD := 540.0
 const BUS := 960.0          # 00:03 -> 00:12
 const MEDIC := 1320.0       # 00:09 -> 00:18
@@ -108,7 +109,7 @@ const DEFAULTS := {
     "knock_eta": -1.0, "power": true,
     "skip": false, "warmup": false, "filing": false, "choices": [], "changed": 0,
     "trust": {"Cal": 0, "Ora": 0, "Vega": 0, "Tess": 0},
-    "voice": "", "voice_log": {}, "ending": "", "ending_id": ""
+    "voice": "", "voice_log": {}, "rings": {}, "ending": "", "ending_id": ""
 }
 
 var time := 0.0
@@ -118,6 +119,9 @@ var rain := 0.35
 var ringing := ""
 var line_notice := ""
 var pending_red := ""
+# Whose number the beige set shows while it rings, and who is ringing back.
+var incoming_number := "6211"
+var called_back := ""
 var standby_ready := false
 var ending := ""
 var ending_id := ""
@@ -129,6 +133,10 @@ var state: Dictionary = DEFAULTS.duplicate(true)
 # Whether the host lets the night pass while she sits still. Never saved.
 # The simulation only has to know what to tell her.
 var passes := true
+# Whether something is being said or shown in the room just now, and when the
+# idle pair repeats a number. Both are the host's. A caller waits for them.
+var listening := false
+var pair_repeats := INF
 var _clips: Dictionary
 var _second := -1
 var _waiting := false
@@ -150,6 +158,8 @@ func restore(data: Dictionary) -> void:
         state.ambulance_sent = state.medic_route == "Ridge"
     history = data.history.duplicate()
     time = clampf(float(data.get("time", 0.0)), 0.0, SELF + LEAD)
+    if not data.state.has("rings"):
+        RingBack.plan(self)
     _refresh()
 
 func _clock(t: float, seconds := false) -> String:
@@ -279,6 +289,7 @@ func _road_note(clip:String) -> void:
         return
     if ROAD_NOTES[clip]!="":
         _log(ROAD_NOTES[clip])
+    RingBack.plan(self)
     _refresh()
 
 func _detail(clip:String) -> void:
@@ -451,6 +462,11 @@ func _rewrite() -> void:
         state.changed += 1
         var change := "%s tape changed. Compare on CRT." % NAMES[id] if is_revised(id) else "%s   /   original tape back on line." % NAMES[id]
         _log(change)
+        if (id == "medic" and _medic_safe()) or (id == "relay" and _relay_safe()):
+            # Nothing in the room says so. The people themselves will ring.
+            RingBack.rescued(self,id)
+            continue
+        RingBack.undone(self,id)
         alert.emit(change)
         effect.emit("beep")
 
@@ -532,6 +548,7 @@ func _refresh_line() -> void:
     # A second forecast is visible while the handset is off the hook.
     # Only a free line can drive the actual ringer or be answered.
     pending_red = ""
+    called_back = ""
     line_notice = _incoming_line()
     ringing = "" if line_notice=="waiting" else line_notice
     if pending_red!="":
@@ -548,20 +565,37 @@ func _watch_strip() -> String:
         return "-- CRT / WAIT AVAILABLE --"
     return "--------------------------"
 
-func _incoming_line() -> String:
-    if ending != "":
-        return ""
+func _unheard() -> String:
+    # The first forecast on the red line that nobody has picked up yet.
     for id in WHEN:
         if _active(id) and state.records.has(id) and not state.read.has(id):
-            pending_red = id
-            return "waiting" if state.contact == "red" else "red"
+            return id
+    return ""
+
+func _incoming_line() -> String:
+    incoming_number = "6211"
+    if ending != "":
+        return ""
+    var unheard := _unheard()
+    if unheard != "":
+        pending_red = unheard
+        return "waiting" if state.contact == "red" else "red"
     # There is only one outside line. Ora can ring a free phone or
     # wait for Cal or Lenora to hang up while her offer is still open.
-    if state.contact not in ["", "red"]:
-        return ""
-    if _clinic_available() and not _seen("clinic_alarm"):
+    var free: bool = state.contact in ["", "red"]
+    if free and _clinic_available() and not _seen("clinic_alarm"):
         return "beige"
-    if 1460.0 <= time and time < BUS + LEAD and not _medic_safe() and not _seen("motel_alarm"):
+    if free and 1460.0 <= time and time < BUS + LEAD and not _medic_safe() and not _seen("motel_alarm"):
+        return "beige"
+    # Everybody in trouble goes first.
+    var caller := RingBack.calling(self)
+    if caller in RingBack.RED and state.contact != "red":
+        called_back = caller
+        pending_red = caller + "/back"
+        return "red"
+    if RingBack.BEIGE.has(caller) and free:
+        called_back = caller
+        incoming_number = caller
         return "beige"
     return ""
 
@@ -575,7 +609,7 @@ func tick(delta: float) -> void:
         for point in INDEX:
             if point > time and point < next:
                 next = point
-        for eta in [state.intercept_eta, state.medic_eta, state.relay_eta, state.knock_eta]:
+        for eta in [state.intercept_eta, state.medic_eta, state.relay_eta, state.knock_eta] + RingBack.moments(state.rings):
             if eta > time and eta < next:
                 next = eta
         time = next
@@ -661,6 +695,7 @@ func _at_time() -> void:
                 _dial("6211")
             else:
                 alert.emit("Pine Rest • clinic van on site. Call by 00:16:30.")
+        RingBack.plan(self)
     elif time == MEDIC + LEAD:
         state.medic_result = "saved" if _medic_safe() else "lost"
         state.trust.Ora += 1 if _medic_safe() else -1
@@ -680,6 +715,7 @@ func _at_time() -> void:
         _new_record("self")
     elif time == SELF + LEAD:
         _end("hold")
+    RingBack.at_time(self)
 
 func _refresh() -> void:
     _second = int(time)
@@ -758,7 +794,7 @@ func _objective() -> String:
         return "Listen."
     if line_notice=="waiting":
         return "Another call is waiting. Hang up the red line."
-    if ringing == "red":
+    if ringing == "red" and called_back == "":
         return "Answer the red telephone."
     if time < BUS:
         if not _seen("tape"):
@@ -868,7 +904,7 @@ func _objective() -> String:
         if not _seen("relay_feed"):
             return "Hall breaker off. Check the Exchange tape or call Fire 2 on 154.3."
         return "Keep the breaker off until 00:27:30. Check the CRT."
-    if not _seen("compare") and state.records.keys().any(is_revised):
+    if not _seen("compare") and state.records.keys().any(func(id): return is_revised(id) and not RingBack.expected(self,id)):
         return "The tape has changed. Compare it at the CRT."
     if time >= MEDIC and not _seen("archive"):
         return CABINET
@@ -879,13 +915,16 @@ func _objective() -> String:
 func _ridge_window() -> bool:
     return time<ACCESS_CUTOFF and state.records.get("bus")=="bus_saved" and _seen("compare")
 
-func _booth_hold() -> bool:
+func _booth_evidence() -> bool:
     # A trace of the other driver. Checking the caller's story against both
-    # tapes can put his unit in two places. Never ring or assign a task.
-    return (BUS+LEAD+20.<=time and time<MEDIC+LEAD-30. and state.power and
-        state.contact=="" and line_notice=="" and state.bus_result=="saved" and _medic_safe() and
+    # tapes can put his unit in two places. Never assign a task.
+    return (state.power and state.bus_result=="saved" and _medic_safe() and
         _seen("heard:bus_river_3") and _seen("heard:bus_saved_1") and
         _seen("heard:cal_aftermath_1") and not _seen("heard_booth"))
+
+func _booth_hold() -> bool:
+    return (BUS+LEAD+20.<=time and time<MEDIC+LEAD-30. and
+        state.contact=="" and line_notice=="" and _booth_evidence())
 
 func _road_check(rows: PackedStringArray) -> void:
     # Put the last field mark next to the sound notes, even if it is the
@@ -1017,6 +1056,9 @@ func window_open() -> bool:
 func _next_incident() -> float:
     # End each jump at a report or a call. The host can resume after the
     # report finishes. A still-ringing red phone outranks the motel callback.
+    return minf(_next_report(),RingBack.next(self))
+
+func _next_report() -> float:
     if time < BUS:
         return BUS
     if time < MEDIC:
@@ -1051,6 +1093,8 @@ func _standby() -> void:
     if _waiting:
         return
     _waiting = true
+    # Whatever was being said is over long before the wait is.
+    listening = false
     _log("Desk held on standby.")
     var ends := _next_incident()
     var row := _stand_in(ends)
@@ -1075,7 +1119,8 @@ func _stand_in(ends: float) -> String:
     return "" if id == "" or _seen("stand_in:"+id) else id
 
 func _wait_label() -> String:
-    var next := _next_incident()
+    # Never who else might ring in the meantime.
+    var next := _next_report()
     for id in WHEN:
         if next == WHEN[id] + LEAD:
             return "Wait for %s report • %s" % [NAMES[id],_clock(next,true)]
@@ -1290,7 +1335,29 @@ func _door_choices() -> Dictionary:
         menu.erase("hold")
     return menu
 
+func _pick_up(number: String) -> void:
+    # He rang her. There is nothing to ask first.
+    if number == "6211":
+        _dial(number)
+        return
+    RingBack.heard(self,number)
+    state.bus_readback = ""
+    state.contact = number
+    match number:
+        "2174":
+            _mark("cal_aftermath")
+            _clip("cal_aftermath")
+        "0188":
+            _mark("heard_booth")
+            _clip("booth")
+        "0009":
+            _mark("exchange_grief")
+            _clip("exchange_grief")
+
 func _dial(number: String) -> void:
+    if called_back == incoming_number:
+        # The set was already ringing. Whoever it was has lost the line.
+        RingBack.heard(self,called_back)
     state.bus_readback = ""
     state.contact = number
     match number:
@@ -1515,6 +1582,7 @@ func act(id: String) -> void:
         # A preserved copy might be the first time the player hears them.
         if id in BUS_CLUES and "bus_river" in state.originals.get("bus",[]) and _mark(id):
             if BUS_CLUES[id]=="":
+                RingBack.plan(self)
                 _refresh()
                 return
             for row in history:
@@ -1551,6 +1619,7 @@ func act(id: String) -> void:
         _mark(id)
     elif id.begins_with("replay:") and options("crt").has(id):
         var which := id.trim_prefix("replay:")
+        RingBack.heard(self,which)
         _answer(which)
         if state.originals[which].size() > 1:
             _mark("compare")
@@ -1575,7 +1644,11 @@ func act(id: String) -> void:
         match id:
             "red":
                 state.contact = "red"
-                if ringing == "red":
+                if called_back in RingBack.RED:
+                    RingBack.heard(self,called_back)
+                    _mark("compare")
+                    _answer(called_back)
+                elif ringing == "red":
                     for entry in WHEN:
                         if _active(entry) and not state.read.has(entry):
                             _answer(entry)
@@ -1584,12 +1657,13 @@ func act(id: String) -> void:
                     _idle_return()
             "beige":
                 if ringing == "beige":
-                    _dial("6211")
+                    _pick_up(incoming_number)
             "hangup":
                 if state.contact == "red":
                     state.seen.erase("whisper_pending")
                 state.contact = ""
                 state.bus_readback = ""
+                RingBack.hung_up(self)
             "tape":
                 _mark(id)
                 _clip("handover")
@@ -1672,12 +1746,14 @@ func act(id: String) -> void:
                     _clip("booth")
             "exchange_echo":
                 if time >= BUS:
+                    if not _bus_safe():
+                        _mark("exchange_grief")
                     _clip("exchange_bus" if _bus_safe() else "exchange_grief")
             "archive":
                 if _mark(id):
                     _log("1965   /   Ruth Rowe. Dead exchange • 150.9")
             "window:west":
-                if _booth_hold():
+                if _booth_hold() or called_back == "0188":
                     if _mark("booth_plate"):
                         _log("West booth   /   0188")
                     alert.emit("[ The west booth is empty. Above the door, 0188. ]")
@@ -1726,6 +1802,7 @@ func act(id: String) -> void:
             "open", "readback":
                 if options("door").has(id):
                     _end(id)
+    RingBack.plan(self)
     _refresh()
 
 func _end(choice: String) -> void:

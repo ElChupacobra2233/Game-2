@@ -13,7 +13,10 @@ const POINTS := {
 	"cabinet": Vector3(2.21,1.03,3.3), "archive": Vector3(2.86,1.03,3.3),
 	"door": Vector3(0,1.02,7.92), "peephole": Vector3(0,1.54,7.92), "window": Vector3(-3.7,1.5,1.05)
 }
+## What people say when they ring the desk back on the beige phone.
+const THANKS := {"2174":"cal_aftermath","0188":"booth","0009":"exchange_grief"}
 var game
+var rang_back: Array[String] = []
 var save_prefix := ""
 var checks := 0
 var failures := 0
@@ -885,6 +888,35 @@ func prepare_shift() -> bool:
 	if not await select_action("act|advance"): return false
 	return check(game.shift.ringing=="red" and game.modal=="","Standby to 00:03")
 
+## Somebody who came out of it well rings, now or shortly. Answer and hang up.
+func answer_back(id: String, limit: int = 60) -> bool:
+	for _i in limit:
+		if game.shift.called_back==id: break
+		await frames(1)
+	var phone := "beige" if id.is_valid_int() else "red"
+	if not check(game.shift.called_back==id and game.shift.ringing==phone,"Ring-back from "+id): return false
+	await frames(8)
+	check(game.hud.bell.is_visible_in_tree() and phone.to_upper()+" PHONE" in game.hud.bell.text,"See which phone "+id+" is on")
+	check(not "telephone" in game.hud.objective.text.to_lower() or not game.hud.objective.visible,"Nobody orders an answer to "+id)
+	if not await pick_up(phone): return false
+	if not check(game.items.receiver==phone and game.shift.ringing=="" and (phone=="red" or game.items.number==id),"Lift the "+phone+" set for "+id): return false
+	var words: String = THANKS[id] if THANKS.has(id) else game.shift.state.records[id]
+	check(game.dialogue.current.get("id","").begins_with(words),"Hear "+words+" from "+id)
+	await capture("back-"+id)
+	if not await hear_out(): return false
+	await dismiss()
+	rang_back.append(id)
+	return check(game.items.receiver=="" and game.modal=="","Hang up on "+id)
+
+func pick_up(phone: String) -> bool:
+	if not await interact(phone): return false
+	await frames(24)
+	return true
+
+func hear_out() -> bool:
+	await skip_speech()
+	return check(not game.dialogue.busy(),"Let them finish")
+
 func answer_red(id: String) -> bool:
 	if not await interact("red"): return false
 	if not check(game.items.receiver=="red" and game.shift.state.read.has(id),"Answer future "+id): return false
@@ -974,10 +1006,18 @@ func trace_incident() -> bool:
 	if not await select_action("act|advance"): return false
 	return check(game.shift.ringing=="red" and game.shift.state.records.get("medic")=="medic_blocked","Ambulance consequences")
 
-func advance() -> bool:
+## Waits at the terminal for the next forecast. Whoever rings back ends a wait
+## first, in the order given here, and nobody else does.
+func advance(id: String, callers: Array = []) -> bool:
+	for who in callers:
+		if not await interact("crt"): return false
+		if not await select_action("act|advance"): return false
+		if not check(game.modal=="","The desk is free again for "+who): return false
+		if not await answer_back(who): return false
 	if not await interact("crt"): return false
 	if not await select_action("act|advance"): return false
-	return check(game.modal=="" and game.shift.ringing=="red","Next incoming call")
+	return check(game.modal=="" and game.shift.ringing=="red" and game.shift.called_back=="" and
+		game.shift.state.records.has(id) and not id in game.shift.state.read,"Next incoming call is "+id)
 
 func interrupt_standby() -> bool:
 	if not await interact("crt"): return false
@@ -1001,7 +1041,7 @@ func interrupt_standby() -> bool:
 	await frames(20)
 	if not check(game.standing_by and game.dialogue.current.get("id")=="bus_confirm_0","Restore interrupted report with standby still active"): return false
 	if not await listen_through_standby(): return false
-	return check(game.modal=="" and game.shift.ringing=="red" and game.shift.state.voice_log.size()==2,"Continue through both results without duplicate reports")
+	return check(game.modal=="" and game.shift.called_back=="2174" and absf(game.shift.time-1575.)<.2 and game.shift.state.voice_log.keys()==["bus"],"Continue past the finished report as far as Cal's bell")
 
 func sit_out_the_stamp() -> bool:
 	# Back to the chair with the ordinary controls. The night may hurry
@@ -1108,7 +1148,12 @@ func rescue() -> bool:
 	if not await radio("154.3","fire_run"): return false
 	if not check(game.shift.state.medic_route=="catwalk","Fire 2 dispatched"): return false
 	await skip_speech()
+	if not check("MEDIC 3 tape changed" in game.shift.history.back() and not (game.hud.alert.visible and "tape" in game.hud.alert.text),"The rescue is in the log and nowhere else"): return false
+	if not await answer_back("medic",720): return false
 	if not await interrupt_standby(): return false
+	if not await answer_back("2174"): return false
+	if not await advance("relay",["0188"]): return false
+	if not check(game.shift.state.voice_log.keys()==["bus","medic"],"Both results, without duplicate reports"): return false
 	if not await answer_red("relay"): return false
 	if not await interact("photo"): return false
 	if not await tag_exchange(true): return false
@@ -1123,7 +1168,9 @@ func rescue() -> bool:
 	else: await tap(KEY_T)
 	check(game.documents.reading and control("aim|meter")==null,"Cannot redirect a crew already in transit")
 	await dismiss()
-	if not await advance(): return false
+	if not await answer_back("relay",720): return false
+	if not await advance("self"): return false
+	if not check(rang_back==["medic","2174","0188","relay"],"Everybody rang back once: "+str(rang_back)): return false
 	if not await answer_red("self"): return false
 	await walk(0,6.8)
 	if not await interact("peephole"): return false

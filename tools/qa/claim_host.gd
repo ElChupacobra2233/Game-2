@@ -119,6 +119,16 @@ func run()->void:
 	game.dialogue.clear()
 	game.use("breaker")
 	game.dialogue.clear()
+	# Tess rings out of the dark first. The room counts from the end of that.
+	game._process(5.)
+	check(game.shift.called_back=="relay" and game.shift.ringing=="red","Tess rings back")
+	game._process(9.3)
+	check(not game.director.memory.has("punched"),"The payroll clock holds still under a bell")
+	game.use("red")
+	game._close()
+	game.dialogue.clear()
+	# For somebody who sits still the night keeps the stamp. She has got up.
+	game.player.get_up()
 	game._process(8.9)
 	check(not game.director.memory.has("punched"),"Room waits nine seconds")
 	game._process(.12)

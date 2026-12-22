@@ -26,6 +26,7 @@ var previous_end := 0.
 var at_start := 0.
 var dead_air := []
 var red_times := []
+var rang_back := []
 var abort_at := 15000.
 const ROUTE := {
 	"grange":["4170","yard"],"spur":["6550","drag"],"camp":["4419","trail"],
@@ -87,8 +88,10 @@ func next() -> void:
 	if old_ring!=game.shift.ringing:
 		old_ring=game.shift.ringing
 		if old_ring!="":
-			log_text("Ring "+old_ring)
-			if old_ring=="red": red_times.append(game.shift.time)
+			var who:String=game.shift.called_back
+			log_text("Ring "+old_ring+("" if who=="" else " • "+who+" rings back"))
+			if who!="": rang_back.append(who)
+			elif old_ring=="red": red_times.append(game.shift.time)
 	if chronometer()-last_measure>300:
 		last_measure=chronometer()
 		log_text("Godot static memory %.1f MiB, objects %s, nodes %s"%[OS.get_static_memory_usage()/1048576.,Performance.get_monitor(Performance.OBJECT_COUNT),Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
@@ -336,6 +339,7 @@ func run() -> void:
 	log_text("End "+game.shift.ending_id)
 	check(entered==[1,2,3,4,5,6],"All chapters")
 	check(answered.size()==29 and red_times.size()==29,"All 29 forecasts")
+	check(rang_back==["medic","2174","relay"],"Ring-backs on the first night only: "+str(rang_back))
 	check(game.shift.state.messages.size()==14,"14 callbacks")
 	check(game.shift.state.casualties==0,"No casualties")
 	check(game.shift.state.results.size()==26,"26 added reports")

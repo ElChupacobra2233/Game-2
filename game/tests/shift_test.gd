@@ -62,6 +62,24 @@ func _until(s, t: float) -> void:
     _check(t >= s.time, "test honors monotonic time")
     s.tick(t - s.time)
 
+func _waits(s, t: float) -> Array:
+    # Waits at the CRT up to a report or a stamp and leaves every phone alone.
+    # Whoever rings back stops a wait twice, and nobody speaks meanwhile.
+    var stops := []
+    while s.time < t:
+        var before: float = s.time
+        words.clear()
+        s.act("advance")
+        _check(s.time > before and s.time <= t, "a wait moves on and never past the report")
+        if s.time <= before:
+            break
+        if s.time < t:
+            stops.append([s.time,s.called_back])
+            var report: bool = s.time in [Shift.BUS+Shift.LEAD,Shift.MEDIC+Shift.LEAD]
+            _check(words.is_empty() != report and s.ringing == ("" if s.called_back == "" else "red" if s.called_back in Shift.RingBack.RED else "beige"),
+                "only a report speaks into a wait")
+    return stops
+
 func _line(id: String, speaker: String, caption: String) -> void:
     words.append(id)
     _check(catalog.has(id), "unknown voice id " + id)
@@ -316,8 +334,10 @@ func _listening() -> void:
     _until(s,2010)
     _check(not cues.has("wet_step"),"no scheduled footsteps over a caller")
     s.restore(saved)
-    _run(s,["advance","red","hangup","fire_run","advance","advance","advance","red","hangup",
-        "photo","approach:orchard","relay_police","advance"])
+    _run(s,["advance","red","hangup","fire_run"])
+    _check(_waits(s,Shift.RELAY)==[[1331.0,"medic"],[1370.5,""],[1500.0,""],[1575.0,"2174"],[1614.5,""],[1860.0,""]],"stops of a night on standby")
+    _run(s,["red","hangup","photo","approach:orchard","relay_police"])
+    _waits(s,Shift.RELAY+Shift.LEAD)
     _check(s.time>2010 and not cues.has("wet_step"),"standby passes quietly")
 
 func _interrupted_map() -> void:
@@ -395,6 +415,7 @@ func _standby() -> void:
     _run(s,["skip_request","skip_accept","red","hangup","dial:2174",
         "bus_hazard","crossing:Cider","bus_warn","hangup","advance","red","hangup"])
     var before: Dictionary = s.dump()
+    var bells := {"bus":[[1331.0,"medic"],[1370.5,""]], "medic":[[1575.0,"2174"],[1614.5,""]], "relay":[[1901.0,"relay"],[1940.5,""]]}
     s.act("fire_run")
     for id in ["bus","medic","relay"]:
         if id=="relay":
@@ -402,9 +423,8 @@ func _standby() -> void:
             s.act("advance")
             _check(s.time==Shift.RELAY and s.ringing=="red" and words.is_empty(),"no report overlaps exchange ringing")
             _run(s,["red","hangup","photo","approach:orchard","relay_police"])
-        words.clear()
         var reports: int = s.state.voice_log.size()
-        s.act("advance")
+        _check(_waits(s,Shift.WHEN[id]+Shift.LEAD)==bells[id],id+" wait stops at the bells and nowhere else")
         _check(s.time==Shift.WHEN[id]+Shift.LEAD and s.ringing=="",id+" report at own stamp")
         _check(s.state.voice_log.size()==reports+1,id+" report logged once")
         var scene: String = s.state.voice_log[id]
@@ -429,8 +449,7 @@ func _standby() -> void:
     _check("debrief:bus" in s.options("crt"),"interrupted report retained")
     _run(s,["beige","motel_clinic","hangup","debrief:bus"])
     _check(words.back()=="bus_confirm_0","hear the earlier bus result after an urgent call")
-    words.clear()
-    s.act("advance")
+    _check(_waits(s,1860.0)==[[1530.0,"medic"],[1569.5,""],[1629.5,"2174"],[1669.0,""]],"both calls clear of the report, the van and each other")
     _check(s.time==1860 and words.front()=="medic_confirm_0","standby omits superseded arrival chatter")
 
 func _subseconds() -> void:
@@ -714,7 +733,7 @@ func _crew_reports() -> void:
                 _until(s,s.state.relay_eta-3.0)
                 s.act("fire_check")
             if situation == "standby":
-                s.act("advance")
+                _check(_waits(s,Shift.RELAY+Shift.LEAD)==[[1901.125,"relay"],[1940.625,""]],"the crew's arrival does not stop a wait")
                 _check(s.time==Shift.RELAY+Shift.LEAD,"standby ends at original result")
             else:
                 _until(s,s.state.relay_eta)

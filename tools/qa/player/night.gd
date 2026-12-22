@@ -106,14 +106,16 @@ func opening() -> bool:
 	if not await dial("2174"): return false
 	if not await warn_cal(): return false
 	await dismiss()
-	if not await advance(): return false
+	if not await advance("medic"): return false
 	if not await answer_red("medic"): return false
 	if not await radio("154.3","fire_run"): return false
-	if not await advance(): return false
+	if not await answer_back("medic",720): return false
+	if not await advance("relay",["2174","0188"]): return false
 	if not await answer_red("relay"): return false
 	if not await interact("photo"): return false
 	if not await tag_exchange(): return false
 	if not await radio("155.7","relay_police"): return false
+	if not await answer_back("relay",720): return false
 	if not await wait_for_report(): return false
 	return check(game.shift.chapter==2 and game.shift.state.casualties==0,"All three opening rescues carried forward")
 

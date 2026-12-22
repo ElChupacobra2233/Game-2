@@ -88,7 +88,7 @@ godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/first.gd -- --
 
 `--details` takes two detours down the hall. The dispatcher checks the single punch, comes back after the clock stamps the card again, compares the two copies in large print and plays the two sets of four digits on the terminal. Playback must leave the receiver down and the town’s dispatch decisions unchanged.
 
-`play.gd` also attempts the wrong room count and crossing, corrects each and saves during the driver’s readback. It interrupts automatic standby, replays a field report and restores standby from the middle of that report.
+`play.gd` also attempts the wrong room count and crossing, corrects each and saves during the driver’s readback. It interrupts automatic standby, replays a field report and restores standby from the middle of that report. Whoever rings back ends a wait first. Both routes answer the four of them, check who is on which set, and fail if anybody rings twice or out of turn.
 
 Both routes inspect the exchange photograph. The fresh route asks Tess where the wire fell and marks the orchard steps directly on the print. The flat-control route marks the service meter, saves during the accessible transcript, restores, clears the mark and corrects it before calling Vega. The marker should remain on the print after dispatch without changing the wall map.
 

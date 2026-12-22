@@ -65,7 +65,6 @@ const EXTRA := {
 
 var chapter := 1
 var chapter_title := "THE WRONG TIME"
-var incoming_number := "6211"
 var book: Dictionary = {}
 var _schedule := []
 var _at := {}
@@ -130,6 +129,8 @@ func restore(data: Dictionary) -> void:
         _reevaluate(true)
     if "last" in state.active and state.records.get("last")!=_future("last"):
         _reevaluate()
+    if state.chapter == 1 and not data.state.has("rings"):
+        RingBack.plan(self)
     _refresh()
 
 func _deadline(id: String) -> float:
@@ -496,7 +497,9 @@ func _reevaluate(quiet:=false) -> void:
         _log(_label(id) + ("   /   red tape revised" if revised else "   /   original tape back on line"))
         # Leave Ruth's readback and the visitor alone. If admitting the
         # visitor also puts Pat in danger, that separate warning still rings.
-        if id!="self":
+        # Nobody rings back tonight, and nothing sounds when a case comes
+        # right. From here on a beep means that somebody still needs her.
+        if id!="self" and not _solved(id):
             if revised: notices.append(_label(id))
             else: restored.append(_label(id))
     if not quiet and not (notices.is_empty() and restored.is_empty()):
@@ -1120,7 +1123,7 @@ func _watch_note(id: String) -> String:
         return "%s • already covered. Hold settings through %s." % [name,stamp]
     if _seen("compare:"+id):
         return "%s • hold settings through %s or wait at the CRT." % [name,stamp]
-    return "%s • tape revised. Keep settings through %s. Compare at the CRT." % [name,stamp]
+    return "%s • report due %s. Settings count until then." % [name,stamp]
 
 func _screen() -> String:
     if state.get("chapter", 1) == 1:
@@ -1645,7 +1648,7 @@ func _equipment(id: String) -> bool:
         # June can only confirm the gate position once it actually changes.
         if value == 0 and "return" in state.active and _test("order:deny","return") and _mark("deny_confirmed"):
             _clip("c4_return_deny")
-        effect.emit("beep")
+        effect.emit("click")
         _reevaluate()
         return true
     if verb == "source" and value >= 0 and value <= SOURCES.size():

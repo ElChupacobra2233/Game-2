@@ -18,6 +18,8 @@ A covered desk asks for nothing. Whoever sits still sees the clock on the wall s
 
 The last nine minutes of the short shift belong to whoever kept the bolt on. The clock hurries while the dispatcher waits, most of all at the desk with her back to the door. Everything at the door happens behind her, one fact at a time, and stays as it is for as long as she looks. The half-turn from anything on the desk ends on the glass, and no task or prompt is written across it. The camera is never taken and nothing asks her to turn. Phones, radio, tapes, papers and the door itself keep working. Opening after all still ends the night at once.
 
+The tape of Bus 7 says so when it changes, because that is how the dispatcher learns that a tape can. No later order does. In the first chapter the phone rings a while after it, and somebody she has just helped mentions something that does not fit. It is the same bell that brings the next emergency, and it costs nothing to let it ring. Four people can ring in one night, never within a minute of each other, never while something is left to decide and never over a voice. After the breaker it is the first sound in the dark. From the second chapter on it stops altogether. An order that works is silent, and a beep means that somebody is in danger. A player who asks the terminal always gets the truth, and the task line says how long the settings have to stand. A bell that rings often means nothing, so do not add to these.
+
 The direct warning, ridge diversion and police escort make different claims on shared resources. A late clinic rescue spends the beds arranged during handover. The relay breaker can spare a responder at a cost to the valley. The final confrontation also depends on prior discoveries. See [the incident database](EMERGENCY_DATABASE.md) for spoilers.
 
 ## After the first three rescues
@@ -36,6 +38,7 @@ A night that has ended has nothing left to continue. The title offers a new shif
 
 - A player can explain the next step using the room, hearing or reading the same clues.
 - A timeline revision can be compared against retained evidence.
+- A player who did the right thing can find out that it worked without a sound having said so.
 - A player can make a bad decision and keep playing. A retry skips work already settled.
 - A consequence changes at least one later request, visible condition or voice.
 - Where somebody is still on the line at the end, the player puts the receiver down. Nothing on the page does it for them or hurries them.

@@ -43,6 +43,10 @@ func change_view(id: String) -> bool:
 		return check(game.modal=="window","Wait for Tess at the west window")
 	return check(game.modal=="","Leave the receiver down during the return signal")
 
+## Cal rings into the long wait for the exchange. Nobody touches the phone.
+func callers() -> Array:
+	return ["medic","relay"]
+
 func reach_report(id: String) -> bool:
 	if not check(control("act|advance")!=null,"Standby is available before "+id): return false
 	if not await change_view(id): return false
@@ -51,9 +55,15 @@ func reach_report(id: String) -> bool:
 	var silence := 0
 	var position: String = game.modal
 	var stamp: float = ALARMS[id]
+	var bells := {}
 	for _i in 60*600:
-		if not game.shift.ringing.is_empty() or game.shift.time>stamp+.2: break
-		if game.dialogue.busy() or game.director.pair.playing: silence=0
+		if game.shift.ringing!="" and game.shift.called_back=="" or game.shift.time>stamp+.2: break
+		if game.shift.called_back!="":
+			var from: float = bells.get(game.shift.called_back,[game.shift.time])[0]
+			bells[game.shift.called_back]=[from,game.shift.time]
+			if game.modal!=position or game.hud.objective.visible and "telephone" in game.hud.objective.text:
+				return check(false,"A ring-back changes nothing in front of her")
+		if game.dialogue.busy() or game.director.pair.playing or game.shift.ringing!="": silence=0
 		else:
 			silence+=1
 			longest=maxi(silence,longest)
@@ -61,6 +71,10 @@ func reach_report(id: String) -> bool:
 	waiting+=elapsed()-start
 	print("Before %s • %.1fs with no interaction, %.1fs longest gap between dialogue and line tones" % [id,elapsed()-start,longest/60.])
 	if not check(game.shift.ringing=="red" and absf(game.shift.time-stamp)<.1,"Exact red alarm for "+id): return false
+	if not check(bells.keys()==(["2174"] if id=="relay" else []),"Who rang meanwhile: "+str(bells)): return false
+	for who in bells:
+		print("  %s rang from %.1f to %.1f, and nobody answered" % [who,bells[who][0],bells[who][1]])
+		check(absf(bells[who][1]-bells[who][0]-39.5)<.1 and str(game.shift.history).count("LINE 1   /   %s   /   no answer" % who)==1,"One ring and one row for "+who)
 	if not check(game.modal==position and not game.standing_by,"Alarm leaves the current view intact"): return false
 	await frames(12)
 	check(game.hud.bell.is_visible_in_tree() and "RED" in game.hud.bell.text,"Visible ringing over "+position)

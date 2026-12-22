@@ -29,6 +29,12 @@ She keeps the bolt on and goes back to work, with the hall behind her. The handl
 
 The bolt never moves. Nothing in the log, on the terminal or in a caption says who he is or how the prints got in. Once he has stepped back from her answer nothing at the door may change in front of her, and nobody tells her to turn round. A player who never does has only heard it. A player who never looks away hears nothing until the storm stops. Three times there is breath on the glass, on the dry side, and nobody behind it. Leave Vega’s question in the closing scene without an answer.
 
+## Calls that come back
+
+On the first night the people she gets out of trouble ring the desk themselves. None of them rings to thank her. Lenora has Amos breathing in room six and the county on the other line for his time of death. Tess is out and thinks the exchange is empty now. Cal has a boy who thanks him for a door he has not opened since August. Then the lamp over the west booth goes on, nobody is standing in it, and a second Cal can see his own bus on the Ridge. If Bus 7 went into the river the old exchange rings instead, about a little boy. Nobody at the desk is told what to make of any of it.
+
+In the longer shift this ends with the first three calls. Later nobody rings back, and nothing sounds when she does the right thing.
+
 ## Somebody at the desk
 
 A long wait at the terminal leaves the desk without her, and the log has a row she did not write. Bus 7 asked for her and was told she had stepped out. Ora asked whether she had a cold. Somebody tried the front door and found it bolted. The rows are in the first person. Nobody signs them, no caller mentions them later and no scene explains them.

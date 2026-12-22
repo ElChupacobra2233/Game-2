@@ -22,6 +22,10 @@ Video           Open county links at the CRT. Use 1–4 or LB and RB.
 Standby         Waiting on unresolved work may cost lives. Read the
                 warning before accepting. Escape returns to the desk.
 
+After the first three incidents nothing sounds when your work takes
+effect. A beep means that somebody is in danger. The computer marks a
+changed tape with * and plays both versions.
+
 On a live return test, play either line on the telephone or at the CRT.
 The taps and the pause are also in print. Keep the source on the recorder
 while it is in use. Check Messages for earlier handovers and missed calls.

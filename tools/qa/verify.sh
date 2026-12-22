@@ -81,6 +81,7 @@ verify director -s res://tests/director_test.gd
 verify habits -s res://tests/routine_test.gd
 verify shift -s res://tests/shift_test.gd
 verify smoke -s res://tests/shift_smoke.gd
+verify shift_rings -s res://tests/shift_rings.gd
 verify held_door -s res://tests/shift_hold.gd
 verify authoring -s res://tests/shift_authoring.gd
 verify bus_evidence -s res://tests/bus_evidence.gd
@@ -168,6 +169,7 @@ verify ridge_advice --fixed-fps 60 -s ../tools/qa/player/first.gd -- --pad --siz
 verify paper_clearance --fixed-fps 60 -s ../tools/map/paper_prompts.gd
 verify free_line --fixed-fps 60 -s ../tools/qa/call_waiting.gd
 verify standby_bell --fixed-fps 60 -s ../tools/qa/standby_bell.gd
+verify ring_back --fixed-fps 60 -s ../tools/qa/ring_back.gd
 verify note_layout --fixed-fps 60 -s ../tools/map/typewriter.gd
 verify note_stick --fixed-fps 60 -s ../tools/qa/player/notes_pad.gd -- --pad --size=1280x720
 verify plate_pad --fixed-fps 60 -s ../tools/qa/player/entry.gd -- --pad --size=1280x800
@@ -207,6 +209,7 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify full_shift -s res://tests/campaign_smoke.gd
   verify first_calls -s res://tests/campaign_opening.gd
   verify full_cases -s res://tests/campaign_test.gd
+  verify quiet_rescues -s res://tests/campaign_rings.gd
   verify known_route -s ../tools/qa/known_route.gd
   verify full_authoring -s res://tests/campaign_authoring.gd
   verify two_callers -s res://tests/campaign_evidence.gd
