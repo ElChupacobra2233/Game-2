@@ -1,0 +1,268 @@
+extends CanvasLayer
+## Draws every material of the station once, in every kind of light it can meet,
+## before the title comes up.
+##
+## The renderer builds a program for a material the first time it is drawn, and
+## another one whenever a new kind of light falls on it. On a graphics card that
+## takes a good part of a second for each pair of eyes full of new things, so the
+## first flashlight or the first look into the hall would stop the picture.
+## What is built stays on the disk. Only the first start takes long.
+##
+## Nothing in the station is moved or switched for this. Lights, cameras and
+## visibility are only told to the renderer, and it is told the truth again at
+## the end.
+
+const Type := preload("res://ui/skin.gd")
+## New programs that one frame may have to wait for, counted in materials.
+const AT_ONCE := 2
+## Everything that is ever drawn fits into this square, seen from above.
+const SPREAD := 6000.
+const HEIGHT := 2500.
+## Seconds before the wait is explained, and before a key may cut it short.
+const PATIENCE := 1.2
+## Which lights burn. A thing meets no other mixture than one of these.
+enum Light {ALL, NONE, BULBS, CONES, AS_FOUND}
+const REHEARSED := [Light.NONE,Light.BULBS,Light.CONES,Light.ALL]
+
+var steps := 0
+var done := 0
+var skipped := false
+var told := {}		# What the renderer last heard about each thing: shown or not.
+var _items := []		# [instance, node]
+var _worlds := {}
+var _groups := []		# Lists of instances that share a material.
+var _lights: Array[Light3D] = []
+var _views := []		# [viewport, own camera, camera of the renderer]
+var _own: Array[RID] = []
+var _beam := RID()		# A flashlight that reaches everything.
+var _cover: ColorRect
+var _words: Label
+var _share: Label
+var _clock := 0
+
+## Tools bring a tree of their own and look at single places. A processor that
+## draws has nothing to gain, because it prepares no programs for a card.
+static func wanted(tree: SceneTree) -> bool:
+	if OS.get_cmdline_user_args().has("--rehearse"): return true
+	if DisplayServer.get_name()=="headless" or tree.get_script()!=null: return false
+	return not is_drawn_by_processor(RenderingServer.get_video_adapter_name())
+
+static func is_drawn_by_processor(adapter: String) -> bool:
+	var name_ := adapter.to_lower()
+	return ["llvmpipe","softpipe","swiftshader","basic render"].any(func(word: String) -> bool: return name_.contains(word))
+
+func _ready() -> void:
+	name = "Rehearsal"
+	layer = 120
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and _clock>0: get_tree().quit()
+
+func _input(event: InputEvent) -> void:
+	if _clock==0: return
+	get_viewport().set_input_as_handled()
+	if _seconds()<PATIENCE or not event.is_pressed() or event.is_echo(): return
+	if event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton: skipped = true
+
+## Returns when the station may be shown.
+func run(game) -> void:
+	_clock = Time.get_ticks_usec()
+	_lay_cover()
+	var tree := get_tree()
+	tree.paused = true
+	gather(game)
+	_take_over(game)
+	await tree.process_frame
+	for group: Array in _groups:
+		_open_worlds(group)
+		for state: int in REHEARSED:
+			_light(state)
+			_show(group,true)
+			RenderingServer.force_draw(false,.02)
+			_show(group,false)
+		done += 1
+		_tell()
+		await tree.process_frame
+		if skipped: break
+	_blank()
+	_give_back()
+	tree.paused = false
+
+## Lifts the cover from the picture that is under it by now.
+func leave() -> void:
+	_clock = 0
+	for i in 2: await get_tree().process_frame
+	var fade := create_tween()
+	fade.tween_property(_cover,"color:a",0.,.7)
+	fade.parallel().tween_property(_words,"modulate:a",0.,.2)
+	fade.parallel().tween_property(_share,"modulate:a",0.,.2)
+	await fade.finished
+	queue_free()
+
+## Finds everything that can be drawn, shown or not, and sorts it by material.
+func gather(game) -> void:
+	_make_ready(game)
+	var by_kind := {}
+	for node in game.find_children("*","GeometryInstance3D",true,false):
+		_items.append([node.get_instance(),node])
+		_worlds[node.get_instance()] = node.get_world_3d()
+		for kind: String in kinds(node):
+			if not by_kind.has(kind): by_kind[kind] = []
+			by_kind[kind].append(node.get_instance())
+	var many: Array = by_kind.values()
+	for i in range(0,many.size(),AT_ONCE):
+		var group := []
+		for part: Array in many.slice(i,i+AT_ONCE): group.append_array(part)
+		_groups.append(group)
+	steps = _groups.size()
+	for node in game.find_children("*","Light3D",true,false): _lights.append(node)
+
+## Some parts are made only when they are needed.
+func _make_ready(game) -> void:
+	game.video._stand_in()
+	game.video.actor.visible = false
+	if game.storm.focus.lens: game.storm.focus._stock(game.player.camera)
+	for pane in game.storm._panes:
+		if pane.lens: pane._stock()
+
+## One name for every program that the surfaces of a thing need.
+static func kinds(node: GeometryInstance3D) -> Array:
+	var found := {}
+	var stock: Array[Material] = [node.material_override,node.material_overlay]
+	var mesh: Mesh = null
+	var crowd := ""
+	if node is MeshInstance3D:
+		mesh = node.mesh
+		if node.material_override==null:
+			for i in node.get_surface_override_material_count(): stock.append(node.get_active_material(i))
+	elif node is MultiMeshInstance3D:
+		crowd = "crowd "
+		mesh = node.multimesh.mesh if node.multimesh else null
+	elif node is GPUParticles3D or node is CPUParticles3D: crowd = "crowd "
+	if mesh and not node is MeshInstance3D and node.material_override==null:
+		for i in mesh.get_surface_count(): stock.append(mesh.surface_get_material(i))
+	for material in stock:
+		while material:
+			found[crowd+kind(material)] = true
+			material = material.next_pass
+	if found.is_empty(): found[crowd+node.get_class()] = true
+	return found.keys()
+
+## Materials without a shader of their own share one whenever all their
+## switches agree, whatever their colours and pictures are.
+static func kind(material: Material) -> String:
+	if material is ShaderMaterial: return str(material.shader.get_rid().get_id()) if material.shader else "none"
+	var switches := PackedStringArray()
+	for property in material.get_property_list():
+		if property.type in [TYPE_BOOL,TYPE_INT] and property.usage&PROPERTY_USAGE_STORAGE and property.name!="render_priority":
+			switches.append(str(material.get(property.name)))
+		elif property.type==TYPE_OBJECT and property.usage&PROPERTY_USAGE_STORAGE:
+			switches.append("+" if material.get(property.name) else "-")
+	return "standard "+"".join(switches)
+
+func _seconds() -> float:
+	return (Time.get_ticks_usec()-_clock)/1000000.
+
+# ---- What only the renderer is told
+
+func _take_over(game) -> void:
+	for item: Array in _items: _say(item[0],false)
+	var world: World3D = get_viewport().find_world_3d()
+	for view: Viewport in [get_viewport()]+game.find_children("*","SubViewport",true,false):
+		var eye := view.get_camera_3d()
+		if not eye or view.disable_3d: continue
+		var stand := RID()
+		if view.find_world_3d()==world:
+			stand = RenderingServer.camera_create()
+			_own.append(stand)
+			RenderingServer.camera_set_orthogonal(stand,SPREAD,.5,HEIGHT*2.)
+			RenderingServer.camera_set_transform(stand,Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0.,HEIGHT,0.)))
+			# The eye itself sees the yard through the door and through the lens.
+			RenderingServer.camera_set_cull_mask(stand,eye.cull_mask|(game.storm.focus.YARD if view==get_viewport() else 0))
+			if eye.environment: RenderingServer.camera_set_environment(stand,eye.environment.get_rid())
+			RenderingServer.viewport_attach_camera(view.get_viewport_rid(),stand)
+			if view is SubViewport: RenderingServer.viewport_set_update_mode(view.get_viewport_rid(),RenderingServer.VIEWPORT_UPDATE_ALWAYS)
+		_views.append([view,eye,stand])
+	# The flashlight can be carried anywhere. One like it shines on all there is.
+	var torch: SpotLight3D = game.player.torch
+	var beam := RenderingServer.spot_light_create()
+	_own.append(beam)
+	RenderingServer.light_set_shadow(beam,torch.shadow_enabled)
+	RenderingServer.light_set_cull_mask(beam,torch.light_cull_mask)
+	RenderingServer.light_set_param(beam,RenderingServer.LIGHT_PARAM_RANGE,HEIGHT)
+	RenderingServer.light_set_param(beam,RenderingServer.LIGHT_PARAM_SPOT_ANGLE,80.)
+	_beam = RenderingServer.instance_create2(beam,world.scenario)
+	_own.append(_beam)
+	RenderingServer.instance_set_layer_mask(_beam,torch.layers)
+	RenderingServer.instance_set_transform(_beam,Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0.,60.,0.)))
+
+## A thing held to the eye lies in a small world of its own, with one light. One
+## picture of it is enough.
+func _open_worlds(group: Array) -> void:
+	for entry: Array in _views:
+		if entry[2].is_valid(): continue
+		var view: Viewport = entry[0]
+		if group.any(func(item: RID) -> bool: return _worlds.get(item)==view.find_world_3d()):
+			RenderingServer.viewport_set_update_mode(view.get_viewport_rid(),RenderingServer.VIEWPORT_UPDATE_ONCE)
+
+func _say(item: RID, shown: bool) -> void:
+	told[item] = shown
+	RenderingServer.instance_set_visible(item,shown)
+
+func _light(state: int) -> void:
+	for light in _lights:
+		var burns := state==Light.ALL
+		match state:
+			Light.AS_FOUND: burns = light.is_visible_in_tree()
+			Light.BULBS: burns = light is OmniLight3D
+			Light.CONES: burns = light is SpotLight3D
+		_say(light.get_instance(),burns)
+	if _beam.is_valid(): RenderingServer.instance_set_visible(_beam,state in [Light.ALL,Light.CONES])
+
+func _show(group: Array, on: bool) -> void:
+	for item: RID in group: _say(item,on)
+
+## A screen that keeps its last picture must not keep one of these.
+func _blank() -> void:
+	for entry: Array in _views:
+		if entry[2].is_valid(): RenderingServer.camera_set_cull_mask(entry[2],0)
+	RenderingServer.force_draw(false,.02)
+
+func _give_back() -> void:
+	for item: Array in _items: _say(item[0],item[1].is_visible_in_tree())
+	_light(Light.AS_FOUND)
+	for entry: Array in _views:
+		var view: Viewport = entry[0]
+		if entry[2].is_valid(): RenderingServer.viewport_attach_camera(view.get_viewport_rid(),entry[1].get_camera_rid())
+		if view is SubViewport: RenderingServer.viewport_set_update_mode(view.get_viewport_rid(),view.render_target_update_mode)
+	_beam = RID()
+	_own.reverse()
+	for own in _own: RenderingServer.free_rid(own)
+	_own.clear()
+
+# ---- What the player sees meanwhile
+
+func _lay_cover() -> void:
+	_cover = ColorRect.new()
+	_cover.color = Color("0b0f10")
+	_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_cover)
+	_words = _line(Type.BODY,17,Color("9aa39d"),-64.)
+	_share = _line(Type.MONO,15,Color("c9a56a"),-92.)
+
+func _line(font: Font, size_: int, ink: Color, up: float) -> Label:
+	var line := Label.new()
+	line.add_theme_font_override("font",font)
+	line.add_theme_font_size_override("font_size",size_)
+	line.add_theme_color_override("font_color",ink)
+	add_child(line)
+	line.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	line.offset_left = 56.
+	line.offset_top = up
+	return line
+
+func _tell() -> void:
+	if _seconds()<PATIENCE: return
+	_words.text = "Getting the station ready for your graphics card. Later starts are quicker. Any key skips this, but the picture may then stop for a moment during play."
+	_share.text = "%d %%"%roundi(100.*done/maxi(steps,1))

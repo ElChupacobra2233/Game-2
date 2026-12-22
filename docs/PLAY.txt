@@ -34,6 +34,10 @@ Once you have found a document, look for it again in the log. If a record
 changes, its earlier version may still be there. Look for the punch clock
 in the hall to check your time card.
 
+The first start takes longer while the game prepares itself for your
+graphics card. Any key skips that, but the picture may then stop for a
+moment when something new comes into view.
+
 On a slow computer the 3D resolution goes down by itself. If the picture
 still stutters, open Settings, Picture. Turn off Detailed reflections first,
 then Edge smoothing, Dynamic shadows and Window reflections.

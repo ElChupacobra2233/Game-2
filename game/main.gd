@@ -14,6 +14,7 @@ const Documents = preload("res://ui/documents.gd")
 const Dialogue = preload("res://dialogue.gd")
 const Atmosphere = preload("res://world/atmosphere.gd")
 const Room = preload("res://world/room.gd")
+const Rehearsal = preload("res://world/rehearsal.gd")
 const MAP_PIN_AREAS := Documents.MAP_PIN_AREAS
 const MISSED_APPROACH := "Mark the steps or the office windows."
 # A hurried frame stays shorter than any cue that has to be heard on time.
@@ -192,10 +193,16 @@ func _ready() -> void:
 	var available:=Input.get_connected_joypads()
 	if not available.is_empty(): _controller(available[0])
 	_apply()
+	var rehearsal: CanvasLayer = null
+	if Rehearsal.wanted(get_tree()):
+		rehearsal = Rehearsal.new()
+		add_child(rehearsal)
+		await rehearsal.run(self)
 	ui_ready = true
 	_title()
 	if _campaign_ready() and ResourceLoader.exists("res://campaign/desk_art.gd"):
 		add_child(load("res://campaign/desk_art.gd").new())
+	if rehearsal: rehearsal.leave()
 
 func _environment() -> void:
 	var sky := WorldEnvironment.new()

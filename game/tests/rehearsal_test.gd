@@ -1,0 +1,128 @@
+extends SceneTree
+## The drawing of every material before the title: that it reaches all of them,
+## that it leaves the station as it was, and that a key ends it.
+const Rehearsal := preload("res://world/rehearsal.gd")
+var total := 0
+var failed := 0
+
+func _init() -> void: run.call_deferred()
+
+func check(ok: bool, label: String) -> void:
+	total += 1
+	if not ok:
+		failed += 1
+		push_error(label)
+
+## Everything that the rehearsal touches and has to put back.
+func station(game) -> Dictionary:
+	var found := {}
+	for node in game.find_children("*","Node3D",true,false):
+		found[node] = [node.visible,node.global_transform]
+	for node in game.find_children("*","SubViewport",true,false):
+		found[node] = [node.render_target_update_mode,node.get_camera_3d(),node.size]
+	for node in game.find_children("*","Light3D",true,false):
+		found[node].append_array([node.light_energy,node.light_cull_mask,node.shadow_enabled])
+	found["torch"] = [game.player.torch.spot_range,game.player.torch.spot_angle]
+	found["eye"] = [root.get_camera_3d(),root.get_camera_3d().cull_mask]
+	return found
+
+func compare(before: Dictionary, after: Dictionary, when: String) -> void:
+	for key in before:
+		if key is Object and not is_instance_valid(key): continue
+		check(after.get(key)==before[key],"%s changed %s: %s to %s"%[when,key,before[key],after.get(key)])
+
+func shaders(at: String) -> Array:
+	var found := []
+	for file in DirAccess.get_files_at(at):
+		if file.ends_with(".gdshader"): found.append(at.path_join(file))
+	for folder in DirAccess.get_directories_at(at):
+		if not folder.begins_with("."): found.append_array(shaders(at.path_join(folder)))
+	return found
+
+func run() -> void:
+	check(not Rehearsal.wanted(self),"A tool with a tree of its own does not wait for it")
+	for slow in ["llvmpipe (LLVM 20.1.2, 256 bits)","SwiftShader Device","Microsoft Basic Render Driver"]:
+		check(Rehearsal.is_drawn_by_processor(slow),slow+" draws with the processor")
+	for quick in ["NVIDIA GeForce GTX 1050","Intel(R) UHD Graphics 620","AMD Custom GPU 0405 (RADV VANGOGH)"]:
+		check(not Rehearsal.is_drawn_by_processor(quick),quick+" is a card")
+	var game = load("res://main.tscn").instantiate()
+	game.record.directory = "user://rehearsal"
+	DirAccess.make_dir_recursive_absolute(game.record.directory)
+	root.add_child(game)
+	await process_frame
+	await process_frame
+	check(game.ui_ready and game.mode=="title","The title does not wait without a card")
+	# The people who only show on the monitor are built for the first of these.
+	var way := Rehearsal.new()
+	game.add_child(way)
+	way.gather(game)
+	var reached := {}
+	for group: Array in way._groups:
+		for item: RID in group: reached[item] = true
+	var things: Array = game.find_children("*","GeometryInstance3D",true,false)
+	for thing in things: check(reached.has(thing.get_instance()),"%s is never drawn"%thing.get_path())
+	check(things.size()>200,"There is a station to draw: %d things"%things.size())
+	check(way.steps>20 and way.steps<160,"%d steps"%way.steps)
+	print("rehearsal: %d things, %d lights, %d steps"%[things.size(),way._lights.size(),way.steps])
+	var used := {}
+	for thing in things:
+		var stock := [thing.material_override,thing.material_overlay]
+		if thing is MeshInstance3D: for i in thing.get_surface_override_material_count(): stock.append(thing.get_active_material(i))
+		for material in stock:
+			while material:
+				if material is ShaderMaterial and material.shader: used[material.shader.resource_path] = true
+				material = material.next_pass
+	for path: String in shaders("res://"):
+		var code := FileAccess.get_file_as_string(path)
+		if code.contains("shader_type spatial") and not used.has(path): print("made later: ",path)
+	way.queue_free()
+	await process_frame
+	way = Rehearsal.new()
+	game.add_child(way)
+	# The title has not started when this plays before it.
+	game.ui_ready = false
+	paused = true
+	await process_frame
+	var before := station(game)
+	await way.run(game)
+	check(way.done==way.steps and not way.skipped,"It plays to the end: %d of %d"%[way.done,way.steps])
+	compare(before,station(game),"The rehearsal")
+	for thing in game.find_children("*","VisualInstance3D",true,false):
+		if way.told.has(thing.get_instance()): check(way.told[thing.get_instance()]==thing.is_visible_in_tree(),"The renderer was left with a wrong idea of %s"%thing.get_path())
+	check(not paused,"The station runs again")
+	paused = true
+	check(way._own.is_empty(),"Its cameras are gone")
+	way.leave()
+	await create_timer(1.2).timeout
+	check(not is_instance_valid(way),"The cover is gone")
+	# A key ends it, but not one that was meant for the menu before.
+	way = Rehearsal.new()
+	game.add_child(way)
+	way.run(game)
+	await process_frame
+	var key := InputEventKey.new()
+	key.keycode = KEY_SPACE
+	key.physical_keycode = KEY_SPACE
+	key.pressed = true
+	way._clock = Time.get_ticks_usec()
+	way._input(key)
+	check(not way.skipped,"A key pressed too early counts for nothing")
+	way._clock = Time.get_ticks_usec()-int(3e6)
+	var moved := InputEventMouseMotion.new()
+	way._input(moved)
+	check(not way.skipped,"Moving the mouse ends nothing")
+	way._input(key)
+	check(way.skipped,"A key ends it")
+	for i in 6:
+		if paused: await process_frame
+	check(way.done<way.steps and way._own.is_empty() and not paused,"And everything is put back at once")
+	compare(before,station(game),"The interrupted rehearsal")
+	game.ui_ready = true
+	way.leave()
+	await create_timer(1.2).timeout
+	print("Rehearsal: %d checks, %d failed"%[total,failed])
+	game.quitting = true
+	await game.sound.drain()
+	game.queue_free()
+	await process_frame
+	quit(1 if failed else 0)

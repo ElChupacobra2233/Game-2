@@ -220,6 +220,19 @@ done
 
 `game/tests/resolution_test.gd` plays the frame times of six invented computers to it, with and without a timer and with and without display sync. In the running game on llvmpipe the scale went from 100 to 60% within the first six frames after the opening three seconds. No real card has been measured. A tool that brings its own scene tree always draws every pixel, so pictures and profiles do not depend on the machine. Settings, Picture has fixed values too.
 
+## The first start
+
+The renderer builds a program for a material when it is first drawn, and another one for each kind of light that falls on it. With an empty cache on llvmpipe the title needed 477 of them. One night then asked for 166 more in the middle of play: 30 for the first look west, 35 for the hall door, 23 when the flashlight went on, 16 when the red phone rang. On a real card each of those moments would have stopped the picture.
+
+[rehearsal.gd](../../game/world/rehearsal.gd) draws every material once before the title, without lamps, with bulbs, with cones and with all of them, while a dark page counts up. Nothing in the station is moved for it. Lights, cameras and visibility are only told to the renderer, which hears the truth again at the end. The programs stay on the disk, so later starts pass quickly. Any key ends the wait after 1.2 seconds. The game leaves it out when a processor does the drawing, and tools that bring their own scene tree never see it.
+
+`game/tests/rehearsal_test.gd` checks headless that every drawable thing is shown at least once in each light and that nothing has changed afterwards. How long the first start takes on a real card has not been measured. These two runs show it, with the programs and the slowest frame at 28 moments of a night:
+
+```
+XDG_DATA_HOME=$(mktemp -d) godot --path game --disable-render-loop -s ../tools/qa/first_use.gd
+XDG_DATA_HOME=$(mktemp -d) godot --path game --disable-render-loop -s ../tools/qa/first_use.gd -- --rehearse
+```
+
 ## Desktop input under software rendering
 
 Use `tools/qa/native.py` only on a private Xvfb display containing the unmodified desktop archive under test and an empty game profile. The probe takes the output directory and display number as positional arguments. Add `--handset --mouse-restore` for the motel and mouse confirmation, and `--extended` for the full shift. It uses Python Xlib with XTest and Pillow.
