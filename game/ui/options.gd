@@ -35,7 +35,8 @@ const ROWS := [
 		["stay","Keep task on screen"],
 		["contrast","High contrast prompts"],
 		["subtitles","Speech captions"],
-		["caption_size","Caption size",18,34,1]
+		["caption_size","Caption size",18,34,1],
+		["after_hours","Calls after the shift"]
 	],[]
 ]
 const HINTS := {
@@ -65,6 +66,7 @@ const HINTS := {
 	"physical":"Turn off for larger phone, radio and terminal buttons.",
 	"guide":"Show the next task when it changes. The log always keeps a copy.",
 	"stay":"With guidance on, keep the task visible while moving between calls.",
+	"after_hours":"After you quit, the red line keeps its own time. Nothing runs while the game is closed.",
 	"contrast":"Add a dark background and increase the size of interaction prompts."
 }
 const FPS := [0,30,40,60,90,120,144]

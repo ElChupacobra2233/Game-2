@@ -119,6 +119,8 @@ verify office_walk --fixed-fps 60 -s ../tools/station/walk.gd
 verify office_walk_pad --fixed-fps 60 -s ../tools/station/walk.gd -- --pad --size=1280x800
 verify reference --fixed-fps 60 -s ../tools/qa/reference.gd
 verify held_keys --fixed-fps 60 -s ../tools/qa/held_keys.gd
+verify afterhours --fixed-fps 60 -s ../tools/qa/afterhours.gd
+verify afterhours_title --fixed-fps 60 -s ../tools/qa/afterhours.gd -- --from-title
 verify guidance --fixed-fps 60 -s ../tools/qa/guidance.gd
 verify first_impression --fixed-fps 60 -s ../tools/qa/first_impression.gd
 verify preferences --fixed-fps 60 -s ../tools/qa/options.gd

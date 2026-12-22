@@ -18,7 +18,7 @@ const DEFAULTS := {
 	"keys_map":Keys.STANDARD,"dead_zone":.16,"limit":0,"resolution":1.0,"contrast":false,"stay":false,
 	"master":0.86,"speech":1.0,"ambience":0.82,"effects":1.0,"sensitivity":1.0,"invert":false,"look_speed":1.0,
 	"field":63.0,"sway":0.72,"brightness":1.05,"subtitles":true,"caption_size":23,"guide":true,
-	"flash_reduce":false,"reflections":true,"hq_glass":false,"physical":true,"hands":true,"grain":true,"fullscreen":false,"shadows":true,"msaa":true
+	"flash_reduce":false,"reflections":true,"hq_glass":false,"physical":true,"hands":true,"grain":true,"after_hours":true,"fullscreen":false,"shadows":true,"msaa":true
 }
 const INITIAL := {"lamp":true,"fan":true,"drawer":false,"lights":true,"cabinet":false,
 	"frequency":"162.4","receiver":"","field":{},"markers":[],"trace":"","notes":"","log":[],"number":"","witnessed":false,"audited":{},"tray":"records","files":{},"last_file":"carbon","photo_print":false,"cards":{},
@@ -30,6 +30,8 @@ var director := preload("res://director.gd").new()
 var profile := preload("res://profile.gd").new()
 var world := Node3D.new()
 var environment := Environment.new()
+const EXPOSURE := .87
+const GLOW_LEVELS := [0.,.35,.6,.8,.7,.45,.2]
 var player := Operator.new()
 var menu := Menu.new()
 var hud := Hud.new()
@@ -85,6 +87,11 @@ var paused_command := ""
 var pencil_time := -1000
 var closing := preload("res://epilogue/epilogue.gd").new()
 var opened_by := KEY_NONE
+var after := preload("res://afterhours.gd").new()
+var after_ring := 0.
+var after_line := 0.
+var after_missed := false
+var farewell := -1.
 var shadows := []
 
 func _ready() -> void:
@@ -152,6 +159,7 @@ func _ready() -> void:
 	director.entry.matched.connect(profile.unlock.bind("CONTACT"))
 	director.pair.compared.connect(profile.unlock.bind("IDLE_PAIR"))
 	profile.setup(record)
+	after.setup(record)
 	profile.write_failed.connect(hud.message.bind("Case file could not be written."))
 	_read_prefs(record.read("settings"))
 	Input.joy_connection_changed.connect(_controller_status)
@@ -181,11 +189,26 @@ func _environment() -> void:
 	environment.sky=indirect
 	environment.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
-	environment.tonemap_exposure = 1.05
+	environment.tonemap_exposure = 1.05*EXPOSURE
 	environment.fog_enabled = true
 	environment.fog_light_color = Color("274259")
 	environment.fog_density = 0.015
 	environment.fog_sky_affect = 0.3
+	# Real light spill from bulbs, dials and tail lamps. Paper and enamel sit
+	# below the threshold, so print keeps a hard edge at reading distance.
+	environment.glow_enabled = true
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	environment.glow_intensity = .55
+	environment.glow_strength = 1.05
+	environment.glow_bloom = .02
+	environment.glow_hdr_threshold = .82
+	environment.glow_hdr_scale = 1.6
+	# Glow moves the scene to a linear buffer, where overlapping lamps add up
+	# brighter. Take that back in the exposure and let the corners fall off.
+	environment.adjustment_enabled = true
+	environment.adjustment_contrast = 1.045
+	environment.adjustment_saturation = 1.06
+	for level in GLOW_LEVELS.size(): environment.set_glow_level(level,GLOW_LEVELS[level])
 	sky.environment = environment
 	world.add_child(sky)
 
@@ -291,7 +314,7 @@ func _apply() -> void:
 	player.sway = prefs.sway
 	player.field = prefs.field
 	dialogue.prefs = prefs
-	environment.tonemap_exposure = prefs.brightness
+	environment.tonemap_exposure = prefs.brightness*EXPOSURE
 	sound.levels(prefs.master,prefs.ambience,prefs.speech,prefs.effects)
 	vignette.set_shader_parameter("amount",0.021 if prefs.grain else 0.0)
 	if is_instance_valid(feed): feed.material_fx.set_shader_parameter("reduced",prefs.flash_reduce)
@@ -429,6 +452,10 @@ func _mouse() -> void:
 
 func _title() -> void:
 	get_tree().paused = false
+	_remember()
+	after_ring = 0.
+	after_line = 0.
+	after_missed = false
 	mode = "title"
 	director.restore()
 	full_shift = false
@@ -840,6 +867,50 @@ func _back_menu() -> void:
 
 func _front_menu() -> void:
 	menu.front(not _progress(false).is_empty(),profile.has_file(_campaign_ready()),_campaign_ready())
+	if prefs.after_hours and after.expected():
+		if after_ring>0.: menu.incoming()
+		elif after.waiting()<=0.: menu.message_lamp()
+		else: menu.next_call(after.stamp(after.book.due))
+
+func _remember() -> void:
+	if in_game: after.remember(shift,items,director.memory.get("habits",{}))
+
+## The title desk is the real desk, so the red set rings where it stands.
+func _title_line(dt:float) -> void:
+	if not prefs.after_hours or not after.expected(): return
+	if after_line>0.:
+		# The other end breathes once. Then it waits, the way she does.
+		if after_line>4. and after_line-dt<=4.: sound.fx("breath")
+		after_line -= dt
+		if after_line<=0.:
+			_apply()
+			sound.fx("hangup")
+			_message(false,true)
+		return
+	if after_ring>0.:
+		after_ring -= dt
+		if after_ring<=0.:
+			after_missed = true
+			_title_bell("")
+			if menu.active=="title": _front_menu()
+		return
+	# Only a clock that runs out in front of the operator can ring the bell.
+	if menu.has_meta("due") and after.waiting()<=0.:
+		menu.remove_meta("due")
+		if menu.active=="title":
+			after_ring = after.RINGS
+			_title_bell("red")
+			_front_menu()
+
+func _title_bell(line:String) -> void:
+	shift.ringing = line
+	_sync()
+
+func _message(present:=false,answered:=false) -> void:
+	var slip:Dictionary = after.message(present,answered)
+	after.read(slip.id)
+	sound.fx("paper")
+	menu.message_slip(slip)
 
 func _campaign_menu() -> void:
 	var saved := _progress(true)
@@ -852,14 +923,33 @@ func _notification(what:int) -> void:
 	elif what==NOTIFICATION_APPLICATION_FOCUS_OUT and mode=="play":
 		_pause()
 
-func _quit(discard_changes:=false) -> void:
+func _quit(discard_changes:=false,card:=false) -> void:
 	if quitting: return
+	if mode=="leaving":
+		_shut()
+		return
 	# Window close and Quit to desktop must offer the same way back.
 	# An ending has no live shift to save.
 	if not discard_changes and in_game and shift.ending=="" and not _save("auto"):
 		if mode=="play": _pause()
 		menu.confirm("discard","Could not save this shift. Quit and lose the changes since your last save?","Quit anyway")
 		return
+	_remember()
+	# A closing window leaves at once. Only the menu shows the desk its next call.
+	var booked:bool = prefs.after_hours and after.leave()
+	if booked and card:
+		profile.flush()
+		record.write("settings",prefs)
+		_title_bell("")
+		sound.levels(0.,0.,0.,0.)
+		menu.off_desk(after.stamp(after.book.left),after.stamp(after.book.due))
+		farewell = 0.
+		mode = "leaving"
+		return
+	_shut()
+
+func _shut() -> void:
+	if quitting: return
 	quitting = true
 	profile.flush()
 	record.write("settings",prefs)
@@ -950,7 +1040,15 @@ func _command(id:String) -> void:
 		"title":
 			if in_game and shift.ending=="" and not _save("auto"): return
 			_title()
-		"quit": _quit()
+		"quit": _quit(false,true)
+		"message": _message(after_missed)
+		"answer":
+			after_ring = 0.
+			after_line = after.OPEN_LINE
+			_title_bell("")
+			sound.fx("pickup","red")
+			sound.levels(prefs.master,0.,prefs.speech,prefs.effects)
+			menu.open_line()
 		"yes|discard":
 			if mode=="pause" and _confirming(id): _quit(true)
 
@@ -1060,6 +1158,11 @@ func _heard(id:String) -> void:
 
 func _input(event:InputEvent) -> void:
 	if not ui_ready or quitting: return
+	if mode=="leaving" or after_line>0.:
+		var pressed:bool = event.is_pressed() and not event.is_echo()
+		if mode=="leaving" and pressed and farewell>.4: _shut()
+		if pressed: get_viewport().set_input_as_handled()
+		return
 	if mode=="play" and event is InputEventMouseMotion and modal=="":
 		if Engine.get_process_frames()<=recaptured+1: return
 		# Canvas stretch rescales relative motion at 1080p. Use the physical
@@ -2128,8 +2231,14 @@ func _window_frame(dt:float)->void:
 
 func _process(dt:float) -> void:
 	if not ui_ready or quitting: return
+	if mode=="leaving":
+		farewell += dt
+		menu.off_desk_frame(farewell)
+		if farewell>=menu.FAREWELL: _shut()
+		return
 	if mode=="title":
 		player.title_camera(dt)
+		_title_line(dt)
 		return
 	if mode!="play": return
 	if shift.ending!="":

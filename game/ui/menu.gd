@@ -1,6 +1,9 @@
 extends "res://ui/options.gd"
 const TITLE = preload("res://ui/title.png")
 var help_page:=0
+const HAND := preload("res://ui/fonts/Caveat.ttf")
+const FAREWELL := 5.2
+var second_line:Control
 var confirm_origin:=""
 var warning_banner:Label
 var files:=preload("res://ui/casebook.gd").new()
@@ -56,6 +59,75 @@ func front(saved:bool,archive:bool=false,extended:bool=false) -> void:
 		other.focus_neighbor_bottom = other.get_path_to(actions[1])
 	label(self,"HEADPHONES RECOMMENDED",Rect2(80,658,430,26),15,PALE,MONO)
 	focus_first()
+
+func _spot() -> Button:
+	# Shares the Settings row, clear of both lists of shifts.
+	return actions[1] if actions.size()>1 else first
+
+func message_lamp() -> void:
+	fill(self,Rect2(318,443,8,8),RED)
+	label(self,"WHILE YOU WERE OUT",Rect2(334,434,230,26),15,AMBER,MONO)
+	_aside(button(self,"message","1 message",Rect2(317,461,216,42),"menu",22))
+
+func incoming() -> void:
+	label(self,"LINE 2",Rect2(330,434,230,26),15,RED,MONO)
+	_aside(button(self,"answer","Answer",Rect2(317,461,216,42),"primary",22))
+
+func next_call(at:String) -> void:
+	set_meta("due",true)
+	label(self,"NEXT CALL",Rect2(330,434,120,26),15,PALE,MONO)
+	label(self,at,Rect2(330,459,200,36),26,RED,MONO)
+
+func _aside(b:Button) -> void:
+	for i in range(1,actions.size()-1):
+		if actions[i].position.x<200.: actions[i].focus_neighbor_right = actions[i].get_path_to(b)
+	b.focus_neighbor_left = b.get_path_to(_spot())
+	focus_first()
+
+func open_line() -> void:
+	clear()
+	active = "line"
+	shade(1.)
+	label(self,"[ Open line ]",Rect2(340,335,600,40),22,PALE,BODY,HORIZONTAL_ALIGNMENT_CENTER)
+
+func message_slip(data:Dictionary) -> void:
+	clear()
+	active = "slip"
+	shade(.82)
+	var p := card(self,Rect2(360,96,560,528),PAPER,2,34)
+	p.rotation = -.011
+	label(p,"TELEPHONE MESSAGE",Rect2(36,20,380,40),30,INK,DISPLAY)
+	label(p,"LINE 2",Rect2(400,24,124,32),17,Color("a5281f"),MONO,HORIZONTAL_ALIGNMENT_RIGHT)
+	fill(p,Rect2(36,64,488,2),INK)
+	var y := 78
+	for row in [["TO","Night desk"],["DATE",data.date],["TIME",data.time],["OF","Would not say"]]:
+		label(p,row[0],Rect2(36,y,70,34),13,Color("6a6350"),MONO)
+		label(p,row[1],Rect2(112,y-3,400,38),29,Color("23355c"),HAND)
+		fill(p,Rect2(108,y+33,416,1),Color("8f866c90"))
+		y += 41
+	label(p,"MESSAGE",Rect2(36,254,120,24),13,Color("6a6350"),MONO)
+	for i in 4: fill(p,Rect2(36,316+i*36,488,1),Color("8f866c90"))
+	label(p,data.words,Rect2(38,279,486,148),31,Color("23355c"),HAND,HORIZONTAL_ALIGNMENT_LEFT,true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	label(p,"TAKEN BY",Rect2(36,446,100,28),13,Color("6a6350"),MONO)
+	label(p,"BW-02",Rect2(126,440,200,38),31,Color("23355c"),HAND)
+	label(p,"YOUR STATION",Rect2(36,476,200,24),13,Color("6a6350"),MONO)
+	button(p,"back","Put it down",Rect2(352,452,172,46),"dark",19,true)
+	focus_first()
+
+func off_desk(left:String,due:String) -> void:
+	clear()
+	active = "leaving"
+	shade(1.)
+	label(self,"OFF THE DESK",Rect2(430,310,260,40),21,PALE,MONO)
+	label(self,left,Rect2(710,310,140,40),21,PALE,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
+	second_line = Control.new()
+	place(second_line,self,Rect2(0,0,1280,720))
+	label(second_line,"NEXT CALL",Rect2(430,354,260,40),21,RED,MONO)
+	label(second_line,due,Rect2(710,354,140,40),21,RED,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
+	second_line.modulate.a = 0.
+
+func off_desk_frame(age:float) -> void:
+	if is_instance_valid(second_line): second_line.modulate.a = smoothstep(1.7,2.1,age)
 
 func campaign(saved:bool,chapter:int=1) -> void:
 	clear()
