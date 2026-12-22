@@ -6,7 +6,7 @@ shader_type spatial;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_enable;	// Slopes, tone and shelter.
 uniform sampler2D wear : filter_linear_mipmap, repeat_disable;
 
-const vec3 CONCRETE = vec3(.262,.240,.200);
+const vec3 CONCRETE = vec3(.250,.252,.250);
 const vec3 RUST = vec3(.150,.066,.024);
 
 void fragment() {
@@ -19,8 +19,8 @@ void fragment() {
 	vec4 pores = wing_grit(at,dx,dy);
 	vec2 chart = vec2(0.);
 	vec4 mark = room_chart(p,g,chart) ? texture(wear,chart) : vec4(.3,0.,.3,1.);
-	vec3 albedo = CONCRETE*exp((shape.b-.5)*3.4+.07*pores.z);
-	albedo *= mix(vec3(1.),vec3(.36,.32,.27),clamp(mark.r*(1.+.4*pores.z),0.,1.));
+	vec3 albedo = CONCRETE*exp((shape.b-.5)*2.6+.09*pores.z);
+	albedo *= mix(vec3(1.),vec3(.34,.33,.31),clamp(mark.r*(1.+.4*pores.z),0.,1.));
 	// Water came through a crack and dried from the middle outwards, many times.
 	float ring = mark.g;
 	albedo = mix(albedo,albedo*vec3(.72,.56,.36),smoothstep(.02,.30,ring));

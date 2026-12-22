@@ -60,7 +60,7 @@ DUSK = np.array([.96, 1., 1.16])
 # Linear colours of what stands in the room, for the light that it sends on.
 PAINT = {
     # The shell: walls, floor, slab and what is built into them.
-    'blocks': (.355, .315, .230), 'dado': (.056, .096, .084), 'lino': (.082, .070, .053), 'slab': (.190, .172, .142),
+    'blocks': (.355, .315, .230), 'dado': (.056, .096, .084), 'lino': (.082, .070, .053), 'slab': (.186, .185, .178),
     'cove': (.020, .019, .017), 'frame': (.070, .096, .080), 'leaf': (.120, .062, .026), 'beam': (.080, .087, .075),
     'mortar': (.250, .225, .175), 'zinc': (.230, .238, .220), 'steel': (.26, .27, .25), 'tin': (.42, .43, .40),
     'brass': (.26, .17, .06), 'grip': (.36, .25, .11), 'iron': (.045, .052, .048), 'void': (.002, .002, .002),
