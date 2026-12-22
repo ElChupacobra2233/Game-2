@@ -29,6 +29,7 @@ Allow silence. Let the player decide whether to think aloud. If they ask for hel
 | First response to the motel’s need and the cost of using the beds | | | |
 | First long pause, standby selection or reason to stay at the desk | | | |
 | Last deliberate action before Tess’s deadline or the 30-minute mark | | | |
+| With the bolt on: what they do at the desk, and what is happening when they first turn round | | | |
 
 For the crossing, distinguish the rail bell, double alarm, sheds, map legend, caller correction, local corroboration, memory and guess. For the obstruction, write down the **first** unprompted inference in the player's words. Was it before Lenora named the bus, after she spoke, during the debrief or absent? If the bus was never diverted, mark the obstruction unobserved. Leave an unanswered question blank.
 

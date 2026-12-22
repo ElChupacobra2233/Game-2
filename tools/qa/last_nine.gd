@@ -181,6 +181,61 @@ func sight() -> void:
 	check(not Last.faced(eye),"The floor is not the glass")
 	check(not Last.unseen(null,Last.DOOR) and not Last.faced(null),"No eye, no permission")
 
+## Light, glass and films of water do not hide what is behind them.
+func sheer(part:MeshInstance3D) -> bool:
+	for i in part.mesh.get_surface_count():
+		var paint := part.get_active_material(i)
+		if paint is BaseMaterial3D and paint.transparency in [BaseMaterial3D.TRANSPARENCY_ALPHA,BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS]: return true
+		if paint is ShaderMaterial and paint.shader and "ALPHA" in paint.shader.code and "ALPHA_SCISSOR" not in paint.shader.code: return true
+	return false
+
+## The first thing in the room that stands between the eye and a place.
+func between(eye:Vector3,place:Vector3,except:Node) -> String:
+	for part:MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
+		if part==except or not part.mesh or not part.is_visible_in_tree() or part.get_viewport()!=root: continue
+		if part.layers&game.player.camera.cull_mask==0: continue
+		var here := part.global_transform.affine_inverse()
+		if not part.get_aabb().grow(.001).intersects_segment(here*eye,here*place): continue
+		var shape := part.mesh.generate_triangle_mesh()
+		if shape and not shape.intersect_segment(here*eye,here*place).is_empty() and not sheer(part): return str(part.get_path())
+	return ""
+
+func in_plain_view() -> void:
+	# From the chair, with the ordinary half-turn. Whatever is hung, stacked
+	# or left in the hall, the glass and the prints have to stay readable.
+	waiting()
+	game.shift.tick(2991.-game.shift.time)
+	check(until_cue("hush") and tracks(),"The storm stops")
+	game.player.turn_back()
+	step(1.2)
+	var eye:Camera3D = game.player.camera
+	for spot in [Vector3.ZERO,Vector3(0.,.2,0.),Vector3(-.25,-.1,0.),Vector3(.25,-.2,0.),Vector3(-.2,.25,0.),Vector3(.2,.25,0.)]:
+		var place:Vector3 = Last.PANE+spot
+		check(eye.is_position_in_frustum(place),"The glass is in the picture")
+		var block := between(eye.global_position,eye.global_position.lerp(place,(7.8-eye.global_position.z)/(place.z-eye.global_position.z)),null)
+		check(block.is_empty(),"In front of the glass: "+block)
+	var sheet:MeshInstance3D = game.station._footprints.get_child(0)
+	var marks:PackedVector3Array = sheet.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var lowest := []
+	for i in marks.size()/6:
+		var toe := sheet.global_transform*((marks[i*6]+marks[i*6+1])*.5)
+		var heel := sheet.global_transform*((marks[i*6+2]+marks[i*6+5])*.5)
+		if minf(toe.z,heel.z)<4.2: continue
+		for part in [.2,.5,.8]:
+			var place:Vector3 = toe.lerp(heel,part)+Vector3.UP*.012
+			check(eye.is_position_in_frustum(place),"The print is in the picture")
+			var block := between(eye.global_position,place,sheet)
+			check(block.is_empty(),"In front of a print at %.2f: %s" % [place.z,block])
+		lowest.append(maxf(eye.unproject_position(toe).y,eye.unproject_position(heel).y))
+	check(lowest.size()==7,"Seven of them on the tiles")
+	check(until_cue("whisper"),"The voice")
+	step(.1)
+	for i in 3: await process_frame
+	var caption:Rect2 = game.hud.caption_bg.get_global_rect()
+	check(game.hud.caption_bg.visible and caption.size.y>40.,"Her words on the screen")
+	var clear := lowest.filter(func(y): return y<caption.position.y).size()
+	check(clear>=5,"%d prints clear of the words" % clear)
+
 func lot() -> void:
 	var storm = game.storm
 	ring()
@@ -295,7 +350,7 @@ func in_order() -> void:
 	check(ids()==["handle","step","breath","hush","whisper"],"In this order "+str(ids()))
 	for i in range(1,3): check(cues[i].real-cues[i-1].real>=Last.BETWEEN,"Room between them")
 	for row in cues.slice(0,3): check(row.away>=Last.TURNED,row.id+" behind her back")
-	check(fastest<=Last.HURRY+.001 and longest<=.35+.0001,"Never faster than six to one")
+	check(fastest<=Last.HURRY+.001 and longest<=.35+.0001,"Never faster than seven to one")
 	aftermath()
 
 func aftermath() -> void:
@@ -385,9 +440,14 @@ func in_the_hall() -> void:
 		check(now>=before and now-before<.07,"It falls across the floor without a jump")
 		before = now
 	check(before==1. and glass().y==1.,"Until he stands there")
+	# The step is due and the door is behind her, but not the floor.
+	game.shift.tick(Last.began(game.shift)+.58*(Last.TRUE_TIME-Last.began(game.shift))-game.shift.time)
+	step(14.)
+	check(game.director.last.away>Last.TURNED and game.director.last.quiet>Last.BETWEEN and game.director.last.data.next==1,"Nothing else holds the step back")
+	check(ids()==["handle"] and not tracks(),"No step while she can see the floor")
 	game.shift.tick(2991.-game.shift.time)
 	step(1.)
-	check(ids()==["handle"] and not tracks(),"No step while she can see the floor")
+	check(ids()==["handle","breath"] and not tracks(),"The breath comes without it and leaves nothing behind")
 	stand(4.6,PI,-1.25)
 	step(1.)
 	check(not game.player.camera.is_position_in_frustum(Last.PANE) and glass().x==1.,"He stays in the water she looks at")
@@ -740,7 +800,7 @@ func run() -> void:
 	game.dialogue.started.connect(func(id,who,words): lines.append({"id":id,"who":who,"words":words}))
 	game.storm.thunder.connect(func(): thunder += 1)
 	evening()
-	var scenes := {"sight":sight,"lot":lot,"one_clock":one_clock,"in_order":in_order,"her_seconds":her_seconds,"watching_the_door":watching_the_door,"in_the_hall":in_the_hall,
+	var scenes := {"sight":sight,"in_plain_view":in_plain_view,"lot":lot,"one_clock":one_clock,"in_order":in_order,"her_seconds":her_seconds,"watching_the_door":watching_the_door,"in_the_hall":in_the_hall,
 		"turning_round":turning_round,"last_look":last_look,"nobody_answers":nobody_answers,"never_lifted":never_lifted,
 		"late":late,"saved":saved,"older":older,"at_work":at_work,"captions_off":captions_off}
 	if ResourceLoader.exists(CAMPAIGN) and ResourceLoader.exists(FIXTURE) and game._campaign_ready(): scenes.longer_shift = longer_shift

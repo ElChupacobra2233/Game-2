@@ -4,7 +4,7 @@
 
 A private first-person horror game for Windows and Linux. Choose **Begin night shift** in the standalone demo. In the full build, choose **Play demo** for the same opening or **Extended shift** to stay at the desk for six chapters. The two modes keep separate saves and share your case files. Both run offline. Calls use temporary synthetic performances. Some photographs use generated imagery.
 
-Allow about half an hour for the opening. The station clock runs from 23:47 to 03:32 over a full night. The first sixteen minutes on the clock take four minutes to play. That leaves about 3 hours and 33 minutes of play in all, before pauses or standby. How long a first visit takes still needs a human playtest.
+Allow a little over half an hour for the opening. The station clock runs from 23:47 to 03:32 over a full night. The first sixteen minutes on the clock take four minutes to play. That leaves about 3 hours and 33 minutes of play in all, before pauses or standby. How long a first visit takes still needs a human playtest.
 
 ## Play
 

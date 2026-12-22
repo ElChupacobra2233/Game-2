@@ -19,7 +19,7 @@ Both `play.gd` paths set the optional flat keypad and radio controls in an isola
 - Controller exercises both sticks, analog and D-pad navigation, triggers, menu focus, setting toggles, map cursor, document reader, numeric keypad and all incident choices used on the route.
 - Shared checks include the locked entrance, windows, filing cabinet, physical report and photo, lights, switchgear, map markers, accessible transcripts, CCTV, handover, radio, time changes, conversations, original and revised recordings, active call and partial number restoration, retry, final warning, both door decisions and a return to title.
 
-Camera and recovery checks repeat turns across the ±π boundary, resume from pause, restore a scrolled transcript and peephole, and test Continue after canceling a request to overwrite the shift.
+Camera and recovery checks repeat turns across the ±π boundary, resume from pause, restore a scrolled transcript and the view through the door glass, and test Continue after canceling a request to overwrite the shift.
 
 `navigation.gd` starts with the default controls. It switches to larger desk controls through Settings, checks the stored preferences, follows the listed phone and radio shortcuts and resumes from pause on the selected control. A keyboard types a note across a controller pause. The route simulates a write failure by redirecting its private save directory to an existing file, then restores that directory and retries. Separate UI fixtures exercise long remapped key names. The extended save confirmation is checked when the campaign is available.
 

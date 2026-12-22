@@ -8,11 +8,13 @@ Answer a distressed voice, reconstruct a location, contact someone who has yet t
 
 The first camera looks across the desk. The handover establishes the work through an ordinary call to find dry beds. Equipment is reachable by a short ray. Paper gets a closer view, the radio has four channel presets, the red handset leaves the player's head free to turn. Players who cannot read a texture can switch to text, enlarge it and place an equivalent pin. The log records evidence and accepts notes. Use the CRT to avoid uneventful stretches.
 
-The windows supply a view into the valley. During a flash, something can be seen beyond the glass. The archive and a second version of the photograph connect 1965 to this shift. The breaker's cost becomes visible in the world and the radio. A camera can report the desk occupied. At the door, the same peephole that previously showed an exterior landing can now show the entire office.
+The windows supply a view into the valley. During a flash, something can be seen beyond the glass. The archive and a second version of the photograph connect 1965 to this shift. The breaker's cost becomes visible in the world and the radio. A camera can report the desk occupied. At the door, the same wired glass that previously showed an exterior landing can now show the entire office.
 
 ## Clock and decisions
 
-The demo begins at 23:47. Before 00:03 the clock runs four times wall speed. Then decisions run in real time. A normal, unadvanced run reaches the final call near minute 29. The deadline is anchored to the ring, so waiting to answer consumes part of the window. Only the pause menu stops time. The player may deliberately pass calls and continue through loss.
+The demo begins at 23:47. Before 00:03 the clock runs four times wall speed. Then decisions run in real time. A normal, unadvanced run reaches the final call near minute 29 and, with the bolt on, its stamp near minute 31. The deadline is anchored to the ring, so waiting to answer consumes part of the window. Only the pause menu stops time. The player may deliberately pass calls and continue through loss.
+
+The last nine minutes of the short shift belong to whoever kept the bolt on. The clock hurries only while the dispatcher waits at the desk with her back to the door. Everything at the door happens behind her, one fact at a time, and stays as it is for as long as she looks. The camera is never taken and nothing asks her to turn. Phones, radio, tapes, papers and the door itself keep working. Opening after all still ends the night at once.
 
 The direct warning, ridge diversion and police escort make different claims on shared resources. A late clinic rescue spends the beds arranged during handover. The relay breaker can spare a responder at a cost to the valley. The final confrontation also depends on prior discoveries. See [the incident database](EMERGENCY_DATABASE.md) for spoilers.
 
