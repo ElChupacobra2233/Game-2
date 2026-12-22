@@ -1,15 +1,16 @@
 extends "res://world/fixtures.gd"
 ## Campaign-only service wing. The feed on the east rack is independent of mains.
+##
+## station.gd loads this file when the first extended shift begins. The light
+## in here was traced (world/wing.gd), so there are no lamps among the nodes.
 
 const BOARD = preload("res://world/patch_board.gd")
-## The wing has lamps of its own. They must not shine through the wall.
-const LAYER := 512
+const Wing := preload("res://world/wing.gd")
+## Nothing on this layer takes light from any lamp but the torch.
+const LAYER := Wing.LAYER
 var panel: BOARD
-var _main: OmniLight3D
-var _worklight: OmniLight3D
-var _alarm: OmniLight3D
-var _powered := true
 var _bodies: Array[Node] = []
+var _maps := {}
 
 # Keep office-facing placards separate from remote annex hardware.
 func _part_zone(point: Vector3) -> int:
@@ -17,6 +18,8 @@ func _part_zone(point: Vector3) -> int:
 
 func _ready() -> void:
 	_layer = LAYER
+	_traced = true
+	_open()
 	if _mat.is_empty():
 		_palette()
 	_finish("blocks","ffffff",.88,0.,"blockwall",1.72)
@@ -34,10 +37,9 @@ func _ready() -> void:
 	_wiring()
 	_battery()
 	_lights()
-	_manual()
-	_supplemental_labels()
 	_batch_static()
-	panel = BOARD.new()
+	add_child(preload("res://world/wing_desk_copy.gd").new())
+	panel = _board()
 	panel.name = "TieLines"
 	panel._mat = _mat.duplicate()
 	panel._surface = _surface
@@ -47,10 +49,34 @@ func _ready() -> void:
 	panel.rotation.y = -PI/2.
 	add_child(panel)
 	_bodies = find_children("*","StaticBody3D",true,false)
-	for part: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
+	for part: GeometryInstance3D in panel.find_children("*","GeometryInstance3D",true,false):
 		if part.layers==1: part.layers = LAYER
-	for lamp: Light3D in find_children("*","Light3D",true,false):
-		lamp.light_cull_mask = LAYER
+
+func _exit_tree() -> void:
+	if not _maps.is_empty(): Wing.close()
+
+func _open() -> void:
+	_maps = Wing.open()
+
+func _board() -> BOARD:
+	return BOARD.new()
+
+func _lit(path: String) -> Shader:
+	return Wing.shader(path)
+
+## The tubes burn on the wall switch of the station, with its ballasts.
+func light(tubes: float, mains: bool) -> void:
+	Wing.drive(tubes,mains)
+	_level(_mat.power_tool,Wing.TUBES*tubes)
+	_level(_mat.backup,Wing.state().y)
+
+## How bright a white screen in the doorway is, for the hall next door, and
+## what burns there.
+func spill() -> float:
+	return Wing.spill()
+
+func beside(sources: Vector4) -> void:
+	Wing.beside(sources)
 
 func enable(value: bool) -> void:
 	visible = value
@@ -60,15 +86,6 @@ func enable(value: bool) -> void:
 		panel.leave()
 
 func sync(state: Dictionary) -> void:
-	var powered: bool = state.get("power",true)
-	_set_field(powered and state.get("lights",true))
-	if _powered!=powered:
-		_powered = powered
-		_main.light_energy = .78 if _powered else .22
-		_alarm.light_energy = .11 if _powered else .44
-		_worklight.light_energy = .84 if _powered else .69
-		_mat.power_tool.emission_energy_multiplier = 2.1 if _powered else .08
-	panel._set_field(_light_field)
 	panel.sync(state.get("patch",[0,0,0,0,0,0]))
 	panel.tower_check(state.get("context",{}).get("lamp",{}),state.get("reduced_flashes",false))
 
@@ -225,9 +242,6 @@ func _battery() -> void:
 	_shade(rack,Vector3(0,.003,.424),Vector2(2.73,1.16),false,true)
 
 func _lights() -> void:
-	_main = _bulb(self,Vector3(2.36,2.311,5.067),"c7e7e2",.78,3.08)
-	_worklight = _bulb(self,Vector3(3.389,2.04,6.004),"ffe1af",.84,3.271)
-	_alarm = _bulb(self,Vector3(2.534,1.97,7.165),"ff522a",.11,2.36)
 	var troffer := _at(self,Vector3(2.653,2.529,5.223))
 	_b(troffer,Vector3.ZERO,Vector3(1.461,.113,.327),"iron")
 	for z in [-.086,.086]:
@@ -237,35 +251,3 @@ func _lights() -> void:
 		_b(self,Vector3(4.267,2.234,z),Vector3(.37,.033,.039),"iron")
 	_b(self,Vector3(4.107,2.231,6.01),Vector3(.136,.122,1.91),"iron")
 	_b(self,Vector3(4.113,2.169,6.01),Vector3(.121,.017,1.762),"backup")
-	_halo(_at(self,Vector3(4.047,2.135,6.013),-90.),Vector3.ZERO,Vector2(2.315,.84),"ffdb8f",.123)
-
-func _manual() -> void:
-	# The six-sheet desk copy stays accessible before entering the line room.
-	var shelf := _at(self,Vector3(3.7,.874,1.99),-90.)
-	_b(shelf,Vector3(0,0,.142),Vector3(.568,.034,.285),"oak")
-	for k in [-1.,1.]:
-		_b(shelf,Vector3(k*.197,-.106,.12),Vector3(.029,.263,.027),"steel").rotation.x=.649
-		_b(shelf,Vector3(k*.197,-.123,.037),Vector3(.032,.254,.032),"grille")
-	var book := _at(shelf,Vector3(0,.178,.156))
-	book.rotation.x=-.401
-	_b(book,Vector3(0,0,0),Vector3(.325,.348,.058),"strap")
-	_b(book,Vector3(.009,0,.026),Vector3(.295,.334,.025),"paper")
-	for i in 6:
-		_b(book,Vector3(.152,.123-.05*i,.035),Vector3(.041,.041,.003),"ticket" if i%2 else "red")
-	_card(book,Vector3(0,0,.043),Vector2(.286,.342),"manual")
-	for y in [-.11,0.,.11]:
-		_c(book,Vector3(-.148,y,.041),.013,.027,"steel",true)
-	_hit(book,Vector3.ZERO,Vector3(.391,.372,.142),"manual")
-
-func _supplemental_labels() -> void:
-	# These two trays carry the optional evidence during an extended shift.
-	# The original short shift has only the 1965 exhibit and no such labels.
-	for i in 2:
-		var plate := _at(self,Vector3(1.56+.65*i,1.57,3.327),180.)
-		_b(plate,Vector3.ZERO,Vector3(.601,.112,.047),"iron")
-		_b(plate,Vector3(0,0,.023),Vector3(.591,.101,.018),"steel")
-		_printed(plate,Vector3(0,0,.034),Vector2(.563,.086),i,0.,0.,"case_cards",1,2)
-		for k in [-1.,1.]:
-			_c(plate,Vector3(k*.289,0,.034),.005,.009,"grille",true)
-			_b(plate,Vector3(k*.219,-.044,-.051),Vector3(.028,.087,.097),"iron")
-		_hit(plate,Vector3(0,0,.012),Vector3(.618,.134,.067),"cabinet")

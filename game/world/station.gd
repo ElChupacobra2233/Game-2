@@ -8,7 +8,6 @@ signal punch_impact
 signal visitor_turned
 
 const LastNine := preload("res://incidents/last_nine.gd")
-const LINE_ROOM := preload("res://world/line_room.gd")
 const Room := preload("res://world/room.gd")
 const MAP := "res://art/map.png"
 const W := 7.4
@@ -30,7 +29,8 @@ var entry_contact := preload("res://world/entry_contact.gd").new()
 var operator_chair := preload("res://world/task_chair.gd").new()
 var timeclock := preload("res://world/timeclock.gd").new()
 var replacement := preload("res://world/relief.gd").new()
-var service: LINE_ROOM
+## world/line_room.gd. Nothing of it is loaded before the first extended shift.
+var service: Node3D
 var _sealed: Node3D
 var _partition: StaticBody3D
 var _campaign := false
@@ -268,7 +268,10 @@ func _ballast() -> float:
 func _illumination(fraction: float) -> void:
 	var on := _line and _work
 	var level := fraction if on else .0
-	_hall.drive(threshold.storm,threshold.contact,_task_lamp,level,.9 if _campaign and _line else 0.)
+	var wing := _campaign and is_instance_valid(service)
+	if wing: service.light(level,_line)
+	_hall.drive(threshold.storm,threshold.contact,_task_lamp,level,service.spill() if wing else 0.)
+	if wing: service.beside(_hall.sources)
 	Room.tubes(level,_line)
 	if _light_level!=level:
 		_light_level = level
@@ -1264,7 +1267,7 @@ func _sync_wing(state: Dictionary) -> void:
 		_sealed.visible = not enabled
 		_partition.collision_layer = 0 if enabled else 1
 		if enabled and not is_instance_valid(service):
-			service = LINE_ROOM.new()
+			service = load("res://world/line_room.gd").new()
 			service.name = "LineRoom"
 			service._bevels = _bevels
 			add_child(service)

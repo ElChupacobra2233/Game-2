@@ -4,7 +4,8 @@ signal action_requested(id: String)
 signal close_requested
 signal feedback_requested(id: String)
 
-const ANNEX := preload("res://world/line_room.gd").LAYER
+const Wing := preload("res://world/wing.gd")
+const Stock := preload("res://world/stock.gd")
 const HOUSING := preload("res://desk/spillway.glb")
 const PRINT := preload("res://desk/instrument.png")
 const TEXTURE := preload("res://desk/bakelite.png")
@@ -39,7 +40,6 @@ var _rate_display := Display.new(true)
 var _ticker := Display.new(true)
 var _camera: Camera3D
 var _return_camera: Camera3D
-var _light: SpotLight3D
 var _focused := false
 var _controller := false
 var _stick_locked := false
@@ -103,19 +103,9 @@ func _ready() -> void:
 	add_child(_camera)
 	_camera.current = false
 	_camera.transform = Transform3D(_board_basis,PLATE+_board_basis.z*STANDOFF)
-	_light = SpotLight3D.new()
-	add_child(_light)
-	_light.position = Vector3(-.117,1.95,.843)
-	_light.look_at(to_global(PLATE))
-	_light.light_color = Color("ffeac5")
-	_light.light_specular = .19
-	_light.spot_angle = 55.
-	_light.spot_angle_attenuation = .85
-	_light.spot_attenuation = 1.
-	_light.spot_range = 2.02
-	# It stands in the line room, under that wing's own lamps.
-	for part: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false): part.layers = ANNEX
-	_light.light_cull_mask = ANNEX
+	# It stands in the line room and takes the light that was traced there.
+	for part: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false): part.layers = Wing.LAYER
+	for display in [_ticker,_head_display,_rate_display]: display.shader = Wing.shader(display.PHOSPHOR.resource_path)
 	sync({})
 	_first = true
 
@@ -146,13 +136,15 @@ func _paint(key: String, source: StandardMaterial3D) -> Material:
 		mat.roughness_texture = TEXTURE
 		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
 		mat.roughness = minf(1.,mat.roughness*1.31+.048)
-	return mat
+	var made := Stock.from(mat)
+	made.shader = Wing.shader(made.shader.resource_path)
+	return made
 
 func _lamp(key: String, color: Color) -> void:
 	if _lamps.get(key,null)==color:
 		return
 	_lamps[key] = color
-	var mat: StandardMaterial3D = _materials[key]
+	var mat: Stock = _materials[key]
 	var lit := color != COLD
 	mat.albedo_color = color.darkened(.62) if lit else COLD
 	mat.emission = color
@@ -179,7 +171,6 @@ func sync(state: Dictionary) -> void:
 	if _first or battery!=_battery:
 		_battery = battery
 		_lamps.clear()
-		_light.light_energy = .45 if battery else .67
 		for display in [_ticker,_head_display,_rate_display]:
 			display.set_shader_parameter("brightness",.82 if battery else 1.)
 	_fault = fault

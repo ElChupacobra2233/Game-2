@@ -55,6 +55,34 @@ room_glow={
 "type": "vec4",
 "value": Vector4(1.2, 0.55, 3, 46)
 }
+wing_field={
+"type": "sampler3D",
+"value": ""
+}
+wing_hue={
+"type": "sampler3D",
+"value": ""
+}
+wing_faces={
+"type": "sampler2D",
+"value": ""
+}
+wing_tones={
+"type": "sampler2D",
+"value": ""
+}
+wing_shares={
+"type": "sampler2D",
+"value": ""
+}
+wing_view={
+"type": "sampler2D",
+"value": ""
+}
+wing_power={
+"type": "vec4",
+"value": Vector4(14, 7, 0.35, 0.012)
+}
 torch_beam={
 "type": "sampler2D",
 "value": "res://world/finishes/torch_beam.png"

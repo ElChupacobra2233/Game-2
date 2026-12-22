@@ -1,0 +1,56 @@
+{
+ "what": "Radiance of a white screen in the doorway of the line room (x .92, z 5.16 to 6.10, y 0 to 2.15) that sends the same light into the hall as the lamps behind it. by_height goes from the sill to the lintel. The tubes burn with the wall switch and the mains, strip and lens on either supply. wing_light.py writes this file.",
+ "lamps": {
+  "tubes": {
+   "colour": [
+    0.929,
+    1.0386,
+    0.8271
+   ],
+   "mains": 0.034793,
+   "battery": 0.0,
+   "by_height": [
+    0.644,
+    0.79,
+    0.957,
+    1.14,
+    1.283,
+    1.186
+   ]
+  },
+  "strip": {
+   "colour": [
+    1.5141,
+    0.9092,
+    0.3861
+   ],
+   "mains": 0.001503,
+   "battery": 0.001267,
+   "by_height": [
+    0.777,
+    0.84,
+    0.989,
+    1.077,
+    1.145,
+    1.172
+   ]
+  },
+  "lens": {
+   "colour": [
+    3.4732,
+    0.359,
+    0.067
+   ],
+   "mains": 5e-06,
+   "battery": 3.1e-05,
+   "by_height": [
+    0.691,
+    0.791,
+    1.207,
+    1.603,
+    1.026,
+    0.681
+   ]
+  }
+ }
+}

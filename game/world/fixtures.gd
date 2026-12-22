@@ -17,7 +17,7 @@ const SOAKED := ["ink_leak","ink_coffee_ring"]
 var _hall: RefCounted
 ## The dispatch room has a traced light of its own (world/room.gd). Its
 ## finishes read it, and drawn contact shadows are left out where the real
-## ones are already in the light. The line room keeps its lamps.
+## ones are already in the light. The line room has another (world/wing.gd).
 var _traced := false
 var _furnished := false
 var _layer := 1
@@ -28,6 +28,10 @@ var _models := {}
 const ARRIS := {"oak":.0032,"panel":.0026,"strap":.003,"trim":.003,"hall":.004,"plaster":.004,"acoustic":.0022,"paper":.0004,"ticket":.0004}
 const SHEET := .0014
 var _worn := {}
+
+## A finish for traced light. The line room compiles the same ones for its own.
+func _lit(path: String) -> Shader:
+	return load(path)
 
 func _palette() -> void:
 	_finish("plaster", "ffffff", .89, 0, "moss", 2.48)
@@ -89,7 +93,7 @@ func _finish(key: String, tint: String, rough: float = .65, metal: float = 0, te
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		if _traced or key not in ["seat","felt"]:
 			var finish := ShaderMaterial.new()
-			finish.shader = load("res://world/room_finish.gdshader" if _traced else "res://world/finish.gdshader")
+			finish.shader = _lit("res://world/room_finish.gdshader") if _traced else load("res://world/finish.gdshader")
 			if not _traced:
 				finish.set_shader_parameter("occlusion",load(FINISHES+"contact_volume.png"))
 				finish.set_shader_parameter("waxed",key=="lino")
@@ -147,7 +151,9 @@ func _piece(parent: Node3D, mesh: Mesh, p: Vector3, key: String) -> MeshInstance
 ## What a stock material looks like once the room is furnished.
 func _dressed(stock: StandardMaterial3D) -> Material:
 	if _traced and not _surface.has(stock):
-		if Stock.takes(stock): _surface[stock] = Stock.from(stock)
+		if Stock.takes(stock):
+			_surface[stock] = Stock.from(stock)
+			_surface[stock].shader = _lit(_surface[stock].shader.resource_path)
 		elif stock.resource_name in SOAKED:
 			var stain := ShaderMaterial.new()
 			stain.shader = preload("res://world/room_stain.gdshader")
@@ -545,7 +551,7 @@ func _join_parts(group: Node3D, batches: Dictionary, hall := false) -> void:
 	combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	if not hall and not _hardware:
 		_hardware = ShaderMaterial.new()
-		_hardware.shader = load("res://world/room_hardware.gdshader" if _traced else "res://world/hardware.gdshader")
+		_hardware.shader = _lit("res://world/room_hardware.gdshader") if _traced else load("res://world/hardware.gdshader")
 		if not _traced: _hardware.set_shader_parameter("occlusion",load(FINISHES+"contact_volume.png"))
 		_hardware.set_shader_parameter("mottle",_mat.paint.albedo_texture)
 		_hardware.set_shader_parameter("surface",_mat.paint.albedo_texture)

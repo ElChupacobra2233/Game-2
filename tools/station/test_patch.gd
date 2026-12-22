@@ -19,10 +19,12 @@ func check(valid: bool, why: String) -> void:
 		push_error(why)
 		failures += 1
 
+# What burns in the line room, and what the hall next door hears of it.
 func _line_lights() -> Dictionary:
-	var wing = room.service
-	return {"main":wing._main.light_energy, "alarm":wing._alarm.light_energy,
-		"work":wing._worklight.light_energy, "tube":wing._mat.power_tool.emission_energy_multiplier}
+	for frame in 30: room._process(1./30.)
+	var lamps: Vector4 = room.service.Wing.state()
+	check(is_equal_approx(room._hall.power.w,room.service.spill()),"The hall does not know what burns in the line room.")
+	return {"tubes":lamps.x, "strip":lamps.y, "lens":lamps.z, "spill":room.service.spill()}
 
 func _event(id: String) -> void:
 	actions.append(id)
@@ -189,18 +191,19 @@ func _run() -> void:
 	state.power=false
 	room.sync(state)
 	var backup := _line_lights()
-	check(backup.main<ordinary.main and backup.work<ordinary.work and backup.tube<ordinary.tube and backup.alarm>ordinary.alarm,"Line room failed to switch to battery lighting.")
-	check(not room.service._light_field,"Mains loss did not select backup shading.")
-	check(not board._hardware.get_shader_parameter("work_lights"),"Patch bay contacts were still shaded for work lights.")
+	check(is_zero_approx(backup.tubes) and ordinary.tubes>0.,"The tubes of the line room burn without mains.")
+	check(backup.strip<ordinary.strip and backup.strip>.5*ordinary.strip and backup.lens>ordinary.lens,"Line room failed to switch to battery lighting.")
+	check(backup.spill<.4*ordinary.spill,"The dark line room still lights the hall.")
 	_mouse(-.765,board._row(5))
 	check(actions[-1]=="unplug:6","Battery operation failed.")
 	state.power=true
 	state.lights=false
 	room.sync(state)
-	check(_line_lights()==ordinary and not room.service._light_field,"Mains recovery changed the wall switch or left battery lights on.")
+	var unlit := _line_lights()
+	check(is_zero_approx(unlit.tubes) and unlit.strip==ordinary.strip and unlit.lens==ordinary.lens,"Mains recovery changed the wall switch or left battery lights on.")
 	state.lights=true
 	room.sync(state)
-	check(room.service._light_field and board._hardware.get_shader_parameter("work_lights"),"Wall switch failed after mains recovery.")
+	check(_line_lights()==ordinary,"Wall switch failed after mains recovery.")
 	_mouse(.827,-.465)
 	check(closed,"Physical release button did not exit.")
 	room.leave()
