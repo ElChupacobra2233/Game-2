@@ -293,6 +293,10 @@ func run() -> void:
 	panel.approach_at.connect(func(id: String): approaches.append(id))
 	root.add_child(panel)
 	for item in panel.transcripts:
+		panel.plain = true
+		panel.document(item, [])
+		expect(panel.light == null and panel.sheet.material == null, item + " stays flat with high contrast")
+		panel.plain = false
 		panel.document(item, [])
 		await process_frame
 		expect(panel.active == item, item + " open")
@@ -301,7 +305,6 @@ func run() -> void:
 		# A clock card is portrait. A single landscape frame would stretch both
 		# IN stamps and make the two copies impossible to compare at a glance.
 		var ratio := 2.0 / 3.0 if item in ["timecard","timecard_late"] else 1.5
-		if item=="duty": ratio=1100./1390.
 		if item=="duty": ratio=1100./1390.
 		expect(absf(sheet.size.aspect() - ratio) < .002, item + " paper ratio")
 		expect(sheet.get_rect().get_center().distance_to(Vector2(640,344.5)) < 1, item + " centered on opening")
@@ -326,6 +329,8 @@ func run() -> void:
 		var center := initial.get_center()
 		panel.change_zoom(2.0, center)
 		expect(sheet.get_rect().get_center().is_equal_approx(center), item + " zoom pivot")
+		var lit := Vector4(sheet.position.x, sheet.position.y, sheet.size.x, sheet.size.y)
+		expect(panel.light.material.get_shader_parameter("page").is_equal_approx(lit), item + " light follows the page")
 		panel.change_zoom(0.25, center)
 		expect(sheet.get_rect().is_equal_approx(initial), item + " minimum zoom")
 		panel.map_pin(initial.position - Vector2.ONE)

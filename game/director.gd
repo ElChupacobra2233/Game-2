@@ -14,6 +14,7 @@ var quiet := 0.0
 var distance := 0
 var echo := -1.0
 var still := 0.0
+var register := 0.0
 var watching := Vector3.ZERO
 
 func _init() -> void:
@@ -39,6 +40,7 @@ func restore(data:Dictionary={}) -> void:
 	watching=Vector3.ZERO
 	distance = 0
 	echo = -1
+	register = 0
 
 func record_gesture(shift,id:String)->void:
 	reprise.record(shift,id)
@@ -63,6 +65,22 @@ func footfall(shift,position:Vector3) -> void:
 	if distance>=4 and quiet>3 and shift.state.changed>0:
 		echo=0.67
 		memory.pursuit=true
+
+## Somebody else reads the relief register too, standing behind the chair. No
+## sound goes with it. A second shadow joins her own on the page, once a night,
+## and there is nobody to turn round to. Returns how far it has come, 0 to 1.
+func shoulder(dt:float,shift,page:String,busy:bool) -> float:
+	if page!="archive" or (memory.has("shoulder") and register<=0.):
+		register=0.
+		return 0.
+	if memory.has("shoulder"):
+		register+=dt
+	elif not busy and shift.power and shift.state.changed>0 and shift.horror<4 and memory.hold<=0. and not pair.playing:
+		register+=dt
+		if register>=14.:
+			memory.shoulder=true
+			postpone(24.)
+	return clampf((register-14.)/7.,0.,1.)
 
 func _drawer_hidden(camera:Camera3D,archived:bool)->bool:
 	# Include the protruding handle and full travel of either drawer. Being

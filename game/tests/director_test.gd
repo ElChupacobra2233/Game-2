@@ -115,5 +115,31 @@ func run() -> void:
 		check(fired==([] if hushed else ["slip"]),"A slide is audible only in a quiet room")
 		hall.frame(.1,story,player,items,"",false)
 		check(fired.size()==(0 if hushed else 1),"No late or duplicate slide")
+	_two_readers(preload("res://sim/shift.gd").new())
 	print("Director ",total," checks, ",failed," failures")
 	quit(int(failed>0))
+
+## The second shadow on the relief register.
+func _two_readers(shift) -> void:
+	var director := preload("res://director.gd").new()
+	fired.clear()
+	director.sound.connect(func(id): fired.append(id))
+	director.caption.connect(func(id): fired.append(id))
+	check(director.shoulder(40.,shift,"archive",false)==0.,"Nobody comes before the first call has changed")
+	shift.state.changed=1
+	check(director.shoulder(40.,shift,"map",false)==0.,"Only the register has a second reader")
+	director.shoulder(13.,shift,"archive",false)
+	check(director.shoulder(5.,shift,"archive",true)==0. and is_equal_approx(director.register,13.),"A voice or a bell holds it off")
+	shift.power=false
+	check(director.shoulder(5.,shift,"archive",false)==0.,"No shadow without the ceiling light")
+	shift.power=true
+	check(not director.memory.has("shoulder"),"The moment is still to come")
+	check(director.shoulder(1.5,shift,"archive",false)>0. and director.memory.has("shoulder"),"The shadow comes after fourteen quiet seconds")
+	check(director.memory.hold>9.,"Other cues wait until it is over")
+	check(director.shoulder(9.,shift,"archive",true)==1.,"It stays as long as the page does")
+	check(director.shoulder(.1,shift,"",false)==0.,"It goes with the page")
+	check(director.shoulder(60.,shift,"archive",false)==0.,"It comes once a night")
+	var loaded := preload("res://director.gd").new()
+	loaded.restore(director.memory)
+	check(loaded.shoulder(60.,shift,"archive",false)==0.,"A saved night remembers it")
+	check(fired.is_empty(),"It makes no sound and has no caption")

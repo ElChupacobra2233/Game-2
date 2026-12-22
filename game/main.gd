@@ -289,6 +289,7 @@ func _apply() -> void:
 	player.keys=prefs.keys_map
 	player.dead_zone=prefs.dead_zone
 	documents.dead_zone=prefs.dead_zone
+	documents.plain=prefs.contrast
 	console.dead_zone=prefs.dead_zone
 	hud.controls(Keys.names(prefs.keys_map),prefs.contrast,prefs.stay)
 
@@ -2328,6 +2329,7 @@ func _process(dt:float) -> void:
 	if not replay.is_empty() and sound.play_memory(replay,shift.state.get("door_reply","")=="open"):
 		director.postpone(24.)
 	director.frame(dt,shift,player,items,modal,dialogue.busy(),standing_by or sound.memory_playing(),silence>0.)
+	documents.company=director.shoulder(dt,shift,"" if documents.reading else modal,dialogue.busy() or shift.ringing!="")
 	_watch_frame(dt)
 	_lot_frame(dt)
 	autosave += dt

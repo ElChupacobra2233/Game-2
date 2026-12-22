@@ -42,6 +42,12 @@ The flooded lot is a night photograph taken through a wet window. Five lamps lig
 
 Keep the window itself present. Drops, runs and a tired film lie on the glass, and the eye focuses on either the glass or the lot. A drop never glows by itself. It shows the yard upside down, and a point of amber or red only when a lamp stands behind it. Let anything out there be seen badly at first. Rising water, a missing lamp or a car that has moved has to be found by the player, with the clue still legible at 720p.
 
+## Papers
+
+A page is read under the lamp that is burning in the room. It is brightest at the upper right and falls off across the sheet. Every fold leans, the stock shows its fibres, corners are tired, a photograph shines where the lamp finds it, and the room behind stays out of focus. When the power fails the page goes dark with everything else and a flashlight follows the pointer. The clue has to be readable in all of these. "High contrast prompts" keeps every page flat and evenly lit, and "Read text" is never lit at all.
+
+The dispatcher's own shadow lies along the lower edge, because the ceiling light is behind her. Once a night, while she reads the relief register after the first call has changed, a second head and shoulders come in beside it and stay until she puts the page down. No sound, caption, task or log entry mentions them. `shoulder` in [director.gd](game/director.gd) decides when, `director_memory.shoulder` remembers it.
+
 ## The empty chair
 
 The operator’s five-caster chair settles 25 mm under weight. Let it roll clear and yield when brushed. Show the dispatcher’s knees and wool cardigan only in the seated hands view. A long glance brings the chair and hips around with the head.

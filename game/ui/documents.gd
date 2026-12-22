@@ -15,6 +15,19 @@ var map_view:={}
 
 const CARDS := ["timecard","timecard_late"]
 const JOURNAL := preload("res://art/journal.png")
+const STOCK := preload("res://ui/paper.gdshader")
+const LIGHT := preload("res://ui/page_light.gdshader")
+const DEPTH := preload("res://ui/depth.gdshader")
+const RELIEF := preload("res://ui/paper_relief.png")
+## Where each page has been folded, down it and across it. The print carries
+## the same creases, see "folds" in tools/map.
+const CREASES := {
+	"map":[[.25,.5,.75],[.4995]],"crossings":[[.3367,.6647],[.75]],"directory":[[],[.5125]],
+	"archive":[[.4913],[.2575,.755]],"roster":[[],[.713]],"gates":[[.5367],[.4795]],
+	"pairs":[[.5143],[.7555]],"routes":[[.34,.6603],[]],"inquest":[[.5337],[.3695,.697]],
+	"relief":[[],[.552]],"carbon":[[],[.522]],"carbon_named":[[],[.522]],
+}
+const PHOTOGRAPHS := ["photo","photo_late","wren","wren_late"]
 const PRINTS := ["photo","photo_late"]
 const Glass := preload("res://art/exchange_glass.gd")
 const AIM_MARKS := Glass.POINTS
@@ -26,6 +39,13 @@ var approach := "none"
 var route_choices := {}
 var routing := false
 var sheet:TextureRect
+var light:ColorRect	# What the lamp does to the page. Gone with high contrast.
+var behind:ColorRect
+## High contrast keeps every page flat and evenly lit.
+var plain := false
+## Whoever reads along behind the chair, from nobody to one. See the director.
+var company := 0.
+var _breath := 0.
 var rest:=Rect2(171,32,938,625)
 var zoom_factor := 1.0
 var pins := []
@@ -80,6 +100,7 @@ const MAP_PIN_AREAS := {
 }
 var transcripts:Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/transcripts.json"))
 var cursor := Vector2(640,345)
+var aim := Vector2(640,345)	# Of the flashlight, when nothing else is on.
 var reticle:Node2D
 var aperture:Control
 const BOUNDS := Rect2(135,32,1010,625)
@@ -94,10 +115,74 @@ func close() -> void:
 	dragging = false
 	reticle = null
 	aperture = null
+	light = null
+	behind = null
 	approach = "none"
 	routing = false
 	route_choices={}
 	clear()
+
+func _backdrop(alpha:float) -> void:
+	if plain:
+		shade(alpha)
+		return
+	behind = fill(self,Rect2(-2500,-1600,6400,4000),Color.WHITE)
+	behind.material = ShaderMaterial.new()
+	behind.material.shader = DEPTH
+
+func _lamp_over(parent:Node,frame:Rect2,page:Rect2) -> void:
+	if plain: return
+	light = fill(parent,frame,Color.WHITE)
+	light.material = ShaderMaterial.new()
+	light.material.shader = LIGHT
+	light.material.set_shader_parameter("field",_corners(frame))
+	light.material.set_shader_parameter("aim",aim)
+	_laid(page)
+
+static func _corners(box:Rect2) -> Vector4:
+	return Vector4(box.position.x,box.position.y,box.size.x,box.size.y)
+
+## In the dark somebody has to hold a flashlight to the page. It follows the
+## pointer a little late, or the pencil when playing with a controller.
+func _hold_light(dt:float) -> void:
+	if not light: return
+	var to := Vector2(640,330)
+	if not use_pad: to = get_local_mouse_position().clamp(light.position,light.position+light.size)
+	elif reticle and reticle.visible: to = cursor
+	aim = aim.lerp(to,1.-exp(-9.*dt))
+	light.material.set_shader_parameter("aim",aim)
+	_breath += dt
+	var come := smoothstep(0.,1.,company)
+	light.material.set_shader_parameter("beside",Vector3(lerpf(.20,.53,come)+.004*sin(_breath*.83),
+		lerpf(.80,.43,come)+.006*sin(_breath*1.37),smoothstep(0.,.45,company)))
+	if behind:
+		var mat:ShaderMaterial = behind.material
+		mat.set_shader_parameter("origin",position)
+		mat.set_shader_parameter("size",scale.x)
+		mat.set_shader_parameter("frame",get_viewport_rect().size)
+
+## The lamp stays where it is. The page moves under it.
+func _laid(page:Rect2) -> void:
+	if not light: return
+	var place := _corners(page)
+	light.material.set_shader_parameter("page",place)
+	if behind: behind.material.set_shader_parameter("page",place)
+	if is_instance_valid(sheet) and sheet.material: sheet.material.set_shader_parameter("page",place)
+
+func _stock(id:String) -> ShaderMaterial:
+	if plain: return null
+	var mat := ShaderMaterial.new()
+	mat.shader = STOCK
+	mat.set_shader_parameter("relief",RELIEF)
+	mat.set_shader_parameter("rest",rest.size)
+	var creases:Array = CREASES.get(id,[[],[]])
+	for side in 2:
+		var at := Vector3.ONE*-9.
+		for i in creases[side].size(): at[i] = creases[side][i]
+		mat.set_shader_parameter("across" if side else "down",at)
+	if id in PHOTOGRAPHS: mat.set_shader_parameter("gloss",.42)
+	if id in PHOTOGRAPHS or id in CARDS: mat.set_shader_parameter("limp",.45)
+	return mat
 
 func _mount_print(texture:Texture2D) -> void:
 	# Leave the notices above the print and prevent the zoomed sheet from
@@ -116,6 +201,8 @@ func _mount_print(texture:Texture2D) -> void:
 	plane.position = -frame.position
 	aperture.add_child(plane)
 	sheet = picture(plane,texture,rest)
+	sheet.material = _stock(active)
+	_lamp_over(plane,frame,rest)
 	if active == "map" or active in PRINTS:
 		# A drawing on the parent is hidden under the opaque sheet. This
 		# sibling stays above its marks, including an active route trace.
@@ -131,7 +218,7 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 	routing=id in PRINTS and not routes.is_empty()
 	active = id
 	pins = marks
-	shade(0.80)
+	_backdrop(.80)
 	var texture = load("res://art/"+id+".png")
 	zoom_factor = 1
 	rest=Rect2(171,32,938,625)
@@ -142,7 +229,7 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 	sheet.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
 	sheet.gui_input.connect(paper_input)
-	fill(self,Rect2(-2000,662,5500,1200),Color("111817"))
+	fill(self,Rect2(-2000,662,5500,1200),Color("111817") if plain else Color("0a0f0fd0"))
 	button(self,"zoom_out","−",Rect2(46,672,42,36),"dark",22,true)
 	button(self,"zoom_in","+",Rect2(94,672,42,36),"dark",21,true)
 	instructions = label(self,"",Rect2(144,664,782,50),16,CREAM,MONO,HORIZONTAL_ALIGNMENT_CENTER)
@@ -291,6 +378,7 @@ func toggle_read() -> void:
 	reading = not reading
 	transcript.visible = reading
 	sheet.visible = not reading
+	if light: light.visible = not reading
 	hints()
 	if reading: reader.scroll_vertical = 0
 	paper_toggle.grab_focus()
@@ -404,6 +492,7 @@ func change_zoom(factor:float, anchor:Vector2=Vector2(640,345)) -> void:
 
 func confine() -> void:
 	sheet.position = sheet.position.clamp(rest.end-sheet.size,rest.position)
+	_laid(sheet.get_rect())
 
 func hints() -> void:
 	if use_pad:
@@ -429,6 +518,7 @@ func hints() -> void:
 
 func _process(dt:float) -> void:
 	if not is_visible_in_tree(): return
+	_hold_light(dt)
 	if active=="notes" and is_instance_valid(journal_scroll):
 		if note_keys and note_keys.visible:
 			note_keys.advance(dt,device,dead_zone)
@@ -466,7 +556,7 @@ func _draw_aim() -> void:
 func journal(notes:String,history:Array,objective:String,time:String,typing:bool,reference:Array=[],lines:Array=[],voices:bool=false,bookmark:Dictionary={}) -> void:
 	close()
 	active = "notes"
-	shade()
+	_backdrop(.65)
 	var book := card(self,Rect2(115,64,1050,587),PAPER,6)
 	picture(book,JOURNAL,Rect2(0,0,1050,587)).texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	journal_time = label(book,"DISPATCH   /   "+time,Rect2(43,22,452,45),19,INK,MONO)
@@ -524,6 +614,7 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	editor.set_caret_column(editor.get_line(editor.get_caret_line()).length())
 	if typing: editor.grab_focus()
 	else: focus_first()
+	_lamp_over(self,book.get_rect(),book.get_rect())
 	journal_help=footer(_journal_hint())
 	editor.focus_entered.connect(_writing_hint)
 	editor.focus_exited.connect(_writing_hint)
