@@ -79,6 +79,7 @@ void fragment() {
 			float radius = p.y>.9850 ? .0088 : p.y>.9775 ? .0024 : p.y>.1370 ? 0. : p.y>.1112 ? .0108 : p.y>.1040 ? .0030 : p.y>.0160 ? 0. : p.y>.0080 ? .0150 : .0050;
 			float foot = smoothstep(.0155,.0105,p.y);
 			albedo *= 1.-.6*max(foot,.7*smoothstep(.045,.0,p.y-.02*pores.z));
+			albedo *= p.y>.5 ? vec3(1.40,.92,.60) : vec3(1.42,1.16,.94);	// Mahogany stain on the one, floor polish on the other.
 			rough -= .22;
 			if (radius>0. && abs(f.z)<.3) {
 				rough = mix(.46,.38,lengths);
@@ -166,11 +167,11 @@ void fragment() {
 		// The cabinet that the sheet was made for. Its side has not been wiped
 		// since it was put there.
 		if (kind==7.) {
-			stock *= abs(f.z)>.7 ? vec3(1.12,.80,.56)*(1.+.80*smoothstep(.02,.28,bare)) : vec3(.88,.74,.58);
+			stock *= abs(f.z)>.7 ? vec3(1.12,.80,.56)*(1.+.80*smoothstep(.02,.28,bare)) : vec3(.93,.74,.51);
 			arris = smoothstep(.70,1.,arris);	// The sheet has worn its faces already.
 			glare = .60;	// Stoved enamel is smoother than anything put on with a brush.
 		}
-		else if (kind==6.) stock *= fixed ? .56 : .85;	// Hands and draught have darkened the one round the door.
+		else if (kind==6.) stock *= fixed ? vec3(.54,.54,.43)*mix(.70,1.,smoothstep(.15,1.2,p.y)) : vec3(.85);	// Hands have darkened the one round the door, and boots its foot.
 		else if (casing) stock = OLIVE;
 		else if (fixed) stock = mix(FRAME,stock,.25);
 		else {

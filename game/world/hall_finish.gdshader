@@ -76,9 +76,10 @@ void fragment() {
 		albedo = max(albedo,vec3(.013,.0085,.0060));
 		shape.a = mix(shape.a,1.,.3);
 	}
-	// The boards beside the door stand in its draught, and the varnish has gone pale.
-	// The end of the partition has seen the most hands and the most soap.
-	if (boarded) albedo *= abs(g.z)>.7 ? vec3(1.30,1.16,1.) : flank ? vec3(1.15,1.35,1.55) : vec3(1.14,1.02,.96);
+	// The lantern has baked the varnish on its own side, and the boards beside the door
+	// have been wet every autumn. Coats have rubbed the ones under them bright, and the
+	// end of the partition has seen the most hands and the most soap.
+	if (boarded) albedo *= abs(g.z)>.7 ? vec3(.86,.75,.66) : flank ? vec3(1.42,1.48,1.58) : g.x>0. ? vec3(1.52,1.37,1.28) : vec3(1.08,1.,.80);
 	else if (flank) {
 		// Everybody who comes round it holds on to its corners.
 		float rim = smoothstep(.055+.014*sin(p.y*19.+1.)+.008*sin(p.y*47.),.0,min(4.982-p.z,p.z-4.704));
@@ -91,7 +92,9 @@ void fragment() {
 		vec2 tape = abs(UV-vec2(.2334,.7906))-vec2(.0217,.1331);
 		float screwed = step(max(plate.x,plate.y),0.);
 		float stuck = max(screwed,step(max(tape.x,tape.y),0.)*smoothstep(.04,.09,ink.r-ink.b));
-		albedo = mix(albedo,hall_linear(ink),stuck);
+		vec3 inked = hall_linear(ink);
+		inked = mix(inked,vec3(dot(inked,vec3(.3,.6,.1)))*vec3(1.25,1.,.72),.60*screwed);	// The enamel of the plate has yellowed.
+		albedo = mix(albedo,inked,stuck);
 		rough = mix(rough,mix(.78,.42,screwed),stuck);
 		slope *= 1.-.8*stuck;
 	}

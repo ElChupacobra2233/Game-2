@@ -332,12 +332,12 @@ def boards():
     slow = s.line(1.1, .22, count, 1.3)[board, row]
     brush = s.noise(.012, .0018, .5, (1., 90.))
     pool = np.exp(-np.maximum(edge - mouth, 0.) / .0038)
-    body = .98 - .56 * own[board] - .065 * slow + .035 * brush + .16 * pool + .16 * fade(.900, .952, up)
+    body = .98 - .34 * own[board] - .11 * slow + .035 * brush + .16 * pool + .16 * fade(.900, .952, up)
     seen = stock * np.exp(-body[..., None] * tint((.94, 1.08, 1.26)))
     warm = each(r.uniform(-1., 1., count))
     seen *= 1. + warm[..., None] * tint((.040, .0, -.085))
     # Some boards have gone grey with smoke under the last coat.
-    smoke = each(np.clip(.10 + .09 * r.standard_normal(count) - .10 * own, .02, .30))
+    smoke = each(np.clip(.08 + .05 * r.standard_normal(count) - .05 * own, .02, .20))
     seen = cover(seen, tint((.0220, .0160, .0115)), smoke)
     # Dust stuck in the last coat.
     mote = s.noise(.0044, .0013, .2)
