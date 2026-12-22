@@ -90,6 +90,9 @@ func _exchange_heard(at: float):
 func _rows(s, text: String) -> Array:
     return s.history.filter(func(row): return text in row)
 
+func _missed(s) -> int:
+    return _rows(s,"/   no answer").size()+_rows(s,"/   No message.").size()
+
 func _copy(s):
     var other = Shift.new()
     other.restore(bytes_to_var(var_to_bytes(s.dump())))
@@ -554,12 +557,14 @@ func _random_nights() -> void:
                     move = s.ringing
                 var rung: String = s.called_back
                 var free_wait: bool = move=="advance" and s.options("crt").has("advance")
+                var missed := _missed(s)
                 said.clear()
                 s.act(move)
                 if free_wait:
                     quiet = true
                     var stops: Array = [Shift.BUS,Shift.MEDIC,1460.0,1500.0,1860.0,Shift.RELAY,2430.0,Shift.SELF]
-                    var ended: bool = s.called_back!="" or (str(s.history.back()).ends_with("no answer") and s.time==float(s.state.seen.last_ring))
+                    # The one ring for an open name is a bell like the others.
+                    var ended: bool = s.called_back!="" or s.knell!="" or (_missed(s)==missed+1 and s.time==float(s.state.seen.get("last_ring",-1.0)))
                     _check(s.time>before and (s.time in stops or ended),"a wait never stops for nothing • %.2f" % s.time)
                     _check(not "back" in s.options("crt").get("advance",""),"no hint in the label")
                 elif rung!="" and ((move=="red" and rung in RingBack.RED) or (move=="beige" and rung in RingBack.BEIGE)):

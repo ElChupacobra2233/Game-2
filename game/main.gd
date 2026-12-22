@@ -701,10 +701,13 @@ func _valid_save(data:Dictionary,extended:bool) -> bool:
 		if not state.trust is Dictionary: return false
 		for caller in Shift.DEFAULTS.trust:
 			if not _finite_number(state.trust.get(caller)): return false
-	if state.has("rings"):
-		if not state.rings is Dictionary: return false
-		for at in state.rings.values():
+	for field in ["rings","struck","knells"]:
+		if not state.has(field): continue
+		if not state[field] is Dictionary: return false
+		for at in state[field].values():
 			if not _finite_number(at): return false
+	if state.has("penned") and not state.penned is int: return false
+	if state.has("open_line") and not state.open_line is String: return false
 	if state.has("choices") and not state.choices is Array: return false
 	if state.has("voice_log") and not state.voice_log is Dictionary: return false
 	for field in ["log","markers"]:

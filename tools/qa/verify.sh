@@ -82,6 +82,7 @@ verify habits -s res://tests/routine_test.gd
 verify shift -s res://tests/shift_test.gd
 verify smoke -s res://tests/shift_smoke.gd
 verify shift_rings -s res://tests/shift_rings.gd
+verify names -s res://tests/shift_names.gd
 verify held_door -s res://tests/shift_hold.gd
 verify authoring -s res://tests/shift_authoring.gd
 verify bus_evidence -s res://tests/bus_evidence.gd
@@ -210,6 +211,7 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify first_calls -s res://tests/campaign_opening.gd
   verify full_cases -s res://tests/campaign_test.gd
   verify quiet_rescues -s res://tests/campaign_rings.gd
+  verify all_names -s res://tests/campaign_names.gd
   verify known_route -s ../tools/qa/known_route.gd
   verify full_authoring -s res://tests/campaign_authoring.gd
   verify two_callers -s res://tests/campaign_evidence.gd

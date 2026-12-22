@@ -64,7 +64,8 @@ func _until(s, t: float) -> void:
 
 func _waits(s, t: float) -> Array:
     # Waits at the CRT up to a report or a stamp and leaves every phone alone.
-    # Whoever rings back stops a wait twice, and nobody speaks meanwhile.
+    # Whoever rings back stops a wait twice, and so does an open name. Nobody
+    # speaks meanwhile.
     var stops := []
     while s.time < t:
         var before: float = s.time
@@ -74,9 +75,9 @@ func _waits(s, t: float) -> Array:
         if s.time <= before:
             break
         if s.time < t:
-            stops.append([s.time,s.called_back])
+            stops.append([s.time,s.called_back if s.knell == "" else "open:"+s.knell])
             var report: bool = s.time in [Shift.BUS+Shift.LEAD,Shift.MEDIC+Shift.LEAD]
-            _check(words.is_empty() != report and s.ringing == ("" if s.called_back == "" else "red" if s.called_back in Shift.RingBack.RED else "beige"),
+            _check(words.is_empty() != report and s.ringing == ("beige" if s.knell != "" else "" if s.called_back == "" else "red" if s.called_back in Shift.RingBack.RED else "beige"),
                 "only a report speaks into a wait")
     return stops
 
@@ -733,7 +734,9 @@ func _crew_reports() -> void:
                 _until(s,s.state.relay_eta-3.0)
                 s.act("fire_check")
             if situation == "standby":
-                _check(_waits(s,Shift.RELAY+Shift.LEAD)==[[1901.125,"relay"],[1940.625,""]],"the crew's arrival does not stop a wait")
+                # Bus 7 and Amos Bell are open names in this night.
+                _check(_waits(s,Shift.RELAY+Shift.LEAD)==[[1901.125,"relay"],[1940.625,""],[2040.0,"open:bus"],[2048.0,""],
+                    [2400.0,"open:medic"],[2408.0,""]],"the crew's arrival does not stop a wait")
                 _check(s.time==Shift.RELAY+Shift.LEAD,"standby ends at original result")
             else:
                 _until(s,s.state.relay_eta)
