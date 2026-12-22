@@ -1,6 +1,6 @@
 extends Control
 ## The slip about a call that came while nobody was here: the county's pink
-## form, filled in and held in the hand under whatever lamps the room has on.
+## form, filled in and lifted into whatever light the room has.
 ##
 ## The blank comes from tools/duty/slip.py, which holds the same places.
 const BLANK := preload("res://art/slip.png")
@@ -9,16 +9,10 @@ const RELIEF := preload("res://ui/paper_relief.png")
 const STOCK := preload("res://ui/paper.gdshader")
 const LAMP := preload("res://ui/page_light.gdshader")
 const WRITTEN := preload("res://ui/typed.gdshader")
-const THUMB := preload("res://ui/thumb.gdshader")
-const FINGERS := preload("res://ui/thumb.png")
 const HAND := preload("res://ui/fonts/Caveat.ttf")
 const PEN := Color("24408a")
 const PLACE := Rect2(360,40,560,580)
-const LEAN := -.8	# Degrees in the hand.
-# Where the thumb lies on the left margin, and how large its picture is.
-const HOLD := Vector2(38,452)
-const TIP := Vector2(.7814,.1756)
-const WIDE := 578.
+const LEAN := -.8	# Degrees off level.
 const RISE := .24		# Seconds for it to come up into the light.
 const TO := [112.,153.,194.,235.]
 const LINES := 316.
@@ -84,14 +78,7 @@ func fill_in(data:Dictionary) -> void:
 	light.material = _of(LAMP)
 	for part in ["field","page"]: light.material.set_shader_parameter(part,corners)
 	_lay(light,whole,_paper)
-	var thumb := ColorRect.new()
-	thumb.material = _of(THUMB)
-	var box := Rect2(HOLD-TIP*WIDE,Vector2.ONE*WIDE)
-	thumb.material.set_shader_parameter("hand",FINGERS)
-	thumb.material.set_shader_parameter("page",corners)
-	thumb.material.set_shader_parameter("box",Vector4(box.position.x+PLACE.position.x,box.position.y+PLACE.position.y,WIDE,WIDE))
-	_lay(thumb,box,_paper)
-	_lit = [light.material,thumb.material]
+	_lit = [light.material]
 	_process(0.)
 
 ## Whoever reads never sits quite still.
