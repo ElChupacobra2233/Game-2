@@ -186,17 +186,19 @@ HallWater hall_water(vec3 p, float seconds) {
 	vec4 fine = texture(ripple,p.zx*5.3+drift+vec2(.37,.12),-.4);
 	vec2 fresh = fine.gr;
 	// It lies calm in one place and is wrinkled in the next. Farther in it is too
-	// thin for the long waves, and then for the short ones.
+	// thin for the long waves, and then for the short ones. From a distance the
+	// long ones would lie there in rows.
 	float thin = smoothstep(7.1,6.2,p.z);
+	float afar = smoothstep(.0012,.0036,foot);
 	w.calm = smoothstep(6.5,5.3,p.z);
-	w.swell = ((skin.rg-.5)*mix(1.,.28,thin)+(fresh-.5)*max(near,mix(.7,1.02,thin))*mix(.30,1.,smoothstep(.0006,.0026,foot)))
+	w.swell = ((skin.rg-.5)*mix(1.-.45*afar,.28,thin)+(fresh-.5)*(1.02+.16*near)*mix(.30,1.,smoothstep(.0006,.0026,foot)))
 			*mix(.42,1.05,smoothstep(.36,.62,blot.b))*mix(1.,.55,w.calm);
 	w.slack = clamp(foot*22.,.05,1.);
 	w.torn = smoothstep(.50,.64,skin.b);
 	w.kept = smoothstep(.50,.62,blot.b)*w.damp;
 	w.foot = foot;
 	// Between them the film is as thin as breath and lets the tile through.
-	w.vein = smoothstep(.80,.68,dirt)*mix(1.,mix(.45,1.12,smoothstep(.40,.60,fine.b)),smoothstep(.0012,.0036,foot));
+	w.vein = smoothstep(.80,.68,dirt)*mix(1.,mix(.45,1.12,smoothstep(.40,.60,fine.b)),afar);
 
 	vec4 drop = texture(drops,p.xz*2.);
 	float close = smoothstep(.0021,.0009,foot);
