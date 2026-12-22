@@ -2,7 +2,7 @@
 
 Run wing_light.gd first to export the furnished room, then:
 
-    python tools/station/wing_light.py --draft    # noisy, two or three minutes
+    python tools/station/wing_light.py --draft    # noisy, about four minutes
     python tools/station/wing_light.py            # full quality
 
 Requires Mitsuba 3 (pip install mitsuba). Nothing here ships. The outputs are
