@@ -34,6 +34,7 @@ Twelve wet impressions lead **in** from the drain, toes towards the dispatcher. 
 - **Time card.** Only `director_memory.punched` reveals the second impression. A stroke emits `punch_impact` at 190 ms and releases at 520 ms. Restore silently. Keep Kit’s receipt clear of the drain. The desk cuts follow the receipt onto the tile and back to the coat. The tied stub keeps its four square corners. The second stamp on the receipt stays hidden until the dispatcher compares the copies.
 - **West Bench 14.** The contact plate and striking hand share 6 mm of travel. The pilot uses backup power and respects reduced flashes. Preserve separate interaction rays for the plate, viewer and bolt.
 - **Wired glass.** A pressure mark disturbs the moving water after the knock. Keep the body indistinct. The hand begins withdrawing at 10.4 seconds. Only a wet trace remains by 17 seconds. It fades by 31. Sample `threshold_age` on restore without a new sound or camera turn.
+- **Looking through.** The dispatcher puts her forehead to the glass. Nothing on it is sharp from there: the mesh is a soft grid, drops are amber discs in front of the lamps, and a sleeve has wiped a hole in the mist. Her breath settles and dries below the eye. It stops when the room out there is her own.
 - **Bolt.** A clockwise quarter turn withdraws the crossbar 81 mm, leaving a dark bore. Follow the saved `door_reply`. A new shift starts locked. Film shots can override `chair_yaw` and `bolt_turn` in radians.
 
 ## The yard

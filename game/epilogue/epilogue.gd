@@ -110,7 +110,7 @@ func begin(game) -> void:
 	game.player.walking = false
 	game.player.torch.visible = false
 	game.player.camera.make_current()
-	game.vignette.set_shader_parameter("aperture",0.0)
+	game.pressed.visible = false
 	game.hud.instrument=""
 	game.hud.reading=false
 	show()

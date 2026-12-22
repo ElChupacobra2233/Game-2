@@ -62,6 +62,7 @@ var under_log := {}
 var reference_place := {}
 var tail_space := 0.0
 var vignette := ShaderMaterial.new()
+var pressed := ColorRect.new()	# The south door's glass, a hand's breadth from her eye.
 var front := preload("res://front.gd").new()
 var mode := "title"
 var in_game := false
@@ -196,22 +197,22 @@ func _environment() -> void:
 	sky.environment = environment
 	world.add_child(sky)
 
-func _fit_iris() -> void:
-	var size := get_viewport().get_visible_rect().size
-	if size.x>0 and size.y>0:
-		vignette.set_shader_parameter("aspect",size.aspect())
-
 func _interface() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	layer.add_child(pressed)
+	pressed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pressed.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pressed.visible = false
+	pressed.material = ShaderMaterial.new()
+	pressed.material.shader = preload("res://ui/pressed.gdshader")
+	pressed.material.set_shader_parameter("film",preload("res://world/finishes/pane_runs.png"))
 	var film := ColorRect.new()
 	layer.add_child(film)
 	film.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vignette.shader = preload("res://ui/surface.gdshader")
 	film.material = vignette
-	get_viewport().size_changed.connect(_fit_iris)
-	_fit_iris()
 	layer.add_child(field_view)
 	field_view.pin_at.connect(_pin)
 	field_view.close_requested.connect(_close)
@@ -495,7 +496,7 @@ func _reset_views() -> void:
 	curtain = 0
 	haste = 0.
 	waited = 0.
-	vignette.set_shader_parameter("aperture",0.0)
+	pressed.visible = false
 	closing.close(self)
 
 func begin(data:Dictionary={},extended:bool=false) -> void:
@@ -2166,6 +2167,22 @@ func _pin(uv:Vector2) -> void:
 	_record_pin()
 	_sync()
 
+## With her forehead against the door, her breath settles below the eye and
+## dries again. She holds it when the room out there is her own.
+func _at_the_glass() -> void:
+	var cycle := fmod(lens_time+2.6,4.7)
+	var breath := smoothstep(0.,1.3,cycle)*exp(-maxf(0.,cycle-1.3)*.75)
+	if not porch: breath *= 1.-smoothstep(.8,2.2,lens_time)
+	# The drops shine where a lamp is behind them: at the gate and over the
+	# step, or in the dispatch room and out over its lot.
+	var lamps := [Vector3(-.79,3.6,16.408),Vector3(0.,2.58,9.859)] if porch else [Vector3(.617,2.829,.865),storm.LAMP]
+	var frame := get_viewport().get_visible_rect().size
+	var glass:ShaderMaterial = pressed.material
+	glass.set_shader_parameter("lamps",PackedVector2Array(lamps.map(func(at): return player.camera.unproject_position(at)/frame)))
+	glass.set_shader_parameter("breath",breath)
+	glass.set_shader_parameter("seconds",lens_time+40.)
+	glass.set_shader_parameter("close",1. if porch else .8)
+
 func _lens(on:bool) -> void:
 	lens_time = 0
 	player.cinematic = on
@@ -2183,7 +2200,7 @@ func _lens(on:bool) -> void:
 			desk.knock_enter(cam)
 			return
 		if modal=="peephole":
-			vignette.set_shader_parameter("aperture",1.0)
+			pressed.visible = true
 			porch = shift.horror<5
 			# Once the bolt has been kept on, the room is only out there
 			# while somebody stands in front of the glass.
@@ -2210,7 +2227,7 @@ func _lens(on:bool) -> void:
 			director.entry.leave_plate()
 			desk.knock_leave()
 			hud.plate.visible=false
-		vignette.set_shader_parameter("aperture",0.0)
+		pressed.visible = false
 		cam.transform = Transform3D.IDENTITY
 		cam.fov = player.resting_fov()
 		curtain = 0.48
@@ -2337,6 +2354,7 @@ func _process(dt:float) -> void:
 	if modal=="atlas": field_view.advance(dt)
 	if modal in ["window","peephole","strike"]:
 		lens_time += dt
+		if modal=="peephole": _at_the_glass()
 	if autosave>=45:
 		_save("auto")
 		autosave = 0
