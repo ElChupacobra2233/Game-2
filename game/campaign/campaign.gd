@@ -135,6 +135,7 @@ func restore(data: Dictionary) -> void:
         RingBack.plan(self)
     if not (state.away is String and OpenLines.CALLS.has(state.away)):
         state.away = ""
+    Tally.recall(self,data.state)
     _refresh()
 
 func _deadline(id: String) -> float:
@@ -459,7 +460,8 @@ func _message(key: String) -> void:
         # Picking up releases the circuit. Only finishing the take clears
         # its reminder. A later interrupted replay never resets that state.
         message.heard = true
-        message.partial = true
+        if key in _mail_ends.values():
+            message.partial = true
         if key == "c2_baby" and _flag("camp_clear") and time < _deadline("gravel"):
             state.flags.word_requested = true
     if state.incoming.get("id") == key:
@@ -569,6 +571,7 @@ func _resolve(id: String) -> void:
         if id=="self":
             state.flags.self_standby = true
         _report(id,outcome)
+    Tally.stamp(self,id)
     _reevaluate()
 
 func tick(delta: float) -> void:
@@ -600,6 +603,9 @@ func tick(delta: float) -> void:
             for stop in [pickup.eta + BOARDING, _bus_return(pickup)]:
                 if time < stop and stop < next:
                     next = stop
+        for bell in Tally.moments(state.knells):
+            if time < bell and bell < next:
+                next = bell
         # A unit can clear a scene at a fraction of a second. Its status
         # display must agree with the command validation and with a reload.
         for duty in state.units.values():
@@ -658,10 +664,15 @@ func _advance_schedule() -> void:
         _broadcast(_at[time])
     if _callbacks.has(time):
         _return_call(_callbacks[time])
+    Tally.at_time(self)
 
 func _next_incident() -> float:
+    # The calls that come back belong to the first hours.
+    return super._next_incident() if state.chapter == 1 else minf(_next_report(),Tally.next(self))
+
+func _next_report() -> float:
     if state.chapter == 1:
-        return minf(super._next_incident(), TRANSITIONS[1])
+        return minf(super._next_report(), TRANSITIONS[1])
     if "warning" in state.active and "last" in state.active:
         return _deadline("warning")
     if _grange_recording():
@@ -709,7 +720,7 @@ func next_moment() -> float:
         if moment > time:
             next = moment
             break
-    var arrivals: Array = [state.relay_eta, state.knock_eta]
+    var arrivals: Array = [state.relay_eta, state.knock_eta, Tally.next(self), Tally.filed(self)]
     for order in state.orders.values():
         arrivals.append(order.eta)
     var pickup: Dictionary = state.orders.get("rescue",{})
@@ -786,7 +797,7 @@ func at_rest() -> bool:
 func _wait_label() -> String:
     if state.chapter == 1:
         return super._wait_label()
-    var next := _next_incident()
+    var next := _next_report()
     if "last" in state.active:
         return Relief.wait_label(self)
     if _grange_recording():
@@ -1067,7 +1078,43 @@ func _incoming_line() -> String:
     if not state.incoming.is_empty() and time < state.incoming.until and _ready_to_wait():
         incoming_number = state.incoming.number
         return "beige" if state.contact == "" else ""
-    return ""
+    return _one_ring() if state.contact in ["", "red"] else ""
+
+func _line_taken() -> bool:
+    if state.chapter == 1:
+        return super._line_taken()
+    var waiting: bool = not state.incoming.is_empty() and time < state.incoming.until
+    return waiting or state.active.any(func(id): return not state.read.has(id))
+
+func _last_call() -> float:
+    return book.last.at
+
+func _spoken_for() -> Array:
+    if state.chapter == 1:
+        return super._spoken_for() + [[TRANSITIONS[1],TRANSITIONS[1]+Tally.AFTER]]
+    var taken := [[pair_repeats,pair_repeats+Tally.PAIR], [_last_call(),INF],
+        [book.self.at,_deadline("self")+SELF_REPORT_GAP+Tally.AFTER]]
+    for moment in _schedule:
+        if _callbacks.has(moment):
+            taken.append([moment,_callbacks[moment].until+Tally.LULL])
+        else:
+            taken.append([moment,moment+Tally.AFTER])
+    return taken
+
+func _outcomes() -> Dictionary:
+    return super._outcomes().merged(state.get("results",{}))
+
+func _person(id: String) -> Dictionary:
+    if not book.has(id):
+        return super._person(id)
+    var c: Dictionary = book[id]
+    if c.victim == "":
+        return {}
+    return {"who":Tally.called(c.victim,int(c.count)), "number":c.get("line",""), "missing":int(c.count) == 0}
+
+func _unanswered(id: String, number: String, at: float) -> void:
+    super._unanswered(id,number,at)
+    state.messages["open:"+id] = {"number":number, "scene":"line_dead", "time":at, "heard":false}
 
 func _objective() -> String:
     if state.get("chapter", 1) == 1:
@@ -1094,7 +1141,7 @@ func _objective() -> String:
         if time>=_deadline("self")-90.:
             choice += " Reply by "+_clock(_deadline("self"),true)+"."
         return choice
-    if ringing == "beige":
+    if ringing == "beige" and knell == "":
         return "Answer the beige line or check the call log."
     if _grange_recording():
         var hold := "Keep GRANGE on tape through " + _clock(_deadline("ident"),true) + ". "
@@ -1254,7 +1301,8 @@ func _crt_options() -> Dictionary:
                 var q: Dictionary = _checkins[key]
                 summary = "%s %s %s  %s" % [_clock(item.time),item.number,q.bond.to_upper(),q.topic]
             else:
-                summary = "%s  %s  %s" % [_clock(item.time,true),item.number,CONTACTS.get(item.number,"LOCAL")]
+                var who: String = "No message." if key.begins_with("open:") else CONTACTS.get(item.number,"LOCAL")
+                summary = "%s  %s  %s" % [_clock(item.time,true),item.number,who]
             menu["mail:" + key] = "%-31s %4s" % [summary,status]
         return menu
     if Relief.can_read_back(self):
@@ -1553,6 +1601,7 @@ func _dial(number: String) -> void:
     if chapter == 1 and number not in ROSTER:
         super._dial(number)
         return
+    Tally.cut(self)
     state.contact = number
     if chapter == 1 and number == "4820":
         _clip("c2_before_4820")
@@ -1809,6 +1858,7 @@ func act(id: String) -> void:
     if id in ["hangup","red","beige"] or id.begins_with("dial:"):
         state.greeting = ""
         state.away = ""
+        state.ticking = ""
     if id=="repeat_answer":
         if id in _call_options():
             _clip(_greeting_scene(state.contact))
@@ -1906,8 +1956,11 @@ func act(id: String) -> void:
                 else:
                     _idle_return()
             "beige":
-                if ringing == "beige":
+                if ringing == "beige" and knell != "":
+                    Tally.answer(self)
+                elif ringing == "beige":
                     state.contact = state.incoming.number
+                    state.seen.last_ring = time
                     _message(state.incoming.id)
             "brief":
                 _play_handover(chapter)

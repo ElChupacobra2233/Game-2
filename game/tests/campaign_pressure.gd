@@ -311,7 +311,10 @@ func unattended() -> void:
             F.until(s,t)
             reload_point(line+" running without mains")
         F.until(s,Campaign.FINISH)
-        verify(s.state.results.size()==26 and s.state.records.size()==29 and s.state.messages.size()==14,line+" all stamps")
+        verify(s.state.results.size()==26 and s.state.records.size()==29,line+" all stamps")
+        # Three open names get as far as the messages, beside every caller of the night.
+        var silent:Array=s.state.messages.keys().filter(func(key): return key.begins_with("open:"))
+        verify(s.state.messages.size()-silent.size()==14 and silent.size()==3,line+" all messages")
         verify(s.ending_id!="" and s.state.active.is_empty(),line+" no final lock")
 
 func last_second() -> void:

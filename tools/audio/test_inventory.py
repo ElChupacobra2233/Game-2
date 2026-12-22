@@ -18,6 +18,7 @@ class InventoryTests(unittest.TestCase):
         self.opening = self.bank("sim/lines.json", "vo", "takes.json", "handover")
         self.bank("sound/coda.json", "coda", "coda_takes.json", "coda_ora")
         self.line("bus_seat")
+        self.field("beige_once")
         self.audio = self.root / "game/sound/vo/handover_0.ogg"
         self.sidecar = self.audio.with_suffix(".ogg.import")
         self.assertEqual((3, []), inventory(self.root, "demo"))
@@ -33,6 +34,18 @@ class InventoryTests(unittest.TestCase):
         entry = json.loads((ROOT / "tools/audio/line_takes.json").read_text())[key]
         self.manifest.write_text(json.dumps({key: entry}))
         shutil.copyfile(ROOT / entry["source"], self.root / entry["source"])
+
+    def field(self, key):
+        """One sound of the place with its register entry."""
+        bank = Path("game/sound/field")
+        (self.root / bank).mkdir(parents=True)
+        for suffix in (".ogg", ".ogg.import"):
+            shutil.copyfile(ROOT / bank / (key + suffix), self.root / bank / (key + suffix))
+        self.bell = self.root / bank / (key + ".ogg")
+        self.register = self.takes / "field_takes.json"
+        self.entry = json.loads((ROOT / "tools/audio/field_takes.json").read_text())[key]
+        self.register.write_text(json.dumps({key: self.entry}))
+        shutil.copyfile(ROOT / self.entry["source"], self.root / self.entry["source"])
 
     def bank(self, name, folder, manifest, scene):
         source = ROOT / "game" / name
@@ -121,6 +134,21 @@ class InventoryTests(unittest.TestCase):
         self.assertIn("line/bus_seat: invalid Ogg Vorbis", self.errors())
         self.wire.unlink()
         self.assertIn("line/bus_seat: missing .ogg", self.errors())
+
+    def test_register_of_the_place(self):
+        for field in ("source", "licence"):
+            with self.subTest(field=field):
+                self.register.write_text(json.dumps({"beige_once": dict(self.entry, **{field: ""})}))
+                self.assertIn("field/beige_once: no source or licence", self.errors())
+        self.register.write_text(json.dumps({"beige_once": self.entry}))
+        self.assertFalse(self.errors())
+        recorded = self.bell.read_bytes()
+        shutil.copyfile(ROOT / "game/sound/field/beige.ogg", self.bell)
+        self.assertIn("field/beige_once: does not match", self.errors())
+        self.bell.write_bytes(recorded[:-1])
+        self.assertIn("field/beige_once: invalid Ogg Vorbis", self.errors())
+        self.bell.unlink()
+        self.assertIn("field/beige_once: missing .ogg", self.errors())
 
     @unittest.skipUnless((ROOT / "game/campaign/lines.json").is_file(), "Standalone edition")
     def test_campaign_required_only_in_extended(self):

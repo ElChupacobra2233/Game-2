@@ -3,6 +3,7 @@ const TITLE = preload("res://ui/title.png")
 var help_page:=0
 const HAND := preload("res://ui/fonts/Caveat.ttf")
 const Report := preload("res://ui/report.gd")
+const Entry := preload("res://duty/entry.gd")
 var second_line:Control
 var confirm_origin:=""
 var warning_banner:Label
@@ -13,6 +14,8 @@ var open_prompt:Label
 var prose:Array[FontFile]=[]
 var report:Report
 var plain := false	# High contrast. The closing report stays white on black.
+var second:Control	# And so does the sheet with the names.
+var turn_hint:Label
 var files:=preload("res://ui/casebook.gd").new()
 func gradient_back() -> void:
 	var grad := GradientTexture2D.new()
@@ -277,7 +280,10 @@ func _layer() -> Control:
 ## bracketed text is a sound cue, so it ignores the speech caption setting.
 ## The type is larger than on the title. A finished shift is also read from
 ## across the room.
-func end_card(text:String, chapter:String, cue:String="", shift=null) -> void:
+##
+## The page from the clipboard comes on a second sheet. `remarks` are up to four
+## lines about the night, typed beside the names.
+func end_card(text:String, chapter:String, cue:String="", shift=null, remarks:=[]) -> void:
 	clear()
 	active = "ending"
 	if prose.is_empty():
@@ -287,8 +293,10 @@ func end_card(text:String, chapter:String, cue:String="", shift=null) -> void:
 			prose.append(font.duplicate())
 			prose[-1].subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
 	report = null
+	second = null
 	shade(.9)
 	page = _layer()
+	var names:Array = shift.names() if shift!=null else []
 	var title := text.get_slice("\n",0)
 	var words := text.substr(text.find("\n")+1).strip_edges()
 	if plain or shift==null:
@@ -297,17 +305,46 @@ func end_card(text:String, chapter:String, cue:String="", shift=null) -> void:
 		var list := scroll_stack(page,Rect2(155,264,1010,284),9)
 		label(list,title,Rect2(0,0,925,40),30,CREAM,prose[1])
 		label(list,words,Rect2(0,0,925,240),26,CREAM,prose[0],HORIZONTAL_ALIGNMENT_LEFT,true)
+		if names.size()+remarks.size()>0: _names(names.slice(-8),remarks)
 	else:
 		report = Report.new()
 		report.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		place(report,page,Rect2(0,0,1280,720))
 		report.fill_in(chapter+"  /  "+title,words,shift)
+		report.attach(names,remarks)
 	var low := Rect2(155,549,700,46) if report==null else Rect2(201,622,700,44)
 	open_cue = label(self,cue,low,28,PALE,prose[0])
 	low.position.y += 52. if report==null else 44.
 	open_prompt = label(self,"",low,28,CREAM,prose[1])
 
-func end_buttons(retry:bool) -> void:
+func _names(names:Array,remarks:Array) -> void:
+	second = _layer()
+	second.hide()
+	label(second,"BELLWETHER     /     INCIDENT REPORT     /     SHEET 2",Rect2(155,91,915,31),17,AMBER,MONO)
+	for i in names.size():
+		var line := Control.new()
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		place(line,second,Rect2(155,142+48*i,510,48))
+		line.draw.connect(func():
+			var points := Entry.fit(names[i],29,500.,prose[0])
+			line.draw_set_transform(Vector2(0.,35.))
+			Entry.write(line,names[i],points,CREAM,prose[0])
+			Entry.straight(line,names[i],points,names[i].share,Color("f0705c"),prose[0]))
+	var list := scroll_stack(second,Rect2(705,144,440,384),14)
+	for remark in remarks.slice(0,4):
+		label(list,remark,Rect2(0,0,420,60),26,CREAM,prose[0],HORIZONTAL_ALIGNMENT_LEFT,true)
+
+func two_sheets() -> bool:
+	return second!=null or (report!=null and report.under!=null)
+
+func turn(names:bool,at_once:=false) -> void:
+	if report: report.turn(names,at_once)
+	elif second:
+		second.visible = names
+		page.visible = not names
+	if is_instance_valid(turn_hint): turn_hint.text = ("↑" if names else "↓")+"    Turn page"
+
+func end_buttons(retry:bool,names:=false) -> void:
 	open_cue.hide()
 	open_prompt.hide()
 	choices = _layer()
@@ -318,6 +355,9 @@ func end_buttons(retry:bool) -> void:
 	button(choices,"casebook","Case files",Rect2(312,601,132,48),"plain",24)
 	button(choices,"new","Restart shift",Rect2(472,601,163,48),"plain",24)
 	if retry: button(choices,"retry","Retry last decision",Rect2(663,601,226,48),"plain",24)
+	if two_sheets():
+		turn_hint = label(choices,"",Rect2(909,601,190,48),24,PALE,BODY,HORIZONTAL_ALIGNMENT_RIGHT)
+		turn(names,true)
 	focus_first()
 
 func intercept(event:InputEvent)->bool:

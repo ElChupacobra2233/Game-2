@@ -7,6 +7,7 @@ const DELAY := 540
 const GRACE := 5
 const RINGS := 17.
 const OPEN_LINE := 9.
+const Tally := preload("res://sim/tally.gd")
 
 var store
 var book := {}
@@ -32,10 +33,10 @@ func setup(record) -> void:
 func _clean(raw: Variant) -> Dictionary:
 	var source: Dictionary = raw if raw is Dictionary else {}
 	var result := {}
-	for key in ["number","words","ending"]:
+	for key in ["number","words","ending","name"]:
 		if source.get(key) is String: result[key] = source[key].left(72)
 	if source.get("door") is int: result.door = clampi(source.door,0,9999)
-	for key in ["open","let_in"]:
+	for key in ["open","let_in","struck"]:
 		if source.get(key) is bool: result[key] = source[key]
 	return result
 
@@ -43,7 +44,9 @@ func _clean(raw: Variant) -> Dictionary:
 func remember(shift, items: Dictionary, habits: Dictionary) -> void:
 	var used: Dictionary = habits.get("used",{})
 	var words := str(items.get("notes","")).strip_edges()
+	var last := Tally.last_name(shift)
 	facts = _clean({
+		"name":last.get("name",""), "struck":last.get("struck",false),
 		"open":shift.ending_id=="", "ending":shift.ending_id,
 		"let_in":shift.state.get("campaign",false) and shift.state.get("door_reply","")=="open",
 		"number":str(items.get("number","")) if str(items.get("number","")).length()==4 else "",
@@ -105,6 +108,10 @@ func message(present := false, answered := false) -> Dictionary:
 		words = "You were in the chair. It rang until it stopped.\nShe says she’ll try the other phone."
 	else:
 		var rows := []
+		# The page is still on the desk, and whoever sits there can read it.
+		if known.get("name","")!="":
+			rows.append(["struck","Asked for "+known.name+".\nI said there’s a line through that one."] if known.get("struck",false)
+				else ["unstruck","Asked for "+known.name+".\nI said that one is still open."])
 		if known.get("open",false):
 			rows.append(["desk","Asked who has the desk. I said nobody.\nShe said that isn’t what she can see."])
 		elif known.get("ending","")=="relief":

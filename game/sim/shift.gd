@@ -10,6 +10,7 @@ signal checkpoint
 
 const RingBack = preload("res://sim/ring_back.gd")
 const Stayed = preload("res://sim/stayed.gd")
+const Tally = preload("res://sim/tally.gd")
 const LEAD := 540.0
 const BUS := 960.0          # 00:03 -> 00:12
 const MEDIC := 1320.0       # 00:09 -> 00:18
@@ -110,7 +111,8 @@ const DEFAULTS := {
     "knock_eta": -1.0, "power": true,
     "skip": false, "warmup": false, "filing": false, "choices": [], "changed": 0,
     "trust": {"Cal": 0, "Ora": 0, "Vega": 0, "Tess": 0},
-    "voice": "", "voice_log": {}, "rings": {}, "held": {}, "ending": "", "ending_id": ""
+    "voice": "", "voice_log": {}, "rings": {}, "held": {}, "ending": "", "ending_id": "",
+    "struck": {}, "penned": 0, "knells": {}, "ticking": ""
 }
 
 var time := 0.0
@@ -123,6 +125,10 @@ var pending_red := ""
 # Whose number the beige set shows while it rings, and who is ringing back.
 var incoming_number := "6211"
 var called_back := ""
+# The case whose open name rings the beige set, once.
+var knell := ""
+# A name that is not on the clipboard yet. The host knows when nobody looks.
+var unwritten := false
 var standby_ready := false
 var ending := ""
 var ending_id := ""
@@ -161,6 +167,7 @@ func restore(data: Dictionary) -> void:
     time = clampf(float(data.get("time", 0.0)), 0.0, SELF + LEAD)
     if not data.state.has("rings"):
         RingBack.plan(self)
+    Tally.recall(self,data.state)
     _refresh()
 
 func _clock(t: float, seconds := false) -> String:
@@ -253,6 +260,17 @@ func _trace_once(object: String, sound: String) -> void:
 
 func _log(message: String) -> void:
     history.append("%s   %s" % [_clock(time, true), message])
+
+func _file(at: float, message: String) -> void:
+    # A row about an earlier second goes in where it belongs.
+    var place := history.size()
+    while place > 0 and _read_clock(str(history[place-1])) > at:
+        place -= 1
+    history.insert(place,"%s   %s" % [_clock(at,true),message])
+
+func _read_clock(row: String) -> float:
+    var hand := row.left(8).split_floats(":")
+    return fposmod(hand[0]*3600.0+hand[1]*60.0+hand[2]-85620.0,86400.0) if hand.size() == 3 else 0.0
 
 func _clip(scene_id: String) -> void:
     if not _clips.has(scene_id):
@@ -550,6 +568,7 @@ func _refresh_line() -> void:
     # Only a free line can drive the actual ringer or be answered.
     pending_red = ""
     called_back = ""
+    knell = ""
     line_notice = _incoming_line()
     ringing = "" if line_notice=="waiting" else line_notice
     if pending_red!="":
@@ -598,7 +617,51 @@ func _incoming_line() -> String:
         called_back = caller
         incoming_number = caller
         return "beige"
-    return ""
+    return _one_ring() if free else ""
+
+func _one_ring() -> String:
+    knell = Tally.ringing(self)
+    if knell == "":
+        return ""
+    incoming_number = _person(knell).number
+    return "beige"
+
+func _line_taken() -> bool:
+    return _unheard() != "" or RingBack.calling(self) != ""
+
+func _spoken_for() -> Array:
+    # When the room belongs to somebody else, as far as the board knows. The
+    # last call is the dispatcher's own, and nobody rings after it.
+    var taken := [[pair_repeats,pair_repeats+Tally.PAIR], [_last_call(),INF]]
+    for at in [MEDIC, RELAY, BUS+LEAD, MEDIC+LEAD, RELAY+LEAD, state.medic_eta, state.relay_eta]:
+        taken.append([at,at+Tally.AFTER])
+    for at in state.rings.values():
+        if at >= 0.0:
+            taken.append([at,at+RingBack.RING+RingBack.LULL])
+    return taken
+
+func _last_call() -> float:
+    return SELF
+
+func _outcomes() -> Dictionary:
+    return {"bus":state.bus_result, "medic":state.medic_result, "relay":state.relay_result}
+
+func _person(id: String) -> Dictionary:
+    return Tally.FIRST.get(id,{})
+
+func _unanswered(_id: String, number: String, at: float) -> void:
+    _file(at,number+"   /   No message.")
+
+func names() -> Array:
+    # The leaf on the clipboard, down to the last row anybody could have read.
+    return Tally.rows(self).slice(0,int(state.penned))
+
+func pen() -> void:
+    state.penned = Tally.rows(self).size()
+    unwritten = false
+
+func strike(id: String, share: float) -> void:
+    Tally.strike(self,id,share)
 
 func tick(delta: float) -> void:
     if delta <= 0.0 or ending != "":
@@ -610,7 +673,7 @@ func tick(delta: float) -> void:
         for point in INDEX:
             if point > time and point < next:
                 next = point
-        for eta in [state.intercept_eta, state.medic_eta, state.relay_eta, state.knock_eta] + RingBack.moments(state.rings):
+        for eta in [state.intercept_eta, state.medic_eta, state.relay_eta, state.knock_eta] + RingBack.moments(state.rings) + Tally.moments(state.knells):
             if eta > time and eta < next:
                 next = eta
         time = next
@@ -694,6 +757,7 @@ func _at_time() -> void:
         state.trust.Cal += 1 if _bus_safe() else -1
         _log("Cider down   /   Bus 7 %s" % state.bus_result)
         _report("bus","bus_confirm" if _bus_safe() else "bus_lost")
+        Tally.stamp(self,"bus")
         if _clinic_available():
             _log("Clinic van at Pine Rest. Call 6211 by 00:16:30.")
             if state.contact == "6211":
@@ -706,6 +770,7 @@ func _at_time() -> void:
         state.trust.Ora += 1 if _medic_safe() else -1
         _log("Pine Rest   /   Amos Bell %s" % state.medic_result)
         _report("medic","medic_confirm" if _medic_safe() else "medic_lost")
+        Tally.stamp(self,"medic")
     elif time == RELAY:
         _new_record("relay")
     elif time == RELAY + LEAD:
@@ -716,11 +781,13 @@ func _at_time() -> void:
         state.trust.Tess += 1 if _relay_safe() else -1
         _log("Exchange   /   Tess %s" % state.relay_result)
         _report("relay","relay_thanks" if _relay_safe() else "relay_grief")
+        Tally.stamp(self,"relay")
     elif time == SELF:
         _new_record("self")
     elif time == SELF + LEAD:
         _end("hold")
     RingBack.at_time(self)
+    Tally.at_time(self)
 
 func _refresh() -> void:
     _second = int(time)
@@ -732,6 +799,7 @@ func _refresh() -> void:
     # samples must show the same readings as the frame before the save.
     rain = clampf(0.35 + _second / 3200.0, 0.35, 1.0)
     _refresh_line()
+    unwritten = Tally.rows(self).size() > state.penned
     objective = _objective()
     screen = _screen()
     town = _town()
@@ -1061,7 +1129,7 @@ func window_open() -> bool:
 func _next_incident() -> float:
     # End each jump at a report or a call. The host can resume after the
     # report finishes. A still-ringing red phone outranks the motel callback.
-    return minf(_next_report(),RingBack.next(self))
+    return minf(minf(_next_report(),RingBack.next(self)),Tally.next(self))
 
 func _next_report() -> float:
     if time < BUS:
@@ -1079,7 +1147,7 @@ func next_moment() -> float:
     # Whatever happens by itself next, down to a creak or an arrival. A wait
     # at the CRT jumps over the small things. A clock that runs in front of
     # the dispatcher has to come back to its own pace for each of them.
-    var next := _next_incident()
+    var next := minf(_next_incident(),Tally.filed(self))
     for point in INDEX:
         # Nobody rings about oxygen that is already on its way.
         if point > time and point < next and (point != 1460.0 or not _medic_safe()):
@@ -1338,7 +1406,8 @@ func options(context: String) -> Dictionary:
         "crt":
             return _crt_options()
         "call":
-            return _call_options()
+            # Nobody is on an open line to be asked anything.
+            return _call_options() if state.ticking == "" else {}
         "door":
             if _seen("knocked"):
                 var menu := _door_choices()
@@ -1363,6 +1432,9 @@ func _door_choices() -> Dictionary:
     return menu
 
 func _pick_up(number: String) -> void:
+    if knell != "":
+        Tally.answer(self)
+        return
     # He rang her. There is nothing to ask first.
     if number == "6211":
         _dial(number)
@@ -1385,6 +1457,7 @@ func _dial(number: String) -> void:
     if called_back == incoming_number:
         # The set was already ringing. Whoever it was has lost the line.
         RingBack.heard(self,called_back)
+    Tally.cut(self)
     state.bus_readback = ""
     state.contact = number
     match number:
@@ -1627,6 +1700,8 @@ func act(id: String) -> void:
         return
     if id != "skip_request":
         state.skip = false
+    if id in ["red","beige"] or id.begins_with("dial:"):
+        state.ticking = ""
     if id.begins_with("dial:"):
         _dial(id.trim_prefix("dial:"))
     elif id.begins_with("approach:"):
@@ -1691,6 +1766,7 @@ func act(id: String) -> void:
                 state.contact = ""
                 state.bus_readback = ""
                 RingBack.hung_up(self)
+                Tally.hung_up(self)
             "tape":
                 _mark(id)
                 _clip("handover")

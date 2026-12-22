@@ -1,0 +1,14 @@
+{
+ "beige_once": {
+  "frames": 68640,
+  "source": "tools/audio/equipment.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "8bf01ff9088bd04a62480ddd64c6bf40c55a4877ff4a401092e372fb71cb6e6c"
+ },
+ "wax_line": {
+  "frames": 50400,
+  "source": "tools/audio/equipment.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "968f75262c8b62b8d3d6b807b182f413a6f513d2d758bfc68a94e6abe206f60b"
+ }
+}

@@ -21,6 +21,8 @@ const ReceiverLead := preload("res://desk/receiver_lead.gd")
 const RADIO_FACE := Vector3(-.047982,0.,.998848)
 const IVORY_CASE := Vector3(.785,.85,.785)
 const REACH_SPEED := 6.2 # Grip closes at the pickup click, 161 ms after input.
+const SINGLE := [.028,.118,.197,.266,.327,.383,.436,.487,.538,.589,.640,.691,.742,.793,.844,.895,.946,.997,
+	1.050,1.107,1.170,1.242,1.326,1.427,1.552,1.710,1.913]
 const DRAWER_SHUT := -.01
 const DRAWER_OPEN := .273
 const DRAWER_FRONT := .537
@@ -60,6 +62,7 @@ var _frequency := ""
 var _next_angle := .0
 var _dial_angle := 0.
 var _bell_time := 0.
+var _once := false
 var _reduce_flashes := false
 var _afterimage := false
 var _kit := preload("res://desk/kit.gd").new()
@@ -457,7 +460,9 @@ func sync(state: Dictionary) -> void:
 		_grip_script = load("res://desk/hand.gd")
 	_dialer.show_hands(_hands,_sway)
 	_vhf.styling(_hands and _sway>0.)
-	_dialer.connected(str(state.get("number","")) if _hand=="beige" else "")
+	# The one that rings only once has a number to show for it.
+	_once = state.get("ring_once",false)
+	_dialer.connected(str(state.get("number","")) if _hand=="beige" else str(state.get("caller","")))
 	_reduce_flashes = state.get("reduced_flashes",false)
 	var ring := str(state.get("ringing",""))
 	if _ring != ring or restored:
@@ -674,6 +679,15 @@ static func _striker(red: bool, elapsed: float) -> float:
 			kick -= gain*.83*exp(-47.*b)*cos(138.*b)
 	return kick
 
+## The pairs of beige_once.ogg, which gather speed and run down.
+static func _single(elapsed: float) -> float:
+	var last := SINGLE.bsearch(elapsed,false)-1
+	var kick := .0
+	for i in range(maxi(0,last-1),last+1):
+		var a: float = elapsed-SINGLE[i]
+		kick += minf(1.,.3+.095*(SINGLE.size()-1-i))*exp(-47.*a)*cos(138.*a)
+	return kick
+
 static func _cant(p: Dictionary, turn: Basis) -> Transform3D:
 	# Rotate in physical space so the cabinet scale cannot shear the grip.
 	var rest: Transform3D = p.rest
@@ -694,10 +708,10 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float, re
 	var impulse := .0
 	if ringing:
 		var red := _ring == "red"
-		_bell_time = fmod(_bell_time,5.65 if red else 6.)
-		buzz = _bell_time < (1.25 if red else 1.32)
+		if not _once: _bell_time = fmod(_bell_time,5.65 if red else 6.)
+		buzz = _bell_time < (1.25 if red else 2.05 if _once else 1.32)
 		if buzz and not _reduce_flashes and _sway>.0:
-			impulse = _striker(red,_bell_time)*_sway
+			impulse = (_single(_bell_time) if _once else _striker(red,_bell_time))*_sway
 		_bell_time += delta
 	var skewed: bool = _afterimage and p.side < 0.
 	var ember := 0.

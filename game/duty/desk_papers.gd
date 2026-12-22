@@ -3,6 +3,7 @@ extends Node3D
 ## store as their matching pages in the log or on the county board.
 var survey:=preload("res://art/desk_map.gd").new()
 var clipboard:=preload("res://duty/clipboard.gd").new()
+var names:=preload("res://duty/names.gd").new()
 
 func _ready()->void:
 	name="FieldCopies"
@@ -11,9 +12,11 @@ func _ready()->void:
 	clipboard.position=survey.LOG_ORIGIN
 	clipboard.rotation.y=survey.LOG_TURN
 	add_child(clipboard)
+	add_child(names)
 
 func sync(state:Dictionary)->void:
 	var title:bool=state.get("title",false)
 	survey.sync([] if title else state.get("markers",[]),{} if title else state.get("field",{}))
 	clipboard.sync("" if title else state.get("notes",""), null if title else state.get("context",{}).get("seen"))
 	clipboard.rest(not state.get("writing",false))
+	names.sync([] if title else state.get("names",[]),null if title else state.get("context",{}).get("seen"))

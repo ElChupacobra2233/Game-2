@@ -82,6 +82,7 @@ verify habits -s res://tests/routine_test.gd
 verify shift -s res://tests/shift_test.gd
 verify smoke -s res://tests/shift_smoke.gd
 verify shift_rings -s res://tests/shift_rings.gd
+verify names -s res://tests/shift_names.gd
 verify held_door -s res://tests/shift_hold.gd
 verify authoring -s res://tests/shift_authoring.gd
 verify bus_evidence -s res://tests/bus_evidence.gd
@@ -180,6 +181,8 @@ verify open_line_rates --fixed-fps 60 -s ../tools/qa/stay.gd -- rates_30 rates_6
 verify open_line_fast --fixed-fps 60 -s ../tools/qa/stay.gd -- rates_144
 verify open_line_keys --fixed-fps 60 -s ../tools/qa/player/open_line.gd
 verify open_line_pad --fixed-fps 60 -s ../tools/qa/player/open_line.gd -- --pad --size=1280x800
+verify names_host --fixed-fps 60 -s ../tools/qa/names.gd -- unseen_hand between_two_sheets a_line in_one_go large_and_plain
+verify names_ring --fixed-fps 60 -s ../tools/qa/names.gd -- one_ring long_shift
 verify note_layout --fixed-fps 60 -s ../tools/map/typewriter.gd
 verify note_stick --fixed-fps 60 -s ../tools/qa/player/notes_pad.gd -- --pad --size=1280x720
 verify plate_pad --fixed-fps 60 -s ../tools/qa/player/entry.gd -- --pad --size=1280x800
@@ -227,6 +230,7 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify open_lines_left --fixed-fps 60 -s ../tools/qa/stay_county.gd -- nobody bell window on_file
   verify open_lines_files --fixed-fps 60 -s ../tools/qa/stay_county.gd -- files
   verify other_line --fixed-fps 60 -s ../tools/qa/stay_county.gd -- other
+  verify all_names -s res://tests/campaign_names.gd
   verify known_route -s ../tools/qa/known_route.gd
   verify full_authoring -s res://tests/campaign_authoring.gd
   verify two_callers -s res://tests/campaign_evidence.gd

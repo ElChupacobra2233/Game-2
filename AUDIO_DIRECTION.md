@@ -8,6 +8,10 @@ The red set has two steel cups near 702 and 851 Hz. A lower note descends under 
 
 Whoever rings back uses the ordinary bell at its ordinary level. Seven bursts, evenly spaced, and the last one rings out before the caller gives up. Only the first changed tape, the one of Bus 7, has a `beep`. For the other rescues of the first chapter the bell takes that place, and in the later chapters silence does. There a `beep` belongs to danger alone. After the breaker the red bell falls into the seven seconds in which the storm holds its breath, and nothing else may.
 
+The number of an open name rings once (`beige_once`). It is the same set at the same level, rung by a hand and not by the exchange: the pairs of strokes gather speed for a third of a second, run evenly until about 1.1 s, slow down and end on a single stroke at 1.91 s. No second burst follows. That absence is the sound, so leave the room after it alone. On the line behind it a contact ticks every 1.08 s. It never stops, never speaks and never hangs up. Do not add breath, a hum or a word to it.
+
+The red pencil in the log (`wax_line`) is the pencil of the survey pulled along a line of writing. Its 2.1 s repeat without a seam. It starts and stops with the hand within 18 ms and follows the pace of the hand in pitch and level. Nothing sounds when the line is complete. The pencil has simply come to the end.
+
 The time clock (`punch`) strikes within ten milliseconds. A brief ballast buzz gives way to the metal return. The ticket pliers (`snip`) cut sharply and spring open. Paper at the foot of the door (`slip`) catches once and slides softly into the room.
 
 Standing up (`rise`) puts sleeve movement ahead of the rollers. Sitting down (`sit`) puts the weight on the chair at 0.266 s. The empty chair (`turn`) keeps only the dry swivel and its stop. A pad leaf (`page_down`) settles in 0.442 s. Alternate `graphite_1`, `graphite_2` and `graphite_3` during writing. Each stroke fits one 125 ms refresh at normal speed.
