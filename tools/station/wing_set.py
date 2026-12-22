@@ -750,6 +750,10 @@ def traces():
     put("scuff_a", "west", 6.5700, .6700, .46, 0); put("scuff_b", "west", 7.2100, .5600, .52, 3); put("scuff_b", "west", 4.8700, .6300, .40, 182)
     put("scuff_a", "south", 1.5200, .6100, .50, -3); put("scuff_b", "south", 2.0600, .7100, .44, 181); put("scuff_a", "north", 3.0200, .6200, .34, 2)
     put("scuff_a", "south", 2.2600, 1.0900, .36, 178); put("scuff_b", "west", 7.6000, 1.0200, .34, 176)
+    # Shoes against the doors of the spillway console, and a trolley along the side of the meter cabinet.
+    for x, y, w, lean in ((1.6200, .1820, .11, 3), (1.8660, .1690, .10, 184), (2.1240, .2400, .12, -9), (2.4940, .1700, .10, 172), (2.7530, .2300, .11, 6)):
+        fx.add("cobweb", card("heels", w, w*1.077).turn("z", lean).move(x, y, 4.8118))
+    fx.add("cobweb", card("knock", .2700, .0722).turn("z", 1.5).turn("y", -90).move(3.3790, .8300, 4.3150))
 
 
 def flies():

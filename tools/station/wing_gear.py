@@ -139,6 +139,10 @@ def kick(fx):
             fx.add(stock, m.turn("z", lean).turn("x", .5 if i == 2 else 0, (0, .25, 0)).move(-.8370+i*.5580, .4120+drop, .3180+out))
     for name, x, y, w, lean in (("scuff_a", -.62, .215, .40, 2), ("scuff_b", -.20, .235, .42, -3), ("scuff_b", .30, .205, .38, 182), ("scuff_a", .86, .240, .36, -2)):
         fx.add("cobweb", decal(name, w, w*.45, lean).move(x, y, .3292))
+    # Rubber where the hoods leave room for a shoe, and all along the foot.
+    for x, y, z, w, lean in ((-1.075, .245, .3292, .13, 8), (-.560, .176, .3292, .10, -4), (-.310, .285, .3292, .11, 171), (.215, .172, .3292, .09, 186), (.525, .240, .3292, .13, -12), (1.075, .190, .3292, .12, 5),
+                             (-.900, .070, .3148, .11, 176), (-.420, .062, .3148, .12, 4), (.120, .070, .3148, .11, -7), (.640, .064, .3148, .12, 183), (.980, .070, .3148, .10, 2)):
+        fx.add("cobweb", decal("heels", w, w*1.077, lean).move(x, y, z))
 
 
 def shelf(fx):
@@ -276,6 +280,9 @@ def meters():
         parts.append(("tin", gleam(lever.handled(.35), (0, .5, 1)).turn("z", (4, 0, -7)[i]).move(hx, hy+.0120, at)))
         parts.append(("void", disc(.0030, hx, hy-.0400, at+.0024, 8)))
         for q in (-.0480, .0520): parts += [("steel", stud(.0044, .0016).move(hx, hy+q, at+.0020)), ("seal", slot(.0040, .0014, 60*i+900*q).move(hx, hy+q, at+.0020))]
+        parts.append(("cobweb", card("keyed", .1351, .2805).move(hx, hy-.0143, at+.0024)))
+        if i == 1: parts.append(("cobweb", decal("knock", .4700, .1256, -1.2).move(-.1500, -.2020, at+.0026)))
+        if i == 0: parts += [("cobweb", decal("heels", .1300, .1400, -6).move(-.3100, -.1900, at+.0026)), ("cobweb", decal("knock", .3000, .0802, 182).move(-.2100, .2050, at+.0024))]
         lean, out = ((.12, .0010), (-.20, .0040), (.05, 0))[i]
         for stock, m in parts: fx.add(stock, m.turn("z", lean).move(0, y, .3110+out))
         for v in (-.1900, .1900): fx.add("steel", lathe([(0, -.0316, 0), (.0056, -.0306, 0), (.0056, .0306, 0), (0, .0316, 0)], 8, 0.).kept(.35).move(.4010, y+v, .3140))

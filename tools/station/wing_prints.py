@@ -7,7 +7,7 @@ is how much of what lies behind is covered. wing_set.py lays its prints out over
 the same CELLS, given in pixels as left, top, width, height.
 """
 import sys
-from math import cos, pi, sin
+from math import cos, pi, radians, sin
 from pathlib import Path
 
 import numpy as np
@@ -33,6 +33,7 @@ CELLS = {
     "acid_a": (1592, 772, 420, 240), "acid_b": (0, 796, 420, 220), "blister": (0, 648, 600, 140), "crust": (430, 796, 300, 110),
     "run_a": (610, 648, 70, 140), "run_b": (688, 648, 70, 140), "run_c": (766, 648, 70, 140), "tape_b": (1790, 136, 250, 60),
     "lid_a": (844, 684, 236, 330), "lid_b": (1088, 684, 236, 330), "news": (1346, 772, 236, 168),
+    "keyed": (1940, 202, 104, 216), "knock": (430, 912, 404, 108), "heels": (736, 796, 104, 112),
 }
 for i in range(4):
     CELLS |= {f"kick_{i}": (1028+254*i, 4, 248, 56), f"bay_{i}": (1028+254*i, 66, 250, 64), f"cell_{i}": (1592, 202+82*i, 344, 76), f"strip_{i}": (1028, 548+30*i, 300, 26)}
@@ -248,6 +249,111 @@ def scuff(key, seed, pale):
     share = (l/np.maximum(l+d+smear, 1e-3))[..., None]
     page = page*(1-share)+rgb("8f8874")*share
     return page, np.clip(np.maximum(.85*d+.5*smear, .75*l), 0, .9)*smooth(0, 6, border(w, h))
+
+
+def scored(key, strokes, seed, chips=(), clear=None):
+    """Stoved enamel that something hard went over. A light stroke only powders the
+    paint. A deep one goes to the steel, which has browned since, with the powder
+    left standing along it. Strokes are points in pixels, width and depth."""
+    x, y, w, h = CELLS[key]
+    zoom, rng = 4, np.random.default_rng(seed)
+    pale, deep = (Image.new("L", (w*zoom, h*zoom), 0) for _ in range(2))
+    a, b = ImageDraw.Draw(pale), ImageDraw.Draw(deep)
+
+    def band(d, p, wide, value):
+        p = np.asarray(p, float)*zoom
+        run = np.gradient(p, axis=0)
+        side = np.stack([-run[:, 1], run[:, 0]], 1)/np.maximum(np.linalg.norm(run, axis=1), 1e-6)[:, None]
+        t = np.linspace(0, 1, len(p))
+        half = (.5*zoom*wide*np.sin(pi*np.clip(t, .02, .98))**.45*rng.uniform(.65, 1.2, len(p)))[:, None]
+        d.polygon([tuple(q) for q in np.concatenate([p+side*half, (p-side*half)[::-1]])], fill=int(value))
+    for path, wide, depth in strokes:
+        band(a, path, wide+.7*depth, 120+110*min(1, .45+depth))
+        if depth > .35: band(b, path, wide*depth, 235)
+    for cx, cy, r in chips:
+        k = np.sort(rng.uniform(0, 2*pi, rng.integers(5, 10)))
+        q = np.stack([cx+r*np.cos(k)*rng.uniform(.5, 1.2, len(k)), cy+1.2*r*np.sin(k)*rng.uniform(.5, 1.2, len(k))], 1)
+        c = q.mean(0)
+        a.polygon([tuple(zoom*(c+(e-c)*(1+.9/r))) for e in q], fill=200)
+        b.polygon([tuple(zoom*e) for e in q], fill=255)
+    pale, deep = (np.asarray(m.resize((w, h), Image.BOX), float)/255 for m in (pale, deep))
+    # The steel is rough and the paint not evenly thick, so nothing is scored in one go.
+    pale = pale*smooth(.30, .62, noise(w, h, 7, seed+1, 3))
+    deep = deep*smooth(.22, .46, noise(w, h, 9, seed+2, 3))
+    rust = nd.gaussian_filter(deep, (3.2, 1.1))*smooth(.35, .8, noise(w, h, 26, seed+3, 3))
+    page = np.ones((h, w, 3))*rgb("8d8a78")
+    page = page*(1-smooth(0, .35, rust)[..., None])+rgb("6b4a30")*smooth(0, .35, rust)[..., None]
+    page = page*(1-deep[..., None])+(rgb("33281f")*(.7+.7*noise(w, h, 6, seed+4, 3))[..., None])*deep[..., None]
+    cover = np.maximum(np.maximum(.62*pale, .92*deep), .55*rust)
+    if clear: cover[clear[1]:clear[3], clear[0]:clear[2]] = 0
+    return np.clip(page, 0, 1), cover*smooth(0, 4, border(w, h))
+
+
+def arc(cx, cy, r, a, b, n=9):
+    t = np.radians(np.linspace(a, b, n))
+    return np.stack([cx+r*np.cos(t), cy+r*np.sin(t)], 1)
+
+
+def keyed():
+    """Round the handles of the meter cabinet, 770 pixels to the metre. A bunch of keys
+    hangs from the lock and swings: it has worn a fan below the keyhole."""
+    rng = np.random.default_rng(1201)
+    w, h = CELLS["keyed"][2:]
+    cx, cy = w/2, 97
+    lock = cy+31
+    out = []
+    for _ in range(120):
+        r, mid = rng.normal(56, 11), 90+rng.normal(0, 15)
+        long = rng.gamma(2., 6.)
+        out.append((arc(cx+rng.normal(0, 2), lock, r, mid-long, mid+long*rng.uniform(.3, 1), 7), rng.choice([.45, .6, .8, 1.3], p=[.4, .3, .2, .1]), rng.choice([0, .2, .7], p=[.6, .28, .12])))
+    # Rings and nails beside the plate, where the hand comes in from the right.
+    for _ in range(46):
+        px, py = cx+rng.choice([-1, 1], p=[.25, .75])*rng.uniform(22, 46), cy+rng.normal(-6, 34)
+        lean, long = radians(rng.normal(68, 22)), rng.gamma(2., 5.)
+        t = np.linspace(-.5, .5, 6)[:, None]*long
+        out.append((np.array([px, py])+t*[cos(lean), sin(lean)]+(t*t)*rng.normal(0, .012), rng.choice([.45, .7, 1.1], p=[.5, .35, .15]), rng.choice([0, .3, .8], p=[.62, .25, .13])))
+    chips = [(cx+rng.normal(0, 9), lock+rng.normal(56, 8), rng.uniform(.8, 3.)) for _ in range(26)]
+    chips += [(cx+s*rng.uniform(21, 25), cy+rng.uniform(-48, 48), rng.uniform(.9, 2.2)) for s in (-1, 1, 1) for _ in range(3)]
+    return scored("keyed", out, 1202, chips, (int(cx-20), int(cy-48), int(cx+20), int(cy+48)))
+
+
+def knock():
+    """The corner of a trolley, twice, and the times it only just touched."""
+    rng = np.random.default_rng(1221)
+    w, h = CELLS["knock"][2:]
+    out, chips = [], []
+
+    def drag(x0, x1, y0, y1, wide, depth, shake=1.):
+        n = max(8, int((x1-x0)/7))
+        t = np.linspace(0, 1, n)
+        walk = np.cumsum(rng.normal(0, .32*shake, n))
+        out.append((np.stack([x0+(x1-x0)*t, y0+(y1-y0)*t+walk-walk.mean()], 1), wide, depth))
+    for x0, x1, y0, y1, wide, depth in ((26, 344, 46, 58, 3.4, .95), (60, 300, 55, 66, 1.6, .8), (118, 388, 34, 40, 2.2, .75), (150, 262, 74, 78, 1.2, .5)):
+        drag(x0, x1, y0, y1, wide, depth)
+        for _ in range(7): chips.append((rng.uniform(x0, x1), y0+(y1-y0)*.5+rng.normal(0, 4), rng.uniform(.8, 2.6)))
+    for _ in range(40):
+        x0, y0 = rng.uniform(10, w-90), rng.normal(56, 15)
+        drag(x0, x0+rng.gamma(2., 20.), y0, y0+rng.normal(1.5, 3), rng.choice([.45, .7, 1.1]), rng.choice([0, .2, .6], p=[.6, .28, .12]), .5)
+    return scored("knock", out, 1222, chips)
+
+
+def heels():
+    """Black rubber off soles, dragged on in one sweep each and never scrubbed."""
+    x, y, w, h = CELLS["heels"]
+    rng, k = np.random.default_rng(1241), 4
+    v, u = (np.mgrid[0:h*k, 0:w*k]+.5)/k
+    cover = np.zeros((h*k, w*k))
+    for cx, cy, turn, long, wide, much in ((38, 32, -11, 27, 3.6, .85), (64, 58, 7, 30, 2.3, .75), (32, 82, -21, 17, 4.2, .75), (78, 22, 27, 13, 1.8, .7), (70, 90, -4, 21, 1.5, .8), (52, 74, 13, 10, 1.2, .7)):
+        a = radians(turn)
+        s, t = (u-cx)*cos(a)+(v-cy)*sin(a), -(u-cx)*sin(a)+(v-cy)*cos(a)
+        t = t+.0022*s*s*np.sign(turn)
+        # Threads along the sweep, and rubber that gave out towards the end of it.
+        comb = nd.map_coordinates(nd.gaussian_filter(rng.random((64, 9)), (.6, .5)), [(t*1.5+32) % 64, (s/long*3.+4) % 9], order=1, mode="wrap")
+        rim = wide*(.72+.5*np.interp(s/long, np.linspace(-1, 1, 12), rng.random(12)))
+        body = smooth(rim+.5, rim-.5, np.abs(t))*smooth(long, .30*long, np.abs(s+.18*long))
+        cover = np.maximum(cover, much*body*smooth(.36, .56, comb+.16*(1-np.abs(s)/long)))
+    cover = cover.reshape(h, k, w, k).mean((1, 3))*(.55+.6*smooth(.3, .65, noise(w, h, 8, 1242, 3)))
+    return np.ones((h, w, 3))*rgb("14120f"), np.clip(cover, 0, .88)*smooth(0, 4, border(w, h))
 
 
 # --- Equipment ----------------------------------------------------------
@@ -623,7 +729,7 @@ def equipment():
             "ring_a": ring_mark("ring_a", 931, .35), "ring_b": ring_mark("ring_b", 938, .15), "burn_a": burn("burn_a", 941), "burn_b": burn("burn_b", 947),
             "acid_a": acid("acid_a", 951, "8f8b78"), "acid_b": acid("acid_b", 955, "7f9086"), "blister": blister(), "crust": crust(),
             "run_a": crept("run_a", 1001, "b5b4a4"), "run_b": crept("run_b", 1012, "a9aca0"), "run_c": crept("run_c", 1023, "93a89c"), "tape_b": masked(),
-            "news": news(), "lid_a": lid("lid_a", 1101), "lid_b": lid("lid_b", 1130),
+            "news": news(), "lid_a": lid("lid_a", 1101), "lid_b": lid("lid_b", 1130), "keyed": keyed(), "knock": knock(), "heels": heels(),
             "keep_clear": plate("keep_clear", "KEEP CLEAR", "b4a988", "1f211d", 471, 66, (7, 3, 3.4), .9)}
     return out
 
