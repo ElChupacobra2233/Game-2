@@ -12,8 +12,23 @@ const CONSOLE := preload("res://desk/console.glb")
 const PRINTS := preload("res://desk/printshop.png")
 const PHOTO := preload("res://art/photo.png")
 const LATE_PHOTO := preload("res://art/photo_late.png")
-const WALNUT := preload("res://desk/walnut.jpg")
 const WEAR := preload("res://desk/bakelite.png")
+const TOUCH := preload("res://desk/touch.png")
+const FITTING := preload("res://desk/fitting.gdshader")
+const FITTING_PRINT := preload("res://desk/fitting_print.gdshader")
+# Grease, dust, hair lines, and how far the surface itself waves.
+const SOIL := {
+	"Enamel": Vector4(.8,1.,.55,.004),
+	"Ink": Vector4(.5,.6,0.,0.),
+	"Rubber": Vector4(.7,1.5,.15,0.),
+	"Gloss": Vector4(.8,.5,.7,.004),
+	"Metal": Vector4(.6,.9,.45,.002),
+	"Chrome": Vector4(.8,.5,.8,.005),
+	"Ceramic": Vector4(.55,.35,.35,.016),
+	"Atlas": Vector4(.5,.5,.3,0.),
+	"Meter": Vector4(.3,.4,.2,0.),
+	"Photo": Vector4(.16,.8,.25,.0025),	# The glass, not the print.
+}
 const Display := preload("res://desk/terminal.gd")
 const Stock := preload("res://world/stock.gd")
 const Room := preload("res://world/room.gd")
@@ -145,10 +160,12 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 		var key := original.resource_name
 		if not _mats.has(key):
 			var mat: StandardMaterial3D = original.duplicate()
+			# The importer forgets the tints of a part's first finish.
+			mat.vertex_color_use_as_albedo = true
 			_mats[key] = mat
 			# Constant UVs on moulded parts have zero derivatives. Anisotropic filtering
 			# of the default white texture is undefined there on some GLES drivers.
-			if key in ["Wood", "Atlas", "Meter", "Photo"]:
+			if key in ["Atlas", "Meter", "Photo"]:
 				mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			match key:
 				"Enamel", "Ink", "Rubber", "Gloss", "Metal", "Chrome":
@@ -160,7 +177,7 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 					var resin := ShaderMaterial.new()
 					resin.shader = preload("res://desk/lacquer.gdshader")
 					resin.set_shader_parameter("wear",preload("res://desk/lacquer.png"))
-					resin.set_shader_parameter("polish",preload("res://desk/polish.png"))
+					resin.set_shader_parameter("touch",TOUCH)
 					resin.set_shader_parameter("red",key.begins_with("Red"))
 					resin.set_shader_parameter("lead",key.ends_with("Cable"))
 					resin.set_shader_parameter("computer",key.begins_with("Case"))
@@ -175,14 +192,22 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 					keys.set_shader_parameter("logos",PRINTS)
 					keys.set_shader_parameter("red",key=="RedKeys")
 					keys.set_shader_parameter("wear",preload("res://desk/lacquer.png"))
+					keys.set_shader_parameter("touch",TOUCH)
 					_mats[key] = keys
-				"Wood":
-					mat.albedo_texture = WALNUT
+				"Sheet":
+					var sheet := ShaderMaterial.new()
+					sheet.shader = preload("res://desk/paper.gdshader")
+					sheet.set_shader_parameter("ink",PRINTS)
+					sheet.set_shader_parameter("rag",preload("res://art/rag.png"))
+					sheet.set_shader_parameter("crumple",preload("res://desk/crumple.png"))
+					sheet.set_shader_parameter("touch",TOUCH)
+					_mats[key] = sheet
 				"Atlas", "Meter":
 					mat.albedo_texture = PRINTS
 					mat.albedo_color = Color(.72,.72,.72) if key == "Atlas" else Color(.53,.49,.46)
 				"Photo":
 					mat.albedo_texture = PHOTO
+					mat.roughness = .62
 					mat.next_pass = _print_glass
 					mat.albedo_color = Color(.83,.83,.83)
 				"Ceramic":
@@ -190,7 +215,7 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 					mat.albedo_color = Color(.779,.762,.731)
 					mat.roughness_texture = mat.albedo_texture
 					mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
-					mat.roughness = 1.
+					mat.roughness = .62
 				"Brew":
 					_mats[key] = _coffee.brew
 				"DialPad":
@@ -226,7 +251,12 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 					mat.metallic_specular = .15
 				elif key != "Reflector":
 					mat.albedo_color = LEDs[key].darkened(.58)
-			if Stock.takes(_mats[key]): _mats[key] = Stock.from(_mats[key])
+			if Stock.takes(_mats[key]):
+				_mats[key] = Stock.from(_mats[key])
+				if SOIL.has(key):
+					_mats[key].shader = FITTING_PRINT if key in ["Atlas","Meter","Photo"] else FITTING
+					_mats[key].set_shader_parameter("touch",TOUCH)
+					_mats[key].set_shader_parameter("soil",SOIL[key])
 		instance.set_surface_override_material(i,_mats[key])
 		if key=="Wood":
 			_mats[key]=preload("res://duty/oak.gd").replace(instance,i)
@@ -882,7 +912,7 @@ func _load_dub() -> void:
 		return
 	_dub = load("res://desk/dub/transport.gd").new()
 	add_child(_dub)
-	_dub_case = _hit(Vector3(.57,.801,.072),Vector3(.124,.098,.081),"dub",.168)
+	_dub_case = _hit(Vector3(.55,.801,.044),Vector3(.124,.098,.085),"dub",.168)
 	_dub.marked.connect(dub_marked.emit)
 	_dub.close_requested.connect(close_requested.emit)
 	_dub.feedback_requested.connect(feedback_requested.emit)

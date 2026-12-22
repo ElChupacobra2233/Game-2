@@ -13,6 +13,7 @@ import numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 base=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(base/'tools'/'desk'))
+import model
 from model import solid, cylinder, quad, rope, frame, node, surface, joins, unit, rot_x,rot_y,rot_z,write,objects
 out=base/'game/duty'
 files=base/'game/art'
@@ -218,7 +219,7 @@ def clip():
                 cylinder((offset*i,.0152,-.132),.00236,.0028,metal,.0003,sides=12)
                 solid((offset*i,.01665,-.132),(.0029,.00011,.00048),black,.00003,rot=rot_y(.43))
         # The bail extends above the form. It is open, not painted on.
-        ring=[(.0102*cos(a),.0165+.0031*sin(a),-.139-.0098*sin(a)) for a in np.linspace(-.18,pi+.18,30)]
+        ring=[(.0102*cos(a),.0165+.0031*sin(a),-.139-.0098*sin(a)) for a in np.linspace(-.18,pi+.18,20)]
         rope(ring,.00131,metal,10)
         cylinder((0,.0212,-.121),.00241,.09,black,.0004,horizontal,18)
         for k in [-1,1]:
@@ -226,13 +227,13 @@ def clip():
             cylinder((k*.045,.0212,-.121),.0032,.00161,metal,.00035,horizontal)
             with frame((k*.037,.0171,-.119),rot_x(.162)):
                 solid((0,0,0),(.010,.007,.007),brass,.0013)
-            coil=[(k*(.022+.00138*t),.0212+.00336*sin(t*2*pi),-.121+.00336*cos(t*2*pi)) for t in np.linspace(0,7.6,90)]
-            rope(coil,.00059,metal,7)
+            coil=[(k*(.022+.00138*t),.0212+.00336*sin(t*2*pi),-.121+.00336*cos(t*2*pi)) for t in np.linspace(0,7.6,46)]
+            rope(coil,.00059,metal,3)
         with frame((0,.0193,-.111),rot_x(.433)):
             solid((0,0,0),(.088,.00247,.018),brass,.00092,.0033)
             solid((0,.0013,.007),(.086,.0007,.0018),metal,.00034,.001)
             solid((0,-.0013,.00751),(.091,.00331,.0039),black,.0005,.0009)
-            for i in range(13): solid((i*.0037-.0222,.00133,-.0002),(.00094,.00045,.008),metal,.00014)
+            for i in range(13): solid((i*.0037-.0222,.00133,-.0002),(.00094,.00045,.008),metal,.00014,segments=1,fillets=1)
         with frame((0,.0255,-.127),rot_x(.49)):
             solid((0,0,0),(.043,.0028,.014),metal,.00098,.0031)
             solid((0,.0018,-.0054),(.043,.0018,.0035),brass,.0007,.002)
@@ -240,6 +241,7 @@ def clip():
 
 if __name__=='__main__':
     letterpress()
+    model.fine=.0002
     board()
     clip()
     objects.pop("Stationery",None)

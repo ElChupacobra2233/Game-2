@@ -115,7 +115,8 @@ func write_and_hold(rate:int) -> void:
 				max_hover=maxf(max_hover,rise)
 	sample_pads()
 	print("At Cider %d Hz: support %.2f, heel %.2f, fingers %.2f mm"%[rate,support_gap*1000.,heel_gap*1000.,pad_gap*1000.])
-	require(support_gap>.0 and pad_gap<.0028 and heel_gap<.006,"Weight on the hand after releasing the stroke")
+	# The heel carries the hand. Here the fingers hang over the gutter of a fold.
+	require(support_gap>.0 and pad_gap<.0046 and heel_gap<.003,"Weight on the hand after releasing the stroke")
 	require(frames_down>rate*.36,"A continuous stroke")
 	require(min_hover>.0013 and max_hover<.0024,"Rest 1.3–2.4 mm above the wax")
 	require(steepest_rise<.094,"No jumping off the paper")

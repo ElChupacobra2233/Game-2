@@ -3,7 +3,9 @@
 All distances are metres. Earlywood pores, torn fibres, medullary rays, the
 caster knocks, mug marks and shellac polish have different relief responses.
 The blue channel of the second plate is microsurface roughness. The other
-channels are slopes in the table's local x,z plane.
+channels are slopes in the table's local x,z plane. The alpha of the first
+plate is the dust that has settled since anybody wiped there. Both are worked
+out at twice the size they are kept at; board.py adds what is finer.
 """
 from pathlib import Path
 import math
@@ -25,8 +27,10 @@ def blend(a,b,k):
     return a+(b-a)*k
 def tube(x,y,rx,ry,at=0):
     return np.exp(-((x/rx)**2+(y/ry)**2-at)**2)
+def half(v):
+    return v.reshape(H//2,2,W//2,2).mean((1,3))
 def png(name,channels):
-    im=Image.fromarray(np.uint8(np.clip(np.stack(channels,axis=-1),0,255)))
+    im=Image.fromarray(np.uint8(np.clip(np.stack([half(v) for v in channels],axis=-1),0,255)))
     im.save(OUT/name,compress_level=7)
 
 def mill():
@@ -96,30 +100,49 @@ def scuff():
         pen.arc((x-r,y-r,x+r,y+r),angle,angle+rng.uniform(5,55),float(rng.uniform(.14,.6)))
     return np.asarray(im)
 
+# What stands on the oak: middle, turn, size, and whether the foot is round.
+FIXTURES=[
+    (-1.143,-.258,.188,.22,.20,1),(-.987,.214,.06,.22,.30,0),
+    (-.686,-.078,.851,.145,.170,0),(-.526,-.305,.59,.321,.31,0),
+    (-.393,-.033,.304,.352,.135,0),(-.035,-.318,-.048,.384,.277,0),
+    (-.038,-.072,0,.121,.121,1),(.308,.357,-.632,.190,.241,0),
+    (.373,-.168,-.128,.266,.222,0),(.691,-.14,0,.204,.204,1),
+    (1.084,-.398,-.32,.26,.1,0),(.012,.142,.225,.224,.286,0),(-.456,.369,.164,.760,.5067,0)]
+
+def outline(x,z,xi,zi,yaw,w,d,round_base,r=.016):
+    """Distance in metres from the outline of one foot."""
+    c,s=np.cos(yaw),np.sin(yaw)
+    u,v=c*(x-xi)-s*(z-zi),s*(x-xi)+c*(z-zi)
+    if round_base:
+        return np.hypot(u/w,v/d)*min(w,d)-min(w,d)*.5
+    uu,vv=np.abs(u)-w*.5+r,np.abs(v)-d*.5+r
+    return np.hypot(np.maximum(uu,0),np.maximum(vv,0))+np.minimum(0,np.maximum(uu,vv))-r
+
+def settle(x,z,motion,n1,n2):
+    """Dust lies at the back and in the corners between things. Sleeves keep
+    the front clean, and what was moved leaves a clean place behind."""
+    dust=.30+.55*np.exp(-(z+.517)/.13)+.40*np.exp(-(1.3165-np.abs(x))/.16)
+    dust+=.18*n1-.55*motion*sat((z+.20)/.35)
+    near=np.zeros_like(x)
+    for foot in FIXTURES[:-2]:
+        near=np.maximum(near,np.exp(-np.maximum(0,outline(x,z,*foot))/.020))
+    dust+=.55*near
+    for at in [(.386,-.159,-.128,.270,.228,0),(.703,-.128,0,.206,.206,1),(-.040,-.305,-.048,.392,.281,0),
+               (.802,.318,.27,.226,.292,0),(-.676,-.066,.851,.15,.176,0),(.300,.372,-.60,.198,.25,0)]:
+        gap=outline(x,z,*at)+.0011*n2
+        # A line of fluff is pushed up along the edge of it.
+        dust=dust*(.16+.84*sat(gap/.0035))+.34*np.exp(-((gap-.0035)/.0030)**2)*sat(.6+.5*n1)
+    return sat(dust)
+
 def shade(x,z):
-    # AO is baked on the oak for the fixed items. The handset cords, cup
+    # Dirt and close contact of the fixed items. The handset cords, cup
     # and torn forms use their individual contact meshes.
-    fixtures=[
-        (-1.143,-.258,.188,.22,.20,1),(-.987,.214,.06,.22,.30,0),
-        (-.686,-.078,.851,.145,.170,0),(-.526,-.305,.59,.321,.31,0),
-        (-.393,-.033,.304,.352,.135,0),(-.035,-.318,-.048,.384,.277,0),
-        (-.038,-.072,0,.121,.121,1),(.308,.357,-.632,.190,.241,0),
-        (.373,-.168,-.128,.266,.222,0),(.691,-.14,0,.204,.204,1),
-        (1.084,-.398,-.32,.26,.1,0),(.012,.142,.225,.224,.286,0),(-.456,.369,.164,.760,.5067,0)]
     output=np.ones_like(x)
-    for xi,zi,yaw,w,d,round_base in fixtures:
+    for xi,zi,yaw,w,d,round_base in FIXTURES:
         bounds=(np.abs(x-xi)<w*.7+.135)&(np.abs(z-zi)<d*.7+.135)
-        ax,az=x[bounds]-xi,z[bounds]-zi
-        c,s=np.cos(yaw),np.sin(yaw)
-        u,v=c*ax-s*az,s*ax+c*az
-        if round_base:
-            a=np.hypot(u/w,v/d)*min(w,d)-min(w,d)*.5
-        else:
-            r=.016
-            uu,vv=np.abs(u)-w*.5+r,np.abs(v)-d*.5+r
-            a=np.hypot(np.maximum(uu,0),np.maximum(vv,0))+np.minimum(0,np.maximum(uu,vv))-r
+        a=outline(x[bounds],z[bounds],xi,zi,yaw,w,d,round_base)
         q=np.maximum(.0,a)
-        output[bounds]*=1.-.394*np.exp(-q/.0074)-.245*np.exp(-q/.044)
+        output[bounds]*=1.-.42*np.exp(-q/.0045)-.11*np.exp(-q/.030)
     return output
 
 def make():
@@ -133,6 +156,10 @@ def make():
     raw=grain(H,W)
     n1=field(173,266)
     n2=field(422,1273)
+    # Varnish lets go in flakes along the grain, and lifts in long ridges.
+    flake=field(150,58)
+    chip=field(520,150)
+    ridge=field(300,84)
     ring=np.zeros_like(x)
     scorched=ring.copy()
     pits=ring.copy()
@@ -145,10 +172,10 @@ def make():
         scorched+=np.exp(-((d/.0042)**2))*.74+.25*np.exp(-((d/.009)**2))
         pits+=sat(1.-(d/.004)**2)
     scars=scuff() * sat(.63+.49*raw+.2*n1)
-    mottling=.61*field(36,109)+.51*n1+.36*n2+.38*raw
+    mottling=.62*field(24,40)+.62*flake+.46*chip+.18*n2+.12*raw
     chips=sat((mottling-1.59+worn*.14)*1.32)*(worn+.285)
     # A narrow feathered line where a sleeve has polished the edge to bare wood.
-    feather=sat(1.8-edge*167.+.71*n1+.53*n2+.64*raw)
+    feather=sat(1.7-edge*167.+.75*flake+.6*chip+.35*raw)
     chips=sat(chips+.9*feather)
     ripple=field(38,68)
     polish=sat(worn*.72+motion*.18+.18*ripple)
@@ -161,11 +188,11 @@ def make():
     ao=shade(x,z)
     base*=ao
     honey=7.1*motion+11*polish+27*chips+11*scars
-    png("grain.png",[base*127+honey*.49,base*74+honey*.74,base*41+honey*.82])
-    height=height*(.637+.45*motion)+.041*raw+.066*n2+.083*n1+.115*ripple-.33*chips-.65*scars-1.41*pits+.016*ring
+    png("grain.png",[base*127+honey*.49,base*74+honey*.74,base*41+honey*.82,255*settle(x,z,motion,n1,n2)])
+    height=height*(.637+.45*motion)+.041*raw+.020*n2+.105*ridge+.060*chip+.060*ripple-.33*chips-.65*scars-1.41*pits+.016*ring
     height=gaussian_filter(height,.61)
     slope_z,slope_x=np.gradient(height)
-    rough=sat(.449+.073*oxidized-.117*polish+.023*raw+.048*n1+.066*busyness+.102*pores+.18*ring+.096*scars+.28*chips)
+    rough=sat(.424+.073*oxidized-.117*polish+.023*raw+.040*ridge+.030*n1+.066*busyness+.102*pores+.18*ring+.096*scars+.28*chips)
     png("planes.png",[127-slope_x*141,127-slope_z*141,255*rough])
     print("Calibrated oak",W,H,"roughness",np.percentile(rough,[5,50,95]))
 if __name__=="__main__":make()

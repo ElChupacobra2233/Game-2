@@ -2,10 +2,11 @@
 from PIL import Image, ImageDraw
 import numpy as np
 from model import OUT, I, pi, cos, sin, node, frame, objects, surface, quad, joins, cylinder, solid, rot_y, rot_x, write
-from props import top, block, steel, alum, shoe, grease, cream, pepper, white
+from props import top, front, block, steel, alum, shoe, grease, cream, pepper, white
 from printshop import txt, mono, sans, title, script, mountains
 from dial_art import texture
 import aging
+import model
 
 DEST=OUT/'dub'
 ATLAS=Image.new('RGB',(1536,1024),'#242421')
@@ -61,6 +62,8 @@ def labels():
     txt(d,(240,205),'16 NOV 1965',46,mono,GREEN)
     txt(d,(240,280),'PLAY ON DESK',45,sans,PALE)
     paste('case',im,897,16)
+    u1,v1,u2,v2=REGIONS['case']
+    REGIONS['spine']=(u1+(u2-u1)*8/482,v1+(v2-v1)*11/326,u2-(u2-u1)*8/482,v1+(v2-v1)*77/326)
     im=Image.new('RGB',(840,110),'#25332f')
     d=ImageDraw.Draw(im)
     d.line((21,9,21,101),fill=YELLOW,width=11)
@@ -192,22 +195,46 @@ def media():
             for j in range(6):
                 with frame((x,.045,-.018),rot_y(j*pi/3)):
                     block((0,.0006,.0086),(.0036,.001,.004),cream)
-    # Freestanding case to the right of the briefing player.
-    with node('Case'):
-        solid((0,0,0),(.109,.078,.014),('373c37','Gloss'),.002,.003)
-        block((0,0,.007),(.105,.074,.002),steel)
-        ink((0,.001,.0081),.101,.068,'case',I,'CaseInk')
-        for s in (-1,1):
-            block((s*.052,0,.008),(.002,.070,.002),shoe)
-        with frame((0,-.015,-.019),rot_x(.729)):
-            block((0,0,0),(.084,.059,.004),grease)
+
+def case():
+    """The box of the copy, set up like a tent to the right of the briefing player:
+    the card faces the chair and the open tray behind it is the other leg. The
+    origin is on the wood, out of the way of the deck while its shade is taken."""
+    clear=('aeb0a4','Gloss')
+    back=('121413','Gloss')
+    card=('cfc6ab','Rubber')
+    lean,swing=.42,.597    # Of the lid and of the tray, from upright.
+    with node('Floor',(.4,0,0)):
+        block((.4,-.001,0),(.4,.002,.3),shoe)
+    with node('Case',(.4,0,0)):
+        with frame((.4,.0643,.0084),rot_x(-lean)):
+            solid((0,-.03475,-.0011),(.109,.0022,.0695),clear,.0005,.0017,front)
+            solid((0,-.0007,-.0079),(.109,.0014,.0154),clear,.0005,.0012)
+            ink((0,-.0352,.00012),.0985,.0666,'case',I,'CaseInk')
+            ink((0,.00012,-.0079),.0985,.0136,'spine',top,'CaseInk')
+            block((0,-.0352,-.0027),(.0992,.0672,.0004),card)
+            for s in (-1,1):
+                block((s*.0537,-.018,-.0084),(.0014,.034,.0124),clear)
+                for i in range(4):
+                    block((s*(.0506+.0009*i),-.0352,.0002),(.0004,.052,.0004),clear)
+            # The tray hangs from two pins under the back edge.
+            with frame((0,-.004,-.011),rot_x(lean+swing)):
+                solid((0,-.031,-.0039),(.1055,.0012,.068),back,.0004,.0014,front)
+                block((0,-.0645,-.0005),(.1055,.0012,.009),back)
+                for s in (-1,1):
+                    block((s*.0521,-.031,0),(.0012,.066,.008),back)
+                    cylinder((s*.0213,-.031,-.0003),.0046,.006,back,.0006,front,sides=12)
 
 if __name__=='__main__':
     DEST.mkdir(parents=True,exist_ok=True)
+    model.fine=.00006
     del objects['Stationery']
     labels()
     plate()
     drums()
     media()
+    model.fine=.0003
+    case()
     aging.bake()
+    del objects['Floor']
     write(DEST/'logger.glb')

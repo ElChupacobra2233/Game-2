@@ -1,7 +1,7 @@
 shader_type spatial;
 #define ROOM_OWN_VERTEX
 #define ROOM_REACH .034
-#include "res://world/room_light.gdshaderinc"
+#include "res://desk/desk_light.gdshaderinc"
 
 // Sheet metal, castings and glass of the task lamp and the microphone. The
 // scratches and the oxide are in object space: oxide in red, polish in green,
@@ -16,6 +16,7 @@ uniform float neck_angle = 0.;
 uniform int kind = 0;
 varying vec3 pos;
 varying vec3 tool;
+varying vec3 side;
 
 void vertex() {
     // Unroll the spring immediately above the threaded foot onto a circular
@@ -42,6 +43,7 @@ void vertex() {
         NORMAL = normalize(NORMAL);
     }
     pos = VERTEX;
+    side = NORMAL;
     room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
     vec3 pole = abs(NORMAL.y)>.985 ? vec3(1.,0.,0.) : vec3(0.,1.,0.);
@@ -72,5 +74,11 @@ void fragment() {
         glow = ROOM_LAMP*vec3(.74,.66,.52)*room_power.x*cosine*edge*(1.-.35*oxide)/(PI*max(d2,.0016));
     }
     if (kind==2) glow = press*vec3(2.4,.30,.012);
-    ROOM_SURFACE(room_linear(body),gloss,solid,1.,glow)
+    // Thumbs keep the switch, the neck and the arm bright. The rest is dusty.
+    DeskTouch marks = desk_handled(pos,side,mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX));
+    float up = clamp(room_normal.y*1.25-.2,0.,1.);
+    body *= 1.-.12*marks.grease*(1.-solid);
+    gloss += (gloss<.42 ? .16 : -.08)*marks.grease;
+    float dust = (kind==0 ? .008+.060*up*(.25+marks.dust) : .004)*age;
+    DESK_SURFACE(room_linear(body),gloss,solid,1.,glow,marks,dust,.75*(1.-oxide),.06)
 }

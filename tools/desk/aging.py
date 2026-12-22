@@ -37,6 +37,16 @@ def occlusion(vertices,normals,faces):
         result.replace(target)
         return occluded
 
+def placed(node,pos):
+    """Points of a part where desk.gd puts them in the room."""
+    world=pos+origins[node]
+    if node.startswith("Beige"):
+        pivot=origins["BeigeBody"]
+        world=pivot+(world-pivot)*[.785,.85,.785]
+    if node=="Keyboard":
+        world=origins[node]+pos*.859
+    return world
+
 def bake():
     groups=[]
     v,n,f=[],[],[]
@@ -47,16 +57,11 @@ def bake():
                 groups.append((node,mat,items,i))
                 # Match the real stowed scale. Baking an unscaled receiver
                 # darkens the cap where it would cut into the monitor.
-                world=pos+origins[node]
-                if node.startswith("Beige"):
-                    pivot=origins["BeigeBody"]
-                    world=pivot+(world-pivot)*[.785,.85,.785]
+                world=placed(node,pos)
                 if node=="DialCard":
                     # Its open position overlaps the resting handset. The
                     # guide can be extended only once that handset is off.
                     world=world+[0.,1.5,0.]
-                if node=="Keyboard":
-                    world=origins[node]+pos*.859
                 v.append(world)
                 n.append(normal)
                 f.append(triangles+offset)
@@ -83,7 +88,7 @@ def bake():
         if mat in ["RedKeys","Keytops","DialPad"]:
             items[i]=(pos,normal,colors*(1.-.48*factor),uv,triangles)
             continue
-        if mat=="Ceramic":
+        if mat in ["Ceramic","Sheet"]:
             items[i]=(pos,normal,colors*(1.-.68*factor),uv,triangles)
             continue
         if mat not in ['Enamel','Metal','Rubber','Chrome','Gloss','Ink']:

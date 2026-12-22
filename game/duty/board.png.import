@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmrod60u1nok5"
-path="res://.godot/imported/polish.png-d0a3e1ca2b78d92a64d759128236da69.ctex"
+uid="uid://bydq1yf3dglig"
+path="res://.godot/imported/board.png-10f724acd5a75d189b24a50da55be7d7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://desk/polish.png"
-dest_files=["res://.godot/imported/polish.png-d0a3e1ca2b78d92a64d759128236da69.ctex"]
+source_file="res://duty/board.png"
+dest_files=["res://.godot/imported/board.png-10f724acd5a75d189b24a50da55be7d7.ctex"]
 
 [params]
 

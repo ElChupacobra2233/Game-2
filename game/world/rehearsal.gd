@@ -25,7 +25,7 @@ const ANGLE := 100.
 const PATIENCE := 1.2
 ## Made at the first touch.
 const LATER := ["res://desk/hand.gd","res://desk/press.gd","res://desk/radio_reach.gd","res://desk/pencil/writing.gd",
-	"res://desk/knock.gd"]
+	"res://desk/knock.gd","res://desk/pad.gd"]
 ## The cameras along the river, built when somebody tunes to them.
 const FIELD := preload("res://storm/relay.gd")
 ## Which lights burn. A thing meets no other mixture than one of these.

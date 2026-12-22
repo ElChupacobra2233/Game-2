@@ -8,6 +8,8 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'desk'))
 from model import *
 import aging
+import model
+import unseen
 from scipy.ndimage import gaussian_filter
 from PIL import Image, ImageDraw
 
@@ -50,9 +52,11 @@ def axis(v,hint=(0.,0.,1.)):
     x=unit(np.cross(y,np.asarray(hint)))
     return np.column_stack((x,y,np.cross(x,y)))
 
-def section(profile,mat,n=64,turns=1,distort=0.):
+def section(profile,mat,n=64,laps=1,distort=0.):
     """Spun surface around Y. Separate seam for continuous tool marks."""
     p=mm(profile)
+    if model.fine: p=thinned(p,.35*model.fine,.2)
+    n=turns(p[:,0].max(),n,2*pi,8)
     theta=np.linspace(0,2*pi,n+1)[None,:]
     r=p[:,0:1]
     h=p[:,1:2]
@@ -62,7 +66,7 @@ def section(profile,mat,n=64,turns=1,distort=0.):
     rot=np.stack((-np.sin(theta),0*theta,np.cos(theta)),-1)
     normals=unit(np.cross(np.gradient(xyz,axis=0),rot))
     uv=np.empty(xyz.shape[:2]+(2,))
-    uv[:,:,0]=theta*turns/(2*pi)
+    uv[:,:,0]=theta*laps/(2*pi)
     uv[:,:,1]=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))][:,None]/.252
     surface(xyz,normals,joins(len(p),n+1,False),mat,uv)
 
@@ -109,8 +113,8 @@ def arm(start,end,index):
         disc((0,L*.724,-5),2.45,L*.415,NICKEL,.35,sides=14)
         for y in [L*.18,L*.546]:
             disc((0,y,-5),5.0,4.5,BR,.66,sides=16)
-        theta=np.linspace(0,2*pi*23,23*10+1)
-        line(np.column_stack((5*np.cos(theta),np.linspace(L*.185,L*.53,len(theta)),5*np.sin(theta)-5)),.85,POLISH,5)
+        theta=np.linspace(0,2*pi*23,23*6+1)
+        line(np.column_stack((5*np.cos(theta),np.linspace(L*.185,L*.53,len(theta)),5*np.sin(theta)-5)),.85,POLISH,3)
         line([(-4,0,1),(-3,L*.15,3),(-1,L*.77,5),(-2,L,3)],2.8,CABLE,9,4)
 
 def vented_barrel():
@@ -216,15 +220,15 @@ def lamp():
     line([(0,14,-93),(0,12,-109),(4,4,-127),(23,3.25,-165),(49,3.25,-231),
           (42,3.25,-299),(39,3.25,-358),(39,3.25,-377),(39,3.25,-384.5),
           (39,1.4,-389.1),(39,-3.,-391),(39,-10.,-391),(39,-30.,-391),
-          (39,-75.,-391),(39,-132.,-391)],3.2,CABLE,10,3)
+          (39,-75.,-391),(39,-132.,-391)],3.2,CABLE,10,8)
     disc((0,14,-100),5.6,17,LACQUER,1.2,Z)
 
 def mic_basket():
     """The windscreen has two woven layers above a black cloth capsule."""
-    count=36
-    a=np.linspace(0,pi/2,10)
-    h=np.r_[np.linspace(28,43,9)[:-1],43+12*np.sin(a)]
-    r=np.r_[np.full(8,16.25),16.25*np.cos(a)]
+    count=30
+    a=np.linspace(0,pi/2,9)
+    h=np.r_[np.linspace(28,43,8)[:-1],43+12*np.sin(a)]
+    r=np.r_[np.full(7,16.25),16.25*np.cos(a)]
     core=np.column_stack((np.maximum(r-.68,.01),h-.33))
     section(core,('151210','Rubber'),44)
     phi=2*pi*np.arange(count)/count
@@ -236,10 +240,8 @@ def mic_basket():
         radial=r+shim
         line(np.column_stack((radial*np.cos(bend),h,radial*np.sin(bend))),.35,POLISH,5)
     for j in range(len(h)-1):
-        phi=2*pi*np.arange(count+1)/count
-        radial=r[j]-.22*np.cos(pi*(j+np.arange(count+1)))
-        bend=phi+.35*(h[j]-28)/27
-        line(np.column_stack((radial*np.cos(bend),0*phi+h[j],radial*np.sin(bend))),.32,BACK,5)
+        phi=2*pi*np.arange(17)/16
+        line(np.column_stack((r[j]*np.cos(phi),0*phi+h[j],r[j]*np.sin(phi))),.32,BACK,5)
     disc((0,54.42,0),3.2,1.1,BOLT,.42,sides=12)
 
 def corrugation(points):
@@ -248,14 +250,14 @@ def corrugation(points):
     p=mm(points)
     stations=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]
     curve=CubicSpline(stations,p)
-    turns=round(stations[-1]/.00245)
-    s=np.linspace(0,stations[-1],turns*5+1)
+    laps=round(stations[-1]/.00245)
+    s=np.linspace(0,stations[-1],laps*4+1)
     tangent=unit(curve(s,1))
     u=unit(np.cross(tangent,[0,0,1]))
     v=np.cross(u,tangent)
-    a=np.linspace(0,2*pi,13)
+    a=np.linspace(0,2*pi,9)
     radial=np.cos(a)[None,:,None]*u[:,None,:]+np.sin(a)[None,:,None]*v[:,None,:]
-    angle=turns*2*pi*(s[:,None]/s[-1])+a[None,:]
+    angle=laps*2*pi*(s[:,None]/s[-1])+a[None,:]
     radius=.00495+.000213*np.cos(angle)
     xyz=curve(s)[:,None,:]+radius[:,:,None]*radial
     n=unit(np.cross(np.gradient(xyz,axis=0),np.cross(radial,tangent[:,None,:])))
@@ -380,18 +382,24 @@ def surface_map():
     packed=np.stack((oxide,finish,.5-dh[1],.5-dh[0]),-1)
     Image.fromarray(np.clip(packed*255,0,255).astype(np.uint8)).save(DEST/'mill.png')
 
+# Where desk.gd puts them.
+STAND={'lamp':np.array([.691,.7602,-.14]),'mic':np.array([-.038,.7602,-.072])}
+
 def clear():
     for table in (objects,parents,origins):
         for key in list(table):
             if key!='Stationery':
                 del table[key]
     objects['Stationery'].clear()
+    model.leads.clear()
 
 if __name__=='__main__':
     DEST.mkdir(exist_ok=True,parents=True)
     for key,build in [('lamp',lamp),('mic',mic)]:
         clear()
+        model.fine=.00024
         build()
         finish()
+        unseen.strip(objects,ROOT,('Stationery',),lambda node,pos:pos+origins[node]+STAND[key],on_desk=True)
         write(DEST/(key+'.glb'))
     surface_map()

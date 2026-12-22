@@ -55,6 +55,8 @@ func run()->void:
 		page.notes="Dispatch log "+str(i)
 		sheets.sync(page)
 	check(board.leaf==first,"Edit burst reuses same sheet")
+	# With glow on, a multiplied page blacks out the form and the note with it.
+	check(not "blend_mul" in board.leaf.WASH.code,"Pencil leaves the bare paper alone")
 	board.leaf.advance(.2)
 	check(not board.leaf._pending and board.leaf._input=="Dispatch log 99","Finish final ink line")
 	sheets.sync({"title":true,"notes":page.notes,"markers":page.markers})
@@ -67,7 +69,7 @@ func run()->void:
 	station.add_child(table)
 	var shellac=Oak.replace(table,0)
 	check(shellac==table.get_surface_override_material(0),"One oak finish")
-	check(Oak.GRAIN.get_size()==Vector2(4096,1600) and Oak.SLOPE.get_size()==Oak.GRAIN.get_size(),"Matched material UVs")
+	check(Oak.GRAIN.get_size()==Vector2(2048,800) and Oak.SLOPE.get_size()==Oak.GRAIN.get_size(),"Matched material UVs")
 	for part in board.model.find_children("*","MeshInstance3D",true,false):
 		check(part.mesh!=null,"No empty pieces")
 		for index in part.mesh.get_surface_count():

@@ -48,6 +48,7 @@ func _finish(model: Node3D) -> void:
                 mat.shader = OPAL if key=="Opal" else SURFACE
                 mat.resource_name = key
                 mat.set_shader_parameter("coupon",SHEET)
+                mat.set_shader_parameter("touch",preload("res://desk/touch.png"))
                 for j in 4:
                     mat.set_shader_parameter(["metal","rough","age","kind"][j],params[j])
                 _mats[key] = mat

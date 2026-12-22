@@ -11,8 +11,8 @@ static var _white: ImageTexture
 static var _black: ImageTexture
 
 var albedo_color: Color:
-	set(v): set_shader_parameter("pigment",v)
-	get: return get_shader_parameter("pigment")
+	set(v): set_shader_parameter("pigment",_four(v))
+	get: return _colour("pigment")
 var albedo_texture: Texture2D:
 	set(v): set_shader_parameter("ink",v if v else _dot(true))
 	get: return _picture("ink",true)
@@ -20,8 +20,8 @@ var emission_enabled: bool:
 	set(v): set_shader_parameter("lit",v)
 	get: return get_shader_parameter("lit")
 var emission: Color:
-	set(v): set_shader_parameter("ember",v)
-	get: return get_shader_parameter("ember")
+	set(v): set_shader_parameter("ember",_four(v))
+	get: return _colour("ember")
 var emission_energy_multiplier: float:
 	set(v): set_shader_parameter("energy",v)
 	get: return get_shader_parameter("energy")
@@ -84,6 +84,14 @@ static func _dot(white: bool) -> ImageTexture:
 		one.fill(Color.WHITE)
 		_white = ImageTexture.create_from_image(one)
 	return _white if white else _black
+
+# A vec4 has to hold a Vector4. A Color in its place is lost by duplicate().
+static func _four(c: Color) -> Vector4:
+	return Vector4(c.r,c.g,c.b,c.a)
+
+func _colour(key: String) -> Color:
+	var held: Variant = get_shader_parameter(key)
+	return Color(held.x,held.y,held.z,held.w) if held is Vector4 else Color.WHITE
 
 func _picture(key: String, white: bool) -> Texture2D:
 	var held: Texture2D = get_shader_parameter(key)

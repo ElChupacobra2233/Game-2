@@ -41,11 +41,23 @@ end = m.rot_z(pi / 2)
 
 
 def box(c, size, color, r=.055, steps=1, rot=m.I):
+    if steps == 1 and r < .25:
+        # Nobody sees a quarter of a millimetre rounded off, on any screen.
+        return m.slab(c, size, color, rot)
     m.solid(c, size, color, r, rot=rot, segments=steps, fillets=steps)
 
 
 def disk(c, radius, length, color, axis=side, r=.05, steps=10):
+    if radius < .21:
+        # A rivet: one face the size of its head is all that will ever show.
+        out = np.sign(c[2])
+        return m.quad((c[0], c[1], c[2] + out*length*.5), radius*1.8, radius*1.8, color, rot=m.rot_y(0. if out > 0 else pi))
     m.cylinder(c, radius, length, color, r, rot=axis, sides=steps, fillets=1)
+
+def plate(x, y, z, w, h, color, rot=m.I):
+    """Trim on the flank. Only its face shows."""
+    m.quad((x, y, z), w, h, color, rot=m.rot_y(0. if z > 0 else pi) @ rot)
+
 
 def decals(output):
     """Draw a tiny five-strip tampo print. Each section retains a clear margin."""
@@ -80,32 +92,32 @@ def roof():
         return 24.18-.013*z*z-.000108*z**4
     def rollover(x):
         return .435*max(0,abs(x+6)-29.75)**2
-    x=np.r_[-37.55,-37.42,-37.06,-36.5,-35.78,np.arange(-34,24,3.),23.78,24.5,25.06,25.42,25.55]
-    z=np.linspace(9.55,-9.55,31)
+    x=np.r_[-37.55,-37.42,-37.06,-36.5,-35.78,-34.,-5.,23.78,24.5,25.06,25.42,25.55]
+    z=np.linspace(9.55,-9.55,17)
     pts=np.array([[(i,crown(j)-rollover(i),j) for j in z] for i in x])
     nx,nz=np.gradient(pts,axis=(0,1))
     normals=m.unit(np.cross(nx,nz))
     m.surface(pts,normals,m.joins(len(x),len(z),False),cream)
     for i in (-37.35,25.35):
         ext=m.rot_y(pi/2 if i>0 else -pi/2)
-        box((i,21.56,0),(.59,2.23,16.35),yellow,.26,2)
+        box((i,21.56,0),(.59,2.23,16.35),yellow,.26)
         print_label((i+(.34 if i>0 else -.34),21.6,0),11.65,1.85,(0,113,1024,224),ext)
     for s in (-1,1):
         z=9.51*s
-        m.rope([(-37.,21.31,z),(-36.47,21.75,z),(24.47,21.75,z),(25.,21.31,z)],.225,bead,sides=8)
+        m.rope([(-37.,21.31,z),(-36.47,21.75,z),(24.47,21.75,z),(25.,21.31,z)],.225,bead,sides=5)
         for j in (5.1,7.12):
             y=crown(j)
-            m.rope([(-36.+rollover(-36.),y-.1,j*s),(-35.3,y,j*s),(23.3,y,j*s),(24.,y-.1,j*s)],.146,bead,sides=7)
+            m.rope([(-36.+rollover(-36.),y-.1,j*s),(-35.3,y,j*s),(23.3,y,j*s),(24.,y-.1,j*s)],.146,bead,sides=5)
         for j in np.arange(-35.1,23.,1.78):
             disk((j,21.18,9.53*s),.093,.16,brass,steps=6)
     for i in (-31.2,-23.25,-14.1,-2.5,7.1,17.7):
-        pts=[(i,crown(z),z) for z in np.linspace(-9.47,9.47,18)]
-        m.rope(pts,.141,yellow,sides=7)
-        m.rope([(a+.18,b-.063,c) for a,b,c in pts],.083,lip,sides=6)
+        pts=[(i,crown(z),z) for z in np.linspace(-9.47,9.47,10)]
+        m.rope(pts,.141,yellow,sides=5)
+        m.rope([(a+.18,b-.063,c) for a,b,c in pts],.083,lip,sides=4)
     # Hatch has a shadow gasket, steel retaining lip and fine ventilation rows.
     for x in (-27.4,11.65):
-        box((x,24.02,0),(4.78,.42,6.14),lip,.17,2)
-        box((x,24.24,0),(4.51,.48,5.97),yellow,.20,2)
+        box((x,24.02,0),(4.78,.42,6.14),lip,.17)
+        box((x,24.24,0),(4.51,.48,5.97),yellow,.20)
         for t in (-1,1):
             box((x+1.76*t,24.51,0),(.4,.21,5.45),bead,.08)
         for t in np.linspace(-1.35,1.35,5):
@@ -153,20 +165,20 @@ def panels():
             box((x, 17.22, s*9.2), (.87, 7.8, .65), yellow, .15)
         for y in (6.24, 10.65, 12.96):
             box((-9, y, s*9.44), (55.1, .93, .64), black, .18)
-            box((-9, y+.31, s*9.739), (55.1, .09, .065), scrape, .024)
+            plate(-9, y+.31, s*9.771, 55.1, .09, scrape)
         print_label((-1.31,8.43,9.469*s),30.38,3.41,(0,0,1024,111),m.rot_y(0 if s==1 else pi))
         print_label((-32.16,8.33,9.469*s),4.3,3.25,(648,347,833,512),m.rot_y(0 if s==1 else pi))
         for x in (-33,-26.4,-20,-13.6,-7.2,-.8,5.6,12):
             box((x,19.89,9.39*s),(5.52,.37,.31),black,.09)
-            box((x,14.2,9.291*s),(5.38,.83,.085),resin,.04)
+            plate(x,14.2,9.334*s,5.38,.83,resin)
         for x in (-34.1,-30.8,-29.7,-16.,-14.,-1.,0.,10.25,13.8):
-            box((x,11.76,9.48*s),(.112,1.38,.159),gold)
-            box((x,5.17,9.48*s),(.112,1.2,.159),gold)
+            plate(x,11.76,9.56*s,.112,1.38,gold)
+            plate(x,5.17,9.56*s,.112,1.2,gold)
         box((-6, 17, s*9.3), (60.2, .49, .3), rim)
         box((-6, 20.32, s*9.43), (60.9, .49, .38), black)
         box((-6, 21.04, s*9.53), (61.8, .46, .39), cream)
         for x in (-33, -26.5, -20, -13.6, -7.2, -.8, 5.6, 12):
-            box((x, 19.6, s*9.28), (5.4, .78, .15), glint)
+            plate(x, 19.6, s*9.355, 5.4, .78, glint)
         for x in (-33, -3, 12, 22):
             disk((x, 21.91, s*9.5), .46, .5, amber)
         # Raised marker plates and steel rub rails.
@@ -220,7 +232,7 @@ def wheels():
                 disk((x+1.27*cos(a),4.31+1.27*sin(a),11.52*s),.205,.33,rim,r=.06,steps=6)
                 disk((x+1.91*cos(a+.45),4.31+1.91*sin(a+.45),11.31*s),.182,.13,black,r=.04,steps=5)
             for a in np.arange(0,2*pi,pi/13.):
-                box((x+4.286*cos(a),4.31+4.286*sin(a),8.5*s),(.19,.76,2.46),tyre,.062,rot=m.rot_z(a))
+                m.quad((x+4.40*cos(a),4.31+4.40*sin(a),8.5*s),2.46,.76,tyre,rot=m.rot_z(a)@m.rot_y(pi/2))
 
 
 if __name__ == '__main__':
@@ -229,6 +241,7 @@ if __name__ == '__main__':
     args=parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
     decals(args.output)
+    m.fine = .1
     shell()
     panels()
     wheels()

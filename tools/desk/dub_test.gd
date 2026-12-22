@@ -87,6 +87,15 @@ func run() -> void:
 	check(aim(Vector3(.57,.801,.072))=="dub","C–2 case visible from spawn")
 	check(aim(Vector3(.373,.854,-.168))=="tape","Kit replay remains reachable")
 	check(desk.prompt("dub").contains("Fir Bend"),"Review prompt")
+	var loose = desk._dub._deck
+	var feet := [INF,INF]	# Of the lid and of the open tray behind it.
+	for part in loose._case.mesh.get_surface_count():
+		for at: Vector3 in loose._case.mesh.surface_get_arrays(part)[Mesh.ARRAY_VERTEX]:
+			var side := 0 if at.z>0. else 1
+			feet[side] = minf(feet[side],loose._case.to_global(at).y-.7605)
+	check(absf(feet[0])<.0005 and absf(feet[1])<.0005,"Both legs of the case are on the wood")
+	var tone: Variant = loose._caps[4].get_shader_parameter("pigment")
+	check(tone is Vector4 and tone==loose._mats.Legend.get_shader_parameter("pigment"),"Keys keep the tone of the print")
 	check(camera.current and camera.transform.is_equal_approx(original),"Passive availability leaves camera alone")
 	enter()
 	check(transport.focused and deck._camera.current and not camera.current,"Archive close-up")

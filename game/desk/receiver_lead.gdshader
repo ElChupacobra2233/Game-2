@@ -7,6 +7,7 @@ varying float occlusion;
 // Inverse arc length at equal intervals. Both travel and its derivative
 // are continuous, so the highlight follows a coil across interval edges.
 uniform vec2 winding[97];
+uniform vec2 loops = vec2(.05,.845);	// First and last turn that has a radius.
 vec2 unroll(float turn) {
 	float q = turn*96.;
 	int i = min(95,int(q));
@@ -41,16 +42,21 @@ void vertex() {
 	// A suspended length takes some turns off the tightly bunched loops
 	// at both ends. Preserve the pitch and the two fixed endpoints at rest.
 	float taut = smoothstep(.05,.39,length(plug-return_pin))*smoothstep(.0,.65,lift);
-	float phase = TAU*turns*UV.x;
+	vec3 law = wound(UV.x);
+	float phase = law.x;
 	vec3 radial = u*cos(phase) + z*sin(phase);
 	vec3 crook = z*cos(phase) - u*sin(phase);
 	float coil = smoothstep(.036,.113,t)*(1.-smoothstep(.82,.90,t));
 	float slack = 1.-smoothstep(.34,1.96,length(plug-jack));
-	float radius = mix(.004,red?.00848:.0074,slack)*coil*(red?1.:.785);
+	float radius = mix(.004,red?.00848:.0074,slack)*coil*law.z*(red?1.:.785);
 	float rate = 1./sample_at.y;
-	vec3 tangent = normalize(forward+.005*rate*TAU*turns*crook*radius+axis*.00001);
+	vec3 tangent = normalize(forward+.005*rate*law.y*crook*radius+axis*.00001);
 	vec3 around = normalize(cross(tangent,radial));
-	NORMAL = radial*cos(UV.y)+around*sin(UV.y);
+	// Rubber without a loop does not turn with the winding. Its flat sides
+	// would come round with every ring and make a saw of the outline.
+	float bare = clamp(UV.x,loops.x,loops.y);
+	float side = UV.x==bare ? UV.y : UV.y-phase+wound(bare).x;
+	NORMAL = radial*cos(side)+around*sin(side);
 	VERTEX = center+radius*radial+NORMAL*(red?.00384:.00272);
 	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);

@@ -22,17 +22,24 @@ def cap(center, width, depth, height, material, artwork, tint, radius=.00142,
     shoulders = [(1.,.0,-.99),(1.,.058,-.24),(.982,.17,.026),
                  (1.-taper*.84,.843,.092),(1.-taper,.936,.387),
                  (1.-taper-.037,.982,.853),(1.-taper-.080,1.,.996)]
-    theta=np.linspace(0.,math.pi*.5,4)[None,:]+np.arange(4)[:,None]*math.pi*.5
+    # At a metre a bevel of half a millimetre needs no more than its two ends,
+    # and the two boards at the back no more than a wall, a shoulder and a top.
+    if model.fine: shoulders = [(1.,.0,-.10),(.982,.17,.026),(1.-taper*.84,.843,.092),(1.-taper-.012,.955,.55),(1.-taper-.080,1.,.996)]
+    plain=model.fine and material!="RedKeys"
+    if plain: shoulders=shoulders[::2]
+    turn=4 if not model.fine else 2 if material=="Keytops" else 3
+    theta=np.linspace(0.,math.pi*.5,turn)[None,:]+np.arange(4)[:,None]*math.pi*.5
     # Add one midpoint to each straight side of the top to give it a real
     # concavity. Along an elongated key, the centre of each edge must not
     # emerge as a narrow, pointed ridge.
     a=theta.flatten()
     nx,nz=np.cos(a),np.sin(a)
-    dx=np.repeat([1,-1,-1,1],4)*(w-radius)+radius*nx
-    dz=np.repeat([1,1,-1,-1],4)*(d-radius)+radius*nz
+    dx=np.repeat([1,-1,-1,1],turn)*(w-radius)+radius*nx
+    dz=np.repeat([1,1,-1,-1],turn)*(d-radius)+radius*nz
     def split(s):
-        return np.insert(s,[4,8,12,16],[(s[i]+s[(i+1)%16])*.5 for i in (3,7,11,15)])
-    dx,dz,nx,nz=map(split,(dx,dz,nx,nz))
+        ends=np.arange(1,5)*turn
+        return np.insert(s,ends,[(s[i-1]+s[i%(4*turn)])*.5 for i in ends])
+    if not plain: dx,dz,nx,nz=map(split,(dx,dz,nx,nz))
     m=len(dx)
     vertices=[]; normals=[]; coords=[]
     x0,y0,x1,y1=artwork
@@ -48,7 +55,7 @@ def cap(center, width, depth, height, material, artwork, tint, radius=.00142,
         y=np.full(m,(h-.5)*height)
         ring(x,y,z,nx*side,np.full(m,top),nz*side,1.)
     crown=1.-taper-.080
-    for fraction in [.71,.29]:
+    for fraction in [] if plain else [.55] if model.fine else [.71,.29]:
         x=dx*crown*fraction
         z=dz*crown*fraction
         y=np.full(m,height*.5-dish*(1.-fraction*fraction))
@@ -177,13 +184,12 @@ def reveal(coat,rim,seal):
 
 def vents(width,height,coat,seal):
     """An overlapping stamped louvre above the shadowed depth of a vent."""
-    solid((0.,0.,.00054),(width,.0012,height),seal,.0004,.00116,model.rot_x(math.pi*.5),segments=2,fillets=1)
+    model.quad((0.,0.,.00114),width,height,seal)
     slope=model.rot_x(-.549)
-    solid((0.,height*.461,.00148),(width-.00126,.0013,.00335),coat,.00041,.00082,slope,segments=2,fillets=1)
+    model.slab((0.,height*.461,.00148),(width-.00126,.0013,.00335),coat,slope)
     # Two short returns support the outer lip.
     for side in (-1.,1.):
-        solid((side*(width*.5-.0012),height*.32,.00142),(.00127,.0013,.0031),
-              coat,.00034,.00038,slope,segments=1,fillets=1)
+        model.slab((side*(width*.5-.0012),height*.32,.00142),(.00127,.0013,.0031),coat,slope)
 
 
 def service_screw(c,rotation=0.,radius=.0028):

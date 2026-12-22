@@ -12,7 +12,10 @@ python tools/desk/pencil.py
 python tools/desk/aging.py
 python tools/desk/telephone.py
 python tools/desk/stoneware.py
+python tools/desk/touch.py
+python tools/desk/crumple.py
 python tools/desk/props.py
+python tools/duty/board.py
 python tools/duty/mill.py
 python tools/desk/hydro.py
 python tools/desk/grip.py
@@ -35,7 +38,12 @@ godot --headless --path game --editor --import
 | `printshop.py` | Paper, legends, keycaps, terminal glyphs and walnut grain |
 | `aging.py` | Bakelite tint and wear |
 | `telephone.py` | Scuffed enamel and the packed centreline and winding direction for both telephone leads |
-| `polish.py` | Cloth fibres, cleaning arcs, oil and fine orange-peel relief in the telephone finish |
+| `touch.py` | Prints, wiped streaks, dust and hair lines shared by everything on the desk |
+| `crumple.py` | Creases that hands leave in paper, for the survey, the log and the forms |
+| `tube_view.gd` | What the glass of the terminal mirrors: the desk by lamp light, taken from the tube |
+| `corner.py` | The photograph in its frame and the tin of pencils |
+| `unseen.py` | Drops the faces that no eye can get to |
+| `slim.py` | Collapses the free forms of `props.py` before they are written |
 | `finishes.py` | Double-shot keys, button wells, convex wear, stamped vents and the CRT return |
 | `stoneware.py` | Slipped rim, pulled handle, thumb wear and original cherry illustration |
 | `props.py` | Desk, chrome hook switches, Kit's cassette, VHF plate, controls and hinged guides |
@@ -51,6 +59,20 @@ godot --headless --path game --editor --import
 | `dub.py` | C–2 case, removable two-track review head, mechanical counter and transcript stock |
 
 `props.py`, `hydro.py`, `grip.py`, `press.py`, `tuning.py`, `writer.py` and `dub.py` use Blender's BVH for a short-range ambient occlusion pass. The baked vertex colors travel with each mesh. Geometry, normals, faces and the baker script identify each cache entry under `build/desk/occlusion`. Removing the cache forces fresh bakes.
+
+Everything here is read from as near as 40 cm. `desk_light.gdshaderinc` adds to the traced room light what shows from there: the globe and the mouth of the shade in a gloss, hair lines round that highlight, prints, and dust under a low lamp. A shader reads the marks with `desk_handled()` and ends with `DESK_SURFACE()`. `lacquer`, `keytops`, `tube`, `fitting` (anything that came in as a plain material), `paper`, and `burnished`, `oak` and `bond` in their own folders all do. Define `DESK_SHEET` for a sheet that lies on the wood: it reads the air above it, not the map of the desk top.
+
+After moving anything that the tube can see, run `godot --path game --disable-render-loop --resolution 1900x1060 -s ../tools/desk/tube_view.gd` on a graphical display and import the picture again.
+
+Three things keep the triangle count down. None of them may show.
+
+- `model.fine` is the largest error a rounding may have, in metres. `props.make()` sets it to 0.2 mm for the telephones, 0.27 mm for the equipment behind them, 0.5 mm for the desk itself and 1 mm for the fan, `lamp.py` to 0.24 mm, and every cylinder, bevel, cable and turned part then takes no more sides and rings than it needs. It is 0 by default, so other models come out as before.
+- `slim.py` does the same for the free forms of `props.py`. It welds each part, collapses it in Blender for as long as its outline stays within 0.8 mm for every metre between the part and the nearest eye and within 6 % of its own width, and takes normals, contact and texture places back from the dense part. A step that turns the gloss or loses contact shade is thrown away. Leave the two coiled leads out of it, because they have to match the lifted leads ring by ring, and the key caps, which would lose their flat tops before anything else. `finishes.cap()` makes the caps at the back of the desk plain from the start.
+- `unseen.py` drops the faces that no eye can get to: undersides, buried ends, the inside of housings. The eyes stand all round the desk, bend over it, and look down from the wall camera and in from the windows. The lamp is one of them, so no shadow is lost. Parts that move are only hidden by themselves. A coiled lead at rest loses what faces the wood and hides nothing, because it is gone as soon as its receiver is lifted. It keeps every point of its rings, which `bell_test.gd` counts against the lifted lead. When a new camera can look somewhere else, add its place to `EYES`.
+
+The map is folded at run time by `game/art/desk_map.gd`. It keeps the full grid for picking and for the marks, and draws only the lines between which the sheet bends.
+
+Results are cached under `build/desk`.
 
 The lamp and microphone come from `game/fixtures`. `game/duty` supplies the stained oak veneer and paper log. The survey art and annotations live in `game/art`.
 
@@ -70,7 +92,7 @@ godot --path game --audio-driver Dummy --resolution 1200x900 --script ../tools/d
 
 The red handset has 188 mm between ear cap centres. The beige handset is a uniformly smaller casting with 147.58 mm between centres. Its cabinet has a different vertical scale, compensated at the socket by `desk.gd`. Keep the same dimensions on the hook, during the lift and at the ear. `grip.gdshader` wraps one hand size around either mould. `receiver_fit.gd` checks the sockets and the pickup click at 24, 40, 60 and 120 Hz. Its sampled sleeve clearance follows the vertex bend in `pencil/writing.gdshader`, including the cuff and the lowest fold.
 
-The red cord has 48 turns and the beige cord has 44. The red cord enters the front left boot at (-.1045, .0145, .142). Keep that socket aligned with `receiver_lead.gd`. Each turn has 16 cross sections. The raised cord redistributes these along a 288-segment estimate of the supported path. A monotone cubic inverse with 96 intervals maps turn progress to a point along the guide. The first 11% stays at the jack. Once the flex has cleared the keyplate, the solver can retain more of the stationary turns up to the first movement. A change to the cup, bus or retained span invalidates that measurement. `winding_test.gd` verifies that starting the integration at the jack gives identical turns. The physical cable and soft contact share the exact guide in `lead_curve.gdshaderinc`. Rebuild `lead_paths.png` and `polish.png` with `telephone.py` before running `props.py`. If the base dimensions change, update `_phone_hit` and the footprint used by `tools/duty/mill.py` to generate `grain.png`. Keep moving cords out of the baked oak shadows.
+The red cord has 48 turns and the beige cord has 44. The red cord enters the front left boot at (-.1045, .0145, .142). Keep that socket aligned with `receiver_lead.gd`. Each turn has 16 cross sections. They turn with the winding only between the two marks in `LOOPS` of `receiver_lead.gd`, because a six-sided cord that spins without a coil has a toothed outline. `OPEN`, `CROSSED` and `HAIRPIN` in `telephone.py` say where a lead has been pulled open for good and where the rubber has turned over, so that it winds the other way. `wound()` in `lead_curve.gdshaderinc` repeats that law for the lifted lead. A turn may hang open, but none may lie wider than the even spring, or the clearances below no longer hold. The raised cord redistributes these along a 288-segment estimate of the supported path. A monotone cubic inverse with 96 intervals maps turn progress to a point along the guide. The first 11% stays at the jack. Once the flex has cleared the keyplate, the solver can retain more of the stationary turns up to the first movement. A change to the cup, bus or retained span invalidates that measurement. `winding_test.gd` verifies that starting the integration at the jack gives identical turns. The physical cable and soft contact share the exact guide in `lead_curve.gdshaderinc`. Rebuild `lead_paths.png` with `telephone.py` before running `props.py`. If the base dimensions change, update `_phone_hit` and the footprint used by `tools/duty/mill.py` to generate `grain.png`. Keep moving cords out of the baked oak shadows.
 
 The turn over the tall rear of the red set has a wider bend than at the shallow keypad edge. Keep the guide in `receiver_lead.gd`, the shader and `cup_test.gd` together. On a graphical display, `godot --path game --disable-render-loop --script ../tools/desk/lead_render.gd` samples the shader at the rear and at three heights over the cup. Green means all four positions agree to 0.1 mm.
 

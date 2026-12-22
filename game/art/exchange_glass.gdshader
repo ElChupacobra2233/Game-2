@@ -15,7 +15,9 @@ void vertex(){
 }
 
 // Thin cover glass, with a little dust caught where the mount holds the
-// edges down. The pencil mark is wax on top of it.
+// edges down. It is matt, as frames sold for offices were: neither the lamp
+// nor the exit sign behind the chair leaves a picture of itself on it. The
+// pencil mark is wax on top of it.
 void fragment(){
 	vec2 mark=(UV-origin)/span;
 	vec4 ink=texture(wax,mark);
@@ -31,5 +33,5 @@ void fragment(){
 	ALPHA=film+(1.-film)*pigment;
 	float ratio=pigment/max(.001,ALPHA);
 	// What little the glass returns has to survive the blend.
-	ROOM_SURFACE(mix(vec3(.10),room_linear(ink.rgb),ratio),mix(.07,.56,ratio),0.,1.,vec3(0.))
+	ROOM_SURFACE(mix(vec3(.10),room_linear(ink.rgb),ratio),mix(.62,.56,ratio),0.,1.,vec3(0.))
 }

@@ -6,7 +6,7 @@ from PIL import Image
 import model
 import telephone
 import printshop
-import polish
+import touch
 
 
 class Telephone(TestCase):
@@ -31,14 +31,14 @@ class Telephone(TestCase):
             with model.node("test_coil"):
                 telephone.spring(red, ("ffffff", "lead"))
             points, normals, _, _, _ = model.objects["test_coil"]["lead"][0]
-            centre = points.reshape((-1, 10, 3)).mean(axis=1)
+            centre = points.reshape((-1, telephone.SIDES, 3)).mean(axis=1)
             np.testing.assert_allclose(centre[0], telephone.RED_JACK if red else telephone.BEIGE_JACK, atol=.0001)
             np.testing.assert_allclose(centre[-1], [-.138, .079, -.069], atol=.0001)
             np.testing.assert_allclose(np.linalg.norm(normals, axis=1), 1., atol=.0002)
             self.assertGreaterEqual(points[:, 1].min(), -.00005)
             self.assertLess(np.linalg.norm(np.diff(centre, axis=0), axis=1).max(), .004)
             np.testing.assert_allclose(
-                np.linalg.norm(points.reshape((-1, 10, 3)) - centre[:, None], axis=2),
+                np.linalg.norm(points.reshape((-1, telephone.SIDES, 3)) - centre[:, None], axis=2),
                 .00384 if red else .00346, atol=.00002
             )
             # Both instruments use a separate articulated lead when off hook.
@@ -69,21 +69,25 @@ class Telephone(TestCase):
         self.assertGreater(np.min(np.max(shoulder,axis=1)),0.)
 
     def test_surface_sample(self):
-        with Image.open(model.OUT/"polish.png") as image:
+        with Image.open(model.OUT/"touch.png") as image:
             rgba = np.asarray(image)
-        self.assertEqual(rgba.shape,(polish.SIDE,polish.SIDE,4))
-        # Sparse fibres and scratches. The broader oil and levelling
-        # fields remain continuous, without a seam along the tile edge.
-        for channel in [0,1]:
-            occupied = np.mean(rgba[:,:,channel]>51)
-            self.assertGreater(occupied,.001)
-            self.assertLess(occupied,.085)
-        for channel in [2,3]:
-            pixels = rgba[:,:,channel].astype(float)
+        self.assertEqual(rgba.shape,(touch.SIZE,touch.SIZE,4))
+        # A few prints and streaks on plastic that is otherwise wiped, and
+        # hair lines that cover little of the face.
+        self.assertGreater(np.mean(rgba[:,:,0]>77),.02)
+        self.assertLess(np.mean(rgba[:,:,0]>77),.22)
+        line = np.hypot(*(rgba[:,:,2:].astype(float)-127.5).transpose(2,0,1))/127.5
+        self.assertGreater(np.mean(line>.2),.01)
+        self.assertLess(np.mean(line>.2),.16)
+        # Neither side of the tile is preferred, or a lower mip would lean.
+        self.assertLess(abs(rgba[:,:,2].mean()-127.5),1.5)
+        self.assertLess(abs(rgba[:,:,3].mean()-127.5),1.5)
+        # No seam along the tile edge.
+        for pixels in [rgba[:,:,0].astype(float),rgba[:,:,1].astype(float),line*255.]:
             edge = np.abs(pixels[0]-pixels[-1]).mean()
             inside = np.abs(np.diff(pixels,axis=0)).mean()
             self.assertLess(edge,inside*1.75)
-        settings=(model.OUT/"polish.png.import").read_text()
+        settings=(model.OUT/"touch.png.import").read_text()
         self.assertIn("mipmaps/generate=true",settings)
         self.assertIn("process/fix_alpha_border=false",settings)
 

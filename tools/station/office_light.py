@@ -51,7 +51,7 @@ PAINT = {
     'desk_Metal': (.22, .21, .19), 'desk_Chrome': (.38, .37, .35), 'desk_Rubber': (.022, .021, .020),
     'desk_Ink': (.03, .03, .03), 'desk_Gloss': (.10, .05, .03), 'desk_Iron': (.055, .05, .04),
     'desk_Rim': (.15, .12, .08), 'desk_Atlas': (.25, .23, .18), 'desk_Wood': (.17, .088, .045),
-    'desk_Photo': (.2, .2, .19), 'desk_Duty': (.50, .45, .35), 'desk_Transfer': (.50, .30, .03),
+    'desk_Photo': (.2, .2, .19), 'desk_Duty': (.50, .45, .35), 'desk_Sheet': (.50, .45, .35), 'desk_Transfer': (.50, .30, .03),
     'desk_shader_field': (.33, .33, .22), 'desk_plain_RawEdge': (.4, .32, .2), 'desk_Brass': (.35, .24, .09),
     'desk_Bronze': (.2, .13, .06), 'desk_Edge': (.3, .2, .08), 'desk_Japan': (.04, .045, .04),
     'desk_Steel': (.33, .32, .30), 'desk_Reflector': (.72, .66, .54), 'desk_Ceramic': (.52, .47, .38),
@@ -101,8 +101,8 @@ TILES = ('lamp', 'tint', 'tubes', 'sky', 'exit', 'beacon', 'small')
 # serve every place. Each level is as blurred as the gloss that reads it.
 VIEW = np.array([.12, 1.06, .22])
 VIEW_LAYERS = ('lamp', 'tubes', 'sky', 'exit')
-VIEW_LEVELS = {'sharp': (256, 0., (0, 0)), 'satin': (128, .1225, (256, 0)), 'dull': (64, .3025, (256, 128))}
-VIEW_SHEET = (384, 256)
+VIEW_LEVELS = {'sharp': (512, 0., (0, 0)), 'satin': (128, .1225, (512, 0)), 'dull': (64, .3025, (512, 128))}
+VIEW_SHEET = (640, 512)
 
 
 def colour(name, stock):
@@ -576,7 +576,8 @@ def enlarge(image, shape):
 def bake_faces(args, room, faces):
     """Direct light at full density, bounced light on a coarser grid."""
     layer = room.layer
-    direct, indirect = (24, 64) if args.draft else (96, 400)
+    # Paths of the lamp layer aim for what the lamp has lit, so each costs little.
+    direct, indirect = (24, 64) if args.draft else (96, 2000 if layer == 'lamp' else 400)
     for name, (_, _, _, density, _) in CHARTS.items():
         start = time.time()
         points, normals, valid = receivers(room, name, density)

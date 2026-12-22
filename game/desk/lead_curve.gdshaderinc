@@ -25,6 +25,38 @@ vec3 station_at(ivec2 index) {
 	return ((whole*256.+fine)/257.-.5)*.5;
 }
 
+// Twenty years of pacing. Each lead has places that were pulled open for
+// good (where, over what share of the length, how far), and one where the
+// rubber has turned over, so that it winds the other way from there on.
+// telephone.py lays the resting leads by the same law.
+const vec3 OPEN[8] = vec3[8](
+	vec3(.212,.011,.34),vec3(.548,.020,.80),vec3(.668,.008,.42),vec3(.782,.013,.56),
+	vec3(.180,.011,.40),vec3(.420,.020,.76),vec3(.590,.010,.38),vec3(.735,.013,.50));
+const float HAIRPIN = 2.6;
+
+// Turns laid up to s, and how many there are to the whole length here.
+vec2 laid(float s) {
+	float run = s+.05/(6.*PI)*(cos(.7)-cos(6.*PI*s+.7));
+	float rate = 1.+.05*sin(6.*PI*s+.7);
+	for (int i=0; i<4; i++) {
+		vec3 gap = OPEN[red?i:i+4];
+		float h = tanh((s-gap.x)/gap.y);
+		run += gap.z*gap.y*(2.*s-1.-h);
+		rate += gap.z*(2.*gap.y-1.+h*h);
+	}
+	return vec2(run,rate)*turns;
+}
+
+// Angle of the winding, its slope along s, and the radius that is left.
+vec3 wound(float s) {
+	float crossing = laid(red?.352:.655).x;
+	vec2 at = laid(s);
+	float x = at.x-crossing;
+	float bend = sqrt(x*x+HAIRPIN*HAIRPIN);
+	float size = .955+.045*sin(27.*s+1.)-.17*exp(-x*x/5.76);
+	return vec3(TAU*(crossing+HAIRPIN-bend),-TAU*x/bend*at.y,size);
+}
+
 vec3 line_at(float t) {
 	float u = clamp(t,0.,1.)*1023.;
 	ivec2 index = ivec2(min(int(u),1022),red?0:3);

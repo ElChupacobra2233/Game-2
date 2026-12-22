@@ -1,13 +1,17 @@
 """Generate Bellwether's console in one material-batched, articulated model."""
 from model import *
+import model
 import printshop as shop
 import aging
+import slim
+import unseen
 from keycaps import keyboard
 import dial_art
 import vhf_art
 import telephone
 import finishes
 import stoneware
+import corner
 top = rot_x(-pi/2)
 front = rot_x(pi/2)
 right = rot_z(-pi/2)
@@ -51,7 +55,8 @@ def lamp_led(c,r,light,rot=front):
         cylinder((0,.001,0),r,.0039,(white,light),.0016,sides=14)
 
 def cord(c,points,base=cable,r=.004):
-    rope([c,*points],r,base,8,6)
+    """Runs to the wall. Most of it hangs behind the desk."""
+    rope([c,*points],r,base,8,6,.0003)
 
 def table():
     # Bullnose Modesty desk, walnut laminate over a painted steel shell.
@@ -114,12 +119,10 @@ def table():
         block((jack,.501,-.486),(.087,.074,.007),'a0977d')
         solid((jack,.501,-.511),(.041,.046,.048),shoe,.005)
     label((.615,.501,-.485),.069,.035,'power',rot_y(pi))
-    for i,x in enumerate([-.55,.55]):
-        end=-.536 if x<0 else .536
+    for x in [-.55,.55]:
         solid((x,.619,-.511),(.082,.071,.035),'a49d85',.004)
         for off in [-.022,.022]:
             block((x+off,.619,-.528),(.015,.021,.003),shoe)
-        cord((end,.782,-.536),[(x,.752,-.565),(x+.031,.69,-.573),(x+.022,.619,-.529)],cable,.003)
     for i,x in enumerate([.644,.65]):
         cord((x,.504,-.456),[(x,.334,-.521),(x-.029,.057,-.539),(x-.109,.011,-.554-i*.014),(.16,.011,-.501),(-.04,.011,-.401)],cable,.006)
 
@@ -241,6 +244,8 @@ def monitor():
                 solid((.2044*side,.0094,-.046+.007*j),(.001,.0064,.00288),shoe,.00043,.00046,segments=2)
             finishes.service_screw((side*.19,.0007,.0785),side*.35,.0019)
         solid((0,.018,0),(.389,.006,.137),grease,.002,.004)
+        # Fourteen years on the same springs: no two caps stand quite alike.
+        loose=np.random.default_rng(1983)
         for x,y,w,h,key,mod,col in keyboard():
             px=(x-11.35)*.01664
             pz=(y-2.5)*.0193+(.004 if y>0 else -.002)
@@ -257,11 +262,19 @@ def monitor():
             finger=.00094 if key in "FJ" else .0
             tint=.883+.054*math.sin(col*11.46+row*.923)
             yellow=.088*math.cos(row*2.65+col*6.68)
-            finishes.cap((px,.0258+difference,pz),ww,hh,.0136,"Keytops",rect,
-                         [tint,tint*.972,tint*(.93+yellow)],radius=.00153,
-                         slope=slope,taper=.107,dish=.00043 if w<3. else .00019)
+            sag=loose.normal(0,[.013/max(w,1.),.0085/w,.011])
+            with frame((px,.0258+difference+float(loose.normal(0,.00016)),pz),rot_y(sag[1])@rot_x(sag[0])@rot_z(sag[2]/w**1.4)):
+                finishes.cap((0,0,0),ww,hh,.0136,"Keytops",rect,
+                             [tint,tint*.972,tint*(.93+yellow)],radius=.00153,
+                             slope=slope,taper=.107,dish=.00043 if w<3. else .00019)
             if finger>.0:
                 block((px,.0325,pz+.00462),(.0046,.00078,.00083),case)
+        # Crumbs and lint in the gaps, where no cloth gets.
+        for x0,x1,z0,z1,count in [(-.188,.078,-.0405,-.0345,26),(-.170,-.145,-.058,-.044,5),(.068,.118,.0055,.0215,13),(.068,.082,.025,.041,4),(.102,.118,.025,.041,4),
+                                  (-.188,.188,.0625,.0665,17),(-.188,.188,-.0655,-.0605,12),(.122,.128,-.05,.06,7)]:
+            for x,z in zip(loose.uniform(x0,x1,count),loose.uniform(z0,z1,count)):
+                size=loose.uniform(.0004,.0013,2)
+                quad((float(x),.02135,float(z)),*size,(['8a7a5e','6b604f','a08c69'][int(x*1e6)%3],'Rubber'),rot=rot_y(float(loose.uniform(0,pi)))@top@rot_x(float(loose.normal(0,.2))))
         for j in range(3):
             lamp_led((.137+.018*j,.018,-.054),.0018,'SystemLed' if j==0 else 'DiskLed',I)
         for x in [-.162,.162]:
@@ -297,8 +310,8 @@ def vhf():
         for i in range(11):
             x=.1003+i*.00645+(j%2)*.00321
             y=.1659+j*.00537
-            cylinder((x,y,.16637),.00285,.00084,rim,.0003,front,sides=10,fillets=1)
-            cylinder((x,y,.1668),.00235,.00047,shoe,.00016,front,sides=10,fillets=1)
+            dot((x,y,.16679),.00285,rim,front)
+            dot((x,y,.16704),.00235,shoe,front,9)
             # The woven grille is just visible through each aperture.
             with frame((x,y,.16706),rot_z(.59)):
                 for k in [-1.,1.]:
@@ -320,7 +333,7 @@ def vhf():
         cylinder((-.137,.164,.209),.015,.003,shell,.0007,front,sides=48)
         for a in np.arange(30)*pi/15:
             with frame((-.137,.164,.202),rot_z(a)):
-                solid((0,.0231,.0005),(.0031,.00266,.0113),rim,.00081,.00082,segments=2,fillets=1)
+                slab((0,.0231,.0005),(.0031,.00266,.0113),rim)
         block((-.137,.179,.211),(.003,.018,.001),(white,'IndexLamp'))
         finishes.service_screw((-.137,.164,.2105),.53,.0032)
     for i in range(4):
@@ -523,17 +536,6 @@ def vcr():
             label((-.03,.032,-.089),.153,.023,'night',top)
         cord((0,.028,-.11),[(-.065,-.034,-.177),(-.263,-.051,-.204),(-.305,-.047,-.382),(-.27,-.171,-.431),(-.19,-.436,-.466),(.092,-.447,-.376),(.151,-.317,-.366)])
 
-def lathe(profile,base,sides=36):
-    """Turn a profile around Y. Input is radius-height points, bottom to top."""
-    p=np.asarray(profile)
-    a=np.arange(sides)*2*pi/sides
-    x=p[:,0:1]*np.cos(a)
-    z=p[:,0:1]*np.sin(a)
-    y=p[:,1:]+0*x
-    xyz=np.stack((x,y,z),-1)
-    n=unit(np.cross(np.gradient(xyz,axis=0), np.roll(xyz,-1,axis=1)-np.roll(xyz,1,axis=1)))
-    surface(xyz,n,joins(len(p),sides),base)
-
 def fan():
     with frame((-1.143,.7605,-.258),rot_y(.188)):
         dark=('235454','Metal')
@@ -561,7 +563,7 @@ def fan():
                     arc((0,0,-.109),.046,(a,a+.37),.0046,shoe,steps=6)
                 # Cage wires: asymmetrical front and rear dishes.
                 for z,r in [(.116,.183),(.11,.183),(.124,.183),(.135,.177),(.151,.153),(.169,.111),(.175,.074),(.181,.042),(.065,.143),(.059,.094)]:
-                    arc((0,0,z),r,(0,2*pi),.0015 if r<.183 else .0028,steel,steps=64)
+                    arc((0,0,z),r,(0,2*pi),.0015 if r<.183 else .0028,steel,steps=64,sides=3 if r<.183 else 4)
                 for a in np.arange(24)*pi/12:
                     with frame((0,0,0),rot_z(a)):
                         rope([(.057,0,.055),(.133,0,.065),(.168,0,.079),(.181,0,.099),(.183,0,.121),(.17,0,.143),(.138,0,.159),(.086,0,.173),(.027,0,.181)],.0014,steel,5)
@@ -576,6 +578,54 @@ def fan():
                         solid((.096,.009,0),(.142,.006,.082),blade,.002,.038,rot=rot_y(-.034)@rot_z(.217)@rot_x(.341),segments=5)
                         solid((.04,0,0),(.052,.01,.046),blade,.003,.02)
                         cylinder((.046,0,.009),.005,.007,alum,.001,front,sides=10)
+
+def leaf(c,w,d,rise,key=None,rot=I,cells=(16,20),tint=white):
+    """A sheet lying at c. rise(x,z) tells how far it stands up there."""
+    u,v=np.meshgrid(np.linspace(0,1,cells[0]+1),np.linspace(0,1,cells[1]+1))
+    x,z=(u-.5)*w,(v-.5)*d
+    y=rise(x,z)
+    e=.0004
+    n=np.stack((rise(x-e,z)-rise(x+e,z),np.full_like(x,2*e),rise(x,z-e)-rise(x,z+e)),-1)
+    n/=np.linalg.norm(n,axis=-1,keepdims=True)
+    if key:
+        r=shop.uv[key]
+        uv=np.stack((r[0]+u*(r[2]-r[0]),r[1]+v*(r[3]-r[1])),-1)
+    else:
+        uv=np.broadcast_to(blank(),(*x.shape,2))
+    with frame(c,rot):
+        surface(np.stack((x,y,z),-1),n,joins(cells[1]+1,cells[0]+1,False),(tint,'Sheet'),uv)
+
+def blank():
+    """The bare foot of the incident form."""
+    r=shop.uv['form']
+    return (r[0]+.62*(r[2]-r[0]),r[1]+.967*(r[3]-r[1]))
+
+def bundle(c,w,h,d,rot=I,tint=white):
+    """Some sheets that were squared up together."""
+    with frame(c,rot):
+        for xyz,ww,hh,turn in [((0,0,d/2),w,h,I),((0,0,-d/2),w,h,rot_y(pi)),((0,h/2,0),w,d,top),
+                               ((w/2,0,0),d,h,rot_y(pi*.5)),((-w/2,0,0),d,h,rot_y(-pi*.5))]:
+            quad(xyz,ww,hh,(tint,'Sheet'),(*blank(),*blank()),rot=turn)
+
+def gem(bent=0.,size=.0295):
+    """A wire paper clip. One that was bent open stays bent."""
+    w=.0044*size/.0295
+    run=[]
+    def bend(cz,r,x0,a0,a1,n=7):
+        run.extend((x0+r*cos(a),0.,cz+r*sin(a)) for a in np.linspace(a0,a1,n))
+    run.append((w,0,.0020))
+    bend(size*.5-w,w,0.,0.,pi)
+    bend(-size*.5+w*.87,w*.87,-w*.13,pi,2*pi)
+    bend(size*.5-w*1.9,w*.76,-w*.02,0.,pi)
+    run.append((-w*.78,0,-.0045))
+    out=np.array(run)
+    # The inner loop lies over the outer one by a wire.
+    out[:,1]=.0004+.0008*(np.arange(len(out))>14)
+    if bent:
+        k=np.arange(len(out))>8
+        out[k]=(out[k]-out[8])@rot_y(-bent)@rot_x(-.22).T+out[8]
+        out[:,1]-=out[:,1].min()-.0004
+    return out
 
 def papers():
     with frame((-.987,.7605,.214),rot_y(.06)):
@@ -593,24 +643,57 @@ def papers():
         for i in range(3):
             solid((-.107,.045,-.106+.106*i),(.014,.003,.014),steel,.001)
     with frame((1.058,.7605,.207),rot_y(-.117)):
-        for i in range(8):
-            with frame((.002*i,.001+i*.0012,.002*i),rot_y(.011*i)):
-                block((0,0,0),(.202,.0012,.268),paper,.00012)
-                if i==7:
-                    label((0,.00071,0),.201,.267,'form',top)
-        with frame((-.052,.011,.023),rot_y(.247)):
-            solid((0,.007,0),(.093,.014,.16),('917255','Ink'),.003,.004)
-            label((0,.0142,0),.082,.151,'form',top)
-            cylinder((.036,.019,0),.005,.134,('294764','Gloss'),.0005,front,sides=10)
-            cylinder((.036,.019,-.053),.006,.041,('223246','Gloss'),.001,front,sides=12)
-    with frame((1.084,.863,-.326),rot_y(-.46)@rot_x(-.243)):
-        solid((0,0,0),(.268,.188,.017),('50392b','Metal'),.004,.008)
-        block((0,0,.009),(.257,.176,.005),'ab8d61')
-        quad((0,0,.0117),.249,.168,(white,'Photo'))
-        solid((0,-.038,-.053),(.048,.141,.009),'443630',.002,rot=rot_x(.753))
+        # A pad of forms as the last three shifts have left it.
+        rng=np.random.default_rng(97)
+        y=.0002
+        for i in range(13):
+            h=float(rng.uniform(.0004,.0009))
+            slip=rng.normal(0,.0008,2)
+            bundle((slip[0]+(.006 if i==8 else 0),y+h*.5,slip[1]),.202,h-.00012,.268,rot_y(rng.normal(0,.005)-(.034 if i==8 else 0)),
+                   ['ffffff','f4ecd8','fffaf0'][i%3])
+            y+=h
+        def settled(x,z):
+            # The writing board holds it down on this side.
+            q=np.maximum(0.,np.maximum(np.abs(x+.052)-.05,np.abs(z-.023)-.08))
+            return 1.-np.exp(-(q/.030)**2)
+        def lifted(x,z,to,start,much):
+            return much*np.maximum(0.,.5*(x/.101+to*z/.134)-start)**1.8
+        def under(x,z):
+            return .0004+settled(x,z)*(.0016*np.exp(-np.abs(x-.099)/.02)+.0010*np.exp(-np.abs(z+.044)/.02)+lifted(x,z,1.,.62,.045))
+        def upper(x,z):
+            crease=np.abs(z+.044+.012*x)
+            return .0010+under(x,z)+settled(x,z)*(.0030*np.exp(-crease/.013)+.0011*np.sin(17.*x+1.)**2+.0016*np.exp(-np.abs(x-.101)/.017)
+                +lifted(x,z,1.,.60,.050)+lifted(x,z,-1.,.68,.060))
+        leaf((.004,y,.001),.202,.268,under,'form',rot_y(.021),(18,24),'f3e6cd')
+        leaf((-.001,y,-.002),.201,.267,upper,'form',rot_y(-.012),(18,24))
+        with frame((.071,y+.0022,-.127),rot_y(.13)):
+            rope(gem(),.00042,steel,6)
+        with frame((-.052,y+.0011,.023),rot_y(.247)):
+            solid((0,.0028,0),(.099,.0036,.168),('6a4a35','Ink'),.0012,.005)
+            for i in range(5):
+                bundle((float(rng.normal(0,.0005)),.0056+i*.0014,float(rng.normal(0,.0005))),.0925,.0012,.1595,rot_y(rng.normal(0,.004)),'f6efdf')
+            leaf((0,.0123,0),.0925,.159,lambda x,z:.0002+.0026*np.exp(-np.abs(z-.0795)/.012)+.034*np.maximum(0.,.5*(-x/.046+z/.08)-.60)**1.8,'form',I,(12,16))
+            # A binding of gauze and glue across the head.
+            solid((0,.0092,-.0785),(.0932,.0078,.0052),('5a2119','Ink'),.0008,.001)
+            # Ball pen with a spring clip.
+            with frame((.021,.0172,.006),rot_y(-.16)):
+                biro=('223a52','Gloss')
+                cylinder((0,0,.012),.0042,.098,biro,.0004,front,sides=14)
+                cylinder((0,0,-.050),.0046,.031,('1b2c3e','Gloss'),.0009,front,sides=14)
+                cylinder((0,0,.0655),.0032,.012,steel,.0002,front,sides=12,taper=-.12)
+                cylinder((0,0,.0722),.0007,.0030,steel,.0002,front,sides=7)
+                cylinder((0,0,-.0675),.0021,.0055,steel,.0008,front,sides=10)
+                solid((0,.0056,-.045),(.0026,.0007,.034),steel,.0003,.0011)
+                solid((0,.0050,-.0600),(.0026,.0024,.0026),steel,.0003,.0008)
+    # It leans back a little less than it could, so that the seat does not get
+    # the exit sign in the glass.
+    with frame((1.084,.8541,-.326),rot_y(-.46)@rot_x(-.18)):
+        corner.picture((white,'Photo'))
     with frame((.948,.761,.011),rot_y(-.233)):
-        block((0,0,0),(.122,.001,.097),paper)
-        label((0,.00061,0),.121,.096,'motel',top)
+        # Torn off a pad, carried in a pocket.
+        leaf((0,-.0003,0),.121,.096,lambda x,z:.0003+.0024*np.exp(-np.abs(x+.006)/.011)+.0046*np.exp(-np.abs(x-.0605)/.012)
+             +.0026*np.exp(-np.abs(x+.0605)/.010)+.0010*np.sin(41.*z+2.)**2,'motel',I,(22,12),'cfc4b2')
+    litter()
     # Ceramic diner cup and standing coffee.
     with frame((.174,.7605,-.038),rot_y(-.18)), node('ShiftCup'):
         stoneware.make_shell()
@@ -623,28 +706,74 @@ def papers():
             r=.0412-.0017*sin(2.3*i)**2
             size=.00062+.00058*cos(i*1.4)
             arc((r*cos(a),.0946,r*sin(a)),size,(0,2*pi),.00019,('b38a5f','Gloss'),top,7,sides=4)
-    with frame((1.174,.76,-.044)):
-        cylinder((0,.044,0),.039,.088,pepper,.003)
-        cylinder((0,.087,0),.036,.003,shoe,.001)
-        for i in range(6):
-            with frame((0,.043,0),rot_y(i*2.399)@rot_x(.12+i*.073)):
-                cylinder((0,.057,0),.005,.155,['bf9150','832710','bfa075','234265','a99877','3b4a3c'][i],.0004,sides=8)
-                cylinder((0,.129,0),.0054,.011,steel,.0005,sides=10)
+    with frame((1.174,.7605,-.044),rot_y(1.1)):
+        corner.tin()
+        corner.pencils()
+
+def litter():
+    """What nobody has swept up. Nothing here is larger than a finger nail,
+    apart from a clip that somebody bent while he was on the line."""
+    rng=np.random.default_rng(1997)
+    floor=.7603
+    shade=('150b06','Ink')
+    def pieces(cx,cz,sx,sz,count):
+        for x,z in zip(rng.normal(cx,sx,count),rng.normal(cz,sz,count)):
+            yield float(x),float(z),float(rng.uniform(0,2*pi))
+    # Rubbings of the eraser, brushed off the log.
+    for x,z,a in [*pieces(.196,.205,.017,.030,17),*pieces(.170,.262,.012,.010,6)]:
+        length=float(rng.uniform(.0008,.0030)); r=float(rng.uniform(.00022,.00046))
+        with frame((x,floor+r,z),rot_y(a)):
+            k=float(rng.uniform(-.4,.4))*length
+            rope([(-length*.5,0,0),(0,float(rng.uniform(0,.5))*r,k),(length*.5,0,0)],r,(['6f5a55','4d423e','87665c'][int(x*9e5)%3],'Ink'),5)
+            quad((0,-r+.00004,0),length*.9+2.*r,3.4*r,shade,rot=top)
+    # Toast, at the mug and in front of the keyboard.
+    for x,z,a in [*pieces(.236,.030,.016,.012,11),*pieces(-.215,.030,.045,.010,10),*pieces(.60,.115,.05,.03,6)]:
+        r=float(rng.uniform(.0004,.0011))
+        with frame((x,floor,z),rot_y(a)):
+            slab((0,r*.62,0),(r*1.9,r*1.2,r*1.5),(['a87a45','7c5429','c79c60'][int(z*9e5)%3],'Ink'),rot_x(.3)@rot_z(.4))
+            quad((0,.00004,0),r*2.5,r*2.1,shade,rot=top)
+    # Dots from the punch.
+    for x,z,a in [*pieces(.918,.262,.016,.030,3)]:
+        with frame((x,floor+.0002,z),rot_y(a)@rot_x(float(rng.normal(0,.04)))):
+            cylinder((0,0,0),.0028,.00013,('b3a88c','Ink'),.00002,sides=14,fillets=1)
+    # Staples pulled from a report.
+    for x,z,a in [(.842,.172,.6),(.871,.205,2.1)]:
+        with frame((x,floor+.0003,z),rot_y(a)):
+            rope([(-.0062,.0003,.0021),(-.0058,.0001,.0002),(.0057,.0001,0),(.0052,.0012,.0024)],.00028,steel,5)
+    with frame((.236,floor,.118),rot_y(.9)):
+        rope(gem(.46,.036),.00056,('d8d5c4','Chrome'),6)
+    # A rubber band off the morning mail.
+    a=np.linspace(0,2*pi,30)
+    loop=np.stack((.021*np.cos(a)+.004*np.cos(3*a+.6),.0006+.0011*np.maximum(0,np.sin(2*a+1.))**2,.013*np.sin(a)+.0035*np.sin(2*a)),-1)
+    with frame((.796,floor,.066),rot_y(.5)):
+        rope(loop,.00062,('9a6f3f','Rubber'),6)
 
 def make():
     if not shop.uv:
         shop.make()
     dial_art.make()
     vhf_art.make()
+    # The farther away it stands, the coarser its roundings may be.
+    model.fine=.0005
     table()
+    model.fine=.001
+    fan()
+    model.fine=.0002
     telephone.phone('Red',.314,.349,-.632,dial,lamp_led,label)
     telephone.phone('Beige',*telephone.IVORY_POSITION,telephone.IVORY_YAW,dial,lamp_led,label)
+    model.fine=.00027
     monitor()
     radio()
     vcr()
-    fan()
     papers()
+    model.fine=0.
     aging.bake()
+    # The coiled leads have to match the lifted ones ring by ring. A cap that
+    # is collapsed loses its flat top before it loses anything else.
+    leads=('RedCord','BeigeCord')
+    caps=(('RedBody','RedKeys'),('BeigePad','DialPad'),('Keyboard','Keytops'))
+    slim.reduce(objects,origins,ROOT,(*leads,*caps,*model.leads),{'RedSet':1.25,'BeigeSet':1.6,'Keyboard':1.6})
+    unseen.strip(objects,ROOT,('Stationery','Computer','Keyboard','RedBody','BeigeBody'),aging.placed,rest=leads)
     write(OUT/'console.glb')
 
 if __name__=='__main__':

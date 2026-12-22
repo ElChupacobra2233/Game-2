@@ -13,6 +13,8 @@ objects = {}
 origins = {}
 parents = {}
 tints = {}
+fine = 0.   # Largest error of a rounding in metres. At 0 a part gets all it asked for.
+leads = set()   # Cables that have as many rings as their bends need.
 
 def rot_x(a):
     return np.array([[1,0,0],[0,cos(a),-sin(a)],[0,sin(a),cos(a)]])
@@ -77,12 +79,22 @@ def quad(c,w,h,base,rect=(0,0,1,1),rot=I,sub=1,bulge=0.):
     with frame(c,rot):
         surface(np.stack((x,y,z),-1),n,joins(sub+1,sub+1,False),base,np.stack((u*(rect[2]-rect[0])+rect[0],v*(rect[3]-rect[1])+rect[1]),-1))
 
+def turns(r,most,sweep=pi*.5,least=1):
+    """Steps that a sweep of radius r needs to look round."""
+    if not fine or r<=0.: return most
+    return min(most,max(least,int(np.ceil(sweep/(2.*np.arccos(max(-1.,1.-fine/r)))))))
+
 def solid(c,size,base,bevel=.002,radius=None,rot=I,segments=3,fillets=2,nside=None,taper=0):
     """Extrude a rounded rectangle with a variable footprint and soft edge blends."""
     w,h,d = size
     r = min(w*.5,d*.5,max(radius if radius is not None else bevel,.000005))
     b = min(h*.49999,r*.99999,max(bevel,.000001))
+    plain = b<fine
+    if plain and r<2.*fine and not nside and not taper:
+        return slab(c,size,base,rot)
+    segments,fillets = turns(r,segments),turns(b,fillets)
     if nside:
+        nside = turns(r,nside,2*pi,min(nside,10))
         angles = np.arange(nside)*2*pi/nside
         dx=dz=np.zeros(nside)
     else:
@@ -90,6 +102,16 @@ def solid(c,size,base,bevel=.002,radius=None,rot=I,segments=3,fillets=2,nside=No
         dx = np.repeat([1,-1,-1,1],segments+1)*(w*.5-r)
         dz = np.repeat([1,1,-1,-1],segments+1)*(d*.5-r)
     m=len(angles)
+    cap=np.stack([np.zeros(m-2,dtype=int),np.arange(1,m-1),np.arange(2,m)],axis=-1)
+    if plain:
+        # An edge too fine to show: a wall and two ends, each with its own light.
+        y=np.array([-.5,.5,-.5,.5])[:,None]*h+0*angles
+        s=1+(y/h+.5)*taper
+        flat=np.array([0,0,1,1])[:,None]+0*angles
+        normal=np.stack(((1-flat)*np.cos(angles),flat*np.sign(y),(1-flat)*np.sin(angles)),-1)
+        with frame(c,rot):
+            surface(np.stack(((dx+r*np.cos(angles))*s,y,(dz+r*np.sin(angles))*s),-1),normal,np.vstack((joins(2,m),2*m+cap,3*m+cap[:,::-1])),base)
+        return
     a=np.linspace(-pi/2,0.,fillets+1)
     a=np.r_[a,-a[::-1]][:,None]
     k=len(a)
@@ -104,7 +126,6 @@ def solid(c,size,base,bevel=.002,radius=None,rot=I,segments=3,fillets=2,nside=No
     if taper:
         normal[:,:,1]-=taper*(x*normal[:,:,0]+z*normal[:,:,2])/h
         normal/=np.linalg.norm(normal,axis=-1,keepdims=True)
-    cap=np.stack([np.zeros(m-2,dtype=int),np.arange(1,m-1),np.arange(2,m)],axis=-1)
     faces=np.vstack((joins(k,m),cap,(k-1)*m+cap[:,::-1]))
     with frame(c,rot):
         surface(xyz,normal,faces,base)
@@ -112,17 +133,64 @@ def solid(c,size,base,bevel=.002,radius=None,rot=I,segments=3,fillets=2,nside=No
 def cylinder(c,r,h,base,b=.001,rot=I,sides=32,**kw):
     solid(c,(2*r,h,2*r),base,b,r,rot,nside=sides,**kw)
 
+def dot(c,r,base,rot=I,sides=8):
+    """The mouth of a hole that is too small to look into. Faces up."""
+    a=np.arange(sides)*2*pi/sides
+    with frame(c,rot):
+        surface(np.stack((r*np.cos(a),0*a,r*np.sin(a)),-1),np.tile([0.,1.,0.],(sides,1)),[[0,k+1,k] for k in range(1,sides-1)],base)
+
+def slab(c,size,base,rot=I):
+    """Six plain faces, for what is too small to show an edge."""
+    w,h,d=size
+    with frame(c,rot):
+        for turn,wide,high,deep in [(I,w,h,d),(rot_y(pi),w,h,d),(rot_y(pi/2),d,h,w),(rot_y(-pi/2),d,h,w),(rot_x(-pi/2),w,d,h),(rot_x(pi/2),w,d,h)]:
+            quad(turn@np.array([0,0,deep*.5]),wide,high,base,rot=turn)
+
 def unit(vec):
     return vec/np.maximum(1e-9,np.linalg.norm(vec,axis=-1,keepdims=True))
 
-def rope(points,radius,base,sides=8,sub=1):
-    """Parallel transport keeps the cable mesh smooth through bends."""
+def lathe(profile,base,sides=36):
+    """Turn a profile around Y. Input is radius-height points, bottom to top."""
+    p=np.asarray(profile)
+    sides=turns(p[:,0].max(),sides,2*pi,min(sides,10))
+    a=np.arange(sides)*2*pi/sides
+    x=p[:,0:1]*np.cos(a)
+    z=p[:,0:1]*np.sin(a)
+    y=p[:,1:]+0*x
+    xyz=np.stack((x,y,z),-1)
+    n=unit(np.cross(np.gradient(xyz,axis=0), np.roll(xyz,-1,axis=1)-np.roll(xyz,1,axis=1)))
+    surface(xyz,n,joins(len(p),sides),base)
+
+def thinned(p,error,bend):
+    """Leave out what a run of points does not need. bend is the most a cable
+    may turn in one ring, in radians."""
+    way=unit(np.diff(p,axis=0))
+    keep=[0]
+    while keep[-1]<len(p)-1:
+        i=keep[-1]
+        j=i+1
+        while j<len(p)-1:
+            chord=p[j+1]-p[i]
+            off=p[i+1:j+1]-p[i]
+            off=off-np.outer(off@chord/max(chord@chord,1e-18),chord)
+            if np.linalg.norm(off,axis=1).max()>error or np.arccos(np.clip(way[i]@way[j],-1.,1.))>bend: break
+            j+=1
+        keep.append(j)
+    return p[keep]
+
+def rope(points,radius,base,sides=8,sub=1,loose=0.):
+    """Parallel transport keeps the cable mesh smooth through bends. loose is how
+    far a laid cable may cut a corner, in metres."""
     p = np.array(points)
+    sides = turns(radius,sides,2*pi,3 if radius<1.47*fine else 4)
+    lead = fine and sub>1
+    if lead: sides = min(sides,6)
     if sub>1:
         q=np.vstack([2*p[0]-p[1],p,p[-1]*2-p[-2]])
         a,b,c,d=[q[j:j+len(p)-1,None,:] for j in range(4)]
         t=np.arange(sub)[None,:,None]/sub
         p=np.vstack([(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t)).reshape(-1,3),p[-1]])
+    if lead: p = thinned(p,max(loose,.35*fine),.24)
     tangent=unit(np.vstack([p[1]-p[0],p[2:]-p[:-2],p[-1]-p[-2]]))
     u=np.zeros_like(tangent)
     hint=np.eye(3)[np.argmin(np.abs(tangent[0]))]
@@ -133,8 +201,12 @@ def rope(points,radius,base,sides=8,sub=1):
     a = 2*pi*np.arange(sides)/sides
     n=u[:,None,:]*np.cos(a)[None,:,None]+v[:,None,:]*np.sin(a)[None,:,None]
     surface(p[:,None,:]+radius*n,n,joins(len(p),sides),base)
+    if lead:
+        mat = base[1] if isinstance(base,tuple) else 'Enamel'
+        leads.add((current,mat,len(objects[current][mat])-1))
 
 def arc(c,r,theta,thick,base,rot=I,steps=40,sides=6):
+    steps=turns(r,steps,abs(theta[1]-theta[0]),6)
     with frame(c,rot):
         rope([(r*cos(a),r*sin(a),0) for a in np.linspace(*theta,steps+1)],thick,base,sides)
 

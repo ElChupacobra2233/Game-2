@@ -6,6 +6,7 @@ render_mode cull_disabled;
 
 uniform sampler2D stock : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D rag : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D crumple : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 tint = vec3(.995,.937,.925);
 uniform vec3 hand_tip;
 uniform bool hand_active;
@@ -14,6 +15,11 @@ uniform float lift;
 uniform float heading;
 uniform vec2 fall;
 varying vec3 local;
+
+// PLEATS and WAIST of desk_map.gd, as a share of the sheet.
+const float PLEATS[7] = float[7](.125,.25,.381944,.506944,.625,.743056,.868056);
+const float WAIST = .489583;
+const vec2 SHEET = vec2(.760,.506667);
 
 void vertex(){
 	local=VERTEX;
@@ -38,45 +44,71 @@ float bus_shade(vec3 d){
 	return max(.08,1.-shade);
 }
 
+// The light that was traced for the wood stops at the front edge of the desk,
+// where the sheet runs on. Cross over to the light in the air before it does.
+vec3 over_the_lip(vec3 n,vec3 v){
+	vec3 p=room_position;
+	float lip=smoothstep(.455,.530,p.z);
+	float down=smoothstep(.540,.600,p.z);
+	if(lip<=0. || down>=1.) return vec3(0.);
+	vec3 g=room_unit(room_normal,n);
+	g=dot(g,n)<0. ? -g : g;
+	vec3 r=reflect(-v,n);
+	RoomLight air=room_lit(vec3(p.x,max(p.y,mix(.7942,p.y,down)),p.z),g,n,r);
+	return (air.falling-room_lit(p,g,n,r).falling)*lip;
+}
+
 void fragment(){
+	// The nearest crease, in metres to the right of it, and which it is.
+	float off=1.;
+	float which=0.;
+	for(int i=0;i<7;i++){
+		float d=(UV.x-PLEATS[i])*SHEET.x;
+		if(abs(d)<abs(off)){off=d;which=float(i);}
+	}
+	float across=(UV.y-WAIST)*SHEET.y;
+	bool far=across<0.;
+	// Odd creases rise on the far half and even ones on the near half.
+	float rises=(mod(which,2.)>.5)==far ? 1. : 0.;
+	float panel=which+step(0.,off);
+
 	vec3 pulp=texture(rag,local.xz*12.65).rgb-.5;
-	vec3 base=texture(stock,UV).rgb*tint*COLOR.rgb;
 	vec3 grain=texture(rag,local.xz*3.82+vec2(.24,.18)).rgb-.5;
-	// Except near the fold the paper lies softly against a rough desk.
-	// Raised fibres brighten the worn peaks and catch the light at a slant.
-	float u=UV.x;
-	float v=UV.y;
-	float hinge=u-.505-.187*v+.004*sin(v*13.);
-	float west=u-.232-.012*v+.004*cos(13.*v);
-	float east=u-.759+.004*sin(12.*v);
-	float land=v-.508+.013*sin(7.*u);
-	float seam=min(min(abs(hinge),abs(west)),min(abs(east),abs(land)*.667));
-	float worn=exp(-seam*710.);
-	float edge=min(min(u,1.-u),min(v,1.-v)*.667);
-	float fray=exp(-edge*1550.);
-	base=mix(base,vec3(.86,.795,.657),clamp(worn*(.32+pulp.z)+fray*(.18+.45*pulp.z),.0,.81));
-	// The lip catches amber on one face, and shades the other.
-	float crease=abs(hinge)<abs(west) ? hinge : west;
-	crease=abs(crease)<abs(east) ? crease : east;
-	crease=abs(crease)<abs(land)*.667 ? crease : -land*.667;
-	float crest=exp(-abs(crease)*128.);
-	float slant=sign(crease)*crest;
-	float toner=smoothstep(.1,.45,dot(base,vec3(.3,.59,.11)));
-	base*=1.+pulp.z*.148+grain.z*.238;
-	base*=1.+slant*(.067+.046*grain.z)*toner;
-	base+=vec3(.016,.015,.012)*crest*toner;
-	vec2 curl=pulp.rg*.095+grain.rg*.082;
-	curl.x+=sign(hinge)*exp(-abs(hinge)*285.)*.087;
-	curl.x+=sign(west)*exp(-abs(west)*350.)*.126;
-	curl.x+=sign(east)*exp(-abs(east)*350.)*.111;
-	curl.y+=sign(land)*exp(-abs(land)*235.)*.082;
-	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(curl.x,.0,curl.y));
+	vec3 base=texture(stock,UV).rgb*tint*COLOR.rgb;
+	// Each panel was handled on its own, so none repeats its neighbour.
+	vec2 shift=vec2(fract(panel*.618),fract(panel*.382+(far?.0:.47)));
+	vec2 turn=far ? local.xz : local.zx*vec2(1.,-1.);
+	vec3 wrinkle=texture(crumple,turn*4.1667+shift).rgb;
+	vec2 bend=wrinkle.rg-.498;
+	bend=far ? bend : vec2(-bend.y,bend.x);
+
+	float edge=min(min(UV.x,1.-UV.x)*SHEET.x,min(UV.y,1.-UV.y)*SHEET.y);
+	float fray=exp(-edge*2050.);
+	float crack=wrinkle.b*smoothstep(.0,.35,pulp.z+.22);
+	base=mix(base,vec3(.86,.795,.657),clamp(.42*crack+fray*(.18+.45*pulp.z),0.,.8));
+	// Grime collects in the gutters and hands polish the crests.
+	float gutter=exp(-abs(off)*300.)*(1.-rises);
+	float crest=exp(-abs(off)*190.)*rises;
+	base*=1.+pulp.z*.148+grain.z*.20;
+	base*=1.-vec3(.20,.24,.30)*gutter*(.6+.8*grain.z);
+
+	// Within a few millimetres of a crease the sheet is two flat planes.
+	// The mesh rounds that off between its vertices, so take the plane.
+	vec3 plane=normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));
+	plane=dot(plane,NORMAL)<0. ? -plane : plane;
+	float broken=max(1.-smoothstep(.0030,.0056,abs(off)),1.-smoothstep(.0028,.0054,abs(across)));
+	vec3 n=normalize(mix(NORMAL,plane,broken));
+	vec2 curl=pulp.rg*.095+grain.rg*.070+bend*1.15;
+	NORMAL=normalize(n-mat3(VIEW_MATRIX)*vec3(curl.x,.0,curl.y));
+
 	vec3 d=local-bus_feet;
-	float cavity=1.;
+	float cavity=1.-.22*gutter;
 	if(abs(d.x)<.22 && abs(d.z)<.145) cavity*=bus_shade(d);
 	if(hand_active) cavity*=map_hand_contact(room_position,hand_tip);
 	// Hands have burnished patches along the worn folds. Keep the
 	// printed shadows open and the unworked fibres nearly matte.
-	float burnish=clamp(.40+grain.b*.82+pulp.z*.48+crest*.28,.0,1.);
-	ROOM_SURFACE(room_linear(base)*vec3(.92,.90,.86),.886-.214*burnish,0.,cavity,vec3(0.))
+	float burnish=clamp(.40+grain.b*.82+pulp.z*.48+crest*.36,.0,1.);
+	ROOM_SURFACE(room_linear(base)*vec3(.92,.90,.86),.886-.234*burnish,0.,cavity,vec3(0.))
+	room_seen=max(vec3(0.),room_seen+room_base*over_the_lip(mat3(INV_VIEW_MATRIX)*NORMAL,normalize(mat3(INV_VIEW_MATRIX)*VIEW)));
+	IRRADIANCE=vec4(room_seen,1.);
 }

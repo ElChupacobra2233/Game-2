@@ -106,13 +106,21 @@ static func _coil() -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rings := TURNS*STEPS
+	# Some turns hang open, others still hold together, and past the elbow
+	# the rubber has turned over and winds the other way.
+	var laid := func(at: float) -> float:
+		var run := at*1.093-.0085*(1.+tanh((at-.17)/.022))-.026*(1.+tanh((at-.41)/.034))-.012*(1.+tanh((at-.83)/.03))
+		return run*TURNS
+	var crossing: float = laid.call(.60)
 	for i in rings+1:
 		var t := float(i)/rings
 		var ring := func(at: float) -> Vector3:
 			var pose := guide.sample_baked_with_rotation(span*at,true)
 			var open := smoothstep(.0,.05,at)
-			var a := TAU*TURNS*at
-			return pose.origin+pose.basis*Vector3(cos(a),sin(a),0.)*.0079*open
+			var x: float = laid.call(at)-crossing
+			var a := TAU*(crossing-sqrt(x*x+6.))
+			var size := .95+.05*sin(31.*at)-.17*exp(-x*x/5.)
+			return pose.origin+pose.basis*Vector3(cos(a),sin(a),0.)*.0079*size*open
 		var here: Vector3 = ring.call(t)
 		var along: Vector3 = (ring.call(minf(1.,t+.0004))-ring.call(maxf(0.,t-.0004))).normalized()
 		var out := along.cross(Vector3.UP).normalized()

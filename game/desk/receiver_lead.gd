@@ -4,11 +4,12 @@ extends MeshInstance3D
 const LEAD := preload("res://desk/receiver_lead.gdshader")
 const PATHS := preload("res://desk/lead_paths.png")
 const FOLDS := preload("res://desk/lead_folds.png")
-const SIDES := 10
+const SIDES := 6
 const INTERVALS := 96 # Keep in step with the shader's inverse table.
 const STEPS := INTERVALS*3
 const FIXED_SPAN := .11
 const REST_WEIGHT := .07
+const LOOPS := Vector2(.05,.845) # Where the coil has a radius along the path.
 const SHADE := preload("res://desk/lead_contact.gdshader")
 
 static var _paper := PackedInt32Array()
@@ -133,7 +134,7 @@ func stretch(plug: Vector3, rim: Vector3, strain: Vector3, screen_left: Vector3,
 # The contact strip follows the same supported centreline as the rubber.
 # Five samples across its width pick up small ridges in the paper.
 func _ribbon() -> ArrayMesh:
-	const ROWS := 256
+	const ROWS := 128
 	const SPAN := 5
 	var xyz := PackedVector3Array()
 	var coords := PackedVector2Array()
@@ -291,6 +292,7 @@ func _invert(length: float, blend: float) -> void:
 	var y := _distance[high]+bias
 	var last := .0
 	var incoming := .0
+	var loops := LOOPS
 	for i in range(1,INTERVALS+1):
 		var target := step*i
 		while high<STEPS and y<target:
@@ -300,12 +302,15 @@ func _invert(length: float, blend: float) -> void:
 		var u := (high-1.+clampf((target-x)/maxf(.000001,y-x),0.,1.))/STEPS
 		var position_on_path := lerpf(float(i)/INTERVALS,u,blend) if i<INTERVALS else 1.
 		var outgoing := position_on_path-last
+		for side in 2:
+			if last<LOOPS[side] and position_on_path>=LOOPS[side]: loops[side] = (i-1.+(LOOPS[side]-last)/outgoing)/INTERVALS
 		var slope := outgoing if i==1 else 2.*incoming*outgoing/maxf(.000001,incoming+outgoing)
 		_positions[i-1] = Vector2(last,slope)
 		last = position_on_path
 		incoming = outgoing
 	_positions[INTERVALS] = Vector2(1.,incoming)
 	material.set_shader_parameter("winding",_positions)
+	material.set_shader_parameter("loops",loops)
 
 func _tube(turns: int) -> ArrayMesh:
 	var rings := turns*16

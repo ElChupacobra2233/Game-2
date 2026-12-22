@@ -212,7 +212,7 @@ def make_keys():
             im=Image.new('RGB',(58,45),'#ae9e81' if dark else '#d8c39d')
             d=ImageDraw.Draw(im)
             if key=='ESC':
-                d.rectangle((0,0,57,44),fill='#9b5135')
+                d.rectangle((0,0,57,44),fill='#835741')
                 txt(d,(29,22),key,16,sans,'#f0d9ac')
             elif len(key)==1 and key.isalnum() and x<15.35:
                 txt(d,(17,17),key,size,mono,'#42372e')

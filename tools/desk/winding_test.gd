@@ -39,6 +39,7 @@ func probe(state: Dictionary, side: String, eye: Vector3, target: Vector3, label
 	var ordered := true
 	var exact := true
 	var attached := true
+	var straight := true
 	var tight := INF
 	var longest := .0
 	var peak := .0
@@ -65,6 +66,9 @@ func probe(state: Dictionary, side: String, eye: Vector3, target: Vector3, label
 		var lift: float = mat.get_shader_parameter("lift")
 		var winding: PackedVector2Array = mat.get_shader_parameter("winding")
 		retained = maxi(retained,phone.lead._fixed_samples)
+		# Between a socket and the first loop the rubber keeps its sides.
+		var loops: Vector2 = mat.get_shader_parameter("loops")
+		for end in 2: straight = straight and absf(unroll(loops[end],winding)-phone.lead.LOOPS[end])<.004
 		if frame in [14,18,27,35,39,50]:
 			# Reintegrate from the jack as tension grows and falls.
 			var cached := winding.duplicate()
@@ -116,6 +120,7 @@ func probe(state: Dictionary, side: String, eye: Vector3, target: Vector3, label
 	verify(ordered,name_+" winding advances all the way to the mouthpiece")
 	verify(attached,name_+" both sockets anchored through travel")
 	verify(exact,name_+" a complete reintegration gives the identical pitch")
+	verify(straight,name_+" the bare ends do not turn with the winding")
 	if red and label=="forward":
 		verify(retained>phone.lead.STEPS*phone.lead.FIXED_SPAN,name_+" reuses more of the settled turns at the ear")
 	verify(desk_gap>.0002,name_+" rubber clears the front lip")
@@ -148,4 +153,4 @@ func run() -> void:
 		probe(state,id,Vector3(1.58,1.04,.19),target,"flank")
 		probe(state,id,Vector3(1.58,1.04,-.74),target,"rear")
 	print("Winding checks: ",checks,", errors: ",errors)
-	quit(int(errors!=0 or checks!=96))
+	quit(int(errors!=0 or checks!=106))

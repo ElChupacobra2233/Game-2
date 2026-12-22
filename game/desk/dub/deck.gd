@@ -4,8 +4,24 @@ const MODEL := preload("res://desk/dub/logger.glb")
 const Stock := preload("res://world/stock.gd")
 const PRINT := preload("res://desk/dub/ledger.png")
 const WEAR := preload("res://desk/bakelite.png")
+const TOUCH := preload("res://desk/touch.png")
+const FITTING := preload("res://desk/fitting.gdshader")
+const FITTING_PRINT := preload("res://desk/fitting_print.gdshader")
+# Grease, dust, hair lines, and how far the surface itself waves.
+const SOIL := {
+	"Metal": Vector4(.6,.7,.45,.002),
+	"Chrome": Vector4(.8,.4,.8,.005),
+	"Enamel": Vector4(.8,.6,.5,.004),
+	"Rubber": Vector4(.8,.7,.3,.002),
+	"Gloss": Vector4(.8,.5,.8,.004),	# The box is clear styrene, scratched in a coat pocket.
+	"CaseInk": Vector4(.7,.4,.7,.004),	# Its card lies under the lid.
+	"Lettering": Vector4(.5,.5,.25,0.),
+	"Legend": Vector4(.8,.3,.3,.002),
+	"Numbers": Vector4(.2,.4,.1,0.),
+}
+const SHEEN := {"Metal":.48,"Chrome":.34,"Enamel":.44,"Rubber":.46,"Gloss":.21,"CaseInk":.21,"Lettering":.38,"Legend":.36}
 const ORIGIN := Vector3(.373,.8285,-.168)
-const CASE := Vector3(.57,.801,.072)
+const CASE := Vector3(.55,.7605,.042)	# On the wood, clear of the red set's line cord.
 const JOG := Vector3(.091,.057,-.020)
 const FIRST_KEY := -.106
 const PITCH := .033
@@ -46,7 +62,7 @@ func _ready() -> void:
 	_case = _model.get_node("Case")
 	_case.reparent(self,false)
 	_case.position = CASE
-	_case.basis = Basis(Vector3.UP,.168)*Basis(Vector3.RIGHT,-.45)
+	_case.basis = Basis(Vector3.UP,.168)
 	for i in 6:
 		var cap: MeshInstance3D = _model.get_node("Key%d" % i)
 		_keys.append(cap)
@@ -70,10 +86,12 @@ func _fit(piece: MeshInstance3D) -> void:
 		var id := base.resource_name
 		if not _mats.has(id):
 			var mat: StandardMaterial3D = base.duplicate()
+			mat.vertex_color_use_as_albedo = true	# The importer forgets the first finish of a part.
 			if id in ["Lettering","Legend","Numbers","CaseInk"]:
 				mat.albedo_texture = PRINT
 				mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-				mat.albedo_color = Color(.70,.70,.70)
+				var pale: float = {"Lettering":.54,"Legend":.55}.get(id,.63)	# The lamp hangs right above the deck.
+				mat.albedo_color = Color(pale,pale,pale)
 				mat.roughness = .68
 				mat.emission_enabled = true
 				mat.emission_texture = PRINT
@@ -93,7 +111,12 @@ func _fit(piece: MeshInstance3D) -> void:
 				mat.metallic = .08
 				mat.metallic_specular = .18
 				mat.albedo_color = Color(.61,.61,.61)
+			if SHEEN.has(id): mat.roughness = SHEEN[id]
 			_mats[id] = Stock.from(mat)
+			if SOIL.has(id):
+				_mats[id].shader = FITTING_PRINT if mat.albedo_texture==PRINT else FITTING
+				_mats[id].set_shader_parameter("touch",TOUCH)
+				_mats[id].set_shader_parameter("soil",SOIL[id])
 		piece.set_surface_override_material(part,_mats[id])
 
 func illuminate(lit: bool, marked: bool) -> void:
@@ -104,7 +127,7 @@ func illuminate(lit: bool, marked: bool) -> void:
 	_ink()
 
 func _ink() -> void:
-	_mats.CaseInk.emission_energy_multiplier = .52 if _dim else .22
+	_mats.CaseInk.emission_energy_multiplier = .18 if _dim else .0
 	_mats.Lettering.emission_energy_multiplier = .48 if _dim else .17
 	_mats.Numbers.emission_energy_multiplier = .76 if _dim else .38
 	for i in _caps.size():

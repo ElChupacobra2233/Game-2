@@ -27,7 +27,7 @@ def letters():
     for j,s in enumerate('123456789*0#'):
         i=j%3
         y=j//3
-        im=Image.new('RGB',(288,224),'#524940' if j not in (9,11) else RED if j==9 else TEAL)
+        im=Image.new('RGB',(288,224),'#524940' if j not in (9,11) else '#6d3a2c' if j==9 else TEAL)
         d=ImageDraw.Draw(im)
         text='#f8dfb3' if j not in (9,11) else '#fff4d9'
         note=['','ABC','DEF','GHI','JKL','MNO','PRS','TUV','WXY','DEL','OPER','CALL'][j]

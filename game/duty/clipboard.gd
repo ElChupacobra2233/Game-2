@@ -30,6 +30,8 @@ func _ready()->void:
 					cotton.set_shader_parameter("parked",_parked)
 					cotton.set_shader_parameter("form",FORM)
 					cotton.set_shader_parameter("rag",preload("res://art/rag.png"))
+					cotton.set_shader_parameter("crumple",preload("res://desk/crumple.png"))
+					cotton.set_shader_parameter("touch",preload("res://desk/touch.png"))
 					cotton.set_shader_parameter("point",Vector2(POINT.x,POINT.z))
 					cotton.set_shader_parameter("shaft",Vector2(DIRECTION.x,DIRECTION.z))
 					mesh.set_surface_override_material(i,cotton)

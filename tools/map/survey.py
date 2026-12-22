@@ -766,41 +766,62 @@ class Survey(Sheet):
         self.scribble([(1574,2320),(1611,2317),(1602,2354)],PEN,5)
 
     def fold_wear(self):
-        # Match desk_map._position_at and the seam grain in field.gdshader.
+        # Match PLEATS and WAIST in desk_map.gd and field.gdshader.
         # The folded model carries the shape. This layer is only abraded ink.
         w,h=SIZE
         rng=random.Random(1943)
-        seams=[
-            ("x",lambda y:w*(.232+.012*y/h-.004*math.cos(13*y/h))),
-            ("x",lambda y:w*(.505+.187*y/h-.004*math.sin(13*y/h))),
-            ("x",lambda y:w*(.759-.004*math.sin(12*y/h))),
-            ("y",lambda x:h*(.508-.013*math.sin(7*x/w)))]
+        def bow(at,k):
+            return 1.6*math.sin(at*.0041+k*1.9)+.8*math.sin(at*.017+k)
+        pleats=[c*w/144 for c in (18,36,55,73,90,107,125)]
+        waist=47*h/96
+        seams=[("x",lambda y,c=c,k=k:c+bow(y,k)) for k,c in enumerate(pleats)]
+        seams.append(("y",lambda x:waist+bow(x,9)))
         worn=Image.new("L",SIZE)
         under=Image.new("L",SIZE)
         fibre=ImageDraw.Draw(worn)
         toner=ImageDraw.Draw(under)
         for axis,locate in seams:
             length=h if axis=="x" else w
+            crossing=[waist] if axis=="x" else pleats
+            # Thumbs reopen some lengths of a fold far oftener than others.
+            use=[rng.uniform(.25,1.) for _ in range(length//140+3)]
+            def worked(p):
+                k=p/140.
+                base=use[int(k)]*(1-k%1)+use[int(k)+1]*(k%1)
+                near=min(abs(p-c) for c in crossing)
+                return min(1.35,base+.75*math.exp(-near/26.)+.4*math.exp(-min(p,length-p)/40.))
             def crease(j,off):
                 a=locate(j)+off
                 return (a,j) if axis=="x" else (j,a)
-            toner.line([crease(j,-4) for j in range(0,length+18,18)],44,10)
-            for p in range(0,length,31):
-                # Broad silver line where a finger has rubbed along the fold.
-                n=rng.randrange(14,67)
-                centre=rng.uniform(-1.4,1.4)
-                fibre.line([crease(j,centre) for j in range(p,p+n,5)],rng.randrange(29,93),rng.randrange(1,4))
+            for p in range(0,length,24):
+                toner.line([crease(j,-3) for j in range(p,p+30,10)],int(34+34*worked(p)),9)
+            for p in range(0,length,9):
+                # The size has gone along the crest and bare cotton shows.
+                if rng.random()>.35+.6*worked(p): continue
+                n=rng.randrange(6,30)
+                centre=rng.uniform(-.9,.9)
+                fibre.line([crease(j,centre) for j in range(p,p+n,4)],int(rng.randrange(70,200)*min(1.,.45+.6*worked(p))),
+                           rng.choice([1,1,2,2,3]) if worked(p)>.7 else rng.choice([1,1,1,2]))
             for i in range(length//2):
+                # Short cracks run off it on both sides.
                 p=rng.randint(0,length-1)
-                offset=rng.gauss(0,2.5 if i%4 else 6.5)
-                if i<length//18: p=rng.choice((1,length-1))+rng.gauss(0,48)
-                n=int(rng.expovariate(1./6.))+1
-                start=crease(p,offset)
-                stop=crease(p+n,offset+rng.uniform(-1.5,1.5))
-                fibre.line([start,stop],rng.randrange(26,155),rng.choice([1,1,1,2]))
+                if rng.random()>.25+.7*worked(p): continue
+                offset=rng.gauss(0,2.2 if i%4 else 6.)
+                n=int(rng.expovariate(1./5.))+1
+                fibre.line([crease(p,offset),crease(p+n,offset+rng.uniform(-2.2,2.2))],rng.randrange(26,150),1)
         dry=ImageChops.multiply(self.img,Image.new("RGB",SIZE,"#73583f"))
         self.img=Image.composite(dry,self.img,under.filter(ImageFilter.GaussianBlur(5)))
-        self.img.paste("#f6e4c1",(0,0,w,h),worn)
+        self.img.paste("#f6e4c1",(0,0,w,h),worn.filter(ImageFilter.GaussianBlur(.5)))
+        # Where two folds cross, the paper has worn right through.
+        hole=Image.new("L",SIZE)
+        pick=ImageDraw.Draw(hole)
+        for k,c in enumerate(pleats):
+            size=(2,7,3,9,4,8,3)[k]
+            at=(c+bow(waist,k),waist+bow(c,9))
+            pick.polygon([(at[0]+math.cos(t*.7)*size*rng.uniform(.45,1.),at[1]+math.sin(t*.7)*size*rng.uniform(.3,.8)) for t in range(9)],255)
+        rim=hole.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.2))
+        self.img.paste("#ead7b2",(0,0,w,h),rim)
+        self.img.paste("#1c120b",(0,0,w,h),hole.filter(ImageFilter.GaussianBlur(.7)))
         self.draw=ImageDraw.Draw(self.img)
 
     def pencil(self):

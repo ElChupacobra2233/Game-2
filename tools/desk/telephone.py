@@ -4,11 +4,11 @@ from functools import lru_cache
 import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.ndimage import gaussian_filter
+from scipy.sparse import coo_matrix
 from PIL import Image, ImageDraw
 from model import *
 from surface_net import polygonize
 import finishes
-import polish
 
 DIAL = math.atan(.448)
 SCARLET_DIAL = math.atan(.471)
@@ -19,6 +19,7 @@ X_AX = rot_z(pi/2)
 WHITE = 'ffffff'
 RED_JACK = (-.1045,.0145,.142)
 BEIGE_JACK = (-.094,.021,.046)
+SIDES = 6		# Round a coiled lead, here and in receiver_lead.gd.
 
 def rolled(planes,r,finish):
     """Offset each plane then connect facets, rolled edges and corner fans."""
@@ -106,7 +107,19 @@ def crown():
     dome=np.maximum(dome,-v-.002)
     result=blend(band,dome,.0172)
     result=gaussian_filter(result,.74)
-    return polygonize(result,low,step)
+    return eased(*polygonize(result,low,step))
+
+def eased(v,n,f):
+    """The grip ends square inside the cups. The polish ran over that edge, so
+    let the light do the same. The shape itself has to keep fitting the hand."""
+    s=np.abs(v[:,0])
+    near=np.clip(1.-np.abs(s-.098)/.013,0.,1.)*np.clip((v[:,1]-.1445)/.004,0.,1.)
+    near=(near*near*(3.-2.*near))[:,None]
+    a,b=np.vstack((f[:,[0,1]],f[:,[1,2]],f[:,[2,0]])).T
+    beside=coo_matrix((np.ones(2*len(a)),(np.r_[a,b],np.r_[b,a])),(len(v),len(v))).tocsr()
+    for _ in range(36):
+        n=unit(n+near*(unit(beside@n)-n))
+    return v,n,f
 
 def receiver(shell,trim,lead):
     v,n,f=crown()
@@ -123,8 +136,7 @@ def receiver(shell,trim,lead):
             for count,radius in [(1,0),(8,.007),(15,.014)]:
                 for a in np.arange(count)*2*pi/count:
                     c=(radius*cos(a),-.03048,radius*sin(a))
-                    arc(c,.00143,(0,2*pi),.00017,trim,Y_UP,9,4)
-                    cylinder(c,.00136,.00035,BASE,.00004,sides=9,fillets=1)
+                    dot((c[0],c[1]-.0002,c[2]),.00142,BASE,rot_x(pi))
     cylinder((-.130,.143,0),.006,.017,lead,.0011,X_AX,sides=18)
     for k in range(4):
         cylinder((-.134-k*.00172,.143,0),.0065-k*.00045,.00115,lead,.00046,X_AX,sides=18)
@@ -180,18 +192,42 @@ def lead_paths():
         rows.extend((packed >> 8,packed & 255,np.rint((direction*.5+.5)*255.)))
     return np.asarray(rows,dtype='uint8')
 
+# Twenty years of pacing. Each lead has places that were pulled open for good
+# (where, over what share of the length, how far), and one where the rubber
+# has turned over, so that it winds the other way from there on.
+# lead_curve.gdshaderinc lays the lifted lead by the same law.
+OPEN={True: [(.212,.011,.34),(.548,.020,.80),(.668,.008,.42),(.782,.013,.56)],
+      False:[(.180,.011,.40),(.420,.020,.76),(.590,.010,.38),(.735,.013,.50)]}
+CROSSED={True:.352,False:.655}
+HAIRPIN=2.6
+
+def wound(t,turns,red):
+    """Angle of the winding and how much of its radius is left at t."""
+    def laid(s):
+        s=np.asarray(s,float)
+        run=s+.05/(6*pi)*(cos(.7)-np.cos(6*pi*s+.7))
+        for at,span,depth in OPEN[red]:
+            run=run+depth*span*(2*s-1.-np.tanh((s-at)/span))
+        return run*turns
+    crossing=float(laid(CROSSED[red]))
+    x=laid(t)-crossing
+    angle=2*pi*(crossing+HAIRPIN-np.sqrt(x*x+HAIRPIN*HAIRPIN))
+    size=.955+.045*np.sin(27.*np.asarray(t)+1.)-.17*np.exp(-(x/2.4)**2)
+    return angle,size
+
 def spring(red,lead):
     p,u,tangent,t,turns=_spline(red)
     v=np.cross(tangent,u)
-    phase=(t*turns*2*pi)[:,None]
+    angle,size=wound(t,turns,red)
+    phase=angle[:,None]
     amount=np.clip(np.minimum((t-.036)/.077,(.90-t)/.08),0,1)[:,None]
     coil=amount*amount*(3.-2.*amount)
-    p+=(.00848 if red else .0074)*coil*(np.cos(phase)*u+np.sin(phase)*v)
+    p+=(.00848 if red else .0074)*size[:,None]*coil*(np.cos(phase)*u+np.sin(phase)*v)
     # Compression where the rubber rests on the laminate.
     gauge=.00384 if red else .00346
     dy=p[:,1]-gauge
     p[:,1]=gauge+.5*(dy+np.sqrt(dy*dy+.00023**2))
-    rope(p,gauge,lead,10)
+    rope(p,gauge,lead,SIDES)
 
 def strain_boot(coat,trim):
     """Five concentric bellows moulded around the cable outlet."""
@@ -260,10 +296,9 @@ def phone(kind,x,z,yaw,dial,indicator,legend):
                     cylinder((j*.045,.1066,-.069),.0029,.0007,('9e9278','Enamel'),.00029,sides=20)
             with frame(ORIGIN,rot_x(SCARLET_DIAL if red else DIAL)):
                 if red:
-                    # A polished raised return sits inside the fine dark gasket.
+                    # The plate drops into the shell with a dark gap round it.
                     finishes.keyface((0,.021125,.058),(.148,.00325,.149),"RedBed",.008,(0.,.0695))
                     round_seam(np.array([0.,.02242,.058]),.148,.149,.008,.00031,trim)
-                    round_seam(np.array([0.,.02256,.058]),.1444,.1454,.0069,.00056,shell)
                     for i,digit in enumerate("123456789*0#"):
                         xx=(i%3-1)*.024
                         zz=(i//3-1.5)*.0242+.0695
@@ -281,15 +316,15 @@ def phone(kind,x,z,yaw,dial,indicator,legend):
                 cylinder((-.09,.021,.046),.0053,.012,trim,.001,X_AX,sides=14)
             solid((0,.023,-.109),(.021,.016,.012),trim,.002,.002)
             if red:
-                wire=[(.416,.012,.184),(.498,.004,.137),(.588,.004,.106),(.639,.004,.021),(.599,.004,-.171),(.566,.004,-.422),(.557,.004,-.533),(.552,-.077,-.546)]
+                wire=[(.416,.012,.184),(.498,.004,.137),(.588,.004,.106),(.639,.004,.021),(.599,.004,-.171),(.566,.004,-.422),(.558,.004,-.505),(.556,.002,-.527),(.555,-.012,-.538),(.553,-.060,-.545),(.55,-.120,-.541),(.55,-.141,-.522)]
                 cable=[(0,.021,-.11),(.003,.012,-.132)]+[rot_y(.632)@(np.array(k)-[.314,0,.349]) for k in wire]
             else:
-                wire=[(-.804,.005,-.176),(-.893,.005,-.271),(-.922,.005,-.472),(-.871,.005,-.536),(-.844,-.12,-.546)]
+                wire=[(-.804,.005,-.176),(-.893,.005,-.271),(-.922,.005,-.472),(-.892,.005,-.514),(-.880,.001,-.531),(-.872,-.014,-.541),(-.842,-.105,-.548),(-.715,-.163,-.546),(-.585,-.160,-.543),(-.55,-.141,-.522)]
                 cable=[(0,.021,-.11),(.003,.012,-.132)]
                 for k in wire:
                     pt=rot_y(-yaw)@(np.array(k)-anchor)
                     cable.append(pt/[.785,.85,.785])
-            rope(cable,.00356,('391611','Rubber') if red else ('5b5343','Rubber'),9,6)
+            rope(cable,.00356,('391611','Rubber') if red else ('5b5343','Rubber'),9,6,.00015)
         with frame((0,-.064,-.069)):
             with node(kind+'Set',(0,.17,0),kind+'Body'):
                 receiver(shell,trim,lead)
@@ -298,7 +333,6 @@ def phone(kind,x,z,yaw,dial,indicator,legend):
 
 def lacquer():
     finishes.worn_lacquer()
-    polish.make()
 
 if __name__=='__main__':
     lacquer()

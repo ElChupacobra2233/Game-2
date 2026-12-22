@@ -1,13 +1,12 @@
 shader_type spatial;
 #define ROOM_OWN_VERTEX
-#include "res://world/room_light.gdshaderinc"
+#include "res://desk/desk_light.gdshaderinc"
 #include "res://desk/tap_shade.gdshaderinc"
 
 // Moulded shells: both telephones, the terminal, their leads and the cast
 // trim of the radio. The vertex carries contact in red, exposed curvature in
 // green and depth in a seam in blue (inverted).
 uniform sampler2D wear : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D polish : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool red = true;
 uniform bool lead = false;
 uniform bool computer = false;
@@ -52,12 +51,14 @@ float switch_shadow(vec2 point) {
 	vec2 pitch = red ? vec2(.024,.0242) : vec2(.034,.026);
 	vec2 cell = round(point/pitch+vec2(.0,.5))-vec2(.0,.5);
 	vec2 key = point - pitch*clamp(cell,vec2(-1.,-1.5),vec2(1.,1.5));
-	vec2 extent = red ? vec2(.0097,.00945) : vec2(.01495,.01148);
-	vec2 offset = key+vec2(.00104,-.00093);
-	vec2 inner = abs(offset)-extent+vec2(.00132);
-	float d = length(max(inner,vec2(.0)))+min(max(inner.x,inner.y),.0)-.00132;
-	if (red) { return .326+.674*smoothstep(-.00053,.0053,d); }
-	return .597+.403*smoothstep(-.001,.0042,d);
+	vec2 extent = red ? vec2(.0099,.00965) : vec2(.01495,.01148);
+	vec2 inner = abs(key)-extent+vec2(.0012);
+	float d = length(max(inner,vec2(.0)))+min(max(inner.x,inner.y),.0)-.0012;
+	// A slit as wide as a thumb nail is thick, then the plate opens up as it
+	// gets away from the wall of the cap, which stands a centimetre high.
+	float slit = smoothstep(.0001,.0007+fwidth(d),d);
+	float open = max(d,0.)*inversesqrt(d*d+.00003);
+	return mix(.16,1.,slit)*mix(.62,1.,open);
 }
 
 // Light fades where the pads of the fingers touch the handle. Distances in
@@ -82,12 +83,13 @@ void fragment() {
 	bool enamel = !(iron || computer || lead);
 	bool grip = enamel && UV.y>.99;
 	float worn = grip ? UV.x : .0;
-	// A cloth runs obliquely across the receiver, so short threads continue
-	// from the bezel over its rounded edge. The film rides with the telephone.
-	vec2 cloth = vec2(p.x+.569*p.y,p.z-.611*p.y)*1.1085;
-	vec4 marks = enamel ? texture(polish,cloth) : vec4(.0,.0,.4,.55);
+	vec3 at = p*.20618557;
+	mat3 frame = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX);
+	// Marks ride with the telephone. On a coil they would only shimmer.
+	DeskTouch marks = desk_handled(at,wt,frame);
 	vec4 form = clamp(COLOR,0.,1.);		// Past a rim it runs on beyond that.
 	float curve = form.g;
+	float ring = 0.;
 	if (bed) {
 		// The broad cap is triangulated from the return. Work out the bevel
 		// here, or the whole plate would come out as polished as its edge.
@@ -95,6 +97,9 @@ void fragment() {
 		vec2 point = UV+vec2(.0,red?.0115:.013);
 		float arc = length(max(vec2(.0),abs(point)-span))-(red?.008:.006);
 		curve = mix(.138,curve,smoothstep(-.0036,-.00061,arc));
+		// No cloth gets between the switches, so a grey film stays there.
+		vec2 key = abs(UV)-(red ? vec2(.0355,.0480) : vec2(.0500,.0520));
+		ring = 1.-smoothstep(-.004,.010,max(key.x,key.y)+.006*(finish.g-.5));
 	}
 	float recess = 1.-form.b;
 	float well = bed ? switch_shadow(UV) : 1.;
@@ -107,29 +112,45 @@ void fragment() {
 	if (lead) coat = red ? vec3(.165,.0095,.0075) : vec3(.36,.245,.125);
 	if (iron) coat = rim ? vec3(.36,.30,.20) : vec3(.055,.047,.038);
 	// Moulded colour is even. Ageing, not paint, gives it slow drifts.
-	coat *= .80+.42*finish.g;
+	coat *= (enamel && red) ? .90+.20*finish.g : .80+.42*finish.g;
 
-	// The clear skin wears through first on outer edges and at the foot.
+	// The skin wears through first on outer edges and at the foot.
 	float foot = grip ? .0 : 1.-smoothstep(.765,.79,room_position.y);
-	float exposure = finish.r+.12*curve+(red?.06:.03)*foot+marks.g*.12-.09*worn;
-	float chips = lead ? 0. : smoothstep(.55,.66,exposure);
+	float exposure = finish.r+.12*curve+(red?.06:.03)*foot-.09*worn;
+	float chips = lead ? 0. : smoothstep(.57,.67,exposure);
 	float rub = lead ? 0. : smoothstep(.42,.62,exposure);
 	vec3 bare = red ? vec3(.30,.105,.065) : vec3(.30,.215,.125);
 	if (iron) bare = vec3(.34,.27,.17);
-	coat = mix(coat,bare,.62*chips+.10*rub);
+	coat = mix(coat,bare,.50*chips+.06*rub);
 	// Dirt stays in the seams, lint and skin settle on what faces up.
-	coat *= mix(vec3(1.),vec3(.42,.34,.27),smoothstep(.12,.9,recess)*.75);
-	float shelf = clamp((grip ? dot(room_normal,normalize(MODEL_MATRIX[1].xyz)) : room_normal.y)*1.3-.1,0.,1.);
-	float film = clamp(marks.r*(.10+.52*shelf)*(1.-.75*worn)*(1.+.8*recess),.0,.5);
-	coat = mix(coat,red?vec3(.30,.215,.155):vec3(.25,.195,.13),film*.42);
+	float seam = smoothstep(.12,.9,recess);
+	coat *= mix(vec3(1.),vec3(.40,.32,.25),seam*.80);
+	vec3 up = grip ? normalize(MODEL_MATRIX[1].xyz) : vec3(0.,1.,0.);
+	float shelf = clamp(dot(room_normal,up)*1.3-.25,0.,1.);
+	float nook = clamp(1.-form.r,0.,1.);
+	// Palms keep the handle clean and greasy. Nobody wipes behind the hook.
+	float grease = marks.grease*(grip ? .55+.65*worn : .85);
+	float film = clamp(.50*ring*(.45+.55*finish.b)+.30*seam+.38*nook*shelf,0.,.7);
+	coat = mix(coat,red?vec3(.185,.125,.090):vec3(.235,.185,.125),film*(enamel?.55:.30));
+	coat = mix(coat,coat*.90+vec3(.010,.007,.004),grease);
 
-	float rough = lead ? .30 : (red ? .235 : .29);
-	if (computer) rough = brown ? .50 : .46;
-	if (iron) rough = rim ? .30 : .42;
-	rough += .13*(finish.b-.42)+.24*chips+.07*rub+.16*recess+.22*film;
-	if (enamel) rough += .16*marks.g+.15*(marks.b-.375)-.05*worn;
-	float height = (finish.a-.5)*(lead ? .000024 : (computer ? .00020 : .000085));
-	if (enamel) height += (marks.a-.55)*.00007;
-	NORMAL = relief(NORMAL,VERTEX,height);
-	ROOM_SURFACE(coat,clamp(rough,.12,.95),iron?(rim?.72:.25):.0,cavity,vec3(0.))
+	float rough = lead ? .27 : (red ? .175 : .235);
+	if (computer) rough = brown ? .48 : .43;
+	if (iron) rough = rim ? .28 : .40;
+	rough += .13*(finish.b-.42)+.24*chips+.07*rub+.13*recess+.30*film;
+	rough += grease*((computer || iron) ? -.10 : .21)-.045*worn;
+	float dust = lead ? .010*(.4+marks.dust) : marks.dust*(.012+.085*shelf*(.40+.85*nook))*(1.-.80*worn)+.05*film*marks.dust;
+
+	float height = (finish.a-.5)*(lead ? .000024 : (computer ? .00020 : .000050));
+	vec3 n = relief(NORMAL,VERTEX,height);
+	if (enamel) n = normalize(n+frame*desk_wave(at,.0085));
+	if (grip) {
+		// The two halves of the mould met here, and the flash was scraped off
+		// by hand.
+		float wide = .00022+.7*length(vec2(dFdx(at.z),dFdy(at.z)));
+		float off = at.z/wide;
+		n = normalize(n+frame[2]*off*exp(-off*off)*.13*(.65+.35*sin(at.x*71.+2.*sin(at.x*190.)))*min(1.,.0005/wide));
+	}
+	NORMAL = n;
+	DESK_SURFACE(coat,clamp(rough,.10,.95),iron?(rim?.72:.25):.0,cavity,vec3(0.),marks,dust,(lead ? 0. : (computer ? .35 : .85)),(grip ? .16 : .11))
 }

@@ -29,6 +29,16 @@ const NO_MARK:=Vector2(-10.,-10.)
 const COLUMNS:=144
 const ROWS:=96
 const STRIDE:=COLUMNS+1
+# Folded in half across, then eight times like a bellows, and never quite
+# along the middle. A crease that rises on the far half sinks on the near one.
+# Columns and rows of the mesh that lie along the folds; field.gdshader and
+# tools/map/survey.py draw the broken fibres in the same places.
+const PLEATS:=[0,18,36,55,73,90,107,125,COLUMNS]
+const WAIST:=47
+const RISE:=.00018
+const SINK:=.0004
+# How far each crease stands up where it rises, in metres.
+const CRESTS:=[.0034,.0070,.0084,.0060,.0080,.0008,.0058,.0076,.0046]
 var width:=STOCK_WIDTH
 var depth:=STOCK_WIDTH*2./3.
 var overhang:=ORIGIN.z+STOCK_WIDTH/3.-.525
@@ -71,6 +81,7 @@ func _ready() -> void:
 	paper.shader=preload("res://art/field.gdshader")
 	paper.set_shader_parameter("stock",STOCK)
 	paper.set_shader_parameter("rag",preload("res://art/rag.png"))
+	paper.set_shader_parameter("crumple",preload("res://desk/crumple.png"))
 	sheet.material_override=paper
 	add_child(trim)
 	trim.name="RawEdge"
@@ -124,39 +135,43 @@ func _free_edge(at:Vector2,center:Vector2,half:Vector2,yaw:float) -> float:
 	var distance:=(at-center).rotated(yaw).abs()-half
 	return smoothstep(.006,.053,maxf(distance.x,distance.y))
 
+func _pleat(u:float,v:float) -> float:
+	var at:=u*COLUMNS
+	var i:=0
+	while i<7 and at>PLEATS[i+1]: i+=1
+	var span:float=(PLEATS[i+1]-PLEATS[i])*width/COLUMNS
+	var t:float=(at-PLEATS[i])/float(PLEATS[i+1]-PLEATS[i])
+	var away:=(v-float(WAIST)/ROWS)*depth
+	var odd:=i%2==1
+	var up:=1.-t if odd else t
+	# The panels stay nearly flat between a crest and a gutter. A hand has
+	# pressed some lengths of a crease harder than others.
+	var rear:=i if odd else i+1
+	var far:float=CRESTS[rear]*(.88+.12*sin(v*11.+i))*pow(up,1.22)
+	# The middle of the far edge has never gone down since it was last carried.
+	if rear==3: far+=.0140*exp(-11.*v)*pow(up,1.22)
+	var near:float=CRESTS[i+1 if odd else i]*(.90+.10*sin(v*13.-i))*pow(1.-up,1.22)
+	var turn:=smoothstep(-.080,.080,away)
+	var y:=lerpf(far+minf(.0005,.1*CRESTS[rear])*exp(-(1.-up)*span/.0048),near+.0005*exp(-up*span/.0048),turn)
+	# The fold across stands up in one panel and sinks in the next.
+	return y+(1. if odd else -1.)*sin(PI*t)*.0026*exp(-absf(away)/.017)
+
 func _position_at(u:float,v:float) -> Vector3:
-	# A broken central fold, two old accordion creases, curl at the corners
-	# and smaller waves across the grain. Units are metres throughout.
+	# Eight pleats and the fold across them, curl at the edges and corners,
+	# and smaller waves where the stock has cockled. Units are metres.
 	var x:=(u-.5)*width
 	var z:=(v-.5)*depth
-	var fold:=u-.505-.187*v+.004*sin(v*13.)
-	var ridge:=.0097*exp(-absf(fold)*15.)+.0043*exp(-absf(fold)*60.)
-	ridge*=.94+.14*sin(v*16.)+.06*cos(27.*v)
-	var crease1:=absf(u-.232-.012*v+.004*cos(13.*v))
-	var crease2:=absf(u-.759+.004*sin(12.*v))
-	var folds:=.009*exp(-crease1*35.)+.0053*exp(-crease2*49.)
-	var across:=absf(v-.508+.013*sin(7.*u))
-	var ripple:=.0048*exp(-34.*across)+.00175*cos(21.*u+3.*v)*sin(27.*v+u)
-	ripple+=.0013*cos(51.*u+3.*v)*sin(29.*v+u)+.0007*sin(106.*v-29.*u)
-	var cockle:=.00078*sin(43.*u+35.*v)*sin(34.*u-23.*v)+.00035*sin(158.*u+57.*v)
+	var cockle:=.00070*cos(21.*u+3.*v)*sin(27.*v+u)+.00045*sin(43.*u+35.*v)*sin(34.*u-23.*v)
+	cockle+=.00022*sin(158.*u+57.*v)
 	var near_u:=minf(u,1.-u)
 	var near_v:=minf(v,1.-v)
 	var curl:=(.0046+.0015*sin(v*29.))*exp(-48.*near_u)+(.0028+.0012*sin(u*19.))*exp(-43.*near_v)
-	curl+=.012*exp(-26.*(1.-u+v))+.009*exp(-22.*(u+1.-v))
+	curl+=.013*exp(-26.*(1.-u+v))+.009*exp(-22.*(u+1.-v))
 	curl+=.006*exp(-34.*(u+v))+.0038*exp(-24.*absf(u-.367)-83.*v)
-	# Across the valley the dispatcher has pressed the sheet flat for
-	# years. Preserve the mountain creases and a shallow trough here,
-	# so oblique type survives the furrows and the miniature sits flat.
-	var palm:=(1.-smoothstep(.17,.302,absf(u-.531)))*(1.-smoothstep(.112,.262,absf(v-.415)))
-	var ripples:=ripple+cockle
-	ridge*=1.-.45*palm
-	ripples*=1.-.82*palm
-	# Where the toy can roll, retain the long crease and ease the sharp
-	# pleat. A high kink here would pass through its 3.1 mm undercarriage.
-	var worked:=(1.-smoothstep(.31,.365,absf(u-.62)))*(1.-smoothstep(.412,.498,absf(v-.5)))
-	var rounded:=.0125*exp(-7.*absf(fold))+.0038*exp(-15.*crease2)
-	var soft:=rounded*(1.-.35*palm)+ripples*.46
-	var y:=.004+lerpf(ridge+folds+ripples,soft,worked)+curl
+	# Across the valley the dispatcher has pressed the sheet flat for years,
+	# so type survives the creases and the miniature sits level.
+	var palm:=(1.-smoothstep(.13,.30,absf(u-.54)))*(1.-smoothstep(.11,.27,absf(v-.43)))
+	var y:=.0011+_pleat(u,v)*(1.-.42*palm)+cockle*(1.-.88*palm)+curl
 	y=maxf(.00065,y*(1.-.25*smoothstep(.87,1.,v)))
 	# Allow the keyboard to hold down the far edge without hiding the print.
 	var at:=Vector2(x,z).rotated(-rotation.y)+Vector2(position.x,position.z)
@@ -166,8 +181,8 @@ func _position_at(u:float,v:float) -> Vector3:
 	# Uneven trimmed edges, worn corners and two short half tears along folds.
 	x+=exp(-75.*near_u)*(.00042*sin(99.*v+u)+.00028*sin(235.*v+u*5.))
 	z+=exp(-66.*near_v)*(.00053*sin(65.*u)+.00029*cos(227.*u+5.*v))
-	z-=.006*exp(-99.*absf(u-.756))*smoothstep(.965,1.,v)
-	z-=.003*exp(-122.*absf(u-.47))*smoothstep(.965,1.,v)
+	z-=.006*exp(-99.*absf(u-107./COLUMNS))*smoothstep(.965,1.,v)
+	z-=.003*exp(-122.*absf(u-73./COLUMNS))*smoothstep(.965,1.,v)
 	var tear:=maxf(0.,.014-absf(x-width*.5)-absf(z-depth*.5))
 	z-=tear*.7
 	x-=tear*.3
@@ -193,6 +208,7 @@ func _build() -> void:
 	var uvs:=PackedVector2Array()
 	var colors:=PackedColorArray()
 	var triangles:=PackedInt32Array()
+	var solid:=PackedVector3Array()
 	vertices.clear()
 	for row in ROWS+1:
 		for col in COLUMNS+1:
@@ -209,7 +225,16 @@ func _build() -> void:
 			var south:=vertices[i+STRIDE*int(row<ROWS)]-vertices[i-STRIDE*int(row>0)]
 			normals.append(south.cross(east).normalized())
 			if row<ROWS and col<COLUMNS:
-				triangles.append_array(PackedInt32Array([i,i+1,i+STRIDE,i+1,i+STRIDE+1,i+STRIDE]))
+				for k:int in [i,i+1,i+STRIDE,i+1,i+STRIDE+1,i+STRIDE]: solid.append(vertices[k]*4.)
+	var rows:=_bends(ROWS,STRIDE,COLUMNS,1)
+	var columns:=_bends(COLUMNS,1,ROWS,STRIDE)
+	for i in rows.size()-1:
+		for j in columns.size()-1:
+			var a:int=rows[i]*STRIDE
+			var b:int=rows[i+1]*STRIDE
+			var west:int=columns[j]
+			var east:int=columns[j+1]
+			triangles.append_array(PackedInt32Array([a+west,a+east,b+west,a+east,b+east,b+west]))
 	var arrays:=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=vertices
@@ -223,7 +248,7 @@ func _build() -> void:
 	# Preserve the small paper triangles even for short, oblique picking rays.
 	# Godot tests ray determinants in shape space against a fixed epsilon.
 	var shape:=ConcavePolygonShape3D.new()
-	shape.data=Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*4.),Vector3.ZERO)*paper.get_faces()
+	shape.data=solid
 	collider.scale=Vector3.ONE*.25
 	shape.backface_collision=true
 	collider.shape=shape
@@ -231,6 +256,26 @@ func _build() -> void:
 	_stock_edge(normals)
 	_draw_marks()
 	place_bus(DEFAULT_BUS if bus_at==NO_MARK else bus_at,carried,true)
+
+func _bends(count:int,step:int,across:int,stride:int) -> Array[int]:
+	# The lines of the grid that are drawn. Between two of them the sheet runs
+	# straight. The marks ride a third of a millimetre above the full grid, so
+	# what is drawn may sink a little but hardly rise.
+	var lines:Array[int]=[0]
+	for to in range(2,count+1):
+		if not _straight(lines[-1],to,step,across,stride): lines.append(to-1)
+	lines.append(count)
+	return lines
+
+func _straight(from:int,to:int,step:int,across:int,stride:int) -> bool:
+	if to-from>6: return false
+	for k in across+1:
+		var a:=vertices[k*stride+from*step].y
+		var b:=vertices[k*stride+to*step].y
+		for i in range(from+1,to):
+			var off:=lerpf(a,b,float(i-from)/(to-from))-vertices[k*stride+i*step].y
+			if off>RISE or off<-SINK: return false
+	return true
 
 func _edge_shade() -> void:
 	# Ambient occlusion where a lifted edge is below the shadow map's bias.
@@ -256,7 +301,9 @@ func _edge_shade() -> void:
 			if excess>0: xz-=excess*forward
 			edge.set_color(Color(.014,.008,.004,weight))
 			edge.add_vertex(Vector3(xz.x,.00037,xz.y))
-			if col!=xs[0] and row!=zs[0]:
+			# Only what looks out from under the sheet is ever seen.
+			var under:bool=col>4 and col<=COLUMNS-4 and row>4 and row<=ROWS-4
+			if col!=xs[0] and row!=zs[0] and not under:
 				var prev:=i-xs.size()
 				for h in [prev-1,prev,i-1,i-1,prev,i]: edge.add_index(h)
 			i+=1
