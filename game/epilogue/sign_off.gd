@@ -79,7 +79,8 @@ func _turn(id:String) -> void:
 func _draw(game) -> void:
 	away = false
 	game.menu.end_card(game.shift.ending,game.shift.chapter_title if game.full_shift else "THE WRONG TIME",
-		WORDS[line][0] if line!="" else "")
+		WORDS[line][0] if line!="" else "",game.shift)
+	if game.menu.report: game.menu.report.look_down(game)
 
 # The same button has put the receiver down all night.
 func _prompt(game) -> String:

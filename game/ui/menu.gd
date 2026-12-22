@@ -2,6 +2,7 @@ extends "res://ui/options.gd"
 const TITLE = preload("res://ui/title.png")
 var help_page:=0
 const HAND := preload("res://ui/fonts/Caveat.ttf")
+const Report := preload("res://ui/report.gd")
 var second_line:Control
 var confirm_origin:=""
 var warning_banner:Label
@@ -10,6 +11,8 @@ var choices:Control
 var open_cue:Label
 var open_prompt:Label
 var prose:Array[FontFile]=[]
+var report:Report
+var plain := false	# High contrast. The closing report stays white on black.
 var files:=preload("res://ui/casebook.gd").new()
 func gradient_back() -> void:
 	var grad := GradientTexture2D.new()
@@ -274,7 +277,7 @@ func _layer() -> Control:
 ## bracketed text is a sound cue, so it ignores the speech caption setting.
 ## The type is larger than on the title. A finished shift is also read from
 ## across the room.
-func end_card(text:String, chapter:String, cue:String="") -> void:
+func end_card(text:String, chapter:String, cue:String="", shift=null) -> void:
 	clear()
 	active = "ending"
 	if prose.is_empty():
@@ -283,20 +286,33 @@ func end_card(text:String, chapter:String, cue:String="") -> void:
 		for font in [BODY,BOLD]:
 			prose.append(font.duplicate())
 			prose[-1].subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
-	shade(0.9)
+	report = null
+	shade(.9)
 	page = _layer()
-	label(page,"BELLWETHER     /     INCIDENT REPORT",Rect2(155,91,915,31),17,AMBER,MONO)
-	label(page,chapter,Rect2(155,138,965,102),76,CREAM,DISPLAY)
-	var list := scroll_stack(page,Rect2(155,264,1010,284),9)
-	label(list,text.get_slice("\n",0),Rect2(0,0,925,40),30,CREAM,prose[1])
-	label(list,text.substr(text.find("\n")+1).strip_edges(),Rect2(0,0,925,240),26,CREAM,prose[0],HORIZONTAL_ALIGNMENT_LEFT,true)
-	open_cue = label(self,cue,Rect2(155,549,700,46),28,PALE,prose[0])
-	open_prompt = label(self,"",Rect2(155,601,700,48),28,CREAM,prose[1])
+	var title := text.get_slice("\n",0)
+	var words := text.substr(text.find("\n")+1).strip_edges()
+	if plain or shift==null:
+		label(page,"BELLWETHER     /     INCIDENT REPORT",Rect2(155,91,915,31),17,AMBER,MONO)
+		label(page,chapter,Rect2(155,138,965,102),76,CREAM,DISPLAY)
+		var list := scroll_stack(page,Rect2(155,264,1010,284),9)
+		label(list,title,Rect2(0,0,925,40),30,CREAM,prose[1])
+		label(list,words,Rect2(0,0,925,240),26,CREAM,prose[0],HORIZONTAL_ALIGNMENT_LEFT,true)
+	else:
+		report = Report.new()
+		report.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		place(report,page,Rect2(0,0,1280,720))
+		report.fill_in(chapter+"  /  "+title,words,shift)
+	var low := Rect2(155,549,700,46) if report==null else Rect2(201,622,700,44)
+	open_cue = label(self,cue,low,28,PALE,prose[0])
+	low.position.y += 52. if report==null else 44.
+	open_prompt = label(self,"",low,28,CREAM,prose[1])
 
 func end_buttons(retry:bool) -> void:
 	open_cue.hide()
 	open_prompt.hide()
 	choices = _layer()
+	# In line with what is printed on the sheet above them.
+	if report: choices.position = Vector2(46,44)
 	# None of these is red. Going back on the last decision comes last.
 	button(choices,"title","Main menu",Rect2(142,601,142,48),"plain",24)
 	button(choices,"casebook","Case files",Rect2(312,601,132,48),"plain",24)

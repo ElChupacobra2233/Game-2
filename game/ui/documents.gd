@@ -18,6 +18,7 @@ const JOURNAL := preload("res://art/journal.png")
 const STOCK := preload("res://ui/paper.gdshader")
 const LIGHT := preload("res://ui/page_light.gdshader")
 const DEPTH := preload("res://ui/depth.gdshader")
+const CARD := preload("res://ui/card.gdshader")
 const RELIEF := preload("res://ui/paper_relief.png")
 ## Where each page has been folded, down it and across it. The print carries
 ## the same creases, see "folds" in tools/map.
@@ -184,6 +185,16 @@ func _stock(id:String) -> ShaderMaterial:
 	if id in PHOTOGRAPHS or id in CARDS: mat.set_shader_parameter("limp",.45)
 	return mat
 
+## A tab beside the page is cut from card and lies under the same lamp.
+func _index(tab:Button) -> Button:
+	if plain: return tab
+	tab.material = ShaderMaterial.new()
+	tab.material.shader = CARD
+	tab.material.set_shader_parameter("relief",RELIEF)
+	tab.material.set_shader_parameter("corner",tab.position)
+	tab.material.set_shader_parameter("size",tab.size)
+	return tab
+
 func _mount_print(texture:Texture2D) -> void:
 	# Leave the notices above the print and prevent the zoomed sheet from
 	# taking clicks through the command strip or a page tab.
@@ -259,6 +270,7 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 			var here:bool = BINDER[i] == active
 			var tab := button(self,"page|"+BINDER[i],"%d  %s"%[i+1,TABS[i]],Rect2(6,114+i*59,100,52),"primary" if here else "paper",16,true)
 			tab.position.x = 7 if here else 3
+			_index(tab)
 			if here: first = tab
 		if use_pad: focus_first()
 	elif use_pad and active!="map" and not routing:
@@ -280,7 +292,7 @@ func _county_tabs()->void:
 	trace_controls={}
 	for i in TRACES.size():
 		var key:String=TRACES[i]
-		var b:=button(self,"road|"+key,"None" if key=="" else key,Rect2(1165,159+56*i,88,49),"paper",18,true)
+		var b:=_index(button(self,"road|"+key,"None" if key=="" else key,Rect2(1165,159+56*i,88,49),"paper",18,true))
 		trace_controls[key]=b
 	_choose_trace()
 	hints()
@@ -360,7 +372,7 @@ func add_file_tabs(flags:Dictionary,previous:Dictionary) -> void:
 		var selected:=original_id==id
 		var printed:String=FILE_LABELS[i]
 		if previous.has(id) and not previous.has(latest(id,flags)): printed+=" *"
-		var tab:=button(self,"supplement|"+id,printed,Rect2(5 if selected else 2,144+58*i,103,51),"primary" if selected else "paper",16,true)
+		var tab:=_index(button(self,"supplement|"+id,printed,Rect2(5 if selected else 2,144+58*i,103,51),"primary" if selected else "paper",16,true))
 		if selected: first=tab
 	if current!=original_id and previous.has(original_id):
 		var historical:=active==original_id

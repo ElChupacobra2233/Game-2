@@ -10,6 +10,7 @@ uniform vec4 field = vec4(112.,32.,1168.,625.);	// What this covers. Corner and 
 uniform vec4 page = vec4(171.,32.,938.,625.);	// The page on it.
 uniform vec2 aim = vec2(640.,345.);	// Where the flashlight points.
 uniform vec3 beside = vec3(.3,1.,0.);	// Somebody else's shadow. Crown and depth.
+uniform float steady = 0.;	// 1 for a lamp that burns whatever the mains do.
 
 // Head and shoulders of somebody between the tubes and the page, far out of
 // focus. The place of the crown and the size are in page heights.
@@ -25,7 +26,7 @@ void fragment() {
 	vec2 on = (here-page.xy)/page.zw;
 	vec2 d = here-DESK_LAMP.xy;
 	float near = DESK_LAMP.z*DESK_LAMP.z/(DESK_LAMP.z*DESK_LAMP.z+dot(d,d));
-	float lamp = clamp(room_power.x/.9,0.,1.2);
+	float lamp = mix(clamp(room_power.x/.9,0.,1.2),1.22,steady);
 	float tubes = clamp(room_power.y/18.,0.,1.2);
 	float flash = max(room_power.z-.3,0.);
 	vec3 light = vec3(.64,.515,.345)*lamp*near*sqrt(near);

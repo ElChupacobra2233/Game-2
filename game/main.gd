@@ -292,6 +292,7 @@ func _apply() -> void:
 	player.dead_zone=prefs.dead_zone
 	documents.dead_zone=prefs.dead_zone
 	documents.plain=prefs.contrast
+	menu.plain=prefs.contrast
 	console.dead_zone=prefs.dead_zone
 	hud.controls(Keys.names(prefs.keys_map),prefs.contrast,prefs.stay)
 

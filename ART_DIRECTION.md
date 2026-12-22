@@ -47,7 +47,9 @@ Keep the window itself present. Drops, runs and a tired film lie on the glass, a
 
 A page is read under the lamp that is burning in the room. It is brightest at the upper right and falls off across the sheet. Every fold leans, the stock shows its fibres, corners are tired, a photograph shines where the lamp finds it, and the room behind stays out of focus. When the power fails the page goes dark with everything else and a flashlight follows the pointer. The clue has to be readable in all of these. "High contrast prompts" keeps every page flat and evenly lit, and "Read text" is never lit at all.
 
-The dispatcher's own shadow lies along the lower edge, because the ceiling light is behind her. Once a night, while she reads the relief register after the first call has changed, a second head and shoulders come in beside it and stay until she puts the page down. No sound, caption, task or log entry mentions them. `shoulder` in [director.gd](game/director.gd) decides when, `director_memory.shoulder` remembers it.
+The closing report is one of these pages: the desk's pink copy of a county form, folded in three, with the desk behind it as the night left it. Type and stamp are struck in game, so every report keeps its own words. The red stamp under RECEIVED is nine minutes older than the time under CLOSED. Leave that for the player to find. High contrast shows the same words white on black.
+
+The dispatcher's own shadow lies along the lower edge, because the ceiling light is behind the chair. Once a night, while the relief register is open after the first call has changed, a second head and shoulders come in beside it and stay until the page is put down. No sound, caption, task or log entry mentions them. `shoulder` in [director.gd](game/director.gd) decides when, `director_memory.shoulder` remembers it.
 
 ## The empty chair
 

@@ -83,21 +83,53 @@ func alone(kind:String,line:String) -> void:
 	pointer(false,kind+" / no pointer on a page without buttons")
 	check(shots_of("disconnect")==int(kind in ["first_entry","lost_station"]),kind+" / dead line only where the line is dead")
 
-# Minutes of arc on a 43 inch television 2.5 m away. A capital in this face is
+# Minutes of arc on a 43 inch television 2.5 m away. A capital in these faces is
 # seven tenths of the type size. Sixteen can be read, twenty is comfortable.
-func capital(node:Label) -> float:
-	var metres := .7*node.get_theme_font_size("font_size")*43.*.0254*.8716/1280.
+func capital(points:float) -> float:
+	var metres := .7*points*43.*.0254*.8716/1280.
 	return rad_to_deg(atan(metres/2.5))*60.
+
+func points(node:Label) -> float:
+	return node.get_theme_font_size("font_size")
 
 func type(kind:String) -> void:
 	# Containers settle on the next frame.
 	await process_frame
-	var words:Label = game.menu.page.find_children("*","Label",true,false).back()
-	var frame:Control = words.get_parent().get_parent()
-	check(words.get_line_count()==words.text.count("\n")+1,kind+" / the report keeps its own lines")
-	check(words.get_parent().size.y<=frame.size.y and frame.get_rect().end.y<=game.menu.open_cue.position.y,kind+" / nothing to scroll, nothing covered")
-	for row in [[words,18.],[game.menu.open_cue,19.9],[game.menu.open_prompt,19.9]]:
-		check(capital(row[0])>=row[1],kind+" / readable from a sofa %.1f"%capital(row[0]))
+	var menu = game.menu
+	if menu.plain:
+		var words:Label = menu.page.find_children("*","Label",true,false).back()
+		var frame:Control = words.get_parent().get_parent()
+		check(menu.report==null and words.get_line_count()==words.text.count("\n")+1,kind+" / the report keeps its own lines")
+		check(words.get_parent().size.y<=frame.size.y and frame.get_rect().end.y<=menu.open_cue.position.y,kind+" / nothing to scroll, nothing covered")
+		check(capital(points(words))>=18.,kind+" / the report is readable from a sofa")
+	else: sheet(kind)
+	for words in [menu.open_cue,menu.open_prompt]:
+		check(capital(points(words))>=19.9,kind+" / readable from a sofa %.1f"%capital(points(words)))
+		check(words.position.y+words.size.y<=720.,kind+" / the prompt is on the screen")
+
+## The same words, struck on the county's form.
+func sheet(kind:String) -> void:
+	var page = game.menu.report
+	var words:String = game.shift.ending.substr(game.shift.ending.find("\n")+1).strip_edges()
+	var rows:PackedStringArray = page.rows(words)
+	check(rows.size()<=page.ROWS,kind+" / %d lines on the form"%rows.size())
+	check(" ".join(rows)==" ".join(words.split("\n",false)),kind+" / every word of the report")
+	# A line of the report never begins in the middle of a line on the form.
+	for line in words.split("\n",false): check(Array(rows).any(func(row): return line.begins_with(row)),kind+" / new line / "+line)
+	var struck := {}
+	for hit in page.typed.hits:
+		var box := Rect2(hit.at-Vector2(0.,hit.size*.72),Vector2(hit.size*page.PITCH,hit.size*.94))
+		check(box.position.x>=page.MARGIN-4. and box.end.x<=942. and box.end.y<=page.PLACE.size.y-20.,kind+" / off the form / "+hit.mark)
+		if hit.size==page.SIZE:
+			var row:int = roundi((hit.at.y-page.NARRATIVE)/page.LINE)
+			struck[row] = struck.get(row,"")+hit.mark
+	for i in rows.size(): check(struck.get(i,"")==rows[i].replace(" ",""),kind+" / struck / "+rows[i])
+	check(capital(page.SIZE)>=18.,kind+" / the report is readable from a sofa")
+	check(game.menu.open_cue.position.y>=page.PLACE.end.y,kind+" / the cue lies below the sheet")
+	# Nine minutes, from the desk's own clock.
+	var stamp:String = page.stamp.hits.reduce(func(sum,hit): return sum+hit.mark,"")
+	var closed:float = game.shift.time
+	check(stamp.ends_with(game.shift._clock(closed-540.)) and stamp.begins_with("15NOV97" if closed-540.<780. else "16NOV97"),kind+" / received "+stamp)
 
 func buttons(kind:String) -> void:
 	check(offered()==["title","casebook","new","retry"],kind+" / leave first, second thoughts last "+str(offered()))
@@ -264,11 +296,18 @@ func run() -> void:
 		shut += 1
 	check(open.size()==(8 if game._campaign_ready() else 3),"open endings "+str(open))
 	# The longest report of all. Nobody can scroll it while the line is open.
-	opening("low_water")
-	game.shift.ending = game.shift.ending.replace("\n\n","\n\nPine Rest became a clinic. No dry beds remain.\n\n")
-	play_out()
-	await type("low_water, clinic")
-	reading("low_water, clinic")
+	# High contrast keeps it white on black.
+	for contrast in [false,true]:
+		game.prefs.contrast = contrast
+		game._apply()
+		opening("low_water")
+		game.shift.ending = game.shift.ending.replace("\n\n","\n\nPine Rest became a clinic. No dry beds remain.\n\n")
+		play_out()
+		check((game.menu.report==null)==contrast,"the sheet and high contrast")
+		await type("low_water, clinic"+(", plain" if contrast else ""))
+		reading("low_water, clinic")
+	game.prefs.contrast = false
+	game._apply()
 	game.prefs.subtitles = true
 	# Every hand on every edition, whichever endings it ships with.
 	for i in range(open.size(),HANDS.size()):
