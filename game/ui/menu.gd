@@ -2,10 +2,14 @@ extends "res://ui/options.gd"
 const TITLE = preload("res://ui/title.png")
 var help_page:=0
 const HAND := preload("res://ui/fonts/Caveat.ttf")
-const FAREWELL := 5.2
 var second_line:Control
 var confirm_origin:=""
 var warning_banner:Label
+var page:Control
+var choices:Control
+var open_cue:Label
+var open_prompt:Label
+var prose:Array[FontFile]=[]
 var files:=preload("res://ui/casebook.gd").new()
 func gradient_back() -> void:
 	var grad := GradientTexture2D.new()
@@ -26,23 +30,23 @@ func _station_name(top:int) -> void:
 	fill(self,Rect2(327,top+13,89,1),Color("b2bcb690"))
 	label(self,"NOV 1997",Rect2(418,top,102,27),17,AMBER,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
 
-func front(saved:bool,archive:bool=false,extended:bool=false) -> void:
+## A night that is over offers a new one first and then its last decision. One
+## that is closed has no decision to go back to.
+func front(saved:bool,archive:bool=false,extended:bool=false,night:String="open") -> void:
 	clear()
 	active = "title"
 	gradient_back()
 	_station_name(41)
 	picture(self,TITLE,Rect2(75,86,450,249))
 	label(self,"THE WRONG TIME",Rect2(80,350,234,24),15,AMBER,MONO)
-	var items := {"new":"Begin night shift","settings":"Settings","help":"Controls","credits":"Credits","quit":"Quit"}
-	if saved:
-		items = {"continue":"Continue", "new":"New shift","settings":"Settings","help":"Controls","credits":"Credits","quit":"Quit"}
-	if archive:
-		items.erase("quit")
-		items["casebook"] = "Case files"
-		items["quit"] = "Quit"
-	if extended:
-		items["new"] = "New demo" if saved else "Play demo"
-		if saved: items["continue"] = "Continue demo"
+	var items := {}
+	if saved and night=="open": items["continue"] = "Continue demo" if extended else "Continue"
+	if extended: items["new"] = "New demo" if saved else "Play demo"
+	else: items["new"] = "New shift" if saved else "Begin night shift"
+	if saved and night=="over": items["continue"] = "Last decision"
+	items.merge({"settings":"Settings","help":"Controls","credits":"Credits"})
+	if archive: items["casebook"] = "Case files"
+	items["quit"] = "Quit"
 	var y := 382
 	var h := mini(42,224/(items.size()-1))
 	for id in items:
@@ -64,9 +68,10 @@ func _spot() -> Button:
 	# Shares the Settings row, clear of both lists of shifts.
 	return actions[1] if actions.size()>1 else first
 
-func message_lamp() -> void:
+## Somebody signed on at the time of the stamp.
+func message_lamp(at:String) -> void:
 	fill(self,Rect2(318,443,8,8),RED)
-	label(self,"WHILE YOU WERE OUT",Rect2(334,434,230,26),15,AMBER,MONO)
+	label(self,at+"   ON THE DESK",Rect2(334,434,230,26),15,AMBER,MONO)
 	_aside(button(self,"message","1 message",Rect2(317,461,216,42),"menu",22))
 
 func incoming() -> void:
@@ -75,7 +80,7 @@ func incoming() -> void:
 
 func next_call(at:String) -> void:
 	set_meta("due",true)
-	label(self,"NEXT CALL",Rect2(330,434,120,26),15,PALE,MONO)
+	label(self,"STAMPED",Rect2(330,434,120,26),15,PALE,MONO)
 	label(self,at,Rect2(330,459,200,36),26,RED,MONO)
 
 func _aside(b:Button) -> void:
@@ -113,22 +118,27 @@ func message_slip(data:Dictionary) -> void:
 	button(p,"back","Put it down",Rect2(352,452,172,46),"dark",19,true)
 	focus_first()
 
-func off_desk(left:String,due:String) -> void:
+## Two rows in the type of the shift log. Everything else has gone dark.
+func off_desk(entry:String,call:String) -> void:
 	clear()
 	active = "leaving"
+	modulate.a = 1.
 	shade(1.)
-	label(self,"OFF THE DESK",Rect2(430,310,260,40),21,PALE,MONO)
-	label(self,left,Rect2(710,310,140,40),21,PALE,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
+	if entry!="": label(self,entry,Rect2(234,302,860,40),26,PALE,MONO)
 	second_line = Control.new()
 	place(second_line,self,Rect2(0,0,1280,720))
-	label(second_line,"NEXT CALL",Rect2(430,354,260,40),21,RED,MONO)
-	label(second_line,due,Rect2(710,354,140,40),21,RED,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
+	label(second_line,call,Rect2(234,346,860,40),26,RED,MONO)
 	second_line.modulate.a = 0.
 
-func off_desk_frame(age:float) -> void:
-	if is_instance_valid(second_line): second_line.modulate.a = smoothstep(1.7,2.1,age)
+## Nobody says who this is.
+func off_desk_words(text:String,fs:int) -> void:
+	label(self,text,Rect2(120,560,1040,90),fs,CREAM,BOLD,HORIZONTAL_ALIGNMENT_CENTER,true)
 
-func campaign(saved:bool,chapter:int=1) -> void:
+func off_desk_end() -> void:
+	clear()
+	shade(1.)
+
+func campaign(saved:bool,chapter:int=1,night:String="open") -> void:
 	clear()
 	active = "campaign"
 	gradient_back()
@@ -138,12 +148,15 @@ func campaign(saved:bool,chapter:int=1) -> void:
 	label(self,"I left the field binder by the calendar. If you need the line room, it’s halfway down the hall.",Rect2(80,269,454,102),22,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	label(self,"— Kit",Rect2(80,374,440,32),20,CREAM,BOLD)
 	label(self,"Your demo save stays separate.",Rect2(80,411,480,36),18,PALE,BODY)
+	var items := {}
+	if saved and night=="open": items["campaign_continue"] = "Continue   /   Chapter %d"%chapter
+	items["campaign_new"] = "Begin extended shift"
+	if saved and night=="over": items["campaign_continue"] = "Last decision"
+	items["back"] = "Main menu"
 	var y := 465
-	if saved:
-		button(self,"campaign_continue","Continue   /   Chapter %d"%chapter,Rect2(67,y,305,45),"menu",21)
+	for id in items:
+		button(self,id,items[id],Rect2(67,y,305,45),"menu",21)
 		y += 49
-	button(self,"campaign_new","Begin extended shift",Rect2(67,y,305,45),"menu",21)
-	button(self,"back","Main menu",Rect2(67,y+49,305,45),"menu",21)
 	focus_first()
 
 func pause_menu(manual:bool, retry:bool, time:String, objective:String) -> void:
@@ -251,18 +264,44 @@ func credits() -> void:
 	button(p,"back","Back",Rect2(658,511,148,44),"primary",20,true)
 	focus_first()
 
-func end_card(text:String, retry:bool, chapter:String="THE WRONG TIME") -> void:
+func _layer() -> Control:
+	var node := Control.new()
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	place(node,self,Rect2(0,0,1280,720))
+	return node
+
+## The closing report. It can stand alone for as long as a line is open. The
+## bracketed text is a sound cue, so it ignores the speech caption setting.
+## The type is larger than on the title. A finished shift is also read from
+## across the room.
+func end_card(text:String, chapter:String, cue:String="") -> void:
 	clear()
 	active = "ending"
+	if prose.is_empty():
+		# Whole-pixel advances leave uneven word spaces above 20 px. There is
+		# nothing on this page but type, and it can stay up for a long time.
+		for font in [BODY,BOLD]:
+			prose.append(font.duplicate())
+			prose[-1].subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
 	shade(0.9)
-	label(self,"BELLWETHER     /     INCIDENT REPORT",Rect2(155,91,915,31),17,AMBER,MONO)
-	label(self,chapter,Rect2(150,138,970,102),76,CREAM,DISPLAY)
-	var list := scroll_stack(self,Rect2(155,270,965,288))
-	label(list,text,Rect2(0,0,925,280),23,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
-	if retry: button(self,"retry","Retry last decision",Rect2(155,601,230,48),"primary",20,true)
-	button(self,"new","Restart shift",Rect2(397,601,189,48),"dark",20,true)
-	button(self,"title","Main menu",Rect2(601,601,184,48),"plain",20,true)
-	button(self,"casebook","Case files",Rect2(811,601,166,48),"plain",20,true)
+	page = _layer()
+	label(page,"BELLWETHER     /     INCIDENT REPORT",Rect2(155,91,915,31),17,AMBER,MONO)
+	label(page,chapter,Rect2(155,138,965,102),76,CREAM,DISPLAY)
+	var list := scroll_stack(page,Rect2(155,264,1010,284),9)
+	label(list,text.get_slice("\n",0),Rect2(0,0,925,40),30,CREAM,prose[1])
+	label(list,text.substr(text.find("\n")+1).strip_edges(),Rect2(0,0,925,240),26,CREAM,prose[0],HORIZONTAL_ALIGNMENT_LEFT,true)
+	open_cue = label(self,cue,Rect2(155,549,700,46),28,PALE,prose[0])
+	open_prompt = label(self,"",Rect2(155,601,700,48),28,CREAM,prose[1])
+
+func end_buttons(retry:bool) -> void:
+	open_cue.hide()
+	open_prompt.hide()
+	choices = _layer()
+	# None of these is red. Going back on the last decision comes last.
+	button(choices,"title","Main menu",Rect2(142,601,142,48),"plain",24)
+	button(choices,"casebook","Case files",Rect2(312,601,132,48),"plain",24)
+	button(choices,"new","Restart shift",Rect2(472,601,163,48),"plain",24)
+	if retry: button(choices,"retry","Retry last decision",Rect2(663,601,226,48),"plain",24)
 	focus_first()
 
 func intercept(event:InputEvent)->bool:

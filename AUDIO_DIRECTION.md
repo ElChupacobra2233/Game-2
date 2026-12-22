@@ -65,6 +65,12 @@ Seven's rear emergency latch sticks, then hits the steel twice. Both impacts ret
 
 The window warning is an optional 4.17-second whisper on an open line. Dispatch traffic cuts it off. The door warning remains a distinct recording. The silence after the door warning belongs to the three knocks.
 
+The last picture of a film outstays the last voice. Six endings answer that voice with one sound of the place: the chair at the desk, a pencil, a tape that stops, a line that goes dead. Leave at least a second after the voice, keep the sound out of the black and caption it. From that picture on the room falls back to about -52 LUFS and returns with the buttons. The closing score does not fall back with it. In two endings it is all there is left to hear.
+
+Eight endings leave a caller waiting. `hold_line` keeps the hiss of that circuit on the speech bus until the player hangs up, with the rain at the other end where it is a radio. With the room gone the line rests near -36 LUFS, about 20 dB under a voice. It moves by a decibel or two about as slowly as somebody breathing, because an ear stops hearing a steady hiss. Do not put a breath, a word or a sting on it. The cradle or the squelch ends everything at once. Leave two seconds of nothing before the room comes back, and any closing score after that.
+
+Quit rings the red set once more over a room that has stopped. The recorded bell strikes for a second and then only rings out, so the pickup and the closing window both cut it off inside that second. The row in the log is printed on the first stroke, 0.16 s into the file. The line stays open for 0.9 s before anybody speaks. Print and sound end in the same frame, on the last word, and the clock of the recording decides which frame that is. A device that stops answering hands the time back to the page. Nothing can hold the window for longer than twelve seconds.
+
 Keeping the bolt closed without looking through the glass leaves a memory of cold coffee. Let the caller pause after “here.” Keep that whisper on the same line and at the same distance as the version about the glass.
 
 One 4.20-second visitor cue keeps the transcript and restart point together. The first sentence runs from 0.18 to 1.21 s. A palm covers the mouthpiece at 1.30 s. The effects bus plays the real chair at 1.64 s. At 2.45 s the second sentence starts at that chair, dry on the speech bus. The captions and the hand at the mouthpiece follow the live playback position. Looking away leaves the sound intact. A skip clears both sources.

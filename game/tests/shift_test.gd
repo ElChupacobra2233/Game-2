@@ -1047,6 +1047,10 @@ func _endings() -> void:
                         _check("Cal" in s.ending and "belt" in s.ending,"Cal makes the two chairs safe")
                     if rescue == "motel_clinic":
                         _check("clinic" in s.ending, "cost retained in " + expected)
+                        if expected!="folding_chairs":
+                            var part: PackedStringArray = s.ending.split("\n\n")
+                            _check(part.size()==3 and "clinic" in part[1] and "clinic" not in part[2],
+                                "report closes on its own last line in " + expected)
                     observed[s.ending_id] = int(observed.get(s.ending_id, 0)) + 1
     _check(observed.size() == 8, "all eight outcomes reachable")
 

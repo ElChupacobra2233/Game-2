@@ -28,6 +28,9 @@ func snap(id: String) -> void:
 func offers(id: String) -> bool:
 	return game.menu.actions.any(func(b): return is_instance_valid(b) and b.get_meta("command","")==id)
 
+func printed(words: String) -> bool:
+	return game.menu.find_children("*","Label",true,false).any(func(l): return l.text==words and l.is_visible_in_tree())
+
 func returned() -> void:
 	# Read the book back from disk, as a new launch would.
 	game.after.setup(game.record)
@@ -67,6 +70,7 @@ func run() -> void:
 	clock += 200
 	returned()
 	check(not offers("message") and not offers("answer") and game.menu.has_meta("due"),"early return shows when")
+	check(printed("STAMPED") and printed("16:09") and not printed("NEXT CALL"),"the title repeats the stamp of the log")
 	await snap("early")
 	clock += 340
 	await frames(3)
@@ -92,6 +96,7 @@ func run() -> void:
 		clock += 90000
 		returned()
 		check(offers("message") and game.shift.ringing=="","an old call waits as a message")
+		check(printed(game.after.stamp(game.after.book.left+540)+"   ON THE DESK"),"somebody signed on at the stamp")
 		if i==0: await snap("message")
 		var slip: Dictionary = game.after.message()
 		seen.append(slip.id)
@@ -99,6 +104,7 @@ func run() -> void:
 		if slip.id=="door": check("3 times" in slip.words,"count the looks through the door")
 		if slip.id=="words": check("ask who is on the ridge" in slip.words and "check the bell" not in slip.words,"quote the last note")
 		game._command("message")
+		check(printed("TELEPHONE MESSAGE") and printed("BW-02"),"the slip is still signed from this desk")
 		await snap("slip_"+slip.id+("" if i<6 else "_again"))
 		game._command("back")
 	check(seen==["desk","door","number","words","reading","same","same"],"order "+str(seen))
@@ -125,11 +131,24 @@ func run() -> void:
 	game._title()
 	check(not offers("message") and not game.menu.has_meta("due"),"the setting removes every trace from the title")
 	game.prefs.after_hours = true
-	game.record.write("afterhours",{"due":"soon","left":-4,"told":[3,"desk"],"facts":{"door":"many","words":7}})
+	game.record.write("afterhours",{"due":"soon","left":-4,"told":[3,"desk"],"rung":"often","relieved":1,"facts":{"door":"many","words":7,"let_in":1}})
 	game.after.setup(game.record)
 	check(not game.after.expected() and game.after.book.told==["desk"] and game.after.book.facts.is_empty(),"ignore a damaged book")
+	for key in ["rung","relieved"]: check(game.after.book[key] is bool and not game.after.book[key],"nobody has picked up in a damaged book / "+key)
+	# A book from before anybody could pick up, and one from after.
+	for told in [{},{"rung":true,"relieved":true}]:
+		var book := {"left":clock-60,"due":clock+480,"slips":2,"told":["desk"],"facts":{"open":true,"let_in":true}}
+		book.merge(told)
+		game.record.write("afterhours",book)
+		game.after.setup(game.record)
+		check(game.after.book.rung==not told.is_empty() and game.after.book.relieved==game.after.book.rung,"who has picked up "+str(told))
+		check(game.after.expected() and game.after.book.slips==2,"book on file "+str(told))
+		check(game.after.book.facts=={"open":true,"let_in":true},"facts on file")
+	game.record.erase("afterhours")
+	game.after.setup(game.record)
 
-	# Leave from the menu. The card holds, shows the second line, then closes.
+	# Leave from the menu. The log signs off, the red line is stamped ahead.
+	clock = 1890000010
 	game.begin({},false)
 	await frames(40)
 	if route=="title":
@@ -140,11 +159,15 @@ func run() -> void:
 	check(offers("quit"),"quit is offered from "+route)
 	game._command("quit")
 	check(game.mode=="leaving" and not game.quitting,"show the next call before closing")
-	check(game.menu.is_visible_in_tree() and game.menu.active=="leaving","the card is on screen from "+route)
+	check(game.menu.is_visible_in_tree() and game.menu.active=="leaving","the page is on screen from "+route)
+	check(printed("16:00:10   OFF THE DESK"),"the first row "+game.after.entry(clock))
 	await frames(60)
 	check(game.menu.second_line.modulate.a==0.,"the second line arrives late")
 	await frames(80)
-	check(game.menu.second_line.modulate.a==1.,"next call shown")
+	check(game.menu.second_line.modulate.a==1.,"red call shown")
+	check(printed("16:00:10   RED   /   DISPATCH   /   stamped 16:09:10"),"rung now, stamped nine minutes ahead")
+	check(is_instance_valid(game.sound._ringer) and game.sound._ringer.playing and paused,"the bell rings over a stopped night")
+	check(not game.after.book.rung,"nobody has picked up yet")
 	await snap("leaving")
 	for slot in ["casebook","settings","manual","auto","checkpoint","afterhours"]: game.record.erase(slot)
 	print("After hours • %d checks • %d failures" % [checks,errors])

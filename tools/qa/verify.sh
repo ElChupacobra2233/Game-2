@@ -64,7 +64,7 @@ verify() {
     return 0
   fi
   case "$name" in
-    playback|dispatch_audio|mixer_lag|warning_gap|visitor_audio|audio_*|title_*|deck|clock)
+    playback|dispatch_audio|mixer_lag|warning_gap|visitor_audio|audio_*|title_*|leave_*|deck|clock)
       alone+=("$(printf '%q ' "$@")")
       return 0;;
   esac
@@ -124,6 +124,12 @@ verify reference --fixed-fps 60 -s ../tools/qa/reference.gd
 verify held_keys --fixed-fps 60 -s ../tools/qa/held_keys.gd
 verify afterhours --fixed-fps 60 -s ../tools/qa/afterhours.gd
 verify afterhours_title --fixed-fps 60 -s ../tools/qa/afterhours.gd -- --from-title
+verify off_desk --fixed-fps 60 -s ../tools/qa/off_desk.gd
+verify leave_pause --max-fps 60 -s ../tools/qa/leave.gd -- pause
+verify leave_title --max-fps 60 -s ../tools/qa/leave.gd -- title
+verify leave_close --max-fps 60 -s ../tools/qa/leave.gd -- close
+verify leave_stuck --max-fps 60 -s ../tools/qa/leave.gd -- stuck
+verify last_decision --fixed-fps 60 -s ../tools/qa/last_decision.gd
 verify guidance --fixed-fps 60 -s ../tools/qa/guidance.gd
 verify first_impression --fixed-fps 60 -s ../tools/qa/first_impression.gd
 verify title_place --fixed-fps 60 -s ../tools/qa/front.gd
@@ -144,6 +150,7 @@ verify pen_contact --fixed-fps 60 -s ../tools/desk/writing_test.gd
 verify kit_keys --fixed-fps 60 -s ../tools/desk/kit_test.gd
 verify kit_table --fixed-fps 60 -s ../tools/desk/kit_host.gd
 verify kit_stick --fixed-fps 60 -s ../tools/desk/kit_host.gd -- --pad
+verify sign_off --fixed-fps 60 -s ../tools/qa/sign_off.gd
 verify outros --fixed-fps 60 -s ../tools/qa/outros.gd
 for script in map/verify map/inspect map/road_test map/desk_test map/field_test map/lens_test map/reach_test duty/test fixtures/test storm/sedan/test storm/test_storm storm/test_relay storm/focus audio/test_audio audio/test_mix audio/test_encounter audio/test_score desk/test desk/drawer_test desk/receiver_fit desk/telemetry_test desk/hand_test desk/cuff_test desk/press_test desk/dial_test desk/vhf_test desk/cup_test desk/knock_test station/strike station/equipment_check station/breakroom station/tracks station/chair station/watch station/validate station/test_patch station/stencil_save station/archive_access; do
   if [[ -e "tools/$script.gd" ]]; then

@@ -3,24 +3,40 @@ extends Node3D
 ## The voices continue over them. Nothing the player declined to investigate
 ## during the shift should have a compulsory second appearance here.
 const CUTS := {
-	"nine_minutes":[["bolt",1.5],["lot",7.8],["chair",3.2]],
-	"first_entry":[["chair",3.0],["form",5.4],["phone",2.4]],
-	"roll_call":[["hall",3.4],["phone",3.8],["desk",2.1]],
-	"low_water":[["clock",2.6],["attendance",4.1],["phone",3.2]],
+	"nine_minutes":[["bolt",1.5],["lot",7.8],["chair",3.9]],
+	"first_entry":[["form",4.6],["chair",6.0],["phone",2.6]],
+	"roll_call":[["hall",3.4],["phone",3.8],["desk",3.5]],
+	"low_water":[["clock",2.6],["phone",3.2],["attendance",7.3]],
 	"carbon":[["bolt",1.9],["form",6.4]],
-	"no_carrier":[["radio",2.2],["clock",2.2],["desk",5.0]],
+	"no_carrier":[["radio",2.2],["clock",2.2],["desk",6.2]],
 	"folding_chairs":[["beige",3.5],["photo",3.2],["hall",3.8]],
-	"relief":[["bolt",1.8],["hall",2.8],["desk",5.8]],
+	"relief":[["bolt",1.8],["desk",2.8],["hall",5.4]],
 	"long_book":[["form",6.1],["photo",3.5]],
 	"staffed":[["radio",2.4],["desk",4.9],["phone",2.8]],
 	"chorus":[["beige",2.8],["phone",2.8],["desk",4.3]],
 	"county_line":[["photo",3.5],["clock",2.3],["chair",4.2]],
 	"late_relief":[["hall",3.1],["desk",5.8]],
 	"low_count":[["lot",4.4],["attendance",4.3]],
-	"lost_station":[["radio",2.6],["hall",4.2],["phone",2.6]]
+	"lost_station":[["radio",2.6],["hall",4.2],["phone",4.4]]
 }
 const EXTRA_LINES := {"nine_minutes":[.45,"coda_vega"],"roll_call":[4.3,"coda_present"],
 	"folding_chairs":[.45,"coda_ora"],"no_carrier":[4.5,"coda_old"]}
+# Whoever spoke last in these is still there when the picture goes.
+const OPEN := {"nine_minutes":"radio","no_carrier":"radio","low_count":"radio",
+	"low_water":"phone","chorus":"phone","staffed":"phone","late_relief":"phone"}
+# The last picture outstays the last voice by this much, fade included.
+const REST := 2.6
+# The sound that answers that voice, its caption, and how long before the end.
+const REPLY := {
+	"nine_minutes":["sit","[A chair creaks.]",2.4],
+	"relief":["sit","[Chair creaks at the desk.]",2.4],
+	"late_relief":["graphite","[A pencil writes.]",2.4,2.1,1.65],
+	"roll_call":["cassette_stop","[The tape stops.]",2.1],
+	"first_entry":["disconnect","[The line goes dead.]",1.6],
+	"lost_station":["disconnect","[The line goes dead.]",1.6]
+}
+# Seconds into the roll at which each child is marked present. One is late.
+const MARKS := [.7,1.05,1.5,1.85,2.3,2.65,3.1,3.45,4.9]
 const COUNTY := {
 	"amos":preload("res://epilogue/amos.jpg"),"tess":preload("res://epilogue/tess.jpg"),
 	"first":preload("res://epilogue/first.jpg"),"six":preload("res://epilogue/six.jpg")
@@ -36,6 +52,7 @@ var paper_light := OmniLight3D.new()
 ## The copy is lit for the camera, apart from the traced light around it.
 const STAGE := 1024
 var kind := ""
+var open_line := ""
 var shot := ""
 var elapsed := 0.0
 var duration := 0.0
@@ -44,6 +61,8 @@ var previous := ""
 var played := {}
 var seconds := 0.0
 var blend := 0.0
+var present := 0
+var eye := Vector3.ZERO
 var skip_requested := false
 
 func _ready() -> void:
@@ -92,12 +111,19 @@ func begin(game) -> void:
 	kind = game.shift.ending_id
 	if kind=="relief" and game.full_shift: kind="late_relief"
 	cuts = CUTS.get(kind,CUTS.lost_station)
-	if kind=="long_book" and game.shift.Relief.attendance(game.shift)=="unattended":
-		# Same rescued names. Stay on the cradle after Ruth tries again.
-		cuts = [["form",5.4],["photo",2.3],["phone",3.8]]
+	open_line = OPEN.get(kind,"")
+	if kind=="long_book":
+		var answer:String = game.shift.Relief.attendance(game.shift)
+		# Ruth asked for a name. Only reading it back lets her go.
+		if answer!="readback": open_line = "phone"
+		if answer=="unattended":
+			# Same rescued names. Stay on the cradle after Ruth tries again.
+			cuts = [["form",5.4],["photo",2.3],["phone",3.8]]
+	game.sound.hold_line(open_line)
 	duration = 0
 	for cut in cuts: duration+=cut[1]
 	played.clear()
+	present=0
 	previous=""
 	seconds=0
 	draw_time=0
@@ -116,10 +142,12 @@ func begin(game) -> void:
 	show()
 	_sample(game)
 
-func close(_game) -> void:
+func close(game) -> void:
 	hide()
 	running=false
 	complete=false
+	# The report behind it does without the room.
+	game.get_viewport().disable_3d=false
 
 func skip() -> void:
 	skip_requested=true
@@ -135,7 +163,10 @@ func advance(dt:float,game) -> void:
 		complete=true
 		fade=1.0
 		return
-	seconds+=dt
+	# Nobody has to finish a sentence over black, or to be answered at once.
+	var reply:Array = REPLY.get(kind,[])
+	var rest := REST if reply.is_empty() else maxf(REST,reply[2]+1.)
+	seconds=minf(seconds+dt,maxf(seconds,duration-rest) if game.dialogue.busy() else duration)
 	draw_time=minf(seconds,duration-.001)
 	if EXTRA_LINES.has(kind):
 		var voice:Array = EXTRA_LINES[kind]
@@ -145,9 +176,12 @@ func advance(dt:float,game) -> void:
 				game.dialogue.enqueue(voice[1]+"_"+str(idx),line.speaker,line.text)
 				idx+=1
 	_sample(game)
-	if shot=="phone" and seconds>=duration-1.0 and _once("tail") and not game.dialogue.busy():
-		game.sound.fx("disconnect")
-	complete = seconds>=duration and not game.dialogue.busy()
+	for at in reply.slice(2):
+		if seconds>=duration-at and _once(str(at)):
+			game.sound.fx(reply[0])
+			game.hud.caption("",reply[1],game.prefs.caption_size)
+	complete = seconds>=duration
+	if complete: game.hud.caption("","",21)
 
 func _sample(game) -> void:
 	elapsed=draw_time
@@ -168,13 +202,18 @@ func _sample(game) -> void:
 	if shot!=previous:
 		match shot:
 			"bolt": game.sound.fx("locked" if kind!="relief" else "switch")
-			"chair":
-				if kind=="nine_minutes" and not game.dialogue.busy(): game.sound.fx("creak")
 			"form": game.sound.fx("paper")
 			"radio":
 				if not game.dialogue.busy(): game.sound.fx("static")
 			"attendance": game.sound.fx("beep")
+		if shot==cuts.back()[0]:
+			# The room makes way for whatever is left to hear in it.
+			game.sound.hold_line(open_line,true)
+			if kind=="relief": game.sound.fx("silence")
 		previous=shot
+	if kind=="low_water" and shot=="attendance" and present<MARKS.size() and elapsed>=MARKS[present]:
+		present+=1
+		game.sound.fx("graphite")
 	var cam:Camera3D=game.player.camera
 	match shot:
 		"bolt":
@@ -184,7 +223,8 @@ func _sample(game) -> void:
 			# rain-streaked glass the dispatcher has looked through all night.
 			_frame(cam,Vector3(-.30,1.105,1.04),Vector3(.19,.83,-3.49),33.)
 		"chair":
-			_frame(cam,Vector3(1.615,1.175,2.398),Vector3(.08,.944,.85),36.)
+			# The seat stays clear of the captions.
+			_frame(cam,Vector3(1.3,1.2,2.75),Vector3(.02,.74,.95),34.)
 		"form":
 			paper.position=Vector3(.04,.0315,7.53)
 			paper.rotation.y=.04
@@ -194,7 +234,7 @@ func _sample(game) -> void:
 		"beige":
 			_frame(cam,Vector3(-.415,1.112,.423),Vector3(-.704,.834,-.042),28.)
 		"desk":
-			_frame(cam,Vector3(0,1.36,4.50),Vector3(0,1.118,.38),31.)
+			_frame(cam,Vector3(0,1.36,4.50),Vector3(0,.92,.38),32.)
 		"radio":
 			# Sight across the right edge of the standing talkback mic.
 			_frame(cam,Vector3(.184,1.035,.333),Vector3(-.041,.84,-.141),28.)
@@ -207,7 +247,8 @@ func _sample(game) -> void:
 		"hall":
 			_frame(cam,Vector3(.17,1.49,3.4),Vector3(0,1.23,7.848),41.)
 
-func _frame(cam:Camera3D,eye:Vector3,focus:Vector3,angle:float) -> void:
+func _frame(cam:Camera3D,from:Vector3,focus:Vector3,angle:float) -> void:
+	eye=from
 	cam.global_position=eye
 	cam.look_at(focus)
 	cam.fov=angle
@@ -223,6 +264,10 @@ func overlay(state:Dictionary) -> void:
 	var admitted:bool=state.get("context",{}).get("door_reply","")=="open"
 	var turned:=smoothstep(.32,1.21,draw_time) if kind=="relief" else float(admitted)
 	state.bolt_turn=-.5*PI*turned
+	# Each picture sounds like the place it was taken in.
+	state.listener_position=eye
+	# The chair is back at the desk wherever it was left. Nobody is in it.
+	state.seat_blend=1.
+	state.operator_heading=0.
 	if shot=="attendance":
-		var count:=clampi(ceili(9.*smoothstep(.02,3.25,elapsed)),0,9)
-		state.screen="BELLWETHER  /  DISPATCH\nATTENDANCE   16 NOV 97\n------------------------\n\nRETURN PAIR   0009\nPRESENT    "+str(count)+" / 9\n\n"+"I  ".repeat(count)+"\n\nLINE OPEN" if kind=="low_water" else "BELLWETHER   03:32\n\nSOUTH BANK\nNO RESPONSE\n\nEND OF REGISTER\n\nSTART AGAIN"
+		state.screen="BELLWETHER  /  DISPATCH\nATTENDANCE   16 NOV 97\n------------------------\n\nRETURN PAIR   0009\nPRESENT    "+str(present)+" / 9\n\n"+"I  ".repeat(present)+"\n\nLINE OPEN" if kind=="low_water" else "BELLWETHER   03:32\n\nSOUTH BANK\nNO RESPONSE\n\nEND OF REGISTER\n\nSTART AGAIN"

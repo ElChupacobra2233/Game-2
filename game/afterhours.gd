@@ -23,6 +23,9 @@ func setup(record) -> void:
 		var value: Variant = saved.get(key,0)
 		book[key] = clampi(value,0,4102444800) if value is int else 0
 	book.told = saved.told.filter(func(id): return id is String) if saved.get("told") is Array else []
+	# Who has been heard to pick up the red line: anybody at all, and whoever
+	# the operator let in.
+	for key in ["rung","relieved"]: book[key] = saved.get(key) is bool and saved[key]
 	book.facts = _clean(saved.get("facts"))
 	facts = {}
 
@@ -32,7 +35,8 @@ func _clean(raw: Variant) -> Dictionary:
 	for key in ["number","words","ending"]:
 		if source.get(key) is String: result[key] = source[key].left(72)
 	if source.get("door") is int: result.door = clampi(source.door,0,9999)
-	if source.get("open") is bool: result.open = source.open
+	for key in ["open","let_in"]:
+		if source.get(key) is bool: result[key] = source[key]
 	return result
 
 ## Keep only what the operator did at the desk. Nothing about the machine.
@@ -41,6 +45,7 @@ func remember(shift, items: Dictionary, habits: Dictionary) -> void:
 	var words := str(items.get("notes","")).strip_edges()
 	facts = _clean({
 		"open":shift.ending_id=="", "ending":shift.ending_id,
+		"let_in":shift.state.get("campaign",false) and shift.state.get("door_reply","")=="open",
 		"number":str(items.get("number","")) if str(items.get("number","")).length()==4 else "",
 		"door":int(used.get("door",0))+int(used.get("peephole",0)),
 		"words":"" if words=="" else words.split("\n")[-1].strip_edges(),
@@ -53,6 +58,12 @@ func leave() -> bool:
 	book.due = book.left+DELAY
 	book.facts = facts
 	return _write()
+
+## Somebody has picked up. Neither of them says it a second time.
+func taken(relief: bool) -> void:
+	book.rung = true
+	book.relieved = book.relieved or relief
+	_write()
 
 func _write() -> bool:
 	return store.write("afterhours",book)
@@ -69,6 +80,10 @@ func waiting() -> float:
 func stamp(at: int) -> String:
 	var local := Time.get_datetime_dict_from_unix_time(at+bias.call())
 	return "%02d:%02d" % [local.hour,local.minute]
+
+## The log counts seconds. The title and the slips do not.
+func entry(at: int) -> String:
+	return stamp(at)+":%02d" % Time.get_datetime_dict_from_unix_time(at+bias.call()).second
 
 func date(at: int) -> String:
 	var local := Time.get_datetime_dict_from_unix_time(at+bias.call())
