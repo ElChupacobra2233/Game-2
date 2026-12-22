@@ -18,7 +18,7 @@ void fragment() {
 	vec4 shape = textureGrad(relief,at/2.4,dx/2.4,dy/2.4);
 	vec4 pores = wing_grit(at,dx,dy);
 	vec2 chart = vec2(0.);
-	vec4 mark = room_chart(p,g,chart) ? texture(wear,chart) : vec4(.3,0.,.3,1.);
+	vec4 mark = room_chart(p,g,chart) ? texture(wear,chart*WING_WEAR) : vec4(.3,0.,.3,1.);
 	vec3 albedo = CONCRETE*exp((shape.b-.5)*2.6+.09*pores.z);
 	albedo *= mix(vec3(1.),vec3(.34,.33,.31),clamp(mark.r*(1.+.4*pores.z),0.,1.));
 	// Water came through a crack and dried from the middle outwards, many times.

@@ -5,15 +5,31 @@ const vec2 WING_WALLS = vec2(1.056,4.156);	// West and north wall.
 const vec3 WING_ORIGIN = vec3(0.86,-0.02,4.06);
 const vec3 WING_SPAN = vec3(4.,2.9,4.);
 const vec3 WING_CELLS = vec3(80.,58.,80.);
-const vec4 WING_FIELD_SCALE = vec4(0.1082322,0.01437144,0.002903898,1.4673);
-const vec4 WING_FACE_SCALE = vec4(0.0176554,0.000910776,0.006004837,0.4956473);
-// Offset and size of each chart in the three face sheets.
-const vec4 WING_NORTH = vec4(0.002016129,0.001623377,0.4939516,0.2962662);
-const vec4 WING_EAST = vec4(0.5,0.001623377,0.4919355,0.2962662);
-const vec4 WING_SOUTH = vec4(0.002016129,0.3019481,0.4939516,0.2962662);
-const vec4 WING_WEST = vec4(0.5,0.3019481,0.4919355,0.2962662);
-const vec4 WING_FLOOR = vec4(0.002016129,0.6022727,0.4939516,0.3961039);
-const vec4 WING_CEILING = vec4(0.5,0.6022727,0.4939516,0.3961039);
+const vec4 WING_FIELD_SCALE = vec4(0.1277516,0.01774232,0.002565347,1.966901);
+const vec4 WING_FACE_SCALE = vec4(0.01760923,0.000908886,0.006004752,0.4955761);
+const vec4 WING_NEAR_SCALE = vec4(0.0179798,0.006399553,0.0001568482,0.1520564);		// For the charts below this height in the sheet.
+const float WING_NEAR = 0.7738693;
+// Offset and size of each chart in the three face sheets, and how those places
+// are found in the sheet with the wear of the walls.
+const vec4 WING_NORTH = vec4(0.002016129,0.001256281,0.4939516,0.2292714);
+const vec4 WING_EAST = vec4(0.5,0.001256281,0.4919355,0.2292714);
+const vec4 WING_SOUTH = vec4(0.002016129,0.2336683,0.4939516,0.2292714);
+const vec4 WING_WEST = vec4(0.5,0.2336683,0.4919355,0.2292714);
+const vec4 WING_FLOOR = vec4(0.002016129,0.4660804,0.4939516,0.3065327);
+const vec4 WING_CEILING = vec4(0.5,0.4660804,0.4939516,0.3065327);
+const vec4 WING_BOARD = vec4(0.002016129,0.7751256,0.5836694,0.2135678);
+const vec4 WING_CONSOLE = vec4(0.5907258,0.7751256,0.3770161,0.138191);
+const vec4 WING_RACKS = vec4(0.5907258,0.9158291,0.2137097,0.07851759);
+const vec2 WING_WEAR = vec2(1.,1.292208);
+// Middle and size of the board, of the face of the console and of the terminal
+// frame. WING_PANEL_UP is the upward edge of the console's face, in y and z.
+const vec3 WING_BOARD_AT = vec3(4.466,1.46,6.01);
+const vec2 WING_BOARD_SIZE = vec2(2.26,1.33);
+const vec3 WING_PANEL = vec3(2.18,1.148,4.671);
+const vec2 WING_PANEL_SIZE = vec2(1.46,0.86);
+const vec2 WING_PANEL_UP = vec2(0.95938,-0.282117);
+const vec3 WING_RACKS_AT = vec3(2.813,1.678,7.925);
+const vec2 WING_RACKS_SIZE = vec2(1.89,1.12);
 // The lamps, for their highlights: both tubes, then the row in the hood. The
 // colours are radiances in a level of one.
 const vec3 WING_TUBE_A = vec3(1.993,2.455,5.137);
@@ -38,8 +54,8 @@ const vec2 WING_VIEW_SHEET = vec2(384.,256.);
 const vec3 WING_SHARP = vec3(0.,0.,256.);
 const vec3 WING_SATIN = vec3(256.,0.,128.);
 const vec3 WING_DULL = vec3(256.,128.,64.);
-const vec4 WING_VIEW_SCALE = vec4(0.2528684,0.07846851,0.2027287,1.003048);
-const vec4 WING_VIEW_MEAN = vec4(0.004661796,0.0002185441,2.590505e-05,0.03886059);
-const vec4 WING_VIEW_X = vec4(-0.03579827,0.7706227,-0.6931401,-0.8172564);
-const vec4 WING_VIEW_Y = vec4(0.6800406,0.3670325,0.4675334,-0.08597814);
-const vec4 WING_VIEW_Z = vec4(-0.560941,-0.04015197,-0.2008232,-0.2075521);
+const vec4 WING_VIEW_SCALE = vec4(0.2528632,0.07846858,0.2027287,1.003048);
+const vec4 WING_VIEW_MEAN = vec4(0.004636853,0.0002205625,2.54667e-05,0.03888245);
+const vec4 WING_VIEW_X = vec4(-0.03449688,0.7708959,-0.6849227,-0.8152613);
+const vec4 WING_VIEW_Y = vec4(0.6827157,0.3653796,0.4679093,-0.08543093);
+const vec4 WING_VIEW_Z = vec4(-0.5574126,-0.03913642,-0.1974171,-0.2059093);

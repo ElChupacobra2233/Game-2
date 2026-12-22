@@ -73,6 +73,9 @@ The room of the extended shift has its own traced light and its own shell. Nothi
 |---|---|
 | `wing_plan.py` | Where the planes, the lamps, the ladder and the mats are. The scripts below read their places from it |
 | `wing_set.py`, `wing_prints.py` | `world/wing_set.glb`, the modelled shell, and the sheet with its plates, tags, pencil marks, screw holes, tape and cobwebs. About 15 seconds with Mitsuba. Run both after a change of the sheet's layout |
+| `wing_gear.py` | What stands and hangs in the room, called by `wing_set.py`: racks, battery, meter cabinet, terminal frame, stool, spare cords and the tie-line board |
+| `wing_board.py`, `wing_letters.py` | The sheet that lies flat over the whole tie-line board, and the letters of an engraving machine |
+| `wing_console.py` | The spillway console, both its sheet and `desk/spillway.glb`. Add `sheet` or `model` to make only that |
 | `wing_finishes.py` | Paint, tiles, slab, veneer and the wear that belongs to one place. Name sheets to make only those: `blocks tiles slab leaf wear` |
 | `wing_light.gd`, `wing_light.py` | The light |
 
@@ -83,9 +86,13 @@ python tools/station/wing_light.py --draft
 godot --headless --path game --import
 ```
 
-The first script writes the furnished room to `build/station/wing.bin`, one group per finish. A finish that `PAINT` in `wing_light.py` does not know is reported and counts as dark grey, so name it there with its mean linear colour. The second traces the layers `tubes`, `strip`, `lens` and `hall`. A draft costs 3.6 minutes of processor time and took seven minutes on four cores shared with other work. The final bake took 46 minutes under a heavier load, for roughly 25 minutes of processor time, reckoned from one timed layer. Neither has been timed on a quiet machine. Bake again after anything as large as a hand has moved. `--layers strip` traces only those layers and keeps the others from `build/station/wing_cache.npz`, `--only faces` or `--only cells` only that part of them, and `--pack` only packs the cache again, which is enough after a level in `world/wing.gd` has changed.
+The first script writes the furnished room to `build/station/wing.bin`, one group per finish. A finish that `PAINT` in `wing_light.py` does not know is reported and counts as dark grey, so name it there with its mean linear colour. The second traces the layers `tubes`, `strip`, `lens` and `hall`. A draft costs 3.6 minutes of processor time and took seven minutes on four cores shared with other work. The final bake took 46 minutes under a heavier load, for roughly 25 minutes of processor time, reckoned from one timed layer. Neither has been timed on a quiet machine. Bake again after anything as large as a hand has moved. `--layers strip` traces only those layers and keeps the others from `build/station/wing_cache.npz`, `--only faces` or `--only cells` only that part of them, `--only faces --charts board,console` only the faces that are named, and `--pack` only packs the cache again, which is enough after a level in `world/wing.gd` has changed.
 
 The light that goes out through the doorway stands in `wing_lamps.json`: for each source its colour, and for mains and battery the radiance of an even screen in the doorway that would send as much into the hall, and how that is spread between the sill and the lintel. `world/wing_leaves.gd` holds the short form for the game.
+
+Walls, floor and ceiling have charts of their own in the face sheets, and so have the board, the face of the console and the terminal frame, which are looked at from close by. Everything else reads the volume of 5 cm cells. The places of the charts stand in `wing_plan.py`.
+
+On the board and on the console a point takes its picture from the place where it lies on the face, so a key, a frame or a plate can be moved in the sheet and in the model by the same number. In `wing_board.py` and `wing_console.py` the names at the top hold those numbers, and `world/patch_board.gd` and `desk/telemetry.gd` hold the ones that the game needs: change both.
 
 Shaders of this room include `wing_light.gdshaderinc` and end in `ROOM_SURFACE` like those of the dispatch room. A finish of the dispatch room can be used as it is: `Wing.shader(path)` in `world/wing.gd` compiles it with the light of this room. `line_views.gd` takes stills with the light and the grading of the game.
 

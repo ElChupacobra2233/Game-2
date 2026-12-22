@@ -18,14 +18,14 @@ cords=['#d7452a','#d79e31','#60ad74','#4f9fcb','#ddd2aa','#9a5377']
 def font(px,variant='SansCondensed-Bold'):
     return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVu'+variant+'.ttf',px)
 
-def save(name,im,wear=1.):
+def save(name,im,wear=1.,keep=True):
     rgb=np.array(im,dtype=float)
     noise = rng.normal(size=rgb.shape[:2])
     grain=gaussian_filter(noise,1.2)
     scuff=gaussian_filter(rng.normal(size=noise.shape),(1.3,7))
     patina=gaussian_filter(rng.normal(size=noise.shape),7)
     rgb+=((noise*3.+grain*6.+scuff*18+patina*79)*wear)[:,:,None]
-    Image.fromarray(np.clip(rgb,0,255).astype(np.uint8)).save(OUT/(name+'.png'),optimize=True)
+    if keep: Image.fromarray(np.clip(rgb,0,255).astype(np.uint8)).save(OUT/(name+'.png'),optimize=True)
 
 def faceplate():
     im=Image.new('RGB',(2080,1200),base)
@@ -82,7 +82,9 @@ def faceplate():
         x,y=rng.integers(2080),rng.integers(1200)
         if 46<x<2030 and 47<y<1150 and rng.random()>.08: continue
         d.line((x,y,x+rng.normal()*9,y+rng.normal()*3),fill='#6d6652' if rng.random()<.7 else '#44362b',width=1)
-    save('tie_lines',im,.38)
+    # wing_board.py makes the board of the line room now. The grain of the sheets
+    # below still depends on what has been drawn up here.
+    save('tie_lines',im,.38,False)
 
 def plate(name,title,w,h,fg,bg,px):
     im=Image.new('RGB',(w,h),bg)
@@ -134,8 +136,3 @@ manual()
 wall()
 plate('relay_room','LINE ROOM',630,132,ivory,ink,82)
 plate('control','PATCH   /   TELEMETRY',876,126,ink,'#d2ab56',61)
-plate('keep_clear','KEEP CLEAR',586,115,ivory,red,66)
-plate('battery','EMERGENCY   DC',644,126,ivory,ink,55)
-plate('test_key','TEST',344,158,ink,'#d7e6d5',100)
-plate('cut_key','CUT',344,158,ivory,'#773929',100)
-plate('exit_key','STEP BACK',520,178,ink,'#d3a04c',72)

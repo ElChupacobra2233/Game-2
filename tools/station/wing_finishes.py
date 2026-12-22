@@ -429,7 +429,8 @@ def scale():
     import re
     text = (OUT.parent / 'wing_scale.gdshaderinc').read_text()
     vec = lambda name: np.array([float(v) for v in re.search(name + r' = vec\d\(([^)]*)\)', text)[1].split(',')])
-    return {k: vec('WING_' + k.upper()) for k in ('north', 'east', 'south', 'west', 'floor', 'ceiling')}
+    fit = np.tile(vec('WING_WEAR'), 2)
+    return {k: vec('WING_' + k.upper()) * fit for k in ('north', 'east', 'south', 'west', 'floor', 'ceiling')}
 
 
 SHEET = 992, 1232

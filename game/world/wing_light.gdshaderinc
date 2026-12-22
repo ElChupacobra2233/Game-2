@@ -82,7 +82,9 @@ vec3 room_tone(vec2 share) {
 }
 
 // Walls, floor and ceiling have charts of their own. All of them start at the
-// hall side of the doorway, so the floor runs on through it.
+// hall side of the doorway, so the floor runs on through it. So have the board,
+// the sloping face of the console and the terminal frame, with whatever stands
+// out from them by a few centimetres.
 bool room_chart(vec3 p, vec3 g, out vec2 uv) {
 	vec4 chart;
 	vec2 at = (p.xz-WING_LOW.xz)/(WING_HIGH.xz-WING_LOW.xz);
@@ -91,21 +93,47 @@ bool room_chart(vec3 p, vec3 g, out vec2 uv) {
 	} else if (g.y<-.72 && p.y>2.82) {
 		chart = WING_CEILING;
 	} else {
-		float down = 1.-p.y/WING_HIGH.y;
-		if (g.z>.72 && p.z<WING_WALLS.y+.03) {
-			chart = WING_NORTH;
-		} else if (g.z<-.72 && p.z>WING_HIGH.z-.03) {
-			chart = WING_SOUTH;
+		bool own = false;
+		vec3 near;
+		if (g.z>.72) {
+			if (p.z<WING_WALLS.y+.03) {
+				chart = WING_NORTH;
+			} else {
+				vec3 q = p-WING_PANEL;
+				near = vec3(vec2(q.x,dot(q.yz,WING_PANEL_UP))/WING_PANEL_SIZE,(q.z*WING_PANEL_UP.x-q.y*WING_PANEL_UP.y-.018)/.095);
+				chart = WING_CONSOLE;
+				own = true;
+			}
+		} else if (g.z<-.72) {
+			if (p.z>WING_HIGH.z-.03) {
+				chart = WING_SOUTH;
+			} else {
+				vec3 q = p-WING_RACKS_AT;
+				near = vec3(q.xy/WING_RACKS_SIZE,(q.z+.038)/.115);
+				chart = WING_RACKS;
+				own = true;
+			}
 		} else if (g.x>.72 && abs(p.x-WING_WALLS.x)<.03) {
 			chart = WING_WEST;
 			at.x = at.y;
-		} else if (g.x<-.72 && p.x>WING_HIGH.x-.03) {
-			chart = WING_EAST;
-			at.x = at.y;
+		} else if (g.x<-.72) {
+			if (p.x>WING_HIGH.x-.03) {
+				chart = WING_EAST;
+				at.x = at.y;
+			} else {
+				vec3 q = p-WING_BOARD_AT;
+				near = vec3(q.zy/WING_BOARD_SIZE,(q.x+.022)/.095);
+				chart = WING_BOARD;
+				own = true;
+			}
 		} else {
 			return false;
 		}
-		at.y = down;
+		at.y = 1.-p.y/WING_HIGH.y;
+		if (own) {
+			if (max(abs(near.x),max(abs(near.y),abs(near.z)))>.5) return false;
+			at = vec2(.5+near.x,.5-near.y);
+		}
 	}
 	uv = chart.xy+clamp(at,0.,1.)*chart.zw;
 	return true;
@@ -159,7 +187,7 @@ RoomLight room_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 		// How far a groove or a grain turns each source up or down.
 		vec4 turn = clamp(fall/max(vec4(tubes.y,strip.y,lens.y,hall.y),vec4(1e-9)),vec4(0.),vec4(2.4));
 		vec4 lit = texture(wing_faces,uv);
-		fall = lit*lit*lit*WING_FACE_SCALE*turn;
+		fall = lit*lit*lit*(uv.y>WING_NEAR ? WING_NEAR_SCALE : WING_FACE_SCALE)*turn;
 		tone = texture(wing_tones,uv);
 		vec4 share = texture(wing_shares,uv);
 		light.seen = share.xy;
@@ -217,7 +245,17 @@ float room_below(float x) {
 // that mirrors it into the eye has a certain slope, and all the slopes that do
 // lie in a narrow band. Count the facets of the face that fall into it. A floor
 // seen at a low angle draws a lamp out towards the viewer by itself this way.
+// The band of a long lamp close by is bent. A polished face shows only the piece
+// round the place that it mirrors, and that piece is as good as straight.
 float room_line(vec3 p, vec3 n, vec3 v, vec3 s, vec3 t, vec3 a, vec3 b, float radius, float alpha) {
+	vec3 r = 2.*dot(v,n)*n-v, e = b-a;
+	float total = length(e);
+	e /= total;
+	float turn = dot(e,r);
+	float near = (turn*dot(r,a-p)-dot(e,a-p))/max(1.-turn*turn,.02);
+	float reach = length(a+e*clamp(near,0.,total)-p)*(.35+7.*alpha);
+	b = a+e*clamp(near+reach,.001,total);
+	a += e*clamp(near-reach,0.,total-.001);
 	vec3 ha = normalize(a-p)+v, hb = normalize(b-p)+v;
 	vec2 ma = vec2(dot(ha,s),dot(ha,t))/max(dot(ha,n),.04);
 	vec2 mb = vec2(dot(hb,s),dot(hb,t))/max(dot(hb,n),.04);

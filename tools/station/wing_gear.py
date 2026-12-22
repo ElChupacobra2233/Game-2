@@ -407,9 +407,16 @@ def jar(put, n, rng):
         x, z = s*.1380, -.0300
         put("strap_lead", lathe([(.0240, 0, 0), (.0235, .0040, 0), (.0160, .0085, 0), (.0132, .0360, 0)], 10, 0.).kept(.3).move(x, top, z))
         put("steel", nut(.0100, .0080, 6, 30*n+20*s).turn("x", -90).move(x, top+.0390, z))
-    # Vent cap with its holes, and a plug for the hydrometer beside it.
-    put("urea" if n % 3 else "porcelain", lathe([(.0270, 0, 0), (.0280, .0060, 0), (.0262, .0140, 0), (.0225, .0215, 0), (.0140, .0270, 0), (0, .0280)], 14, 0.).kept(.4).move(0, top, .0100).shade(.78).shade(dirt(890+n, .03, .35)))
-    for k in range(5): put("void", disc(.0022, .0200*cos(k*1.2566+.3), .0200*sin(k*1.2566+.3), 0, 5).turn("x", -90).move(0, top+.0222, .0100))
+    # Vent cap: a fluted collar to turn it by, a flat crown with its holes, and on
+    # two cells the porcelain thimble that came with the last lot.
+    late = n in (2, 5)
+    a = np.arange(24)*pi/12
+    collar = np.column_stack([a*0, a*0]) + np.stack([(.0270-.0016*(np.arange(24) % 2))*np.cos(a), (.0270-.0016*(np.arange(24) % 2))*np.sin(a)], 1)
+    put("jar", plate(collar[::-1]*[1, -1], .0150, .0012).turn("x", -90).kept(.3).move(0, top, .0100).shade((.62, .42, .75)[n % 3]).shade(dirt(890+n, .03, .45)))
+    if late: put("porcelain", lathe([(.0190, .0150, 0), (.0186, .0330, 0), (.0150, .0410, 0), (.0085, .0445, 0), (0, .0450)], 14, 0.).kept(.4).move(0, top, .0100).shade(.72).shade(dirt(895+n, .03, .45)))
+    else:
+        put("jar", lathe([(.0115, .0150, 0), (.0105, .0190, 0), (0, .0200)], 10, 0.).kept(.3).move(0, top, .0100).shade((.62, .42, .75)[n % 3]))
+        for k in range(4): put("void", disc(.0020, .0175*cos(k*pi/2+.3+n), .0175*sin(k*pi/2+.3+n), 0, 5).turn("x", -90).move(0, top+.0153, .0100))
     if n != 5: put("bakelite", lathe([(.0125, 0, 0), (.0120, .0095, 0), (0, .0110)], 8, 0.).kept(.3).move(.0640, top, .0800))
     else: put("void", lathe([(.0095, .0006, 0), (0, .0008)], 8, 0.).move(.0640, top, .0800))
     put("prints", card(f"cell_{n % 4}", .2320, .0512).turn("z", rng.normal(0, .5)).move(-.0400, .1010, d/2+.0046).shade(rng.uniform(.80, 1.)))
@@ -437,18 +444,26 @@ def ribbon_flat(path, wide, thick):
     return join(parts)
 
 
-def growth(rng, r, green):
-    """Sulphate that has bloomed on a post: lumps on lumps."""
+# The smallest solid that still passes for round: corners and faces.
+GOLD = (1+5**.5)/2
+GRAIN = np.array([(0, 1, GOLD), (0, -1, GOLD), (0, 1, -GOLD), (0, -1, -GOLD), (1, GOLD, 0), (-1, GOLD, 0), (1, -GOLD, 0), (-1, -GOLD, 0), (GOLD, 0, 1), (-GOLD, 0, 1), (GOLD, 0, -1), (-GOLD, 0, -1)])/(1+GOLD**2)**.5
+GRAIN_FACES = [(i, j, k) for i in range(12) for j in range(12) for k in range(12) if i < j and i < k and j != k
+               and max(np.linalg.norm(GRAIN[i]-GRAIN[j]), np.linalg.norm(GRAIN[j]-GRAIN[k]), np.linalg.norm(GRAIN[i]-GRAIN[k])) < 1.1 and np.linalg.det(GRAIN[[i, j, k]]) > 0]
+
+
+def growth(rng, r, green, count):
+    """Sulphate that has bloomed on a post: grains that have grown over one another
+    like the head of a cauliflower. The stain round it is a decal."""
     out = []
-    for _ in range(int(rng.integers(4, 6))):
-        q = r*rng.uniform(.35, .85)
-        f = lumps(int(rng.integers(1, 9999)), q*1.5)
-        ball = lathe([(.80, -.35, 0), (1., .10, 0), (.62, .62, 0), (0, .85)], 7, 0.)
-        ball = Mesh(ball.p*q, ball.n, ball.t, 1.).warp(lambda p: p*(1+.42*f(p))[:, None])
-        a, far = rng.uniform(0, 2*pi), r*rng.uniform(.2, 1.)
-        k = np.clip(green+rng.uniform(-.35, .35), 0, 1)
-        tone = np.array([.80, .80, .74])*(1-k)+np.array([.40, .66, .60])*k
-        out.append(ball.move(far*cos(a), q*.25, far*sin(a)).shade(tone*rng.uniform(.75, 1.05)))
+    for k in range(count):
+        # The first ones are the heart of it, the last ones have rolled away.
+        far, a = r*min(1.25, .95*(k/count)**.8+abs(rng.normal(0, .12))), rng.uniform(0, 2*pi)
+        q = r*rng.uniform(.20, .36)*(1.15-.55*far/r)
+        mix = np.clip(green+rng.normal(0, .28), 0, 1)
+        tone = (np.array([.92, .91, .84])*(1-mix)+np.array([.42, .72, .66])*mix)*rng.uniform(.75, 1.05)
+        y = r*.62*max(0, 1-(far/r)**1.6)
+        grain = Mesh(GRAIN*q*[1, rng.uniform(.65, .95), 1], GRAIN, GRAIN_FACES, 1.).turn("y", rng.uniform(0, 70)).turn("x", rng.uniform(-25, 25))
+        out.append(grain.move(far*cos(a), y, far*sin(a)).shade(tone))
     return join(out)
 
 
@@ -458,8 +473,9 @@ def spill(fx, post_, rng):
     heavy = {(5, 1): (.030, .9), (6, -1): (.026, .5), (1, 1): (.027, .2), (3, 1): (.020, .7), (4, -1): (.022, .1), (0, -1): (.018, .8), (7, 1): (.024, .3), (2, -1): (.016, .4), (6, 1): (.013, .1), (1, -1): (.012, .9)}
     for (n, s), (r, green) in heavy.items():
         p = post_[n, s]
-        fx.add("salt", growth(rng, r, green).move(p[0], p[1]-.0360, p[2]+.0100))
-        if r > .02: fx.add("salt", growth(rng, r*.6, green).move(p[0]+rng.uniform(-.02, .02), p[1]-.0020, p[2]))
+        fx.add("salt", growth(rng, r, green, 20 if r > .02 else 9).move(p[0]+.0060*s, p[1]-.0360, p[2]+.0150))
+        fx.add("cobweb", flat(card("acid_"+"ab"[n % 2], r*4.6, r*3.4).turn("z", rng.uniform(0, 360))).move(p[0], p[1]-.0352, p[2]+.0100))
+        if r > .02: fx.add("salt", growth(rng, r*.55, green, 8).move(p[0]+rng.uniform(-.012, .012), p[1]+.0020, p[2]+.0060))
     for k, (n, s, wide) in enumerate(((5, 1, .062), (6, -1, .050), (1, 1, .056), (3, 1, .040), (0, -1, .044), (7, 1, .046))):
         p = post_[n, s]
         fx.add("cobweb", card("run_"+"abc"[k % 3], wide, wide*(2.3+.5*(k % 2))).move(p[0]+rng.uniform(-.02, .02), p[1]-.0900-wide*.9, .3850+JAR[2]/2+.0060))
@@ -636,9 +652,9 @@ def jumpers(fx, rng, colours):
         out = rng.uniform(.078, .104)
         path = [p, p+[rng.uniform(-.006, .006), -.018, .012], ((2*p[0]+q[0])/3, (p[1]+low)/2, out), ((p[0]+q[0])/2, low, out+.004), ((p[0]+2*q[0])/3, (q[1]+low)/2, out), q+[rng.uniform(-.006, .006), -.016, .012], q]
         tone = np.array([(.74, .68, .54), (.58, .20, .13), (.70, .62, .44), (.32, .40, .30)][k % 4])*rng.uniform(.8, 1.05)
-        fx.add("strand", tube(curve(path, 3), .00125, n=3, e=1.).shade(tone))
+        fx.add("strand", tube(curve(path, 5), .00125, n=3, e=1.).shade(tone))
         # Twisted pair: the second wire keeps to the first.
-        twin = curve(path, 3)
+        twin = curve(path, 5)
         s = np.linspace(0, 1, len(twin))
         if k % 2 == 0: fx.add("strand", tube(twin+np.stack([.0021*np.sin(40*s), .0021*np.cos(40*s), .0010*np.sin(40*s+1.)], 1), .00125, n=3, e=1.).shade(np.array([.70, .66, .56])*rng.uniform(.7, 1.)))
     # Ends that were cut off and left, some taped.
@@ -764,7 +780,9 @@ def board():
         for b in (art.FIELD[1]+.012, art.FIELD[3]-.012): fx.add("tin", stud(.0044, .0018, 8).move(a, b, .0022)); fx.add("seal", slot(.0042, .0039, 900*a+500*b).move(a, b, 0))
     rim = lambda t, high: [(0, .0004), (0, high*.80), (t*.18, high), (t*.82, high), (t, high*.72), (t, 0)]
     face_(surround_(*art.WINDOW, rim(.016, .0120)), surround_(*art.CHECK, rim(.012, .0100)))
-    for x0, y0, x1, y1 in (art.WINDOW, art.CHECK): fx.add("enamel_black", Mesh([[x0, y0, .0012], [x1, y0, .0012], [x1, y1, .0012], [x0, y1, .0012]], np.tile([0, 0, 1.], (4, 1)), [(0, 1, 2), (0, 2, 3)]))
+    # Dark glass in the header. The figures of the counters lie behind the other one.
+    x0, y0, x1, y1 = art.CHECK
+    face_(Mesh([[x0, y0, .0012], [x1, y0, .0012], [x1, y1, .0012], [x0, y1, .0012]], np.tile([0, 0, 1.], (4, 1)), [(0, 1, 2), (0, 2, 3)]))
     kw, kh = art.KEY
     for i, v in enumerate(art.ROWS):
         for u in (art.TEST, art.CUT):

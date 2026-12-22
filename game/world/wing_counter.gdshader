@@ -10,6 +10,7 @@ const vec2 BOARD = vec2(2.121,1.205);
 // Left edge and foot of the figures on the sheet, their pitch and height.
 const vec4 FIGURES = vec4(-.930,-.489,.0800,.0750);
 const float ROUND = .0600;
+const float WIDE = .0437;		// A drum is narrower than its place on the sheet.
 
 void fragment() {
 	int row = clamp(int(floor((1.715-room_position.y)/.113+.5)),0,5);
@@ -17,8 +18,8 @@ void fragment() {
 	float turn = place[drum]-(UV.y-.5);
 	float figure = floor(turn+.5);
 	float off = turn-figure;
-	vec2 at = vec2(FIGURES.x+(mod(figure,11.)+UV.x)*FIGURES.z,FIGURES.y+.5*FIGURES.w-off*ROUND);
-	vec2 dx = vec2(dFdx(UV.x)*FIGURES.z,dFdx(UV.y)*ROUND)/BOARD, dy = vec2(dFdy(UV.x)*FIGURES.z,dFdy(UV.y)*ROUND)/BOARD;
+	vec2 at = vec2(FIGURES.x+(mod(figure,11.)+.5)*FIGURES.z+(UV.x-.5)*WIDE,FIGURES.y+.5*FIGURES.w-off*ROUND);
+	vec2 dx = dFdx(UV)*vec2(WIDE,ROUND)/BOARD, dy = dFdy(UV)*vec2(WIDE,ROUND)/BOARD;
 	vec3 ink = room_linear(textureGrad(surface,at/BOARD*vec2(1.,-1.)+.5,dx*vec2(1.,-1.),dy*vec2(1.,-1.)).rgb);
 	// The frame of the window keeps the light off the ends of the turn. A grain
 	// of wheat burns behind it on the station battery.

@@ -14,7 +14,6 @@ python tools/desk/telephone.py
 python tools/desk/stoneware.py
 python tools/desk/props.py
 python tools/duty/mill.py
-python tools/desk/hydro.py
 python tools/desk/grip.py
 python tools/desk/writer.py
 python tools/desk/dub.py
@@ -31,13 +30,12 @@ godot --headless --path game --editor --import
 | `finishes.py` | Double-shot keys, button wells, convex wear, stamped vents and the CRT return |
 | `stoneware.py` | Slipped rim, pulled handle, thumb wear and original cherry illustration |
 | `props.py` | Desk, chrome hook switches, Kit's cassette, VHF plate, controls and hinged guides |
-| `hydro.py` | Line room relief selector, route keys, annunciators and scales |
 | `grip.py` | Receiver hand, nails, joint creases and fingertip details |
 | `tailor.py` | Uniform sleeves, cuff seams and loose stitches shared by both grips |
 | `writer.py` | Tripod writing grip, skin detail and worn red pencil |
 | `dub.py` | C–2 case, removable two-track review head, mechanical counter and transcript stock |
 
-`props.py`, `hydro.py`, `grip.py`, `writer.py` and `dub.py` use Blender's BVH for a short-range ambient occlusion pass. The baked vertex colors travel with each mesh. Geometry, normals, faces and the baker script identify each cache entry under `build/desk/occlusion`. Removing the cache forces fresh bakes.
+`props.py`, `grip.py`, `writer.py` and `dub.py` use Blender's BVH for a short-range ambient occlusion pass. The baked vertex colors travel with each mesh. Geometry, normals, faces and the baker script identify each cache entry under `build/desk/occlusion`. Removing the cache forces fresh bakes.
 
 The lamp and microphone come from `game/fixtures`. `game/duty` supplies the stained oak veneer and paper log. The survey art and annotations live in `game/art`.
 

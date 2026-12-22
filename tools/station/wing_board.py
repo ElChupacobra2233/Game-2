@@ -21,9 +21,6 @@ from hall_papers import ROOT, border, noise, paper, rgb, smooth
 from wing_letters import engrave, span
 
 OUT = ROOT/"game/world/finishes"
-WIDE, HIGH = 2.121, 1.205		# Inside the oak.
-w, h = 2048, 1164
-S = w/WIDE
 ORIGINS = ("DAM", "SPUR", "GRANGE", "EAST", "DESK", "OLD")
 RETURNS = ("SHERIFF", "FIRE", "TOWER", "MEDIC", "TAPE", "SHUNT")
 COLORS = ("d7452a", "d79e31", "60ad74", "4f9fcb", "ddd2aa", "9a5377")
@@ -49,15 +46,15 @@ PLATES = {
     "route": (-.2280, .3520, .2300, .3880, [("SELECT LINE ▸ ROUTE", 0, .3605, .0190, "m")]),
     "destination": (.4120, .3520, .8360, .3880, [("DESTINATION", .6240, .3605, .0190, "m")]),
     "from": (.8560, .3520, .9700, .3880, [("FROM", .9130, .3605, .0190, "m")]),
-    "help": (-.9600, -.5470, .6400, -.5130, [("TEST TO LISTEN  /  CUT TO DISCONNECT  /  NEW ROUTES REPLACE EXISTING CONNECTIONS", -.1600, -.5385, .0165, "m")]),
-    "release": (.7620, -.5480, .8920, -.5210, [("RELEASE", .8270, -.5410, .0130, "m")]),
+    "help": (-.9600, -.5550, .6400, -.5210, [("TEST TO LISTEN  /  CUT TO DISCONNECT  /  NEW ROUTES REPLACE EXISTING CONNECTIONS", -.1600, -.5468, .0168, "m")]),
+    "release": (.7600, -.3995, .8940, -.3705, [("RELEASE", .8270, -.3925, .0150, "m")]),
 }
+# Two of them came later, with the colours the other way round.
+PALE = ("help", "release")
 SCREWS = [(s*1.009, -.546+.273*i) for s in (-1, 1) for i in range(5)]+[(-.961+.961*i, s*.572) for s in (-1, 1) for i in range(3)]
 # Figures of the counters lie under the glass of the display line, where nobody
 # sees them: 0 to 9 and a dash.
 FIGURES = (-.930, -.489, .0800, .0750)				# Left, foot, pitch, height.
-rng = np.random.default_rng(1961)
-gx, gy = np.meshgrid((np.arange(w)+.5)/S-WIDE/2, HIGH/2-(np.arange(h)+.5)*HIGH/h)
 
 
 class Face:
@@ -67,7 +64,15 @@ class Face:
         self.depth, self.metal, self.kind = np.zeros((h, w)), np.zeros((h, w)), np.ones((h, w))
 
 
-face = Face()
+def lay(wide, high, across, down):
+    """Clear the bench for a sheet of this size, in metres and in pixels."""
+    global WIDE, HIGH, w, h, S, gx, gy, face
+    WIDE, HIGH, w, h, S = wide, high, across, down, across/wide
+    gx, gy = np.meshgrid((np.arange(w)+.5)/S-WIDE/2, HIGH/2-(np.arange(h)+.5)*HIGH/h)
+    face = Face()
+
+
+lay(2.121, 1.205, 2048, 1164)		# Inside the oak.
 
 
 def window(x0, y0, x1, y1):
@@ -179,7 +184,7 @@ def panel():
     face.kind[:] = 1-np.clip(primer+metal, 0, 1)
 
 
-def laminate(x0, y0, x1, y1, lines, seed, ground="1a1a18", core="cdbf9b"):
+def laminate(x0, y0, x1, y1, lines, seed, ground="1a1a18", core="cdbf9b", rough=.40):
     """Black sheet with a cream core, cut by a pantograph and screwed down."""
     at, n, m = window(x0, y0, x1, y1)
     cut = engrave(n, m, [(text, (x-x0)*S, (y1-y)*h/HIGH, size*S, max(1.5, size*S*.155), anchor) for text, x, y, size, anchor in lines], .2, seed)
@@ -200,7 +205,7 @@ def laminate(x0, y0, x1, y1, lines, seed, ground="1a1a18", core="cdbf9b"):
         for cy in ((.0085, y1-y0-.0085) if y1-y0 > .06 else ((y1-y0)/2,)):
             q = np.hypot(np.arange(n)[None]-cx*S, np.arange(m)[:, None]-cy*S)
             page *= (1-.55*np.exp(-(np.maximum(q-3.4, 0)/2.2)**2))[..., None]
-    put(at, np.clip(page, 0, 1), np.clip(.34+.10*(cloud-.5)+.35*film+.30*cut+.2*hair, .2, .9), -.0006*cut)
+    put(at, np.clip(page, 0, 1), np.clip(rough+.10*(cloud-.5)+.35*film+.30*cut+.2*hair, .2, .9), -.0006*cut)
 
 
 def designation(x0, x1, y, number, name, seed, chip=None):
@@ -225,7 +230,7 @@ def designation(x0, x1, y, number, name, seed, chip=None):
         tone = (tone*.80+tone@np.array([.3, .5, .2])*.20)*.84
         tint = tone*(.86+.30*(noise(n, m, 40, seed+8)-.5))[..., None]
         figure = engrave(n, m, [(number, (a+b)/2, m*.5+.0165*S, .0330*S, .0056*S, "m")], 0, seed)
-        dark = rgb("191614") if tone.mean() > .30 else rgb("cfc3a2")
+        dark = rgb("191614") if tone@np.array([.3, .59, .11]) > .50 else rgb("d8ccaa")
         tint = tint*(1-figure[..., None])+dark*figure[..., None]
         tint = tint*(1-worn[..., None]*.8)+rgb("a4987a")*worn[..., None]*.8
         page = page*(1-inside[..., None])+tint*inside[..., None]
@@ -351,12 +356,27 @@ def hammer():
     Image.fromarray((np.clip(sheet, 0, 1)*255+.5).astype("u1"), "RGBA").save(OUT/"wing_hammer.png", optimize=True)
 
 
+def store(name, half):
+    """Colour and roughness at full size, slopes, bare metal and finish at half."""
+    ly, lx = np.gradient(nd.gaussian_filter(face.depth, .6), HIGH/h, WIDE/w)
+    colour = np.concatenate([np.clip(face.colour, 0, 1), np.clip(face.rough, 0, 1)[..., None]], -1)
+    Image.fromarray((colour*255+.5).astype("u1"), "RGBA").save(OUT/f"{name}.png", optimize=True)
+    # Slopes lean away from the higher side. A row further down is lower on the board.
+    relief = np.stack([np.clip(.5-.5*lx, 0, 1), np.clip(.5+.5*ly, 0, 1), np.clip(face.metal, 0, 1), np.clip(face.kind, 0, 1)], -1)
+    small = np.stack([np.asarray(Image.fromarray(relief[..., k].astype("f4")).resize(half, Image.BOX)) for k in range(4)], -1)
+    Image.fromarray((small*255+.5).astype("u1"), "RGBA").save(OUT/f"{name}_relief.png", optimize=True)
+
+
 def build():
     panel()
     field()
-    for k, (x0, y0, x1, y1, lines) in enumerate(PLATES.values()): laminate(x0, y0, x1, y1, lines, 200+13*k)
+    for k, (name, (x0, y0, x1, y1, lines)) in enumerate(PLATES.items()):
+        # The two long ones hang close under the lamp and shone in everybody's eyes
+        # until somebody took steel wool to them.
+        laminate(x0, y0, x1, y1, lines, 200+13*k, *(("bcae89", "1b1a17") if name in PALE else ()), rough=.56 if name in ("name", "title") else .42)
     bezel(*WINDOW, .016, 301)
     bezel(*CHECK, .012, 311)
+    face.rough[window(*CHECK)[0]] = .10
     for i, y in enumerate(ROWS):
         designation(*CARDS[0], y, str(i+1), ORIGINS[i], 500+7*i, COLORS[i])
         designation(*CARDS[1], y, "0"+str(i+1), RETURNS[i], 560+7*i)
@@ -366,15 +386,9 @@ def build():
         x, wide, high = COUNTER
         bezel(x-wide/2, y-high/2, x+wide/2, y+high/2, .0085, 360+i)
     bezel(BACK[0]-BACK_KEY[0]/2-.0015, BACK[1]-BACK_KEY[1]/2-.0015, BACK[0]+BACK_KEY[0]/2+.0015, BACK[1]+BACK_KEY[1]/2+.0015, .0100, 390)
-    keycap(*BACK, *BACK_KEY, "STEP BACK", .0245, 820, "b27a2e", "1d1712", .30)
+    keycap(*BACK, *BACK_KEY, "STEP BACK", .0250, 820, "654a2a", "dccfa6", .30)
     figures()
-    ly, lx = np.gradient(nd.gaussian_filter(face.depth, .6), HIGH/h, WIDE/w)
-    colour = np.concatenate([np.clip(face.colour, 0, 1), np.clip(face.rough, 0, 1)[..., None]], -1)
-    Image.fromarray((colour*255+.5).astype("u1"), "RGBA").save(OUT/"wing_board.png", optimize=True)
-    # Slopes lean away from the higher side. A row further down is lower on the board.
-    relief = np.stack([np.clip(.5-.5*lx, 0, 1), np.clip(.5+.5*ly, 0, 1), np.clip(face.metal, 0, 1), np.clip(face.kind, 0, 1)], -1)
-    small = np.stack([np.asarray(Image.fromarray(relief[..., k].astype("f4")).resize((1024, 584), Image.BOX)) for k in range(4)], -1)
-    Image.fromarray((small*255+.5).astype("u1"), "RGBA").save(OUT/"wing_board_relief.png", optimize=True)
+    store("wing_board", (1024, 584))
     hammer()
     for name in ("wing_board", "wing_board_relief", "wing_hammer"):
         print(f"{name}.png  {(OUT/(name+'.png')).stat().st_size/1e6:.2f} MB")

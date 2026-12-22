@@ -26,5 +26,13 @@ LAMP_AT = np.array([4.118, 2.214])
 # The emergency lens looks into the room from above the doorway.
 LENS = np.array([1.112, 2.412, 5.63])
 
+# Three things in this room are looked at from close by: the board, the sloping
+# face of the console and the terminal frame. Middle, width and height of each.
+BOARD, BOARD_SIZE = np.array([4.466, 1.460, 6.010]), (2.26, 1.33)
+PANEL, PANEL_SIZE, PANEL_TILT = np.array([2.18, 1.148, 4.671]), (1.46, .86), .286
+RACKS, RACKS_SIZE = np.array([2.813, 1.678, 7.925]), (1.89, 1.12)
+PANEL_UP = np.array([0., np.cos(PANEL_TILT), -np.sin(PANEL_TILT)])
+PANEL_OUT = np.array([0., np.sin(PANEL_TILT), np.cos(PANEL_TILT)])
+
 # Where the pipes on the meter cabinet meet the slab. _racks() ends them at 2.66.
 RISERS = ((3.492, 4.298), (3.777, 4.298))

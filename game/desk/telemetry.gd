@@ -1,21 +1,25 @@
-extends Node3D
+extends "res://world/fixtures.gd"
 ## Full-shift remote spillway board. The simulation is authoritative, even after a transfer.
+## It stands in the line room and takes the light that was traced there. The model
+## and the sheet on its face come from tools/station/wing_console.py.
 signal action_requested(id: String)
 signal close_requested
 signal feedback_requested(id: String)
 
 const Wing := preload("res://world/wing.gd")
-const Stock := preload("res://world/stock.gd")
-const LEGEND := preload("res://world/wing_legend.gdshader")
-const HOUSING := preload("res://desk/spillway.glb")
-const PRINT := preload("res://desk/instrument.png")
-const TEXTURE := preload("res://desk/bakelite.png")
+const Goods := preload("res://world/wing_stock.gd")
+const PRINT := preload("res://world/finishes/wing_console.png")
 const Display := preload("res://desk/terminal.gd")
 const PLATE := Vector3(0.,1.148,.151)
 const TILT := -.286
 const ROUTES := ["HOLD","NORTH","MILL","SOUTH"]
 const FLOODS := ["PRESSURE RISES","WETS RIDGE CUT","WETS PACKING SPUR","WETS EAST BANK CAMP"]
 const INDICATORS := ["Mains","Battery","Alarm","Ready","Route0","Route1","Route2","Route3","Selected"]
+## Where the moving parts stand on the face, from its middle.
+const KEYS := [Vector3(-.511,-.211,.02),Vector3(-.261,-.211,.02),Vector3(-.011,-.211,.02),Vector3(.239,-.211,.02),Vector3(.51,-.212,.02),Vector3(.541,.321,.02)]
+const DIAL := Vector3(-.469,.106,.0165)
+const RATE := Vector3(-.125,.0409,.0105)
+const CARRIAGE := Vector3(-.511,-.146,.003)
 const COLD := Color("3e423b")
 const WHITE := Color("fff7d5")
 const AMBER := Color("ffad36")
@@ -27,15 +31,15 @@ const STANDOFF := 1.146
 const SET := 4
 const BACK := 5
 
-var _housing: Node3D
-var _dial: MeshInstance3D
-var _rate: MeshInstance3D
-var _sled: MeshInstance3D
-var _keys: Array[MeshInstance3D] = []
+var _dial: Node3D
+var _rate: Node3D
+var _sled: Node3D
+var _keys: Array[Node3D] = []
 var _rest: Array[Vector3] = []
 var _selected_home := Vector3.ZERO
-var _materials := {}
 var _lamps := {}
+var _pilots := PackedVector4Array()
+var _turned := Vector2.INF
 var _head_display := Display.new(true)
 var _rate_display := Display.new(true)
 var _ticker := Display.new(true)
@@ -66,23 +70,22 @@ var _board_basis := Basis(Vector3.RIGHT,TILT)
 func _ready() -> void:
 	name = "Spillway"
 	position = Vector3(2.18,0.,4.52)
-	_housing = HOUSING.instantiate()
-	add_child(_housing)
-	for mesh in _housing.find_children("*","MeshInstance3D",true,false):
-		for i in mesh.mesh.get_surface_count():
-			var source: StandardMaterial3D = mesh.mesh.surface_get_material(i)
-			var key := source.resource_name
-			if not _materials.has(key):
-				_materials[key] = _paint(key,source)
-			mesh.set_surface_override_material(i,_materials[key])
-	_dial = _housing.get_node("HeadNeedle")
-	_rate = _housing.get_node("TrendNeedle")
-	_sled = _housing.get_node("Selection")
+	_layer = Wing.LAYER
+	_traced = true
+	_weathered = true
+	_palette()
+	Goods.fill(self)
+	_hardware = Goods.hardware()
+	_fixture(self,"housing")
+	_dial = _part("needle_head",DIAL)
+	_rate = _part("needle_trend",RATE)
+	_sled = _part("sled",CARRIAGE)
 	_selected_home = _sled.position
-	for key in ["Key0","Key1","Key2","Key3","SetKey","ReturnKey"]:
-		var cap: MeshInstance3D = _housing.get_node(key)
-		_keys.append(cap)
-		_rest.append(cap.position)
+	for i in 6:
+		_keys.append(_part("key_"+str(i),KEYS[i]))
+		_rest.append(_keys[i].position)
+	_batch_static()
+	_pilots.resize(INDICATORS.size())
 	_head_display.set_shader_parameter("phosphor",Color("ffd16b"))
 	_rate_display.set_shader_parameter("phosphor",Color("91efc1"))
 	_ticker.set_shader_parameter("phosphor",Color("a7e4da"))
@@ -104,56 +107,52 @@ func _ready() -> void:
 	add_child(_camera)
 	_camera.current = false
 	_camera.transform = Transform3D(_board_basis,PLATE+_board_basis.z*STANDOFF)
-	# It stands in the line room and takes the light that was traced there.
-	for part: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false): part.layers = Wing.LAYER
-	for display in [_ticker,_head_display,_rate_display]: display.shader = Wing.shader(display.PHOSPHOR.resource_path)
+	_glasses()
 	sync({})
 	_first = true
 
-func _paint(key: String, source: StandardMaterial3D) -> Material:
-	match key:
-		"HeadReadout": return _head_display
-		"RateReadout": return _rate_display
-		"Marquee": return _ticker
-	var mat: StandardMaterial3D = source.duplicate()
-	# Some glTF imports disable vertex albedo on single-tone needle meshes.
-	mat.vertex_color_use_as_albedo = true
-	if key in INDICATORS:
-		mat.emission_enabled = true
-		mat.emission_energy_multiplier = 0.
-		mat.albedo_color = COLD
-	elif key in ["Ivory","PanelInk","RouteInk"]:
-		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		mat.albedo_texture = PRINT
-		mat.roughness = .72
-		mat.albedo_color = Color(.78,.78,.78) if key=="Ivory" else Color(.85,.85,.85)
-		mat.emission_enabled = true
-		mat.emission_texture = PRINT
-		mat.emission = Color("fff0db")
-		mat.emission_energy_multiplier = .48
-		mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-	else:
-		mat.albedo_texture = TEXTURE
-		mat.roughness_texture = TEXTURE
-		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
-		mat.roughness = minf(1.,mat.roughness*1.31+.048)
-	var made := Stock.from(mat)
-	if key in ["Ivory","PanelInk","RouteInk"]:
-		made.shader = LEGEND
-		made.set_shader_parameter("cap",key=="Ivory")
-	else:
-		made.shader = Wing.shader(made.shader.resource_path)
-	return made
+func _kit() -> String:
+	return "res://desk/spillway.glb"
 
+func _lit(path: String) -> Shader:
+	return Wing.shader(path)
+
+func _stuff(stock: StandardMaterial3D) -> float:
+	return Goods.stuff(stock)
+
+func _is_hardware(mat: StandardMaterial3D) -> bool:
+	return not Goods.laid(mat) and super(mat)
+
+## A part with a frame of its own on the sloping face.
+func _part(title: String, at: Vector3) -> Node3D:
+	var node := _at(self,PLATE+_board_basis*at,0.,true)
+	node.basis = _board_basis
+	_fixture(node,title)
+	_batch_unit(node)
+	return node
+
+func _glasses() -> void:
+	for pane in [[_ticker,Vector3(0,-.313,.002),Vector2(1.248,.055)],[_head_display,Vector3(-.411,-.074,.002),Vector2(.165,.043)],[_rate_display,Vector3(-.125,.056,.002),Vector2(.191,.043)]]:
+		var quad := QuadMesh.new()
+		quad.size = pane[2]
+		var glass := MeshInstance3D.new()
+		add_child(glass)
+		glass.mesh = quad
+		glass.transform = Transform3D(_board_basis,PLATE+_board_basis*pane[1])
+		glass.layers = _layer
+		glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pane[0].shader = Wing.shader(pane[0].PHOSPHOR.resource_path)
+		glass.material_override = pane[0]
+
+## A cold lamp shows the colour of its own cap.
 func _lamp(key: String, color: Color) -> void:
 	if _lamps.get(key,null)==color:
 		return
 	_lamps[key] = color
-	var mat: Stock = _materials[key]
-	var lit := color != COLD
-	mat.albedo_color = color.darkened(.62) if lit else COLD
-	mat.emission = color
-	mat.emission_energy_multiplier = (.85 if _battery else 1.1) if lit else 0.
+	var i := INDICATORS.find(key)
+	var glass: Color = [GREEN,AMBER,RED,GREEN,WHITE,WHITE,WHITE,WHITE,AMBER][i] if color==COLD else color
+	_pilots[i] = Vector4(glass.r,glass.g,glass.b,0. if color==COLD else .85 if _battery else 1.1)
+	_surface[_mat.pilots].set_shader_parameter("pilot",_pilots)
 
 func sync(state: Dictionary) -> void:
 	var data: Dictionary = state.get("panel",{})
@@ -259,8 +258,12 @@ func _process(delta: float) -> void:
 	_press_time = maxf(0.,_press_time-delta)
 	_needle_head = lerpf(_needle_head,_head,1.-exp(-4.5*delta))
 	_needle_trend = lerpf(_needle_trend,_trend,1.-exp(-7.2*delta))
-	_dial.basis = Basis(_board_basis.z,deg_to_rad(135.-54.*(_needle_head-7.)))
-	_rate.basis = Basis(_board_basis.z,deg_to_rad(-82.*_needle_trend))
+	var turned := Vector2(54.*(_needle_head-7.)-135.,82.*_needle_trend)*PI/180.
+	if not turned.is_equal_approx(_turned):
+		_turned = turned
+		_dial.basis = _board_basis*Basis(Vector3.FORWARD,turned.x)
+		_rate.basis = _board_basis*Basis(Vector3.FORWARD,turned.y)
+		_surface[_mat.console].set_shader_parameter("needles",turned)
 	_sled.position.x = move_toward(_sled.position.x,_selected_home.x+.25*_choice,delta*2.71)
 	for j in _keys.size():
 		var stroke := -.009 if j==_gate else 0.

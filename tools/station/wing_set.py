@@ -173,10 +173,10 @@ def door():
         rim = [(0, 0), (.0200, 0), (.0200, .0030), (.0165, .0052), (.0040, .0056), (.0006, .0040)]
         dents = lumps(330+side, .16)
         bent = lambda p, side=side: p+np.stack([0*p[:, 0], .0022*dents(p), -.0045*bump(p*[1, 1, 0], (.11*side, .352, 0), .045)-.0030*bump(p*[1, 1, 0], (-.19, .47, 0), .03)], 1)
-        add("iron", *[turned(m.warp(bent)) for m in [mitred(rim, [(-a, y-b), (a, y-b), (a, y+b), (-a, y+b)], r=.0010, cuts=8).move(0, 0, z)]])
+        add("iron", *[turned(m.warp(bent)) for m in [mitred(rim, [(-a, y-b), (a, y-b), (a, y+b), (-a, y+b)], r=.0010, cuts=4).move(0, 0, z)]])
         add("void", turned(box(2*a, 2*b, .0008, .0002).move(0, y, z+.0002)))
         for k in range(11):
-            blade = run([(0, .0125), (.0016, .0131), (.0115, .0012, .0010), (.0112, -.0010), (.0098, -.0008)], -a, a, .0006, ticks=np.linspace(-.24, .24, 5), caps="", inner=.004)
+            blade = run([(0, .0125), (.0016, .0131), (.0115, .0012, .0010), (.0112, -.0010), (.0098, -.0008)], -a, a, .0006, ticks=(-.19, -.11, .11), caps="", inner=.004)
             add("iron", turned(blade.move(0, y-b+.0150+k*.0276, z-.0012).warp(bent).shade(.72)))
         for sx in (-1, 1):
             for sy in (-1, 1):
@@ -187,10 +187,10 @@ def door():
         rose = [(0, 0), (.0325, 0), (.0325, .0018), (.0300, .0040), (.0200, .0052), (.0135, .0092), (.0105, .0098), (0, .0098)]
         neck = [(0, .0080), (.0092, .0080), (.0088, .0200), (.0098, .0252), (0, .0262)]
         knob = [(0, .0238), (.0130, .0242), (.0205, .0290), (.0262, .0370), (.0278, .0450), (.0262, .0535), (.0200, .0600), (.0110, .0622), (.0060, .0612), (0, .0608)]
-        add("brass", turned(lathe(rose, 30, .0008, 2, "z", .004).kept(.45).move(x, k, z)))
-        add("brass", turned(lathe(neck, 18, .0008, 1, "z", .004).kept(.2).move(x, k, z)))
-        add("grip", turned(lathe(knob, 32, .0040, 3, "z", .004).move(x, k, z)))
-        key = plate(rounded(.0240, .0460, .0110, 5), .0020, .0006)
+        add("brass", turned(lathe(rose, 24, .0008, 1, "z", .004).kept(.45).move(x, k, z)))
+        add("brass", turned(lathe(neck, 12, .0008, 1, "z", .004).kept(.2).move(x, k, z)))
+        add("grip", turned(lathe(knob, 26, .0040, 1, "z", .004).move(x, k, z)))
+        key = plate(rounded(.0240, .0460, .0110, 3), .0020, .0006)
         add("brass", turned(key.kept(.5).move(x, k-.0920, z)))
         add("void", turned(lathe([(0, 0), (.0033, 0), (0, .0002)], 12, .0001, axis="z").move(x, k-.0880, z+.0021)), turned(box(.0030, .0120, .0004, .0001).move(x, k-.0960, z+.0021)))
         for t_ in (-.0185, .0185):
@@ -201,7 +201,7 @@ def door():
             add("brass", turned(head.move(x+.0255*cos(ang*pi/180), k+.0255*sin(ang*pi/180), z+.0040))); add("seal", turned(cut.move(x+.0255*cos(ang*pi/180), k+.0255*sin(ang*pi/180), z+.0040)))
         if side > 0:
             # Kick plate, and the name of the room behind it.
-            kick = sheet(lambda u, v: ((u-.5)*.8500, .0400+v*.1750, .0016+.0012*dents(np.stack([u*.9, v*.2, 0*u], -1))+.0030*np.exp(-((u-.31)/.05)**2-((v-.45)/.22)**2)), 26, 7, back=False, rim=.1)
+            kick = sheet(lambda u, v: ((u-.5)*.8500, .0400+v*.1750, .0016+.0012*dents(np.stack([u*.9, v*.2, 0*u], -1))+.0030*np.exp(-((u-.31)/.05)**2-((v-.45)/.22)**2)), 18, 6, back=False, rim=.1)
             kick.n = -kick.n if kick.n[:, 2].mean() < 0 else kick.n
             add("steel", kick.move(0, 0, z).handled(.75).shade(dirt(323, .22, .35)))
             for sx in (-.41, -.14, .14, .41):
@@ -220,8 +220,8 @@ def door():
     add("brass", edge(latch.move(0, .0100, .0060).handled(.5)))
     add("void", edge(box(.0120, .0300, .0006, .0001).move(0, -.0350, .0011)))
     for y in HINGES:
-        barrel = knuckle(.0068, .0226, 5, 10).kept(.35)
-        tips = lathe([(0, -.0625), (.0056, -.0620), (.0062, -.0570), (.0062, .0570), (.0056, .0620), (0, .0625)], 12, .0008).kept(.35)
+        barrel = knuckle(.0068, .0226, 5, 8).kept(.35)
+        tips = lathe([(0, -.0625, 0), (.0056, -.0620, 0), (.0062, -.0570, 0), (.0062, .0570, 0), (.0056, .0620, 0), (0, .0625)], 8, 0.).kept(.35)
         for m in (barrel, tips): fx.add("steel", m.move(PIN[0], y, PIN[2]))
         flap = plate(rounded(.0400, .1140, .0050, 4), .0022, .0006).turn("y", 90).move(w/2, y, -.0030)
         add("steel", flap.kept(.35))
@@ -285,7 +285,7 @@ def beams():
 
 def strap(fx, at, r, axis, stock="zinc", up=.0):
     """One-hole pipe strap of galvanised sheet, round a conduit that runs along an axis against a wall or a slab."""
-    n = 9
+    n = 6
     a = np.linspace(-.5*pi, .5*pi, n)
     path = [(-r-.0010, -r*.98-up)]+[((r+.0012)*sin(t), (r+.0012)*cos(t)) for t in a]+[(r+.0010, -r*.98-up), (r+.0200, -r*.98-up)]
     rows = np.array([[(x, y, z) for x, y in path] for z in (-.0085, .0085)])
@@ -301,7 +301,7 @@ def strap(fx, at, r, axis, stock="zinc", up=.0):
     return [(stock, band), (stock, lift(head)), ("seal", lift(cut))]
 
 
-def conduit(fx, path, r, stock="zinc", couplings=(), seed=1, n=12):
+def conduit(fx, path, r, stock="zinc", couplings=(), seed=1, n=9):
     """Rigid conduit through the given points, bent round a shoe, with threaded couplings."""
     p = np.array(path, float)
     pts = [p[0]]
@@ -310,17 +310,17 @@ def conduit(fx, path, r, stock="zinc", couplings=(), seed=1, n=12):
         la, lb = np.linalg.norm(a), np.linalg.norm(b)
         a, b = a/la, b/lb
         back = min(r*6.5, .45*la, .45*lb)
-        for t in np.linspace(0, 1, 7): pts.append((1-t)**2*(p[i]+a*back)+2*t*(1-t)*p[i]+t*t*(p[i]+b*back))
+        for t in np.linspace(0, 1, 6): pts.append((1-t)**2*(p[i]+a*back)+2*t*(1-t)*p[i]+t*t*(p[i]+b*back))
     pts.append(p[-1])
     # Straight runs get a few rings so that dirt can change on the way.
     full = [pts[0]]
     for a, b in zip(pts[:-1], pts[1:]):
-        m = max(1, int(np.linalg.norm(b-a)/.30))
+        m = max(1, int(np.linalg.norm(b-a)/.42))
         full += [a+(b-a)*k/m for k in range(1, m+1)]
     fx.add(stock, tube(full, r, n=n, e=1.).shade(dirt(seed, .25, .25)))
     for at, way in couplings:
         way = np.asarray(way, float)
-        sleeve = lathe([(r+.0004, -.0220), (r+.0034, -.0212, .0008), (r+.0034, .0212, .0008), (r+.0004, .0220)], n, .0008).kept(.2)
+        sleeve = lathe([(r+.0004, -.0220, 0), (r+.0034, -.0208, 0), (r+.0034, .0208, 0), (r+.0004, .0220, 0)], n, 0.).kept(.2)
         fx.add(stock, point(sleeve, way).move(*at))
 
 
@@ -349,29 +349,28 @@ def services():
         piece = run(bar, 1.070, 1.300, .0008, 1, True, (), "both", .004)
         fx.add("zinc", piece.move(0, RAIL, z).shade(dirt(380+j, .1, .3)))
         for x in (1.088, 1.283):
-            fx.add("zinc", tube([(x, RAIL-.0220, z), (x, H, z)], .0045, n=8, e=.6, caps=True).shade(.8))
+            fx.add("zinc", tube([(x, RAIL-.0220, z), (x, H, z)], .0045, n=6, e=.6, caps=True).shade(.8))
             for y, h in ((RAIL-.0060, .0070), (RAIL+.0240, .0070)):
-                fx.add("zinc", lathe([(0, -h/2), (.0092, -h/2), (.0092, h/2), (0, h/2)], 6, .0010).kept(.3).move(x, y, z))
-            fx.add("zinc", lathe([(0, -.0008), (.0120, -.0008), (.0120, .0008), (0, .0008)], 12, .0003).kept(.4).move(x, RAIL-.0012, z))
+                fx.add("zinc", lathe([(0, -h/2, 0), (.0092, -h/2, 0), (.0092, h/2, 0), (0, h/2)], 6, 0.).kept(.3).move(x, y, z))
         for k, (x, r) in enumerate(PIPES):
             for stock, m in strap(fx, None, r, "z"):
                 fx.add(stock, m.move(x, RAIL+.0215+r, z))
     # Down to the switch beside the door.
     z, r, x = 4.930, .0105, W+.0190
-    conduit(fx, [(PIPES[1][0], RAIL+.0383, z+.09), (PIPES[1][0], RAIL-.0700, z+.09), (x+.03, RAIL-.1300, z+.02), (x, RAIL-.2300, z), (x, 1.2850, z)], r, "zinc", [((x, 1.96, z), (0, 1, 0))], 391, 10)
+    conduit(fx, [(PIPES[1][0], RAIL+.0383, z+.09), (PIPES[1][0], RAIL-.0700, z+.09), (x+.03, RAIL-.1300, z+.02), (x, RAIL-.2300, z), (x, 1.2850, z)], r, "zinc", [((x, 1.96, z), (0, 1, 0))], 391)
     for y in (1.42, 1.86, 2.27):
         for stock, m in strap(fx, None, r, "z", up=.002): fx.add(stock, upright(m, y, z, x))
     # Across the slab to the strip light, then down one of its stems.
     y = H-.0150
-    conduit(fx, [(PIPES[2][0], RAIL+.0349, 5.2230), (PIPES[2][0]+.055, RAIL+.0349, 5.2230), (PIPES[2][0]+.12, y, 5.2230), (2.1700, y, 5.2230)], .0100, "zinc", [((1.71, y, 5.2230), (1, 0, 0))], 392, 10)
+    conduit(fx, [(PIPES[2][0], RAIL+.0349, 5.2230), (PIPES[2][0]+.055, RAIL+.0349, 5.2230), (PIPES[2][0]+.12, y, 5.2230), (2.1700, y, 5.2230)], .0100, "zinc", [((1.71, y, 5.2230), (1, 0, 0))], 392, 8)
     for sx in (1.49, 1.94):
         for stock, m in strap(fx, None, .0100, "x", up=.0040): fx.add(stock, m.turn("z", 180).turn("y", 90).move(sx, y, 5.2230))
     # Two pipes of the meter cabinet go on through the slab. The third ends in
     # the ladder, where its wires come down.
     for k, (x, z) in enumerate(plan.RISERS):
         r = .0380
-        fx.add("grille", tube([(x, 2.6460, z), (x, 2.7500, z), (x, H, z)], r, n=18, e=.8).shade(dirt(394+k, .12, .3)))
-        fx.add("grille", lathe([(r, -.0290), (r+.0052, -.0280), (r+.0052, .0280), (r, .0290)], 18, .0012).kept(.25).shade(dirt(396+k, .06, .3)).move(x, 2.6640, z))
+        fx.add("grille", tube([(x, 2.6460, z), (x, 2.7500, z), (x, H, z)], r, n=16, e=.8).shade(dirt(394+k, .12, .3)))
+        fx.add("grille", lathe([(r, -.0290, 0), (r+.0052, -.0276, 0), (r+.0052, .0276, 0), (r, .0290, 0)], 16, 0.).kept(.25).shade(dirt(396+k, .06, .3)).move(x, 2.6640, z))
         ragged = lumps(398+k, .030)
         ring = lathe([(r-.001, -.0100), (r+.0150, -.0085), (r+.0330, -.0016), (r+.0350, .0010)], 26, .0008)
         fx.add("mortar", ring.warp(lambda p: p+np.stack([.004*ragged(p), 0*p[:, 0], .004*ragged(p+3)], 1)).shade(.75).move(x, H, z))
@@ -428,7 +427,7 @@ def ladder():
             splice = plate(rounded(.1500, .0560, .0040, 2), .0030, .0008).turn("y", 90*s).move(x+s*(half+.0002), BED+.0310-slack(z), z)
             fx.add("zinc", splice.kept(.4))
             for a in (-.0550, -.0200, .0200, .0550):
-                fx.add("zinc", lathe([(0, 0), (.0068, 0), (.0068, .0050), (0, .0056)], 6, .0008, axis="z").kept(.3).turn("y", 90*s).move(x+s*(half+.0030), BED+.0310-slack(z), z+a))
+                fx.add("zinc", lathe([(.0068, 0, 0), (.0068, .0050, 0), (0, .0056)], 6, 0., axis="z").kept(.3).turn("y", 90*s).move(x+s*(half+.0030), BED+.0310-slack(z), z+a))
     for k in range(17):
         z = 4.246+.222*k
         rung = tube([(x-half+.002, BED-.0110, z), (x+half-.002, BED-.0110, z)], .0140, .0105, 10, up=(0, 1, 0), power=.72, e=.8)
@@ -437,7 +436,7 @@ def ladder():
         for s in (-1, 1):
             at = x+s*(half+.0290)
             fx.add("zinc", tube([(at, BED-.0420, z+.036), (at, H-.1440, z+.036)], .0048, n=8, e=.6, caps=True))
-            for y in (BED-.0330, BED-.0120, H-.1620): fx.add("zinc", lathe([(0, -.0036), (.0095, -.0036), (.0095, .0036), (0, .0036)], 6, .0010).kept(.3).move(at, y, z+.036))
+            for y in (BED-.0330, BED-.0120, H-.1620): fx.add("zinc", lathe([(0, -.0036, 0), (.0095, -.0036, 0), (.0095, .0036, 0), (0, .0036)], 6, 0.).kept(.3).move(at, y, z+.036))
             # Clamp on the flange of the beam.
             clamp = [(-.0240, -.0040), (.0200, -.0040), (.0200, .0240), (.0140, .0240), (.0140, .0100), (-.0240, .0100)]
             fx.add("iron", run([(a, b) for a, b in clamp], -.0140, .0140, .0014, 1, True, (), "both", .005).move(at, H-.1540, z+.036))
@@ -454,7 +453,7 @@ def cables(fx):
     dip = lambda z: .0026*(.5-.5*np.cos(2*pi*(z-4.246)/.222))
     drops = {}
 
-    def lay(x, y, r, stock, seed, wander=.004, z0=N, z1=S, end=None, tone=1., n=6):
+    def lay(x, y, r, stock, seed, wander=.004, z0=N, z1=S, end=None, tone=1., n=5):
         f, g = lumps(seed, 1.3), lumps(seed+50, .5)
         z = step[(step >= z0-.001) & (step <= z1+.001)]
         p = np.stack([z*0, z*0, z], 1)
@@ -475,13 +474,13 @@ def cables(fx):
         z = step
         core = np.stack([cx+.010*f(np.stack([0*z, 0*z, z], 1)), BED+3.02*r-slack(z)-dip(z), z], 1)
         for k, (a, b) in enumerate(around):
-            if k == 0: continue			# Nobody will ever see the one in the middle.
+            if k in (0, 2): continue			# Nobody will ever see the middle one and the top one.
             turn = twist*(z-6.)
             path = core+np.stack([a*np.cos(turn)-b*np.sin(turn), a*np.sin(turn)+b*np.cos(turn), 0*z], 1)
             path += .0007*np.random.default_rng(seed+k).normal(0, 1, path.shape)*[1, 1, 0]
             path[:, 1] = np.maximum(path[:, 1], BED+r-slack(z)-dip(z))
             shade = rng.uniform(.70, 1.05)
-            fx.add(stock, tube(path, r, n=6, e=1.).shade(np.array([1., rng.uniform(.94, 1.), rng.uniform(.86, 1.)])*shade).shade(dirt(seed+k, .35, .32)))
+            fx.add(stock, tube(path, r, n=5, e=1.).shade(np.array([1., rng.uniform(.94, 1.), rng.uniform(.86, 1.)])*shade).shade(dirt(seed+k, .35, .32)))
         for zk in np.arange(N+.07, S-.03, pitch):
             zk += rng.normal(0, .006)
             c = np.array([np.interp(zk, z, core[:, i]) for i in range(3)])
@@ -497,8 +496,8 @@ def cables(fx):
             o = (j-1)*2.1*r
             way = rng.uniform(-.02, .02)
             y = BED-slack(z)+.030+.004*j
-            pts = curve([(x0+.02, y+.004, z-.34+way), (x0+.105, y+.010, z-.16), (x0+.180, y+.040, z-.035+o*.6), (x0+.236, y+.052, z+o), (x0+.300, y+.018, z+o), (x0+.333, y-.075, z+o), (x0+.340, y-.170, z+o*.8)], 3)
-            fx.add(stock, tube(pts, r, n=6, e=1.).shade(rng.uniform(.75, 1.)))
+            pts = curve([(x0+.02, y+.004, z-.34+way), (x0+.105, y+.010, z-.16), (x0+.180, y+.040, z-.035+o*.6), (x0+.236, y+.052, z+o), (x0+.300, y+.018, z+o), (x0+.333, y-.075, z+o), (x0+.340, y-.170, z+o*.8)], 2)
+            fx.add(stock, tube(pts, r, n=5, e=1.).shade(rng.uniform(.75, 1.)))
         lace(fx, np.array([x0+.327, BED-slack(z)-.012, z]), 2.6*r, rng, (0, 1, 0))
     # Fibre tags on twine, written by whoever pulled the pair.
     for k, (z, dx, name) in enumerate(((4.63, -.128, "tag_a"), (5.27, -.030, "tag_b"), (5.93, .078, "tag_c"), (6.61, -.120, "tag_d"), (7.22, .070, "tag_a"), (7.55, -.030, "tag_c"))):
@@ -510,11 +509,12 @@ def cables(fx):
 
 
 def lace(fx, c, r, rng, way=(0, 0, 1)):
-    """One turn of waxed twine with its knot."""
-    a = np.linspace(0, 2*pi, 10)[:-1]
+    """The side of a turn of waxed twine that can be seen from the floor, with its knot."""
+    front = -pi/2 if way == (0, 0, 1) else pi
+    a = front+np.linspace(-1.75, 1.75, 7)
     ring = np.stack([(r+.0009)*np.cos(a), (r+.0009)*np.sin(a), .0030*np.sin(a+rng.uniform(0, 6))], 1)
-    knot = rng.uniform(3.4, 5.9)
-    parts = tube(ring, .0011, n=3, closed=True, e=.8)+lathe([(0, -.0030), (.0026, 0, 0), (0, .0030)], 5, 0., axis="x").move((r+.0018)*cos(knot), (r+.0018)*sin(knot), 0)
+    knot = front+rng.uniform(-1.2, 1.2)
+    parts = tube(ring, .0011, n=3, e=.8)+lathe([(0, -.0030), (.0026, 0, 0), (0, .0030)], 5, 0., axis="x").move((r+.0018)*cos(knot), (r+.0018)*sin(knot), 0)
     if way != (0, 0, 1): parts = parts.turn("x", 90)
     fx.add("twine", parts.move(*c).shade(rng.uniform(.7, 1.)))
 
@@ -537,23 +537,23 @@ def striplight():
     for s, ends in ((-1, plan.NEW), (1, plan.OLD)):
         z = s*tz
         for x, way in ((x0+.012, 1), (x1-.012, -1)):
-            holder = box(.0190, .0640, .0300, .0040, 2).move(x, 2.4800, z)
+            holder = box(.0190, .0640, .0300, .0040, 1).move(x, 2.4800, z)
             fx.add("urea", holder.shade(.9))
-            fx.add("urea", lathe([(0, 0), (.0150, 0), (.0150, .0060), (.0120, .0085), (0, .0085)], 18, .0010, axis="x").move(x+way*.0090, ty, z) if way > 0 else
-                   lathe([(0, -.0085), (.0120, -.0085), (.0150, -.0060), (.0150, 0), (0, 0)], 18, .0010, axis="x").move(x+way*.0090, ty, z))
+            fx.add("urea", lathe([(.0150, 0, 0), (.0150, .0060, 0), (.0120, .0085, 0), (0, .0085)], 16, 0., axis="x").move(x+way*.0090, ty, z) if way > 0 else
+                   lathe([(0, -.0085), (.0120, -.0085, 0), (.0150, -.0060, 0), (.0150, 0, 0)], 16, 0., axis="x").move(x+way*.0090, ty, z))
         a, b = ends[0][0]-cx, ends[1][0]-cx
         for x, way in ((a, -1), (b, 1)):
-            cap = [(0, 0), (.0186, 0), (.0186, .0130), (.0172, .0142), (0, .0145)] if way < 0 else [(0, 0), (.0172, .0003), (.0186, .0015), (.0186, .0145), (0, .0145)]
-            fx.add("tin", lathe(cap, 18, .0008, axis="x").kept(.4).move(x-.0005 if way < 0 else x-.0140, ty, z))
+            cap = [(0, 0), (.0186, 0, 0), (.0186, .0130, 0), (.0172, .0142, 0), (0, .0145)] if way < 0 else [(0, 0), (.0172, .0003, 0), (.0186, .0015, 0), (.0186, .0145, 0), (0, .0145)]
+            fx.add("tin", lathe(cap, 16, 0., axis="x").kept(.4).move(x-.0005 if way < 0 else x-.0140, ty, z))
         glass = tube([(a+t*(b-a), ty, z) for t in (0, .03, .08, .16, .5, .84, .92, .97, 1)], plan.TUBE, n=16, e=1.)
         # UV runs along the tube, and v says which lamp it is.
         glass.uv = np.stack([(glass.p[:, 0]-a)/(b-a), np.full(len(glass.p), 0. if s < 0 else 1.)], 1)
         glass.tone[:] = [1, 0, 0]
         fx.add("glow", glass)
     for x in (-.31, .44):
-        can = lathe([(0, 0), (.0100, 0), (.0104, .0290), (.0092, .0310), (0, .0314)], 16, .0010).kept(.4)
+        can = lathe([(.0100, 0, 0), (.0104, .0290, 0), (.0092, .0310, 0), (0, .0314)], 12, 0.).kept(.4)
         fx.add("tin", can.turn("x", 180).move(x, 2.4965, 0))
-        fx.add("urea", lathe([(0, 0), (.0135, 0), (.0135, .0050), (0, .0050)], 16, .0010).turn("x", 180).move(x, 2.4965, 0))
+        fx.add("urea", lathe([(.0135, 0, 0), (.0135, .0050, 0), (0, .0050)], 12, 0.).turn("x", 180).move(x, 2.4965, 0))
     for x in (2.170-cx, 3.130-cx):
         fx.add("zinc", tube([(x, 2.5690, 0), (x, H, 0)], .0080, n=10, e=.8))
         fx.add("iron", lathe([(0, 0), (.0420, 0), (.0420, .0060), (.0180, .0200), (.0110, .0230), (0, .0230)], 20, .0016).turn("x", 180).kept(.4).move(x, H, 0))
