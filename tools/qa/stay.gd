@@ -7,10 +7,12 @@ const Shift := preload("res://sim/shift.gd")
 const Stayed := preload("res://sim/stayed.gd")
 const Stay := preload("res://incidents/stay.gd")
 const Report := preload("res://ui/report.gd")
-const DT := 1./60.
+const DT := 1./30.
 const OPENING := ["tape","radio:155.7","checkin","map","directory","dial:6211","heard:motel_1","hangup","file_count","file",
 	960.,"red","hangup"]
 const STAMP := Shift.BUS+Shift.LEAD
+## From the fold to the bell for Medic 3 with the clock running.
+const WAIT := 55.1
 const LAID := "[ He lays the telephone on the dash. Wipers. Nobody talks. ]"
 const AGAIN := "[ The telephone goes back on the dash. ]"
 const COUNTED := ["[ A ring taps the wheel. Nine. ]","[ A ring taps the wheel. Nine. Nine again. ]"]
@@ -290,6 +292,8 @@ func dry() -> void:
 	var road:AudioStreamPlayer = beds().bus_road
 	var wet:float = road.volume_linear
 	var cab:float = beds().bus_cab.volume_linear
+	until(func(): return game.shift.time>=STAMP-.4,30.)
+	check(road.volume_linear<wet*.02,"The road is dry before the bell comes, %.4f of %.4f" % [road.volume_linear,wet])
 	until(func(): return game.stay.stage=="bell",30.)
 	check(road.volume_linear<wet*.02,"No rain, no tyres and no wipers under the bell, %.4f of %.4f" % [road.volume_linear,wet])
 	check(beds().bus_cab.volume_linear<cab*.65 and beds().bus_cab.volume_linear>cab*.1,"The engine stays")
@@ -322,7 +326,7 @@ func low_road() -> void:
 	var from := clock
 	frame()
 	frame()
-	check(absf(when(voices,"bus_river_0")[2]-STAMP)<=.05,"It begins at 00:12:00")
+	check(absf(when(voices,"bus_river_0")[2]-STAMP)<=2.*DT+.001,"It begins at 00:12:00")
 	until(func(): return game.stay.stage=="gone",60.)
 	print("   the low road: %.1f s at her ear" % (clock-from))
 	var tape := []
@@ -364,33 +368,32 @@ func notices() -> void:
 	check(when(words,BELL)[0]<INF,"And nothing talks over the bell")
 
 ## The clock hurries for her and lets go in time, whatever the frame rate.
-func rates() -> void:
+func rates(fps:int) -> void:
+	dt = 1./fps
 	for pace in [true,false]:
-		var spans := []
-		for fps in [30,60,144]:
-			dt = 1./fps
-			open("warned")
-			game.prefs.pace = pace
-			game._apply()
-			# Without the option the whole wait is five minutes long.
-			if not pace: game.shift.tick(1290.-game.shift.time)
-			folds(20.)
-			var from := clock
-			var began:float = game.shift.time
-			var most := {"haste":0.,"left":INF,"pitch":0.}
-			until(func():
-				most.haste = maxf(most.haste,game.haste)
-				if game.haste>0.: most.left = Shift.MEDIC-game.shift.time
-				for feed in game.sound.far.get_children(): most.pitch = maxf(most.pitch,feed.pitch_scale)
-				return game.shift.time>=Shift.MEDIC,400.)
-			spans.append(clock-from)
-			check(game.shift.time-Shift.MEDIC<=dt+.001,"It arrives at the bell, %d fps" % fps)
-			check(most.pitch>1. and most.pitch<1.12,"What she hears never runs faster, %.2f" % most.pitch)
-			if pace: check(most.haste>2. and most.left>=Stay.CLEAR-1.,"The last eight seconds are real, %.2f at %d fps" % [most.left,fps])
-			else: check(most.haste==0. and absf(clock-from-Shift.MEDIC+began)<.2,"Without the option every second is one")
-			game._close()
-		print("   pace %s: %s s" % [pace,", ".join(spans.map(func(s): return "%.1f" % s))])
-		check(absf(spans.max()-spans.min())<2.5,"The same at every frame rate "+str(spans))
+		open("warned")
+		game.prefs.pace = pace
+		game._apply()
+		# Without the option the whole wait is five minutes long.
+		if not pace: game.shift.tick(1305.-game.shift.time)
+		folds(20.)
+		var from := clock
+		var began:float = game.shift.time
+		var most := {"haste":0.,"left":INF,"pitch":0.}
+		until(func():
+			most.haste = maxf(most.haste,game.haste)
+			if game.haste>0.: most.left = Shift.MEDIC-game.shift.time
+			for feed in game.sound.far.get_children(): most.pitch = maxf(most.pitch,feed.pitch_scale)
+			return game.shift.time>=Shift.MEDIC,400.)
+		var spent := clock-from
+		check(game.shift.time-Shift.MEDIC<=dt+.001,"It arrives at the bell, %d fps" % fps)
+		check(most.pitch>1. and most.pitch<1.12,"What she hears never runs faster, %.2f" % most.pitch)
+		if pace:
+			check(most.haste>2. and most.left>=Stay.CLEAR-1.,"The last eight seconds are real, %.2f at %d fps" % [most.left,fps])
+			check(absf(spent-WAIT)<1.5,"As long as at every other rate: %.1f s" % spent)
+		else: check(most.haste==0. and absf(spent-Shift.MEDIC+began)<.2,"Without the option every second is one: %.1f s" % spent)
+		print("   %d fps, pace %s: %.1f s" % [fps,pace,spent])
+		game._close()
 	dt = DT
 	game.prefs.pace = true
 	game._apply()
@@ -528,6 +531,11 @@ func the_report() -> void:
 	step(.2)
 	check(game.sound.far.place=="" and not game.stay.on(),"The epilogue has the sound to itself")
 
+func scenes() -> Dictionary:
+	evening()
+	return {"ridge":ridge,"hands_on":hands_on,"midnight":midnight,"dry":dry,"at_the_panel":at_the_panel,"low_road":low_road,
+		"notices":notices,"rates_30":func(): rates(30),"rates_60":func(): rates(60),"rates_144":func(): rates(144),"files":files,"the_log":the_log,"the_room":the_room,"the_report":the_report}
+
 func run() -> void:
 	root.size = Vector2i(1280,720)
 	game = preload("res://main.tscn").instantiate()
@@ -537,16 +545,16 @@ func run() -> void:
 	for part in [game,game.storm,game.station,game.desk,game.sound]: part.set_process(false)
 	game.player.set_physics_process(false)
 	await physics_frame
-	evening()
-	var scenes := {"ridge":ridge,"hands_on":hands_on,"midnight":midnight,"dry":dry,"at_the_panel":at_the_panel,"low_road":low_road,
-		"notices":notices,"rates":rates,"files":files,"the_log":the_log,"the_room":the_room,"the_report":the_report}
+	var all := scenes()
 	var only := OS.get_cmdline_user_args()
-	for id in scenes:
+	for id in all:
 		if not only.is_empty() and id not in only: continue
 		var before := failures
 		var begun := Time.get_ticks_msec()
-		scenes[id].call()
+		all[id].call()
 		print("%-14s %5d ms   %s" % [id,Time.get_ticks_msec()-begun,"" if failures==before else "%d failures" % (failures-before)])
+		# Everything that has stopped sounding meanwhile is only freed here.
+		for i in 3: await process_frame
 	for slot in ["casebook","settings","manual","auto","checkpoint","campaign_manual","campaign_auto","campaign_checkpoint"]:
 		game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)

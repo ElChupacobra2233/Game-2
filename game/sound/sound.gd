@@ -1020,6 +1020,13 @@ func _station_detail(id: String, pitch: float) -> void:
 		"bleed": _detail = _shot(id, .135, RADIO, 1.8, pitch, "weather")
 		"bearing": _detail = _shot(id, .24, FAN, 1.64, pitch, "weather")
 
+## The gutter at the desk's own window, although a receiver is up. The wire
+## takes in the same recording.
+func gutter(gain := 0.) -> AudioStream:
+	if gain > 0.:
+		_shot("downspout", gain, GUTTER, 2.5, 1., "weather")
+	return _field("downspout")
+
 func _ordinary_room(delta: float) -> void:
 	if _protected():
 		_stop_detail()

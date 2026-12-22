@@ -7,7 +7,16 @@ const BANK := "res://sound/line/%s.ogg"
 ## What never stops in a place, and how loud it stands behind a voice.
 const BEDS := {
 	"bus":{"bus_cab":.42, "bus_road":.5},
+	"hall":{"hall_roof":.6, "hall_tubes":.23, "hall_kettle":.46},
+	"store":{"store_rain":.54, "store_cooler":.42},
+	"motel":{"motel_room":.54},
+	"mill":{"mill_roof":.47, "mill_line":.44},
+	"sill":{"mill_roof":.66},
+	"booth":{"booth_rain":.54, "booth_cord":.5},
+	"other":{"other_wire":.34},
 }
+## Not there yet when the receiver is laid down.
+const LATER := ["hall_kettle","booth_cord"]
 ## The first sounds of a room arrive slowly, however suddenly it is there.
 const OPENS := 1.2
 ## A voice on the line, and either bell in the room, have the ear before this.
@@ -15,6 +24,8 @@ const VOICE := .33
 const BELL := .42
 ## How far an engine leans on a slope, and how long a lower gear takes.
 const LEANS := {"bus_cab":.052}
+## What turns has no pitch of its own before it runs, nor when it runs down.
+const TURNS := {"hall_kettle":.7, "mill_line":.42, "store_cooler":.5}
 const GEAR := "bus_gear"
 const CLUTCH := 1.25
 
@@ -43,14 +54,14 @@ func open(where:String,seconds:=OPENS) -> void:
 		_calls += 1
 		feed.play(fposmod(_calls*7.9,feed.stream.get_length()))
 		_beds[name] = feed
-		_share[name] = {"now":0., "goal":1., "rate":1./maxf(.05,seconds)}
+		_share[name] = {"now":0., "goal":0. if name in LATER else 1., "rate":1./maxf(.05,seconds)}
 
 ## One part of the bed, or all of it, towards a share of what it usually is.
 func fade_to(share:float,seconds:float,only:="") -> void:
 	for name in _share:
 		if only=="" or name==only:
 			_share[name].goal = share
-			_share[name].rate = 1./maxf(.05,seconds)
+			_share[name].rate = maxf(.05,absf(share-_share[name].now))/maxf(.001,seconds)
 
 ## One thing that happens over there.
 func say(name:String,gain:=1.) -> AudioStreamPlayer:
@@ -115,5 +126,7 @@ func frame(dt:float,speaking:bool,ringing:bool) -> float:
 			var slope := .62*sin(_age*.219+.9)+.38*sin(_age*.093+4.1)
 			_beds[name].pitch_scale = (1.+LEANS[name]*slope)*(.8+.2*off)
 			level *= (1.+.2*slope)*(.42+.58*off)
+		elif TURNS.has(name):
+			_beds[name].pitch_scale = lerpf(TURNS[name],1.,sqrt(minf(1.,share.now)))
 		_beds[name].volume_linear = maxf(.0001,level)
 	return _under

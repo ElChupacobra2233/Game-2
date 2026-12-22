@@ -20,20 +20,21 @@ const NOTED := 60.0
 const LINES := 4
 
 ## Bus 7 has a radio telephone clipped to the dash, and the Ridge takes both
-## hands. "wait" and "lasts" are real seconds, "at" is when the caption comes.
+## hands. "wait" and "lasts" are real seconds. "says" has the second in which a
+## caption comes, the caption, and how long it stays if that is not as usual.
 ## His ring taps the wheel once for every head in the mirror.
 const CAL := {
-    "who":"Cal", "them":"him", "came":"you were on the line at 00:12:00.", "mark":"bell",
+    "who":"Cal", "bond":"Cal", "them":"him", "came":"you were on the line at 00:12:00.", "mark":"bell",
     "number":"2174", "place":"bus", "spare":1,
-    "laid":{"sound":"bus_laid", "says":"[ He lays the telephone on the dash. Wipers. Nobody talks. ]", "at":1.0, "lasts":2.2},
-    "again":{"sound":"bus_laid", "says":"[ The telephone goes back on the dash. ]", "at":1.0, "lasts":2.2},
+    "laid":{"sound":"bus_laid", "says":[[1.0,"[ He lays the telephone on the dash. Wipers. Nobody talks. ]"]], "lasts":2.2},
+    "again":{"sound":"bus_laid", "says":[[1.0,"[ The telephone goes back on the dash. ]"]], "lasts":2.2},
     "events":[
         {"id":"gear", "wait":5.0, "sound":"bus_gear", "lasts":1.6},
-        {"id":"nine", "wait":5.5, "sound":"bus_nine", "lasts":5.4, "says":"[ A ring taps the wheel. Nine. ]", "at":3.8, "stays":8.0},
-        {"id":"nine_again", "wait":0.2, "sound":"bus_nine_again", "lasts":5.4, "says":"[ A ring taps the wheel. Nine. Nine again. ]", "at":3.8, "grows":true},
+        {"id":"nine", "wait":5.5, "sound":"bus_nine", "lasts":5.4, "says":[[3.8,"[ A ring taps the wheel. Nine. ]",8.0]]},
+        {"id":"nine_again", "wait":0.2, "sound":"bus_nine_again", "lasts":5.4, "says":[[3.8,"[ A ring taps the wheel. Nine. Nine again. ]"]], "grows":true},
     ],
     "later":[
-        {"id":"thermos", "wait":7.0, "sound":"bus_thermos", "lasts":5.0, "says":"[ A thermos rolls the length of the bus. ]", "at":3.4},
+        {"id":"thermos", "wait":7.0, "sound":"bus_thermos", "lasts":5.0, "says":[[3.4,"[ A thermos rolls the length of the bus. ]"]]},
     ],
     "air":["bus_puddle","bus_seat","bus_gear"],
 }
@@ -67,7 +68,7 @@ static func tell(state: Dictionary, id: String, what: String) -> void:
 
 ## One of the two receivers is down. Somebody who came back to it has reason to
 ## think well of her. Nobody loses anything by it.
-static func end(state: Dictionary, id: String, by: String, now: float, who := "") -> void:
+static func end(state: Dictionary, id: String, by: String, now: float, bond := "") -> void:
     var kept := entry(state,id)
     if kept.is_empty() or kept.from < 0.0:
         return
@@ -75,8 +76,8 @@ static func end(state: Dictionary, id: String, by: String, now: float, who := ""
     kept.from = -1.0
     kept.by = by
     kept.at = now
-    if by == THEM and state.get("trust",{}).has(who):
-        state.trust[who] += 1
+    if by == THEM and bond != "":
+        state.trust[bond] = state.trust.get(bond,0)+1
 
 static func valid(held: Variant) -> bool:
     if not held is Dictionary:
@@ -112,10 +113,12 @@ static func lines(s, room := LINES) -> PackedStringArray:
         var weight := 1
         if open:
             words = "the line is still open."
+        elif call.has("still"):
+            words = call.still % stamp
         else:
             match kept.by:
                 THEM:
-                    words = call.came
+                    words = call.came % stamp if "%s" in call.came else call.came
                 RED:
                     words = "you put %s down at %s for the red phone." % [call.them,stamp]
                 NOBODY:

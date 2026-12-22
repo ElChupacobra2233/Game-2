@@ -8,6 +8,8 @@ const Claim := preload("res://campaign/claim.gd")
 const Guidance := preload("res://campaign/guidance.gd")
 const Evidence := preload("res://campaign/evidence.gd")
 const Relief := preload("res://campaign/relief.gd")
+const OpenLines := preload("res://campaign/open_lines.gd")
+const Report := preload("res://ui/report.gd")
 const CASES := "res://campaign/cases.json"
 const VOICES := "res://campaign/lines.json"
 const CALLBACKS := "res://campaign/callbacks.json"
@@ -60,7 +62,7 @@ const EXTRA := {
     "follow_open": false, "follow_key": "",
     "self_report_pending": false, "greeting": "",
     "incoming": {}, "messages": {}, "checkins": {}, "mail_open": false, "tapes_only": false,
-    "original_board": "", "room_cost": false
+    "original_board": "", "room_cost": false, "away": ""
 }
 
 var chapter := 1
@@ -131,6 +133,8 @@ func restore(data: Dictionary) -> void:
         _reevaluate()
     if state.chapter == 1 and not data.state.has("rings"):
         RingBack.plan(self)
+    if not (state.away is String and OpenLines.CALLS.has(state.away)):
+        state.away = ""
     _refresh()
 
 func _deadline(id: String) -> float:
@@ -724,6 +728,54 @@ func next_moment() -> float:
         return time
     arrivals.append(climb)
     return _soonest(arrivals+_mentions(), next)
+
+## Whoever has laid the receiver down to do what the desk said, or the other
+## line at the Grange. In the first chapter it is Cal.
+func open_line() -> String:
+    if state.away == "":
+        return super.open_line()
+    if OpenLines.CALLS[state.away].number != state.contact or came_back(state.away) != "":
+        return ""
+    return state.away
+
+func far_end(id: String) -> Dictionary:
+    return OpenLines.CALLS.get(id,super.far_end(id))
+
+func back_at(id: String) -> float:
+    if not OpenLines.CALLS.has(id):
+        return super.back_at(id)
+    var order: Dictionary = state.orders.get(id.get_slice(":",0),{})
+    return order.eta if order.get("id") == id.get_slice(":",1) else INF
+
+func next_for_listener() -> float:
+    # Stamps, arrivals and messages only go on file while she holds a line.
+    # The red bell and the change of the hour do not wait for her.
+    if chapter == 1:
+        return super.next_for_listener()
+    for moment in _schedule:
+        if moment > time and (_at.has(moment) or moment in TRANSITIONS):
+            return moment
+    return FINISH
+
+func came_back(id: String) -> String:
+    if not OpenLines.CALLS.has(id):
+        return super.came_back(id)
+    if id == "other":
+        return ""
+    var job := id.get_slice(":",0)
+    if _seen("arrived:"+job):
+        return "saved"
+    # Too late, or the order was given to somebody else.
+    if state.results.get(job) == "lost" or back_at(id) == INF:
+        return "lost"
+    return "saved" if time >= back_at(id) else ""
+
+## Maris asks for it on the tape, or talks about it when she is asked. It is up
+## until the hour is over.
+func _other_line() -> bool:
+    if chapter != 4 or state.results.get("ident") != "saved" or state.held.has("other"):
+        return false
+    return _seen("listened:ident:c4_ident_safe") or state.checkins.has("c4_check_maris")
 
 func at_rest() -> bool:
     # A wait at the CRT may leave the recorder promised to a second call and
@@ -1433,6 +1485,8 @@ func _call_options() -> Dictionary:
             _passenger_check(menu)
         if state.contact=="0188" and "booth" not in state.active and (state.greeting=="0188" or state.voice=="booth"):
             _booth_replay(menu)
+        if state.contact=="4170" and _other_line():
+            menu["other_line"] = "Stay on the other line"
         menu.merge(_checkin_menu(state.contact))
     if state.contact=="0188" and "booth" in state.active:
         return menu  # The pole splice belongs to Mari throughout the rescue.
@@ -1607,6 +1661,9 @@ func _place_order(code: String) -> void:
         _choice(code, "%s • %s" % [_label(id),route.label])
         if eta > time:
             _log("ETA %s • %s" % [_clock(eta,true),_label(id)])
+            var line := id+":"+str(route.id)
+            if state.contact != "" and OpenLines.CALLS.has(line):
+                state.away = line
         if code == "order:return:deny":
             if state.panel.gate != 0:
                 alert.emit("Order rejected. Set the spillway to HOLD.")
@@ -1751,6 +1808,7 @@ func act(id: String) -> void:
         return
     if id in ["hangup","red","beige"] or id.begins_with("dial:"):
         state.greeting = ""
+        state.away = ""
     if id=="repeat_answer":
         if id in _call_options():
             _clip(_greeting_scene(state.contact))
@@ -1835,6 +1893,9 @@ func act(id: String) -> void:
                     _clip("c3_help")
             "deliver:sol":
                 _pass_word()
+            "other_line":
+                if id in _call_options():
+                    state.away = "other"
             "red":
                 state.contact = "red"
                 if ringing == "red":
@@ -1899,6 +1960,8 @@ func _finish() -> void:
     ending = state.ending
     ending_id = outcome
     var take := "c6_end_" + outcome
+    _add_lines(Report.ROWS-Report.rows(state.ending.get_slice("\n\n",1)).size())
+    ending = state.ending
     if _clips.has(take):
         _clip(take)
     if outcome=="long_book":

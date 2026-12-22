@@ -634,8 +634,9 @@ func _report(id: String, take: String) -> void:
     # and the van pulling in. The bridge report still goes on tape.
     if id == "bus" and state.contact == "6211" and _clinic_available():
         return
-    # Whoever is on the line with him when it happens hears it there.
-    if id == "bus" and state.contact == "2174":
+    # Whoever is on the line with him when it happens hears it there. Nobody
+    # reads a report into a receiver that lies on a table somewhere else.
+    if id == "bus" and state.contact == "2174" or Stayed.live(state) != "":
         return
     if _waiting and (state.contact != "" or _incoming_line() != ""):
         return
@@ -1101,6 +1102,10 @@ func far_end(id: String) -> Dictionary:
 ## The second in which the other end picks its receiver up again, or cannot.
 func back_at(id: String) -> float:
     return BUS+LEAD if id == "cal" else INF
+
+## The next thing that would reach somebody with the receiver at her ear.
+func next_for_listener() -> float:
+    return _next_incident()
 
 ## What became of whoever put it down. Empty until that second.
 func came_back(id: String) -> String:

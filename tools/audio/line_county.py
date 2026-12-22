@@ -35,11 +35,12 @@ def foot(floor, weight=1., soft=0.):
     x = d.zero(.44)
     second = d.random(.10, .155)*(1.-.45*soft)
     if floor == "gravel":
-        for at, length, gain in ((.01, .13, 1.), (second, .19, .8)):
+        for at, length, gain in ((.01, .11, 1.), (second, .15, .75)):
             t = d.ticks(length)
-            stones = grains(len(t), 1500, ((1240, .0019, .9), (1980, .0014, 1.), (2870, .0011, .7)), 2.4)
-            stones += .5*d.noise(t, 700, 2300)*d.contour(t, 60., .1, 1.)
-            d.add(x, stones*d.ramp(t, .012, length*.7), at, gain*weight)
+            lean = d.random(.86, 1.16)
+            stones = grains(len(t), 1100, ((1240*lean, .0017, .7), (1980*lean, .0013, 1.), (2870*lean, .0010, .8)), 2.8)
+            stones += .7*d.noise(t, 600, 2500)*d.contour(t, 75., .05, 1.)**2
+            d.add(x, stones*d.ramp(t, .006, length*.85)**1.6, at, gain*weight)
         return x
     hz, decay, spread, (dull, heavy), (lo, hi, skin, grit) = FLOORS[floor]
     for at, gain in ((.01, 1.-.35*soft), (.01+second, .57+.2*soft)):
@@ -138,7 +139,7 @@ COUNTER = [251, 398, 702]
 def hall_roof():
     """Rain on the whole length of the roof, and what the gutter lets go."""
     t = d.ticks(27.75)
-    gust = d.contour(t, .23, .45, 1.12)*d.contour(t, .9, .82, 1.08)
+    gust = d.contour(t, .23, .22, 1.15)*d.contour(t, .9, .8, 1.1)
     x = d.noise(t, 330, 980) + .52*d.noise(t, 900, 2100)
     x = .8*x*gust + .5*weather.shower(t, 150., False, True)*d.contour(t, 1.3, .3, 1.1)
     tail = d.ticks(1.1)
@@ -207,6 +208,17 @@ def _chain(seconds):
         heap = d.modes(t, d.random(330, 2300, 5), .024, 0., .1) + d.noise(t, 500, 2600)*np.exp(-t/.012)
         d.add(x, heap, seconds+off, 1.7*gain)
     return x
+
+
+def panels(t, rate, modes, count=5):
+    """Rain on sheet metal. Every sheet has its own pitch, and the wind has to
+    get from one to the next."""
+    x = np.zeros_like(t)
+    for _ in range(count):
+        lean = d.random(.78, 1.27)
+        sheet = grains(len(t), rate, [(hz*lean*d.random(.94, 1.06), decay, gain) for hz, decay, gain in modes], 2.2)
+        x += sheet*d.contour(t, .31, .0, 1.)**1.5
+    return d.norm(x)
 
 
 def _creak(seconds, rate):
@@ -372,8 +384,8 @@ def store_cooler():
 def store_rain():
     """An awning, a shop window and the tube in the sign."""
     t = d.ticks(24.75)
-    x = .7*d.noise(t, 380, 1500)*d.contour(t, .4, .6, 1.1)
-    x += .55*weather.shower(t, 620., True)*d.contour(t, .8, .4, 1.1)
+    x = .7*d.noise(t, 380, 1500)*d.contour(t, .33, .25, 1.15)
+    x += .55*weather.shower(t, 620., True)*d.contour(t, .5, .2, 1.15)
     x += .33*grains(len(t), 21, ((430, .013, 1.), (870, .007, .8), (1760, .004, .5)), 2.)
     x = d.norm(x)
     buzz = np.maximum(d.wave(t, 120.), 0.)**13
@@ -495,14 +507,14 @@ BLOTTER = [226, 341]
 def motel_room():
     """Rain on a storm window, a baseboard heater and the clock over the keys."""
     t = d.ticks(24.75)
-    x = .8*d.noise(t, 360, 1250)*d.contour(t, .35, .55, 1.1)
-    x += .5*weather.shower(t, 330., True)*d.contour(t, .9, .35, 1.1)
-    x = d.norm(d.seam(x))
+    x = .8*d.noise(t, 360, 1250)*d.contour(t, .3, .25, 1.15)
+    x += .5*weather.shower(t, 330., True)*d.contour(t, .6, .2, 1.15)
+    x = .37*d.norm(d.seam(x))
     for i in range(24):
         s = d.ticks(.09)
         tock = d.modes(s, np.array([912, 1580, 2470])*(1. if i % 2 else .93), .006, .004, .3)
         tock += .4*d.noise(s, 1200, 3300)*np.exp(-s/.0011)
-        around(x, tock, i+.2, 1.35 if i % 2 else 1.1)
+        around(x, tock, i+.2, 4.2 if i % 2 else 3.3)
     at = 2.1
     while at < 24.:
         s = d.ticks(.25)
@@ -529,7 +541,6 @@ def motel_laid():
 
 def _ice(shell, pieces, seconds, near):
     x = d.zero(seconds+.8)
-    pail = np.zeros(len(x))
     for _ in range(pieces):
         at = .05+(seconds-.1)*d.random()**1.15
         step = d.random(.05, .11)
@@ -539,14 +550,14 @@ def _ice(shell, pieces, seconds, near):
             s = d.ticks(.06)
             cube = d.modes(s, [hz, hz*1.62], .006, .02) + .7*d.noise(s, 900, 3200)*np.exp(-s/.0016)
             d.add(x, cube, at, .9*gain)
-            i = round(at*d.SR)
-            if i < len(pail):
-                pail[i] += gain
+            s = d.ticks(.2)
+            pail = np.zeros_like(s)
+            for mode, decay, level in shell:
+                pail += level*np.sin(d.TAU*mode*d.random(.9, 1.1)*s)*np.exp(-s/(decay*d.random(.6, 1.1)))
+            d.add(x, pail, at, .55*gain)
             at += step
             step *= .66
             gain *= .58
-    for hz, decay, level in shell:
-        x += .5*level*d.ring(pail, hz, decay)
     return far(x, near)
 
 
@@ -554,7 +565,7 @@ def motel_ice():
     """Behind the machine at room 6. Somebody small has the scoop."""
     x = d.zero(4.3)
     d.add(x, far(field.clack("switch"), .42), .03, 1.4)
-    d.add(x, _ice(((318, .07, .9), (671, .05, .8), (1090, .035, .5), (1910, .02, .3)), 30, 2.3, .43), .62, 1.)
+    d.add(x, _ice(((318, .026, 1.), (571, .019, .8), (990, .012, .5)), 30, 2.3, .43), .62, 1.)
     d.add(x, far(field.tap(d.ticks(.3), 271, .05, .5), .4), 3.55, 1.5)
     return rooms(d.zero(.1), x, .95, 1700., wide=.85)
 
@@ -562,7 +573,7 @@ def motel_ice():
 def motel_ice_2():
     """The same scoop and a smaller bucket."""
     x = d.zero(3.6)
-    d.add(x, _ice(((437, .06, .9), (892, .045, .8), (1460, .03, .5), (2240, .02, .3)), 21, 1.9, .43), .05, 1.)
+    d.add(x, _ice(((437, .022, 1.), (792, .016, .8), (1360, .010, .5)), 21, 1.9, .43), .05, 1.)
     d.add(x, far(field.tap(d.ticks(.3), 318, .045, .5), .4), 2.75, 1.4)
     return rooms(d.zero(.1), x, .95, 1700., wide=.85)
 
@@ -579,7 +590,7 @@ def motel_back():
         d.add(x, far(d.modes(s, d.random(1500, 3200, 3), .025, .01, .2), .6), at+d.random(-.1, .1), .3)
     # One bucket is full.
     for at in (1.3, 2.4, 3.9, 4.7):
-        d.add(x, _ice(((437, .05, .5), (892, .03, .5)), 2, .2, .6), at, .5)
+        d.add(x, _ice(((437, .022, .6), (792, .016, .5)), 2, .2, .6), at, .5)
     return rooms(d.zero(.1), x, .75)
 
 
@@ -615,9 +626,9 @@ def mill_line():
 def mill_roof():
     """Corrugated iron without a ceiling under it."""
     t = d.ticks(26.75)
-    gust = d.contour(t, .3, .42, 1.12)*d.contour(t, 1.3, .8, 1.1)
-    x = grains(len(t), 520, ((620, .006, .8), (1190, .0042, 1.), (1870, .003, .8), (2640, .002, .5)))
-    x = x*gust + .9*d.noise(t, 360, 1700)*gust
+    gust = d.contour(t, .27, .25, 1.15)*d.contour(t, 1.3, .8, 1.1)
+    x = panels(t, 160, ((620, .005, .8), (1190, .0036, 1.), (1870, .0026, .8), (2640, .002, .5)))
+    x = x*gust + .8*d.noise(t, 360, 1700)*gust
     x += .3*grains(len(t), 16, ((355, .02, 1.), (710, .012, .7)), 2.)
     return d.seam(x)
 
@@ -662,15 +673,14 @@ def mill_steps():
 def mill_rails():
     """Gravel, a rail, and nothing. Then gravel again."""
     x = d.zero(7.8)
-    for man in range(4):
-        at = .05+man*.33
-        walk(x, at, paces(5, .46), "gravel", (.52, .47), .62)
+    for man, weight in enumerate((.95, .5, .42, .34)):
+        walk(x, .05+man*.31, paces(5, .47), "gravel", (.56-.04*man, .5-.04*man), weight)
     for at, gain in ((2.95, 1.), (3.11, .8), (3.42, .7)):
         t = d.ticks(.9)
         rail = d.modes(t, [641, 1190, 1872, 2590], .17, .002, .15) + .6*d.noise(t, 900, 3000)*np.exp(-t/.004)
         d.add(x, far(rail, .48), at, 1.2*gain)
-    for man in range(4):
-        walk(x, 5.15+man*.3, paces(4, .43), "gravel", (.45, .3), .6)
+    for man, weight in enumerate((.95, .5, .42, .34)):
+        walk(x, 5.15+man*.28, paces(4, .43), "gravel", (.46-.04*man, .33), weight)
     return rooms(d.zero(.1), x, .5, 1600., wide=.3)
 
 
@@ -696,9 +706,9 @@ def mill_run():
     """Boots on gravel, a tailgate and a truck that is already moving."""
     t = d.ticks(6.6)
     x = np.zeros_like(t)
-    for man in range(6):
-        at = .05+man*.37+d.random(0., .1)
-        walk(x, at, paces(d.rng.integers(6, 11), .29, .08), "gravel", (.55, d.random(.28, .4)), .55)
+    for man, weight in enumerate((1., .55, .8, .4)):
+        at = .05+man*.62+d.random(0., .12)
+        walk(x, at, paces(d.rng.integers(6, 9), .29, .08), "gravel", (.6-.05*man, d.random(.3, .4)), weight)
     for at, gain in ((3.55, 1.), (3.63, .5)):
         d.add(x, far(field.tap(d.ticks(.5), 274, .06, .8), .5), at, 3.*gain)
     speed = d.shape(t, [0., 3.4, 4.2, 5.4, 5.6, 6.6], [22., 22., 30., 44., 33., 41.])
@@ -728,9 +738,9 @@ TIN = [297, 466, 811, 1320]
 def booth_rain():
     """All of it lands within a yard of the receiver. The tube has a bad end."""
     t = d.ticks(22.75)
-    gust = d.contour(t, .5, .55, 1.12)
-    x = grains(len(t), 330, ((478, .011, 1.), (872, .008, 1.), (1430, .005, .8), (2310, .003, .6)), 2.2)
-    x = x*gust + .55*weather.shower(t, 480., True)*d.contour(t, 1., .4, 1.1)
+    gust = d.contour(t, .4, .3, 1.15)
+    x = panels(t, 90, ((478, .008, 1.), (872, .006, 1.), (1430, .004, .8), (2310, .0026, .6)))
+    x = x*gust + .55*weather.shower(t, 480., True)*d.contour(t, .8, .3, 1.1)
     x += .5*d.noise(t, 330, 1500)*gust
     x = d.norm(x)
     edge = np.maximum(d.wave(t, 120.), 0.)**9
@@ -746,20 +756,32 @@ def _knock(level, near=1.):
     return far(x, near)*level
 
 
+def _link():
+    t = d.ticks(.05)
+    return d.modes(t, d.random(1300, 3300, 3), .0042, 0., .1) + .5*d.noise(t, 1200, 3300)*np.exp(-t/.0012)
+
+
+def _hose(seconds, count):
+    x = d.zero(seconds+.06)
+    for at in np.sort(seconds*d.random(0., 1., count)**1.3):
+        d.add(x, _link(), at, d.random(.3, 1.))
+    return x
+
+
 def booth_cord():
     """It keeps swinging. The wind sees to that. Some of the swings miss."""
     x = d.zero(12.6)
     at = .3
     while at < 12.3:
+        # The links of the hose turn against each other where it swings through.
+        for _ in range(d.rng.integers(2, 8)):
+            around(x, _link(), at-d.random(.1, .5), d.random(.05, .22))
         if d.random() < .8:
             level = d.random(.35, 1.)
             around(x, _knock(level), at)
             if level > .72:
                 around(x, _knock(.3*level), at+d.random(.09, .14))
         at += .78*d.random(.94, 1.07)
-    # Links of the armoured hose, all the time.
-    n = len(x)
-    x += .11*grains(n, 26, ((1840, .004, 1.), (2630, .003, .8)), 1.5)
     return x
 
 
@@ -767,8 +789,7 @@ def booth_drop():
     """She lets go of it."""
     x = d.zero(2.4)
     handled(x, .0, .8)
-    t = d.ticks(.42)
-    d.add(x, grains(len(t), 170, ((1840, .004, 1.), (2630, .003, .8)), 1.2)*d.ramp(t, .02, .1), .16, .55)
+    d.add(x, _hose(.4, 23), .15, .62)
     for at, gain in ((.55, 1.25), (.67, .5), (1.18, .95), (1.29, .3), (1.83, .7)):
         d.add(x, _knock(gain), at, 1.5)
     return room(x, .1, .25, 2600.)
@@ -792,7 +813,7 @@ def booth_up():
     """The swinging has stopped. Nothing is said. It goes on the hook."""
     x = d.zero(2.5)
     handled(x, .05, .6)
-    d.add(x, grains(round(.3*d.SR), 60, ((1840, .004, 1.), (2630, .003, .8)), 1.4), .22, .3)
+    d.add(x, _hose(.36, 9), .22, .45)
     hook = 1.96
     equipment.hit(x, hook-.05, 1.2, [402, 866, 1530, 2720], .012, .7)
     equipment.hit(x, hook-.03, .9, TIN, .03, .4)
@@ -834,15 +855,15 @@ def bus_boards():
     x = d.zero(6.9)
     _bus_door(x, .03)
     t = d.ticks(5.4)
-    d.add(x, d.noise(t, 500, 2300)*d.ramp(t, .1, .5), .4, .28)
+    d.add(x, d.noise(t, 500, 2300)*d.ramp(t, .1, .5), .4, .085)
     for man, at in enumerate((.85, 1.95, 3.0)):
         near = (.82, .5+.1*man)
-        end = walk(x, at, paces(2, .42), "iron", (.86, .8), 1.15)
-        walk(x, end+.45, paces(4, .47), "lino", near, 1.35, .1)
+        end = walk(x, at, paces(2, .42), "iron", (.9, .84), 1.5)
+        walk(x, end+.45, paces(4, .47), "lino", near, 1.7, .1)
     for at, gain in ((3.62, 1.), (3.77, .5), (3.86, .28), (4.95, .7), (5.06, .3)):
         s = d.ticks(.9)
         sign = d.modes(s, [318, 507, 794, 1236, 1870], .16, .003, .2)*(1.+.3*d.wave(s, 9.))
-        d.add(x, far(sign + .7*d.noise(s, 800, 3200)*np.exp(-s/.004), .72), at, 1.05*gain)
+        d.add(x, far(sign + .7*d.noise(s, 800, 3200)*np.exp(-s/.004), .72), at, 1.35*gain)
     _bus_door(x, 5.75, .9)
     return room(x, .3, .3, 2200.)
 
@@ -852,14 +873,14 @@ def bus_doors():
     x = d.zero(9.)
     _bus_door(x, .03)
     t = d.ticks(7.5)
-    d.add(x, d.noise(t, 500, 2300)*d.ramp(t, .1, .6), .4, .26)
+    d.add(x, d.noise(t, 500, 2300)*d.ramp(t, .1, .6), .4, .085)
     at = .9
     for i in range(4):
-        end = walk(x, at, paces(2, .62), "iron", (.86, .82), .95, .4)
-        end = walk(x, end+.6, paces(2, .6), "lino", (.8, .66-.08*i), 1.1, .5)
+        end = walk(x, at, paces(2, .62), "iron", (.9, .86), 1.35, .4)
+        end = walk(x, end+.6, paces(2, .6), "lino", (.8, .66-.08*i), 1.5, .5)
         if i == 1:
             for k in range(5):
-                d.add(x, far(field.tap(d.ticks(.2), 690, .012, .7), .8), at+.28+.61*k, 1.2)
+                d.add(x, far(field.tap(d.ticks(.2), 690, .012, .7), .8), at+.28+.61*k, 1.5)
         # The seat takes each of them.
         s = d.ticks(.7)
         sigh = d.noise(s, 380, 1500)*d.ramp(s, .05, .6)**2
@@ -980,11 +1001,19 @@ OTHER = {
 
 def bus(tap):
     """What else happens on Bus 7. The ring is the one from line.py."""
-    return {"bus_one": lambda: bus_one(tap), "bus_three": lambda: bus_some(tap, 3),
-            "bus_four": lambda: bus_some(tap, 4), "bus_boards": bus_boards, "bus_doors": bus_doors,
+    return {"bus_one": lambda: bus_one(tap), "bus_four": lambda: bus_some(tap, 4),
+            "bus_five": lambda: bus_some(tap, 5), "bus_boards": bus_boards, "bus_doors": bus_doors,
             "bus_brake": bus_brake}
 
 
 PLACES = {"hall": HALL, "store": STORE, "motel": MOTEL, "mill": MILL, "booth": BOOTH, "other": OTHER}
+# What is a long way from the receiver stays there.
+LEVELS = {
+    "hall_ramp": -28., "hall_folding": -26.5, "hall_dark": -26., "hall_small": -28.5, "hall_back": -26.,
+    "store_van": -28.5, "store_stops": -26., "motel_ice": -30., "motel_ice_2": -30., "motel_back": -27.5,
+    "mill_steps": -28., "mill_rails": -28.5, "mill_whistle": -25.5, "mill_run": -28., "mill_back": -26.,
+    "booth_up": -26., "bus_one": -28., "bus_four": -25.5, "bus_five": -25., "bus_boards": -24., "bus_brake": -25.,
+    "other_breath_1": -25., "other_breath_2": -25., "other_breath_3": -25., "other_breath_4": -25.,
+}
 BEDS = {"hall_roof", "hall_tubes", "hall_kettle", "store_cooler", "store_rain", "motel_room", "mill_line",
         "mill_roof", "booth_rain", "booth_cord", "other_wire"}

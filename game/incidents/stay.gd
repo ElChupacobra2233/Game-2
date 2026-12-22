@@ -16,6 +16,8 @@ const ASKS := 3.5
 const GREETS := 7.
 ## A click on its way to the panel does not put the receiver down.
 const GUARD := .6
+## Whoever is back sooner than this is not worth folding the panel for.
+const LEAST := 12.
 
 ## What is left of the night takes about this many real seconds. It is back in
 ## its own beat before the next thing happens, and for a breath after it.
@@ -33,6 +35,13 @@ const AIR := Vector2(9.,18.)
 const SHOWN := 3.8
 ## The line is dead for this long before her own receiver goes down.
 const DEAD := 2.
+## Once in the night, not before she has listened for a while, something knocks
+## at the desk's own window. The other end is a little later.
+const OWN := {"id":"gutter", "wait":3., "from":25., "lasts":5.6, "says":[
+	[.5,"[ The downspout knocks outside. ]"],[2.9,"[ It knocks on the line. ]"]]}
+const OWN_LATER := .5
+const OWN_ROOM := .46
+const OWN_WIRE := .8
 ## Nobody has hung up, and nobody is there. The desk leaves her that long.
 const EMPTY := 8.
 ## The road under Bus 7 is dry for as long as the bell can be heard. He needs
@@ -50,6 +59,11 @@ var stage := ""
 var age := 0.
 var _call := {}
 var _list := []
+var _moves := []
+var _step := 0
+## A call that is nothing like the others brings its own hand.
+var _own:RefCounted
+var _echo := INF
 var _spare := 0
 var _wait := 0.
 var _air := -1
@@ -74,6 +88,10 @@ func reset() -> void:
 	age = 0.
 	_call = {}
 	_list = []
+	_moves = []
+	_step = 0
+	_own = null
+	_echo = INF
 	_quiet = 0.
 	_guard = 0.
 	_greeted = true
@@ -112,6 +130,7 @@ func holds(shift,text:String) -> bool:
 
 func _clear(shift) -> bool:
 	if _shown>0. or not _captions.is_empty(): return false
+	if stage=="own": return true
 	if stage=="gone": return age>=EMPTY
 	return stage in ["","open"] and shift.time<shift.back_at(id if on() else "cal")-SHOWN
 
@@ -126,8 +145,11 @@ func frame(game,dt:float) -> void:
 		return
 	age += dt
 	_subtitles(game,dt)
+	_carry(game,dt)
 	match stage:
 		"open": _listen(game,dt)
+		"own": _own.frame(game,self,dt)
+		"ends": _ends(game)
 		"tape":
 			if not game.dialogue.busy(): _turn("gone")
 		"dead":
@@ -137,9 +159,9 @@ func frame(game,dt:float) -> void:
 
 func _panel(game,dt:float) -> void:
 	var shift = game.shift
-	var left := Stayed.live(shift.state)
-	if left!="":
-		_resume(game,left)
+	var held := Stayed.live(shift.state)
+	if held!="":
+		_resume(game,held)
 		return
 	_quiet = 0. if game.dialogue.busy() else _quiet+dt
 	# The stamp does not wait for a panel, or for the end of a question.
@@ -151,9 +173,16 @@ func _panel(game,dt:float) -> void:
 			return
 	var key:String = shift.open_line()
 	if key=="" or game.modal!="call" or game.dialogue.busy(): return
-	if key=="cal" and shift.back_at(key)-shift.time<EVE:
+	var left:float = shift.back_at(key)-shift.time
+	if shift.far_end(key).has("own"):
+		# She has said so. There is nothing to wait for on the panel.
 		_fold(game,key,true)
 		return
+	if key=="cal":
+		if left<EVE:
+			_fold(game,key,true)
+			return
+	elif left<shift.far_end(key).get("least",LEAST): return
 	var asks:bool = shift.options("call").keys().any(func(option): return not _asked.has(option))
 	if _quiet>=(GREETS if _greeted else (ASKS if asks else FOLDS)): _fold(game,key,true)
 
@@ -173,11 +202,10 @@ func _fold(game,key:String,laid:bool) -> void:
 	if game.shift.came_back(key)!="lost": game.sound.far.open(_call.place)
 	if laid:
 		var first:Dictionary = _call.again if before and _call.has("again") else _call.laid
-		game.sound.far.say(first.sound)
-		_caption(first)
+		_say(game,first)
 		_wait = first.lasts
 		Stayed.tell(state,key,"again" if before else "laid")
-	_plan(state)
+	_plan(game.shift)
 
 ## A saved line. The receiver is up on both ends and nothing happens twice.
 func _resume(game,key:String) -> void:
@@ -190,28 +218,76 @@ func _resume(game,key:String) -> void:
 		return
 	var came:String = shift.came_back(key)
 	_turn("open")
-	if came=="lost" and Stayed.told(shift.state,key,"tape"): _turn("tape")
+	if key!="cal":
+		if came!="": _turn("gone")
+		if came=="saved": stage = "dead"
+		for step in _call.get("ends",[]).size():
+			if stage=="dead" and not Stayed.told(shift.state,key,"end%d" % step):
+				_step = step-1
+				stage = "ends"
+	elif came=="lost" and Stayed.told(shift.state,key,"tape"): _turn("tape")
 	elif came!="":
 		for step in ["bell","word","clip"]:
 			if Stayed.told(shift.state,key,step): stage = {"bell":"after","word":"word","clip":"dead"}[step]
-	if stage not in ["tape","dead"]: game.sound.far.open(_call.place)
-	_plan(shift.state)
+	if stage not in ["tape","dead"]:
+		game.sound.far.open(_call.place)
+		_settled(game)
+	_plan(shift)
 	_wait += AIR.x*.5
 
-func _plan(state:Dictionary) -> void:
+## The room as it was left, without the way there.
+func _settled(game) -> void:
+	for event in [_call.get("laid",{})]+_call.get("events",[]):
+		if event.has("moves") and Stayed.told(game.shift.state,id,event.get("id","laid")):
+			for move in event.moves: game.sound.far.fade_to(move[2],.05,move[1])
+
+func _plan(shift) -> void:
+	if _call.has("own"):
+		_own = _call.own.new()
+		_turn("own")
+		return
+	var state:Dictionary = shift.state
 	var fresh := func(event): return not Stayed.told(state,id,event.id)
 	_list = _call.events.filter(fresh)
 	if _list.is_empty() and Stayed.told(state,id,"again"): _list = _call.get("later",[]).filter(fresh)
 	_spare = _call.get("spare",2)
 	_air = -1
+	# The desk's own window takes the place of something that can be missed.
+	if _call.has("gutter") and not shift._seen(OWN.id):
+		_list = _list.filter(func(event): return event.id!=_call.gutter)
+		_list.append(OWN)
 	_wait += _list[0].wait if not _list.is_empty() else _rng.randf_range(AIR.x,AIR.y)*.7
 
 func _turn(next:String) -> void:
 	stage = next
 	age = 0.
 
-func _caption(event:Dictionary) -> void:
-	if event.has("says"): _captions.append({"says":event.says,"at":event.get("at",0.),"stays":event.get("stays",SHOWN)})
+## One thing that happens over there, with whatever it does to the room.
+func _say(game,event:Dictionary) -> void:
+	if event.has("sound"): game.sound.far.say(event.sound,event.get("gain",1.))
+	for move in event.get("moves",[]): _moves.append(move.duplicate())
+	for row in event.get("says",[]): _captions.append({"at":row[0],"says":row[1],"stays":row[2] if row.size()>2 else SHOWN})
+
+func _carry(game,dt:float) -> void:
+	for move in _moves.duplicate():
+		move[0] -= dt
+		if move[0]>0.: continue
+		_moves.erase(move)
+		game.sound.far.fade_to(move[2],move[3],move[1])
+	if _echo==INF: return
+	_echo -= dt
+	if _echo>0.: return
+	_echo = INF
+	game.sound.far.pick_up(game.sound.gutter(),OWN_WIRE)
+
+## For a hand of its own. Whether something has been told, and telling it once.
+func heard(game,what:String) -> bool:
+	return Stayed.told(game.shift.state,id,what)
+
+func once(game,what:String,text:String,at:=0.) -> void:
+	if heard(game,what): return
+	Stayed.tell(game.shift.state,id,what)
+	_captions.append({"at":at,"says":text,"stays":SHOWN})
 
 func _subtitles(game,dt:float) -> void:
 	_shown = maxf(0.,_shown-dt)
@@ -232,9 +308,16 @@ func _listen(game,dt:float) -> void:
 		_stamp(game,came)
 		return
 	var left:float = shift.back_at(id)-shift.time
-	if id=="cal" and left<DRY: _dry(game,DRY*.8)
+	# Asked again in every frame, and gone half a second before the bell.
+	if id=="cal" and left<DRY: _dry(game,maxf(.05,left-DRY*.2))
+	var back:Dictionary = _call.get("back",{"before":DRY})
+	if back.size()>1 and left<=back.before and not Stayed.told(shift.state,id,"back"):
+		Stayed.tell(shift.state,id,"back")
+		_list = []
+		_say(game,back)
+		_wait = INF
 	_wait -= dt
-	if _wait>0. or game.dialogue.busy(): return
+	if _wait>0. or left<=back.before or game.dialogue.busy(): return
 	var event := {}
 	# Nobody can follow both a bell in the room and a man who counts.
 	if shift.ringing=="":
@@ -245,14 +328,23 @@ func _listen(game,dt:float) -> void:
 				if _spare<=0: continue
 				_spare -= 1
 			event = next
-	if event.is_empty(): event = {"sound":_passing(),"lasts":2.4}
-	if left<event.lasts+DRY:
+	if event.is_empty() and _call.has("air"): event = {"sound":_passing(),"lasts":2.4}
+	if event.is_empty() or _left(game,left)<event.lasts+back.before:
 		_list = []
 		return
-	game.sound.far.say(event.sound)
-	_caption(event)
+	_say(game,event)
+	if event==OWN:
+		game.shift._mark(OWN.id)
+		game.sound.gutter(OWN_ROOM)
+		_echo = OWN_LATER
 	if event.has("id"): Stayed.tell(shift.state,id,event.id)
 	_wait = event.lasts+(_list[0].wait if not _list.is_empty() else _rng.randf_range(AIR.x,AIR.y))
+	if not _list.is_empty(): _wait = maxf(_wait,_list[0].get("from",0.)-age)
+
+## Real seconds until somebody is back. A night that hurries has fewer of them.
+func _left(game,seconds:float) -> float:
+	if game.haste<=0.: return seconds
+	return minf(seconds,CLEAR)+maxf(0.,seconds-CLEAR)/maxf(1.,_rate)
 
 ## Rain, tyres and wipers go, as if there were a roof over the road.
 func _dry(game,seconds:float) -> void:
@@ -269,18 +361,39 @@ func _passing() -> String:
 func _stamp(game,came:String) -> void:
 	_captions = []
 	_shown = 0.
+	_echo = INF
+	if id!="cal":
+		# They come back to it, or nothing over there happens any more.
+		_step = -1
+		if came=="saved": _next(game)
+		else: _turn("gone")
+		return
 	if came=="saved":
 		_turn("bell")
 		_dry(game,.05)
 		Stayed.tell(game.shift.state,id,"bell")
 		game.sound.far.say("bus_bell")
-		_caption({"says":BELL_TEXT,"at":.7})
+		_captions.append({"at":.7,"says":BELL_TEXT,"stays":SHOWN})
 		return
 	_turn("tape")
 	Stayed.tell(game.shift.state,id,"tape")
 	game.sound.far.close()
 	game.dialogue.clear()
 	game.shift._clip(Tape)
+
+func _next(game) -> void:
+	_step += 1
+	Stayed.tell(game.shift.state,id,"end%d" % _step)
+	_turn("ends")
+	_say(game,_call.ends[_step])
+
+func _ends(game) -> void:
+	var row:Dictionary = _call.ends[_step] if _step>=0 else {"lasts":.6}
+	if row.has("hook"):
+		if age<row.hook: return
+		game.sound.far.fade_to(0.,.03)
+		_turn("dead")
+	elif age>=row.lasts: _next(game)
 
 func _cider(game) -> void:
 	var state:Dictionary = game.shift.state
@@ -306,7 +419,7 @@ func _cider(game) -> void:
 			if age<.5: return
 			Stayed.tell(state,id,"clip")
 			far.say("bus_clip")
-			_caption({"says":CLIPPED,"at":.35,"stays":DEAD+KEY_UP})
+			_captions.append({"at":.35,"says":CLIPPED,"stays":DEAD+KEY_UP})
 			_turn("clip")
 		"clip":
 			if age<KEY_UP: return
@@ -328,7 +441,7 @@ func put_down(game) -> void:
 
 ## A file for the moment before a call has every receiver on its hook.
 func settle(state:Dictionary,shift) -> void:
-	if on(): Stayed.end(state,id,_way(shift),shift.time,_call.who)
+	if on(): Stayed.end(state,id,_way(shift),shift.time,_call.get("bond",""))
 
 ## Why the night may go faster while she listens. Nobody on the board may be
 ## waiting for her, and nothing in the room or on the line may need its time.
@@ -337,12 +450,13 @@ func haste(game,usual:float) -> Dictionary:
 	if stage!="open" or not game.prefs.pace or not shift.at_rest() or shift.ringing!="" or game.dialogue.busy() or game.silence>0.: return {}
 	if game.director.occupied() or game.sound.memory_playing() or game.storm.patrol_passing(): return {}
 	var back:float = shift.back_at(id)
-	var goal:float = minf(back,shift._next_incident())-CLEAR
+	var rings:float = shift.next_for_listener()
+	var goal:float = minf(back,rings)-CLEAR
 	if goal!=_goal:
 		_goal = goal
 		_rate = clampf((goal-shift.time)/ABOUT,usual,RATE)
 	if shift.time>=_coming: _lingers = age+LINGER
-	_coming = minf(game.director.next_moment(shift),back)
+	_coming = minf(back,game.director.next_moment(shift) if id=="cal" else rings)
 	var clear := _coming-CLEAR
 	var rate := clampf(minf(_rate,(clear-shift.time)/EASE),usual,RATE)
 	if game.haste<=0. and (clear-shift.time<WORTH or age<_lingers): rate = usual

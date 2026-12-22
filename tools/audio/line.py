@@ -272,7 +272,8 @@ BEDS = {"bus_cab", "bus_road"} | county.BEDS
 # One loudness for the beds. What lies next to the receiver stands above it,
 # what happens at the far end of the room does not.
 LEVELS = {"bus_nine": -24., "bus_nine_again": -24.5, "bus_thermos": -25., "bus_seat": -30.,
-          "bus_puddle": -25., "bus_gear": -27., "bus_laid": -23., "bus_lifted": -23.5, "bus_clip": -23.}
+          "bus_puddle": -25., "bus_gear": -27., "bus_laid": -23., "bus_lifted": -23.5, "bus_clip": -23.,
+          **county.LEVELS}
 
 
 def render(name):
