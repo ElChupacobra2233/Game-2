@@ -226,6 +226,12 @@ void fragment() {
 	float streak = sqrt(.9*lost);
 	lost = .5*lost+.0004;
 	float whole = sqrt(.5*dot(rough,vec4(1.)));
+	// A lamp is so bright that every facet in a pixel counts. Of the sky and the
+	// woods a pixel only brings the mean of its waves, and the farther it reaches
+	// the calmer that is.
+	float foot = 2.*texel*clamp(far/high,1.,30.);
+	float keep = 1./sqrt(1.+foot*foot/.0022);
+	float evened = (1.-keep*keep)*(.5*dot(rough.zw,flood_kept(blur).zw)+.56*streak*streak);
 
 	// What stands in the water raises a rim, and sends waves back.
 	vec2 bend = vec2(0.);
@@ -316,6 +322,7 @@ void fragment() {
 		coil = dot(torn*exp(-round_*round_/(wide*wide)),vec2(.0055,.0038))/wide;
 	}
 	float sigma = sqrt(lost);
+	float calm = sqrt(lost+evened);
 	float steep = dot(bend,bend);
 
 	vec2 need[LIGHTS];
@@ -402,7 +409,8 @@ void fragment() {
 	vec2 f = g-cell;
 	float upper = step(1.,f.x+f.y);
 	vec3 sum = vec3(0.);
-	float area = 0.;
+	vec3 glint = vec3(0.);
+	vec2 area = vec2(0.);
 	for (int k=0; k<3; k++) {
 		vec2 corner = k==0 ? vec2(upper) : (k==1 ? vec2(1.,0.) : vec2(0.,1.));
 		float weight = k==0 ? abs(f.x+f.y-1.) : (k==1 ? mix(f.x,1.-f.y,upper) : mix(f.y,1.-f.x,upper));
@@ -418,23 +426,28 @@ void fragment() {
 		vec3 s = flood_band(swell,q,vec2(.8147,.5798),12.8,.323*TIME,turn_a.xy,lod.x)*amp.x;
 		s += flood_band(chop,q,vec2(.9365,.3507),3.6,.215*TIME,turn_a.zw,lod.y)*amp.y;
 		vec2 soft = s.xy+bend*.6;
-		if (lod.z<4.) s += flood_band(fine,q,vec2(.8320,.5548),1.02,.186*TIME,turn_b.xy,lod.z)*amp.z;
 		vec2 wave = s.xy;
+		if (lod.z<4.) s += flood_band(fine,q,vec2(.8320,.5548),1.02,.186*TIME,turn_b.xy,lod.z)*amp.z;
+		vec2 wind_ = s.xy;
 		if (lod.w<4.) s += flood_band(shower,q,vec2(.6,.8),1.6,0.,turn_b.zw,lod.w)*amp.w;
 		soft = mix(soft,s.xy+bend,.45);
-		vec2 slope = s.xy*(1.+1.2*clamp(s.z,-.4,.5))+bend;
+		float sharp = 1.+1.2*clamp(s.z,-.4,.5);
+		vec2 slope = s.xy*sharp+bend;
+		vec2 even = mix(wave,s.xy,keep)*sharp+bend;
 		// Whole numbers, so that a streak closes round the eye.
 		vec2 crests = floor(d*6.2832/max(vec2(.34,.95),texel*vec2(22.,60.)));
 		vec2 lean_ = sin(crests*at.x+6.2832*luck+TIME*vec2(2.+3.*luck.y,-1.2-2.*luck.x));
-		slope += onward*(streak*.75*(lean_.x+lean_.y));
-		vec3 n = normalize(vec3(-slope.x,1.,-slope.y));
+		vec2 dash = onward*(streak*.75*(lean_.x+lean_.y));
+		slope += dash;
+		even += dash*keep;
+		vec3 n = normalize(vec3(-even.x,1.,-even.y));
 		vec3 place = vec3(q.x,level,q.y);
 		vec3 w = normalize(eye-place);
 		float mu = dot(w,n)/n.y;
-		float show = max(turned(mu,sigma),1e-5);
+		float show = max(turned(mu,calm),1e-5);
 		// The water in the patch that shows leans towards the eye.
-		float x = clamp(mu/sigma,-12.,12.);
-		float lean = ((mu*mu+lost)/(1.+exp(-x*1.6))+mu*sigma*.39894*exp(-.5*x*x))/show-mu;
+		float x = clamp(mu/calm,-12.,12.);
+		float lean = ((mu*mu+calm*calm)/(1.+exp(-x*1.6))+mu*calm*.39894*exp(-.5*x*x))/show-mu;
 		n = normalize(n+vec3(w.x,0.,w.z)*lean);
 		float c = clamp(dot(w,n),.001,1.);
 		float fresnel = .02+.98*pow(1.-c,5.);
@@ -463,8 +476,8 @@ void fragment() {
 		// What stands right at the water keeps its shape in it. The farther off a
 		// thing is, the wider the ripples that no ray has seen tear it apart.
 		float off = found.z>0. ? found.z : 60.;
-		float torn = .9*sigma*focal*off/(off+far);
-		vec3 mirror = min(night_linear(textureLod(below,inside,clamp(log2(1.+torn)-.7,0.,3.5)).rgb),vec3(3.));
+		float torn = .9*calm*focal*off/(off+far);
+		vec3 mirror = min(night_linear(textureLod(below,inside,clamp(log2(1.+torn)-.7,0.,4.8)).rgb),vec3(3.));
 		mirror = max(mirror-air,vec3(0.))/clear_;
 		mirror = mix(mirror,night_deck(r),smoothstep(0.,.08,max(abs(uv.x-.5),abs(uv.y-.5))-.5));
 		// What light there is behind the gate stands low between the trunks.
@@ -476,16 +489,16 @@ void fragment() {
 		// Light comes back from the first few centimetres, so the brown shows the
 		// slope of the waves, only softer.
 		vec3 body = matt*(1.-.72*here)*(night_dome(normalize(vec3(-soft.x,1.,-soft.y)))+max(level_-east*(soft.x+bend.x*catch_)-south*(soft.y+bend.y*catch_),level_*.10));
-		vec3 seen = (mirror*fresnel+body*(1.-fresnel)+PANES*(pane*smoothstep(.05,.36,-dot(slope-.65*wave,sill))*.32))*show;
+		vec3 seen = (mirror*fresnel+body*(1.-fresnel)+PANES*(pane*smoothstep(.05,.36,-dot(slope-.65*wind_,sill))*.32))*show;
 		for (int i=0; i<lit; i++) {
 			vec2 miss = need[i]-slope;
 			float past = 1.-smoothstep(0.,1.,(edge[i].x+dot(slope,vec2(1.1,-.7)))/edge[i].y);
-			seen += power[i]*(past*exp(-.5*dot(miss,miss)/lost)/(2.*NIGHT_PI*lost));
+			glint += power[i]*(weight*past*exp(-.5*dot(miss,miss)/lost)/(2.*NIGHT_PI*lost));
 		}
 		sum += seen*weight;
-		area += show*weight;
+		area += vec2(show,max(turned(w.y-dot(w.xz,slope),sigma),1e-5))*weight;
 	}
-	vec3 seen = min(sum/area,vec3(24.));
+	vec3 seen = min(sum/area.x+glint/area.y,vec3(24.));
 	seen = mix(seen,(FOAM+.02)*light,clamp(foam*.55+white*.42+coil*.38,0.,.9));
 	// Water climbs a hair up whatever stands in it, and that edge finds a lamp or
 	// the sky wherever it is.
