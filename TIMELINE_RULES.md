@@ -57,7 +57,7 @@ A clear line can return two to four earlier equipment sounds with their actual s
 
 This applies to the standalone chapter. Keeping the bolt on marks `door_hold`, closes the panel and leaves the desk in use until 00:37:00. Twenty seconds without an answer start the same wait. An answer given after that does not start it again.
 
-`_pace` in [main.gd](game/main.gd) is the only place that turns seconds in the room into seconds of the shift. The usual rate is 4× before 00:03 and 1× after it. A scene may add one reason to hurry, with a rate, a delay, a ramp and a time that must not be passed. When the reason ends the clock is back at its usual rate within a tenth of a second. A hurried frame never moves the shift by more than 0.35 s. Add further reasons there and nowhere else.
+Apart from the jumps on the terminal, `_pace` in [main.gd](game/main.gd) is the only place that turns seconds in the room into seconds of the shift. The usual rate is 4× before 00:03 and 1× after it. A scene may add one reason to hurry, with a rate, a delay, a ramp and a time that must not be passed. When the reason ends the clock is back at its usual rate within a tenth of a second. A hurried frame never moves the shift by more than 0.35 s. Add further reasons there and nowhere else.
 
 During the wait the rate is what remains until 00:36:40 divided by 75 s, limited to 7×. It needs the work aisle, her back to the hall, no open panel, no lifted receiver and nobody speaking. The clock keeps the speed of the room for three seconds after every sound and from 00:36:40 on. Held at 00:28:11, the wait takes about 110 seconds at the desk.
 

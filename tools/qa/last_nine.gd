@@ -50,6 +50,11 @@ func pace() -> float:
 	step(DT)
 	return (game.shift.time-before)/DT
 
+## Stay long enough for the clock to run away, if anything let it.
+func real_time(label:String) -> void:
+	step(4.)
+	check(pace()<1.001,label+" in real time")
+
 func until_cue(id:String) -> bool:
 	var index := Last.SOUNDS.find(id)
 	for i in 30000:
@@ -373,7 +378,8 @@ func one_clock() -> void:
 	step(8.)
 	for dt in [1./144.,1./60.,1./24.,.1,.2,.34]:
 		var went:float = game._pace(dt)
-		check(went<=game.LONGEST_STEP+.0001 and went>=dt-.0001,"A frame of %.3f s moves the night %.3f s" % [dt,went])
+		check(went<=.3501 and went>=dt-.0001,"A frame of %.3f s moves the night %.3f s" % [dt,went])
+	check(is_equal_approx(game._pace(.2),.35),"A slow frame in a hurry is cut short")
 	# Whoever waits for less gets less haste, never slow motion.
 	for at in [2470.,2700.,2850.,2900.,2960.]:
 		knock()
@@ -445,6 +451,7 @@ func in_the_hall() -> void:
 	step(14.)
 	check(game.director.last.away>Last.TURNED and game.director.last.quiet>Last.BETWEEN and game.director.last.data.next==1,"Nothing else holds the step back")
 	check(ids()==["handle"] and not tracks(),"No step while she can see the floor")
+	check(pace()<1.001,"The night only hurries for the desk")
 	game.shift.tick(2991.-game.shift.time)
 	step(1.)
 	check(ids()==["handle","breath"] and not tracks(),"The breath comes without it and leaves nothing behind")
@@ -661,24 +668,25 @@ func at_work() -> void:
 		for digit in number: game._panel_command("digit|"+digit)
 		game._panel_command("digit|CALL")
 		check(game.modal=="call" and game.items.number==number,"Dial "+number)
-		step(1.)
-		check(pace()<1.001,"Real time on the line to "+number)
+		real_time("On the line to "+number)
 		game._close()
 		step(.3)
 		check(game.shift.ending=="" and game.items.receiver=="","Hang up on "+number)
 	game.use("red")
-	step(.5)
-	check(game.items.receiver=="red" and pace()<1.001,"The open line")
+	real_time("The open line")
+	check(game.items.receiver=="red" and game.modal=="" and not game.dialogue.busy(),"Nobody on it")
 	game._close()
 	game.use("radio")
 	for frequency in ["155.7","154.3","150.9"]:
 		game._panel_command("tune|"+frequency)
 		step(.3)
-	check(game.modal=="radio" and pace()<1.001,"The radio")
+	real_time("The radio")
+	check(game.modal=="radio" and not game.dialogue.busy(),"A quiet channel")
 	game._close()
 	for sheet in ["notes","photo","directory"]:
 		game.use(sheet)
-		check(game.modal!="" and pace()<1.001,"Read "+sheet)
+		real_time("Reading "+sheet)
+		check(game.modal!="","Still reading")
 		game._close()
 	game.use("crt")
 	check(game.console.current_options.has("sit") and game.console.current_options.has("replay:self"),"The wait and the tapes on the terminal")
@@ -687,7 +695,8 @@ func at_work() -> void:
 	check(game.dialogue.busy(),"The tape of the call")
 	game._panel_command("act|feeds")
 	game._panel_command("view|1")
-	check(game.modal=="feeds" and pace()<1.001,"The camera over the steps")
+	real_time("The camera over the steps")
+	check(game.modal=="feeds","Still watching")
 	game._close()
 	while game.modal!="": game._close()
 	game.dialogue.clear()
@@ -725,6 +734,7 @@ func at_work() -> void:
 	check(game.modal=="peephole" and game.station.replacement.visible,"The room, from where he stands")
 	step(2.)
 	check(lines.is_empty() and not game.shift.state.seen.has("double"),"No second sentence after the answer")
+	check(Last.unseen(game.player.camera,Last.DOOR) and game.director.last.away==0.,"The lens looks away from the door, she does not")
 	game._close()
 	game.use("door")
 	check(game.console.current_options.has("open") and not game.console.current_options.has("hold"),"She can still open")
@@ -735,6 +745,47 @@ func at_work() -> void:
 		game._process(DT)
 		game.storm._process(DT)
 	check(game.closing.running and game.station.threshold.contact==Vector4.ZERO,"Its own ending")
+
+func under_a_voice() -> void:
+	# A sound that is due lets people finish. It does not wait for papers.
+	waiting()
+	step(8.)
+	game.shift.tick(Last.began(game.shift)+.27*(Last.TRUE_TIME-Last.began(game.shift))-.2-game.shift.time)
+	game.dialogue.enqueue("bridge_radio_0","Vega","")
+	step(6.)
+	check(game.dialogue.busy() and game.director.last.away>Last.TURNED and cues.is_empty(),"Nothing under a voice")
+	step(2.)
+	check(not game.dialogue.busy() and ids()==["handle"],"The handle, once it is quiet")
+	step(3.)
+	game.shift.tick(Last.began(game.shift)+.58*(Last.TRUE_TIME-Last.began(game.shift))-game.shift.time)
+	game.use("notes")
+	check(until_cue("step") and tracks() and game.modal=="notes","A step in the hall while she reads")
+	step(.1)
+	check(game.hud.alert.visible and "wet footstep" in game.hud.alert.text,"Said above the page")
+	game._close()
+
+func busy_at_the_stamp() -> void:
+	# Whatever is in her hands, the voice comes through and the night ends.
+	for what in ["crt","feeds","notes","radio","directory","red","beige","window","peephole"]:
+		waiting()
+		game.shift.tick(2991.-game.shift.time)
+		if what=="peephole": stand(7.,PI)
+		game.use("crt" if what=="feeds" else what)
+		if what=="feeds": game._panel_command("act|feeds")
+		if what=="beige":
+			for digit in "6211": game._panel_command("digit|"+digit)
+			game._panel_command("digit|CALL")
+		step(.4)
+		var busy := [game.modal,game.items.receiver]
+		check(busy!=["",""],"Busy with "+what)
+		check(until_cue("hush") and until_cue("whisper"),"The storm stops for "+what)
+		step(.1)
+		check(game.dialogue.current.get("id","")=="self_door_0" and game.hud.caption_bg.visible and "don't open" in game.hud.speech.text,"Her own voice over "+what)
+		check([game.modal,game.items.receiver]==busy,"Nothing taken out of her hands")
+		until_time(STAMP)
+		check(game.shift.ending_id=="nine_minutes" and game.shift.time==STAMP and not game.dialogue.busy(),"The stamp with "+what)
+		aftermath()
+		check(game.modal=="" and game.sound._receiver=="" and not game.hud.reading,"Everything put down for the closing scene, "+what)
 
 func captions_off() -> void:
 	waiting()
@@ -802,7 +853,7 @@ func run() -> void:
 	evening()
 	var scenes := {"sight":sight,"in_plain_view":in_plain_view,"lot":lot,"one_clock":one_clock,"in_order":in_order,"her_seconds":her_seconds,"watching_the_door":watching_the_door,"in_the_hall":in_the_hall,
 		"turning_round":turning_round,"last_look":last_look,"nobody_answers":nobody_answers,"never_lifted":never_lifted,
-		"late":late,"saved":saved,"older":older,"at_work":at_work,"captions_off":captions_off}
+		"late":late,"saved":saved,"older":older,"at_work":at_work,"under_a_voice":under_a_voice,"busy_at_the_stamp":busy_at_the_stamp,"captions_off":captions_off}
 	if ResourceLoader.exists(CAMPAIGN) and ResourceLoader.exists(FIXTURE) and game._campaign_ready(): scenes.longer_shift = longer_shift
 	for id in scenes:
 		if not only.is_empty() and id not in only: continue
