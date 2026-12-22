@@ -31,6 +31,7 @@ from PIL import Image
 from scipy import ndimage
 
 import radiance as hall
+from quiet import quiet
 from radiance import FINISHES, ROOT, dr, mi
 
 SOURCE = ROOT / 'build/station/office.bin'
@@ -389,8 +390,8 @@ def bake_faces(args, room, faces):
         coarse = density / (4 if name == 'desk' else (4 if args.draft else 2.5))
         points, normals, rough = receivers(room, name, coarse)
         bounce, _ = room.face(points, normals, 0, indirect)
-        bounce = enlarge(smooth(bounce.reshape(*rough.shape, 3), rough, 1.2 if args.draft else .75), valid.shape)
-        faces[layer, name] = (smooth(light, valid, .9 if args.draft else .6) + bounce).astype('f4')
+        bounce = enlarge(quiet(bounce.reshape(*rough.shape, 3), rough, reach=5, sparks=3., near=16.), valid.shape)
+        faces[layer, name] = (quiet(light, valid) + bounce).astype('f4')
         if layer in ('tubes', 'sky'):
             faces[layer + '_seen', name] = smooth(seen, valid, .9).astype('f4')
         if layer == 'lamp':
@@ -410,6 +411,7 @@ def bake_cells(args, room, cells):
         mean, moment = room.cells(points, direct, indirect)
         buried = room.buried(points).reshape(nz, ny, nx)
         mean, moment = mean.reshape(nz, ny, nx, 3), moment.reshape(nz, ny, nx, 3)
+        mean, moment = np.split(quiet(np.concatenate([mean, moment], -1), ~buried, reach=3, sparks=3., near=8., axes=3, tones=3), 2, -1)
         free = (~buried).astype('float64')
         sigma = .75 if args.draft else .55
         share = ndimage.gaussian_filter(free, sigma) + 1e-9

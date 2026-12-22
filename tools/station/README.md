@@ -22,6 +22,8 @@ Use `python tools/station/north.py` for a Python generator and `blender -b --fac
 | South hall: furniture, joinery and hardware | `hall_papers.py`, `hall_set.py` | |
 | South hall: paint, boards, tile, steel, brass and door | `hall_finishes.py` | |
 | South hall: water, drops, ripples and prints | `hall_water.py` | |
+| Dispatch room: joinery, windows, blind and ceiling | `room_shell.py` | |
+| Dispatch room: walls, enamel, ceiling boards and carpet | `room_finishes.py` | |
 | Beam of the flashlight | `torch_beam.py` | |
 
 Reimport after changing textures or meshes. Preserve roughness in the alpha channel of the plaster, boards, metal and door. Keep mipmaps on printed matter. The folded coat keeps the atlas of `slicker.py`. The relief dispatcher packs finishes into vertex colours and UVs.
@@ -29,6 +31,10 @@ Reimport after changing textures or meshes. Preserve roughness in the alpha chan
 ### Slickers
 
 `python tools/station/coats.py` cuts, sews, hangs and exports the three coats on the vestibule rail in about a quarter of an hour. It needs Mitsuba and g++ and keeps the settled drapes in `build/coats`, so `coats.py models` or `coats.py sheet` can be repeated alone. The same poses always give the same coats. All panels share one sheet: `coat_cloth.png` holds colour and roughness, `coat_relief.png` slope, cavity and standing water, `coat_rain.png` a tile of beads. `coat_stencil.png` holds both prints for the breast. Vertex colour is how much a point sees of the room, the desk lamp, the glass and the lantern. UV2 holds the room and the glass for the lining. Bake again with `models` when a coat moves.
+
+### Dispatch room shell
+
+`python tools/station/room_finishes.py` draws the sheets, seeded, in about two minutes, and `python tools/station/room_shell.py` builds `world/room_shell.glb`, one mesh for each stock. Name sheets to make only those: `frame tiles leaks carpet wear paint marks`. The walls and the boards take the hall's sheets, and `room_paint.png` says what happened to each wall in here. `world/room_shell.gd` lays the finishes and keeps next to each the mean colour that the light is traced with, so change both together.
 
 ### CAM 03
 
@@ -59,7 +65,7 @@ python tools/station/office_light.py --draft
 godot --headless --path game --import
 ```
 
-The first script of each pair writes the furnished room to `build/station`. The second traces it and packs the result into `game/world/finishes`. Leave out `--draft` for the final bake, which takes hours rather than minutes. `--source lantern` or `--layers lamp` repeats one source and keeps the others. Run one bake at a time. The mean colours of the finishes stand in `BOUNCE` in `radiance.py` and have to follow a repaint.
+The first script of each pair writes the furnished room to `build/station`. The second traces it and packs the result into `game/world/finishes`. Leave out `--draft` for the final bake, which takes hours rather than minutes. `--source lantern` or `--layers lamp` repeats one source and keeps the others. Run one bake at a time. `quiet.py` takes the grain out of the light of the dispatch room and keeps its sum. The mean colours of the finishes stand in `BOUNCE` in `radiance.py` and have to follow a repaint.
 
 Shaders of the hall light a surface with `hall_lit` and end in `hall_encode`. Shaders of the room end in `ROOM_SURFACE`. Engine lights are switched off for both, except those in the group `live`: the flashlight, the desk lamp's shadow, a ringing phone and the light that the water throws back through the window.
 
