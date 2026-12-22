@@ -385,7 +385,7 @@ func mari() -> void:
 			var now := 8100.+(i*DT*(15. if hurried else 1.))
 			game.storm.sync({"time":now,"context":context,"hurried":hurried and i>0,"power":true,"chapter":4})
 			game.storm._process(DT)
-			var chest:float = booth.mari.body.position.y
+			var chest:float = booth.mari._bones.get_bone_pose_position(booth.mari.TRUNK+1).y
 			if i>1: most[hurried] = maxf(most[hurried],absf(chest-last))
 			last = chest
 	check(most[false]>0. and most[true]>most[false]*.5 and most[true]<=most[false]*1.05,"She breathes no faster: %.6f and %.6f" % [most[true],most[false]])
