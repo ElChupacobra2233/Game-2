@@ -264,10 +264,21 @@ func _ledger() -> void:
     s.restore(self_call)
     F.receive(s)
     F.respond(s,"lights",["off"])
+    var takes:=["c5_lights_danger","c5_lights_safe"]
+    verify(s.state.originals.lights==takes and s.state.records.lights==takes[1] and s.is_revised("lights"),
+        "opening the breaker revises Pat's forecast")
+    verify(s.options("crt").get("replay:lights","").ends_with(" • REVISED"),"safe tape labelled revised")
     alerts.clear()
     cues.clear()
     F.acts(s,["door","open"])
-    verify(cues.count("beep")==1 and alerts==["Tape revised   /   WEST BENCH 14"],"only the new hazard announced")
+    # Admitting the visitor brings Pat's original hazard back on line.
+    # The dispatcher's own tape changes too, but must not interrupt the reply.
+    verify(cues.count("beep")==1 and alerts==["Original tape   /   WEST BENCH 14"],"only the returning hazard announced")
+    verify(s.state.originals.lights==takes and s.state.records.lights==takes[0] and not s.is_revised("lights"),
+        "original hazard active without duplicating either take")
+    var menu:=s.options("crt")
+    verify(menu.get("replay:lights","").ends_with(" • PLAY") and menu.has("earlier:lights:1") and not menu.has("earlier:lights:0"),
+        "original tape labelled play with the safe version available for comparison")
     verify(not s._solved("lights") and s.state.records.self=="c5_self_opened","both revisions recorded")
 
 func _stamp() -> void:
