@@ -689,6 +689,20 @@ func let_go() -> void:
 	_silence = maxf(_silence, 2.1)
 	_recovery = 2.4
 
+## The last page has no shift behind it to sync. It rings the red set itself,
+## and somebody takes it off the hook.
+func ring_red() -> void:
+	if _stopped:
+		return
+	_stop_effect(_ringer)
+	_ringer = _shot("red", .83, RED, 2.75) as AudioStreamPlayer3D
+
+func lift_red() -> void:
+	_stop_effect(_ringer)
+	_ringer = null
+	fx("pickup", "red")
+	hold_line("phone")
+
 func _drop_line() -> void:
 	for feed in _feeds:
 		_stop_effect(feed)

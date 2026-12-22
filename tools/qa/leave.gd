@@ -1,0 +1,158 @@
+extends SceneTree
+## Leave the game for good, at the speed of the clock on the wall, and listen to
+## the master bus until the program has gone. One way out per run.
+## godot --headless --path game --max-fps 60 -s ../tools/qa/leave.gd -- pause
+## pause   Quit from the pause menu in the middle of a loud night. Somebody picks up.
+## title   Quit from the title, once somebody has. The bell is cut short.
+## close   The window is closed during play. No page and no bell.
+## stuck   The sound device stops answering while the bell rings.
+const LINE := 3.1
+var game
+var way := "pause"
+var checks := 0
+var errors := 0
+var grab := AudioEffectCapture.new()
+var heard := PackedVector2Array()
+var rate := AudioServer.get_mix_rate()
+var began := -1
+# What the page did, with the second on the wall and in the recording.
+var marks := {}
+var stage := ""
+var spoken := -1.
+var stuck := false
+var page := ""
+# Players that kept a recording, and words that stayed, once it was over.
+var held := 0
+var left := 0
+var store
+
+func _init() -> void: run.call_deferred()
+
+func check(ok:bool,which:String) -> void:
+	checks += 1
+	if not ok:
+		errors += 1
+		push_error(way+" / "+which)
+
+func wall() -> float: return (Time.get_ticks_usec()-began)/1000000.
+
+func mark(id:String) -> void:
+	if not marks.has(id): marks[id] = [wall(),heard.size()/rate]
+
+func _process(_dt:float) -> bool:
+	if began<0: return false
+	heard.append_array(grab.get_buffer(grab.get_frames_available()))
+	if game.off_desk.stage!=stage:
+		stage = game.off_desk.stage
+		mark(stage)
+	if stage=="voice" and not game.quitting: spoken = game.sound.voice_elapsed()
+	if game.quitting:
+		mark("gone")
+		page = game.menu.active
+		if way!="close": left += game.menu.find_children("*","Label",true,false).size()
+		for player in game.sound.get_children():
+			if player is AudioStreamPlayer or player is AudioStreamPlayer3D: held += int(player.playing or player.stream!=null)
+	if way=="stuck" and stage=="bell" and not stuck:
+		# A driver that never comes back for the next block.
+		AudioServer.lock()
+		stuck = true
+	# The runner has its own limit. This one names the fault.
+	if wall()>25.:
+		check(false,"the window never closed, last seen at "+stage)
+		print(marks)
+		quit(1)
+	return false
+
+## Loudest hundredth of a second between two moments of the recording, in dBFS.
+func level(from:float,to:float) -> float:
+	var top := 0.
+	for block in range(floori(from*100.),ceili(to*100.)):
+		var sum := 0.
+		var n := roundi(rate*.01)
+		for i in range(block*n,mini((block+1)*n,heard.size())): sum += heard[i].length_squared()
+		top = maxf(top,sum/n)
+	return linear_to_db(sqrt(top/2.)+1e-9)
+
+func at(id:String) -> float: return marks.get(id,[-1.,-1.])[0]
+func tape(id:String) -> float: return marks.get(id,[-1.,-1.])[1]
+
+func run() -> void:
+	for arg in OS.get_cmdline_user_args(): way = arg
+	if way not in ["pause","title","close","stuck"]:
+		push_error("No such way out: "+way)
+		quit(2)
+		return
+	grab.buffer_length = 2.
+	AudioServer.add_bus_effect(0,grab)
+	game = preload("res://main.tscn").instantiate()
+	game.record.directory = "user://qa-leave-"+str(OS.get_process_id())
+	store = game.record
+	DirAccess.make_dir_recursive_absolute(store.directory)
+	root.add_child(game)
+	for i in 1200:
+		if game.ui_ready: break
+		await process_frame
+	game.begin({},false)
+	game.after.book.rung = way=="title"
+	await create_timer(1.2).timeout
+	grab.clear_buffer()
+	# Rain, a knock, the red line and somebody on the tape.
+	game.sound.fx("knock")
+	game.shift.ringing = "red"
+	game._sync()
+	var line:Dictionary = game.shift._clips.handover[0]
+	game.dialogue.enqueue("handover_0",line.speaker,line.text)
+	await create_timer(.7).timeout
+	heard = grab.get_buffer(grab.get_frames_available())
+	check(level(0.,heard.size()/rate)>-30.,"a loud night %.1f"%level(0.,heard.size()/rate))
+	heard.clear()
+	if way!="close": game._pause()
+	if way=="title": game._command("title")
+	if way!="close": await create_timer(.5).timeout
+	grab.clear_buffer()
+	heard.clear()
+	began = Time.get_ticks_usec()
+	if way=="close": game._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	else: game._command("quit")
+	check((game.mode=="leaving")==(way!="close"),"the last page")
+	check(game.quitting==(way=="close"),"the way out")
+
+# The loop has ended and the scene is gone. The window is next.
+func _finalize() -> void:
+	if stuck: AudioServer.unlock()
+	if began<0: return
+	var end := wall()
+	var length := heard.size()/rate
+	var tail := level(length-.05,length)
+	check(marks.has("gone") and held==0 and left==0,"print and sound go in the same frame, %d and %d stayed"%[left,held])
+	check(end-at("gone")<1.9,"%.2f s from the last picture to the end"%(end-at("gone")))
+	match way:
+		"close":
+			check(end<1.9 and stage=="" and page!="leaving","at once, with no page")
+			check(level(.35,length)<-40. and tail<-50.,"the room dies away %.1f, %.1f"%[level(.35,length),tail])
+		"stuck":
+			check(at("gone")-at("voice")<LINE+.75 and spoken<LINE,"the page keeps the time without a mixer")
+			check(marks.has_all(["entry","bell","open","voice","gone"]),"every line of it")
+		_:
+			# The mixer hands over whole blocks. Allow two of them.
+			check(level(.3,tape("bell")-.1)<-60.,"silence under the first row %.1f"%level(.3,tape("bell")-.1))
+			var bell := level(tape("bell"),tape("bell")+.9)
+			check(bell>-30. and bell<-8.,"the bell %.1f"%bell)
+			check(at("bell")>1.74 and at("bell")<2.1,"the bell at %.2f"%at("bell"))
+			check(tail<-45. if way=="title" else tail<-100.,"then nothing %.1f"%tail)
+			if way=="title":
+				check(not marks.has("open") and at("gone")>2.79 and at("gone")<3.1,"gone at %.2f"%at("gone"))
+				check(level(tape("gone")-.15,tape("gone"))>-30.,"in the middle of the bell")
+			else:
+				check(at("open")>2.79 and at("open")<3.1 and at("voice")>3.69 and at("voice")<4.,"picked up at %.2f, a voice at %.2f"%[at("open"),at("voice")])
+				var open := level(tape("open")+.7,tape("voice")-.05)
+				check(open>-60. and open<-32.,"an open line %.1f"%open)
+				var voice := level(tape("voice")+.2,tape("gone"))
+				check(voice>open+12.,"somebody on it %.1f"%voice)
+				check(spoken>LINE-.1,"heard to the last word %.2f"%spoken)
+				check(at("gone")-at("voice")<LINE+.55,"and not a breath longer %.2f"%(at("gone")-at("voice")))
+	for id in marks: print("%-6s %5.2f s"%[id,at(id)])
+	print("end    %5.2f s, room %.1f dBFS"%[end,tail])
+	for slot in ["casebook","settings","manual","auto","checkpoint","afterhours"]: store.erase(slot)
+	print("Way out: ",way,"  checks: ",checks," errors: ",errors)
+	if errors>0: quit(1)

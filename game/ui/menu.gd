@@ -2,7 +2,6 @@ extends "res://ui/options.gd"
 const TITLE = preload("res://ui/title.png")
 var help_page:=0
 const HAND := preload("res://ui/fonts/Caveat.ttf")
-const FAREWELL := 5.2
 var second_line:Control
 var confirm_origin:=""
 var warning_banner:Label
@@ -31,23 +30,23 @@ func _station_name(top:int) -> void:
 	fill(self,Rect2(327,top+13,89,1),Color("b2bcb690"))
 	label(self,"NOV 1997",Rect2(418,top,102,27),17,AMBER,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
 
-func front(saved:bool,archive:bool=false,extended:bool=false) -> void:
+## A night that is over offers a new one first and then its last decision. One
+## that is closed has no decision to go back to.
+func front(saved:bool,archive:bool=false,extended:bool=false,night:String="open") -> void:
 	clear()
 	active = "title"
 	gradient_back()
 	_station_name(41)
 	picture(self,TITLE,Rect2(75,86,450,249))
 	label(self,"THE WRONG TIME",Rect2(80,350,234,24),15,AMBER,MONO)
-	var items := {"new":"Begin night shift","settings":"Settings","help":"Controls","credits":"Credits","quit":"Quit"}
-	if saved:
-		items = {"continue":"Continue", "new":"New shift","settings":"Settings","help":"Controls","credits":"Credits","quit":"Quit"}
-	if archive:
-		items.erase("quit")
-		items["casebook"] = "Case files"
-		items["quit"] = "Quit"
-	if extended:
-		items["new"] = "New demo" if saved else "Play demo"
-		if saved: items["continue"] = "Continue demo"
+	var items := {}
+	if saved and night=="open": items["continue"] = "Continue demo" if extended else "Continue"
+	if extended: items["new"] = "New demo" if saved else "Play demo"
+	else: items["new"] = "New shift" if saved else "Begin night shift"
+	if saved and night=="over": items["continue"] = "Last decision"
+	items.merge({"settings":"Settings","help":"Controls","credits":"Credits"})
+	if archive: items["casebook"] = "Case files"
+	items["quit"] = "Quit"
 	var y := 382
 	var h := mini(42,224/(items.size()-1))
 	for id in items:
@@ -69,9 +68,10 @@ func _spot() -> Button:
 	# Shares the Settings row, clear of both lists of shifts.
 	return actions[1] if actions.size()>1 else first
 
-func message_lamp() -> void:
+## Somebody signed on at the time of the stamp.
+func message_lamp(at:String) -> void:
 	fill(self,Rect2(318,443,8,8),RED)
-	label(self,"WHILE YOU WERE OUT",Rect2(334,434,230,26),15,AMBER,MONO)
+	label(self,at+"   ON THE DESK",Rect2(334,434,230,26),15,AMBER,MONO)
 	_aside(button(self,"message","1 message",Rect2(317,461,216,42),"menu",22))
 
 func incoming() -> void:
@@ -80,7 +80,7 @@ func incoming() -> void:
 
 func next_call(at:String) -> void:
 	set_meta("due",true)
-	label(self,"NEXT CALL",Rect2(330,434,120,26),15,PALE,MONO)
+	label(self,"STAMPED",Rect2(330,434,120,26),15,PALE,MONO)
 	label(self,at,Rect2(330,459,200,36),26,RED,MONO)
 
 func _aside(b:Button) -> void:
@@ -119,22 +119,27 @@ func message_slip(data:Dictionary) -> void:
 	button(p,"back","Put it down",Rect2(352,452,172,46),"dark",19,true)
 	focus_first()
 
-func off_desk(left:String,due:String) -> void:
+## Two rows in the type of the shift log. Everything else has gone dark.
+func off_desk(entry:String,call:String) -> void:
 	clear()
 	active = "leaving"
+	modulate.a = 1.
 	shade(1.)
-	label(self,"OFF THE DESK",Rect2(430,310,260,40),21,PALE,MONO)
-	label(self,left,Rect2(710,310,140,40),21,PALE,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
+	if entry!="": label(self,entry,Rect2(234,302,860,40),26,PALE,MONO)
 	second_line = Control.new()
 	place(second_line,self,Rect2(0,0,1280,720))
-	label(second_line,"NEXT CALL",Rect2(430,354,260,40),21,RED,MONO)
-	label(second_line,due,Rect2(710,354,140,40),21,RED,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
+	label(second_line,call,Rect2(234,346,860,40),26,RED,MONO)
 	second_line.modulate.a = 0.
 
-func off_desk_frame(age:float) -> void:
-	if is_instance_valid(second_line): second_line.modulate.a = smoothstep(1.7,2.1,age)
+## Nobody says who this is.
+func off_desk_words(text:String,fs:int) -> void:
+	label(self,text,Rect2(120,560,1040,90),fs,CREAM,BOLD,HORIZONTAL_ALIGNMENT_CENTER,true)
 
-func campaign(saved:bool,chapter:int=1) -> void:
+func off_desk_end() -> void:
+	clear()
+	shade(1.)
+
+func campaign(saved:bool,chapter:int=1,night:String="open") -> void:
 	clear()
 	active = "campaign"
 	gradient_back()
@@ -144,12 +149,15 @@ func campaign(saved:bool,chapter:int=1) -> void:
 	label(self,"I left the field binder by the calendar. If you need the line room, it’s halfway down the hall.",Rect2(80,269,454,102),22,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	label(self,"— Kit",Rect2(80,374,440,32),20,CREAM,BOLD)
 	label(self,"Your demo save stays separate.",Rect2(80,411,480,36),18,PALE,BODY)
+	var items := {}
+	if saved and night=="open": items["campaign_continue"] = "Continue   /   Chapter %d"%chapter
+	items["campaign_new"] = "Begin extended shift"
+	if saved and night=="over": items["campaign_continue"] = "Last decision"
+	items["back"] = "Main menu"
 	var y := 465
-	if saved:
-		button(self,"campaign_continue","Continue   /   Chapter %d"%chapter,Rect2(67,y,305,45),"menu",21)
+	for id in items:
+		button(self,id,items[id],Rect2(67,y,305,45),"menu",21)
 		y += 49
-	button(self,"campaign_new","Begin extended shift",Rect2(67,y,305,45),"menu",21)
-	button(self,"back","Main menu",Rect2(67,y+49,305,45),"menu",21)
 	focus_first()
 
 func pause_menu(manual:bool, retry:bool, time:String, objective:String) -> void:

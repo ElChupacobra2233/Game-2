@@ -58,27 +58,41 @@ func focus() -> String:
 	var item:=root.gui_get_focus_owner()
 	return item.get_meta("command","") if item else ""
 
+func offered() -> Array:
+	return menu.actions.map(func(b): return b.get_meta("command"))
+
 func titles() -> void:
-	for saved in [false,true]:
+	# A night that has ended keeps its place in the list. A new one comes first.
+	for night in ["","open","over","closed"]:
+		var saved:bool = night!=""
+		var resume:bool = night in ["open","over"]
 		for extended in [false,true]:
 			for archive in [false,true]:
-				menu.front(saved,archive,extended)
+				if night=="": menu.front(false,archive,extended)
+				else: menu.front(true,archive,extended,night)
 				await process_frame
 				layout()
-				check(focus()==("continue" if saved else "new"),"First action follows saved progress")
+				check(focus()==("continue" if night=="open" else "new"),"First action follows saved progress "+night)
+				check(offered().count("continue")==int(resume) and offered().count("new")==1,"Way back / "+night)
+				if resume:
+					var words:Array = menu.actions.map(func(b): return b.text)
+					check(words.has("Last decision")==(night=="over") and words.has("Continue demo" if extended else "Continue")==(night=="open"),"Say what it goes back to / "+night)
 				if extended:
 					await key(KEY_RIGHT)
 					check(focus()=="campaign_menu","Adjacent extended action")
 					await key(KEY_LEFT)
 					check(root.gui_get_focus_owner()==menu.first,"Return from extended")
 				await key(KEY_DOWN)
-				check(focus()==("new" if saved else "settings"),"Vertical navigation stays in the list")
-				if extended and archive and saved: save_proof("returning")
-		menu.campaign(saved,6)
+				check(focus()=={"open":"new","over":"continue"}.get(night,"settings"),"Vertical navigation stays in the list "+night)
+				if extended and archive and saved: save_proof("returning" if night=="open" else "returning-"+night)
+		if saved: menu.campaign(true,6,night)
+		else: menu.campaign(false,6)
 		await process_frame
 		layout()
-		check(focus()==("campaign_continue" if saved else "campaign_new"),"Earlier Extended shift has priority")
-		if saved: save_proof("extended")
+		check(focus()==("campaign_continue" if night=="open" else "campaign_new"),"Earlier Extended shift has priority "+night)
+		check(offered().count("campaign_continue")==int(resume) and offered()[-1]=="back","Extended way back / "+night)
+		check(menu.actions.any(func(b): return b.text=="Last decision")==(night=="over"),"Extended wording / "+night)
+		if saved: save_proof("extended" if night=="open" else "extended-"+night)
 	menu.clear()
 
 func introduction() -> void:

@@ -64,7 +64,7 @@ verify() {
     return 0
   fi
   case "$name" in
-    playback|dispatch_audio|mixer_lag|warning_gap|visitor_audio|audio_*|title_*|deck|clock)
+    playback|dispatch_audio|mixer_lag|warning_gap|visitor_audio|audio_*|title_*|leave_*|deck|clock)
       alone+=("$(printf '%q ' "$@")")
       return 0;;
   esac
@@ -121,6 +121,12 @@ verify reference --fixed-fps 60 -s ../tools/qa/reference.gd
 verify held_keys --fixed-fps 60 -s ../tools/qa/held_keys.gd
 verify afterhours --fixed-fps 60 -s ../tools/qa/afterhours.gd
 verify afterhours_title --fixed-fps 60 -s ../tools/qa/afterhours.gd -- --from-title
+verify off_desk --fixed-fps 60 -s ../tools/qa/off_desk.gd
+verify leave_pause --max-fps 60 -s ../tools/qa/leave.gd -- pause
+verify leave_title --max-fps 60 -s ../tools/qa/leave.gd -- title
+verify leave_close --max-fps 60 -s ../tools/qa/leave.gd -- close
+verify leave_stuck --max-fps 60 -s ../tools/qa/leave.gd -- stuck
+verify last_decision --fixed-fps 60 -s ../tools/qa/last_decision.gd
 verify guidance --fixed-fps 60 -s ../tools/qa/guidance.gd
 verify first_impression --fixed-fps 60 -s ../tools/qa/first_impression.gd
 verify preferences --fixed-fps 60 -s ../tools/qa/options.gd

@@ -22,6 +22,12 @@ The opening follows its own door incident to eight possible reports. The longer 
 
 During lulls the operator can compare two tracks of county tape, recognize their own dialing rhythm on an idle pair, inspect a duplicate time card, follow a tower lamp test or cut a private pattern into a coat ticket. These moments belong to the same timeline. The player may miss them and still respond to the next emergency.
 
+## Leaving the desk
+
+The log signs the operator off to the second. Then the red line does what it has done all night. It rings now and is stamped nine minutes ahead. The first time, somebody picks it up. On every later exit the window goes in the middle of the bell. Closing the window leaves at once and shows nothing. Calls after the shift is the setting that removes all of it.
+
+A night that has ended has nothing left to continue. The title offers a new shift first and then the last decision, the moment that the end card goes back to.
+
 ## Acceptance tests for further work
 
 - A player can explain the next step using the room, hearing or reading the same clues.

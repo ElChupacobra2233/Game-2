@@ -91,7 +91,7 @@ var after := preload("res://afterhours.gd").new()
 var after_ring := 0.
 var after_line := 0.
 var after_missed := false
-var farewell := -1.
+var off_desk := preload("res://epilogue/off_desk.gd").new()
 var shadows := []
 
 func _ready() -> void:
@@ -409,7 +409,8 @@ func _mouse() -> void:
 		# A recentering event can arrive one frame after closing a dialog.
 		recaptured=Engine.get_process_frames()
 	# No pointer over a report that has nothing on it to point at.
-	var rest := Input.MOUSE_MODE_HIDDEN if mode=="ending" and sign_off.stage!="free" else Input.MOUSE_MODE_VISIBLE
+	var bare:bool = mode=="leaving" or (mode=="ending" and sign_off.stage!="free")
+	var rest := Input.MOUSE_MODE_HIDDEN if bare else Input.MOUSE_MODE_VISIBLE
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture else rest
 	menu.visible = mode!="play"
 	console.visible = mode=="play" and console.active!="" and equipment_view!="dial"
@@ -724,6 +725,29 @@ func _progress(extended:bool) -> Dictionary:
 			saved = point
 	return saved
 
+## How the newest shift on file stands. See the title page.
+func _night(saved:Dictionary) -> String:
+	if not (saved.get("over") is bool and saved.over): return "open"
+	return "closed" if _decision(saved).is_empty() else "over"
+
+## The same moment that the end card goes back to.
+func _decision(saved:Dictionary) -> Dictionary:
+	var point:Variant = saved.get("retry")
+	return point if point is Dictionary and _valid_save(point,saved.shift.state.get("campaign",false)) else {}
+
+# A finished night has nothing left to save, and the last file written for it
+# lies up to 45 seconds before its end. That file says from now on that the
+# night is over. The next save of this edition no longer does.
+func _close_night() -> void:
+	var last := _progress(full_shift)
+	if last.is_empty(): return
+	last.erase("checkpoint")
+	last.over = true
+	last.retry = checkpoint_data
+	save_sequence = maxi(save_sequence,_sequence(last))+1
+	last.write_order = save_sequence
+	record.write(_slot("auto"),last,_valid_save.bind(full_shift))
+
 func _snapshot(clean:bool) -> Dictionary:
 	var data := {"full_shift":full_shift,"last_sheet":last_sheet,"director":director.memory.duplicate(true),
 		"view":{} if clean else _store_view(),"shift":shift.dump(),"items":items.duplicate(true),
@@ -764,6 +788,7 @@ func _checkpoint() -> void:
 
 func _load_slot(slot:String,extended:Variant=null) -> void:
 	var data := _progress(full_shift if extended==null else extended) if slot=="auto" else _read_slot(slot,extended)
+	if slot=="auto" and _night(data)!="open": data = _decision(data)
 	if not data.is_empty():
 		begin(data)
 	else:
@@ -834,10 +859,11 @@ func _back_menu() -> void:
 	if unsaved: menu.storage_notice("Settings apply for now. Could not save them to disk.")
 
 func _front_menu() -> void:
-	menu.front(not _progress(false).is_empty(),profile.has_file(_campaign_ready()),_campaign_ready())
+	var saved := _progress(false)
+	menu.front(not saved.is_empty(),profile.has_file(_campaign_ready()),_campaign_ready(),_night(saved))
 	if prefs.after_hours and after.expected():
 		if after_ring>0.: menu.incoming()
-		elif after.waiting()<=0.: menu.message_lamp()
+		elif after.waiting()<=0.: menu.message_lamp(after.stamp(after.book.due))
 		else: menu.next_call(after.stamp(after.book.due))
 
 func _remember() -> void:
@@ -882,7 +908,7 @@ func _message(present:=false,answered:=false) -> void:
 
 func _campaign_menu() -> void:
 	var saved := _progress(true)
-	menu.campaign(not saved.is_empty(),1 if saved.is_empty() else saved.shift.state.chapter)
+	menu.campaign(not saved.is_empty(),1 if saved.is_empty() else saved.shift.state.chapter,_night(saved))
 
 func _notification(what:int) -> void:
 	if not ui_ready or quitting: return
@@ -905,22 +931,24 @@ func _quit(discard_changes:=false,card:=false) -> void:
 		menu.confirm("discard","Could not save this shift. Quit and lose the changes since your last save?","Quit anyway")
 		return
 	_remember()
-	# A closing window leaves at once. Only the menu shows the desk its next call.
+	# A closing window leaves at once. Only the menu turns to the last page.
 	var booked:bool = prefs.after_hours and after.leave()
 	if booked and card:
 		profile.flush()
 		record.write("settings",prefs)
-		_title_bell("")
-		sound.levels(0.,0.,0.,0.)
-		menu.off_desk(after.stamp(after.book.left),after.stamp(after.book.due))
-		farewell = 0.
+		off_desk.begin(self)
 		mode = "leaving"
+		_mouse()
 		return
 	_shut()
 
 func _shut() -> void:
 	if quitting: return
 	quitting = true
+	# Print and sound go in the same frame. The mixer takes another quarter of
+	# a second to let go of the device.
+	sound.shutdown()
+	if mode=="leaving": menu.off_desk_end()
 	profile.flush()
 	record.write("settings",prefs)
 	await sound.drain()
@@ -1130,7 +1158,7 @@ func _input(event:InputEvent) -> void:
 	if not ui_ready or quitting: return
 	if mode=="leaving" or after_line>0.:
 		var pressed:bool = event.is_pressed() and not event.is_echo()
-		if mode=="leaving" and pressed and farewell>.4: _shut()
+		if mode=="leaving" and off_desk.ends(event): _shut()
 		if pressed: get_viewport().set_input_as_handled()
 		return
 	if mode=="play" and event is InputEventMouseMotion and modal=="":
@@ -2205,9 +2233,7 @@ func _window_frame(dt:float)->void:
 func _process(dt:float) -> void:
 	if not ui_ready or quitting: return
 	if mode=="leaving":
-		farewell += dt
-		menu.off_desk_frame(farewell)
-		if farewell>=menu.FAREWELL: _shut()
+		if off_desk.frame(dt,self): _shut()
 		return
 	if mode=="title":
 		player.title_camera(dt)
@@ -2285,6 +2311,7 @@ func _fade_out(dt:float) -> void:
 		if modal=="strike": desk.knock_leave()
 		hud.plate.visible=false
 		profile.observe(shift,items)
+		_close_night()
 		_leave_device()
 		modal = ""
 		console.exit()
