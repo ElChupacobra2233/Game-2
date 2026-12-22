@@ -327,7 +327,7 @@ func lot() -> void:
 func in_order() -> void:
 	waiting()
 	var pressed := glass()
-	check(pressed.y>.9 and not tracks(),"He lifts his hand while she looks, and the floor is dry")
+	check(pressed.y>.9 and not tracks(),"The hand lifts while she looks, and the floor is dry")
 	step(3.6)
 	check(glass().x==0. and glass().z>0.,"Only the water of a hand")
 	var from:float = game.shift.state.seen.door_hold
@@ -343,9 +343,9 @@ func in_order() -> void:
 	face(PI)
 	fastest = 0.
 	step(Last.SETTLED)
-	check(fastest<1.001,"Her first look at him in real time")
+	check(fastest<1.001,"Her first look at the glass in real time")
 	step(20.-Last.SETTLED)
-	check(glass()==Vector4(1.,1.,1.,0.),"He stays for as long as she looks")
+	check(glass()==Vector4(1.,1.,1.,0.),"Somebody stays for as long as she looks")
 	check(is_equal_approx(pace(),slowly()),"And the minutes slip by at %.2f to one" % slowly())
 	check(misted()>0. and mouth()==Breath.THEIRS,"The visitor only breathes")
 	check(game.hud.alert_timer<=0. and game.modal=="" and not game.player.cinematic,"Nothing is asked of her")
@@ -372,7 +372,7 @@ func in_order() -> void:
 	# The mixer counts for itself, and nothing here runs that down.
 	game.sound._silence = 0.
 	check(until_cue("hush"),"Then the storm stops")
-	check(game.silence>=STAMP-game.shift.time-.05 and glass()==Vector4(1.,1.,1.,0.),"He is back before she can turn")
+	check(game.silence>=STAMP-game.shift.time-.05 and glass()==Vector4(1.,1.,1.,0.),"Somebody is back before she can turn")
 	check(game.sound._silence>6.5,"Out of the mix as well")
 	check(game.hud.alert.text=="[ The rain goes silent. ]","And whoever cannot hear that can read it")
 	step(1.)
@@ -476,7 +476,7 @@ func watching_the_door() -> void:
 		still = still and cues.is_empty() and not game.station._footprints.visible
 	var spent := clock-from
 	print("Watched from %s. %.1f s to the silence, at up to %.2f to one" % [game.shift._clock(start,true),spent,fastest])
-	check(still,"He steps back from the glass once, and nothing else happens in front of her")
+	check(still,"The visitor steps back from the glass once, and nothing else happens in front of her")
 	check(spent>150. and spent<225. and is_equal_approx(fastest,slowly()),"Three minutes of it, not eight")
 	check(spells.size()==3 and smooth,"Three times there is breath, and it comes and goes")
 	for i in spells.size():
@@ -497,7 +497,7 @@ func watching_the_door() -> void:
 
 func looking_away() -> void:
 	# One glance over the shoulder in the middle of it, and the sound that was
-	# held up comes. Whoever then turns round finds him, and no old breath.
+	# held up comes. Whoever then turns round finds the visitor, and no old breath.
 	knock()
 	hold()
 	step(25.)
@@ -509,27 +509,27 @@ func looking_away() -> void:
 	check(ids()==["handle"],"The handle, once she no longer looks")
 	face(PI)
 	step(.1)
-	check(glass().x==1. and misted()==0.,"Now he is there, and has not breathed yet")
+	check(glass().x==1. and misted()==0.,"Now somebody is there, and has not breathed yet")
 	step(Last.RESTED+1.)
 	check(misted()>.5 and mouth()==Breath.THEIRS,"Until she keeps looking")
 	check(game._save("manual"),"Save with breath on the glass")
 	game._load_slot("manual",false)
-	check(misted()==0. and glass().x==1.,"It is not in the save, he is")
-	# He lets go when she answers. What he breathed out dries where it is.
+	check(misted()==0. and glass().x==1.,"It is not in the save, the visitor is")
+	# The visitor lets go when she answers. What was breathed out dries where it is.
 	knock()
 	check(until_cue("handle"),"The handle, unanswered")
 	step(2.)
 	stand(6.8,PI)
 	step(Last.RESTED+1.)
-	check(misted()>.5,"He breathes at an arm's length")
+	check(misted()>.5,"A breath at an arm's length")
 	check(game._save("manual"),"Save before she answers")
 	game.use("door")
 	game._panel_command("act|hold")
-	dries("Once he has let go")
-	# Nobody goes on breathing after she has let him in.
+	dries("Once the hand has let go")
+	# Nobody goes on breathing after she has opened the door.
 	game._load_slot("manual",false)
 	step(Last.RESTED+1.)
-	check(misted()>.5,"He breathes again")
+	check(misted()>.5,"Another breath")
 	game.use("door")
 	game._panel_command("act|open")
 	check(game.shift.ending_id=="relief","The night ends there")
@@ -602,10 +602,10 @@ func out_of_the_picture() -> void:
 		var middle:Vector2 = eye.unproject_position(Last.PANE)/root.get_visible_rect().size
 		check(Last.faced(eye) and absf(middle.x-.5)<.02 and middle.y>.2 and middle.y<.45,"The glass in the middle after "+at)
 		step(2.)
-		check(glass().x==1. and not on_the_glass(game.hud.objective) and not on_the_glass(game.hud.alert) and not on_the_glass(game.hud.prompt_bg),"Nothing written over him after "+at)
-	# What to do next can wait until she has looked at him.
+		check(glass().x==1. and not on_the_glass(game.hud.objective) and not on_the_glass(game.hud.alert) and not on_the_glass(game.hud.prompt_bg),"Nothing written over the visitor after "+at)
+	# What to do next can wait until she has looked at the glass.
 	var left:float = game.hud.task_timer
-	check(not game.hud.objective.visible and left>5.,"No task while she looks at him")
+	check(not game.hud.objective.visible and left>5.,"No task while she looks at the glass")
 	step(2.)
 	check(game.hud.task_timer==left,"Its time does not run out meanwhile")
 	game.hud.keep_task = true
@@ -615,7 +615,7 @@ func out_of_the_picture() -> void:
 	seat()
 	step(.2)
 	check(game.hud.objective.visible,"Back at the desk it is there")
-	# Close to him the label is under his hand, not over it.
+	# Close to the glass the label is under the hand, not over it.
 	for z in [6.5,6.8,7.1]:
 		stand(z,PI)
 		var way:Vector3 = Last.PANE-game.player.camera.global_position
@@ -625,7 +625,7 @@ func out_of_the_picture() -> void:
 		var eye:Camera3D = game.player.camera
 		check(game.player.target=="peephole" and game.hud.prompt_bg.visible,"The lens is offered at %.1f" % z)
 		for spot in [Vector3.ZERO,Vector3(0.,.15,0.),Vector3(.24,-.02,0.),Vector3(.2,-.16,0.),Vector3(-.1,-.1,0.)]:
-			check(not tag.has_point(eye.unproject_position(Last.PANE+spot)),"Clear of him at %.1f" % z)
+			check(not tag.has_point(eye.unproject_position(Last.PANE+spot)),"Clear of the visitor at %.1f" % z)
 		check(tag.position.x>=0. and tag.end.x<=1280. and tag.end.y<=660.,"On the screen at %.1f" % z)
 	# Sitting down, the reticle comes to rest on the radio by itself.
 	stand(1.6,PI)
@@ -644,7 +644,7 @@ func out_of_the_picture() -> void:
 
 func in_the_hall() -> void:
 	# With her back to the door but its light in front of her, whoever comes
-	# to the glass throws his shadow over the floor she is looking at.
+	# to the glass throws a shadow over the floor she is looking at.
 	knock()
 	hold()
 	step(25.)
@@ -653,13 +653,13 @@ func in_the_hall() -> void:
 	step(1.1)
 	check(ids()==["handle"] and pace()<1.001,"The handle, an arm's length behind her")
 	var before := glass().x
-	check(before<.1,"His shadow is only beginning")
+	check(before<.1,"The shadow is only beginning")
 	for i in 100:
 		step(DT)
 		var now := glass().x
 		check(now>=before and now-before<.07,"It falls across the floor without a jump")
 		before = now
-	check(before==1. and glass().y==1.,"Until he stands there")
+	check(before==1. and glass().y==1.,"Until somebody stands there")
 	# The step is due and the door is behind her, but not the floor.
 	game.shift.tick(Last.began(game.shift)+.58*(Last.TRUE_TIME-Last.began(game.shift))-game.shift.time)
 	step(14.)
@@ -671,7 +671,7 @@ func in_the_hall() -> void:
 	check(ids()==["handle","breath"] and not tracks(),"The breath comes without it and leaves nothing behind")
 	stand(4.6,PI,-1.25)
 	step(1.)
-	check(not game.player.camera.is_position_in_frustum(Last.PANE) and glass().x==1.,"He stays in the water she looks at")
+	check(not game.player.camera.is_position_in_frustum(Last.PANE) and glass().x==1.,"The shape stays in the water she looks at")
 	seat()
 	step(.6)
 	check(tracks(),"Once she is back at the desk the prints are there")
@@ -688,7 +688,7 @@ func in_the_hall() -> void:
 	step(.2)
 	check(glass()==Vector4(1.,1.,1.,0.) and not tracks(),"Somebody, and the trail would have started at her feet")
 	step(1.)
-	check(game.director.last.data.flash,"Lightning behind him")
+	check(game.director.last.data.flash,"Lightning behind the visitor")
 	until_time(STAMP)
 	check(ids()==["hush","flash","whisper"] and game.shift.ending_id=="nine_minutes","And the voice from the glass in front of her")
 
@@ -702,9 +702,9 @@ func turning_round() -> void:
 	check(absf(wrapf(game.player.rotation.y,-PI,PI))>3.,"The half-turn on the controller")
 	game.shift.tick(2950.-game.shift.time)
 	step(20.)
-	check(ids()==["handle"] and not tracks() and glass()==Vector4(1.,1.,1.,0.),"No step, no breath, he only stands there")
+	check(ids()==["handle"] and not tracks() and glass()==Vector4(1.,1.,1.,0.),"No step, no breath, somebody only stands there")
 	step(23.)
-	check(ids().slice(0,2)==["handle","hush"] and not tracks(),"The storm stops with him in view")
+	check(ids().slice(0,2)==["handle","hush"] and not tracks(),"The storm stops with the visitor in view")
 	until_time(STAMP)
 	check(ids()==["handle","hush","flash","whisper"] or ids()==["handle","hush","whisper","flash"],"The whisper comes from the glass "+str(ids()))
 
@@ -745,7 +745,7 @@ func last_look() -> void:
 		until_time(STAMP)
 		check(thunder==0 and game.storm._thunder_delay<0.,"No thunder, not even late")
 		check(game.shift.ending_id=="nine_minutes","The stamp")
-		check(game.station.threshold.contact==Vector4(1.,1.,1.,0.) and not game.closing.running,"He stands there up to the last frame")
+		check(game.station.threshold.contact==Vector4(1.,1.,1.,0.) and not game.closing.running,"Somebody stands there up to the last frame")
 		game._process(DT)
 		check(game.closing.fade>.9 and game.station.threshold.contact==Vector4.ZERO,"And goes in the dark")
 		aftermath()
@@ -769,12 +769,12 @@ func nobody_answers() -> void:
 	step(2.)
 	stand(6.8,PI)
 	step(3.)
-	check(glass().y==1.,"She finds him there")
+	check(glass().y==1.,"She finds somebody there")
 	game.use("door")
 	game._panel_command("act|hold")
 	check(Last.began(game.shift)==start,"An answer does not start the wait again")
 	step(2.8)
-	check(glass().y==0. and glass().z>0. and glass().w>0.,"And he lets go of the glass")
+	check(glass().y==0. and glass().z>0. and glass().w>0.,"And the hand lets go of the glass")
 	seat()
 	check(until_cue("step") and tracks(),"The rest follows")
 
@@ -816,7 +816,7 @@ func saved() -> void:
 	var here := glass()
 	check(game._save("manual"),"Save with somebody at the glass")
 	game._load_slot("manual",false)
-	check(glass()==here and not tracks() and game.director.last.data.next==1,"He is still there")
+	check(glass()==here and not tracks() and game.director.last.data.next==1,"Somebody is still there")
 	cues.clear()
 	step(6.)
 	check(not ids().has("handle"),"The handle does not turn twice")
@@ -953,7 +953,7 @@ func at_work() -> void:
 	lines.clear()
 	game.use("peephole")
 	step(.6)
-	check(game.modal=="peephole" and game.station.replacement.visible,"The room, from where he stands")
+	check(game.modal=="peephole" and game.station.replacement.visible,"The room, from where the visitor stands")
 	step(2.)
 	check(lines.is_empty() and not game.shift.state.seen.has("double"),"No second sentence after the answer")
 	check(Last.unseen(game.player.camera,Last.DOOR) and game.director.last.away==0.,"The lens looks away from the door, she does not")

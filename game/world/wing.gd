@@ -15,7 +15,7 @@ const LENS := Vector2(.35,3.2)
 ## A white screen in the doorway, lit from the hall: by the glass in the front
 ## door under a quiet sky, the lantern, the lamp on the desk and the tubes over
 ## it. Read from the maps of the hall, in the order of its own list of sources.
-const HALL := Vector4(.0259,.0019,.034,.0147)
+const HALL := Vector4(.0315,.0018,.0365,.0157)
 const MAPS := {
 	"wing_field":"res://world/finishes/wing_field.png","wing_hue":"res://world/finishes/wing_hue.png",
 	"wing_faces":"res://world/finishes/wing_faces.png","wing_tones":"res://world/finishes/wing_tones.png",

@@ -1,7 +1,7 @@
 // Written by tools/station/radiance.py with the maps that it describes.
-const vec4 HALL_SURFACE_SCALE = vec4(0.0186336,1.2879516,0.1269865,0.0182918);
-const float HALL_ANNEX_SCALE = 0.2828611;
-const vec4 HALL_FIELD_SCALE = vec4(0.5252651,0.0823295,0.1642905,0.8290938);
+const vec4 HALL_SURFACE_SCALE = vec4(0.0186136,1.0001447,0.1234473,0.0183647);
+const float HALL_ANNEX_SCALE = 0.2825021;
+const vec4 HALL_FIELD_SCALE = vec4(0.4254168,0.0832288,0.1794767,0.7869745);
 const vec3 HALL_FIELD_ORIGIN = vec3(-0.9600000,-0.0200000,3.8800000);
 const vec3 HALL_FIELD_SPAN = vec3(1.9200000,2.8800000,4.1600000);
 // Offset and size of each chart in the atlas.
