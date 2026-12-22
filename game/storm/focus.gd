@@ -2,13 +2,13 @@ extends Node
 ## The eye rests on the desk, so the yard behind the glass is out of focus.
 ## Look out and it comes sharp, and the water on the pane goes soft instead.
 ##
-## A second camera with the same view draws the yard, and two sheets just
-## outside the panes show its picture. The main camera leaves the yard out,
-## so nothing is drawn twice.
+## A second camera with the same view draws the yard, and the panes bend its
+## picture through the water that stands on them. The main camera leaves the
+## yard out, so nothing is drawn twice.
 
 const YARD := 2
 const GLASS := 2048	# The panes. The main view and the service monitor see them.
-const SHEET := 4096	# The picture of the yard. Only the main view sees it.
+const SHEET := 4096	# For what only the main view may see out there. Nothing at present.
 const BLIND := 8192	# Keeps the second camera from shading what walls hide.
 const IRIS := .012	# Width of the pupil in metres. It is dark in here.
 const NEAREST := .55
@@ -17,13 +17,15 @@ const SETTLE := .13	# The eye takes about four of these to refocus.
 const ROWS := 1200.	# More than this is lost behind a wet window.
 
 var view: SubViewport
+var soft: SubViewport	# The same picture spread over the open iris.
 var lens: Camera3D
 var allowed := true
 var active := false
 var beyond := 0.	# 1 while the eye looks out through the glass.
 var power := 0.		# What it is focused on, in dioptres. 0 is the horizon.
 var _panes: Array = []
-var _sheets: Array[ShaderMaterial] = []
+var _spread: ShaderMaterial
+var _whole: ColorRect
 var _blinds: Array[MeshInstance3D] = []
 var _held: Camera3D
 var _in_frame: Callable
@@ -48,7 +50,22 @@ func bind(panes: Array[MeshInstance3D], in_frame: Callable) -> void:
 	# Without a shadow tile of its own this view loses its solid objects.
 	view.positional_shadow_atlas_size = 256
 	for i in 4: view.set_positional_shadow_atlas_quadrant_subdiv(i,2 if i==0 else 0)
-	add_child(view)
+	soft = SubViewport.new()
+	soft.name = "Iris"
+	soft.size = Vector2i(16,9)
+	soft.use_hdr_2d = true
+	soft.disable_3d = true
+	soft.gui_disable_input = true
+	soft.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(soft)
+	# What lies inside a viewport is drawn before it.
+	soft.add_child(view)
+	_spread = ShaderMaterial.new()
+	_spread.shader = preload("res://storm/focus.gdshader")
+	_spread.set_shader_parameter("yard",view.get_texture())
+	_whole = ColorRect.new()
+	_whole.material = _spread
+	soft.add_child(_whole)
 	lens = Camera3D.new()
 	lens.name = "Same eye"
 	lens.cull_mask = YARD|BLIND
@@ -60,17 +77,11 @@ func bind(panes: Array[MeshInstance3D], in_frame: Callable) -> void:
 	black.cull_mode = BaseMaterial3D.CULL_DISABLED
 	black.disable_fog = true
 	for pane in panes:
-		var stock := ShaderMaterial.new()
-		stock.shader = preload("res://storm/focus.gdshader")
-		stock.set_shader_parameter("yard",view.get_texture())
-		_sheets.append(stock)
+		pane.material_override.set_shader_parameter("yard",view.get_texture())
+		pane.material_override.set_shader_parameter("soft",soft.get_texture())
 		var size: Vector2 = pane.mesh.size
-		var sheet := _part(pane,"Yard in the pane",QuadMesh.new(),stock,SHEET)
-		sheet.mesh.size = size+Vector2.ONE*.03
-		sheet.position.z = -.012
 		var frame := _part(pane,"Behind the wall",_surround(pane.transform,size*.5+Vector2.ONE*.16),black,BLIND)
 		frame.position.z = -.02
-		_blinds.append(sheet)
 		_blinds.append(frame)
 
 func _part(pane: Node3D, label: String, mesh: Mesh, material: Material, layer: int) -> MeshInstance3D:
@@ -114,7 +125,9 @@ func follow(eye: Camera3D, delta: float) -> void:
 	var window: Viewport = eye.get_viewport()
 	var real := pixels(window)*window.scaling_3d_scale
 	var size := Vector2i((real*minf(1.,ROWS/real.y)).max(Vector2(64.,64.)).round())
-	if view.size!=size: view.size = size
+	if view.size!=size:
+		view.size = size
+		soft.size = size/2
 	if view.msaa_3d!=window.msaa_3d: view.msaa_3d = window.msaa_3d
 	lens.global_transform = eye.global_transform
 	lens.fov = eye.fov
@@ -124,39 +137,73 @@ func follow(eye: Camera3D, delta: float) -> void:
 	lens.h_offset = eye.h_offset
 	lens.v_offset = eye.v_offset
 	var iris := .25*IRIS*power/tan(deg_to_rad(eye.fov)*.5)
-	for stock in _sheets: stock.set_shader_parameter("iris",iris)
-	for pane in _panes: pane.material_override.set_shader_parameter("beyond",beyond)
+	_spread.set_shader_parameter("iris",iris)
+	_spread.set_shader_parameter("horizon",iris*view.size.y<.6)
+	_tell({"iris":iris,"power":power,"beyond":beyond,"sitter":eye.global_position})
+	var part := _part_of(Vector2(view.size))
+	_whole.position = part.position*Vector2(soft.size)
+	_whole.size = part.size*Vector2(soft.size)
+	_spread.set_shader_parameter("part",Vector4(part.position.x,part.position.y,part.size.x,part.size.y))
+
+## The share of the picture that the panes take up, and a little round it.
+func _part_of(size: Vector2) -> Rect2:
+	var all := Rect2(Vector2.ZERO,Vector2.ONE)
+	var sum := Rect2()
+	for pane: MeshInstance3D in _panes:
+		var half: Vector2 = pane.mesh.size*.5
+		var box := Rect2()
+		var behind := 0
+		for i in 4:
+			var p := pane.global_transform*Vector3(half.x if i&1 else -half.x,half.y if i&2 else -half.y,0.)
+			if lens.is_position_behind(p):
+				behind += 1
+				continue
+			var at := lens.unproject_position(p)/size
+			box = Rect2(at,Vector2.ZERO) if i==0 else box.expand(at)
+		if behind==4: continue
+		if behind>0: return all
+		box = box.grow(.02).intersection(all)
+		if box.has_area(): sum = box if not sum.has_area() else sum.merge(box)
+	return sum if sum.has_area() else all
+
+func _tell(news: Dictionary) -> void:
+	for pane in _panes:
+		for key in news: pane.material_override.set_shader_parameter(key,news[key])
 
 func _show(on: bool, eye: Camera3D) -> void:
 	# A camera that is no longer in use gets the yard back.
 	if is_instance_valid(_held) and (not on or _held!=eye): _held.cull_mask |= YARD
 	_held = eye if on else null
 	active = on
-	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	for screen in [view,soft]: screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 	for part in _blinds: part.visible = on
+	_tell({"through":on})
 	if on:
 		_stock(eye)
 		power = sight(eye)
 		beyond = 1. if power<=0. else 0.
-	else:
-		for pane in _panes: pane.material_override.set_shader_parameter("beyond",0.)
+	else: _tell({"beyond":0.})
 
 ## The yard takes the light and the fog of the station. Exposure, bloom and
 ## film response come later, once, with the rest of the picture.
 func _stock(eye: Camera3D) -> void:
 	if lens.environment!=null: return
 	var source := eye.get_world_3d().environment
-	if source==null: return
-	var plain: Environment = source.duplicate()
-	plain.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	plain.tonemap_exposure = 1.
-	# Glow stays on without a level to show. The engine then blends rain and
-	# mist in the same linear buffer that the main picture uses.
-	for level in 7: plain.set_glow_level(level,0.)
-	plain.glow_intensity = 0.
-	plain.glow_bloom = 0.
-	plain.adjustment_enabled = false
-	lens.environment = plain
+	if source: lens.environment = plain(source)
+
+## An environment that lights things as the given one does and leaves the
+## picture undeveloped.
+static func plain(source: Environment) -> Environment:
+	var raw: Environment = source.duplicate()
+	raw.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	raw.tonemap_exposure = 1.
+	# Glow stays on without a level to show. The engine then keeps what is
+	# brighter than white, as in the main picture.
+	for level in 7: raw.set_glow_level(level,0.)
+	raw.glow_intensity = 0.
+	raw.glow_bloom = 0.
+	raw.adjustment_enabled = false
+	return raw
 
 ## The size at which a viewport really draws. Its texture and its visible rect
 ## both answer in the units of the menu.

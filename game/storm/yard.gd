@@ -214,7 +214,7 @@ func _telegraph() -> void:
 		if not poles.is_empty():
 			_yard.cable(poles.back()-Vector3.UP*1.305,top-Vector3.UP*1.305,.83,.033,RUBBER)
 		poles.append(top)
-	_world._lamp(_yard,Vector3(-.79,3.697,16.408),Color("#fac081"),2.49)
+	_world._lamp(Vector3(-.79,3.697,16.408),Color("#fac081"),2.49)
 
 const BOX_ORIGIN := Vector3(-8.15,0.,1.22)
 const BOX_COLOR := Color("#89d9ef")

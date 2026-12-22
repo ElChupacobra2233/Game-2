@@ -159,31 +159,47 @@ func _check_sighting(weather: Node3D, cam: Camera3D) -> void:
 	_check(weather._figure.position==weather.SIGHTING,"Ending retained the wrong sighting mark")
 	_check(weather._water.get_shader_parameter("caller")==Vector4.ZERO,"Ending retained a wake")
 
-# The high banks can drift 2.15 m above or below the fixed shoulder.
-# Check the full continuous support, including the gap between a chord
-# of the mesh and the curved centreline in night_mist.gdshader.
+# night_mist.gdshader thins a sheet out along UV.y and by the red of its
+# vertices. So each one has to reach from below the lowest flood to well above
+# the highest, with UV.y 0 at the top, and to be clear at both open ends.
+# The mist in the hills is a strip of land_valley.webp that has to close.
 func _check_mist(weather: Node3D) -> void:
-	var mesh: Mesh = weather._scenery.get_node("Rising mist").mesh
-	var faces := mesh.get_faces()
-	var banks := {}
-	for i in range(0,faces.size(),6):
-		var a := faces[i]
-		var b := faces[i+1]
-		var r := Vector2(a.x,a.z).length()
-		if r<14.:
-			_check(minf(a.y,b.y)>=5.50,"Near ditch clipped high-density fog")
-		elif r>34. and r<74. and maxf(a.z,b.z)< -4.:
-			_check(minf(a.y,b.y)>=3.33,"Road mist clipped the spray")
-		elif r>82.:
-			banks[int(r)] = true
-			var span := absf(b.x-a.x)
-			var margin := 7.18+2.15+.149*span*span/8.
-			for side in 2:
-				var top := faces[i+side]
-				var base := faces[i+5-side]
-				var centre := 15.09+1.61*sin(top.x*.21)+.81*cos(top.x*.31)
-				_check(minf(top.y-centre,centre-base.y)>=margin,"Ridge clipped a drifting fog bank")
-	_check(banks.size()==2,"Missing high mist bank")
+	var data := MeshDataTool.new()
+	data.create_from_surface(weather._scenery.get_node("Rising mist").mesh,0)
+	var sheets := {}
+	for i in data.get_vertex_count():
+		var p := data.get_vertex(i)
+		var r := Vector2(p.x,p.z).length()
+		var key := roundi(r*4.)
+		if data.get_vertex_uv(i).y<.5:
+			_check(p.y>=3. and (r<34. or r>74. or p.z>=-4. or p.y>=3.33),"Mist clipped above the water")
+		else:
+			_check(p.y<=-.5,"Mist ends above the lowest flood")
+		if not sheets.has(key): sheets[key] = []
+		sheets[key].append([atan2(p.x,-p.z),data.get_vertex_color(i).r])
+	for key in sheets:
+		var sheet: Array = sheets[key]
+		for i in sheet.size():
+			var a: float = sheet[i][0]
+			var open := true
+			for other in [-1.,1.]:
+				open = true
+				for q in sheet:
+					var d: float = wrapf(q[0]-a,-PI,PI)*other
+					if d>.002 and d<.6: open = false
+				if open: _check(sheet[i][1]<.01,"A sheet of mist ends in a hard edge")
+	_check(sheets.keys().any(func(k: int) -> bool: return k>120 and k<152)
+			and sheets.keys().any(func(k: int) -> bool: return k>154 and k<192),"No mist on either side of the lamp")
+	var strip := Image.load_from_file("res://storm/land_valley.webp")
+	var k := strip.get_width()/2048.
+	for channel in [0,1,3]:
+		var most := 0.
+		var gap := 0.
+		for y in range(int(1620*k),int(2030*k),4):
+			for x in range(0,strip.get_width(),32): most = maxf(most,strip.get_pixel(x,y)[channel])
+			gap = maxf(gap,absf(strip.get_pixel(0,y)[channel]-strip.get_pixel(strip.get_width()-1,y)[channel]))
+		_check(most>.4,"Missing high mist bank")
+		_check(gap<.16,"The mist in the hills does not close")
 
 func _check_approach(weather: Node3D) -> void:
 	const County = preload("res://storm/county.gd")
@@ -230,6 +246,7 @@ func _check_approach(weather: Node3D) -> void:
 				"Exterior landmark directly behind a mullion")
 
 func _check_lamps(weather: Node3D, cam: Camera3D) -> void:
+	const Land := preload("res://storm/land.gd")
 	var reply = weather._reply
 	_check(not reply.ridge.visible and not reply.lot.visible,"Lamp test visible without the board")
 	var state := {"time":6020.,"power":false,"reduced_flashes":true,
@@ -237,6 +254,7 @@ func _check_lamps(weather: Node3D, cam: Camera3D) -> void:
 	weather.sync(state)
 	cam.fov = 57.
 	var slope: PackedVector3Array = weather._scenery.get_node("High bench").mesh.get_faces()
+	var timber := Image.load_from_file("res://storm/land_valley.webp")
 	var mast: Vector3 = reply.ridge.get_aabb().get_center()
 	for x in [-1.565,-.4875,.6175]:
 		cam.position = Vector3(x,1.58,-1.29)
@@ -250,6 +268,12 @@ func _check_lamps(weather: Node3D, cam: Camera3D) -> void:
 				if Geometry3D.segment_intersects_triangle(cam.position,bulb,slope[i],slope[i+1],slope[i+2])!=null:
 					_check(false,"Foreground slope hid a manual-test lens from x=%s" % x)
 					break
+			# The slope and its timber are pictures now. Look the lens up in both,
+			# with as much round it as its bracket takes.
+			for up in [-.35,0.,.35]:
+				for strip in Land.STRIPS:
+					_check(Land.cover(timber,strip,cam.position,bulb+Vector3.UP*up)<.12,
+							"Timber hid a manual-test lens from x=%s" % x)
 	for i in 27:
 		weather._process(.1)
 		_check(reply.ridge.visible and not reply.lot.visible,"Test pair did not hold on the ridge")

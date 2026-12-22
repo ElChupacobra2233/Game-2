@@ -41,8 +41,8 @@ const float NIGHT_PI = 3.14159265;
 
 // The cloud deck. It hangs low, and the town behind the ridge keeps it from
 // ever being black.
-const vec3 NIGHT_LOW = vec3(.0205,.0262,.0335);
-const vec3 NIGHT_HIGH = vec3(.0048,.0069,.0098);
+const vec3 NIGHT_LOW = vec3(.0310,.0396,.0506);
+const vec3 NIGHT_HIGH = vec3(.0070,.0101,.0143);
 const vec3 NIGHT_TOWN = vec3(.0190,.0158,.0118);
 const vec2 NIGHT_TOWN_AT = vec2(.485,-.874);
 const vec3 NIGHT_BOLT = vec3(.72,.88,1.);
@@ -51,7 +51,7 @@ const vec3 NIGHT_BOLT = vec3(.72,.88,1.);
 // mercury again by the tank. Radiant intensity along the axis of the shade.
 const int NIGHT_LAMPS = 5;
 const vec3 NIGHT_AT[5] = {vec3(-3.98,5.262,-38.),vec3(-13.,3.76,3.65),vec3(15.6,4.16,-12.),vec3(-.79,3.65,16.408),vec3(-.46,2.66,-2.02)};
-const vec3 NIGHT_LAMP[5] = {vec3(46.,17.6,2.6),vec3(24.,11.,2.5),vec3(11.6,18.,16.4),vec3(24.,13.6,5.),vec3(3.5,4.4,3.7)};
+const vec3 NIGHT_LAMP[5] = {vec3(46.,17.6,2.6),vec3(24.,11.,2.5),vec3(11.6,18.,16.4),vec3(24.,13.6,5.),vec3(5.8,7.3,6.1)};
 const vec3 NIGHT_AIM[5] = {vec3(0.,-1.,0.),vec3(0.,-1.,0.),vec3(0.,-1.,0.),vec3(0.,-1.,0.),vec3(0.,-.78,-.626)};
 const vec2 NIGHT_SHADE[5] = {vec2(-.05,.34),vec2(-.03,.40),vec2(-.03,.40),vec2(-.03,.40),vec2(.02,.72)};
 
@@ -81,16 +81,24 @@ vec3 night_film_grain(vec3 light, vec2 pixel) {
 	return max(vec3(0.),night_film(light)+(noise-.5)*.0085);
 }
 
+// The deck in three parts: its own glow, the town, and a stroke at full height.
+void night_parts(vec3 ray, out vec3 calm, out vec3 town, out vec3 lit) {
+	float up = abs(ray.y);
+	vec2 flat_ = ray.xz/max(.001,length(ray.xz));
+	calm = mix(NIGHT_HIGH,NIGHT_LOW,exp(-up*4.2));
+	town = NIGHT_TOWN*pow(max(0.,dot(flat_,NIGHT_TOWN_AT)*.5+.5),9.)*exp(-up*7.5);
+	float near = max(0.,dot(ray,normalize(vec3(storm_bolt.x,.36,storm_bolt.z))));
+	lit = NIGHT_BOLT*(.030+.20*pow(near,4.)+.95*pow(near,24.))*(.30+.70*exp(-up*1.3));
+}
+
 // The deck without its texture, in any direction. Below the horizon it is the
 // flood that shines, and only a little.
 vec3 night_deck(vec3 ray) {
-	float up = abs(ray.y);
-	vec2 flat_ = ray.xz/max(.001,length(ray.xz));
-	vec3 calm = mix(NIGHT_HIGH,NIGHT_LOW,exp(-up*4.2));
-	calm += NIGHT_TOWN*pow(max(0.,dot(flat_,NIGHT_TOWN_AT)*.5+.5),9.)*exp(-up*7.5);
-	float near = max(0.,dot(ray,normalize(vec3(storm_bolt.x,.36,storm_bolt.z))));
-	vec3 lit = NIGHT_BOLT*(.030+.20*pow(near,4.)+.95*pow(near,24.))*(.30+.70*exp(-up*1.3));
-	return (calm+lit*storm_state.x)*(ray.y<0. ? .22 : 1.);
+	vec3 calm;
+	vec3 town;
+	vec3 lit;
+	night_parts(ray,calm,town,lit);
+	return (calm+town+lit*storm_state.x)*(ray.y<0. ? .22 : 1.);
 }
 
 // What a matt white surface returns of the deck.
@@ -140,7 +148,7 @@ vec3 night_gloss(vec3 p, vec3 n, vec3 v, float rough, vec3 f0) {
 		float d = ndh*ndh*(a2-1.)+1.;
 		float k = a*.5;
 		float shape = a2/(NIGHT_PI*d*d)*.25/((ndl*(1.-k)+k)*(ndv*(1.-k)+k));
-		vec3 f = f0+(1.-f0)*pow(1.-max(0.,dot(h,v)),5.);
+		vec3 f = f0+(1.-f0)*pow(clamp(1.-dot(h,v),0.,1.),5.);
 		sum += NIGHT_LAMP[i]*f*(shape*share*ndl);
 	}
 	return min(sum,vec3(24.));
@@ -152,7 +160,7 @@ vec3 night_surface(vec3 p, vec3 n, vec3 v, vec3 colour, float rough, float metal
 	vec3 f0 = mix(vec3(.04),colour,metal);
 	vec3 matt = colour*(1.-metal);
 	vec3 seen = matt*(night_dome(n)+night_lamps(p,n))*open;
-	float ndv = max(abs(dot(n,v)),.04);
+	float ndv = clamp(abs(dot(n,v)),.04,1.);
 	vec3 f = f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-ndv,5.);
 	seen += night_deck(reflect(-v,n))*f*open;
 	return seen+night_gloss(p,n,v,rough,f0)*mix(open,1.,.35);

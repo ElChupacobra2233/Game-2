@@ -40,7 +40,7 @@ Twelve wet impressions lead **in** from the drain, toes towards the dispatcher. 
 
 The flooded lot is a night photograph taken through a wet window. Five lamps light it: a sodium lamp far out over the cars, one at the booth, a mercury lamp by the drums, one at the gate and one above the panes. Each has a direction, a colour and haze of its own, and each goes out with its circuit. Trees, posts and cars stand as shapes against the glow of the town on low cloud. The water returns every lamp as a long broken path and rises through the night. Lightning shows the whole valley for a moment, then the dark is deeper than before.
 
-Keep the window itself present. Drops, runs and a tired film lie on the glass, and the eye focuses on either the glass or the lot. Let anything out there be seen badly at first. Rising water, a missing lamp or a car that has moved has to be found by the player, with the clue still legible at 720p.
+Keep the window itself present. Drops, runs and a tired film lie on the glass, and the eye focuses on either the glass or the lot. A drop never glows by itself. It shows the yard upside down, and a point of amber or red only when a lamp stands behind it. Let anything out there be seen badly at first. Rising water, a missing lamp or a car that has moved has to be found by the player, with the clue still legible at 720p.
 
 ## The empty chair
 

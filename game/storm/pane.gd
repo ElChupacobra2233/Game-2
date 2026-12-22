@@ -42,6 +42,9 @@ func _init(host: Node3D, surface: MeshInstance3D, span: float) -> void:
 	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	view.canvas_cull_mask = 0
 	view.gui_disable_input = true
+	# A lamp in the glass is as much brighter than the desk as it is indoors.
+	view.use_hdr_2d = true
+	view.msaa_3d = Viewport.MSAA_4X
 	# Compatibility rendering can drop opaque surfaces in a shadowless
 	# secondary viewport when the main camera has a shadow-casting light.
 	# Reserve a small tile for each key light. A cached image only refreshes after translation.
@@ -55,6 +58,16 @@ func _init(host: Node3D, surface: MeshInstance3D, span: float) -> void:
 	lens.current = true
 	view.add_child(lens)
 	glass.set_shader_parameter("room",view.get_texture())
+
+## The light of the room without the film response, which comes once at the
+## end. The other window only shows as a dark opening.
+func _stock() -> void:
+	if lens.environment: return
+	var source := view.get_parent().get_world_3d().environment as Environment
+	if not source: return
+	lens.environment = preload("res://storm/focus.gd").plain(source)
+	lens.environment.background_mode = Environment.BG_COLOR
+	lens.environment.background_color = Color(.05,.06,.07)
 
 ## Only grow a visible return. A disabled or hidden pane neither allocates
 ## the larger target nor renders a stale corner of the station. Preserve
@@ -133,6 +146,7 @@ func tick(cam: Camera3D, delta: float, mirrors: bool, room_light: float, busy: b
 	_dirty = false
 	_last_light = room_light
 	_timer = .0
+	_stock()
 	eye = p
 	var d := (eye-center).dot(normal)
 	lens.global_position = eye-2.*normal*d

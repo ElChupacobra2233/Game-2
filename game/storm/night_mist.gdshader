@@ -1,10 +1,11 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
-// Rags of mist that move, on top of the even haze that every surface takes.
-// Road spray, fog in the ditches and two high banks in the timber.
+// Rags of mist that drift over the water, on top of the even haze that every
+// surface takes. Each sheet is one distance. What stands between two of them
+// has mist behind it and in front of it.
 #include "res://storm/night.gdshaderinc"
 #include "res://storm/gust.gdshaderinc"
-uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
+uniform sampler2D valley : repeat_enable, filter_linear_mipmap;
 uniform float rain = .65;
 varying float radius;
 
@@ -14,27 +15,26 @@ void vertex() {
 }
 
 void fragment() {
-	NIGHT_CLIP
 	vec3 p = night_point;
+	float h = p.y-storm_state.w;
+	if (h<0.) discard;
 	float t = runoff_phase(TIME);
-	vec2 flow = vec2(p.x-p.z*.71,p.y);
-	vec2 uv = flow*vec2(.067,.187);
-	float a = texture(weather,uv-t*vec2(.037,.005)).r;
-	float b = texture(weather,uv*vec2(1.71,2.36)-t*vec2(.079,.007)+vec2(.19,a*.21)).r;
-	float thick;
-	if (radius>82.) {
-		float shoulder = 15.09+1.61*sin(p.x*.21)+.81*cos(p.x*.31);
-		thick = (1.-smoothstep(0.,7.18,abs(p.y-shoulder-4.3*(a-.5))))*smoothstep(.25,.85,a*.68+b*.46)*.50;
-	} else if (radius>74.) {
-		thick = (1.-smoothstep(0.,8.69,abs(p.y-6.19-4.12*(b-.51))))*smoothstep(.2,.9,a*.68+b*.46)*.46;
-	} else if (radius>34. && p.z<-4.) {
-		float w = texture(weather,vec2(flow.x*.032,flow.y*.43)-vec2(t*.031,0.)).g;
-		thick = (1.-smoothstep(0.,1.239+w*1.449,abs(p.y-.639)))*(.10+.26*a+.16*w);
-	} else {
-		thick = smoothstep(-.86,.41,p.y)*(1.-smoothstep(.15,1.9+2.6*b,p.y))*smoothstep(.35,.9,a*.68+b*.46)*.20;
-		if (p.z<-4.) thick *= .3;
-	}
-	// The sheets are flat. Fade them where one is seen edge on.
+	float along = atan(p.x,-p.z)*radius;
+	// The scraps of land_valley.webp, 70 m of them to a turn. They lie flat
+	// here, and each sheet has its own stretch and its own pace.
+	vec2 uv = vec2((along+t*(.55+.11*sin(radius)))/70.+radius*.317,
+			(1608.+216.+clamp((1.7-h)*86.+18.*sin(t*.11+along*.05+radius),-200.,200.))/2048.);
+	vec2 step_ = vec2(length(vec2(dFdx(along),dFdy(along)))/70.,length(vec2(dFdx(h),dFdy(h)))*86./2048.);
+	vec4 rag = textureLod(valley,uv,max(0.,log2(max(step_.x,step_.y)*2048.)));
+	float low = exp(-h/(.55+.9*rag.a));
+	float thick = (rag.g*1.25+rag.a*.55)*low+.10*exp(-h*1.9);
+	// It thins out before the sheet ends and over its top. Looking down on the
+	// water, only the mist between the sheet and that water counts.
+	thick *= smoothstep(0.,.34,UV.y)*COLOR.r;
+	float up = night_eye.y-storm_state.w;
+	float deep = COLOR.g*20.;
+	if (h<up) thick *= min(1.,distance(p.xz,night_eye.xz)*h/((up-h)*deep));
+	thick *= min(1.2,deep/8.5);
 	vec3 v = normalize(night_eye-p);
 	thick *= smoothstep(.10,.45,abs(dot(normalize(night_face),v)));
 	vec3 level = normalize(vec3(-v.x,.06,-v.z));
@@ -44,7 +44,7 @@ void fragment() {
 		night_toward(i,p,share);
 		lamps += NIGHT_LAMP[i]*share;
 	}
-	vec3 seen = night_deck(level)*.95+lamps*.075;
+	vec3 seen = night_deck(level)*(.60+.35*rag.b)+lamps*(.080*(.6+.6*rag.b));
 	ALBEDO = night_film_grain(night_air(night_eye,p,seen),FRAGCOORD.xy);
-	ALPHA = clamp(thick*(.55+.6*rain),0.,.6);
+	ALPHA = clamp(thick*(.34+.46*rain),0.,.55);
 }

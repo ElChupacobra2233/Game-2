@@ -121,7 +121,16 @@ On a display with the normal render loop, run `godot --path game -s ../tools/sta
 
 ## Exterior and remote views
 
-The original lot, mountain relief, orchard and county wagon use `tools/storm/weather_maps.py`, `rescue.py`, `lettering.py`, `rivulets.py`, `ridgeline.py`, `sheet.py` and `orchard.py`. Run these separately with Python. Check that hiding the fog leaves the three indoor halos stable on the compatibility renderer. Compare lightning and intervening darkness.
+The original lot, mountain relief, orchard and county wagon use `tools/storm/weather_maps.py`, `rescue.py`, `lettering.py`, `rivulets.py`, `ridgeline.py`, `sheet.py`, `orchard.py` and `lot.py`. Run these separately with Python. Check that hiding the fog leaves the three indoor halos stable on the compatibility renderer. Compare lightning and intervening darkness.
+
+The valley beyond the lot is grown in `tools/storm/land`. `conifers.py` and `brush.py` grow single trees, `stand.py` keeps plates of them for the near bank, and `valley.py` stands some 27,000 on the hills and bakes what the station sees. `stratus.py` marches the cloud deck, `fork.py` draws the strokes and `mast.py` the relay. `window_water.py` and `window_grime.py` make the drops and the dirt on the office panes. Everything is seeded. They need NumPy, SciPy and Pillow, the plates and the valley also Mitsuba, the clouds a C compiler.
+
+The flood and the rain use `tools/storm/flood.py` for the waves and what drifts on them, and `splash.py` for what a shutter sees of a drop. After anything that stands in the water has moved, survey the lot again and import:
+
+```sh
+godot --headless --path game -s ../tools/storm/survey.gd
+godot --headless --path game --import
+```
 
 ```sh
 godot --headless --path game -s ../tools/storm/test_storm.gd

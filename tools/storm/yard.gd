@@ -14,7 +14,8 @@ extends SceneTree
 ##   beam    the reserve car's lamps come up
 ##   t=1200  seconds of the shift, which also sets the height of the flood
 ##   rain=.2
-##   seq=5   that many frames, a tenth of a second apart
+##   seq=5   that many frames, a tenth of a second apart, or step=.03
+##   clock=600  seconds on the clock that moves rain and water
 ##   lin     without the film response, to measure light
 const VIEWS := {
 	"seat":[Vector3(0.,1.015,1.085),Vector3(-.35,1.35,-1.7),58.],
@@ -103,7 +104,8 @@ func _take(shot: String, out: String) -> void:
 	for k in int(flags.get("seq","1")):
 		if k>0:
 			for i in 6: await process_frame
-		RenderingServer.force_draw(true)
+		# Only a step given here moves the clock of the shaders.
+		RenderingServer.force_draw(true,float(flags.get("step",".1")) if k>0 else float(flags.get("clock","0")))
 		root.get_texture().get_image().save_png(out.path_join(name_+("_%d" % k if flags.has("seq") else "")+".png"))
 	weather._set_flash(0.)
 	weather._strike = -1.

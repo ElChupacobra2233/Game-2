@@ -1,7 +1,8 @@
 extends SceneTree
 ## Compare a previous rain function to the live one inside the full pane
 ## shader. Use --disable-render-loop and an absolute source path after --.
-## The multicolored backing exposes even a small change to refraction.
+## The multicolored backing exposes even a small change to refraction. Every
+## other phase looks through the glass as the player does, in and out of focus.
 const View = preload("res://duty/view.gd")
 var cam := Camera3D.new()
 var glass := MeshInstance3D.new()
@@ -27,17 +28,20 @@ func _run() -> void:
 	var original := FileAccess.get_file_as_string(args[0])
 	var tag := '#include "res://storm/rain.gdshaderinc"'
 	current.shader = preload("res://storm/glass.gdshader")
-	if not current.shader.code.contains(tag) or not original.contains("vec4 rivulet("):
+	if not current.shader.code.contains(tag) or not original.contains("Descent descend("):
 		push_error("Both rain implementations are required")
 		quit(2)
 		return
 	reference.shader = Shader.new()
 	reference.shader.code = current.shader.code.replace(tag,original)
 	for mat in [reference,current]:
-		mat.set_shader_parameter("runoff",preload("res://storm/runoff.png"))
-		mat.set_shader_parameter("traces",preload("res://storm/traces.png"))
-		mat.set_shader_parameter("weather",preload("res://storm/weather.png"))
+		mat.set_shader_parameter("water",preload("res://storm/pane_water.png"))
+		mat.set_shader_parameter("runs",preload("res://storm/pane_runs.png"))
+		mat.set_shader_parameter("grime",preload("res://storm/pane_grime.png"))
 		mat.set_shader_parameter("room",preload("res://storm/yard.png"))
+		mat.set_shader_parameter("yard",preload("res://storm/weather.png"))
+		mat.set_shader_parameter("soft",preload("res://storm/weather.png"))
+		mat.set_shader_parameter("iris",.012)
 	var plane := QuadMesh.new()
 	plane.size = Vector2(22.,17.)
 	var paint := StandardMaterial3D.new()
@@ -86,6 +90,10 @@ func _run() -> void:
 				mat.set_shader_parameter("rain",.35+i*.09)
 				mat.set_shader_parameter("reflection",not low and i%2==0)
 				mat.set_shader_parameter("capture_eye",cam.position)
+				mat.set_shader_parameter("sitter",cam.position)
+				mat.set_shader_parameter("through",i%2==1)
+				mat.set_shader_parameter("power",1.1 if i==1 else 0.)
+				mat.set_shader_parameter("beyond",[0.,0.,0.,1.,0.,.5,0.,1.][i])
 			_draw(current,.537)
 			var base := _draw(reference,.0)
 			var result := _draw(current,.0)

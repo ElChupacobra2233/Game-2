@@ -1,14 +1,16 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, blend_add, depth_draw_never, fog_disabled;
-uniform float strength = .0;
-varying float emergence;
+render_mode unshaded, fog_disabled, cull_disabled, blend_add, depth_draw_never;
+// What the wet air between here and a fork takes from its light. The channel
+// itself belongs to the deck (night_cloud.gdshaderinc), behind the timber.
+#include "res://storm/night.gdshaderinc"
+#include "res://storm/night_cloud.gdshaderinc"
+
 void vertex() {
-    emergence = 1.-smoothstep(18.86,26.,VERTEX.y);
+	NIGHT_VERTEX
 }
-void fragment(){
-    float radius = min(1.,abs(2.*UV.x-1.));
-    float core = 1.-smoothstep(.015,.116,radius);
-    float glow = pow(1.-radius,2.);
-    ALBEDO = vec3(.74,.833,.933) + vec3(.39,.33,.24)*core;
-    ALPHA = (core*.98+glow*.36)*strength*COLOR.r*emergence;
+
+void fragment() {
+	vec3 ray = normalize(night_point-night_eye);
+	float glow = cloud_fork(ray,max(length(dFdx(ray)),length(dFdy(ray)))).y;
+	ALBEDO = night_film(NIGHT_BOLT*(glow*channel.w*(.06+.12*storm_state.z)));
 }

@@ -114,9 +114,17 @@ Two interleaved 800 × 450 llvmpipe comparisons isolated the mist, cycling throu
 
 ## Rain on the panes
 
-Each rivulet has a leading edge at most 8.03 mm ahead of its tip. Behind it the film fades to zero at its own tail length. The fragment shader now skips the meander, slope and highlight work beyond those limits with a 9 mm allowance in front. Both drops still follow their individual paths before merging.
+The panes read the picture of the yard themselves and draw over it. A pixel of the glass costs 12 texture reads where it is dry and 14 where it is wet, seen from the desk. With the eye on the yard it costs 9 and 11. The yard out of focus is gathered before that at half the size and only where the panes are. This adds 6 reads for each pixel on the screen from the desk and 1.5 with the eye on the yard, when only the drops use it. Inside the disc of a lamp, one or two percent of the picture from the desk, the glass takes 80 more looks at the yard.
 
-An isolated 800 × 450 pane against a textured card used alternating variants and CPU time from Linux process ticks. In 60 samples per variant with 2× MSAA, mean CPU milliseconds per draw and readback changed from 65.5 to 63.2 seated and 95.3 to 88.2 near the glass. Without MSAA, 48 samples per variant yielded 52.1 to 40.2 and 56.3 to 48.8 respectively. A horizontal bound lost its advantage on the repeat and was omitted. These are software rasterizer measurements under load. The 640 × 360 image test checks eight phases each at the seated view, close north and west panes, and reduced settings.
+The north pane in front of a recorded yard at 1280 × 800 used alternating variants and CPU time from Linux process ticks. The table shows the median of six samples of four frames, each with a readback. These are software rasterizer measurements under heavy load. Close to the glass, where it fills the picture, the new pane costs more than the one before. A real GPU has not been measured.
+
+| View | No pane, ms | Before (`db68b34f`), ms | Now, ms |
+| --- | ---: | ---: | ---: |
+| Seated, blurred yard | 152 | 504 | 364 |
+| Standing, eye on the yard | 154 | 201 | 216 |
+| 0.41 m from the glass | 155 | 320 | 456 |
+
+The 640 × 360 image test compares the moving drops of an earlier commit with the present ones. It checks eight phases each at the seated view, close north and west panes, and reduced settings. Half of them look through the glass as the player does, in and out of focus.
 
 ## Handheld workload at 1280 × 800
 
@@ -159,7 +167,7 @@ godot --headless --path game --script ../tools/storm/test_cart.gd
 godot --headless --path game --script ../tools/storm/test_loss.gd
 out="$PWD/build/performance"
 mkdir -p "$out"
-git show 3f46ef2:game/storm/rain.gdshaderinc > "$out/earlier-rain.gdshaderinc"
+git show HEAD:game/storm/rain.gdshaderinc > "$out/earlier-rain.gdshaderinc"
 godot --path game --audio-driver Dummy --disable-render-loop --fixed-fps 60 \
   --resolution 640x360 --script ../tools/storm/rain_check.gd -- "$out/earlier-rain.gdshaderinc"
 godot --path game --disable-vsync --audio-driver Dummy --disable-render-loop \
