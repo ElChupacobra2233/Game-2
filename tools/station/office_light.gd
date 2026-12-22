@@ -9,7 +9,8 @@ extends SceneTree
 const Structure := preload("res://../tools/station/radiance.gd").Structure
 const Stock := preload("res://world/stock.gd")
 const SKIP := ["WiredGlass","Door sweep","BulbScatter","ScarletContact","IvoryContact","North glass","West glass"]
-const SKIP_FINISH := ["contact","bar","track","leak","coffee_ring"]
+## Sheets that lie a millimetre in front of a wall and would shade it.
+const SKIP_FINISH := ["marks"]
 ## Moving parts that must not leave a permanent shadow in the light.
 const MOVING := ["Pencil"]
 
@@ -45,6 +46,7 @@ func _dump() -> void:
 	var shell: Node3D = Structure.new()
 	root.add_child(shell)
 	for piece in shell.pieces:
+		if piece[0] in SKIP_FINISH: continue
 		var mesh: Mesh = piece[2]
 		for surface in mesh.get_surface_count(): _add(piece[0],piece[1],mesh,surface)
 		if shell._mat.has(piece[0]): _describe(piece[0],shell._mat[piece[0]])
