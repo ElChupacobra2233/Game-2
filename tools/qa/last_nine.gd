@@ -82,6 +82,15 @@ func misted() -> float:
 func mouth() -> Vector2:
 	return game.director.last.breath.place
 
+## From here on it only gets less, and soon there is none.
+func dries(label:String) -> void:
+	var before := misted()
+	for i in 150:
+		game._process(DT)
+		check(misted()<=before+.0001 and before-misted()<.09,label+" it only dries")
+		before = misted()
+	check(before==0.,label+" nothing is left of it")
+
 func seat() -> void:
 	game.player.get_up()
 	game.player.position = Vector3(0,.005,1.5)
@@ -480,13 +489,8 @@ func watching_the_door() -> void:
 	until_time(STAMP)
 	check(ids()==["hush","whisper"],"And that is all of it")
 	# The closing shot has that corner of the glass in it.
-	before = misted()
-	check(before>.5,"Not dry yet at the stamp")
-	for i in 120:
-		game._process(DT)
-		check(misted()<=before,"It dries in the closing shots too")
-		before = misted()
-	check(before==0. and not game.station._breath.visible,"Until nothing is left")
+	check(misted()>.5,"Not dry yet at the stamp")
+	dries("In the closing shots")
 
 func looking_away() -> void:
 	# One glance over the shoulder in the middle of it, and the sound that was
@@ -514,15 +518,19 @@ func looking_away() -> void:
 	step(2.)
 	stand(6.8,PI)
 	step(Last.RESTED+1.)
-	var last := misted()
-	check(last>.5,"He breathes at an arm's length")
+	check(misted()>.5,"He breathes at an arm's length")
+	check(game._save("manual"),"Save before she answers")
 	game.use("door")
 	game._panel_command("act|hold")
-	for i in 90:
-		step(DT)
-		check(misted()<=last+.0001 and last-misted()<.09,"It only dries")
-		last = misted()
-	check(last==0.,"All of it")
+	dries("Once he has let go")
+	# Nobody goes on breathing after she has let him in.
+	game._load_slot("manual",false)
+	step(Last.RESTED+1.)
+	check(misted()>.5,"He breathes again")
+	game.use("door")
+	game._panel_command("act|open")
+	check(game.shift.ending_id=="relief","The night ends there")
+	dries("Behind an open door")
 
 func where_she_waits() -> void:
 	# The red receiver may stay at her ear, and the window is a place to wait

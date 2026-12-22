@@ -250,10 +250,10 @@ func _mist(shift,start:float) -> void:
 		quiet = 0.
 		breath.begin(Breath.CALM,Breath.HERS if data.next>0 else Breath.BESIDE_THE_BOLT)
 
-## The first closing shot looks at the bolt. He is gone by then, and what is
-## left of the last words dries down there.
+## The first closing shot looks at the bolt. Nobody breathes any more, and what
+## is left of the last words dries down there.
 func after(dt:float) -> void:
-	breath.place = Breath.BESIDE_THE_BOLT
+	if breath.running(): breath.begin([],Breath.BESIDE_THE_BOLT)
 	breath.advance(dt)
 
 ## Whether somebody stands out in the lot. From the first ring until the
