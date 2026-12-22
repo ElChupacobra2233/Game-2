@@ -449,9 +449,12 @@ func sync(state: Dictionary) -> void:
 	elif _last_time >= 0 and now - _last_time < 0.75:
 		if _power != state.get("power", true):
 			_shot("breaker", 0.59, BREAKER, 2.3)
-		# Only at the speed of the room. A racing clock would rattle.
-		if now >= 960.0 and int(now) != int(_last_time) and not state.get("hurried", false) and _listener().distance_to(CLOCK) < 2.45:
-			_shot("tick", 0.079, CLOCK, 1.12, 1.05 if int(now) % 2 == 0 else 0.95, "weather")
+		# A hurried clock would rattle. Once it is back in its beat it carries
+		# through the rain as far as her chair, until she moves.
+		var listening: bool = state.get("clock_heard", false)
+		if now >= 960.0 and int(now) != int(_last_time) and not state.get("hurried", false) and \
+				_listener().distance_to(CLOCK) < (3.4 if listening else 2.45):
+			_shot("tick", 0.9 if listening else 0.079, CLOCK, 1.12, 1.05 if int(now) % 2 == 0 else 0.95, "weather")
 	_pass_car(-1.0 if title else state.get("patrol_elapsed", -1.0), state.get("patrol_position", Vector3.ZERO))
 	_score.sync(state)
 	_service = state.get("campaign", false) and not title

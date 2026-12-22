@@ -24,17 +24,22 @@ var body: MeshInstance3D
 var lamps: MeshInstance3D
 var last := Vector4.ZERO
 
-static func patrol_elapsed(context: Dictionary, now: float) -> float:
+## When the car sets out along the frontage, or never.
+static func patrol_due(context: Dictionary) -> float:
 	if context.get("relay_unit","")!="police" or context.get("approach","")!="orchard":
-		return -1.
-	if now>=float(context.get("relay_eta",INF)):
-		return -1.
+		return INF
 	var orders: Array = context.get("choices",[])
 	for i in range(orders.size()-1,-1,-1):
 		if orders[i].get("id")=="relay_police":
-			var age := now-float(orders[i].time)-32.
-			return age if age>=.0 and age<=20. else -1.
-	return -1.
+			var due := float(orders[i].time)+32.
+			return due if due<float(context.get("relay_eta",INF)) else INF
+	return INF
+
+static func patrol_elapsed(context: Dictionary, now: float) -> float:
+	if now>=float(context.get("relay_eta",INF)):
+		return -1.
+	var age := now-patrol_due(context)
+	return age if age>=.0 and age<=20. else -1.
 
 static func patrol_position(elapsed: float) -> Vector3:
 	return Vector3((elapsed-10.)*3.4,PAVEMENT,LANE) if elapsed>=.0 else Vector3.ZERO

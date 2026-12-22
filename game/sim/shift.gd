@@ -68,6 +68,14 @@ const MAP_POINTS := {
     "Cider": "Cider Bridge", "Quarry": "Quarry Bridge", "Ridge": "Ridge Cut",
     "Pine": "Pine Rest", "other": "uncharted point", "none": "no fix"
 }
+# The person who sits in while the desk is held at the CRT. Never named.
+const STAND_IN := {
+    "bus":"Bus 7   /   asked for you. I said you’d stepped out.",
+    "medic":"Pine Rest   /   Ora asked if I had a cold.",
+    "door":"Front door   /   tried it. Bolted."
+}
+const LONG_WAIT := 60.0
+const CABINET := "On watch. There are old dispatch records in the cabinet."
 const CLINIC_TIME := 90.0
 const PATROL_TIME := 120.0
 const FOOT_TIME := 360.0
@@ -118,6 +126,9 @@ var screen := ""
 var history: Array = []
 var town: Dictionary = {}
 var state: Dictionary = DEFAULTS.duplicate(true)
+# Whether the host lets the night pass while she sits still. Never saved.
+# The simulation only has to know what to tell her.
+var passes := true
 var _clips: Dictionary
 var _second := -1
 var _waiting := false
@@ -770,6 +781,8 @@ func _objective() -> String:
                     return "Check how many rooms Ora can offer."
                 return "Call Pine Rest back on 6211 to confirm the room count."
             return "File the room count at the CRT."
+        if passes:
+            return "On watch. Check the files, or sit still and the night passes."
         return "On watch. Check the files or wait at the CRT."
     if _active("bus") and not _bus_safe():
         if state.contact == "2174":
@@ -858,10 +871,10 @@ func _objective() -> String:
     if not _seen("compare") and state.records.keys().any(is_revised):
         return "The tape has changed. Compare it at the CRT."
     if time >= MEDIC and not _seen("archive"):
-        return "Check the cabinet for old dispatch records."
+        return CABINET
     if _seen("archive") and not _seen("dead_air"):
         return "Trace the old exchange • 150.9 or 0009"
-    return "On watch. Review the log or wait at the CRT."
+    return "On watch. Sit still and the night passes." if passes else "On watch. Review the log or wait at the CRT."
 
 func _ridge_window() -> bool:
     return time<ACCESS_CUTOFF and state.records.get("bus")=="bus_saved" and _seen("compare")
@@ -1015,13 +1028,51 @@ func _next_incident() -> float:
             return t
     return SELF + LEAD
 
+func next_moment() -> float:
+    # Whatever happens by itself next, down to a creak or an arrival. A wait
+    # at the CRT jumps over the small things. A clock that runs in front of
+    # the dispatcher has to come back to its own pace for each of them.
+    var next := _next_incident()
+    for point in INDEX:
+        # Nobody rings about oxygen that is already on its way.
+        if point > time and point < next and (point != 1460.0 or not _medic_safe()):
+            next = point
+    for eta in [state.intercept_eta, state.medic_eta, state.relay_eta, state.knock_eta]:
+        if eta > time and eta < next:
+            next = eta
+    return next
+
+func at_rest() -> bool:
+    # Every call on the board is covered and none needs a decision. Only
+    # then can the night pass without her. Checked on the frame itself.
+    return standby_ready and _ready_to_wait()
+
 func _standby() -> void:
     if _waiting:
         return
     _waiting = true
     _log("Desk held on standby.")
-    tick(_next_incident()-time)
+    var ends := _next_incident()
+    var row := _stand_in(ends)
+    if row != "":
+        tick((ends-time)*0.4)
+        _mark("stand_in:"+row)
+        _log(STAND_IN[row])
+        alert.emit(STAND_IN[row])
+    tick(ends-time)
     _waiting = false
+
+func _stand_in(ends: float) -> String:
+    # Somebody keeps the log meanwhile, in the first person. Once for each
+    # row, and only about people who really could have called.
+    if ends-time < LONG_WAIT or state.get("chapter",1) > 1:
+        return ""
+    var id := ""
+    match ends:
+        MEDIC: id = "bus" if _bus_safe() else ""
+        BUS+LEAD, MEDIC+LEAD: id = "medic" if _medic_safe() else ""
+        RELAY+LEAD: id = "door"
+    return "" if id == "" or _seen("stand_in:"+id) else id
 
 func _wait_label() -> String:
     var next := _next_incident()

@@ -284,6 +284,9 @@ func run() -> void:
 	game.record.directory="user://qa-campaign-clock-"+str(OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(game.record.directory)
 	root.add_child(game)
+	# Pauses are measured on the clock of the shift. Nobody sits them out here.
+	game.prefs.pace=false
+	game._apply()
 	game.begin({},true)
 	game.set_process(not rehearsal)
 	start=Time.get_ticks_msec()

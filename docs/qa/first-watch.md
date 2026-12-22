@@ -28,6 +28,7 @@ Allow silence. Let the player decide whether to think aloud. If they ask for hel
 | Medic 3 names the bus, or takes a free road | | | |
 | First response to the motel’s need and the cost of using the beds | | | |
 | First long pause, standby selection or reason to stay at the desk | | | |
+| First time the clock on the wall runs ahead: whether they notice, and what they do when it slows down | | | |
 | Last deliberate action before Tess’s deadline or the 30-minute mark | | | |
 | With the bolt on: what they do at the desk, and what is happening when they first turn round | | | |
 | With the bolt on: how long they watch the door in one go, and what they say they saw on the glass | | | |

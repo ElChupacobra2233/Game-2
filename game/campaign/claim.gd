@@ -6,6 +6,10 @@ const INITIAL := {
     "stage":"blank", "cuts":0, "issued":-1.0, "returned":-1.0,
     "out":-1.0, "offset":[97,-74], "wet":"", "dry":""
 }
+# When the ticket on the peg is mentioned. Between the exchange and Fitch's
+# plate test, and once more between the spur report and Ira's call.
+const FIRST := [1980.0, EntryContact.INVITE]
+const LATER := [3435.0, 3560.0]
 const CORNERS := ["Upper left", "Upper right", "Lower right", "Lower left"]
 const BACK := {
     "filed": {
@@ -51,10 +55,9 @@ static func hint(s) -> String:
     match c.stage:
         "blank":
             # Make room for Fitch's plate test. The ticket stays on the peg.
-            var first: bool = s.time >= 1980 and s.time < EntryContact.INVITE and s._relay_safe()
-            # After the spur report and before Ira rings. Leave the same
-            # 125 seconds for an unhurried first look down the hall.
-            var later: bool = 3435<=s.time and s.time<3560 and "release" in s.state.active and s._solved("release")
+            var first: bool = FIRST[0]<=s.time and s.time<FIRST[1] and s._relay_safe()
+            # Leave 125 seconds for an unhurried first look down the hall.
+            var later: bool = LATER[0]<=s.time and s.time<LATER[1] and "release" in s.state.active and s._solved("release")
             if first or later:
                 return "Optional • Kit left a claim ticket on his coat in the hall."
         "taken":
