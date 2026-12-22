@@ -168,7 +168,7 @@ func _ready() -> void:
 		# The light in these rooms is traced. Only lamps that move, or that
 		# have to cast a moving shadow, add to it, and only the torch reaches
 		# from the dispatch room into the hall.
-		if node!=player.torch: node.light_cull_mask&=~station._hall.TRACED
+		if node!=player.torch: node.light_cull_mask&=~(station._hall.TRACED|Room.WING)
 		if not node.is_in_group(Room.LIVE): node.light_cull_mask&=~Room.TRACED
 		# A second camera draws the yard. It loses every surface that a lamp
 		# it does not know of throws a shadow on, so none may reach out there.

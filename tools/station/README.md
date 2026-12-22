@@ -81,9 +81,33 @@ Shaders of the hall light a surface with `hall_lit` and end in `hall_encode`. Sh
 
 `torch_check.gd` checks that the flashlight tells these shaders where its beam goes, follows the eyes a moment late, works without shadows and leaves nothing lit when it is switched off.
 
+### Line room
+
+The room of the extended shift has its own traced light and its own shell. Nothing of it is loaded in the demo edition.
+
+| Source | What it makes |
+|---|---|
+| `wing_plan.py` | Where the planes, the lamps, the ladder and the mats are. The scripts below read their places from it |
+| `wing_set.py`, `wing_prints.py` | `world/wing_set.glb`, the modelled shell, and the sheet with its plates, tags, pencil marks, screw holes, tape and cobwebs. About 15 seconds with Mitsuba. Run both after a change of the sheet's layout |
+| `wing_finishes.py` | Paint, tiles, slab, veneer and the wear that belongs to one place. Name sheets to make only those: `blocks tiles slab leaf wear` |
+| `wing_light.gd`, `wing_light.py` | The light |
+
+```sh
+godot --headless --path game --import
+godot --headless --path game -s ../tools/station/wing_light.gd
+python tools/station/wing_light.py --draft
+godot --headless --path game --import
+```
+
+The first script writes the furnished room to `build/station/wing.bin`, one group per finish. A finish that `PAINT` in `wing_light.py` does not know is reported and counts as dark grey, so name it there with its mean linear colour. The second traces the layers `tubes`, `strip`, `lens` and `hall`. A draft costs 3.6 minutes of processor time and took seven minutes on four cores shared with other work. The final bake took 46 minutes under a heavier load, for roughly 25 minutes of processor time, reckoned from one timed layer. Neither has been timed on a quiet machine. Bake again after anything as large as a hand has moved. `--layers strip` traces only those layers and keeps the others from `build/station/wing_cache.npz`, `--only faces` or `--only cells` only that part of them, and `--pack` only packs the cache again, which is enough after a level in `world/wing.gd` has changed.
+
+The light that goes out through the doorway stands in `wing_lamps.json`: for each source its colour, and for mains and battery the radiance of an even screen in the doorway that would send as much into the hall, and how that is spread between the sill and the lintel. `world/wing_leaves.gd` holds the short form for the game.
+
+Shaders of this room include `wing_light.gdshaderinc` and end in `ROOM_SURFACE` like those of the dispatch room. A finish of the dispatch room can be used as it is: `Wing.shader(path)` in `world/wing.gd` compiles it with the light of this room. `line_views.gd` takes stills with the light and the grading of the game.
+
 ### Lighting
 
-The line room and the pieces that move keep the older fields. A shadow-casting overhead spotlight works alongside localized fixtures. The 96-slice field stores ambient contact in red, work and standby visibility in green and blue, and inverted wet-window bounce in alpha. Spill stays below 95 cm and within 91 cm of the glass. Keep this volume linear with mipmaps and alpha border correction off. The bake includes the annex, trolley, desktop supports and hanging garments in 6.25 cm sections. Keep the operator chair and its caster shadows mobile.
+The pieces that move keep the older fields. A shadow-casting overhead spotlight works alongside localized fixtures. The 96-slice field stores ambient contact in red, work and standby visibility in green and blue, and inverted wet-window bounce in alpha. Spill stays below 95 cm and within 91 cm of the glass. Keep this volume linear with mipmaps and alpha border correction off. The bake includes the annex, trolley, desktop supports and hanging garments in 6.25 cm sections. Keep the operator chair and its caster shadows mobile.
 
 After moving permanent fixtures, refresh the imports and rebuild the field.
 
@@ -133,7 +157,7 @@ Repeat the second and third commands at 1280×720, with distinct output folders 
 | `inspect.gd` | `--force --bare --only meter meter_rx meter_tel meter_red meter_outage fluorescent fluorescent_outage heater heater_outage` then run `python tools/station/check_equipment.py` on the default 16:9 output at 720p or above |
 | `cue.gd` | `--force wrists 0 1.49 2.05 4.18` for hand clearance. With the normal render loop use `suite` for the viewer, ending and security image, or `near` and `profile` to isolate the rig |
 
-On a display with the normal render loop, run `godot --path game -s ../tools/station/lead_views.gd` to inspect plug travel and settling, and `godot --path game -s ../tools/station/line_views.gd -- --desk` for both power states.
+On a display with the normal render loop, run `godot --path game -s ../tools/station/lead_views.gd` to inspect plug travel and settling, and `godot --path game --disable-render-loop -s ../tools/station/line_views.gd` for the line room in both power states. Name views to take only those and add `+dark`, `+nolights` or `+torch` to any of them.
 
 ## Exterior and remote views
 

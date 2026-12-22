@@ -13,6 +13,9 @@
 // after NORMAL is final. colour and glow are linear, and textures arrive here
 // as display values, so pass them through room_linear(). cavity is 1 on an
 // open face and falls towards 0 in a seam. Never write ALBEDO or EMISSION.
+// The line room puts its own light under the same names, see wing_light.gdshaderinc.
+#ifndef ROOM_LIGHT_INCLUDED
+#define ROOM_LIGHT_INCLUDED
 #include "res://world/room_scale.gdshaderinc"
 #include "res://world/torch.gdshaderinc"
 
@@ -350,4 +353,5 @@ void light() {
 		SPECULAR_LIGHT += sum;
 	}
 }
+#endif
 #endif

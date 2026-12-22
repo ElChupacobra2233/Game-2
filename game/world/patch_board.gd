@@ -2,6 +2,9 @@ extends "res://world/fixtures.gd"
 ## Battery-backed tie lines. The simulation owns all committed connections.
 ## Cursor motion and a lifted plug are local to this instrument.
 
+const Wing := preload("res://world/wing.gd")
+const Goods := preload("res://world/wing_stock.gd")
+
 signal action_requested(id: String)
 signal feedback_requested(id: String)
 signal close_requested
@@ -60,7 +63,18 @@ var _pulse := 0.
 var _status_time := 0.
 var _cache := {}
 
+func _lit(path: String) -> Shader:
+	return Wing.shader(path)
+
+func _stuff(stock: StandardMaterial3D) -> float:
+	return Goods.stuff(stock)
+
+func _is_hardware(mat: StandardMaterial3D) -> bool:
+	return not Goods.laid(mat) and super(mat)
+
 func _ready() -> void:
+	_traced = true
+	_weathered = true
 	if _mat.is_empty():
 		_palette()
 	_finish("joint","202727",.72,.11)
@@ -75,6 +89,7 @@ func _ready() -> void:
 	_build()
 	_batch_static()
 	_live()
+	_light_up()
 	sync([0,0,0,0,0,0])
 	set_process(false)
 
@@ -142,7 +157,7 @@ func _number(text: String, p: Vector3, size: float, tint: String) -> Label3D:
 	return glass
 
 func _live() -> void:
-	_flex.shader = preload("res://world/lead.gdshader")
+	_flex.shader = preload("res://world/wing_lead.gdshader")
 	var shade := ShaderMaterial.new()
 	shade.shader = preload("res://world/lead_shade.gdshader")
 	_flex.next_pass = shade.duplicate()
@@ -182,6 +197,14 @@ func _live() -> void:
 	add_child(_preview_end)
 	_preview_end.material_override = _hardware
 	_preview_end.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+# Everything that changes its finish while the board is worked keeps its own
+# node. From here on _mat holds these finishes as the light of the room has them.
+func _light_up() -> void:
+	for key in ["empty","focus","route","dc","trace","cord_0","cord_1","cord_2","cord_3","cord_4","cord_5"]:
+		_mat[key] = _dressed(_mat[key])
+	for i in 6: _cables[i].material_override = _mat["cord_"+str(i)]
+	for key in _keys: _furnish(key)
 
 func sync(paths: Array) -> void:
 	if _patch == paths:

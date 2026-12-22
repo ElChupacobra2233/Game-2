@@ -25,6 +25,8 @@ const SHADOWED := .546875
 ## LIVE may still light them, because it moves or throws a moving shadow.
 const TRACED := 1|4|8|16|32
 const LIVE := &"live"
+## The line room of an extended shift. Only the torch reaches in there.
+const WING := 512
 
 ## With every lamp out the eye gets used to the dark. The windows begin to light
 ## the walls, and red stays behind blue, as it does for real eyes.
