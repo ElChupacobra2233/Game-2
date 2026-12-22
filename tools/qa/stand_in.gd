@@ -128,38 +128,38 @@ func evening() -> void:
 	remember("quiet")
 
 func a_long_quiet() -> void:
-	# The hospital calls in 225 seconds. Three equal parts of 75 with a sound
+	# The hospital calls in 198 seconds. Three equal parts of 66 with a sound
 	# of her own work after the first and after the second.
-	open("bus",Shift.MEDIC-227.)
+	open("bus",Shift.MEDIC-200.)
 	var chair:Vector3 = game.station.operator_chair.global_position
 	var bell:float = clock+Shift.MEDIC-game.shift.time
 	var took := listen(100.)
-	check(absf(took-75.)<.1,"The first after %.1f s" % took)
+	check(absf(took-66.)<.1,"The first after %.1f s" % took)
 	check(heard.size()==1 and heard[0][1]=="sit" and heard[0][2].distance_to(chair+StandIn.CHAIR)<.01,"Her own chair, where it stands: "+str(heard))
 	check(read.size()==1 and read[0][1]==StandIn.WORK[0].says and absf(read[0][0]-heard[0][0])<=DT*1.01,"With the words for it: "+str(read))
 	took = listen(100.)
 	# The quiet begins once she has read what it was.
-	check(absf(took-76.)<1.5 and heard[-1][1]=="page_down" and heard[-1][2].distance_to(StandIn.PAD)<.01,"A page from the pad, %.1f s later" % took)
+	check(absf(took-68.)<1.5 and heard[-1][1]=="page_down" and heard[-1][2].distance_to(StandIn.PAD)<.01,"A page from the pad, %.1f s later" % took)
 	check(listen(bell-clock-1.)==INF and absf(bell-clock-1.)<.1 and game.shift.ringing=="","And nothing more until the bell")
 	step(2.)
 	check(game.shift.ringing=="red","Which comes after as long again")
 	# Walking about is no work.
-	open("bus",Shift.MEDIC-227.)
+	open("bus",Shift.MEDIC-200.)
 	for i in 7:
 		step(9.)
 		stand(Vector3(0,.005,2.3+.4*(i%3)),SOUTH)
 	took = listen(100.)
-	check(absf(took+63.-75.)<.1,"Steps in the room do not count, %.1f s" % (took+63.))
+	check(absf(took+63.-66.)<.1,"Steps in the room do not count, %.1f s" % (took+63.))
 	# A noise of the building is one as well.
 	open("bus",Shift.MEDIC-227.)
 	step(40.)
 	game._acoustic_caption("[ A low scrape overhead. ]")
 	step(3.)
 	took = listen(100.)
-	check(took>55. and took<62.,"A third of what is left, %.1f s" % took)
+	check(took>58. and took<64.,"A third of what is left, %.1f s" % took)
 	# A shorter quiet needs nobody.
-	open("bus",Shift.MEDIC-77.)
-	check(listen(74.)==INF,"Seventy-five seconds are left alone")
+	open("bus",Shift.MEDIC-69.)
+	check(listen(66.)==INF,"Sixty-seven seconds are left alone")
 	open("bus",Shift.MEDIC-80.)
 	took = listen(76.)
 	check(absf(took-39.)<.1,"A little more has its noise in the middle, not after %.1f s" % took)
@@ -191,7 +191,7 @@ func one_more_call() -> void:
 	for row in StandIn.WORK:
 		if row.id not in ["sits","rises"]: game.director.stand_in.done.append(row.id)
 	stand(Vector3(.1,.005,.62),SOUTH+.33,-.6)
-	check(listen(77.)==INF,"The chair is in front of her")
+	check(listen(69.)==INF,"The chair is in front of her")
 	stand(Vector3(0,.005,2.3),SOUTH)
 	listen(5.)
 	check(heard.size()==1 and heard[0][1]=="sit","It creaks before it can roll back: "+str(heard))
@@ -204,7 +204,7 @@ func her_eyes_on_it() -> void:
 	frame()
 	for row in StandIn.WORK:
 		check(not Last.unseen(game.player.camera,AABB(game.director.stand_in._place(row,chair),Vector3.ZERO).grow(.2)),"She sees where the "+row.id+" would be")
-	check(listen(77.)==INF,"Nothing moves in front of her")
+	check(listen(69.)==INF,"Nothing moves in front of her")
 	# The moment she turns away.
 	stand(Vector3(0,.005,3.1),SOUTH)
 	var took := listen(5.)
@@ -228,7 +228,8 @@ func her_eyes_on_it() -> void:
 	for row in StandIn.WORK:
 		if row.id not in ["deck","book"]: game.director.stand_in.done.append(row.id)
 	stand(Vector3(0,.005,1.2),1.35)
-	long_enough()
+	settle()
+	wait_for(64.)
 	step(1.5)
 	stand(Vector3(0,.005,1.2),-1.35)
 	took = listen(5.)
@@ -237,7 +238,7 @@ func her_eyes_on_it() -> void:
 func she_keeps_watch() -> void:
 	# The whole desk stays in the picture until the hospital calls, and none of
 	# the building's own noises is due. It does not leave her alone all the same.
-	open("bus",Shift.MEDIC-242.)
+	open("bus",Shift.MEDIC-222.)
 	stand(Vector3(0,.005,3.1),0.,-.26)
 	var sound = game.sound
 	for id in sound._detail_at: sound._detail_at[id] = 900.
@@ -254,7 +255,7 @@ func she_keeps_watch() -> void:
 		last = clock
 	check(heard.is_empty(),"Nothing from the desk: "+str(heard))
 	check(read.size()==2 and read.all(func(row): return row[1] in sound.DETAIL_TEXT.values()),"The building instead: "+str(read))
-	check(longest<89.,"And never a minute and a half without anything, %.1f s" % longest)
+	check(longest<85.,"And never a minute and a half without anything, %.1f s" % longest)
 	# In her chair as well, with the clock left at its usual speed.
 	game.prefs.pace = false
 	open("bus",Shift.MEDIC-150.)
@@ -266,7 +267,7 @@ func she_keeps_watch() -> void:
 	while read.is_empty() and clock-last<100.:
 		frame()
 		sound._process(DT)
-	check(game.player.seated and clock-last>80. and clock-last<89.,"Nor in the chair, %.1f s" % (clock-last))
+	check(game.player.seated and clock-last>70. and clock-last<80.,"Nor in the chair, %.1f s" % (clock-last))
 	game.prefs.pace = true
 	game._apply()
 
@@ -301,7 +302,7 @@ func at_work() -> void:
 	for view in ["window","peephole"]:
 		open("quiet",2140.)
 		game.modal = view
-		check(listen(77.)==INF,"Nothing over the "+view)
+		check(listen(69.)==INF,"Nothing over the "+view)
 		game.modal = ""
 		var took := listen(3.)
 		check(absf(took-StandIn.AWAY)<.1,"And then it comes, after %.1f s" % took)

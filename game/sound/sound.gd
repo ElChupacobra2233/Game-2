@@ -904,6 +904,16 @@ func _available(id: String) -> bool:
 		"ceiling", "downspout": return _rain > .36
 	return false
 
+## It has been quiet for too long. The next of the rarer noises comes now.
+func stir() -> void:
+	var next := ""
+	for id in ["bleed", "siren", "ceiling"]:
+		if _available(id) and (next == "" or _detail_at[id] < _detail_at[next]):
+			next = id
+	if next != "":
+		_detail_at[next] = 0.
+		_detail_rest = minf(_detail_rest, 2.5)
+
 func _stop_detail() -> void:
 	if is_instance_valid(_detail) and not _detail.is_queued_for_deletion():
 		_detail.stop()
@@ -918,16 +928,6 @@ func _station_detail(id: String, pitch: float) -> void:
 		"ceiling": _detail = _shot(id, .26, OVERHEAD, 2.45, pitch, "weather")
 		"bleed": _detail = _shot(id, .135, RADIO, 1.8, pitch, "weather")
 		"bearing": _detail = _shot(id, .24, FAN, 1.64, pitch, "weather")
-
-## It has been quiet for too long. The next of the rarer noises comes now.
-func stir() -> void:
-	var next := ""
-	for id in ["bleed", "siren", "ceiling"]:
-		if _available(id) and (next == "" or _detail_at[id] < _detail_at[next]):
-			next = id
-	if next != "":
-		_detail_at[next] = 0.
-		_detail_rest = minf(_detail_rest, 2.5)
 
 func _ordinary_room(delta: float) -> void:
 	if _protected():

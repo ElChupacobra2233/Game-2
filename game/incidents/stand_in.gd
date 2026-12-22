@@ -11,9 +11,9 @@ const Last := preload("res://incidents/last_nine.gd")
 ## The longest quiet for somebody on her feet, in real seconds. A noise from
 ## the desk cuts a longer one into equal parts. None is shorter than half of
 ## this, so no noise comes right before a call or right after one.
-const QUIET := 76.
+const QUIET := 68.
 ## Whoever keeps the desk in sight all this time hears the building instead.
-const SILENCE := 82.
+const SILENCE := 72.
 ## Real seconds for which the place has been out of her sight, and for which
 ## the room keeps quiet afterwards.
 const AWAY := 2.
