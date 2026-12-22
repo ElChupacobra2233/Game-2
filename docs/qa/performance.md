@@ -120,10 +120,11 @@ An isolated 800 × 450 pane against a textured card used alternating variants an
 
 ## Handheld workload at 1280 × 800
 
-At `ca453a03` we rendered two short sequences on Mesa llvmpipe. These are four warmups followed by 16 samples per view. Each sample includes a forced draw and a synchronous readback. We advanced the simulation by 25 ms each step, with 80% 3D resolution, standard glass, shadows and grain enabled and MSAA off. The camera and lighting are scripted. The tracking fixture advances the world without advancing the opening text on the CRT. Do not use its clock as a continuity test.
+At `ca453a03` we rendered three short sequences on Mesa llvmpipe. Four warmup frames preceded eight seated samples and 16 each with movement and the monitor. Each sample includes a forced draw and a synchronous readback. We advanced the simulation by 25 ms each step, with 80% 3D resolution, standard glass, shadows and grain enabled and MSAA off. The camera and lighting are scripted. The tracking fixture advances the world without advancing the opening text on the CRT. Do not use its clock as a continuity test.
 
 | View | Samples | Mean draw calls | Mean submitted primitives | Median readback sample, seconds |
 | --- | ---: | ---: | ---: | ---: |
+| Seated, no pane update | 8 | 721 | 1,378,460 | 18.741 |
 | Moving, no pane update | 14 | 718 | 1,366,081 | 34.218 |
 | Moving, window reflection | 2 | 1,478 | 2,067,551 | 251.167 |
 | Security monitor, held picture | 12 | 777 | 1,376,391 | 15.479 |
@@ -132,6 +133,20 @@ At `ca453a03` we rendered two short sequences on Mesa llvmpipe. These are four w
 The two pane samples lasted 467.03 and 35.30 seconds. Both added 740 reflection draws. Wall time varied too much to predict GPU cost. Each 640 × 480 CAM 03 refresh contributed 717 monitor draws. The monitor and the real desk were in view together. Peak resident memory was 2,596.9 MiB in motion and 2,159.6 MiB at the monitor. Estimated texture memory was 566.7 and 567.8 MiB. The VM reported 55.1% and 54.8% CPU steal.
 
 At 80% scale the handset, radio frequency and map remain identifiable. The smallest labels soften and the cable and microphone show visible stair steps. On a handheld, compare the same pose at native resolution before accepting that tradeoff. Measure ordinary frames and the individual refresh frames against a 25 ms budget, then check the worst overlap while turning. A lower capture frequency can reduce average work while leaving a visible hitch on each refresh.
+
+## Desktop workload at 1920 × 1080
+
+These are the same static scene and camera path with full 3D resolution, standard window returns, grain, 2× MSAA and a 60 Hz simulation step. Each set of eight measured frames follows four warmup frames in its own Xvfb process. Neither the monitor nor the pane refreshed during the samples. The two `ca453a03` runs differ only in the shadow setting.
+
+| Seated sample | Draw calls | Submitted primitives | Main viewport shadow primitives | Texture MiB | Peak resident MiB | Median / worst seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 924b2113 | 723 | 1,600,976 | 998,880 | 602.2 | 2,329.2 | 94.578 / 110.058 |
+| ca453a03 | 721 | 1,601,038 | 998,856 | 606.7 | 2,183.5 | 140.810 / 159.905 |
+| ca453a03 without shadows | 217 | 602,182 | 0 | 606.7 | 2,329.4 | 48.561 / 63.466 |
+
+The shadow switch removes 504 draws and 998,856 primitives in this pose. The brightest change is under the handset where light on the varnish runs right up to the case. Shadows make the receiver and its cable feel heavier. Keep that visual reference when testing lower-cost shadows on hardware. The 800p seated trial still submits 847,460 shadow primitives. A smaller picture and no MSAA cannot remove that cost.
+
+All timings include blocking readback. The virtual machine reported 55.5–56.4% host CPU steal. Even the two shadowed runs, which submit almost identical geometry, differ by 46 seconds per median sample. Use the counters to choose what to investigate on hardware. These timings cannot establish an improvement or regression in delivered FPS.
 
 ## Reproduce on a target machine
 
