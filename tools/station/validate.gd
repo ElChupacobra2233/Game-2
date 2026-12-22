@@ -51,7 +51,7 @@ func _check_station() -> void:
 		_expect(garment.size()==1,"Rain shell must render as a single mesh.")
 		for piece in garment:
 			var bounds: AABB = piece.global_transform*piece.mesh.get_aabb()
-			_expect(bounds.end.x<=-.65 and bounds.position.y>.68,"Rain shell intrudes into the walking path.")
+			_expect(bounds.end.x<=-.59 and bounds.position.y>.55,"Rain shell intrudes into the walking path.")
 	_expect(not room._footprints.visible,"The trail should be hidden initially.")
 	_expect(room._footprints.get_child_count()==1,"The trail should draw as one mesh.")
 	var tread: MeshInstance3D=room._footprints.get_child(0)
@@ -199,8 +199,8 @@ func _pose(actor) -> Array:
 
 func _check_stencil(room, camera: Camera3D) -> void:
 	var cue := {"horror":3,"context":{"seen":{"archive":620.}},"director_memory":{}}
-	var center := Vector3(-.77,1.366,5.71)
-	camera.global_position = Vector3(.483,1.366,5.71)
+	var center := Vector3(-.75,1.13,5.78)
+	camera.global_position = Vector3(.503,1.13,5.78)
 	camera.look_at(center)
 	room.sync(cue)
 	_expect(not room._restencilled,"Coat changed in full view.")

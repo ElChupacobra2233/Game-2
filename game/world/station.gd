@@ -966,33 +966,43 @@ func _entry() -> void:
 	_partition = _hit(closet,Vector3(0,1.079,.04),Vector3(.952,2.158,.156))
 
 func _slicker() -> void:
-	# A wet county shell hangs in the blind spot opposite the line room.
-	# Keep the edge inside the jamb clearance for a walking capsule.
-	var wall := _at(self,Vector3(-.89,1.955,5.71),90.)
-	_b(wall,Vector3(0,0,.037),Vector3(.843,.089,.033),"strap")
-	_b(wall,Vector3(0,0,.054),Vector3(.831,.073,.007),"oak")
-	for x in [-.352,0.,.352]:
-		_b(wall,Vector3(x,0,.062),Vector3(.033,.064,.013),"iron")
-		for sign_value in [-1.,1.]:
-			_c(wall,Vector3(x,.022*sign_value,.072),.004,.008,"brass",true)
-		_c(wall,Vector3(x,-.011,.099),.009,.084,"brass",true)
-		_c(wall,Vector3(x,.001,.139),.009,.032,"brass").rotation.x=.4
-		_ball(wall,Vector3(x,.019,.146),Vector3.ONE*.023,"brass")
-	_shade(wall,Vector3(-.022,-.631,.023),Vector2(.923,1.52),true,true)
-	_shade(wall,Vector3(0,-.012,.02),Vector2(1.097,.164),true,true)
-	var hanger := _at(wall,Vector3(0,-.011,.02),0,true)
-	hanger.name = "RainShell"
-	var coat: Node3D = preload("res://world/slicker.glb").instantiate()
-	hanger.add_child(coat)
-	_coat = ShaderMaterial.new()
-	_coat.shader = load("res://world/hall_coat.gdshader")
-	_hall.adopt(_coat)
-	_coat.set_shader_parameter("cloth",load(FINISHES+"slicker.png"))
-	_coat.set_shader_parameter("stencil",load(FINISHES+"stencil.png"))
-	_coat.set_shader_parameter("droplets",preload("res://storm/runoff.png"))
+	# Wet slickers hang between the dispatch room and the front door. Nothing
+	# on this wall may reach further out than a walking shoulder.
+	var rail := _at(self,Vector3(-.89,1.655,6.045))
+	_b(rail,Vector3(.017,.008,0),Vector3(.034,.122,1.65),"strap")
+	_b(rail,Vector3(.036,.008,0),Vector3(.004,.110,1.638),"trim")
+	# The claim ticket keeps a hook of its own, above the wet cloth.
+	var peg := _at(self,Vector3(-.89,1.955,6.062))
+	_b(peg,Vector3(.017,.004,0),Vector3(.034,.126,.079),"strap")
+	_b(peg,Vector3(.036,.004,0),Vector3(.004,.114,.067),"trim")
+	_finish("hook","8f8a7d",.27,.86)
+	var cast := preload("res://world/coat_hook.glb").instantiate()
+	for part in cast.find_children("*","MeshInstance3D",true,false):
+		_piece(peg,part.mesh,Vector3.ZERO,"hook")
+		for z in [5.39,5.78,6.09,6.38,6.66]:
+			_piece(rail,part.mesh,Vector3(0,0,z-6.045),"hook")
+	cast.free()
+	_coat = _cloth()
+	_coat.set_shader_parameter("stencil",preload("res://world/finishes/coat_stencil.png"))
+	_coat.set_shader_parameter("lettering",Vector4(.6251,.1202,.0954,.0382))
+	_hang(preload("res://world/coat_amber.glb"),5.78,_coat).name = "RainShell"
 	threshold.shell=_coat
+
+func _cloth() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://world/hall_coat.gdshader")
+	_hall.adopt(m)
+	for key in ["cloth","relief","rain"]:
+		m.set_shader_parameter(key,load(FINISHES+"coat_%s.png"%key))
+	return m
+
+func _hang(garment: PackedScene, z: float, finish: Material, pair: Node3D = null) -> Node3D:
+	var hook := _at(pair if pair else self,Vector3(-.89,1.655,z)-(pair.position if pair else Vector3.ZERO),0,true)
+	var coat := garment.instantiate()
+	hook.add_child(coat)
 	for part in coat.find_children("*","MeshInstance3D",true,false):
-		part.material_override = _coat
+		part.material_override = finish
+	return hook
 
 func _sync_stencil(state: Dictionary, camera: Camera3D) -> void:
 	# The register names a wet coat. The label can change only after the
@@ -1003,8 +1013,8 @@ func _sync_stencil(state: Dictionary, camera: Camera3D) -> void:
 	if in_shift and state.has("director_memory") and not revised and _fear>=3 and camera and state.get("watching",true):
 		var seen: Dictionary = state.get("context",{}).get("seen",{})
 		if seen.has("archive"):
-			var center := Vector3(-.77,1.366,5.71)
-			var half_size := Vector3(.164,.632,.416)
+			var center := Vector3(-.74,1.13,5.78)
+			var half_size := Vector3(.155,.57,.36)
 			for plane in camera.get_frustum():
 				if plane.distance_to(center)>plane.normal.abs().dot(half_size):
 					memory.stencil = true

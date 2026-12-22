@@ -171,22 +171,27 @@ func _fittings()->void:
 	_check(forms.global_position.z<5.1 and forms.global_position.x>.658,"The records entered the path.")
 
 func _clearance()->void:
+	# One amber coat, and two dark ones that share a mount and a finish.
 	for key in ["RainShell","SpareShell"]:
 		var mount:Node3D=room.find_child(key,true,false)
 		var cloth:=mount.find_children("*","MeshInstance3D",true,false)
-		_check(cloth.size()==1,key+" gained an extra draw call.")
-		var piece:MeshInstance3D=cloth[0]
-		var extent:AABB=piece.global_transform*piece.mesh.get_aabb()
-		_check(extent.end.x<-.65 and extent.position.y>.68,key+" intrudes into the walking path.")
-		_check(extent.size.x<.265 and extent.size.y>1.,key+" is missing the weighted shape.")
-		var surface:=piece.mesh.surface_get_arrays(0)
-		var tint:PackedColorArray=surface[Mesh.ARRAY_COLOR]
-		var shaded:=false
-		var lit:=false
-		for color:Color in tint:
-			if color.r<.414 and color.g<.35: shaded=true
-			if color.r>.85 and color.g>.85: lit=true
-		_check(shaded and lit,key+" lost the lighting between its folds.")
+		_check(cloth.size()==(1 if key=="RainShell" else 2),key+" gained an extra draw call.")
+		for piece:MeshInstance3D in cloth:
+			_check(piece.mesh.get_surface_count()==1,key+" is split into several surfaces.")
+			var extent:AABB=piece.global_transform*piece.mesh.get_aabb()
+			# A walking shoulder keeps 0.30 m from this wall.
+			_check(extent.end.x<-.59 and extent.position.x>-.89 and extent.position.y>.55,key+" intrudes into the walking path.")
+			_check(extent.size.x<.29 and extent.size.y>1.,key+" is missing the weighted shape.")
+			var surface:=piece.mesh.surface_get_arrays(0)
+			_check(surface[Mesh.ARRAY_INDEX].size()<=90000,key+" is too heavy for the corridor.")
+			# Red is how open a fold is to the room, green the share of the desk lamp.
+			var tint:PackedColorArray=surface[Mesh.ARRAY_COLOR]
+			var shaded:=false
+			var lit:=false
+			for color:Color in tint:
+				if color.r<.12 and color.g<.05: shaded=true
+				if color.r>.55 and color.g>.85: lit=true
+			_check(shaded and lit,key+" lost the lighting between its folds.")
 	var boxes: Array[AABB] = []
 	for key in ["FireCylinder","FormsShelf"]:
 		var group:Node3D=room.get_node(key)

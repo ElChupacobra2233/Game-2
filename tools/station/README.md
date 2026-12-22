@@ -17,9 +17,14 @@ Use `python tools/station/north.py` for a Python generator and `blender -b --fac
 | Tile, enamel, brass, road files and wet prints | `vestibule.py`, `threshold.py`, `boot.py` | |
 | South door glass, its water and the storm | `pane_plate.py` | |
 | Figure and hand behind that glass | | `visitor_plate.py` |
-| Coats, time recorder and test contact | `slicker.py`, `timepiece.py`, `entry_contact.py` | |
+| Hanging slickers and their hooks | `coats.py` | |
+| Folded coat, time recorder and test contact | `slicker.py`, `timepiece.py`, `entry_contact.py` | |
 
-Reimport after changing textures or meshes. Preserve roughness in the alpha channel of the plaster, boards, metal and door. Keep mipmaps on printed matter. The hanging slicker stores ambient visibility in red and cage visibility in green. The folded coat uses the same atlas. The relief dispatcher packs finishes into vertex colours and UVs.
+Reimport after changing textures or meshes. Preserve roughness in the alpha channel of the plaster, boards, metal and door. Keep mipmaps on printed matter. The folded coat keeps the atlas of `slicker.py`. The relief dispatcher packs finishes into vertex colours and UVs.
+
+### Slickers
+
+`python tools/station/coats.py` cuts, sews, hangs and exports the three coats on the vestibule rail in about a quarter of an hour. It needs Mitsuba and g++ and keeps the settled drapes in `build/coats`, so `coats.py models` or `coats.py sheet` can be repeated alone. The same poses always give the same coats. All panels share one sheet: `coat_cloth.png` holds colour and roughness, `coat_relief.png` slope, cavity and standing water, `coat_rain.png` a tile of beads. `coat_stencil.png` holds both prints for the breast. Vertex colour is how much a point sees of the room, the desk lamp, the glass and the lantern. UV2 holds the room and the glass for the lining. Bake again with `models` when a coat moves.
 
 ### CAM 03
 

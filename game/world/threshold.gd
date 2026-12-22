@@ -361,25 +361,12 @@ func _cage(s) -> void:
 		s._c(light,Vector3(.087*sin(angle),.0,.123+.087*cos(angle)),.004,.221,"iron")
 
 func _skins(s) -> void:
-	var wall:Node3D=s._at(s,Vector3(-.89,1.969,6.454),90.)
-	s._b(wall,Vector3.ZERO,Vector3(.849,.097,.073),"strap")
-	for x in [-.272,.0,.264]:
-		s._b(wall,Vector3(x,.0,.042),Vector3(.051,.068,.013),"iron")
-		s._c(wall,Vector3(x,-.01,.106),.009,.101,"brass",true)
-		s._c(wall,Vector3(x,.007,.149),.012,.044,"brass").rotation.x=.42
-	s._shade(wall,Vector3(.0,-.651,.03),Vector2(.992,1.43),true,true)
-	var hanger:Node3D=s._at(wall,Vector3(.066,-.009,.016),11.,true)
-	hanger.name="SpareShell"
-	var coat:Node3D=preload("res://world/slicker.glb").instantiate()
-	hanger.add_child(coat)
-	coat.scale=Vector3(.871,.928,.857)
-	spray.shader=preload("res://world/hall_coat.gdshader")
-	s._hall.adopt(spray)
-	spray.set_shader_parameter("cloth",preload("res://world/finishes/slicker.png"))
+	# Two dark slickers lean on one another between Kit's coat and the door.
+	spray=s._cloth()
 	spray.set_shader_parameter("spare",true)
-	spray.set_shader_parameter("droplets",preload("res://storm/runoff.png"))
-	for part:MeshInstance3D in coat.find_children("*","MeshInstance3D",true,false):
-		part.material_override=spray
+	var pair:Node3D=s._hang(preload("res://world/coat_dark_a.glb"),6.38,spray)
+	pair.name="SpareShell"
+	s._hang(preload("res://world/coat_dark_b.glb"),6.66,spray,pair)
 
 func _extinguisher(s) -> void:
 	# Keep one hand span clear of the outgoing shelf and turn the nozzle

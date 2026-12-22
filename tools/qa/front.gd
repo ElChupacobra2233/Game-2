@@ -158,7 +158,10 @@ func run() -> void:
 	check(at_door() and game.menu.active=="title" and game.menu.modulate.a==1.,"no more calls, so the doorway stays")
 
 	game.queue_free()
-	await process_frame
+	# The mixer lets go of its streams on its own thread, in real time.
+	for i in 12:
+		await process_frame
+		OS.delay_msec(10)
 	for file in DirAccess.get_files_at("user://qa-front-"+str(OS.get_process_id())): DirAccess.remove_absolute("user://qa-front-"+str(OS.get_process_id())+"/"+file)
 	DirAccess.remove_absolute("user://qa-front-"+str(OS.get_process_id()))
 	print("Title views ",checks," checks / ",errors," failures")
