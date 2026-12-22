@@ -17,6 +17,7 @@ const WEATHER := preload("res://storm/weather.png")
 const SODIUM := Color("#ffad61")
 const MERCURY := Color("#8ed8ea")
 const ASPHALT := -.61
+const DOOR := 7.98	# The south door. Nobody but an eye at its glass comes past it.
 const LAMP := Vector3(-3.98,5.298,-38.)
 const LOT_GAUGE := Vector3(.828, ASPHALT, -5.834)
 # The brief sighting must clear the CRT from the chair. The held shot
@@ -569,7 +570,11 @@ func strike(reveal := false) -> void:
 	var show := reveal and _background_clear and _strike<.0 and not _witnessed and not _fixed_witness
 	_watched = .0
 	_strike = .0
-	_lightning.position = _atmosphere.begin(show or _fixed_witness,_reduced_flash)
+	# Whoever looks out over the steps has the south in front of her.
+	var eye := get_viewport().get_camera_3d()
+	var south := eye!=null and eye.global_position.z>DOOR
+	_lightning.position = _atmosphere.begin(show or _fixed_witness,_reduced_flash or south)
+	if south: _atmosphere.bearing = Vector3(-.19,0.,.982)
 	Night.strike(_atmosphere.bearing,1. if _atmosphere._live>=0 else 0.)
 	_next = _rand(32.,69.) / (.57 + _storm*.74)
 	_thunder_delay = _rand(1.8, 4.7)
@@ -588,6 +593,9 @@ func sheet() -> void:
 	_sheet = true
 	_lightning.position = _atmosphere.begin(false,true)
 	Night.strike(_atmosphere.bearing,0.)
+
+func flashing() -> bool:
+	return _strike >= .0
 
 func patrol_passing() -> bool:
 	return _patrol.body != null and _patrol.body.visible

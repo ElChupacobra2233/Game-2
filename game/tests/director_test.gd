@@ -116,6 +116,7 @@ func run() -> void:
 		hall.frame(.1,story,player,items,"",false)
 		check(fired.size()==(0 if hushed else 1),"No late or duplicate slide")
 	_two_readers(preload("res://sim/shift.gd").new())
+	_beside_the_glass(preload("res://sim/shift.gd").new())
 	print("Director ",total," checks, ",failed," failures")
 	quit(int(failed>0))
 
@@ -143,3 +144,30 @@ func _two_readers(shift) -> void:
 	loaded.restore(director.memory)
 	check(loaded.shoulder(60.,shift,"archive",false)==0.,"A saved night remembers it")
 	check(fired.is_empty(),"It makes no sound and has no caption")
+
+## Whoever leans on the south door shows in one lightning.
+func _beside_the_glass(shift) -> void:
+	var director := preload("res://director.gd").new()
+	fired.clear()
+	director.sound.connect(func(id): fired.append(id))
+	director.caption.connect(func(id): fired.append(id))
+	shift.horror=1
+	check(not director.beside(60.,shift,true,false),"Nobody before the wet prints have come in")
+	shift.horror=4
+	check(not director.beside(60.,shift,true,false),"Nobody once the night has gone further")
+	shift.horror=2
+	check(not director.beside(60.,shift,false,false),"Only whoever looks")
+	check(not director.beside(3.3,shift,true,false) and not director.beside(.1,shift,true,true) and director.leaning==0.,"A voice, a bell or another flash starts the look again")
+	shift.state.chapter=2
+	check(not director.beside(60.,shift,true,false),"Only in the first night")
+	shift.state.chapter=1
+	check(not director.beside(3.3,shift,true,false) and not director.memory.has("beside"),"She has to look for a while")
+	check(director.beside(.2,shift,true,false) and director.memory.has("beside"),"Then it lightens")
+	check(director.memory.hold>9.,"Other cues wait until it is over")
+	director.memory.hold=0.
+	check(not director.beside(60.,shift,true,false),"Once")
+	var loaded := preload("res://director.gd").new()
+	loaded.restore(director.memory)
+	loaded.memory.hold=0.
+	check(not loaded.beside(60.,shift,true,false),"A saved night remembers that too")
+	check(fired.is_empty(),"No sound goes with it, and no caption")

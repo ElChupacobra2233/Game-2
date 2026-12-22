@@ -15,6 +15,7 @@ const Dialogue = preload("res://dialogue.gd")
 const Atmosphere = preload("res://world/atmosphere.gd")
 const Room = preload("res://world/room.gd")
 const Rehearsal = preload("res://world/rehearsal.gd")
+const Focus = preload("res://storm/focus.gd")
 const MAP_PIN_AREAS := Documents.MAP_PIN_AREAS
 const MISSED_APPROACH := "Mark the steps or the office windows."
 # A hurried frame stays shorter than any cue that has to be heard on time.
@@ -93,6 +94,7 @@ var waited := 0.
 var hushed := 0.
 # The glass in the front door shows the steps, not the room.
 var porch := false
+var leaning := false	# Somebody, against the other side of the door, for one flash.
 var window_pane := "north"
 var recaptured := -10
 var paused_widget:WeakRef
@@ -221,6 +223,7 @@ func _interface() -> void:
 	pressed.material = ShaderMaterial.new()
 	pressed.material.shader = preload("res://ui/pressed.gdshader")
 	pressed.material.set_shader_parameter("film",preload("res://world/finishes/pane_runs.png"))
+	pressed.material.set_shader_parameter("visitor",preload("res://world/finishes/visitor_body.png"))
 	var film := ColorRect.new()
 	layer.add_child(film)
 	film.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2253,6 +2256,13 @@ func _pin(uv:Vector2) -> void:
 	_record_pin()
 	_sync()
 
+func _pane_frame(dt:float) -> void:
+	if leaning and not storm.flashing(): leaning = false
+	var busy:bool = dialogue.busy() or shift.ringing!="" or silence>0. or storm.flashing()
+	if director.beside(dt,shift,modal=="peephole" and porch and lens_time>1.9,busy):
+		leaning = true
+		storm.strike()
+
 ## With her forehead against the door, her breath settles below the eye and
 ## dries again. She holds it when the room out there is her own.
 func _at_the_glass() -> void:
@@ -2268,6 +2278,10 @@ func _at_the_glass() -> void:
 	glass.set_shader_parameter("breath",breath)
 	glass.set_shader_parameter("seconds",lens_time+40.)
 	glass.set_shader_parameter("close",1. if porch else .8)
+	glass.set_shader_parameter("detail",log(Focus.pixels(get_viewport()).y/900.)/log(2.))
+	# The eye rests on the wet pane first and then looks through it.
+	glass.set_shader_parameter("focus",smoothstep(.55,1.9,lens_time) if prefs.focus else 1.)
+	glass.set_shader_parameter("beside",1. if leaning and storm.flashing() else 0.)
 
 func _lens(on:bool) -> void:
 	lens_time = 0
@@ -2459,6 +2473,7 @@ func _process(dt:float) -> void:
 	director.frame(dt,shift,player,items,modal,dialogue.busy(),standing_by or sound.memory_playing(),silence>0.)
 	documents.company=director.shoulder(dt,shift,"" if documents.reading else modal,dialogue.busy() or shift.ringing!="")
 	if director.vigil.frame(shift,waited>0.): _nobody()
+	_pane_frame(dt)
 	_watch_frame(dt)
 	_lot_frame(dt)
 	_stand_in(dt)
