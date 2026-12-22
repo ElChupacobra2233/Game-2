@@ -133,6 +133,13 @@ func press(button:=MOUSE_BUTTON_LEFT) -> void:
 	event.pressed = true
 	game._input(event)
 
+func tab() -> void:
+	var event := InputEventKey.new()
+	event.keycode = KEY_TAB
+	event.physical_keycode = KEY_TAB
+	event.pressed = true
+	game._input(event)
+
 func names(log:Array) -> Array:
 	return log.map(func(row): return row[1])
 
@@ -563,6 +570,21 @@ func low_road() -> void:
 	check(game.items.receiver=="beige" and game.stay.stage=="gone" and game.modal=="","Nobody hangs up")
 	check(far.is_empty() and voices.is_empty() and "Vega" not in str(names(voices)),"Nothing is added: "+str(names(far)+names(voices)))
 	check(game.haste==0.,"And the night does not hurry it")
+	# His name is in the log while his line is open, and the pencil works with
+	# one hand.
+	tab()
+	game.documents.to_names()
+	var line = game.documents.name_at_hand()
+	check(line!=null and line.row.id=="bus" and line.open(),"He is in the log already")
+	line._button(true)
+	until(func():
+		line._process(dt)
+		return not line.held,3.)
+	check(game.shift.state.struck.get("bus",0.)==1.,"She crosses him out")
+	check(game.items.receiver=="beige" and game.stay.stage=="gone","And still nobody hangs up")
+	game._close()
+	check(game.modal=="" and game.stay.stage=="gone","The page goes and the line stays")
+	step(1.)
 	var at:String = game.shift._clock(game.shift.time,true)
 	game._close()
 	check(game.items.receiver=="" and held().by=="nobody","She has to")
@@ -573,6 +595,14 @@ func low_road() -> void:
 	quiet()
 	check(folds(15.)==INF,"The number does not answer")
 	game._close()
+	# No ring for a name with a line through it.
+	game.shift.tick(Shift.BUS+2.*Shift.LEAD-5.-game.shift.time)
+	settle()
+	var rings := {}
+	until(func():
+		if game.shift.knell!="": rings.bus = true
+		return false,30.)
+	check(rings.is_empty(),"And at 00:21:00 no phone rings")
 
 ## Ora has a van at the door at the same second. That can wait for a sentence.
 func notices() -> void:
@@ -696,11 +726,7 @@ func files() -> void:
 func the_log() -> void:
 	open("warned")
 	folds(20.)
-	var tab := InputEventKey.new()
-	tab.keycode = KEY_TAB
-	tab.physical_keycode = KEY_TAB
-	tab.pressed = true
-	game._input(tab)
+	tab()
 	check(game.modal=="notes" and game.stay.on(),"The log opens over it")
 	until(func(): return names(words).has(LAID),5.)
 	check(names(words)==[LAID] and game.hud.alert.is_visible_in_tree(),"Captions keep coming over the page")
@@ -709,7 +735,7 @@ func the_log() -> void:
 	check(game.modal=="" and game.items.receiver=="beige" and game.stay.on(),"And closes on the held line, not on the panel")
 	game.shift.tick(1494.-game.shift.time)
 	game.shift.act("fire_run")
-	game._input(tab)
+	tab()
 	check(until(func(): return game.items.receiver=="",60.) and game.modal=="notes","He hangs up while she reads")
 	game._close()
 	check(game.modal=="" and game.items.receiver=="","Nothing comes back when the page is turned")
