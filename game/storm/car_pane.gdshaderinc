@@ -16,7 +16,7 @@ void night_pane(vec3 seen, float held, vec3 behind, vec2 pixel, out vec3 colour,
 	const vec3 GREY = vec3(.27,.63,.10);
 	// Where there is hardly any difference behind it the plain share will do.
 	float through = clamp((dot(less_-least,GREY)+.01*(1.-held))/(max(0.,dot(light_-dark_,GREY))+.01),0.,1.);
-	float noise = fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))));
-	colour = max(vec3(0.),less_-light_*through+(noise-.5)*.0085);
+	float noise = fract(52.9829189*fract(dot(pixel+5.588238*mod(floor(TIME*60.),64.),vec2(.06711056,.00583715))));
+	colour = max(vec3(0.),less_-light_*through+(noise-.5)*.0045);
 	share = 1.-through;
 }

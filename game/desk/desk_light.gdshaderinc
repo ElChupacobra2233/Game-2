@@ -158,6 +158,8 @@ RoomSurface desk_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 	vec3 v = normalize(mat3(to_world)*view);
 	vec3 g = room_unit(room_normal,n);
 	g = dot(g,n)<0. ? -g : g;
+	float slight = room_slight();
+	g = normalize(mix(g,v,slight));
 	vec3 r = reflect(-v,n);
 #ifdef DESK_SHEET
 	// The map of the desk top has the shape of what lay here when it was
@@ -176,7 +178,7 @@ RoomSurface desk_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 	float change = .5*(dot(across,across)+dot(down,down));
 	float spread = min(change,.18);
 	s.grit = clamp(rough,.06,1.);
-	s.grit = sqrt(sqrt(min(1.,s.grit*s.grit*s.grit*s.grit+spread)));
+	s.grit = mix(sqrt(sqrt(min(1.,s.grit*s.grit*s.grit*s.grit+spread))),1.,slight);
 	float facing = clamp(dot(n,v),.03,1.);
 	vec3 fresnel = s.mirror+(max(vec3(1.-s.grit),s.mirror)-s.mirror)*pow(1.-facing,5.);
 	float across_room = s.grit;
@@ -223,7 +225,7 @@ RoomSurface desk_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 	around = mix(around,min(around,light.falling),smoothstep(.12,.5,change));
 	float veil = desk_dust;
 	s.seen = (s.base*light.falling+(fresnel*around+ruby)*mix(cavity,1.,.3))*(1.-veil)+DESK_GREY*light.falling*veil*mix(cavity,1.,.5)+glow;
-	s.seen = max(vec3(0.),s.seen*(1.+room_grain(pixel)*.05));
+	s.seen = max(vec3(0.),s.seen*(1.+room_grain(pixel)*.03));
 	return s;
 }
 

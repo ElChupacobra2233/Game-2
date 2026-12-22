@@ -77,8 +77,8 @@ vec3 night_film(vec3 light) {
 
 // The same with the grain that keeps a dark gradient from banding.
 vec3 night_film_grain(vec3 light, vec2 pixel) {
-	float noise = fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))));
-	return max(vec3(0.),night_film(light)+(noise-.5)*.0085);
+	float noise = fract(52.9829189*fract(dot(pixel+5.588238*mod(floor(TIME*60.),64.),vec2(.06711056,.00583715))));
+	return max(vec3(0.),night_film(light)+(noise-.5)*.0045);
 }
 
 // The deck in three parts: its own glow, the town, and a stroke at full height.

@@ -268,9 +268,10 @@ vec3 room_bulb(vec3 p) {
 	return ROOM_LAMP*wing_power.y*.02/max(dot(away,away),.01);
 }
 
-// Eight-bit output shows contours in light this low. Spread them out.
+// The buffer shows contours in light this low. Spread them out, anew in every
+// frame: a pattern that stands still is a net in front of the picture.
 float room_grain(vec2 pixel) {
-	return fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))))-.5;
+	return fract(52.9829189*fract(dot(pixel+5.588238*mod(floor(TIME*60.),64.),vec2(.06711056,.00583715))))-.5;
 }
 
 struct RoomSurface {
@@ -285,10 +286,20 @@ vec3 room_unit(vec3 v, vec3 otherwise) {
 	return square>1e-10 && square<1e10 ? v*inversesqrt(square) : otherwise;
 }
 
+// A round edge thinner than a pixel shows all its sides at once, and together
+// they look back at the eye. Its own normal is taken in the middle of the pixel,
+// has run on past the edge there and lights up by luck: a row of beads.
+float room_slight() {
+	vec3 across = dFdx(room_normal);
+	vec3 down = dFdy(room_normal);
+	return smoothstep(.3,1.5,.5*(dot(across,across)+dot(down,down)));
+}
+
 // The side of the face that is seen, taken from the face itself.
 vec3 room_facing(vec3 n, vec3 p, vec3 v) {
 	vec3 face = cross(dFdx(p),dFdy(p));
 	n = dot(n,face)*dot(face,v)<0. ? -n : n;
+	n = mix(n,v,room_slight());
 	return normalize(n+v*max(0.,.1-dot(n,v)));
 }
 
@@ -297,6 +308,8 @@ RoomSurface room_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 	vec3 v = normalize(mat3(to_world)*view);
 	vec3 g = room_unit(room_normal,n);
 	g = dot(g,n)<0. ? -g : g;
+	float slight = room_slight();
+	g = normalize(mix(g,v,slight));
 	vec3 r = reflect(-v,n);
 	RoomLight light = room_lit(room_position,g,n,r);
 	colour = clamp(colour,vec3(0.),vec3(1.));
@@ -311,7 +324,7 @@ RoomSurface room_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 	float change = .5*(dot(across,across)+dot(down,down));
 	float spread = min(change,.18);
 	s.grit = clamp(rough,.06,1.);
-	s.grit = sqrt(sqrt(min(1.,s.grit*s.grit*s.grit*s.grit+spread)));
+	s.grit = mix(sqrt(sqrt(min(1.,s.grit*s.grit*s.grit*s.grit+spread))),1.,slight);
 	float facing = clamp(dot(n,v),.03,1.);
 	vec3 fresnel = s.mirror+(max(vec3(1.-s.grit),s.mirror)-s.mirror)*pow(1.-facing,5.);
 	vec4 toward = room_polish(room_position,r,s.grit,smoothstep(.1,.75,light.contact),light.toward);
@@ -321,7 +334,7 @@ RoomSurface room_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 	around = mix(around,min(around,light.falling),smoothstep(.12,.5,change));
 	vec3 shine = fresnel*around+room_lamps(room_position,n,v,s.grit,s.mirror,light);
 	s.seen = s.base*light.falling+shine*mix(cavity,1.,.3)+glow;
-	s.seen = max(vec3(0.),s.seen*(1.+room_grain(pixel)*.05));
+	s.seen = max(vec3(0.),s.seen*(1.+room_grain(pixel)*.03));
 	return s;
 }
 

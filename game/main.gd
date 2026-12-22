@@ -224,11 +224,15 @@ func _interface() -> void:
 	pressed.material.shader = preload("res://ui/pressed.gdshader")
 	pressed.material.set_shader_parameter("film",preload("res://world/finishes/pane_runs.png"))
 	pressed.material.set_shader_parameter("visitor",preload("res://world/finishes/visitor_body.png"))
+	# What the lens takes in has to hold the glass that she looks through.
+	var taken := BackBufferCopy.new()
+	taken.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	layer.add_child(taken)
 	var film := ColorRect.new()
 	layer.add_child(film)
 	film.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vignette.shader = preload("res://ui/surface.gdshader")
+	vignette.shader = preload("res://ui/lens.gdshader")
 	film.material = vignette
 	layer.add_child(field_view)
 	field_view.pin_at.connect(_pin)
@@ -329,6 +333,7 @@ func _apply() -> void:
 	environment.tonemap_exposure = prefs.brightness*Atmosphere.EXPOSURE
 	sound.levels(prefs.master,prefs.ambience,prefs.speech,prefs.effects)
 	vignette.set_shader_parameter("amount",0.021 if prefs.grain else 0.0)
+	vignette.set_shader_parameter("soft",0. if prefs.contrast else 1.)
 	if is_instance_valid(feed): feed.material_fx.set_shader_parameter("reduced",prefs.flash_reduce)
 	if is_instance_valid(relay): relay.reduced_flashes=prefs.flash_reduce
 	for light in shadows:

@@ -228,10 +228,11 @@ vec3 hall_gloss(vec3 p, vec3 n, vec3 v, vec3 r, float rough, vec3 f0, HallLight 
 	return hall_shine(p,n,v,r,rough,f0,h,HALL_GLARE,.03*HALL_LEAK)+fresnel*h.around*mix(1.,.5,rough);
 }
 
-// Eight-bit output shows contours in light this low. Spread them out.
+// The buffer shows contours in light this low. Spread them out, anew in every
+// frame: a pattern that stands still is a net in front of the picture.
 vec3 hall_grain(vec3 colour, vec2 pixel) {
-	float noise = fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))));
-	return max(vec3(0.),colour+(noise-.5)*.0085);
+	float noise = fract(52.9829189*fract(dot(pixel+5.588238*mod(floor(TIME*60.),64.),vec2(.06711056,.00583715))));
+	return max(vec3(0.),colour+(noise-.5)*.0045);
 }
 
 // Diffuse and mirrored light on one finish. Albedo is linear here.

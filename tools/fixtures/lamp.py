@@ -87,7 +87,7 @@ def pivot(center,r,index):
             with frame((0,0,sign*.0150),side):
                 disc((0,.7,0),r+1.15,2.4,BACK,.5)
                 disc((0,2.25,0),r-.4,2.5,BR,.8)
-                ring((0,3.35,0),r-2.0,.41,EDGE)
+                ring((0,3.05,0),r-1.6,.95,BR)
                 disc((0,3.75,0),r*.54,1.6,BOLT,.34)
                 disc((0,4.7,0),r*.48,2.2,NICKEL,.36,rot_y(index*.36),sides=6)
                 screw((0,5.75,0),r*.26,I,index*3+1)
@@ -97,13 +97,13 @@ def arm(start,end,index):
     L=np.linalg.norm(d)
     with frame(mm(start),axis(d)):
         # Two hollow pressings, not a solid beam. Oxidation remains at the
-        # folded seams, where the thin raised lips have worn bright.
+        # folded seams, where the raised lips have worn bright. From the chair
+        # a pixel is 1.3 mm: anything brighter and thinner turns into beads.
         for sign in [-1,1]:
             x=sign*11.4
             box((x,L*.5,0),(7.4,L-9,26),STEEL,1.05,1.8)
             box((x,L*.5,12.89),(5.55,L-29,1.65),CAST,.55,.8)
-            box((x+sign*2.83,L*.5,13.15),(1.15,L-32,1.26),EDGE,.38)
-            box((x-sign*2.69,L*.5,13.1),(.68,L-33,1.1),BOLT,.28)
+            box((x+sign*2.1,L*.5,13.0),(2.6,L-32,1.7),EDGE,.38,.8)
             box((x,L*.5,-12.95),(2.8,L-28,1),BR,.3)
             for y in (17,L-17):
                 box((x,y,0),(8.7,7.7,27),BACK,.72)
@@ -144,8 +144,6 @@ def vented_barrel():
                 nrm=-nrm
                 faces=faces[:,::-1]
             surface(mm(wall),nrm,faces,BACK)
-            if sign==-1:
-                line(wall[-1],.24,EDGE,5)
     disc((0,111,0),31.8,53.5,VOID,.72,sides=52)
     ring((0,89,0),34.8,1.16,BR,n=72)
     ring((0,91.5,0),34.6,.53,BOLT,n=72)
@@ -166,10 +164,9 @@ def shade():
     inner=p[::-1]-[1.9,.5]
     section(np.vstack(([(33.,81.)],inner,[(100,.8),(100.8,-1.0)])),('f0ddb5','Reflector'),88,3,.35)
     ring((0,0,0),101.3,1.8,EDGE,n=104,m=8)
-    ring((0,3.1,0),101.96,.51,BR,n=104,m=6)
     ring((0,79.2,0),36.65,1.8,BR,n=80,m=8)
     disc((0,84,0),36.5,8.6,CAST,1.74,sides=64)
-    ring((0,83,0),36.4,.66,EDGE,n=64)
+    ring((0,83,0),36.2,1.05,EDGE,n=64,m=8)
     vented_barrel()
     # Ceramic socket and opaque opal A-19 bulb.
     disc((0,73,0),21.,22.,LACQUER,2.1)

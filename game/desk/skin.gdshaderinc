@@ -217,7 +217,7 @@ void skin_shade(SkinFace face, vec3 normal, vec3 view, mat4 to_world, vec2 pixel
 	float clear = clamp(pow(facing+open,2.)-1.+open,0.,1.);
 	seen = base*light.falling*skin_openness(open,colour)+fresnel*around*clear*face.cavity;
 	seen += SKIN_THROUGH*sqrt(colour)*light.behind*flesh.z*.55;
-	seen = max(vec3(0.),seen*(1.+room_grain(pixel)*.05));
+	seen = max(vec3(0.),seen*(1.+room_grain(pixel)*.03));
 }
 
 // The radiance is complete. Hand it to the renderer the way the place wants it.

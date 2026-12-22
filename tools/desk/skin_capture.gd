@@ -163,7 +163,7 @@ func run() -> void:
 	var film := ColorRect.new()
 	layer.add_child(film)
 	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vignette.shader = preload("res://ui/surface.gdshader")
+	vignette.shader = preload("res://ui/lens.gdshader")
 	vignette.set_shader_parameter("amount",.021)
 	film.material = vignette
 	world.add_child(camera)

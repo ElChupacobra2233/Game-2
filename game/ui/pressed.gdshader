@@ -103,7 +103,7 @@ void fragment() {
 	vec2 wide = vec2(1./aspect,1.);
 	vec2 uv = SCREEN_UV;
 	vec2 p = (uv-.5)*vec2(aspect,1.);
-	float grain = fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))));
+	float grain = fract(52.9829189*fract(dot(FRAGCOORD.xy+5.588238*mod(floor(seconds*60.),64.),vec2(.06711056,.00583715))));
 	// A head is never quite still, and the glass is far nearer than the yard.
 	vec2 g = p/close+.010*vec2(sin(seconds*.61),.7*sin(seconds*.83+1.));
 	float near = 1.-focus;
