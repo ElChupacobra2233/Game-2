@@ -80,6 +80,7 @@ func stays(id:String) -> void:
 	var home:float = clock-when(far,call.ends[0].sound)[0]
 	check(game.items.receiver=="" and spent-home<LONGEST and home<HOME,"%s: %.1f s from the fold to the hook, %.1f s of it at the end" % [id,spent,home])
 	check(voices.is_empty(),"%s: no words %s" % [id,names(voices)])
+	check(game.hud.alert.text==words.back()[1] and game.hud.alert_timer>.5,"%s: what they did last can be read to the end" % id)
 	check(most[0]==1,"%s: one caption at a time" % id)
 	# Two that belong together are one, as in the second bucket and the wire.
 	var grown:int = names(words).filter(func(text): return text.ends_with("Then into another. ]") or text==Stay.OWN.says[1][1]).size()

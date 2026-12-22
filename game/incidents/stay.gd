@@ -75,6 +75,7 @@ var _asked := {}
 var _eve := false
 var _captions := []
 var _shown := 0.
+var _text := ""
 var _notice := ""
 var _goal := -1.
 var _rate := 1.
@@ -303,6 +304,7 @@ func _subtitles(game,dt:float) -> void:
 		if row.at>0.: continue
 		_captions.erase(row)
 		_shown = row.stays
+		_text = row.says
 		game.hud.message(row.says,row.stays)
 	if _notice!="" and _clear(game.shift):
 		game.hud.message(_notice)
@@ -445,6 +447,8 @@ func _way(shift) -> String:
 ## Her own receiver goes down. The number is still on the line.
 func put_down(game) -> void:
 	var notice := _notice
+	# What she was reading is gone with it, unless it says that they have hung up.
+	if _shown>0. and stage!="dead" and game.hud.alert.text==_text: game.hud.alert_timer = 0.
 	settle(game.shift.state,game.shift)
 	game.sound.far.close()
 	reset()
