@@ -20,6 +20,8 @@ The last nine minutes of the short shift belong to whoever kept the bolt on. The
 
 The tape of Bus 7 says so when it changes, because that is how the dispatcher learns that a tape can. No later order does. In the first chapter the phone rings a while after it, and somebody she has just helped mentions something that does not fit. It is the same bell that brings the next emergency, and it costs nothing to let it ring. Four people can ring in one night, never within a minute of each other, never while something is left to decide and never over a voice. After the breaker it is the first sound in the dark. From the second chapter on it stops altogether. An order that works is silent, and a beep means that somebody is in danger. A player who asks the terminal always gets the truth, and the task line says how long the settings have to stand. A bell that rings often means nothing, so do not add to these.
 
+When the talking is done some of them do not hang up. The panel folds, the receiver stays at her ear, and she hears the road in front of Bus 7 or the room that somebody has just run out of. Nothing says that she may stay. A click that does not come is the whole invitation, so no task, prompt or log row belongs here, and nothing worth staying for. Nobody speaks on an open line, and nothing on it may be mistaken for speech. It has an order instead: the receiver is laid on something hard, steps go away, small things happen far apart, somebody comes back and hangs up first. The long stretches in between are what the rest lives on. Do not fill them. Whoever puts it down earlier loses nothing, and if nobody comes back nothing says so. The rain goes on over there and she has to hang up on an empty room. Twice in a night it is something else. Once her own gutter knocks, and knocks again on somebody’s line. And once there is a line on which nobody was ever going to hang up.
+
 The direct warning, ridge diversion and police escort make different claims on shared resources. A late clinic rescue spends the beds arranged during handover. The relay breaker can spare a responder at a cost to the valley. The final confrontation also depends on prior discoveries. See [the incident database](EMERGENCY_DATABASE.md) for spoilers.
 
 ## After the first three rescues
@@ -42,5 +44,6 @@ A night that has ended has nothing left to continue. The title offers a new shif
 - A player can make a bad decision and keep playing. A retry skips work already settled.
 - A consequence changes at least one later request, visible condition or voice.
 - Where somebody is still on the line at the end, the player puts the receiver down. Nothing on the page does it for them or hurries them.
+- A player who hangs up at the last word has missed nothing they were told about. One who stays can say what the other receiver is lying on and who came back to it, with or without sound.
 - The game stays playable through loss of mains lighting and without sound.
 - Timing, dialogue, interfaces and consequences are verified together. Human tests must separately establish fear, pacing and clarity.

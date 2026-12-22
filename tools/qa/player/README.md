@@ -202,6 +202,8 @@ The default demo and campaign walkthroughs wait up to 1,500 fixed frames per end
 
 Run `godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/receiver.gd` for both hands and hooks. The test enters from a new shift and times the first and last 0.2 mm of travel. Add `-- --pad --size=1280x800` or `-- --flat`. On a display, replace `--headless` with `--disable-render-loop --audio-driver Dummy --resolution 1920x1080` and append `-- --size=1920x1080 --native-pointer --capture=/absolute/path`. The ten frames preserve the clock being measured. Use `tools/desk/turning.gd` for angular velocity and socket orientation during a turn.
 
+`open_line.gd` gives Cal the warning about Cider Bridge and takes its hands off. The panel has to fold by itself. It then looks at the window, gets up, walks to the end of the cord with its back to the desk and hangs up with Escape or B. A second time it presses Use just as the panel folds, which must not hang up, and once more, which must. Add `-- --pad --size=1280x800` for the controller, or `--capture=/absolute/path` on a display.
+
 For the controller and audio soak, first import an Extended checkout and run `tools/qa/controller_soak.sh . 12` from the root. The third argument accepts an output directory. Each attempt launches a new headless process with an isolated profile, visits all seven reports in `night.gd` and checks for errors before continuing. Odd attempts use flat controls. Even attempts use the physical equipment. This accelerates the simulation and uses standby. Keep it separate from a real-time listening run and physical pad testing.
 
 ## How much time does standby cover?

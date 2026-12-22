@@ -256,7 +256,12 @@ func _plan(shift) -> void:
 	if _call.has("gutter") and not shift._seen(OWN.id):
 		_list = _list.filter(func(event): return event.id!=_call.gutter)
 		_list.append(OWN)
-	_wait += _list[0].wait if not _list.is_empty() else _rng.randf_range(AIR.x,AIR.y)*.7
+	_wait = _until_next(_wait,.7)
+
+## Real seconds before the next thing, which may ask for a longer listen first.
+func _until_next(after:float,air:=1.) -> float:
+	if _list.is_empty(): return after+_rng.randf_range(AIR.x,AIR.y)*air
+	return maxf(after+_list[0].wait,_list[0].get("from",0.)-age)
 
 func _turn(next:String) -> void:
 	stage = next
@@ -338,8 +343,7 @@ func _listen(game,dt:float) -> void:
 		game.sound.gutter(OWN_ROOM)
 		_echo = OWN_LATER
 	if event.has("id"): Stayed.tell(shift.state,id,event.id)
-	_wait = event.lasts+(_list[0].wait if not _list.is_empty() else _rng.randf_range(AIR.x,AIR.y))
-	if not _list.is_empty(): _wait = maxf(_wait,_list[0].get("from",0.)-age)
+	_wait = _until_next(event.lasts)
 
 ## Real seconds until somebody is back. A night that hurries has fewer of them.
 func _left(game,seconds:float) -> float:

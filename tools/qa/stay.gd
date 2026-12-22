@@ -24,6 +24,7 @@ var checks := 0
 var failures := 0
 var clock := 0.
 var nights := {}
+var opened := 0.
 var dt := DT
 ## Everything since the last call of listen(), with the second it came in.
 var far := []
@@ -98,6 +99,7 @@ func open(id:String,speaking:=false) -> void:
 	game.begin(nights[id].duplicate(true))
 	game.director.entry.data.stage = "expired"
 	listen()
+	opened = clock
 	_cue = ""
 	if not speaking: settle()
 	frame()
@@ -195,12 +197,14 @@ func ridge() -> void:
 	var level:float = AudioServer.get_bus_volume_linear(game.sound._index("wire"))
 	step(1.5)
 	check(AudioServer.get_bus_volume_linear(game.sound._index("wire"))<level*.6,"It has the ear all the same")
+	step(3.)
+	check(AudioServer.get_bus_volume_linear(game.sound._index("wire"))>level*.85,"Between two bursts he is there again")
 	game.player.target = "red"
 	press()
 	check(game.items.receiver=="" and game.shift.ringing=="red","To answer it she has to put him down first")
 	check(game.items.receiver=="" and not game.stay.on() and game.sound.far.get_child_count()==game.sound.far.get_children().filter(func(feed): return feed.is_queued_for_deletion()).size(),"One movement and the bus is gone")
 	check(held().by=="red" and held()["for"]>200. and held().from<0.,"The night knows who and why: "+str(held()))
-	check(Stayed.lines(game.shift)==PackedStringArray(["Cal / you put him down at 00:09:01 for the red phone."]),str(Stayed.lines(game.shift)))
+	check(Stayed.lines(game.shift)==PackedStringArray(["Cal / you put him down at 00:09:04 for the red phone."]),str(Stayed.lines(game.shift)))
 
 ## The panel is not in a hurry while there is a hand on it.
 func hands_on() -> void:

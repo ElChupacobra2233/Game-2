@@ -527,10 +527,12 @@ func _process(delta: float) -> void:
 		disk.emission_energy_multiplier = .69 if blink else 0.
 	_update_instruments(delta)
 	_dialer.tick_echo(delta)
-	# Away from the desk the red receiver leaves the view for the cheek.
+	# Away from the desk the open receiver leaves the view for the cheek.
 	var eye := get_viewport().get_camera_3d()
 	var south := eye!=null and eye.global_basis.z.z<(-.25 if held.shown>0. else -.5)
-	held.follow(eye,held.staged or (south and _phones.red.lift>=1. and not _field_view),_sway,delta)
+	if held.staged or held.shown<=0.: held.lend(_phones.beige.lift>=1. and not held.staged)
+	var open: bool = _phones["beige" if held.local else "red"].lift>=1.
+	held.follow(eye,held.staged or (south and open and not _field_view),_sway,delta)
 	_receivers(delta)
 
 func _receivers(delta: float, restored := false) -> void:
@@ -786,7 +788,7 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float, re
 		if not pane and p.arm!=null:
 			near_right += camera.global_basis*p.arm.offset
 			basis = Basis(camera.global_basis.z,p.arm.tilt*side)*basis
-	if p.side>0.: near_right -= camera.global_basis.y*.43*smoothstep(0.,1.,held.shown)
+	if (p.side<0.)==held.local: near_right -= camera.global_basis.y*.43*smoothstep(0.,1.,held.shown)
 	if _field_view or (_writer!=null and _writer.visible):
 		# Cradle a live call against the shoulder while drawing on the survey.
 		near_right = camera.global_position+Vector3(.485 if p.side>0. else -.42,-.103,-.067)

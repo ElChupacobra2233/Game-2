@@ -304,6 +304,14 @@ func files() -> void:
 		check(until(func(): return game.items.receiver=="",120.),"Saved at %s: it ends" % mark)
 		check(names(far).count("hall_laid_2")==0 and names(far).count("hall_small")==int(mark in ["laid","dark"]) and names(far).count("hall_small_up")==int(mark not in ["breath","dead"]),"Saved at %s: nothing twice, %s" % [mark,names(far)])
 		check(game.shift.state.held["roll:walk"].by=="them" and game.shift.state.trust.get("Maris",0)==trust+1,"Saved at %s: once" % mark)
+	# The gutter is for somebody who has listened for a while, and a file from
+	# the middle does not know for how long.
+	hold("gravel:high")
+	step(22.)
+	remember("early")
+	open("early")
+	check(until(func(): return when(far,"downspout")[0]<INF,60.) and clock-opened>=Stay.OWN.from,"Not sooner than %.1f s after it" % (clock-opened))
+	game._close()
 	# Files from before, and one that somebody has been at.
 	var old:Dictionary = nights.laid.duplicate(true)
 	old.shift.state.erase("held")

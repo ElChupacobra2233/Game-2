@@ -124,6 +124,36 @@ def bus_line():
           f"Under it {under[0]:.0f} dB on the tape, {under[1]:.0f} dB on the Ridge")
 
 
+def open_lines():
+    """The receivers of the long shift, measured through the same wire."""
+    # He counts whoever is on the bus, and one more.
+    for name, count in (("bus_one", 1), ("bus_four", 4), ("bus_five", 5)):
+        taps = envelope(read("line/" + name), 1300, 2700, .01)
+        peaks = signal.find_peaks(taps, height=taps.max()*.22, distance=14)[0]
+        assert len(peaks) == count, f"{len(peaks)} taps in {name}"
+    # Hung up means that nothing follows. The line dies in this second.
+    for name, hook in (("hall_up", 1.76), ("store_up", 1.5), ("motel_up", 1.99), ("mill_up", 1.84),
+                       ("booth_up", 1.96), ("hall_small_up", 2.94), ("bus_clip", .63)):
+        up = band(read("line/" + name), 320., 2900.)
+        assert interval(up, hook - .3, hook).max() > .08, f"No hook at {hook} s in {name}"
+        assert interval(up, hook + .09, len(up)/SR).std() < .04*up.std(), f"Something follows the hook in {name}"
+    # What never stops must not tick where it starts again.
+    for name in ("bus_cab", "bus_road", "hall_roof", "hall_tubes", "hall_kettle", "store_rain", "store_cooler",
+                 "motel_room", "mill_roof", "mill_line", "booth_rain", "booth_cord", "other_wire"):
+        bed = read("line/" + name)
+        seam = np.abs(np.diff(np.concatenate((bed[-3:], bed[:3])))).max()
+        assert seam < np.abs(np.diff(bed)).max(), f"Audible seam in {name}"
+        assert len(bed) > 5*SR, f"{name} comes round too soon"
+    # Drawn from one intake of the take that Maris played, and never the same.
+    breaths = [read(f"line/other_breath_{i}") for i in (1, 2, 3, 4)]
+    for i, one in enumerate(breaths):
+        assert 1. < len(one)/SR < 2.6 and np.abs(one).max() > .05, "No breath"
+        for two in breaths[:i]:
+            n = min(len(one), len(two))
+            assert np.abs(signal.correlate(one[:n], two[:n])).max() < .4*n*one[:n].std()*two[:n].std(), "The same breath"
+    print("OPEN LINE QA  One, four and five taps, seven hooks with nothing behind them, thirteen seams, four breaths")
+
+
 def fire_two(name):
     horn = envelope(read(name), 393, 890, .05)
     pulses = signal.find_peaks(horn, distance=19, prominence=horn.max()*.51)[0]
@@ -472,6 +502,7 @@ def logbook():
 
 
 def campaign():
+    open_lines()
     logbook()
     coat_ticket()
     root = "campaign/vo/"

@@ -128,6 +128,7 @@ var _in_title := false
 var _ring := ""
 var _receiver := ""
 var _ring_interval := 0.0
+var _peal := 0.0
 var _ring_call := ""
 var _ring_count := 0
 var _covered := false
@@ -1119,7 +1120,9 @@ func _process(delta: float) -> void:
 	_mix("reel", 0.21 if _spooling > 0 else 0.0, delta)
 	_mix("line", 0.11 if _receiver != "" or _carrier > 0 else 0.0, delta)
 	_line_frame(delta)
-	_level("wire", far.frame(delta, speaking, _ring != ""))
+	# A burst has the ear while it sounds. Between two of them the other end is back.
+	_peal = maxf(0., _peal - delta)
+	_level("wire", far.frame(delta, speaking, _ring != "" and _peal > 0.))
 	_mix("undertow", minf(_horror, 5) * 0.012 if _score.chapter == 0 and not _brief_quiet else 0.0, delta)
 	var busy: bool = speaking or _ring != "" or (_receiver != "" and _score.ending == "")
 	_score.tick(delta, silent or busy or _brief_quiet or recalling or _open != "" or (_held and _score.ending == ""))
@@ -1129,6 +1132,7 @@ func _process(delta: float) -> void:
 		var red := _ring == "red"
 		_ringer = _shot(_ring, bell_level, RED if red else BEIGE, 2.75) as AudioStreamPlayer3D
 		_ring_interval = 5.65 if red else 6.0
+		_peal = 1.7 if red else 1.4
 		# A prepared crew can leave an already covered prediction on the
 		# hook for nine minutes. Keep its first three pairs and the lamp.
 		# The next caller gets a fresh attack even on an overlapping line.

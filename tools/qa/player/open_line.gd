@@ -1,4 +1,4 @@
-extends "play.gd"
+extends "held.gd"
 ## A line that stays open, with a player's own inputs. The last answer, hands
 ## off, a look round, a walk to the end of the cord, and the receiver down
 ## again. Then with the other button, and with a hand that is a little quick.
@@ -76,7 +76,17 @@ func exercise_scene() -> void:
 	var at := Vector2(game.player.position.x,game.player.position.z)
 	check(at.length()>game.player.SHORT-.05 and at.length()<=game.player.SHORT+.001,"The cord ends at %.3f m" % at.length())
 	check(game.stay.on() and game.modal=="","With her back to the desk")
+	var held = game.desk.held
+	var ivory: Node3D = game.desk._phones.beige.handset
+	check(held.shown==1. and held.visible and held.local,"The ivory receiver rests at the cheek")
+	check(not in_view(ivory),"The hand has left the view")
 	expose("cord")
+	await glance(Vector3(-at.x,-.2,-at.y))
+	await frames(50)
+	check(held.shown==0. and not held.visible and in_view(ivory),"Turning back hands it over again")
+	expose("back")
+	await glance(Vector3(0.,.05,1.))
+	await frames(50)
 	await dismiss()
 	await frames(4)
 	check(game.items.receiver=="" and game.modal=="" and game.sound.far.place=="","One press puts it down")
@@ -91,9 +101,3 @@ func exercise_scene() -> void:
 	await use()
 	await frames(4)
 	check(game.items.receiver=="" and not game.stay.on(),"The next press does")
-
-func expose(id: String) -> void:
-	if captures.is_empty() or DisplayServer.get_name()=="headless": return
-	for i in 2: RenderingServer.force_draw(false)
-	var frame := root.get_texture().get_image()
-	check(frame!=null and frame.save_png(captures.path_join(id+".png"))==OK,"Capture "+id)
