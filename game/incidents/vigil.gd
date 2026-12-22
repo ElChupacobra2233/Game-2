@@ -122,7 +122,7 @@ func frame(shift,resting:bool) -> bool:
 	return left>-1.
 
 ## The payroll clock saves its second stamp for that moment, as long as she
-## sits still and the moment can come.
-func keeps_stamp(shift) -> bool:
-	if idle<=EASE or shift.state.get("campaign",false): return false
+## sits still and the moment can come. For somebody on her feet it never does.
+func keeps_stamp(shift,player) -> bool:
+	if not player.seated or idle<=EASE or shift.state.get("campaign",false): return false
 	return phantom<INF or (1 not in memory.vigil and shift.time<LATEST-BEFORE)

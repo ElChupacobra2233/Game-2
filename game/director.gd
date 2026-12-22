@@ -177,7 +177,7 @@ func _payroll(dt:float,shift,free:bool,audible:bool,player) -> void:
 		if not slipped and state.get("door_reply","")=="" and not state.get("results",{}).has("self"): return
 	else:
 		if shift.horror>=4 or not state.read.has("relay") or not shift._relay_safe(): return
-	if memory.has("punched") or vigil.keeps_stamp(shift): return
+	if memory.has("punched") or vigil.keeps_stamp(shift,player): return
 	if free and at_card(player):
 		free=false
 	at_clock=at_clock+dt if free else 0.

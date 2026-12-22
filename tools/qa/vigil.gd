@@ -478,6 +478,15 @@ func the_stamp() -> void:
 		frame()
 	check(clock-from>8.5 and clock-from<10.,"At work, after %.1f s" % (clock-from))
 	open("exchange",1960.)
+	game.player.get_up()
+	game.player.position = Vector3(0.,.005,1.24)
+	from = clock
+	until(func(): return game.director.memory.has("punched"),20.)
+	check(not game.player.seated and clock-from>8.5 and clock-from<10.,"On her feet, after %.1f s" % (clock-from))
+	open("exchange",1960.)
+	step(20.)
+	check(not game.director.memory.has("punched"),"In the chair it waits")
+	open("exchange",1960.)
 	game.prefs.pace = false
 	game._apply()
 	from = clock
