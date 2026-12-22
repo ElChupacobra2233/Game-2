@@ -339,6 +339,7 @@ func in_order() -> void:
 	check("very close" in game.hud.alert.text and glass()==Vector4.ZERO,"And still nobody at the glass")
 	check(until_cue("hush"),"Then the storm stops")
 	check(game.silence>=STAMP-game.shift.time-.05 and glass()==Vector4(1.,1.,1.,0.),"He is back before she can turn")
+	check(game.sound._silence>6.5,"Out of the mix as well")
 	step(1.)
 	check(game.storm._quiet and game.storm._strike<0. and not game.director.last.data.flash,"No flash for a back that is turned")
 	check(until_cue("whisper"),"Last her own voice")
