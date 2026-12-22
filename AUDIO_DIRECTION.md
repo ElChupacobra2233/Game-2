@@ -65,6 +65,8 @@ Seven's rear emergency latch sticks, then hits the steel twice. Both impacts ret
 
 The window warning is an optional 4.17-second whisper on an open line. Dispatch traffic cuts it off. The door warning remains a distinct recording. The silence after the door warning belongs to the three knocks.
 
+Eight endings leave a caller waiting. `hold_line` keeps the hiss of that circuit on the speech bus until the player hangs up, with the rain at the other end where it is a radio. Once only the report is left, the weather falls back and the line rests near -40 LUFS, 24 dB under a voice. It moves by a decibel or two about as slowly as somebody breathing, because an ear stops hearing a steady hiss. Do not put a breath, a word or a sting on it. The cradle or the squelch ends everything at once. Leave two seconds of nothing before the room comes back, and any closing score after that.
+
 Keeping the bolt closed without looking through the glass leaves a memory of cold coffee. Let the caller pause after “here.” Keep that whisper on the same line and at the same distance as the version about the glass.
 
 One 4.20-second visitor cue keeps the transcript and restart point together. The first sentence runs from 0.18 to 1.21 s. A palm covers the mouthpiece at 1.30 s. The effects bus plays the real chair at 1.64 s. At 2.45 s the second sentence starts at that chair, dry on the speech bus. The captions and the hand at the mouthpiece follow the live playback position. Looking away leaves the sound intact. A skip clears both sources.

@@ -265,8 +265,8 @@ func _layer() -> Control:
 
 ## The closing report. It can stand alone for as long as a line is open. The
 ## bracketed text is a sound cue, so it ignores the speech caption setting.
-## Nobody sits up to a finished shift. The type is larger than on the title, for
-## a television across the room.
+## The type is larger than on the title. A finished shift is also read from
+## across the room.
 func end_card(text:String, chapter:String, cue:String="") -> void:
 	clear()
 	active = "ending"

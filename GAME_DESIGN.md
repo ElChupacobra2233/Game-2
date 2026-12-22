@@ -28,5 +28,6 @@ During lulls the operator can compare two tracks of county tape, recognize their
 - A timeline revision can be compared against retained evidence.
 - A player can make a bad decision and keep playing. A retry skips work already settled.
 - A consequence changes at least one later request, visible condition or voice.
+- Where somebody is still on the line at the end, the player puts the receiver down. Nothing on the page does it for them or hurries them.
 - The game stays playable through loss of mains lighting and without sound.
 - Timing, dialogue, interfaces and consequences are verified together. Human tests must separately establish fear, pacing and clarity.
