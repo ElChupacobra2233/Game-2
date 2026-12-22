@@ -3,34 +3,73 @@ set -eu
 # Report every independent failure from a single import. A broken import
 # stops immediately. Any other failure still blocks both exports.
 failed=()
+names=()
 cd "$(dirname "$0")/../.."
 mkdir -p build/qa
 # Run against the checkout before the editor can regenerate a missing sidecar.
 python3 tools/audio/inventory.py
 python3 tools/audio/test_inventory.py
 python3 tools/audio/test_production.py
-verify() {
-  local name="$1" logfile=build/qa/"$1".log
-  local limit=${HWH_QA_TIMEOUT:-600} start=$SECONDS rc=0
-  if [[ ! "$limit" =~ ^[1-9][0-9]*$ ]]; then
-    echo "HWH_QA_TIMEOUT must be a positive number of seconds" >&2
+# HWH_QA_JOBS runs that many independent stages at once, each with its own
+# profile. Stages that measure the mixer or the wall clock run alone afterwards,
+# so contention can neither fail them nor hide a fault. One job keeps the
+# original order and the shared profile.
+jobs=${HWH_QA_JOBS:-1}
+limit=${HWH_QA_TIMEOUT:-600}
+for setting in "$jobs" "$limit"; do
+  if [[ ! "$setting" =~ ^[1-9][0-9]*$ ]]; then
+    echo "HWH_QA_JOBS and HWH_QA_TIMEOUT must be positive numbers" >&2
     exit 2
   fi
+done
+results=$(mktemp -d)
+trap 'rm -rf "$results"' EXIT
+alone=()
+
+run_stage() {
+  local name="$1" logfile=build/qa/"$1".log
+  local allowed=$limit start=$SECONDS rc=0 text
   # Cold imports include every audio stream, model and physical document.
   # A clean archive on a shared CPU took over ten minutes to import.
-  if [[ "$name" == import ]] && (( limit < 1800 )); then limit=1800; fi
+  if [[ "$name" == import ]] && (( allowed < 1800 )); then allowed=1800; fi
   shift
-  printf "%-26s" "$name"
-  timeout "$limit" "${GODOT:-godot}" --headless --path game "$@" >"$logfile" 2>&1 || rc=$?
+  if (( jobs > 1 )) && [[ "$name" != import ]]; then
+    local home="$results/$name.profile"
+    mkdir -p "$home/data" "$home/config" "$home/cache"
+    export XDG_DATA_HOME="$home/data" XDG_CONFIG_HOME="$home/config" XDG_CACHE_HOME="$home/cache"
+  fi
+  timeout "$allowed" "${GODOT:-godot}" --headless --path game "$@" >"$logfile" 2>&1 || rc=$?
+  printf -v text "%-26s" "$name"
   if (( rc )) || grep -Eq 'SCRIPT ERROR:|ERROR:|[Ll]eaked at exit|Missing station sound|No recorded take|Unknown station effect' "$logfile"; then
-    echo "FAIL ($((SECONDS-start))s, exit $rc)"
-    if (( rc == 124 )); then echo "Timeout after ${limit}s"; fi
-    tail -36 "$logfile"
-    if [[ "$name" == import ]]; then exit 1; fi
-    failed+=("$name")
+    text+="FAIL ($((SECONDS-start))s, exit $rc)"
+    if (( rc == 124 )); then text+=$'\n'"Timeout after ${allowed}s"; fi
+    # A single write keeps simultaneous failures readable.
+    printf '%s\n%s\n' "$text" "$(tail -36 "$logfile")"
+  else
+    echo "${text}PASS ($((SECONDS-start))s)"
+    touch "$results/$name.passed"
+  fi
+}
+
+verify() {
+  local name="$1"
+  if [[ "$name" == import ]]; then
+    run_stage "$@"
+    if [[ ! -e "$results/import.passed" ]]; then exit 1; fi
     return 0
   fi
-  echo "PASS ($((SECONDS-start))s)"
+  names+=("$name")
+  if (( jobs == 1 )); then
+    run_stage "$@"
+    return 0
+  fi
+  case "$name" in
+    playback|dispatch_audio|mixer_lag|warning_gap|visitor_audio|audio_*|title_*|deck|clock)
+      alone+=("$(printf '%q ' "$@")")
+      return 0;;
+  esac
+  while (( $(jobs -rp | wc -l) >= jobs )); do wait -n || true; done
+  ( run_stage "$@" ) &
 }
 verify import --import
 verify record -s res://tests/record_test.gd
@@ -79,6 +118,7 @@ verify chair_body --fixed-fps 60 -s ../tools/station/seat_camera.gd
 verify office_walk --fixed-fps 60 -s ../tools/station/walk.gd
 verify office_walk_pad --fixed-fps 60 -s ../tools/station/walk.gd -- --pad --size=1280x800
 verify reference --fixed-fps 60 -s ../tools/qa/reference.gd
+verify held_keys --fixed-fps 60 -s ../tools/qa/held_keys.gd
 verify guidance --fixed-fps 60 -s ../tools/qa/guidance.gd
 verify first_impression --fixed-fps 60 -s ../tools/qa/first_impression.gd
 verify preferences --fixed-fps 60 -s ../tools/qa/options.gd
@@ -178,6 +218,14 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   fi
 fi
 
+wait
+for stage in "${alone[@]}"; do
+  eval "( run_stage $stage )"
+done
+for name in "${names[@]}"; do
+  if [[ ! -e "$results/$name.passed" ]]; then failed+=("$name"); fi
+done
+echo "Stages passed: $(( ${#names[@]} - ${#failed[@]} )) of ${#names[@]}, plus import"
 if (( ${#failed[@]} )); then
   printf 'Failed stages: %s\n' "${failed[*]}" >&2
   exit 1
