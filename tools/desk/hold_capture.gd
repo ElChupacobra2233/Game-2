@@ -1,9 +1,14 @@
 extends SceneTree
-## Inspect both phone grips, their transitions, and the knuckles at the door.
+## Inspect everything the player's hands do: both phone grips and the way to
+## them, a key, the radio's switches and collar, the pencil on the survey and
+## the knuckles at the door. Name the frames wanted, or none for all of them.
+## --zoom adds a second picture of each from the same place with a long lens
+## and nothing written over it.
 var game
 var folder := ProjectSettings.globalize_path("res://../build/desk/contact")
 var selected := PackedStringArray()
 var failure := false
+var zoom := false
 
 func _init() -> void:
 	run.call_deferred()
@@ -12,26 +17,53 @@ func advance(frames: int) -> void:
 	for i in frames:
 		await process_frame
 
+func actor(label: String) -> Node3D:
+	match label:
+		"knock","recoil": return game.desk._knock
+		"key": return game.desk._dialer._index
+		"switch","collar": return game.desk._vhf._reach
+		"pencil": return game.desk._writer
+		"dial","callback": return game.desk._phones.beige.arm
+	return game.desk._phones.red.arm
+
+func wanted(labels: Array) -> bool:
+	return selected.is_empty() or labels.any(func(label): return label in selected)
+
+func save(file: String) -> void:
+	RenderingServer.force_draw(true)
+	var image: Image = root.get_texture().get_image()
+	var saved := image.save_png(folder.path_join(file+".png"))
+	if saved!=OK:
+		failure = true
+		push_error("Could not save "+file)
+	print(file,"  ",image.get_size())
+
 func write_frame(label: String) -> void:
 	if not selected.is_empty() and label not in selected:
 		return
-	var actor: Node3D
-	if label in ["knock","recoil"]:
-		actor = game.desk._knock
-	else:
-		var id := "beige" if label in ["dial","callback"] else "red"
-		actor = game.desk._phones[id].arm
-	if actor==null or not actor.is_visible_in_tree():
+	var hand := actor(label)
+	if hand==null or not hand.is_visible_in_tree():
 		push_error("Missing player gesture at "+label)
 		failure = true
 		return
-	RenderingServer.force_draw(true)
-	var image: Image = root.get_texture().get_image()
-	var saved := image.save_png(folder.path_join(label+".png"))
-	if saved!=OK:
-		failure = true
-		push_error("Could not save "+label)
-	print(label,"  ",image.get_size())
+	save(label)
+	if not zoom: return
+	var lens := root.get_camera_3d()
+	var view := lens.global_transform
+	var angle := lens.fov
+	var skin: MeshInstance3D = hand._hand
+	var middle := skin.global_transform*skin.mesh.get_aabb().get_center()
+	lens.look_at(middle,view.basis.y)
+	lens.fov = rad_to_deg(2.*atan(.10/middle.distance_to(view.origin)))
+	lens.force_update_transform()
+	for sheet in [game.hud,game.console]:
+		RenderingServer.canvas_item_set_visible(sheet.get_canvas_item(),false)
+	save(label+"_close")
+	for sheet in [game.hud,game.console]:
+		RenderingServer.canvas_item_set_visible(sheet.get_canvas_item(),sheet.visible)
+	lens.global_transform = view
+	lens.fov = angle
+	lens.force_update_transform()
 
 func run() -> void:
 	var clean := false
@@ -40,6 +72,8 @@ func run() -> void:
 			folder = arg.trim_prefix("--dir=")
 		elif arg=="--clean":
 			clean = true
+		elif arg=="--zoom":
+			zoom = true
 		else:
 			selected.append(arg)
 	DirAccess.make_dir_recursive_absolute(folder)
@@ -76,6 +110,13 @@ func run() -> void:
 	await advance(42)
 	game.use("beige")
 	await advance(42)
+	if wanted(["key"]):
+		game.desk._dialer._activate(4)
+		await advance(5)
+		write_frame("key")
+		await advance(24)
+		game._digit("DEL")
+		await advance(3)
 	for digit in "2174":
 		game._digit(digit)
 		await advance(3)
@@ -85,6 +126,28 @@ func run() -> void:
 	write_frame("callback")
 	game._close()
 	await advance(42)
+	if wanted(["switch","collar"]):
+		game.use("radio")
+		await advance(42)
+		game.desk._vhf._choose(1,true)
+		await advance(5)
+		write_frame("switch")
+		await advance(30)
+		game.desk._vhf._choose(2,false)
+		await advance(5)
+		write_frame("collar")
+		await advance(30)
+		game._close()
+		await advance(42)
+	if wanted(["pencil"]):
+		game.use("atlas")
+		await advance(42)
+		game.field_view._mark()
+		await advance(18)
+		write_frame("pencil")
+		await advance(30)
+		game._close()
+		await advance(42)
 	game.use("strike")
 	await advance(54)
 	game.station.strike_hit()

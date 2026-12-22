@@ -3,6 +3,7 @@
 The local origin is the point of the county red wax pencil. A sculpted
 tripod grip touches it with the thumb, index finger and curled middle pad.
 Use the same field extraction and Blender visibility bake as the phone hand.
+Pencil, sleeve and dermis.png stay. skin_build.py exchanges the hand.
 """
 import os
 import numpy as np
@@ -259,40 +260,6 @@ def detail(points, normals):
     radius = np.linalg.norm(delta,axis=1)
     return base+unit(delta)*np.maximum(radius,3.91)[:,None],tone
 
-def vellus(points, normals):
-    """Soft hair on the back of the hand, curling along the wrist."""
-    seed=np.random.default_rng(7229)
-    x,y,z=points.T
-    light=normals@np.array([.17,.56,.81])
-    inside=(x>62.) & (x<150.) & (y>21.) & (z>12.) & (light>.18)
-    weights=(np.clip((x-58.)/56.,0.,1.)**1.27)*inside
-    weights*=np.clip((141.-x)/22.,0.,1.)*np.clip((y-13.)/13.,0.,1.)
-    count=439
-    samples=seed.choice(len(x),size=count,p=weights/weights.sum(),replace=False)
-    p=points[samples]
-    n=normals[samples]
-    direction=np.array([1.,-.14,.52])+seed.normal(0.,.385,(count,3))
-    across=unit(np.cross(direction,n))
-    run=unit(np.cross(n,across))
-    bend=seed.normal(.06,.23,(count,1,1))
-    length=seed.uniform(2.91,7.55,(count,1,1))
-    t=np.linspace(0.,1.,6)[None,:,None]
-    height=-.265+np.sin(t*2.01)*seed.uniform(.53,1.31,(count,1,1))
-    centers=p[:,None]+length*t*(run[:,None]+bend*across[:,None]*(t-.5))+n[:,None]*height
-    tangents=unit(np.gradient(centers,axis=1))
-    l=unit(np.cross(tangents,n[:,None]))
-    q=unit(np.cross(tangents,l))
-    phase=np.arange(3)*2.*np.pi/3.
-    shade=seed.uniform(.65,1.92,(count,1,1,1))
-    color=np.broadcast_to(shade*np.array([.184,.134,.087]),(count,6,3,3)).reshape(-1,3)
-    r=seed.uniform(.084,.144,(count,1,1))*(1.-.91*t*t)
-    radial=l[:,:,None]*np.cos(phase[:,None])+q[:,:,None]*np.sin(phase[:,None])
-    vertices=centers[:,:,None]+radial*r[:,:,None]
-    faces=joins(6,3)[:,::-1]+np.arange(count)[:,None,None]*18
-    hair_normal=unit(radial+np.broadcast_to(n[:,None,None]*.45,radial.shape))
-    g.mesh('Grip','Vellus',vertices.reshape(-1,3),hair_normal.reshape(-1,3),
-           faces.reshape(-1,3),color)
-
 def skin(draft):
     form()
     repair(g.FIELD,g.LOW,g.STEP)
@@ -304,7 +271,6 @@ def skin(draft):
         color *= 1.-shade[:,None]*[.66,.71,.74]
     with node('Grip'):
         g.mesh("Grip","Palm",vertices,n,f,color)
-        vellus(vertices,n)
         for args in NAILS:
             g.nail(*args,oval=True)
             plate = objects["Grip"]["Nail"]

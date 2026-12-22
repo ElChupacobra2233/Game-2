@@ -4,11 +4,10 @@ extends Node3D
 const MODEL := preload("res://desk/pencil/writing.glb")
 const FIBERS := preload("res://desk/hand_fibers.png")
 const DERMIS := preload("res://desk/pencil/dermis.png")
-const POROSITY := preload("res://desk/pores.png")
-const SKIN := preload("res://desk/pencil/surface.png")
-const PARTS := ["Palm","Nail","Shirt","Cuff","Wool","Wax","Vellus"]
-const WRIST := Vector3(.143,.030,.046)
-const MCP := Vector3(.100,.043,-.011)
+const Flesh := preload("res://desk/skin.gd")
+const PARTS := ["Palm","Nail","Shirt","Cuff","Wool","Wax"]
+const WRIST := Vector3(.1285,.0261,.0500)
+const ARM := Vector3(.043,-.013,.057)		# The way the forearm leaves it.
 const HOVER := .013
 var _rig: Node3D
 var _hand: MeshInstance3D
@@ -36,7 +35,7 @@ func _ready() -> void:
 	_sleeve.lod_bias = 1.48
 	_sleeve.position = WRIST
 	_sleeve.custom_aabb = AABB(Vector3.ONE*-.94,Vector3.ONE*1.88)
-	var axis := (WRIST-MCP).normalized()
+	var axis := ARM.normalized()
 	var across := Vector3(-.030,.048,.021)
 	across = (across - axis*axis.dot(across)).normalized()
 	_rest = Basis(across,axis.cross(across),axis)
@@ -45,15 +44,15 @@ func _ready() -> void:
 		for i in part.mesh.get_surface_count():
 			var key: String = part.mesh.surface_get_material(i).resource_name
 			var mat := ShaderMaterial.new()
-			if key=="Vellus":
-				mat.shader=preload("res://desk/pencil/vellus.gdshader")
+			if part==_hand:
+				mat = Flesh.finish(preload("res://desk/pencil/holding.gdshader"),key)
+				mat.set_shader_parameter("joint",WRIST)
+				mat.set_shader_parameter("arm",axis)
 			else:
 				mat.shader = preload("res://desk/pencil/writing.gdshader")
 				mat.set_shader_parameter("fibers",FIBERS)
 				mat.set_shader_parameter("part",PARTS.find(key))
 				mat.set_shader_parameter("dermis",DERMIS)
-				mat.set_shader_parameter("cutis",POROSITY)
-				mat.set_shader_parameter("marbling",SKIN)
 			_materials[key] = mat
 			part.set_surface_override_material(i,mat)
 
@@ -123,3 +122,4 @@ func _pose() -> void:
 		_materials[key].set_shader_parameter("reach",clampf(forearm.length()+.062,.317,1.16))
 	for key in ["Palm","Nail"]:
 		_materials[key].set_shader_parameter("pressure",_pressure)
+		_materials[key].set_shader_parameter("hem",_sleeve.basis)

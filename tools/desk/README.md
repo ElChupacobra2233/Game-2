@@ -16,7 +16,15 @@ python tools/desk/props.py
 python tools/duty/mill.py
 python tools/desk/hydro.py
 python tools/desk/grip.py
+python tools/desk/press.py
+python tools/desk/tuning.py
 python tools/desk/writer.py
+python tools/desk/skin_lean.py
+python tools/desk/skin_build.py
+python tools/desk/skin_paint.py
+python tools/desk/skin_contact.py
+python tools/desk/contact_profile.py
+python tools/desk/skin_shade.py
 python tools/desk/dub.py
 godot --headless --path game --editor --import
 ```
@@ -32,16 +40,33 @@ godot --headless --path game --editor --import
 | `stoneware.py` | Slipped rim, pulled handle, thumb wear and original cherry illustration |
 | `props.py` | Desk, chrome hook switches, Kit's cassette, VHF plate, controls and hinged guides |
 | `hydro.py` | Line room relief selector, route keys, annunciators and scales |
-| `grip.py` | Receiver hand, nails, joint creases and fingertip details |
+| `grip.py`, `press.py`, `tuning.py` | Sleeves and wool for three of the models, with a stand-in for the hand |
 | `tailor.py` | Uniform sleeves, cuff seams and loose stitches shared by both grips |
-| `writer.py` | Tripod writing grip, skin detail and worn red pencil |
+| `writer.py` | Worn red pencil, its sleeve and the grain of the cloth, with a stand-in for the hand |
+| `skin_hand.py` | The operator's right hand at rest: bones, tendons, veins, nails and folds as a distance field |
+| `skin_lean.py` | One lean mesh of it and its unwrap |
+| `skin_poses.py`, `skin_poses.json` | What the hand holds, and the angles of its joints for each hold |
+| `skin_build.py` | The six poses, written into `grip.glb`, `press.glb`, `tuning.glb`, `pencil/writing.glb` and `skin_*.glb` |
+| `skin_paint.py` | `skin_tone.png` and `skin_relief.png`, shared by every pose |
 | `dub.py` | C–2 case, removable two-track review head, mechanical counter and transcript stock |
 
-`props.py`, `hydro.py`, `grip.py`, `writer.py` and `dub.py` use Blender's BVH for a short-range ambient occlusion pass. The baked vertex colors travel with each mesh. Geometry, normals, faces and the baker script identify each cache entry under `build/desk/occlusion`. Removing the cache forces fresh bakes.
+`props.py`, `hydro.py`, `grip.py`, `press.py`, `tuning.py`, `writer.py` and `dub.py` use Blender's BVH for a short-range ambient occlusion pass. The baked vertex colors travel with each mesh. Geometry, normals, faces and the baker script identify each cache entry under `build/desk/occlusion`. Removing the cache forces fresh bakes.
 
 The lamp and microphone come from `game/fixtures`. `game/duty` supplies the stained oak veneer and paper log. The survey art and annotations live in `game/art`.
 
-The modelling axes are metres, +Y up and +Z facing the operator. The hand authoring field uses millimetres internally. Both receiver leads use a six-row, lossless path texture for the moving rubber and its soft desk contact. The resting meshes use the original spline directly. Keep the data texture uncompressed and out of sRGB conversion. Preserve node and material names when changing a mesh. The runtime uses names to bind animated components, and the two reflected grips use the same right-hand source. Changing the receiver spine also requires updating the contact mould in `grip.py`, plug offset and wrist pose.
+The modelling axes are metres, +Y up and +Z facing the operator. The hand authoring field uses millimetres internally. Both receiver leads use a six-row, lossless path texture for the moving rubber and its soft desk contact. The resting meshes use the original spline directly. Keep the data texture uncompressed and out of sRGB conversion. Preserve node and material names when changing a mesh. The runtime uses names to bind animated components, and the two reflected grips use the same right-hand source. Changing the receiver spine also requires updating `mould()` in `skin_fit.py`, plug offset and wrist pose.
+
+### The operator's hand
+
+One hand serves every pose. `skin_hand.py` describes it straight and at rest, `skin_poses.py` closes it on a handset, a key, the tuning collar, the pencil or into a fist, and `skin_build.py` bends the lean mesh, presses the pads flat where they touch and writes it into the models. The scripts from `grip.py` to `writer.py` still make sleeves, wool and pencil. Run `skin_build.py` after any of them, or their stand-in hands reach the game. Solve a hold again with `python tools/desk/skin_poses.py pencil again`. After a pose has changed, `skin_contact.py` prints `CONTACT` for `knock.gd` and `PADS` for `radio_reach.gd`, `contact_profile.py` writes the outline the survey solver uses, and `skin_shade.py` fits the shade the writing hand lays on the map. The cuff is fastened at `SLEEVE` in `skin_poses.py`. Keep `WRIST` in `hand.gd`, `press.gd` and `pencil/writing.gd` and `LOW_WRIST` in `radio_reach.gd` at the same place.
+
+A hand has 32,340 triangles with its nails, a sleeve 27,498. Vertex colour carries how much of the room a point sees, how loose its skin is, how thin the flesh behind it is, and what it sees with the fingers open. The third and fourth coordinates hold the share of the three joints of a digit and its number, so `skin_joints.gdshaderinc` can bend the fingers of `skin_joints.gd` in the vertex shader. Round the handsets the fifth and sixth undo the pressure before the fingers open. Everything finer than the mesh lies in the two sheets: `skin_relief.png` holds the slope of the skin and its roughness, `skin_tone.png` its colour and the depth of folds. Neither contains light. `skin.gdshaderinc` lights them. It takes the soft light with the smooth form and the gloss with the fine one, lets red travel further into the shade than green and blue, and shows a lamp through thin flesh.
+
+`skin_bend.gd` repeats the vertex shader for the checks of contact. Change both together. `skin_capture.gd` photographs any pose in the light of the furnished room in under a minute:
+
+```sh
+godot --path game --audio-driver Dummy --resolution 1200x900 --script ../tools/desk/skin_capture.gd -- --dir="$PWD/build/desk/skin" beige key pencil red+nolamp dial+torch
+```
 
 The red handset has 188 mm between ear cap centres. The beige handset is a uniformly smaller casting with 147.58 mm between centres. Its cabinet has a different vertical scale, compensated at the socket by `desk.gd`. Keep the same dimensions on the hook, during the lift and at the ear. `grip.gdshader` wraps one hand size around either mould. `receiver_fit.gd` checks the sockets and the pickup click at 24, 40, 60 and 120 Hz. Its sampled sleeve clearance follows the vertex bend in `pencil/writing.gdshader`, including the cuff and the lowest fold.
 
@@ -60,7 +85,10 @@ The 13-inch CRT swivels 0.59 radians to the operator. `game/ui/console.gd` align
 ```sh
 python tools/desk/test_bake.py
 python tools/desk/test_grip.py
+python tools/desk/test_press.py
+python tools/desk/test_tuning.py
 python tools/desk/test_writer.py
+python tools/desk/test_closed_skin.py
 python tools/desk/test_telephone.py
 python tools/desk/test_finishes.py
 for script in test bell_test kit_test hand_test receiver_fit writing_test knock_test cup_test winding_test fold_test turning pad_test dial_test echo_test vhf_test telemetry_test dub_test
@@ -114,13 +142,13 @@ Check that the cuff slopes below the grip, the cord clears the front edge of the
 
 The hand profile prints rendering calls and primitives at 1280 × 720. Compare the same poses and options under the same rendering backend. The counts include the desk and shadow geometry. They do not measure frame rate.
 
-The receiver poses share the operator’s knitted cuff and skin materials with the pencil hand. The plate uses the same knuckles with a closed thumb. `hold_capture.gd` writes live 1080p samples to `build/desk/contact`. Add `--clean` to disable film grain. The optional `blackout` frame temporarily switches off the mains in the isolated shift. Check the changing fingers on pickup, the hand shadow within the handle, and the absence of task light on the blackout frame.
+The receiver poses share the operator’s knitted cuff and skin materials with the pencil hand. The plate uses a fist of the same hand. `hold_capture.gd` writes live 1080p samples to `build/desk/contact`. It also knows `key`, `switch`, `collar` and `pencil`. Add `--clean` to disable film grain and `--zoom` for a second picture of each hand through a long lens. The optional `blackout` frame temporarily switches off the mains in the isolated shift. Check the changing fingers on pickup, the hand shadow within the handle, and the absence of task light on the blackout frame.
 
-The county pencil has its own right-hand pose. The procedural sculpt, fibres, pencil barrel and packed skin detail are original. Keep the nib at the asset origin. `desk.write(world_tip, down, active)` follows the physical survey, with 13 mm of clearance when hovering and instantaneous contact when drawing. `state.field_view` tucks a live telephone to the shoulder, moves the logged time to the bottom of the CRT and lets an interruption hide the grip. The host supplies both times. Save the resulting pin and bus position. Hand pose, pen pressure and contact shadows are transient.
+The county pencil has its own right-hand pose: a tripod grip with the web of the thumb below the barrel and the heel of the hand on the paper. The sculpt, fibres and pencil barrel are original. Keep the nib at the asset origin. `desk.write(world_tip, down, active)` follows the physical survey, with 13 mm of clearance when hovering and instantaneous contact when drawing. `state.field_view` tucks a live telephone to the shoulder, moves the logged time to the bottom of the CRT and lets an interruption hide the grip. The host supplies both times. Save the resulting pin and bus position. Hand pose, pen pressure and contact shadows are transient.
 
 Run `godot --headless --path game -s ../tools/map/field_test.gd` for the folded-paper geometry. The companion `tools/qa/player/field.gd` exercises the actual chart through player input.
 
-The intercom close-up reuses the receiver mesh in a folded pose. On each private tap, the middle finger follows the station plate spring and returns before the next valid input at 250 ms. During the outside reply only the plate moves. Verify hand clearance and plate text in the three `--knock` frames.
+The intercom close-up uses the fist in `skin_fist.glb` and borrows the sleeve of the receiver hand. On each private tap, the middle finger follows the station plate spring and returns before the next valid input at 250 ms. During the outside reply only the plate moves. Verify hand clearance and plate text in the three `--knock` frames.
 
 The yellow pad shows the most recent eight wrapped lines of the journal. The preview shapes up to 512 code points per refresh and uses installed fonts for writing systems outside the original glyph set. The title immediately clears the writing and the offscreen ink texture.
 
@@ -132,6 +160,6 @@ Kit’s handover transport follows `kit_playing` and `kit_cue`. The host sends `
 
 C–2 uses three matched six-second windows. The `c3_dub_line1` through `c3_dub_line3` and `c3_dub_desk1` through `c3_dub_desk3` takes in the campaign script drive the printed excerpts and matching speech. Keep each take under six seconds. The in-memory counter is seconds, and the mechanical display shows tenths. The save retains the counter, track, reviewed passages and match. Restore always starts stopped.
 
-The index finger has a separate pose in `press.glb`, regenerated by `python tools/desk/press.py` with the phone hand dependencies. Run `python tools/desk/test_press.py` for skin, pad and cuticle measurements and `godot --headless --path game -s ../tools/desk/press_test.gd` for contact. The latter projects the hand at five display shapes and dials across four update rates. The actual contact frame follows the dish of the moving switch. Digit entry and the four-digit check never wait for the animation. Turning off hands or reducing movement to zero removes the pose. The unattended line uses the switch and LCD alone. Use `tools/qa/player/keypad.gd` to inspect the real four-digit route.
+The index finger has a separate pose in `press.glb`, written by `python tools/desk/skin_build.py point`. Run `python tools/desk/test_press.py` for skin, pad and cuticle measurements and `godot --headless --path game -s ../tools/desk/press_test.gd` for contact. The latter projects the hand at five display shapes and dials across four update rates. The actual contact frame follows the dish of the moving switch. Digit entry and the four-digit check never wait for the animation. Turning off hands or reducing movement to zero removes the pose. The unattended line uses the switch and LCD alone. Use `tools/qa/player/keypad.gd` to inspect the real four-digit route.
 
-For the VHF use `python tools/desk/tuning.py`, then `python tools/desk/test_tuning.py`. The straight finger uses the same mesh as the beige line. The wheel has a separate grip. In `tools/desk/radio_reach_test.gd`, check both finger pads against the collar, the key faces against the spring travel and the arm against the folded microphone. Changing the microphone hinge angle alters all three sightlines. Use `tools/qa/player/detent.gd` to compare the preset strokes, a rolling detent and release through real game controls.
+For the VHF use `python tools/desk/skin_build.py pinch`, then `python tools/desk/test_tuning.py`. The straight finger uses the same mesh as the beige line. The wheel has a separate grip. In `tools/desk/radio_reach_test.gd`, check both finger pads against the collar, the key faces against the spring travel and the arm against the folded microphone. Changing the microphone hinge angle alters all three sightlines. Use `tools/qa/player/detent.gd` to compare the preset strokes, a rolling detent and release through real game controls.

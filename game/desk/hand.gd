@@ -2,16 +2,17 @@ extends Node3D
 ## Bind the wrist to each handset and aim the sleeve below the view while reaching.
 const CUP := preload("res://desk/cup.gd")
 const MODEL := preload("res://desk/grip.glb")
+const SMALL := preload("res://desk/skin_beige.glb")
 const SURFACE := preload("res://desk/grip.gdshader")
 const UNIFORM := preload("res://desk/pencil/writing.gdshader")
-const POROSITY := preload("res://desk/pores.png")
-const SKIN := preload("res://desk/pencil/surface.png")
+const Flesh := preload("res://desk/skin.gd")
 const FIBERS := preload("res://desk/hand_fibers.png")
-const CREASES := preload("res://desk/creases.png")
 const DERMIS := preload("res://desk/pencil/dermis.png")
-const WRIST := Vector3(.029,.033,.069)
+const WRIST := Vector3(.0265,.0355,.0745)
 const PARTS := ["Palm","Nail","Shirt","Cuff","Wool"]
 const HOLD_ROLL := Vector2(-2.793,-2.725)
+# On the way to the local set while the keypad is in view, from its lens.
+const ROUND := [Vector3(.36,-.15,-.20),Vector3(.24,.055,-.386)]
 var offset := Vector3.ZERO
 var tilt := 0.
 var _pressure := 0.
@@ -28,34 +29,45 @@ func _ready() -> void:
 	_rig = MODEL.instantiate()
 	add_child(_rig)
 	_hand = _rig.get_node("Grip")
-	# Keep fine joint silhouettes but avoid subpixel faces at the ear.
-	_hand.lod_bias = 1.12
+	_hand.lod_bias = 2.4
 	_sleeve = _rig.get_node("Sleeve")
 	_sleeve.position = WRIST
 	_sleeve.lod_bias = 1.48
 	_sleeve.custom_aabb = AABB(Vector3.ONE*-3.3,Vector3.ONE*6.6)
 	_hand.custom_aabb = AABB(Vector3(-.073,-.044,-.074),Vector3(.143,.111,.202))
-	for part in [_hand,_sleeve]:
-		for i in part.mesh.get_surface_count():
-			var key = part.mesh.surface_get_material(i).resource_name
-			var mat := ShaderMaterial.new()
-			mat.shader = SURFACE if part==_hand else UNIFORM
-			if part==_hand:
-				mat.set_shader_parameter("knuckle",CREASES)
-				mat.set_shader_parameter("joint",WRIST)
-			mat.set_shader_parameter("marbling",SKIN)
-			mat.set_shader_parameter("fibers",FIBERS)
-			mat.set_shader_parameter("dermis",DERMIS)
-			mat.set_shader_parameter("cutis",POROSITY)
-			mat.set_shader_parameter("part",PARTS.find(key))
-			_materials[key] = mat
-			part.set_surface_override_material(i,mat)
+	for i in _hand.mesh.get_surface_count():
+		var key: String = _hand.mesh.surface_get_material(i).resource_name
+		var mat := Flesh.finish(SURFACE,key)
+		mat.set_shader_parameter("joint",WRIST)
+		mat.set_shader_parameter("arm",Basis(Vector3.UP,.419).z)
+		Flesh.hinge(mat,"red")
+		_materials[key] = mat
+		_hand.set_surface_override_material(i,mat)
+	for i in _sleeve.mesh.get_surface_count():
+		var key: String = _sleeve.mesh.surface_get_material(i).resource_name
+		var mat := ShaderMaterial.new()
+		mat.shader = UNIFORM
+		mat.set_shader_parameter("fibers",FIBERS)
+		mat.set_shader_parameter("dermis",DERMIS)
+		mat.set_shader_parameter("part",PARTS.find(key))
+		_materials[key] = mat
+		_sleeve.set_surface_override_material(i,mat)
+
+## The same hand in another pose. Its finishes stay.
+func _shape(model: PackedScene, pose: String) -> void:
+	_hand.mesh = Flesh.shape(model)
+	for i in _hand.mesh.get_surface_count():
+		var key: String = _hand.mesh.surface_get_material(i).resource_name
+		_hand.set_surface_override_material(i,_materials[key])
+		Flesh.hinge(_materials[key],pose)
 
 func fit(casting: float) -> void:
 	# The fingers wrap further around the smaller beige set. Keep the
 	# operator's hand, cuff and wrist the same physical size for both.
+	if casting<.9: _shape(SMALL,"beige")
 	for key in ["Palm","Nail"]:
 		_materials[key].set_shader_parameter("casting",casting)
+		_materials[key].set_shader_parameter("seat",HOLD_ROLL.y if casting<.9 else HOLD_ROLL.x)
 
 func reset() -> void:
 	_phase = .0
@@ -98,8 +110,11 @@ func _set_cuff(orientation: Basis) -> void:
 		var limited:=neutral.slerp(orientation.z,.82/angle)
 		orientation=Basis(Quaternion(orientation.z,limited))*orientation
 	_sleeve.basis = orientation
+	# The heel of a bent hand pushes the cuff up the arm.
+	_sleeve.position = WRIST+neutral*.0095*smoothstep(.45,.82,angle)
 	for key in ["Palm","Nail"]:
 		_materials[key].set_shader_parameter("hem",orientation)
+		_materials[key].set_shader_parameter("joint",_sleeve.position)
 
 func _roll(phone: Dictionary) -> float:
 	# The right hand turns inward to take the weight. The left leaves
@@ -137,6 +152,8 @@ func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 	var roll := _roll(phone)
 	var target := _pose(phone,phone.handset.global_transform,roll)
 	var screen := get_viewport().get_visible_rect().size
+	# The keypad has a lens of its own, a forearm's width above the telephone.
+	var over := 1.-smoothstep(.45,.62,camera.global_position.distance_to(phone.body.global_position))
 	if contact<1.:
 		var approach := smoothstep(0.,1.,contact)
 		var start := camera.project_position(screen*Vector2(.5+side*.38,1.28),.437)
@@ -149,13 +166,22 @@ func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 			var t := clampf((from.y-height)/maxf(.001,from.y-near.y),.26,1.)
 			var support := (1.-smoothstep(.66,.98,absf(start.z)))*(1.-smoothstep(.81,.88,start.y))
 			start = start.lerp(from.lerp(near,t),support*(1.-smoothstep(1.37,1.52,absf(start.x))))
-		target.origin = start.lerp(target.origin,approach)+Vector3.UP*.063*sin(PI*approach)
-		target.basis = Basis(camera.global_basis.z,-.29*side*(1.-approach))*target.basis
+		var path := start.lerp(target.origin,approach)+Vector3.UP*.063*sin(PI*approach)
+		var turned := -.29*side*(1.-approach)
+		# There the hand keeps low, comes round the outer edge of the picture
+		# and turns over the handset last.
+		if over>0.:
+			var low := camera.to_global(ROUND[0]*Vector3(side,1.,1.))
+			var by := camera.to_global(ROUND[1]*Vector3(side,1.,1.))
+			path = path.lerp(low.lerp(by,approach).lerp(by.lerp(target.origin,approach),approach),over)
+			turned = lerpf(turned,-1.25*side*(1.-approach),over)
+		target.origin = path
+		target.basis = Basis(camera.global_basis.z,turned)*target.basis
 		target.origin.y += _support(target,side)
 		target.origin.y += coffee.clear_by(target.origin,.137)
 	global_transform = target
 	_rig.scale = Vector3(side,1.,1.)
-	var joint := _sleeve.global_position
+	var joint := _rig.to_global(WRIST)
 	# Aim the proximal cuff toward the floor before the elbow takes over.
 	var rest_axis := Basis(Vector3.UP,.419)
 	var down := _rig.global_basis.inverse()*camera.global_basis*Vector3(.24*side,-.76,.20).normalized()
@@ -171,13 +197,13 @@ func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 	var room := smoothstep(.68,1.02,absf(camera.global_position.z))
 	var low := lerpf(-.229,-.53,returning)-.082*tuck*room
 	var below := wrist.y-lerpf(.075,.14,returning)
-	var elbow := camera.to_global(Vector3((.285-.181*tuck)*side,minf(low,below),.12))
+	var elbow := camera.to_global(Vector3((.285-.181*tuck)*side,minf(low,below),.12).lerp(Vector3(.66*side,-.13,.0),over))
 	var desired := (_rig.global_basis.inverse()*(elbow-joint)).normalized()
 	var tangent := rest_axis.z.lerp(down,.52).normalized()
 	# Avoid folding the cuff back on itself if the operator turns during a release.
 	tangent = tangent.lerp(desired,.54*(1.-smoothstep(-.85,.22,tangent.dot(desired)))).normalized()
 	_set_cuff(Basis(Quaternion(rest_axis.z,tangent))*rest_axis)
-	var axis := _sleeve.global_basis.inverse()*(elbow-joint)-Vector3.BACK*.062
+	var axis := _sleeve.global_basis.inverse()*(elbow-_sleeve.global_position)-Vector3.BACK*.062
 	var dir := axis.normalized()
 	var sag := camera.global_basis*Vector3((.012-.080*tuck)*side,lerpf(-.024,-.034,returning),.046)
 	var curve := _sleeve.global_basis.inverse()*(sag + Vector3.UP*.026*supported)

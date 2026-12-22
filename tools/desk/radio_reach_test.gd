@@ -1,11 +1,15 @@
 extends "vhf_test.gd"
 ## Sample the imported mesh in a live radio hierarchy. Skin is in metres.
 const Room := preload("res://world/room.gd")
+const Bend := preload("res://../tools/desk/skin_bend.gd")
 var patch := PackedVector3Array()
 var bulk := PackedVector3Array()
+var bulk_shares: Array[Vector4] = []
 var wheel := PackedVector3Array()
 var witness := Vector3.ZERO
 var pinch_bulk := PackedVector3Array()
+var pivots: Array
+var hinges: Array
 var rim := .0
 var touch := .0
 var frames := 0
@@ -16,26 +20,28 @@ var witness_point:=Vector3.ZERO
 var board:=Transform3D(Basis(Vector3.UP,.304)*Basis(Vector3.RIGHT,.223),Vector3(-.393,.787,-.033)).affine_inverse()
 
 func skin(hand) -> void:
-	var mesh: Mesh = hand._straight
-	for i in mesh.get_surface_count():
-		var vertices: PackedVector3Array = mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
-		for j in vertices.size():
-			var v:Vector3 = vertices[j]
-			if j%101==0: bulk.append(v)
-			if v.x>.012: continue
-			patch.append(bend(v,-2.98,1.))
+	# The mesh is a third as dense as it was, so the samples lie closer in it.
+	var flesh := Bend.skin(hand._straight)
+	var finger: ShaderMaterial = hand._materials.Palm
+	pivots = finger.get_shader_parameter("pivots")
+	hinges = finger.get_shader_parameter("hinges")
+	for j in flesh.points.size():
+		var v: Vector3 = flesh.points[j]
+		if j%37==0:
+			bulk.append(v)
+			bulk_shares.append(flesh.shares[j])
+		if v.x>.012: continue
+		patch.append(Bend.press(v,flesh.shares[j],-2.98,1.,pivots,hinges))
 	verify(bulk.size()>300 and patch.size()>80,"Imported skin samples")
 
-	mesh = hand._pinch
+	flesh = Bend.skin(hand._pinch)
 	var a: Vector3 = hand.BENDS[4]
 	var rot := Basis(Vector3.RIGHT,Vector3.BACK,Vector3.DOWN)*Basis(Vector3.UP,a.x)*Basis(Vector3.BACK,a.y)*Basis(Vector3.RIGHT,a.z)
-	for i in mesh.get_surface_count():
-		var vertices: PackedVector3Array = mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
-		for j in vertices.size():
-			var v:Vector3 = vertices[j]
-			if j%67==0: pinch_bulk.append(v)
-			var local:Vector3 = rot*v+hand.AXLE
-			if Vector2(local.x,local.y).length()<.029 and local.z<.003: wheel.append(v)
+	for j in flesh.points.size():
+		var v: Vector3 = flesh.points[j]
+		if j%37==0: pinch_bulk.append(v)
+		var local:Vector3 = rot*v+hand.AXLE
+		if Vector2(local.x,local.y).length()<.029 and local.z<.003: wheel.append(v)
 	verify(pinch_bulk.size()>300 and wheel.size()>35,"Wheel skin samples")
 
 	var sleeve:Mesh=hand._sleeve.mesh
@@ -67,15 +73,7 @@ func opposed(hand) -> void:
 func capsule(p: Vector3,a: Vector3,b: Vector3,r: float)->float:
 	return p.distance_to(Geometry3D.get_closest_point_to_segment(p,a,b))-r
 
-# Mirror flexion of the pad and the elbow correction applied to the knitted cuff.
-func bend(v:Vector3,flex:float,pressure:float)->Vector3:
-	if flex==0. or v.x>=.054 or absf(v.z)>=.018: return v
-	var amount:=.173*(1.-smoothstep(.023,.054,v.x))*(1.-smoothstep(.011,.018,absf(v.z)))
-	var press:=pressure*(1.-smoothstep(.011,.028,v.x))*(1.-smoothstep(.010,.015,absf(v.z)))*(1.-smoothstep(.0,.009,v.y))
-	var center:=Vector2(.031,.036)
-	var p:=center+(Vector2(v.x,v.y)-center).rotated(flex*amount)
-	return Vector3(p.x*(1.+.075*press),p.y-minf(p.y,.00055)*press,v.z*(1.+.075*press))
-
+# The elbow correction applied to the knitted cuff.
 func knit(v:Vector3,dir:Vector3,elbow:Vector3,length:float)->Vector3:
 	var t:=v.z
 	var u:=clampf((t-.018)/.088,.0,1.)
@@ -140,12 +138,16 @@ func clearance(hand) -> float:
 	var palm:ShaderMaterial=hand._materials.Palm
 	var flex:float=palm.get_shader_parameter("flex")
 	var pressure:float=palm.get_shader_parameter("force")
-	var samples:=pinch_bulk if hand._hand.mesh==hand._pinch else bulk
+	var pinching:bool=hand._hand.mesh==hand._pinch
+	var samples:=pinch_bulk if pinching else bulk
+	var joint:Vector3=palm.get_shader_parameter("joint")
+	var arm:Vector3=palm.get_shader_parameter("arm")
+	var hem:Basis=palm.get_shader_parameter("hem")
 	var extent:=samples.size()
 	for j in (extent+cloth.size()):
 		var q:Vector3
 		if j>=extent: q=sleeve*knit(cloth[j-extent],dir,elbow,length)
-		else: q=hold*bend(samples[j],flex,pressure)
+		else: q=hold*Bend.wrist(samples[j] if pinching else Bend.press(samples[j],bulk_shares[j],flex,pressure,pivots,hinges),joint,arm,hem)
 		if q.x<-.143 and q.z<.11 and q.y<.87:
 			var k:=board*q
 			var shell:Vector3=(k-Vector3(0.,.003,0.)).abs()-Vector3(.205,.016,.0785)

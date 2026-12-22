@@ -16,7 +16,7 @@ func inspect_hand() -> void:
 		for j in range(points.size()):
 			var p:= points[j]
 			if p.y<.0085: tip.append(p)
-			if j%47==0: all.append(p)
+			if j%29==0: all.append(p)
 	verify(tip.size()>40 and all.size()>500,"Actual hand and contact patch imported")
 
 func survey(target: int) -> void:

@@ -2,6 +2,7 @@ extends SceneTree
 ## Measure the throat of the cuff while the arm changes direction. The shirt
 ## has a nominal 60 by 46 mm inner collar, one thickness beyond the stitch line.
 const Seat:=preload("res://duty/view.gd")
+const Bend:=preload("res://../tools/desk/skin_bend.gd")
 var vertices:=PackedVector3Array()
 var checks:=0
 var failures:=0
@@ -35,20 +36,17 @@ func sample(hand, tag:String)->void:
 	var high:=.0
 	var sleeve_count:=0
 	var outside:=.0
+	var arm:Vector3=hand._materials.Palm.get_shader_parameter("arm")
 	for skin in vertices:
 		# First measure the rigid wrist as a control. Then bend the proximal
 		# segment and pass it through the same tapered opening as the shader.
-		var wrist:=skin+Vector3(.031,0.,-.009)*smoothstep(.026,.086,skin.z)
-		var p:Vector3=inverse*(wrist-pivot)
+		var p:Vector3=inverse*(Bend.wrist(skin,pivot,arm,b,false)-pivot)
 		if p.z>=.002 and p.z<.043:
 			outside=maxf(outside,Vector2(p.x/.032,p.y/.025).length())
-		p=p.lerp(skin-Vector3(.001,.033,.078),smoothstep(.044,.079,skin.z))
-		var sleeve:=Vector2(.027,.019).lerp(Vector2(.021,.014),smoothstep(.002,.023,p.z))
-		var excess:=maxf(.0,(Vector2(p.x,p.y)/sleeve).length()-1.)
-		var compression:=1.+excess*smoothstep(-.012,.001,p.z)*smoothstep(.033,.046,skin.z)
+		p=inverse*(Bend.wrist(skin,pivot,arm,b)-pivot)
 		if p.z<.002 or p.z>.043: continue
 		sleeve_count+=1
-		high=maxf(high,Vector2(p.x/.030,p.y/.023).length()/compression)
+		high=maxf(high,Vector2(p.x/.030,p.y/.023).length())
 	if outside>1.: vulnerable+=1
 	limit=maxf(limit,outside)
 	worst=maxf(worst,high)

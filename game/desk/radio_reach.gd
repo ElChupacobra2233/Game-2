@@ -5,6 +5,9 @@ const WHEEL := 4
 const TUNING := preload("res://desk/tuning.glb")
 const AXLE := Vector3(0.017922014,-0.015553484,-0.027812192)
 const RANGE := .182
+# The wrist lies lower and nearer while finger and thumb hold the collar.
+const LOW_WRIST := Vector3(.1212,.0718,-.0006)
+const LOW_ARM := Vector3(.97,.01,.245)
 var _pinch: Mesh
 var _straight: Mesh
 
@@ -14,12 +17,13 @@ const BENDS := [
 	Vector3(0.0341,0.9778,-0.9053),
 	Vector3(0.419,1.1305,-0.4512),
 	Vector3(0.445,.74,-.74)]
-# Centroids of the contact patch for each wrist rotation, in the radio plane.
+# Centroids of the contact patch for each wrist rotation, in the radio plane,
+# from tools/desk/skin_contact.py.
 const PADS := [
-	Vector3(-0.027031,0.005429,-0.00859),
-	Vector3(-0.023495,0.014241,-0.008936),
-	Vector3(-0.020079,0.019236,-0.008292),
-	Vector3(-0.027937,-0.000223,-0.008194),
+	Vector3(-0.025032,0.000550,-0.009290),
+	Vector3(-0.022708,0.008814,-0.008672),
+	Vector3(-0.020952,0.013971,-0.009571),
+	Vector3(-0.025371,-0.003769,-0.010573),
 	Vector3.ZERO]
 const STRIKE := [-0.012,0.012,0.0,-0.012]
 const LAND := .061
@@ -59,6 +63,8 @@ func _shape(collar:bool)->void:
 	var mesh:=_pinch if collar else _straight
 	if _hand.mesh==mesh: return
 	_hand.mesh=mesh
+	_sleeve.position=LOW_WRIST if collar else WRIST
+	_rest=_along(LOW_ARM if collar else ARM)
 	for i in _hand.mesh.get_surface_count():
 		var key: String = _hand.mesh.surface_get_material(i).resource_name
 		_hand.set_surface_override_material(i,_materials[key])
@@ -129,6 +135,7 @@ func advance(delta: float, axes: Basis, center: Vector3, keys: Array[MeshInstanc
 	var tangent := global_basis.inverse()*(elbow-joint).normalized()
 	var axis := _rest.z.lerp(tangent,.62).normalized()
 	_sleeve.basis = Basis(Quaternion(_rest.z,axis))*_rest
+	_wrist(_rest.z)
 	var forearm := _sleeve.global_basis.inverse()*(elbow-joint)-Vector3.BACK*.062
 	var dir := forearm.normalized()
 	var curve := _sleeve.global_basis.inverse()*Vector3(.012,.022,.018)

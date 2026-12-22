@@ -17,19 +17,12 @@ func verify(ok: bool, what: String) -> void:
 		errors += 1
 
 func pads(hand) -> PackedVector3Array:
-	# Independent sampling of the authored skin and nail vertices. Apply
-	# the grip shader's wrist action and finger closure in local metres.
+	# Independent sampling of the authored skin and nail vertices. The fist
+	# is a pose of its own, the shader only turns the wrist into the sleeve.
 	var points := PackedVector3Array()
 	var mesh: Mesh = hand._hand.mesh
 	for i in mesh.get_surface_count():
-		var surface: PackedVector3Array = mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
-		for p in surface:
-			var wrist := smoothstep(.026,.086,p.z)
-			var thumb := smoothstep(.001,.016,p.z)
-			var fold := 1.-smoothstep(-.023,.013,p.y)
-			var curl := fold*smoothstep(-.036,-.011,p.z)
-			var finger := Vector3(.007*thumb*fold,curl*(.017-.010*thumb),curl*(.011-.036*thumb))
-			points.append(p+Vector3(.031,.0,-.009)*wrist+finger)
+		points.append_array(mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX])
 	return points
 
 func strike(sway: float, skin: PackedVector3Array, center: Vector3) -> void:

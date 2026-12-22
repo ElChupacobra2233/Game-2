@@ -3,6 +3,7 @@
 Millimetres relative to the axis on the top of the black centre cap.
 The knurled brass ring is 48.86 mm in diameter. The two pads make contact
 at its outer edge, clear of the four silk-screened preset buttons.
+Run skin_build.py afterwards. It puts the operator's own hand here.
 """
 import numpy as np
 from model import OUT,objects,write,rot_x,rot_y,rot_z

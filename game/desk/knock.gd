@@ -3,8 +3,12 @@ extends "res://desk/hand.gd"
 
 const PLATE := preload("res://world/entry_contact.gd")
 const Shade := preload("res://desk/contact_shade.gd")
-# Forward pad of the middle finger after the skin and wrist deformations.
-const CONTACT := Vector3(-.007271028,-.018709207,-.036336374)
+const FIST := preload("res://desk/skin_fist.glb")
+# The same skin and cloth in the light of the south hall.
+const SKIN := preload("res://desk/skin_knock.gdshader")
+const SLEEVE := preload("res://desk/skin_knock_sleeve.gdshader")
+# The middle knuckle of the fist, from tools/desk/skin_contact.py.
+const CONTACT := Vector3(-0.013930993,-0.008982787,-0.037419230)
 const FACING := Basis(Vector3.UP,PI)
 const BEAT := .224
 var _shadow: Shade
@@ -13,9 +17,11 @@ var _camera: Camera3D
 var _target := Vector3.ZERO
 var _sway := .72
 var _breath := .0
+var _hall: Object
 
 func _ready() -> void:
 	super._ready()
+	_shape(FIST,"fist")
 	for key in ["Palm","Nail"]:
 		_materials[key].set_shader_parameter("knocking",true)
 
@@ -26,8 +32,23 @@ func _ready() -> void:
 	add_child(_shadow)
 	_shadow.top_level = true
 	_shadow.global_basis = FACING*Basis(Vector3.BACK,-.68)
+	# The print on the brass is drawn late, the shade has to follow it.
+	_shadow.material_override.render_priority = 1
+	_borrow()
+
+## The station lends the light of its hall. On a bench the hand keeps the room's.
+func _borrow() -> void:
+	var hall: Object = PLATE.hall.get_ref() if PLATE.hall else null
+	if hall==null or hall==_hall: return
+	_hall = hall
+	for key in _materials:
+		_materials[key].shader = SKIN if key in ["Palm","Nail"] else SLEEVE
+		hall.adopt(_materials[key])
+	_hand.layers = hall.LAYER
+	_sleeve.layers = hall.LAYER
 
 func enter(camera: Camera3D, center: Vector3, sway: float) -> void:
+	_borrow()
 	_camera = camera
 	_target = (PLATE.CENTER if center==Vector3.ZERO else center)+Vector3(-.015,-.010,.0)
 	_at = BEAT
@@ -69,13 +90,13 @@ func advance(delta: float, sway: float) -> void:
 	_shadow.fade(1.-smoothstep(.0,.79,distance))
 	offset.z -= stroke
 	global_transform = Transform3D(base,_target+FACING*offset-base*CONTACT)
-	var joint := _sleeve.global_position
+	var joint := _rig.to_global(WRIST)
 	var elbow := _camera.to_global(Vector3(.314,-.49,.082))
 	var tangent := ((elbow-joint).normalized()+global_basis.z*.87+global_basis.x*.35).normalized()
 	var rest_axis := Basis(Vector3.UP,.419)
 	var dir_local := _rig.global_basis.inverse()*tangent
 	_set_cuff(Basis(Quaternion(rest_axis.z,dir_local))*rest_axis)
-	var axis := _sleeve.global_basis.inverse()*(elbow-joint)-Vector3.BACK*.062
+	var axis := _sleeve.global_basis.inverse()*(elbow-_sleeve.global_position)-Vector3.BACK*.062
 	var curve := _sleeve.global_basis.inverse()*_camera.global_basis*Vector3(.016,-.057,.025)
 	for key in ["Shirt","Cuff","Wool"]:
 		_materials[key].set_shader_parameter("direction",axis.normalized())

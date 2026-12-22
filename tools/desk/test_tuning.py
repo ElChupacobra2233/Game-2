@@ -1,34 +1,31 @@
-"""Apply the fingertip and nail checks to the second pose and its two contacts."""
-from unittest import main
+"""The grip on the tuning collar: its two contacts, the hub and the flange around them."""
+from unittest import TestCase, main
 import numpy as np
-import test_press
-import tuning
+from skin_poses import AXLE, WHEEL
+from skin_study import Checks, Study
 
 
-class TuningStudy(test_press.FingertipStudy):
-    digits = tuning.DIGITS
+class TuningStudy(Checks, TestCase):
+	@classmethod
+	def setUpClass(cls): cls.hand = Study("pinch", "tuning.glb")
 
-    @classmethod
-    def setUpClass(cls):
-        tuning.skin(True)
-        cls.palm = tuning.objects["Grip"]["Palm"][0]
-        cls.nails = tuning.objects["Grip"]["Nail"]
-
-    def test_contact(self):
-        # Depth is measured from the wheel face in mm. A compliant pad can
-        # settle fractionally into the valleys of the knurled brass edge.
-        x,y,z = ((self.palm[0]*1000.)@tuning.FRAME.T+tuning.ORIGIN).T
-        r = np.hypot(x,y)
-        self.assertGreater(z.min(),-13.)
-        self.assertGreater(np.maximum(r-19.,z+1.5).min(),4.)
-        gap = np.maximum(r-24.43,z+2.35)
-        for side in [y<0.,y>0.]:
-            self.assertAlmostEqual(gap[side].min(),0.,delta=.4)
-            self.assertGreater(np.sum(gap[side]<.46),2)
-        for nail in self.nails:
-            x,y,z = ((nail[0]*1000.)@tuning.FRAME.T+tuning.ORIGIN).T
-            self.assertGreater(np.hypot(x,y).min(),32.)
+	def test_contact(self):
+		# Depth is measured from the face of the hub in mm. A compliant pad can
+		# settle fractionally into the valleys of the knurled brass edge.
+		x, y, z = (self.hand.skin@WHEEL.T+AXLE).T
+		r = np.hypot(x, y)
+		# The flange behind the collar lies at -13.8 and reaches out to 44 mm.
+		self.assertGreater(float(z[r < 44.].min()), -13.7)
+		self.assertGreater(float(np.maximum(r-19.4, z).min()), .3)
+		gap = np.maximum(r-24.43, z+2.35)
+		for side in [y < 0., y > 0.]:
+			self.assertAlmostEqual(float(gap[side].min()), 0., delta=.4)
+			self.assertGreater(int(np.sum(gap[side] < .46)), 2)
+		for v, *_ in self.hand.nails:
+			x, y, z = (v@WHEEL.T+AXLE).T
+			self.assertGreater(float(np.hypot(x, y).min()), 25.4)
+			self.assertGreater(float(z[np.hypot(x, y) < 44.].min(initial=9.)), -13.4)
 
 
 if __name__ == "__main__":
-    main()
+	main()

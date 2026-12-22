@@ -9,12 +9,14 @@ const CENTER := Vector3(-.753,1.298,7.88)
 const VIEW := Vector3(-.437,1.452,7.137)
 const LOOK := Vector3(-.548,1.391,7.94)
 const FOV := 54.
+static var hall: WeakRef	## Whose light falls on the hand that taps here.
 var plate: Node3D
 var pilot: StandardMaterial3D
 var _age := 1.
 var _steady := false
 
 func build(s, door: Node3D) -> void:
+	hall = weakref(s._hall)
 	var body: Node3D = s._at(door,MOUNT)
 	s._shade(body,Vector3(.012,-.022,.044),Vector2(.374,.575),true,true)
 	s._fixture(body,"contact")

@@ -2,6 +2,7 @@
 
 The distal pad meets the switch at the origin. Positive X runs back towards
 the wrist, positive Z is the thumb side. The thumb hangs free of the palm.
+Run skin_build.py afterwards. It keeps the sleeve and exchanges the hand.
 """
 import numpy as np
 from scipy.interpolate import CubicSpline, PchipInterpolator

@@ -20,6 +20,9 @@ const SPREAD := 6000.
 const HEIGHT := 2500.
 ## Seconds before the wait is explained, and before a key may cut it short.
 const PATIENCE := 1.2
+## Made at the first touch or, like the line room, for the extended shift only.
+const LATER := ["res://desk/hand.gd","res://desk/press.gd","res://desk/radio_reach.gd","res://desk/pencil/writing.gd",
+	"res://desk/knock.gd"]
 ## Which lights burn. A thing meets no other mixture than one of these.
 enum Light {ALL, NONE, BULBS, CONES, AS_FOUND}
 const REHEARSED := [Light.NONE,Light.BULBS,Light.CONES,Light.ALL]
@@ -35,6 +38,7 @@ var _lights: Array[Light3D] = []
 var _views := []		# [viewport, own camera, camera of the renderer]
 var _own: Array[RID] = []
 var _beam := RID()		# A flashlight that reaches everything.
+var _spare: Node3D		# Holds one of each thing that the station does not have yet.
 var _cover: ColorRect
 var _words: Label
 var _share: Label
@@ -125,6 +129,9 @@ func _make_ready(game) -> void:
 	if game.storm.focus.lens: game.storm.focus._stock(game.player.camera)
 	for pane in game.storm._panes:
 		if pane.lens: pane._stock()
+	_spare = Node3D.new()
+	add_child(_spare)
+	for path: String in LATER: _spare.add_child(load(path).new())
 
 ## One name for every program that the surfaces of a thing need.
 static func kinds(node: GeometryInstance3D) -> Array:
@@ -240,6 +247,7 @@ func _give_back() -> void:
 	_own.reverse()
 	for own in _own: RenderingServer.free_rid(own)
 	_own.clear()
+	_spare.free()
 
 # ---- What the player sees meanwhile
 

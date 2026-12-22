@@ -1,9 +1,22 @@
 // Near field under the pencil, three curled pads and the heel of the hand.
 // Match the yaw of the wrist to the mark in writing.gd. Units are metres.
 // The long shadow comes from the physical lamp.
+// Written by tools/desk/skin_shade.py.
+const float HAND_NEAR_0 = 0.855;
+const vec2 HAND_AT_0 = vec2(0.0637,0.0016), HAND_WAY_0 = vec2(0.9646,0.2638), HAND_SIZE_0 = vec2(0.0512,0.0410);
+const float HAND_NEAR_1 = 0.960;
+const vec2 HAND_AT_1 = vec2(0.1707,0.1017), HAND_WAY_1 = vec2(0.6362,0.7715), HAND_SIZE_1 = vec2(0.1483,0.0342);
+const float HAND_NEAR_2 = 0.710;
+const vec2 HAND_AT_2 = vec2(0.2517,0.2142), HAND_WAY_2 = vec2(0.6524,0.7579), HAND_SIZE_2 = vec2(0.2274,0.0873);
+
 float contact_profile(vec2 p, vec2 radii) {
 	vec2 q = p/radii;
 	return exp(-dot(q,q));
+}
+
+// The same, lying along a direction on the paper.
+float contact_lobe(vec2 p, vec2 way, vec2 radii) {
+	return contact_profile(vec2(dot(p,way),dot(p,vec2(-way.y,way.x))),radii);
 }
 
 float map_hand_contact(vec3 world, vec3 tip) {
@@ -16,17 +29,19 @@ float map_hand_contact(vec3 world, vec3 tip) {
 	float point = contact_profile(d.xz-vec2(.001,.0003),vec2(.006,.004));
 	float line = contact_profile(d.xz-vec2(-.013,.009),vec2(.014,.008));
 	float nib = (.68*point+.27*line)*smoothstep(-.011,-.0003,d.y);
-	// As the fingers lift, the three distinct shadows merge into a single
-	// broad penumbra. Paper remains readable at the end of the pencil.
-	float pads = .55*contact_profile(p-vec2(.027,.019),vec2(.016,.014));
-	pads += .60*contact_profile(p-vec2(.042,.029),vec2(.014,.018));
-	pads += .53*contact_profile(p-vec2(.057,.035),vec2(.014,.022));
+	// The curled fingers all but touch. As they lift, their shadows merge
+	// into the one of the hand.
+	float pads = .34*contact_profile(p-vec2(.029,.006),vec2(.011,.012));
+	pads += .52*contact_profile(p-vec2(.036,-.026),vec2(.011,.012));
+	pads += .56*contact_profile(p-vec2(.054,-.027),vec2(.012,.013));
 	pads *= smoothstep(-.021,.0,d.y);
-	vec2 v = p-vec2(.097,.047);
-	vec2 shaft = vec2(.87,.493);
-	vec2 along = vec2(dot(v,shaft),dot(v,vec2(-shaft.y,shaft.x)));
-	float sole = .58*contact_profile(along,vec2(.076,.039));
-	float shade = .37*contact_profile(p-vec2(.059,.055),vec2(.085,.057));
-	float rim = .26*contact_profile(p-vec2(.154,.079),vec2(.074,.046));
-	return max(.312, 1.-nib*.83-pads*.58-(sole+shade+rim)*(.41+.24*rise));
+	// What hand, cuff and forearm take of the room from the paper beside
+	// them, fitted to rays past the model by tools/desk/skin_shade.py.
+	vec3 near = vec3(HAND_NEAR_0,HAND_NEAR_1,HAND_NEAR_2)*(.62+.38*rise);
+	near.x *= contact_lobe(p-HAND_AT_0,HAND_WAY_0,HAND_SIZE_0);
+	near.y *= contact_lobe(p-HAND_AT_1,HAND_WAY_1,HAND_SIZE_1);
+	near.z *= contact_lobe(p-HAND_AT_2,HAND_WAY_2,HAND_SIZE_2);
+	near = 1.-near;
+	// Paper remains readable at the end of the pencil.
+	return max(.18,near.x*near.y*near.z*(1.-.83*nib)*(1.-.45*pads));
 }

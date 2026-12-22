@@ -3,6 +3,9 @@
 Each phalanx is a tapered radial field. Surface nets join the thenar and
 metacarpal volumes; cuticles are fitted to the resulting individual pads.
 No external meshes or textures are used.
+
+The sleeve and hand_fibers.png of the game come from here. Its hand is only a
+stand-in: skin_build.py, run afterwards, puts the operator's own in its place.
 """
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
@@ -356,48 +359,6 @@ def sleeve():
     from tailor import sleeve as uniform
     uniform()
 
-def folds():
-    """Dorsal skin creases following the four authored phalanx arcs in millimetres."""
-    rng=np.random.default_rng(1097)
-    n=768
-    y,x=np.mgrid[:n,:n]*80./n-40.
-    depth=np.zeros_like(x)
-    flush=np.zeros_like(x)
-    dry=np.zeros_like(x)
-    # Paired, sometimes broken folds taper away into the sides of the joints.
-    for i,digit in enumerate(STEMS):
-        for j in (5,8):
-            u=x-digit[j,0]
-            v=y-digit[j,1]
-            size=digit[j,3]
-            skew=rng.uniform(-.29,.29)
-            arch=rng.uniform(.019,.065)
-            phase=rng.random()*np.pi*2.
-            span=np.exp(-(u/(.88*size))**4-(v/(size*.875))**2)
-            flush+=span*rng.uniform(.52,.85)
-            dry+=span*rng.uniform(.42,.69)
-            family=skew*u+v-arch*u*u+.15*np.sin(1.56*u+phase)
-            for b in range(rng.integers(4,8)):
-                start=rng.uniform(-2.7,2.7)
-                width=rng.uniform(.123,.34)
-                run=rng.uniform(2.7,size*.85)
-                offset=rng.uniform(-3.1,3.1)
-                weight=rng.uniform(.42,.84)
-                if b==0:
-                    start=offset=0.
-                    run=.78*size
-                    width=.39
-                    weight=1.
-                h=family+offset+u*rng.uniform(-.17,.18)+rng.uniform(.05,.21)*np.sin(.89*u+rng.uniform(0.,6.))
-                line=span*np.exp(-((u-start)/run)**4)
-                fold=line*np.exp(-(h/width)**2)*weight
-                lift=line*np.exp(-((h+width*1.8)/(1.31*width))**2)*weight
-                depth+=.28*lift-.84*fold
-                dry+=.19*lift-.32*fold
-                flush-=.45*fold
-    rgb=np.stack((.5+depth*.385,.5+flush*.389,.5+dry*.398),axis=-1)
-    Image.fromarray(np.uint8(np.clip(rgb*255.,0.,255.))).save(OUT/'creases.png')
-
 def texture():
     # One packed tile. G contains alternating V stitches, R skin pores, B fine colour noise.
     n=512
@@ -420,5 +381,4 @@ if __name__=='__main__':
     palm()
     sleeve()
     texture()
-    folds()
     write(OUT/'grip.glb')
