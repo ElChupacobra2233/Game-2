@@ -60,6 +60,7 @@ var played := {}
 var seconds := 0.0
 var blend := 0.0
 var present := 0
+var eye := Vector3.ZERO
 var skip_requested := false
 
 func _ready() -> void:
@@ -202,8 +203,8 @@ func _sample(game) -> void:
 			"attendance": game.sound.fx("beep")
 		if shot==cuts.back()[0]:
 			# The room makes way for whatever is left to hear in it.
+			game.sound.hold_line(open_line,true)
 			if kind=="relief": game.sound.fx("silence")
-			else: game.sound.hold_line(open_line,true)
 		previous=shot
 	if kind=="low_water" and shot=="attendance" and present<MARKS.size() and elapsed>=MARKS[present]:
 		present+=1
@@ -241,7 +242,8 @@ func _sample(game) -> void:
 		"hall":
 			_frame(cam,Vector3(.17,1.49,3.4),Vector3(0,1.23,7.848),41.)
 
-func _frame(cam:Camera3D,eye:Vector3,focus:Vector3,angle:float) -> void:
+func _frame(cam:Camera3D,from:Vector3,focus:Vector3,angle:float) -> void:
+	eye=from
 	cam.global_position=eye
 	cam.look_at(focus)
 	cam.fov=angle
@@ -257,6 +259,8 @@ func overlay(state:Dictionary) -> void:
 	var admitted:bool=state.get("context",{}).get("door_reply","")=="open"
 	var turned:=smoothstep(.32,1.21,draw_time) if kind=="relief" else float(admitted)
 	state.bolt_turn=-.5*PI*turned
+	# Each picture sounds like the place it was taken in.
+	state.listener_position=eye
 	# The chair is back at the desk wherever it was left. Nobody is in it.
 	state.seat_blend=1.
 	state.operator_heading=0.

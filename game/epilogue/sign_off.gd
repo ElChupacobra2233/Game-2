@@ -101,6 +101,8 @@ func _hang_up(game) -> void:
 
 func _offer(game) -> void:
 	_turn("free")
+	# The room comes back with the way out, line or no line.
+	game.sound.let_go()
 	game.menu.end_buttons(game._has("checkpoint"))
 	game.menu.choices.modulate.a = 0.
 	game._mouse()

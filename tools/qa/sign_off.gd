@@ -182,6 +182,18 @@ func room() -> void:
 	check(game.sound._duck>.9,"the room comes back")
 	game.sound.thunder_at(Vector3(0,4,-12))
 	check(thunders()==1,"and the storm with it")
+	# Without a line it falls back all the same, and returns with the buttons.
+	opening("carbon")
+	for i in 20: game.sound._process(.1)
+	play_out()
+	for i in 160: game.sound._process(.05)
+	check(absf(game.sound._duck-.07)<.01 and game.sound._feeds.is_empty(),"room behind the report "+str(game.sound._duck))
+	step(reading("carbon")+.1)
+	check(shots_of("hangup")==0 and shots_of("clear")==0,"nothing to put down")
+	for i in 10: game.sound._process(.05)
+	check(game.sound._duck<.3,"no hurry %.2f"%game.sound._duck)
+	for i in 200: game.sound._process(.05)
+	check(game.sound._duck>.9,"the room is back behind the buttons")
 
 func score() -> void:
 	opening("chorus")

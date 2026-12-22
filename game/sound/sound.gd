@@ -660,12 +660,12 @@ func _memory_tick(delta: float) -> void:
 			sound_caption.emit("[ %s, %s. ]" % [place, MEMORY_NAMES[entry.id]])
 
 ## Some endings leave a caller waiting. The voice stops and the line stays, on
-## the caller's own channel, until the operator lets go of it. Once there is
-## nothing left to look at the room falls back behind it.
+## the caller's own channel, until the operator lets go of it. On the last
+## picture the room falls back, whether or not there is a line in front of it.
 func hold_line(kind: String, alone := false) -> void:
-	if _stopped or not OPEN_LINE.has(kind):
+	if _stopped:
 		return
-	if _open == "":
+	if _open == "" and OPEN_LINE.has(kind):
 		_drop_line()
 		_open = kind
 		_open_age = 0.
@@ -679,15 +679,15 @@ func hold_line(kind: String, alone := false) -> void:
 	_alone = alone
 
 ## The receiver is at the ear, wherever the operator was last standing. Room,
-## line and score all stop with the click, and the room is slow to come back.
+## line and score all stop with the click. The room is slow to come back.
 func let_go() -> void:
+	_alone = false
+	_recovery = 2.4
 	if _open == "":
 		return
 	_shot(RELEASE[_open][0], RELEASE[_open][1])
 	_open = ""
-	_alone = false
 	_silence = maxf(_silence, 2.1)
-	_recovery = 2.4
 
 ## The last page has no shift behind it to sync. It rings the red set itself,
 ## and somebody takes it off the hook.
