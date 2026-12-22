@@ -769,7 +769,7 @@ def flies():
 def build():
     from wing_gear import GEAR
     for make in (shell, skirting, frame, door, stop, casing, beams, services, switch, ladder, striplight, hood, emergency, mats, webs, pencils, traces, flies, *GEAR): make()
-    flat = {"blocks", "lino", "slab", "cobweb", "glow"}
+    flat = {"blocks", "lino", "slab", "cobweb", "glow", "board", "drums", "jewel"}
     keep = {name: {k: fx.parts.pop(k) for k in list(fx.parts) if k in flat} for name, fx in shop.fixtures.items()}
     shop.shelter(reach=.11, walls=[box(.10, 3., 3.9, .001).move(E+.05, 1.45, 6.06), box(3.8, 3., .10, .001).move(2.9, 1.45, N-.05), box(3.8, 3., .10, .001).move(2.9, 1.45, S+.05),
                                    box(3.9, .10, 3.9, .001).move(2.88, -.05, 6.06), box(3.9, .10, 3.9, .001).move(2.88, H+.05, 6.06),

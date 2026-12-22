@@ -9,6 +9,7 @@ from math import pi, sin, cos
 
 import numpy as np
 
+import wing_board as art
 import wing_plan as plan
 from hall_set import Fixture, fix, gleam, rubs
 from hall_shapes import Mesh, box, bump, curve, dirt, join, lathe, lumps, mitred, plate, rounded, run, sheet, smooth, strip, tube
@@ -709,4 +710,121 @@ def stool():
     fx.add("paper", box(.2150, .0120, .1500, .0030, 1, (3, 0, 3)).turn("y", 12).move(.0100, .6580, .0050).shade([.62, .57, .46]).shade(dirt(1206, .05, .3)))
 
 
-GEAR = (rack, meters, battery, terminals, spares, stool)
+# --- Tie-line board -----------------------------------------------------
+
+def laid(m):
+    """Take the picture of the board from the place where a point lies on it."""
+    m.uv = np.stack([m.p[:, 0]/art.WIDE+.5, .5-m.p[:, 1]/art.HIGH], 1)
+    return m
+
+
+def cap(x, y, w, h, z0, z1, r=.0075):
+    """Moulded key: drafted sides, a soft edge and a top that is a little hollow."""
+    rings, normals = [], []
+    for inset, z, out, up in ((0, z0, 1., .05), (.0016, z1-.0070, 1., .08), (.0026, z1-.0024, .80, .55), (.0052, z1-.0002, .25, 1.), (.0120, z1-.0008, -.06, 1.)):
+        ring = np.array(rounded(w-2*inset, h-2*inset, max(r-.5*inset, .002), 2))
+        way = np.roll(ring, -1, 0)-np.roll(ring, 1, 0)
+        side = np.stack([way[:, 1], -way[:, 0]], 1)/np.linalg.norm(way, axis=1, keepdims=True)
+        n = np.column_stack([side*out, np.full(len(ring), up)])
+        rings.append(np.column_stack([ring, np.full(len(ring), z)])); normals.append(n/np.linalg.norm(n, axis=1, keepdims=True))
+    m = strip(np.array(rings), np.array(normals), np.array([[1.], [.8], [0.], [.2], [1.]]), True)
+    k = len(rings[-1])
+    top = np.vstack([rings[-1], [0, 0, z1-.0016]])
+    m += Mesh(top, np.vstack([normals[-1], [0, 0, 1.]]), [(j, (j+1) % k, k) for j in range(k)])
+    return m.move(x, y, 0)
+
+
+def surround_(x0, y0, x1, y1, section):
+    """Frame round an opening, its section given from the opening outwards."""
+    return mitred(section, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], r=0.)
+
+
+def shell(tone=None):
+    """Plug of the sixties, from its seat towards the viewer: collar, bakelite, spring."""
+    body = lathe([(.0118, .0215, 0), (.0150, .0240, 0), (.0156, .0290, 0), (.0156, .0600, .002), (.0136, .0790, .002), (.0104, .0880, 0), (.0092, .0900, 0)], 14, .0012, axis="z").kept(.35)
+    spring = lathe([(.0092, .0890, 0)]+[(.0086-.0016*k/6+(.0011 if k % 2 else 0), .0905+.0029*k, 0) for k in range(7)]+[(.0060, .1095, 0)], 10, 0., axis="z").kept(.35)
+    grip = lathe([(.0159, .0410, 0), (.0161, .0418, 0), (.0161, .0502, 0), (.0159, .0510, 0)], 14, 0., axis="z").kept(.6)
+    return body, spring, grip if tone is None else grip.shade(tone)
+
+
+def board():
+    """The board itself, on the layout of wing_board.py."""
+    fx = Fixture("board", (4.466, 1.460, 6.010), -90)
+    face_ = lambda *ms: fx.add("board", *[laid(m) for m in ms])
+    x, y = art.WIDE/2, art.HIGH/2
+    face_(Mesh([[-x, -y, 0], [x, -y, 0], [x, y, 0], [-x, y, 0]], np.tile([0, 0, 1.], (4, 1)), [(0, 1, 2), (0, 2, 3)]))
+    slab_ = lambda x0, y0, x1, y1, t: plate([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], t, .0011)
+    for x0, y0, x1, y1, _ in art.PLATES.values():
+        face_(slab_(x0, y0, x1, y1, .0030))
+        for a in (x0+.0085, x1-.0085):
+            for b in ((y0+.0085, y1-.0085) if y1-y0 > .06 else ((y0+y1)/2,)):
+                fx.add("tin", stud(.0034, .0012, 7).move(a, b, .0030)); fx.add("seal", slot(.0032, .0041, 700*a+300*b).move(a, b, 0))
+    face_(slab_(*art.FIELD, .0022))
+    for a in (art.FIELD[0]+.012, art.FIELD[2]-.012):
+        for b in (art.FIELD[1]+.012, art.FIELD[3]-.012): fx.add("tin", stud(.0044, .0018, 8).move(a, b, .0022)); fx.add("seal", slot(.0042, .0039, 900*a+500*b).move(a, b, 0))
+    rim = lambda t, high: [(0, .0004), (0, high*.80), (t*.18, high), (t*.82, high), (t, high*.72), (t, 0)]
+    face_(surround_(*art.WINDOW, rim(.016, .0120)), surround_(*art.CHECK, rim(.012, .0100)))
+    for x0, y0, x1, y1 in (art.WINDOW, art.CHECK): fx.add("enamel_black", Mesh([[x0, y0, .0012], [x1, y0, .0012], [x1, y1, .0012], [x0, y1, .0012]], np.tile([0, 0, 1.], (4, 1)), [(0, 1, 2), (0, 2, 3)]))
+    kw, kh = art.KEY
+    for i, v in enumerate(art.ROWS):
+        for u in (art.TEST, art.CUT):
+            face_(surround_(u-kw/2-.0015, v-kh/2-.0015, u+kw/2+.0015, v+kh/2+.0015, rim(.0085, .0170)), cap(u, v, kw, kh, .0060, .0450))
+        c, wide, high = art.COUNTER
+        face_(surround_(c-wide/2, v-high/2, c+wide/2, v+high/2, rim(.0085, .0150)))
+        for k in (0, 1):
+            # Two drums side by side. Only the front of each comes near the window.
+            a = np.linspace(-1, 1, 7)*.0320
+            left = c-wide/2+.0015+k*(wide/2+.0003)
+            z = .0022+.0075*(1-(a/.0320)**2)
+            rows = np.stack([np.column_stack([np.full(7, left+e*(wide/2-.0033)), v+a, z]) for e in (0, 1)])
+            n = np.column_stack([0*a, a/.0720, np.sqrt(1-(a/.0720)**2)])
+            m = strip(rows, np.stack([n, n]), 1.)
+            m.uv = np.stack([np.repeat([0., 1.], 7), np.tile(a, 2)/.0600+.5], 1)
+            fx.add("drums", m)
+        # Cards in folded holders.
+        for x0, x1 in art.CARDS:
+            fx.add("steel", mitred([(-.0008, .0032), (.0008, .0050), (.0052, .0054), (.0072, .0040), (.0076, 0)], [(x0, v-.0400), (x1, v-.0400), (x1, v+.0400), (x0, v+.0400)], r=0.).handled(.8).shade(dirt(1301+i, .05, .35)))
+            face_(Mesh([[x0-.001, v-.041, .0030], [x1+.001, v-.041, .0030], [x1+.001, v+.041, .0034], [x0-.001, v+.041, .0034]], np.tile([0, 0, 1.], (4, 1)), [(0, 1, 2), (0, 2, 3)]))
+        fx.add("tin", jewel_seat().move(art.LAMP, v, 0))
+        socket(fx, art.SOCKET, v, i)
+        # On the left the cords never leave their sockets.
+        socket(fx, -art.SOCKET, v, 6+i)
+        body, spring, grip = shell(np.array([int(art.COLORS[i][k:k+2], 16) for k in (0, 2, 4)])/255*.80)
+        fx.add("bakelite", body.turn("z", 40*i).move(-art.SOCKET, v, 0)); fx.add("tin", spring.move(-art.SOCKET, v, 0)); fx.add("cord", grip.move(-art.SOCKET, v, 0))
+    fx.add("tin", jewel_seat(1.5).move(*art.PILOT, .0030))
+    (u, v), (bw, bh) = art.BACK, art.BACK_KEY
+    face_(surround_(u-bw/2-.0015, v-bh/2-.0015, u+bw/2+.0015, v+bh/2+.0015, rim(.0100, .0170)), cap(u, v, bw, bh, .0060, .0450, .009))
+    for k, (u, v) in enumerate(art.SCREWS):
+        fx.add("tin", lathe([(.0125, .0002, 0), (.0118, .0022, 0), (.0085, .0030, 0), (.0082, .0044, 0), (.0040, .0060, 0), (0, .0063)], 12, 0., axis="z").kept(.3).move(u, v, 0))
+        fx.add("seal", slot(.0080, .0066, 47*k+k*k*13).move(u, v, 0))
+
+
+def jewel_seat(k=1.):
+    return lathe([(.0175*k, .0002, 0), (.0172*k, .0040, 0), (.0150*k, .0062, 0), (.0122*k, .0062, 0), (.0118*k, .0010, 0)], 14, 0., axis="z").kept(.3).handled(.7)
+
+
+def socket(fx, x, y, seed):
+    """Quarter-inch jack: washer, nut and a sleeve that a thousand plugs have polished."""
+    fx.add("tin", lathe([(.0290, .0002, 0), (.0285, .0022, 0), (.0262, .0030, 0), (.0170, .0032, 0)], 18, 0., axis="z").kept(.45).shade(dirt(1320+seed, .02, .45)).move(x, y, 0))
+    fx.add("brass", lathe([(.0205, .0030, 0), (.0205, .0110, 0), (.0186, .0126, 0), (.0135, .0128, 0)], 6, 0., axis="z").kept(.2).turn("z", 23*seed).move(x, y, 0))
+    fx.add("brass", lathe([(.0136, .0120, 0), (.0136, .0192, 0), (.0126, .0206, 0), (.0094, .0206, 0), (.0084, .0194, 0), (.0082, .0060, 0)], 16, 0., axis="z").kept(.1).handled(.25).move(x, y, 0))
+    fx.add("void", disc(.0084, x, y, .0062, 10))
+
+
+def plug():
+    """The end of a cord that is carried about. It stands at the origin of its own node."""
+    fx = Fixture("plug")
+    body, spring, _ = shell()
+    fx.add("bakelite", body); fx.add("tin", spring)
+    fx.add("brass", lathe([(.0118, .0215, 0), (.0118, .0190, 0), (.0070, .0186, 0), (.0070, -.0060, 0)], 12, 0., axis="z").kept(.1).handled(.3))
+    fx.add("rubber", lathe([(.0073, -.0060, 0), (.0073, -.0085, 0)], 12, 0., axis="z"))
+    fx.add("brass", lathe([(.0070, -.0085, 0), (.0070, -.0150, 0), (.0050, -.0185, 0), (.0070, -.0225, 0), (.0062, -.0280, 0), (0, -.0320, 0)], 12, 0., axis="z").kept(.1).handled(.3))
+
+
+def jewel():
+    """Coloured glass over a lamp, ground in eight faces."""
+    fx = Fixture("jewel")
+    fx.add("jewel", lathe([(.0118, .0010, 0), (.0118, .0085, 0), (.0092, .0142, 0), (.0046, .0172, 0), (0, .0176)], 16, 0., axis="z"))
+
+
+GEAR = (rack, meters, battery, terminals, spares, stool, board, plug, jewel)

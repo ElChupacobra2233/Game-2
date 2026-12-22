@@ -30,6 +30,8 @@ const LAID := {
 	"matting":["wing_matting",{"surface":"wing_blocks","wear":"wing_wear"}],
 	"prints":["wing_print",{"ink":"wing_prints"}],
 	"cobweb":["wing_veil",{"ink":"wing_prints"}],
+	"board":["wing_board",{"surface":"wing_board","relief":"wing_board_relief","hammer":"wing_hammer"}],
+	"drums":["wing_counter",{"surface":"wing_board"}],
 	"glow":["wing_lamp",{}]
 }
 

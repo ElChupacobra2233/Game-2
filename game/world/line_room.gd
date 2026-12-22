@@ -12,7 +12,7 @@ const Goods := preload("res://world/wing_stock.gd")
 ## Nothing on this layer takes light from any lamp but the torch.
 const LAYER := Wing.LAYER
 const SHELL := ["shell","skirting","frame","door","stop","beams","services","switch","ladder","striplight","hood","emergency","mats","webs","pencils","traces","flies"]
-const GEAR := ["rack","meters","battery","terminals","spares","stool"]
+const GEAR := ["rack","meters","battery","terminals","spares","stool","board"]
 var panel: BOARD
 var _bodies: Array[Node] = []
 var _maps := {}
@@ -38,6 +38,7 @@ func _ready() -> void:
 	panel._mat = _mat.duplicate()
 	panel._surface = _surface
 	panel._bevels = _bevels
+	panel._models = _models
 	panel._hardware = _hardware
 	panel._layer = LAYER
 	panel.position = Vector3(4.466,1.46,6.01)
