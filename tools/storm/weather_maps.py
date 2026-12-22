@@ -10,7 +10,7 @@ import random
 
 from PIL import Image, ImageDraw
 import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import map_coordinates
 
 OUT = Path(__file__).resolve().parents[2] / "game" / "storm"
 OUT.mkdir(exist_ok=True)
@@ -116,43 +116,6 @@ def weather():
         OUT / "weather.png", optimize=True)
 
 
-def glass():
-    n = 768
-    droplets = np.zeros((n, n))
-    rivulets = np.zeros((n, n))
-    spine = np.zeros((n, n))
-    dy, dx = np.mgrid[-10:11, -10:11]
-    for x, y, radius, strength in rng.random((2650, 4)):
-        radius = .61 + radius ** 4 * 4.25
-        dist = (dx ** 2 + ((dy - .6) * (1.0 if radius < 2.2 else .72)) ** 2) / radius**2
-        shape = np.sqrt(np.maximum(.0, 1 - dist)) * (.56 + strength * .44) * radius
-        pos = (dy + int(y * n)) % n, (dx + int(x * n)) % n
-        droplets[pos] = np.maximum(droplets[pos], shape)
-    # Long branching paths, tapered at both ends, tile seamlessly.
-    for _ in range(92):
-        x, y = rand(0, n), rand(0, n)
-        v = rand(-.06, .06)
-        length = random.randint(28, 490)
-        width = rand(.60, 2.5)
-        for step in range(length):
-            v = v * .93 + rand(-.048, .048)
-            x += v
-            w = width * (.12 + .88 * min(1, step / 25, (length - step) / 10))
-            xs = np.arange(round(x) - 5, round(x) + 6)
-            pos = (round(y + step) % n, xs % n)
-            spine[pos] = np.maximum(spine[pos], .8 * np.sqrt(np.maximum(0, w*w - (xs - x) ** 2)))
-        tip = (dy + round(y + length)) % n, (dx + round(x)) % n
-        rivulets[tip] = np.maximum(rivulets[tip], np.sqrt(np.maximum(0, 4 * width**2 - dx**2 - dy**2 * .5)))
-    h = gaussian_filter(np.maximum(droplets, spine), .65, mode="wrap")
-    flow = gaussian_filter(np.maximum(rivulets, spine), .61, mode="wrap")
-    # Surface normals for fixed and moving drops in RG / BA.
-    data = [np.roll(a, 1, axis) - np.roll(a, -1, axis) for a in (h, flow) for axis in (1, 0)]
-    # Keep alpha nonzero for Godot texture import.
-    Image.fromarray((np.clip(np.dstack(data) * 53 + 128, 1, 255)).astype(np.uint8)).save(
-        OUT / "glass.png", optimize=True)
-
-
 if __name__ == "__main__":
     trees()
     weather()
-    glass()

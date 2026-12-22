@@ -49,7 +49,7 @@ room_view={
 }
 room_power={
 "type": "vec4",
-"value": Vector4(0.9, 18, 0.3, 26)
+"value": Vector4(0.9, 26, 1.1, 32)
 }
 room_glow={
 "type": "vec4",

@@ -38,7 +38,7 @@ func _run() -> void:
 		mat.set_shader_parameter("water",preload("res://storm/pane_water.png"))
 		mat.set_shader_parameter("runs",preload("res://storm/pane_runs.png"))
 		mat.set_shader_parameter("grime",preload("res://storm/pane_grime.png"))
-		mat.set_shader_parameter("room",preload("res://storm/yard.png"))
+		mat.set_shader_parameter("room",preload("res://storm/box_south_sheet.png"))
 		mat.set_shader_parameter("yard",preload("res://storm/weather.png"))
 		mat.set_shader_parameter("soft",preload("res://storm/weather.png"))
 		mat.set_shader_parameter("iris",.012)

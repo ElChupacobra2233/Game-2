@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://j11h7re1gn3e"
-path="res://.godot/imported/rescue.glb-7c3268bb03dd3c423c7002b29be967f5.scn"
+uid="uid://fad5kw7q7aae"
+path="res://.godot/imported/box_south_wires.glb-726c2b3cffaa8bbefbfa5cc18ea958e9.scn"
 
 [deps]
 
-source_file="res://storm/rescue.glb"
-dest_files=["res://.godot/imported/rescue.glb-7c3268bb03dd3c423c7002b29be967f5.scn"]
+source_file="res://storm/box_south_wires.glb"
+dest_files=["res://.godot/imported/box_south_wires.glb-726c2b3cffaa8bbefbfa5cc18ea958e9.scn"]
 
 [params]
 
@@ -23,12 +23,12 @@ nodes/root_scale=1.0
 nodes/import_as_skeleton_bones=false
 nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
-meshes/ensure_tangents=true
-meshes/generate_lods=true
-meshes/create_shadow_meshes=true
+meshes/ensure_tangents=false
+meshes/generate_lods=false
+meshes/create_shadow_meshes=false
 meshes/light_baking=1
 meshes/lightmap_texel_size=0.2
-meshes/force_disable_compression=false
+meshes/force_disable_compression=true
 skins/use_named_skins=true
 animation/import=true
 animation/fps=30

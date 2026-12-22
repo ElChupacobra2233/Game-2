@@ -245,6 +245,7 @@ func punch() -> void:
 	timeclock.punch()
 
 func _process(delta: float) -> void:
+	Room.adapt(delta)
 	operator_chair.advance(delta)
 	entry_contact.advance(delta)
 	if not is_equal_approx(_bolt.rotation.z,_latch_target):

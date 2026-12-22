@@ -11,12 +11,14 @@ render_mode unshaded, fog_disabled, cull_disabled, depth_draw_always;
 #include "res://storm/gust.gdshaderinc"
 #include "res://storm/flood.gdshaderinc"
 #include "res://storm/strike.gdshaderinc"
+#include "res://storm/box_light.gdshaderinc"
+#include "res://storm/car_road.gdshaderinc"
+#include "res://storm/box_porch.gdshaderinc"
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
 uniform sampler2D below : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform sampler2D deep : hint_depth_texture, repeat_disable, filter_nearest;
 uniform float payphone = 0.;
 uniform vec4 cruiser = vec4(0.);
-uniform float cruiser_scale;
 uniform float road_height;
 uniform vec3 stop_left;
 uniform vec3 stop_right;
@@ -24,10 +26,11 @@ uniform vec4 reserve = vec4(0.);
 uniform vec4 wake = vec4(0.);
 uniform vec4 caller = vec4(0.);
 // What stands between a lamp and the water. The call box is in front of the west
-// lamp, the truck's body and its cab in front of the east one. Middle and top,
+// lamp, the truck's body and its cab in front of the east one, and south of the
+// station the shed and the tank stand between two lamps. Middle and top,
 // then half its size and the cosine and sine of the way it is turned.
-uniform vec4 stand_at[3];
-uniform vec4 stand_half[3];
+uniform vec4 stand_at[5];
+uniform vec4 stand_half[5];
 varying flat vec4 turn_a;
 varying flat vec4 turn_b;
 
@@ -133,6 +136,10 @@ void fragment() {
 	mat4 back = INV_VIEW_MATRIX*INV_PROJECTION_MATRIX;
 	vec3 up = vec3(0.,1.,0.);
 	float open[NIGHT_LAMPS] = {1.,1.-kept_off(0,p,NIGHT_AT[1]),(1.-kept_off(1,p,NIGHT_AT[2]))*(1.-kept_off(2,p,NIGHT_AT[2])),1.,1.};
+	// Towards the gate the shed and the tank count too. The west lot runs on past
+	// the station, so nothing here may begin at a line.
+	float gate = smoothstep(2.,8.,p.z);
+	if (gate>0.) open[3] = mix(1.,(1.-kept_off(3,p,NIGHT_AT[3]))*(1.-kept_off(4,p,NIGHT_AT[3])),gate);
 	// Light on level water, and how it changes with the slope.
 	vec3 level_ = vec3(0.);
 	vec3 east = vec3(0.);
@@ -142,6 +149,27 @@ void fragment() {
 		vec3 l = night_toward(i,p,share);
 		vec3 e = NIGHT_LAMP[i]*(share*open[i]/NIGHT_PI);
 		level_ += e*max(l.y,0.);
+		east += e*l.x;
+		south += e*l.z;
+	}
+	// What falls out of the call box, and lies on the water inside it.
+	if (p.x<-3.5 && p.x>-9. && abs(p.z-1.22)<4.) {
+		vec3 way = BOX_PANEL-p;
+		vec3 e = BOX_COLD*(BOX_FACE/NIGHT_PI*max(0.,way.y)*box_open(p)/pow(dot(way,way)+.05,1.5));
+		level_ += e*normalize(way).y;
+		east += e*normalize(way).x;
+		south += e*normalize(way).z;
+	}
+	if (payphone>0. && p.x<-3.5 && p.x>-15. && abs(p.z-1.22)<8.) {
+		level_ += box_ring(p,up)*(payphone*smoothstep(-15.,-11.,p.x)*(1.-smoothstep(4.5,8.,abs(p.z-1.22))));
+	}
+	float porch = 0.;
+	if (p.z>8. && storm_state.y>0.) {
+		porch = (1.-kept_off(4,p,PORCH_AT))*smoothstep(8.,9.4,p.z);
+		vec3 e;
+		vec3 l = porch_toward(p,e);
+		e *= porch/NIGHT_PI;
+		level_ += e*l.y;
 		east += e*l.x;
 		south += e*l.z;
 	}
@@ -250,18 +278,23 @@ void fragment() {
 		share *= open[i];
 		if (share>.0001) FLOOD_LAMP(NIGHT_AT[i],NIGHT_LAMP[i],share*dot(way,way))
 	}
-	FLOOD_LAMP(stop_left,vec3(2.6,.045,.012),1.)
-	FLOOD_LAMP(stop_right,vec3(2.6,.045,.012),1.)
-	if (reserve.w>0.) FLOOD_LAMP(reserve.xyz,vec3(26.,29.,31.),reserve.w)
+	FLOOD_LAMP(stop_left,vec3(.66,.0114,.003),1.)
+	FLOOD_LAMP(stop_right,vec3(.66,.0114,.003),1.)
+	if (reserve.w>0.) FLOOD_LAMP(reserve.xyz,vec3(6.,6.7,7.1),reserve.w)
 	if (cruiser.z+cruiser.w>0. && p.z<-1.) {
-		vec3 bar = vec3(cruiser.x-.296*cruiser_scale,road_height+1.586*cruiser_scale,cruiser.y);
-		vec3 lamp = vec3(cruiser.x+2.497*cruiser_scale,road_height+.666*cruiser_scale,cruiser.y);
-		FLOOD_LAMP(bar,vec3(16.,.5,.1)*cruiser.z+vec3(.4,2.2,20.)*cruiser.w,1.)
-		FLOOD_LAMP(lamp,vec3(22.,19.,14.),cruiser.z+cruiser.w)
+		vec3 there = vec3(cruiser.x,road_height,cruiser.y);
+		float near = 1.-smoothstep(64.,86.,abs(cruiser.x));
+		FLOOD_LAMP(there+ROAD_BAR,ROAD_RED*cruiser.z+ROAD_BLUE*cruiser.w,1.2)
+		FLOOD_LAMP(there+ROAD_LAMP,ROAD_HEAD*6.,near)
+		FLOOD_LAMP(there+ROAD_STOP,ROAD_TAIL*.9,near)
 	}
+	if (porch>0.) FLOOD_LAMP(PORCH_AT,PORCH_LAMP,porch*storm_state.y)
 	if (p.x<-3. && abs(p.z)<6.) {
-		FLOOD_LAMP(vec3(-7.23,1.53,1.22),vec3(1.1,2.1,2.5),1.)
-		if (payphone>0.) FLOOD_LAMP(vec3(-7.34,2.02,1.22),vec3(7.,3.,.4),payphone)
+		// The panel looks down, so it is bright from the foot of the box and thin
+		// from the window.
+		vec3 down = normalize(BOX_PANEL-p);
+		FLOOD_LAMP(BOX_PANEL,BOX_COLD,BOX_FACE*max(0.,down.y)*box_open(p))
+		if (payphone>0.) FLOOD_LAMP(BOX_RINGER,BOX_AMBER,payphone)
 	}
 
 	// What comes back out of the brown water itself, and for the first hour a
@@ -275,6 +308,9 @@ void fragment() {
 		float clear = exp(-MURK*depth*2.5);
 		matt = mix(SILT*(1.-.55*clear),mix(ASPHALT,PAINT,stripes(ground,stain.r*.6+stain.b*.5)),clear);
 	}
+
+	// Between the station and the gate it stands, and half of the silt has settled.
+	matt *= mix(1.,.55,smoothstep(4.,10.5,p.z));
 
 	// How far off the mirrored picture is at this pixel.
 	vec4 behind = INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,textureLod(deep,SCREEN_UV,0.).r*2.-1.,1.);
@@ -355,6 +391,10 @@ void fragment() {
 	vec3 seen = min(sum/area,vec3(24.));
 	seen = mix(seen,(FOAM+.02)*light,clamp(foam*.55+white*.42+rim*.05,0.,.9));
 	seen = mix(seen,BARK*light+night_deck(reflect(-v,up))*.02,clamp(litter*.9,0.,.9));
+	// Warm lamps on brown water. What is left of them in the dark is grey.
+	float warm = max(gate,(1.-smoothstep(-6.,-3.6,p.x))*smoothstep(-9.,-5.,p.z));
+	float grey = dot(seen,vec3(.27,.63,.10));
+	seen = mix(seen,mix(grey*vec3(1.04,1.,.90),seen,mix(.30,.92,smoothstep(.001,.032,grey))),warm);
 	ALBEDO = night_film_grain(night_air(eye,p,seen),FRAGCOORD.xy);
 	ALPHA = 1.;
 }

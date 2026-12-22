@@ -19,7 +19,7 @@ void fragment() {
 	vec2 d = here-DESK_LAMP.xy;
 	float near = DESK_LAMP.z*DESK_LAMP.z/(DESK_LAMP.z*DESK_LAMP.z+dot(d,d));
 	float lamp = clamp(room_power.x/.9,0.,1.2);
-	float light = .22+(.17+.62*near*sqrt(near))*lamp+.05*clamp(room_power.y/18.,0.,1.2);
+	float light = .22+(.17+.62*near*sqrt(near))*lamp+.05*clamp(room_power.y/26.,0.,1.2);
 	vec4 stock = texture(relief,here/470.);
 	vec4 worn = texture(relief,here/vec2(900.,610.)+.23);
 	light *= 1.+.34*(stock.b-.5);

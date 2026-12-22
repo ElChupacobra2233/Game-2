@@ -180,18 +180,17 @@ func _waterline() -> void:
 			_brush.stand(label,_at(a,out+_dice.randf_range(-.7,.2))+Vector3.DOWN*.04,tall,_dice.randf()<.5,
 					Vector3(_dice.randfn(0.,.04),0.,0.),(.3 if label.begins_with("fern") else .8)+_dice.randf_range(-.06,.06),_dice.randf_range(-.2,.2))
 
-# The far end of the lot is drawn larger, the way the road and the cars there
-# are (patrol.gd). Label, x, z, height, flipped, where its top leans, tint.
+# The far end of the lot is drawn larger than it is. Label, x, z, height, flipped, where its top leans, tint.
 const FAR := [
-	# In the ditch in front of the road
-	["snag_a",-29.5,-54.,15.5,false,1.9,.5],["alder_b",-54.,-60.,23.,false,1.2,.42],["alder_a",-46.5,-64.5,26.,true,-1.,.42],
+	# In the ditch behind the road
+	["snag_a",-29.5,-63.6,15.5,false,1.9,.5],["alder_b",-54.,-60.,23.,false,1.2,.42],["alder_a",-46.5,-64.5,26.,true,-1.,.42],
 	["willow_c",-37.,-61.5,8.6,false,.5,.5],["willow_a",-24.6,-65.4,6.6,true,-.4,.5],["willow_b",-63.,-57.,9.5,true,.4,.5],
 	["reed_a",-33.4,-66.6,4.2,false,.2,.9],["reed_b",-17.6,-67.2,3.4,true,.1,.86],["reed_c",-43.,-66.9,4.6,true,-.2,.92],["reed_a",-56.,-66.,4.8,true,.2,.9],
 	["bramble_b",-49.,-68.2,3.6,false,0.,.36],["bramble_a",-26.8,-68.6,2.9,true,0.,.36],["bramble_b",-11.6,-68.9,2.4,true,0.,.36],["grass_a",-5.6,-68.4,1.7,false,0.,.8],
-	["grass_a",-20.4,-68.6,2.,true,0.,.8],["stump_a",-41.4,-57.4,4.6,false,.5,.45],["fern_a",-8.4,-69.,1.9,false,0.,.3],
+	["grass_a",-20.4,-68.6,2.,true,0.,.8],["stump_a",-41.4,-62.4,4.6,false,.5,.45],["fern_a",-8.4,-69.,1.9,false,0.,.3],
 	["willow_b",26.8,-64.2,7.4,false,-.4,.5],["reed_c",22.4,-66.8,3.9,false,.2,.9],["reed_b",31.6,-66.4,4.4,true,0.,.88],["alder_c",36.5,-62.5,19.,false,-1.4,.42],
-	["willow_a",41.6,-59.,10.2,true,.6,.5],["snag_b",30.2,-57.4,13.8,true,-1.7,.5],["alder_a",51.5,-61.,27.,false,1.,.42],["reed_a",44.6,-66.2,5.,false,.1,.9],
-	["bramble_a",38.4,-68.4,3.2,false,0.,.36],["bramble_b",53.,-67.6,4.,true,0.,.36],["stump_b",47.,-55.6,4.,true,-.4,.45],["willow_c",61.,-57.,11.,false,.5,.5],
+	["willow_a",41.6,-59.,10.2,true,.6,.5],["snag_b",30.2,-63.2,13.8,true,-1.7,.5],["alder_a",51.5,-61.,27.,false,1.,.42],["reed_a",44.6,-66.2,5.,false,.1,.9],
+	["bramble_a",38.4,-68.4,3.2,false,0.,.36],["bramble_b",53.,-67.6,4.,true,0.,.36],["stump_b",47.,-63.6,4.,true,-.4,.45],["willow_c",61.,-57.,11.,false,.5,.5],
 	# On the bank behind it
 	["sapling_c",-83.,-98.,27.,false,.5,.12],["alder_b",-71.,-97.,31.,true,-.8,.42],["sapling_a",-63.5,-99.,19.,true,.3,.12],["alder_c",-55.,-97.5,24.,false,1.,.42],
 	["willow_a",-47.6,-96.,11.,false,.3,.5],["sapling_b",-42.4,-99.,16.,false,-.3,.12],["alder_a",-34.6,-97.6,25.,false,.9,.42],["bramble_a",-39.,-95.,4.6,true,0.,.36],
@@ -199,7 +198,6 @@ const FAR := [
 	["bramble_a",-8.,-95.6,3.8,false,0.,.36],["willow_c",-2.6,-97.4,7.,true,-.2,.5],["reed_b",3.4,-95.,3.6,false,0.,.86],["bramble_b",10.6,-95.8,3.7,true,0.,.36],
 	["fern_a",16.8,-94.8,2.7,false,0.,.3],["willow_b",24.2,-97.2,7.2,false,.2,.5],["bramble_a",30.4,-95.4,4.2,true,0.,.36],["sapling_a",36.4,-98.8,15.,false,.3,.12],
 	["alder_b",43.,-97.4,25.,false,-.9,.42],["willow_a",49.4,-96.,10.4,true,.4,.5],["sapling_c",55.4,-99.,23.,true,.3,.12],["alder_c",64.,-97.6,28.,true,.8,.42],["sapling_a",74.,-99.,24.,true,0.,.12]]
-const NOTCH := Vector2(1.4,20.)	# The county keeps its reserve car here (yard.gd)
 
 func _channel() -> void:
 	for it: Array in FAR:
@@ -207,7 +205,7 @@ func _channel() -> void:
 		var into := _timber if Plates.plate(it[0])[0]=="timber" else _brush
 		into.stand(it[0],p,it[3],it[4],Vector3(it[5],0.,0.),it[6],_dice.randf_range(-.12,.12))
 
-## Both shoulders of the road.
+## Both shoulders of the levee behind the road (patrol.gd).
 static func _verge(x: float, z: float) -> float:
 	var lump := sin(x*.31+1.2)*.5+sin(x*.83+z*.4)*.3+sin(x*1.9-z*.7+.6)*.2
 	if z<-80.: return .28+.17*(lump+.7)*smoothstep(-92.4,-96.5,z)
@@ -220,7 +218,7 @@ func _shoulders(mud: Batch) -> void:
 			var x := -105.+2.5*i
 			var now: Array[Vector3] = []
 			for z: float in rows: now.append(Vector3(x,_verge(x,z),z))
-			if i and not (rows[0]>-80. and x>NOTCH.x and x-2.5<NOTCH.y):
+			if i:
 				for j in now.size()-1: mud.quad(before[j],now[j],now[j+1],before[j+1],Color.WHITE)
 			before = now
 

@@ -8,7 +8,7 @@ const LIGHT := Color("#d9ebfb")
 const LOOK := 5.4
 const AVOID := 4.6
 const CONTACT := .22
-const APRON := Vector3(3.72,-1.178,-66.19)
+const APRON := Vector3(1.90,-.61,-33.4)
 
 var lamp: ShaderMaterial
 var corner: ShaderMaterial
@@ -34,20 +34,20 @@ func build(world: Node3D, bulbs: ShaderMaterial, marker: ShaderMaterial) -> void
 	lens = body*LENS
 	for side: float in [1.,-1.]:
 		var start := body*(LENS*Vector3(side,1.,1.))
-		var end := start+direction*21.84-Vector3.UP*.44
+		var end := start+direction*11.2-Vector3.UP*.23
 		var v := Vector3.UP
-		cones.quad(start+v*1.57,end+v*5.78,end-v*5.78,start-v*1.57,Color.WHITE)
+		cones.quad(start+v*.81,end+v*2.97,end-v*2.97,start-v*.81,Color.WHITE)
 	# Ground fog backscatters the two beams into one broken, diffuse
 	# patch below the firs. It sits behind the contour, never tracing it.
-	var cloud := lens+direction*2.43+Vector3.UP*.67
-	var edge := Vector3.RIGHT*8.4
-	var lift := Vector3.UP*5.81
+	var cloud := lens+direction*1.25+Vector3.UP*.34
+	var edge := Vector3.RIGHT*4.32
+	var lift := Vector3.UP*2.99
 	cones.quad(cloud+lift-edge,cloud+lift+edge,cloud-lift+edge,cloud-lift-edge,Color.BLACK)
 	# The car faces away. Show the return from its nearside bezel
 	# through a wet band of air while the primary lenses are hidden.
-	var bezel := body*Vector3(1.029,.65,2.25)+Vector3.BACK*.375
-	var across := Vector3.RIGHT*1.067
-	var over := Vector3.UP*.738
+	var bezel := body*County.SIDE+Vector3.BACK*.12
+	var across := Vector3.RIGHT*.55
+	var over := Vector3.UP*.38
 	cones.quad(bezel+over-across,bezel+over+across,bezel-over+across,bezel-over-across,Color.GREEN)
 	var fog := ShaderMaterial.new()
 	fog.shader = preload("res://storm/beam.gdshader")

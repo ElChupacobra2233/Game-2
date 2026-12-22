@@ -1,19 +1,17 @@
 extends RefCounted
-## The west lot on the old pair. A little coin phone with a glass door,
-## hinge on the left as seen from the dispatch window. Coordinates below
-## are local to the booth, with +Z toward the station.
+## The west lot on the old pair. A coin telephone in an aluminium box with a glass
+## door, hinge on the left as seen from the dispatch window. Coordinates below
+## are local to the booth, with +Z toward the station. The model, its sheets and
+## the light of its tube come out of tools/storm/box_0188.py.
 
 const Batch = preload("res://storm/batch.gd")
-const FRAME := Color("99a19d")
-const BLUE := Color("214f6b")
-const SEAL := Color("1d272b")
-const FLOOR := Color("545957")
-const LAMP := Color("dcf3e6")
 const HINGE := Vector3(-.488,.0,1.052)
 const BEACON := Vector3(.0,2.023,.809)
 const CANOPY := Vector3(.0,1.526,.923)
 const HOOK := Vector3(-.129,.913,.219)
+const FOOT := Vector3(-.150,.572,.134)
 const PAD := -.223
+const PANE := Vector2(.862,1.262)
 
 var frame: Transform3D
 var door: MeshInstance3D
@@ -26,89 +24,99 @@ var has_wake := false
 var _cord := ShaderMaterial.new()
 var _hooked := true
 const STAMP := 8520.
-var _metal: Material
 var _world
 var _dangling := false
+var _pieces := {}
+var _shell: ShaderMaterial
+var _leaf: ShaderMaterial
+var _loose: ShaderMaterial
+var _below := {}	# What the flood shows of the parts that move.
 
-func build(world, basis: Transform3D, body: Batch, surface: Material) -> void:
+func build(world, basis: Transform3D) -> void:
 	_world = world
 	frame = basis
-	_metal = surface
-	body.box(Vector3(.0,-.406,.429),Vector3(1.229,.301,1.509),FLOOR)
-	body.box(Vector3(.0,PAD-.031,.422),Vector3(1.123,.062,1.399),FRAME)
-	body.box(Vector3(.0,.726,-.237),Vector3(1.129,1.947,.054),BLUE)
-	body.box(Vector3(.0,.716,-.199),Vector3(1.049,1.826,.031),FLOOR)
-	body.box(Vector3(.0,1.859,.417),Vector3(1.177,.079,1.421),FRAME)
-	body.box(Vector3(.0,1.707,.416),Vector3(1.117,.298,1.365),BLUE)
-	body.box(Vector3(.0,1.543,.816),Vector3(.788,.031,.247),LAMP)
-	body.box(Vector3(.0,1.71,1.116),Vector3(.875,.253,.041),SEAL)
-	for side in [-1.,1.]:
-		var x: float = .519*side
-		for z in [-.213,.403,1.056]:
-			body.box(Vector3(x,.692,z),Vector3(.081,1.924,.066),FRAME)
-			body.box(Vector3(x,.694,z+.039),Vector3(.044,1.819,.026),SEAL)
-		body.box(Vector3(x,-.01,.41),Vector3(.055,.39,1.24),BLUE)
-		body.box(Vector3(x,.634,.41),Vector3(.062,.051,1.243),FRAME)
-		body.box(Vector3(x,.689,.41),Vector3(.052,.033,1.211),SEAL)
-	for i in 13:
-		body.box(Vector3(-.439+i*.073,1.509,-.152),Vector3(.036,.061,.037),SEAL)
-	for y in [.163,.895,1.432]:
-		var axis := HINGE+Vector3(.0,y,.055)
-		body.rod(axis-Vector3.UP*.064,axis+Vector3.UP*.064,.025,FRAME,10)
-	body.rod(BEACON-Vector3.UP*.133,BEACON-Vector3.UP*.054,.104,SEAL,14)
-	body.rod(BEACON+Vector3.UP*.056,BEACON+Vector3.UP*.079,.083,FRAME,14)
-	_build_door(world)
-	_build_handset(world)
+	var box := preload("res://storm/box_0188.glb").instantiate()
+	for piece in box.get_children():
+		_pieces[str(piece.name)] = piece.mesh
+	box.free()
+	_shell = _finish()
+	_leaf = _finish()
+	_loose = _finish()
+	_loose.set_shader_parameter("loose",true)
+	world._mirror(_part("Shell","Valley public telephone",_shell))
+	door = _part("Door","Pull to open",_leaf)
+	handset = _part("Handset","West lot receiver",_loose)
+	for piece: MeshInstance3D in [door,handset]:
+		_below[piece] = world._mirror(piece)
+	_glaze()
+	_flex()
+	_receiver(Transform3D(Basis.IDENTITY,HOOK))
 	_open(.0)
 
-func _build_door(world) -> void:
-	var leaf := Batch.new()
-	for y in [-.103,1.509]:
-		leaf.box(Vector3(.477,y,.0),Vector3(.947,.077,.044),FRAME)
-	for x in [.041,.916]:
-		leaf.box(Vector3(x,.694,.0),Vector3(.064,1.747,.06),FRAME)
-		leaf.box(Vector3(x,.682,.033),Vector3(.032,1.674,.013),SEAL)
-	leaf.box(Vector3(.472,.064,.0),Vector3(.836,.257,.059),BLUE)
-	leaf.box(Vector3(.475,.211,.0),Vector3(.901,.039,.064),FRAME)
-	leaf.box(Vector3(.475,.246,.0),Vector3(.871,.019,.036),SEAL)
-	for h in [.583,.934]:
-		leaf.rod(Vector3(.909,h,.022),Vector3(.867,h,.1),.012,FRAME)
-	leaf.rod(Vector3(.867,.559,.1),Vector3(.867,.956,.1),.019,FRAME,9)
-	leaf.rod(Vector3(.867,.617,.1),Vector3(.867,.898,.1),.021,SEAL,9)
-	door = world._add(leaf.mesh(),"Pull to open",_metal)
-	var pane := QuadMesh.new()
-	pane.size = Vector2(.866,1.343)
+func _finish() -> ShaderMaterial:
+	var mat: ShaderMaterial = _world._weather("box_shell",true)
+	mat.set_shader_parameter("sheet",preload("res://storm/box_sheet.png"))
+	mat.set_shader_parameter("relief",preload("res://storm/box_relief.png"))
+	mat.set_shader_parameter("light",preload("res://storm/box_light.png"))
+	mat.set_shader_parameter("drops",preload("res://storm/car_rain.png"))
+	return mat
+
+func _part(piece: String, label: String, material: Material) -> MeshInstance3D:
+	var obj: MeshInstance3D = _world._add(_pieces[piece],label,material)
+	obj.transform = frame
+	return obj
+
+func _glaze() -> void:
+	# The flood breaks its picture up too far to show the panes, so they have no twin.
 	var glass := ShaderMaterial.new()
 	glass.shader = preload("res://storm/booth.gdshader")
 	glass.render_priority = -3
-	glass.set_shader_parameter("rain",world.GLASS)
-	var window: MeshInstance3D = world._add(pane,"Tempered glass",glass)
+	glass.set_shader_parameter("pane",preload("res://storm/box_pane.png"))
+	glass.set_shader_parameter("drops",preload("res://storm/car_rain.png"))
+	var pane := QuadMesh.new()
+	pane.size = PANE
+	var window: MeshInstance3D = _world._add(pane,"Tempered glass",glass)
 	window.reparent(door,false)
-	window.position = Vector3(.471,.821,.0)
+	window.position = Vector3(.488,.845,.0)
+	for s: float in [-1.,1.]:
+		var bays := Batch.new()
+		var x := s*.5325
+		for bay in 2:
+			var a := Vector3(x,1.489,-.188+bay*.6295)
+			var b := a+Vector3.BACK*.5895
+			var from := .02+.32*bay+(.0 if s<.0 else .11)
+			bays.quad(a if s<.0 else b,b if s<.0 else a,(b if s<.0 else a)-Vector3.UP*1.276,
+				(a if s<.0 else b)-Vector3.UP*1.276,Color.WHITE,from,from+.68)
+		var side: MeshInstance3D = _world._add(bays.mesh(),"Side panes",glass)
+		side.transform = frame
 
-func _build_handset(world) -> void:
-	var receiver := Batch.new()
-	for s in [-1.,1.]:
-		var p := Vector3(.0,.137*s,.008)
-		receiver.rod(p-Vector3.BACK*.076,p,.053,SEAL,14,.042)
-		receiver.rod(p-Vector3.BACK*.081,p-Vector3.BACK*.057,.054,SEAL,14)
-	receiver.rod(Vector3(.0,-.147,.0),Vector3(.0,.147,.0),.026,SEAL,10)
-	handset = world._add(receiver.mesh(),"West lot receiver",_metal)
-	handset.transform = frame*Transform3D(Basis.IDENTITY,HOOK)
+func _flex() -> void:
 	var cable := Batch.new()
-	for i in 18:
-		cable.rod(Vector3.UP*i/18.,Vector3.UP*(i+1)/18.,.01,SEAL,7)
+	for i in 22:
+		cable.rod(Vector3.UP*i/22.,Vector3.UP*(i+1)/22.,.0085,Color.WHITE,7)
 	_cord.shader = preload("res://storm/armored.gdshader")
-	line = world._add(cable.mesh(),"Armored flex",_cord)
+	line = _world._add(cable.mesh(),"Armored flex",_cord)
 	line.transform = frame
 	line.extra_cull_margin = 2.
-	_receiver(Transform3D(Basis.IDENTITY,HOOK))
+	_world._mirror(line)
+
+func _move(piece: MeshInstance3D, pose: Transform3D) -> void:
+	piece.transform = pose
+	var twin: MeshInstance3D = _below[piece]
+	twin.transform = Transform3D(Basis.from_scale(Vector3(1.,-1.,1.))*pose.basis,
+		Vector3(pose.origin.x,2.*_world._water_level-pose.origin.y,pose.origin.z))
+	_world._twins[twin] = pose.origin.y
 
 func _receiver(pose: Transform3D) -> void:
-	handset.transform = frame*pose
+	_move(handset,frame*pose)
 	var p := pose*(Vector3.DOWN*.137)
 	_cord.set_shader_parameter("end",p)
-	_cord.set_shader_parameter("sag",clampf(.369-.274*p.distance_to(Vector3(-.223,.589,.154)),.089,.296))
+	_cord.set_shader_parameter("sag",clampf(.369-.274*p.distance_to(FOOT),.089,.296))
+
+## The amber lamp on the roof.
+func shine(value: float) -> void:
+	for mat in [_shell,_leaf]:
+		mat.set_shader_parameter("ringing",value)
 
 func _restore() -> void:
 	if not _hooked:
@@ -117,23 +125,7 @@ func _restore() -> void:
 
 func _lost_ring() -> void:
 	# Lyle asks the dispatcher for a little silver ring from the sill.
-	var band := Batch.new()
-	var center := Vector3(.236,.442,.211)
-	var prev := center+Vector3.RIGHT*.012
-	for i in range(1,15):
-		var angle := i*TAU/14.
-		var next := center+Vector3(cos(angle),.09*sin(angle),sin(angle))*.012
-		band.rod(prev,next,.003,FRAME,6)
-		prev = next
-	band.box(center+Vector3(.0,.005,.012),Vector3(.009,.01,.006),LAMP)
-	var silver := StandardMaterial3D.new()
-	silver.albedo_color = Color("e5edfc")
-	silver.metallic = .68
-	silver.roughness = .168
-	silver.emission_enabled = true
-	silver.emission = Color("8b9597")
-	ring = _world._add(band.mesh(),"Silver band",silver)
-	ring.transform = frame
+	ring = _part("Ring","Silver band",_loose)
 
 func _wake(active: bool, progress: float) -> void:
 	if active:
@@ -194,4 +186,5 @@ func _open(amount: float) -> void:
 	if is_equal_approx(amount,_amount):
 		return
 	_amount = amount
-	door.transform = frame*Transform3D(Basis(Vector3.UP,-1.514*amount),HINGE)
+	_move(door,frame*Transform3D(Basis(Vector3.UP,-1.514*amount),HINGE))
+	_leaf.set_shader_parameter("ajar",smoothstep(.0,.08,amount))

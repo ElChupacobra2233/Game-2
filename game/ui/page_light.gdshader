@@ -6,6 +6,7 @@ render_mode unshaded, blend_mul;
 #include "res://ui/desk_light.gdshaderinc"
 
 global uniform vec4 room_power;	// Desk lamp, tubes, sky, exit light.
+global uniform vec4 storm_state;	// Its first number is the lightning.
 uniform vec4 field = vec4(112.,32.,1168.,625.);	// What this covers. Corner and size.
 uniform vec4 page = vec4(171.,32.,938.,625.);	// The page on it.
 uniform vec2 aim = vec2(640.,345.);	// Where the flashlight points.
@@ -27,8 +28,8 @@ void fragment() {
 	vec2 d = here-DESK_LAMP.xy;
 	float near = DESK_LAMP.z*DESK_LAMP.z/(DESK_LAMP.z*DESK_LAMP.z+dot(d,d));
 	float lamp = mix(clamp(room_power.x/.9,0.,1.2),1.22,steady);
-	float tubes = clamp(room_power.y/18.,0.,1.2);
-	float flash = max(room_power.z-.3,0.);
+	float tubes = clamp(room_power.y/26.,0.,1.2);
+	float flash = 2.6*storm_state.x;
 	vec3 light = vec3(.64,.515,.345)*lamp*near*sqrt(near);
 	light += vec3(.046,.033,.020)*lamp;	// What comes back from the desk.
 	vec2 p = here/720.;
@@ -36,7 +37,7 @@ void fragment() {
 	float other = beside.z*figure(p,beside.xy,1.15);
 	light += vec3(.176,.200,.176)*tubes*(1.-.88*reader)*(1.-.97*other);
 	light += vec3(.010,.014,.021)+vec3(.040,.058,.088)*flash*(1.15-p.y);
-	light += vec3(.012,.0016,.0010)*clamp(room_power.w/26.,0.,1.);
+	light += vec3(.012,.0016,.0010)*clamp(room_power.w/32.,0.,1.);
 	float dark = 1.-smoothstep(.05,.45,lamp+.8*tubes);
 	if (dark>0.) {
 		float r = length(here-aim);

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ceiaw0jmoa2p1"
-path="res://.godot/imported/traces.png-aae8af9eb0696e36c1f174c6f188ba16.ctex"
+uid="uid://d2fmwa6c353vd"
+path="res://.godot/imported/car_truck_sheet.png-8f34263afe1ce5695f0d93ca6e6556d1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://storm/traces.png"
-dest_files=["res://.godot/imported/traces.png-aae8af9eb0696e36c1f174c6f188ba16.ctex"]
+source_file="res://storm/car_truck_sheet.png"
+dest_files=["res://.godot/imported/car_truck_sheet.png-8f34263afe1ce5695f0d93ca6e6556d1.ctex"]
 
 [params]
 
