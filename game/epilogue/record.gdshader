@@ -14,12 +14,17 @@ const vec2 DOTS = vec2(1640.,1160.);
 const float DENSITY = .82021;	// Of the tiles, as in world/hall.gd.
 const float RISE = .0034;	// The highest wave.
 const float ROLL = .026;	// Radius of the corner that dried first.
+const float GLASS = .26;
+const float OFFICE = .20;
+const float LEAK = .021;
 const vec2 WAY = vec2(.848,.530);	// Towards that corner, at one hundred and thirty.
 
 // The flat sheet on its waves, with one corner rolled up.
 vec3 lying(vec2 uv) {
 	vec4 s = textureLod(soaked,uv,1.);
 	vec3 p = vec3((.5-uv.x)*SHEET.x,.0009+s.g*RISE*(1.-.75*s.r),(.5-uv.y)*SHEET.y);
+	// What has swollen is no longer cut straight.
+	p.xz += (vec2(textureLod(soaked,uv.yx,4.).g,textureLod(soaked,uv,4.).g)-.5)*vec2(.0026,.0034);
 	vec2 edge = min(uv,1.-uv)*SHEET;
 	p.y *= mix(.45,1.,smoothstep(0.,.02,min(edge.x,edge.y)));
 	float past = dot((uv-1.)*SHEET,WAY)+.040;
@@ -38,7 +43,7 @@ void vertex() {
 	vec3 a = lying(UV+e.xy)-lying(UV-e.xy);
 	vec3 b = lying(UV+e.yx)-lying(UV-e.yx);
 	VERTEX = p;
-	NORMAL = normalize(cross(a,b));
+	NORMAL = normalize(cross(b,a));
 	hall_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	hall_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
@@ -60,26 +65,28 @@ void fragment() {
 	vec2 slope = vec2(texture(soaked,UV+vec2(step_of.x,0.)).g-texture(soaked,UV-vec2(step_of.x,0.)).g,
 			texture(soaked,UV+vec2(0.,step_of.y)).g-texture(soaked,UV-vec2(0.,step_of.y)).g)*RISE*(1.-.75*s.r)/(2.*step_of*SHEET);
 	vec3 n = normalize(g+vec3(slope.x,0.,slope.y)*.8);
-	// Ink runs where it is wet, and the sheet goes grey and lets the tile through.
-	vec3 stock = hall_linear(texture(ink,UV,2.4*s.r).rgb);
+	// Carbon runs a little where it is wet. The sheet goes dark there and lets
+	// the tile through.
+	vec3 stock = hall_linear(texture(ink,UV,1.2*s.r).rgb);
 	if (!face) stock = vec3(.50,.47,.40);
-	stock *= 1.-.42*s.b;
 	vec3 below = hall_linear(texture(tile,p.xz*DENSITY).rgb);
-	float grey = dot(stock,vec3(.3,.5,.2));
-	stock = mix(stock,mix(vec3(grey),stock,.7)*.40+below*1.5,s.r*.86);
+	stock = mix(stock,stock*vec3(.40,.43,.45)+below*1.1,s.r*.92)*(1.-.30*s.b);
 	float close = smoothstep(.0035,.0,hole/DOTS.x*SHEET.x)*.35;
-	// The trace knows the floor. A sheet on it gets the same.
+	// The trace knows the floor, and the film shows the pane dimmer there than it
+	// is. What comes under the door grazes the sheet: every wave that faces it is
+	// lit, and the next one lies in the dark.
 	vec3 at = vec3(p.x,min(p.y,.02),p.z);
 	HallLight h = hall_lit(at,vec3(0.,1.,0.),normalize(vec3(n.x,max(n.y,.3),n.z)),reflect(-v,n));
 	vec3 to = HALL_GAP-p;
 	float far = length(to);
-	float facing = dot(n,to/far);
-	float streak = smoothstep(-.02,.34,facing)*pow(.30/far,2.);
-	vec3 leak = HALL_SKY*hall_power.x*streak*.034;
+	float facing = max(dot(n,to/far)+.035,0.);
+	vec3 leak = HALL_SKY*hall_power.x*LEAK*facing/(far*far);
+	// Whoever bends over it stands in the light of the office.
+	vec3 light = GLASS*h.glass+2.4*h.lantern+OFFICE*h.room+leak;
 	hall_base = stock;
 	hall_mirror = vec3(.04);
 	float rough = mix(.74,.24,s.r);
-	hall_seen = stock*(1.-close)*(h.glass+h.lantern+h.room+leak);
+	hall_seen = stock*(1.-close)*light;
 	hall_seen += hall_gloss(p,n,v,reflect(-v,n),rough,hall_mirror,h)*mix(.35,1.,s.r);
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);

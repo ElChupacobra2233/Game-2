@@ -112,17 +112,21 @@ def soaked():
     # It lies in the damp by its edges, and on a puddle under one corner.
     for cx, cy, r, long in [(.02, .10, .30, 1.6), (.00, .98, .34, .8), (.62, -.02, .17, 2.6), (wide, .30, .13, .8), (.74, 1.02, .13, 2.4), (1.12, .56, .055, 1.5)]:
         lie = np.maximum(lie, r-np.hypot((x-cx)/long, y-cy))
-    lie += .030*stock.soft(rng, h, w, 70)+.016*stock.soft(rng, h, w, 22)+.006*stock.soft(rng, h, w, 7)+.0018*stock.soft(rng, h, w, 2)
-    wet = stock.step(-.012, .016, lie)*(.80+.20*stock.step(.02, .12, lie))
-    line = np.exp(-np.abs(lie+.016)/.0065)*np.clip(.62+.35*stock.soft(rng, h, w, 30), 0, 1.2)
-    # Damp paper swells across the grain and stands in long shallow waves.
-    near = np.exp(-np.clip(-lie, 0, 9)/.11)
-    fold = .5*np.sin(x*21+2.1*np.sin(y*3.1)+.6*stock.soft(rng, h, w, 120))+.33*np.sin(x*37-1.7*np.sin(y*5.3+1)+.8*stock.soft(rng, h, w, 90))
-    rise = fold*(.22+.78*near)*(1-.8*wet)+.13*stock.soft(rng, h, w, 34)*near+.035*stock.soft(rng, h, w, 9)*(1-wet)
+    # Water creeps on in lobes. A sheet has no coastline.
+    lie += .036*stock.soft(rng, h, w, 58)+.015*stock.soft(rng, h, w, 20)+.0022*stock.soft(rng, h, w, 7)
+    wet = stock.step(-.014, .018, lie)*(.80+.20*stock.step(.02, .12, lie))
+    line = np.exp(-np.abs(lie+.018)/.0055)*np.clip(.50+.40*stock.soft(rng, h, w, 34), 0, 1.1)
+    # Damp paper swells and has nowhere to go: it buckles, most where dry meets
+    # wet, and lies flat again where the water holds it down.
+    near = np.exp(-np.clip(-lie, 0, 9)/.10)
+    along = .5*np.sin(x*24+2.1*np.sin(y*3.1)+.7*stock.soft(rng, h, w, 120))
+    across = np.sin(y*33+2.6*np.sin(x*2.7+.6)+1.3*stock.soft(rng, h, w, 84))*(.5+.5*stock.soft(rng, h, w, 90))
+    buckle = 1.1-2.2*np.abs(stock.soft(rng, h, w, 46))
+    rise = (along+.62*across)*(.20+.70*near)*(1-.85*wet)+.26*buckle*near*(1-.75*wet)+.03*stock.soft(rng, h, w, 13)*(1-.7*wet)
     # The two folds stand up as ridges where they are still dry.
     for off in (x-wide*.501, y-.5):
-        rise += .55*np.exp(-np.abs(off)/.030)*(1-.85*wet)
-    rise = gaussian_filter(rise, 1.6)
+        rise += .50*np.exp(-np.abs(off)/.024)*(1-.85*wet)
+    rise = gaussian_filter(rise, 2.4)
     rise = (rise-rise.min())/(rise.max()-rise.min())
     picture = np.stack([wet, rise, np.clip(line, 0, 1)*(1-.6*wet)], -1)
     Image.fromarray(np.uint8(np.clip(picture, 0, 1)*255+.5)).save(out/"soaked.png", optimize=True)
