@@ -86,7 +86,8 @@ void fragment() {
 	// from the bezel over its rounded edge. The film rides with the telephone.
 	vec2 cloth = vec2(p.x+.569*p.y,p.z-.611*p.y)*1.1085;
 	vec4 marks = enamel ? texture(polish,cloth) : vec4(.0,.0,.4,.55);
-	float curve = COLOR.g;
+	vec4 form = clamp(COLOR,0.,1.);		// Past a rim it runs on beyond that.
+	float curve = form.g;
 	if (bed) {
 		// The broad cap is triangulated from the return. Work out the bevel
 		// here, or the whole plate would come out as polished as its edge.
@@ -95,9 +96,9 @@ void fragment() {
 		float arc = length(max(vec2(.0),abs(point)-span))-(red?.008:.006);
 		curve = mix(.138,curve,smoothstep(-.0036,-.00061,arc));
 	}
-	float recess = 1.-COLOR.b;
+	float recess = 1.-form.b;
 	float well = bed ? switch_shadow(UV) : 1.;
-	float cavity = mix(1.,COLOR.r,.55)*well*mix(1.,.62,smoothstep(.1,.8,recess));
+	float cavity = mix(1.,form.r,.55)*well*mix(1.,.62,smoothstep(.1,.8,recess));
 	if (clasp>0. && dot(fingers,fingers)<.005) cavity *= 1.-clasp*coverage(fingers);
 	cavity *= tap_shade(room_position);
 

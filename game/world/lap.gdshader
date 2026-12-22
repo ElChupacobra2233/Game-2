@@ -29,7 +29,6 @@ void fragment() {
 	float rub = nap.r*.45+nap.g*.46+nap.b*.09;
 	float metal = 0.;
 	float cavity = 1.;
-	if (!FRONT_FACING) NORMAL = -NORMAL;
 	if (part==3) {
 		metal = .82;
 		tone *= .99+grain.b;

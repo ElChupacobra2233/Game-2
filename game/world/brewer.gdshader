@@ -4,7 +4,6 @@ render_mode cull_disabled;
 uniform sampler2D patina : filter_linear_mipmap_anisotropic, repeat_enable;
 
 void fragment() {
-	if (!FRONT_FACING) NORMAL = -NORMAL;
 	vec3 wear = texture(patina,UV2*3.54).rgb;
 	vec3 ink = COLOR.rgb*(.763+.398*wear.r+.118*wear.g);
 	int finish = int(floor(UV.x));

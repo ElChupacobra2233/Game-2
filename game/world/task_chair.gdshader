@@ -30,7 +30,6 @@ void fragment() {
 	float grain=relief.x-.45;
 	float wear=relief.y;
 	float metal=0.;
-	if (!FRONT_FACING) NORMAL=-NORMAL;
 	if (kind==2 || kind==3) {
 		vec2 panel=back ? (p.xy-vec2(0.,.793))/vec2(.227,.153) : (p.xz+vec2(0.,.008))/vec2(.252,.232);
 		float edge=smoothstep(.783,.997,max(abs(panel.x),abs(panel.y)));

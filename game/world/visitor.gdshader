@@ -17,7 +17,6 @@ vec3 woven(vec3 normal, vec3 vertex, float height, float relief) {
 void fragment() {
 	int finish = int(floor(UV.x));
 	vec3 dye = COLOR.rgb;
-	if (!FRONT_FACING) NORMAL = -NORMAL;
 	vec3 field = texture(twill,UV2*6.61).rgb;
 	vec3 wear = texture(scuffs,UV2*2.94).rgb;
 	float rough = UV.y;

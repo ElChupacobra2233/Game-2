@@ -34,7 +34,6 @@ void fragment(){
 	float beads=smoothstep(.557,.695,wet.g);
 	float water=clamp(rolls*.37+beads+.74*wet.b,.0,1.);
 	float skin=.72+.51*dirt.g+.22*wet.b;
-	if(!FRONT_FACING) NORMAL=-NORMAL;
 	vec3 normal=NORMAL;
 	normal.xy+=vec2(.18*(wet.r-.48),.088*(wet.g-.48))*water+.084*(dirt.rg-.47);
 	float rough=clamp(.50-.30*water,.13,.64);

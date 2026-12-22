@@ -11,7 +11,6 @@ void fragment() {
 	vec3 colour = fabric.rgb*vec3(.73,.72,.65);
 	if (!FRONT_FACING) {
 		colour *= .46;
-		NORMAL = -NORMAL;
 	}
 	ROOM_SURFACE(room_linear(colour),min(.96,fabric.a+.115),0.,1.,vec3(0.))
 }

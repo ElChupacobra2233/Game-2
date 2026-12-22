@@ -267,11 +267,22 @@ vec3 room_unit(vec3 v, vec3 otherwise) {
 	return square>1e-10 && square<1e10 ? v*inversesqrt(square) : otherwise;
 }
 
+// The side of the face that is seen, taken from the face itself. The renderer
+// turns the normal of a back face round, which is wrong for a sheet that is
+// wound the other way. And with several samples to a pixel, its middle may lie
+// past the rim of a round part, where the normal has run on until it points
+// away from the eye: such a pixel would show the light of the far side.
+vec3 room_facing(vec3 n, vec3 p, vec3 v) {
+	vec3 face = cross(dFdx(p),dFdy(p));
+	n = dot(n,face)*dot(face,v)<0. ? -n : n;
+	return normalize(n+v*max(0.,.1-dot(n,v)));
+}
+
 RoomSurface room_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3 colour, float rough, float metal, float cavity, vec3 glow) {
 	vec3 n = mat3(to_world)*normal;
 	vec3 v = normalize(mat3(to_world)*view);
 	vec3 g = room_unit(room_normal,n);
-	g = dot(g,v)<0. ? -g : g;
+	g = dot(g,n)<0. ? -g : g;
 	vec3 r = reflect(-v,n);
 	RoomLight light = room_lit(room_position,g,n,r);
 	// At the rim of a thin part the renderer may read a vertex colour from
@@ -285,13 +296,17 @@ RoomSurface room_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 	// Widen the gloss by as much as the normal changes from pixel to pixel.
 	vec3 across = dFdx(n);
 	vec3 down = dFdy(n);
-	float spread = min(.5*(dot(across,across)+dot(down,down)),.18);
+	float change = .5*(dot(across,across)+dot(down,down));
+	float spread = min(change,.18);
 	s.grit = clamp(rough,.06,1.);
 	s.grit = sqrt(sqrt(min(1.,s.grit*s.grit*s.grit*s.grit+spread)));
 	float facing = clamp(dot(n,v),.03,1.);
 	vec3 fresnel = s.mirror+(max(vec3(1.-s.grit),s.mirror)-s.mirror)*pow(1.-facing,5.);
 	vec4 toward = room_polish(room_position,r,s.grit,smoothstep(.1,.75,light.contact),light.toward);
 	vec3 around = room_mix(toward,light.warm)+light.other;
+	// Where the normal turns half round inside one pixel, its direction there is
+	// a matter of luck. Do not let it find a lamp that the face does not see.
+	around = mix(around,min(around,light.falling),smoothstep(.12,.5,change));
 	s.seen = s.base*light.falling+fresnel*around*mix(cavity,1.,.3)+glow;
 	s.seen = max(vec3(0.),s.seen*(1.+room_grain(pixel)*.05));
 	return s;
@@ -299,7 +314,7 @@ RoomSurface room_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 
 // The radiance above is already complete, so hand it to the renderer as light
 // that falls on a white surface. That keeps it linear all the way.
-#define ROOM_SURFACE(colour, rough, metal, cavity, glow) NORMAL = room_unit(NORMAL,VIEW); RoomSurface room_face = room_surface(NORMAL,VIEW,INV_VIEW_MATRIX,FRAGCOORD.xy,colour,rough,metal,cavity,glow); room_seen = room_face.seen; room_base = room_face.base; room_mirror = room_face.mirror; room_rough = room_face.grit; ALBEDO = vec3(1.); IRRADIANCE = vec4(room_seen,1.); ROUGHNESS = 1.; METALLIC = 0.; SPECULAR = 0.;
+#define ROOM_SURFACE(colour, rough, metal, cavity, glow) NORMAL = room_facing(room_unit(NORMAL,VIEW),VERTEX,VIEW); RoomSurface room_face = room_surface(NORMAL,VIEW,INV_VIEW_MATRIX,FRAGCOORD.xy,colour,rough,metal,cavity,glow); room_seen = room_face.seen; room_base = room_face.base; room_mirror = room_face.mirror; room_rough = room_face.grit; ALBEDO = vec3(1.); IRRADIANCE = vec4(room_seen,1.); ROUGHNESS = 1.; METALLIC = 0.; SPECULAR = 0.;
 
 float room_facet(float nh, float a) {
 	float d = nh*nh*(a*a-1.)+1.;

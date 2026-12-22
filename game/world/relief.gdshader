@@ -168,8 +168,5 @@ void fragment() {
 			color*=1.-.37*cover;
 		}
 	}
-	if (!FRONT_FACING) {
-		NORMAL = -NORMAL;
-	}
 	ROOM_SURFACE(room_linear(clamp(color,vec3(.004),vec3(1.))),surface,metal,1.,vec3(0.))
 }
