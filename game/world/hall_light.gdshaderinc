@@ -20,7 +20,7 @@ const vec3 HALL_PANE = vec3(0.,1.604,7.976);
 const vec3 HALL_LAMP = vec3(.792,1.700,6.600);
 const vec3 HALL_DESK = vec3(.1,1.34,-.4);
 // Light from the desk that has already crossed the room several times.
-const float HALL_FILL = .0040;
+const float HALL_FILL = .0033;
 // The pane lights the room harder than the film shows it. Mirror images
 // follow what the eye sees in the glass.
 const float HALL_GLARE = .17;

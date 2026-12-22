@@ -41,6 +41,8 @@ static func fill(environment: Environment, brightness := 1.05) -> void:
 	# Glow moves the scene to a linear buffer, where overlapping lamps add up
 	# brighter. Take that back in the exposure and let the corners fall off.
 	environment.adjustment_enabled = true
-	environment.adjustment_contrast = 1.045
+	# Contrast belongs to the film above. Any of it here cuts the shadows off at
+	# pure black, and a photograph taken in a dark hall has none.
+	environment.adjustment_contrast = 1.
 	environment.adjustment_saturation = 1.06
 	for level in GLOW_LEVELS.size(): environment.set_glow_level(level,GLOW_LEVELS[level])

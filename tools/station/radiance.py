@@ -4,6 +4,7 @@ Run radiance.gd first to export the furnished station, then:
 
     python tools/station/radiance.py            # full quality, a few minutes
     python tools/station/radiance.py --draft    # noisier, under a minute
+    python tools/station/radiance.py --pack     # new shares in SIDES, no tracing
 
 Requires Mitsuba 3 (pip install mitsuba). Nothing here ships. The outputs are
 
@@ -52,18 +53,33 @@ FIELD_SIZE = (48, 72, 104)
 # tools/station/hall_finishes.py makes, with the share of dirt and damp that the
 # shaders lay over them.
 BOUNCE = {
-    'hall': (.063, .066, .047), 'plaster': (.063, .066, .047), 'panel': (.069, .035, .020),
-    'strap': (.035, .017, .010), 'trim': (.035, .017, .010), 'oak': (.033, .015, .008),
-    'acoustic': (.30, .29, .25), 'entry_tile': (.135, .112, .086), 'iron': (.040, .048, .043),
-    'shader_hall_door': (.034, .037, .031), 'ink_file_end': (.115, .122, .118),
+    'hall': (.063, .066, .047), 'plaster': (.063, .066, .047), 'panel': (.078, .036, .017),
+    'strap': (.032, .014, .006), 'trim': (.032, .014, .006), 'oak': (.033, .015, .008),
+    'acoustic': (.30, .29, .25), 'entry_tile': (.154, .128, .099), 'iron': (.040, .048, .043),
+    'shader_hall_door': (.031, .035, .029), 'ink_file_end': (.105, .120, .116),
     'arch': (.080, .085, .066), 'shader_hall_hardware': (.075, .08, .072),
-    'shader_hall_coat': (.23, .18, .10), 'shader_hall_finish': (.09, .05, .03),
+    'shader_hall_coat': (.36, .25, .11), 'shader_hall_spare': (.060, .065, .053), 'shader_hall_hook': (.05, .04, .03),
+    'shader_hall_finish': (.09, .05, .03),
     'papers': (.33, .276, .186),
 }
 METAL = {'steel': .34, 'chrome': .5, 'grille': .09, 'oxidized': .28, 'pewter': .3, 'brass': .3,
          'nickel': .42, 'satin': .45, 'tinned': .42, 'tube_steel': .55, 'rivets': .5, 'sill': .4, 'tack': .5}
 JAR = .079  # Square metres of glowing glass that the lantern's output refers to.
 WEIGHT = {'glass': (.18, .40, .42), 'lantern': (.86, .12, .02), 'office': (.45, .37, .18), 'annex': (.3, .4, .3)}
+
+# What the hall gets from the dispatch room: centre, half size, the way it
+# faces and its share. Each is traced in a scene of its own, because a
+# rectangle that shines also stands in the way of whatever lies behind it.
+# The shares are applied on packing and can be changed without a new trace.
+SIDES = {
+    # The lamp and the lit desk, eight metres straight up the hall from the
+    # door. The tubes themselves hide behind the lintel.
+    'desk': ((.1, 1.34, -.4), (.8, .46), '+z', .68),
+    # What the paint above the cabinet hands across to the coats, drawn
+    # together and turned up the way a cameraman would do it. Without it the
+    # right-hand side of the hall is a black hole behind an amber coat.
+    'coats': ((.80, 2.15, 5.05), (.25, .12), '-x', .76),
+}
 
 
 def linear(value):
@@ -134,7 +150,7 @@ class Tracer:
     """The furnished hall with exactly one group of sources switched on."""
 
     def __init__(self, layer, folder):
-        self.weight = np.array(WEIGHT['glass' if layer in ('figure', 'glass') else layer])
+        self.weight = np.array(WEIGHT['glass' if layer in ('figure', 'glass') else 'office' if layer in SIDES else layer])
         scene = {'type': 'scene'}
         for index, (name, points, stock) in enumerate(read(SOURCE)):
             if layer == 'annex' and name in ('shader_hall_hardware', 'shader_hall_print'):
@@ -166,10 +182,9 @@ class Tracer:
         elif layer == 'glass':
             scene['pane'] = panel(GLASS, PANE / 2, sky() * (1. - mask), '-z')
             scene['sill'] = panel((0., .0125, 7.934), (.465, .0060), 28., '-z')
-        elif layer == 'office':
-            # The lamp and the lit desk, eight metres straight up the hall
-            # from the door. The tubes themselves hide behind the lintel.
-            scene['desk'] = panel((.1, 1.34, -.4), (.8, .46), 1., '+z')
+        elif layer in SIDES:
+            centre, half, way, _ = SIDES[layer]
+            scene['side'] = panel(centre, half, 1., way)
         elif layer == 'annex':
             scene['door'] = panel((.93, 1.16, .5 * (OPENING[0] + OPENING[1])), (.44, 1.02), 1., '-x')
         self.scene = mi.load_dict(scene)
@@ -347,7 +362,7 @@ def soften(image, sigma):
 
 def bake_surfaces(args, folder, layers):
     shape, place, size = layout(TEXEL)
-    for k in ('figure', 'glass', 'lantern', 'office', 'annex', 'glass_seen', 'lantern_seen', 'contact'):
+    for k in ('figure', 'glass', 'lantern', *SIDES, 'annex', 'glass_seen', 'lantern_seen', 'contact'):
         layers.setdefault(k, np.zeros(size[::-1]))
     coarse = 24 if args.draft else 40
     direct, indirect = (24, 96) if args.draft else (96, 512)
@@ -357,8 +372,8 @@ def bake_surfaces(args, folder, layers):
         x, y = place[name][0] - GUTTER, place[name][1] - GUTTER
         layers[layer][y:y + padded.shape[0], x:x + padded.shape[1]] = padded
 
-    for layer in ('figure', 'glass', 'lantern', 'office', 'annex'):
-        if args.source and args.source not in (layer, {'figure': 'glass'}.get(layer)):
+    for layer in ('figure', 'glass', 'lantern', *SIDES, 'annex'):
+        if args.source and args.source not in (layer, 'glass' if layer == 'figure' else 'office' if layer in SIDES else ''):
             continue
         start = time.time()
         tracer = Tracer(layer, folder)
@@ -389,8 +404,8 @@ def bake_field(args, folder, fields):
     z, y, x = np.mgrid[:nz, :ny, :nx]
     points = np.stack([x, y, z], -1).reshape(-1, 3) * FIELD_STEP + FIELD_ORIGIN + FIELD_STEP * .5
     direct, indirect = (24, 48) if args.draft else (64, 256)
-    for layer in ('glass', 'lantern', 'office', 'annex'):
-        if args.source and args.source != layer:
+    for layer in ('glass', 'lantern', *SIDES, 'annex'):
+        if args.source and args.source not in (layer, 'office' if layer in SIDES else ''):
             continue
         start = time.time()
         parts = ['figure', 'glass'] if layer == 'glass' else [layer]
@@ -419,6 +434,8 @@ def encode(value, scale):
 
 
 def pack(layers, fields):
+    layers = {**layers, 'office': sum(share * layers[k] for k, (*_, share) in SIDES.items())}
+    fields = {**fields, 'office': [sum(share * fields[k][i] for k, (*_, share) in SIDES.items()) for i in (0, 1)]}
     order = ('figure', 'glass', 'lantern', 'office')
     scale = {k: float(np.quantile(layers[k], .9995)) for k in (*order, 'annex')}
     Image.fromarray(np.stack([encode(layers[k], scale[k]) for k in order], -1), 'RGBA').save(FINISHES / 'hall_light.png', optimize=True)
@@ -460,13 +477,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--draft', action='store_true')
     parser.add_argument('--only', choices=['surfaces', 'field'])
-    parser.add_argument('--source', choices=['glass', 'lantern', 'office', 'annex'],
+    parser.add_argument('--source', choices=['glass', 'lantern', 'office', *SIDES, 'annex'],
                         help='trace this source again and keep the others from the last bake')
+    parser.add_argument('--pack', action='store_true', help='write the maps again from the last bake')
     args = parser.parse_args()
-    if not SOURCE.exists():
+    if not args.pack and not SOURCE.exists():
         sys.exit('Export the station first: godot --headless --path game -s ../tools/station/radiance.gd')
     cache = ROOT / 'build/station/radiance_cache.npz'
     kept = dict(np.load(cache, allow_pickle=True)) if cache.exists() else {}
+    if args.pack:
+        return pack(kept['layers'].item(), kept['fields'].item())
     with tempfile.TemporaryDirectory() as folder:
         layers = kept['layers'].item() if 'layers' in kept else {}
         fields = kept['fields'].item() if 'fields' in kept else {}

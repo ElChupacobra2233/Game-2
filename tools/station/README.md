@@ -75,7 +75,7 @@ python tools/station/office_light.py --draft
 godot --headless --path game --import
 ```
 
-The first script of each pair writes the furnished room to `build/station`. The second traces it and packs the result into `game/world/finishes`. Leave out `--draft` for the final bake, which takes hours rather than minutes. `--source lantern` or `--layers lamp` repeats one source and keeps the others. Run one bake at a time. `quiet.py` takes the grain out of the light of the dispatch room and keeps its sum. The mean colours of the finishes stand in `BOUNCE` in `radiance.py` and have to follow a repaint.
+The first script of each pair writes the furnished room to `build/station`. The second traces it and packs the result into `game/world/finishes`. Leave out `--draft` for the final bake, which takes hours rather than minutes. `--source lantern` or `--layers lamp` repeats one source and keeps the others. What the hall gets from the dispatch room is a mixture of soft lights, listed with their shares under `SIDES` in `radiance.py`; after a change of shares alone, `--pack` writes the maps again without a trace. Run one bake at a time. `quiet.py` takes the grain out of the light of the dispatch room and keeps its sum. The mean colours of the finishes stand in `BOUNCE` in `radiance.py` and have to follow a repaint.
 
 Shaders of the hall light a surface with `hall_lit` and end in `hall_encode`. Shaders of the room end in `ROOM_SURFACE`. Engine lights are switched off for both, except those in the group `live`: the flashlight, the desk lamp's shadow, a ringing phone and the light that the water throws back through the window.
 

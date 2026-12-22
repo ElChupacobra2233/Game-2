@@ -57,6 +57,12 @@ void fragment() {
 		float bare = smoothstep(.42,.72,arris+.55*(wood.a-.5)+.12*pores.z);
 		albedo = hall_linear(wood.rgb)*(1.16+.36*smoothstep(.03,.08,stock.r));
 		albedo = mix(albedo,vec3(.105,.062,.036),.6*bare);
+		if (kind==9.) {
+			// Nobody varnished the shelves. Dust and damp cartons have turned the
+			// planks grey, and their edges are rubbed down to dry fir.
+			float grain = clamp(dot(albedo,vec3(.3,.5,.2))/.0245,.35,1.9);
+			albedo = mix(vec3(.082,.064,.051)*grain,vec3(.128,.103,.078),.6*bare);
+		}
 		// Every hand on the way out slides along the top of the rail.
 		float held = max(smoothstep(.6,.95,f.y)*step(.9,p.y),.8*smoothstep(.2,.7,arris));
 		rough = mix(wood.a,.48,held*(1.-.4*bare));

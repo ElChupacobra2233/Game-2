@@ -30,6 +30,7 @@ class Structure extends "res://world/station.gd":
 		elif mat is ShaderMaterial:
 			key = "shader_"+mat.shader.resource_path.get_file().get_basename()
 			if key in ["shader_boot","shader_payroll_glass","shader_claim"]: return
+			if key=="shader_hall_coat" and mat.get_shader_parameter("spare"): key = "shader_hall_spare"
 		pieces.append([key,item.global_transform,item.mesh])
 
 func _initialize() -> void:
