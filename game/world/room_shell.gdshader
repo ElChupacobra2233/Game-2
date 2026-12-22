@@ -13,8 +13,8 @@ uniform float close_up = .05;		// Slope of the pores that show close up.
 uniform float dull = .5;			// Nothing on these walls is wet.
 
 const float PITCH = .08;	// Tongue and groove, from the rail to the skirting.
-const float LIP = .0034;
-const float VEE = .0031;
+const float LIP = .0018;
+const float VEE = .0016;
 const vec3 OLIVE = vec3(.0650,.0680,.0485);	// What the paint is without its marks.
 const vec3 DRY = vec3(1.45,1.36,1.22);		// Boards that nobody walks past in a wet coat.
 const vec3 FADED = vec3(3.05,2.98,2.95);	// It gets the daylight of two windows in here.

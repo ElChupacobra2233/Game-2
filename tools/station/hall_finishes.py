@@ -279,8 +279,8 @@ def figure(r, wander, rough, fibre, x, y, sawn):
 def boards():
     """Varnished tongue and groove, 16 boards, from the dado down to the skirting.
 
-    From across the hall one board is told from the next by three things: how far
-    its varnish has worn, how it leans, and the dirt in the joint beside it.
+    Seen from across the hall it is one dark wall. Soot, damp and wear cross it in
+    patches as wide as a man, and the joints are no more than pencil lines.
     """
     s = Sheet(1.28, .86, 2048, 1376, 19310417, (True, False))
     r = s.rng
@@ -298,45 +298,46 @@ def boards():
     side = ((np.arange(wide * fine, dtype=F) + .5) / (wide * fine) - .5) * PITCH
     for b in range(count):
         cut = np.s_[:, b * wide:(b + 1) * wide]
-        made = figure(r, (drift[b], sink[b]), np.repeat(rough[cut], fine, 1), np.repeat(fibre[cut], fine, 1), side[None, :], s.y, .62)
+        made = figure(r, (drift[b], sink[b]), np.repeat(rough[cut], fine, 1), np.repeat(fibre[cut], fine, 1), side[None, :], s.y, .22)
         for field, part in zip((grain, knot, bark), made):
             field[cut] = part.reshape(rows, wide, fine).mean(2)
     pores = fade(2.1, 3.0, s.noise(.0016, .0011, 0., (1., 9.)))
-    stock = np.exp(lerp(np.log(tint((.232, .134, .079))), np.log(tint((.140, .076, .043))), grain[..., None]))
+    stock = np.exp(lerp(np.log(tint((.222, .128, .076))), np.log(tint((.164, .090, .051))), grain[..., None]))
     stock = cover(stock, tint((.062, .030, .016)), knot * .75)
     stock = cover(stock, tint((.018, .010, .006)), bark * .80)
     stock = cover(stock, tint((.040, .020, .011)), .40 * pores)
     warm = r.uniform(-1., 1., count).astype(F)[board]
-    stock = stock * (1. + warm[..., None] * tint((.10, .0, -.12)))
+    stock = stock * (1. + warm[..., None] * tint((.05, .0, -.06)))
 
     # Shape. A shallow V where the boards meet, and no two lie level.
     edge = PITCH * .5 - np.abs(off)
-    mouth = .0034
+    mouth = .0018
     ragged = .00020 * s.noise(.05, .004, .8, (1., 7.))
     groove = np.clip(1. - (edge + ragged) / mouth, 0., 1.)
     gap = 1. - fade(.0003, .0009, edge)
-    proud = r.uniform(-.00028, .00028, count).astype(F)[board]
+    proud = r.uniform(-.00016, .00016, count).astype(F)[board]
     lean = np.array([.022, -.017, .006, -.030, .012, .027, -.009, -.022, .018, -.004, .031, -.026, .009, -.014, .024, -.019], dtype=F)
-    tilt = lean[board] + (.007 * s.line(.90, .30, count, 1.3))[board, np.arange(rows)[:, None]]
+    tilt = .45 * lean[board] + (.007 * s.line(.90, .30, count, 1.3))[board, np.arange(rows)[:, None]]
     cup = (.00022 * (.35 + r.standard_normal(count))).astype(F)[board]
     height = proud + tilt * off + cup * (off / (.5 * PITCH))**2 + s.noise(.60, .20, 1.4, (1., 2.)) * .00022
     height = height + (knot - .8 * bark) * .00010
 
-    # Wear. Coats, crates and hips have gone through the varnish in long
-    # patches that end in a comb of streaks. Every board gave way by itself.
+    # Wear. Coats, crates and hips have gone through the varnish in patches that
+    # end in a comb of streaks. A joint only shifts them a little.
     own = np.array([.55, -.50, .20, .85, -.35, -.80, .35, -.10, .75, -.60, .05, .60, -.85, .30, -.20, -.45], dtype=F)[board]
     slow = s.line(1.1, .30, count, 1.3)[board, np.arange(rows)[:, None]]
-    comb = s.noise(.080, .005, 1.25, (1., 13.))
+    comb = s.noise(.080, .0024, 1.15, (1., 16.))
+    patch = s.noise(.46, .035, 1.55, (1., 1.5))
     touch = .75 * np.exp(-((up - .55) / .22)**2) - .22 * fade(.76, .93, up) - .35 * (1. - fade(.12, .34, up))
-    use = -.50 + .75 * own + .55 * slow + .50 * s.noise(.55, .16, 1.3, (1., 1.6)) + touch + .34 * comb
-    worn = fade(-1.05, 1.15, use)
-    bare = fade(1.00, 1.75, use + .20 * comb + .10 * s.noise(.010, .002, .7, (1., 8.)))
+    use = -.42 + .20 * own + .20 * slow + .80 * patch + touch + .40 * comb
+    worn = fade(-1.55, 2.05, use)
+    bare = fade(1.25, 2.35, use + .20 * comb + .10 * s.noise(.010, .002, .7, (1., 8.)))
 
     # Varnish. Brushed on upright, thick beside the joints and where nobody
     # could reach to rub it, and black with sixty years of coal smoke there.
     brush = s.noise(.012, .0018, .5, (1., 80.))
     pool = np.exp(-np.maximum(edge - mouth, 0.) / .0050)
-    body = .86 - .52 * worn + .16 * s.noise(.30, .06, 1.2, (1., 2.2)) + .030 * brush + .14 * pool + .05 * fade(.72, .95, up)
+    body = 1.10 - .66 * worn + .16 * s.noise(.30, .06, 1.2, (1., 2.2)) + .075 * brush + .10 * pool + .08 * fade(.72, .95, up)
     sag = np.zeros(s.shape, dtype=F)
     for _ in range(26):
         x, y, run = r.random() * 1.28, r.uniform(0., .7), r.uniform(.015, .09)
@@ -344,15 +345,21 @@ def boards():
         path = np.stack([x + .0012 * np.cumsum(r.standard_normal(7)) * .5, y + t * run], 1)
         s.mark(sag, path, r.uniform(.0016, .0034), r.uniform(.4, 1.), .8)
         s.mark(sag, path[-2:], r.uniform(.0030, .0046), 1., .8, False)
-    body = np.maximum(body + .30 * sag * (1. - worn), .28)
+    body = np.maximum(body + .30 * sag * (1. - worn), .16)
     seen = stock * np.exp(-body[..., None] * tint((.85, 1.10, 1.32)))
-    smoke = np.clip(.18 * (1. - worn) + .08 * s.noise(.20, .03, 1.2, (1., 3.)), 0., .8)
+    # Rubbed thin it lets the red heart of the wood through.
+    glow = fade(.42, .86, worn + .10 * comb)
+    seen *= 1. + glow[..., None] * (tint((1.19, 1.00, .77)) - 1.)
+    smoke = np.clip(.24 * (1. - worn) + .10 * s.noise(.20, .004, 1.2, (1., 3.)), 0., .8)
     seen = cover(seen, tint((.0240, .0155, .0100)), smoke)
     # Hands and damp went over the wall as a whole and did not stop at a joint.
     cloud = s.noise(.42, .035, 1.5, (1., 1.7))
-    seen *= np.exp(-.34 * fade(-.3, 1.9, cloud) + .10 * fade(.4, 2., -cloud))[..., None]
+    seen *= np.exp(-.46 * fade(-.4, 1.9, cloud) + .16 * fade(.4, 2., -cloud))[..., None]
+    # Dust stuck in the last coat, and pinholes where bubbles broke.
+    mote = s.noise(.0042, .0012, .2)
+    seen *= (1. + .35 * fade(2.2, 3.4, mote) - .35 * fade(2.2, 3.4, -mote))[..., None]
     # Bare wood goes grey and takes dirt into its soft rings.
-    dry = stock * tint((.62, .60, .60)) * (1. - .22 * fade(.0, 1.6, s.noise(.02, .003, .7, (1., 10.))))[..., None]
+    dry = stock * tint((.80, .66, .50)) * (1. - .22 * fade(.0, 1.6, s.noise(.02, .003, .7, (1., 10.))))[..., None]
     seen = cover(seen, dry, .85 * bare)
 
     # Crazing. Under the dado the oldest varnish has shrunk into little plates.
@@ -402,8 +409,8 @@ def boards():
 
     # The joints are black. Beside them the brush left a dark line that never
     # gets wiped, and here and there an edge is rubbed down to pale wood.
-    height -= groove * mouth * .90 + gap * .0012
-    shore = np.exp(-(np.maximum(edge - .5 * mouth, 0.) / .0036)**1.4) * np.clip(.62 + .42 * s.noise(.16, .012, 1.2, (1., 4.)), 0., 1.2)
+    height -= groove * mouth * .90 + gap * .0008
+    shore = np.exp(-(np.maximum(edge - .5 * mouth, 0.) / .0024)**1.4) * np.clip(.30 + .42 * s.noise(.16, .012, 1.2, (1., 4.)), 0., 1.2)
     seen *= np.exp(-.72 * shore)[..., None]
     dirt = fade(.25, .95, groove)
     seen *= (1. - .58 * dirt)[..., None] * (1. - .85 * gap)[..., None]
@@ -415,7 +422,7 @@ def boards():
     seen = cover(seen, tint((.050, .043, .034)), .40 * lint)
 
     # What is left of the varnish shines. Where it has gone the wood is dull.
-    gloss = .760 + .025 * s.noise(.40, .08, 1.2, (1., 2.)) + .014 * comb + r.uniform(-.045, .045, count).astype(F)[board] - .085 * fade(.70, .93, up)
+    gloss = .760 + .025 * s.noise(.40, .08, 1.2, (1., 2.)) + .014 * comb + r.uniform(-.018, .018, count).astype(F)[board] - .085 * fade(.70, .93, up)
     gloss = lerp(gloss, .80, .8 * worn)
     gloss = lerp(gloss, .87, bare)
     gloss += .05 * craze + .12 * bloom + .08 * mould + .10 * soak + .20 * dirt + .08 * np.clip(shore, 0., 1.)
@@ -1234,7 +1241,8 @@ def steel():
     # Olive grey out of the oven, then smoke, hands and damp.
     cloud = s.noise(.34, .030, 1.35, (1., 1.3))
     small = s.noise(.050, .003, 1.05, (1., 1.6))
-    seen = tint((.1120, .1180, .1100)) * (1. + .09 * cloud + .018 * small + .008 * peel)[..., None]
+    runs = s.noise(.060, .0016, 1.0, (1., 18.))
+    seen = tint((.1010, .1130, .1060)) * (1. + .13 * cloud + .050 * small + .060 * runs + .012 * peel)[..., None]
     gloss = .43 + .022 * cloud + .008 * small
     sag = np.zeros(s.shape, dtype=F)
     for _ in range(16):
@@ -1244,7 +1252,7 @@ def steel():
     height += s.soften(sag, .0009) * .00022
     # The drawers have yellowed under hands and smoke. The side kept its colour.
     kept = (1. - fade(.315, .345, s.x)) * fade(-.004, .006, s.x) + fade(.752, .760, s.x)
-    seen *= 1. + kept[..., None] * (tint((1.10, 1.24, 1.44)) - 1.)
+    seen *= 1. + kept[..., None] * (tint((1.18, 1.26, 1.36)) - 1.)
     stain = fade(.4, 3.0, .85 * s.noise(.24, .030, 1.6, (1., 2.2)) + .10 * s.noise(.03, .005, 1., (1., 3.)) + .45 * cloud)
     stain *= lerp(1., .55, fade(.315, .345, s.x))
     seen *= np.exp(-stain[..., None] * tint((.50, .53, .55)))
@@ -1266,8 +1274,8 @@ def steel():
     rub = push + ragged
     near = fade(.12, .60, push)
     thin = fade(.10, 1.20, faint + .8 * ragged) * fade(.03, .45, faint)
-    # Near the edge it breaks up into crumbs.
-    gone = .94 * fade(1.06, 1.24, rub + .15 * s.noise(.0060, .0020, .7)) * near
+    # Towards its edge it breaks up into crumbs and has no outline.
+    gone = .86 * fade(.92, 1.62, rub + .30 * s.noise(.0060, .0016, .9)) * near
     wiped = .75 * fade(.315, .345, s.x)  # The clerk keeps the drawers clean.
     nick = fade(3.75, 4.15, s.noise(.0062, .0020, .2) + .6 * fade(.3, 1.6, cloud) + .9 * push - wiped)
     fleck = fade(3.65, 4.05, s.noise(.0034, .0014, 0.) + .9 * push - wiped)
@@ -1278,7 +1286,7 @@ def steel():
     seen = cover(seen, primer * lerp(.55, 1., gone[..., None]), chip)
     outside = s.reach(chip > .5)
     lip = np.exp(-(outside / .0010)**2) * (1. - chip)
-    height -= s.soften(chip, .0005) * .00009
+    height -= s.soften(chip, .0006) * .00004
     gloss = lerp(gloss, .62, chip)
     # Rust comes through the primer in specks, thickest at the bottom of the
     # patch where the damp stood.
@@ -1294,7 +1302,7 @@ def steel():
         s.mark(trail, np.stack([x + .0004 * np.cumsum(r.standard_normal(7)), y + t * r.uniform(.01, .10)], 1), r.uniform(.002, .005), r.uniform(.3, .9), .9)
     seen = cover(seen, tint((.058, .031, .015)), .60 * s.soften(trail, .0011))
     seen = cover(seen, tint((.040, .019, .009)) * (.8 + .4 * r.random(s.shape, dtype=F))[..., None], .92 * spots)
-    height += s.soften(spots, .0005) * .00009 + s.soften(spots, .0004) * .000025 * s.noise(.003, .0015, .2)
+    height += s.soften(spots, .0006) * .00005 + s.soften(spots, .0004) * .000018 * s.noise(.003, .0015, .2)
     gloss = lerp(gloss, .86, np.clip(spots + .35 * trail, 0., 1.))
 
     # Four pulls, four dark smears. The tidemark is from the last flood.
@@ -1317,7 +1325,7 @@ def steel():
     dust = .08 * fade(-.8, 1.8, s.noise(.16, .020, 1.2)) + .12 * fade(2.8, 3.5, s.noise(.004, .0016, .1))
     seen = cover(seen, tint((.105, .092, .070)), dust * .6)
     gloss = np.clip(gloss + .4 * dust, .2, .92)
-    seen = cover(seen, tint((.013, .010, .007)), lerp(.55, .12, near) * lip)
+    seen = cover(seen, tint((.013, .010, .007)), lerp(.55, .03, near) * lip)
     s.save('steel', seen, gloss, height, s.open(height, .0016, .005) * (1. - .25 * lip), metal=np.clip(1. - np.maximum(np.maximum(chip, spots), .30 * thin), 0., 1.))
 
 

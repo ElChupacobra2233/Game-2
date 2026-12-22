@@ -14,8 +14,8 @@ uniform sampler2D legend : source_color, filter_linear_mipmap_anisotropic, repea
 uniform bool labelled = false;		// County plate and tape on the filing cabinet.
 
 const float PITCH = .08;	// Tongue and groove, from the dado to the skirting.
-const float LIP = .0034;
-const float VEE = .0031;
+const float LIP = .0018;
+const float VEE = .0016;
 
 // Look into the V between two boards. The near side of it is out of sight
 // for anybody who looks along the wall.
@@ -90,7 +90,7 @@ void fragment() {
 	if (flank) {
 		g = normalize(g-vec3(0.,0.,.32));
 		stands_at.x += .03;
-		albedo *= boarded ? vec3(1.42,1.80,3.10) : vec3(2.15,2.15,2.45);
+		albedo *= boarded ? vec3(1.44,1.66,2.30) : vec3(2.15,2.15,2.45);
 	}
 	// Years of heat have blistered the paint round the lantern.
 	vec3 lamp = p-HALL_LAMP;
