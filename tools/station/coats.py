@@ -13,7 +13,8 @@ glass and the lantern goes into the vertices.
 
 The amber coat hung last night on somebody. Its arms were at his sides when he
 hung it up, so they hang straight, open at the cuffs, with a soft place where
-an elbow was.
+an elbow was. Its throat is snapped shut, and it has turned on its loop until
+one shoulder stands out from the wall.
 
 Cloth never falls the same way twice when anything about it changes, so the
 three falls that hang in the game are stored in coat/falls. Run python
@@ -59,7 +60,8 @@ COATS = {
                            ('parted', 2), ('spin', 30.), ('leaf', 'r', 1., 7.), ('leaf', 'l', .5, 5.), ('rest', 20),
                            ('elbow', 'l', .11, .335, .05, .036, .024, .014, (.60, -.80), .075, .095, 3., .012),
                            ('rest', 12), ('folds', .6, 41, 'l'), ('folds', .5, 42, 'r'), ('cuffs',), ('rest', 8),
-                           ('parted', 2), ('calm', 5), ('swing', 60.), ('parted', 2), ('calm', 5)], grains=2,
+                           ('parted', 2), ('calm', 5), ('swing', 60.), ('parted', 2), ('leaf', 'l', 1.8, 3.),
+                           ('leaf', 'r', 1.4, 8.), ('shut',), ('rest', 16), ('parted', 2), ('calm', 5)], grains=2,
                        finest=dict(B=2.2e-5, cling=1., crumple=1.9, firm=4., collar=10., tuck=.05, gap=.012, tape=.05),
                        last=[('cuffs',), ('rest', 10), ('parted', 2, 4), ('calm', 4)]),
     'coat_dark_a': dict(z=6.38, cloth=dict(WORN, B=4e-5, crumple=1.6, wseed=5), tucks=(.09,),

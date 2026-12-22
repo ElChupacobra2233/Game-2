@@ -92,8 +92,9 @@ void fragment() {
 		float dirt = clamp(1.-3.*light,0.,1.);
 		albedo = mix(vec3(.064,.069,.056)*clamp(.45+1.6*light,.82,1.5),vec3(.084,.071,.053),.75*dirt);
 	}
-	// Amber that has soaked for a night is deeper than the dye on the sheet.
-	else albedo *= vec3(.86,.80,.62);
+	// Amber that has soaked for a night is deeper than the dye on the sheet,
+	// under a bloom that rubber gets with age.
+	else albedo = albedo*vec3(.90,.82,.66)+vec3(.008,.007,.006);
 	if (side<.5) albedo = vec3(dot(albedo,vec3(.3,.5,.2)))*(spare ? vec3(.7,.75,.6) : vec3(.36,.27,.17));
 	float water = form.a*side;
 	albedo *= 1.-.34*water;
@@ -118,7 +119,7 @@ void fragment() {
 	// A cell of the field smears the lamp over faces that only graze it. On
 	// folds this small the edge of its light is sharp.
 	float turned = smoothstep(-.10,.62,dot(n,normalize(HALL_DESK-p)));
-	h.room *= mix((spare ? 1.5 : .8)*deep,vec3(1.),seen.g*turned)*mix(spare ? .75 : .34,spare ? 1.30 : .82,turned)*cavity*open;
+	h.room *= mix((spare ? 1.5 : .8)*deep,vec3(1.),seen.g*turned)*mix(spare ? .75 : .38,spare ? 1.30 : 1.02,turned)*cavity*open;
 	// The two dark coats hang between the amber one and the door.
 	// Edge on, dents and creases hide most of the pane from one another.
 	float along = smoothstep(.06,.42,dot(g,v));
@@ -160,7 +161,7 @@ void fragment() {
 	vec3 turn_x = dFdx(g);
 	vec3 turn_y = dFdy(g);
 	float skin = clamp(.095+.022*grain+.10*bead*(1.-fine),.095,.40);
-	skin = pow(pow(skin,4.)+min(.22*(dot(turn_x,turn_x)+dot(turn_y,turn_y)),.028),.25);
+	skin = pow(pow(skin,4.)+min(.16*(dot(turn_x,turn_x)+dot(turn_y,turn_y)),.020),.25);
 	// A bead is a dome of about a millimetre. It mirrors the lamp in one speck,
 	// which is much brighter than the skin around it and smaller than a pixel.
 	float dome = bead*fine;
