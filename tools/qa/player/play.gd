@@ -916,6 +916,10 @@ func hear_out() -> bool:
 	await skip_speech()
 	return check(not game.dialogue.busy(),"Let them finish")
 
+## The west booth only rings somebody who has heard both tapes of the bus.
+func only_cal() -> bool:
+	return check(rang_back==["medic","2174"] and not game.shift.state.seen.has("heard:bus_saved_1"),"No bell from the booth without a comparison: "+str(rang_back))
+
 func answer_red(id: String) -> bool:
 	if not await interact("red"): return false
 	if not check(game.items.receiver=="red" and game.shift.state.read.has(id),"Answer future "+id): return false

@@ -119,7 +119,8 @@ func rescue() -> bool:
 	await dismiss()
 	if not await advance("medic") or not await answer_red("medic"): return false
 	if not await radio("154.3","fire_run") or not await answer_back("medic",720): return false
-	if not await advance("relay",["2174","0188"]): return false
+	if not await advance("relay",["2174"]): return false
+	if not only_cal(): return false
 	if not check(s.bus_result=="saved" and s.voice_log.has("bus"),"Intercept succeeds without a pin and the report arrives"): return false
 	var confirmed:=evidence()
 	if not await open_chart() or not await read_chart(): return false
