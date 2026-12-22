@@ -1007,6 +1007,22 @@ func busy_at_the_stamp() -> void:
 		check(game.shift.ending_id=="nine_minutes" and game.shift.time==STAMP and not game.dialogue.busy(),"The stamp with "+what)
 		aftermath()
 		check(game.modal=="" and game.sound._receiver=="" and not game.hud.reading,"Everything put down for the closing scene, "+what)
+	# Kit's tape runs for a minute. Started in the last second, it must not
+	# hold the closing scene in the dark.
+	waiting()
+	game.shift.tick(2991.-game.shift.time)
+	check(until_cue("whisper"),"The voice")
+	step(.3)
+	game.dialogue.skip()
+	until_time(STAMP-.8)
+	game.use("tape")
+	step(.5)
+	check(game.dialogue.current.id.begins_with("handover_") and game.dialogue.queue.size()>3,"The tape runs")
+	until_time(STAMP)
+	for i in 30: game._process(DT)
+	check(game.dialogue.current.id=="coda_vega_0" and game.dialogue.queue.is_empty(),"Vega has the floor")
+	for i in 420: game._process(DT)
+	check(game.mode=="ending","And the night closes on time")
 
 func captions_off() -> void:
 	waiting()
