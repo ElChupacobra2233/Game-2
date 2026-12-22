@@ -1,7 +1,7 @@
 extends "watch.gd"
 ## Open Fitch's service message during the live watch. Keep both intervals
 ## private all the way to the final call, even through a save and restore.
-const PLATE := Vector3(-.263,1.298,7.851)
+const PLATE := preload("res://world/entry_contact.gd").CENTER
 var assisted := "--assisted" in OS.get_cmdline_user_args()
 var inside: Array[float] = []
 var outside: Array[float] = []
@@ -64,7 +64,7 @@ func reach_door() -> bool:
 	if not await look_at_object("door"): return false
 	if not await look_at_object("peephole"): return false
 	await glance(PLATE-game.player.camera.global_position)
-	if not check(game.player.target=="strike","Aim between the peephole and the door bolt"): return false
+	if not check(game.player.target=="strike","Aim at the contact plate beside the door"): return false
 	await frames(35)
 	await snapshot("entry-aim")
 	if pad: await use()

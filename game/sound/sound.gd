@@ -26,6 +26,7 @@ const ROAD := Vector3(-5.,1.5,-5.5)
 const CLOCK := Vector3(1.528,1.703,-1.60)
 const BREAKER := Vector3(3.55, 1.4, 2.64)
 const DOOR := Vector3(0, 1.25, 8)
+const PLATE := preload("res://world/entry_contact.gd").CENTER
 const PATCH := Vector3(4.46, 1.45, 6.01)
 const SELECTOR := Vector3(2.18, 1.25, 4.77)
 const CELLS := Vector3(2.77, 0.89, 7.55)
@@ -790,7 +791,7 @@ func fx(id: String, instrument := "") -> void:
 			var where := Vector3(_rng.randf_range(-9, 9), 4.2, -12.0)
 			thunder_at(where)
 		"strike_1","strike_2","strike_3":
-			_shot(id,.58,Vector3(-.263,1.298,7.851),2.4)
+			_shot(id,.58,PLATE,2.4)
 		"reply_1","reply_2","reply_3":
 			_shot(id,.96,DOOR,5.6)
 		"turn":
