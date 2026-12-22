@@ -11,6 +11,11 @@ The current [director’s report](DIRECTORS_REPORT.md) identifies the source of 
 | Emergency history at `6e2a478` | Both early-dispatch reminders reproduced, 30,154 checks passed after repair | Simulation across 340 paths |
 | Competing use of the recorder at `e53c952` | Six failures reproduced, then 201 evidence checks passed | Campaign simulation including two unfinished comparisons |
 | Exit and keyboard fixes in `a123f867` | 366 recovery checks, 173 transfers, 47 evidence host checks and 67 terminal checks passed | Separate headless runs during development. Injected input, simulated blocked writes and disposable profiles |
+| Unskipped Extended run at `a123f867` | The Long Book, 400 checks passed, 364 of 364 clips completed, 3.0 s between warning and knock | Headless production clock with a private virtual audio output. The route elapsed time was 13,415.4 seconds |
+| Known route at `a123f867` | 135 checks passed, 29 rescues, zero red pickups, one CRT replay and both unattended lines | Scripted headless route with no standby in 0.2 s steps |
+| Controller soak at `ca453a03` | All seven endings on each of six runs | Simulated events at 1280 × 800 with alternating flat and physical controls |
+| First package tests at `a123f867` | 135 of 139 standalone and 169 of 175 Extended stages passed | Both exports stopped. The following row covers isolated checks after correcting stale test assumptions |
+| Targeted repeats through `74089e8e` | Reference 38 per edition, lamp 218 per edition, Kit 44 keyboard and 53 controller, acoustic stamp 466, pressure 4,798 and evidence 201 | Headless tests. The full reruns use separate fresh staging folders |
 
 These results do not cover blind play, a physical pad, output through speakers or actual PC and handheld frame rates.
 

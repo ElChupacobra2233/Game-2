@@ -390,3 +390,16 @@ The private timing review pairs each interval with the preceding recording, the 
 The separate Extended run at play speed reached The Long Book and passed all 400 checks. All 364 clips on that route finished. It logged 44 ordinary pauses above 90 seconds, totalling 6,123.7 seconds. Standby was offered throughout. A task was visible for 270.3 seconds. The route ran for 13,415.4 wall seconds under a 20 Hz cap with a virtual PulseAudio output. The process peaked at 918.9 MiB. This test is headless and uses scripted commands.
 
 On the previous candidate ca453a03, six headless controller runs each completed all seven endings. The physical and flat control modes alternated. Both use injected events. On a separate 720p software desktop the standalone game saved and restored the desk at 23:47:04, accepted 6211 and displayed Ora’s answer. The first phone probe accepted an empty display during pickup. I verified the final number by looking at the frame and changed the probe to require the actual sequence of LCD digits before calling.
+
+
+## Why those six checks failed
+
+The differences were in the verification scripts. The new archive run uses `74089e8e`. The game files outside the tests match `a123f867` byte for byte. These focused results establish the repaired checks. Both full runs started again from Git archives.
+
+* **Answering Cal.** The line belongs to the operator as soon as they lift the receiver. The pickup animation takes about 161 ms to reach the click. The first call now has to be queued and silent at frame nine and start playback at frame ten in the 60 Hz simulation. The Kit test passed 44 keyboard and mouse checks and 53 controller checks. The reference test passed 38 checks per edition, including the directory, the sound cue with subtitles off and the spoken transcript.
+* **Turning on the light.** The reflector is dim on the first frame while the ballast warms. Comparing that frame to a fully lit lamp gave two false failures. Both editions passed 218 checks, including the warm-up, fade and steady setting.
+* **Opening the door.** Pat’s safe forecast gives way to the first hazard again. The alert has to identify the original, leave the safe copy available and beep only once. All 466 acoustic checks passed.
+* **Remembering the wedding.** Finishing June’s sentence records the first time the operator heard the detail. Replaying it must leave the time, dispatch orders and surrounding state alone. The pressure run passed 4,798 checks and the separate evidence run passed 201.
+* **Reading 6211.** The new desktop probe rejected the empty pickup frames and read 6, 62, 621 and 6211 in sequence from a fresh Extended source run. I inspected all four frames. Ora’s answer still appeared. The test used a virtual 640 × 360 display and synthetic input.
+
+The [1080p survey](docs/qa/performance.md) now includes the original room, the revised room and the revised room without shadows. The last view removes 504 draws. It also lets the patch of light on the desk run right up to the red telephone. Keep the contact shadows under the case and cable in the target hardware comparison. The measured wall times include synchronized readback on the software renderer.
