@@ -15,6 +15,8 @@ const LATE_PHOTO := preload("res://art/photo_late.png")
 const WALNUT := preload("res://desk/walnut.jpg")
 const WEAR := preload("res://desk/bakelite.png")
 const Display := preload("res://desk/terminal.gd")
+const Stock := preload("res://world/stock.gd")
+const Room := preload("res://world/room.gd")
 const ReceiverLead := preload("res://desk/receiver_lead.gd")
 const RADIO_FACE := Vector3(-.047982,0.,.998848)
 const IVORY_CASE := Vector3(.785,.85,.785)
@@ -43,8 +45,6 @@ var _display := Display.new()
 var _tuner := Display.new(true)
 var _fixture := preload("res://fixtures/lamp.gd").new()
 var _task: SpotLight3D
-var _bounce: OmniLight3D
-var _spill: OmniLight3D
 var _drawer: MeshInstance3D
 var _drawer_handle: StaticBody3D
 var _drawer_speed := .0
@@ -73,7 +73,6 @@ var _fan: MeshInstance3D
 var _blades: MeshInstance3D
 var _phones := {}
 var _power := true
-var _overhead := true
 var _lamp := false
 var _missing := false
 var _print_glass := preload("res://art/exchange_glass.gd").new()
@@ -222,6 +221,7 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 					mat.metallic_specular = .15
 				elif key != "Reflector":
 					mat.albedo_color = LEDs[key].darkened(.58)
+			if Stock.takes(_mats[key]): _mats[key] = Stock.from(_mats[key])
 		instance.set_surface_override_material(i,_mats[key])
 		if key=="Wood":
 			_mats[key]=preload("res://duty/oak.gd").replace(instance,i)
@@ -231,21 +231,6 @@ func _lights() -> void:
 	_fixture.lamp.position = Vector3(.691,.7602,-.14)
 	_fixture.mic.position = Vector3(-.038,.7602,-.072)
 	_task = _fixture.task
-	_spill = OmniLight3D.new()
-	add_child(_spill)
-	_spill.position = Vector3(-.395,.972,.042)
-	_spill.omni_range = .644
-	_spill.light_specular = 0.
-	# Diffuse return from the paper, close to the lacquered radio face.
-	_bounce = OmniLight3D.new()
-	add_child(_bounce)
-	_bounce.position = Vector3(.091,1.004,.10)
-	_bounce.omni_range = .616
-	_bounce.omni_attenuation = .74
-	_bounce.light_specular = .55
-	_bounce.light_color = Color("ffc07c")
-	_spill.light_color = Color("ff9734")
-	_spill.omni_attenuation = .86
 
 func _hit(center: Vector3, size: Vector3, action := "", yaw := 0.) -> StaticBody3D:
 	var body := StaticBody3D.new()
@@ -397,6 +382,7 @@ func _phone(kind: String, side: float) -> void:
 	glow.omni_attenuation = 1.03
 	glow.light_specular = .18
 	glow.light_color = Color("ff5f23" if side > 0. else "ffad38")
+	glow.add_to_group(Room.LIVE)
 	glow.visible = false
 	_phones[kind.to_lower()] = {
 		"hook":hook,"closed":hook.position,"body":body, "handset":handset, "hull":hull, "side":side, "cord":fixed_cord,
@@ -435,11 +421,9 @@ func sync(state: Dictionary) -> void:
 	_afterimage = state.get("afterimage",false)
 	_lift_red = clampf(float(state.get("lift_red",0.)),0.,1.)
 	var mains: bool = state.get("power",true)
-	var overhead: bool = mains and state.get("lights",true)
 	var lamp: bool = mains and state.get("lamp",true)
-	_print_glass.sync(state,lamp)
-	if not _initialized or mains != _power or lamp != _lamp or overhead != _overhead:
-		_overhead = overhead
+	_print_glass.sync(state)
+	if not _initialized or mains != _power or lamp != _lamp:
 		_power = mains
 		_lamp = lamp
 		_set_power()
@@ -462,7 +446,7 @@ func sync(state: Dictionary) -> void:
 		# Cache the mesh before the first pickup without instancing either arm.
 		_grip_script = load("res://desk/hand.gd")
 	_dialer.show_hands(_hands,_sway)
-	_vhf.styling(_hands and _sway>0.,_lamp,_overhead)
+	_vhf.styling(_hands and _sway>0.)
 	_dialer.connected(str(state.get("number","")) if _hand=="beige" else "")
 	_reduce_flashes = state.get("reduced_flashes",false)
 	var ring := str(state.get("ringing",""))
@@ -500,39 +484,21 @@ func sync(state: Dictionary) -> void:
 		_initialized = true
 
 func _set_power() -> void:
-	_fixture.ceiling(_overhead)
-	_suspension.set_shader_parameter("mains",_overhead)
-	_suspension.set_shader_parameter("lamp",_lamp)
-	for name in ["RedLacquer","RedCable","IvoryResin","IvoryCable","Case","CaseDark","RedBed","IvoryBed","Iron","Rim","Keytops","RedKeys"]:
-		if _mats.has(name):
-			_mats[name].set_shader_parameter("lamp",_lamp)
-			_mats[name].set_shader_parameter("mains",_overhead)
-	for p in _phones.values():
-		p.lead.material.set_shader_parameter("lamp",_lamp)
-		p.lead.material.set_shader_parameter("mains",_overhead)
-		if p.arm!=null:
-			p.arm.illuminate(_lamp,_overhead)
-	if _knock!=null:
-		_knock.illuminate(false,_overhead)
 	_mats.LevelGlass.set_shader_parameter("brightness",.79 if _power else .39)
 	_vhf.power(_power)
-	_dialer.illumination(_lamp,_overhead)
+	_dialer.illumination(_lamp)
 	_fixture.power(_lamp)
-	_mats.Wood.set_shader_parameter("lamp_on",_lamp and _power)
-	_spill.light_energy = .054 if _power else .022
-	_bounce.light_energy = .112 if _lamp else (.022 if _overhead else .0)
 	_mats.RadioLed.emission_energy_multiplier = .54 if _power else .28
 	_mats.SystemLed.emission_energy_multiplier = .61 if _power else .3
 	_mats.Meter.emission_energy_multiplier = .46 if _power else .26
 	_display.set_shader_parameter("brightness",1.0 if _power else .62)
-	_display.set_shader_parameter("lamp",_lamp)
-	_display.set_shader_parameter("mains",_overhead)
 	_tuner.set_shader_parameter("brightness",1.0 if _power else .5)
+	Room.terminal(1. if _power else .5)
 
 func _process(delta: float) -> void:
 	_elapsed += delta
 	if _writer!=null and _writer.visible:
-		_writer.advance(delta,_hands,_sway,_lamp)
+		_writer.advance(delta,_hands,_sway)
 	if _knock!=null and _knock.visible:
 		if _hands:
 			_knock.advance(delta,_sway)
@@ -546,7 +512,7 @@ func _process(delta: float) -> void:
 	_coffee.drift(delta,_fan,_running)
 	_slide_drawer(delta)
 	var blink := _power and not _reduce_flashes and fmod(_elapsed,2.79)<.173
-	var disk: StandardMaterial3D = _mats.DiskLed
+	var disk: Stock = _mats.DiskLed
 	if (disk.emission_energy_multiplier > 0.) != blink:
 		disk.emission_energy_multiplier = .69 if blink else 0.
 	_update_instruments(delta)
@@ -572,7 +538,6 @@ func _receivers(delta: float, restored := false) -> void:
 			phone.arm = _grip_script.new()
 			add_child(phone.arm)
 			phone.arm.fit(phone.casting)
-			phone.arm.illuminate(_lamp,_overhead)
 		var reaching := 0.
 		if not _hands:
 			phone.reach = .0
@@ -863,7 +828,7 @@ func write(tip: Vector3, down: bool, active: bool, clearance := .0) -> Vector3:
 		add_child(_writer)
 	_writer.place(tip,down,active,clearance)
 	if active:
-		_writer.advance(.0,_hands,_sway,_lamp)
+		_writer.advance(.0,_hands,_sway)
 		return _writer.global_position
 	return tip
 
@@ -873,7 +838,6 @@ func knock_enter(camera: Camera3D, center := Vector3.ZERO) -> void:
 	if _knock==null:
 		_knock = load("res://desk/knock.gd").new()
 		add_child(_knock)
-		_knock.illuminate(false,_overhead)
 	_knock.enter(camera,center,_sway)
 
 func knock_tap() -> void:

@@ -65,15 +65,6 @@ func reset() -> void:
 	offset = Vector3.ZERO
 	tilt = .0
 
-func illuminate(lamp: bool, overhead: bool) -> void:
-	for key in _materials:
-		var material: ShaderMaterial = _materials[key]
-		if key in ["Palm","Nail"]:
-			material.set_shader_parameter("lamp",lamp)
-			material.set_shader_parameter("ceiling",overhead)
-		else:
-			material.set_shader_parameter("lit",lamp or overhead)
-
 func contact(finish: ShaderMaterial, amount: float) -> void:
 	# Share the hand's origin with the moving hard shell. The left hand
 	# mirrors its grip, while the two cabinets can face different walls.

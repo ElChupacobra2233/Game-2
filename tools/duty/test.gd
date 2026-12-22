@@ -1,6 +1,7 @@
 extends SceneTree
 ## Check the table from floor, seat and standing height. A journal edit should
 ## not allocate another viewport, and no gameplay content belongs on the title.
+const Traced := preload("res://../tools/station/traced.gd")
 const Papers=preload("res://duty/desk_papers.gd")
 const Oak=preload("res://duty/oak.gd")
 const View=preload("res://duty/view.gd")
@@ -79,7 +80,7 @@ func run()->void:
 			sheets.sync({"writing":writing,"power":lamp})
 			check(board.stick.visible!=writing,"Pencil presence")
 			check(board.cotton.get_shader_parameter("parked")==not writing,"Remove the soft pencil shadow as the pen lifts")
-			check(board.cotton.get_shader_parameter("lamp")==lamp and board.paint.get_shader_parameter("lit")==lamp,"Single pool of amber light")
+			check(Traced.takes(board.cotton) and Traced.takes(board.paint),"Single pool of amber light")
 	print("Duty table ",checks," checks, ",failed," failures")
 	station.queue_free()
 	await process_frame

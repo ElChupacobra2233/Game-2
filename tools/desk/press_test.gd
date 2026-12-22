@@ -1,6 +1,7 @@
 extends "dial_test.gd"
 ## Measure the actual pad against each switch through the moving phone camera.
 ## Also exercise keys too fast to animate, focus changes and invisible repeats.
+const Traced := preload("res://../tools/station/traced.gd")
 var bottom := INF
 var reach := 0.
 var margin := 1.
@@ -60,12 +61,11 @@ func run() -> void:
 	var paused:float=dial._age
 	for f in 6: step(1./60.)
 	verify(paused==dial._age,"Resting hand leaves shadow transforms cached")
-	dial.illumination(false,false)
-	step(1./60.)
-	verify(not dial._index._lit and not dial._index._ceiling,"Unlit at rest")
-	dial.illumination(true,true)
-	step(1./60.)
-	verify(dial._index._lit and dial._index._ceiling,"Lamp and ceiling return without movement")
+	for bright in [false,true]:
+		dial.illumination(bright)
+		step(1./60.)
+		verify(dial.switches.get_shader_parameter("dim")!=bright,"The keypad follows the lamp at rest")
+	for material in dial._index._materials.values(): verify(Traced.takes(material),"The finger takes the light of the room")
 	for fps in [20,30,60,120]:
 		var tick:float=1./fps
 		for i in 12:

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Rehearse specific CAM 03 poses at the physical mount. The player tests
 ## cover the hands, save interaction and choosing to look away separately.
+const Room := preload("res://world/room.gd")
 const Wire:=preload("res://desk/receiver_lead.gd")
 const Video:=preload("res://watch/monitor.gd")
 const Routine:=preload("res://afterimage/routine.gd")
@@ -148,9 +149,8 @@ func _run()->void:
 			_check((cam.cull_mask&Video.GHOST!=0)==state.enlarged,"Wrong actor layer")
 		if key in ["watch","emergency","outage","ports_out","restored"]:
 			_check(cart.material.get_shader_parameter("powered")==state.power,"Tube power disagrees with breaker")
-			_check(is_zero_approx(game.station._main.light_energy)!=work,"Overhead status wrong")
-			_check(is_zero_approx(game.station._fallback.light_energy)==work,"Backup status wrong")
-			_check(game.station.operator_chair._vinyl.get_shader_parameter("lit")==work,"Vinyl lighting differs during "+key)
+			_check((Room._power.y>0.)==work,"Overhead status wrong")
+			_check((Room._power.w==Room.EXIT.y)==(not state.power),"Backup status wrong")
 		if DisplayServer.get_name()=="headless":continue
 		await process_frame
 		RenderingServer.force_draw(true)

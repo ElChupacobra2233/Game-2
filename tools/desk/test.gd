@@ -1,6 +1,7 @@
 extends SceneTree
 ## Run from repository root after import:
 ## godot --headless --path game --script ../tools/desk/test.gd
+const Traced := preload("res://../tools/station/traced.gd")
 
 var desk
 var camera: Camera3D
@@ -104,11 +105,11 @@ func run() -> void:
 	verify(desk._chatter<.4,"Radio quiet")
 	for metal in [desk._mats.Iron,desk._mats.Rim]:
 		verify(metal.get_shader_parameter("iron") and not metal.get_shader_parameter("red"),"Radio metal outside the red hook shadow")
-		verify(not metal.get_shader_parameter("lamp") and not metal.get_shader_parameter("mains"),"Metal loses both lamp reflections")
+		verify(Traced.takes(metal),"Metal loses both lamp reflections")
 	var dim: bool = not desk._fixture._neck.is_empty()
 	for material in desk._fixture._neck:
-		dim = dim and material.get_shader_parameter("microphone") and material.get_shader_parameter("lamp_on")==0.
-	verify(dim and not desk._fixture._mats.Steel.get_shader_parameter("microphone"),"The microphone has its own finish on backup power")
+		dim = dim and material not in desk._fixture._mats.values() and material.get_shader_parameter("lamp_on")==0.
+	verify(dim,"The microphone has its own finish on backup power")
 	for id in ["red","beige"]:
 		var phone: Dictionary = desk._phones[id]
 		var enamel: Material = desk._mats.RedLacquer if id=="red" else desk._mats.IvoryResin

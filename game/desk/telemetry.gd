@@ -4,6 +4,7 @@ signal action_requested(id: String)
 signal close_requested
 signal feedback_requested(id: String)
 
+const ANNEX := preload("res://world/line_room.gd").LAYER
 const HOUSING := preload("res://desk/spillway.glb")
 const PRINT := preload("res://desk/instrument.png")
 const TEXTURE := preload("res://desk/bakelite.png")
@@ -112,6 +113,9 @@ func _ready() -> void:
 	_light.spot_angle_attenuation = .85
 	_light.spot_attenuation = 1.
 	_light.spot_range = 2.02
+	# It stands in the line room, under that wing's own lamps.
+	for part: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false): part.layers = ANNEX
+	_light.light_cull_mask = ANNEX
 	sync({})
 	_first = true
 

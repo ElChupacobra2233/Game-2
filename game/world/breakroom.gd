@@ -30,7 +30,6 @@ var kitchen := ShaderMaterial.new()
 var pot := ShaderMaterial.new()
 var machine: MeshInstance3D
 var glass: MeshInstance3D
-var warm := true
 
 func brewer(s,node: Node3D,counter: Node3D) -> void:
 	var unit: Node3D=load("res://world/brewer.glb").instantiate()
@@ -53,10 +52,3 @@ func brewer(s,node: Node3D,counter: Node3D) -> void:
 	s._card(node,Vector3(0,.392,.174),Vector2(.317,.085),"roast")
 	s._b(node,Vector3(-.131,.39,.183),Vector3(.023,.029,.009),"amber")
 	s._card(counter,Vector3(.218,.9186,.459),Vector2(.125,.121),"coffee_ring",15.).rotation.x=-PI*.5
-
-func power(on: bool) -> void:
-	if warm==on:
-		return
-	warm=on
-	kitchen.set_shader_parameter("hot",on)
-	pot.set_shader_parameter("hot",on)

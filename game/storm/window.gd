@@ -90,6 +90,7 @@ func build(world: Node3D, bulbs: ShaderMaterial, marker: ShaderMaterial) -> void
 	spill.spot_attenuation = .82
 	spill.spot_angle_attenuation = 1.73
 	world.add_child(spill)
+	spill.add_to_group(preload("res://world/room.gd").LIVE)
 	_apply(.0,.0)
 
 static func valid(cue: Dictionary) -> bool:

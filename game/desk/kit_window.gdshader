@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://world/room_light.gdshaderinc"
 uniform vec2 radii = vec2(.02434,.01534);
 uniform bool moving = false;
 
@@ -17,9 +17,6 @@ void fragment() {
 	vec3 wood = mix(bed,tape,oxide) + vec3(.159,.112,.076)*edge;
 	float split = abs(fract(9.*UV.x)-.5);
 	float measure = (1.-smoothstep(.018,.052,split))*smoothstep(.73,.82,UV.y);
-	float light = 1.-smoothstep(.015,.068,abs(UV.x-.79-.14*UV.y));
-	ALBEDO = mix(wood,vec3(.77,.681,.561),measure) + light*.058;
-	EMISSION = moving ? vec3(.038,.014,.004) : vec3(.0);
-	ROUGHNESS = .431;
-	SPECULAR = .16;
+	vec3 seen = mix(wood,vec3(.77,.681,.561),measure);
+	ROOM_SURFACE(room_linear(seen)*.62,.17,0.,1.,vec3(0.))
 }

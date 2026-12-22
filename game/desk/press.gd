@@ -11,8 +11,6 @@ const PARTS := ["Palm","Nail","Shirt","Cuff","Wool"]
 const WRIST := Vector3(.155,.044,-.022)
 const MCP := Vector3(.078,.043,-.026)
 var _materials := {}
-var _lit := false
-var _ceiling := false
 var _sleeve: MeshInstance3D
 var _hand: MeshInstance3D
 
@@ -42,20 +40,11 @@ func _ready() -> void:
 				mat.shader = CLOTH
 				mat.set_shader_parameter("part",PARTS.find(key))
 				mat.set_shader_parameter("fibers",GRAIN)
-				mat.set_shader_parameter("lit",false)
 			_materials[key] = mat
 			part.set_surface_override_material(i,mat)
 
-func place(tip: Vector3, basis_at_cap: Basis, turn: float, bend: float, pressure: float, lit: bool, ceiling: bool) -> void:
+func place(tip: Vector3, basis_at_cap: Basis, turn: float, bend: float, pressure: float) -> void:
 	global_transform = Transform3D(basis_at_cap*Basis(Vector3.UP,turn),tip)
-	if _ceiling!=ceiling:
-		_ceiling = ceiling
-		for key in ["Palm","Nail"]:
-			_materials[key].set_shader_parameter("ceiling",ceiling)
-	if _lit!=lit:
-		_lit = lit
-		for key in _materials:
-			_materials[key].set_shader_parameter("lit",lit)
 	for key in ["Palm","Nail"]:
 		_materials[key].set_shader_parameter("force",pressure)
 		_materials[key].set_shader_parameter("flex",bend)

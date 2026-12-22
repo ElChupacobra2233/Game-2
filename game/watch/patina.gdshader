@@ -1,28 +1,20 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
+#define ROOM_OWN_VERTEX
+#include "res://world/room_light.gdshaderinc"
 uniform sampler2D patina : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D service : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D service : filter_linear_mipmap, repeat_disable;
 uniform float bare = .0;
 uniform float loss = 1.;
 varying vec3 local;
 varying vec3 face;
-varying vec3 world;
 varying vec3 paint_chip;
 void vertex(){
 	local=VERTEX;
 	face=NORMAL;
-	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	room_position=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	room_normal=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 	// The case, rails and camera are painted with linear glTF swatches.
-	paint_chip=COLOR.rgb;
-	if(OUTPUT_IS_SRGB){
-		paint_chip=mix(1.055*pow(paint_chip,vec3(1./2.4))-.055,paint_chip*12.92,lessThanEqual(paint_chip,vec3(.0031308)));
-	}
-}
-// Soft return from the two actual banks of glass. The rough finish
-// spreads the window across a few degrees on either side of its edge.
-float pane(vec2 p,vec2 half_size,float spread){
-	vec2 outside=abs(p)-half_size;
-	return 1.-smoothstep(-spread,spread,max(outside.x,outside.y));
+	paint_chip=mix(1.055*pow(COLOR.rgb,vec3(1./2.4))-.055,COLOR.rgb*12.92,lessThanEqual(COLOR.rgb,vec3(.0031308)));
 }
 void fragment(){
 	vec3 w=pow(abs(face),vec3(5.0));
@@ -71,11 +63,9 @@ void fragment(){
 		enamel*=1.-.934*inside;
 		metal*=1.-inside;
 	}
-	float occlusion=1.-.16*exp(-abs(local.y-1.211)*74.);
-	ALBEDO=enamel*occlusion;
-	ROUGHNESS=clamp(.50+(dust.g-.5)*.31-.185*bare+.09*metal-.05*skirt,.19,.79);
-	SPECULAR=.41*(1.-inside);
-	METALLIC=mix(bare,.72,metal)*(1.-inside)*(1.-.93*ink.a);
+	float cavity=(1.-.16*exp(-abs(local.y-1.211)*74.))*(1.-.45*bezel);
+	float rough=clamp(.50+(dust.g-.5)*.31-.185*bare+.09*metal-.05*skirt,.19,.79);
+	float solid=mix(bare,.72,metal)*(1.-inside)*(1.-.93*ink.a);
 	float h=dot(dust,vec3(.000047,.000136,.000118));
 	vec3 dpdx=dFdx(VERTEX);
 	vec3 dpdy=dFdy(VERTEX);
@@ -85,19 +75,5 @@ void fragment(){
 	vec3 gradient=(rx*dFdx(h)+ry*dFdy(h))*sign(det);
 	NORMAL=normalize(NORMAL-gradient/max(.000001,abs(det)));
 
-	vec3 n=(INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz;
-	vec3 r=(INV_VIEW_MATRIX*vec4(reflect(-VIEW,NORMAL),0.)).xyz;
-	vec2 north=world.xy+r.xy*((world.z+1.7)/max(.001,-r.z));
-	vec2 west=world.zy+r.zy*((world.x+3.7)/max(.001,-r.x));
-	float spread=.16+1.37*ROUGHNESS;
-	float strip=pane(north-vec2(-.46,1.501),vec2(1.645,.669),spread)*step(.1,-r.z);
-	float side=pane(west-vec2(.24,1.69),vec2(1.51,.76),spread)*step(.1,-r.x);
-	float sky=max(0.,dot(n,vec3(.18,.124,-.976)));
-	sky=max(sky,.68*max(0.,dot(n,vec3(-.70,.15,-.69))));
-	float fresnel=1.-clamp(dot(NORMAL,VIEW),0.,1.);
-	float shine=(.035+.053*bare+.033*metal)*(1.-.62*ROUGHNESS);
-	float roll=.037*fresnel*fresnel*(.37+.63*sky);
-	float diffuse=mix(.112+.218*sky,.041,bezel);
-	EMISSION=(ALBEDO*diffuse+shine*max(strip,side)+roll)*vec3(.685,.834,.967)*(1.-inside);
-	EMISSION+=ink.a*ink.rgb*.094;
+	ROOM_SURFACE(room_linear(enamel),rough,solid,cavity,vec3(0.))
 }

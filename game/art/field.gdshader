@@ -1,23 +1,24 @@
 shader_type spatial;
 render_mode cull_disabled;
-uniform bool lamp_on=true;
+#define ROOM_OWN_VERTEX
+#include "res://world/room_light.gdshaderinc"
 #include "res://desk/pencil/contact.gdshaderinc"
 
-uniform sampler2D stock : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D stock : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D rag : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec3 tint : source_color = vec3(.995,.937,.925);
+uniform vec3 tint = vec3(.995,.937,.925);
 uniform vec3 hand_tip;
 uniform bool hand_active;
 uniform vec3 bus_feet;
 uniform float lift;
 uniform float heading;
 uniform vec2 fall;
-varying vec3 world;
 varying vec3 local;
 
 void vertex(){
 	local=VERTEX;
-	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	room_position=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	room_normal=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
 
 float rolled_edge(vec2 p,vec2 half_size,float radius){
@@ -34,16 +35,6 @@ float bus_shade(vec3 d){
 	vec2 sole=axle/(vec2(.0039,.0035)+lift*.56);
 	float rubber=exp(-dot(sole,sole));
 	float shade=(.695*under+.64*rubber)*exp(-lift*75.);
-	if(lamp_on){
-		// The lamp projects the high body and the short engine differently.
-		// The broad synthetic penumbra fills in under the shadow map bias.
-		float penumbra=.008+lift*.47;
-		float top=rolled_edge(q-vec2(-.006,0.)-fall*(.018+lift),vec2(.031,.0104),.005);
-		float mid=rolled_edge(q-vec2(-.006,0.)-fall*(.009+lift),vec2(.031,.0101),.005);
-		float hood=rolled_edge(q-vec2(.029,0.)-fall*(.007+lift),vec2(.008,.0082),.004);
-		float cast=1.-smoothstep(-.005,penumbra,min(min(top,mid),hood));
-		shade+=cast*(.379-lift*4.)*(1.-under*.55);
-	}
 	return max(.08,1.-shade);
 }
 
@@ -81,19 +72,11 @@ void fragment(){
 	curl.y+=sign(land)*exp(-abs(land)*235.)*.082;
 	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(curl.x,.0,curl.y));
 	vec3 d=local-bus_feet;
-	if(abs(d.x)<.22 && abs(d.z)<.145) base*=bus_shade(d);
-	if(hand_active) base*=map_hand_contact(world,hand_tip);
-	ALBEDO=base;
-	if(lamp_on){
-		// The cloth-bound survey receives a softer reflection from the
-		// amber desk underside. Keep it aligned with the oak and the lamp.
-		vec2 d_lamp=(world.xz-vec2(-.152,.202))*vec2(2.079,2.38);
-		float bounced=exp(-dot(d_lamp,d_lamp));
-		EMISSION=base*vec3(.229,.151,.083)*bounced;
-	}
+	float cavity=1.;
+	if(abs(d.x)<.22 && abs(d.z)<.145) cavity*=bus_shade(d);
+	if(hand_active) cavity*=map_hand_contact(room_position,hand_tip);
 	// Hands have burnished patches along the worn folds. Keep the
 	// printed shadows open and the unworked fibres nearly matte.
 	float burnish=clamp(.40+grain.b*.82+pulp.z*.48+crest*.28,.0,1.);
-	SPECULAR=.149+.124*burnish;
-	ROUGHNESS=.886-.214*burnish;
+	ROOM_SURFACE(room_linear(base)*vec3(.92,.90,.86),.886-.214*burnish,0.,cavity,vec3(0.))
 }

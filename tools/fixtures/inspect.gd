@@ -122,10 +122,8 @@ func run()->void:
     await snap("hero")
     f.power(false)
     await snap("off")
-    f.ceiling(false)
     await snap("dark")
     f.power(true)
-    f.ceiling(true)
     camera.position=Vector3(.323,1.181,.544)
     camera.look_at(Vector3(.591,1.017,-.102))
     camera.fov=47

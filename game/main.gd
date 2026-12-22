@@ -13,6 +13,7 @@ const Console = preload("res://ui/console.gd")
 const Documents = preload("res://ui/documents.gd")
 const Dialogue = preload("res://dialogue.gd")
 const Atmosphere = preload("res://world/atmosphere.gd")
+const Room = preload("res://world/room.gd")
 const MAP_PIN_AREAS := Documents.MAP_PIN_AREAS
 const MISSED_APPROACH := "Mark the steps or the office windows."
 const DEFAULTS := {
@@ -148,8 +149,11 @@ func _ready() -> void:
 	_bind_shift()
 	for node in world.find_children("*","Light3D",true,false):
 		if node.shadow_enabled: shadows.append(node)
-		# The south hall carries traced light. Only the torch adds to it.
+		# The light in these rooms is traced. Only lamps that move, or that
+		# have to cast a moving shadow, add to it, and only the torch reaches
+		# from the dispatch room into the hall.
 		if node!=player.torch: node.light_cull_mask&=~station._hall.TRACED
+		if not node.is_in_group(Room.LIVE): node.light_cull_mask&=~Room.TRACED
 	preload("res://world/cart_shadow.gd").new().bind(video,shadows,storm._panes,desk,station)
 	director.sound.connect(sound.fx)
 	director.caption.connect(hud.message)
@@ -287,6 +291,7 @@ func _apply() -> void:
 	if is_instance_valid(relay): relay.reduced_flashes=prefs.flash_reduce
 	for light in shadows:
 		light.shadow_enabled = prefs.shadows
+		light.light_specular = Room.SHADOWED if prefs.shadows else .5
 	get_viewport().msaa_3d = Viewport.MSAA_2X if prefs.msaa else Viewport.MSAA_DISABLED
 	if DisplayServer.get_name()!="headless":
 		get_viewport().scaling_3d_scale=prefs.resolution

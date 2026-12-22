@@ -86,11 +86,10 @@ func glass_state() -> void:
 		page.context.approach = site
 		for hide in [false,true]:
 			page.title = hide
-			layer.sync(page, not hide)
+			layer.sync(page)
 			var spot := Papers.Glass.bounds(site)
 			var expected := Vector2(-1,-1) if hide or not spot.has_area() else spot.position
 			expect(layer.get_shader_parameter("origin") == expected, "glass follows "+site+" and clears on title")
-			expect(layer.get_shader_parameter("lamp") == (not hide), "glass reads task light")
 			expect(layer.get_shader_parameter("wax") == Papers.Glass.WAX, "same wax on the desk and in hand")
 
 func print_clues(panel: Papers, id: String) -> void:

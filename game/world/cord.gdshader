@@ -1,5 +1,7 @@
 shader_type spatial;
-render_mode cull_disabled, specular_schlick_ggx;
+render_mode cull_disabled;
+#define ROOM_OWN_VERTEX
+#include "res://world/room_light.gdshaderinc"
 uniform vec3 jack;
 uniform vec3 hang;
 uniform float turn;
@@ -21,10 +23,10 @@ void vertex() {
 	vec3 offset = u*VERTEX.x+v*VERTEX.z;
 	VERTEX = mix(left,right,t)+offset;
 	NORMAL = normalize(offset);
+	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
 
 void fragment() {
-	ALBEDO = vec3(.011,.012,.009);
-	ROUGHNESS = .51;
-	SPECULAR = .36;
+	ROOM_SURFACE(vec3(.011,.012,.009),.51,0.,1.,vec3(0.))
 }

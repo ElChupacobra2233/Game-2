@@ -1,16 +1,18 @@
 shader_type spatial;
 render_mode cull_disabled,depth_draw_never;
+#define ROOM_OWN_VERTEX
+#include "res://world/room_light.gdshaderinc"
 
 uniform sampler2D rag : filter_linear_mipmap_anisotropic, repeat_enable;
 #include "res://desk/pencil/contact.gdshaderinc"
 uniform bool hand_active;
 uniform vec3 hand_tip;
-varying vec3 world;
 varying vec3 stock;
 
 void vertex(){
 	stock=VERTEX;
-	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
 
 // The blunt core leaves channels of rubbed wax. The broken outside edge
@@ -29,11 +31,10 @@ void fragment(){
 	float fade=1.-smoothstep(.49,1.24,edge);
 	float trace=smoothstep(.23,.93,pressure);
 	ALPHA=clamp(fade*trace+.15*fade,.01,.94);
-	ALBEDO=mix(vec3(.813,.232,.182),vec3(.593,.084,.082),clamp(pressure*.9,.0,1.))*(1.+fibre.z*.42);
-	if(hand_active) ALBEDO*=map_hand_contact(world,hand_tip);
+	vec3 wax=mix(vec3(.813,.232,.182),vec3(.593,.084,.082),clamp(pressure*.9,.0,1.))*(1.+fibre.z*.42);
+	float cavity=hand_active ? map_hand_contact(room_position,hand_tip) : 1.;
 	vec3 slope=normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));
 	if(dot(slope,NORMAL)<.0) slope=-slope;
 	NORMAL=normalize(slope+mat3(VIEW_MATRIX)*vec3(pulp.r,.0,pulp.g)*.18);
-	SPECULAR=.24;
-	ROUGHNESS=.47+.16*fibre.b;
+	ROOM_SURFACE(room_linear(wax),.47+.16*fibre.b,0.,cavity,vec3(0.))
 }

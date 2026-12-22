@@ -2,6 +2,8 @@ extends "res://world/fixtures.gd"
 ## Campaign-only service wing. The feed on the east rack is independent of mains.
 
 const BOARD = preload("res://world/patch_board.gd")
+## The wing has lamps of its own. They must not shine through the wall.
+const LAYER := 512
 var panel: BOARD
 var _main: OmniLight3D
 var _worklight: OmniLight3D
@@ -14,6 +16,7 @@ func _part_zone(point: Vector3) -> int:
 	return int(point.z>4.09)
 
 func _ready() -> void:
+	_layer = LAYER
 	if _mat.is_empty():
 		_palette()
 	_finish("blocks","ffffff",.88,0.,"blockwall",1.72)
@@ -39,10 +42,15 @@ func _ready() -> void:
 	panel._mat = _mat.duplicate()
 	panel._surface = _surface
 	panel._bevels = _bevels
+	panel._layer = LAYER
 	panel.position = Vector3(4.466,1.46,6.01)
 	panel.rotation.y = -PI/2.
 	add_child(panel)
 	_bodies = find_children("*","StaticBody3D",true,false)
+	for part: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
+		if part.layers==1: part.layers = LAYER
+	for lamp: Light3D in find_children("*","Light3D",true,false):
+		lamp.light_cull_mask = LAYER
 
 func enable(value: bool) -> void:
 	visible = value

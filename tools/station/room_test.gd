@@ -4,6 +4,7 @@ extends SceneTree
 ## Run from game/ with a display to save matched images.
 ## godot --disable-render-loop --fixed-fps 60 --resolution 1280x720 \
 ##     -s ../tools/station/room_test.gd -- --dir=/tmp/watch-wall
+const Room := preload("res://world/room.gd")
 const Shift := preload("res://sim/shift.gd")
 var game
 var room
@@ -21,7 +22,7 @@ func _check(ok: bool, label: String) -> void:
 
 func _sheet(wet: bool, label: String) -> void:
 	_check(room._submerged==wet,label+" state")
-	_check(room._mat.ink_field_trip.uv1_offset.x==(.5 if wet else .0),label+" paper")
+	_check(room._dressed(room._mat.ink_field_trip).uv1_offset.x==(.5 if wet else .0),label+" paper")
 
 func _sightline() -> void:
 	# The two upper hinges on the articulated arm in tools/fixtures/lamp.py.
@@ -182,44 +183,42 @@ func _views() -> void:
 
 func _lights() -> void:
 	room.sync({})
-	var steady: float = room._main.light_energy
+	var steady: float = Room._power.y
 	for state in [{"power":false},{"lights":false}]:
 		room.sync(state)
-		_check(room._main.light_energy==.0,"Work lights still running")
+		_check(Room._power.y==.0,"Work lights still running")
 		room.sync({})
-		var last: float = room._main.light_energy
+		var last: float = Room._power.y
 		_check(last>steady*.5 and last<steady,"Cold start missing")
 		for i in 30:
 			room.sync({})
 			room._process(1./60.)
-			var current: float = room._main.light_energy
+			var current: float = Room._power.y
 			_check(current>=last and current<=steady,"Starter flicker or overshoot")
 			last = current
 		_check(last==steady,"Fluorescent did not settle")
 	for state in [{"reduced_flashes":true},{"flicker":false},{"director_memory":{}},{"title":true}]:
 		room.sync({"power":false})
 		room.sync(state)
-		_check(room._main.light_energy==steady,"Unexpected light transition")
+		_check(Room._power.y==steady,"Unexpected light transition")
 	room.sync({"lights":false})
 	room.sync({})
 	room.sync({"reduced_flashes":true})
-	_check(room._main.light_energy==steady,"Enabling reduced flashes left a dim tube")
+	_check(Room._power.y==steady,"Enabling reduced flashes left a dim tube")
 	room.sync({"lamp":false})
-	_check(room._main.light_energy==steady and room._return_light.light_energy==.0,"Task light leaked")
+	_check(Room._power.y==steady,"The wall switch followed the desk lamp")
 	room.sync({})
 	for mask in 8:
 		var line := bool(mask&1)
 		var overhead := line and bool(mask&2)
-		var lamp := line and bool(mask&4)
 		room.sync({"power":line,"lights":bool(mask&2),"lamp":bool(mask&4)})
-		_check((room._mat.route_strip.emission_energy_multiplier>.0)==overhead,"Map lamp circuit")
-		_check((room._mat.amber.emission_energy_multiplier>.0)==line,"Warmer circuit")
-		_check(room._lens.get_shader_parameter("sources")==Vector2(float(overhead),float(lamp)),
-				"Clock reflection outlived the source")
+		_check((room._dressed(room._mat.route_strip).emission_energy_multiplier>.0)==overhead,"Map lamp circuit")
+		_check((Room._glow.w>0.)==overhead,"The map keeps the light of a dead strip")
+		_check((room._dressed(room._mat.amber).emission_energy_multiplier>.0)==line,"Warmer circuit")
 	room.sync({"flicker":false})
 	for dt in [29.14,.265,79.6]:
 		room._process(dt)
-		_check(room._main.light_energy==steady,"Periodic ballast stutter")
+		_check(Room._power.y==steady,"Periodic ballast stutter")
 
 func _frame(path: String) -> void:
 	game.player.cinematic = true

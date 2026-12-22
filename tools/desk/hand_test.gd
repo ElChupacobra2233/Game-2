@@ -1,5 +1,7 @@
 extends SceneTree
 ## Pose continuity for both hands, including a raised red handset and the close-up keypad.
+const Room := preload("res://world/room.gd")
+const Traced := preload("res://../tools/station/traced.gd")
 const View := preload("res://duty/view.gd")
 var desk
 var camera: Camera3D
@@ -138,11 +140,10 @@ func grip_contact() -> void:
 		verify(mat.get_shader_parameter("clasp")==1.,id+" full contact at the ear")
 		var lit: ShaderMaterial = phone.arm._materials.Palm
 		var cloth: ShaderMaterial = phone.arm._materials.Wool
-		verify(lit.get_shader_parameter("lamp") and cloth.get_shader_parameter("lit"),id+" warm light touches knuckles and flannel")
+		verify(Traced.takes(lit) and Traced.takes(cloth) and Room._power.x>0.,id+" warm light touches knuckles and flannel")
 		desk.sync({"hands":true,"receiver":id,"power":false})
 		step(2)
-		verify(not lit.get_shader_parameter("lamp") and not lit.get_shader_parameter("ceiling"),id+" no phantom highlights after power loss")
-		verify(not cloth.get_shader_parameter("lit"),id+" cuff fades in the blackout")
+		verify(Room._power.x==0. and desk._fixture.task.light_energy==0.,id+" no phantom highlights after power loss")
 		desk.sync({"hands":true,"receiver":id,"field_view":true})
 		step(1)
 		verify(mat.get_shader_parameter("clasp")==.0,id+" no grip shadow on a tucked receiver")

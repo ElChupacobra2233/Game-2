@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
+#define ROOM_OWN_VERTEX
+#include "res://world/room_light.gdshaderinc"
 
 // The actual rotating reels only, during fast rewind. Measure how much of the
 // exposure each tooth, paint mark and pair of dark pips spends over a point.
@@ -8,7 +9,7 @@ uniform vec3 shaft;
 uniform vec3 across;
 uniform float witness;
 uniform float arc;
-uniform sampler2D wear : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D wear : filter_linear_mipmap, repeat_enable;
 varying vec2 radial;
 varying vec3 face;
 
@@ -19,6 +20,8 @@ void vertex() {
 	float high = max(dot(VERTEX,shaft)-.00239,.0);
 	VERTEX -= shaft*high*.87*smoothstep(.17,1.04,arc);
 	face = mat3(MODELVIEW_MATRIX)*shaft;
+	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
 
 float integral(float x, float span, float period) {
@@ -49,7 +52,6 @@ void fragment() {
 	band = mix(band,vec3(.610,.569,.480),teeth*smoothstep(.0059,.00638,r)
 		*(1.-smoothstep(.01037,.01098,r)));
 	vec4 surface = texture(wear,UV);
-	ALBEDO = mix(COLOR.rgb,band,turn)*surface.rgb;
-	ROUGHNESS = mix(.93,.69,rim)*surface.a;
 	NORMAL = normalize(mix(NORMAL,face,turn*(1.-smoothstep(.0112,.0119,r))));
+	ROOM_SURFACE(room_linear(mix(COLOR.rgb,band,turn)*surface.rgb),mix(.93,.69,rim)*surface.a,0.,1.,vec3(0.))
 }

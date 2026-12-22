@@ -190,7 +190,7 @@ func _run() -> void:
 	room.sync(state)
 	var backup := _line_lights()
 	check(backup.main<ordinary.main and backup.work<ordinary.work and backup.tube<ordinary.tube and backup.alarm>ordinary.alarm,"Line room failed to switch to battery lighting.")
-	check(not room.service._light_field and not room._light_field,"Mains loss did not select backup shading.")
+	check(not room.service._light_field,"Mains loss did not select backup shading.")
 	check(not board._hardware.get_shader_parameter("work_lights"),"Patch bay contacts were still shaded for work lights.")
 	_mouse(-.765,board._row(5))
 	check(actions[-1]=="unplug:6","Battery operation failed.")

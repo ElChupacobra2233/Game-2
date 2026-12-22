@@ -24,7 +24,6 @@ var _down := false
 var _clock := .0
 var _incline := Vector2.ZERO
 var _motion := 1.
-var _lit := true
 
 func _ready() -> void:
 	name = "Chinagraph"
@@ -74,16 +73,12 @@ func place(tip: Vector3, down: bool, active: bool, clearance := .0) -> void:
 	_clearance = clearance if is_finite(clearance) else .0
 	visible = true
 
-func advance(delta: float, hands: bool, motion: float, lit: bool) -> void:
+func advance(delta: float, hands: bool, motion: float) -> void:
 	if not _held:
 		return
 	_motion = motion
 	_hand.visible = hands
 	_sleeve.visible = hands
-	if _lit != lit:
-		_lit = lit
-		for key in _materials:
-			_materials[key].set_shader_parameter("lit",lit)
 	if delta<=.0:
 		_pose()
 		return

@@ -84,7 +84,7 @@ func reach(id: int, mark: Basis) -> void:
 	_orientation = Basis(Vector3.UP,a.x)*Basis(Vector3.BACK,a.y)*Basis(Vector3.RIGHT,a.z)
 
 func advance(delta: float, axes: Basis, center: Vector3, keys: Array[MeshInstance3D],
-		mark: Basis, drag: bool, lamp: bool, roof: bool) -> void:
+		mark: Basis, drag: bool) -> void:
 	if target<0: return
 	age += delta
 	if drag and target==WHEEL:
@@ -123,7 +123,7 @@ func advance(delta: float, axes: Basis, center: Vector3, keys: Array[MeshInstanc
 	var pinching:=_hand.mesh==_pinch
 	var load_at_pad:=maxf(force,_unload*(1.-smoothstep(.0,.31,down)))
 	var finger:=.0 if pinching else 1.-load_at_pad-2.98
-	place(dest,basis_at_cap,.0,finger,.0 if pinching else load_at_pad,lamp,roof)
+	place(dest,basis_at_cap,.0,finger,.0 if pinching else load_at_pad)
 	var joint := _sleeve.global_position
 	var elbow := center+axes*Vector3(.464,0.12,.618)
 	var tangent := global_basis.inverse()*(elbow-joint).normalized()

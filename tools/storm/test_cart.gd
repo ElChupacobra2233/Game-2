@@ -7,7 +7,6 @@ var game
 var cam: Camera3D
 var guard
 var key: SpotLight3D
-var task: SpotLight3D
 var cases := 0
 var culled := 0
 var quiet := 0
@@ -49,8 +48,7 @@ func _run() -> void:
 	game.prefs.msaa = not "noaa" in args
 	game._apply()
 	cam = game.player.camera
-	key = game.station._main
-	task = game.desk._fixture.task
+	key = game.desk._fixture.task
 	guard = game.video.get_node("CartShadows")
 	await physics_frame
 	_geometry()
@@ -126,15 +124,12 @@ func _geometry() -> void:
 	_check((key.shadow_caster_mask&BODY)!=0,"Missing camera must restore the cart")
 	_full_rear("Missing camera")
 
-	for pair in [[false,true],[true,false],[false,false],[true,true]]:
-		game.items.lamp = pair[0]
-		game.items.lights = pair[1]
+	for on in [false,true,false,true]:
+		game.items.lamp = on
 		game._sync()
-		game.station._illumination(1.)
 		guard.update(cam,false)
-		_check((task.shadow_caster_mask!=0)==pair[0],"Task lamp applied the wrong mask")
-		_check((key.shadow_caster_mask!=0)==pair[1],"Fluorescent applied the wrong mask")
-		if not pair[0] and not pair[1]: _full_rear("Lights off")
+		_check((key.shadow_caster_mask!=0)==on,"Task lamp applied the wrong mask")
+		if not on: _full_rear("Lights off")
 	guard.update(cam,true)
 
 func _clock_edge(lens: Camera3D) -> void:

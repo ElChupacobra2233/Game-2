@@ -11,7 +11,16 @@ var _hardware: ShaderMaterial
 var _light_field := true
 ## Pieces in this zone take their light from the traced hall instead.
 const HALL := 1
+const Stock := preload("res://world/stock.gd")
+const PAINTED := ["ink_contact","ink_bar"]
+const SOAKED := ["ink_leak","ink_coffee_ring"]
 var _hall: RefCounted
+## The dispatch room has a traced light of its own (world/room.gd). Its
+## finishes read it, and drawn contact shadows are left out where the real
+## ones are already in the light. The line room keeps its lamps.
+var _traced := false
+var _furnished := false
+var _layer := 1
 
 func _palette() -> void:
 	_finish("plaster", "ffffff", .89, 0, "moss", 2.48)
@@ -71,17 +80,18 @@ func _finish(key: String, tint: String, rough: float = .65, metal: float = 0, te
 		m.uv1_world_triplanar = true
 		m.uv1_scale = Vector3.ONE / repeat
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		if key not in ["seat","felt"]:
+		if _traced or key not in ["seat","felt"]:
 			var finish := ShaderMaterial.new()
-			finish.shader = load("res://world/finish.gdshader")
-			finish.set_shader_parameter("occlusion",load(FINISHES+"contact_volume.png"))
+			finish.shader = load("res://world/room_finish.gdshader" if _traced else "res://world/finish.gdshader")
+			if not _traced:
+				finish.set_shader_parameter("occlusion",load(FINISHES+"contact_volume.png"))
+				finish.set_shader_parameter("waxed",key=="lino")
 			finish.set_shader_parameter("surface",m.albedo_texture)
 			finish.set_shader_parameter("pigment",m.albedo_color)
 			finish.set_shader_parameter("density",1.0/repeat)
 			finish.set_shader_parameter("metallic",metal)
 			finish.set_shader_parameter("roughness",rough)
 			finish.set_shader_parameter("rough_map",key in ["hall","lino","plaster","panel","transom"])
-			finish.set_shader_parameter("waxed",key=="lino")
 			var height := .0012
 			if key in ["acoustic","carpet","cork","blocks","blueblocks"]:
 				height = .0038
@@ -95,7 +105,7 @@ func _finish(key: String, tint: String, rough: float = .65, metal: float = 0, te
 # This only changes a uniform at a switch transition. Dynamic spotlights
 # keep their own shadows and are not part of the packed visibility field.
 func _set_field(working: bool) -> void:
-	if _light_field == working:
+	if _traced or _light_field == working:
 		return
 	_light_field = working
 	for material in _surface.values():
@@ -122,9 +132,35 @@ func _piece(parent: Node3D, mesh: Mesh, p: Vector3, key: String) -> MeshInstance
 	var item := MeshInstance3D.new()
 	parent.add_child(item)
 	item.mesh = mesh
-	item.material_override = _mat[key]
+	item.material_override = _dressed(_mat[key]) if _furnished else _mat[key]
+	item.layers = _layer
 	item.position = p
 	return item
+
+## What a stock material looks like once the room is furnished.
+func _dressed(stock: StandardMaterial3D) -> Material:
+	if _traced and not _surface.has(stock):
+		if Stock.takes(stock): _surface[stock] = Stock.from(stock)
+		elif stock.resource_name in SOAKED:
+			var stain := ShaderMaterial.new()
+			stain.shader = preload("res://world/room_stain.gdshader")
+			stain.resource_name = stock.resource_name
+			stain.set_shader_parameter("stain",stock.albedo_texture)
+			_surface[stock] = stain
+	return _surface.get(stock,stock)
+
+## Pilots and tubes are dimmed on the stock and on the finish made from it.
+func _level(stock: StandardMaterial3D, energy: float) -> void:
+	stock.emission_energy_multiplier = energy
+	var made: Material = _surface.get(stock)
+	if made is Stock: made.emission_energy_multiplier = energy
+
+## Moving parts keep their own nodes, so they change finish one by one.
+func _furnish(root: Node) -> void:
+	_furnished = true
+	for part: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
+		if part.layers==_layer and part.material_override is StandardMaterial3D:
+			part.material_override = _dressed(part.material_override)
 
 func _b(parent: Node3D, p: Vector3, size: Vector3, key: String) -> MeshInstance3D:
 	var shortest := minf(size.x,minf(size.y,size.z))
@@ -314,7 +350,7 @@ func _join_parts(group: Node3D, batches: Dictionary, hall := false) -> void:
 	var coatings := PackedVector2Array()
 	var finish := PackedVector2Array()
 	for mat in batches:
-		if hall and mat.resource_name in _hall.PAINTED: continue
+		if (hall or (_traced and group==self)) and mat.resource_name in PAINTED: continue
 		var mesh: ArrayMesh = batches[mat].commit()
 		if _is_hardware(mat):
 			# Preserve the original enamel, brass and paper values per vertex.
@@ -337,8 +373,8 @@ func _join_parts(group: Node3D, batches: Dictionary, hall := false) -> void:
 		var instance := MeshInstance3D.new()
 		group.add_child(instance)
 		instance.mesh = mesh
-		instance.material_override = _hall.finish(mat) if hall else _surface.get(mat,mat)
-		if hall: instance.layers = _hall.LAYER
+		instance.material_override = _hall.finish(mat) if hall else _dressed(mat)
+		instance.layers = _hall.LAYER if hall else _layer
 		if mat.transparency or mat.emission_enabled or mat.resource_name.begins_with("ink_"):
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if colors.is_empty():
@@ -351,15 +387,15 @@ func _join_parts(group: Node3D, batches: Dictionary, hall := false) -> void:
 	combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	if not hall and not _hardware:
 		_hardware = ShaderMaterial.new()
-		_hardware.shader = load("res://world/hardware.gdshader")
-		_hardware.set_shader_parameter("occlusion",load(FINISHES+"contact_volume.png"))
+		_hardware.shader = load("res://world/room_hardware.gdshader" if _traced else "res://world/hardware.gdshader")
+		if not _traced: _hardware.set_shader_parameter("occlusion",load(FINISHES+"contact_volume.png"))
 		_hardware.set_shader_parameter("mottle",_mat.paint.albedo_texture)
 		_hardware.set_shader_parameter("surface",_mat.paint.albedo_texture)
 	var joint := MeshInstance3D.new()
 	group.add_child(joint)
 	joint.mesh = combined
 	joint.material_override = _hall.small_parts() if hall else _hardware
-	if hall: joint.layers = _hall.LAYER
+	joint.layers = _hall.LAYER if hall else _layer
 
 func _collect(root: Node3D, sections: Dictionary, world_to_group: Transform3D, fixed: bool, home := 0) -> void:
 	for child in root.get_children():

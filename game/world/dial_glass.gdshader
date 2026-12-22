@@ -1,23 +1,28 @@
 shader_type spatial;
-render_mode blend_mix, unshaded, cull_disabled, depth_draw_never;
+render_mode blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+#define ROOM_OWN_LIGHT
+#include "res://world/room_light.gdshaderinc"
 uniform sampler2D wear : filter_linear_mipmap, repeat_enable;
-uniform bool powered = true;
-// Independent reflections of the fluorescent bank and the desk lamp.
-uniform vec2 sources = vec2(1.);
 
+// The domed glass of the office clock. It adds what the room sends back at
+// this angle to the lit dial behind it.
 void fragment() {
 	vec2 p = 2.*(UV-.5);
-	float radius = length(p);
-	vec2 view = (INV_VIEW_MATRIX*vec4(VIEW,0.)).xy;
-	vec2 reflected = p+vec2(view.x,-view.y)*1.63;
-	vec2 smear = texture(wear,UV*1.7).rg;
-	float band = smoothstep(-.2,.18,reflected.x+reflected.y*.43-.31);
-	float tube = (1.-smoothstep(.013,.047,abs(reflected.y+.72+reflected.x*.16)));
-	float ghost = exp(-35.*dot(reflected-vec2(-.9,.66),reflected-vec2(-.9,.66)));
-	float edge = smoothstep(.924,1.,radius);
-	float warm = ghost*sources.y;
-	float flare = .079*tube*sources.x+.18*warm;
-	band *= powered ? 1. : .48;
-	ALBEDO = mix(vec3(.64,.76,.83),vec3(.93,.68,.43),warm);
-	ALPHA = .003+.037*band+.021*smear.r+.033*edge+flare;
+	vec3 smear = texture(wear,UV*1.7).rgb;
+	vec3 g = normalize(room_normal);
+	vec3 v = normalize(CAMERA_POSITION_WORLD-room_position);
+	g = dot(g,v)<0. ? -g : g;
+	vec3 n = normalize(g+(mat3(MODEL_MATRIX)*vec3(p*vec2(.21,-.21),0.))/.932);
+	RoomLight room = room_lit(room_position,g,n,reflect(-v,n));
+	float facing = clamp(dot(n,v),.03,1.);
+	float edge = smoothstep(.924,1.,length(p));
+	vec3 returned = room.around*(.04+.96*pow(1.-facing,5.))+room.falling*(.006*smear.r+.05*edge);
+	vec3 dial = room.falling*.42;
+	ALBEDO = vec3(0.);
+	EMISSION = room_display(dial+returned)-room_display(dial);
+	ROUGHNESS = 1.;
+	SPECULAR = 0.;
+}
+
+void light() {
 }

@@ -3,6 +3,7 @@ extends Node3D
 ## Scrubbing or restoring a save must give the same pose as watching it live.
 
 const MODEL := preload("res://world/relief.glb")
+const Stock := preload("res://world/stock.gd")
 const FIGURE_LAYER := 4
 const UPPER := .293
 const LOWER := .251
@@ -11,7 +12,7 @@ var model: Node3D
 var spine: Node3D
 var head: Node3D
 var _lead := ShaderMaterial.new()
-var _eyes := StandardMaterial3D.new()
+var _eyes: Stock
 var _face:ShaderMaterial
 var _cover:=.0
 var _throat := ShaderMaterial.new()
@@ -52,10 +53,9 @@ func _ready() -> void:
 				var canvas := ShaderMaterial.new()
 				canvas.shader = preload("res://world/slicker.gdshader")
 				canvas.set_shader_parameter("cloth",preload("res://world/finishes/slicker.png"))
-				canvas.set_shader_parameter("folded",true)
 				part.set_surface_override_material(n,canvas)
 			if m.resource_name == "Return":
-				_eyes = m.duplicate()
+				_eyes = Stock.from(m)
 				if under_glass: _eyes.albedo_color=Color("302f29")
 				_eyes.emission_enabled = true
 				_eyes.emission = Color("b8dfca")
@@ -79,9 +79,6 @@ func _ready() -> void:
 	_lead.shader = preload("res://world/cord.gdshader")
 	cord.material_override = _lead
 	add_child(cord)
-	_spill(Vector3(-.31,1.49,-.38),"92d9df",.71,1.32)
-	_spill(Vector3(.42,1.39,.36),"ffb075",.202,.88)
-	_spill(Vector3(-.18,1.55,.61),"b8d5d7",.36,1.07)
 	pose(0.)
 
 func oilskin_shadow(approach:float)->void:
@@ -92,17 +89,6 @@ func oilskin_shadow(approach:float)->void:
 	_cover=coverage
 	_face.set_shader_parameter("cover",coverage)
 	_throat.set_shader_parameter("cover",coverage)
-
-func _spill(point: Vector3, color: String, energy: float, reach: float) -> void:
-	var lamp := OmniLight3D.new()
-	lamp.light_cull_mask = FIGURE_LAYER
-	lamp.light_color = Color(color)
-	lamp.light_energy = energy
-	lamp.omni_range = reach
-	lamp.omni_attenuation = .83
-	lamp.light_specular = .47
-	add_child(lamp)
-	lamp.position = point
 
 func pose(seconds: float) -> void:
 	_mirror_at=-1.

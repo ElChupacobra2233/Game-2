@@ -1,5 +1,6 @@
 extends SceneTree
 ## Place the relief sheet in a neutral rig at the production camera pose.
+const Traced := preload("res://../tools/station/traced.gd")
 const DeskMap=preload("res://art/desk_map.gd")
 const LANDMARKS := [[.506,.235],[.537,.50],[.57,.754],[.64,.38]]
 # Ink extents of the principal lettering, in office index dots. These are
@@ -349,10 +350,8 @@ func inspect_casting() -> void:
 	var rag:Texture2D=survey.paper.get_shader_parameter("rag")
 	require(rag.get_size()==Vector2(512,512) and rag.get_image().has_mipmaps(),"Paper fibre relief")
 	require(rag==survey.pencil.material_override.get_shader_parameter("rag"),"Wax follows the same grain")
-	for lit in [false,true]:
-		survey.light(lit)
-		require(survey.paper.get_shader_parameter("lamp_on")==lit,"Paper follows desk lamp switch")
-		for layer in survey.paint: require(layer.get_shader_parameter("lamp_on")==lit,"Bus follows desk lamp switch")
+	require(Traced.takes(survey.paper),"Paper takes the light of the room")
+	for layer in survey.paint: require(Traced.takes(layer),"Bus takes the light of the room")
 	var fall:Vector2=survey.paper.get_shader_parameter("fall")
 	require(fall.is_finite() and fall.x<0.,"Shadow falls away from the lamp")
 

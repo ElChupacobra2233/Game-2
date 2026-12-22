@@ -1,0 +1,277 @@
+// The dispatch room is shaded from light traced through the furnished room by
+// tools/station/office_light.py. Each source keeps its own layer, so a switch,
+// a dead breaker or lightning changes the light the way it really would.
+//
+// Only the bulb of the desk lamp is drawn live, because hands and handsets
+// have to move in its shadow. Everything it touches first and everything else
+// in the room comes from the maps.
+//
+// A finish describes a surface and nothing else. End fragment() with
+//
+//     ROOM_SURFACE(colour, rough, metal, cavity, glow)
+//
+// after NORMAL is final. colour and glow are linear, and textures arrive here
+// as display values, so pass them through room_linear(). cavity is 1 on an
+// open face and falls towards 0 in a seam. Never write ALBEDO or EMISSION.
+#include "res://world/room_scale.gdshaderinc"
+
+// How far in front of a face its light is read. Thin sheet metal next to the
+// bulb asks for more, or the light of its other side would show through.
+#ifndef ROOM_REACH
+#define ROOM_REACH .013
+#endif
+
+global uniform sampler3D room_field : filter_linear, repeat_disable;
+global uniform sampler3D room_desk : filter_linear, repeat_disable;
+global uniform sampler2D room_faces : filter_linear, repeat_disable;
+global uniform sampler2D room_shares : filter_linear, repeat_disable;
+global uniform sampler2D room_small : filter_linear, repeat_disable;
+global uniform vec4 room_power;		// Lamp, ceiling tubes, sky, exit unit.
+global uniform vec4 room_glow;		// Alert lens, terminal, monitor, map lamp.
+
+const vec3 ROOM_LAMP = vec3(1.,.60,.28);
+const vec3 ROOM_TUBES = vec3(.82,1.,.86);
+const vec3 ROOM_SKY = vec3(.42,.66,1.);
+const vec3 ROOM_EXIT = vec3(1.,.12,.035);
+const vec3 ROOM_ALERT = vec3(1.,.16,.05);
+const vec3 ROOM_CRT = vec3(1.,.52,.13);
+const vec3 ROOM_VIDEO = vec3(.62,.92,.86);
+const vec3 ROOM_STRIP = vec3(1.,.62,.28);
+const vec3 ROOM_BULB = vec3(.485,1.1032,-.149);
+// Lights that cast live shadows carry this value in light_specular.
+const float ROOM_SHADOWED = 1.09375;
+
+varying vec3 room_position;
+varying vec3 room_normal;
+varying vec3 room_seen;		// Linear radiance, passed on to light().
+varying vec3 room_base;
+varying vec3 room_mirror;
+varying float room_rough;
+
+#ifndef ROOM_OWN_VERTEX
+void vertex() {
+	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
+}
+#endif
+
+vec3 room_linear(vec3 c) {
+	return c*(c*(c*.305306011+.682171111)+.012522878);
+}
+
+// The curves of the renderer itself, for light that is added after encoding.
+vec3 room_display(vec3 l) {
+	return max(vec3(1.055)*pow(max(l,vec3(0.)),vec3(.4166667))-vec3(.055),vec3(0.));
+}
+
+vec3 room_radiance(vec3 s) {
+	return pow((max(s,vec3(0.))+.055)/1.055,vec3(2.4));
+}
+
+struct RoomLight {
+	vec3 falling;	// Radiance of a white, open surface.
+	vec3 around;	// Dim radiance from the direction of a reflection.
+	float contact;
+};
+
+vec4 room_tile(bool fine, vec3 at, float tile) {
+	if (fine) {
+		float edge = .5/ROOM_FINE_CELLS.x;
+		return texture(room_desk,vec3((clamp(at.x,edge,1.-edge)+tile)/ROOM_TILES,at.yz));
+	}
+	float edge = .5/ROOM_FIELD_CELLS.x;
+	return texture(room_field,vec3((clamp(at.x,edge,1.-edge)+tile)/ROOM_TILES,at.yz));
+}
+
+// Mean radiance and its lean, reconstructed without the ringing of a plain
+// first-order harmonic. A single beam comes back as a single lit side.
+vec3 room_lobe(vec4 cell, float scale, vec3 n, vec3 g, vec3 r) {
+	float mean = cell.a*cell.a*cell.a*scale;
+	vec3 lean = cell.rgb*2.-1.;
+	float k = clamp(length(lean),.001,.97);
+	vec3 q = .5+.5*vec3(dot(lean,n),dot(lean,g),dot(lean,r))/k;
+	float a = (1.-k)/(1.+k);
+	return mean*(a+(1.-a)*(2.+2.*k)*pow(max(q,vec3(0.)),vec3(1.+2.*k)));
+}
+
+// Three small sources share one layer, because their light hardly overlaps.
+vec3 room_little(vec3 p) {
+	float strip = clamp((p.x-1.55)/.4,0.,1.);
+	float video = clamp((p.z-1.35)/.4,0.,1.)*(1.-strip);
+	return ROOM_STRIP*strip*room_glow.w+ROOM_VIDEO*video*room_glow.z
+			+ROOM_CRT*(1.-max(strip,video))*room_glow.y;
+}
+
+bool room_chart(vec3 p, vec3 g, out vec2 uv) {
+	vec4 chart;
+	vec2 at;
+	if (g.y>.72 && p.y>.752 && p.y<.794 && abs(p.x)<1.32 && p.z>-.525 && p.z<.535) {
+		chart = ROOM_DESK;
+		at = vec2((p.x+1.32)/2.64,(p.z+.525)/1.06);
+	} else if (g.y>.72 && p.y<.03) {
+		chart = ROOM_FLOOR;
+		at = vec2((p.x+3.7)/7.4,(p.z+1.7)/5.7);
+	} else if (g.y<-.72 && p.y>2.80) {
+		chart = ROOM_CEILING;
+		at = vec2((p.x+3.7)/7.4,(p.z+1.7)/5.7);
+	} else if (g.z>.72 && p.z<-1.585) {
+		chart = ROOM_NORTH;
+		at = vec2((p.x+3.7)/7.4,1.-p.y/2.85);
+	} else if (g.z<-.72 && p.z>3.885) {
+		chart = ROOM_SOUTH;
+		at = vec2((p.x+3.7)/7.4,1.-p.y/2.85);
+	} else if (g.x>.72 && p.x<-3.585) {
+		chart = ROOM_WEST;
+		at = vec2((p.z+1.7)/5.7,1.-p.y/2.85);
+	} else if (g.x<-.72 && p.x>3.585) {
+		chart = ROOM_EAST;
+		at = vec2((p.z+1.7)/5.7,1.-p.y/2.85);
+	} else {
+		return false;
+	}
+	uv = chart.xy+clamp(at,0.,1.)*chart.zw;
+	return true;
+}
+
+RoomLight room_volume(bool fine, vec3 p, vec3 g, vec3 n, vec3 r, out vec3 turn, out vec3 turn_red) {
+	vec3 at = fine ? (p+g*ROOM_REACH-ROOM_FINE_ORIGIN)/ROOM_FINE_SPAN : (p+g*.036-ROOM_FIELD_ORIGIN)/ROOM_FIELD_SPAN;
+	at = clamp(at,vec3(.004),vec3(.996));
+	float lamp_scale = fine ? ROOM_FINE_LAMP : ROOM_FIELD_LAMP;
+	vec4 scale = fine ? ROOM_FINE_SCALE : ROOM_FIELD_SCALE;
+	float small_scale = fine ? ROOM_FINE_SMALL : ROOM_FIELD_SMALL;
+	// x follows the bumps, y the flat face behind them, z the reflection.
+	vec3 lamp = room_lobe(room_tile(fine,at,0.),lamp_scale,n,g,r);
+	vec3 tint = ROOM_LAMP*room_tile(fine,at,1.).rgb*ROOM_TINT*room_power.x;
+	vec3 tubes = room_lobe(room_tile(fine,at,2.),scale.x,n,g,r);
+	vec3 sky = room_lobe(room_tile(fine,at,3.),scale.y,n,g,r);
+	vec3 sign = room_lobe(room_tile(fine,at,4.),scale.z,n,g,r);
+	vec3 alert = room_lobe(room_tile(fine,at,5.),scale.w,n,g,r);
+	vec3 small = room_lobe(room_tile(fine,at,6.),small_scale,n,g,r);
+	vec3 little = room_little(p);
+	RoomLight light;
+	light.falling = tint*lamp.x+ROOM_TUBES*room_power.y*tubes.x+ROOM_SKY*room_power.z*sky.x
+			+ROOM_EXIT*room_power.w*sign.x+ROOM_ALERT*room_glow.x*alert.x+little*small.x;
+	light.around = tint*lamp.z+ROOM_TUBES*room_power.y*tubes.z+ROOM_SKY*room_power.z*sky.z
+			+ROOM_EXIT*room_power.w*sign.z+ROOM_ALERT*room_glow.x*alert.z+little*small.z;
+	light.contact = 1.;
+	// How far a groove or a grain turns each source up or down.
+	turn = clamp(vec3(lamp.x,tubes.x,sky.x)/max(vec3(lamp.y,tubes.y,sky.y),vec3(1e-9)),vec3(0.),vec3(2.4));
+	turn_red = clamp(vec3(sign.x,alert.x,small.x)/max(vec3(sign.y,alert.y,small.y),vec3(1e-9)),vec3(0.),vec3(2.4));
+	return light;
+}
+
+RoomLight room_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
+	vec3 turn, turn_red;
+	vec3 inside = abs((p-ROOM_FINE_ORIGIN)/ROOM_FINE_SPAN-.5)*ROOM_FINE_SPAN;
+	vec3 margin = (.5*ROOM_FINE_SPAN-inside)/.06;
+	float fine = clamp(min(margin.x,min(margin.y+.35,margin.z)),0.,1.);
+	RoomLight light;
+	if (fine>0.) {
+		light = room_volume(true,p,g,n,r,turn,turn_red);
+		if (fine<1.) {
+			vec3 a, b;
+			RoomLight far = room_volume(false,p,g,n,r,a,b);
+			light.falling = mix(far.falling,light.falling,fine);
+			light.around = mix(far.around,light.around,fine);
+		}
+	} else {
+		light = room_volume(false,p,g,n,r,turn,turn_red);
+	}
+	vec2 uv;
+	if (room_chart(p,g,uv)) {
+		vec4 lamp = texture(room_faces,uv);
+		vec4 source = texture(room_shares,uv);
+		float small = texture(room_small,uv).r;
+		source = source*source*source*ROOM_FACE_SCALE;
+		light.falling = ROOM_LAMP*lamp.rgb*lamp.rgb*lamp.rgb*ROOM_FACE_LAMP*room_power.x*turn.x
+				+ROOM_TUBES*room_power.y*source.x*turn.y+ROOM_SKY*room_power.z*source.y*turn.z
+				+ROOM_EXIT*room_power.w*source.z*turn_red.x+ROOM_ALERT*room_glow.x*source.w*turn_red.y
+				+room_little(p)*small*small*small*ROOM_FACE_SMALL*turn_red.z;
+		light.contact = lamp.a;
+	}
+	return light;
+}
+
+// The bulb's own light without its live shadows, for steam and fine hair.
+vec3 room_bulb(vec3 p) {
+	vec3 away = p-ROOM_BULB;
+	float square = max(dot(away,away),.0004);
+	float cone = smoothstep(.30,.46,dot(away*inversesqrt(square),vec3(-.249,-.968,.035)));
+	return ROOM_LAMP*room_power.x*.318309886*cone/square;
+}
+
+// Eight-bit output shows contours in light this low. Spread them out.
+float room_grain(vec2 pixel) {
+	return fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))))-.5;
+}
+
+struct RoomSurface {
+	vec3 seen;
+	vec3 base;
+	vec3 mirror;
+	float grit;
+};
+
+// Slivers of a model can carry an empty normal. One such pixel would glow, in
+// this shader or in the reflection the renderer adds after it.
+vec3 room_unit(vec3 v, vec3 otherwise) {
+	float square = dot(v,v);
+	return square>1e-10 && square<1e10 ? v*inversesqrt(square) : otherwise;
+}
+
+RoomSurface room_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3 colour, float rough, float metal, float cavity, vec3 glow) {
+	vec3 n = mat3(to_world)*normal;
+	vec3 v = normalize(mat3(to_world)*view);
+	vec3 g = room_unit(room_normal,n);
+	g = dot(g,v)<0. ? -g : g;
+	vec3 r = reflect(-v,n);
+	RoomLight light = room_lit(room_position,g,n,r);
+	// At the rim of a thin part the renderer may read a vertex colour from
+	// beyond its edge. Nothing gives back more light than falls on it.
+	colour = clamp(colour,vec3(0.),vec3(1.));
+	metal = clamp(metal,0.,1.);
+	RoomSurface s;
+	s.mirror = mix(vec3(.04),colour,metal);
+	s.base = colour*(1.-metal)*cavity;
+	s.grit = clamp(rough,.06,1.);
+	float facing = clamp(dot(n,v),.03,1.);
+	vec3 fresnel = s.mirror+(max(vec3(1.-s.grit),s.mirror)-s.mirror)*pow(1.-facing,5.);
+	s.seen = s.base*light.falling+fresnel*light.around*mix(cavity,1.,.3)+glow;
+	s.seen = max(vec3(0.),s.seen*(1.+room_grain(pixel)*.05));
+	return s;
+}
+
+// The radiance above is already complete, so hand it to the renderer as light
+// that falls on a white surface. That keeps it linear all the way.
+#define ROOM_SURFACE(colour, rough, metal, cavity, glow) NORMAL = room_unit(NORMAL,VIEW); RoomSurface room_face = room_surface(NORMAL,VIEW,INV_VIEW_MATRIX,FRAGCOORD.xy,colour,rough,metal,cavity,glow); room_seen = room_face.seen; room_base = room_face.base; room_mirror = room_face.mirror; room_rough = room_face.grit; ALBEDO = vec3(1.); IRRADIANCE = vec4(room_seen,1.); ROUGHNESS = 1.; METALLIC = 0.; SPECULAR = 0.;
+
+float room_facet(float nh, float a) {
+	float d = nh*nh*(a*a-1.)+1.;
+	return a*a/(3.14159265*d*d);
+}
+
+#ifndef ROOM_OWN_LIGHT
+void light() {
+	float facing = dot(NORMAL,LIGHT);
+	if (facing>0. && ATTENUATION>0.) {
+		vec3 h = normalize(LIGHT+VIEW);
+		float nh = clamp(dot(NORMAL,h),0.,1.);
+		float nv = clamp(dot(NORMAL,VIEW),.04,1.);
+		float a = room_rough*room_rough;
+		// An opal bulb in an enamel bowl. The bulb draws the sharp glint and the
+		// bowl around it draws the soft one that shows the shape of a surface.
+		float bulb = room_facet(nh,min(1.,a+.035));
+		float bowl = room_facet(nh,min(1.,a+.16));
+		float shape = min(mix(bulb,bowl,.42),42.);
+		float shade = .5/(facing*mix(nv,1.,a)+nv*mix(facing,1.,a));
+		vec3 fresnel = room_mirror+(1.-room_mirror)*pow(1.-clamp(dot(LIGHT,h),0.,1.),5.);
+		vec3 sum = (room_base*.318309886+fresnel*shape*shade)*facing*LIGHT_COLOR*ATTENUATION;
+		if (abs(SPECULAR_AMOUNT-ROOM_SHADOWED)<.004) {
+			// This renderer adds shadowed lights after encoding for display.
+			// Return the step that they make there, not the light itself.
+			sum = room_radiance(room_display(room_seen+sum)-room_display(room_seen));
+		}
+		SPECULAR_LIGHT += sum;
+	}
+}
+#endif

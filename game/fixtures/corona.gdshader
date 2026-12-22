@@ -24,5 +24,5 @@ void fragment(){
 	float scatter=skirt*exp(-dot(coord-vec2(0.,.19),coord-vec2(0.,.19))*5.);
 	float filament=exp(-radius*61.);
 	ALBEDO=tint;
-	ALPHA=show*(.082*haze+.107*filament+.138*lip+.198*scatter*fall);
+	ALPHA=show*(.03*haze+.04*filament+.05*lip+.07*scatter*fall);
 }

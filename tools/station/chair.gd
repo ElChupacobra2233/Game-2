@@ -1,6 +1,8 @@
 extends SceneTree
 ## Exercise both swivels with a body standing, moving and sitting at
 ## coarse and fine frame rates, and with the direction restored silently.
+const Room := preload("res://world/room.gd")
+const Traced := preload("res://../tools/station/traced.gd")
 var checks := 0
 var failures := 0
 var turns := 0
@@ -210,12 +212,13 @@ func _run() -> void:
 	camera.make_current()
 	await physics_frame
 	_check(rig.find_children("*","CollisionObject3D",true,false).is_empty(),"A collider blocks walking or interaction.")
-	# Commissioning CAM 03 separates the real chair and physical monitor
-	# from the surveillance actor. The troffer still has to reach both.
-	var physical: int=8|32
-	for lamp:Light3D in [room._main,room._spill,room._rear,room._fallback]:
-		_check((lamp.light_cull_mask&physical)==physical,"A fixture stopped lighting the trolley or floor chair.")
-	_check((room._main.light_cull_mask&16)==0,"The troffer reached the isolated return.")
+	# Commissioning CAM 03 moves the real chair to a layer of its own, away
+	# from the surveillance actor. The room still has to light it there.
+	_check((Room.TRACED&(8|32))==(8|32),"The trolley or the floor chair lost the light of the room.")
+	for part in rig.find_children("*","MeshInstance3D",true,false):
+		var finish: Material = part.get_active_material(0)
+		if part.layers&Room.TRACED and part.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			_check(Traced.takes(finish),"The room does not light "+str(part.name)+".")
 	_check(rig._casters.size()==5,"Not all five swivel casters mounted.")
 	for spoke in rig._casters:
 		var wheel: AABB=spoke.global_transform*spoke.mesh.get_aabb()

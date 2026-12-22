@@ -1,5 +1,7 @@
 extends SceneTree
 ## The actual writing hand, including both live receivers and paper overhangs.
+const Room := preload("res://world/room.gd")
+const Traced := preload("res://../tools/station/traced.gd")
 const Field := preload("res://art/field_view.gd")
 const PENCIL := Vector3(.727,.647,.227)
 const CIDER := Vector3(-.322,.766,.318)
@@ -147,7 +149,7 @@ func run() -> void:
 	desk.write(CIDER,false,true)
 	update(14)
 	verify(not pen._hand.visible and not pen._sleeve.visible,"Hide hand without hiding tool")
-	verify(not pen._materials.Palm.get_shader_parameter("lit"),"Task light gone when the breaker opens")
+	verify(Traced.takes(pen._materials.Palm) and Room._power.x==0.,"Task light gone when the breaker opens")
 	verify(pen._rig.get_node("Pencil").is_visible_in_tree(),"Pencil stays legible on backup")
 	var hold: Transform3D = pen.global_transform
 	update(60)
@@ -157,7 +159,7 @@ func run() -> void:
 	state.sway = .7
 	desk.sync(state)
 	update()
-	verify(pen._materials.Palm.get_shader_parameter("lit"),"Restore warm return on the knuckles")
+	verify(Room._power.x>0.,"Restore warm return on the knuckles")
 	phone()
 	print("Writing checks: %d, failures: %d" % [count,errors])
 	quit(int(errors>0))

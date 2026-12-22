@@ -1,13 +1,12 @@
 shader_type spatial;
-render_mode diffuse_burley,specular_schlick_ggx;
+#define ROOM_OWN_VERTEX
+#include "res://world/room_light.gdshaderinc"
 
 #include "res://desk/pores.gdshaderinc"
 uniform sampler2D fibers : filter_linear_mipmap,repeat_enable;
 uniform sampler2D knuckle : filter_linear_mipmap,repeat_disable;
 uniform sampler2D marbling : filter_linear_mipmap,repeat_enable;
 uniform sampler2D dermis : filter_linear_mipmap,repeat_enable;
-uniform bool lamp = false;
-uniform bool ceiling = false;
 uniform float roll = -2.793;
 uniform float casting = 1.;
 uniform int part = 0;
@@ -17,7 +16,6 @@ uniform bool knocking = false;
 uniform mat3 hem = mat3(1.);
 uniform vec3 joint = vec3(.029,.033,.069);
 varying vec3 skin;
-varying vec3 world;
 varying vec3 weights;
 varying float contact;
 
@@ -121,7 +119,8 @@ void vertex() {
 		VERTEX = joint+hem*local;
 		NORMAL = normalize(mix(NORMAL,hem*NORMAL,flex));
 	}
-	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
+	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
 
 vec3 relief(vec3 n, vec3 point, float height) {
@@ -205,32 +204,6 @@ void fragment() {
 		ALBEDO += vec3(.017,.029,.026)*smoothstep(.23,.72,UV.y)*(1.-side);
 	}
 	float covered = contact*dry;
-	ALBEDO *= 1.-vec3(.24,.293,.31)*covered;
-	float edge = pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),2.);
-	EMISSION = ALBEDO*vec3(.094,.088,.083)*(1.+.48*edge);
-	if (lamp || ceiling) {
-		vec3 ray = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
-		vec3 source = vec3(.485,1.1032,-.149)-world;
-		vec3 light = normalize(source);
-		float pool = lamp ? 1.-smoothstep(.54,1.67,length(source)) : 0.;
-		float gloss = max(.0,dot(ray,light));
-		float surface = max(.0,dot(mat3(INV_VIEW_MATRIX)*NORMAL,light));
-		vec3 bounce = normalize(vec3(.43,.83,.47));
-		float bounce_spec = max(.0,dot(ray,bounce));
-		// A cool rim of overhead spill breaks along the top knuckles.
-		vec3 fill = normalize(vec3(-.47,.898,-.53));
-		float glint = pow(max(.0,dot(ray,fill)),15.);
-		if (ceiling) { EMISSION += vec3(.052,.068,.089)*glint*(.89+pores); }
-		float grain_mask = clamp(.89+1.12*oil.b+.37*broad.r-line*.81,.06,1.67);
-		float sheen = (.03*pow(bounce_spec,25.)+.092*pow(bounce_spec,51.))*grain_mask;
-		float span = dot(ray,normalize(vec3(.58,.715,.21)));
-		float catchlight = pow(max(.0,span),4.);
-		sheen += .031*catchlight*grain_mask*max(0.,1.+oil.r*2.1+pores*1.1);
-		EMISSION += vec3(1.,.864,.734)*sheen*pool;
-		EMISSION += pool*vec3(1.,.788,.625)*((.113*pow(gloss,20.)+.228*pow(gloss,78.))*grain_mask+.037*surface);
-		EMISSION += ALBEDO*vec3(.143,.096,.087)*pool;
-	}
-	EMISSION *= 1.-.54*covered;
-	SPECULAR = (part==0?.367:.382)*(1.-.56*covered);
-	ROUGHNESS = part==0?.493+.105*pores+.058*line-.109*oil.b-.038*fold.b:.368+.041*pores;
+	float rough = part==0?.493+.105*pores+.058*line-.109*oil.b-.038*fold.b:.368+.041*pores;
+	ROOM_SURFACE(room_linear(clamp(ALBEDO,vec3(0.),vec3(1.))),rough,0.,1.-.55*covered,vec3(0.))
 }

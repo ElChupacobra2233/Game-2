@@ -1,6 +1,7 @@
 extends Node3D
 ## A removable two-track head fits over the existing briefing logger.
 const MODEL := preload("res://desk/dub/logger.glb")
+const Stock := preload("res://world/stock.gd")
 const PRINT := preload("res://desk/dub/ledger.png")
 const WEAR := preload("res://desk/bakelite.png")
 const ORIGIN := Vector3(.373,.8285,-.168)
@@ -16,7 +17,7 @@ var _case: MeshInstance3D
 var _camera: Camera3D
 var _return_camera: Camera3D
 var _keys: Array[MeshInstance3D] = []
-var _caps: Array[StandardMaterial3D] = []
+var _caps: Array[Stock] = []
 var _wheels: Array[MeshInstance3D] = []
 var _spools: Array[MeshInstance3D] = []
 var _mats := {}
@@ -51,7 +52,7 @@ func _ready() -> void:
 		_keys.append(cap)
 		for part in cap.mesh.get_surface_count():
 			if cap.get_surface_override_material(part)==_mats.Legend:
-				var legend: StandardMaterial3D = _mats.Legend.duplicate()
+				var legend: Stock = _mats.Legend.duplicate()
 				cap.set_surface_override_material(part,legend)
 				_caps.append(legend)
 	for i in 3: _wheels.append(_model.get_node("Roll%d" % i))
@@ -92,7 +93,7 @@ func _fit(piece: MeshInstance3D) -> void:
 				mat.metallic = .08
 				mat.metallic_specular = .18
 				mat.albedo_color = Color(.61,.61,.61)
-			_mats[id] = mat
+			_mats[id] = Stock.from(mat)
 		piece.set_surface_override_material(part,_mats[id])
 
 func illuminate(lit: bool, marked: bool) -> void:

@@ -5,6 +5,7 @@ signal feedback_requested(id: String)
 signal close_requested
 
 const Keys := preload("res://controls.gd")
+const Stock := preload("res://world/stock.gd")
 const PAD_SHADER := preload("res://desk/dial_keys.gdshader")
 const LCD_SHADER := preload("res://desk/dial_window.gdshader")
 const BUTTONS := preload("res://desk/dial_keys.png")
@@ -24,7 +25,7 @@ const HANGUP := 12
 
 var switches := ShaderMaterial.new()
 var lcd := ShaderMaterial.new()
-var memo := StandardMaterial3D.new()
+var memo: Stock
 var focused := false
 var reduced := false
 var _body: MeshInstance3D
@@ -57,21 +58,22 @@ var _start := Vector3.ZERO
 var _struck := -1
 var _show_hands := false
 var _mouldings: Array = [switches]
-var _ceiling := false
 
 func _init() -> void:
 	switches.shader = PAD_SHADER
 	switches.set_shader_parameter("keyprint",BUTTONS)
 	switches.set_shader_parameter("up_axis",_axes.y)
 	lcd.shader = LCD_SHADER
-	memo.albedo_texture = GUIDE
-	memo.albedo_color = Color(.72,.72,.72)
-	memo.roughness = .64
-	memo.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	memo.emission_enabled = true
-	memo.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-	memo.emission_texture = GUIDE
-	memo.emission = Color("fff2df")
+	var card := StandardMaterial3D.new()
+	card.albedo_texture = GUIDE
+	card.albedo_color = Color(.72,.72,.72)
+	card.roughness = .64
+	card.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	card.emission_enabled = true
+	card.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	card.emission_texture = GUIDE
+	card.emission = Color("fff2df")
+	memo = Stock.from(card)
 	_tint_card()
 	_hold.resize(12)
 	_travel.resize(12)
@@ -259,8 +261,7 @@ func _device(controller: bool) -> void:
 	if controller and (_focus<0 or _focus>=12):
 		_focus_key(4)
 
-func illumination(bright: bool, ceiling := false) -> void:
-	_ceiling = ceiling
+func illumination(bright: bool) -> void:
 	_settled = false
 	_dim = not bright
 	switches.set_shader_parameter("dim",_dim)
@@ -461,7 +462,7 @@ func _finger(delta: float) -> void:
 	var center := _body.to_global(CENTER+_axes.y*PLANE)
 	var angle := -1.052+.139*clampf((tip-center).dot(x)/.058,-1.,1.)
 	flex *= smoothstep(.004,.016,(tip-center).dot(axes.y))
-	_index.place(tip,axes,angle,flex,press,not _dim,_ceiling)
+	_index.place(tip,axes,angle,flex,press)
 	var inverse := _index.global_transform.affine_inverse()
 	for material in _mouldings:
 		material.set_shader_parameter("tap_space",inverse)

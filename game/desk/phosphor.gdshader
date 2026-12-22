@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://world/room_light.gdshaderinc"
 
 uniform sampler2D surface_marks : filter_linear_mipmap, repeat_enable;
 uniform sampler2D glyphs : filter_linear, repeat_disable;
@@ -7,10 +7,8 @@ uniform sampler2D text : filter_nearest, repeat_disable;
 uniform vec2 cells = vec2(28.0,10.0);
 uniform float brightness = 1.0;
 uniform float tracking = .0;
-uniform bool lamp = true;
-uniform bool mains = true;
 uniform bool radio = false;
-uniform vec3 phosphor : source_color = vec3(.39,.98,.64);
+uniform vec3 phosphor = vec3(.39,.98,.64);
 
 float glyph(vec2 letters) {
 	vec2 cell = floor(letters);
@@ -34,7 +32,7 @@ void fragment() {
 		glyph(letters + vec2(0.0,radius.y)) + glyph(letters - vec2(0.0,radius.y));
 	ink = mix(ink,feather*.25,.65);
 	if (max(abs(padded.x),abs(padded.y))>1.0) { ink = 0.0; }
-	float glow = exp(-.47*curvature);
+	float glow_at = exp(-.47*curvature);
 	float scan = 1.0 - .095 * sin(UV.y * (radio ? 568.0 : 1496.0)) *
 		(1.0-smoothstep(.001,.012,fwidth(UV.y)));
 	float sweep = 1.0 - .056*exp(-140.0*pow(abs(fract(TIME*.48)-UV.y),2.0));
@@ -43,23 +41,10 @@ void fragment() {
 	if (radio && tracking > .0) {
 		sweep *= 1. - tracking * (.16 + .07*sin(UV.y*95.+TIME*44.));
 	}
-	float reflet = .024*max(0.0,1.0-abs((UV.y-.014)+UV.x*.09)*8.0);
-	ALBEDO = vec3(.119,.102,.085) + vec3(reflet);
 	float deposit = smoothstep(.338,.617,patina.r);
-	ROUGHNESS = .193+.12*patina.b+.149*deposit;
-	SPECULAR = .35;
-	EMISSION = brightness * phosphor * ((.019 + .061 * glow) + (radio ? 1.05 : .92) * ink) * (.78 + .22*glow) * scan * sweep;
-	if (!radio) {
-		// Smoked glass picks up the two desk lamps. Restrict reflections
-		// to the lower viewing angles so they never erase terminal text.
-		vec3 ray = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
-		float rim = smoothstep(.71,.991,max(abs(screen.x),abs(screen.y)));
-		float body = (.68+.32*patina.g)*(1.-.61*rim);
-		float dirt = deposit*(.23+.77*rim);
-		float glint = pow(max(.0,dot(ray,normalize(vec3(.535,.183,.229)))),33.);
-		vec3 amber = vec3(.085,.067,.043)+vec3(.228,.149,.094)*glint;
-		vec3 cold = vec3(.025,.032,.04)*smoothstep(-.07,.37,ray.y);
-		vec3 glass = amber*float(lamp)+cold*float(mains);
-		EMISSION += glass*body+vec3(.046,.037,.024)*dirt;
-	}
+	float rim = smoothstep(.71,.991,max(abs(screen.x),abs(screen.y)));
+	vec3 glow = brightness*phosphor*((.019+.061*glow_at)+(radio ? 1.05 : .92)*ink)*(.78+.22*glow_at)*scan*sweep;
+	// Dark filter glass over the tube. Dust settles around its edge.
+	vec3 body = vec3(.013,.0105,.0085)+vec3(.030,.024,.017)*deposit*(.23+.77*rim);
+	ROOM_SURFACE(body,.10+.10*patina.b+.30*deposit,0.,1.,room_linear(glow))
 }

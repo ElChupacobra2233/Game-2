@@ -1,6 +1,8 @@
 extends SceneTree
 ## Compare the moving telephone with the paired, unequal strokes authored in
 ## tools/audio/field.py. The audio samples have their own DSP tests.
+const Room := preload("res://world/room.gd")
+const Traced := preload("res://../tools/station/traced.gd")
 var failures := 0
 var checks := 0
 var desk
@@ -125,18 +127,18 @@ func run() -> void:
 	strikes("red",.18,.112,.049,9)
 	strikes("beige",.028,.051,.025,25)
 	desk.sync({"power":true,"lights":false,"lamp":true})
-	check(desk._mats.RedLacquer.get_shader_parameter("mains")==false,"Fluorescent reflection extinguished")
-	check(desk._mats.RedLacquer.get_shader_parameter("lamp")==true,"Task light independent")
+	check(is_equal_approx(Room._power.x,Room.BULB),"Task light independent")
+	check(is_equal_approx(Room._glow.y,Room.TERMINAL),"Terminal lights the desk")
 	var glass: ShaderMaterial = desk._mats.LevelGlass
 	var active: float = glass.get_shader_parameter("brightness")
 	desk.sync({"power":false})
 	var backup: float = glass.get_shader_parameter("brightness")
 	check(backup>0. and backup<active,"Signal lamps dim on battery")
-	check(desk._bounce.light_energy==.0,"No paper bounce without light")
+	check(Room._power.x==0. and is_equal_approx(Room._glow.y,Room.TERMINAL*.5),"No paper bounce without light")
 	for name in ["RedBed","IvoryBed","RedKeys","Keytops","Iron","Rim","Case"]:
 		var material: ShaderMaterial = desk._mats[name]
-		check(not material.get_shader_parameter("mains") and not material.get_shader_parameter("lamp"), name+" reflections extinguished")
-	check(not desk._display.get_shader_parameter("lamp"),"Amber glass stops reflecting the lamp")
+		check(Traced.takes(material),name+" takes the light of the room")
+	check(Traced.takes(desk._display),"Amber glass stops reflecting the lamp")
 	desk.queue_free()
 	await process_frame
 	print("Bell checks: %d, failures: %d" % [checks,failures])

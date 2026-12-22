@@ -8,6 +8,7 @@ signal punch_impact
 signal visitor_turned
 
 const LINE_ROOM := preload("res://world/line_room.gd")
+const Room := preload("res://world/room.gd")
 const MAP := "res://art/map.png"
 const W := 7.4
 const D := 5.7
@@ -34,7 +35,6 @@ var _partition: StaticBody3D
 var _campaign := false
 var _clock_hands: Array[Node3D] = []
 var _lens := ShaderMaterial.new()
-var _return_light: OmniLight3D
 var _task_lamp := true
 var _footprints: Node3D
 var _track_bounds: AABB
@@ -51,17 +51,8 @@ var _archive_selected := false
 var _active_cues := {}
 var _pending_sound := ""
 var _opening_limit := .31
-var _warmer: OmniLight3D
 var _trip: Node3D
 var _toggle: Node3D
-var _main: SpotLight3D
-var _spill: OmniLight3D
-var _map_light: OmniLight3D
-var _bounce: OmniLight3D
-var _rear: OmniLight3D
-var _sconce: OmniLight3D
-var _fallback: OmniLight3D
-var _emergency: OmniLight3D
 var _pinboard: Node3D
 var _markers: Array = []
 var _line := true
@@ -76,7 +67,6 @@ var _coat: ShaderMaterial
 var _restencilled := false
 var _submerged := false
 var _sconce_halo: Node3D
-var _strip_halo: Node3D
 var _drip_time := 1.
 var _splashes: Array[Node3D] = []
 var _ripples: Array[Node3D] = []
@@ -96,6 +86,7 @@ func _part_zone(point: Vector3) -> int:
 
 func _ready() -> void:
 	_hall = preload("res://world/hall.gd").new()
+	_traced = true
 	_palette()
 	_shell()
 	_ceiling()
@@ -122,7 +113,6 @@ func _ready() -> void:
 	_batch_unit(shadows)
 	timeclock.name = "Payroll"
 	timeclock._mat = _mat.duplicate()
-	timeclock._surface = _surface.duplicate()
 	timeclock._bevels = _bevels
 	timeclock._hall = _hall
 	add_child(timeclock)
@@ -131,7 +121,7 @@ func _ready() -> void:
 	replacement.position = Vector3(0,0,.887)
 	for leaf in [threshold.front,find_child("RainShell",true,false),find_child("SpareShell",true,false),_footprints,_sealed,timeclock]:
 		_hall.take(leaf)
-	_hall.keep_out(self)
+	_furnish(self)
 	wet_floor = _hall.flood(self,[threshold.lino,_water_marks],[find_child("WiredGlass",true,false),find_child("Door sweep",true,false)])
 	sync({})
 
@@ -167,7 +157,6 @@ func sync(state: Dictionary) -> void:
 	if not is_node_ready() and _clock_hands.is_empty():
 		return
 	_sync_wing(state)
-	_set_field(_line and _work)
 	var secs: float = NIGHT_START + float(state.get("time",0))
 	_clock_hands[0].rotation.z = -TAU * fposmod(secs,43200.) / 43200.
 	_clock_hands[1].rotation.z = -TAU * fposmod(secs,3600.) / 3600.
@@ -277,36 +266,22 @@ func _illumination(fraction: float) -> void:
 	var on := _line and _work
 	var level := fraction if on else .0
 	_hall.drive(threshold.storm,threshold.contact,_task_lamp,level,.9 if _campaign and _line else 0.)
+	Room.tubes(level,_line)
 	if _light_level!=level:
 		_light_level = level
-		_main.light_energy = .42*level
-		_spill.light_energy = .087*level
-		_rear.light_energy = .46*level
-		_mat.tube.emission_energy_multiplier = 2.15*level
-		equipment.diffuser.emission_energy_multiplier = .361*level
-	var switches := int(_line) | (int(on)<<1) | (int(_task_lamp)<<2)
+		_level(_mat.tube,2.15*level)
+		_level(equipment.diffuser,.361*level)
+	var switches := int(_line) | (int(on)<<1)
 	if switches==_switches:
 		return
 	_switches = switches
-	var task := _task_lamp and _line
-	_lens.set_shader_parameter("powered",on or task)
-	_lens.set_shader_parameter("sources",Vector2(float(on),float(task)))
-	_return_light.light_energy = .138 if task else 0.
-	_map_light.light_energy = .36 if on else 0.
-	_bounce.light_energy = .279 if on else .051
-	_sconce.light_energy = .368 if _line else 0.
-	_warmer.light_energy = .079 if _line else 0.
-	breakroom.power(_line)
-	_fallback.light_energy = .46 if not on else 0.
-	_emergency.light_energy = .48 if not on else .35
 	_sconce_halo.visible = _line
-	_strip_halo.visible = on
-	_mat.amber.emission_energy_multiplier = 1.3 if _line else 0.
-	_mat.route_strip.emission_energy_multiplier = 1.3 if on else 0.
-	_mat.bulkhead.emission_energy_multiplier = .97 if _line else 0.
-	_mat.halftube.emission_energy_multiplier = .055 if on else 0.
-	_mat.online.emission_energy_multiplier = 1.35 if _line else 0.
-	_mat.ruby.emission_energy_multiplier = .15 if _line else 2.0
+	_level(_mat.amber,1.3 if _line else 0.)
+	_level(_mat.route_strip,1.3 if on else 0.)
+	_level(_mat.bulkhead,.97 if _line else 0.)
+	_level(_mat.halftube,.055 if on else 0.)
+	_level(_mat.online,1.35 if _line else 0.)
+	_level(_mat.ruby,.15 if _line else 2.0)
 
 func _solid_wall(root: Node3D, cx: float, width: float, top := H, bottom := 0., rail := .86) -> void:
 	_b(root, Vector3(cx,(bottom+top)*.5,-.07),Vector3(width,top-bottom,.14),"plaster")
@@ -593,37 +568,6 @@ func _ceiling() -> void:
 	equipment.troffer(self,_at(self,Vector3(-1.85,H-.021,2.575)),true)
 	equipment.troffer(self,_at(self,Vector3(2.466,H-.021,2.575)),false)
 	equipment.troffer(self,_at(self,Vector3(-1.85,H-.021,-.845)),false)
-	_main = SpotLight3D.new()
-	add_child(_main)
-	_main.position = Vector3(.56,2.63,.75)
-	_main.rotation.x = -PI / 2.
-	# Cool white above the operator. Keep the warm end of the desk
-	# tied to the incandescent bulb and the reflection off the oak.
-	_main.light_color = Color("dceadf")
-	# Keep the trolley and the room chair lit after the monitor separates
-	# them from the return feed. The actor has a dedicated light rig.
-	_main.light_cull_mask = 3 | 8 | 32
-	_main.light_energy = .42
-	_main.spot_angle = 61.
-	_main.spot_angle_attenuation = .84
-	_main.spot_attenuation = 1.41
-	_main.spot_range = 5.76
-	_main.shadow_enabled = true
-	_main.shadow_bias = .053
-	_main.shadow_normal_bias = .9
-	_main.shadow_blur = 1.6
-	_spill = _bulb(self,Vector3(.52,2.37,.72),"c9dae2",.087,4.9)
-	_return_light = _bulb(self,Vector3(1.096,1.133,-.912),"ffa75d",.138,1.69)
-	_return_light.omni_attenuation=.91
-	_return_light.light_specular=.855
-	_map_light = _bulb(self,Vector3(3.17,2.25,.46),"ffda95",.36,2.21)
-	_bounce = _bulb(self,Vector3(2.33,1.94,2.24),"ffba7a",.245,2.58)
-	_rear = _bulb(self,Vector3(-1.72,2.37,2.46),"c3ddd9",.46,3.97)
-	_sconce = _bulb(self,threshold.LIGHT,"ff502e",.368,3.11)
-	_sconce.omni_attenuation=.92
-	_sconce.light_specular=.724
-	_fallback = _bulb(self,Vector3(2.99,2.21,2.44),"ff5634",.46,3.5)
-	_emergency = _bulb(self,Vector3(.018,2.31,3.437),"ff472e",.28,2.98)
 	_card(self,Vector3(2.77,H-.023,-.27),Vector2(.56,.50),"vent").rotation.x = PI*.5
 	_card(self,Vector3(-2.776,H-.023,1.435),Vector2(.52,.49),"vent").rotation.x = PI*.5
 
@@ -716,7 +660,7 @@ func _sync_note(state: Dictionary, camera: Camera3D, restored: bool) -> void:
 	var stage: Variant = 0 if state.get("title",false) else memory.get("field_trip",0)
 	if _submerged!=(stage==2):
 		_submerged = stage==2
-		_mat.ink_field_trip.uv1_offset = Vector3(.5 if _submerged else .0,0.,0.)
+		_dressed(_mat.ink_field_trip).uv1_offset = Vector3(.5 if _submerged else .0,0.,0.)
 	if stage==2 or restored or not camera or not state.get("watching",false) or not state.has("director_memory"):
 		return
 	if state.get("chapter",1)!=1 or state.get("title",false) or state.has("bolt_turn"):
@@ -744,7 +688,7 @@ func _sync_note(state: Dictionary, camera: Camera3D, restored: bool) -> void:
 		if plane.distance_to(FIELD_TRIP)>plane.normal.abs().dot(Vector3(.154,.122,.025)):
 			memory.field_trip = 2
 			_submerged = true
-			_mat.ink_field_trip.uv1_offset = Vector3(.5,0.,0.)
+			_dressed(_mat.ink_field_trip).uv1_offset = Vector3(.5,0.,0.)
 			return
 
 func _alarm() -> void:
@@ -760,7 +704,6 @@ func _alarm() -> void:
 		for i in 4:
 			_b(exit_panel,Vector3(.324*s,.007*i-.056,-.057),Vector3(.034,.003,.014),"steel")
 	_card(exit_panel,Vector3(0,0,.048),Vector2(.54,.20),"exit")
-	_halo(exit_panel,Vector3(0,0,.148),Vector2(2.58,1.71),"ff4040",.32)
 	for i in [-1.,1.]:
 		var optic := _at(exit_panel,Vector3(i*.369,.021,-.021),i*13.)
 		optic.rotation.x = .235
@@ -798,7 +741,6 @@ func _documents() -> void:
 	_mat.route_strip.resource_name = "route_strip"
 	_mat.route_strip.albedo_color = Color("d7cab0")
 	_b(board,Vector3(0,.974,.353),Vector3(1.293,.026,.094),"route_strip")
-	_strip_halo = _halo(board,Vector3(0,.932,.485),Vector2(3.46,1.26),"ffe4aa",.176)
 	for s in [-1.,1.]:
 		_b(board,Vector3(0,.846*s,.09),Vector3(2.524,.044,.051),"oak")
 		_b(board,Vector3(1.24*s,0,.09),Vector3(.044,1.71,.051),"oak")
@@ -1112,9 +1054,6 @@ func _staff() -> void:
 	_binders(_at(counter,Vector3(-.099,.918,.213)),6)
 	_stationery(counter)
 	var coffee := _at(counter,Vector3(.692,.92,.28),-8.)
-	_warmer = _bulb(coffee,Vector3(-.101,.141,.196),"ffa961",.079,.918)
-	_warmer.omni_attenuation = .863
-	_warmer.light_specular = .86
 	# Two grounded sockets and the old rubber-insulated mains flex.
 	var point := _at(counter,Vector3(.331,1.183,.033))
 	_b(point,Vector3.ZERO,Vector3(.085,.127,.019),"ivory")
@@ -1316,8 +1255,6 @@ func _sync_wing(state: Dictionary) -> void:
 		if enabled and not is_instance_valid(service):
 			service = LINE_ROOM.new()
 			service.name = "LineRoom"
-			service._mat = _mat.duplicate()
-			service._surface = _surface.duplicate()
 			service._bevels = _bevels
 			add_child(service)
 			service.panel.action_requested.connect(action_requested.emit)

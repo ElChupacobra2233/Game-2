@@ -1,12 +1,11 @@
 shader_type spatial;
-render_mode diffuse_burley,specular_schlick_ggx;
+#define ROOM_OWN_VERTEX
+#include "res://world/room_light.gdshaderinc"
 
 #include "res://desk/pores.gdshaderinc"
 uniform sampler2D marbling : filter_linear_mipmap,repeat_enable;
 uniform sampler2D dermis : filter_linear_mipmap,repeat_enable;
 uniform bool nail = false;
-uniform bool lit = false;
-uniform bool ceiling = false;
 uniform float force = 0.;
 uniform float flex = 0.;
 varying vec3 skin;
@@ -27,6 +26,8 @@ void vertex() {
     float compression=force*tip*(1.-smoothstep(.0,.009,skin.y));
     VERTEX.xz *= (1.+.075*compression);
     VERTEX.y -= min(VERTEX.y,.00055)*compression;
+    room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+    room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
 
 vec3 relief(vec3 n,vec3 p,float h) {
@@ -49,6 +50,7 @@ void fragment() {
     float dry=smoothstep(.012,.034,skin.y);
     float hair=fine.g*dry*smoothstep(.042,.118,skin.x);
     float height=-.000061*fine.r+.000058*vein.r+.000095*hair;
+    float rough;
     if (nail) {
         float bed=smoothstep(.52,.976,abs(UV.x))*.12;
         float grain_line=.78*sin(52.*UV.x+1.87*UV.y)+.49*sin(79.*UV.x+.91*UV.y);
@@ -59,8 +61,7 @@ void fragment() {
         float end=smoothstep(.82,.935,UV.y)*(1.-smoothstep(.84,.99,abs(UV.x)));
         base=base*(1.-border)+vec3(.041,.062,.058)*end;
         height=height*.12+.000009*grain_line;
-        ROUGHNESS=.419+.08*pore;
-        SPECULAR=.265;
+        rough=.419+.08*pore;
     } else {
         // Broken, converging creases run across the top of the proximal joint.
         float crease=0.;
@@ -76,30 +77,8 @@ void fragment() {
         base*=1.-.19*fine.r-.125*crease-.36*hair;
         base*=mix(.82,1.,dry);
         base+=vec3(.038,.029,.029)*tip*force;
-        ROUGHNESS=clamp(.69-.096*dry+.073*pore-.07*vein.r,.44,.84);
-        SPECULAR=.296;
+        rough=clamp(.69-.096*dry+.073*pore-.07*vein.r,.44,.84);
     }
     NORMAL=relief(NORMAL,VERTEX,height);
-    float grazing=pow(1.-clamp(dot(NORMAL,VIEW),.0,1.),3.);
-    vec3 ray=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
-    vec3 n=mat3(INV_VIEW_MATRIX)*NORMAL;
-    float dryness=clamp(.79+.89*vein.b+.49*pore-.51*fine.r,.05,1.63);
-    float side=max(.0,dot(n,normalize(vec3(.852,.478,-.131))));
-    float window=max(.0,dot(n,normalize(vec3(-.35,.471,-.78))));
-    float overhead=max(.0,dot(ray,normalize(vec3(.24,.961,.375))));
-    float edge=max(.0,dot(ray,normalize(vec3(.962,.285,.08))));
-    vec3 sheen=vec3(.0);
-    if (lit) {
-        sheen += vec3(1.,.813,.633)*(.172*pow(edge,19.)+.223*pow(edge,72.))*dryness;
-        sheen += base*vec3(.309,.233,.181)*side;
-        sheen += vec3(1.,.854,.715)*(.044*pow(overhead,8.)+.074*pow(overhead,41.))*dryness;
-    }
-    if (ceiling) {
-        sheen+=vec3(.052,.058,.069)*pow(max(.0,dot(ray,normalize(vec3(-.4,.862,-.23)))),16.)*dryness;
-        sheen+=base*vec3(.081,.091,.101)*max(.0,n.y);
-    }
-    sheen+=vec3(.024,.036,.061)*window*(.91+.28*dryness);
-    float warmth=(lit?.173:.065)+grazing*.063;
-    ALBEDO=base;
-    EMISSION=base*vec3(.987,.944,.891)*warmth+sheen;
+    ROOM_SURFACE(room_linear(clamp(base,vec3(0.),vec3(1.))),rough,0.,1.,vec3(0.))
 }

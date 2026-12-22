@@ -1,5 +1,7 @@
 shader_type spatial;
-render_mode cull_disabled, specular_schlick_ggx;
+render_mode cull_disabled;
+#define ROOM_OWN_VERTEX
+#include "res://world/room_light.gdshaderinc"
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform vec3 neck_axis = vec3(0.,1.,0.);
 uniform bool plaid=true;
@@ -35,6 +37,8 @@ void vertex() {
 		NORMAL.y -= dot(NORMAL.xz,neck_axis.xz)*mix_at;
 		NORMAL = normalize(NORMAL);
 	}
+	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
 float shade(vec2 center, vec2 scale) {
 	vec2 q = (vec2(abs(p.x),p.y)-center)/scale;
@@ -48,11 +52,7 @@ void fragment() {
 	int fabric = int(floor(UV.x));
 	float roughness = UV.y;
 	vec3 color = COLOR.rgb;
-	if (!OUTPUT_IS_SRGB) {
-		color = mix(pow((color+.055)/1.055,vec3(2.4)),color/12.92,lessThanEqual(color,vec3(.04045)));
-	}
-	float gloss = .22;
-	METALLIC = 0.;
+	float metal = 0.;
 	float surface = roughness;
 	if(plaid && fabric==0 && COLOR.g>.12 && COLOR.g<.285 && COLOR.b>COLOR.r) {
 		// A brushed check breaks across the shoulder blades. Keep the
@@ -77,17 +77,14 @@ void fragment() {
 			color*=.84-.355*shadow;
 		}
 		surface=.966;
-		gloss=.088;
 	} else if(under_glass && plaid && fabric==0) {
 		// Shirt edge folded underneath the heavy collar.
 		color*=.602-.213*shade(vec2(.049,.571),vec2(.081,.053));
-		gloss=.084;
 	} else if(fabric==1) {
 		float r = atan(p.x,p.z+.013);
 		float hair = texture(grain,vec2(r*.41+p.y*.87+.028*fibers.g,p.y*1.86)).r;
 		color *= .36 + 1.12*hair + .11*fibers.r;
 		surface = .73+.2*hair;
-		gloss = .078;
 	} else if(fabric==2 || fabric==3) {
 		float pores = texture(grain,flat_uv*8.9).g;
 		float mottling = texture(grain,flat_uv*1.74).g;
@@ -126,27 +123,22 @@ void fragment() {
 			color *= 1.-.668*under-.214*base-.134*tendon;
 		}
 		surface = .83 + .08*pores;
-		gloss = .092;
 	} else if(fabric==4) {
 		float grain_y = texture(grain,flat_uv*10.6).r;
 		color *= .63+.47*grain_y+.23*fibers.r;
 		surface = max(.57,roughness-.15*fibers.r+.08*grain_y);
-		gloss = .24;
 	} else if(fabric==5) {
 		float crease = texture(grain,p.xy*vec2(21.,2.4)).g;
 		color = mix(color,vec3(.166,.149,.112),.21)*(.49+.29*fibers.g+.39*crease);
 		surface = .79+.11*crease;
-		gloss = .121;
 	} else if(fabric==6) {
-		METALLIC = clamp((fract(UV.x)-.125)*2.,0.,1.);
-		gloss = .50;
+		metal = clamp((fract(UV.x)-.125)*2.,0.,1.);
 	} else if(fabric==8) {
 		// Rubbed vinyl. The top edge has polished under many hands.
 		float surface_wear=smoothstep(.919,.987,p.y+.023*(fibers.g-.5));
 		float grain_y=texture(grain,flat_uv*9.8).r;
 		color*=.718+.29*fibers.g+.18*grain_y+.143*surface_wear;
 		surface=clamp(.411+.151*grain_y-.194*surface_wear,.196,.65);
-		gloss=.415+.285*surface_wear;
 	} else if(fabric==7) {
 		// Clouded sclera, a dark limbus and deep dilated pupils. Only
 		// the reflected highlights have their own light response.
@@ -160,7 +152,6 @@ void fragment() {
 		color = mix(color,vec3(.022,.028,.029),pupil);
 		color *= 1.-.44*rim-.19*smoothstep(.006,.015,abs(off.x));
 		surface = .31;
-		gloss = .41;
 	} else {
 		float wear = texture(grain,flat_uv*1.3).g;
 		color *= (.46 + .47*wear+.54*fibers.b);
@@ -171,10 +162,8 @@ void fragment() {
 			float brim=smoothstep(.058,.133,p.y+.015*fibers.g);
 			float brow=shade(vec2(.047,.129),vec2(.07,.031));
 			color*=mix(.812,.39,cover)*(1.-.345*brim)*(1.-.324*brow);
-			gloss*=.64-.317*cover;
 		} else if(fabric==7) {
 			color*=.34-.21*cover;
-			gloss*=.25;
 		} else if(fabric==3 && p.y>.52) {
 			color*=1.-.37*cover;
 		}
@@ -182,7 +171,5 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
-	ALBEDO = max(color,vec3(.0001));
-	ROUGHNESS = surface;
-	SPECULAR = gloss;
+	ROOM_SURFACE(room_linear(clamp(color,vec3(.004),vec3(1.))),surface,metal,1.,vec3(0.))
 }

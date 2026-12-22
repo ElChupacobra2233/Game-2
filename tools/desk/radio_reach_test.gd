@@ -1,5 +1,6 @@
 extends "vhf_test.gd"
 ## Sample the imported mesh in a live radio hierarchy. Skin is in metres.
+const Room := preload("res://world/room.gd")
 var patch := PackedVector3Array()
 var bulk := PackedVector3Array()
 var wheel := PackedVector3Array()
@@ -263,7 +264,7 @@ func check_sequence()->void:
 	desk.sync(state)
 	key(KEY_2)
 	step(.09)
-	verify(hand.visible and hand._lit==false and not hand._ceiling,"Backup power reaches the skin")
+	verify(hand.visible and Room._power.x==0.,"Backup power reaches the skin")
 	step(.43)
 
 func check_wheel() -> void:

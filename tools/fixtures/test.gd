@@ -1,6 +1,8 @@
 extends SceneTree
 ## Check original glTF axes, the light, switch travel and the PTT crown.
 const Device=preload("res://fixtures/lamp.gd")
+const Room=preload("res://world/room.gd")
+const Traced=preload("res://../tools/station/traced.gd")
 var count:=0
 var failed:=0
 func _init()->void: call_deferred("run")
@@ -26,8 +28,8 @@ func run()->void:
             for i in view.mesh.get_surface_count():
                 check(view.get_surface_override_material(i) is ShaderMaterial,"mill finish applied")
     await process_frame
-    var bulb:Vector3=f._mats.Opal.get_shader_parameter("bulb_world")
-    check(bulb.distance_to(Vector3(.485,1.1032,-.149))<.0001,"probe follows mounted socket")
+    check(f.task.global_position.distance_to(Vector3(.485,1.1032,-.149))<.0001,"light sits in the mounted socket")
+    for finish in f._mats.values()+f._neck: check(Traced.takes(finish),"finish takes the light of the room")
     for prop in [f.lamp,f.mic]:
         var item:MeshInstance3D=prop.find_child("Stationery",true,false)
         var shape:=item.get_aabb()
@@ -53,10 +55,9 @@ func run()->void:
     f.power(false)
     for finish in f._neck:
         check(finish.get_shader_parameter("lamp_on")==0.,"mic follows task light power")
-    check(f.task.light_energy==0 and f.bounce.light_energy==0 and f.return_light.light_energy==0 and not f.lip.visible,"Bulb, lens and both bounces dark")
+    check(f.task.light_energy==0 and Room._power.x==0. and not f.lip.visible,"Bulb, lens and traced return dark")
+    check(f._mats.Reflector.get_shader_parameter("lamp_on")==0. and f._mats.Opal.get_shader_parameter("lamp_on")==0.,"bowl and globe dark")
     check(f._switch.position.y>active_y,"switch travel")
-    f.ceiling(false)
-    check(f._mats.Bronze.get_shader_parameter("ceiling_on")==0.,"fluorescent reflection dark")
     f.ptt(true)
     check(f._button.position.y<idle_y and f._mats.Live.get_shader_parameter("press")==1.,"PTT on battery")
     for i in 4:
@@ -64,16 +65,13 @@ func run()->void:
         f.ptt(true)
     f.ptt(false)
     f.power(true)
-    check(f._mats.Bronze.get_shader_parameter("ceiling_on")==0.,"task lamp independent of tubes")
-    f.ceiling(true)
-    check(f._mats.Bronze.get_shader_parameter("ceiling_on")==1.,"tube reflection restored")
     f.stow(0.)
     for finish in f._neck:
-        check(finish.get_shader_parameter("neck_angle")==0. and finish.get_shader_parameter("lamp_on")==1. and finish.get_shader_parameter("ceiling_on")==1.,"mic restored")
+        check(finish.get_shader_parameter("neck_angle")==0. and finish.get_shader_parameter("lamp_on")==1.,"mic restored")
     check(f._button.position.y==idle_y and f._switch.position.y==active_y,"fixed rest stops")
     check(f._mats.Live.get_shader_parameter("press")==0.,"pilot off")
-    check(f.task.light_energy>0 and f.bounce.light_energy>0 and f.return_light.light_energy>0 and f.lip.visible,"Bulb, lens and both bounces relit")
-    check(f.task.global_position.distance_to(Vector3(.481,1.0742,-.143))<.0001,"light follows base")
+    check(is_equal_approx(f.task.light_energy,Room.BULB/PI) and is_equal_approx(Room._power.x,Room.BULB) and f.lip.visible,"Bulb, lens and traced return relit")
+    check(f.task.is_in_group(Room.LIVE) and is_equal_approx(f.task.light_specular,Room.SHADOWED),"the shaders know the live bulb")
     check(-f.task.basis.z.y<-.8,"beam hits desk")
     f.queue_free()
     await process_frame

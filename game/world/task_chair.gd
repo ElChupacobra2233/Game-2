@@ -37,7 +37,6 @@ var _blend := .0
 var _target := .0
 var _pressure := .0
 var _heading := .0
-var _lit := false
 var _initialized := false
 var _title := false
 var _memory := {}
@@ -87,14 +86,6 @@ func sync(state: Dictionary, restored: bool) -> void:
 	# The replacement's own chair carries the folded slicker.
 	visible=not state.get("double",false)
 	_lap.visible=visible and state.get("lap_allowed",false) and _target>.99
-	var lit:bool=state.get("power",true) and state.get("lights",true)
-	if lit!=_lit:
-		_lit=lit
-		_vinyl.set_shader_parameter("lit",lit)
-	if _lap.visible:
-		var lamp:bool=state.get("power",true) and state.get("lamp",true)
-		if wool.get_shader_parameter("lit")!=lit: wool.set_shader_parameter("lit",lit)
-		if wool.get_shader_parameter("lamp")!=lamp: wool.set_shader_parameter("lamp",lamp)
 	var was_title := _title
 	_title=state.get("title",false)
 	if restored or _title!=was_title or not _initialized:

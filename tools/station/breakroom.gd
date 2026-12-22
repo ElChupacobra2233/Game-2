@@ -1,6 +1,7 @@
 extends SceneTree
 ## Verify that changing the visual visitor keeps the same blind angle,
 ## pivot, footprint, head clearance and fixed contact on the carpet.
+const Traced := preload("res://../tools/station/traced.gd")
 
 var failures := 0
 var checks := 0
@@ -50,10 +51,8 @@ func _run() -> void:
 	check(not glass.material_override==surface.material_override,"The glass must draw separately")
 	for line in [true,false,true]:
 		room.sync({"power":line,"lights":false})
-		check(details.warm==line and (room._warmer.light_energy>.02)==line,"Coffee circuit follows the supply")
-		if not line:
-			check(glass.material_override.get_shader_parameter("hot")==false,"Dead element still reflected in glass")
-		check(guest.material_override.get_shader_parameter("work_lights")==false,"Seat ignored standby shading")
-		check(surface.material_override.get_shader_parameter("work_lights")==false,"Counter ignored standby shading")
+		check((room._dressed(room._mat.amber).emission_energy_multiplier>0.)==line,"Coffee circuit follows the supply")
+	for part in [guest,surface,glass]:
+		check(Traced.takes(part.material_override),"The room does not light "+str(part.name))
 	print("Visitor radius %.3f m, top %.3f m. Counter checks %d / failures %d"%[radius,extent.end.y+.43,checks,failures])
 	quit(int(failures>0))

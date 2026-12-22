@@ -1,19 +1,18 @@
 shader_type spatial;
-render_mode diffuse_burley,specular_schlick_ggx;
+#define ROOM_OWN_VERTEX
+#include "res://world/room_light.gdshaderinc"
 
 #include "res://desk/pores.gdshaderinc"
 uniform sampler2D fibers : filter_linear_mipmap,repeat_enable;
 uniform sampler2D marbling : filter_linear_mipmap,repeat_enable;
 uniform sampler2D dermis : filter_linear_mipmap,repeat_enable;
 uniform int part = 0;
-uniform bool lit = true;
 uniform float pressure = 0.;
 uniform vec3 direction = vec3(0.,0.,1.);
 uniform float reach = .39;
 uniform vec3 elbow = vec3(0.);
 varying vec3 skin;
 varying vec3 weights;
-varying vec3 world;
 
 vec3 rotate_about(vec3 p, vec3 axis, float sine, float cosine) {
 	return p*cosine + cross(axis,p)*sine + axis*dot(axis,p)*(1.-cosine);
@@ -21,7 +20,6 @@ vec3 rotate_about(vec3 p, vec3 axis, float sine, float cosine) {
 
 void vertex() {
 	skin = VERTEX;
-	world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	weights = pow(abs(NORMAL),vec3(3.));
 	weights /= max(.001,dot(weights,vec3(1.)));
 	if (part<=1) {
@@ -47,6 +45,8 @@ void vertex() {
 		radial *= 1.+.16*bend;
 		VERTEX = z*min(.062,t-.088*u*u*u*(1.-.5*u)) + direction*along + radial + elbow*bend;
 	}
+	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
 
 vec3 relief(vec3 n, vec3 point, float height) {
@@ -83,6 +83,7 @@ vec3 grain(vec3 q) {
 
 void fragment() {
 	vec3 base = COLOR.rgb;
+	float rough = .88;
 	if (part<=1) {
 		vec4 micro=dermal_relief(skin,weights);
 		vec3 slope = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX)*micro.xyz*(part==1?.062:.371);
@@ -158,10 +159,7 @@ void fragment() {
 		float hill = smoothstep(.027,.052,skin.z)*smoothstep(.027,.077,skin.x);
 		ALBEDO += vec3(.056,.013,.002)*max(0.,.82-hill)*smoothstep(.020,.039,skin.y);
 		ALBEDO -= vec3(.024,.012,.003)*heel*hill;
-		vec3 lamp_dir=normalize(vec3(.485,1.1032,-.149)-world);
-		float facing=max(0.,dot(mat3(INV_VIEW_MATRIX)*NORMAL,lamp_dir));
-		float warm_edge=smoothstep(.32,.89,facing);
-		ALBEDO*=mix(vec3(1.035,1.011,1.0),vec3(.631,.644,.702),warm_edge);
+		ALBEDO*=vec3(.88,.88,.90);
 		ALBEDO-=vec3(.048,.024,.018)*dry*line;
 		ALBEDO*=1.+.121*oil.r;
 		// Drier ridges along the upper folds get a narrow reflected
@@ -194,48 +192,8 @@ void fragment() {
 			ALBEDO += vec3(.05,.04,.037)*(1.-side);
 			ALBEDO += vec3(.047,.034,.031)*bed;
 		}
-		float edge = pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),2.);
 		if (part==1) { ALBEDO*=mix(.48,.932,edge_fold); }
-		EMISSION = ALBEDO*vec3(.101,.086,.072)*(1.+.48*edge);
-		if (lit) {
-			vec3 ray = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
-			vec3 light = normalize(vec3(.485,1.1032,-.149)-world);
-			float gloss = max(.0,dot(ray,light));
-			float surface = max(.0,dot(mat3(INV_VIEW_MATRIX)*NORMAL,light));
-			vec3 bounce = normalize(vec3(.51,.95,.24));
-			float bounce_spec = max(.0,dot(ray,bounce));
-			// A cool rim of overhead spill breaks along the top knuckles.
-			vec3 fill = normalize(vec3(-.42,.892,-.49));
-			float glint = pow(max(.0,dot(ray,fill)),15.);
-			EMISSION += vec3(.069,.081,.085)*glint*(.89+pores);
-			float grain_mask = clamp(.81+1.37*oil.b+.42*broad.r-line*1.13+.65*pores,.06,1.67)*mix(.19,1.,edge_fold);
-			float sheen = (.035*pow(bounce_spec,23.)+.096*pow(bounce_spec,38.))*grain_mask;
-			float span=dot(ray,normalize(vec3(.58,.715,.21)));
-			float catchlight=pow(max(.0,span),4.);
-			sheen+=.057*catchlight*grain_mask*max(0.,1.+oil.r*2.1+pores*1.1);
-			sheen+=.03*rim_strip*max(0.,1.+oil.r);
-			// A broad, weak reflection from the paper breaks over the pads.
-			float reflection=pow(max(.0,dot(ray,normalize(vec3(.68,-.24,.682)))),5.);
-			sheen+=.044*grain_mask*reflection;
-			float rim=pow(max(.0,dot(ray,normalize(vec3(.41,.75,-.35)))),23.);
-			sheen+=.052*rim*grain_mask;
-			float ridge=clamp(.49+1.66*oil.b+oil.r*.98+.47*pores,.0,1.45);
-			float high=pow(max(.0,dot(ray,normalize(vec3(.56,.78,-.27)))),6.);
-			sheen+=.158*high*ridge*back*(.53+surface);
-			if (part==1){sheen+=.041*grain_mask*edge_fold;}
-			// Wide glancing daylight from the window bank, and transmitted
-			// light at the pads as they bend down against the barrel.
-			vec3 sky=normalize(vec3(-.43,.414,-.85));
-			float sky_edge=pow(max(0.,dot(sky,ray)),14.);
-			float subsurface=max(.0,dot(-(mat3(INV_VIEW_MATRIX)*NORMAL),light));
-			EMISSION += vec3(.092,.103,.132)*sky_edge*grain_mask;
-			EMISSION += vec3(.024,.012,.007)*subsurface*(1.-back);
-			EMISSION += vec3(1.,.888,.759)*sheen;
-			EMISSION += vec3(.745,.668,.625)*((.023*pow(gloss,18.)+.055*pow(gloss,77.))*grain_mask+.048*surface);
-			EMISSION += ALBEDO*vec3(.173,.168,.157);
-		}
-		SPECULAR = (part==0?.218:.321)*mix(.21,1.,edge_fold);
-		ROUGHNESS = part==0?clamp(.542+.129*pores+.091*line-.155*oil.b,.432,.706):.418+.061*pores;
+		rough = part==0?clamp(.542+.129*pores+.091*line-.155*oil.b,.432,.706):.418+.061*pores;
 	} else if (part==5) {
 		// Most of the lacquer is gone on the ridges, leaving dull wood
 		// between thin patches of polished red and the two brass bands.
@@ -263,11 +221,7 @@ void fragment() {
 		vec3 cross_section=mix(vec3(.395,.124,.087),vec3(.616,.354,.245),along_edge*.76);
 		ALBEDO=mix(ALBEDO,cross_section*(1.+.54*tile.b+.47*broad.r),endgrain);
 		NORMAL = relief(NORMAL,VERTEX,tile.r*.000073-.00016*wear);
-		ROUGHNESS = mix(.368,.82,clamp(wear+.26*(1.-paint)+endgrain,0.,1.));
-		float gloss_cosine = max(.0,dot(mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL),normalize(vec3(.51,.95,.24))));
-		float clearcoat = (.132*pow(gloss_cosine,14.)+.265*pow(gloss_cosine,56.))*(1.-wear)*(1.-endgrain);
-		EMISSION = lit?ALBEDO*.26 + vec3(1.,.823,.714)*clearcoat:vec3(0.);
-		SPECULAR = .39-.25*endgrain;
+		rough = mix(.368,.82,clamp(wear+.26*(1.-paint)+endgrain,0.,1.));
 	} else {
 		bool thread=UV.x<-.5;
 		vec2 weave_uv=thread ? skin.xz*39. : UV;
@@ -292,15 +246,6 @@ void fragment() {
 		vec3 wool=(part==2 || thread)?base:plaid;
 		NORMAL=relief(NORMAL,VERTEX,weave*(thread?.000025:.00021));
 		ALBEDO=wool*(1.+nap);
-		EMISSION=wool*(lit?.204:.069);
-		if (lit) {
-			float facing=max(.0,dot(mat3(INV_VIEW_MATRIX)*NORMAL,normalize(vec3(.54,.48,-.55))));
-			float rim=pow(1.-clamp(dot(NORMAL,VIEW),.0,1.),2.);
-			float cake=.81+1.277*weave+.154*tuft.g;
-			EMISSION+=vec3(.094,.081,.067)*(facing+.58*rim)*cake;
-			EMISSION+=wool*(thread?.206:.063);
-		}
-		ROUGHNESS = .88;
-		SPECULAR = .19;
 	}
+	ROOM_SURFACE(room_linear(clamp(ALBEDO,vec3(0.),vec3(1.))),rough,0.,1.,vec3(0.))
 }

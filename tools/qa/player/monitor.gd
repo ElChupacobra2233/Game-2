@@ -2,6 +2,7 @@ extends "play.gd"
 ## Input route from the chair to the aisle. Advance *only* the incident clock
 ## to stage a dispatch at 00:09. Look, walk, operate, save, return and restore
 ## through real device events. All new camera layers must be mutually exclusive.
+const Room := preload("res://world/room.gd")
 const Cart := preload("res://watch/monitor.gd")
 
 func default_controls() -> bool:
@@ -122,13 +123,13 @@ func exercise_scene() -> void:
 	if not await aim_return(): return
 	await use()
 	await frames(48)
-	check(not game.video.live and not game.video.tint.visible,"Outage")
+	check(not game.video.live and Room._glow.z==0.,"Outage")
 	if default_controls(): await capture("outage")
 	await dismiss()
 	await frames(5)
 	game.shift.act("breaker")
 	await frames(6)
-	check(game.video.tint.visible,"Power restored")
+	check(Room._glow.z>0.,"Power restored")
 	await glance(Vector3(.57,0.,1.))
 	await frames(6)
 	check(not game.video.live and not assigned(cam,Cart.GHOST),"No actor carried into hallway")

@@ -41,7 +41,6 @@ var bus_at:=NO_MARK
 var carried:=false
 var paper:=ShaderMaterial.new()
 var ink:=ShaderMaterial.new()
-var lamp_on:=true
 # The glTF instance releases its geometry before the five materials.
 var paint:Array[ShaderMaterial]=[]
 var inking:=NO_MARK
@@ -79,7 +78,7 @@ func _ready() -> void:
 	deckle.albedo_color=Color("b99d75")
 	deckle.roughness=.93
 	deckle.cull_mode=BaseMaterial3D.CULL_DISABLED
-	trim.material_override=deckle
+	trim.material_override=preload("res://world/stock.gd").from(deckle)
 	trim.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(contact)
 	contact.name="EdgeShade"
@@ -120,12 +119,6 @@ func _ready() -> void:
 	body.collision_mask=0
 	body.add_child(collider)
 	_build()
-
-func light(enabled:bool) -> void:
-	if lamp_on==enabled: return
-	lamp_on=enabled
-	paper.set_shader_parameter("lamp_on",enabled)
-	for surface in paint: surface.set_shader_parameter("lamp_on",enabled)
 
 func _free_edge(at:Vector2,center:Vector2,half:Vector2,yaw:float) -> float:
 	var distance:=(at-center).rotated(yaw).abs()-half

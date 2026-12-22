@@ -86,6 +86,7 @@ func _ready() -> void:
 	torch.light_color = Color("fff0ca")
 	torch.light_energy = 3.15
 	torch.shadow_enabled = true
+	torch.add_to_group(preload("res://world/room.gd").LIVE)
 	torch.shadow_bias = 0.06
 	torch.visible = false
 	reset()

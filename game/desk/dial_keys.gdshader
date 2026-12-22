@@ -1,7 +1,8 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
+#define ROOM_OWN_VERTEX
+#include "res://world/room_light.gdshaderinc"
 
-uniform sampler2D keyprint : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D keyprint : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 up_axis = vec3(0.,1.,0.);
 uniform vec3 row_0 = vec3(0.);
 uniform vec3 row_1 = vec3(0.);
@@ -13,7 +14,6 @@ uniform bool focused = false;
 uniform bool steady = false;
 uniform bool dim = false;
 #include "res://desk/tap_shade.gdshaderinc"
-varying vec3 world;
 varying float pad;
 varying float selected;
 varying float travel;
@@ -29,7 +29,8 @@ void vertex() {
 	selected = (cursor==id) ? 1. : 0.;
 	ready = (valid && id==11) ? 1. : 0.;
 	VERTEX += up_axis*(selected*.00055 - travel*.0054);
-	world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
 
 void fragment() {
@@ -40,14 +41,11 @@ void fragment() {
 	float rim = smoothstep(.336,.363,edge) * (1.-smoothstep(.404,.452,edge));
 	float flash = selected*.78 + travel*(focused ? .82 : (steady ? .0 : .32));
 	vec3 amber = vec3(1.,.57,.12);
-	ALBEDO = mix(dye,dye*vec3(1.2,.89,.51),selected*.75+travel*.24)*(focused ? (dim ? 1. : .964) : .926);
-	ROUGHNESS = .394;
-	SPECULAR = .36;
+	vec3 colour = mix(dye,dye*vec3(1.2,.89,.51),selected*.75+travel*.24);
 	float front = pad;
-	EMISSION = front * (amber*(flash*rim + flash*.09) + dye*(focused ? (dim ? .38 : .119) : .038));
-	EMISSION += dye*(1.-pad)*.092;
-	EMISSION += vec3(.073,.92,.48)*ready*(.75*rim+.071);
-	float shade=tap_shade(world);
-	ALBEDO*=shade;
-	EMISSION*=mix(.32,1.,shade);
+	// The legend glows from behind while the pad is in use.
+	vec3 glow = front*(amber*(flash*rim+flash*.09)+dye*(focused ? (dim ? .38 : .119) : 0.));
+	glow += vec3(.073,.92,.48)*ready*(.75*rim+.071);
+	float shade = tap_shade(room_position);
+	ROOM_SURFACE(room_linear(colour),.42,0.,mix(.5,1.,pad)*shade,room_linear(glow*mix(.32,1.,shade)))
 }

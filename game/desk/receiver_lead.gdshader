@@ -1,11 +1,7 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
-
+#define ROOM_OWN_VERTEX
 #include "res://desk/lead_curve.gdshaderinc"
-#include "res://desk/resin_light.gdshaderinc"
-uniform bool lamp = true;
-uniform bool mains = true;
-varying vec3 world;
+#include "res://world/room_light.gdshaderinc"
 varying float occlusion;
 
 // Inverse arc length at equal intervals. Both travel and its derivative
@@ -56,20 +52,15 @@ void vertex() {
 	vec3 around = normalize(cross(tangent,radial));
 	NORMAL = radial*cos(UV.y)+around*sin(UV.y);
 	VERTEX = center+radius*radial+NORMAL*(red?.00384:.00272);
-	world = VERTEX;
+	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
 	// Darken the valleys between adjacent turns, relaxing the contact as
 	// the operator stretches the lead.
 	float outside = .5+.5*dot(NORMAL,radial);
 	occlusion = 1.-(.54-.34*taut)*coil*(1.-outside);
-	occlusion *= .74+.26*smoothstep(.761,.779,world.y);
+	occlusion *= .74+.26*smoothstep(.761,.779,room_position.y);
 }
 
 void fragment() {
-	vec3 coat = red?vec3(.473,.104,.083):vec3(.672,.531,.37);
-	vec3 ray = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
-	vec3 highlights = reflected_station(world,ray,dot(VIEW,NORMAL),.742,lamp,mains);
-	ALBEDO = coat*occlusion;
-	EMISSION = ALBEDO*station_bounce(lamp,mains)*(red?1.24:.663)+highlights*occlusion*.744;
-	SPECULAR = .568;
-	ROUGHNESS = .249;
+	ROOM_SURFACE(red?vec3(.165,.0095,.0075):vec3(.36,.245,.125),.27,0.,occlusion,vec3(0.))
 }

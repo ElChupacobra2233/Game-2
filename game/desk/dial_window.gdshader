@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://world/room_light.gdshaderinc"
 
 uniform ivec4 values = ivec4(-1);
 uniform bool active = false;
@@ -54,9 +54,6 @@ void fragment() {
 	float bevel = 1.-smoothstep(.81,1.,max(q.x,q.y));
 	vec3 green = ready ? vec3(.49,.86,.59) : vec3(.69,.79,.51);
 	vec3 film = mix(green,vec3(.085,.139,.092),min(1.,mask));
-	float reflection = .052*max(0.,1.-abs((uv.y-.33)+uv.x*.94)*6.);
-	ALBEDO = film*(active ? .47 : .27)+vec3(reflection);
-	EMISSION = film*(echoing ? .3 : (active ? .56 : .035))*(.62+.38*bevel);
-	SPECULAR = .24;
-	ROUGHNESS = .29;
+	vec3 glow = film*(echoing ? .3 : (active ? .56 : .0))*(.62+.38*bevel);
+	ROOM_SURFACE(room_linear(film*(active ? .47 : .27)),.16,0.,1.,room_linear(glow))
 }

@@ -20,8 +20,6 @@ const GLASS := Vector3(2.5,1.1,20.)
 const CAGE := 15.
 const ROOM := Vector3(19.,8.,7.)
 const MOTTLE := preload("res://world/finishes/paint.png")
-## Drawn contact shadows. The traced light already contains the real ones.
-const PAINTED := ["ink_contact","ink_bar"]
 ## What the dispatch room sends down the hall: the desk lamp, the ceiling
 ## tubes when the work light is on, or the battery lights in an outage.
 const LAMP := Vector3(1.,.87,.68)
@@ -86,11 +84,6 @@ func take(root: Node) -> void:
 			part.layers = LAYER
 		elif stock in materials:
 			part.layers = LAYER
-
-## Only the torch lights these layers directly.
-static func keep_out(root: Node) -> void:
-	for light: Light3D in root.find_children("*","Light3D",true,false):
-		light.light_cull_mask &= ~TRACED
 
 ## Everything that lies in the water, and everything the water has to show.
 func flood(root: Node3D, wet: Array, shown: Array) -> Node:

@@ -53,7 +53,7 @@ func contact(mark:Vector2,touch:bool) -> void:
 	high=maxf(high,angle)
 	rig.place(Vector3.ZERO,false,false)
 	rig.place(target,touch,true,angle)
-	rig.advance(.0,true,0.,true)
+	rig.advance(.0,true,0.)
 	sample_pads()
 	if touch:
 		require(target.distance_to(rig._rig.get_node("Pencil").global_position)<.0001,"Pencil tip stays on "+str(mark))
@@ -78,7 +78,7 @@ func sample_pads() -> void:
 
 func place_pen(tip:Vector3,touch:bool,active:bool,slope:=.0) -> Vector3:
 	rig.place(tip,touch,active,slope)
-	rig.advance(.0,true,1.,true)
+	rig.advance(.0,true,1.)
 	return rig.global_position if active else tip
 
 func write_and_hold(rate:int) -> void:
@@ -94,7 +94,7 @@ func write_and_hold(rate:int) -> void:
 	var steepest_rise:=.0
 	var previous:=.0
 	for i in range(5*rate):
-		rig.advance(dt,true,1.,true)
+		rig.advance(dt,true,1.)
 		view.advance(dt)
 		var point:Vector3=rig._rig.get_node("Pencil").global_position
 		var shadow:Vector3=survey.paper.get_shader_parameter("hand_tip")
@@ -138,7 +138,7 @@ func across_minibus(rate:int) -> void:
 	view.enter(camera,survey,place_pen,items,false,prefs)
 	for i in 53:
 		view._move(Vector2(.36+i/150.,CIDER.y-.0825))
-		rig.advance(dt,true,.72,true)
+		rig.advance(dt,true,.72)
 		view.advance(dt)
 		sample_pads()
 	# Draw next to the marker, then circle the spot directly beneath it.
@@ -148,7 +148,7 @@ func across_minibus(rate:int) -> void:
 		view._move(site)
 		view._mark()
 		for i in ceili(rate*.66):
-			rig.advance(dt,true,.72,true)
+			rig.advance(dt,true,.72)
 			view.advance(dt)
 			sample_pads()
 			if view.stroke_at!=view.INVALID:

@@ -4,6 +4,7 @@ signal tune_requested(frequency: String)
 signal feedback_requested(id: String)
 
 const Keys := preload("res://controls.gd")
+const Stock := preload("res://world/stock.gd")
 const PLATE := preload("res://desk/vhf_plate.png")
 const LABEL := preload("res://desk/vhf_closed.png")
 const KEYS := preload("res://desk/vhf_keyboard.png")
@@ -22,18 +23,18 @@ const DEPTH := .74
 const DURATION := .235
 const POSITION := Vector3(-.608,.442,.857)
 const DRAG := 32.
-var ink := StandardMaterial3D.new()
-var legend := StandardMaterial3D.new()
+var ink := _lettering()
+var legend := _lettering()
 var focused := false
 var _axes := Basis(Vector3.UP,YAW)
 var _camera: Camera3D
 var _return_camera: Camera3D
 var _guide: MeshInstance3D
-var _line: StandardMaterial3D
-var _lamps: Array[StandardMaterial3D] = []
+var _line: Stock
+var _lamps: Array[Stock] = []
 var _keys: Array[MeshInstance3D] = []
 var _rest: Array[Vector3] = []
-var _caps: Array[StandardMaterial3D] = []
+var _caps: Array[Stock] = []
 var _battery := false
 var _controller := false
 var _selected := -1
@@ -50,13 +51,9 @@ var preview := .0
 var _reach: Node3D
 var _mark: MeshInstance3D
 var _hands := false
-var _lamp := false
-var _overhead := false
 
-func styling(hands: bool, lamp: bool, overhead: bool) -> void:
+func styling(hands: bool) -> void:
 	_hands = hands
-	_lamp = lamp
-	_overhead = overhead
 	if not hands and _reach!=null:
 		_reach.hide_finger()
 
@@ -68,13 +65,16 @@ func _touch(index: int) -> void:
 	_reach.reach(index,_mark.basis)
 
 
+static func _lettering() -> Stock:
+	var m := StandardMaterial3D.new()
+	m.roughness = .74
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.emission_enabled = true
+	m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	m.emission = Color("fff1d0")
+	return Stock.from(m)
+
 func _init() -> void:
-	for m in [ink,legend]:
-		m.roughness = .74
-		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		m.emission_enabled = true
-		m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-		m.emission = Color("fff1d0")
 	ink.albedo_texture = PLATE
 	ink.emission_texture = PLATE
 	ink.albedo_color = Color(.859,.859,.859)
@@ -89,14 +89,14 @@ func equip(model: Node3D, materials: Dictionary) -> void:
 	_line.albedo_color = Color("b7a16f")
 	for i in 4:
 		var button: MeshInstance3D = model.get_node("Preset"+str(i))
-		var decal: StandardMaterial3D = ink.duplicate()
+		var decal: Stock = ink.duplicate()
 		_keys.append(button)
 		_rest.append(button.position)
 		for j in button.mesh.get_surface_count():
 			if button.get_surface_override_material(j)==ink:
 				button.set_surface_override_material(j,decal)
 		_caps.append(decal)
-		var lamp: StandardMaterial3D = materials["Band"+str(i)]
+		var lamp: Stock = materials["Band"+str(i)]
 		lamp.emission_enabled = true
 		_lamps.append(lamp)
 	_fold()
@@ -232,7 +232,7 @@ func _process(delta: float) -> void:
 	preview = move_toward(preview,_twist,delta*11.4)
 	_motion(delta)
 	if _reach!=null and _reach.target>=0:
-		_reach.advance(delta,global_basis*_axes,to_global(ORIGIN+_axes*WHEEL),_keys,_mark.basis,_dragging,_lamp,_overhead)
+		_reach.advance(delta,global_basis*_axes,to_global(ORIGIN+_axes*WHEEL),_keys,_mark.basis,_dragging)
 
 func _pick(pixel: Vector2) -> int:
 	var eye := _camera.project_ray_origin(pixel)

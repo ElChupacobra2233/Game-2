@@ -1,6 +1,7 @@
 shader_type spatial;
-render_mode unshaded, fog_disabled;
-uniform sampler2D video_feed : source_color, filter_linear, repeat_disable;
+render_mode fog_disabled;
+#include "res://world/room_light.gdshaderinc"
+uniform sampler2D video_feed : filter_linear, repeat_disable;
 uniform sampler2D wear : filter_linear_mipmap, repeat_enable;
 uniform sampler2D osd : filter_linear, repeat_disable;
 uniform bool powered=true;
@@ -48,20 +49,11 @@ void fragment(){
 	float near=1.-smoothstep(.0023,.0063,fwidth(UV.y));
 	lum*=mix(.952,1.-.142*weave,near);
 	lum+=.017*snow+.022*roll+.028*(grime.g-.5);
-	// Lamp reflection bends over the tube. Dust remains after power loss.
-	vec3 reflected=reflect(-VIEW,NORMAL);
-	float glint=.06*exp(-length(reflected.xy-vec2(.19,.53))*7.);
-	float sheen=.014+.016*grime.r+.027*smoothstep(.22,.56,length(p));
-	vec3 glass=vec3(.68,.87,.79)*(sheen+glint)+.04*smoothstep(.44,.7,grime.b);
-	// Without the high picture level, the oval wash of the room
-	// reappears in the faceplate. It carries no electronic signal.
-	if(!powered){
-		float angle=1.-clamp(dot(VIEW,NORMAL),0.,1.);
-		float frost=.028+.044*grime.g+.035*smoothstep(.31,.61,length(p));
-		float air=.062*smoothstep(-.51,.39,reflected.y);
-		glass+=vec3(.74,.81,.91)*(frost+air+.164*angle);
-	}
+	// The bowed faceplate returns the room at the angle that it should. It
+	// is a grey piece of glass with a greasy oval of dust once the set is off.
 	float feed=powered?turn_on*drive*ramp:0.;
 	vec3 phosphor=vec3(.817,1.,.939)*max(lum,0.)+vec3(.004,.018,.017);
-	ALBEDO=glass+feed*phosphor;
+	float dust=.4+.6*smoothstep(.31,.61,length(p));
+	vec3 pane=vec3(.034,.037,.036)*(1.+dust*(1.4*grime.g+.9*smoothstep(.44,.7,grime.b)));
+	ROOM_SURFACE(pane,.09+.10*grime.r,0.,1.,room_linear(feed*phosphor)*1.35)
 }

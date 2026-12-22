@@ -4,12 +4,12 @@ extends Node3D
 const STOCK:=preload("res://duty/clipboard.glb")
 const FORM:=preload("res://duty/docket.png")
 const Pad:=preload("res://desk/pad.gd")
+const Stock:=preload("res://world/stock.gd")
 var leaf
 var model:Node3D
 var stick:MeshInstance3D
 var cotton:=ShaderMaterial.new()
 var paint:=ShaderMaterial.new()
-var _task:=true
 var _parked:=true
 const Writer=preload("res://desk/pencil/writing.gd")
 const POINT:=Vector3(-.043,.01668,-.024)
@@ -27,7 +27,6 @@ func _ready()->void:
 			match m.resource_name:
 				"Duty":
 					cotton.shader=preload("res://duty/bond.gdshader")
-					cotton.set_shader_parameter("lamp",_task)
 					cotton.set_shader_parameter("parked",_parked)
 					cotton.set_shader_parameter("form",FORM)
 					cotton.set_shader_parameter("rag",preload("res://art/rag.png"))
@@ -45,14 +44,13 @@ func _ready()->void:
 					m.roughness=.295
 				_:
 					m.metallic_specular=.18
-			mesh.set_surface_override_material(i,m)
+			mesh.set_surface_override_material(i,Stock.from(m))
 	var kit:=Writer.MODEL.instantiate()
 	stick=MeshInstance3D.new()
 	stick.name="Pencil"
 	stick.mesh=kit.get_node("Pencil").mesh
 	kit.free()
 	paint.shader=preload("res://desk/pencil/writing.gdshader")
-	paint.set_shader_parameter("lit",_task)
 	paint.set_shader_parameter("part",5)
 	paint.set_shader_parameter("fibers",Writer.FIBERS)
 	paint.set_shader_parameter("dermis",Writer.DERMIS)
@@ -73,11 +71,7 @@ func _ready()->void:
 	add_child(field)
 	field.add_child(hit)
 
-func light(lamp:bool,parked:bool)->void:
-	if lamp!=_task:
-		_task=lamp
-		cotton.set_shader_parameter("lamp",lamp)
-		paint.set_shader_parameter("lit",lamp)
+func rest(parked:bool)->void:
 	if parked!=_parked:
 		_parked=parked
 		stick.visible=parked

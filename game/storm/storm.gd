@@ -5,6 +5,7 @@ extends Node3D
 signal thunder
 signal witnessed
 
+const Room = preload("res://world/room.gd")
 const Batch = preload("res://storm/batch.gd")
 const Apron = preload("res://storm/apron.gd")
 const County = preload("res://storm/county.gd")
@@ -971,6 +972,7 @@ func _set_flash(intensity: float) -> void:
 		_figure.material_override.set_shader_parameter("presence",presence*.91)
 		_haze.material_override.set_shader_parameter("strength",presence*(.117+strength*.163))
 	_lightning.light_energy = strength * 2.89
+	Room.lightning(strength)
 	for mat in _weather_materials:
 		mat.set_shader_parameter("flash",strength)
 

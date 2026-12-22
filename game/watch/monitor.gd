@@ -7,6 +7,8 @@ const TUBE:=preload("res://watch/tube.gdshader")
 const FINISH:=preload("res://watch/patina.gdshader")
 const PATINA:=preload("res://watch/patina.png")
 const RELIEF:=preload("res://world/relief.gd")
+const Stock:=preload("res://world/stock.gd")
+const Room:=preload("res://world/room.gd")
 const POSITION:=Vector3(-1.256,0,2.716)
 const ANGLE:=.68
 const BODY:=8
@@ -33,9 +35,7 @@ var captures:=0
 var cart:Node3D
 var housing:Node3D
 var material:=ShaderMaterial.new()
-var lamp:=StandardMaterial3D.new()
-var tint:=OmniLight3D.new()
-var service:=OmniLight3D.new()
+var lamp:Stock
 var view:SubViewport
 var camera:Camera3D
 var tube:MeshInstance3D
@@ -58,9 +58,11 @@ func _ready()->void:
 	material.shader=TUBE
 	material.set_shader_parameter("wear",PATINA)
 	material.set_shader_parameter("osd",preload("res://watch/cam03.png"))
-	lamp.albedo_color=Color("761a0a")
-	lamp.emission_enabled=true
-	lamp.emission=Color("fd0406")
+	var pilot:=StandardMaterial3D.new()
+	pilot.albedo_color=Color("761a0a")
+	pilot.emission_enabled=true
+	pilot.emission=Color("fd0406")
+	lamp=Stock.from(pilot)
 	var paint:={}
 	for part:MeshInstance3D in cart.find_children("*","MeshInstance3D",true,false):
 		part.layers=BODY
@@ -84,27 +86,11 @@ func _ready()->void:
 					var other:StandardMaterial3D=base.duplicate()
 					other.vertex_color_use_as_albedo=true
 					if id=="Legends": other.albedo_texture=preload("res://watch/legends.png")
-					paint[id]=other
+					paint[id]=Stock.from(other) if Stock.takes(other) else other
 			part.set_surface_override_material(n,paint[id])
 	_overhead(paint.Case)
 	_key=cart.get_node("Key2")
 	_start_key=_key.position.z
-	tint.light_color=Color("b7ddcc")
-	tint.light_specular=.86
-	tint.light_energy=.56
-	tint.omni_range=.85
-	tint.omni_attenuation=.96
-	tint.position=Vector3(0,1.466,.553)
-	tint.light_cull_mask=BODY
-	add_child(tint)
-	service.position=Vector3(.153,1.269,.282)
-	service.light_color=Color("ff2419")
-	service.light_energy=.113
-	service.light_specular=.14
-	service.omni_range=.081
-	service.omni_attenuation=1.14
-	service.light_cull_mask=BODY
-	add_child(service)
 	# Use the same dimensions for aisle physics, chair deflection and the
 	# offline contact bake. The trolley itself is not an interaction target.
 	_body("Stand",Vector3(0,.599,0),Vector3(.617,1.194,.52))
@@ -178,8 +164,6 @@ func _stand_in()->void:
 	for part:GeometryInstance3D in actor.find_children("*","GeometryInstance3D",true,false):
 		part.layers=GHOST
 		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for light:Light3D in actor.find_children("*","Light3D",true,false):
-		light.light_cull_mask=GHOST
 
 func _listen(nearness:float)->void:
 	if actor: actor.oilskin_shadow(nearness)
@@ -260,8 +244,7 @@ func sync(state:Dictionary,cam:Camera3D,dt:float)->void:
 		_lit=true
 		_mains=power
 		lamp.emission_energy_multiplier=.99 if power else .0
-		service.visible=power
-		tint.visible=power
+		Room.monitor(float(power))
 		material.set_shader_parameter("powered",power)
 	seen=viewing
 	var enlarged:bool=state.get("enlarged",false)

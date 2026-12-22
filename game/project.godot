@@ -21,3 +21,33 @@ textures/default_filters/use_nearest_mipmap_filter=false
 driver/enable_input=false
 [physics]
 common/physics_ticks_per_second=60
+
+[shader_globals]
+room_field={
+"type": "sampler3D",
+"value": "res://world/finishes/room_field.png"
+}
+room_desk={
+"type": "sampler3D",
+"value": "res://world/finishes/room_desk.png"
+}
+room_faces={
+"type": "sampler2D",
+"value": "res://world/finishes/room_faces.png"
+}
+room_shares={
+"type": "sampler2D",
+"value": "res://world/finishes/room_shares.png"
+}
+room_small={
+"type": "sampler2D",
+"value": "res://world/finishes/room_small.png"
+}
+room_power={
+"type": "vec4",
+"value": Vector4(0.9, 18, 0.3, 26)
+}
+room_glow={
+"type": "vec4",
+"value": Vector4(1.2, 0.55, 3, 46)
+}

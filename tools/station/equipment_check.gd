@@ -1,6 +1,7 @@
 extends SceneTree
 ## Read both instruments through the same sync path as player actions, load
 ## and retry. The local monitor is a repeater, never a second radio control.
+const Traced := preload("res://../tools/station/traced.gd")
 
 var failures := 0
 var checks := 0
@@ -49,11 +50,11 @@ func _run() -> void:
 		verify(absf(rad_to_deg(wet.rotation.z)-(48.-96.*clampf(depth,0.,1.)*(.427/.0254)/18.))<.002,"Sump rise, recession or restore remains on the dial")
 	room.sync({"frequency":"legacy","power":true,"lights":false})
 	verify(panel.get_shader_parameter("bank")==0,"Old save with an unknown frequency defaults to weather")
-	verify(panel.get_shader_parameter("work_lights")==false,"The room occlusion field respects emergency lighting")
+	verify(Traced.takes(panel),"The repeater takes the light of the room")
 	verify(panel.get_shader_parameter("mains")==true,"The wall switch does not turn off the local monitor")
-	var reflectance: StandardMaterial3D=rack.diffuser
-	var glass: StandardMaterial3D=room._mat.tube
-	var faint: StandardMaterial3D=room._mat.halftube
+	var reflectance: Material=room._dressed(rack.diffuser)
+	var glass: Material=room._dressed(room._mat.tube)
+	var faint: Material=room._dressed(room._mat.halftube)
 	for power in [true,false]:
 		for lights in [true,false]:
 			room.sync({"power":power,"lights":lights})
@@ -63,10 +64,10 @@ func _run() -> void:
 			verify(faint.emission_energy_multiplier<=.061,"Spent phosphor should not illuminate")
 			if on:
 				# The wall switch was off. The first frame is still warming up.
-				var cold:=reflectance.emission_energy_multiplier
-				var cold_glass:=glass.emission_energy_multiplier
+				var cold: float=reflectance.emission_energy_multiplier
+				var cold_glass: float=glass.emission_energy_multiplier
 				room._process(room.WARM_UP)
-				var full:=reflectance.emission_energy_multiplier
+				var full: float=reflectance.emission_energy_multiplier
 				verify(cold>0. and cold<full,"Reflector rises from a dim start")
 				verify(is_equal_approx(cold*glass.emission_energy_multiplier,cold_glass*full),"Reflector tracks the tube during warm-up")
 				room._illumination(.52)

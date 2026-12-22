@@ -1,6 +1,8 @@
 extends SceneTree
 ## Run via 'godot --headless --path game --script ../tools/station/validate.gd'.
 ## Exercise the physical hit targets with the actual dispatcher reach policy.
+const Room := preload("res://world/room.gd")
+const Traced := preload("res://../tools/station/traced.gd")
 
 var failures: Array[String] = []
 
@@ -69,10 +71,10 @@ func _check_station() -> void:
 	_expect(room._footprints.visible,"The impossible trail should be visible.")
 	_expect(room._water_marks.get_shader_parameter("hall_power").y==0.,"Dead sconce reflected on the floor.")
 	_expect(not is_equal_approx(room._chair.rotation.y,initial_chair),"Chair facing did not change.")
-	_expect(is_equal_approx(room._main.light_energy,0.),"Power outage did not cut mains lighting.")
+	_expect(Room._power.y==0. and Room._glow.w==0.,"Power outage did not cut mains lighting.")
 	_expect(room._trip.rotation.x > 0., "The red breaker handle should point down when off.")
-	_expect(room._fallback.light_energy > 0.,"Inaccessible breaker during outage.")
-	_expect(not room._light_field and not room._hardware.get_shader_parameter("work_lights"),"Missing standby shadow field.")
+	_expect(Room._power.w==Room.EXIT.y and Room._glow.x==Room.ALERT.y,"Inaccessible breaker during outage.")
+	_expect(Traced.takes(room._hardware),"The fittings left the traced light.")
 	_expect(absf(room._clock_hands[1].rotation.z + TAU*3./60.)<.001,"At 12:03 minute hand must read 3.")
 	room.sync({"time":1500.,"power":true,"director_memory":{},"visitor_has_turned":false})
 	room._process(.46)
@@ -83,8 +85,7 @@ func _check_station() -> void:
 	_expect(not room._footprints.visible,"The trail persisted after restart.")
 	_expect(room._water_marks.get_shader_parameter("hall_power").y>0.,"Wet prints missed the sconce on restore.")
 	_expect(room._trip.rotation.x < 0., "Breaker handle failed to return to the on position.")
-	_expect(room._main.light_energy > 0.,"Mains lighting failed to return.")
-	_expect(room._light_field and room._hardware.get_shader_parameter("work_lights"),"Work lighting field did not restore.")
+	_expect(Room._power.y>0. and Room._power.w==Room.EXIT.x,"Mains lighting failed to return.")
 	_expect(absf(room._clock_hands[1].rotation.z + TAU*12./60.) < .001,"At 12:12 minute hand must read 12.")
 	room.leak_impact()
 	room._process(.08)

@@ -33,6 +33,8 @@ var complete := false
 var paper:MeshInstance3D
 var paper_ink := StandardMaterial3D.new()
 var paper_light := OmniLight3D.new()
+## The copy is lit for the camera, apart from the traced light around it.
+const STAGE := 1024
 var kind := ""
 var shot := ""
 var elapsed := 0.0
@@ -73,8 +75,10 @@ func _ready() -> void:
 	paper_ink.emission_enabled=true
 	paper_ink.emission_energy_multiplier=.25
 	paper.material_override=paper_ink
+	paper.layers=STAGE
 	add_child(paper)
 	add_child(paper_light)
+	paper_light.light_cull_mask=STAGE
 	paper_light.light_color=Color("fff0d1")
 	paper_light.light_energy=.72
 	paper_light.omni_range=.84

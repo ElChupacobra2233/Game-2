@@ -1,6 +1,8 @@
 extends SceneTree
 ## The clock should be visible from the chair, and both narrow passages
 ## by the watch log should fit the dispatcher. Include the live console.
+const Room := preload("res://world/room.gd")
+const Traced := preload("res://../tools/station/traced.gd")
 const Duty := preload("res://duty/view.gd")
 var room
 var player
@@ -53,9 +55,11 @@ func _run() -> void:
 			for line in [true,false]:
 				room.sync({"lights":working,"power":line,"lamp":desk_lamp})
 				room._process(.1)
-				_check((room._main.light_energy>0.)==(working and line),"Ceiling circuit mismatch.")
-				_check((room._return_light.light_energy>0.)==(desk_lamp and line),"Wall bounce outlived its source.")
-				_check(room._lens.get_shader_parameter("powered")==((working or desk_lamp) and line),"Clock glass missed the blackout.")
+				_check((Room._power.y>0.)==(working and line),"Ceiling circuit mismatch.")
+				desk.sync({"lights":working,"power":line,"lamp":desk_lamp})
+				_check((Room._power.x>0.)==(desk_lamp and line),"Desk circuit mismatch.")
+	_check(Traced.takes(room._lens),"Clock glass missed the blackout.")
+	desk.sync({})
 	room.sync({})
 	player.position=Vector3(2.58,.005,.614)
 	_walk(Vector3(2.58,.005,-.787))
