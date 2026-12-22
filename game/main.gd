@@ -178,6 +178,7 @@ func _ready() -> void:
 	director.sound.connect(sound.fx)
 	director.caption.connect(hud.message)
 	director.last.cue.connect(_behind_her)
+	director.stand_in.sound.connect(sound.from_desk)
 	director.last.trail = station._track_bounds
 	director.pair.filed.connect(_exception_logged)
 	director.entry.strike.connect(_personal_tap)
@@ -1130,6 +1131,7 @@ func _hear_car()->void:
 		hud.message("[ Wet tires. A patrol car passes from west to east. ]",4.7)
 
 func _entry_invitation()->void:
+	director.quiet = 0.
 	hud.message("[ Text terminal chimes. A service message from L. Fitch. ]")
 	sound.fx("teletype")
 
@@ -1173,14 +1175,14 @@ func _trace(id:String)->void:
 		if id=="breath": _acoustic_caption("[ A breath, very close. ]")
 
 func _effect(id:String) -> void:
-	if id in ["creak","buzz"] and (standing_by or silence>0. or dialogue.busy() or shift.ringing!="" or items.receiver!=""): return
+	if id in ["creak","buzz"] and (standing_by or shift._waiting or silence>0. or dialogue.busy() or shift.ringing!="" or items.receiver!=""): return
 	if id=="silence": silence = 7.0
 	if id=="knock":
 		# At the very end of the self-call window the sound still lands
 		# three seconds later. There is no new visitor or door choice.
 		if not shift.state.seen.has("late_knock") and director.entry.return_signal(shift): return
-		hud.message("[ Three knocks at the front door ]")
-	if id=="wet_step": hud.message("[ A wet footstep in the hall ]",2.6)
+		hud.message("[ Three knocks at the front door. ]")
+	if id=="wet_step": hud.message("[ A wet footstep in the hall. ]",2.6)
 	sound.fx(id)
 
 func _speech_started(id:String,who:String,words:String) -> void:
@@ -1673,6 +1675,19 @@ func _nobody() -> void:
 	waited = 0.
 	if full_shift: station.punch()
 	else: director.memory.punched = true
+
+## She is on her feet, everybody is covered and it will be a while until
+## anything happens. Somebody else sees to the desk.
+func _stand_in(dt:float) -> void:
+	var other = director.stand_in
+	var waited:bool = other.frame(dt,player,modal,director.quiet,hud.alert_timer>0.)
+	if other.too_quiet(director.quiet): sound.stir()
+	if not waited or shift.horror<1 or shift.state.get("chapter",1)>1 or not shift.at_rest(): return
+	var chair:Vector3 = station.operator_chair.global_position
+	var row:Dictionary = other.due(dt,director.quiet,shift.time,director.next_moment(shift),player,modal,chair)
+	if row.is_empty() or not _background_clear() or not director.undisturbed(shift): return
+	other.work(row,chair)
+	director.postpone(other.HUSH)
 
 func _timecard(path:String) -> void:
 	if path not in Documents.CARDS: return
@@ -2380,7 +2395,11 @@ func _uneventful() -> bool:
 	if curtain>0. or hud.intro_timer>0. or hud.alert_timer>0.: return false
 	# A new task stays up for ten seconds. Leave her the time to read it.
 	if hud.task_timer>0. and not hud.shown_task.begins_with("On watch"): return false
-	return not director.occupied() and not sound.memory_playing() and not storm.patrol_passing()
+	return not _something_on()
+
+## Anything in the room or in front of it that keeps its own time.
+func _something_on() -> bool:
+	return director.occupied() or sound.memory_playing() or storm.patrol_passing()
 
 ## The lamp over the west booth burns while its line is open or ringing.
 func _west_booth() -> bool:
@@ -2390,8 +2409,7 @@ func _west_booth() -> bool:
 ## A dial tone in her hand is nothing the exchange knows about, so it counts.
 func _overheard(dt:float) -> bool:
 	hushed += dt
-	if items.receiver!="" or dialogue.busy() or director.occupied(): hushed = 0.
-	if sound.memory_playing() or storm.patrol_passing(): hushed = 0.
+	if items.receiver!="" or dialogue.busy() or _something_on(): hushed = 0.
 	return hushed<LAST_WORD
 
 ## Seconds of the night in this frame. The opening runs at four to one and
@@ -2443,6 +2461,7 @@ func _process(dt:float) -> void:
 	if director.vigil.frame(shift,waited>0.): _nobody()
 	_watch_frame(dt)
 	_lot_frame(dt)
+	_stand_in(dt)
 	autosave += dt
 	silence = maxf(0,silence-dt)
 	if modal=="atlas": field_view.advance(dt)
@@ -2459,6 +2478,8 @@ func _process(dt:float) -> void:
 		last_second = second
 		profile.observe(shift,items)
 		_refresh_panel()
+		# A bell cuts any small noise in the room short. Its caption goes too.
+		if last_ringing=="" and shift.ringing!="" and hud.alert.text==last_acoustic: hud.alert_timer = 0.
 		last_ringing = shift.ringing
 		if modal=="photo" and documents.routing and shift.options("photo").is_empty():
 			documents.update_approach(shift.state.get("approach","none"),false)

@@ -41,6 +41,8 @@ A long wait at the terminal leaves the desk without her, and the log has a row s
 
 Whoever waits in the chair has only the clock. It runs while she sits still and slows down before anything happens. Three times it slows down and nothing comes. What it waited for stays open.
 
+Whoever stays on her feet hears the chair creak behind her, later a page, four keys, a pencil. It is her own evening’s work, in her own sounds, and the desk is empty each time she looks. In the last minutes before the red telephone a receiver is lifted there. A minute later it goes back on its hook, and then the chair rolls back. Whom that call was for is never said. When Tess is safe she asks who had been doing the calls while the dispatcher was gone. She means nothing by it, and nobody answers her.
+
 ## Kit’s cup
 
 Kit warms the cup before he pours. He mentions it on the handover tape as a small apology. Three hours later, the player can keep the bolt on without looking outside. On the revised tape her own voice remembers doing the same small kindness for someone who never came to the door. The coffee on the desk stays cold. If she looks through the glass, it moves and gives off steam again. She can keep both versions of the call.

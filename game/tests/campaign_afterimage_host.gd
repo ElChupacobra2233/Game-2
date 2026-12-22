@@ -442,7 +442,7 @@ func overdue(path:String, mains:bool) -> void:
         check(chimes.is_empty() and door_audio()==0,label+" no early knock")
         step(DT)
         check(chimes==[due] and door_audio()==1,label+" one audible contact")
-        check(game.hud.alert.text=="[ Three knocks at the front door ]" and game.hud.alert_timer>0.,
+        check(game.hud.alert.text=="[ Three knocks at the front door. ]" and game.hud.alert_timer>0.,
             label+" caption reports location only")
         check(game.shift._seen("late_knock"),label+" sound only marker")
         step(1.75)

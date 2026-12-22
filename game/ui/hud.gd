@@ -288,8 +288,12 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	if id!=prompt_id or wording!=prompt.text:
 		prompt.text=wording
 		_place_prompt(id)
-	hint.visible = free and intro_timer<.45 and help_timer>0 and not caption_bg.visible and receiver==""
-	if seated:
+	# Advice to sit still is no use to somebody who has forgotten the key.
+	var advised := objective.visible and not seated and "sit still" in task.to_lower()
+	hint.visible = free and intro_timer<.45 and (help_timer>0 or advised) and not caption_bg.visible and receiver==""
+	if advised and help_timer<=0:
+		hint.text = "↓  Sit" if use_pad else keys.seat+"  Sit"
+	elif seated:
 		hint.text = "R  Look     A  Use     ↓  Stand     View  Shift log" if use_pad else seat_hint
 	else:
 		hint.text = "L  Move    R  Look    A  Use    ↓  Sit    View  Shift log" if use_pad else key_hint

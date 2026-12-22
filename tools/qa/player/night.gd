@@ -110,7 +110,8 @@ func opening() -> bool:
 	if not await answer_red("medic"): return false
 	if not await radio("154.3","fire_run"): return false
 	if not await answer_back("medic",720): return false
-	if not await advance("relay",["2174","0188"]): return false
+	if not await advance("relay",["2174"]): return false
+	if not only_cal(): return false
 	if not await answer_red("relay"): return false
 	if not await interact("photo"): return false
 	if not await tag_exchange(): return false

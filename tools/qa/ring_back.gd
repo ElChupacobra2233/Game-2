@@ -6,6 +6,7 @@ extends SceneTree
 ## Names of scenes as arguments run only those.
 const Shift := preload("res://sim/shift.gd")
 const RingBack := preload("res://sim/ring_back.gd")
+const Patrol := preload("res://storm/patrol.gd")
 const CAMPAIGN := "res://campaign/campaign.gd"
 const DT := 1./60.
 const RED_BURST := 2.44
@@ -101,6 +102,11 @@ func evening() -> void:
 	remember("cal")
 	act([1890.,"red","hangup",1932.])
 	remember("exchange")
+	game.begin()
+	seat()
+	act(OPENING.slice(0,10))
+	game.shift.tick(1.)
+	remember("filed")
 	game.begin()
 	seat()
 	act(OPENING+[1320.,"red","hangup","fire_run",1531.,"red","hangup",1585.])
@@ -297,6 +303,89 @@ func lost_bus() -> void:
 	check(game.items.number=="0009" and game.dialogue.current.get("id","")=="exchange_grief_0","Somebody who has already grieved")
 	game._close()
 
+## Every take that starts in this frame, apart from the weather.
+func takes(known:Dictionary) -> Array:
+	var fresh := []
+	for node in game.sound.get_children():
+		if known.has(node.get_instance_id()) or not node.has_meta("transient"): continue
+		known[node.get_instance_id()] = true
+		var take:String = node.get_meta("transient")
+		if take not in ["tick","drip"] and not take.begins_with("thunder"): fresh.append(take)
+	return fresh
+
+func the_car() -> void:
+	# The street has the room to itself while Vega's car goes by, however long
+	# the red phone rang before. A tray somebody left open moves afterwards.
+	for wait in [1.5,34.]:
+		open("exchange")
+		game.items.cabinet = true
+		game.items.tray = "archive"
+		act(["radio:154.3","relay_guide","photo","approach:orchard","radio:155.7","relay_police"])
+		var ordered:float = game.shift.time
+		check(bell("red",20.)<INF,"Tess is out")
+		step(wait)
+		game.use("red")
+		until(func(): return not game.dialogue.busy(),30.)
+		step(.5)
+		game._close()
+		check(until(func(): return Patrol.patrol_elapsed(game.shift.state,game.shift.time)>=0.,40.),"The car comes, %.0f s after the bell" % wait)
+		var age:float = Patrol.patrol_elapsed(game.shift.state,game.shift.time)
+		check(age<.05 and game.hushed>.5,"From the end of the road, and after her last word")
+		check(wait>9. or absf(game.shift.time-ordered-Patrol.DRIVE)<.05,"Half a minute after the order, not %.1f s" % (game.shift.time-ordered))
+		var known := {}
+		takes(known)
+		var said := ""
+		var inside := []
+		while Patrol.patrol_elapsed(game.shift.state,game.shift.time)>=0.:
+			frame()
+			inside.append_array(takes(known))
+			if game.hud.alert_timer>0.: said = game.hud.alert.text
+		check(said.contains("Wet tires"),"In words: "+said)
+		check(inside.is_empty() and game.items.cabinet,"Nothing else makes a sound: "+str(inside))
+		var from := clock
+		var after := []
+		while game.items.cabinet and clock-from<60.: frame()
+		check(clock-from>15.9,"The tray waits for its own quiet, %.1f s" % (clock-from))
+		for i in 30:
+			frame()
+			after.append_array(takes(known))
+		check("file_shut" in after and game.hud.alert_timer>0. and game.hud.alert.text=="[ Metal slides along a track. ]","Then it is heard, and read: %s %s" % [after,game.hud.alert.text])
+
+func a_small_noise() -> void:
+	# A bell cuts a noise in the room short. Nothing of it stays on the screen.
+	open("rescued",Shift.RELAY-5.)
+	game._acoustic_caption("[ A low scrape overhead. ]")
+	step(.5)
+	check(game.hud.alert.visible,"A scrape overhead")
+	check(bell("red",3.)<INF,"The red phone")
+	step(.1)
+	check(not game.hud.alert.visible and game.hud.bell.visible,"Only the bell is left: "+game.hud.alert.text)
+	# What was said to her stays readable.
+	open("rescued",Shift.RELAY-5.)
+	game.hud.message("[ Somebody told her something. ]",4.)
+	bell("red",3.)
+	step(.1)
+	check(game.hud.alert.visible,"A notice stays")
+
+func the_long_wait() -> void:
+	# The terminal jumps over the small noises of the night. None of them is
+	# left over for the moment the picture comes back.
+	open("filed")
+	var known := {}
+	takes(known)
+	game._watch("advance")
+	step(.2)
+	check(game.shift.time>=Shift.BUS and game.shift.ringing=="red","To the first call")
+	var fresh := takes(known)
+	check("creak" not in fresh and "buzz" not in fresh,"Only the bell: "+str(fresh))
+	check(game.shift.history.any(func(row): return "Quarry Bridge CLOSED" in row),"What it was is on the log")
+	# Waiting without the terminal she hears both.
+	for at in [360.,720.]:
+		open("filed",at-20.)
+		takes(known)
+		step(2.)
+		check(("creak" if at<400. else "buzz") in takes(known),"At its own time, "+game.shift._clock(at,true))
+
 func loading() -> void:
 	open("motel")
 	game.shift.act("fire_run")
@@ -393,7 +482,7 @@ func run() -> void:
 	await physics_frame
 	evening()
 	var scenes := {"red_line":red_line,"lamps":lamps,"lifted":lifted,"waiting":waiting,"in_the_dark":in_the_dark,
-		"beige_line":beige_line,"west_booth":west_booth,"lost_bus":lost_bus,"loading":loading,"sitting_still":sitting_still}
+		"beige_line":beige_line,"west_booth":west_booth,"lost_bus":lost_bus,"the_car":the_car,"a_small_noise":a_small_noise,"the_long_wait":the_long_wait,"loading":loading,"sitting_still":sitting_still}
 	if ResourceLoader.exists(CAMPAIGN) and game._campaign_ready(): scenes.the_long_way = the_long_way
 	var only := OS.get_cmdline_user_args()
 	for id in scenes:
