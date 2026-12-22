@@ -15,7 +15,7 @@
 | 11760 | 03:03:00 | The Last Call |
 | 13500 | 03:32:00 | Extended shift closes |
 
-The first four minutes of real time cover sixteen minutes on the desk clock. Without standby or pauses, the standalone warning arrives at 29 minutes and the extended shift ends at 3 hours 33 minutes. A bolt held from the desk brings the standalone stamp at about 31 minutes. Watching the door the whole time brings it at 38. Those figures are arithmetic. Human completion times and the amount of time players spend on standby are unmeasured.
+The first four minutes of real time cover sixteen minutes on the desk clock. Without standby or pauses, the standalone warning arrives at 29 minutes and the extended shift ends at 3 hours 33 minutes. A bolt held from the desk brings the standalone stamp at about 31 minutes. Watching the door the whole time brings it a minute later. Reading or telephoning until the end brings it at 38. Those figures are arithmetic. Human completion times and the amount of time players spend on standby are unmeasured.
 
 ## Commit and replay
 
@@ -59,7 +59,7 @@ This applies to the standalone chapter. Keeping the bolt on marks `door_hold`, c
 
 Apart from the jumps on the terminal, `_pace` in [main.gd](game/main.gd) is the only place that turns seconds in the room into seconds of the shift. The usual rate is 4× before 00:03 and 1× after it. A scene may add one reason to hurry, with a rate, a delay, a ramp and a time that must not be passed. When the reason ends the clock is back at its usual rate within a tenth of a second. A hurried frame never moves the shift by more than 0.35 s. Add further reasons there and nowhere else.
 
-During the wait the rate is what remains until 00:36:40 divided by 75 s, limited to 7×. It needs the work aisle, her back to the hall, no open panel, no lifted receiver and nobody speaking. The clock keeps the speed of the room for three seconds after every sound and from 00:36:40 on. Held at 00:28:11, the wait takes about 110 seconds at the desk.
+During the wait the rate is what remains until 00:36:40 divided by 75 s, limited to 7×. It needs the work aisle and her back to the hall. Anywhere else, and with her eyes on the door, the divisor is 130 s, and the clock keeps the speed of the room until her eyes have rested for eight seconds and nobody is coming or going behind the glass. An open panel, the beige receiver or anybody speaking holds the clock at the speed of the room. The red receiver does not, because after the last call it is an open line, and neither do the window and the lens in the door. The clock also keeps that speed for three seconds after every sound and from 00:36:40 on. Held at 00:28:11, the wait takes about 110 seconds at the desk and three minutes in front of the door.
 
 | When | Heard at the desk | Seen at the door |
 | --- | --- | --- |
@@ -70,11 +70,13 @@ During the wait the rate is what remains until 00:36:40 divided by 75 s, limited
 | 00:36:56.4 | The line from the red phone, through the door | The same. One flash without thunder if she is looking |
 | 00:37:00 | The report | Nobody |
 
-The first three keep at least twelve seconds of the room between them. Each waits until the door has been out of view for a second and the desk is quiet. One that finds no such moment before the next is due does not come. `unseen` in [last_nine.gd](game/incidents/last_nine.gd) decides this for the figure, the handle and the prints alike: their whole bounds must lie outside one plane of the view. With the hall in front of her and the door behind, a visitor needs time to reach the glass, because his shadow crosses the floor she can see. No caption or task mentions the figure or the prints.
+The first three keep at least twelve seconds of the room between them. Each waits until the door has been out of view for a second and the desk is quiet. One that finds no such moment before the next is due does not come. `unseen` in [last_nine.gd](game/incidents/last_nine.gd) decides this for the figure, the handle and the prints alike: their whole bounds must lie outside one plane of the view. With the hall in front of her and the door behind, a visitor needs time to reach the glass, because his shadow crosses the floor she can see. No caption or task mentions the figure or the prints. A task that is still on the screen steps aside while she looks at him.
+
+Eyes that never leave the door keep all three from happening. When the time of one passes and she has watched the glass for four seconds, some breath settles on its dry side and leaves again: beside the bolt in place of the handle, at the height of her own mouth in place of the others. It makes no sound and has no caption. Behind the palm he breathes as well, for as long as she looks. The last line mists the glass over once more, and what is left of that is drying beside the bolt when the closing scene begins there. [breath.gd](game/incidents/breath.gd) holds the rhythm.
 
 The figure in the lot belongs to both editions. It appears once, from the first ring until the voice has finished. Hanging up, the window view, a loss of power or ninety seconds end it as well.
 
-A save keeps the next sound, the moment at the glass, the answer and the spent flash. Damaged values start the wait again. A shift saved before this rule loads with a dry floor and the bolt still to be answered. After a load, a whisper that can no longer finish before the stamp stays silent.
+A save keeps the next sound, the moment at the glass, the answer and the spent flash. Damaged values start the wait again. A shift saved before this rule loads with a dry floor and the bolt still to be answered. After a load, a whisper that can no longer finish before the stamp stays silent. The stamp itself cuts off any tape, call or radio that is still playing, so that the closing scene never waits for it.
 
 ## Verification
 
@@ -96,7 +98,7 @@ Run `godot --headless --path game --script ../tools/qa/optional_clock.gd -- --re
 
 `shift_afterimage.gd` checks the opportunity, protected arrivals and all eight reports. `campaign_afterimage.gd` covers transfer, line and power exclusions, the +540 return, spacing across the opening clock change, restored and malformed gesture data, manual playback and all seven extended reports. These tests inspect simulation state and emitted events.
 
-`shift_hold.gd` holds the bolt at several step sizes, late and after a load, and checks both immediate endings. `tools/qa/last_nine.gd` plays the wait through the real host, frame by frame: the order and spacing of the sounds, every view in which nothing may change, a player who never turns, never looks away or never answers, very late answers, saves in the middle and work at the desk in between. It also follows the lines of sight from the chair to the glass and to every print on the tiles, so nothing left in the hall can cover them. On a graphical display append `-- --capture=/absolute/path` to photograph the door from the chair and from two metres.
+`shift_hold.gd` holds the bolt at several step sizes, late and after a load, and checks both immediate endings. `tools/qa/last_nine.gd` plays the wait through the real host, frame by frame: the order and spacing of the sounds, every view in which nothing may change, a player who never turns, never looks away, never hangs up or never answers, very late answers, saves in the middle and work at the desk in between. It also follows the lines of sight from the chair to the glass and to every print on the tiles, so nothing left in the hall can cover them. On a graphical display append `-- --capture=/absolute/path` to photograph the door from the chair and from two metres.
 
 `campaign_afterimage_host.gd` uses actual desk controls, scripted campaign saves and the game and audio clocks advancing together. It checks the four door outcomes, directional captions, source positions, quiet redials, interrupted restores, the heat and location of the mug and the timing of all three bus clues in both editions. Run it headless with `--fixed-fps 60`.
 

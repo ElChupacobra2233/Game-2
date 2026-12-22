@@ -4,8 +4,11 @@ extends SceneTree
 ## With a display, --capture=DIR photographs the moments at 1280 × 720.
 const Shift := preload("res://sim/shift.gd")
 const Last := preload("res://incidents/last_nine.gd")
+const Breath := Last.Breath
 const STAMP := Last.STAMP
 const DT := 1./30.
+## For the empty stretches. Longer frames would run into LONGEST_STEP.
+const LONG := .05
 const CAMPAIGN := "res://campaign/campaign.gd"
 const FIXTURE := "res://tests/campaign_fixture.gd"
 const NIGHT := ["tape","radio:155.7","checkin","map","directory","dial:6211","heard:motel_1","hangup","file_count","file",
@@ -34,15 +37,15 @@ func check(ok:bool,label:String) -> void:
 	failures += 1
 	push_error(label+"   "+game.shift._clock(game.shift.time,true))
 
-func step(seconds:float) -> void:
+func step(seconds:float,dt:=DT) -> void:
 	var end := clock+seconds-.0001
 	while clock<end and game.shift.ending=="":
 		var before:float = game.shift.time
-		game.player._physics_process(DT)
-		game._process(DT)
-		game.storm._process(DT)
-		clock += DT
-		fastest = maxf(fastest,(game.shift.time-before)/DT)
+		game.player._physics_process(dt)
+		game._process(dt)
+		game.storm._process(dt)
+		clock += dt
+		fastest = maxf(fastest,(game.shift.time-before)/dt)
 		longest = maxf(longest,game.shift.time-before)
 
 func pace() -> float:
@@ -62,11 +65,33 @@ func until_cue(id:String) -> bool:
 		step(DT)
 	return not cues.is_empty() and cues.back().id==id
 
-func until_time(at:float) -> void:
+func until_time(at:float,dt:=DT) -> void:
 	# Real seconds matter to the beats. This only passes empty ones.
 	for i in 40000:
 		if game.shift.time>=at or game.shift.ending!="": return
-		step(DT)
+		step(dt,dt)
+
+## The rate of the night for eyes that have settled anywhere but at the desk.
+func slowly() -> float:
+	return clampf((Last.TRUE_TIME-Last.began(game.shift))/Last.STARING,1.,Last.HURRY)
+
+## How much breath there is, and that this is also what is drawn.
+func misted() -> float:
+	var left:float = game.director.last.breath.amount()
+	check(game.station._breath.visible==(left>.004),"Drawn while there is some")
+	return left
+
+func mouth() -> Vector2:
+	return game.director.last.breath.place
+
+## From here on it only gets less, and soon there is none.
+func dries(label:String) -> void:
+	var before := misted()
+	for i in 150:
+		game._process(DT)
+		check(misted()<=before+.0001 and before-misted()<.09,label+" it only dries")
+		before = misted()
+	check(before==0.,label+" nothing is left of it")
 
 func seat() -> void:
 	game.player.get_up()
@@ -316,9 +341,15 @@ func in_order() -> void:
 	step(3.)
 	check(glass().x==1. and glass().y==1.,"Shape and palm behind her")
 	face(PI)
-	step(20.)
-	check(glass()==Vector4(1.,1.,1.,0.) and pace()<1.001,"He stays for as long as she looks, in real time")
+	fastest = 0.
+	step(Last.SETTLED)
+	check(fastest<1.001,"Her first look at him in real time")
+	step(20.-Last.SETTLED)
+	check(glass()==Vector4(1.,1.,1.,0.),"He stays for as long as she looks")
+	check(is_equal_approx(pace(),slowly()),"And the minutes slip by at %.2f to one" % slowly())
+	check(misted()>0. and mouth()==Breath.HIS,"All he does is breathe")
 	check(game.hud.alert_timer<=0. and game.modal=="" and not game.player.cinematic,"Nothing is asked of her")
+	fastest = Last.HURRY
 	await shot("beat1-chair")
 	stand(6.,PI)
 	step(.4)
@@ -343,10 +374,12 @@ func in_order() -> void:
 	check(until_cue("hush"),"Then the storm stops")
 	check(game.silence>=STAMP-game.shift.time-.05 and glass()==Vector4(1.,1.,1.,0.),"He is back before she can turn")
 	check(game.sound._silence>6.5,"Out of the mix as well")
+	check(game.hud.alert.text=="[ The rain goes silent. ]","And whoever cannot hear that can read it")
 	step(1.)
-	check(game.storm._quiet and game.storm._strike<0. and not game.director.last.data.flash,"No flash for a back that is turned")
+	check(game.hud.alert.visible and game.storm._quiet and game.storm._strike<0. and not game.director.last.data.flash,"No flash for a back that is turned")
 	check(until_cue("whisper"),"Last her own voice")
 	step(.1)
+	check(not game.hud.alert.visible and game.hud.hook.text=="","The words alone on the screen")
 	check(lines.back()=={"id":"self_door_0","who":"Through the door","words":"Whatever you do, don't open the door."},"The sentence from the red line")
 	check(game.hud.speaker.text.to_upper()=="THROUGH THE DOOR" and "don't open" in game.hud.speech.text,"Where it comes from")
 	check(game.sound._speech==game.sound._local and game.sound._local.position==game.sound.BEYOND and game.sound.visitor_elapsed()<0.,"From outside, with nobody to look at")
@@ -357,6 +390,8 @@ func in_order() -> void:
 	step(1.)
 	check(game.shift.time==STAMP and game.shift.ending_id=="nine_minutes","00:37:00")
 	check(ids()==["handle","step","breath","hush","whisper"],"In this order "+str(ids()))
+	game._process(DT)
+	check(misted()>.5 and mouth()==Breath.BESIDE_THE_BOLT and game.closing.shot=="bolt","The last of it beside the bolt")
 	for i in range(1,3): check(cues[i].real-cues[i-1].real>=Last.BETWEEN,"Room between them")
 	for row in cues.slice(0,3): check(row.away>=Last.TURNED,row.id+" behind her back")
 	check(fastest<=Last.HURRY+.001 and longest<=.35+.0001,"Never faster than seven to one")
@@ -415,22 +450,197 @@ func her_seconds() -> void:
 	check(ids().size()==5,"Everything came")
 
 func watching_the_door() -> void:
-	# She answers and never takes her eyes off it. Nothing may move.
+	# She answers and never takes her eyes off it. Nobody comes, nothing
+	# turns, nothing is said. Each sound that she keeps from happening leaves
+	# some breath on the dry side of the glass.
 	knock()
 	hold()
-	var bare := true
-	for i in 20:
-		step(1.)
-		bare = bare and not tracks()
-	check(pace()<1.001,"No haste at the door")
-	check(glass().x==0.,"He steps back from the glass once")
-	game.shift.tick(Last.HUSH-30.-game.shift.time)
-	step(29.)
-	check(cues.is_empty() and glass()==Vector4.ZERO and not tracks(),"Nothing happens in front of her")
-	step(4.)
-	check(ids()==["hush"] and glass()==Vector4.ZERO and not tracks() and not game.director.last.data.flash,"An empty glass stays empty while she watches it")
+	var from := clock
+	var start := Last.began(game.shift)
+	var spells := []
+	var last := -99.
+	var before := 0.
+	var still := true
+	var smooth := true
+	while game.shift.time<Last.HUSH-.5:
+		step(DT)
+		var now := misted()
+		if now>0.:
+			if clock-last>10.: spells.append({"at":game.shift.time,"mouth":mouth(),"real":clock})
+			last = clock
+		smooth = smooth and absf(now-before)<.09
+		before = now
+		if clock-from<Last.SETTLED-.3: still = still and fastest<1.001
+		if clock-from>7.: still = still and game.station.threshold.contact.x==0.
+		if clock-from>12.: still = still and game.hud.alert_timer<=0.
+		still = still and cues.is_empty() and not game.station._footprints.visible
+	var spent := clock-from
+	print("Watched from %s. %.1f s to the silence, at up to %.2f to one" % [game.shift._clock(start,true),spent,fastest])
+	check(still,"He steps back from the glass once, and nothing else happens in front of her")
+	check(spent>150. and spent<225. and is_equal_approx(fastest,slowly()),"Three minutes of it, not eight")
+	check(spells.size()==3 and smooth,"Three times there is breath, and it comes and goes")
+	for i in spells.size():
+		check(absf(spells[i].at-game.director.last.due(i,start))<.4,"Where the sound would have been")
+		check(spells[i].mouth==(Breath.BESIDE_THE_BOLT if i==0 else Breath.HERS),"Low beside the bolt, then at her own height")
+		if i>0: check(spells[i].real-spells[i-1].real>30.,"Room between them")
+	step(1.5)
+	check(ids()==["hush"] and glass()==Vector4.ZERO and not tracks() and not game.director.last.data.flash and misted()==0.,"An empty glass stays empty while she watches it")
+	check(until_cue("whisper"),"The voice")
+	step(1.1)
+	check(misted()>.6 and mouth()==Breath.BESIDE_THE_BOLT and glass()==Vector4.ZERO and not tracks(),"The words land on a glass with nobody behind it")
+	check(not game.hud.prompt_bg.visible,"With nothing else to read on the door")
 	until_time(STAMP)
-	check(ids()==["hush","whisper"] and glass()==Vector4.ZERO and not tracks(),"The voice comes through a glass with nobody behind it")
+	check(ids()==["hush","whisper"],"And that is all of it")
+	# The closing shot has that corner of the glass in it.
+	check(misted()>.5,"Not dry yet at the stamp")
+	dries("In the closing shots")
+
+func looking_away() -> void:
+	# One glance over the shoulder in the middle of it, and the sound that was
+	# held up comes. Whoever then turns round finds him, and no old breath.
+	knock()
+	hold()
+	step(25.)
+	game.shift.tick(game.director.last.due(0,Last.began(game.shift))-.2-game.shift.time)
+	step(2.)
+	check(misted()>.3 and cues.is_empty(),"Breath beside the bolt")
+	seat()
+	step(2.)
+	check(ids()==["handle"],"The handle, once she no longer looks")
+	face(PI)
+	step(.1)
+	check(glass().x==1. and misted()==0.,"Now he is there, and has not breathed yet")
+	step(Last.RESTED+1.)
+	check(misted()>.5 and mouth()==Breath.HIS,"Until she keeps looking")
+	check(game._save("manual"),"Save with breath on the glass")
+	game._load_slot("manual",false)
+	check(misted()==0. and glass().x==1.,"It is not in the save, he is")
+	# He lets go when she answers. What he breathed out dries where it is.
+	knock()
+	check(until_cue("handle"),"The handle, unanswered")
+	step(2.)
+	stand(6.8,PI)
+	step(Last.RESTED+1.)
+	check(misted()>.5,"He breathes at an arm's length")
+	check(game._save("manual"),"Save before she answers")
+	game.use("door")
+	game._panel_command("act|hold")
+	dries("Once he has let go")
+	# Nobody goes on breathing after she has let him in.
+	game._load_slot("manual",false)
+	step(Last.RESTED+1.)
+	check(misted()>.5,"He breathes again")
+	game.use("door")
+	game._panel_command("act|open")
+	check(game.shift.ending_id=="relief","The night ends there")
+	dries("Behind an open door")
+
+func where_she_waits() -> void:
+	# The red receiver may stay at her ear, and the window is a place to wait
+	# at. The night takes as long as it does at the desk, and all of it comes.
+	for where in ["red","window"]:
+		waiting()
+		game.use(where)
+		var from := clock
+		step(8.)
+		check(pace()>4.,"The clock moves, "+where)
+		until_time(STAMP,LONG)
+		check(ids()==["handle","step","breath","hush","whisper"] and game.shift.ending_id=="nine_minutes","The same night, "+where)
+		check(clock-from<130.,"In %.1f s, %s" % [clock-from,where])
+	# She never hangs up, and turns round with it in her hand.
+	ring()
+	game.use("red")
+	for i in 300:
+		step(DT)
+		if game.shift.state.seen.has("knocked"): break
+	check(game.items.receiver=="red" and game.shift.state.seen.has("knocked"),"Three knocks with the receiver at her ear")
+	step(1.)
+	game.player.turn_back()
+	step(3.)
+	check(game.items.receiver=="red" and glass().y==1.,"She turns with it")
+	game.player.turn_back()
+	step(1.)
+	until_time(STAMP,LONG)
+	check(ids()==["handle","step","breath","hush","whisper"] and clock<150.,"Not nine real minutes, %.1f s" % clock)
+	# With her face at the lens there is only the porch, and it passes too.
+	knock()
+	hold()
+	step(25.)
+	seat()
+	step(.2)
+	stand(7.,PI)
+	step(.2)
+	game.use("peephole")
+	fastest = 0.
+	step(Last.SETTLED-1.)
+	check(fastest<1.001,"A look through the lens")
+	step(8.)
+	check(is_equal_approx(pace(),slowly()),"A long one")
+	until_time(STAMP,LONG)
+	check(ids()==["hush","whisper"] and game.shift.ending_id=="nine_minutes","Nothing moved while her face was at the glass")
+
+func on_the_glass(box:Control) -> bool:
+	# Where the pane is on the screen, and whether a label is on it.
+	var eye:Camera3D = game.player.camera
+	var pane := Rect2(eye.unproject_position(Last.PANE),Vector2.ZERO)
+	for x in [-.39,.39]:
+		for y in [-.39,.39]: pane = pane.expand(eye.unproject_position(Last.PANE+Vector3(x,y,0.)))
+	return box.is_visible_in_tree() and box.get_global_rect().intersects(pane)
+
+func out_of_the_picture() -> void:
+	# From the receiver she has just hung up, the half-turn ends on the door.
+	for at in ["red","beige","crt","photo","directory"]:
+		knock()
+		step(.6)
+		var place:Vector3 = {"red":Vector3(.314,.827,.349),"beige":Vector3(-.697,.815,-.055),"crt":Vector3(-.474,.978,-.203),
+			"photo":Vector3(1.084,.863,-.326),"directory":Vector3(-.987,.787,.214)}[at]
+		var way:Vector3 = place-game.player.camera.global_position
+		face(atan2(-way.x,-way.z),atan2(way.y,Vector2(way.x,way.z).length()))
+		game.player.turn_back()
+		step(.7)
+		var eye:Camera3D = game.player.camera
+		var middle:Vector2 = eye.unproject_position(Last.PANE)/root.get_visible_rect().size
+		check(Last.faced(eye) and absf(middle.x-.5)<.02 and middle.y>.2 and middle.y<.45,"The glass in the middle after "+at)
+		step(2.)
+		check(glass().x==1. and not on_the_glass(game.hud.objective) and not on_the_glass(game.hud.alert) and not on_the_glass(game.hud.prompt_bg),"Nothing written over him after "+at)
+	# What to do next can wait until she has looked at him.
+	var left:float = game.hud.task_timer
+	check(not game.hud.objective.visible and left>5.,"No task while she looks at him")
+	step(2.)
+	check(game.hud.task_timer==left,"Its time does not run out meanwhile")
+	game.hud.keep_task = true
+	step(DT)
+	check(game.hud.objective.visible,"Unless she asked for it to stay")
+	game.hud.keep_task = false
+	seat()
+	step(.2)
+	check(game.hud.objective.visible,"Back at the desk it is there")
+	# Close to him the label is under his hand, not over it.
+	for z in [6.5,6.8,7.1]:
+		stand(z,PI)
+		var way:Vector3 = Last.PANE-game.player.camera.global_position
+		face(PI,atan2(way.y,way.z))
+		step(.2)
+		var tag:Rect2 = game.hud.prompt_bg.get_global_rect()
+		var eye:Camera3D = game.player.camera
+		check(game.player.target=="peephole" and game.hud.prompt_bg.visible,"The lens is offered at %.1f" % z)
+		for spot in [Vector3.ZERO,Vector3(0.,.15,0.),Vector3(.24,-.02,0.),Vector3(.2,-.16,0.),Vector3(-.1,-.1,0.)]:
+			check(not tag.has_point(eye.unproject_position(Last.PANE+spot)),"Clear of him at %.1f" % z)
+		check(tag.position.x>=0. and tag.end.x<=1280. and tag.end.y<=660.,"On the screen at %.1f" % z)
+	# Sitting down, the reticle comes to rest on the radio by itself.
+	stand(1.6,PI)
+	game.player.take_seat()
+	step(1.)
+	check(game.player.target=="radio" and not game.hud.prompt_bg.visible,"Nothing hangs in the window")
+	game.player.look(Vector2(30.,0.))
+	game.player.look(Vector2(-30.,0.))
+	step(.1)
+	check(game.player.target=="radio" and game.hud.prompt_bg.visible,"Until she looks at something")
+	game.player.turn_back()
+	step(.6)
+	game.player.turn_back()
+	step(.6)
+	check(game.player.target=="radio" and not game.hud.prompt_bg.visible,"Nor after a glance behind her")
 
 func in_the_hall() -> void:
 	# With her back to the door but its light in front of her, whoever comes
@@ -455,7 +665,7 @@ func in_the_hall() -> void:
 	step(14.)
 	check(game.director.last.away>Last.TURNED and game.director.last.quiet>Last.BETWEEN and game.director.last.data.next==1,"Nothing else holds the step back")
 	check(ids()==["handle"] and not tracks(),"No step while she can see the floor")
-	check(pace()<1.001,"The night only hurries for the desk")
+	check(is_equal_approx(pace(),slowly()) and slowly()<.6*game.director.last.haste(game.shift).rate,"The night hurries most at the desk")
 	game.shift.tick(2991.-game.shift.time)
 	step(1.)
 	check(ids()==["handle","breath"] and not tracks(),"The breath comes without it and leaves nothing behind")
@@ -535,6 +745,9 @@ func last_look() -> void:
 		until_time(STAMP)
 		check(thunder==0 and game.storm._thunder_delay<0.,"No thunder, not even late")
 		check(game.shift.ending_id=="nine_minutes","The stamp")
+		check(game.station.threshold.contact==Vector4(1.,1.,1.,0.) and not game.closing.running,"He stands there up to the last frame")
+		game._process(DT)
+		check(game.closing.fade>.9 and game.station.threshold.contact==Vector4.ZERO,"And goes in the dark")
 		aftermath()
 	game.prefs.flash_reduce = false
 
@@ -546,7 +759,7 @@ func nobody_answers() -> void:
 	check(fastest<=1.001,"In real time")
 	step(5.)
 	check(fastest>4.,"Then the wait starts by itself")
-	until_time(STAMP)
+	until_time(STAMP,LONG)
 	check(ids()==["handle","step","breath","hush","whisper"],"The same night without an answer "+str(ids()))
 	check(game.shift.ending_id=="nine_minutes" and game.shift.time==STAMP,"The same end")
 	# Going to the door in the middle of it keeps the times already set.
@@ -681,7 +894,8 @@ func at_work() -> void:
 		step(.3)
 		check(game.shift.ending=="" and game.items.receiver=="","Hang up on "+number)
 	game.use("red")
-	real_time("The open line")
+	step(4.)
+	check(pace()>4.,"An open line does not stop the night")
 	check(game.items.receiver=="red" and game.modal=="" and not game.dialogue.busy(),"Nobody on it")
 	game._close()
 	game.use("radio")
@@ -796,6 +1010,22 @@ func busy_at_the_stamp() -> void:
 		check(game.shift.ending_id=="nine_minutes" and game.shift.time==STAMP and not game.dialogue.busy(),"The stamp with "+what)
 		aftermath()
 		check(game.modal=="" and game.sound._receiver=="" and not game.hud.reading,"Everything put down for the closing scene, "+what)
+	# Kit's tape runs for a minute. Started in the last second, it must not
+	# hold the closing scene in the dark.
+	waiting()
+	game.shift.tick(2991.-game.shift.time)
+	check(until_cue("whisper"),"The voice")
+	step(.3)
+	game.dialogue.skip()
+	until_time(STAMP-.8)
+	game.use("tape")
+	step(.5)
+	check(game.dialogue.current.id.begins_with("handover_") and game.dialogue.queue.size()>3,"The tape runs")
+	until_time(STAMP)
+	for i in 30: game._process(DT)
+	check(game.dialogue.current.id=="coda_vega_0" and game.dialogue.queue.is_empty(),"Vega has the floor")
+	for i in 420: game._process(DT)
+	check(game.mode=="ending","And the night closes on time")
 
 func captions_off() -> void:
 	waiting()
@@ -861,7 +1091,8 @@ func run() -> void:
 	game.dialogue.started.connect(func(id,who,words): lines.append({"id":id,"who":who,"words":words}))
 	game.storm.thunder.connect(func(): thunder += 1)
 	evening()
-	var scenes := {"sight":sight,"in_plain_view":in_plain_view,"lot":lot,"one_clock":one_clock,"in_order":in_order,"her_seconds":her_seconds,"watching_the_door":watching_the_door,"in_the_hall":in_the_hall,
+	var scenes := {"sight":sight,"in_plain_view":in_plain_view,"lot":lot,"one_clock":one_clock,"in_order":in_order,"her_seconds":her_seconds,"watching_the_door":watching_the_door,"looking_away":looking_away,"in_the_hall":in_the_hall,
+		"where_she_waits":where_she_waits,"out_of_the_picture":out_of_the_picture,
 		"turning_round":turning_round,"last_look":last_look,"nobody_answers":nobody_answers,"never_lifted":never_lifted,
 		"late":late,"saved":saved,"older":older,"at_work":at_work,"under_a_voice":under_a_voice,"busy_at_the_stamp":busy_at_the_stamp,"captions_off":captions_off}
 	if ResourceLoader.exists(CAMPAIGN) and ResourceLoader.exists(FIXTURE) and game._campaign_ready(): scenes.longer_shift = longer_shift

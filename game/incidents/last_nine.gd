@@ -6,6 +6,7 @@ extends RefCounted
 signal cue(id:String)
 
 const Night := preload("res://sim/shift.gd")
+const Breath := preload("res://incidents/breath.gd")
 const STAMP := Night.SELF+Night.LEAD
 ## The clock on the wall runs true again from here.
 const TRUE_TIME := STAMP-20.
@@ -20,6 +21,10 @@ const PATIENCE := 20.
 ## The still seconds after each sound come on top.
 const SITTING := 75.
 const HURRY := 7.
+## Anywhere else, or with her eyes on the door, the minutes slip by as well
+## once she has settled there. Only not as fast.
+const STARING := 130.
+const SETTLED := 8.
 ## Portions of the wait. Handle, footstep, breath.
 const SOUNDS := ["handle","step","breath","hush","whisper"]
 const PORTIONS := [.27,.58,.87]
@@ -44,6 +49,9 @@ const HANDPRINT := 17.
 const DRY := 31.
 const FIRST_VISIT := -2.
 
+## The glass mists over only for eyes that have rested on it this long.
+const RESTED := 4.
+
 ## Where the wet prints lie. The station owns them.
 var trail := HALL
 var memory := {}
@@ -51,7 +59,11 @@ var data := {}
 var away := 0.
 var quiet := 0.
 var watched := 0.
+var settled := 0.
 var outside := -1.
+var breath := Breath.new()
+var _misted := -1	# The last sound that left some in its place.
+var _pose := Transform3D.IDENTITY
 
 ## Nothing at the door may change while any part of it is on screen. Not the
 ## figure, not the handle, not the prints. This is the only test for it.
@@ -84,7 +96,10 @@ func setup(owner:Dictionary) -> void:
 	away = 0.
 	quiet = 0.
 	watched = 0.
+	settled = 0.
 	outside = -1.
+	_misted = -1
+	breath.wipe()
 
 ## A restored shift in the short edition. Saves from before the wait already
 ## had the prints in the hall, and a whisper cut short by the save must not
@@ -124,15 +139,23 @@ func glass(shift) -> float:
 	if answer>=knock+ARRIVED and answer<INF: return maxf(answer-knock,LETS_GO)+shift.time-answer
 	return maxf(0.,shift.time-knock)
 
-func somebody(shift) -> bool:
-	var age := glass(shift)
+## Whether that is long enough to make somebody out.
+static func shows(age:float) -> bool:
 	return age>.23 and age<HANDPRINT
 
-## A reason for the night to hurry while she waits with her back to the door.
-func haste(shift) -> Dictionary:
+func somebody(shift) -> bool:
+	return shows(glass(shift))
+
+## A reason for the night to hurry while she waits, most of all at the desk
+## with her back to the door.
+func haste(shift,at_desk:=true) -> Dictionary:
 	var start := began(shift)
 	if shift.time<start or shift.time>=TRUE_TIME or quiet<HELD_BREATH: return {}
-	return {"rate":clampf((TRUE_TIME-start)/SITTING,1.,HURRY),"after":1.,"over":2.,"until":TRUE_TIME}
+	if not at_desk:
+		# Whoever comes or goes behind the glass does it in his own time.
+		var age := glass(shift)
+		if settled<SETTLED or (age>=0. and age<DRY and age!=PALM): return {}
+	return {"rate":clampf((TRUE_TIME-start)/(SITTING if at_desk else STARING),1.,HURRY),"after":1.,"over":2.,"until":TRUE_TIME}
 
 func frame(dt:float,shift,camera:Camera3D,free:bool) -> void:
 	if not shift.state.seen.has("knocked") or shift.ending!="": return
@@ -141,6 +164,8 @@ func frame(dt:float,shift,camera:Camera3D,free:bool) -> void:
 	away = away+dt if hidden else 0.
 	watched = watched+dt if faced(camera) else 0.
 	quiet += dt
+	breath.advance(dt)
+	_settle(dt,camera)
 	_visit(dt,shift)
 	var start := began(shift)
 	# A sound that never found its moment makes way for the next one.
@@ -153,6 +178,7 @@ func frame(dt:float,shift,camera:Camera3D,free:bool) -> void:
 			2: ready = ready and quiet>=BETWEEN
 		if ready: _sound(shift)
 	elif data.next<SOUNDS.size() and shift.time>=due(data.next,start): _sound(shift)
+	_mist(shift,start)
 	if shift.time<HUSH: return
 	# The last look is there for whoever takes it, and only if she takes it.
 	if hidden and not (data.glass>=0. and data.glass<=PALM): _arrive(shift,dark,PALM)
@@ -169,6 +195,7 @@ func _arrive(shift,dark:bool,age:float) -> bool:
 	var now := glass(shift)
 	if not dark and now>=0. and now<HANDPRINT: return false
 	data.glass = age if dark else 0.
+	breath.wipe()
 	return true
 
 func _after(index:int,start:float) -> float:
@@ -184,20 +211,50 @@ func _sound(shift) -> void:
 			# He is not out there any more. The bolt has not moved.
 			data.glass = HANDPRINT if data.glass>=FINGERTIPS and data.glass<LETS_GO else -1.
 			memory.tracks = true
-		# Half a sentence before the stamp would be worse than none.
-		"whisper": if shift.time>LATEST: return
+			breath.wipe()
+		"whisper":
+			# Half a sentence before the stamp would be worse than none.
+			if shift.time>LATEST: return
+			breath.begin(Breath.SPOKEN,Breath.HIS if somebody(shift) else Breath.BESIDE_THE_BOLT)
 	cue.emit(id)
 
 func _visit(dt:float,shift) -> void:
 	if answered(shift)<INF and not data.held and not (data.glass>=0. and data.glass<ARRIVED):
 		data.held = true
 		# He had come back before she answered. Now he lets go as well.
-		if data.glass>=0. and data.glass<=PALM: data.glass = LETS_GO
+		if data.glass>=0. and data.glass<=PALM:
+			data.glass = LETS_GO
+			breath.begin([],breath.place)
 	if data.glass<0.: return
 	var stays:bool = data.glass<=PALM
 	data.glass += dt
 	if stays: data.glass = minf(data.glass,PALM)
 	elif data.glass>=DRY: data.glass = -1.
+
+func _settle(dt:float,camera:Camera3D) -> void:
+	settled += dt
+	if not camera: return
+	var eye := camera.global_transform
+	if eye.origin.distance_to(_pose.origin)<.35 and eye.basis.z.angle_to(_pose.basis.z)<.2: return
+	_pose = eye
+	settled = 0.
+
+## Whoever will not look away hears nothing. Each sound that finds her
+## watching leaves some breath on the glass instead, and nobody behind it. He
+## himself, once he stands there for as long as she looks, only breathes.
+func _mist(shift,start:float) -> void:
+	if breath.running() or watched<RESTED: return
+	if data.glass==PALM: breath.begin(Breath.CALM,Breath.HIS)
+	elif data.next<3 and _misted<data.next and shift.time>=due(data.next,start) and not somebody(shift):
+		_misted = data.next
+		quiet = 0.
+		breath.begin(Breath.CALM,Breath.HERS if data.next>0 else Breath.BESIDE_THE_BOLT)
+
+## The first closing shot looks at the bolt. Nobody breathes any more, and what
+## is left of the last words dries down there.
+func after(dt:float) -> void:
+	if breath.running(): breath.begin([],Breath.BESIDE_THE_BOLT)
+	breath.advance(dt)
 
 ## Whether somebody stands out in the lot. From the first ring until the
 ## voice has said its line, once a night. By then there is a knock coming.

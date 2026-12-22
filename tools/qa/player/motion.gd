@@ -118,15 +118,56 @@ func aim() -> void:
 		if i==0: onset=speed
 		peak = maxf(peak, speed)
 	check(onset > .1 and onset < 3. and peak < 9.01, "Turn accelerates without exceeding the cruise speed")
-	check(not person.turning and absf(absf(angle_difference(previous, person.rotation.y))-PI)<.001, "Quick turn ends on axis")
+	check(not person.turning and absf(angle_difference(previous, person.rotation.y))>PI-.02, "Half a turn")
+	check(absf(angle_difference(PI, person.rotation.y))<.0001 and absf(person.pitch-person.View.TILT)<.0001, "Quick turn ends on the line to the door, eyes level")
+	for start: Vector2 in [Vector2(.5,-.6), Vector2(-.85,.4), Vector2(PI-.5,-.3), Vector2(1.2,-.4), Vector2(-1.9,.2)]:
+		# Everything on the desk turns to the door, the door to the desk. A
+		# side wall turns to the other one and keeps the tilt of her head.
+		person.rotation.y = start.x
+		person.pitch = start.y
+		person.turn_back()
+		peak = 0.
+		for i in 36:
+			var before := person.rotation.y
+			await ticks(1)
+			peak = maxf(peak, absf(angle_difference(before,person.rotation.y))*60.)
+		var aside := absf(start.x)>.9 and absf(start.x)<PI-.9
+		var goal := start.x+PI if aside else (PI if absf(start.x)<1. else 0.)
+		check(not person.turning and peak<9.01 and absf(angle_difference(goal, person.rotation.y))<.0001, "Half turn from %.2f" % start.x)
+		check(absf(person.pitch-(start.y if aside else person.View.TILT))<.0001 and is_equal_approx(person.head.rotation.x, person.pitch), "Eyes after a half turn from %.2f" % start.x)
 	person.turn_back()
 	await ticks(4)
 	person.look(Vector2.ZERO)
 	check(person.turning, "A stationary pointer leaves the controller turn alone")
 	person.look(Vector2(6., 0.))
+	check(person.turning, "So does a hand that is not quite still")
+	person.look(Vector2(90., 0.))
 	previous = person.rotation.y
 	await ticks(10)
-	check(is_equal_approx(previous, person.rotation.y), "Mouse takes over quick turn immediately")
+	check(not person.turning and is_equal_approx(previous, person.rotation.y), "Mouse takes over quick turn immediately")
+	# The stick that is pressed to turn never stays in the middle.
+	person.rotation.y = 0.
+	person.pitch = person.View.TILT
+	person.turn_back()
+	stick(JOY_AXIS_RIGHT_X, .34)
+	stick(JOY_AXIS_RIGHT_Y, -.2)
+	await ticks(9)
+	stick(JOY_AXIS_RIGHT_X, 0.)
+	stick(JOY_AXIS_RIGHT_Y, 0.)
+	await ticks(27)
+	check(not person.turning and absf(angle_difference(PI, person.rotation.y))<.06 and absf(person.pitch-person.View.TILT)<.06, "A tilted stick does not break off the turn it was pressed for")
+	# Someone who is afraid presses twice.
+	for pressed: Vector2i in [Vector2i(2,0), Vector2i(11,0), Vector2i(13,1), Vector2i(22,1)]:
+		person.rotation.y = 0.
+		person.turn_back()
+		await ticks(pressed.x)
+		person.turn_back()
+		peak = 0.
+		for i in 48:
+			var before := person.rotation.y
+			await ticks(1)
+			peak = maxf(peak, absf(angle_difference(before,person.rotation.y))*60.)
+		check(not person.turning and peak<9.01 and absf(angle_difference(PI*(1-pressed.y), person.rotation.y))<.0001, "A second press after %d ticks leaves her %s" % [pressed.x,"at the desk" if pressed.y else "at the door"])
 	person.sway = 0.
 	key(KEY_D, true)
 	await ticks(30)

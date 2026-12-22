@@ -346,8 +346,10 @@ func _sync(dt:=0.) -> void:
 	state.threshold_age = -1.
 	if not full_shift:
 		state.threshold_age = director.last.glass(shift)
+		state.breath = director.last.breath
 	elif shift.state.seen.has("knocked") and shift.state.get("door_reply","")=="" and shift.ending=="":
 		state.threshold_age=maxf(0.,shift.time-float(shift.state.knock_eta))
+	hud.company = director.last.shows(state.threshold_age) and director.last.faced(player.camera)
 	state.hurried = haste>1.
 	state.chapter = shift.state.get("chapter",1)
 	state.context = shift.state
@@ -523,9 +525,6 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 	hud.shown_task = ""
 	if data.is_empty():
 		player.take_seat(true)
-		# The VHF sits under the resting sight line. Let the handover objective
-		# read cleanly before the first deliberate look, without locking input.
-		player.oriented=false
 		hud.opening()
 		curtain = 1
 	else:
@@ -2257,6 +2256,7 @@ func _behind_her(id:String)->void:
 			hud.message("[ A breath, very close. ]")
 			sound.fx("breath")
 		"hush":
+			hud.message("[ The rain goes silent. ]",2.6)
 			_effect("silence")
 			# The storm must not fall back in over the last words.
 			silence = maxf(silence,Shift.SELF+Shift.LEAD-shift.time)
@@ -2269,11 +2269,18 @@ func _behind_her(id:String)->void:
 ## to last first, how long the clock takes to get there and the moment that
 ## must not be passed. An empty one lets the clock on the wall keep its time.
 func _hurry() -> Dictionary:
-	if modal!="" or items.receiver!="" or shift.ringing!="" or dialogue.busy() or silence>0. or standing_by: return {}
-	# Only with her back to the hall. Whoever looks round finds the night
-	# moving at the speed of the rain.
-	if player.position.z>=3.84 or absf(wrapf(player.rotation.y,-PI,PI))>1.2: return {}
-	return {} if full_shift else director.last.haste(shift)
+	if _occupied() or shift.ringing!="" or dialogue.busy() or silence>0. or standing_by: return {}
+	# Most of all with her back to the hall. Whoever looks round finds the
+	# night moving at the speed of the rain, until she has settled there.
+	var at_desk:bool = player.position.z<3.84 and absf(wrapf(player.rotation.y,-PI,PI))<=1.2
+	return {} if full_shift else director.last.haste(shift,at_desk)
+
+## Whatever she reads or holds keeps the clock at its own speed. After the last
+## call the red line is only open air at her ear, and the window and the lens
+## are two more places to wait at.
+func _occupied() -> bool:
+	if not full_shift and shift.state.seen.has("knocked"): return modal not in ["","window","peephole"] or items.receiver=="beige"
+	return modal!="" or items.receiver!=""
 
 ## Seconds of the night in this frame. The opening runs at four to one and
 ## everything after the first call at the speed of the room. Reasons to hurry
@@ -2360,20 +2367,26 @@ func _process(dt:float) -> void:
 	if not documents.dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		documents.reserve(reserve if documents.active!="" else 0.0)
 		console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units","pair","entry"] else 0.0)
-	_sync(dt)
+	# The last frame leaves the room as she saw it. The next one is black.
+	if shift.ending=="": _sync(dt)
 	hud.reading = documents.active!="" or modal in ["atlas","crt","units","pair","entry","ticket"]
 	hud.seated = player.seated
 	hud.waiting_at_crt = shift.standby_ready and shift.line_notice==""
-	hud.frame(dt,player.target if player.oriented else "",items.receiver,shift.line_notice,_goal(),prefs.guide,modal=="",dialogue.busy() or standing_by or (director.window.active() and not hud.keep_task),player.target_shape)
+	hud.frame(dt,player.target if player.oriented and not player.turning else "",items.receiver,shift.line_notice,_goal(),prefs.guide,modal=="",dialogue.busy() or standing_by or (director.window.active() and not hud.keep_task),player.target_shape)
 	if documents.active=="notes": documents.journal_status(hud.shown_task,clock_text(),shift.history)
 	if documents.active!="": hud.paper_notices(documents)
 	hud.on_plate(director.entry,modal=="strike")
+	# Nobody is told how to cut the voice at the door short.
+	if dialogue.current.get("id","")==dialogue.OUTSIDE: hud.hook.text = ""
 	if standing_by:
 		hud.hook.text = "B  End standby     X  Skip line" if gamepad else "Esc  End standby     "+hud.keys.skip+"  Skip line"
 	if curtain>0: curtain = maxf(0,curtain-dt*1.4)
 
 func _fade_out(dt:float) -> void:
 	if not closing.running:
+		# The stamp cuts off whatever she is listening to. An answer that ended
+		# the night before it is still being spoken.
+		if not full_shift and shift.time>=Shift.SELF+Shift.LEAD: dialogue.clear()
 		if modal=="strike": desk.knock_leave()
 		hud.plate.visible=false
 		profile.observe(shift,items)
@@ -2390,6 +2403,7 @@ func _fade_out(dt:float) -> void:
 		storm.set_witness(false)
 		closing.begin(self)
 	closing.advance(dt,self)
+	director.last.after(dt)
 	dialogue.tick(dt)
 	_sync()
 	hud.frame(dt,"","","","",false,false)

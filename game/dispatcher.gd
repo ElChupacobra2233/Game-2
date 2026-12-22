@@ -6,6 +6,8 @@ signal chair_moved(in_seat:bool)
 const View = preload("res://duty/view.gd")
 const SEAT_TIME := .49
 const TURN_TIME := .4
+const REST := .026	# How far the eyes may stray before she is looking at something.
+const TAKES_OVER := .1	# How far she has to look by hand to break off a half turn.
 const BODY_RADIUS := .24
 
 const EYE := 1.51
@@ -61,6 +63,8 @@ var target := "":
 var target_shape:CollisionShape3D
 var cinematic := false
 var _turn_phase := 0.
+var _turn := Vector2(PI,0.)	# How far a half turn takes the view, around and up.
+var _stray := Vector2.ZERO
 var turning := false
 var menu_clock := 0.0
 var oriented := true
@@ -167,6 +171,7 @@ func _set_eye() -> void:
 		pitch=lerpf(_seat_pitch,View.TILT,progress)
 		head.rotation.x=pitch
 		_align=progress<1.
+		if not _align: _settle()
 	# Pivot at the operator's neck. Looking back cannot sweep the head through
 	# a prop or push it behind the seat when turning 180 degrees.
 	var offset:=Vector3.BACK*(View.EYE.z-START.z)*seat_blend
@@ -189,15 +194,32 @@ func title_camera(delta:float) -> void:
 	var ratio:=maxf(1.,View.RESOLUTION.aspect()/maxf(1.,get_viewport().get_visible_rect().size.aspect()))
 	camera.fov = rad_to_deg(2.*atan(tan(deg_to_rad(21.1))*ratio))
 
+## Half a revolution. The desk and the front door are on one line, and between
+## them it ends on that line with the eyes level, from whatever telephone she
+## was looking at.
 func turn_back() -> void:
+	var rest := _turn*(1.-_turn_at(_turn_phase))
+	# Two presses in quick succession are one. Any later and she goes on
+	# round, back to where she came from.
+	if turning and rest.x>_turn.x*.5: return
+	var off := wrapf(rotation.y+PI*.5,0.,PI)-PI*.5
+	if turning: _turn = rest+Vector2(PI,0.)
+	elif absf(position.x)<1.2 and absf(off)<.9: _turn = Vector2(PI-off,View.TILT-pitch)
+	else: _turn = Vector2(PI,0.)
 	oriented=true
 	_align=false
 	_turn_phase = 0.
+	_stray = Vector2.ZERO
 	turning = true
+
+## The VHF sits under the resting sight line. Its label waits for the first
+## deliberate look, so that the task and the window can be read. E still works.
+func _settle() -> void:
+	oriented = not seated or absf(wrapf(rotation.y,-PI,PI))>REST or absf(pitch-View.TILT)>REST
 
 static func _turn_at(t: float) -> float:
 	# Ramp up and down for 50 ms each. Integrating the velocity profile
-	# keeps the turn at half a revolution without exceeding 9 rad/s.
+	# keeps half a revolution below 9 rad/s.
 	const RAMP := .05/TURN_TIME
 	if t < RAMP: return .5*t*t/(RAMP*(1.-RAMP))
 	if t > 1.-RAMP: return 1.-.5*(1.-t)*(1.-t)/(RAMP*(1.-RAMP))
@@ -207,13 +229,16 @@ func look(motion:Vector2) -> void:
 	if not walking or cinematic or motion.is_zero_approx():
 		return
 	_aim_changed = true
-	turning = false
 	if motion.length_squared()>.02: _align=false
 	var factor := sensitivity * 0.00175 * camera.fov / 63.0
+	if turning:
+		# Pressing the stick tilts it, and no hand on a mouse is quite still.
+		_stray += motion*factor
+		turning = _stray.length()<TAKES_OVER
 	rotate_y(-motion.x * factor)
 	pitch = clampf(pitch - motion.y * factor * (-1 if invert else 1),-1.49,1.47)
 	head.rotation.x = pitch
-	if absf(rotation.y)>.026 or absf(pitch-View.TILT)>.026: oriented=true
+	if absf(rotation.y)>REST or absf(pitch-View.TILT)>REST: oriented=true
 	if seat_blend>0.: _set_eye()
 
 func _stick(x:JoyAxis, y:JoyAxis) -> Vector2:
@@ -234,9 +259,13 @@ func _physics_process(delta:float) -> void:
 			look(stick*delta*1460.0*look_speed/sensitivity)
 		if turning:
 			var prior := _turn_at(_turn_phase)
-			_turn_phase = minf(1.,_turn_phase+delta/TURN_TIME)
-			rotate_y(PI*(_turn_at(_turn_phase)-prior))
+			_turn_phase = minf(1.,_turn_phase+delta/TURN_TIME*PI/_turn.x)
+			var step := _turn*(_turn_at(_turn_phase)-prior)
+			rotate_y(step.x)
+			pitch += step.y
+			head.rotation.x = pitch
 			turning = _turn_phase<1.
+			if not turning: _settle()
 		move = Vector2(float(Input.is_physical_key_pressed(keys.right))-float(Input.is_physical_key_pressed(keys.left)),float(Input.is_physical_key_pressed(keys.backward))-float(Input.is_physical_key_pressed(keys.forward)))
 		move += _stick(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y)
 		move = move.limit_length()
@@ -309,7 +338,7 @@ func ray_target() -> String:
 	var id := str(collider.get_meta("action",""))
 	if origin.distance_to(hit.position) > float(REMOTE.get(id,REACH)):
 		return ""
-	if id in ["photo","notes"] and collider is CollisionObject3D:
+	if id in ["photo","notes","peephole"] and collider is CollisionObject3D:
 		target_shape=collider.shape_owner_get_owner(collider.shape_find_owner(hit.shape)) as CollisionShape3D
 	return id
 
@@ -324,5 +353,6 @@ func restore(data:Dictionary) -> void:
 	pitch = data.pitch
 	head.rotation.x = pitch
 	_align=false
+	_settle()
 	_set_eye()
 	torch.visible = data.torch
