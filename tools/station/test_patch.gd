@@ -193,7 +193,7 @@ func _run() -> void:
 	var backup := _line_lights()
 	check(is_zero_approx(backup.tubes) and ordinary.tubes>0.,"The tubes of the line room burn without mains.")
 	check(backup.strip<ordinary.strip and backup.strip>.5*ordinary.strip and backup.lens>ordinary.lens,"Line room failed to switch to battery lighting.")
-	check(backup.spill<.4*ordinary.spill,"The dark line room still lights the hall.")
+	check(backup.spill<.25*ordinary.spill,"The dark line room still lights the hall.")
 	_mouse(-.765,board._row(5))
 	check(actions[-1]=="unplug:6","Battery operation failed.")
 	state.power=true

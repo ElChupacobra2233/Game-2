@@ -100,8 +100,8 @@ VIEW = np.array([2.72, 1.42, 6.02])
 LEVELS = {'sharp': (256, 0., (0, 0)), 'satin': (128, .1225, (256, 0)), 'dull': (64, .3025, (256, 128))}
 SHEET = (384, 256)
 
-FINE = {'direct': 64, 'bounce': 256, 'coarse': 2.5, 'near': 48, 'far': 128, 'step': 1, 'contact': 64, 'view': 256}
-DRAFT = {'direct': 16, 'bounce': 48, 'coarse': 5., 'near': 16, 'far': 40, 'step': 2, 'contact': 16, 'view': 48}
+FINE = {'direct': 64, 'bounce': 256, 'coarse': 2.5, 'soft': 1.4, 'near': 48, 'far': 128, 'step': 1, 'contact': 64, 'view': 256}
+DRAFT = {'direct': 16, 'bounce': 64, 'coarse': 5., 'soft': 1.5, 'near': 16, 'far': 40, 'step': 2, 'contact': 16, 'view': 48}
 # The two weak layers have no edges that would need more.
 CALM = {'lens': .5, 'hall': .5}
 
@@ -162,7 +162,8 @@ class Wing(office.Room):
             pose = mi.ScalarTransform4f().translate([plan.SILL - .04, plan.LINTEL / 2, (plan.NEAR + plan.FAR) / 2]).rotate([0, 1, 0], 90.)
             scene['door'] = {'type': 'rectangle', 'emitter': glow(DUSK),
                              'to_world': pose.scale([(plan.FAR - plan.NEAR) / 2, plan.LINTEL / 2, 1.])}
-        self.scene, self.lit = mi.load_dict(scene), None
+        self.scene, self.lit, self.sheet = mi.load_dict(scene), None, None
+        self.lamps = [lamp[1:] for lamp in lamps() if lamp[0] == layer]
         self.shell = scene
         self.paths = mi.load_dict({'type': 'path', 'max_depth': depth, 'hide_emitters': True})
         self.direct, self.seed, self.weight = True, 1, GREY
@@ -195,6 +196,10 @@ class Wing(office.Room):
         light, _ = office.Room.face(self, at + normal * 1e-4, normal, 16, 64)
         light = light.reshape(len(tri), spots, 3).mean(1) * np.array(tone)
         power = grey(light) * size[:, 0]
+        # In the order of their places, so that even steps spread over them.
+        row = np.argsort(tri.mean(1) @ np.array([1., .1, 1.]))
+        row = row[power[row] > 0.]
+        self.sheet = tri[row], normal[::spots][row], light[row], .5 * size[row, 0], np.cumsum(power[row]) / power[row].sum()
         order = np.argsort(grey(light))
         step = np.minimum((np.cumsum(power[order]) / power.sum() * steps).astype(int), steps - 1)
         out = {}
@@ -216,13 +221,94 @@ class Wing(office.Room):
         self.scene = plain
         return value
 
+    def spots(self, points, count, sheet=False):
+        """Even steps along the lamps, or over the sheet beside them. Yields the way
+        to each spot, its light times the angle it covers, and whether it is seen."""
+        random = np.random.default_rng(self.seed)
+        self.seed += 1
+        shift = random.random((2, len(points)))
+        for step in range(count):
+            # Every point takes other steps, and no two of its steps are close.
+            u = (step + (shift[0] + step * .618034) % 1.) / count
+            v = (shift[1] + step * .754878) % 1.
+            if sheet:
+                tri, normal, light, size, sums = self.sheet
+                k = np.minimum(np.searchsorted(sums, u), len(sums) - 1)
+                w = random.random(len(points))
+                v, w = np.where(v + w > 1., 1. - v, v)[:, None], np.where(v + w > 1., 1. - w, w)[:, None]
+                spot = tri[k, 0] + v * (tri[k, 1] - tri[k, 0]) + w * (tri[k, 2] - tri[k, 0])
+                share = np.diff(sums, prepend=0.)[k]
+                way = spot - points
+                far = np.linalg.norm(way, axis=1)
+                way /= far[:, None]
+                value = light[k] * (size[k] / share * np.maximum(-(way * normal[k]).sum(1), 0.) / far**2 / count)[:, None]
+                short = np.full(len(points), 1e-3)
+            elif self.lamps:
+                a, b, radius, tone = (np.array(v) for v in zip(*self.lamps))
+                size = np.linalg.norm(b - a, axis=1)
+                ends = np.cumsum(size)
+                k = np.minimum(np.searchsorted(ends, u * ends[-1]), len(ends) - 1)
+                along = (b[k] - a[k]) / size[k, None]
+                spot = a[k] + along * (u * ends[-1] - ends[k] + size[k])[:, None]
+                way = spot - points
+                far = np.linalg.norm(way, axis=1)
+                across = np.cross(way, along)
+                sine = np.linalg.norm(across, axis=1)
+                spot = spot + across / np.maximum(sine, 1e-9)[:, None] * ((v - .5) * 1.9 * radius[k])[:, None]
+                value = tone[k] * (2. * radius[k] * ends[-1] / count * (sine / far) / far**2)[:, None]
+                way = spot - points
+                far = np.linalg.norm(way, axis=1)
+                way /= far[:, None]
+                # Seen at an angle, more of the tube lies in front of its middle.
+                short = 1.1 * radius[k] / np.maximum(np.linalg.norm(np.cross(way, along), axis=1), .05)
+            elif self.layer == 'lens':
+                way = np.array(plan.LENS) - points
+                far = np.linalg.norm(way, axis=1)
+                one = np.cross(way, [.31, .95, .02])
+                one /= np.linalg.norm(one, axis=1)[:, None]
+                two = np.cross(way, one) / far[:, None]
+                spot = np.array(plan.LENS) + .030 * np.sqrt(u)[:, None] * (np.cos(2. * np.pi * v)[:, None] * one + np.sin(2. * np.pi * v)[:, None] * two)
+                value = RED * (np.pi * .030**2 / far**2 / count)[:, None]
+                way = spot - points
+                far = np.linalg.norm(way, axis=1)
+                way /= far[:, None]
+                short = np.full(len(points), .036)
+            else:
+                spot = np.stack([np.full(len(points), plan.SILL - .04), plan.LINTEL * u, plan.NEAR + (plan.FAR - plan.NEAR) * v], 1)
+                way = spot - points
+                far = np.linalg.norm(way, axis=1)
+                way /= far[:, None]
+                value = DUSK * (plan.LINTEL * (plan.FAR - plan.NEAR) * np.maximum(-way[:, 0], 0.) / far**2 / count)[:, None]
+                short = np.full(len(points), 1e-3)
+            ray = mi.Ray3f(self._load(points), self._load(way), mi.Float((far - short).astype('f4')), 0., [])
+            yield way, value, ~np.array(self.scene.ray_test(ray))
+
+    def struck(self, points, normals, count, sheet=False):
+        """What a white patch gets straight from the lamps, and how much of them it sees."""
+        light, seen = np.zeros((len(points), 3)), np.zeros(len(points))
+        for way, value, clear in self.spots(points + normals * 2e-4, count, sheet):
+            facing = (way * normals).sum(1)
+            clear = clear & (facing > 0.)
+            light += value * (np.where(clear, facing, 0.) / np.pi)[:, None]
+            seen += clear / count
+        return light, seen
+
     def face(self, points, normals, direct, indirect):
-        light, seen = self.bright(office.Room.face, points, normals, direct, indirect)
-        if direct and self.lit: seen = office.Room.face(self, points, normals, direct, 0)[1]
+        light, seen = np.zeros((len(points), 3)), np.zeros(len(points))
+        if direct:
+            light, seen = self.struck(points, normals, direct)
+            if self.sheet: light += self.struck(points, normals, direct, True)[0]
+        if indirect: light += self.bright(office.Room.face, points, normals, 0, indirect)[0]
         return light, seen
 
     def cells(self, points, direct, indirect):
-        return self.bright(office.Room.cells, points, direct, indirect)
+        mean, moment = self.bright(office.Room.cells, points, 0, indirect)
+        for sheet in (False, True) if self.sheet else (False,):
+            for way, value, clear in self.spots(points, direct, sheet):
+                value = value * (clear / (4. * np.pi))[:, None]
+                mean += value
+                moment += way * grey(value)[:, None]
+        return mean, moment
 
     def picture(self, center, size, samples):
         """What stands around that place. The lamps are drawn by the shader."""
@@ -258,12 +344,17 @@ def bake_faces(room, faces, dose):
     for name, (_, _, _, density, _) in CHARTS.items():
         start = time.time()
         points, normals, valid = office.receivers(room, name, density)
-        light, seen = room.face(points, normals, int(dose['direct'] * calm), 0)
+        light, seen = room.struck(points, normals, int(dose['direct'] * calm))
         light, seen = light.reshape(*valid.shape, 3), seen.reshape(valid.shape)
+        light = office.smooth(light, valid, .55 if dose is FINE else .8)
+        if room.sheet:
+            # The sheet is a hand wide. Its shadows are never sharp.
+            wide, _ = room.struck(points, normals, int(dose['direct'] * calm), True)
+            light += office.smooth(wide.reshape(*valid.shape, 3), valid, 1.8 if dose is FINE else 3.)
         points, normals, rough = office.receivers(room, name, density / dose['coarse'])
         bounce, _ = room.face(points, normals, 0, int(dose['bounce'] * calm))
-        bounce = office.enlarge(office.smooth(bounce.reshape(*rough.shape, 3), rough, 1.1), valid.shape)
-        faces[layer, name] = (office.smooth(light, valid, .55 if dose is FINE else .9) + bounce).astype('f4')
+        bounce = office.enlarge(office.smooth(bounce.reshape(*rough.shape, 3), rough, dose['soft']), valid.shape)
+        faces[layer, name] = (light + bounce).astype('f4')
         faces[layer + '_seen', name] = office.smooth(seen, valid, .9).astype('f4')
         if layer == 'tubes':
             points, normals, valid = office.receivers(room, name, density / 2)
@@ -371,8 +462,8 @@ def pack(faces, cells, views, leaves):
             place[k] = (x, y)
             x += even[k][0] + 2 * GUTTER
         y += max(even[k][1] for k in row) + 2 * GUTTER
-    width = 4 * -(-(max(place[k][0] + shape[k][0] for k in shape) + GUTTER) // 4)
-    height = 4 * -(-(max(place[k][1] + shape[k][1] for k in shape) + GUTTER) // 4)
+    width = 8 * -(-(max(place[k][0] + shape[k][0] for k in shape) + GUTTER) // 8)
+    height = 8 * -(-(max(place[k][1] + shape[k][1] for k in shape) + GUTTER) // 8)
     sheets = {'wing_faces': np.zeros((height, width, 4), 'uint8'), 'wing_tones': np.zeros((height // 2, width // 2, 4), 'uint8'),
               'wing_shares': np.zeros((height // 2, width // 2, 4), 'uint8')}
 
