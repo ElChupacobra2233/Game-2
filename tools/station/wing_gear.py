@@ -461,28 +461,74 @@ def ribbon_flat(path, wide, thick):
     return join(parts)
 
 
-# The smallest solid that still passes for round: corners and faces.
-GOLD = (1+5**.5)/2
-GRAIN = np.array([(0, 1, GOLD), (0, -1, GOLD), (0, 1, -GOLD), (0, -1, -GOLD), (1, GOLD, 0), (-1, GOLD, 0), (1, -GOLD, 0), (-1, -GOLD, 0), (GOLD, 0, 1), (-GOLD, 0, 1), (GOLD, 0, -1), (-GOLD, 0, -1)])/(1+GOLD**2)**.5
-GRAIN_FACES = [(i, j, k) for i in range(12) for j in range(12) for k in range(12) if i < j and i < k and j != k
-               and max(np.linalg.norm(GRAIN[i]-GRAIN[j]), np.linalg.norm(GRAIN[j]-GRAIN[k]), np.linalg.norm(GRAIN[i]-GRAIN[k])) < 1.1 and np.linalg.det(GRAIN[[i, j, k]]) > 0]
+def skin(field, low, high, step):
+    """The surface where a field is nought, with one point to every cell it crosses."""
+    axes = [np.arange(a, b+step, step) for a, b in zip(low, high)]
+    value = field(np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)).reshape([len(a) for a in axes])
+    ends = [np.array(c) for c in np.ndindex(2, 2, 2)]
+    size = np.array(value.shape)-1
+    v = np.stack([value[tuple(slice(c, c+n) for c, n in zip(e, size))] for e in ends], -1)
+    held = (v < 0).any(-1) & (v >= 0).any(-1)
+    v = v[held]
+    mean, count = np.zeros((len(v), 3)), np.zeros((len(v), 1))
+    for a in range(8):
+        for b in range(a+1, 8):
+            if abs(ends[a]-ends[b]).sum() != 1: continue
+            over = ((v[:, a] < 0) != (v[:, b] < 0))[:, None]
+            t = v[:, a, None]/np.where(over, v[:, a, None]-v[:, b, None], 1.)
+            mean += np.where(over, ends[a]+(ends[b]-ends[a])*t, 0); count += over
+    p = np.array(low)+(np.argwhere(held)+mean/count)*step
+    number = np.full(held.shape, -1); number[held] = np.arange(len(p))
+    faces = []
+    for k in range(3):
+        u, w = np.eye(3, dtype=int)[(k+1) % 3], np.eye(3, dtype=int)[(k+2) % 3]
+        near = value[tuple(slice(0, n) for n in size)] < 0
+        cut = np.argwhere(near != (value[tuple(slice(int(i == k), n+int(i == k)) for i, n in enumerate(size))] < 0))
+        cut = cut[(cut[:, (k+1) % 3] > 0) & (cut[:, (k+2) % 3] > 0)]
+        q = np.stack([number[tuple((cut-o).T)] for o in (0*u, u, u+w, w)], 1)
+        faces += [q[:, [0, 1, 2]], q[:, [0, 2, 3]]]
+    h = step*.2
+    n = np.stack([field(p+d)-field(p-d) for d in np.eye(3)*h], 1)
+    return Mesh(p, n/np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9), np.concatenate(faces))
 
 
-def growth(rng, r, green, count):
-    """Sulphate that has bloomed on a post: grains that have grown over one another
-    like the head of a cauliflower. The stain round it is a decal."""
-    out = []
-    for k in range(count):
-        # The first ones are the heart of it, the last ones have rolled away.
-        far, a = r*min(1.25, .95*(k/count)**.8+abs(rng.normal(0, .12))), rng.uniform(0, 2*pi)
-        q = r*rng.uniform(.20, .36)*(1.15-.55*far/r)
-        mix = np.clip(green+rng.normal(0, .28), 0, 1)
-        tone = (np.array([.92, .91, .84])*(1-mix)+np.array([.42, .72, .66])*mix)*rng.uniform(.75, 1.05)
-        y = r*.62*max(0, 1-(far/r)**1.6)
-        rough = 1+rng.uniform(-.24, .24, (12, 1))
-        grain = Mesh(GRAIN*rough*q*[1, rng.uniform(.65, .95), rng.uniform(.8, 1.2)], GRAIN, GRAIN_FACES, 1.).turn("y", rng.uniform(0, 70)).turn("x", rng.uniform(-25, 25))
-        out.append(grain.move(far*cos(a), y, far*sin(a)).shade(tone))
-    return join(out)
+def crust(rng, r, green, on=None, step=.0028):
+    """Sulphate that has bloomed on a post. It creeps up the lead and out over the
+    lid in lumps that have grown into one another: powder outside, blue where the
+    copper of the lug has got into the folds. The stain round it is a decal."""
+    foot = on or .0235
+    lead = lambda y: np.interp(y, (0, .0040, .0085, .0360), (.0240, .0235, .0160, .0132)) if on is None else foot
+    lump = []
+    for k in range(int(9+r*900)):
+        # It favours the side that faces the room, where it was never wiped.
+        a, up = pi/2+rng.normal(0, .95), k % 3 == 0
+        far = r*rng.beta(1, 2.3)
+        y = rng.uniform(.1, .8)*r if up else r*.10*(1-far/r)
+        reach = lead(y)-.0004 if up else foot+far-.0030
+        size = r*(rng.uniform(.07, .12) if up else rng.uniform(.11, .22)*(1.1-.6*far/r))
+        heart = np.array([reach*cos(a), y, reach*sin(a)])
+        lump.append((*heart, size))
+        # Every lump carries smaller ones, like the head of a cauliflower.
+        for d in rng.normal(0, 1, (7, 3)):
+            d[1] = abs(d[1])
+            lump.append((*heart+d/np.linalg.norm(d)*size*.92, size*rng.uniform(.34, .58)))
+    lump = np.array(lump)
+    coarse, fine = lumps(int(r*1e5)+901, .0100), lumps(int(r*1e5)+902, .0042)
+
+    def field(p):
+        d = np.linalg.norm(p[:, None]-lump[:, :3], axis=2)-lump[:, 3]
+        return -.0005*np.log(np.exp(-np.clip(d, -.02, .05)/.0005).sum(1)+1e-300)-.0006*coarse(p)-.0006*fine(p)
+    edge = lump[:, 3].max()+.0030
+    m = skin(field, lump[:, :3].min(0)-[edge, 0, edge], lump[:, :3].max(0)+edge, step)
+    # Four millimetres out from a fold there is another lump, from a tip there is
+    # none. The tips have dried white, the folds hold the colour, and dust lies on
+    # what faces up. Near the lug the copper has got into all of it.
+    tip = smooth(-.0026, -.0003, field(m.p+m.n*.0040)-.0040+.0005*coarse(m.p*.8))[:, None]
+    blue = np.clip(green*(.62+.75*coarse(m.p*.6+3.)), 0, 1)[:, None]
+    fold = np.array([.56, .53, .44])*(1-blue)+np.array([.15, .33, .29])*blue
+    crest = np.array([.90, .89, .82])*(1-blue)+np.array([.60, .75, .66])*blue
+    dust = .30*np.clip(m.n[:, 1:2], 0, 1)*smooth(-.3, .9, coarse(m.p*.5))[:, None]
+    return m.shade((fold*(1-tip)+crest*tip)*(1-dust)+np.array([.44, .37, .26])*dust)
 
 
 def spill(fx, post_, rng):
@@ -491,9 +537,11 @@ def spill(fx, post_, rng):
     heavy = {(5, 1): (.030, .9), (6, -1): (.026, .5), (1, 1): (.027, .2), (3, 1): (.020, .7), (4, -1): (.022, .1), (0, -1): (.018, .8), (7, 1): (.024, .3), (2, -1): (.016, .4), (6, 1): (.013, .1), (1, -1): (.012, .9)}
     for (n, s), (r, green) in heavy.items():
         p = post_[n, s]
-        fx.add("salt", growth(rng, r, green, 20 if r > .02 else 9).move(p[0]+.0060*s, p[1]-.0360, p[2]+.0150))
+        # The lower cells stand under a shelf, where only their front shows.
+        step = (.0028 if r > .02 else .0023)*(1.45 if n < 4 else 1.)
+        fx.add("salt", crust(rng, r, green, step=step).move(p[0], p[1]-.0360, p[2]))
         fx.add("cobweb", flat(card("acid_"+"ab"[n % 2], r*4.6, r*3.4).turn("z", rng.uniform(0, 360))).move(p[0], p[1]-.0352, p[2]+.0100))
-        if r > .02: fx.add("salt", growth(rng, r*.55, green, 8).move(p[0]+rng.uniform(-.012, .012), p[1]+.0020, p[2]+.0060))
+        if r > .02: fx.add("salt", crust(rng, r*.42, green, .0120, step*.8).move(p[0], p[1]+.0036, p[2]))
     for k, (n, s, wide) in enumerate(((5, 1, .062), (6, -1, .050), (1, 1, .056), (3, 1, .040), (0, -1, .044), (7, 1, .046))):
         p = post_[n, s]
         fx.add("cobweb", card("run_"+"abc"[k % 3], wide, wide*(2.3+.5*(k % 2))).move(p[0]+rng.uniform(-.02, .02), p[1]-.0900-wide*.9, .3850+JAR[2]/2+.0060))
