@@ -181,13 +181,15 @@ const vec2 HALL_BLUE = vec2(.42,.22);	// On the coats' wall and on the lantern's
 const float HALL_BACK = 1.8;
 const float HALL_POOL = .045;
 const vec3 HALL_SMOKE = vec3(.80,.90,.97);	// The desk's light has crossed a green room.
+const vec3 HALL_WHITE = vec3(1.50,1.44,1.52);	// Paper takes more of it than the trace gave the walls.
 
 // What a coat mirrors at a glancing angle is the wall across the hall and not the
 // lamp that lights both, so the dispatch room leaves no veil on it. Carry is the gloss
 // of a wall: the lantern's light goes further along it, from lap to lap, as far as the
 // side door and the front one. On paper and on whatever stands out from the wall it
-// falls off as it would from a jar in a cage.
-void hall_settle(inout HallLight h, vec3 p, vec3 g, float metal, float carry) {
+// falls off as it would from a jar in a cage, and the volume is too coarse to know how
+// fast: the top of the time recorder is a hand's breadth away from it and the foot is not.
+void hall_settle(inout HallLight h, vec3 p, vec3 g, vec3 n, float metal, float carry) {
 	float back = smoothstep(7.5,7.9,p.z)*smoothstep(.0,.8,-g.z);
 	h.glass *= mix(mix(HALL_BLUE.x,HALL_BLUE.y,smoothstep(-.2,.6,p.x)),HALL_BACK,back);
 	h.glass += HALL_SKY*hall_power.x*HALL_POOL*back*exp(-max(p.y,0.)/.75)*exp(-p.x*p.x/.90);
@@ -195,6 +197,9 @@ void hall_settle(inout HallLight h, vec3 p, vec3 g, float metal, float carry) {
 	float side = smoothstep(-.35,.5,p.x), reach = carry*side*smoothstep(4.9,6.3,p.z);
 	float red = max(h.lantern.r,.004);
 	h.lantern *= mix(.62,pow(red,mix(.55,-.45,reach))*mix(.72,1.,reach),side);
+	vec3 jar = HALL_LAMP-p;
+	float d = length(jar), direct = max(dot(n,jar),0.)/d*.045/(d*d+.012);
+	h.lantern = mix(h.lantern,HALL_CAGE*step(.001,hall_power.y)*(.9*direct/(1.+direct)+.030),(1.-carry)*smoothstep(.62,.34,d));
 	h.around += 2.*reach*exp(-6.*red)*(h.around-h.storm-h.far);
 	h.around -= (1.-metal)*(.80*h.storm+.78*h.far);
 }
@@ -278,7 +283,8 @@ vec3 hall_shade_surface(vec3 p, vec3 g, vec3 n, vec3 v, vec3 albedo, float rough
 vec3 hall_shade_stock(vec3 p, vec3 g, vec3 n, vec3 v, vec3 albedo, float rough, float metal, float cavity) {
 	vec3 r = reflect(-v,n);
 	HallLight h = hall_lit(p,g,n,r);
-	hall_settle(h,p,g,metal,0.);
+	hall_settle(h,p,g,n,metal,0.);
+	h.room *= HALL_WHITE;
 	vec3 f0 = mix(vec3(.04),albedo,metal);
 	return albedo*(1.-metal)*cavity*(h.glass+h.lantern+h.room)+hall_gloss(p,n,v,r,rough,f0,h)*mix(cavity,1.,.35);
 }

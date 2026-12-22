@@ -404,7 +404,7 @@ def boards():
     height += brush * .0000032 - pores * .000014
     cavity = s.open(height, .0011, .0035) * (1. - .55 * dirt) * (1. - .75 * gap)
     water = running(s, [(x, .0, .022, 5, y) for x, y in ((.09, .72), (.26, .50), (.41, .80), (.58, .44), (.73, .84), (.90, .60), (1.05, .74), (1.21, .52))])
-    s.save('boards', seen, np.clip(gloss, .2, .95), height + .000100 * water, cavity, metal=water)
+    s.save('boards', seen, np.clip(gloss, .2, .95), height + .000050 * water, cavity, metal=water)
 
 
 # --- Paint -----------------------------------------------------------------
@@ -492,21 +492,21 @@ def trickle(s, paths):
 
 
 def running(s, sources):
-    """Runs of water under the places that let it in: X, Y, spread, how many threads and
-    the length of the longest. 1 in the thread that moves, .5 in the wider track that it
-    has wetted. Both have sharp edges."""
+    """How wet the face is under the places that let water in: X, Y, spread, how many
+    threads and the length of the longest. It comes down as a thin film, and every lap
+    of the brush leads it another way, so it hangs in fine streaks that run out at no
+    particular place. Only a few threads in it are thick enough to stand out."""
     r = s.rng
-    paths, tracks = [], []
+    film, paths = np.zeros(s.shape, dtype=F), []
+    ends = s.line(.09, .006, 1, .8, along='x')[0][None, :]
     for x, y, wide, count, long in sources:
-        for k in range(count):
-            at = x + wide * r.standard_normal()
-            size, half = long * r.uniform(.30, 1.), .0011 * 2.8**r.random()
-            begin = max(0., y + .10 * r.standard_normal())
-            paths.append((at, begin, size, half))
-            if k % 3 == 0:
-                tracks.append((at + r.uniform(-.004, .004), max(0., begin - .04), size * r.uniform(.6, .98), r.uniform(.0050, .0115)))
-    thread, track = trickle(s, paths), trickle(s, tracks)
-    return np.maximum(s.soften(thread, .0005), .5 * s.soften(track, .0006))
+        down = (s.y - y) / (long * (.62 + .20 * ends))
+        film = np.maximum(film, np.exp(-(around(s, x, 0., 1e6) / (1.3 * wide))**2) * fade(-.03, .05, down) * (1. - fade(.20, 1., down)))
+        for _ in range(max(1, count // 4)):
+            paths.append((x + wide * r.standard_normal(), max(0., y + .10 * r.standard_normal()), long * r.uniform(.25, .85), .0006 * 2.2**r.random()))
+    streaks = .75 * s.noise(.0080, .0016, .5, (1., 24.)) + .55 * s.noise(.030, .009, 1., (1., 14.)) + .35 * s.noise(.0060, .0018, .4, (1., 2.))
+    swell = fade(-1.3, 1., s.noise(.045, .008, 1., (1., 2.5)))
+    return np.clip(.60 * film * fade(-.5, 1.7, streaks) + .80 * s.soften(trickle(s, paths), .0004) * swell, 0., 1.)
 
 
 def domes(s, places, tall=1.):
@@ -603,10 +603,13 @@ def paint():
     ones = np.ones(s.shape, dtype=F)
 
     # Hand floated plaster rolls over half a metre and is smooth to the palm. The nap
-    # of the roller stands in the paint as a fine even peel.
-    height = s.noise(.80, .22, 1.6) * .00050 + s.noise(.20, .08, 1.2) * .000030
-    nap = np.tanh(.8 * s.noise(.0052, .0022, .3) + .25)
-    height += nap * .0000130 + s.noise(.014, .0060, .5) * .0000080
+    # of the roller stands in the paint as a fine even peel, and where the roller did not
+    # reach, somebody went over it with a wide brush.
+    height = s.noise(.80, .22, 1.6) * .00090 + s.noise(.20, .06, 1.2) * .000130
+    nap = np.tanh(.8 * s.noise(.0056, .0022, .3) + .25)
+    brushed = fade(.2, 1.6, s.noise(.45, .10, 1.2))
+    height += nap * .000034 * (1. - .6 * brushed) + s.noise(.016, .0060, .6) * .000030
+    height += brushed * s.noise(.012, .0030, .8, (1., 5.)) * .000050
     tone = 1. + .026 * s.noise(.95, .30, 1.4) + .011 * s.noise(.060, .014, 1.) + .012 * nap
     seen = tint((.0700, .0735, .0525)) * tone[..., None]
     gloss = .400 + .012 * s.noise(.90, .25, 1.4) + .006 * nap
@@ -756,8 +759,8 @@ def paint():
     wall = lambda x, wide, y, tall: np.exp(-(around(s, x, 0., 1e6) / wide)**4 - ((s.y - y) / tall)**4)
     wet = np.clip(wall(.03, .34, 1.14, .55) + .85 * wall(1.66, .34, 1.00, .70), 0., 1.)
     gloss = lerp(gloss, .315, .85 * wet)
-    sweat = trickle(s, [(.020, .96, .36, .0019), (.082, 1.14, .24, .0016), (.128, .92, .48, .0021), (1.842, 1.05, .30, .0017), (1.790, .88, .52, .0020), (.180, 1.22, .17, .0015),
-                        (1.498, .80, .56, .0021), (1.585, .66, .30, .0017), (1.742, .70, .62, .0022), (1.846, 1.40, .16, .0015)])
+    sweat = trickle(s, [(.020, .96, .36, .0013), (.082, 1.14, .24, .0011), (.128, .92, .48, .0015), (1.842, 1.05, .30, .0011), (1.790, .88, .52, .0013), (.180, 1.22, .17, .0010),
+                        (1.498, .80, .56, .0014), (1.585, .66, .30, .0011), (1.742, .70, .62, .0014), (1.846, 1.40, .16, .0010)])
     wiped = fade(.02, .5, s.soften(sweat, .0022))
     sweat = s.soften(sweat, .0006)
     dew = []
@@ -768,13 +771,13 @@ def paint():
         size = .0010 * 2.6**(r.random()**2.4)
         dew.append((x, y, size, size * .32))
     beads, bead = domes(s, dew, 1.12)
-    height += sweat * .00018 + beads
+    height += sweat * .00011 + beads
     # At the river end of the hall the wall itself is wet. The sheet only knows where the
     # water runs, in relief B: hall_finish.gdshader decides how much of it there is.
     water = running(s, [(1.42, .0, .034, 11, 1.7), (1.60, .0, .040, 9, 1.5), (1.80, .0, .045, 11, 1.6), (.085, .05, .045, 10, 1.5), (.33, .33, .030, 5, 1.1),
                         (.69, .0, .032, 8, 1.6), (.83, .0, .034, 9, 1.7), (1.04, .0, .034, 9, 1.7), (1.19, .02, .036, 6, 1.3), (.50, .0, .060, 5, 1.2)])
     gloss = lerp(gloss, .13, np.clip(fade(.25, .75, sweat) + bead, 0., 1.))
-    seen *= (1. - .24 * np.clip(np.maximum(sweat, bead), 0., 1.))[..., None]
+    seen *= (1. - .13 * np.clip(np.maximum(sweat, bead), 0., 1.))[..., None]
 
     # Shoulders and palms. The band is a little darker and smoother, most of all at
     # the corner of the partition and on both sides of the door.
@@ -796,7 +799,7 @@ def paint():
     height += .00006 * speck
     gloss += .10 * split + .10 * lip
     cavity = s.open(height, .0016, .005) * (1. - .45 * split) * (1. - .30 * lip)
-    s.save('paint', seen, gloss, height + .000100 * water, cavity, metal=np.maximum(water, np.clip(sweat + bead, 0., 1.)))
+    s.save('paint', seen, gloss, height + .000050 * water, cavity, metal=np.maximum(water, np.clip(sweat + bead, 0., 1.)))
 
 
 # --- Front door ------------------------------------------------------------

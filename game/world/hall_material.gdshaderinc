@@ -152,7 +152,7 @@ const vec3 HALL_DUSK = vec3(.00060,.00074,.00086);
 // down, this many times as far as across, and breaks it into streaks. No streak is
 // brighter than what the coat can mirror of the jar.
 const float HALL_DRAWN = 3.2;
-const float HALL_JAR = .16;
+const float HALL_JAR = .115;
 
 vec3 hall_run(vec3 p, vec3 n, vec3 v, float alpha, vec3 f0) {
 	vec3 l = HALL_LAMP-p;
@@ -180,19 +180,29 @@ vec3 hall_ridged(vec3 n, vec3 v, vec3 to, float reach) {
 	return normalize(n+s*clamp(k.x,-reach,reach)+vec3(0.,clamp(k.y,-.42*reach,.42*reach),0.));
 }
 
+// A round that runs along the hall, like a rail, a bead or a pull. Whatever part of it a
+// pixel meets, the facet that shows a source is somewhere on it: this is that facet, and
+// in w how much of its light falls into this pixel. The line stays whole from across the hall.
+vec4 hall_round(vec3 p, vec3 g, vec3 v, vec3 to, float radius, float alpha) {
+	vec2 m = normalize((normalize(to)+v).xy), f = normalize(g.xy+vec2(1e-5));
+	float turn = .80*length(vec4(dFdx(p).xy,dFdy(p).xy))/radius, own = .5*alpha+.07;
+	float wide = own*own+turn*turn, off = 1.-dot(m,f);
+	return vec4(m,0.,own/sqrt(wide)*exp(-off/wide));
+}
+
 // hall_shade_surface for stock that may be metal. Paint and rubber come out the
 // same. Metal has no colour of its own to show and lives by what it mirrors.
 // Hands and lacquer leave a haze on it, a share of the whole room at once.
 // Glare says how much of the pane a coat holds: HALL_GLARE is what the film shows
 // of it in paint, a polished arris has more. Wet is the share of the face under
 // running water, whose ridges the relief no longer shows beyond a pixel size of far.
-// Carry belongs to walls, see hall_settle. View is for a narrow part that has the whole
-// pane before it where the traced volume only knows the wall behind.
-vec3 hall_shade_coat(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, float rough, float tight, float metal, float haze, float cavity, float glare, float wet, float far, float carry, float view) {
+// Carry belongs to walls, see hall_settle. Bar is for a round that runs along the hall:
+// its radius, and how much of the pane it holds. It has the pane before it where the traced
+// volume only knows the wall behind.
+vec3 hall_shade_coat(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, float rough, float tight, float metal, float haze, float cavity, float glare, float wet, float far, float carry, vec2 bar) {
 	vec3 r = reflect(-v,n);
 	HallLight h = hall_lit(p,g,n,r);
-	hall_settle(h,p,g,metal,carry);
-	h.sees_glass = max(h.sees_glass,view);
+	hall_settle(h,p,g,n,metal,carry);
 	vec3 f0 = mix(vec3(.04),albedo,metal);
 	vec3 card = hall_card(p,g);
 	if (metal>.1) h.around = mix(h.around,hall_mirrored(p,r,eye,card,rough)/mix(1.,.5,rough),metal*(1.-haze)*(1.-.75*smoothstep(.35,.85,rough)));
@@ -200,10 +210,17 @@ vec3 hall_shade_coat(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, floa
 	// Paint shows the pane as the film does. Metal has the storm itself on its edges.
 	vec3 fresnel = f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-clamp(dot(n,v),.03,1.),5.);
 	float alpha = max(rough*rough,.0025);
-	vec3 shine = HALL_SKY*hall_power.x*h.sees_glass*(
-			mix(glare,1.4,metal*metal)*(1.-.56*hall_visitor)*hall_sheet(p,n,v,r,alpha,f0,HALL_PANE,vec2(.391,.392))
-			+.03*HALL_LEAK*hall_sheet(p,n,v,r,alpha,f0,HALL_GAP,vec2(.09,.0105)));
-	vec3 jar = HALL_CAGE*hall_power.y*HALL_BULB*h.sees_lantern*(metal<.5 ? hall_run(p,n,v,alpha,f0) : hall_bulb(p,n,v,alpha,f0));
+	vec3 shine, jar = HALL_CAGE*hall_power.y*HALL_BULB*h.sees_lantern;
+	if (bar.x>0.) {
+		vec4 a = hall_round(p,g,v,HALL_PANE-p,bar.x,alpha), b = hall_round(p,g,v,HALL_LAMP-p,bar.x,alpha);
+		shine = HALL_SKY*hall_power.x*bar.y*(1.-.56*hall_visitor)*a.w*hall_sheet(p,a.xyz,v,reflect(-v,a.xyz),alpha,f0,HALL_PANE,vec2(.391,.392));
+		jar *= b.w*hall_bulb(p,b.xyz,v,alpha,f0);
+	} else {
+		shine = HALL_SKY*hall_power.x*h.sees_glass*(
+				mix(glare,1.4,metal*metal)*(1.-.56*hall_visitor)*hall_sheet(p,n,v,r,alpha,f0,HALL_PANE,vec2(.391,.392))
+				+.03*HALL_LEAK*hall_sheet(p,n,v,r,alpha,f0,HALL_GAP,vec2(.09,.0105)));
+		jar *= metal<.5 && carry>.2 ? hall_run(p,n,v,alpha,f0) : mix(.45,1.,metal)*hall_bulb(p,n,v,alpha,f0);
+	}
 	shine += metal<.5 ? jar/(1.+jar.r/HALL_JAR) : jar;
 	if (wet>.01) {
 		float reach = mix(.02,.55,far), share = min(1.,.17/reach);
@@ -220,5 +237,5 @@ vec3 hall_shade_coat(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, floa
 }
 
 vec3 hall_shade_metal(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, float rough, float tight, float metal, float haze, float cavity) {
-	return hall_shade_coat(p,g,n,v,eye,albedo,rough,tight,metal,haze,cavity,HALL_GLARE,0.,0.,1.-metal,0.);
+	return hall_shade_coat(p,g,n,v,eye,albedo,rough,tight,metal,haze,cavity,HALL_GLARE,0.,0.,1.-metal,vec2(0.));
 }

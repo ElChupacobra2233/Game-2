@@ -42,7 +42,9 @@ void fragment() {
 	// The pulls stand out into the hall, and hands have worn them all round.
 	float pull = kind==1. ? smoothstep(.570,.535,abs(p.x)) : 0.;
 	float arris = (1.-clamp(COLOR.a,0.,1.))*(1.-.75*(1.-pull)*smoothstep(.0022,.0075,length(fwidth(p))));
-	float rough = UV2.x, metal = UV2.y, cavity = 1., glare = HALL_GLARE, damp = 0., view = 0.;
+	if (kind==1. && p.x>.6 && p.z>6.4) arris *= .55;	// Nobody handles the plates of the recorder.
+	float rough = UV2.x, metal = UV2.y, cavity = 1., glare = HALL_GLARE, damp = 0.;
+	vec2 bar = vec2(.006,1.4)*pull;	// See hall_shade_coat.
 	vec2 slope = vec2(0.);
 	vec3 albedo;
 	// The casing was painted with the walls and the frame with the door.
@@ -71,17 +73,17 @@ void fragment() {
 		else if (lying && p.y<1.2) {
 			// Rail and skirting have a coat more than the boards. Hands polish the
 			// round of the one and mops the bead of the other, in lengths, and
-			// between them the varnish is scuffed.
-			float round_ = smoothstep(.12,.62,f.y)*(1.-.6*smoothstep(.985,1.,f.y));
-			float lengths = smoothstep(-.7,.8,sin(at.x*9.1+2.*p.y)+.6*sin(at.x*23.7+1.3)+.35*sin(at.x*61.+.7));
-			rough = mix(rough-.22,mix(.47,.38,lengths),round_);
-			glare = mix(HALL_GLARE,1.1,round_*lengths*(1.-.4*bare));
-			view = .75*max(round_,smoothstep(.0155,.0105,p.y))*lengths;
-			// Mop water stands in the angle with the floor and creeps up the shoe.
+			// between them the varnish is scuffed. Radii from joinery() in hall_set.py:
+			// the bead and the arris below it, and the shoe with the water at its foot.
+			float along = p.z+p.x, lengths = smoothstep(-.7,.8,sin(along*9.1+2.*p.y)+.6*sin(along*23.7+1.3)+.35*sin(along*61.+.7));
+			float radius = p.y>.9850 ? .0088 : p.y>.9775 ? .0024 : p.y>.1370 ? 0. : p.y>.1112 ? .0108 : p.y>.1040 ? .0030 : p.y>.0160 ? 0. : p.y>.0080 ? .0150 : .0050;
 			float foot = smoothstep(.0155,.0105,p.y);
 			albedo *= 1.-.6*max(foot,.7*smoothstep(.045,.0,p.y-.02*pores.z));
-			rough = mix(rough,.16,foot);
-			glare = mix(glare,.25+1.4*lengths,foot);
+			rough -= .22;
+			if (radius>0. && abs(f.z)<.3) {
+				rough = mix(.46,.38,lengths);
+				bar = vec2(radius,(p.y>.5 ? 2.4 : 3.6)*(.10+.90*lengths)*(1.-.4*bare));
+			}
 			slope *= 1.-foot;
 		}
 		cavity = shape.a;
@@ -184,7 +186,7 @@ void fragment() {
 		vec3 iron = casing || fixed ? vec3(.098,.083,.062) : vec3(.108,.090,.069);
 		if (kind==7.) iron = mix(iron,vec3(.30,.285,.25),smoothstep(.55,.95,arris));
 		albedo = mix(albedo,iron,.8*gone*(kind==7. ? 1. : 1.-.5*smoothstep(.75,1.,arris)));
-		slope = (shape.rg*2.-1.)*turn+pores.xy*.05;
+		slope = (shape.rg*2.-1.)*turn*(kind==0. && p.z<6.2 ? .5 : 1.)+pores.xy*.05;	// The leaf is new and flat beside the cabinet.
 		rough = clamp(paint.a+.5*(UV2.x-.52)*shape.b+.06*pores.w,.2,.92);
 		rough = mix(rough,.42,gone);
 		metal = .55*gone;
@@ -196,7 +198,7 @@ void fragment() {
 	// What is narrower than a pixel would draw a line of bright dashes.
 	// Its own faces are turned away as well and would draw a dotted black one, so
 	// it takes the light of the face that it ends.
-	float whole = hall_whole(g);
+	float whole = bar.x>0. ? 1. : hall_whole(g);
 	vec3 shown = max(g*v,vec3(0.));
 	n = normalize(mix(normalize(sign(g)*shown*shown+.0001*n),n,whole));
 	rough = mix(.80,rough,whole);
@@ -211,8 +213,8 @@ void fragment() {
 	hall_mirror = mix(vec3(.04),albedo,metal);
 	float open = metal>.1 ? cavity : hall_shut(cavity,dot(n,v),rough);
 	hall_seen = hall_shade_coat(p,g,n,v,CAMERA_POSITION_WORLD,albedo*cavity/open,rough,tight,metal,.26,open,glare,damp,1.,
-			kind==2. || casing || kind==0. && p.z<6.2 ? 1. : 0.,	// The leaf and the woodwork of the wall.
-			max(view,pull));
+			kind==0. && p.z<6.2 ? .8 : (kind==2. && p.y<1.1) || casing ? mix(.5,1.,smoothstep(6.2,6.4,p.z)) : 0.,	// The leaf and the woodwork of the wall.
+			bar);
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
 	ROUGHNESS = rough;
