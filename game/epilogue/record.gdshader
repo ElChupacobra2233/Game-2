@@ -14,9 +14,9 @@ const vec2 DOTS = vec2(1640.,1160.);
 const float DENSITY = .82021;	// Of the tiles, as in world/hall.gd.
 const float RISE = .0034;	// The highest wave.
 const float ROLL = .026;	// Radius of the corner that dried first.
-const float GLASS = .26;
-const float OFFICE = .20;
-const float LEAK = .021;
+const float GLASS = .31;
+const float OFFICE = .085;
+const float LEAK = .036;
 const vec2 WAY = vec2(.848,.530);	// Towards that corner, at one hundred and thirty.
 
 // The flat sheet on its waves, with one corner rolled up.
@@ -79,10 +79,12 @@ void fragment() {
 	HallLight h = hall_lit(at,vec3(0.,1.,0.),normalize(vec3(n.x,max(n.y,.3),n.z)),reflect(-v,n));
 	vec3 to = HALL_GAP-p;
 	float far = length(to);
-	float facing = max(dot(n,to/far)+.035,0.);
+	// The gap is as wide as the door. No wave goes dark all at once.
+	float facing = dot(n,to/far);
+	facing = .5*(facing+sqrt(facing*facing+.012));
 	vec3 leak = HALL_SKY*hall_power.x*LEAK*facing/(far*far);
 	// Whoever bends over it stands in the light of the office.
-	vec3 light = GLASS*h.glass+2.4*h.lantern+OFFICE*h.room+leak;
+	vec3 light = GLASS*h.glass+1.5*h.lantern+OFFICE*h.room+leak;
 	hall_base = stock;
 	hall_mirror = vec3(.04);
 	float rough = mix(.74,.24,s.r);
