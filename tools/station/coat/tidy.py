@@ -1,7 +1,7 @@
 """Pull layers apart that have poked through one another."""
 import numpy as np
 from scipy.sparse import coo_matrix, diags
-from cross import crossings
+from drop import crossings
 
 
 def ring(c):
@@ -22,7 +22,7 @@ def untangle(c, x, rounds=12, grow=2, quiet=False, hold=None):
     x = x.copy()
     n0 = None
     for r in range(rounds):
-        h = crossings(x, c.face, c.edge)
+        h = crossings(c, x)
         n = int(h.sum())
         n0 = n if n0 is None else n0
         if n < 6:
@@ -39,5 +39,5 @@ def untangle(c, x, rounds=12, grow=2, quiet=False, hold=None):
         for _ in range(6):
             x = x + (W @ x - x) * (.6 * soft)[:, None]
     if not quiet:
-        print('   crossing', n0, '->', int(crossings(x, c.face, c.edge).sum()), flush=True)
+        print('   crossing', n0, '->', int(crossings(c, x).sum()), flush=True)
     return x

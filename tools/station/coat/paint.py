@@ -3,7 +3,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 from scipy.spatial import cKDTree
-import cut, atlas, folds
+import cut, atlas, wear
 from atlas import SIDE
 N = 2048
 PX = SIDE / N
@@ -26,6 +26,23 @@ def band(size, seed, wide=.35, stretch=None):
         K = np.hypot(np.fft.fftfreq(N, PX)[:, None] * stretch, np.fft.rfftfreq(N, PX)[None])
     f = 1 / (2 * size)
     e = np.exp(-.5 * (np.log(np.maximum(K, 1e-6) / f) / wide) ** 2)
+    o = np.fft.irfft2(w * e, (N, N)).astype('f4')
+    return (o - o.mean()) / o.std()
+
+
+STEEP = .6
+
+
+def cloud(size, seed, rough=1.25, fine=.0012, stretch=None):
+    """dirt has no size of its own: noise of every size from `size` down to `fine`, the large ones strongest"""
+    r = np.random.default_rng(seed)
+    w = np.fft.rfft2(r.standard_normal((N, N)).astype('f4'))
+    K = _K
+    if stretch:
+        K = np.hypot(np.fft.fftfreq(N, PX)[:, None] * stretch, np.fft.rfftfreq(N, PX)[None])
+    f = 1 / (2 * size)
+    e = (1 + (K / f) ** 2) ** (-.5 * (1 + rough)) * np.exp(-(K * fine) ** 2)
+    e[0, 0] = 0
     o = np.fft.irfft2(w * e, (N, N)).astype('f4')
     return (o - o.mean()) / o.std()
 
@@ -95,6 +112,65 @@ def stitches(d, a, at, w=.00042, pitch=.0036):
     return np.exp(-((d - at) / w) ** 2) * step(.0, .12, p) * step(.80, .68, p), np.exp(-((d - at) / (w * 1.9)) ** 2)
 
 
+def creased(s, seed=5):
+    """the lines where the cloth was folded hard, millimetres"""
+    F = np.zeros((N, N), 'f4')
+    for i, n in enumerate(s.names):
+        m = s.id == i
+        q = np.stack([s.u[m], s.v[m]], 1).astype(float)
+        q = q + .004 * np.stack([wear.noise(q, .05, seed * 100 + i * 7 + 8), wear.noise(q, .05, seed * 100 + i * 7 + 9)], 1)
+        h = np.zeros(len(q))
+        for a, b, bow, high in wear.marks(n, seed * 100 + i * 7 + 5):
+            d = np.asarray(b, float) - a
+            near = np.abs((q - a) @ d / (d @ d) - .5) < .56
+            h[near] += wear.crease(q[near], a, b, bow, high, .0032, .011)
+        F[m] = 1000 * h
+    return F
+
+
+def crushed(s, count=1700, seed=21):
+    """Short creases from being bundled into lockers and truck cabs: height in millimetres, and how sharp they are."""
+    r = np.random.default_rng(seed)
+    F = np.zeros((N, N), 'f4')
+    ridge = np.zeros((N, N), 'f4')
+    cy, cx = np.nonzero(s.id >= 0)
+    thick = band(.13, seed + 1)
+    arm = [k for k, n in enumerate(s.names) if n.startswith('sleeve')]
+    stiff = [k for k, n in enumerate(s.names) if n in ('leaf', 'collar')]
+    made = 0
+    while made < count:
+        j = r.integers(0, len(cy))
+        y, x = cy[j], cx[j]
+        i = s.id[y, x]
+        v = s.v[y, x]
+        # most at the elbows and the seat, few where the cloth is doubled
+        w = .24 + .22 * thick[y, x] + (.80 * np.exp(-((v - .35) / .09) ** 2) if i in arm else .15 * step(.35, .7, v))
+        if i in stiff:
+            w = .16
+        if r.random() > w:
+            continue
+        made += 1
+        long = .011 * 7. ** r.random()
+        wide = r.uniform(.6, 1.2) * (.0016 + .055 * long)
+        high = .035 * 4.2 ** r.random() * (1 if r.random() < .6 else -1)
+        sharp = r.uniform(.0008, .0018)
+        turn = r.uniform(-1.25, 1.25) + (np.pi / 2 if i not in arm and r.random() < .35 else 0)
+        d = np.array([np.cos(turn), np.sin(turn)])
+        R = int((long / 2 + 3.2 * wide) / PX) + 1
+        y0, y1, x0, x1 = max(0, y - R), min(N, y + R + 1), max(0, x - R), min(N, x + R + 1)
+        Y, X = np.mgrid[y0:y1, x0:x1]
+        X = (X - x) * PX
+        Y = (Y - y) * PX
+        t = (X * d[0] + Y * d[1]) / long + .5
+        o = -X * d[1] + Y * d[0] - r.uniform(-.12, .12) * long * 4 * t * (1 - t)
+        e = np.clip(np.minimum(t, 1 - t) / .3 + .1, 0, 1)
+        e = e * e * (3 - 2 * e) * (s.id[y0:y1, x0:x1] == i)
+        F[y0:y1, x0:x1] += (1000 * high * wide * e * np.exp(-np.sqrt(o * o + sharp * sharp) / wide)).astype('f4')
+        if high > .06:
+            ridge[y0:y1, x0:x1] = np.maximum(ridge[y0:y1, x0:x1], high / .15 * e * np.exp(-(o / .0011) ** 2))
+    return F, ridge
+
+
 def paint(seed=11):
     s = Sheet()
     r = np.random.default_rng(seed)
@@ -118,13 +194,15 @@ def paint(seed=11):
     # crushed coating: soft dents, and fine creases where it was folded hard
     zone = np.clip(.55 + .45 * big, .12, 1.5)
     elbow = np.where(arm, np.exp(-((v - .35) / .075) ** 2), 0.)
-    zone = zone + 1.1 * elbow + np.where(leaf, .25, 0)
-    H += zone * (.42 * n1 + .22 * n2) + (.5 + .5 * zone) * .105 * n3 + (.55 + .45 * zone) * .024 * n4
-    cr = np.exp(-np.abs(band(.050, seed + 5, .5)) / .10) * step(-.2, 1., band(.09, seed + 6))
-    cr2 = np.exp(-np.abs(band(.026, seed + 7, .5)) / .11) * step(.1, 1.1, band(.07, seed + 8))
-    H += zone * (.26 * cr + .13 * cr2)
-    ce = np.exp(-np.abs(band(.040, seed + 9, .4, stretch=.38)) / .10) * elbow
-    H += .55 * ce
+    zone = zone + 1.1 * elbow + np.where(leaf, .50, 0)
+    soft = zone * (.20 * n1 + .13 * n2) + (.5 + .5 * zone) * .095 * n3 + (.55 + .45 * zone) * .018 * n4
+    H += soft
+    crush, ridge = crushed(s)
+    H += crush
+    # tight ruffles across the folds, a finger wide: they cut the long glint of a ridge into a string of short ones
+    ruffle = step(-.7, 1.5, cloud(.075, seed + 14, .9)) * np.where(arm, 1., np.where(leaf, .95, .75))
+    ruffle = (.020 + .160 * ruffle) * band(.024, seed + 15, .32, stretch=.30)
+    H += ruffle
     # seams: one side felled over the other, two rows of thread, cloth drawn up between them
     fell = np.where(body, 1., 0.)
     H += fell * .75 * step(.0095, .0082, ds) * step(.0004, .0014, ds) + (1 - fell) * -.25 * step(.003, 0, ds)
@@ -137,7 +215,7 @@ def paint(seed=11):
     # the elastic thread above the cuffs
     g = np.where(arm, np.exp(-((v - (cut.SLEEVE - .050)) / .012) ** 2) + .45
             * np.exp(-((v - (cut.SLEEVE - .062)) / .02) ** 2), 0)
-    H += g * (.17 * band(.0085, seed + 12, .30, stretch=4.) + .05 * n3)
+    H += g * (.42 * band(.0085, seed + 12, .30, stretch=4.) + .08 * n3)
     # reflective tape, sewn on
     t0, t1 = cut.SLEEVE - .128, cut.SLEEVE - .078
     tape = np.where(arm, step(t0 - .0004, t0 + .0004, v) * step(t1 + .0004, t1 - .0004, v), 0.)
@@ -156,30 +234,44 @@ def paint(seed=11):
         dent = np.maximum(dent, w)
     H += -.22 * dent + .16 * thread
     # ---- colour, linear
-    base = lin(np.array([218, 186, 128]) / 255)
-    tone = 1 + .085 * band(.20, seed + 20) + .055 * band(.055, seed + 21) + .03 * n2
+    base = lin(np.array([206, 175, 117]) / 255)
+    # one half of an arm has seen more sun and more shoulders than the other
+    tone = 1 + .15 * cloud(.24, seed + 20) + .06 * cloud(.07, seed + 21)
     A = base * np.clip(tone, .6, 1.4)[..., None]
-    A = A * (1 + np.stack([.0 * n1, .035 * band(.12, seed + 22), .10 * band(.09, seed + 23)], -1))
+    A = A * (1 + np.stack([.0 * n1, .022 * cloud(.13, seed + 22), .05 * cloud(.10, seed + 23)], -1))
     # the coating has gone pale where it was flexed for years
-    pale = np.clip(.7 * np.exp(-do / .0028) * (do < 8) + .55 * cr * step(.3, 1.4, zone) + .75 * ce + .30 * cr2
-            * step(.6, 1.6, zone), 0, 1) * step(-.6, .8, band(.018, seed + 24))
+    pale = np.clip(.7 * np.exp(-do / .0028) * (do < 8) + .75 * ridge, 0, 1) * step(-.6, .8, band(.018, seed + 24))
     A = A * (1 - .34 * pale[..., None]) + np.array([.55, .43, .225]) * .34 * pale[..., None]
     # road dirt climbs from the hem and the cuffs
-    low = np.where(body, step(.44, 1.04, v * L_), np.where(arm, .9 * step(.30, .69, v), .18))
-    patch = .5 + .28 * band(.11, seed + 30) + .20 * band(.035, seed + 31) + .12 * n3
-    grime = np.clip(step(.25, .95, low * 1.05 + patch * .62 - .30), 0, 1) * np.where(low > .02, 1, .6)
-    streak = band(.012, seed + 32, .35, stretch=9.)
-    grime = np.clip(grime * (.80 + .22 * streak) + .16 * step(.6, 1.9, streak + .5 * big) * np.where(leaf, 0, 1), 0,
-            1)
+    low = np.where(body, step(.44, 1.04, v * L_), np.where(arm, .24 + .66 * step(.26, .69, v), .20))
+    fine = band(.0062, seed + 37)
+    patch = .5 + .31 * cloud(.15, seed + 30)
+    # it settles in the valleys of old creases and is wiped off their ridges
+    dip = np.clip((ndimage.gaussian_filter(crush, .006 / PX) - crush) / .16, -1, 1.6)
+    speck = cloud(.012, seed + 38, 1.0)
+    grime = np.clip(step(.25, 1.05, low * 1.05 + patch * .62 - .34), 0, 1) * np.where(low > .02, 1, .6)
+    # run down by many rains, never evenly
+    streak = .9 * cloud(.030, seed + 32, 1.1, stretch=7.) + .3 * band(.010, seed + 33, .6, stretch=11.)
+    grime = np.clip(grime * (.86 + .16 * streak) + .15 * step(.7, 2.1, streak + .6 * big) * np.where(leaf, 0, 1), 0, 1)
     gnear = np.exp(-ds / .006) * .34 + np.exp(-dc / .010) * .42 * (dc < 8) + np.exp(-dh / .009) * .42 * (
             dh < 8) + np.exp(-de / .007) * .20 * (de < 8) + np.exp(-df / .007) * .22 * (df < 8)
-    grime = np.clip(grime + gnear * (.75 + .3 * n3), 0, 1)
+    grime = np.clip(grime * (1 + .16 * speck + .34 * dip) + .10 * np.clip(dip, 0, 1) + gnear * (.75 + .24 * speck), 0, 1)
     soil = np.array([.058, .040, .021])
-    A = A * (1 - .62 * grime[..., None]) + soil * (.62 * grime)[..., None] * (.8 + .25 * patch[..., None])
+    # a dull film of dried road water under the darker dirt
+    dust = np.clip(step(.10, .85, low + .36 * cloud(.10, seed + 36, 1.1) + .05 * dip - .12), 0, 1) * np.where(leaf, .4, 1.)
+    A = A * (1 - .46 * dust[..., None]) + np.array([.245, .165, .098]) * (.46 * dust)[..., None]
+    A = A * (1 - .50 * grime[..., None]) + soil * (.50 * grime)[..., None] * (.8 + .25 * patch[..., None])
+    # Thirty winters of hands, exhaust and drizzle: a greasy mottle everywhere, and a grey film that is thickest on the
+    # lower arms and hardly reaches the collar.
+    grey = np.clip(step(.2, 1.7, cloud(.075, seed + 60, 1.0) + 1.1 * low + .35 * n3), 0, 1) * np.where(leaf, .45, 1.)
+    A = A * (1 - .34 * grey[..., None]) + np.array([.205, .165, .130]) * (.34 * grey)[..., None]
+    greasy = np.clip(.10 + .55 * band(.0085, seed + 61) + .45 * band(.019, seed + 62) + .30 * cloud(.05, seed + 63), 0, 1.5)
+    greasy *= np.where(leaf, .13, .19) * (.6 + .8 * low)
+    A = A * (1 - greasy[..., None]) + soil * greasy[..., None]
     # stains with a tide line
-    for k in range(46):
+    for k in range(64):
         x, y = r.uniform(0, SIDE, 2)
-        q = r.uniform(.010, .045)
+        q = .012 * 3.6 ** r.random()
         m = slice(max(0, int((y - 2 * q) / PX)), int((y + 2 * q) / PX)), slice(max(0, int((x - 2 * q) / PX)),
                 int((x + 2 * q) / PX))
         yy, xx = np.meshgrid(np.arange(m[0].start, min(N, m[0].stop)) * PX,
@@ -187,18 +279,21 @@ def paint(seed=11):
         m = (slice(m[0].start, m[0].start + yy.shape[0]), slice(m[1].start, m[1].start + xx.shape[1]))
         if yy.size == 0:
             continue
-        d = np.hypot((xx - x), (yy - y) * r.uniform(.6, 1.)) * (1 + .10 * n1[m] + .07 * n2[m])
-        a = r.uniform(.10, .30)
-        f = a * step(q, q * .82, d) + .9 * a * np.exp(-((d - q * .93) / (.0011 + .03 * q)) ** 2)
+        d = np.hypot((xx - x), (yy - y) * r.uniform(.6, 1.)) * (1 + .27 * patch[m] - .13 + .06 * speck[m])
+        a = r.uniform(.06, .24)
+        f = a * step(q * 1.02, q * .70, d) + .8 * a * np.exp(-((d - q * .93) / (.0012 + .05 * q)) ** 2) * step(-.6, .8, speck[m])
         A[m] = A[m] * (1 - f[..., None]) + soil * 1.3 * f[..., None]
         # specks and splashes: grit thrown up from the road, thinning out upwards
     S = np.zeros((N, N), 'f4')
     cy, cx = np.nonzero(c)
     n = len(cy)
-    for count, lo, hi, bias in ((5200, .00045, .0011, .35), (1500, .0009, .0022, .18), (120, .0016, .0030, .05)):
-        j = r.integers(0, n, count * 4)
-        keep = r.random(len(j)) < np.clip(bias + .95 * low[cy[j], cx[j]] ** 1.4 * (.65 + .5 * patch[cy[j], cx[j]]), 0,
-                1)
+    burst = step(-.3, 2.1, 1.1 * cloud(.11, seed + 34, .9))
+    # little of it gets as high as the collar
+    high = np.where(leaf, .35, 1.)
+    for count, lo, hi, bias in ((21000, .0003, .0007, .34), (4600, .0006, .0014, .24), (2800, .0012, .0036, .32)):
+        j = r.integers(0, n, count * 6)
+        keep = r.random(len(j)) < np.clip((bias + .95 * low[cy[j], cx[j]] ** 1.4) * (.20 + 1.4 * burst[cy[j], cx[j]])
+                * high[cy[j], cx[j]], 0, 1)
         j = j[keep][:count]
         for y, x in zip(cy[j], cx[j]):
             q = lo * (hi / lo) ** r.random() / PX
@@ -212,20 +307,32 @@ def paint(seed=11):
             p = X * np.cos(an) + Y * np.sin(an)
             o = -X * np.sin(an) + Y * np.cos(an)
             d = np.hypot(p / e, o)
-            S[y0:y1, x0:x1] = np.maximum(S[y0:y1, x0:x1], np.clip(q - d + .5, 0, 1) * r.uniform(.45, 1))
+            f = np.arctan2(o, p)
+            d = d * (1 + .20 * np.sin(2 * f + an * 3) + .11 * np.sin(3 * f + an * 7) + .05 * np.sin(7 * f + an * 5))
+            if hi < .003:
+                f = np.clip(q - d + .5, 0, 1) * r.uniform(.25, 1.)
+            else:
+                # a large drop has been wiped or has dried from the middle outwards
+                f = np.clip((q - d) / 1.7 + .5, 0, 1) * r.uniform(.12, .68) + r.uniform(.05, .30) * np.exp(
+                        -((d - .84 * q) / (.45 + .10 * q)) ** 2)
+            S[y0:y1, x0:x1] = np.maximum(S[y0:y1, x0:x1], f)
     S *= c
     A = A * (1 - .80 * S[..., None]) + np.array([.020, .0135, .0075]) * (.80 * S)[..., None]
-    # bare cotton at the worn edges
+    # free edges are black with years of hands and road; here and there bare cotton looks out of them
     worn = np.zeros((N, N), 'f4')
+    edge = np.zeros((N, N), 'f4')
     for d, w in ((dc, .0030), (dh, .0026), (de, .0022), (df, .0024)):
         worn = np.maximum(worn, step(w, .0, d + .0012 * n3 + .0014 * n2) * (d < 8))
+        edge = np.maximum(edge, step(.0042, .0012, d) * (d < 8))
+    A = A * (1 - .62 * edge[..., None])
+    worn = worn * step(.5, 1.5, band(.030, seed + 44))
     worn = np.maximum(worn, .55 * fell * np.exp(-((ds - .0086) / .0009) ** 2) * step(.2, 1.2, band(.022, seed + 40)))
-    A = A * (1 - .55 * worn[..., None]) + np.array([.155, .130, .092]) * (.55 * worn)[..., None]
-    A = A * (1 - .30 * dent[..., None] * (1 - thread[..., None]))
-    A = A * (1 - .75 * thread[..., None]) + np.array([.115, .085, .045]) * (.75 * thread)[..., None]
+    A = A * (1 - .55 * worn[..., None]) + np.array([.120, .098, .066]) * (.55 * worn)[..., None]
+    A = A * (1 - .22 * dent[..., None] * (1 - thread[..., None]))
+    A = A * (1 - .6 * thread[..., None]) + np.array([.115, .085, .045]) * (.6 * thread)[..., None]
     # tape: grey glass beads in resin, rubbed and cracked
     rub = np.clip(.35 + .30 * band(.03, seed + 41) + .25 * n3 + .55 * step(.4, .0, (v - t0) / (t1 - t0)) * 0, 0, 1)
-    T = np.array([.275, .258, .235]) * (1 - .45 * rub[..., None]) * (1 - .45 * grime[..., None]) * (
+    T = np.array([.355, .290, .235]) * (1 - .34 * rub[..., None]) * (1 - .42 * grime[..., None]) * (
             1 - .6 * S[..., None])
     crack = np.exp(-np.abs(band(.014, seed + 42, .4)) / .06) * step(0, 1, band(.03, seed + 43))
     T = T * (1 - .35 * crack[..., None])
@@ -234,7 +341,10 @@ def paint(seed=11):
     # ---- water: where it stands, and the tracks it leaves
     wet = np.where(body, .32 + .55 * step(.30, .02, v) + .45 * step(.62, 1.0, v * L_),
             np.where(arm, .32 + .45 * step(.22, .0, v) + .55 * step(.42, .69, v), .62))
-    wet = np.clip(wet + .16 * band(.07, seed + 50) + .10 * n2, 0, 1)
+    wet = np.clip(wet + .17 * cloud(.09, seed + 50, 1.1), 0, 1)
+    # the rubber has gone from the edges, and water does not cling to them; here and there it still does
+    bare = edge * step(-1.0, .2, band(.026, seed + 46))
+    wet = wet * (1 - .94 * bare)
     W = np.zeros((N, N), 'f4')
     pn = s.id
     for k in range(110):
@@ -264,6 +374,7 @@ def paint(seed=11):
     A = A * (1 - .10 * wet[..., None] * grime[..., None])
     rough = .44 + .05 * n2 * .5 + .16 * grime * (
             1 - .5 * wet) + .10 * pale + .12 * S + .16 * worn - .16 * wet + .03 * n3
+    rough = rough + .22 * bare
     rough = np.where(tape > .5, .42 + .12 * rub, rough)
     rough = rough * (1 - film) + .10 * film
     rough = np.clip(rough, .09, .78)
@@ -284,7 +395,10 @@ def paint(seed=11):
     put('cord', (.30, .27, .20), .62)
     put('water', (.022, .025, .026), .05)
     put('dark', (.020, .018, .016), .40)
-    for key, e in (('flap', .0), ('tab', .0)):
+    a = put('tape', (.026, .024, .022), .85)
+    H[a] = .16 * fine[a] + .10 * r.standard_normal(H[a].shape)
+    wet[a] = .15
+    for key, e in (('flap', .0), ('tab', .0), ('patch', .0)):
         x, y, w, hh = finish.SPOT[key]
         a = slice(int((y - .004) / PX), int((y + hh + .004) / PX)), slice(int((x - .004) / PX),
                 int((x + w + .004) / PX))
@@ -292,9 +406,9 @@ def paint(seed=11):
         X = gx - x
         Y = gy - y
         ed = np.minimum(np.minimum(X, w - X), hh - Y)
-        t = 1 + .08 * band(.05, seed + 60)[a] + .04 * n3[a]
+        t = 1 + .07 * cloud(.06, seed + 60)[a]
         q = base * t[..., None]
-        gr = np.clip(.42 + .25 * n2[a] + .2 * n1[a] + .35 * np.exp(-np.maximum(ed, 0) / .006), 0, 1) * .6
+        gr = np.clip(.30 + .15 * cloud(.05, seed + 61)[a] + .05 * speck[a] + .45 * np.exp(-np.maximum(ed, 0) / .004), 0, 1) * .6
         q = q * (1 - gr[..., None]) + soil * gr[..., None]
         th, de_ = stitches(ed, X + Y, .0045)
         q = q * (1 - .3 * de_[..., None]) * (1 - .7 * th[..., None]) + np.array([.115, .085, .045]) * (.7 * th)[...,
@@ -302,17 +416,18 @@ def paint(seed=11):
         wo = step(.0022, .0, ed + .0012 * n3[a])
         q = q * (1 - .5 * wo[..., None]) + np.array([.155, .130, .092]) * (.5 * wo)[..., None]
         sp = np.zeros_like(X)
-        for k in range(26):
-            d = np.hypot(X - r.uniform(0, w), Y - r.uniform(0, hh))
-            rr = r.uniform(.0005, .0015)
-            sp = np.maximum(sp, step(rr, rr * .5, d))
+        for k in range(int(9000 * w * hh)):
+            d = np.hypot(X - r.uniform(0, w), (Y - r.uniform(0, hh)) * r.uniform(.6, 1.))
+            rr = .0004 * 4. ** r.random()
+            sp = np.maximum(sp, step(rr, rr * .5, d) * r.uniform(.3, 1))
         q = q * (1 - .75 * sp[..., None]) + np.array([.02, .0135, .0075]) * (.75 * sp)[..., None]
         A[a] = q
-        H[a] = .20 * n2[a] + .10 * n3[a] - .22 * de_ + .16 * th
+        soft[a] = .10 * n2[a] + .08 * n3[a]
+        H[a] = soft[a] + .5 * crush[int(.9 / PX):, int(.1 / PX):][:gx.shape[0], :gx.shape[1]] - .22 * de_ + .16 * th
         rough[a] = .36 + .14 * gr
         wet[a] = .55
-    return s, dict(H=H, F=folds.folds(s.id, u, v, s.names, PX, (band(.012, seed + 61), band(.035, seed + 62))), A=A,
-            rough=rough, wet=wet, grime=grime, tape=tape, film=film)
+    return s, dict(H=H, F=.6 * creased(s), crush=crush, ruffle=ruffle, soft=soft,
+            A=A, rough=rough, wet=wet, grime=grime, tape=tape, film=film)
 
 
 def relief(H):
@@ -342,9 +457,13 @@ def write(out):
     quiet = np.where(c, 1 - .75 * m['tape'], 0.)
     F = m['F'] * quiet
     nx, ny = relief(m['H'] + F)
-    cav = cavity(m['H'], c) * (1 - .46 * np.clip((ndimage.gaussian_filter(F, .011 / PX) - F) / 1.1, 0, 1))
+    # shallow dents show by their slope alone: they are too open to hold a shadow
+    cav = cavity(m['H'] - .85 * m['soft'] - .7 * m['crush'] - m['ruffle'], c)
+    cav *= 1 - .25 * np.clip((ndimage.gaussian_filter(F, .011 / PX) - F) / 1.1, 0, 1)
     A = np.dstack([srgb(np.clip(m['A'], 0, 1)), m['rough']])
-    R = np.dstack([.5 + .5 * nx, .5 + .5 * ny, cav, m['wet']])
+    # nothing here is steeper than STEEP, and the lamp shows every step between two slopes
+    slope = lambda n: .5 + .5 * np.clip(n / STEEP, -1, 1)
+    R = np.dstack([slope(nx), slope(ny), cav, m['wet']])
     A = bake.spread(A, ok)
     R = bake.spread(R, ok)
     rng = np.random.default_rng(1)

@@ -1,18 +1,26 @@
 """Three rubbered slickers on the vestibule rail, one amber and two almost black.
 
-All are cut from one flat pattern in metres (coat/cut.py), sewn, worn until
-the elbows crease, hung from the collar loop and left to settle against the
-wall, the dado rail and one another. The folds of the elbows and the long ones
-below the collar are pressed into the drape, which is then thinned, hemmed and
-fitted with snaps, flaps, cuffs, loop and hanging drops. What every point sees
-of the room, the desk lamp, the glass and the lantern goes into the vertices.
+All are cut from one flat pattern in metres (coat/cut.py) and sewn. Each is
+laid out as it was worn, held by the wire loop in its neck and let go: nobody
+is inside, so the shoulders fall, the collar folds over the hook like a tent
+and the sleeves hang in front. The fall is computed in coarse cloth and again
+in cloth of half the grain. Then the coat is put in order as somebody would do
+it by hand, folds from years in a locker are pressed in, and it falls on under
+its own weight. The amber coat, which is seen from closest, gets the finest
+grain. The results are thinned, hemmed and fitted with snaps, flaps, cuffs,
+loop and hanging drops. What every point sees of the room, the desk lamp, the
+glass and the lantern goes into the vertices.
 
-Run python tools/station/coats.py for everything, which takes about a quarter
-of an hour, or name the parts: drape, models, sheet, look. Drapes are kept in
-build/coats. Needs numpy, scipy, pillow, mitsuba and g++.
+Cloth never falls the same way twice when anything about it changes, so the
+three falls that hang in the game are stored in coat/falls. Run python
+tools/station/coats.py to build models and sheet from them. Other parts: drape
+computes new falls into build/coats, which then come first and take about half
+an hour, look shows them in clay, and keep stores them. Needs numpy, scipy,
+pillow, mitsuba and g++.
 """
 import argparse
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -22,71 +30,139 @@ ROOT = HERE.parents[1]
 WORLD = ROOT / 'game/world'
 FONTS = ROOT / 'game/ui/fonts'
 KEEP = ROOT / 'build/coats'
+FALLS = HERE / 'coat/falls'
 sys.path.insert(0, str(HERE / 'coat'))
 
-# Where each coat hangs, and how it was let go: the turn and tilt of the body,
-# how far arms and elbows are bent, the stiffness and the creases of its wear.
-RAIL = 1.655
-HANGS = {'coat_amber': 5.78, 'coat_dark_a': 6.38, 'coat_dark_b': 6.66}
-WORN = dict(roll=5., forward=(48., 62.), elbow=(80., 55.), arm=20., r=.055, fold=2.7, collar=97., B=2.e-4)
-POSES = {
-    'coat_amber': dict(theta=32.38, roll=7.46, forward=(21.93, 48.22), elbow=(48.72, 33.15), arm=21.36, r=.05,
-                       fold=2.71, collar=99.53, B=2.03e-4, wseed=82, crumple=1.14),
-    'coat_dark_a': dict(WORN, theta=45., wseed=82, crumple=1.3),
-    'coat_dark_b': dict(WORN, theta=52., roll=8., wseed=58, crumple=1.3),
+RAIL, MIDDLE = 1.655, 6.045
+# Where each coat hangs, the wear of its cloth, and how it was let go: the turn
+# and tilt of the body, how far the arms point forward and the elbows are bent,
+# folds that the elbows have kept, a cuff that was led somewhere by hand.
+WORN = dict(half=.006, fold=2.5, collar=.6)
+LAID = dict(r=.055, collar=95., rs=.045, open_=(55., 55.), arm=8.)
+# What was done to it after that, step by step (coat/dress.py). The amber coat
+# and the one beside it were hung up by the same hand.
+TIDIED = [('elbow', 'l', .11, .335, .09, .024, .012, .006, (.86, -.51)), ('rest', 16), ('calm',), ('arm', 'r', 38.),
+          ('packed', 1., 14.), ('dry', 3.), ('rest', 40), ('folds', 1.), ('rest', 5, 20.), ('rest', 14), ('dry', .4),
+          ('edges', ((.04, -.08), (0., -.035), (0., .01)), .5, 1.33, 34), ('kept', .7), ('leaf', 'r', .45, 8.),
+          ('rest', 24), ('calm',)]
+COATS = {
+    'coat_amber': dict(z=5.78, cloth=dict(WORN, B=4e-5, crumple=1.6, wseed=5), tucks=(.09,),
+                       pose=dict(LAID, theta=88., roll=6., forward=(80., 60.), elbow=(70., 8.)),
+                       hands=[('r', (-.68, .66, 5.66), .05)], finer=dict(B=2.6e-5, cling=.8, hug=.5, crumple=1.8),
+                       tidied=TIDIED, turned=[
+                           ('parted', 3), ('spin', -6.), ('leaf', 'l', 2.7, 2.5), ('leaf', 'r', 1.8, 14.), ('shut',),
+                           ('folds', 1.2, 23, 'l'), ('folds', .45), ('rest', 14),
+                           ('elbow', 'l', .11, .335, .16, .105, .055, .045, (0., -1.)), ('rest', 9),
+                           ('corner', 'r', (.02, .105, -.03), 12), ('parted', 2), ('calm', 5),
+                           ('under', 'l', (.284, .030), (.170, .118)), ('rest', 6),
+                           ('against', ('sleeve_l',), (-.045, 0., -.024), 1.34, 1.02),
+                           ('against', ('back', 'front_l'), (-.036, 0., -.034), 1.39, 1.17), ('rest', 10),
+                           ('parted', 1), ('calm', 4)], grains=2,
+                       rolled=((-.04, .134), (-.02, .118), (.02, .075), (.06, .045), (.10, .030), (.30, .017))),
+    'coat_dark_a': dict(z=6.38, like='coat_amber', turned=[
+                            ('parted', 3), ('spin', 52.), ('leaf', 'l', 2.2, 2.5), ('leaf', 'r', 1.2, 14.), ('shut',),
+                            ('folds', 1.2, 61, 'r'), ('folds', 1.1, 62, 'l'), ('rest', 14), ('parted', 2),
+                            ('calm', 5)], grains=1),
+    'coat_dark_b': dict(z=6.66, cloth=dict(WORN, B=3e-5, crumple=1.3, wseed=22, cling=.4), tucks=(.02, .08),
+                        pose=dict(LAID, theta=80., roll=-6., forward=(70., 80.), elbow=(20., 60.)),
+                        finer=dict(B=2.6e-5, cling=.8, hug=.5, crumple=1.5),
+                        tidied=[('dry', 3.), ('rest', 12), ('folds', 1., 47, 'l'), ('folds', 1., 48, 'r'), ('firm', 3.),
+                                ('leaf', 'r', .9, 8.), ('leaf', 'l', 1.5, 4.), ('dry', .4), ('rest', 16), ('calm',)],
+                        turned=[('parted', 3), ('spin', 14.), ('leaf', 'r', 1.4, 14.), ('leaf', 'l', 1.8, 3.), ('shut',),
+                                ('rest', 12), ('corner', 'r', (.03, .07, -.04), 12), ('parted', 2), ('calm', 5),
+                                ('slide', 'coat_dark_a', -.18, 18), ('rest', 6), ('parted', 1), ('calm', 5)], grains=1),
 }
-# Folds kept from wear, pressed in after a coat has come to rest.
-KEPT = {
-    'coat_amber': dict(seed=1, deep=dict(sleeve_l=1.1, sleeve_r=.55, front_l=1., front_r=1.)),
-    'coat_dark_a': dict(seed=2, deep=dict(sleeve_l=.7, sleeve_r=.75, front_l=1., front_r=1.)),
-    'coat_dark_b': dict(seed=3, deep=dict(sleeve_l=.8, sleeve_r=.65, front_l=1., front_r=1.)),
-}
+GRAIN = .024
+# How many triangles each coat may use before its hems and fittings.
+FACES = dict(coat_amber=20200, coat_dark_a=11500, coat_dark_b=11500)
+# Upper arm of the amber coat: the lettering hangs above a pocket for tickets.
+POCKET = ('sleeve_r', .070, .232)
 
 
 def settled(name):
-    from hang import Coat
-    kept = np.load(KEEP / (name + '.npz'))
-    return Coat(float(kept['h'])), kept['x']
+    """the drape of one coat, on its own hook"""
+    import cut
+    from drop import HOOK
+    from hang import Coat, halved
+    grains = COATS[name]['grains']
+    made = cut.mesh(GRAIN, 7)
+    for _ in range(grains):
+        made = halved(made)[0]
+    new = KEEP / f'{name}_{grains}.npy'
+    if new.exists():
+        x = np.load(new)
+    else:
+        kept = np.load(FALLS / (name + '.npz'))
+        x = kept['low'] + kept['x'] * kept['step']
+    return Coat(GRAIN / 2 ** grains, M=made), x + [0, 0, COATS[name]['z'] - HOOK[2]]
 
 
-def creased():
-    """all three as they hang on the rail"""
-    import tidy
-    from press import press
-    from settle import CARD, HOOK
-    cloth = {}
-    for name, z in HANGS.items():
-        coat, x = settled(name)
-        cloth[name] = coat, x + [0, 0, z - HOOK[2]]
-    for name, (coat, x) in cloth.items():
-        near = [(p, c.face) for k, (c, p) in cloth.items() if k != name]
-        x = press(coat, x, near=near, card=CARD if name == 'coat_amber' else None, **KEPT[name])
-        cloth[name] = coat, tidy.untangle(coat, x)
-    return cloth
+def let_go(name):
+    """laid out, dropped, and dropped once more in finer cloth"""
+    import dress
+    import drop
+    q = COATS[name]
+    coat = drop.Cloth(GRAIN, **q['cloth'])
+    tucks = q['tucks']
+    coat.stick(sum([coat.tuck(side, deep) for side, deep in zip('lr', tucks)], []))
+    x = drop.hang(coat, q['pose'], led=[drop.held(coat, *hand) for hand in q.get('hands', ())])[0]
+    coat, x = drop.finer(coat, x, 0, tucks, **q['finer'])
+    hands = dress.Hands(coat, x)
+    ordered(hands, name, q['tidied'])
+    return hands
+
+
+def ordered(hands, name, steps):
+    import drop
+    for what, *how in steps:
+        if what == 'slide':
+            # Every drape is computed on the hook of the first coat.
+            other, at = settled(how[0])
+            start = COATS[how[0]]['z'] - COATS[name]['z']
+            how = [(at - [0, 0, COATS[how[0]]['z'] - drop.HOOK[2]], other.face), start + how[1], start, how[2]]
+        getattr(hands, what)(*how)
+        print(name, what, 'crossing', drop.crossings(hands.C.c, hands.x).sum(), flush=True)
 
 
 def drape(names):
-    import settle
-    from hang import Coat
+    import copy
+    import dress
+    hung = {}
     for name in names:
-        pose = POSES[name]
-        size = .0165
-        coat, x, v, angle = settle.hang_up(pose, h=size, thick=.72 * size, frames=(46, 40, 64, 48, 12), card=settle.CARD,
-                                           limit=-.605)
-        extra = {}
-        if name == 'coat_dark_b':
-            # Hung a hand further along, then pushed up against its neighbour.
-            # Every drape is computed on the hook of the first coat.
-            _, other = settled('coat_dark_a')
-            other = other - [0, 0, HANGS[name] - HANGS['coat_dark_a']]
-            hook = np.array(settle.HOOK)
-            aside = np.array([0, 0, .34])
-            x, v, angle = settle.lean(coat, x + aside, np.zeros_like(x), angle, pose['B'], hook + aside, hook, other)
-            other = other[other[:, 2] > x[:, 2].min() - .06]
-            extra = dict(card=None, solid=other, solid_r=np.full(len(other), .008))
-        coat, x = settle.finer(pose, coat, x, keep=(.75, .35), **extra)
-        np.savez(KEEP / (name + '.npz'), x=x, h=coat.h)
-        print(name, 'settled')
+        q, start = COATS[name], time.time()
+        first = q.get('like', name)
+        if first not in hung:
+            hung[first] = let_go(first)
+        hands = copy.deepcopy(hung[first])
+        ordered(hands, name, q['turned'])
+        np.save(KEEP / f'{name}_1.npy', hands.x)
+        if q['grains'] == 2:
+            hands = dress.finest(hands, B=2.2e-5, cling=1., crumple=1.6, firm=4., collar=14., tuck=.16)
+            hands.parted(2, 4)
+            hands.calm(4)
+            np.save(KEEP / f'{name}_2.npy', hands.x)
+        print(name, f'{time.time()-start:.0f} s', flush=True)
+
+
+def keep(names):
+    """to a sixtieth of a millimetre"""
+    FALLS.mkdir(exist_ok=True)
+    for name in names:
+        x = np.load(KEEP / f'{name}_{COATS[name]["grains"]}.npy')
+        low, step = x.min(0), np.ptp(x, 0) / 65535
+        np.savez_compressed(FALLS / (name + '.npz'), x=((x - low) / step + .5).astype(np.uint16), low=low, step=step)
+
+
+def hung():
+    """all three as they hang on the rail"""
+    import roll
+    import tidy
+    cloth = {}
+    for name in COATS:
+        coat, x = settled(name)
+        x = tidy.untangle(coat, x)
+        cloth[name] = roll.up(coat, x, COATS[name]['rolled']) if 'rolled' in COATS[name] else (coat, x)
+    return cloth
 
 
 def models(names):
@@ -94,18 +170,32 @@ def models(names):
     import garment
     import glb
     import hook
-    from settle import HOOK
-    cloth = creased()
+    from drop import HOOK
+    cloth = hung()
     for name in names:
         coat, x = cloth[name]
-        _, _, _, made = garment.garment(dict(x=x, h=coat.h), Hk=(*HOOK[:2], HANGS[name]))
+        z = COATS[name]['z']
+        made = garment.garment(coat, x, (*HOOK[:2], z), FACES[name], pocket=POCKET if name == 'coat_amber' else None,
+                               turned=(1,) if 'rolled' in COATS[name] else ())[3]
         near = [(p, c.face) for k, (c, p) in cloth.items() if k != name]
-        front, lining = bake.vertices(bake.world([(made['p'], made['f'])] + near), made)
-        size = glb.write(WORLD / (name + '.glb'), 'Amber' if name == 'coat_amber' else 'Dark',
-                         made['p'] - [-.89, RAIL, HANGS[name]], made['n'], made['t'], made['uv'], front, made['f'],
-                         lining[:, [0, 2]])
+        # Snaps, loop and drops are much smaller than the cloth that a vertex stands for: they shade nothing.
+        cloth_only = made['f'][made['kind'][made['f'][:, 0]] == 0]
+        front, lining = bake.vertices(bake.world([(made['p'], cloth_only)] + near), made)
+        # Drops that let go of the hem carry their number and the way down.
+        for k in range(2, made['kind'].max() + 1):
+            drop = made['kind'] == k
+            lining[drop] = k, 0, made['p'][drop, 1].mean(), 0
+        size = glb.write(WORLD / (name + '.glb'), 'Amber' if name == 'coat_amber' else 'Dark', made['p'] - [-.89, RAIL, z],
+                         made['n'], made['t'], made['uv'], front, made['f'], lining[:, [0, 2]])
         print(name, size, 'bytes', len(made['f']), 'triangles', made['p'].min(0).round(3), made['p'].max(0).round(3))
-    hook.write(WORLD / 'coat_hook.glb')
+    # The hooks stand on a plank, and the coats hang under them.
+    plank = bake.box((-.871, RAIL + .008, MIDDLE), (.038, .122, 1.65))
+    near = [(p, c.face) for c, p in cloth.values()]
+
+    def see(p, n, f):
+        p = p + [-.89, RAIL, MIDDLE]
+        return bake.look(bake.world([(p, f)] + near, [plank]), p, n, 64, 16)
+    hook.write(WORLD / 'coat_hook.glb', see)
 
 
 def sheet():
@@ -117,29 +207,30 @@ def sheet():
     letters.write(WORLD / 'finishes', FONTS)
 
 
-def look(names):
+def look():
     import clay
-    from settle import HOOK
-    cloth = creased()
-    for name in names:
-        coat, x = cloth[name]
-        x = x - [0, 0, HANGS[name] - HOOK[2]]
-        clay.shot([(x, coat.face, (.42, .26, .03))], str(KEEP / (name + '.png')), cams=('art', 'front', 'door'), h=900,
-                  spp=24)
+    cloth = settled
+    parts = []
+    for name in COATS:
+        coat, x = cloth(name)
+        parts.append((x, coat.face, (.42, .26, .03) if name == 'coat_amber' else (.05, .053, .034)))
+    clay.shot(parts, str(KEEP / 'clay.png'))
 
 
 if __name__ == '__main__':
     options = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    options.add_argument('parts', nargs='*', help='drape, models, sheet or look; everything when left out')
-    options.add_argument('--only', nargs='+', choices=list(HANGS), default=list(HANGS))
+    options.add_argument('parts', nargs='*', help='models, sheet, drape, look or keep; the first two when left out')
+    options.add_argument('--only', nargs='+', choices=list(COATS), default=list(COATS))
     asked = options.parse_args()
-    parts = asked.parts or ['drape', 'models', 'sheet']
+    parts = asked.parts or ['models', 'sheet']
     KEEP.mkdir(parents=True, exist_ok=True)
     if 'drape' in parts:
         drape(asked.only)
+    if 'keep' in parts:
+        keep(asked.only)
     if 'models' in parts:
         models(asked.only)
     if 'sheet' in parts:
         sheet()
     if 'look' in parts:
-        look(asked.only)
+        look()

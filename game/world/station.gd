@@ -705,16 +705,13 @@ func _slicker() -> void:
 	var peg := _at(self,Vector3(-.89,1.955,6.062))
 	_b(peg,Vector3(.017,.004,0),Vector3(.034,.126,.079),"strap")
 	_b(peg,Vector3(.036,.004,0),Vector3(.004,.114,.067),"trim")
-	_finish("hook","6a5740",.27,.86)
-	var cast := preload("res://world/coat_hook.glb").instantiate()
-	for part in cast.find_children("*","MeshInstance3D",true,false):
-		_piece(peg,part.mesh,Vector3.ZERO,"hook")
-		for z in [5.39,5.78,6.09,6.38,6.66]:
-			_piece(rail,part.mesh,Vector3(0,0,z-6.045),"hook")
-	cast.free()
+	var bronze := ShaderMaterial.new()
+	bronze.shader = preload("res://world/hall_hook.gdshader")
+	bronze.set_shader_parameter("grit",_hall.GRIT)
+	_dress_parts(_at(self,rail.position,0,true),preload("res://world/coat_hook.glb"),_hall.adopt(bronze))
 	_coat = _cloth()
 	_coat.set_shader_parameter("stencil",preload("res://world/finishes/coat_stencil.png"))
-	_coat.set_shader_parameter("lettering",Vector4(.6251,.1202,.0954,.0382))
+	_coat.set_shader_parameter("lettering",Vector4(.4252,.5821,.0786,.0737))
 	_hang(preload("res://world/coat_amber.glb"),5.78,_coat).name = "RainShell"
 	threshold.shell=_coat
 
@@ -728,11 +725,14 @@ func _cloth() -> ShaderMaterial:
 
 func _hang(garment: PackedScene, z: float, finish: Material, pair: Node3D = null) -> Node3D:
 	var hook := _at(pair if pair else self,Vector3(-.89,1.655,z)-(pair.position if pair else Vector3.ZERO),0,true)
-	var coat := garment.instantiate()
-	hook.add_child(coat)
-	for part in coat.find_children("*","MeshInstance3D",true,false):
-		part.material_override = finish
+	_dress_parts(hook,garment,finish)
 	return hook
+
+func _dress_parts(parent: Node3D, model: PackedScene, finish: Material) -> void:
+	var item := model.instantiate()
+	parent.add_child(item)
+	for part in item.find_children("*","MeshInstance3D",true,false):
+		part.material_override = finish
 
 func _sync_stencil(state: Dictionary, camera: Camera3D) -> void:
 	# The register names a wet coat. The label can change only after the

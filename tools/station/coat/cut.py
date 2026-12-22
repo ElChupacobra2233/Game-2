@@ -31,20 +31,21 @@ def flipx(c):
     return c * np.array([-1, 1.])
 
 # ---- measurements ------------------------------------------------------------
-NECK = .088
-SHOULDER = .255
-CHEST = .296
-HEM = .318
+NECK = .090
+SHOULDER = .268
+CHEST = .325
+HEM = .362
 LENGTH = .86
-ARMPIT = .305
-LAP = .035
-SLEEVE = .70
-BICEP = .228
-WRIST = .152
-CAP = .130
-STAND = .030
-LEAF = .108
-BOW = .30
+ARMPIT = .318
+LAP = .040
+SLEEVE = .69
+BICEP = .238
+WRIST = .158
+CAP = .120
+STAND = .034
+LEAF = .104
+POINT = .030
+BOW = 1.6
 
 
 def panels():
@@ -82,19 +83,22 @@ def panels():
     ln = arc(neck)[-1]
     lf = arc(fneck)[-1]
     L = ln + lf
-    # the collar: a stand sewn to the neckline and a wide leaf that folds over it
+    # The collar: a stand sewn to the neckline, and a leaf that folds over it. The leaf is cut almost straight. Its
+    # outer edge is hardly longer than the neckline, so on a hook it hangs close and does not spread like a cape.
     P['collar'] = [('cneckb_l', line((0, 0), (ln, 0))), ('cneckf_l', line((ln, 0), (L, 0))),
             ('cend_l', line((L, 0), (L, -STAND))), ('cfold', line((L, -STAND), (-L, -STAND))),
             ('cend_r', line((-L, -STAND), (-L, 0))), ('cneckf_r', line((-L, 0), (-ln, 0))),
             ('cneckb_r', line((-ln, 0), (0, 0)))]
     A = L / BOW
     r = lambda k, a: np.stack([k * np.sin(a), BOW - k * np.cos(a)], 1)
-    O = BOW + LEAF
-    tip = A + .10 * LEAF / O
+    # wider towards its points
+    wide = lambda a: BOW + LEAF + POINT * np.clip((np.abs(a) / A - .35) / .65, 0, 1.05) ** 1.5
+    tip = A - .05 * LEAF / (BOW + LEAF)
+    a = np.linspace(tip, -tip, 161)
     P['leaf'] = [('lfold', r(BOW, np.linspace(-A, A, 121))),
-            ('lend_l', np.concatenate([r(BOW, np.array([A])), r(O, np.array([tip]))])),
-            ('lout', r(O, np.linspace(tip, -tip, 161))),
-            ('lend_r', np.concatenate([r(O, np.array([-tip])), r(BOW, np.array([-A]))]))]
+            ('lend_l', np.concatenate([r(BOW, np.array([A])), r(wide(tip), np.array([tip]))])),
+            ('lout', r(wide(a), a)),
+            ('lend_r', np.concatenate([r(wide(tip), np.array([-tip])), r(BOW, np.array([-A]))]))]
     return P
 
 

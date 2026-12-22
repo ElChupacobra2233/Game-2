@@ -3,6 +3,7 @@ import ctypes
 import numpy as np
 from scipy.spatial import cKDTree
 import atlas
+import roll
 from hang import d_, i_, pd, pi
 from solver import load
 tlib = load('thin')
@@ -75,6 +76,7 @@ class Surface:
             np.add.at(s.tv, T[:, i], tv * ang[:, i:i + 1])
         w = np.zeros(len(c.uv))
         [np.add.at(w, T[:, i], ang[:, i]) for i in range(3)]
+        w = np.maximum(w, 1e-12)
         s.tu /= w[:, None]
         s.tv /= w[:, None]
         s.hand = np.sign((np.cross(s.n, s.tu) * s.tv).sum(1))
@@ -174,9 +176,10 @@ def rim(B, P, N, out, uv, inner, innern, inuv, closed, th, kind=0, T=None, w=1.)
 FREE = atlas.PLACES['_free']
 # spots on the free part of the sheet (metres): x, y, w, h
 SPOT = dict(flap=(FREE[0] + .01, FREE[1] + .01, .19, .08), tab=(FREE[0] + .22, FREE[1] + .01, .12, .04),
+        tape=(FREE[0] + .36, FREE[1] + .01, .05, .04),
         steel=(FREE[0] + .22, FREE[1] + .07, .03, .03), brass=(FREE[0] + .27, FREE[1] + .07, .03, .03),
         cord=(FREE[0] + .32, FREE[1] + .07, .03, .03), water=(FREE[0] + .37, FREE[1] + .07, .03, .03),
-        dark=(FREE[0] + .42, FREE[1] + .07, .03, .03))
+        dark=(FREE[0] + .42, FREE[1] + .07, .03, .03), patch=(FREE[0] + .01, FREE[1] + .11, .12, .10))
 
 
 def spot(k, a=.5, b=.5):
@@ -255,7 +258,7 @@ def tube(B, path, r, key, sides=6, scale=.1, cap=True, uvs=None):
     B.add(np.concatenate(P), np.concatenate(N), np.concatenate(U), np.concatenate(f), np.concatenate(T), 1)
 
 
-def ball(B, c, r, key, squash=1., tip=0., sides=8, rings=5):
+def ball(B, c, r, key, squash=1., tip=0., sides=8, rings=5, kind=1):
     P = []
     N = []
     U = []
@@ -274,7 +277,7 @@ def ball(B, c, r, key, squash=1., tip=0., sides=8, rings=5):
     for k in range(rings):
         m, n = k * sides, (k + 1) * sides
         f += [np.stack([i + m, j + m, i + n], 1), np.stack([j + m, j + n, i + n], 1)]
-    B.add(np.concatenate(P), np.concatenate(N), np.concatenate(U), np.concatenate(f), None, 1)
+    B.add(np.concatenate(P), np.concatenate(N), np.concatenate(U), np.concatenate(f), None, kind)
 
 
 def cloth(B, S, target, lam=.006):
@@ -327,9 +330,12 @@ def loops(c, F):
     return out
 
 
-def hems(B, S, F, th=.0026, turn=.016):
+def hems(B, S, F, th=.0026, turn=.0105):
     c = S.c
-    for run, closed in loops(c, F):
+    for run, closed, rolled in sum((roll.pieces(c, *q) for q in loops(c, F)), []):
+        if rolled:
+            roll.edge(B, S)
+            continue
         k = c.panel[run[0]]
         name = c.names[k]
         P = S.x[c.part[run]]
@@ -400,29 +406,27 @@ def snap(B, S, name, uv, r=.0068, h=.0026, key='steel', off=0.):
     dome(B, p[0] + n[0] * off, n[0], tu[0], r, h, key)
 
 
-def hanger(B, S, Hk, r=.0019, half=.028):
+def hanger(B, S, Hk, r=.0019, half=.012, arm=.0078):
+    """a loop of plastic-coated wire: over the arm of the hook, down inside the collar to the neck seam"""
     c = S.c
     e = c.edges[('back', 'neck_l')]
     er = c.edges[('back', 'neck_r')]
     a = S.x[c.part[e[np.argmin(np.abs(c.uv[e][:, 0] - half))]]]
     b = S.x[c.part[er[np.argmin(np.abs(c.uv[er][:, 0] + half))]]]
-    Hk = np.asarray(Hk, float)
-    top = Hk + np.array([0, .0045, 0])
-    s = unit(b - a)
-    q = []
-    for t in np.linspace(0, 1, 7):
-        q.append(a + (top - s * .006 - a) * t + np.array([.0, .0, 0]) * np.sin(np.pi * t))
-    for t in np.linspace(0, np.pi, 7)[1:-1]:
-        q.append(top + np.array([0, .0035, 0]) * np.sin(t) - s * .006 * np.cos(t))
-    for t in np.linspace(1, 0, 7):
-        q.append(b + (top + s * .006 - b) * t)
+    top = np.asarray(Hk, float)
+    s = np.array([0, 0, 1.]) * (1 if b[2] > a[2] else -1)
+    low = top - [0, .0081, 0]
+    q = [a + (low - s * arm - a) * t for t in np.linspace(0, 1, 6)[:-1]]
+    q += [low + [0, .0081 * np.sin(t), 0] - s * arm * np.cos(t) for t in np.linspace(0, np.pi, 11)]
+    q += [b + (low + s * arm - b) * t for t in np.linspace(1, 0, 6)[1:]]
     q = np.array(q)
-    q[0] -= np.array([0, .008, 0])
-    q[-1] -= np.array([0, .008, 0])
+    q[0] -= np.array([0, .006, 0])
+    q[-1] -= np.array([0, .006, 0])
     tube(B, q, r, 'steel', 6)
 
 
-def drops(B, S, F, count=9, seed=3):
+def drops(B, S, F, count=9, seed=3, loose=3):
+    """what hangs at the lowest points of the hems. The first few let go now and then: kind 2 and up"""
     c = S.c
     r = np.random.default_rng(seed)
     P = []
@@ -438,6 +442,6 @@ def drops(B, S, F, count=9, seed=3):
             kept.append(p)
         if len(kept) >= count:
             break
-    for p in kept:
-        s = r.uniform(.0016, .0028)
-        ball(B, p - np.array([0, .0016 + s * .6, 0]), s, 'water', 1.25, .55, 7, 5)
+    for i, p in enumerate(kept):
+        s = .0024 if i < loose else r.uniform(.0016, .0028)
+        ball(B, p - np.array([0, .0016 + s * .6, 0]), s, 'water', 1.25, .55, 7, 5, kind=2 + i if i < loose else 1)

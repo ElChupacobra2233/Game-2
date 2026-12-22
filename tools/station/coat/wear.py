@@ -32,8 +32,69 @@ def angles(P, H):
     return np.arctan2((np.cross(n1, n2) * e).sum(1) / l, (n1 * n2).sum(1))
 
 
-def ridge(d, w=.006):
-    return -np.sqrt(d * d + w * w)
+def crease(q, a, b, bow, high, w=.0045, wide=.020):
+    """a fold line from a to b: steep on both sides, gone two centimetres further on and towards its ends"""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    d = b - a
+    l = np.hypot(*d)
+    d /= l
+    p = q - a
+    t = p @ d / l
+    o = p @ np.array([-d[1], d[0]]) - bow * l * 4 * t * (1 - t)
+    end = np.clip(np.minimum(t, 1 - t) / .22 + .15, 0, 1)
+    return high * wide * np.exp(-np.sqrt(o * o + w * w) / wide) * end * end * (3 - 2 * end)
+
+
+def marks(name, seed):
+    """[(from, to, bow, steepness)]: where this panel has been folded for years. Positive ones stand out."""
+    r = np.random.default_rng(seed)
+    U = r.uniform
+    o = []
+
+    def about(at, turn, long, high, bow=.12):
+        d = np.array([np.cos(turn), np.sin(turn)]) * long / 2
+        o.append((np.asarray(at) - d, np.asarray(at) + d, U(-bow, bow), high))
+    if name.startswith('sleeve'):
+        E = .335
+        # inside of the elbow: creases that run round the arm and die out behind
+        for k in range(6):
+            t = (k - 2.5) / 2.5
+            about((.115 + U(-.02, .02), E + .040 * t + U(-.006, .006)), .55 * t + U(-.15, .15), U(.11, .18),
+                    (-1 if k % 2 else 1) * U(.35, .62), .06)
+        for k in range(3):
+            about((-.12 + U(-.03, .03), E + U(-.05, .05)), U(-.6, .6), U(.06, .11), (-1) ** k * U(.22, .40))
+        # drawn from the armpit, wrung on the forearm
+        for k in range(4):
+            about((U(.05, .19) * (-1) ** k, U(.13, .24)), (-1) ** k * U(.5, 1.2), U(.08, .15), U(-1, 1) * .20 + .2 * (-1) ** k)
+        for k in range(6):
+            about((U(-.13, .13), U(.42, cut.SLEEVE - .09)), U(-1.1, 1.1), U(.05, .13), U(.16, .40) * (1 if U(0, 1) < .6 else -1))
+        o.append(((.004, .05), (-.006, cut.SLEEVE - .10), .004, .26))
+    elif name == 'back':
+        for v, h in ((.37, -.24), (.585, .22), (.70, -.16)):
+            for k in range(3):
+                u = -.24 + .24 * k + U(-.03, .03)
+                about((u, v + U(-.012, .012)), U(-.10, .10), U(.15, .24), h * U(.6, 1.3), .03)
+        o.append(((.003, .10), (-.004, .80), .004, -.20))
+        for sg in (-1, 1):
+            for k in range(3):
+                about((sg * U(.14, .25), .30 + .06 * k + U(-.02, .02)), sg * U(.5, 1.1), U(.10, .20), (-1) ** k * U(.18, .36))
+        for k in range(9):
+            about((U(-.30, .30), U(.12, .82)), U(0, np.pi), U(.05, .13), U(.14, .34) * (1 if U(0, 1) < .5 else -1))
+    elif name.startswith('front'):
+        sg = 1 if name[-1] == 'l' else -1
+        # the lap, from years at the wheel
+        for k in range(4):
+            about((sg * U(.12, .24), .46 + .055 * k + U(-.012, .012)), sg * U(-.55, .15), U(.12, .22), (-1) ** k * U(.22, .42))
+        for k in range(3):
+            about((sg * U(.16, .26), .20 + .05 * k + U(-.01, .01)), sg * U(.6, 1.2), U(.09, .17), (-1) ** k * U(.18, .36))
+        for k in range(6):
+            about((sg * U(.05, .30), U(.14, .82)), U(0, np.pi), U(.05, .12), U(.14, .32) * (1 if U(0, 1) < .5 else -1))
+    elif name == 'leaf':
+        for k in range(5):
+            a = U(-.30, .30) / cut.BOW
+            t = cut.BOW + U(.03, .09)
+            about((t * np.sin(a), cut.BOW - t * np.cos(a)), a + np.pi / 2 + U(-.7, .7), U(.04, .08), U(-.22, .22))
+    return o
 
 
 def relief(c, crumple=1., seed=5):
@@ -43,54 +104,16 @@ def relief(c, crumple=1., seed=5):
     for i, name in enumerate(c.names):
         m = pn == name
         q = uv[m]
-        h = np.zeros(m.sum())
         k = seed * 100 + i * 7
-        # crushed cloth: broad dents and a few sharp ridges
-        a = noise(q, .11, k)
-        b = noise(q, .052, k + 1)
-        s = noise(q, .075, k + 2)
-        r = (1 - np.abs(s) * 2.6).clip(0, 1) ** 2
+        # crushed cloth: broad dents, then the lines where it was folded hard
         amp = .55 + .45 * np.clip(noise(q, .25, k + 3) * 2 + .3, 0, 1)
-        c3 = noise(q, .030, k + 4)
-        h += crumple * amp * (.0040 * a + .0016 * b + .0016 * r + .0005 * c3)
-        x, y = q[:, 0], q[:, 1]
-        if name.startswith('sleeve'):
-            # pressed edge along the top of the arm
-            h += .52 * ridge(x, .004)
-            e = np.interp(y, [0, cut.CAP, .36, cut.SLEEVE], [cut.BICEP, cut.BICEP, cut.BICEP - .03, cut.WRIST])
-            # elbow: creases that run round the inside of the arm and die out behind
-            for j, (t, sl, am) in enumerate(((.30, .20, 1.), (.335, -.12, 1.25), (.365, .08, 1.), (.41, -.25, .7))):
-                d = y - (t + sl * (np.abs(x) - .10) + .008 * noise(q, .05, k + 9 + j))
-                f = np.exp(-((x - .12) / .085) ** 2)
-                h += crumple * am * .55 * f * np.where(j % 2, 1, -1) * ridge(d, .005) * np.exp(-(d / .05) ** 2)
-            # gathers above the cuff
-            h += .0025 * crumple * np.exp(-((y - cut.SLEEVE + .05) / .018) ** 2) * np.sin(
-                    x * 150 + noise(q, .05, k + 5) * 3)
-        # kept folded over a rail
-        if name == 'back':
-            h += .10 * ridge(y - .36 - .05 * x, .005) - .08 * ridge(x - .004, .005)
-        if name.startswith('front'):
-            h += .08 * ridge(y - .40 + .03 * x, .005)
-        z[m] = h
+        h = amp * (.0040 * noise(q, .11, k) + .0016 * noise(q, .052, k + 1) + .0006 * noise(q, .030, k + 4))
+        if name in ('collar', 'leaf'):
+            h *= .5
+        for a, b, bow, high in marks(name, k + 5):
+            h += crease(q + .004 * np.stack([noise(q, .05, k + 8), noise(q, .05, k + 9)], 1), a, b, bow, high)
+        z[m] = crumple * h
     return z
-
-
-def gather(c):
-    """the stitching above the cuffs draws the cloth together"""
-    k = np.ones(len(c.edge))
-    P = np.full((c.n, 2), np.nan)
-    tag = np.zeros(c.n, int)
-    for i, name in enumerate(c.names):
-        m = c.panel == i
-        u = c.uv[m]
-        if name.startswith('sleeve'):
-            g = np.exp(-((u[:, 1] - (cut.SLEEVE - .05)) / .007) ** 2)
-            P[c.part[m]] = np.c_[g, u[:, 0]]
-    a, b = c.edge.T
-    g = np.minimum(P[a, 0], P[b, 0])
-    along = np.abs(P[a, 1] - P[b, 1]) / c.rest
-    q = np.nan_to_num(g * np.clip(along, 0, 1), nan=0.)
-    return 1 - .13 * q
 
 
 def rest(c, H, crumple=1., seed=5, fold=2.5, side=.5, under=.6, shoulder=.5):

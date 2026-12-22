@@ -10,7 +10,7 @@ const TICKET := "res://art/ticket.png"
 const RECEIPT := "res://art/coat_ticket.png"
 const RECEIPT_SIZE := Vector2(.198,.1152)
 const WET_AT := Vector3(-.237,.006,7.58)
-const PIN_AT := Vector3(-.685,1.202,5.776)
+const PIN_AT := Vector3(-.640,.977,5.792)
 const SLOT := Vector3(.292,.02,.079)
 const CLAIM_SIZE := Vector2(.118,.177)
 var _crystal := ShaderMaterial.new()
@@ -234,27 +234,27 @@ func _claim() -> void:
 	_shade(_wet,Vector3(.004,-.001,.003),Vector2(.263,.179))
 	_floor = _hit(self,WET_AT+Vector3.UP*.017,Vector3(.362,.045,.364),"ticket")
 	# The original stays on the garment only if the dispatcher put it there.
-	# A folded lip supports the pin. The receipt remains clear of the sleeve.
-	_pinned=_at(self,PIN_AT,90.)
-	# The receipt lies flat across the folds, while the thicker
-	# gusset reaches the fabric inside the hollow between them.
+	# It hangs from the flap of the ticket pocket, under its brass snap, and
+	# leans the way the sleeve does.
+	_pinned=_at(self,PIN_AT,77.)
+	_pinned.rotation.x=deg_to_rad(-4.5)
 	var lip := _at(_pinned,Vector3.FORWARD*.03)
 	lip.name="Canvas"
-	var hardware := _at(lip,Vector3.ZERO)
-	_finish("waxed_lip","bc722d",.59,.05,"paint",.343)
-	_b(hardware,Vector3(.012,.04,-.046),Vector3(.176,.045,.066),"waxed_lip")
-	_b(hardware,Vector3(.012,.039,-.009),Vector3(.182,.064,.011),"waxed_lip")
-	_b(hardware,Vector3(.011,.067,-.003),Vector3(.181,.002,.002),"strap")
-	for i in 20:
-		_b(hardware,Vector3(-.075+.009*i,.064,-.002),Vector3(.006,.0008,.0012),"khaki")
+	# A safety pin: one wire in front of the paper, the other through the cloth.
+	var hardware := _at(lip,Vector3(.012,.0515,0))
+	hardware.rotation.z=.09
+	for wire in [[-.017,.0024,.017,.0024,.0026],[-.017,-.0018,-.0085,-.0030,.0022],[.0085,-.0040,.017,-.0024,.0022]]:
+		var from := Vector3(wire[0],wire[1],wire[4])
+		var to := Vector3(wire[2],wire[3],wire[4])
+		_c(hardware,(from+to)*.5,.00065,from.distance_to(to),"chrome").quaternion=Quaternion(Vector3.UP,from.direction_to(to))
+	for x in [-.0085,.0085]: _c(hardware,Vector3(x,-.0035,-.010),.00065,.024,"chrome",true)
+	_c(hardware,Vector3(.0178,0,.0024),.0027,.0016,"chrome",true)
+	_b(hardware,Vector3(-.0178,.0003,.0024),Vector3(.0056,.0068,.0024),"chrome")
+	_batch_unit(hardware)
 	var receipt := _at(lip,Vector3.ZERO)
 	receipt.rotation.z=-.105
 	_paper(receipt,"dry")
-	_shade(lip,Vector3(.006,-.011,-.0025),Vector2(.245,.164),true,true)
-	_c(hardware,Vector3(.02,.047,-.001),.0065,.008,"brass",true)
-	_c(hardware,Vector3(.02,.047,.003),.004,.002,"iron",true)
-	_ball(hardware,Vector3(.02,.047,.004),Vector3(.006,.006,.002),"chrome")
-	_batch_unit(hardware)
+	_shade(lip,Vector3(.004,-.007,-.0025),Vector2(.217,.136),true,true)
 	_pocket=_hit(_pinned,Vector3.ZERO,Vector3(.267,.192,.133),"ticket")
 	for body in [_peg,_floor,_pocket]:
 		body.collision_mask=0

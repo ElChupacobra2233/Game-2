@@ -5,18 +5,6 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 import cut
-from solver import load
-FIELDS = ('gravity drag damp thick friction wall_friction yield_ creep wall cap_x0 cap_y0 cap_y1 board_x rail_x rail_y0 '
-        'stretch_limit push_x wind_x wind_y wind_z visc contact_soft regrid spare_ card_x card_y0 card_y1 card_z0 card_z1 '
-        'card_slope')
-
-
-class Params(ctypes.Structure):
-    _fields_ = [('dt', ctypes.c_double), ('substeps', ctypes.c_int32),
-            ('frames', ctypes.c_int32)] + [(k, ctypes.c_int32 if k in ('regrid', 'spare_') else ctypes.c_double)
-            for k in FIELDS.split()]
-lib = load('drape')
-lib.drape.restype = ctypes.c_int
 PD = ctypes.POINTER(ctypes.c_double)
 PI = ctypes.POINTER(ctypes.c_int32)
 d_ = lambda a: np.ascontiguousarray(a, np.float64)
@@ -26,8 +14,8 @@ pi = lambda a: a.ctypes.data_as(PI)
 
 
 class Coat:
-    def __init__(s, h, seed=7, density=.62):
-        M = cut.mesh(h, seed)
+    def __init__(s, h, seed=7, density=.62, M=None):
+        M = M or cut.mesh(h, seed)
         s.h = h
         s.M = M
         s.uv, s.panel, s.part, s.names, s.edges = M['uv'], M['panel'], M['part'], M['names'], M['edges']
@@ -173,35 +161,30 @@ class Coat:
         return out / cnt[:, None]
 
 
-def run(c, x, v, H, k, ang, *, frames, substeps=20, thick, anchor, tv, tl, solid=None, solid_r=None, comply=2e-7,
-        gravity=9.81, drag=1.2, damp=1.5, friction=.25, wall_friction=.3, yield_=9., creep=0., scale=None, push=9.,
-        vmax=2.5, regrid=5, visc=.12, soft=.5, card=(0, 0, 0, 0, 0, 0), winv=None, wall=-.876, back=0.,
-        wind=(0, 0, 0)):
-    P = Params(1 / 60, substeps, frames, gravity, drag, damp, thick, friction, wall_friction, yield_, creep,
-            wall - back, -.849 - back, .939, 1.0, -.872 - back, -.846 - back, 1.600, vmax, push, *wind, visc, soft,
-            regrid, 0, *card)
-    x = d_(x).copy()
-    v = d_(v).copy()
-    ang = d_(ang).copy()
-    winv = d_(1 / c.mass if winv is None else winv)
-    ns, nl = c.near()
-    ge = c.order
-    e = i_(c.edge[ge])
-    r = d_(c.rest[ge])
-    cp = d_(np.broadcast_to(comply, len(e)))
-    s = d_(solid if solid is not None else np.zeros((0, 3)))
-    sr = d_(solid_r if solid_r is not None else np.zeros(0))
-    F = i_(c.face)
-    scale = d_(np.ones(c.n) if scale is None else scale)
-    H = i_(H)
-    k = d_(k)
-    tv = i_(tv)
-    an = d_(anchor)
-    tl = d_(tl)
-    q = lib.drape(int(c.n), pd(x), pd(v), pd(winv), len(e), pi(e), pd(r), pd(cp), len(H), pi(H), pd(k), pd(ang),
-            len(tv), pi(tv), pd(an), pd(tl), pi(ns), pi(nl), len(s), pd(s), pd(sr), len(F), pi(F), pd(scale),
-            ctypes.byref(P))
-    return x, v, ang, q
+def halved(M):
+    """every triangle in four, seams kept: the same coat in cloth of half the grain"""
+    uv, T, P = M['uv'], M['tri'], M['part']
+    m = len(uv)
+    e = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1)
+    key, inv = np.unique(e[:, 0].astype(np.int64) * m + e[:, 1], return_inverse=True)
+    a, b = key // m, key % m
+    inv = inv.reshape(3, -1) + m
+    tri = np.concatenate([np.stack([T[:, 0], inv[0], inv[2]], 1), np.stack([inv[0], T[:, 1], inv[1]], 1),
+            np.stack([inv[2], inv[1], T[:, 2]], 1), np.stack([inv[0], inv[1], inv[2]], 1)])
+    # two halves of a seam share the points between their points
+    p = np.sort(np.stack([P[a], P[b]], 1), 1)
+    k = p[:, 0].astype(np.int64) * M['n'] + p[:, 1]
+    # inside a panel two threads may join the same pair of particles only at a seam
+    q, part = np.unique(k, return_inverse=True)
+    look = lambda i, j: np.searchsorted(key, np.minimum(i, j).astype(np.int64) * m + np.maximum(i, j)) + m
+    edges = {}
+    for name, i in M['edges'].items():
+        o = np.empty(2 * len(i) - 1, int)
+        o[::2], o[1::2] = i, look(i[:-1], i[1:])
+        edges[name] = o
+    parent = np.stack([q // M['n'], q % M['n']], 1)
+    return dict(uv=np.concatenate([uv, .5 * (uv[a] + uv[b])]), panel=np.r_[M['panel'], M['panel'][a]], tri=tri,
+            part=np.r_[P, part + M['n']], names=M['names'], edges=edges, n=int(M['n'] + len(q))), parent
 
 
 def body_frame(theta):

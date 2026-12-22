@@ -1,28 +1,36 @@
-"""Stencilled lettering for the breast of the amber coat. R what it said, G what it says later, B the county, which
-stays."""
+"""Stencilled lettering for the upper arm of the amber coat, where it shows on a coat that hangs. R what it said, G what
+it says later, B the county, which stays."""
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
-W, H = 640, 256
-SIZE = (.190, .076)
+W, H = 512, 480
+SIZE = (.136, .1275)
 
 
-def line(text, y, size, font, track, seed):
-    im = Image.new('L', (W * 4, H * 4), 0)
+def line(text, y, high, wide, font, seed):
+    """one row of plates: capitals `high` pixels tall, set `wide` pixels from edge to edge"""
+    k = 4
+    im = Image.new('L', (W * k, H * k), 0)
     d = ImageDraw.Draw(im)
-    f = ImageFont.truetype(font, size * 4)
-    w = [d.textlength(c, font=f) for c in text]
-    x = (W * 4 - sum(w) - track * 4 * (len(text) - 1)) / 2
+    f = ImageFont.truetype(font, 400)
+    b = f.getbbox('H', anchor='ls')
+    f = ImageFont.truetype(font, round(400 * high * k / (b[3] - b[1])))
+    q = [f.getbbox(c, anchor='ls') for c in text]
+    w = [b[2] - b[0] for b in q]
+    gap = (wide * k - sum(w)) / max(1, len(text) - 1)
+    x = (W * k - wide * k) / 2
     r = np.random.default_rng(seed)
-    for c, q in zip(text, w):
-        d.text((x, y * 4 + r.uniform(-3, 3)), c, font=f, fill=255, anchor='lm')
+    base = (y + high) * k
+    for c, b, a in zip(text, q, w):
+        o = r.uniform(-4, 4)
+        d.text((x - b[0], base + o), c, font=f, fill=255, anchor='ls')
         # the bridge that keeps the inside of a letter in the plate
         if c in 'BDOQR0684A9':
-            b = x + q * .5
-            d.rectangle([b - 6, (y - size * .55) * 4, b + 6, (y + size * .55) * 4], fill=0)
-        x += q + track * 4
-    a = np.asarray(im.resize((W, H), Image.LANCZOS)).astype(float) / 255
-    return a
+            m = x + a * .5
+            t = max(5, .035 * high * k)
+            d.rectangle([m - t, base - high * k * 1.1, m + t, base + high * k * .1], fill=0)
+        x += a + gap
+    return np.asarray(im.resize((W, H), Image.LANCZOS)).astype(float) / 255
 
 
 def noise(seed, s):
@@ -32,16 +40,18 @@ def noise(seed, s):
 
 def make(fonts, seed=4):
     f = fonts + '/BarlowCondensed-ExtraBold.ttf'
-    top = line('BELLWETHER', 66, 64, f, 9, 1)
-    a = line('ROAD CREW', 170, 112, f, 8, 2)
-    b = line('EXCHANGE 02', 170, 104, f, 5, 3)
+    top = line('BELLWETHER', 24, 58, 470, f, 1)
+    a = np.maximum(line('ROAD', 122, 146, 440, f, 2), line('CREW', 306, 146, 452, f, 5))
+    b = np.maximum(line('EXCHANGE', 122, 86, 474, f, 3), line('02', 250, 202, 262, f, 6))
     out = []
     for k, m in enumerate((a, b, top)):
         q = seed + (0 if k < 2 else 7)
-        worn = np.clip(.92 + .17 * noise(q, 5) + .15 * noise(q + 1, 1.6) + .10 * noise(q + 2, 14), 0,
-                1) * (1 - .95 * np.clip(noise(q + 3, 1.1) - 1.75, 0, 1))
-        crack = np.exp(-np.abs(noise(q + 4, 3.2)) / .05) * np.clip(noise(q + 5, 12) + .2, 0, 1)
-        mist = ndimage.gaussian_filter(m, 2.4)
+        # thin where the brush was dry, rubbed through on the ridge of the arm
+        worn = np.clip(1.03 + .07 * noise(q, 7) + .07 * noise(q + 1, 2.2) + .07 * noise(q + 2, 20), 0, 1)
+        rub = np.clip(noise(q + 6, 34) - .7, 0, 1) * np.clip(.7 + .5 * noise(q + 7, 3.5), 0, 1)
+        worn = worn * (1 - .75 * rub) * (1 - .95 * np.clip(noise(q + 3, 1.5) - 1.9, 0, 1))
+        crack = np.exp(-np.abs(noise(q + 4, 4.5)) / .05) * np.clip(noise(q + 5, 17) + .2, 0, 1)
+        mist = ndimage.gaussian_filter(m, 3.4)
         out.append(np.clip(np.maximum(m * worn * (1 - .7 * crack), .10 * mist), 0, 1))
     return np.dstack(out)
 
