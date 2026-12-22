@@ -50,7 +50,7 @@ func key_fits(id:String) -> bool:
 
 func ridge() -> bool:
 	# The bus has fallen. Both routes to Amos are available for one minute.
-	await start_at(1500.1)
+	await start_at(1512.1)
 	if not await interact("red") or not await hear("medic_bridge_2"): return false
 	await dismiss()
 	await frames(20)

@@ -26,6 +26,7 @@ func _initialize() -> void:
     _open_puzzle()
     _west_booth()
     _lost_bus()
+    _clinic_van()
     _clearances()
     _asked_already()
     _waits()
@@ -186,7 +187,7 @@ func _silent_success() -> void:
         _check(s.called_back=="medic" and s.ringing=="red" and s.line_notice=="red" and not "telephone" in s.objective,"the bell is the only cue • "+path)
     # With the bus gone this is the first tape that ever changed. Only once he
     # has given up does the task line point at the CRT.
-    s = _medic_heard(1505.0,false)
+    s = _medic_heard(Shift.VAN,false)
     _run(s,["beige","motel_clinic","hangup"])
     _check(s.objective==Shift.CABINET,"no task text for a rescue")
     _check(_next_bell(s,1600.0)==1530.0 and s.objective==Shift.CABINET,"nor for the bell")
@@ -357,12 +358,36 @@ func _lost_bus() -> void:
     _until(s,1700.0)
     _check(_rows(s,"0009   /   no answer").is_empty(),"nobody repeats what she has asked for")
 
+func _clinic_van() -> void:
+    # Vega has just seen the yellow roof. Ora waits until he has said so.
+    var van := "Pine Rest • clinic van on site. Call by 00:16:30."
+    for step in STEPS:
+        for saved in [false,true]:
+            var s = _medic_heard(1499.0,saved)
+            s._mark("motel_alarm")
+            _until(s,Shift.VAN-0.125,step)
+            _check(words==(["bus_confirm_0"] if saved else ["bus_lost_0"]) and s.ringing=="" and notes.is_empty(),"the river has the room at %s" % step)
+            _until(s,Shift.VAN,step)
+            _check(s.ringing=="beige" and s.incoming_number=="6211" and notes==[van] and _rows(s,"Clinic van at Pine Rest").size()==1,"then the clinic at %s" % step)
+            _check(_rows(s,"Clinic van at Pine Rest")[0].begins_with("00:12:12"),"in the log when it rings")
+    # Talking to her already, or quicker on the dial than she is.
+    for at in [1490.0,1505.0]:
+        var s = _medic_heard(at,false)
+        s._mark("motel_alarm")
+        s.act("dial:6211")
+        _until(s,1560.0,0.25)
+        _check("clinic_after_loss_0" in words and notes.is_empty() and s.state.contact=="6211","she says it on the line at %d" % at)
+        s.act("hangup")
+        while s.time < 1700.0:
+            s.tick(0.25)
+            _check(s.ringing!="beige" or s.incoming_number!="6211","and does not ring about it")
+
 func _clearances() -> void:
     # The crew is due in the middle of Cal's ring.
     var s = _medic_heard(1322.0)
     _until(s,1498.0)
     s.act("beige")
-    _until(s,1501.0)
+    _until(s,Shift.VAN)
     _run(s,["motel_clinic","hangup"])
     var eta: float = s.state.medic_eta
     _next_bell(s,1540.0)

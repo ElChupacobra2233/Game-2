@@ -94,18 +94,13 @@ func stays(id:String) -> void:
 	check(kept.get("by","")=="them" and kept.get("from",0.)<0.,"%s: they hung up first %s" % [id,kept])
 	if call.has("bond"): check(key.trust.get(call.bond,0)==trust+1,"%s: %s remembers" % [id,call.bond])
 	var row:PackedStringArray = Stayed.lines(game.shift)
-	check(row.size()==1 and row[0].begins_with(call.who+" / ") and Report.rows("\n".join(row)).size()==1,"%s: %s" % [id,row])
+	check(row.size()==1 and row[0].begins_with(call.who+" / ") and Report.rows(row[0],Report.Names.COLUMNS).size()<=3,"%s: %s" % [id,row])
 	print("      report    ",row)
 
 func hold(id:String) -> void:
 	order(id)
 	check(folds(20.)<INF,"On the line, "+id)
 	listen()
-
-func nudge() -> void:
-	var move := InputEventMouseMotion.new()
-	move.relative = Vector2(9.,0.)
-	game._input(move)
 
 ## Nobody comes back. No order on the list can end like this tonight, so the
 ## crew is taken off the road by hand.
@@ -147,6 +142,23 @@ func bell() -> void:
 	game._close()
 	check(Stayed.lines(game.shift)==PackedStringArray(["Bea / you put her down at 00:54:48 for the red phone."]),str(Stayed.lines(game.shift)))
 	check(game.shift.state.orders.camp.eta<Campaign.FINISH and game.shift.state.held["camp:trail"].by=="red","She is on her way all the same")
+	# Nobody has hung up at the shop.
+	listen()
+	game.use("beige")
+	step(1.5)
+	check(game.stay.id=="camp:trail" and game.modal=="" and game.sound.far.place=="store" and game.shift.state.away=="camp:trail","It is still raining on the shop")
+	check(names(words)==[Stay.FOUND[1]] and "store_laid" not in names(far),"Instead of a tone: "+str(names(words)+names(far)))
+	remember("found")
+	press()
+	var at:String = game.shift._clock(game.shift.time,true)
+	check(Stayed.lines(game.shift)==PackedStringArray(["Bea / you hung up on her at %s." % at]),str(Stayed.lines(game.shift)))
+	open("found")
+	var trust:int = game.shift.state.trust.get("Bea",0)
+	check(until(func(): return game.items.receiver=="",120.),"Or she waits for her")
+	check(game.shift.state.held["camp:trail"].by=="them" and game.shift.state.trust.Bea==trust+1,"And is thanked for it")
+	check(names(far).has("store_back") and Stayed.lines(game.shift)==PackedStringArray(["Bea / you were on the line when she got back."]),str(Stayed.lines(game.shift)))
+	open("found")
+	game._close()
 	# She does not lay it down a second time for the same drive.
 	dial("4419")
 	quiet()
@@ -267,6 +279,32 @@ func other() -> void:
 	quiet()
 	check(not game.console.current_options.has("other_line"),"Once in a night")
 	game._close()
+	# The red phone calls her away from it. It is still there afterwards.
+	beside()
+	dial("4170")
+	quiet()
+	game._panel_command("act|other_line")
+	check(until(func():
+		nudge()
+		return game.shift.ringing=="red",400.),"The red phone does not wait for a child")
+	game._close()
+	game.use("red")
+	game.dialogue.clear()
+	step(1.)
+	game._close()
+	settle()
+	listen()
+	game.use("beige")
+	for i in 5:
+		nudge()
+		step(1.)
+	check(game.stay.stage=="own" and game.modal=="" and names(words)==["[ No dial tone. A child breathes. ]"],"No tone: "+str(names(words)))
+	var breath := when(far,"other_breath_1")
+	check(breath[0]<when(words,"[ No dial tone. A child breathes. ]")[0] and "other_relay" not in names(far),"She hears it before she can read it: "+str(names(far)))
+	game._close()
+	game.use("beige")
+	check(game.modal=="dial" and Stayed.lines(game.shift)[0].begins_with("The other line / still breathing at "),"Until she puts it down herself")
+	game._close()
 	open("beside")
 	nudge()
 	step(4.)
@@ -310,6 +348,9 @@ func files() -> void:
 	hold("gravel:high")
 	step(22.)
 	remember("early")
+	# A call that has run its course in the meantime leaves nothing behind.
+	open("laid")
+	until(func(): return game.items.receiver=="",120.)
 	open("early")
 	check(until(func(): return when(far,"downspout")[0]<INF,60.) and clock-opened>=Stay.OWN.from,"Not sooner than %.1f s after it" % (clock-opened))
 	game._close()
@@ -365,16 +406,14 @@ func on_file() -> void:
 			s.time = 12000.
 			s.state.held = {id:{"from":-1.,"for":130.,"by":by,"at":11000.,"told":[]}}
 			for row in Stayed.lines(s): longest[row.length()] = row
-	check(longest.keys().max()<=Report.COLUMNS,"One row each: %s" % longest[longest.keys().max()])
-	for outcome in ["long_book","staffed","chorus","county_line","relief","low_count","off_the_map"]:
-		s.state.held = {}
-		for id in ["cal","grange:yard","camp:trail","gravel:high","rescue:bus"]:
-			s.state.held[id] = {"from":-1.,"for":130.,"by":"them","at":float(1000+s.state.held.size()),"told":["bell"]}
-		s.state.ending = s._ending_text(outcome)
-		var body := Report.rows(s.state.ending.get_slice("\n\n",1)).size()
-		s._add_lines(Report.ROWS-body)
-		var page := Report.rows(s.state.ending.substr(s.state.ending.find("\n")+1))
-		check(page.size()==mini(Report.ROWS,body+Stayed.LINES),"%s: %d rows" % [outcome,page.size()])
+	var worst:String = longest[longest.keys().max()]
+	check(Report.rows(worst,Report.Names.COLUMNS).size()*Stayed.LINES<=Report.Names.ROOM,"Four of the longest have room beside the names: %s" % worst)
+	s.state.held = {}
+	for id in ["cal","grange:yard","camp:trail","gravel:high","rescue:bus"]:
+		s.state.held[id] = {"from":-1.,"for":130.,"by":"them","at":float(1000+s.state.held.size()),"told":["bell"]}
+	s._finish()
+	check(s.remarks.size()==Stayed.LINES and s.remarks[0].begins_with("Cal / "),"Four at most, in the order of the night: "+str(s.remarks))
+	check(s.ending==s._ending_text(s.ending_id),"Nothing is added to the report itself")
 	# What nobody leaves a receiver for.
 	for row in [["spur:drag","6550"],["ward:stairs","3103"]]:
 		reach(row[0])

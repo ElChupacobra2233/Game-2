@@ -1472,8 +1472,9 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 			items.number = ""
 			sound.fx("pickup",id)
 			if id=="beige" and shift.ringing!=id:
-				_open_dial("")
-				sound.fx("dial")
+				if not stay.still_there(self):
+					_open_dial("")
+					sound.fx("dial")
 			else:
 				var incoming:bool = shift.ringing==id
 				var incoming_code:String = shift.incoming_number
@@ -2408,10 +2409,10 @@ func _hurry(resting:bool,usual:float) -> Dictionary:
 	return director.vigil.haste(shift,director.next_moment(shift),usual,haste)
 
 ## Whatever she reads or holds keeps the clock at its own speed. After the last
-## call the red line is only open air at her ear, and the window and the lens
-## are two more places to wait at.
+## call the red line is only open air at her ear, and the window, the lens and
+## the two answers at the door are more places to wait at.
 func _occupied() -> bool:
-	if not full_shift and shift.state.seen.has("knocked"): return modal not in ["","window","peephole"] or items.receiver=="beige"
+	if not full_shift and shift.state.seen.has("knocked"): return modal not in ["","window","peephole","door"] or items.receiver=="beige"
 	return modal!="" or items.receiver!=""
 
 ## Whether anything at all is going on. The night only passes by itself for

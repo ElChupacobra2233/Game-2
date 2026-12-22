@@ -16,11 +16,6 @@ static func clock(at:float) -> String:
 	var minute := posmod(int(at)/60-13,1440)
 	return "%02d:%02d"%[minute/60,minute%60]
 
-## The second at the front of a row in the log.
-static func read(row:String) -> float:
-	var hand := row.left(8).split_floats(":")
-	return fposmod(hand[0]*3600.+hand[1]*60.+hand[2]-85620.,86400.) if hand.size()==3 else 0.
-
 ## Where the name begins, where it ends, and the end of the row.
 static func places(row:Dictionary,size:int,font:Font=HAND) -> Vector3:
 	var name := font.get_string_size(clock(row.at),HORIZONTAL_ALIGNMENT_LEFT,-1,size).x+GAP*size

@@ -171,5 +171,6 @@ const CALLS := {
     "other":{
         "who":"The other line", "still":"still breathing at %s.", "number":"4170", "place":"other", "own":OtherLine,
         "laid":{"sound":"other_relay", "lasts":0.7},
+        "found":[2.8,"[ No dial tone. A child breathes. ]"],
     },
 }

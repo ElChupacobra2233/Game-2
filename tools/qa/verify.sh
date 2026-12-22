@@ -172,6 +172,7 @@ verify free_line --fixed-fps 60 -s ../tools/qa/call_waiting.gd
 verify standby_bell --fixed-fps 60 -s ../tools/qa/standby_bell.gd
 verify ring_back --fixed-fps 60 -s ../tools/qa/ring_back.gd
 verify open_line --fixed-fps 60 -s ../tools/qa/stay.gd -- ridge hands_on notices
+verify open_line_away --fixed-fps 60 -s ../tools/qa/stay.gd -- called_away the_tape
 verify open_line_stop --fixed-fps 60 -s ../tools/qa/stay.gd -- the_stop
 verify open_line_stamp --fixed-fps 60 -s ../tools/qa/stay.gd -- midnight dry at_the_panel
 verify open_line_low --fixed-fps 60 -s ../tools/qa/stay.gd -- low_road the_report

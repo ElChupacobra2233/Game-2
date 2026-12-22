@@ -28,6 +28,8 @@ const BEFORE := 20.0
 const AFTER := 30.0
 const LULL := 60.0
 const CAR := 45.0
+## The last minute anybody on the board has is theirs.
+const LAST := 60.0
 const PAIR := 10.0
 ## Three rings in a night, and three that never got through. More of them
 ## would be a nuisance and nothing else.
@@ -100,6 +102,7 @@ static func _calls(s, id: String) -> bool:
 ## An older save has its rows on the leaf already, and nobody rings about
 ## what is long past. Anything damaged reads as if it had never happened.
 static func recall(s, saved: Dictionary) -> void:
+    s._leaf_at = []
     var written := rows(s).size()
     var known := saved.has("penned")
     s.state.penned = clampi(int(s.state.penned),0,written) if known else written
@@ -149,10 +152,10 @@ static func _opening(s, id: String, at: float) -> float:
             at = span[1]
     return at
 
-## Never into an open call or under another bell, and never while somebody on
-## the board still needs her.
+## Never into an open call or under another bell. Somebody on the board who
+## still needs her does not keep it away.
 static func _line_free(s) -> bool:
-    return s.state.contact == "" and s._ready_to_wait() and not s._line_taken()
+    return s.state.contact == "" and not s._line_taken()
 
 static func _last(s, id: String) -> float:
     return minf(_due(s,id)+WAIT,s._last_call())

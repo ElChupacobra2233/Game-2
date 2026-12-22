@@ -224,11 +224,22 @@ func _waiting() -> void:
     s.listening = false
     _until(s,2090.0+Tally.STEP,1.0)
     _check(s.knell=="bus","after it")
-    # Somebody on the board still needs her, and then Tess herself is quicker.
+    # Somebody on the board still needs her. It rings all the same.
     s = _night(["medic"],2030.0)
     _check(not s._ready_to_wait(),"the exchange is open")
-    _until(s,2100.0,1.0)
-    _check(s.knell=="" and s.ringing=="","the board comes first")
+    _until(s,2039.75,0.25)
+    _check(s.knell=="" and s.next_moment()==2040.0,"nine minutes are nine minutes")
+    s.tick(0.25)
+    _check(s.knell=="bus" and s.ringing=="beige" and "2174" not in s.objective,"it does not wait for the board")
+    # Only not into the last minute that Tess has.
+    s = _night(["bus"],2399.0)
+    _check(not s._ready_to_wait(),"hers is still open")
+    _until(s,2459.75,0.25)
+    _check(s.knell=="" and _rows(s,"No message").is_empty(),"the last minute is hers")
+    _until(s,Shift.SELF)
+    _check(s.knell=="" and _rows(s,"No message")==["00:27:00   6211   /   No message."],"and then it is too late to ring")
+    # Tess has come right in the meantime, and is quicker.
+    s = _night(["medic"],2030.0)
     _run(s,["approach:orchard","relay_police"])
     while s.called_back == "" and s.time < 2130.0:
         s.tick(0.25)
@@ -241,8 +252,9 @@ func _waiting() -> void:
     _check(s.knell=="bus" and s.time==quiet,"the other one a minute after her: %s" % s.time)
 
 func _never() -> void:
-    # Three minutes without a free moment.
+    # Three minutes with a receiver in her hand.
     var s = _night(["medic"],2030.0)
+    s.act("dial:3103")
     var before: Array = s.history.duplicate()
     _until(s,2219.75,1.0)
     _check(_rows(s,"No message").is_empty(),"three minutes")
@@ -251,7 +263,7 @@ func _never() -> void:
     _check(_rows(s,"No message")==["00:21:00   2174   /   No message."] and s.ringing=="" and s.state.knells.bus==Tally.FILED,"then it goes straight to the messages")
     _check(before.all(func(row): return row in s.history),"nothing else is touched")
     var at := []
-    for row in s.history: at.append(s._read_clock(row))
+    for row in s.history: at.append(s.read_clock(row))
     var sorted := at.duplicate()
     sorted.sort()
     _check(at==sorted,"a row goes in where it belongs")
@@ -381,7 +393,7 @@ func _random_nights() -> void:
         var since := 0.0
         while s.time < Shift.SELF+30.0 and s.ending=="":
             s.listening = rng.randf()<0.25
-            var free: bool = s.state.contact=="" and s._ready_to_wait()
+            var free: bool = s.state.contact==""
             var quiet: bool = not s.listening
             var done: Dictionary = s.state.struck.duplicate()
             var mode := rng.randf()
@@ -418,6 +430,7 @@ func _random_nights() -> void:
                     _check(not seen.has(last),"one ring for each")
                     seen[last] = true
                     _check(free and quiet,"into a free moment")
+                    _check(not s._active("relay") or s._relay_safe() or s.time+Tally.RING+Tally.BEFORE<=Shift.RELAY+Shift.LEAD-Tally.LAST,"not in anybody's last minute")
                     _check(Tally.open(s,last) and done.get(last,0.0)<1.0,"for an open name")
                     _check(s.time<Shift.SELF and s.time>=s._deadline(last)+Shift.LEAD and s.time<=s._deadline(last)+Shift.LEAD+Tally.WAIT+Tally.RING,"when it may")
             if last != "":

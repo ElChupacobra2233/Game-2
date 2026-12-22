@@ -118,57 +118,39 @@ def check_bank(root, folder, manifest, scenes, errors):
     return len(expected)
 
 
-def check_line(root, errors):
-    """The far end of an open line is synthesised. Its manifest names script and licence."""
-    bank = root / "game/sound/line"
-    takes = json.loads((root / "tools/audio/line_takes.json").read_text(encoding="utf-8"))
+def check_register(root, folder, errors, whole=False):
+    """Synthesised sounds. Their register names script and licence, and in a whole folder every file."""
+    bank = root / "game/sound" / folder
+    register = folder + "_takes.json"
+    takes = json.loads((root / "tools/audio" / register).read_text(encoding="utf-8"))
     for key, entry in takes.items():
         audio = bank / (key + ".ogg")
         if not audio.is_file():
-            errors.append(f"line/{key}: missing .ogg")
-        elif recording_frames(audio) <= 0:
-            errors.append(f"line/{key}: invalid Ogg Vorbis recording, expected complete 24 kHz mono")
-        elif (recording_frames(audio) != entry.get("frames")
-                or hashlib.sha256(audio.read_bytes()).hexdigest() != entry.get("sha256")):
-            errors.append(f"line/{key}: does not match line_takes.json")
-        reason = check_import(audio.with_suffix(".ogg.import"), f"res://sound/line/{key}.ogg")
+            errors.append(f"{folder}/{key}: missing .ogg")
+        elif (frames := recording_frames(audio)) <= 0:
+            errors.append(f"{folder}/{key}: invalid Ogg Vorbis recording, expected complete 24 kHz mono")
+        elif frames != entry.get("frames") or hashlib.sha256(audio.read_bytes()).hexdigest() != entry.get("sha256"):
+            errors.append(f"{folder}/{key}: does not match {register}")
+        reason = check_import(audio.with_suffix(".ogg.import"), f"res://sound/{folder}/{key}.ogg")
         if reason:
-            errors.append(f"line/{key}: {reason}")
+            errors.append(f"{folder}/{key}: {reason}")
         if not entry.get("licence") or not (root / str(entry.get("source", "?"))).is_file():
-            errors.append(f"line/{key}: no source or licence in line_takes.json")
-    for suffix in (".ogg", ".ogg.import"):
+            errors.append(f"{folder}/{key}: no source or licence in {register}")
+    for suffix in (".ogg", ".ogg.import") if whole else ():
         for item in sorted(bank.glob("*" + suffix)):
             if item.name.removesuffix(suffix) not in takes:
-                errors.append(f"line/{item.name}: missing from line_takes.json")
+                errors.append(f"{folder}/{item.name}: missing from {register}")
     return len(takes)
-
-
-def check_field(root, errors):
-    """Sounds of the place with a register entry. It names their script and licence."""
-    takes = json.loads((root / "tools/audio/field_takes.json").read_text(encoding="utf-8"))
-    for key, entry in takes.items():
-        audio = root / "game/sound/field" / (key + ".ogg")
-        if not audio.is_file():
-            errors.append(f"field/{key}: missing .ogg")
-        elif (frames := recording_frames(audio)) <= 0:
-            errors.append(f"field/{key}: invalid Ogg Vorbis recording, expected complete 24 kHz mono")
-        elif frames != entry.get("frames") or hashlib.sha256(audio.read_bytes()).hexdigest() != entry.get("sha256"):
-            errors.append(f"field/{key}: does not match field_takes.json")
-        reason = check_import(audio.with_suffix(".ogg.import"), f"res://sound/field/{key}.ogg")
-        if reason:
-            errors.append(f"field/{key}: {reason}")
-        if not entry.get("licence") or not (root / str(entry.get("source", "?"))).is_file():
-            errors.append(f"field/{key}: no source or licence in field_takes.json")
 
 
 def inventory(root, edition):
     errors = []
-    check_field(root, errors)
+    check_register(root, "field", errors)
     script = json.loads((root / "game/sim/lines.json").read_text(encoding="utf-8"))
     coda = json.loads((root / "game/sound/coda.json").read_text(encoding="utf-8"))
     total = check_bank(root, "vo", "takes.json", script, errors)
     total += check_bank(root, "coda", "coda_takes.json", coda, errors)
-    total += check_line(root, errors)
+    total += check_register(root, "line", errors, whole=True)
     if edition == "extended":
         campaign = json.loads((root / "game/campaign/lines.json").read_text(encoding="utf-8"))
         for shared in script.keys() & campaign.keys():

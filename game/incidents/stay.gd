@@ -9,11 +9,16 @@ extends RefCounted
 const Stayed := preload("res://sim/stayed.gd")
 const Tape := "bus_river"
 
-## Real seconds without a word or a touch before the panel folds. A question
-## that is still on it gets longer, and a call that has only just begun longest.
+## Real seconds before the panel folds. Whoever has just been told to go lays
+## the receiver down behind his last word, whatever her hand is doing. Somebody
+## she rang up again has time. With a question left on the panel it waits for
+## longer, after a mere greeting longest, and any touch starts it again.
 const FOLDS := .8
 const ASKS := 3.5
 const GREETS := 7.
+## He can be asked for his list until the stamp. Everything else on the panel
+## may still help somebody, and nobody lays a receiver down on that.
+const LIST := "cal_list"
 ## A click on its way to the panel does not put the receiver down.
 const GUARD := .6
 ## Whoever is back sooner than this is not worth folding the panel for.
@@ -53,6 +58,8 @@ const BELL_TEXT := "[ The crossing bell from the tape. No water under it. ]"
 const CLIPPED := "[ He clips the telephone back. ]"
 ## In bus_clip the key comes up here, and the bus is gone.
 const KEY_UP := .63
+## What she lifts after the red phone, instead of a dial tone.
+const FOUND := [.7,"[ No dial tone. The line is still open. ]"]
 
 var id := ""
 var stage := ""
@@ -67,16 +74,22 @@ var _echo := INF
 var _extras := 0
 var _wait := 0.
 var _air := -1
+## Since the last word or touch, and since the last word alone.
 var _quiet := 0.
+var _silent := 0.
 var _guard := 0.
 var _greeted := true
 var _asked := {}
+## Nobody had a reason to go yet when this call began.
+var _sent := false
 ## Connected to Bus 7 since before the stamp.
 var _eve := false
 var _captions := []
 var _shown := 0.
 var _text := ""
 var _notice := ""
+## The terminal wants her while he is still talking. It gets her afterwards.
+var _tape := ""
 var _goal := -1.
 var _rate := 1.
 var _coming := INF
@@ -93,18 +106,26 @@ func reset() -> void:
 	_step = 0
 	_own = null
 	_echo = INF
-	_quiet = 0.
 	_guard = 0.
-	_greeted = true
-	_asked = {}
+	_wait = 0.
 	_eve = false
 	_captions = []
 	_shown = 0.
 	_notice = ""
+	_tape = ""
 	_goal = -1.
 	_rate = 1.
 	_coming = INF
 	_lingers = 0.
+	_fresh()
+
+## Nobody has said anything on this call yet.
+func _fresh() -> void:
+	_quiet = 0.
+	_silent = 0.
+	_greeted = true
+	_asked = {}
+	_sent = false
 
 func on() -> bool:
 	return id!=""
@@ -126,6 +147,9 @@ func asked(option:String) -> void:
 ## A notice of the desk lets the line finish what it has to say. One that comes
 ## with the stamp has the whole of it still ahead, even with the panel up.
 func holds(shift,text:String) -> bool:
+	if not on() and shift.open_line()=="cal" and shift.time<shift.back_at("cal"):
+		_tape = text
+		return true
 	if not on() and not _eve or _clear(shift): return false
 	_notice = text
 	return true
@@ -139,7 +163,7 @@ func _clear(shift) -> bool:
 func frame(game,dt:float) -> void:
 	_guard = maxf(0.,_guard-dt)
 	if game.items.receiver!="beige" or game.items.number.is_empty():
-		_quiet = 0.
+		_fresh()
 		if on(): put_down(game)
 		return
 	if not on():
@@ -166,6 +190,7 @@ func _panel(game,dt:float) -> void:
 		_resume(game,held)
 		return
 	_quiet = 0. if game.dialogue.busy() else _quiet+dt
+	_silent = 0. if game.dialogue.busy() or game.modal!="call" else _silent+dt
 	# The stamp does not wait for a panel, or for the end of a question.
 	if shift.state.contact==Stayed.CAL.number:
 		if shift.came_back("cal")=="": _eve = true
@@ -174,7 +199,8 @@ func _panel(game,dt:float) -> void:
 			_stamp(game,shift.came_back(id))
 			return
 	var key:String = shift.open_line()
-	if key!="": game.sound.far.expect(key,shift.far_end(key))
+	if key=="": _sent = true
+	else: game.sound.far.expect(key,shift.far_end(key))
 	if key=="" or game.modal!="call" or game.dialogue.busy(): return
 	var left:float = shift.back_at(key)-shift.time
 	if shift.far_end(key).has("own"):
@@ -186,8 +212,10 @@ func _panel(game,dt:float) -> void:
 			_fold(game,key,true)
 			return
 	elif left<shift.far_end(key).get("least",LEAST): return
-	var asks:bool = shift.options("call").keys().any(func(option): return not _asked.has(option))
-	if _quiet>=(GREETS if _greeted else (ASKS if asks else FOLDS)): _fold(game,key,true)
+	var asks:Array = shift.options("call").keys().filter(func(option): return not _asked.has(option))
+	if _sent and asks in [[],[LIST]]:
+		if _silent>=FOLDS: _fold(game,key,true)
+	elif _quiet>=(GREETS if _greeted else (FOLDS if asks.is_empty() else ASKS)): _fold(game,key,true)
 
 func _fold(game,key:String,laid:bool) -> void:
 	var state:Dictionary = game.shift.state
@@ -210,6 +238,20 @@ func _fold(game,key:String,laid:bool) -> void:
 		Stayed.tell(state,key,"again" if before else "laid")
 	_plan(game.shift)
 
+## The red phone called her away and nobody has hung up on the other side. True
+## if that is what she lifts now. One press, and the next time there is a tone.
+func still_there(game) -> bool:
+	var shift = game.shift
+	var key:String = shift.left_open()
+	if key=="" or key!="cal" and shift.back_at(key)-shift.time<shift.far_end(key).get("least",LEAST): return false
+	shift.take_up(key)
+	Stayed.tell(shift.state,key,"found")
+	game.items.number = shift.state.contact
+	_resume(game,key)
+	_guard = GUARD
+	_say(game,{"says":[_call.get("found",FOUND)]})
+	return true
+
 ## A saved line. The receiver is up on both ends and nothing happens twice.
 func _resume(game,key:String) -> void:
 	var shift = game.shift
@@ -220,6 +262,7 @@ func _resume(game,key:String) -> void:
 		reset()
 		return
 	var came:String = shift.came_back(key)
+	game.sound.far.expect(key,_call)
 	_turn("open")
 	if key!="cal":
 		if came!="": _turn("gone")
@@ -252,7 +295,7 @@ func _plan(shift) -> void:
 	var state:Dictionary = shift.state
 	var fresh := func(event): return not Stayed.told(state,id,event.id)
 	_list = _call.events.filter(fresh)
-	if _list.is_empty() and Stayed.told(state,id,"again"): _list = _call.get("later",[]).filter(fresh)
+	if _list.is_empty() and ["again","found"].any(func(how): return Stayed.told(state,id,how)): _list = _call.get("later",[]).filter(fresh)
 	_extras = 0
 	_air = -1
 	# The desk's own window takes the place of something that can be missed.
@@ -447,6 +490,7 @@ func _way(shift) -> String:
 ## Her own receiver goes down. The number is still on the line.
 func put_down(game) -> void:
 	var notice := _notice
+	if notice=="" and _way(game.shift)==Stayed.YOU and game.shift.came_back("cal")=="": notice = _tape
 	# What she was reading is gone with it, unless it says that they have hung up.
 	if _shown>0. and stage!="dead" and game.hud.alert.text==_text: game.hud.alert_timer = 0.
 	settle(game.shift.state,game.shift)

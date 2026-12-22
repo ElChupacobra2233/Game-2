@@ -24,11 +24,13 @@ const LINES := 4
 ## caption comes, the caption, and how long it stays if that is not as usual.
 ## His ring taps the wheel once for every head in the mirror. "spare" counts what
 ## a call may tell besides its beginning and its end. One that the red phone is
-## going to cut short has no end, and "early" is what it may tell.
+## going to cut short has no end, and "early" is what it may tell. "found" is
+## for somebody who lifts the receiver after the red phone and has him there.
 const CAL := {
     "who":"Cal", "bond":"Cal", "them":"him", "came":"you were on the line at 00:12:00.", "mark":"bell",
     "number":"2174", "place":"bus", "spare":1, "early":3,
     "laid":{"sound":"bus_laid", "says":[[1.0,"[ He lays the telephone on the dash. Wipers. Nobody talks. ]"]], "lasts":2.2},
+    "found":[0.7,"[ No dial tone. Wipers. ]"],
     "again":{"sound":"bus_laid", "says":[[1.0,"[ The telephone goes back on the dash. ]"]], "lasts":2.2},
     "events":[
         {"id":"gear", "wait":5.0, "sound":"bus_gear", "lasts":1.6},
@@ -63,6 +65,7 @@ static func begin(state: Dictionary, id: String, now: float) -> void:
         kept.from = now
         kept.by = ""
         kept.at = -1.0
+        kept.told = kept.told.filter(func(what): return what not in ["found","gone"])
 
 static func told(state: Dictionary, id: String, what: String) -> bool:
     return what in entry(state,id).get("told",[])
@@ -84,6 +87,16 @@ static func end(state: Dictionary, id: String, by: String, now: float, bond := "
     if by == THEM and bond != "":
         state.trust[bond] = state.trust.get(bond,0)+1
 
+## The red phone took her off it, and she has not used the other one since.
+static func left(state: Dictionary, id: String) -> bool:
+    return entry(state,id).get("by","") == RED and not told(state,id,"gone")
+
+## Somebody else is on the beige phone now.
+static func give_up(state: Dictionary) -> void:
+    for id in state.held:
+        if left(state,id):
+            tell(state,id,"gone")
+
 static func valid(held: Variant) -> bool:
     if not held is Dictionary:
         return false
@@ -104,7 +117,7 @@ static func valid(held: Variant) -> bool:
 
 ## What the register says about it. A receiver that was put down for no reason
 ## has its minutes counted and nothing else.
-static func lines(s, room := LINES) -> PackedStringArray:
+static func lines(s) -> PackedStringArray:
     var rows := []
     for id in s.state.held:
         var kept: Dictionary = s.state.held[id]
@@ -131,6 +144,8 @@ static func lines(s, room := LINES) -> PackedStringArray:
                 YOU:
                     if call.get("mark","") in kept.told:
                         words = call.came
+                    elif "found" in kept.told:
+                        words = "you hung up on %s at %s." % [call.them,stamp]
                     elif heard >= NOTED:
                         var minutes := int(heard/60.0)
                         words = "%d minute%s on an open line." % [minutes,"" if minutes == 1 else "s"]
@@ -139,7 +154,7 @@ static func lines(s, room := LINES) -> PackedStringArray:
             rows.append([weight,s.time if open else float(kept.at),"%s / %s" % [call.who,words]])
     # Minutes go first when the page is short, then whatever is longest ago.
     rows.sort_custom(func(a,b): return a[1] < b[1])
-    while rows.size() > mini(room,LINES):
+    while rows.size() > LINES:
         var least := 0
         for i in rows.size():
             if rows[i][0] < rows[least][0]:

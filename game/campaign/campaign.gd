@@ -9,7 +9,6 @@ const Guidance := preload("res://campaign/guidance.gd")
 const Evidence := preload("res://campaign/evidence.gd")
 const Relief := preload("res://campaign/relief.gd")
 const OpenLines := preload("res://campaign/open_lines.gd")
-const Report := preload("res://ui/report.gd")
 const CASES := "res://campaign/cases.json"
 const VOICES := "res://campaign/lines.json"
 const CALLBACKS := "res://campaign/callbacks.json"
@@ -758,6 +757,16 @@ func back_at(id: String) -> float:
     var order: Dictionary = state.orders.get(id.get_slice(":",0),{})
     return order.eta if order.get("id") == id.get_slice(":",1) else INF
 
+## Maris keeps the other line up until the hour is over, and no longer.
+func left_open() -> String:
+    var id := super.left_open()
+    return "" if id == "other" and chapter != 4 else id
+
+func take_up(id: String) -> void:
+    super.take_up(id)
+    if OpenLines.CALLS.has(id):
+        state.away = id
+
 func next_for_listener() -> float:
     # Stamps, arrivals and messages only go on file while she holds a line.
     # The red bell and the change of the hour do not wait for her.
@@ -1099,6 +1108,9 @@ func _spoken_for() -> Array:
             taken.append([moment,_callbacks[moment].until+Tally.LULL])
         else:
             taken.append([moment,moment+Tally.AFTER])
+    for id in state.active:
+        if not _solved(id):
+            taken.append([_deadline(id)-Tally.LAST,_deadline(id)])
     return taken
 
 func _outcomes() -> Dictionary:
@@ -1859,6 +1871,8 @@ func act(id: String) -> void:
         state.greeting = ""
         state.away = ""
         state.ticking = ""
+        if id == "beige" or id.begins_with("dial:"):
+            Stayed.give_up(state)
     if id=="repeat_answer":
         if id in _call_options():
             _clip(_greeting_scene(state.contact))
@@ -2010,11 +2024,10 @@ func _finish() -> void:
     var outcome := Relief.verdict(self)
     state.ending_id = outcome
     state.ending = _ending_text(outcome)
+    remarks = Stayed.lines(self)
     ending = state.ending
     ending_id = outcome
     var take := "c6_end_" + outcome
-    _add_lines(Report.ROWS-Report.rows(state.ending.get_slice("\n\n",1)).size())
-    ending = state.ending
     if _clips.has(take):
         _clip(take)
     if outcome=="long_book":

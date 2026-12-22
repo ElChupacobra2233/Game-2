@@ -80,7 +80,7 @@ func prepare(kind:String) -> void:
 		points+=["dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"]
 	points+=[1320,"red","hangup"]
 	match kind:
-		"folding_chairs": points+=[1500,"beige","motel_clinic","hangup"]
+		"folding_chairs": points+=[1512,"beige","motel_clinic","hangup"]
 		"low_water": points+=["dial:3103","medic_go","hangup"]
 		"carbon","roll_call": pass
 		_: points+=["radio:154.3","fire_run"]

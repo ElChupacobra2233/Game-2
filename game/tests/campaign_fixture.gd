@@ -55,7 +55,7 @@ static func opening(s, bus := "call", medic := "crew", relay := "patrol") -> voi
     if medic == "crew":
         acts(s,["radio:154.3","fire_run"])
     elif medic == "clinic":
-        until(s,1500)
+        until(s,Campaign.VAN)
         acts(s,["beige","motel_clinic","hangup"])
     elif medic == "medic":
         acts(s,["dial:3103","medic_go","hangup"])

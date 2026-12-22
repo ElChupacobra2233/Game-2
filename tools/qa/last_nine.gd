@@ -495,6 +495,23 @@ func watching_the_door() -> void:
 	check(misted()>.5,"Not dry yet at the stamp")
 	dries("In the closing shots")
 
+func undecided() -> void:
+	# Two answers stay up for as long as she looks at them. The night goes on
+	# around them as it does for somebody who only watches the glass.
+	knock()
+	step(5.)
+	stand(6.8,PI)
+	step(.2)
+	game.use("door")
+	var from := clock
+	while game.shift.time<Last.HUSH-.5 and clock-from<400.: step(DT)
+	var spent := clock-from
+	print("In front of two answers for %.1f s, at up to %.2f to one" % [spent,fastest])
+	check(game.modal=="door" and game.console.current_options.has("hold") and game.shift.ending=="","Nobody has answered for her")
+	check(spent>150. and spent<225. and is_equal_approx(fastest,slowly()),"Three minutes in front of them, not eight")
+	game._panel_command("act|hold")
+	check(game.modal=="" and game.shift.state.seen.has("door_hold"),"And she can still give one")
+
 func looking_away() -> void:
 	# One glance over the shoulder in the middle of it, and the sound that was
 	# held up comes. Whoever then turns round finds him, and no old breath.
@@ -1091,7 +1108,7 @@ func run() -> void:
 	game.dialogue.started.connect(func(id,who,words): lines.append({"id":id,"who":who,"words":words}))
 	game.storm.thunder.connect(func(): thunder += 1)
 	evening()
-	var scenes := {"sight":sight,"in_plain_view":in_plain_view,"lot":lot,"one_clock":one_clock,"in_order":in_order,"her_seconds":her_seconds,"watching_the_door":watching_the_door,"looking_away":looking_away,"in_the_hall":in_the_hall,
+	var scenes := {"sight":sight,"in_plain_view":in_plain_view,"lot":lot,"one_clock":one_clock,"in_order":in_order,"her_seconds":her_seconds,"watching_the_door":watching_the_door,"undecided":undecided,"looking_away":looking_away,"in_the_hall":in_the_hall,
 		"where_she_waits":where_she_waits,"out_of_the_picture":out_of_the_picture,
 		"turning_round":turning_round,"last_look":last_look,"nobody_answers":nobody_answers,"never_lifted":never_lifted,
 		"late":late,"saved":saved,"older":older,"at_work":at_work,"under_a_voice":under_a_voice,"busy_at_the_stamp":busy_at_the_stamp,"captions_off":captions_off}

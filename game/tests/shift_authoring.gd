@@ -144,9 +144,9 @@ func _initialize() -> void:
     _route([960, "red", "hangup", 1320, "red", "hangup", "?", "dial:3103", "medic_go", "hangup",
         "?", 1381, "?", 1890, "red", "hangup", "photo", "approach:orchard", "?", "relay_fire", "?", 2250, "?", 2460, "?"])
     _route([960, "red", "hangup", "dial:2174", "bus_hazard", "crossing:Quarry", "crossing:Ridge", "crossing:Cider", "bus_warn", "hangup", 1320, "red", "hangup",
-        1460, "?", 1500, "?", "beige", "motel_clinic", "hangup", "?", 1600, "?", 1890,
+        1460, "?", 1500, "?", 1512, "?", "beige", "motel_clinic", "hangup", "?", 1600, "?", 1890,
         "red", "hangup", "photo", "approach:orchard", "relay_police", "?", 2460, "?"])
-    _route([1500, "red", "hangup", "?", "beige", "motel_clinic", "hangup", "?"])
+    _route([1512, "red", "hangup", "?", "beige", "motel_clinic", "hangup", "?"])
     _route([1771, "?", 1890, "red", "hangup", "?", 2200, "?", 2460, "?"])
     for scene_id in catalog:
         _check(seen.has(scene_id), "No route to " + scene_id)

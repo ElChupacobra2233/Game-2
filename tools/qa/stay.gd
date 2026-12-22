@@ -172,8 +172,9 @@ func ridge() -> void:
 	check(until(func(): return not game.dialogue.busy(),20.),"He says that he will take the Ridge")
 	check(["bus_cab","bus_road","bus_laid","bus_halt","bus_puddle"].all(func(name): return game.sound.far._kept.has(name)) and game.sound.far._fetch.is_empty(),"All his sounds are at hand by then")
 	listen()
+	check(names(words).is_empty() and "tape changed" in game.shift.history.back(),"The terminal does not talk over him: "+str(names(words)))
 	var late := folds(20.)
-	check(absf(late-Stay.ASKS)<=2.*DT,"There is a question left on the panel, so it stays for %.2f s" % late)
+	check(absf(late-Stay.FOLDS)<=2.*DT,"He lays it down behind his last word, %.2f s" % late)
 	check(game.modal=="" and game.items.receiver=="beige" and game.items.number=="2174" and not game.console.visible,"The panel folds and the receiver stays up")
 	check(game.player.walking and game.player.tether and game.player.lead==game.player.SHORT,"She can look and walk on the cord")
 	check(names(far)==["bus_cab","bus_road","bus_laid"],"The bus is there with it: "+str(names(far)))
@@ -208,15 +209,14 @@ func ridge() -> void:
 	check(held().by=="red" and held()["for"]>200. and held().from<0.,"The night knows who and why: "+str(held()))
 	check(Stayed.lines(game.shift)==PackedStringArray(["Cal / you put him down at 00:09:04 for the red phone."]),str(Stayed.lines(game.shift)))
 
-## The panel is not in a hurry while there is a hand on it.
+## The panel is not in a hurry while there is a hand on it. He is, once he has
+## been told where to go.
 func hands_on() -> void:
 	open("warned")
 	game.stay.asked("bus_warn")
-	var move := InputEventMouseMotion.new()
-	move.relative = Vector2(9.,0.)
 	for i in 8:
 		step(2.)
-		game._input(move)
+		nudge()
 		check(not game.stay.on(),"A moving pointer keeps it open")
 	var late := folds(20.)
 	check(absf(late-Stay.ASKS)<=2.*DT,"Then it folds after %.2f s" % late)
@@ -240,7 +240,44 @@ func hands_on() -> void:
 	step(1.)
 	game.dialogue.skip()
 	check(not game.stay.on(),"Not in the middle of a sentence")
-	check(folds(20.)>=Stay.ASKS-DT,"A skipped answer waits as long as a spoken one")
+	check(absf(folds(20.)-Stay.FOLDS)<=2.*DT,"A skipped answer folds as soon as a spoken one")
+	game._close()
+	# On her way to another row, or to the hook.
+	open("choice")
+	game._panel_command("act|bus_warn")
+	quiet()
+	var from := clock
+	until(func():
+		nudge()
+		return game.stay.on(),20.)
+	check(absf(clock-from-Stay.FOLDS)<=2.*DT,"No hand holds him, he goes after %.2f s" % (clock-from))
+	check(game.console.current_options.has("cal_list") or game.modal=="","With his list unread")
+	game._close()
+	# An ambulance behind him is worth another question.
+	open("choice")
+	game._close()
+	act([1320.,"red","hangup",1330.])
+	settle()
+	dial("2174")
+	quiet()
+	ask("bus_hazard")
+	ask("crossing:Cider")
+	ask("bus_warn")
+	check(game.console.current_options.has("cal_pass"),"Somebody else needs him: "+str(game.console.current_options.keys()))
+	for i in 4:
+		step(2.)
+		nudge()
+		check(not game.stay.on(),"He is asked to wait")
+	check(absf(folds(20.)-Stay.ASKS)<=2.*DT,"And lays it down when she has nothing to say")
+	game._close()
+	# What was said on another call has nothing to do with this one.
+	open("later")
+	dial("2174")
+	quiet()
+	ask("cal_list")
+	dial("2174")
+	quiet()
+	check(absf(folds(20.)-Stay.GREETS)<=2.*DT,"Every call begins with a greeting")
 	game._close()
 	# He would not do it for the wrong road.
 	open("choice")
@@ -248,6 +285,97 @@ func hands_on() -> void:
 	quiet()
 	check(folds(25.)==INF and game.modal=="call","He stays on the line and she has to say it again")
 	game._close()
+
+## The red phone took her off the line. He has not put his down.
+func called_away() -> void:
+	var taken := func(read:bool) -> void:
+		open("warned")
+		folds(20.)
+		until(func(): return when(words,COUNTED[1])[0]<INF and game.shift.ringing=="red",200.)
+		game._close()
+		game.use("red")
+		game.dialogue.clear()
+		step(1.)
+		game._close()
+		if read: act(["fire_run"])
+		settle()
+		listen()
+	taken.call(true)
+	game.use("beige")
+	check(game.stay.on() and game.modal=="" and game.items.receiver=="beige" and game.items.number=="2174" and game.shift.state.contact=="2174","She lifts it and he is there")
+	check(not game.sound._dialtone.playing and game.sound.far.place=="bus" and beds().size()==2,"Wipers where the tone should be")
+	press()
+	check(game.stay.on(),"The press that lifted it does not put it down")
+	step(1.)
+	check(names(words)==["[ No dial tone. Wipers. ]"] and "Hang up" in game.hud.hook.text,"%s   %s" % [names(words),game.hud.hook.text])
+	remember("found")
+	check(until(func(): return game.items.receiver=="",200.),"He hangs up")
+	check(names(words)==["[ No dial tone. Wipers. ]",THERMOS,BELL,CLIPPED],"Nothing a second time: "+str(names(words)))
+	check(absf(when(far,"bus_bell")[2]-STAMP)<=DT+.001 and held().by=="them","And she is there at 00:12:00")
+	check(Stayed.lines(game.shift)==PackedStringArray(["Cal / you were on the line at 00:12:00."]),str(Stayed.lines(game.shift)))
+	game.use("beige")
+	check(game.modal=="dial" and not game.stay.on(),"After that it is a telephone again")
+	game._close()
+	# From a file, without the caption.
+	open("found")
+	step(3.)
+	check(game.stay.on() and game.items.receiver=="beige" and names(words).is_empty() and beds().size()==2,"He is there in a saved night, too: "+str(names(words)))
+	# One press for somebody who wants to call another number.
+	press()
+	check(game.items.receiver=="" and held().by=="you","One press")
+	var at:String = game.shift._clock(game.shift.time,true)
+	check(Stayed.lines(game.shift)==PackedStringArray(["Cal / you hung up on him at %s." % at]),str(Stayed.lines(game.shift)))
+	game.use("beige")
+	check(game.modal=="dial" and game.items.number=="" and not game.stay.on(),"And there is a tone")
+	game._close()
+	# Ora has been on the telephone in the meantime.
+	taken.call(false)
+	check(until(func(): return game.shift.ringing=="beige",200.),"The other end of the county rings")
+	game.use("beige")
+	check(game.modal=="call" and game.shift.state.contact=="6211" and not game.stay.on(),"That is Ora")
+	game._close()
+	game.use("beige")
+	check(game.modal=="dial","Whoever rings has the line to herself")
+	game._close()
+	check(Stayed.lines(game.shift)[0].ends_with("for the red phone.") and held().by=="red",str(Stayed.lines(game.shift)))
+	# Or it is past midnight and twelve minutes.
+	taken.call(true)
+	act([STAMP+1.])
+	settle()
+	game.use("beige")
+	check(game.modal=="dial","He has hung up by himself")
+	game._close()
+
+func nudge() -> void:
+	var move := InputEventMouseMotion.new()
+	move.relative = Vector2(9.,0.)
+	game._input(move)
+
+## The terminal has a changed tape for her. It waits for her hand.
+func the_tape() -> void:
+	open("choice")
+	game._panel_command("act|bus_warn")
+	folds(40.)
+	step(3.)
+	check("tape changed" not in " ".join(names(words)),"Not while he is on the line: "+str(names(words)))
+	press()
+	step(.1)
+	check(game.items.receiver=="" and game.hud.alert.text=="BUS 7 tape changed. Compare on CRT." and game.hud.alert_timer>0.,"Then she can read it: "+game.hud.alert.text)
+	# Not after the red phone, and not after he has hung up.
+	open("choice")
+	game._panel_command("act|bus_warn")
+	folds(40.)
+	until(func(): return game.shift.ringing=="red",200.)
+	press()
+	step(.1)
+	check(game.items.receiver=="" and "tape changed" not in " ".join(names(words)),"The bell is news enough: "+str(names(words)))
+	# Put down in the middle of his answer.
+	open("choice")
+	game._panel_command("act|bus_warn")
+	step(1.)
+	game._close()
+	step(.1)
+	check(game.hud.alert.text=="BUS 7 tape changed. Compare on CRT." and game.hud.alert_timer>0.,"Or she has not waited for that at all")
 
 ## He stops on the way up and opens the door. The other engine and the road wait
 ## for as long as that takes, and nothing may run over it.
@@ -569,30 +697,42 @@ func the_room() -> void:
 	check(spared.is_empty(),"Nobody else comes in the meantime: "+str(spared.keys()))
 	game._close()
 
-## The page at the end of the night.
+## What is typed on the sheet beside tonight's names.
 func the_report() -> void:
 	for id in ["later","called"]:
 		open(id)
 		game.shift.tick(1492.-game.shift.time)
 		dial("2174")
 		until(func(): return game.stay.stage=="gone" or game.items.receiver=="",80.)
+		var at:String = game.shift._clock(game.shift.time,true)
 		game._close()
 		act([1860.,1890.,"red","hangup",2460.,"red",3000.])
-		check(game.shift.ending!="" and game.shift.ending.split("\n",false)[-1].begins_with("Cal / "),"Under the report: "+game.shift.ending.split("\n",false)[-1])
-		check(Report.rows(game.shift.ending.substr(game.shift.ending.find("\n")+1)).size()<=Report.ROWS,"It fits the form")
+		filed(["Cal / you were on the line at 00:12:00." if id=="later" else "Cal / the line stayed open. You hung up at %s." % at])
 	# Never put down at all.
 	open("called")
 	game.shift.tick(1492.-game.shift.time)
 	dial("2174")
 	until(func(): return game.stay.stage=="gone",80.)
 	act([1860.,2460.,3000.])
-	check(game.shift.ending.ends_with("Cal / the line is still open."),"She never hung up: "+game.shift.ending.right(60))
 	step(.2)
 	check(game.sound.far.place=="" and not game.stay.on(),"The epilogue has the sound to itself")
+	filed(["Cal / the line is still open."])
+
+## The night has ended. The closing scene, the report, and what lies under it.
+func filed(rows:Array) -> void:
+	check(game.shift.ending!="" and " / " not in game.shift.ending,"The report itself keeps out of it")
+	until(func(): return game.mode=="ending",60.)
+	check(game.mode=="ending" and game.menu.two_sheets(),"The report has a second sheet")
+	var sheet = game.menu.report.under
+	check("".join(sheet.typed.hits.map(func(hit): return hit.mark))=="".join(rows).replace(" ",""),"Typed on it: "+str(rows))
+	check(sheet.names.any(func(row): return row.id=="bus"),"Beside the name")
+	var alone:float = game.sign_off.SETTLE+game.sign_off.ROW*sheet.names.size()
+	game.sign_off._next(game)
+	check(game.sign_off.stage=="names" and game.sign_off._read>=alone+1.,"And there is time to read it, %.1f s" % game.sign_off._read)
 
 func scenes() -> Dictionary:
 	evening()
-	return {"ridge":ridge,"the_stop":the_stop,"hands_on":hands_on,"midnight":midnight,"dry":dry,"at_the_panel":at_the_panel,"low_road":low_road,
+	return {"ridge":ridge,"the_stop":the_stop,"hands_on":hands_on,"called_away":called_away,"the_tape":the_tape,"midnight":midnight,"dry":dry,"at_the_panel":at_the_panel,"low_road":low_road,
 		"notices":notices,"rates_30":func(): rates(30),"rates_60":func(): rates(60),"rates_144":func(): rates(144),"files":files,"the_log":the_log,"the_room":the_room,"the_report":the_report}
 
 func run() -> void:
