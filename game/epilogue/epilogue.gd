@@ -32,8 +32,8 @@ const REPLY := {
 	"relief":["sit","[Chair creaks at the desk.]",2.4],
 	"late_relief":["graphite","[A pencil writes.]",2.4,2.1,1.65],
 	"roll_call":["cassette_stop","[The tape stops.]",2.1],
-	"first_entry":["disconnect","[Three falling tones.]",1.6],
-	"lost_station":["disconnect","[Three falling tones.]",1.6]
+	"first_entry":["disconnect","[The line goes dead.]",1.6],
+	"lost_station":["disconnect","[The line goes dead.]",1.6]
 }
 # Seconds into the roll at which each child is marked present. One is late.
 const MARKS := [.7,1.05,1.5,1.85,2.3,2.65,3.1,3.45,4.9]
@@ -217,7 +217,8 @@ func _sample(game) -> void:
 			# rain-streaked glass the dispatcher has looked through all night.
 			_frame(cam,Vector3(-.30,1.105,1.04),Vector3(.19,.83,-3.49),33.)
 		"chair":
-			_frame(cam,Vector3(1.615,1.175,2.398),Vector3(.08,.944,.85),36.)
+			# The seat stays clear of the captions.
+			_frame(cam,Vector3(1.3,1.2,2.75),Vector3(.02,.74,.95),34.)
 		"form":
 			paper.position=Vector3(.04,.0315,7.53)
 			paper.rotation.y=.04
@@ -227,7 +228,7 @@ func _sample(game) -> void:
 		"beige":
 			_frame(cam,Vector3(-.415,1.112,.423),Vector3(-.704,.834,-.042),28.)
 		"desk":
-			_frame(cam,Vector3(0,1.36,4.50),Vector3(0,1.118,.38),31.)
+			_frame(cam,Vector3(0,1.36,4.50),Vector3(0,.92,.38),32.)
 		"radio":
 			# Sight across the right edge of the standing talkback mic.
 			_frame(cam,Vector3(.184,1.035,.333),Vector3(-.041,.84,-.141),28.)

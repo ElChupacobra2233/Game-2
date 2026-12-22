@@ -150,11 +150,13 @@ func hands() -> void:
 		var b := InputEventJoypadButton.new()
 		b.button_index = i
 		events.append([b,true])
-	for i in [KEY_SPACE,KEY_ESCAPE,KEY_E,KEY_F24]:
+	# Turning it up to hear better, or taking a picture, is not a goodbye.
+	var machine := [KEY_VOLUMEUP,KEY_VOLUMEMUTE,KEY_MEDIAPLAY,KEY_PRINT,KEY_SHIFT,KEY_META]
+	for i in [KEY_SPACE,KEY_ESCAPE,KEY_E,KEY_F24]+machine:
 		var k := InputEventKey.new()
 		k.keycode = i
 		k.physical_keycode = i
-		events.append([k,true])
+		events.append([k,i not in machine])
 	for row in events:
 		row[0].pressed = true
 		page.age = .4
@@ -251,6 +253,18 @@ func run() -> void:
 			turn()
 			await layout(words,"caption %d"%size)
 	game.prefs.caption_size = 23
+
+	# Out of the middle of the pictures after the last decision, when the desktop
+	# has taken the window away and the pause menu is up.
+	for at in [.3,5.,11.]:
+		nobody_yet()
+		leave(false,func():
+			prepare("nine_minutes")
+			for i in roundi(at*20.): game._process(.05)
+			check(game.closing.running and game.sound._open=="radio","%.1f s into the film"%at))
+		full(STRANGER,"from %.1f s into the film"%at)
+	game.begin({},false)
+	check(not game.closing.visible and not root.disable_3d,"no film left behind the next shift")
 
 	# Whoever stays on duty is not signed off, and still gets the call.
 	nobody_yet()
