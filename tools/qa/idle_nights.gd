@@ -17,6 +17,7 @@ const SHORT := {
 	"bus called":[960.,"red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup"],
 	"motel cleared":[1320.,"red","hangup","radio:154.3","fire_run"],
 	"exchange covered":[1890.,"red","hangup","radio:154.3","relay_guide","photo","approach:orchard","radio:155.7","relay_police"],
+	"files read":[2000.,"replay:bus","replay:relay","compare","archive","dead_air"],
 	"exchange dark":[1890.,"red","hangup","breaker"],
 }
 const ESCORT := [960.,"red","hangup","map","pin:Cider","radio:155.7","intercept"]
@@ -160,7 +161,7 @@ func short_night() -> void:
 	points["escort sent"] = game.shift.dump()
 	for label in points:
 		idle(label,points[label],Shift.SELF+Shift.LEAD+1.)
-	for label in ["desk filed","motel cleared","exchange covered"]:
+	for label in ["desk filed","motel cleared","files read"]:
 		for fps in [30.,144.]: idle(label,points[label],Shift.SELF+30.,fps)
 
 func long_night(early:bool,late:bool) -> void:

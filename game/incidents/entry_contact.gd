@@ -150,8 +150,10 @@ func listening(s,free:bool,on_plate:bool) -> void:
 		s._log("L. Fitch   /   Door box fault. Message on the CRT.")
 		text_arrived.emit()
 
-## When Fitch will write if nobody keeps him, for whoever hurries the clock.
+## When Fitch will write if nobody keeps him, and when his offer lapses. For
+## whoever hurries the clock.
 func due(s) -> float:
+	if data.stage=="invited" and s.time<END: return END
 	if data.stage!="idle" or not s.state.read.has("relay") or not s._relay_safe(): return INF
 	var at:float = maxf(INVITE,s.time)+QUIET-data.quiet
 	return at if at<=END-75. else INF
