@@ -166,6 +166,8 @@ HallWater hall_water(vec3 p, float seconds) {
 	pixel *= 1.5;
 	w.film = clamp(.5-edge/pixel,0.,1.);
 	w.rim = w.film-clamp(.5-(edge+HALL_LENS)/pixel,0.,1.);
+	// From close by the lens is a hair's breadth and shines in a few places only.
+	w.rim *= mix(smoothstep(.003,.008,foot),1.,trodden);
 	// Cold tiles sweat on a night like this. They do it in patches, and always
 	// below the pipe that leads to the lantern.
 	vec4 blot = texture(ripple,p.xz/5.7+HALL_SWEAT,2.);
@@ -181,8 +183,10 @@ HallWater hall_water(vec3 p, float seconds) {
 	float near = smoothstep(6.7,7.9,p.z)*storm.x;
 	vec2 drift = vec2(sin(seconds*.61),cos(seconds*.47))*.011;
 	vec2 fresh = texture(ripple,p.zx*5.3+drift+vec2(.37,.12),.8).gr;
-	// It lies calm in one place and is wrinkled in the next.
-	w.swell = ((skin.rg-.5)+(fresh-.5)*mix(.7,1.,near)*mix(.30,1.,smoothstep(.0006,.0026,foot)))*mix(.42,1.05,smoothstep(.36,.62,blot.b));
+	// It lies calm in one place and is wrinkled in the next. Farther in it is too
+	// thin for the long waves.
+	float thin = smoothstep(7.1,6.2,p.z);
+	w.swell = ((skin.rg-.5)*mix(1.,.28,thin)+(fresh-.5)*max(near,mix(.7,1.02,thin))*mix(.30,1.,smoothstep(.0006,.0026,foot)))*mix(.42,1.05,smoothstep(.36,.62,blot.b));
 	w.slack = clamp(foot*22.,.05,1.);
 	w.torn = smoothstep(.50,.64,skin.b);
 	w.kept = smoothstep(.50,.62,blot.b)*w.damp;

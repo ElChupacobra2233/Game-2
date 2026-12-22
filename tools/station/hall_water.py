@@ -236,16 +236,22 @@ def sole(left, seed, slip=0., filled=0., weight=1., arch=0.):
     # Weight goes through the ball and the outside of the heel.
     load = np.exp(-(((x - .008) / .080)**2 + ((y + .084) / .094)**2)**1.7) + 1.05 * np.exp(-(((x - .006) / .060)**2 + ((y - .114) / .058)**2)**1.6)
     load = np.clip(weight * load * (1. + .20 * grain(40., 4)), 0., 1.25)
+    smear = np.zeros((h, w))
     if slip:
+        # It came down, slid, and stood. The last place it stood in is the
+        # clearest, and the way there is drawn in streaks across the channels.
         n = int(slip * px)
-        run = sum(ndimage.shift(lug, (-s, s * .12), order=1) for s in range(0, n, 3)) / len(range(0, n, 3))
-        way = fade(.030, -.045, y)
-        lug = lug * (1. - way) + way * np.clip(run * 1.25, 0., 1.)
+        shifts = range(3, n, 3)
+        run = sum(ndimage.shift(lug, (-s, s * .12), order=1) for s in shifts) / len(shifts)
+        streaks = ndimage.gaussian_filter(rng.standard_normal((h, w)), (.012 * px, .0009 * px))
+        smear = fade(.030, -.045, y) * run * np.clip(.50 + .26 * streaks / streaks.std(), 0., .95)
         whole = np.maximum(whole, ndimage.shift(whole, (-n, n * .12), order=1, mode='nearest'))
     mud = np.clip((ndimage.gaussian_filter(lug, .9) - .45 + .10 * grain(2.2, 2)) * 4. + .5, 0., 1.)
     # Mud is squeezed out from under a lug and lies thickest along its edge.
     border = np.clip(ndimage.gaussian_filter(lug, 1.) - ndimage.gaussian_filter(lug, 7.), 0., 1.)
     mud *= np.clip(.66 + .8 * border + .16 * grain(6., 4, .7) + .7 * (load - .8), .10, 1.) * np.clip(load * 2.2, 0., 1.)
+    mud = np.maximum(mud, smear * np.clip(load * 1.6, 0., 1.))
+    lug = np.maximum(lug, smear)
 
     # Water stays in the channels and under the arch, and creeps back from the side.
     chain = np.exp(-(row / .0050)**2) * (y < .012)
