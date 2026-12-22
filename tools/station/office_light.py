@@ -60,16 +60,23 @@ PAINT = {
     'desk_RadioInk': (.3, .27, .2), 'desk_Terminal': (.02, .018, .015), 'desk_Brew': (.02, .01, .005),
     'cart_Case': (.18, .17, .14), 'cart_Enamel': (.25, .25, .22), 'cart_Rail': (.2, .19, .17),
     'cart_Rubber': (.02, .02, .02), 'cart_Steel': (.3, .29, .27), 'cart_Video': (.03, .03, .03),
-    'chair_CountySeat': (.06, .05, .045), 'shader_visitor': (.06, .055, .05), 'shader_brewer': (.12, .12, .12),
-    'shader_room_hardware': (.14, .14, .12),
+    'chair_shader_task_chair': (.058, .074, .070), 'shader_visitor': (.038, .046, .045), 'shader_brewer': (.12, .12, .12),
+    'shader_room_hardware': (.14, .14, .12), 'shader_room_papers': (.32, .26, .17), 'cart_shader_room_papers': (.32, .26, .17),
 }
+# The furniture along the walls, in the order of STOCK in room_set.py, worn and dusty as it is.
+for stock, tint in enumerate((
+        (.19, .18, .14), (.07, .10, .06), (.135, .08, .042), (.05, .05, .046), (.20, .19, .17), (.17, .12, .06), (.026, .025, .022),
+        (.034, .024, .019), (.35, .30, .19), (.13, .058, .029), (.055, .028, .016), (.32, .28, .195), (.09, .02, .014), (.17, .165, .15),
+        (.24, .235, .22), (.20, .20, .19), (.034, .034, .032), (.17, .18, .165), (.02, .022, .021), (.075, .08, .066), (.45, .40, .27),
+        (.25, .26, .235), (.17, .080, .040), (.17, .018, .012))):
+    PAINT[f'works_{stock}'] = PAINT[f'cart_works_{stock}'] = tint
 CLEAR = {'shader_dial_glass', 'shader_carafe', 'desk_Opal'}
 SHARED = {'plaster', 'panel', 'hall', 'iron', 'oak', 'trim', 'strap', 'acoustic'}
 
 # Meshes that glow in each layer, with a relative strength. The exit sign
 # includes the lantern in the hall, whose light comes in through the doorway.
 GLOW = {
-    'tubes': {'tube': 1., 'ink_troffer': .035},
+    'tubes': {'ink_troffer': .36},	# The lens closes the tubes in and gives off what they give.
     'exit': {'safety': 1., 'bulkhead': 1.6, 'ink_exit': .5},
     'beacon': {'ruby': 1.},
     'crt': {'desk_Terminal': 1.},

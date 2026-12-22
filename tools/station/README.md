@@ -4,7 +4,7 @@ Read [Art direction](../../ART_DIRECTION.md) for story and movement constraints.
 
 ## Source assets
 
-Use `python tools/station/north.py` for a Python generator and `blender -b --factory-startup -t 1 --python tools/station/brewer.py` for a Blender script. Substitute the file from the table. Run the Python generators before the corresponding mesh exports. `slicker.py` starts Blender itself. `visitor_plate.py` is plain Python and needs the `bpy` and `mitsuba` modules.
+Use `python tools/station/north.py` for a Python generator and `blender -b --factory-startup -t 1 --python tools/station/brewer.py` for a Blender script. Substitute the file from the table. Run the Python generators before the corresponding mesh exports. `slicker.py` starts Blender itself. `visitor_plate.py`, `task_chair.py`, `visitor.py` and `brewer.py` are plain Python and need the `bpy` and `mitsuba` modules.
 
 | Area | Python | Blender |
 |---|---|---|
@@ -25,8 +25,13 @@ Use `python tools/station/north.py` for a Python generator and `blender -b --fac
 | Dispatch room: joinery, windows, blind and ceiling | `room_shell.py` | |
 | Dispatch room: walls, enamel, ceiling boards and carpet | `room_finishes.py` | |
 | Beam of the flashlight | `torch_beam.py` | |
+| Dispatch room: furniture and equipment along the walls | `room_papers.py`, `room_set.py` | |
 
 Reimport after changing textures or meshes. Preserve roughness in the alpha channel of the plaster, boards, metal and door. Keep mipmaps on printed matter. The folded coat keeps the atlas of `slicker.py`. The relief dispatcher packs finishes into vertex colours and UVs.
+
+### Dispatch room furniture
+
+`python tools/station/room_papers.py` prints the sheet of labels, notices and board and the lens of the ceiling lights (`CLEAN` there says how much light a clean sheet gives back, so raise it for a card that cannot be read from the desk), `python tools/station/room_set.py` builds every fixture along the walls in about a minute. Each fixture becomes two nodes in `room_set.glb`, `name__works` for hard stock and `name__prints` for paper, and all of them share the finishes in `room_set.gd`. The vertex carries shelter, exposure of the arrises, stock and grease. `thin.py` takes out vertices that nobody would miss, `settle.py` does the same for the chairs and the brewer and leaves their shelter in vertex alpha. Faces that cannot be seen from anywhere in the room are left out as well. Name a part that moves in `MOVING`, so that what it uncovers stays. A new stock needs its place in `STOCK`, a colour in `room_set.gdshader` and one in `office_light.py` for the light it throws back. Import after the generators have finished, never while they write.
 
 ### Slickers
 

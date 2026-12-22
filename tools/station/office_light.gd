@@ -20,15 +20,19 @@ func _initialize() -> void:
 	_dump.call_deferred()
 
 func _add(key: String, pose: Transform3D, mesh: Mesh, surface: int) -> void:
-	if not groups.has(key): groups[key] = [PackedVector3Array(),PackedVector3Array()]
 	var turn := pose.basis.inverse().transposed()
 	var data := mesh.surface_get_arrays(surface)
 	var vertices: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
 	var order: PackedInt32Array = data[Mesh.ARRAY_INDEX] if data[Mesh.ARRAY_INDEX]!=null else PackedInt32Array(range(vertices.size()))
+	# The furniture is one mesh of many stocks. Each vertex names its own.
+	key = key.replace("shader_room_set","works")
+	var stocks: PackedVector2Array = data[Mesh.ARRAY_TEX_UV2] if key.ends_with("works") else PackedVector2Array()
 	for i in order:
-		groups[key][0].append(pose*vertices[i])
-		groups[key][1].append((turn*normals[i]).normalized())
+		var group := key if stocks.is_empty() else key+"_"+str(int(stocks[i].x+.5))
+		if not groups.has(group): groups[group] = [PackedVector3Array(),PackedVector3Array()]
+		groups[group][0].append(pose*vertices[i])
+		groups[group][1].append((turn*normals[i]).normalized())
 
 func _describe(key: String, m: Material) -> void:
 	if stock.has(key) or not (m is StandardMaterial3D or m is Stock): return

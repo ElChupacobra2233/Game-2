@@ -1,6 +1,6 @@
 """An older guest swivel at the coffee counter.
 
-Run blender -b --factory-startup -t 1 --python tools/station/visitor.py.
+Run python3 tools/station/visitor.py with bpy, numpy and mitsuba installed.
 Use the same metal shop methods as the operator's chair. The working front
 is local positive Z. The seat turns about (0, .430, 0) in the assembled rig.
 """
@@ -12,7 +12,7 @@ from mathutils import Vector as V, Matrix
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
-from task_chair import Piece, rr, ellipse, export
+from task_chair import Piece, rr, ellipse, export, settle
 
 OUT=HERE.parents[1]/'game/world/visitor.glb'
 nylon=('282a28',0,.57)
@@ -182,3 +182,4 @@ if __name__=='__main__':
     pedestal()
     visitor()
     export(OUT)
+    settle(OUT,near=.0015,turn=.46)

@@ -1,4 +1,5 @@
-"""Build the county video cart, 19-inch tube and its worn control lettering.
+"""Build the 19-inch video receiver, its tube and its worn control lettering.
+The stand it bolts to is a fixture of tools/station/room_set.py.
 The tube is an actual curved surface, concentric stepped rings seat it into
 a recessed lip. Dimensions in metres with the front of the cart on +Z.
 """
@@ -10,8 +11,9 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from scipy.ndimage import gaussian_filter
 
 root = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(root/'tools/desk'))
+sys.path[:0] = [str(root/'tools/desk'), str(root/'tools/station')]
 from model import solid, surface, cylinder, rope, frame, node, rot_x, rot_y, rot_z, quad, unit, write, objects
+from thin import packed, thin
 out = root/'game/watch'
 out.mkdir(exist_ok=True)
 rand = np.random.default_rng(1883)
@@ -32,6 +34,10 @@ GLASS = 1.463
 def panel(at,w,h,d,color,r=.003,b=.001):
     solid(at,(w,d,h),color,b,r,front)
 
+def chip(at,w,h,d,color,b=.0005,rot=front):
+    # Knurls, slots and vents are far too small to need a round corner.
+    solid(at,(w,d,h),color,b,b,rot,1,1)
+
 def button(at,r,d,color,detail=16):
     cylinder(at,r,d,color,min(.00068,d*.29),front,detail)
 
@@ -39,15 +45,15 @@ def screw(x,y,z,r=.0056):
     with frame((x,y,z),rot_z(rand.uniform(0,pi))):
         button((0,0,.0),r*1.25,.0019,seal)
         button((0,0,.001),r,.0026,steel)
-        panel((0,0,.00238),r*1.6,r*.243,.0002,black,.0002,.00004)
-        panel((0,0,.00239),r*.22,r*1.33,.0002,black,.0002,.00004)
+        chip((0,0,.00238),r*1.6,r*.243,.0002,black,.00004)
+        chip((0,0,.00239),r*.22,r*1.33,.0002,black,.00004)
 
 def face():
     # Each section specifies tube half-width, half-height, corner exponent,
     # z offset and a small downward shift at the chin of the enclosure.
     def band(section):
         x,y,q,z,dy=section
-        a=np.linspace(0,2*pi,161)[:-1]
+        a=np.linspace(0,2*pi,97)[:-1]
         u,v=np.cos(a),np.sin(a)
         scale=(abs(u)**q+abs(v)**q)**(-1/q)
         return np.stack((x*u*scale,y*v*scale+dy,z+u*0),axis=-1)
@@ -74,12 +80,12 @@ def face():
         # Radius of curvature is gentler vertically. Match the bell to its
         # retaining flange so highlights roll over the shoulder at an angle.
         with node('Tube',(0,0,.194)):
-            u,v=np.meshgrid(np.linspace(-1,1,55),np.linspace(1,-1,43))
+            u,v=np.meshgrid(np.linspace(-1,1,33),np.linspace(1,-1,25))
             x,y=.217*u,.164*v
             z=.213-.017*u*u-.013*v*v
             vel=unit(np.stack((.034*u/.217,.026*v/.164,1.+u*0),-1))
-            i=np.arange(54)+np.arange(42)[:,None]*55
-            f=np.stack((i,i+55,i+1,i+1,i+55,i+56),axis=-1)
+            i=np.arange(32)+np.arange(24)[:,None]*33
+            f=np.stack((i,i+33,i+1,i+1,i+33,i+34),axis=-1)
             surface(np.stack((x,y,z),-1),vel,f,('ffffff','Video'),np.stack((.5+.522*u,.5-.527*v),-1))
         for s in [-1,1]:
             for b in [-1,1]: screw(s*.238,-.016+b*.185,.229,.005)
@@ -97,7 +103,7 @@ def face():
             button((x,-.198,.243),.010,.019,vulcanite,32)
             button((x,-.198,.252),.0096,.0027,rub)
             for a in np.linspace(0,pi*2,25)[:-1]:
-                panel((x+.010*cos(a),-.198+.010*sin(a),.244),.0013,.0013,.014,edge,.0006,.0005)
+                chip((x+.010*cos(a),-.198+.010*sin(a),.244),.0013,.0013,.014,edge)
             with frame((x,-.198,.254),rot_z(rand.uniform(-.68,1.25))):
                 panel((0,.006,0),.00141,.006,.00053,brushed)
         button((.153,-.194,.233),.0068,.004,seal)
@@ -119,59 +125,24 @@ def shell():
             for j in range(16):
                 z=-.192+j*.0157
                 panel_at=(s*.242,1.482,z)
-                solid(panel_at,(.0023,.177,.0074),seal,.001)
+                solid(panel_at,(.0023,.177,.0074),seal,.001,.001,segments=1,fillets=1)
             for h in [1.288,1.585]:
                 for z in [-.144,.121]: cylinder((s*.242,h,z),.005,.006,steel,.0005,side,12)
         for j in range(21):
-            solid((-.161+j*.016,1.6414,-.078),(.007,.001,.173),seal,.0005)
+            solid((-.161+j*.016,1.6414,-.078),(.007,.001,.173),seal,.0005,.0005,segments=1,fillets=1)
         face()
 
-def trolley():
-    with node("Trolley"):
-        for y in [.176,.666,1.059,1.193]:
-            solid((0,y,0),(.606,.033,.51),rack,.0038,.008)
-            solid((0,y+.017,0),(.589,.002,.488),vulcanite,.001)
-            for s in [-1,1]:
-                panel((0,y-.005,s*.253),.599,.011,.007,steel)
-        for x in [-.284,.284]:
-            for z in [-.226,.226]:
-                with frame((x,0,z),rot_y(pi if z<0 else 0)):
-                    solid((0,.922,0),(.042,1.619,.05),rack,.002)
-                    solid((0,.92,.025),(.04,1.62,.003),steel,.001)
-                    for n in range(34):
-                        h=.174+n*.045
-                        panel((0,h,.0268),.0134,.029,.0016,edge,.006,.0006)
-                        panel((.00055,h-.001,.02772),.0105,.025,.0013,black,.005,.0005)
-                    for h in [.177,.666,1.059,1.19,1.702]: screw(.001,h,.029,.0067)
-                    solid((0,1.737,0),(.045,.012,.054),seal,.002)
-                    cylinder((0,.098,0),.016,.041,steel,.001,sides=16)
-                    cylinder((0,.052,0),.05,.043,seal,.004,side,24)
-                    cylinder((0,.052,0),.033,.047,steel,.004,side,20)
-        # Time-lapse deck, archival casings, test lead and BNC connectors.
-        panel((0,1.125,-.005),.51,.088,.429,edge,.006)
-        panel((0,1.125,.215),.507,.077,.023,case)
-        panel((-.096,1.123,.229),.214,.043,.006,black)
-        panel((-.096,1.125,.23),.206,.036,.008,edge)
-        panel((.094,1.142,.231),.118,.016,.005,black)
-        for j in range(7):
-            panel((.04+j*.017,1.115,.23),.0156,.012,.009,rub if j<6 else satin)
-        for j in range(2):
-            button((.177+j*.027,1.125,.229),.011,.012,steel)
-            button((.177+j*.027,1.125,.236),.006,.006,black)
-        for j in range(9):
-            with frame((-.208+j*.043,.699,.044),rot_y(rand.uniform(-.08,.08))):
-                panel((0,.105,0),.041,.209,.149,edge if j%3 else rack)
-                panel((0,.104,.075),.027,.181,.0014,satin if j%5 else rub)
-                for k in range(5): panel((0,.028+.008*k,.076),.021,.003,.001,edge)
-        for j in range(3):
-            x=.14-.093*j
-            button((x,1.366,-.26),.012,.017,steel)
-            rope([(x,1.366,-.267),(x,1.349,-.287),(x+.064,1.252,-.292),
-                  (.283,1.148,-.289-j*.005),(.316,.79,-.189+j*.02),
-                  (.316,.594,.137),(.25,.438,.157),(.203,.39,.136),
-                  (.162,.442,.109),(.150,.538,-.012),(.13,.524,-.183),
-                  (.112,.19,-.288),(.163,.011,-.343),(.112,.006,-.496)],
-                 .0036 if j<2 else .0054,seal,9,4)
+def spare():
+    # Rounded edges bring many more faces than anybody sees from the chair.
+    for parts in objects.values():
+        for key,group in parts.items():
+            *marks,faces=zip(*group)
+            starts=np.cumsum([0]+[len(v) for v in marks[0][:-1]])
+            v,n,c,uv=(np.vstack(m) for m in marks)
+            printed=.002 if key in ('Video','Legends') else 1e9
+            t=thin(v,np.vstack([f+s for f,s in zip(faces,starts)]),[(n,.22),(c[:,:3],.03),(uv,printed)],.00035)
+            t,*marks=packed(t,v,n,c,uv)
+            parts[key]=[(*marks,t)]
 
 def print_legends():
     im=Image.new('RGB',(1676,160),'#323331')
@@ -209,8 +180,9 @@ def finish():
 
 if __name__=='__main__':
     shell()
-    trolley()
+    rand.random(29)	# Drawn by the stand while it was still cut here. The wear sheets follow it.
     objects.pop('Stationery',None)
+    spare()
     write(out/'watch.glb')
     print_legends()
     finish()

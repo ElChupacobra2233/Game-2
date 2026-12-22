@@ -88,6 +88,7 @@ func _ready()->void:
 					if id=="Legends": other.albedo_texture=preload("res://watch/legends.png")
 					paint[id]=Stock.from(other) if Stock.takes(other) else other
 			part.set_surface_override_material(n,paint[id])
+	_stand()
 	_overhead(paint.Case)
 	_key=cart.get_node("Key2")
 	_start_key=_key.position.z
@@ -97,6 +98,18 @@ func _ready()->void:
 	_body("Monitor",Vector3(0,1.452,.0),Vector3(.559,.486,.509),"watch")
 	if DisplayServer.get_name()!="headless": _wire()
 	else: material.set_shader_parameter("powered",false)
+
+func _stand()->void:
+	# Slotted angle, the first recorder and the cables, in the finishes of
+	# the furniture along the walls.
+	var fittings=preload("res://world/room_set.gd").new()
+	for part in fittings.kit("trolley"):
+		var piece:=MeshInstance3D.new()
+		piece.name="Stand"+part[0].capitalize()
+		piece.mesh=part[1]
+		piece.material_override=fittings.finish(part[0])
+		piece.layers=BODY
+		cart.add_child(piece)
 
 func _overhead(enamel:Material)->void:
 	# The case and its service loop are seen from the floor. The whole

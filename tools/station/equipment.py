@@ -260,7 +260,7 @@ def radiator():
 
 
 def lamps():
-    """Early T12 phosphor and the diffuse aluminium return above a lit bank."""
+    """Early T12 phosphor. The lens under a lit bank is in room_papers.py."""
     rng=np.random.default_rng(1933)
     # Godot CylinderMesh assigns the upper half of the sheet to the shaft.
     # In the print's working orientation X follows the length of the tube.
@@ -279,20 +279,6 @@ def lamps():
     sheet=Image.new('RGB',(128,2048),'#8b8370')
     sheet.paste(tube.transpose(Image.Transpose.TRANSPOSE),(0,0))
     sheet.save(FINISHES/'phosphor.png')
-    # A cold socket in the fourth bay and an uneven, silvered return.
-    py,px=np.mgrid[:512,:1152].astype('float32')
-    age=rng.normal(0.,.011,size=px.shape).astype('float32')
-    t=np.minimum(px,1151-px)
-    edge=np.clip(t/85.,0.,1.)
-    y=py/128.-.5
-    light=.12+age
-    for index,gain in enumerate((.74,.79,.685,.028)):
-        light+=gain*np.exp(-((y-index)/.443)**2)*(.39+.61*edge)
-    shadow=np.abs(np.mod(px,88.6)-44.3)
-    light*=1.-.085*np.exp(-((shadow-44.)/7.)**2)
-    light-=.11*np.exp(-((py-254.)/19.)**2)
-    gas=np.stack((light+.019,light,.935*light-.008),axis=2)
-    Image.fromarray(np.clip(gas*255.,3.,255.).astype('uint8')).save(FINISHES/'troffer.png')
 
 
 if __name__=='__main__':

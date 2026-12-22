@@ -44,7 +44,6 @@ func _palette() -> void:
 	_finish("carpet", "ffffff", .97, 0, "carpet", 1.37)
 	_finish("felt", "7b4437", .92, 0, "carpet", .74)
 	_finish("jacket", "dd922b", .66, 0, "paint", .76)
-	_finish("cork", "ffffff", .96, 0, "cork", .78)
 	_finish("steel", "acb4ad", .36, .63)
 	_finish("chrome", "dfdfcf", .25, .78)
 	_finish("brass", "b29056", .35, .42)
@@ -288,12 +287,7 @@ func _card(parent: Node3D, p: Vector3, size: Vector2, key: String, angle := 0.0)
 			m.emission = Color.BLACK
 			m.emission_texture = m.albedo_texture
 			m.emission_energy_multiplier = 2.3
-	var face: Mesh = mesh
-	if key in ["fax","notice","calendar","storm_card"]:
-		var sheet := ArrayMesh.new()
-		sheet.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,_paper_mesh(mesh,.019 if key!="calendar" else .008))
-		face=sheet
-	var piece := _piece(parent,face,p,k)
+	var piece := _piece(parent,mesh,p,k)
 	piece.rotation.z = deg_to_rad(angle)
 	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return piece
@@ -607,21 +601,14 @@ func _paper_mesh(quad: QuadMesh, curl: float) -> Array:
 func _insert(parent: Node3D, p: Vector3, size: Vector2, index: int, angle := 0.) -> MeshInstance3D:
 	return _printed(parent,p,size,index,angle,0.,"inserts",8)
 
-func _form(parent: Node3D, p: Vector3, size: Vector2, index: int, angle := 0., curl := 0.) -> MeshInstance3D:
-	return _printed(parent,p,size,index,angle,curl,"paperwork",4)
-
 func _printed(parent: Node3D, p: Vector3, size: Vector2, index: int, angle: float, curl: float, stock: String, rows: int, columns := 4) -> MeshInstance3D:
 	var quad := QuadMesh.new()
 	quad.size = size
 	var data := _paper_mesh(quad,curl)
 	var coords: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
 	var start := Vector2(index%columns,floorf(float(index)/columns))
-	var fit := Vector2.ONE
-	if stock=="paperwork":
-		var aspect: float = [1,1,1,2,.25,.25,.25,.25,1,1,1,1,4,2,.5,1][index]
-		fit = Vector2(minf(1.,aspect),minf(1.,1./aspect))
 	for n in coords.size():
-		coords[n] = (start+Vector2.ONE*.5+(coords[n]-Vector2.ONE*.5)*.968*fit)/Vector2(columns,rows)
+		coords[n] = (start+Vector2.ONE*.5+(coords[n]-Vector2.ONE*.5)*.968)/Vector2(columns,rows)
 	data[Mesh.ARRAY_TEX_UV] = coords
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)

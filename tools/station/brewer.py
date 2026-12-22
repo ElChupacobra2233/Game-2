@@ -1,6 +1,6 @@
 """Single-pot service brewer and spare paper cups in counter space.
 
-Run blender -b --factory-startup -t 1 --python tools/station/brewer.py.
+Run python3 tools/station/brewer.py with bpy, numpy and mitsuba installed.
 The pot is cold during outages. This is separate from the dispatcher's cup.
 """
 from math import pi, sin, cos, exp
@@ -11,7 +11,7 @@ from mathutils import Matrix, Vector as V
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
-from task_chair import Piece, rr, export
+from task_chair import Piece, rr, export, settle
 
 OUT=HERE.parents[1]/'game/world/brewer.glb'
 iron=('323934',1,.41)
@@ -39,13 +39,16 @@ def finish(p):
     p.finish()
     mesh=bpy.data.objects[p.name].data
     uv=mesh.uv_layers.new(name='Service').data
-    for loop in mesh.loops:
-        x,zm,y=mesh.vertices[loop.vertex_index].co
-        if p.name=='Carafe':
-            u,v=.5+x/.212,(y-.067)/.176
-        else:
-            u,v=x+.096*y-.293*zm,y-.76*zm+.106*x
-        uv[loop.index].uv=(u,v)
+    for face in mesh.polygons:
+        # Wear is laid on each side by itself, in metres and upright.
+        side=max(range(3),key=lambda k:abs(face.normal[k]))
+        for index in face.loop_indices:
+            x,zm,y=mesh.vertices[mesh.loops[index].vertex_index].co
+            if p.name=='Carafe':
+                u,v=.5+x/.212,(y-.067)/.176
+            else:
+                u,v=[(.37+zm,y),(x,y),(x,.61+zm)][side]
+            uv[index].uv=(u,v)
     mesh.update()
 
 
@@ -182,3 +185,4 @@ if __name__=='__main__':
     service(brewer)
     finish(brewer)
     export(OUT)
+    settle(OUT,reach=.09,near=.0016,turn=.5,clear=('Carafe',))

@@ -22,6 +22,7 @@ const FIELD_TRIP := Vector3(1.590,1.359,-1.694)
 const SILL := .832
 const LINTEL := 2.17
 const NIGHT_START := 23*3600 + 47*60
+const STACKS := [[Vector3(1.566,0,3.965),180.8],[Vector3(2.213,0,3.972),179.65],[Vector3(2.857,0,3.951),179.1]]
 const WARM_UP := .42
 
 var breakroom := preload("res://world/breakroom.gd").new()
@@ -32,6 +33,7 @@ var operator_chair := preload("res://world/task_chair.gd").new()
 var timeclock := preload("res://world/timeclock.gd").new()
 var _breath := preload("res://world/breath.gd").new()
 var replacement := preload("res://world/relief.gd").new()
+var fittings := preload("res://world/room_set.gd").new()
 var service: LINE_ROOM
 var _sealed: Node3D
 var _partition: StaticBody3D
@@ -74,6 +76,7 @@ var _sconce_halo: Node3D
 var _drip_time := 1.
 var _splashes: Array[Node3D] = []
 var _ripples: Array[Node3D] = []
+var _water: ShaderMaterial
 
 # The small parts in the room can be culled independently of those in
 # the hall, so the dispatch view need not draw the remote filing stacks.
@@ -94,6 +97,7 @@ func _ready() -> void:
 	_palette()
 	Shell.stocks(self)
 	threshold.stocks(self)
+	fittings.stocks(self)
 	_shell()
 	_ceiling()
 	_timepiece()
@@ -285,7 +289,7 @@ func _illumination(fraction: float) -> void:
 	if _light_level!=level:
 		_light_level = level
 		_level(_mat.tube,2.15*level)
-		_level(equipment.diffuser,.361*level)
+		_level(equipment.diffuser,1.16*level)
 	var switches := int(_line) | (int(on)<<1)
 	if switches==_switches:
 		return
@@ -451,42 +455,14 @@ func _call_notices(root: Node3D) -> void:
 		_wainscot(side,.642)
 	var end := _at(root,Vector3(1.956,0,.642))
 	_wainscot(end,.271)
-	_b(end,Vector3(0,1.58,.013),Vector3(.169,.29,.026),"iron")
-	_b(end,Vector3(0,1.58,.029),Vector3(.151,.27,.008),"arch")
+	fittings.place(self,_at(end,Vector3(0,1.58,0)),"speaker")
 	_printed(end,Vector3(0,1.632,.034),Vector2(.083,.106),5,0.,0.,"watch",2,3)
-	for j in 7:
-		_b(end,Vector3(0,1.546-j*.013,.033),Vector3(.086,.004,.004),"grille")
-	for s in [-1.,1.]:
-		for t in [-1.,1.]:
-			_c(end,Vector3(s*.059,1.58+t*.12,.037),.0036,.009,"steel",true)
 	var board := _at(root,Vector3(1.809,1.377,.341),-90.)
 	_shade(board,Vector3(.003,-.019,-.029),Vector2(.679,1.184),true,true)
-	_b(board,Vector3.ZERO,Vector3(.55,.918,.047),"strap")
-	_b(board,Vector3(0,0,.021),Vector3(.521,.888,.026),"cork")
-	for s in [-1.,1.]:
-		_b(board,Vector3(s*.264,0,.024),Vector3(.023,.923,.047),"oak")
-		_b(board,Vector3(0,s*.448,.024),Vector3(.515,.025,.047),"oak")
-		for t in [-1.,1.]:
-			_c(board,Vector3(s*.264,t*.446,.048),.004,.004,"brass",true)
+	fittings.place(self,board,"call_board")
 	# Carbon sheets from the day watch. The ring around Ora's number
 	# and the sticky on the index belong to the same hand.
-	for note in [
-			[-.128,.218,.041,.205,0,-2.1,"ticket"],
-			[.108,.202,.041,.212,1,3.2,"red"],
-			[-.186,-.156,.064,.246,2,2.7,"red"],
-			[.072,-.124,.043,.207,3,-.5,"wine"],
-			[.139,-.278,.067,.121,4,-5.1,"green"]]:
-		var sheet := _at(board,Vector3(note[0],note[1],note[2]))
-		sheet.rotation.z=deg_to_rad(note[5])
-		var width: float=note[3]
-		var height := width*1.295
-		_shade(sheet,Vector3(.009,-.011,-.004),Vector2(width*1.22,height*1.23),true,true)
-		_printed(sheet,Vector3.ZERO,Vector2(width,height),note[4],0.,.017,"watch",2,3)
-		var pin := Vector3(-width*.071,height*.445,.004)
-		_c(sheet,pin,.004,.013,"steel",true)
-		_c(sheet,pin+Vector3(0,0,.006),.0086,.007,note[6],true,.005)
-		_c(sheet,pin+Vector3(0,0,.012),.0067,.007,note[6],true)
-		_ball(sheet,pin+Vector3(0,0,.015),Vector3(.014,.014,.007),note[6])
+	_printed(board,Vector3.ZERO,Vector2(.205,.265),0,0.,0.,"watch",2,3).mesh = fittings.shape("call_sheets")
 
 func _wainscot(wall: Node3D, width: float) -> void:
 	_b(wall,Vector3(0,.423,.009),Vector3(width,.846,.018),"panel")
@@ -556,20 +532,7 @@ func _timepiece() -> void:
 	var dial := _at(self,CLOCK_CENTER)
 	dial.scale=Vector3.ONE*.932
 	_shade(dial,Vector3(.024,-.023,-.102),Vector2(.749,.746),true)
-	# Stepped steel box, baked enamel bezel, brass crimp around the glass.
-	for shell in [
-		[-.061,.194,.069,"iron",.209],
-		[-.037,.207,.029,"transom",.213],
-		[-.018,.213,.014,"transom",.207],
-		[-.011,.205,.006,"grille",.201],
-		[-.008,.201,.005,"seal",.196],
-		[-.005,.196,.003,"brass",.193]]:
-		var bezel := _c(dial,Vector3(0,0,shell[0]),shell[1],shell[2],shell[3],true,shell[4])
-		bezel.mesh.radial_segments=96
-	for bead in [[.202,.004,"rubber"],[.193,.002,"brass"],[.19,.0025,"seal"]]:
-		var lip := _ring(dial,Vector3(0,0,.004),bead[0],bead[1],bead[2])
-		lip.rotation.x = PI/2.
-		lip.mesh.rings = 96
+	fittings.place(self,dial,"clock")
 	var face := _card(dial,Vector3.ZERO,Vector2(.38,.38),"rainier")
 	face.mesh = _clock_face(.192)
 	_mat.ink_rainier.emission_enabled = true
@@ -654,249 +617,73 @@ func _sync_note(state: Dictionary, camera: Camera3D, restored: bool) -> void:
 func _alarm() -> void:
 	var exit_panel := _at(self,Vector3(0,2.56,3.885),180.)
 	_shade(exit_panel,Vector3(.014,-.043,-.109),Vector2(.987,.441),true,true)
-	_b(exit_panel,Vector3(0,.01,-.091),Vector3(.857,.119,.045),"iron")
-	_b(exit_panel,Vector3.ZERO,Vector3(.585,.251,.093),"seal")
-	for s in [-1.,1.]:
-		_b(exit_panel,Vector3(0,.116*s,.044),Vector3(.56,.013,.025),"grille")
-		_b(exit_panel,Vector3(.282*s,0,.044),Vector3(.013,.241,.025),"grille")
-		for side in [-1.,1.]:
-			_c(exit_panel,Vector3(.282*s,.088*side,.059),.004,.008,"steel",true)
-		for i in 4:
-			_b(exit_panel,Vector3(.324*s,.007*i-.056,-.057),Vector3(.034,.003,.014),"steel")
+	fittings.place(self,exit_panel,"exit")
 	_card(exit_panel,Vector3(0,0,.048),Vector2(.54,.20),"exit")
-	for i in [-1.,1.]:
-		var optic := _at(exit_panel,Vector3(i*.369,.021,-.021),i*13.)
-		optic.rotation.x = .235
-		_c(optic,Vector3.ZERO,.074,.104,"grille",true)
-		_c(optic,Vector3(0,0,.034),.078,.048,"iron",true)
-		_ring(optic,Vector3(0,0,.059),.066,.008,"steel").rotation.x=PI/2.
-		_ball(optic,Vector3(0,0,.064),Vector3(.118,.118,.067),"ruby")
-		_ball(optic,Vector3(0,0,.079),Vector3(.084,.084,.043),"safety")
-		for k in [-1.,1.]:
-			_c(optic,Vector3(.071*k,0,.065),.005,.014,"grille",true)
 	var panel := _at(self,Vector3(-1.20,1.30,3.976),180.)
-	_b(panel,Vector3.ZERO,Vector3(.114,.154,.042),"ivory")
-	for y in [-.055,.055]:
-		_c(panel,Vector3(0,y,.024),.005,.005,"steel",true)
-	_b(panel,Vector3(0,0,.024),Vector3(.041,.059,.01),"seal")
+	fittings.place(self,panel,"switch")
 	_toggle = _at(panel,Vector3(0,0,.024),0,true)
-	_b(_toggle,Vector3(0,0,.017),Vector3(.021,.035,.038),"paper")
+	fittings.place(self,_toggle,"toggle")
 	_hit(panel,Vector3(0,0,.023),Vector3(.19,.236,.095),"switch")
 
 func _documents() -> void:
 	var board := _at(self,Vector3(3.7,1.6,.40),-90.)
 	_pinboard = _at(board,Vector3(0,0,.094),0,true)
 	_shade(board,Vector3(0,-.043,.024),Vector2(3.01,2.08),true,true)
-	_b(board,Vector3(0,0,.057),Vector3(2.51,1.73,.047),"strap")
-	_b(board,Vector3(0,0,.081),Vector3(2.44,1.664,.014),"cork")
+	fittings.place(self,board,"map_board")
 	if ResourceLoader.exists(MAP):
-		_card(board,Vector3(0,0,.09),Vector2(2.37,1.58),MAP)
-	_card(board,Vector3(0,.932,.038),Vector2(1.21,.102),"map_title")
-	# Salvaged archive lamp fitted over the route board.
-	for k in [-1.,1.]:
-		_b(board,Vector3(k*.576,1.026,.184),Vector3(.024,.025,.363),"iron")
-	_b(board,Vector3(0,1.013,.355),Vector3(1.348,.09,.129),"iron")
-	# The warmer's pilot is on a different circuit from this lamp.
+		_card(board,Vector3.ZERO,Vector2(2.37,1.58),MAP).mesh = fittings.shape("map_sheet")
+	# The warmer's pilot is on a different circuit from the lamp over the board.
 	_mat.route_strip = _mat.amber.duplicate()
 	_mat.route_strip.resource_name = "route_strip"
 	_mat.route_strip.albedo_color = Color("d7cab0")
 	_b(board,Vector3(0,.974,.353),Vector3(1.293,.026,.094),"route_strip")
-	for s in [-1.,1.]:
-		_b(board,Vector3(0,.846*s,.09),Vector3(2.524,.044,.051),"oak")
-		_b(board,Vector3(1.24*s,0,.09),Vector3(.044,1.71,.051),"oak")
-		for t in [-1.,1.]:
-			_c(board,Vector3(1.164*s,.771*t,.101),.011,.019,"brass",true)
-	_b(board,Vector3(0,-.861,.13),Vector3(1.94,.031,.144),"iron")
-	for n in 3:
-		var x := .65-.184*n
-		_c(board,Vector3(x,-.835,.142),.01,.149,"paint").rotation.z = PI/2.
-		_c(board,Vector3(x+.062,-.835,.142),.012,.044,["wine","green","seal"][n]).rotation.z = PI/2.
-	_b(board,Vector3(-.54,-.82,.156),Vector3(.146,.051,.075),"seal")
 	_hit(board,Vector3(0,0,.073),Vector3(2.49,1.72,.118),"map")
-	# Watch card and a timing memo, clipped at different heights.
-	var notes := _at(self,Vector3(3.645,1.53,-1.216),-90.)
-	_memo(notes,Vector3(0,.23,.015),"storm_card",-.8)
-	_memo(notes,Vector3(0,-.21,.015),"notice",3.)
-	var calendar := _at(self,Vector3(3.653,1.418,1.986),-90.)
-	_b(calendar,Vector3.ZERO,Vector3(.337,.445,.017),"paper")
-	_card(calendar,Vector3(0,0,.011),Vector2(.337,.445),"calendar")
-	_b(calendar,Vector3(0,.231,.003),Vector3(.337,.019,.025),"seal")
-	for n in 8:
-		_b(calendar,Vector3(-.144+n*.041,.226,.017),Vector3(.005,.033,.004),"steel")
-	_c(calendar,Vector3(0,.256,0),.01,.027,"brass",true)
+	# Watch card and a timing memo, pinned at different heights.
+	fittings.place(self,_at(self,Vector3(3.645,1.53,-1.216),-90.),"notes")
+	fittings.place(self,_at(self,Vector3(3.653,1.418,1.986),-90.),"calendar")
 
-func _memo(parent: Node3D, p: Vector3, key: String, tilt: float, w := .258) -> void:
-	var note := _at(parent,p)
-	note.rotation.z = deg_to_rad(tilt)
-	_shade(note,Vector3(.014,-.025,-.005),Vector2(w*1.34,w*1.84),true,true)
-	_card(note,Vector3.ZERO,Vector2(w,w*1.304),key)
-	_c(note,Vector3(0,w*.607,.007),.008,.015,"brass",true)
-
+# Three makes from three budgets, grey, green and brown from the doorway to the
+# breakers. tools/station/room_set.py models them where STACKS puts them.
 func _records() -> void:
 	for i in 3:
-		var stack := _at(self,Vector3(1.56+.65*i,0,3.965),180.)
-		_b(stack,Vector3(0,.78,.307),Vector3(.631,1.536,.594),"arch" if i == 2 else "enamel")
-		_b(stack,Vector3(0,.071,.319),Vector3(.579,.138,.536),"iron")
+		var stack := _at(self,STACKS[i][0],STACKS[i][1])
+		fittings.place(self,stack,["file_grey","file_green","file_brown"][i])
 		_shade(stack,Vector3(0,.003,.36),Vector2(.927,1.27))
 		_shade(stack,Vector3(0,1.01,.034),Vector2(.892,1.96),true,true)
-		for n in 4:
-			var movable := i>0 and n==2
-			var front := _at(stack,Vector3(0,.263+.361*n,0),0,movable)
-			if movable:
-				# The separate dead-files drawer remembers the register at
-				# restore. Its handle closes it and the document remains E.
-				_b(stack,Vector3(0,.263+.361*n,.608),Vector3(.595,.341,.012),"rubber")
-				if i==2:
-					_archive_drawer = front
-					_file_latch = _hit(front,Vector3(0,-.042,.694),Vector3(.22,.066,.044),"archive")
-				else:
-					_drawer = front
-				_files(front,i==2)
-			var tint := "arch" if i == 2 else "enamel"
-			_b(front,Vector3(0,0,.606),Vector3(.602,.351,.026),"iron")
-			_b(front,Vector3(0,0,.622),Vector3(.589,.339,.023),tint)
-			_b(front,Vector3(0,.053,.636),Vector3(.241,.073,.017),"grille")
-			_b(front,Vector3(0,.053,.646),Vector3(.218,.055,.008),"ivory")
-			_card(front,Vector3(0,0,.6345),Vector2(.568,.322),"archive" if i==2 else ["cabinet","cabinet_b","cabinet_c"][(i+n)%3])
-			_insert(front,Vector3(0,.053,.653),Vector2(.212,.052),i*4+n,.53*sin(n*1.32+i*4.3))
-			_b(front,Vector3(0,-.048,.636),Vector3(.212,.051,.012),"iron")
-			for k in [-1.,1.]:
-				_b(front,Vector3(k*.093,-.043,.658),Vector3(.023,.043,.053),"steel")
-			_b(front,Vector3(0,-.042,.682),Vector3(.211,.039,.024),"chrome")
-			_b(front,Vector3(0,-.051,.696),Vector3(.158,.008,.005),"steel")
-			_c(front,Vector3(.221,.113,.637),.015,.013,"steel",true)
-			_c(front,Vector3(.221,.113,.645),.011,.009,"grille",true)
-			_b(front,Vector3(.221,.113,.651),Vector3(.003,.013,.003),"rubber")
-			for k in [-1.,1.]:
-				_b(front,Vector3(0,.053+.031*k,.652),Vector3(.237,.006,.008),"steel")
-				_c(front,Vector3(.115*k,.053,.651),.004,.008,"brass",true)
-				_c(front,Vector3(.092*k,-.042,.696),.004,.008,"grille",true)
-			if i==2 and n==2:
-				_form(front,Vector3(.007,.122,.637),Vector2(.215,.049),12,-1.1)
-			if i==2 and n==1:
-				_form(front,Vector3(-.209,.041,.637),Vector2(.115,.052),3,-5.8,.002)
-			if i==0 and n==3:
-				_form(front,Vector3(.204,-.026,.638),Vector2(.122,.089),15,6.1,.011)
-				_b(front,Vector3(.206,.016,.642),Vector3(.069,.017,.003),"tape").rotation.z=.117
+		if i>0:
+			# The separate dead-files drawer remembers the register at
+			# restore. Its handle closes it and the document remains E.
+			var front := _at(stack,Vector3(0,.985,0),0,true)
+			_b(stack,Vector3(0,.985,.600),Vector3(.595,.341,.012),"rubber")
+			if i==2:
+				_archive_drawer = front
+				_file_latch = _hit(front,Vector3(0,-.042,.694),Vector3(.22,.066,.044),"archive")
+			else:
+				_drawer = front
+			_files(front,i==2)
+			fittings.place(self,front,"drawer_brown" if i==2 else "drawer_green")
 		_hit(stack,Vector3(0,.78,.316),Vector3(.64,1.56,.718),"archive" if i == 2 else "cabinet")
-		if i == 0:
-			_box_file(_at(stack,Vector3(.009,1.554,.325),-5.),14)
-		elif i == 2:
-			_box_file(_at(stack,Vector3(.02,1.554,.351),5.),12)
-			_box_file(_at(stack,Vector3(-.032,1.878,.311),-8.),13)
-		else:
-			_binders(_at(stack,Vector3(.009,1.554,.401)),7)
-	var signboard := _at(self,Vector3(2.201,2.438,3.967),180.)
-	_b(signboard,Vector3.ZERO,Vector3(1.829,.278,.031),"iron")
-	_card(signboard,Vector3(0,0,.018),Vector2(1.78,.235),"district")
+		fittings.place(self,stack,["on_grey","on_green","on_brown"][i])
+	fittings.place(self,_at(self,Vector3(2.201,2.438,3.981),180.),"sign")
 
 func _files(front: Node3D, archived: bool) -> void:
-	_b(front,Vector3(0,-.151,.381),Vector3(.563,.032,.49),"iron")
-	for k in [-1.,1.]:
-		_b(front,Vector3(k*.281,-.056,.361),Vector3(.021,.223,.49),"enamel")
-		_b(front,Vector3(k*.269,.057,.381),Vector3(.009,.009,.432),"steel")
-		_b(front,Vector3(k*.277,-.097,.318),Vector3(.022,.034,.458),"grille")
-	for j in 15:
-		var y := .014*sin(4.1*j)
-		var x := .068*(j%6-3)
-		var z := .571-j*.018
-		if archived and j>=3:
-			z -= .225
-		var file := _at(front,Vector3(0,y,z),.52*sin(j*4.1))
-		file.rotation.x = .017*cos(j*3.205)
-		_b(file,Vector3(0,-.009,0),Vector3(.51,.245,.011),"khaki" if j%3 else "box")
-		_b(file,Vector3(.006,.106,.006),Vector3(.476,.042,.006),"ivory" if j%4 else "paper")
-		_b(file,Vector3(.002,-.006,.009),Vector3(.507,.229,.003),"khaki" if j%3 else "box")
-		_b(file,Vector3(x,.132,.005),Vector3(.11,.038,.006),"ticket" if j%4 else "ivory")
-		_insert(file,Vector3(x,.14,.01),Vector2(.098,.019),8+j%4 if archived else j%8)
+	fittings.place(self,front,"folders_brown" if archived else "folders_green")
 	if archived:
+		# The relief register lies on the first folders, where it was put down.
 		var copy := _at(front,Vector3(.006,.133,.409),-2.)
 		copy.rotation.x = -1.227
-		_b(copy,Vector3.ZERO,Vector3(.454,.178,.006),"paper")
-		_form(copy,Vector3(0,0,.004),Vector2(.445,.171),13,0.,.004)
 		_hit(copy,Vector3.ZERO,Vector3(.483,.194,.064),"archive")
 	_hit(front,Vector3(0,0,.625),Vector3(.593,.351,.098),"archive" if archived else "cabinet")
-
-func _box_file(node: Node3D,index := 15) -> void:
-	var bottom := _at(node,Vector3.ZERO)
-	_b(bottom,Vector3(0,.144,0),Vector3(.413,.288,.496),"box")
-	_form(bottom,Vector3(0,.133,.249),Vector2(.406,.259),1 if index==12 else 0)
-	for k in [-1.,1.]:
-		_form(bottom,Vector3(k*.207,.134,0),Vector2(.487,.26),2).rotation.y=k*PI*.5
-	var lid := _at(node,Vector3(0,.291,.006),sin(index*6.41)*.99)
-	_b(lid,Vector3.ZERO,Vector3(.428,.063,.511),"tape")
-	_b(lid,Vector3(0,-.032,.002),Vector3(.422,.006,.502),"strap")
-	_b(lid,Vector3(0,.034,0),Vector3(.073,.005,.51),"khaki")
-	_b(lid,Vector3(.116,-.012,.258),Vector3(.079,.079,.006),"khaki").rotation.z=.041
-	_b(lid,Vector3(-.114,.001,.258),Vector3(.111,.035,.005),"box").rotation.z=-.021
-	for i in 5:
-		_b(lid,Vector3(-.097+.01*i,.001,.262),Vector3(.005,.019,.002),"strap" if i%2 else "grille")
-	_b(bottom,Vector3(0,.204,.248),Vector3(.101,.016,.006),"strap")
-	_b(bottom,Vector3(0,.109,.25),Vector3(.244,.054,.005),"ivory")
-	_insert(bottom,Vector3(0,.109,.254),Vector2(.24,.05),index,1.1)
-	if index==12:
-		_form(bottom,Vector3(.134,.181,.251),Vector2(.104,.048),3,6.8,.007)
-
-func _binders(node: Node3D, count: int) -> void:
-	var sizes := [.061,.072,.057,.069,.067,.056,.071]
-	var x := -.0354*count
-	for i in count:
-		var h := .322+cos(i*4.51)*.019
-		var w: float = sizes[i%7]
-		var binder := _at(node,Vector3(x+w*.5,.001,sin(i*7.2)*.028),1.3*sin(i*3.5))
-		x+=w+.006
-		binder.rotation.z = -.023*sin(i*1.4)+.065
-		var tone: String = ["seal","wine","green"][i%3]
-		_b(binder,Vector3(0,h*.49,0),Vector3(w-.011,h-.018,.224),"paper")
-		for k in [-1.,1.]:
-			_b(binder,Vector3(k*(w*.5-.002),h*.5,0),Vector3(.004,h,.259),tone)
-		_b(binder,Vector3(0,h*.5,.124),Vector3(w,h,.013),tone)
-		_form(binder,Vector3(0,h*.5,.132),Vector2(w-.001,h-.004),4+i%3)
-		_form(binder,Vector3(0,h-.011,0),Vector2(w-.011,.216),7).rotation.x=-PI/2.
-		_insert(binder,Vector3(0,h*.605,.134),Vector2(.081,.027),24+i%4,-90.)
-		_c(binder,Vector3(0,h*.243,.135),.015,.006,"steel",true)
-		_c(binder,Vector3(0,h*.243,.139),.012,.005,"rubber",true)
-		if i in [1,4,5]:
-			_b(binder,Vector3(.006,h-.006,.038),Vector3(.004,.034,.069),"ticket" if i%2 else "red")
 
 func _breakers() -> void:
 	var cabinet := _at(self,Vector3(3.7,1.4,2.64),-90.)
 	_shade(cabinet,Vector3(.049,-.061,.031),Vector2(.98,1.34),true,true)
-	for i in 3:
-		var x := -.124+.111*i
-		_c(cabinet,Vector3(x,.859,.058),.021,1.057,"iron")
-		_c(cabinet,Vector3(x,.917,.058),.027,.043,"steel")
-		_c(cabinet,Vector3(x,-.646,.061),.017,.738,"iron")
-	_b(cabinet,Vector3(0,0,.078),Vector3(.493,.703,.151),"grille")
-	_b(cabinet,Vector3(0,0,.158),Vector3(.461,.657,.026),"enamel")
-	_b(cabinet,Vector3(0,.014,.178),Vector3(.367,.354,.019),"seal")
-	_card(cabinet,Vector3(0,.267,.175),Vector2(.329,.093),"breaker")
-	_card(cabinet,Vector3(0,-.241,.175),Vector2(.295,.061),"panel_card")
-	_b(cabinet,Vector3(.429,.093,.068),Vector3(.236,.308,.095),"iron")
-	_card(cabinet,Vector3(.429,.093,.117),Vector2(.215,.286),"supply")
-	_insert(cabinet,Vector3(-.058,-.12,.191),Vector2(.178,.041),21)
-	_insert(cabinet,Vector3(-.058,.125,.191),Vector2(.178,.035),20)
-	_b(cabinet,Vector3(0,-.945,.071),Vector3(.392,.223,.125),"grille")
-	_b(cabinet,Vector3(0,-.946,.134),Vector3(.364,.199,.016),"arch")
-	_insert(cabinet,Vector3(0,-.941,.145),Vector2(.128,.035),22)
-	for s in [-1.,1.]:
-		_c(cabinet,Vector3(.147*s,-.942,.146),.009,.016,"steel",true)
+	fittings.place(self,cabinet,"breaker")
 	_trip = _at(cabinet,Vector3(-.059,0,.192),0,true)
-	for k in [-1.,1.]:
-		_b(_trip,Vector3(.064*k,0,.054),Vector3(.023,.029,.131),"steel")
-		_c(cabinet,Vector3(-.059*k,.38,.093),.018,.032,"iron")
-		for j in [-1.,1.]:
-			_c(cabinet,Vector3(k*.202,j*.297,.175),.009,.009,"steel",true)
-	_c(_trip,Vector3(0,0,.127),.03,.179,"red").rotation.z = PI/2.
+	fittings.place(self,_trip,"trip")
 	for j in 4:
-		_c(cabinet,Vector3(.126,.114-j*.071,.19),.022,.021,"grille",true)
-		_c(cabinet,Vector3(.126,.114-j*.071,.203),.014,.011,"ruby" if j==3 else "online",true)
+		_c(cabinet,Vector3(.126,.114-j*.071,.194),.0125,.009,"ruby" if j==3 else "online",true,.008)
 	_hit(cabinet,Vector3(0,0,.163),Vector3(.52,.718,.279),"breaker")
-	var alert := _at(cabinet,Vector3(0,.773,.103))
-	_b(alert,Vector3.ZERO,Vector3(.285,.172,.1),"grille")
-	_c(alert,Vector3(0,0,.093),.074,.124,"ruby",true)
-	for i in range(-2,3):
-		_b(alert,Vector3(.029*i,0,.161),Vector3(.006,.156,.008),"steel")
 
 func _entry() -> void:
 	threshold.build(self)
@@ -966,106 +753,23 @@ func _sync_stencil(state: Dictionary, camera: Camera3D) -> void:
 
 func _staff() -> void:
 	var counter := _at(self,Vector3(-2.553,0,3.976),180.)
-	_b(counter,Vector3(0,.447,.288),Vector3(1.856,.846,.545),"strap")
-	_b(counter,Vector3(0,.886,.309),Vector3(1.957,.063,.632),"oak")
-	_b(counter,Vector3(0,.937,.048),Vector3(1.938,.086,.074),"trim")
 	_hit(counter,Vector3(0,.452,.3),Vector3(1.937,.915,.615))
 	_shade(counter,Vector3(0,.004,.53),Vector2(2.496,.99),false,true)
-	for i in 4:
-		var x := -.681+i*.454
-		_b(counter,Vector3(x,.466,.564),Vector3(.446,.746,.026),"wainscot")
-		_b(counter,Vector3(x,.469,.577),Vector3(.407,.703,.011),"enamel")
-		_c(counter,Vector3(x+(.168 if i%2==0 else -.168),.749,.599),.02,.043,"brass",true)
-	var pinboard := _at(counter,Vector3(-.352,1.734,.058))
-	_shade(pinboard,Vector3(.014,-.038,-.031),Vector2(1.227,.984),true,true)
-	_b(pinboard,Vector3.ZERO,Vector3(1.097,.784,.035),"strap")
-	_b(pinboard,Vector3(0,0,.021),Vector3(1.049,.74,.014),"cork")
-	_memo(pinboard,Vector3(-.32,.066,.036),"notice",-4.)
-	_memo(pinboard,Vector3(-.038,.13,.044),"fax",6.1)
-	_shade(pinboard,Vector3(.281,-.073,.03),Vector2(.365,.492),true,true)
-	_shade(pinboard,Vector3(-.131,-.196,.031),Vector2(.267,.274),true,true)
-	_shade(pinboard,Vector3(.346,.209,.031),Vector2(.225,.161),true,true)
-	_form(pinboard,Vector3(.278,-.044,.047),Vector2(.286,.365),10,-2.4,.016)
-	_form(pinboard,Vector3(-.144,-.174,.057),Vector2(.203,.191),11,-7.4,.019)
-	_form(pinboard,Vector3(.33,.228,.036),Vector2(.166,.122),15,4.6,.016)
-	for pos in [Vector3(-.14,-.103,.064),Vector3(.337,.271,.045),Vector3(.283,.122,.061)]:
-		_c(pinboard,pos,.009,.017,"red",true)
-		_ball(pinboard,pos+Vector3.BACK*.011,Vector3(.017,.017,.013),"wine")
-	# Wire basket in-tray and a scatter of misplaced requisition forms.
-	for i in 2:
-		var tier := _at(counter,Vector3(-.584,.93+i*.074,.303))
-		_b(tier,Vector3.ZERO,Vector3(.377,.014,.33),"seal")
-		for k in [-1.,1.]:
-			_b(tier,Vector3(k*.187,.026,0),Vector3(.011,.075,.33),"iron")
-		_b(tier,Vector3(0,.025,0),Vector3(.294,.046,.245),"ivory")
-		for j in 4:
-			_b(tier,Vector3(0,.051+j*.002,.028),Vector3(.291,.002,.231),"paper" if j%2==0 else "khaki").rotation.y=.037*j
-		var top := _at(tier,Vector3(.012,.059,.022),-7.1)
-		_form(top,Vector3.ZERO,Vector2(.219,.296),9 if i else 8,0.,.013).rotation.x=-PI/2.
-	_binders(_at(counter,Vector3(-.099,.918,.213)),6)
-	_stationery(counter)
-	var coffee := _at(counter,Vector3(.692,.92,.28),-8.)
-	# Two grounded sockets and the old rubber-insulated mains flex.
-	var point := _at(counter,Vector3(.331,1.183,.033))
-	_b(point,Vector3.ZERO,Vector3(.085,.127,.019),"ivory")
-	for s in [-1.,1.]:
-		_c(point,Vector3(0,.028*s,.013),.021,.009,"paper",true)
-		for k in [-1.,1.]:
-			_b(point,Vector3(k*.006,.028*s+.004,.019),Vector3(.003,.009,.003),"iron")
-		_c(point,Vector3(0,.028*s-.007,.018),.003,.004,"iron",true)
-	_c(point,Vector3(0,-.027,.037),.022,.038,"seal",true)
-	var previous := Vector3(0,-.027,.056)
-	var inlet := coffee.transform*Vector3(-.045,.062,-.177)-point.position
-	for i in range(1,14):
-		var t := float(i)/13.
-		var next := Vector3(0,-.027,.056).bezier_interpolate(Vector3(0,-.041,.21),Vector3(.14,-.29,.062),inlet,t)
-		var segment := _c(point,(previous+next)*.5,.005,previous.distance_to(next)+.003,"seal")
-		segment.basis = Basis(Quaternion(Vector3.UP,(next-previous).normalized()))
-		previous = next
-	breakroom.brewer(self,coffee,counter)
-	equipment.rack(self)
-	# Emergency stores and a battered wastebasket.
-	var bin := _at(self,Vector3(-1.43,0,3.367))
-	_shade(bin,Vector3(0,.0026,0),Vector2(.613,.613))
-	_c(bin,Vector3(0,.189,0),.116,.374,"iron",false,.15)
-	_c(bin,Vector3(0,.37,0),.157,.019,"grille")
-	_c(bin,Vector3(0,.382,0),.139,.005,"rubber")
-	for i in 4:
-		var paper := SphereMesh.new()
-		paper.radial_segments = 11
-		paper.rings = 6
-		var raw := paper.get_mesh_arrays()
-		var v: PackedVector3Array = raw[Mesh.ARRAY_VERTEX]
-		for k in v.size():
-			v[k] *= Vector3(.108,.107,.134)*(.91+.28*sin(k*8.54+i))
-		raw[Mesh.ARRAY_VERTEX] = v
-		var wad := ArrayMesh.new()
-		wad.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,raw)
-		_piece(bin,wad,Vector3(sin(i*1.57)*.071,.394+.01*i,cos(i*1.57)*.074),"ivory" if i%2 else "paper")
-	_hit(bin,Vector3(0,.194,0),Vector3(.288,.388,.288))
-
-func _stationery(counter: Node3D) -> void:
-	# A grocery receipt, its cash slip and a coffee ring survive the shift.
-	var slip := _at(counter,Vector3(.017,.921,.471),-27.)
-	_form(slip,Vector3.ZERO,Vector2(.085,.172),14,0.,.011).rotation.x=-PI/2.
+	_shade(counter,Vector3(-.338,1.696,-.018),Vector2(1.227,.984),true,true)
+	for piece in ["counter","on_counter","cork_board","trays","stationery"]:
+		fittings.place(self,counter,piece)
 	_card(counter,Vector3(.304,.919,.517),Vector2(.147,.147),"coffee_ring").rotation.x=-PI/2.
-	_shade(counter,Vector3(.327,.9195,.427),Vector2(.174,.136))
-	_shade(counter,Vector3(.017,.919,.471),Vector2(.161,.243))
 	_shade(counter,Vector3(-.083,.919,.227),Vector2(.727,.484),false,true)
 	_shade(counter,Vector3(-.572,.919,.302),Vector2(.548,.474),false,true)
-	for i in 3:
-		var pen := _at(counter,Vector3(-.239,.931,.408+.039*i),8.1-13.7*i)
-		for p in [[0.,.134,.006,"wine" if i==0 else "green" if i==1 else "ticket"],[.073,.014,.0063,"steel"],[.088,.016,.005,"red" if i==2 else "seal"],[-.071,.012,.003,"ivory"]]:
-			_c(pen,Vector3(p[0],0,0),p[2],p[1],p[3]).rotation.z=PI/2.
-		var cap := _b(pen,Vector3(.053,.008,0),Vector3(.047,.002,.004),"steel")
-		cap.rotation.z=.07
-		_shade(pen,Vector3(0,-.011,0),Vector2(.209,.038),false,true)
-	# Bind the top incident forms with a bent black clip.
-	var clip := _at(counter,Vector3(-.553,1.075,.435),-9.)
-	_b(clip,Vector3.ZERO,Vector3(.046,.022,.022),"seal")
-	for side in [-1.,1.]:
-		_b(clip,Vector3(.012*side,.017,.014),Vector3(.002,.032,.002),"steel").rotation.z=.183*side
-	_b(clip,Vector3(0,.033,.014),Vector3(.022,.002,.002),"steel")
+	var coffee := _at(counter,Vector3(.692,.92,.28),-8.)
+	breakroom.brewer(self,coffee,counter)
+	equipment.rack(self)
+	# The night's wads in a battered wastebasket, and one that missed it.
+	var bin := _at(self,Vector3(-1.43,0,3.367),24.)
+	_shade(bin,Vector3(0,.0026,0),Vector2(.613,.613))
+	_hit(bin,Vector3(0,.194,0),Vector3(.288,.388,.288))
+	fittings.place(self,bin,"bin")
+	fittings.place(self,_at(self,Vector3(-1.63,0,3.09)),"wad")
 
 func _seat() -> void:
 	var stem := _at(self,Vector3(-2.055,0,2.626))
@@ -1157,18 +861,16 @@ func _basin() -> void:
 	var bucket := _at(self,Vector3(-2.738,0,2.657))
 	_hit(bucket,Vector3(0,.13,0),Vector3(.296,.26,.296))
 	_shade(bucket,Vector3(0,.004,0),Vector2(.712,.594))
-	_c(bucket,Vector3(0,.133,0),.124,.262,"paint",false,.158)
-	_c(bucket,Vector3(0,.261,0),.16,.015,"iron")
-	_finish("rainwater","4c6568",.116,.17)
-	_c(bucket,Vector3(0,.268,0),.148,.006,"rainwater")
-	_finish("spray","9dbdbe",.21,.14)
-	_c(bucket,Vector3(0,.025,0),.131,.019,"iron")
-	for side in [-1.,1.]:
-		_c(bucket,Vector3(.151*side,.226,0),.016,.034,"grille").rotation.z=PI/2.
-		_b(bucket,Vector3(.162*side,.175,.034),Vector3(.006,.127,.006),"steel").rotation.x=-.58
-	_b(bucket,Vector3(0,.122,.074),Vector3(.329,.007,.007),"steel")
-	_c(bucket,Vector3(0,.122,.085),.014,.145,"oak").rotation.z=PI/2.
-	var water := _at(bucket,Vector3(0,.274,0),0,true)
+	_water = ShaderMaterial.new()
+	_water.shader = preload("res://world/pail_water.gdshader")
+	_water.set_shader_parameter("grit",preload("res://world/finishes/hall_paint_grit.png"))
+	_water.set_shader_parameter("middle",Vector2(-2.738,2.657))
+	var pool := _finish("rainwater","2b251c",.08)
+	pool.albedo_texture = preload("res://world/finishes/hall_paint_grit.png")
+	_surface[pool] = _water
+	fittings.place(self,_at(bucket,Vector3.ZERO,-31.),"bucket")
+	_finish("spray","6f7672",.12)
+	var water := _at(bucket,Vector3(0,.2712,0),0,true)
 	for i in 2:
 		var mesh := TorusMesh.new()
 		mesh.inner_radius = .122
@@ -1177,7 +879,7 @@ func _basin() -> void:
 		mesh.ring_segments = 5
 		_ripples.append(_piece(water,mesh,Vector3.ZERO,"spray"))
 	for i in 5:
-		_splashes.append(_ball(water,Vector3.ZERO,Vector3(.005,.009,.005),"spray"))
+		_splashes.append(_ball(water,Vector3.ZERO,Vector3(.0032,.0055,.0032),"spray"))
 	_ripple(1.)
 
 func leak_impact() -> void:
@@ -1185,11 +887,12 @@ func leak_impact() -> void:
 
 func _ripple(seconds: float) -> void:
 	_drip_time = seconds
+	_water.set_shader_parameter("drip",seconds)
 	for i in _ripples.size():
 		var phase := clampf((seconds-.105*i)*1.62,0.,1.)
 		_ripples[i].visible = phase > 0. and phase < 1.
-		_ripples[i].scale = Vector3(phase+.008,.6,phase+.008)
-		_ripples[i].position.y = -.0026*phase*phase
+		_ripples[i].scale = Vector3(phase+.008,.16*(1.-phase)+.02,phase+.008)
+		_ripples[i].position.y = -.0009*phase
 	for i in _splashes.size():
 		var speed := .58 + .117*i
 		var height := speed*seconds - 4.905*seconds*seconds

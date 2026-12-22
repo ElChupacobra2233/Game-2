@@ -42,30 +42,22 @@ void fragment(){
 	if(abs(abs(local.x)-.242)<.00041 && local.y>1.262 && local.y<1.357 && abs(face.x)>.92){
 		ink=texture(service,vec2(.5-sign(local.x)*local.z/.512,.75+(1.365-local.y)/.512));
 	}
-	enamel=mix(enamel,ink.rgb*(.81+.27*dust.r),ink.a);
+	// Labels brown in the heat of the set, and lose what sleeves rub off.
+	float scuff=smoothstep(.55,.74,dust.g+.45*dust.b);
+	ink.rgb=mix(ink.rgb,ink.rgb*vec3(.74,.63,.46),.35+.5*dust.r)*(.72+.24*dust.r);
+	ink.rgb=mix(ink.rgb,vec3(.40,.37,.30),.16*scuff);
+	enamel=mix(enamel,ink.rgb,ink.a);
 	metal*=1.-ink.a;
-	// The punched rails have one round opening above each narrow slot.
-	// Corrosion follows the bare, burred margin of the opening.
-	float inside=.0;
-	float pixel=clamp(length(fwidth(local.xy))*.72,.00015,.0017);
-	if(abs(abs(local.x)-.284)<.023 && abs(local.z)>.248 && local.y>.151 && local.y<1.68) {
-		vec2 cut=vec2(abs(local.x)-.284,mod(local.y-.174+.0225,.045)-.0225);
-		float well=length(cut-vec2(.0,.006))-.00846;
-		float shaft=length(vec2(cut.x,cut.y-clamp(cut.y,-.008,.006)))-.00536;
-		float slot=min(well,shaft);
-		inside=1.-smoothstep(-.67*pixel,.67*pixel,slot);
-		float pinch=1.-smoothstep(.00016,.00125,abs(slot-.00082));
-		float burr=1.-smoothstep(.00044,.0082,min(abs(slot),abs(.02-abs(cut.x))));
-		float rust=smoothstep(.35,.64,dust.g+.61*(dust.r-.48)+.21*burr);
-		metal=mix(metal,.538,.73*pinch+.24*rust);
-		enamel=mix(enamel,vec3(.281,.157,.079),burr*rust);
-		enamel=mix(enamel,vec3(.731,.665,.571),pinch*rust);
-		enamel*=1.-.934*inside;
-		metal*=1.-inside;
-	}
+	// Nobody dusts a set that is never switched off. It lies on the case and
+	// clings below the vents and round the feet of the labels.
+	vec3 slow=texture(patina,local.xy*.41+local.zz*vec2(.23,.31)+.17).rgb;
+	float lying=smoothstep(.55,.95,room_normal.y)*clamp(.25+1.1*slow.g+.4*(dust.r-.4),0.,.85);
+	float film=.30*smoothstep(.30,.72,slow.r+.25*(dust.r-.5))*(1.-.6*metal);
+	enamel=mix(enamel,vec3(.345,.330,.298),max(lying,.55*film));
 	float cavity=(1.-.16*exp(-abs(local.y-1.211)*74.))*(1.-.45*bezel);
 	float rough=clamp(.50+(dust.g-.5)*.31-.185*bare+.09*metal-.05*skirt,.19,.79);
-	float solid=mix(bare,.72,metal)*(1.-inside)*(1.-.93*ink.a);
+	rough=mix(rough,.90,max(lying,.7*film));
+	float solid=mix(bare,.72,metal)*(1.-.93*ink.a)*(1.-lying);
 	float h=dot(dust,vec3(.000047,.000136,.000118));
 	vec3 dpdx=dFdx(VERTEX);
 	vec3 dpdy=dFdy(VERTEX);

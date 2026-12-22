@@ -49,6 +49,7 @@ func _ready() -> void:
 	add_child(unit)
 	_vinyl.shader=preload("res://world/task_chair.gdshader")
 	_vinyl.set_shader_parameter("vinyl",preload("res://world/finishes/vinyl.png"))
+	_vinyl.set_shader_parameter("folds",preload("res://world/finishes/room_set_folds.png"))
 	for part: MeshInstance3D in unit.find_children("*","MeshInstance3D",true,false):
 		part.material_override=_vinyl
 	_seat=unit.get_node("Seat")

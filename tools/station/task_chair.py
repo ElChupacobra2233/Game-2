@@ -1,6 +1,6 @@
 """The dispatcher's armless service swivel, modelled in metres.
 
-Run blender -b --factory-startup -t 1 --python tools/station/task_chair.py.
+Run python3 tools/station/task_chair.py with bpy, numpy and mitsuba installed.
 Coordinates follow the Godot room. The seat points towards negative Z.
 """
 from math import pi,sin,cos,sqrt,exp,copysign
@@ -8,6 +8,10 @@ from pathlib import Path
 import bpy
 import bmesh
 from mathutils import Vector as V, Matrix
+import sys
+
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from settle import settle
 
 OUT=Path(__file__).resolve().parents[2]/"game/world/task_chair.glb"
 bpy.ops.object.select_all(action='SELECT')
@@ -272,13 +276,14 @@ def back():
         angle=-1.281+.036*k
         tape.append([pad(s,d,angle) for s,d in [(.94,.056),(.983,.041),(1.008,.025),
                      (1.011,.006),(1.012,-.012),(.986,-.025),(.948,-.034),(.90,-.04)]])
+    # One sheet, so that all of it agrees on which side is out.
+    start,wide=len(p.pts),len(tape[0])
+    p.pts.extend(q for row in tape for q in row)
     for j in range(len(tape)-1):
-        for k in range(len(tape[0])-1):
-            a=len(p.pts)
-            p.pts.extend([tape[j][k],tape[j+1][k],tape[j+1][k+1],tape[j][k+1]])
-            p.face([a,a+1,a+2,a+3],patch)
+        for k in range(wide-1):
+            a=start+j*wide+k
+            p.face([a,a+wide,a+wide+1,a+1],patch)
     p.finish()
-
 
 
 def export(path):
@@ -294,3 +299,4 @@ if __name__ == "__main__":
     bottom()
     back()
     export(OUT)
+    settle(OUT,stands={"Caster":[(sin(a)*.287,0,cos(a)*.287) for a in (2*pi*i/5+.17 for i in range(5))]})
