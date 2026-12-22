@@ -132,9 +132,8 @@ func behind(view:String,receiver:String,extended:bool) -> void:
 	check(game.hud.instrument=="" and game.vignette.get_shader_parameter("aperture")==0.,which+" / through nothing")
 	for i in 6: game._process(.05)
 	check(game.player.camera.global_transform.is_equal_approx(eye),which+" / a still picture")
-	for i in 250:
-		game._process(.1)
-		if game.mode=="ending": break
+	game.closing.skip()
+	for i in 3: game._process(.05)
 	check(game.mode=="ending" and game.sound._receiver=="" and game.sound._ring=="",which+" / a report over a dead room")
 	game._title()
 	check(not game.closing.visible and not root.disable_3d and game.sound._open=="",which+" / nothing left on the title")

@@ -149,7 +149,9 @@ func _finalize() -> void:
 				check(level(tape("gone")-.15,tape("gone"))>-30.,"in the middle of the bell")
 			else:
 				check(at("open")>2.79 and at("open")<3.1 and at("voice")>3.69 and at("voice")<4.,"picked up at %.2f, a voice at %.2f"%[at("open"),at("voice")])
-				var open := level(tape("open")+.7,tape("voice")-.05)
+				# The recording can run behind the wall. The line has come up by the
+				# last quarter of the wait.
+				var open := level(lerpf(tape("open"),tape("voice"),.75),tape("voice")-.03)
 				check(open>-60. and open<-32.,"an open line %.1f"%open)
 				var voice := level(tape("voice")+.2,tape("gone"))
 				check(voice>open+12.,"somebody on it %.1f"%voice)
