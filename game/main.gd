@@ -382,6 +382,7 @@ func _sync(dt:=0.) -> void:
 		state.breath = director.last.breath
 	elif shift.state.seen.has("knocked") and shift.state.get("door_reply","")=="" and shift.ending=="":
 		state.threshold_age=maxf(0.,shift.time-float(shift.state.knock_eta))
+	state.boots = 0. if closing.running else director.boots
 	hud.company = director.last.shows(state.threshold_age) and director.last.faced(player.camera)
 	state.hurried = haste>1.
 	state.clock_heard = director.vigil.ran
