@@ -27,6 +27,7 @@ var key_hint := ""
 var seat_hint := ""
 var seated := false
 var waiting_at_crt := false
+var company := false	# She is looking at somebody at the glass.
 var intro:Control
 var dateline:Label
 var title:Label
@@ -145,15 +146,16 @@ func _place_prompt(id:String) -> void:
 	# Leave the station number, signal lights and keys visible even on battery.
 	prompt_id=id
 	var width:=374. if solid_back.get_meta("enabled",false) else 340.
-	if id in ["radio","notes","photo"]:
+	if id in ["radio","notes","photo","peephole"]:
 		width=maxf(164.,ceilf(prompt.get_combined_minimum_size().x)+44.)
 	prompt_bg.position=Vector2(640.-width*.5,220. if id=="radio" else 396.).round()
 	prompt_bg.size.x=width
 	prompt.size.x=width
 
 func _beside_paper(shape:CollisionShape3D, speaking:bool) -> void:
-	# The photograph and clipboard can both be read from the room. Follow
-	# their existing hit boxes while the player changes stance or leans in.
+	# The photograph and clipboard can both be read from the room, and there
+	# may be somebody behind the glass of the door. Follow the existing hit
+	# boxes while the player changes stance or leans in.
 	var camera:=get_viewport().get_camera_3d()
 	if not camera or not is_instance_valid(shape) or not shape.shape is BoxShape3D: return
 	var span:Vector3=shape.shape.size
@@ -248,7 +250,7 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	if free:
 		if early_tape or not caption_bg.visible: intro_timer = maxf(0,intro_timer-dt)
 		help_timer = maxf(0,help_timer-dt)
-		if intro_timer<=0 and available: task_timer = maxf(0,task_timer-dt)
+		if intro_timer<=0 and available and not company: task_timer = maxf(0,task_timer-dt)
 	else:
 		if help_timer>0: intro_timer = 0
 	if ringing=="waiting" and alert.text=="[ Open line ]": alert_timer = 0.
@@ -258,7 +260,7 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	alert.modulate.a = minf(alert_timer*2,1.0)
 	intro.visible = free and intro_timer>0 and (early_tape or not caption_bg.visible)
 	intro.modulate.a = clampf(minf(5.2-intro_timer,intro_timer)*1.7,0,1)
-	objective.visible = available and guide and (keep_task or task_timer>0) and intro_timer<0.7 and not task.is_empty()
+	objective.visible = available and guide and (keep_task or (task_timer>0 and not company)) and intro_timer<0.7 and not task.is_empty()
 	objective.modulate.a = 1.0 if keep_task else minf(task_timer*2,1)
 	solid_back.visible = objective.visible and solid_back.get_meta("enabled",false)
 	solid_back.modulate.a = objective.modulate.a
@@ -270,6 +272,8 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	bell.visible = free or alert_timer<=0
 	dot.visible = free
 	prompt_bg.visible = free and id!="" and receiver=="" and (intro_timer<=0 or id=="tape")
+	# Words that come through the door have the door to themselves.
+	if id=="peephole" and caption_bg.visible: prompt_bg.visible = false
 	var name_text:String = VERBS.get(id,id)
 	if id=="crt" and waiting_at_crt and guide and not speaking:
 		name_text="Terminal  /  Review or wait"
@@ -293,12 +297,14 @@ func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:b
 	elif receiver=="red" and instrument in ["atlas","map"]:
 		hook.text = ""
 	elif receiver!="":
-		hook.text = "B  Hang up   X  Skip   View  Log" if use_pad else "%s  Hang up   %s  Skip   %s  Log"%[keys.use,keys.skip,keys.log]
+		# Nothing can be skipped on an open line.
+		var middle:String = "" if not speaking else ("X  Skip   " if use_pad else keys.skip+"  Skip   ")
+		hook.text = "B  Hang up   "+middle+"View  Log" if use_pad else "%s  Hang up   %s%s  Log"%[keys.use,middle,keys.log]
 	elif caption_bg.visible:
 		hook.text = "X  Skip" if use_pad else keys.skip+"  Skip"
 	else:
 		hook.text = ""
 	if caption_bg.visible:
 		place_caption()
-	if prompt_bg.visible and id in ["notes","photo"]:
+	if prompt_bg.visible and id in ["notes","photo","peephole"]:
 		_beside_paper(target_shape,speaking)

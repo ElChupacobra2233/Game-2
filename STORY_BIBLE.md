@@ -27,7 +27,7 @@ In the shorter shift the answer at the door does not end the night. The call abo
 
 She keeps the bolt on and goes back to work, with the hall behind her. The handle turns. A wet step comes from inside. Something breathes. Each time she turns round the room has changed by one fact: a palm on the glass, then an empty pane and boot prints that lead from a bolted door to her chair. Before the stamp the storm holds still. He is at the glass again, the prints are on the floor, and the sentence from the red line comes through the door in her own voice.
 
-The bolt never moves. Nothing in the log, on the terminal or in a caption says who he is or how the prints got in. Once he has stepped back from her answer nothing at the door may change in front of her, and nobody tells her to turn round. A player who never does has only heard it. Leave Vega’s question in the closing scene without an answer.
+The bolt never moves. Nothing in the log, on the terminal or in a caption says who he is or how the prints got in. Once he has stepped back from her answer nothing at the door may change in front of her, and nobody tells her to turn round. A player who never does has only heard it. A player who never looks away hears nothing until the storm stops. Three times there is breath on the glass, on the dry side, and nobody behind it. Leave Vega’s question in the closing scene without an answer.
 
 ## Kit’s cup
 

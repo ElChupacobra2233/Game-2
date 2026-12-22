@@ -29,6 +29,7 @@ var threshold := preload("res://world/threshold.gd").new()
 var entry_contact := preload("res://world/entry_contact.gd").new()
 var operator_chair := preload("res://world/task_chair.gd").new()
 var timeclock := preload("res://world/timeclock.gd").new()
+var _breath := preload("res://world/breath.gd").new()
 var replacement := preload("res://world/relief.gd").new()
 var service: LINE_ROOM
 var _sealed: Node3D
@@ -125,6 +126,8 @@ func _ready() -> void:
 	_furnish(self)
 	# The glass is already on the hall's layer, out of reach of the room lights.
 	wet_floor = _hall.flood(self,[threshold.lino,_water_marks],[find_child("Door sweep",true,false)])
+	threshold.front.add_child(_breath)
+	_breath.bind(_hall)
 	sync({})
 
 func sync(state: Dictionary) -> void:
@@ -165,6 +168,7 @@ func sync(state: Dictionary) -> void:
 	_clock_hands[2].rotation.z = -TAU * fposmod(floor(secs),60.) / 60.
 	timeclock.sync(state,_clock_hands,restored)
 	threshold.sync(state)
+	_breath.sync(state.get("breath"))
 	equipment.sync(state)
 	operator_chair.sync(state,restored or not _initialized)
 	entry_contact.sync(state.get("reduced_flashes",false),restored or state.get("title",false))
