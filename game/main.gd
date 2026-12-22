@@ -296,6 +296,7 @@ func _apply() -> void:
 	player.invert = prefs.invert
 	player.look_speed = prefs.look_speed
 	player.sway = prefs.sway
+	player.torch.sway = prefs.sway/.72
 	player.field = prefs.field
 	dialogue.prefs = prefs
 	environment.tonemap_exposure = prefs.brightness*Atmosphere.EXPOSURE
@@ -304,8 +305,10 @@ func _apply() -> void:
 	if is_instance_valid(feed): feed.material_fx.set_shader_parameter("reduced",prefs.flash_reduce)
 	if is_instance_valid(relay): relay.reduced_flashes=prefs.flash_reduce
 	for light in shadows:
-		light.shadow_enabled = prefs.shadows
-		light.light_specular = Room.SHADOWED if prefs.shadows else .5
+		if light==player.torch: light.casts(prefs.shadows)
+		else:
+			light.shadow_enabled = prefs.shadows
+			light.light_specular = Room.SHADOWED if prefs.shadows else .5
 	get_viewport().msaa_3d = Viewport.MSAA_4X if prefs.msaa else Viewport.MSAA_DISABLED
 	if DisplayServer.get_name()!="headless":
 		get_viewport().scaling_3d_scale=prefs.resolution

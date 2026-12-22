@@ -6,7 +6,7 @@ from scipy import ndimage
 import clay
 DESK = np.array([.1, 1.34, -.4])
 PANE = np.array([0., 1.604, 7.976])
-LAMP = np.array([.767, 1.866, 7.084])
+LAMP = np.array([.792, 1.700, 6.600])
 
 
 def box(at, size):

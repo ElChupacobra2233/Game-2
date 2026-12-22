@@ -55,3 +55,31 @@ room_glow={
 "type": "vec4",
 "value": Vector4(1.2, 0.55, 3, 46)
 }
+torch_beam={
+"type": "sampler2D",
+"value": "res://world/finishes/torch_beam.png"
+}
+torch_at={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+torch_along={
+"type": "vec4",
+"value": Vector4(0, 0, -1, 0)
+}
+torch_patch={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+torch_face={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0.1)
+}
+storm_state={
+"type": "vec4",
+"value": Vector4(0, 1, 0.63, -0.446)
+}
+storm_bolt={
+"type": "vec4",
+"value": Vector4(0.033, 0, -0.999, 0)
+}

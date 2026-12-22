@@ -28,7 +28,7 @@ var _align := false
 var _height := EYE
 var head := Node3D.new()
 var camera := Camera3D.new()
-var torch := SpotLight3D.new()
+var torch := preload("res://world/torch.gd").new()
 var device := 0
 var dead_zone := 0.16
 var keys := preload("res://controls.gd").STANDARD.duplicate()
@@ -87,17 +87,6 @@ func _ready() -> void:
 	camera.fov = field
 	camera.current = true
 	camera.add_child(torch)
-	torch.position = Vector3(0.14, -0.13, -0.08)
-	torch.spot_range = 13.0
-	torch.spot_attenuation = 1.1
-	torch.spot_angle = 22.0
-	torch.spot_angle_attenuation = 1.55
-	torch.light_color = Color("fff0ca")
-	torch.light_energy = 3.15
-	torch.shadow_enabled = true
-	torch.add_to_group(preload("res://world/room.gd").LIVE)
-	torch.shadow_bias = 0.06
-	torch.visible = false
 	reset()
 
 func reset() -> void:

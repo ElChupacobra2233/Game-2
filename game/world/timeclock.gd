@@ -39,9 +39,11 @@ func _ready() -> void:
 		_palette()
 	if not _hall:
 		_hall = preload("res://world/hall.gd").new()
-	_finish("recorder","657668",.57,.16,"paint",.67)
-	_finish("biscuit","d6c6a7",.65,.07,"paint",.52)
-	_finish("button","953026",.39,.13,"paint",.64)
+	if not _mat.has("tinned"):
+		preload("res://world/threshold.gd").stocks(self)
+	_finish("recorder","4f5d50",.33,.02,"paint",.67)
+	_finish("biscuit","a3957a",.38,.02,"paint",.52)
+	_finish("button","3a1c18",.3,.02,"paint",.64)
 	_finish("floss","a98d54",.91)
 	var body := _at(self,Vector3(.89,1.46,6.88),-90.)
 	_case(body)
@@ -56,83 +58,14 @@ func _part_zone(_point: Vector3) -> int:
 	return HALL
 
 func _case(body: Node3D) -> void:
-	# The heavy recorder sits on an oak mounting board with a lower
-	# ledge. The slim recess and folded sides remain visible in profile.
-	_b(body,Vector3(.106,-.003,.019),Vector3(.616,.54,.014),"strap")
-	_piece(body,_rounded(Vector3(.636,.558,.026)),Vector3(.106,0,.034),"oak")
-	_b(body,Vector3(.106,-.275,.05),Vector3(.633,.018,.024),"oak")
-	_b(body,Vector3(-.002,-.246,.088),Vector3(.379,.024,.093),"strap")
-	_b(body,Vector3(-.002,-.232,.09),Vector3(.375,.007,.094),"steel")
-	for side in [-1.,1.]:
-		_b(body,Vector3(.106+side*.31,.0,.043),Vector3(.011,.539,.011),"strap")
-		_c(body,Vector3(.169*side,-.223,.085),.009,.013,"seal")
-		_c(body,Vector3(.169*side,-.223,.126),.009,.013,"seal")
-	_b(body,Vector3(.106,-.259,.048),Vector3(.635,.019,.011),"strap")
-	_b(body,Vector3(.106,.263,.048),Vector3(.635,.019,.011),"strap")
-	for x in [-.191,.404]:
-		for y in [-.238,.238]:
-			_c(body,Vector3(x,y,.048),.009,.003,"grille",true)
-			_c(body,Vector3(x,y,.05),.006,.005,"brass",true)
-			_b(body,Vector3(x,y,.0529),Vector3(.007,.0014,.0015),"seal").rotation.z=.335
+	# The heavy recorder sits on a timber mounting board with a lower ledge.
+	# Its lead drops to an outlet box above the wainscot.
 	_shade(body,Vector3(-.004,-.034,.048),Vector2(.487,.628),true,true)
-	_b(body,Vector3(0,0,.064),Vector3(.348,.452,.03),"seal")
-	_piece(body,_rounded(Vector3(.357,.463,.104)),Vector3(0,0,.109),"recorder")
-	_b(body,Vector3(0,0,.156),Vector3(.359,.464,.012),"seal")
-	_b(body,Vector3(0,0,.164),Vector3(.354,.461,.013),"steel")
-	_piece(body,_rounded(Vector3(.349,.451,.027)),Vector3(0,0,.178),"recorder")
-	# Hinges and a lock plate on the side nearest the main office.
-	for y in [-.156,.153]:
-		_b(body,Vector3(-.18,y,.139),Vector3(.009,.058,.046),"iron")
-		_c(body,Vector3(-.184,y,.157),.007,.067,"steel")
-		for k in [-1.,1.]:
-			_c(body,Vector3(-.184,y+k*.021,.157),.0077,.017,"grille")
-			_c(body,Vector3(-.185,y+k*.016,.131),.0028,.003,"brass").rotation.z=PI*.5
-	_b(body,Vector3(-.179,-.016,.104),Vector3(.004,.123,.07),"iron")
-	for y in [-.068,.036]:
-		_c(body,Vector3(-.182,y,.104),.0031,.003,"steel").rotation.z=PI*.5
-	for x in [-.146,.146]:
-		for y in [-.194,.194]:
-			_c(body,Vector3(x,y,.191),.006,.006,"steel",true)
-			_b(body,Vector3(x,y,.1948),Vector3(.009,.0016,.001),"seal")
-		for i in 6:
-			var offset:=signf(x)
-			var y:float=-.052+i*.014
-			_b(body,Vector3(.181*offset,y,.106),Vector3(.003,.006,.053),"rubber")
-			_b(body,Vector3(.184*offset,y+.0034,.106),Vector3(.008,.003,.055),"recorder").rotation.z=-.22*offset
-	_b(body,Vector3(0,.178,.195),Vector3(.212,.038,.008),"brass")
-	_printed(body,Vector3(0,.178,.201),Vector2(.209,.035),0,0.,0.,"payroll_badges",3,1)
-	# Mouth of the stamp block and an enamel guide plate.
-	_b(body,Vector3(0,-.101,.201),Vector3(.239,.049,.026),"seal")
-	_b(body,Vector3(0,-.104,.206),Vector3(.214,.017,.026),"rubber")
-	_b(body,Vector3(0,-.125,.212),Vector3(.248,.009,.052),"steel").rotation.x=-.19
-	for x in [-.117,.117]:
-		_b(body,Vector3(x,-.115,.215),Vector3(.012,.036,.05),"chrome")
-	_b(body,Vector3(-.019,-.177,.195),Vector3(.178,.031,.008),"seal")
-	_printed(body,Vector3(-.019,-.177,.201),Vector2(.172,.027),1,0.,0.,"payroll_badges",3,1)
-	_c(body,Vector3(.104,-.179,.201),.017,.024,"chrome",true)
-	_b(body,Vector3(.104,-.179,.214),Vector3(.0035,.016,.002),"seal")
-	# Fabric-covered service lead, fastened above the wainscot.
-	var previous := Vector3(-.121,-.22,.118)
-	for i in range(1,12):
-		var u := i/11.
-		var p := Vector3(-.121-.129*u*u,-.22-.145*sin(2.189*u),.118-.076*smoothstep(.51,1.,u))
-		var span := _c(body,(previous+p)*.5,.0056,previous.distance_to(p)+.002,"seal")
-		span.quaternion = Quaternion(Vector3.UP,previous.direction_to(p))
-		previous=p
-	_b(body,Vector3(-.251,-.337,.038),Vector3(.063,.081,.039),"iron")
-	_c(body,Vector3(-.251,-.337,.061),.016,.014,"rubber",true)
+	_fixture(body,"recorder")
 	_hit(body,Vector3(.111,0,.125),Vector3(.609,.504,.237),"timecard")
 
 func _dial(body: Node3D) -> void:
 	var dial := _at(body,Vector3(0,.037,.194))
-	var shell := _c(dial,Vector3.ZERO,.118,.017,"seal",true)
-	shell.mesh.radial_segments=48
-	var bezel := _ring(dial,Vector3(0,0,.013),.111,.009,"steel")
-	bezel.rotation.x=PI/2.
-	bezel.mesh.rings=48
-	var lip := _ring(dial,Vector3(0,0,.013),.102,.002,"brass")
-	lip.rotation.x=PI/2.
-	lip.mesh.rings=48
 	var face := _finish("ink_recorder","ffffff",.89)
 	face.albedo_texture=load(FINISHES+"payroll_dial.png")
 	_crystal.shader=preload("res://world/payroll_glass.gdshader")
@@ -158,36 +91,35 @@ func _dial(body: Node3D) -> void:
 		var length: float = [.055,.082,.089][k]
 		_b(h,Vector3(0,(length-.014)*.5,0),Vector3([.008,.0047,.0024][k],length+.014,.0018),"red" if k==2 else "seal")
 	_c(dial,Vector3(0,0,.019),.006,.01,"brass",true)
-	_c(dial,Vector3(0,0,.026),.003,.005,"chrome",true)
+	_c(dial,Vector3(0,0,.026),.003,.005,"nickel",true)
 
 func _rack(body: Node3D) -> void:
 	var frame := _at(body,Vector3(.292,0,.05))
 	_shade(frame,Vector3(-.01,-.013,.002),Vector2(.242,.526),true,true)
 	_b(frame,Vector3(0,.023,.008),Vector3(.172,.389,.016),"iron")
 	_b(frame,Vector3(0,.181,.021),Vector3(.161,.029,.008),"biscuit")
-	_printed(frame,Vector3(0,.181,.027),Vector2(.155,.025),2,0.,0.,"payroll_badges",3,1)
 	_b(frame,Vector3(0,.048,.021),Vector3(.135,.212,.008),"seal")
 	for side in [-1.,1.]:
-		_b(frame,Vector3(side*.066,.051,.029),Vector3(.017,.222,.025),"steel")
+		_b(frame,Vector3(side*.066,.051,.029),Vector3(.017,.222,.025),"tinned")
 		_b(frame,Vector3(side*.06,.049,.041),Vector3(.009,.224,.007),"recorder")
 		for y in [-.041,.142]:
 			_c(frame,Vector3(side*.066,y,.043),.004,.005,"brass",true)
 	for i in 3:
 		_b(frame,Vector3(0,-.061-.042*i,.044),Vector3(.154,.035,.022),"recorder")
-		_b(frame,Vector3(0,-.045-.042*i,.057),Vector3(.154,.004,.009),"steel")
+		_b(frame,Vector3(0,-.045-.042*i,.057),Vector3(.154,.004,.009),"tinned")
 		for side in [-1.,1.]:
-			_c(frame,Vector3(side*.064,-.062-.042*i,.055),.003,.007,"steel",true)
+			_c(frame,Vector3(side*.064,-.062-.042*i,.055),.003,.007,"tinned",true)
 	_carriage = _at(body,SLOT,0,true)
 	_slip = _card(_carriage,Vector3.ZERO,Vector2(.112,.168),EARLY,-1.38)
 
 func _crank(body: Node3D) -> void:
-	_c(body,Vector3(.179,-.175,.127),.021,.067,"steel",true)
+	_c(body,Vector3(.179,-.175,.127),.021,.067,"nickel",true)
 	_lever = _at(body,Vector3(.179,-.175,.168),0,true)
 	_c(_lever,Vector3.ZERO,.019,.035,"seal",true)
-	_c(_lever,Vector3(0,0,.019),.008,.009,"chrome",true)
-	_b(_lever,Vector3(.079,0,0),Vector3(.158,.014,.016),"steel")
+	_c(_lever,Vector3(0,0,.019),.008,.009,"nickel",true)
+	_b(_lever,Vector3(.079,0,0),Vector3(.158,.014,.016),"nickel")
 	_c(_lever,Vector3(.149,0,0),.012,.026,"brass").rotation.z=PI/2.
-	_ball(_lever,Vector3(.173,0,0),Vector3(.066,.055,.055),"button")
+	_ball(_lever,Vector3(.173,0,0),Vector3(.058,.048,.048),"seal")
 	_batch_unit(_lever)
 	_pose(0.)
 
@@ -296,7 +228,7 @@ func _claim() -> void:
 	_stub.rotation.z=.06
 	_paper(_stub,"stub")
 	_peg = _hit(peg,Vector3(0,.026,0),Vector3(.29,.385,.112),"ticket")
-	# The loose paper settles on wet tile clear of the drain and door sweep.
+	# The loose paper settles on wet tile clear of the sill and door sweep.
 	_wet = _at(self,WET_AT,168.)
 	_paper(_wet,"wet")
 	_shade(_wet,Vector3(.004,-.001,.003),Vector2(.263,.179))

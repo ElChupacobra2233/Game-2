@@ -4,6 +4,7 @@
 // floor, ceiling and door read a fine map. Everything else reads a volume that
 // also stores which way the light arrives.
 #include "res://world/hall_scale.gdshaderinc"
+#include "res://world/torch.gdshaderinc"
 
 uniform sampler2D hall_light : filter_linear, repeat_disable;
 uniform sampler2D hall_shade : filter_linear, repeat_disable;
@@ -16,7 +17,7 @@ const vec3 HALL_SKY = vec3(.40,.66,1.);
 const vec3 HALL_CAGE = vec3(1.,.165,.036);
 const vec3 HALL_ANNEX = vec3(.80,.95,.93);
 const vec3 HALL_PANE = vec3(0.,1.604,7.976);
-const vec3 HALL_LAMP = vec3(.767,1.866,7.084);
+const vec3 HALL_LAMP = vec3(.792,1.700,6.600);
 const vec3 HALL_DESK = vec3(.1,1.34,-.4);
 // Light from the desk that has already crossed the room several times.
 const float HALL_FILL = .0014;
@@ -70,7 +71,7 @@ bool hall_chart(vec3 p, vec3 g, out vec2 uv) {
 	vec2 at = vec2((p.z-4.)*.25,1.-p.y/2.85);
 	if (g.x*sign(p.x)<-.72 && abs(p.x)>.815) {
 		chart = p.x>0. ? HALL_LANTERN : HALL_COATS;
-	} else if (g.z<-.72 && p.z>7.87) {
+	} else if (g.z<-.72 && p.z>7.882) {	// As deep as the trace looks, see DEPTH in radiance.py.
 		at.x = (p.x+.89)/1.78;
 		chart = HALL_DOOR;
 	} else if (abs(g.y)>.72 && (p.y<.035 || p.y>2.815)) {
@@ -107,8 +108,9 @@ float hall_lobe(vec4 cell, float scale, vec3 n) {
 }
 
 // Whoever looks down the hall stands in the light of the desk behind them.
+// The cabinet and the shelf along the walls are out of that shadow.
 float hall_stood(vec3 p) {
-	return mix(.26,1.,smoothstep(4.,7.3,p.z));
+	return mix(.26,1.,max(smoothstep(4.,7.3,p.z),.75*smoothstep(.34,.56,abs(p.x))));
 }
 
 vec3 hall_coordinates(vec3 p) {
@@ -138,6 +140,7 @@ HallLight hall_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 				*hall_relief(n,g,HALL_LAMP-p,.86*smoothstep(.02,.4,h.sees_lantern));
 		h.room = hall_office*(e.a*hall_relief(n,g,HALL_DESK-p,.7)+HALL_FILL*s.a)*hall_power.z*hall_stood(p)
 				+HALL_ANNEX*annex*hall_power.w;
+		h.room += torch_return(p,n);
 		h.around += .7*h.room;
 		return h;
 	}
@@ -150,6 +153,7 @@ HallLight hall_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 	if (hall_power.w>0.) {
 		h.room += HALL_ANNEX*hall_lobe(hall_cell(at,3.),HALL_FIELD_SCALE.w,n)*hall_power.w;
 	}
+	h.room += torch_return(p,n);
 	h.around += .7*h.room;
 	// The lean of a cell also says how much of its light is a clear view.
 	h.sees_glass = smoothstep(.42,.82,length(sky.rgb*2.-1.));
@@ -233,20 +237,38 @@ vec3 hall_shade_surface(vec3 p, vec3 g, vec3 n, vec3 v, vec3 albedo, float rough
 	return seen;
 }
 
-// The torch is the only engine light on this layer. Add it in linear light
-// too, so its beam falls off and saturates like a real one.
-vec3 hall_beam(vec3 n, vec3 v, vec3 l, vec3 colour, float reach, float rough) {
-	float facing = max(dot(n,l),0.);
-	if (facing<=0. || reach<=0.) return vec3(0.);
-	vec3 half_way = normalize(l+v);
-	float a = max(rough*rough,.02);
-	float nh = max(dot(n,half_way),0.);
+// The curves of the renderer itself, for light that is added after encoding.
+vec3 hall_display(vec3 l) {
+	return max(vec3(1.055)*pow(max(l,vec3(0.)),vec3(.4166667))-vec3(.055),vec3(0.));
+}
+
+vec3 hall_radiance(vec3 s) {
+	return pow((max(s,vec3(0.))+.055)/1.055,vec3(2.4));
+}
+
+// The torch is the only engine light on this layer. The renderer adds a light
+// that throws shadows after encoding for display, so give it the step that the
+// beam makes there. Without shadows it wants the light itself.
+vec3 hall_step(vec3 sum, float tag) {
+	if (abs(tag-TORCH_CASTS)>.004) return sum;
+	return hall_radiance(hall_display(hall_seen+sum)-hall_display(hall_seen));
+}
+
+float hall_facet(float nh, float a) {
 	float d = nh*nh*(a*a-1.)+1.;
-	float ggx = a*a/(3.14159265*d*d);
-	float nv = max(dot(n,v),.05);
-	float vis = .25/mix(facing*nv,1.,a);
-	vec3 fresnel = hall_mirror+(1.-hall_mirror)*pow(1.-max(dot(l,half_way),0.),5.);
-	vec3 light = hall_linear(colour)*reach*reach*facing;
-	vec3 sum = (hall_base+fresnel*min(ggx*vis,24.))*light;
-	return hall_encode(hall_seen+sum)-hall_encode(hall_seen);
+	return a*a/(3.14159265*d*d);
+}
+
+vec3 hall_beam(vec3 n, vec3 v, vec3 l, float attenuation, float rough) {
+	float facing = dot(n,l);
+	if (facing<=0. || attenuation<=0.) return vec3(0.);
+	vec3 h = normalize(l+v);
+	float nh = clamp(dot(n,h),0.,1.);
+	float nv = clamp(dot(n,v),.04,1.);
+	float a = max(rough*rough,.0025);
+	float shape = min(mix(hall_facet(nh,min(1.,a+.022)),hall_facet(nh,min(1.,a+.06)),.42),60.);
+	float shade = .5/(facing*mix(nv,1.,a)+nv*mix(facing,1.,a));
+	vec3 fresnel = hall_mirror+(1.-hall_mirror)*pow(1.-clamp(dot(l,h),0.,1.),5.);
+	vec3 falling = torch_falling(hall_position)*torch_shade(hall_position,attenuation);
+	return (hall_base+3.14159265*fresnel*shape*shade)*facing*falling;
 }

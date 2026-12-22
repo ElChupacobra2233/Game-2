@@ -11,6 +11,7 @@ const Apron = preload("res://storm/apron.gd")
 const County = preload("res://storm/county.gd")
 const Patrol = preload("res://storm/patrol.gd")
 const Pane = preload("res://storm/pane.gd")
+const Night = preload("res://storm/night.gd")
 const Dispatch = preload("res://sim/shift.gd")
 const WEATHER := preload("res://storm/weather.png")
 const GLASS := preload("res://storm/glass.png")
@@ -36,9 +37,8 @@ var _weather_materials: Array[ShaderMaterial] = []
 var _lamps: Array[OmniLight3D] = []
 var _bulbs: Array[MeshInstance3D] = []
 var _shimmer: Array[ShaderMaterial] = []
-var _mirrors: Array[MeshInstance3D] = []
+var _twins := {}	# What the flood mirrors, and the height it stands at.
 var _coats: Array[ShaderMaterial] = []
-var _reflection := ShaderMaterial.new()
 var _patrol := Patrol.new()
 var _yard := preload("res://storm/yard.gd").new()
 var _atmosphere := preload("res://storm/atmosphere.gd").new()
@@ -74,7 +74,7 @@ var _spray: ShaderMaterial
 var _water: ShaderMaterial
 var _fir: ShaderMaterial
 var _orchard: ShaderMaterial
-var _static_mat := StandardMaterial3D.new()
+var _static_mat: ShaderMaterial
 var _electricity := -1.
 var _reflected_lights := -1.
 var _storm := -1.
@@ -101,34 +101,20 @@ func _ready() -> void:
 	_scenery.name = "Bellwether exterior"
 	add_child(_scenery)
 	_rng.seed = 199711
-	_static_mat.vertex_color_use_as_albedo = true
-	_static_mat.vertex_color_is_srgb = true
-	_static_mat.roughness = .59
-	_static_mat.metallic = .14
-	_static_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_reflection.shader = preload("res://storm/reflection.gdshader")
+	_static_mat = _weather("night_work",true)
 	_skyline()
 	_forest()
 	var row := preload("res://storm/orchard.glb").instantiate()
-	_orchard = _weather("orchard",true)
-	_coats.append(_orchard)
-	_add(row.get_node("AppleRow").mesh,"Winter apples",_orchard)
+	_orchard = _weather("night_orchard",true)
+	_mirror(_add(row.get_node("AppleRow").mesh,"Winter apples",_orchard))
 	row.free()
-	# Only the old forked trunks are large enough to carry through the ripples.
-	var trunks := Batch.new()
-	for p: Vector3 in [Vector3(-8.39,-.68,-11.51),Vector3(-6.79,-.68,-13.12)]:
-		var fork := p+Vector3(.03,2.13,.13)
-		trunks.rod(p,fork,.156,WOOD,7,.091)
-		trunks.rod(fork,fork+Vector3(.16,1.6,.0),.089,WOOD,6,.037)
-		trunks.rod(fork,fork+Vector3(.71,1.21,-.18),.071,WOOD,6,.03)
-	_mirror(trunks.mesh())
 	_tower()
 	_parking_lot()
 	_vehicle()
 	var reserve := County.new()
 	var lamps := reserve.build(self)
 	_yard.build(self)
-	_drift = _weather("flotsam",true)
+	_drift = _weather("night_drift",true)
 	_spill = _add(preload("res://storm/flotsam.gd").new().make(),"Orchard drift",_drift)
 	_watcher()
 	_rain()
@@ -147,8 +133,6 @@ func _weather(name_: String, cloud_map := false) -> ShaderMaterial:
 	mat.shader = load("res://storm/" + name_ + ".gdshader")
 	if cloud_map:
 		mat.set_shader_parameter("weather", WEATHER)
-	if name_ in ["sky","valley","fir","groundmist","water"]:
-		_atmosphere.reflect_flash(mat)
 	_weather_materials.append(mat)
 	return mat
 
@@ -164,10 +148,24 @@ func _add(mesh: Mesh, label: String, material: Material=null,
 	_scenery.add_child(obj)
 	return obj
 
-func _mirror(mesh: Mesh) -> void:
-	var mirror := _add(mesh,"Broken reflection",_reflection)
-	mirror.scale = Vector3(1.,-1.,1.)
-	_mirrors.append(mirror)
+## The flood shows whatever stands in it a second time, upside down. The twin
+## takes the mesh and the materials, and storm/night.gdshaderinc lights it as if
+## it stood upright. Call this once the original is in its place.
+func _mirror(obj: MeshInstance3D) -> MeshInstance3D:
+	var twin := _add(obj.mesh,"Reflection",obj.material_override)
+	if not obj.material_override:
+		twin.material_override = null
+		for i in obj.get_surface_override_material_count():
+			twin.set_surface_override_material(i,obj.get_surface_override_material(i))
+	var stood := obj.transform
+	var above := obj.get_parent()
+	while above is Node3D and above!=_scenery:
+		stood = above.transform*stood
+		above = above.get_parent()
+	twin.transform = Transform3D(Basis.from_scale(Vector3(1.,-1.,1.))*stood.basis,stood.origin)
+	twin.extra_cull_margin = obj.extra_cull_margin
+	_twins[twin] = stood.origin.y
+	return twin
 
 func _light(label: String, pos: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D:
 	var light := OmniLight3D.new()
@@ -187,14 +185,13 @@ func _skyline() -> void:
 	sky.height = 384.
 	sky.radial_segments = 32
 	sky.rings = 12
-	var overcast := _weather("sky", true)
+	var overcast := _weather("night_sky", true)
 	overcast.render_priority = -20
 	_add(sky, "November", overcast)
 	_atmosphere.build(self)
 	# Cylindrical angular relief over the real, nearer fir stands.
 	var mountains := Batch.new()
-	var relief := _weather("valley",true)
-	relief.set_shader_parameter("relief",preload("res://storm/relief.png"))
+	var relief := _land(2,preload("res://storm/relief.png"))
 	for i in range(256):
 		var a := TAU*i/256.-PI
 		var b := a+TAU/256.
@@ -213,7 +210,13 @@ func _skyline() -> void:
 			var low := Vector3.DOWN*13.1
 			mountains.quad(near+west,far+east,far+low,near+low,Color.BLACK,
 					.688-.61*i/256.,.688-.61*(i+1)/256.)
-	_add(mountains.mesh(), "Cascade foothills", relief)
+	_mirror(_add(mountains.mesh(), "Cascade foothills", relief))
+
+func _land(kind: int, shape: Texture2D = null) -> ShaderMaterial:
+	var mat := _weather("night_land",true)
+	mat.set_shader_parameter("kind",kind)
+	if shape: mat.set_shader_parameter("shape",shape)
+	return mat
 
 func _headland(trees: Batch, grove: Batch) -> void:
 	# Deep timber on the high bench. Keep a notch under the relay site and
@@ -311,8 +314,8 @@ func _headland(trees: Batch, grove: Batch) -> void:
 			var u := _rng.randi_range(0,3)*.25
 			trees.quad(tip-width,tip+width,root+width,root-width,Color.WHITE,u,u+.25)
 			grove.rod(root,root.lerp(tip,.521),.142,WOOD,6,.059)
-	_high_bench = _weather("timber",true)
-	_add(shelf.mesh(),"High bench",_high_bench)
+	_high_bench = _land(0)
+	_mirror(_add(shelf.mesh(),"High bench",_high_bench))
 	_rng.state = backup
 
 func _forest() -> void:
@@ -386,12 +389,10 @@ func _forest() -> void:
 		var tip := shrub + Vector3.UP * _rand(.84,2.24)
 		var u := (i%4)*.25
 		trees.quad(tip-width,tip+width,shrub+width,shrub-width,Color.WHITE,u,u+.25)
-	_add(bank.mesh(),"Drainage channel",_weather("bank",true))
-	_fir = _weather("fir")
-	_fir.set_shader_parameter("tree", FIR)
-	_fir.set_shader_parameter("valley",true)
-	_add(trees.mesh(), "Second growth", _fir)
-	_add(grove.mesh(), "Wet bark",_weather("timber",true))
+	_mirror(_add(bank.mesh(),"Drainage channel",_land(0)))
+	_fir = _land(1,FIR)
+	_mirror(_add(trees.mesh(), "Second growth", _fir))
+	_mirror(_add(grove.mesh(), "Wet bark",_land(0)))
 
 func _tower() -> void:
 	var tower := Batch.new()
@@ -438,9 +439,7 @@ func _tower() -> void:
 			var dx := Vector3.RIGHT*scale_
 			var dy := Vector3.UP*scale_
 			signals.quad(p-dx+dy,p+dx+dy,p+dx-dy,p-dx-dy,Color(weight,.0,.0))
-	var steel := _weather("timber",true)
-	steel.set_shader_parameter("relay",true)
-	_add(tower.mesh(), "County relay 4",steel)
+	_mirror(_add(tower.mesh(), "County relay 4",_land(0)))
 	_beacon = _weather("redline")
 	_beacon.render_priority = -1
 	_add(signals.mesh(),"Aviation lights",_beacon)
@@ -448,14 +447,12 @@ func _tower() -> void:
 
 func _poles() -> void:
 	var lines := Batch.new()
-	var submerged := Batch.new()
 	var run := [Vector3(-36.,-.65,4.),Vector3(-17.,-.65,-10.7),
 		Vector3(-20.8,-.65,-20.7),Vector3(22.12,-.65,-20.5),Vector3(29.,-.65,-17.1)]
 	var prev := Vector3.ZERO
 	for point: Vector3 in run:
 		var top := point + Vector3.UP*6.38
 		lines.rod(point,top,.168,WOOD,10,.106)
-		submerged.bar(point,point+Vector3.UP*3.9,.26,WOOD)
 		lines.box(top-Vector3.UP*.33,Vector3(.15,.15,1.82),WOOD)
 		for d in [-.76,0.,.76]:
 			var p := top + Vector3(0.,-.13,d)
@@ -472,8 +469,7 @@ func _poles() -> void:
 			lines.rod(p+Vector3.UP*.32,p+Vector3.UP*.42,.29,IRON,12)
 			lines.cable(p+Vector3.UP*.39,top,.22,.026,TAR)
 		prev = top
-	_add(lines.mesh(), "Cedar poles")
-	_mirror(submerged.mesh())
+	_mirror(_add(lines.mesh(), "Cedar poles"))
 
 func _glow(pos: Vector3, color: Color, size: float) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
@@ -510,14 +506,10 @@ func _lamp(batch: Batch, pos: Vector3, tint: Color, angle: float) -> void:
 		batch.rod(bend,bend+direction*1.36,.059,IRON)
 		batch.box(pos+Vector3.UP*.128,Vector3(.41,.18,.61),IRON,Basis(Vector3.UP,angle))
 		batch.box(pos+Vector3.UP*.23,Vector3(.29,.061,.48),TAR,Basis(Vector3.UP,angle))
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("fff2c9") if bent else tint
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.emission_enabled = true
-	mat.emission = tint
-	mat.emission_energy_multiplier = 2.41 if bent else 1.55
-	if bent:
-		mat.disable_fog = true
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://storm/night_lens.gdshader")
+	var hue := tint.srgb_to_linear()
+	mat.set_shader_parameter("light",(Vector3(hue.r,hue.g,hue.b)*9.+Vector3.ONE*.7) if not bent else Vector3(15.,6.4,1.2))
 	var cover := BoxMesh.new()
 	cover.size = Vector3(.36,.098,.55)
 	var lens := SphereMesh.new()
@@ -529,21 +521,6 @@ func _lamp(batch: Batch, pos: Vector3, tint: Color, angle: float) -> void:
 	var bulb := _add(lens if bent else cover, "Refractor", mat, lens_pos)
 	bulb.rotation.y = angle
 	_bulbs.append(bulb)
-	_shimmer.append(_glow(lens_pos-Vector3.UP*.041,tint, 5.26 if bent else 4.6))
-	if bent:
-		var inner := _glow(lens_pos+Vector3(.0,-.028,.341),Color("ff8327"),2.136)
-		inner.set_shader_parameter("lens_type",2)
-		_shimmer.append(inner)
-	var mist := ShaderMaterial.new()
-	mist.shader = preload("res://storm/mist.gdshader")
-	mist.set_shader_parameter("tint",tint)
-	mist.set_shader_parameter("weather",WEATHER)
-	mist.set_shader_parameter("sodium",bent)
-	mist.render_priority = -2
-	var veil := QuadMesh.new()
-	veil.size = Vector2(12.7,6.08) if bent else Vector2(6.5,4.4)
-	_add(veil,"Light shaft", mist, pos - Vector3.UP*veil.size.y*.5)
-	_shimmer.append(mist)
 	var lamp := _light("Yard light",pos-Vector3.UP*.21,tint,2.77,9.7)
 	lamp.light_cull_mask = 2
 	lamp.omni_attenuation = .78
@@ -581,13 +558,12 @@ func _parking_lot() -> void:
 	park.box(Vector3(-11.0,.4,-.97),Vector3(2.53,.28,.11),PAINT)
 	for i in range(8):
 		park.box(Vector3(-12.04+i*.3,.4,-.90),Vector3(.163,.29,.05),OCHRE,Basis(Vector3.BACK,.42))
-	var coating := _weather("service",true)
-	coating.set_shader_parameter("reflector_gain",.24)
-	_coats.append(coating)
-	_mirror(_add(park.mesh(),"County works",coating).mesh)
+	var coating := _weather("night_work",true)
+	coating.set_shader_parameter("beaded",.35)
+	_mirror(_add(park.mesh(),"County works",coating))
 	var apron := PlaneMesh.new()
 	apron.size = Vector2(204.,194.)
-	_water = _weather("water",true)
+	_water = _weather("night_water",true)
 	_water.render_priority = -9
 	Apron.contact(_water)
 	_flood = _add(apron, "High water", _water, Vector3(.0,-.42,-14.))
@@ -615,15 +591,7 @@ func _vehicle() -> void:
 		truck.set_surface_override_material(i,paint)
 		_coats.append(paint)
 
-	# Only the overall body shape is discernible in the water.
-	var shell := Batch.new()
-	shell.local = van.transform
-	shell.box(Vector3(0.,.802,-.01),Vector3(1.88,.747,4.68),PAINT)
-	shell.box(Vector3(0.,1.40,-.724),Vector3(1.76,.63,3.06),TAR)
-	shell.box(Vector3(0.,1.808,.159),Vector3(1.46,.225,.26),IRON)
-	for z in [-1.425,1.425]:
-		shell.rod(Vector3(-.98,.383,z),Vector3(.98,.383,z),.389,TAR,12)
-	_mirror(shell.mesh())
+	_mirror(truck)
 
 func _watcher() -> void:
 	# The handset's cord continues into the flood. Every barrel and pole casts
@@ -725,7 +693,7 @@ func _rain() -> void:
 		var seed_ := Color(_rand(.0,1.),_rand(.0,1.),_rand(.136,.99),.0)
 		drops.quad(point-side+arc,point+side+arc,point+side,point-side,seed_)
 	_rng.state = backup
-	_spray = _weather("spray")
+	_spray = _weather("night_rain")
 	_spray.render_priority = -3
 	var obj := _add(drops.mesh(), "Downpour", _spray)
 	obj.extra_cull_margin = 8.
@@ -879,16 +847,14 @@ func sync(state: Dictionary) -> void:
 	var intensity := snappedf(clampf(float(state.get("rain",.63)),.0,1.),.001)
 	if _storm != intensity:
 		_storm = intensity
-		for mat: ShaderMaterial in [_water,_spray,_glass,_side_glass,_fir,_orchard,_drift]:
+		for mat: ShaderMaterial in [_glass,_side_glass]:
 			mat.set_shader_parameter("rain",_storm)
 	var power := 1. if state.get("power",true) else .0
-	_atmosphere.weather(_storm,power)
+	_atmosphere.weather(_storm)
 	if _electricity != power:
 		_electricity = power
 		_glass.set_shader_parameter("street_power",power)
 		_side_glass.set_shader_parameter("street_power",power)
-		for mat: ShaderMaterial in [_water,_spray]:
-			mat.set_shader_parameter("electricity",power)
 		for paint in _coats:
 			paint.set_shader_parameter("electricity",power)
 		for light in _lamps:
@@ -916,11 +882,10 @@ func sync(state: Dictionary) -> void:
 		_water_level = waterline
 		_flood.position.y = waterline
 		_spill.position.y = waterline
-		_reflection.set_shader_parameter("waterline",waterline)
-		_spray.set_shader_parameter("waterline",waterline)
 		_figure.material_override.set_shader_parameter("waterline",waterline)
-		for mirror in _mirrors:
-			mirror.position.y = waterline * 2.
+		for twin: MeshInstance3D in _twins:
+			twin.position.y = 2.*waterline-_twins[twin]
+	_night()
 
 ## Actual visibility of the parked car from the desk or an inspection
 ## position. Each sample must clear the sash, sill and overhanging shade.
@@ -1013,6 +978,11 @@ func _set_flash(intensity: float) -> void:
 	Room.lightning(windows)
 	for mat in _weather_materials:
 		mat.set_shader_parameter("flash",strength)
+	_night()
+
+## Everything outside that is lit by storm/night.gdshaderinc reads this.
+func _night() -> void:
+	Night.feed(_flash,maxf(_electricity,0.),maxf(_storm,0.),_water_level)
 
 ## Start a lightning event. Optional sighting is one-shot per visit.
 func strike(reveal := false) -> void:
@@ -1023,6 +993,7 @@ func strike(reveal := false) -> void:
 	_watched = .0
 	_strike = .0
 	_lightning.position = _atmosphere.begin(show or _fixed_witness,_reduced_flash)
+	Night.strike(_atmosphere.bearing,1. if _atmosphere._live>=0 else 0.)
 	_next = _rand(32.,69.) / (.57 + _storm*.74)
 	_thunder_delay = _rand(1.8, 4.7)
 	if show:
@@ -1039,6 +1010,7 @@ func sheet() -> void:
 	_strike = .0
 	_sheet = true
 	_lightning.position = _atmosphere.begin(false,true)
+	Night.strike(_atmosphere.bearing,0.)
 
 func patrol_passing() -> bool:
 	return _patrol.body != null and _patrol.body.visible

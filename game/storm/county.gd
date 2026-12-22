@@ -2,7 +2,6 @@ extends RefCounted
 ## Flooded reserve cruiser on the low apron, distinct from Vega's dispatched car.
 ## Depth and scale are staged for the county road beyond the lot.
 
-const Batch = preload("res://storm/batch.gd")
 const SURFACES := ["Paint","Glass","Chrome","Rubber","Metal","Livery","Plate","Tail","Marker","Headlamp","Beacon"]
 const PARK := Vector3(10.97,-1.001,-61.893)
 const SCALE := Vector3(2.793,2.917,2.793)
@@ -44,12 +43,5 @@ func build(world) -> ShaderMaterial:
 	var marker: Vector3 = body.transform*Vector3(1.016,.650,2.250)
 	var amber: ShaderMaterial = world._glow(marker,Color("ff4d09"),1.23)
 	amber.set_shader_parameter("strength",.883)
-	# The shadow and lower silhouette wrap across the flooded median.
-	var shell := Batch.new()
-	shell.local = body.transform
-	shell.box(Vector3(.0,.61,.0),Vector3(1.88,.62,5.14),Color("243749"))
-	shell.box(Vector3(.0,1.06,-.28),Vector3(1.71,.62,2.74),Color("0e1c2c"))
-	for z in [-1.474,1.448]:
-		shell.rod(Vector3(-.98,.343,z),Vector3(.98,.343,z),.343,Color("101316"),12)
-	world._mirror(shell.mesh())
+	world._mirror(trim)
 	return lamps
