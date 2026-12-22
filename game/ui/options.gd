@@ -26,6 +26,7 @@ const ROWS := [
 		["dead_zone","Stick dead zone",.04,.4,.01],
 		["field","Vertical field of view",50,88,1],
 		["sway","Camera movement",0,1,.05],
+		["focus","Depth of field"],
 		["invert","Invert vertical look"],
 		["hands","First-person hands"]
 	],[
@@ -60,6 +61,7 @@ const HINTS := {
 	"dead_zone":"Increase this if your view drifts or you walk without touching the stick.",
 	"field":"A wider angle shows more of the room. Equipment uses a closer view.",
 	"sway":"Reduce head movement while walking. Zero removes the walking bob.",
+	"focus":"Your eyes adjust. While you look at the desk, the yard outside is out of focus.",
 	"invert":"Push forward to look down. Applies to mouse and controller.",
 	"hands":"Show your hand lifting the beige or red receiver.",
 	"flash_reduce":"Soften lightning and fluorescent flicker. Storm and power cues remain.",

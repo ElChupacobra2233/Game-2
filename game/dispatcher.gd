@@ -13,6 +13,8 @@ const REACH := 2.05
 const REMOTE := {"clock":3.7,"map":3.2,"window":2.8}
 const START := Vector3(0,0.005,1.24)
 const SPEED := 1.92
+const SHORT := 1.95	# What either cord gives in any direction.
+const LONG := 3.6	# The red one pays out through the doorway behind the chair.
 var seated := false
 var seat_blend := 0.
 var _phase := 1.
@@ -37,6 +39,9 @@ var walking := false
 var zoom := false
 var crouch := false
 var tether := false
+var lead := SHORT
+var _tied := false
+var _slack := SHORT
 var pitch := -0.41
 var travel := 0.0
 var bob := 0.0
@@ -262,12 +267,18 @@ func _physics_process(delta:float) -> void:
 		out = out.move_toward(Vector2(direction.x,direction.z)*SPEED*stride,delta*14.)
 	velocity.y = maxf(velocity.y - 10*delta,-6.0)
 	if tether:
+		# A receiver may be picked up from further away than its cord would let
+		# anybody walk. That distance is kept until the operator comes closer.
+		if not _tied: _slack = horizontal.length()
+		_slack = maxf(SHORT,minf(_slack,horizontal.length()))
 		# Constrain the next position. Merely sliding a tangent velocity lets
 		# the cord get longer on each step around the desk.
 		var end := horizontal + out*delta
-		var limit := maxf(horizontal.length(),1.95)
+		var limit := maxf(reach(end),minf(_slack,horizontal.length()))
 		if end.length_squared()>limit*limit:
 			out = (end.limit_length(limit)-horizontal)/maxf(delta,.001)
+			if lead>SHORT: out = out.limit_length(SPEED)
+	_tied = tether
 	velocity.x = out.x
 	velocity.z = out.y
 	move_and_slide()
@@ -291,6 +302,10 @@ func _physics_process(delta:float) -> void:
 	camera.fov = lerpf(camera.fov,resting_fov() * (0.57 if zoom else 1.0),1-exp(-12*delta))
 	if walking:
 		target = ray_target()
+
+## How far the cord lets the operator go in the direction of a point.
+func reach(at: Vector2) -> float:
+	return lerpf(SHORT,lead,smoothstep(.86,.97,at.y/maxf(.001,at.length())))
 
 func ray_target() -> String:
 	target_shape=null

@@ -1,0 +1,33 @@
+shader_type spatial;
+render_mode unshaded, fog_disabled, shadows_disabled;
+// Four small sources, given as directions from the eye: the window at the
+// end of the hall, the lantern, the desk lamp and the ceiling. The picture
+// is blurred afterwards, so a highlight keeps its full strength here.
+uniform vec3 coat = vec3(.235,.0165,.0105);
+uniform float grit = .2;
+uniform vec3 toward[4];
+uniform vec4 power = vec4(1.);	// 1 for each at its usual strength.
+uniform vec4 shine = vec4(.55,.12,.10,.05);
+const vec3 COLOUR[4] = vec3[4](vec3(.62,.78,1.),vec3(1.,.46,.27),vec3(1.,.68,.48),vec3(1.,.62,.49));
+const vec4 FALL = vec4(.50,.22,.12,.05);
+
+float encode(float v) { return v<.0031308 ? v*12.92 : 1.055*pow(v,.4166667)-.055; }
+
+void fragment() {
+	vec3 v = normalize(VIEW);
+	vec3 n = normalize(NORMAL);
+	float a = grit*grit;
+	vec3 seen = coat*.004;
+	for (int i=0;i<4;i++) {
+		vec3 l = toward[i];
+		vec3 h = normalize(l+v);
+		float wrap = max(0.,(dot(n,l)+.25)/1.25);
+		float nh = max(0.,dot(n,h));
+		float d = nh*nh*(a*a-1.)+1.;
+		float lobe = a*a/(d*d);
+		float fresnel = .04+.96*pow(1.-max(0.,dot(l,h)),5.);
+		float open = smoothstep(-.02,.2,dot(n,l));
+		seen += power[i]*COLOUR[i]*(coat*wrap*FALL[i]+fresnel*lobe*open*shine[i]);
+	}
+	ALBEDO = vec3(encode(seen.r),encode(seen.g),encode(seen.b));
+}

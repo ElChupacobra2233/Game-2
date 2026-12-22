@@ -17,6 +17,7 @@ uniform float flash = .0;
 uniform float electricity = 1.;
 uniform float street_power = 1.;
 uniform vec4 reserve = vec4(.0);
+uniform float beyond = 0.;	// The eye looks through the water and not at it.
 varying vec2 meters;
 varying vec3 world;
 varying float wind;
@@ -51,6 +52,9 @@ void fragment() {
     vec3 eye = normalize(CAMERA_POSITION_WORLD-world);
     float dist = distance(CAMERA_POSITION_WORLD,world);
     float far = smoothstep(.48,2.25,dist);
+    // An eye focused on the horizon spreads each drop by the width of its own
+    // pupil, however near the glass is.
+    float melt = beyond*log2(max(1.,.008*PROJECTION_MATRIX[1][1]*VIEWPORT_SIZE.y/(2.*dist)));
     float t = runoff_phase(TIME);
     float wet = .41+.59*rain;
 
@@ -63,7 +67,7 @@ void fragment() {
     if(north){
         coords.y = min(UV.y,.168)*.393+1.026*max(.0,UV.y-.168);
     }
-    vec4 held = texture(runoff,coords,-.883);
+    vec4 held = texture(runoff,coords,-.883+melt);
     // Overlapping beads collect under the transom, break loose in gusts
     // and gather again on the lip below. The extra film is confined to
     // the margins so that a close inspection can still read the relay.
@@ -81,7 +85,7 @@ void fragment() {
         if(sheltered && UV.y<.5){
             wet_uv = vec2(UV.x*.731+.279,UV.y*.157+.003+max(.0,UV.y-.181)*.281);
         }
-        vec4 rim_film = texture(runoff,wet_uv,-.916);
+        vec4 rim_film = texture(runoff,wet_uv,-.916+melt);
         if(UV.y>.5) rim_film.g = 1.-rim_film.g;
         float gather = band*(.66+.39*wet);
         held.rg += (rim_film.rg-.502)*gather;
@@ -90,8 +94,8 @@ void fragment() {
     vec2 stagger = vec2(.04,.022)*sin(vec2(.8,.63)*t+meters.x*14.);
     vec2 slow = meters*vec2(.96,.81)-vec2(.0,t*.126+stagger.x);
     vec2 fast = meters*vec2(.773,.71)+vec2(.415,-t*.251+stagger.y);
-    vec4 a = texture(traces,slow,-.19);
-    vec4 b = texture(traces,fast,-.19);
+    vec4 a = texture(traces,slow,-.19+melt);
+    vec4 b = texture(traces,fast,-.19+melt);
     vec2 pane = UV*sheet_size;
     vec4 line = rivulet(pane,t,grit);
     // A smaller pendant behind the first one catches its track. Their
@@ -101,6 +105,7 @@ void fragment() {
     vec4 pair = rivulet(pane-catch_up,t,grit);
     float join = (.43+.34*wind)*(.53+.47*roof);
     line = mix(line,pair,join*smoothstep(.0,.48,pair.b-line.b));
+    line *= 1.-.55*min(1.,melt*.5);
     vec2 slope = held.rg-.502 + ((a.rg-.502)+.77*(b.rg-.502)+line.rg)*wet;
     float run = max(line.b,max(a.a,b.a*.89))*wet;
     float glaze = max(held.b,run);

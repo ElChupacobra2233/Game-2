@@ -19,7 +19,7 @@ void fragment() {
         halo = (.18+.26*spray)*crest*trail*smoothstep(.0,.61,UV.y);
     } else if(COLOR.a>.8){
         float spread = 1.-smoothstep(.03,.18+.77*UV.x,abs(v.y));
-        halo = .223*spread*pow(1.-UV.x,1.21);
+        halo = .223*spread*pow(max(.0,1.-UV.x),1.21);
     }
     ALBEDO = COLOR.rgb;
     ALPHA = min(1.,halo*energy);

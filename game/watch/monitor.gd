@@ -15,7 +15,7 @@ const BODY:=8
 const GHOST:=16
 const CHAIR:=32
 ## The room, the yard and the south hall with its own traced light.
-const ROOMS:=3|preload("res://world/hall.gd").TRACED
+const ROOMS:=3|preload("res://world/hall.gd").TRACED|preload("res://storm/focus.gd").GLASS
 const STOOL:=Vector3(0.,0.,.887)
 # Optical centre of the box camera under the hall lintel. Keep the
 # bracket on its ceiling strip when moving these two vectors.

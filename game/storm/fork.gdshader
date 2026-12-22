@@ -6,7 +6,7 @@ void vertex() {
     emergence = 1.-smoothstep(18.86,26.,VERTEX.y);
 }
 void fragment(){
-    float radius = abs(2.*UV.x-1.);
+    float radius = min(1.,abs(2.*UV.x-1.));
     float core = 1.-smoothstep(.015,.116,radius);
     float glow = pow(1.-radius,2.);
     ALBEDO = vec3(.74,.833,.933) + vec3(.39,.33,.24)*core;

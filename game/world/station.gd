@@ -1125,7 +1125,7 @@ func _seat() -> void:
 
 func _sync_tracks(state: Dictionary,camera: Camera3D,restored: bool) -> void:
 	if state.get("title",false):
-		_footprints.visible=false
+		_footprints.visible=state.get("title_tracks",false)
 		return
 	# Staged art and epilogue shots choose their own moment on the shift
 	# timeline. They never spend the live, offscreen transition.

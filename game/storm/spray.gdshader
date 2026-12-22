@@ -43,12 +43,13 @@ void vertex() {
 }
 void fragment() {
     if(COLOR.a<.5){
-        float a = abs(UV.x*2.-1.);
+        // With smoothed edges a thin drop is shaded a little past its rim.
+        float a = min(1.,abs(UV.x*2.-1.));
         float crest = pow(1.-a,2.61)+pow(a,6.19)*(.61+.39*COLOR.g);
         ALBEDO = mix(vec3(.589,.748,.926),vec3(1.,.589,.213),lit);
         ALPHA = crest*closeness*(.43+.534*lit+.39*flash)*(1.-abs(UV.y-.63));
     }else{
         ALBEDO = mix(vec3(.42,.58,.72), vec3(1.,.603,.246), lit);
-        ALPHA = (1.-abs(2.*UV.y-1.)) * (.29 + .48*lit + .67*flash) * closeness;
+        ALPHA = max(.0,1.-abs(2.*UV.y-1.)) * (.29 + .48*lit + .67*flash) * closeness;
     }
 }

@@ -87,8 +87,7 @@ func _aside(b:Button) -> void:
 func open_line() -> void:
 	clear()
 	active = "line"
-	shade(1.)
-	label(self,"[ Open line ]",Rect2(340,335,600,40),22,PALE,BODY,HORIZONTAL_ALIGNMENT_CENTER)
+	label(self,"[ Open line ]",Rect2(340,640,600,40),22,PALE,BODY,HORIZONTAL_ALIGNMENT_CENTER)
 
 func message_slip(data:Dictionary) -> void:
 	clear()

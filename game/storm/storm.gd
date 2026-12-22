@@ -58,6 +58,7 @@ var _traffic := Vector4.ZERO
 var _reply := preload("res://storm/reply.gd").new()
 var _glass: ShaderMaterial
 var _side_glass: ShaderMaterial
+var focus := preload("res://storm/focus.gd").new()
 var _panes: Array[Pane] = []
 var _reflections := true
 var _reflection_quality := 0
@@ -171,6 +172,7 @@ func _light(label: String, pos: Vector3, color: Color, energy: float, reach: flo
 	light.position = pos
 	light.omni_range = reach
 	light.shadow_enabled = false
+	light.layers |= focus.YARD	# Both cameras that draw the yard need it.
 	add_child(light)
 	return light
 
@@ -726,6 +728,8 @@ func _windows() -> void:
 	var obj := _add(west, "West glass", _side_glass, Vector3(-3.7,1.69,.24))
 	obj.rotation.y = PI*.5
 	_panes.append(Pane.new(self,obj,west.size.x))
+	focus.bind([pane,obj],func() -> bool: return _scenery.visible and _panes.any(func(p) -> bool: return p.in_frame))
+	add_child(focus)
 
 func _lot_height(state: Dictionary, now: float) -> float:
 	var context: Dictionary = state.get("context",{})
@@ -824,6 +828,7 @@ func sync(state: Dictionary) -> void:
 	_watching = state.get("watching",true) and not state.get("enlarged",false)
 	_background_clear = state.get("background_clear",true)
 	_reflections = state.get("reflections",true)
+	focus.allowed = state.get("focus",true)
 	_reflection_quality = clampi(int(state.get("reflection_quality",0)),0,1)
 	_update_glass = _watching or state.get("title",false)
 	var lamp: bool = state.get("lamp",false) and state.get("power",true)

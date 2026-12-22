@@ -88,6 +88,7 @@ func area_light(at: Vector3, tint: Color, energy: float, radius: float) -> OmniL
 	light.light_color = tint
 	light.light_energy = energy
 	light.light_cull_mask = 2
+	light.layers |= 2
 	light.omni_range = radius
 	light.omni_attenuation = .76
 	light.position = at

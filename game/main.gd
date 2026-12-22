@@ -20,7 +20,7 @@ const DEFAULTS := {
 	"keys_map":Keys.STANDARD,"dead_zone":.16,"limit":0,"resolution":1.0,"contrast":false,"stay":false,
 	"master":0.86,"speech":1.0,"ambience":0.82,"effects":1.0,"sensitivity":1.0,"invert":false,"look_speed":1.0,
 	"field":63.0,"sway":0.72,"brightness":1.05,"subtitles":true,"caption_size":23,"guide":true,
-	"flash_reduce":false,"reflections":true,"hq_glass":false,"physical":true,"hands":true,"grain":true,"after_hours":true,"fullscreen":false,"shadows":true,"msaa":true
+	"flash_reduce":false,"reflections":true,"hq_glass":false,"physical":true,"hands":true,"grain":true,"after_hours":true,"fullscreen":false,"shadows":true,"msaa":true,"focus":true
 }
 const INITIAL := {"lamp":true,"fan":true,"drawer":false,"lights":true,"cabinet":false,
 	"frequency":"162.4","receiver":"","field":{},"markers":[],"trace":"","notes":"","log":[],"number":"","witnessed":false,"audited":{},"tray":"records","files":{},"last_file":"carbon","photo_print":false,"cards":{},
@@ -60,6 +60,7 @@ var under_log := {}
 var reference_place := {}
 var tail_space := 0.0
 var vignette := ShaderMaterial.new()
+var front := preload("res://front.gd").new()
 var mode := "title"
 var in_game := false
 var modal := ""
@@ -154,6 +155,10 @@ func _ready() -> void:
 		# from the dispatch room into the hall.
 		if node!=player.torch: node.light_cull_mask&=~station._hall.TRACED
 		if not node.is_in_group(Room.LIVE): node.light_cull_mask&=~Room.TRACED
+		# A second camera draws the yard. It loses every surface that a lamp
+		# it does not know of throws a shadow on, so none may reach out there.
+		if not storm.is_ancestor_of(node): node.light_cull_mask&=~storm.focus.YARD
+	desk.held.hall = station._hall
 	preload("res://world/cart_shadow.gd").new().bind(video,shadows,storm._panes,desk,station)
 	director.sound.connect(sound.fx)
 	director.caption.connect(hud.message)
@@ -292,7 +297,7 @@ func _apply() -> void:
 	for light in shadows:
 		light.shadow_enabled = prefs.shadows
 		light.light_specular = Room.SHADOWED if prefs.shadows else .5
-	get_viewport().msaa_3d = Viewport.MSAA_2X if prefs.msaa else Viewport.MSAA_DISABLED
+	get_viewport().msaa_3d = Viewport.MSAA_4X if prefs.msaa else Viewport.MSAA_DISABLED
 	if DisplayServer.get_name()!="headless":
 		get_viewport().scaling_3d_scale=prefs.resolution
 		if applied_limit!=prefs.limit:
@@ -320,6 +325,7 @@ func _sync(dt:=0.) -> void:
 	state.sway = prefs.sway
 	hud.left_receiver = prefs.hands and items.receiver=="beige"
 	state.reflections = prefs.reflections
+	state.focus = prefs.focus
 	state.reflection_quality = int(prefs.hq_glass)
 	state.operator_chair = station.operator_chair.global_position + Vector3.UP*.43
 	# Use the same water line as the wheels and the exterior concrete.
@@ -385,7 +391,9 @@ func _sync(dt:=0.) -> void:
 		console.frame_terminal(player.camera)
 	if closing.running: closing.overlay(state)
 	if modal=="remote" and is_instance_valid(relay): relay.sync(shift.state.merged({"time":shift.time},true))
+	if mode=="title": front.stage(state)
 	player.tether = items.receiver!=""
+	player.lead = player.LONG if items.receiver=="red" else player.SHORT
 	station.sync(state)
 	storm.sync(state)
 	desk.sync(state)
@@ -439,6 +447,7 @@ func _title() -> void:
 	items = INITIAL.duplicate(true)
 	_bind_shift()
 	silence = 0
+	front.open(self)
 	_sync()
 	_mouse()
 	_front_menu()
@@ -482,6 +491,7 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 	save_sequence = 0
 	last_sheet = data.get("last_sheet","roster")
 	_bind_shift()
+	front.close()
 	player.reset()
 	items = INITIAL.duplicate(true)
 	director.restore(data.get("director",{}))
@@ -837,6 +847,7 @@ func _back_menu() -> void:
 	if unsaved: menu.storage_notice("Settings apply for now. Could not save them to disk.")
 
 func _front_menu() -> void:
+	front.choose()
 	menu.front(not _progress(false).is_empty(),profile.has_file(_campaign_ready()),_campaign_ready())
 	if prefs.after_hours and after.expected():
 		if after_ring>0.: menu.incoming()
@@ -1133,6 +1144,9 @@ func _input(event:InputEvent) -> void:
 		var pressed:bool = event.is_pressed() and not event.is_echo()
 		if mode=="leaving" and pressed and farewell>.4: _shut()
 		if pressed: get_viewport().set_input_as_handled()
+		return
+	if mode=="title" and front.woken(event):
+		get_viewport().set_input_as_handled()
 		return
 	if mode=="play" and event is InputEventMouseMotion and modal=="":
 		if Engine.get_process_frames()<=recaptured+1: return
@@ -2208,7 +2222,7 @@ func _process(dt:float) -> void:
 		if farewell>=menu.FAREWELL: _shut()
 		return
 	if mode=="title":
-		player.title_camera(dt)
+		front.advance(dt)
 		_title_line(dt)
 		return
 	if mode!="play": return

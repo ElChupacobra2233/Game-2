@@ -29,6 +29,7 @@ const STANDBY := Vector3(1.,.21,.09)
 var materials: Array[ShaderMaterial] = []
 var special := {}
 var hardware: ShaderMaterial
+var sources := Vector4.ONE	# Glass, lantern, desk lamp and tubes, 1 at their usual strength.
 var power := Vector4.ZERO
 var office := LAMP
 var visitor := 0.
@@ -100,6 +101,7 @@ func flood(root: Node3D, wet: Array, shown: Array) -> Node:
 func drive(storm: Vector4, contact: Vector4, lamp: bool, duty: float, annex: float) -> void:
 	var mains := storm.w>0.
 	var room := LAMP*(ROOM.x if lamp and mains else 0.)+TUBES*ROOM.y*duty+STANDBY*(ROOM.z if duty<=0. else 0.)
+	sources = Vector4(1.+(GLASS.y*storm.x+GLASS.z*storm.z)/GLASS.x,float(mains),float(lamp and mains),duty)
 	var next := Vector4(GLASS.x+GLASS.y*storm.x+GLASS.z*storm.z,CAGE if mains else 0.,1.,annex)
 	if next.is_equal_approx(power) and room.is_equal_approx(office) and is_equal_approx(contact.x,visitor): return
 	power = next

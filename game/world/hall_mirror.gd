@@ -62,7 +62,7 @@ func follow(eye: Camera3D) -> void:
 		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if seen else SubViewport.UPDATE_DISABLED
 		for m in materials: m.set_shader_parameter("hall_mirrored",seen)
 	if not seen: return
-	var frame := eye.get_viewport().get_visible_rect().size
+	var frame: Vector2 = preload("res://storm/focus.gd").pixels(eye.get_viewport())
 	var rows := clampi(roundi(frame.y*(.8 if fine else .5)),240,1080)
 	var size := Vector2i(roundi(rows*frame.x/frame.y),rows)
 	if view.size!=size: view.size = size

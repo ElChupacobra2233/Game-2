@@ -71,6 +71,7 @@ var _chatter := .0
 var _coffee := preload("res://desk/cup.gd").new()
 var _fan: MeshInstance3D
 var _blades: MeshInstance3D
+var held := preload("res://desk/held.gd").new()
 var _phones := {}
 var _power := true
 var _lamp := false
@@ -390,8 +391,12 @@ func _phone(kind: String, side: float) -> void:
 		"axis":cable_yaw, "plug":plug, "casting":body.scale.x,
 		"seat":.0,"reach":.0,"arm":null,"clasp":.0,"lift":0.0, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
 	}
+	if side>0.:
+		add_child(held)
+		held.bind(handset,cable_yaw)
 
 func sync(state: Dictionary) -> void:
+	held.soft = state.get("focus",true)
 	if state.get("dub_available",false):
 		_load_dub()
 		_dub.illuminate(state.get("power",true) and state.get("lamp",true),state.get("dub",{}))
@@ -517,6 +522,10 @@ func _process(delta: float) -> void:
 		disk.emission_energy_multiplier = .69 if blink else 0.
 	_update_instruments(delta)
 	_dialer.tick_echo(delta)
+	# Away from the desk the red receiver leaves the view for the cheek.
+	var eye := get_viewport().get_camera_3d()
+	var south := eye!=null and eye.global_basis.z.z<(-.25 if held.shown>0. else -.5)
+	held.follow(eye,held.staged or (south and _phones.red.lift>=1. and not _field_view),_sway,delta)
 	_receivers(delta)
 
 func _receivers(delta: float, restored := false) -> void:
@@ -772,6 +781,7 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float, re
 		if not pane and p.arm!=null:
 			near_right += camera.global_basis*p.arm.offset
 			basis = Basis(camera.global_basis.z,p.arm.tilt*side)*basis
+	if p.side>0.: near_right -= camera.global_basis.y*.43*smoothstep(0.,1.,held.shown)
 	if _field_view or (_writer!=null and _writer.visible):
 		# Cradle a live call against the shoulder while drawing on the survey.
 		near_right = camera.global_position+Vector3(.485 if p.side>0. else -.42,-.103,-.067)
