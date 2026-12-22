@@ -26,7 +26,7 @@ void fragment() {
 	// What stayed in the channels and under the arch is as uneven as the film
 	// round the boot and shows the pane in the same way.
 	float held = mark.b*(1.-mud)*tiled;
-	vec2 swell = (texture(ripple,p.xz*2.).rg-.5)+.7*(texture(ripple,p.zx*5.3+vec2(.37,.12),.8).gr-.5);
+	vec2 swell = (texture(ripple,p.xz*2.,-.6).rg-.5)+.7*(texture(ripple,p.zx*5.3+vec2(.37,.12),-.4).gr-.5);
 	vec3 n = normalize(vec3(swell.x*.8,1.,swell.y*.8));
 	vec3 light = HALL_SKY*hall_power.x*h.sees_glass*(1.-.56*hall_visitor)*vec3(.80,.95,1.14);
 	seen += light*held*12.*hall_path(p,n,v,vec2(.045,.060),f0,HALL_PANE,vec2(.14,.392));

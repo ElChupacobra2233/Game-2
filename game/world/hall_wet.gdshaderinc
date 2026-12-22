@@ -5,7 +5,7 @@
 uniform sampler2D hall_below : filter_linear, repeat_disable;
 uniform sampler2D water : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D drops : repeat_enable, filter_linear_mipmap;
-uniform sampler2D ripple : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D ripple : repeat_enable, filter_linear_mipmap;
 uniform bool hall_mirrored = false;
 uniform mat4 hall_look;
 uniform vec3 hall_eye;
@@ -154,7 +154,7 @@ HallWater hall_water(vec3 p, float seconds) {
 	float reach = -.02+.12*storm.x+.62*storm.y*storm.y;
 
 	vec4 map = texture(water,at);
-	vec4 skin = texture(ripple,p.xz*2.);
+	vec4 skin = texture(ripple,p.xz*2.,-.6);
 	float pace = clamp(.6*foot,.0022,.02);
 	float edge = hall_shore(map,reach);
 	vec2 rise = (vec2(hall_shore(texture(water,at+vec2(pace/span.x,0.)),reach),hall_shore(texture(water,at+vec2(0.,pace/span.y)),reach))-edge)/pace;
@@ -183,7 +183,7 @@ HallWater hall_water(vec3 p, float seconds) {
 	// What still comes in under the door keeps the water moving there.
 	float near = smoothstep(6.7,7.9,p.z)*storm.x;
 	vec2 drift = vec2(sin(seconds*.61),cos(seconds*.47))*.011;
-	vec2 fresh = texture(ripple,p.zx*5.3+drift+vec2(.37,.12),.8).gr;
+	vec2 fresh = texture(ripple,p.zx*5.3+drift+vec2(.37,.12),-.4).gr;
 	// It lies calm in one place and is wrinkled in the next. Farther in it is too
 	// thin for the long waves, and then for the short ones.
 	float thin = smoothstep(7.1,6.2,p.z);

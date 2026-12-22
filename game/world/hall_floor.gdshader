@@ -93,7 +93,7 @@ void fragment() {
 	// The lantern stands in the wet floor as one upright streak, broken by short
 	// waves that lie across the hall.
 	if (hall_power.y*h.sees_lantern>.001) {
-		vec3 comb = texture(ripple,p.xz*vec2(2.3,7.1)+vec2(.13,.41)).rgb-.5;
+		vec3 comb = texture(ripple,p.xz*vec2(2.3,7.1)+vec2(.13,.41),-.8).rgb-.5;
 		vec3 facets = normalize(vec3(lean.x+comb.x*.12*w.damp,1.,lean.y+comb.y*.80*w.damp));
 		vec3 even = normalize(vec3(n.x*.5,n.y,n.z*.5));
 		float torn = smoothstep(-.03,.10,comb.z);
