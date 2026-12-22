@@ -80,6 +80,22 @@ func alone(kind:String,line:String) -> void:
 	pointer(false,kind+" / no pointer on a page without buttons")
 	check(shots_of("disconnect")==int(kind in ["first_entry","lost_station"]),kind+" / dead line only where the line is dead")
 
+# Minutes of arc on a 43 inch television 2.5 m away. A capital in this face is
+# seven tenths of the type size. Sixteen can be read, twenty is comfortable.
+func capital(node:Label) -> float:
+	var metres := .7*node.get_theme_font_size("font_size")*43.*.0254*.8716/1280.
+	return rad_to_deg(atan(metres/2.5))*60.
+
+func type(kind:String) -> void:
+	# Containers settle on the next frame.
+	await process_frame
+	var words:Label = game.menu.page.find_children("*","Label",true,false).back()
+	var frame:Control = words.get_parent().get_parent()
+	check(words.get_line_count()==words.text.count("\n")+1,kind+" / the report keeps its own lines")
+	check(words.get_parent().size.y<=frame.size.y and frame.get_rect().end.y<=game.menu.open_cue.position.y,kind+" / nothing to scroll, nothing covered")
+	for row in [[words,18.],[game.menu.open_cue,19.9],[game.menu.open_prompt,19.9]]:
+		check(capital(row[0])>=row[1],kind+" / readable from a sofa %.1f"%capital(row[0]))
+
 func buttons(kind:String) -> void:
 	check(offered()==["title","casebook","new","retry"],kind+" / leave first, second thoughts last "+str(offered()))
 	var focus := root.gui_get_focus_owner()
@@ -177,6 +193,7 @@ func run() -> void:
 		opening(kind)
 		play_out()
 		alone(kind,line)
+		await type(kind)
 		if kind=="low_water": check(game.closing.cuts.back()[0]=="attendance","the last picture is the count")
 		if line!="":
 			hang_up(kind,HANDS[open.size()%HANDS.size()],line)
@@ -188,6 +205,11 @@ func run() -> void:
 		step(.65)
 		buttons(kind)
 	check(open.size()==(8 if game._campaign_ready() else 3),"open endings "+str(open))
+	# The longest report of all. Nobody can scroll it while the line is open.
+	opening("low_water")
+	game.shift.ending = game.shift.ending.replace("\n\n","\n\nPine Rest became a clinic. No dry beds remain.\n\n")
+	play_out()
+	await type("low_water, clinic")
 	game.prefs.subtitles = true
 	# Every hand on every edition, whichever endings it ships with.
 	for i in range(open.size(),HANDS.size()):

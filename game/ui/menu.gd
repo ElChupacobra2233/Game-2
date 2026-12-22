@@ -265,6 +265,8 @@ func _layer() -> Control:
 
 ## The closing report. It can stand alone for as long as a line is open. The
 ## bracketed text is a sound cue, so it ignores the speech caption setting.
+## Nobody sits up to a finished shift. The type is larger than on the title, for
+## a television across the room.
 func end_card(text:String, chapter:String, cue:String="") -> void:
 	clear()
 	active = "ending"
@@ -278,21 +280,21 @@ func end_card(text:String, chapter:String, cue:String="") -> void:
 	page = _layer()
 	label(page,"BELLWETHER     /     INCIDENT REPORT",Rect2(155,91,915,31),17,AMBER,MONO)
 	label(page,chapter,Rect2(155,138,965,102),76,CREAM,DISPLAY)
-	var list := scroll_stack(page,Rect2(155,268,965,284),11)
-	label(list,text.get_slice("\n",0),Rect2(0,0,925,40),26,CREAM,prose[1])
-	label(list,text.substr(text.find("\n")+1).strip_edges(),Rect2(0,0,925,240),23,CREAM,prose[0],HORIZONTAL_ALIGNMENT_LEFT,true)
-	open_cue = label(self,cue,Rect2(155,562,600,34),22,PALE,prose[0])
-	open_prompt = label(self,"",Rect2(155,601,600,48),20,CREAM,BOLD)
+	var list := scroll_stack(page,Rect2(155,264,1010,284),9)
+	label(list,text.get_slice("\n",0),Rect2(0,0,925,40),30,CREAM,prose[1])
+	label(list,text.substr(text.find("\n")+1).strip_edges(),Rect2(0,0,925,240),26,CREAM,prose[0],HORIZONTAL_ALIGNMENT_LEFT,true)
+	open_cue = label(self,cue,Rect2(155,549,700,46),28,PALE,prose[0])
+	open_prompt = label(self,"",Rect2(155,601,700,48),28,CREAM,prose[1])
 
 func end_buttons(retry:bool) -> void:
 	open_cue.hide()
 	open_prompt.hide()
 	choices = _layer()
 	# None of these is red. Going back on the last decision comes last.
-	button(choices,"title","Main menu",Rect2(142,601,122,48),"plain",20)
-	button(choices,"casebook","Case files",Rect2(292,601,114,48),"plain",20)
-	button(choices,"new","Restart shift",Rect2(434,601,138,48),"plain",20)
-	if retry: button(choices,"retry","Retry last decision",Rect2(600,601,190,48),"plain",20)
+	button(choices,"title","Main menu",Rect2(142,601,142,48),"plain",24)
+	button(choices,"casebook","Case files",Rect2(312,601,132,48),"plain",24)
+	button(choices,"new","Restart shift",Rect2(472,601,163,48),"plain",24)
+	if retry: button(choices,"retry","Retry last decision",Rect2(663,601,226,48),"plain",24)
 	focus_first()
 
 func intercept(event:InputEvent)->bool:
