@@ -169,7 +169,7 @@ void fragment() {
 		if (kind==7.) {
 			stock *= abs(f.z)>.7 ? vec3(1.12,.80,.56)*(1.+.80*smoothstep(.02,.28,bare)) : vec3(.93,.74,.51);
 			arris = smoothstep(.70,1.,arris);	// The sheet has worn its faces already.
-			glare = .60;	// Stoved enamel is smoother than anything put on with a brush.
+			glare = .48;	// Stoved enamel is smoother than anything put on with a brush.
 		}
 		else if (kind==6.) stock *= fixed ? vec3(.54,.54,.43)*mix(.70,1.,smoothstep(.15,1.2,p.y)) : vec3(.85);	// Hands have darkened the one round the door, and boots its foot.
 		else if (casing) stock = OLIVE;
@@ -199,6 +199,8 @@ void fragment() {
 	vec3 lean = MODEL_NORMAL_MATRIX*hall_bump(f,slope,f);
 	vec3 n = normalize(lean);
 	n = normalize(n+v*max(0.,.05-dot(n,v)));
+	// The floor hands some light up to the underside of a rail. Without it there is a row of black teeth.
+	if (bar.x>0. && kind==2.) n = normalize(vec3(n.x,max(n.y,-.30),n.z));
 	// The steps of the door casing stand edge on to anybody in the hall. One that is thinner
 	// than a pixel goes into the face beside it, or it is met now and then as a black dash.
 	if (fixed && abs(p.x)<.612 && abs(f.z)<.5) n = normalize(mix(vec3(0.,0.,-1.),n,smoothstep(.7,2.6,.010*abs(dot(v,g))/min(length(dFdx(p)),length(dFdy(p))))));

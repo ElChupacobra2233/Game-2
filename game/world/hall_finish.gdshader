@@ -79,7 +79,7 @@ void fragment() {
 	// The lantern has baked the varnish on its own side, and the boards beside the door
 	// have been wet every autumn. Coats have rubbed the ones under them bright, and the
 	// end of the partition has seen the most hands and the most soap.
-	if (boarded) albedo *= abs(g.z)>.7 ? vec3(.86,.75,.66) : flank ? vec3(1.42,1.48,1.58) : g.x>0. ? vec3(1.52,1.37,1.28) : vec3(1.08,1.,.80);
+	if (boarded) albedo *= abs(g.z)>.7 ? vec3(.86,.75,.66) : flank ? vec3(1.42,1.48,1.58) : g.x>0. ? vec3(1.52,1.37,1.28) : vec3(1.10,1.,.66);
 	else if (flank) {
 		// Everybody who comes round it holds on to its corners.
 		float rim = smoothstep(.055+.014*sin(p.y*19.+1.)+.008*sin(p.y*47.),.0,min(4.982-p.z,p.z-4.704));
