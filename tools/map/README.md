@@ -70,7 +70,7 @@ The 1600 × 2400 timecards occupy a 112 × 168 mm rack with a bottom lip. Both s
 
 Glover’s uniform repair claim is a separate item for Kit’s slicker. The physical No. 582 claim check uses a 2:3 hanging card with an eyelet at (0.5, 0.065) and a perforation at 25% from the top. The movable receipt is 1100 × 640 with a blank lower section for two live stamps. Its companion stub is 1100 × 210. The game applies the cutouts, return time and wet state to the clean faces.
 
-The open journal backing `journal.png` belongs to the casebook on the title screen. It is drawn at twice the 1050 × 587 control size and contains only paper, rules, thread and wear.
+The open book behind the casebook on the title screen, `journal.png`, is modelled and pictured from straight above by `python tools/ui/book.py --file`. It fills 1134 × 632 on the screen and contains only paper, rules, thread and wear.
 
 The shift log is a sewn book on the blotter, modelled and path traced by `python tools/ui/book.py` into `game/ui/book_lamp.png` and `book_room.png`. Its writing stays live. `open_of()` lays it over the leaves and stands in three places that must agree: `game/ui/book.gdshaderinc`, `documents.gd` and `book.py`. The rulings begin 70 pixels below the upper edge of the book and are 28 pixels apart. `python tools/ui/thumb.py` pictures the hand that holds a page from the model of the operator's own hand. Both need the `bpy` module and take about twenty minutes on two threads. Pass `--quick` for a small trial.
 

@@ -52,7 +52,7 @@ Falling lights_at(vec2 here) {
 	Falling light;
 	light.lamp = vec3(.446,.349,.226)*lamp*near*sqrt(near);
 	light.room = vec3(.028,.0200,.0126)*lamp;	// What comes back from the desk.
-	light.room += vec3(.086,.097,.086)*tubes*(1.-.86*own(p))*(1.-.97*beside.z*figure(p,beside.xy,1.15));
+	light.room += vec3(.100,.112,.099)*tubes*(1.-.86*own(p))*(1.-.97*beside.z*figure(p,beside.xy,1.15));
 	light.room += vec3(.0050,.0070,.0105)+vec3(.012,.0016,.0010)*clamp(room_power.w/32.,0.,1.);
 	light.pane = vec3(.052,.075,.114)*flash*(1.10-.55*p.x)*(1.15-p.y);
 	float dark = blackout();
@@ -79,8 +79,8 @@ vec3 own_lamp(vec2 here) {
 	float near = DESK_LAMP.z*DESK_LAMP.z/(DESK_LAMP.z*DESK_LAMP.z+dot(d,d));
 	vec2 p = here/720.;
 	float tubes = clamp(room_power.y/26.,0.,1.2);
-	vec3 light = vec3(.64,.515,.345)*1.22*near*sqrt(near)+vec3(.046,.033,.020)*1.22;
-	light += vec3(.176,.200,.176)*tubes*(1.-.88*figure(p,vec2(1.06,.775),1.1));
+	vec3 light = vec3(.64,.515,.345)*.88*near*sqrt(near)+vec3(.046,.033,.020)*.90;
+	light += vec3(.132,.150,.132)*tubes*(1.-.88*figure(p,vec2(1.06,.775),1.1));
 	light += vec3(.010,.014,.021)+vec3(.040,.058,.088)*2.6*storm_state.x*(1.15-p.y);
 	return light+vec3(.012,.0016,.0010)*clamp(room_power.w/32.,0.,1.);
 }

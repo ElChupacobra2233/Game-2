@@ -13,6 +13,11 @@ layout comes to lie on these leaves. It has to stay the same as seen() here,
 and the rulings start at RULE and follow each other by PITCH.
 
     python tools/ui/book.py [--quick] [--leaf]        then import the project
+
+    python tools/ui/book.py --file                    game/art/journal.png
+
+The personnel file is a book of the same make. It is pictured from straight
+above, filling the frame with its boards, because its pages are laid out flat.
 """
 from pathlib import Path
 import sys
@@ -37,7 +42,21 @@ FRAME = np.array([1760, 960])   # what the pictures cover, round (640, 360)
 SHARP = .5 if QUICK else 1.2    # pictured pixels to one of the layout
 COVER = 3.                      # thickness of the boards
 THICK = (8.5, 5.5)              # leaves to the left and to the right
-rng = np.random.default_rng(1997)
+LINES = 17
+MARGINS = (35.5, 38.2, 553., 555.7)
+FILE = "--file" in sys.argv
+if FILE:
+    KY = KX
+    FRAME = np.array([1134, 632])
+    MIDDLE = np.array([640., 360.])
+    W, H = 1119, 620
+    RULE, PITCH, LINES = 70.4, 29.6, 18
+    TILT, FAR = 0., 2600.
+    LENS = KX*FAR
+    SHARP = .5 if QUICK else 2100/1134
+    THICK = (5., 9.)
+    MARGINS = (33.5, 36.4, 1079., 1081.9)
+rng = np.random.default_rng(1965 if FILE else 1997)
 
 
 def height(x):
@@ -75,7 +94,7 @@ def leaves(k=2):
     edge = np.minimum(np.minimum(x-8, W-8-x), np.minimum(y-6, H-6-y))
     dirt = .16*np.exp(-np.maximum(edge, 0)/13.)*(1+.4*cloud((h, w), 16*k))
     for cx, cy, r, a in [(34, 520, 70, .16), (1012, 512, 84, .21), (1000, 60, 60, .06), (300, 500, 150, .03), (760, 520, 170, .035)]:
-        dirt += a*np.exp(-((x-cx)**2+(y-cy)**2)/r**2)*(1+.35*cloud((h, w), 7*k))
+        dirt += a*np.exp(-((x-cx*W/1050)**2+(y-cy*H/552)**2)/r**2)*(1+.35*cloud((h, w), 7*k))
     page = np.array([.735, .690, .560], np.float32)*np.clip(tone, .8, 1.1)[..., None]
     page *= 1-np.clip(dirt, 0, .6)[..., None]*np.array([.62, .80, 1.05], np.float32)
 
@@ -88,18 +107,18 @@ def leaves(k=2):
     through = Image.new("L", (w, h))
     d = ImageDraw.Draw(through)
     letters = list("aeionrstlmuhdpwgcbfyk")
-    for left in (48, 566):
-        for n in range(1, 17):
+    for left in (48, W-484):
+        for n in range(1, LINES):
             if rng.random() < .16: continue
             words = " ".join("".join(rng.choice(letters, rng.integers(2, 8))) for _ in range(rng.integers(2, 7)))
             d.text(((left+rng.integers(0, 22))*k, (RULE+PITCH*n-22)*k+rng.integers(-3, 4)), words[:32], font=hand, fill=255)
     through = through.transpose(Image.Transpose.FLIP_LEFT_RIGHT).filter(ImageFilter.GaussianBlur(1.7*k))
-    print_on(through, (.62, .70, .86), .30)
+    print_on(through, (.62, .70, .86), .12 if FILE else .30)
     # Ledger rulings from a ruling pen, a little faded and never quite even.
     rules = Image.new("L", (w*2, h*2))
     d = ImageDraw.Draw(rules)
-    for left, right in ((12, 524), (526, 1038)):
-        for n in range(-0, 17):
+    for left, right in ((12, W/2-1), (W/2+1, W-12)):
+        for n in range(LINES):
             for off in ((0, 2.6) if n == 0 else (0,)):
                 at = RULE+PITCH*n+off
                 wave = np.cumsum(rng.normal(0, .02, 60))
@@ -110,12 +129,13 @@ def leaves(k=2):
     print_on(np.clip(a, 0, 255), (.40, .56, .64), .74)
     margin = Image.new("L", (w*2, h*2))
     d = ImageDraw.Draw(margin)
-    for at in (35.5, 38.2, 553., 555.7):
+    for at in MARGINS:
         d.line([(at*k*2, 0), ((at+rng.uniform(-.4, .4))*k*2, h*2)], fill=205, width=k*2)
     print_on(margin.resize((w, h), Image.Resampling.LANCZOS), (.72, .30, .26), .62)
     # A cup that stood on it, some drops, foxing.
-    ring = np.hypot(x-944+2*np.sin(y/17), (y-470)*1.02)-49
-    a = np.exp(-(ring/1.5)**2)*(.35+.65*(cloud((h, w), 20*k) > -.2))*(x > 900)+.12*(ring < 0)
+    cx, cy = (W-84, 74) if FILE else (944, 470)
+    ring = np.hypot(x-cx+2*np.sin(y/17), (y-cy)*1.02)-49
+    a = np.exp(-(ring/1.5)**2)*(.35+.65*(cloud((h, w), 20*k) > -.2))*(x > cx-44)+.12*(ring < 0)
     print_on(np.clip(gaussian_filter(a, .5*k), 0, 1)*255, (.60, .45, .30), .50)
     spots = np.zeros((h, w), np.float32)
     for _ in range(34):
@@ -346,7 +366,7 @@ def build():
     back = world.node_tree.nodes["Background"].inputs
     WORK.mkdir(parents=True, exist_ok=True)
     out = {}
-    for light in ("lamp", "room", "pane"):
+    for light in ("lamp", "room") if FILE else ("lamp", "room", "pane"):
         for k, o in lamps.items(): o.hide_render = k != light
         back["Color"].default_value = (1, 1, 1, 1) if light == "room" else (0, 0, 0, 1)
         scene.render.filepath = str(WORK/f"{light}.exr")
@@ -357,7 +377,7 @@ def build():
         im.pixels.foreach_get(a)
         out[light] = a.reshape(im.size[1], im.size[0], 4)[::-1, :, :3].copy()
         print("lit", light, out[light].shape, flush=True)
-    np.savez(WORK/"passes.npz", **out)
+    if not FILE: np.savez(WORK/"passes.npz", **out)
     return out
 
 
@@ -373,7 +393,7 @@ def main():
         return
     # Each light in shares of what it does to white paper in the middle of the
     # right-hand page, so that the game can turn them up and down by themselves.
-    cx, cy = seen(np.array([905.]), np.array([318.]))
+    cx, cy = seen(np.array([905.]), MIDDLE[1:])
     at = ((np.array([cx[0], cy[0]])-[640, 360]+FRAME/2)*SHARP).astype(int)
     k = int(30*SHARP)
     white = np.array([.735, .690, .560])*.96
@@ -381,8 +401,13 @@ def main():
         level = np.median((a[at[1]-k:at[1]+k, at[0]-k:at[0]+k]/white).reshape(-1, 3))
         a /= level
         print(light, "level", level)
-    lamp, room, pane = got["lamp"]*.5, got["room"], got["pane"].mean(2)/np.maximum(got["room"].mean(2), 1e-4)
     enc = lambda a: (np.clip(a, 0, 1)**(1/2.2)*255+.5).astype(np.uint8)
+    if FILE:
+        # The title burns one lamp of its own over it, see casebook.gd.
+        look = Image.fromarray(enc((got["lamp"]*.36+got["room"]*.50)*np.array([1.05, 1., .92])), "RGB")
+        look.resize((2100, 1174), Image.Resampling.LANCZOS).save((WORK if QUICK else ROOT/"game/art")/"journal.png", optimize=True)
+        return
+    lamp, room, pane = got["lamp"]*.5, got["room"], got["pane"].mean(2)/np.maximum(got["room"].mean(2), 1e-4)
     # The window side only as strength. Its colour is that of the book.
     first = np.dstack([enc(lamp), (np.clip(pane/2.4, 0, 1)**.5*255+.5).astype(np.uint8)])
     where = WORK if QUICK else OUT

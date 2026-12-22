@@ -186,6 +186,7 @@ func _strike(words:String,at:Vector2,size_of:int,on:Struck=typed,ink:Color=RIBBO
 	for i in words.length():
 		var mark := words[i]
 		if mark==" ": continue
+		if mark=="0": mark = "O"	# This machine has one type for both.
 		# Every type sits on its bar a little off, and always the same way.
 		var bar := hash(mark)
 		var off := Vector2((bar%7-3)*.10,(bar/7%7-3)*.17)

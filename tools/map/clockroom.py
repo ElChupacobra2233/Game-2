@@ -1,4 +1,4 @@
-"""Print the relief timecard, repair claim checks and open duty book in paper coordinates."""
+"""Print the relief timecard and the repair claim checks in paper coordinates."""
 from argparse import ArgumentParser
 import json
 from pathlib import Path
@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from binder import PROOFS
 from evidence import Copy
 import printshop
-from printshop import OUT, font, spline
+from printshop import OUT, font
 
 MILK = "#ebe2c8"
 PINE = "#214e42"
@@ -168,111 +168,6 @@ def hanging():
     return s
 
 
-def journal():
-    """Sewn register lying open, with all movable writing left to Godot."""
-    w, h = 2100, 1174
-    mid = w // 2
-    book = Copy((w,h),"#292a21",seed=2353)
-    # Semi-gloss bottle-green buckram and a gilt rim worn through at the corners.
-    for n,col in enumerate(("#29372e","#63705a","#394235","#56614f","#30382d")):
-        m = 2*n
-        book.draw.rounded_rectangle((m,m,w-m,h-m),radius=20-m,fill=col)
-    for _ in range(1400):
-        x,y = book.rng.randint(0,w-1),book.rng.randint(0,h-1)
-        if book.rng.random()<.5:
-            y=book.rng.choice((book.rng.randint(0,15),h-book.rng.randint(0,15)))
-        else:
-            x=book.rng.choice((book.rng.randint(0,17),w-book.rng.randint(0,17)))
-        length = book.rng.randint(1,9)
-        book.line([(x,y),(x+length,y+length)],book.rng.choice(("#293521","#59634c","#3c493c")),1)
-    # Stock at each leaf edge. Short strips of ragged yellowed paper remain visible.
-    for side in (-1,1):
-        def point(u,y):
-            curve = np.exp(-u/85.)
-            return int(mid+u*side),round(y+(18-14*y/h)*curve + 1.4*np.sin(u/153))
-        for layer,col in enumerate(("#302715","#a28d68","#dbbf8a","#877351","#e7d4a4","#bdaa80","#8c7b5c","#d5c69c","#a18c6a","#eee2c1")):
-            near = 8+layer*2
-            far = mid-near
-            top,bottom = 23-layer,h-near
-            d=book.rng.randint(4,10)
-            outline=[point(u,top) for u in range(0,far-18,11)]
-            outline.extend((point(far-d,top),point(far-2,top+3),point(far,top+9)))
-            outline.extend(point(far+3*np.sin(y/132.),y) for y in range(top+22,bottom-22,17))
-            outline.extend((point(far-2,bottom-9), point(far-d,bottom-1)))
-            outline.extend(point(u,bottom) for u in range(far-18,0,-12))
-            outline.append(point(0,bottom))
-            book.draw.polygon(outline,col)
-        # Bleached blue-grey ledger rules. Bend only near the sewn spine.
-        for row in range(19):
-            y = 142 + 55*row
-            path = [point(u,y) for u in range(15,1016,7)]
-            book.line(path,"#879d99" if row==0 else "#b3bfaf",3)
-            if row==0:
-                book.line([point(u,y+6) for u in range(15,1016,7)],"#b1b7a0",1)
-        for x in (mid+side*982,mid+side*975):
-            book.line([(x,20),(x,1146)],"#bc7d67" if x in (68,2032) else "#d3ac8a",2)
-    # Cloth rub and a dark trough between the leaves with curved highlights.
-    a = np.asarray(book.img,dtype=np.float32)
-    y,x = np.ogrid[:h,:w]
-    d = abs(x - mid + 1.15*np.sin(y/68))
-    relief = -24*np.exp(-d/73.) -70*np.exp(-d/12.) -45*np.exp(-d/2.7)
-    relief += 8*np.exp(-((d-79.)/37.)**2) - 7*np.exp(-((d-118.)/39.)**2)
-    relief += 17*np.exp(-((d-45.)/22.)**2) + 4*np.exp(-((d-127.)/87.)**2)
-    relief += 5*np.exp(-((d-969)/16.)**2) - 13*np.exp(-((d-1019)/5.)**2)
-    relief += (2*np.cos(x/42.+y/245)+np.sin(x/19.+y/102.)) * np.clip((d-766)/160.,0.,1.)
-    # Yellowing follows the exposed edge. Butter marks, shallow ripples and
-    # creases fade away completely before reaching the large-print columns.
-    lip = np.minimum(np.minimum(x,w-1-x),np.minimum(y,h-1-y))
-    gutter = np.exp(-np.maximum(0,lip-16)*.039)
-    waves = .79+.17*np.sin(.024*x+.027*y)+.13*np.cos(.08*x-.045*y)
-    relief -= 28*gutter*waves
-    relief += 9*np.exp(-((lip-34.)/9.)**2)
-    relief -= 12*np.exp(-np.hypot(x-61,y-1096)/77.)
-    relief -= 10*np.exp(-np.hypot(x-2030,y-1025)/95.)
-    a += relief[:,:,None]*np.array([.90,1.,1.18])
-    book.img=Image.fromarray(np.clip(a,0,255).astype(np.uint8))
-    book.draw=ImageDraw.Draw(book.img)
-    # Nine paired needle holes and short lengths of waxed linen thread.
-    for y in range(79,1112,126):
-        d=book.rng.uniform(-1.5,1.5)
-        for z in (y,y+68):
-            book.draw.ellipse((mid-7,z-4,mid+7,z+4),"#54412c")
-        path=spline([(mid-2,y),(mid+d,y+12),(mid+1,y+47),(mid+1,y+68)])
-        for shift,width,shade in [(2,6,"#6f5c3d"),(0,4,"#e1d2a1"),(-1,1,"#fff1c6")]:
-            book.line([(u+shift,v) for u,v in path],shade,width)
-        for t in range(6,65,8):
-            book.line([(mid-2,y+t),(mid+2,y+t+2)],"#94815c",1)
-    # The lower right corner is dog-eared, outside the log and button rectangles.
-    # A curved paper edge, sharp and bright where it creases and casting a
-    # wide shadow near the free corner. The bottom line meets the fold.
-    shadow=Image.new("L",(w,h))
-    ImageDraw.Draw(shadow).polygon([(1948,1146),(2057,1037),(1955,1044)],104)
-    book.img.paste((62,45,23),(0,0,w,h),shadow.filter(ImageFilter.GaussianBlur(9)))
-    dog=[(1959,1148),(2072,1039),(2071,1148)]
-    book.draw.polygon(dog,"#ae9167")
-    pen(book,1977,1143,2067,"#d9c798",3)
-    for k in range(118):
-        r=k/117.
-        x1=round(1965.-6.*r-2.5*np.sin(r*np.pi))
-        y1=round(1051.+97.*r)
-        x2=round(1965.+107.*r)
-        y2=round(1051.-12.*r)
-        tint=int(8*np.sin(r*5.)-16*np.exp(-((r-.9)/.15)**2))
-        book.line([(x1,y1),(x2,y2)],(239+tint,225+tint,187+tint),2)
-    book.line([(1959,1148),(1962,1072),(1965,1051),(2072,1039)],"#fef0c5",2)
-    book.line([(1960,1146),(2071,1039)],"#c8af81",3)
-    book.line([(1968,1141),(2065,1048)],"#fdf2c9",2)
-    book.stain(50,1060,163,strength=.34)
-    book.stain(1957,19,69,strength=.16)
-    # Graphite scuffs at old clamp marks near the head of the book.
-    for k in [440,456,1630,1645,1668]:
-        for _ in range(25):
-            u = k+book.rng.randint(-4,5)
-            v = book.rng.randint(18,49)
-            book.line([(u,v),(u+1,v+book.rng.randint(2,9))],book.rng.choice(("#cdbe9f","#dbcfb4","#d2c6a8")),1)
-    return book
-
-
 def main():
     ap=ArgumentParser(description=__doc__)
     ap.add_argument("pages",nargs="*")
@@ -283,7 +178,7 @@ def main():
     destination.mkdir(exist_ok=True,parents=True)
     printshop.OUT=destination
     pages={"timecard":lambda:card(False),"timecard_late":lambda:card(True),
-           "coat_ticket":receipt,"coat_stub":stub,"ticket":hanging,"journal":journal}
+           "coat_ticket":receipt,"coat_stub":stub,"ticket":hanging}
     transcripts={}
     for name in args.pages or pages:
         if name not in pages:
@@ -292,7 +187,7 @@ def main():
         if isinstance(item,tuple):
             item,transcripts[name]=item
         if args.proof:
-            h=587 if name=="journal" else min(item.h,625)
+            h=min(item.h,625)
             item.img.resize((round(h*item.w/item.h),h),Image.Resampling.LANCZOS).save(destination/f"{name}.png")
         else:
             item.finish(name,wear=1.16 if name.startswith("timecard") else .92)

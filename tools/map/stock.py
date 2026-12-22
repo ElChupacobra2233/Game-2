@@ -292,7 +292,7 @@ def _mark(a, rng, kind, x, y, r, force):
 # One entry for each page. Brown stock is from 1965. What came out of the copier
 # this autumn is white or goldenrod and has only been through a few hands.
 LIVES = {
-    "archive": dict(old=1., pulp=1., rough=2.2, slant=11, tint=(.72, .95, 1.22),
+    "archive": dict(old=.93, pulp=1., rough=2.2, slant=11, tint=(.72, .95, 1.22),
                     creases=[(.885, -.02, 1.02, .205, .9), (.02, .60, .16, .72, .5)], gone={"tr": 0},
                     nicks={"b": [(.492, 34, 44), (.18, 16, 14)], "r": [(.70, 20, 30)], "t": [(.36, 13, 17)]},
                     marks=[("tide", 1.01, 1.02, 520, .9), ("rust", .7055, .022, 74, .42), ("thumb", .955, .47, 64, .55),
@@ -335,7 +335,6 @@ LIVES = {
                  marks=[("cup", .86, .885, 205, .38), ("smear", .34, .97, 420, .6)]),
     "timecard": dict(old=.0, pulp=.5, rough=.12, slant=2, tint=(.8, .95, 1.12), grime=22.,
                      marks=[("thumb", .90, .955, 62, .9), ("thumb", .085, .93, 56, .6), ("smear", .55, .985, 260, .5)]),
-    "journal": None,
 }
 for _twin, _of in (("carbon_named", "carbon"), ("sol_late", "sol"), ("timecard_late", "timecard")):
     LIVES[_twin] = LIVES[_of]

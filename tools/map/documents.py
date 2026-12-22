@@ -62,11 +62,11 @@ def directory():
     s.finish("directory",[("y",1025)],.88,"--proof" in sys.argv)
 
 def archive():
-    stock = "#e9d5b1"
+    stock = "#eedab7"
     s = Sheet(paper=stock,seed=65)
     label,box,line,circle = s.label,s.box,s.line,s.circle
-    ink = "#242229"
-    purple = "#2c2443"
+    ink = "#1e1c24"
+    purple = "#241c3a"
     # Faint worn tractor feed, carbon copy type and horizontal ruled ledger.
     for x in [57,2943]:
         line([(x+(-48 if x>1500 else 48),23),(x+(-48 if x>1500 else 48),1977)],"#b4a286",2)
