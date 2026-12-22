@@ -47,7 +47,7 @@ void fragment(){
 	float grain=hash(floor(UV*vec2(620.,LINES*3.))+vec2(3.,field*5.));
 	float burn=.5*(level(uv-texel*vec2(4.+15.*grain,1.6-3.2*grain))+level(uv+texel*vec2(3.+11.*grain,1.6-3.2*grain)));
 	burn=max(burn-.27,0.)*1.5;
-	float lum=pow(signal*2.4,1.5)+burn*(.35+3.2*burn);
+	float lum=pow(signal*2.12,1.2)+burn*(.35+3.2*burn);
 	lum=1.06*lum/pow(1.+lum*lum*lum,.3333);
 	// The gain is up as far as it goes, and what it finds in the dark is itself.
 	float snow=.6*hash(floor(UV*vec2(250.,LINES))+vec2(17.,3.)*field)+.4*grain-.5;

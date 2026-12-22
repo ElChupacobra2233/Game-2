@@ -18,7 +18,7 @@ vec3 figure_rain(vec3 seen, vec3 p, vec3 eye, vec3 flat_, vec4 tone, vec2 uv2, b
 		// Wet through, he is no paler than a trunk.
 		seen *= 1.-.55*stroke;
 		float edge = 1.-abs(dot(flat_,v));
-		seen += night_deck(normalize(vec3(-v.x,.30,-v.z)))*(2.2*edge*edge*edge*smoothstep(.02,.55,flat_.y)*tone.a*stroke);
+		seen += night_deck(normalize(vec3(-v.x,.30,-v.z)))*(2.*edge*edge*edge*edge*smoothstep(.02,.55,flat_.y)*tone.a*stroke);
 	}
 	if (held) return seen;
 	float grey = dot(seen,vec3(.27,.63,.10));
