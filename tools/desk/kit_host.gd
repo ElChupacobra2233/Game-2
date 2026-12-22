@@ -66,7 +66,13 @@ func exercise_scene() -> void:
 	await frames(5)
 	check(game.shift.ringing=="red","The first incoming line is still available")
 	if not await interact("red"): return
+	# interact() includes three 60 Hz input frames. The circuit belongs to
+	# Cal immediately, but his first word lands at the grip, 161 ms in.
+	check(game.mode=="play" and game.items.receiver=="red" and game.shift.ringing=="","Answer the incoming line during rewind")
+	check(not game.dialogue.queue.is_empty() and game.dialogue.queue.front().id=="bus_river_0","Cal replaces the rewinding tape")
 	await frames(6)
 	check(game.items.receiver=="red" and not deck._running,"Picking up stops Kit")
 	check(not game.hud.handover_playing and not game.hud.prompt_bg.is_visible_in_tree(),"No transport prompt on the incoming line")
-	check(game.dialogue.current.get("id","")=="bus_river_0","First call is heard")
+	check(game.dialogue.current.is_empty() and game.dialogue.gap>0.,"No voice before the pickup click")
+	await frames(1)
+	check(game.dialogue.current.get("id","")=="bus_river_0","First call is heard at the pickup click")
