@@ -191,6 +191,8 @@ func _endings() -> void:
                 for reply in ["open","hold","readback"]:
                     s.restore(final)
                     run([reply])
+                    verify((s.ending_id=="")==(reply=="hold"),"only a held door waits for the stamp")
+                    if reply=="hold": run([Shift.SELF+Shift.LEAD])
                     verify(s.ending_id!="","ending retained")
                     reports[s.ending_id]=true
     verify(reports.size()==8,"all standalone reports with window attempted "+str(reports))

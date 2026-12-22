@@ -15,6 +15,8 @@ const Dialogue = preload("res://dialogue.gd")
 const Atmosphere = preload("res://world/atmosphere.gd")
 const MAP_PIN_AREAS := Documents.MAP_PIN_AREAS
 const MISSED_APPROACH := "Mark the steps or the office windows."
+# A hurried frame stays shorter than any cue that has to be heard on time.
+const LONGEST_STEP := .35
 const DEFAULTS := {
 	"keys_map":Keys.STANDARD,"dead_zone":.16,"limit":0,"resolution":1.0,"contrast":false,"stay":false,
 	"master":0.86,"speech":1.0,"ambience":0.82,"effects":1.0,"sensitivity":1.0,"invert":false,"look_speed":1.0,
@@ -79,6 +81,11 @@ var report_tail := 0.0
 var quitting := false
 var ui_ready := false
 var lens_time := 0.0
+# What the night runs above its usual rate, and how long it had a reason to.
+var haste := 0.
+var waited := 0.
+# The glass in the front door shows the steps, not the room.
+var porch := false
 var window_pane := "north"
 var recaptured := -10
 var paused_widget:WeakRef
@@ -153,6 +160,8 @@ func _ready() -> void:
 	preload("res://world/cart_shadow.gd").new().bind(video,shadows,storm._panes,desk,station)
 	director.sound.connect(sound.fx)
 	director.caption.connect(hud.message)
+	director.last.cue.connect(_behind_her)
+	director.last.trail = station._track_bounds
 	director.pair.filed.connect(_exception_logged)
 	director.entry.strike.connect(_personal_tap)
 	director.entry.reply.connect(_outside_tap)
@@ -321,8 +330,11 @@ func _sync(dt:=0.) -> void:
 	state.flood = inverse_lerp(-.446,-.019,storm._lot_height({"context":shift.state},shift.time))
 	state.lightning = storm.flash_strength() if storm.has_method("flash_strength") else 0.
 	state.threshold_age = -1.
-	if shift.state.seen.has("knocked") and shift.state.get("door_reply","")=="" and shift.ending=="":
+	if not full_shift:
+		state.threshold_age = director.last.glass(shift)
+	elif shift.state.seen.has("knocked") and shift.state.get("door_reply","")=="" and shift.ending=="":
 		state.threshold_age=maxf(0.,shift.time-float(shift.state.knock_eta))
+	state.hurried = haste>1.
 	state.chapter = shift.state.get("chapter",1)
 	state.context = shift.state
 	# A forecast can change before a vehicle physically reaches Ridge Cut.
@@ -353,9 +365,9 @@ func _sync(dt:=0.) -> void:
 	hud.handover_playing = cue.begins_with("handover_") or (cue=="" and not dialogue.queue.is_empty() and str(dialogue.queue[0].id).begins_with("handover_"))
 	state.kit_playing = hud.handover_playing
 	state.kit_cue = cue
-	state.radio_playing = dialogue.busy() and items.receiver=="" and not tape
+	state.radio_playing = dialogue.busy() and items.receiver=="" and not tape and cue!=dialogue.OUTSIDE
 	state.payphone = items.receiver=="beige" and items.number=="0188"
-	state.double = modal=="peephole" and shift.horror>=5
+	state.double = modal=="peephole" and shift.horror>=5 and not porch
 	state.enlarged = modal=="feeds" and feed.channel==2 and mode=="play" and not closing.running
 	state.occupied = _camera_signal()
 	state.acted = .53
@@ -461,6 +473,8 @@ func _reset_views() -> void:
 	menu.clear()
 	modal = ""
 	curtain = 0
+	haste = 0.
+	waited = 0.
 	vignette.set_shader_parameter("aperture",0.0)
 	closing.close(self)
 
@@ -516,6 +530,7 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 			if dialogue.queue.is_empty(): dialogue.queue = shift.checkpoint_briefing()
 			if not dialogue.queue.is_empty(): _chapter(shift.chapter,shift.chapter_title)
 		shift.resume_whisper(dialogue.queue)
+		if not full_shift: director.last.resume(shift,dialogue.queue)
 		director.window.reconcile(shift,items,dialogue)
 		silence = data.get("silence",0.0)
 		# Keep retry on the restored branch even if another playthrough progressed further.
@@ -1784,7 +1799,7 @@ func _prioritize_tapes(choices:Dictionary) -> Dictionary:
 			if choices.has(earlier) and not items.audited.has(versions[i]):
 				sorted[earlier]=choices[earlier]
 	if director.entry.data.stage in ["invited","armed","local"] and shift.ringing=="": sorted.entry=director.entry.brief()
-	for key in ["file_count","sample:kitchen","sample:stockyard","june_handover","ruth_readback","advance"]:
+	for key in ["file_count","sample:kitchen","sample:stockyard","june_handover","ruth_readback","advance","sit"]:
 		if choices.has(key): sorted[key]=choices[key]
 	if full_shift and choices.has("mailbox"): sorted.mailbox=choices.mailbox
 	if full_shift and choices.has("followups"): sorted.followups=choices.followups
@@ -1982,6 +1997,10 @@ func _panel_command(id:String) -> void:
 				items.audited[shift.state.records[arg.get_slice(":",1)]]=true
 			elif arg.begins_with("earlier:"):
 				items.audited[shift.state.originals[arg.get_slice(":",1)][int(arg.get_slice(":",2))]]=true
+			if arg=="sit":
+				_close()
+				if not player.seated and not player.take_seat(): hud.message("Move behind the dispatch desk to sit.",2.3)
+				return
 			if arg not in ["file","file_count","file:4","file_back","skip_request","skip_cancel"]:
 				dialogue.clear()
 			if arg in ["advance","skip_accept","ruth_readback"]:
@@ -1991,7 +2010,7 @@ func _panel_command(id:String) -> void:
 			shift.act(arg)
 			if modal=="crt" and arg.begins_with("replay:") and dialogue.busy():
 				director.window.request(shift,"tape",arg.get_slice(":",1))
-			if full_shift and modal=="door" and arg in ["hold","open","readback"]:
+			if modal=="door" and (arg=="hold" or (full_shift and arg in ["open","readback"])):
 				_close()
 			elif shift.ending=="":
 				# Leave the cursor on the tape the operator just played.
@@ -2143,7 +2162,11 @@ func _lens(on:bool) -> void:
 			return
 		if modal=="peephole":
 			vignette.set_shader_parameter("aperture",1.0)
-			if shift.horror>=5:
+			porch = shift.horror<5
+			# Once the bolt has been kept on, the room is only out there
+			# while somebody stands in front of the glass.
+			if not full_shift and shift.state.seen.has("door_hold"): porch = not director.last.somebody(shift)
+			if not porch:
 				cam.global_position = Vector3(0,1.54,7.67)
 				cam.look_at(Vector3(0,1.35,0))
 				cam.fov = 26.5
@@ -2195,6 +2218,62 @@ func _window_frame(dt:float)->void:
 	circuit.frame(dt,shift,items,dialogue,free,view,clear and (in_progress or director.memory.hold<=0.))
 	if in_progress and not circuit.active(): director.postpone(51.)
 
+func _lot_frame(dt:float)->void:
+	var open:bool = shift.power and modal!="window" and not storm.patrol_passing()
+	var there:bool = director.last.outside>=0.
+	if director.last.waits_outside(dt,shift,open)==there: return
+	if there: storm.release_witness(.8)
+	else: storm.set_witness(true,storm.SIGHTING,2.)
+
+func _behind_her(id:String)->void:
+	match id:
+		"handle":
+			hud.message("[ The front door handle turns. The bolt holds. ]")
+			sound.fx("handle")
+		"step": _effect("wet_step")
+		"breath":
+			hud.message("[ A breath, very close. ]")
+			sound.fx("breath")
+		"hush":
+			_effect("silence")
+			# The storm must not fall back in over the last words.
+			silence = maxf(silence,Shift.SELF+Shift.LEAD-shift.time)
+		"whisper":
+			dialogue.clear()
+			dialogue.enqueue(dialogue.OUTSIDE,"Through the door",shift._clips.self[0].text)
+		"flash": storm.sheet()
+
+## Why the night may hurry just now. A reason names the rate, how long it has
+## to last first, how long the clock takes to get there and the moment that
+## must not be passed. An empty one lets the clock on the wall keep its time.
+func _hurry() -> Dictionary:
+	if modal!="" or items.receiver!="" or shift.ringing!="" or dialogue.busy() or silence>0. or standing_by: return {}
+	# Only with her back to the hall. Whoever looks round finds the night
+	# moving at the speed of the rain.
+	if player.position.z>=3.84 or absf(wrapf(player.rotation.y,-PI,PI))>1.2: return {}
+	return {} if full_shift else director.last.haste(shift)
+
+## Seconds of the night in this frame. The opening runs at four to one and
+## everything after the first call at the speed of the room. Reasons to hurry
+## push it past that one at a time, so there is never a second clock.
+func _pace(dt:float) -> float:
+	var usual := 4. if shift.time<Shift.BUS else 1.
+	var step := dt*usual
+	var stop:float = Shift.BUS if usual>1. else INF
+	var why := _hurry()
+	if why.is_empty():
+		waited = 0.
+		haste = move_toward(haste,0.,dt*60.)
+	else:
+		waited += dt
+		var above := maxf(0.,why.rate-usual)
+		if waited>=why.after: haste = minf(above,haste+dt*above/why.over)
+		stop = minf(stop,why.until)
+	if haste>0.: step = maxf(step,minf(dt*(usual+haste),LONGEST_STEP))
+	if shift.time+step<stop: return step
+	haste = 0.
+	return stop-shift.time
+
 func _process(dt:float) -> void:
 	if not ui_ready or quitting: return
 	if mode=="leaving":
@@ -2210,10 +2289,8 @@ func _process(dt:float) -> void:
 	if shift.ending!="":
 		_fade_out(dt)
 		return
-	var rate:float = 4.0 if shift.time < 960 else 1.0
-	var step:float = minf(dt*rate,960-shift.time) if rate>1 else dt
 	var previous_town:Dictionary = shift.town
-	shift.tick(step)
+	shift.tick(_pace(dt))
 	dialogue.tick(dt)
 	_standby_frame(dt)
 	if full_shift: _county_frame(dt)
@@ -2223,6 +2300,7 @@ func _process(dt:float) -> void:
 		director.postpone(24.)
 	director.frame(dt,shift,player,items,modal,dialogue.busy(),standing_by or sound.memory_playing(),silence>0.)
 	_watch_frame(dt)
+	_lot_frame(dt)
 	autosave += dt
 	silence = maxf(0,silence-dt)
 	if modal=="atlas": field_view.advance(dt)
@@ -2287,6 +2365,7 @@ func _fade_out(dt:float) -> void:
 		hud.help_timer = 0
 		hud.intro_timer = 0
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+		storm.set_witness(false)
 		closing.begin(self)
 	closing.advance(dt,self)
 	dialogue.tick(dt)

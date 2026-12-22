@@ -89,8 +89,14 @@ func prepare(kind:String) -> void:
 		if item is String: route.act(item)
 		else: route.tick(item-route.time)
 	game.shift.restore(route.dump())
-	game.shift.act("readback" if readback else ("open" if kind=="relief" else "hold"))
-	check("00:28:21" in game.shift.screen and "00:37:00" in game.shift.screen,kind+" / actual stamp")
+	var reply:String="readback" if readback else ("open" if kind=="relief" else "hold")
+	game.shift.act(reply)
+	var closed:="00:28:21"
+	if reply=="hold":
+		check(game.shift.ending=="" and closed in game.shift.screen,kind+" / bolt held ahead of the stamp")
+		closed="00:37:00"
+		game.shift.tick(540.)
+	check(("BELLWETHER   "+closed) in game.shift.screen and "00:37:00  DISPATCH" in game.shift.screen,kind+" / actual stamp")
 
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():

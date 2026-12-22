@@ -57,6 +57,8 @@ const CHAIR_AT := 1.64
 const CHAIR_VOICE_AT := 2.45
 const DEFAULT_CHAIR := Vector3(-.732,.43,1.671)
 const BEYOND := Vector3(0,1.32,8.65)
+## The warning from the red line, once more, with a door in between.
+const OUTSIDE := "self_door_0"
 const MEMORY_NAMES := {
 	"lamp":"a switch snaps", "cassette":"a key clicks down", "rewind":"a reel whirs",
 	"page_down":"a page turns", "pickup":"a receiver lifts", "sit":"a chair creaks",
@@ -76,6 +78,7 @@ var _speech = _handset
 var _chair := DEFAULT_CHAIR
 var _creak: AudioStreamPlayer3D
 var _chair_heard := false
+var _muffled := false
 var _brief_quiet := false
 var _recall: Array = []
 var _recall_at := 0.
@@ -163,9 +166,8 @@ func _ready() -> void:
 	add_child(_speech)
 	_local.name = "ThroughDoor"
 	_local.bus = _buses.speech
-	_local.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
-	_local.attenuation_filter_db = 0.
 	_local.panning_strength = .9
+	_muffle(false)
 	add_child(_local)
 	_loop("roof", "roof", ROOF, 2.62)
 	_loop("pane", "pane", Vector3(1.6, 1.9, -1.68), 2.4)
@@ -485,6 +487,8 @@ static func campaign_take(id: String) -> bool:
 static func take_path(id: String) -> String:
 	if id.begins_with("coda_"):
 		return CODA_LINES % id
+	if id == OUTSIDE:
+		return LINES % "self_0"
 	return (CAMPAIGN_LINES if campaign_take(id) else LINES) % id
 
 func is_tape(id: String) -> bool:
@@ -529,6 +533,12 @@ func voice(id: String) -> float:
 		_speech = _local
 		_spooling = 0.0
 		_carrier = 0.0
+	elif id == OUTSIDE:
+		_local.position = BEYOND
+		_muffle(true)
+		_speech = _local
+		_spooling = 0.0
+		_carrier = 0.0
 	elif id == "coda_present_0":
 		_spooling = 0.0
 		_carrier = 0.0
@@ -547,10 +557,23 @@ func voice(id: String) -> float:
 		_silence = maxf(_silence, duration + 4.6)
 	return duration
 
+func _muffle(on: bool) -> void:
+	# The visitor is mixed on the recording, distance and all. The whisper
+	# was made for a receiver, so the wood and the hall are put on here.
+	_muffled = on
+	_local.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE if on else AudioStreamPlayer3D.ATTENUATION_DISABLED
+	_local.attenuation_filter_cutoff_hz = 2230. if on else 5000.
+	_local.attenuation_filter_db = -16. if on else 0.
+	_local.unit_size = 7.1 if on else 10.
+	_local.volume_linear = .56 if on else 1.
+	_local.max_db = -5. if on else 3.
+
 func stop_voice() -> void:
 	_live_warning = false
 	_speech.stop()
 	_speech = _handset
+	if _muffled:
+		_muffle(false)
 	if is_instance_valid(_creak):
 		_creak.stop()
 		_creak.queue_free()
@@ -566,7 +589,7 @@ func voice_elapsed() -> float:
 	return _speech.get_playback_position()
 
 func visitor_elapsed() -> float:
-	if _speech != _local or not _local.playing:
+	if _speech != _local or _muffled or not _local.playing:
 		return -1.
 	return _local.get_playback_position()
 
@@ -765,6 +788,9 @@ func fx(id: String, instrument := "") -> void:
 			_shot("breath", 0.5, BEIGE, 3.6)
 		"locked":
 			_shot(id, 0.72, DOOR, 2.4)
+		"handle":
+			# From outside, slowly, and meant to be heard at the desk.
+			_shot("locked", 0.9, DOOR, 4.0, 0.86)
 		"step":
 			var ear := _listener()
 			var surface := "lino" if ear.z >= 4.0 else "step"

@@ -102,6 +102,11 @@ func run()->void:
 				cam.global_position=LEGACY_EYE
 				cam.global_rotation=Vector3(-.061,0,0)
 				cam.fov=44.5
+				if "last" in g.director:
+					# In the short shift both are only there in the last silence.
+					g.shift.act("hold")
+					g.shift.tick(g.director.last.HUSH-g.shift.time)
+					g.director.last.frame(.02,g.shift,cam,true)
 				g._sync()
 			g.player.position=Vector3(.024,.005,4.066)
 		match id:
