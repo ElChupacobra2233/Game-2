@@ -12,6 +12,8 @@ const INITIAL := {
 	"auto":false,"route":"","echo":-1.0,"heard":0,"quiet":0.0
 }
 const INVITE := 2040.0 # 00:21:00
+const QUIET := 7.5
+const CABINET := preload("res://sim/shift.gd").CABINET
 const END := 2418.0 # leave room for the exchange report
 const MIN_GAP := .25
 const MAX_GAP := 2.0
@@ -35,7 +37,8 @@ func brief() -> String:
 	return "Door plate   /   Service log"
 
 func task(primary:String) -> String:
-	if not primary.begins_with("On watch."): return primary
+	# Unread records in the cabinet stay ahead of an optional test.
+	if not primary.begins_with("On watch.") or primary==CABINET: return primary
 	match data.stage:
 		"invited": return "Optional • Read Fitch’s service message on the CRT."
 		"armed": return "Tap the metal plate three times by the front door."
@@ -142,10 +145,23 @@ func listening(s,free:bool,on_plate:bool) -> void:
 	var ready:bool=free and s.state.read.has("relay") and s._relay_safe()
 	data.quiet=data.quiet+maxf(0.,s.time-maxf(INVITE,data.scheduled)) if ready and data.scheduled>=INVITE else 0.
 	data.scheduled=s.time
-	if data.quiet>=7.5:
+	if data.quiet>=QUIET:
 		data.stage="invited"
 		s._log("L. Fitch   /   Door box fault. Message on the CRT.")
 		text_arrived.emit()
+
+## When Fitch will write if nobody keeps him, and when his offer lapses. For
+## whoever hurries the clock.
+func due(s) -> float:
+	if data.stage=="invited" and s.time<END: return END
+	if data.stage!="idle" or not s.state.read.has("relay") or not s._relay_safe(): return INF
+	var at:float = maxf(INVITE,s.time)+QUIET-data.quiet
+	return at if at<=END-75. else INF
+
+## A test she has started runs out by the clock, and the outside repeats the
+## pattern in seconds of the shift. Both keep their time.
+func running() -> bool:
+	return data.stage in ["armed","local"] or data.echo>=0 and data.heard<3
 
 func return_signal(s) -> bool:
 	if data.echo>=0: return true

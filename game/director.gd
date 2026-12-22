@@ -2,6 +2,7 @@ extends RefCounted
 ## Quiet events triggered by what the player actually did. All latches live in the save.
 signal sound(id:String)
 signal caption(text:String)
+const Patrol := preload("res://storm/patrol.gd")
 var memory := {}
 var routine := preload("res://afterimage/routine.gd").new()
 var at_clock:=0.0
@@ -10,6 +11,7 @@ var reprise := preload("res://afterimage/echo.gd").new()
 var pair := preload("res://incidents/return_pair.gd").new()
 var entry:=preload("res://incidents/entry_contact.gd").new()
 var last:=preload("res://incidents/last_nine.gd").new()
+var vigil:=preload("res://incidents/vigil.gd").new()
 var quiet := 0.0
 var distance := 0
 var echo := -1.0
@@ -33,12 +35,24 @@ func restore(data:Dictionary={}) -> void:
 	if not memory.has("entry"): memory.entry={}
 	entry.setup(memory.entry)
 	last.setup(memory)
+	vigil.setup(memory)
 	at_clock=0.
 	quiet = 0
 	still = 0
 	watching=Vector3.ZERO
 	distance = 0
 	echo = -1
+
+## Something in the room that has to be seen or heard at its own speed.
+func occupied()->bool:
+	return routine.showing() or window.active() or window.armed() or pair.playing or echo>=0. or entry.running()
+
+## What happens by itself next, in the valley or in this room.
+func next_moment(shift)->float:
+	var next:float=minf(shift.next_moment(),entry.due(shift))
+	for due in [pair.repeats_at(),Patrol.patrol_due(shift.state)]:
+		if due>shift.time: next=minf(next,due)
+	return next
 
 func record_gesture(shift,id:String)->void:
 	reprise.record(shift,id)
@@ -145,6 +159,10 @@ func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool,occup
 		# The station already sounds and captions an archive tray itself.
 		postpone(37.)
 
+## Nothing about the card or the clock above it may change in front of her.
+func at_card(player) -> bool:
+	return player.target=="timecard" or player.camera.is_position_in_frustum(Vector3(.811,1.48,7.172))
+
 func _payroll(dt:float,shift,free:bool,audible:bool,player) -> void:
 	var state:Dictionary=shift.state
 	if state.get("campaign",false):
@@ -159,8 +177,8 @@ func _payroll(dt:float,shift,free:bool,audible:bool,player) -> void:
 		if not slipped and state.get("door_reply","")=="" and not state.get("results",{}).has("self"): return
 	else:
 		if shift.horror>=4 or not state.read.has("relay") or not shift._relay_safe(): return
-	if memory.has("punched"): return
-	if free and (player.target=="timecard" or player.camera.is_position_in_frustum(Vector3(.811,1.48,7.172))):
+	if memory.has("punched") or vigil.keeps_stamp(shift,player): return
+	if free and at_card(player):
 		free=false
 	at_clock=at_clock+dt if free else 0.
 	if at_clock>=9.0:

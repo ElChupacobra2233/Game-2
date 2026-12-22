@@ -29,6 +29,12 @@ She keeps the bolt on and goes back to work, with the hall behind her. The handl
 
 The bolt never moves. Nothing in the log, on the terminal or in a caption says who he is or how the prints got in. Once he has stepped back from her answer nothing at the door may change in front of her, and nobody tells her to turn round. A player who never does has only heard it. A player who never looks away hears nothing until the storm stops. Three times there is breath on the glass, on the dry side, and nobody behind it. Leave Vega’s question in the closing scene without an answer.
 
+## Somebody at the desk
+
+A long wait at the terminal leaves the desk without her, and the log has a row she did not write. Bus 7 asked for her and was told she had stepped out. Ora asked whether she had a cold. Somebody tried the front door and found it bolted. The rows are in the first person. Nobody signs them, no caller mentions them later and no scene explains them.
+
+Whoever waits in the chair has only the clock. It runs while she sits still and slows down before anything happens. Three times it slows down and nothing comes. What it waited for stays open.
+
 ## Kit’s cup
 
 Kit warms the cup before he pours. He mentions it on the handover tape as a small apology. Three hours later, the player can keep the bolt on without looking outside. On the revised tape her own voice remembers doing the same small kindness for someone who never came to the door. The coffee on the desk stays cold. If she looks through the glass, it moves and gives off steam again. She can keep both versions of the call.

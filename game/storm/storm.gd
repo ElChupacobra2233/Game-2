@@ -81,6 +81,9 @@ var _storm := -1.
 var _water_level := -1.
 var _dread := 0
 var _mission_time := 0.
+# How far the clock of the shift has run ahead of the weather.
+var _ahead := 0.
+var _hurried := false
 var _age := 0.
 var _next := 17.5
 var _strike := -1.
@@ -757,6 +760,8 @@ func reset_timeline() -> void:
 	_thunder_delay = -1.
 	_next = 17.5
 	_mission_time = .0
+	_hurried = false
+	_ahead = .0
 	_window_reserved = false
 	_background_clear = true
 	_window.sync({},false)
@@ -809,6 +814,9 @@ func sync(state: Dictionary) -> void:
 	var rewound := now < _mission_time - 1.
 	if rewound:
 		reset_timeline()
+	_hurried = state.get("hurried",false)
+	if _hurried and not rewound:
+		_ahead += now-_mission_time
 	_mission_time = now
 	var tension := int(state.get("horror",0))
 	if tension < 2:
@@ -834,13 +842,13 @@ func sync(state: Dictionary) -> void:
 	_quiet = bool(state.get("silence",false))
 	_reduced_flash = bool(state.get("reduced_flashes",false)) or not state.get("flicker",true)
 	# On a hurried clock a turning lamp would flicker. Hold those steady too.
-	var steady := _reduced_flash or bool(state.get("hurried",false))
+	var steady := _reduced_flash or _hurried
 	_patrol.sync(self,state,now,steady)
 	_move_traffic(ridge_traffic(state,now,steady))
 	_yard.payphone(bool(state.get("payphone",false)),_reduced_flash)
 	var context: Dictionary = state.get("context",{})
 	_reply.sync(context.get("flags",{}))
-	_yard.booth.sync(context,now)
+	_yard.booth.sync(context,now,now-_ahead)
 
 	# Inputs arrive every game frame. Only mutate render objects when a perceptible
 	# change occurs. The small quantization also avoids noise near exact save times.
@@ -1082,6 +1090,8 @@ func _refresh_windows(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_age += delta
+	if _hurried:
+		_ahead -= delta
 	if _panes[0].view:
 		_refresh_windows(delta)
 	_yard.tick(delta)

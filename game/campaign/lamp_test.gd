@@ -3,6 +3,7 @@ extends RefCounted
 ## the live carrier. The second keeps shining even with the lead removed.
 const INITIAL := {"stage":"idle","source":0,"sent":-1.0,"north":-1.0,
     "darkened":-1.0,"west":-1.0,"dialed":-1.0}
+const MENTIONED := [4740.0, 4960.0]
 
 static func sync(s) -> void:
     var probe:Dictionary = s.state.lamp
@@ -75,7 +76,7 @@ static func dial(s) -> void:
 static func hint(s) -> String:
     var probe:Dictionary = s.state.lamp
     if probe.stage=="ready":
-        if s.time<4740 or s.time>4960:
+        if s.time<MENTIONED[0] or s.time>MENTIONED[1]:
             return ""
         return "Optional • Check the tower using TEST %02d on the patch board." % probe.source
     match probe.stage:

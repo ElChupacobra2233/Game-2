@@ -80,6 +80,9 @@ func run() -> void:
 	game.record.directory="user://long-run-"+str(OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(game.record.directory)
 	root.add_child(game)
+	# The schedule is that of the usual clock.
+	game.prefs.pace = false
+	game._apply()
 	game.begin()
 	start = Time.get_ticks_msec()
 	game.dialogue.heard.connect(func(id:String):

@@ -22,7 +22,7 @@ const DEFAULTS := {
 	"keys_map":Keys.STANDARD,"dead_zone":.16,"limit":0,"resolution":1.0,"contrast":false,"stay":false,
 	"master":0.86,"speech":1.0,"ambience":0.82,"effects":1.0,"sensitivity":1.0,"invert":false,"look_speed":1.0,
 	"field":63.0,"sway":0.72,"brightness":1.05,"subtitles":true,"caption_size":23,"guide":true,
-	"flash_reduce":false,"reflections":true,"hq_glass":false,"physical":true,"hands":true,"grain":true,"after_hours":true,"fullscreen":false,"shadows":true,"msaa":true,"focus":true
+	"flash_reduce":false,"reflections":true,"hq_glass":false,"physical":true,"hands":true,"grain":true,"after_hours":true,"fullscreen":false,"shadows":true,"msaa":true,"focus":true,"pace":true
 }
 const INITIAL := {"lamp":true,"fan":true,"drawer":false,"lights":true,"cabinet":false,
 	"frequency":"162.4","receiver":"","field":{},"markers":[],"trace":"","notes":"","log":[],"number":"","witnessed":false,"audited":{},"tray":"records","files":{},"last_file":"carbon","photo_print":false,"cards":{},
@@ -243,6 +243,7 @@ func _campaign_ready() -> bool:
 
 func _bind_shift() -> void:
 	shift = load(FULL_SHIFT).new() if full_shift else Shift.new()
+	shift.passes = prefs.pace
 	if full_shift:
 		shift.chapter_changed.connect(_chapter)
 	shift.line.connect(dialogue.enqueue)
@@ -299,6 +300,8 @@ func _apply() -> void:
 	player.torch.sway = prefs.sway/.72
 	player.field = prefs.field
 	dialogue.prefs = prefs
+	director.vigil.on = prefs.pace
+	shift.passes = prefs.pace
 	environment.tonemap_exposure = prefs.brightness*Atmosphere.EXPOSURE
 	sound.levels(prefs.master,prefs.ambience,prefs.speech,prefs.effects)
 	vignette.set_shader_parameter("amount",0.021 if prefs.grain else 0.0)
@@ -351,6 +354,7 @@ func _sync(dt:=0.) -> void:
 		state.threshold_age=maxf(0.,shift.time-float(shift.state.knock_eta))
 	hud.company = director.last.shows(state.threshold_age) and director.last.faced(player.camera)
 	state.hurried = haste>1.
+	state.clock_heard = director.vigil.ran
 	state.chapter = shift.state.get("chapter",1)
 	state.context = shift.state
 	# A forecast can change before a vehicle physically reaches Ridge Cut.
@@ -1157,6 +1161,7 @@ func _heard(id:String) -> void:
 
 func _input(event:InputEvent) -> void:
 	if not ui_ready or quitting: return
+	director.vigil.touch(event,prefs.dead_zone)
 	if mode=="leaving" or after_line>0.:
 		var pressed:bool = event.is_pressed() and not event.is_echo()
 		if mode=="leaving" and pressed and farewell>.4: _shut()
@@ -1600,6 +1605,18 @@ func _clock_strike() -> void:
 	director.postpone(18.)
 	sound.fx("punch")
 	_acoustic_caption("[ A metallic clack down the hall. ]")
+
+## The clock on the wall slowed down and there was no call. The payroll clock
+## may be what it slowed down for, as long as nobody watches it.
+func _nobody() -> void:
+	var strikes:bool = shift.state.chapter==3 if full_shift else not director.memory.has("punched")
+	if not strikes or modal!="" or director.at_card(player): return
+	# A whole run of the clock without a sound is rest enough after the last.
+	director.memory.hold = 0.
+	if not _background_clear(): return
+	waited = 0.
+	if full_shift: station.punch()
+	else: director.memory.punched = true
 
 func _timecard(path:String) -> void:
 	if path not in Documents.CARDS: return
@@ -2268,12 +2285,14 @@ func _behind_her(id:String)->void:
 ## Why the night may hurry just now. A reason names the rate, how long it has
 ## to last first, how long the clock takes to get there and the moment that
 ## must not be passed. An empty one lets the clock on the wall keep its time.
-func _hurry() -> Dictionary:
+func _hurry(resting:bool,usual:float) -> Dictionary:
 	if _occupied() or shift.ringing!="" or dialogue.busy() or silence>0. or standing_by: return {}
 	# Most of all with her back to the hall. Whoever looks round finds the
 	# night moving at the speed of the rain, until she has settled there.
 	var at_desk:bool = player.position.z<3.84 and absf(wrapf(player.rotation.y,-PI,PI))<=1.2
-	return {} if full_shift else director.last.haste(shift,at_desk)
+	var why := {} if full_shift else director.last.haste(shift,at_desk)
+	if not why.is_empty() or not at_desk or modal!="" or items.receiver!="" or not resting or not _uneventful(): return why
+	return director.vigil.haste(shift,director.next_moment(shift),usual,haste)
 
 ## Whatever she reads or holds keeps the clock at its own speed. After the last
 ## call the red line is only open air at her ear, and the window and the lens
@@ -2282,6 +2301,15 @@ func _occupied() -> bool:
 	if not full_shift and shift.state.seen.has("knocked"): return modal not in ["","window","peephole"] or items.receiver=="beige"
 	return modal!="" or items.receiver!=""
 
+## Whether anything at all is going on. The night only passes by itself for
+## somebody in the chair who has nothing to do, to read or to listen to.
+func _uneventful() -> bool:
+	if not player.seated or player.seat_blend<.99 or not shift.at_rest(): return false
+	if curtain>0. or hud.intro_timer>0. or hud.alert_timer>0.: return false
+	# A new task stays up for ten seconds. Leave her the time to read it.
+	if hud.task_timer>0. and not hud.shown_task.begins_with("On watch"): return false
+	return not director.occupied() and not sound.memory_playing() and not storm.patrol_passing()
+
 ## Seconds of the night in this frame. The opening runs at four to one and
 ## everything after the first call at the speed of the room. Reasons to hurry
 ## push it past that one at a time, so there is never a second clock.
@@ -2289,15 +2317,13 @@ func _pace(dt:float) -> float:
 	var usual := 4. if shift.time<Shift.BUS else 1.
 	var step := dt*usual
 	var stop:float = Shift.BUS if usual>1. else INF
-	var why := _hurry()
-	if why.is_empty():
-		waited = 0.
-		haste = move_toward(haste,0.,dt*60.)
-	else:
-		waited += dt
+	var why := _hurry(director.vigil.still(dt,player),usual)
+	waited = 0. if why.is_empty() else waited+dt
+	if not why.is_empty(): stop = minf(stop,why.until)
+	if waited>0. and waited>=why.after:
 		var above := maxf(0.,why.rate-usual)
-		if waited>=why.after: haste = minf(above,haste+dt*above/why.over)
-		stop = minf(stop,why.until)
+		haste = minf(above,haste+dt*above/why.over)
+	else: haste = move_toward(haste,0.,dt*60.)
 	if haste>0.: step = maxf(step,minf(dt*(usual+haste),LONGEST_STEP))
 	if shift.time+step<stop: return step
 	haste = 0.
@@ -2328,6 +2354,7 @@ func _process(dt:float) -> void:
 	if not replay.is_empty() and sound.play_memory(replay,shift.state.get("door_reply","")=="open"):
 		director.postpone(24.)
 	director.frame(dt,shift,player,items,modal,dialogue.busy(),standing_by or sound.memory_playing(),silence>0.)
+	if director.vigil.frame(shift,waited>0.): _nobody()
 	_watch_frame(dt)
 	_lot_frame(dt)
 	autosave += dt
@@ -2338,8 +2365,11 @@ func _process(dt:float) -> void:
 	if autosave>=45:
 		_save("auto")
 		autosave = 0
-	if last_second!=int(shift.time) or last_ringing!=shift.ringing:
-		last_second = int(shift.time)
+	# On a hurried clock everything read from it follows in larger steps.
+	var second := int(shift.time)
+	if haste>1.: second -= second%4
+	if last_second!=second or last_ringing!=shift.ringing:
+		last_second = second
 		profile.observe(shift,items)
 		_refresh_panel()
 		last_ringing = shift.ringing
@@ -2370,6 +2400,7 @@ func _process(dt:float) -> void:
 	# The last frame leaves the room as she saw it. The next one is black.
 	if shift.ending=="": _sync(dt)
 	hud.reading = documents.active!="" or modal in ["atlas","crt","units","pair","entry","ticket"]
+	hud.rested = hud.rested+dt if director.vigil.ran else 0.
 	hud.seated = player.seated
 	hud.waiting_at_crt = shift.standby_ready and shift.line_notice==""
 	hud.frame(dt,player.target if player.oriented and not player.turning else "",items.receiver,shift.line_notice,_goal(),prefs.guide,modal=="",dialogue.busy() or standing_by or (director.window.active() and not hud.keep_task),player.target_shape)
