@@ -466,6 +466,11 @@ void fragment() {
 		if (found.z<=0. || found.z>reach_*1.9) {
 			reach_ = away;
 			found = met(lens,back,place,down,away);
+			// Most waves out there lift the ray over the low bank, on to the trees.
+			if (found.z>reach_*1.9) {
+				reach_ = min(found.z,180.);
+				found = met(lens,back,place,down,reach_);
+			}
 		}
 		vec2 uv = found.xy;
 		if (found.z<0.) uv = SCREEN_UV;
