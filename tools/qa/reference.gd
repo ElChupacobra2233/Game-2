@@ -28,6 +28,15 @@ func shot(name:String) -> void:
 		var rc := root.get_texture().get_image().save_png(target.path_join(name+".png"))
 		print("Saved ",name," ",rc)
 
+func wait_for_line(cue:String) -> void:
+	# The circuit closes on input. Audio follows the pickup click, about
+	# 160 ms later. Give the host half a second of simulation to start it.
+	var elapsed := 0.0
+	while game.dialogue.current.is_empty() and elapsed < .5:
+		await process_frame
+		elapsed += root.get_process_delta_time()
+	test(game.dialogue.current.get("id","")==cue,"Expected the next line to be "+cue)
+
 func avoid_controls(ui,tag:String) -> void:
 	for control in ui.actions:
 		if control.is_visible_in_tree() and control.get_parent() is not VBoxContainer:
@@ -49,6 +58,8 @@ func run() -> void:
 	game._close()
 	game.shift.tick(960)
 	game.use("red")
+	test(game.shift.state.contact=="red" and game.items.log.is_empty(),"Claim red without logging unheard speech")
+	await wait_for_line("bus_river_0")
 	await shot("bus")
 	test(game.items.log.size()==1 and game.items.log[0].cue=="bus_river_0","Record only audio that began")
 	test(game.hud.subtitle_stack.mouse_filter==Control.MOUSE_FILTER_IGNORE,"Transparent subtitle input")
@@ -62,7 +73,7 @@ func run() -> void:
 	test(game.documents.active=="directory","Reference during emergency")
 	await shot("oncall")
 	avoid_controls(game.documents,"Directory")
-	test(game.documents.sheet.get_global_rect().end.y<game.hud.caption_bg.get_global_rect().position.y,"Caption clear of directory")
+	test(game.hud.caption_bg.visible and game.documents.sheet.get_global_rect().end.y<game.hud.caption_bg.get_global_rect().position.y,"Caption clear of directory")
 	game._save("manual")
 	game._load_slot("manual")
 	await physics_frame
@@ -117,9 +128,11 @@ func run() -> void:
 	test(game.items.log.is_empty() and game.items.receiver=="" and game.modal=="","Retry removes discarded transcript")
 	game.prefs.subtitles=false
 	game.use("red")
-	await physics_frame
-	await physics_frame
-	test(game.items.log.size()==1,"Transcription independent of visible speech")
+	await wait_for_line("bus_river_0")
+	test(game.items.log.size()==1 and game.items.log[0].cue=="bus_river_0" and game.hud.caption_bg.visible,"Keep the sound clue with speech captions off")
+	press(KEY_SPACE)
+	await wait_for_line("bus_river_1")
+	test(game.items.log.size()==2 and game.items.log[1].cue=="bus_river_1" and not game.hud.caption_bg.visible,"Transcription independent of visible speech")
 	for slot in ["casebook","settings","manual","auto","checkpoint"]:
 		game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)
