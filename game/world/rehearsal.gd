@@ -26,6 +26,9 @@ const PATIENCE := 1.2
 ## Made at the first touch.
 const LATER := ["res://desk/hand.gd","res://desk/press.gd","res://desk/radio_reach.gd","res://desk/pencil/writing.gd",
 	"res://desk/knock.gd","res://desk/pad.gd"]
+## Where the pages, the pens and the camera pictures come from. They are drawn
+## flat, and most of them do not exist before somebody opens one.
+const FLAT := ["res://ui","res://duty","res://campaign"]
 ## The cameras along the river, built when somebody tunes to them.
 const FIELD := preload("res://storm/relay.gd")
 ## Which lights burn. A thing meets no other mixture than one of these.
@@ -39,6 +42,7 @@ var told := {}		# What the renderer last heard about each thing: shown or not.
 var _items := []		# [instance, node]
 var _worlds := {}
 var _groups := []		# Lists of instances that share a material.
+var _pages: Array[Shader] = []
 var _lights: Array[Light3D] = []
 var _views := []		# [viewport, own camera, camera of the renderer]
 var _own: Array[RID] = []
@@ -83,7 +87,10 @@ func run(game) -> void:
 	gather(game)
 	_take_over(game)
 	await tree.process_frame
-	for group: Array in _groups:
+	for i in range(0,_pages.size(),AT_ONCE):
+		await _leaf_through(_pages.slice(i,i+AT_ONCE))
+		if skipped: break
+	for group: Array in [] if skipped else _groups:
 		_open_worlds(group)
 		for state: int in REHEARSED:
 			_light(state)
@@ -124,8 +131,38 @@ func gather(game) -> void:
 		var group := []
 		for part: Array in many.slice(i,i+AT_ONCE): group.append_array(part)
 		_groups.append(group)
-	steps = _groups.size()
+	_pages = flat()
+	steps = _groups.size()+ceili(_pages.size()/float(AT_ONCE))
 	for node in game.find_children("*","Light3D",true,false): _lights.append(node)
+
+## Everything drawn on the glass in front of the station and not in it.
+static func flat() -> Array[Shader]:
+	var found: Array[Shader] = []
+	for place: String in FLAT:
+		if not DirAccess.dir_exists_absolute(place): continue
+		for file in ResourceLoader.list_directory(place):
+			if file.get_extension()!="gdshader": continue
+			var shader: Shader = load(place.path_join(file))
+			if shader and shader.get_mode()==Shader.MODE_CANVAS_ITEM: found.append(shader)
+	return found
+
+## A few pixels of each, under the cover.
+func _leaf_through(pages: Array[Shader]) -> void:
+	var scraps := []
+	for shader in pages:
+		var scrap := ColorRect.new()
+		scrap.material = ShaderMaterial.new()
+		scrap.material.shader = shader
+		scrap.size = Vector2(8.,8.)
+		scrap.position = Vector2(12.*scraps.size(),0.)
+		add_child(scrap)
+		move_child(scrap,0)
+		scraps.append(scrap)
+	RenderingServer.force_draw(false,.02)
+	for scrap in scraps: scrap.queue_free()
+	done += 1
+	_tell()
+	await get_tree().process_frame
 
 ## Some parts are made only when they are needed.
 func _make_ready(game) -> void:

@@ -88,6 +88,11 @@ func run() -> void:
 	for path: String in shaders("res://"):
 		var code := FileAccess.get_file_as_string(path)
 		if code.contains("shader_type spatial") and not used.has(path): print("made later: ",path)
+	var pages: Array = Rehearsal.flat().map(func(shader): return shader.resource_path)
+	for path: String in shaders("res://"):
+		if not FileAccess.get_file_as_string(path).contains("shader_type canvas_item"): continue
+		# What stands in front of the yard is there from the first picture on.
+		if path!="res://storm/focus.gdshader": check(path in pages,path+" is never drawn before the title")
 	way.queue_free()
 	await process_frame
 	way = Rehearsal.new()
@@ -105,6 +110,7 @@ func run() -> void:
 	check(not paused,"The station runs again")
 	paused = true
 	check(way._own.is_empty(),"Its cameras are gone")
+	check(way.find_children("*","ColorRect",false,false).size()==1,"So are the pages")
 	way.leave()
 	await create_timer(1.2).timeout
 	check(not is_instance_valid(way),"The cover is gone")
