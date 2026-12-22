@@ -82,6 +82,26 @@ vec3 hall_streak(vec3 p, vec3 n, vec3 v, float alpha, vec3 f0) {
 			*exp(down*1.0)*smoothstep(0.,.05,dot(n,l));
 }
 
+// The glass, as standing water shows it: narrow across the hall and long down
+// it. Of the pane only the middle carries that far.
+vec3 hall_path(vec3 p, vec3 n, vec3 v, vec2 alpha, vec3 f0, vec3 centre, vec2 extent) {
+	vec3 r = reflect(-v,n);
+	float t = (centre.z-p.z)/max(r.z,.06);
+	vec2 near = p.xy+r.xy*t-centre.xy;
+	near = near/sqrt(1.+near*near/(extent*extent))+centre.xy;
+	vec3 l = vec3(near,centre.z)-p;
+	float d = max(length(l),.05);
+	l /= d;
+	vec3 h = normalize(l+v);
+	vec3 side = normalize(cross(n,vec3(0.,0.,1.)));
+	vec2 lean = vec2(dot(h,side),dot(h,cross(side,n)))/(max(dot(n,h),.05)*alpha);
+	float shape = 1.+dot(lean,lean);
+	vec2 size = 2.*extent/d;
+	vec3 fresnel = f0+(1.-f0)*pow(1.-clamp(dot(v,h),0.,1.),5.);
+	return fresnel/(shape*shape)*hall_fill(size.x,3.54*alpha.x)*hall_fill(size.y,3.54*alpha.y*clamp(dot(n,v),.04,1.))
+			*smoothstep(0.,.05,dot(n,l))*smoothstep(-.02,.06,l.z);
+}
+
 // Drops and ripples are read from a larger copy of their sheet the further away
 // they lie, so that their marks stay a few pixels wide. Smaller ones would
 // flicker, and averaged ones would lose their glitter. Shift makes the border
@@ -97,7 +117,6 @@ vec4 hall_scattered(sampler2D sheet, vec3 p, float octave, float stretch, float 
 
 struct HallWater {
 	float film;		// Standing water, 0 to 1.
-	float skin;		// The same with the thin rim that dries around it.
 	float torn;		// What is left of it where boots have dragged it apart.
 	float wet;		// Splashed floor around it.
 	float damp;		// Soaked floor around that.
@@ -106,8 +125,10 @@ struct HallWater {
 	float drop;
 	float luck;		// Some drops catch more of the light than others.
 	float grit;		// Specks that break the shine of the film.
-	vec2 calm;		// Slopes of the damp wax, of the film, of a drop
-	vec2 chop;
+	float mark;		// Mud that the boots have left in it.
+	vec2 calm;		// Slopes of the damp wax, of water that stands,
+	vec2 swell;
+	vec2 chop;		// of water that is stirred, of a drop
 	vec2 bead;
 	vec2 rough;		// and of the wet floor as the lantern finds it.
 };
@@ -124,7 +145,6 @@ HallWater hall_water(vec3 p, float seconds, float hollow) {
 	float steps = tracked*.125-map.g+.45*ragged;
 	float walked = smoothstep(-.10,.12,steps);
 	w.film = max(smoothstep(0.,.05,entry),smoothstep(.01,.10,steps));
-	w.skin = max(smoothstep(-.05,.07,entry),smoothstep(-.06,.12,steps));
 	w.wet = max(smoothstep(-.16,.04,entry),walked);
 	w.damp = max(smoothstep(-.35,0.,entry),smoothstep(-.34,.02,steps));
 	w.grime = map.a;
@@ -134,7 +154,9 @@ HallWater hall_water(vec3 p, float seconds, float hollow) {
 	vec2 wave = hall_scattered(ripple,p,octave,1.3,.21).rg*8.-4.;
 	float web = hall_scattered(ripple,p,max(octave-1.5,0.),1.3,.63).b*6.-3.;
 	w.torn = smoothstep(-1.5,.7,web+1.2*(w.film-.45)+.30*blots);
+	w.mark = smoothstep(.80,.85,web+.45*blots-.55*(1.-walked))*(.35+.65*walked);
 	w.calm = wave*.012;
+	w.swell = (hall_scattered(ripple,p,octave+2.,1.3,.47).rg*8.-4.)*vec2(.022,.055);
 	w.chop = wave*mix(.035,.07,walked);
 	w.rough = wave*vec2(.032,.085);
 	// Water that is still coming in under the door keeps the film moving.
@@ -142,10 +164,10 @@ HallWater hall_water(vec3 p, float seconds, float hollow) {
 	vec2 run = vec2(sin(p.x*41.+p.z*23.-seconds*3.1)+sin(p.x*67.-p.z*31.+seconds*2.3),sin(p.z*58.+p.x*19.+seconds*4.3)+sin(p.z*37.-p.x*44.+seconds*2.9));
 	w.chop += run*(.0022+.0050*near)*w.film;
 
-	vec4 drop = hall_scattered(drops,p,hall_octave(foot,.36,.12*blots),1.1,0.);
+	vec4 drop = hall_scattered(drops,p,hall_octave(foot,.45,.12*blots),1.1,0.);
 	// Drops gather along the joints.
 	vec2 joint = abs(fract(p.xz/.3048+.5)-.5)*.3048;
-	float held = .20*w.wet*smoothstep(.011,.002,min(joint.x,joint.y));
+	float held = .34*w.wet*smoothstep(.011,.002,min(joint.x,joint.y));
 	w.drop = smoothstep(.012,-.012,drop.a-.0012-.24*w.wet*w.wet*w.wet-held)*(1.-.75*w.film);
 	w.bead = drop.rg*2.-1.;
 	w.grit = smoothstep(.04,.30,drop.b)*smoothstep(.62,.50,drop.a);

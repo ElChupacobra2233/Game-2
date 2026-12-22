@@ -11,6 +11,10 @@ const vec3 HALL_STORM = vec3(3.2,4.2,5.2);
 const vec3 HALL_SPRAY = vec3(12.2,13.2,14.4);
 const vec2 HALL_WINDOW = vec2(.391,.392);
 const vec2 HALL_SLIT = vec2(.09,.0105);
+// What the figure and the frame leave of the pane far down the wet floor, and
+// how far water spreads it to the side and towards the viewer.
+const vec2 HALL_STRIP = vec2(.10,.392);
+const vec2 HALL_SPREAD = vec2(.055,.26);
 
 vec2 tilt_of(vec3 p) {
 	vec2 id = floor(p.xz/.3048);
@@ -50,12 +54,14 @@ void fragment() {
 	vec3 matt = normalize(vec3(lean.x,1.,lean.y));
 	vec3 back = reflect(-v,matt);
 	vec3 sheen = 3.2*shown*hall_sheet(p,matt,v,back,.19,f0,HALL_PANE,HALL_WINDOW)+.35*hall_sheet(p,matt,v,back,.19,f0,HALL_GAP,HALL_SLIT);
-	// Where the film is whole it carries the storm all the way to the viewer.
-	// From above it is clear water, and only down the hall does it glare.
+	// Standing water levels the tile. It carries the storm to the viewer in one
+	// strip, except where a boot has left mud. From above it is clear, and only
+	// down the hall does it glare.
 	float along = smoothstep(1.7,3.4,distance(CAMERA_POSITION_WORLD,p));
-	vec3 calm = normalize(vec3(bump.x+1.6*w.calm.x,1.,bump.y+1.6*w.calm.y));
-	sheen = sheen*mix(.30,1.,w.wet)+mix(4.2,15.6,along)*w.skin*w.skin*mix(mix(.72,.42,along),1.,w.torn)*(1.-.62*w.grit)*vec3(.84,.95,1.08)*(shown*hall_sheet(p,calm,v,reflect(-v,calm),.15,f0,HALL_PANE,HALL_WINDOW)
-			+.35*hall_sheet(p,calm,v,reflect(-v,calm),.15,f0,HALL_GAP,HALL_SLIT));
+	vec3 level = normalize(vec3(.05*bump.x+w.swell.x,1.,.05*bump.y+w.swell.y));
+	float whole = w.damp*(1.-.9*w.mark)*(1.-.7*w.grit)*mix(.7,1.,w.torn);
+	sheen = sheen*mix(.30,1.,w.wet)+mix(4.,11.,along)*whole*vec3(.76,.92,1.12)*(shown*hall_path(p,level,v,HALL_SPREAD,f0,HALL_PANE,HALL_STRIP)
+			+.35*hall_path(p,level,v,HALL_SPREAD,f0,HALL_GAP,HALL_SLIT));
 	lean = mix(bump+w.chop,w.bead,w.drop);
 	vec3 facet = normalize(vec3(lean.x,1.,lean.y));
 	vec3 glance = reflect(-v,facet);
@@ -63,7 +69,7 @@ void fragment() {
 	// A drop shows the storm in a point, which is smaller than a pixel. Its
 	// lobe is widened until every drop finds one.
 	float fine = mix(.09,.19,w.drop);
-	vec3 glitter = mix(.35*HALL_STORM*film,3.6*HALL_SPRAY*w.luck,w.drop)*shown*hall_sheet(p,facet,v,glance,fine,f0,HALL_PANE,HALL_WINDOW)
+	vec3 glitter = mix(.35*HALL_STORM*film,3.6*HALL_SPRAY*w.luck*mix(.45,1.,w.wet),w.drop)*shown*hall_sheet(p,facet,v,glance,fine,f0,HALL_PANE,HALL_WINDOW)
 			+mix(5.*film,50.*w.luck,w.drop)*hall_sheet(p,facet,v,glance,fine,f0,HALL_GAP,HALL_SLIT);
 	// Joints lie too deep to show any of it.
 	seen += room*clean*shape.a*shape.a*(1.-.25*w.drop)+light*(sheen*clean*(1.-.45*w.drop)+glitter);
