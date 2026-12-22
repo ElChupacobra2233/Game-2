@@ -2364,7 +2364,8 @@ func _process(dt:float) -> void:
 	if not documents.dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		documents.reserve(reserve if documents.active!="" else 0.0)
 		console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units","pair","entry"] else 0.0)
-	_sync(dt)
+	# The last frame leaves the room as she saw it. The next one is black.
+	if shift.ending=="": _sync(dt)
 	hud.reading = documents.active!="" or modal in ["atlas","crt","units","pair","entry","ticket"]
 	hud.seated = player.seated
 	hud.waiting_at_crt = shift.standby_ready and shift.line_notice==""

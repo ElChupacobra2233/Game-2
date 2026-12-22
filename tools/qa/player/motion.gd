@@ -140,9 +140,34 @@ func aim() -> void:
 	person.look(Vector2.ZERO)
 	check(person.turning, "A stationary pointer leaves the controller turn alone")
 	person.look(Vector2(6., 0.))
+	check(person.turning, "So does a hand that is not quite still")
+	person.look(Vector2(90., 0.))
 	previous = person.rotation.y
 	await ticks(10)
-	check(is_equal_approx(previous, person.rotation.y), "Mouse takes over quick turn immediately")
+	check(not person.turning and is_equal_approx(previous, person.rotation.y), "Mouse takes over quick turn immediately")
+	# The stick that is pressed to turn never stays in the middle.
+	person.rotation.y = 0.
+	person.pitch = person.View.TILT
+	person.turn_back()
+	stick(JOY_AXIS_RIGHT_X, .34)
+	stick(JOY_AXIS_RIGHT_Y, -.2)
+	await ticks(9)
+	stick(JOY_AXIS_RIGHT_X, 0.)
+	stick(JOY_AXIS_RIGHT_Y, 0.)
+	await ticks(27)
+	check(not person.turning and absf(angle_difference(PI, person.rotation.y))<.06 and absf(person.pitch-person.View.TILT)<.06, "A tilted stick does not break off the turn it was pressed for")
+	# Someone who is afraid presses twice.
+	for pressed: Vector2i in [Vector2i(2,0), Vector2i(11,0), Vector2i(13,1), Vector2i(22,1)]:
+		person.rotation.y = 0.
+		person.turn_back()
+		await ticks(pressed.x)
+		person.turn_back()
+		peak = 0.
+		for i in 48:
+			var before := person.rotation.y
+			await ticks(1)
+			peak = maxf(peak, absf(angle_difference(before,person.rotation.y))*60.)
+		check(not person.turning and peak<9.01 and absf(angle_difference(PI*(1-pressed.y), person.rotation.y))<.0001, "A second press after %d ticks leaves her %s" % [pressed.x,"at the desk" if pressed.y else "at the door"])
 	person.sway = 0.
 	key(KEY_D, true)
 	await ticks(30)

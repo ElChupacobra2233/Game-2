@@ -13,6 +13,7 @@ func bind(hall) -> void:
 	mat.shader = preload("res://world/breath.gdshader")
 	for key in ["runs","sky"]: mat.set_shader_parameter(key,Door.PLATES[key])
 	material_override = mat
+	cast_shadow = SHADOW_CASTING_SETTING_OFF
 	layers = hall.LAYER
 	position = Door.GLASS+Vector3(0.,0.,.003)
 	visible = false

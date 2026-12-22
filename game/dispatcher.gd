@@ -7,6 +7,7 @@ const View = preload("res://duty/view.gd")
 const SEAT_TIME := .49
 const TURN_TIME := .4
 const REST := .026	# How far the eyes may stray before she is looking at something.
+const TAKES_OVER := .1	# How far she has to look by hand to break off a half turn.
 const BODY_RADIUS := .24
 
 const EYE := 1.51
@@ -63,6 +64,7 @@ var target_shape:CollisionShape3D
 var cinematic := false
 var _turn_phase := 0.
 var _turn := Vector2(PI,0.)	# How far a half turn takes the view, around and up.
+var _stray := Vector2.ZERO
 var turning := false
 var menu_clock := 0.0
 var oriented := true
@@ -207,13 +209,19 @@ func title_camera(delta:float) -> void:
 ## them it ends on that line with the eyes level, from whatever telephone she
 ## was looking at.
 func turn_back() -> void:
+	var rest := _turn*(1.-_turn_at(_turn_phase))
+	# Two presses in quick succession are one. Any later and she goes on
+	# round, back to where she came from.
+	if turning and rest.x>_turn.x*.5: return
+	var off := wrapf(rotation.y+PI*.5,0.,PI)-PI*.5
+	if turning: _turn = rest+Vector2(PI,0.)
+	elif absf(position.x)<1.2 and absf(off)<.9: _turn = Vector2(PI-off,View.TILT-pitch)
+	else: _turn = Vector2(PI,0.)
 	oriented=true
 	_align=false
 	_turn_phase = 0.
+	_stray = Vector2.ZERO
 	turning = true
-	var off := wrapf(rotation.y+PI*.5,0.,PI)-PI*.5
-	var aimed := absf(position.x)<1.2 and absf(off)<.9
-	_turn = Vector2(PI-off,View.TILT-pitch) if aimed else Vector2(PI,0.)
 
 ## The VHF sits under the resting sight line. Its label waits for the first
 ## deliberate look, so that the task and the window can be read. E still works.
@@ -232,9 +240,12 @@ func look(motion:Vector2) -> void:
 	if not walking or cinematic or motion.is_zero_approx():
 		return
 	_aim_changed = true
-	turning = false
 	if motion.length_squared()>.02: _align=false
 	var factor := sensitivity * 0.00175 * camera.fov / 63.0
+	if turning:
+		# Pressing the stick tilts it, and no hand on a mouse is quite still.
+		_stray += motion*factor
+		turning = _stray.length()<TAKES_OVER
 	rotate_y(-motion.x * factor)
 	pitch = clampf(pitch - motion.y * factor * (-1 if invert else 1),-1.49,1.47)
 	head.rotation.x = pitch

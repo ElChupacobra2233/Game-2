@@ -734,6 +734,9 @@ func last_look() -> void:
 		until_time(STAMP)
 		check(thunder==0 and game.storm._thunder_delay<0.,"No thunder, not even late")
 		check(game.shift.ending_id=="nine_minutes","The stamp")
+		check(game.station.threshold.contact==Vector4(1.,1.,1.,0.) and not game.closing.running,"He stands there up to the last frame")
+		game._process(DT)
+		check(game.closing.fade>.9 and game.station.threshold.contact==Vector4.ZERO,"And goes in the dark")
 		aftermath()
 	game.prefs.flash_reduce = false
 
