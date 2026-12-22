@@ -98,6 +98,32 @@ def crossing(name, first):
     assert strong >= 7, f"Crossing bell obscured in {name}"
 
 
+def bus_line():
+    """Bus 7 with the telephone on the dash, measured through the wire of sound.gd."""
+    tape, dry = (band(read(name), 320., 2900.) for name in ("vo/bus_river_0", "line/bus_bell"))
+    assert len(tape) == len(dry), "The bell is as long as it was on the tape"
+    strokes = [envelope(read(name), 690, 795, .01) for name in ("vo/bus_river_0", "line/bus_bell")]
+    assert np.corrcoef(*strokes)[0, 1] > .9, "Not the strokes of the tape"
+    # Between two strokes, and between the tones of the bell, there is water.
+    under = []
+    for x in (tape, dry):
+        part = band(x, 1850., 2180.)
+        gap = np.concatenate([interval(part, at - .10, at - .01) for at in np.arange(.58, 3.0, .382)])
+        under.append(20*np.log10(gap.std()/x.std()))
+    assert under[0] > under[1] + 4., "Water under the bell on the Ridge"
+    for name in ("bus_nine", "bus_nine_again"):
+        taps = envelope(read("line/" + name), 1300, 2700, .01)
+        peaks = signal.find_peaks(taps, height=taps.max()*.22, distance=14)[0]
+        assert len(peaks) == 9, f"{len(peaks)} taps in {name}"
+    clip = read("line/bus_clip")
+    assert interval(clip, .70, 1.0).std() < .03*clip.std(), "Something is left after the key has come up"
+    wipers = envelope(read("line/bus_road"), 1500, 2300, .02)
+    turn = np.array([wipers[(np.arange(len(wipers)) % 65)//5 == i].mean() for i in range(13)])
+    assert turn.max() > 1.7*turn.min(), "No wipers"
+    print(f"LINE QA  Nine taps twice, wipers every 1.3 s, the bell of the tape. "
+          f"Under it {under[0]:.0f} dB on the tape, {under[1]:.0f} dB on the Ridge")
+
+
 def fire_two(name):
     horn = envelope(read(name), 393, 890, .05)
     pulses = signal.find_peaks(horn, distance=19, prominence=horn.max()*.51)[0]
@@ -393,6 +419,8 @@ def demo():
     paperwork()
     ringing()
     crossing("vo/bus_river_0", .20)
+    crossing("line/bus_bell", .20)
+    bus_line()
     fire_two("vo/bus_river_4")
     exchange = read("vo/relay_shock_4")
     assert interval(exchange, .07, .34).std() > .04

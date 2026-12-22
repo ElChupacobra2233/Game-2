@@ -170,6 +170,9 @@ verify paper_clearance --fixed-fps 60 -s ../tools/map/paper_prompts.gd
 verify free_line --fixed-fps 60 -s ../tools/qa/call_waiting.gd
 verify standby_bell --fixed-fps 60 -s ../tools/qa/standby_bell.gd
 verify ring_back --fixed-fps 60 -s ../tools/qa/ring_back.gd
+verify open_line --fixed-fps 60 -s ../tools/qa/stay.gd -- ridge hands_on midnight dry at_the_panel low_road notices
+verify open_line_rates --fixed-fps 60 -s ../tools/qa/stay.gd -- rates
+verify open_line_files --fixed-fps 60 -s ../tools/qa/stay.gd -- files the_log the_room the_report
 verify note_layout --fixed-fps 60 -s ../tools/map/typewriter.gd
 verify note_stick --fixed-fps 60 -s ../tools/qa/player/notes_pad.gd -- --pad --size=1280x720
 verify plate_pad --fixed-fps 60 -s ../tools/qa/player/entry.gd -- --pad --size=1280x800

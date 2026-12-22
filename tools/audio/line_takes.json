@@ -1,0 +1,86 @@
+{
+ "bus_cab": {
+  "place": "bus",
+  "frames": 561600,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "569e23c05db74960acc5e3c4a1ebbe77e877759f98d57f2e94e8f0d3a3051380"
+ },
+ "bus_road": {
+  "place": "bus",
+  "frames": 624000,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "0226a53ac6575567bf77b519372df2548c05df3d045c61f50398fb36f3d0a4a9"
+ },
+ "bus_laid": {
+  "place": "bus",
+  "frames": 51876,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "8d3f06112761fd1e9d2ae3bb1c1a481b173ecf12fbd206d71b0d2f8f86b4ce1f"
+ },
+ "bus_nine": {
+  "place": "bus",
+  "frames": 129024,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "a54e984f598d9179e5f5e98749cfceb64e975485ed959af82ca6c26e9f1c7f67"
+ },
+ "bus_nine_again": {
+  "place": "bus",
+  "frames": 129024,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "2a039b51bd5b67955768fe190d231f2b88353a9d9683e04bcbea322487cc018a"
+ },
+ "bus_thermos": {
+  "place": "bus",
+  "frames": 119988,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "04ef60ade73175d13382e6bafc91dd146aae1083dc99fed06675b5de2926f30e"
+ },
+ "bus_seat": {
+  "place": "bus",
+  "frames": 56172,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "04dd1d4aa13757efa5d5e0d86a735fecf4c3265172a5cefa130d8ae5fde3e341"
+ },
+ "bus_puddle": {
+  "place": "bus",
+  "frames": 55680,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "41d3fd26335a20137b9ecf6b28ba8a6b44583eeb1a7c3ecbfca6c21439b96c6c"
+ },
+ "bus_gear": {
+  "place": "bus",
+  "frames": 37512,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "14bf78c514c3887773a13224e5cd61de3ef1219997d01b665f0e0452e1c669aa"
+ },
+ "bus_bell": {
+  "place": "bus",
+  "frames": 82320,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "ef16e5021de1e1a6a91a8322919d977d420f7360e0ee88e037b6e19eb69f6651"
+ },
+ "bus_lifted": {
+  "place": "bus",
+  "frames": 28116,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "016a2705b2d49eead8b7f1ff6f5c3c456a87cc34a2479a6ad3a3b30a120dff90"
+ },
+ "bus_clip": {
+  "place": "bus",
+  "frames": 25440,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "662df67f24a2a86efadc73363934010abdb4548617db0d1b3ddd4dbbf7c56359"
+ }
+}

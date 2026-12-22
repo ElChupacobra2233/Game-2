@@ -1,0 +1,119 @@
+extends Node
+## A receiver that somebody has laid down without hanging up. It lies on
+## something hard and hears the room it is in, and all of it comes through the
+## wire (sound.gd). Real seconds only. A night that hurries is not heard here.
+
+const BANK := "res://sound/line/%s.ogg"
+## What never stops in a place, and how loud it stands behind a voice.
+const BEDS := {
+	"bus":{"bus_cab":.42, "bus_road":.5},
+}
+## The first sounds of a room arrive slowly, however suddenly it is there.
+const OPENS := 1.2
+## A voice on the line, and either bell in the room, have the ear before this.
+const VOICE := .33
+const BELL := .42
+## How far an engine leans on a slope, and how long a lower gear takes.
+const LEANS := {"bus_cab":.052}
+const GEAR := "bus_gear"
+const CLUTCH := 1.25
+
+var bus := &"Master"
+var place := ""
+var _beds := {}
+var _share := {}
+var _under := 1.
+var _age := 0.
+var _clutch := INF
+var _calls := 0
+
+## Everything a place has, from nothing. A second call changes nothing.
+func open(where:String,seconds:=OPENS) -> void:
+	if place==where or not BEDS.has(where): return
+	close()
+	place = where
+	_age = 0.
+	_under = 1.
+	for name in BEDS[where]:
+		var feed := _feed(name)
+		if feed==null: continue
+		feed.stream.loop = true
+		feed.volume_linear = .0001
+		# Long loops of different length. Every call comes in somewhere else.
+		_calls += 1
+		feed.play(fposmod(_calls*7.9,feed.stream.get_length()))
+		_beds[name] = feed
+		_share[name] = {"now":0., "goal":1., "rate":1./maxf(.05,seconds)}
+
+## One part of the bed, or all of it, towards a share of what it usually is.
+func fade_to(share:float,seconds:float,only:="") -> void:
+	for name in _share:
+		if only=="" or name==only:
+			_share[name].goal = share
+			_share[name].rate = 1./maxf(.05,seconds)
+
+## One thing that happens over there.
+func say(name:String,gain:=1.) -> AudioStreamPlayer:
+	var feed := _feed(name)
+	if feed==null: return null
+	if name==GEAR: _clutch = 0.
+	return _once(feed,gain)
+
+## A sound of this room, taken in by the wire as if it were over there.
+func pick_up(stream:AudioStream,gain:float,pitch:=1.) -> void:
+	if stream==null: return
+	var feed := AudioStreamPlayer.new()
+	feed.bus = bus
+	feed.stream = stream
+	feed.pitch_scale = pitch
+	add_child(feed)
+	_once(feed,gain)
+
+## The receiver goes down, here or there. Nothing rings on after that.
+func close() -> void:
+	place = ""
+	_beds.clear()
+	_share.clear()
+	_clutch = INF
+	for feed in get_children():
+		if not feed.is_queued_for_deletion():
+			feed.stop()
+			feed.queue_free()
+
+func _once(feed:AudioStreamPlayer,gain:float) -> AudioStreamPlayer:
+	feed.volume_linear = gain
+	feed.finished.connect(feed.queue_free)
+	feed.play()
+	return feed
+
+func _feed(name:String) -> AudioStreamPlayer:
+	var path := BANK % name
+	if not ResourceLoader.exists(path):
+		push_warning("Missing sound on the line %s" % name)
+		return null
+	var stream := load(path) as AudioStream
+	if stream==null: return null
+	var feed := AudioStreamPlayer.new()
+	feed.bus = bus
+	feed.stream = stream
+	add_child(feed)
+	return feed
+
+## How loud the wire is just now. The mixer turns the bus.
+func frame(dt:float,speaking:bool,ringing:bool) -> float:
+	_age += dt
+	_clutch += dt
+	var want := VOICE if speaking else (BELL if ringing else 1.)
+	_under = lerpf(_under,want,1.-exp(-dt/(.06 if want<_under else .7)))
+	# The clutch takes the load off for a moment. The lower gear brings it back.
+	var off := 1.-smoothstep(0.,.18,_clutch)*(1.-smoothstep(.62,CLUTCH,_clutch)) if _clutch<CLUTCH else 1.
+	for name in _beds:
+		var share:Dictionary = _share[name]
+		share.now = move_toward(share.now,share.goal,dt*share.rate)
+		var level:float = BEDS[place][name]*share.now
+		if LEANS.has(name):
+			var slope := .62*sin(_age*.219+.9)+.38*sin(_age*.093+4.1)
+			_beds[name].pitch_scale = (1.+LEANS[name]*slope)*(.8+.2*off)
+			level *= (1.+.2*slope)*(.42+.58*off)
+		_beds[name].volume_linear = maxf(.0001,level)
+	return _under

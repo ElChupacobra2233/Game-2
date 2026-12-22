@@ -17,9 +17,22 @@ class InventoryTests(unittest.TestCase):
         self.takes.mkdir(parents=True)
         self.opening = self.bank("sim/lines.json", "vo", "takes.json", "handover")
         self.bank("sound/coda.json", "coda", "coda_takes.json", "coda_ora")
+        self.line("bus_seat")
         self.audio = self.root / "game/sound/vo/handover_0.ogg"
         self.sidecar = self.audio.with_suffix(".ogg.import")
-        self.assertEqual((2, []), inventory(self.root, "demo"))
+        self.assertEqual((3, []), inventory(self.root, "demo"))
+
+    def line(self, key):
+        """One sound from the far end of an open line."""
+        bank = Path("game/sound/line")
+        (self.root / bank).mkdir(parents=True)
+        for suffix in (".ogg", ".ogg.import"):
+            shutil.copyfile(ROOT / bank / (key + suffix), self.root / bank / (key + suffix))
+        self.wire = self.root / bank / (key + ".ogg")
+        self.manifest = self.takes / "line_takes.json"
+        entry = json.loads((ROOT / "tools/audio/line_takes.json").read_text())[key]
+        self.manifest.write_text(json.dumps({key: entry}))
+        shutil.copyfile(ROOT / entry["source"], self.root / entry["source"])
 
     def bank(self, name, folder, manifest, scene):
         source = ROOT / "game" / name
@@ -91,10 +104,28 @@ class InventoryTests(unittest.TestCase):
         shutil.copyfile(self.audio, self.audio.with_name("old_0.ogg"))
         self.assertIn("old_0.ogg: no matching script", self.errors())
 
+    def test_far_end_of_the_line(self):
+        entry = json.loads(self.manifest.read_text())["bus_seat"]
+        for field in ("source", "licence"):
+            with self.subTest(field=field):
+                self.manifest.write_text(json.dumps({"bus_seat": dict(entry, **{field: ""})}))
+                self.assertIn("line/bus_seat: no source or licence", self.errors())
+        self.manifest.write_text("{}")
+        self.assertIn("line/bus_seat.ogg: missing from line_takes.json", self.errors())
+        self.manifest.write_text(json.dumps({"bus_seat": entry}))
+        self.assertFalse(self.errors())
+        recorded = self.wire.read_bytes()
+        shutil.copyfile(ROOT / "game/sound/line/bus_gear.ogg", self.wire)
+        self.assertIn("line/bus_seat: does not match", self.errors())
+        self.wire.write_bytes(recorded[:-1])
+        self.assertIn("line/bus_seat: invalid Ogg Vorbis", self.errors())
+        self.wire.unlink()
+        self.assertIn("line/bus_seat: missing .ogg", self.errors())
+
     @unittest.skipUnless((ROOT / "game/campaign/lines.json").is_file(), "Standalone edition")
     def test_campaign_required_only_in_extended(self):
         self.bank("campaign/lines.json", "campaign/vo", "campaign_takes.json", "c4_ident_danger")
-        self.assertEqual((3, []), inventory(self.root, "extended"))
+        self.assertEqual((4, []), inventory(self.root, "extended"))
         (self.root / "game/sound/campaign/vo/c4_ident_danger_0.ogg.import").unlink()
         self.assertIn("c4_ident_danger_0: missing .ogg.import", self.errors("extended"))
         self.assertFalse(self.errors())
@@ -103,7 +134,7 @@ class InventoryTests(unittest.TestCase):
     def test_recut_caller_invalidates_both_grange_replies(self):
         for scene in ("c4_ident_danger", "c4_ident_kitchen", "c4_ident_stockyard"):
             self.bank("campaign/lines.json", "campaign/vo", "campaign_takes.json", scene)
-        self.assertEqual((5, []), inventory(self.root, "extended"))
+        self.assertEqual((6, []), inventory(self.root, "extended"))
         path = self.root / "game/sound/campaign/vo/c4_ident_danger_0.ogg"
         with path.open("ab") as stream:
             stream.write(b"changed source")

@@ -9,6 +9,7 @@ signal trace(id: String)
 signal checkpoint
 
 const RingBack = preload("res://sim/ring_back.gd")
+const Stayed = preload("res://sim/stayed.gd")
 const LEAD := 540.0
 const BUS := 960.0          # 00:03 -> 00:12
 const MEDIC := 1320.0       # 00:09 -> 00:18
@@ -109,7 +110,7 @@ const DEFAULTS := {
     "knock_eta": -1.0, "power": true,
     "skip": false, "warmup": false, "filing": false, "choices": [], "changed": 0,
     "trust": {"Cal": 0, "Ora": 0, "Vega": 0, "Tess": 0},
-    "voice": "", "voice_log": {}, "rings": {}, "ending": "", "ending_id": ""
+    "voice": "", "voice_log": {}, "rings": {}, "held": {}, "ending": "", "ending_id": ""
 }
 
 var time := 0.0
@@ -633,6 +634,9 @@ func _report(id: String, take: String) -> void:
     # and the van pulling in. The bridge report still goes on tape.
     if id == "bus" and state.contact == "6211" and _clinic_available():
         return
+    # Whoever is on the line with him when it happens hears it there.
+    if id == "bus" and state.contact == "2174":
+        return
     if _waiting and (state.contact != "" or _incoming_line() != ""):
         return
     _clip(take)
@@ -1083,6 +1087,24 @@ func next_moment() -> float:
         if eta > time and eta < next:
             next = eta
     return next
+
+## Whose receiver stays off the hook when the talking on the beige phone is
+## done. Cal needs both hands for the Ridge.
+func open_line() -> String:
+    if state.contact == "2174" and state.bus_route == "Ridge" and _active("bus"):
+        return "cal"
+    return ""
+
+func far_end(id: String) -> Dictionary:
+    return Stayed.CALLS.get(id,{})
+
+## The second in which the other end picks its receiver up again, or cannot.
+func back_at(id: String) -> float:
+    return BUS+LEAD if id == "cal" else INF
+
+## What became of whoever put it down. Empty until that second.
+func came_back(id: String) -> String:
+    return state.bus_result if id == "cal" else ""
 
 func at_rest() -> bool:
     # Every call on the board is covered and none needs a decision. Only
@@ -1842,5 +1864,12 @@ func _end(choice: String) -> void:
     if state.medic_route == "clinic" and state.ending_id != "folding_chairs":
         # Under the title. The report still closes on its own last line.
         state.ending = state.ending.replace("\n\n", "\n\nPine Rest became a clinic. No dry beds remain.\n\n")
+    _add_lines()
     ending = state.ending
     ending_id = state.ending_id
+
+## Who she stayed on the line with, under the report itself.
+func _add_lines(room := Stayed.LINES) -> void:
+    var held := Stayed.lines(self,room)
+    if not held.is_empty():
+        state.ending += "\n\n" + "\n".join(held)

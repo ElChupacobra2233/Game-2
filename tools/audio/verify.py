@@ -14,6 +14,7 @@ from clues import dependency
 from underscore import SCORES
 from dsp import RES, SR
 from field import EFFECTS, LOOPS
+from line import SOUNDS
 from mix import digest, MANIFEST, LONG_DUBS, LONG_MANIFEST, CODA_DUBS, CODA_MANIFEST
 
 
@@ -90,6 +91,11 @@ def main():
     for name in field:
         inspect(RES / "field" / f"{name}.ogg")
     print(f"Verified {len(field)} field sounds.")
+    line = {p.stem for p in (RES / "line").glob("*.ogg")}
+    assert line == set(SOUNDS), f"Missing or obsolete on the line: {line ^ set(SOUNDS)}"
+    for name in line:
+        assert inspect(RES / "line" / f"{name}.ogg").ndim == 1, f"Wrong channel count {name}"
+    print(f"Verified {len(line)} sounds at the far end of an open line.")
 
 
 if __name__ == "__main__":

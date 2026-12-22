@@ -118,12 +118,38 @@ def check_bank(root, folder, manifest, scenes, errors):
     return len(expected)
 
 
+def check_line(root, errors):
+    """The far end of an open line is synthesised. Its manifest names script and licence."""
+    bank = root / "game/sound/line"
+    takes = json.loads((root / "tools/audio/line_takes.json").read_text(encoding="utf-8"))
+    for key, entry in takes.items():
+        audio = bank / (key + ".ogg")
+        if not audio.is_file():
+            errors.append(f"line/{key}: missing .ogg")
+        elif recording_frames(audio) <= 0:
+            errors.append(f"line/{key}: invalid Ogg Vorbis recording, expected complete 24 kHz mono")
+        elif (recording_frames(audio) != entry.get("frames")
+                or hashlib.sha256(audio.read_bytes()).hexdigest() != entry.get("sha256")):
+            errors.append(f"line/{key}: does not match line_takes.json")
+        reason = check_import(audio.with_suffix(".ogg.import"), f"res://sound/line/{key}.ogg")
+        if reason:
+            errors.append(f"line/{key}: {reason}")
+        if not entry.get("licence") or not (root / str(entry.get("source", "?"))).is_file():
+            errors.append(f"line/{key}: no source or licence in line_takes.json")
+    for suffix in (".ogg", ".ogg.import"):
+        for item in sorted(bank.glob("*" + suffix)):
+            if item.name.removesuffix(suffix) not in takes:
+                errors.append(f"line/{item.name}: missing from line_takes.json")
+    return len(takes)
+
+
 def inventory(root, edition):
     errors = []
     script = json.loads((root / "game/sim/lines.json").read_text(encoding="utf-8"))
     coda = json.loads((root / "game/sound/coda.json").read_text(encoding="utf-8"))
     total = check_bank(root, "vo", "takes.json", script, errors)
     total += check_bank(root, "coda", "coda_takes.json", coda, errors)
+    total += check_line(root, errors)
     if edition == "extended":
         campaign = json.loads((root / "game/campaign/lines.json").read_text(encoding="utf-8"))
         for shared in script.keys() & campaign.keys():
