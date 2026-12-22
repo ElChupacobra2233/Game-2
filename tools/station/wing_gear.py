@@ -594,6 +594,11 @@ def terminals():
         for j in range(5):
             y = .2790-.1470*j
             block(fx, x, y, i, j, rng, colours)
+        # The tray is screwed to the frame and punched for more blocks than ever came.
+        for k in range(54): fx.add("void", disc(.0027, x+.1960, -.5060+.0186*k, .0223, 5))
+        for u, v in ((-.2060, .5310), (.2060, .5360), (-.2050, .0480), (.2075, -.0120), (-.2060, -.5330), (.2060, -.5300)):
+            if (i, u, v) == (2, .2060, -.5300): fx.add("void", disc(.0030, x+u, v, .0223, 6)); continue
+            fx.add("steel", lathe([(.0066, 0, 0), (.0060, .0016, 0), (.0030, .0026)], 9, 0., axis="z").kept(.35).move(x+u, v, .0222)); fx.add("seal", slot(.0054, .0252, 510*u+190*v+77*i).move(x+u, v, 0))
     jumpers(fx, rng, colours)
 
 

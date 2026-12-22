@@ -94,6 +94,8 @@ Walls, floor and ceiling have charts of their own in the face sheets, and so hav
 
 On the board and on the console a point takes its picture from the place where it lies on the face, so a key, a frame or a plate can be moved in the sheet and in the model by the same number. In `wing_board.py` and `wing_console.py` the names at the top hold those numbers, and `world/patch_board.gd` and `desk/telemetry.gd` hold the ones that the game needs: change both.
 
+`COLOR_0` of the models holds how much of its surroundings each corner of a mesh sees. Use `sheltered()` in `wing_set.py` for it and not the one of the hall: it gives a corner that lies behind a handle or a hood the tone of its neighbours, so that the dark of a small part does not run over a whole panel.
+
 Shaders of this room include `wing_light.gdshaderinc` and end in `ROOM_SURFACE` like those of the dispatch room. A finish of the dispatch room can be used as it is: `Wing.shader(path)` in `world/wing.gd` compiles it with the light of this room. `line_views.gd` takes stills with the light and the grading of the game.
 
 ### Lighting
