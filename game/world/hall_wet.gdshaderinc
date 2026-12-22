@@ -132,7 +132,7 @@ struct HallWater {
 	vec2 swell;		// Slope of the water,
 	float slack;	// and what is too small to see of it.
 	float calm;		// Far from the door it lies still.
-	float vein;		// Nought where grease stands out of the film.
+	float vein;		// How much of the light it returns, nought where grease stands out.
 	float torn;		// Short pieces of a thread of water,
 	float kept;		// and where one stays longest.
 	float foot;		// Width of a pixel on the floor.
@@ -183,7 +183,8 @@ HallWater hall_water(vec3 p, float seconds) {
 	// What still comes in under the door keeps the water moving there.
 	float near = smoothstep(6.7,7.9,p.z)*storm.x;
 	vec2 drift = vec2(sin(seconds*.61),cos(seconds*.47))*.011;
-	vec2 fresh = texture(ripple,p.zx*5.3+drift+vec2(.37,.12),-.4).gr;
+	vec4 fine = texture(ripple,p.zx*5.3+drift+vec2(.37,.12),-.4);
+	vec2 fresh = fine.gr;
 	// It lies calm in one place and is wrinkled in the next. Farther in it is too
 	// thin for the long waves, and then for the short ones.
 	float thin = smoothstep(7.1,6.2,p.z);
@@ -194,7 +195,8 @@ HallWater hall_water(vec3 p, float seconds) {
 	w.torn = smoothstep(.50,.64,skin.b);
 	w.kept = smoothstep(.50,.62,blot.b)*w.damp;
 	w.foot = foot;
-	w.vein = smoothstep(.80,.68,dirt);
+	// Between them the film is as thin as breath and lets the tile through.
+	w.vein = smoothstep(.80,.68,dirt)*mix(1.,mix(.45,1.12,smoothstep(.40,.60,fine.b)),smoothstep(.0012,.0036,foot));
 
 	vec4 drop = texture(drops,p.xz*2.);
 	float close = smoothstep(.0021,.0009,foot);
