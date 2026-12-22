@@ -85,6 +85,7 @@ var paused_widget:WeakRef
 var paused_command := ""
 var pencil_time := -1000
 var closing := preload("res://epilogue/epilogue.gd").new()
+var sign_off := preload("res://epilogue/sign_off.gd").new()
 var opened_by := KEY_NONE
 var after := preload("res://afterhours.gd").new()
 var after_ring := 0.
@@ -407,7 +408,9 @@ func _mouse() -> void:
 	if capture and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
 		# A recentering event can arrive one frame after closing a dialog.
 		recaptured=Engine.get_process_frames()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
+	# No pointer over a report that has nothing on it to point at.
+	var rest := Input.MOUSE_MODE_HIDDEN if mode=="ending" and sign_off.stage!="free" else Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture else rest
 	menu.visible = mode!="play"
 	console.visible = mode=="play" and console.active!="" and equipment_view!="dial"
 	documents.visible = mode=="play" and documents.active!=""
@@ -823,8 +826,7 @@ func _back_menu() -> void:
 	var unsaved := menu.active=="settings" and not record.write("settings",prefs)
 	if mode=="pause":
 		_pause()
-	elif mode=="ending":
-		menu.end_card(shift.ending,_has("checkpoint"),shift.chapter_title if full_shift else "THE WRONG TIME")
+	elif mode=="ending": sign_off.resume(self)
 	elif menu.active=="confirm" and menu.confirm_origin=="campaign":
 		_campaign_menu()
 	else:
@@ -1203,7 +1205,10 @@ func _input(event:InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if mode!="play":
-		if cancel or (pause and mode=="pause"):
+		if mode=="ending" and sign_off.takes(self,cancel or action=="use" or pad==JOY_BUTTON_A or
+				key in [KEY_ENTER,KEY_KP_ENTER] or mouse in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]):
+			get_viewport().set_input_as_handled()
+		elif cancel or (pause and mode=="pause"):
 			if menu.active=="pause": _resume()
 			elif menu.active=="ending": _title()
 			elif menu.active!="title": _back_menu()
@@ -2206,6 +2211,7 @@ func _process(dt:float) -> void:
 		player.title_camera(dt)
 		_title_line(dt)
 		return
+	if mode=="ending": sign_off.frame(dt,self)
 	if mode!="play": return
 	if shift.ending!="":
 		_fade_out(dt)
@@ -2298,5 +2304,5 @@ func _fade_out(dt:float) -> void:
 	if closing.complete:
 		closing.close(self)
 		mode = "ending"
+		sign_off.begin(self)
 		_mouse()
-		menu.end_card(shift.ending,_has("checkpoint"),shift.chapter_title if full_shift else "THE WRONG TIME")

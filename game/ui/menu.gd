@@ -6,6 +6,11 @@ const FAREWELL := 5.2
 var second_line:Control
 var confirm_origin:=""
 var warning_banner:Label
+var page:Control
+var choices:Control
+var open_cue:Label
+var open_prompt:Label
+var prose:Array[FontFile]=[]
 var files:=preload("res://ui/casebook.gd").new()
 func gradient_back() -> void:
 	var grad := GradientTexture2D.new()
@@ -252,18 +257,42 @@ func credits() -> void:
 	button(p,"back","Back",Rect2(658,511,148,44),"primary",20,true)
 	focus_first()
 
-func end_card(text:String, retry:bool, chapter:String="THE WRONG TIME") -> void:
+func _layer() -> Control:
+	var node := Control.new()
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	place(node,self,Rect2(0,0,1280,720))
+	return node
+
+## The closing report. It can stand alone for as long as a line is open. The
+## bracketed text is a sound cue, so it ignores the speech caption setting.
+func end_card(text:String, chapter:String, cue:String="") -> void:
 	clear()
 	active = "ending"
+	if prose.is_empty():
+		# Whole-pixel advances leave uneven word spaces above 20 px. There is
+		# nothing on this page but type, and it can stay up for a long time.
+		for font in [BODY,BOLD]:
+			prose.append(font.duplicate())
+			prose[-1].subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
 	shade(0.9)
-	label(self,"BELLWETHER     /     INCIDENT REPORT",Rect2(155,91,915,31),17,AMBER,MONO)
-	label(self,chapter,Rect2(150,138,970,102),76,CREAM,DISPLAY)
-	var list := scroll_stack(self,Rect2(155,270,965,288))
-	label(list,text,Rect2(0,0,925,280),23,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
-	if retry: button(self,"retry","Retry last decision",Rect2(155,601,230,48),"primary",20,true)
-	button(self,"new","Restart shift",Rect2(397,601,189,48),"dark",20,true)
-	button(self,"title","Main menu",Rect2(601,601,184,48),"plain",20,true)
-	button(self,"casebook","Case files",Rect2(811,601,166,48),"plain",20,true)
+	page = _layer()
+	label(page,"BELLWETHER     /     INCIDENT REPORT",Rect2(155,91,915,31),17,AMBER,MONO)
+	label(page,chapter,Rect2(155,138,965,102),76,CREAM,DISPLAY)
+	var list := scroll_stack(page,Rect2(155,268,965,284),11)
+	label(list,text.get_slice("\n",0),Rect2(0,0,925,40),26,CREAM,prose[1])
+	label(list,text.substr(text.find("\n")+1).strip_edges(),Rect2(0,0,925,240),23,CREAM,prose[0],HORIZONTAL_ALIGNMENT_LEFT,true)
+	open_cue = label(self,cue,Rect2(155,562,600,34),22,PALE,prose[0])
+	open_prompt = label(self,"",Rect2(155,601,600,48),20,CREAM,BOLD)
+
+func end_buttons(retry:bool) -> void:
+	open_cue.hide()
+	open_prompt.hide()
+	choices = _layer()
+	# None of these is red. Going back on the last decision comes last.
+	button(choices,"title","Main menu",Rect2(142,601,122,48),"plain",20)
+	button(choices,"casebook","Case files",Rect2(292,601,114,48),"plain",20)
+	button(choices,"new","Restart shift",Rect2(434,601,138,48),"plain",20)
+	if retry: button(choices,"retry","Retry last decision",Rect2(600,601,190,48),"plain",20)
 	focus_first()
 
 func intercept(event:InputEvent)->bool:

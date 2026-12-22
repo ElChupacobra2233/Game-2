@@ -1697,6 +1697,7 @@ func _end(choice: String) -> void:
         state.ending_id = "nine_minutes"
         state.ending = "NINE MINUTES\n\nVega counts nine children. You put down nine.\nHe keeps his radio keyed a little longer.\nYou can hear the rain where he is."
     if state.medic_route == "clinic" and state.ending_id != "folding_chairs":
-        state.ending += "\n\nPine Rest became a clinic. No dry beds remain."
+        # Under the title. The report still closes on its own last line.
+        state.ending = state.ending.replace("\n\n", "\n\nPine Rest became a clinic. No dry beds remain.\n\n")
     ending = state.ending
     ending_id = state.ending_id

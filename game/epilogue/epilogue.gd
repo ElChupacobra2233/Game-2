@@ -6,7 +6,7 @@ const CUTS := {
 	"nine_minutes":[["bolt",1.5],["lot",7.8],["chair",3.2]],
 	"first_entry":[["chair",3.0],["form",5.4],["phone",2.4]],
 	"roll_call":[["hall",3.4],["phone",3.8],["desk",2.1]],
-	"low_water":[["clock",2.6],["attendance",4.1],["phone",3.2]],
+	"low_water":[["clock",2.6],["phone",3.2],["attendance",4.1]],
 	"carbon":[["bolt",1.9],["form",6.4]],
 	"no_carrier":[["radio",2.2],["clock",2.2],["desk",5.0]],
 	"folding_chairs":[["beige",3.5],["photo",3.2],["hall",3.8]],
@@ -21,6 +21,9 @@ const CUTS := {
 }
 const EXTRA_LINES := {"nine_minutes":[.45,"coda_vega"],"roll_call":[4.3,"coda_present"],
 	"folding_chairs":[.45,"coda_ora"],"no_carrier":[4.5,"coda_old"]}
+# Whoever spoke last in these is still there when the picture goes.
+const OPEN := {"nine_minutes":"radio","no_carrier":"radio","low_count":"radio",
+	"low_water":"phone","chorus":"phone","staffed":"phone","late_relief":"phone"}
 const COUNTY := {
 	"amos":preload("res://epilogue/amos.jpg"),"tess":preload("res://epilogue/tess.jpg"),
 	"first":preload("res://epilogue/first.jpg"),"six":preload("res://epilogue/six.jpg")
@@ -34,6 +37,7 @@ var paper:MeshInstance3D
 var paper_ink := StandardMaterial3D.new()
 var paper_light := OmniLight3D.new()
 var kind := ""
+var open_line := ""
 var shot := ""
 var elapsed := 0.0
 var duration := 0.0
@@ -88,9 +92,15 @@ func begin(game) -> void:
 	kind = game.shift.ending_id
 	if kind=="relief" and game.full_shift: kind="late_relief"
 	cuts = CUTS.get(kind,CUTS.lost_station)
-	if kind=="long_book" and game.shift.Relief.attendance(game.shift)=="unattended":
-		# Same rescued names. Stay on the cradle after Ruth tries again.
-		cuts = [["form",5.4],["photo",2.3],["phone",3.8]]
+	open_line = OPEN.get(kind,"")
+	if kind=="long_book":
+		var answer:String = game.shift.Relief.attendance(game.shift)
+		# Ruth asked for a name. Only reading it back lets her go.
+		if answer!="readback": open_line = "phone"
+		if answer=="unattended":
+			# Same rescued names. Stay on the cradle after Ruth tries again.
+			cuts = [["form",5.4],["photo",2.3],["phone",3.8]]
+	game.sound.hold_line(open_line)
 	duration = 0
 	for cut in cuts: duration+=cut[1]
 	played.clear()
@@ -141,7 +151,7 @@ func advance(dt:float,game) -> void:
 				game.dialogue.enqueue(voice[1]+"_"+str(idx),line.speaker,line.text)
 				idx+=1
 	_sample(game)
-	if shot=="phone" and seconds>=duration-1.0 and _once("tail") and not game.dialogue.busy():
+	if open_line=="" and shot=="phone" and seconds>=duration-1.0 and _once("tail") and not game.dialogue.busy():
 		game.sound.fx("disconnect")
 	complete = seconds>=duration and not game.dialogue.busy()
 

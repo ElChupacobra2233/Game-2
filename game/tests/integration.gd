@@ -1,4 +1,5 @@
 extends SceneTree
+const ClosingReport = preload("res://tests/closing_report.gd")
 ## Drives production scene, interaction rays, UI buttons, audio queue, restore and retry, not a second simulation.
 var game
 var checks := 0
@@ -28,6 +29,18 @@ func button(id:String) -> void:
 			b.pressed.emit()
 			return
 	verify(false,"Missing button "+id+" at "+game.modal+" "+game.mode)
+
+func quarter() -> void:
+	game._process(.25)
+	game.sound._process(.25)
+
+func press_use() -> void:
+	for down in [true,false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_E
+		event.physical_keycode = KEY_E
+		event.pressed = down
+		root.push_input(event)
 
 func dial(num:String) -> void:
 	game.use("beige")
@@ -225,6 +238,8 @@ func run() -> void:
 		if game.mode=="ending": break
 		game._process(.25)
 	verify(game.mode=="ending","Ending card")
+	var trouble:String = await ClosingReport.leave(game,quarter,press_use)
+	verify(trouble=="","Hang up on Vega. "+trouble)
 	button("casebook")
 	verify(game.profile.reports.has("nine_minutes") and game.menu.active=="casebook","Closing report persisted")
 	button("back")

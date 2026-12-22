@@ -57,6 +57,10 @@ const CHAIR_AT := 1.64
 const CHAIR_VOICE_AT := 2.45
 const DEFAULT_CHAIR := Vector3(-.732,.43,1.671)
 const BEYOND := Vector3(0,1.32,8.65)
+# What stays on a line after the last voice. A telephone has only its own
+# hiss. An open radio brings in the rain at the other end.
+const OPEN_LINE := {"phone":{"line":.07}, "radio":{"line":.035, "side":.053}}
+const RELEASE := {"phone":["hangup",.47], "radio":["clear",.38]}
 const MEMORY_NAMES := {
 	"lamp":"a switch snaps", "cassette":"a key clicks down", "rewind":"a reel whirs",
 	"page_down":"a page turns", "pickup":"a receiver lifts", "sit":"a chair creaks",
@@ -134,6 +138,11 @@ var _detail: AudioStreamPlayer3D
 var _introduced := {}
 var _held := false
 var _occupied := false
+var _open := ""
+var _open_age := 0.
+var _feeds := {}
+var _alone := false
+var _recovery := .68
 var _variant: Dictionary = {}
 
 func _ready() -> void:
@@ -194,6 +203,7 @@ func shutdown() -> void:
 	if _stopped:
 		return
 	_stopped = true
+	_drop_line()
 	set_process(false)
 	for player in get_children():
 		if player is AudioStreamPlayer or player is AudioStreamPlayer3D:
@@ -377,6 +387,8 @@ func reset_timeline() -> void:
 		if player.has_meta("transient") and not player.is_queued_for_deletion():
 			player.stop()
 			player.queue_free()
+	_drop_line()
+	_recovery = .68
 	_dialtone.stop()
 	_contact = ""
 	_tuning = null
@@ -646,12 +658,67 @@ func _memory_tick(delta: float) -> void:
 			var place := "At the desk" if _recall_here else "Beyond the door"
 			sound_caption.emit("[ %s, %s. ]" % [place, MEMORY_NAMES[entry.id]])
 
+## Some endings leave a caller waiting. The voice stops and the line stays, on
+## the caller's own channel, until the operator lets go of it. Once there is
+## nothing left to look at the room falls back behind it.
+func hold_line(kind: String, alone := false) -> void:
+	if _stopped or not OPEN_LINE.has(kind):
+		return
+	if _open == "":
+		_drop_line()
+		_open = kind
+		_open_age = 0.
+		for id in OPEN_LINE[kind]:
+			var feed := _player(Vector3.INF, 1., "speech")
+			feed.name = "Open_" + id
+			feed.stream = _field(id)
+			feed.volume_linear = .0001
+			feed.play()
+			_feeds[feed] = OPEN_LINE[kind][id]
+	_alone = alone
+
+## The receiver is at the ear, wherever the operator was last standing. Room,
+## line and score all stop with the click, and the room is slow to come back.
+func let_go() -> void:
+	if _open == "":
+		return
+	_shot(RELEASE[_open][0], RELEASE[_open][1])
+	_open = ""
+	_alone = false
+	_silence = maxf(_silence, 2.1)
+	_recovery = 2.4
+
+func _drop_line() -> void:
+	for feed in _feeds:
+		_stop_effect(feed)
+	_feeds.clear()
+	_open = ""
+	_alone = false
+
+func _line_frame(delta: float) -> void:
+	if _feeds.is_empty():
+		return
+	if _open == "":
+		var left := 0.
+		for feed in _feeds:
+			feed.volume_linear = move_toward(feed.volume_linear, 0., delta*.8)
+			left += feed.volume_linear
+		if left <= 0.:
+			_drop_line()
+		return
+	_open_age += delta
+	# An ear settles on a steady hiss and stops hearing it. This one rises and
+	# falls about as slowly as somebody at rest. Nothing is ever said on it.
+	var drift := db_to_linear(1.15*sin(_open_age*1.35) + .6*sin(_open_age*.47))
+	for feed in _feeds:
+		feed.volume_linear = lerpf(feed.volume_linear, _feeds[feed]*drift, 1.-exp(-3.*delta))
+
 func _speaking() -> bool:
 	# Bridge the short gaps between consecutive recordings on one circuit.
 	return _speech.playing or _carrier > 0. or _spooling > 0.
 
 func thunder_at(origin: Vector3) -> void:
-	if _stopped or _muted or _brief_quiet or _silence > 0. or memory_playing() or _speech == _local:
+	if _stopped or _muted or _brief_quiet or _silence > 0. or memory_playing() or _speech == _local or _alone:
 		return
 	var gain := .17 if _speaking() else .69
 	_rumble = _shot(_take("thunder",3), gain, origin, 13., _rng.randf_range(.954,1.045), "weather")
@@ -937,7 +1004,10 @@ func _process(delta: float) -> void:
 	_soften_thunder(delta, quiet or silent, speaking)
 	if quiet:
 		target = minf(.36, target)
-	var duration := 0.055 if target < _duck else 0.68
+	var duration := 0.055 if target < _duck else _recovery
+	if _alone and not silent:
+		target = minf(.07, target)
+		duration = 1.3
 	if absf(_duck - target) > 0.0001:
 		_duck = lerpf(_duck, target, 1.0 - exp(-delta/duration))
 		_level("weather", _vol_weather * _duck)
@@ -966,9 +1036,10 @@ func _process(delta: float) -> void:
 		_carrier = maxf(0.0, _carrier - delta)
 	_mix("reel", 0.21 if _spooling > 0 else 0.0, delta)
 	_mix("line", 0.11 if _receiver != "" or _carrier > 0 else 0.0, delta)
+	_line_frame(delta)
 	_mix("undertow", minf(_horror, 5) * 0.012 if _score.chapter == 0 and not _brief_quiet else 0.0, delta)
 	var busy: bool = speaking or _ring != "" or (_receiver != "" and _score.ending == "")
-	_score.tick(delta, silent or busy or _brief_quiet or recalling or (_held and _score.ending == ""))
+	_score.tick(delta, silent or busy or _brief_quiet or recalling or _open != "" or (_held and _score.ending == ""))
 	_ring_interval -= delta
 	var bell_level := .36 if speaking else .83
 	if _ring != "" and _ring_interval <= 0:

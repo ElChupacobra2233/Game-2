@@ -2,6 +2,7 @@ extends SceneTree
 ## Drive the production scene through the input queue. Start with a private save folder,
 ## test resolution and flat keypad setting. Walking, decisions and loads use player inputs.
 const Game = preload("res://main.tscn")
+const ClosingReport = preload("res://tests/closing_report.gd")
 const FREQUENCIES := ["155.7","154.3","162.4","150.9"]
 const POINTS := {
 	"crt": Vector3(-.474,.978,-.203), "red": Vector3(.314,.827,.349), "beige": Vector3(-.697,.815,-.055),
@@ -1028,7 +1029,13 @@ func wait_end_card(outcome: String) -> bool:
 		check(pressed and game.closing.seconds<2.0,"Skip during opening shot")
 	else:
 		check(seen.size()==game.closing.cuts.size(),"See every shot in "+kind)
-	return true
+	# Whoever is still on the line is hung up on with the button that has put
+	# the receiver down all night.
+	var trouble:String = await ClosingReport.leave(game,frames.bind(6),func():
+		await capture("open-line-"+kind)
+		if pad: await dismiss()
+		else: await use())
+	return check(trouble=="","Leave the "+kind+" report. "+trouble)
 
 func tag_exchange(correction: bool=false) -> bool:
 	if not check(game.modal=="photo" and game.documents.active=="photo_late","The woman on the orchard steps is missing"): return false

@@ -1,0 +1,283 @@
+extends "outros.gd"
+## The closing report on every real route. A caller left on the line stays there
+## until the operator lets go. Nothing else on the page can do it for them.
+const RADIO := ["nine_minutes","no_carrier","low_count"]
+const PHONE := ["low_water","chorus","staffed","late_relief","long_book"]
+const HANDS := ["use","left","enter","esc","a","right","keypad","b"]
+
+func send(hand:String,down:=true,echo:=false) -> void:
+	var event:InputEvent
+	if hand in ["a","b","x"]:
+		event = InputEventJoypadButton.new()
+		event.button_index = {"a":JOY_BUTTON_A,"b":JOY_BUTTON_B,"x":JOY_BUTTON_X}[hand]
+	elif hand in ["left","right"]:
+		event = InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT if hand=="left" else MOUSE_BUTTON_RIGHT
+		event.position = Vector2(640,360)
+	else:
+		event = InputEventKey.new()
+		event.physical_keycode = {"use":KEY_E,"enter":KEY_ENTER,"keypad":KEY_KP_ENTER,"esc":KEY_ESCAPE,"skip":KEY_SPACE}[hand]
+		event.keycode = event.physical_keycode
+		event.echo = echo
+	event.pressed = down
+	root.push_input(event)
+
+func tap(hand:String) -> void:
+	send(hand)
+	send(hand,false)
+
+func step(seconds:float) -> void:
+	for i in roundi(seconds*20.): game._process(.05)
+
+func offered() -> Array:
+	return game.menu.actions.map(func(b): return b.get_meta("command")) if game.menu.active=="ending" else []
+
+func shots_of(id:String) -> int:
+	return game.sound.get_children().filter(func(p): return p.get_meta("transient","")==id and not p.is_queued_for_deletion()).size()
+
+func held() -> bool:
+	var feeds:Array = game.sound._feeds.keys()
+	return feeds.size()>0 and feeds.all(func(p): return p.playing and p.stream.loop)
+
+func pointer(shown:bool,which:String) -> void:
+	# The headless display server has no pointer to ask about.
+	if capture: check(Input.mouse_mode==(Input.MOUSE_MODE_VISIBLE if shown else Input.MOUSE_MODE_HIDDEN),which)
+
+func opening(kind:String) -> void:
+	game.begin({},kind in LATE)
+	# Something for Retry to go back to.
+	game._checkpoint()
+	prepare(kind)
+
+func play_out() -> void:
+	for i in 250:
+		game._process(.1)
+		if game.mode=="ending": return
+
+## Ruth's last question, heard out in full. The name can be read back or not.
+func attended(reads:bool) -> void:
+	game.begin({},true)
+	var F = load("res://tests/campaign_fixture.gd")
+	var route = game.shift.get_script().new()
+	F.opening(route)
+	F.route(route,"warning")
+	F.respond(route,"warning",["patch:1:3","on","patch:5:5","patch:6:6"])
+	F.until(route,route.book.last.at)
+	F.acts(route,["red","hangup"])
+	F.until(route,route._deadline("warning"))
+	route.act("replay:last")
+	route.finish_take("c6_last_safe_2")
+	game.shift.restore(route.dump())
+	game.shift.act("ruth_readback" if reads else "advance")
+	check(game.shift.Relief.attendance(game.shift)==("readback" if reads else "listened"),"answer Ruth / "+str(reads))
+
+func alone(kind:String,line:String) -> void:
+	var menu = game.menu
+	check(game.mode=="ending" and menu.active=="ending" and game.sign_off.stage=="report",kind+" / report first")
+	check(offered().is_empty() and root.gui_get_focus_owner()==null,kind+" / nothing to press")
+	check(game.closing.open_line==line and game.sound._open==line and held()==(line!=""),kind+" / line "+line)
+	check(menu.open_cue.text=={"phone":"[ Open line ]","radio":"[ Rain on an open radio. ]","":""}[line],kind+" / cue")
+	pointer(false,kind+" / no pointer on a page without buttons")
+	check(shots_of("disconnect")==int(kind in ["first_entry","lost_station"]),kind+" / dead line only where the line is dead")
+
+func buttons(kind:String) -> void:
+	check(offered()==["title","casebook","new","retry"],kind+" / leave first, second thoughts last "+str(offered()))
+	var focus := root.gui_get_focus_owner()
+	check(focus!=null and focus.get_meta("command","")=="title",kind+" / Main menu has the focus")
+	pointer(true,kind+" / a pointer for the buttons")
+	check(not game.menu.open_cue.visible and not game.menu.open_prompt.visible,kind+" / the line is gone from the page")
+	for b in game.menu.actions:
+		for state in ["normal","hover","pressed","focus"]:
+			var style:StyleBoxFlat = b.get_theme_stylebox(state)
+			for tint in [style.bg_color,style.border_color]:
+				check(tint.a<.2 or tint.s<.5 or (tint.h>.05 and tint.h<.95),kind+" / no red on "+b.text)
+
+func hang_up(kind:String,hand:String,line:String) -> void:
+	var menu = game.menu
+	var page = game.sign_off
+	var glyph := "B    " if hand in ["a","b"] else "E    "
+	var words:String = glyph+("Sign off" if line=="radio" else "Hang up")
+	# The key that skipped the scene is still on its way.
+	step(.2)
+	tap(hand)
+	check(page.stage=="report",kind+" / too early for "+hand)
+	step(2.5)
+	check(page.stage=="report" and menu.open_cue.is_visible_in_tree() and menu.open_cue.modulate.a==1. and menu.open_prompt.text=="",kind+" / the sound is named before the prompt")
+	step(.4)
+	check(page.stage=="asked" and menu.open_prompt.is_visible_in_tree() and menu.open_prompt.text==words,kind+" / prompt "+menu.open_prompt.text)
+	tap(hand)
+	check(page.stage=="asked",kind+" / a press already under way")
+	# Ten minutes. Nobody hangs up for the player.
+	for i in 600: game._process(1.)
+	check(page.stage=="asked" and game.mode=="ending" and offered().is_empty() and held(),kind+" / no time limit")
+	for other in ["skip","x"]: tap(other)
+	check(page.stage=="asked",kind+" / skipping is not hanging up")
+	tap(hand)
+	check(page.stage=="closed" and game.mode=="ending" and menu.active=="ending",kind+" / "+hand+" hangs up and stays on the page")
+	check(shots_of("hangup")==int(line=="phone") and shots_of("clear")==int(line=="radio"),kind+" / the right switch")
+	check(not menu.open_cue.visible and not menu.open_prompt.visible,kind+" / nothing left to do")
+	for i in 5: game.sound._process(.05)
+	check(game.sound._feeds.is_empty(),kind+" / line out")
+	step(1.3)
+	for key in HANDS: tap(key)
+	check(page.stage=="closed" and offered().is_empty() and game.mode=="ending",kind+" / silence cannot be hurried")
+	step(.25)
+	check(page.stage=="free",kind+" / then a way out")
+	for key in ["enter","a","esc","b"]: tap(key)
+	check(game.mode=="ending" and menu.active=="ending",kind+" / a late press does not leave the page")
+	step(.5)
+	buttons(kind)
+
+func room() -> void:
+	# The weather falls back behind the line, stops with it, then returns.
+	opening("low_water")
+	for i in 20: game.sound._process(.1)
+	play_out()
+	var levels := []
+	for i in 160:
+		game.sound._process(.05)
+		if i>60: levels.append(linear_to_db(game.sound._feeds.keys()[0].volume_linear))
+	check(absf(game.sound._duck-.07)<.01,"room behind the line "+str(game.sound._duck))
+	check(levels.max()-levels.min()>1.5 and levels.max()-levels.min()<4.,"the line keeps moving %.2f dB"%[levels.max()-levels.min()])
+	game.sound.thunder_at(Vector3(0,4,-12))
+	check(shots_of("thunder")==0,"no thunder over it")
+	step(3.6)
+	tap("use")
+	for i in 20: game.sound._process(.05)
+	check(game.sound._duck<.001,"nothing at all after the click")
+	for i in 200: game.sound._process(.05)
+	check(game.sound._duck>.9,"the room comes back")
+
+func score() -> void:
+	opening("chorus")
+	play_out()
+	for i in 200: game.sound._process(.05)
+	check(not game.sound._score._score.playing and game.sound._score.ending=="chorus","the score waits for the receiver")
+	step(3.6)
+	tap("a")
+	for i in 40: game.sound._process(.05)
+	check(not game.sound._score._score.playing,"silence first")
+	for i in 60: game.sound._process(.05)
+	check(game.sound._score._score.playing,"then the closing cue")
+
+func run() -> void:
+	game = preload("res://main.tscn").instantiate()
+	game.record.directory="user://qa-sign-off-"+str(OS.get_process_id())
+	DirAccess.make_dir_recursive_absolute(game.record.directory)
+	root.add_child(game)
+	game.set_process(false)
+	game.sound.set_process(false)
+	await physics_frame
+	var open := []
+	for kind in game.closing.CUTS:
+		if kind in LATE and not game._campaign_ready(): continue
+		var line:String = "radio" if kind in RADIO else ("phone" if kind in PHONE else "")
+		# The bracketed text is a sound cue. Speech captions are not its switch.
+		game.prefs.subtitles = open.size()%2==0
+		opening(kind)
+		play_out()
+		alone(kind,line)
+		if kind=="low_water": check(game.closing.cuts.back()[0]=="attendance","the last picture is the count")
+		if line!="":
+			hang_up(kind,HANDS[open.size()%HANDS.size()],line)
+			open.append(kind)
+			continue
+		step(1.9)
+		for hand in HANDS: tap(hand)
+		check(game.sign_off.stage=="report" and offered().is_empty() and game.mode=="ending",kind+" / the report alone")
+		step(.65)
+		buttons(kind)
+	check(open.size()==(8 if game._campaign_ready() else 3),"open endings "+str(open))
+	game.prefs.subtitles = true
+	# Every hand on every edition, whichever endings it ships with.
+	for i in range(open.size(),HANDS.size()):
+		opening("nine_minutes")
+		play_out()
+		hang_up("nine_minutes",HANDS[i],"radio")
+	if game._campaign_ready():
+		for reads in [false,true]:
+			attended(reads)
+			play_out()
+			alone("long_book","" if reads else "phone")
+		score()
+	room()
+
+	# An early press asks. It does not answer. The glyph follows the hand.
+	opening("nine_minutes")
+	play_out()
+	step(.8)
+	tap("b")
+	check(game.sign_off.stage=="asked" and game.menu.open_prompt.text=="B    Sign off" and held(),"a press brings the prompt up")
+	step(.1)
+	tap("b")
+	check(game.sign_off.stage=="asked","a double press hangs up on nobody")
+	game.prefs.keys_map.use = KEY_G
+	game._apply()
+	send("skip")
+	step(.6)
+	check(game.menu.open_prompt.text==game.hud.keys.use+"    Sign off" and game.hud.keys.use=="G","the remapped key is on the prompt")
+	tap("use")
+	check(game.sign_off.stage=="asked","the old key does nothing")
+	game.prefs.keys_map.use = KEY_E
+	game._apply()
+	# Another page and back. Nobody is put on the line again.
+	tap("use")
+	step(2.2)
+	for page in ["casebook","new"]:
+		game._command(page)
+		check(game.menu.active==("casebook" if page=="casebook" else "confirm"),"leave the report for "+page)
+		step(3.)
+		tap("esc" if page=="casebook" else "b")
+		buttons("Back from "+page)
+		check(game.sign_off.stage=="free" and game.sound._open=="" and game.menu.choices.modulate.a==1.,"straight back to the buttons from "+page)
+	tap("esc")
+	check(game.mode=="title","Esc leaves once the line is closed")
+
+	# Holding the skip key through the end of the scene.
+	for key in ["skip","use"]:
+		opening("low_water")
+		step(2.)
+		send(key)
+		for i in 120:
+			game._process(.05)
+			send(key,true,true)
+		if key=="use":
+			check(game.mode=="play","Use does not skip the scene")
+			send("skip")
+			for i in 90:
+				game._process(.05)
+				send(key,true,true)
+		check(game.mode=="ending" and game.sign_off.stage=="asked" and held(),"holding "+key+" does not hang up")
+		send(key,false)
+	# Retry with the caller still there, and after.
+	for closed in [false,true]:
+		if closed:
+			opening("low_water")
+			play_out()
+			step(3.6)
+			tap("left")
+			step(2.2)
+		check((game.sound._open=="")==closed,"retry / line")
+		game._command("retry")
+		check(game.mode=="play" and game.shift.ending=="" and game.sound._open=="" and game.sound._feeds.is_empty(),"nobody follows the player back")
+		check(not game.sound._alone and game.sound._recovery==.68,"ordinary room after a retry")
+	# An old save can arrive without a checkpoint to go back to.
+	opening("carbon")
+	game.checkpoint_data = {}
+	play_out()
+	step(2.6)
+	check(offered()==["title","casebook","new"],"no empty offer")
+
+	# Close the window on the caller.
+	opening("nine_minutes")
+	play_out()
+	step(3.6)
+	check(held(),"still on the line")
+	for slot in ["casebook","settings","manual","auto","checkpoint","campaign_manual","campaign_auto","campaign_checkpoint","afterhours"]:
+		game.record.erase(slot)
+	game._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	check(game.quitting and game.sound._feeds.is_empty(),"a closing window drops the line")
+	check(game.sound.get_children().all(func(p): return not (p is AudioStreamPlayer or p is AudioStreamPlayer3D) or not p.playing),"no sound left running")
+	print("Sign off checks: ",checks," errors: ",errors)
+	# The ordinary shutdown ends the run.
+	if errors>0: quit(1)
