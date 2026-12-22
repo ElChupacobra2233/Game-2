@@ -148,7 +148,7 @@ void fragment() {
 	vec2 at = UV*10.8125*exp2(-floor(octave));
 	float blur = log2(max(wide,.3125)/.3125)-floor(octave);
 	float held = mix(textureLod(rain,at,blur).b,textureLod(rain,at*.5,blur-1.).b,fract(octave));
-	float broken = mix(1.,.05+4.6*smoothstep(.10,.56,held),1.-fine);
+	float broken = mix(1.,.05+4.6*smoothstep(.10,.56,held),smoothstep(.10,.62,1.-fine));
 	// Seen along the cloth the dents would run together into hairs: take the
 	// film as blurred across as it is along.
 	vec2 sheet = vec2(textureSize(relief,0));
