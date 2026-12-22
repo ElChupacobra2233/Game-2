@@ -57,7 +57,7 @@ void fragment() {
 	// The gap under the door, and whoever stands in front of it.
 	float far = HALL_GAP.z-p.z;
 	vec2 heel = abs(vec2(p.x+r.x*far/max(r.z,.06))-HALL_BOOTS);
-	float feet = stood*smoothstep(.062+.10*far,.040-.10*far,min(heel.x,heel.y))*smoothstep(.9,.1,far);
+	float feet = stood*smoothstep(.076+.10*far,.038-.10*far,min(heel.x,heel.y))*smoothstep(.9,.1,far);
 	seen += light*open*(1.-.97*feet)*mix(mix(.20,.80,w.damp),9.,w.film)
 			*hall_sheet(p,n,v,r,mix(mix(.22,.16,w.damp),.055+.05*w.slack,w.film),f0,HALL_GAP,HALL_SLIT);
 	// The runs above it go on downwards in the wet tiles.

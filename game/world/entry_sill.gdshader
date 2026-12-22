@@ -33,7 +33,8 @@ void fragment() {
 	float waves = hall_ragged(p.x*46.+water_time*.9)*hall_ragged(p.x*88.-water_time*.7+31.);
 	float rises = mix(.20+2.8*waves*waves,.55+1.2*waves,torn)+.03*sin(water_time*1.7+p.x*9.);
 	float jambs = exp(-pow((p.x-.005)/.225,2.));
-	float feet = max(smoothstep(.057,.046,abs(p.x-BOOTS.x)),smoothstep(.054,.043,abs(p.x-BOOTS.y)));
+	// They stand a hand's breadth behind the leaf, so the light comes round them.
+	float feet = max(smoothstep(.078,.040,abs(p.x-BOOTS.x)),smoothstep(.074,.037,abs(p.x-BOOTS.y)));
 	float open = (1.-.995*stood*feet)*smoothstep(.4655,.40,abs(p.x));
 	float behind = (.0026+.150*jambs*pow(hall_ragged(p.x*9.+3.),1.5)+.32*torn*torn)*rises*(.72+.5*storm.y)*open;
 	float light = behind*between(p.y,SADDLE,lip,pixel.y);
