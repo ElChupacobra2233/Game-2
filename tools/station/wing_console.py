@@ -312,7 +312,7 @@ def paint():
     plates()
     dial()
     meter()
-    tag(*WATCH, "10.5 m", "WATCH", "a97e30", "1a1815", 1001, .42)
+    tag(*WATCH, "10.5 m", "WATCH", "a97e30", "1a1815", 1001, 1.)
     tag(*SPILL, "11.2 m", "SPILL", "6a3024", "d2c4a0", 1011, 1.)
     hazard()
     for k, (x, y, a, b) in enumerate(GLASS): bezel(x-a/2, y-b/2, x+a/2, y+b/2, .0105, 1021+7*k)

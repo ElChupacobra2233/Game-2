@@ -72,7 +72,7 @@ The room of the extended shift has its own traced light and its own shell. Nothi
 | Source | What it makes |
 |---|---|
 | `wing_plan.py` | Where the planes, the lamps, the ladder and the mats are. The scripts below read their places from it |
-| `wing_set.py`, `wing_prints.py` | `world/wing_set.glb`, the modelled shell, and the sheet with its plates, tags, pencil marks, screw holes, tape and cobwebs. About 15 seconds with Mitsuba. Run both after a change of the sheet's layout |
+| `wing_set.py`, `wing_prints.py` | `world/wing_set.glb`, the modelled shell, and the sheet with its plates, tags, pencil marks, screw holes, tape and cobwebs. About 80 seconds with Mitsuba on two shared cores, most of it for the faces that nobody sees. Run both after a change of the sheet's layout |
 | `wing_gear.py` | What stands and hangs in the room, called by `wing_set.py`: racks, battery, meter cabinet, terminal frame, stool, spare cords and the tie-line board |
 | `wing_board.py`, `wing_letters.py` | The sheet that lies flat over the whole tie-line board, and the letters of an engraving machine |
 | `wing_console.py` | The spillway console, both its sheet and `desk/spillway.glb`. Add `sheet` or `model` to make only that |
