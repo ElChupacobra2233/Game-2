@@ -10,7 +10,7 @@ const TICKET := "res://art/ticket.png"
 const RECEIPT := "res://art/coat_ticket.png"
 const RECEIPT_SIZE := Vector2(.198,.1152)
 const WET_AT := Vector3(-.237,.006,7.58)
-const PIN_AT := Vector3(-.640,.977,5.792)
+const PIN_AT := Vector3(-.633,.982,5.767)
 const SLOT := Vector3(.292,.02,.079)
 const CLAIM_SIZE := Vector2(.118,.177)
 var _crystal := ShaderMaterial.new()
@@ -236,8 +236,8 @@ func _claim() -> void:
 	# The original stays on the garment only if the dispatcher put it there.
 	# It hangs from the flap of the ticket pocket, under its brass snap, and
 	# leans the way the sleeve does.
-	_pinned=_at(self,PIN_AT,77.)
-	_pinned.rotation.x=deg_to_rad(-4.5)
+	_pinned=_at(self,PIN_AT,88.)
+	_pinned.rotation.x=deg_to_rad(-7.5)
 	var lip := _at(_pinned,Vector3.FORWARD*.03)
 	lip.name="Canvas"
 	# A safety pin: one wire in front of the paper, the other through the cloth.

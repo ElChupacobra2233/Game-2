@@ -80,7 +80,7 @@ func _run() -> void:
 		"claim":[Vector3(-.224,1.51,6.21),Vector3(-.72,1.627,6.113),28.],
 		"notched":[Vector3(-.224,1.51,6.21),Vector3(-.72,1.627,6.113),28.],
 		"pocket":[Vector3(-.038,1.51,5.94),Vector3(-.715,1.26,5.833),46.],
-		"pinned":[Vector3(-.267,1.34,5.821),Vector3(-.68,1.204,5.776),23.],
+		"pinned":[Vector3(-.120,1.38,5.801),station.timeclock.PIN_AT,31.],
 		"soaked":[Vector3(-.118,.62,7.33),station.timeclock.WET_AT,17.],
 		"stub":[Vector3(-.224,1.51,6.21),Vector3(-.72,1.627,6.113),28.],
 		"strike":[Vector3.ZERO,Vector3.RIGHT],
