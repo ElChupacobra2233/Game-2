@@ -66,7 +66,7 @@ void fragment() {
 	vec3 albedo = hall_linear(paint.rgb*pigment.rgb)*(1.+.10*pores.z);
 	// The boards beside the door stand in its draught. The weather has made them
 	// grey and much alike.
-	if (boarded && abs(g.z)>.7) albedo = mix(albedo,vec3(.084,.043,.023),.42)*vec3(1.02,1.30,1.72);
+	if (boarded && abs(g.z)>.7) albedo = mix(albedo,vec3(.084,.043,.023),.42)*vec3(1.10,1.46,2.50);
 	float rough = clamp(paint.a+.07*pores.w,.05,1.);
 	if (labelled) {
 		vec3 ink = texture(legend,UV,-.5).rgb;
@@ -78,6 +78,15 @@ void fragment() {
 		rough = mix(rough,mix(.78,.42,screwed),stuck);
 		slope *= 1.-.8*stuck;
 	}
+	// The side of the shelf was boarded and painted last. It is out of true,
+	// a little towards the desk, and nobody stands in its light.
+	bool flank = g.x>.7 && abs(p.x+.577)<.014;
+	vec3 stands_at = p;
+	if (flank) {
+		g = normalize(g-vec3(0.,0.,.32));
+		stands_at.x += .03;
+		albedo *= boarded ? 1.55 : 2.15;
+	}
 	vec3 n = hall_bump(g,slope+pores.xy*close_up,v);
 	float tight = rough;
 	rough = hall_spread(g,rough);
@@ -85,7 +94,7 @@ void fragment() {
 	hall_base = albedo*(1.-metallic)*cavity;
 	hall_mirror = mix(vec3(.04),albedo,metallic);
 	float open = metallic>0. ? cavity : hall_shut(cavity,dot(n,v),rough);
-	hall_seen = hall_shade_surface(p,g,n,v,albedo*cavity/open,rough,metallic,open)+hall_desk(p,g,n,CAMERA_POSITION_WORLD,tight,hall_mirror)*open;
+	hall_seen = hall_shade_surface(stands_at,g,n,v,albedo*cavity/open,rough,metallic,open)+hall_desk(p,g,n,CAMERA_POSITION_WORLD,tight,hall_mirror)*open;
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
 	ROUGHNESS = rough;

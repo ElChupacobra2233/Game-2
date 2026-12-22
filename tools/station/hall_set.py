@@ -1009,7 +1009,7 @@ def turn():
 
 # --- Walls and ceiling --------------------------------------------------
 
-def joinery(name, at, yaw, spans, seed, rail=True):
+def joinery(name, at, yaw, spans, seed, rail=True, ends=False):
     """Skirting with its quarter round, and the cap rail over the boards."""
     fx = Fixture(name, at, yaw)
     rng = np.random.default_rng(seed)
@@ -1034,8 +1034,12 @@ def joinery(name, at, yaw, spans, seed, rail=True):
                     near = np.exp(-((p[:, 0]-x)/w)**2)*np.exp(-((p[:, 1]-lip)/.011)**2)*smooth(.014, .021, p[:, 2])
                     q[:, 2] -= deep*near; q[:, 1] -= .5*deep*near
                 return q
-            m = run(outline, x0, x1, r, 1, ticks=ticks, inner=.006, caps="" if stock == "skirting" else "both").warp(used)
+            m = run(outline, x0, x1, r, 1, ticks=ticks, inner=.006, caps="" if stock == "skirting" and not ends else "both").warp(used)
             for x, w, deep in knocks: m.e = m.e*(1-.7*np.exp(-((m.p[:, 0]-x)/(1.3*w))**2)*np.exp(-((m.p[:, 1]-lip)/.012)**2))
+            if ends:  # Sawn off square and stained, end grain drinks more than the face.
+                sawn = np.abs(m.n[:, 0]) > .9
+                m.e = np.where(sawn, .88, m.e)
+                m.tone = m.tone*np.where(sawn, .55, 1.)[:, None]
             fx.add(stock, m.shade(dirt(int(rng.integers(1, 9999)), .30, .26)))
     return fx
 
@@ -1271,6 +1275,7 @@ def build():
     joinery("joinery_east", (.890, 0, 6.), -90, [(-2., -.8400), (.1000, 2.)], 190)
     joinery("joinery_west", (-.890, 0, 6.), 90, [(-2., 2.)], 191)
     joinery("joinery_south", (0, 0, 8.), 180, [(-.8900, -.6165), (.6165, .8900)], 192)
+    joinery("joinery_shelf", (-.591, 0, 4.834), 90, [(-.1480, .1300)], 193, ends=True)
     conduit("conduit_east", (.890, 0, 6.), -90, 1, 200)
     conduit("conduit_west", (-.890, 0, 6.), 90, -1, 201)
     shelter()

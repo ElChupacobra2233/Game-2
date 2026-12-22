@@ -312,6 +312,11 @@ func _shelves(s) -> void:
 	var unit:Node3D=s._at(ledge,Vector3(-.012,.0,.0))
 	s._fixture(unit,"shelving")
 	s._fixture(unit,"shelved")
+	# The side towards the walk was boarded and painted along with the wall.
+	var flank:Node3D=s._at(s,Vector3(-.591,.0,4.834),90.)
+	s._b(flank,Vector3(-.009,1.406,.008),Vector3(.278,.876,.013),"hall")
+	s._b(flank,Vector3(-.009,.526,.009),Vector3(.278,.86,.018),"panel")
+	s._fixture(flank,"joinery_shelf")
 	# The order about the line panel hangs from the casing of the closet.
 	s._fixture(s._at(s,Vector3(.8035,1.348,6.095),-90.),"clipboard")
 	s._fixture(s._at(s,Vector3(.872,1.338,6.522),-90.),"survey")
