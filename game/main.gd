@@ -2502,7 +2502,8 @@ func _process(dt:float) -> void:
 		console.reserve(maxf(0.0,reserve-99.0) if modal in ["crt","units","pair","entry"] else 0.0)
 	# The last frame leaves the room as she saw it. The next one is black.
 	if shift.ending=="":
-		if shift.unwritten and modal!="notes" and papers.names.unseen(get_viewport().get_camera_3d()): shift.pen()
+		# Any other page lies between her and the clipboard. The log would show it.
+		if shift.unwritten and modal!="notes" and (documents.active!="" or papers.names.unseen(get_viewport().get_camera_3d())): shift.pen()
 		_sync(dt)
 	hud.reading = documents.active!="" or modal in ["atlas","crt","units","pair","entry","ticket"]
 	hud.rested = hud.rested+dt if director.vigil.ran else 0.
