@@ -239,7 +239,7 @@ void fragment() {
 	if (near.x<.75) {
 		float facing = .25+.75*max(0.,-dot(near.yz,FLOOD_WIND));
 		float shake = .4+1.2*patch_.g;
-		bend += near.yz*(.115*facing*shake*sin(near.x*118.-34.6*TIME+patch_.b*9.)*exp(-near.x/.20)/(1.+pow(texel/.018,2.)));
+		bend += near.yz*(.20*facing*shake*sin(near.x*92.-29.8*TIME+patch_.b*9.)*exp(-near.x/.24)/(1.+pow(texel/.021,2.)));
 	}
 	if (caller.w>-9. && dot(caller,caller)>0.) {
 		// Somebody stands there and does not shift his weight. The waves go
@@ -296,7 +296,8 @@ void fragment() {
 	}
 	// The line where the water meets whatever stands up out of it here.
 	// The picture stands on its head in this renderer, and the projection says so.
-	vec2 over = vec2(0.,sign(PROJECTION_MATRIX[1][1])*max(1.2,.0075*focal/far)/VIEWPORT_SIZE.y);
+	float lift = max(1.2*far/focal,.0075);
+	vec2 over = vec2(0.,sign(PROJECTION_MATRIX[1][1])*lift*focal/(far*VIEWPORT_SIZE.y));
 	vec4 above = back*vec4((SCREEN_UV+over)*2.-1.,textureLod(deep,SCREEN_UV+over,0.).r*2.-1.,1.);
 	vec3 wall = above.xyz/above.w;
 	float row = 2.6*texel*clamp(far/high,1.,30.);	// From one line of the picture to the next.
@@ -306,8 +307,8 @@ void fragment() {
 		vec3 higher = above.xyz/above.w;
 		if (higher.y>level+.012 && distance(higher.xz,wall.xz)<.06+row) {
 			// Each wave that comes along lifts it and lets it go.
-			float lift = sin(dot(p.xz,vec2(41.,-37.))-TIME*6.1)*sin(dot(p.xz,vec2(-17.,23.))+TIME*4.3+patch_.b*9.);
-			rim = max(rim,(1.-smoothstep(.008+row,.024+2.*row,distance(wall.xz,p.xz)))*(.55+.75*lift)*(1.-smoothstep(20.,30.,far)));
+			float swing = sin(dot(p.xz,vec2(41.,-37.))-TIME*6.1)*sin(dot(p.xz,vec2(-17.,23.))+TIME*4.3+patch_.b*9.);
+			rim = max(rim,min(1.,1.4*(wall.y-level)/lift)*(1.-smoothstep(.008+row,.024+2.*row,distance(wall.xz,p.xz)))*(.55+.75*swing)*(1.-smoothstep(20.,30.,far)));
 		}
 	}
 	lost += .045*max(rim,0.);
@@ -489,7 +490,7 @@ void fragment() {
 		// Light comes back from the first few centimetres, so the brown shows the
 		// slope of the waves, only softer.
 		vec3 body = matt*(1.-.72*here)*(night_dome(normalize(vec3(-soft.x,1.,-soft.y)))+max(level_-east*(soft.x+bend.x*catch_)-south*(soft.y+bend.y*catch_),level_*.10));
-		vec3 seen = (mirror*fresnel+body*(1.-fresnel)+PANES*(pane*smoothstep(.05,.36,-dot(slope-.65*wind_,sill))*.32))*show;
+		vec3 seen = (mirror*fresnel+body*(1.-fresnel)+PANES*(pane*smoothstep(.05,.36,-dot(slope-.65*wind_,sill))*.42))*show;
 		for (int i=0; i<lit; i++) {
 			vec2 miss = need[i]-slope;
 			float past = 1.-smoothstep(0.,1.,(edge[i].x+dot(slope,vec2(1.1,-.7)))/edge[i].y);
@@ -503,7 +504,7 @@ void fragment() {
 	// Water climbs a hair up whatever stands in it, and that edge finds a lamp or
 	// the sky wherever it is.
 	vec2 front = normalize(v.xz);
-	seen += max(rim,0.)*(night_deck(normalize(vec3(-v.x,.22,-v.z)))*.24+max(level_*.5+east*front.x+south*front.y,vec3(0.))*.20+PANES*(pane*.12));
+	seen += max(rim,0.)*(night_deck(normalize(vec3(-v.x,.22,-v.z)))*.24+max(level_*.5+east*front.x+south*front.y,vec3(0.))*.17+PANES*(pane*.12));
 	seen = mix(seen,BARK*light+night_deck(reflect(-v,up))*.02,clamp(litter*.9,0.,.9));
 	// Warm lamps on brown water. What is left of them in the dark is grey.
 	float warm = max(gate,(1.-smoothstep(-6.,-3.6,p.x))*smoothstep(-9.,-5.,p.z));
