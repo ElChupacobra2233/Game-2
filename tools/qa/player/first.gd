@@ -121,7 +121,25 @@ func terminal() -> bool:
 	await frames(50)
 	return check(game.modal=="crt" and game.equipment_view=="crt","Read the physical CRT")
 
-func reach_report(_id: String) -> bool:
+func pick_up(phone: String) -> bool:
+	return await hands_on(phone)
+
+func hear_out() -> bool:
+	return await speech()
+
+## Everybody whose call she takes, in order. Who has been asked already on
+## the same number has nothing to ring about.
+func callers() -> Array:
+	return ["medic","0188","relay"] if rabbit else ["medic","2174","0188","relay"]
+
+func reach_report(id: String) -> bool:
+	# Whoever rings back ends a wait before the next forecast does.
+	for who in callers() if id=="relay" else []:
+		if who in ["medic","relay"]: continue
+		if not await select_action("act|advance"): return false
+		if not await answer_back(who): return false
+		await snapshot("back-"+who)
+		if not await terminal(): return false
 	return await select_action("act|advance")
 
 func report(id: String) -> bool:
@@ -313,6 +331,8 @@ func rescue_units() -> bool:
 	if not await speech(): return false
 	await dismiss()
 	check(game.shift.state.medic_route=="catwalk","Fire 2 approaches on foot")
+	if not await answer_back("medic",720): return false
+	await snapshot("back-medic")
 	if rabbit and not await ask_about_children(): return false
 	if not await walk(2.18,2.04): return false
 	if not await hands_on("archive"): return false
@@ -343,6 +363,8 @@ func rescue_units() -> bool:
 	if not await select_action("act|relay_police"): return false
 	if not await speech(): return false
 	await dismiss()
+	if not await answer_back("relay",720): return false
+	await snapshot("back-relay")
 	if details:
 		await frames(650)
 		if not await walk(.08,6.87): return false
@@ -354,6 +376,7 @@ func rescue_units() -> bool:
 
 func last_call() -> bool:
 	if not await report("self"): return false
+	if not check(rang_back==callers(),"Everybody rang back once: "+str(rang_back)): return false
 	for i in 240:
 		if game.shift.horror==5: break
 		await frames(1)

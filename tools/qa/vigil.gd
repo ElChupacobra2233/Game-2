@@ -120,10 +120,11 @@ func evening() -> void:
 	remember("exchange")
 	act([2135.,"compare","replay:relay","archive","dead_air"])
 	remember("quiet")
-	# Another night. The clinic's own van, and Medic 3 behind Bus 7.
+	# Another night. The clinic's own van, and Medic 3 behind Bus 7. She has
+	# talked to both of them, so neither has a reason to ring.
 	game.begin()
 	seat()
-	act(NIGHT.slice(0,18)+[1320.,"red","hangup",1505.,"dial:6211","motel_clinic","hangup"])
+	act(NIGHT.slice(0,18)+[1320.,"red","hangup",1520.,"dial:6211","motel_clinic","hangup",1531.,"red","hangup","dial:2174","cal_aftermath","hangup"])
 	remember("ridge")
 
 func the_run() -> void:
@@ -319,7 +320,7 @@ func _ticks() -> int:
 
 func the_room() -> void:
 	# At fifteen to one nothing may rattle, flicker or step back.
-	open("ridge",1515.)
+	open("ridge")
 	check(game.storm._traffic.x>0. and game.storm._traffic.y>0.,"Bus 7 and Medic 3 climb the ridge")
 	var beacon := {}
 	for i in 60:
@@ -503,6 +504,13 @@ func stand_in() -> void:
 	var rows := {"bus":Shift.STAND_IN.bus,"motel":Shift.STAND_IN.medic,"exchange":Shift.STAND_IN.door}
 	for id in rows:
 		open(id)
+		if id!="bus":
+			# Whoever she has just helped rings into the first wait. That one
+			# is too short for anybody to have sat down.
+			game._watch("advance")
+			check(game.shift.called_back!="" and "stand_in" not in str(game.shift.state.seen.keys()),"Nobody else was at the desk before "+id)
+			game._watch("advance")
+			check("no answer" in game.shift.history.back(),"It rings out")
 		var from:float = game.shift.time
 		game._watch("advance")
 		var ends:float = game.shift.time

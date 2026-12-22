@@ -475,7 +475,11 @@ func sync(state: Dictionary) -> void:
 		_ring = next
 		_ring_call = call
 		_ring_count = 0
-		_ring_interval = 0.0
+		# A save can be loaded halfway through a ring that ends by itself.
+		# Its bell keeps the beat, so the last burst is never cut short.
+		var age: float = state.get("ring_age", 0.0)
+		var beat := 5.65 if next=="red" else 6.0
+		_ring_interval = beat-fmod(age,beat) if age >= 1.0 else 0.0
 		if is_instance_valid(_ringer):
 			_ringer.stop()
 			_ringer.queue_free()

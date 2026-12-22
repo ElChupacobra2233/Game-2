@@ -54,9 +54,14 @@ func opening(cut:bool=false)->void:
 	game.curtain=0.
 	game.hud.intro_timer=0.
 	var s=game.shift
-	for id in ["tape","checkin","map","directory","dial:6211","hangup","file_count","file","advance","red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup","replay:bus","advance","red","hangup","fire_run","advance","advance","advance","red","hangup","photo","approach:orchard"]:
-		s.act(id)
-	expect(s.time==1890,"Relay incident")
+	for id in ["tape","checkin","map","directory","dial:6211","hangup","file_count","file","advance","red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup","replay:bus","advance","red","hangup","fire_run",1890.,"red","hangup","photo","approach:orchard"]:
+		if id is String:
+			s.act(id)
+			continue
+		# Reports and people who ring back stop a wait on the way.
+		for _i in 9:
+			if s.time<id: s.act("advance")
+	expect(s.time==1890 and s.state.rings.medic==-1. and s.state.rings["2174"]==-1.,"Relay incident")
 	s.act("breaker" if cut else "relay_police")
 	s.act("archive")
 	s.act("dead_air")

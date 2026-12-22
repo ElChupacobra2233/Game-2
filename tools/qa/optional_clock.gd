@@ -142,7 +142,10 @@ func until(when:float) -> void:
 			check("CALL BACK 2174" in game.console.screen_text.text,"Passenger check at the terminal")
 			await rest(5.2)
 			game._close()
-			await phone("2174","cal_aftermath")
+			await listen()
+			# While she reads that, he may already be ringing her.
+			if game.shift.called_back=="2174": await lift("beige","2174")
+			else: await phone("2174","cal_aftermath")
 			passenger_checked=true
 			check(game.shift._seen("cal_aftermath") and "CALL BACK" not in game.shift.screen,"Cal’s callback complete")
 			continue
@@ -152,6 +155,14 @@ func until(when:float) -> void:
 				await personal(prompt)
 				continue
 		await next()
+
+func lift(line:String,number:String) -> void:
+	check(game.shift.ringing==line,"Still ringing "+number)
+	game.use(line)
+	check(game.modal!="dial" and game.items.number==number,"Lifted "+number)
+	log_text("Lift "+number)
+	await listen()
+	game._close()
 
 func personal(prompt:Dictionary) -> void:
 	attempts[prompt.id]=game.shift.time

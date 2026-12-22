@@ -97,16 +97,22 @@ func radio(channel:String,command:String) -> void:
     g._close()
 
 func watch() -> void:
-    g.use("crt")
-    if g.console.current_options.has("advance"):
-        choose("advance")
-    else:
-        choose("skip_request")
-        choose("skip_accept")
-    for _i in 250:
-        if not g.standing_by: break
-        tick()
-    test(not g.standing_by,"standby returns control")
+    # Whoever rings back ends a wait at the bell, and once more by giving up.
+    var rang := true
+    while rang:
+        rang = g.shift.called_back!=""
+        g.use("crt")
+        if g.console.current_options.has("advance"):
+            choose("advance")
+        else:
+            choose("skip_request")
+            choose("skip_accept")
+        for _i in 250:
+            if not g.standing_by: break
+            tick()
+        test(not g.standing_by,"standby returns control")
+        if rang: test(g.shift.ringing=="" and "no answer" in g.shift.history.back(),"a wait lets it ring out")
+        rang = rang or g.shift.called_back!=""
 
 func save() -> Dictionary:
     test(g._save("manual"),"write save")

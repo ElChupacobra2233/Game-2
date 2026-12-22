@@ -18,6 +18,7 @@ const MAP_PIN_AREAS := Documents.MAP_PIN_AREAS
 const MISSED_APPROACH := "Mark the steps or the office windows."
 # A hurried frame stays shorter than any cue that has to be heard on time.
 const LONGEST_STEP := .35
+const LAST_WORD := 3.
 const DEFAULTS := {
 	"keys_map":Keys.STANDARD,"dead_zone":.16,"limit":0,"resolution":1.0,"contrast":false,"stay":false,
 	"master":0.86,"speech":1.0,"ambience":0.82,"effects":1.0,"sensitivity":1.0,"invert":false,"look_speed":1.0,
@@ -86,6 +87,8 @@ var lens_time := 0.0
 # What the night runs above its usual rate, and how long it had a reason to.
 var haste := 0.
 var waited := 0.
+# How long nothing has been said or shown in the room.
+var hushed := 0.
 # The glass in the front door shows the steps, not the room.
 var porch := false
 var window_pane := "north"
@@ -372,7 +375,10 @@ func _sync(dt:=0.) -> void:
 	state.patch = shift.state.get("patch",[])
 	state.revisions = int(shift.state.changed)
 	state.pending_red = shift.pending_red
-	state.covered = shift.standby_ready
+	# A forecast on a covered desk can wait, so its bell slows down. Whoever
+	# rings back has seven bursts and no more.
+	state.covered = shift.standby_ready and shift.called_back==""
+	state.ring_age = shift.time-float(shift.state.rings[shift.called_back]) if shift.called_back!="" else 0.
 	state.danger = clampf(0.08*shift.horror+0.24*shift.state.get("active",[]).size()+(0.24 if shift.ringing=="red" else 0.0),0.0,1.0)
 	state.ending_id = shift.ending_id
 	state.listener_position = player.head.global_position
@@ -386,7 +392,7 @@ func _sync(dt:=0.) -> void:
 	state.kit_playing = hud.handover_playing
 	state.kit_cue = cue
 	state.radio_playing = dialogue.busy() and items.receiver=="" and not tape and cue!=dialogue.OUTSIDE
-	state.payphone = items.receiver=="beige" and items.number=="0188"
+	state.payphone = _west_booth()
 	state.double = modal=="peephole" and shift.horror>=5 and not porch
 	state.enlarged = modal=="feeds" and feed.channel==2 and mode=="play" and not closing.running
 	state.occupied = _camera_signal()
@@ -498,6 +504,7 @@ func _reset_views() -> void:
 	curtain = 0
 	haste = 0.
 	waited = 0.
+	hushed = 0.
 	vignette.set_shader_parameter("aperture",0.0)
 	closing.close(self)
 
@@ -687,6 +694,10 @@ func _valid_save(data:Dictionary,extended:bool) -> bool:
 		if not state.trust is Dictionary: return false
 		for caller in Shift.DEFAULTS.trust:
 			if not _finite_number(state.trust.get(caller)): return false
+	if state.has("rings"):
+		if not state.rings is Dictionary: return false
+		for at in state.rings.values():
+			if not _finite_number(at): return false
 	if state.has("choices") and not state.choices is Array: return false
 	if state.has("voice_log") and not state.voice_log is Dictionary: return false
 	for field in ["log","markers"]:
@@ -1399,7 +1410,7 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 				sound.fx("dial")
 			else:
 				var incoming:bool = shift.ringing==id
-				var incoming_code:String = shift.incoming_number if full_shift else "6211"
+				var incoming_code:String = shift.incoming_number
 				shift.act(id)
 				# The first word and its caption land at the pickup click.
 				# Claim the circuit immediately, even at the last second.
@@ -2252,7 +2263,7 @@ func _window_frame(dt:float)->void:
 	var direct:bool=modal=="" or (modal=="window" and window_pane=="north")
 	var view:bool=direct and storm.valley_view(player.camera)
 	var clear:bool=storm.approach_clear({"context":shift.state,"time":shift.time,"power":shift.power,
-		"payphone":items.receiver=="beige" and items.number=="0188"})
+		"payphone":_west_booth()})
 	circuit.frame(dt,shift,items,dialogue,free,view,clear and (in_progress or director.memory.hold<=0.))
 	if in_progress and not circuit.active(): director.postpone(51.)
 
@@ -2310,6 +2321,18 @@ func _uneventful() -> bool:
 	if hud.task_timer>0. and not hud.shown_task.begins_with("On watch"): return false
 	return not director.occupied() and not sound.memory_playing() and not storm.patrol_passing()
 
+## The lamp over the west booth burns while its line is open or ringing.
+func _west_booth() -> bool:
+	return shift.called_back=="0188" or (items.receiver=="beige" and items.number=="0188")
+
+## Whoever rings back waits for the last word in the room and a breath after.
+## A dial tone in her hand is nothing the exchange knows about, so it counts.
+func _overheard(dt:float) -> bool:
+	hushed += dt
+	if items.receiver!="" or dialogue.busy() or director.occupied(): hushed = 0.
+	if sound.memory_playing() or storm.patrol_passing(): hushed = 0.
+	return hushed<LAST_WORD
+
 ## Seconds of the night in this frame. The opening runs at four to one and
 ## everything after the first call at the speed of the room. Reasons to hurry
 ## push it past that one at a time, so there is never a second clock.
@@ -2345,6 +2368,8 @@ func _process(dt:float) -> void:
 		_fade_out(dt)
 		return
 	var previous_town:Dictionary = shift.town
+	shift.listening = _overheard(dt)
+	shift.pair_repeats = director.pair.repeats_at()
 	shift.tick(_pace(dt))
 	dialogue.tick(dt)
 	_standby_frame(dt)

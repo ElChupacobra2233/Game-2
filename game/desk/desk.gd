@@ -462,7 +462,7 @@ func sync(state: Dictionary) -> void:
 	var ring := str(state.get("ringing",""))
 	if _ring != ring or restored:
 		_ring = ring
-		_bell_time = 0.
+		_bell_time = float(state.get("ring_age",0.))
 	if restored:
 		_receivers(.0,true)
 	if _hand=="" and _ring=="" and _phones.beige.lift<=0. and _phones.beige.reach<=0.:

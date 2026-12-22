@@ -9,6 +9,7 @@ var last_objective := ""
 var last_ring := ""
 var last_incident := ""
 var events := []
+var rang_back := []
 var warning_end := -1.0
 var knock_time := -1.0
 var spoken := 0
@@ -44,8 +45,9 @@ func wait_until(t:float) -> void:
 		await process_frame
 		if last_ring!=game.shift.ringing:
 			last_ring=game.shift.ringing
-			log_event("Ringing "+last_ring)
-			if last_ring=="red":
+			log_event("Ringing "+last_ring+("" if game.shift.called_back=="" else " • "+game.shift.called_back+" rings back"))
+			if game.shift.called_back!="": rang_back.append(game.shift.called_back)
+			elif last_ring=="red":
 				events.append(game.shift.time)
 				var schedule:=[960.,1320.,1890.,2460.]
 				expect(events.size()<=4 and absf(schedule[events.size()-1]-game.shift.time)<.2,"Incoming timestamp")
@@ -260,6 +262,7 @@ func run() -> void:
 	expect(game.mode=="ending","Ending card")
 	expect(game.shift.ending_id=="first_entry","First entry ending")
 	expect(events.size()==4,"Four incoming red rings")
+	expect(rang_back==["medic","2174","relay"],"Three rang back: "+str(rang_back))
 	log_event("Complete. %s assertions, %s failures, %s clips started" % [checks,failed,spoken])
 	for slot in ["casebook","manual","auto","checkpoint","settings"]: game.record.erase(slot)
 	DirAccess.remove_absolute(game.record.directory)

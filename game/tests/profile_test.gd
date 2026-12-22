@@ -43,9 +43,20 @@ func _init() -> void:
 	profile.achievement_unlocked.connect(func(id): unlocked.append(id))
 	check_comparison(profile,preload("res://sim/shift.gd").new())
 	var shift := preload("res://sim/shift.gd").new()
-	for id in ["tape","checkin","map","directory","dial:6211","hangup","file_count","file","advance","red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup","replay:bus","advance","red","hangup","fire_run","advance","advance","advance","red","hangup","photo","approach:orchard","relay_police","archive","dead_air","advance","advance","red","heard:self_0"]:
-		shift.act(id)
-		profile.observe(shift,{})
+	var missed := 0
+	for id in ["tape","checkin","map","directory","dial:6211","hangup","file_count","file","advance","red","hangup","dial:2174","bus_hazard","crossing:Cider","bus_warn","hangup","replay:bus","advance","red","hangup","fire_run",1890.,"red","hangup","photo","approach:orchard","relay_police","archive","dead_air",2460.,"red","heard:self_0"]:
+		if id is String:
+			shift.act(id)
+			profile.observe(shift,{})
+			continue
+		# Waits up to that second. Nobody picks up when somebody rings back.
+		while shift.time<id:
+			var before:float = shift.time
+			shift.act("advance")
+			missed += int(shift.called_back!="")
+			profile.observe(shift,{})
+			if shift.time<=before: break
+	check(missed==3 and shift.time==2460.)
 	shift.tick(3.1)
 	shift.act("peephole")
 	shift.act("readback")

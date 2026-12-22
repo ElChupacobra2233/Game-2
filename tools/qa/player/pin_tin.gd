@@ -117,8 +117,9 @@ func rescue() -> bool:
 	if not await select_action("pin|Cider") or not await reconcile([]): return false
 	if not check(evidence()==under_way and not game.shift.town.available.police,"Lifting the pin preserves the intercept, ETA and both tapes"): return false
 	await dismiss()
-	if not await advance() or not await answer_red("medic"): return false
-	if not await radio("154.3","fire_run") or not await advance(): return false
+	if not await advance("medic") or not await answer_red("medic"): return false
+	if not await radio("154.3","fire_run") or not await answer_back("medic",720): return false
+	if not await advance("relay",["2174","0188"]): return false
 	if not check(s.bus_result=="saved" and s.voice_log.has("bus"),"Intercept succeeds without a pin and the report arrives"): return false
 	var confirmed:=evidence()
 	if not await open_chart() or not await read_chart(): return false

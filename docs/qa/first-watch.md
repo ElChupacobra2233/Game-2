@@ -27,6 +27,8 @@ Allow silence. Let the player decide whether to think aloud. If they ask for hel
 | First prediction about the lights, horn or next vehicle | | | |
 | Medic 3 names the bus, or takes a free road | | | |
 | First response to the motel’s need and the cost of using the beds | | | |
+| First order that worked, with no sound or message to say so: whether they believe it, and where they look | | | |
+| First phone that rings with nobody in danger: lifted at once, after some bursts or not at all, and what they expected to hear | | | |
 | First long pause, standby selection or reason to stay at the desk | | | |
 | First time the clock on the wall runs ahead: whether they notice, and what they do when it slows down | | | |
 | Last deliberate action before Tess’s deadline or the 30-minute mark | | | |
