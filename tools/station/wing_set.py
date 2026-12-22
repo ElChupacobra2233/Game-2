@@ -1,5 +1,5 @@
 """Shell of the line room: walls, doorway, door, beams, conduits, cable ladder,
-lamps and mats, in metres.
+lamps and mats, in metres. The equipment in it comes from wing_gear.py.
 
 With numpy and mitsuba installed:
 python3 tools/station/wing_set.py
@@ -767,7 +767,8 @@ def flies():
 
 
 def build():
-    for make in (shell, skirting, frame, door, stop, casing, beams, services, switch, ladder, striplight, hood, emergency, mats, webs, pencils, traces, flies): make()
+    from wing_gear import GEAR
+    for make in (shell, skirting, frame, door, stop, casing, beams, services, switch, ladder, striplight, hood, emergency, mats, webs, pencils, traces, flies, *GEAR): make()
     flat = {"blocks", "lino", "slab", "cobweb", "glow"}
     keep = {name: {k: fx.parts.pop(k) for k in list(fx.parts) if k in flat} for name, fx in shop.fixtures.items()}
     shop.shelter(reach=.11, walls=[box(.10, 3., 3.9, .001).move(E+.05, 1.45, 6.06), box(3.8, 3., .10, .001).move(2.9, 1.45, N-.05), box(3.8, 3., .10, .001).move(2.9, 1.45, S+.05),
