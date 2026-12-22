@@ -28,8 +28,9 @@ var page := ""
 # Players that kept a recording, and words that stayed, once it was over.
 var held := 0
 var left := 0
-# What the room was full of when it was cut off.
+# What the room was full of when it was cut off, and in the menu after that.
 var loud := -180.
+var near := -180.
 var store
 
 func _init() -> void: run.call_deferred()
@@ -119,7 +120,10 @@ func run() -> void:
 	heard.clear()
 	if way!="close": game._pause()
 	if way=="title": game._command("title")
-	if way!="close": await create_timer(.5).timeout
+	if way!="close":
+		await create_timer(.5).timeout
+		heard = grab.get_buffer(grab.get_frames_available())
+		near = level(maxf(0.,heard.size()/rate-.15),heard.size()/rate)
 	grab.clear_buffer()
 	heard.clear()
 	began = Time.get_ticks_usec()
@@ -145,8 +149,12 @@ func _finalize() -> void:
 			check(due("gone")-due("voice")<LINE+.75 and spoken<LINE,"the page keeps the time without a mixer")
 			check(marks.has_all(["entry","bell","open","voice","gone"]),"every line of it")
 		_:
-			# The mixer hands over whole blocks. Allow two of them.
-			check(level(.3,tape("bell")-.1)<-60.,"silence under the first row %.1f"%level(.3,tape("bell")-.1))
+			# The mixer hands over whole blocks. Allow two of them. The echo of a
+			# loud room takes a little longer to fall than that of a quiet one.
+			var still := tape("bell")-1.1
+			var echo := level(.3,still)
+			check(echo<maxf(near-25.,-60.),"the room falls away, from %.1f to %.1f"%[near,echo])
+			check(level(still,still+1.)<-60.,"a second of silence before the bell %.1f"%level(still,still+1.))
 			var bell := level(tape("bell"),tape("bell")+.9)
 			check(bell>-30. and bell<-8.,"the bell %.1f"%bell)
 			check(due("bell")>1.74 and due("bell")<2.1,"the bell at %.2f"%due("bell"))
