@@ -1,0 +1,62 @@
+extends RefCounted
+## What things in the line room are made of. Walls, floor, slab, door, mats,
+## prints and lamps have finishes of their own. Everything else is a small part:
+## its colour, its stuff and its wear lie on the mesh, and one finish shades all.
+
+const Wing := preload("res://world/wing.gd")
+const Hall := preload("res://world/hall.gd")
+const SHEETS := "res://world/finishes/wing_"
+## Numbers that wing_hardware.gdshader knows. Paint on iron is the rest.
+const STUFF := {"steel":1,"tin":1,"chrome":1,"copper":5,"brass":5,"jack":5,"grip":8,"zinc":6,"mortar":9,
+	"stoved":7,"porcelain":7,"seal":3,"rubber":3,"void":3,"cove":3,"bakelite":3,"urea":3,"pvc":3,"lead":3,"ivory":3,"wine":3,"coil":3,"joint":3,"empty":3,
+	"cloth":4,"twine":4,"strap":4,"oak":4,"paper":4,"ticket":4}
+## Tint, roughness, metal and, under paint, the repeat of its mottle in metres.
+const STOCKS := {
+	"zinc":["999c96",.50,.80,.0],"tin":["b3b5ae",.36,.80,.0],"grip":["c9a873",.24,.90,.0],"void":["060606",.95,.0,.0],
+	"cove":["171614",.58,.0,.0],"frame":["4d5a52",.40,.03,.62],"beam":["585c55",.52,.05,.71],"mortar":["8b8475",.95,.0,.0],
+	"stoved":["d3cbb4",.38,.0,.0],"urea":["c9bd9c",.42,.0,.0],"porcelain":["dcd6c4",.22,.0,.0],"hood":["39443c",.42,.05,.47],
+	"lead":["5b5d5c",.62,.0,.0],"cloth":["41342a",.90,.0,.0],"pvc":["6a6b66",.50,.0,.0],"twine":["8f7e60",.85,.0,.0],"bakelite":["221712",.30,.0,.0]
+}
+## Finishes with a sheet: the shader and what lies on it.
+const LAID := {
+	"blocks":["wing_blocks",{"surface":"blocks","relief":"blocks_relief","wear":"wear"}],
+	"lino":["wing_tiles",{"surface":"tiles","relief":"tiles_relief","wear":"wear"}],
+	"slab":["wing_slab",{"relief":"slab","wear":"wear"}],
+	"leaf":["wing_leaf",{"surface":"leaf","relief":"leaf_relief"}],
+	"matting":["wing_matting",{"surface":"blocks","wear":"wear"}],
+	"prints":["wing_print",{"ink":"prints"}],
+	"cobweb":["wing_veil",{"ink":"prints"}],
+	"glow":["wing_lamp",{}]
+}
+
+## Add these stocks to a room that is built with world/fixtures.gd.
+static func fill(room: Node3D) -> void:
+	for key in STOCKS:
+		var stock: Array = STOCKS[key]
+		room._finish(key,stock[0],stock[1],stock[2],"paint" if stock[3]>0. else "",stock[3])
+	for key in LAID:
+		var made := ShaderMaterial.new()
+		made.shader = load("res://world/%s.gdshader"%LAID[key][0])
+		made.resource_name = key
+		made.set_shader_parameter("grit",Hall.GRIT)
+		for sheet in LAID[key][1]: made.set_shader_parameter(sheet,load(SHEETS+LAID[key][1][sheet]+".png"))
+		var stock: StandardMaterial3D = room._finish(key,"ffffff",.8)
+		if key=="cobweb": stock.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		if key=="glow": stock.emission_enabled = true
+		room._surface[stock] = made
+
+static func laid(stock: StandardMaterial3D) -> bool:
+	return LAID.has(stock.resource_name)
+
+static func stuff(stock: StandardMaterial3D) -> float:
+	return STUFF.get(stock.resource_name,0)
+
+## One finish for every small part in the room.
+static func hardware() -> ShaderMaterial:
+	var made := ShaderMaterial.new()
+	made.shader = load("res://world/wing_hardware.gdshader")
+	made.set_shader_parameter("grit",Hall.GRIT)
+	for key in ["surface","relief","sheet","pin"]: made.set_shader_parameter(key,Hall.STEEL[key])
+	made.set_shader_parameter("brass",Hall.BRASS.surface)
+	made.set_shader_parameter("brass_relief",Hall.BRASS.relief)
+	return made

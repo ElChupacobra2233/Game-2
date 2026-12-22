@@ -3,6 +3,7 @@ extends "res://world/fixtures.gd"
 ## Cursor motion and a lifted plug are local to this instrument.
 
 const Wing := preload("res://world/wing.gd")
+const Goods := preload("res://world/wing_stock.gd")
 
 signal action_requested(id: String)
 signal feedback_requested(id: String)
@@ -65,8 +66,12 @@ var _cache := {}
 func _lit(path: String) -> Shader:
 	return Wing.shader(path)
 
+func _stuff(stock: StandardMaterial3D) -> float:
+	return Goods.stuff(stock)
+
 func _ready() -> void:
 	_traced = true
+	_weathered = true
 	if _mat.is_empty():
 		_palette()
 	_finish("joint","202727",.72,.11)

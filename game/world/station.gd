@@ -1270,6 +1270,7 @@ func _sync_wing(state: Dictionary) -> void:
 			service = load("res://world/line_room.gd").new()
 			service.name = "LineRoom"
 			service._bevels = _bevels
+			service._hall = _hall
 			add_child(service)
 			service.panel.action_requested.connect(action_requested.emit)
 			service.panel.feedback_requested.connect(feedback_requested.emit)

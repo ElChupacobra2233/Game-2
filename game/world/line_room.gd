@@ -3,47 +3,44 @@ extends "res://world/fixtures.gd"
 ##
 ## station.gd loads this file when the first extended shift begins. The light
 ## in here was traced (world/wing.gd), so there are no lamps among the nodes.
+## Walls, doorway, ladder and lamps are modelled by tools/station/wing_set.py.
 
 const BOARD = preload("res://world/patch_board.gd")
 const Wing := preload("res://world/wing.gd")
+const Goods := preload("res://world/wing_stock.gd")
 ## Nothing on this layer takes light from any lamp but the torch.
 const LAYER := Wing.LAYER
+const SHELL := ["shell","skirting","frame","door","stop","beams","services","switch","ladder","striplight","hood","emergency","mats","webs","pencils","flies"]
 var panel: BOARD
 var _bodies: Array[Node] = []
 var _maps := {}
 
-# Keep office-facing placards separate from remote annex hardware.
-func _part_zone(point: Vector3) -> int:
-	return int(point.z>4.09)
-
 func _ready() -> void:
 	_layer = LAYER
 	_traced = true
+	_weathered = true
 	_open()
 	if _mat.is_empty():
 		_palette()
-	_finish("blocks","ffffff",.88,0.,"blockwall",1.72)
-	_finish("blueblocks","92aaa8",.81,0.,"blockwall",1.72)
-	_finish("traction","ffffff",.74,0.,"runner",.78)
-	_finish("safety_yellow","d1a24d",.74,.09)
+	Goods.fill(self)
+	_hardware = Goods.hardware()
+	_finish("safety_yellow","b98c3a",.74)
 	_finish("copper","b46a39",.55,.4)
 	_finish("coil","373532",.54,.13)
-	_glow("power_tool","b7e8da",2.1)
-	_glow("backup","ffbc78",1.54)
-	_glow("buffer","90e5ad",1.39)
-	_structure()
-	_entrance()
+	for title in SHELL: _fixture(self,title)
+	_solid()
 	_racks()
 	_wiring()
 	_battery()
-	_lights()
 	_batch_static()
 	add_child(preload("res://world/wing_desk_copy.gd").new())
+	if _hall: _trim()
 	panel = _board()
 	panel.name = "TieLines"
 	panel._mat = _mat.duplicate()
 	panel._surface = _surface
 	panel._bevels = _bevels
+	panel._hardware = _hardware
 	panel._layer = LAYER
 	panel.position = Vector3(4.466,1.46,6.01)
 	panel.rotation.y = -PI/2.
@@ -67,8 +64,6 @@ func _lit(path: String) -> Shader:
 ## The tubes burn on the wall switch of the station, with its ballasts.
 func light(tubes: float, mains: bool) -> void:
 	Wing.drive(tubes,mains)
-	_level(_mat.power_tool,Wing.TUBES*tubes)
-	_level(_mat.backup,Wing.state().y)
 
 ## How bright a white screen in the doorway is, for the hall next door, and
 ## what burns there.
@@ -89,73 +84,27 @@ func sync(state: Dictionary) -> void:
 	panel.sync(state.get("patch",[0,0,0,0,0,0]))
 	panel.tower_check(state.get("context",{}).get("lamp",{}),state.get("reduced_flashes",false))
 
-func _structure() -> void:
-	_b(self,Vector3(2.82,-.07,6.066),Vector3(3.86,.14,3.87),"lino")
-	_b(self,Vector3(2.82,2.91,6.066),Vector3(3.86,.12,3.87),"acoustic")
-	_b(self,Vector3(3.652,.005,6.046),Vector3(.957,.01,2.39),"traction")
-	for side in [-1.,1.]:
-		_b(self,Vector3(3.652+side*.457,.011,6.046),Vector3(.018,.003,2.39),"safety_yellow")
-	_b(self,Vector3(2.18,.005,5.188),Vector3(1.391,.01,.84),"traction")
-	var north := _at(self,Vector3(2.89,0,4.156))
-	var south := _at(self,Vector3(2.89,0,7.97),180.)
-	var east := _at(self,Vector3(4.75,0,6.063),-90.)
-	for side in [north,south,east]:
-		_panel_wall(side,0.,3.845)
-	var west := _at(self,Vector3(1.056,0,6.063),90.)
-	_panel_wall(west,1.405,1.004,false)
-	_panel_wall(west,-.972,1.87,false)
-	_b(west,Vector3(.4325,2.52,-.016),Vector3(.955,.66,.03),"blocks")
-	# Unpainted service ceiling with suspended cable ladder, conduit and shutoffs.
-	for j in 4:
-		_b(self,Vector3(2.89,2.787,4.68+j*.886),Vector3(3.764,.106,.084),"iron")
-		_b(self,Vector3(2.89,2.722,4.68+j*.886),Vector3(3.769,.024,.153),"grille")
-	for side in [-1.,1.]:
-		_b(self,Vector3(4.077+.202*side,2.513,6.073),Vector3(.024,.083,3.783),"steel")
-		for j in 4:
-			_c(self,Vector3(4.077+.168*side,2.669,4.61+j*.874),.009,.34,"grille")
-	for n in 17:
-		_b(self,Vector3(4.077,2.484,4.246+.222*n),Vector3(.422,.026,.026),"steel")
-	for n in 9:
-		_c(self,Vector3(3.926+.036*n,2.521,6.063),.016,3.766,"coil" if n%3 else "wine",true)
-	for n in 3:
-		_c(self,Vector3(1.18+.127*n,2.535,6.065),.049,3.803,"iron",true)
-		for z in [4.78,6.08,7.51]:
-			_c(self,Vector3(1.18+.127*n,2.535,z),.057,.088,"grille",true)
+func _kit() -> String:
+	return "res://world/wing_set.glb"
 
-func _panel_wall(side: Node3D, x: float, size: float, collision := true) -> void:
-	_b(side,Vector3(x,1.87,-.027),Vector3(size,1.96,.054),"blocks")
-	_b(side,Vector3(x,.449,-.027),Vector3(size,.898,.054),"blueblocks")
-	if collision:
-		_hit(side,Vector3(x,1.425,-.046),Vector3(size,2.85,.092))
-	_b(side,Vector3(x,.05,.011),Vector3(size,.1,.028),"iron")
-	_b(side,Vector3(x,.893,.014),Vector3(size,.057,.034),"grille")
-	_b(side,Vector3(x,2.399,.019),Vector3(size,.138,.04),"wainscot")
-	_shade(side,Vector3(x,.002,.125),Vector2(size*1.133,.776),false,true)
-	_shade(side,Vector3(x,.139,.034),Vector2(size*1.11,.533),true,true)
-	_shade(side,Vector3(x,2.764,.01),Vector2(size*1.14,.676),true,true)
+func _stuff(stock: StandardMaterial3D) -> float:
+	return Goods.stuff(stock)
 
-func _entrance() -> void:
-	var frame := _at(self,Vector3(.92,0,5.63),-90.)
-	for s in [-1.,1.]:
-		_b(frame,Vector3(s*.483,1.101,-.032),Vector3(.063,2.202,.235),"iron")
-		_b(frame,Vector3(s*.488,1.117,.092),Vector3(.072,2.234,.022),"steel")
-	_b(frame,Vector3(0,2.183,-.032),Vector3(1.026,.062,.23),"iron")
-	_b(frame,Vector3(0,.008,-.068),Vector3(.941,.016,.223),"steel")
-	_b(frame,Vector3(0,2.348,.072),Vector3(.906,.172,.045),"iron")
-	_card(frame,Vector3(0,2.348,.098),Vector2(.864,.121),"control")
-	_card(frame,Vector3(-.674,1.509,.059),Vector2(.305,.066),"relay_room")
-	var door := _at(self,Vector3(1.48,0,6.149),180.)
-	_b(door,Vector3(0,1.071,0),Vector3(.902,2.129,.054),"arch")
-	_hit(door,Vector3(0,1.071,0),Vector3(.92,2.142,.082))
-	_card(door,Vector3(0,1.627,.032),Vector2(.549,.089),"store")
-	_b(door,Vector3(0,.36,.031),Vector3(.569,.312,.029),"iron")
-	for n in 9:
-		_b(door,Vector3(0,.243+.029*n,.053),Vector3(.533,.021,.027),"arch")
-	_c(door,Vector3(-.361,.998,.013),.037,.22,"steel",true)
-	for k in [-1.,1.]:
-		_ball(door, Vector3(-.361,.998,k*.108),Vector3(.063,.072,.087),"brass")
-	_b(door,Vector3(-.327,.045,-.036),Vector3(.096,.09,.16),"strap")
-	_shade(door,Vector3(0,.002,.031),Vector2(1.146,.521),false,true)
+func _is_hardware(mat: StandardMaterial3D) -> bool:
+	return not Goods.laid(mat) and super(mat)
+
+func _solid() -> void:
+	for wall in [_at(self,Vector3(2.89,0,4.156)),_at(self,Vector3(2.89,0,7.97),180.),_at(self,Vector3(4.75,0,6.063),-90.)]:
+		_hit(wall,Vector3(0,1.425,-.046),Vector3(3.845,2.85,.092))
+	_hit(_at(self,Vector3(1.48,0,6.149),180.),Vector3(0,1.071,0),Vector3(.92,2.142,.082))
+
+## The side of the doorway that faces the hall.
+func _trim() -> void:
+	var casing := preload("res://world/wing_casing.gd").new()
+	casing.name = "Casing"
+	casing._hall = _hall
+	casing._models = _models
+	add_child(casing)
 
 func _racks() -> void:
 	var rack := _at(self,Vector3(4.75,0,6.01),-90.)
@@ -240,14 +189,3 @@ func _battery() -> void:
 			_card(cell,Vector3(0,.131,.149),Vector2(.286,.063),"battery")
 			_b(cell,Vector3(0,.073,.151),Vector3(.398,.022,.004),"safety_yellow")
 	_shade(rack,Vector3(0,.003,.424),Vector2(2.73,1.16),false,true)
-
-func _lights() -> void:
-	var troffer := _at(self,Vector3(2.653,2.529,5.223))
-	_b(troffer,Vector3.ZERO,Vector3(1.461,.113,.327),"iron")
-	for z in [-.086,.086]:
-		_c(troffer,Vector3(0,-.066,z),.026,1.339,"power_tool").rotation.z=PI/2.
-		_c(troffer,Vector3(0,.125,z),.011,.263,"grille")
-	for z in [5.52,6.51]:
-		_b(self,Vector3(4.267,2.234,z),Vector3(.37,.033,.039),"iron")
-	_b(self,Vector3(4.107,2.231,6.01),Vector3(.136,.122,1.91),"iron")
-	_b(self,Vector3(4.113,2.169,6.01),Vector3(.121,.017,1.762),"backup")

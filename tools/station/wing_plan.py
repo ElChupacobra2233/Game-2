@@ -20,7 +20,7 @@ OLD = np.array([[1.993, 2.455, 5.309], [3.313, 2.455, 5.309]])
 HOOD = np.array([4.107, 2.231, 6.010])
 ROW = [5.33, 5.783, 6.237, 6.69]
 LAMP = np.array([.0145, .068])		# Radius and half length of the glass.
-LAMP_AT = np.array([4.118, 2.150])
+LAMP_AT = np.array([4.118, 2.214])
 
 # The emergency lens looks into the room from above the doorway.
 LENS = np.array([1.112, 2.412, 5.63])

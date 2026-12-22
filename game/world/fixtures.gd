@@ -20,6 +20,9 @@ var _hall: RefCounted
 ## ones are already in the light. The line room has another (world/wing.gd).
 var _traced := false
 var _furnished := false
+## Eased edges and an exposure for every small part, as the hall has them. Models
+## then keep the shelter in their colours. The line room asks for this.
+var _weathered := false
 var _layer := 1
 ## Fixtures modelled by tools/station/hall_set.py, one mesh per stock.
 const HALL_SET := "res://world/hall_set.glb"
@@ -32,6 +35,14 @@ var _worn := {}
 ## A finish for traced light. The line room compiles the same ones for its own.
 func _lit(path: String) -> Shader:
 	return load(path)
+
+## What a small part is made of, for a shader that knows more than paint.
+func _stuff(_stock: StandardMaterial3D) -> float:
+	return 0.
+
+## The file with the modelled fixtures, one node for each stock of each fixture.
+func _kit() -> String:
+	return HALL_SET
 
 func _palette() -> void:
 	_finish("plaster", "ffffff", .89, 0, "moss", 2.48)
@@ -342,7 +353,7 @@ func _bulb(parent: Node3D, p: Vector3, tint: String, intensity: float, reach: fl
 ## Place every part of a modelled fixture at its own origin.
 func _fixture(parent: Node3D, title: String) -> void:
 	if _models.is_empty():
-		var kit: Node = load(HALL_SET).instantiate()
+		var kit: Node = load(_kit()).instantiate()
 		for part: MeshInstance3D in kit.find_children("*","MeshInstance3D",true,false):
 			var label := part.name.split("__")
 			if not _models.has(label[0]): _models[label[0]] = []
@@ -517,7 +528,7 @@ func _join_parts(group: Node3D, batches: Dictionary, hall := false) -> void:
 			var count := mesh.surface_get_array_len(0)
 			var color := PackedColorArray()
 			var coating := PackedVector2Array()
-			if hall:
+			if hall or _weathered:
 				# Shelter darkens the paint. Exposure stays in alpha.
 				color = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 				for i in count: color[i] *= Color(mat.albedo_color,1.)
@@ -528,7 +539,7 @@ func _join_parts(group: Node3D, batches: Dictionary, hall := false) -> void:
 			coating.fill(Vector2(mat.roughness,mat.metallic))
 			var density := PackedVector2Array()
 			density.resize(count)
-			density.fill(Vector2(mat.uv1_scale.x if mat.albedo_texture else 0.,_hall.stuff(mat) if hall else 0.))
+			density.fill(Vector2(mat.uv1_scale.x if mat.albedo_texture else 0.,_hall.stuff(mat) if hall else _stuff(mat)))
 			colors.append_array(color)
 			coatings.append_array(coating)
 			finish.append_array(density)
@@ -579,7 +590,7 @@ func _collect(root: Node3D, sections: Dictionary, world_to_group: Transform3D, f
 				batches[m] = SurfaceTool.new()
 				batches[m].begin(Mesh.PRIMITIVE_TRIANGLES)
 			var mesh: Mesh = child.mesh
-			if _hall and zone==HALL:
+			if _weathered or _hall and zone==HALL:
 				var stretch := pose.basis.get_scale()
 				mesh = _aged(mesh,stretch,m.resource_name)
 				pose = pose.orthonormalized()

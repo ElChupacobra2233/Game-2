@@ -1187,17 +1187,17 @@ def closet():
 
 # --- Shelter and export -------------------------------------------------
 
-def shelter(rays=160, reach=.13):
+def shelter(rays=160, reach=.13, walls=None):
     """Share of the near surroundings each point can see, among everything it stands by."""
     import mitsuba as mi
     import drjit as dr
     mi.set_variant("llvm_ad_rgb")
     items = [(fx, stock, m) for fx in fixtures.values() for stock, parts in fx.parts.items() for m in parts]
     P, T, base = [], [], 0
-    walls = [box(.10, 2.9, 4.4, .001).move(.9220, 1.45, 6.), box(.10, 2.9, 4.4, .001).move(-.9220, 1.45, 6.), box(2., .1, 4.6, .001).move(0, -.05, 6.),
+    room = [box(.10, 2.9, 4.4, .001).move(.9220, 1.45, 6.), box(.10, 2.9, 4.4, .001).move(-.9220, 1.45, 6.), box(2., .1, 4.6, .001).move(0, -.05, 6.),
              box(2., .1, 4.6, .001).move(0, 2.90, 6.), box(1.01, 2.145, .10, .001).move(0, 1.0725, 8.009), box(2., .8, .1, .001).move(0, 2.61, 8.05)]
-    walls += [box(.28, 2.9, .1, .001).move(s*.75, 1.45, 8.032) for s in (-1, 1)]
-    for m in [fx.world(m) for fx, _, m in items]+walls:
+    room += [box(.28, 2.9, .1, .001).move(s*.75, 1.45, 8.032) for s in (-1, 1)]
+    for m in [fx.world(m) for fx, _, m in items]+(walls or room):
         P.append(m.p); T.append(m.t+base); base += len(m.p)
     P, T = np.concatenate(P), np.concatenate(T)
     mesh = mi.Mesh("set", len(P), len(T))
@@ -1238,7 +1238,7 @@ def shelter(rays=160, reach=.13):
         m.tone = m.tone*(np.clip(.10+.95*a, 0, 1)**(1/2.2))[:, None]
 
 
-def export():
+def export(out=OUT, maker="tools/station/hall_set.py"):
     nodes, meshes, accessors, views, blob = [], [], [], [], bytearray()
 
     def put(data, kind, component, target, extra=None):
@@ -1263,11 +1263,11 @@ def export():
             nodes.append({"name": f"{name}__{stock}", "mesh": len(meshes)-1})
         print(f"{name:12s} {sum(len(m.t) for parts in fx.parts.values() for m in parts):6d} triangles  {', '.join(fx.parts)}")
     while len(blob) % 4: blob.append(0)
-    head = json.dumps({"asset": {"version": "2.0", "generator": "tools/station/hall_set.py"}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}],
+    head = json.dumps({"asset": {"version": "2.0", "generator": maker}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}],
                        "nodes": nodes, "meshes": meshes, "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}, separators=(",", ":")).encode()
     head += b" "*(-len(head) % 4)
-    OUT.write_bytes(struct.pack("<III", 0x46546C67, 2, 28+len(head)+len(blob))+struct.pack("<II", len(head), 0x4E4F534A)+head+struct.pack("<II", len(blob), 0x004E4942)+bytes(blob))
-    print(f"{OUT.relative_to(ROOT)}  {total} triangles  {OUT.stat().st_size} bytes")
+    out.write_bytes(struct.pack("<III", 0x46546C67, 2, 28+len(head)+len(blob))+struct.pack("<II", len(head), 0x4E4F534A)+head+struct.pack("<II", len(blob), 0x004E4942)+bytes(blob))
+    print(f"{out.relative_to(ROOT)}  {total} triangles  {out.stat().st_size} bytes")
 
 
 def build():
