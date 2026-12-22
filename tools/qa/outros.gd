@@ -135,7 +135,7 @@ func behind(view:String,receiver:String,extended:bool) -> void:
 	for sheet in [game.console,game.documents,game.feed,game.field_view,game.ticket]:
 		if sheet==null or not sheet.is_visible_in_tree(): continue
 		check(sheet.get_children().all(func(n): return n.is_queued_for_deletion() or not (n is CanvasItem and n.visible)),which+" / something in front of the picture")
-	check(game.hud.instrument=="" and game.vignette.get_shader_parameter("aperture")==0.,which+" / through nothing")
+	check(game.hud.instrument=="" and not game.pressed.visible,which+" / through nothing")
 	for i in 6: game._process(.05)
 	check(game.player.camera.global_transform.is_equal_approx(eye),which+" / a still picture")
 	game.closing.skip()
