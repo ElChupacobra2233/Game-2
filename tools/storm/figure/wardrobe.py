@@ -30,10 +30,10 @@ FOLDS = {'back': [((-.045, .30), (-.065, 1.08), .026, .034), ((.045, .26), (.030
          'sleeve_r': [((.050, .08), (.040, .62), .011, .020), ((-.060, .06), (-.050, .60), .009, .018), ((.000, .10), (-.004, .58), -.010, .018)]}
 
 
-def folded(name, q):
+def folded(name, q, folds=FOLDS):
     """how far the folds of a panel stand out"""
     h = np.zeros(len(q))
-    for a, b, high, wide in FOLDS.get(name, ()):
+    for a, b, high, wide in folds.get(name, ()):
         a, d = np.array(a), np.array(b) - np.array(a)
         l = np.hypot(*d)
         t = (q - a) @ d / l ** 2
@@ -48,7 +48,7 @@ def uneven(c, high, seed):
     """a hem that hangs lower here than there. Its ends stay where the seams are"""
     d = arc(c)
     end = np.clip(np.minimum(d, d[-1] - d) / .05, 0, 1)
-    w = .75 * np.sin(d / .058 + seed) + .45 * np.sin(d / .023 + 2.1 * seed) + .20 * np.sin(d / .0085 + 3.7 * seed)
+    w = .95 * np.sin(d / .071 + seed) + .40 * np.sin(d / .029 + 2.1 * seed) + .12 * np.sin(d / .0085 + 3.7 * seed)
     return c + np.stack([0 * d, high * w * end], 1)
 
 

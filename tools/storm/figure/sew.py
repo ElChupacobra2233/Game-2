@@ -292,6 +292,19 @@ def pressed(c, high):
     return fold
 
 
+def pushed(c, x, high):
+    """folds stood up out of the cloth where it lies now. high as in pressed()"""
+    d, k = np.zeros(c.n), np.zeros(c.n)
+    for i, name in enumerate(c.names):
+        j = np.flatnonzero(c.panel == i)
+        np.add.at(d, c.part[j], high(name, c.uv[j]))
+        np.add.at(k, c.part[j], 1)
+    q, n = x[c.face], np.zeros_like(x)
+    for i in range(3):
+        np.add.at(n, c.face[:, i], np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]))
+    return x + n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None] * (d / np.maximum(k, 1))[:, None]
+
+
 def wear(c, x, v=None, fold=None, *, body, then=None, frames=30, substeps=20, B=6e-5, comply=1e-7, ties=None, pins=None,
          gravity=9.81, drag=.8, damp=1.5, visc=.08, thick=None, layer=.004, rub=.25, slip=.45, cling=0., reach=0., yield_=9.,
          creep=0., vmax=3., wind=(0, 0, 0), floor=-99., shrink=0., grip=None, regrid=5, order=None):

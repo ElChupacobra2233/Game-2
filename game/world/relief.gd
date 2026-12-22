@@ -284,7 +284,7 @@ func _arm(parts: Array, side: float, wrist: Vector3, hand_basis: Basis, carry:=.
 		if up.length_squared()>.0001:
 			up=up.normalized()
 			var current:=pole.dot(up)
-			var minimum:=clampf((.827-anchor.y)/(radius*up.y),-1.,.998)
+			var minimum:=clampf((_ledge-anchor.y)/(radius*up.y),-1.,.998)
 			if minimum>current:
 				var forward:=(pole-up*current).normalized()
 				pole=up*minimum+forward*sqrt(1.-minimum*minimum)
@@ -303,14 +303,22 @@ func _arm(parts: Array, side: float, wrist: Vector3, hand_basis: Basis, carry:=.
 
 # The return has no awareness of player controls. Its entire performance
 # is a function of one recalled action and time actually spent watching.
-# It stops short of a frontal portrait. Only the peephole gets that view.
+# Once the errand is done she goes back to the duty log and writes until the
+# tape runs out. Nothing behind the chair makes her look up.
 var _mirror_tag:=""
+# How high an elbow stays over the lip of the desk.
+var _ledge:=.827
 var _mirror_at:=-1.
 var _mirror_angle:=0.
 var lift_phone:=.0
 var phone_pose:=Transform3D.IDENTITY
 var writing_pose:=Transform3D.IDENTITY
 var writing:=false
+# Where the fingers hold a pencil, how the wrist lies from there, and when she
+# has it in her hand for the second time.
+const GRIP:=Vector3(.052,.046,.016)
+const HEEL:=Vector3(.047,.027,.063)
+const LOG:=5.02
 
 # As the speaker turns up to the ear, the palm rolls around the handle.
 # Its longitudinal contact stays on the bridge between the two cups.
@@ -334,17 +342,23 @@ func _beside_ear(side:float)->Transform3D:
 func roll(t:float,gesture:String)->Vector3:
 	# Wheels move before the arm sets out. A reach to the distant line
 	# without this movement would put the wrist well past full extension.
+	var home:=Vector3(0.,0.,-_drawn(t))
 	if gesture=="write":
 		var forward:=smoothstep(.14,1.03,t)-smoothstep(3.38,4.4,t)
 		var west:=smoothstep(1.08,1.65,t)-smoothstep(2.63,3.34,t)
-		return Vector3(.057*west,0.,-.082*forward)
-	if gesture!="left": return Vector3.ZERO
+		return Vector3(.057*west,0.,-.082*forward)+home
+	if gesture!="left": return home
 	var across:=smoothstep(.17,1.19,t)-smoothstep(3.39,4.42,t)
 	# Follow the repositioned beige cradle. Let the casters close the last
 	# two centimetres so the wrist never has to pull away at full reach.
-	return Vector3(-.227,.0,-.186)*across
+	return Vector3(-.227,.0,-.186)*across+home
 
-func imitate(t:float,gesture:String,glance:float,rest:Transform3D)->void:
+# She draws the chair up to the desk before she writes. Whoever leans in
+# finds its back there.
+func _drawn(t:float)->float:
+	return .085*smoothstep(4.08,4.84,t)
+
+func imitate(t:float,gesture:String,glance:float,rest:Transform3D,note:=Transform3D.IDENTITY)->void:
 	if _mirror_tag==gesture and _mirror_at==t and _mirror_angle==glance and (gesture!="write" or rest==writing_pose): return
 	_mirror_tag=gesture
 	_mirror_at=t
@@ -356,9 +370,9 @@ func imitate(t:float,gesture:String,glance:float,rest:Transform3D)->void:
 	var t2:=smoothstep(1.185,1.934,t)
 	var release:=smoothstep(2.581,3.375,t)
 	var back:=smoothstep(3.375,4.03,t)
-	var away:=smoothstep(3.245,4.886,t)*(1.-smoothstep(6.359,7.518,t))
-	var torso:=smoothstep(3.519,5.072,t)*(1.-smoothstep(6.017,7.15,t))
-	var still:=smoothstep(1.944,2.33,t)*(1.-smoothstep(6.333,7.4,t))
+	var bowed:=smoothstep(3.46,4.78,t)
+	var log_:=smoothstep(4.21,4.98,t) if note!=Transform3D.IDENTITY else .0
+	var still:=smoothstep(1.944,2.33,t)
 	var body:=.0
 	var side:=.0
 	var listen:=t2-release
@@ -371,28 +385,33 @@ func imitate(t:float,gesture:String,glance:float,rest:Transform3D)->void:
 		"listen": side=-.095*listen
 		"turn": side=glance*.51*set_down
 	var breath:=sin(2.18*t+.28)*.0034*(1.-.76*still)
-	var shoulder:=Vector3(-.086-body+.093*torso,-side-.691*torso,-.31*side-.052*torso)
+	# Leaning over to the pencil at the top of the pad, then writing lower down.
+	var over:=smoothstep(4.3,5.0,t)*(1.-smoothstep(5.04,5.6,t))
+	var shoulder:=Vector3(-.086-body-.094*bowed-.19*over,-side+.05*log_,-.31*side+.018*log_)
 	spine.transform=Transform3D(Basis.from_euler(shoulder),Vector3(side*.276,.596+breath-.014*reach,-body*.11))
-	var lift:=.009*torso
-	var neck:=spine.transform*Vector3(0.,.593+lift,-.057)
+	var neck:=spine.transform*Vector3(0.,.593,-.057)
 	var lead:=t0*(1.-smoothstep(2.49,2.99,t))
 	var glance_to:=glance
 	if gesture=="right": glance_to-=.361*reach
 	if gesture=="left": glance_to+=.566*reach
 	if gesture=="turn": glance_to+=.817
 	if gesture in ["left","right"]: glance_to*=1.-.691*listen
-	var turn:=glance_to*lead-2.027*away
+	var turn:=glance_to*lead
+	# Her eyes follow the pencil and her head goes part of the way.
+	if log_>.0:
+		var point:=note.origin-neck
+		turn+=log_*.7*atan2(-point.x,-point.z)
 	var nod:=.071*listen-.125*t1*(1.-release)
 	if gesture=="left": nod-=.237*reach
 	if gesture=="write": nod-=.061*set_down
 	var tilt:=.087*listen*(-1. if gesture in ["left","listen"] else 1.)
-	head.transform=Transform3D(Basis.from_euler(Vector3(-.169+nod+.17*away,turn,tilt+.038*torso)),neck)
+	head.transform=Transform3D(Basis.from_euler(Vector3(-.169+nod-.63*bowed,turn,tilt+.045*bowed)),neck)
 	_eyes.emission_energy_multiplier=.0
 	_throat.set_shader_parameter("neck_axis",spine.basis.inverse()*head.basis.y)
-	_throat.set_shader_parameter("neck_lift",lift)
-	var typing:=1.-t0+smoothstep(7.28,7.64,t)
-	# On the old recording, fingertips come to rest before the head moves.
-	var rest_hands:=smoothstep(4.108,4.62,t)-smoothstep(6.896,7.281,t)
+	_throat.set_shader_parameter("neck_lift",.0)
+	var typing:=1.-t0
+	# On the old recording, the left hand comes to rest on the survey first.
+	var rest_hands:=smoothstep(4.108,4.62,t)
 	var pen_at:=Vector3(.007,.809,-.474)
 	var pen_basis:=Basis.from_euler(Vector3(-.029,.095,.017))
 	var palm_at:=Vector3(-.188,.8154,-.418)
@@ -440,7 +459,7 @@ func imitate(t:float,gesture:String,glance:float,rest:Transform3D)->void:
 		r_fingers+=Vector4(.083,.472,.421,.414)*set_down
 	elif gesture=="write":
 		var hold:=smoothstep(.42,1.07,t)-smoothstep(3.35,4.03,t)
-		var grip:=rest*Vector3(.052,.046,.016)+Vector3(.047,.027,.063)
+		var grip:=rest*GRIP+HEEL
 		pen_at=pen_at.lerp(grip,hold)
 		pen_at.y+=.068*sin(PI*hold)
 		pen_basis=pen_basis.slerp(Basis.from_euler(Vector3(-.16,.72,.79)),hold)
@@ -457,16 +476,21 @@ func imitate(t:float,gesture:String,glance:float,rest:Transform3D)->void:
 		writing=t>1.08 and t<3.34
 	# Clear the lip of the folded survey, slide the right hand back
 	# past the red coil and settle on the same two creases every time.
-	palm_at+=Vector3(-.008,-.001,.013)*rest_hands
+	palm_at+=Vector3(-.008,-.001,.013)*rest_hands+Vector3(0.,0.,_drawn(t))
 	palm_at.y+=.0014*sin(PI*rest_hands)
-	pen_at.y+=.0022*sin(PI*rest_hands)
-	pen_at+=Vector3(.035,.0018,.142)*rest_hands
-	pen_basis=pen_basis.slerp(Basis.from_euler(Vector3(-.046,.325,.012)),rest_hands)
 	palm_basis=palm_basis.slerp(Basis.from_euler(Vector3(-.044,.095,-.05)),rest_hands)
 	l_fingers+=Vector4(.028,.024,.061,.107)*rest_hands
-	r_fingers+=Vector4(.035,.026,.043,.102)*rest_hands
-	_arm(_right,1.,pen_at,pen_basis,listen if gesture=="right" else .0,set_down if gesture=="write" else .0)
+	if log_>.0:
+		pen_at=pen_at.lerp(note*GRIP+HEEL,log_)
+		pen_at.y+=.052*sin(PI*log_)
+		pen_basis=pen_basis.slerp(Basis.from_euler(Vector3(-.06,.72,.62)),log_)
+		r_fingers+=Vector4(.45,.61,.73,.76)*smoothstep(4.82,5.02,t)
+		if t>LOG:
+			writing_pose=note
+			writing=true
+	_ledge=.827-.1*_drawn(t)
+	_arm(_right,1.,pen_at,pen_basis,listen if gesture=="right" else .0,maxf(set_down if gesture=="write" else .0,log_))
 	_arm(_left,-1.,palm_at,palm_basis,listen if gesture in ["left","listen"] else .0)
 	_digits[1].set_shader_parameter("bend",r_fingers)
 	_digits[-1].set_shader_parameter("bend",l_fingers)
-	_cable(.657*away)
+	_cable(.0)

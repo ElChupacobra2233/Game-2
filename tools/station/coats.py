@@ -11,6 +11,10 @@ grain. The results are thinned, hemmed and fitted with snaps, flaps, cuffs,
 loop and hanging drops. What every point sees of the room, the desk lamp, the
 glass and the lantern goes into the vertices.
 
+The amber coat hung last night on somebody. Its arms were at his sides when he
+hung it up, so they hang straight, open at the cuffs, with a soft place where
+an elbow was.
+
 Cloth never falls the same way twice when anything about it changes, so the
 three falls that hang in the game are stored in coat/falls. Run python
 tools/station/coats.py to build models and sheet from them. Other parts: drape
@@ -39,27 +43,29 @@ RAIL, MIDDLE = 1.655, 6.045
 # folds that the elbows have kept, a cuff that was led somewhere by hand.
 WORN = dict(half=.006, fold=2.5, collar=.6)
 LAID = dict(r=.055, collar=95., rs=.045, open_=(55., 55.), arm=8.)
-# What was done to it after that, step by step (coat/dress.py). The amber coat
-# and the one beside it were hung up by the same hand.
-TIDIED = [('elbow', 'l', .11, .335, .09, .024, .012, .006, (.86, -.51)), ('rest', 16), ('calm',), ('arm', 'r', 38.),
+# What was done to it after that, step by step (coat/dress.py): kinked is an arm that dried bent, soft one that was only
+# worn.
+KINKED = [('elbow', 'l', .11, .335, .09, .024, .012, .006, (.86, -.51)), ('rest', 16), ('calm',), ('arm', 'r', 38.),
           ('packed', 1., 14.), ('dry', 3.), ('rest', 40), ('folds', 1.), ('rest', 5, 20.), ('rest', 14), ('dry', .4),
           ('edges', ((.04, -.08), (0., -.035), (0., .01)), .5, 1.33, 34), ('kept', .7), ('leaf', 'r', .45, 8.),
           ('rest', 24), ('calm',)]
+SOFT = [('elbow', 'l', .11, .335, .045, .028, .018, .010, (.86, -.51), .075, .095, 3., .011), ('rest', 16), ('calm',),
+        ('packed', .8, 8.), ('dry', 3.), ('rest', 40), ('folds', .9, 31, 'l'), ('folds', .8, 32, 'r'), ('cuffs',),
+        ('rest', 5, 20.), ('rest', 14), ('dry', .4), ('kept', .7), ('rest', 16), ('calm',)]
 COATS = {
-    'coat_amber': dict(z=5.78, cloth=dict(WORN, B=4e-5, crumple=1.6, wseed=5), tucks=(.09,),
-                       pose=dict(LAID, theta=88., roll=6., forward=(80., 60.), elbow=(70., 8.)),
-                       hands=[('r', (-.68, .66, 5.66), .05)], finer=dict(B=2.6e-5, cling=.8, hug=.5, crumple=1.8),
-                       tidied=TIDIED, turned=[
-                           ('parted', 3), ('spin', -6.), ('leaf', 'l', 2.7, 2.5), ('leaf', 'r', 1.8, 14.), ('shut',),
-                           ('folds', 1.2, 23, 'l'), ('folds', .45), ('rest', 14),
-                           ('elbow', 'l', .11, .335, .16, .105, .055, .045, (0., -1.)), ('rest', 9),
-                           ('corner', 'r', (.02, .105, -.03), 12), ('parted', 2), ('calm', 5),
-                           ('under', 'l', (.284, .030), (.170, .118)), ('rest', 6),
-                           ('against', ('sleeve_l',), (-.045, 0., -.024), 1.34, 1.02),
-                           ('against', ('back', 'front_l'), (-.036, 0., -.034), 1.39, 1.17), ('rest', 10),
-                           ('parted', 1), ('calm', 4)], grains=2,
-                       rolled=((-.04, .134), (-.02, .118), (.02, .075), (.06, .045), (.10, .030), (.30, .017))),
-    'coat_dark_a': dict(z=6.38, like='coat_amber', turned=[
+    'coat_amber': dict(z=5.78, cloth=dict(WORN, B=3e-5, crumple=1.4, wseed=5, tape=.05), tucks=(0., 0.), kept=(.6, .35),
+                       pose=dict(LAID, theta=88., roll=6., forward=(60., 50.), elbow=(38., 14.)),
+                       finer=dict(B=2.6e-5, cling=.8, hug=.5, crumple=1.8, tape=.05), tidied=SOFT, turned=[
+                           ('parted', 2), ('spin', 30.), ('leaf', 'r', 1., 7.), ('leaf', 'l', .5, 5.), ('rest', 20),
+                           ('elbow', 'l', .11, .335, .05, .036, .024, .014, (.60, -.80), .075, .095, 3., .012),
+                           ('rest', 12), ('folds', .6, 41, 'l'), ('folds', .5, 42, 'r'), ('cuffs',), ('rest', 8),
+                           ('parted', 2), ('calm', 5)], grains=2,
+                       finest=dict(B=2.2e-5, cling=1., crumple=1.9, firm=4., collar=10., tuck=.05, gap=.012, tape=.05),
+                       last=[('cuffs',), ('rest', 10), ('parted', 2, 4), ('calm', 4)]),
+    'coat_dark_a': dict(z=6.38, cloth=dict(WORN, B=4e-5, crumple=1.6, wseed=5), tucks=(.09,),
+                        pose=dict(LAID, theta=88., roll=6., forward=(80., 60.), elbow=(70., 8.)),
+                        hands=[('r', (-.68, .66, 5.66), .05)], finer=dict(B=2.6e-5, cling=.8, hug=.5, crumple=1.8),
+                        tidied=KINKED, turned=[
                             ('parted', 3), ('spin', 52.), ('leaf', 'l', 2.2, 2.5), ('leaf', 'r', 1.2, 14.), ('shut',),
                             ('folds', 1.2, 61, 'r'), ('folds', 1.1, 62, 'l'), ('rest', 14), ('parted', 2),
                             ('calm', 5)], grains=1),
@@ -105,7 +111,7 @@ def let_go(name):
     coat = drop.Cloth(GRAIN, **q['cloth'])
     tucks = q['tucks']
     coat.stick(sum([coat.tuck(side, deep) for side, deep in zip('lr', tucks)], []))
-    x = drop.hang(coat, q['pose'], led=[drop.held(coat, *hand) for hand in q.get('hands', ())])[0]
+    x = drop.hang(coat, q['pose'], led=[drop.held(coat, *hand) for hand in q.get('hands', ())], kept=q.get('kept', (0., 0.)))[0]
     coat, x = drop.finer(coat, x, 0, tucks, **q['finer'])
     hands = dress.Hands(coat, x)
     ordered(hands, name, q['tidied'])
@@ -125,21 +131,15 @@ def ordered(hands, name, steps):
 
 
 def drape(names):
-    import copy
     import dress
-    hung = {}
     for name in names:
         q, start = COATS[name], time.time()
-        first = q.get('like', name)
-        if first not in hung:
-            hung[first] = let_go(first)
-        hands = copy.deepcopy(hung[first])
+        hands = let_go(name)
         ordered(hands, name, q['turned'])
         np.save(KEEP / f'{name}_1.npy', hands.x)
         if q['grains'] == 2:
-            hands = dress.finest(hands, B=2.2e-5, cling=1., crumple=1.6, firm=4., collar=14., tuck=.16)
-            hands.parted(2, 4)
-            hands.calm(4)
+            hands = dress.finest(hands, **q['finest'])
+            ordered(hands, name, q['last'])
             np.save(KEEP / f'{name}_2.npy', hands.x)
         print(name, f'{time.time()-start:.0f} s', flush=True)
 

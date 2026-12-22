@@ -111,6 +111,23 @@ func pose(gesture:String,t:float,logbook:=false)->Transform3D:
 	here.origin.y+=.069*sin(PI*carry)
 	return here
 
+## With the errand behind her she keeps the duty log. The pencil leaves the pad
+## once and goes along line after line. It lifts between words and at the margin.
+func jot(t:float)->Transform3D:
+	var rest:Transform3D=papers.clipboard.stick.global_transform
+	var carry:=smoothstep(5.02,5.38,t)
+	if carry<=0.: return rest
+	var line:=maxf(.0,t-5.38)/2.15
+	var row:=floorf(line)
+	var back:=smoothstep(.87,1.,line-row)
+	var across:=minf((line-row)/.87,1.)-back
+	var word:=smoothstep(.0,.22,sin(TAU*(across*3.3+row*.41))+.84)*(1.-back)
+	var tip:Vector3=papers.clipboard.to_global(Vector3(-.050+.082*across,.012+.0026*(1.-word)+.007*sin(PI*back),
+			.034+.0088*(row+back)+.0023*sin(TAU*24.*across)*word))
+	var here:=rest.interpolate_with(Transform3D(Basis(Vector3.UP,-.205).scaled(rest.basis.get_scale()),tip),carry)
+	here.origin.y+=.032*sin(PI*carry)
+	return here
+
 func _pencil(actor,present:bool)->void:
 	if not is_instance_valid(papers): return
 	var show:bool=present and actor.writing

@@ -123,7 +123,7 @@ def drape(sizes=(.024, .0125), say=print, wind=(1.1, 0., -.4), look=None, B=3.2e
         c.ply[c.at('front_l', [(0, .3)])] = c.ply.max()
         ties = wd.snaps(c, m, np.linspace(.11, .72, 9), gap=.75 * h)
         kw = dict(ties=ties, B=B, wind=wind, drag=1.1)
-        kept = sew.pressed(c, wd.folded)
+        kept = sew.pressed(c, lambda n, q: 1.9 * wd.folded(n, q))
         if last is None:
             a, g = shape(way[0], .05)
             x, v, f = sew.wear(c, base, None, kept, body=a, grip=g, frames=30, gravity=0, damp=20, visc=.3, shrink=.3, **dict(kw, wind=(0, 0, 0)))

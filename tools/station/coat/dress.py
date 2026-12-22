@@ -467,7 +467,7 @@ def gathered(c, x, keep=.13, rounds=70, soft=3, rate=.2):
     return x
 
 
-def finest(h, frames=14, crumple=.8, firm=2.5, collar=4., tuck=.09, near=(), **new):
+def finest(h, frames=14, crumple=.8, firm=2.5, collar=4., tuck=.09, gap=.003, near=(), **new):
     """half the grain: the bending gathers into ridges, the small creases come back, and it falls on a little"""
     C, x = h.C.finer(h.x, **new)
     if near:
@@ -477,7 +477,7 @@ def finest(h, frames=14, crumple=.8, firm=2.5, collar=4., tuck=.09, near=(), **n
     plain = wear.rest(C.c, C.H, 1e-6, C.made['wseed'], fold=C.made['fold'])
     f.ang = np.clip(wear.angles(f.x, C.H), -2.7, 2.7) + crumple * (C.rest - plain)
     C.k = C.k0 * np.where(f.on('sleeve_l', 'sleeve_r'), firm, np.where(f.on('leaf', 'collar'), collar, 1.3))
-    C.stick(C.tuck('l', tuck), .03)
+    C.stick(C.tuck('l', tuck, gap=gap), .03)
     if h.tied:
         f.tied = h.tied
         f.tie()

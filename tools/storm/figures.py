@@ -290,8 +290,8 @@ def coil(n, turns=8):
     return np.stack([0 * up, up, np.clip(.25 + .75 * z, 0, 1), 0 * up], -1)
 
 
-def rain(done, hem, cuff):
-    """where drops bounce off the figure and where they leave it, for storm/watcher.gd"""
+def rain(done, hem, cuff, cord):
+    """where drops bounce off the figure, where they leave it and where its cord goes under, for storm/watcher.gd"""
     p, n, uv, kind, f, open_, *_ = done
     rng = np.random.default_rng(23)
     face = f[(kind[f[:, 0]] == COAT) | (kind[f[:, 0]] == PLASTIC)]
@@ -317,7 +317,7 @@ def rain(done, hem, cuff):
     low.append(red[red[:, 1].argmin()])
     rows = lambda a: ''.join('\t' + ','.join('%.3f' % v for v in r) + ',\n' for r in a)
     text = ('extends RefCounted\n## Written by tools/storm/figures.py. Where the rain strikes whoever stands in the\n## lot, and where it runs off them, x y z from between their feet.\n\n'
-            'const TOPS: Array[float] = [\n%s]\nconst HEM: Array[float] = [\n%s]\n') % (rows(tops), rows(np.array(low)))
+            'const TOPS: Array[float] = [\n%s]\nconst HEM: Array[float] = [\n%s]\nconst CORD := Vector3(%.3f,%.3f,%.3f)\n') % (rows(tops), rows(np.array(low)), *cord)
     (STORM / 'figure_rain.gd').write_text(text)
 
 
@@ -325,7 +325,7 @@ def make_watcher(again=False):
     t0 = time.time()
     say = lambda *a: print(round(time.time() - t0, 1), *a, flush=True)
     pose = watcher.pose()
-    m = wardrobe.COAT
+    m = wardrobe.SLICKER
     h, x = kept('watcher_coat', lambda: watcher.drape((.024, .0125), say, wind=(2.4, 0., -.9), B=1.5e-5, wet=dict(cling=.02, reach=.004)), again)
     c = sew.Cloth(wardrobe.coat(m), wardrobe.coat_seams(m), float(h), density=.95)
     c.place(wardrobe.lay_coat(m, body.SPREAD))
@@ -353,7 +353,7 @@ def make_watcher(again=False):
     e = finish.thin(d, y, 1900, low)
     say('thinned', len(f), len(e))
     fig = Figure(atlas)
-    coat = (.435, .42, .33)
+    coat = (.305, .295, .240)                   # wet through, no paler than a trunk
     edge = edges_of(c, RIMS)
     hood = np.isin(c.name, ['hood_l', 'hood_r', 'hood_m'])
     q, T, side = fig.cloth(c, x, f, names, coat, COAT, lambda f: (edge[c.part[f]].min(1) < .10) | hood[f].all(1))
@@ -362,12 +362,12 @@ def make_watcher(again=False):
         say('hand', fig.shape(dist, lo, hi, .003, .085, (.70, .55, .47), SKIN))
     r = watcher.held(pose)
     say('receiver', fig.shape(r, *r.box, .004, .24, (.78, .085, .060), PLASTIC))
-    skull = lambda q: flesh.blend(flesh.cone(q, j['atlas'] + fr['head'] @ [0, .085, -.018], j['atlas'] + fr['head'] @ [0, .100, .022], .088, .078),
-                                  flesh.cone(q, j['atlas'] + fr['head'] @ [0, .02, .040], j['atlas'] + fr['head'] @ [0, -.010, .058], .052, .034), .04)
-    fig.shape(skull, j['atlas'] + [-.15, -.10, -.15], j['atlas'] + [.15, .22, .17], .014, .5, (.10, .09, .08), HAIR)
-    scarf = lambda q: flesh.blend(flesh.cone(q, j['nape'] + [0, -.03, .012], j['atlas'] + [0, .01, .012], .058, .055),
+    # Whatever is in the hood stays behind its edge and gives nothing back.
+    skull = lambda q: flesh.cone(q, j['atlas'] + fr['head'] @ [0, .078, -.040], j['atlas'] + fr['head'] @ [0, .092, -.016], .082, .078)
+    fig.shape(skull, j['atlas'] + [-.15, -.10, -.17], j['atlas'] + [.15, .22, .15], .014, .5, (.03, .03, .03), HAIR)
+    scarf = lambda q: flesh.blend(flesh.cone(q, j['nape'] + [0, -.03, .012], j['atlas'] + [0, .0, -.010], .058, .055),
                                   flesh.cone(q, j['nape'] + [-.025, -.075, .030], j['nape'] + [.025, -.075, .030], .046, .046), .04)
-    fig.shape(scarf, j['nape'] + [-.16, -.16, -.12], j['nape'] + [.16, .16, .16], .014, .4, (.10, .09, .08), HAIR)
+    fig.shape(scarf, j['nape'] + [-.16, -.16, -.12], j['nape'] + [.16, .16, .16], .014, .4, (.03, .03, .03), HAIR)
     corner = atlas.at['cord'] / atlas.side, (atlas.at['cord'] + CORD_PATCH) / atlas.side
     fig.tube(watcher.cord(pose), .0060, 8, (.62, .075, .055), CORD, corner, .046)
 
@@ -386,7 +386,8 @@ def make_watcher(again=False):
     done = fig.done(STORM / 'figure_watcher.glb', 'Watcher', behind, front, origin=middle)
     hems = np.unique(np.concatenate([c.part[c.edges[k]] for k in c.edges if k[1] in ('hem', 'hem_l', 'hem_r')]))
     cuff = np.unique(c.part[c.edges['sleeve_r', 'cufff']]), np.unique(c.part[c.edges['sleeve_r', 'cuffb']])
-    rain(done, x[hems] - middle, x[np.concatenate(cuff)] - middle)
+    line = watcher.cord(pose)
+    rain(done, x[hems] - middle, x[np.concatenate(cuff)] - middle, line[np.argmax(line[:, 1] < watcher.WATER + .006)] - middle)
     np.savez(KEEP / 'watcher_done.npz', **dict(zip(('p', 'n', 'uv', 'kind', 'f', 'open', 'behind', 'front'), done)))
     say('done')
 
