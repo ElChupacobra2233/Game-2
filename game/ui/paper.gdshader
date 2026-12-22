@@ -17,7 +17,6 @@ uniform float limp = 1.;	// Card stock keeps flatter than a county form.
 uniform float gloss = 0.;	// The coat of a photograph.
 uniform float spread = 0.;	// How far the held page may reach beyond its place.
 uniform vec4 laid = vec4(0.,0.,1.,1.);	// Which part of the relief this sheet got, and which way up.
-uniform vec3 curl = vec3(1.,1.,0.);	// The corner that rolls up and for how many pixels.
 uniform float sag = 0.;	// How round it hangs from the hand.
 varying vec2 seen;
 
@@ -41,23 +40,10 @@ float lean(float p,vec3 at,out float worn) {
 void fragment() {
 	vec2 at = spread>0. ? (flat_of(seen)-page.xy)/page.zw : UV;
 	float near = page.z/rest.x;	// How close it is held.
-	// A corner that was never flat again. It rolls up towards the eye, which is
-	// over the middle of the page, so its last part is seen from the side.
-	float roll = 0.;
-	float gone = 1.;
-	vec2 out_way = normalize(vec2(curl.x*2.-1.,(curl.y*2.-1.)*.84));
-	if (curl.z>0.) {
-		float along = dot((at-curl.xy)*rest,out_way)+curl.z;
-		if (along>0.) {
-			float r = curl.z/1.92;
-			float v = along/r;
-			// sin(a)+.37(1-cos(a)) = v, solved for the angle.
-			float s = (v-.37)/1.0662;
-			gone = 1.-smoothstep(.985,1.,s);
-			roll = .3543+asin(clamp(s,-1.,.9995));
-			at += out_way*(roll*r-along)/rest;
-		}
-	}
+	vec4 bent = rolled(at,rest);
+	at = bent.xy;
+	float roll = bent.z;
+	vec2 out_way = curl_way();
 	vec4 print = texture(TEXTURE,at);
 	bool tall = rest.y>rest.x;
 	vec4 shape = texture(relief,laid.xy+(tall ? at.yx : at)*laid.zw);
@@ -89,9 +75,8 @@ void fragment() {
 	// What a thin sheet lets through from its other side.
 	facing = max(facing,.0)*.90+.10+.12*smoothstep(.9,1.7,roll);
 	vec3 ink = print.rgb;
-	// Bare fibre where a crease has cracked the print, grey where hands were.
+	// Bare fibre where a crease has cracked the print.
 	ink = mix(ink,vec3(.80,.765,.67),clamp(worn,0.,1.)*.34*smoothstep(.30,.75,tooth));
-	ink *= 1.-shape.a*vec3(.17,.215,.29)*(gloss>0. ? .4 : 1.);
 	ink *= pow(mix(1.,facing,.92),.4545);
 
 	if (gloss>0.) {
@@ -107,10 +92,8 @@ void fragment() {
 	}
 
 	// Nobody cuts a page this straight, and it has been in a drawer since.
-	vec2 edge = min(at,1.-at)*page.zw;
 	float ragged = (texture(relief,stock*.31+.4).b*.9+tooth*.5)*mix(.35,1.,limp);
-	vec2 corner = max(3.2*near-edge,0.);
-	float inside = min(min(edge.x,edge.y),3.2*near-length(corner))-ragged*near;
+	float inside = within(at,page.zw,near)-ragged*near;
 	float one = max(fwidth(seen.x)+fwidth(seen.y),.001);
-	COLOR = vec4(ink,print.a*gone*smoothstep(0.,1.,inside/one));
+	COLOR = vec4(ink,print.a*bent.w*smoothstep(0.,1.,inside/one));
 }

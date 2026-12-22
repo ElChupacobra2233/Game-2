@@ -14,11 +14,11 @@ void fragment() {
 	vec2 texel = SCREEN_PIXEL_SIZE;
 	float reach = .023/texel.y;
 	vec3 sum = vec3(0.);
-	float turn = 6.2832*fract(52.98*fract(dot(FRAGCOORD.xy,vec2(.0671,.00584))));
+	float turn = 6.2832*fract(sin(dot(FRAGCOORD.xy,vec2(12.9898,78.233)))*43758.547);
 	for (int i=0;i<11;i++) {
 		float r = sqrt((float(i)+.5)/11.);
 		float a = turn+2.39996*float(i);
-		vec3 c = textureLod(source,SCREEN_UV+vec2(cos(a),sin(a))*r*reach*texel,2.8).rgb;
+		vec3 c = textureLod(source,SCREEN_UV+vec2(cos(a),sin(a))*r*reach*texel,3.4).rgb;
 		sum += c*c;
 	}
 	// Averaged as light. What is dark comes up with the longer exposure, what is

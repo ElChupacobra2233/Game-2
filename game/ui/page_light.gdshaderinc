@@ -10,7 +10,7 @@ uniform vec2 aim = vec2(640.,345.);	// Where the flashlight points.
 uniform vec3 beside = vec3(.3,1.,0.);	// Somebody else's shadow. Crown and depth.
 uniform vec2 breath = vec2(0.);	// Whoever reads never sits quite still.
 uniform float steady = 0.;	// 1 for a lamp that burns whatever the mains do.
-const float BULB_HIGH = 560.;	// Above the page, in the pixels of the layout.
+const float BULB_HIGH = 700.;	// Above the page, in the pixels of the layout.
 
 // Head and shoulders of somebody between the tubes and the page, far out of
 // focus. The place of the crown and the size are in page heights.
@@ -50,9 +50,9 @@ Falling lights_at(vec2 here) {
 	vec2 d = here-DESK_LAMP.xy;
 	float near = BULB_HIGH*BULB_HIGH/(BULB_HIGH*BULB_HIGH+dot(d,d));
 	Falling light;
-	light.lamp = vec3(.450,.352,.226)*lamp*near*sqrt(near);
-	light.room = vec3(.024,.0172,.0106)*lamp;	// What comes back from the desk.
-	light.room += vec3(.074,.084,.074)*tubes*(1.-.86*own(p))*(1.-.97*beside.z*figure(p,beside.xy,1.15));
+	light.lamp = vec3(.446,.349,.226)*lamp*near*sqrt(near);
+	light.room = vec3(.028,.0200,.0126)*lamp;	// What comes back from the desk.
+	light.room += vec3(.086,.097,.086)*tubes*(1.-.86*own(p))*(1.-.97*beside.z*figure(p,beside.xy,1.15));
 	light.room += vec3(.0050,.0070,.0105)+vec3(.012,.0016,.0010)*clamp(room_power.w/32.,0.,1.);
 	light.pane = vec3(.052,.075,.114)*flash*(1.10-.55*p.x)*(1.15-p.y);
 	float dark = blackout();

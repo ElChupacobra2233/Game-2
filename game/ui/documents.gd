@@ -32,6 +32,7 @@ const RULE := 70.
 const PITCH := 28.
 const LEFT := 43.	# Where the lines begin on each leaf.
 const RIGHT := 561.
+const SWELL := Vector2(22,16)	# As far as the leaves carry the writing from its place.
 const PEN := Color(.19,.24,.50)	# A ballpoint takes this much of the light.
 const RED_PEN := Color(.66,.13,.11)
 const REFERENCES := {"timecard":"Time card","roster":"Field binder","archive":"Exhibit B","directory":"Phone book","map":"County map","evidence":"Effects file","photo":"Exchange print"}
@@ -55,12 +56,12 @@ const CREASES := {
 ## comes out, the corner that rolls up (0 left, 1 right), for how many pixels,
 ## how far down the left edge the thumb lies and how far it comes in.
 const HELD := {
-	"directory":[-1.05,.046,1,84.,.90,60.],"archive":[.86,.052,1,96.,.80,64.],"roster":[-.62,.040,1,62.,.72,56.],
-	"routes":[.94,.048,1,58.,.72,30.],"gates":[-1.25,.050,1,104.,.76,34.],"pairs":[.55,.042,1,66.,.87,52.],
-	"inquest":[-.90,.054,1,78.,.84,58.],"relief":[1.12,.040,1,52.,.88,38.],"carbon":[-.72,.044,1,0.,.80,58.],
-	"booth":[.80,.046,1,0.,.90,46.],"sol":[-1.10,.042,1,0.,.86,42.],"photo":[1.30,.040,1,34.,.84,44.],
-	"wren":[-1.45,.044,1,30.,.82,44.],"map":[-.45,.034,1,60.,.86,34.],"crossings":[.70,.044,1,46.,.86,34.],
-	"duty":[-1.15,.040,1,56.,.80,40.],"timecard":[1.60,.036,1,0.,.84,30.],
+	"directory":[-1.05,.046,1,84.,.90,60.],"archive":[.86,.052,1,96.,.86,64.],"roster":[-.62,.040,1,62.,.92,56.],
+	"routes":[.94,.048,1,58.,.91,30.],"gates":[-1.25,.050,1,104.,.94,24.],"pairs":[.55,.042,1,66.,.93,52.],
+	"inquest":[-.90,.054,1,78.,.91,58.],"relief":[1.12,.040,1,52.,.92,38.],"carbon":[-.72,.044,1,0.,.93,58.],
+	"booth":[.80,.046,1,0.,.92,46.],"sol":[-1.10,.042,1,0.,.92,42.],"photo":[1.30,.040,1,34.,.86,44.],
+	"wren":[-1.45,.044,1,30.,.92,44.],"map":[-.45,.034,1,60.,.90,34.],"crossings":[.70,.044,1,46.,.94,24.],
+	"duty":[-1.15,.040,1,56.,.80,26.],"timecard":[1.60,.036,1,0.,.872,19.],
 }
 const NOT_HELD := [0.,0.,1,0.,.8,40.]
 const PHOTOGRAPHS := ["photo","photo_late","wren","wren_late"]
@@ -84,8 +85,10 @@ var opening:Rect2	# What of a page is left free by the tabs and the controls.
 const PIVOT := Vector2(640,344.5)
 const HALF := 469.	# Of the width of a page. The shaders have it, too.
 const MANILA := Color("cdbb92")
-const GRIP := Vector2(.675,.33)
-const GRIP_WIDE := 430.
+const GRIP := Vector2(.7814,.1756)
+const GRIP_WIDE := 578.
+const APART := 8	# Between two strips of tape on one tab.
+const OPEN := 2.15	# The room behind a page, out of focus and exposed for the dark.
 var thumb:ColorRect
 ## High contrast keeps every page flat and evenly lit.
 var plain := false
@@ -192,7 +195,7 @@ func _backdrop(alpha:float) -> void:
 		return
 	behind = fill(self,Rect2(-2500,-1600,6400,4000),Color.WHITE)
 	behind.material = _made_of(DEPTH)
-	behind.material.set_shader_parameter("open",2.15)
+	behind.material.set_shader_parameter("open",OPEN)
 
 static func _made_of(shader:Shader) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
@@ -322,7 +325,9 @@ func _frame() -> void:
 	light.position = frame.position
 	light.size = frame.size
 	light.material.set_shader_parameter("field",_corners(frame))
-	light.material.set_shader_parameter("close",1.-smoothstep(.35,1.,ease))
+	var away := smoothstep(.35,1.,ease)
+	light.material.set_shader_parameter("close",1.-away)
+	if behind: behind.material.set_shader_parameter("open",lerpf(.8,OPEN,away))	# Then the eyes are on the paper alone.
 	light.material.set_shader_parameter("curl",_curl(active)*Vector3(1.,1.,zoom_factor))
 	if thumb:
 		thumb.visible = ease>.4 and not reading
@@ -376,6 +381,10 @@ func _card(place_at:Rect2,tone:Color,angle:=0.,round_off:=Vector4(5.,5.,5.,5.)) 
 	held.append(piece.material)
 	return piece
 
+## Its name stands on a strip of black tape, pressed letter by letter.
+func _tape(place_at:Rect2,angle:=0.) -> void:
+	_card(place_at,Color(.105,.10,.10),angle,Vector4(1.4,1.4,1.4,1.4)).material.set_shader_parameter("worn_by",0.)
+
 ## The dividers behind a page of the binder or of the effects file. The one that
 ## belongs to the page lies on top and is the cleanest.
 func _dividers() -> void:
@@ -398,7 +407,16 @@ func _dividers() -> void:
 	_card(Rect2(tabs[here].position+Vector2(3,-3),Vector2(214,tabs[here].size.y+6)),MANILA.lightened(.16),.2,Vector4(8.,2.,2.,8.))
 
 func _tab(id:String,caption:String,box:Rect2,here:bool,points:=16) -> Button:
-	return button(self,id,caption,box,("primary" if here else "paper") if plain else "tab",points,true)
+	if not plain:
+		var lines := caption.split("\n")
+		var high := BOLD.get_height(points)
+		for i in lines.size():
+			var wide := BOLD.get_string_size(lines[i],HORIZONTAL_ALIGNMENT_LEFT,-1,points).x+15.
+			_tape(Rect2(box.get_center()+Vector2(-wide*.5,(i-(lines.size()-1)*.5)*(high+APART)-high*.5-1.),Vector2(wide,high+2.)),.5*sin(box.position.y*.7+i))
+	var tab := button(self,id,caption,box,("primary" if here else "paper") if plain else "tab",points,true)
+	if not plain: tab.add_theme_constant_override("line_spacing",APART)
+	if here and not plain: tab.add_theme_color_override("font_color",Color("fff6e0"))
+	return tab
 
 func _mount_print(texture:Texture2D) -> void:
 	# Leave the notices above the print and prevent the zoomed sheet from
@@ -495,7 +513,7 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 func _county_tabs()->void:
 	# This tab and the pencil marks never supply a pin to the simulation.
 	# Turning the small inspection card over preserves the previous zoom.
-	road_flap=_tab("road_card","",Rect2(9,201,122,81),false,17)
+	road_flap=_tab("road_card","Road card\nD-pad ↑",Rect2(9,201,122,81),false,17)
 	if active!="map": return
 	label(self,"TRACE",Rect2(1157,119,102,34),15,AMBER,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	trace_controls={}
@@ -804,15 +822,19 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	editor.placeholder_text = "Write here…"
 	editor.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	for state in ["normal","focus"]:
+		# On the open leaves the writing lies a little beside its place. The
+		# field is that much larger, or it would cut the letters off.
 		var bare := StyleBoxEmpty.new()
-		bare.set_content_margin_all(0)
+		bare.set_content_margin_all(4)
+		bare.content_margin_left = SWELL.x
+		bare.content_margin_top = SWELL.y
 		editor.add_theme_stylebox_override(state,bare)
 	editor.add_theme_font_override("font",_pen())
 	editor.add_theme_color_override("font_color",PEN if not plain else Color("13395b"))
 	editor.add_theme_color_override("font_placeholder_color",Color(.52,.52,.53) if not plain else Color("515955"))
 	editor.add_theme_color_override("caret_color",INK)
 	editor.add_theme_color_override("selection_color",Color(.70,.78,.84) if not plain else Color("9fbaaf"))
-	place(editor,journal_book,Rect2(LEFT,RULE+6.*PITCH,450,280))
+	place(editor,journal_book,Rect2(LEFT-SWELL.x,RULE+6.*PITCH,454.+SWELL.x,280))
 	if ink:
 		editor.gui_input.connect(_to_leaf)
 		for part in [editor,editor.get_v_scroll_bar(),editor.get_h_scroll_bar()]: part.material = ink
@@ -821,7 +843,16 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	journal_scroll = journal_rows.get_parent()
 	journal_scroll.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
 	journal_scroll.get_v_scroll_bar().value_changed.connect(func(_at:float): _slip())
-	if ink: journal_scroll.get_v_scroll_bar().material = ink
+	if ink:
+		# How far down the page is kept is a thumbnail's rub along its edge.
+		var bar := journal_scroll.get_v_scroll_bar()
+		bar.material = ink
+		bar.add_theme_stylebox_override("scroll",StyleBoxEmpty.new())
+		for state in ["grabber","grabber_highlight","grabber_pressed"]:
+			var rub := flat(Color(.42,.36,.30,.34 if state=="grabber" else .62),2)
+			rub.content_margin_left = 3.
+			rub.content_margin_right = 3.
+			bar.add_theme_stylebox_override(state,rub)
 	# Nothing to press is on the page. It all stands on the pad below the book.
 	journal_write=button(self,"write_notes","Write",Rect2(115,622,76,31),box,17,true)
 	var copy := button(self,"review|duty","Duty form",Rect2(199,622,106,31),box,17,true)
@@ -925,6 +956,10 @@ func _pen() -> Font:
 func penned(points:int) -> int:
 	return points if plain else roundi(lerpf(27.,40.,(points-18)/14.))
 
+## The letters of this hand end a little above the line of the font.
+func _foot(points:int) -> float:
+	return 0. if plain else roundf(points*.115)
+
 ## Large writing takes every other line.
 static func _pitch(points:int) -> int:
 	return roundi(PITCH) if points<=30 else 2*roundi(PITCH)
@@ -944,7 +979,7 @@ func _stand(l:Label,row:int,points:int) -> void:
 	var font := l.get_theme_font("font")
 	l.add_theme_font_size_override("font_size",points)
 	l.add_theme_constant_override("line_spacing",_spacing(points,font))
-	l.position.y = RULE+PITCH*row-roundf(font.get_ascent(points))-(7. if row==0 else 1.)
+	l.position.y = RULE+PITCH*row-roundf(font.get_ascent(points))+_foot(points)-(6. if row==0 else 0.)
 	if row==1 and _pitch(points)>PITCH: l.position.y += PITCH
 
 ## Everything that depends on the size of the writing.
@@ -957,17 +992,17 @@ func _set_type() -> void:
 	# A text field centres its writing in the height of a row.
 	var stands := (pitch-font.get_height(points))*.5+font.get_ascent(points)
 	var rows := floori(10.*PITCH/pitch)
-	editor.position.y = roundf(RULE+PITCH*(16-rows*pitch/roundi(PITCH))+pitch-stands-1.)
-	editor.size = Vector2(450,rows*pitch+2)
+	editor.position.y = roundf(RULE+PITCH*(16-rows*pitch/roundi(PITCH))+pitch-stands+_foot(points))-SWELL.y
+	editor.size = Vector2(454.+SWELL.x,rows*pitch+6.+SWELL.y)
 	var list := BODY if plain else font
 	journal_rows.add_theme_constant_override("separation",_spacing(points,list))
-	var above := 6.
+	var above := 12.
 	var frame:StyleBoxEmpty = journal_scroll.get_theme_stylebox("panel")
 	frame.content_margin_left = 12.
 	frame.content_margin_right = 18.
 	frame.content_margin_top = above
 	frame.content_margin_bottom = 6.
-	journal_scroll.position.y = roundf(RULE+pitch-list.get_ascent(points)-1.-above)
+	journal_scroll.position.y = roundf(RULE+pitch-list.get_ascent(points)+(_foot(points) if ink else -1.)-above)
 	journal_scroll.size.y = PITCH*16.-(pitch-list.get_ascent(points))+9.+above
 	_fit_task()
 	_slip()
@@ -1184,7 +1219,7 @@ func _write_name(row:Dictionary) -> void:
 	var line := NameRow.new()
 	line.holds = holds
 	line.write(row,journal_size,430.,plain,BODY)
-	if ink: line.lay(HAND_FACE.get_height(penned(journal_size)),HAND_FACE.get_ascent(penned(journal_size)),entry_ink,entry_wax)
+	if ink: line.lay(HAND_FACE.get_height(penned(journal_size)),HAND_FACE.get_ascent(penned(journal_size))-_foot(penned(journal_size)),entry_ink,entry_wax)
 	line.drawn.connect(crossed.emit)
 	line.moving.connect(stroke.emit)
 	line.approached.connect(_writing_hint)

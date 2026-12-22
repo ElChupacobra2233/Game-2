@@ -12,9 +12,12 @@ to white paper beside it:
 
 game/ui/thumb.png holds four squares: the hand in each light with its outline
 in alpha, and what is left of the three on the page round it in red, green and
-blue. The page begins at EDGE.
+blue. The alpha of that last one tells what lies in front of the page. The
+fingers go on behind it, and the game cuts them off where its page begins.
 
-    python tools/ui/thumb.py [--quick]        then import the project
+    python tools/ui/thumb.py [--quick] [--hand]        then import the project
+
+--hand takes the light on the page from the last run and pictures the hand only.
 """
 from pathlib import Path
 import sys
@@ -29,13 +32,18 @@ import skin_glb  # noqa: E402
 GAME = HERE.parent/"game"
 OUT = GAME/"ui/thumb.png"
 QUICK = "--quick" in sys.argv
-SIDE = 256 if QUICK else 512
-SPAN = 128.             # millimetres across one square
-EDGE = .50              # where the page begins, from the left
-TIP = (.675, .33)        # where the tip of the thumb comes to lie in it, from the upper left
+KEEP = "--hand" in sys.argv
+SIDE = 344 if QUICK else 688
+SPAN = 172.             # millimetres across one square
+TIP = (.7814, .1756)    # where the tip of the thumb comes to lie in it, from the upper left
+EDGE = TIP[0]-22.4/SPAN # where the page begins that the shade is taken from
+CAST = TIP[0]-13.4/SPAN # and the one that takes the light off the fingers
 LEAN = 50.              # how far the thumb leans from upright, in degrees
 RISE = 9.               # how steeply it comes down on the page
+SAMPLES = {"hand": 56, "both": 36, "bare": 16, "front": 16}
 PRESS = 1.6             # millimetres the pad gives way
+REACH = 31.             # and how far the fingers reach on below the page
+AIM = ((TIP[0]-.5)*SPAN/10-2.24, (.5-TIP[1])*SPAN/10-2.18, 0.)    # what the lamps point at, in centimetres
 
 
 def unit(v):
@@ -70,12 +78,16 @@ def hand():
     a, b = seat(skin["POSITION"]), seat(nail["POSITION"])
     end = a[last]
     front = end[np.argmax(end[:, 1]*np.cos(np.radians(LEAN))+end[:, 0]*np.sin(np.radians(LEAN)))]
-    shift = np.array([(TIP[0]-.5)*SPAN-front[0], (.5-TIP[1])*SPAN-front[1], -end[:, 2].min()-PRESS])
+    shift = np.array([-front[0], -front[1], -end[:, 2].min()-PRESS])
     a, b = a+shift, b+shift
+    # On the collar the fingers were closed. Here they lie stretched out below the page.
+    ramp = lambda lo, hi, x: (lambda t: t*t*(3-2*t))(np.clip((x-lo)/(hi-lo), 0, 1))
+    a[:, 0] += REACH*ramp(-92.4, -49.4, a[:, 0])*ramp(8., -20., a[:, 2])*(who < 4)
     # The pad flattens where it lies on the page.
     near = last & (a[:, 2] < 1.5)
     a[near, 2] = np.maximum(a[near, 2], .02+.03*np.maximum(a[near, 2]+PRESS, 0.))
-    return (a/10., skin), (b/10., nail)
+    seat = np.array([(TIP[0]-.5)*SPAN, (.5-TIP[1])*SPAN, 0.])
+    return ((a+seat)/10., skin), ((b+seat)/10., nail)
 
 
 def linear(c):
@@ -109,7 +121,7 @@ def build():
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     c = scene.cycles
-    c.device, c.samples, c.use_denoising, c.max_bounces = "CPU", 40 if QUICK else 72, True, 6
+    c.device, c.samples, c.use_denoising, c.max_bounces = "CPU", 24 if QUICK else 56, True, 6
     c.seed = 1965
     scene.render.threads_mode, scene.render.threads = "FIXED", 2
     scene.render.resolution_x = scene.render.resolution_y = SIDE
@@ -183,8 +195,14 @@ def build():
     fingers.append(solid("Nail", b, nail["faces"].astype(int)[:, ::-1], uv, plate))
     white = material("White", (.8, .8, .8), value=1.)
     white.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0.
-    left = (EDGE-.5)*SPAN/10.
-    page = solid("Page", np.array([[left, -40, 0], [40, -40, 0], [40, 40, 0], [left, 40, 0]], float), np.array([[0, 1, 2, 3]]), np.zeros((4, 2)), white, False)
+
+    def flat(name, left, height=0.):
+        left = (left-.5)*SPAN/10.
+        p = np.array([[left, -40, height], [40, -40, height], [40, 40, height], [left, 40, height]], float)
+        return solid(name, p, np.array([[0, 1, 2, 3]]), np.zeros((4, 2)), white, False)
+    page, cast, level = flat("Page", EDGE), flat("Cast", CAST), flat("Level", -2.)
+    cast.visible_camera = False
+    level.is_holdout = True
 
     eye = bpy.data.cameras.new("Eye")
     eye.type, eye.ortho_scale = "ORTHO", SPAN/10.
@@ -200,7 +218,7 @@ def build():
         l.shape, l.size, l.energy = ("RECTANGLE" if tall else "DISK"), size, power
         if tall: l.size_y = tall
         o = bpy.data.objects.new(name, l)
-        o.location = place
+        o.location = Vector(place)+Vector(AIM)
         o.rotation_euler = (-Vector(place)).to_track_quat("-Z", "Y").to_euler()
         scene.collection.objects.link(o)
         return o
@@ -222,14 +240,15 @@ def build():
     work = HERE.parent/"build/thumb"
     work.mkdir(parents=True, exist_ok=True)
 
-    def shoot(light, held, holdout):
+    def shoot(light, name, seen):
         for k, o in lamps.items(): o.hide_render = k != light
         t.nodes["Background"].inputs["Color"].default_value = (1, 1, 1, 1) if light == "room" else (0, 0, 0, 1)
-        for f in fingers: f.hide_render = not held
-        page.is_holdout = holdout
-        path = work/f"{light}{int(held)}{int(holdout)}.exr"
-        scene.render.filepath = str(path)
-        bpy.ops.render.render(write_still=True)
+        for o in [*fingers, page, cast, level]: o.hide_render = o not in seen
+        path = work/f"{light}_{name}{'_quick' if QUICK else ''}.exr"
+        c.samples = SAMPLES[name] if not QUICK else 24
+        if not (KEEP and name in ("both", "bare") and path.exists()):
+            scene.render.filepath = str(path)
+            bpy.ops.render.render(write_still=True)
         im = bpy.data.images.load(str(path), check_existing=False)
         im.colorspace_settings.name = "Non-Color"
         a = np.empty(SIDE*SIDE*4, np.float32)
@@ -238,8 +257,9 @@ def build():
         return a.reshape(SIDE, SIDE, 4)[::-1]
     out = {}
     for light in ["lamp", "room", "pane"]:
-        out[light] = (shoot(light, True, True), shoot(light, True, False), shoot(light, False, False))
+        out[light] = (shoot(light, "hand", [*fingers, cast]), shoot(light, "both", [*fingers, page]), shoot(light, "bare", [page]))
         print("lit", light, flush=True)
+    out["front"] = shoot("lamp", "front", [*fingers, level])[..., 3]
     return out
 
 
@@ -261,7 +281,7 @@ def main():
         a = cut[..., 3]
         # Under the hand the shade goes on, so that nothing shines at its rim.
         at = distance_transform_edt(a > .02, return_distances=False, return_indices=True)
-        left = np.clip(gaussian_filter(left[tuple(at)], SIDE/700.), 0., 1.)
+        left = np.clip(gaussian_filter(left[tuple(at)], SIDE/800.), 0., 1.)
         left = 1-(1-left)*rim*(.72 if light == "pane" else 1.)
         at = distance_transform_edt(a < .9, return_distances=False, return_indices=True)
         skin = np.where((a < .9)[..., None], skin[tuple(at)], skin)
@@ -270,7 +290,7 @@ def main():
         sheet[(*square, 3)] = a
         sheet[SIDE:, SIDE:, i] = left**(1/2.2)
         print(light, "skin", np.median(skin[a > .95], axis=0).round(3), "shade", left.min().round(3))
-    sheet[SIDE:, SIDE:, 3] = 1.
+    sheet[SIDE:, SIDE:, 3] = got["front"]
     path = OUT if not QUICK else HERE.parent/"build/thumb/quick.png"
     Image.fromarray((np.clip(sheet, 0, 1)*255+.5).astype(np.uint8), "RGBA").save(path, optimize=True)
     print(path, path.stat().st_size)

@@ -226,7 +226,7 @@ def canary():
     # Relief is ringed on the copy itself, once it had arrived.
     page.loop(1853,1027,121,56,red,-.06,'wax',13)
     pixels,left=stock.live(page,[('y',1452)],stock.LIVES['duty'],1.)
-    small=lambda im,how: np.asarray(Image.fromarray(im).resize((1540,1946),how))
+    small=lambda im,how: np.asarray(Image.fromarray(im).resize((1100,1390),how))
     stock.save(small(pixels,Image.Resampling.LANCZOS),small(np.uint8(left*255),Image.Resampling.BOX)/255.,files/'duty.png')
 
 def log_text():

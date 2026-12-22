@@ -7,17 +7,16 @@ render_mode unshaded, blend_mul;
 
 uniform vec4 field = vec4(112.,32.,1168.,625.);	// What this covers. Corner and size.
 uniform vec4 page = vec4(171.,32.,938.,625.);	// The page on it.
-uniform vec3 curl = vec3(1.,1.,0.);	// The corner that rolls up, as in paper.gdshader.
 uniform float close = 0.;	// 1 once the page fills the view. It sinks into the dark at the rim.
 
 void fragment() {
 	vec2 here = field.xy+UV*field.zw;
-	vec2 on = (flat_of(here)-page.xy)/page.zw;
+	vec4 on = rolled((flat_of(here)-page.xy)/page.zw,page.zw);
 	vec3 light = steady>.5 ? own_lamp(here) : light_at(here);
 	vec2 rim = min(here-field.xy,field.xy+field.zw-here);
-	light *= mix(1.,smoothstep(-6.,46.,min(rim.x,rim.y)),close);
-	vec2 edge = step(vec2(0.),on)*step(on,vec2(1.));
-	float there = edge.x*edge.y;
-	if (curl.z>0.) there *= step(dot((on-curl.xy)*page.zw,normalize(vec2(curl.x*2.-1.,(curl.y*2.-1.)*.84))),-.256*curl.z);
+	light *= mix(1.,smoothstep(0.,60.,rim.x)*smoothstep(0.,60.,rim.y),close);
+	// It ends with the paper, which is not cut quite straight.
+	float near = page.w/625.;
+	float there = on.w*smoothstep(0.,1.,(within(on.xy,page.zw,near)-.6*near)/max(fwidth(here.x)+fwidth(here.y),.001));
 	COLOR = vec4(mix(vec3(1.),pow(clamp(light,0.,1.),vec3(.4545)),there),1.);
 }

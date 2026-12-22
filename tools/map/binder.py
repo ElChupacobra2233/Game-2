@@ -99,7 +99,7 @@ def roster():
     t(275, 1931, "GRID REFERENCES    •    COUNTY ROAD INDEX    04 / 97", 35, "struck", line)
     t(2850, 1931, "EMERGENCY SERVICES     BCES 14–C / A", 35, "struck", line, "rm")
     # Run off on the goldenrod that the county keeps for supplements.
-    s.photocopy("#f0e2b2", skew=.52, shift=(-4, 6), ghosts=[(84, 300, 36), (80, 1020, 36), (77, 1738, 36)], streaks=[(.286, .30), (.291, .16)])
+    s.photocopy("#f0e2b2", skew=.52, shift=(-4, 6), streaks=[(.286, .30), (.291, .16)])
     s.punch(97)
     s.loop(*s.at(2678, 1168), 176, 62, BLUE, .05, "ball", 6.5)
     s.drag([s.at(2540, 1228), s.at(2523, 1279), s.at(2386, 1319), s.at(2290, 1316)], BLUE, "ball", 6)

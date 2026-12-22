@@ -82,7 +82,7 @@ def photocopy(sheet, paper, skew=.5, shift=(0, 0), ghosts=(), dark=.0, streaks=(
     for x, y, r in ghosts:
         yy, xx = np.ogrid[:h, :w]
         q = np.hypot(xx-x, yy-y)
-        dirt = np.maximum(dirt, step(r+2.5, r-2.5, q)*(.80-.30*step(r*.2, r, r-q)+.05*rng.standard_normal((h, w))))
+        dirt = np.maximum(dirt, step(r+2.5, r-2.5, q)*(.86-.16*step(r*.5, r, r-q)+.10*soft(rng, h, w, 9)+.05*rng.standard_normal((h, w))))
     ink = np.clip(np.maximum(ink, dirt), 0, 1)
     # Toner lies on the paper. It never gets quite as black as ink.
     base = np.array(paper, "f")[None, None]*(1-.018*step(.35, .9, np.abs(soft(rng, h, w, 7))[..., None]*.4))

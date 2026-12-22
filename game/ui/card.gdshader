@@ -9,6 +9,7 @@ uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 uniform vec2 corner = vec2(0.);	// In design pixels.
 uniform vec2 size = vec2(100.,52.);
 uniform vec4 page = vec4(-4000.,0.,1.,1.);	// What lies on it.
+uniform float worn_by = 1.;	// 0 for a strip of plastic tape with the lettering pressed into it.
 uniform vec4 cut = vec4(5.,5.,5.,5.);	// How round its corners are: top left, top right, bottom right, bottom left.
 varying vec2 at;
 
@@ -29,7 +30,9 @@ void fragment() {
 	vec3 card = COLOR.rgb*(1.-worn.a*vec3(.24,.30,.38));
 	// Thumbed soft and grey along the free edge.
 	float rim = min(min(at.x,size.x-at.x),min(at.y,size.y-at.y));
-	card = mix(card,vec3(.62,.58,.50),.34*exp(-rim/2.4)*smoothstep(.35,.7,stock.b));
+	card = mix(card,vec3(.62,.58,.50),.34*exp(-rim/2.4)*smoothstep(.35,.7,stock.b)*worn_by);
+	// Tape shines. The lamp lies along the upper edge of it.
+	card += (1.-worn_by)*vec3(.20,.18,.15)*exp(-pow((at.y-3.4+.5*stock.b)/1.5,2.));
 	vec2 half_size = size*.5;
 	vec2 p = at-half_size;
 	float r = p.y<0. ? (p.x<0. ? cut.x : cut.y) : (p.x<0. ? cut.w : cut.z);

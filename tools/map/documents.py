@@ -51,8 +51,8 @@ def directory():
     label(2708,1606,"EXT. 0009      VHF 150.9",52,"struck",BLACK,"rm")
     label(2845,1932,"BCES    14–C      •      1 OF 1",33,"struck",BLACK,"rm")
     # Copied for tonight on white three-hole stock. The binder of the original had
-    # other holes. What Kit wrote on it is ink.
-    s.photocopy("#f3f0e6",skew=-.46,shift=(5,-4),ghosts=[(61,262,37),(58,1744,37)],streaks=[(.713,.34)])
+    # two other holes. What Kit wrote on it is ink.
+    s.photocopy("#f3f0e6",skew=-.46,shift=(5,-4),ghosts=[(66,618,36),(63,1382,36)],streaks=[(.713,.34)])
     s.holes = [(94,y,41) for y in (275,1000,1725)]
     s.loop(*s.at(2656,897),150,56,BLUE,.06,"ball",6.5)
     label(*s.at(2915,888),"beds?",50,"kit",BLUE,angle=8)
@@ -65,8 +65,8 @@ def archive():
     stock = "#e9d5b1"
     s = Sheet(paper=stock,seed=65)
     label,box,line,circle = s.label,s.box,s.line,s.circle
-    ink = "#34313c"
-    purple = "#40365a"
+    ink = "#242229"
+    purple = "#2c2443"
     # Faint worn tractor feed, carbon copy type and horizontal ruled ledger.
     for x in [57,2943]:
         line([(x+(-48 if x>1500 else 48),23),(x+(-48 if x>1500 else 48),1977)],"#b4a286",2)

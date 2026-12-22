@@ -1,6 +1,6 @@
 # Bellwether print shop
 
-The fifteen 3000 × 2000 paper assets, four 1536 × 1024 photographs, two portrait timecards, the duty carbon, three repair claim textures, folded terrain survey and open journal in `game/art/` are final textures for offline play. The generators need Python 3.12, Pillow, NumPy and Debian's fonts-liberation and fonts-urw-base35. Nimbus Sans Narrow and Liberation faces are rasterized using the system installation. The handwriting is [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat) by the Caveat Project Authors, bundled under the [SIL OFL 1.1](fonts/OFL.txt). From the repository root, run
+The fifteen 3000 × 2000 paper assets, four 1536 × 1024 photographs, two portrait timecards, the duty carbon, three repair claim textures, folded terrain survey and open journal in `game/art/` are final textures for offline play. The generators need Python 3.12, Pillow, NumPy and Debian's fonts-liberation and fonts-urw-base35. Nimbus Sans Narrow and Liberation faces are rasterized using the system installation. Kit’s hand is [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat) by the Caveat Project Authors, bundled under the [SIL OFL 1.1](fonts/OFL.txt). From the repository root, run
 
 ```sh
 python tools/map/roads.py
@@ -19,6 +19,10 @@ godot --headless --path game --script ../tools/map/desk_test.gd
 ```
 
 All seven generators accept `--proof` for a quick plain-stock pass. For roads and documents it replaces the corresponding PNG, so run again without the flag before committing. For the survey and crossing card, use `--output build/proofs --proof` to leave the game textures in place. Binder, evidence and timecard proofs go to the ignored `build/proofs` directory and leave the production assets untouched. The county seal, streets, typography, notes, forms and weathering are constructed in code. All four photographs were generated for this game with OpenAI ImageGen. The two 1965 exchange photographs depict invented people and a fictional building. The two motel snapshots show a still life of a school bag, pails and an ice dispenser, without people. Preserve these four offline assets in the Steam content disclosure inventory.
+
+`printshop.Sheet` hands its lettering to `hands.py` and its paper to `stock.py`. `struck`, `typed` and `carbon` are a typewriter with plain zeros, a worn ribbon and jumping letters. Its typebars are kept as strokes and struck anew each time. `rowe`, `tess`, `crew` and `orders` are drawn the same way, each hand with its own slope, pen and pressure. Only `kit` starts from a font, the one on her other notes. Keep each with the person `STORY_BIBLE.md` gives the note to. `LIVES` in `stock.py` lists the wear of every sheet: age, creases, nicks, cups, thumbs and what it was punched with. No two share a mark. Brown stock belongs to 1965. Tonight's forms go through `Sheet.photocopy()`, and whatever is written on them afterwards goes on with `Sheet.at()`, since the copy lies half a degree askew. Punched holes are transparent.
+
+The viewer holds each sheet by the table `HELD` in `game/ui/documents.gd`. Positions on a sheet stay where they are printed. `seen()` and `pointed()` convert between the flat sheet and the view, and `held.gdshaderinc` has the same two functions.
 
 The survey grid has 700 image pixels per mile and columns A–H from the west, rows 1–4 from the north. The in-game directory uses the grid cells of the circular map pins. Keep numbers and radio channels aligned with `game/sim/shift.gd`. Preserve the distinction between Cider Bridge and the foot-only pipe crossing. Texture mipmaps support inspection on the wall as well as up close.
 
@@ -66,9 +70,11 @@ The 1600 × 2400 timecards occupy a 112 × 168 mm rack with a bottom lip. Both s
 
 Glover’s uniform repair claim is a separate item for Kit’s slicker. The physical No. 582 claim check uses a 2:3 hanging card with an eyelet at (0.5, 0.065) and a perforation at 25% from the top. The movable receipt is 1100 × 640 with a blank lower section for two live stamps. Its companion stub is 1100 × 210. The game applies the cutouts, return time and wet state to the clean faces.
 
-The open journal backing is drawn at twice the 1050 × 587 control size. It contains only paper, rules, thread and wear. All text and buttons stay live in the scene. Both notebook views filter the horizontal rules with mipmaps.
+The open journal backing `journal.png` belongs to the casebook on the title screen. It is drawn at twice the 1050 × 587 control size and contains only paper, rules, thread and wear.
 
-The notebook’s **Duty form** opens a 1100 × 1390 canary duplicate of Kit’s handover. Rebuild the white original, yellow copy, transcription and clipboard with `python tools/duty/daybook.py`. The sheet was detached at relief. Only the white original on the desk receives the last eight lines of live player notes. Inspect the copy in the game at 495 × 625 and with the text reader.
+The shift log is a sewn book on the blotter, modelled and path traced by `python tools/ui/book.py` into `game/ui/book_lamp.png` and `book_room.png`. Its writing stays live. `open_of()` lays it over the leaves and stands in three places that must agree: `game/ui/book.gdshaderinc`, `documents.gd` and `book.py`. The rulings begin 70 pixels below the upper edge of the book and are 28 pixels apart. `python tools/ui/thumb.py` pictures the hand that holds a page from the model of the operator's own hand. Both need the `bpy` module and take about twenty minutes on two threads. Pass `--quick` for a small trial.
+
+The notebook’s **Duty form** opens an 1100 × 1390 canary duplicate of Kit’s handover. Rebuild the white original, yellow copy, transcription and clipboard with `python tools/duty/daybook.py`, or only the copy with `--canary`. The sheet was detached at relief. Only the white original on the desk receives the last eight lines of live player notes. Inspect the copy in the game at 494 × 625 and with the text reader.
 
 The same grease-pencil impression appears on the framed Exchange print and in the inspection view. Generate it with `python tools/map/print_marker.py`. Its normalised centre and size come from `exchange_glass.gd` for both print versions. Keep the interior transparent. Placing a loop neither dispatches the crew nor alters the town map.
 

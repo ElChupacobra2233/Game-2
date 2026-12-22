@@ -199,10 +199,11 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 			hot = Color.TRANSPARENT
 			text_hot = Color("ffcf87")
 		"tab":
+			# Letters pressed white into the tape of a divider.
 			bg = Color.TRANSPARENT
-			fg = INK
+			fg = Color("e2dac4")
 			hot = Color.TRANSPARENT
-			text_hot = INK
+			text_hot = Color("ffcf87")
 		"key":
 			font = MONO
 			bg = Color("e5ddc6")
