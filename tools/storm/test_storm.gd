@@ -491,7 +491,12 @@ func _check_patrol(weather: Node3D) -> void:
 		for id in ["approach:"+approach,"radio:155.7","relay_police"]:
 			shift.act(id)
 		_check(shift.state.relay_unit=="police","Vega declined a valid dispatch")
-		shift.tick(42.)
+		# Tess rings back about it. Answered at once, she does not hold up the car.
+		shift.tick(12.)
+		_check(shift.ringing=="red","Tess did not ring back about the order")
+		shift.act("red")
+		shift.act("hangup")
+		shift.tick(30.)
 		var state := {"time":shift.time,"context":shift.state}
 		weather.sync(state)
 		var passing: bool = approach=="orchard"
@@ -532,6 +537,17 @@ func _check_patrol(weather: Node3D) -> void:
 		_check(patrol.body.visible==passing and patrol.lamps.visible==passing,"Pass boundaries shifted")
 		if age==42.:
 			_check(patrol.last.z!=patrol.last.w,"Normal roof lights stopped rotating")
+	# Nobody lifts. The car waits until the bell has stopped.
+	shift.restore(before)
+	for id in ["approach:orchard","radio:155.7","relay_police"]:
+		shift.act(id)
+	for wait in [42.,18.]:
+		shift.tick(wait)
+		weather.sync({"time":shift.time,"context":shift.state})
+		_check(not patrol.body.visible,"Vega drove through the bell %.0f s after the order" % (shift.time-order))
+	shift.tick(1.)
+	weather.sync({"time":shift.time,"context":shift.state})
+	_check(patrol.body.visible,"Vega never set out")
 	weather.sync({})
 	_check(not patrol.body.visible and not patrol.lamps.visible,"Restart retained a passing car")
 
