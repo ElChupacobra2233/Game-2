@@ -5,9 +5,9 @@ const vec2 WING_WALLS = vec2(1.056,4.156);	// West and north wall.
 const vec3 WING_ORIGIN = vec3(0.86,-0.02,4.06);
 const vec3 WING_SPAN = vec3(4.,2.9,4.);
 const vec3 WING_CELLS = vec3(80.,58.,80.);
-const vec4 WING_FIELD_SCALE = vec4(0.1277516,0.01774232,0.002565347,1.966901);
-const vec4 WING_FACE_SCALE = vec4(0.01760923,0.000908886,0.006004752,0.4955761);
-const vec4 WING_NEAR_SCALE = vec4(0.0179798,0.006399553,0.0001568482,0.1520564);		// For the charts below this height in the sheet.
+const vec4 WING_FIELD_SCALE = vec4(0.1394495,0.02219446,0.003330362,0.8705579);
+const vec4 WING_FACE_SCALE = vec4(0.01764444,0.0009092681,0.00640308,0.4531524);
+const vec4 WING_NEAR_SCALE = vec4(0.018576,0.00641214,0.0001394514,0.1504792);		// For the charts below this height in the sheet.
 const float WING_NEAR = 0.7738693;
 // Offset and size of each chart in the three face sheets, and how those places
 // are found in the sheet with the wear of the walls.
@@ -54,8 +54,8 @@ const vec2 WING_VIEW_SHEET = vec2(384.,256.);
 const vec3 WING_SHARP = vec3(0.,0.,256.);
 const vec3 WING_SATIN = vec3(256.,0.,128.);
 const vec3 WING_DULL = vec3(256.,128.,64.);
-const vec4 WING_VIEW_SCALE = vec4(0.2528632,0.07846858,0.2027287,1.003048);
-const vec4 WING_VIEW_MEAN = vec4(0.004636853,0.0002205625,2.54667e-05,0.03888245);
-const vec4 WING_VIEW_X = vec4(-0.03449688,0.7708959,-0.6849227,-0.8152613);
-const vec4 WING_VIEW_Y = vec4(0.6827157,0.3653796,0.4679093,-0.08543093);
-const vec4 WING_VIEW_Z = vec4(-0.5574126,-0.03913642,-0.1974171,-0.2059093);
+const vec4 WING_VIEW_SCALE = vec4(0.2205635,0.07055269,0.2082781,1.003048);
+const vec4 WING_VIEW_MEAN = vec4(0.004653939,0.000221817,2.630236e-05,0.03889001);
+const vec4 WING_VIEW_X = vec4(-0.03359162,0.7690759,-0.6906208,-0.8153719);
+const vec4 WING_VIEW_Y = vec4(0.6801687,0.3614511,0.4676438,-0.08563879);
+const vec4 WING_VIEW_Z = vec4(-0.5558985,-0.03763116,-0.1984922,-0.2056836);

@@ -158,7 +158,7 @@ func _plug(p: Vector3, line: int) -> Node3D:
 	return plug
 
 func _jewel(p: Vector3, key: String, size := 1.) -> MeshInstance3D:
-	var cap := _piece(self,_models.jewel[0][1],p,key)
+	var cap := _piece(self,_modelled("jewel")[0][1],p,key)
 	cap.scale = Vector3.ONE*size
 	cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return cap

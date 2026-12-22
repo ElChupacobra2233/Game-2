@@ -569,7 +569,7 @@ def terminals():
     # Tray of sheet iron behind, painted once.
     fx.add("tray", box(w-.0040, h-.0040, .0040, .0010, 1, (8, 6, 0)).move(0, 0, .0200).shade(dirt(1004, .3, .3)))
     for i in range(3): fx.add("rack", box(.0260, h-.0500, .0560, .0016, 1, (0, 5, 0), 1., "ZyY").move(-.4610+.4560*i, 0, .0500).shade(dirt(1005+i, .3, .3)))
-    colours = [(.62, .55, .40), (.66, .60, .47), (.52, .22, .15), (.36, .42, .32), (.30, .36, .44), (.70, .64, .52), (.44, .30, .18), (.24, .22, .20)]
+    colours = [(.62, .55, .40), (.66, .60, .47), (.40, .22, .17), (.36, .42, .32), (.30, .36, .44), (.70, .64, .52), (.44, .30, .18), (.24, .22, .20)]
     for i in range(4):
         x = -.6890+.4560*i
         # Card holder and its card.
@@ -661,7 +661,7 @@ def jumpers(fx, rng, colours):
         low = min(p[1], q[1])-rng.uniform(.03, .09)
         out = rng.uniform(.078, .104)
         path = [p, p+[rng.uniform(-.006, .006), -.018, .012], ((2*p[0]+q[0])/3, (p[1]+low)/2, out), ((p[0]+q[0])/2, low, out+.004), ((p[0]+2*q[0])/3, (q[1]+low)/2, out), q+[rng.uniform(-.006, .006), -.016, .012], q]
-        tone = np.array([(.74, .68, .54), (.58, .20, .13), (.70, .62, .44), (.32, .40, .30)][k % 4])*rng.uniform(.8, 1.05)
+        tone = np.array([(.74, .68, .54), (.39, .20, .155), (.70, .62, .44), (.32, .40, .30)][k % 4])*rng.uniform(.8, 1.05)
         fx.add("strand", tube(curve(path, 5), .00125, n=3, e=1.).shade(tone))
         # Twisted pair: the second wire keeps to the first.
         twin = curve(path, 5)

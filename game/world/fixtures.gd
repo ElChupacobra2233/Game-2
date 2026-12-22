@@ -352,6 +352,11 @@ func _bulb(parent: Node3D, p: Vector3, tint: String, intensity: float, reach: fl
 
 ## Place every part of a modelled fixture at its own origin.
 func _fixture(parent: Node3D, title: String) -> void:
+	for part in _modelled(title):
+		_piece(parent,part[1],Vector3.ZERO,part[0])
+
+## The parts of a fixture: what each is made of, and its mesh.
+func _modelled(title: String) -> Array:
 	if _models.is_empty():
 		var kit: Node = load(_kit()).instantiate()
 		for part: MeshInstance3D in kit.find_children("*","MeshInstance3D",true,false):
@@ -359,8 +364,7 @@ func _fixture(parent: Node3D, title: String) -> void:
 			if not _models.has(label[0]): _models[label[0]] = []
 			_models[label[0]].append([label[1],part.mesh])
 		kit.free()
-	for part in _models[title]:
-		_piece(parent,part[1],Vector3.ZERO,part[0])
+	return _models[title]
 
 ## Hall version of a primitive. Its edges are eased to suit the stock, and
 ## COLOR.a says how exposed a point is: 1 on an open face, 0 on the arris where
