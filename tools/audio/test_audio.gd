@@ -4,6 +4,7 @@ extends SceneTree
 
 const Mixer = preload("res://sound/sound.gd")
 const Dialogue = preload("res://dialogue.gd")
+const Plate = preload("res://world/entry_contact.gd")
 var failed := 0
 var captions := []
 
@@ -265,6 +266,8 @@ func run() -> void:
 		mixer.fx(id)
 		var source = mixer.get_child(-1)
 		check(source.playing and source.stream == mixer._field(id), "Wrong station sound "+id)
+		if id.begins_with("strike_"):
+			check(source.position.is_equal_approx(Plate.CENTER), "Tap heard away from the contact plate")
 		if id == "turn":
 			var chair := source as AudioStreamPlayer3D
 			var spindle := Vector3(-2.055,.43,2.626)
