@@ -88,7 +88,7 @@ def floor_map():
     # runs ahead where the joints lead it.
     ragged = .060 * broad + .013 * middle + .0045 * fine + .020 * np.exp(-(joint / .005)**2)
     # Old wax and grease that it runs round.
-    grease = fade(.80, 1.50, .55 * middle + .80 * fine + .35 * broad)
+    grease = fade(1.15, 1.85, .55 * middle + .80 * fine + .35 * broad)
 
     # From the sill, longest in the middle where the leaf is chewed.
     entry = 7.935 - Z + .34 * np.clip(np.abs(X - .02) - .36, 0., 1.)**1.3 - .10 * slow - 1.15 * ragged

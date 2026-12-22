@@ -129,12 +129,11 @@ struct HallWater {
 	float drop;		// Drops from close by, and their slope,
 	vec2 bead;
 	float glint;	// and from afar.
-	vec2 swell;		// Slope of the water, its smallest waves,
-	vec2 fine;
+	vec2 swell;		// Slope of the water,
 	float slack;	// and what is too small to see of it.
-	float vein;		// Nought where grain and grease stand out of the film.
-	float torn;		// Short pieces, for a light that is a point.
-	float kept;		// Where water stays longest.
+	float vein;		// Nought where grease stands out of the film.
+	float torn;		// Short pieces of a thread of water,
+	float kept;		// and where one stays longest.
 	float foot;		// Width of a pixel on the floor.
 };
 
@@ -183,8 +182,7 @@ HallWater hall_water(vec3 p, float seconds) {
 	vec2 drift = vec2(sin(seconds*.61),cos(seconds*.47))*.011;
 	vec2 fresh = texture(ripple,p.zx*5.3+drift+vec2(.37,.12),.8).gr;
 	// It lies calm in one place and is wrinkled in the next.
-	w.swell = ((skin.rg-.5)+(fresh-.5)*mix(.7,1.,near)*mix(.30,1.,smoothstep(.0006,.0026,foot)))*mix(.45,1.3,smoothstep(.36,.62,blot.b));
-	w.fine = fresh-.5;
+	w.swell = ((skin.rg-.5)+(fresh-.5)*mix(.7,1.,near)*mix(.30,1.,smoothstep(.0006,.0026,foot)))*mix(.42,1.05,smoothstep(.36,.62,blot.b));
 	w.slack = clamp(foot*22.,.05,1.);
 	w.torn = smoothstep(.50,.64,skin.b);
 	w.kept = smoothstep(.50,.62,blot.b)*w.damp;
