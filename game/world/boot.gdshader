@@ -7,7 +7,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled, ambient_light_disabled, 
 // between them, and beads round the edge.
 uniform sampler2D treads : filter_linear_mipmap_anisotropic, repeat_disable;
 const vec3 SILT = vec3(.047,.0335,.0235);
-const vec3 MUD = vec3(.0250,.0181,.0130);
+const vec3 MUD = vec3(.0195,.0141,.0102);
 
 void fragment() {
 	vec4 mark = texture(treads,UV);

@@ -82,6 +82,11 @@ void fragment() {
 	float glass = h.sees_glass*(1.-.56*hall_visitor);
 	float line = 3.*strip*hall_edge(w.out_there,v,gap)+1.1*glass*hall_edge(w.out_there,v,HALL_PANE-p);
 	seen += light*fresnel*(w.rim*line+w.glint*(11.*strip+2.2*glass));
+	// The lips of the joints on both sides of the trail catch some of it.
+	float ridge = length(bump);
+	float lip = smoothstep(.05,.50,ridge)*soaked*(.25+.75*w.torn)*w.vein*w.vein*w.vein*exp(-4.*p.x*p.x);
+	vec2 looks = bump/max(ridge,1e-3);
+	seen += light*fresnel*lip*(1.9*strip*hall_edge(looks,v,gap)+.9*glass*hall_edge(looks,v,HALL_PANE-p));
 	// Along the skirting stands a thread of it that no mop has reached.
 	float wall = .8455-abs(p.x);
 	float thin = .0016+.6*w.foot;
