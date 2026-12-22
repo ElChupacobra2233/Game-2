@@ -15,9 +15,12 @@ extends CanvasLayer
 const Type := preload("res://ui/skin.gd")
 ## New programs that one frame may have to wait for, counted in materials.
 const AT_ONCE := 2
-## Everything that is ever drawn fits into this square, seen from above.
-const SPREAD := 6000.
+## Everything that is ever drawn fits into this view from above. The eye must
+## have a real angle. Twigs and rain are never thinner than a pixel, and seen
+## without perspective a pixel would count as many kilometres wide. Each of a
+## hundred thousand twigs would then fill the whole picture.
 const HEIGHT := 2500.
+const ANGLE := 100.
 ## Seconds before the wait is explained, and before a key may cut it short.
 const PATIENCE := 1.2
 ## Made at the first touch.
@@ -177,6 +180,9 @@ static func kind(material: Material) -> String:
 			switches.append("+" if material.get(property.name) else "-")
 	return "standard "+"".join(switches)
 
+static func above() -> Transform3D:
+	return Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0.,HEIGHT,0.))
+
 func _seconds() -> float:
 	return (Time.get_ticks_usec()-_clock)/1000000.
 
@@ -192,8 +198,8 @@ func _take_over(game) -> void:
 		if view.find_world_3d()==world:
 			stand = RenderingServer.camera_create()
 			_own.append(stand)
-			RenderingServer.camera_set_orthogonal(stand,SPREAD,.5,HEIGHT*2.)
-			RenderingServer.camera_set_transform(stand,Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0.,HEIGHT,0.)))
+			RenderingServer.camera_set_perspective(stand,ANGLE,.5,HEIGHT*2.)
+			RenderingServer.camera_set_transform(stand,above())
 			# The eye itself sees the yard through the door and through the lens.
 			RenderingServer.camera_set_cull_mask(stand,eye.cull_mask|(game.storm.focus.YARD if view==get_viewport() else 0))
 			if eye.environment: RenderingServer.camera_set_environment(stand,eye.environment.get_rid())

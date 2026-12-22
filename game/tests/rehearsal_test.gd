@@ -62,6 +62,19 @@ func run() -> void:
 	var things: Array = game.find_children("*","GeometryInstance3D",true,false)
 	for thing in things: check(reached.has(thing.get_instance()),"%s is never drawn"%thing.get_path())
 	check(things.size()>200,"There is a station to draw: %d things"%things.size())
+	var eye := Camera3D.new()
+	eye.fov = Rehearsal.ANGLE
+	eye.near = .5
+	eye.far = Rehearsal.HEIGHT*2.
+	game.add_child(eye)
+	eye.global_transform = Rehearsal.above()
+	for thing: GeometryInstance3D in things:
+		if thing.get_world_3d()!=game.get_world_3d(): continue
+		var size: AABB = thing.custom_aabb if thing.custom_aabb.has_surface() else thing.get_aabb()
+		var place := (thing.global_transform*size).grow(thing.extra_cull_margin)
+		for side: Plane in eye.get_frustum():
+			check(not side.is_point_over(place.get_support(-side.normal)),"%s lies outside the picture"%thing.get_path())
+	eye.free()
 	check(way.steps>20 and way.steps<160,"%d steps"%way.steps)
 	print("rehearsal: %d things, %d lights, %d steps"%[things.size(),way._lights.size(),way.steps])
 	var used := {}
