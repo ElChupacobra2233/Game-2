@@ -4,11 +4,21 @@ A night dispatcher should be able to identify the phones, clock and doorway in a
 
 Cold rain beyond the firs sets off warm paper, olive plaster, dark stained wood, scratched steel and worn vinyl. Reserve saturated red for the future line, emergency controls and escape signage. A failed tube in each fluorescent bank, a ring on a form or a chipped drawer pull should show how people use the room. Keep story clues readable at 720p, on backup power and with reflections disabled.
 
+## The standard
+
+Any frame should pass for a photograph for half a second. The south door at night sets that bar for every room, page and screen, and it is also the measure for how the place should feel: nothing in it is a threat, and still nobody would want to walk up to it.
+
+- Real things are never clean, straight, new or evenly lit. Ask of every object who has used it for thirty-six years and where their hands went.
+- A photograph has large quiet areas. Put fine detail where light grazes a surface and leave the rest soft. Detail of the same strength everywhere is what gives a rendering away.
+- An edge catches light because it is round. Give every bevel at least the width of a pixel from where it is usually seen, or it breaks up into bright beads.
+- Nothing glows that has no lamp in it. A card, a sign or a page in the dark is dark.
+- Compare with the picture side by side, at the same size and the same brightness, and measure before arguing.
+
 ## Dispatch
 
 Godot uses metres with +Y up. Dispatch faces −Z. The office measures 7.4 × 5.7 m under a 2.85 m drop ceiling. A four-metre corridor leads south to the exit. The campaign opens the east side of the corridor into the battery and line room.
 
-- **North wall.** Three windows span X −2.105 to 1.185 at Z −1.70. Keep the left shade clear of the ridge signal. Use `station.pane_at_x(x)` to centre the inspection view on clear glass. The red aircraft lights sit above the two white test lamps. Parking-lot depth follows the simulated flood in both directions.
+- **North wall.** Three windows span X −2.105 to 1.185 at Z −1.70. Keep the left shade clear of the ridge signal. The shades are old linen on spring rollers, with a slat in the hem and a ring to pull them by. Use `station.pane_at_x(x)` to centre the inspection view on clear glass. The red aircraft lights sit above the two white test lamps. Parking-lot depth follows the simulated flood in both directions.
 - **Time.** The main clock at `station.CLOCK_CENTER` and the entry recorder read the shift clock. Keep hands and glass separate from the ink. The warm reflection beneath the main dial belongs to the desk lamp. Day shift left a signal check, gauge sheet, call index, directory and Kit’s note about room six.
 - **East wall.** The 2.37 × 1.58 m map and its inspection view use the same normalized pin coordinates. The breaker and map flank a six-tab field manual. At the switchboard, duplicate every colour with a number and label. Lifting a lead previews a change. Only the simulator commits it. TEST runs on battery, with a steady indicator under reduced flashes.
 - **West wall.** The receiver follows desk frequency. RX and LOG follow radio traffic, TEL and LOG follow present calls. The red line leaves no trace here. The reserve voltmeter and sump gauge move independently. A 42.7 cm rise in the lot registers 16.81 inches on the 18-inch dial.
@@ -20,6 +30,14 @@ Godot uses metres with +Y up. Dispatch faces −Z. The office measures 7.4 × 5.
 Everything indoors is lit by light that was traced through the furnished rooms, one layer for each source. The desk lamp, tubes, exit sign, monitors, lantern and storm can fail, dim or flash on their own, and what they leave behind is still right. Light nothing by hand. If a corner is too dark to read, move a source or a pale object into it and trace again. Let black stay black where nobody has to read anything.
 
 A flashlight is the one lamp the player aims. It hangs a hand's width below and beside the eye, trails a turn of the head by a fraction of a second and throws the uneven disc of a reflector and a bulb. It answers in every wet, painted and varnished surface. Switched off, it leaves no residue.
+
+When the mains stay off in an ending, the camera opens for longer and no lamp is added. The window is the only light, and the edge of the desk, the back of the chair and the carpet carry it. A mean of 20 to 27 out of 255 is dark enough to be uneasy and light enough to see that the chair is empty.
+
+## Lens and film
+
+Everything in front of the eye passes one lens at the very end, `ui/lens.gdshader`. It takes the hardness out of single pixels, a little more towards the corners, lets the corners fall off and lays a grain over the picture that changes 24 times a second. Grain sits in the middle tones and leaves black alone. Type stays readable through it. "High contrast prompts" takes the softness away, and "Film grain" takes the grain.
+
+Contrast sits in the film curve alone. Nothing is subtracted from the shadows, so a dark wall still shows its boards. With every lamp out the eyes get used to the dark within seven seconds. The windows light the walls then and red falls behind.
 
 ## The threshold
 
@@ -52,6 +70,12 @@ The closing report is one of these pages: the desk's pink copy of a county form,
 Tonight’s names lie on a slip of their own that sticks out from under the duty form, in the hand and the pencil of the notes above it. From the chair it is a quiet patch of paper beside the map. Leaning over it is enough to read it. The red pencil on it is dull wax: it skips over the tooth of the sheet, is heaviest where it went down, thins out where it left the paper and stops blunt where the hand only stopped. Desk, log and closing report draw a row through [entry.gd](game/duty/entry.gd), so a line is as long and as crooked on one as on the others. The second sheet of the report has the slip stapled to its left half and is ruled for remarks on the right.
 
 The dispatcher's own shadow lies along the lower edge, because the ceiling light is behind the chair. Once a night, while the relief register is open after the first call has changed, a second head and shoulders come in beside it and stay until the page is put down. No sound, caption, task or log entry mentions them. `shoulder` in [director.gd](game/director.gd) decides when, `director_memory.shoulder` remembers it.
+
+## People and hands
+
+Whoever stands in the lot, in the booth, behind the glass or beside the chair wears clothes that were cut flat, sewn and hung on a body. Wet cloth gives them away before an outline does. Keep faces out of the light. The data behind the south door hold none.
+
+The dispatcher has one pair of hands. They are the same on a receiver, a dial, a pencil, a page and the bolt, and they are lit by whatever is lit around them. They have worked: knuckles, tendons, short nails, an old scar and the mark of a ring.
 
 ## The empty chair
 

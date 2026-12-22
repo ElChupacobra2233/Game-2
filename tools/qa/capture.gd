@@ -6,10 +6,14 @@ var chosen := OS.get_cmdline_user_args()
 func _init() -> void:
 	call_deferred("run")
 
-func snap(id:String) -> void:
+## `after` is how long the hand needs until it is where it stays.
+func snap(id:String, after:=0.) -> void:
 	if not chosen.is_empty() and not id in chosen: return
-	for _i in 3: await process_frame
-	RenderingServer.force_draw(true)
+	# Each device opens out of the dark. The picture is of what comes after.
+	game.curtain = 0
+	for _i in maxi(3,ceili(after*60.)): await process_frame
+	# The desk under a closing report is a picture of its own and takes a few frames.
+	for _i in 6 if id.begins_with("ending") else 1: RenderingServer.force_draw(true,.02)
 	var path := dest.path_join(id+".png")
 	var result := root.get_texture().get_image().save_png(path)
 	print("CAPTURE ",id," ",result, " draws ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," primitives ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
@@ -28,6 +32,9 @@ func run() -> void:
 	game._command("back")
 	game._command("settings")
 	await snap("settings")
+	game._command("back")
+	game._command("help")
+	await snap("controls")
 	game._command("back")
 	game.begin()
 	game.curtain = 0
@@ -64,7 +71,7 @@ func run() -> void:
 	game._digit("1")
 	game._digit("1")
 	game._digit("CALL")
-	await snap("call")
+	await snap("call",1.6)
 	game._close()
 	game.use("crt")
 	game._panel_command("act|file_count")
@@ -75,11 +82,11 @@ func run() -> void:
 	await snap("ring")
 	game.use("red")
 	game.dialogue.skip()
-	await snap("red")
+	await snap("red",1.6)
 	game._close()
 	game.use("beige")
 	for d in ["2","1","7","4","CALL"]: game._digit(d)
-	await snap("cal")
+	await snap("cal",1.6)
 	game._panel_command("act|bus_hazard")
 	game._panel_command("act|crossing:Cider")
 	game._panel_command("act|bus_warn")

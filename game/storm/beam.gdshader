@@ -13,7 +13,7 @@ void fragment(){
     float run = 1.-smoothstep(.0,.97,UV.x);
     float v = abs(UV.y-.5)*2.;
     float haze = 1.-smoothstep(.02,1.,v);
-    float core = exp(-v*5.16)*(.368+exp(-14.*UV.x)*1.051);
+    float core = exp(-v*5.16)*(.368+exp(-14.*UV.x)*1.051)*(1.-smoothstep(.68,1.,v));
     ALBEDO = vec3(.692,.799,.884)*(.717+.61*cloud);
     ALPHA = light*run*(haze*haze*.463+core);
     if(COLOR.g>.5 && COLOR.r<.5){
