@@ -12,6 +12,7 @@ uniform sampler2D relief : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D light : repeat_disable, filter_linear;
 uniform sampler2D drops : repeat_enable, filter_linear_mipmap_anisotropic;	// car_rain.py
 uniform float ringing = 0.;
+uniform float answer = 0.;	// The two white lamps of the line test.
 uniform float ajar = 0.;	// The door leaves the place it was traced in.
 uniform bool loose = false;	// The handset was never traced.
 const float MOST = .60;
@@ -90,6 +91,16 @@ void fragment() {
 	float struck = mix(max(0.,dot(n,way)),max(0.,.25+along*(.39+.145*along)),slight);
 	vec3 ring = min(box_ring(p,way),vec3(5.,2.1,.29))*(struck*ringing*smoothstep(1.862,1.880,p.y));
 
+	// The two lamps for the line test lie on either side of that foot and burn upwards.
+	if (answer>0. && p.y>1.862) {
+		for (int i=0; i<2; i++) {
+			vec3 to = vec3(-7.39,1.875,i==0 ? .842 : 1.598)-p;
+			float d = length(to);
+			float side_ = mix(max(0.,dot(n,to)/d),.35,slight);
+			ring += vec3(.93,.97,1.)*(answer*.30*side_*clamp(.04-to.y/d,0.,1.)/(d*d));
+		}
+	}
+
 	// Rain on the outside: drops up close, a film where it runs.
 	float wet = inside ? .10 : 1.;
 	bool lies = abs(flat_.y)>.7;
@@ -162,7 +173,7 @@ void fragment() {
 		float core = pow(max(0.,dot(flat_,v)),3.);
 		seen += vec3(9.,3.6,.42)*(ringing*(.16+1.25*core)*(.55+.45*form.b)*(1.+.6*slope.x));
 	} else if (kind==4.) {
-		seen = vec3(.55)*night_deck(reflect(-v,normalize(n+vec3(.6,0.,0.))))*.8+street(1,p,n,v,.2,vec3(.5))*.4;
+		seen = vec3(.55)*night_deck(reflect(-v,normalize(n+vec3(.6,0.,0.))))*.8+street(1,p,n,v,.2,vec3(.5))*.4+vec3(9.)*answer;
 	}
 	float grey = dot(seen,vec3(.27,.63,.10));
 	seen = mix(vec3(grey),seen,mix(.25,1.,smoothstep(.001,.014,grey)));

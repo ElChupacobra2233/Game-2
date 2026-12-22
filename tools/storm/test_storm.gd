@@ -285,9 +285,12 @@ func _check_lamps(weather: Node3D, cam: Camera3D) -> void:
 	cam.look_at(Vector3(-13.,1.,1.))
 	_check(cam.is_position_in_frustum(reply.lot.get_aabb().get_center()),"West booth lights out of view")
 	_check(reply.lot.visible and not reply.ridge.visible,"Answer did not move to the empty booth")
+	var box: ShaderMaterial = weather._yard.booth._shell
+	_check(is_equal_approx(box.get_shader_parameter("answer"),1.),"White pair burns without touching the booth")
 	_check(is_zero_approx(weather._yard._alarm.light_energy),"White pair triggered amber ringer")
 	weather.sync({"time":1.,"payphone":true})
 	_check(not reply.ridge.visible and not reply.lot.visible,"Answer persisted on restart")
+	_check(is_zero_approx(box.get_shader_parameter("answer")),"Booth still lit by a pair that is out")
 
 func _check_booth(weather: Node3D) -> void:
 	var site = weather._yard.booth
