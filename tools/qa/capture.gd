@@ -97,6 +97,8 @@ func run() -> void:
 	game.curtain = 0
 	await snap("window")
 	game._close()
+	# The lens leaves a half-second curtain. Without this the hall reads as unlit.
+	game.curtain = 0
 	game.hud.task_timer = 0
 	game.player.pitch = -0.1
 	game.player.head.rotation.x = -0.1

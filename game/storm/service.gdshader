@@ -12,14 +12,20 @@ void fragment(){
     vec2 p = vec2(world.x + world.z*.77 + world.y*.31,world.y - world.z * .87 + world.x*.21);
     vec3 n = texture(weather,p * .48).rgb;
     vec3 grain = texture(weather,p * 3.15).rgb;
-    float streaks = texture(weather,p.yx * vec2(.16,.73)).g;
+    vec3 normal = (INV_VIEW_MATRIX * vec4(NORMAL,0.)).xyz;
+    // Water runs down upright faces. On a level one it only pools.
+    float upright = 1.-abs(normal.y);
+    vec2 fall = vec2((world.x*sign(normal.z+.001)+world.z*1.31)*1.7,world.y*.19);
+    float streaks = mix(n.g,texture(weather,fall).g,upright);
     float mud = (1.-smoothstep(-.21,.64,world.y)) * (.43 + .37*n.r);
     float age = (.71 + .21*n.r + .19*grain.r) * (.82+.24*streaks);
     vec3 color = mix(COLOR.rgb,vec3(.11,.093,.061),mud) * age;
-    vec3 normal = (INV_VIEW_MATRIX * vec4(NORMAL,0.)).xyz;
     float facing = smoothstep(.55,.89,normal.y);
     vec3 view = normalize(CAMERA_POSITION_WORLD-world);
-    float wet = .15 + .30 * n.r + facing * .39;
+    // Standing beads and moving runs carry the light. Dry paint stays matte.
+    float run = smoothstep(.56,.82,texture(weather,fall*vec2(2.6,1.)+vec2(0.,TIME*.021)).b)*upright;
+    float bead = smoothstep(.62,.88,grain.g);
+    float wet = clamp(.15 + .30 * n.r + facing * .39 + .34*run + .16*bead,0.,1.);
     float rim = pow(1.-abs(dot(normal,view)), 2.);
     vec3 slick = vec3(.098,.172,.221) * (.49 + .39*flash);
     ALBEDO = color;
@@ -54,6 +60,6 @@ void fragment(){
             EMISSION = mix(EMISSION,road*(1.+flash*.49),.84);
         }
     }
-    ROUGHNESS = clamp(.66 - wet*.5, .16, .76);
+    ROUGHNESS = clamp(.7 - wet*.57, .13, .76);
     METALLIC = .18;
 }

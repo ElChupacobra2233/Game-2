@@ -156,14 +156,18 @@ func _gate() -> void:
 
 func _diesel() -> void:
 	var center := Vector3(3.419,.697,13.11)
-	_yard.rod(center-Vector3.RIGHT*1.44, center+Vector3.RIGHT*1.44,.697,FUEL,24)
+	_yard.rod(center-Vector3.RIGHT*1.44, center+Vector3.RIGHT*1.44,.697,FUEL,40)
 	_mirror.bar(center-Vector3.RIGHT*1.45, center+Vector3.RIGHT*1.45,1.35,FUEL)
 	for s in [-1.,1.]:
 		var p: Vector3 = center + Vector3.RIGHT * 1.43*s
-		_yard.rod(p,p+Vector3.RIGHT*.19*s,.698,FUEL,24,.605)
-		_yard.rod(p+Vector3.RIGHT*.19*s,p+Vector3.RIGHT*.26*s,.603,FUEL,24,.324)
+		# A pressed elliptical head. Seven rings hold the curve at the peephole.
+		for ring in range(7):
+			var from := ring*PI/14.
+			var to := (ring+1)*PI/14.
+			_yard.rod(p+Vector3.RIGHT*.27*sin(from)*s,p+Vector3.RIGHT*.27*sin(to)*s,
+				.698*cos(from),FUEL,40,maxf(.002,.698*cos(to)))
 		var band: Vector3 = center+Vector3.RIGHT*.923*s
-		_yard.rod(band,band+Vector3.RIGHT*.105,.718,IRON,24)
+		_yard.rod(band,band+Vector3.RIGHT*.105,.718,IRON,40)
 		_yard.box(band+Vector3(.054,-.827,0.),Vector3(.17,.875,1.14),IRON)
 		for z in [-.83,.83]:
 			var bollard := center + Vector3(s*1.696,0.,z)

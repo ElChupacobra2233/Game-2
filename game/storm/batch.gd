@@ -44,13 +44,22 @@ func bar(a: Vector3, b: Vector3, width: float, color: Color, depth := -1.) -> vo
 func rod(a: Vector3, b: Vector3, radius: float, color: Color, sides := 8,
 		top_radius := -1.) -> void:
 	var axis := (b - a).normalized()
+	var length := maxf(.0001,a.distance_to(b))
 	var x := axis.cross(Vector3.RIGHT if absf(axis.x) < .8 else Vector3.FORWARD).normalized()
 	var z := x.cross(axis)
 	var r := radius if top_radius < 0. else top_radius
 	var prev := x
 	for i in range(1,sides+1):
 		var dir := x * cos(TAU*i/sides) + z * sin(TAU*i/sides)
-		quad(b+dir*r, b+prev*r, a+prev*radius, a+dir*radius, color)
+		# Round stock is smooth along its side and keeps a hard rim at each cap.
+		var here := (dir*length+axis*(radius-r)).normalized()
+		var there := (prev*length+axis*(radius-r)).normalized()
+		_point(b+dir*r,here,color,Vector2(0.,0.))
+		_point(b+prev*r,there,color,Vector2(1.,0.))
+		_point(a+prev*radius,there,color,Vector2(1.,1.))
+		_point(b+dir*r,here,color,Vector2(0.,0.))
+		_point(a+prev*radius,there,color,Vector2(1.,1.))
+		_point(a+dir*radius,here,color,Vector2(0.,1.))
 		_point(a,-axis,color,Vector2.ZERO)
 		_point(a+dir*radius,-axis,color,Vector2.ZERO)
 		_point(a+prev*radius,-axis,color,Vector2.ZERO)
