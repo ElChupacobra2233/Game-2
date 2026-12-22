@@ -139,7 +139,9 @@ func run() -> void:
 	# for as long as it takes to read.
 	for id in ["names","buttons"]:
 		game.sign_off.takes(game,true)
-		for _i in 8: game._process(.25)
+		for _i in 8:
+			game._process(.25)
+			game.menu.report._process(.25)
 		await snap("ending-"+id)
 	print("Captured.")
 	game.quitting = true
