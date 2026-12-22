@@ -6,8 +6,8 @@ render_mode blend_mix, depth_draw_never, cull_disabled, ambient_light_disabled, 
 // from its own map. Here is what the boot left: mud under the lugs, a stain
 // between them, and beads round the edge.
 uniform sampler2D treads : filter_linear_mipmap_anisotropic, repeat_disable;
-const vec3 SILT = vec3(.032,.0225,.0155);
-const vec3 MUD = vec3(.0105,.0074,.0052);
+const vec3 SILT = vec3(.047,.0335,.0235);
+const vec3 MUD = vec3(.0250,.0181,.0130);
 
 void fragment() {
 	vec4 mark = texture(treads,UV);
@@ -21,7 +21,7 @@ void fragment() {
 	vec3 f0 = vec3(.030);
 	float sole = smoothstep(.44,.60,mark.g);
 	float mud = mark.r;
-	vec3 dirt = mix(SILT,MUD,mud);
+	vec3 dirt = mix(SILT,MUD,mud)*mix(.48,1.,tiled);
 	vec3 seen = dirt*(.15*h.glass+h.lantern+hall_slant(p.z)*h.room);
 	// What stayed in the channels and under the arch is as uneven as the film
 	// round the boot and shows the pane in the same way.
