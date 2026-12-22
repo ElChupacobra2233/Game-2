@@ -135,7 +135,7 @@ func glass(shift) -> float:
 	if data.glass!=FIRST_VISIT: return data.glass
 	var knock:float = shift.state.knock_eta
 	var answer := answered(shift)
-	# The answer reaches him through the glass. The palm comes off first.
+	# The answer carries through the glass. The palm comes off first.
 	if answer>=knock+ARRIVED and answer<INF: return maxf(answer-knock,LETS_GO)+shift.time-answer
 	return maxf(0.,shift.time-knock)
 
@@ -152,7 +152,7 @@ func haste(shift,at_desk:=true) -> Dictionary:
 	var start := began(shift)
 	if shift.time<start or shift.time>=TRUE_TIME or quiet<HELD_BREATH: return {}
 	if not at_desk:
-		# Whoever comes or goes behind the glass does it in his own time.
+		# Nobody behind the glass is hurried in coming or going.
 		var age := glass(shift)
 		if settled<SETTLED or (age>=0. and age<DRY and age!=PALM): return {}
 	return {"rate":clampf((TRUE_TIME-start)/(SITTING if at_desk else STARING),1.,HURRY),"after":1.,"over":2.,"until":TRUE_TIME}
@@ -189,8 +189,8 @@ func frame(dt:float,shift,camera:Camera3D,free:bool) -> void:
 		data.flash = true
 		cue.emit("flash")
 
-## Somebody comes to the glass. With the hall in front of her his shadow has
-## to fall across it in its own time. Behind her back he is simply there.
+## Somebody comes to the glass. With the hall in front of her the shadow has
+## to fall across it in its own time. Behind her back it is simply there.
 func _arrive(shift,dark:bool,age:float) -> bool:
 	var now := glass(shift)
 	if not dark and now>=0. and now<HANDPRINT: return false
@@ -208,20 +208,20 @@ func _sound(shift) -> void:
 	quiet = 0.
 	match id:
 		"step":
-			# He is not out there any more. The bolt has not moved.
+			# Nobody is out there any more. The bolt has not moved.
 			data.glass = HANDPRINT if data.glass>=FINGERTIPS and data.glass<LETS_GO else -1.
 			memory.tracks = true
 			breath.wipe()
 		"whisper":
 			# Half a sentence before the stamp would be worse than none.
 			if shift.time>LATEST: return
-			breath.begin(Breath.SPOKEN,Breath.HIS if somebody(shift) else Breath.BESIDE_THE_BOLT)
+			breath.begin(Breath.SPOKEN,Breath.THEIRS if somebody(shift) else Breath.BESIDE_THE_BOLT)
 	cue.emit(id)
 
 func _visit(dt:float,shift) -> void:
 	if answered(shift)<INF and not data.held and not (data.glass>=0. and data.glass<ARRIVED):
 		data.held = true
-		# He had come back before she answered. Now he lets go as well.
+		# The palm was back before she answered. Now it lets go as well.
 		if data.glass>=0. and data.glass<=PALM:
 			data.glass = LETS_GO
 			breath.begin([],breath.place)
@@ -240,11 +240,11 @@ func _settle(dt:float,camera:Camera3D) -> void:
 	settled = 0.
 
 ## Whoever will not look away hears nothing. Each sound that finds her
-## watching leaves some breath on the glass instead, and nobody behind it. He
-## himself, once he stands there for as long as she looks, only breathes.
+## watching leaves some breath on the glass instead, and nobody behind it.
+## Whoever does stand there for as long as she looks only breathes.
 func _mist(shift,start:float) -> void:
 	if breath.running() or watched<RESTED: return
-	if data.glass==PALM: breath.begin(Breath.CALM,Breath.HIS)
+	if data.glass==PALM: breath.begin(Breath.CALM,Breath.THEIRS)
 	elif data.next<3 and _misted<data.next and shift.time>=due(data.next,start) and not somebody(shift):
 		_misted = data.next
 		quiet = 0.

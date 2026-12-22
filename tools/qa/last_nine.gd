@@ -347,7 +347,7 @@ func in_order() -> void:
 	step(20.-Last.SETTLED)
 	check(glass()==Vector4(1.,1.,1.,0.),"He stays for as long as she looks")
 	check(is_equal_approx(pace(),slowly()),"And the minutes slip by at %.2f to one" % slowly())
-	check(misted()>0. and mouth()==Breath.HIS,"All he does is breathe")
+	check(misted()>0. and mouth()==Breath.THEIRS,"The visitor only breathes")
 	check(game.hud.alert_timer<=0. and game.modal=="" and not game.player.cinematic,"Nothing is asked of her")
 	fastest = Last.HURRY
 	await shot("beat1-chair")
@@ -511,7 +511,7 @@ func looking_away() -> void:
 	step(.1)
 	check(glass().x==1. and misted()==0.,"Now he is there, and has not breathed yet")
 	step(Last.RESTED+1.)
-	check(misted()>.5 and mouth()==Breath.HIS,"Until she keeps looking")
+	check(misted()>.5 and mouth()==Breath.THEIRS,"Until she keeps looking")
 	check(game._save("manual"),"Save with breath on the glass")
 	game._load_slot("manual",false)
 	check(misted()==0. and glass().x==1.,"It is not in the save, he is")

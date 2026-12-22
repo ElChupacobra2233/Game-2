@@ -36,7 +36,9 @@ Reimport after changing textures or meshes. Preserve roughness in the alpha chan
 
 ### Slickers
 
-`python tools/station/coats.py` cuts, sews, hangs and exports the three coats on the vestibule rail in about a quarter of an hour. It needs Mitsuba and g++ and keeps the settled drapes in `build/coats`, so `coats.py models` or `coats.py sheet` can be repeated alone. The same poses always give the same coats. All panels share one sheet: `coat_cloth.png` holds colour and roughness, `coat_relief.png` slope, cavity and standing water, `coat_rain.png` a tile of beads. `coat_stencil.png` holds both prints for the breast. Vertex colour is how much a point sees of the room, the desk lamp, the glass and the lantern. UV2 holds the room and the glass for the lining. Bake again with `models` when a coat moves.
+`python tools/station/coats.py` builds the models and the sheet of the three coats on the vestibule rail in three to four minutes. It needs Mitsuba and g++. The coats are cut, sewn and dropped onto their hooks by a cloth solver in `coat/`, and the three falls that hang in the game are stored in `coat/falls`, because cloth never falls the same way twice when anything about it changes. `coats.py drape` computes new falls into `build/coats`, which then come first and take about half an hour. `look` shows them in clay and `keep` stores them. Run `models` alone when a coat, the desk lamp, the glass or the lantern moves.
+
+All panels share one sheet: `coat_cloth.png` holds colour and roughness, `coat_relief.png` slope, cavity and standing water, `coat_rain.png` a tile of beads. `coat_stencil.png` holds both prints for the breast. Vertex colour is how much a point sees of the room, the desk lamp, the glass and the lantern. UV2 holds the light on the lining, and values above 1.5 mark a hanging drop. `STEEP` in `coat/paint.py` and in `hall_coat.gdshader` must agree. Import the data sheets without `fix_alpha_border`, or Godot paints over whatever lies under alpha 0.
 
 ### Clothes on people
 

@@ -3,9 +3,9 @@ extends RefCounted
 ## itself. Places are metres from the middle of the pane, seen from the room.
 
 const BESIDE_THE_BOLT := Vector2(-.22,-.24)
-## The height of the dispatcher's own mouth, and of his.
+## The height of the dispatcher's own mouth, and of whoever stands outside.
 const HERS := Vector2(-.03,-.14)
-const HIS := Vector2(.045,.05)
+const THEIRS := Vector2(.045,.05)
 ## When a puff comes, how long it lasts, how long it takes to dry, strength.
 const CALM := [Vector4(0.,.9,3.2,.75),Vector4(4.7,1.,3.4,1.),Vector4(9.6,.9,3.,.65)]
 ## The two halves of the sentence as the recording has them.
