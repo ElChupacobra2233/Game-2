@@ -2287,7 +2287,7 @@ func _pin(uv:Vector2) -> void:
 
 func _pane_frame(dt:float) -> void:
 	if leaning and not storm.flashing(): leaning = false
-	var busy:bool = dialogue.busy() or shift.ringing!="" or silence>0. or storm.flashing()
+	var busy:bool = dialogue.busy() or shift.ringing!="" or silence>0. or storm.flashing() or hud.alert_timer>0.
 	if director.beside(dt,shift,modal=="peephole" and porch and lens_time>1.9,busy):
 		leaning = true
 		storm.strike()

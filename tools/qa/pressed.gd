@@ -85,6 +85,12 @@ func run() -> void:
 	game.director.memory.hold = 0.
 	game.storm._next = 60.
 	look()
+	# While words are on the screen, the eyes are on them.
+	game.hud.message("[ The building settles ]",30.)
+	await step(7.)
+	check(not game.director.memory.has("beside") and not game.storm.flashing(),"Not behind a caption")
+	game._close()
+	look()
 	var came := -1.
 	var longest := 0
 	var shown := 0
