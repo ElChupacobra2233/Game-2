@@ -373,3 +373,20 @@ The same seven lines precede the last group on both routes. Three waits shortene
 The untouched waits deserve attention next. They follow the baby at the camp (178.2 seconds), the ward evacuation (172.6), the joke about the shoes (102.0) and the boy’s tag for the rabbit (166.6). Watch for an operator checking the same completed item repeatedly. Ask afterward what they were waiting for. Someone protecting Wren until the promised report may look just as still as someone who has lost track of the shift.
 
 The private timing review pairs each interval with the preceding recording, the next event and a question for the observer. It allows a direct comparison only when both samples contain a long pause after that same cue. The first-time operator should never see those questions or hear the examples before play.
+
+
+## First complete verification of a123f867
+
+**Both desktop exports are blocked at this checkpoint.** The complete standalone run passed 135 of 139 stages. Extended passed 169 of 175. Production packaging stopped before export in both editions. The intake at 924b2113 finished 136 of 151 stages successfully under its original limits. A separate repeat can establish whether a failure is reproducible but does not change that original record.
+
+| Where the check stopped | Investigation |
+| --- | --- |
+| Both editions, reference | Check the first recorded line, directory clearance and transcript with speech hidden. |
+| Both editions, Kit at the table with keyboard and controller | The test reached the confirmation panel when it expected the first call. Trace the exact input that opened it. |
+| Both editions, station equipment | Check how the lamp return fades and whether steady mode leaves a dim reflection. |
+| Extended, acoustic stamp | At 10,040 seconds the test expected only the incoming hazard. Check for another event sharing the stamp. |
+| Extended, pressure | Restoring a handover left a briefing line where the test expected an empty effect queue. Distinguish speech from a new dispatch before changing any expectation. |
+
+The separate Extended run at play speed reached The Long Book and passed all 400 checks. All 364 clips on that route finished. It logged 44 ordinary pauses above 90 seconds, totalling 6,123.7 seconds. Standby was offered throughout. A task was visible for 270.3 seconds. The route ran for 13,415.4 wall seconds under a 20 Hz cap with a virtual PulseAudio output. The process peaked at 918.9 MiB. This test is headless and uses scripted commands.
+
+On the previous candidate ca453a03, six headless controller runs each completed all seven endings. The physical and flat control modes alternated. Both use injected events. On a separate 720p software desktop the standalone game saved and restored the desk at 23:47:04, accepted 6211 and displayed Ora’s answer. The first phone probe accepted an empty display during pickup. I verified the final number by looking at the frame and changed the probe to require the actual sequence of LCD digits before calling.
