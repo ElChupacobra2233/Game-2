@@ -12,6 +12,7 @@ Requires Mitsuba 3 (pip install mitsuba). Nothing here ships. The outputs are
     game/world/finishes/room_faces.png    walls, floor, ceiling and desk top: lamp
     game/world/finishes/room_shares.png   the same faces: tubes, sky, exit, beacon
     game/world/finishes/room_small.png    the same faces: screens, contact, views
+    game/world/finishes/room_view.png     what polished surfaces see of the room
     game/world/room_scale.gdshaderinc     decoding constants
 
 Every source keeps its own layer. The bulb of the desk lamp is the exception:
@@ -59,7 +60,7 @@ PAINT = {
     'cart_Case': (.18, .17, .14), 'cart_Enamel': (.25, .25, .22), 'cart_Rail': (.2, .19, .17),
     'cart_Rubber': (.02, .02, .02), 'cart_Steel': (.3, .29, .27), 'cart_Video': (.03, .03, .03),
     'chair_CountySeat': (.06, .05, .045), 'shader_visitor': (.06, .055, .05), 'shader_brewer': (.12, .12, .12),
-    'shader_hardware': (.14, .14, .12),
+    'shader_room_hardware': (.14, .14, .12),
 }
 CLEAR = {'shader_dial_glass', 'shader_carafe', 'desk_Opal'}
 SHARED = {'plaster', 'panel', 'hall', 'iron', 'oak', 'trim', 'strap', 'acoustic'}
@@ -87,6 +88,14 @@ FIELDS = {
 }
 TILES = ('lamp', 'tint', 'tubes', 'sky', 'exit', 'beacon', 'small')
 
+# Four pictures of the room from above the desk, for reflections. Whatever
+# stands on the desk stays out of them: it is too near for a single picture to
+# serve every place. Each level is as blurred as the gloss that reads it.
+VIEW = np.array([.12, 1.06, .22])
+VIEW_LAYERS = ('lamp', 'tubes', 'sky', 'exit')
+VIEW_LEVELS = {'sharp': (256, 0., (0, 0)), 'satin': (128, .1225, (256, 0)), 'dull': (64, .3025, (256, 128))}
+VIEW_SHEET = (384, 256)
+
 
 def colour(name, stock):
     if name in PAINT:
@@ -111,7 +120,7 @@ class Room(hall.Tracer):
 
     def __init__(self, layer, folder, depth=6):
         self.layer = layer
-        scene = {'type': 'scene'}
+        scene, near = {'type': 'scene'}, set()
         for index, (name, points, stock) in enumerate(hall.read(SOURCE)):
             if name in CLEAR:
                 continue
@@ -138,10 +147,13 @@ class Room(hall.Tracer):
                 if k == 0 and name in GLOW[layer]:
                     item['emitter'] = hall.emitter(GLOW[layer][name])
                 scene[f'part{index}{k}'] = item
+                if name.startswith(('desk_', 'chair_')):
+                    near.add(f'part{index}{k}')
         if layer == 'lamp':
             # A 54 mm opal globe of unit intensity: radiance times its disc.
             scene['bulb'] = {'type': 'sphere', 'center': [float(v) for v in BULB], 'radius': .027,
                              'emitter': hall.emitter(1. / (np.pi * .027**2))}
+            near.add('bulb')
         elif layer == 'sky':
             # Low storm cloud over both window banks, the flooded lot below.
             def far(center, turn, half, value):
@@ -152,6 +164,7 @@ class Room(hall.Tracer):
             scene['west'] = far([-8., 5.2, .24], 90., [9., 4.2], .8)
             scene['drain'] = far([-8., -1.6, .24], 90., [9., 2.6], .13)
         self.scene = mi.load_dict(scene)
+        self.shell = {k: v for k, v in scene.items() if k not in near}
         self.paths = mi.load_dict({'type': 'path', 'max_depth': depth, 'hide_emitters': True})
         self.direct = layer != 'lamp'
         self.seed = 1
@@ -226,6 +239,76 @@ class Room(hall.Tracer):
             value, _, _ = self.paths.sample(self.scene, sampler, ray)
             add(value, d, share, indirect)
         return mean, moment
+
+
+    def picture(self, center, size, samples):
+        """The room as seen from one place, with its lamps and windows in it."""
+        shell = mi.load_dict(self.shell)
+        lens = mi.load_dict({'type': 'path', 'max_depth': 6, 'hide_emitters': False})
+        random = np.random.default_rng(7)
+        total = np.zeros((size * size, 3))
+        rounds = max(1, samples // 16)
+        for turn in range(rounds):
+            jitter = random.random((size, size, 16, 2))
+            y, x = np.mgrid[:size, :size]
+            d = unfold((x[..., None] + jitter[..., 0]) / size, (y[..., None] + jitter[..., 1]) / size).reshape(-1, 3)
+            way = mi.Vector3f(*d.T.astype('f4'))
+            origin = mi.Point3f(*[float(v) for v in center])
+            hit = shell.ray_intersect(mi.Ray3f(origin, way))
+            near = dr.maximum(hit.t - .02, 0.)
+            sampler = mi.load_dict({'type': 'independent'})
+            sampler.seed(1000 + turn, len(d))
+            value, _, _ = lens.sample(self.scene, sampler, mi.RayDifferential3f(mi.Ray3f(origin + way * near, way)))
+            value = dr.select(dr.isfinite(value) & hit.is_valid(), value, 0.)
+            total += np.stack([np.array(v, dtype='float64') for v in value], -1).reshape(size * size, 16, 3).mean(1) / rounds
+        return total.reshape(size, size, 3)
+
+
+def unfold(u, v):
+    """Directions of an octahedral picture, y up. Beyond its edge it folds back."""
+    x, z = np.asarray(u) * 2. - 1., np.asarray(v) * 2. - 1.
+    over = np.abs(x) > 1.
+    x, z = np.where(over, np.sign(x) * 2. - x, x), np.where(over, -z, z)
+    over = np.abs(z) > 1.
+    x, z = np.where(over, -x, x), np.where(over, np.sign(z) * 2. - z, z)
+    y = 1. - np.abs(x) - np.abs(z)
+    under = np.maximum(-y, 0.)
+    d = np.stack([x - np.sign(x) * under, y, z - np.sign(z) * under], -1)
+    return d / np.linalg.norm(d, axis=-1, keepdims=True)
+
+
+def fold(d):
+    d = d / np.abs(d).sum(-1, keepdims=True)
+    x, y, z = np.moveaxis(d, -1, 0)
+    side = lambda v: np.where(v >= 0., 1., -1.)
+    q = np.where((y >= 0.)[..., None], np.stack([x, z], -1), np.stack([(1. - np.abs(z)) * side(x), (1. - np.abs(x)) * side(z)], -1))
+    return q * .5 + .5
+
+
+def gloss(picture, size, width):
+    """The picture as a surface of this gloss reflects it, with a one texel rim."""
+    v, u = np.mgrid[:size, :size]
+    out = unfold((u - .5) / (size - 2), (v - .5) / (size - 2)).reshape(-1, 3)
+    n = picture.shape[0]
+    if width <= 0.:
+        at = fold(out) * n - .5
+        return np.stack([ndimage.map_coordinates(picture[..., i], at.T[::-1], order=1, mode='nearest') for i in range(3)], -1).reshape(size, size, 3)
+    # A wide lobe does not need every texel of the sharp picture.
+    while n > size:
+        n //= 2
+        picture = picture.reshape(n, 2, n, 2, 3).mean((1, 3))
+    y, x = np.mgrid[:n, :n]
+    way = unfold((x + .5) / n, (y + .5) / n).reshape(-1, 3).astype('f4')
+    # The flat octahedron is denser near its corners.
+    extent = np.abs(way).sum(-1)**3
+    source, out = picture.reshape(-1, 3).astype('f4'), out.astype('f4')
+    result = np.zeros((len(out), 3))
+    for start in range(0, len(out), 512):
+        toward = out[start:start + 512] @ way.T
+        half = np.clip(.5 + .5 * toward, 0., 1.)
+        lobe = (width**2 / (half * (width**2 - 1.) + 1.)**2) * np.maximum(toward, 0.) * extent
+        result[start:start + 512] = lobe @ source / lobe.sum(-1, keepdims=True)
+    return result.reshape(size, size, 3)
 
 
 # One chart per plane: size in metres, a map from chart to room, the way in,
@@ -336,6 +419,26 @@ def bake_cells(args, room, cells):
         print(f'  {layer:7} {name:10} {time.time() - start:5.1f} s  buried {buried.mean():.2f}  median {np.median(mean):.2e}', flush=True)
 
 
+def bake_view(args, room, views):
+    layer = room.layer
+    start = time.time()
+    picture = room.picture(VIEW, VIEW_LEVELS['sharp'][0], 64 if args.draft else 512)
+    if layer == 'sky':
+        # Hills and trees stand in front of the bright cloud.
+        size = len(picture)
+        y, x = np.mgrid[:size, :size]
+        d = unfold((x + .5) / size, (y + .5) / size)
+        rise = d[..., 1] / np.hypot(d[..., 0], d[..., 2])
+        turn = np.arctan2(d[..., 0], d[..., 2])
+        ridge = .15 + .035 * np.sin(turn * 5. + .7) + .018 * np.sin(turn * 17.) + .012 * np.sin(turn * 41. + 2.)
+        clear = np.clip((rise - ridge) / .05 + .5, 0., 1.)
+        outside = picture[..., 1] > .5
+        picture = np.where(outside[..., None], picture * (.16 + .84 * clear[..., None]), picture)
+    mean, moment = room.cells(VIEW[None], 1 << 14, 1 << (18 if args.draft else 21))
+    views[layer] = (picture.astype('f4'), mean[0], moment[0])
+    print(f'  {layer:7} view       {time.time() - start:5.1f} s  brightest {picture.max():.2f}  mean {grey(layer, mean)[0]:.2e}', flush=True)
+
+
 def encode(value, scale):
     return np.clip((np.maximum(value, 0.) / scale)**(1 / 3) * 255. + .5, 0, 255).astype('uint8')
 
@@ -353,8 +456,21 @@ def territory(points):
     return {'strip': strip, 'cctv': video, 'crt': 1. - np.maximum(strip, video)}
 
 
-def pack(faces, cells):
+def pack(faces, cells, views):
     scale = {}
+    # Reflections --------------------------------------------------------
+    sheet = np.zeros((VIEW_SHEET[1], VIEW_SHEET[0], 4), 'uint8')
+    lean_seen, mean_seen = [], []
+    for i, layer in enumerate(VIEW_LAYERS):
+        picture, mean, moment = views[layer]
+        tiles = {k: grey(layer, gloss(picture, size, width)) for k, (size, width, _) in VIEW_LEVELS.items()}
+        scale['view', layer] = max(float(v.max()) for v in tiles.values())
+        for k, (size, _, (x, y)) in VIEW_LEVELS.items():
+            sheet[y:y + size, x:x + size, i] = encode(tiles[k], scale['view', layer])
+        mean_seen.append(grey(layer, mean))
+        lean_seen.append(moment / max(mean_seen[-1], 1e-9))
+    lean_seen = np.array(lean_seen)
+    Image.fromarray(sheet, 'RGBA').save(FINISHES / 'room_view.png', optimize=True)
     # Volumes -------------------------------------------------------------
     for name, (origin, step, (nx, ny, nz), columns) in FIELDS.items():
         z, y, x = np.mgrid[:nz, :ny, :nx]
@@ -429,6 +545,7 @@ const vec3 {key}_CELLS = vec3({vector(FIELDS[name][2])});
 const float {key}_LAMP = {vector([scale[name, 'lamp']])};
 const vec4 {key}_SCALE = vec4({vector(scale[name, k] for k in ('tubes', 'sky', 'exit', 'beacon'))});
 const float {key}_SMALL = {vector([scale[name, 'small']])};''' for key, name in (('ROOM_FIELD', 'room_field'), ('ROOM_FINE', 'room_desk')))
+    tiles = '\n'.join(f'const vec3 ROOM_{k.upper()} = vec3({vector([*at, size])});' for k, (size, _, at) in VIEW_LEVELS.items())
     (ROOT / 'game/world/room_scale.gdshaderinc').write_text(f'''// Written by tools/station/office_light.py with the maps that it describes.
 const float ROOM_TILES = {len(TILES)}.;
 const float ROOM_TINT = {1. / TINT_SCALE:.6g};
@@ -438,8 +555,18 @@ const vec4 ROOM_FACE_SCALE = vec4({vector(scale['face', k] for k in ('tubes', 's
 const float ROOM_FACE_SMALL = {vector([scale['face', 'small']])};
 // Offset and size of each chart in the three face sheets.
 {charts}
+// The pictures for reflections: where they were taken, the brightest value of
+// each source, and the mean and the lean of its light at that place.
+const vec3 ROOM_VIEW = vec3({vector(VIEW)});
+const vec2 ROOM_VIEW_SHEET = vec2({vector(VIEW_SHEET)});
+{tiles}
+const vec4 ROOM_VIEW_SCALE = vec4({vector(scale['view', k] for k in VIEW_LAYERS)});
+const vec4 ROOM_VIEW_MEAN = vec4({vector(mean_seen)});
+const vec4 ROOM_VIEW_X = vec4({vector(lean_seen[:, 0])});
+const vec4 ROOM_VIEW_Y = vec4({vector(lean_seen[:, 1])});
+const vec4 ROOM_VIEW_Z = vec4({vector(lean_seen[:, 2])});
 ''')
-    for key in (*FIELDS, *sheets):
+    for key in (*FIELDS, *sheets, 'room_view'):
         print(f'  {key}.png {(FINISHES / (key + ".png")).stat().st_size / 1e6:.2f} MB')
 
 
@@ -452,28 +579,31 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--draft', action='store_true')
     parser.add_argument('--layers', default=','.join(LAYERS), help='trace only these again')
-    parser.add_argument('--only', choices=['faces', 'cells'])
+    parser.add_argument('--only', choices=['faces', 'cells', 'views'])
     parser.add_argument('--pack', action='store_true', help='write the maps from the last bake')
     args = parser.parse_args()
     if not SOURCE.exists():
         sys.exit('Export the room first: godot --headless --path game -s ../tools/station/office_light.gd')
-    faces, cells = {}, {}
+    faces, cells, views = {}, {}, {}
     if CACHE.exists():
         kept = np.load(CACHE, allow_pickle=True)
         faces, cells = kept['faces'].item(), kept['cells'].item()
+        views = kept['views'].item() if 'views' in kept else {}
     if not args.pack:
         with tempfile.TemporaryDirectory() as folder:
             for layer in args.layers.split(','):
                 start = time.time()
                 room = Room(layer, folder)
-                if args.only != 'cells':
+                if args.only in (None, 'faces'):
                     bake_faces(args, room, faces)
-                if args.only != 'faces':
+                if args.only in (None, 'cells'):
                     bake_cells(args, room, cells)
+                if args.only in (None, 'views') and layer in VIEW_LAYERS:
+                    bake_view(args, room, views)
                 # Keep finished layers if a later one is interrupted.
-                np.savez(CACHE, faces=np.array(faces, dtype=object), cells=np.array(cells, dtype=object))
+                np.savez(CACHE, faces=np.array(faces, dtype=object), cells=np.array(cells, dtype=object), views=np.array(views, dtype=object))
                 print(f'{layer} {time.time() - start:.0f} s', flush=True)
-    pack(faces, cells)
+    pack(faces, cells, views)
 
 
 if __name__ == '__main__':

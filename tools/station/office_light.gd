@@ -7,6 +7,7 @@ extends SceneTree
 ## running game at the start of a shift, in its resting pose.
 
 const Structure := preload("res://../tools/station/radiance.gd").Structure
+const Stock := preload("res://world/stock.gd")
 const SKIP := ["WiredGlass","Door sweep","BulbScatter","ScarletContact","IvoryContact","North glass","West glass"]
 const SKIP_FINISH := ["contact","bar","track","leak","coffee_ring"]
 ## Moving parts that must not leave a permanent shadow in the light.
@@ -30,7 +31,7 @@ func _add(key: String, pose: Transform3D, mesh: Mesh, surface: int) -> void:
 		groups[key][1].append((turn*normals[i]).normalized())
 
 func _describe(key: String, m: Material) -> void:
-	if stock.has(key) or not m is StandardMaterial3D: return
+	if stock.has(key) or not (m is StandardMaterial3D or m is Stock): return
 	stock[key] = {"color":m.albedo_color.to_html(false),"rough":m.roughness,"metal":m.metallic,
 		"texture":m.albedo_texture.resource_path if m.albedo_texture else "",
 		"emission":m.emission.to_html(false) if m.emission_enabled else "",
@@ -62,6 +63,7 @@ func _dump() -> void:
 			var shown: Material = item.get_active_material(surface)
 			if shown is StandardMaterial3D and (shown.transparency or shown.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED): continue
 			var key := finish.resource_name if finish and finish.resource_name!="" else ""
+			if key=="" and shown is Stock: key = "plain_"+String(item.name)
 			if key=="" and shown is ShaderMaterial: key = "shader_"+shown.shader.resource_path.get_file().get_basename()
 			if key=="" and shown is StandardMaterial3D: key = "plain_"+String(item.name)
 			if key.begins_with("shader_") and key.trim_prefix("shader_") in ["coffee","corona","lead_contact","dial_glass","level_glass","kit_window","carafe"]: continue

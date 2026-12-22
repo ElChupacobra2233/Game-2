@@ -25,6 +25,8 @@ class Structure extends "res://world/station.gd":
 		if mat is StandardMaterial3D:
 			if mat.transparency or mat.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED: return
 			key = mat.resource_name
+		elif mat is Stock:
+			key = mat.resource_name
 		elif mat is ShaderMaterial:
 			key = "shader_"+mat.shader.resource_path.get_file().get_basename()
 			if key in ["shader_boot","shader_payroll_glass","shader_claim"]: return

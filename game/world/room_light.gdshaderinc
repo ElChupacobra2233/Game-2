@@ -26,6 +26,7 @@ global uniform sampler3D room_desk : filter_linear, repeat_disable;
 global uniform sampler2D room_faces : filter_linear, repeat_disable;
 global uniform sampler2D room_shares : filter_linear, repeat_disable;
 global uniform sampler2D room_small : filter_linear, repeat_disable;
+global uniform sampler2D room_view : filter_linear, repeat_disable;
 global uniform vec4 room_power;		// Lamp, ceiling tubes, sky, exit unit.
 global uniform vec4 room_glow;		// Alert lens, terminal, monitor, map lamp.
 
@@ -38,6 +39,11 @@ const vec3 ROOM_CRT = vec3(1.,.52,.13);
 const vec3 ROOM_VIDEO = vec3(.62,.92,.86);
 const vec3 ROOM_STRIP = vec3(1.,.62,.28);
 const vec3 ROOM_BULB = vec3(.485,1.1032,-.149);
+const vec3 ROOM_LOW = vec3(-3.7,0.,-1.7);
+const vec3 ROOM_HIGH = vec3(3.7,2.85,4.);
+// The sky layer is set for the light it leaves in the room. The panes that
+// can be seen are darker than that.
+const float ROOM_PANES = .4;
 // Lights that cast live shadows carry this value in light_specular.
 const float ROOM_SHADOWED = 1.09375;
 
@@ -71,6 +77,9 @@ vec3 room_radiance(vec3 s) {
 struct RoomLight {
 	vec3 falling;	// Radiance of a white, open surface.
 	vec3 around;	// Dim radiance from the direction of a reflection.
+	vec4 toward;	// The same for lamp, tubes, sky and exit unit, per unit of each.
+	vec3 warm;		// What the lamp has become after its bounces.
+	vec3 other;		// The share of the small sources in it.
 	float contact;
 };
 
@@ -92,6 +101,10 @@ vec3 room_lobe(vec4 cell, float scale, vec3 n, vec3 g, vec3 r) {
 	vec3 q = .5+.5*vec3(dot(lean,n),dot(lean,g),dot(lean,r))/k;
 	float a = (1.-k)/(1.+k);
 	return mean*(a+(1.-a)*(2.+2.*k)*pow(max(q,vec3(0.)),vec3(1.+2.*k)));
+}
+
+vec3 room_mix(vec4 toward, vec3 warm) {
+	return warm*toward.x+ROOM_TUBES*room_power.y*toward.y+ROOM_SKY*room_power.z*toward.z+ROOM_EXIT*room_power.w*toward.w;
 }
 
 // Three small sources share one layer, because their light hardly overlaps.
@@ -151,8 +164,10 @@ RoomLight room_volume(bool fine, vec3 p, vec3 g, vec3 n, vec3 r, out vec3 turn, 
 	RoomLight light;
 	light.falling = tint*lamp.x+ROOM_TUBES*room_power.y*tubes.x+ROOM_SKY*room_power.z*sky.x
 			+ROOM_EXIT*room_power.w*sign.x+ROOM_ALERT*room_glow.x*alert.x+little*small.x;
-	light.around = tint*lamp.z+ROOM_TUBES*room_power.y*tubes.z+ROOM_SKY*room_power.z*sky.z
-			+ROOM_EXIT*room_power.w*sign.z+ROOM_ALERT*room_glow.x*alert.z+little*small.z;
+	light.toward = vec4(lamp.z,tubes.z,sky.z,sign.z);
+	light.warm = tint;
+	light.other = ROOM_ALERT*room_glow.x*alert.z+little*small.z;
+	light.around = room_mix(light.toward,tint)+light.other;
 	light.contact = 1.;
 	// How far a groove or a grain turns each source up or down.
 	turn = clamp(vec3(lamp.x,tubes.x,sky.x)/max(vec3(lamp.y,tubes.y,sky.y),vec3(1e-9)),vec3(0.),vec3(2.4));
@@ -173,6 +188,9 @@ RoomLight room_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 			RoomLight far = room_volume(false,p,g,n,r,a,b);
 			light.falling = mix(far.falling,light.falling,fine);
 			light.around = mix(far.around,light.around,fine);
+			light.toward = mix(far.toward,light.toward,fine);
+			light.warm = mix(far.warm,light.warm,fine);
+			light.other = mix(far.other,light.other,fine);
 		}
 	} else {
 		light = room_volume(false,p,g,n,r,turn,turn_red);
@@ -190,6 +208,36 @@ RoomLight room_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 		light.contact = lamp.a;
 	}
 	return light;
+}
+
+vec4 room_picture(vec2 at, vec3 tile) {
+	vec4 seen = textureLod(room_view,(tile.xy+1.+at*(tile.z-2.))/ROOM_VIEW_SHEET,0.);
+	return seen*seen*seen*ROOM_VIEW_SCALE;
+}
+
+// The volume knows how much light comes from about there. A polished face also
+// shows where it comes from: the panes, the lamps behind their louvres, a wall.
+// The picture was taken above the desk, so follow the reflection to the wall
+// it meets and look there. The volume then says whether something is in the way.
+vec4 room_polish(vec3 p, vec3 r, float grit, float open, vec4 toward) {
+	vec3 side = step(0.,r);
+	vec3 wall = (mix(ROOM_LOW,ROOM_HIGH,side)-p)/(mix(vec3(-1.),vec3(1.),side)*max(abs(r),vec3(1e-4)));
+	vec3 d = normalize(p+r*max(0.,min(wall.x,min(wall.y,wall.z)))-ROOM_VIEW);
+	// Dull faces and whatever looks down at the desk keep the soft answer.
+	float share = (1.-smoothstep(.42,.6,grit))*smoothstep(-.36,-.1,d.y);
+	if (share<=0.) return toward;
+	vec2 at = d.xz/(abs(d.x)+abs(d.y)+abs(d.z));
+	if (d.y<0.) at = (1.-abs(at.yx))*mix(vec2(-1.),vec2(1.),step(0.,at));
+	at = at*.5+.5;
+	vec4 seen = grit<.35 ? mix(room_picture(at,ROOM_SHARP),room_picture(at,ROOM_SATIN),smoothstep(.1,.35,grit))
+			: mix(room_picture(at,ROOM_SATIN),room_picture(at,ROOM_DULL),smoothstep(.35,.55,grit));
+	seen.z *= ROOM_PANES;
+	vec4 k = clamp(sqrt(ROOM_VIEW_X*ROOM_VIEW_X+ROOM_VIEW_Y*ROOM_VIEW_Y+ROOM_VIEW_Z*ROOM_VIEW_Z),vec4(.001),vec4(.97));
+	vec4 q = .5+.5*(ROOM_VIEW_X*d.x+ROOM_VIEW_Y*d.y+ROOM_VIEW_Z*d.z)/k;
+	vec4 a = (1.-k)/(1.+k);
+	vec4 due = ROOM_VIEW_MEAN*(a+(1.-a)*(2.+2.*k)*pow(max(q,vec4(0.)),1.+2.*k));
+	seen *= smoothstep(vec4(.03),vec4(.4),toward/due)*open;
+	return mix(toward,seen,share);
 }
 
 // The bulb's own light without its live shadows, for steam and fine hair.
@@ -233,10 +281,18 @@ RoomSurface room_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 	RoomSurface s;
 	s.mirror = mix(vec3(.04),colour,metal);
 	s.base = colour*(1.-metal)*cavity;
+	// A bevel or a scratch finer than a pixel turns its highlight into dots.
+	// Widen the gloss by as much as the normal changes from pixel to pixel.
+	vec3 across = dFdx(n);
+	vec3 down = dFdy(n);
+	float spread = min(.5*(dot(across,across)+dot(down,down)),.18);
 	s.grit = clamp(rough,.06,1.);
+	s.grit = sqrt(sqrt(min(1.,s.grit*s.grit*s.grit*s.grit+spread)));
 	float facing = clamp(dot(n,v),.03,1.);
 	vec3 fresnel = s.mirror+(max(vec3(1.-s.grit),s.mirror)-s.mirror)*pow(1.-facing,5.);
-	s.seen = s.base*light.falling+fresnel*light.around*mix(cavity,1.,.3)+glow;
+	vec4 toward = room_polish(room_position,r,s.grit,smoothstep(.1,.75,light.contact),light.toward);
+	vec3 around = room_mix(toward,light.warm)+light.other;
+	s.seen = s.base*light.falling+fresnel*around*mix(cavity,1.,.3)+glow;
 	s.seen = max(vec3(0.),s.seen*(1.+room_grain(pixel)*.05));
 	return s;
 }

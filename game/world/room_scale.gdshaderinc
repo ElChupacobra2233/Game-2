@@ -24,3 +24,15 @@ const vec4 ROOM_EAST = vec4(0.56628788,0.18454259,0.43181818,0.17981073);
 const vec4 ROOM_FLOOR = vec4(0.0018939394,0.36750789,0.56060606,0.35962145);
 const vec4 ROOM_CEILING = vec4(0.56628788,0.36750789,0.42045455,0.26971609);
 const vec4 ROOM_DESK = vec4(0.0018939394,0.73028391,0.80018939,0.26735016);
+// The pictures for reflections: where they were taken, the brightest value of
+// each source, and the mean and the lean of its light at that place.
+const vec3 ROOM_VIEW = vec3(0.12,1.06,0.22);
+const vec2 ROOM_VIEW_SHEET = vec2(384.,256.);
+const vec3 ROOM_SHARP = vec3(0.,0.,256.);
+const vec3 ROOM_SATIN = vec3(256.,0.,128.);
+const vec3 ROOM_DULL = vec3(256.,128.,64.);
+const vec4 ROOM_VIEW_SCALE = vec4(0.18670259,0.9038295,1.,0.83306444);
+const vec4 ROOM_VIEW_MEAN = vec4(0.11497628,0.0033148483,0.060168219,0.00045825684);
+const vec4 ROOM_VIEW_X = vec4(0.50373619,0.068123769,-0.25870046,-0.021686901);
+const vec4 ROOM_VIEW_Y = vec4(-0.19750616,0.61287358,0.1725737,0.26786384);
+const vec4 ROOM_VIEW_Z = vec4(-0.58327439,0.33893033,-0.67206401,0.75767259);

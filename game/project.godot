@@ -43,6 +43,10 @@ room_small={
 "type": "sampler2D",
 "value": "res://world/finishes/room_small.png"
 }
+room_view={
+"type": "sampler2D",
+"value": "res://world/finishes/room_view.png"
+}
 room_power={
 "type": "vec4",
 "value": Vector4(0.9, 18, 0.3, 26)
