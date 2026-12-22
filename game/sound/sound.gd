@@ -143,6 +143,8 @@ var _open := ""
 var _open_age := 0.
 var _feeds := {}
 var _alone := false
+# How much of the room is left. The closing music does not fall back with it.
+var _presence := 1.0
 var _recovery := .68
 var _variant: Dictionary = {}
 
@@ -296,6 +298,7 @@ func _loop(id: String, file: String, at := Vector3.INF, reach := 1.0, offset := 
 	_tracks[id] = player
 
 func _mix(id: String, gain: float, delta: float) -> void:
+	gain *= _presence
 	if _tracks.has(id):
 		var player = _tracks[id]
 		var previous: float = player.volume_linear
@@ -743,7 +746,7 @@ func _soften_thunder(delta: float, quiet: bool, speaking: bool) -> void:
 	# down smoothly and let it die there, even if the player skips the line.
 	if not is_instance_valid(_rumble) or not _rumble.playing:
 		return
-	var gain := .045 if quiet else (.17 if speaking else .69)
+	var gain := .045 if quiet else (.17 if speaking else .69) * _presence
 	if _rumble.volume_linear > gain:
 		_rumble.volume_linear = lerpf(_rumble.volume_linear, gain, 1. - exp(-delta/.047))
 
@@ -1019,10 +1022,8 @@ func _process(delta: float) -> void:
 	_soften_thunder(delta, quiet or silent, speaking)
 	if quiet:
 		target = minf(.36, target)
+	_presence = lerpf(_presence, .07 if _alone else 1., 1. - exp(-delta/(1.3 if _alone else _recovery)))
 	var duration := 0.055 if target < _duck else _recovery
-	if _alone and not silent:
-		target = minf(.07, target)
-		duration = 1.3
 	if absf(_duck - target) > 0.0001:
 		_duck = lerpf(_duck, target, 1.0 - exp(-delta/duration))
 		_level("weather", _vol_weather * _duck)

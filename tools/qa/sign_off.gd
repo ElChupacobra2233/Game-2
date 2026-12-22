@@ -161,6 +161,11 @@ func hang_up(kind:String,hand:String,line:String) -> void:
 	step(.5)
 	buttons(kind)
 
+## What is left of the rain on the roof by the time it reaches the ear.
+func rain() -> float:
+	var mix = game.sound
+	return mix._tracks.roof.volume_linear/((.28-.105*mix._hall)*mix._rain)*AudioServer.get_bus_volume_linear(mix._index("weather"))/mix._vol_weather
+
 func room() -> void:
 	# The weather falls back behind the line, stops with it, then returns.
 	opening("low_water")
@@ -170,16 +175,16 @@ func room() -> void:
 	for i in 160:
 		game.sound._process(.05)
 		if i>60: levels.append(linear_to_db(game.sound._feeds.keys()[0].volume_linear))
-	check(absf(game.sound._duck-.07)<.01,"room behind the line "+str(game.sound._duck))
+	check(absf(rain()-.07)<.01,"room behind the line %.3f"%rain())
 	check(levels.max()-levels.min()>1.5 and levels.max()-levels.min()<4.,"the line keeps moving %.2f dB"%[levels.max()-levels.min()])
 	game.sound.thunder_at(Vector3(0,4,-12))
 	check(thunders()==0,"no thunder over it")
 	hurry()
 	tap("use")
 	for i in 20: game.sound._process(.05)
-	check(game.sound._duck<.001,"nothing at all after the click")
+	check(rain()<.001,"nothing at all after the click")
 	for i in 200: game.sound._process(.05)
-	check(game.sound._duck>.9,"the room comes back")
+	check(rain()>.9,"the room comes back %.2f"%rain())
 	game.sound.thunder_at(Vector3(0,4,-12))
 	check(thunders()==1,"and the storm with it")
 	# Without a line it falls back all the same, and returns with the buttons.
@@ -187,13 +192,18 @@ func room() -> void:
 	for i in 20: game.sound._process(.1)
 	play_out()
 	for i in 160: game.sound._process(.05)
-	check(absf(game.sound._duck-.07)<.01 and game.sound._feeds.is_empty(),"room behind the report "+str(game.sound._duck))
+	check(absf(rain()-.07)<.01 and game.sound._feeds.is_empty(),"room behind the report %.3f"%rain())
 	step(reading("carbon")+.1)
 	check(shots_of("hangup")==0 and shots_of("clear")==0,"nothing to put down")
 	for i in 10: game.sound._process(.05)
-	check(game.sound._duck<.3,"no hurry %.2f"%game.sound._duck)
+	check(rain()<.3,"no hurry %.2f"%rain())
 	for i in 200: game.sound._process(.05)
-	check(game.sound._duck>.9,"the room is back behind the buttons")
+	check(rain()>.9,"the room is back behind the buttons %.2f"%rain())
+	# Thunder already on its way over goes with the rest of the weather.
+	game.sound.thunder_at(Vector3(0,4,-12))
+	game.sound.hold_line("",true)
+	for i in 120: game.sound._process(.05)
+	check(game.sound._rumble.playing and game.sound._rumble.volume_linear<.07,"the thunder rolls off %.2f"%game.sound._rumble.volume_linear)
 
 func score() -> void:
 	opening("chorus")
@@ -206,6 +216,12 @@ func score() -> void:
 	check(not game.sound._score._score.playing,"silence first")
 	for i in 60: game.sound._process(.05)
 	check(game.sound._score._score.playing,"then the closing cue")
+	# With nobody to wait for it starts on the last picture and has it alone.
+	opening("county_line")
+	play_out()
+	for i in 200: game.sound._process(.05)
+	var cue:AudioStreamPlayer = game.sound._score._score
+	check(cue.playing and cue.volume_linear*AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(cue.bus))>.4*game.sound._vol_weather and rain()<.08,"the closing cue without the rain %.2f %.2f"%[cue.volume_linear,rain()])
 
 func run() -> void:
 	game = preload("res://main.tscn").instantiate()
