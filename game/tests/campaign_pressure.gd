@@ -259,10 +259,21 @@ func field_tapes() -> void:
                 impacts.clear()
                 s.act(code)
                 verify(lines==issued.get(index,[]) and impacts.is_empty(),"only the selected take "+code)
-                for cue in lines:
-                    verify(not s.listens_for(cue),"handover has no dispatch effects "+cue)
                 before.state.voice=s.state.voice
                 verify(before==s.dump(),"recordings cannot operate the board "+code)
+                # Finishing June's line can record her wedding detail. Replays
+                # must keep the first receipt and cannot issue an order or log
+                # a second report. Starting the tape alone earns nothing.
+                for cue in lines:
+                    var wedding:bool=cue=="c2_transfer_3"
+                    verify(s.listens_for(cue)==wedding,"only June's handover detail has a receipt "+cue)
+                    if wedding:
+                        var receipt:String="heard:"+cue
+                        if not before.state.seen.has(receipt):
+                            before.state.seen[receipt]=before.time
+                        s.act(receipt)
+                        verify(s.dump()==before and impacts.is_empty() and lines==issued.get(index,[]),
+                            "hearing June can only record the first evidence time "+name)
             s.act("mail_back")
             lines.clear()
             s.act("transfer:2")
