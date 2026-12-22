@@ -758,7 +758,7 @@ func nobody_answers() -> void:
 	check(fastest<=1.001,"In real time")
 	step(5.)
 	check(fastest>4.,"Then the wait starts by itself")
-	until_time(STAMP)
+	until_time(STAMP,LONG)
 	check(ids()==["handle","step","breath","hush","whisper"],"The same night without an answer "+str(ids()))
 	check(game.shift.ending_id=="nine_minutes" and game.shift.time==STAMP,"The same end")
 	# Going to the door in the middle of it keeps the times already set.
