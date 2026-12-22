@@ -25,3 +25,6 @@ LAMP_AT = np.array([4.118, 2.214])
 
 # The emergency lens looks into the room from above the doorway.
 LENS = np.array([1.112, 2.412, 5.63])
+
+# Where the pipes on the meter cabinet meet the slab. _racks() ends them at 2.66.
+RISERS = ((3.492, 4.298), (3.777, 4.298))

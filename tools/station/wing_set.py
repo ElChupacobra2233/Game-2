@@ -366,6 +366,15 @@ def services():
     conduit(fx, [(PIPES[2][0], RAIL+.0349, 5.2230), (PIPES[2][0]+.055, RAIL+.0349, 5.2230), (PIPES[2][0]+.12, y, 5.2230), (2.1700, y, 5.2230)], .0100, "zinc", [((1.71, y, 5.2230), (1, 0, 0))], 392, 10)
     for sx in (1.49, 1.94):
         for stock, m in strap(fx, None, .0100, "x", up=.0040): fx.add(stock, m.turn("z", 180).turn("y", 90).move(sx, y, 5.2230))
+    # Two pipes of the meter cabinet go on through the slab. The third ends in
+    # the ladder, where its wires come down.
+    for k, (x, z) in enumerate(plan.RISERS):
+        r = .0380
+        fx.add("grille", tube([(x, 2.6460, z), (x, 2.7500, z), (x, H, z)], r, n=18, e=.8).shade(dirt(394+k, .12, .3)))
+        fx.add("grille", lathe([(r, -.0290), (r+.0052, -.0280), (r+.0052, .0280), (r, .0290)], 18, .0012).kept(.25).shade(dirt(396+k, .06, .3)).move(x, 2.6640, z))
+        ragged = lumps(398+k, .030)
+        ring = lathe([(r-.001, -.0100), (r+.0150, -.0085), (r+.0330, -.0016), (r+.0350, .0010)], 26, .0008)
+        fx.add("mortar", ring.warp(lambda p: p+np.stack([.004*ragged(p), 0*p[:, 0], .004*ragged(p+3)], 1)).shade(.75).move(x, H, z))
 
 
 def upright(m, y, z, x):
