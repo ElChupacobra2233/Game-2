@@ -244,6 +244,7 @@ func _interface() -> void:
 		layer.add_child(panel)
 		panel.command.connect(_command)
 		panel.adjustment.connect(_adjust)
+	feed.visibility_changed.connect(func(): resolution.limit(feed.LINES if feed.is_visible_in_tree() else 0.))
 	documents.pin_at.connect(_pin)
 	documents.approach_at.connect(_approach)
 	documents.changed_notes.connect(_write_note)

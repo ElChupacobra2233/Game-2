@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 HOME = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(HOME / 'tools/storm'), str(HOME / 'tools/storm/figure')]
@@ -79,7 +80,16 @@ def main(again=False):
     head = lambda *q: j['atlas'] + fr['head'] @ np.array(q)
     dark = lambda q: flesh.blend(flesh.blend(flesh.cone(q, head(0, .085, -.030), head(0, .098, .010), .084, .074), flesh.cone(q, head(0, .02, .026), head(0, -.010, .050), .054, .040), .04),
                                  flesh.cone(q, j['nape'] + [0, -.05, .010], j['atlas'], .064, .056), .03)
-    for shape, lo, hi, step, share in ((dark, j['nape'] - [.15, .16, .15], j['atlas'] + [.15, .24, .24], .013, .45),):
+    # The hood has settled on the head. The felt keeps a finger's breadth inside of it, or the crown would show a hole.
+    hood = np.unique(c.part[np.isin(np.array(c.names)[c.panel], ['hood_l', 'hood_r', 'hood_m'])])
+    out = finish.normals(x, c.face)[hood]
+    out = out * np.sign(((x[hood] - head(0, .08, 0)) * out).sum(1).mean())
+    near = cKDTree(x[hood])
+
+    def felt(q):
+        k = near.query(q)[1]
+        return np.maximum(dark(q), ((q - x[hood][k]) * out[k]).sum(-1) + .013)
+    for shape, lo, hi, step, share in ((felt, j['nape'] - [.15, .16, .15], j['atlas'] + [.15, .24, .24], .013, .45),):
         node.shape(lambda q, s=shape: s(turned(q)), turned(hi) * [1, 0, 1] + [0, lo[1], 0], turned(lo) * [1, 0, 1] + [0, hi[1], 0], step, share, model.HAIR, FELT, .95, material='Felt')
     flat = lambda part: part.update(uv2=np.broadcast_to(atlas.at_flat, (len(part['p']), 2)).copy())
     hang = dict(index=(20, 30, 16, 4), middle=(26, 36, 20, 1), ring=(30, 40, 22, -2), little=(34, 42, 24, -6), thumb=dict(out=8, down=30, bend=(14, 22), roll=12))

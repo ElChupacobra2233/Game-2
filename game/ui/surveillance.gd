@@ -4,6 +4,7 @@ const Watch := preload("res://watch/monitor.gd")
 const NAMES := ["MOTOR POOL","SOUTH ENTRY","DISPATCH"]
 const SITES := ["SPUR","DAM","GRANGE","TOWER"]
 const MOUNTS := [Vector3(3.52,2.5,-2.08),Vector3(0.81,2.46,8.44),Watch.MOUNT]
+const LINES := 480.		# Both fields together.
 const TARGETS := [Vector3(-0.36,0.55,-9.2),Vector3(-0.51,0.61,14.1),Watch.AIM]
 var channel := 0
 var remote := false
@@ -70,6 +71,7 @@ func _switch(index:int,reduced:bool,field:bool) -> void:
 	age = 0
 	roll = 0.17
 	material_fx.set_shader_parameter("reduced",reduced)
+	material_fx.set_shader_parameter("desk",channel==2 and not remote)
 	camera_name.text = ("LINK" if remote else "CAM")+" %02d    %s" % [channel+1,names[channel]]
 	description.visible = remote
 	var width := 848/(names.size()+1)
