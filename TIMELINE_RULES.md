@@ -76,7 +76,7 @@ Eyes that never leave the door keep all three from happening. When the time of o
 
 The figure in the lot belongs to both editions. It appears once, from the first ring until the voice has finished. Hanging up, the window view, a loss of power or ninety seconds end it as well.
 
-A save keeps the next sound, the moment at the glass, the answer and the spent flash. Damaged values start the wait again. A shift saved before this rule loads with a dry floor and the bolt still to be answered. After a load, a whisper that can no longer finish before the stamp stays silent.
+A save keeps the next sound, the moment at the glass, the answer and the spent flash. Damaged values start the wait again. A shift saved before this rule loads with a dry floor and the bolt still to be answered. After a load, a whisper that can no longer finish before the stamp stays silent. The stamp itself cuts off any tape, call or radio that is still playing, so that the closing scene never waits for it.
 
 ## Verification
 
