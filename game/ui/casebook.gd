@@ -131,6 +131,7 @@ func _lamp_over(m)->void:
 	lamp.material.set_shader_parameter("field",place)
 	lamp.material.set_shader_parameter("page",place)
 	lamp.material.set_shader_parameter("steady",1.)
+	lamp.material.set_shader_parameter("film",m.film)
 
 func _draw_right(m,book,chain:Array[Button])->void:
 	if reports.is_empty():

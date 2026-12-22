@@ -325,6 +325,7 @@ func end_card(text:String, chapter:String, cue:String="", shift=null, remarks:=[
 		if names.size()+remarks.size()>0: _names(names.slice(-8),remarks)
 	else:
 		report = Report.new()
+		report.film = film
 		report.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		place(report,page,Rect2(0,0,1280,720))
 		report.fill_in(chapter+"  /  "+title,words,shift)

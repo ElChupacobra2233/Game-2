@@ -57,6 +57,7 @@ var view:SubViewport
 var ground:Control
 var _face:FontFile
 var _dice := RandomNumberGenerator.new()
+var film := 0.	# Grain, see film.gdshaderinc.
 var _frames := 0
 var _way := 0.	# 1 once the first sheet is out of the way.
 var _sheet := TextureRect.new()
@@ -88,6 +89,7 @@ func fill_in(subject:String,narrative:String,shift) -> void:
 	_light.material.set_shader_parameter("field",_corners(PLACE))
 	_light.material.set_shader_parameter("page",_corners(PLACE))
 	_light.material.set_shader_parameter("steady",1.)
+	_light.material.set_shader_parameter("film",film)
 	_lay(_light,whole,top)
 
 	_strike("11 %d 97"%_day(closed),Vector2(MARGIN-2.,207),23)
@@ -117,6 +119,7 @@ func attach(names:Array,remarks:=[]) -> void:
 			at += LINE
 			left -= 1
 	under = Names.new()
+	under.film = film
 	_lay(under,PLACE)
 	move_child(under,top.get_index())
 	under.pivot_offset = PLACE.size*.5

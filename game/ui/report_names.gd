@@ -26,6 +26,7 @@ const MARGIN := 27.
 const PAPER := Color("dccba9")
 const RULE := Color("b5a487")
 
+var film := 0.
 var names := []
 var typed:Control
 var leaf := Control.new()
@@ -119,6 +120,7 @@ static func _ruled() -> ImageTexture:
 func _lamp(on:Control,light:ColorRect,wide:Vector2) -> void:
 	light.material = _material(LAMP)
 	light.material.set_shader_parameter("steady",1.)
+	light.material.set_shader_parameter("film",film)
 	_lay(on,light,Rect2(Vector2.ZERO,wide))
 
 static func _place(light:ColorRect,box:Rect2) -> void:
