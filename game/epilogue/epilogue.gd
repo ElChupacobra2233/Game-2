@@ -98,6 +98,7 @@ func _ready() -> void:
 	paper.layers=STAGE
 	tread.shader=preload("res://world/boot_sheet.gdshader")
 	tread.set_shader_parameter("treads",preload("res://world/finishes/hall_prints.png"))
+	paper.material_overlay=tread
 	add_child(paper)
 	add_child(paper_light)
 	paper_light.light_cull_mask=STAGE

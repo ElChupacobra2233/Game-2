@@ -42,16 +42,16 @@ void fragment() {
 	// fills the joints as well.
 	float open = mix(shape.a*shape.a*(1.-.6*w.grime),.75+.25*shape.a,w.film);
 	if (hall_looks_down(CAMERA_POSITION_WORLD)) {
-		seen += open*mix(vec3(mix(.052,.012,smoothstep(.34,.74,facing))),fresnel,w.film)*hall_reflection(p,n,v,mix(mix(.10,.055,w.damp),.03+.05*w.slack,w.film),mix(24.,5.,w.film),mix(1.,.12,w.film),w.film);
+		seen += open*mix(vec3(mix(.052,.012,smoothstep(.34,.74,facing))),fresnel,w.film)*hall_reflection(p,n,v,mix(mix(.10,.055,w.damp),.03+.05*w.slack,w.film),mix(15.,4.,w.film),mix(1.,.12,w.film),w.film);
 	} else {
-		seen += open*fresnel*h.around*.5;
+		seen += open*fresnel*h.around*vec3(.76,.69,.57);
 	}
 	// The storm in the glass. Water shows it in sharp crests, over a wide haze
 	// of what is too small to see.
 	vec3 light = HALL_SKY*hall_power.x;
 	vec3 shown = light*open*h.sees_glass*(1.-.56*hall_visitor)*vec3(.80,.95,1.14);
-	seen += shown*mix(mix(.10,.35,w.damp),15.*w.vein,w.film)*hall_path(p,n,v,mix(vec2(.10,.16),vec2(.045,.050+.02*w.slack),w.film),f0,HALL_PANE,HALL_WINDOW*vec2(.35,1.));
-	seen += shown*mix(mix(.20,.80,w.damp),8.5*w.vein,w.film)*hall_path(p,normalize(vec3(n.x*.4,n.y,n.z*.4)),v,vec2(.057,.20),f0,HALL_PANE,vec2(.12,.392));
+	seen += shown*mix(mix(.10,.35,w.damp),13.*w.vein,w.film)*hall_path(p,n,v,mix(vec2(.10,.16),vec2(.045,.050+.02*w.slack),w.film),f0,HALL_PANE,HALL_WINDOW*vec2(.35,1.));
+	seen += shown*mix(mix(.20,.80,w.damp),7.*w.vein,w.film)*hall_path(p,normalize(vec3(n.x*.4,n.y,n.z*.4)),v,vec2(.057,.20),f0,HALL_PANE,vec2(.12,.392));
 	// The gap under the door, and whoever stands in front of it.
 	float far = HALL_GAP.z-p.z;
 	vec2 heel = abs(vec2(p.x+r.x*far/max(r.z,.06))-HALL_BOOTS);
