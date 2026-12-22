@@ -29,6 +29,7 @@ var fast := -INF
 var unsafe := 0
 var fastest := 0.
 var stops := 0
+var shown := []
 
 func _init() -> void:
 	run.call_deferred()
@@ -58,7 +59,7 @@ func frame(dt:float) -> float:
 	for wait in ["intro_timer","alert_timer","task_timer"]: game.hud.set(wait,0.)
 	var from:float = s.time
 	var usual := 4. if from<Shift.BUS else 1.
-	var before := marks()
+	if shown.is_empty(): shown = marks()
 	var held := covered()
 	s.tick(game._pace(dt))
 	game.director.frame(dt,s,game.player,game.items,"",false)
@@ -67,7 +68,9 @@ func frame(dt:float) -> float:
 	if rate>usual*1.0001: fast = s.time
 	if game.haste>0. and not held: unsafe += 1
 	fastest = maxf(fastest,rate)
-	if marks()!=before and s.time-fast<Vigil.CLEAR-.001:
+	var before := shown
+	shown = marks()
+	if shown!=before and s.time-fast<Vigil.CLEAR-.001:
 		check(false,"Only %.2f s of warning at %d fps. %s  %s" % [s.time-fast,roundi(1./dt),"  ".join(s.history.slice(-2)),game._goal()])
 	return rate
 
@@ -82,6 +85,7 @@ func open(state:Dictionary) -> void:
 	happened = 0
 	fastest = 0.
 	stops = 0
+	shown = []
 
 ## What came of the night, without the second at which each row was written.
 func outcome() -> Dictionary:
