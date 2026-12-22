@@ -766,14 +766,41 @@ def flies():
     for _ in range(6): fly(rng.uniform(3.4, 4.0), .0082, rng.uniform(5.2, 6.9))
 
 
+def sheltered(walls, reach=.11):
+    """Shelter of everything, as in hall_set.py. A corner of a wide sheet that lies
+    behind a handle or a hood sees nothing else, and its dark would run over the
+    whole of the mesh cell. It takes the tone of the corners round it."""
+    parts = [m for fx in shop.fixtures.values() for some in fx.parts.values() for m in some]
+    before = [np.maximum(np.asarray(m.tone, float).mean(1), 1e-6) for m in parts]
+    shop.shelter(reach=reach, walls=walls)
+    for m, own in zip(parts, before):
+        share = m.tone.mean(1)/own
+        ends = np.concatenate([m.t[:, [0, 1]], m.t[:, [1, 2]], m.t[:, [2, 0]]])
+        ends = np.concatenate([ends, ends[:, ::-1]])
+        long = np.linalg.norm(m.p[ends[:, 0]]-m.p[ends[:, 1]], axis=1)
+        count = np.maximum(np.bincount(ends[:, 0], minlength=len(m.p)), 1)
+        behind = (share < .54) & (np.bincount(ends[:, 0], long, len(m.p))/count > .020)
+        if not behind.any(): continue
+        fair, known = share.copy(), ~behind
+        for _ in range(12):
+            near = known[ends[:, 1]]/np.maximum(long, 1e-4)
+            much = np.bincount(ends[:, 0], near, len(m.p))
+            mean = np.bincount(ends[:, 0], near*fair[ends[:, 1]], len(m.p))/np.maximum(much, 1e-9)
+            new = ~known & (much > 0)
+            if not new.any(): break
+            fair[new] = mean[new]
+            known = known | new
+        m.tone = m.tone*(fair/np.maximum(share, 1e-6))[:, None]
+
+
 def build():
     from wing_gear import GEAR
     for make in (shell, skirting, frame, door, stop, casing, beams, services, switch, ladder, striplight, hood, emergency, mats, webs, pencils, traces, flies, *GEAR): make()
     flat = {"blocks", "lino", "slab", "cobweb", "glow", "board", "drums", "jewel"}
     keep = {name: {k: fx.parts.pop(k) for k in list(fx.parts) if k in flat} for name, fx in shop.fixtures.items()}
-    shop.shelter(reach=.11, walls=[box(.10, 3., 3.9, .001).move(E+.05, 1.45, 6.06), box(3.8, 3., .10, .001).move(2.9, 1.45, N-.05), box(3.8, 3., .10, .001).move(2.9, 1.45, S+.05),
-                                   box(3.9, .10, 3.9, .001).move(2.88, -.05, 6.06), box(3.9, .10, 3.9, .001).move(2.88, H+.05, 6.06),
-                                   box(.10, 3., .9, .001).move(W-.05, 1.45, 4.7), box(.10, 3., 1.8, .001).move(W-.05, 1.45, 7.03), box(.10, .65, 1., .001).move(W-.05, 2.53, MIDDLE)])
+    sheltered([box(.10, 3., 3.9, .001).move(E+.05, 1.45, 6.06), box(3.8, 3., .10, .001).move(2.9, 1.45, N-.05), box(3.8, 3., .10, .001).move(2.9, 1.45, S+.05),
+               box(3.9, .10, 3.9, .001).move(2.88, -.05, 6.06), box(3.9, .10, 3.9, .001).move(2.88, H+.05, 6.06),
+               box(.10, 3., .9, .001).move(W-.05, 1.45, 4.7), box(.10, 3., 1.8, .001).move(W-.05, 1.45, 7.03), box(.10, .65, 1., .001).move(W-.05, 2.53, MIDDLE)])
     for name, parts in keep.items(): shop.fixtures[name].parts.update(parts)
     # Everything stands where it was built, so the scene has no poses in it.
     for fx in shop.fixtures.values():

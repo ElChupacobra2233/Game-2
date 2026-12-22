@@ -26,6 +26,7 @@ from hall_set import ROOT, Fixture, rubs
 from hall_shapes import Mesh, box, bump, curve, dirt, join, lathe, lumps, mitred, plate, rounded, run, tube
 from wing_board import bezel, far, keycap, laminate, put, strokes, window
 from wing_letters import engrave, span
+from wing_set import sheltered
 
 MODEL = ROOT/"game/desk/spillway.glb"
 WIDE, HIGH = 1.426, 1.426*1176/2048
@@ -403,7 +404,7 @@ def model():
          *[("enamel_black", box(.0230, .0100, .0040, .0010).move(s*.0290, 0, .0012).kept(.4)) for s in (-1, 1)])
     # What the lamp sheets and the sheet of the face know already needs no shelter.
     flat = {name: {k: f.parts.pop(k) for k in ("console", "pilots") if k in f.parts} for name, f in shop.fixtures.items()}
-    shop.shelter(reach=.11, walls=[box(3., .10, 3., .001).move(0, -.05, 0), box(3., 3., .10, .001).move(0, 1.4, -.414)])
+    sheltered([box(3., .10, 3., .001).move(0, -.05, 0), box(3., 3., .10, .001).move(0, 1.4, -.414)])
     for name, parts in flat.items(): shop.fixtures[name].parts.update(parts)
     for home, stock, k, own in moving:
         lit = home.parts[stock][k]
