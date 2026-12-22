@@ -235,10 +235,10 @@ def slab():
     """Poured in one go on rough boards, struck after a week and never touched again."""
     s = Sheet(2.4, 2.4, 1024, 1024, 19610822)
     r = s.rng
-    count, wide = 17, 2.4 / 17
-    edges = np.arange(count + 1) * wide
-    edges[1:-1] += r.normal(0., .008, count - 1)
-    wobble = .0012 * s.line(.8, .10, count + 1, 1.2, 'x')
+    count = 14
+    widths = r.uniform(.125, .215, count)
+    edges = np.concatenate([[0.], np.cumsum(widths) * 2.4 / widths.sum()])
+    wobble = .0014 * s.line(.8, .10, count + 1, 1.2, 'x')
     wobble[-1] = wobble[0]
     y = s.y + 0. * s.x
     which = np.zeros(s.shape, dtype=int)
@@ -248,38 +248,55 @@ def slab():
         which += (y > line).astype(int)
         near = np.minimum(near, np.abs(y - line))
         if k in (0, count): near = np.minimum(near, np.abs(y - line - 2.4)); near = np.minimum(near, np.abs(y - line + 2.4))
-    which = which % count
-    per = lambda low, high: r.uniform(low, high, count).astype(F)[which]
-    # Each board had its own step, its own butt joint and its own grain.
-    height = per(-.0013, .0013) + per(-.010, .010) * (y % wide - .5 * wide)
-    butt = r.uniform(0., 2.4, count).astype(F)[which]
+    board = (which - 1) % count
+    per = lambda low, high: r.uniform(low, high, count).astype(F)[board]
+    middle = (.5 * (edges[1:] + edges[:-1])).astype(F)[board]
+    # The boards had steps between them and stood a little askew. The cement
+    # skin took that over, and of the grain only what a rough saw had raised.
+    height = per(-.0018, .0018) + per(-.012, .012) * ((y - middle + 3.6) % 2.4 - 1.2)
+    butt = r.uniform(0., 2.4, count).astype(F)[board]
     along = np.abs((s.x - butt + 3.6) % 2.4 - 1.2)
-    grain = s.noise(.030, .0052, 1.0, (26., 1.))
-    rings = np.sin((y * per(330., 620.) + 2.6 * s.noise(.30, .08, 1.4, (7., 1.)) + per(0., 6.)))
-    height += .00030 * grain + .00020 * rings * fade(-.6, .9, s.noise(.35, .08, 1.2, (4., 1.)))
-    knots = np.zeros(s.shape, dtype=F)
-    for _ in range(26):
-        x0, y0, size = r.random() * 2.4, r.random() * 2.4, .006 * 2.4**r.random()
-        q = np.hypot(((s.x - x0 + 3.6) % 2.4 - 1.2) / 1.6, (s.y - y0 + 3.6) % 2.4 - 1.2) / size
-        knots = np.maximum(knots, np.exp(-q**2))
-        height += .00030 * np.exp(-q**2) * np.cos(6. * q) + .0003 * np.exp(-((q - 1.1) / .25)**2)
-    # Slurry pressed out between the boards and set as a fin.
-    fin = np.exp(-(near / .0019)**2) * np.clip(.55 + .75 * s.noise(.10, .012, 1.1), 0., 1.6)
-    fin += .8 * np.exp(-(along / .0021)**2) * np.clip(.3 + .8 * s.noise(.05, .01, 1.), 0., 1.4)
-    height += .0019 * fin
-    # Air that could not get out: holes with a sharp rim, and honeycomb by a tie.
-    places = [(r.random() * 2.4, r.random() * 2.4, .0016 * 4.2**(r.random()**1.8), 1.) for _ in range(620)]
-    for x, y0, spread, n in ((.62, 1.31, .035, 60), (1.94, .44, .05, 80), (1.35, 2.05, .028, 40)):
-        places += [((x + spread * r.standard_normal()) % 2.4, (y0 + spread * r.standard_normal()) % 2.4, .0020 * 2.6**r.random(), 1.) for _ in range(n)]
-    hole, _ = domes(s, [(x, y0, q, q) for x, y0, q, _ in places])
-    height -= np.minimum(hole * .8, .0034)
-    height += .00010 * s.noise(.012, .005, .4)
-    tone = .5 + per(-.072, .072) + .013 * s.noise(.70, .10, 1.2, (3., 1.)) + .030 * grain * .5 + .020 * s.noise(.02, .005, .6) - .030 * knots
-    tone += .012 * rings * fade(-.6, .9, s.noise(.3, .08, 1.2, (4., 1.)))
-    tone += .055 * np.clip(fin, 0., 1.) - .20 * fade(.0002, .0020, hole)
-    # Lime that bled out along the fins.
-    tone += .060 * np.exp(-near / .010) * fade(.2, 1.7, s.noise(.22, .03, 1.1))
-    # Wire ends that were never cut back have rusted in their holes.
+    height += np.where((s.x - butt) % 2.4 < 1.2, 1., -1.) * per(-.0007, .0007)
+    sawn = (r.random(count)**2.5).astype(F)[board] * fade(-.4, 1.4, s.noise(.22, .05, 1.2))
+    grain = s.noise(.020, .0052, .9, (9., 1.))
+    height += .00011 * sawn * grain + .00030 * s.noise(.10, .02, 1.2) + .00007 * s.noise(.012, .005, .4)
+    # Slurry pressed out between the boards. Most of the fins were knocked off
+    # with the boards and took some of the edge along.
+    ragged = near + .0011 * s.noise(.030, .010, .8)
+    stands = np.clip(.15 + .75 * s.noise(.26, .06, 1.2), 0., 1.3)
+    fin = np.exp(-(ragged / .0030)**2) * stands + .7 * np.exp(-(along / .0030)**2) * np.clip(.9 * s.noise(.12, .04, 1.1), 0., 1.2)
+    torn = np.exp(-((ragged - .0020) / .0055)**2) * np.clip(-.1 + .9 * s.noise(.19, .05, 1.1), 0., 1.3) * (1. - np.clip(stands, 0., 1.))
+    height += .0023 * fin - .0016 * torn
+    # Air that could not get out: holes with a sharp rim.
+    places = [(r.random() * 2.4, r.random() * 2.4, .0016 * 4.4**(r.random()**1.9)) for _ in range(760)]
+    for x, y0, spread, n in ((1.02, 1.71, .11, 46), (.35, .62, .13, 50), (2.05, 1.12, .09, 34)):
+        places += [((x + spread * r.standard_normal()) % 2.4, (y0 + .6 * spread * r.standard_normal()) % 2.4, .0017 * 3.2**r.random()) for _ in range(n)]
+    hole, _ = domes(s, [(x, y0, q, q) for x, y0, q in places])
+    height -= np.minimum(hole * .8, .0036)
+    # Honeycomb along a seam or two where the slurry had run out: gravel, with
+    # paste left on some of it.
+    bare, stones = np.zeros(s.shape, dtype=F), []
+    drift = s.noise(.075, .014, 1.1)
+    for x, k, wide, long in ((.66, 8, .034, 3.4), (1.92, 3, .042, 2.6), (1.36, 11, .024, 4.4)):
+        y0 = edges[k] + .4 * wide
+        q = np.hypot(((s.x - x + 3.6) % 2.4 - 1.2) / long, (s.y - y0 + 3.6) % 2.4 - 1.2) / wide
+        bare = np.maximum(bare, fade(.90, .35, q + .42 * drift))
+        for _ in range(int(9000. * wide * wide * long)):
+            u, v = r.uniform(-1.6, 1.6, 2)
+            stones.append(((x + wide * long * u) % 2.4, (y0 + wide * v) % 2.4, .0028 * 3.2**(r.random()**1.4)))
+    gravel, _ = domes(s, [(x, y0, q, .75 * q) for x, y0, q in stones])
+    height = lerp(height, np.maximum(gravel * .8 - .0046, -.0040 + .0022 * fade(-.2, 1.2, drift)), bare)
+    # Tone: the skin dried in clouds that care nothing for the boards. A board
+    # that drank more left a darker print.
+    tone = .5 + per(-.030, .030) + .036 * s.noise(.42, .06, 1.5) + .024 * s.noise(.11, .018, 1.2) + .013 * s.noise(.022, .006, .7)
+    tone += .008 * sawn * grain + .035 * np.clip(fin, 0., 1.) - .030 * np.clip(torn, 0., 1.)
+    tone -= .19 * fade(.0002, .0020, hole)
+    tone -= .040 * fade(.35, 1.5, s.noise(.30, .035, 1.1)) * np.exp(-near / .030)
+    tone = lerp(tone, .475 + .045 * s.noise(.014, .006, .4) - .17 * fade(.0016, .0002, gravel), bare)
+    # Lime that bled out along the seams and hangs there in a crust.
+    crust = np.exp(-near / .012) * fade(.55, 1.9, s.noise(.26, .025, 1.1))
+    tone += .115 * crust
+    height += .0006 * crust * s.noise(.010, .004, .5)
     cavity = s.open(height, .0030, .010)
     nx, ny = s.slopes(height)
     save('slab', [.5 + .5 * nx, .5 + .5 * ny, tone, cavity])

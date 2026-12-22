@@ -6,7 +6,7 @@ shader_type spatial;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_enable;	// Slopes, tone and shelter.
 uniform sampler2D wear : filter_linear_mipmap, repeat_disable;
 
-const vec3 CONCRETE = vec3(.250,.252,.250);
+const vec3 CONCRETE = vec3(.238,.250,.258);
 const vec3 RUST = vec3(.150,.066,.024);
 
 void fragment() {
