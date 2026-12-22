@@ -80,6 +80,9 @@ const DRAWN := [0.,1.,.9,.8,.7,.6]
 const KEY_PAGE := 4
 const STRIP := Color("111918")
 const SURFACE := Color("182220")
+const DEPTH := preload("res://ui/depth.gdshader")
+var plain := false	# High contrast.
+var room:ColorRect
 var category := 0
 var options_data:Dictionary
 var capture_key := ""
@@ -92,6 +95,28 @@ var tab_controls:Array[Button]
 var widgets:Dictionary
 var default_button:Button
 var done_button:Button
+
+## Whoever reads a page has the eyes on it. The room behind goes out of focus.
+func behind(page:Rect2,level:float=.62) -> void:
+	if plain:
+		shade(.86)
+		return
+	room = fill(self,Rect2(-2500,-1600,6400,4000),Color.WHITE)
+	room.material = ShaderMaterial.new()
+	room.material.shader = DEPTH
+	room.material.set_shader_parameter("level",level)
+	room.material.set_shader_parameter("page",Vector4(page.position.x,page.position.y,page.size.x,page.size.y))
+	_frame_room()
+
+func _frame_room() -> void:
+	if not is_instance_valid(room): return
+	room.material.set_shader_parameter("origin",position)
+	room.material.set_shader_parameter("size",scale.x)
+	room.material.set_shader_parameter("frame",get_viewport_rect().size)
+
+func recenter() -> void:
+	super()
+	_frame_room()
 
 func intercept(event:InputEvent) -> bool:
 	if active!="settings" or not visible: return false
@@ -126,8 +151,9 @@ func settings(prefs:Dictionary,page:int=0) -> void:
 	capture_key=""
 	tab_controls=[]
 	widgets={}
-	shade(.56)
-	var left:=card(self,Rect2(87,56,1106,608),STRIP,3,28)
+	var place_of := Rect2(87,56,1106,608)
+	behind(place_of)
+	var left:=card(self,place_of,STRIP,3,28)
 	fill(left,Rect2(303,0,803,608),SURFACE)
 	fill(left,Rect2(0,0,1106,4),Color("ad3e30"))
 	label(left,"SETTINGS",Rect2(33,28,266,76),54,CREAM,DISPLAY)

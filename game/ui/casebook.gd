@@ -53,7 +53,7 @@ func open(m,data,extended:bool,default_night:bool=false)->void:
 func _show(m,focus_id:String="")->void:
 	m.clear()
 	m.active="casebook"
-	m.shade(.72)
+	m.behind(PLACE)
 	lines=[]
 	report_text=null
 	reports=profile.report_ids(night)

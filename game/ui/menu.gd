@@ -13,8 +13,7 @@ var open_cue:Label
 var open_prompt:Label
 var prose:Array[FontFile]=[]
 var report:Report
-var plain := false	# High contrast. The closing report stays white on black.
-var second:Control	# And so does the sheet with the names.
+var second:Control
 var turn_hint:Label
 var files:=preload("res://ui/casebook.gd").new()
 func gradient_back() -> void:
@@ -219,7 +218,7 @@ func help(legends:Dictionary={},page:int=0) -> void:
 			["Pause at equipment",k.pause,"Menu"]
 		]
 	]
-	shade()
+	behind(Rect2(126,38,1028,644))
 	var p:=card(self,Rect2(126,38,1028,644),DARK)
 	label(p,"CONTROLS",Rect2(42,16,341,72),48,CREAM,DISPLAY)
 	button(p,"help_page|0","Around the room",Rect2(500,32,228,45),"amber" if page==0 else "dark",19,true)
@@ -243,7 +242,7 @@ func confirm(id:String,question:String,confirm_text:String) -> void:
 	confirm_origin=active
 	clear()
 	active = "confirm"
-	shade(0.79)
+	behind(Rect2(344,245,592,230),.45)
 	var p := card(self,Rect2(344,245,592,230),DARK)
 	label(p,question,Rect2(36,22,520,106),23,CREAM,BOLD,HORIZONTAL_ALIGNMENT_LEFT,true)
 	button(p,"back","Cancel",Rect2(36,150,170,44),"dark",19,true)
@@ -262,7 +261,7 @@ func storage_notice(message:String) -> void:
 func credits() -> void:
 	clear()
 	active = "credits"
-	shade()
+	behind(Rect2(212,65,856,590))
 	var p := card(self,Rect2(212,65,856,590),DARK)
 	picture(p,TITLE,Rect2(45,43,250,138))
 	label(p,"BELLWETHER   /   NIGHT SHIFT",Rect2(48,202,736,50),32,CREAM,DISPLAY)
