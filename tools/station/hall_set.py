@@ -856,13 +856,13 @@ JAMB, HEAD = .5090, 2.1490
 def doorway():
     """Casing, stops, threshold and rivets. X follows the leaf as seen from inside."""
     fx = Fixture("doorway", (0, 0, 8), 180)
-    # A broad flat board with a raised back band. The jamb steps down to the leaf.
-    casing = [(0, .0200), (0, .0500, .0022), (.0105, .0500, .0012), (.0105, .0600, .0024), (.0235, .0600, .0012), (.0262, .0668, .0016),
-              (.0310, .0702, .0024), (.0362, .0702, .0024), (.0408, .0664, .0012), (.0935, .0656, .0010), (.0955, .0722, .0026), (.1075, .0722, .0032), (.1075, 0)]
+    # A broad flat board between the stop, which steps down to the leaf, and a
+    # back band. Few members, and every arris rubbed round by sixty years of coats.
+    casing = [(0, .0200), (0, .0530, .0030), (.0150, .0530, .0012), (.0150, .0655, .0046), (.0905, .0655, .0010), (.0905, .0735, .0044), (.1075, .0735, .0046), (.1075, 0)]
     line = [(JAMB, 0), (JAMB, HEAD), (-JAMB, HEAD), (-JAMB, 0)]
     # The hand that works the bolt has darkened the paint round it.
     grease = lambda p: 1-.22*bump(p*[1, .62, 0], (-.545, .62*1.08, 0), .17)
-    fx.add("casing", mitred(casing, line, False, .0022, 2, .0070, joint=.0003, cuts=12).shade(dirt(134, .42, .20, .42, .02)).shade(grease))
+    fx.add("casing", mitred(casing, line, False, .0022, 4, .0070, joint=.0003, cuts=12).shade(dirt(134, .42, .20, .42, .02)).shade(grease))
     for s in (-1, 1): fx.add("casing", box(.0960, 2.2400, .0900, .002, cut=(0, 10, 0)).move(s*(JAMB+.0495), 1.1200, -.0040).shade(dirt(135, .42, .20, .42, .02)))
     fx.add("casing", box(1.2100, .0960, .0900, .002).move(0, HEAD+.0495, -.0040))
     for s in (-1, 1): fx.add("seal", box(.0170, 2.1450, .0200, .003).move(s*.5040, 1.0725, -.0650))
@@ -1013,13 +1013,14 @@ def joinery(name, at, yaw, spans, seed, rail=True, ends=False):
     """Skirting with its quarter round, and the cap rail over the boards."""
     fx = Fixture(name, at, yaw)
     rng = np.random.default_rng(seed)
-    board = [(0, 0), (.0330, 0), (.0330, .1040, .0020), (.0300, .1085, .0015), (.0232, .1130, .0020), (.0228, .1225, .0015), (.0185, .1330, .0022), (0, .1350)]
-    shoe = [(.0325, 0), (.0470, 0), (.0463, .0062), (.0432, .0114), (.0385, .0146), (.0325, .0158)]
-    cap = [(0, .9400), (.0255, .9400, .0012), (.0255, .9440), (.0295, .9490), (.0302, .9620, .0020), (.0262, .9680, .0015), (.0268, .9745, .0015),
-           (.0345, .9790, .0020), (.0425, .9840), (.0462, .9905), (.0452, .9965), (.0405, 1.0012), (.0180, 1.0040, .0015), (0, 1.0040)]
+    # A round member carries the light of the window as one line, a sharp one only in dots.
+    bead = lambda x, y, r, a, b, n: [(x+r*cos(k), y+r*sin(k), 0) for k in np.linspace(a, b, n)]
+    board = [(0, 0), (.0330, 0), (.0330, .1010, .0030), (.0250, .1030, .0008), *bead(.0170, .1205, .0145, -.95, 1.5, 9), (0, .1355)]
+    shoe = [(.0325, 0), (.0470, 0), *bead(.0325, .0002, .0150, .06, 1.5, 7)]
+    cap = [(0, .9400), (.0262, .9400, .0022), (.0262, .9690, .0030), (.0205, .9705, .0008), (.0205, .9752, .0008), *bead(.0325, .9900, .0140, -1.25, 1.52, 10), (0, 1.0044)]
     for x0, x1 in spans:
         long = x1-x0
-        for stock, outline, r, hits in (("skirting", board, .0015, 2.4), ("skirting", shoe, .0015, 0), ("varnish", cap, .0012, 1.8)):
+        for stock, outline, r, hits in (("skirting", board, .0015, 1.6), ("skirting", shoe, .0015, 0), ("varnish", cap, .0012, 1.4)):
             if stock == "varnish" and not rail: continue
             f = lumps(int(rng.integers(1, 9999)), .55)
             knocks = [(rng.uniform(x0+.03, x1-.03), rng.uniform(.004, .011), rng.uniform(.0010, .0026)) for _ in range(round(hits*long))]
@@ -1049,8 +1050,8 @@ def chase():
     fx = Fixture("chase", (-.890, 0, 6.935), 90)
     wave = lumps(170, .8)
     wander = lambda p: p+np.stack([.0012*wave(p*[0, 1, 0]), 0*p[:, 0], .0010*wave(p*[0, 1, 0]+4.)], 1)*(p[:, 2:3] > .01)
-    fx.add("shutter", box(.0960, 2.7720, .0520, .0032, seg=2, cut=(0, 14, 0), skip="Z").move(0, 1.3860, .0260).warp(wander).shade(dirt(172, .36, .22, .46, .10)).shade(.66))
-    fx.add("shutter", box(.1080, .1600, .0600, .0034, seg=2, cut=(0, 4, 0)).move(0, .0800, .0300).shade(dirt(173, .1, .24, .16, .0)).shade(.60))
+    fx.add("shutter", box(.0960, 2.7720, .0520, .0062, seg=4, cut=(0, 14, 0), skip="Z").move(0, 1.3860, .0260).warp(wander).shade(dirt(172, .36, .22, .46, .10)).shade(.66))
+    fx.add("shutter", box(.1080, .1600, .0600, .0055, seg=3, cut=(0, 4, 0)).move(0, .0800, .0300).shade(dirt(173, .1, .24, .16, .0)).shade(.60))
     fix(fx, "shutter", [(.004*(-1)**k, .34+.46*k) for k in range(6)], .0520, .0050, 171, "shutter", .66)
     return fx
 
@@ -1152,17 +1153,21 @@ def closet():
     fx.add("varnish", mitred(casing, line, False, .0020, 2, .0060, joint=.0003, cuts=10).shade(dirt(182, .40, .22, .40, .02)))
     fx.add("shutter", box(.9500, 2.1520, .0300, .002).move(0, 1.0760, .0150))
     wave = lumps(180, .7)
-    field = lambda p, a, b, c, d: smooth(0, .012, np.minimum(np.minimum(p[:, 0]-a, b-p[:, 0]), np.minimum(p[:, 1]-c, d-p[:, 1])))
+    panels = ((-.300, .300, 1.130, 1.960), (-.300, .300, .180, .870))
+    # How far a point lies from the nearest line of a panel.
+    away = lambda p: np.minimum.reduce([abs(np.minimum(np.minimum(p[:, 0]-a, b-p[:, 0]), np.minimum(p[:, 1]-c, d-p[:, 1]))) for a, b, c, d in panels])
 
     def pressed(p):
         q = p.copy()
         face = smooth(.05, .06, p[:, 2])
-        q[:, 2] -= face*(.0070*(field(p, -.300, .300, 1.130, 1.960)+field(p, -.300, .300, .180, .870))-.0010*wave(p))
+        # A groove rolled into the sheet round each panel, with a near and a far side
+        # on all four of its edges.
+        q[:, 2] -= face*(.0058*(1-smooth(.0014, .0088, away(p)))-.0010*wave(p))
         q[:, 2] -= face*(.0040*bump(p*[1, 1, 0], (.21, .32, 0), .05)+.0030*bump(p*[1, 1, 0], (-.17, .70, 0), .035))
         return q
-    lines = lambda a, b: [a, a+.004, a+.008, a+.012, b-.012, b-.008, b-.004, b]
-    leaf = box(.8320, 2.0920, .0300, .0026, cut=(lines(-.300, .300)+[-.17, 0, .21, .16], [t-1.049 for t in lines(1.130, 1.960)+lines(.180, .870)+[.32, .27, .37, .70, .66, .74, 1.4, 1.65]], 0), skip="Z")
-    leaf = leaf.move(0, 1.0490, .0520).warp(pressed)
+    lines = lambda *at: [a+k for a in at for k in (-.0094, -.0066, -.0038, -.0010, .0010, .0038, .0066, .0094)]
+    leaf = box(.8320, 2.0920, .0300, .0040, seg=2, cut=(lines(-.300, .300)+[-.17, 0, .21, .16], [t-1.049 for t in lines(1.130, 1.960, .180, .870)+[.32, .27, .37, .70, .66, .74, 1.4, 1.65]], 0), skip="Z")
+    leaf = leaf.move(0, 1.0490, .0520).shade(lambda p: 1-.38*(1-smooth(.0010, .0070, away(p)))).warp(pressed)
     fx.add("shutter", leaf.shade(dirt(183, .33, .22, .42, .05)).shade(lambda p: 1-.20*bump(p*[1, .7, 0], (-.35, .70, 0), .15)))
     fx.add("seal", box(.8400, .0100, .0300, .001).move(0, .0040, .0460))
     frame = [(0, 0), (.0170, 0), (.0170, .0026), (.0130, .0046), (.0040, .0050), (.0006, .0036)]
