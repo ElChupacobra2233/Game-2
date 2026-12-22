@@ -835,7 +835,9 @@ func _instruments() -> void:
     var crest: bool = "release" in state.active or "slope" in state.active
     flags.spur_wet = _flag("mill_wet") or (crest and state.panel.gate == 2)
     flags.beacon_lower = state.power and not state.rolled_over
-    flags.beacon_upper = _flag("tower_live")
+    # The relay shares the mains with this room until the tower case settles
+    # its own supply. Keep the outcome in tower_live for Mena's callbacks.
+    flags.beacon_upper = _flag("tower_live") and (state.power or state.results.has("tower"))
     if "tower" in state.active:
         flags.beacon_lower = not _flag("dark_pair")
         flags.beacon_upper = _solved("tower")

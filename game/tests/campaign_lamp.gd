@@ -142,12 +142,26 @@ func early_caller() -> void:
     F.acts(s,["hangup","dial:0188","booth_replay"])
     check(s.state.voice=="booth" and s._flag("booth_safe"),"replays return after the rescue")
 
+func shared_feed() -> void:
+    s.restore(fresh)
+    F.opening(s)
+    F.until(s,2440)
+    check(s._flag("tower_live") and s.town.tower and "TOWER ON" in s.screen,"relay is up in the second chapter")
+    s.act("breaker")
+    F.until(s,2445)
+    check(not s.town.tower and "TOWER OFF" in s.screen,"hall breaker drops the relay it feeds")
+    check(s._flag("tower_live"),"Mena's outcome survives the breaker")
+    s.act("breaker")
+    F.until(s,2450)
+    check(s.town.tower and "TOWER ON" in s.screen,"relay returns with the mains")
+
 func _initialize() -> void:
     s=Campaign.new()
     fresh=s.dump()
     s.alert.connect(func(text): alerts.append(text))
     s.effect.connect(func(sound): sounds.append(sound))
     early_caller()
+    shared_feed()
     for source in [1,5]:
         for cal in [true,false]:
             route(source,cal)
