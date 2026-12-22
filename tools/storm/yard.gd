@@ -8,7 +8,10 @@ extends SceneTree
 ##   bare    no window panes and no depth of field
 ##   flash   at the height of a stroke, with a fork in open sky
 ##   dark    mains out
-##   fig     somebody stands in the lot
+##   fig     somebody stands in the lot, among the drums north of the station.
+##           The view of the call box looks past that place.
+##   held    Mari stands in the call box, as in the extended shift
+##   heard   the call out of the box has been answered, and its glass is clear
 ##   ring    the call box rings
 ##   car     Vega's car goes by, car=4 to catch her four seconds in
 ##   beam    the reserve car's lamps come up
@@ -90,6 +93,8 @@ func _take(shot: String, out: String) -> void:
 		# Ten seconds into the pass she is straight ahead.
 		var at := float(flags["car"]) if "=" in shot and flags["car"]!="1" else 10.
 		state["context"] = {"relay_unit":"police","approach":"orchard","choices":[{"id":"relay_police","time":state.time-32.-at}]}
+	if flags.has("held"): state["context"] = {"active":["booth"]}
+	elif flags.has("heard"): state["context"] = {"seen":{"heard_booth":1.}}
 	weather.reset_timeline()
 	for i in 2: weather.sync(state)
 	for pane in weather.focus._panes: pane.visible = not flags.has("bare")

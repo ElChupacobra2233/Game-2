@@ -425,15 +425,15 @@ class Box(Job):
         a = np.linspace(0.,2.*np.pi,17)
         for r,h in ((.100,2.018),(.030,2.112)): m.pipe(np.stack([np.cos(a)*r,np.full_like(a,h),np.sin(a)*r],-1),.0030,"steel",5,caps=False)
         m.frame = old
+        # They lie flat behind the edge of the roof, where nobody sees them from
+        # the station until they burn.
         for s in (-1.,1.):
-            m.data = (self.PLAIN,.6)
-            old = m.within((s*.378,1.934,1.056),[[1.,0.,0.],[0.,0.,1.],[0.,-1.,0.]])
-            m.lathe([(.001,-.080),(.030,-.078),(.052,-.040),(.059,.0),(.061,.030),(.055,.034),(.053,.026)],"steel",16)
+            old = m.within((s*.378,1.858,.760))
+            m.data = (self.PLAIN,0.)
+            m.lathe([(.047,.0),(.047,.011),(.041,.014)],"black",12)
             m.data = (self.LAMP,0.)
-            m.lathe([(.053,.026),(.036,.032),(.001,.035)],"chrome",16,hard=.1,across=.13)
+            m.lathe([(.041,.012),(.024,.016),(.001,.017)],"chrome",12,hard=.1,across=.13)
             m.frame = old
-            m.data = (self.PLAIN,.8)
-            m.pipe([(s*.378,1.858,1.040),(s*.378,1.885,1.040)],.011,"steel",8)
 
     def telephone(self):
         m = self.part["Shell"]

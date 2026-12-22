@@ -10,12 +10,16 @@ uniform sampler2D relief : repeat_disable, filter_linear_mipmap_anisotropic;
 varying vec3 lot_right;
 varying vec3 lot_up;
 varying vec3 lot_still;		// The point before anything has moved it.
+varying float lot_image;	// More than 1 for what only the water shows.
 
 #define LOT_VERTEX NIGHT_VERTEX \
 	{ \
 		float over = determinant(mat3(MODEL_MATRIX))<0. ? -1. : 1.; \
 		lot_right = (mat3(MODEL_MATRIX)*TANGENT)*vec3(1.,over,1.); \
 		lot_up = (mat3(MODEL_MATRIX)*BINORMAL)*vec3(1.,over,1.); \
+		/* The ripples scatter most of a thing's image. Near the windows it is */ \
+		/* painted stronger, or nobody would find it in the black water. */ \
+		lot_image = 1.+(.6-.6*over)*(1.-smoothstep(9.,24.,distance(night_point,night_eye))); \
 	}
 
 // Light from a wet thing. Tone is a tint and how much of the sky it can see.
@@ -52,16 +56,19 @@ vec3 lot_seen(vec2 uv, vec3 p, vec3 eye, vec3 flat_, vec4 tone, float metal, flo
 	// Mud on the last hand's breadth over the flood, and the wash below it.
 	float above = p.y-storm_state.w;
 	float silt = mud*(1.-smoothstep(.015,.21,above+.11*(broad.r-.55)+.05*(run-.5)));
-	float wash = 1.-smoothstep(.0,.045,above+.02*(broad.g-.5));
-	paint = mix(paint,vec3(.017,.0135,.0092),silt*.82);
-	paint *= mix(1.,.5,wash);
+	// A hand's breadth above the water it is soaked, black and glossy. Where that
+	// ends is a matter of the last few waves.
+	float soak = 1.-smoothstep(-.012,.014,above-(.085+.10*(broad.r-.5)+.07*(run-.5)+.05*(broad.g-.5)));
+	soak *= mix(.55,1.,mud);
+	paint = mix(paint,vec3(.034,.027,.0185),silt*mix(.38,.78,thirst));
+	paint *= mix(1.,mix(.55,.34,thirst),soak);
 	rough = mix(rough,.30,silt*.6);
-	rough = mix(rough,.07,wash);
-	film *= 1.-.85*silt;
+	rough = mix(rough,.17,soak);
+	film *= (1.-.85*silt)*(1.-soak);
 	open *= mix(1.,.62,mud*(1.-smoothstep(.0,.35,above)));
 	vec3 seen = woods_surface(p,n,v,paint,rough,metal,open);
-	seen += paint*night_beaded(p,normalize(mix(flat_,n,.4)),v)*(film*1.55);
+	seen += paint*night_beaded(p,normalize(mix(flat_,n,.4)),v)*(film*.42);
 	// Paint has hardly any colour left where hardly any light falls on it.
 	float light = dot(seen,vec3(.27,.63,.10));
-	return mix(vec3(light),seen,mix(.10,1.,smoothstep(.0015,.020,light)));
+	return mix(vec3(light),seen,mix(.10,1.,smoothstep(.0015,.020,light)))*lot_image;
 }

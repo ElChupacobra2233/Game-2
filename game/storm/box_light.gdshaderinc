@@ -1,9 +1,12 @@
 // The light of the call box on the west lot, for whatever stands in it or near
 // it. The tube lies over an opal panel in the ceiling. It is on the telephone
-// company's own line and burns on when the mains fail (storm/booth.gd).
+// company's own line and burns on when the mains fail (storm/booth.gd). It has
+// burned since 1961, and hardly any of it still comes through the opal. The
+// signs have newer tubes of their own.
 const vec3 BOX_PANEL = vec3(-7.68,1.53,1.22);	// Middle of the panel in the yard
 const vec2 BOX_HALF = vec2(.15,.33);			// and half its size.
-const vec3 BOX_COLD = vec3(7.7,9.4,8.4);		// What it sends out.
+const vec3 BOX_COLD = vec3(2.35,2.87,2.56);		// What it sends out.
+const float BOX_SIGN = 3.2;						// As much more is behind the signs.
 const float BOX_FACE = .198;
 const vec3 BOX_LOW = vec3(-8.36,-.22,.69);		// Between the panes.
 const vec3 BOX_HIGH = vec3(-7.07,1.53,1.75);
@@ -28,12 +31,17 @@ float box_open(vec3 p) {
 	return .78*smoothstep(.21-soft,.21+soft,high)*(1.-smoothstep(1.50-soft,1.50+.3*soft,high));
 }
 
+// It reaches the notice over the telephone, and not much below that.
+float box_deep(float y) {
+	return mix(.20,1.,smoothstep(.86,1.30,y));
+}
+
 // What a matt white face gives back of the panel.
 vec3 box_matt(vec3 p, vec3 n) {
 	vec3 way = BOX_PANEL-p;
 	float d2 = dot(way,way)+.05;
 	vec3 l = way/sqrt(d2);
-	return BOX_COLD*(BOX_FACE/3.14159265*max(0.,l.y)*max(0.,dot(n,l))/d2*box_open(p));
+	return BOX_COLD*(BOX_FACE/3.14159265*max(0.,l.y)*max(0.,dot(n,l))/d2*box_open(p)*box_deep(p.y));
 }
 
 // The panel as a mirror at p shows it along a ray, and blurred by how rough it is.

@@ -294,6 +294,7 @@ func _check_booth(weather: Node3D) -> void:
 	var handset: Transform3D = site.handset.transform
 	var door: Transform3D = site.door.transform
 	_check(site.mari==null and site.ring==null,"Built west lot outcomes during the short shift")
+	_check_breath(weather,site)
 	var story := {"active":["booth"],"orders":{},"results":{},"patch":[0,0,0,0,0,0],"water":7.27}
 	var state := {"time":8100.125,"context":story}
 	weather.sync(state)
@@ -361,6 +362,27 @@ func _check_booth(weather: Node3D) -> void:
 	_check(site._hooked and site.door.transform.is_equal_approx(door),"Side effects survived restart")
 	_check(not site.mari.root.visible and not site.ring.visible and not site.has_wake,
 			"West lot outcome survived restart")
+
+func _check_breath(weather: Node3D, site) -> void:
+	var glass: Array = site.door.find_children("*","VisibleOnScreenNotifier3D",true,false)
+	_check(glass.size()==1,"Nothing counts the looks at the call box")
+	weather.sync({})
+	var sizes := {}
+	for i in 5:
+		var patch: Vector4 = site._fogged.get_shader_parameter("mouth")
+		_check(patch.w>0. and patch.z>.07 and patch.z<.13,"Breath on the call box is gone or wider than a plate")
+		_check(absf(patch.x)+patch.z<site.PANE.x*.5 and absf(patch.y)+patch.z<site.PANE.y*.5,"Breath lies beside the glass")
+		_check(not sizes.has(patch.z),"Breath did not change between two looks")
+		sizes[patch.z] = true
+		glass[0].screen_entered.emit()
+	weather.sync({"payphone":true})
+	_check(site._fogged.get_shader_parameter("mouth").w>0.,"Breath went before anybody had answered the box")
+	weather.sync({"context":{"seen":{"heard_booth":1.}}})
+	_check(site._fogged.get_shader_parameter("mouth").w==0.,"Breath stayed after the call out of an empty box")
+	glass[0].screen_entered.emit()
+	_check(site._fogged.get_shader_parameter("mouth").w==0.,"Another look brought the breath back")
+	weather.sync({})
+	_check(site._fogged.get_shader_parameter("mouth").w>0.,"Restart left the glass clear")
 
 func _check_stage(weather: Node3D, start: float) -> void:
 	if not ResourceLoader.exists("res://campaign/campaign.gd"):

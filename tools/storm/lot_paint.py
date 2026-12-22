@@ -47,17 +47,18 @@ def gauge(sheet):
     def box(x,y,w,h,soft=0.):
         y = y-PLATE_FOOT
         return p.brush(lambda pen,to,k: pen.rectangle([to(x+half-w*.5,y+h*.5),to(x+half+w*.5,y-h*.5)],fill=255),soft)
-    cream,black,brick,gold = "d2c9ad","1a1b1c","8c3a28","b78d3e"
-    aged = mix(tint(cream),tint("b9a983"),(p.cloud(.22)*.7)[...,None])
-    p.lay(box(0.,.548,.351,1.016),aged,.22,1.,.00012)
-    p.lay(box(0.,1.151,.351,.158),gold,.24,1.,.00012)
+    # Thirty winters of road salt have taken the gloss, and most of the beads.
+    cream,black,brick,gold = "958f79","141516","6e2f22","83642c"
+    aged = mix(tint(cream),tint("6f654d"),smooth(.25,.95,p.cloud(.22)*.75+p.cloud(.05)*.35)[...,None])
+    p.lay(box(0.,.548,.351,1.016),aged,.30,.35,.00012)
+    p.lay(box(0.,1.151,.351,.158),gold,.30,.35,.00012)
     ink = np.zeros((p.h,p.w))
     for i in range(1,8):
         major = i%2==0
         y = FOOT*i*.5
         tone = brick if major else black
         p.lay(box(-.143,y-.25*FOOT,.065,.5*FOOT),tone,.22,0.,.00008)
-        p.lay(box(-.147,y-.25*FOOT,.057,.026),aged,.22,1.)
+        p.lay(box(-.147,y-.25*FOOT,.057,.026),aged,.30,.35)
         p.lay(box(.151,y-.25*FOOT,.041,.5*FOOT),tone,.22,0.,.00008)
         ink = np.maximum(ink,box(-.126 if major else -.136,y-.011,.102 if major else .079,.022))
         ink = np.maximum(ink,box(.144,y-.011,.061,.022))
@@ -101,8 +102,12 @@ def gauge(sheet):
         mud += s*np.exp(-((y-line)/.0032)**2)
         mud += s*.22*smooth(line-.05,line,y)*(y<line)
     p.lay(np.clip(mud,0.,1.)*(.35+.65*p.cloud(.03,.002))*.62,"4d4230",.8)
-    low = (1.-smooth(.52,.735,y))*(.20+.75*p.cloud(.05,.002,1.3))
-    p.lay(low*.42,"4a402d",.7)
+    # Below that the brown water has left its silt, thicker towards the foot,
+    # and the rain has washed it down in runs.
+    low = (1.-smooth(.50,.735,y))*(.30+.70*p.cloud(.05,.002,1.3))
+    p.lay(low*.42,"3d3525",.42)
+    runs = smooth(.34,.74,p.cloud(.05,.002,1.1,(.40,2.6))*.75+.40*(1.-smooth(.16,.62,y)))
+    p.lay((1.-smooth(.30,.69,y+.10*(p.cloud(.09)-.5)))*runs*.58*(1.-.6*ink),"352d1f",.40,0.)
     p.lay((1.-smooth(.05,.40,y))*smooth(.35,.7,p.cloud(.04,.002))*.6,"2b2d1b",.55)
     p.lay(smooth(.5,.8,p.cloud(.16))*.20,"6b614b",.5)
     p.lay(p.scratch(60,.10,.0005,0.,1.2,(60,190))*.5,"5b574c",.5)

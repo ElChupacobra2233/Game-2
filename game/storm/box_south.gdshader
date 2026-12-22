@@ -98,10 +98,12 @@ void fragment() {
 	// Silt where the flood has stood, black where it stands now.
 	float above = p.y-storm_state.w;
 	float silt = 1.-smoothstep(.015,.21,above+.11*(broad.r-.55)+.05*(run-.5));
-	float wash = 1.-smoothstep(.0,.045,above+.02*(broad.g-.5));
-	paint = mix(paint,vec3(.017,.0135,.0092),silt*.82)*mix(1.,.5,wash);
+	// A hand's breadth above the water it is soaked, black and glossy. Where that
+	// ends is a matter of the last few waves.
+	float soak = 1.-smoothstep(-.012,.014,above-(.085+.10*(broad.r-.5)+.07*(run-.5)+.05*(broad.g-.5)));
+	paint = mix(paint,vec3(.034,.027,.0185),silt*.80)*mix(1.,.34,soak);
 	metal *= 1.-.8*silt;
-	rough = mix(mix(rough,.30,silt*.6),.07,wash);
+	rough = mix(mix(rough,.30,silt*.6),.17,soak);
 	open *= mix(1.,.62,1.-smoothstep(.0,.35,above));
 	// A pipe thinner than a pixel spreads what it mirrors.
 	vec3 dx = dFdx(n);
@@ -110,7 +112,10 @@ void fragment() {
 
 	vec3 f0 = mix(vec3(.04),paint,metal);
 	vec3 matt = paint*(1.-metal);
-	vec3 seen = matt*(night_dome(n)*open+thrown*form.b);
+	// What light there is without the lamps comes from behind all this, over the
+	// flats. It finds what lies on top of things, and their edges.
+	vec3 flats = NIGHT_FLATS*(.45*max(0.,.20+.45*n.y+.55*n.z));
+	vec3 seen = matt*((night_dome(n)+flats)*open+thrown*form.b);
 	vec3 came;
 	vec3 l = porch_toward(p,came);
 	seen += lit(came*traced.r,l,n,v,matt,rough,f0);
@@ -130,7 +135,12 @@ void fragment() {
 	vec3 ray = reflect(-v,n);
 	float off;
 	vec3 deck = porch_deck(p,ray,rough,off);
-	seen += (night_deck(ray)*(woods_open(p,ray)*smoothstep(0.,.6,traced.a)*(1.-off))+deck+thrown*.35)*f*form.b;
+	float sky = max(woods_open(p,ray),.36*smoothstep(0.,.7,ray.z))*smoothstep(0.,.6,traced.a);
+	seen += (night_deck(ray)*(sky*(1.-off))+deck+thrown*.35)*f*form.b;
+	// The light over the flats stands behind everything here, low between the
+	// trunks, and runs along whatever is wet and turned a little away.
+	float edge = pow(1.-ndv,3.);
+	seen += NIGHT_FLATS*(1.5*edge*max(0.,.72*n.y+.22*n.z-.04)*(1.-.65*rough)*form.b*smoothstep(.12,.7,traced.a)*(1.-off));
 	if (kind==1.) {
 		// The bulb behind wet glass, and what is left of it when it is out.
 		float core = pow(ndv,2.5);

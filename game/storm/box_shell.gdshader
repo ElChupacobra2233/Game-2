@@ -67,7 +67,7 @@ void fragment() {
 	float under = p.y-storm_state.w;
 
 	vec4 traced = loose ? vec4(0.) : texture(light,UV2);
-	vec3 tube = traced.rgb*traced.rgb*MOST*BOX_COLD;
+	vec3 tube = traced.rgb*traced.rgb*MOST*BOX_COLD*box_deep(p.y);
 	float street_ = traced.a*traced.a*FAR;
 	vec3 bounce = BOX_COLD*.012*smoothstep(-.6,1.6,p.y);
 	if (loose) {
@@ -80,7 +80,15 @@ void fragment() {
 			street_ *= 1.-ajar;
 		}
 	}
-	vec3 ring = box_ring(p,n)*(ringing*(inside ? 0. : 1.));
+	// The ringer stands behind the edge of the roof: only its own foot and cage see
+	// it. A wire thinner than a pixel shows all its sides at once.
+	vec3 across = dFdx(night_face);
+	vec3 down = dFdy(night_face);
+	float slight = smoothstep(.3,1.5,.5*(dot(across,across)+dot(down,down)));
+	vec3 way = normalize(BOX_RINGER-p);
+	float along = dot(v,way);
+	float struck = mix(max(0.,dot(n,way)),max(0.,.25+along*(.39+.145*along)),slight);
+	vec3 ring = min(box_ring(p,way),vec3(5.,2.1,.29))*(struck*ringing*smoothstep(1.862,1.880,p.y));
 
 	// Rain on the outside: drops up close, a film where it runs.
 	float wet = inside ? .10 : 1.;
@@ -99,9 +107,10 @@ void fragment() {
 	// Silt where the flood has stood, black where it stands now.
 	vec3 broad = texture(weather,(p.xz+p.yy*vec2(.3,1.7))*.53).rgb;
 	float silt = 1.-smoothstep(.02,.20,under+.16*(broad.r-.55));
-	paint = mix(paint,vec3(.020,.016,.011),silt*.72);
+	float soak = 1.-smoothstep(-.012,.014,under-(.075+.10*(broad.r-.5)+.05*(broad.g-.5)));
+	paint = mix(paint,vec3(.034,.027,.0185),silt*.72)*mix(1.,.38,soak);
 	metal *= 1.-.7*silt;
-	rough = mix(mix(rough,.36,silt*.6),.07,1.-smoothstep(0.,.03,under+.02*(broad.g-.5)));
+	rough = mix(mix(rough,.36,silt*.6),.17,soak);
 
 	// An edge narrower than a pixel spreads what it mirrors.
 	vec3 dx = dFdx(skin);
@@ -137,9 +146,9 @@ void fragment() {
 	}
 	if (kind==1.) {
 		// Print on opal acrylic with the tube behind it, and the rain in front.
-		vec3 through = paint*traced.rgb*traced.rgb*(MOST*1.7)*BOX_COLD;
+		vec3 through = paint*traced.rgb*traced.rgb*(MOST*1.7*BOX_SIGN)*BOX_COLD;
 		through *= 1.+.55*tilt.y*rain.b-.18*strings;
-		seen = through+(night_deck(ray)*woods_open(p,ray)*open+street(1,p,skin,v,.2,vec3(.04))*clamp(street_*400.,0.,1.))*f+paint*ring*.4;
+		seen = through+(night_deck(ray)*woods_open(p,ray)*open+street(1,p,skin,v,.2,vec3(.04))*clamp(street_*400.,0.,1.))*f;
 		seen += paint*(night_dome(n)*open*.6+box_room(p,n)*storm_state.y);
 	} else if (kind==2.) {
 		seen = paint*BOX_COLD;

@@ -17,6 +17,14 @@ static func glass(world: Node3D, at: Vector3, light: Vector3, turn: float, bowl:
 	finish.set_shader_parameter("ribs",44. if bowl else 0.)
 	var lens: MeshInstance3D = world._add(_turned(bowl),"Refractor",finish,at)
 	lens.rotation.y = turn
+	# What the rain leaves of it in the air.
+	var mist := ShaderMaterial.new()
+	mist.shader = preload("res://storm/night_halo.gdshader")
+	mist.set_shader_parameter("light",light*.021)
+	mist.render_priority = -2
+	var card := QuadMesh.new()
+	card.size = Vector2.ONE*(5.2 if bowl else 2.9)
+	world._add(card,"Lamp mist",mist,at-Vector3.UP*(.11 if bowl else .03))
 
 static func _turned(bowl: bool) -> ArrayMesh:
 	var tool := SurfaceTool.new()

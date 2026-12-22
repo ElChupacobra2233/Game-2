@@ -377,6 +377,10 @@ func _move_traffic(lights: Vector4) -> void:
 		_traffic = lights
 		_high_bench.set_shader_parameter("traffic",lights)
 
+## The ripples below the windows show how much light there is behind them.
+func _light_flood() -> void:
+	_water.set_shader_parameter("room",.65*maxf(0.,_reflected_lights)+(.35 if _room_lamp else 0.))
+
 ## Update from gameplay. "time" is dispatch time in seconds since 23:47.
 func sync(state: Dictionary) -> void:
 	var now := float(state.get("time",.0))
@@ -408,6 +412,7 @@ func sync(state: Dictionary) -> void:
 	if lamp!=_room_lamp:
 		_room_lamp = lamp
 		_glass.set_shader_parameter("task_light",lamp)
+		_light_flood()
 	_quiet = bool(state.get("silence",false))
 	_reduced_flash = bool(state.get("reduced_flashes",false)) or not state.get("flicker",true)
 	# On a hurried clock a turning lamp would flicker. Hold those steady too.
@@ -454,6 +459,7 @@ func sync(state: Dictionary) -> void:
 		_reflected_lights = reflected
 		_glass.set_shader_parameter("electricity",reflected)
 		_side_glass.set_shader_parameter("electricity",reflected)
+		_light_flood()
 	var waterline := snappedf(_lot_height(state,now),.0005)
 	if waterline != _water_level:
 		_water_level = waterline

@@ -8,8 +8,8 @@ Seeded, the same files each time.
     rain_burst.png  1024 x 1024, eight ages across. Down: three strikes on water
                     and one on something hard, then the same four again
                     as lightning stops them. Water is 4 cm across, hard 9 cm.
-    rain_veil.png   256 x 1024, the drops in a sheet of air 1.28 m wide and
-                    5.12 m high. Repeats both ways, and no part of it is thin.
+    rain_veil.png   256 x 1024, a sheet of air 1.28 m wide and 5.12 m high that
+                    repeats both ways: fine rain, large drops, thick and thin.
 """
 from pathlib import Path
 import sys
@@ -119,30 +119,41 @@ def burst():
 
 
 def veil(width=256, height=1024):
+    """Three things about the same air. Red: fine rain, many short faint threads,
+    even on the whole. Green: the few large drops, long and each of its own
+    brightness. Blue: how unevenly the wind has mixed it."""
     rng = np.random.default_rng(5150)
     cell = 1.28 / width
-    sheet = np.zeros((height, width))
     yy = np.arange(height) + .5
-    for _ in range(2700):
-        # Marshall and Palmer: many small drops, few large ones.
-        size = min(.8 + rng.exponential(.78), 5.)
-        speed = 9.65 - 10.3 * np.exp(-.6 * size)
-        long_ = speed * SHUTTER / cell
-        top = rng.uniform(0, height)
-        x = rng.uniform(0, width)
-        thick = size * .001 / cell
-        down = (yy - top) % height
-        body = np.clip(down / 3, 0, 1) * np.clip((long_ - down) / 3, 0, 1)
-        i = int(np.floor(x))
-        part = x - i
-        # Light passed on by a drop, spread over the length of its fall.
-        amount = thick * size / long_
-        sheet[:, i % width] += body * amount * (1 - part)
-        sheet[:, (i + 1) % width] += body * amount * part
-    sheet /= sheet.mean()
-    data = np.clip(sheet * 18, 0, 255)
-    Image.fromarray(np.round(data).astype(np.uint8)).save(OUT / "rain_veil.png", optimize=True)
-    print(f"veil: mean {data.mean():.1f}, {(sheet * 18 > 255).mean():.4f} clipped")
+
+    def lines(count, sizes, stretch, soft, taper):
+        sheet = np.zeros((height, width))
+        for size, share in zip(sizes, rng.random(count)):
+            speed = 9.65 - 10.3 * np.exp(-.6 * size)
+            long_ = speed * SHUTTER * stretch(share) / cell
+            top, x = rng.uniform(0, height), rng.uniform(0, width)
+            down = (yy - top) % height
+            body = np.clip(down / (taper * long_), 0, 1) * np.clip((long_ - down) / (taper * long_), 0, 1)
+            # Light passed on by a drop, spread over the length of its fall.
+            amount = size ** 1.4 / long_
+            for step in range(-2, 4):
+                i = int(np.floor(x)) + step
+                sheet[:, i % width] += body * (amount * np.exp(-((i + .5 - x) / soft) ** 2))
+        return sheet
+
+    fine = lines(15000, np.minimum(.8 + rng.exponential(.42, 15000), 2.6), lambda s: .55 + .6 * s, .95, .35)
+    fine /= fine.mean()
+    large = lines(64, rng.uniform(2.6, 5.6, 64) * rng.uniform(.45, 1., 64), lambda s: 1.15 + 1.2 * s * s, .62, .22)
+    large /= np.percentile(large[large > 0], 99)
+    # Clouds of drops, taller than wide.
+    fy, fx = np.meshgrid(np.fft.fftfreq(height, cell), np.fft.rfftfreq(width, cell), indexing="ij")
+    f = np.hypot(fx, fy * 2.1)
+    band = np.where(f > 0, 1 / np.maximum(f, .7) ** 1.7, 0) * np.exp(-(f * .11) ** 2)
+    mixed = np.fft.irfft2(np.fft.rfft2(rng.normal(size=(height, width))) * band, (height, width))
+    mixed = .5 + .19 * mixed / mixed.std()
+    data = np.dstack((fine * 90, np.clip(large, 0, 1) ** .8 * 255, mixed * 255))
+    Image.fromarray(np.round(np.clip(data, 0, 255)).astype(np.uint8)).save(OUT / "rain_veil.png", optimize=True)
+    print(f"veil: fine {data[..., 0].mean():.1f} +- {data[..., 0].std():.1f}, large on {(data[..., 1] > 24).mean():.3f}, mixed {data[..., 2].mean():.1f}")
 
 
 if __name__ == "__main__":
