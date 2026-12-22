@@ -714,7 +714,7 @@ func _slicker() -> void:
 	_dress_parts(_at(self,rail.position,0,true),preload("res://world/coat_hook.glb"),_hall.adopt(bronze))
 	_coat = _cloth()
 	_coat.set_shader_parameter("stencil",preload("res://world/finishes/coat_stencil.png"))
-	_coat.set_shader_parameter("lettering",Vector4(.4152,.5821,.0786,.0737))
+	_coat.set_shader_parameter("lettering",Vector4(.4055,.5821,.0745,.0699))
 	_hang(preload("res://world/coat_amber.glb"),5.78,_coat).name = "RainShell"
 	threshold.shell=_coat
 
