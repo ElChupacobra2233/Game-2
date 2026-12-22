@@ -34,7 +34,7 @@ During lulls the operator can compare two tracks of county tape, recognize their
 
 The log signs the operator off to the second. Then the red line does what it has done all night. It rings now and is stamped nine minutes ahead. The first time, somebody picks it up. On every later exit the window goes in the middle of the bell. Whoever was let in during the longer shift has one line of their own, heard once, when the operator has come to expect nothing but the bell. Closing the window leaves at once and shows nothing. Calls after the shift is the setting that removes all of it.
 
-The slip under the title’s phone asks for a name first, the last one that was crossed out or else the last one left open. The answer is what the page says.
+The message that waits at the next start asks for a name first, the last one that was crossed out or else the last one left open. The answer on the slip is what the page says and nothing more.
 
 A night that has ended has nothing left to continue. The title offers a new shift first and then the last decision, the moment that the end card goes back to.
 
