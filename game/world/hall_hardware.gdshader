@@ -35,9 +35,9 @@ void fragment() {
 	vec2 at = hall_lay(part,side);
 	vec2 dx = hall_lay(dFdx(part),side), dy = hall_lay(dFdy(part),side);
 	vec4 pores = hall_grit(at,dx,dy);
-	vec3 stock = hall_linear(COLOR.rgb);
+	vec3 stock = hall_linear(clamp(COLOR.rgb,0.,1.));
 	float kind = floor(UV.y+.5);
-	float arris = 1.-COLOR.a;
+	float arris = 1.-clamp(COLOR.a,0.,1.);
 	float rough = UV2.x, metal = UV2.y, cavity = 1.;
 	vec2 slope = vec2(0.);
 	vec3 albedo;

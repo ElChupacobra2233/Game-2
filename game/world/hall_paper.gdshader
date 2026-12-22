@@ -8,8 +8,8 @@ void fragment() {
 	vec3 g = normalize(hall_normal);
 	vec4 stock = texture(surface,UV);
 	// A cut or crushed edge shows the brown core of the board.
-	float cut = 1.-COLOR.a;
-	vec3 paint = mix(stock.rgb,vec3(.56,.47,.34),.42*cut*cut)*COLOR.rgb;
+	float cut = 1.-clamp(COLOR.a,0.,1.);
+	vec3 paint = mix(stock.rgb,vec3(.56,.47,.34),.42*cut*cut)*clamp(COLOR.rgb,0.,1.);
 	NORMAL = finish_normal(NORMAL,VERTEX,stock.rgb,.0007);
 	vec3 n = normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
 	vec3 v = normalize(CAMERA_POSITION_WORLD-hall_position);

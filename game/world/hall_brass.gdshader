@@ -25,7 +25,7 @@ void fragment() {
 	vec4 shape = textureGrad(relief,at,dx,dy);
 	// Sleeves and keys keep the arrises bright. Tarnish holds the flat faces
 	// and gathers where nobody touches it.
-	float arris = smoothstep(.30,.95,1.-COLOR.a+.45*(shape.b-.5));
+	float arris = smoothstep(.30,.95,1.-clamp(COLOR.a,0.,1.)+.45*(shape.b-.5));
 	float rough = metal.a;
 	float shade = shape.a;
 	float used = 0.;
