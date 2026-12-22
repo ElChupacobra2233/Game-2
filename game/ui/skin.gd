@@ -185,6 +185,10 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 			bg = Color("cfc5ac")
 			fg = INK
 			hot = Color("913e32")
+		"pencil":
+			bg = Color.TRANSPARENT
+			fg = INK
+			hot = Color("8f3a2eeb")
 		"key":
 			font = MONO
 			bg = Color("e5ddc6")
@@ -208,6 +212,7 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 			style.border_color=text_hot
 		b.add_theme_stylebox_override(state,style)
 		b.add_theme_color_override("font_"+("" if state=="normal" else state+"_")+"color",text_hot if is_hot else fg)
+	if theme_id=="pencil": b.draw.connect(_ruled.bind(b))
 	b.pressed.connect(send.bind(id))
 	b.mouse_entered.connect(func():
 		if b.is_visible_in_tree() and not b.disabled:
@@ -221,6 +226,27 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 		first = b
 	actions.append(b)
 	return b
+
+## Whatever can be pressed on a written page is boxed in with the desk's pencil.
+## The four strokes belong to the word, so they stay put when it is drawn again.
+func _ruled(b:Button) -> void:
+	var hand := RandomNumberGenerator.new()
+	hand.seed = hash(b.text)
+	var corners := [Vector2.ONE,Vector2(b.size.x-1.,1.),b.size-Vector2.ONE,Vector2(1.,b.size.y-1.)]
+	for i in 4:
+		var side:Vector2 = corners[(i+1)%4]-corners[i]
+		var along := side.normalized()
+		var from:Vector2 = corners[i]-along*hand.randf_range(0.,3.)+Vector2(hand.randf_range(-.7,.7),hand.randf_range(-.7,.7))
+		var to:Vector2 = corners[i]+side+along*hand.randf_range(0.,4.)+Vector2(hand.randf_range(-.7,.7),hand.randf_range(-.7,.7))
+		var bow := hand.randf_range(-.8,.8)
+		var steps := maxi(4,roundi(from.distance_to(to)/8.))
+		var points := PackedVector2Array()
+		var lead := PackedColorArray()
+		for k in steps+1:
+			var t := float(k)/steps
+			points.append(from.lerp(to,t)+along.orthogonal()*(sin(t*PI)*bow+hand.randf_range(-.16,.16)))
+			lead.append(Color(.15,.165,.18,hand.randf_range(.5,.86)*minf(1.,.35+minf(t,1.-t)*7.)))
+		b.draw_polyline_colors(points,lead,1.4,true)
 
 func focus_first() -> void:
 	if is_instance_valid(first) and first.is_visible_in_tree():

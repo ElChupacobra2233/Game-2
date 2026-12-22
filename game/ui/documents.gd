@@ -569,6 +569,7 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	close()
 	active = "notes"
 	_backdrop(.65)
+	var box := "paper" if plain else "pencil"
 	var book := card(self,Rect2(115,64,1050,587),PAPER,6)
 	picture(book,JOURNAL,Rect2(0,0,1050,587)).texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	journal_time = label(book,"DISPATCH   /   "+time,Rect2(43,22,452,45),19,INK,MONO)
@@ -576,11 +577,11 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	log_history = history
 	log_lines = lines
 	log_voices = voices
-	journal_toggle = button(book,"listen_log","Voices",Rect2(830,26,178,39),"paper",17,true)
+	journal_toggle = button(book,"listen_log","Voices",Rect2(830,26,178,39),box,17,true)
 	journal_task = label(book,objective,Rect2(43,78,450,96),22,Color("7e2823"),BOLD,HORIZONTAL_ALIGNMENT_LEFT,true)
 	note_heading=label(book,"PERSONAL NOTES",Rect2(43,207,165,24),15,INK,MONO)
-	journal_write=button(book,"write_notes","Write",Rect2(216,200,96,38),"paper",17,true)
-	var copy := button(book,"review|duty","Duty form",Rect2(323,200,165,38),"paper",17,true)
+	journal_write=button(book,"write_notes","Write",Rect2(216,200,96,38),box,17,true)
+	var copy := button(book,"review|duty","Duty form",Rect2(323,200,165,38),box,17,true)
 	# A direct path across the fold keeps arrow and D-pad navigation
 	# clear of the text editor when reading the filed copy.
 	journal_toggle.focus_neighbor_left=journal_toggle.get_path_to(copy)
@@ -593,8 +594,8 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	_note_status()
 	editor.placeholder_text = "Write here…"
 	editor.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	editor.add_theme_stylebox_override("normal",flat(Color("eee6cd44"),1))
-	editor.add_theme_stylebox_override("focus",flat(Color("f9f1d955"),1))
+	editor.add_theme_stylebox_override("normal",flat(Color("eee6cd44") if plain else Color.TRANSPARENT,1))
+	editor.add_theme_stylebox_override("focus",flat(Color("f9f1d955") if plain else Color("fdf6e01c"),1))
 	editor.add_theme_font_override("font",MONO)
 	editor.add_theme_font_size_override("font_size",journal_size)
 	editor.add_theme_color_override("font_color",Color("13395b"))
@@ -610,15 +611,15 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 		var pos:=Rect2(43+i*113,537,108,36)
 		if reference.size()>4:
 			pos=Rect2(43+(i%3)*150,537-(rows-1-i/3)*39,145,36)
-		button(book,"review|"+key,caption,pos,"paper",15,true)
+		button(book,"review|"+key,caption,pos,box,15,true)
 	journal_rows = scroll_stack(book,Rect2(561,80,455,397),14)
 	journal_scroll = journal_rows.get_parent()
-	button(book,"notes_smaller","A−",Rect2(561,504,72,42),"paper",20,true)
+	button(book,"notes_smaller","A−",Rect2(561,504,72,42),box,20,true)
 	journal_point=label(book,str(journal_size),Rect2(633,504,65,42),17,INK,MONO,HORIZONTAL_ALIGNMENT_CENTER)
-	button(book,"notes_larger","A+",Rect2(698,504,72,42),"paper",20,true)
+	button(book,"notes_larger","A+",Rect2(698,504,72,42),box,20,true)
 	_fit_task()
 	refresh_log(bookmark)
-	first = button(book,"close","Close log",Rect2(842,504,167,42),"paper",19,true)
+	first = button(book,"close","Close log",Rect2(842,504,167,42),box,19,true)
 	first.focus_neighbor_top=first.get_path_to(journal_toggle)
 	journal_toggle.focus_neighbor_bottom=journal_toggle.get_path_to(first)
 	# Append on a fresh visit. A restored bookmark takes precedence.

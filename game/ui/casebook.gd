@@ -2,6 +2,8 @@ extends RefCounted
 ## A controller-accessible county record. Only the left page turns. The right
 ## keeps its place in the selected run so the two can be read together.
 const LEDGER := preload("res://art/journal.png")
+const LAMP := preload("res://ui/page_light.gdshader")
+const PLACE := Rect2(73,44,1134,632)
 const STAMP := Color("80362a")
 const IRON := Color("44504b")
 const BLUE := Color("173d51")
@@ -33,6 +35,7 @@ var pages:=1
 var night:=false
 var detail:=""
 var count:=0
+var box:="pencil"
 var lines:Array[Label]=[]
 var report_text:Label
 
@@ -54,7 +57,8 @@ func _show(m,focus_id:String="")->void:
 	lines=[]
 	report_text=null
 	reports=profile.report_ids(night)
-	var book=m.card(m,Rect2(73,44,1134,632),m.PAPER,6,25)
+	box="paper" if m.plain else "pencil"
+	var book=m.card(m,PLACE,m.PAPER,6,25)
 	m.picture(book,LEDGER,Rect2(0,0,1134,632)).texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	m.label(book,"DISPATCH   /   BELLWETHER COUNTY",Rect2(55,21,412,30),15,IRON,m.MONO)
 	m.label(book,"PERSONNEL FILE",Rect2(52,45,360,65),43,m.INK,m.DISPLAY)
@@ -68,9 +72,9 @@ func _show(m,focus_id:String="")->void:
 		var owned:bool=profile.earned.has(id)
 		var y:=154+75*i
 		m.label(book,"%02d"%(index+1),Rect2(55,y,35,28),16,IRON,m.MONO)
-		var box:=Rect2(93,y+4,19,19)
-		m.fill(book,box,BLUE if owned else IRON)
-		m.fill(book,box.grow(-1.5),m.PAPER)
+		var tick:=Rect2(93,y+4,19,19)
+		m.fill(book,tick,BLUE if owned else IRON)
+		m.fill(book,tick.grow(-1.5),m.PAPER)
 		if owned:
 			m.label(book,"✓",Rect2(92,y-8,30,30),26,STAMP,m.MONO)
 		var data:Array=profile.BADGES[id]
@@ -80,8 +84,8 @@ func _show(m,focus_id:String="")->void:
 			var description=m.label(book,data[1],Rect2(128,y+26,392,44),17,m.INK,m.BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 			description.vertical_alignment=VERTICAL_ALIGNMENT_TOP
 			lines.append(description)
-	var left=m.button(book,"file|left","←  Previous",Rect2(55,540,137,47),"paper",18,true)
-	var right=m.button(book,"file|right","Next  →",Rect2(385,540,133,47),"paper",18,true)
+	var left=m.button(book,"file|left","←  Previous",Rect2(55,540,137,47),box,18,true)
+	var right=m.button(book,"file|right","Next  →",Rect2(385,540,133,47),box,18,true)
 	m.label(book,"PAGE   %02d / %02d"%[page+1,pages],Rect2(194,540,187,47),16,IRON,m.MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	m.label(book,"NOV 15–16 1997    /    NIGHT DESK",Rect2(612,21,445,30),15,IRON,m.MONO)
 	m.label(book,"CLOSING REPORTS",Rect2(609,45,342,65),43,m.INK,m.DISPLAY)
@@ -90,13 +94,13 @@ func _show(m,focus_id:String="")->void:
 	var chain:Array[Button]=[]
 	if full:
 		for i in 2:
-			var tab=m.button(book,"file|"+("night" if i else "demo"),"Extended shift" if i else "The Wrong Time",Rect2(611+i*236,121,229,43),"paper",18,true)
+			var tab=m.button(book,"file|"+("night" if i else "demo"),"Extended shift" if i else "The Wrong Time",Rect2(611+i*236,121,229,43),box,18,true)
 			if i==int(night): m.fill(book,Rect2(611+i*236,162,229,3),STAMP)
 			chain.append(tab)
 	else:
 		m.label(book,"THE WRONG TIME",Rect2(612,116,300,36),15,STAMP,m.MONO)
 	_draw_right(m,book,chain)
-	var close=m.button(book,"back","Close file",Rect2(902,540,168,47),"paper",19,true)
+	var close=m.button(book,"back","Close file",Rect2(902,540,168,47),box,19,true)
 	# Connect the two columns even if no reports have been filed yet.
 	left.focus_neighbor_left=left.get_path_to(close)
 	left.focus_neighbor_right=left.get_path_to(right)
@@ -114,8 +118,19 @@ func _show(m,focus_id:String="")->void:
 			m.first=b
 			break
 	if focus_id=="": m.first=right
+	if not m.plain: _lamp_over(m)
 	m.footer("Q / E   or   LB / RB     Turn pages             Esc   or   B     Back")
 	m.focus_first()
+
+## The same lamp as on every other page. It burns on the title, too.
+func _lamp_over(m)->void:
+	var place:=Vector4(PLACE.position.x,PLACE.position.y,PLACE.size.x,PLACE.size.y)
+	var lamp:ColorRect=m.fill(m,PLACE,Color.WHITE)
+	lamp.material=ShaderMaterial.new()
+	lamp.material.shader=LAMP
+	lamp.material.set_shader_parameter("field",place)
+	lamp.material.set_shader_parameter("page",place)
+	lamp.material.set_shader_parameter("steady",1.)
 
 func _draw_right(m,book,chain:Array[Button])->void:
 	if reports.is_empty():
@@ -127,12 +142,12 @@ func _draw_right(m,book,chain:Array[Button])->void:
 		report_text=m.label(book,report.substr(report.find("\n")+1).strip_edges(),Rect2(615,240,440,283),21,m.INK,m.BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 		report_text.vertical_alignment=VERTICAL_ALIGNMENT_TOP
 		lines.append(report_text)
-		chain.append(m.button(book,"file|index","All reports",Rect2(611,540,167,47),"paper",18,true))
+		chain.append(m.button(book,"file|index","All reports",Rect2(611,540,167,47),box,18,true))
 	else:
 		for i in reports.size():
 			var id:String=reports[i]
 			var title:String=profile.reports[id].get_slice("\n",0)
-			var b=m.button(book,"report|"+id,"%02d    %s"%[i+1,title],Rect2(612,179+i*44,461,40),"paper",18)
+			var b=m.button(book,"report|"+id,"%02d    %s"%[i+1,title],Rect2(612,179+i*44,461,40),box,18)
 			chain.append(b)
 		if full:
 			for tab in [chain[0],chain[1]]: tab.focus_neighbor_bottom=tab.get_path_to(chain[2])
