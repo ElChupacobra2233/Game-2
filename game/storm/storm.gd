@@ -41,6 +41,7 @@ var _flood: MeshInstance3D
 var _spill: MeshInstance3D
 var _lot := preload("res://storm/lot.gd").new()
 var _figure: MeshInstance3D
+var _caller: RefCounted
 var _fixed_witness := false
 ## How much of the held figure the rain lets through, and where that is going.
 var _presence := 1.
@@ -215,21 +216,11 @@ func _vehicle() -> void:
 	_service_truck = preload("res://storm/car_truck.gd").new().build(self)
 
 func _watcher() -> void:
-	# The handset's cord continues into the flood. Every barrel and pole casts
-	# a reflection, but the coat has no underwater proxy.
-	var coat := preload("res://storm/watcher.gd").new().make()
-	_figure = _add(coat, "Spare coat", _weather("oilskin"), SIGHTING)
-	_figure.material_override.render_priority = -5
-	_figure.rotation.y = .178
-	_figure.visible = false
-	var backlight := ShaderMaterial.new()
-	backlight.shader = preload("res://storm/backlight.gdshader")
-	backlight.set_shader_parameter("weather",WEATHER)
-	backlight.render_priority = -6
-	var mist := QuadMesh.new()
-	mist.size = Vector2(3.66,3.46)
-	_haze = _add(mist,"Mist behind the caller",backlight,SIGHTING+Vector3(-.098,1.34,-.616))
-	_haze.visible = false
+	_caller = preload("res://storm/watcher.gd").new()
+	_caller.build(self,SIGHTING)
+	_figure = _caller.figure
+	_haze = _caller.mist
+	_caller.stand(SIGHTING,.178)
 
 ## Hold the coat in the lot without consuming an incidental lightning sighting.
 ## The caller controls duration. No sound, flash, or state-change signal is sent.
@@ -242,9 +233,7 @@ func set_witness(on: bool, place := WATCHER, over := .0) -> void:
 		return
 	_fixed_witness = on
 	var near := not on or place == SIGHTING
-	_figure.position = place if on else SIGHTING
-	_figure.rotation.y = .178 if near else .29
-	_haze.position = _figure.position+Vector3(-.098 if near else -.19,1.34,-.616)
+	_caller.stand(place if on else SIGHTING,.178 if near else .29)
 	_figure.material_override.set_shader_parameter("held",on)
 	_presence = .0 if on and over > .0 else 1.
 	_show_witness(on)
@@ -260,10 +249,9 @@ func _show_witness(on: bool) -> void:
 	var held := smoothstep(.0,1.,_presence)
 	_haze.material_override.set_shader_parameter("strength",held if _fixed_witness else .117)
 	_figure.material_override.set_shader_parameter("presence",held if _fixed_witness else .0)
-	var p := _figure.position
 	var standing := on and (not _fixed_witness or held > .5)
-	var contact := Vector4(p.x,p.z,_figure.rotation.y,p.y) if standing else Vector4.ZERO
-	_water.set_shader_parameter("caller",contact)
+	_water.set_shader_parameter("caller",_caller.contact() if standing else Vector4.ZERO)
+	_caller.follow()
 
 func _ease_witness(delta: float) -> void:
 	if not _fixed_witness or _presence == _presence_to:
@@ -276,6 +264,7 @@ func _ease_witness(delta: float) -> void:
 
 func _rain() -> void:
 	_spray = preload("res://storm/rainfall.gd").new().build(self)
+	_caller.wet(self,_spray,[[SIGHTING,.178],[WATCHER,.29]])
 	preload("res://storm/flood.gd").fill(self)
 
 func _windows() -> void:
@@ -557,6 +546,7 @@ func _set_flash(intensity: float) -> void:
 		# let the flood reclaim it before the incidental mesh is hidden.
 		var presence := smoothstep(.0,.24,_strike)*(1.-smoothstep(.486,1.052,_strike))
 		_figure.material_override.set_shader_parameter("presence",presence*.91)
+		_caller.follow()
 		_haze.material_override.set_shader_parameter("strength",presence*(.117+strength*.163))
 	# The silent one stands over the south steps. Little of it reaches the
 	# windows, so the hall is lit from the door and not from the desk.

@@ -1,7 +1,8 @@
-extends "res://storm/workwear.gd"
+extends RefCounted
 ## One parked unit, no movement, no scheduled effects. The director owns
 ## eligibility, gaze, audio, path, elapsed time and cancellation.
 
+const Batch = preload("res://storm/batch.gd")
 const County = preload("res://storm/county.gd")
 const LENS := Vector3(.651,.678,2.556)
 const LIGHT := Color("#d9ebfb")
@@ -55,27 +56,16 @@ func build(world: Node3D, bulbs: ShaderMaterial, marker: ShaderMaterial) -> void
 	fog.render_priority = -7
 	mist = world._add(cones.mesh(),"Low beams",fog)
 	mist.visible = false
-	# A suggestion of wet shoulders at the outer edge of the beam.
-	# The indistinct contour never shows a hand, a face or a receiver.
-	_drape([
-		[.0,.237,.222,-.036,-.046,.071],
-		[.51,.293,.196,-.046,-.061,.079],
-		[.79,.281,.183,-.043,-.02,.057],
-		[1.07,.254,.186,-.01,.016,.055],
-		[1.31,.249,.169,.0,.04,.052],
-		[1.42,.231,.138,.014,.03,.067],
-		[1.48,.143,.172,.047,.018,.042],
-		[1.55,.125,.158,.072,.021,.029],
-		[1.67,.119,.153,.081,.035,.047],
-		[1.738,.066,.102,.09,.04,.03],
-		[1.759,.001,.001,.091,.04,.012],
-	],Color.WHITE,17)
-	_tube(Vector3(-.183,1.375,.017),Vector3(-.328,.81,.097),.084,.073,Color.WHITE)
+	# Wet shoulders at the outer edge of the beam. The indistinct contour never
+	# shows a hand, a face or a receiver.
 	var coat := ShaderMaterial.new()
 	coat.shader = preload("res://storm/veil.gdshader")
 	coat.set_shader_parameter("weather",world.WEATHER)
 	coat.render_priority = -6
-	shoulder = world._add(_shape.mesh(),"Fold in mist",coat,APRON)
+	var stock := preload("res://storm/figure_waiting.glb").instantiate()
+	shoulder = world._add(stock.get_child(0).mesh,"Fold in mist",coat,APRON)
+	stock.free()
+	shoulder.rotation.y = -.42
 	shoulder.scale = County.SCALE
 	shoulder.visible = false
 	# The cold return skips off the water into the room. Unlike the
@@ -143,3 +133,4 @@ func _apply(level: float, edge: float) -> void:
 	_water.set_shader_parameter("reserve",source)
 	shoulder.visible = contour>.0
 	shoulder.material_override.set_shader_parameter("presence",contour)
+	shoulder.material_override.set_shader_parameter("beam",source)

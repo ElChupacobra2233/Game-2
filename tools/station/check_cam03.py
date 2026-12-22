@@ -25,8 +25,8 @@ def inspect(folder):
         osd = luma[196:223, 548:626]
         indicator = color[560:582, 617:643]
         lit = (indicator[:, :, 0] > 182) & (indicator[:, :, 0] - indicator[:, :, 1] > 43)
-        wet = luma[336:381, 508:575]
-        hood = luma[305:350, 456:469]
+        wet = luma[345:385, 520:560]
+        hood = luma[325:365, 470:497]
         if name != "outage":
             assert np.count_nonzero(lit) > 28, "The tube pilot is too dim"
             assert np.count_nonzero(osd > 165) > 62, "Lost station ID"

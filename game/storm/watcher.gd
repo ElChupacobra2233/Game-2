@@ -1,106 +1,74 @@
-extends "res://storm/workwear.gd"
-## The lamp sees the coat for less than a second. A second angle can be obtained
-## from the dispatch cameras. The face is deliberately lost against the hood.
+extends RefCounted
+## Whoever stands in the flooded lot, seen by lightning for less than a second
+## and held in sight during the last call. tools/storm/figures.py has cut the
+## coat, sewn it and hung it on a body. The hood keeps the face.
+##
+## The origin lies halfway between the ankles, on the asphalt.
+const MODEL := preload("res://storm/figure_watcher.glb")
+const RELIEF := preload("res://storm/figure_watcher_relief.png")
+const Rain := preload("res://storm/figure_rain.gd")
+const Rainfall := preload("res://storm/rainfall.gd")
+# One foot stands a little in front of the other.
+const STANCE := .384
 
-const OILSKIN := Color("#071217")
-const TROUSER := Color("#080d0f")
-const LINING := Color("#030608")
-const LACQUER := Color("#4c1412")
+var figure: MeshInstance3D
+var twin: MeshInstance3D
+var mist: MeshInstance3D
+var _spray: Array[MeshInstance3D] = []
 
-func _grip(mouth: Vector3, ear: Vector3, t: float) -> Vector3:
-	return mouth.lerp(ear,t)+Vector3(.047,.0,.013)*sin(PI*t)
+func build(world, place: Vector3) -> void:
+	var stock := MODEL.instantiate()
+	var mesh: Mesh = stock.get_child(0).mesh
+	figure = world._add(mesh,"Spare coat",_coat(world,"oilskin"),place)
+	figure.material_override.render_priority = -5
+	figure.visible = false
+	twin = world._mirror(figure)
+	twin.material_override = _coat(world,"figure_twin")
+	twin.visible = false
+	stock.free()
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(11.,4.2)
+	mist = world._add(sheet,"Mist behind the caller",world._weather("backlight",true))
+	mist.material_override.render_priority = -6
+	mist.visible = false
 
-func make() -> ArrayMesh:
-	for side: float in [-1.,1.]:
-		var ankle := Vector3(side*.144,.092,-side*.06)
-		var knee := Vector3(side*.107,.516,side*.042)
-		_tube(ankle,knee,.069,.082,TROUSER)
-		_tube(knee,Vector3(side*.093,.94,0.),.082,.098,TROUSER)
-		_shape.rod(ankle-Vector3.UP*.053,ankle+Vector3.UP*.33,.077,TROUSER,10,.082)
-		_shape.box(ankle+Vector3(0.,-.021,.048),Vector3(.141,.126,.252),LINING)
-	# Windswept hem, hips, belted waist, shoulders and collar.
-	_drape([
-		[.462,.248,.202,-.029,-.028,.061],
-		[.498,.249,.194,-.029,-.025,.07],
-		[.684,.227,.167,-.024,-.017,.067],
-		[.875,.195,.152,-.017,.0,.059],
-		[.991,.186,.143,-.012,.004,.036],
-		[1.061,.169,.126,-.014,.009,.043],
-		[1.105,.159,.119,-.014,.016,.018],
-		[1.128,.16,.121,-.015,.018,.032],
-		[1.165,.176,.14,-.014,.022,.052],
-		[1.247,.183,.135,-.009,.03,.015],
-		[1.36,.207,.136,-.008,.029,.016],
-		[1.423,.224,.124,-.005,.027,.021],
-		[1.482,.22,.108,-.003,.024,.034],
-		[1.531,.127,.113,.0,.02,.027],
-		[1.57,.01,.01,.0,.02,.0],
-	],OILSKIN,32)
-	# Turned-up hood. A recessed, unlit opening faces the dispatch station.
-	_drape([
-		[1.46,.171,.176,.0,.035,.044],
-		[1.503,.144,.169,.006,.024,.026],
-		[1.543,.117,.158,.017,.027,.04],
-		[1.572,.103,.166,.023,.046,.041],
-		[1.619,.113,.172,.032,.058,.034],
-		[1.71,.121,.163,.042,.063,.021],
-		[1.766,.104,.149,.053,.059,.012],
-		[1.81,.077,.102,.061,.055,.015],
-		[1.832,.023,.042,.061,.051,.012],
-		[1.837,.001,.001,.062,.051,.0],
-	],OILSKIN)
-	_drape([
-		[1.515,.038,.016,.028,.184,.0],
-		[1.632,.088,.047,.036,.201,.0],
-		[1.702,.079,.03,.043,.207,.0],
-		[1.733,.025,.018,.046,.211,.0],
-	],LINING,16)
-	# The trailing arm and the wrist holding the line.
-	var left := Vector3(-.21,1.439,.026)
-	var elbow := Vector3(-.282,1.16,.062)
-	var wrist := Vector3(-.303,.856,.129)
-	_fold(left,Vector3(.081,.087,.094),OILSKIN)
-	_fold(elbow,Vector3(.067,.088,.078),OILSKIN)
-	_tube(left,elbow,.073,.066,OILSKIN)
-	_tube(elbow,wrist,.068,.054,OILSKIN)
-	_shape.rod(wrist,wrist+Vector3(.009,-.10,.039),.039,LINING,10,.048)
-	for k in range(4):
-		var p := wrist+Vector3(.008,-.095,.009+k*.019)
-		_shape.rod(p,p+Vector3(.027,-.078,.015),.012,TROUSER,7,.008)
-	var right := Vector3(.209,1.433,.027)
-	elbow = Vector3(.37,1.251,.204)
-	wrist = Vector3(.229,1.549,.203)
-	_fold(right,Vector3(.084,.083,.094),OILSKIN)
-	_fold(elbow,Vector3(.071,.073,.071),OILSKIN)
-	_tube(right,elbow,.081,.071,OILSKIN)
-	_tube(elbow,wrist,.069,.054,OILSKIN)
-	_shape.rod(wrist,Vector3(.189,1.658,.173),.044,TROUSER,10,.048)
-	# Handset, earpiece, mouthpiece and the long cord. It crosses the waterline
-	# and continues below it even at the start of the night.
-	var mouth := Vector3(.128,1.519,.262)
-	var ear := Vector3(.178,1.719,.132)
-	var glove := Color("#10181b")
-	for k in range(4):
-		var knuckle := _grip(mouth,ear,.347+k*.093)
-		_shape.rod(knuckle+Vector3(.038,.0,.023),knuckle+Vector3(-.016,.003,.025),.011,glove,7,.009)
-		_shape.rod(knuckle+Vector3(-.016,.003,.025),knuckle+Vector3(-.021,.01,-.006),.009,glove,7,.008)
-	var last := mouth
-	for k in range(1,13):
-		var t := k/12.
-		var next := _grip(mouth,ear,t)
-		_shape.rod(last,next,.017,LACQUER,9)
-		last = next
-	for p: Vector3 in [mouth,ear]:
-		var axis := Vector3(.759,-.08,.648) if p==mouth else Vector3.RIGHT
-		_shape.rod(p-axis*.022,p+axis*.013,.044,LACQUER,16,.04)
-		_shape.rod(p+axis*.013,p+axis*.034,.04,LACQUER,16,.024)
-		_shape.rod(p-axis*.031,p-axis*.019,.043,Color("#601615"),16,.046)
-		_shape.rod(p-axis*.034,p-axis*.031,.033,LINING,14)
-	last = mouth
-	for k in range(1,45):
-		var t := k/44.
-		var x := .134+.293*(1.-exp(-6.8*t))+.074*t
-		var pos := Vector3(x,1.527*(1.-t),.279+.046*t)
-		_shape.rod(last,pos,.008,LINING,5)
-		last = pos
-	return _shape.mesh()
+## Rain bounces off the hood and the shoulders and runs from the hem.
+func wet(world, drops: ShaderMaterial, places: Array) -> void:
+	for spot: Array in places:
+		var stood := Transform3D(Basis(Vector3.UP,spot[1]),spot[0])
+		var fall := Rainfall.new()
+		fall._rng.seed = 41
+		for i in range(0,Rain.TOPS.size(),3):
+			fall._quad(stood*Vector3(Rain.TOPS[i],Rain.TOPS[i+1],Rain.TOPS[i+2]),0.,Rainfall.BURST)
+		for i in range(0,Rain.HEM.size(),3):
+			fall._quad(stood*Vector3(Rain.HEM[i],Rain.HEM[i+1],Rain.HEM[i+2]),fall._rng.randf_range(3.4,5.2),Rainfall.DRIP)
+		fall._place(world,"Rain on the coat",drops)
+		var shown: MeshInstance3D = world._scenery.get_child(-1)
+		shown.visible = false
+		shown.set_meta("at",spot[0])
+		_spray.append(shown)
+
+func stand(place: Vector3, yaw: float) -> void:
+	figure.position = place
+	figure.rotation.y = yaw
+	mist.position = place+Vector3(0.,2.05,-1.3)
+
+## The flood and the rain keep to what the coat does.
+func follow() -> void:
+	var seen: float = figure.material_override.get_shader_parameter("presence")
+	twin.visible = figure.visible and seen>.01
+	twin.transform = Transform3D(Basis.from_scale(Vector3(1.,-1.,1.))*figure.basis,Vector3(figure.position.x,twin.position.y,figure.position.z))
+	twin.material_override.set_shader_parameter("presence",seen)
+	twin.material_override.set_shader_parameter("held",figure.material_override.get_shader_parameter("held"))
+	for shown in _spray: shown.visible = figure.visible and seen>.5 and figure.position.is_equal_approx(shown.get_meta("at"))
+
+## Where the water parts, for storm/night_water.gdshader.
+func contact() -> Vector4:
+	return Vector4(figure.position.x,figure.position.z,figure.rotation.y-STANCE,figure.position.y)
+
+func _coat(world, name_: String) -> ShaderMaterial:
+	var mat: ShaderMaterial = world._weather(name_,true)
+	mat.set_shader_parameter("relief",RELIEF)
+	mat.set_shader_parameter("presence",1.)
+	mat.set_shader_parameter("held",false)
+	return mat

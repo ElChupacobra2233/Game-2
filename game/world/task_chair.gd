@@ -68,7 +68,8 @@ func _ready() -> void:
 	_lap=preload("res://world/lap.glb").instantiate()
 	add_child(_lap)
 	wool.shader=preload("res://world/lap.gdshader")
-	wool.set_shader_parameter("patina",preload("res://world/finishes/grain.png"))
+	wool.set_shader_parameter("wool",preload("res://world/figure_wool.png"))
+	wool.set_shader_parameter("grain",preload("res://world/finishes/grain.png"))
 	wool.set_shader_parameter("fibers",preload("res://desk/hand_fibers.png"))
 	for part: MeshInstance3D in _lap.find_children("*","MeshInstance3D",true,false):
 		part.layers=4

@@ -3,6 +3,7 @@ extends Node3D
 ## Scrubbing or restoring a save must give the same pose as watching it live.
 
 const MODEL := preload("res://world/relief.glb")
+const CHAIR := preload("res://world/task_chair.glb")
 const Stock := preload("res://world/stock.gd")
 const FIGURE_LAYER := 4
 const UPPER := .293
@@ -20,6 +21,10 @@ var _digits := {}
 var _right: Array
 var _left: Array
 var _last := -1.
+# The cardigan is one cloth over her trunk and both arms.
+var _bones: Skeleton3D
+var _trunk := 0
+var _sleeves := {}
 
 func _ready() -> void:
 	set_process(false)
@@ -30,16 +35,17 @@ func _ready() -> void:
 	var fabric := ShaderMaterial.new()
 	fabric.shader = preload("res://world/relief.gdshader")
 	fabric.set_shader_parameter("grain",preload("res://world/finishes/grain.png"))
+	fabric.set_shader_parameter("wool",preload("res://world/figure_wool.png"))
 	fabric.set_shader_parameter("under_glass",under_glass)
 	_face=fabric
-	var upholstery:ShaderMaterial=fabric.duplicate()
-	upholstery.set_shader_parameter("plaid",false)
-	for part in model.find_children("*","MeshInstance3D",true,false):
+	var loose := ShaderMaterial.new()
+	loose.shader = preload("res://world/figure_strand.gdshader")
+	for part: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 		part.layers = FIGURE_LAYER
 		for n in part.mesh.get_surface_count():
 			var m: StandardMaterial3D = part.mesh.surface_get_material(n)
 			if m.resource_name == "Relief":
-				var finish:ShaderMaterial=upholstery if part.name=="Base" else fabric
+				var finish:=fabric
 				if part.name == "Spine":
 					_throat = fabric.duplicate()
 					finish = _throat
@@ -49,17 +55,21 @@ func _ready() -> void:
 					finish.set_shader_parameter("hand_side",float(side))
 					_digits[side] = finish
 				part.set_surface_override_material(n,finish)
-			if part.name == "Drape":
+			elif m.resource_name == "Strand":
+				part.set_surface_override_material(n,loose)
+			elif m.resource_name == "Slicker":
 				var canvas := ShaderMaterial.new()
 				canvas.shader = preload("res://world/slicker.gdshader")
-				canvas.set_shader_parameter("cloth",preload("res://world/finishes/slicker.png"))
+				canvas.set_shader_parameter("cloth",preload("res://world/figure_slicker.png"))
 				part.set_surface_override_material(n,canvas)
-			if m.resource_name == "Return":
+			elif m.resource_name == "Return":
 				_eyes = Stock.from(m)
 				if under_glass: _eyes.albedo_color=Color("302f29")
 				_eyes.emission_enabled = true
 				_eyes.emission = Color("b8dfca")
 				part.set_surface_override_material(n,_eyes)
+	_dress()
+	_seat()
 	_right = [model.get_node("UpperR"),model.get_node("ForeR"),model.get_node("HandR")]
 	_left = [model.get_node("UpperL"),model.get_node("ForeL"),model.get_node("HandL")]
 	var cord := MeshInstance3D.new()
@@ -80,6 +90,39 @@ func _ready() -> void:
 	cord.material_override = _lead
 	add_child(cord)
 	pose(0.)
+
+func _dress() -> void:
+	# Remember how her arms lay when the cloth was hung on them.
+	_bones = model.find_children("*","Skeleton3D",true,false)[0]
+	_trunk = _bones.find_bone("trunk")
+	for side in [1,-1]:
+		var arm: Array[int] = []
+		var at := PackedVector3Array()
+		for bone in ["upper","fore","hand"]:
+			arm.append(_bones.find_bone(bone+("_r" if side>0 else "_l")))
+			at.append(_bones.get_bone_rest(arm[-1]).origin)
+		_sleeves[side] = [arm[0],arm[1],at[0].direction_to(at[1]),at[1].direction_to(at[2])]
+	for part: MeshInstance3D in _bones.find_children("*","MeshInstance3D",true,false):
+		part.custom_aabb = AABB(Vector3(-.8,.2,-.95),Vector3(1.6,1.4,1.5))
+
+func _seat() -> void:
+	# The county bought one kind of chair. Hers has sunk under her.
+	var chair: Node3D = CHAIR.instantiate()
+	add_child(chair)
+	var wheel: Node3D = chair.get_node("Caster")
+	for i in 5:
+		var spoke := wheel if i==0 else wheel.duplicate()
+		if i: chair.add_child(spoke)
+		var a := TAU*i/5.+.44
+		spoke.position = Vector3(sin(a),0.,cos(a))*.287
+		spoke.rotation.y = 2.2+a*.31
+	var vinyl := ShaderMaterial.new()
+	vinyl.shader = preload("res://world/task_chair.gdshader")
+	vinyl.set_shader_parameter("vinyl",preload("res://world/finishes/vinyl.png"))
+	vinyl.set_shader_parameter("pressure",1.)
+	for part: MeshInstance3D in chair.find_children("*","MeshInstance3D",true,false):
+		part.layers = FIGURE_LAYER
+		part.material_override = vinyl
 
 func oilskin_shadow(approach:float)->void:
 	# The hood intercepts the task light as it crosses over her temple.
@@ -250,6 +293,13 @@ func _arm(parts: Array, side: float, wrist: Vector3, hand_basis: Basis, carry:=.
 	parts[0].transform = Transform3D(Basis.looking_at(shoulder.direction_to(elbow), Vector3.BACK),shoulder)
 	parts[1].transform = Transform3D(Basis.looking_at(elbow.direction_to(wrist),Vector3.RIGHT),elbow)
 	parts[2].transform = Transform3D(hand_basis,wrist)
+	# Turn each sleeve the shortest way from the pose it was draped in.
+	var cloth: Array = _sleeves[1 if side>0. else -1]
+	var upper := spine.basis*Basis(Quaternion(cloth[2],spine.basis.inverse()*shoulder.direction_to(elbow)))
+	var fore := upper*Basis(Quaternion(cloth[3],upper.inverse()*elbow.direction_to(wrist)))
+	_bones.set_bone_pose(_trunk,spine.transform)
+	_bones.set_bone_pose(cloth[0],Transform3D(upper,shoulder))
+	_bones.set_bone_pose(cloth[1],Transform3D(fore,elbow))
 
 # The return has no awareness of player controls. Its entire performance
 # is a function of one recalled action and time actually spent watching.

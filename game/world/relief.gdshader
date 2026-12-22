@@ -2,31 +2,47 @@ shader_type spatial;
 render_mode cull_disabled;
 #define ROOM_OWN_VERTEX
 #include "res://world/room_light.gdshaderinc"
-uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
+#include "res://world/figure_uniform.gdshaderinc"
+
+// Every triangle of the relief has one finish (tools/station/relief.py):
+//	UV			its number plus .125 and half its metal, and its roughness
+//	UV2			cloth: the place on the sheet. Hair: across and along, in metres
+//	CUSTOM0		how open it lies, how thin it is, which finger and how far down
 uniform vec3 neck_axis = vec3(0.,1.,0.);
-uniform bool plaid=true;
 uniform bool under_glass=false;
 uniform float cover=0.;
 uniform float neck_lift = 0.;
 uniform float hand_side = 0.;
 uniform vec4 bend = vec4(0.);
 varying vec3 p;
+varying vec4 more;
+
+// Three joints of index, middle, ring and little finger: height and depth.
+const vec2 JOINT[12] = {vec2(.0018,-.0814),vec2(-.0073,-.1208),vec2(-.0196,-.1412),
+	vec2(.0040,-.0851),vec2(-.0045,-.1292),vec2(-.0187,-.1528),
+	vec2(.0023,-.0796),vec2(-.0071,-.1199),vec2(-.0218,-.1409),
+	vec2(-.0027,-.0702),vec2(-.0111,-.1010),vec2(-.0225,-.1164)};
+
 void vertex() {
-	p = vec3(VERTEX.x,VERTEX.y,-VERTEX.z);
-	if (hand_side != 0.) {
-		// A continuous arc through each knuckle keeps fingernails on
-		// the skin. The very base of the thumb and palm stay at rest.
-		float x = p.x*hand_side;
-		float flex = mix(bend.x,bend.y,smoothstep(-.024,-.014,x));
-		flex = mix(flex,bend.z,smoothstep(-.006,.004,x));
-		flex = mix(flex,bend.w,smoothstep(.013,.024,x));
-		float span = mix(.075,.059,smoothstep(.013,.025,x));
-		float key = max(0.,(p.z-.088)/span)*smoothstep(-.049,-.039,x);
-		float angle = -flex*smoothstep(.0,.8,key);
-		vec2 cs = vec2(cos(angle),sin(angle));
-		vec2 delta = VERTEX.yz-vec2(.011,-.088);
-		VERTEX.yz = vec2(.011,-.088)+vec2(dot(delta,vec2(cs.x,-cs.y)),dot(delta,cs.yx));
-		NORMAL.yz = vec2(dot(NORMAL.yz,vec2(cs.x,-cs.y)),dot(NORMAL.yz,cs.yx));
+	p = VERTEX;
+	more = CUSTOM0;
+	if (hand_side!=0. && more.z>-.5) {
+		int finger = int(more.z+.5);
+		if (finger<4) {
+			// The tip follows the middle joint and that one the knuckle.
+			float down = more.w;
+			float curl = bend[finger];
+			vec3 turn = curl*vec3(1.,1.15,.62)*vec3(smoothstep(-.34,.26,down),smoothstep(.80,1.20,down),smoothstep(1.80,2.18,down));
+			for (int i=2; i>=0; i--) {
+				vec2 at = JOINT[finger*3+i];
+				float c = cos(turn[i]);
+				float s = sin(turn[i]);
+				vec2 d = VERTEX.yz-at;
+				VERTEX.yz = at+vec2(d.x*c+d.y*s,d.y*c-d.x*s);
+				NORMAL.yz = vec2(NORMAL.y*c+NORMAL.z*s,NORMAL.z*c-NORMAL.y*s);
+				TANGENT.yz = vec2(TANGENT.y*c+TANGENT.z*s,TANGENT.z*c-TANGENT.y*s);
+			}
+		}
 	} else if (p.y>.558 && floor(UV.x)==3.) {
 		// Blend the throat up from the still collar. The tilt follows
 		// the skull while the axial turn stretches the surface gently.
@@ -40,106 +56,98 @@ void vertex() {
 	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
-float shade(vec2 center, vec2 scale) {
-	vec2 q = (vec2(abs(p.x),p.y)-center)/scale;
+
+float shade(vec2 centre, vec2 scale) {
+	vec2 q = (vec2(abs(p.x),p.y)-centre)/scale;
 	return exp(-dot(q,q));
 }
+
+// Skin of the face: what lack of sleep, light and fifty years have left.
+vec3 complexion(vec3 colour, float mottled, float pores) {
+	float front = smoothstep(.020,.060,-p.z);
+	float socket = shade(vec2(.0305,.1330),vec2(.0200,.0135));
+	float inner = shade(vec2(.0170,.1330),vec2(.0070,.0110));
+	float bag = shade(vec2(.0310,.1150),vec2(.0150,.0050));
+	float fold = shade(vec2(.0265,.0860),vec2(.0055,.0160));
+	float corner = shade(vec2(.0245,.0650),vec2(.0045,.0050));
+	float cheek = shade(vec2(.0420,.1000),vec2(.0190,.0150));
+	float nose = shade(vec2(.0000,.1010),vec2(.0130,.0110));
+	float x = abs(p.x);
+	float round_lip = pow(max(1.-x*x/.000552,0.),.8);
+	float lip = smoothstep(-.0010,.0008,min(.0680+.0088*round_lip-.0019*exp(-x*x*50000.)-p.y,p.y-.0680+.0100*round_lip))*smoothstep(.072,.078,-p.z);
+	// Lashes, and the shadow they throw.
+	float across = clamp((x-.0315)/.0140,-1.2,1.2);
+	float open_eye = pow(max(1.-across*across,0.),.75);
+	vec2 lash = p.y-.1293-.0010*across-vec2(.0046,-.0050)*open_eye;
+	float margin = front*step(abs(across),1.15)*max(exp(-lash.x*lash.x*170000.),.75*exp(-lash.y*lash.y*380000.));
+	float seam = shade(vec2(0.,.0674),vec2(.0230,.0011));
+	colour *= mix(vec3(1.),vec3(.52,.42,.47),front*clamp(socket*.80+inner*.40+bag*(.10+.4*mottled),0.,.95));
+	colour *= 1.-.52*front*shade(vec2(.0315,.1400),vec2(.0165,.0052));	// The brow stands over the lids.
+	colour *= mix(vec3(1.),vec3(.66,.55,.52),front*clamp(fold*.34+corner*.5,0.,1.));
+	colour *= mix(vec3(1.),vec3(1.05,.76,.70),front*(cheek*.45+nose*.40)*(.5+mottled));
+	colour *= mix(vec3(1.),vec3(.78,.52,.50)*(.8+.4*pores),lip);
+	colour *= 1.-.50*lip*smoothstep(.0668,.0690,p.y);	// The upper lip looks down.
+	colour = mix(colour,vec3(.030,.020,.016),margin*.92);
+	colour *= 1.-.72*seam*front;
+	float arch = p.y-.1492-.0058*sin(3.1416*pow(clamp((abs(p.x)-.0095)/.0370,0.,1.),.75));
+	float line = (1.-smoothstep(.0012,.0034,abs(arch)))*smoothstep(.0085,.0125,abs(p.x))*(1.-smoothstep(.030,.0465,abs(p.x)))*front;
+	colour = mix(colour,vec3(.038,.026,.018),line*(.45+.5*pores));
+	// Short hair thins out over the temples before it stops.
+	float brow = p.y-(.2040-.26*max(x-.018,0.)-6.5*pow(max(x-.046,0.),1.6));
+	float ear = p.z+.0200+.10*(p.y-.13);
+	float edge = max(min(brow,ear+.05),min(ear,p.y-.1220));
+	return mix(colour,vec3(.026,.017,.011),smoothstep(-.016,.002,edge+.010*(pores-.5))*.62);
+}
+
 void fragment() {
+	int finish = int(floor(UV.x));
+	float metal = clamp((fract(UV.x)-.125)*2.,0.,1.);
+	float rough = UV.y;
+	vec3 colour = room_linear(COLOR.rgb);
+	float open = clamp(more.x,0.,1.);
+	float thin = more.y;
 	vec2 flat_uv = vec2(p.x+p.z*.61,p.y+p.z*.32);
-	vec3 fibers = texture(grain,flat_uv*3.8).rgb;
-	// Each triangle has one finish. The integral part identifies the cloth
-	// or skin, the fractional part stores the metallic response.
-	int fabric = int(floor(UV.x));
-	float roughness = UV.y;
-	vec3 color = COLOR.rgb;
-	float metal = 0.;
-	float surface = roughness;
-	if(plaid && fabric==0 && COLOR.g>.12 && COLOR.g<.285 && COLOR.b>COLOR.r) {
-		// A brushed check breaks across the shoulder blades. Keep the
-		// turned collar and the seam above the yoke free of the pattern.
-		vec2 check_uv=vec2(p.x+.164*p.z,p.y+.238*p.z);
-		check_uv+=.0033*sin(vec2(32.,42.)*p.y+vec2(p.x*18.,p.z*93.));
-		vec2 square=abs(fract(check_uv*15.4)-.5);
-		float warp=smoothstep(.14,.177,square.x);
-		float weft=smoothstep(.132,.177,square.y);
-		float stitch=1.-smoothstep(.018,.058,min(abs(square.x-.337),abs(square.y-.337)));
-		float selvedge=1.-smoothstep(.015,.046,min(abs(square.x-.073),abs(square.y-.073)));
-		float down=texture(grain,check_uv*19.4).g;
-		vec3 band=vec3(.24,.222,.176)*stitch;
-		float relief=under_glass ? .51 : 1.;
-		color*=mix(.924,.452+.529*(warp+weft),relief);
-		color+=band*(.323*relief);
-		color*=vec3(1.55,1.02,.809)*(.71+.43*down+.17*fibers.g-.23*selvedge);
-		if(under_glass) {
-			// No strobing high-contrast check under a two-line interlace.
-			// Catch the amber spill at the yoke, cut by hair at the nape.
-			float shadow=shade(vec2(.015,.519),vec2(.131,.109));
-			color*=.84-.355*shadow;
-		}
-		surface=.966;
-	} else if(under_glass && plaid && fabric==0) {
-		// Shirt edge folded underneath the heavy collar.
-		color*=.602-.213*shade(vec2(.049,.571),vec2(.081,.053));
-	} else if(fabric==1) {
-		float r = atan(p.x,p.z+.013);
-		float hair = texture(grain,vec2(r*.41+p.y*.87+.028*fibers.g,p.y*1.86)).r;
-		color *= .36 + 1.12*hair + .11*fibers.r;
-		surface = .73+.2*hair;
-	} else if(fabric==2 || fabric==3) {
+	vec3 broad = texture(grain,flat_uv*3.8).rgb;
+	vec3 glow = vec3(0.);
+	vec3 v = normalize(VIEW);
+	vec3 n = room_facing(room_unit(NORMAL,v),VERTEX,v);
+	vec3 round_ = n;
+	vec3 fuzz = vec3(0.);	// What the light behind her finds at an edge,
+	vec3 blood = vec3(0.);	// and what it finds in thin flesh.
+	if (finish==0) {
+		Worn cloth = worn(UV2,colour,rough,broad);
+		n = normalize(n+TANGENT*cloth.slope.x+BINORMAL*cloth.slope.y);
+		colour = cloth.colour;
+		rough = cloth.rough;
+		open *= cloth.cavity;
+		fuzz = cloth.fuzz;
+	} else if (finish==1) {
+		// Combed, sprayed and slept in. Every lock leans its own way and the
+		// shine runs across all of them.
+		float strand = texture(grain,vec2(UV2.x*19.,UV2.y*1.7)).r-.49;
+		float lock = texture(grain,vec2(UV2.x*4.3+.31,UV2.y*.8+.12)).g-.509;
+		float grey = smoothstep(.10,.24,texture(grain,vec2(UV2.x*7.7+.6,UV2.y*.6)).r-.49+.35*lock);
+		colour = mix(colour,vec3(.150,.118,.092),grey*.55);
+		colour *= .74+1.5*max(strand,-.3)+1.1*lock;
+		n = normalize(n+BINORMAL*(strand*2.1+lock*1.3));
+		rough = .42+.16*lock-.10*strand;
+		open *= .82+.9*lock;
+		fuzz = colour*3.4+vec3(.018,.012,.008);
+	} else if (finish==2 || finish==3 || finish==5) {
 		float pores = texture(grain,flat_uv*8.9).g;
-		float mottling = texture(grain,flat_uv*1.74).g;
-		color *= vec3(.924,.967,1.01)*(.627+.194*pores+.34*mottling+.149*fibers.g);
-		color = mix(color,vec3(.174,.153,.127),.133);
-		if(fabric==2) {
-			float front = smoothstep(.016,.055,p.z);
-			float bone = shade(vec2(.031,.135),vec2(.029,.021));
-			float socket = shade(vec2(.032,.13),vec2(.023,.013));
-			float fold = shade(vec2(.047,.078),vec2(.014,.023));
-			float lip = shade(vec2(.005,.063),vec2(.028,.01));
-			float hollow = shade(vec2(.037,.09),vec2(.021,.041));
-			float brow = shade(vec2(.034,.153),vec2(.033,.007));
-			float hairline = smoothstep(.139,.208,p.y);
-			float under = 1.-smoothstep(.022,.069,p.y);
-			float trench = shade(vec2(.021+.004*sin(p.y*77.),.094),vec2(.004,.027));
-			float lid = .119+1.8*(abs(p.x)-.03)*(abs(p.x)-.03)+.001*sin(111.*p.x);
-			float fatigue = shade(vec2(.032,lid),vec2(.021,.007));
-			float tear = shade(vec2(.019+.002*sin(96.*p.y+49.*p.x),.116),vec2(.003,.012));
-			float flush = shade(vec2(.047,.098),vec2(.023,.013));
-			float dark = (.547*bone+.428*socket+.183*fold+.171*lip+.224*hollow+.235*brow+.144*trench);
-			float ridge = shade(vec2(.009,.09+.16*abs(p.x)),vec2(.007,.0035));
-			float lids = shade(vec2(.033,.14+.0014*sin(p.x*66.)),vec2(.015,.0029));
-			dark += .33*ridge-lids*(.062+.068*mottling);
-			float streak = shade(vec2(.036+.002*sin(p.y*110.+p.x*62.),.107),vec2(.006,.023));
-			dark += streak*(.064+.186*mottling);
-			dark += (.19*fatigue+.17*tear)*(.51+.99*mottling);
-			color *= 1.-front*clamp(dark*(.933+.149*mottling),.0,.935);
-			color *= 1.-.71*hairline-.45*under;
-			color *= mix(vec3(1.),vec3(.75,.73,.85),(bone+.54*fatigue)*front);
-			color *= mix(vec3(1.),vec3(1.,.902,.879),flush*front);
-		} else {
-			float under = smoothstep(.543,.638,p.y+.0037*sin(p.x*61.));
-			float base = (1.-smoothstep(.57,.601,p.y))*step(.518,p.y);
-			float tendon = shade(vec2(.021+.27*(p.y-.563),.599),vec2(.005,.053));
-			color *= 1.-.668*under-.214*base-.134*tendon;
+		float mottled = texture(grain,flat_uv*1.74).g;
+		colour *= mix(vec3(.80,.86,.90),vec3(1.13,1.02,.98),mottled)*(.86+.28*pores);
+		if (finish!=3) {
+			colour = complexion(colour,mottled,pores);
+			rough = mix(rough,.40,shade(vec2(0.,.150),vec2(.022,.060))*smoothstep(.05,.08,-p.z));	// The nose and the brow shine.
+		} else if (hand_side!=0.) {
+			colour *= mix(vec3(1.),vec3(1.05,.74,.68),thin*.6);
 		}
-		surface = .83 + .08*pores;
-	} else if(fabric==4) {
-		float grain_y = texture(grain,flat_uv*10.6).r;
-		color *= .63+.47*grain_y+.23*fibers.r;
-		surface = max(.57,roughness-.15*fibers.r+.08*grain_y);
-	} else if(fabric==5) {
-		float crease = texture(grain,p.xy*vec2(21.,2.4)).g;
-		color = mix(color,vec3(.166,.149,.112),.21)*(.49+.29*fibers.g+.39*crease);
-		surface = .79+.11*crease;
-	} else if(fabric==6) {
-		metal = clamp((fract(UV.x)-.125)*2.,0.,1.);
-	} else if(fabric==8) {
-		// Rubbed vinyl. The top edge has polished under many hands.
-		float surface_wear=smoothstep(.919,.987,p.y+.023*(fibers.g-.5));
-		float grain_y=texture(grain,flat_uv*9.8).r;
-		color*=.718+.29*fibers.g+.18*grain_y+.143*surface_wear;
-		surface=clamp(.411+.151*grain_y-.194*surface_wear,.196,.65);
-	} else if(fabric==7) {
+		if (finish==5) rough = .44;
+		rough = clamp(rough+.16*(pores-.5),.3,.8);
+		blood = colour*vec3(1.,.30,.16)*(.10+.75*thin);
+		fuzz = colour*.10;
+	} else if (finish==7) {
 		// Clouded sclera, a dark limbus and deep dilated pupils. Only
 		// the reflected highlights have their own light response.
 		vec2 off = vec2(abs(p.x)-.0314,p.y-.1294-.00056*sign(p.x));
@@ -148,25 +156,41 @@ void fragment() {
 		float pupil = 1.-smoothstep(.0038,.00414,r);
 		float ring = smoothstep(.00506,.00596,r);
 		float rim = smoothstep(.001,.006,abs(off.y));
-		color = mix(vec3(.245,.256,.231),vec3(.133,.172,.161)*(.62+.71*fibers.r-.48*ring),iris);
-		color = mix(color,vec3(.022,.028,.029),pupil);
-		color *= 1.-.44*rim-.19*smoothstep(.006,.015,abs(off.x));
-		surface = .31;
+		colour = mix(vec3(.205,.190,.165),vec3(.016,.026,.023)*(.62+.71*broad.r-.48*ring),iris);
+		colour = mix(colour,vec3(.002),pupil);
+		colour *= 1.-.55*rim-.35*smoothstep(.006,.015,abs(off.x));
+		rough = .16;
 	} else {
 		float wear = texture(grain,flat_uv*1.3).g;
-		color *= (.46 + .47*wear+.54*fibers.b);
-		surface = min(1.,roughness+.043*fibers.g);
+		float touched = texture(grain,flat_uv*10.6).r;
+		colour *= .72+.34*wear+.44*(touched-.3);
+		rough = clamp(rough+.30*(touched-.49)+.14*(broad.g-.5)*(finish==6 ? 1. : 1.6),.12,1.);
 	}
-	if(under_glass) {
-		if(fabric==2) {
-			float brim=smoothstep(.058,.133,p.y+.015*fibers.g);
-			float brow=shade(vec2(.047,.129),vec2(.07,.031));
-			color*=mix(.812,.39,cover)*(1.-.345*brim)*(1.-.324*brow);
-		} else if(fabric==7) {
-			color*=.34-.21*cover;
-		} else if(fabric==3 && p.y>.52) {
-			color*=1.-.37*cover;
+	if (under_glass) {
+		// The hood of whoever leans in goes across the task light.
+		if (finish==2 || finish==5 || finish==7) {
+			colour *= mix(1.,.44,cover);
+			blood *= mix(1.,.2,cover);
+		} else if (finish==3 && p.y>.52) {
+			colour *= 1.-.37*cover;
 		}
 	}
-	ROOM_SURFACE(room_linear(clamp(color,vec3(.004),vec3(1.))),surface,metal,1.,vec3(0.))
+	// A volume of light knows nothing of her. Behind the rim of a sleeve or a
+	// lock lies the bright side of the room, and loose fibres carry it over.
+	if (finish<=3 || finish==5) {
+		vec3 out_ = -normalize(mat3(INV_VIEW_MATRIX)*v);
+		vec3 g = room_unit(room_normal,vec3(0.,1.,0.));
+		RoomLight behind = room_lit(room_position,g,normalize(out_+.35*g),out_);
+		float away = 1.-clamp(dot(round_,v),0.,1.);
+		float edge = away*away*away;
+		if (finish==2 || finish==5) {
+			// Behind a lid or a nostril is only more of her face.
+			float outer = smoothstep(.047,.066,abs(p.x));
+			edge *= outer;
+			blood *= outer;
+		}
+		glow = behind.falling*(fuzz*edge+blood*away*away)*mix(.35,1.,open);
+	}
+	NORMAL = n;
+	ROOM_SURFACE(colour,rough,metal,open,glow)
 }

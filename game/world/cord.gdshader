@@ -28,5 +28,6 @@ void vertex() {
 }
 
 void fragment() {
-	ROOM_SURFACE(vec3(.011,.012,.009),.51,0.,1.,vec3(0.))
+	// It is thinner than a pixel from the door. A polished one would sparkle.
+	ROOM_SURFACE(vec3(.011,.012,.009),.8,0.,.8,vec3(0.))
 }

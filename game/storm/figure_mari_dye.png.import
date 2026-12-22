@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhqkbtgm3j4eo"
-path="res://.godot/imported/slicker.png-f4f5e252b2a8188f72e44601762ddc99.ctex"
+uid="uid://dma5dpr3rvmee"
+path="res://.godot/imported/figure_mari_dye.png-45621ba6841ad6f439474ed3de0190f6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://world/finishes/slicker.png"
-dest_files=["res://.godot/imported/slicker.png-f4f5e252b2a8188f72e44601762ddc99.ctex"]
+source_file="res://storm/figure_mari_dye.png"
+dest_files=["res://.godot/imported/figure_mari_dye.png-45621ba6841ad6f439474ed3de0190f6.ctex"]
 
 [params]
 

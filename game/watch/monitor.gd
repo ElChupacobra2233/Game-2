@@ -188,6 +188,7 @@ func _listen(nearness:float)->void:
 		add_child(coat)
 		coat.top_level=true
 		slick.shader=preload("res://watch/wet.gdshader")
+		slick.set_shader_parameter("relief",preload("res://storm/figure_watcher_relief.png"))
 		slick.set_shader_parameter("cloth",preload("res://world/finishes/grain.png"))
 		slick.set_shader_parameter("rain",PATINA)
 		blackout=slick.duplicate()

@@ -1,164 +1,100 @@
-extends "res://storm/workwear.gd"
+extends RefCounted
 ## Mari Peck, telephone apprentice. The pose and walk are functions of
 ## dispatch time so the player can leave, return and reload mid-rescue.
 ## Local +Z faces forward. All positions given in metres from the boots.
+## tools/storm/figures.py has sewn her jacket and hung it on her; here only
+## her bones are moved. The brim and the hood keep her face.
 
-const PVC := Color("c4672e")
-const YOKE := Color("dd772b")
-const STRIPE := Color("d8dfb9")
-const DUCK := Color("414540")
-const RUBBER := Color("21242a")
-const BELT := Color("44352e")
-const BUCKLE := Color("a39c80")
-const HAIR := Color("2a2119")
-const SKIN := Color("ac7154")
-const GLOVE := Color("865939")
-const HARD_HAT := Color("eed994")
-const GRIP := Vector3(.179,1.426,.14)
+const MODEL := preload("res://storm/figure_mari.glb")
+const GRIP := Vector3(.187,1.426,.14)
+const PALM := Vector3(0.,.0814,-.030)	# What a closed glove holds, from its wrist.
+const TRUNK := 0
+const HEAD := 1
+const UPPER := 2	# The right one, and after it the left one.
+const FORE := 4
+const HAND := 6
+const THIGH := 8
+const SHIN := 10
 
 var root := Node3D.new()
-var body: MeshInstance3D
-var head: MeshInstance3D
-var upper: Array[MeshInstance3D] = []
-var lower: Array[MeshInstance3D] = []
-var legs: Array[MeshInstance3D] = []
+var twin: MeshInstance3D
+var lower: Array[Node3D] = []
 var _world
-var _cloth: Material
+var _bones: Skeleton3D
+var _rest: Array[Transform3D] = []
 
 func build(world) -> void:
 	_world = world
-	_cloth = world._weather("oilcloth",true)
-	world._coats.append(_cloth)
-	_cloth.set_shader_parameter("electricity",world._electricity)
+	var stock := MODEL.instantiate()
+	_bones = stock.find_children("*","Skeleton3D",true,false)[0]
+	var figure: MeshInstance3D = stock.find_children("*","MeshInstance3D",true,false)[0]
+	var cloth: ShaderMaterial = world._weather("oilcloth",true)
+	cloth.set_shader_parameter("relief",preload("res://storm/figure_mari_relief.png"))
+	cloth.set_shader_parameter("dye",preload("res://storm/figure_mari_dye.png"))
 	root.name = "Mari Peck"
 	world._scenery.add_child(root)
-	_jacket()
-	body = _finish("Rain shell")
-	_helmet()
-	head = _finish("Hard hat")
-	for s: float in [-1.,1.]:
-		_leg(s)
-		legs.append(_finish("Waders"))
-		_sleeve()
-		upper.append(_finish("Shoulder"))
-		_glove()
-		lower.append(_finish("Cuff"))
+	root.add_child(stock)
+	# The flood shows her moved by the same bones.
+	twin = MeshInstance3D.new()
+	twin.name = "Reflection"
+	twin.mesh = figure.mesh
+	twin.skin = figure.skin
+	world._scenery.add_child(twin)
+	twin.skeleton = twin.get_path_to(_bones)
+	for shown: MeshInstance3D in [figure,twin]:
+		shown.material_override = cloth
+		shown.layers = 2
+		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		shown.extra_cull_margin = .4
+	root.visibility_changed.connect(func(): twin.visible = root.visible)
+	for i in range(1,_bones.get_bone_count()): _rest.append(_bones.get_bone_rest(i))
+	for i in 2:
+		var arm := Node3D.new()
+		arm.name = "Cuff"
+		root.add_child(arm)
+		lower.append(arm)
 
-func _finish(label: String) -> MeshInstance3D:
-	var piece: MeshInstance3D = _world._add(_shape.mesh(true),label,_cloth)
-	piece.reparent(root,false)
-	_shape = Batch.new()
-	return piece
+func _place(bone: int, place: Transform3D) -> void:
+	_bones.set_bone_pose(bone+1,place)	# The first one carries the others.
 
-func _jacket() -> void:
-	_drape([
-		[.708,.169,.138,.0,.003,.061],[.733,.193,.147,.0,.003,.037],
-		[.781,.192,.137,.0,.003,.057],[.858,.168,.134,.0,.0,.063],
-		[.896,.147,.126,.0,.0,.029],[.971,.148,.122,.0,.0,.052],
-		[1.016,.165,.131,.0,.0,.086],[1.042,.159,.123,.0,.0,.043],
-		[1.117,.172,.139,.0,.013,.027],[1.187,.178,.145,.0,.019,.032],
-		[1.228,.184,.136,.0,.019,.046],[1.301,.199,.129,.0,.017,.022],
-		[1.339,.209,.108,.0,.02,.027],[1.376,.139,.112,.0,.02,.027],
-		[1.391,.029,.052,.0,.02,.014],
-	],PVC)
-	_drape([[.898,.159,.134,.0,.0,.017],[.962,.157,.138,.0,.0,.027]],BELT)
-	_drape([[1.204,.19,.153,.0,.019,.021],[1.259,.204,.148,.0,.019,.018]],STRIPE)
-	_drape([[1.328,.132,.142,.0,-.008,.053],[1.376,.145,.151,.0,-.009,.041],
-		[1.413,.117,.108,.0,.011,.021],[1.411,.067,.077,.0,.019,.01]],YOKE)
-	_shape.rod(Vector3(.0,1.327,.022),Vector3(.0,1.517,.031),.072,DUCK,12)
-	for s: float in [-1.,1.]:
-		_shape.box(Vector3(s*.098,.834,.127),Vector3(.086,.123,.054),BELT)
-		_shape.box(Vector3(s*.087,.867,.161),Vector3(.048,.026,.023),BUCKLE)
-		_shape.bar(Vector3(.086*s,1.32,-.09),Vector3(-.126*s,.954,-.101),.043,DUCK,.035)
-		_fold(Vector3(.155*s,.856,-.074),Vector3(.074,.112,.072),BELT)
-	_shape.box(Vector3(.0,.927,.142),Vector3(.073,.058,.022),BUCKLE)
-	_shape.bar(Vector3(.0,1.364,.136),Vector3(.0,1.164,.171),.026,DUCK)
-	_shape.bar(Vector3(.0,1.164,.171),Vector3(.0,.918,.137),.026,DUCK)
-	_shape.box(Vector3(.087,1.132,.151),Vector3(.103,.119,.031),YOKE)
-	_shape.box(Vector3(.091,1.173,.173),Vector3(.111,.044,.012),BELT)
-	_shape.box(Vector3(.091,1.174,.182),Vector3(.041,.018,.008),BUCKLE)
-	_shape.bar(Vector3(.117,1.19,-.081),Vector3(.023,.946,-.125),.039,DUCK)
-	for i in 4:
-		var a := Vector3(.163,1.017+i*.034,-.034+.016*sin(i))
-		var b := a+Vector3(-.044,.011,-.069)
-		_shape.bar(a,b,.019,PVC)
+func _limb(a: Vector3, b: Vector3, x: Vector3) -> Transform3D:
+	var y := (a-b).normalized()
+	return Transform3D(Basis(x,y,x.cross(y)),a)
 
-	# Rolled hood and an insulated test set on the right hip.
-	_fold(Vector3(.0,1.312,-.109),Vector3(.16,.071,.047),PVC)
-	_shape.box(Vector3(.178,.946,-.08),Vector3(.077,.184,.069),RUBBER)
-	_shape.rod(Vector3(.18,.983,-.084),Vector3(.21,1.171,-.084),.009,RUBBER)
-
-func _helmet() -> void:
-	# Hair covers the nape, the brim shades the eyes.
-	_fold(Vector3(.0,1.541,.042),Vector3(.097,.139,.112),SKIN)
-	_fold(Vector3(.0,1.552,-.004),Vector3(.115,.13,.109),HAIR)
-	_fold(Vector3(.0,1.459,-.066),Vector3(.081,.099,.058),HAIR)
-	_fold(Vector3(.0,1.505,.135),Vector3(.046,.051,.026),SKIN)
-	_shape.rod(Vector3(.0,1.546,.139),Vector3(.0,1.515,.171),.014,SKIN,8,.022)
-	for s: float in [-1.,1.]:
-		_fold(Vector3(.098*s,1.515,.019),Vector3(.023,.041,.033),SKIN)
-		_shape.bar(Vector3(.036*s,1.555,.152),Vector3(.095*s,1.559,.123),.016,HAIR)
-		_shape.bar(Vector3(.046*s,1.54,.152),Vector3(.078*s,1.54,.128),.012,HAIR)
-	_fold(Vector3(.0,1.372,-.148),Vector3(.046,.098,.039),HAIR)
-	for i in 7:
-		var x := .009*i-.027
-		var h := .021*sin(float(i)*3.57)
-		var lock := Vector3(x,1.363,-.174)
-		_shape.rod(lock,Vector3(x+.013,1.288+h,-.172),.013,HAIR,7,.004)
-
-	_shape.rod(Vector3(.0,1.417,-.14),Vector3(.0,1.437,-.134),.041,RUBBER,12)
-	_drape([
-		[1.586,.144,.182,.0,.066,.009],[1.603,.146,.186,.0,.066,.005],
-		[1.608,.137,.148,.0,.042,.004],[1.651,.129,.144,.0,.041,.005],
-		[1.689,.108,.119,.0,.041,.007],[1.719,.064,.072,.0,.041,.006],
-		[1.726,.002,.003,.0,.041,.0],
-	],HARD_HAT)
-	_drape([[1.617,.139,.15,.0,.044,.002],[1.639,.135,.149,.0,.044,.002]],BELT)
-	_shape.bar(Vector3(.0,1.724,-.037),Vector3(.0,1.724,.113),.034,HARD_HAT)
-
-func _leg(s: float) -> void:
-	var ankle := Vector3(.104*s,.119,-.037*s)
-	var knee := Vector3(.092*s,.477,.029)
-	_tube(ankle,knee,.079,.088,DUCK)
-	_tube(knee,Vector3(.093*s,.823,.0),.089,.099,DUCK)
-	_shape.rod(ankle,ankle+Vector3.UP*.269,.083,RUBBER,11,.091)
-	_shape.rod(ankle+Vector3.UP*.221,ankle+Vector3.UP*.256,.094,STRIPE,11)
-	_fold(ankle+Vector3(.0,-.044,.048),Vector3(.089,.084,.169),RUBBER)
-	_shape.box(ankle+Vector3(.0,-.094,.043),Vector3(.151,.042,.296),RUBBER)
-
-func _sleeve() -> void:
-	_fold(Vector3.ZERO,Vector3(.082,.077,.08),YOKE)
-	_tube(Vector3.UP*.014,Vector3.DOWN*.29,.083,.069,PVC)
-	_shape.rod(Vector3.DOWN*.101,Vector3.DOWN*.151,.087,STRIPE,12,.082)
-	_fold(Vector3.DOWN*.29,Vector3(.073,.07,.071),PVC)
-
-func _glove() -> void:
-	_tube(Vector3.ZERO,Vector3.DOWN*.23,.071,.053,PVC)
-	_shape.rod(Vector3.DOWN*.193,Vector3.DOWN*.244,.058,DUCK,11)
-	_shape.rod(Vector3.DOWN*.227,Vector3.DOWN*.278,.044,GLOVE,11)
-	_fold(Vector3.DOWN*.29,Vector3(.049,.063,.057),GLOVE)
-	for i in 4:
-		var p := Vector3(.04,-.295,.034-i*.022)
-		_shape.rod(p,p+Vector3(-.036,-.044,.0),.013,GLOVE,6,.01)
-
-func _segment(piece: MeshInstance3D, a: Vector3, b: Vector3) -> void:
-	var axis := a-b
-	var y := axis.normalized()
-	var x := y.cross(Vector3.BACK if absf(y.z)<.93 else Vector3.RIGHT).normalized()
-	piece.transform = Transform3D(Basis(x,axis/.29,x.cross(y)),a)
-
-func _arm(i: int, shoulder: Vector3, target: Vector3, side: float) -> void:
-	# Equal-length links. Bend toward the outside of the coat to keep both
-	# hands planted on the receiver without changing the length of an arm.
-	var axis := (target-shoulder).normalized()
-	var reach := minf(shoulder.distance_to(target),.576)
+func _arm(i: int, shoulder: Vector3, hand: Transform3D, side: float) -> void:
+	# The elbow goes to the outside of the coat, so that both hands stay on the
+	# receiver without changing the length of an arm.
+	var first := _rest[UPPER+i].origin.distance_to(_rest[FORE+i].origin)
+	var second := _rest[FORE+i].origin.distance_to(_rest[HAND+i].origin)
+	var way := hand.origin-shoulder
+	var reach := clampf(way.length(),.12,(first+second)*.993)
+	var axis := way.normalized()
 	var pole := Vector3(side*.47,-1.,.51)
-	if target.y<1.15:
-		pole = pole.lerp(Vector3(side*.12,-.21,-1.),smoothstep(.0,.29,1.15-target.y))
+	if hand.origin.y<1.15:
+		pole = pole.lerp(Vector3(side*.12,-.21,-1.),smoothstep(.0,.29,1.15-hand.origin.y))
+	var along := (first*first-second*second+reach*reach)/(2.*reach)
 	var bend := (pole-axis*axis.dot(pole)).normalized()
-	var elbow := shoulder+axis*reach*.5+bend*sqrt(.29*.29-.25*reach*reach)
-	_segment(upper[i],shoulder,elbow)
-	_segment(lower[i],elbow,shoulder+axis*reach)
+	var elbow := shoulder+axis*along+bend*sqrt(maxf(0.,first*first-along*along))
+	hand.origin = shoulder+axis*reach
+	var x := (elbow-shoulder).cross(hand.origin-elbow).normalized()
+	_place(UPPER+i,_limb(shoulder,elbow,x))
+	lower[i].transform = _limb(elbow,hand.origin,x)
+	_place(FORE+i,lower[i].transform)
+	_place(HAND+i,hand)
+
+# A glove closed round the receiver. The left one lies on it from outside, the
+# right one comes across and holds the end she speaks into.
+func _hold(side: float) -> Transform3D:
+	var fingers := Vector3(-1.,0.,0.) if side>0. else Vector3(-.35,0.,.94).normalized()
+	var back := Vector3(0.,0.,1.) if side>0. else Vector3(-.94,0.,-.35).normalized()
+	var turned := Basis(fingers.cross(back),fingers,back)
+	return Transform3D(turned,Vector3(0.,side*.044,.024)-turned*PALM)
+
+func _hang(side: float, at: Vector3) -> Transform3D:
+	var fingers := Vector3(side*-.05,-1.,.24).normalized()
+	var back := Vector3(side,.0,.12)
+	back = (back-fingers*back.dot(fingers)).normalized()
+	return Transform3D(Basis(fingers.cross(back),fingers,back),at)
 
 func pose(frame: Transform3D, hook: Vector3, time: float, seconds: float) -> Transform3D:
 	var release := smoothstep(2.82,6.18,seconds)
@@ -180,29 +116,41 @@ func pose(frame: Transform3D, hook: Vector3, time: float, seconds: float) -> Tra
 	yaw = lerpf(yaw,.172,turn)+right*1.554+.09*sin(phase)*walk
 	var actor := Transform3D(Basis(Vector3.UP,yaw),pivot)
 	root.transform = frame*actor
-	var torso := Basis(Vector3.RIGHT,.133*turn)
+	# She is bent over the telephone, and later against the water.
+	var torso := Basis(Vector3.RIGHT,.095+.075*turn)*Basis(Vector3.BACK,.045*(1.-turn))
 	var pivot_hip := Vector3.UP*.834
-	body.transform = Transform3D(torso,pivot_hip-torso*pivot_hip+Vector3.UP*lift)
+	var trunk := Transform3D(torso,pivot_hip-torso*pivot_hip+Vector3.UP*lift)
+	_place(TRUNK,trunk)
 	var neck := Vector3(.0,1.382,.048)
 	var check_exit := smoothstep(9.18,10.77,seconds)*(1.-right)
 	var glance := Basis(Vector3.UP,.212*smoothstep(.1,2.64,seconds)-.184*release+.82*check_exit)
 	glance *= Basis(Vector3.RIGHT,.103+breath*1.52+.223*turn)
-	head.transform = body.transform*Transform3D(glance,neck-glance*neck)
+	var head := trunk*Transform3D(glance,neck-glance*neck)
+	_place(HEAD,head)
 	var axis := Vector3(.0,.738,-.674).normalized()
 	var x := axis.cross(Vector3.RIGHT)
-	var grip := actor*head.transform*Transform3D(Basis(x,axis,x.cross(axis)),GRIP)
+	var grip := actor*head*Transform3D(Basis(x,axis,x.cross(axis)),GRIP)
 	var phone := grip.interpolate_with(Transform3D(Basis.IDENTITY,hook),release)
 	var in_arm := actor.affine_inverse()*phone
 	for i in 2:
 		var side := 2.*i-1.
-		var joint := body.transform * Vector3(side*.181,1.314,.021)
-		var handle := in_arm * Vector3(.0,side*.044,.024)
 		var swing := side*sin(phase)*walk
-		var idle := Vector3(side*.214,.766+lift,.079-swing*.213)
-		_arm(i,joint,handle.lerp(idle,hands),side)
-		var hip := Vector3(.0,.796,.0)
-		var lean := -.362*swing
+		var hand := in_arm*_hold(side)
+		var idle := _hang(side,Vector3(side*.246,.835+lift,.052-swing*.186))
+		_arm(i,trunk*_rest[UPPER+i].origin,hand.interpolate_with(idle,hands),side)
+		# One knee gives while she stands. In the water both do.
+		var ease := (1.-smoothstep(.13,1.45,seconds)) if i==1 else 0.
 		var brace := .249*smoothstep(.13,1.45,seconds)*(1.-turn) if i==1 else .0
-		var step_frame := Basis(Vector3.RIGHT,lean+brace)
-		legs[i].transform = Transform3D(step_frame,hip-step_frame*hip)
+		var swung := maxf(0.,side*cos(phase))*walk
+		var thigh := Basis(Vector3.RIGHT,-.362*swing-.30*swung*swung+brace-.21*ease)
+		var hip := _rest[THIGH+i].origin+Vector3.UP*lift*.5
+		_place(THIGH+i,Transform3D(thigh,hip))
+		var knee := hip+thigh*(_rest[SHIN+i].origin-_rest[THIGH+i].origin)
+		_place(SHIN+i,Transform3D(thigh*Basis(Vector3.RIGHT,.34*ease+.06*brace+.72*swung*swung),knee))
+	_reflect()
 	return phone
+
+func _reflect() -> void:
+	var at := root.position
+	twin.transform = Transform3D(Basis.from_scale(Vector3(1.,-1.,1.))*root.basis,Vector3(at.x,2.*_world._water_level-at.y,at.z))
+	_world._twins[twin] = at.y

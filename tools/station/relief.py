@@ -1,905 +1,400 @@
-"""Model the night relief in Blender, all dimensions in metres.
-Regenerate with blender -b --factory-startup -t 2 --python tools/station/relief.py
+"""The relief dispatcher of CAM 03 and of the lens in the south door: python tools/station/relief.py [--again]
 
-Geometry is authored with +Y forward. glTF converts this to Godot's -Z forward.
-The vertex groups are separate rigid meshes because their pivots and the
-two-bone solve follow the clock in game/world/relief.gd, including after load.
+Writes game/world/relief.glb, figure_wool.png and figure_slicker.png. Her cardigan, shirt and trousers are cut and draped
+by tools/storm/figure (a drape is kept in build/figures until --again), her head and hands are sculpted there. The slicker
+over the back of her chair is Kit's: cut from the pattern of the coats in the hall and dyed from their sheet.
+
+game/world/relief.gd turns the parts from the clock: Spine, Head, Fore and Hand are rigid, the cardigan hangs on
+bones that follow them. Everything is in the game's axes: she faces -z, her right is at +x.
 """
-from math import cos,sin,pi,exp,sqrt,asin,ceil
+import sys
+import time
 from pathlib import Path
-from random import Random
-import bpy
-from mathutils import Vector, Matrix
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
+from scipy.spatial import cKDTree
 
 HOME = Path(__file__).resolve().parents[2]
-OUTPUT = HOME / "game/world/relief.glb"
-V = Vector
-random = Random(1409)
+sys.path.insert(0, str(HOME / 'tools/storm/figure'))
+import finish
+import flesh
+import head
+import model
+import seated
+import sew
+import slung
+import uniform
+from body import unit
+from flesh import ball, blend, cone
+from model import BLACK, CLOTH, METAL, SKIN, VINYL
+from uniform import ease, turned
 
-bpy.ops.object.select_all(action='SELECT')
-bpy.ops.object.delete(use_global=False)
+WORLD = HOME / 'game/world'
+WOOL, SLATE, SHIRT, BRASS = '24383a', '333c41', 'aebbab', '8d7f5c'
+PALE = head.PALE
+HAND = .90              # a woman's
+WAIST = seated.WAIST
 
-finishes={}
-def paint(name, hex, rough=.7, metal=.0):
-    code = bytes.fromhex(hex)
-    rgb = tuple((c/255.)**2.2 for c in code)+(1.,)
-    mat = bpy.data.materials.new(name)
-    mat.diffuse_color = rgb
-    mat.use_nodes = True
-    bs = mat.node_tree.nodes['Principled BSDF']
-    bs.inputs['Base Color'].default_value = rgb
-    bs.inputs['Metallic'].default_value = metal
-    bs.inputs['Roughness'].default_value = rough
-    # Godot stores vertex colours without a colour-space conversion. Pack
-    # sRGB so the darkest fabrics have the full available tonal resolution.
-    def display(c):
-        return c*12.92 if c<=.0031308 else 1.055*c**(1./2.4)-.055
-    finishes[mat]=(tuple(display(c) for c in rgb[:3])+(1.,),rough,metal)
-    mat.use_backface_culling = False
-    return mat
 
-skin = paint("Wax","b79c88",.7)
-pallor = paint("Clay","c9ad98",.65)
-cavity = paint("Hollow","675450",.71)
-eye = paint("Carbon","090b0b",.38)
-lens = paint("Return","cdceae",.22)
-red = paint("BloodlessLip","906259",.62)
-root = paint("Root","221913",.86)
-gap = paint("Seam","211615",.83)
-sub = paint("Vein","514342")
-hair = paint("WetHair","302319",.86)
-hair2 = paint("Streak","392e23",.81)
-hair3 = paint("Grey","645044",.78)
-lacquer = paint("Maroon","8f291e",.48)
-navy = paint("Wool","213439",.93)
-knit = paint("Ribbing","142e32",.88)
-trim = paint("Piping","547174",.75)
-teal = paint("Uniform","577c79",.78)
-mint = paint("Collar","a5b9a6",.69)
-linen = paint("Cream","efebcd",.77)
-gold = paint("Badge","c49756",.39,.54)
-steel = paint("Steel","9da69f",.42,.7)
-iron = paint("Metal","3b4341",.47,.44)
-black = paint("Bakelite","171c18",.68)
-foam = paint("Foam","232826",.81)
-coal = paint("Twill","292e33",.84)
-leather = paint("Shoe","302b25",.48)
-webbing = paint("Chair","384543",.79)
-vinyl = paint("Padded vinyl","394d47",.46)
-welting = paint("Binding","283a37",.48)
-amber = paint("Slicker","905b25",.78)
+def drapes(say, again):
+    """cardigan and trousers as they hang, where their panels lie on the sheet, and what of the trousers can be seen"""
+    c, x, d, y = uniform.dressed(say, again)
+    atlas = uniform.lay_out(('cardigan_', c), ('trousers_', d))
+    hips = np.array([0, .60, -.02])                 # under the cardigan the trousers keep close
+    s = 1 - .16 * ease(y[:, 1:2], .50, .60) * ease(-y[:, 2:3], -.16, -.06)
+    y = np.where(y[:, 1:2] > .48, (y - hips) * np.c_[s, np.ones_like(s), s] + hips, y)
+    return c, x, d, y, atlas, d.tri[y[d.part[d.tri]][..., 1].min(1) < .640]
 
-body=paint("Relief","ffffff")
 
-def finish_key(material,node):
-    if material in (navy,knit,trim,teal,mint,linen,coal,webbing):
-        return 0
-    if material in (hair,hair2,hair3,root):
-        return 1
-    if material in (skin,pallor):
-        return 2 if node=="Head" else 3
-    if material in (black,foam,gap):
-        return 4
-    if material==red:
-        return 5
-    if material in (vinyl,welting):
-        return 8
-    if material==eye:
-        return 7
-    return 6
+def clothes(say, again):
+    c, x, d, y, atlas, seen = drapes(say, again)
+    a = uniform.Thin(c, x, 'cardigan_', atlas, 5000)
+    b = uniform.Thin(d, y, 'trousers_', atlas, 1300, seen)
+    uniform.write(WORLD / 'figure_wool.png', atlas, (a, b))
+    return a, b, atlas
 
-class Part:
-    def __init__(self, name):
-        self.name = name
-        self.v = []
-        self.f = []
-        self.mats = []
-        self.face_material = []
-        self.smooth = []
-        self.uv = []
 
-    def poly(self, indices, paint, smooth=True):
-        self.f.append(indices)
-        if paint not in self.mats:
-            self.mats.append(paint)
-        self.face_material.append(self.mats.index(paint))
-        self.smooth.append(smooth)
+def garment(node, g, tint, rough, bone=None):
+    """a thinned drape in the game's axes"""
+    u = g.use
+    node.add(turned(g.x[g.c.part])[u], g.to[g.f], CLOTH, tint, rough, n=turned(g.n)[u], t=turned(g.t)[u], side=g.side, uv2=g.uv[u], bone=None if bone is None else bone[g.c.part][u])
 
-    def stitch(self, rings, mat, cap=True, close=True, smooth=True):
-        start = len(self.v)
-        size = len(rings[0])
-        self.v.extend(p for ring in rings for p in ring)
-        for k in range(len(rings)-1):
-            base = start+k*size
-            for j in range(size if close else size-1):
-                a = base+j
-                b = base+(j+1)%size
-                self.poly([a,a+size,b+size,b], mat, smooth)
-        if cap:
-            end = start+size*(len(rings)-1)
-            self.poly(list(range(start,start+size)),mat,False)
-            self.poly(list(range(end+size-1,end-1,-1)),mat,False)
 
-    def loft(self, specs, mat, n=24, warp=None):
-        rings=[]
-        for k,(z,x,y,rx,ry) in enumerate(specs):
-            ring=[]
-            for i in range(n):
-                a=i*2*pi/n
-                p=V((x+rx*sin(a),y+ry*cos(a),z))
-                ring.append(warp(k,a,p) if warp else p)
-            rings.append(ring)
-        self.stitch(rings,mat)
+class Surface:
+    """where a point of the flat pattern has gone"""
 
-    def patch(self, pts, mat):
-        base = len(self.v)
-        self.v.extend(pts)
-        self.poly(list(range(base,base+len(pts))),mat,False)
+    def __init__(s, g, share):
+        s.g, s.share, s.made = g, share, {}
 
-    def orb(self, center, radius, mat, n=12, m=8, rot=None):
-        rings=[]
-        for j in range(m+1):
-            t = -.499*pi+.998*pi*j/m
-            ring=[]
-            for i in range(n):
-                a=i*2*pi/n
-                p=V((radius[0]*sin(a)*cos(t),radius[1]*cos(a)*cos(t),radius[2]*sin(t)))
-                ring.append(V(center)+(rot@p if rot else p))
-            rings.append(ring)
-        self.stitch(rings,mat)
+    def __call__(s, panel, uv):
+        c = s.g.c
+        if panel not in s.made:
+            i = np.flatnonzero(c.panel == c.names.index(panel) if isinstance(c.names, list) else c.panel == list(c.names).index(panel))
+            q = c.uv[i]
+            v = np.c_[s.g.x[c.part[i]], s.g.n[i], s.share[c.part[i]]]
+            s.made[panel] = LinearNDInterpolator(q, v), NearestNDInterpolator(q, v)
+        a, b = s.made[panel]
+        uv = np.atleast_2d(uv)
+        v = a(uv)
+        v = np.where(np.isnan(v), b(uv), v)
+        return v[:, :3], unit(v[:, 3:6]), v[:, 6:]
 
-    def tube(self, pts, radius, mat, sides=8, profile=None):
-        pts = [V(p) for p in pts]
-        rings=[]
-        for i,p in enumerate(pts):
-            d = (pts[min(i+1,len(pts)-1)]-pts[max(i-1,0)]).normalized()
-            if i==0:
-                x = (V((1,0,0)) if abs(d.x)<.8 else V((0,0,1))).cross(d).normalized()
-            x = (x - d*x.dot(d)).normalized()
-            y = d.cross(x)
-            radii = radius[i] if isinstance(radius,list) else radius
-            rx,ry = radii if isinstance(radii,tuple) else (radii,radii)
-            ring = []
-            for k in range(sides):
-                a = 2*pi*k/sides
-                s = profile(i,a) if profile else 1.
-                ring.append(p+s*(x*(rx*sin(a)) + y*(ry*cos(a))))
-            rings.append(ring)
-        self.stitch(rings,mat)
 
-    def block(self,c,size,mat,rot=None):
-        rings=[]
-        for z in [-1,1]:
-            ring=[]
-            for x,y in [(1,1),(1,-1),(-1,-1),(-1,1)]:
-                p=V((x*size[0]/2,y*size[1]/2,z*size[2]/2))
-                ring.append(V(c)+(rot@p if rot else p))
-            rings.append(ring)
-        self.stitch(rings,mat,smooth=False)
+def trimmings(node, g, share, plain):
+    """shoulder tabs and buttons, sewn to the cloth they sit on"""
+    at = Surface(g, share)
+    m = seated.CARDIGAN
+    N, T = np.array([m['neck'], -.018]), np.array([m['tip'], m['drop']])
+    along = unit(N - T)
+    down = np.array([-along[1], along[0]])
+    down = down if down[1] > 0 else -down
+    for k, s in (('l', 1), ('r', -1)):
+        rows, norms, bones = [], [], []
+        for t in np.r_[-.004, np.linspace(.004, .088, 9), .096, .102]:
+            w = .0215 - .0040 * t / .10
+            w = w * (1 if t < .09 else (.72 if t < .10 else .20))
+            line = T + along * t
+            for v in np.linspace(-1, 1, 9):
+                panel = 'back' if v < 0 else 'front_' + k
+                q, n, b = at(panel, (line + down * abs(v) * w) * [s, 1])
+                rows.append(q[0]); norms.append(n[0]); bones.append(b[0])
+        r = np.array(rows).reshape(-1, 9, 3); n = np.array(norms).reshape(-1, 9, 3); b = np.array(bones).reshape(len(r) * 9, -1)
+        off = np.full(r.shape[:2], .0034); off[:, [0, -1]] = .0012; off[[0, -1]] = .0012
+        p, f = model.strip(turned(r + n * off[..., None]))
+        nn = turned(n.reshape(-1, 3))
+        node.add(p, model.outward(p, f, nn), CLOTH, '1f3032', .86, n=unit(finish.normals(p, model.outward(p, f, nn)) + nn), uv2=np.tile(plain, (len(p), 1)), bone=b)
+        i = 9 * 9 + 4
+        button(node, p[i], nn[i], .0062, b[i])
+    for h in seated.BUTTONS:
+        q, n, b = at('front_l', (-.004, h))
+        button(node, turned(q[0] + n[0] * .0015), turned(n[0]), .0088, b[0])
 
-    def contour(self,material,cell=.00124,budget=4200):
-        # Blend sculpted volumes before adding the nails and jewellery.
-        # Remeshing only these small moving parts keeps the silhouette of
-        # the fingers but removes seams between the palm and the knuckles.
-        mesh=bpy.data.meshes.new('Contour')
-        mesh.from_pydata(self.v,[],self.f)
-        obj=bpy.data.objects.new('Contour',mesh)
-        bpy.context.collection.objects.link(obj)
-        bpy.context.view_layer.objects.active=obj
-        mesh.remesh_voxel_size=cell
-        mesh.use_remesh_preserve_volume=True
-        bpy.ops.object.voxel_remesh()
-        smooth=obj.modifiers.new('Palm','SMOOTH')
-        smooth.factor=.77
-        smooth.iterations=6
-        reduce=obj.modifiers.new('Cut','DECIMATE')
-        reduce.ratio=min(1.,.5*budget/len(obj.data.polygons))
-        reduce.use_collapse_triangulate=True
-        final=obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
-        self.v=[v.co.copy() for v in final.vertices]
-        self.f=[list(f.vertices) for f in final.polygons]
-        self.mats=[material]
-        self.face_material=[0]*len(self.f)
-        self.smooth=[True]*len(self.f)
-        bpy.data.objects.remove(obj,do_unlink=True)
 
-    def finish(self):
-        mesh=bpy.data.meshes.new(self.name)
-        mesh.from_pydata(self.v,[],self.f)
-        if self.uv:
-            assert len(self.uv)==len(self.v)
-            coords=mesh.uv_layers.new(name='Sewn panels')
-            for loop in mesh.loops:
-                x,y=self.uv[loop.vertex_index]
-                coords.data[loop.index].uv=(x/1024,1.-y/1536)
-            mesh.materials.append(amber)
-            for row,smooth in zip(mesh.polygons,self.smooth):
-                row.use_smooth=smooth
-        else:
-            # One draw per rigid part. A separate emissive surface keeps
-            # the eyes independently controllable during the turn.
-            mesh.materials.append(body)
-            if lens in self.mats:
-                mesh.materials.append(lens)
-            # Blender reallocates loop data when a new layer is added.
-            # Resolve both after allocation to avoid stale references.
-            mesh.uv_layers.new(name="Finish")
-            mesh.color_attributes.new(name="Pigment",type="FLOAT_COLOR",domain="CORNER")
-            data=mesh.color_attributes["Pigment"]
-            coords=mesh.uv_layers["Finish"]
-            packed=[]
-            for m in self.mats:
-                tint,rough,metal=finishes[m]
-                packed.append((tint,(finish_key(m,self.name)+.125+metal*.5,1.-rough)))
-            for row,mi,smooth in zip(mesh.polygons,self.face_material,self.smooth):
-                row.material_index=int(self.mats[mi]==lens)
-                row.use_smooth=smooth
-                tint,finish=packed[mi]
-                for loop in row.loop_indices:
-                    coords.data[loop].uv=finish
-                    data.data[loop].color=tint
-        mesh.update()
-        obj=bpy.data.objects.new(self.name,mesh)
-        bpy.context.collection.objects.link(obj)
-        return obj
+def button(node, at, n, r, bone=None):
+    p, f, nn = model.lathe([(.0, r), (.0024, r * .96), (.0020, r * .60), (.0024, 0)], at, n, 9, .6)
+    node.add(p, f, METAL, BRASS, .42, .7, n=nn, bone=None if bone is None else np.tile(bone, (len(p), 1)), shade=False)
 
-def spin(angle,axis):
-    return Matrix.Rotation(angle,3,axis)
 
-def arc(c,r,a0,a1,count=16):
-    return [(c[0]+r[0]*sin(a0+(a1-a0)*k/count),c[1]+r[1]*cos(a0+(a1-a0)*k/count),c[2]) for k in range(count+1)]
+# Neck and shirt, about the point she turns on
 
-def section(rows,height):
-    # Interpolate the centre and both radii without rounding over the
-    # bridge of the nose or the break where the jaw meets the neck.
-    for k,p in enumerate(rows[:-1]):
-        q=rows[k+1]
-        if height<=q[0]:
-            u=max(0.,(height-p[0])/(q[0]-p[0]))
-            near=rows[max(0,k-1)]
-            far=rows[min(len(rows)-1,k+2)]
-            def coordinate(i):
-                d1=(q[i]-near[i])*(q[0]-p[0])/(q[0]-near[0])
-                d2=(far[i]-p[i])*(q[0]-p[0])/(far[0]-p[0])
-                return p[i]+(q[i]-p[i])*(3.-2.*u)*u*u+u*(1.-u)*((1.-u)*d1-u*d2)
-            return [height]+[coordinate(i) for i in range(1,5)]
-    return rows[-1]
+def neck(node):
+    rows = [(.501, .042, .098, .079), (.534, .042, .086, .073), (.551, .044, .073, .068), (.565, .047, .063, .063), (.576, .048, .057, .060), (.586, .050, .0525, .057),
+            (.598, .052, .0495, .054), (.608, .053, .0485, .0525), (.618, .054, .0485, .0515), (.628, .055, .0490, .0515), (.638, .056, .0500, .0515), (.649, .057, .0515, .0520), (.662, .058, .0525, .0510), (.678, .057, .0500, .0490)]
+    a = np.linspace(0, 2 * np.pi, 36, endpoint=False)
+    out = []
+    for y, c, rx, rz in rows:       # a from the throat round to the nape
+        slim = ease(y, .55, .60)
+        rx, rz = rx * (1 - .095 * slim), rz * (1 - .05 * slim)
+        u = np.clip((y - .564) / .091, 0, 1)
+        phi = np.abs((a + np.pi) % (2 * np.pi) - np.pi)
+        tendon = np.exp(-((phi - .31 - 1.44 * u) / .243) ** 2) * np.sin(np.pi * u) ** .67
+        ridge = np.exp(-((phi - .02) / .218) ** 2 - ((y - .603) / .016) ** 2)
+        groove = np.exp(-((phi - .62 - 1.32 * u) / .241) ** 2) * np.sin(np.pi * u)
+        nape = np.exp(-((phi - np.pi) / .30) ** 2) * np.sin(np.pi * u)
+        d = .0034 * tendon + .0014 * ridge - .0018 * groove - .0016 * nape
+        out.append(np.stack([(rx + d) * np.sin(a), np.full(36, y), -(c + (rz + d) * np.cos(a))], 1))
+    p, f = model.strip(out, True)
+    n = unit(p - np.repeat([[0, r[0], -r[1]] for r in rows], 36, 0))
+    node.add(p, model.outward(p, f, n), SKIN, PALE, .55)
 
-def sample_curve(anchors,steps=3):
-    points=[V(a) for a in anchors]
-    line=[]
-    for j,a in enumerate(points[:-1]):
-        b=points[j+1]
-        c=points[max(0,j-1)]
-        d=points[min(j+2,len(points)-1)]
-        for k in range(steps):
-            t=k/steps
-            line.append(a+(b-a)*t*t*(3.-2.*t)+.5*t*(1.-t)*((b-c)*(1.-t)-(d-a)*t))
-    return line+[points[-1]]
 
-# The face is modelled ring by ring. Depression under the eyes, the bridge
-# and the jaw are part of the same skin surface, not pasted facial features.
-def face():
-    part=Part("Head")
-    jaw=[
-        (.019,0,.046,.015,.023),(.023,0,.038,.028,.043),
-        (.034,0,.029,.046,.057),(.047,0,.021,.054,.065),
-        (.058,0,.015,.059,.071),(.071,0,.010,.062,.075),
-        (.086,0,.006,.065,.078),(.097,0,.002,.068,.081),
-        (.108,0,-.001,.071,.085),(.118,0,-.002,.072,.084),
-        (.126,0,-.002,.072,.081),(.134,0,-.002,.072,.081),
-        (.141,0,-.003,.073,.085),(.148,0,-.004,.074,.089),
-        (.156,0,-.005,.075,.091),(.167,0,-.006,.077,.092),
-        (.184,0,-.006,.078,.09),(.203,0,-.008,.077,.085),
-        (.221,0,-.011,.071,.078),(.236,0,-.013,.059,.067),
-        (.247,0,-.014,.039,.05),(.253,0,-.014,.016,.02),
-    ]
-    def shape(row,angle):
-        z,cx,cy,rx,ry=row
-        curve=cos(angle)
-        x=cx+rx*sin(angle)
-        y=cy+ry*curve
-        if curve<=0:
-            return V((x,y,z))
-        def weight(h,v,w,d):
-            return exp(-(((abs(x)-h)/w)**2+((z-v)/d)**2))
-        # Malar arch, temporal hollow, orbital rim and nasal cartilage.
-        y+=curve*(
-            .0076*weight(.041,.105,.023,.015)
-           -.0066*weight(.031,.13,.024,.012)
-           -.0011*weight(.022,.114,.02,.005)
-           +.0054*weight(.028,.149,.027,.008)
-           -.0041*weight(.058,.141,.011,.022)
-           +.0158*weight(.0,.121,.0106,.026)
-           +.0194*weight(.0,.098,.013,.01)
-           +.0085*weight(.013,.093,.006,.0057)
-           -.0026*weight(.018,.094,.0036,.0067)
-           +.0056*weight(.011,.068,.019,.012)
-           +.0013*weight(.004,.080,.0028,.008)
-           -.0018*weight(.02+(.09-z)*.45,.076,.003,.019)
-           -.0019*weight(.0,.049,.027,.0049)
-           +.0028*weight(.0,.036,.023,.008)
-           -.0031*weight(.049,.074,.016,.027)
-           +.0019*weight(.034,.088,.018,.019))
-        y+=.0014*sin(z*46.+x*61.)*curve
-        return V((x,y,z))
+def collar(node, g, plain):
+    """a pale shirt collar, turned down over the cardigan and open at the throat"""
+    tree = cKDTree(turned(g.x) - WAIST)
+    cn = turned(finish.normals(g.x, g.c.face))
 
-    def surface(x,z,offset=0.):
-        row=section(jaw,z)
-        angle=asin(min(.999,max(-.999,(x-row[1])/row[3])))
-        return shape(row,angle)+V((0,offset,0))
+    def clear(p, gap):              # it lies on the wool
+        d, i = tree.query(p)
+        h = ((p - tree.data[i]) * cn[i]).sum(1)
+        return p + cn[i] * np.where(d < .035, np.maximum(gap - h, 0), 0)[:, None]
+    a = np.linspace(-2.62, 2.62, 37)
+    k = np.abs(a) / 2.62
+    front = ease(k, .55, 1.)
+    fold = np.stack([.0600 * np.sin(a), .6140 - .0565 * k ** 2.4, -.0505 + .0605 * np.cos(a)], 1)
+    away = unit(np.stack([np.sin(a), 0 * a, np.cos(a)], 1))
+    edge = fold + away * (.0225 + .006 * front)[:, None] + np.stack([.014 * np.sign(a) * front, -.0565 + .0005 * front, -.018 * front], 1)
+    rows = [fold + away * [-.0045] + [0, -.026, 0], fold + away * -.0040 + [0, -.012, 0], fold + away * -.0028 + [0, -.003, 0], fold + [0, .0008, 0]]
+    for t in (.10, .28, .50, .74, .93, 1.):
+        q = fold + (edge - fold) * t + away * (.0052 * np.sin(np.pi * t ** .7))[..., None] if np.ndim(t) else fold + (edge - fold) * t + away * .0052 * np.sin(np.pi * t ** .7)
+        rows.append(clear(q, .0034 if t < .95 else .0024))
+    rows = np.array(rows)
+    rows = rows + .0008 * np.sin(np.arange(37) * 1.7 + 2)[None, :, None] * np.linspace(0, 1, len(rows))[:, None, None]
+    p, f = model.strip(rows)
+    n = finish.normals(p, f)
+    if (n[4 * 37 + 18] @ away[18]) < 0:
+        f, n = f[:, ::-1], -n
+    node.add(p, f, CLOTH, SHIRT, .78, n=n, uv2=np.tile(plain, (len(p), 1)))
 
-    depths=[]
-    for j,lo in enumerate(jaw[:-1]):
-        hi=jaw[j+1][0]
-        count=ceil((hi-lo[0])/(.0032 if .046<hi<.159 else .009))
-        depths.extend(section(jaw,lo[0]+(hi-lo[0])*n/count) for n in range(count))
-    depths.append(jaw[-1])
-    angles=[i*2*pi/84 for i in range(84)]
-    part.stitch([[shape(row,a-.38*sin(a)) for a in angles] for row in depths],pallor)
 
-    for side in [-1,1]:
-        # A pair of nostrils worked into the underside of the same surface.
-        rim=[]
-        for k in range(10):
-            u=k/9.
-            rim.append(surface(side*(.0052+.0089*u),.0906+.0012*sin(pi*u)+.0014*u,.00056))
-        part.tube(rim,[.00019+.00098*sin(pi*k/9.) for k in range(10)],gap,5)
-        part.orb((side*.071,-.002,.11),(.012,.018,.031),skin,12,9)
-        part.orb((side*.079,.002,.114),(.006,.011,.019),red)
-        part.orb((side*.078,.001,.085),(.0045,.0045,.0045),gold)
-        # The eyes sit just proud of the orbits. The upper and lower eyelids
-        # return to the skull separately, leaving a very narrow dark seam.
-        lids=[]
-        for j in range(9):
-            v=j/4.-1.
-            row=[]
-            for k in range(21):
-                u=k/10.-1.
-                opening=max(0,1.-u*u)**.87
-                x=side*(.032+.0159*u)
-                z=.128+.00123*u+(.00612*v+.00134+.00056*side-.00121*u*v)*opening
-                y=.0111*opening*(1.-.46*v*v)+.00047
-                row.append(surface(x,z,y))
-            lids.append(row)
-        part.stitch(lids if side>0 else lids[::-1],eye,cap=False,close=False)
-        for direction in [-1,1]:
-            edge=lids[0 if direction<0 else -1]
-            rings=[]
-            for j in range(4):
-                v=j/3.
-                rim=[]
-                for k,inner in enumerate(edge):
-                    fullness=sin(pi*k/20.)
-                    z=inner.z+direction*v*(.001+.0053*fullness)
-                    outer=surface(inner.x,z,.00048)
-                    outer.y+=(inner.y-outer.y)*(1.-v)+.00106*fullness*sin(pi*v)
-                    rim.append(outer)
-                rings.append(rim)
-            part.stitch(rings if side*direction>0 else rings[::-1],pallor,cap=False,close=False)
-            rim_width=.00042 if direction<0 else .00073
-            part.tube(edge,[.00018+rim_width*sin(k*pi/20) for k in range(21)],cavity if direction<0 else root,5)
-        # Two creases stay local to each orbit. The eye sockets need to
-        # read in the light of the console, without a painted dark mask.
-        for level in [-1,1]:
-            fold=[]
-            for k in range(16):
-                u=k/15.
-                x=.017+.033*u
-                z=.1295+.002*u+level*(.004+.0062*sin(pi*u)**.68)+.0005*side
-                fold.append(surface(side*x,z,.00061))
-            part.tube(fold,[.00008+.00026*sin(k*pi/15.) for k in range(16)],cavity,4)
-        glint=lids[4][10]+V((.0003,.00054,.00071))
-        part.orb(glint,(.00234,.00073,.00237),lens,10,6)
-        part.orb(glint+V((-.0038,-.00073,.0021)),(.00041,.00021,.00049),lens,6,4)
-        brow=[]
-        for j in range(13):
-            u=j/12.
-            brow.append(surface(side*(.012+.042*u),.143+.00527*sin(pi*u)+.00102*side+.0008*u,.00043))
-        part.tube(brow,[.00021+.00145*sin(.27+pi*k/13.) for k in range(13)],hair2,7)
-        for j in range(11):
-            part.tube([brow[j]+V((0.,0.,-.00034)),brow[j+1]+V((side*.002,.00013,.00162))],[.00037,.00005],hair2,4)
+def shirt(node, g, plain):
+    """what the opening of the cardigan shows"""
+    rows, grip = seated.cones(seated.REST, pad=.010)
+    a, b, ra, rb = rows[:, :3], rows[:, 3:6], rows[:, 6], rows[:, 7]
+    body = lambda p: np.min([cone(p, a[i], b[i], ra[i], rb[i]) for i in range(len(a) - 6)], 0)
+    y, x = np.meshgrid(np.linspace(1.140, .895, 11), np.linspace(-1, 1, 11), indexing='ij')
+    x = x * np.interp(y, [.895, 1.10], [.034, .092])
+    q = np.stack([x, y, np.full(x.shape, .32)], -1)
+    for _ in range(24):
+        q[..., 2] -= np.clip(body(q), -.01, .05)
+    q[..., 2] += .0025 * np.sin(x * 60 + y * 22) * np.exp(-((y - .93) / .07) ** 2)
+    tree, cn = cKDTree(g.x), finish.normals(g.x, g.c.face)
+    for _ in range(3):              # always under the wool
+        d, i = tree.query(q)
+        h = ((q - g.x[i]) * cn[i]).sum(-1)
+        q -= cn[i] * np.where(d < .045, np.maximum(h + .0065, 0), 0)[..., None]
+    p, f = model.strip(turned(q) - WAIST)
+    n = np.tile(turned(np.array([0, .25, 1.])), (len(p), 1))
+    f = model.outward(p, f, n)
+    n = finish.normals(p, f)
+    node.add(p, f, CLOTH, SHIRT, .78, n=n, uv2=np.tile(plain, (len(p), 1)))
+    m = n.reshape(11, 11, 3)[:, 5]
+    band = np.stack([q[:, 5] + turned(m) * .0016 + [w, 0, 0] for w in (-.0130, 0, .0130)], 1)[1:]
+    p, f = model.strip(turned(band) - WAIST)
+    node.add(p, model.outward(p, f, np.repeat(m[1:], 3, 0)), CLOTH, SHIRT, .78, uv2=np.tile(plain, (len(p), 1)), shade=False)
+    for i in (2, 4, 6):
+        o = turned(q[i, 5]) - WAIST + m[i] * .0018
+        p, f, nn = model.lathe([(.0, .0050), (.0013, .0048), (.0010, .0)], o, m[i], 8)
+        node.add(p, f, METAL, 'd6d3c4', .35, n=nn, shade=False)
 
-    # Thin dried lips. Both lips share the asymmetry of the jaw and meet
-    # the cheek at their outside edges instead of hanging free in profile.
-    slit=[]
-    for direction in [-1,1]:
-        rings=[]
-        for j in range(5):
-            v=j/4.
-            rim=[]
-            for k in range(27):
-                u=k/13.-1.
-                full=max(.0,1.-u*u)**.77
-                peak=exp(-((abs(u)-.24)/.19)**2)
-                x=.0276*u
-                mid=.0641+.00234*u*u+.0011*u+.00046*sin(u*7.4)
-                h=(.0038+.00128*peak-.0006*cos(u*pi)) if direction>0 else .005
-                z=mid+direction*full*(.00068+h*v)
-                bulge=full*(.00147*(1.-v)+.00206*sin(pi*v))
-                rim.append(surface(x,z,.00038+bulge))
-            rings.append(rim)
-        slit.append(rings[0])
-        part.stitch(rings if direction>0 else rings[::-1],red,cap=False,close=False)
-    part.stitch(slit,gap,cap=False,close=False)
-    # Damp hair swept back under the metal band. Crown parts asymmetrically.
-    def bangs(k,a,p):
-        drop=max(cos(a),0.)**1.4
-        p.z += ((.123+.013*sin(a*4))*drop-.012*abs(sin(a)))*(1.-k/10.)**2
-        p.z -= .0017*sin(17*a+3*k/10)
-        p.y += .012*drop*(1.-k/10.)**2
-        return p
-    cut=[
-        (.073,0,-.018,.073,.092),(.102,0,-.014,.082,.094),
-        (.133,0,-.012,.085,.099),(.164,0,-.011,.088,.102),
-        (.187,0,-.012,.086,.098),(.21,0,-.012,.083,.092),
-        (.231,0,-.013,.071,.082),(.246,0,-.014,.057,.062),
-        (.255,0,-.012,.041,.043),(.26,0,-.009,.021,.024),(.262,0,-.008,.002,.004)]
-    part.loft(cut,hair,68,bangs)
-    style=Random(419)
-    for i in range(36):
-        # Alternating clusters break up the silhouette where the wet hair
-        # lifts from the forehead under the padded headband.
-        angle=-1.36+2.72*(i+style.uniform(-.41,.41))/35
-        taper=style.uniform(.59,1.15)
-        sweep=style.uniform(.61,1.53)
-        relief=style.uniform(-.00022,.00093)
-        strand=[]
-        for j,(z,cx,cy,rx,ry) in enumerate(cut[:8]):
-            a=angle+.117*sin(.46*j+i*.07)+.029*j*sweep
-            point=bangs(j,a,V((cx+(rx+relief)*sin(a),cy+(ry+relief)*cos(a),z)))
-            if j==0:
-                point.z-=.00071+.0057*(.5+.5*sin(i*5.6))**4
-            strand.append(point)
-        part.tube(strand,[taper*r for r in [.00015,.00053,.00073,.0008,.0009,.0008,.0005,.0002]],hair2 if i%7 else root,4)
-    part.orb((0,-.1,.124),(.065,.055,.067),hair,20,12)
-    part.tube([(0,-.113,.121),(0,-.128,.124)],.053,lacquer,16)
-    part.orb((0,-.145,.124),(.058,.048,.056),hair,18,12)
-    for k in range(16):
-        a=k*2*pi/16
-        strand=[]
-        for j in range(8):
-            t=j/7.
-            strand.append((.058*sin(a+t*1.1)*sin(pi*(t*.64+.36)),-.135-.059*t,.125+.055*cos(a+t*1.1)*sin(pi*(t*.64+.36))))
-        part.tube(strand,[.0017,.0016,.0014,.0015,.0013,.001,.0006,.00011],hair2 if k%5 else hair3,4)
-    for s in [-1,1]:
-        for j in range(12):
-            k=j/11
-            strand=[(s*(.018+.024*k),.061-.011*k,.236-.006*k),
-                    (s*(.057+.012*k),.034-.047*k,.229+.004*k),
-                    (s*(.081-.028*k),.011-.066*k,.205+.02*k),
-                    (s*(.085-.026*k),-.023-.056*k,.176+.029*k),
-                    (s*(.072-.019*k),-.073-.013*k,.151+.029*k),
-                    (s*.033,-.138,.118+.021*k)]
-            part.tube(strand,[.0005,.001,.0014,.0019,.0023,.001],hair2 if j%7 else hair3,5)
-        for j in range(4):
-            part.tube([(s*.049,.066,.197),(s*.071,.054,.163),(s*(.065+j*.002),.061,.122),(s*.064,.048,.081),(s*(.053+j*.002),.052,.048-.009*j)], [.0028,.0034,.0024,.0018,.00012],hair2 if j==2 else hair,5)
-    # A few short damp wisp clusters break the edge over the temples.
-    for side in [-1,1]:
-        for i in range(11):
-            offset=style.uniform(-.003,.003)
-            x0=side*style.uniform(.003,.038)
-            x1=side*style.uniform(.049,.069)
-            low=style.uniform(.106,.177)
-            z0=style.uniform(.192,.224)
-            fringe=[]
-            for k in range(14):
-                t=k/13.
-                x=x0+(x1-x0)*sin(t*pi*.64)+offset*sin(t*5.1)
-                z=z0+(low-z0)*t**1.32
-                strand=surface(x,z,.0022+.0037*sin(t*pi))
-                strand.y=max(strand.y,.057+.0026*sin(i*11.))
-                fringe.append(strand)
-            part.tube(fringe,[.00013+.00042*(1.-k/13.) for k in range(14)],hair2 if i%4 else hair,4)
-    # Behind the ears the wet strands catch the light in clumps.
-    for j in range(49):
-        sign=-1 if j%2 else 1
-        x=random.uniform(.016,.07)
-        low=random.uniform(.01,.079)
-        line=[(sign*x,-.072,.139),(sign*x*.98,-.078,.11),
-              (sign*x*1.04,-.085,.075),(sign*x*1.06,-.076,.062),
-              (sign*(x+.003),-.05,low),(sign*(x-.003),-.032,low-.015)]
-        part.tube(line,[.0044,.0033,.0031,.0024,.0014,.00014],hair if j%6 else hair2,5)
-    # Double steel bow and padded vinyl headband, with stepped earcups,
-    # sliding brass pivots, a strain relief and a foam-covered microphone.
-    def band(angle,y,rx,rz):
-        return (rx*sin(angle),y,.133+rz*cos(angle))
-    for y in [-.021,-.008]:
-        part.tube([band(t*pi/32.-pi/2,y,.103,.141) for t in range(33)],.002,steel,7)
-    part.tube([band(2.27*t/24.-1.135,-.013,.104,.141) for t in range(25)],(.0062,.0164),black,12)
-    part.tube([band(2.22*t/24.-1.11,.0016,.104,.141) for t in range(25)],.00122,iron,6)
-    for side in [-1,1]:
-        def drum(x0,x1,r,material):
-            part.tube([(side*x0,-.013,.122),(side*x1,-.013,.122)],r,material,28)
-        part.tube([(side*x,-.013,.122) for x in [.080,.083,.091,.102,.106]],[.035,.041,.043,.042,.036],foam,32)
-        drum(.097,.102,.0425,iron)
-        drum(.101,.108,.041,black)
-        drum(.107,.11,.038,steel)
-        drum(.109,.117,.0375,black)
-        drum(.117,.12,.026,iron)
-        drum(.12,.122,.022,black)
-        for j in range(-2,3):
-            part.block((side*.122,-.013,.122+.005*j),(.002,.026-.003*abs(j),.0018),iron)
-        part.block((side*.103,-.014,.17),(.012,.025,.044),black)
-        part.block((side*.097,-.014,.189),(.013,.027,.021),iron,spin(.225*side,'Y'))
-        for j in range(3):
-            part.block((side*.101,.0006,.174+.006*j),(.009,.0012,.0027),steel)
-        part.tube([(side*.106,-.013,.164),(side*.11,-.013,.164)],.005,gold,12)
-        part.tube([(side*.109,-.013,.164),(side*.112,-.013,.164)],.0023,iron,10)
-    part.tube([(-.103,-.016,.091),(-.103,-.016,.078),(-.104,-.016,.067)],[.0056,.0056,.0038],black,10)
-    part.tube([(.116,-.014,.117),(.125,-.014,.117)],.012,iron,16)
-    part.tube([(.124,-.014,.117),(.128,-.014,.117)],.008,black,14)
-    boom=sample_curve([(.125,-.013,.117),(.125,.023,.098),(.113,.069,.074),(.096,.094,.064),(.071,.113,.059),(.046,.12,.061)],4)
-    part.tube(boom,.00267,steel,10)
-    part.tube(boom[:6],.0049,black,10)
-    part.tube(boom[-5:],.0053,iron,10)
-    part.orb((.044,.122,.062),(.017,.011,.011),foam,18,10)
-    part.orb((.118,.006,.135),(.004,.004,.004),lacquer)
-    part.finish()
 
-def torso():
-    p=Part("Spine")
-    def knit_fold(k,a,q):
-        folds=.0025*sin(12*a-.4*k)+.0017*sin(31*a+k*.64)+.001*sin(7*a+1.46*k)
-        ease=max(.0,min(1.,(.561-q.z)/.030))
-        q.y+=ease*folds*cos(a)
-        q.x+=ease*folds*sin(a)
-        q.z+=ease*.0034*sin(4*a-.39*k)
-        return q
-    # Ribbed waist, a forest cardigan, a pressed mint collar and steel name pin.
-    garment=[(-.034,0,.022,.154,.119),(.008,0,.017,.167,.123),(.055,0,.021,.175,.122),(.084,0,.018,.167,.125),(.093,0,.018,.17,.128),(.11,0,.02,.159,.115),(.127,0,.017,.163,.12),(.151,0,.016,.151,.113),(.174,0,.018,.156,.115),(.239,0,.016,.149,.113),(.27,0,.021,.157,.112),(.316,0,.023,.165,.121),(.372,0,.031,.178,.135),(.406,0,.031,.181,.129),(.461,0,.026,.19,.116),(.48,0,.029,.207,.108),(.504,0,.033,.203,.102),
-             (.52,0,.034,.192,.095),(.532,0,.035,.163,.088),
-             (.543,0,.036,.124,.082),(.553,0,.038,.102,.075),
-             (.563,0,.041,.088,.069),(.57,0,.043,.074,.064),
-             (.575,0,.046,.057,.059)]
-    p.loft(garment,navy,44,knit_fold)
-    # The throat flares out over the clavicles and narrows only at the
-    # back of the jaw. Run the two tendons from the notch to the mastoid.
-    def muscle(k,a,q):
-        u=max(0.,min(1.,(q.z-.564)/.091))
-        phi=abs((a+pi)%(2*pi)-pi)
-        tendon=exp(-((phi-.31-1.44*u)/.243)**2)*sin(pi*u)**.67
-        ridge=exp(-((phi-.02)/.218)**2-((q.z-.603)/.016)**2)
-        groove=exp(-((phi-.62-1.32*u)/.241)**2)*sin(pi*u)
-        dr=.0035*tendon+.0016*ridge-.0018*groove
-        dr+=.0007*sin(a*2.+u)*sin(pi*u)
-        q.x+=dr*sin(a)
-        q.y+=dr*cos(a)
-        return q
-    neck=[(.501,0,.042,.098,.079),(.534,0,.042,.086,.073),
-          (.551,0,.044,.073,.068),(.565,0,.047,.065,.065),
-          (.576,0,.048,.059,.062),(.586,0,.050,.054,.059),
-          (.598,0,.052,.051,.056),(.608,0,.053,.050,.054),
-          (.618,0,.054,.050,.053),(.628,0,.055,.051,.053),
-          (.638,0,.056,.052,.053),(.649,0,.057,.054,.054),
-          (.662,0,.058,.055,.053),(.678,0,.057,.053,.051)]
-    p.loft(neck,skin,44,muscle)
-    # A pressed collar with a rolled edge high at the nape, opening
-    # below the throat. The back is visible for most of the encounter.
-    collar=[]
-    for z,y,rx,ry in [(.560,.041,.084,.066),(.562,.042,.091,.071),
-                      (.564,.043,.094,.075),(.569,.044,.086,.074),
-                      (.578,.046,.076,.071),(.585,.048,.071,.069),
-                      (.588,.048,.067,.067),(.586,.048,.062,.065),
-                      (.577,.048,.057,.06)]:
-        row=[]
-        for i in range(48):
-            a=2*pi*i/48
-            flap=max(cos(a),0.)**3
-            fold=.0011*sin(3*a-.53)+.0006*sin(7*a+.84)
-            opening=.004+.010*(z-.56)/.028
-            row.append(V(((rx+fold)*sin(a),y+(ry+fold)*cos(a),
-                          z-opening*flap-.0025*cos(a)+.0011*sin(4*a))))
-        collar.append(row)
-    p.stitch(collar,teal,cap=False)
-    p.tube(collar[6]+[collar[6][0]],.00157,mint,6)
-    p.tube(collar[2][2:-1],.00269,knit,6)
-    p.tube(collar[3][2:-1],.00088,trim,5)
+def pin(node, g, share, plain):
+    """her name on the left breast"""
+    p, n, _ = Surface(g, share)('front_l', (.112, .262))
+    o, n = turned(p[0]) - WAIST, turned(n[0])
+    x = unit(np.cross([0, 1., 0], n)); turn = np.stack([x, np.cross(n, x), n], 1)
+    for off, size, tint, rough, metal, r in ((.0032, (.070, .0205, .0030), 'b29a5c', .36, .75, .0010), (.0050, (.0655, .0165, .0012), 'd9d5c2', .42, 0., 0)):
+        q, f, nn = model.block(o + n * off, size, turn, r)
+        node.add(q, f, METAL, tint, rough, metal, n=nn, shade=False)
+    for k in range(9):
+        q, f, nn = model.block(o + n * .0058 + turn @ [-.0250 + .0062 * k, .0012, 0], (.0034 + .0008 * np.sin(k * 3.1), .0062, .0004), turn)
+        node.add(q, f, BLACK, '1c201f', .7, n=nn, shade=False)
 
-    def surface(x,z,pad=.005,side=1):
-        _,cx,cy,rx,ry=section(garment,z)
-        y=cy+side*(ry*sqrt(max(0.,1.-((x-cx)/rx)**2))+pad)
-        return V((x,y,z))
 
-    rows=[]
-    for i in range(17):
-        depth=.337+.206*i/16
-        width=.007+.077*(i/16)**.925
-        rows.append([surface(width*(j/4.-1.),depth,.006) for j in range(9)])
-    p.stitch(rows,teal,cap=False,close=False)
-    p.tube([r[4] for r in rows],.0039,mint,8)
-    for depth in [.365,.409,.453,.497]:
-        p.orb(surface(.0004,depth,.011),(.0043,.0019,.0043),linen,10,5)
-    # Padded shoulder tabs follow the rise of the upper back. Find the
-    # surface at each point rather than projecting straight across the arm.
-    def top(x,y):
-        lo,hi=.478,.575
-        for j in range(11):
-            z=(lo+hi)/2.
-            _,cx,cy,rx,ry=section(garment,z)
-            if ((x-cx)/rx)**2+((y-cy)/ry)**2<1.:
-                lo=z
-            else:
-                hi=z
-        return V((x,y,lo+.0055))
+# Forearms and hands. Along -z, the desk is at +x of a forearm and at -y of a hand.
 
-    for side in [-1,1]:
-        # Rolled placket, sleeve tab, brass button and two small pockets.
-        p.tube([surface(.006*side,.044+.292*i/18,.006) for i in range(19)]+
-               [r[-1 if side>0 else 0] for r in rows],.0075,knit,8)
-        shoulder=[]
-        for i in range(13):
-            x=.098+.0074*i
-            w=.017-.003*max(0.,3-i)
-            shoulder.append([top(side*x,.043+side*w*(k/3.-1.)) for k in range(7)])
-        p.stitch(shoulder,teal,cap=False,close=False)
-        edge=shoulder[0]+[r[-1] for r in shoulder[1:]]+shoulder[-1][-2::-1]+[r[0] for r in shoulder[-2::-1]]
-        p.tube(edge,.002,knit,6)
-        for k in [1,-2]:
-            p.tube([r[k]+V((0,0,.00071)) for r in shoulder[1:-1]],.00058,trim,5)
-        button=top(side*.114,.043)
-        p.orb(button,(.008,.008,.0038),gold,12,6)
-        p.orb(button+V((0,0,.0026)),(.004,.004,.0015),iron,8,4)
-        p.tube([surface(side*(.066+.059*i/8.),.175+.042*(i/8.)**1.25,.005) for i in range(9)],.006,knit)
-        # Folded lapels attach to the neck band and curl out at the tips.
-        lapel=[]
-        for i in range(11):
-            t=i/10.
-            inner=V((.011,.116,.571)).lerp(V((.064,.151,.476)),t)
-            outer=V((.059,.091,.57)).lerp(V((.067,.149,.481)),t)
-            outer.x+=.021*sin(pi*t)
-            outer.y-=.004*sin(pi*t)
-            line=[]
-            for j in range(7):
-                u=j/6.
-                pt=inner.lerp(outer,u)
-                pt.x*=side
-                fold=max(.0,min(1.,(.565-pt.z)/.024))
-                pt.y+=fold*max(0,surface(pt.x,min(.543,pt.z),.0165).y-pt.y)
-                pt.y+=.004*sin(u*pi)
-                line.append(pt)
-            lapel.append(line if side<0 else line[::-1])
-        p.stitch(lapel,mint,cap=False,close=False)
-        p.tube([r[0] for r in lapel]+[r[-1] for r in lapel[::-1]],.0015,teal,6)
-    p.tube([surface(-.148+.296*i/24,.505-.012*(i/12.-1.)**2,.004,-1) for i in range(25)],.0024,trim,6)
-    for i in range(5):
-        z=.054+.068*i
-        p.orb(surface(0,z,.014),(.008,.003,.008),gold,10,5)
-    # Laminated county pin with the lettering scored through. The whole
-    # fitting follows the local normal at the left breast.
-    pin=surface(-.1,.415,.009)
-    orient=spin(.437,'Z')@spin(.21,'X')
-    def plaque(delta,size,material):
-        p.block(pin+orient@V(delta),size,material,orient)
-    plaque((0,0,0),(.082,.008,.031),gold)
-    plaque((0,.005,0),(.074,.004,.023),linen)
-    for j in range(9):
-        plaque((-.0275+.0069*j,.0073,.003),(.0039+.0007*sin(j*3.1),.0011,.006),iron)
-    plaque((.004,.008,-.004),(.048,.0011,.0022),iron)
-    plaque((0,.0085,.003),(.062,.001,.0017),sub)
-    p.tube([surface(.09+.012*sin(pi*j/10.),.453-.097*j/10.,.007) for j in range(11)],.003,black)
-    loop=surface(.09,.348,.012)
-    p.tube([loop+V((.0117*sin(i*pi/10),0,.0117*cos(i*pi/10))) for i in range(21)],.00144,steel,6)
-    for dx in [-1.,1.]:
-        pivot=loop+V((dx*.004,0.,-.011))
-        angle=spin(-.12*dx,'Y')
-        p.block(pivot+angle@V((0,0,-.016)),(.006,.003,.032),gold,angle)
-        p.block(pivot+angle@V((dx*.003,-.0004,-.027)),(.012,.004,.01),gold,angle)
-    p.finish()
+def forearm(name, side, plain, end):
+    """a wrist in a shirt cuff that shows a finger's breadth of itself. end: where the wool stops"""
+    node = model.Node(name)
+    z = np.array([.150, .185, .215, .236, .2510])
+    p, f, n, t = model.tube(np.c_[np.zeros((5, 2)), -z], [(.0300, .0330), (.0270, .0305), (.0225, .0275), (.0198, .0258), (.0190, .0250)], 16, up=(0, 1, 0), cap=False)
+    p, n = p[:, [1, 0, 2]], n[:, [1, 0, 2]]         # wider across than deep
+    p, n = np.c_[p[:, 1], p[:, 0], p[:, 2]], np.c_[n[:, 1], n[:, 0], n[:, 2]]
+    node.add(p, model.outward(p, f, n), SKIN, PALE, .55, n=n)
+    a = np.linspace(0, np.pi / 2, 5)
+    p, f, n = model.lathe(np.c_[.2510 + .0190 * np.sin(a), .0250 * np.cos(a)], (0, 0, 0), (0, 0, -1), 14, 0)
+    node.add(p * [.76, 1, 1], f, SKIN, PALE, .55, n=unit(n * [1.3, 1, 1]))
+    a = np.linspace(0, 2 * np.pi, 20, endpoint=False)
+    rows = []
+    for zz, rx, ry in ((end - .050, .0315, .0355), (end - .012, .0347, .0385), (end + .0085, .0357, .0393), (end + .0120, .0353, .0389), (end + .0105, .0330, .0364), (end - .010, .0310, .0340)):
+        w = 1 + .025 * np.sin(3 * a + side) + .015 * np.sin(5 * a + 2)
+        rows.append(np.stack([rx * w * np.cos(a), ry * w * np.sin(a), np.full(20, -zz)], 1))
+    p, f = model.strip(rows, True)
+    n = finish.normals(p, f)
+    if n[20] @ p[20] < 0:
+        f, n = f[:, ::-1], -n
+    node.add(p, f, CLOTH, SHIRT, .78, n=n, uv2=np.tile(plain, (len(p), 1)))
+    if side < 0:                    # a small watch with the face on the back of the wrist
+        ring = np.stack([.0222 * np.cos(a), .0282 * np.sin(a), np.full(20, -(end + .0205))], 1)
+        p, f, n, t = model.tube(ring, (.0060, .0011), 6, up=(0, 0, 1), close=True)
+        node.add(p, f, VINYL, '2a2019', .55, n=n, t=t)
+        o = np.array([-.0225, 0, -(end + .0205)])
+        for prof, tint, rough, metal in (([(-.001, .0118), (.0040, .0122), (.0056, .0112), (.0054, .0100)], 'a48f58', .33, .8), ([(.0050, .0102), (.0052, .0)], 'd9d4bd', .25, 0.)):
+            p, f, n = model.lathe(prof, o, (-1, 0, 0), 16)
+            node.add(p, f, METAL, tint, rough, metal, n=n)
+        for w, l in ((.7, .0075), (2.5, .0052)):
+            c, s = np.cos(w), np.sin(w)
+            q, f, n = model.block(o + [-.0056, .5 * l * s, .5 * l * c], (.0003, l * abs(s) + .0007, l * abs(c) + .0007))
+            node.add(q, f, BLACK, '15181a', .5, n=n, shade=False)
+    return node
 
-def sleeve(side):
-    suffix="R" if side>0 else "L"
-    def wrinkle(j,a):
-        return 1.+.047*sin(9.*a+j*.49)+.021*cos(17*a-j*.7)
-    p=Part('Upper'+suffix)
-    p.orb((0,.012,0),(.065,.067,.066),navy,18,12)
-    p.tube([(0,y,0) for y in [.012,.063,.12,.164,.182,.198,.22,.231,.246,.267,.28,.293]],
-           [.066,.069,.062,.057,.059,.057,.055,.061,.059,.058,.054,.051],navy,18,wrinkle)
-    p.tube([(0,.078,0),(0,.093,0)],.069,knit,16)
-    p.tube([(0,.084,0),(0,.088,0)],.0695,trim,16)
-    # County shield. A sun behind two mountain ridges.
-    p.orb((side*.068,.112,0),(.006,.03,.028),gold,14,8)
-    p.orb((side*.073,.112,0),(.004,.025,.022),knit,14,8)
-    p.orb((side*.076,.103,.006),(.002,.008,.008),amber,10,6)
-    p.patch([(side*.078,.105,-.012),(side*.078,.125,-.012),(side*.078,.12,.014)],mint)
-    p.finish()
-    p=Part('Fore'+suffix)
-    p.orb((0,0,0),(.051,.054,.053),navy,16,10)
-    p.tube([(0,y,0) for y in [0,.021,.046,.063,.079,.106,.127,.145,.161,.171,.194,.198,.22]],
-           [.051,.053,.058,.052,.054,.048,.046,.049,.043,.047,.041,.043,.034],navy,16,wrinkle)
-    p.tube([(0,.197,0),(0,.226,0)],.04,knit,14,wrinkle)
-    p.tube([(0,.219,0),(0,.239,0)],.035,mint,16)
-    p.tube([(0,.226,0),(0,.256,0)],.026,skin,12)
-    if side<0:
-        p.tube([(0,.231,0),(0,.246,0)],.035,leather,18)
-        p.tube([(0,.239,.032),(0,.239,.038)],.014,gold,20)
-        p.tube([(0,.239,.038),(0,.239,.039)],.012,linen,20)
-        for k in range(12):
-            angle=k*pi/6
-            p.block((.0097*sin(angle),.239+.0097*cos(angle),.0392),(.0007,.002,.0004),iron,spin(-angle,'Z'))
-        p.tube([(0,.239,.0395),(-.001,.246,.0395)],.00072,iron,5)
-        p.tube([(0,.239,.0395),(.009,.237,.0395)],.00049,iron,5)
-    p.finish()
-    p=Part('Hand'+suffix)
-    p.orb((0,.011,.001),(.027,.03,.02),skin,14,10)
-    p.tube([(0,.0,0),(0,.019,-.001),(0,.043,.004),(0,.065,.006),(0,.082,.007),(0,.093,.007)],
-           [(.02,.026),(.02,.034),(.024,.041),(.021,.042),(.019,.04),(.012,.034)],pallor,18)
-    tips=[]
-    for j in range(4):
-        x=side*(-.027+.018*j)
-        l=[.076,.088,.082,.065][j]
-        r=.0098-j*.00045
-        z=.009-.002*abs(1.5-j)
-        base=.089+[0,.002,-.0005,-.005][j]
-        f=side*(-.006+.0037*j)
-        back=V((x,base-.007,z+.006))
-        p.orb(back,(.009,.016,.0096),pallor,10,7)
-        points=[(x,base-.014,z),(x,base,z+.006),
-                (x+f*.24,base+.24*l,z+.005),(x+f*.49,base+.44*l,z+.001),
-                (x+f*.54,base+.485*l,z+.0005),(x+f*.61,base+.601*l,z-.005),
-                (x+f*.81,base+.78*l,z-.011),(x+f*.88,base+.821*l,z-.014),
-                (x+f,base+.94*l,z-.021),(x+f,base+.99*l,z-.025),(x+f,base+l,z-.0267)]
-        p.tube(points,[r*1.18,r*1.06,r*.92,r*.966,r*.958,r*.867,r*.86,r*.815,r*.718,r*.54,r*.185],pallor,10)
-        tips.append((x+f,base+.923*l,z-.01379))
-        if side<0 and j==2:
-            ring=[(x,base+.009,z+.006),(x,base+.015,z+.005)]
-    p.orb((-side*.027,.047,-.005),(.019,.027,.018),pallor,12,7,spin(-.45*side,'Z'))
-    p.tube([(-side*.017,.032,-.009),(-side*.043,.048,-.014),(-side*.054,.065,-.017),
-            (-side*.055,.07,-.018),(-side*.06,.089,-.027),(-side*.059,.099,-.029),(-side*.057,.103,-.029)],
-           [.014,.015,.012,.013,.011,.008,.003],pallor,10)
-    p.contour(pallor)
-    if side<0:
-        p.tube(ring,.0099,gold,14)
-    for tip in tips:
-        p.orb(tip,(.005,.007,.0026),skin,10,5,spin(-.64,'X'))
-    p.orb((-side*.065,.092,-.022),(.0035,.0074,.005),skin,9,5,spin(-.4,'X'))
-    p.finish()
 
-def chair(p):
-    # Bent steel pressed flat around the bolt at the small of the back.
-    # The center line runs under the upper cushion, clear of the draped coat.
-    p.tube([(0,-.203,.412),(0,-.239,.424),(0,-.264,.459),(0,-.281,.546),
-            (0,-.302,.659),(0,-.317,.748)],[(.024,.029),(.022,.028),
-            (.012,.028),(.011,.026),(.011,.024),(.012,.024)],iron,12)
-    p.tube([(0,-.293,.679),(0,-.312,.73),(0,-.317,.766)],
-           [(.013,.031),(.014,.043),(.014,.042)],black,12)
-    p.orb((0,-.332,.739),(.016,.004,.016),iron,12,6)
-    p.orb((0,-.336,.739),(.007,.003,.007),steel,9,5)
+GRIP = {'index': (13, 18, 9, 4), 'middle': (11, 20, 10, 0), 'ring': (13, 22, 11, -4), 'little': (15, 21, 11, -10), 'thumb': dict(out=34, down=7, bend=(9, 14), roll=0)}
 
-    # A pair of rolled corners around the plywood insert and a piped seam
-    # where the two vinyl panels meet. The leading edge curves forwards.
-    def signed(x):
-        return (1. if x>=0 else -1.)*abs(x)**.51
-    def point(u,v,d):
-        return V((u*(.233+.012*v),-.249+.028*u*u-.021*v+d,.803+.177*v))
-    rings=[]
-    for radius,depth in [(.042,-.065),(.41,-.064),(.763,-.061),(.848,-.06),
-                         (.89,-.058),(.927,-.052),(.956,-.043),(.981,-.032),
-                         (.995,-.016),(1.,0.),(.989,.018),(.966,.034),
-                         (.922,.05),(.832,.057),(.661,.064),(.19,.066)]:
-        rings.append([point(radius*signed(sin(a*pi/24)),radius*signed(-cos(a*pi/24)),depth)
-                      for a in range(48)])
-    p.stitch(rings,vinyl)
-    for edge,r,mat in [(6,.0029,welting),(4,.00138,vinyl),(11,.0021,welting)]:
-        path=rings[edge]
-        p.tube(path+[path[0]],r,mat,6)
-    for side in [-1.,1.]:
-        bolt=point(.66*side,.439,-.06)
-        p.orb(bolt,(.01,.0036,.01),welting,10,5)
-        p.orb(bolt+V((0.,-.003,0.)),(.0048,.0023,.0048),iron,8,5)
-    p.tube(arc((0,0,.471),(.266,.25),0.,2*pi,44),.0031,welting,5)
 
-def lower():
-    p=Part("Base")
-    # Weighted star base and rubbed black casters.
-    p.tube([(0,0,.054),(0,0,.114),(0,0,.296)], [.057,.062,.045],iron,14)
-    p.tube([(0,0,.264),(0,0,.451)],.036,steel,16)
-    for i in range(5):
-        a = 2*pi*i/5+.24
-        p.tube([(0,0,.137),(.23*sin(a),.23*cos(a),.087),(.305*sin(a),.305*cos(a),.079)], [.035,.026,.024],iron,8)
-        p.tube([(.305*sin(a),.305*cos(a),.08),(.305*sin(a),.305*cos(a),.043)],.014,black)
-        p.orb((.305*sin(a),.305*cos(a),.037),(.031,.036,.036),foam)
-    p.orb((0,0,.429),(.268,.249,.061),iron,20,8)
-    p.orb((0,0,.469),(.267,.25,.065),webbing,24,10)
-    chair(p)
-    for s in [-1,1]:
-        p.tube([(s*.12,.01,.55),(s*.114,.237,.551),(s*.105,.39,.512),(s*.087,.435,.472)], [.108,.095,.081,.071],coal,14)
-        p.tube([(s*.087,.435,.495),(s*.09,.42,.396),(s*.103,.4,.333),(s*.114,.38,.141),(s*.115,.38,.106)], [.08,.074,.074,.061,.063],coal,14)
-        p.tube([(s*.114,.382,.104),(s*.117,.37,.087)],.064,knit,14)
-        p.orb((s*.112,.424,.062),(.062,.137,.062),leather)
-        p.orb((s*.112,.436,.025),(.064,.142,.024),black)
-    p.finish()
+def hand(name, side):
+    node = model.Node(name)
+    shape = flesh.hand(GRIP, slim=.92, cuff=.020)
+    to = lambda q: np.stack([q[..., 0] * side, -q[..., 2], q[..., 1]], -1) / HAND        # the game's axes to those of the sculptor
+    back = lambda q: np.stack([q[..., 0] * side, q[..., 2], -q[..., 1]], -1) * HAND
+    dist = lambda q: shape(to(q)) * HAND
+    lo, hi = shape.box
+    corner = np.array([[a, b, c] for a in (lo[0], hi[0]) for b in (lo[1], hi[1]) for c in (lo[2], hi[2])])
+    q = back(corner)
+    v, f, _ = flesh.skin(dist, q.min(0), q.max(0), .0021)
+    v, f = flesh.fewer(v, f, 1500 / len(f))
+    J = shape.joints
+    p = to(v)
+    names = list(flesh.ROOT) + ['thumb']
+    far = np.stack([np.min([cone(p, J[k][i], J[k][i + 1], 0, 0) for i in range(3)], 0) for k in names], 1)
+    who = far.argmin(1)
+    finger = np.tile([-1., 0.], (len(v), 1))
+    for i, k in enumerate(names[:4]):
+        here = who == i
+        s = np.zeros(here.sum())
+        best = np.full(here.sum(), 9.)
+        for j in range(3):          # which bone, and how far along it
+            a, b = J[k][j], J[k][j + 1]
+            t = (p[here] - a) @ (b - a) / ((b - a) @ (b - a))
+            d = np.linalg.norm(p[here] - a - np.clip(t, -.8 if j == 0 else 0, 1.2 if j == 2 else 1)[:, None] * (b - a), axis=1)
+            s = np.where(d < best, j + np.clip(t, -.8 if j == 0 else 0, 1.2 if j == 2 else 1), s); best = np.minimum(best, d)
+        finger[here] = np.c_[np.full(here.sum(), i), s]
+    # one finger to a triangle: between two of them the palm stays where it is
+    low = finger[f][..., 1].max(1) < -.3
+    n = flesh.normal(dist, v, .0008)
+    tips = np.clip((finger[:, 1] - 2.0) / .8, 0, 1) * (who < 4)
+    knuckle = np.exp(-(np.abs(finger[:, 1]) / .22) ** 2) * (who < 4)
+    thin = np.clip(.10 + .55 * tips + .25 * knuckle + .30 * (who == 4), 0, 1)
+    node.add(v, f, SKIN, PALE, .55, n=n, thin=thin, finger=finger)
+    if side < 0:                    # a plain ring
+        a, b = J['ring'][0], J['ring'][1]
+        w = np.linspace(0, 2 * np.pi, 16, endpoint=False)
+        d = unit(b - a); x = unit(np.cross(d, [0, 0, 1.])); y = np.cross(x, d)
+        r = (flesh.GIRTH['ring'][0] * .92 + .0006)
+        ring = a + (b - a) * .46 + np.cos(w)[:, None] * x * r + np.sin(w)[:, None] * y * r
+        p, f, nn, t = model.tube(back(ring), (.0019, .0008), 5, up=back(d[None])[0], close=True)
+        node.add(p, f, METAL, 'b0935a', .28, .85, n=nn, t=t, finger=np.tile([2., .46], (len(p), 1)))
+    pivots = np.array([[back(J[k][j][None])[0][1:] for j in range(3)] for k in names[:4]])
+    return node, pivots
 
-def drape():
-    # A folded county slicker on the chair, cut from the same canvas as
-    # the garment in the corridor. Only the lower back and sleeves show.
-    p=Part("Drape")
-    fold=[
-        (0.,0.,-.181,.861,.178),(.105,0.,-.195,.961,.181),
-        (.166,0.,-.237,1.003,.185),(.222,0.,-.291,1.012,.2),
-        (.278,0.,-.344,.984,.213),(.356,0.,-.366,.922,.217),
-        (.454,0.,-.384,.838,.224),(.578,0.,-.39,.728,.232),
-        (.768,0.,-.386,.559,.237),(1.,0.,-.397,.352,.252)]
-    def cloth(u,t):
-        _,_,y,z,width=section(fold,t)
-        x=u*width+.016*sin(5.11*t-.76)+.006*sin(11.*t+u)*u
-        x+=.006*sin(13.2*t+2.8*u)*t
-        side=abs(u)**2.4
-        lift=sin(min(1.,t*1.4)*pi*.65)
-        pleat=12.3*u+1.04*sin(t*6.+u*1.9)-.7*t
-        lap=.013*sin(pleat)+.007*sin(2.14*pleat+1.07)+.004*sin(3.*pleat)
-        lap+=.008*sin(17.5*t+8.7*u)+.003*sin(30.*t+12.3*u)
-        y+=(.013+.059*lift)*side+lift*lap
-        z-=side*(.052-.031*t)
-        z+=.008*sin(5.77*u+4.2*t)*lift+.016*u+.003*sin(3*pleat)*t
-        z+=.005*sin(14.*u+3*t)*exp(-((t-.224)/.112)**2)
-        return V((x,y,z))
 
-    def edge(points,radius,tint):
-        p.tube(points,radius,amber,5)
-        p.uv.extend([(tint,1504)]*(len(p.v)-len(p.uv)))
-    rows=[]
-    for j in range(38):
-        t=j/37
-        line=[]
-        for k in range(48):
-            u=2*k/47.-1.
-            line.append(cloth(u,t))
-            p.uv.append((334+318*u,616+901*(1.-(1.-t)**2.041)))
-        rows.append(line)
-    p.stitch(rows,amber,cap=False,close=False)
-    edge(rows[-1],.0036,934)
-    for i in [0,-1]:
-        edge([r[i] for r in rows],.0031,957)
+def shoe(node, k):
+    """black lace-ups with a low heel"""
+    a = seated.ANKLE[k]
+    s = 1 if k == 'l' else -1
 
-    # A dark piping seam and double-turned cape tuck in behind the seat.
-    for i in [-1,1]:
-        edge([cloth(.898*i,j/45.) for j in range(46)],.00165,934)
-    rows=[]
-    for j in range(9):
-        t=.164+.22*j/8
-        row=[]
-        for k in range(48):
-            u=2*k/47.-1.
-            pt=cloth(u,t)
-            pt+=V((0,-.009-.005*(j/8.)**2,.014*(1.-j/8.)))
-            row.append(pt)
-            p.uv.append((334+318*u,20+j/8.*206))
-        rows.append(row)
-    p.stitch(rows,amber,cap=False,close=False)
-    edge(rows[-1],.0039,934)
-    edge(rows[-2],.00187,957)
+    def shape(q):
+        p = (q - a) * [s, 1, 1]
+        up = cone(p, (.004, -.052, .100), (-.002, -.046, .040), .036, .038, ((0, 1, 0), .80))
+        up = blend(up, cone(p, (0, -.040, -.030), (0, .010, -.012), .036, .036), .03)
+        up = blend(up, ball(p, (.002, -.060, .125), (.036, .026, .042)), .02)
+        sole = np.maximum(np.minimum(cone(p * [1, 0, 1], (.003, 0, .112), (0, 0, -.024), .044, .036), 9), np.abs(p[..., 1] + .088) - .0085)
+        heel = np.maximum(cone(p * [1, 0, 1], (0, 0, -.020), (0, 0, -.034), .035, .034), np.abs(p[..., 1] + .090) - .0085)
+        return np.minimum(np.maximum(up, -(p[..., 1] + .084)), np.minimum(sole, heel))
+    v, f, _ = flesh.skin(shape, a + [-.055, -.099, -.075], a + [.055, .050, .175], .0055)
+    v, f = flesh.fewer(v, f, 380 / len(f))
+    n = flesh.normal(shape, v, .002)
+    p = turned(v)
+    node.add(p, model.outward(p, f, turned(n)), VINYL, '17171a', .30, n=turned(n))
+    sock = np.array([a + [0, .075, -.008], a + [0, .02, -.002]])
+    p, f, n, t = model.tube(sock, .043, 12)
+    node.add(turned(p), model.outward(turned(p), f, turned(n)), CLOTH, '1a1f24', .9, n=turned(n), shade=False)
 
-    def sleeve(a,t,s):
-        kink=.0084*sin(8.7*t+3.*a)+.0041*sin(19.6*t+7.1*a)
-        crease=.0051*sin(31.1*t-2.*a)*exp(-((t-.53)/.14)**2)
-        r=(.068-.019*t+.006*sin(4.9*t)+kink+crease)*min(1.,.22+t*8.)
-        x=s*(.14+.103*min(1.,3.64*t)+.017*sin(6.1*t+s)+.011*t)
-        y=-.249-.051*t+.028*cos(4.2*t+s*.82)+.013*sin(11.4*t)
-        z=.947-.701*t-.018*s*t-.012*sin(3.4*t+a)
-        return V((x+r*sin(a),y-r*cos(a),z))
 
-    for side in [-1,1]:
-        rows=[]
-        for j in range(33):
-            line=[]
-            for k in range(22):
-                a=-pi+2*pi*k/22.
-                line.append(sleeve(a,j/32.,side))
-                p.uv.append((788+103*sin(a),16+1496*j/32.))
-            rows.append(line)
-        p.stitch(rows,amber)
-        edge(rows[-1]+[rows[-1][0]],.0032,934)
-        edge([r[7 if side<0 else -7] for r in rows],.0019,957)
-    p.finish()
+def slicker(say, again):
+    """Kit's coat over the back of the chair. It has the dirt, the seams and the tape of the coat on the peg"""
+    import atlas as peg                                 # tools/station/coat, where the pattern is
+    h, x = uniform.kept('slicker', lambda: slung.drape(say=say), again)
+    c, _ = slung.cloth(float(h))
+    sheet = finish.Atlas(1.80, pixels=512, gap=3)
+    sheet.lay({n: (c.uv[c.panel == i].min(0), c.uv[c.panel == i].max(0)) for i, n in enumerate(c.names)})
+    g = uniform.Thin(c, sew.untangle(c, x), '', sheet, 3200)
+    n = sheet.pixels
+    at, hit = finish.paint(g.uv, c.tri, np.c_[c.panel, c.uv], n)
+    dye = np.asarray(Image.open(WORLD / 'finishes/coat_cloth.png'), float)
+    k = len(dye)
+    per = peg.SIDE / k / (sheet.side / n)
+    dye = ndimage.gaussian_filter(dye, (.42 / per, .42 / per, 0))
+    out = np.zeros((n, n, 4))
+    for i, name in enumerate(c.names):
+        here = hit & (np.rint(at[..., 0]) == i)
+        q = peg.sheet(name, at[here][:, 1:]) * k - .5
+        out[here] = np.stack([ndimage.map_coordinates(dye[..., m], [q[:, 1], q[:, 0]], order=1, mode='nearest') for m in range(4)], 1)
+    out = finish.spread(out, hit)
+    Image.fromarray((np.clip(out, 0, 255) + .5).astype('uint8'), 'RGBA').save(WORLD / 'figure_slicker.png', optimize=True)
+    node = model.Node('Drape')
+    u = g.use
+    node.add(turned(g.x[c.part])[u], g.to[g.f], CLOTH, 'ffffff', .6, n=turned(g.n)[u], t=turned(g.t)[u], side=g.side, uv2=g.uv[u], material='Slicker')
+    say('slicker', len(g.f), 'faces', 'mean', out[hit].mean(0).round(1))
+    return node
 
-lower()
-drape()
-torso()
-face()
-sleeve(-1)
-sleeve(1)
-bpy.ops.export_scene.gltf(filepath=str(OUTPUT),export_format='GLB',export_yup=True,
-    export_animations=False,export_vertex_color="ACTIVE",export_materials='EXPORT',export_texcoords=True,
-    export_normals=True,export_tangents=False,export_apply=True,export_cameras=False,export_lights=False)
-print('Wrote',OUTPUT)
+
+def looking(way, up):
+    """the turn of a node that looks along a line, as the engine makes it"""
+    z = -unit(np.asarray(way, float))
+    x = unit(np.cross(up, z))
+    return np.stack([x, np.cross(z, x), z], 1)
+
+
+def main(again=False):
+    t0 = time.time()
+    say = lambda *a: print(round(time.time() - t0, 1), *a, flush=True)
+    a, b, atlas = clothes(say, again)
+    share = uniform.share(a.c, a.x)
+    plain = (np.array([.060, .300]) + atlas.at['cardigan_sleeve_l']) / atlas.side         # smooth cloth on the sheet
+    say('clothes', len(a.f), len(b.f), 'plain at', plain.round(4))
+    j = seated.REST
+    along = lambda k: (a.x[np.unique(np.concatenate([a.c.part[a.c.edges['sleeve_' + k, e]] for e in ('cufff', 'cuffb')]))] - j['elbow_' + k]) @ unit(j['wrist_' + k] - j['elbow_' + k])
+    ends = {k: float(np.median(along(k))) for k in 'rl'}
+    say('sleeves end', {k: round(v, 3) for k, v in ends.items()}, 'of', seated.FORE)
+
+    cloth = model.Node('Cardigan')
+    garment(cloth, a, WOOL, .93, share)
+    trimmings(cloth, a, share, plain)
+    spine = model.Node('Spine')
+    neck(spine), shirt(spine, a, plain), collar(spine, a, plain), pin(spine, a, share, plain)
+    skull = head.build()
+    base = model.Node('Base')
+    garment(base, b, SLATE, .90)
+    for k in 'rl':
+        shoe(base, k)
+    arms = {'ForeR': forearm('ForeR', 1, plain, ends['r']), 'ForeL': forearm('ForeL', -1, plain, ends['l'])}
+    (right, pivots), (left, _) = hand('HandR', 1), hand('HandL', -1)
+    say('knuckles, y and z', *(('%.4f,%.4f' % tuple(v)) for v in pivots.reshape(-1, 2)))
+    still = np.eye(3)
+    q = {k: turned(v) for k, v in j.items()}
+    fore = {k: looking(q['wrist_' + k] - q['elbow_' + k], [1., 0, 0]) for k in 'rl'}
+    nodes = [cloth, spine, skull, base, arms['ForeR'], arms['ForeL'], right, left, slicker(say, again)]
+    places = [(still, np.zeros(3)), (still, WAIST), (still, WAIST + [0, .593, -.057]), (still, np.zeros(3)), (fore['r'], q['elbow_r']), (fore['l'], q['elbow_l']), (still, q['wrist_r']), (still, q['wrist_l']), (still, np.zeros(3))]
+    model.openness(nodes, places)
+    say('light')
+    bones = {k: (turned(v), still) for k, v in uniform.bones().items()}
+    model.save(WORLD / 'relief.glb', nodes, bones, ('UpperR', 'UpperL'))
+    say('done')
+    return nodes, places
+
+
+if __name__ == '__main__':
+    main('--again' in sys.argv)

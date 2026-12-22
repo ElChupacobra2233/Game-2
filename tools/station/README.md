@@ -4,7 +4,7 @@ Read [Art direction](../../ART_DIRECTION.md) for story and movement constraints.
 
 ## Source assets
 
-Use `python tools/station/north.py` for a Python generator and `blender -b --factory-startup -t 1 --python tools/station/brewer.py` for a Blender script. Substitute the file from the table. Run the Python generators before the corresponding mesh exports. `slicker.py` starts Blender itself. `visitor_plate.py`, `task_chair.py`, `visitor.py` and `brewer.py` are plain Python and need the `bpy` and `mitsuba` modules.
+Use `python tools/station/north.py` for a Python generator and `blender -b --factory-startup -t 1 --python tools/station/brewer.py` for a Blender script. Substitute the file from the table. Run the Python generators before the corresponding mesh exports. `visitor_plate.py`, `task_chair.py`, `visitor.py` and `brewer.py` are plain Python and need the `bpy` and `mitsuba` modules. `relief.py` and `lap.py` are plain Python too and need `embreex` and g++.
 
 | Area | Python | Blender |
 |---|---|---|
@@ -12,13 +12,14 @@ Use `python tools/station/north.py` for a Python generator and `blender -b --fac
 | North fir, plaster, sash, dial, pinned forms | `north.py`, `watch_papers.py` | |
 | Forms, dossier, boxes, drawer plates | `paperwork.py`, `case_cards.py` | |
 | Coffee counter and visitor chair | `breakroom.py` | `brewer.py`, `visitor.py` |
-| Uniform, operator chair, relief dispatcher | `seat_hide.py` | `task_chair.py`, `lap.py`, `relief.py` |
+| Uniform, relief dispatcher, the slicker over her chair | `relief.py`, `lap.py` | |
+| Operator chair | `seat_hide.py` | `task_chair.py` |
 | Radio, gauges, fluorescents, battery and patch panel | `equipment.py`, `service_art.py` | |
 | Tile, enamel, brass, road files and wet prints | `vestibule.py`, `threshold.py`, `boot.py` | |
 | South door glass, its water and the storm | `pane_plate.py` | |
 | Figure and hand behind that glass | | `visitor_plate.py` |
 | Hanging slickers and their hooks | `coats.py` | |
-| Folded coat, time recorder and test contact | `slicker.py`, `timepiece.py`, `entry_contact.py` | |
+| Time recorder and test contact | `timepiece.py`, `entry_contact.py` | |
 | South hall: furniture, joinery and hardware | `hall_papers.py`, `hall_set.py` | |
 | South hall: paint, boards, tile, steel, brass and door | `hall_finishes.py` | |
 | South hall: water, drops, ripples and prints | `hall_water.py` | |
@@ -27,7 +28,7 @@ Use `python tools/station/north.py` for a Python generator and `blender -b --fac
 | Beam of the flashlight | `torch_beam.py` | |
 | Dispatch room: furniture and equipment along the walls | `room_papers.py`, `room_set.py` | |
 
-Reimport after changing textures or meshes. Preserve roughness in the alpha channel of the plaster, boards, metal and door. Keep mipmaps on printed matter. The folded coat keeps the atlas of `slicker.py`. The relief dispatcher packs finishes into vertex colours and UVs.
+Reimport after changing textures or meshes. Preserve roughness in the alpha channel of the plaster, boards, metal and door. Keep mipmaps on printed matter. The relief dispatcher packs finishes into vertex colours and UVs. Her cardigan and trousers and the operator's lap share `figure_wool.png`, the slicker has `figure_slicker.png`.
 
 ### Dispatch room furniture
 
@@ -37,6 +38,10 @@ Reimport after changing textures or meshes. Preserve roughness in the alpha chan
 
 `python tools/station/coats.py` cuts, sews, hangs and exports the three coats on the vestibule rail in about a quarter of an hour. It needs Mitsuba and g++ and keeps the settled drapes in `build/coats`, so `coats.py models` or `coats.py sheet` can be repeated alone. The same poses always give the same coats. All panels share one sheet: `coat_cloth.png` holds colour and roughness, `coat_relief.png` slope, cavity and standing water, `coat_rain.png` a tile of beads. `coat_stencil.png` holds both prints for the breast. Vertex colour is how much a point sees of the room, the desk lamp, the glass and the lantern. UV2 holds the room and the glass for the lining. Bake again with `models` when a coat moves.
 
+### Clothes on people
+
+`tools/storm/figure` cuts coats, a cardigan and trousers as flat panels, sews them round a body and lets them hang. Everybody wears clothes from there: `python tools/storm/figures.py watcher mari waiting` builds the people in the lot, `relief.py`, `lap.py` and `tools/look/raincape.py` those in the room. A drape takes one to three minutes and is kept in `build/figures`. Later runs only model and paint, and `--again` hangs the cloth anew. The same poses always give the same folds.
+
 ### Dispatch room shell
 
 `python tools/station/room_finishes.py` draws the sheets, seeded, in about two minutes, and `python tools/station/room_shell.py` builds `world/room_shell.glb`, one mesh for each stock. Name sheets to make only those: `frame tiles leaks carpet wear paint marks`. The walls and the boards take the hall's sheets, and `room_paint.png` says what happened to each wall in here. `world/room_shell.gd` lays the finishes and keeps next to each the mean colour that the light is traced with, so change both together.
@@ -45,7 +50,7 @@ Reimport after changing textures or meshes. Preserve roughness in the alpha chan
 
 The monitor uses `python tools/look/watch.py` for its body and lettering. Rebuild the service markings with `python tools/look/service.py`. The rear connector legends register to the existing sockets at two pixels per millimetre. Preserve mipmaps and alpha on `service.png`. The rail holes are 45 mm apart. Each edge of the cart and chair catches the two windows without another reflection pass.
 
-Rebuild the ceiling assembly with `python tools/look/overhead.py` after adjusting `MOUNT` or `AIM` in `game/watch/monitor.gd`. The local origin is the entrance pupil. The coax and ceiling clamp follow the room grid. The assembly uses the cart material and layer with shadow casting off. Rebuild the listener with `python tools/look/raincape.py`. The chair back, folded slicker and operator use `tools/station/relief.py`.
+Rebuild the ceiling assembly with `python tools/look/overhead.py` after adjusting `MOUNT` or `AIM` in `game/watch/monitor.gd`. The local origin is the entrance pupil. The coax and ceiling clamp follow the room grid. The assembly uses the cart material and layer with shadow casting off. Rebuild the listener with `python tools/look/raincape.py`. The slicker over the chair and the relief use `tools/station/relief.py`.
 
 ```sh
 godot --headless --path game --fixed-fps 60 -s ../tools/station/cam03.gd
