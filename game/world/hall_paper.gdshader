@@ -6,10 +6,10 @@ render_mode ambient_light_disabled, fog_disabled;
 // Paper, card and carton board share one printed sheet. Alpha is roughness.
 void fragment() {
 	vec3 g = normalize(hall_normal);
-	// A line of type that is a few pixels high is a grey bar to a lens. Sharp maps
-	// would leave blocks of it.
+	// A line of type that is a few pixels high is a grey bar to a lens. Its small
+	// copies do that, half a size on from where they would be taken.
 	float foot = max(length(dFdx(hall_position)),length(dFdy(hall_position)));
-	vec4 stock = texture(surface,UV,2.3*smoothstep(.0011,.0042,foot));
+	vec4 stock = texture(surface,UV,.5*smoothstep(.0011,.0042,foot));
 	// A cut or crushed edge shows the brown core of the board.
 	float cut = 1.-clamp(COLOR.a,0.,1.);
 	vec3 paint = mix(stock.rgb,vec3(.56,.47,.34),.42*cut*cut)*clamp(COLOR.rgb,0.,1.);

@@ -166,21 +166,24 @@ void fragment() {
 		// The cabinet that the sheet was made for. Its side has not been wiped
 		// since it was put there.
 		if (kind==7.) {
-			stock *= abs(f.z)>.7 ? vec3(.96,.84,.62)*(1.+.80*smoothstep(.02,.28,bare)) : vec3(.88,.74,.58);
+			stock *= abs(f.z)>.7 ? vec3(1.12,.80,.56)*(1.+.80*smoothstep(.02,.28,bare)) : vec3(.88,.74,.58);
 			arris = smoothstep(.70,1.,arris);	// The sheet has worn its faces already.
 			glare = .60;	// Stoved enamel is smoother than anything put on with a brush.
 		}
 		else if (kind==6.) stock *= fixed ? .56 : .85;	// Hands and draught have darkened the one round the door.
 		else if (casing) stock = OLIVE;
 		else if (fixed) stock = mix(FRAME,stock,.25);
-		else stock *= UV.x>0. ? .67 : .85;	// Old coats swallow light.
+		else {
+			stock *= UV.x>0. ? .67 : .85;	// Old coats swallow light.
+			if (kind==0. && p.z<6.2) glare *= .55;	// The leaf was sprayed, and has gone dull.
+		}
 		// The latch side is wiped by everybody and the hinge side by nobody.
 		if (casing || fixed) stock *= mix(.60,1.,smoothstep(-.50,.10,p.x));
 		// Doors and frames are touched in some places and in others never.
 		float rub = .86+.60*(textureGrad(grit,at.yx*vec2(.42,1.3),dx.yx*vec2(.42,1.3),dy.yx*vec2(.42,1.3)).z-.5);
 		float gone = smoothstep(.50,.66,arris*rub+.62*(paint.a-.45)+.16*pores.z);
 		// The casing sweats like the walls. The lantern finds the runs on its own side.
-		if (casing) damp = .36*smoothstep(-.02,.20,rub-.86)*smoothstep(.0,.3,p.x);
+		if (casing) damp = .24*smoothstep(-.24,.36,rub-.86)*smoothstep(.0,.3,p.x);
 		albedo = mix(stock*coat/STOVED,coat,smoothstep(.42,.90,bare));
 		// Drawers rub each other bright, and knees and trolleys the corners of the case.
 		vec3 iron = casing || fixed ? vec3(.098,.083,.062) : vec3(.108,.090,.069);
@@ -195,6 +198,9 @@ void fragment() {
 	vec3 lean = MODEL_NORMAL_MATRIX*hall_bump(f,slope,f);
 	vec3 n = normalize(lean);
 	n = normalize(n+v*max(0.,.05-dot(n,v)));
+	// The steps of the door casing stand edge on to anybody in the hall. One that is thinner
+	// than a pixel goes into the face beside it, or it is met now and then as a black dash.
+	if (fixed && abs(p.x)<.612 && abs(f.z)<.5) n = normalize(mix(vec3(0.,0.,-1.),n,smoothstep(.7,2.6,.010*abs(dot(v,g))/min(length(dFdx(p)),length(dFdy(p))))));
 	// What is narrower than a pixel would draw a line of bright dashes.
 	// Its own faces are turned away as well and would draw a dotted black one, so
 	// it takes the light of the face that it ends.
@@ -213,7 +219,7 @@ void fragment() {
 	hall_mirror = mix(vec3(.04),albedo,metal);
 	float open = metal>.1 ? cavity : hall_shut(cavity,dot(n,v),rough);
 	hall_seen = hall_shade_coat(p,g,n,v,CAMERA_POSITION_WORLD,albedo*cavity/open,rough,tight,metal,.26,open,glare,damp,1.,
-			kind==0. && p.z<6.2 ? .8 : (kind==2. && p.y<1.1) || casing ? mix(.5,1.,smoothstep(6.2,6.4,p.z)) : 0.,	// The leaf and the woodwork of the wall.
+			kind==0. && p.z<6.2 ? .55 : (kind==2. && p.y<1.1) || casing ? mix(.5,1.,smoothstep(6.2,6.4,p.z)) : 0.,	// The leaf and the woodwork of the wall.
 			bar);
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);

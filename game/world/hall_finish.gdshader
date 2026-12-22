@@ -79,7 +79,11 @@ void fragment() {
 	// The boards beside the door stand in its draught, and the varnish has gone pale.
 	// The end of the partition has seen the most hands and the most soap.
 	if (boarded) albedo *= abs(g.z)>.7 ? vec3(1.30,1.16,1.) : flank ? vec3(1.15,1.35,1.55) : vec3(1.14,1.02,.96);
-	else if (flank) albedo *= vec3(.94,1.10,1.02);
+	else if (flank) {
+		// Everybody who comes round it holds on to its corners.
+		float rim = smoothstep(.055+.014*sin(p.y*19.+1.)+.008*sin(p.y*47.),.0,min(4.982-p.z,p.z-4.704));
+		albedo *= vec3(1.03,1.08,.88)*mix(vec3(1.),vec3(.60,.54,.44),rim*(.25+.60*exp(-(p.y-1.32)*(p.y-1.32)/.09)));
+	}
 	float rough = clamp(paint.a+.07*pores.w,.05,1.);
 	if (labelled) {
 		vec3 ink = texture(legend,UV,-.5).rgb;

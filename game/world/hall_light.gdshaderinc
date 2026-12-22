@@ -199,7 +199,7 @@ void hall_settle(inout HallLight h, vec3 p, vec3 g, vec3 n, float metal, float c
 	h.lantern *= mix(.62,pow(red,mix(.55,-.45,reach))*mix(.72,1.,reach),side);
 	vec3 jar = HALL_LAMP-p;
 	float d = length(jar), direct = max(dot(n,jar),0.)/d*.045/(d*d+.012);
-	h.lantern = mix(h.lantern,HALL_CAGE*step(.001,hall_power.y)*(.9*direct/(1.+direct)+.030),(1.-carry)*smoothstep(.62,.34,d));
+	h.lantern = mix(h.lantern,HALL_CAGE*step(.001,hall_power.y)*(.68*direct/(1.+direct)+.030),(1.-carry)*smoothstep(.62,.34,d));
 	h.around += 2.*reach*exp(-6.*red)*(h.around-h.storm-h.far);
 	h.around -= (1.-metal)*(.80*h.storm+.78*h.far);
 }

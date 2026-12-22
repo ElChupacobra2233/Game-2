@@ -18,7 +18,7 @@ const MAPS := {
 ## in full rain and under lightning, the lantern, then lamp, tubes and battery.
 const GLASS := Vector3(4.4,1.9,15.)
 const CAGE := 15.
-const ROOM := Vector3(19.,8.,5.)
+const ROOM := Vector3(19.,8.,3.7)
 ## Sheets by stock: the maps, the metres that they cover and where the top left
 ## corner is pinned. Paint hangs from the ceiling, boards from the dado rail and
 ## the enamel stands on the floor under the filing cabinet.
