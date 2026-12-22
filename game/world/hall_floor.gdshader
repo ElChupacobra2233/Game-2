@@ -6,10 +6,9 @@ uniform sampler2D surface : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float density = .82021;
 uniform float water_time = 0.;
-uniform float lift = 3.7;	// Light of the dispatch room that arrives at a slant.
 // Water returns the storm itself, far brighter than the film can show it.
 const vec3 HALL_STORM = vec3(3.2,4.2,5.2);
-const vec3 HALL_SPRAY = vec3(10.,12.6,15.5);
+const vec3 HALL_SPRAY = vec3(12.2,13.2,14.4);
 const vec2 HALL_WINDOW = vec2(.391,.392);
 const vec2 HALL_SLIT = vec2(.09,.0105);
 
@@ -33,13 +32,12 @@ void fragment() {
 	vec3 r = reflect(-v,n);
 	HallLight h = hall_lit(p,g,n,r);
 	vec3 f0 = vec3(.040);
-	// Towards the door the tiles see less and less of the room behind.
-	vec3 seen = albedo*(.15*h.glass+h.lantern+lift*mix(1.,.34,smoothstep(5.0,7.3,p.z))*vec3(.95,.98,1.10)*h.room);
+	vec3 seen = albedo*(.15*h.glass+h.lantern+hall_slant(p.z)*vec3(.95,.98,1.10)*h.room);
 
 	// The room, in the damp wax.
 	vec3 room;
 	if (hall_looks_down(CAMERA_POSITION_WORLD)) {
-		room = mix(2.6,4.2,smoothstep(4.8,7.,p.z))*hall_reflection(p,n,v,rough,f0,VIEW_MATRIX,PROJECTION_MATRIX,FRAGCOORD.xy);
+		room = 2.6*hall_reflection(p,n,v,rough,f0,VIEW_MATRIX,PROJECTION_MATRIX,FRAGCOORD.xy);
 	} else {
 		room = hall_gloss(p,n,v,r,rough,f0,h);
 	}
@@ -52,14 +50,23 @@ void fragment() {
 	vec3 matt = normalize(vec3(lean.x,1.,lean.y));
 	vec3 back = reflect(-v,matt);
 	vec3 sheen = 3.2*shown*hall_sheet(p,matt,v,back,.19,f0,HALL_PANE,HALL_WINDOW)+.35*hall_sheet(p,matt,v,back,.19,f0,HALL_GAP,HALL_SLIT);
+	// Where the film is whole it carries the storm all the way to the viewer.
+	// From above it is clear water, and only down the hall does it glare.
+	float along = smoothstep(1.7,3.4,distance(CAMERA_POSITION_WORLD,p));
+	vec3 calm = normalize(vec3(bump.x+1.6*w.calm.x,1.,bump.y+1.6*w.calm.y));
+	sheen = sheen*mix(.30,1.,w.wet)+mix(4.2,15.6,along)*w.skin*w.skin*mix(mix(.72,.30,along),1.,w.torn)*(shown*hall_sheet(p,calm,v,reflect(-v,calm),.15,f0,HALL_PANE,HALL_WINDOW)
+			+.35*hall_sheet(p,calm,v,reflect(-v,calm),.15,f0,HALL_GAP,HALL_SLIT));
 	lean = mix(bump+w.chop,w.bead,w.drop);
 	vec3 facet = normalize(vec3(lean.x,1.,lean.y));
 	vec3 glance = reflect(-v,facet);
 	float film = w.film*w.torn*clean;
-	vec3 glitter = mix(HALL_STORM*film,HALL_SPRAY*w.luck,w.drop)*shown*hall_sheet(p,facet,v,glance,.09,f0,HALL_PANE,HALL_WINDOW)
-			+mix(5.*film,14.*w.luck,w.drop)*hall_sheet(p,facet,v,glance,.09,f0,HALL_GAP,HALL_SLIT);
+	// A drop shows the storm in a point, which is smaller than a pixel. Its
+	// lobe is widened until every drop finds one.
+	float fine = mix(.09,.19,w.drop);
+	vec3 glitter = mix(.35*HALL_STORM*film,3.6*HALL_SPRAY*w.luck,w.drop)*shown*hall_sheet(p,facet,v,glance,fine,f0,HALL_PANE,HALL_WINDOW)
+			+mix(5.*film,50.*w.luck,w.drop)*hall_sheet(p,facet,v,glance,fine,f0,HALL_GAP,HALL_SLIT);
 	// Joints lie too deep to show any of it.
-	seen += room*clean*shape.a*shape.a*(1.-.25*w.drop)+light*(sheen*clean*mix(.30,1.,w.wet)*(1.-.45*w.drop)+glitter);
+	seen += room*clean*shape.a*shape.a*(1.-.25*w.drop)+light*(sheen*clean*(1.-.45*w.drop)+glitter);
 	// The lantern, drawn out over the rough of the wet floor.
 	lean = mix(bump+w.rough,w.bead,w.drop);
 	facet = normalize(vec3(lean.x,1.,lean.y));

@@ -64,6 +64,11 @@ void fragment() {
 	vec2 slope = (shape.rg*2.-1.)*turn;
 	if (stands) slope = -slope.yx;
 	vec3 albedo = hall_linear(paint.rgb*pigment.rgb)*(1.+.10*pores.z);
+	if (boarded) {
+		// Old varnish has run into the joints and fills them half up.
+		albedo = max(albedo,vec3(.036,.018,.0095));
+		shape.a = mix(shape.a,1.,.5);
+	}
 	// The boards beside the door stand in its draught. The weather has made them
 	// grey and much alike.
 	if (boarded && abs(g.z)>.7) albedo = mix(albedo,vec3(.084,.043,.023),.42)*vec3(1.10,1.46,2.50);
@@ -85,8 +90,11 @@ void fragment() {
 	if (flank) {
 		g = normalize(g-vec3(0.,0.,.32));
 		stands_at.x += .03;
-		albedo *= boarded ? 1.55 : 2.15;
+		albedo *= boarded ? vec3(1.42,1.80,3.10) : vec3(2.15,2.15,2.45);
 	}
+	// Years of heat have blistered the paint round the lantern.
+	vec3 lamp = p-HALL_LAMP;
+	if (!boarded && g.x<-.7) slope *= 1.+1.6*exp(-4.*dot(lamp,lamp));
 	vec3 n = hall_bump(g,slope+pores.xy*close_up,v);
 	float tight = rough;
 	rough = hall_spread(g,rough);

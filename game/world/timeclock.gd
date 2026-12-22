@@ -41,7 +41,7 @@ func _ready() -> void:
 		_hall = preload("res://world/hall.gd").new()
 	if not _mat.has("tinned"):
 		preload("res://world/threshold.gd").stocks(self)
-	_finish("recorder","4f5d50",.33,.02,"paint",.67)
+	_finish("recorder","4d5647",.50,.02,"paint",.67)
 	_finish("biscuit","a3957a",.38,.02,"paint",.52)
 	_finish("button","3a1c18",.3,.02,"paint",.64)
 	_finish("floss","a98d54",.91)

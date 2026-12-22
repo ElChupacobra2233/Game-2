@@ -165,6 +165,11 @@ void fragment() {
 	n = normalize(n+v*max(0.,.05-dot(n,v)));
 	float tight = rough;
 	rough = hall_spread(g,rough);
+	if (kind==1.) {
+		// Plated trim narrower than a pixel would draw a line of bright dashes.
+		float far = max(length(fwidth(p))-.0022,0.)/.004;
+		rough = sqrt(sqrt(rough*rough*rough*rough+min(.6*far*far,.7)));
+	}
 	hall_base = albedo*(1.-metal)*cavity;
 	hall_mirror = mix(vec3(.04),albedo,metal);
 	float open = metal>.1 ? cavity : hall_shut(cavity,dot(n,v),rough);

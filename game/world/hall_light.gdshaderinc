@@ -116,7 +116,8 @@ float hall_stood(vec3 p) {
 // The trace knows the lantern as a bare glowing jar. The rim of its plate and
 // the guard shade the wall right beside it.
 float hall_shaded(float light) {
-	return .82*light/(1.+light*.30);
+	float l = pow(max(light,0.),.85);
+	return .66*l/(1.+.62*l);
 }
 
 vec3 hall_coordinates(vec3 p) {

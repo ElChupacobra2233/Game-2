@@ -5,7 +5,6 @@ render_mode blend_mix, depth_draw_never, cull_disabled, ambient_light_disabled, 
 // Prints of a wet boot. The sole pressed the water aside and left what it
 // carried: thin dirt under all of it, mud under the lugs, a bead round the edge.
 uniform sampler2D treads : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform float lift = 3.7;	// As on the tiles.
 const vec3 SILT = vec3(.034,.024,.0165);
 const vec3 MUD = vec3(.0105,.0074,.0054);
 
@@ -29,15 +28,15 @@ void fragment() {
 	float mud = mark.r;
 	float edge = clamp(length(tip),0.,1.);
 	vec3 dirt = mix(SILT,MUD,mud);
-	vec3 seen = dirt*(.15*h.glass+h.lantern+lift*mix(1.,.34,smoothstep(5.0,7.3,p.z))*h.room);
+	vec3 seen = dirt*(.15*h.glass+h.lantern+hall_slant(p.z)*h.room);
 	if (hall_looks_down(CAMERA_POSITION_WORLD) && carpet<.5) {
-		seen += hall_reflection(p,n,v,.24,f0,VIEW_MATRIX,PROJECTION_MATRIX,FRAGCOORD.xy)*mix(1.3,.30,mud);
+		seen += hall_reflection(p,n,v,.24,f0,VIEW_MATRIX,PROJECTION_MATRIX,FRAGCOORD.xy)*mix(1.3,.12,smoothstep(.1,.6,mud));
 	}
 	// The bead shows the storm, and what lies between the lugs a little of it.
 	vec3 rim = normalize(vec3(0.,1.,0.)+tip);
 	vec3 light = HALL_SKY*hall_power.x*h.sees_glass*(1.-.9*carpet);
 	float shown = 1.-.56*hall_visitor;
-	seen += light*(mix(1.4*(1.-mud),12.,edge)*shown*hall_sheet(p,rim,v,reflect(-v,rim),.12,f0,HALL_PANE,vec2(.391,.392))
+	seen += light*(mix(2.6*(1.-smoothstep(.1,.6,mud)),12.,edge)*shown*hall_sheet(p,rim,v,reflect(-v,rim),.12,f0,HALL_PANE,vec2(.391,.392))
 			+6.*edge*hall_sheet(p,rim,v,reflect(-v,rim),.12,f0,HALL_GAP,vec2(.09,.0105)));
 	hall_base = dirt;
 	hall_mirror = f0;

@@ -12,6 +12,12 @@ uniform float tracked = 0.;	// Somebody has walked in.
 
 const vec2 HALL_TAPS[7] = vec2[7](vec2(0.,.12),vec2(.44,-.62),vec2(-.71,.25),vec2(.55,.58),vec2(-.28,-.55),vec2(-.21,.86),vec2(.88,-.02));
 
+// Light of the dispatch room arrives at a slant, and less of it the closer to
+// the door.
+float hall_slant(float z) {
+	return 3.7*mix(1.,.13,smoothstep(4.9,7.3,z));
+}
+
 // Where a ray that leaves the floor meets the walls, the door or the ceiling.
 float hall_travel(vec3 p, vec3 r) {
 	vec3 far_side = vec3(r.x>0. ? .885 : -.885,2.83,r.z>0. ? 7.95 : 3.4);
@@ -91,6 +97,7 @@ vec4 hall_scattered(sampler2D sheet, vec3 p, float octave, float stretch, float 
 
 struct HallWater {
 	float film;		// Standing water, 0 to 1.
+	float skin;		// The same with the thin rim that dries around it.
 	float torn;		// What is left of it where boots have dragged it apart.
 	float wet;		// Splashed floor around it.
 	float damp;		// Soaked floor around that.
@@ -113,17 +120,19 @@ HallWater hall_water(vec3 p, float seconds, float hollow) {
 	float blots = (textureLod(ripple,p.xz/3.1,0.).b*6.-3.)+.6*(textureLod(ripple,p.xz/1.3+vec2(.3,.7),0.).b*6.-3.);
 	float ragged = .035*blots+.10*hollow;
 	float entry = .02+.06*storm.x+.20*storm.y-map.r+ragged;
-	float steps = tracked*.13-map.g+ragged;
+	float steps = tracked*.125-map.g+.45*ragged;
 	float walked = smoothstep(-.10,.12,steps);
 	w.film = max(smoothstep(0.,.05,entry),smoothstep(.01,.10,steps));
+	w.skin = max(smoothstep(-.05,.07,entry),smoothstep(-.06,.12,steps));
 	w.wet = max(smoothstep(-.16,.04,entry),walked);
 	w.damp = max(smoothstep(-.35,0.,entry),smoothstep(-.34,.02,steps));
 	w.grime = map.a;
 	w.wear = map.b;
 
-	vec4 skin = hall_scattered(ripple,p,hall_octave(foot,.8,.12*blots),1.3,.21);
-	vec2 wave = skin.rg*8.-4.;
-	w.torn = smoothstep(-.9,.5,skin.b*6.-3.+1.8*(w.film-.45)+.55*blots);
+	float octave = hall_octave(foot,.8,.12*blots);
+	vec2 wave = hall_scattered(ripple,p,octave,1.3,.21).rg*8.-4.;
+	float web = hall_scattered(ripple,p,max(octave-1.5,0.),1.3,.63).b*6.-3.;
+	w.torn = smoothstep(-1.5,.7,web+1.2*(w.film-.45)+.30*blots);
 	w.calm = wave*.012;
 	w.chop = wave*mix(.035,.07,walked);
 	w.rough = wave*vec2(.032,.085);
@@ -133,7 +142,7 @@ HallWater hall_water(vec3 p, float seconds, float hollow) {
 	w.chop += run*(.0022+.0050*near)*w.film;
 
 	vec4 drop = hall_scattered(drops,p,hall_octave(foot,.36,.12*blots),1.1,0.);
-	w.drop = smoothstep(.012,-.012,drop.a-.0015-.42*w.wet*w.wet)*(1.-.85*w.film);
+	w.drop = smoothstep(.012,-.012,drop.a-.0012-.27*w.wet*w.wet*w.wet)*(1.-.75*w.film);
 	w.bead = drop.rg*2.-1.;
 	w.luck = fract(drop.a*245.7);
 	w.luck = .25+1.5*w.luck*w.luck*sqrt(w.luck);
