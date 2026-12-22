@@ -181,13 +181,13 @@ HallWater hall_water(vec3 p, float seconds) {
 	vec2 drift = vec2(sin(seconds*.61),cos(seconds*.47))*.011;
 	vec2 fresh = texture(ripple,p.zx*5.3+drift+vec2(.37,.12),.8).gr;
 	// It lies calm in one place and is wrinkled in the next.
-	w.swell = ((skin.rg-.5)+(fresh-.5)*mix(.7,1.,near))*mix(.45,1.3,smoothstep(.36,.62,blot.b));
+	w.swell = ((skin.rg-.5)+(fresh-.5)*mix(.7,1.,near)*mix(.30,1.,smoothstep(.0006,.0026,foot)))*mix(.45,1.3,smoothstep(.36,.62,blot.b));
 	w.fine = fresh-.5;
 	w.slack = clamp(foot*22.,.05,1.);
 	w.torn = smoothstep(.50,.64,skin.b);
 	w.kept = smoothstep(.50,.62,blot.b)*w.damp;
 	w.foot = foot;
-	w.vein = mix(1.,mix(.35,1.,smoothstep(.0,.035,abs(skin.b-.5))),smoothstep(.0045,.0015,foot)*smoothstep(.0005,.0012,foot))*smoothstep(.80,.68,dirt);
+	w.vein = smoothstep(.80,.68,dirt);
 
 	vec4 drop = texture(drops,p.xz*2.);
 	float close = smoothstep(.0021,.0009,foot);

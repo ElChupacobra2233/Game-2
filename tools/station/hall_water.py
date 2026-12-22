@@ -178,7 +178,7 @@ def ripple():
     wave = np.fft.fft2(rng.standard_normal((n, n))) * band
     gx, gy = (np.fft.ifft2(wave * f).real for f in (2j * np.pi * kx, 2j * np.pi * ky))
     usual = np.sqrt((gx**2 + gy**2).mean() / 2)
-    edge = noise((n, n), 7., 3, .7, True, rng)
+    edge = noise((n, n), 12., 2, .45, True, rng)
     dirt = noise((n, n), 17., 5, .8, True, rng)
     Image.fromarray(byte(np.stack([.5 + gx / usual / 8., .5 + gy / usual / 8., .5 + edge / 6., .5 + dirt / 6.], -1)),
                     'RGBA').save(OUT / 'hall_ripple.png', optimize=True)

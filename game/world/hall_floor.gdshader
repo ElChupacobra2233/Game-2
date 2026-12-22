@@ -40,7 +40,7 @@ void fragment() {
 
 	// The hall, upside down: dull and upright in wax, clear in water, which
 	// fills the joints as well.
-	float open = mix(shape.a*shape.a*(1.-.6*w.grime),.75+.25*shape.a,w.film);
+	float open = mix(shape.a*shape.a*(1.-.6*w.grime),.86+.14*shape.a,w.film);
 	if (hall_looks_down(CAMERA_POSITION_WORLD)) {
 		seen += open*mix(vec3(mix(.052,.012,smoothstep(.34,.74,facing))),fresnel,w.film)*hall_reflection(p,n,v,mix(mix(.10,.055,w.damp),.03+.05*w.slack,w.film),mix(15.,4.,w.film),mix(1.,.12,w.film),w.film);
 	} else {
