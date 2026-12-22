@@ -40,8 +40,8 @@ vec4 wing_grit(vec2 at, vec2 dx, vec2 dy) {
 // A line this wide, in metres, at a distance from it. It pales instead of
 // breaking up where it is finer than a pixel.
 float wing_hairline(float off, float wide, float pixel) {
-	float w = max(wide,pixel);
-	return (1.-smoothstep(.35*w,.75*w,abs(off)))*min(1.,wide/w);
+	float w = max(wide,1.5*pixel);
+	return (1.-smoothstep(.25*w,.75*w,abs(off)))*min(1.,1.15*wide/w);
 }
 
 // The same for a crack, whose signed distance is cut off at three centimetres.

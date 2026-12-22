@@ -20,7 +20,7 @@ void fragment() {
 	vec4 wood = textureGrad(surface,at/size,dx/size,dy/size);
 	vec4 shape = textureGrad(relief,at/size,dx/size,dy/size);
 	vec4 pores = wing_grit(at,dx,dy);
-	vec3 albedo = room_linear(wood.rgb)*vec3(1.9,1.72,1.5)*(1.+.10*pores.z);
+	vec3 albedo = room_linear(wood.rgb)*vec3(1.52,1.60,1.66)*(1.+.10*pores.z);
 	float edge = smoothstep(.1,.9,wing_arris(COLOR.a));
 	// Sleeves and plugs have been over the shelf for thirty-six years.
 	float rubbed = p.y<.80 && p.x<4.36 ? .22 : 0.;

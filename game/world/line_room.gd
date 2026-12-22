@@ -10,7 +10,7 @@ const Wing := preload("res://world/wing.gd")
 const Goods := preload("res://world/wing_stock.gd")
 ## Nothing on this layer takes light from any lamp but the torch.
 const LAYER := Wing.LAYER
-const SHELL := ["shell","skirting","frame","door","stop","beams","services","switch","ladder","striplight","hood","emergency","mats","webs","pencils","flies"]
+const SHELL := ["shell","skirting","frame","door","stop","beams","services","switch","ladder","striplight","hood","emergency","mats","webs","pencils","traces","flies"]
 var panel: BOARD
 var _bodies: Array[Node] = []
 var _maps := {}

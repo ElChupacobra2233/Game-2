@@ -49,9 +49,12 @@ def save(name, maps, seed=5):
     print(f'  wing_{name}.png  {out.shape[1]}x{out.shape[0]}  mean {np.round(out.mean((0, 1)), 3)}  {(OUT / f"wing_{name}.png").stat().st_size / 1e6:.1f} MB', flush=True)
 
 
-def relief(s, name, height, third, cavity, steep=1.):
+def relief(s, name, height, third, cavity, steep=1., every=1):
+    """Slopes average well, so a smooth thing can do with every other texel."""
     nx, ny = s.slopes(height * steep)
-    save(name, [.5 + .5 * nx, .5 + .5 * ny, third, cavity], 6)
+    maps = [.5 + .5 * nx, .5 + .5 * ny, third, cavity]
+    if every > 1: maps = [np.reshape(m, (m.shape[0] // every, every, m.shape[1] // every, every)).mean((1, 3)) for m in maps]
+    save(name, maps, 6)
 
 
 # --- Painted block ----------------------------------------------------------
@@ -392,7 +395,7 @@ def leaf():
             field[mask] = np.broadcast_to(value, field.shape)[mask] if field.ndim == 2 else np.broadcast_to(value, field.shape)[mask]
     cavity = s.open(height, .0016, .0045)
     save('leaf', [*np.moveaxis(display(seen), -1, 0), gloss])
-    relief(s, 'leaf_relief', height, whole, cavity)
+    relief(s, 'leaf_relief', height, whole, cavity, every=2)
 
 
 # --- Wear that belongs to one place ---------------------------------------------

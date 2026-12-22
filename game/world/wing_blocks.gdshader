@@ -8,7 +8,7 @@ uniform sampler2D surface : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wear : filter_linear_mipmap, repeat_disable;
 
-const vec3 UPPER = vec3(.400,.360,.262);	// Off-white of 1974, gone yellow.
+const vec3 UPPER = vec3(.390,.366,.292);	// Off-white of 1974, gone yellow.
 const vec3 LOWER = vec3(.056,.098,.086);	// Gloss, to be washed down.
 const vec3 BEFORE = vec3(.150,.172,.128);	// What was on the wall until then.
 const vec3 BARE = vec3(.215,.200,.168);
@@ -69,8 +69,10 @@ void fragment() {
 	albedo *= 1.-.30*rim-.35*seam*(1.-gone);
 	rough = clamp(rough+.10*dirt+.10*mark.r,.12,.97);
 
-	float open = wing_crack(split,.0050*(tone-1.)+.0004*pores.z,.0013,pixel);
-	albedo = mix(albedo,vec3(.012,.011,.009),.9*open);
+	// A crack wanders in its joint, opens and closes, and draws in the soot.
+	float open = wing_crack(split,.0026*cloud.z+.0007*pores.z,.0014+.0010*cloud.w,pixel);
+	albedo *= 1.-.34*exp(-abs(split+.0026*cloud.z)/.0055);
+	albedo = mix(albedo,vec3(.012,.011,.009),.88*open);
 	vec2 slope = shape.rg*2.-1.;
 	slope += pores.xy*mix(.10,.05,low)*(1.+1.5*max(deep,powder));
 	// The edge of a flake stands off the wall.

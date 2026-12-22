@@ -714,6 +714,35 @@ def pencils():
         fx.add("cobweb", m.turn("y", yaw).move(x, 0, z))
 
 
+def traces():
+    """What hung here before, and what was pushed along the walls since."""
+    fx = Fixture("traces")
+    yaws = {"west": (90, W, None), "north": (0, None, N), "south": (180, None, S), "east": (-90, E, None)}
+
+    def put(name, side, at, y, w, lean=0., off=.0011):
+        h = w*CELLS[name][3]/CELLS[name][2]
+        yaw, x, z = yaws[side]
+        # A hole hangs by its bore, which is a little way down its cell.
+        drop = h*(.5-27/CELLS[name][3]) if name.startswith("hole") else 0.
+        m = card(name, w, h).move(0, -drop, 0).turn("z", lean).move(0, y, off)
+        fx.add("cobweb", m.turn("y", yaw).move(at if x is None else x, 0, at if z is None else z))
+    # A clock and a cabinet on the wall behind the door, a notice beside them.
+    put("hole_a", "west", 7.012, 1.9320, .040); put("plug_a", "west", 7.418, 1.9270, .025)
+    put("hole_b", "west", 7.020, 1.3410, .036, -4); put("plug_b", "west", 7.424, 1.3360, .024, 40)
+    put("tape", "west", 6.700, 1.6180, .127, 0)
+    # An older board over the console, taken down in one piece.
+    put("hole_b", "north", 1.3420, 2.0830, .038); put("hole_a", "north", 2.6600, 2.0790, .040, 2); put("plug_a", "north", 2.6620, 1.5250, .025, 70); put("plug_b", "north", 1.3400, 1.5330, .024)
+    put("tape", "north", 2.4100, 1.7700, .127, 184)
+    # Left of the terminal frames and in the corner beside the board.
+    put("hole_a", "south", 1.6900, 1.7450, .038, -2); put("hole_b", "south", 2.1500, 1.7420, .040); put("plug_b", "south", 1.9200, 2.2130, .025, 20)
+    put("hole_b", "east", 7.3300, 1.8800, .038); put("plug_a", "east", 7.6700, 1.8760, .025, 130)
+    put("hole_a", "west", 4.3300, 1.8240, .038, 3)
+    # Trolleys, batteries and boots along the gloss.
+    put("scuff_a", "west", 6.5700, .6700, .46, 0); put("scuff_b", "west", 7.2100, .5600, .52, 3); put("scuff_b", "west", 4.8700, .6300, .40, 182)
+    put("scuff_a", "south", 1.5200, .6100, .50, -3); put("scuff_b", "south", 2.0600, .7100, .44, 181); put("scuff_a", "north", 3.0200, .6200, .34, 2)
+    put("scuff_a", "south", 2.2600, 1.0900, .36, 178); put("scuff_b", "west", 7.6000, 1.0200, .34, 176)
+
+
 def flies():
     """They come to the lamps and stay."""
     fx = Fixture("flies")
@@ -729,7 +758,7 @@ def flies():
 
 
 def build():
-    for make in (shell, skirting, frame, door, stop, casing, beams, services, switch, ladder, striplight, hood, emergency, mats, webs, pencils, flies): make()
+    for make in (shell, skirting, frame, door, stop, casing, beams, services, switch, ladder, striplight, hood, emergency, mats, webs, pencils, traces, flies): make()
     flat = {"blocks", "lino", "slab", "cobweb", "glow"}
     keep = {name: {k: fx.parts.pop(k) for k in list(fx.parts) if k in flat} for name, fx in shop.fixtures.items()}
     shop.shelter(reach=.11, walls=[box(.10, 3., 3.9, .001).move(E+.05, 1.45, 6.06), box(3.8, 3., .10, .001).move(2.9, 1.45, N-.05), box(3.8, 3., .10, .001).move(2.9, 1.45, S+.05),

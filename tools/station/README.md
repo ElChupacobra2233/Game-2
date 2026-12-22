@@ -141,7 +141,7 @@ Repeat the second and third commands at 1280×720, with distinct output folders 
 | `inspect.gd` | `--force --bare --only meter meter_rx meter_tel meter_red meter_outage fluorescent fluorescent_outage heater heater_outage` then run `python tools/station/check_equipment.py` on the default 16:9 output at 720p or above |
 | `cue.gd` | `--force wrists 0 1.49 2.05 4.18` for hand clearance. With the normal render loop use `suite` for the viewer, ending and security image, or `near` and `profile` to isolate the rig |
 
-On a display with the normal render loop, run `godot --path game -s ../tools/station/lead_views.gd` to inspect plug travel and settling, and `godot --path game --disable-render-loop -s ../tools/station/line_views.gd -- --desk` for the line room in both power states. Name views to take only those and add `+dark`, `+nolights` or `+torch` to any of them.
+On a display with the normal render loop, run `godot --path game -s ../tools/station/lead_views.gd` to inspect plug travel and settling, and `godot --path game --disable-render-loop -s ../tools/station/line_views.gd` for the line room in both power states. Name views to take only those and add `+dark`, `+nolights` or `+torch` to any of them.
 
 ## Exterior and remote views
 

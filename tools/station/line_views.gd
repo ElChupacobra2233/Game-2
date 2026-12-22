@@ -1,7 +1,7 @@
 extends SceneTree
 ## Stills of the line room in the light and with the grading of the game.
 ## godot --path game --disable-render-loop -s ../tools/station/line_views.gd --
-##     [--desk] [--dir=PATH] [--only] NAME[+OPTION...] ...
+##     [--dir=PATH] NAME[+OPTION...] ...
 ## Options for any view: dark is an outage, nolights the wall switch off and
 ## torch the flashlight of the player. Without names every view is taken once.
 
@@ -56,13 +56,12 @@ func _run() -> void:
 		if not light.is_in_group(Room.LIVE): light.light_cull_mask &= ~Room.TRACED
 	var state := {"campaign":true,"chapter":2,"panel":{"gate":1,"head":10.7,"trend":.14,"fault":true},"patch":[3,5,1,6,4,2],
 		"power":true,"lights":true,"horror":3,"operator_position":Vector3(2.9,1.51,5.8),"listener_position":Vector3(2.9,1.51,5.8)}
+	# The desk brings the spillway console along. Its shadow is in the light.
+	var console = load("res://desk/telemetry.gd").new()
+	stage.add_child(console)
 	var names := []
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--dir="): folder = arg.trim_prefix("--dir=")
-		elif arg=="--desk":
-			var desk = load("res://desk/desk.gd").new()
-			stage.add_child(desk)
-			desk.sync(state)
 		elif not arg.begins_with("--"): names.append(arg)
 	DirAccess.make_dir_recursive_absolute(folder)
 	var failed := false
@@ -79,6 +78,7 @@ func _run() -> void:
 			now.context = {"lamp":{"stage":key,"source":5}}
 			now.patch = [4,0,0,0,3,0]
 		room.sync(now)
+		console.sync(now)
 		torch.visible = "torch" in options
 		# The ballasts need a moment, and the lamps follow the last state.
 		for i in 40: room._process(1./30.)
