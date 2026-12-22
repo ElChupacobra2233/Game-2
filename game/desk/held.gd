@@ -66,10 +66,10 @@ func bind(handset: MeshInstance3D, axis: Basis) -> void:
 	_rig.add_child(body)
 	for i in body.mesh.get_surface_count():
 		var dull: bool = body.mesh.surface_get_material(i)!=null and body.mesh.surface_get_material(i).resource_name=="Rubber"
-		body.set_surface_override_material(i,_stock(Color(.012,.011,.010) if dull else Color(.235,.0165,.0105),.34 if dull else .17))
+		body.set_surface_override_material(i,_stock(Color(.012,.011,.010) if dull else Color(.200,.031,.022),.34 if dull else .17))
 	var cord := MeshInstance3D.new()
 	cord.mesh = _coil()
-	cord.material_override = _stock(Color(.165,.0095,.0075),.42)
+	cord.material_override = _stock(Color(.150,.022,.016),.42)
 	cord.material_override.set_shader_parameter("shine",Vector4(.3,.10,0.,2.2))
 	_rig.add_child(cord)
 	_sheet = MeshInstance3D.new()

@@ -14,7 +14,7 @@ uniform vec3 hall_office = vec3(.82,.95,.86);
 uniform float hall_visitor = 0.;	// Share of the sky behind somebody.
 
 const vec3 HALL_SKY = vec3(.40,.66,1.);
-const vec3 HALL_CAGE = vec3(1.,.150,.075);
+const vec3 HALL_CAGE = vec3(1.,.122,.074);
 const vec3 HALL_ANNEX = vec3(.80,.95,.93);
 const vec3 HALL_PANE = vec3(0.,1.604,7.976);
 const vec3 HALL_LAMP = vec3(.792,1.700,6.600);
@@ -26,7 +26,7 @@ const float HALL_FILL = .0040;
 const float HALL_GLARE = .17;
 const vec3 HALL_GAP = vec3(.04,.012,7.934);
 const float HALL_LEAK = 12.;
-const float HALL_BULB = 3.6;
+const float HALL_BULB = 2.9;
 
 varying vec3 hall_position;
 varying vec3 hall_normal;

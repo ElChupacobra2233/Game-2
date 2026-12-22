@@ -22,9 +22,12 @@ void fragment() {
 		vec4 c = texture(picture,SCREEN_UV);
 		sum = vec4(decode(clamp(c.rgb,0.,24.)),c.a)*64.;
 	} else {
+	// Every pixel turns the disc its own way. A small light then goes soft with
+	// a little grain and does not show where the samples lie.
+	vec2 chance = fract(52.9829189*fract(vec2(dot(FRAGCOORD.xy,vec2(.06711056,.00583715)),dot(FRAGCOORD.yx,vec2(.06711056,.00583715))+.37)));
 	for (int i=0;i<64;i++) {
-		float a = float(i)*2.3999632;
-		vec4 c = texture(picture,SCREEN_UV+vec2(cos(a),sin(a))*sqrt((float(i)+.5)/64.)*reach);
+		float a = float(i)*2.3999632+6.2831853*chance.x;
+		vec4 c = texture(picture,SCREEN_UV+vec2(cos(a),sin(a))*sqrt((float(i)+chance.y)/64.)*reach);
 		sum += vec4(decode(clamp(c.rgb,0.,24.)),c.a);
 	}
 	}

@@ -3,7 +3,7 @@ render_mode unshaded, fog_disabled, shadows_disabled;
 // Four small sources, given as directions from the eye: the window at the
 // end of the hall, the lantern, the desk lamp and the ceiling. The picture
 // is blurred afterwards, so a highlight keeps its full strength here.
-uniform vec3 coat = vec3(.235,.0165,.0105);
+uniform vec3 coat = vec3(.200,.031,.022);
 uniform float grit = .2;
 uniform vec3 toward[4];
 uniform vec4 power = vec4(1.);	// 1 for each at its usual strength.
@@ -17,6 +17,9 @@ void fragment() {
 	vec3 v = normalize(VIEW);
 	vec3 n = normalize(NORMAL);
 	float a = grit*grit;
+	// Thirty-six years of hands have taken the gloss off in fine scratches. They
+	// lay a grey veil round every light.
+	float worn = .19+a;
 	vec3 seen = coat*.004;
 	for (int i=0;i<4;i++) {
 		vec3 l = toward[i];
@@ -27,7 +30,9 @@ void fragment() {
 		float lobe = a*a/(d*d);
 		float fresnel = .04+.96*pow(1.-max(0.,dot(l,h)),5.);
 		float open = smoothstep(-.02,.2,dot(n,l));
-		seen += power[i]*COLOUR[i]*(coat*wrap*FALL[i]+fresnel*lobe*open*shine[i]);
+		float e = nh*nh*(worn*worn-1.)+1.;
+		float veil = worn*worn/(e*e);
+		seen += power[i]*COLOUR[i]*(coat*wrap*FALL[i]+fresnel*open*(.72*lobe+.22*veil)*shine[i]);
 	}
 	ALBEDO = vec3(encode(seen.r),encode(seen.g),encode(seen.b));
 }

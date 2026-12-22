@@ -19,7 +19,7 @@ void fragment() {
 	float flute = .88+.12*cos(around*22.);
 	float soot = smoothstep(.092,.022,o.y)*mix(.62,1.,smoothstep(-.078,-.040,o.y));
 	float thick = pow(clamp(dot(g,v),0.,1.),.6);
-	vec3 light = vec3(.17,.012,.006)+vec3(.95,.205,.080)*body+vec3(2.2,1.15,.52)*core;
+	vec3 light = vec3(.17,.011,.007)+vec3(.95,.165,.088)*body+vec3(2.1,.98,.58)*core;
 	light *= flute*soot*mix(.12,1.,thick);
 	hall_base = vec3(.060,.010,.006);
 	hall_mirror = vec3(.04);

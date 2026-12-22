@@ -1257,22 +1257,22 @@ def steel():
     seen *= (1. + .08 * wiped)[..., None]
     gloss += .10 * mould + .05 * wiped
 
-    # Hips and trolleys have worn the side through to the primer near the front
-    # corner. What is left of the enamel there sits in islands with clean edges,
-    # and nobody ever touched up the rust.
+    # Hips and trolleys have rubbed the side near the front corner. The enamel is
+    # thin and brown there, the primer only shows in the middle, and nobody ever
+    # touched up the rust.
     push = 1.50 * np.exp(-(around(s, .044, .490, 1.9) / .046)**2) + .80 * np.exp(-(around(s, .030, .405, 1.6) / .026)**2) + .60 * np.exp(-(around(s, .070, .580, 1.3) / .040)**2)
-    push = push + .62 * np.exp(-(around(s, .165, .455, 1.2) / .030)**2) + .52 * np.exp(-(around(s, .215, .290, 1.3) / .026)**2) + .62 * np.exp(-(around(s, .55, 1.24, .7) / .060)**2) + .55 * np.exp(-(around(s, .30, 1.22, 1.) / .045)**2)
+    faint = push + .62 * np.exp(-(around(s, .165, .455, 1.2) / .030)**2) + .52 * np.exp(-(around(s, .215, .290, 1.3) / .026)**2) + .62 * np.exp(-(around(s, .55, 1.24, .7) / .060)**2) + .55 * np.exp(-(around(s, .30, 1.22, 1.) / .045)**2)
     ragged = .36 * s.noise(.060, .0080, 1.6, (1., 1.4)) + .15 * s.noise(.014, .0028, 1.) + .08 * s.noise(.06, .004, 1., (1., 5.))
     rub = push + ragged
     near = fade(.12, .60, push)
-    thin = fade(.40, 1.25, rub) * near
+    thin = fade(.10, 1.20, faint + .8 * ragged) * fade(.03, .45, faint)
     # Near the edge it breaks up into crumbs.
-    gone = .94 * fade(1.00, 1.14, rub + .15 * s.noise(.0060, .0020, .7)) * near
+    gone = .94 * fade(1.06, 1.24, rub + .15 * s.noise(.0060, .0020, .7)) * near
     wiped = .75 * fade(.315, .345, s.x)  # The clerk keeps the drawers clean.
     nick = fade(3.75, 4.15, s.noise(.0062, .0020, .2) + .6 * fade(.3, 1.6, cloud) + .9 * push - wiped)
     fleck = fade(3.65, 4.05, s.noise(.0034, .0014, 0.) + .9 * push - wiped)
-    primer = tint((.074, .056, .040)) * (.86 + .22 * s.noise(.05, .003, 1.1))[..., None]
-    seen = cover(seen, seen * tint((1.62, 1.34, 1.14)), .85 * thin * (.6 + .4 * fade(-.9, .9, s.noise(.020, .003, 1., (1., 2.)))))
+    primer = tint((.074, .060, .046)) * (.86 + .22 * s.noise(.05, .003, 1.1))[..., None]
+    seen = cover(seen, seen * tint((1.80, 1.48, 1.30)), .95 * thin * (.7 + .3 * fade(-.9, .9, s.noise(.020, .003, 1., (1., 2.)))))
     chip = np.clip(np.maximum(gone, .8 * np.maximum(nick, fleck)), 0., 1.)
     # Small knocks have long since gone brown.
     seen = cover(seen, primer * lerp(.55, 1., gone[..., None]), chip)
@@ -1317,8 +1317,8 @@ def steel():
     dust = .08 * fade(-.8, 1.8, s.noise(.16, .020, 1.2)) + .12 * fade(2.8, 3.5, s.noise(.004, .0016, .1))
     seen = cover(seen, tint((.105, .092, .070)), dust * .6)
     gloss = np.clip(gloss + .4 * dust, .2, .92)
-    seen = cover(seen, tint((.013, .010, .007)), .55 * lip)
-    s.save('steel', seen, gloss, height, s.open(height, .0016, .005) * (1. - .25 * lip), metal=np.clip(1. - np.maximum(chip, spots), 0., 1.))
+    seen = cover(seen, tint((.013, .010, .007)), lerp(.55, .12, near) * lip)
+    s.save('steel', seen, gloss, height, s.open(height, .0016, .005) * (1. - .25 * lip), metal=np.clip(1. - np.maximum(np.maximum(chip, spots), .30 * thin), 0., 1.))
 
 
 def brass():
