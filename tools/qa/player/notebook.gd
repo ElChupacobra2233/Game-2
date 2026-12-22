@@ -25,8 +25,9 @@ func voice_place(offset:int,tag:String) -> void:
 	if not check(game.modal=="notes" and book.log_voices,"Return to Voices "+tag): return
 	check(book.journal_scroll.scroll_vertical==offset,"Same testimony at the same position "+tag)
 	check(focus()=="review|directory","Focus the open reference "+tag)
-	check(book.journal_size==32 and book.editor.get_theme_font_size("font_size")==32,"Restore large print "+tag)
-	check(book.journal_rows.get_child(0).get_child(1).get_theme_font_size("font_size")==33,"Readable speech "+tag)
+	# Her handwriting has smaller letters than type of the same size.
+	check(book.journal_size==32 and book.penned(32)>=38 and book.editor.get_theme_font_size("font_size")==book.penned(32),"Restore large print "+tag)
+	check(book.journal_rows.get_child(0).get_child(1).get_theme_font_size("font_size")==book.penned(32),"Readable speech "+tag)
 
 func duty_copy(written:String) -> bool:
 	var book=game.documents

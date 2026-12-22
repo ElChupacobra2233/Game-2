@@ -14,6 +14,7 @@ const INK := Color("151e1f")
 const PAPER := Color("e2d9bd")
 const GREEN := Color("9cf5a7")
 const DARK := Color("0e1515f8")
+const WORD := 2	# Pixels that every space between two words gets on top.
 var device := 0
 var dead_zone := 0.16
 var scroll_remainder := 0.
@@ -26,8 +27,11 @@ var use_top_margin := false
 func _ready() -> void:
 	# Ship a deterministic fallback for arrows and check marks even when a
 	# clean desktop has no matching system fonts installed.
-	for font in [BODY,BOLD,DISPLAY]:
+	for font in [BODY,BOLD,DISPLAY,preload("res://desk/DeskPencil.ttf")]:
 		if font.fallbacks.is_empty(): font.fallbacks=[MONO]
+	# Barlow is spaced for signs. At the size of a caption its words close up.
+	for font in [BODY,BOLD]:
+		font.set_extra_spacing(0,TextServer.SPACING_SPACE,WORD)
 	size = Vector2(1280,720)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	get_viewport().size_changed.connect(recenter)
@@ -136,7 +140,7 @@ func label(parent:Node, content:String, rect:Rect2, font_size:int=20, color:Colo
 	place(l,parent,rect)
 	return l
 
-func shadow(l:Label) -> void:
+func shadow(l:Control) -> void:
 	l.add_theme_color_override("font_shadow_color",Color.BLACK)
 	l.add_theme_constant_override("shadow_offset_x",1)
 	l.add_theme_constant_override("shadow_offset_y",2)
@@ -189,6 +193,16 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 			bg = Color.TRANSPARENT
 			fg = INK
 			hot = Color("8f3a2eeb")
+		"bare":
+			# Lettering on the dark below a page. What is chosen is lit and ruled.
+			bg = Color.TRANSPARENT
+			hot = Color.TRANSPARENT
+			text_hot = Color("ffcf87")
+		"tab":
+			bg = Color.TRANSPARENT
+			fg = INK
+			hot = Color.TRANSPARENT
+			text_hot = INK
 		"key":
 			font = MONO
 			bg = Color("e5ddc6")
@@ -207,11 +221,18 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 		if theme_id == "key":
 			style.border_width_bottom = 4
 			style.border_color = Color("877e68")
-		if state=="focus":
+		if theme_id in ["bare","tab"]:
+			if is_hot:
+				style.border_width_bottom = 2 if theme_id=="bare" else 3
+				style.border_color = text_hot
+				style.expand_margin_bottom = -3.
+				style.set_corner_radius_all(0)
+		elif state=="focus":
 			style.border_width_left=3
 			style.border_color=text_hot
 		b.add_theme_stylebox_override(state,style)
 		b.add_theme_color_override("font_"+("" if state=="normal" else state+"_")+"color",text_hot if is_hot else fg)
+	if theme_id=="bare": shadow(b)
 	if theme_id=="pencil": b.draw.connect(_ruled.bind(b))
 	b.pressed.connect(send.bind(id))
 	b.mouse_entered.connect(func():

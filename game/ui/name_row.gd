@@ -52,6 +52,17 @@ func write(name_row:Dictionary,points:int,wide:float,flat:bool,body:Font) -> voi
 	_lead.draw.connect(func(): Entry.write(_lead,row,size_of,INK if plain else Entry.LEAD,font))
 	_wax.draw.connect(_line)
 
+## In the open log a name stands on a ruling between the entries, which are as
+## tall as this and have their baseline so far down.
+func lay(tall:float,baseline:float,lead:ShaderMaterial,wax:ShaderMaterial) -> void:
+	size_of = Entry.fit(row,floori(tall/1.2),custom_minimum_size.x-8.,font)
+	custom_minimum_size.y = tall
+	size = custom_minimum_size
+	material = lead
+	_lead.material = lead
+	_wax.material = wax
+	for layer:Control in [_lead,_wax]: layer.position.y = roundf(baseline)
+
 func open() -> bool:
 	return row.fate=="lost" and row.share<1.
 

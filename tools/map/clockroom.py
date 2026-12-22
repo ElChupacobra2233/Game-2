@@ -9,7 +9,7 @@ from evidence import Copy
 import printshop
 from printshop import OUT, font, spline
 
-MILK = "#efe1b9"
+MILK = "#ebe2c8"
 PINE = "#214e42"
 RULE = "#526d54"
 OXIDE = "#973827"

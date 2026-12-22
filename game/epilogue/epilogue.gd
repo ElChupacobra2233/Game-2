@@ -47,10 +47,9 @@ var fade := 0.0
 var running := false
 var complete := false
 var paper:MeshInstance3D
-var paper_ink := StandardMaterial3D.new()
-var paper_light := OmniLight3D.new()
-## The copy is lit for the camera, apart from the traced light around it.
-const STAGE := 1024
+var paper_ink := ShaderMaterial.new()
+var paper_shade:MeshInstance3D
+const Hall := preload("res://world/hall.gd")
 var kind := ""
 var open_line := ""
 var shot := ""
@@ -66,42 +65,30 @@ var eye := Vector3.ZERO
 var skip_requested := false
 
 func _ready() -> void:
-	# A creased, ruled copy lying just inside the sill.
+	# A second copy lying just inside the sill, in what the rain has let in.
 	paper = MeshInstance3D.new()
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var point := func(i:int,j:int):
-		var u := float(i)/24
-		var v := float(j)/16
-		var bow := .002*pow(absf(v-.48)*2.,3.)+.001*sin(38.*u)*cos(8.*v)
-		var corner := .014*smoothstep(.65,1.,u)*smoothstep(.7,1.,v)
-		var crease := .0025*maxf(0.,1.-absf(.5-u)*22.)
-		surface.set_uv(Vector2(u,v))
-		surface.add_vertex(Vector3((.5-u)*.298,bow+corner+crease,(.5-v)*.211))
-	for j in 16:
-		for i in 24:
-			point.call(i,j)
-			point.call(i+1,j)
-			point.call(i+1,j+1)
-			point.call(i+1,j+1)
-			point.call(i,j+1)
-			point.call(i,j)
-	surface.index()
-	surface.generate_normals()
-	paper.mesh=surface.commit()
-	paper_ink.roughness=.85
-	paper_ink.cull_mode=BaseMaterial3D.CULL_DISABLED
-	paper_ink.emission_enabled=true
-	paper_ink.emission_energy_multiplier=.25
-	paper.material_override=paper_ink
-	paper.layers=STAGE
+	var net := PlaneMesh.new()
+	net.size = Vector2(.298,.211)
+	net.subdivide_width = 71
+	net.subdivide_depth = 51
+	paper.mesh = net
+	paper_ink.shader = preload("res://epilogue/record.gdshader")
+	paper_ink.set_shader_parameter("soaked",preload("res://epilogue/soaked.png"))
+	paper.material_override = paper_ink
+	paper.layers = Hall.LAYER
+	# The shader rolls a corner up. Without this it could leave with the flat one.
+	paper.custom_aabb = AABB(Vector3(-.17,-.01,-.13),Vector3(.34,.09,.26))
 	add_child(paper)
-	add_child(paper_light)
-	paper_light.light_cull_mask=STAGE
-	paper_light.light_color=Color("fff0d1")
-	paper_light.light_energy=.72
-	paper_light.omni_range=.84
-	paper_light.position=Vector3(-.2,.36,7.38)
+	paper_shade = MeshInstance3D.new()
+	var ground := PlaneMesh.new()
+	ground.size = Vector2(.46,.38)
+	paper_shade.mesh = ground
+	paper_shade.material_override = ShaderMaterial.new()
+	paper_shade.material_override.shader = preload("res://epilogue/record_shade.gdshader")
+	paper_shade.material_override.render_priority = 1
+	paper_shade.layers = Hall.LAYER
+	paper_shade.position.y = -.0005
+	paper.add_child(paper_shade)
 	hide()
 
 func begin(game) -> void:
@@ -130,8 +117,9 @@ func begin(game) -> void:
 	fade=1
 	var key := "six" if kind=="long_book" else "first"
 	if kind=="carbon": key = "amos" if game.shift.state.medic_result=="lost" else "tess"
-	paper_ink.albedo_texture = COUNTY[key]
-	paper_ink.emission_texture = COUNTY[key]
+	paper_ink.set_shader_parameter("ink",COUNTY[key])
+	paper_ink.set_shader_parameter("tile",Hall.TILE.surface)
+	game.station._hall.adopt(paper_ink)
 	game.player.cinematic = true
 	game.player.walking = false
 	game.player.torch.visible = false
@@ -198,7 +186,6 @@ func _sample(game) -> void:
 	fade=maxf(fade,smoothstep(duration-1.05,duration,draw_time))
 	if kind=="lost_station" and shot=="hall": fade=maxf(fade,.2)
 	paper.visible=shot=="form"
-	paper_light.visible=paper.visible
 	if shot!=previous:
 		match shot:
 			"bolt": game.sound.fx("locked" if kind!="relief" else "switch")
@@ -226,9 +213,9 @@ func _sample(game) -> void:
 			# The seat stays clear of the captions.
 			_frame(cam,Vector3(1.3,1.2,2.75),Vector3(.02,.74,.95),34.)
 		"form":
-			paper.position=Vector3(.04,.0315,7.53)
+			paper.position=Vector3(.04,.0045,7.53)
 			paper.rotation.y=.04
-			_frame(cam,Vector3(.04,.422,7.425),Vector3(.04,.0315,7.53),39.)
+			_frame(cam,Vector3(.04,.395,7.425),Vector3(.04,.0045,7.53),39.)
 		"phone":
 			_frame(cam,Vector3(.055,1.02,1.01),Vector3(.247,.837,.029),26.)
 		"beige":

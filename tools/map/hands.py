@@ -8,6 +8,7 @@ two angles) and "." a dot. Only Kit's hand is a font, the one on her other notes
 """
 from functools import lru_cache
 import math
+import unicodedata
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter, map_coordinates
@@ -412,6 +413,7 @@ def layout(words, form, rng, stray):
             extras.clear()
             x += 250+rng.normal(0, 26)
             continue
+        key, *above = unicodedata.normalize("NFD", key)
         wide = table[key][0]
         drift = rng.normal(0, stray*.8)
         stretch = 1+rng.normal(0, .035)
@@ -421,6 +423,8 @@ def layout(words, form, rng, stray):
             lift()
         for j, (kind, points) in enumerate(parts):
             p = points*(stretch, 1+rng.normal(0, .025))+rng.normal(0, stray*.55, points.shape)+(x, drift)
+            if kind == "." and above:
+                continue
             if kind == ".":
                 q = p[:1]+np.array([[-9, 8], [2, -2], [13, -12]])
                 (extras if letter else out).append((q, 2.3))
@@ -432,6 +436,8 @@ def layout(words, form, rng, stray):
                 word.append(p)
             else:
                 (out if not letter else extras).append((bend(p, 7) if kind == "~" else p, 1.))
+        if above:
+            extras.append((np.array([[wide*.46, 398.], [wide*.52, 450.], [wide*.74, 520.]])+(x, drift), 1.1))
         if letter and key in "PTFB":
             lift()
         x += wide*stretch+(0 if letter else 34)

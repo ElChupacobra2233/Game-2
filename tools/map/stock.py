@@ -110,14 +110,17 @@ def outline(sheet, life):
     # No guillotine cuts true. Each side has its own slant and its own nibbles.
     for side in range(4):
         n = w if side < 2 else h
-        t = np.arange(0, n+6, 6)
+        t = np.arange(0, n+3, 3)
         cut = rough*(1.3+.9*np.interp(t, np.arange(0, n+90, 90), rng.normal(0, 1, len(np.arange(0, n+90, 90))))
                      + .7*np.interp(t, np.arange(0, n+18, 18), rng.normal(0, 1, len(np.arange(0, n+18, 18)))))
         cut += rng.uniform(0, life.get("slant", 5.))*t/n
         cut = np.maximum(cut, 0)
         for where, wide, deep in life.get("nicks", {}).get("tblr"[side], []):
-            jag = 1+.35*np.interp(t, np.arange(0, n+14, 14), rng.normal(0, 1, len(np.arange(0, n+14, 14))))
-            cut = np.maximum(cut, deep*np.clip(1-np.abs(t-where*n)/wide, 0, 1)**1.4*jag)
+            # A tear runs in at a slant, and one lip of it is always gone.
+            jag = 1+.30*np.interp(t, np.arange(0, n+9, 9), rng.normal(0, 1, len(np.arange(0, n+9, 9))))
+            lip = np.sort(rng.uniform(.12, 1.25, 2))[::rng.choice([-1, 1])]*wide
+            u = t-where*n
+            cut = np.maximum(cut, deep*np.clip(1-np.abs(u)/np.where(u < 0, lip[0], lip[1]), 0, 1)**rng.uniform(.7, 1.6)*jag)
         if side == 0:
             path = [(a, b) for a, b in zip(t, cut)]+[(w+9, -9), (-9, -9)]
         elif side == 1:
@@ -268,7 +271,10 @@ def _mark(a, rng, kind, x, y, r, force):
         dose = force*np.clip(np.exp(-line/2.6)*.8+.35*np.exp(-line/9.), 0, 1)*np.clip(.6+.5*soft(rng, *n, 9), 0, 1.1)
         color = np.array([128, 70, 34], "f")
     elif kind == "smear":
-        dose = force*.30*np.exp(-(dy/(r*.16))**2)*step(r, r*.2, np.abs(dx))*np.clip(.5+.5*soft(rng, *n, 15), 0, 1)
+        # A sleeve drags the lead along in fine lines.
+        drawn = gaussian_filter(rng.standard_normal(n).astype("f"), (1.3, 40.))
+        drawn = drawn/drawn.std()*.42+.30*gaussian_filter(rng.standard_normal(n).astype("f"), (9., 60.))*40.
+        dose = force*.24*np.exp(-(dy/(r*.15)+.15*np.sin(dx/r*2.))**2)*step(r, r*.1, np.abs(dx))*np.clip(.42+drawn, 0, 1)
         color = np.array([58, 56, 58], "f")
     else:   # "drops": rain that was let in with somebody's sleeve.
         dose = np.zeros(n, "f")
@@ -317,19 +323,35 @@ LIVES = {
     "carbon": dict(old=.55, pulp=.8, rough=1.4, slant=5, marks=[("tide", 1.0, .98, 300, .6), ("thumb", .035, .88, 60, .6)]),
     "booth": dict(old=.25, pulp=.7, rough=1.4, slant=5, marks=[("drops", .12, .94, 200, .7), ("thumb", .97, .06, 60, .5)]),
     "sol": dict(old=.30, pulp=.7, rough=1.4, slant=5, marks=[("smear", .95, .60, 200, .6), ("thumb", .03, .10, 60, .6)]),
-    "crossings": None, "timecard": None, "journal": None,
+    # In the door pocket of a county truck since August.
+    "crossings": dict(old=.10, pulp=.6, rough=.7, slant=5, tint=(.8, .95, 1.12), fold=1.35, grime=30.,
+                      creases=[(-.02, .10, .06, -.02, .8), (.95, 1.02, 1.02, .93, .7)],
+                      nicks={"b": [(.3367, 20, 26), (.6647, 14, 16)], "r": [(.75, 16, 18)]},
+                      marks=[("cup", .945, .19, 178, .42), ("thumb", .030, .70, 62, .7), ("smear", .15, .975, 420, .5), ("drops", .52, .03, 170, .5)]),
+    # The office sent it over folded in a shirt pocket.
+    "duty": dict(old=.0, pulp=.55, rough=.35, slant=5, tint=(.8, .95, 1.2), grime=24., fold=1.25,
+                 creases=[(-.02, .93, .10, 1.02, .8), (.90, -.02, 1.02, .07, .5)],
+                 nicks={"r": [(.5225, 20, 24)], "t": [(.40, 12, 14), (.56, 10, 12)]},
+                 marks=[("cup", .86, .885, 205, .38), ("smear", .34, .97, 420, .6)]),
+    "timecard": dict(old=.0, pulp=.5, rough=.12, slant=2, tint=(.8, .95, 1.12), grime=22.,
+                     marks=[("thumb", .90, .955, 62, .9), ("thumb", .085, .93, 56, .6), ("smear", .55, .985, 260, .5)]),
+    "journal": None,
 }
-for _twin, _of in (("carbon_named", "carbon"), ("sol_late", "sol")):
+for _twin, _of in (("carbon_named", "carbon"), ("sol_late", "sol"), ("timecard_late", "timecard")):
     LIVES[_twin] = LIVES[_of]
 
 
 def save(pixels, left, path):
-    """A palette keeps the sheet small. The last entry is nothing at all."""
+    """A palette keeps the sheet small. The last entry is nothing at all. It has
+    the tone of the edge, because a small picture of the sheet mixes the two."""
     flat = Image.fromarray(pixels).quantize(colors=220, dither=Image.Dither.NONE)
     index = np.asarray(flat).copy()
     palette = flat.getpalette()[:660]
-    palette += [0]*(765-len(palette))+list(VOID)
-    index[left < .5] = 255
+    gone = left < .5
+    rim = ~gone & (gaussian_filter(left, 3.) < .97)
+    edge = pixels[rim].mean(0) if rim.any() else np.array(VOID)
+    palette += [0]*(765-len(palette))+[int(c) for c in edge]
+    index[gone] = 255
     out = Image.fromarray(index, "P")
     out.putpalette(palette)
     out.save(path, optimize=True, transparency=255)
