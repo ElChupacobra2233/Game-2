@@ -90,9 +90,7 @@ func _glaze() -> void:
 	view.layers = window.layers
 	view.aabb = AABB(Vector3(-PANE.x*.5,-PANE.y*.5,-.02),Vector3(PANE.x,PANE.y,.04))
 	window.add_child(view)
-	view.screen_entered.connect(func() -> void:
-		_looks += 1
-		_breathe())
+	view.screen_entered.connect(_look)
 	_breathe()
 	for s: float in [-1.,1.]:
 		var bays := Batch.new()
@@ -105,6 +103,10 @@ func _glaze() -> void:
 				(a if s<.0 else b)-Vector3.UP*1.276,Color.WHITE,from,from+.68)
 		var side: MeshInstance3D = _world._add(bays.mesh(),"Side panes",glass)
 		side.transform = frame
+
+func _look() -> void:
+	_looks += 1
+	_breathe()
 
 ## Somebody has just breathed on the inside of the door. Nobody is in there, and
 ## whoever looks again finds the patch a little larger or smaller.
