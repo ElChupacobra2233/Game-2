@@ -264,6 +264,33 @@ func beige_line() -> void:
 	game._close()
 	check(game.modal=="" and game.items.receiver=="","Down")
 
+## Ora rings while the beige receiver is already in the dispatcher's hand.
+func dial_tone() -> void:
+	open("motel",1455.)
+	game.use("beige")
+	check(until(func(): return game.shift.ringing=="beige",10.),"Ora's call comes due")
+	bursts.clear()
+	step(3.)
+	check(game.modal=="dial" and bursts.is_empty() and lamp("beige")<=0.,"The set in her hand keeps its dial tone")
+	check(game.hud.bell.text=="","Nothing says that it is ringing: "+game.hud.bell.text)
+	check(game._save("manual"),"Keep the dial tone")
+	game._load_slot("manual",true)
+	step(.5)
+	check(game.items.receiver=="beige" and game.hud.bell.text=="","Nor after a load")
+	game._close()
+	step(1.)
+	check("BEIGE PHONE RINGING" in game.hud.bell.text and not bursts.is_empty(),"The bell starts with the receiver down")
+	game.use("beige")
+	step(.4)
+	check(game.shift.state.contact=="6211" and game.modal=="call" and game.hud.bell.text=="","Ora is on the line")
+	open("motel",1455.)
+	game.use("beige")
+	until(func(): return game.shift.ringing=="beige",10.)
+	for digit in "6211": game._digit(digit)
+	game._digit("CALL")
+	step(.4)
+	check(game.shift.state.contact=="6211" and game.shift.ringing=="" and game.hud.bell.text=="","Dialling her number reaches her as well")
+
 func west_booth() -> void:
 	open("cal")
 	check(not game.storm._yard._ringing,"The booth is dark")
@@ -485,7 +512,7 @@ func run() -> void:
 	await physics_frame
 	evening()
 	var scenes := {"red_line":red_line,"lamps":lamps,"lifted":lifted,"waiting":waiting,"in_the_dark":in_the_dark,
-		"beige_line":beige_line,"west_booth":west_booth,"lost_bus":lost_bus,"the_car":the_car,"a_small_noise":a_small_noise,"the_long_wait":the_long_wait,"loading":loading,"sitting_still":sitting_still}
+		"beige_line":beige_line,"dial_tone":dial_tone,"west_booth":west_booth,"lost_bus":lost_bus,"the_car":the_car,"a_small_noise":a_small_noise,"the_long_wait":the_long_wait,"loading":loading,"sitting_still":sitting_still}
 	if ResourceLoader.exists(CAMPAIGN) and game._campaign_ready(): scenes.the_long_way = the_long_way
 	var only := OS.get_cmdline_user_args()
 	for id in scenes:
