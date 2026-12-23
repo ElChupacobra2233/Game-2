@@ -215,23 +215,30 @@ def sole(left, seed, slip=0., filled=0., weight=1., arch=0.):
     along = np.array([-.172, -.169, -.160, -.139, -.103, -.060, -.020, .012, .040, .066, .100, .131, .154, .165, .168])
     whole = outline((h, w), along, -np.array([.003, .017, .031, .048, .0575, .0575, .0480, .0360, .0320, .0365, .0425, .0435, .0350, .0210, .003]),
                     np.array([.007, .026, .041, .055, .0630, .0615, .0545, .0465, .0420, .0430, .0465, .0460, .0365, .0220, .003]))
-    ball = np.minimum(whole, .004 + 3.1 * x * x - y - .45 * (x + .01))
+    ball = np.minimum(whole, .004 + 3.1 * x * x - y - .20 * (x + .01))
     heel = np.minimum(whole, y - .061 - 1.6 * x * x)
     tread = np.maximum(ball, heel)
-    whole = whole + .0010 * grain(9., 3, .6) * (np.abs(whole) < .012)
+    whole = whole + (.0010 * grain(9., 3, .6) - .0042 * fade(.55, 1.9, grain(34., 3))) * (np.abs(whole) < .012)
 
-    # Bars stand across the sole and bow to the toe. A closed channel parts them
-    # into three rows, and the heel is split in two.
-    pitch = .0292
-    lift = y + 1.9 * x * x - .0060 * np.sign(x - .003)
-    bars = np.abs(((lift + .1705) / pitch) % 1. - .5) * pitch
-    row = np.abs(np.abs(x - .003) - (.0205 + .0040 * np.sin(y * 52.)))
-    inner = np.abs(x - .003) < .0205 + .0040 * np.sin(y * 52.)
-    links = np.abs(((y + .1705) / pitch + .44) % 1. - .5) * pitch
-    lug = np.where(inner, fade(.0014, .0032, pitch * .5 - links - .0010), fade(.0014, .0032, pitch * .5 - bars - .0010)) * fade(.0014, .0032, row)
-    step = np.abs(((y - .0665 + .8 * x * x) / .0262) % 1. - .5) * .0262
-    lug = np.where(y > .040, fade(.0014, .0032, .0131 - step - .0010) * fade(.0018, .0036, np.abs(x - .002)), lug)
-    lug = lug * fade(.0008, .0026, tread)
+    # Bars stand across the sole and point to the toe. Every other one is cut in
+    # the middle, the rest are notched from the side. A horseshoe runs round the
+    # heel with short bars in it. Rubber gives, and half of it is worn away, so no
+    # bar is straight and no channel as wide as the next.
+    u, v = x - .003 + .0013 * grain(40., 3), y + .0019 * grain(52., 3)
+    worn = .0011 * grain(16., 3, .6)
+    pitch = .0262
+    lift = (v + .1705 + .42 * np.hypot(u, .014)) / pitch
+    bar, within = np.floor(lift), (lift % 1. - .5) * pitch
+    middle = np.abs(u - .0035 * np.sin(bar * 2.7) - .30 * within) - .0022
+    side = np.maximum(np.abs(within + .002) - .0019, .0145 + .004 * np.sin(bar * 1.9) - whole)
+    lug = np.minimum(pitch * .5 - np.abs(within) - .0029, np.where(bar % 2 > .5, middle, side)) + worn
+    shoe = np.minimum(.0125 - whole, np.abs(np.abs(np.arctan2(v - .112, u)) % .9 - .45) * np.hypot(u, v - .112) - .0018)
+    step = .0112 - np.abs(((v - .0665 + .9 * u * u) / .0224) % 1. - .5) * .0224 - .0026
+    lug = np.where(y > .036, np.maximum(shoe, np.minimum(step, whole - .0165)) + worn, lug)
+    lug = fade(-.0006, .0012, lug) * fade(.0008, .0026, tread)
+    # Not every lug picked up the same mud, and some came down on wax.
+    each = np.sin(np.where(y > .036, np.floor((v + .3) / .0224) * 5.3, bar * 3.1) + np.where(u > 0., 1.7, 0.) * (bar % 2) + seed)
+    row = np.abs(np.abs(u) - .022)
 
     # Weight goes through the ball and the outside of the heel.
     load = np.exp(-(((x - .008) / .080)**2 + ((y + .084) / .094)**2)**1.7) + 1.05 * np.exp(-(((x - .006) / .060)**2 + ((y - .114) / .058)**2)**1.6)
@@ -249,7 +256,8 @@ def sole(left, seed, slip=0., filled=0., weight=1., arch=0.):
     mud = np.clip((ndimage.gaussian_filter(lug, .9) - .45 + .10 * grain(2.2, 2)) * 4. + .5, 0., 1.)
     # Mud is squeezed out from under a lug and lies thickest along its edge.
     border = np.clip(ndimage.gaussian_filter(lug, 1.) - ndimage.gaussian_filter(lug, 7.), 0., 1.)
-    mud *= np.clip(.66 + .8 * border + .16 * grain(6., 4, .7) + .7 * (load - .8), .10, 1.) * np.clip(load * 2.2, 0., 1.)
+    mud *= np.clip(.60 + .8 * border + .16 * grain(6., 4, .7) + .7 * (load - .8) + .16 * each, .06, 1.) * np.clip(load * 2.2, 0., 1.)
+    mud *= .08 + .92 * fade(-1.55, -.75, grain(30., 4, .6) + .28 * grain(3., 2))
     mud = np.maximum(mud, smear * np.clip(load * 1.6, 0., 1.))
     lug = np.maximum(lug, smear)
 

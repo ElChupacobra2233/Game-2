@@ -38,7 +38,7 @@ void fragment() {
 	// They stand a hand's breadth behind the leaf, so the light comes round them.
 	float feet = max(smoothstep(.078,.040,abs(p.x-BOOTS.x)),smoothstep(.074,.037,abs(p.x-BOOTS.y)));
 	float open = (1.-.995*stood*feet)*smoothstep(.4655,.40,abs(p.x));
-	float behind = (.0026+.220*jambs*pow(hall_ragged(p.x*9.+99.5),1.5)+.32*torn*torn+.13*worn)*rises*(.72+.5*storm.y)*open;
+	float behind = (.0026+.085*exp(-pow((p.x-.01)/.29,2.))+.150*jambs*pow(hall_ragged(p.x*9.+99.5),1.5)+.32*torn*torn+.13*worn)*rises*(.72+.5*storm.y)*open;
 	float light = behind*between(p.y,SADDLE,lip,pixel.y);
 	float rubber = between(p.y,lip,.0225,pixel.y);
 	light += .08*behind*between(p.y,lip,lip+.0016,pixel.y);
@@ -51,7 +51,7 @@ void fragment() {
 		vec2 at = vec2((fract(p.x/size)-.25-.5*hall_chance(cell*2.3))*size,p.y-mix(SADDLE+.0012,lip+.0008,hall_chance(cell*3.1)));
 		float r = size*(.075+.09*luck);
 		vec2 wide = vec2(r)+.45*pixel;
-		light += step(k==0 ? .52 : .70,luck)*(.03*jambs+.8*behind+.35*open*pow(luck,8.))*exp(-dot(at/wide,at/wide))*r*r/(wide.x*wide.y);
+		light += step(k==0 ? .40 : .55,luck)*(.03*jambs+1.1*behind+.35*open*pow(luck,8.))*exp(-dot(at/wide,at/wide))*r*r/(wide.x*wide.y);
 	}
 	// Runs. They start wherever the water found its way out of the frame, waver
 	// down the plate, break into beads, and hang across the gap like threads.
@@ -65,12 +65,23 @@ void fragment() {
 		// Now and then one of them lets a drop go.
 		float fall = fract(water_time*(.05+.05*run.luck)+hall_chance(run.cell));
 		float drop = exp(-pow((up-run.top*(1.-fall*9.))/(.0016+.4*pixel.y),2.))*step(fall,.111);
-		light += .5*glow*thread*drop*step(0.,up)*step(.40,run.luck);
+		light += .22*glow*thread*drop*step(0.,up)*step(.27,run.luck)*smoothstep(.004,.03,fall);
 		// What lands on the saddle spreads and jumps.
 		float splash = .0050+.0035*run.luck;
 		vec2 flat_ = vec2(splash,.0011)+.45*pixel;
 		vec2 foot = vec2(run.off,up+.0006)/flat_;
-		light += .9*glow*step(.40,run.luck)*exp(-dot(foot,foot))*splash*.0011/(flat_.x*flat_.y)*(.5+.5*hall_ragged(p.x*900.+water_time*3.));
+		light += 1.5*glow*step(.27,run.luck)*exp(-dot(foot,foot))*splash*.0011/(flat_.x*flat_.y)*(.5+.5*hall_ragged(p.x*900.+water_time*3.));
+	}
+
+	// Spray stands on the plate in beads, thick above the gap and thin a hand higher.
+	for (int k=0; k<2; k++) {
+		float size = k==0 ? .0083 : .0047;
+		vec2 grid = vec2(p.x+.31*size*floor(up/size),up)/size;
+		float cell = dot(floor(grid),vec2(17.3,59.7))+float(k)*733.;
+		vec2 at = (fract(grid)-.22-.56*vec2(hall_chance(cell),hall_chance(cell+.37)))*size;
+		float r = size*(.05+.11*pow(hall_chance(cell+.71),3.));
+		vec2 wide = vec2(r)+.45*pixel;
+		light += step(.0235,p.y)*step(.80,hall_chance(cell+.19)+.52*exp(-up/.040)*glow)*glow*(.03+.80*exp(-up/.026))*exp(-dot(at/wide,at/wide))*r*r/(wide.x*wide.y);
 	}
 
 	float ends = smoothstep(.4655,.4600,abs(p.x));
