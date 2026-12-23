@@ -15,7 +15,7 @@
 // and drawn the way the water sees it. The water takes the picture of the twins
 // and breaks it up. storm/night.gd feeds the globals.
 global uniform vec4 storm_state;	// lightning, mains, rain, height of the flood
-global uniform vec4 storm_bolt;		// bearing of the stroke, share of it that is open sky
+global uniform vec4 storm_bolt;		// bearing of the stroke (x, z), first gray light (y), share of the stroke that is open sky
 global uniform float storm_eyes;	// 1 once the eyes in the dispatch room are used to the dark
 global uniform vec4 torch_at;		// The flashlight (world/torch.gd): its lens, and how bright.
 global uniform vec4 torch_along;	// Axis of its beam, and the roll of the hand.
@@ -99,6 +99,8 @@ void night_parts(vec3 ray, out vec3 calm, out vec3 town, out vec3 lit) {
 	float up = abs(ray.y);
 	vec2 flat_ = ray.xz/max(.001,length(ray.xz));
 	calm = mix(NIGHT_HIGH,NIGHT_LOW,exp(-up*4.2))+NIGHT_FLATS*pow(max(0.,flat_.y*.5+.5),6.)*exp(-up*3.);
+	// Morning behind a closed deck: gray all over, a little paler low in the east.
+	calm += storm_bolt.y*(vec3(.118,.141,.166)*(.62+.45*exp(-up*2.6))+vec3(.085,.070,.058)*pow(max(0.,flat_.x*.5+.5),4.)*exp(-up*4.5));
 	town = NIGHT_TOWN*pow(max(0.,dot(flat_,NIGHT_TOWN_AT)*.5+.5),9.)*exp(-up*7.5);
 	float near = max(0.,dot(ray,normalize(vec3(storm_bolt.x,.36,storm_bolt.z))));
 	lit = NIGHT_BOLT*(.030+.20*pow(near,4.)+.95*pow(near,24.))*(.30+.70*exp(-up*1.3));
@@ -118,6 +120,7 @@ vec3 night_deck(vec3 ray) {
 vec3 night_dome(vec3 n) {
 	float up = .5+.5*n.y;
 	vec3 calm = mix(NIGHT_LOW*.16,NIGHT_LOW*.42+NIGHT_HIGH*.60,up);
+	calm += storm_bolt.y*vec3(.098,.116,.136)*(.22+.78*up);
 	float turned = max(0.,.5+.5*dot(n,normalize(vec3(storm_bolt.x,.55,storm_bolt.z))));
 	return calm+NIGHT_BOLT*storm_state.x*(.012+.110*turned*turned)*(.30+.70*up);
 }

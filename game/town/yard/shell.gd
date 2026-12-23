@@ -55,7 +55,6 @@ func build(owner) -> void:
 	place.dress(place)
 
 func knock(which: int) -> void: _knock = float(which)
-func wade(_at: Vector3, _speed: Vector2, _deep: float, _dt: float) -> void: pass
 
 func show(bottle: bool, finale: String) -> void:
 	_bottles[place.FULL].visible = not bottle

@@ -96,6 +96,8 @@ var _background_clear := true
 ## What somebody who walks about out here does with it, while she is out here:
 ## "flood" 0..1, "ring", and "door" and "receiver" of the call box. Empty else.
 var _visit := {}
+var _dawn_to := 0.
+var _dawn_rate := INF
 
 func _ready() -> void:
 	add_to_group("storm")
@@ -489,6 +491,8 @@ func visit(with: Dictionary) -> void:
 	_visit = with
 	if over:
 		_yard.booth.pose(0.)
+		tread(Vector4.ZERO,[])
+		rain_round(Vector4.ZERO)
 		return
 	_yard.payphone(bool(with.get("ring",false)),_reduced_flash)
 	_yard.booth.pose(float(with.get("door",0.)),with.get("receiver"))
@@ -496,6 +500,24 @@ func visit(with: Dictionary) -> void:
 	_night()
 
 func flood_level() -> float: return _water_level
+
+## First gray light, 0 to 1, over so many seconds. Holds until it is called again.
+func dawn(level: float, over := 0.) -> void:
+	_dawn_to = clampf(level,0.,1.)
+	_dawn_rate = 1./over if over>0. else INF
+	if over<=0.: Night.dawn(_dawn_to)
+
+## Somebody wades. Feet is where she stands and how much she stirs it, 0 to 1.
+## Each step sends off a ring: where, how old in seconds, how strong. At most six.
+func tread(feet: Vector4, steps: Array[Vector4]) -> void:
+	_water.set_shader_parameter("walker",feet)
+	if feet.w>0. or not steps.is_empty():
+		var rings := steps.duplicate()
+		rings.resize(6)
+		_water.set_shader_parameter("steps",PackedVector4Array(rings))
+
+## Rain falls round whoever is out in it, not only where the windows show it.
+func rain_round(at: Vector4) -> void: _spray.set_shader_parameter("round_her",at)
 
 ## Actual visibility of the parked car from the desk or an inspection
 ## position. Each sample must clear the sash, sill and overhanging shade.
@@ -712,6 +734,7 @@ func _refresh_windows(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_age += delta
+	if Night.gray!=_dawn_to: Night.dawn(move_toward(Night.gray,_dawn_to,delta*_dawn_rate))
 	if _hurried:
 		_ahead -= delta
 	if _panes[0].view:

@@ -39,6 +39,9 @@ var _still := 0.
 var _knocked := 0		# Which bottle was knocked on last.
 var _bell := -1
 var _travel := 0.
+var _rings: Array[Vector4] = []	# Of her last steps in the water.
+var _stir := 0.
+var _foot := 1.
 var _swing := 0.
 var _was := "?"		# The end as it was shown last.
 var _shown := {}
@@ -170,6 +173,7 @@ func frame(dt: float) -> void:
 	_shed = move_toward(_shed,_shed_to,dt/.8)
 	if _was!=_state("finale",""):
 		_was = _state("finale","")
+		weather.dawn(1. if _was in ["dawn","kit"] else 0.,0. if _was=="" else 40.)
 		_show()
 	_wade(dt)
 	_phone(dt)
@@ -187,17 +191,28 @@ func depth() -> float: return weather.flood_level()-here().y if weather else 0.
 ## that grows with the speed ends at the pace given here.
 func _wade(dt: float) -> void:
 	var deep := clampf(depth(),0.,.7)
+	for i in _rings.size(): _rings[i].z += dt
+	_rings = _rings.filter(func(ring: Vector4) -> bool: return ring.z<3.6)
+	var speed := Vector2(player.velocity.x,player.velocity.z).length()
+	_stir = lerpf(_stir,clampf(speed/1.3,.12,1.),1.-exp(-dt*5.))
+	var feet := here()
+	weather.tread(Vector4(feet.x,feet.z,player.rotation.y,_stir if deep>.04 else 0.),_rings)
+	weather.rain_round(Vector4(eye().x,eye().z,0.,1.))
 	if deep<.04 or not player.is_on_floor(): return
 	var pace := lerpf(1.80,.98,smoothstep(.08,.62,deep))
 	if player.hurrying: pace *= 1.22
 	var drag := exp(-dt*PULL/pace)
 	player.velocity.x *= drag
 	player.velocity.z *= drag
-	shell.wade(here(),Vector2(player.velocity.x,player.velocity.z),deep,dt)
 	_travel += Vector2(player.velocity.x,player.velocity.z).length()*dt
 	if _travel>.62:
 		_travel = 0.
 		play("wade_%d" % randi_range(1,5),here(),-6.+8.*deep)
+		_foot = -_foot
+		var way: Vector3 = Vector3(player.velocity.x,0.,player.velocity.z).normalized()
+		var side: Vector3 = way.cross(Vector3.UP)*(.12*_foot)
+		if _rings.size()>5: _rings.pop_front()
+		_rings.append(Vector4(feet.x+way.x*.22+side.x,feet.z+way.z*.22+side.z,0.,clampf(.35+speed*.4,0.,1.)*smoothstep(.02,.25,deep)))
 
 func _phone(dt: float) -> void:
 	_swing += dt

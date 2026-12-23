@@ -27,6 +27,8 @@ uniform vec3 stop_right;
 uniform vec4 reserve = vec4(0.);
 uniform vec4 wake = vec4(0.);
 uniform vec4 caller = vec4(0.);
+uniform vec4 walker = vec4(0.);	// Somebody who wades: x, z, the way she faces, how much she stirs.
+uniform vec4 steps[6];		// Rings of her last steps: x, z, age, strength.
 uniform float room = 0.;	// How much of the light in the dispatch room is on.
 // What stands between a lamp and the water. The call box is in front of the west
 // lamp, the truck's body and its cab in front of the east one, and south of the
@@ -252,6 +254,7 @@ void fragment() {
 	float keep = 1./sqrt(1.+foot*foot/.0022);
 	float evened = (1.-keep*keep)*(.5*dot(rough.zw,kept.zw)+.56*streak*streak);
 
+	float white = 0.;
 	// What stands in the water raises a rim, and sends waves back.
 	vec2 bend = vec2(0.);
 	float rim = 0.;
@@ -279,6 +282,33 @@ void fragment() {
 			amp *= vec4(shelter,shelter,shelter,1.);
 		}
 	}
+	if (walker.w>0.) {
+		// Two legs stand in it, each with a rim, and the water closes behind them.
+		vec2 offset = p.xz-walker.xy;
+		float near_her = length(offset);
+		if (near_her<3.4) {
+			vec2 stance = .12*vec2(cos(walker.z),-sin(walker.z));
+			for (int i=0; i<2; i++) {
+				vec2 way = offset+(i==0 ? stance : -stance);
+				float d = max(length(way)-.065,0.);
+				rim = max(rim,exp(-d/.016)*.8);
+				bend += way/max(length(way),.01)*((.05+.13*walker.w)*sin(d*62.-21.*TIME+float(i)*2.3)*exp(-d/.24)/(1.+pow(texel/.03,2.)));
+			}
+			for (int i=0; i<6; i++) {
+				if (steps[i].w<=0.) continue;
+				vec2 way = p.xz-steps[i].xy;
+				float d = length(way);
+				float age = steps[i].z;
+				// Long waves run ahead of the short ones.
+				float front = .10+.62*age;
+				float x = (d-front)/(.07+.17*age);
+				float uneven = .75+.25*sin(atan(way.y,way.x)*3.+float(i)*2.1+age);
+				float high = steps[i].w*exp(-age*1.05)*exp(-x*x)*uneven/(1.+.7*d);
+				bend += way/max(d,.01)*(.42*high*sin((d-front)*mix(44.,23.,min(1.,age*.7))));
+				white += .55*high*exp(-age*5.)*smoothstep(.35,.75,patch_.g+.3*sin(dot(p.xz,vec2(71.,-53.))));
+			}
+		}
+	}
 	if (wake.w>0.) {
 		// Short bow waves where the line worker wades through the car park.
 		vec2 offset = p.xz-wake.xy;
@@ -288,7 +318,6 @@ void fragment() {
 	}
 
 	// Rings of single drops, near enough to see them.
-	float white = 0.;
 	if (close>0.) {
 		for (int i=0; i<4; i++) {
 			vec4 strike = flood_strike(i,flood_cell(i,p.xz),TIME,storm_state.z);
