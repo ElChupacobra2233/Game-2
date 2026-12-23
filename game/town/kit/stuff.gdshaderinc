@@ -34,8 +34,8 @@ vec3 returned(vec3 n) {
 	// lit ceiling over it.
 	vec3 to = flame_at+vec3(0.,.75,.15)-at;
 	float d2 = dot(to,to);
-	float even = .030+.085*(.45+.55*max(0.,dot(n,to/sqrt(d2+1e-4))))/(d2+.55);
-	return GAS*WALLS*(even*(flame+pilot*.012)*5.2);
+	float even = .012+.075*(.45+.55*max(0.,dot(n,to/sqrt(d2+1e-4))))/(d2+.55);
+	return vec3(.30,.52,1.)*WALLS*(even*(flame+pilot*.012)*5.2);
 }
 
 // Light for a face whose base, mirror and rough are set. w is its normal in the

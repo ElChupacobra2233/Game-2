@@ -26,10 +26,11 @@ const SEAT := Vector3(-11.62,FLOOR,.55)	# The second chair at the table.
 const AWAY := .62			# How far it is pushed back, once.
 const PHONE := Vector3(-9.85,FLOOR+1.42,1.62)
 const PAD := Vector3(TABLE.x+.16,TOP,TABLE.z+.05)
+const OpenAir := preload("res://town/open_air.gd")
 const HERE := "res://town/kit/"
 const FLAME := STOVE+Vector3(.17,1.02,.12)
 const PENCIL := Vector3(TABLE.x+.02,TOP+.004,TABLE.z+.12)
-const BEAM := Vector3(.78,.92,30.9)		# The truck has one good head lamp.
+const BEAM := Vector3(.92,.93,31.24)		# The truck has one good head lamp.
 const BEAM_WAY := Vector3(-.03,-.035,-1.)
 const CAR := Vector3(.95,-1.62,-8.45)	# The middle of its windshield.
 
@@ -52,22 +53,23 @@ var _out := 0.
 var _left := false
 var _idle := 0.
 var river
+var air := OpenAir.new()
 var _dyes: Array[ShaderMaterial] = []
 var _roll := 0.
 var _read := 0.
 var _clock := 0.
 
 func build() -> void:
-	_palette()
+	add_child(air)
+	air.build(self)
 	_ground()
 	_things()
 	_flame_and_lamp()
-	_gray_ground()
-	if ResourceLoader.exists(HERE+"kitchen.glb"): _put_in("kitchen",false)
-	else: _gray_kitchen()
-	if ResourceLoader.exists(HERE+"yard.glb"): _put_in("yard",true)
-	else: _gray_yard()
+	_land()
+	_put_in("kitchen")
+	_put_in("yard")
 	river = load("res://town/kit/river.gd").new()
+	_truck()
 	add_child(river)
 	river.build(CAR,RIVER)
 	room(Vector3(-10.55,FLOOR+1.22,0.),Vector3(4.2,2.45,3.4),.22)
@@ -158,7 +160,7 @@ func _things() -> void:
 	_parts.chair_body = _hit(chair,Vector3(0.,.44,0.),Vector3(.40,.88,.42),"second_chair")
 	_parts.chair = chair
 	_soft(self,Vector3(.4,-1.05,-7.75),Vector3(2.2,.3,1.),"car")
-	_parts.order_zone = _soft(self,Vector3(1.78,.98,28.78),Vector3(.12,.24,.20),"work_order")
+	_parts.order_zone = _soft(self,Vector3(1.63,.93,29.03),Vector3(.14,.20,.18),"work_order")
 	exit(self,Vector3(-.92,1.,32.4),Vector3(.24,1.5,1.3),"kit>ride",false)
 	for each in [["gate","Gate"],["house_key","Key"],["kitchen_door","Kitchen door"],["light_switch","Light switch"],
 			["stove","Gas stove"],["pad","Pad"],["cup","Cup"],["exchange_key","Key"],["wall_phone","Telephone"],
@@ -186,10 +188,11 @@ func _holder(name_: String) -> Node3D:
 		"PotFive": return _parts.pot_5
 	return self
 
-func _put_in(name_: String, outside: bool) -> void:
-	var finish := _dye("stuff",outside)
+func _put_in(name_: String) -> void:
+	var finish := _dye("stuff",name_=="yard")
 	finish.set_shader_parameter("sheet",load(HERE+name_+"_sheet.png"))
 	finish.set_shader_parameter("relief",load(HERE+name_+"_relief.png"))
+	var wet: ShaderMaterial = air.solid(HERE+name_,false,{"film_gain":0.}) if name_=="yard" else null
 	var model: Node3D = load(HERE+name_+".glb").instantiate()
 	for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 		var title := str(mesh.name)
@@ -198,7 +201,8 @@ func _put_in(name_: String, outside: bool) -> void:
 		mesh.get_parent().remove_child(mesh)
 		_holder(title).add_child(mesh)
 		mesh.transform = Transform3D(Basis.IDENTITY,-PAD) if title.begins_with("Pad") else still
-		mesh.material_override = finish
+		# Rain and the lamps of the lane fall on whatever stands out there.
+		mesh.material_override = wet if name_=="yard" and title!="Door" else finish
 		mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		match title:
 			"PadFace":
@@ -234,16 +238,16 @@ func _ring_of_fire(count: int, wide: float, tall: float, thick: float) -> MeshIn
 		var foot := Basis(Vector3.UP,TAU*i/count)*Vector3(wide,0.,0.)
 		var rows := [[0.,.35],[.22,.95],[.45,1.],[.75,.62],[1.,.04]]
 		for j in rows.size():
-			for k in 9:
-				var round_ := Vector3(cos(TAU*k/8.),0.,sin(TAU*k/8.))
+			for k in 6:
+				var round_ := Vector3(cos(TAU*k/5.),0.,sin(TAU*k/5.))
 				tool.set_normal(turn*(round_+Vector3.UP*.3).normalized())
 				tool.set_uv(Vector2(rows[j][0],float(i)/count))
 				tool.add_vertex(foot+turn*(round_*thick*rows[j][1]+Vector3.UP*tall*rows[j][0]))
-		var at := i*rows.size()*9
+		var at := i*rows.size()*6
 		for j in rows.size()-1:
-			for k in 8:
-				var a := at+j*9+k
-				for m: int in [a,a+1,a+9,a+1,a+10,a+9]: tool.add_index(m)
+			for k in 5:
+				var a := at+j*6+k
+				for m: int in [a,a+1,a+6,a+1,a+7,a+6]: tool.add_index(m)
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = tool.commit()
 	mesh.material_override = _dye("flame",false)
@@ -270,62 +274,75 @@ func _flame_and_lamp() -> void:
 	_parts.cup.add_child(steam)
 	_parts.steam = steam
 
-# Plain boxes, until each of them has its own model. ---------------------------
+# Outdoors. --------------------------------------------------------------------
 
-func _gray_ground() -> void:
-	_b(self,Vector3(0.,-.25,16.2),Vector3(4.8,.5,39.6),"arch")
-	_b(self,Vector3(-5.4,-.26,0.),Vector3(6.,.5,7.2),"khaki")
-	for side: float in [-1.,1.]: _b(self,Vector3(side*2.6,.8,19.8),Vector3(.4,1.6,32.4),"khaki")
-	_b(self,Vector3(.15,.95,33.6),Vector3(1.9,1.5,5.2),"enamel")
+## The ground beside what is walked on: flat in the lane and the yard, banks and a
+## field round them, and over the edge down into the river (river.gd, _bed).
+func _high(x: float, z: float) -> float:
+	var wave := .5+.5*sin(x*.63+z*.21)*sin(z*.47-x*.18)
+	var out := smoothstep(2.5,6.5,x)+smoothstep(2.6,8.,-x)*smoothstep(3.7,7.,z)+smoothstep(13.4,17.,-x)
+	var y := minf(out,1.2)*(.35+.45*wave)
+	if absf(x)<2.4 and z>1.: y -= .028*maxf(exp(-pow((x-.16*sin(z*.31)+.78)/.24,2.)),exp(-pow((x-.16*sin(z*.31)-.80)/.24,2.)))
+	if x<-6.4 and absf(z)<2.1: y = -.06
+	var bed := lerpf(-.35,-2.95,smoothstep(-3.4,-7.6,z))+.03
+	return lerpf(y,bed,smoothstep(-3.45,-4.05,z+.12*sin(x*2.1)))
 
-func _gray_yard() -> void:
-	_b(self,Vector3(1.85,.5,29.),Vector3(.1,1.,.1),"oak")
-	_b(self,Vector3(1.85,1.1,29.),Vector3(.17,.22,.48),"enamel")
-	for i in 6: _b(self,Vector3(.3,-.155*(i+1)-.02+.155,-3.76-.28*i),Vector3(1.2,.04,.28),"oak")
-	_b(self,Vector3(.3,LANDING-.04,-6.2),Vector3(2.6,.08,1.7),"oak")
-	for side: float in [-1.,1.6]: _b(self,Vector3(side,LANDING+.95,-6.2),Vector3(.07,.07,1.7),"oak")
-	for i in 23:
-		var z := -3.5+i*.33
-		if absf(z-.95)>.52: _b(self,Vector3(-2.4,.5,z),Vector3(.02,1.,.09),"ivory")
-	for i in 5: _b(_parts.gate,Vector3(0.,.52,.1+i*.2),Vector3(.02,.95,.09),"ivory")
-	_b(self,Vector3(-7.5,DECK-.18,0.),Vector3(1.8,.36,4.4),"oak")
-	_b(self,Vector3(-6.36,.09,.95),Vector3(.52,.18,1.38),"oak")
-	for z: float in [-2.15,.22,1.68,2.15]: _b(self,Vector3(-6.66,DECK+1.15,z),Vector3(.09,2.3,.09),"ivory")
-	_b(self,Vector3(-7.5,DECK+2.35,0.),Vector3(2.,.1,4.7),"iron")
-	for i in POTS.size():
-		var pot: Node3D = _parts["pot_%d" % (i+1)]
-		_c(pot,Vector3(0.,.12,0.),.12,.24,"box",false,.14)
-	_b(_parts.house_key,Vector3.ZERO,Vector3(.05,.004,.02),"brass")
-	_b(_parts.leaf,Vector3(0.,1.02,-.45),Vector3(.045,2.04,.88),"oak")
+func _land() -> void:
+	const FROM := Vector2(-22.,-5.5)
+	const SIZE := Vector2(42.,49.5)
+	const CELLS := Vector2i(48,54)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in CELLS.y+1:
+		for i in CELLS.x+1:
+			var uv := Vector2(float(i)/CELLS.x,float(j)/CELLS.y)
+			var x := FROM.x+SIZE.x*uv.x
+			var z := FROM.y+SIZE.y*uv.y
+			var fall := Vector3(_high(x-.1,z)-_high(x+.1,z),.2,_high(x,z-.1)-_high(x,z+.1))
+			tool.set_normal(fall.normalized())
+			tool.set_uv(uv)
+			tool.set_color(Color.WHITE)
+			tool.add_vertex(Vector3(x,_high(x,z),z))
+	for j in CELLS.y:
+		for i in CELLS.x:
+			var a := j*(CELLS.x+1)+i
+			for k: int in [a,a+1,a+CELLS.x+1,a+1,a+CELLS.x+2,a+CELLS.x+1]: tool.add_index(k)
+	air.ground(tool.commit(),HERE+"lane",{},"")
+	air.roof(Vector3(-10.6,3.2,0.),Vector2(5.,4.4))
+	air.roof(Vector3(-7.4,2.8,0.),Vector2(2.,4.8))
+	air.clearing(Vector3(0.,0.,2.),Vector2(90.,15.),PI/2.,15.)
+	air.haze(1.,.35,RIVER,1.4)
+	air.timber([Vector3(-9.5,.3,42.),Vector3(-11.5,.4,12.),Vector3(-15.5,.4,3.),Vector3(-19.,.2,-5.)],14.,.10,.45)
+	air.timber([Vector3(8.,.2,-5.),Vector3(6.6,.4,8.),Vector3(6.2,.4,43.)],13.,.10,.45)
+	air.timber([Vector3(16.,.4,42.),Vector3(-16.,.4,42.)],9.,.14,.35)
+	air.brush([Vector3(4.6,.2,-3.),Vector3(3.8,.25,40.)],2.4,.26)
+	air.brush([Vector3(-4.2,.2,40.),Vector3(-4.6,.25,5.5),Vector3(-12.,.3,4.4)],2.6,.26)
+	air.brush([Vector3(17.,.5,41.),Vector3(-17.,.5,41.)],2.4,.55)
+	# The other side of the river.
+	air.timber([Vector3(-60.,-1.6,-46.),Vector3(60.,-1.6,-46.)],10.,.09,.6)
+	# The line that Lyle went out to look at. It is cut at the last pole.
+	var poles := [air.pole(Vector3(3.5,.1,35.),PI/2.),air.pole(Vector3(3.6,.1,6.),PI/2.)]
+	air.wires(poles)
+	air.wire(Vector3(3.5,7.9,6.),Vector3(2.75,.05,4.6),.25,.014)
 
-func _gray_kitchen() -> void:
-	# The house, with its two windows.
-	for each in [[Vector3(-8.4,DECK+1.3,-1.65),Vector3(.12,2.6,1.3)],[Vector3(-8.4,DECK+.5,-.55),Vector3(.12,1.,.9)],
-			[Vector3(-8.4,DECK+2.35,-.55),Vector3(.12,.5,.9)],[Vector3(-8.4,DECK+1.3,.20),Vector3(.12,2.6,.6)],
-			[Vector3(-8.4,DECK+2.35,.95),Vector3(.12,.5,.9)],[Vector3(-8.4,DECK+1.3,1.85),Vector3(.12,2.6,.9)],
-			[Vector3(-12.71,1.6,0.),Vector3(.12,2.6,3.6)],[Vector3(-10.55,1.6,-1.76),Vector3(4.3,2.6,.12)],
-			[Vector3(-12.05,1.6,1.76),Vector3(1.3,2.6,.12)],[Vector3(-9.45,1.6,1.76),Vector3(2.1,2.6,.12)],
-			[Vector3(-10.95,.85,1.76),Vector3(.9,1.1,.12)],[Vector3(-10.95,2.62,1.76),Vector3(.9,.5,.12)]]:
-		_b(self,each[0],each[1],"wainscot")
-	_b(self,Vector3(-10.53,FLOOR-.05,0.),Vector3(4.4,.1,3.6),"khaki")
-	_b(self,Vector3(-10.53,FLOOR+2.5,0.),Vector3(4.4,.1,3.6),"ivory")
-	_b(self,Vector3(-11.38,FLOOR+.45,-1.39),Vector3(2.5,.9,.62),"wainscot")
-	_b(self,STOVE+Vector3(0.,.46,0.),Vector3(.76,.92,.64),"ivory")
-	_b(self,TABLE+Vector3(0.,.72,0.),Vector3(1.04,.06,.72),"oak")
-	for x: float in [-.46,.46]:
-		for z: float in [-.3,.3]: _b(self,TABLE+Vector3(x,.35,z),Vector3(.05,.7,.05),"oak")
-	for node: Array in [[_parts.first_chair,1.],[_parts.chair,-1.]]:
-		_b(node[0],Vector3(0.,.44,0.),Vector3(.40,.04,.40),"oak")
-		_b(node[0],Vector3(node[1]*.19,.68,0.),Vector3(.03,.45,.38),"oak")
-		for x: float in [-.17,.17]:
-			for z: float in [-.17,.17]: _b(node[0],Vector3(x,.21,z),Vector3(.03,.42,.03),"oak")
-	_b(_parts.chair,Vector3(0.,.50,0.),Vector3(.34,.08,.34),"iron")
-	_c(_parts.chair,Vector3(0.,.585,0.),.04,.09,"ivory")
-	_b(_parts.sheet,Vector3(0.,.006,0.),Vector3(.30,.012,.21),"ivory")
-	_c(_parts.cup,Vector3(0.,.045,0.),.04,.09,"ivory")
-	_b(_parts.old_key,Vector3.ZERO,Vector3(.07,.005,.025),"brass")
-	_b(self,Vector3(-9.85,FLOOR+1.42,1.66),Vector3(.20,.24,.10),"ivory")
-	_b(self,Vector3(-12.6,FLOOR+1.42,-.42),Vector3(.06,.74,.46),"khaki")
+func _truck() -> void:
+	var van: Node3D = load(HERE+"truck.glb").instantiate()
+	van.transform = Transform3D(Basis(Vector3.UP,PI),Vector3(.15,0.,33.6))
+	add_child(van)
+	for mesh: MeshInstance3D in van.find_children("*","MeshInstance3D",true,false):
+		for i in mesh.mesh.get_surface_count():
+			mesh.set_surface_override_material(i,air.solid("res://storm/car_truck",false,{"film_gain":0.}))
+	lamp(0,BEAM,OpenAir.LOW_BEAM,BEAM_WAY.normalized(),Vector2.ZERO,1.,-1,.075,2.)
+	air._halo(0,BEAM,1.5)
+	var glass := MeshInstance3D.new()
+	var disc := SphereMesh.new()
+	disc.radius = .085
+	disc.height = .05
+	glass.mesh = disc
+	glass.transform = Transform3D(Basis(Vector3.RIGHT,PI/2.),BEAM)
+	glass.material_override = air.plain(Color.WHITE,{"glow":OpenAir.LOW_BEAM*.05})
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(glass)
 
 ## What is always to be heard here. The river and the rain lie outside; indoors
 ## they come down through the roof.
@@ -601,6 +618,7 @@ func _show(now := false) -> void:
 		_flame = 1. if _burns() else 0.
 	_parts.house_key.visible = _lift[2]>0. and not night.has("kit_key")
 	_parts.house_key_zone.collision_layer = 1 if _parts.house_key.visible else 0
+	if _parts.has("WorkOrder"): _parts.WorkOrder.visible = night.has("kit_done")
 	_parts.order_zone.collision_layer = 1 if night.has("kit_done") else 0
 	_parts.cup_zone.collision_layer = 0 if night.has("kit_cup") else 1
 	_pose()

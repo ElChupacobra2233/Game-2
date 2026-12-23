@@ -20,7 +20,7 @@ var _glow: OmniLight3D
 func build(at: Vector3, level: float) -> void:
 	var turn := Basis(Vector3.UP,YAW)*Basis(Vector3.RIGHT,NOSE)
 	car = Transform3D(turn,at-turn*GLASS)
-	var sedan: Node3D = load("res://storm/sedan/sedan.glb").instantiate()
+	var sedan: Node3D = load(HERE+"sedan.glb").instantiate()
 	add_child(sedan)
 	sedan.transform = car
 	var parts := {"Body":0,"Glass":1,"Tail":2,"Marker":3,"Headlamp":4,"Beacon":5}
@@ -44,12 +44,13 @@ func build(at: Vector3, level: float) -> void:
 	_bed(at)
 	_water = MeshInstance3D.new()
 	var sheet := PlaneMesh.new()
-	sheet.size = Vector2(60.,46.)
+	sheet.size = Vector2(130.,52.)
 	_water.mesh = sheet
 	_water.material_override = _stuff("river")
 	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_water.position = Vector3(0.,level,-26.6)
+	_water.position = Vector3(0.,level,-29.6)
 	add_child(_water)
+	_water.material_override.set_shader_parameter("bank",to_global(Vector3(0.,0.,-46.)).z)
 	# What comes up through the water on to the posts and the boards.
 	_glow = OmniLight3D.new()
 	_glow.light_color = Color("d8e0a0")
@@ -70,8 +71,8 @@ func _stuff(name_: String) -> ShaderMaterial:
 func _bed(at: Vector3) -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var wide := 40
-	var long := 34
+	var wide := 28
+	var long := 24
 	var nose := car*Vector3(0.,.0,2.2)
 	var tail := car*Vector3(0.,.0,-1.4)
 	for j in long+1:

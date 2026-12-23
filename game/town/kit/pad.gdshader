@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode fog_disabled;
+render_mode fog_disabled, shadows_disabled;	// What lies across the words is not to be a kettle.
 // The pad on the kitchen table. For a flat sheet of .21 x .30 m whose UV runs
 // from 0 to 1 and whose v grows towards the reader. Both pictures come from
 // tools/town/kit/pad.py.

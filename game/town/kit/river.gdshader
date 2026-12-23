@@ -6,6 +6,7 @@ uniform sampler2D view : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D deep : hint_depth_texture, repeat_disable, filter_nearest;
 uniform vec2 stream = vec2(1.,.12);	// Which way it runs.
 uniform float rain = .8;
+uniform float bank = -46.;			// Where the wood across it begins, world z.
 varying vec3 at;
 
 const float SCATTER = .24;
@@ -44,6 +45,19 @@ vec3 place(vec2 uv, mat4 back) {
 	return q.xyz/q.w;
 }
 
+// What stands behind a mirrored ray: the wood on the other bank, uneven at its
+// top, and the storm over it.
+vec3 across(vec3 p, vec3 r) {
+	vec3 sky = night_deck(r);
+	float t = (p.z-bank)/max(-r.z,.02);
+	float x = p.x+r.x*t;
+	float top = 9.+11.*cloud(vec2(x*.13,3.))+4.*cloud(vec2(x*.9,7.));
+	float wood = smoothstep(top+2.,top-1.5,t*r.y)*smoothstep(.0,.12,-r.z);
+	// Every wave is steep enough somewhere to catch the sky over the tops.
+	float glint = .45+.75*smoothstep(.45,.8,cloud(vec2(p.x*.9,p.z*2.2)-stream*TIME*.3));
+	return sky*mix(1.6,glint,wood);
+}
+
 void fragment() {
 	vec3 eye = CAMERA_POSITION_WORLD;
 	vec3 v = normalize(eye-at);
@@ -60,6 +74,7 @@ void fragment() {
 	float white = 0.;
 	float near = 1.-smoothstep(6.,13.,far);
 	if (near>0.) slope += (rings(p,.34,.95,white)*.30+rings(p+3.7,.21,1.3,white)*.20)*near;
+	slope *= 1./(1.+far*.09);
 	vec3 n = normalize(vec3(-slope.x,1.,-slope.y));
 
 	vec2 here = SCREEN_UV;
@@ -98,7 +113,7 @@ void fragment() {
 	float f = .02+.98*pow(1.-c,5.);
 	vec3 r = reflect(-v,n);
 	r.y = max(abs(r.y),.02);
-	seen = seen*(1.-f)+night_deck(r)*f*(1.+3.*smoothstep(.0,.3,1.-c)*.3);
+	seen = seen*(1.-f)+across(at,r)*f*.8;
 	vec3 l = torch_at.xyz-at;
 	vec3 h = normalize(normalize(l)+v);
 	seen += torch_falling(at)*(.55*pow(max(0.,dot(n,h)),420.));
