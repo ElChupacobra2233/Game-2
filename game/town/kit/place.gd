@@ -26,11 +26,14 @@ const SEAT := Vector3(-11.62,FLOOR,.55)	# The second chair at the table.
 const CREEP := .036			# How far it goes while nobody looks,
 const CREEPS := 6			# and how often,
 const AWAY := .62			# and where it stands when somebody has got up.
-const CAR := Transform3D(Basis(Vector3.RIGHT,.50),Vector3(.55,-2.62,-10.35))
+const CAR := Vector3(.95,-1.62,-8.45)	# The middle of its windshield.
 
 var _parts := {}		# Everything that moves or changes.
 var _gate := 0.			# 0 shut, 1 open. What is seen follows what is so.
 var _leaf := 0.
+var _sticks := 0.		# The key and the bolt, before the door moves.
+var _indoors := 0.
+var _flame := 0.
 var _tilts: Array[float] = [0.,0.,0.,0.,0.]
 var _lift: Array[float] = [0.,0.,0.,0.,0.]
 var _catching := -1.
@@ -41,16 +44,19 @@ var _unseen := 0.
 var _out := 0.
 var _left := false
 var _idle := 0.
-var _river := 0
+var river
 var _clock := 0.
 
 func build() -> void:
 	_palette()
-	_finish("river","1a2a2c",.12)
 	_ground()
 	_things()
 	_gray()
+	river = load("res://town/kit/river.gd").new()
+	add_child(river)
+	river.build(CAR,RIVER)
 	room(Vector3(-10.55,FLOOR+1.22,0.),Vector3(4.2,2.45,3.4),.22)
+	_loops_on()
 	dress(self)
 	_show(true)
 
@@ -197,15 +203,21 @@ func _gray() -> void:
 	_b(_parts.old_key,Vector3.ZERO,Vector3(.07,.005,.025),"brass")
 	_b(self,Vector3(-9.85,FLOOR+1.42,1.66),Vector3(.20,.24,.10),"ivory")
 	_b(self,Vector3(-12.6,FLOOR+1.42,-.42),Vector3(.06,.74,.46),"khaki")
-	var car := Node3D.new()
-	add_child(car)
-	car.transform = CAR
-	_b(car,Vector3(0.,.55,0.),Vector3(1.9,.6,5.2),"enamel")
-	_b(car,Vector3(0.,1.1,-.3),Vector3(1.4,.5,2.4),"iron")
-	_parts.water = _b(self,Vector3(0.,RIVER-.01,-24.),Vector3(44.,.02,40.8),"river")
 	_parts.burner = _bulb(self,STOVE+Vector3(.17,1.10,.12),"7fa8ff",0.,7.,true)
 	_bulb(self,Vector3(-.4,.95,30.6),"ffe2b4",1.5,45.)
 	_bulb(self,Vector3(-3.,6.,2.),"6f86a4",.35,30.)
+
+## What is always to be heard here. The river and the rain lie outside; indoors
+## they come down through the roof.
+func _loops_on() -> void:
+	_parts.sound_river = loop("river",Vector3(2.,RIVER,-14.),46.,-9.)
+	_parts.sound_rain = loop("rain_lane",Vector3(0.,2.,10.),60.,-12.)
+	_parts.sound_roof = loop("rain_roof",Vector3(-7.5,DECK+2.3,0.),9.,-8.)
+	_parts.sound_room = loop("kitchen",Vector3(-10.5,FLOOR+1.5,0.),6.,-8.)
+	_parts.sound_drip = loop("drip",Vector3(-6.5,DECK,-2.2),8.,-6.)
+	_parts.sound_wipers = loop("wipers",CAR,8.,-5.)
+	_parts.sound_hum = loop("car_hum",CAR,7.,-8.)
+	_parts.sound_flame = loop("burner",STOVE+Vector3(.17,.95,.12),5.,-60.)
 
 # Coming, going, using. ---------------------------------------------------------
 
@@ -243,7 +255,9 @@ func use(what: String) -> bool:
 			if not night.has("kit_key"):
 				play("door_locked",DOOR+Vector3.UP)
 				return true
-			if _step("door"): play("door_open",DOOR+Vector3.UP)
+			if _step("door"):
+				_sticks = .8
+				play("door_open",DOOR+Vector3.UP)
 		"light_switch": play("switch_dead",Vector3(-8.5,FLOOR+1.22,.25))
 		"stove":
 			if not _step("stove"): return true
@@ -315,23 +329,44 @@ func hints() -> Array: return [] if night.has("kit_done") else ["kitchen_1","kit
 func frame(dt: float) -> void:
 	_clock += dt
 	_gate = move_toward(_gate,1. if night.has("kit_gate") else 0.,dt/1.5)
-	_leaf = move_toward(_leaf,1. if night.has("kit_door") else 0.,dt/1.2)
+	_sticks = maxf(0.,_sticks-dt)
+	if _sticks<=0.: _leaf = move_toward(_leaf,1. if night.has("kit_door") else 0.,dt/.9)
 	for i in 5: _tilts[i] = move_toward(_tilts[i],_lift[i],dt/.45)
-	if _pour>0.: _pour = minf(1.,_pour+dt/2.6)
+	if _pour>0.: _pour = minf(1.,_pour+dt/2.55)
 	if _out>0.: _out = minf(1.,_out+dt/.9)
 	if _catching>=0.:
 		_catching += dt
-		if _catching>1.4:
+		if _catching>1.47:
 			_catching = -1.
 			play("gas_catches",STOVE+Vector3.UP*.95)
 			night.clack(1)
+	river.run(dt)
+	_hear(dt)
 	_idle += dt
 	_watch_the_chair(dt)
 	var feet := here()
-	if feet.z<-5.2 and _looks_at(CAR.origin+Vector3(0.,1.2,1.),.80): _near_the_car()
+	if feet.z<-5.2 and _looks_at(CAR,.80): _near_the_car()
 	# The chair is pushed back behind her, on her way to the door.
 	if night.has("kit_exchange_key") and not night.has("kit_done") and feet.x>-9.55 and not _looks_at(SEAT+Vector3.UP*.5,.55): _got_up()
 	_pose()
+
+## Four walls between her and the rain.
+func _hear(dt: float) -> void:
+	var feet := here()
+	var want := 0.
+	if feet.x<-8.4: want = lerpf(1.,.62,clampf((feet.x+9.6)/1.2,0.,1.))
+	_indoors = move_toward(_indoors,want,dt/.5)
+	level(_parts.sound_rain,lerpf(-12.,-25.,_indoors))
+	level(_parts.sound_river,lerpf(-9.,-26.,_indoors))
+	level(_parts.sound_roof,lerpf(-8.,-20.,_indoors))
+	level(_parts.sound_room,lerpf(-40.,-7.,_indoors))
+	var awake: bool = not night.has("kit_home")
+	level(_parts.sound_wipers,-5. if awake else -60.)
+	level(_parts.sound_hum,-8. if awake else -60.)
+	_flame = move_toward(_flame,1. if _burns() else 0.,dt/1.2)
+	level(_parts.sound_flame,lerpf(-60.,-9.,sqrt(_flame)))
+
+func _burns() -> bool: return night.has("kit_stove") and _catching<0. and not night.has("kit_home")
 
 func _looks_at(p: Vector3, share: float) -> bool:
 	var way: Vector3 = to_global(p)-player.camera.global_position
@@ -367,9 +402,8 @@ func _pose() -> void:
 	_parts.cup.rotation.z = 1.75*t
 	_parts.old_key.visible = _pour>.5 and not night.has("kit_exchange_key")
 	_parts.old_key_zone.collision_layer = 1 if _parts.old_key.visible and _pour>.6 else 0
-	_parts.water.position.y = RIVER+RISES*clampf(night.water,0.,1.)
-	var burn := 0.
-	if night.has("kit_stove") and _catching<0. and not night.has("kit_home"): burn = 1.
+	river.tell(RIVER+RISES*clampf(night.water,0.,1.),0. if night.has("kit_home") else 1.)
+	var burn := 1. if _burns() else 0.
 	_parts.flame.visible = burn>0.
 	_parts.burner.light_energy = 1.7*burn*(1.+.05*sin(_clock*11.)*sin(_clock*7.3)) if burn>0. else .10
 

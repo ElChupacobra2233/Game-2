@@ -39,7 +39,7 @@ load
 expect no flag kit_door
 go -7.35,.95
 use kitchen_door
-wait 1.4
+wait 2
 go -9.1,.95
 use light_switch
 shot kitchen_dark
