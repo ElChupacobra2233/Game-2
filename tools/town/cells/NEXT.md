@@ -1,7 +1,7 @@
 # Next
 
-1. Budget: at the key board with the front door open 206,809 triangles and 600 draws, by the door 587 draws. Most of
-   the draws are shadows of two lamps that look six ways each.
+1. Budget: kept at all five places of `cost.txt`, at most 155,397 triangles and 485 draws (by the office door). The blue
+   lamp draws shadows of the front half only. The same for the corridor lamp cost the river its picture of the cage.
 2. Video memory: 250 MB with the tool. What the place itself takes has not been separated from that. Budget is 60.
 3. Dell gets his cloth from `game/town/people/` by himself. Look at `late.txt` again then: d03 against the light, and
    whether the forearm still looks like one.

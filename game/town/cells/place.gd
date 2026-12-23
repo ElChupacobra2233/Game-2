@@ -103,6 +103,7 @@ func build() -> void:
 	_hum.water = loop("cell_water",Vector3(-1.4,LOW+.2,-11.),9.,-5.)
 	_hum.rill = loop("rill",Vector3(-1.4,-.4,-6.4),6.,-8.)
 	dress(self)
+	_share_shadows()
 	# The mirror must not see the water itself.
 	_parts.sheet.layers = 2
 
@@ -189,6 +190,16 @@ func _both_sides() -> Shader:
 	var both := Shader.new()
 	both.code = load("res://town/cells/finish.gdshader").code.replace("ambient_light_disabled;","ambient_light_disabled, cull_disabled;")
 	return both
+
+## A lamp looks six ways for its shadows. The blue one need not draw the cells.
+## The one in the corridor draws everything: with a mask of its own the river
+## lost the shadow of its cage.
+const UPSTAIRS := 1<<11
+func _share_shadows() -> void:
+	for it: VisualInstance3D in find_children("*","GeometryInstance3D",true,false):
+		var box: AABB = global_transform.affine_inverse()*it.global_transform*it.get_aabb()
+		if box.end.z>-5.3: it.layers |= UPSTAIRS
+	_parts.blue.shadow_caster_mask = UPSTAIRS
 
 # Ground and walls. -----------------------------------------------------------
 
@@ -666,7 +677,8 @@ func _hide(feet: Vector3) -> void:
 	var rain: Node3D = air.get_node_or_null("Rain")
 	if rain: rain.visible = out and feet.z>-5.4
 	_parts.bulb.visible = feet.z<.4 or _door>0. and feet.z<4.
-	var down := feet.z<-2.4
+	# Past the edge of the gate the cells come into sight from these places only.
+	var down := feet.z<-4.9 or feet.z<0. and feet.x+.85<.56*(feet.z+5.1)
 	if down!=_deep[0].visible:
 		for it: Node3D in _deep: it.visible = down
 		for it: Node3D in _doors: it.visible = down
