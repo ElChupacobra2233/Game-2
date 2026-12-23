@@ -25,10 +25,11 @@ const STILL := ["crt","watch","timecard","strike","patch","manual","telemetry","
 ## Seconds without a word and without a hand on anything.
 const KEPT: Array[String] = ["t_yard_pipe_0"]
 const BEHIND := {"t_yard_pipe_0":"The pipe by the steps is silent. Something still knocks behind his voice."}
-const REMIND: Array[float] = [10.,30.,70.,100.]
+const REMIND: Array[float] = [20.,50.,90.]	# Without having got anything done.
+const SAYS_IT := 5.		# Seconds a new goal waits at the most for the end of the words that say it.
 const WORDS := {"speaker":"SPEAKER","chair":"Sit down","door":"Front door","coat":"Yellow coat","atlas":"Map on the desk",
 	"map":"Wall map","notes":"Pad","tape":"Tape deck","directory":"Green book","clock":"Clock","sheet":"Sheet under the lamp",
-	"flashlight":"Flashlight","handset":"Radio","cord":"Cord marked 0009","bolt":"Bolt","switch":"Ceiling lights"}
+	"flashlight":"Flashlight and radio","handset":"Flashlight and radio","cord":"Cord marked 0009","bolt":"Bolt","switch":"Ceiling lights"}
 ## The figure behind the glass, on the clock of threshold.gd: the hand is on the
 ## pane, and lets go.
 const GUESTS: Array[String] = ["owen","alice","ora","sol","dell","lyle"]
@@ -40,6 +41,11 @@ const HALF := 31.5
 const GAP := Vector3(1.05,1.25,5.25)
 const STEP := Vector3(0.,1.5,8.2)
 const PALM := 5.
+## The yellow coat: how long the light has to rest on it and from how near, and how
+## near she passes it on her way to the bolt.
+const COAT := .5
+const BEAM := Vector2(2.,.25)
+const PASSED := 1.
 const LETS_GO := 10.4
 const FADED := 31.
 
@@ -66,7 +72,14 @@ var _heard_at := "?"
 var _view := Vector2.ZERO
 var _trod := 0.
 var _swept := 0.
-var _rest := 0.
+var _rest := 0.		# How long nothing has been done.
+var _aims := "?"	# The goal that stands or is to come,
+var _words := []	# the lines that say it just now, all that anybody says,
+var _lines := []
+var _holds := 0.	# and how long it still waits for them.
+var _asks := false	# Whether the last sentence stands there with the answers to it.
+var _coat := 0.		# How long her light rests on the yellow coat. INF once she has noticed it.
+var _coat_hangs: CollisionShape3D
 var _asked := ""
 var _said := {}
 var _glass := -1.
@@ -200,6 +213,11 @@ func _reset() -> void:
 	_lean = LEAN.get(str(main.shift.state.get("finale","")),HALF)
 	_heard_at = "?"
 	_rest = 0.
+	_aims = "?"
+	_words = []
+	_lines = []
+	_asks = false
+	_coat = 0.
 	_aimless = 0.
 	_asked = ""
 	_trod = 0.
@@ -316,8 +334,11 @@ func frame(dt: float) -> void:
 	_door(dt)
 	_next_door()
 	_watch(dt)
+	_pass_coat(dt)
 	_answers(dt)
+	_question()
 	asked = maxf(0.,asked-dt)
+	_new_goal(dt)
 	_remind(dt)
 	_practise(dt)
 	if town.away() and OS.is_debug_build(): _mind(dt)
@@ -376,6 +397,8 @@ func state(out: Dictionary) -> void:
 		var names: int = night.state.get("sheet",[]).size()
 		out.patch = range(6).map(func(i): return i+1 if i<names else 0)
 		out.wing_lean = _lean
+		# It hangs on the battery with the terminal. When the mains go it is the one lamp left.
+		out.lamp_held = true
 		out.wing_tubes = 0.
 		# The dead radio on the desk does not move when he speaks from the phone, and
 		# only the cup has moved while she was out.
@@ -440,13 +463,18 @@ func _ask(who: String) -> void:
 	else: main.sound.there.strike(load(main.sound.there.COMMON % ("cup_down" if who=="ora" else "blanket_unfold")),at,.3)
 
 func _head(id: String) -> Vector3:
+	var shape := _shape(id)
+	return shape.global_position+Vector3.UP*.3 if shape else GAP
+
+## What the eyes meet of a thing that only this night has, from the hub before anything else.
+func _shape(id: String) -> CollisionShape3D:
 	for root: Node in [hub,plain]:
 		if not root: continue
 		for body: CollisionObject3D in root.find_children("*","CollisionObject3D",true,false):
 			if body.get_meta("action","")!=id: continue
 			for shape: CollisionShape3D in body.find_children("*","CollisionShape3D",true,false):
-				if not shape.disabled: return shape.global_position+Vector3.UP*.3
-	return GAP
+				if not shape.disabled: return shape
+	return null
 
 ## What the eyes and feet do, for a story that waits for it.
 func _watch(dt: float) -> void:
@@ -478,7 +506,35 @@ func _watch(dt: float) -> void:
 		_eye_for += dt
 		if before<LOOKED and _eye_for>=LOOKED:
 			town.looked(on)
-			tell("look:"+on.replace("peephole","glass"))
+			if on=="coat": _coat = INF
+			else: tell("look:"+on.replace("peephole","glass"))
+
+## The yellow coat by the south door. He has something to say about it, once, when she has
+## noticed it: her eyes or her light have rested on it, or she walks past it to the bolt.
+## Whoever notices it in the middle of his words hears it after them.
+func _pass_coat(dt: float) -> void:
+	var night = main.shift
+	if town.away() or not _replies("look:coat"):
+		_coat = 0.
+		return
+	if night.state.seen.has("coat"): return
+	if not is_instance_valid(_coat_hangs): _coat_hangs = _shape("coat")
+	if not _coat_hangs: return
+	var player = main.player
+	var to: Vector3 = _coat_hangs.global_position-player.camera.global_position
+	var far := Vector2(to.x,to.z).length()
+	if _coat!=INF:
+		var lit: bool = player.torch.visible and far<BEAM.x and (-player.torch.global_basis.z).angle_to(to)<BEAM.y
+		_coat = _coat+dt if lit else 0.
+		if _coat>=COAT or (far<PASSED and player.velocity.z>.2): _coat = INF
+	if _coat==INF and not night.busy():
+		night.state.seen.coat = night.time
+		tell("look:coat")
+
+## Whether the story has an answer to this just now.
+func _replies(event: String) -> bool:
+	var step: Array = main.shift._step() if main.shift.has_method("_step") else []
+	return step.size()>5 and step[0]=="ask" and step[5] is Dictionary and step[5].has(event)
 
 func _once(event: String) -> void:
 	if _told.has(event): return
@@ -520,6 +576,7 @@ func use(id: String) -> bool:
 	if id=="peephole": id = "door"	# Its glass is where the eyes are.
 	main.player.oriented = true
 	_learn(id)
+	if id=="coat" and _replies("use:coat") and not main.shift.busy(): main.shift.state.seen.coat = main.shift.time
 	if town.away():
 		if not town.use(id) and not town.travelling: tell("use:"+id)
 		return true
@@ -638,6 +695,8 @@ func word(id: String) -> String:
 	if town.away(): return town.word(id)
 	if id in GUESTS and main.shift.state.get("finale","")!="": return ""
 	if id=="tape" and not main.shift.has("bus_heard"): return ""	# Nothing on it yet.
+	if id=="sheet" and not main.shift.state.get("sheet_date",true): return "Write the date"
+	if id in ["flashlight","handset"]: return WORDS[id]	# One hand takes both.
 	if hub and "words" in hub and hub.words.has(id): return hub.words[id]
 	if id in STILL: return ""
 	if id in ["red","beige"]:
@@ -693,6 +752,19 @@ func _answers(dt: float) -> void:
 		# With a controller it is the only way to answer, and nothing else is marked A meanwhile.
 		if _picked_for>PICKED and not main.hud.use_pad: picked = -1
 
+## The last sentence before a question stays there as long as the answers to it. It is in
+## the transcript, also after a load.
+func _question() -> void:
+	var stays: bool = main.prefs.subtitles and not main.dialogue.busy() and not answers().is_empty()
+	if stays==_asks: return
+	_asks = stays
+	if main.dialogue.current: return	# Somebody speaks, and his own words stand there.
+	var last := {}
+	if stays:
+		for row in main.items.log:
+			if row.get("who","Sound")!="Sound": last = row
+	main.hud.caption(last.get("who",""),last.get("words",""),main.prefs.caption_size)
+
 func _choose(index: int) -> bool:
 	var ids: Array = answers().keys()
 	if index<0 or index>=ids.size(): return false
@@ -711,15 +783,11 @@ func _move(by: int) -> void:
 
 # Keys. ------------------------------------------------------------------------
 
-## Something was pressed or moved.
-func stir() -> void: _rest = 0.
-
-## Whoever stands still and does nothing for a while is told once more what is to do:
-## the goal comes forward, then he helps without being asked (story.gd UNASKED).
+## Whoever gets nothing done for a while is told once more what is to do, whether she stands
+## or walks about: the goal comes forward, and he helps without being asked (story.gd
+## UNASKED). While he speaks, over a page and on the way that time stands still.
 func _remind(dt: float) -> void:
-	if main.modal!="" or town.travelling or main.dialogue.busy() or main.player.velocity.length_squared()>.01:
-		_rest = 0.
-		return
+	if main.modal!="" or town.travelling or main.dialogue.busy(): return
 	var before := _rest
 	_rest += dt
 	for after: float in REMIND:
@@ -842,6 +910,26 @@ func goal() -> String:
 	var here: String = town.goal() if town.away() else ""
 	return here if here!="" else main.shift.goal()
 
+## An order never stands there twice at the same moment. The old goal leaves at once. The new
+## one comes when the words that say it have ended, or after five seconds, and at once where
+## nobody says it or when she asks for it. "Listen." belongs to what is said.
+func _new_goal(dt: float) -> void:
+	var lines := []
+	for row in [main.dialogue.current]+main.dialogue.queue:
+		if row and row.speaker!="": lines.append(row.id)
+	var now := goal()
+	if now!=_aims:
+		_aims = now
+		_rest = 0.
+		asked = 0.	# That was for the one before.
+		_holds = SAYS_IT
+		_words = [] if now in ["","Listen."] else lines.filter(func(id): return id not in _lines)
+	elif _words:
+		_holds -= dt
+		_words = _words.filter(func(id): return id in lines)
+		if _holds<=0. or asked>0.: _words = []
+	_lines = lines
+
 ## The new keys under the goal.
 func _keys() -> Array:
 	var night = main.shift
@@ -867,8 +955,12 @@ func _on_foot(event: String) -> bool:
 	var words := goal()
 	return words.begins_with("Get up") or words.begins_with("Go ") or event.begins_with("there:") or event in ["use:flashlight","use:handset"]
 
-## The very first keys stand there until each has been used once.
-func _first() -> Array: return ["walk","look","use"].filter(func(id): return _times(id)==0)
+## The very first keys stand there until each has been used once. On the road nobody walks,
+## and at the wheel the place says itself which key is the first.
+func _first() -> Array:
+	if town.travelling: return []
+	var ids := ["look"] if town.away() and town.place.drives() else ["walk","look","use"]
+	return ids.filter(func(id): return _times(id)==0)
 
 func _times(id: String) -> int: return int(main.items.get("known",{}).get(id,0))
 
@@ -900,5 +992,5 @@ func picture(dt: float) -> void:
 	var down: bool = main.items.receiver!=""
 	var ringing: String = main.shift.ringing if not town.away() and main.items.receiver!=main.shift.ringing else ""
 	hud.night_frame(dt,{"id":at,"word":word(at),"fresh":fresh(at) or (down and at!=""),"receiver":main.items.receiver,"ringing":ringing,
-		"goal":goal(),"keys":_keys(),"first":_first(),"listed":main.documents.reading,"skips":not keeps_on(),"guide":main.prefs.guide,"stay":main.prefs.stay,"asked":asked,"free":free,"modal":main.modal,
+		"goal":goal() if _words.is_empty() else "","keys":_keys(),"first":_first(),"listed":main.documents.reading,"skips":not keeps_on(),"guide":main.prefs.guide,"stay":main.prefs.stay,"asked":asked,"free":free,"modal":main.modal,
 		"answers":answers(),"picked":picked,"direct":at=="" and main.modal=="","speaking":main.dialogue.busy(),"shape":player.target_shape,"dark":town.shade})

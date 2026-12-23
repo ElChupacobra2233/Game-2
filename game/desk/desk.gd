@@ -456,7 +456,7 @@ func sync(state: Dictionary) -> void:
 	_minute = minute
 	if state.get("dub_available",false):
 		_load_dub()
-		_dub.illuminate(state.get("power",true) and state.get("lamp",true),state.get("dub",{}))
+		_dub.illuminate((state.get("power",true) or state.get("lamp_held",false)) and state.get("lamp",true),state.get("dub",{}))
 	elif _dub!=null:
 		dub_leave()
 		_dub_case.collision_layer = 0
@@ -492,7 +492,8 @@ func sync(state: Dictionary) -> void:
 		_fingers = fingers
 		_mats.RedLacquer.set_shader_parameter("wet",fingers)
 	var mains: bool = state.get("power",true)
-	var lamp: bool = mains and state.get("lamp",true)
+	# In the night that leaves the station the lamp hangs on the battery as well.
+	var lamp: bool = (mains or state.get("lamp_held",false)) and state.get("lamp",true)
 	_print_glass.sync(state)
 	if not _initialized or mains != _power or lamp != _lamp:
 		_power = mains

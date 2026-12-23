@@ -150,7 +150,7 @@ func sync(state: Dictionary) -> void:
 	var was_on := _line and _work
 	_line = state.get("power", true)
 	_work = state.get("lights", true)
-	_task_lamp = state.get("lamp", true)
+	_task_lamp = state.get("lamp", true) and (_line or state.get("lamp_held", false))
 	_fear = state.get("horror", 0)
 	var had_archive := _archive_selected and _open
 	var restored := state.has("director_memory") and not is_same(_active_cues,state.director_memory)
