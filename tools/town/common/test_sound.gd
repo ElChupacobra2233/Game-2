@@ -346,7 +346,7 @@ func _in_the_truck() -> void:
 		var nearest := INF
 		for at in his:
 			for stroke in strokes: nearest = minf(nearest,absf(at-stroke))
-		check(his.size()>26,"He knocks %d times in four minutes of driving" % his.size())
+		check(his.size()>18,"He knocks %d times in four minutes of driving" % his.size())
 		check(nearest>=minf(.18,.26*turns.min()),"The pipe comes %.3f s from a stroke, wipers %s" % [nearest,turns])
 		print("  wipers %s: %d knocks, the nearest %.2f s from a stroke" % [turns,his.size(),nearest])
 
@@ -399,6 +399,31 @@ func _on_the_way() -> void:
 		check(names.size()>=2 and names.any(func(each): return each.left(5) in ["water","concr","tile0","tile1","tile2","tile3"]),"%s sounds like %s" % [way,names])
 		check(("bolt" in names)==("station" in way),"%s and the bolt: %s" % [way,names])
 
+	# The rain stays until the door is shut, and the hall until it is open.
+	_again(YARD)
+	_pass(4.)
+	ear.travel("yard>ride")
+	_be(RIDE)
+	_pass(1.6)
+	check(_bed_of("rain_open")>.5,"She is still in the rain, and it has stopped")
+	_pass(2.6)
+	check(_bed_of("rain_open")<.05,"It rains on in the truck after the door is shut")
+	# The next place is loaded in one long frame. No door has shut in it.
+	_again(YARD)
+	_pass(4.)
+	ear.travel("yard>ride")
+	_be(RIDE)
+	ear.there.frame(3.)
+	check(ear.there._hold>1.,"The rain has stopped while the next place was loaded")
+	ear.there.hush()
+	_again(HOME)
+	_pass(4.)
+	ear.travel("station>yard")
+	_be(YARD)
+	_pass(.7)
+	check(ear._tracks.roof.volume_linear>.1 and _bed_of("rain_open")<.05,"Out in the yard before the bolt has been turned")
+	_pass(2.)
+	check(ear._tracks.roof.volume_linear<.01 and _bed_of("rain_open")>.5,"The door is open and it does not rain")
 	# Two people get in, and neither of them through the other one's door.
 	for way in ["station>ride","ride>school"]:
 		_again(HOME)

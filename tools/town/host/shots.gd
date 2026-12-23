@@ -7,13 +7,13 @@ extends "bot.gd"
 ##
 ## ONLY=door,sheet takes only pictures with one of these in their names. The first
 ## picture takes five minutes, every other one twenty seconds.
-const NAMES := {"handover:0":"first_ring","handover:1":"answer_him","handover:2":"speaker_key","handover:4":"wall_map",
-	"handover:6":"sheet_under_the_lamp","handover:10":"sixteen_minutes_gone","handover:12":"red_phone","handover:17":"find_the_bridge",
-	"handover:19":"call_bus_7","handover:21":"warn_him","handover:24":"look_out","handover:30":"flashlight_by_the_hall",
-	"handover:32":"turn_on_the_light","handover:34":"hand_radio","handover:36":"call_him","handover:41":"front_door",
-	"handover:43":"yard_call_box","handover:45":"your_window","handover:46":"coin_return","handover:50":"loose_pipe",
-	"handover:55":"phone_rings_inside","handover:56":"what_to_tell_cal","school:0":"red_phone_again","school:5":"first_pin",
-	"door:17":"look_at_the_door","door:21":"he_knocks","shut:6":"the_morning","shut:9":"open_the_door"}
+const NAMES := {"ring:intro_first":"first_ring","offer:yes":"answer_him","use:speaker":"speaker_key","look:map":"wall_map",
+	"use:sheet":"sheet_under_the_lamp","ring:bus_river":"red_phone","pin:Cider":"find_the_bridge","dial:2174":"call_bus_7",
+	"offer:which":"warn_him","look:window":"look_out","use:flashlight":"flashlight_by_the_hall","did:torch":"turn_on_the_light",
+	"use:handset":"hand_radio","help":"call_him","there:yard":"front_door","place:box_lift":"yard_call_box",
+	"place:window_seen":"your_window","place:truck_key":"coin_return","place:pipe":"loose_pipe","ring:cal_ten":"phone_rings_inside",
+	"offer:go":"what_to_tell_cal","ring:owen_red":"red_phone_again","pin:School":"first_pin",
+	"look:glass":"look_at_the_door","call:_knock":"he_knocks","call:_run_clock":"the_morning","use:door":"open_the_door"}
 func seconds(s: float):
 	for i in ceili(s*float(OS.get_environment("FPS") if OS.get_environment("FPS")!="" else "15")): await process_frame
 func picture(what: String):
@@ -53,20 +53,22 @@ func run():
 	var only := Array(OS.get_environment("ONLY").split(",",false))
 	if only.is_empty() or "title" in only: await picture("title")
 	else: _shots += 1
+	var done := {}
 	for each in JSON.parse_string(FileAccess.get_file_as_string("user://steps.json")):
-		var here: String = each.name.get_slice("@",0)
-		var name_: String = NAMES.get(here,"")
-		if here==":0" or name_=="":
-			# Under way, and every step of the later lists: called after what is to do.
-			if each.goal=="" or (here!=":0" and only.is_empty()): continue
+		var event := event_of(each.step)
+		var name_: String = NAMES.get(event if not event.begins_with("offer:") else event.get_slice(",",0),"")
+		if name_=="" or done.has(name_):
+			# Under way, and what comes a second time: called after what is to do.
+			if each.goal=="" or (event!="" and only.is_empty()): continue
 			name_ = "%s_%s" % [each.at if each.at else "station",each.goal.to_lower().trim_suffix(".").replace(" ","_").validate_filename()]
+		done[name_] = true
 		if not only.is_empty() and not only.any(func(part): return part in name_):
 			_shots += 1
 			continue
 		g._load_slot(each.slot,"town")
 		night = g.shift
 		await seconds(.8)
-		if here=="handover:21":
+		if name_=="warn_him":
 			await wish("dial:2174")
 			await quiet()
 		# A load puts the receiver down, and then they call again.
@@ -74,17 +76,17 @@ func run():
 			if night.state.get("cut","")=="": break
 			if night.ringing!="": await use(night.ringing)
 			await seconds(.2)
-		if here=="handover:0":
+		if event=="ring:intro_first":
 			await picture("inside_the_front_door")
 			g.player.take_seat()
 			await seconds(1.5)
-		await pose(each.step,here)
+		await pose(each.step,event)
 		await seconds(.8)
-		if here=="shut:6":
+		if event=="call:_run_clock":
 			# The hands need twelve seconds to ten to seven.
-			while night.dawn<.97 and night.state.step==each.name.get_slice("@",0).get_slice(":",1).to_int(): await process_frame
+			while night.dawn<.97 and event_of(night._step())==event: await process_frame
 		await picture(name_)
-		if here=="school:5":
+		if event=="pin:School":
 			g._panel_command("read")
 			await seconds(.2)
 			g._panel_command("pin|School")
@@ -94,19 +96,19 @@ func run():
 			await picture("the_school_is_marked")
 	g._shut()
 	await create_timer(1.).timeout
-func pose(step: Array, here: String):
+func pose(step: Array, event: String):
 	if night.offered:
 		if g.modal=="" and not g.town.away(): aim(find("red" if g.items.receiver=="red" else "beige").global_position)
 		return
 	var what := subject(step)
-	if here in ["door:17","door:21"]:
+	if event in ["look:glass","call:_knock"]:
 		if g.player.seated:
 			g.player.get_up()
 			await seconds(1.4)
 		g.player.position = Vector3(.1,.005,5.2)
 		g.player.face(PI,-.02)
 		return
-	if here in ["shut:6","shut:9"]: what = "window"
+	if event in ["call:_run_clock","use:door"]: what = "window"
 	if what=="" : return
 	if what=="door" and not g.town.away():
 		if g.player.seated:

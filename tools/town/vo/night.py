@@ -65,6 +65,12 @@ SPELLING = {
     r"\bhon\b": "hun", "rabbit live": "rabbit liv", "used to it": "yoost to it",
     "made it in to": "made it in, to", "It says me": "It says, me",
 }
+# A few of the trainer's lines have a pace, a share of the melody, a register and a lowest note of their own.
+OWN = {
+    "t_owen_told_0": (1.08, 1., 1.04, -4.),  # Friendly, a little pleased, and no darker than anything before it.
+    "t_owen_way_0": (1.16, .95, 1.02, -4.5),  # Quick, ordinary, kind.
+    "t_intro_light_0": (.95, .6, 1., -3.5),  # Plain and close. It also stands alone in silence, in the last scene.
+}
 # Seconds between two sentences.
 PAUSE = {"Voice": .58, "Owen": .44, "Lyle": .42, "Alice": .36, "Tomas": .36}
 LEVEL = -16.5  # Of the speech itself, as in the recordings the game already has.
@@ -169,13 +175,13 @@ def question(studio, line, text):
     return rise(studio.take("c2_", dict(line, say=text)))  # He ran on into the "or".
 
 
-def tune(x, change):
+def tune(x, change, reach=.7):
     """Hand the melody to somebody, as times and frequencies, and sing what comes back."""
     hz = pm.Sound(x, d.SR).to_pitch_ac(time_step=.01, pitch_floor=62., pitch_ceiling=480.).selected_array["frequency"]
     if np.count_nonzero(hz) < 8:
         return x
     low, high = np.percentile(hz[hz > 0], (25, 75))  # Everybody has a range of his own.
-    sound = call(pm.Sound(x, d.SR), "To Manipulation", .008, max(62., .7 * low), 1.9 * high)
+    sound = call(pm.Sound(x, d.SR), "To Manipulation", .008, max(62., reach * low), 1.9 * high)
     tier = call(sound, "Extract pitch tier")
     points = [(call(tier, "Get time from index", i + 1), call(tier, "Get value at index", i + 1))
               for i in range(call(tier, "Get number of points"))]
@@ -189,12 +195,14 @@ def tune(x, change):
     return d.add(np.zeros_like(x), call(sound, "Get resynthesis (overlap-add)").values[0])
 
 
-def melody(x, share, register=1.):
-    """Keep a share of the ups and downs, and move the whole voice up or down."""
+def melody(x, share, register=1., lowest=-99.):
+    """Keep a share of the ups and downs, move the whole voice up or down, end no lower than this (in semitones)."""
     def change(at, hz):
         middle = np.exp(np.mean(np.log(hz)))
-        return middle * register * (hz / middle)**share
-    return tune(x, change)
+        steps = 12 * np.log2(hz / middle) * share
+        steps = np.where(steps < lowest, lowest + .2 * (steps - lowest), steps)
+        return middle * register * 2**(steps / 12)
+    return tune(x, change, .7 if lowest < -90 else .5)  # The lowest notes are the ones to be lifted.
 
 
 def rise(x):
@@ -213,9 +221,9 @@ def rise(x):
     return tune(x, change)
 
 
-def steady(x):
+def steady(x, *manner):
     """He keeps the same distance, the same tone and all the time in the world."""
-    x = melody(x, .74)
+    x = melody(x, *(manner or (.74,)))
     level = loudness(x, .09)
     even = (level / np.percentile(level, 80)).clip(.12, None)**-.34
     x = x * ndimage.gaussian_filter1d(even, .03 * d.SR)
@@ -255,7 +263,13 @@ def act(studio, scene, line):
     who, delivery = line["speaker"], line["delivery"]
     words = spoken(line)
     shh = words.startswith("Shh. ")
-    raw = read(studio, scene, line, words.removeprefix("Shh. "))
+    pace, *manner = OWN.get(line["id"], (1.,))
+    speed, blend = actors.ACTORS[who]
+    try:
+        actors.ACTORS[who] = speed * pace, blend
+        raw = read(studio, scene, line, words.removeprefix("Shh. "))
+    finally:
+        actors.ACTORS[who] = speed, blend
     if who in SIZE:
         raw = signal.resample(raw, round(len(raw) / SIZE[who]))
     if who == "Child":
@@ -266,7 +280,7 @@ def act(studio, scene, line):
     if breathed(line):
         x = hushed(x)
     elif who == "Voice":
-        x = steady(x)
+        x = steady(x, *manner)
     elif who == "Kit" and line["channel"] == "phone":
         x = shiver(x)
     elif who == "Alice":
@@ -363,7 +377,7 @@ def carry(scene, line, x):
 
 
 def made(line):
-    parts = [line, spoken(line), actors.ACTORS[line["speaker"]]]
+    parts = [line, spoken(line), actors.ACTORS[line["speaker"]], *OWN.get(line["id"], ())]
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
@@ -443,7 +457,8 @@ def main():
     listing = options.out / "takes.json"
     takes = json.loads(listing.read_text()) if listing.exists() else {}
     for key in takes.keys() - ids:  # The script no longer has it.
-        (options.out / f"{key}.ogg").unlink(missing_ok=True)
+        for name in (f"{key}.ogg", f"{key}.ogg.import"):
+            (options.out / name).unlink(missing_ok=True)
         del takes[key]
     mix.save_manifest(listing, takes)
     todo = [line for line in lines if options.again or takes.get(line["id"], {}).get("made") != made(line)
