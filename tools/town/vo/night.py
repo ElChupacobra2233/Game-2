@@ -70,7 +70,10 @@ SPELLING = {
 OWN = {
     "t_owen_told_0": (1.08, 1., 1.04, -4.),  # Friendly, a little pleased, and no darker than anything before it.
     "t_owen_way_0": (1.16, .95, 1.02, -4.5),  # Quick, ordinary, kind.
+    "t_intro_room_1": (1.1, .95, 1.03, -4.5),  # In passing, as if it were nothing.
     "t_intro_light_0": (.95, .6, 1., -3.5),  # Plain and close. It also stands alone in silence, in the last scene.
+    "t_intro_there_0": (.95, 1., 1.03, -3.5),  # He is pleased. So does this one.
+    "t_owen_go_0": (.96, .8, 1., -5.),  # Calm. He takes his time over the first word.
     # Next door, low, to somebody who has come up behind them. Nobody is frightened.
     "t_room_owen_0": (.95, 1., 1., -5., 4.),  # He really wants to know.
     "t_room_alice_0": (1., 1., .97, -5.),  # Friendly, and quite clear in her head.
@@ -83,6 +86,12 @@ OWN = {
 LEAN = {"t_room_ora_0": (.87, 3.4)}
 # How much air there is in a low voice.
 AIR = {"Dell": .035, "Sol": .05, "Lyle": .03}
+# Close and quiet, the lights have just gone out.
+QUIET = {"t_intro_light_0", "t_intro_there_0"}
+# A smile draws the lips back, and the mouth gets a little shorter.
+SMILE = {"t_intro_there_0": 1.035}
+# Seconds between two sentences, where a line has pauses of its own.
+RESTS = {"t_intro_room_1": (.30,), "t_owen_go_0": (1.05, .62, .80)}
 # Seconds between two sentences.
 PAUSE = {"Voice": .58, "Owen": .44, "Lyle": .42, "Alice": .36, "Tomas": .36}
 LEVEL = -16.5  # Of the speech itself, as in the recordings the game already has.
@@ -154,11 +163,12 @@ def read(studio, scene, line, words):
         if len(stops(whole)) >= len(texts) - 1:
             return whole
     out = []
-    for text, asking in zip(texts, asks):
+    rests = RESTS.get(line["id"], ()) + (PAUSE.get(who, .31),) * len(texts)
+    for text, asking, rest in zip(texts, asks, rests):
         x = question(studio, line, text) if asking else studio.take(scene, dict(line, say=text))
         start, end = edges(x)
         x = x[max(0, start - round(.03 * d.SR)):end + round(.05 * d.SR)]
-        out += [x * d.ramp(np.arange(len(x)) / d.SR, .012, .045), d.zero(PAUSE.get(who, .31))]
+        out += [x * d.ramp(np.arange(len(x)) / d.SR, .012, .045), d.zero(rest)]
     return np.concatenate(out[:-1])
 
 
@@ -294,14 +304,16 @@ def act(studio, scene, line):
     words = spoken(line)
     shh = words.startswith("Shh. ")
     pace, *manner = OWN.get(line["id"], (1.,))
+    smile = SMILE.get(line["id"], 1.)
     speed, blend = actors.ACTORS[who]
     try:
-        actors.ACTORS[who] = speed * pace, blend
+        actors.ACTORS[who] = speed * pace / smile, blend
         raw = read(studio, scene, line, words.removeprefix("Shh. "))
     finally:
         actors.ACTORS[who] = speed, blend
-    if who in SIZE:
-        raw = signal.resample(raw, round(len(raw) / SIZE[who]))
+    size = SIZE.get(who, 1.) * smile
+    if size != 1.:
+        raw = signal.resample(raw, round(len(raw) / size))
     if who == "Child":
         # The same word twice. Once he says it. Once it is only repeated, level and without a breath.
         x = d.norm(mix.perform(scene, dict(line, delivery=""), raw))
@@ -318,7 +330,11 @@ def act(studio, scene, line):
         t = (np.arange(len(x)) - edges(x)[1]) / d.SR
         x = hushed(x, .03 + (1. if manner else 0.) * ((t + .5) / .26).clip(0, 1))
     elif who == "Voice":
+        if smile != 1.:
+            manner[1] /= smile
         x = steady(x, *manner)
+        if line["id"] in QUIET:
+            x = low(x, .03)
     elif who == "Kit" and line["channel"] == "phone":
         x = shiver(x)
     elif who == "Alice":
@@ -411,7 +427,9 @@ def carry(scene, line, x):
     if who == "Voice":
         if scene == "c2_t_tape_school":  # The loudspeaker in the hall, heard through a telephone.
             x = d.norm(his("loudspeaker", x))
-        return his(channel, x)
+        return his(channel, x) * d.db(-2. if line["id"] in QUIET else 0.)
+    if who == "You" and channel == "speaker":  # She sits before it and says it into the room.
+        return room(x)
     if channel in ("local", "door", "headset"):
         beside = wool if scene.startswith("c2_t_room_") else room
         return {"local": beside, "door": door, "headset": headset}[channel](x) * d.db(air)
@@ -424,7 +442,8 @@ def carry(scene, line, x):
 
 def made(line):
     key = line["id"]
-    parts = [line, spoken(line), actors.ACTORS[line["speaker"]], *OWN.get(key, ()), *LEAN.get(key, ())]
+    parts = [line, spoken(line), actors.ACTORS[line["speaker"]], *OWN.get(key, ()), *LEAN.get(key, ()),
+             *RESTS.get(key, ()), *(["quiet"] if key in QUIET else []), *([SMILE[key]] if key in SMILE else [])]
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 

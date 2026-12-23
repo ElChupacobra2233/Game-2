@@ -1,7 +1,7 @@
 {
   "t_again_open_0": {
     "frames": 131133,
-    "made": "dd7c1e115e0890c15c5be0af0893e2fc93a437aca0a935ab7d966d8b8eb367a7",
+    "made": "67383077a09480fafecb9ea5e5dfd29f8a9da26f72975fce7891b95d87a0a2f8",
     "rests": [
       [
         1.09,
@@ -18,7 +18,7 @@
   },
   "t_again_shut_0": {
     "frames": 92478,
-    "made": "f19c07de29150cbf6b795980c27d8b524e5e2d1088890163cf694d1448d4f6be",
+    "made": "ad3782b7fe526715a98949e8876a5a150b59239b5c6eff5129b63dbfd24942ae",
     "rests": [
       [
         1.091,
@@ -1338,21 +1338,25 @@
     "text": "Nobody's touched your chair. I'd have seen."
   },
   "t_intro_bridge_0": {
-    "frames": 149504,
-    "made": "87b076d6e20eb7b09a203d566178d7fa1993c48fe21add3db7d0e7c195ff70b7",
+    "frames": 199718,
+    "made": "ccdabf8260ef3dd464e77ea2b5690d218ebd38420f6a8a1170ecc99049840611",
     "rests": [
       [
-        2.285,
-        2.981
+        1.511,
+        2.201
       ],
       [
-        3.948,
-        4.656
+        4.381,
+        5.075
+      ],
+      [
+        6.041,
+        6.748
       ]
     ],
-    "said": 6.017,
+    "said": 8.107,
     "speaker": "Voice",
-    "text": "One bridge in this county has all three. Put a pin in it. If you're stuck, ask me."
+    "text": "Three things behind him. One bridge in this county has all three. Put a pin in it. If you're stuck, ask me."
   },
   "t_intro_bridge_1_0": {
     "frames": 53537,
@@ -1427,25 +1431,29 @@
     "text": "Two one seven four. Dial it."
   },
   "t_intro_cider_0": {
-    "frames": 104189,
-    "made": "75b7a137b4e80cc38ce005b355116a340c22136ddaffd7a53423a00020ee07ff",
-    "rests": [
-      [
-        1.066,
-        1.753
-      ],
-      [
-        2.499,
-        3.173
-      ]
-    ],
-    "said": 4.094,
-    "speaker": "Voice",
-    "text": "Cider Bridge. That's it. Now tell him."
+    "frames": 41280,
+    "made": "c17db4d616a33b015f3d9e367e0bd8d2b6ccb9862e52453433c369d51d628f29",
+    "rests": [],
+    "said": 1.306,
+    "speaker": "You",
+    "text": "Cider Bridge."
   },
   "t_intro_cider_1": {
+    "frames": 64538,
+    "made": "bc389ba32842f3d3f4e71917470988b2185be857215ad1481a0754d2356b18ae",
+    "rests": [
+      [
+        0.846,
+        1.52
+      ]
+    ],
+    "said": 2.443,
+    "speaker": "Voice",
+    "text": "That's it. Now tell him."
+  },
+  "t_intro_cider_2": {
     "frames": 97944,
-    "made": "793cd09e14affe3121fd810a219902c3972c507e5c9782561b7760e010882513",
+    "made": "484f636528ad47b3905e2b03f4c28d63b9707c39cbd96e6d34498e917d1bade0",
     "rests": [
       [
         1.436,
@@ -1476,6 +1484,19 @@
     "said": 6.609,
     "speaker": "Voice",
     "text": "Hear that? That's the clock. It doesn't run. It jumps when you've got something done."
+  },
+  "t_intro_clock_1": {
+    "frames": 93746,
+    "made": "091e797bb133875fb1cb91d2f726a02844b82984f9a06677bd345605d27b740c",
+    "rests": [
+      [
+        1.271,
+        1.963
+      ]
+    ],
+    "said": 3.663,
+    "speaker": "Voice",
+    "text": "So take your time. It's not going to get any later."
   },
   "t_intro_coat_0": {
     "frames": 73336,
@@ -1633,9 +1654,9 @@
   },
   "t_intro_light_0": {
     "frames": 41280,
-    "made": "24e863006533fe8748dda2b1eb8ca755da60073554059773fe4e4297127c1ea0",
+    "made": "77bd66fe83c1c0feb2217a12ba93805cd24460e52cb75020d2d3e7b355ff508d",
     "rests": [],
-    "said": 1.046,
+    "said": 1.045,
     "speaker": "Voice",
     "text": "Turn it on."
   },
@@ -1673,48 +1694,26 @@
     "speaker": "Voice",
     "text": "Leave the last column. That gets filled in at the end."
   },
-  "t_intro_loud_0": {
-    "frames": 87518,
-    "made": "05c84ba08635db77a52644d5adc84e4cce1985bcefb816a411ccbfa1e71fd6b7",
-    "rests": [
-      [
-        1.074,
-        1.804
-      ]
-    ],
-    "said": 3.417,
-    "speaker": "Voice",
-    "text": "Loud and clear. If once won't do, ask again."
-  },
   "t_intro_map_0": {
-    "frames": 147090,
-    "made": "1d9f1b4f5ead7289ae15316be4d0b32ace4e8027c4e03d57edcb632fd5fa5c3e",
+    "frames": 113568,
+    "made": "d448a39d4b63b25fce190b2b4c1ee0c7f4f99575fea0d39b6988fd402d9dbe16",
     "rests": [
       [
-        0.973,
-        1.676
-      ],
-      [
-        2.784,
-        3.476
+        1.385,
+        2.082
       ]
     ],
-    "said": 5.892,
+    "said": 4.496,
     "speaker": "Voice",
-    "text": "That's the one. The whole county. When somebody needs you, that's where you put the pin."
+    "text": "That's the whole county. When somebody needs you, that's where you put the pin."
   },
   "t_intro_nobody_0": {
-    "frames": 108180,
-    "made": "1466894b9a37068b932907a81e1f4ca499873ef8926148b120c4fd55c079d66d",
-    "rests": [
-      [
-        2.369,
-        3.049
-      ]
-    ],
-    "said": 4.265,
+    "frames": 63941,
+    "made": "5d280355a60ff1aa269bf335cf771933a638b265c3a35e828d40bbe977a7420d",
+    "rests": [],
+    "said": 2.399,
     "speaker": "Voice",
-    "text": "Nobody's ever going to know you did that. You get used to it."
+    "text": "Nobody's ever going to know you did that."
   },
   "t_intro_nobody_1": {
     "frames": 136378,
@@ -1760,29 +1759,21 @@
     "text": "He isn't dead. Not for another nine minutes. That phone is always nine minutes early."
   },
   "t_intro_notyet_2": {
-    "frames": 57449,
-    "made": "a98b20a3ac923f430ba1e0160413a89f1bf3cc57318c831af1a3fbc317bb2a95",
-    "rests": [],
-    "said": 2.141,
-    "speaker": "Voice",
-    "text": "And they only go when the clock goes."
-  },
-  "t_intro_notyet_3": {
-    "frames": 138385,
-    "made": "ed77b2e2a620454c15ef3de4a03efdab0512ecff1921c6816107481ec2333105",
+    "frames": 142930,
+    "made": "f5d6bcaf4bb5400f2bfd1d94a9a8527a72818c90f00be85cee81cb5205bb433e",
     "rests": [
       [
-        1.391,
-        2.105
+        1.54,
+        2.224
       ],
       [
-        3.498,
-        4.247
+        3.737,
+        4.436
       ]
     ],
-    "said": 5.534,
+    "said": 5.723,
     "speaker": "Voice",
-    "text": "Don't tell me what he said. Tell me what was behind him. You can play it again."
+    "text": "Never mind what he says. Listen to what's behind him. You can play it again."
   },
   "t_intro_nowhere_0": {
     "frames": 96003,
@@ -1798,8 +1789,16 @@
     "text": "It's a bridge we want. Which one's closest to the tracks?"
   },
   "t_intro_quarry_0": {
+    "frames": 41280,
+    "made": "ca1a4a6cfa46cd09db7df6864169e187c25348b784a70511f8b4349e297a176d",
+    "rests": [],
+    "said": 1.295,
+    "speaker": "You",
+    "text": "Quarry Bridge."
+  },
+  "t_intro_quarry_1": {
     "frames": 90738,
-    "made": "8da9797adcaf3076d1b6adade267f874262467f67ca6faebd37600c629f9f1a1",
+    "made": "ce08708b245df26b624d6655ea7e3d3d8d59c83d14ba55158573347fad6f53b5",
     "rests": [
       [
         1.371,
@@ -1811,21 +1810,17 @@
     "text": "No tracks at Quarry. Play it again, if you like."
   },
   "t_intro_radio_0": {
-    "frames": 148112,
-    "made": "086d1cf3a66ba72a7c336e8df755222b3aeb57f990db09dae024c47faa927714",
+    "frames": 95914,
+    "made": "a34b8eeafa91319184fdf9c6f3af639f6540c5c31c89e52002f2a4874714af2a",
     "rests": [
       [
-        1.589,
-        2.283
-      ],
-      [
-        3.944,
-        4.635
+        1.768,
+        2.46
       ]
     ],
-    "said": 5.933,
+    "said": 3.758,
     "speaker": "Voice",
-    "text": "Take the radio, too. When you're stuck out there, ask me. I'll tell you where to look."
+    "text": "When you're stuck out there, ask me. I'll tell you where to look."
   },
   "t_intro_red_0": {
     "frames": 129408,
@@ -1844,19 +1839,6 @@
     "speaker": "Voice",
     "text": "That's the red one. Pick it up and just listen. He can't hear you."
   },
-  "t_intro_rest_0": {
-    "frames": 93746,
-    "made": "4e4e6c3dbf511df6d7568f4a3918f88828904420a550f38fde548683357516cd",
-    "rests": [
-      [
-        1.271,
-        1.963
-      ]
-    ],
-    "said": 3.663,
-    "speaker": "Voice",
-    "text": "So take your time. It's not going to get any later."
-  },
   "t_intro_room_0": {
     "frames": 107074,
     "made": "9ca0233075195b3829b8240a90f448aaed959d8f46132a625376b82d7fa93976",
@@ -1873,6 +1855,19 @@
     "said": 4.226,
     "speaker": "Voice",
     "text": "There. That's better. Now you can put me down."
+  },
+  "t_intro_room_1": {
+    "frames": 83094,
+    "made": "d509fc148fc23efd72b041a93e97da9633d4fd2d450d3ec18e3003f952d75a06",
+    "rests": [
+      [
+        1.229,
+        1.676
+      ]
+    ],
+    "said": 3.228,
+    "speaker": "Voice",
+    "text": "Don't mind the knocking. There's a pipe loose by the steps."
   },
   "t_intro_sheet_0": {
     "frames": 86133,
@@ -1931,21 +1926,21 @@
     "text": "The key marked SPEAKER. Under the numbers."
   },
   "t_intro_stand_0": {
-    "frames": 131292,
-    "made": "507f75f833244383916af2c23d36147cc8e72b299405030f14a311b44fd62955",
+    "frames": 155882,
+    "made": "c26d1ef426df393f5d5f7a9361fe57a23a1bc13fbc334f1750335061e294e15f",
     "rests": [
       [
-        0.735,
-        1.416
+        0.739,
+        1.426
       ],
       [
-        2.485,
-        3.196
+        4.418,
+        5.112
       ]
     ],
-    "said": 5.228,
+    "said": 6.261,
     "speaker": "Voice",
-    "text": "Get up. Stretch your legs. There's a flashlight on the hook by the hall."
+    "text": "Get up. There's a flashlight and a radio on the wall by the hall. You'll want them both."
   },
   "t_intro_stand_1_0": {
     "frames": 89419,
@@ -1970,9 +1965,9 @@
   },
   "t_intro_there_0": {
     "frames": 41280,
-    "made": "3d7633e08f6841c525595995873fbac7331b60b565ab0480907365617d646fae",
+    "made": "b223ce3d02f71178ff664de5cf354d034e26368006e9d96b26b1cc680e293d56",
     "rests": [],
-    "said": 0.9,
+    "said": 0.958,
     "speaker": "Voice",
     "text": "There you are."
   },
@@ -2842,34 +2837,42 @@
     "text": "Biscuit. Push the card under his door."
   },
   "t_owen_drive_0": {
-    "frames": 89908,
-    "made": "a6e46d21f5be61477863ccde6e80ea39ef458b413a6f602f0218a0e65891e8d6",
+    "frames": 152266,
+    "made": "abeaf6d9a4971d6cd13d9b383f1ee67a1a51f0540fcc3c3cf8b56456dceba90c",
     "rests": [
       [
-        1.611,
-        2.302
+        1.886,
+        2.58
+      ],
+      [
+        4.21,
+        4.898
       ]
     ],
-    "said": 3.502,
+    "said": 6.104,
     "speaker": "Voice",
-    "text": "Don't you worry about the clock. It goes when you go."
+    "text": "The truck's out there, under the light. And don't you worry about the clock. It goes when you go."
   },
   "t_owen_go_0": {
-    "frames": 104707,
-    "made": "8452c681432321fbec0c8427525ffaf87f1bc7684b9317afc842a91575c87ec8",
+    "frames": 165042,
+    "made": "f74f312907aca14389305da7d11b577b0e9448cc8d127cb1e62f3a751da832df",
     "rests": [
       [
         0.626,
-        1.343
+        1.808
       ],
       [
-        2.225,
-        2.917
+        2.669,
+        3.419
+      ],
+      [
+        4.471,
+        5.402
       ]
     ],
-    "said": 4.127,
+    "said": 6.655,
     "speaker": "Voice",
-    "text": "Well. You heard him. I'd go if I could."
+    "text": "Well. Nine minutes. Same as the bus. I'd go if I could."
   },
   "t_owen_pin_0": {
     "frames": 72349,
@@ -4245,16 +4248,8 @@
     "text": "Up the steps, up the hall, and pick it up."
   },
   "t_yard_lift_0": {
-    "frames": 41280,
-    "made": "8a0e64065c733227fe7d9ed6b8170f001e90b81ca1a0439b3dc6036accbbb2fb",
-    "rests": [],
-    "said": 1.397,
-    "speaker": "Voice",
-    "text": "That's all there is to it."
-  },
-  "t_yard_lift_1": {
     "frames": 91881,
-    "made": "88aa5d2d2b14fd49c962dbfd0af46136fd796ac5d2da5e60d50fa723d7db2792",
+    "made": "84f6bbec238434da92be5c94ae1381f5860a23b8f29d11b80af32ded7c7c668f",
     "rests": [
       [
         1.148,
