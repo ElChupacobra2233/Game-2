@@ -2,7 +2,7 @@
 ## What somebody hears who plays this part of the night, from its first ring to its last
 ## word: hear.gd plays, hear.py listens, and FOLDER/SCENE.mp3 is there to send.
 ##
-##     bash tools/town/common/hear.sh FOLDER [intro|house|school|...] [SECONDS AT MOST]
+##     bash tools/town/common/hear.sh FOLDER [intro|first|house|school|...] [SECONDS AT MOST]
 ##
 ## Movie mode wants a display, and a picture it can write down fast. So FOLDER/game is
 ## the game in links, with a project file of its own that makes the picture 32 by 18.
@@ -30,8 +30,8 @@ import sys
 import numpy as np, soundfile as sf
 x, rate = sf.read(sys.argv[1]+".wav", always_2d=True)
 n = len(x); t = np.arange(n)/rate
-x *= (np.clip(t/1.2, 0, 1)*np.clip((n/rate-t)/2.5, 0, 1))[:, None]**1.5	# Comes and goes, as the picture does.
-sf.write(sys.argv[1]+".mp3", x, rate, format="MP3", subtype="MPEG_LAYER_III")
+x *= (np.clip(t/1.2, 0, 1)*np.clip((n/rate-t)/1.5, 0, 1))[:, None]**1.5	# Comes and goes, as the picture does.
+sf.write(sys.argv[1]+".mp3", x, rate, format="MP3", subtype="MPEG_LAYER_III", bitrate_mode="VARIABLE", compression_level=.05)
 print("%s.mp3: %d min %02d s" % (sys.argv[1], n/rate//60, n/rate % 60))
 PY
 exit $status

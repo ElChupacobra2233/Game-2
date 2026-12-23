@@ -13,6 +13,7 @@ extends SceneTree
 ##	flash		at the height of a stroke of lightning, flash=2.1 is its bearing
 ##	rain=.3		less of it. .75 is an ordinary hour of this night
 ##	dark		the lamps of the place are out
+##	calm		the player has chosen Reduce flashes
 ##	lin			without the film, to measure light
 ##	clock=20	seconds on the clock that moves rain and water
 ##	seq=5		that many pictures a tenth of a second apart
@@ -31,6 +32,7 @@ class Story:
 	func _get(_what: StringName) -> Variant: return null
 
 class Host:
+	var calm := false
 	func shot(_a, _b, _c, _d) -> void: pass
 	func loop(_a, _b, _c, _d, _e) -> int: return 0
 	func stop(_a) -> void: pass
@@ -122,6 +124,7 @@ func _take(shot: String, out: String) -> void:
 	env.adjustment_enabled = not flags.has("lin")
 	env.glow_enabled = not flags.has("lin")
 	torch.visible = flags.has("torch")
+	place.town.calm = flags.has("calm")
 	var bearing := float(flags.flash) if flags.get("flash","")!="" else .32
 	Night.strike(Vector3(sin(bearing),0.,-cos(bearing)),1.)
 	Night.feed(1. if flags.has("flash") else 0.,1.,float(flags.get("rain",".75")),-50.)

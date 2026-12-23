@@ -9,6 +9,7 @@ extends "bot.gd"
 ## in real time, and that takes six times as long.
 ##	SEED=3		which nonsense
 ##	ENDING=shut	what she does at the door: shut, open or out
+##	ENDING=first HWH_FIRST_PART=1	the version that ends at the south door
 ##	PAST=shut	the end of the night before, for a second night
 ##	MOOD=1		1 skips every sentence, 2 never answers of her own accord, 0 neither
 ##	MOST=4000	seconds of the game after which it is given up
@@ -50,7 +51,7 @@ var counts := {"right":0,"wrong":0,"loads":0}
 var saved := {}		# What was true when she saved.
 var _saved_at := -99.
 var _known := {}
-var _black := 0.
+var _blind := 0.
 var _mute := 0.
 var _time := 0.
 var _list := ""
@@ -181,7 +182,9 @@ func run():
 			counts.right += 1
 			await right(calm>0.)
 		if g.mode=="title": break
-	note("end: seed %d, %s asked, %s came, %.0f seconds, sheet %d, %s" % [dice.seed,ending,g.shift.ending_id,second,g.shift.state.get("sheet",[]).size(),str(counts)])
+	var came: String = "first" if g.menu.active=="part" else g.shift.ending_id
+	if ending=="first" and came!="first": fail("no page behind the south door, but %s %s" % [g.mode,g.menu.active])
+	note("end: seed %d, %s asked, %s came, %.0f seconds, sheet %d, %s" % [dice.seed,ending,came,second,g.shift.state.get("sheet",[]).size(),str(counts)])
 	if g.shift.ending!="":
 		if g.shift.ending_id!=ending: fail("she wanted %s and got %s" % [ending,g.shift.ending_id])
 		await secs(4.5)
@@ -213,14 +216,14 @@ func _process(dt: float) -> bool:
 		_known[text] = true
 		fail("a script reports: "+text)
 	if not g.in_game or g.mode!="play" or g.shift.ending!="":
-		_black = 0.
+		_blind = 0.
 		_mute = 0.
 		_time = 0.
 		if not g.in_game: _list = ""
 		return false
 	var s: Dictionary = g.shift.state
-	_black = _black+dt if maxf(g.curtain,g.town.shade)>.9 else 0.
-	if _black>10.: fail("black for more than ten seconds")
+	_blind = _blind+dt if maxf(g.curtain,g.town.shade)>.9 else 0.
+	if _blind>10.: fail("black for more than ten seconds")
 	if g.shift.time<_time-.01: fail("the clock went back from %.1f to %.1f" % [_time,g.shift.time])
 	_time = g.shift.time
 	if g.player.global_position.y<-4.: fail("below the floor, at %s" % g.player.global_position)

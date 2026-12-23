@@ -25,10 +25,24 @@ const FADES: Array[float] = [.5,.22]	# The last two.
 ## louder than behind his voice.
 const THANKS := {"yard_pipe":[.5,2.3,4.1]}
 const CLEARLY := 2.
-## She has called him for the first time. The line is open, this comes, and then he does.
-const CALLED: Array[float] = [.8,1.75]	# Seconds to the first, and to the next.
+## "Don't mind the knocking." So there has to be some, and she has to know it again when he
+## thanks her: the same beat, and as loud as there. One in his sentence before, one in the
+## breath between the two, and on under what he says about it.
+const MINDS := "intro_room"
+const BEAT := 1.8
+const PLAINLY := 2.65
+## "There you are." Then nobody speaks for three seconds, and the line is open. It knocks
+## once alone, and once under the telephone that rings outside.
+const CALLED: Array[float] = [.5,1.85]	# Seconds to the first, and to the next.
+const BEFORE := "intro_there"	# While he says that, and right after it, nothing knocks or rings.
+const OPENLY := 1.9
+## For somebody who cannot hear it. First it is outside, and then it is not.
+const PRINT := {"outside":"[ A pipe knocks outside. ]","line":"[ On the line, a pipe knocks. ]","behind":"[ Behind him, a pipe knocks. ]"}
 const EAR: Array[String] = ["phone","red","headset"]	# One receiver at one ear.
 const CLIP := Vector3(1.2,1.4,8.3)	# Beside the south steps, where she has to find it. The yard may know better.
+const CLIPS := "res://sound/town/common/pipe_clip.ogg"
+const CLIPS_GAIN := .5
+const OPEN := 1.5	# Under the open sky the rain would drown him: 3.5 dB more out of the radio.
 const REAL_GAIN := .17
 const HIS_GAIN := .085
 const BESIDE_GAIN := .10
@@ -37,6 +51,9 @@ const CLEAR := .21		# So far from a stroke of the wipers he knocks, or a little 
 const RUN_STEP := .62	# Metres from one knock on the wall to the next,
 const RUN_BEAT := .27	# and seconds.
 const RUN_AGAIN := Vector2(21.,38.)
+## From the clock over the desk up to the pipe, down the hall, and to the cord that hangs
+## out of the line room. Only until the station says where it really runs.
+const WALL := [Vector3(1.53,1.86,-1.6),Vector3(1.53,2.25,-1.6),Vector3(1.53,2.25,3.6),Vector3(.88,2.25,3.8),Vector3(.88,2.2,5.2),Vector3(.88,1.4,5.2)]
 
 var ear			# sound.gd
 var on := false		# Only in the night that leaves the station.
@@ -47,7 +64,7 @@ var _he := false	# He speaks,
 var _there := false	# or he is still on the line.
 var _since := 0.	# Seconds since his last word,
 var _going := 0		# and how many of the last two are over.
-var _waits := false	# He was called and has not said anything yet.
+var _waits := false	# The line is open, and he has not said anything yet.
 var _loud := 1.
 var _told := false	# In print, for somebody who cannot hear it.
 var _where := ""	# The place in which he was heard.
@@ -74,10 +91,25 @@ func speaking() -> bool: return _he
 ## in the same beat.
 func begins(id: String, way: Dictionary, last := true, said := 0.) -> void:
 	if not _he and not _there: _gust = minf(_gust,randf_range(1.,4.))
+	var before := _scene
+	var told := _told
 	_scene = id.trim_prefix("t_").left(id.trim_prefix("t_").rfind("_"))
 	_stay(way)
 	_he = true
 	_left = said if last and said>0. else INF
+	if _scene==BEFORE: _gust = maxf(_gust,3.)
+	if _scene!=MINDS: return
+	_loud = PLAINLY
+	_told = told and before==_scene
+	if id.ends_with("_0"):
+		# Counted back from his last word, so that one falls behind it.
+		var words: float = said if said>0. else ear.length(id)
+		_gust = fposmod((words if words>0. else 3.)+.03,BEAT)
+		if _gust<.35: _gust += BEAT
+		_pauses = [BEAT,BEAT,BEAT,BEAT]
+	elif _gust>BEAT or _pauses.is_empty():
+		_gust = .35
+		_pauses = [BEAT,BEAT]
 
 ## The line is over or cut short. He is still there.
 func ends() -> void:
@@ -87,7 +119,8 @@ func _stops() -> void:
 	_he = false
 	_left = INF
 	_since = 0.
-	if not alone(): _gust = minf(_gust,randf_range(SOON.x,SOON.y))
+	if _pauses or _scene==BEFORE: pass	# It is on its beat, or holds its breath.
+	elif not alone(): _gust = minf(_gust,randf_range(SOON.x,SOON.y))
 	elif THANKS.has(_scene):
 		_tail = THANKS[_scene].duplicate()
 		_loud = CLEARLY
@@ -109,6 +142,7 @@ func opens(way: Dictionary) -> void:
 	_scene = ""
 	_stay(way)
 	_waits = true
+	_loud = OPENLY
 	_gust = CALLED[0]
 	_pauses = [CALLED[1]]
 
@@ -134,7 +168,13 @@ func answered(channel: String) -> void:
 ## How far the room steps back for somebody who listens into an open line. 1 is not at all.
 func listens() -> float:
 	if not on or _he or not _there or _since>=STAYS: return 1.
-	return .55 if _waits or THANKS.has(_scene) else .7
+	return .55 if _waits else (.42 if THANKS.has(_scene) else .7)
+
+## She pushes it back, and the spring of the clip takes it.
+func clips() -> void:
+	var given: Vector3 = ear.there.spot("pipe")
+	ear.there.strike(load(CLIPS),given if given!=Vector3.INF else CLIP,CLIPS_GAIN,2.2)
+	struck.emit("clip",given if given!=Vector3.INF else CLIP)
 
 ## The knock alone, without a word. That is all key T still brings in the end.
 func once(way: Dictionary) -> void:
@@ -166,7 +206,7 @@ func along(points: PackedVector3Array) -> void: _path = points
 
 func run(wait := 0.) -> void:
 	_run.clear()
-	if _path.size()<2: return
+	if _path.size()<2: _path = PackedVector3Array(WALL)
 	var length := 0.
 	for i in _path.size()-1: length += _path[i].distance_to(_path[i+1])
 	var count := maxi(2,roundi(length/RUN_STEP)+1)
@@ -217,8 +257,8 @@ func frame(dt: float) -> void:
 	if not alone(): _real()
 	if _he:
 		# So close to the end the last one speaks for itself.
-		if not alone() or _left>=1.1: _his()
-	elif _there and _since<STAYS: _his()
+		if not alone() or _left>=1.1: _his(_loud)
+	elif _there and _since<STAYS: _his(_loud)
 	elif _there:
 		_his(FADES[_going])
 		_going += 1
@@ -258,21 +298,22 @@ func _real() -> void:
 	if much<.05: return
 	var given: Vector3 = ear.there.spot("pipe")
 	var where: Vector3 = given if given!=Vector3.INF else (CLIP if ear.there.yard else ear.GUTTER)
-	# From the yard it is not behind a pane of glass.
-	ear._shot(REAL,much*REAL_GAIN*(2.4 if ear.there.yard else 1.)*randf_range(.82,1.1),where,2.5,1.,"weather")
+	# From the yard it is not behind a pane of glass. When he talks about it, it is this one.
+	ear._shot(REAL,much*REAL_GAIN*(2.4 if ear.there.yard else 1.5 if _loud==PLAINLY else 1.)*randf_range(.82,1.1),where,2.5,1.,"weather")
 	struck.emit("real",where)
 
 func _his(level := 1.) -> void:
 	level *= ear.there.left("pipe")
 	if level<.02 or not _he and (ear._muted or ear._silence>0. or ear._brief_quiet): return
-	if (_waits or _loud>1.) and not _told:
+	if _loud>1. and not _told:
 		_told = true
-		ear.sound_caption.emit(ear.DETAIL_TEXT.downspout)
+		ear.sound_caption.emit(PRINT.line if _waits else PRINT.outside if _scene==MINDS else PRINT.behind)
 	if box and ear.there.yard and _way.get("channel","")=="phone":
 		if _beside==Vector3.INF: _beside = _next_to_her()
 		ear.there.strike(ear._field(REAL),_beside,BESIDE_GAIN*level,1.,1.)
 		struck.emit("beside",_beside)
 		return
+	if ear.there.away and _way.get("channel","")=="radio": level *= lerpf(OPEN,1.,ear.there.shelter())
 	ear.there.through(_way,load(HIS % _way.get("pipe","phone")),HIS_GAIN*level)
 	struck.emit("his",_way.get("at",Vector3.INF))
 

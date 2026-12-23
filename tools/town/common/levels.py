@@ -20,8 +20,9 @@ OVER, TOP = 12., -3.
 # How loud the game plays a file: the largest factor in sound.gd and out_there.gd.
 # Everything else is played by a place, at arm's length and as recorded.
 GAIN = [(r"clack_town", .13), (r"clack_far", .17), (r"clack", .42), (r"twitch", .075), (r"pipe_run", .16), (r"pipe", .085),
-        (r"bolt", .62), (r"door$", .55), (r"engine", .5), (r"bridge_crash", .52), (r"bridge_bell", .34), (r"siren_rise", .30),
-        (r"radio_|blanket_|cup_", .30)]
+        (r"bolt", .62), (r"door$", .55), (r"engine", .5), (r"bridge_crash", 1.05), (r"bridge_bell", .56), (r"siren_", .60),
+        (r"radio_|blanket_|cup_", .30), (r"receiver_", .5),
+        (r"mains_out", .71)]  # Measured at the hook, where she stands when it falls.
 
 
 def db(x):

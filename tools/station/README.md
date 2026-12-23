@@ -150,6 +150,7 @@ Run `godot --headless --fixed-fps 60 --path game -s ../tools/station/validate.gd
 | `chair.gd`, `seat_camera.gd` | 48 approaches, swivel, lift and restore, lap visibility, steep turns, 15–144 Hz west approach |
 | `return_seat.gd`, `seating_reload.gd` | Movement, a lifted copy and the swivel of the chair on one save, and a chair that is still turning when it is saved |
 | `room_test.gd` | One drawing under the clock, its optional change and both states after a restore |
+| `town_room.gd` | The whole game, headless: pad, ticket, tin bus, tape deck, spillway board and tap plate in the night in the town and in an old one, and whose outline the window shows before and after the bus is safe |
 | `archive_access.gd`, `stencil_save.gd`, `tracks.gd` | Paper and handle access, both sides of saved changes, protected calls and edge-of-view suppression |
 | `payroll.gd`, `strike.gd` | Impressions, claim stages, rapid taps, lens and travel timing |
 | `test_patch.gd`, `test_carrier.gd` | All 36 combinations against an echo, the door behind the operator (when it may move, out of reach and view, the save, the panes, the way in and out), then both live campaign carrier routes with projected mouse input |

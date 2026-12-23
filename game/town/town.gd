@@ -28,6 +28,7 @@ var way := ""		# How the player came here.
 var shade := 0.
 var travelling := false
 var exposure := Atmosphere.EXPOSURE*1.05
+var calm := false	# The player has chosen Reduce flashes: what blinks swells instead.
 var log_sounds := false
 var plain_places := OS.get_environment("HWH_PLAIN_PLACES")!=""	# Gray rooms everywhere, for the test of the whole night.
 var _parts: Array[Node3D] = []	# Of the station. Hidden while the player is away.
@@ -39,6 +40,8 @@ var _next := ""		# The place that is fetched ahead,
 var _wanted: Array[String] = []	# what of it is still on its way,
 var _fetched: Array[Resource] = []	# and what is here.
 var _lit := false
+var _gas := false	# Pressed once, and it stays down until the next time.
+var _pressed := false
 var took := {}		# How long each place took to come up, in seconds. For tools.
 
 func _init() -> void:
@@ -228,6 +231,7 @@ func _move(new_way: String, data: Variant = null) -> bool:
 	player.restore({"at":place.to_global(stand.at),"yaw":float(stand.get("yaw",0.)),
 		"pitch":float(stand.get("pitch",0.)),"torch":bool(stand.get("torch",player.torch.visible))})
 	player.driven = place.drives()
+	_gas = false
 	if place.drives(): _drive(0.)
 	_tell()
 	_drop_ahead()
@@ -296,9 +300,23 @@ func _hold_light() -> void:
 	_lit = held
 
 func _drive(dt: float) -> void:
-	var wish: Vector2 = player.wish() if dt>0. else Vector2.ZERO
-	if dt>0.: place.steer(-wish.y,wish.x,dt)
+	if dt>0.:
+		var wish := _latched(player.wish())
+		place.steer(-wish.y,wish.x,dt)
 	player.ride(place.global_transform*place.seat())
+
+## Whoever has switched "Hold buttons down" off presses the gas once to drive and once
+## more to stop. The brake ends it, too.
+func _latched(wish: Vector2) -> Vector2:
+	if player.holds or not player.walking or player.cinematic: _gas = false
+	else:
+		var on := wish.y<(-.3 if _pressed else -.6)
+		if on and not _pressed: _gas = not _gas
+		_pressed = on
+		if wish.y>.3: _gas = false
+		elif _gas: wish.y = -1.
+		elif on: wish.y = 0.
+	return wish
 
 func _tell() -> void:
 	var room: Dictionary = place.inside(place.here())
@@ -321,7 +339,8 @@ func use(what: String) -> bool:
 		if sound: sound.ear.fx("locked")
 		return true
 	if Place.WAY in what and night and night.has_method("refuses") and night.refuses(what):
-		if sound: sound.ear.fx("locked")
+		# At her hands. The other one is fixed to the south door of the station.
+		if sound: sound.strike(sound.ear._field("locked"),Vector3.INF,.5)
 		return true
 	if place and Place.WAY in what and not travelling:
 		go(what)

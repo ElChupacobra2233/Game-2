@@ -18,12 +18,17 @@ uniform float specular = .5;
 uniform bool worn = false;
 uniform bool dyed = false;
 uniform vec2 slide = vec2(0.);
+// The label and the cassette card of the tape deck have a second print, so far below
+// the first. See make_town() in tools/desk/printshop.py.
+uniform float instead = 0.;
+const vec4 DECK = vec4(1222.,466.,1752.,850.)/2048.;
 // Grease, dust, hair lines, and how far the surface itself waves.
 uniform vec4 soil = vec4(.5,.5,.5,0.);
 varying vec3 part;
 varying vec3 part_normal;
 
 void vertex() {
+	if (instead>0. && all(greaterThan(UV,DECK.xy)) && all(lessThan(UV,DECK.zw))) UV.y += instead;
 	part = VERTEX;
 	part_normal = NORMAL;
 	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
