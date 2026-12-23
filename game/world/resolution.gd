@@ -70,7 +70,7 @@ func _start_over() -> void:
 	_began = 0.
 
 func _show() -> void:
-	if DisplayServer.get_name()!="headless": get_viewport().scaling_3d_scale = minf(scale,cap)
+	get_viewport().scaling_3d_scale = minf(scale,cap)
 
 func _process(_delta: float) -> void:
 	if not automatic or cap<1.: return

@@ -119,16 +119,19 @@ func run()->void:
 		if page==1:
 			g._command("cycle|limit")
 			check(g.prefs.limit==1 and m.widgets.limit.text=="30","Frame limit choice")
+			check(Engine.max_fps==30,"The engine keeps to it")
 			check(m.widgets.drawn.text=="Automatic","The computer chooses the resolution")
 			for share in ["100%","90%","80%","70%","60%"]:
 				g._command("cycle|drawn")
 				check(m.widgets.drawn.text==share and is_equal_approx(m.DRAWN[g.prefs.drawn]*100.,float(share)),"3D resolution "+share)
-				if proof: check(is_equal_approx(root.scaling_3d_scale,m.DRAWN[g.prefs.drawn]),"Drawn at "+share)
+				check(not g.resolution.automatic and is_equal_approx(root.scaling_3d_scale,m.DRAWN[g.prefs.drawn]),"Drawn at "+share)
 			g._command("cycle|drawn")
 			check(g.prefs.drawn==0 and is_equal_approx(root.scaling_3d_scale,1.),"Back to every pixel")
+			check(g.resolution.automatic,"The computer chooses again")
 			g._command("cycle|drawn")
 			g._command("defaults")
 			check(g.prefs.limit==0 and g.prefs.drawn==0,"Picture reset")
+			check(Engine.max_fps==0 and g.resolution.automatic,"The engine as well")
 		if page==3:
 			g._command("toggle|contrast")
 			g._command("toggle|stay")

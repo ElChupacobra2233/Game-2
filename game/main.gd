@@ -362,11 +362,11 @@ func _apply() -> void:
 			light.shadow_enabled = prefs.shadows
 			light.light_specular = Room.SHADOWED if prefs.shadows else .5
 	get_viewport().msaa_3d = Viewport.MSAA_4X if prefs.msaa else Viewport.MSAA_DISABLED
+	resolution.choose(Menu.DRAWN[prefs.drawn])
+	if applied_limit!=prefs.limit:
+		if applied_limit!=-1 or prefs.limit>0: Engine.max_fps=Menu.FPS[prefs.limit]
+		applied_limit=prefs.limit
 	if DisplayServer.get_name()!="headless":
-		resolution.choose(Menu.DRAWN[prefs.drawn])
-		if applied_limit!=prefs.limit:
-			if applied_limit!=-1 or prefs.limit>0: Engine.max_fps=Menu.FPS[prefs.limit]
-			applied_limit=prefs.limit
 		var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 		# The system has a button for this, too. Only a change of the option counts.
 		var asked:bool = applied_full!=int(prefs.fullscreen)
