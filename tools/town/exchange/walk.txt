@@ -23,6 +23,11 @@ wait .4
 expect goal headset
 use valley_key
 use cut_cord
+wait 1
+shot cord
+wait quiet
+use cut_cord!
+wait 1
 use sheet
 wait 1
 shot sheet
@@ -33,7 +38,7 @@ wait 1
 shot photo
 use photo65!
 use headset
-# Wrong man first, right words: he holds.
+# Wrong man first, right words: there is somebody ahead of him.
 use jack_1
 wait quiet
 say coming
@@ -89,6 +94,7 @@ expect goal last lamp
 use jack_7
 wait quiet
 shot seven
+shot names
 say coming
 wait quiet
 use jack_7

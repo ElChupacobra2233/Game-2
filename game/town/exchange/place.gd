@@ -41,6 +41,8 @@ var turned := false
 var sung := false	# The sirens have been heard to the end.
 var ringing := false	# The last lamp has come on.
 var _dark := 0.
+var pencilled := 0	# A bit for each lamp whose man has given his name.
+var torn := false	# The cord marked 0009 has come off in the hand.
 var freed := false	# The brass key has clicked. Until then nothing sounds, asks or helps.
 var _quiet := -1.	# Seconds since the child has said its last word.
 var _still := 0.
@@ -156,9 +158,15 @@ func use(what: String) -> bool:
 				night.tell("photo65")
 		"valley_key": _turn_key()
 		"cut_cord":
-			play("cut_cord",board.CUT)
-			night.tell("cut_cord")
-			board.swing()
+			if torn: _hold("cord")
+			elif _waiting or silent() or (ringing and not board.child_done): pass
+			else:
+				torn = true
+				play("cut_cord",board.CUT)
+				night.tell("cut_cord")
+				held = "cord"
+				night.say("exchange_cord")
+				_show()
 		"plate": pass
 		"raincoat": play("wet_cloth",shell.RAINCOAT)
 		"coats": play("dry_cloth",Vector3(-.9,1.3,here().z))
@@ -213,6 +221,7 @@ func _say(scene: String) -> void:
 func heard(scene: String) -> void:
 	if scene!=_waiting: return
 	_waiting = ""
+	if plugged>=0 and plugged<CHILD and scene=="line_"+CALLERS[plugged]: pencilled |= 1<<plugged
 	if scene=="line_seven_a": _quiet = maxf(_quiet,0.)
 	if plugged<0: return
 	if not told: night.offer(LAST if plugged==CHILD else COMING)
@@ -231,7 +240,7 @@ func _answer(word: String) -> bool:
 		# The right words to the wrong man. The board knows who called before him.
 		play("buzzer",board.jack(plugged))
 		board.nudge("sheet")
-		_say("line_hold_%d" % (MEN.find(CALLERS[plugged])+1))
+		_say("line_ahead_%d" % (MEN.find(CALLERS[plugged])+1))
 	else: _say("line_hold_%d" % (MEN.find(CALLERS[plugged])+1))
 	_show()
 	return true
@@ -349,13 +358,15 @@ func _show() -> void:
 	valley.show_state()
 
 func dump() -> Dictionary:
-	return {"aside":aside,"child":board.child_done,"cleared":cleared,"freed":freed,"opened":opened,"ringing":ringing,"sung":sung,"turned":turned}
+	return {"aside":aside,"child":board.child_done,"cleared":cleared,"freed":freed,"opened":opened,"pencilled":pencilled,"ringing":ringing,"sung":sung,"torn":torn,"turned":turned}
 
 func restore(data: Dictionary) -> void:
 	cleared = clampi(int(data.get("cleared",0)),0,6)
 	opened = bool(data.get("opened",false))
 	aside = bool(data.get("aside",false))
 	board.child_done = bool(data.get("child",false))
+	pencilled = int(data.get("pencilled",0))
+	torn = bool(data.get("torn",false))
 	ringing = bool(data.get("ringing",false))
 	turned = bool(data.get("turned",false))
 	freed = bool(data.get("freed",false))

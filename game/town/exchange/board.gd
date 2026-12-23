@@ -31,11 +31,11 @@ var _cord: MeshInstance3D
 var _plug: Node3D
 var _head: Node3D
 var _cut: Node3D
+var _names: Array[Node3D] = []	# In pencil, beside the lamps.
 var _sheet: Node3D
 var _photo: Node3D
 var _key: Node3D
 var _nudged := {}
-var _swung := 0.
 var _time := 0.
 var _out := 0.		# How far the plug has come, 0 in the shelf, 1 in the jack.
 var _last := 0
@@ -75,6 +75,7 @@ func build(owner_) -> void:
 	_sheet = _leaf("sheet",SHEET,Vector2(.216,.279))
 	_photo = _leaf("photo65",PHOTO,Vector2(.203,.152))
 	_plate()
+	_pencil()
 
 func _stand(still: Array, title: String, at: Vector3, yaw := 0.) -> void:
 	still.append([_models[title],Transform3D(Basis(Vector3.UP,yaw),at)])
@@ -125,7 +126,7 @@ func _lights() -> void:
 		add_child(lamp_)
 		_lamps.append(lamp_)
 		place._soft(self,jacks[i]+Vector3(0.,.008,.008),Vector3(.046,.048,.03),"jack_%d" % (i+1))
-		place.named("jack_%d" % (i+1),"14 WEST BENCH" if i==CHILD else "Lamp")
+		place.named("jack_%d" % (i+1),"DISPATCH" if i==CHILD else "Lamp")
 
 func _make_plug() -> void:
 	var parts := [["phenol",[[0.,.0],[.0062,.0],[.0062,.003],[.0053,.006],[.0053,.037],[.0046,.041],[.003,.0412]]],
@@ -168,6 +169,21 @@ func _leaf(id: String, at: Vector3, size: Vector2) -> Node3D:
 	place._soft(node,Vector3.ZERO,Vector3(size.x,size.y,.012),id)
 	return node
 
+## The player's own pencil on the strip over the lamp.
+func _pencil() -> void:
+	var words := {"tomas":"Ríos","pete":"Ames","wesley":"Du","joe":"Lim","manny":"Romero","glen":"Yates"}
+	for i in CHILD:
+		var word := Label3D.new()
+		word.text = words[place.CALLERS[i]]
+		word.pixel_size = .00016
+		word.font_size = 64
+		word.outline_size = 0
+		word.modulate = Color("2b2a2c")
+		var side := MIDDLE+(.125 if jacks[i].x>MIDDLE else -.125)
+		word.position = Vector3(clampf(jacks[i].x,side-.090,side+.090),jacks[i].y+.0318,jacks[i].z-.0005)
+		add_child(word)
+		_names.append(word)
+
 func _plate() -> void:
 	var label := Label3D.new()
 	label.text = "ALL VALLEY\nNOT WHILE A LINE IS HELD.\nCLEAR IN ORDER RECEIVED."
@@ -181,15 +197,12 @@ func _plate() -> void:
 ## Something that wants to be looked at moves for a moment.
 func nudge(what: String) -> void: _nudged[what] = 1.6
 
-func swing() -> void: _swung = 1.
-
 func frame(dt: float) -> void:
 	_time += dt
 	for what in _nudged.keys():
 		_nudged[what] -= dt
 		if _nudged[what]<=0.: _nudged.erase(what)
-	_swung = maxf(0.,_swung-dt*.35)
-	_cut.rotation.z = sin(_time*7.)*_swung*.25
+	_follow_cord(dt)
 	_head.rotation.y = sin(_time*19.)*.05*float(_nudged.has("headset"))
 	_key.rotation.z = lerp_angle(_key.rotation.z,-PI*.5 if place.turned else sin(_time*24.)*.05*float(_nudged.has("key")),minf(1.,dt*9.))
 	_follow(_sheet,"sheet",SHEET+(ASIDE if place.aside else Vector3.ZERO),.07 if place.aside else -.03,dt)
@@ -211,6 +224,16 @@ func _follow(node: Node3D, id: String, rest: Vector3, turn: float, dt: float) ->
 		goal = Transform3D(view*Basis(Vector3.RIGHT,-.12),place.eye()-view.z*(.33 if id=="sheet" else .27)-view.y*.012)
 	if node.transform.is_equal_approx(goal): return
 	node.transform = node.transform.interpolate_with(goal,1.-exp(-dt*11.))
+
+## The cord marked 0009 comes off a hand long, painted over at the end. Whoever
+## lays it down leaves it on the shelf.
+func _follow_cord(dt: float) -> void:
+	if not place.torn: return
+	var goal := Transform3D(Basis(Vector3.UP,1.2)*Basis(Vector3.RIGHT,-PI/2.),Vector3(MIDDLE-.21,SHELF+.012,FACE+.17))
+	if place.held=="cord":
+		var view: Basis = place.global_basis.inverse()*place.player.camera.global_basis
+		goal = Transform3D(view*Basis(Vector3.BACK,-.9),place.eye()-view.z*.30+view.x*-.07+view.y*.03)
+	if not _cut.transform.is_equal_approx(goal): _cut.transform = _cut.transform.interpolate_with(goal,1.-exp(-dt*9.))
 
 func _burn() -> void:
 	for i in 7:
@@ -271,6 +294,7 @@ func _tube(path: PackedVector3Array, radius: float) -> ArrayMesh:
 
 func show_state() -> void:
 	_head.visible = not place.headset
+	for i in CHILD: _names[i].visible = place.pencilled&(1<<i)>0
 	if _cord and not _cord.mesh:
 		_out = 0.
 		_draw_cord()
