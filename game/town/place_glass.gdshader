@@ -13,15 +13,15 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 n = normalize(mat3(INV_VIEW_MATRIX)*NORMAL), v = normalize(mat3(INV_VIEW_MATRIX)*VIEW);
+	vec3 n = place_into(normalize(mat3(INV_VIEW_MATRIX)*NORMAL)), v = place_into(normalize(mat3(INV_VIEW_MATRIX)*VIEW));
 	vec3 r = reflect(-v,n);
 	PlaceLight light = place_lit(place_at,n,n,r);
 	float facing = clamp(dot(n,v),.02,1.);
 	float mirror = .04+.96*pow(1.-facing,5.);
 	vec3 seen = place_mix(place_polish(place_at,r,rough,1.,light.toward),light.tone)*mirror+place_shine(place_at,n,v,rough,vec3(.04),light);
-	vec3 from = place_at+place_plan[0].xyz;
+	vec3 from = place_world(place_at);
 	vec3 beam = torch_falling(from);
-	vec3 l = normalize(torch_at.xyz-from), h = normalize(l+v);
+	vec3 l = place_into(normalize(torch_at.xyz-from)), h = normalize(l+v);
 	float a = rough*rough+.022;
 	seen += beam*max(dot(n,l),0.)*min(place_facet(clamp(dot(n,h),0.,1.),a),60.)*mirror*.8;
 	float dirt = haze*(1.+2.*pow(1.-facing,2.))*mix(.6,1.4,COLOR.r);

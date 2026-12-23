@@ -50,7 +50,7 @@ func tick(dt:float) -> void:
 		current = queue.pop_front()
 		_start_frame = Engine.get_process_frames()
 		if current.speaker=="" and made.is_valid() and made.call(current.id): remaining = sound.length(current.id)
-		elif channel_of.is_valid(): remaining = sound.voice(current.id,current.speaker,channel_of.call(current.id))
+		elif channel_of.is_valid(): remaining = sound.voice(current.id,current.speaker,channel_of.call(current.id),queue.is_empty() or queue[0].speaker!=current.speaker)
 		else: remaining = sound.voice(current.id)
 		if not current.get("logged",false):
 			started.emit(current.id,current.speaker,current.text)

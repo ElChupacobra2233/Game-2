@@ -65,7 +65,7 @@ func build(at: Node3D, sky := true) -> void:
 	headlights(Vector3.ZERO,Vector3.FORWARD,0.)
 	if sky: _sky()
 	_beam(-1,.62,.42)
-	for k in 2: _beam(-2-k,.70,1.,26.)
+	for k in 2: _beam(-2-k,.70,.17,26.)
 	_finish.call_deferred()
 
 func _exit_tree() -> void:
@@ -111,7 +111,7 @@ func _beam(which: int, wide: float, gain := 1., reach := 15.) -> void:
 	var cone := ArrayMesh.new()
 	cone.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	cone.custom_aabb = AABB(Vector3.ONE*-500.,Vector3.ONE*1000.)
-	var it := _add(cone,"Beam",finish("beam",{"which":which,"gain":gain,"reach":reach,"wide":wide,"weather":STORM+"weather.png"},-1))
+	var it := _add(cone,"Beam",finish("beam",{"which":which,"gain":gain,"reach":reach,"wide":wide,"weather":AIR+"noise.png"},-1))
 	it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _sky() -> void:
@@ -138,13 +138,13 @@ func finish(shader: String, values := {}, priority := 0) -> ShaderMaterial:
 ## Colour and relief as tools/storm/lot_kit.py writes them: path_sheet.png and
 ## path_relief.png. Baked says that shade.py has written what each corner sees.
 func solid(path: String, baked := false, values := {}) -> ShaderMaterial:
-	return finish("solid",{"sheet":path+"_sheet.png","relief":path+"_relief.png","weather":STORM+"weather.png","baked":baked}.merged(values,true))
+	return finish("solid",{"sheet":path+"_sheet.png","relief":path+"_relief.png","weather":AIR+"noise.png","baked":baked}.merged(values,true))
 
 ## A finish without a sheet, for gray boxes and for posts. Colour is as on a
 ## screen. Values as in air/plain.gdshader: rough, metal, film, grain, rain, glow.
 func plain(colour := Color(.4,.4,.4), values := {}) -> ShaderMaterial:
 	var l := colour.srgb_to_linear()
-	return finish("plain",{"weather":STORM+"weather.png","tint":Vector3(l.r,l.g,l.b)}.merged(values,true))
+	return finish("plain",{"weather":AIR+"noise.png","tint":Vector3(l.r,l.g,l.b)}.merged(values,true))
 
 # Roads, ground and water. ----------------------------------------------------
 
@@ -163,7 +163,7 @@ func road(points: Array, options := {}) -> Road:
 ## path_lie and path_light, .png. The mesh is walked on, and rain lands on it.
 func ground(mesh: Mesh, path: String, values := {}, walked := "asphalt", pose := Transform3D.IDENTITY) -> MeshInstance3D:
 	var sheets := {"tiles":AIR+"ground_tiles.webp","reliefs":AIR+"ground_relief.webp","stuff":path+"_stuff.png","lie":path+"_lie.png",
-		"light_":path+"_light.png","weather":STORM+"weather.png","ring":STORM+"flood_ring.png"}.merged(values,true)
+		"light_":path+"_light.png","weather":AIR+"noise.png","ring":STORM+"flood_ring.png"}.merged(values,true)
 	var it := _add(mesh,"Ground",finish("ground",sheets),pose.origin)
 	it.transform = pose
 	it.material_override.next_pass = finish("mirror",sheets,-9)
@@ -217,7 +217,7 @@ func river(points: Array, width: float, speed := 1.6, values := {}) -> MeshInsta
 	return _water(sheet.commit(),points[0].y,{"speed":speed}.merged(values,true))
 
 func _water(mesh: Mesh, _level: float, values: Dictionary) -> MeshInstance3D:
-	var it := _add(mesh,"Water",finish("water",{"weather":STORM+"weather.png","ring":STORM+"flood_ring.png"}.merged(values),-9))
+	var it := _add(mesh,"Water",finish("water",{"weather":AIR+"noise.png","ring":STORM+"flood_ring.png"}.merged(values),-9))
 	it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	rain_on(mesh)
 	return it

@@ -1,8 +1,11 @@
 """Millimetre-scale checks for the desk telephone art and its grip."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 import numpy as np
 from PIL import Image
 
+import caps
 import model
 import telephone
 import printshop
@@ -49,6 +52,32 @@ class Telephone(TestCase):
             tail -= [0., .064, .069]
             self.assertTrue(np.all(tail.min(0) <= centre[-1]))
             self.assertTrue(np.all(tail.max(0) >= centre[-1]))
+
+    def test_lids(self):
+        # The operator looks straight into both ends of a lifted receiver, so
+        # no light may lean on the flat faces there. Running caps.py again
+        # must not change the model.
+        doc, data = caps.load(caps.MODEL)
+        nodes = {node.get("name"): node for node in doc["nodes"]}
+        for name, (yaw, height) in caps.SETS.items():
+            part = doc["meshes"][nodes[name]["mesh"]]["primitives"][0]
+            points, normals = (caps.read(doc, data, part["attributes"][key]) @ caps.turn(yaw, "y") for key in ("POSITION", "NORMAL"))
+            faces = caps.read(doc, data, part["indices"]).reshape(-1, 3)
+            for side in (-1, 1):
+                tilt = caps.turn(-side*caps.LEAN, "z")
+                here = ((points-[side*.094, -.020, 0.]) @ tilt)[faces]
+                area = .5*np.cross(here[:, 1]-here[:, 0], here[:, 2]-here[:, 0])
+                flat = area[:, 1] < -np.cos(np.radians(.9))*np.linalg.norm(area, axis=1)
+                flat &= (here[..., 1].max(1) < height) & (np.hypot(here[..., 0], here[..., 2]).max(1) < .036)
+                light = (normals @ tilt)[faces[flat]][..., 1]
+                self.assertLess(np.degrees(np.arccos(np.clip(-light, -1., 1.))).max(), .1, name)
+                lid = flat & (here[..., 1].max(1) < here[flat][..., 1].min()+.0001)
+                self.assertGreater(-area[lid, 1].sum(), np.pi*.021**2, name)
+        with TemporaryDirectory() as folder:
+            again = Path(folder)/"console.glb"
+            again.write_bytes(caps.MODEL.read_bytes())
+            caps.flatten(again)
+            self.assertEqual(again.read_bytes(), caps.MODEL.read_bytes())
 
     def test_log_clearance(self):
         # Project the actual scarlet coil into the coordinate system of

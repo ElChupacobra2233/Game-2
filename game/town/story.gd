@@ -138,7 +138,7 @@ var _known := 0
 
 func _init() -> void:
 	_clips = _book(TAPES)
-	_clips.merge(_book(LINES),true)
+	for book in [_book(LINES),lines()]: _clips.merge(book,true)
 	for scene in _clips:
 		for i in _clips[scene].size():
 			var row: Dictionary = _clips[scene][i]
@@ -158,6 +158,9 @@ static func _book(path: String) -> Dictionary:
 
 # What a night fills in. -------------------------------------------------------
 
+## Lines that a night brings along beside those of the script.
+func lines() -> Dictionary: return {}
+
 ## Once for a new night, before anything else. There is no host yet.
 func opening() -> void: pass
 
@@ -168,6 +171,9 @@ func goal() -> String: return ""
 
 ## Up to three scenes: he asks back, names the spot, says it outright. "" is silence.
 func hints() -> Array: return []
+
+## The keys that stand small under the goal while they are new: "help", "replay".
+func keys() -> Array: return []
 
 ## The scene that key R plays.
 func tape() -> String: return state.last_red
@@ -402,6 +408,7 @@ func help() -> bool:
 
 ## The place is asked first. An empty answer lets the night's own stand.
 func _hint(asked: bool) -> bool:
+	_for_this_goal()
 	var there = host.get("town") if host!=null and state.place else null
 	var scenes: Array = there.hints() if there else []
 	if scenes.is_empty(): scenes = hints()
@@ -474,7 +481,7 @@ func _leave_line() -> void:
 func _open_line(phone: String, number: String) -> void:
 	works.talk = {"phone":phone}
 	works.leaves = false
-	state.contact = "red" if phone=="red" else number
+	state.contact = "red" if phone=="red" else number if number else "beige"
 
 func _lift(phone: String) -> void:
 	if works.talk.get("phone","")==phone: return

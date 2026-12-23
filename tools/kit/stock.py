@@ -38,9 +38,9 @@ def part(c, rough=.6, metal=0., grain="plain", thin=0., cast=True):
     return {"kind": "part", "colour": colour(c).tolist(), "rough": rough, "metal": metal, "grain": grain, "thin": thin, "cast": cast}
 
 
-def printed(rough=.7, thin=0., relief=1.):
-    """Whatever is cut out of the atlas of the place (prints.py)."""
-    return {"kind": "print", "rough": rough, "thin": thin, "relief": relief, "cast": True}
+def printed(rough=.7, thin=0., relief=1., atlas=""):
+    """Whatever is cut out of the atlas of the place (prints.py), or out of another one."""
+    return {"kind": "print", "rough": rough, "thin": thin, "relief": relief, "cast": True, "atlas": atlas}
 
 
 def glass(tint=(.92, .97, .95), rough=.06, haze=.04):
@@ -98,7 +98,8 @@ def albedo(stock, known=None):
     """Linear colour that a stock gives back to the light."""
     known = means() if known is None else known
     if stock["kind"] == "laid":
-        return np.clip(np.asarray(known.get(stock["sheet"], [.25, .23, .2]))*linear(stock["tint"]), .01, .9)
+        mean = known.get(stock["sheet"], known.get(stock["sheet"].split("/")[-1], [.25, .23, .2]))
+        return np.clip(np.asarray(mean)*linear(stock["tint"]), .01, .9)
     if stock["kind"] == "part":
         return np.clip(linear(stock["colour"])*(1.-.35*stock["metal"]), .01, .9)
     if stock["kind"] == "print":

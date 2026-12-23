@@ -325,6 +325,23 @@ def weave(s, threads, twill=0):
     return h.astype(F), np.where(top, a[i % nx], b[j % ny]).astype(F) * .25, top
 
 
+def serge(s, threads, nap=1.):
+    """Thick wool in twill: ribs of four threads that run up to the right, felted over by
+    a short nap. Height, tone and how much of the nap stands up."""
+    u = s.x / s.size[0] * threads + .16 * s.noise(.05, .004, 1.)
+    v = s.y / s.size[1] * threads + .16 * s.noise(.05, .004, 1.)
+    i, j = np.floor(u).astype(int), np.floor(v).astype(int)
+    rib = .5 + .5 * np.sin(2 * pi * (u + v) / 4)
+    warp, weft = np.sin(pi * (u - np.floor(u))), np.sin(pi * (v - np.floor(v)))
+    over = np.clip((rib - .28) * 3., 0, 1)
+    h = over * (.45 + .55 * warp) + (1 - over) * .42 * weft
+    a, b = s.rng.normal(0, 1, threads), s.rng.normal(0, 1, threads)
+    tone = over * a[i % threads] + (1 - over) * b[j % threads]
+    fuzz = np.clip(.5 + .30 * s.noise(.0016, .0007, .2) + .24 * s.noise(.007, .002, .6), 0, 1) * nap
+    h = h * (1 - .30 * fuzz) + .30 * fuzz
+    return h.astype(F), (tone * .5).astype(F), fuzz.astype(F)
+
+
 # --- Walls and ceilings -------------------------------------------------------
 
 def plaster():
@@ -643,17 +660,26 @@ def bedlinen():
     save(OUT/'bedlinen', s, c, np.full(s.shape, .90, F), h.astype(F), np.clip(1. - .08 * np.maximum(-soft, 0), 0, 1))
 
 
+def felted(s, c, threads):
+    """Colour and relief of a thick wool blanket, milled until the weave is only guessed:
+    a soft cloudy nap, pale single hairs, and the ribs of the twill underneath."""
+    h, tone, fuzz = serge(s, threads)
+    low = .5 * s.noise(.16, .02, 1.6) + .5 * s.noise(.05, .008, 1.5)
+    nap = s.noise(.0030, .0008, .7)
+    tuft = s.noise(.011, .0035, .9)
+    c = c * (1. + .070 * low + .055 * tuft + .075 * nap + .012 * tone + .055 * (h - .5))[..., None]
+    area = s.size[0] * s.size[1] / .384
+    c = cover(c, c * 1.55 + .012, s.scratches(int(9000 * area), (.001, .006), (.00016, .0003), .7, 1.6, bow=.45) * .22)
+    c = cover(c, c * .62, s.scratches(int(5000 * area), (.001, .005), (.00016, .0003), .2, 1.6, bow=.45) * .30)
+    c = cover(c, rgb('b4b1a6'), s.scratches(int(420 * area), (.004, .018), (.00016, .0003), .7, 1.6, bow=.5) * .55)
+    return np.maximum(c, .002), (h * .00006 + nap * .00005 + tuft * .00006 + low * .00045).astype(F), h
+
+
 def blanket():
-    """Gray army wool: twill under a felted nap with lint and stray hairs."""
+    """Gray army wool, felted: a cloudy nap and a stray hair here and there."""
     s = Sheet(.50, .50, 1024, 1024, 19650120)
-    h, tone, top = weave(s, (220, 220), twill=3)
-    nap = s.noise(.004, .0012, .5)
-    hair = s.scratches(900, (.004, .022), (.00035, .0006), .7, 1.6, bow=.35)
-    c = flat(s, '5e5f5e') * (1. + .11 * tone + .10 * nap + .08 * s.noise(.2, .02, 1.4))[..., None]
-    c = c * (.70 + .30 * h)[..., None]
-    c = cover(c, rgb('9b9a94'), hair * .45)
-    c = cover(c, rgb('2f2d2b'), s.scratches(200, (.003, .014), (.0003, .0006), .2, 1.6, bow=.35) * .5)
-    save(OUT/'blanket', s, np.maximum(c, .002), np.full(s.shape, .97, F), h * .00022 + nap * .00013 + hair * .00018, np.clip(.62 + .38 * h, 0, 1))
+    c, height, h = felted(s, flat(s, '5e5f5e'), 240)
+    save(OUT/'blanket', s, c, np.full(s.shape, .97, F), height, np.clip(.86 + .14 * h, 0, 1))
 
 
 def chenille():

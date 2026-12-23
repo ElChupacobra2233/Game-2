@@ -10,11 +10,16 @@ const FIBERS := preload("res://desk/hand_fibers.png")
 const DERMIS := preload("res://desk/pencil/dermis.png")
 const WRIST := Vector3(.0265,.0355,.0745)
 const PARTS := ["Palm","Nail","Shirt","Cuff","Wool"]
+# The neutral arm behind the hand.
+const FOREARM := Basis(Vector3.UP,.419)
 # How the right and the left hand lie on the handle, as a turn about it: over
-# the set on its hook, and at the ear. The fingers go over the far side and the
+# the set on its hook, and at the ear. The fingers go round the far side and the
 # thumb stays on the near one.
 const TAKE_ROLL := Vector2(.72,.32)
-const HOLD_ROLL := Vector2(-.45,-.45)
+const HOLD_ROLL := Vector2(.45,-.45)
+# Halfway to the ear the hand is this far tipped back. The wrist is then straight
+# and the ear piece of the red set swings past below the sleeve.
+const TIPPED := .35
 # With the keypad in view the fingers would be out of the picture and the hand on
 # the keys, so there it lies on the near side of the handle.
 const KEYPAD_ROLL := -.20
@@ -54,7 +59,7 @@ func _ready() -> void:
 		var key: String = _hand.mesh.surface_get_material(i).resource_name
 		var mat := Flesh.finish(SURFACE,key)
 		mat.set_shader_parameter("joint",WRIST)
-		mat.set_shader_parameter("arm",Basis(Vector3.UP,.419).z)
+		mat.set_shader_parameter("arm",FOREARM.z)
 		Flesh.hinge(mat,"red")
 		_materials[key] = mat
 		_hand.set_surface_override_material(i,mat)
@@ -120,7 +125,7 @@ func breathe(delta: float, lift: float, motion: float, danger: float, quiet: boo
 func _set_cuff(orientation: Basis) -> void:
 	# Keep the first fold on the proximal side of the wrist even when
 	# the elbow moves past the camera during an oblique reach.
-	var neutral:=Basis(Vector3.UP,.419).z
+	var neutral := FOREARM.z
 	var angle:=neutral.angle_to(orientation.z)
 	if angle>.82:
 		var limited:=neutral.slerp(orientation.z,.82/angle)
@@ -132,23 +137,50 @@ func _set_cuff(orientation: Basis) -> void:
 		_materials[key].set_shader_parameter("hem",orientation)
 		_materials[key].set_shader_parameter("joint",_sleeve.position)
 
+## How the hand lies on the handle, that far on its way from the hook to the ear.
+func _lie(phone: Dictionary, way: float) -> Basis:
+	if phone.side<0.:
+		return Basis(Vector3.RIGHT,lerpf(lerpf(TAKE_ROLL.y,KEYPAD_ROLL,_over),HOLD_ROLL.y-.067*_pressure,way))
+	# The red set lies with its plug towards the left hand and hangs from the
+	# ear by the other end. It changes ends under the open hand, which lies
+	# squarely on it halfway.
+	var roll := lerpf(TAKE_ROLL.x,HOLD_ROLL.x+.067*_pressure,way)*(1.-sin(PI*way))
+	return Basis(Vector3.RIGHT,roll)*Basis(Vector3.UP,PI*way)
+
+## What turns evenly from one pose to the other. Only the red hand tips against it.
+func _steady(phone: Dictionary, way: float) -> Basis:
+	return _lie(phone,way)*Basis(Vector3.RIGHT,-TIPPED*sin(PI*way)*maxf(0.,phone.side))
+
+## The next pose of a receiver between its hook and the ear. The hand leads and
+## the casting follows. On the way up the forearm turns the thumb over the top
+## and on the way down back again, even where the other way round is shorter:
+## that one would take the elbow through the operator.
+func bring(phone: Dictionary, receiver: Basis, end: Basis, before: float, up: bool) -> Basis:
+	var axis: Basis = phone.axis
+	var sense := 1. if up else -1.
+	var left := 1.-before if up else before
+	var share := clampf(sense*(phone.way-before)/maxf(left,.000001),0.,1.)
+	var hand := (receiver*axis).orthonormalized()*_steady(phone,before)
+	var goal := (end*axis).orthonormalized()*_steady(phone,1. if up else 0.)
+	if left>=1.: phone.about = hand*(FOREARM.z*Vector3(phone.side,1.,1.))*-phone.side
+	var turn := (goal*hand.inverse()).get_rotation_quaternion()
+	if turn.w<0.: turn = -turn
+	var angle := turn.get_angle()
+	if angle>.01:
+		# Keep turning the same way when the operator looks round meanwhile.
+		var about := turn.get_axis().normalized()*sense
+		if about.dot(phone.about)<0. and TAU-angle<TAU*left:
+			about = -about
+			angle = TAU-angle
+		phone.about = about
+		hand = Basis(about*sense,angle*share)*hand
+	else:
+		hand = hand.slerp(goal,share)
+	return (hand*_steady(phone,phone.way).inverse()*axis.inverse()).orthonormalized().scaled(Vector3.ONE*phone.casting)
+
 func _pose(phone: Dictionary, receiver: Transform3D) -> Transform3D:
 	var target := receiver*Transform3D(phone.axis,Vector3(0,.024,0))
-	var along := target.basis.orthonormalized()
-	var up := smoothstep(.0,.93,phone.lift)
-	if phone.side<0. or phone.lift<=.0:
-		var roll := lerpf(lerpf(TAKE_ROLL.y,KEYPAD_ROLL,_over),HOLD_ROLL.y-.067*_pressure,up) if phone.side<0. else TAKE_ROLL.x
-		target.basis = along*Basis(Vector3.RIGHT,roll)
-		return target
-	# The red set lies with its plug towards the left hand and hangs from the
-	# ear by the other end. It changes ends under the open hand on the way up,
-	# while the hand itself makes no more than a quarter turn.
-	var take := (phone.hooked as Basis).orthonormalized()*Basis(Vector3.RIGHT,TAKE_ROLL.x)
-	var hold := (phone.held as Basis).orthonormalized()*Basis(Vector3.UP,PI)*Basis(Vector3.RIGHT,HOLD_ROLL.x-.067*_pressure)
-	var way := Basis(take.get_rotation_quaternion().slerp(hold.get_rotation_quaternion(),up))
-	# The palm stays flat on the handle all the time.
-	var flat := (way.y-along.x*way.y.dot(along.x)).normalized()
-	target.basis = Basis(Quaternion(way.y,flat))*way
+	target.basis = target.basis.orthonormalized()*_lie(phone,phone.way)
 	return target
 
 static func _over_table(point: Vector3) -> float:
@@ -206,7 +238,6 @@ func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 	global_transform = target
 	_rig.scale = Vector3(side,1.,1.)
 	var joint := _rig.to_global(WRIST)
-	var rest_axis := Basis(Vector3.UP,.419)
 	# While reaching across the desk, support the forearm above its front
 	# edge. Let the elbow drop close to the ribs as the hand comes back.
 	var supported := _over_table(joint)*(1.-smoothstep(.92,1.15,joint.y))
@@ -219,8 +250,7 @@ func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 	at.y = minf(at.y,wrist.y-lerpf(.075,.14,returning))
 	var elbow := camera.to_global(at.lerp(ELBOW[2],over)*Vector3(side,1.,1.))
 	var desired := (_rig.global_basis.inverse()*(elbow-joint)).normalized()
-	# While the red set turns in the open hand the wrist gives way.
-	_set_cuff(Basis(Quaternion(rest_axis.z,rest_axis.z.slerp(desired,.6+.4*slack)))*rest_axis)
+	_set_cuff(Basis(Quaternion(FOREARM.z,FOREARM.z.slerp(desired,.6)))*FOREARM)
 	var axis := _sleeve.global_basis.inverse()*(elbow-_sleeve.global_position)-Vector3.BACK*.062
 	var dir := axis.normalized()
 	var sag := camera.global_basis*Vector3(.012*side,lerpf(-.024,-.034,returning),.046)
