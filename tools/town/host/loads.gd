@@ -185,7 +185,14 @@ func _in_the_dark():
 	while not _waits("there:yard") and Time.get_ticks_msec()-from<40000:
 		if g.dialogue.busy(): g.dialogue.skip()
 		await process_frame
-	# She walks past it while he is still telling her the way.
+	# The key for asking him stands there until she has done it once. She walks past the coat
+	# while he is still telling her the way.
+	await quiet()
+	await frames(3)
+	if not "help" in g.host._keys(): fail("in the dark hall no key stands there for asking him")
+	await key(KEY_T)
+	await frames(2)
+	if g.host._teaches_help(): fail("she has asked him, and is still told how")
 	g.player.position = Vector3(.1,.005,4.8)
 	g.player.face(PI,0.)
 	await hold(KEY_W,.9)

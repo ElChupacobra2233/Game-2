@@ -8,9 +8,11 @@ extends "shots.gd"
 ##
 ## ONLY=desk,window takes only pictures with one of these in their names.
 
+const Plain := preload("res://town/hub_plain.gd")
+var _between: Vector3 = (Plain.THINGS.flashlight[0]+Plain.THINGS.handset[0])*.5	# The two hang side by side.
 ## A name, the step that she is at, where she stands (or in the chair), what she looks at,
 ## and whether her light burns.
-const LOOKS := [
+var LOOKS := [
 	["inside_the_front_door","ring:intro_first",Vector3(0.,.005,6.9),Vector3(0.,1.2,0.),false],
 	["desk_first_ring","ring:intro_first",Vector3(.1,.005,2.6),Vector3(-.1,.75,-.4),false],
 	["speaker_key","use:speaker",null,"speaker",false],
@@ -18,7 +20,7 @@ const LOOKS := [
 	["sheet","use:sheet",null,"sheet",false],
 	["truck_in_the_window","look:window",null,Vector3(2.9,.8,-2.4),false],
 	["lights_just_gone","use:flashlight",null,Vector3(.35,1.,-1.2),false],
-	["flashlight_and_radio","use:flashlight",Vector3(.25,.005,4.45),Vector3(-.85,1.42,4.46),false],
+	["flashlight_and_radio","use:flashlight",Vector3(.25,.005,_between.z),_between,false],
 	["back_of_the_room_dark","did:torch",Vector3(-.2,.005,5.1),Vector3(.15,.95,0.),true],
 	["line_room_shut","ring:cal_ten",Vector3(-.35,.005,4.3),Vector3(1.05,1.15,5.75),true],
 	["hall_and_south_door","",Vector3(.1,.005,4.4),Vector3(0.,1.15,8.),true],
