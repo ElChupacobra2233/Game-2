@@ -344,7 +344,7 @@ def make_watcher(again=False):
     g, y = kept('watcher_legs', legs, again)
     d = sew.Cloth(wardrobe.trousers(wardrobe.TROUSERS), wardrobe.trouser_seams(wardrobe.TROUSERS), float(g), density=.45)
     d.place(wardrobe.lay_trousers(wardrobe.TROUSERS, body.SPREAD))
-    low = d.tri[(y[d.part[d.tri]][..., 1].min(1) < .47) & (y[d.part[d.tri]][..., 1].max(1) > .06)]
+    low = d.tri[(y[d.part[d.tri]][..., 1].min(1) < .60) & (y[d.part[d.tri]][..., 1].max(1) > .06)]        # as high as the hem is hitched up
     j, fr = body.joints(pose)       # under the coat they keep close to the leg
     for k in 'lr':
         i = np.flatnonzero((np.abs(y - j['knee_' + k])[:, 0] < np.abs(y - j['knee_' + 'rl'['lr'.index(k)]])[:, 0]) & (y[:, 1] > .36) & (y[:, 1] < .60))
