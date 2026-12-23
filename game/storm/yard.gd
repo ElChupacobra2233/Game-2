@@ -26,6 +26,9 @@ func _south() -> void:
 	finish.set_shader_parameter("light",preload("res://storm/box_south_light.png"))
 	var stock := SOUTH.instantiate()
 	_world._mirror(_world._add(stock.get_node("SouthYard").mesh,"South entrance",finish))
+	# It hangs on its own hinge. Whoever opens it turns the twin in the water too.
+	var leaf: MeshInstance3D = stock.get_node("ShedDoor")
+	_world._mirror(_world._add(leaf.mesh,"ShedDoor",finish,leaf.position)).name = "ShedDoorReflection"
 	stock.free()
 	stock = LINES.instantiate()
 	var fence: ShaderMaterial = _world._weather("fence",true)
