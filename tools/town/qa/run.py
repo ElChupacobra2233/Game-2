@@ -32,6 +32,7 @@ STAGES = {
     "story": [sys.executable, "tools/town/qa/story.py"],  # After the night, which says what is heard.
     "direction": [*GODOT, "../tools/town/qa/moments.gd", "--", "direction"],
     "time": [*GODOT, "../tools/town/qa/moments.gd", "--", "time"],
+    "look": [*GODOT, "../tools/town/test_look.gd"],
     "travel": [*GODOT, "../tools/town/qa/travel.gd"],
     "warm": [*GODOT, "../tools/town/qa/warm.gd"],
     "pins": [*GODOT, "../tools/map/town_pins.gd"],
