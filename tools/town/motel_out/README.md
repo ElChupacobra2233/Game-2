@@ -21,6 +21,7 @@ key board whose nine is a six, room six, and the way back with Ora holding the f
     tools/town/motel_out/check.sh                                   # without a screen, half a minute
 
     tools/town/motel_out/station.sh first                           # the whole game, ALICE=1 LOADS=1 TO=end stand in host.gd
+    ENDING=out FPS=30 tools/town/host/run.sh bot.gd 400              # the same by the common bot, with tools/town/motel/solve.gd
     FPS=0 HEAR=$PWD/build/town/hear tools/town/motel_out/station.sh hear        # five minutes, with nothing else running
     ~/.venv-kit/bin/python tools/town/common/hear.py build/town/hear motel      # levels, gaps, clicks from door six to the truck
 
