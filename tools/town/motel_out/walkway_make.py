@@ -78,12 +78,17 @@ class Plain:
     def at(self,name,u,v): return np.stack(np.broadcast_arrays(u,v),-1)
 
 def ground():
-    m = Mesh(Plain())
+    """In pieces, so that what lies behind one is not worked out. The bed of the
+    river ends where nobody sees it any more."""
+    out = []
     far = np.r_[26.,29.,33.,38.,44.,51.,59.,68.,78.,89.,101.,114.,128.,142.,156.,170.]
     x = np.r_[-far[::-1],np.linspace(-24.3,24.3,28),far]
-    d = np.r_[-5.,-3.8,-2.9,-2.4,-2.,-1.6,-1.2,-.8,-.4,0.,.5,2.,5.,9.,14.,18.,23.,29.,37.,47.,60.,78.,100.]
+    d = np.r_[-3.0,-2.4,-2.,-1.6,-1.2,-.8,-.4,0.,.5,2.,5.,9.,14.,18.,23.,29.,37.,47.,60.,78.,100.]
     for side in (-1.,1.):
-        X,D = np.meshgrid(x,d)
+      for part,(i,j) in enumerate(((0,17),(16,44),(43,60))):
+        m = Mesh(Plain())
+        out.append(("Ground%d%d"%(side>0.,part),m))
+        X,D = np.meshgrid(x[i:j],d)
         Z = course(X)+side*(NEAR+D)
         Y = height(X,Z)
         flat = (np.abs(X)<21.5)&(D>=0.)&(D<(24. if side<0. else 13.))
@@ -94,7 +99,7 @@ def ground():
         n = np.where(flat[...,None],UP,n)
         u,v = sheet_at(X,Z)
         m._quads(p,n,np.broadcast_to([1.,0.,0.],p.shape),np.stack([u,v],-1))
-    return m
+    return out
 
 def ground_sheets(n=1024):
     px = (np.arange(n)+.5)/n
@@ -124,17 +129,23 @@ def ground_sheets(n=1024):
     mud = np.clip((1.-paved)*(1.-gravel)*(1.-grass),0.,1.)
     leaves = np.clip((1.-paved)*smooth(9.,22.,d)*.8+paved*(smooth(.60,.74,b)*.75*np.where(south,smooth(3.,9.,-X)+.3*smooth(.62,.7,a),smooth(13.5,18.,ax)+.25*smooth(.62,.7,a))),0.,1.)
     grass,mud = grass*(1.-leaves),mud*(1.-leaves)
-    slab = (ax<1.85)*(d<1.35)*(d>-.6)+((X>3.6)&(X<14.2)&(Z>20.5)&(Z<32.3))*1.
+    slab = (ax<1.72)*(d<1.0)*(d>-.6)+((X>4.2+.5*(b-.5))&(X<14.2)&(Z>20.5)&(Z<32.3))*1.
     keep = 1.-slab
     crack = np.clip(paved*crack*(1.-gravel)*keep,0.,1.)
     # Water in whatever is low.
     low = .55*cloud(X,Z,6.5,9,2)+.30*cloud(X,Z,2.6,10,2)+.15*c
-    high = np.interp(low,[.40,.50,.56,.62,.70],[.36,.46,.53,.60,.67])
-    high = np.where(south,high+.045*tracks+.02,high)*paved+(1.-paved)*(.40+.17*tracks*way+.10*way*smooth(.5,.62,low))
+    high = np.interp(low,[.30,.46,.56,.64,.74],[.33,.445,.50,.545,.60])
+    high = np.where(south,high+.05*tracks+.012,high)
+    # Whoever arrives stands on the crown of the yard.
+    high -= .055*south*np.exp(-((X-.2)/2.4)**4-((Z-25.)/3.2)**4)
+    high = high*paved+(1.-paved)*(.25+.30*tracks*way+.22*way*smooth(.5,.62,low))
     high = np.where(slab>0.,.44,high)
     high = np.where(d<.5,np.minimum(high,.42),high)
-    lie = np.dstack([high,np.clip(tracks*.95+paved*.25*smooth(.4,.7,c)+np.where(south,0.,paved*smooth(6.,2.,np.abs(d-7.))*.5),0.,1.),leaves*keep,slab])
-    gravel,mud,grass = gravel*keep,np.clip(mud+tracks*(1.-paved)*.6,0.,1.)*keep,grass*keep*(1.-tracks)
+    high = np.where(d<0.,.2,high)
+    # Round every puddle the stones are soaked before the water covers them.
+    rim = np.exp(-((high-.462)/.030)**2)*paved*keep
+    lie = np.dstack([high,np.clip(tracks*.95+paved*.25*smooth(.4,.7,c)+np.where(south,0.,paved*smooth(6.,2.,np.abs(d-7.))*.5)+.95*rim,0.,1.),leaves*keep,slab])
+    gravel,mud,grass = gravel*keep,np.clip(mud+tracks*(1.-paved)*.6+.30*smooth(.47,.54,high)*paved,0.,1.)*keep,grass*keep*(1.-tracks)
     for label,sheet in (("stuff",np.dstack([crack,gravel*(1.-leaves),mud,grass])),("lie",lie)):
         Image.fromarray(np.round(np.clip(sheet,0.,1.)*255.).astype(np.uint8),"RGBA").save(OUT/f"walkway_ground_{label}.png",optimize=True)
 
@@ -173,6 +184,15 @@ def strip(m,line,wide,deep,name,vs,flat=(1.,0.,0.),u0=0.):
     U = np.repeat(u[:,None],2,1)
     for a,b,n,v in ((q-x,q+x,up,vs[1]),(low-x,q-x,-np.broadcast_to(x,q.shape),vs[0]),(low+x,q+x,np.broadcast_to(x,q.shape),vs[0])):
         m._quads(np.stack([a,b],1),np.repeat(unit(n)[:,None],2,1),t,m.sheet.at(name,U,np.broadcast_to(v,(k,2))))
+
+def box(m,c,size,name,us,vs,axes):
+    """A bar without broken edges, for what is too thin to show them."""
+    c,h,axes = np.asarray(c,float),np.asarray(size,float)*.5,np.asarray(axes,float)
+    for a,b,k in ((0,1,2),(0,2,1)):
+        for s in (-1.,1.):
+            p = np.array([[c+axes[a]*h[a]*i+axes[b]*h[b]*j+axes[k]*h[k]*s for i in (-1.,1.)] for j in (-1.,1.)])
+            v = np.array([[vs[0]]*2,[vs[1]]*2]) if k==2 else np.array([[vs[1]-.03]*2,[vs[1]]*2])
+            m._quads(p,np.broadcast_to(axes[k]*s,p.shape),np.broadcast_to(axes[0],p.shape),m.sheet.at(name,[us,us],v))
 
 def tiles(m,o,ux,uy,long,tall,name,start=(0.,0.)):
     """A wall covered with a patch over and over. Its face is ux cross uy."""
@@ -262,8 +282,8 @@ def main_pipe(m,rng):
         for s in (-.024,.024):
             m.lathe([(.298,s-.022),(.405,s-.022),(.412,s-.016),(.412,s+.016),(.405,s+.022),(.298,s+.022)],"scale",24,v=(0.,.4,.45,.55,.6,1.))
         m.frame = old
-        for k in range(14):
-            a = 2.*np.pi*(k+.5)/14.
+        for k in range(10):
+            a = 2.*np.pi*(k+.5)/10.
             c = np.array([np.cos(a)*.357,PIPE_Y+np.sin(a)*.357,z])
             for s in (-1.,1.): m.bolt(c+[0.,0.,s*.046],(0.,0.,s),.017,.016,"scale")
 
@@ -288,7 +308,7 @@ def bearers(m,rng):
             # A leg from the saddle up to the channel, and the rod that ties it.
             foot = np.array([s*.215,PIPE_Y+.232,0.])
             head = np.array([s*.250,top-.012,0.])
-            m.slab((foot+head)*.5,(np.linalg.norm(head-foot)+.02,.080,.008),("angle",(.2,.6),(.2,.45)),axes=[unit(head-foot),[0.,0.,1.],np.cross(unit(head-foot),[0.,0.,1.])],bevel=.002)
+            box(m,(foot+head)*.5,(np.linalg.norm(head-foot)+.02,.080,.008),"angle",(.2,.6),(.2,.45),[unit(head-foot),[0.,0.,1.],np.cross(unit(head-foot),[0.,0.,1.])])
             m.pipe([(s*.33,top-.02,-.012),(s*.335,PIPE_Y+.02,-.012),(s*.22,PIPE_Y-.24,-.012),(0.,PIPE_Y-.315,-.012)],.008,"scale",5,caps=False)
             m.bolt((s*.33,top+.0,-.012),UP,.013,.012,"scale")
         m.frame = old
@@ -390,14 +410,14 @@ def rails(m,rng):
             if (s,z) in ((-1.,-3.),(1.,-3.)): lean += [s*.07,0.,-.05]
             foot = np.array([s*.575,-.13,z])
             def at(y,lean=lean,foot=foot): return foot+np.array([lean[0]*max(0.,y)**1.3,y+.13,lean[2]*max(0.,y)**1.3])
-            line = [at(-.13),at(.12),at(.5),at(1.045)]
-            for i in range(3):
+            line = [at(-.13),at(.5),at(1.045)]
+            for i in range(len(line)-1):
                 a,b = line[i],line[i+1]
                 up = unit(b-a)
                 for wide,face in (((.0,0.,1.),(-s,0.,0.)),((-s,0.,0.),(0.,0.,1.))):
                     w,f = np.array(wide,float),np.array(face,float)
                     f = unit(np.cross(up,w))
-                    m.slab((a+b)*.5+w*.023,(np.linalg.norm(b-a)+.004,.046,.005),("angle",(i*.3,i*.3+.32),(.55,.69)),axes=[up,w,f],bevel=.0012)
+                    box(m,(a+b)*.5+w*.023,(np.linalg.norm(b-a)+.004,.046,.005),"angle",(i*.3,i*.3+.32),(.55,.69),[up,w,f])
             m.slab((s*.575-s*.02,-.10,z+.03),(.11,.09,.008),("scale",(.1,.4),(.1,.5)),bevel=.002)
             for dx in (-.03,.03): m.bolt((s*.575-s*.02+dx,-.10,z+.034),(0.,0.,1.),.010,.008,"scale")
             for y in (.55,1.0):
@@ -434,7 +454,7 @@ def rails(m,rng):
     # A strip of cloth that somebody tied over the bad place.
     for s,z in ((-1.,-2.35),(1.,-2.4)):
         c = np.array([s*.565,.96,z])
-        for k in range(3): weed(m,c+rng.normal(size=3)*.012,rng,.34,(.1,-1.,.05),"notice",.035,.22)
+        for k in range(3): weed(m,c+rng.normal(size=3)*.012,rng,.30,(.1,-1.,.05),"rope",.022,.2)
 
 def piers(m,rng):
     for z in PIERS:
@@ -457,7 +477,7 @@ def piers(m,rng):
         run(m,[(s*(PIPE_R+.02)*np.cos(t),PIPE_Y+(PIPE_R+.02)*np.sin(t),z) for s,t in [(1.,t) for t in np.linspace(-.3,np.pi+.3,13)]],.018,"scale",5,.2)
         # What the river has left on its nose.
         for _ in range(4): branch(m,(-1.35+rng.normal()*.2,WATER+.03+rng.uniform(0.,.16),z+rng.uniform(-1.4,.3)),(rng.normal()*.35,.03,1.),rng.uniform(1.1,2.5),rng.uniform(.018,.05),rng)
-        for _ in range(26): weed(m,(-1.35+rng.normal()*.14,WATER+rng.uniform(.03,.22),z+rng.normal()*.5),rng,rng.uniform(.15,.5),(.3,-.5,.4),wide=.009)
+        for _ in range(16): weed(m,(-1.35+rng.normal()*.14,WATER+rng.uniform(.03,.22),z+rng.normal()*.5),rng,rng.uniform(.15,.5),(.3,-.5,.4),wide=.009)
         for _ in range(14): leaf(m,(-1.45+rng.normal()*.16,WATER+rng.uniform(.01,.03),z+rng.normal()*.5),rng.uniform(.07,.11),rng,.2)
 
 def abutments(m,rng):
@@ -520,7 +540,7 @@ def stones(m,rng):
             y = land(x,z)
             if y+size*.35<WATER-.12: continue
             rock(m,np.array([x,y+size*.10,z]),size,rng)
-        for _ in range(190):		# Drowned grass, combed down by the water.
+        for _ in range(105):		# Drowned grass, combed down by the water.
             x,d = rng.uniform(2.,23.)*rng.choice([-1.,1.]),rng.uniform(-1.9,-.1)
             z = s*(NEAR+d)
             y = land(x,z)
@@ -705,7 +725,7 @@ def trees(rng):
         return abs(x)<19.4 and d<24.2
     for south in (False,True):
         s = 1. if south else -1.
-        for lots,kinds,lo,hi,power,size in ((1050,range(0,12),2.5,62.,1.25,(.75,1.2)),(520,range(12,20),.6,26.,1.6,(.7,1.35)),(430,(20,21,20,21,25,26),.2,22.,1.4,(.8,1.5)),(260,(22,23,24,24,17,18),-1.5,1.6,1.,(.55,1.1))):
+        for lots,kinds,lo,hi,power,size in ((330,range(0,12),2.5,34.,1.3,(.75,1.2)),(150,range(12,20),.6,16.,1.6,(.7,1.3)),(170,(20,21,20,21,25,26),.2,14.,1.3,(.8,1.5)),(90,(22,23,24,24,17,18),-1.5,1.6,1.,(.55,1.1))):
             for _ in range(lots):
                 x = rng.uniform(-24.,24.)*1.6 if rng.random()<.45 else rng.uniform(-165.,165.)
                 d = lo+(hi-lo)*rng.random()**power
@@ -717,6 +737,8 @@ def trees(rng):
                 stand(x,z,int(rng.choice(list(kinds))),rng.uniform(*size),.55*mix(1.,.32,min(1.,max(0.,d)/30.)))
     # The corners of a mesh that is never drawn: the foot, and as its place on the
     # sheet the kind and the size. Alpha is the share of the sky.
+    # Those in front first: what stands behind them is then not worked out.
+    out.sort(key=lambda t: abs(t[2]-float(course(t[0]))))
     a = np.array(out[:len(out)//3*3])
     m = Mesh(Plain())
     k = len(a)
@@ -728,6 +750,7 @@ def main():
     rng = np.random.default_rng(1997)
     sheet = Sheet()
     for paint in W.ALL: paint(sheet)
+    W.calm(sheet)
     sheet.pack()
     if "--keep-sheet" not in sys.argv: sheet.save("walkway",OUT)
     TMP.mkdir(parents=True,exist_ok=True)
@@ -759,7 +782,7 @@ def main():
         for _ in range(9): leaf(m,(r.uniform(-1.2,1.),.005,r.normal()*.25),.1,r,.1)
         made.append(("Drift%d"%k,m))
     write(OUT/"walkway_things.glb",made)
-    write(OUT/"walkway_ground.glb",[("Ground",ground())])
+    write(OUT/"walkway_ground.glb",ground())
     write(OUT/"walkway_trees.glb",[("Trees",trees(np.random.default_rng(34)))])
     ground_sheets()
     # What stands in the light and is not ours: the motel, as boxes.

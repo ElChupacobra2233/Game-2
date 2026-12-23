@@ -53,6 +53,8 @@ func build(_place: Node3D, air_) -> void:
 	_wet(Vector3(0.,0.,-31.),Vector2(48.,24.))
 	_wet(Vector3(0.,0.,0.),Vector2(1.1,38.))
 	_wet(Vector3(0.,RIVER,0.),Vector2(48.,36.))
+	# The opening that wet things mirror is as long as the river that is seen.
+	air.clearing.call_deferred(Vector3.ZERO,Vector2(320.,66.),0.,13.,.4)
 	_process(0.)
 
 ## plank, chain or bottle, with the origin that place.gd turns it by.
@@ -85,8 +87,9 @@ func _land() -> void:
 	var path := HERE+"_ground"
 	var sheets := {"tiles":air.AIR+"ground_tiles.webp","reliefs":air.AIR+"ground_relief.webp","stuff":path+"_stuff.png","lie":path+"_lie.png",
 		"light_":path+"_light.png","weather":air.STORM+"weather.png","ring":air.STORM+"flood_ring.png"}
-	var it := _put(_meshes(path+".glb")[0].mesh,"Ground",air.finish("ground",sheets))
-	it.material_override.next_pass = air.finish("mirror",sheets,-9)
+	var stone: ShaderMaterial = air.finish("ground",sheets.merged({"tint":Vector3.ONE*1.6}))
+	stone.next_pass = air.finish("mirror",sheets.merged({"tint":Vector3.ONE*1.6}),-9)
+	for it in _meshes(path+".glb"): _put(it.mesh,"Ground",stone)
 
 ## Where the middle of the river runs. walkway_make.py has the same line.
 func _course(x: float) -> float:
@@ -122,7 +125,7 @@ func _water() -> void:
 					runs *= 1.-.55*exp(-pow(side/.6,4.))*exp(-past/5.)
 			sheet.point(Vector3(at,RIVER,_course(at)+across),Vector2.ZERO,way,Color(runs,clampf(broken,0.,1.),0.,1.))
 	sheet.grid(xs.size(),rows)
-	var it := _put(sheet.commit(),"River",air.finish("water",{"weather":air.STORM+"weather.png","ring":air.STORM+"flood_ring.png","speed":SPEED,"murk":4.2},-9))
+	var it := _put(sheet.commit(),"River",air.finish("water",{"weather":air.STORM+"weather.png","ring":air.STORM+"flood_ring.png","speed":SPEED,"murk":7.,"rough_":1.7,"silt":Vector3(.019,.0145,.0095)},-9))
 	it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _trees() -> void:

@@ -125,7 +125,7 @@ def pipe(s):
     bad = .58*p.cloud(.16,.0022,1.15)+.42*p.cloud(.6,.02)+.07*up
     rust(p,smooth(.50,.60,bad),2.2)
     p.height -= smooth(.50,.54,bad)*.0012
-    p.lay(smooth(.64,.76,bad)*.75,"7a4a26",.92)
+    p.lay(smooth(.66,.80,bad)*.40,"5f4129",.92)
     seam = p.tall*.5-.42
     p.height += smooth(.045,.041,np.abs(p.Y-seam))*.004
     for x in np.arange(.04,2.,.08):
@@ -135,7 +135,7 @@ def pipe(s):
             p.lay(smooth(.018,.012,d)*.4,"5a3218",.8)
     # What drips off the deck has washed a lane over the crown of it.
     p.lay(np.clip(up,0.,1.)**3*smooth(.35,.75,p.cloud(.12,.003))*.55,"1b1d14",.5)
-    p.lay(smooth(.60,.74,p.cloud(.06,.002)+.16*np.clip(up,0.,1.))*.85,mix(tint("20260f"),tint("4c5626"),p.cloud(.01,.002)[...,None]),.95,None,.003)
+    p.lay(smooth(.60,.74,p.cloud(.06,.002)+.16*np.clip(up,0.,1.))*.85,mix(tint("1c2010"),tint("3b4226"),p.cloud(.01,.002)[...,None]),.95,None,.003)
     p.lay(np.clip(-up,0.,1.)**2*smooth(.3,.7,p.cloud(.1,.003))*.5,"6f5b46",.9)
     s.place("pipe",p,1.,True)
 
@@ -470,9 +470,19 @@ ALL = (deck,loose,pipe,grate,far,plate,angle,cable,rope,concrete,block,siding,bo
     lot_paint.plank,lot_paint.bark,lot_paint.weed,lot_paint.scale,lot_paint.leaves)
 
 
+def calm(sheet_):
+    """Old rust is brown, not orange, once it is wet and lit by a small lamp."""
+    keep = {"oxygen","notice","board","tag","brass","leaf0","leaf1","leaf2","leaf3","round"}
+    for name,a,_,_ in sheet_.patches:
+        if name in keep: continue
+        c = a[...,:3]
+        grey = (c@[.3,.6,.1])[...,None]
+        c[:] = grey+(c-grey)*.70
+
 def sheet():
     s = Sheet()
     for paint in ALL: paint(s)
+    calm(s)
     s.pack()
     return s
 
