@@ -18,7 +18,7 @@ const HEATER := [Vector3(2.93,0.,5.86),-90.]
 const PLACES := {
 	"alice":[Vector3(2.10,0.,5.98),84.,true],
 	"ora":[Vector3(3.20,0.,5.06),186.,true],
-	"sol":[Vector3(1.50,0.,6.42),-12.,true],
+	"sol":[Vector3(1.78,0.,6.62),-4.,true],
 	"dell":[Vector3(2.62,0.,5.30),172.,true],
 	"lyle":[Vector3(3.36,TOP,6.55),70.,false],
 }
@@ -140,7 +140,7 @@ func _person(key: String, at: Vector3, degrees: float, chair: bool, lying := fal
 	node.name = key.to_pascal_case()
 	var who := key.get_slice("_",0)
 	var rest: Vector3 = Vector3.UP*(People.SEAT[who] if chair else at.y)
-	var made: Node3D = People.lying(node,who,rest,0.,{"light":"line","solid":false}) if lying else People.seated(node,who,rest,0.,{"on":"wall","light":"line","hood":true,"solid":false})
+	var made: Node3D = People.lying(node,who,rest,0.,{"light":"line","solid":false}) if lying else People.seated(node,who,rest,0.,{"on":"wall" if chair else "bench","light":"line","hood":true,"solid":false})
 	for part: MeshInstance3D in made.find_children("*","MeshInstance3D",true,false):
 		part.layers = LAYER
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -24,3 +24,8 @@ Not done or not seen:
    The knocking gets its way through pipe.along, nobody has listened to it.
 7. The seats next door and the colliders of the people were changed after the last run of bot.gd: play it again.
 8. The sheet of 1965 for the exchange. Budgets, a test script, a second pair of eyes.
+
+Left open at the stop, line room: at the right a fold of wool still hangs over the edge of the open door leaf (probably
+Sol, PLACES in waiting.gd; not found out whose it is). "reload" in the viewer does not take over changes of
+waiting.gd: start it again. Sol was moved and the kit's contact cards under the people are hidden, bot.gd has not
+been played since, so whether Sol can still be reached with the crosshair is open.
