@@ -85,15 +85,19 @@ def ground():
     far = np.r_[26.,29.,33.,38.,44.,51.,59.,68.,78.,89.,101.,114.,128.,142.,156.,170.]
     x = np.r_[-far[::-1],np.linspace(-24.3,24.3,44),far]
     d = np.r_[-3.0,-2.4,-2.,-1.6,-1.2,-.8,-.4,0.,.5,2.,5.,9.,14.,18.,23.,29.,37.,47.,60.,78.,100.]
+    # Under the motel it dips: there the floors lie at nought, and two things at one height tear.
+    edges = [e-NEAR for e in (34.05,34.13,39.2,41.1)]
     for side in (-1.,1.):
+      d_ = np.sort(np.r_[d,edges]) if side<0. else d
       for part,(i,j) in enumerate(((0,17),(16,60),(59,76))):
         m = Mesh(Plain())
         out.append(("Ground%d%d"%(side>0.,part),m))
-        X,D = np.meshgrid(x[i:j],d)
+        X,D = np.meshgrid(x[i:j],d_)
         Z = course(X)+side*(NEAR+D)
         Y = height(X,Z)
         flat = (np.abs(X)<21.5)&(D>=0.)&(D<(24. if side<0. else 13.))
         Y = np.where(flat,0.,Y)
+        if side<0.: Y = np.where((np.abs(X)<15.3)&(D>34.1-NEAR)&(D<41.-NEAR),-.35,Y)
         p = np.stack([X,Y,Z],-1)
         n = m._normals(p)
         n = np.where(n[...,1:2]<0.,-n,n)
