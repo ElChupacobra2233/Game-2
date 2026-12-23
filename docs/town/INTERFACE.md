@@ -216,3 +216,5 @@ place_power={
 - (C) 21:35: the yellow coat. The host sends `look:coat` once, when her eyes rest on it, when her light has rested on it for half a second within two metres, or when she passes it within a metre on the way to the bolt, and only while the step has an answer to it. It takes the place from the shape of the body `coat` in the hub.
 - (C) 21:35: with `state.mains` false the lamp on the desk goes on burning: it hangs on the battery with the terminal (`lamp_held` in what `station.sync`, `desk.sync` and `storm.sync` get). The EXIT sign comes up as in the old nights.
 - (C) 21:35: at the wheel (`drives()`) and on the way nobody is told how to walk or to use something. The first goal of the place names its own key.
+- (C) 22:00: next door the console of the spillway fills the north wall (x 1.47 to 2.89, z 4.21 to 4.83, eyes meet it up to 1.24 m). Whoever lies or sits there cannot be looked at. The gray box of `owen` lies at (2.35, .36, 6.5) now.
+- (C) 22:00: `hub.sitter(on)` is called with every change of the state and after a load: true while `finale` is "outside" and `barred`, false in every other state.

@@ -451,7 +451,9 @@ func _receiver():
 	for i in 12:
 		await quiet()
 		if _waits("use:speaker"): break
-		if g.shift.offered and not _by_pad: await _with_a_controller()
+		if g.shift.offered and not _by_pad:
+			await _answer_on_the_hook()
+			await _with_a_controller()
 		else: await act(g.shift._step())
 		await frames(4)
 	if await reach("speaker"):
@@ -464,6 +466,35 @@ func _receiver():
 	var page := {"screen":g.shift.screen}
 	g.host.state(page)
 	if page.screen.get_slice("\n",0).count(":")!=1: fail("seconds run on the terminal: "+page.screen.get_slice("\n",0))
+var _slow := 0	# Milliseconds that every frame takes longer.
+func _process(dt: float) -> bool:
+	if _slow: OS.delay_msec(_slow)
+	return super(dt)
+## He waits for an answer, and the receiver lies on the hook again: after a load, or because
+## she hangs up on him. He calls once more, and no answer stands there until she lifts it.
+func _answer_on_the_hook():
+	var said: Array = g.shift.offered.keys()
+	if not g._save("answer"): fail("no save while he waits for an answer")
+	for how: String in ["a load","hanging up","a load on a slow machine"]:
+		_slow = 400 if "slow" in how else 0
+		if "load" in how: g._load_slot("answer","town")
+		else: await key(KEY_ESCAPE)
+		night = g.shift
+		var from := Time.get_ticks_msec()
+		var stood := false
+		while night.state.cut=="" and Time.get_ticks_msec()-from<2000: await process_frame
+		while night.state.cut!="" and Time.get_ticks_msec()-from<20000:
+			stood = stood or not g.host.answers().is_empty()
+			if night.ringing=="beige":
+				if g.hud.shown_task!="Answer the phone.": fail("he rings after %s, and there stands '%s'" % [how,g.hud.shown_task])
+				await use("beige")
+				await frames(4)
+			await process_frame
+		if stood: fail("the answers stand there after %s, and he rings" % how)
+		if g.items.receiver!="beige" or g.shift.offered.keys()!=said: fail("after %s she holds '%s' and may say %s" % [how,g.items.receiver,g.shift.offered.keys()])
+		else: note("after %s he rings, and then asks the same again" % how)
+		await secs(.5)
+	_slow = 0
 func _until(so: Callable):
 	var from := Time.get_ticks_msec()
 	while not so.call() and Time.get_ticks_msec()-from<12000: await process_frame

@@ -15,8 +15,9 @@ const THINGS := {
 	"coat":[Vector3(-.74,1.13,5.78),Vector3(.31,1.14,.72),""],
 	# It rolls. follow() keeps this where it stands.
 	"chair":[Vector3(-.448,.52,1.683),Vector3(.54,.98,.54),""],
-	# Whoever has been brought home, under a blanket next door.
-	"owen":[Vector3(2.1,.36,4.56),Vector3(1.5,.3,.5),"iron"],
+	# Whoever has been brought home, under a blanket next door. The console of the spillway
+	# fills the north wall there, x 1.47 to 2.89 and out to z 4.83.
+	"owen":[Vector3(2.35,.36,6.5),Vector3(1.5,.3,.5),"iron"],
 	"alice":[Vector3(3.05,.6,5.15),Vector3(.46,1.2,.46),"iron"],
 	"ora":[Vector3(3.3,.74,7.2),Vector3(.42,1.48,.34),"iron"],
 	"sol":[Vector3(2.5,.84,7.2),Vector3(.44,1.68,.34),"iron"],

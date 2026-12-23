@@ -40,6 +40,10 @@ func find(id: String) -> Node3D:
 	for node in g.world.find_children("*","CollisionObject3D",true,false):
 		if node.get_meta("action","")==id and node.is_visible_in_tree(): return node
 	return null
+## Feet and eyes belong to the physics, and that may be slower than the pictures.
+func settle():
+	for i in 2: await physics_frame
+	await frames(2)
 ## Stand somewhere from which the thing can be used, look at it, press E.
 func reach(id: String) -> bool:
 	if g.player.target==id: return true
@@ -48,7 +52,7 @@ func reach(id: String) -> bool:
 	var at := node.global_position
 	for shape in node.find_children("*","CollisionShape3D",true,false): at = shape.global_position
 	aim(at)
-	await frames(4)
+	await settle()
 	if g.player.target==id: return true
 	if g.player.seated:
 		g.player.get_up()
@@ -60,19 +64,22 @@ func reach(id: String) -> bool:
 			if not g.player.can_stand(foot) if g.player.has_method("can_stand") else false: continue
 			var before = g.player.position
 			g.player.position = foot
-			await frames(3)
+			await settle()
 			if g.player.position.distance_to(foot)>.15: continue
 			aim(at)
-			await frames(3)
+			await settle()
 			if g.player.target==id: return true
 			g.player.position = before
 	return false
 func use(id: String):
 	if await reach(id): await key(KEY_E)
 	else:
-		fail("cannot reach "+id)
+		fail("cannot reach %s from %.2v, %s" % [id,g.player.position,_why(id)])
 		g.use(id)
 	await frames(4)
+func _why(id: String) -> String:
+	if not find(id): return "it is not there"
+	return "looking at '%s', %s%s" % [g.player.target,"sitting" if g.player.seated else "standing"," with a receiver" if g.items.receiver else ""]
 func quiet(most := 60.):
 	## Skip everything that is said.
 	var t := 0.
@@ -104,6 +111,10 @@ func run():
 		var now := "%s %s %s" % [night.state.hash(),g.host.goal(),night.ringing]
 		if now!=last: since = Time.get_ticks_msec()
 		last = now
+		if _in_circles!="":
+			stuck = 1
+			fail(_in_circles)
+			break
 		if Time.get_ticks_msec()-since>30000:
 			stuck = 1
 			fail("nothing goes on at "+here)
@@ -203,6 +214,10 @@ func _ask_them():
 			g.player.get_up()
 			await secs(1.3)
 		await use(who)
+		# There is a breath before every line.
+		for i in 30:
+			if g.hud.caption_bg.visible: break
+			await process_frame
 		if not night.has("room_"+who): fail("%s is asked next door and says nothing" % who)
 		elif not g.hud.caption_bg.visible: fail("nobody can read what %s says" % who)
 		await quiet()
@@ -300,19 +315,84 @@ func wish(event: String):
 		"place": await steps(what)
 		"say": await key(KEY_1)
 		_: await secs(1.)
-## In a gray room there is a box for each word.
+## What a player does next in the place she is in. The place may know it (solve()), or
+## tools/town/<place>/solve.gd beside its other tools: solve(place,night) -> Array. Both
+## give lines for doing(), and [] when nothing is left to do there.
+var _solvers := {}
+func solution() -> Array:
+	var where: String = g.town.where
+	if not _solvers.has(where):
+		var path: String = get_script().resource_path.get_base_dir().path_join("../%s/solve.gd" % where).simplify_path()
+		_solvers[where] = load(path).new() if FileAccess.file_exists(path) and not g.town.plain_places else null
+	if _solvers[where]: return _solvers[where].solve(g.town.place,night)
+	for each: String in ["solve","open_steps"]:
+		if g.town.place.has_method(each): return g.town.place.call(each)
+	return []
+## One line of it, in the words of tools/town/walk.sh as far as they go:
+##	use ID     stand before the thing, look at it, press the key. ID alone is the same
+##	look ID    let the eyes rest on it
+##	go X,Z     stand there, in metres of the place (X,Y,Z on another floor)
+##	say ID     choose this answer, once it is on offer
+##	press KEY  the key with this name, F for the light
+##	wait S     seconds, or "wait quiet" until nobody speaks
+func doing(line: String):
+	var word := line.get_slice(" ",0)
+	var rest := line.substr(word.length()).strip_edges()
+	match word:
+		"use": await use(rest)
+		"look":
+			var node := find(rest)
+			if not node:
+				fail("nothing to look at called "+rest)
+				return
+			aim(node.global_position)
+			await secs(1.)
+		"go":
+			var to := rest.split_floats(",")
+			var from: Vector3 = g.town.place.here()
+			g.player.position = g.town.place.to_global(Vector3(to[0],to[1] if to.size()>2 else from.y,to[-1]))
+			await settle()
+		"say":
+			var answers: Array = night.offered.keys()
+			if rest in answers: await key((KEY_1+answers.find(rest)) as Key)
+			else: await secs(.3)
+		"press": await key(OS.find_keycode_from_string(rest))
+		"wait":
+			if rest=="quiet": await quiet()
+			else: await secs(rest.to_float())
+		_:
+			if rest=="": await use(word)
+			else: fail("%s: nobody knows how to '%s'" % [g.town.where,line])
+	await frames(4)
+## In a gray room there is a box for each word. A real place may have its own way there.
 func steps(word: String):
 	if not g.town.place:
 		await use("door")
 		return
-	await use(word)
+	var lines := solution()
+	if lines: for line: String in lines: await doing(line)
+	else: await use(word)
 	await secs(.3)
+## She is about to leave. Where she has been called to and it is not done, the bot would
+## walk in and out for ever, and that says nothing against the place.
+var _in_circles := ""
+var _left := {}
+func _may_leave():
+	var where: String = g.town.where
+	if not night.has(where+"_called") or night.has(where+"_done"): return
+	_left[where] = _left.get(where,0)+1
+	if not _solvers.get(where) and not g.town.place.has_method("solve") and not g.town.place.has_method("open_steps"):
+		_in_circles = "%s has neither solve() nor tools/town/%s/solve.gd" % [where,where]
+	elif _left[where]>3: _in_circles = "%s is left for the fourth time and is not done, goal '%s'" % [where,g.host.goal()]
 func town():
 	if g.town.away():
 		var place = g.town.place
-		if place.has_method("open_steps") and place.open_steps():
-			await use(place.open_steps()[0])
+		var lines := solution()
+		if lines:
+			for line: String in lines: await doing(line)
 			return
+		_may_leave()
+		if _in_circles!="": return
 		var want := "station"
 		if g.town.where=="ride":
 			var waiting: Array = night._open_calls()
