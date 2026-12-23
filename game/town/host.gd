@@ -1,0 +1,539 @@
+extends RefCounted
+## What main.gd does differently in the night that leaves the station. The
+## station is the hub, town.gd holds the place the player is in, and the story
+## (story.gd, night.gd) decides what happens. This stands between the three.
+##
+## main.gd asks all this, and only while main.open_town is true.
+
+const NIGHT := "res://town/night.gd"
+const SAMPLE := "res://town/sample_night.gd"
+const LINES := "res://town/lines.json"
+const HUB := "res://town/hub/hub.gd"
+const Plain := preload("res://town/hub_plain.gd")
+const REACH_SPEED := preload("res://desk/desk.gd").REACH_SPEED
+const PAST := "town_past"	# What outlasts a night.
+const LOOKED := .6		# Seconds until the eyes have rested on a thing.
+const WALKED := 2.
+const TURNED := 2.2		# Radians away from where she looked when the step began.
+const PICKED := 5.		# Seconds a lit answer stays lit.
+const LAST := 3.		# Black after the end, before the title.
+## In the room, and of no use tonight. No name appears over them.
+const STILL := ["crt","watch","timecard","strike","patch","manual","telemetry","ticket","dub","breaker",
+	"cabinet","archive","radio","utility","fan","photo","drawer","names","peephole"]
+const WORDS := {"speaker":"SPEAKER","chair":"Sit down","door":"Front door","coat":"Yellow coat","atlas":"Map on the desk",
+	"map":"Wall map","notes":"Pad","tape":"Tape deck","directory":"Green book","clock":"Clock","sheet":"Sheet under the lamp",
+	"flashlight":"Flashlight","handset":"Radio","cord":"Cord marked 0009","bolt":"Bolt","switch":"Ceiling lights"}
+## The figure behind the glass, on the clock of threshold.gd: the hand is on the
+## pane, and lets go.
+const PALM := 5.
+const LETS_GO := 10.4
+const FADED := 31.
+
+var main
+var town
+var hub: Node3D
+var plain: Plain	# Boxes for what the hub does not bring yet.
+var picked := -1	# Which answer is lit.
+var asked := 0.		# How long the goal still stands in front.
+var _leads := false
+var _picked_for := 0.
+var _offered := {}
+var _eye_on := ""
+var _eye_for := 0.
+var _walked := 0.
+var _yaw := 0.
+var _told := {}
+var _step := ""
+var _state := 0
+var _on_speaker := false
+var _glass := -1.
+var _bolt := 0.
+var _bolt_to := 0.
+var _deepest := 0.	# How near the south door she has been since the knock.
+var _over := 0.
+var _channels := {}
+
+## The night can only be played when its story is there. A test may bring one.
+func script_path() -> String:
+	var other := OS.get_environment("HWH_NIGHT")
+	if other!="": return other
+	return NIGHT if ResourceLoader.exists(NIGHT) else SAMPLE
+
+## The title offers this night and no longer the two old ones. Their tests ask
+## for them by name.
+func leads() -> bool: return _leads
+
+func bind(owner) -> void:
+	main = owner
+	town = main.town
+	_leads = ResourceLoader.exists(script_path()) and OS.get_environment("HWH_OLD_NIGHTS")==""
+	var rooms: Array[Node3D] = [main.station,main.desk,main.papers,main.video,main.storm]
+	if ResourceLoader.exists(HUB):
+		hub = load(HUB).new()
+		hub.name = "Hub"
+		main.world.add_child(hub)
+		for each: String in ["player","host"]:
+			if each in hub: hub.set(each,main.player if each=="player" else self)
+		hub.build(main.station)
+		rooms.append(hub)
+	plain = Plain.new()
+	main.world.add_child(plain)
+	plain.build(hub)
+	rooms.append(plain)
+	town.bind(main.player,rooms,main.sound.there)
+	town.arrived.connect(_arrived)
+	main.player.chair_moved.connect(_chair)
+	show(false)
+
+## The station has its hub only in this night.
+func show(on: bool) -> void:
+	for each: Node3D in [hub,plain]:
+		if not each: continue
+		each.visible = on
+		each.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+
+func story() -> RefCounted:
+	var night = load(script_path()).new()
+	main.dialogue.channel_of = channel
+	main.dialogue.made = made
+	if "host" in night: night.host = self
+	town.night = night
+	if hub and "night" in hub: hub.night = night
+	if night.has_signal("dropped"): night.dropped.connect(_dropped)
+	if night.has_signal("travel"): night.travel.connect(go)
+	return night
+
+# What the story asks. ---------------------------------------------------------
+
+func speaking() -> bool: return main.dialogue.busy()
+
+func where() -> String: return town.where
+
+## A line of this scene is being spoken, or waits to be.
+func queued(scene: String) -> bool:
+	var takes: Array = main.shift.takes(scene) if main.shift.has_method("takes") else []
+	for row in [main.dialogue.current]+main.dialogue.queue:
+		if row and (row.id in takes or str(row.id).trim_prefix("t_").left(-2).trim_suffix("_")==scene): return true
+	return false
+
+func heard(scene: String) -> void: town.heard(scene)
+
+## What a line is heard through where she is now. He is on the loudspeaker of the
+## desk or in the receiver, and out there on the radio, whatever the script says.
+func channel(id: String) -> String:
+	var out := ""
+	if main.shift.has_method("channel_of"): out = main.shift.channel_of(id)
+	else:
+		if _channels.is_empty(): _read_channels()
+		out = _channels.get(id,"")
+	if out in ["phone","speaker"] and not town.away(): return "speaker" if main.items.receiver=="" and main.shift.hands_free else "phone"
+	return "radio" if out=="speaker" else out
+
+func _read_channels() -> void:
+	_channels = {"":""}
+	if not FileAccess.file_exists(LINES): return
+	var script: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LINES))
+	for scene: String in script:
+		for i in script[scene].size():
+			var row: Dictionary = script[scene][i]
+			_channels[row.get("id","t_%s_%d" % [scene,i])] = row.get("channel","phone")
+
+## A sound in brackets is due.
+func made(id: String) -> bool:
+	if not town.away() or not main.shift.has_method("cue_of"): return false
+	var name: String = main.shift.cue_of(id)
+	return name!="" and town.cue(name)
+
+func mouth(channel: String, at: Vector3) -> void: main.sound.there.mouth(channel,at)
+
+func voice(scene: String, at: Vector3, channel: String) -> void: main.sound.there.aside(main.shift.takes(scene),at,channel)
+
+func remember(key: String, value: Variant) -> void:
+	var past: Dictionary = main.record.read(PAST)
+	past[key] = value
+	main.record.write(PAST,past)
+
+func recall(key: String, otherwise: Variant = null) -> Variant:
+	return main.record.read(PAST).get(key,otherwise)
+
+# Beginning and loading. -------------------------------------------------------
+
+func _reset() -> void:
+	picked = -1
+	asked = 0.
+	_offered = {}
+	_eye_on = ""
+	_walked = 0.
+	_told.clear()
+	_step = ""
+	_state = 0
+	_on_speaker = false
+	_bolt = 0.
+	_bolt_to = 0.
+	_deepest = 0.
+	_over = 0.
+	_glass = -1.
+	_yaw = main.player.rotation.y
+
+## The first moment: inside the south door, with the lit room at the end of the
+## hall, and the prints of wet boots that lead there.
+func open() -> void:
+	main.player.restore(town.HOME.merged({"torch":false}))
+	main.director.memory.tracks = true
+	main.shift.state.seated = false
+	_reset()
+	main.hud.opening_night()
+	tell("begin")
+
+func resume(queue: Array) -> void:
+	_reset()
+	var night = main.shift
+	night.state.seated = main.player.seated
+	_on_speaker = night.hands_free
+	match str(night.state.get("finale","")):
+		"knock": _glass = PALM
+		"opened": _bolt_to = 1.
+	_bolt = _bolt_to
+	main.dialogue.queue = night.restored_speech(queue,main.items.log) if night.has_method("restored_speech") else []
+	tell("begin")
+
+func valid(data: Dictionary) -> bool:
+	if not data.get("open_town") is bool or not data.open_town: return false
+	if not data.get("shift") is Dictionary or not data.get("items") is Dictionary or not data.get("player") is Dictionary: return false
+	var snapshot: Dictionary = data.shift
+	if not snapshot.get("state") is Dictionary or not main._finite_number(snapshot.get("time")): return false
+	if not snapshot.get("history",[]) is Array or not snapshot.state.get("flags",{}) is Dictionary: return false
+	var pose: Dictionary = data.player
+	if not pose.get("at") is Vector3 or not pose.at.is_finite() or not pose.get("torch") is bool: return false
+	if not main._finite_number(pose.get("pitch")) or not main._finite_number(pose.get("yaw")): return false
+	for field: String in ["log","markers"]:
+		if data.items.has(field) and not data.items[field] is Array: return false
+	if not data.get("queue",[]) is Array: return false
+	for row in data.get("queue",[]):
+		if not row is Dictionary or not row.get("id") is String or not row.get("speaker") is String or not row.get("text") is String: return false
+	return town.valid(data.get("place"))
+
+# Leaving and coming home. -----------------------------------------------------
+
+func go(way: String) -> void:
+	if town.travelling or main.mode!="play": return
+	if main.modal!="": main._close()
+	if main.items.receiver!="": main._hang_up()
+	if main.player.seated: main.player.get_up()
+	main._mouse()
+	main._sync()
+	main.sound.fx("latch")
+	town.go(way)
+
+func _arrived(place: String) -> void:
+	if not main.open_town or not main.in_game: return
+	_yaw = main.player.rotation.y
+	_eye_on = ""
+	if place=="": main.director.memory.tracks = false
+	tell("there:"+place if place!="" else "home")
+	if place=="yard" and main.shift.state.get("finale","")=="opened": tell("did:step_out")
+	if main.shift.ending!="": return
+	main._save("auto")
+	main.autosave = 0.
+
+func _chair(down: bool) -> void:
+	if not main.open_town or not main.in_game: return
+	main.shift.state.seated = down
+	tell("did:sit" if down else "did:stand")
+
+# Every frame. -----------------------------------------------------------------
+
+func frame(dt: float) -> void:
+	var night = main.shift
+	night.tick(dt)
+	main.dialogue.tick(dt)
+	town.frame(dt)
+	var now: int = night.state.hash()
+	if now!=_state:
+		_state = now
+		if hub: hub.sync(night.state)
+		plain.sync(night.state,night.hands_free)
+	if hub and not town.away(): hub.frame(dt)
+	_speaker_line()
+	_door(dt)
+	_watch(dt)
+	_answers(dt)
+	asked = maxf(0.,asked-dt)
+
+## What the room is told besides what main.gd tells it.
+func state(out: Dictionary) -> void:
+	out.place = town.where
+	if town.away():
+		var room: Dictionary = town.place.inside(town.place.here())
+		out.grounds = town.place.grounds()
+		out.echo = .12 if town.place.drives() else room.get("echo",-1.)
+	out.threshold_age = _glass
+	out.bolt_turn = -.5*PI*smoothstep(0.,1.,_bolt)
+
+## His line goes over to the loudspeaker: the receiver lies down by itself.
+func _speaker_line() -> void:
+	var on: bool = main.shift.hands_free
+	if on==_on_speaker: return
+	_on_speaker = on
+	if on and main.items.receiver=="beige":
+		main.items.receiver = ""
+		main.items.number = ""
+		main.sound.fx("hangup")
+
+## Whoever stands behind the glass of the south door.
+func _door(dt: float) -> void:
+	_bolt = move_toward(_bolt,_bolt_to,dt/.6)
+	match str(main.shift.state.get("finale","")):
+		"knock": _glass = minf(maxf(_glass,0.)+dt,LETS_GO-.6)
+		"shut":
+			if _glass>=0.:
+				_glass = maxf(_glass,LETS_GO)+dt
+				if _glass>FADED: _glass = -1.
+		_: _glass = -1.
+
+## What the eyes and feet do, for a story that waits for it.
+func _watch(dt: float) -> void:
+	var night = main.shift
+	var player = main.player
+	var step := "%s:%s:%s" % [night.state.get("list",""),night.state.get("step",""),night.state.get("beat","")]
+	if step!=_step:
+		_step = step
+		_told.clear()
+		_walked = 0.
+		_yaw = player.rotation.y
+	if main.modal!="" or player.cinematic or town.travelling:
+		_eye_on = ""
+		return
+	if not player.seated:
+		_walked += Vector2(player.velocity.x,player.velocity.z).length()*dt
+		if _walked>=WALKED: _once("did:walk")
+	if absf(wrapf(player.rotation.y-_yaw,-PI,PI))>TURNED: _once("did:turn")
+	if not town.away() and night.state.get("finale","") in ["knock","opened"]:
+		_deepest = maxf(_deepest,player.position.z)
+		if _deepest>4.6 and player.position.z<_deepest-3. and cos(player.rotation.y)>.2: _once("did:turn_away")
+	else: _deepest = 0.
+	var on: String = "" if player.turning else player.seen()
+	if on!=_eye_on:
+		_eye_on = on
+		_eye_for = 0.
+	elif on!="":
+		var before := _eye_for
+		_eye_for += dt
+		if before<LOOKED and _eye_for>=LOOKED:
+			town.looked(on)
+			tell("look:"+on)
+
+func _once(event: String) -> void:
+	if _told.has(event): return
+	_told[event] = true
+	tell(event)
+
+func tell(event: String) -> void:
+	if main.open_town and main.in_game and main.shift.ending=="": main.shift.act(event)
+
+## Black and quiet, and after a while the title. Nobody adds up what was done.
+func fade_out(dt: float) -> void:
+	if _over==0.:
+		main.dialogue.clear()
+		main._close_night()
+		if main.modal!="":
+			main._leave_device()
+			main.modal = ""
+		main.documents.close()
+		main.console.exit()
+		main.items.receiver = ""
+		main.curtain = 1.
+		main.hud.visible = false
+		main.sound.levels(0.,0.,0.,0.)
+	_over += dt
+	if _over<LAST: return
+	main._title()
+	main._apply()
+
+# Hands. -----------------------------------------------------------------------
+
+## A thing was used. True when that is all there is to it.
+func use(id: String) -> bool:
+	if town.travelling: return true
+	main.player.oriented = true
+	_learn(id)
+	if town.away():
+		if not town.use(id) and not town.travelling: tell("use:"+id)
+		return true
+	if hub and hub.use(id): return true
+	var night = main.shift
+	match id:
+		"door","bolt":
+			var way := str(night.state.get("way",""))
+			if night.state.get("finale","")=="opened": go("station>yard")
+			elif way!="" and ResourceLoader.exists("res://town/%s/place.gd" % way.get_slice(">",1).get_slice(":",0)): go(way)
+			else: night.act(id)
+		"speaker":
+			if night.ringing=="beige": _lift("beige")
+			else: night.act("speaker")
+		"red","beige": _lift(id)
+		"chair":
+			if not main.player.seated: main.player.take_seat()
+		_:
+			if id not in STILL: return false
+			night.act(id)
+	main._mouse()
+	main._sync()
+	return true
+
+func _lift(line: String) -> void:
+	var night = main.shift
+	var rings: bool = night.ringing==line
+	main.dialogue.clear()
+	main.items.receiver = line
+	main.items.number = ""
+	main.sound.fx("pickup",line)
+	if rings or line=="red":
+		night.act(line)
+		if main.dialogue.busy(): main.dialogue.gap = 1./REACH_SPEED
+		elif not rings: main.hud.message("[ Open line ]",1.9)
+	else:
+		main._open_dial("")
+		main.sound.fx("dial")
+
+func _dropped() -> void:
+	if main.items.receiver!="": main.line_dead()
+
+## The key stands beside the name for the first two times.
+func _learn(id: String) -> void:
+	var known: Dictionary = main.items.get("known",{}).duplicate()
+	known[_kind(id)] = int(known.get(_kind(id),0))+1
+	main.items.known = known
+
+func _kind(id: String) -> String: return "way" if ">" in id else id.get_slice(":",0)
+
+func fresh(id: String) -> bool: return int(main.items.get("known",{}).get(_kind(id),0))<2
+
+func word(id: String) -> String:
+	if id=="": return ""
+	if town.away(): return town.word(id)
+	if hub and "words" in hub and hub.words.has(id): return hub.words[id]
+	if id in STILL: return ""
+	if id in ["red","beige"]:
+		return "Answer the %s phone" % id if main.shift.ringing==id else "%s phone" % id.capitalize()
+	return WORDS.get(id,main.hud.VERBS.get(id,id.capitalize()))
+
+# Sounds. ----------------------------------------------------------------------
+
+## True when it has been dealt with here. A place may make the sound itself: it
+## has its own clocks.
+func effect(id: String) -> bool:
+	if town.away() and town.cue(id): return true
+	match id:
+		"silence": main.silence = 7.
+		"knock":
+			main.hud.message("[ Three knocks at the front door. ]")
+			main.sound.fx("knock")
+		"bolt":
+			_bolt_to = 1.
+			main.sound.fx("handle")
+		"bridge":
+			if main.storm.has_method("bridge_goes"): main.storm.bridge_goes(9.)
+			elif main.sound.has_method("bridge_goes"): main.sound.bridge_goes()
+		_: main.sound.fx(id)
+	return true
+
+func step() -> void: main.sound.tread(main.player.ground,main.player.hurrying)
+
+# Answers on the screen. -------------------------------------------------------
+
+func answers() -> Dictionary:
+	return main.shift.offered if main.modal in ["","atlas"] and not town.travelling else {}
+
+func _answers(dt: float) -> void:
+	var now: Dictionary = main.shift.offered
+	if now!=_offered:
+		_offered = now.duplicate()
+		picked = -1
+	if picked>=0:
+		_picked_for += dt
+		if _picked_for>PICKED: picked = -1
+
+func _choose(index: int) -> bool:
+	var ids: Array = answers().keys()
+	if index<0 or index>=ids.size(): return false
+	picked = -1
+	main.sound.fx("click")
+	var id := "say:"+str(ids[index])
+	# The place asked, or the story did.
+	if town.away() and town.use(id):
+		if main.shift.offered==_offered: main.shift.offered = {}
+	else: tell(id)
+	return true
+
+func _move(by: int) -> void:
+	picked = posmod(picked+by,answers().size()) if picked>=0 else (0 if by>0 else answers().size()-1)
+	_picked_for = 0.
+
+# Keys. ------------------------------------------------------------------------
+
+## Something was pressed or moved.
+func stir() -> void: pass
+
+## True when the press has done its work.
+func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool:
+	if town.travelling: return true
+	if main.modal!="": return false
+	if not answers().is_empty():
+		if number>=KEY_1 and number<=KEY_9 and _choose(number-KEY_1): return true
+		if mouse==MOUSE_BUTTON_WHEEL_DOWN or pad==JOY_BUTTON_DPAD_DOWN or (action==null and key==KEY_DOWN):
+			_move(1)
+			return true
+		if mouse==MOUSE_BUTTON_WHEEL_UP or pad==JOY_BUTTON_DPAD_UP or (action==null and key==KEY_UP):
+			_move(-1)
+			return true
+		if picked>=0 and (action=="use" or mouse==MOUSE_BUTTON_LEFT or pad==JOY_BUTTON_A): return _choose(picked)
+	if (key==KEY_T and action==null) or pad==JOY_BUTTON_DPAD_UP:
+		_call_him()
+		return true
+	if action=="turn" or pad==JOY_BUTTON_DPAD_LEFT:
+		main.shift.replay()
+		return true
+	if action=="log" or pad==JOY_BUTTON_BACK:
+		asked = 4.
+		return true
+	var player = main.player
+	if action=="light" or pad==JOY_BUTTON_Y:
+		if not main.shift.state.get("torch",false): return true
+		player.torch.visible = not player.torch.visible
+		main.sound.fx("switch")
+		tell("did:torch" if player.torch.visible else "did:torch_off")
+		return true
+	if action=="seat" or pad==JOY_BUTTON_DPAD_DOWN: return town.away()
+	if action=="use" or pad==JOY_BUTTON_A or mouse==MOUSE_BUTTON_LEFT:
+		if town.away():
+			main.use(player.target)
+			return true
+		if main.items.receiver!="" and player.target=="speaker":
+			main.use("speaker")
+			return true
+	return false
+
+## At the desk he hears her anyway. Out there it takes the radio.
+func _call_him() -> void:
+	if town.away():
+		if not main.shift.state.get("radio",false): return
+		main.sound.fx("static")
+	main.shift.help()
+
+# The picture. -----------------------------------------------------------------
+
+func goal() -> String:
+	var here: String = town.goal() if town.away() else ""
+	return here if here!="" else main.shift.goal()
+
+func picture(dt: float) -> void:
+	var player = main.player
+	var hud = main.hud
+	var free: bool = main.modal=="" and not town.travelling and not player.cinematic
+	var at: String = player.target if free and not player.turning else ""
+	if main.items.receiver!="" and at!="speaker": at = ""
+	var ringing: String = main.shift.ringing if not town.away() and main.items.receiver!=main.shift.ringing else ""
+	hud.night_frame(dt,{"id":at,"word":word(at),"fresh":fresh(at),"receiver":main.items.receiver,"ringing":ringing,
+		"goal":goal(),"guide":main.prefs.guide,"stay":main.prefs.stay,"asked":asked,"free":free,"modal":main.modal,
+		"answers":answers(),"picked":picked,"speaking":main.dialogue.busy(),"shape":player.target_shape,"dark":town.shade})
