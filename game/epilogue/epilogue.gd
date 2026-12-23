@@ -132,6 +132,9 @@ func begin(game) -> void:
 	game.pressed.visible = false
 	game.hud.instrument=""
 	game.hud.reading=false
+	# The list is answered at her ear while the picture is still black. It is
+	# printed here, since whatever stood there before the film has been wiped.
+	if kind=="roll_call": game.hud.message("[ A breath, very close. ]",2.6)
 	show()
 	_sample(game)
 

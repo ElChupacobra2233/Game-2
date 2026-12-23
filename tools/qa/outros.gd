@@ -41,6 +41,7 @@ const ANSWERS := {"nine_minutes":["sit",1],"relief":["sit",1],"late_relief":["gr
 var known := []
 var heard := []
 var hush := 0.
+var breath := 0.
 
 func _init() -> void:
 	call_deferred("run")
@@ -110,6 +111,9 @@ func prepare(kind:String) -> void:
 ## One look at the film. An answer never talks over a voice or into the black.
 func witness(kind:String,dt:float) -> void:
 	hush = 0. if game.dialogue.busy() else hush+dt
+	if game.mode=="play" and game.hud.is_visible_in_tree() and game.hud.alert.visible and game.hud.alert.text=="[ A breath, very close. ]":
+		breath += dt
+		check(not game.dialogue.busy(),kind+" / the breath stays up over a voice")
 	for player in game.sound.get_children():
 		if player in known: continue
 		known.append(player)
@@ -190,7 +194,10 @@ func run() -> void:
 		seat._loose = Vector2(-1.21,1.62)
 		seat._place(0.)
 		heard.clear()
+		breath = 0.
 		known = game.sound.get_children()
+		var breathes:bool = known.any(func(p): return p.get_meta("transient","")=="breath" and not p.is_queued_for_deletion())
+		check(breathes==(kind=="roll_call"),kind+" / a breath as the film starts")
 		for i in 250:
 			game._process(.1)
 			seat.advance(.1)
@@ -216,6 +223,7 @@ func run() -> void:
 				shots[mark]=true
 		check(game.mode=="ending" and not game.dialogue.busy() and not game.closing.running,kind+" / exit")
 		answered(kind)
+		check(breath>=1.5 if breathes else breath==0.,kind+" / the breath is in print for %.1f s"%breath)
 		check(stable,kind+" / no camera push or automatic turn within the shot")
 		check(placed,kind+" / heard from where it is seen")
 		check(private,kind+" / no forced figure, second dispatcher or monitor reveal")
