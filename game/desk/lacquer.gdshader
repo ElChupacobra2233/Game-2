@@ -9,7 +9,7 @@ varying float panes;
 #define DESK_VEIL (lead ? 0. : .45)
 #define DESK_HAZE .9
 #define DESK_WET
-#define DESK_SATIN .27
+#define DESK_SATIN .32
 #include "res://desk/desk_light.gdshaderinc"
 #include "res://desk/tap_shade.gdshaderinc"
 
