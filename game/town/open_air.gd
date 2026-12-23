@@ -409,7 +409,7 @@ func pole(at: Vector3, turn := 0., lamp_ := -1, colour := SODIUM, tall := 8.4, r
 	Things.pole(self,it,tall)
 	_stop(it,Vector3(0.,1.5,0.),Vector3(.3,3.,.3))
 	if lamp_>=0:
-		Things.arm(self,it,tall-1.6,reach)
+		Things.arm(self,it,tall-1.6,reach,lamp_)
 		lamp(lamp_,at+Basis(Vector3.UP,turn)*Vector3(0.,tall-1.55,reach),colour)
 	return it
 
@@ -418,7 +418,7 @@ func wires(poles: Array, sag := .55) -> void:
 	var lines := []
 	for i in poles.size()-1:
 		for x: float in [-1.08,-.42,.42,1.08]:
-			var tall := Vector3(x,8.4-.36,.14)
+			var tall := Vector3(x,8.4-.34,.15)
 			lines.append([poles[i].transform*tall,poles[i+1].transform*tall,sag])
 	_wires(lines,.012,self)
 
@@ -443,12 +443,12 @@ func mailbox(at: Vector3, turn := 0., words := "") -> Node3D:
 	return it
 
 ## Boards across a road that is closed. With the number of a lamp it flashes amber.
-func barricade(at: Vector3, turn := 0., wide := 2.4, lamp_ := -1) -> Node3D:
+func barricade(at: Vector3, turn := 0., wide := 2.44, lamp_ := -1) -> Node3D:
 	var it := _thing("Barricade",at,turn)
-	Things.barricade(self,it,wide)
+	Things.barricade(self,it,wide,lamp_)
 	_stop(it,Vector3(0.,.75,0.),Vector3(wide,1.5,.3))
 	if lamp_>=0:
-		lamp(lamp_,at+Basis(Vector3.UP,turn)*Vector3(wide*.38,1.62,0.),AMBER,Vector3.UP,Vector2(-1.4,-1.2),.7)
+		lamp(lamp_,at+Basis(Vector3.UP,turn)*Vector3(wide*.40,1.71,0.),AMBER,Vector3.UP,Vector2(-1.4,-1.2),.7)
 		_flashers.append(lamp_)
 	return it
 
