@@ -70,10 +70,16 @@ func beside(d: float, side: float) -> Vector3:
 	var level := Vector3(pose.basis.x.x,0.,pose.basis.x.z).normalized()
 	return pose.origin+level*side+Vector3.UP*section(side,d)
 
-## The bearing of something that stands beside the road and looks back along it.
+## The bearing of something that stands beside the road and looks at whoever comes
+## along it. With back false it looks the way they go.
 func facing(d: float, back := true) -> float:
 	var way := -at(d).basis.z
-	return atan2(way.x,way.z)+(0. if back else PI)
+	return wrapf(atan2(way.x,way.z)+(PI if back else 0.),-PI,PI)
+
+## The bearing of something on that side which looks across the road: a mailbox, a
+## pole with a lamp.
+func across(d: float, side: float) -> float:
+	return wrapf(facing(d)+(PI/2. if side<0. else -PI/2.),-PI,PI)
 
 ## Metres along the road and metres to the right of its middle.
 func near(p: Vector3) -> Vector2:

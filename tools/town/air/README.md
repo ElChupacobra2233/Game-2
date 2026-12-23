@@ -16,7 +16,7 @@ func build() -> void:
 	add_child(air)
 	air.build(self)
 	road = air.road([Vector3(0,0,30),Vector3(1,0,-10),Vector3(9,.6,-60)])
-	air.pole(road.beside(24.,-7.),road.facing(24.)-PI/2.,0)      # carries lamp 0
+	air.pole(road.beside(24.,-7.),road.across(24.,-7.),0)        # carries lamp 0
 	air.clearing(road.at(45.).origin,Vector2(100.,17.),PI/2.)    # what puddles mirror
 	exit(self,road.beside(2.,0.)+Vector3.UP,Vector3(6.,2.,.6),"x>ride")
 
@@ -41,7 +41,8 @@ These calls keep their names and arguments from now on. What they draw will get 
 |---|---|
 | `air.build(place, sky := true)` | first of all |
 | `air.road(points, options := {})` | returns the road. Options: `left`, `right` = `"ditch"`, `"bank"`, `"flat"`, `"drop"`; `lines` 0 none, 1 broken, 2 double; `edges`; `faded` 0..1; `timber`; `walked`; `stream`; `traffic` 0..1; `open` share of the sky |
-| `road.length`, `road.at(d)`, `road.beside(d, side)`, `road.facing(d)`, `road.near(point)` | the pose of its middle after d metres (-z ahead, x right); a point on the ground beside it; the bearing of a thing that looks at whoever comes; how far along and how far to the side a point is |
+| `road.length`, `road.at(d)`, `road.beside(d, side)`, `road.near(point)` | the pose of its middle after d metres (-z ahead, x right); a point on the ground beside it, right is plus; how far along and how far to the side a point is |
+| `road.facing(d)`, `road.across(d, side)` | the bearing of a sign that looks at whoever comes along; of a mailbox or pole on that side that looks at the road |
 | `road.turnout(from, to, road.LEFT, wide, "gravel")`, `road.dip(from, to, deep)` | level ground beside it; a hollow in it, for water |
 | `road.follow(d, ahead := 130., behind := 45.)` | with `stream`: call it in every frame, it lays the road ahead of the car and takes it up behind |
 | `air.ground(mesh, path, values := {}, walked := "asphalt", pose)` | a mesh of yours with three painted sheets, see below |
@@ -65,7 +66,16 @@ These calls keep their names and arguments from now on. What they draw will get 
 
 Finishes by name: `solid plain ground paint road glass glow needles water rain halo timber wire sky`. Their uniforms are explained at the top of each file.
 
-A lamp fades in the haze and on wet asphalt by itself. It throws no shadow that is not baked: `tools/kit/shade.py` (follows next) writes what each corner of a mesh sees of the sky and of four groups of lamps, `group` says which. The flashlight throws real shadows everywhere. It reaches render layer 1024 only, `dress(node)` puts a model there.
+A lamp fades in the haze and on wet asphalt by itself. What stands in its way it cannot know: that is baked, see the next part. The flashlight throws real shadows everywhere. It reaches render layer 1024 only, `dress(node)` puts a model there.
+
+## Shade that is baked
+
+```
+python tools/kit/shade.py porch.glb steps.glb@0,0,4,90 --lamps=lamps.json --cut=.4 --to=game/town/x/
+python tools/kit/shade.py yard.glb --with=house.glb --lamps=lamps.json --sheet=game/town/x/yard_light.png --size=512x768
+```
+
+`lamps.json` is `[{"at":[4.2,5.8,-3],"group":0,"size":0.2,"power":40}]`, with the `group` of `air.lamp(..., group)`. The first line writes the share of the sky into the alpha of `COLOR` and four groups of lamps into `CUSTOM0` of each corner, where `air.solid(path, true)` and `air.plain(colour, {"baked": true})` read them. The second writes the `_light` sheet of `air.ground`. `model.glb@x,y,z,degrees` says where a model stands, so everything throws its shadow on everything. 160,000 triangles take 6 s. Godot has to import the GLB with `Force Disable Compression` on, or the groups are rounded.
 
 ## A ground of your own
 
