@@ -1,6 +1,6 @@
 # Development handoff
 
-State: `a80e83a`, on the private branch `claude/upbeat-keller-rjg9zf`. It starts from `development` at `56bc8e0`. Every stage passed there, both pairs of archives were audited, and all four programs ran from them. [The archive check](docs/qa/package-audit.md) has the hashes.
+State: `a80e83a`, on the private branch `development` since 23 December 2026. The work after `56bc8e0` was done on `claude/upbeat-keller-rjg9zf`. `main` is older and was not touched. Every stage passed at `a80e83a`, both pairs of archives were audited, and all four programs ran from them. [The archive check](docs/qa/package-audit.md) has the hashes.
 
 ## Read first
 

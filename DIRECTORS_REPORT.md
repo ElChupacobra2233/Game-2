@@ -2,7 +2,7 @@
 
 Private development review • High Water Hotline • Godot 4.7.2
 
-State: `a80e83a`. This part covers the work after `56bc8e0`, done on the private branch `claude/upbeat-keller-rjg9zf`, which starts from `development` there. Operation First Impression, the older report, follows below.
+State: `a80e83a`. This part covers the work after `56bc8e0`. It was done on the private branch `claude/upbeat-keller-rjg9zf` and moved to `development` on 23 December 2026. Operation First Impression, the older report, follows below.
 
 ## What I need from you
 
