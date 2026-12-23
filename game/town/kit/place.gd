@@ -340,9 +340,7 @@ func _land() -> void:
 	for line in [[Vector3(19.5,.5,-5.),Vector3(19.5,.5,45.)],[Vector3(21.,.5,44.5),Vector3(-23.,.5,44.5)],[Vector3(-22.5,.5,45.),Vector3(-22.5,.3,-4.)]]:
 		air.brush(line,2.,.42,.25)
 		air.brush(line,2.5,.34,.25,air.THICKET)
-	var bank := StandardMaterial3D.new()
-	bank.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bank.albedo_color = Color(.010,.014,.019)
+	var bank: ShaderMaterial = air.plain(Color(.10,.12,.11))
 	for wall in [[Vector3(-1.,1.2,47.4),Vector3(52.,3.4,.2)],[Vector3(22.4,1.2,20.),Vector3(.2,3.4,55.)],[Vector3(-25.4,1.2,20.),Vector3(.2,3.4,55.)]]:
 		var dark := MeshInstance3D.new()
 		var box := BoxMesh.new()
@@ -663,8 +661,9 @@ func _show(now := false) -> void:
 	# He was sent to stand here, and he has. When he is in the truck nobody comes back.
 	if night.has("kit_done") and not _parts.has("lyle") and "lyle" not in night.state.get("aboard",[]) and "lyle" not in night.state.get("guests",[]):
 		_parts.lyle = People.standing(self,"lyle",LYLE,-.16)
-		for mesh: MeshInstance3D in _parts.lyle.find_children("*","MeshInstance3D",true,false): mesh.material_override = air.finish(HERE+"shape.gdshader")
-		air.lamp(1,LYLE+Basis(Vector3.UP,-.16)*Vector3(.17,.92,.50),OpenAir.BULB*.8,Vector3.DOWN,Vector2(-1.5,-1.2),.9)
+		for mesh: MeshInstance3D in _parts.lyle.find_children("*","MeshInstance3D",true,false):
+			if mesh.name not in [&"Lantern",&"Globe",&"Flame",&"Contact"]: mesh.material_override = air.finish(HERE+"shape.gdshader")
+		air.lamp(1,LYLE+Basis(Vector3.UP,-.16)*Vector3(.18,.733,.422),OpenAir.BULB*.8,Vector3.DOWN,Vector2(-1.5,-1.2),.9)
 	_parts.cup_zone.collision_layer = 0 if night.has("kit_cup") else 1
 	_pose()
 
