@@ -73,6 +73,10 @@ void fragment() {
 	vec3 tube = traced.rgb*traced.rgb*MOST*BOX_COLD*box_deep(p.y);
 	float street_ = traced.a*traced.a*FAR;
 	vec3 bounce = BOX_COLD*.012*smoothstep(-.6,1.6,p.y);
+	// Her eyes get used to it once she stands in there. No window looks from here.
+	float hers = 1.+2.6*smoothstep(3.2,1.2,distance(CAMERA_POSITION_WORLD,vec3(-7.6,1.1,1.22)));
+	tube *= hers;
+	bounce *= hers;
 	if (loose) {
 		tube = box_matt(p,n)+bounce;
 	} else {
