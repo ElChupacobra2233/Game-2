@@ -43,8 +43,25 @@ def round_uv(v, n):
     return np.stack([a * r, -d[:, 1]], 1)
 
 
-def cloth(d, target, tint=1., hem=.0025, pick=None):
-    """a hung piece with fewer faces and rolled hems"""
+def rounded(d, corner):
+    """a blanket whose four corners are cut round: what lay outside is drawn in to the arc"""
+    from scipy.interpolate import LinearNDInterpolator
+    u = d['uv']
+    a = np.abs(u).max(0) - corner
+    q = np.maximum(np.abs(u) - a, 0)
+    r = np.linalg.norm(q, axis=1)
+    out = (q > 0).all(1) & (r > corner)
+    v = u.copy()
+    v[out] = np.sign(u[out]) * (a + q[out] * (corner / r[out])[:, None])
+    x = d['x'].copy()
+    x[out] = LinearNDInterpolator(u, d['x'])(v[out])
+    x = np.where(np.isfinite(x), x, d['x'])
+    f = d['f'][~out[d['f']].all(1)]
+    return dict(d, x=x, uv=v, f=f)
+
+
+def cloth(d, target, tint=1., hem=.0025, pick=None, yarn=1.):
+    """a hung piece with fewer faces and rolled hems. yarn: how light the hems are against the piece"""
     f = d['f']
     if pick is not None:
         f = f[pick(d['x'][f].mean(1))]
@@ -55,7 +72,12 @@ def cloth(d, target, tint=1., hem=.0025, pick=None):
     q = thinned(x, d['uv'], f, target)
     q.edge = np.abs(d['uv']).max(0) - np.abs(q.uv)
     q.tint[:] = tint
-    return join(q, *rim(q, hem, 4)) if hem else q
+    if not hem:
+        return q
+    round_ = rim(q, hem, 4)
+    for r in round_:
+        r.tint = r.tint * yarn
+    return join(q, *round_)
 
 
 def welded(d, target, tint=1., hem=.002, pick=None, seen=None):
@@ -615,7 +637,9 @@ def sitting(who, on):
     d = hang.shouldered(who, on, **ROUND[who]) if kind == 'wall' else hang.benched(who) if on == 'bench' and who in LEANT else hang.hooded(who, on)
     j, f = joints(b, p)
     down = np.array([0, -seat, 0])
-    wool = cloth(d, 5200 if kind == 'wall' else 7600, .98, .0032)
+    wool = cloth(rounded(d, .11), 5200, .98, .0062) if kind == 'wall' else cloth(d, 7600, .98, .0032)
+    if on == 'wall':                        # fewer threads must not sink into the floor
+        wool.p[:, 1] = np.maximum(wool.p[:, 1], -seat + .0085)
     r = j['ribs'] + f['ribs'] @ np.array([0, .02, -.06]) * b.k + down
     w = np.exp(-(((wool.p - r) / [.24, .26, .24]) ** 2).sum(1))[:, None]
     wool.breath = w * (np.array([0, .0050, 0]) - (f['ribs'] @ [0, 0, 1.]) * .0040) * b.k
@@ -928,13 +952,13 @@ def lyle():
 def folded(d, target, tint, thick=.011):
     """a blanket folded lengthwise: its long sides are folds, and under the top layer the next one shows"""
     from glb import normals
-    top = cloth(d, target, tint, .0052)
+    top = cloth(d, target, tint, .0062, yarn=.5)
     n = normals(d['x'], d['f'])
     if (n[:, 1] * (d['x'][:, 1] > np.percentile(d['x'][:, 1], 90))).sum() < 0:
         n = -n
     u = d['uv']
     e = dict(d, x=d['x'] - n * thick, uv=u)
-    within = cloth(e, target // 2, np.asarray(tint) * .93, .0052)
+    within = cloth(e, target // 2, np.asarray(tint) * .93, .0062, yarn=.5)
     for q in (top, within):
         q.edge[:, 0] = 0                    # a stripe runs only across its ends
     return join(top, within)
@@ -946,14 +970,33 @@ def sol():
     j, f = joints(b, p)
     t = clothes.worn('sol', 'sol_stands', 'slacks', steps=8, pad=.012)
     c = clothes.worn(*clothes.SOL_COAT[0], **clothes.SOL_COAT[1])
-    coat, slacks, shirt = (.215, .215, .235), (.20, .195, .20), (.46, .46, .46)
-    things = [('Coat', 'weave', welded(c, 5000, coat, .0032)), ('Collar', 'weave', upcollar(b, p, coat, high=.092, out=.026)),
-              ('Trousers', 'weave', welded(t, 1000, slacks, .0025, pick=lambda q: q[:, 1] < .55, seen=lambda c: c[1] < .4)),
-              ('Blanket', 'wool', folded(hang.over_arm('sol', 'sol_stands'), 1300, .98))]
+    coat, slacks, shirt = (.235, .235, .250), (.215, .21, .215), (.46, .46, .46)
+    up = uncovered(upcollar(b, p, coat, high=.092, out=.026), c, j['ribs'], unit(j['nape'] - j['ribs']), .010)
+    things = [('Coat', 'weave', welded(c, 4300, coat, .0032)), ('Collar', 'weave', thin_(under(up, c, j['ribs'], .004), 700)),
+              ('Trousers', 'weave', welded(t, 900, slacks, .0025, pick=lambda q: q[:, 1] < .55, seen=lambda c: c[1] < .4)),
+              ('Blanket', 'wool', folded(hang.over_arm('sol', 'sol_stands'), 900, .98))]
     things += head_of(b, p, (.47, .37, .32), (.60, .59, .57), full=.0062, shag=.0022, low=.004, seed=5, most=1500, bald=.118)
     things.append(('Shirt', 'weave', thin_(torso(b, p, shirt, low=.14), 400)))
     boots(b, p, things, 1.12, tint=(.15, .14, .135))
     done('standing_sol', things)
+
+
+# Behind the door ---------------------------------------------------------------------------
+
+def gap():
+    """what shows in a door that stands open by a hand: three people under blankets, close behind it. Each one is a part
+    of its own, so that they do not breathe together"""
+    things = []
+    for k, row in enumerate(hang.CROWD):
+        d = hang.crowd(k)
+        q = cloth(d, 2300, (.98, .93, .96)[k], .0030, pick=lambda v: (np.abs(v[:, 0]) < .175) & (v[:, 2] > -.24))
+        top = q.p[:, 1].max()
+        at = np.array([row[1], top - .46, -.03])
+        w = np.exp(-(((q.p - at) / [.16, .26, .16]) ** 2).sum(1))[:, None]
+        q.breath = w * np.array([0, .0035, .0125])
+        things.append(('Wool_%s' % 'abc'[k], 'wool', q))
+    door = [slab((s_ * (.055 + .45), 1.02, -.02), (.45, 1.04, .02)) for s_ in (-1, 1)]
+    done('gap', things, np.concatenate(door))
 
 
 # The woman in the cardigan ---------------------------------------------------------------
@@ -1103,7 +1146,7 @@ def woman(how):
     done('cardigan_' + how, things, slab((0, -.03, .02), (.21, .03, .21)))
 
 
-ALL = dict(crouched_owen=crouched, standing_lyle=lyle, standing_sol=sol, bars_dell=dell, outline_ora=ora, lying_owen=owen, lying_amos=amos, cardigan_bed=lambda: woman('bed'), cardigan_desk=lambda: woman('desk'))
+ALL = dict(gap=gap, crouched_owen=crouched, standing_lyle=lyle, standing_sol=sol, bars_dell=dell, outline_ora=ora, lying_owen=owen, lying_amos=amos, cardigan_bed=lambda: woman('bed'), cardigan_desk=lambda: woman('desk'))
 ALL.update({'seated_%s_%s' % (w, o): (lambda w=w, o=o: sitting(w, o)) for w in LEGS for o in ('wall', 'hood', 'bench')})
 
 if __name__ == '__main__':

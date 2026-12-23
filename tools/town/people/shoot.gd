@@ -4,7 +4,8 @@ extends SceneTree
 ##	tools/town/people/shoot.sh PLACE --dir=OUT "put=standing sol 0,0,-10 180 wet=.8" "p=0,1.5,0:a=0,1,-10+torch+as=sol"
 ##
 ## PLACE has a place.gd (open air) or a set.glb with traced light. put= is a call of
-## people.gd: its name, who if it wants one, where, the bearing in degrees, values. The
+## people.gd: its name, who if it wants one, where (g for the height is the ground), the
+## bearing in degrees, values. The
 ## same words for a picture as in tools/town/air/look.gd. clear takes everybody away.
 ## PLACE "line" is the line room of the station with the tubes off. chair= puts a folding
 ## chair there: where, the bearing in degrees.
@@ -122,8 +123,14 @@ func _put(line: String) -> void:
 	var call_: String = words.pop_front()
 	var args := [place]
 	if not "," in words[0]: args.append(words.pop_front())
-	var n: PackedFloat64Array = words.pop_front().split_floats(",")
-	args.append(Vector3(n[0],n[1],n[2]))
+	var where: String = words.pop_front()
+	var n := where.split_floats(",")
+	var at := Vector3(n[0],n[1],n[2])
+	if ",g," in where:			# on the ground, however high that is
+		var hit := root.world_3d.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at+Vector3(0.,6.,0.),at-Vector3(0.,6.,0.)))
+		if hit: at.y = hit.position.y
+		print("GROUND ",at)
+	args.append(at)
 	args.append(deg_to_rad(words.pop_front().to_float()) if words and not "=" in words[0] else 0.)
 	var values := {}
 	for word: String in words:
@@ -135,7 +142,7 @@ func _put(line: String) -> void:
 	put.append(it)
 	print("PUT  ",line," -> ",it.name)
 
-## Only to see who sits how: tubes and two bent plates.
+## Only to see who sits how: tubes and two plates, the back as large as people.gd allows.
 func _chair(line: String) -> void:
 	var words := line.split(" ",false)
 	var n := words[0].split_floats(",")
@@ -146,8 +153,8 @@ func _chair(line: String) -> void:
 	steel.shader = load("res://town/people/cloth_line.gdshader")
 	steel.set_shader_parameter("dye",Vector3(.10,.105,.10))
 	steel.set_shader_parameter("rough",.45)
-	for row in [[Vector3(0.,-.010,0.),Vector3(.38,.018,.38),0.],[Vector3(0.,.215,-.206),Vector3(.32,.15,.012),-9.],
-			[Vector3(.155,-.09,-.10),Vector3(.018,.80,.018),-17.],[Vector3(-.155,-.09,-.10),Vector3(.018,.80,.018),-17.],
+	for row in [[Vector3(0.,-.010,0.),Vector3(.38,.018,.38),0.],[Vector3(0.,.17,-.195),Vector3(.26,.14,.012),-9.],
+			[Vector3(.155,-.225,-.02),Vector3(.02,.50,.02),-24.],[Vector3(-.155,-.225,-.02),Vector3(.02,.50,.02),-24.],
 			[Vector3(.17,-.225,.05),Vector3(.02,.50,.02),24.],[Vector3(-.17,-.225,.05),Vector3(.02,.50,.02),24.]]:
 		var bar := MeshInstance3D.new()
 		bar.mesh = BoxMesh.new()
