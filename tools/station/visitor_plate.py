@@ -602,13 +602,14 @@ def left_behind(gap, push, lines, place, on, rest):
 
     who, s, _, _ = skin_lean.nearest(np.nan_to_num(place, nan=-900.))
     q = np.nan_to_num(place, nan=-900.) / skin_hand.SCALE
-    # A pad wipes where it bears. Towards its rim, and all along the first bone
-    # of a finger, it hardly does, and the film closes again in spots.
-    bears = push + .34 * field(5) + .30 * field(15) - .10
-    air = gap + np.maximum(-lines, 0) * (1 - .35 * fade(0, 2.5, push))
-    clear = fade(0, .62, bears) * fade(.42, .12, air)
-    clear *= 1 - .42 * np.clip((-lines - .012) / .07, 0, 1) * (gap < 1)         # the finest lines, only close to
-    clear *= np.clip(.90 + .10 * field(2.2) + .06 * field(24), 0, 1)
+    # A pad wipes where it bears and a little further, as far as the film is
+    # deep. Its rim is ragged, and all along the first bone of a finger, where
+    # it hardly bears, the film closes again in spots. Creases keep their water.
+    crease = np.maximum(-lines, 0)
+    clear = fade(-.75, .15, push - gap + .30 * field(5) + .26 * field(15))
+    clear *= 1 - .88 * fade(.13, .36, crease)
+    clear *= 1 - .30 * np.clip((crease - .012) / .07, 0, 1) * (gap < 1)         # the finest lines, only close to
+    clear *= np.clip(.95 + .07 * field(2.2) + .05 * field(24), 0, 1)
     clear = gaussian_filter(clear, .7)
     # One finger slipped a centimetre before the hand came away.
     slid, mm = np.where((who == 2) & (s > 38), clear, 0), w / (HAND[0][0] * 1000)
@@ -623,8 +624,14 @@ def left_behind(gap, push, lines, place, on, rest):
         smear = np.maximum(smear, np.roll(heel, k, 0) * (1 - k / 34)**1.5)
     clear = np.maximum(clear, smear * .55 * np.clip(.75 + .4 * gaussian_filter(rng.standard_normal(w), 2.2)[None] / .33, .2, 1.2))
     clear = np.clip(clear, 0, 1)
-    edge = gaussian_filter(clear, 1.2) - gaussian_filter(clear, 4.5)
-    ridge = np.clip(-edge * 7, 0, 1) * np.clip(.45 + .5 * field(2.4), 0, 1) * (.30 + .70 * fade(.15, .55, gaussian_filter(on, 3.)))
+    # What it pushed aside stands round it in beads, most where water comes
+    # down on the print from above. None is left on the pads: from across the
+    # hall the print shows only as dark skin marks inside a bright edge.
+    whole = gaussian_filter(clear, 2.)
+    edge = gaussian_filter(clear, 1.2) - gaussian_filter(clear, 8.)
+    gy, gx = np.gradient(whole)
+    above = np.clip(gy / np.maximum(np.hypot(gx, gy), 1e-4), 0, 1)
+    ridge = np.clip(-edge * 7, 0, 1) * np.clip(.44 + .30 * above + .5 * field(2.8), 0, 1) * (.35 + .65 * fade(.15, .55, gaussian_filter(on, 3.))) * (1 - fade(.15, .50, whole))
     # Drops let go of the lowest edge of each pad in turn.
     drip, when = np.zeros((h, w)), np.ones((h, w))
     wiped = gaussian_filter(clear, 2) > .45
