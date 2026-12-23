@@ -59,10 +59,10 @@ def hooks():
         for j in range(4):
             x = -.45+.3*j
             for turn in (0, 1):
-                arm = curve([(0, .012, .02), (0, .004, .045), (0, .018, .066), (0, .042, .072)] if not turn else [(0, -.012, .02), (0, -.034, .034), (0, -.036, .05), (0, -.022, .058)], 3)
-                f.add("metal", tube(arm, .0042, .0034, 5, caps=True).move(x, -.02, 0).shade(BRASS))
+                arm = curve([(0, .012, .02), (0, .006, .056), (0, .042, .072)] if not turn else [(0, -.012, .02), (0, -.036, .042), (0, -.022, .058)], 1)
+                f.add("metal", tube(arm, .0042, .0034, 4, caps=True).move(x, -.02, 0).shade(BRASS))
             f.add("metal", plate(rounded(.026, .062, .012), .0035).move(x, -.022, .019).shade(BRASS), *[block(.007, .007, .002).turn("z", 45).move(x, -.022+s*.022, .0228).shade((.30, .24, .13)) for s in (-1, 1)])
-            f.add("metal", mitred([(0, 0), (.004, 0), (.004, .003), (0, .003)], [(-.057, -.023), (.057, -.023), (.057, .023), (-.057, .023)], r=.0005).move(x, .042, .019).shade(BRASS))
+            f.add("metal", *[block(.120, .005, .003).move(x, .042+s*.024, .0205).shade(BRASS) for s in (-1, 1)], *[block(.005, .043, .003).move(x+s*.0575, .042, .0205).shade(BRASS) for s in (-1, 1)])
             f.add("print", page(f"name_{k*4+j}", .112, .046, .0006, 2, 1, False).move(x, .042, .0205))
 
 def cage():
@@ -118,7 +118,7 @@ def furniture():
     rest = sheet(lambda u, v: ((u-.5)*.30, .405+v*.135, -.150-.022*v+.026*(2*u-1)**2), 10, 5, thick=.008).shade(PLY)
     c.add("wood", seat, rest)
     for s in (-1, 1):
-        c.add("metal", tube(curve([(s*.158, .006, .15), (s*.140, .268, .115), (s*.138, .270, -.10), (s*.140, .33, -.155), (s*.128, .52, -.176)], 6), .0085, n=8).shade(STEEL),
+        c.add("metal", tube(curve([(s*.158, .006, .15), (s*.140, .268, .115), (s*.138, .270, -.10), (s*.140, .33, -.155), (s*.128, .52, -.176)], 3), .0085, n=6).shade(STEEL),
               tube([(s*.158, .006, -.165), (s*.139, .268, -.10)], .0085, n=8).shade(STEEL))
         for z in (.15, -.165): c.add("rubber", lathe([(0, 0), (.013, 0), (.013, .022), (.009, .024)], 6).move(s*.158, 0, z).shade(BLACK))
     c.add("metal", tube([(-.139, .262, -.09), (.139, .262, -.09)], .007, n=6).shade(STEEL), tube([(-.139, .262, .10), (.139, .262, .10)], .007, n=6).shade(STEEL))
@@ -193,6 +193,49 @@ def lessons():
     for i in range(4):				# Letter blocks. They float.
         Fixture(f"block_{i}").add("wood", box(.045, .045, .045, .004).shade(np.array(classroom.FISH[i])*1.1))
 
+STONE = (.52, .49, .42)
+def outside():
+    """The front of 1951: stone, steel sash, oak doors with a chain on them. Looks towards +Z."""
+    f = Fixture("front")				# Foot at 0, 2.0 wide, 2.3 high, with the name over it.
+    f.add("stone", *[box(.30, 2.62, .20, .012).move(s*1.16, 1.31, .06).shade(STONE) for s in (-1, 1)], box(3.5, .50, .24, .012).move(0, 2.86, .07).shade(STONE), box(3.7, .09, .34, .01).move(0, 3.15, .10).shade(STONE), box(2.6, .10, .5, .01).move(0, .02, .2).shade(STONE))
+    f.add("name", sheet(lambda u, v: ((u-.5)*3.3, (v-.5)*.31, 0), 8, 1, (0, 0, 1, 1), back=False).move(0, 2.86, .1925))
+    f.add("wood", box(2.04, .10, .10, .004).move(0, 2.24, .03).shade(OAK))
+    for s in (-1, 1):
+        x = s*.505
+        f.add("wood", *[box(.12, 2.12, .05, .004).move(x+a*.435, 1.12, .04).shade(OAK) for a in (-1, 1)], *[box(.75, h, .05, .004).move(x, y, .04).shade(OAK) for y, h in ((.20, .28), (.98, .16), (2.12, .12))], block(.75, .60, .02).move(x, .62, .03).shade(OAK), box(.02, 1.0, .03, .002).move(x, 1.56, .04).shade(OAK), box(.75, .02, .03, .002).move(x, 1.56, .04).shade(OAK))
+        f.add("pane", block(.75, 1.0, .006).move(x, 1.56, .03).shade((.03, .035, .04)))
+        f.add("metal", tube(curve([(s*.10, 1.02, .065), (s*.10, 1.04, .125), (s*.10, 1.28, .125), (s*.10, 1.30, .065)], 3), .011, n=8).shade(BRASS), box(.05, .40, .006, .001).move(s*.10, 1.16, .068).shade(BRASS))
+    link = lambda: tube([(.016*cos(a), .027*sin(a)+(.012 if sin(a) > 0 else -.012), 0) for a in np.linspace(0, 2*pi, 11)], .0046, n=5)
+    way = np.array(curve([(-.10, 1.20, .150), (-.02, 1.09, .165), (.06, 1.10, .165), (.10, 1.21, .150), (.03, 1.24, .160), (-.05, 1.17, .172), (.0, 1.03, .175), (.02, .93, .170)], 5)); run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(way, axis=0), axis=1))]
+    for i, d in enumerate(np.arange(0, run[-1], .044)):
+        p = [np.interp(d, run, way[:, k]) for k in range(3)]; q = [np.interp(min(d+.02, run[-1]), run, way[:, k])-np.interp(max(0, d-.02), run, way[:, k]) for k in range(3)]
+        f.add("metal", link().turn("y", 80*(i % 2)).turn("z", np.degrees(np.arctan2(q[1], q[0]))-90).move(*p).shade(STEEL))
+    f.add("metal", box(.055, .05, .024, .005).move(.02, .885, .172).shade(BRASS), tube(curve([(-.0, .905, .172), (.0, .945, .172), (.04, .945, .172), (.04, .905, .172)], 3), .0045, n=6).shade(STEEL))
+    def sash(f, w, h, cols, z=.0):
+        f.add("paint", mitred([(0, 0), (.045, 0), (.045, .05), (0, .05)], [(-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2)], r=.003).move(0, 0, z).shade((.27, .33, .28)))
+        f.add("paint", *[block(.028, h, .04).move(-w/2+w*i/cols, 0, z+.02).shade((.27, .33, .28)) for i in range(1, cols)], *[block(w, .028, .04).move(0, y*h, z+.02).shade((.27, .33, .28)) for y in (-.17, .17)])
+    for k in range(2):					# Dark rooms behind, shades let down unevenly.
+        f = Fixture(f"window_{k}"); sash(f, 2.9, 1.42, 4)
+        f.add("stone", box(3.2, .11, .22, .008).move(0, -.765, .08).shade(STONE), box(3.2, .20, .06, .004).move(0, .81, .01).shade(STONE))
+        f.add("pane", block(2.88, 1.40, .004).move(0, 0, .012).shade((.02, .026, .032)))
+        for i in range(4):
+            d = [(.42, .40, .75, .38), (.40, .95, .42, .30)][k][i]; f.add("cloth", block(.66, d, .002).move(-1.0875+.725*i, .69-d/2, .0145).shade((.42, .37, .25)))
+    sash(Fixture("sash"), 2.8, 1.3, 4, -.02)		# In the hole of the kindergarten. The river has the glass.
+    f = Fixture("coping"); f.add("stone", box(24.5, .10, .36, .01).move(0, .05, 0).shade(STONE)); f = Fixture("coping_side"); f.add("stone", box(8.7, .09, .34, .01).move(0, .045, 0).shade(STONE))
+    f = Fixture("spout"); f.add("metal", tube([(0, 0, .06), (0, 3.0, .06)], .045, n=8).shade((.30, .31, .30)), box(.16, .16, .13, .01).move(0, 2.95, .065).shade((.30, .31, .30)), *[box(.13, .03, .012, .002).move(0, y, .01).shade((.25, .26, .25)) for y in (.6, 1.9)])
+    f = Fixture("bin")					# Ash can with its lid.
+    f.add("metal", lathe([(0, .02), (.20, .02), (.205, .0), (.235, .62), (.243, .63), (.243, .66), (.232, .66)], 22).shade((.36, .37, .36)), lathe([(.25, .655), (.25, .69), (.18, .735), (0, .75)], 22).shade((.36, .37, .36)), *[lathe([(.212+.03*y, y*.62-.012), (.222+.03*y, y*.62), (.212+.03*y, y*.62+.012)], 22).shade((.33, .34, .33)) for y in (.3, .65)])
+    f = Fixture("crate"); f.add("wood", *[box(.42, .05, .012, .002).move(0, y, s*.15).shade(PLY) for y in (.05, .13, .21) for s in (-1, 1)], *[box(.012, .05, .30, .002).move(s*.204, y, 0).shade(PLY) for y in (.05, .13, .21) for s in (-1, 1)], block(.41, .01, .29).move(0, .02, 0).shade(PLY))
+    f.add("glass", *[lathe([(0, 0), (.036, 0), (.038, .12), (.018, .18), (.021, .215)], 6).move(-.13+.087*(i % 4), .026, -.09+.09*(i//4)).shade((.45, .50, .48)) for i in (0, 1, 3, 5, 6, 8, 10)])
+    f = Fixture("flag"); f.add("metal", lathe([(0, 0), (.11, 0), (.10, .05), (.055, .10), (.045, 3.), (.032, 7.2), (0, 7.2)], 12).shade((.55, .56, .54)), lathe([(0, 7.18), (.05, 7.21), (.07, 7.27), (.05, 7.33), (0, 7.35)], 12).shade(BRASS), box(.09, .02, .02, .003).move(0, 1.1, .055).shade(STEEL))
+    f.add("cloth", *[tube([(s*.012, 1.08, .068), (s*.03, 4., .085), (s*.012, 7.16, .05)], .004, n=4).shade((.55, .53, .46)) for s in (-1, 1)])
+    f = Fixture("bag")					# Canvas, a child's. It keeps the door open.
+    f.add("cloth", box(.32, .23, .11, .03, 3).move(0, .115, 0).shade((.20, .23, .15)), box(.325, .13, .012, .005, 2).move(0, .165, .058).shade((.23, .26, .17)), tube(curve([(-.15, .20, 0), (-.20, .06, .12), (0, .012, .20), (.17, .05, .13), (.15, .20, 0)], 5), .003, .016, 5, up=(0, 1, 0)).shade((.25, .20, .12)))
+    f.add("metal", *[box(.026, .034, .004, .001).move(s*.09, .115, .068).shade(BRASS) for s in (-1, 1)]); f.add("scrap", scrap("letter_14", .05, .058).move(0, .17, .0665))
+    f = Fixture("leaf")					# Of the kitchen: .9 by 2.05, its middle at the origin. Along X.
+    f.add("paint", *[box(.13, 2.05, .045, .004).move(s*.385, 0, 0).shade((.20, .29, .24)) for s in (-1, 1)], *[box(.64, h, .045, .004).move(0, y, 0).shade((.20, .29, .24)) for y, h in ((-.92, .21), (-.02, .16), (.96, .13))], block(.64, .72, .02).move(0, -.45, 0).shade((.18, .26, .22)))
+    f.add("pane", block(.64, .84, .006).move(0, .48, 0).shade((.05, .06, .06))); f.add("metal", *[lathe([(0, 0), (.012, .0), (.010, .03), (.027, .042), (.024, .062), (0, .066)], 12, axis="z").turn("y", 90-90*s).move(-.385, -.02, s*.022).shade(BRASS) for s in (-1, 1)], *[box(.60, .20, .002, .0005).move(0, -.92, s*.0235).shade((.42, .40, .34)) for s in (-1, 1)])
+
 def wall_gear():
     f = Fixture("speaker")			# Oak box with a cloth front, it leans down. Looks towards +Z.
     side = [(0, -.13), (.085, -.13), (.125, .13), (0, .13)]
@@ -231,7 +274,7 @@ def corridor():
     for q, m in (((w-.008, y0-.01, .036), (0, y0/2+.005, -.004)), ((w-.008, h-y1-.006, .036), (0, (h+y1)/2-.001, -.004)), ((w/2+x0-.004, y1-y0, .036), ((x0-w/2)/2, (y0+y1)/2, -.004)), ((w/2-x1-.004, y1-y0, .036), ((x1+w/2)/2, (y0+y1)/2, -.004))): d.add("wood", box(*q, .002).move(*m).shade(OAK))
     d.add("wood", mitred([(0, 0), (.018, 0), (.014, .010), (0, .012)], [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]).move(0, 0, .014).shade(OAK))
     d.add("pane", box(x1-x0, y1-y0, .006, .0005).move(0, (y0+y1)/2, 0).shade((.05, .06, .06)))
-    d.add("metal", *[tube([(x, y0, .0036), (x, y1, .0036)], .0005, n=3).shade(STEEL) for x in np.arange(x0+.02, x1, .036)], *[tube([(x0, y, .0036), (x1, y, .0036)], .0005, n=3).shade(STEEL) for y in np.arange(y0+.02, y1, .036)])
+    d.add("metal", *[sheet(lambda u, v: ((u-.5)*.001, v*(y1-y0), 0), 1, 1, back=False).move(x, y0, .0038).shade(STEEL) for x in np.arange(x0+.02, x1, .036)], *[sheet(lambda u, v: (u*(x1-x0), (v-.5)*.001, 0), 1, 1, back=False).move(x0, y, .0038).shade(STEEL) for y in np.arange(y0+.02, y1, .036)])
     d.add("metal", box(w-.06, .24, .0015, .0005).move(0, .15, .0145).shade(BRASS), box(.055, .20, .003, .001).move(.385, 1.02, .0155).shade(BRASS), lathe([(0, .062), (.022, .058), (.028, .044), (.024, .028), (.010, .022), (.010, 0), (.019, 0), (.019, -.004), (0, -.004)], 22, axis="z").move(.385, 1.05, .018).shade(BRASS))
     for y in (.22, 1.03, 1.86): d.add("metal", lathe([(0, -.05), (.007, -.05), (.007, .05), (0, .05)], 12).move(-w/2, y, .018).shade(BRASS))
     d.add("wood", box(.18, .035, .012, .002).move(0, 1.98, .018).shade((.12, .13, .12)))
@@ -329,7 +372,7 @@ def shelter(rays=72, reach=.35):
         for m in meshes: m.tone = m.tone*seen[start:start+len(m.p)][:, None]; start += len(m.p)
 
 def make_all():
-    for make in (fish, hooks, cage, cupboards, furniture, lessons, wall_gear, pipe, corridor, phone): make()
+    for make in (fish, hooks, cage, cupboards, furniture, lessons, outside, wall_gear, pipe, corridor, phone): make()
 
 def main():
     make_all()

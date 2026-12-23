@@ -60,7 +60,6 @@ func build() -> void:
 	for table in [Plan.FLOORS,Plan.WALLS,Plan.CEILINGS]:
 		for title in table:
 			var ground := "" if table!=Plan.FLOORS else "asphalt" if title in ["yard","side"] else "tile" if title in ["landing","closet"] else "water"
-			if title in ["yard","side"]: _shape(Plan.centre(table[title]),Plan.size(table[title]),.42)
 			if title.begins_with("step"): continue	# A slope lies over the steps, so that nobody stumbles.
 			# A centimetre over each edge, so that no ray falls between two floors.
 			var body := _hit(self,Plan.centre(table[title]),Plan.size(table[title])+(Vector3(.02,0.,.02) if ground else Vector3.ZERO))
@@ -76,21 +75,19 @@ func build() -> void:
 	room(Vector3(1.55,.9,1.2),Vector3(29.4,3.3,8.6),.8)
 	room(Vector3(-11.7,.9,9.5),Vector3(7.4,3.3,8.2),.35)
 	# Outside: the truck, the chained doors, the flag, the book bag in the kitchen door.
-	_block(Plan.TRUCK+Vector3(0,.9,1.6),Vector3(5.2,1.8,2.),.3)
+	_outside()
 	exit(self,Plan.TRUCK+Vector3(0,1.,.45),Vector3(1.6,1.6,.5),"school>ride")
 	_soft(self,Vector3(-.5,1.1,5.5),Vector3(1.6,1.6,.2),"front"); named("front","Chained doors")
-	_block(Vector3(3.5,3.5,12.),Vector3(.09,7.,.09),.7)
-	_block(Vector3(16.95,.12,.95),Vector3(.3,.24,.22),.25)
-	_leaf = _shape(Vector3(16.72,1.05,.78),Vector3(.9,2.05,.045),.35)
 	named("kitchen","Kitchen door")
 	_soft(self,Vector3(8.,1.75,-1.24),Vector3(13.,.22,.12),"pipe"); named("pipe","Humming pipe")
 	_soft(self,Plan.SWITCH+Vector3(0,0,.03),Vector3(.5,.6,.24),"switch"); named("switch","Main switch")
 	_equip()
+	_leaf = _put("leaf",Vector3(16.72,1.05,.78))
 	# bake.py knows where these are: his flashlight behind a shut door and an open one, sign, street.
 	lamp(0,Vector3(-14.86,.17,12.06),Vector3(1.9,1.2,.52),Vector3.RIGHT,Vector2(-3.,-2.),0.,0,.03)
 	lamp(3,Vector3(-14.86,.17,12.06),Vector3(1.9,1.2,.52),Vector3.RIGHT,Vector2(-3.,-2.),0.,1,.03)
 	lamp(1,Vector3(-12.88,1.95,0.),Vector3(.80,.062,.034),Vector3.RIGHT,Vector2(-.2,.3),0.,2,.09)
-	air.lamp(2,Vector3(3.,5.,15.),air.SODIUM*.35)
+	air.lamp(2,Plan.LAMP,air.SODIUM*.35,Vector3.DOWN,Vector2(-.03,.40),1.8,1.,3)
 	loop("water",Vector3(0.,-.1,0.),22.,-8.)
 	loop("rain",Vector3.INF,12.,-4.)
 	_set_out()
@@ -374,7 +371,7 @@ func _put(title: String, at: Vector3, yaw := 0., label := "") -> Node3D:
 	dress(holder)
 	return holder
 
-const ROUGH := {"metal":.36,"iron":.5,"plastic":.38,"rubber":.72,"glass":.08,"pane":.06,"porcelain":.13,"opal":.2}
+const ROUGH := {"metal":.36,"iron":.5,"plastic":.38,"rubber":.72,"glass":.08,"pane":.06,"porcelain":.13,"opal":.2,"stone":.82}
 const STUFF := {"wood":"oak","wood_level":"oak","paint":"enamel","iron":"enamel","fleece":"fleece","denim":"denim"}
 const WIDE := {"wood":Vector3(1.,1.,1.),"wood_level":Vector3(8.,.42,.42),"fleece":Vector3.ONE*.12,"denim":Vector3.ONE*.12}
 
@@ -383,10 +380,10 @@ func _stock(kind: String, baked: bool) -> ShaderMaterial:
 	var key := kind+(" still" if baked else "")
 	if _stocks.has(key): return _stocks[key]
 	var m := ShaderMaterial.new()
-	m.shader = load("res://town/school/%s.gdshader" % ("print" if kind in ["print","exit","scrap"] else "stuff"))
+	m.shader = load("res://town/school/%s.gdshader" % ("print" if kind in ["print","exit","scrap","name"] else "stuff"))
 	m.set_shader_parameter("baked",baked)
-	if kind in ["print","exit","scrap"]:
-		m.set_shader_parameter("sheet",load("res://town/school/class.png") if kind=="scrap" else _sheet)
+	if kind in ["print","exit","scrap","name"]:
+		m.set_shader_parameter("sheet",load("res://town/school/class.png") if kind=="scrap" else load("res://town/school/name.png") if kind=="name" else _sheet)
 		if kind=="exit": m.set_shader_parameter("glow",Vector3.ONE*1.6)
 	else:
 		m.set_shader_parameter("rough",ROUGH.get(kind,.9))
@@ -482,11 +479,42 @@ func _equip() -> void:
 func _faced(title: String) -> ShaderMaterial:
 	if not _faces.has(title):
 		var m := ShaderMaterial.new(); m.shader = load("res://town/school/walls.gdshader")
-		m.set_shader_parameter("kind",{"wall":0,"brick":0,"floor":1,"top":2}[title])
-		if title=="brick": title = "wall"
-		for part in ["tone","shape"]: m.set_shader_parameter(part,load("res://town/school/%s_%s.webp" % [title,part]))
+		m.set_shader_parameter("kind",{"wall":0,"brick":3,"floor":1,"top":2}[title])
+		if title=="brick":
+			m.set_shader_parameter("tone",load("res://town/finishes/brick.webp")); m.set_shader_parameter("shape",load("res://town/finishes/brick_relief.webp"))
+		else: for part in ["tone","shape"]: m.set_shader_parameter(part,load("res://town/school/%s_%s.webp" % [title,part]))
 		_faces[title] = m
 	return _faces[title]
+
+## The yard, the county truck, the road and the timber behind it.
+func _outside() -> void:
+	var tool := SurfaceTool.new(); tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var xs := [Plan.YARD[0],-15.4,-8.,16.3,Plan.YARD[1]]
+	var zs := [Plan.YARD[2],-3.1,5.5,13.6,Plan.YARD[3]]
+	for i in 4:
+		for j in 4:
+			var a := Vector2(xs[i],zs[j]); var b := Vector2(xs[i+1],zs[j+1]); var mid := (a+b)*.5
+			if Plan.HOUSE.any(func(h: Array) -> bool: return mid.x>h[0] and mid.x<h[1] and mid.y>h[2] and mid.y<h[3]): continue
+			for c in [a,Vector2(b.x,a.y),b,a,b,Vector2(a.x,b.y)]:
+				tool.set_normal(Vector3.UP); tool.set_uv(Vector2((c.x-Plan.YARD[0])/(Plan.YARD[1]-Plan.YARD[0]),(c.y-Plan.YARD[2])/(Plan.YARD[3]-Plan.YARD[2])))
+				tool.add_vertex(Vector3(c.x,0.,c.y))
+	tool.generate_tangents()
+	air.ground(tool.commit(),"res://town/school/yard",{},"")
+	var pole: Node3D = air.pole(Vector3(Plan.LAMP.x,0.,Plan.LAMP.z+1.9),PI)
+	OpenAir.Things.arm(air,pole,6.8,1.9)
+	var row := [air.pole(Vector3(-34.,0.,33.4),PI/2),air.pole(Vector3(2.,0.,33.4),PI/2),air.pole(Vector3(38.,0.,33.4),PI/2)]
+	air.wires(row)
+	air.sign("school",Vector3(-3.5,0.,22.9),PI/2)
+	air.timber([Vector3(-44.,0.,-13.),Vector3(64.,0.,-13.)],14.)
+	air.timber([Vector3(64.,0.,37.),Vector3(-44.,0.,37.)],12.)
+	air.clearing(Vector3(10.,0.,14.),Vector2(100.,48.),0.)
+	var van: Node3D = load("res://town/school/truck.glb").instantiate()
+	add_child(van); van.position = Plan.TRUCK+Vector3(0.,0.,1.75); van.rotation.y = PI/2
+	for piece: MeshInstance3D in van.find_children("*","MeshInstance3D",true,false):
+		var label := piece.mesh.surface_get_material(0).resource_name
+		piece.material_override = air.solid("res://storm/car_truck") if not label.ends_with("_1") else air.finish("glass",{"runs":load("res://storm/pane_runs.png")})
+	dress(van)
+	_hit(self,Plan.TRUCK+Vector3(0.,.9,1.75),Vector3(5.,1.8,2.2))
 
 ## Gray boxes. They go when the real thing stands there.
 func _shape(at: Vector3, span: Vector3, tone: float) -> MeshInstance3D:

@@ -2,7 +2,8 @@ shader_type spatial;
 render_mode fog_disabled;
 // Walls, floors and ceilings: the sheets of tools/town/school/walls.py, laid on
 // by where a thing stands and not by what it is, so that a course of tiles goes
-// round every corner. kind 0 wall, 1 floor, 2 ceiling.
+// round every corner. kind 0 wall, 1 floor, 2 ceiling,
+// 3 the brick outside, a sheet of tools/kit.
 #include "res://town/school/inside.gdshaderinc"
 uniform int kind = 0;
 uniform sampler2D tone : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -43,6 +44,15 @@ void fragment() {
 	// The corners are never washed: dirt lies along the ceiling.
 	if (!level) c *= 1.-.22*smoothstep(.28,0.,2.36-at.y);
 	if (kind==1) c *= vec3(.55,.52,.46);	// Seen through the river, with its mud on it.
+	if (kind==3) {
+		vec2 lie = level ? at.xz : vec2(dot(at,right),-at.y);
+		vec4 b = texture(tone,lie/1.016); vec4 r = texture(shape,lie/1.016);
+		// Soot under the ledge, damp from the ground up, and no two loads of brick alike.
+		float damp = smoothstep(.95,.0,at.y+.35*cloud(lie*1.3));
+		c = night_linear(b.rgb)*(.72+.5*cloud(lie*.7+3.))*mix(vec3(1.),vec3(.46,.45,.42),damp);
+		c *= 1.-.35*smoothstep(.5,.0,3.2-at.y)*cloud(vec2(lie.x*5.,1.));
+		slope = (r.rg-.5)*2.; s.b = mix(b.a,.42,damp);
+	}
 	n = normalize(n-right*slope.x-up*slope.y);
 	INSIDE(n,c,clamp(s.b,.07,1.),0.,vec3(0.))
 }

@@ -13,13 +13,20 @@ varying float inside_open;
 
 #define INSIDE_VERTEX AIR_VERTEX inside_seen = baked ? CUSTOM0 : lent; inside_near = baked ? UV2 : round_; inside_open = baked ? COLOR.a : 1.;
 
+// 1 for what stands under the sky.
+float inside_out(vec3 p) {
+	vec3 q = p-vec3(-700.,0.,-100.);
+	return max(step(5.47,q.z)*step(-8.03,q.x),step(16.285,q.x));
+}
+
 // The flashlight in a room. Out on the road it has to carry thirty metres; in here
 // the far end of the hall belongs to the dark. Close by the eye narrows, so that
 // what is written on a paper stays black on white.
 vec3 inside_torch(vec3 p) {
 	float d = distance(p,torch_at.xyz);
 	float far = min(d,9.);
-	return torch_falling(p)*vec3(1.,1.05,1.16)*((.42+.58*smoothstep(.7,2.6,d))*(1.05+.15*far*far)*(1.-smoothstep(12.,27.,d)));
+	vec3 room = torch_falling(p)*vec3(1.,1.05,1.16)*((.42+.58*smoothstep(.7,2.6,d))*(1.05+.15*far*far)*(1.-smoothstep(12.,27.,d)));
+	return mix(room,air_torch(p)*.8,inside_out(p));
 }
 
 // Light on white paper that has met a wall before.
@@ -37,7 +44,7 @@ vec3 inside_surface(vec3 n, vec3 v, vec3 colour, float rough, float metal) {
 	float past = torch_at.w>0. ? air_past(air_point) : 0.;
 	if (past>0.) air_add(normalize(torch_at.xyz-air_point),(inside_torch(air_point)-air_torch(air_point))*(past*NIGHT_PI),.02,n,v,clamp(abs(dot(n,v)),.04,1.),rough,f0,off);
 	vec3 less = colour*(1.-metal)*off.matt/NIGHT_PI+max(off.gloss,vec3(-24.));
-	return max(vec3(0.),air_surface(air_point,n,v,colour,rough,metal,0.,inside_seen)+less)*mix(.45,1.,inside_open)+colour*(1.-metal)*near+near*(f0+(1.-f0)*f);
+	return max(vec3(0.),air_surface(air_point,n,v,colour,rough,metal,.62*inside_out(air_point)*inside_open,inside_seen)+less)*mix(.45,1.,inside_open)+colour*(1.-metal)*near+near*(f0+(1.-f0)*f);
 }
 
 #define INSIDE(N, COLOUR, ROUGH, METAL, GLOW) { \

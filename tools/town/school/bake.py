@@ -28,7 +28,7 @@ from shade import Shadow, cut, spread, unit
 PLAN = {k: things.plan(k) for k in ("FLOORS", "WALLS", "CEILINGS", "STILL")}
 BOY = np.array([-14.86, .17, 12.06])
 LAMPS = [dict(at=BOY, aim=(1, 0, 0), shade=(-3, -2), size=.03), dict(at=BOY, aim=(1, 0, 0), shade=(-3, -2), size=.03),
-         dict(at=(-12.88, 1.95, 0), aim=(1, 0, 0), shade=(-.2, .3), size=.09), dict(at=(3, 5, 15), aim=(0, -1, 0), shade=(-.03, .4), size=.2)]
+         dict(at=(-12.88, 1.95, 0), aim=(1, 0, 0), shade=(-.2, .3), size=.09), dict(at=(3, 6.85, 15.6), aim=(0, -1, 0), shade=(-.03, .4), size=.2)]
 # Where somebody can be: x, y, z of two corners.
 ROOMS = [(-13, -.54, -1.3, 16.1, 2.36, 1.3), (14.5, 0, -2.9, 16.1, 2.36, -1.3), (-13, -.54, 1.3, -10.6, 2.36, 7.4), (-15.2, -.18, 7.4, -8.2, 2.36, 13.4),
          (-2, -.54, 1.3, 1, 2.36, 5.3), (4, -.54, 1.3, 9, 2.36, 5.3)]
