@@ -22,6 +22,8 @@ def main():
                       help="town is the night that leaves the station, without the two old ones")
     opts.add_argument("--draft", action="store_true",
                       help="town only: lines without a recording and gray rooms are allowed, for a private trial")
+    opts.add_argument("--first-part", action="store_true",
+                      help="town only: ends at the south door, for a trial before the places are joined (allows what --draft allows)")
     opts.add_argument("--tested", action="store_true",
                       help="the stages have passed on this commit on other machines: import, export and hash only")
     opts.add_argument("--imported", type=Path,
@@ -29,8 +31,11 @@ def main():
     args = opts.parse_args()
     rev = git("rev-parse", "--verify", args.ref+"^{commit}")
     town = args.edition=="town"
+    first = args.first_part
+    if first and not town: opts.error("--first-part belongs to --edition town")
+    args.draft = args.draft or first
     # There is one edition of the new night, so its archives do not name it.
-    prefix = "HighWaterHotline-"+("" if town else args.edition.title()+"-")+("draft-" if args.draft else "")+rev[:8]
+    prefix = "HighWaterHotline-"+("" if town else args.edition.title()+"-")+("FirstPart-" if first else "draft-" if args.draft else "")+rev[:8]
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     stage = root/"build"/"sources"/(rev+"-"+args.edition)
@@ -44,6 +49,12 @@ def main():
     if town:
         # What only the old nights can reach stays out. The list has a reason for each file.
         subprocess.run([sys.executable,"tools/town/qa/pack_list.py","--drop",stage],cwd=stage,check=True)
+        if first:
+            # The one difference between this version and the whole night. The game reads it at the start.
+            project = stage/"game"/"project.godot"
+            settings = project.read_text()
+            assert "[hotline]" not in settings
+            project.write_text(settings.rstrip("\n")+"\n\n[hotline]\n\nfirst_part=true\n")
     elif args.edition == "demo":
         # Use the same opening and host, with the extended script and dialogue bank absent.
         # This deletion only affects the disposable Git archive in build/sources.
@@ -115,7 +126,7 @@ def main():
         assert binary.stat().st_size>10000000 and pack.stat().st_size>10000000
         with binary.open("rb") as f:
             assert f.read(2)==(b"MZ" if platform=="Windows" else b"\x7fE")
-        readme=(stage/"docs"/("town/PLAY.txt" if town else "PLAY.txt")).read_text()
+        readme=(stage/"docs"/("town/PLAY_FIRST.txt" if first else "town/PLAY.txt" if town else "PLAY.txt")).read_text()
         edition = ("Demo   /   The Wrong Time" if args.edition=="demo" else "Extended shift   /   Includes the opening demo")
         instructions=readme.replace("{executable}",binary.name).replace("{edition}",edition)+"\nRevision "+rev+"\n"
         if args.edition=="extended":
