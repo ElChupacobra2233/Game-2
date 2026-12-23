@@ -172,6 +172,9 @@ func goal() -> String: return ""
 ## Up to three scenes: he asks back, names the spot, says it outright. "" is silence.
 func hints() -> Array: return []
 
+## The keys that stand small under the goal while they are new: "help", "replay".
+func keys() -> Array: return []
+
 ## The scene that key R plays.
 func tape() -> String: return state.last_red
 
@@ -405,6 +408,7 @@ func help() -> bool:
 
 ## The place is asked first. An empty answer lets the night's own stand.
 func _hint(asked: bool) -> bool:
+	_for_this_goal()
 	var there = host.get("town") if host!=null and state.place else null
 	var scenes: Array = there.hints() if there else []
 	if scenes.is_empty(): scenes = hints()
