@@ -8,6 +8,7 @@ extends SceneTree
 ## of the place and 1.5 to its right, and a=n or a=s looks along the road. After a
 ## plus sign:
 ##	torch		with the flashlight
+##	nobeam		without what beams leave in the air
 ##	drive		with the head lamps of a car on the move, where the eye stands
 ##	flash		at the height of a stroke of lightning, flash=2.1 is its bearing
 ##	rain=.3		less of it. .75 is an ordinary hour of this night
@@ -123,6 +124,7 @@ func _take(shot: String, out: String) -> void:
 	Night.strike(Vector3(sin(bearing),0.,-cos(bearing)),1.)
 	Night.feed(1. if flags.has("flash") else 0.,1.,float(flags.get("rain",".75")),-50.)
 	if "air" in place:
+		for beam in place.air.find_children("Beam*","",false,false): beam.visible = not flags.has("nobeam")
 		var way := (at-eye).normalized()
 		place.air.headlights(eye+Vector3(0.,.72-1.51,0.)+way*1.1,Vector3(way.x,-.012,way.z),330. if flags.has("drive") else 0.)
 	for i in 8:
