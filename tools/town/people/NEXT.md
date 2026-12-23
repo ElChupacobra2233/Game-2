@@ -19,7 +19,11 @@ the truck.
 ## Known faults
 
 - Over the 14,000 triangles that were agreed: Amos 18,685, Sol 15,845, lying Owen 15,572, Lyle 15,536, Ora 15,535,
-  Dell 15,255, the woman 14,644 by the bed and 14,304 at the desk. The blankets take 60 percent; `welded(d, target)` and `cloth(d, target)` thin them.
+  Dell 15,255, the woman 14,644 by the bed and 14,304 at the desk. The blankets take 60 percent; `welded(d, target)`
+  and `cloth(d, target)` thin them.
+- Room six of the motel has its night light traced with `lying_amos.glb` and `cardigan_bed.glb` as they are since
+  55710ab. If one of the two is built again and its outline changes (Amos's pillow may, `beneath` in `make.py` is newer
+  than he is), the night state has to be traced again: `tools/kit/NEXT.md`, only `--state night`.
 - `seated` `"on":"bench"` for Owen, Alice and Ora: the blanket is as large as Dell's and hangs over the edge of the
   cushion. `hang.hooded(who, "bench", wide=, long=)`: about 1.25 x 1.10 for Owen, 1.45 x 1.20 for Alice, 1.75 x 1.35
   for Ora.
