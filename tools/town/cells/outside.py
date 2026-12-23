@@ -768,26 +768,42 @@ def cable():
     f = fx("cable")
     r = .009
     path = curve([(-.111, .118, -.035), (-.119, .108, .035), (-.127, .068, .105), (-.112, .024, .172), (-.066, .0098, .212), (0, .0092, .226), (.075, .0092, .236), (.150, .0100, .272)], 3)
-    skin = tube(path, r, n=20)
-    # Moulded seams along the sheath, gray with what comes off hands and floors.
-    row = np.arange(len(skin.p)) % 21
-    groove = np.isin(row, (2, 7, 12, 17))
-    skin.p = skin.p-skin.n*(.0011*groove)[:, None]
-    dust = .55+.9*lumps(514, .035)(skin.p)[:, None]*[1.1, 1., .85]
-    f.add("rubber", skin.shade(np.clip(np.where(groove[:, None], .22, 1.)*dust, .1, 1.6)).shade(dirt(510, .06, .35)))
-    end, way = path[-1], path[-1]-path[-2]
-    way = way/np.linalg.norm(way)
-    side_ = np.cross([0, 1., 0], way); side_ /= np.linalg.norm(side_)
-    m = np.stack([side_, np.cross(way, side_), way])
-    at = lambda k: k.like(k.p@m+end, k.n@m)
-    f.add("rubber", at(lathe([(r, -.001), (r, .0008), (.0074, .0008)], 14, .0003, axis="z").shade(.8)))
-    f.add("lead", at(lathe([(.0075, .0006), (.0075, .0018, .0002), (.0066, .0018)], 14, axis="z")))
-    f.add("canvas", at(lathe([(.0067, .0012), (0, .0012)], 12, axis="z")).shade((.42, .33, .2)))
+    # The black sheath of the reel has been stripped off here. Out of it come four pairs in
+    # cotton, laid round each other.
+    way = np.gradient(path, axis=0)
+    far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+    at = lambda d: np.stack([np.interp(d, far, path[:, k]) for k in range(3)], -1)
+    sheath, whole = .115, far[-1]
+    f.add("rubber", tube(at(np.linspace(0, sheath, 9)), r, n=12).shade(dirt(510, .06, .35)))
+    f.add("rubber", tube(at(np.array([sheath-.002, sheath+.0002, sheath+.0003])), np.array([r, r, .0062]), n=12).shade(.5))
     rng = np.random.default_rng(511)
-    for u, v in [(0, 0)]+[(.0026*cos(a), .0026*sin(a)) for a in np.arange(6)*pi/3]+[(.0051*cos(a), .0051*sin(a)) for a in np.arange(12)*pi/6+.2]:
-        wire = lathe([(.0013, 0, 0), (.0012, .0036, 0), (0, .0039, 0)], 4, .0003, axis="z")
-        wire.e = np.full(len(wire.p), .1)
-        f.add("copper", at(wire.turn("x", rng.normal(0, 7)).turn("y", rng.normal(0, 7)).move(u, v, 0)).shade(rng.uniform(.85, 1.)))
+    d = np.linspace(sheath-.012, whole, 48)
+    line = at(d)
+    fore = np.gradient(line, axis=0); fore /= np.linalg.norm(fore, axis=1)[:, None]
+    side_ = np.cross([0, 1., 0], fore); side_ /= np.linalg.norm(side_, axis=1)[:, None]
+    up = np.cross(fore, side_)
+    # Brown, green, bone, blue: what forty years in a ditch leave of them.
+    for k, colour in enumerate(((.30, .20, .15), (.22, .25, .19), (.56, .51, .41), (.19, .22, .26))):
+        t = d*2*pi/.075+k*pi/2+.2*np.sin(d*60+k)
+        # Behind the tag they lie close. At the cut they spring apart.
+        loose = np.clip((d-whole+.035)/.035, 0, 1)**1.6
+        wide = .0043+.0058*loose
+        turn = lambda a, q: np.cos(a)[:, None]*side_+np.sin(a)[:, None]*q
+        mid = line+wide[:, None]*turn(t, up)
+        stop = 48-(0, 2, 1, 3)[k]
+        f.add("cotton", tube(mid[:stop], .0032*(1+.05*np.sin(d[:stop]*900+k)), n=8).shade(np.array(colour)).shade(dirt(515+k, .012, .25)))
+        ahead = mid[stop-1]-mid[stop-2]; ahead /= np.linalg.norm(ahead)
+        across = np.cross(up[stop-1], ahead); across /= np.linalg.norm(across)
+        for s in (-1, 1):
+            root = mid[stop-1]+s*.0016*across
+            f.add("copper", tube([root-.002*ahead, root+.0065*ahead+.0006*s*across, root+.0068*ahead+.0006*s*across], np.array([.0007, .0007, .0001]), n=4).shade((.45, .36, .30)))
+        # Threads that have come loose from the braid.
+        for _ in range(7):
+            a = rng.uniform(0, 2*pi)
+            out = cos(a)*across+sin(a)*np.cross(ahead, across)
+            root = mid[stop-1]+.0026*out-ahead*rng.uniform(0, .003)
+            tip = root+ahead*rng.uniform(.002, .006)+out*rng.uniform(.0005, .0032)
+            f.add("cotton", tube([root, (root+tip)/2+.0006*out, tip], np.array([.00026, .0002, .00008]), n=3).shade(np.array(colour)*1.25))
     # The tag leans on the cable, wired to it the way linemen do it: two turns and a twist.
     lump = lumps(512, .03)
     bent = lambda x, y, z: .0007*lump(np.stack([x, y, z], -1))-1.1*x**2

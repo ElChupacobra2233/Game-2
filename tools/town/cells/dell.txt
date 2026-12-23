@@ -1,0 +1,20 @@
+# Dell at the bars: first sight from the side, before him by flashlight and without, and behind her later
+flag cells_called
+go 1.45,-1
+go 1.1,-4.3
+use key_blank
+go -1.2,-4.3
+use gate
+wait 7
+go -1.6,-9.
+torch on
+look -.4,.5,-10.4
+shot d01
+go -1.4,-10.5
+look -.3,.45,-10.45
+wait 2
+shot d02
+cost
+torch off
+wait 1
+shot d03

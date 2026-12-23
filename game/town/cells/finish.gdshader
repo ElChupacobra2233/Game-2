@@ -13,7 +13,8 @@ uniform vec3 below : source_color = vec3(.3);	// Under the chip, or the dado of 
 uniform float rough = .6;
 uniform float metal = 0.;
 uniform int kind = 0;		// 0 paint on steel, 1 block wall, 2 floor, 3 slab, 4 bare metal, 5 wool, 6 ticking, 7 plaster,
-	// 8 tiles, 9 wood, 10 brick, 11 canvas, 12 print, 13 smooth things of rubber, china or glass.
+	// 8 tiles, 9 wood, 10 brick, 11 canvas, 12 print, 13 smooth things of rubber, china or glass,
+	// 14 cotton braided round a wire. Its colour is in COLOR.
 uniform float wear = .5;
 uniform vec3 ambient = vec3(.0040,.0046,.0058);
 uniform vec3 bulb = vec3(0.);	// Colour of the two lamps, as bright as they burn now.
@@ -156,6 +157,18 @@ void fragment() {
 	} else if (kind==13) {
 		soil = .25*broad.r;
 		r = rough+.12*near.r;
+	} else if (kind==14) {
+		vec4 fine = lay(at,w,.040);
+		vec4 dots = lay(at+1.7,w,.013);
+		// The braid runs both ways. From further off it is only dull.
+		vec2 q = w.x>.5 ? at.zy : (w.y>.5 ? at.xz : at.xy);
+		vec2 yarn = sin(vec2(q.x+q.y,q.x-q.y)*5200.);
+		float weave = yarn.x*yarn.y*(1.-smoothstep(.00012,.0004,foot));
+		base = COLOR.rgb*(1.+.30*weave)*(.75+.5*dots.g);
+		float worn = smoothstep(.50,.72,fine.r*.6+dots.b*.5);
+		base = mix(base,below,.18+.45*worn);		// Dust and old wax.
+		r = rough;
+		rise = weave*.00010+(dots.r-.5)*.00012;
 	} else {
 		// Blue pairs of stripes across the bunk, faded, and old sweat.
 		float s = abs(fract(at.z/.062)-.5)*.062;
@@ -178,7 +191,7 @@ void fragment() {
 	ALBEDO = base*mix(vec3(1.),COLOR.rgb,.55);
 	ROUGHNESS = clamp(r,.08,1.);
 	METALLIC = m;
-	SPECULAR = kind==5 || kind==12 ? .12 : .5;
+	SPECULAR = kind==5 || kind==12 || kind==14 ? .12 : .5;
 	// Light that has been round the room, traced by bounce.py.
 	vec3 up = normalize(out_there);
 	EMISSION = base*(ambient*COLOR.rgb+UV2.x*bulb+UV2.y*blue+torch_return(there,up)*min(TORCH_GAIN,1.)*COLOR.rgb

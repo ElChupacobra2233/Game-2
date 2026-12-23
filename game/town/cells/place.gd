@@ -31,6 +31,7 @@ const DEEP := 1.6						# Back wall of the cells.
 const ROLL := .86						# How far a cell door runs.
 const LEVELS := [-.935,-.785,-.625,-.465,-.385]	# The river, one after each clack from the second to the fifth.
 const BOX := Vector3(-2.02,.32,-8.2)	# The intercom, whose loudspeaker is the radio's here.
+const BEHIND := .16		# So far does Dell stand back from the bars, with room for his elbow.
 const RELEASE := Vector3(-1.4,.36,-14.47)
 const REEL := Vector3(.55,1.06,-1.75)	# The evidence on the counter.
 const LAMP := Vector3(-1.4,1.52,-9.6)
@@ -125,7 +126,7 @@ const STOCKS := {	# Colour, what is under it, roughness, metal, kind and wear of
 	"ticking":["a39c8c","a39c8c",.95,0.,6,.5],"wool":["a3a6a8","a3a6a8",.98,0.,5,.5],
 	"plaster":["aaa58f","66705f",.78,0.,7,.5],"lino":["6f6a59","4d5147",.38,0.,8,.5],"oak":["6e4a2a","6e4a2a",.48,0.,9,.5],
 	"pine":["94754c","94754c",.62,0.,9,.4],"fence":["7d776c","7d776c",.42,0.,9,.4],"brick":["6d3b2c","6d3b2c",.55,0.,10,.5],"canvas":["6f6750","6f6750",.93,0.,11,.5],
-	"cloth":["3b3d40","3b3d40",.95,0.,11,.5],"rubber":["1b1b1b","1b1b1b",.55,0.,13,.5],"porcelain":["c9c4b4","c9c4b4",.16,0.,13,.5],
+	"cloth":["3b3d40","3b3d40",.95,0.,11,.5],"rubber":["1b1b1b","1b1b1b",.55,0.,13,.5],"cotton":["ffffff","6b6050",.97,0.,14,.5],"porcelain":["c9c4b4","c9c4b4",.16,0.,13,.5],
 	"chrome":["b9b8b4","b9b8b4",.14,1.,4,.1],"copper":["a25b33","a25b33",.32,.9,4,.2],"lead":["7f8183","7f8183",.62,.15,13,.3],
 	"prints_block":["ffffff","ffffff",.45,0.,12,0.],"prints_office":["ffffff","ffffff",.75,0.,12,0.],"prints_outside":["ffffff","ffffff",.60,0.,12,0.]}
 const THIN := ["wool","prints_office","prints_outside","canvas"]	# Seen from both sides.
@@ -194,13 +195,19 @@ func _both_sides() -> Shader:
 	return both
 
 ## A lamp looks six ways for its shadows. The blue one need not draw the cells.
-## The one in the corridor draws everything: with a mask of its own the river
-## lost the shadow of its cage.
+## The one in the corridor leaves out desk and front as long as she is up there.
+## Near the river it draws everything: with a mask of its own the river lost the
+## shadow of its cage.
 const UPSTAIRS := 1<<11
+const DOWNSTAIRS := 1<<12
 func _share_shadows() -> void:
 	for it: VisualInstance3D in find_children("*","GeometryInstance3D",true,false):
 		var box: AABB = global_transform.affine_inverse()*it.global_transform*it.get_aabb()
 		if box.end.z>-5.3: it.layers |= UPSTAIRS
+		if box.position.z<-4.8: it.layers |= DOWNSTAIRS
+	# Dell is made in the office and goes everywhere, and so does the iron.
+	for who: Node3D in [_parts.dell,_parts.iron]:
+		for it: VisualInstance3D in who.find_children("*","GeometryInstance3D",true,false): it.layers |= UPSTAIRS|DOWNSTAIRS
 	_parts.blue.shadow_caster_mask = UPSTAIRS
 
 # Ground and walls. -----------------------------------------------------------
@@ -401,11 +408,12 @@ func _things() -> void:
 	# What he is in for: the reel on the counter, and its loose end with the tag.
 	var reel := _at(self,REEL,.6)
 	_fixture(reel,"reel")
+	_parts.reel = reel
 	_parts.cable = _at(self,LOOSE,.6,true)
 	_fixture(_parts.cable,"cable")
 	for it: MeshInstance3D in _parts.cable.find_children("*","MeshInstance3D",true,false): it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# So near to the eye the beam goes past it. What the hand throws back does not.
-	_parts.near = _bulb(_parts.cable,Vector3(-.09,.10,.05),"ffe9c8",0.,.45,false)
+	_parts.near = _bulb(_parts.cable,Vector3(-.09,.16,.12),"ffe9c8",0.,.55,false)
 	_parts.cable_hit = _soft(self,REEL+Vector3(.08,.12,.05),Vector3(.5,.34,.5),"cable")
 	named("cable","Cable end with a lead tag")
 
@@ -639,11 +647,13 @@ func _box_speaks(feet: Vector3) -> void:
 func _hold(dt: float) -> void:
 	if _held<=0.: return
 	_held -= dt
+	# She holds the flashlight out to the side, so that the lead throws its figures up.
+	light_at = global_transform.affine_inverse()*player.camera.global_transform*Transform3D(Basis.looking_at(Vector3(.30,-.27,-.90)),Vector3(-.34,.16,.12)) if _held>0. else null
 	var eye_: Transform3D = player.camera.global_transform
 	var low := 1.-smoothstep(0.,.5,minf(_held,4.5-_held))
 	_parts.cable.global_transform = eye_*Transform3D(Basis(Vector3.RIGHT,deg_to_rad(50.))*Basis(Vector3.UP,deg_to_rad(-6.)),Vector3(.004,-.012-low*.2,-.155))
 	_parts.cable.visible = _held>0.
-	_parts.near.light_energy = .10*(1.-low)
+	_parts.near.light_energy = .16*(1.-low)
 
 ## The surface, what it shows, and how high the walls are wet.
 func _wash(feet: Vector3) -> void:
@@ -691,7 +701,12 @@ func _hide(feet: Vector3) -> void:
 	if rain: rain.visible = out and feet.z>-5.4
 	_parts.bulb.visible = feet.z<.4 or _door>0. and feet.z<4.
 	# Past the edge of the gate the cells come into sight from these places only.
+	var few := DOWNSTAIRS if feet.z>-3.8 else 0xFFFFFFFF
+	if _parts.bulb.shadow_caster_mask!=few: _parts.bulb.shadow_caster_mask = few
 	var down := feet.z<-4.9 or feet.z<0. and feet.x+.85<.56*(feet.z+5.1)
+	# The reel and its loose end cannot be seen from the cells.
+	_parts.reel.visible = feet.z>-7.3
+	if _held<=0.: _parts.cable.visible = not s.cable and feet.z>-7.3
 	if down!=_deep[0].visible:
 		for it: Node3D in _deep: it.visible = down
 		for it: Node3D in _doors: it.visible = down
@@ -782,11 +797,16 @@ func _dell(feet: Vector3, dt: float) -> void:
 		# He goes ahead to the truck, once nobody is looking.
 		if dell.visible and not _in_picture(dell.position): dell.visible = false
 		return
-	dell.visible = called()
+	# Eleven thousand triangles, so not while nobody can see the cells.
+	dell.visible = called() and (s.out or _deep[0].visible)
 	if not dell.visible: return
 	if not s.out:
-		dell.position = Vector3(-.36,LOW,CELLS[1]+.35)
-		dell.rotation.y = lerp_angle(dell.rotation.y,atan2(feet.x-dell.position.x,feet.z-dell.position.z),1.-exp(-2.*dt))
+		# He faces the bars, so whoever comes down the corridor sees him from the side
+		# first. Only when she stands before him does he turn a little.
+		dell.position = Vector3(-.36+BEHIND,LOW,CELLS[1]+.35)
+		var way := feet-dell.position
+		var turn_ := clampf(angle_difference(-PI/2.,atan2(way.x,way.z)),-.4,.4) if absf(way.z)<1.1 else 0.
+		dell.rotation.y = lerp_angle(dell.rotation.y,-PI/2.+turn_,1.-exp(-2.*dt))
 		_speaks_from(dell.position)
 		return
 	var mine: float = s.dell
@@ -810,6 +830,8 @@ func _dell(feet: Vector3, dt: float) -> void:
 		var near := Vector2(feet.x-at.x,feet.z-at.z).length()<1.1
 		dell.position = Vector3(at.x,floor_at(at),at.z)+ahead.normalized().cross(Vector3.UP)*(.42 if near else 0.)
 		dell.rotation.y = atan2(feet.x-dell.position.x,feet.z-dell.position.z)
+	# Nobody sees him there, so nobody has to draw him.
+	dell.visible = _in_picture(dell.position)
 	_speaks_from(dell.position)
 
 ## Could the player see somebody who stands there?
