@@ -122,7 +122,7 @@ const STOCKS := {	# Colour, what is under it, roughness, metal, kind and wear of
 	"plaster":["aaa58f","66705f",.78,0.,7,.5],"lino":["6f6a59","4d5147",.38,0.,8,.5],"oak":["6e4a2a","6e4a2a",.48,0.,9,.5],
 	"pine":["94754c","94754c",.62,0.,9,.4],"brick":["6d3b2c","6d3b2c",.55,0.,10,.5],"canvas":["6f6750","6f6750",.93,0.,11,.5],
 	"cloth":["3b3d40","3b3d40",.95,0.,11,.5],"rubber":["1b1b1b","1b1b1b",.55,0.,13,.5],"porcelain":["c9c4b4","c9c4b4",.16,0.,13,.5],
-	"chrome":["b9b8b4","b9b8b4",.14,1.,4,.1],"copper":["a25b33","a25b33",.32,.9,4,.2],"lead":["6f7173","6f7173",.55,.6,4,.3],
+	"chrome":["b9b8b4","b9b8b4",.14,1.,4,.1],"copper":["a25b33","a25b33",.32,.9,4,.2],"lead":["7f8183","7f8183",.62,.15,13,.3],
 	"prints_office":["ffffff","ffffff",.75,0.,12,0.],"prints_outside":["ffffff","ffffff",.60,0.,12,0.]}
 const THIN := ["wool","prints_office","prints_outside","canvas"]	# Seen from both sides.
 
@@ -206,6 +206,7 @@ func _lot() -> void:
 	air.haze(1.1,.15)
 	air.lamp(0,Vector3(1.45,2.5,.72),Vector3(.16,.30,1.)*9.,Vector3(0.,-1.,.25),Vector2(-.4,.2),1.1,.7,0)
 	air.roof(Vector3(0.,3.2,-2.4),Vector2(6.7,5.4))
+	air.roof(Vector3(-.2,2.2,-10.),Vector2(5.,10.5))
 	air.clearing(Vector3(1.3,0.,8.),Vector2(20.,18.))
 	var lot := PlaneMesh.new()
 	lot.size = Vector2(32.,26.)
@@ -388,6 +389,8 @@ func _things() -> void:
 	_fixture(reel,"reel")
 	_parts.cable = _at(self,LOOSE,.6,true)
 	_fixture(_parts.cable,"cable")
+	# So near to the eye the beam goes past it. What the hand throws back does not.
+	_parts.near = _bulb(_parts.cable,Vector3(-.09,.10,.05),"ffe9c8",0.,.45,false)
 	_parts.cable_hit = _soft(self,REEL+Vector3(.08,.12,.05),Vector3(.5,.34,.5),"cable")
 	named("cable","Cable end with a lead tag")
 
@@ -605,8 +608,9 @@ func _hold(dt: float) -> void:
 	_held -= dt
 	var eye_: Transform3D = player.camera.global_transform
 	var low := 1.-smoothstep(0.,.5,minf(_held,4.5-_held))
-	_parts.cable.global_transform = eye_*Transform3D(Basis(),Vector3(.02,-.05-low*.3,-.36))
+	_parts.cable.global_transform = eye_*Transform3D(Basis(Vector3.RIGHT,deg_to_rad(50.))*Basis(Vector3.UP,deg_to_rad(-6.)),Vector3(.004,-.012-low*.2,-.155))
 	_parts.cable.visible = _held>0.
+	_parts.near.light_energy = .10*(1.-low)
 
 ## The surface, what it shows, and how high the walls are wet.
 func _wash(feet: Vector3) -> void:

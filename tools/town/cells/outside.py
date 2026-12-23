@@ -786,7 +786,7 @@ def cable():
     lump = lumps(512, .03)
     bent = lambda x, y, z: .0007*lump(np.stack([x, y, z], -1))-1.1*x**2
     tag = plate(rounded(.050, .030, .0035, 3), .0020, .0006, .003).warp(lambda p: p+np.stack([0*p[:, 0], 0*p[:, 0], bent(p[:, 0], p[:, 1], 0*p[:, 2])], 1))
-    figures = sheet(lambda u, v: ((u-.5)*.0485, (v-.5)*.0285, .00212+bent((u-.5)*.0485, (v-.5)*.0285, 0*u)), 8, 4, face("tag"), back=False)
+    figures = sheet(lambda u, v: ((u-.5)*.0485, (v-.5)*.0285, .00275+bent((u-.5)*.0485, (v-.5)*.0285, 0*u)), 8, 4, face("tag"), back=False)
     pose = lambda m: m.turn("z", 3.).turn("x", -52).turn("y", 6).move(*LOOSE)
     back = plate(rounded(.050, .030, .0035, 3), .0004, .0002, .003).turn("y", 180)
     f.add("lead", pose(tag.shade(dirt(513, .02, .25))), pose(back).shade(.8), pose(lathe([(.0030, 0, 0), (.0026, .0006, 0), (.0016, .0004, 0)], 10, axis="z").move(0, .0118, .0021)).shade(.7))

@@ -170,7 +170,7 @@ void fragment() {
 	ALBEDO = base*mix(vec3(1.),COLOR.rgb,.55);
 	ROUGHNESS = clamp(r,.08,1.);
 	METALLIC = m;
-	SPECULAR = kind==5 ? .15 : .5;
+	SPECULAR = kind==5 || kind==12 ? .12 : .5;
 	// Light that has been round the room, traced by bounce.py.
 	EMISSION = base*(ambient*COLOR.rgb+UV2.x*bulb+UV2.y*blue);
 }
