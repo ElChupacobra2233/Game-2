@@ -10,6 +10,12 @@ const LEANS := 3.4
 ## The light under the south door, and how long she looks before she has seen it.
 const GAP := AABB(Vector3(-.47,.0,7.9),Vector3(.94,.06,.1))
 const SEEN := .8
+## The red receiver on its cradle. Whoever is past AWAY has left the desk.
+const GRIP := AABB(Vector3(.24,.80,.19),Vector3(.23,.12,.21))
+const AWAY := 1.8
+const ABSENCE := 25.
+## One print of the five does not dry.
+const ONE_LEFT := .35
 var memory := {}
 var routine := preload("res://afterimage/routine.gd").new()
 var at_clock:=0.0
@@ -28,6 +34,9 @@ var register := 0.0
 var leaning := 0.0	# How long she has looked past them.
 var boots := 0.0	# How much of the light under the door they take away.
 var minded := 0.0	# How long she has looked at that.
+var fingers := 0.0	# How wet the grip of the red receiver is.
+var absent := 0.0	# How long she has been away from the desk.
+var noticed := 0.0	# How long she has looked at the receiver.
 var watching := Vector3.ZERO
 
 func _init() -> void:
@@ -60,6 +69,9 @@ func restore(data:Dictionary={}) -> void:
 	leaning = 0
 	boots = 0
 	minded = 0
+	fingers = ONE_LEFT if memory.has("fingers") else 0.
+	absent = 0
+	noticed = 0
 
 ## Something in the room that has to be seen or heard at its own speed.
 func occupied()->bool:
@@ -145,6 +157,31 @@ func step(dt:float,shift,camera:Camera3D) -> void:
 		if hidden and (memory.has("boots") or not empty): boots=0.
 	elif hidden and empty and not memory.has("boots") and memory.hold<=0. and not occupied(): boots=1.
 
+## Somebody has held the red receiver with wet fingers while she was away from
+## the desk, once in a night, after it has rung for the first time. Four prints
+## and a thumb lie on it when she comes back, and the wood around it is dry.
+## They stay for as long as she looks. At the next look they have dried, but for
+## one that is there for the rest of the night. Nothing tells of it.
+func grasp(dt:float,shift,camera:Camera3D,receiver:String) -> void:
+	var hidden:bool=last.unseen(camera,GRIP)
+	var still_on:bool=shift.ending=="" and shift.horror>=1 and shift.horror<4 and shift.ringing=="" and receiver==""
+	# Her eye is at the south door whenever there is no camera to ask.
+	absent=absent+dt if not camera or camera.global_position.z>AWAY else 0.
+	noticed=noticed+dt if fingers==1. and _at_hand(camera,GRIP.get_center()) else 0.
+	if fingers==1.:
+		if noticed>=SEEN and not memory.has("fingers"):
+			memory.fingers=true
+			postpone(24.)
+		# Her own hand dries what it takes hold of.
+		if receiver=="red": memory.fingers=true
+		if (hidden and (memory.has("fingers") or not still_on)) or receiver=="red":
+			fingers=ONE_LEFT if memory.has("fingers") else 0.
+	elif hidden and still_on and absent>=ABSENCE and not memory.has("fingers") and memory.hold<=0. and not occupied(): fingers=1.
+
+## Whether she sits or stands near enough to a thing on the desk to make it out.
+func _at_hand(camera:Camera3D,place:Vector3) -> bool:
+	return camera!=null and camera.is_position_in_frustum(place) and camera.global_position.distance_to(place)<1.7
+
 ## Whether she can see a place in the south hall from where she is.
 func _in_the_hall(camera:Camera3D,place:Vector3) -> bool:
 	if not camera or not camera.is_position_in_frustum(place): return false
@@ -171,6 +208,7 @@ func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool,occup
 	# door all the same, and nothing there may move meanwhile.
 	var eye:Camera3D=null if modal in ["peephole","strike"] else player.camera
 	step(dt,shift,eye)
+	grasp(dt,shift,eye,items.receiver)
 	if not shift.state.get("campaign",false):
 		last.frame(dt,shift,eye,not speech and not occupied and not muted and shift.ringing=="" and not pair.playing)
 	if other:
