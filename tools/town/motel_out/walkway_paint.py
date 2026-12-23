@@ -240,7 +240,7 @@ def concrete(s):
     y = p.Y+(p.cloud(.3)-.5)*.14
     p.lay((1.-smooth(.42,.62,y))*(.45+.55*p.cloud(.05,.003))*.9,"26261a",.75)
     p.lay(np.exp(-((y-.64)/.03)**2)*.35,"a49d8c",.9)
-    p.lay(smooth(.52,.70,p.cloud(.08,.002)+.20*(1.-smooth(.5,.9,y)))*.8,mix(tint("1e2410"),tint("48522a"),p.cloud(.01,.002)[...,None]),.95,None,.003)
+    p.lay(smooth(.50,.74,.45*p.cloud(.07,.0015,.9)+.55*p.cloud(.7,.01)+.16*(1.-smooth(.5,.9,y)))*.6,mix(tint("1e2410"),tint("48522a"),p.cloud(.01,.002)[...,None]),.95,None,.003)
     crack = smooth(.80,.85,p.cloud(.5,.0025,.8))
     p.lay(crack*.8,"131210",.95,None,-.003)
     s.place("concrete",p,1.,True)

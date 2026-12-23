@@ -97,6 +97,9 @@ def ground():
         n = m._normals(p)
         n = np.where(n[...,1:2]<0.,-n,n)
         n = np.where(flat[...,None],UP,n)
+        # The bank and the woods are darker than what boots and wheels keep clean.
+        dim = mix(.62,1.,smooth(-.5,.3,D)*(1.-.35*smooth(21.,27.,np.abs(X))))
+        m.tone = np.repeat(dim.reshape(-1,1),3,1)
         u,v = sheet_at(X,Z)
         m._quads(p,n,np.broadcast_to([1.,0.,0.],p.shape),np.stack([u,v],-1))
     return out
@@ -123,7 +126,7 @@ def ground_sheets(n=1024):
         path = at-.018*np.maximum(0.,Z-33.)**2+bend*np.maximum(0.,31.-Z)**1.5*.6
         for s in (-.8,.8): tracks = np.maximum(tracks,np.exp(-((X-path-s+.35*(b-.5))/.17)**4)*smooth(22.,25.,Z)*south)
     tracks *= smooth(.25,.5,cloud(X,Z,3.,8))
-    gravel = np.maximum(paved*crumb*.95,(1.-paved)*np.maximum(way,smooth(.6,.35,b)*smooth(4.,1.,np.abs(d))*(ax<24.)))
+    gravel = np.maximum(paved*crumb*.95,(1.-paved)*np.maximum(way,smooth(.75,.25,b)*.62*smooth(4.,1.,np.abs(d))*(ax<24.)))
     grass = (1.-paved)*(1.-way)*smooth(.33,.55,.5*a+.5*c)*smooth(-1.1,.2,d)
     grass *= 1.-.8*smooth(16.,30.,d)
     mud = np.clip((1.-paved)*(1.-gravel)*(1.-grass),0.,1.)
@@ -524,15 +527,16 @@ def fences(m,rng):
 def stones(m,rng):
     for s in (-1.,1.):
         spots = []
-        for _ in range(1500):
-            near = rng.random()<.55
-            x = rng.uniform(1.95,9.) if near else rng.uniform(7.,23.5)
+        for _ in range(2200):
+            near = rng.random()<.62
+            x = rng.uniform(.35,8.) if near else rng.uniform(7.,23.5)
             x *= rng.choice([-1.,1.])
             d = -3.1+3.2*rng.random()**.8
+            if abs(x)<2.1 and d>-1.15: continue
             size = rng.uniform(.28,.85)*(1. if d<-.6 else .75)
             if any((x-a)**2+(d-b)**2<((size+c)*.36)**2 for a,b,c in spots): continue
             spots.append((x,d,size))
-            if len(spots)>=175: break
+            if len(spots)>=200: break
         for x,d,size in spots:
             z = s*(NEAR+d)
             y = land(x,z)
@@ -723,16 +727,16 @@ def trees(rng):
         return abs(x)<19.4 and d<24.2
     for south in (False,True):
         s = 1. if south else -1.
-        for lots,kinds,lo,hi,power,size in ((330,range(0,12),2.5,34.,1.3,(.75,1.2)),(150,range(12,20),.6,16.,1.6,(.7,1.3)),(170,(20,21,20,21,25,26),.2,14.,1.3,(.8,1.5)),(90,(22,23,24,24,17,18),-1.5,1.6,1.,(.55,1.1))):
+        for lots,kinds,lo,hi,power,size in ((330,range(0,12),2.5,34.,1.3,(.75,1.2)),(110,range(0,12),30.,62.,1.,(.8,1.2)),(150,range(12,20),.6,16.,1.6,(.7,1.3)),(170,(20,21,20,21,25,26),.2,14.,1.3,(.8,1.5)),(90,(22,23,24,24,17,18),-1.5,1.6,1.,(.55,1.1))):
             for _ in range(lots):
-                x = rng.uniform(-24.,24.)*1.6 if rng.random()<.45 else rng.uniform(-165.,165.)
+                x = rng.uniform(-24.,24.)*1.6 if rng.random()<(.9 if lo==30. else .45) else rng.uniform(-165.,165.)
                 d = lo+(hi-lo)*rng.random()**power
                 tall = min(kinds)<12
                 if clear(x,d,south) or (tall and clear(x+1.5,d-1.5,south)): continue
                 if abs(x)<23.6 and d<.4 and min(kinds)>=20 and rng.random()<.75: continue
                 if abs(x)<23.6 and d<0.: continue
                 z = float(course(x))+s*(NEAR+d)
-                stand(x,z,int(rng.choice(list(kinds))),rng.uniform(*size),.55*mix(1.,.32,min(1.,max(0.,d)/30.)))
+                stand(x,z,int(rng.choice(list(kinds))),rng.uniform(*size),.9*mix(1.,.28,min(1.,max(0.,d)/26.)))
     # The corners of a mesh that is never drawn: the foot, and as its place on the
     # sheet the kind and the size. Alpha is the share of the sky.
     # Those in front first: what stands behind them is then not worked out.
