@@ -7,7 +7,9 @@ uniform float live : hint_range(0.,1.) = 0.;
 uniform vec2 source = vec2(1.,-1.24);	// Where the pipe goes in, x and z of the place.
 uniform vec3 origin = vec3(-700.,0.,-100.);
 uniform vec4 wader = vec4(0.,0.,0.,0.);	// x and z of who walks in it, how much she stirs it.
-uniform vec3 deep : source_color = vec3(.030,.034,.026);
+uniform sampler2D depths : hint_depth_texture, filter_nearest, repeat_disable;
+uniform sampler2D mirror : filter_linear, repeat_disable;	// mirror.gd: linear light, upside down.
+uniform vec3 deep : source_color = vec3(.26,.235,.175);
 varying vec3 at;
 
 void vertex() { at = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz-origin; }
@@ -44,9 +46,25 @@ void fragment() {
 	vec3 n = normalize(vec3(-slope.x,1.,-slope.y));
 	NORMAL = normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
 	float look = clamp(dot(NORMAL,VIEW),0.,1.);
+	// The mirror shows a flat surface. A slope looks into it a little to the side,
+	// the more so the further away the thing is that stands there.
+	vec3 eye = (INV_VIEW_MATRIX*vec4(0.,0.,0.,1.)).xyz-origin;
+	float far_off = length(eye-at);
+	vec3 side = (VIEW_MATRIX*vec4(slope.x,0.,slope.y,0.)).xyz;
+	vec2 bend = vec2(-side.x,side.y+side.z*.6)*vec2(.55,1.1)*min(1.,2.5/far_off+.28);
+	vec2 look_up = vec2(SCREEN_UV.x,1.-SCREEN_UV.y)+bend;
+	// Nothing in here is still: a hand of blur upwards and downwards.
+	vec3 there = vec3(0.);
+	float spread = (.0016+.010*shake*(1.-seen))*(1.+far_off*.12);
+	for (int i = 0; i<5; i++) there += texture(mirror,clamp(look_up+vec2(.12,1.)*spread*float(i-2),.001,.999)).rgb*.2;
+	float glance = clamp(dot(normalize(eye-at),n),0.,1.);
+	float share = .02+.98*pow(1.-glance,5.);
+	EMISSION = there*share;
 	ALBEDO = deep;
 	ROUGHNESS = .03+.20*shake*(1.-seen);
 	SPECULAR = .27;
 	// Brown water: a hand deep it still shows the floor, at the knee no more.
-	ALPHA = clamp(.80+.2*pow(1.-look,3.),0.,1.);
+	vec4 under = INV_PROJECTION_MATRIX*vec4(vec3(SCREEN_UV,texture(depths,SCREEN_UV).r)*2.-1.,1.);
+	float through = max(0.,length(under.xyz/under.w)-length(VERTEX));
+	ALPHA = clamp(max(share,1.-.93*exp(-through*4.2)),0.,1.);
 }

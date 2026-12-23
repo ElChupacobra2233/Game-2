@@ -146,6 +146,37 @@ def pipe():
         f.add("metal", tube([(x+.6, 1.75+(r+.002)*sin(t), z+(r+.002)*cos(t)) for t in np.linspace(-pi/2, pi/2, 9)], .002, .011, 4).shade(STEEL), *[m.move(x+.6, 1.75+s*.036, -1.298).shade(STEEL) for s in (-1, 1) for m in screw(.005, 40*s)], *[box(.022, .026, .003, .001).move(x+.6, 1.75+s*.034, -1.2985).shade(STEEL) for s in (-1, 1)])
     for y in (.35, 1.2): f.add("metal", tube([(1.+(r+.002)*cos(t), y, z+(r+.002)*sin(t)) for t in np.linspace(0, pi, 9)], .002, .011, 4, up=(0, 1, 0)).shade(STEEL))
 
+def corridor():
+    """What the corridor is made of besides plaster. Walls look towards +Z, the floor is y 0."""
+    d = Fixture("classroom")			# Oak door of 1951 with a wired pane, in a steel frame. .92 by 2.06.
+    w, h = .92, 2.06
+    d.add("paint", *[box(*q, .003).move(*m).shade((.30, .33, .30)) for q, m in (((.06, h+.06, .05), (-w/2-.03, h/2+.03, .015)), ((.06, h+.06, .05), (w/2+.03, h/2+.03, .015)), ((w, .06, .05), (0, h+.03, .015)))])
+    y0, y1, x0, x1 = 1.14, 1.86, -.27, .27
+    for q, m in (((w-.008, y0-.01, .036), (0, y0/2+.005, -.004)), ((w-.008, h-y1-.006, .036), (0, (h+y1)/2-.001, -.004)), ((w/2+x0-.004, y1-y0, .036), ((x0-w/2)/2, (y0+y1)/2, -.004)), ((w/2-x1-.004, y1-y0, .036), ((x1+w/2)/2, (y0+y1)/2, -.004))): d.add("wood", box(*q, .002).move(*m).shade(OAK))
+    d.add("wood", mitred([(0, 0), (.018, 0), (.014, .010), (0, .012)], [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]).move(0, 0, .014).shade(OAK))
+    d.add("pane", box(x1-x0, y1-y0, .006, .0005).move(0, (y0+y1)/2, 0).shade((.05, .06, .06)))
+    d.add("metal", *[tube([(x, y0, .0036), (x, y1, .0036)], .0005, n=3).shade(STEEL) for x in np.arange(x0+.02, x1, .028)], *[tube([(x0, y, .0036), (x1, y, .0036)], .0005, n=3).shade(STEEL) for y in np.arange(y0+.02, y1, .028)])
+    d.add("metal", box(w-.06, .24, .0015, .0005).move(0, .15, .0145).shade(BRASS), box(.055, .20, .003, .001).move(.385, 1.02, .0155).shade(BRASS), lathe([(0, .062), (.022, .058), (.028, .044), (.024, .028), (.010, .022), (.010, 0), (.019, 0), (.019, -.004), (0, -.004)], 22, axis="z").move(.385, 1.05, .018).shade(BRASS))
+    for y in (.22, 1.03, 1.86): d.add("metal", lathe([(0, -.05), (.007, -.05), (.007, .05), (0, .05)], 12).move(-w/2, y, .018).shade(BRASS))
+    d.add("wood", box(.18, .035, .012, .002).move(0, 1.98, .018).shade((.12, .13, .12)))
+    b = Fixture("fountain")				# Porcelain, at the height of a child.
+    bowl = lathe([(.03, -.17), (.09, -.15), (.155, -.06), (.175, .0), (.176, .014), (.166, .018), (.150, .002), (.120, -.055), (.04, -.085), (0, -.087)], 40, .004)
+    b.add("porcelain", bowl.warp(lambda p: p*[1.12, 1, .94]).move(0, .70, .20).shade((.76, .75, .70)), box(.36, .30, .035, .012).move(0, .74, .0175).shade((.76, .75, .70)), box(.16, .18, .12, .02).move(0, .60, .07).shade((.76, .75, .70)))
+    b.add("metal", tube(curve([(-.11, .705, .10), (-.11, .745, .10), (-.09, .765, .12), (-.06, .765, .145)], 5), .008, n=10, caps=True).shade(STEEL), lathe([(0, .02), (.020, .018), (.022, .004), (.010, 0), (0, 0)], 16, axis="z").move(.13, .70, .37).shade(STEEL), tube(curve([(0, .53, .16), (0, .40, .16), (0, .34, .10), (0, .34, 0)], 6), .017, n=12).shade(STEEL), lathe([(0, 0), (.020, 0), (.020, .003), (0, .003)], 16).move(0, .612, .20).shade(STEEL))
+    g = Fixture("globe")				# Schoolhouse lamp, dark. Hangs from the ceiling at y 0.
+    g.add("metal", lathe([(0, 0), (.062, 0), (.060, -.022), (.02, -.034), (.008, -.036), (.008, -.21), (.052, -.225), (.056, -.262), (0, -.262)], 24).shade(BRASS))
+    g.add("opal", lathe([(.050, -.255), (.058, -.268), (.108, -.300), (.150, -.355), (.148, -.400), (.105, -.450), (.040, -.476), (0, -.480)], 36, .006).shade((.70, .68, .60)))
+    k = Fixture("alarm")	# Ten-inch bell, gray like the switch.
+    k.add("iron", lathe([(0, .062), (.03, .062), (.085, .050), (.118, .022), (.127, .004), (.127, 0), (0, 0)], 40, .002, axis="z").move(0, 0, .022).shade(GRAY), box(.10, .13, .024, .004).move(0, 0, .012).shade(GRAY))
+    k.add("metal", *[m.move(0, 0, .0855).shade(STEEL) for m in screw(.008, 35)])
+    for i, (a, tone) in enumerate((((.28, .20, .11), (.13, .20, .33)), ((.24, .17, .10), (.30, .27, .20)))):
+        l = Fixture(f"lunch_{i}")		# Tin lunch boxes, afloat.
+        l.add("paint", box(*a, .014, 3).shade(tone)); l.add("metal", box(a[0]+.003, .006, a[2]+.003, .002).move(0, .035, 0).shade(STEEL), tube(curve([(-.05, a[1]/2, 0), (-.045, a[1]/2+.03, 0), (.045, a[1]/2+.03, 0), (.05, a[1]/2, 0)], 5), .006, .004, 8).shade(STEEL))
+    Fixture("ball").add("rubber", lathe([(0, -.105), *[(.105*cos(a), .105*sin(a)) for a in np.linspace(-1.45, 1.45, 17)], (0, .105)], 36, 0.).shade((.30, .27, .13)))
+    r = np.random.default_rng(12)
+    for i in range(6):					# Sheets of paper, soaked, lying on the water.
+        ph = r.uniform(0, 6, 3); Fixture(f"sheet_{i}").add("print", sheet(lambda u, v: ((u-.5)*.216+.004*np.sin(v*5+ph[0]), .0012+.0022*np.sin(u*6+ph[1])*np.sin(v*5+ph[2]), (.5-v)*.279), 8, 10, cell(("notice", "menu", "bell")[i % 3]), back=False))
+
 def phone():
     f = Fixture("phone")			# Beige desk set of the eighties with its hooks empty. Front towards +Z.
     f.add("plastic", sheet(lambda u, v: ((u-.5)*.20, .035+.075*v-.018*(2*u-1)**6-.012*(2*v-1)**8, (.5-v)*.21), 18, 14, thick=.004).shade(CREAM))
@@ -167,7 +198,7 @@ def owen():
     on the origin and looks towards +X. Nothing of him that has a face or fingers."""
     from scipy.ndimage import gaussian_filter
     from skimage.measure import marching_cubes
-    step = .0045; low = np.array([-.24, -.01, -.25]); n = np.array([116, 138, 112])
+    step = .0045; low = np.array([-.24, -.01, -.25]); n = np.array([130, 138, 112])
     g = np.stack(np.meshgrid(*[low[k]+np.arange(n[k])*step for k in range(3)], indexing="ij"), -1)
     def limb(a, b, ra, rb):
         a, b = np.array(a, float), np.array(b, float); ab = b-a
@@ -182,9 +213,8 @@ def owen():
     fine = gaussian_filter(rng.standard_normal(tuple(n)), (1.5, 5, 1.5)); fine /= fine.std()
     coat = [ball((-.085, .125, 0), (.125, .125, .135)), limb((-.085, .17, 0), (.0, .375, 0), .118, .105), limb((-.0, .375, -.085), (.0, .375, .085), .066, .066)]
     for s in (-1, 1): coat += [limb((-.005, .37, s*.125), (.095, .215, s*.165), .054, .047), limb((.095, .215, s*.165), (.225, .175, s*.045), .047, .037)]
-    coat = melt(coat, .035); hood = melt([ball((.075, .445, 0), (.118, .108, .102)), ball((.02, .425, 0), (.10, .10, .105))], .05)
+    coat = melt(coat, .035); hood = melt([ball((.088, .432, 0), (.118, .106, .100)), ball((.02, .425, 0), (.10, .10, .105))], .05)
     coat = melt([coat, hood], .022)-.0024*fold-.0006*fine
-    coat = np.maximum(coat, -ball((.215, .425, 0), (.075, .062, .062)))	# The hood is open towards the knees. Nothing is in it but dark.
     legs = melt([limb((-.03, .10, s*.075), (.165, .345, s*.068), .070, .055) for s in (-1, 1)]+[limb((.165, .345, s*.068), (.195, .13, s*.075), .055, .046) for s in (-1, 1)], .02)-.0016*fold
     boots = np.minimum.reduce([melt([limb((.196, .15, s*.075), (.200, .045, s*.075), .050, .044), limb((.200, .034, s*.075), (.268, .030, s*.082), .040, .036)], .02) for s in (-1, 1)])
     boots = np.maximum(boots, -(g[..., 1]-.002)); legs = np.maximum(legs, -(coat+.004))
@@ -211,7 +241,7 @@ def shelter(rays=72, reach=.35):
     r = np.random.default_rng(3); z = r.random(rays)**.5; a = r.random(rays)*2*pi
     way = np.column_stack([np.sqrt(1-z*z)*np.cos(a), np.sqrt(1-z*z)*np.sin(a), z])
     for name, f in shop.fixtures.items():
-        if name.startswith(("fish", "card", "sun", "plate", "notice", "bell", "menu", "drawing")): continue
+        if name.startswith(("fish", "card", "sun", "plate", "notice", "bell", "menu", "drawing", "sheet")): continue
         meshes = [m for parts in f.parts.values() for m in parts]; whole = join(meshes)
         hit = RayMeshIntersector(trimesh.Trimesh(whole.p, whole.t, process=False))
         n = whole.n; s = np.where(np.abs(n[:, :1]) > .9, [[0, 1., 0]], [[1., 0, 0]]); u = np.cross(n, s); u /= np.maximum(np.linalg.norm(u, axis=1, keepdims=True), 1e-9); v = np.cross(n, u)
@@ -223,7 +253,7 @@ def shelter(rays=72, reach=.35):
         for m in meshes: m.tone = m.tone*seen[start:start+len(m.p)][:, None]; start += len(m.p)
 
 def main():
-    for make in (fish, hooks, cage, cupboards, furniture, wall_gear, pipe, phone, owen, slim): make()
+    for make in (fish, hooks, cage, cupboards, furniture, wall_gear, pipe, corridor, phone, owen, slim): make()
     if "--no-shelter" not in sys.argv: shelter()
     shop.export(ROOT/"game/town/school/things.glb", "tools/town/school/things.py")
 

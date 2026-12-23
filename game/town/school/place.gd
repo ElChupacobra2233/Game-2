@@ -7,6 +7,7 @@ extends "res://town/place.gd"
 ## call on the red phone, in the same order.
 
 const Plan := preload("res://town/school/plan.gd")
+const Mirror := preload("res://town/school/mirror.gd")
 const IDLE := 60.			# after so long something small happens
 var live := true			# the water
 var hummed := false
@@ -33,10 +34,12 @@ var _guard: Node			# his door, as long as it is shut
 var _shelf := {}
 var _stocks := {}
 var _sheet: Texture2D
+var _mirror: Mirror
 var _pools: ShaderMaterial
 var _stirred := 0.
 var _was := Vector3.ZERO
 var _clock := 0.
+var _afloat: Array[Node3D] = []
 var _hum := -1
 var _lights := {}
 var _gray := {}
@@ -46,17 +49,20 @@ func build() -> void:
 		for title in table:
 			var tone := .42 if table==Plan.FLOORS else .6
 			var ground := "" if table!=Plan.FLOORS else "asphalt" if title in ["yard","side"] else "tile" if title in ["landing","closet"] else "water"
-			_shape(Plan.centre(table[title]),Plan.size(table[title]),tone)
+			var seen_ := _shape(Plan.centre(table[title]),Plan.size(table[title]),tone)
+			if table==Plan.FLOORS and title not in ["yard","side"]: seen_.layers = Mirror.UNDER
 			if title.begins_with("step"): continue	# A slope lies over the steps, so that nobody stumbles.
 			# A centimetre over each edge, so that no ray falls between two floors.
 			var body := _hit(self,Plan.centre(table[title]),Plan.size(table[title])+(Vector3(.02,0.,.02) if ground else Vector3.ZERO))
 			if ground: surface(body,ground)
 	_ramp(self,Vector3(12.1,Plan.FLOOR,0.),Vector3(13.,0.,0.),2.6,"water")
 	_ramp(self,Vector3(-11.8,Plan.FLOOR,6.4),Vector3(-11.8,Plan.NURSERY,7.05),2.4,"water")
-	for title in Plan.FENCES:
-		_hit(self,Plan.centre(Plan.FENCES[title]),Plan.size(Plan.FENCES[title]))
 	_pond([-13.,13.,-1.3,1.3]); _pond([-13.,-10.6,1.3,7.4]); _pond([-15.2,-8.2,7.4,13.4])
 	_pond([-2.,1.,1.3,5.3]); _pond([4.,9.,1.3,5.3])
+	_mirror = Mirror.new(); add_child(_mirror)
+	_pools.set_shader_parameter("mirror",_mirror.get_texture())
+	for title in Plan.FENCES:
+		_hit(self,Plan.centre(Plan.FENCES[title]),Plan.size(Plan.FENCES[title]))
 	room(Vector3(1.55,.9,1.2),Vector3(29.4,3.3,8.6),.8)
 	room(Vector3(-11.7,.9,9.5),Vector3(7.4,3.3,8.2),.35)
 	# Outside: the truck, the chained doors, the flag, the book bag in the kitchen door.
@@ -269,11 +275,28 @@ func _move(dt: float, at: Vector3) -> void:
 		var draught := .5+.5*sin(_clock*.21+i*.4)
 		var piece: Node3D = _made["fish_%d"%i]
 		piece.rotation = Vector3(.025*sin(_clock*1.3+i*2.1)*draught,piece.get_meta("yaw")+.55*sin(_clock*.33+i*1.7)*draught,.02*sin(_clock*1.1+i))
+	for i in _afloat.size():
+		# They drift in small circles, and move aside for whoever wades past.
+		var piece := _afloat[i]
+		var home: Vector3 = piece.get_meta("home")
+		var goal_ := home+Vector3(.07*sin(_clock*.11+i*2.),0.,.05*sin(_clock*.09+i))
+		var off := Vector2(goal_.x-at.x,goal_.z-at.z)
+		if off.length()<.6 and at.y<Plan.WATER:
+			off = off.normalized()*.6 if off.length()>.01 else Vector2(0.,.6)
+			goal_.x = at.x+off.x; goal_.z = clampf(at.z+off.y,-1.1,1.1) if absf(home.z)<1.2 else at.z+off.y
+		piece.position = piece.position.lerp(goal_,1.-exp(-dt*1.4))
+		piece.position.y = Plan.WATER+(.0 if i>2 else [.045,.03,.03][i])+.003*sin(_clock*1.1+i)
+		var tilt := 0. if i>2 else .10
+		piece.rotation = Vector3(tilt*sin(_clock*.9+i),piece.get_meta("yaw")+.3*sin(_clock*.07+i*3.),tilt*.8*sin(_clock*.7+i*2.))
 	_made.receiver.rotation.x = .045*sin(_clock*2.9)*(.4+.6*sin(_clock*.17)**2)
 	if opened and _swing<1.:
 		_swing = minf(1.,_swing+dt/1.3); _hang(_swing)
 	var speed := Vector2(at.x-_was.x,at.z-_was.z).length()/maxf(dt,.001)
 	_was = at
+	# Only somebody in the building, or at its door, sees the water.
+	var wet := at.x<19. and (at.z<6. or at.x<-8.2)
+	_mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS if wet else SubViewport.UPDATE_DISABLED
+	if wet: _mirror.follow(player.camera,global_position.y+Plan.WATER,player.camera.cull_mask)
 	_stirred = move_toward(_stirred,clampf(speed/1.9,0.,1.) if at.y<Plan.WATER else 0.,dt*1.6)
 	_pools.set_shader_parameter("wader",Vector4(at.x,at.z,_stirred,0.))
 
@@ -304,7 +327,7 @@ func _stock(kind: String) -> StandardMaterial3D:
 	if _stocks.has(kind): return _stocks[kind]
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
-	m.roughness = {"metal":.38,"iron":.55,"wood":.5,"paint":.42,"plastic":.4,"rubber":.75,"glass":.08}.get(kind,.9)
+	m.roughness = {"metal":.38,"iron":.55,"wood":.5,"paint":.42,"plastic":.4,"rubber":.75,"glass":.08,"pane":.06,"porcelain":.16,"opal":.22}.get(kind,.9)
 	m.metallic = .85 if kind=="metal" else 0.
 	if kind in ["print","exit"]:
 		m.albedo_texture = _sheet; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = .5
@@ -337,6 +360,17 @@ func _equip() -> void:
 	_put("exit",Vector3(-12.96,1.95,0.))
 	_put("speaker",Vector3(3.2,2.06,-1.3))
 	_put("speaker",Vector3(-10.6,2.06,9.),-PI/2,"speaker_k").position = Vector3(-8.2,2.06,8.3)
+	for x in [10.6,3.4,-1.2,-6.]: _put("classroom",Vector3(x,Plan.FLOOR,-1.298),0.,"classroom_n")
+	_put("classroom",Vector3(2.4,Plan.FLOOR,1.298),PI,"classroom_s")
+	_put("fountain",Vector3(-2.45,Plan.FLOOR,1.298),PI)
+	_put("alarm",Vector3(5.6,2.0,-1.3))
+	for x in [10.,4.,-2.,-8.]: _put("globe",Vector3(x,Plan.TOP,0.),0.,"globe")
+	_put("globe",Vector3(-11.8,Plan.TOP,9.9),0.,"globe_k")
+	for i in 9:
+		var title: String = ["lunch_0","ball","lunch_1","sheet_0","sheet_1","sheet_2","sheet_3","sheet_4","sheet_5"][i]
+		var piece := _put(title,Vector3([-1.6,-8.9,-11.2,9.2,5.1,1.2,-3.8,-6.9,-12.2][i],Plan.WATER,[-.8,.75,3.9,.55,-.7,.25,-.35,.6,5.1][i]))
+		piece.set_meta("home",piece.position); piece.set_meta("yaw",i*1.9)
+		_afloat.append(piece)
 	# The office.
 	_block(Vector3(7.2,0.,1.8),Vector3(2.6,1.05,.55),.45)
 	_put("phone",Vector3(6.4,Plan.COUNTER,1.86))
@@ -399,4 +433,5 @@ func _pond(b: Array) -> void:
 	if not _pools:
 		_pools = ShaderMaterial.new(); _pools.shader = load("res://town/school/water.gdshader")
 	mesh.material = _pools; piece.mesh = mesh; add_child(piece); dress(piece)
+	piece.layers = Mirror.UNDER
 	piece.position = Vector3((b[0]+b[1])*.5,Plan.WATER,(b[2]+b[3])*.5)
