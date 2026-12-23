@@ -160,7 +160,7 @@ vec3 inside(vec3 o, vec3 d) {
 	vec3 moon = vec3(0.,1.36,-.12)-o;
 	float along_ = dot(moon,d);
 	float miss = dot(moon,moon)-along_*along_;
-	float glow_ = .030/(miss+.055)*smoothstep(-.2,.6,along_);
+	float glow_ = .062/(miss+.075)*smoothstep(-.2,.6,along_);
 	seen = seen*exp(-MURK*best*.9)+DOME*vec3(.86,1.,.80)*(power*glow_*(1.-exp(-best*1.6))*(.75+.5*cloud(q.xz*5.+wipe*.03)));
 	if (n.y>.5 && abs(q.y-.955)<.004) {
 		vec2 p = (q.xz-CLOCK.xz)/.088;
@@ -227,6 +227,8 @@ void fragment() {
 		float settled = smoothstep(.35,.95,n.y)*(.35+.6*cloud(still.xz*5.5))+.10*cloud(still.zy*9.);
 		vec3 skin = mix(paint*.95,SILT*1.2,clamp(settled,0.,.85));
 		seen = skin*below(at,n,open);
+		// The bar on her roof hangs over the lit water in front of her.
+		if (part==5 || still.y>1.40) seen += skin*HEAD*vec3(.98,1.,.80)*(power*(part==5 ? .20 : .035)*(.45+.55*max(0.,dot(n,normalize(car[2].xyz)))));
 		vec3 l = normalize(torch_at.xyz-at);
 		seen += torch_falling(at)*(.10*pow(max(0.,dot(n,normalize(l+v))),30.)*(1.-settled));
 		float face = max(0.,dot(way,v));

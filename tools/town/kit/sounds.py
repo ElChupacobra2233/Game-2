@@ -495,6 +495,21 @@ def ring():
     return finish(d.wet(x, .021, .20), -19.)
 
 
+def truck_doors():
+    """Two doors of a truck, one after the other: sheet metal on rubber, the latch,
+    and what lies loose inside."""
+    x = d.zero(1.9)
+    for at, gain, tune in ((.06, 1., 1.), (.80, .82, 1.07)):
+        t = d.ticks(.8)
+        thud = d.modes(t, [58*tune, 91*tune, 137*tune, 214*tune, 318*tune], .055, .10)*d.ramp(t, .002, .2)
+        slap = d.noise(t, 120, 1500)*np.exp(-t*46)
+        latch = d.modes(t, [910*tune, 1630*tune, 2740*tune], .009, .1)+.5*d.noise(t, 1500, 7000)*np.exp(-t*210)
+        loose = d.noise(t, 700, 4200)*np.exp(-((t-.085)/.045)**2)*.10
+        d.add(x, thud+.8*slap+loose, at, gain)
+        d.add(x, latch, at+.011, .30*gain)
+    return finish(d.wet(x, .03, .16), -16.)
+
+
 def shirt():
     """Twill, starched. The wire of the hanger walks on the paint of the door."""
     t = d.ticks(1.05)
@@ -729,6 +744,7 @@ SOUNDS = {
     "pour": (pour, False, 0, "Patter that turns into bubbles as the puddle grows, key along china, key on wood at 1.30 s, last drops, cup down"),
     "chair": (chair, False, 0, "Two hind legs in stick and slip over lino, each release striking one wooden frame and the floor, front legs set down"),
     "ring": (ring, False, 0, "Bells of equipment.telephone, a third lower, in a small bare room"),
+    "truck_doors": (truck_doors, False, 0, "Two struck doors of sheet metal, latch and loose things, all modes and noise"),
     "wall_phone": (wall_phone, False, 0, "Receiver off and on its hook (equipment.handset), silence of the line between"),
     "shirt": (shirt, False, 0, "Speed-driven weave noise, hanger wire and one badge against a door"),
     "river": (river, True, -9, "Broad moving noise bands, eddies, trapped air near by, rain drops as single bubbles"),

@@ -139,6 +139,16 @@
   "licence": "Original synthesis, no samples",
   "sha256": "d6af9ac38ce6df3d7825e002ddee1214ab86575453fa48539bb30d259df599db"
  },
+ "truck_doors": {
+  "seconds": 1.9,
+  "peak": -2.8,
+  "loop": false,
+  "how": "Two struck doors of sheet metal, latch and loose things, all modes and noise",
+  "frames": 45600,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "5720488bff191cb7782867354321c001d7d5d6ae8ea43c85b9e36e4f2146fc12"
+ },
  "wall_phone": {
   "seconds": 1.75,
   "peak": -3.4,

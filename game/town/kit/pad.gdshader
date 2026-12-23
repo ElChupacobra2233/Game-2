@@ -12,7 +12,7 @@ uniform sampler2D hand : filter_linear_mipmap_anisotropic, repeat_disable;	// pa
 uniform int lines[13];			// Which strip stands on each second rule, from the top. -1 is none.
 uniform float strips = 9.;
 
-const float TOP = 34.2;				// Where the first strip begins,
+const float TOP = 33.6;				// Where the first strip begins,
 const float TALL = 17.4;			// how far they are apart, and how they are cut.
 const vec2 STRIP = vec2(184.,18.);
 const vec2 SIZE = vec2(210.,300.);	// Millimetres.
@@ -39,10 +39,10 @@ void fragment() {
 	float row = floor((on.y-TOP)/TALL);
 	int which = row>=0. && row<13. ? lines[int(row)] : -1;
 	if (which>=0 && on.x>26.5) {
-		vec2 q = vec2(on.x-26.,on.y-TOP-row*TALL+.6)/STRIP;
-		q.y = clamp(q.y,.05,.94);
+		vec2 q = vec2(on.x-26.,on.y-TOP-row*TALL)/STRIP;
+		q.y = clamp(q.y,.012,.955);
 		vec2 part = vec2(1.,1./strips);
-		if (q.y>.05 && q.y<.94) pen = textureGrad(hand,(q+vec2(0.,float(which)))*part,dx/STRIP*part,dy/STRIP*part).rgb;
+		if (q.y>.012 && q.y<.955) pen = textureGrad(hand,(q+vec2(0.,float(which)))*part,dx/STRIP*part,dy/STRIP*part).rgb;
 	}
 	paper = mix(paper,vec3(.050,.052,.058),.93*pen.r);
 	made.b = mix(made.b,.44,.85*pen.r);

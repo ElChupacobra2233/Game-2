@@ -32,7 +32,7 @@ const HERE := "res://town/kit/"
 const FLAME := STOVE+Vector3(.17,1.02,.12)
 const PENCIL := Vector3(TABLE.x+.02,TOP+.004,TABLE.z+.12)
 const BEAM := Vector3(-.56,.93,31.24)	# The truck has one good head lamp.
-const LYLE := Vector3(1.15,0.,28.2)
+const LYLE := Vector3(-.15,0.,28.7)		# Between the head lamp and whoever comes.
 const BEAM_WAY := Vector3(-.03,-.035,-1.)
 const CAR := Vector3(.95,-1.62,-8.45)	# The middle of its windshield.
 
@@ -336,6 +336,22 @@ func _land() -> void:
 	air.brush([Vector3(4.6,.2,-3.),Vector3(3.8,.25,40.)],2.4,.26)
 	air.brush([Vector3(-4.2,.2,40.),Vector3(-4.6,.25,5.5),Vector3(-12.,.3,4.4)],2.6,.26)
 	air.brush([Vector3(17.,.5,41.),Vector3(-17.,.5,41.)],2.4,.55)
+	# Dark stuff behind the trunks, or the sky would show between them.
+	for line in [[Vector3(19.5,.5,-5.),Vector3(19.5,.5,45.)],[Vector3(21.,.5,44.5),Vector3(-23.,.5,44.5)],[Vector3(-22.5,.5,45.),Vector3(-22.5,.3,-4.)]]:
+		air.brush(line,2.,.42,.25)
+		air.brush(line,2.5,.34,.25,air.THICKET)
+	var bank := StandardMaterial3D.new()
+	bank.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bank.albedo_color = Color(.010,.014,.019)
+	for wall in [[Vector3(-1.,1.2,47.4),Vector3(52.,3.4,.2)],[Vector3(22.4,1.2,20.),Vector3(.2,3.4,55.)],[Vector3(-25.4,1.2,20.),Vector3(.2,3.4,55.)]]:
+		var dark := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = wall[1]
+		box.material = bank
+		dark.mesh = box
+		dark.position = wall[0]
+		dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(dark)
 	# The other side of the river.
 	air.timber([Vector3(-60.,-1.6,-46.),Vector3(60.,-1.6,-46.)],10.,.09,.6)
 	# The line that Lyle went out to look at. It is cut at the last pole.
@@ -525,13 +541,20 @@ func frame(dt: float) -> void:
 			play("gas_catches",STOVE+Vector3.UP*.95)
 			night.clack(1)
 	river.run(dt)
+	if _parts.has("WorkOrder"): _parts.WorkOrder.visible = night.has("kit_called")
+	_parts.order_zone.collision_layer = 1 if night.has("kit_called") else 0
 	_hear(dt)
 	_point(dt)
 	_hold(dt)
 	_bell(dt)
 	var feet := here()
 	if feet.z<-5.2 and _looks_at(CAR,.80): _near_the_car()
-	if _parts.has("lyle") and feet.distance_to(LYLE)<8.5 and not night.busy() and _step("lyle"): night.say("lyle_lane")
+	if _parts.has("lyle") and feet.distance_to(LYLE)<17. and not night.busy() and _step("lyle"): night.say("lyle_lane")
+	# Nobody comes near enough to see more of him.
+	if _parts.has("lyle") and feet.distance_to(LYLE)<5. and not town.travelling:
+		play("truck_doors",BEAM+Vector3(.6,.3,1.6))
+		town.use("kit>ride")
+		return
 	# What she heard first on the tape is what she comes to last.
 	if feet.x>-3.6 and night.has("kit_exchange_key") and night.has("kit_chair") and not night.has("kit_done"):
 		_step("done")
@@ -640,10 +663,9 @@ func _show(now := false) -> void:
 	_parts.house_key_zone.collision_layer = 1 if _parts.house_key.visible else 0
 	# He was sent to stand here, and he has. When he is in the truck nobody comes back.
 	if night.has("kit_done") and not _parts.has("lyle") and "lyle" not in night.state.get("aboard",[]) and "lyle" not in night.state.get("guests",[]):
-		_parts.lyle = People.standing(self,"lyle",LYLE,-.52)
-		air.lamp(1,LYLE+Basis(Vector3.UP,-.52)*Vector3(.17,.92,.50),OpenAir.BULB*.8,Vector3.DOWN,Vector2(-1.5,-1.2),.9)
-	if _parts.has("WorkOrder"): _parts.WorkOrder.visible = night.has("kit_done")
-	_parts.order_zone.collision_layer = 1 if night.has("kit_done") else 0
+		_parts.lyle = People.standing(self,"lyle",LYLE,-.16)
+		for mesh: MeshInstance3D in _parts.lyle.find_children("*","MeshInstance3D",true,false): mesh.material_override = air.finish(HERE+"shape.gdshader")
+		air.lamp(1,LYLE+Basis(Vector3.UP,-.16)*Vector3(.17,.92,.50),OpenAir.BULB*.8,Vector3.DOWN,Vector2(-1.5,-1.2),.9)
 	_parts.cup_zone.collision_layer = 0 if night.has("kit_cup") else 1
 	_pose()
 

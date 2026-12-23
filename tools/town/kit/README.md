@@ -10,7 +10,7 @@ Place `kit`, `game/town/kit/place.gd`. The player does here what she has heard h
 4. The pad lies on the table in the player's hand. Its lines are those of `night.pad()`; each needs a strip in `pad_hand.png` (LINES in `pad.py`). `use pad` lifts it, a second use or a step away lays it down. Then the wall phone rings, whose cord ends in the air.
 5. Lifted, it has one answer, `say:kit_sit`. That plays `kitchen_you`, and when it is over the second chair is pushed back behind her. Once. It stays there.
 6. The cup is poured out, the exchange key is in it. At the gate `kitchen_out`.
-7. When all is done Lyle stands at the mailbox, looking at the one good headlight, and `lyle_lane` plays from eight metres. A slip hangs there: "10:52. Stand by the mailbox. One good headlight."
+7. When all is done Lyle stands on the lane between the head lamp and the player, a black outline (`shape.gdshader`) that no flashlight reaches. `lyle_lane` plays from 17 metres. At five metres two truck doors shut and `kit>ride` is taken by itself, so nobody sees more of him. His work order hangs at the mailbox from `kit_called` on and is read on the way in.
 
 Flags it waits for: `kit_called`, and `kit_home` (the battery of the car is dead, only the green lamp is left). Flags it sets: `kit_gate pot key door stove pad rings answered chair cup exchange_key car lyle done`, each with `kit_` in front, and `exchange_key` when it falls out of the cup. Everything is saved and restored, half-way as well.
 
@@ -42,7 +42,7 @@ goes through the whole of it with the checks. Pictures land in `build/town/kit/`
 
 ## Numbers and limits
 
-- 164,000 triangles of 160,000 when everything stands there, 17,000 of them the rain that every place shares. 129 draws of 500. Its own video memory has not been measured alone.
+- 165,000 triangles of 160,000 when everything stands there, 17,000 of them the rain that every place shares. 129 draws of 500. Its own video memory has not been measured alone.
 - Every sound was measured, none has been heard by anybody.
 - Faces nobody can see from where she can stand are cut away in both models. A camera anywhere else sees holes.
 - The kitchen has a finish of its own and does not use the traced light of the room kit yet.

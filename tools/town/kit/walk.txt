@@ -7,6 +7,12 @@ expect no flag kit_gate
 # The hour strikes. First the river
 flag kit_called
 expect goal gate
+at .35,0,28.75
+torch on
+use work_order
+shot order
+torch off
+at -1.4,0,2
 go .3,-3.2
 go .3,-6.2
 look .5,-1.4,-9.2
@@ -90,13 +96,14 @@ wait quiet
 go -1.3,20.5
 wait .5
 expect flag kit_lyle
-look 1.1,1.2,28.2
+look -.15,1.2,28.7
 shot lyle
 wait quiet
-go -.2,28.6
-use work_order
-shot order
-go -1.5,31.2
-go -1.5,31.8
-look -.9,1,32.4
-expect target kit>ride
+torch on
+go -.3,22.9
+look -.15,1.2,28.7
+wait .3
+shot lyle_near
+go -.3,24.2
+wait 4
+expect place ride
