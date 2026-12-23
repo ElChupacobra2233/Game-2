@@ -81,7 +81,8 @@ void fragment() {
 	if(inside<1.) {
 		seen = .62*back+room*lit.b*2.2;
 		// The picture on the frame round it.
-		if(lit.g>.0008) {
+		float near_it = max(lit.g-.003,0.);
+		if(near_it>0.) {
 			float sum = powerless ? .006*(reduced ? 1. : .8+.4*hash(vec2(field,3.))) : 0.;
 			if(!powerless) {
 				float share = 0.;
@@ -94,7 +95,7 @@ void fragment() {
 				}
 				sum = mix(sum/share,.030,reduced ? 0. : transition);
 			}
-			seen += PHOSPHOR*(sum+.0006)*lit.g*.85;
+			seen += PHOSPHOR*(sum+.0006)*near_it*.9;
 		}
 		// The key under the finger, and the lamp beside the one that is pressed.
 		vec2 finger = abs(here-vec2(KEY.x+APART*held,KEY.y));
