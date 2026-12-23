@@ -103,6 +103,14 @@ func build() -> void:
 	_upstairs()
 	# A hem and two slippers. There is no more of her.
 	_alice = People.hem(self,Vector3(-2.16,FLOOR+HEM*RISE,FOOT+(HEM-.5)*TREAD-.02),PI,{"solid":false})
+	# Washed thin and yellow, slept in, and slippers that were red once.
+	for stuff: ShaderMaterial in _alice.materials:
+		if stuff.resource_name=="cotton":
+			stuff.set_shader_parameter("folds",load("res://town/people/crease_relief.webp"))
+			stuff.set_shader_parameter("steep",.95)
+			stuff.set_shader_parameter("lay",Vector4(4.2,1.3,.2,.4))
+			stuff.set_shader_parameter("dye",Vector3(.92,.88,.74))
+		else: stuff.set_shader_parameter("dye",Vector3(.42,.62,.66))
 	_names()
 	room(Vector3(-.5,1.6,-3.9),Vector3(4.8,2.6,7.8),.3)
 	room(Vector3(-2.4,3.6,-1.6),Vector3(1.1,2.6,3.4),.35)

@@ -1,7 +1,7 @@
 ## Written by tools/kit/shop.py from tools/town/house. What the surfaces of set.glb are made of.
 const FINISH := {
 	"bead": {"kind":"laid","sheet":"res://town/house/bead","size":Vector2(0.66,1.32),"tint":Vector3(1,1,1),"rough":1,"relief":1,"by":"place","thin":0,"sheen":0,"worn":"8a6a45","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
-	"paper_kitchen": {"kind":"laid","sheet":"wallpaper","size":Vector2(1.06,1.06),"tint":Vector3(1,1,1),"rough":1,"relief":1,"by":"place","thin":0,"sheen":0,"worn":"b7ab92","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
+	"paper_kitchen": {"kind":"laid","sheet":"wallpaper","size":Vector2(1.06,1.06),"tint":Vector3(1,1,1),"rough":1,"relief":1,"by":"place","thin":0,"sheen":0.002,"worn":"b7ab92","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"lino": {"kind":"laid","sheet":"linoleum","size":Vector2(1.83,1.83),"tint":Vector3(1.12,1.18,1.06),"rough":1,"relief":1,"by":"place","thin":0,"sheen":0,"worn":"6a5a44","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"ceiling": {"kind":"laid","sheet":"ceiling","size":Vector2(2.4,2.4),"tint":Vector3(1,1,1),"rough":1,"relief":1,"by":"place","thin":0,"sheen":0,"worn":"a89f8a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"clear_glass": {"kind":"glass","tint":Vector3(0.93,0.97,0.95),"rough":0.05,"haze":0.02,"cast":false},
@@ -15,7 +15,7 @@ const FINISH := {
 	"green_glass": {"kind":"glass","tint":Vector3(0.52,0.72,0.54),"rough":0.08,"haze":0.16,"cast":false},
 	"flame": {"kind":"glow","colour":Vector3(1,0.70588,0.35294),"group":0,"power":7,"cast":false},
 	"dark_water": {"kind":"glass","tint":Vector3(0.72,0.74,0.72),"rough":0.03,"haze":0.02,"cast":false},
-	"paper_parlor": {"kind":"laid","sheet":"wallpaper","size":Vector2(1.06,1.06),"tint":Vector3(0.7,0.8,0.74),"rough":1,"relief":1,"by":"place","thin":0,"sheen":0,"worn":"b7ab92","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
+	"paper_parlor": {"kind":"laid","sheet":"wallpaper","size":Vector2(1.06,1.06),"tint":Vector3(0.7,0.8,0.74),"rough":1,"relief":1,"by":"place","thin":0,"sheen":0.002,"worn":"b7ab92","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"boards": {"kind":"laid","sheet":"res://town/house/boards","size":Vector2(0.83,2.49),"tint":Vector3(1,1,1),"rough":1,"relief":1,"by":"place","thin":0,"sheen":0,"worn":"8a7355","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"drape": {"kind":"laid","sheet":"curtain","size":Vector2(0.6,0.6),"tint":Vector3(1.11,1.31,1.71),"rough":1,"relief":1,"by":"uv","thin":0.05,"sheen":0.2,"worn":"5a4c3a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"gap": {"kind":"glow","colour":Vector3(1,0.6902,0.37647),"group":1,"power":1.3,"cast":false},

@@ -31,8 +31,10 @@ for name, what in {
     "bead": laid("res://town/house/bead", (.66, 1.32), worn="8a6a45"),
     "boards": laid("res://town/house/boards", (.83, 2.49), worn="8a7355"),
     "lino": laid("linoleum", (1.83, 1.83), tint=(1.12, 1.18, 1.06), worn="6a5a44"),
-    "paper_kitchen": laid("wallpaper", (1.06, 1.06), worn="b7ab92"),
-    "paper_parlor": laid("wallpaper", (1.06, 1.06), tint=(.70, .80, .74), worn="b7ab92"),
+    # A trace of nap: without it the paper mirrors the lamps like varnish.
+    "paper_kitchen": laid("wallpaper", (1.06, 1.06), worn="b7ab92", sheen=.002),
+    "paper_parlor": laid("wallpaper", (1.06, 1.06), tint=(.70, .80, .74), worn="b7ab92", sheen=.002),
+    "chrome": part("b9bcbb", .24, 1.),
     "paint": laid("woodpaint", (.60, 2.40), tint=(.98, .98, .94), by="uv", worn="9a7a52"),
     # The sheets of the kit are red. Here only the line and the exit may be: faded olive and gray-brown.
     "drape": laid("curtain", (.60, .60), tint=(1.11, 1.31, 1.71), by="uv", thin=.05, sheen=.2, worn="5a4c3a"),
@@ -44,7 +46,7 @@ for name, what in {
     "icebox_white": part("d6d2c2", .26, 0., "paint"), "iron_white": part("d8d5c8", .18, 0., "plastic"),
     "laminate": part("8f9a8c", .26, 0., "plastic"), "blue": part("4f7690", .35, 0., "plastic"), "pill_white": part("e4e1d8", .7), "pill_yellow": part("d3a52c", .6),
     "phone_ivory": part("cdc19c", .30, 0., "plastic"), "gown": part("bcc1c4", .95, 0., "cloth"), "slipper": part("6f5a63", .95, 0., "cloth"),
-    "mud": part("4f4232", .85), "boot": part("0c0d0d", .30), "tread": part("64503c", .46, 0., "wood"), "rail": part("5b3f29", .34, 0., "wood"), "chintz": part("a9a78f", .92, 0., "cloth", .06),
+    "mud": part("4f4232", .85), "boot": part("1b1c1b", .27), "tread": part("64503c", .46, 0., "wood"), "rail": part("5b3f29", .34, 0., "wood"), "chintz": part("a9a78f", .92, 0., "cloth", .06),
     "coat": part("4a4238", .94, 0., "cloth"), "kettle": part("5e7f86", .30, 0., "paint"), "red_wax": part("7a5a44", .5, 0., "wax"),
     "flame": glow("ffb45a", 0, 7.), "gap": glow("ffb060", 1, 1.3), "night": glow("8b9aa3", 3, .035),
 }.items(): shop.stock(name, what)
@@ -366,6 +368,10 @@ def parlor():
         z = LOW[0]+span*(i+.5)/5
         high = LOW[3]-LOW[1]-.03
         shape = [(.013, 0), (.013, .10), (.017, .115), (.010, .135), (.015, .24), (.0165, .30), (.010, high-.17), (.016, high-.13), (.012, high-.11), (.013, high-.10), (.013, high)]
+        if i == 2:			# One is broken out, long ago. Its foot is still there.
+            stump = lathe(shape[:3]+[(.013, .126), (.006, .139), (0, .131)], 10, .002)
+            k.add("enamel_cream", stump.move(-1.86, LOW[1]+.03, z))
+            continue
         k.add("enamel_cream", lathe(shape, 10, .002).move(-1.86, LOW[1]+.03, z))
     k.add("rug", block((-.82, FLOOR+.001, -3.30), (1.02, FLOOR+.012, -.85), .004))
     heater(); lamp_()

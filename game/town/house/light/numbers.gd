@@ -1,20 +1,20 @@
 ## Written by tools/kit/light.py for house: the numbers that belong to the light in this folder.
-const MODEL := "2f27d86025"
+const MODEL := "063af06170"
 const DOSE := "draft"
 const LOW := Vector3(-3.05,0.26,-8.05)
 const SPAN := Vector3(5,5.2,8.2)
 const CELLS := Vector3(38,39,61)
 const SHEET := Vector2(2048,3520)
-const FACES := Vector4(3.61778,6,0.741201,1.05445)
-const FIELD := Vector4(1.74953,0.267569,0.211722,0.772976)
-const PICTURE := Vector4(1.26805,4.76644e-05,0.00928554,0.0655275)
+const FACES := Vector4(3.6162,6,0.741199,1.05444)
+const FIELD := Vector4(1.74945,0.267535,0.211714,0.772986)
+const PICTURE := Vector4(1.2707,4.72834e-05,0.0091991,0.0654902)
 const EYE := Vector3(-0.1,1.75,-5.9)
 const ROOM_LOW := Vector3(-1.8,0.36,-7.8)
 const ROOM_HIGH := Vector3(1.7,2.74,-4.06)
-const DUE := Vector4(0.0336742,1.10722e-06,8.69477e-05,0.000927099)
-const LEAN_X := Vector4(0.431588,-0.58863,0.0131561,0.121474)
-const LEAN_Y := Vector4(0.111385,-0.0939875,0.00425423,0.0201712)
-const LEAN_Z := Vector4(0.197913,0.193941,0.828838,0.0214745)
+const DUE := Vector4(0.0336582,1.10187e-06,8.71099e-05,0.000927258)
+const LEAN_X := Vector4(0.431979,-0.588398,0.0132794,0.121396)
+const LEAN_Y := Vector4(0.111492,-0.0942623,0.00456101,0.0201498)
+const LEAN_Z := Vector4(0.198121,0.193588,0.828916,0.0217851)
 ## Two ends of every lamp, with radius and group, and its radiance.
 const LAMPS: Array[Vector4] = [
 	Vector4(1.3,1.305,-5.05,0.01),Vector4(1.3,1.306,-5.05,0),Vector4(7000,4100,1850,0),
