@@ -160,7 +160,9 @@ def back():
     p = Page(640, 470, (.79, .76, .68), 22)
     ghost = np.asarray(Image.fromarray((drawing().a*255).clip(0, 255).astype("u1")).transpose(Image.FLIP_LEFT_RIGHT).convert("L").filter(ImageFilter.GaussianBlur(3)))/255.
     p.a *= (1-.14*np.clip(.72-ghost, 0, 1))[..., None]
-    p.text((316, 196), "WAIT.", "hand", 92, (.15, .15, .22), tilt=1.5); p.text((320, 296), "SOMEBODY IS COMING.", "hand", 66, (.15, .15, .22), tilt=1.)
+    # A black crayon, pressed hard: gone over more than once.
+    for dx, dy in ((0, 0), (2.5, 1), (-2, 1.5), (.5, -2.5)):
+        p.text((316+dx, 170+dy), "WAIT.", "hand", 150, (.05, .05, .08), tilt=1.5); p.text((320+dx, 310+dy), "SOMEBODY IS COMING.", "hand", 72, (.05, .05, .08), tilt=1.)
     return p
 
 def plate(w, h, words, tint, ink, size, name="bold", seed=0, line=True):
