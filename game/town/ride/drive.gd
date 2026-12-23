@@ -459,7 +459,8 @@ func pose() -> Transform3D: return Transform3D(Basis.looking_at(head),at)
 
 func dump() -> Dictionary:
 	# In a corner or half way round, a save begins at the start of the road it leads to.
-	return {"at":snappedf(where(),.001),"odometer":odometer,"road":road,"way":way}
+	var at_ := clampf(where(),_ends(road,roads[road].from),length(road)-_ends(road,roads[road].to))
+	return {"at":snappedf(at_,.001),"odometer":odometer,"road":road,"way":way}
 
 func restore(data: Dictionary) -> void:
 	odometer = float(data.get("odometer",0.))

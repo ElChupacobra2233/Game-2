@@ -33,3 +33,7 @@ Measured with `cost`: 113,000 to 127,000 triangles, 32 to 89 draws, 253 MB of vi
 - The people come from `game/town/people/` and are plain shapes there for now. In the cab `cab/rider.gdshader` lights them, because the lamps of the town know nothing of the dials.
 - The picking ladder stands one tree nearer on every trip from our lot, up to the sixth. On the first it is hardly to be seen. The tool moves it with `trip N`; six real trips in a row were not driven.
 - The low beam leaves a white spot on the lowest board of a barricade right before the truck.
+
+`real.sh` plays the real night.gd to the walk home and really drives every road: eleven
+drives, a load in the middle of each, one on the walk. What happens inside the places is
+only reported as done. About five minutes, `real.gd` says what it checks.
