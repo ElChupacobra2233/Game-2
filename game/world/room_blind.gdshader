@@ -13,7 +13,7 @@ const vec3 CLOTH = vec3(.225,.190,.118);
 const vec3 WATER = vec3(.60,.43,.26);
 // The windows behind it as they come through the cloth, in the units of the
 // room, and what the lamp far out in the lot adds to them.
-const float LETS = .0095;
+const float LETS = .006;
 const vec3 SODIUM = vec3(.0062,.0031,.0008);
 
 void fragment() {
