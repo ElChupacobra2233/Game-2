@@ -75,6 +75,7 @@ class Desk:
 	const WORD := .15	# Seconds for a line, so that a night does not take all evening.
 	var night
 	var receiver := ""
+	var stuck := []	# The areas under the pins in the map.
 	var queue := []	# The first one is being spoken.
 	var left := 0.
 	var past := {}
@@ -112,7 +113,8 @@ class Desk:
 		dropped += 1
 		receiver = ""
 		night.act("hangup")
-	func save() -> PackedByteArray: return var_to_bytes({"shift":night.dump(),"queue":queue})
+	func pins() -> Array: return stuck.duplicate()
+	func save() -> PackedByteArray: return var_to_bytes({"shift":night.dump(),"queue":queue,"stuck":stuck})
 	## Everything is thrown away and comes back out of the bytes.
 	func fetch(bytes: PackedByteArray) -> void:
 		var data: Dictionary = bytes_to_var(bytes)
@@ -122,6 +124,7 @@ class Desk:
 		night.restore(data.shift)
 		receiver = ""
 		queue = night.restored_speech(data.queue,[])
+		stuck = data.stuck
 		night.act("begin")
 	func tick(dt: float) -> void:
 		night.tick(dt)
@@ -157,6 +160,12 @@ class Desk:
 				if night.state.place==(what.get_slice(":",1) if ":" in what else ""): return
 				if receiver: do("hangup")
 				night.act(what)
+			"pin":
+				# The second time it is lifted, and the host names the one that was set last.
+				var area := what.get_slice(":",1)
+				if area in stuck: stuck.erase(area)
+				else: stuck.append(area)
+				night.act("pin:"+(stuck.back() if stuck else "none"))
 			"job":
 				var place := what.get_slice(":",1)
 				night.clack(6)
@@ -205,6 +214,7 @@ func _initialize() -> void:
 	_marks()
 	_numbers()
 	_outside()
+	_early_pins()
 	_dark()
 	_left_behind()
 	if "short" not in OS.get_cmdline_user_args():
@@ -648,6 +658,55 @@ func _outside() -> void:
 	_same(desk.night.goal(),"Go in and answer the phone.","a phone rings and she is in the yard")
 	desk.do("home")
 	_same(desk.night.goal(),"Answer the phone.","and once she is in")
+	desk.leave()
+
+## Who listens well sets the pin before he has asked for it.
+func _early_pins() -> void:
+	var desk := _reach("the map",func(night) -> bool: return "intro_map" in night.works.saying.map(func(entry: Dictionary) -> String: return entry.scene))
+	desk.do("pin:Quarry")
+	desk.do("pin:Cider")
+	_same(desk.asked.back(),"intro_map","he is not disturbed")
+	desk.pass_by(6.)
+	_same(["intro_bridge" in desk.asked,"intro_cider" in desk.asked,desk.night.waits_for()],[false,true,"dial:2174"],"the bridge counts at once")
+	desk.leave()
+	desk = _reach("the bridge",_waits("pin:Cider"))
+	var said: int = desk.asked.size()
+	desk.do("pin:School")
+	desk.pass_by(2.)
+	_same(desk.asked.slice(said),["intro_nowhere"],"a wrong one is answered")
+	desk.do("pin:Quarry")
+	desk.pass_by(2.)
+	desk.do("pin:Quarry")
+	desk.do("pin:School")
+	desk.pass_by(2.)
+	_same(desk.asked.slice(said),["intro_nowhere","intro_quarry"],"lifting it is not")
+	desk.do("load")
+	desk.do("pin:Quarry")
+	desk.pass_by(2.)
+	_same(desk.asked.slice(said),["intro_nowhere","intro_quarry","intro_quarry"],"and the next one is")
+	desk.do("pin:Cider")
+	desk.pass_by(2.)
+	_same(desk.night.waits_for(),"dial:2174","the right one after all")
+	desk.leave()
+	desk = _reach("Owen's call",func(night) -> bool: return "owen_go" in night.works.saying.map(func(entry: Dictionary) -> String: return entry.scene))
+	desk.do("pin:School")
+	desk.pass_by(2.)
+	desk.do("say:way")
+	desk.pass_by(8.)
+	_same(["owen_pin" in desk.asked,desk.night.has("school_pinned"),desk.night.state.list],[false,true,""],"Owen's pin")
+	desk.leave()
+	desk = _reach("Alice's call",func(night) -> bool: return "alice_go" in night.works.saying.map(func(entry: Dictionary) -> String: return entry.scene))
+	desk.do("pin:Bench")
+	desk.do("load")
+	var night = desk.night
+	for i in 600:
+		if night.state.list=="": break
+		desk.pass_by(.5)
+		if night.ringing and desk.receiver!=night.ringing: desk.do(night.ringing)
+	_same([night.state.list,night.goal()],["","Put a pin for Ora Bell."],"Alice's pin is there")
+	desk.do("pin:Bench")
+	desk.pass_by(2.)
+	_same([night.goal(),"pin_wrong" in desk.asked],["Put a pin for Ora Bell.",false],"nobody minds when it is lifted")
 	desk.leave()
 
 ## Whom she can call too early, and what is not in the notebook of this night.

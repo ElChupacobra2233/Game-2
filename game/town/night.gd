@@ -383,7 +383,7 @@ func _begin() -> void:
 			if step.size()>4 and step[4]!="": say(step[4])
 			ring(step[1],step[2])
 		"ask":
-			if _is_there(step[2]):
+			if _is_there(step[2]) or _is_pinned(step[2]):
 				_next()
 				return
 			if step[1]!="": say(step[1])
@@ -433,6 +433,12 @@ func _begin() -> void:
 
 ## The step waits for her in a place where she already is: she was quicker than the clocks.
 func _is_there(wanted: String) -> bool: return _is("there:"+state.place if state.place else "home",wanted)
+
+## The step waits for a pin that she has set already, while he was still talking.
+func _is_pinned(wanted: String) -> bool:
+	for each in wanted.split("|"):
+		if each.begins_with("pin:") and pinned(each.trim_prefix("pin:")): return true
+	return false
 
 static func _is(event: String, wanted: String) -> bool:
 	for each in wanted.split("|"):
@@ -609,6 +615,8 @@ func _way() -> String:
 
 func _open_town() -> void:
 	state.way = _way()
+	for place in _unpinned():
+		if pinned(PLACES[place].area): flag(place+"_pinned")
 	if state.place=="": _come_home()
 
 ## Whoever has been fetched somewhere is here now, also when the place or the road has

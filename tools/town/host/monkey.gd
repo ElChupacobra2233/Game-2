@@ -578,7 +578,7 @@ func compare(before: Dictionary, how: String):
 		fail("%s: %s is %s and was %s" % [how,each,str(now.state.get(each)).left(90),str(before.state[each]).left(90)])
 	if now.place!=before.place and not before.dark: fail("%s: she is at %s and was at %s" % [how,now.place,before.place])
 	if now.time<before.time-.01: fail("%s: the clock is at %.1f and was at %.1f" % [how,now.time,before.time])
-	if not before.jumps and now.time>before.time+3.: fail("%s: the clock has gone from %.1f to %.1f" % [how,before.time,now.time])
+	if not (before.jumps or before.dark) and now.time>before.time+3.: fail("%s: the clock has gone from %.1f to %.1f" % [how,before.time,now.time])
 	if not before.moves and not before.dark and now.at.distance_to(before.at)>.1: fail("%s: she stands %.2f m away" % [how,now.at.distance_to(before.at)])
 	if not (before.call or before.dark or before.jumps) and now.goal!=before.goal: fail("%s: the goal is '%s' and was '%s'" % [how,now.goal,before.goal])
 	if now.torch!=before.torch and not before.dark: fail("%s: the light is %s" % [how,"on" if now.torch else "off"])

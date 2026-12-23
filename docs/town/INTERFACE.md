@@ -59,6 +59,7 @@ town_wood_way={
 - (A) `town_wood_at` / `town_wood_way` = the clearing the player stands in: middle x and z, half its length and half its width; cosine and sine of the way its length runs, height of what stands round it, share of the sky that comes through it. Only wet and polished things ask, so that they do not mirror a horizon that nobody could see. `air.clearing(...)` writes it.
 - (A) Finishes of places are lit materials (like the rooms), not unshaded ones, so the flashlight throws real shadows outdoors too. It must reach render layer 1024, and what stands in a place must keep `cast_shadow` on.
 - (A) `OpenAir` is a Node3D the place adds itself: `air = OpenAir.new(); add_child(air); air.build(self)`. It needs no `frame()`.
+- (A) 20:50: `air.calm()` is true when the player has chosen Reduce flashes (a place without open air reads `town.calm`). Whatever blinks asks in every frame, and with it nothing may switch: it swells slowly between 35 and 100 per cent. `lamp_level(i, air.blink(seconds, on, shift))` does both, for the neon fir of the motel and for every lamp on the ride. Reason: a light that jumps on a black road is what the setting is there to stop.
 
 ## From the lead, 18:20 UTC. These are settled
 - (L) `night.board("owen")` puts somebody into `state.aboard` (an Array of ids: owen, alice, ora, sol, dell, lyle). The story empties it when the player is back in the station and writes the names on the sheet.
@@ -199,3 +200,4 @@ place_power={
 - (C) 20:50: the pad on the desk shows the open lines of `state.pad`, the board next door as many cords as there are lines on `state.sheet`. The cup stands elsewhere and steams again after the first way home, prints of boots lie in the hall after Alice.
 - (C) 20:50: `hub.frame(dt)` runs in the yard too, because the room is seen from there.
 - (C) 20:50: a body with the action `chair` follows the desk chair (E: she walks up to it and sits down). The hub may bring its own.
+- (S) `host.pins() -> Array`: the area under every pin that stands in the map now, one entry for each pin, "other" for one that stands nowhere. With it the story knows a lifted pin from a new one: lifting gets no answer. `state.pins` = the areas in which a pin stands now. A pin counts as soon as it stands, also when she has set it before he asks for it.
