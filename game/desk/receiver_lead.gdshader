@@ -68,5 +68,8 @@ void vertex() {
 }
 
 void fragment() {
-	ROOM_SURFACE(red?vec3(.116,.0146,.0102):vec3(.36,.245,.125),.27,0.,occlusion,vec3(0.))
+	// Next to every rim lies the next turn, and shades it. Without that the
+	// window would draw a pale outline round the whole coil.
+	float limb = smoothstep(.05,.60,abs(dot(normalize(NORMAL),VIEW)));
+	ROOM_SURFACE(red?vec3(.116,.0146,.0102):vec3(.36,.245,.125),.29,0.,occlusion*mix(.15,1.,limb),vec3(0.))
 }

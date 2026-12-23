@@ -1,6 +1,10 @@
 shader_type spatial;
 #define ROOM_OWN_VERTEX
-#define DESK_PANES 2.2
+// A coil is a hundred thin rims. If they showed the window as a moulding does,
+// it would have a pale outline drawn round it.
+uniform bool lead = false;
+#define DESK_PANES (lead ? .45 : 2.2)
+#define DESK_VEIL (lead ? 0. : .45)
 #define DESK_HAZE .9
 #define DESK_WET
 #define DESK_SATIN .27
@@ -12,7 +16,6 @@ shader_type spatial;
 // green and depth in a seam in blue (inverted).
 uniform sampler2D wear : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool red = true;
-uniform bool lead = false;
 uniform bool computer = false;
 uniform bool brown = false;
 uniform bool bed = false;
@@ -235,7 +238,7 @@ void fragment() {
 	float rough = lead ? .27 : (red ? .175 : .235);
 	if (computer) rough = brown ? .48 : .43;
 	if (iron) rough = rim ? .28 : .40;
-	rough += (enamel ? .05 : .13)*(finish.b-.42)+.24*chips+.07*rub+.13*recess+.30*film;
+	rough += (enamel ? .05 : .13)*(finish.b-.42)+(red ? .10 : .24)*chips+.07*rub+.13*recess+.30*film;
 	// Grease has no colour of its own. It only takes the edge off a reflection.
 	rough += grease*((computer || iron) ? -.10 : .10)-.045*worn;
 	// Nobody has ever wiped the upright sides. They went dull with the dust.
@@ -280,7 +283,8 @@ void fragment() {
 	}
 	// The sides look down on lit wood all night. The dye lies deep enough to
 	// give even that back in red.
-	float dye = red && enamel && !grip ? smoothstep(.45,.85,length(room_normal.xz)) : 0.;
+	// A bevel shows the lamp in the lamp's own colour.
+	float dye = red && enamel && !grip ? smoothstep(.45,.85,length(room_normal.xz))*(1.-smoothstep(.12,.40,curve)) : 0.;
 	coat *= mix(vec3(1.),vec3(1.05,.45,1.6),dye);
 	NORMAL = n;
 	DESK_SURFACE(coat,clamp(rough,desk_wet>.5 ? .055 : .10,.95),iron?(rim?.72:.25):.75*dye,cavity,vec3(0.),marks,dust,(lead ? 0. : (computer ? .35 : .85)),(grip ? .16 : .11))
