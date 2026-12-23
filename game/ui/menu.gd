@@ -317,7 +317,7 @@ func _help_tonight(k:Dictionary) -> void:
 		["Hurry, outside",["",hold,k.hurry],["",hold+" down","L"]],
 		["Bend down",["",hold,k.lower],["",hold+" down","L","inside"]],
 		["Turn around",["Mouse"],["","Press","R"]],
-		["Drive the truck",["","Hold",k.forward,"and look where to turn"],["L","stick, and look"]],
+		["Drive the truck",["",hold,k.forward,"and look where to turn"],["L","stick, and look"]],
 		["Erase a digit",["Backspace"],["LB"]],
 		["Read a paper as plain text",["V"],["Y"]],
 		["Bring a paper closer",["Wheel","or","+","","–"],["LB","","RB"]],

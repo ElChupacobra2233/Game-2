@@ -132,6 +132,8 @@ func _look(where: String) -> void:
 		var low: String = each.text.to_lower().replace("shift + tab","")
 		if low!="shift":
 			for word: String in GONE: check(not word in low,"%s says '%s' in '%s'" % [where,word,short])
+		# With that option off nothing in the night has to be held down.
+		if not pages.prefs.hold: check(not low.begins_with("hold") or low=="hold buttons down","%s says '%s' to somebody who does not hold keys" % [where,short])
 		check(not "{" in each.text,"%s shows the sign of a key: %s" % [where,short])
 		if _scrolls(each.node): continue
 		check(each.ink.size.x<=each.room+1.,"%s: '%s' is %.0f wide in %.0f" % [where,short,each.ink.size.x,each.room])
