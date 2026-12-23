@@ -73,6 +73,8 @@ func reload() -> void:
 	for file in DirAccess.get_files_at("res://town/hub"):
 		if file.get_extension() in ["gdshaderinc","gdshader","png","glb","gd"]:
 			ResourceLoader.load("res://town/hub/"+file,"",ResourceLoader.CACHE_MODE_REPLACE)
+	# hub.gd names the others, so it has to be read after them.
+	ResourceLoader.load("res://town/hub/hub.gd","",ResourceLoader.CACHE_MODE_REPLACE)
 	load("res://world/wing.gd")._shaders.clear()
 	stages = ResourceLoader.load(ProjectSettings.globalize_path("res://../tools/town/hub/stages.gd"),"",ResourceLoader.CACHE_MODE_IGNORE)
 	hub = load("res://town/hub/hub.gd").new()

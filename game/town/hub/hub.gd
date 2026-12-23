@@ -18,6 +18,7 @@ const PAPER := "res://town/hub/paper.gdshader"
 const Sheet := preload("res://town/hub/sheet.gd")
 const Waiting := preload("res://town/hub/waiting.gd")
 const Ending := preload("res://town/hub/ending.gd")
+const South := preload("res://town/hub/south.gd")
 const GUESTS := ["owen","alice","ora","sol","dell","lyle"]
 const DESK := .7605
 
@@ -25,7 +26,7 @@ const DESK := .7605
 const PHONE := Vector3(-.686,DESK,-.078)
 const PHONE_TURN := .851
 const PHONE_SCALE := Vector3(.785,.85,.785)
-const SLOPE := Vector3(.050,.0562,.1195)
+const SLOPE := Vector3(.002,.0562,.1195)
 const LEAN := .3918
 
 ## Names for the screen, by action.
@@ -33,6 +34,7 @@ var words := {"speaker":"Speaker key","sheet":"Night sheet","flashlight":"Flashl
 var station: Node3D
 var waiting: Waiting
 var ending: Ending
+var south: South
 var page: Sheet
 ## Asks the host to play the last red call again. The recorder runs that long.
 signal replay_requested
@@ -62,6 +64,9 @@ func build(place: Node3D) -> void:
 	ending = Ending.new()
 	add_child(ending)
 	ending.build(self)
+	south = South.new()
+	add_child(south)
+	south.build(self)
 	waiting = Waiting.new()
 	add_child(waiting)
 	waiting.build(self)
@@ -143,6 +148,7 @@ func _desk() -> void:
 	phone.scale = PHONE_SCALE
 	var slope := _at(phone,SLOPE)
 	slope.rotation.x = LEAN-PI/2.
+	slope.scale = Vector3.ONE*1.3
 	var seat := put(slope,"speaker_seat")
 	seat.name = "Seat"
 	_key = put(slope,"speaker_key",Vector3(-.0095,0,.0042))
@@ -211,6 +217,7 @@ func sync(state: Dictionary) -> void:
 	page.sync(state)
 	waiting.sync(state)
 	ending.sync(state)
+	south.sync(state)
 
 func use(id: String) -> bool:
 	match id:
@@ -236,3 +243,4 @@ func frame(dt: float) -> void:
 	if station.get("_footprints") and not _state.is_empty(): station._footprints.visible = _prints
 	waiting.frame(dt)
 	ending.frame(dt)
+	south.frame(dt)

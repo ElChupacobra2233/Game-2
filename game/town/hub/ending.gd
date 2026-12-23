@@ -6,7 +6,7 @@ const HALL := "res://town/hub/hall.gdshader"
 const HALL_LAYER := 64
 const MORNING := ["dawn","kit","out"]
 ## Where the gap is: the edge of the door next door, as seen from the hall.
-const GAP := Vector3(1.004,1.46,5.215)
+const GAP := Vector3(.930,1.50,5.270)
 ## Every window with its middle, its size and the way it looks, a hand's breadth
 ## behind the glass.
 var hub

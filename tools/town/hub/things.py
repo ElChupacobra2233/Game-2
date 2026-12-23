@@ -49,12 +49,12 @@ def speaker():
     cap = box(.0368, .0106, .0060, .0012, seg=2, cut=(8, 3, 0))
     dish = cap.p.copy(); dish[:, 2] -= .0005*np.clip(1-(cap.p[:, 1]/.005)**2, 0, 1)*(cap.p[:, 2] > .002)
     key.add("ivory", cap.like(dish, cap.n))
-    key.add("print", card("speaker", .0330, .0086, lambda u, v: .00312-.0005*np.clip(1-((v-.5)*.0086/.005)**2, 0, 1), (1, 4)))
+    key.add("print", card("speaker", .0330, .0086, lambda u, v: .0036-.0005*np.clip(1-((v-.5)*.0086/.005)**2, 0, 1), (1, 4)))
     lens = lathe([(.0028, 0), (.0028, .0010), (.0021, .0024), (.0010, .0031), (0, .0033)], 14, .0002, axis="z")
     lamp = Thing("speaker_lamp", .012).add("amber_lens", lens)
     plate_ = Thing("speaker_plate", .012)
     plate_.add("worn", plate(rounded(.0640, .0172, .0022, 4), .0012, .0004))
-    plate_.add("print", card("plate", .0560, .0150).move(0, 0, .00125))
+    plate_.add("print", card("plate", .0560, .0150).move(0, 0, .0016))
     for s in (-1, 1): plate_.add("steel", screw(.0017, 30*s+10).move(s*.0296, 0, .0012))
     return [seat, key, lamp, plate_]
 
@@ -98,7 +98,7 @@ def cable():
     t.add("zinc", tube(curve([(.002, .004, .019), (.004, .003, .030), (.006, .003, .037)], 3), .0007, n=5))
     tag = plate(rounded(.046, .023, .003, 3), .0016, .0004)+Mesh(np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 3), int))
     put = lambda m: flat(m).turn("y", -14).move(.012, .0006, .0475)
-    t.add("lead", put(tag)); t.add("print", put(card("tag", .0445, .0220).move(0, 0, .0017)))
+    t.add("lead", put(tag)); t.add("print", put(card("tag", .0445, .0220).move(0, 0, .0021)))
     return t
 
 
@@ -409,8 +409,8 @@ def conduit():
     for z in np.arange(-1.3, 3.9, .62): room.add("zinc", strap(np.array([3.700, q["y"], z]), (0, 0, 1), (-1, 0, 0)))
     for x in np.arange(1.25, 3.6, .58): room.add("zinc", strap(np.array([x, q["y"], 3.988]), (1, 0, 0), (0, 0, -1)))
     w = q["hall"]-off
-    hall = pipe("pipe_hall", [(w, q["y"], 4.10), (w, q["y"], q["gap"]), (w, q["lintel"], q["gap"])])
-    for z in np.arange(4.32, 5.1, .36): hall.add("zinc", strap(np.array([q["hall"], q["y"], z]), (0, 0, 1), (-1, 0, 0)))
+    hall = pipe("pipe_hall", [(w, q["y"], 4.10), (w, q["y"], 4.24), (w, 2.455, 4.24), (w, 2.455, q["gap"]), (w, 2.36, q["gap"])])
+    for z in np.arange(4.42, 5.1, .33): hall.add("zinc", strap(np.array([q["hall"], 2.455, z]), (0, 0, 1), (-1, 0, 0)))
     hall.add("iron", lathe([(.0165, 0), (.0165, .016), (.0125, .021), (.0105, .021)], 16, .001).move(w, q["lintel"]-.004, q["gap"]))
     # It hangs out of the gap, over the edge of what fills it.
     cord = Thing("cord", .03)
@@ -418,7 +418,7 @@ def conduit():
     cord.add("pine", lathe([(0, -.300), (.009, -.298), (.0125, -.284), (.0115, -.262), (.0070, -.240), (.0040, -.231), (0, -.230)], 18, .002).move(0, 0, .068))
     cord.add("zinc", tube([(.0055*cos(a), -.175+.001*sin(a), .0685+.0055*sin(a)) for a in np.linspace(0, 2*pi, 13)[:-1]], .0006, n=4, closed=True))
     tilt = lambda m: m.turn("z", -78).turn("y", 9).move(.004, -.2030, .0775)
-    cord.add("lead", tilt(plate(rounded(.046, .023, .003, 3), .0016, .0004))); cord.add("print", tilt(card("tag", .0445, .0220).move(0, 0, .0017)))
+    cord.add("lead", tilt(plate(rounded(.046, .023, .003, 3), .0016, .0004))); cord.add("print", tilt(card("tag", .0445, .0220).move(0, 0, .0021)))
     return [room, hall, cord]
 
 

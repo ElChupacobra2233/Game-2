@@ -26,6 +26,7 @@ static func of(title: String) -> Dictionary:
 		"inside": return night(6,{"finale":"inside"})
 		"names": return night(6,{"finale":"names"})
 		"knock": return night(6,{"finale":"knock"})
+		"opened": return night(6,{"finale":"opened"})
 		"still": return night(6,{"finale":"still"})
 		"dawn": return night(6,{"finale":"dawn"})
 		"kit": return night(6,{"finale":"kit"})

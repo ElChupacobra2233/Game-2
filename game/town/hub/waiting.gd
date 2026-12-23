@@ -29,6 +29,8 @@ const OWEN_UP := [Vector3(2.36,0.,6.60),180.]
 const GAP := ["names","outside","inside","knock","opened","shut","still"]
 const MORNING := ["dawn","kit"]
 const EMPTY := ["open","out","black"]
+## What fills the gap: hem, top, folds, and at which height somebody pushes, how far across.
+const WRAPS := [[-1.,1.05,5.,.62,.4],[.52,1.62,6.4,1.02,.62],[.93,2.05,4.6,1.36,.35],[1.44,3.,7.2,1.78,.6]]
 ## Degrees the door is closed further than standing open.
 const HALF := 14.
 const CRACK := 88.5
@@ -169,19 +171,39 @@ func _vapour(cup: Node3D) -> void:
 
 ## Gray wool from the floor to the lintel, pressed into the gap from behind.
 func _gap() -> void:
-	const ACROSS := 40
-	const UP := 150
+	const ACROSS := 44
+	const UP := 220
 	var made := SurfaceTool.new()
 	made.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in UP+1:
 		for i in ACROSS+1:
 			var u := float(i)/ACROSS
-			var y := 2.16*j/UP
-			var fold := .5+.5*sin(u*17.+1.7*sin(y*1.9)+.8*sin(y*4.3))
-			var out := .055*(1.-pow(absf(2.*u-1.),3.))+.026*fold*fold+.010*sin(y*9.+u*5.)
+			var y := 2.34*j/UP
+			# Four blankets, one over the other, each with its own folds, and
+			# somebody's shoulder or knee behind every one of them.
+			var out := 0.
+			var fold := .5
+			var which := 0
+			for k in WRAPS.size():
+				var w: Array = WRAPS[k]
+				var hem: float = w[0]+.022*sin(u*9.+k*2.)
+				if y<hem or y>w[1]: continue
+				var phase: float = u*w[2]+k*2.1+.9*sin(y*(2.2+.4*k)+k)
+				var pleat := pow(absf(sin(phase)),.65)
+				var push := .050*exp(-pow((y-w[3])/.15,2.)-pow((u-w[4])/.42,2.))
+				var here: float = .016*k+.034*pleat*(1.-.35*smoothstep(w[0],w[1],y))+push+.004*sin(y*23.+u*11.+k)
+				if here>out:
+					out = here
+					fold = clampf(.25+.75*pleat-.5*exp(-(y-hem)*40.)*0.,0.,1.)
+					which = k
+			# Right under a hem lies the shadow of the one above.
+			for k in range(which+1,WRAPS.size()):
+				var under: float = WRAPS[k][0]-y
+				if under>0. and under<.09: fold *= .35+.65*under/.09
+			out += .045*(1.-pow(absf(2.*u-1.),7.))
 			made.set_uv(Vector2(u,y))
-			made.set_color(Color(.42,.42,.425,.25+.75*fold))
-			made.add_vertex(Vector3(1.128-out,y,5.125+.215*u))
+			made.set_color(Color(.40+.02*which,.40+.02*which,.41+.015*which,fold))
+			made.add_vertex(Vector3(1.075-out,y,5.110+.285*u))
 	for j in UP:
 		for i in ACROSS:
 			var a := j*(ACROSS+1)+i
