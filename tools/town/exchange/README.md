@@ -10,7 +10,7 @@ Python with `tools/kit/requirements.txt`, from the root of the repository.
 | what | command | time |
 |---|---|---|
 | rooms, board, coats, clock: `set.glb`, `set.gd`, `jacks.json` | `py tools/town/exchange/set.py` | 5 s |
-| light, after every change of the model | `py tools/kit/light.py exchange --draft`, for keeps without `--draft` | 1 to 2 min |
+| light, after every change of the model | `py tools/town/exchange/calm_light.py --draft`, `--middle`, for keeps without either | 1 to 2 min |
 | papers and prints (before set.py, which reads the cells of the atlas) | `py tools/town/exchange/papers.py [names]` | 2 min, photograph 6 to 8 |
 | pane of the windows | `py tools/town/exchange/valley.py` | seconds |
 | sounds | `py tools/town/exchange/sounds.py`, import, `--imports`, import | 22 s |

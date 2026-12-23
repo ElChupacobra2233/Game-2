@@ -17,3 +17,13 @@
 **Sound of the host** (`game/sound/sound.gd`)
 - `place_shot`, `place_loop`, `place_stop`, `place_level`, `place_carry` are called by `town.gd` and do not exist yet, so places are silent.
 - The six sirens last up to 58 s and end after the player may already be on the way out. Please let a place's one-shots ring on for as long as the place stands, at least seven at a time.
+
+## tools/kit/light.py: bright dots on dark walls
+
+Surfaces a few centimetres from a bulb give back hundreds of times more than the room, and a single ray that finds
+one leaves a dot. In `Room.give`, before `out = ...`:
+
+    lit = light.reshape(self.count, self.groups, 3)
+    light = (lit*np.minimum(1, 3./np.maximum((lit@LUMA)[..., None], 1e-9))).reshape(light.shape)
+
+Tried in `tools/town/exchange/calm_light.py`: all dots of the switch room are gone. That file can go once this is in the kit.
