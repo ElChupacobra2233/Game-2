@@ -10,7 +10,7 @@ void vertex() {
 }
 
 void fragment() {
-	Cloth c = cloth_read(UV,COLOR);
+	Cloth c = cloth_read(UV,COLOR,UV2);
 	vec3 n = place_unit(NORMAL,VIEW);
 	vec3 across = normalize((VIEW_MATRIX*vec4(cloth_across,0.)).xyz);
 	vec3 up = normalize((VIEW_MATRIX*vec4(cloth_up,0.)).xyz);
