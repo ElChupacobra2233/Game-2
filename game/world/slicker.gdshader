@@ -20,7 +20,8 @@ void vertex() {
 void fragment() {
 	vec4 fabric = texture(cloth,UV2);
 	vec3 colour = room_linear(fabric.rgb)*vec3(.37,.34,.25);
-	float rough = clamp(fabric.a*.74,.22,.5);
+	// The water stands in patches. Between them the rubber is dull.
+	float rough = mix(.15,.68,smoothstep(.31,.50,fabric.a));
 	if (!FRONT_FACING) {
 		// Bare cotton.
 		colour *= vec3(.50,.46,.42);
