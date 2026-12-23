@@ -95,7 +95,7 @@ func _door_light() -> void:
 	_sill.light_cull_mask = 64
 	_sill.shadow_enabled = false
 	if hub._things.has("boots"):
-		_boots = hub.put(self,"boots",Vector3(.80,.001,5.02),-1.35)
+		_boots = hub.put(self,"boots",Vector3(.775,.001,5.98),-1.35)
 		hub.ending.hall(_boots)
 
 func _table() -> void:

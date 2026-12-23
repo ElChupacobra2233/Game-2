@@ -151,9 +151,9 @@ func offer(id: String, on: bool) -> void:
 
 ## The station joins what never moves into a few large meshes. Every one of them
 ## that has something inside a box, above a height, gets a twin without that.
-func without(box: AABB, above: float, not_in: Node = null) -> Dictionary:
+func without(box: AABB, above: float, not_in: Node = null, root: Node = station) -> Dictionary:
 	var out := {}
-	for part: MeshInstance3D in station.find_children("*","MeshInstance3D",true,false):
+	for part: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
 		if is_ancestor_of(part) or (not_in and not_in.is_ancestor_of(part)) or not part.mesh or part.layers&3==3: continue
 		var frame := part.global_transform
 		if not (frame*part.get_aabb()).intersects(box): continue
@@ -186,8 +186,8 @@ func swap(cut: Dictionary, gone: bool) -> void:
 ## Only the night sheet asks for a pencil tonight. The clipboard goes over to
 ## the drawers, the pad that lay there into them.
 func _clear() -> void:
-	_pads = without(AABB(Vector3(.835,.7612,-.165),Vector3(.40,.040,.365)),.7613)
-	_log = station.get_node_or_null("FieldCopies/DutyLog")
+	_pads = without(AABB(Vector3(.835,.7612,-.165),Vector3(.40,.040,.365)),.7613,null,host.main.desk if host and host.main else station)
+	_log = host.main.papers.clipboard if host and host.main else null
 	if _log: _log_home = _log.transform
 	visibility_changed.connect(_tidy)
 	_tidy()
