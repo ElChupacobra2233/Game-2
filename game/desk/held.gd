@@ -10,8 +10,14 @@ const Focus := preload("res://storm/focus.gd")
 const ROWS := 204		# It is never sharp, so it needs few pixels.
 const FIELD := 43.		# Its place on screen holds while the real view zooms.
 const IRIS := .0145		# Radius of the disc in picture heights.
-const PLUG := Vector3(-.138,-.027,0.)	# In the receiver's own axes.
-const PLACE := Vector3(.0790,-.1215,-.42)	# From the left edge of the frame.
+const PLUG := Vector3(-.138,-.0196,0.)	# In the receiver's own axes.
+const PLACE := Vector3(.0596,-.0995,-.31)	# From the left edge of the frame.
+const BESIDE := .098	# Clear of the menu's column.
+const TALL := 1.12		# So close to the lens it draws out, and its cheek leaves the frame.
+# A dark red keeps a quarter of its light in green and blue, or the film
+# turns it into a flat red cut out of paper.
+const COAT := Color(.200,.054,.045)
+const LEAD := Color(.115,.033,.028)
 # The local set. The desk lamp behind her would turn the ivory from
 # lacquer.gdshader brown, so it is paler and greener here.
 const IVORY := Vector3(.50,.53,.41)
@@ -22,6 +28,7 @@ const SOURCES: Array[Vector3] = [Vector3(-.03,1.52,7.97),Vector3(.792,1.700,6.60
 var view: SubViewport
 var shown := 0.		# 0 while it is out of sight, 1 at the cheek.
 var staged := false	# The title holds it there without a call.
+var aside := 0.		# 1 while the menu stands where the receiver would be.
 var soft := true	# The setting for depth of field.
 var local := false	# The ivory one is there. Both come out of the same mould.
 var hall: RefCounted	# world/hall.gd, for the light at the far end.
@@ -67,16 +74,16 @@ func bind(handset: MeshInstance3D, axis: Basis) -> void:
 	var body := MeshInstance3D.new()
 	body.mesh = handset.mesh
 	# Turn the plug end towards the middle of the view and let it hang.
-	var pose := Basis(Vector3.BACK,-.10)*Basis(Vector3.UP,PI+.34)*Basis(Vector3.RIGHT,-.22)
+	var pose := Basis.from_scale(Vector3(1.,TALL,1.))*Basis(Vector3.BACK,-.06)*Basis(Vector3.UP,PI+.40)*Basis(Vector3.RIGHT,-.07)
 	body.transform = Transform3D(pose*axis.inverse(),-(pose*PLUG))
 	_rig.add_child(body)
 	for i in body.mesh.get_surface_count():
 		var dull: bool = body.mesh.surface_get_material(i)!=null and body.mesh.surface_get_material(i).resource_name=="Rubber"
-		body.set_surface_override_material(i,_stock(Color(.012,.011,.010) if dull else Color(.200,.031,.022),.34 if dull else .17))
+		body.set_surface_override_material(i,_stock(Color(.012,.011,.010) if dull else COAT,.34 if dull else .17))
 	var cord := MeshInstance3D.new()
 	cord.mesh = _coil()
-	cord.material_override = _stock(Color(.150,.022,.016),.42)
-	cord.material_override.set_shader_parameter("shine",Vector4(.3,.10,0.,2.2))
+	cord.material_override = _stock(LEAD,.30)
+	cord.material_override.set_shader_parameter("shine",Vector4(.10,.05,0.,1.7))
 	_rig.add_child(cord)
 	_sheet = MeshInstance3D.new()
 	_sheet.name = "Across the lens"
@@ -112,7 +119,7 @@ func lend(ivory: bool) -> void:
 
 ## The lead leaves the plug towards the operator's feet, wound tightly.
 static func _coil() -> ArrayMesh:
-	const TURNS := 24
+	const TURNS := 33
 	const STEPS := 18
 	const SIDES := 9
 	var guide := Curve3D.new()
@@ -138,7 +145,7 @@ static func _coil() -> ArrayMesh:
 			var x: float = laid.call(at)-crossing
 			var a := TAU*(crossing-sqrt(x*x+6.))
 			var size := .95+.05*sin(31.*at)-.17*exp(-x*x/5.)
-			return pose.origin+pose.basis*Vector3(cos(a),sin(a),0.)*.0079*size*open
+			return pose.origin+pose.basis*Vector3(cos(a),sin(a),0.)*.0056*size*open
 		var here: Vector3 = ring.call(t)
 		var along: Vector3 = (ring.call(minf(1.,t+.0004))-ring.call(maxf(0.,t-.0004))).normalized()
 		var out := along.cross(Vector3.UP).normalized()
@@ -147,7 +154,7 @@ static func _coil() -> ArrayMesh:
 			var a := TAU*j/SIDES
 			var n := out*cos(a)+up*sin(a)
 			tool.set_normal(n)
-			tool.add_vertex(here+n*.0033)
+			tool.add_vertex(here+n*.0024)
 	for i in rings:
 		for j in SIDES:
 			var a := i*SIDES+j
@@ -178,10 +185,14 @@ func follow(eye: Camera3D, wanted: bool, sway: float, delta: float) -> void:
 	_clock = fmod(_clock+delta,TAU*40.)
 	var ease_ := 1.-smoothstep(0.,1.,shown)
 	var edge := -tan(deg_to_rad(FIELD)*.5)*frame.x/frame.y*absf(PLACE.z)
-	_rig.position = Vector3(edge+PLACE.x-_drag.x-.15*ease_,PLACE.y-_drag.y-.13*ease_+.0016*sway*sin(_clock*1.75),PLACE.z)
+	_rig.position = Vector3(edge+PLACE.x+BESIDE*aside-_drag.x-.15*ease_,PLACE.y-_drag.y-.13*ease_+.0016*sway*sin(_clock*1.75),PLACE.z)
 	_rig.rotation = Vector3(0.,0.,.012*sway*sin(_clock*.6)+1.2*_drag.x+.35*ease_)
 	var ray: Array[Vector3] = []
 	for source in SOURCES: ray.append(((source-eye.global_position)*eye.global_basis).normalized())
+	for m in _finish: m.set_shader_parameter("toward",ray)
+	# The lead hangs lower than the lamps, so every turn has its light on top.
+	var above := ray.duplicate()
+	above[3] = Vector3(.16,.93,.33).normalized()
+	_finish.back().set_shader_parameter("toward",above)
 	for m in _finish:
-		m.set_shader_parameter("toward",ray)
 		m.set_shader_parameter("power",hall.sources if hall else Vector4.ONE)

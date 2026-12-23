@@ -1,6 +1,7 @@
 extends "res://ui/options.gd"
 const TITLE = preload("res://ui/title.png")
 var help_page:=0
+var in_hall:=false	# The title is seen from the doorway and not from the desk.
 const HAND := preload("res://ui/fonts/Caveat.ttf")
 const Slip := preload("res://ui/slip.gd")
 const SLIP_BOXES := {"telephoned":"[x] TELEPHONED","came":"[x] CAME TO SEE YOU","wants":"[x] WANTS TO SEE YOU",
@@ -32,6 +33,16 @@ func gradient_back() -> void:
 	fill(self,Rect2(-2400,-2000,2401,4500),Color("060a0bf8"))
 	picture(self,grad,Rect2(0,-1600,910,4000))
 
+## In the doorway the dark is that of the hall. It only has to deepen behind the
+## words, and it leaves the lantern and the open receiver alone.
+func _hall_back() -> void:
+	var across := ColorRect.new()
+	var dusk := ShaderMaterial.new()
+	dusk.shader = preload("res://ui/dusk.gdshader")
+	across.material = dusk
+	across.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	place(across,self,Rect2(-2400,-1600,3680,4000))
+
 func _station_name(top:int) -> void:
 	# Align the baseline and the ink on the logo with the menu's text.
 	label(self,"BELLWETHER, WASHINGTON",Rect2(79,top,329,27),17,CREAM,MONO)
@@ -43,7 +54,8 @@ func _station_name(top:int) -> void:
 func front(saved:bool,archive:bool=false,extended:bool=false,night:String="open") -> void:
 	clear()
 	active = "title"
-	gradient_back()
+	if in_hall: _hall_back()
+	else: gradient_back()
 	_station_name(41)
 	picture(self,TITLE,Rect2(75,86,450,249))
 	label(self,"THE WRONG TIME",Rect2(80,350,234,24),15,AMBER,MONO)

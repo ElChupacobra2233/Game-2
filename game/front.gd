@@ -11,7 +11,10 @@ const EYE := Vector3(.022,1.07,3.62)
 const AIM := Vector3(.022,.671,7.62)
 const LENS := 43.
 const WIDE := 1280./720.
-const ASIDE := .185		# Turned to the left, so the door stands clear of the menu.
+# With the menu beside it the door stands to the right and a step nearer. The
+# plate is shifted for that and not the eye turned, so it is still seen square on.
+const NEAR := 38.5
+const ASIDE := .172
 const IDLE := 26.		# Seconds without any input before the menu goes.
 const LEAVING := 2.8
 const RETURNING := .35
@@ -72,6 +75,7 @@ func _look(to_hall: bool) -> void:
 	_restart()
 	main.desk.held.staged = hall
 	if hall: main.desk.held.shown = 1.
+	else: _plain_lens()
 	# The ears go where the eyes are.
 	main.player.position = Vector3(EYE.x,.005,EYE.z) if hall else main.player.START
 	main.player.rotation.y = PI if hall else 0.
@@ -84,6 +88,12 @@ func close() -> void:
 	main.menu.modulate.a = 1.
 	main.desk.held.staged = false
 	main.desk.held.shown = 0.
+	_plain_lens()
+
+func _plain_lens() -> void:
+	main.player.camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	main.player.camera.frustum_offset = Vector2.ZERO
+	main.desk.held.aside = 0.
 
 ## Any input brings the menu back before it does anything else.
 func woken(event: InputEvent) -> bool:
@@ -152,9 +162,13 @@ func _camera() -> void:
 	var plain: float = smoothstep(0.,1.,gone) if main.menu.active=="title" else 1.
 	lens.global_position = EYE+Vector3(.006*drift,.004*sin(_clock*.21)*main.prefs.sway,0.)
 	lens.look_at(AIM)
-	lens.rotate_object_local(Vector3.UP,ASIDE*(1.-plain))
 	var aspect: float = main.get_viewport().get_visible_rect().size.aspect()
-	lens.fov = rad_to_deg(2.*atan(tan(deg_to_rad(LENS*.5))*maxf(1.,WIDE/maxf(1.,aspect))))
+	var half: float = tan(deg_to_rad(lerpf(NEAR,LENS,plain)*.5))*maxf(1.,WIDE/maxf(1.,aspect))
+	lens.fov = rad_to_deg(2.*atan(half))
+	lens.projection = Camera3D.PROJECTION_FRUSTUM
+	lens.size = 2.*half*lens.near
+	lens.frustum_offset = Vector2(-ASIDE*(1.-plain)*lens.near,0.)
+	main.desk.held.aside = 1.-plain
 
 func stage(state: Dictionary) -> void:
 	if not hall: return

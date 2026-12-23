@@ -18,19 +18,27 @@ void vertex() {
 void fragment() {
 	vec2 reach = vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.)*iris;
 	vec4 sum = vec4(0.);
+	float weight = 0.;
 	if (iris<=0.) {
 		vec4 c = texture(picture,SCREEN_UV);
-		sum = vec4(decode(clamp(c.rgb,0.,24.)),c.a)*64.;
+		sum = vec4(decode(clamp(c.rgb,0.,4.5)),c.a);
+		weight = 1.;
 	} else {
 	// Every pixel turns the disc its own way. A small light then goes soft with
 	// a little grain and does not show where the samples lie.
 	vec2 chance = fract(52.9829189*fract(vec2(dot(FRAGCOORD.xy,vec2(.06711056,.00583715)),dot(FRAGCOORD.yx,vec2(.06711056,.00583715))+.37)));
 	for (int i=0;i<64;i++) {
 		float a = float(i)*2.3999632+6.2831853*chance.x;
-		vec4 c = texture(picture,SCREEN_UV+vec2(cos(a),sin(a))*sqrt((float(i)+chance.y)/64.)*reach);
-		sum += vec4(decode(clamp(c.rgb,0.,24.)),c.a);
+		float r = sqrt((float(i)+chance.y)/64.);
+		// An old lens fades towards the rim of the disc, and so a disc has no teeth.
+		float share = 1.-smoothstep(.62,1.,r);
+		vec4 c = texture(picture,SCREEN_UV+vec2(cos(a),sin(a))*r*1.18*reach);
+		sum += vec4(decode(clamp(c.rgb,0.,4.5)),c.a)*share;
+		weight += share;
 	}
 	}
-	ALPHA = clamp(sum.a/64.,0.,1.);
+	// The turns of the lead lie against each other. What is thin must not let the
+	// room through as if it were smoke.
+	ALPHA = smoothstep(.03,.66,sum.a/weight);
 	ALBEDO = encode(sum.rgb/max(sum.a,.001));
 }

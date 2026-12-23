@@ -3,11 +3,11 @@ render_mode unshaded, fog_disabled, shadows_disabled;
 // Four small sources, given as directions from the eye: the window at the
 // end of the hall, the lantern, the desk lamp and the ceiling. The picture
 // is blurred afterwards, so a highlight keeps its full strength here.
-uniform vec3 coat = vec3(.200,.031,.022);
+uniform vec3 coat = vec3(.200,.054,.045);
 uniform float grit = .2;
 uniform vec3 toward[4];
 uniform vec4 power = vec4(1.);	// 1 for each at its usual strength.
-uniform vec4 shine = vec4(.55,.12,.10,.05);
+uniform vec4 shine = vec4(.085,.05,.10,.05);
 const vec3 COLOUR[4] = vec3[4](vec3(.62,.78,1.),vec3(1.,.46,.27),vec3(1.,.68,.48),vec3(1.,.62,.49));
 const vec4 FALL = vec4(.50,.22,.12,.05);
 
@@ -20,7 +20,8 @@ void fragment() {
 	// Thirty-six years of hands have taken the gloss off in fine scratches. They
 	// lay a grey veil round every light.
 	float worn = .19+a;
-	vec3 seen = coat*.004;
+	// Whatever stands round the hall lights the side that no lamp sees.
+	vec3 seen = coat*(.034+.020*n.y)+vec3(.0040,.0056,.0050);
 	for (int i=0;i<4;i++) {
 		vec3 l = toward[i];
 		vec3 h = normalize(l+v);
@@ -32,7 +33,13 @@ void fragment() {
 		float open = smoothstep(-.02,.2,dot(n,l));
 		float e = nh*nh*(worn*worn-1.)+1.;
 		float veil = worn*worn/(e*e);
-		seen += power[i]*COLOUR[i]*(coat*wrap*FALL[i]+fresnel*open*(.72*lobe+.22*veil)*shine[i]);
+		if (i==2) {	// Greasy fingers draw the lamp out along the grip.
+			vec3 k = normalize(vec3(n.x,n.y*.30,n.z));
+			float kh = max(0.,dot(k,normalize(h*vec3(1.,.30,1.))));
+			float g = kh*kh*(.0036-1.)+1.;
+			veil += .30*.0036/(g*g);
+		}
+		seen += power[i]*(mix(COLOUR[i],vec3(.86),.7)*coat*wrap*FALL[i]*.7+COLOUR[i]*fresnel*open*(.72*lobe+(i==0 ? .07 : .22)*veil)*shine[i]);
 	}
 	ALBEDO = vec3(encode(seen.r),encode(seen.g),encode(seen.b));
 }

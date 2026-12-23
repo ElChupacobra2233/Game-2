@@ -68,8 +68,12 @@ func follow(eye: Camera3D) -> void:
 	var rows := clampi(roundi(frame.y*(.55 if fine else .35)),240,720)
 	var size := Vector2i(roundi(rows*frame.x/frame.y),rows)
 	if view.size!=size: view.size = size
+	var pose := eye.global_transform
+	# A shifted plate looks past its own axis. The water has to follow the picture.
+	if eye.projection==Camera3D.PROJECTION_FRUSTUM:
+		pose.basis = pose.basis*Basis(Vector3.UP,atan(-eye.frustum_offset.x/eye.near))
 	var span := heights(eye)
-	lens.global_transform = below(eye.global_transform,.5*(span.x+span.y))
+	lens.global_transform = below(pose,.5*(span.x+span.y))
 	lens.fov = span.y-span.x
 	lens.near = eye.near
 	lens.far = 14.

@@ -956,6 +956,7 @@ func _back_menu() -> void:
 func _front_menu() -> void:
 	var saved := _progress(false)
 	front.choose()
+	menu.in_hall = front.hall
 	menu.front(not saved.is_empty(),profile.has_file(_campaign_ready()),_campaign_ready(),_night(saved))
 	if prefs.after_hours and after.expected():
 		if after_ring>0.: menu.incoming()
