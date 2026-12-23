@@ -63,7 +63,8 @@ func _process(_delta: float) -> void:
 	if view: follow(get_viewport().get_camera_3d())
 
 func follow(eye: Camera3D) -> void:
-	var seen := allowed and eye!=null and in_sight(eye)
+	# Nobody sees it while the main picture itself is switched off.
+	var seen := allowed and eye!=null and not eye.get_viewport().disable_3d and in_sight(eye)
 	if seen!=active:
 		active = seen
 		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if seen else SubViewport.UPDATE_DISABLED

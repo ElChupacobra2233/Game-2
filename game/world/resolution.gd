@@ -80,7 +80,7 @@ func _process(_delta: float) -> void:
 	_clock = now
 	# A page that loads, a dragged window or one in the background says nothing
 	# about the picture.
-	if (delta>.25 and _last<.1) or get_tree().paused or not get_window().has_focus(): _pause = 1.
+	if (delta>.25 and _last<.1) or get_tree().paused or get_viewport().disable_3d or not get_window().has_focus(): _pause = 1.
 	_last = delta
 	if _pause>0.:
 		_pause -= delta

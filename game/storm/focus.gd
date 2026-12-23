@@ -116,7 +116,7 @@ func _process(delta: float) -> void:
 	if view: follow(get_viewport().get_camera_3d(),delta)
 
 func follow(eye: Camera3D, delta: float) -> void:
-	var seen: bool = allowed and eye!=null and eye.is_inside_tree() and _in_frame.call()
+	var seen: bool = allowed and eye!=null and eye.is_inside_tree() and not eye.get_viewport().disable_3d and _in_frame.call()
 	if seen!=active or (seen and _held!=eye): _show(seen,eye)
 	if not seen: return
 	eye.cull_mask &= ~(YARD|BLIND)
