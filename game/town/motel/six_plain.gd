@@ -76,6 +76,8 @@ func show_state(state: String) -> void:
 func work(step: int) -> void:
 	_collar.position.x = .62 if step>=2 else .95
 
+func lamp(on: bool) -> void: _lamp.visible = on
+
 func bottle(on: bool) -> void: _new.visible = on
 
 func breath(_level: float) -> void: pass

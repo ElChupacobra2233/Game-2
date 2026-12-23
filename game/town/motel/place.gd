@@ -39,6 +39,8 @@ const People := preload("res://town/people/people.gd")
 const GLARE := Vector3(34.,27.6,18.)
 const CONE := Vector2(.95,.995)
 const HAZE := 5.
+## Where the flashlight lies while both hands work at the bottles.
+const FLOOR_LIGHT := Vector3(6.85,.05,-35.9)
 const FIR := Vector3(9.2,2.5,-21.6)
 const ARMS := Vector3(0.,-.35,-.42)
 const SIX_STEPS := 4.5		# Metres.
@@ -71,6 +73,7 @@ var _ora: Node3D
 var _ora_stop: StaticBody3D
 var _bottle_stop: StaticBody3D
 var _leaf_hold: Area3D
+var _case: MeshInstance3D	# The flashlight on the floor.
 var _chain: Node3D
 var _chain_stop: StaticBody3D
 var _bell := -1
@@ -344,6 +347,17 @@ func _people() -> void:
 	_ora_stop = _hit(_ora,Vector3(0.,.8,0.),Vector3(.5,1.6,.4))
 
 func _bottle_made() -> void:
+	_case = MeshInstance3D.new()
+	var barrel := CylinderMesh.new()
+	barrel.top_radius = .024
+	barrel.bottom_radius = .017
+	barrel.height = .2
+	barrel.radial_segments = 16
+	_case.mesh = barrel
+	_case.material_override = _paint("1b1c1e",.4)
+	add_child(_case)
+	_case.global_transform = global_transform*Transform3D(Basis.IDENTITY,FLOOR_LIGHT).looking_at(DOOR6+Vector3(.72,.5,-3.1),Vector3.UP)*Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0.,0.,.12))
+	_case.visible = false
 	_bottle = _at(self,Vector3.ZERO,0.,true)
 	var body := MeshInstance3D.new()
 	var tube := CylinderMesh.new()
@@ -461,6 +475,10 @@ func _show() -> void:
 	words.key9 = "Key, 9" if _s.key=="nine" else "Key, 6"
 	_swing(_s.open,true)
 	six.bottle(_s.beside)
+	# The wind that opens the door puts the lamp out.
+	var lit: bool = _s.stage not in ["stands","gone","along","back","over"]
+	if six.has_method("lamp"): six.lamp(lit)
+	lamp_level(3,1. if lit else 0.)
 	_state("gone" if _s.stage in ["gone","along","back","over"] else "night")
 	six.breath(_breath)
 	var there: bool = _s.ora!=Vector3.INF
@@ -690,6 +708,7 @@ func frame(dt: float) -> void:
 	_blink()
 	_steps_due(dt)
 	if _waits(): _task(feet,dt)
+	_whose_light()
 	_was_z = feet.z
 	_breath = move_toward(_breath,1. if _s.work>=3 else .3,dt*.18)
 	six.breath(_breath)
@@ -827,6 +846,8 @@ func _gone(feet: Vector3, dt: float) -> void:
 	_s.ora = DOOR6+Vector3(1.5,0.,.62)
 	_s.ora_turn = PI
 	_trail.clear()
+	# What lay on the floor goes out. She has it now.
+	play("done_click",FLOOR_LIGHT)
 	_go("along")
 	_show()
 
@@ -872,6 +893,30 @@ func _along(feet: Vector3, dt: float) -> void:
 			_say("catwalk_turn")
 		if not looks and _t>14.: _step = 0
 		if feet.z>NEAR+.6: _over()
+
+var _lying := false
+var _taken := false
+## Both hands are needed at the bottles, so the flashlight lies on the floor and
+## looks at them, away from the door. Then Ora takes it along in the dark. Her
+## front is never in its beam, whatever key is pressed.
+func _whose_light() -> void:
+	var lies: bool = _s.beside and _waits() and _s.stage not in ["along","back"]
+	var taken: bool = _s.stage=="along"
+	if lies:
+		light_at = Transform3D(Basis.IDENTITY,FLOOR_LIGHT).looking_at(DOOR6+Vector3(.72,.5,-3.1),Vector3.UP)
+		if _lying and not player.torch.visible: _notice("It's lying by the bottles.")
+	elif taken:
+		light_at = null
+		if _taken and player.torch.visible: _notice("Ora has it.")
+	if lies or _s.stage=="back": player.torch.visible = true
+	elif taken: player.torch.visible = false
+	_lying = lies
+	_taken = taken
+	_case.visible = lies
+
+func _notice(text: String) -> void:
+	if night.has_signal("alert"): night.emit_signal("alert",text)
+	else: print("NOTE  ",text)
 
 ## The flashlight in her hand. It looks past the player at the planks, or into
 ## the eyes of whoever turns round.

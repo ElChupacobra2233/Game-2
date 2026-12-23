@@ -7,7 +7,7 @@ Playable from end to end, in gray, also against the real night (`night.gd` here)
 2. Run after every larger step: `walk.txt`, `wrong.txt`, `shut.txt` with `tools/town/walk.sh`, and `night.gd` with the
    first two. Commands and flags stand in the head of each file.
 3. `room_six.gd` replaces `six_plain.gd` by itself when it exists.
-4. The run through the station as soon as there is a tool for it (`tools/town/host` was not on origin at 19:13 UTC).
+4. The run through the station: `tools/town/host` is still being built by somebody else. Not on origin at
 5. Twenty pictures at 1600x900, a second pair of eyes, its ten worst repaired, budgets, README.md.
 
 Known: nobody has listened to the sounds. `phone_ring` may start with up to 4 s of silence. `slipper` and
