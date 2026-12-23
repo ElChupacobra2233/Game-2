@@ -73,7 +73,7 @@
 		{"id": "t_intro_cider_0", "channel": "speaker", "speaker": "You", "text": "Cider Bridge."},
 		{"id": "t_intro_cider_1", "channel": "speaker", "speaker": "Voice", "text": "That's it. Now tell him."},
 		{"id": "t_intro_cider_2", "channel": "speaker", "speaker": "Voice", "text": "He drives Bus 7. The numbers are in the green book."},
-		{"id": "t_intro_cider_3", "channel": "speaker", "speaker": "Voice", "text": "I'll hold."}
+		{"id": "t_intro_cider_3", "channel": "speaker", "speaker": "Voice", "text": "I'll hold the line."}
 	],
 	"intro_cal_1": [
 		{"id": "t_intro_cal_1_0", "channel": "speaker", "speaker": "Voice", "text": "Who drives Bus 7?"}

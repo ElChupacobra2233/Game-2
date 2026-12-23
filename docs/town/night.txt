@@ -86,7 +86,7 @@ Voice: It's a bridge we want. Which one's closest to the tracks?
 You: Cider Bridge.
 Voice: That's it. Now tell him.
 Voice: He drives Bus 7. The numbers are in the green book.
-Voice: I'll hold.
+Voice: I'll hold the line.
 
 == intro_cal_1 | speaker
 Voice: Who drives Bus 7?
