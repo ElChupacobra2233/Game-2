@@ -612,7 +612,7 @@ def main():
     barricade(works,np.array([-11.,0.,-.97]),.70)
     wall_lamp(works)
     works.shade(.9,40,ASPHALT)
-    works.drown(-.47)
+    works.drown(-.64)		# The yard is walked now, so its feet are seen.
     # The third drum is off its foot. The air in it holds the closed end up.
     rng = np.random.default_rng(24716)
     float_(drift,-6.62,-8.52,rng,1.)

@@ -1,0 +1,28 @@
+go 0,11.7
+go -2,11
+go -5.2,9.6
+# the shed
+flag motel_called
+expect goal Find the full oxygen bottle
+go -3.66,10.4
+use shed_door
+wait 1
+go -3.66,12.8
+torch on
+shot shed
+use bottle_1
+say leave
+use bottle_1
+say take
+expect no flag bottle
+use bottle_2
+say take
+expect flag bottle
+save
+load
+expect flag bottle
+go -3.66,10.3
+go -2,11.5
+go 0,11.7
+go 0,9
+go 0,8

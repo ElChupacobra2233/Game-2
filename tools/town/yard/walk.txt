@@ -1,0 +1,46 @@
+# the introduction
+expect goal Answer the call box
+expect at 0,9.1
+go 0,11.7
+shot landing_south
+go -2.0,11.6
+go -1.9,9.9
+look -1.78,1,8.2
+shot pipe
+use downspout
+expect flag pipe_fixed
+go -4.6,9.4
+go -5.4,1.3
+look -8,.9,1.2
+shot box
+go -6.35,1.45
+use booth_door
+wait 1
+use receiver
+expect flag yard_lift
+wait quiet
+expect goal Look at your window
+save
+look -3.72,1.69,.24
+wait 1
+shot window
+expect flag yard_seen
+load
+expect no flag yard_seen
+look -3.72,1.69,.24
+wait 1
+expect flag yard_seen
+wait quiet
+expect goal Try the coin return
+look -7.9,.73,1.1
+shot coin
+use coin
+expect flag truck_key
+wait quiet
+# the lot and the truck
+go -5.2,-3.6
+go 0,-4.2
+shot north_wall
+go 6.2,-3.4
+look 7.8,.5,-5.9
+shot truck

@@ -1,0 +1,15 @@
+expect goal Answer the call box
+go 0,11.7
+go -2,11.4
+go -4.8,9.6
+go -5.4,1.4
+go -6.35,1.45
+use booth_door
+wait 1
+use receiver
+wait quiet
+say kit
+wait quiet
+say shut
+wait quiet
+expect flag yard_last_done

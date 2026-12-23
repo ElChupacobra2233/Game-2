@@ -821,11 +821,11 @@ def main():
     m = job.m
     weight = np.concatenate(job.weight)
     (p0,*_),f0 = m.arrays()
-    # What always lies under the flood, and what nobody can see, is left out.
+    # Only what is buried is left out. The yard is walked now, and its feet are seen.
     p,n,t,uv,colour,data = corners(m)
     faces = f0[np.linalg.norm(np.cross(p0[f0[:,1]]-p0[f0[:,0]],p0[f0[:,2]]-p0[f0[:,0]]),axis=1)>1e-9]
     w,solid = weight[faces].reshape(-1,2).T
-    high = p[:,1].reshape(-1,3).max(1)>-.47
+    high = p[:,1].reshape(-1,3).max(1)>-.64
     keep = np.repeat(high,3)
     p,n,t,uv,colour,data,w,solid = (a[keep] for a in (p,n,t,uv,colour,data,w,solid))
     print("triangles",len(p)//3)

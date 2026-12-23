@@ -93,8 +93,12 @@ var _window := preload("res://storm/window.gd").new()
 var _window_reserved := false
 var _watching := true
 var _background_clear := true
+## What somebody who walks about out here does with it, while she is out here:
+## "flood" 0..1, "ring", and "door" and "receiver" of the call box. Empty else.
+var _visit := {}
 
 func _ready() -> void:
+	add_to_group("storm")
 	_scenery.name = "Bellwether exterior"
 	add_child(_scenery)
 	_rng.seed = 199711
@@ -300,6 +304,7 @@ func _windows() -> void:
 	add_child(focus)
 
 func _lot_height(state: Dictionary, now: float) -> float:
+	if _visit.has("flood"): return lerpf(-.45,-.02,clampf(_visit.flood,0.,1.))
 	var context: Dictionary = state.get("context",{})
 	if not context.has("water"):
 		# The short shift has no modeled river beyond its first evacuation.
@@ -424,10 +429,10 @@ func sync(state: Dictionary) -> void:
 	var steady := _reduced_flash or _hurried
 	_patrol.sync(self,state,now,steady)
 	_move_traffic(ridge_traffic(state,now,steady))
-	_yard.payphone(bool(state.get("payphone",false)),_reduced_flash)
+	_yard.payphone(bool(_visit.get("ring",state.get("payphone",false))),_reduced_flash)
 	var context: Dictionary = state.get("context",{})
 	_reply.sync(context.get("flags",{}))
-	_yard.booth.sync(context,now,now-_ahead)
+	if _visit.is_empty(): _yard.booth.sync(context,now,now-_ahead)
 
 	# Inputs arrive every game frame. Only mutate render objects when a perceptible
 	# change occurs. The small quantization also avoids noise near exact save times.
@@ -465,15 +470,32 @@ func sync(state: Dictionary) -> void:
 		_glass.set_shader_parameter("electricity",reflected)
 		_side_glass.set_shader_parameter("electricity",reflected)
 		_light_flood()
-	var waterline := snappedf(_lot_height(state,now),.0005)
-	if waterline != _water_level:
-		_water_level = waterline
-		_flood.position.y = waterline
-		_lot.rise(waterline)
-		_figure.material_override.set_shader_parameter("waterline",waterline)
-		for twin: MeshInstance3D in _twins:
-			twin.position.y = 2.*waterline-_twins[twin]
+	_raise(snappedf(_lot_height(state,now),.0005))
 	_night()
+
+func _raise(waterline: float) -> void:
+	if waterline == _water_level: return
+	_water_level = waterline
+	_flood.position.y = waterline
+	_lot.rise(waterline)
+	_figure.material_override.set_shader_parameter("waterline",waterline)
+	for twin: MeshInstance3D in _twins:
+		twin.position.y = 2.*waterline-_twins[twin]
+
+## The yard is walked in (town/yard). Called again whenever something changes,
+## and with nothing in it when she has gone. sync() keeps to it in between.
+func visit(with: Dictionary) -> void:
+	var over := with.is_empty() and not _visit.is_empty()
+	_visit = with
+	if over:
+		_yard.booth.pose(0.)
+		return
+	_yard.payphone(bool(with.get("ring",false)),_reduced_flash)
+	_yard.booth.pose(float(with.get("door",0.)),with.get("receiver"))
+	_raise(_lot_height({},_mission_time))
+	_night()
+
+func flood_level() -> float: return _water_level
 
 ## Actual visibility of the parked car from the desk or an inspection
 ## position. Each sample must clear the sash, sill and overhanging shade.

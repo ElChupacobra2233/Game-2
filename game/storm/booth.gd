@@ -218,6 +218,15 @@ func sync(context: Dictionary, time: float, sway: float) -> void:
 		_open(.974 if escape>=20. else .0)
 	_wake(seen and escape>10.43,escape)
 
+## By the hand of somebody who stands at the box. At is where the receiver is,
+## in the axes of the box, or null for its hook.
+func pose(ajar: float, at: Variant = null) -> void:
+	_open(ajar)
+	if at is Transform3D:
+		_hooked = false
+		_receiver(at)
+	else: _restore()
+
 func _open(amount: float) -> void:
 	if is_equal_approx(amount,_amount):
 		return
