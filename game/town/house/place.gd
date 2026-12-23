@@ -30,6 +30,8 @@ const WEATHERED := {
 	"void":["060708",{"rough":.9,"rain":0.}]}
 const CHART := Vector3(-1.415,1.56,-7.02)
 # Lamps of the rooms, as plan.py groups them.
+const WINDOW := AABB(Vector3(.3,.7,-.4),Vector3(1.1,2.,.6))		# the left one of the parlor
+const OPENING := AABB(Vector3(-1.15,.3,-4.1),Vector3(2.3,2.2,.2))	# from there to the kitchen
 const People := preload("res://town/people/people.gd")
 enum {OIL,HER_LAMP,HEADLIGHT,NIGHT}
 const TRUCK := Vector3(0,0,17.72)
@@ -167,13 +169,13 @@ func _outside() -> void:
 	for p in [Vector2(-.3,-9.6),Vector2(1.85,-9.6)]: _bar(Vector3(p.x-.05,FLOOR,p.y-.05),Vector3(p.x+.05,2.5,p.y+.05))
 	_bar(Vector3(-.3,FLOOR,-9.64),Vector3(1.85,1.3,-9.56))
 	_bar(Vector3(-.34,FLOOR,-9.6),Vector3(-.26,1.3,-7.92))
-	for title in ["siding__*","trim__*","chimney__*"]:
+	for title in ["siding__*","trim__*","chimney__*","roof__roof","roof__trim"]:
 		for each in find_children(title,"MeshInstance3D",false,false): _skin.append(each)
 	for title in ["porch__*","front__*"]:
 		for each in find_children(title,"MeshInstance3D",false,false): _front.append(each)
 	var before := air.get_child_count()
 	_round_about()
-	for each in air.get_children().slice(before)+find_children("roof__*","MeshInstance3D",false,false):
+	for each in air.get_children().slice(before)+find_children("roof__[bi]*","MeshInstance3D",false,false):
 		if each is Node3D: _far.append(each)
 	# The truck waits where the lane ends, one headlight on the house.
 	_truck = load("res://storm/car_truck.glb").instantiate()
@@ -677,12 +679,12 @@ func frame(dt: float) -> void:
 		_nudge()
 
 
-## True if every ray of the picture goes north (-1) or south (1).
-func _faces(way: float) -> bool:
-	var size: Vector2 = player.camera.get_viewport().get_visible_rect().size
-	for corner in [Vector2.ZERO,Vector2(size.x,0),Vector2(0,size.y),size]:
-		var ray: Vector3 = global_basis.inverse()*player.camera.project_ray_normal(corner)
-		if ray.z*way<.03: return false
+## True if some of an opening may be in the picture. Never false by mistake.
+func _open_to(gap: AABB) -> bool:
+	for side: Plane in player.camera.get_frustum():
+		var out := true
+		for i in 8: out = out and side.is_point_over(to_global(gap.get_endpoint(i)))
+		if out: return false
 	return true
 
 
@@ -691,8 +693,10 @@ func _sort(at: Vector3) -> void:
 	var indoors := at.z<.1 and at.z>-7.95 and at.x>-3. and at.x<1.9
 	_truck.visible = not indoors and (at.z>-7.9 or at.x>2.7)
 	# Yard and trees show indoors only through the window whose curtain is drawn.
-	var yard: bool = not indoors or did.get("curtain",false) and at.y<1.5 and at.z>-5.5 and not _faces(-1.)
+	var yard: bool = not indoors or did.get("curtain",false) and at.y<1.5 and at.z>-5.5 and _open_to(WINDOW)
 	for each in _skin: each.visible = not indoors
+	# Rain is seen from indoors through the drawn curtain and the screen door.
+	if air.rain: air.rain.visible = yard or at.z<-6.
 	var drawn: bool = did.get("curtain",false)
 	for each in _front: each.visible = yard
 	_boots.visible = (drawn or at.z>-5.5 or did.get("boots_gone",false)) and not did.get("left",false)
@@ -701,7 +705,7 @@ func _sort(at: Vector3) -> void:
 		for each in _far: each.visible = yard
 	var near := at.z<-7.9 and at.x<4.2
 	var up := at.y>UPPER-.6
-	for pair in [["kitchen",(indoors or near) and not (at.z>-3.8 and _faces(1.))],["parlor",(indoors or near) and not up],["stair",indoors and (at.x<.9 or at.z>-4.2)]]:
+	for pair in [["kitchen",(indoors or near) and not (at.z>-3.8 and at.x>-1.8 and at.y<1.5 and not _open_to(OPENING))],["parlor",(indoors or near) and not up],["stair",indoors and (at.x<.9 or at.z>-4.2)]]:
 		if _set.get_node(pair[0]).visible!=pair[1]:
 			_set.get_node(pair[0]).visible = pair[1]
 			_set.get_node(pair[0]+"_trim").visible = pair[1]
