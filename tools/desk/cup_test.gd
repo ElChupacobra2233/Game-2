@@ -162,6 +162,8 @@ func check_pickup(state: Dictionary, side: String, where: Vector3) -> void:
 		desk._process(1./60.)
 
 func run() -> void:
+	# A receiver is held at a place in the picture, and headless runs start with a square one.
+	root.size = View.RESOLUTION
 	guide = preload("res://desk/lead_paths.png").get_image()
 	verify(guide.get_size()==Vector2i(1024,6),"Shared rubber trajectory texture imported at authored dimensions")
 	camera = Camera3D.new()

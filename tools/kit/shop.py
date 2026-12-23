@@ -34,9 +34,9 @@ CORNER = .16			# Metres between two corners that keep light.
 
 
 class Fixture:
-    def __init__(self, shop, name, at, yaw, moves, casts, states, parent, corner):
+    def __init__(self, shop, name, at, yaw, moves, casts, states, parent, corner, density):
         self.shop, self.name, self.at, self.yaw, self.moves, self.casts = shop, name, tuple(map(float, at)), yaw, moves, casts
-        self.states, self.parent, self.corner, self.parts = states, parent, corner, {}
+        self.states, self.parent, self.corner, self.density, self.parts = states, parent, corner, density, {}
 
     def add(self, stock, *meshes):
         """Put shapes in, all of one stock. Gives the fixture back, so calls can follow."""
@@ -59,11 +59,12 @@ class Shop:
         self.stocks[name] = what
         return name
 
-    def fixture(self, name, at=(0, 0, 0), yaw=0., moves=False, casts=True, states=None, parent=None, corner=CORNER):
+    def fixture(self, name, at=(0, 0, 0), yaw=0., moves=False, casts=True, states=None, parent=None, corner=CORNER, density=None):
         """states: names of the states of the place in which it is there, None for all.
-        casts=False: throws no traced shade, for things that are carried away."""
+        casts=False: throws no traced shade, for things that are carried away. corner: metres
+        between two corners that keep light. density: pixels of light for each metre."""
         if name in self.fixtures: return self.fixtures[name]
-        fx = Fixture(self, name, at, yaw, moves, casts, (states,) if isinstance(states, str) else states, parent, corner)
+        fx = Fixture(self, name, at, yaw, moves, casts, (states,) if isinstance(states, str) else states, parent, corner, density or self.density)
         self.fixtures[name] = fx
         return fx
 
@@ -77,7 +78,7 @@ class Shop:
             for stock, parts in fx.parts.items():
                 if not parts: continue
                 kind = self.stocks[stock]["kind"]
-                surface = {"part": "parts", "print": "print"}.get(kind, stock)
+                surface = "parts" if kind == "part" else "print" if kind == "print" and not self.stocks[stock].get("atlas") else stock
                 groups.setdefault((node, surface), []).append((fx, stock, join([fx.world(m) for m in parts])))
         return groups
 
@@ -91,7 +92,7 @@ class Shop:
                 what = self.stocks[stock]
                 size = .5*np.linalg.norm(np.cross(mesh.p[mesh.t[:, 1]]-mesh.p[mesh.t[:, 0]], mesh.p[mesh.t[:, 2]]-mesh.p[mesh.t[:, 0]]), axis=1)
                 mesh = Mesh(mesh.p, mesh.n, mesh.t[size > 1e-10], mesh.e, mesh.uv, mesh.tone)
-                flat, own = light_charts.divide(mesh.p, mesh.t, mesh.n, self.density) if what["kind"] in ("laid", "part", "print") else ([], np.full(len(mesh.t), -1))
+                flat, own = light_charts.divide(mesh.p, mesh.t, mesh.n, fx.density) if what["kind"] in ("laid", "part", "print") else ([], np.full(len(mesh.t), -1))
                 split = []
                 for number, chart in enumerate(flat):
                     split.append((_some(mesh, own == number), len(all_charts)+number))

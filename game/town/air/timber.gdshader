@@ -42,7 +42,7 @@ vec3 timber_light(vec4 baked, vec3 p, vec3 eye, vec4 kind) {
 		float across = dot(l,r);
 		lamps += power*(front*max(0.,dot(l,f))+2.*mean*abs(across)*(across>0. ? side : 1.-side)+.5*open*max(0.,l.y));
 	}
-	if (torch_at.w>0.) lamps += torch_falling(p)*(front*NIGHT_PI);
+	if (torch_at.w>0.) lamps += air_torch(p)*(front*NIGHT_PI*.9);
 	vec3 colour = mix(mix(vec3(.026,.036,.022),vec3(.050,.044,.036),min(1.,kind.r*2.)),vec3(.112,.095,.066),max(0.,kind.r*2.-1.));
 	return colour*(light+lamps/NIGHT_PI);
 }

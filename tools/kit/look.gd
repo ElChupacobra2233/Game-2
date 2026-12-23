@@ -53,10 +53,9 @@ func _run() -> void:
 		if wanted.size() and not key in wanted: continue
 		var v: Dictionary = views[key]
 		var state := String(v.get("state",""))
-		if state!=light.state: light.turn_to(state)
+		light.turn_to(state,set_ if state else null)
 		for node in set_.find_children("*","Node3D",true,false):
 			var at := String(node.name)
-			if at.begins_with("still_"): node.visible = state=="" or state in at.trim_prefix("still_").split("_")
 			if at in v.get("hide",[]): node.visible = false
 			elif at in v.get("show",[]): node.visible = true
 		light.level_all(v.get("power",Vector4.ONE))

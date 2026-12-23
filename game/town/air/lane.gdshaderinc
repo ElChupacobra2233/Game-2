@@ -44,9 +44,9 @@ Ground lane_ground(vec3 p, vec2 at, vec2 more, vec3 flat_) {
 	float worn = track*road_more.z*(.55+.6*along);
 	// Where the frost has lifted it, it breaks up along the tracks first.
 	float bare = max(0.,1.-s.x-s.y-s.z-s.w-m.x-m.y);
-	float broken = smoothstep(.56,.70,broad.g*.55+near_.b*.30+track*.12*along+.06)*bare;
+	float broken = smoothstep(.56,.70,broad.g*.55+near_.g*.30+track*.12*along+.01)*bare;
 	s.x += broken;
-	float dip = (track*(.30+.75*along)-.42)*.55*road_more.z*bare+(broad.r-.52)*1.1+(near_.g-.5)*.30;
+	float dip = (track*(.30+.75*along)-.42)*.55*road_more.z*bare+(broad.r-.52)*1.1+(fine.r-.5)*.22;
 	vec4 h = vec4(.5+dip*.16+more.y*.0625-.045,worn,m.x,m.y);
 	return ground_at(p.xz,s,h,flat_);
 }
