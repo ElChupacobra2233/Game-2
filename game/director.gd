@@ -288,7 +288,7 @@ func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool,occup
 	var talking:bool=speech or items.receiver!=""
 	step(dt,shift,eye,talking)
 	grasp(dt,shift,eye,items.receiver)
-	glimpse(dt,shift,eye,modal,muted)
+	glimpse(dt,shift,eye,modal,muted or occupied or talking)
 	if shift.state.get("campaign",false):
 		ajar(shift,player,modal=="patch",not speech and not occupied and not muted and items.receiver=="" and shift.ringing=="" and not pair.playing)
 	else:

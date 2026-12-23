@@ -121,6 +121,7 @@ func run() -> void:
 	_on_the_receiver(preload("res://sim/shift.gd").new())
 	_in_the_window(preload("res://sim/shift.gd").new())
 	_boots_and_calls(preload("res://sim/shift.gd").new(),player,items)
+	_window_and_calls(preload("res://sim/shift.gd").new(),player,items)
 	print("Director ",total," checks, ",failed," failures")
 	quit(int(failed>0))
 
@@ -458,4 +459,24 @@ func _boots_and_calls(shift,player,items:Dictionary) -> void:
 		run.call(true)
 		check(director.boots==1. and director.memory.has("boots"),"In front of her they stay, whatever begins")
 	shift.ringing=""
+	items.receiver=""
+
+## Nor at the pane in the window.
+func _window_and_calls(shift,player,items:Dictionary) -> void:
+	shift.horror=2
+	shift.power=false
+	shift.state.changed=1
+	player.camera.fov=44.5
+	player.camera.look_at_from_position(Vector3(0.,1.015,1.095),Vector3(0.,.954,.097))
+	for busy in ["a call","a voice","a wait at the terminal"]:
+		var director := preload("res://director.gd").new()
+		var run := func(on:bool,seconds:float):
+			items.receiver="beige" if on and busy=="a call" else ""
+			for i in roundi(seconds*10.):
+				if director.stood>=0.: return
+				director.frame(.1,shift,player,items,"",on and busy=="a voice",on and busy=="a wait at the terminal")
+		run.call(true,30.)
+		check(director.stood<0. and director.outlook==0.,"Nobody in the window during "+busy)
+		run.call(false,8.)
+		check(director.stood>=0.,"But after it")
 	items.receiver=""
