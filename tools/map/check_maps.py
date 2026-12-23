@@ -6,8 +6,10 @@ reprint the two surveys and the folding road card in temporary storage.
 from argparse import ArgumentParser
 from collections import defaultdict
 import json
+from math import radians, sin
 import re
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -53,6 +55,17 @@ CAPTIONS = [
     "D2", "Service walk", "Fire 2", "Motor court", "No vehicle access",
     "Six minutes in boots", "Ask what they drove past",
 ]
+# The night that leaves the station names ten areas for a pin. Each has to hold
+# the circle, if there is one, and the lettering a player may take for the place.
+TOWN = {
+    "School": ("S", "BELLWETHER", "ELEMENTARY", "Bus 7  •  Gym"),
+    "Bench": ("", "WEST BENCH"), "Pine": ("M", "PINE REST", "Motor Court"),
+    "Sheriff": ("SO", "SHERIFF"),
+    "Exchange": ("T", "OLD EXCHANGE", "telephone   /   vacant"),
+    "Kit": ("", "me"), "Fire2": ("2", "FIRE 2", "double siren"),
+    "Cider": ("", "CIDER BRIDGE"), "Quarry": ("", "QUARRY BRIDGE"),
+    "Ridge": ("", "HYDRO DAM", "R I D G E   C U T"),
+}
 
 
 def require(ok, message):
@@ -95,6 +108,77 @@ def check_locations():
         ]
         require(actual == [expected], f"{name} printed in {expected}, transcribed under {actual}")
     return len(coords)
+
+
+def layout():
+    """The space every line of type takes on the road index, the circles of the
+    pins, and what the blue pen adds: the word at the lane and its strokes."""
+    words, circles, note, strokes = {}, {}, {}, []
+    original_pin = roads.pin
+
+    def pin(x, y, code="", color=printshop.GREEN, r=28):
+        circles[code] = (x-r-6, y-r-6, x+r+6, y+r+6)
+        original_pin(x, y, code, color, r)
+
+    def space(x, y, word, size=40, face="narrow", color=None, align="mm", angle=0):
+        face = "ink" if face in ("kit", "orders") else face
+        left, top, right, bottom = printshop.font(face, size).getbbox(word, anchor=align)
+        lean = abs(sin(radians(angle)))/2
+        wide, high = (bottom-top)*lean, (right-left)*lean
+        return x+left-wide, y+top-high, x+right+wide, y+bottom+high
+
+    with patch.object(roads, "pin", pin), \
+            patch.object(roads, "label", lambda x, y, word, *a, **k: words.update({word: space(x, y, word, *a, **k)})):
+        roads.places()
+    with TemporaryDirectory() as temporary, patch.object(printshop, "OUT", Path(temporary)), \
+            patch.object(printshop.Sheet, "label", lambda _, x, y, word, *a, **k: note.update({word: space(x, y, word, *a, **k)})), \
+            patch.object(printshop.Sheet, "drag", lambda _, points, *a, **k: strokes.append(list(points))):
+        shutil.copy(ART / "map.png", temporary)
+        roads.lane()
+    return words, circles, note, strokes
+
+
+def apart(a, b, gap=0.):
+    return min(a[2], b[2])-max(a[0], b[0]) <= gap or min(a[3], b[3])-max(a[1], b[1]) <= gap
+
+
+def check_areas():
+    """The pin areas of the open night against the print, and the pen against the type."""
+    source = (ART.parent / "ui/documents.gd").read_text()
+
+    def table(name, kind):
+        body = re.search(rf"const {name} := \{{(.*?)\n\}}", source, re.S)[1]
+        return {key: [float(n) for n in numbers.split(",")]
+                for key, numbers in re.findall(rf'"(\w+)":{kind}\(([^)]+)\)', body)}
+
+    areas = {key: (3000*x, 2000*y, 3000*(x+w), 2000*(y+h)) for key, (x, y, w, h) in table("TOWN_AREAS", "Rect2").items()}
+    spots = {key: (3000*x, 2000*y) for key, (x, y) in table("TOWN_SPOTS", "Vector2").items()}
+    require(set(areas) == set(spots) == set(TOWN), "Areas, places and the list in this file differ")
+    words, circles, note, strokes = layout()
+
+    def inside(box, key, what):
+        left, top, right, bottom = areas[key]
+        require(left <= box[0] and top <= box[1] and box[2] <= right and box[3] <= bottom, f"{what} sticks out of the area {key}")
+
+    for key, (code, *lettering) in TOWN.items():
+        x, y = spots[key]
+        inside((x-15, y-15, x+15, y+15), key, "The pin itself")
+        if code:
+            inside(circles[code], key, "Circle "+code)
+        for word in lettering:
+            inside({**words, **note}[word], key, word)
+        for other in areas:
+            require(other == key or apart(areas[key], areas[other], .01), f"The areas {key} and {other} overlap")
+    x, y = strokes[0][-1]
+    inside((x, y, x, y), "Kit", "The end of the lane")
+    # The pen crosses roads, contours and the grid, but nothing anybody has to read.
+    pen = list(note.values())
+    for path in strokes:
+        for (a, b), (c, d) in zip(path, path[1:]):
+            pen += [(a+(c-a)*t/8-4, b+(d-b)*t/8-4, a+(c-a)*t/8+4, b+(d-b)*t/8+4) for t in range(9)]
+    for word, box in words.items():
+        require(all(apart(box, mark) for mark in pen), f"The lane runs through {word}")
+    return len(areas)
 
 
 def check_card():
@@ -158,3 +242,4 @@ if __name__ == "__main__":
     if parser.parse_args().pixels:
         reprint()
     print(f"Verified {check_locations()} index locations and {check_card()} card observations.")
+    print(f"The lane is clear of the type, and {check_areas()} pin areas hold what is printed there.")
