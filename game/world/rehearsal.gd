@@ -222,6 +222,7 @@ func _make_up_for(game) -> void:
 			var leaf := MeshInstance3D.new()
 			leaf.name = file.get_basename().to_pascal_case()
 			leaf.mesh = QuadMesh.new()
+			leaf.layers = 0xFFFFF	# The wet floor of the hall mirrors some of them.
 			leaf.material_override = ShaderMaterial.new()
 			leaf.material_override.shader = shader
 			_spare.add_child(leaf)
