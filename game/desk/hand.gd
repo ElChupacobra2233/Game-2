@@ -13,8 +13,11 @@ const PARTS := ["Palm","Nail","Shirt","Cuff","Wool"]
 # How the right and the left hand lie on the handle, as a turn about it: over
 # the set on its hook, and at the ear. The fingers go over the far side and the
 # thumb stays on the near one.
-const TAKE_ROLL := Vector2(.40,-.20)
+const TAKE_ROLL := Vector2(.72,-.60)
 const HOLD_ROLL := Vector2(-.45,-.45)
+# A hand on its way is turned over a little further, or the operator looks at the
+# side of the thumb with all four fingers behind it.
+const COME_ROLL := .12
 # On the way to the local set while the keypad is in view, from its lens.
 const ROUND := [Vector3(.36,-.15,-.20),Vector3(.24,.055,-.386)]
 # Where the elbow is, as the operator sees it: reaching out, holding the set,
@@ -190,6 +193,7 @@ func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 			var by := camera.to_global(ROUND[1]*Vector3(side,1.,1.))
 			path = path.lerp(low.lerp(by,approach).lerp(by.lerp(target.origin,approach),approach),over)
 			turned = lerpf(turned,-1.25*side*(1.-approach),over)
+		target.basis = target.basis*Basis(Vector3.RIGHT,COME_ROLL*(1.-approach)*(1.-over))
 		target.origin = path
 		target.basis = Basis(camera.global_basis.z,turned)*target.basis
 		target.origin.y += _support(target,side)

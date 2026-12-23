@@ -15,6 +15,8 @@ varying float squeezed;
 // How far each digit opens on its way to the handset. The first two fingers
 // guide it, the ring and little finger close a moment earlier, the thumb last.
 const vec3 OPEN[5] = {vec3(.34,.66,.40),vec3(.36,.74,.42),vec3(.42,.80,.44),vec3(.48,.84,.44),vec3(.40,.16,.34)};
+// A hand on its way is nearly flat: the last of the opening straightens the fingers.
+const vec3 STRAIGHT = vec3(.26,.10,0.);
 const float LATE[5] = {.20,.10,-.18,-.38,.46};
 
 // A direction that skin_build.py has packed into one number.
@@ -38,6 +40,7 @@ void vertex() {
 		if (!nail) COLOR.g = mix(COLOR.g,max(COLOR.g,.40),open);
 		// Each breath closes the last joints by a trace.
 		vec3 angles = -OPEN[digit]*open+vec3(0.,.010,.022)*pressure;
+		if (digit<4) angles -= STRAIGHT*looseness*looseness;
 		skin_flex(digit,CUSTOM0.xyz,angles,VERTEX,NORMAL,TANGENT,BINORMAL);
 		// The section of the casting is the one in telephone.py. No pad goes
 		// through it, however the hand lies on it.

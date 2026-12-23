@@ -2,6 +2,7 @@ extends RefCounted
 ## What the skin shaders do to a vertex, for the checks that measure contact.
 ## Follow game/desk/skin_joints.gdshaderinc, grip.gdshader and press.gdshader.
 const OPEN: Array[Vector3] = [Vector3(.34,.66,.40),Vector3(.36,.74,.42),Vector3(.42,.80,.44),Vector3(.48,.84,.44),Vector3(.40,.16,.34)]
+const STRAIGHT := Vector3(.26,.10,0.)
 const LATE: Array[float] = [.20,.10,-.18,-.38,.46]
 
 ## Every point of the skin with its shares in the joints of its digit: a
@@ -34,7 +35,9 @@ static func flex(p: Vector3, share: Vector4, angles: Vector3, pivots: Array, hin
 static func open(p: Vector3, share: Vector4, spring: Vector3, looseness: float, pivots: Array, hinges: Array) -> Vector3:
 	var digit := int(share.w+.5)
 	var amount := looseness+LATE[digit]*looseness*(1.-looseness)
-	return flex(p+spring*amount,share,-OPEN[digit]*amount,pivots,hinges)
+	var angles := -OPEN[digit]*amount
+	if digit<4: angles -= STRAIGHT*looseness*looseness
+	return flex(p+spring*amount,share,angles,pivots,hinges)
 
 static func press(p: Vector3, share: Vector4, bend: float, force: float, pivots: Array, hinges: Array) -> Vector3:
 	if int(share.w+.5)!=0: return p

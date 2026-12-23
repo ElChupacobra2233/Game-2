@@ -31,7 +31,7 @@ const TURN := Vector3(-1.54,.54,.335)
 const ELBOW := Vector3(-.335,.89,.205)	# In the room, where the forearm comes from.
 ## Between two keys the finger waits here, from the middle of the 2, and turned
 ## so far: clear of the last column, so that every figure can be read.
-const WAITING := Vector3(.060,.094,.138)
+const WAITING := Vector3(.078,.094,.168)
 const ASIDE := -1.15
 
 var switches := ShaderMaterial.new()
