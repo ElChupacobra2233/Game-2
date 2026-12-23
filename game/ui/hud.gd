@@ -51,6 +51,19 @@ var plate:Panel
 var plate_label:Label
 var plate_help:Label
 var impacts:Array[ColorRect]
+# For the night that leaves the station: what to do now, once small in the
+# corner and once in front, and the answers she can give.
+const CORNER := Vector2(43,28)
+const ROW := 40.
+const AHEAD := 4.
+var near := 0.
+var quiet_goal:Label
+var front_goal:Label
+var answer_box:Control
+var _answers := {}
+var _picked := -2
+var _pad_answers := false
+var _floor := 651.	# Where captions stand on.
 
 # Keep the seated sightline to the clock clear. The paper reader uses
 # the outside margin so the notice stays off the centre of the sheet.
@@ -108,6 +121,14 @@ func _ready() -> void:
 	plate_help=label(plate,"",Rect2(16,54,768,36),16,AMBER,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	for i in 3: impacts.append(fill(plate,Rect2(320+i*58,9,43,3),PALE))
 	plate.visible=false
+	quiet_goal = label(self,"",Rect2(CORNER,Vector2(560,60)),16,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	front_goal = label(self,"",Rect2(CORNER,Vector2(640,90)),25,CREAM,BOLD,HORIZONTAL_ALIGNMENT_LEFT,true)
+	for each in [quiet_goal,front_goal]:
+		shadow(each)
+		each.modulate.a = 0.
+	answer_box = Control.new()
+	answer_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(answer_box)
 
 func on_plate(entry,enabled:bool)->void:
 	plate.visible=enabled
@@ -201,7 +222,7 @@ func set_caption_width() -> void:
 func place_caption() -> void:
 	set_caption_width()
 	caption_bg.reset_size()
-	var base := 651.0
+	var base := _floor
 	if reading: base = 716.0
 	if instrument in ["remote","feeds"]: base = 513.0
 	if instrument in ["patch","telemetry","base"]: base = 710.0
@@ -235,6 +256,104 @@ func opening() -> void:
 	help_timer = 25.0
 	alert_timer = 0
 	shown_task = ""
+
+## The first picture: rain, a phone, and which keys to walk with.
+func opening_night() -> void:
+	intro.position.y = 0
+	dateline.text = "SAT   15 NOV 1997      /      11:47 PM"
+	title.text = "FIRST NIGHT"
+	intro_timer = 5.2
+	help_timer = 30.
+	alert_timer = 0
+	shown_task = ""
+	near = 0.
+	task_timer = 0.
+
+## A goal may name a key: "Turn on the light. {light}"
+func with_keys(text:String) -> String:
+	if not "{" in text: return text
+	var pad := {"use":"A","light":"Y","help":"D-pad up","replay":"D-pad left","goal":"View","lower":"Left stick","seat":"D-pad down","skip":"X","hurry":"Left stick"}
+	var typed := {"use":keys.use,"light":keys.light,"help":"T","replay":keys.turn,"goal":keys.log,"lower":keys.lower,"seat":keys.seat,"skip":keys.skip,"hurry":"Shift"}
+	return text.format(pad if use_pad else typed)
+
+func _goal_line(dt:float,text:String,stays:bool,ahead:bool,clear_:bool) -> void:
+	var words := with_keys(text)
+	if words!=shown_task:
+		shown_task = words
+		# A new line comes forward by itself, unless nobody wants to see it.
+		task_timer = AHEAD if stays and words!="" else 0.
+	if clear_: task_timer = maxf(0.,task_timer-dt)
+	near = move_toward(near,1. if ahead or task_timer>0. else 0.,dt/.35)
+	if words!="":
+		quiet_goal.text = words
+		front_goal.text = words
+	var there := 1. if clear_ and words!="" else 0.
+	var small := (.62 if stays else 0.)*(1.-smoothstep(0.,.7,near))*there
+	quiet_goal.modulate.a = move_toward(quiet_goal.modulate.a,small,dt*4.)
+	front_goal.modulate.a = move_toward(front_goal.modulate.a,smoothstep(.25,1.,near)*there,dt*5.)
+	solid_back.visible = solid_back.get_meta("enabled",false) and maxf(quiet_goal.modulate.a,front_goal.modulate.a)>.05
+	solid_back.modulate.a = maxf(quiet_goal.modulate.a,front_goal.modulate.a)
+
+## A short list low on the picture. She can still look round while she thinks.
+func _answer_rows(list:Dictionary,picked:int) -> void:
+	if list!=_answers or picked!=_picked or use_pad!=_pad_answers:
+		_answers = list.duplicate()
+		_picked = picked
+		_pad_answers = use_pad
+		for child in answer_box.get_children(): child.queue_free()
+		var wide := 0.
+		for id in list: wide = maxf(wide,BOLD.get_string_size(str(list[id]),HORIZONTAL_ALIGNMENT_LEFT,-1,21).x)
+		wide = clampf(wide+92.,300.,900.)
+		var top := 690.-ROW*list.size()
+		var i := 0
+		for id in list:
+			var lit := i==picked
+			var row := card(answer_box,Rect2(640.-wide*.5,top+i*ROW,wide,ROW-4.),Color("1d2a29f2") if lit else Color("060b0ddd"),2,3)
+			if lit: fill(row,Rect2(0,0,3,ROW-4.),AMBER)
+			label(row,"" if use_pad else str(i+1),Rect2(18,5,24,26),18,AMBER,MONO)
+			label(row,str(list[id]),Rect2(22 if use_pad else 48,4,wide-60,28),21,CREAM if lit or picked<0 else PALE,BOLD)
+			if use_pad and (lit or (picked<0 and i==0)):
+				label(row,"A" if lit else "↑ ↓",Rect2(wide-62,5,50,26),16,AMBER,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
+			i += 1
+	answer_box.visible = not list.is_empty()
+	_floor = 651. if list.is_empty() else 690.-ROW*list.size()-12.
+
+## The same for the night that leaves the station. What d holds is in town/host.gd.
+func night_frame(dt:float,d:Dictionary) -> void:
+	var clear_:bool = d.dark<.4 and (d.free or d.modal in ["atlas","window","dial"])
+	objective.visible = false
+	_goal_line(dt,d.goal,d.guide,d.asked>0.,clear_)
+	_answer_rows(d.answers if d.dark<.4 else {},d.picked)
+	if d.free:
+		if not caption_bg.visible: intro_timer = maxf(0.,intro_timer-dt)
+		help_timer = maxf(0.,help_timer-dt)
+	alert_timer = maxf(0.,alert_timer-dt)
+	alert.position.y = 89 if d.free else (57 if instrument=="atlas" else -9)
+	alert.visible = alert_timer>0. and d.dark<.4
+	alert.modulate.a = minf(alert_timer*2.,1.)
+	intro.visible = d.free and intro_timer>0. and not caption_bg.visible
+	intro.modulate.a = clampf(minf(5.2-intro_timer,intro_timer)*1.7,0.,1.)
+	bell.text = "[ "+str(d.ringing).to_upper()+" PHONE RINGING ]" if d.ringing!="" else ""
+	bell.position = BELL_DESK if d.free else BELL_PAPER
+	bell.visible = d.dark<.4 and (d.free or alert_timer<=0.)
+	dot.visible = d.free
+	dot.modulate.a = 1.
+	prompt_bg.modulate.a = 1.
+	prompt_bg.visible = d.free and d.word!=""
+	if prompt_bg.visible:
+		var wording:String = (("A    " if use_pad else keys.use+"    ") if d.fresh else "")+d.word
+		if d.id!=prompt_id or wording!=prompt.text:
+			prompt.text = wording
+			_place_prompt(d.id)
+	else: prompt_id = ""
+	hint.visible = d.free and help_timer>0. and intro_timer<.45 and not caption_bg.visible and d.answers.is_empty() and d.receiver==""
+	hint.text = "L  Move     R  Look     A  Use" if use_pad else "%s  Move     Mouse  Look     %s or click  Use" % [keys.walk,keys.use]
+	hook.visible = d.free and d.dark<.4
+	var skip:String = "X  Skip" if use_pad else keys.skip+"  Skip"
+	if d.receiver!="": hook.text = ("B  Hang up" if use_pad else keys.use+"  Hang up")+("   "+skip if d.speaking else "")
+	else: hook.text = skip if caption_bg.visible else ""
+	if caption_bg.visible: place_caption()
+	if prompt_bg.visible and d.id in ["notes","photo"]: _beside_paper(d.shape,d.speaking)
 
 func frame(dt:float,id:String,receiver:String,ringing:String,task:String,guide:bool,free:bool,speaking:bool=false,target_shape:CollisionShape3D=null) -> void:
 	var available := free and not speaking and receiver==""
