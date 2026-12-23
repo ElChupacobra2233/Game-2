@@ -28,7 +28,7 @@ def centre(i, share=.5):
 # Where the sleeve is fastened in each space, and which way the arm leaves it.
 SLEEVE = {
 	"red": ((26.5, 35.5, 74.5), (.4069, 0., .9135)), "beige": ((26.5, 35.5, 74.5), (.4069, 0., .9135)), "fist": ((26.5, 35.5, 74.5), (.4069, 0., .9135)),
-	"point": ((151.3, 43.3, -21.1), (77., 1., 4.)), "tap": ((150.9, 73.5, -5.2), (.94, .34, 0.)), "pinch": ((138.4, 53.5, 11.8), (.840, .526, .133)),
+	"point": ((151.3, 43.3, -21.1), (77., 1., 4.)), "tap": ((150.2, 73.5, -5.7), (.94, .34, 0.)), "pinch": ((138.4, 53.5, 11.8), (.840, .526, .133)),
 	"pencil": ((150.9, 30.6, 58.7), (43., -13., 57.))}
 
 
@@ -139,22 +139,22 @@ def tap():
 	z = np.cross(x, y)
 	up = y*np.cos(roll)-z*np.sin(roll)
 	f = Fit([x, up, z*np.cos(roll)+y*np.sin(roll)],
-		[(12, -2, 0, 10, -8), (34, 2, 0, 106, 62), (38, -2, 0, 106, 62), (40, -7, 0, 102, 58)], (12, 38, 8, 8, 20), (162., 74., 8.), 8)
+		[(12, -3, 0, 12, -4), (34, 2, 0, 106, 62), (38, -2, 0, 106, 62), (40, -7, 0, 102, 58)], (15, 42, 8, 5, 19), (145., 73., -4.5), 8)
 
 	def key(p):
-		"""The cap that goes down under the finger, and those that stay up behind it."""
-		over = p[..., 1]-STROKE-.3
-		behind = np.maximum(over, 15.-p[..., 0])
-		edge = np.hypot(np.maximum(over, 0.), np.maximum(15.-p[..., 0], 0.))
-		return np.minimum(p[..., 1], np.where((over > 0.) & (p[..., 0] < 15.), edge, behind))
+		"""The cap that goes down under the finger, and those that stay up behind it. In the
+		outer columns the hand is turned, and a corner of the next cap comes nearer."""
+		over, near = p[..., 1]-STROKE-.3, 12.9-.24*np.abs(p[..., 2])-p[..., 0]
+		edge = np.hypot(np.maximum(over, 0.), np.maximum(near, 0.))
+		return np.minimum(p[..., 1], np.where((over > 0.) & (near > 0.), edge, np.maximum(over, near)))
 	f.solid = key
 	f.contact(pad(0, .60), np.array([2., -.7, 0.]), 2.)
 	f.contact(CUFF, np.array(SLEEVE["tap"][0]), .10)
 
 	def shape(pose, p):
 		a = pose.fingers
-		return np.r_[.5*(a[0]-[12., -2., 0., 10., -8.]), .10*(a[1:, 0]-[34., 38., 40.]), .06*(a[1:, 3]-[106., 106., 102.]), .10*(a[1:, 1]-[2., -2., -7.]), .10*a[1:, 2],
-			.12*(pose.thumb-[12., 38., 8., 8., 20.]), 30.*(pose.basis[:, 0]-x), 20.*(pose.basis[:, 1]-up)]
+		return np.r_[.5*(a[0]-[12., -3., 0., 12., -4.]), .14*(a[1:, 0]-[34., 38., 40.]), .06*(a[1:, 3]-[106., 106., 102.]), .10*(a[1:, 1]-[2., -2., -7.]), .10*a[1:, 2],
+			.12*(pose.thumb-[15., 42., 8., 5., 19.]), 30.*(pose.basis[:, 0]-x), 20.*(pose.basis[:, 1]-up)]
 	f.aim(shape)
 	f.clear([0], .6)
 	f.spare([1, 2, 3, 4], 3.4, .9)

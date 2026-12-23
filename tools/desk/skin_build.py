@@ -89,11 +89,14 @@ def webbing(p, faces, rounds=22):
 	return part/part.sum(1, keepdims=True)
 
 
-def eased(p, start, faces, rounds=25):
+def eased(p, start, faces, rounds=25, root=52., own=1.):
 	"""The web of the thumb hangs in a curve from one digit to the other. Bent
-	with the two alone it meets the thumb in a square notch."""
+	with the two alone it meets the thumb in a square notch, and beside a thumb
+	level with the hand it folds into a slit. root: where it begins.
+	own: how much of the thumb's own skin goes with it."""
 	x, y, z = start.T
-	w = ramp(52., 64., x)*ramp(100., 90., x)*ramp(-44., -34., y)*ramp(16., 6., y)*ramp(-70., -60., z)*ramp(-14., -24., z)
+	w = ramp(root, root+12., x)*ramp(100., 90., x)*ramp(-44., -34., y)*ramp(16., 6., y)*ramp(-70., -60., z)*ramp(-14., -24., z)
+	if own < 1.: w = w*(own+(1.-own)*ramp(1., .7, Skin(start).thumb))
 	m = stiffness(faces, len(p))+identity(len(p))
 	for _ in range(rounds): p = p+(.6*w)[:, None]*(m@p-p)
 	return p
@@ -212,7 +215,7 @@ def bones(p, pose):
 			rise += ramp(20., 78., f[3])*(1.05*bell((np.abs(a)-4.7)/2.6)+.25*bell(a/2.4))*bell(u/4.4)
 			t = s[m]/w-1.
 			rise += ramp(28., 80., f[0])*(1.2*bell(t/7.)*bell(z[m]/5.2)-.9*bell((t-1.)/8.)*bell((np.abs(z[m])-9.6)/3.))
-			if strain: rise += (.4+.6*ramp(12., 34., f[0]))*(1.7*bell(t/6.5)*bell(z[m]/4.8)-2.1*bell((t-.5)/8.)*bell((np.abs(z[m])-9.6)/3.4))
+			if strain: rise += (.4+.6*ramp(12., 34., f[0]))*1.7*bell(t/6.5)*bell(z[m]/4.8)
 		u = (s[m]-d.joints[2])/w
 		rise += ramp(16., 66., f[4])*.5*(bell((np.abs(a)-3.7)/2.4)+.55*bell(a/2.4))*bell(u/3.3)
 		way = unit(y[m, None]*d.d+z[m, None]*d.b)
@@ -226,14 +229,17 @@ STRAIN = dict(tap=(1.5, .85, .8, .6))
 
 
 def strung(p, pull):
-	"""The cords on the back of the hand, the furrows between them, and the
-	shafts of the fingers, leaner than their joints."""
+	"""The cords on the back of the hand, the furrows between them, the hollows
+	between the knuckles and the shafts of the fingers, leaner than their joints."""
 	x, y, z = (p/SCALE).T
 	bell = lambda x: np.exp(-x*x)
 	off, tall = zip(*[hand.run_past(x, z, line, 0.) for line in hand.CORDS[:4]])
 	rise = sum(k*t/.66*bell(r/2.2) for r, t, k in zip(off, tall, pull))
 	for a, b in zip(off, off[1:]): rise = rise-1.1*bell((a-b)/8.)*ramp(34., 58., x)*ramp(100., 84., x)
-	out = (rise*ramp(1., 7., y)*(x < 104.)*SCALE)[:, None]*[0., 1., 0.]
+	for a, b in zip(DIGITS[:3], DIGITS[1:4]):
+		q, way = p/SCALE-.5*(a.root+b.root), unit(a.a+b.a)
+		rise = rise-2.1*bell((q@way-1.)/8.5)*bell(q@unit(np.cross(way, a.d+b.d))/3.7)
+	out = (rise*ramp(1., 7., y)*(x < 112.)*SCALE)[:, None]*[0., 1., 0.]
 	who, s, y, z = nearest(p)
 	for i, d in enumerate(DIGITS[:4]):
 		m = np.flatnonzero((who == i) & (s > 4.))
@@ -464,6 +470,7 @@ def make(name):
 	before, even = normals(p, f), p.copy()
 	hard = by_nails(p0) if hold.firm else np.zeros(len(p0))
 	if name == "pencil": p = eased(p, p0, f)
+	if name == "tap": p = eased(p, p0, f, 60, 26., 0.)
 	p = part_ways(p, p0, f, flesh, hard)
 	if hold.solid is not None: p = yield_to(p, n, flesh, hold.solid, hard)
 	p = unfold(p, n, f, hold.solid)
