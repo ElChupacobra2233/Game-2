@@ -12,7 +12,7 @@ uniform vec4 opening = vec4(0.,32.,1280.,625.);	// What the tabs and the control
 uniform float close = 0.;	// 1 once the page fills it and goes on past its edges.
 // So much of the light is left at the left, the upper, the right and the lower
 // edge of the opening, and so far in it has all of it.
-const vec4 SINK = vec4(.42,.13,.42,.045);
+const vec4 SINK = vec4(.42,.13,.42,.016);
 const vec4 REACH = vec4(230.,125.,230.,165.);
 
 void fragment() {

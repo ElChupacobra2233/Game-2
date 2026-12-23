@@ -988,10 +988,10 @@ func _pen() -> Font:
 
 ## Every entry begins with its own form of the first letter, and the rest of it
 ## goes on from there. See tools/desk/typeface.py.
-static func hand_of(entry:String,alone:=false) -> Font:
+static func hand_of(entry:String,alone:=false,close:=false) -> Font:
 	var form := posmod(hash(entry),5)
-	if form==0 and not alone: return HAND_FACE
-	var key := form+(5 if alone else 0)
+	if form==0 and not alone and not close: return HAND_FACE
+	var key := form+(5 if alone else 0)+(10 if close else 0)
 	if not _hands.has(key):
 		var hand := FontVariation.new()
 		hand.base_font = HAND_FACE
@@ -1001,6 +1001,7 @@ static func hand_of(entry:String,alone:=false) -> Font:
 			hand.base_font = HAND_FACE.duplicate()
 			hand.base_font.fallbacks = []
 		if form>0: hand.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("ss0%d"%form):1}
+		if close: hand.spacing_glyph = -1
 		_hands[key] = hand
 	return _hands[key]
 
@@ -1261,7 +1262,15 @@ func _entry(list:Control,words:String,who:=false) -> void:
 	# A line that knows how wide the column is knows its height at once. If it
 	# did not, a new one would take the place away from whoever reads older ones.
 	var wide := journal_rows.size.x if journal_rows.size.x>0. else COLUMN
-	var l := label(list,words,Rect2(0,0,wide,PITCH),points,PEN,MONO if plain else hand_of(words),HORIZONTAL_ALIGNMENT_LEFT,true)
+	var face:Font = MONO
+	if ink:
+		# Only type leaves that much room round a stroke, and nobody begins a new
+		# line for the last word if it will go in when written closer.
+		words = words.replace("  /  "," / ")
+		face = hand_of(words)
+		var over := face.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x-wide
+		if over>0. and over<words.length()-4: face = hand_of(words,false,true)
+	var l := label(list,words,Rect2(0,0,wide,PITCH),points,PEN,face,HORIZONTAL_ALIGNMENT_LEFT,true)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	l.add_theme_constant_override("line_spacing",_spacing(points,HAND_FACE))
 	l.material = entry_ink
