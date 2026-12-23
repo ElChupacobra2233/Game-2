@@ -39,6 +39,10 @@ func run() -> void:
 	game.record.erase("settings")
 	root.add_child(game)
 	for i in 3: await process_frame
+	if OS.get_environment("TITLE")!="":
+		# The title once, as a player first sees it.
+		for i in 90: await process_frame
+		root.get_texture().get_image().save_png(dir+"title.png")
 	game.begin({},true)
 	game.curtain = 0
 	for key in ["intro_timer","help_timer","task_timer"]: game.hud.set(key,0.)
@@ -142,6 +146,7 @@ func obey(line: String) -> void:
 		"seat": game.player.camera.make_current()
 		"torch": torch = bits[1]=="on"
 		"flash": flash = true
+		"hub": hub.visible = bits[1]=="on"
 		"lights": game.items.lights = bits[1]=="on"
 		"lamp": game.items.lamp = bits[1]=="on"
 		"power":

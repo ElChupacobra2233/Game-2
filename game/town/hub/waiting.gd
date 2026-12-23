@@ -49,10 +49,6 @@ var _boots: Node3D
 var heads := {}
 var _strip: MeshInstance3D
 var _strip_stuff: ShaderMaterial
-var _looked := false
-var _since := 99.
-var _next := -1.
-var _made := 0
 var _time := 0.
 var _shown := ""
 var _lean := 0.
@@ -223,32 +219,6 @@ func _shift(dt: float) -> void:
 	var one: Node3D = there[(_turns*5+2)%there.size()]
 	one.rotation.y = _rest[one]+deg_to_rad([7.,-6.,4.,-9.][_turns%4])
 
-## A second or two after she has turned away from the doorway, something is put
-## down in there or drawn round somebody. At most once a minute, never while she looks.
-const STIRS := ["blanket_unfold","cup_down","blanket_lay","chair_right"]
-func _stir(dt: float) -> void:
-	_since += dt
-	var eye := get_viewport().get_camera_3d()
-	if not eye or heads.is_empty() or not hub.host or hub.host.town.away(): return
-	var way := Vector3(1.6,1.2,5.4)-eye.global_position
-	var looks := way.length()<4.5 and way.normalized().dot(-eye.global_basis.z)>.55
-	if looks:
-		_looked = true
-		_next = -1.
-		return
-	if _looked:
-		_looked = false
-		if _since>60.: _next = 1.1+.4*(_made%3)
-	if _next<0.: return
-	_next -= dt
-	if _next>0.: return
-	_next = -1.
-	_since = 0.
-	var ids := heads.keys()
-	var there = hub.host.main.sound.there
-	there.strike(load(there.COMMON % STIRS[_made%STIRS.size()]),heads[ids[(_made*5+1)%ids.size()]]-Vector3.UP*.4,.16)
-	_made += 1
-
 func _vapour(cup: Node3D) -> void:
 	var part := MeshInstance3D.new()
 	var mesh := QuadMesh.new()
@@ -355,7 +325,6 @@ func _look(bed: Node3D, how: String) -> void:
 func frame(dt: float) -> void:
 	_time += dt
 	_shift(dt)
-	_stir(dt)
 	# The bar of an old heater is never quite the same.
 	_bar.set_shader_parameter("lit",Vector3.ZERO if _wool.visible or _blankets.visible else Vector3(2.4,.50,.075)*(.94+.06*sin(_time*1.7)*sin(_time*.61)))
 	# The station sets the door every frame, so this does it after the station.
