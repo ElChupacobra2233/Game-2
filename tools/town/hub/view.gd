@@ -152,6 +152,14 @@ func obey(line: String) -> void:
 		"seat": game.player.camera.make_current()
 		"torch": torch = bits[1]=="on"
 		"flash": flash = true
+		# paint NAME COLOUR: every mesh of that name in one flat colour, to find out what is what.
+		"paint":
+			for part: MeshInstance3D in hub.find_children(bits[1]+"*","MeshInstance3D",true,false):
+				var flat := StandardMaterial3D.new()
+				flat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				flat.albedo_color = Color(bits[2])
+				for i in part.mesh.get_surface_count(): part.set_surface_override_material(i,flat)
+				part.material_override = flat
 		"hub": hub.visible = bits[1]=="on"
 		"lights": game.items.lights = bits[1]=="on"
 		"lamp": game.items.lamp = bits[1]=="on"

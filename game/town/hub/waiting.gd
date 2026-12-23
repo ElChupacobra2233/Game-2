@@ -144,6 +144,9 @@ func _person(key: String, at: Vector3, degrees: float, chair: bool, lying := fal
 	for part: MeshInstance3D in made.find_children("*","MeshInstance3D",true,false):
 		part.layers = LAYER
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# The kit's shadow is made for floors out there. In this light it turns pale.
+		if part.name.begins_with("Contact"): part.visible = false
+	if not lying: hub.ground(node,"person",Vector3(0,0,.05),0.,true)
 	made.pace = 7.+2.*fposmod(at.x*3.7,1.)
 	if chair:
 		# Without a back: it would come through the wool.
