@@ -58,7 +58,7 @@ const vec3 ROOM_HIGH = vec3(3.7,2.85,4.);
 const float ROOM_PANES = .4;
 // How much more of the faintest light such eyes get. night_eyes() is the same
 // for the yard behind the panes.
-const float ROOM_OPENS = 4.5;
+const float ROOM_OPENS = 7.;
 // Lights that cast live shadows carry this value in light_specular.
 const float ROOM_SHADOWED = 1.09375;
 
@@ -257,7 +257,7 @@ RoomLight room_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 	}
 	// Eyes that are used to the dark make most of what there is least of. The
 	// shadows open, and what looks at the panes or at the sign stays as it is.
-	light.falling *= 1.+ROOM_OPENS*storm_eyes*exp(-25.*max(light.falling.r,max(light.falling.g,light.falling.b)));
+	light.falling *= 1.+ROOM_OPENS*storm_eyes*exp(-24.*max(light.falling.r,max(light.falling.g,light.falling.b)));
 	light.falling += torch_return(p,n);
 	return light;
 }
