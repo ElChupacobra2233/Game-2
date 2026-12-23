@@ -176,6 +176,15 @@ func save_and_load(here: String):
 	if g.town.where!=before[1]: fail("after a load at %s she is at %s and was at %s" % [here,g.town.where,before[1]])
 	if g.player.position.distance_to(before[2])>.05: fail("after a load at %s she stands %.2f m away" % [here,g.player.position.distance_to(before[2])])
 	if night.goal()!=before[3]: fail("after a load at %s the goal is '%s' and was '%s'" % [here,night.goal(),before[3]])
+## What a step is known by, however many stand before it: "use:speaker", "ring:cal_ten",
+## "offer:which", "call:_knock".
+func event_of(step: Array) -> String:
+	if step.is_empty(): return ""
+	match step[0]:
+		"ask": return step[2].get_slice("|",0)
+		"ring": return "ring:"+step[2]
+		"offer": return "offer:"+",".join(step[1].keys())
+	return "%s:%s" % [step[0],step[1] if step.size()>1 else ""]
 func act(step: Array):
 	if night.offered:
 		await key(KEY_1)

@@ -767,6 +767,24 @@
 		{"id": "t_sheet_full_0", "channel": "speaker", "speaker": "Voice", "text": "That makes six. That's your sheet full."},
 		{"id": "t_sheet_full_1", "channel": "speaker", "speaker": "Voice", "text": "Sit down. You've earned it. It won't be long now."}
 	],
+	"room_owen": [
+		{"id": "t_room_owen_0", "channel": "local", "speaker": "Owen", "delivery": "whisper", "text": "Am I doing it right?"}
+	],
+	"room_alice": [
+		{"id": "t_room_alice_0", "channel": "local", "speaker": "Alice", "text": "He goes right on talking when you're out, dear."}
+	],
+	"room_ora": [
+		{"id": "t_room_ora_0", "channel": "local", "speaker": "Ora", "text": "Where did you put Amos, hon?"}
+	],
+	"room_sol": [
+		{"id": "t_room_sol_0", "channel": "local", "speaker": "Sol", "text": "He said bring a blanket. Said it might be a while."}
+	],
+	"room_dell": [
+		{"id": "t_room_dell_0", "channel": "local", "speaker": "Dell", "text": "I'm not lying down. You can tell him that."}
+	],
+	"room_lyle": [
+		{"id": "t_room_lyle_0", "channel": "local", "speaker": "Lyle", "text": "I put that phone in, you know. It never had a speaker."}
+	],
 	"june_call": [
 		{"id": "t_june_call_0", "channel": "radio", "speaker": "June", "delivery": "urgent", "text": "Dispatch, June Han at the dam. I can't hold it. It's going over the top."},
 		{"id": "t_june_call_1", "channel": "radio", "speaker": "June", "delivery": "urgent", "text": "There's a whole valley asleep down there, and the sirens won't go. My panel says a line is held. In the old exchange."}

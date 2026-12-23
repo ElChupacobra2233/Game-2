@@ -208,7 +208,7 @@ Each ends with one line, `NAME  ok` or `NAME  NOT OK`, and the exit code follows
 
 | Stage | Command | What it proves | On 23 December |
 | --- | --- | --- | --- |
-| a story | `python3 tools/town/qa/story.py [--list] [--release]` | Every scene that a script says is written, `lines.json` is as new as `night.txt`, every recording still speaks the words of its line. It counts lines without a recording and scenes that nobody says; with `--release` these are faults too | ok: all 359 spoken lines are recorded. 63 scenes wait for the places that say them |
+| a story | `python3 tools/town/qa/story.py [--list] [--release]` | Every scene that a script says is written, `lines.json` is as new as `night.txt`, every recording still speaks the words of its line. A voice in square brackets, like the child's "Here.", counts as a line. It counts lines without a recording and scenes that nobody says; with `--release` these are faults too | ok at 993f8af: 371 spoken lines, of which six new ones are not recorded yet. 69 scenes wait for the places that say them |
 | notes | `python3 tools/town/qa/notes.py [COMMIT]` | Every committed recording, picture and model has its committed `.import`, every script and shader its `.uid`. In the working folder nobody notices that one is missing | ok at d60fb1d. It had happened twice, in 3095b63 with two takes and in 983abd9 with three |
 | b night | `night.gd [players=100] [first=0] [careful=6] [tell=NUMBER]` | Nobody gets stuck. Clumsy players hang up in the middle of a word, dial and pin anything, try the door too early, wait, save, load and retry, two nights each. Careful ones save and load once at every moment, and find everything as it was. Every night ends with six names and six guests | ok: 600 players and 12 careful ones, 1,212 nights, all three endings, nobody stuck. In the second half of them 9,084 loads |
 | c direction | `moments.gd direction [walks=8] [list=1]` | At every moment at which nobody speaks there is a goal or an answer on the screen, and what it asks for is possible. Key T brings a word, the pipe or the crackle of the radio. Silence is allowed only after the knocks, in "shut" and "open", on the way out to the call box, and in the pause before the pipe knocks | ok: 139 moments, all 52 steps that wait |
@@ -268,7 +268,7 @@ deletes them only in the copy that it has made of the commit.
 | Named in `export_presets.cfg` | 16 | 16.3 MB | As before |
 | Tests, trials of builders | 53 | 6.2 MB | As before, and `town/sample`, `town/sample_road`, `town/clothtest` |
 
-645 MB were left on 23 December, with nine gray rooms and less than half of the recordings.
+645 MB were left on 23 December, with nine gray rooms and all recordings.
 The tool refuses to leave out a file that a script which stays still names in full,
 unless somebody has looked there and said why in `NAMED`. The first trial showed why: the
 wall clock in the hall loads the coat's ticket, which was on the list.
