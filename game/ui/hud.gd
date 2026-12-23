@@ -64,6 +64,8 @@ func _ready() -> void:
 	prompt = label(prompt_bg,"",Rect2(0,0,300,40),18,CREAM,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	alert = label(self,"",Rect2(154,89,972,60),21,AMBER,BOLD,HORIZONTAL_ALIGNMENT_CENTER,true)
 	shadow(alert)
+	# Seen from the chair these words can stand right on the lit sign over the hall.
+	alert.add_theme_constant_override("shadow_outline_size",12)
 	solid_back = fill(self,Rect2(31,30,653,63),Color("050b0bf3"))
 	solid_back.visible=false
 	objective = label(self,"",Rect2(43,28,620,65),21,CREAM,BOLD,HORIZONTAL_ALIGNMENT_LEFT,true)
