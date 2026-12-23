@@ -2,7 +2,7 @@
 
 Private development review • High Water Hotline • Godot 4.7.2
 
-State: `d69c36b`. This part covers the work after `56bc8e0`, done on the private branch `claude/upbeat-keller-rjg9zf`, which starts from `development` there. Operation First Impression, the older report, follows below.
+State: `f269165`. This part covers the work after `56bc8e0`, done on the private branch `claude/upbeat-keller-rjg9zf`, which starts from `development` there. Operation First Impression, the older report, follows below.
 
 ## What I need from you
 
@@ -32,14 +32,14 @@ You asked for phenomenal graphics, great play and a game that stays with people 
 | People | Dolls in glowing outlines | Clothes cut, sewn and hung on bodies: a soaked coat in the flood, an apprentice in the call box, somebody in wet oilcloth on CAM 03 |
 | Raincoats | Stiff shapes on pegs | Three coats that fell onto their hooks as cloth. The amber one is snapped shut over its hook |
 | Desk | New things of one kind | Grease, dust and scratches on every object. The lamp shows its shape in the red telephone. The terminal is a glass tube with old letters burnt into it |
-| Hands | Rubber gloves that went through the computer | One pair with skin, nails and tendons. Every hold starts from where the operator sits and reaches round what stands on the desk. The hand shades the receiver, the tuning wheel and the brass at the door. No hand holds an open page |
+| Hands | Rubber gloves that went through the computer | A hand that an artist modelled, with skin, nails and tendons. Every hold starts from where the operator sits and reaches round what stands on the desk. The hand shades the receiver, the tuning wheel and the brass at the door. No hand holds an open page |
 | Papers | Evenly lit pages | Pages in the light of the lamp that is burning, typed, photocopied or written by hand |
 | Security cameras | A clean green picture | A small grey receiver with five keys. 236 lines, burnt lamps and noise in the dark |
 | Line room, Extended only | A lit box | Traced light that also falls into the hall. Tie-line board, battery cells, terminal frame and spillway console |
 | Flashlight | A soft cone | The uneven disc of an old reflector, a little behind the turn of the head |
 | Every picture | Hard pixels, even corners | One lens: softer pixels, darker corners, grain. High contrast keeps the picture hard |
 
-The last round of repairs, at the desk, the light of the room, the windows, the screens, the line room, the furniture and the hands, was merged part by part up to `803a795`. The battery corner of the line room stayed nearly as dark as it was. In an outage the paper on the desk is still brighter than the sky in the window. The other points stand in [known issues](KNOWN_ISSUES.md). The hands were rebuilt once more after that and still do not look human enough. They were turned down, above all the one that dials. A hand that an artist modelled will take their place.
+The last round of repairs, at the desk, the light of the room, the windows, the screens, the line room, the furniture and the hands, was merged part by part up to `803a795`. The battery corner of the line room stayed nearly as dark as it was. In an outage the paper on the desk is still brighter than the sky in the window. The other points stand in [known issues](KNOWN_ISSUES.md). The hands were built from formulas until `d69c36b`. You turned them down, above all the one that dials. Since `37936f5` every hold comes from a hand that an artist modelled (MakeHuman base mesh, CC0 1.0). You saw it before it went in.
 
 ## What changed in play
 
@@ -65,9 +65,9 @@ None of it is explained. The camera is never taken from the player.
 
 ## Evidence
 
-| Check of `d69c36b` | Standalone | Extended |
+| Check of `f269165` | Standalone | Extended |
 | --- | --- | --- |
-| Stages passed | 182 of 182 | 230 of 230 |
+| Stages passed | 183 of 183 | 231 of 231 |
 | Linux and Windows archives, audit | Passed. 0 failures, 178 captions checked | Passed. 0 failures, 693 captions checked |
 | Linux program, played by script | 21 of 21 pictures, closed by itself, exit code 0 | 22 of 22 pictures, closed by itself, exit code 0 |
 | Windows program under Wine, played by script | 21 of 21 pictures, closed by itself, exit code 0 | 22 of 22 pictures, closed by itself, exit code 0 |

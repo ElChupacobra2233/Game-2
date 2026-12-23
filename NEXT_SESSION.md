@@ -1,6 +1,6 @@
 # Development handoff
 
-State: `d69c36b`, on the private branch `claude/upbeat-keller-rjg9zf`. It starts from `development` at `56bc8e0`. Every stage passed there, both pairs of archives were audited, and all four programs ran from them. [The archive check](docs/qa/package-audit.md) has the hashes.
+State: `f269165`, on the private branch `claude/upbeat-keller-rjg9zf`. It starts from `development` at `56bc8e0`. Every stage passed there, both pairs of archives were audited, and all four programs ran from them. [The archive check](docs/qa/package-audit.md) has the hashes.
 
 ## Read first
 
@@ -49,9 +49,8 @@ Trace the light again when something large moves, is added or gets another colou
 
 ## Still open
 
-- The last picture repairs were merged part by part up to `803a795`. What they left open stands in [known issues](KNOWN_ISSUES.md). First of all the hands: those of `d69c36b` were turned down and will be replaced by a hand that an artist modelled. No hand holds an open page. That is decided.
+- The last picture repairs were merged part by part up to `803a795`. What they left open stands in [known issues](KNOWN_ISSUES.md). The hands of `d69c36b` were built from formulas and turned down. Since `37936f5` all seven holds come from an artist's model, see [tools/desk](tools/desk/README.md). Do not go back to formulas, and show a picture before a hand changes. No hand holds an open page. That is decided.
 - Video memory in play: 1,064 to 1,077 MiB of textures in the opening shift at `a6768c9`, see [the performance notes](docs/qa/performance.md). The line room of the longer shift takes 1,235 MiB together with buffers at `fed92da`. After a change to a sheet run `tools/textures/compress.py --measure`, then `--write`, then import.
-- Nine small commits stand on the branch after `d69c36b` and are not in the archives, up to `46ba78d`. Four repair the faults named in [known issues](KNOWN_ISSUES.md), five make tests prove what their names say. At `e9b22af`, with the first eight of them, all 230 stages of Extended and all 182 of Standalone passed. Build the next archives from there.
 - The light of the hall is older than its paint. A new trace is worthwhile and not urgent.
 
 ## Needs a person or a real machine

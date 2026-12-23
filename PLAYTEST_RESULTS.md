@@ -4,13 +4,13 @@
 
 This section covers the work after `56bc8e0`, 22 and 23 December 2026. No human has played this version or listened to it. A script gave every input, a processor drew every picture, and most runs were headless.
 
-A stage is one test process. It passes if it ends with exit code 0 and its log has no error text. At `d69c36b` the table in `tools/qa/verify.sh` holds 182 stages for Standalone and 230 for Extended.
+A stage is one test process. It passes if it ends with exit code 0 and its log has no error text. At `f269165` the table in `tools/qa/verify.sh` holds 183 stages for Standalone and 231 for Extended.
 
 ### The final commit
 
-| Check of `d69c36b` | Standalone | Extended |
+| Check of `f269165` | Standalone | Extended |
 | --- | --- | --- |
-| Stages passed | 182 of 182 | 230 of 230 |
+| Stages passed | 183 of 183 | 231 of 231 |
 | Linux and Windows archives, audit | Passed. 0 failures, 178 captions checked | Passed. 0 failures, 693 captions checked |
 | Linux program, played by script | 21 of 21 pictures, closed by itself, exit code 0 | 22 of 22 pictures, closed by itself, exit code 0 |
 | Windows program under Wine, played by script | 21 of 21 pictures, closed by itself, exit code 0 | 22 of 22 pictures, closed by itself, exit code 0 |
@@ -22,7 +22,7 @@ Hashes and commands stand in [the archive check](docs/qa/package-audit.md).
 
 ### Nights played by script
 
-Played at `fed92da`, one commit earlier. Only the picture of the hand at the radio wheel changed after it. The nights ran without a display, in a source tree and not in an exported build.
+Played at `fed92da`. The hands, the wall clock beside the figure in the window, the door of the line room and the close during the preparation of the shaders changed after it. The nights ran without a display, in a source tree and not in an exported build.
 
 | What | Result |
 | --- | --- |
@@ -31,12 +31,15 @@ Played at `fed92da`, one commit earlier. Only the picture of the hand at the rad
 | 14 whole short nights and 8 longer ones from a random chapter on, with random hands, manual saves and retries | No fault |
 | 261 saves of `56bc8e0` and 263 of `a6768c9` | All load. 39 were played on, and all reached their report |
 | One night of each length with "Hold buttons down" off, and one with all 14 keys changed | No fault |
+| The whole longer night once more at `f269165`, with keyboard and controller, with physical and with flat controls | All seven endings in each of the four runs. The script had walked into the line-room door, which has stood half closed once after work at the board since `f94d9b8d`. It now goes round the leaf |
 
 The longer nights skipped the quiet stretches between calls. What a second night takes over from the first was not played.
 
-### After the archives
+### Builds on the way
 
-At `e9b22af`, with the first eight of them, all 230 stages of Extended and all 182 of Standalone passed. The ninth commit adds two lines to the preparation of the shaders. `rehearsal` passed again in the full tree, with 4,834 checks.
+The archives of `d69c36b` passed every check, 182 and 230 stages, both audits and four launches. Their hands were turned down, so they were replaced.
+
+After `d69c36b` the hands were replaced by an artist's model, and nine small faults were repaired. The commits on the way passed every stage as well: 230 and 182 at `e9b22af`, 231 and 183 at `37936f5` with the hands switched off and at `1f2590f` with the hands on. The stage that came in is `photo_pad`: the stick and A mark both landmarks of the photograph.
 
 ### Complete runs on the way
 

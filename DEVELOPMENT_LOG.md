@@ -149,10 +149,16 @@
 
 ## After the archives of `d69c36b`
 
-These nine commits are on the branch and in no archive. At `e9b22af`, with the first eight of them, all 230 stages of Extended and all 182 of Standalone passed.
+These changes are in the archives of `f269165`.
 
 - Slowed the clock on the wall before somebody stands in the window, and kept it slow meanwhile.
 - Stopped counting a loaded save as a visit to the board of the line room. Its door also stays still while somebody is at the front door.
 - Said once that the case file cannot be written, instead of every second.
 - Prepared the three glasses of the spillway console before the title. They had been the only programs built in the middle of a night.
 - Let five tests prove what their names say: the second yard camera, the camera of CAM 03, the second shadow on the relief register, the ring at 00:21:00, and the 3D resolution with the frame limit.
+- Replaced all seven holds of the hand with an artist's model, the MakeHuman base mesh (CC0 1.0). `tools/desk/skin_model.py` poses it and paints the skin. `Notices/Hand-CC0.txt` in every archive has the source. The hands built from formulas are gone.
+- Switched the new hand on after the director had seen it dial.
+- Turned the hand over and stretched its fingers on the way to a telephone. In the first quarter second one had seen a stump with one big toe.
+- Let the pencil keep its distance from the paper under the new, longer thumb, too. The probe of the desk map had ended nine millimetres short of it.
+- Closed the program cleanly when the window goes while the shaders are being prepared.
+- Added `photo_pad`, which marks the photograph with a controller.

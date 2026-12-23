@@ -1,6 +1,6 @@
 # Production roadmap
 
-State at `d69c36b`. The evidence stands in the [validation record](PLAYTEST_RESULTS.md), the open points in [known issues](KNOWN_ISSUES.md).
+State at `f269165`. The evidence stands in the [validation record](PLAYTEST_RESULTS.md), the open points in [known issues](KNOWN_ISSUES.md).
 
 | Stage | State | Exit evidence |
 |---|---|---|

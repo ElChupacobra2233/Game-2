@@ -13,14 +13,14 @@ The check compares the Linux and Windows pair to the local checksum list. It che
 
 Use trusted local builds only. The host editor runs code from the Git revision and game pack. A checksum beside the ZIP cannot establish who built it. Neither packaged executable runs during this check. Test actual launches and input separately. Extract each ZIP to its own empty directory because both editions name their data file `HighWaterHotline.pck`.
 
-## The pair of `d69c36b`
+## The pair of `f269165`
 
 The packager takes the commit from Git into a clean folder, runs every stage there and exports only if all of them pass. The two package runs of this work at `9f7915d` were stopped before the export and left no archive.
 
 Prepare the machine once with `tools/qa/machine.sh`. Then build and audit one edition after the other:
 
 ```sh
-REF=d69c36b
+REF=f269165
 export HWH_QA_JOBS=4 HWH_QA_TIMEOUT=14400
 python3 tools/package.py --edition demo --ref "$REF"
 python3 tools/qa/package_audit.py --edition demo --ref "$REF"
@@ -32,23 +32,23 @@ python3 tools/qa/package_audit.py --edition extended --ref "$REF"
 
 | Archive | Files | Pack, bytes | SHA-256 |
 | --- | ---: | ---: | --- |
-| `HighWaterHotline-Demo-…-Linux-x64.zip` | 8 | 564,814,552 | `06818d76a470b513ef88761e354fc56104c5cf421fa82219437458e2a6a128c2` |
-| `HighWaterHotline-Demo-…-Windows-x64.zip` | 8 | 564,814,552 | `50f6746be20ebbf961ef03a70508092e34a0e6f6bb16b25e3a276e4d419879d6` |
-| `HighWaterHotline-Extended-…-Linux-x64.zip` | 8 | 591,465,640 | `9df70f746f75f122351951609d7924effc638c2c85aed16278ff37ec7c62cc4d` |
-| `HighWaterHotline-Extended-…-Windows-x64.zip` | 8 | 591,465,640 | `8e99e564a9888237963caa6cb35087c366a8464ae9924bbb91e89eed51e23dc7` |
+| `HighWaterHotline-Demo-…-Linux-x64.zip` | 9 | 571,587,928 | `74a4e295eef89c19ccf34925e1e1eae321999db3a963b4388a5a77adb59708ef` |
+| `HighWaterHotline-Demo-…-Windows-x64.zip` | 9 | 571,587,928 | `904ac927ffc56cb98e22663736721e636d91c44f7cfdbf6d1e7677e9302b83a8` |
+| `HighWaterHotline-Extended-…-Linux-x64.zip` | 9 | 598,239,000 | `3962d6d68744d5fd1f7a6b2d0259bcc8cd80f07e834170496c7e97ebdeb6d34f` |
+| `HighWaterHotline-Extended-…-Windows-x64.zip` | 9 | 598,239,000 | `a0d1df04eb59d3d67a2b0805047f0f627f979898d33148cd29a7429b3c4b43d5` |
 
 | Check | Standalone | Extended |
 | --- | --- | --- |
-| Stages passed in the clean folder | 182 of 182 | 230 of 230 |
+| Stages passed in the clean folder | 183 of 183 | 231 of 231 |
 | Audit of both archives | Passed. 0 failures, 178 captions checked | Passed. 0 failures, 693 captions checked |
 | Linux program, played by script | 21 of 21 pictures, closed by itself, exit code 0 | 22 of 22 pictures, closed by itself, exit code 0 |
 | Windows program under Wine, played by script | 21 of 21 pictures, closed by itself, exit code 0 | 22 of 22 pictures, closed by itself, exit code 0 |
 
-The stage table at `d69c36b` has 182 stages for Standalone and 230 for Extended.
+The stage table at `f269165` has 183 stages for Standalone and 231 for Extended.
 
 All four programs were started from exactly these archives, each with an empty profile, on llvmpipe at 1280 × 720. The Windows ones ran under Wine 9.0. Every picture of the four runs was looked at. The logs hold no error, only one warning each about the display (V-Sync, or the white level under Wine). Under Wine key 4 of the beige phone keeps its amber frame, because the pointer rests on it.
 
-A second machine built Extended from the same commit and played both programs with the same result. The 2,916 files of its pack that are not scenes are identical to the ones here. Some of the 42 scenes differ by a few bytes, because Godot does not write them the same way twice. So the hashes of two builds of one commit differ.
+Two more machines took the same commit from Git. One built Extended and played both programs from its own archives with the same result: 231 of 231 stages, audit passed, 22 of 22 pictures and exit code 0 each time. The other ran the stages of both editions without a failure. The hashes of two builds of one commit differ, because Godot does not write some of the 42 scenes the same way twice. At `d69c36b` the other 2,916 files of the Extended pack were compared and were identical.
 
 ### Start what was packed
 
