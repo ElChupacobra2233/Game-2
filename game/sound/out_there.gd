@@ -18,16 +18,33 @@ const ANKLE := .04	# Metres of water from which on it is no longer the ground th
 const KNEE := .30	# and from which on nothing splashes any more.
 ## What a voice goes through at her ear and from a point, how far it carries from
 ## there and how loud, and which recording of the pipe lies on the same line.
+##
+## The recordings already sound like the thing they come out of. Only a voice that
+## was recorded for something else is put through a filter here.
 const WAYS := {
 	"phone":["speech","set",1.3,.8,"phone"], "red":["speech","set",1.3,.8,"phone"],
-	"headset":["speech","set",1.2,.8,"phone"], "radio":["shoulder","set",2.2,.9,"radio"],
+	"headset":["cans","set",1.2,.8,"phone"], "radio":["shoulder","set",2.2,.9,"radio"],
 	"speaker":["set","set",3.1,1.,"speaker"], "intercom":["set","set",2.6,1.,"speaker"],
 	"loudspeaker":["horn","horn",10.,1.,"loudspeaker"], "local":["there","there",3.2,1.,"phone"], "door":["wall","wall",3.4,1.,"phone"],
 }
+const SMALL := ["phone","red","headset","radio","speaker","intercom"]	# All of them narrow already.
+## "I'm right here." It comes out of a receiver and out of her radio in one instant.
+const BOTH := ["house_both"]
+## On the red line every word is there before it is said, very softly. Nine minutes
+## are a long way for a wire.
+const AHEAD := .34
+const AHEAD_GAIN := .09
 const DESK := Vector3(-.66,.80,.02)	# Where the telephone has its loudspeaker.
 ## Every clock hangs on the wire of the old exchange and jumps when the others do:
 ## the one at the desk, the one that stamps the cards, and one next door.
 const CLOCKS := [Vector3(1.528,1.703,-1.60),Vector3(.786,1.46,6.88),Vector3(4.3,2.1,7.4)]
+## The rain of a place under the open sky and in its rooms, until it says otherwise.
+## The truck has a roof and an engine of its own.
+const RAIN := {"yard":["rain_open","rain_in_kitchen"],"poles":["rain_forest","rain_in_kitchen"],"school":["rain_open","rain_in_school"],
+	"house":["rain_open","rain_in_kitchen"],"motel":["rain_gallery","rain_in_kitchen"],"cells":["rain_porch","rain_in_cells"],
+	"kit":["rain_porch","rain_in_kitchen"],"exchange":["rain_open","rain_in_school"],"ride":["",""]}
+const BED := {"rain_in_kitchen":.75,"rain_in_school":.68,"rain_in_cells":.62}
+const ACROSS := Vector3(-7.,2.2,-9.)	# From the desk the river lies behind the window.
 const COMMON := "res://sound/town/common/%s.ogg"
 const RATTLE := .3	# Closer together than this, minutes are no longer single ones.
 const Pipe := preload("res://sound/town/common/pipe.gd")
@@ -42,14 +59,24 @@ var _loops := {}
 var _mouths := {}
 var _asides := []
 var _placed := AudioStreamPlayer3D.new()
+var _second: AudioStreamPlayer
+var _ahead := 0.
+var BOTH_FOR_TEST := []
 var _reverb := AudioEffectReverb.new()
 var _roof := AudioEffectLowPassFilter.new()
 var _wet := 0.
 var _shelter := 0.
+var place := ""
+var _beds := {}		# id: player
+var _sky := []		# What this place wants to have above it, [] for the usual.
 var _last := {}
 var _depth := 0.
 var _due := []		# [seconds, what]
 var _clocks: Array = []
+var _on_the_way := []	# [seconds, recording, loudness]
+var _kept: Variant = ""
+var _still := 0.	# 1 when only that is left,
+var _fall := 0.		# and how fast it gets there.
 var _minute := 9.	# Seconds since the clocks jumped.
 var _answers := 0
 
@@ -63,7 +90,7 @@ func setup(owner_) -> void:
 func _make() -> void:
 	if _made or not ear._buses.has("speech"): return
 	_made = true
-	for row in [["sky","weather"],["there","speech"],["set","there"],["wall","there"],["horn","there"],["shoulder","there"]]:
+	for row in [["sky","weather"],["there","speech"],["set","there"],["wall","there"],["horn","there"],["shoulder","there"],["cans","speech"],["held","speech"]]:
 		ear._add_bus(row[0],row[1])
 	_roof.cutoff_hz = 20000.
 	_put("sky",_roof)
@@ -84,10 +111,10 @@ func _make() -> void:
 	slap.tap2_level_db = -19.
 	slap.tap2_pan = .4
 	_put("horn",slap)
-	_band("shoulder",300.,3400.)
-	var side := AudioEffectPanner.new()
-	side.pan = -.24
-	_put("shoulder",side)
+	for each in [["shoulder",-.24],["cans",-.30],["held",.36]]:
+		var side := AudioEffectPanner.new()
+		side.pan = each[1]
+		_put(each[0],side)
 
 ## The name of a bus. The first one who asks gets them all made.
 func bus(id: String) -> StringName:
@@ -178,6 +205,37 @@ func _some(id: String, count: int) -> AudioStream:
 
 func later(seconds: float, what: Callable) -> void: _due.append([seconds,what])
 
+# Rain. -----------------------------------------------------------------------
+
+## One bed under the open sky and one for the rooms. Say it again when she stands
+## under something else, it fades over. "" is no rain at all. It follows the storm.
+func rain(outside := "rain_open", inside := "rain_in_kitchen") -> void: _sky = [outside,inside]
+
+func _weather(dt: float) -> void:
+	var goal := {}
+	if away:
+		var pair: Array = _sky if _sky else RAIN.get(place,["rain_open","rain_in_kitchen"])
+		var much: float = smoothstep(0.,.25,ear._rain)*lerpf(.55,1.,ear._rain)*left("rain")
+		for i in 2:
+			if pair[i]!="": goal[pair[i]] = maxf(goal.get(pair[i],0.),BED.get(pair[i],1.)*much*sqrt(_shelter if i==1 else 1.-_shelter))
+	for id: String in goal:
+		if _beds.has(id) or goal[id]<.01: continue
+		var player := AudioStreamPlayer.new()
+		player.stream = load(COMMON % id)
+		if not player.stream: continue
+		player.stream.loop = true
+		player.bus = bus("weather")
+		player.volume_db = -60.
+		add_child(player)
+		player.play(randf()*player.stream.get_length())
+		_beds[id] = player
+	for id: String in _beds.keys():
+		var player: AudioStreamPlayer = _beds[id]
+		player.volume_linear = maxf(lerpf(player.volume_linear,goal.get(id,0.),1.-exp(-dt*3.)),.00001)
+		if goal.get(id,0.)<.01 and player.volume_linear<.003:
+			_free(player)
+			_beds.erase(id)
+
 # Clocks. ---------------------------------------------------------------------
 
 ## Where the clocks of this place hang, in the world. Forgotten when she leaves.
@@ -203,7 +261,8 @@ func clack() -> void:
 		later(.05+.055*i+randf_range(0.,.02),func() -> void: strike(_some("clack_far",3),at,.17,4.2))
 
 ## The second hand of the clock at the desk wants on and cannot.
-func twitch() -> void: strike(_some("twitch",3),CLOCKS[0],.075,.9)
+func twitch() -> void:
+	if left("clock")>.05: strike(_some("twitch",3),CLOCKS[0],.075*left("clock"),.9)
 
 ## So deep she stands in water, in metres. A place may say this in every frame.
 func wade(depth: float) -> void: _depth = depth
@@ -226,6 +285,7 @@ func mouth(channel: String, at: Vector3) -> void: _mouths[channel] = at
 func hush() -> void:
 	_mouths.clear()
 	_clocks = []
+	_sky = []
 	_depth = 0.
 	_due.clear()
 	for each in _asides: _free(each.player)
@@ -233,18 +293,42 @@ func hush() -> void:
 
 ## Where the voice of a line is, or INF for one that is at her ear.
 func spot(channel: String) -> Vector3:
-	if _mouths.has(channel): return _mouths[channel]
+	if _mouths.get(channel,Vector3.INF)!=Vector3.INF: return _mouths[channel]
 	if not away:
 		if channel=="speaker": return DESK
 		if channel=="door": return ear.BEYOND
 	return Vector3.INF
 
-## What this channel means where she is now.
-func route(channel: String) -> Dictionary:
+## What this channel means where she is now. Made is what the voice was recorded for.
+func route(channel: String, made := "") -> Dictionary:
 	var way: Array = WAYS.get(channel,WAYS.local)
 	var at := spot(channel)
 	var near := at==Vector3.INF
-	return {"channel":channel,"bus":way[0] if near else way[1],"at":at,"reach":way[2],"gain":1. if near else way[3],"pipe":way[4]}
+	var out := {"channel":channel,"bus":way[0] if near else way[1],"at":at,"reach":way[2],"gain":1. if near else way[3],"pipe":way[4]}
+	if out.bus in ["set","wall","horn"] and (made==channel or channel in SMALL and made in SMALL): out.bus = "there"
+	return out
+
+func out_of_both(scene: String) -> bool: return scene in BOTH or scene in BOTH_FOR_TEST
+
+## The same recording a second time, in the same instant: the radio on her shoulder
+## in the kitchen, or the word that is there before it is said.
+func beside(way: Dictionary, stream: AudioStream, scene: String) -> bool:
+	var both := out_of_both(scene)
+	if not both and (way.get("channel","")!="red" or way.at!=Vector3.INF): return false
+	if not is_instance_valid(_second):
+		_second = AudioStreamPlayer.new()
+		_second.name = "SecondVoice"
+		add_child(_second)
+	_second.bus = bus("shoulder" if both else "speech")
+	_second.volume_linear = .8 if both else AHEAD_GAIN
+	_second.stream = stream
+	_ahead = 0. if both else AHEAD
+	return true
+
+func beside_starts() -> void: _second.play(_ahead)
+
+func alone_again() -> void:
+	if is_instance_valid(_second): _second.stop()
 
 ## Get the player ready through which this line is heard.
 func speaker(way: Dictionary) -> AudioStreamPlayer3D:
@@ -281,20 +365,97 @@ func through(way: Dictionary, stream: AudioStream, gain: float) -> Node:
 ## The lines of a scene from a point of the place, beside whatever is being said.
 func aside(takes: Array, at: Vector3, channel: String) -> void:
 	var paths := []
+	var made := ""
 	for id in takes:
 		if ResourceLoader.exists(ear.take_path(id)): paths.append(ear.take_path(id))
+		made = ear.recorded_for(id)
 	if paths.is_empty(): return
 	var player := AudioStreamPlayer3D.new()
 	add_child(player)
-	var way := route(channel)
-	way.merge({"at":at,"bus":WAYS.get(channel,WAYS.local)[1],"gain":WAYS.get(channel,WAYS.local)[3]},true)
-	_set_up(player,way)
+	var before: Vector3 = _mouths.get(channel,Vector3.INF)
+	_mouths[channel] = at
+	_set_up(player,route(channel,made))
+	_mouths[channel] = before
 	_asides.append({"player":player,"paths":paths,"rest":0.})
+
+# In the dark between two places. ---------------------------------------------
+
+const STEPS := {"wet":["water",.52],"deep":["deep",.60],"floor":["tile",.50],"hard":["concrete",.50]}
+
+## What is heard of a way while the picture is black: how long that takes, in
+## seconds. The sounds go on over the arrival, so nobody waits for the last of them.
+func travel(way: String) -> float:
+	var from := way.get_slice(">",0)
+	var to := way.get_slice(">",1).get_slice(":",0)
+	_on_the_way.clear()
+	var t := 0.
+	if from=="station":
+		_then(t,"bolt",.5)
+		t = _boots(1.05,"wet",3 if to=="ride" else 2)
+	elif from=="ride":
+		_then(0.,"ride/engine_off",.5)
+		_then(.55,"ride/door",.55)
+		t = _boots(1.15,"wet",2)
+	elif from=="yard" and to=="station": t = _boots(.05,"wet",2)
+	else: t = _boots(.05,"hard",2)
+	if to=="station":
+		t = _boots(t,"floor",2)
+		_then(t,"bolt",.42)
+		t += .5
+	elif to=="ride":
+		_then(t,"ride/door",.55)
+		if ear.aboard>0: _then(t+.75,"ride/door",.38)
+		t += 1.3 if ear.aboard>0 else .7
+		_then(t,"ride/engine_start",.5)
+		t += .6
+	return t
+
+func _boots(from: float, on: String, count: int) -> float:
+	for i in count: _then(from+i*STEPS[on][1]*randf_range(.96,1.05),"step/%s%d" % [STEPS[on][0],randi_range(0,TAKES-1)],.30)
+	return from+count*STEPS[on][1]
+
+## A sound of the truck is only there when its builder has made it.
+func _then(seconds: float, id: String, gain: float) -> void:
+	var path := "res://sound/town/%s.ogg" % id if id.begins_with("ride/") else COMMON % id
+	if ResourceLoader.exists(path): _on_the_way.append([seconds,path,gain])
+
+## Far off, for somebody at the window: the bell of the crossing, the siren twice,
+## and then the bridge goes. Nine seconds, or whatever the story gives it.
+func bridge(seconds: float) -> void:
+	var beat := seconds/9.
+	for row in [[0.,"bridge_bell",.34],[1.7,"siren_rise",.30],[4.3,"siren_rise",.27],[6.4,"bridge_crash",.52]]:
+		later(row[0]*beat,func() -> void:
+			var player := strike(load(COMMON % row[1]),ACROSS if not away else Vector3.INF,row[2],9.)
+			if player: player.bus = bus("weather"))
+
+# Silence. --------------------------------------------------------------------
+
+## Everything goes down but one thing: "rain", "clock", "pipe", a bed of the room
+## ("hum"), or the number that loop() gave a place. "" leaves nothing at all.
+## What she does herself, and what is said, is heard as always.
+func only(what: Variant = "", seconds := 4.) -> void:
+	_kept = what
+	_fall = 1./maxf(.05,seconds)
+
+## And back.
+func back(seconds := 6.) -> void: _fall = -1./maxf(.05,seconds)
+
+## How much of a thing is left, 0 to 1.
+func left(what: Variant) -> float:
+	if _still<=0. or (typeof(what)==typeof(_kept) and what==_kept): return 1.
+	return (1.-_still)*(1.-_still)
 
 # Every frame. ----------------------------------------------------------------
 
 func frame(dt: float) -> void:
+	_still = clampf(_still+_fall*dt,0.,1.)
 	_minute += dt
+	for row in _on_the_way.duplicate():
+		# Loading is one long frame. The picture does not count it either.
+		row[0] -= minf(dt,.1)
+		if row[0]<=0.:
+			_on_the_way.erase(row)
+			strike(load(row[1]),Vector3.INF,row[2])
 	for row in _due.duplicate():
 		row[0] -= dt
 		if row[0]<=0.:
@@ -302,7 +463,7 @@ func frame(dt: float) -> void:
 			row[1].call()
 	for handle in _loops.keys():
 		var row: Dictionary = _loops[handle]
-		row.now = lerpf(row.now,row.goal,1.-exp(-dt*3./FADE))
+		row.now = lerpf(row.now,row.goal*left(handle),1.-exp(-dt*3./FADE))
 		row.player.volume_linear = maxf(row.now,.00001)
 		if row.ends and row.now<.002:
 			_free(row.player)
@@ -319,7 +480,9 @@ func frame(dt: float) -> void:
 		each.player.play()
 		each.rest = .16
 	pipe.frame(dt)
-	if not _made: return
+	if not _made and not away: return
+	_make()
+	_weather(dt)
 	# A roof shuts the rain out. What is left of it is low.
 	_shelter = lerpf(_shelter,1. if away and echo>=0. else 0.,1.-exp(-dt*5.))
 	_roof.cutoff_hz = lerpf(20000.,900.,pow(_shelter,.35))
@@ -342,8 +505,15 @@ func close() -> void:
 	hush()
 	for row in _loops.values(): _free(row.player)
 	_loops.clear()
+	for each in _beds.values(): _free(each)
+	_beds.clear()
 	for player in get_children():
 		if player is AudioStreamPlayer or player is AudioStreamPlayer3D:
 			player.stop()
 			player.stream = null
 	pipe.reset()
+	alone_again()
+	_on_the_way.clear()
+	_due.clear()
+	_still = 0.
+	_fall = 0.

@@ -187,3 +187,31 @@ and `test_inventory.py` (which recordings belong to which edition),
 `test_production.py` (how takes are made) and `tools/qa/samplers.py` (every shader
 stays below 16 textures). The first two have to learn that there is one edition and
 that the town has its own lines. The other two stay.
+
+## 2. The new stages
+
+Each ends with one line, `NAME  ok` or `NAME  NOT OK`, and the exit code follows it.
+None of them needs a picture. Those in GDScript run from the worktree with
+
+    godot --headless --path game -s ../tools/town/qa/<file>.gd -- <arguments>
+
+| Stage | Command | What it proves | On 23 December |
+| --- | --- | --- | --- |
+| a story | `python3 tools/town/qa/story.py [--list] [--release]` | Every scene that a script says is written, `lines.json` is as new as `night.txt`, every recording still speaks the words of its line. It counts lines without a recording and scenes that nobody says; with `--release` these are faults too | NOT OK: two takes were committed without their `.import`. 212 of 359 lines were not recorded yet, 63 scenes wait for the places that say them |
+| b night | `night.gd [players=100] [first=0] [careful=6] [tell=NUMBER]` | Nobody gets stuck. Clumsy players hang up in the middle of a word, dial and pin anything, try the door too early, wait, save, load and retry, two nights each. Careful ones save and load once at every moment, and find everything as it was. Every night ends with six names and six guests | ok, see below |
+| c direction | `moments.gd direction [walks=8] [list=1]` | At every moment at which nobody speaks there is a goal or an answer on the screen, and what it asks for is possible. Key T brings a word, the pipe or the crackle of the radio. Silence is allowed only after the knocks, in "shut" and "open", on the way out to the call box, and in the pause before the pipe knocks | ok: 139 moments, all 52 steps that wait |
+| d time | `moments.gd time [walks=8] [list=1]` | Ten minutes without a touch at each of these moments: the clock stands, nothing is lost, nothing goes on by itself unless the step is made for it, and the night can still be played to its end. No step waits longer than 20 seconds | ok: 139 moments |
+
+`tell=17` prints everything that happens to player 17, `list=1` every moment with its
+goal and what T says.
+
+What they found in the first version of `night.gd` (f784b08), all repaired by its
+builder in c3ec329 and 4c793d2: whoever reached the yard before the clocks had
+finished waited there for ever; in the old exchange there was no goal after the last
+rescue; the goal for the first pin stood in the yard, where no map is; key T brought
+nothing at 22 moments, at two of them although it stood under the goal.
+
+Stage b plays with `tools/town/qa/desk.gd`, a stand-in for `main.gd`, `host.gd` and the
+nine places that knows only words: speech lasts a second, a place is the list of its
+tasks from `game/town/blank/plain.gd`. So it proves the story, not the game around it.
+What the real host does with a receiver, a load or a door only stage g can show.
