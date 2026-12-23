@@ -47,6 +47,7 @@ void fragment() {
 	vec2 bar = pull>.9 ? vec2(.006,1.4) : vec2(0.);	// See hall_shade_coat.
 	vec2 slope = vec2(0.);
 	vec3 albedo;
+	bool leaf = kind==0. && p.x>.7 && p.z<6.2;	// Of the side door.
 	// The casing was painted with the walls and the frame with the door.
 	bool fixed = p.z>7.86 && abs(p.x)<.622 && p.y>.034 && p.y<2.26;
 	bool casing = kind==6. || fixed && kind==2.;
@@ -79,7 +80,8 @@ void fragment() {
 			float radius = p.y>.9850 ? .0088 : p.y>.9775 ? .0024 : p.y>.1370 ? 0. : p.y>.1112 ? .0108 : p.y>.1040 ? .0030 : p.y>.0160 ? 0. : p.y>.0080 ? .0150 : .0050;
 			float foot = smoothstep(.0155,.0105,p.y);
 			albedo *= 1.-.6*max(foot,.7*smoothstep(.045,.0,p.y-.02*pores.z));
-			albedo *= p.y>.5 ? vec3(1.40,.92,.60) : vec3(1.42,1.16,.94);	// Mahogany stain on the one, floor polish on the other.
+			albedo *= mix(.72,1.34,smoothstep(.55,1.55,dot(albedo,vec3(.3,.5,.2))/.0245));	// Sixty years of dirt have settled in the grain.
+			albedo *= p.y>.5 ? vec3(1.46,1.04,.52) : vec3(1.42,1.16,.94);	// Mahogany stain on the one, floor polish on the other.
 			rough -= .22;
 			if (radius>0. && abs(f.z)<.3) {
 				rough = mix(.46,.38,lengths);
@@ -169,14 +171,17 @@ void fragment() {
 		if (kind==7.) {
 			stock *= abs(f.z)>.7 ? vec3(1.12,.80,.56)*(1.+.80*smoothstep(.02,.28,bare)) : vec3(.93,.74,.51);
 			arris = smoothstep(.70,1.,arris);	// The sheet has worn its faces already.
-			glare = .60;	// Stoved enamel is smoother than anything put on with a brush.
+			glare = .48;	// Stoved enamel is smoother than anything put on with a brush.
 		}
 		else if (kind==6.) stock *= fixed ? vec3(.54,.54,.43)*mix(.70,1.,smoothstep(.15,1.2,p.y)) : vec3(.85);	// Hands have darkened the one round the door, and boots its foot.
 		else if (casing) stock = OLIVE;
 		else if (fixed) stock = mix(FRAME,stock,.25);
 		else {
 			stock *= UV.x>0. ? .67 : .85;	// Old coats swallow light.
-			if (kind==0. && p.z<6.2) glare *= .55;	// The leaf was sprayed, and has gone dull.
+			// The leaf was sprayed a shade lighter, and has gone dull. It has to come out
+			// of the dark for anybody who stops in front of it.
+			if (leaf) { stock *= vec3(1.95,1.95,1.75); glare *= .55; }
+			else if (kind==0. && p.x<-.57 && p.z<5.2) stock *= vec3(1.08,.80,.66);	// The box on the shelf has rusted through its paint.
 		}
 		// The latch side is wiped by everybody and the hinge side by nobody.
 		if (casing || fixed) stock *= mix(.60,1.,smoothstep(-.50,.10,p.x));
@@ -190,7 +195,7 @@ void fragment() {
 		vec3 iron = casing || fixed ? vec3(.098,.083,.062) : vec3(.108,.090,.069);
 		if (kind==7.) iron = mix(iron,vec3(.30,.285,.25),smoothstep(.55,.95,arris));
 		albedo = mix(albedo,iron,.8*gone*(kind==7. ? 1. : 1.-.5*smoothstep(.75,1.,arris)));
-		slope = (shape.rg*2.-1.)*turn*(kind==0. && p.z<6.2 ? .5 : 1.)+pores.xy*.05;	// The leaf is new and flat beside the cabinet.
+		slope = (shape.rg*2.-1.)*turn*(leaf ? .5 : 1.)+pores.xy*.05;	// The leaf is new and flat beside the cabinet.
 		rough = clamp(paint.a+.5*(UV2.x-.52)*shape.b+.06*pores.w,.2,.92);
 		rough = mix(rough,.42,gone);
 		metal = .55*gone;
@@ -199,6 +204,8 @@ void fragment() {
 	vec3 lean = MODEL_NORMAL_MATRIX*hall_bump(f,slope,f);
 	vec3 n = normalize(lean);
 	n = normalize(n+v*max(0.,.05-dot(n,v)));
+	// The floor hands some light up to the underside of a rail. Without it there is a row of black teeth.
+	if (bar.x>0. && kind==2.) n = normalize(vec3(n.x,max(n.y,-.30),n.z));
 	// The steps of the door casing stand edge on to anybody in the hall. One that is thinner
 	// than a pixel goes into the face beside it, or it is met now and then as a black dash.
 	if (fixed && abs(p.x)<.612 && abs(f.z)<.5) n = normalize(mix(vec3(0.,0.,-1.),n,smoothstep(.7,2.6,.010*abs(dot(v,g))/min(length(dFdx(p)),length(dFdy(p))))));
@@ -220,7 +227,7 @@ void fragment() {
 	hall_mirror = mix(vec3(.04),albedo,metal);
 	float open = metal>.1 ? cavity : hall_shut(cavity,dot(n,v),rough);
 	hall_seen = hall_shade_coat(p,g,n,v,CAMERA_POSITION_WORLD,albedo*cavity/open,rough,tight,metal,.26,open,glare,damp,1.,
-			kind==0. && p.z<6.2 ? .55 : (kind==2. && p.y<1.1) || casing ? mix(.5,1.,smoothstep(6.2,6.4,p.z)) : 0.,	// The leaf and the woodwork of the wall.
+			leaf ? .55 : (kind==2. && p.y<1.1) || casing ? mix(.5,1.,smoothstep(6.2,6.4,p.z)) : 0.,	// The leaf and the woodwork of the wall.
 			bar);
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);

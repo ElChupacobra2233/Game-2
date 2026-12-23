@@ -31,6 +31,7 @@ void fragment() {
 	} else {
 		paint = texture(surface,UV,sharp);
 		shape = texture(relief,UV,sharp);
+		paint.rgb *= vec3(1.,.96,.88);	// The green has gone olive with smoke.
 	}
 	// The leaf faces the hall: its left is the +X side of the room.
 	vec2 slope = shape.rg*2.-1.;
