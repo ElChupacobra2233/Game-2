@@ -25,7 +25,9 @@ void fragment() {
 	vec2 chart = (p.xz-WING_LOW.xz)/(WING_HIGH.xz-WING_LOW.xz);
 	vec4 mark = texture(wear,(WING_FLOOR.xy+clamp(chart,0.,1.)*WING_FLOOR.zw)*WING_WEAR);
 	vec4 torn = textureGrad(surface,at.yx*vec2(.83,1.9),dx.yx*vec2(.83,1.9),dy.yx*vec2(.83,1.9));
-	vec4 broad = textureGrad(grit,at*.61,dx*.61,dy*.61)*2.-1.;
+	// Brooms and shoes have gone along the ribs, so the dirt lies in long streaks.
+	const vec2 LONG = vec2(.34,1.55);
+	vec4 broad = textureGrad(grit,lie*LONG,lx*LONG,ly*LONG)*2.-1.;
 	float edge = min(UV.x,UV.y);
 	float plain = 1.-smoothstep(.040,.046,edge);		// The border is smooth.
 	float phase = lie.y/RIB;
@@ -36,8 +38,8 @@ void fragment() {
 	float number = floor(phase);
 	vec4 streak = textureGrad(grit,vec2(lie.x*1.3,number*.1731),vec2(lx.x*1.3,0.),vec2(ly.x*1.3,0.))*2.-1.;
 	float trod = clamp(mark.b+.22*broad.x,0.,1.);
-	float film = clamp(.40+.55*mark.r+.30*broad.z-.50*trod+.16*pores.z,0.,1.);
-	float packed_ = clamp(.66+.36*mark.r+.55*streak.z*seen+.22*broad.w-.18*trod,0.,1.);
+	float film = clamp(.44+.55*mark.r+.62*broad.z-.66*trod+.18*pores.z,0.,1.);
+	float packed_ = clamp(.66+.36*mark.r+.55*streak.z*seen+.50*broad.z-.30*trod,0.,1.);
 	float dust = mix(mix(film,packed_,groove),film,plain);
 	vec3 albedo = mix(RUBBER*(1.+.25*pores.z),DUST*mix(vec3(1.),vec3(1.04,.95,.84),groove),dust*.78);
 	float rough = mix(mix(.60,.40,trod*(1.-groove)),.94,dust);
