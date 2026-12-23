@@ -37,7 +37,7 @@ float ring(vec2 x, float t) {
 }
 
 void fragment() {
-	vec3 red = vec3(1.,.122,.074)*mains;
+	vec3 red = vec3(.62,.150,.098)*mains;	// Wet concrete gives back less of it than paint.
 	vec3 to = LAMP-p;
 	float far = length(to);
 	float reach = through_door(p)/(far*far);
@@ -62,8 +62,10 @@ void fragment() {
 			colour = stone*red*reach*max(dot(n,to/far),0.)*3.4;
 			vec3 half_ = normalize(view+to/far);
 			float facing = pow(1.-max(dot(view,n),0.),5.);
-			colour += red*reach*(.04+.9*facing)*pow(max(dot(n,half_),0.),step_ ? mix(40.,420.,pool) : 300.)*mix(1.2,9.,pool);
-			colour += vec3(.0016,.0022,.0028)*(.2+facing)*(1.+30.*flash);
+			colour += red*reach*(.04+.9*facing)*pow(max(dot(n,half_),0.),step_ ? mix(40.,420.,pool) : 300.)*mix(1.0,4.5,pool);
+			// The hall behind and the sky: enough to see that it is concrete.
+			colour += stone*vec3(.060,.056,.046)*through_door(p)*(1.-.45*smoothstep(8.1,9.,p.z));
+			colour += vec3(.0060,.0074,.0088)*(.2+facing*pool)*(1.+30.*flash);
 			// The nosing is worn round and stands out against the water.
 			if (step_) colour *= 1.-.7*smoothstep(8.95,9.02,p.z);
 		}
@@ -72,9 +74,9 @@ void fragment() {
 		float lean = .045+.02*sin(seconds*.7);
 		vec2 at = vec2(p.x+p.y*lean,p.y);
 		vec3 a = texture(rain,vec2(at.x*(1.1+.25*layer)+layer*.37,at.y*.42-0.+fract(seconds*(2.7-.2*layer)+layer*.31))).rgb;
-		float drop = smoothstep(.34,.92,a.r)*.55+smoothstep(.40,.95,a.b)*.8;
+		float drop = smoothstep(.10,.75,a.r)*.6+smoothstep(.16,.80,a.b)*.8;
 		// Forward of the lamp a drop throws most of the light on towards the eye.
-		vec3 light = red*reach*2.6+vec3(.0035,.005,.0065)*(1.+22.*flash);
+		vec3 light = red*reach*3.4+vec3(.010,.013,.016)*(1.+22.*flash);
 		colour = light;
 		ALPHA = clamp(drop*.55,0.,1.)*wet;
 	}

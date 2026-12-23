@@ -23,6 +23,7 @@ var cam := Camera3D.new()
 var state := {}
 var torch := false
 var flash := false
+var live := false
 var dir := ProjectSettings.globalize_path("res://../build/hub/")
 
 func _init() -> void: run.call_deferred()
@@ -81,9 +82,14 @@ func reload() -> void:
 	hub.name = "Hub"
 	# The host has brought one of its own; the pictures want the one just read.
 	if is_instance_valid(game.host.hub):
+		game.town._parts.erase(game.host.hub)
 		game.host.hub.free()
 		game.host.hub = null
-	game.station.add_child(hub)
+	game.world.add_child(hub)
+	hub.host = game.host
+	hub.player = game.player
+	game.host.hub = hub
+	game.town._parts.append(hub)
 	hub.build(game.station)
 	hub.sync(state)
 
@@ -119,11 +125,29 @@ func obey(line: String) -> void:
 			game.shift.state.power = bits[1]=="on"
 			game.shift.power = bits[1]=="on"
 		"shot": await shot(bits[1])
+		# The real night with its story: night, do ID, say ANSWER, look THING, tick SECONDS, tell.
+		"night":
+			game.begin_night()
+			hub = game.host.hub
+			live = true
+		"do": game.use(bits[1])
+		"act": game.shift.act(bits[1])
+		"tick":
+			for i in ceili(bits[1].to_float()*20.):
+				if game.dialogue.busy() and not game.dialogue.current.is_empty(): game.dialogue.remaining = minf(game.dialogue.remaining,.05)
+				game.host.frame(.05)
+			tell()
+		"tell": tell()
 	if bits[0] in ["lights","lamp","power"]: game._sync(0.)
+
+## What the player would be told now.
+func tell() -> void:
+	var night = game.shift
+	print("GOAL ",night.goal()," | ringing ",night.ringing," | receiver ",game.items.receiver," | speaker ",night.hands_free," | ",{"date":night.state.sheet_date,"torch":night.state.torch,"radio":night.state.radio})
 
 func shot(title: String) -> void:
 	game._sync(0.)
-	if hub:
+	if hub and not live:
 		hub.sync(state)
 		hub.frame(0.)
 	var light: SpotLight3D = game.player.torch

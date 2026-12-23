@@ -32,12 +32,14 @@ const LEAN := .3918
 ## Names for the screen, by action.
 var words := {"speaker":"Speaker key","sheet":"Night sheet","flashlight":"Flashlight","handset":"Hand radio","recorder":"Pocket recorder","cord":"Cord 0009","cork":"Corkboard","cable":"Cable end"}
 var station: Node3D
+## Set by town/host.gd before build().
+var host
+var player
+var night
 var waiting: Waiting
 var ending: Ending
 var south: South
 var page: Sheet
-## Asks the host to play the last red call again. The recorder runs that long.
-signal replay_requested
 var _things := {}
 var _stuffs := {}
 var _state := {}
@@ -227,15 +229,17 @@ func use(id: String) -> bool:
 			return false
 		"recorder":
 			_turning = 4.
-			replay_requested.emit()
-			return false
+			if not night: return false
+			night.replay()
+			return true
 		"cord": return ending.use(id)
 	return false
 
 func frame(dt: float) -> void:
 	_press = move_toward(_press,0.,dt*4.5)
 	_key.position.z = .0042-.0017*sin(clampf(_press,0.,1.)*PI)
-	var burning := 1. if _state.get("speaker",false) else 0.
+	# The lamp burns while a line is on the loudspeaker.
+	var burning := float(night.hands_free if night else _state.get("speaker",false))
 	if burning!=_burn:
 		_burn = move_toward(_burn,burning,dt*9.)
 		_lamp.set_shader_parameter("lit",Vector3(1.9,.86,.16)*_burn)

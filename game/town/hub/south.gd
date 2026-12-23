@@ -42,8 +42,10 @@ func build(owner_) -> void:
 	_other.set_bolt(s._bolt,-PI/2.)
 	s._bolt = turn
 	s._hall.take(_frame)
+	_outer(s,hung)
 	hub._hit(_leaf,Vector3(-.505,1.07,0.),Vector3(1.01,2.14,.1))
 	_step()
+	hub.touch(_shut,"bolt",Vector3(-.386,1.206,.13),Vector3(.24,.15,.09))
 	for body: StaticBody3D in _shut.find_children("*","StaticBody3D",true,false): _solid[body] = body.collision_layer
 	_carve()
 	show_open(false)
@@ -77,6 +79,26 @@ func _carve() -> void:
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
 			if part.mesh.surface_get_material(k): out.surface_set_material(out.get_surface_count()-1,part.mesh.surface_get_material(k))
 		if lost: _cut[part] = [part.mesh,out]
+
+## The side that has stood in the rain. It is turned to the hall now, so it takes
+## the light of the hall like everything else that hangs there.
+func _outer(s, hung: Node3D) -> void:
+	var made := SurfaceTool.new()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in [Rect2(-.505,.012,1.01,1.200),Rect2(-.505,1.996,1.01,.149),Rect2(-.505,1.212,.114,.784),Rect2(.391,1.212,.114,.784)]:
+		var at := [Vector2(r.position.x,r.position.y),Vector2(r.position.x,r.end.y),Vector2(r.end.x,r.end.y),Vector2(r.end.x,r.position.y)]
+		for i in [0,1,2,0,2,3]:
+			made.set_normal(Vector3.FORWARD)
+			made.set_color(Color(.20,.275,.262,1.))
+			made.set_uv(Vector2.ZERO)
+			made.set_uv2(Vector2(.34,0.))
+			made.add_vertex(Vector3(at[i].x,at[i].y,-.0775))
+	var part := MeshInstance3D.new()
+	part.name = "OuterFace"
+	part.mesh = made.commit()
+	part.layers = 64
+	part.material_override = hub.ending.stuff(false,0.)
+	hung.add_child(part)
 
 ## The triangles of a model that belong to the leaf, or those that do not.
 func _part(mesh: Mesh, leaf: bool) -> Mesh:
@@ -144,6 +166,7 @@ func show_open(on: bool) -> void:
 	_frame.visible = on
 	for part in _cut: part.mesh = _cut[part][int(on)]
 	for body in _solid: body.collision_layer = 0 if on else _solid[body]
+	# Whoever goes for the open door means the way out.
 	for body in _leaf.find_children("*","StaticBody3D",true,false): body.collision_layer = 1 if on else 0
 
 func sync(state: Dictionary) -> void:
