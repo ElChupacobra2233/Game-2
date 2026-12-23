@@ -197,7 +197,7 @@ func reading_clearance(panel: Papers) -> void:
 	var marks: Array = []
 	for i in 20:
 		marks.append([.09+.05*(i%5),.61+.08*floorf(i/5.)])
-	for spot: Vector2 in Papers.PIN_SPOTS.values():
+	for spot: Vector2 in panel.spots.values():
 		marks.append([spot.x,spot.y])
 	panel.document("map", marks)
 	var neutral := panel.cursor
@@ -251,7 +251,7 @@ func reading_clearance(panel: Papers) -> void:
 				expect(panel.transcript.get_global_rect().encloses(target) and not panel.reader.get_global_rect().intersects(target), "pin row within transcript " + note)
 				for other in row: expect(not target.intersects(other), "separate pin buttons " + note)
 				row.append(target)
-			expect(row.size()==5, "lift latest and all four named stops " + note)
+			expect(row.size()==(11 if panel.open_town else 5), "lift latest and all named stops " + note)
 			expect(root.gui_get_focus_owner() == focal, "keep pin focus when speech begins " + note)
 			for label in [hud.alert,hud.bell]:
 				if label == hud.bell:
@@ -378,6 +378,10 @@ func run() -> void:
 		expect(panel.active.is_empty(), "map closed")
 	await ledger_focus(panel)
 	await reading_clearance(panel)
+	# The night that leaves the station has ten places, in two rows.
+	panel.open_town = true
+	await reading_clearance(panel)
+	panel.open_town = false
 	panel.queue_free()
 	await process_frame
 	print("Document interaction checks ", checks, " / failures ", failures)

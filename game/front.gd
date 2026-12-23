@@ -51,7 +51,8 @@ var _since := 0.
 func open(owner: Node) -> void:
 	main = owner
 	var saved: Array = [main._progress(false),main._progress(true) if main._campaign_ready() else {}]
-	known = main.after.book.get("left",0)>0 or main.profile.has_file(true) or saved.any(func(data): return not data.is_empty())
+	known = main.after.book.get("left",0)>0 or main.profile.has_file(true) or saved.any(func(data): return not data.is_empty()) \
+			or not main._progress("town").is_empty()
 	met = not main.profile.reports.is_empty() or main.profile.earned.has("RELIEF") \
 			or saved.any(func(data): return not data.is_empty() and data.shift.state.seen.has("knocked"))
 	gone = 0.

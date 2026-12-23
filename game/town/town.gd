@@ -18,7 +18,7 @@ const IN := .7
 
 var player
 var night
-var sound		# sound.gd, or null in a tool
+var sound		# sound/out_there.gd, or null in a tool
 var place: Place
 var where := ""		# Id of the place. "" is the station.
 var way := ""		# How the player came here.
@@ -140,6 +140,7 @@ func _part() -> void:
 	var left := where
 	_kept[where] = place.dump()
 	place._close()
+	if sound: sound.hush()
 	place.get_parent().remove_child(place)
 	place.free()
 	place = null
@@ -275,27 +276,27 @@ func _known(from: String, sound_id: String) -> bool:
 
 func shot(from: String, sound_id: String, at: Vector3, gain: float) -> void:
 	if log_sounds: print("TOWN  sound ",sound_id,"" if at==Vector3.INF else " at %s" % (at-(place.position if place else Vector3.ZERO)))
-	if _known(from,sound_id) and sound and sound.has_method("place_shot"): sound.place_shot(sound_path(from,sound_id),at,gain)
+	if _known(from,sound_id) and sound: sound.shot(sound_path(from,sound_id),at,gain)
 
 func loop(from: String, sound_id: String, at: Vector3, reach: float, gain: float) -> int:
 	_handles += 1
 	if log_sounds: print("TOWN  loop  ",sound_id," handle ",_handles)
-	if _known(from,sound_id) and sound and sound.has_method("place_loop"): sound.place_loop(_handles,sound_path(from,sound_id),at,reach,gain)
+	if _known(from,sound_id) and sound: sound.loop(_handles,sound_path(from,sound_id),at,reach,gain)
 	return _handles
 
 func stop(handle: int) -> void:
-	if sound and sound.has_method("place_stop"): sound.place_stop(handle)
+	if sound: sound.stop(handle)
 
 func level(handle: int, gain: float) -> void:
-	if sound and sound.has_method("place_level"): sound.place_level(handle,gain)
+	if sound: sound.level(handle,gain)
 
 func carry(handle: int, at: Vector3) -> void:
-	if sound and sound.has_method("place_carry"): sound.place_carry(handle,at)
+	if sound: sound.carry(handle,at)
 
 func voice(scene: String, at: Vector3, channel: String) -> void:
 	if log_sounds: print("TOWN  voice ",scene," through the ",channel," at %s" % (at-(place.position if place else Vector3.ZERO)))
-	if sound and sound.has_method("place_voice"): sound.place_voice(night.takes(scene) if night.has_method("takes") else [],at,channel)
+	if sound: sound.aside(night.takes(scene) if night.has_method("takes") else [],at,channel)
 
 func mouth(channel: String, at: Vector3) -> void:
 	if log_sounds: print("TOWN  the ",channel," speaks from %s" % (at-(place.position if place else Vector3.ZERO)))
-	if sound and sound.has_method("place_mouth"): sound.place_mouth(channel,at)
+	if sound: sound.mouth(channel,at)
