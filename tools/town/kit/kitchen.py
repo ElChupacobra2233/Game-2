@@ -1241,7 +1241,7 @@ def build(draft=False):
     unseen(s)
     if not draft:
         import kitchen_thin
-        kitchen_thin.thin(s,58600)
+        kitchen_thin.thin(s,53000)
     print("built in",round(time.time()-t,1),"s")
     return s
 
