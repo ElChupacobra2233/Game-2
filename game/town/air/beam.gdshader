@@ -3,7 +3,8 @@ render_mode unshaded, blend_add, cull_front, depth_draw_never, depth_test_disabl
 // What a beam leaves in wet air on its way: the flashlight in the hand, and the
 // lamps of a car. The mesh is a cone that the beam stays inside. Each pixel adds
 // up what the haze sends back along its line of sight, as far as something solid
-// stands in it. The steps lie denser where the line passes close to the lamp.
+// stands in it. The steps lie denser where the line passes close to the lamp, and
+// at the same places for all pixels: scattered by pixel they make a grid of dots.
 //	which	-1 the flashlight, -2 and -3 the lamps of the car on the move, 0 to 7
 //			a lamp of the place
 #include "res://town/night_air.gdshaderinc"
@@ -49,7 +50,16 @@ void vertex() {
 // Radiance of white paper at a point, without the square of the distance.
 vec3 beam_at(vec3 to, float d) {
 	if (which==-1) return torch_falling(lens.xyz+to)*(d+TORCH_NEAR)*(d+TORCH_NEAR);
-	return tint*(lens.w*air_low_beam(to/d,aim)/NIGHT_PI);
+	// The flutes and the edge of a head lamp are finer than the steps. In the air
+	// they are washed out anyway.
+	vec3 way = to/d;
+	float ahead = max(.06,dot(way,aim));
+	vec3 side = normalize(vec3(-aim.z,0.,aim.x));
+	float x = dot(way,side)/ahead;
+	float up = dot(way,cross(side,aim))/ahead;
+	float knot = exp(-pow((x-.03)/.15,2.)-pow((up+.035)/.070,2.));
+	float apron = exp(-pow(x/.40,2.)-pow((up+.10)/.13,2.));
+	return tint*(lens.w*(knot*.60+apron*.25)/NIGHT_PI);
 }
 
 void fragment() {
@@ -65,9 +75,8 @@ void fragment() {
 	float b = atan((end-foot)/off);
 	if (b<=a) discard;
 	vec3 sum = vec3(0.);
-	float luck = air_noise(FRAGCOORD.xy)+.5;
-	for (int i=0; i<9; i++) {
-		float t = foot+off*tan(mix(a,b,(float(i)+luck)/9.));
+	for (int i=0; i<16; i++) {
+		float t = foot+off*tan(mix(a,b,(float(i)+.5)/16.));
 		vec3 p = eye+look*t;
 		vec3 to = p-lens.xyz;
 		float d = max(.02,length(to));
@@ -77,11 +86,11 @@ void fragment() {
 		// The hand's breadth in front of the glass would be a blot in the picture.
 		float near = smoothstep(.12,1.5,d);
 		// Rain hangs in the air in curtains.
-		float wisp = texture(weather,p.xz*.16+vec2(TIME*.05,p.y*.23-TIME*.09)).r*texture(weather,p.zy*.42+vec2(TIME*.02,TIME*.31)).g;
+		float wisp = textureLod(weather,p.xz*.10+vec2(TIME*.05,p.y*.13-TIME*.06),2.).r*textureLod(weather,p.zy*.23+vec2(TIME*.02,TIME*.17),2.).g;
 		sum += beam_at(to,d)*(near*rim*(.35+2.6*wisp)*exp(-d*.06));
 	}
 	float mist = town_air.x+1.5*town_air.y*exp(-max(0.,eye.y-town_air.z)/town_air.w);
-	vec3 glow = sum*((b-a)/(9.*off)*gain*.0060*mist*(.30+.95*storm_state.z));
+	vec3 glow = sum*((b-a)/(16.*off)*gain*.0060*mist*(.30+.95*storm_state.z));
 	vec3 behind = min(night_linear(textureLod(below,SCREEN_UV,0.).rgb),vec3(3.));
 	if (which==-1) glow *= AIR_TORCH;
 	glow *= 1.+AIR_EYES*.5*exp(-behind.g*9.);
