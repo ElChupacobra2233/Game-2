@@ -320,17 +320,22 @@ func sitter(on: bool) -> void:
 		_sitter = null
 		return
 	var chair: Node3D = station.operator_chair
-	chair._loose = chair.HOME
-	chair._yaw = -PI/2.
-	chair._spin = 0.
-	chair._speed = Vector2.ZERO
-	chair._place(0.)
+	_hold()
 	_sitter = People.cardigan(self,Vector3(chair.HOME.x,.475,chair.HOME.y),PI/2.,{"on":"desk","light":"air"})
 	for part: MeshInstance3D in _sitter.find_children("*","MeshInstance3D",true,false): part.layers = 1
 	for cloth in _sitter.materials:
 		cloth.shader = preload("res://town/hub/cloth.gdshader")
-		# The model is one undyed piece. From the booth it is only an outline before the map.
-		cloth.set_shader_parameter("dye",Vector3(.105,.080,.062))
+		# The model is one undyed piece. From the booth it is little more than an outline.
+		cloth.set_shader_parameter("whole",1.)
+
+func _hold() -> void:
+	var chair: Node3D = station.operator_chair
+	chair._loose = chair.HOME
+	chair._yaw = -PI/2.
+	chair._spin = 0.
+	chair._speed = Vector2.ZERO
+	chair._blend = 0.
+	chair._place(0.)
 
 ## Where the voice of somebody next door comes from. INF when nobody of that name is in.
 func head(id: String) -> Vector3: return waiting.heads.get(id,Vector3.INF)
@@ -359,6 +364,7 @@ func frame(dt: float) -> void:
 		_lamp.set_shader_parameter("lit",Vector3(1.9,.86,.16)*_burn)
 	_turning = maxf(0.,_turning-dt)
 	if station.get("_footprints") and not _state.is_empty(): station._footprints.visible = _prints
+	if is_instance_valid(_sitter): _hold()
 	waiting.frame(dt)
 	ending.frame(dt)
 	south.frame(dt)

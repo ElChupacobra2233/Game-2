@@ -41,8 +41,14 @@ func run() -> void:
 	for i in 3: await process_frame
 	if OS.get_environment("TITLE")!="":
 		# The title once, as a player first sees it.
-		for i in 90: await process_frame
+		RenderingServer.render_loop_enabled = false
+		for i in 150:
+			OS.delay_msec(20)
+			await process_frame
+		RenderingServer.force_draw(true,.02)
+		RenderingServer.force_draw(true,.02)
 		root.get_texture().get_image().save_png(dir+"title.png")
+		RenderingServer.render_loop_enabled = true
 	game.begin({},true)
 	game.curtain = 0
 	for key in ["intro_timer","help_timer","task_timer"]: game.hud.set(key,0.)
@@ -203,12 +209,13 @@ func shot(title: String) -> void:
 		chair._blend = 1.
 		chair._place(0.)
 		chair._lap.visible = false
-	if not west.is_empty() and west[2]=="1":
-		# Out there nobody holds the chair at the desk.
-		game.station.operator_chair._blend = 0.
-		game.station.operator_chair._place(0.)
 	for i in 2: await physics_frame
 	for i in 3: await process_frame
+	if not west.is_empty():
+		# Nobody sits at the desk now. What moves has to be told to the renderer.
+		if hub: hub.frame(0.)
+		game.station.operator_chair._lap.visible = false
+		for part: Node3D in game.station.operator_chair.find_children("*","Node3D",true,false): part.force_update_transform()
 	if flash: game.storm._set_flash(1.)
 	load("res://world/room.gd").adapt(20.)
 	RenderingServer.force_draw(true,.02)
