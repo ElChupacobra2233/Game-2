@@ -1318,7 +1318,8 @@ func _process(delta: float) -> void:
 		_level("weather", _vol_weather * _duck)
 	var ear := _listener()
 	_hall = lerpf(_hall, smoothstep(3.72, 5.36, ear.z), 1.0 - exp(-5.0 * delta))
-	_home = move_toward(_home, 0. if there.away else 1., delta / .3)
+	if there._hold <= 0.:
+		_home = move_toward(_home, 0. if there.away else 1., delta / .3)
 	_service_mix(ear, delta)
 	_reflections.wet = there.reverb() if there.away else 0.105 + 0.155 * _hall
 	there.frame(delta)
