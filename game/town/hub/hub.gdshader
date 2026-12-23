@@ -8,6 +8,7 @@ shader_type spatial;
 // COLOR.a, its stuff in UV.x, roughness and metal in UV2.
 uniform sampler2D grit : filter_linear_mipmap, repeat_enable;	// 128 mm of close detail.
 uniform vec3 lit = vec3(0.);		// What a lens, a bar or a lamp shade gives off.
+uniform float gain = 1.;			// Lighter paint, for what must be found in a dark corner.
 uniform float dusk = 1.;			// People in a dark doorway keep less of the room.
 varying vec3 part;
 varying vec3 face;
@@ -36,7 +37,7 @@ void fragment() {
 	vec4 pores = (textureGrad(grit,at*7.8125,dx*7.8125,dy*7.8125)*2.-1.)*near;
 	float patchy = textureGrad(grit,at.yx*1.31+.17*stuff,dx.yx*1.31,dy.yx*1.31).z;
 	vec4 shade = clamp(COLOR,0.,1.);
-	vec3 colour = room_linear(shade.rgb);
+	vec3 colour = min(room_linear(shade.rgb)*gain,vec3(.86));
 	float arris = 1.-shade.a, rough = UV2.x, metal = UV2.y, cavity = 1.;
 	vec2 slope = vec2(0.);
 	vec3 glow = vec3(0.);

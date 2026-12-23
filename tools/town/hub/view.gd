@@ -129,11 +129,21 @@ func obey(line: String) -> void:
 		"night":
 			game.begin_night()
 			hub = game.host.hub
+			game.curtain = 0.
+			game.hud.visible = false
 			live = true
 		"do": game.use(bits[1])
 		"act": game.shift.act(bits[1])
 		"tick":
 			for i in ceili(bits[1].to_float()*20.):
+				if game.dialogue.busy() and not game.dialogue.current.is_empty(): game.dialogue.remaining = minf(game.dialogue.remaining,.05)
+				game.host.frame(.05)
+			tell()
+		# until TEXT: lets the night pass until its goal begins like that.
+		"until":
+			var goal := line.substr(6)
+			for i in 6000:
+				if game.shift.goal().begins_with(goal) and not game.dialogue.busy(): break
 				if game.dialogue.busy() and not game.dialogue.current.is_empty(): game.dialogue.remaining = minf(game.dialogue.remaining,.05)
 				game.host.frame(.05)
 			tell()
@@ -152,6 +162,8 @@ func shot(title: String) -> void:
 		hub.frame(0.)
 	var light: SpotLight3D = game.player.torch
 	light.visible = torch
+	game.curtain = 0.
+	game.hud.visible = false
 	if torch: light.get_parent().global_transform = root.get_camera_3d().global_transform
 	for i in 2: await physics_frame
 	for i in 3: await process_frame

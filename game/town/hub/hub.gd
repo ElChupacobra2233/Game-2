@@ -174,12 +174,14 @@ func _desk() -> void:
 # --- Where the room turns into the hall ---------------------------------
 
 func _hooks() -> void:
-	var board := put(self,"hook_board",Vector3(1.150,1.47,3.976),PI)
+	var board := put(self,"hook_board",Vector3(1.150,1.47,3.976),PI,false,"board")
+	stuff(SOLID,false,"board").set_shader_parameter("gain",1.7)
 	board.name = "HookBoard"
-	var torch := put(board,"flashlight",Vector3(-.055,.134,.0465))
+	var torch := put(board,"flashlight",Vector3(-.055,.134,.0465),0.,false,"hook")
 	torch.rotation = Vector3(0,.22,.03)
 	touch(board,"flashlight",Vector3(-.055,.05,.05),Vector3(.09,.27,.09))
-	var radio := put(board,"handset",Vector3(.052,-.107,.044))
+	var radio := put(board,"handset",Vector3(.052,-.107,.044),0.,false,"hook")
+	stuff(SOLID,false,"hook").set_shader_parameter("gain",2.6)
 	radio.name = "Handset"
 	touch(board,"handset",Vector3(.052,.02,.05),Vector3(.09,.30,.08))
 

@@ -4,13 +4,15 @@ extends Node3D
 const Room := preload("res://world/room.gd")
 const HALL := "res://town/hub/hall.gdshader"
 const HALL_LAYER := 64
-const MORNING := ["dawn","kit","out"]
+const MORNING := ["dawn","kit","open","out","black"]
 ## Where the gap is: the edge of the door next door, as seen from the hall.
 const GAP := Vector3(.930,1.50,5.270)
-## Every window with its middle, its size and the way it looks, a hand's breadth
-## behind the glass.
+const FOG := preload("res://town/hub/fog.gdshader")
+## How bright the sky of the room gets, in the measure of world/room.gd.
+const SKY := 4.6
 var hub
 var _panes: Array[ShaderMaterial] = []
+var _fog: Array[MeshInstance3D] = []
 var _day := 0.
 var _stuffs := {}
 var _pull := 0.
@@ -26,6 +28,33 @@ func build(owner_) -> void:
 	_cord = hub.put(self,"cord",GAP,-PI/2.)
 	hall(_cord)
 	hub.touch(_cord,"cord",Vector3(0,-.12,.07),Vector3(.14,.40,.12))
+	_windows()
+
+## Gray panes right behind every window, and one on the pane of the south door.
+func _windows() -> void:
+	for body: Node in hub.station.find_children("*","CollisionObject3D",true,false):
+		if body.get_meta("action","")!="window": continue
+		for shape in body.find_children("*","CollisionShape3D",true,false):
+			if shape.shape is BoxShape3D and shape.shape.size.y>.4: _pane(body,Vector2(shape.shape.size.x,shape.shape.size.y),shape.position+Vector3(0,0,-.075),1)
+	_pane(hub.station.threshold.front,Vector2(.782,.782),Vector3(0,1.604,.052),HALL_LAYER)
+
+func _pane(parent: Node3D, size: Vector2, at: Vector3, layer: int) -> void:
+	var part := MeshInstance3D.new()
+	var mesh := QuadMesh.new()
+	mesh.size = size
+	part.name = "Fog"
+	part.mesh = mesh
+	part.layers = layer
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var made := ShaderMaterial.new()
+	made.shader = FOG
+	made.render_priority = 3
+	part.material_override = made
+	part.visible = false
+	add_child(part)
+	part.global_transform = parent.global_transform*Transform3D(Basis.IDENTITY,at)
+	_panes.append(made)
+	_fog.append(part)
 
 ## Puts a thing into the light of the hall.
 func hall(thing: Node3D) -> void:
@@ -60,3 +89,17 @@ func frame(dt: float) -> void:
 	_cord.position.y = GAP.y-.055*sin(minf(1.,_pull*1.4)*PI)
 	var day := 1. if _finale in MORNING else 0.
 	_day = move_toward(_day,day,dt/9.) if dt>0. else day
+	for i in _fog.size():
+		_fog[i].visible = _day>.002
+		if _day>.002: _panes[i].set_shader_parameter("day",smoothstep(0.,1.,_day)*.97)
+	# The lamp on the desk looks pale because the windows do not. Room only tells
+	# the shaders when something has changed, so this comes after it every time.
+	if _day>.002: _sky(smoothstep(0.,1.,_day))
+	elif _last!=Vector4.ZERO:
+		RenderingServer.global_shader_parameter_set("room_power",Room._power)
+		_last = Vector4.ZERO
+
+func _sky(day: float) -> void:
+	var power: Vector4 = Room._power
+	_last = power
+	RenderingServer.global_shader_parameter_set("room_power",Vector4(power.x*(1.-.35*day),power.y,maxf(power.z,SKY*day),power.w))
