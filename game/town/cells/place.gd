@@ -118,9 +118,9 @@ const STOCKS := {	# Colour, what is under it, roughness, metal, kind and wear of
 	"block":["a9aa94","5f7263",.66,0.,1,.5],"concrete":["77746d","77746d",.80,0.,2,.5],"slab":["9a978c","9a978c",.92,0.,3,.5],
 	"bars":["62706a","6e3a28",.40,0.,0,.40],"iron":["2a2725","2a2725",.55,.6,4,1.],"zinc":["8f9290","8f9290",.42,.8,4,.7],
 	"steel":["a19d95","a19d95",.30,.9,4,.6],"brass":["a5803f","a5803f",.34,.9,4,.0],"enamel":["6d736e","8a8478",.40,0.,0,.25],
-	"ticking":["a39c8c","a39c8c",.95,0.,6,.5],"wool":["4b4d4e","4b4d4e",.98,0.,5,.5],
+	"ticking":["a39c8c","a39c8c",.95,0.,6,.5],"wool":["85888b","85888b",.98,0.,5,.5],
 	"plaster":["aaa58f","66705f",.78,0.,7,.5],"lino":["6f6a59","4d5147",.38,0.,8,.5],"oak":["6e4a2a","6e4a2a",.48,0.,9,.5],
-	"pine":["94754c","94754c",.62,0.,9,.4],"brick":["6d3b2c","6d3b2c",.55,0.,10,.5],"canvas":["6f6750","6f6750",.93,0.,11,.5],
+	"pine":["94754c","94754c",.62,0.,9,.4],"fence":["7d776c","7d776c",.42,0.,9,.4],"brick":["6d3b2c","6d3b2c",.55,0.,10,.5],"canvas":["6f6750","6f6750",.93,0.,11,.5],
 	"cloth":["3b3d40","3b3d40",.95,0.,11,.5],"rubber":["1b1b1b","1b1b1b",.55,0.,13,.5],"porcelain":["c9c4b4","c9c4b4",.16,0.,13,.5],
 	"chrome":["b9b8b4","b9b8b4",.14,1.,4,.1],"copper":["a25b33","a25b33",.32,.9,4,.2],"lead":["7f8183","7f8183",.62,.15,13,.3],
 	"prints_office":["ffffff","ffffff",.75,0.,12,0.],"prints_outside":["ffffff","ffffff",.60,0.,12,0.]}
@@ -151,8 +151,9 @@ func _goods() -> void:
 	pane.albedo_color.a = .10
 	pane.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	# What the sky and the wet street leave on a wall at night. Inside there is less of it.
-	for key in ["brick","concrete","zinc","leaf"]:
-		if _mat.has(key): _mat[key].set_shader_parameter("ambient",Vector3(.030,.036,.050))
+	for key in ["brick","concrete","zinc","fence"]:
+		_mat[key].set_shader_parameter("ambient",Vector3(.030,.036,.050)*(16. if key=="fence" else 1.))
+	for key in ["fence","zinc"]: _mat[key].set_shader_parameter("sky",.55)
 	for key in ["oak","pine","plaster","lino","prints_office","enamel","canvas","porcelain","chrome","prints_outside"]:
 		_mat[key].set_shader_parameter("ambient",Vector3(.010,.012,.017))
 	_finish("deadglass","8c9088",.10)
@@ -164,7 +165,7 @@ func _goods() -> void:
 		for part: MeshInstance3D in kit.find_children("*","MeshInstance3D",true,false):
 			var label := part.name.split("__")
 			if not _models.has(label[0]): _models[label[0]] = []
-			_models[label[0]].append(["prints_"+title if label[1]=="prints" else "blue" if label[0]=="bluelamp" and label[1]=="glow" else label[1],part.mesh])
+			_models[label[0]].append(["prints_"+title if label[1]=="prints" else "blue" if label[0]=="bluelamp" and label[1]=="glow" else "fence" if label[0]=="fence" and label[1]=="pine" else label[1],part.mesh])
 		kit.free()
 
 ## What throws a shadow worth its six draws for every lamp.

@@ -2,6 +2,12 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_schlick_ggx, ambient_light_disabled;
 // Everything solid in the cells. COLOR is what the tracer found: how much of the
 // surroundings a point sees, and in alpha how exposed it is.
+#include "res://world/torch.gdshaderinc"
+// What of the flashlight arrives in rooms this pale, and where its brightness bends.
+const float TORCH_GAIN = .95;
+const float TORCH_BEND = 1.15;
+uniform float sky = 0.;		// Only for what stands in the open: the night on every upper edge.
+varying vec3 there;
 uniform vec3 tint : source_color = vec3(.5);
 uniform vec3 below : source_color = vec3(.3);	// Under the chip, or the dado of a wall.
 uniform float rough = .6;
@@ -22,7 +28,8 @@ varying float level;
 void vertex() {
 	at = VERTEX;
 	out_there = NORMAL;
-	level = (MODEL_MATRIX*vec4(VERTEX,1.)).y;
+	there = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	level = there.y;
 }
 
 vec4 lay(vec3 p, vec3 w, float size) {
@@ -87,16 +94,13 @@ void fragment() {
 		rise = (near.g-.5)*.0003-near.a*.0002;
 	} else if (kind==5) {
 		vec2 q = w.x>.5 ? at.zy : (w.y>.5 ? at.xz : at.xy);
-		vec3 wool = texture(grain,q/.11).rgb;
-		rise = (wool.g-.5)*.0011;
-		// Two woven stripes near the hem and the cotton shows where it is thin.
-		base = mix(base,vec3(.055,.056,.062),smoothstep(.012,.008,abs(abs(at.y+.36)-.035)));
-		base *= .62+.60*wool.g;
-		// Years of hands and damp: lighter where it is worn, a brown tide line above the wet.
-		base *= mix(1.,1.18,smoothstep(.45,.9,broad.g)*.6);
-		base = mix(base,base*vec3(.72,.62,.50),.6*smoothstep(.35,.85,broad.r)+.5*smoothstep(.05,.0,abs(at.y-cells_river-.26-.14*(near.r-.5))));
+		// Plain gray wool. The threads are only there for somebody with his nose in it.
+		vec2 yarn = sin(vec2(q.x+q.y,q.x-q.y)*2100.)*(1.-smoothstep(.0004,.0012,foot));
+		rise = (yarn.x*yarn.y)*.00008+(texture(grain,q/.31).g-.5)*.0005;
+		base *= 1.+.10*yarn.x*yarn.y;
+		base *= .90+.20*broad.r;
 		base = mix(base,base*.42,smoothstep(.10,-.10,at.y-cells_river-.10*(near.r-.2)));	// It drinks.
-		soil = .3*broad.r;
+		soil = 0.;
 	} else if (kind==7) {
 		float dado = smoothstep(-.001,.001,1.10+.003*(near.r-.5)-at.y);
 		float line = smoothstep(.022,.020,abs(at.y-1.10));
@@ -172,5 +176,26 @@ void fragment() {
 	METALLIC = m;
 	SPECULAR = kind==5 || kind==12 ? .12 : .5;
 	// Light that has been round the room, traced by bounce.py.
-	EMISSION = base*(ambient*COLOR.rgb+UV2.x*bulb+UV2.y*blue);
+	vec3 up = normalize(out_there);
+	EMISSION = base*(ambient*COLOR.rgb+UV2.x*bulb+UV2.y*blue+torch_return(there,up)*TORCH_GAIN*COLOR.rgb
+		+sky*(max(up.y,0.)+(kind==9 ? .10+.55*smoothstep(1.75,2.06,at.y)*smoothstep(.2,.7,broad.r+near.r*.4) : 0.))*vec3(.55,.70,1.));
+}
+
+// Lambert and GGX for every lamp. Only the flashlight brings a beam of its own.
+void light() {
+	vec3 falls = LIGHT_COLOR*ATTENUATION/PI;
+	if (torch_is(SPECULAR_AMOUNT)) {
+		falls = torch_falling(there)*torch_shade(there,ATTENUATION)*TORCH_GAIN;
+		falls /= 1.+TORCH_BEND*max(falls.r,falls.g);
+	}
+	float nl = max(dot(NORMAL,LIGHT),0.);
+	DIFFUSE_LIGHT += falls*nl;
+	vec3 h = normalize(VIEW+LIGHT);
+	float nh = max(dot(NORMAL,h),0.), nv = max(dot(NORMAL,VIEW),1e-3), vh = max(dot(VIEW,h),0.);
+	float a = max(ROUGHNESS*ROUGHNESS,.004);
+	float d = nh*nh*(a*a-1.)+1.;
+	float k = a*.5;
+	float shine = min(a*a/(d*d)*.25/((nl*(1.-k)+k)*(nv*(1.-k)+k)),40.);
+	vec3 f0 = mix(vec3(kind==5 || kind==12 ? .008 : .04),ALBEDO,METALLIC);
+	SPECULAR_LIGHT += falls*nl*shine*(f0+(1.-f0)*pow(1.-vh,5.));
 }
