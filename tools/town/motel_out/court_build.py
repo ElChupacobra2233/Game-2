@@ -331,6 +331,9 @@ def building(dry, wet, glass, curtain16, lit1):
         c = d+side(d)*(OPEN[0]+OPEN[1])*.5
         six = i == 5
         if not six: window(dry, glass, dry, c, *OPEN[2:], False)
+        else:       # The sill is of the house, the window of the room.
+            dry.data = (STONE, 0.)
+            dry.bar((c-.775, .880, WALL-.010), (c+.775, .880, WALL-.010), .12, .05, "walk", round_=.008)
         window(dry, glass, curtain16 if six else dry, c, UPPER+4*1.45/7, UPPER+10*1.45/7, True, (c-.25, UPPER+1.25) if six else None)
         door(dry, d, 0., i+1, not six)
         door(dry, d, UPPER, i+11)
