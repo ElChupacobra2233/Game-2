@@ -249,7 +249,11 @@ func _interface() -> void:
 		layer.add_child(panel)
 		panel.command.connect(_command)
 		panel.adjustment.connect(_adjust)
-	feed.visibility_changed.connect(func(): resolution.limit(feed.LINES if feed.is_visible_in_tree() else 0.))
+	feed.visibility_changed.connect(func():
+		# The receiver takes the camera's picture as it is. No lens stands before that.
+		film.visible = not feed.is_visible_in_tree()
+		taken.visible = film.visible
+		resolution.limit(feed.LINES if feed.is_visible_in_tree() else 0.))
 	documents.pin_at.connect(_pin)
 	documents.approach_at.connect(_approach)
 	documents.changed_notes.connect(_write_note)
@@ -345,7 +349,9 @@ func _apply() -> void:
 	sound.levels(prefs.master,prefs.ambience,prefs.speech,prefs.effects)
 	vignette.set_shader_parameter("amount",0.021 if prefs.grain else 0.0)
 	vignette.set_shader_parameter("soft",0. if prefs.contrast else 1.)
-	if is_instance_valid(feed): feed.material_fx.set_shader_parameter("reduced",prefs.flash_reduce)
+	if is_instance_valid(feed):
+		feed.material_fx.set_shader_parameter("reduced",prefs.flash_reduce)
+		feed.material_fx.set_shader_parameter("film",documents.film)
 	if is_instance_valid(relay): relay.reduced_flashes=prefs.flash_reduce
 	for light in shadows:
 		if light==player.torch: light.casts(prefs.shadows)
