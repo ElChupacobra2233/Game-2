@@ -75,9 +75,9 @@ def switchboard():
     x, _, z = board.at(board.LIT)
     prints = shop.fixture("prints")
     prints.add("print", label("key_plate", .100).move(x+.130, 1.262, z+.0165))
-    strips = [("dispatch", 10, 4), ("fir_bend", 0, 4), ("mill_orchards", 5, 4), ("packing_co", 14, 4), ("school", 0, 0), ("sheriff", 5, 0), ("county_hospital", 10, 0), ("grange_hall", 15, 0)]
+    strips = [("dispatch", 10, 4), ("fir_bend", 0, 4), ("mill_orchards", 5, 4), ("packing_co", 15, 4), ("school", 0, 0), ("sheriff", 5, 0), ("county_hospital", 10, 0), ("grange_hall", 15, 0)]
     for name, i, row in strips:
-        prints.add("print", label("strip_"+name, .078).move(x+board.LINE[i]+.033, board.ROWS[row]+.0318, z+.0006))
+        prints.add("print", label("strip_"+name, .078).move(x+board.LINE[i]+(.045 if name == "dispatch" else .033), board.ROWS[row]+.0318, z+.0006))
     # In the player's own hand, there as soon as a man has given his name. In the order of CALLERS.
     for k, man in enumerate((3, 6, 1, 5, 2, 4)):
         i, row = board.CALLS[k]

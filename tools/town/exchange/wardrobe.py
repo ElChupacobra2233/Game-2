@@ -799,7 +799,7 @@ WOOLS = {
     "fur": ("4a3322", 1., "chenille", .30, .75), "tweed": ("6d6351", 1., "upholstery", .26, .35), "scarf": ("b7a27c", .6, "bedlinen", .22, .30),
     "wool_green": ("37422e", 1., "blanket", .33, .40), "wool_grey": ("606267", 1., "blanket", .30, .40), "check": ("76563a", 1., "upholstery", .34, .35),
     "wool_char": ("34333a", 1., "blanket", .30, .40), "cardigan": ("88847a", 1., "knit", .20, .45), "lining": ("57473a", .55, "bedlinen", .35, .15),
-    "slicker": ("c9961c", .42, "bedlinen", .80, .10), "slicker_in": ("8f8259", .8, "bedlinen", .40, .10), "corduroy": ("4c3622", 1., "chenille", .12, .45),
+    "slicker": ("c9961c", .24, "bedlinen", .80, 0.), "slicker_in": ("8f8259", .8, "bedlinen", .40, .10), "corduroy": ("4c3622", 1., "chenille", .12, .45),
 }
 CLOTHS = {
     "coat_01": {0: ("wool_camel", "lining")}, "coat_02": {0: ("wool_teal", "lining")}, "coat_03": {0: ("wool_navy", "lining"), "button": "brass"},
@@ -816,7 +816,7 @@ def cloth_stocks(shop):
     for name, (hexa, rough, sheet, size, sheen) in WOOLS.items():
         want = linear(hexa)/np.maximum(np.asarray(known.get(sheet, [.25, .23, .2])), 1e-3)
         tint = np.where(want <= .0031308, want*12.92, 1.055*np.maximum(want, 1e-9)**(1/2.4)-.055)
-        shop.stock(name, laid(sheet, (size, size), tint=tint, rough=rough, by="uv", sheen=sheen, worn="8d877a"))
+        shop.stock(name, laid(sheet, (size, size), tint=tint, rough=rough, by="uv", sheen=sheen, worn="8d877a", wet=.85 if name == "slicker" else 0.))
 
 
 def eyes():

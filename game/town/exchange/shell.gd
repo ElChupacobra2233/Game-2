@@ -19,7 +19,10 @@ var _outer: Node3D		# And from the lot.
 var front: Node3D
 var _bar: StaticBody3D
 var _swing := 0.
+const HEM := Vector3(-.905,.585,-.47)
 var _coat: Node3D
+var _drop: MeshInstance3D
+var _hang := 0.		# Seconds that the drop has been there.
 var _water: Node3D
 var _hands: Array = []
 var _rest: Array[Basis] = []
@@ -119,6 +122,22 @@ func _doors() -> void:
 func _coats() -> void:
 	place._soft(self,Vector3(-.88,1.2,-2.73),Vector3(.3,1.2,4.3),"coats")
 	_coat = place.part("raincoat")
+	# The only thing here that is wet: every few seconds a drop lets go of the hem.
+	_drop = MeshInstance3D.new()
+	var bead := SphereMesh.new()
+	bead.radius = .0032
+	bead.height = .0085
+	bead.radial_segments = 6
+	bead.rings = 2
+	var water := StandardMaterial3D.new()
+	water.albedo_color = Color(.55,.50,.38)
+	water.roughness = .05
+	water.metallic_specular = .9
+	bead.material = water
+	_drop.mesh = bead
+	_drop.layers = place.LAYER
+	_drop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_drop)
 	place._soft(self,RAINCOAT,Vector3(.3,1.1,.34),"raincoat")
 
 func _clock() -> void:
@@ -127,6 +146,13 @@ func _clock() -> void:
 	for hand in _hands: _rest.append(hand.basis)
 
 func frame(dt: float) -> void:
+	_drop.visible = _coat.visible
+	if _coat.visible:
+		_hang = fmod(_hang+dt,2.7)
+		# It grows for two seconds, and then it is quick.
+		var fall := maxf(0.,_hang-2.2)
+		_drop.position = HEM-Vector3(0.,4.9*fall*fall,0.)
+		_drop.scale = Vector3.ONE*(clampf(_hang/2.,.05,1.) if _drop.position.y>.004 else .001)
 	var goal := 1.35 if place.opened else 0.
 	if not is_equal_approx(_swing,goal):
 		_swing = move_toward(_swing,goal,dt*1.1)

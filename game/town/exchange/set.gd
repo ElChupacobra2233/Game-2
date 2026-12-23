@@ -18,7 +18,7 @@ const FINISH := {
 	"wool_plum": {"kind":"laid","sheet":"blanket","size":Vector2(0.3,0.3),"tint":Vector3(0.79187,0.48524,0.55831),"rough":1,"relief":1,"by":"uv","thin":0,"sheen":0.4,"worn":"8d877a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"cardigan": {"kind":"laid","sheet":"knit","size":Vector2(0.2,0.2),"tint":Vector3(1.2292,1.3143,1.3557),"rough":1,"relief":1,"by":"uv","thin":0,"sheen":0.45,"worn":"8d877a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"wool_black": {"kind":"laid","sheet":"blanket","size":Vector2(0.3,0.3),"tint":Vector3(0.39288,0.36953,0.37342),"rough":1,"relief":1,"by":"uv","thin":0,"sheen":0.35,"worn":"8d877a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
-	"fur": {"kind":"laid","sheet":"chenille","size":Vector2(0.3,0.3),"tint":Vector3(0.52561,0.42687,0.37523),"rough":1,"relief":1,"by":"uv","thin":0,"sheen":0.75,"worn":"8d877a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
+	"fur": {"kind":"laid","sheet":"chenille","size":Vector2(0.3,0.3),"tint":Vector3(0.49399,0.39673,0.34131),"rough":1,"relief":1,"by":"uv","thin":0,"sheen":0.75,"worn":"8d877a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"tweed": {"kind":"laid","sheet":"upholstery","size":Vector2(0.26,0.26),"tint":Vector3(1.1146,1.1364,1.4355),"rough":1,"relief":1,"by":"uv","thin":0,"sheen":0.35,"worn":"8d877a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"scarf": {"kind":"laid","sheet":"bedlinen","size":Vector2(0.22,0.22),"tint":Vector3(0.91167,0.82505,0.68036),"rough":0.6,"relief":1,"by":"uv","thin":0,"sheen":0.3,"worn":"8d877a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"wool_green": {"kind":"laid","sheet":"blanket","size":Vector2(0.33,0.33),"tint":Vector3(0.6167,0.71667,0.52912),"rough":1,"relief":1,"by":"uv","thin":0,"sheen":0.4,"worn":"8d877a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
@@ -27,7 +27,7 @@ const FINISH := {
 	"wool_char": {"kind":"laid","sheet":"blanket","size":Vector2(0.3,0.3),"tint":Vector3(0.58751,0.57203,0.6459),"rough":1,"relief":1,"by":"uv","thin":0,"sheen":0.4,"worn":"8d877a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"water": {"kind":"glass","tint":Vector3(0.96,0.98,0.97),"rough":0.02,"haze":0,"cast":false},
 	"glow": {"kind":"glow","colour":Vector3(1,0.81176,0.57255),"group":0,"power":14,"cast":false},
-	"slicker": {"kind":"laid","sheet":"bedlinen","size":Vector2(0.8,0.8),"tint":Vector3(0.99998,0.76505,0.1689),"rough":0.42,"relief":1,"by":"uv","thin":0,"sheen":0.1,"worn":"8d877a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
+	"slicker": {"kind":"laid","sheet":"bedlinen","size":Vector2(0.8,0.8),"tint":Vector3(0.99998,0.76505,0.1689),"rough":0.24,"relief":1,"by":"uv","thin":0,"sheen":0,"worn":"8d877a","wear":1,"wet":0.85,"spin":0,"cast":true,"grit":0.5},
 	"slicker_in": {"kind":"laid","sheet":"bedlinen","size":Vector2(0.4,0.4),"tint":Vector3(0.71542,0.66506,0.49389),"rough":0.8,"relief":1,"by":"uv","thin":0,"sheen":0.1,"worn":"8d877a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
-	"corduroy": {"kind":"laid","sheet":"chenille","size":Vector2(0.12,0.12),"tint":Vector3(0.5388,0.4491,0.37523),"rough":1,"relief":1,"by":"uv","thin":0,"sheen":0.45,"worn":"8d877a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
+	"corduroy": {"kind":"laid","sheet":"chenille","size":Vector2(0.12,0.12),"tint":Vector3(0.50646,0.41758,0.34131),"rough":1,"relief":1,"by":"uv","thin":0,"sheen":0.45,"worn":"8d877a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 }
