@@ -81,7 +81,7 @@ func radiogram(frequency:String,options:Dictionary) -> void:
 	fill(shell,Rect2(0,0,4,422),Color("c48743"))
 	label(shell,"VHF    /    "+CHANNEL_NAMES[selected],Rect2(28,16,285,44),19,AMBER,MONO)
 	label(shell,frequency+" MHz",Rect2(290,16,218,44),19,AMBER,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
-	choice_list(shell,options,Rect2(26,80,486,246),"dark",19,48)
+	choice_list(shell,options,Rect2(26,80,486,246),"lamp",19,48)
 	button(shell,"close","Step back",Rect2(345,350,167,46),"plain",19,true)
 	focus_first()
 
@@ -97,7 +97,7 @@ func telephone(receiver:String,options:Dictionary,number:String="",hands:bool=tr
 	var title := "LINE  2" if receiver=="red" else "LINE  1"
 	label(p,title+"     /     "+(number if number else "INCOMING"),Rect2(25,13,369,40),17,AMBER,MONO)
 	card(p,Rect2(437,26,12,12),AMBER,6,3)
-	if choice_height>0: choice_list(p,options,Rect2(24,65,432,choice_height))
+	if choice_height>0: choice_list(p,options,Rect2(24,65,432,choice_height),"lamp")
 	button(p,"close","Hang up",Rect2(24,height-66,142,44),"primary",18,true)
 	focus_first()
 

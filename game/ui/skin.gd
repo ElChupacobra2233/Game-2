@@ -167,6 +167,10 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 			bg = Color.TRANSPARENT
 			hot = Color("ffffff12")
 			text_hot = AMBER
+		"lamp":
+			# Beside the lit desk only the red telephone is red.
+			bg = Color("1c2425")
+			hot = Color("7a4a1e")
 		"menu":
 			bg = Color.TRANSPARENT
 			hot = Color("b22c22")

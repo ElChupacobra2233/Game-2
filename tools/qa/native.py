@@ -235,7 +235,10 @@ def call_from_desk():
     capture('number',lambda im: phone_register(im) and dial_readback(im) == number and
             area(im,(840,474,916,550),green)>.11)
     key('Return')
-    capture('motel',lambda im: not phone_register(im) and area(im,(781,188,1197,227),red)>.42)
+    # What is chosen on the panel beside the telephone lies on a dark amber bar.
+    slate = lambda r,g,b: r<44 and g<50 and b<52
+    capture('motel',lambda im: not phone_register(im) and area(im,(781,188,1197,227),amber)>.42 and
+            area(im,(781,140,1120,184),slate)>.55)
     key('Escape')
     capture('returned',aimed_at_beige)
 
