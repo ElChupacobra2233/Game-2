@@ -118,7 +118,7 @@ def ground_sheets(n=1024):
     paved_n = smooth(20.5,18.6,ax+1.4*(b-.5))*smooth(24.,21.,d)
     edge = smooth(.15,1.3,d+1.1*(b-.5))
     paved = np.where(south,paved_s,paved_n)*edge
-    crumb = np.where(south,smooth(.46,.66,.6*a+.4*b),smooth(.56,.80,.6*a+.4*b)*.8)
+    crumb = np.where(south,smooth(.46,.66,.6*a+.4*b),smooth(.56,.80,.6*a+.4*b)*.30)		# Under half: ground_at lifts the water where two stand equal.
     crack = np.where(south,smooth(.36,.55,cloud(X,Z,5.,6,3)),smooth(.48,.62,cloud(X,Z,5.,7,3)))
     # The way in from the road: out of the south, over the yard, into the bay.
     way = np.exp(-((X+3.+.018*np.maximum(0.,Z-33.)**2)/3.)**4)*smooth(29.,33.,Z)*south
@@ -138,8 +138,14 @@ def ground_sheets(n=1024):
     crack = np.clip(paved*crack*(1.-gravel)*keep,0.,1.)
     # Water in whatever is low.
     low = .55*cloud(X,Z,6.5,9,2)+.30*cloud(X,Z,2.6,10,2)+.15*c
+    # In the court broad ones. Finer hollows run together.
+    low = np.where(south,low,.90*cloud(X,Z,6.5,9,1)+.10*cloud(X,Z,2.6,10,1))
     high = np.interp(low,[.30,.46,.56,.64,.74],[.36,.450,.492,.520,.545])
     high = np.where(south,high+.05*tracks+.012,high)
+    # Two that are meant: at the foot of the fir, and before the ice machine.
+    for x,z,w,l in ((7.4,-22.3,2.4,1.5),(1.6,-27.6,2.6,1.3)):
+        off = np.hypot((X-x)/w,(Z-z)/l)+.9*(low-.5)+.5*(b-.5)
+        high = np.maximum(high,np.interp(off,[0.,.75,1.,1.5],[.56,.53,.49,.40]))
     # Whoever arrives stands on the crown of the yard.
     high = mix(high,np.minimum(high,.455),south*np.exp(-((X-.4)/2.6)**4-((Z-24.6)/3.4)**4))
     high = high*paved+(1.-paved)*(.25+.30*tracks*way+.22*way*smooth(.5,.62,low))
@@ -147,7 +153,7 @@ def ground_sheets(n=1024):
     high = np.where(d<.5,np.minimum(high,.42),high)
     high = np.where(d<0.,.2,high)
     # Round every puddle the stones are soaked before the water covers them.
-    rim = np.exp(-((high-.468)/.034)**2)*paved*keep
+    rim = np.exp(-((high-.468)/.034)**2)*paved*keep*np.where(south,1.,.45)
     lie = np.dstack([high,np.clip(tracks*.95+paved*.25*smooth(.4,.7,c)+np.where(south,0.,paved*smooth(6.,2.,np.abs(d-7.))*.5)+.95*rim,0.,1.),leaves*keep,slab])
     gravel,mud,grass = gravel*keep,np.clip(mud+tracks*(1.-paved)*.6+.30*smooth(.47,.54,high)*paved,0.,1.)*keep,grass*keep*(1.-tracks)
     for label,sheet in (("stuff",np.dstack([crack,gravel*(1.-leaves),mud,grass])),("lie",lie)):
