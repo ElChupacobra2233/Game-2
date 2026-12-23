@@ -124,8 +124,8 @@ def by_hand(im,at,text,size,ink,seed,slant=0.,wide=1.,track=0.):
     c=np.array([int(ink[k:k+2],16) for k in (1,3,5)])
     return rgb(np.asarray(im)*(1.-a)+c*a)
 
-def make_tape():
-    """The card of Kit's cassette, 136 by 80 mm. Its window is cut out of it."""
+def make_tape(words='KIT / SAT / HANDOVER',hand=4471,wide=.84,pos=(1236,554),code='tape'):
+    """The card of the cassette, 136 by 80 mm. Its window is cut out of it."""
     im=Image.new('RGB',(512,290),'#c3b796')
     d=ImageDraw.Draw(im)
     # Printed in two inks, a hair out of register.
@@ -135,7 +135,7 @@ def make_tape():
     d.rounded_rectangle((20,16,62,60),5,outline='#8d3b26',width=3)
     txt(d,(41,38),'A',34,title,'#8d3b26')
     txt(d,(10,246),'C-90',17,title,'#3b3932','lm')
-    im=by_hand(im,(80,62),'KIT / SAT / HANDOVER',43,'#1d2338',4471,.20,.84,-1.6)
+    im=by_hand(im,(80,62),words,43,'#1d2338',hand,.20,wide,-1.6)
     # The gum has gone brown along the edge and a corner has come up.
     a=np.asarray(im).astype(float)
     v,u=np.mgrid[0:290,0:512]
@@ -147,7 +147,15 @@ def make_tape():
     d=ImageDraw.Draw(im)
     d.polygon([(484,0),(512,0),(512,22)],fill='#6d6044')
     d.polygon([(484,0),(512,22),(494,16)],fill='#dacfb0')
-    print_on(im,(1236,554),'tape',.5)
+    print_on(im,pos,code,.5)
+
+# The deck listens in on the red phone. In the new night that is all it does, and it
+# has a label and a card of its own. They lie this far below the old ones, and
+# fitting.gdshaderinc reads them there.
+INSTEAD=545
+def make_town():
+    slab('night_town',1226,475+INSTEAD,475,60,'RED LINE','#b7ad96','#311c19',43,sans)
+    make_tape('LAST CALL / LEAVE IN',2252,.84,(1236,554+INSTEAD),'tape_town')
 
 def make_blanks():
     im=Image.new('RGB',(484,289),'#e2bb68')
@@ -346,6 +354,8 @@ def make(save=False):
     if save:
         fonts()
         wood()
+        # Last of all, so that no older print gets other fibers.
+        make_town()
         atlas.save(OUT/'printshop.png')
 
 if __name__=='__main__':
