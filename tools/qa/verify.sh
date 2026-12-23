@@ -191,6 +191,7 @@ verify open_line_pad --fixed-fps 60 -s ../tools/qa/player/open_line.gd -- --pad 
 verify names_host --fixed-fps 60 -s ../tools/qa/names.gd -- unseen_hand between_two_sheets a_line in_one_go large_and_plain
 verify names_ring --fixed-fps 60 -s ../tools/qa/names.gd -- one_ring long_shift
 verify note_layout --fixed-fps 60 -s ../tools/map/typewriter.gd
+verify note_keys --fixed-fps 60 -s ../tools/qa/player/notebook.gd -- --size=1280x720
 verify note_stick --fixed-fps 60 -s ../tools/qa/player/notes_pad.gd -- --pad --size=1280x720
 verify plate_pad --fixed-fps 60 -s ../tools/qa/player/entry.gd -- --pad --size=1280x800
 verify switch_inputs --fixed-fps 60 -s ../tools/qa/player/change_device.gd
@@ -242,6 +243,7 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify full_authoring -s res://tests/campaign_authoring.gd
   verify two_callers -s res://tests/campaign_evidence.gd
   verify testimony --fixed-fps 60 -s res://tests/campaign_evidence_host.gd
+  verify note_links --fixed-fps 60 -s ../tools/qa/player/notebook.gd -- --extended --pad --size=1024x768
   verify note_transfer --fixed-fps 60 -s ../tools/qa/player/notes_pad.gd -- --pad --extended --size=1280x800
   verify acoustic_stamp -s res://tests/campaign_afterimage.gd
   verify acoustic_return --fixed-fps 60 -s res://tests/campaign_afterimage_host.gd

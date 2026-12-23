@@ -118,7 +118,7 @@ func exercise_scene() -> void:
 	check(book.journal_size==20,"Enlarge without typing a plus")
 	await font_step(false)
 	check(book.journal_size==18,"Reduce without typing a minus")
-	var first := book.journal_rows.get_children().filter(func(row): return row is Label and "15 NOV 1997" in row.text)
+	var first: Array = book.journal_rows.get_children().filter(func(row): return row is Label and "15 NOV 1997" in row.text)
 	check(first.size()==1 and first[0].get_line_count()==1,"Begin the night on one line")
 	check(game.items.notes==written and book.editor.text==written,"Keep two lines, spaces, digits and literal punctuation")
 	await frames(80)
