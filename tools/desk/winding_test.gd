@@ -93,7 +93,7 @@ func probe(state: Dictionary, side: String, eye: Vector3, target: Vector3, label
 				attached = attached and p.distance_to(jack)<.00004
 			elif i==turns*16:
 				attached = attached and p.distance_to(plug)<.00004
-			var coil := smoothstep(.036,.113,t)*(1.-smoothstep(.82,.90,t))
+			var coil := smoothstep(.040,.072,t)*(1.-smoothstep(.861,.893,t))
 			var outer := radius*coil+(.00384 if red else .00272)
 			# Enclose the full turn and the thickness of the rubber.
 			desk_gap = minf(desk_gap,oak_gap(p,outer))

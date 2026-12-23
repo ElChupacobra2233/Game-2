@@ -25,6 +25,7 @@ EYES = np.array([[x, y, z] for y in (.95, 1.25, 1.65) for x in np.linspace(-2.6,
 NEAR = EYES[(EYES[:, 1] > 1.2) | (np.hypot(EYES[:, 0], EYES[:, 2] - .3) < 1.5)]
 DESK = np.array([[-1.32, .7602, -.525], [1.32, .7602, -.525], [1.32, .7602, .535], [-1.32, .7602, .535]])
 BOTH_SIDES = ('Sheet',)
+PANES = ('KitDoor',)     # Hides nothing, see model.panes.
 CLEAR = .00012          # A face this near to another still counts as open.
 
 
@@ -49,6 +50,7 @@ def strip(objects, root, still, place, on_desk=False, rest=()):
         v, f, way, offset = [], [], [], 0
         for node in nodes:
             for mat, items in objects[node].items():
+                if mat in PANES: continue
                 for i, (pos, normal, _, _, faces) in enumerate(items):
                     if not len(faces): continue
                     xyz = place(node, pos)

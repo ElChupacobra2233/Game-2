@@ -14,6 +14,7 @@ origins = {}
 parents = {}
 tints = {}
 fine = 0.   # Largest error of a rounding in metres. At 0 a part gets all it asked for.
+panes = {'KitDoor'}   # Finishes one looks through. They neither hide nor shade.
 leads = set()   # Cables that have as many rings as their bends need.
 
 def rot_x(a):

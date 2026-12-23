@@ -139,7 +139,7 @@ func crossing(dial: bool, power: bool, seated: bool) -> void:
 			var local := sheet*p
 			var uv := Vector2(.5+local.x/chart.width,.5+local.z/chart.depth)
 			if not Rect2(Vector2.ZERO,Vector2.ONE).has_point(uv): continue
-			var coil := smoothstep(.036,.113,t)*(1.-smoothstep(.82,.90,t))
+			var coil := smoothstep(.040,.072,t)*(1.-smoothstep(.861,.893,t))
 			var outer := radius*coil+.00272
 			var delta := ((body*p)-Vector3(0.,.0123,0.)).abs()-Vector3(.0386,.0125,.0134)
 			bus_gap = minf(bus_gap,delta.max(Vector3.ZERO).length()-outer)

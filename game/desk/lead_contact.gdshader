@@ -12,10 +12,15 @@ vec3 support(float t) {
 void vertex() {
 	float t = UV.x;
 	vec3 center = support(t);
-	vec2 forward = support(t+.019).xz-support(t-.019).xz;
+	vec2 ahead = support(t+.019).xz-center.xz;
+	vec2 behind = center.xz-support(t-.019).xz;
+	vec2 forward = ahead+behind;
 	vec2 transverse = vec2(-forward.y,forward.x)/max(.000002,length(forward));
-	float coil = smoothstep(.026,.114,t)*(1.-smoothstep(.82,.915,t));
+	float coil = smoothstep(.034,.076,t)*(1.-smoothstep(.857,.905,t));
 	float radius = (.008+(red?.014:.012)*coil)*(red?1.:.805);
+	// In a tight bend a wide strip would fold over itself and lie there twice.
+	float turn = abs(atan(ahead.x*behind.y-ahead.y*behind.x,dot(ahead,behind)));
+	radius = min(radius,.44*(length(ahead)+length(behind))/max(turn,.01));
 	float sheet = stowed?0.:fold_at(center.xz).y;
 	float contact = 1.-smoothstep(.771,.801,center.y-sheet);
 	vec2 on_wood = 1.-smoothstep(vec2(1.295,.491),vec2(1.317,.499),abs(center.xz));

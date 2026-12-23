@@ -7,7 +7,7 @@ varying float occlusion;
 // Inverse arc length at equal intervals. Both travel and its derivative
 // are continuous, so the highlight follows a coil across interval edges.
 uniform vec2 winding[97];
-uniform vec2 loops = vec2(.05,.845);	// First and last turn that has a radius.
+uniform vec2 loops = vec2(.045,.872);	// First and last turn that has a radius.
 vec2 unroll(float turn) {
 	float q = turn*96.;
 	int i = min(95,int(q));
@@ -46,7 +46,7 @@ void vertex() {
 	float phase = law.x;
 	vec3 radial = u*cos(phase) + z*sin(phase);
 	vec3 crook = z*cos(phase) - u*sin(phase);
-	float coil = smoothstep(.036,.113,t)*(1.-smoothstep(.82,.90,t));
+	float coil = smoothstep(.040,.072,t)*(1.-smoothstep(.861,.893,t));
 	float slack = 1.-smoothstep(.34,1.96,length(plug-jack));
 	float radius = mix(.004,red?.00848:.0074,slack)*coil*law.z*(red?1.:.785);
 	float rate = 1./sample_at.y;
