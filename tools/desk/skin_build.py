@@ -334,8 +334,8 @@ def opened(name, rest_p, rest_n, closed, share, pose, arm, part=None):
 
 def held(name):
 	from skin_fit import mould_mesh
-	if name == "red": return [mould_mesh(1., -2.793)]
-	if name == "beige": return [mould_mesh(.785, -2.725)]
+	if name == "red": return [mould_mesh(1., -.45)]
+	if name == "beige": return [mould_mesh(.785, -.45)]
 	if name in ("point", "pencil"):
 		q = np.array([[-90., 0., -140.], [250., 0., -140.], [250., 0., 140.], [-90., 0., 140.]])
 		out = [(q, np.array([[0, 2, 1], [0, 3, 2]]))] if name == "pencil" else []

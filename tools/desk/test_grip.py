@@ -20,28 +20,38 @@ class RedGrip(Checks, TestCase):
 			self.assertLess(self.hand.girth(i, .85, 1), .72*self.hand.girth(i, .3, 0))
 		self.assertLess(self.hand.girth(3, .85, 1), .84*self.hand.girth(0, .85, 1))
 
-	def test_facing_in_the_red_grip(self):
-		# Operator eye measured in the right hand's frame at the end of the
-		# seated 44.5 degree pickup. A nail seen nearly edge-on reads as an
-		# extension of the finger in the game.
-		for v, n, uv, _ in self.hand.nails[:4]:
-			face = (uv[:, 1] >= 0.) & (np.abs(uv[:, 0]) < .86)
-			way = EYE-v[face]
-			way /= np.linalg.norm(way, axis=1)[:, None]
-			self.assertGreater(float((way*n[face]).sum(1).mean()), .19)
+	def _facing(self, i):
+		"""How squarely a nail looks at the operator, and its area as he sees it in square
+		millimetres. The eye was measured in the right hand's frame at the end of the seated
+		44.5 degree pickup."""
+		v, n, uv, f = self.hand.nails[i]
+		face = (uv[:, 1] >= 0.) & (np.abs(uv[:, 0]) < .86)
+		way = EYE-v[face]
+		way /= np.linalg.norm(way, axis=1)[:, None]
+		a, b, c = v[f[(uv[f, 1] >= 0.).all(axis=1)]].transpose(1, 0, 2)
+		eye = EYE-(a+b+c).mean(axis=0)/3.
+		return float((way*n[face]).sum(1).mean()), float(.5*np.cross(b-a, c-a).sum(axis=0)@(eye/np.linalg.norm(eye)))
 
-	def test_nail_coverage_on_the_held_line(self):
-		# The signed area facing the eye, in square millimetres. A plate of a
-		# grown hand has 80 to 130, no sliver and no shield.
-		for (v, _, uv, f), least in zip(self.hand.nails[:4], (72., 50., 43., 36.), strict=True):
-			a, b, c = v[f[(uv[f, 1] >= 0.).all(axis=1)]].transpose(1, 0, 2)
-			way = EYE-(a+b+c).mean(axis=0)/3.
-			area = .5*np.cross(b-a, c-a).sum(axis=0)@(way/np.linalg.norm(way))
-			self.assertGreater(float(area), least)
-			self.assertLess(float(area), 130.)
+	def test_fingers_go_over_the_far_side(self):
+		# Four plates in a row that face the eye belong to a hand lying flat on
+		# the set. Round the casting the last joints bend and the plates look away.
+		for i in range(4):
+			middle, distal = np.diff(self.hand.bones(i), axis=0)
+			bend = np.degrees(np.arccos(middle@distal/(np.linalg.norm(middle)*np.linalg.norm(distal))))
+			self.assertGreater(float(bend), 30.)
+			self.assertLess(float(bend), 50.)
+			self.assertLess(self._facing(i)[0], .35)
+
+	def test_thumb_nail_on_the_held_line(self):
+		# The thumb lies along the near side with its plate to the operator. A
+		# grown hand's has 120 to 190, no sliver and no shield.
+		facing, area = self._facing(4)
+		self.assertGreater(facing, .5)
+		self.assertGreater(area, 90.)
+		self.assertLess(area, 165.)
 
 	def test_closes_on_the_casting(self):
-		self._closes(mould(1., -2.793))
+		self._closes(mould(1., -.45))
 
 	def _closes(self, solid):
 		d = solid(self.hand.v)
@@ -55,7 +65,7 @@ class BeigeGrip(RedGrip):
 	def setUpClass(cls): cls.hand = Study("beige", "skin_beige.glb")
 
 	def test_closes_on_the_casting(self):
-		self._closes(mould(.785, -2.725))
+		self._closes(mould(.785, -.45))
 
 
 class Fist(Checks, TestCase):

@@ -17,7 +17,7 @@ from skin_pose import Pose, Skin
 KEPT = Path(__file__).with_suffix(".json")
 LEAN = Path(__file__).resolve().parents[2]/"build"/"skin"/"lean.npz"
 CUFF = np.array([-6., -1., 0.])*SCALE	# The joint of the sleeve, on the hand.
-EYE = np.array([-37.85, -187.54, -506.53])	# The operator's, from the right-hand grip.
+EYE = np.array([-63.97, -205.85, 494.41])	# The operator's, from the right-hand grip.
 
 
 def centre(i, share=.5):
@@ -35,32 +35,29 @@ SLEEVE = {
 def receiver(casting, roll, name):
 	a = np.radians(15.)
 	f = Fit([(-np.sin(a), 0., -np.cos(a)), (0., 1., 0.), (np.cos(a), 0., -np.sin(a))],
-		[(52, -2, 0, 54, 34), (56, -4, 0, 58, 36), (56, -5, 0, 60, 38), (54, -6, 0, 56, 36)], (22, -30, 20, 18, 30), (24, 35, 68), 8)
+		[(46, 2, 0, 58, 40), (54, -4, 0, 62, 42), (56, -5, 0, 62, 42), (52, -6, 0, 56, 38)], (-30, -40, -20, 15, 12), (24, 35, 68), 8)
 	f.solid = mould(casting, roll)
 	for i in range(4):
 		f.contact(pad(i, .52), .9, 1.)
 		f.contact(middle(i, .5), .5, .6)
 	f.contact(pad(4, .5), .9, 1.)
-	f.contact(centre(4), np.array([-30., -6., 27.])*[1., casting, casting], .035)
+	f.contact(centre(4), np.zeros(3), 0.)
 	f.contact(CUFF, np.array(SLEEVE[name][0]), .3)
 	arm = np.array(SLEEVE[name][1])
 
 	def lanes(pose, p):
 		x, m = p[[0, 2, 4, 6], 0], p[[1, 3, 5, 7], 0]
-		out = [.10*(x-[-24., -5., 12., 28.]), .12*(np.diff(m)-18.6), .10*(np.diff(x)-17.6)]
-		# The nails look towards the operator, not at the floor.
-		out.append(.030*(pose.fingers[:, [0, 3, 4]].sum(1)-[136., 143., 143., 135.]))
-		out.append([26.*min(-(pose.basis[:, 0]@arm)-.90, 0.)])
-		# The thumb lies against the side that faces the wrist, its pad turned to the fingers.
-		q = p[9]-p[8]
-		out.append(.09*np.minimum(q[[2]]-4., 0.))
-		return np.concatenate([np.ravel(a) for a in out])
+		# The thumb lies along the near side, its nail to the operator.
+		nail = unit(p[9]-p[8])@unit(EYE)
+		return np.concatenate([np.ravel(a) for a in [
+			.10*(x-[-25., -5.5, 12.5, 29.]), .12*(np.diff(m)-18.6), .10*(np.diff(x)-[18.4, 17.2, 17.2]),
+			[26.*min(-(pose.basis[:, 0]@arm)-.90, 0.), 5.*min(nail-.72, 0.), .05*max(pose.thumb[4]-24., 0.)]]])
 	f.aim(lanes)
 	return f
 
 
-def red(): return receiver(1., -2.793, "red")
-def beige(): return receiver(.785, -2.725, "beige")
+def red(): return receiver(1., -.45, "red")
+def beige(): return receiver(.785, -.45, "beige")
 
 
 def fist():

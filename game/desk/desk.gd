@@ -838,9 +838,11 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float, re
 	# of how the instrument is turned on the desk.
 	basis = basis*Basis(Vector3.UP,-p.side*.244)
 	if p.side>0.: basis = basis*Basis(Vector3.UP,PI)
+	p.held = basis
 	basis = (basis*(p.axis as Basis).inverse()).scaled(Vector3.ONE*p.casting)
 	var t := smoothstep(0.,1.,p.lift)
 	var move: Transform3D = p.body.global_transform * rest
+	p.hooked = move.basis*(p.axis as Basis)
 	# Clear the horns before carrying the mouth end across the set.
 	var turn := t
 	if p.side>0.:
