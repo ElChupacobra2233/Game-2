@@ -295,7 +295,7 @@ def owen():
     boots = np.minimum.reduce([melt([limb((.196, .15, s*.075), (.200, .045, s*.075), .050, .044), limb((.200, .034, s*.075), (.268, .030, s*.082), .040, .036)], .02) for s in (-1, 1)])
     boots = np.maximum(boots, -(g[..., 1]-.002)); legs = np.maximum(legs, -(coat+.004))
     f = Fixture("owen")
-    for d, stock, tone in ((coat, "fleece", (.115, .14, .20)), (legs, "denim", (.12, .155, .23)), (boots, "rubber", (.07, .085, .06))):
+    for d, stock, tone in ((coat, "fleece", (.065, .078, .115)), (legs, "denim", (.075, .10, .155)), (boots, "rubber", (.045, .055, .035))):
         p, t, normal, _ = marching_cubes(np.pad(d, 1, constant_values=1.), 0., spacing=(step,)*3); p = p+low-step
         f.add(stock, Mesh(p, normal/np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-9), t).shade(tone))
 

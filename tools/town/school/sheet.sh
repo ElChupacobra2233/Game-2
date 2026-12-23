@@ -2,6 +2,11 @@
 # Pictures of a list of places in the school, and all of them on one sheet.
 #   tools/town/school/sheet.sh shots [flags]
 here=$(cd "$(dirname "$0")/../../.." && pwd); out=$here/build/town/school/$1; mkdir -p "$out"
+# What was made since the last time has to be imported, or the pictures show the old one.
+mark=$here/build/town/school/imported
+if [ ! -e "$mark" ] || [ -n "$(find "$here/game/town/school" "$here/game/sound/town/school" -newer "$mark" ! -name '*.gd*' ! -name '*.import' -type f | head -1)" ]; then
+	godot --headless --path "$here/game" --import 2>&1 | grep "^ERROR"; touch "$mark"
+fi
 WALK_SIZE=${WALK_SIZE:-960x540} LP_NUM_THREADS=${LP_NUM_THREADS:-4} "$here/tools/town/walk.sh" "ride>school" --flags=school_called --script="$here/tools/town/school/$1.txt" --dir="../build/town/school/$1" --quiet | grep -E "^(FAIL|ERROR|WALK  (ok|NOT)|COST)"
 python3 - "$out" "$here/tools/town/school/$1.txt" <<'P'
 import sys,pathlib

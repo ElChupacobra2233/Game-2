@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[2]
 sys.path[:0] = [str(HERE), str(ROOT/"tools/kit")]
 import things
 from things import Mesh, box, join
-from shade import Shadow, spread, unit
+from shade import Shadow, cut, spread, unit
 
 PLAN = {k: things.plan(k) for k in ("FLOORS", "WALLS", "CEILINGS", "STILL")}
 BOY = np.array([-14.86, .17, 12.06])
@@ -78,8 +78,22 @@ def furnish():
     for name, x, y, z, turn in PLAN["STILL"]:
         for stock, meshes in things.shop.fixtures[name].parts.items():
             if stock == "wood" and name.split("_")[0] in ("rail", "cupboards", "table", "speaker", "counter", "stand", "cork", "board", "shelf"): stock = "wood_level"
-            parts.setdefault(stock, []).append(join(meshes).turn("y", turn).move(x, y, z))
+            whole = join(meshes)
+            if name == "cupboards": whole = finer(whole, .30)
+            parts.setdefault(stock, []).append(whole.turn("y", turn).move(x, y, z))
     return {k: join(v) for k, v in parts.items()}
+
+def finer(m, longest):
+    """Large faces need points in their middle, or there is no light on them."""
+    c, t = cut({"POSITION": m.p, "NORMAL": m.n, "e": m.e[:, None], "uv": m.uv, "tone": m.tone}, m.t, longest)
+    return Mesh(c["POSITION"], c["NORMAL"], t, c["e"][:, 0], c["uv"], c["tone"])
+
+def inwards(m, far=.014):
+    """Where the light of each corner is measured: a finger's breadth into its faces."""
+    mid = m.p[m.t].mean(1); s = np.zeros_like(m.p); n = np.zeros(len(m.p))
+    for k in range(3): np.add.at(s, m.t[:, k], mid); np.add.at(n, m.t[:, k], 1)
+    way = s/np.maximum(n, 1)[:, None]-m.p; long = np.linalg.norm(way, axis=1, keepdims=True); way[n == 0] = 0
+    return m.p+way*np.minimum(1, far/np.maximum(long, 1e-9))*.98
 
 def linear(c): return ((np.clip(c, 0, 1)+.055)/1.055)**2.4
 
@@ -141,13 +155,13 @@ def main():
     shut = [(m.move(-14.719, -.04, 12.28), linear(m.tone)) for m in door]; wide = [(m.turn("y", -104).move(-14.719, -.04, 12.28), linear(m.tone)) for m in door]
     body = [(nodes[k], colour[k]) for k in nodes]
     closed, opened = Room(body, others+shut), Room(body, others+wide)
-    p = np.concatenate([m.p for m in nodes.values()]); n = np.concatenate([m.n for m in nodes.values()]); paint = np.concatenate([np.broadcast_to(colour[k], m.p.shape) for k, m in nodes.items()])
-    seen = np.stack([direct(closed.shadow if i == 0 else opened.shadow, p, n, lamp)[0] for i, lamp in enumerate(LAMPS)], 1); say("direct light")
+    p = np.concatenate([m.p for m in nodes.values()]); look = np.concatenate([inwards(m) for m in nodes.values()]); n = np.concatenate([m.n for m in nodes.values()]); paint = np.concatenate([np.broadcast_to(colour[k], m.p.shape) for k, m in nodes.items()])
+    seen = np.stack([direct(closed.shadow if i == 0 else opened.shadow, look, n, lamp)[0] for i, lamp in enumerate(LAMPS)], 1); say("direct light")
     # Round the corners: red sign and open cupboard, three times back and forth.
-    first = np.zeros((len(opened.p), 2)); first[:len(p)] = np.stack([direct(opened.shadow, p, n, LAMPS[i])[1] for i in (2, 1)], 1)
+    first = np.zeros((len(opened.p), 2)); first[:len(p)] = np.stack([direct(opened.shadow, look, n, LAMPS[i])[1] for i in (2, 1)], 1)
     grey = opened.c.mean(1, keepdims=True); sent = first*grey/np.pi; near = np.zeros_like(first)
     for turn in range(3):
-        got, free = gather(opened, p, n, sent, 160 if turn == 2 else 64); near[:len(p)] = got; sent = (first/np.pi+near)*grey; say("round", turn+1, got.max(0).round(4), got.mean(0).round(6))
+        got, free = gather(opened, look, n, sent, 160 if turn == 2 else 64); near[:len(p)] = got; sent = (first/np.pi+near)*grey; say("round", turn+1, got.max(0).round(4), got.mean(0).round(6))
     at, out = 0, {}
     for k, m in nodes.items():
         q = slice(at, at+len(m.p)); at += len(m.p)
