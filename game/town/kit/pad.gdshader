@@ -1,0 +1,62 @@
+shader_type spatial;
+render_mode fog_disabled;
+// The pad on the kitchen table. For a flat sheet of .21 x .30 m whose UV runs
+// from 0 to 1 and whose v grows towards the reader. Both pictures come from
+// tools/town/kit/pad.py.
+#include "res://town/kit/stuff.gdshaderinc"
+uniform sampler2D page : source_color, filter_linear_mipmap_anisotropic, repeat_disable;	// pad_page.png
+uniform sampler2D relief : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;	// pad_relief.png: slope, slope, roughness, tea
+uniform float wet : hint_range(0.,1.) = 0.;
+
+const vec2 SIZE = vec2(210.,300.);	// Millimetres.
+
+float hash(vec2 p) {
+	vec3 q = fract(p.xyx*.1031);
+	q += dot(q,q.yzx+33.33);
+	return fract((q.x+q.y)*q.z);
+}
+
+float grain(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f*f*(3.-2.*f);
+	return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+}
+
+void fragment() {
+	vec2 on = UV*SIZE;
+	vec2 dx = dFdx(on), dy = dFdy(on);
+	float px = max(length(dx),length(dy));
+	vec3 paper = texture(page,UV).rgb;
+	vec4 made = texture(relief,UV);
+	// Fibres, as long as they are larger than a pixel.
+	float near = 1.-smoothstep(.10,.34,px);
+	float fibre = (grain(on*vec2(3.1,5.3))+grain(on.yx*vec2(6.7,2.9)+7.)-1.)*near;
+	paper *= 1.+.045*fibre;
+
+	// Tea. It has been where its hour has struck, and is darkest where it stops.
+	float front = (wet*.96-(made.a*255.-40.)/215.)*60.;
+	float soak = smoothstep(-1.,1.,front+fibre*.8)*step(.001,wet);
+	float rim = soak*exp(-max(front,0.)*.55);
+	float pool = grain(on*.11)*.6+grain(on*.31+4.)*.4;
+	paper *= mix(vec3(1.),vec3(.78,.63,.42)*(.90+.18*pool),soak);
+	paper *= 1.-rim*vec3(.15,.23,.30);
+
+	base = paper;
+	// Lead shines, and so do grease and a wet sheet.
+	rough = mix(made.b,min(made.b,.60),soak*.8);
+	mirror = vec3(mix(.040,.022,smoothstep(.45,.90,made.b)));
+	vec3 flat_ = NORMAL;
+
+	// The slopes along the sheet, turned with whatever the sheet lies on.
+	vec2 cockle = vec2(grain(on*.085+vec2(.5,0.))-grain(on*.085-vec2(.5,0.)),
+		grain(on*.085+vec2(0.,.5))-grain(on*.085-vec2(0.,.5)));
+	vec2 tilt = (made.rg*255./128.-1.)*.85-cockle*.10*soak;
+	vec3 vx = dFdx(VERTEX), vy = dFdy(VERTEX);
+	float turn = dx.x*dy.y-dx.y*dy.x;
+	if (abs(turn)>1e-9) {
+		vec3 side = normalize((vx*dy.y-vy*dx.y)*sign(turn));
+		vec3 down = normalize((vy*dx.x-vx*dy.x)*sign(turn));
+		flat_ = normalize(NORMAL+side*tilt.x+down*tilt.y);
+	}
+	KIT_FACE(flat_,1.)
+}

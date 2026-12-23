@@ -26,6 +26,11 @@ const SEAT := Vector3(-11.62,FLOOR,.55)	# The second chair at the table.
 const CREEP := .036			# How far it goes while nobody looks,
 const CREEPS := 6			# and how often,
 const AWAY := .62			# and where it stands when somebody has got up.
+const HERE := "res://town/kit/"
+const FLAME := STOVE+Vector3(.17,1.02,.12)
+const PENCIL := Vector3(TABLE.x+.02,TOP+.004,TABLE.z+.12)
+const BEAM := Vector3(.78,.92,30.9)		# The truck has one good head lamp.
+const BEAM_WAY := Vector3(-.03,-.035,-1.)
 const CAR := Vector3(.95,-1.62,-8.45)	# The middle of its windshield.
 
 var _parts := {}		# Everything that moves or changes.
@@ -45,13 +50,21 @@ var _out := 0.
 var _left := false
 var _idle := 0.
 var river
+var _dyes: Array[ShaderMaterial] = []
+var _roll := 0.
+var _read := 0.
 var _clock := 0.
 
 func build() -> void:
 	_palette()
 	_ground()
 	_things()
-	_gray()
+	_flame_and_lamp()
+	_gray_ground()
+	if ResourceLoader.exists(HERE+"kitchen.glb"): _put_in("kitchen",false)
+	else: _gray_kitchen()
+	if ResourceLoader.exists(HERE+"yard.glb"): _put_in("yard",true)
+	else: _gray_yard()
 	river = load("res://town/kit/river.gd").new()
 	add_child(river)
 	river.build(CAR,RIVER)
@@ -148,13 +161,128 @@ func _things() -> void:
 			["shirt","Uniform shirt"],["second_chair","Chair"],["car","Car"],["kit>ride","Get in the truck"]]:
 		named(each[0],each[1])
 
+# The models. -------------------------------------------------------------------
+
+## Nodes of a model that hang on something that moves. All others stay put.
+func _holder(name_: String) -> Node3D:
+	match name_:
+		"ChairTwo","Blanket","CupTwo": return _parts.chair
+		"ChairOne": return _parts.first_chair
+		"Cup","Tea": return _parts.cup
+		"KeyExchange": return _parts.old_key
+		"KeyHouse": return _parts.house_key
+		"Pencil": return _parts.pencil
+		"Gate": return _parts.gate
+		"Door": return _parts.leaf
+		"PotOne": return _parts.pot_1
+		"PotTwo": return _parts.pot_2
+		"PotThree": return _parts.pot_3
+		"PotFour": return _parts.pot_4
+		"PotFive": return _parts.pot_5
+	return self
+
+func _put_in(name_: String, outside: bool) -> void:
+	var finish := _dye("stuff",outside)
+	finish.set_shader_parameter("sheet",load(HERE+name_+"_sheet.png"))
+	finish.set_shader_parameter("relief",load(HERE+name_+"_relief.png"))
+	var model: Node3D = load(HERE+name_+".glb").instantiate()
+	for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+		var title := str(mesh.name)
+		var still := mesh.transform
+		mesh.owner = null
+		mesh.get_parent().remove_child(mesh)
+		_holder(title).add_child(mesh)
+		mesh.transform = still if _holder(title)==self else Transform3D(still.basis,Vector3.ZERO)
+		mesh.material_override = finish
+		mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		match title:
+			"PadFace":
+				mesh.material_override = _dye("pad",false)
+				mesh.material_override.set_shader_parameter("page",load(HERE+"pad_page.png"))
+				mesh.material_override.set_shader_parameter("relief",load(HERE+"pad_relief.png"))
+			"Tea","Spill":
+				mesh.material_override = _dye("tea",false)
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			"Panes":
+				mesh.material_override = _dye("pane",false)
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_parts[title] = mesh
+	model.free()
+
+func _dye(name_: String, outside: bool) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load(HERE+name_+".gdshader")
+	m.set_shader_parameter("outside",outside)
+	m.set_shader_parameter("flame_at",to_global(FLAME))
+	m.set_shader_parameter("beam_at",to_global(BEAM))
+	m.set_shader_parameter("beam_way",BEAM_WAY.normalized())
+	m.set_shader_parameter("beam",1.)
+	_dyes.append(m)
+	return m
+
+## Gas flames: one leaning cone for every hole of the burner.
+func _ring_of_fire(count: int, wide: float, tall: float, thick: float) -> MeshInstance3D:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in count:
+		var turn := Basis(Vector3.UP,TAU*i/count)*Basis(Vector3.BACK,-.62 if count>1 else 0.)
+		var foot := Basis(Vector3.UP,TAU*i/count)*Vector3(wide,0.,0.)
+		var rows := [[0.,.35],[.22,.95],[.45,1.],[.75,.62],[1.,.04]]
+		for j in rows.size():
+			for k in 9:
+				var round_ := Vector3(cos(TAU*k/8.),0.,sin(TAU*k/8.))
+				tool.set_normal(turn*(round_+Vector3.UP*.3).normalized())
+				tool.set_uv(Vector2(rows[j][0],float(i)/count))
+				tool.add_vertex(foot+turn*(round_*thick*rows[j][1]+Vector3.UP*tall*rows[j][0]))
+		var at := i*rows.size()*9
+		for j in rows.size()-1:
+			for k in 8:
+				var a := at+j*9+k
+				for m: int in [a,a+1,a+9,a+1,a+10,a+9]: tool.add_index(m)
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = tool.commit()
+	mesh.material_override = _dye("flame",false)
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mesh)
+	return mesh
+
+func _flame_and_lamp() -> void:
+	_parts.first_chair = _at(self,Vector3(-9.98,FLOOR,.52))
+	_parts.pencil = _at(self,PENCIL,0.,true)
+	_parts.burner = _bulb(self,FLAME,"7fa8ff",0.,7.,true)
+	_parts.flame = _ring_of_fire(24,.0265,.021,.0062)
+	_parts.flame.position = STOVE+Vector3(.17,.936,.12)
+	_parts.pilot = _ring_of_fire(1,.0,.011,.0035)
+	_parts.pilot.position = STOVE+Vector3(.17,.926,.12)
+	# The tea is still hot.
+	var steam := MeshInstance3D.new()
+	var veil := QuadMesh.new()
+	veil.size = Vector2(.13,.30)
+	steam.mesh = veil
+	steam.position = Vector3(0.,.23,0.)
+	steam.material_override = _dye("steam",false)
+	steam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_parts.cup.add_child(steam)
+	_parts.steam = steam
+	# The truck waits with its one good head lamp on.
+	var head := SpotLight3D.new()
+	head.position = BEAM
+	head.light_color = Color("ffe2b4")
+	head.spot_range = 48.
+	head.spot_angle = 24.
+	head.light_energy = 2.
+	add_child(head)
+	head.look_at(to_global(BEAM+BEAM_WAY),Vector3.UP)
+
 # Plain boxes, until each of them has its own model. ---------------------------
 
-func _gray() -> void:
+func _gray_ground() -> void:
 	_b(self,Vector3(0.,-.25,16.2),Vector3(4.8,.5,39.6),"arch")
 	_b(self,Vector3(-5.4,-.26,0.),Vector3(6.,.5,7.2),"khaki")
 	for side: float in [-1.,1.]: _b(self,Vector3(side*2.6,.8,19.8),Vector3(.4,1.6,32.4),"khaki")
 	_b(self,Vector3(.15,.95,33.6),Vector3(1.9,1.5,5.2),"enamel")
+
+func _gray_yard() -> void:
 	_b(self,Vector3(1.85,.5,29.),Vector3(.1,1.,.1),"oak")
 	_b(self,Vector3(1.85,1.1,29.),Vector3(.17,.22,.48),"enamel")
 	for i in 6: _b(self,Vector3(.3,-.155*(i+1)-.02+.155,-3.76-.28*i),Vector3(1.2,.04,.28),"oak")
@@ -168,11 +296,13 @@ func _gray() -> void:
 	_b(self,Vector3(-6.36,.09,.95),Vector3(.52,.18,1.38),"oak")
 	for z: float in [-2.15,.22,1.68,2.15]: _b(self,Vector3(-6.66,DECK+1.15,z),Vector3(.09,2.3,.09),"ivory")
 	_b(self,Vector3(-7.5,DECK+2.35,0.),Vector3(2.,.1,4.7),"iron")
-	var pots := ["box","box","box","box","box"]
 	for i in POTS.size():
 		var pot: Node3D = _parts["pot_%d" % (i+1)]
-		_c(pot,Vector3(0.,.12,0.),.12,.24,pots[i],false,.14)
+		_c(pot,Vector3(0.,.12,0.),.12,.24,"box",false,.14)
 	_b(_parts.house_key,Vector3.ZERO,Vector3(.05,.004,.02),"brass")
+	_b(_parts.leaf,Vector3(0.,1.02,-.45),Vector3(.045,2.04,.88),"oak")
+
+func _gray_kitchen() -> void:
 	# The house, with its two windows.
 	for each in [[Vector3(-8.4,DECK+1.3,-1.65),Vector3(.12,2.6,1.3)],[Vector3(-8.4,DECK+.5,-.55),Vector3(.12,1.,.9)],
 			[Vector3(-8.4,DECK+2.35,-.55),Vector3(.12,.5,.9)],[Vector3(-8.4,DECK+1.3,.20),Vector3(.12,2.6,.6)],
@@ -183,15 +313,12 @@ func _gray() -> void:
 		_b(self,each[0],each[1],"wainscot")
 	_b(self,Vector3(-10.53,FLOOR-.05,0.),Vector3(4.4,.1,3.6),"khaki")
 	_b(self,Vector3(-10.53,FLOOR+2.5,0.),Vector3(4.4,.1,3.6),"ivory")
-	_b(_parts.leaf,Vector3(0.,1.02,-.45),Vector3(.045,2.04,.88),"oak")
 	_b(self,Vector3(-11.38,FLOOR+.45,-1.39),Vector3(2.5,.9,.62),"wainscot")
 	_b(self,STOVE+Vector3(0.,.46,0.),Vector3(.76,.92,.64),"ivory")
-	_parts.flame = _c(self,STOVE+Vector3(.17,.95,.12),.075,.03,"tube")
-	_parts.pilot = _c(self,STOVE+Vector3(.17,.93,.12),.02,.02,"tube")
 	_b(self,TABLE+Vector3(0.,.72,0.),Vector3(1.04,.06,.72),"oak")
 	for x: float in [-.46,.46]:
 		for z: float in [-.3,.3]: _b(self,TABLE+Vector3(x,.35,z),Vector3(.05,.7,.05),"oak")
-	for node: Array in [[_at(self,Vector3(-9.98,FLOOR,.52)),1.],[_parts.chair,-1.]]:
+	for node: Array in [[_parts.first_chair,1.],[_parts.chair,-1.]]:
 		_b(node[0],Vector3(0.,.44,0.),Vector3(.40,.04,.40),"oak")
 		_b(node[0],Vector3(node[1]*.19,.68,0.),Vector3(.03,.45,.38),"oak")
 		for x: float in [-.17,.17]:
@@ -203,9 +330,6 @@ func _gray() -> void:
 	_b(_parts.old_key,Vector3.ZERO,Vector3(.07,.005,.025),"brass")
 	_b(self,Vector3(-9.85,FLOOR+1.42,1.66),Vector3(.20,.24,.10),"ivory")
 	_b(self,Vector3(-12.6,FLOOR+1.42,-.42),Vector3(.06,.74,.46),"khaki")
-	_parts.burner = _bulb(self,STOVE+Vector3(.17,1.10,.12),"7fa8ff",0.,7.,true)
-	_bulb(self,Vector3(-.4,.95,30.6),"ffe2b4",1.5,45.)
-	_bulb(self,Vector3(-3.,6.,2.),"6f86a4",.35,30.)
 
 ## What is always to be heard here. The river and the rain lie outside; indoors
 ## they come down through the roof.
@@ -327,6 +451,8 @@ func hints() -> Array: return [] if night.has("kit_done") else ["kitchen_1","kit
 # Every frame. -------------------------------------------------------------------
 
 func frame(dt: float) -> void:
+	if night.has("kit_pad"): _roll = minf(1.,_roll+dt/.55) if _roll>0. or _read>.84 else 0.
+	if night.has("kit_pad"): _read += dt
 	_clock += dt
 	_gate = move_toward(_gate,1. if night.has("kit_gate") else 0.,dt/1.5)
 	_sticks = maxf(0.,_sticks-dt)
@@ -414,8 +540,23 @@ func _pose() -> void:
 	_parts.old_key_zone.collision_layer = 1 if _parts.old_key.visible and _pour>.6 else 0
 	river.tell(RIVER+RISES*clampf(night.water,0.,1.),0. if night.has("kit_home") else 1.)
 	var burn := 1. if _burns() else 0.
-	_parts.flame.visible = burn>0.
-	_parts.burner.light_energy = 1.7*burn*(1.+.05*sin(_clock*11.)*sin(_clock*7.3)) if burn>0. else .10
+	var flicker := 1.+.045*sin(_clock*11.)*sin(_clock*7.3)+.02*sin(_clock*29.)
+	_parts.flame.visible = _flame>.02
+	_parts.flame.scale = Vector3(1.,.35+.65*_flame,1.)
+	_parts.pilot.visible = not night.has("kit_home")
+	_parts.burner.light_energy = 1.7*_flame*flicker if _flame>.02 else .025*float(_parts.pilot.visible)
+	_parts.steam.visible = _pour<.3
+	if "Tea" in _parts: _parts.Tea.visible = _pour<.45
+	if "Spill" in _parts:
+		_parts.Spill.visible = _pour>.35
+		_parts.Spill.material_override.set_shader_parameter("spread",smoothstep(.35,.85,_pour))
+	if "PadFace" in _parts: _parts.PadFace.material_override.set_shader_parameter("wet",smoothstep(.4,1.,_pour))
+	_parts.pencil.position = PENCIL+Vector3(-.10*_roll,0.,.0)
+	_parts.pencil.rotation = Vector3(-_roll*24.,0.,0.)
+	for m in _dyes:
+		m.set_shader_parameter("flame",_flame*flicker)
+		m.set_shader_parameter("pilot",1. if _parts.pilot.visible else 0.)
+		m.set_shader_parameter("clock",_clock)
 
 ## What the flags look like. Called after each step and after a load.
 func _show(now := false) -> void:
@@ -424,6 +565,8 @@ func _show(now := false) -> void:
 		_leaf = 1. if night.has("kit_door") else 0.
 		_pour = 1. if night.has("kit_cup") else 0.
 		_out = 1. if night.has("kit_done") else 0.
+		_roll = 1. if night.has("kit_pad") else 0.
+		_flame = 1. if _burns() else 0.
 	_parts.house_key.visible = _lift[2]>0. and not night.has("kit_key")
 	_parts.house_key_zone.collision_layer = 1 if _parts.house_key.visible else 0
 	_parts.cup_zone.collision_layer = 0 if night.has("kit_cup") else 1
