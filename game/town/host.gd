@@ -227,6 +227,7 @@ func recall(key: String, otherwise: Variant = null) -> Variant:
 # Beginning and loading. -------------------------------------------------------
 
 func _reset() -> void:
+	main.player.pad_stops = recall("touchpad",false)==true
 	picked = -1
 	asked = 0.
 	_leaves = 0.
@@ -1075,15 +1076,24 @@ func _practise(dt: float) -> void:
 	var by := absf(wrapf(view.x-_view.x,-PI,PI))+absf(view.y-_view.y)
 	_view = view
 	if main.modal!="" or player.cinematic or town.travelling or player.turning or fmod(player.seat_blend,1.)!=0.: return
-	if _times("arrows")==0 and player.touchpad_stops():
-		_count("arrows")
-		main.hud.message("If your touchpad stops while you walk: the arrow keys look around, too.")
+	_touchpad(player)
 	if _times("walk")==0 and player.velocity.length_squared()>.2:
 		_trod += dt
 		if _trod>.5: _count("walk")
 	if _times("look")==0 and by<.5:
 		_swept += by
 		if _swept>.7: _count("look")
+
+## Windows stops the touchpad of many a laptop as long as a key is held down. She is told once
+## what helps, and the game keeps in mind which kind of laptop this is.
+func _touchpad(player) -> void:
+	if player.pad_stops and player.mouse_follows() or not player.pad_stops and player.touchpad_stops():
+		player.pad_stops = not player.pad_stops
+		remember("touchpad",player.pad_stops)
+	main.menu.pad_stops = player.pad_stops
+	if player.pad_stops and _times("touchpad")==0:
+		_count("touchpad")
+		main.hud.message("If your touchpad stops while you walk: press %s twice and you keep walking. The arrow keys look around, too." % main.hud.keys.forward,9.)
 
 ## The story waits for a pin, or a place that has called has none yet.
 func _pin_wanted() -> bool: return main.shift.has_method("wants_pin") and main.shift.wants_pin()

@@ -2,6 +2,7 @@ extends "res://ui/options.gd"
 const TITLE = preload("res://ui/title.png")
 const NIGHT := "SOMEBODY’S COMING"	# The night that leaves the station.
 var help_page:=0
+var pad_stops := false	# See touchpad_stops() in dispatcher.gd.
 var in_hall:=false	# The title is seen from the doorway and not from the desk.
 const HAND := preload("res://ui/fonts/Caveat.ttf")
 const Slip := preload("res://ui/slip.gd")
@@ -337,6 +338,7 @@ func _help_tonight(k:Dictionary) -> void:
 		["Save the night",[k.save],["","In the pause menu"]],
 		["Load the saved night",[k.load],["","In the pause menu"]]
 	]
+	if help_page==1 and (pad_stops or not holds): rows.insert(1,["Keep walking, for a touchpad",["","Press",k.forward,"twice"],[]])
 	behind(Rect2(126,38,1028,644))
 	var p := card(self,Rect2(126,38,1028,644),DARK)
 	label(p,"CONTROLS",Rect2(42,16,341,72),48,CREAM,DISPLAY)
