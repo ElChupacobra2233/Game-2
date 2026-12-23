@@ -465,8 +465,13 @@ func _tab(id:String,caption:String,box:Rect2,here:bool,points:=16) -> Button:
 			var wide := BOLD.get_string_size(lines[i],HORIZONTAL_ALIGNMENT_LEFT,-1,points).x+15.
 			_tape(Rect2(box.get_center()+Vector2(-wide*.5,(i-(lines.size()-1)*.5)*(high+APART)-high*.5-1.),Vector2(wide,high+2.)),.5*sin(box.position.y*.7+i))
 	var tab := button(self,id,caption,box,("primary" if here else "paper") if plain else "tab",points,true)
-	if not plain: tab.add_theme_constant_override("line_spacing",APART)
-	if here and not plain: tab.add_theme_color_override("font_color",Color("fff6e0"))
+	if plain: return tab
+	tab.add_theme_constant_override("line_spacing",APART)
+	if here: tab.add_theme_color_override("font_color",Color("fff6e0"))
+	tab.material = _made_of(LIT)
+	tab.material.set_shader_parameter("least",.17)
+	lit.append(tab.material)
+	on_leaf.append(tab.material)
 	return tab
 
 func _mount_print(texture:Texture2D) -> void:

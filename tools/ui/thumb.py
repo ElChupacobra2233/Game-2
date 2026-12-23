@@ -15,9 +15,10 @@ in alpha, and what is left of the three on the page round it in red, green and
 blue. The alpha of that last one tells what lies in front of the page. The
 fingers go on behind it, and the game cuts them off where its page begins.
 
-    python tools/ui/thumb.py [--quick] [--hand]        then import the project
+    python tools/ui/thumb.py [--quick] [--hand | --again]        then import the project
 
 --hand takes the light on the page from the last run and pictures the hand only.
+--again puts the sheet together from everything that the last run has pictured.
 """
 from pathlib import Path
 import sys
@@ -33,6 +34,7 @@ GAME = HERE.parent/"game"
 OUT = GAME/"ui/thumb.png"
 QUICK = "--quick" in sys.argv
 KEEP = "--hand" in sys.argv
+AGAIN = "--again" in sys.argv
 SIDE = 344 if QUICK else 688
 SPAN = 172.             # millimetres across one square
 TIP = (.7814, .1756)    # where the tip of the thumb comes to lie in it, from the upper left
@@ -246,7 +248,7 @@ def build():
         for o in [*fingers, page, cast, level]: o.hide_render = o not in seen
         path = work/f"{light}_{name}{'_quick' if QUICK else ''}.exr"
         c.samples = SAMPLES[name] if not QUICK else 24
-        if not (KEEP and name in ("both", "bare") and path.exists()):
+        if not ((AGAIN or KEEP and name in ("both", "bare")) and path.exists()):
             scene.render.filepath = str(path)
             bpy.ops.render.render(write_still=True)
         im = bpy.data.images.load(str(path), check_existing=False)
@@ -261,6 +263,23 @@ def build():
         print("lit", light, flush=True)
     out["front"] = shoot("lamp", "front", [*fingers, level])[..., 3]
     return out
+
+
+def contact(front, light):
+    """What is left of the light in the gap where the skin comes down on the paper.
+
+    The page gives way under a thumb and rises beside it. At this size that is
+    a line of dark, narrower on the side of the lamp, which the trace has not got
+    because its page is flat.
+    """
+    out = distance_transform_edt(front < .5)*SPAN/SIDE    # in millimetres
+    down, along = np.gradient(gaussian_filter(out, SIDE/344.))
+    facing = (.86*along-.50*down)/np.maximum(np.hypot(along, down), 1e-6)
+    near = .62*np.exp(-out/.55)+.26*np.exp(-out/2.6)
+    if light == "lamp":
+        near *= 1-.45*np.clip(facing, 0, 1)
+        near += .24*np.clip(-facing, 0, 1)*np.exp(-out/5.)
+    return 1-np.clip(near, 0, .9)
 
 
 def main():
@@ -283,6 +302,7 @@ def main():
         at = distance_transform_edt(a > .02, return_distances=False, return_indices=True)
         left = np.clip(gaussian_filter(left[tuple(at)], SIDE/800.), 0., 1.)
         left = 1-(1-left)*rim*(.72 if light == "pane" else 1.)
+        left = left*contact(got["front"], light)
         at = distance_transform_edt(a < .9, return_distances=False, return_indices=True)
         skin = np.where((a < .9)[..., None], skin[tuple(at)], skin)
         square = (slice(i//2*SIDE, (i//2+1)*SIDE), slice(i % 2*SIDE, (i % 2+1)*SIDE))

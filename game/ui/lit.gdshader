@@ -4,6 +4,7 @@ render_mode unshaded;
 #include "res://ui/page_light.gdshaderinc"
 #include "res://ui/film.gdshaderinc"
 uniform vec3 layout = vec3(0.,0.,1.);
+uniform float least = 0.;	// What has to be found in the dark keeps this much.
 varying vec2 here;
 
 void vertex() {
@@ -11,6 +12,6 @@ void vertex() {
 }
 
 void fragment() {
-	COLOR.rgb *= pow(clamp(light_at(here)*1.5,0.,1.),vec3(.4545));
+	COLOR.rgb *= pow(clamp(light_at(here)*1.5,least,1.),vec3(.4545));
 	COLOR.rgb += grain(FRAGCOORD.xy,COLOR.rgb);
 }
