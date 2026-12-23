@@ -25,6 +25,8 @@ const GUTTER := Vector3(3.4,1.7,-1.72)
 const ROAD := Vector3(-5.,1.5,-5.5)
 const CLOCK := Vector3(1.528,1.703,-1.60)
 const BREAKER := Vector3(3.55, 1.4, 2.64)
+const TUBES := Vector3(-0.1, 2.55, 4.9)	# Where the hall begins, over the hook.
+const TUBES_GAIN := .2
 const DOOR := Vector3(0, 1.25, 8)
 const PLATE := preload("res://world/entry_contact.gd").CENTER
 const PATCH := Vector3(4.46, 1.45, 6.01)
@@ -160,6 +162,7 @@ var _covered := false
 var _horror := 0
 var _rain := 0.8
 var _power := true
+var _breath := 0.
 var _fan := true
 var _lights := true
 var _cabinet := false
@@ -505,8 +508,13 @@ func sync(state: Dictionary) -> void:
 	if now < _last_time or title != _in_title:
 		reset_timeline()
 	elif _last_time >= 0 and now - _last_time < 0.75:
-		if _power != state.get("power", true):
-			_shot("breaker", 0.59, BREAKER, 2.3)
+		# Out there nobody hears it.
+		if _power != state.get("power", true) and state.get("place", "") == "":
+			if there.pipe.on and _power:
+				there.lights_out(BREAKER)
+				_breath = 1.
+			else:
+				_shot("breaker", 0.59, BREAKER, 2.3)
 		# A hurried clock would rattle. Once it is back in its beat it carries
 		# through the rain as far as her chair, until she moves.
 		var listening: bool = state.get("clock_heard", false)
@@ -524,6 +532,7 @@ func sync(state: Dictionary) -> void:
 		var connections: Array = state.get("patch", [])
 		_patch_load = clampi(connections.size() - connections.count(0), 0, 6)
 		_water = smoothstep(3.3, 7.91, float(state.get("context", {}).get("water", 0.)))
+	var loaded := _last_time < 0.
 	_last_time = now
 	if title != _in_title and _tracks.has("title"):
 		_in_title = title
@@ -548,7 +557,10 @@ func sync(state: Dictionary) -> void:
 	there.pipe.on = state.has("place") and not title
 	aboard = night.get("aboard", []).size() if night.get("aboard", []) is Array else 0
 	_finale(night.get("finale", "") if there.pipe.on else "")
-	there.pipe.fixed = state.get("pipe_fixed", night.get("pipe_fixed", false))
+	var fixed: bool = state.get("pipe_fixed", night.get("pipe_fixed", false))
+	if fixed and not there.pipe.fixed and there.yard and not loaded:
+		there.pipe.clips()
+	there.pipe.fixed = fixed
 	var lifted: bool = there.yard and night.get("box", "") == "lifted"
 	if there.pipe.box and not lifted:
 		there.pipe.hangs_up()
@@ -603,7 +615,7 @@ func _called(night: Dictionary) -> bool:
 		_answer = 9999
 		var steps: Array = load(NIGHT).new()._steps("handover")
 		for i in range(1, steps.size()):
-			if steps[i][0] == "wait" and steps[i-1][0] == "ask" and steps[i-1][2] == "help":
+			if steps[i][0] == "wait" and steps[i-1][0] == "ask" and "help" in steps[i-1][2].split("|"):
 				_answer = i
 	return night.get("radio", false) and int(night.get("step", -1)) == _answer
 
@@ -643,7 +655,9 @@ func voice(id: String, who := "", channel := "", last := true) -> float:
 	stop_memory()
 	_stop_detail()
 	stop_voice(who == "Voice")
-	var way: Dictionary = there.route(channel, recorded_for(id)) if channel != "" else {}
+	# Her own voice comes out of nothing. It is where she is.
+	var hers := who == "You" and id.begins_with("t_")
+	var way: Dictionary = there.route(channel, recorded_for(id)) if channel != "" and not hers else {}
 	if id.begins_with("t_"):
 		there._after(id.trim_prefix("t_").left(id.trim_prefix("t_").rfind("_")))
 	if who == "Voice":
@@ -689,7 +703,7 @@ func voice(id: String, who := "", channel := "", last := true) -> float:
 		_speech = there.speaker(way)
 		_spooling = 0.0
 		_carrier = 0.0
-	elif who == "Voice" or channel in ["local", "door", "loudspeaker"]:
+	elif who == "Voice" or hers or channel in ["local", "door", "loudspeaker"]:
 		# He comes without the hiss of a line, and so does anybody in the room.
 		_spooling = 0.0
 		_carrier = 0.0
@@ -1141,7 +1155,7 @@ func fx(id: String, instrument := "") -> void:
 		"pipe":
 			# He is asked and says nothing. Only the pipe behind him knocks.
 			there.pipe.once(there.route("radio" if there.away else ("phone" if _receiver != "" else "speaker")))
-			sound_caption.emit(DETAIL_TEXT.downspout)
+			sound_caption.emit(there.pipe.PRINT.behind)
 		"wet_step":
 			_shot(_take(id, 3), 0.58, Vector3(0.3, 0.04, 4.1), 3.0, natural)
 		"radio_knob", "radio_preset":
@@ -1283,7 +1297,8 @@ func gutter(gain := 0.) -> AudioStream:
 	return _field("downspout")
 
 func _ordinary_room(delta: float) -> void:
-	if _protected() or there.away:
+	# He is still on the line, and only the pipe is heard on it.
+	if _protected() or there.away or there.pipe.listens() < 1.:
 		_stop_detail()
 		# Neither an interruption nor a fast-forward creates a cue on release.
 		_detail_rest = maxf(_detail_rest, 4.5)
@@ -1339,6 +1354,10 @@ func _process(delta: float) -> void:
 	# With one ear on an open line the room is only half as far away.
 	var target := 0.0 if silent else (0.55 if speaking else minf(there.pipe.listens(), 0.7 if far.place != "" else 1.0))
 	var recalling := memory_playing()
+	# The lights go out, and for a moment she hears nothing at all.
+	_breath = maxf(0., _breath - delta)
+	if _breath > 0.:
+		target = minf(target, .3)
 	var quiet: bool = _brief_quiet or _speech == _local or recalling
 	_soften_thunder(delta, quiet or silent, speaking)
 	if quiet:
@@ -1360,8 +1379,14 @@ func _process(delta: float) -> void:
 	_mix("pane", 0.245 * _rain, delta)
 	_mix("side", 0.23 * _rain, delta)
 	_mix("wind", 0.105 + _rain * 0.19, delta)
-	_mix("transformer", 0.17 if _power else 0.0, delta)
-	_mix("hum", 0.117 if _power and _lights else 0.0, delta)
+	# In the new night whatever hums stops with the clunk and not after it.
+	var out_at_once := delta * (7. if there.pipe.on and not _power else 1.)
+	_mix("transformer", 0.17 if _power else 0.0, out_at_once)
+	_mix("hum", 0.117 if _power and _lights else 0.0, out_at_once)
+	if there.pipe.on and not _tracks.has("tubes"):
+		_cache.tubes = load(there.COMMON % "tubes")
+		_loop("tubes", "tubes", TUBES, .85)
+	_mix("tubes", TUBES_GAIN if there.pipe.on and _power and _lights else 0.0, out_at_once)
 	# Match the physical desk motor's spin-down time and turning rate.
 	_motor = move_toward(_motor, 1.0 if _power and _fan else 0.0, delta * 0.83)
 	_swing += _motor * delta * 0.604

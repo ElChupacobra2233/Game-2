@@ -243,10 +243,15 @@ func _weather(dt: float) -> void:
 		_beds[id] = player
 	for id: String in _beds.keys():
 		var player: AudioStreamPlayer = _beds[id]
-		player.volume_linear = maxf(lerpf(player.volume_linear,goal.get(id,0.),1.-exp(-dt*3.)),.00001)
+		var to: float = maxf(goal.get(id,0.),.00001)
+		# Each new value is a new list for the mixer, and most of the night nothing changes.
+		if absf(player.volume_linear-to)>.0005: player.volume_linear = lerpf(player.volume_linear,to,1.-exp(-dt*3.))
 		if goal.get(id,0.)<.01 and player.volume_linear<.003:
 			_free(player)
 			_beds.erase(id)
+
+## Under a roof 1, under the open sky 0.
+func shelter() -> float: return _shelter
 
 # Clocks. ---------------------------------------------------------------------
 
@@ -422,12 +427,16 @@ func about(id: String) -> float:
 const BOOTH := Vector3(-8.05,1.35,1.22)	# Beside the station, if the yard does not say it: mouth("booth",at).
 const SOUTH := Vector3(0.,1.25,7.95)	# The door between her and the yard.
 const PEAL := 6.	# Two seconds of bell, four of rain.
+## File, gain, metres, at the most, and what the way takes of its brightness.
+const BELLS := [["booth_ring",1.,11.,1.,5000.,-8.],["booth_ring_door",.30,2.9,.30,1600.,-15.]]
+const HEAR := .88	# "Hear that?" And then it rings.
 var ringing := false	# The story says so,
 var _ours := true	# and the yard does not do it itself.
 var _peal := 0.
 var _open := 0.		# 1 outside, 0 behind the door.
 var _bells := []
 var _in_print := 0
+var _was_out := false
 
 ## booth(false): this yard rings its telephone itself, until she leaves.
 func booth(ours := true) -> void: _ours = ours
@@ -438,16 +447,25 @@ func _booth(dt: float) -> void:
 	_peal -= dt
 	_open = move_toward(_open,1. if away and _hold<=0. else 0.,dt/.3)
 	var on := ringing and (place=="yard" and _ours or place=="")
+	# She listens into the open line. What is out there steps back, and waits for his question.
+	if ear._waiting: _peal = HEAR
+	if away!=_was_out:
+		_was_out = away
+		_in_print = 0
 	if on and _peal<=0. and not ear._muted and ear._silence<=0.:
 		_peal = PEAL
 		var at := spot("booth")
 		if at==Vector3.INF and (yard or not away): at = BOOTH
-		_bells = [strike(load(COMMON % "booth_ring"),at,.5,5.5),strike(load(COMMON % "booth_ring_door"),SOUTH,.5,1.7)]
-		for each in _bells:
-			if not each is AudioStreamPlayer3D: continue
-			each.max_db = linear_to_db(.5)
-			each.attenuation_filter_cutoff_hz = 1600.
-			each.attenuation_filter_db = -15.
+		_bells.clear()
+		for i in 2:
+			var row: Array = BELLS[i]
+			var bell := strike(load(COMMON % row[0]),SOUTH if i==1 else at,row[1],row[2])
+			_bells.append(bell)
+			bell.volume_linear = maxf(.00001,_ring(i))
+			if not bell is AudioStreamPlayer3D: continue
+			bell.max_db = linear_to_db(row[3])
+			bell.attenuation_filter_cutoff_hz = row[4]
+			bell.attenuation_filter_db = row[5]
 		# Whoever cannot hear it reads it, as soon as nobody speaks.
 		if _in_print<3 and not ear._speaking():
 			_in_print += 1
@@ -458,9 +476,20 @@ func _booth(dt: float) -> void:
 	for i in _bells.size():
 		if not is_instance_valid(_bells[i]): continue
 		# Lifted in the middle of a stroke. Nobody can cut a bell off without a click.
-		var goal: float = .5*left("booth")*(.45 if ear._speaking() and i==0 else 1.)*(_open if i==0 else 1.-_open) if on else 0.
+		var goal := _ring(i) if on else 0.
 		_bells[i].volume_linear = maxf(.00001,lerpf(_bells[i].volume_linear,goal,1.-exp(-dt/(.10 if on else .03))))
 		if not on and _bells[i].volume_linear<.0005: _free(_bells[i])
+
+func _ring(i: int) -> float:
+	var much: float = BELLS[i][1]*left("booth")*(_open if i==0 else 1.-_open)
+	return much*(.35 if ear._waiting else .45 if ear._speaking() and i==0 else 1.)
+
+# The mains fail. -------------------------------------------------------------
+
+## A hand of iron falls back on its stop, and everything that hummed is gone.
+func lights_out(at: Vector3) -> void:
+	var clunk := strike(load(COMMON % "mains_out"),at,1.,5.5)
+	if clunk is AudioStreamPlayer3D: clunk.max_db = 4.	# For once as loud as somebody who speaks.
 
 # In the dark between two places. ---------------------------------------------
 
@@ -515,7 +544,8 @@ func _then(seconds: float, id: String, gain: float, on := "", pitch := 1.) -> vo
 ## and then the bridge goes. Nine seconds, or whatever the story gives it.
 func bridge(seconds: float) -> void:
 	var beat := seconds/9.
-	for row in [[0.,"bridge_bell",.34],[1.7,"siren_rise",.30],[4.3,"siren_rise",.27],[6.4,"bridge_crash",.52]]:
+	# It breaks loudest two seconds after it has begun, and that must be over when Cal speaks of it.
+	for row in [[0.,"bridge_bell",.34],[1.4,"siren_rise",.30],[3.8,"siren_rise",.27],[4.6,"bridge_crash",1.]]:
 		later(row[0]*beat,func() -> void:
 			var player := strike(load(COMMON % row[1]),ACROSS if not away else Vector3.INF,row[2],9.)
 			if player: player.bus = bus("weather"))
@@ -575,7 +605,7 @@ func frame(dt: float) -> void:
 	for handle in _loops.keys():
 		var row: Dictionary = _loops[handle]
 		row.now = lerpf(row.now,row.goal*left(handle),1.-exp(-dt*3./FADE))
-		row.player.volume_linear = maxf(row.now,.00001)
+		if absf(row.player.volume_linear-row.now)>.0005: row.player.volume_linear = maxf(row.now,.00001)
 		if row.ends and row.now<.002:
 			_free(row.player)
 			_loops.erase(handle)
