@@ -11,5 +11,5 @@
 
 `tools/qa/verify.sh` with `HWH_OLD_NIGHTS=1` on af2308f: 230 of 231 stages pass. `rehearsal` fails because
 the shaders of the town are not drawn before the title; `game/town/warm.gd` is to answer that. Nothing in
-`game/storm` failed. Later changes there (the shed's own door, the glare of the flashlight, the rim of the
+`game/storm` failed. Later changes there (the glare of the flashlight, the rim of the
 water at the legs) have only been through `test_storm.gd` and the walks, so run it once more at the end.
