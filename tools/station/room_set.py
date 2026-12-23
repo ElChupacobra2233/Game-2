@@ -14,7 +14,8 @@ for board, paper and cloth, which take their picture from room_set.png.
     TEXCOORD_0  works: metres along and down the sheet of its finish
                 prints: place in room_set.png
     TEXCOORD_1  works: x is the stock, by its number in STOCK below and in
-                room_set.gdshader, y the grease of hands from 0 to 1
+                room_set.gdshader, y the grease of hands from 0 to 1, or how far
+                rust and knocks have got from 0 to -1
                 prints: y is the dust that lies on faces turned up
 """
 from math import cos, degrees, pi, sin
@@ -38,7 +39,7 @@ shop.CELLS = CELLS
 # Hard stock and its number. The shader keeps colour, gloss and damage by number.
 STOCK = {name: k for k, name in enumerate((
     "grey", "green", "brown", "iron", "nickel", "brass", "seal", "bakelite", "ivory", "varnish", "fir", "cream",
-    "oxblood", "alloy", "chrome", "zinc", "stove", "hammer", "glass", "felt", "lens", "panel", "counter", "signal"))}
+    "oxblood", "alloy", "chrome", "zinc", "stove", "hammer", "glass", "felt", "lens", "panel", "counter", "signal", "brushed"))}
 ALIAS = {"tinned": "nickel", "rivets": "nickel", "tack": "nickel", "tube_steel": "zinc", "satin": "nickel", "oxidized": "brass",
          "rubber": "seal", "hose": "seal", "lockbox": "iron", "filing": "grey", "plank": "fir"}
 CLOTH = {"binder_black": (.25, .25, .24), "binder_brown": (.46, .33, .235), "binder_green": (.28, .38, .315), "binder_wine": (.50, .215, .18),
@@ -46,6 +47,8 @@ CLOTH = {"binder_black": (.25, .25, .24), "binder_brown": (.46, .33, .235), "bin
 # How much coarser a piece may be, because nobody gets close to it.
 FAR = {"sign": 2., "troffer": 2., "troffer_dead": 1.8, "troffer_open": 1.8, "exit": 1.5, "map_board": 1.4,
        "file_brown": 1.35, "file_green": 1.35, "file_grey": 1.35, "rack": 1.35, "trolley": 1.35, "breaker": 1.2, "convector": 1.35, "counter": 1.35}
+# Flat fronts, with a fine net of lines round whatever stands off them.
+FLAT = ("file", "drawer", "counter")
 # Glows of the station's own, the water in the pail, and prints that keep a texture to themselves.
 OTHERS = ("ruby", "safety", "rainwater", "sheet")
 fixtures = {}
@@ -160,13 +163,24 @@ FACE, HIGH, PITCH, FIRST = .589, .339, .361, .263
 FRONT = .612	# The plane of the posts. Closed drawers stand 21 mm proud of it.
 
 
-def front(w, h, look, spots, seed):
+PULL = {"bow": (.0820, .0110), "bin": (.0680, .0260), "bail": (.0860, .0110)}	# Half its length, and half its height.
+
+
+def front(w, h, look, spots, seed, pull="bow"):
     """Pressed drawer front about its own middle, face towards +Z."""
-    wave, slow = lumps(seed, .30), lumps(seed+40, .11)
+    wave = lumps(seed, .42)
     border = {"field": (.0170, .0235), "flat": (.0090, .0150), "step": (.0210, .0265)}[look]
     near = lambda half: [s*t for s in (-1, 1) for t in ((half-border[0], half-border[1])+((half-.044, half-.049) if look == "step" else ()))]
-    m = box(w, h, .023, .0036 if look == "flat" else .0026, seg=2 if look == "flat" else 1, inner=.005, skip="Z",
-            cut=(near(w/2)+list(np.linspace(-.225, .225, 11)), near(h/2)+list(np.linspace(-.110, .110, 7)), 0))
+    # A net of close lines carries the shadows of the pull, the card and the latch. Where
+    # nothing falls on it, thin() takes it out again.
+    long, tall = PULL[pull]
+    round_ = lambda at, half, *more: [at+s*(half+t) for s in (-1, 1) for t in (-.0060, 0, .0060, *more)]
+    xs = near(w/2)+list(np.linspace(-.252, .252, 57))+round_(0, long, .0140, .0240)+[s*(.1160+t) for s in (-1, 1) for t in (.0030, .0110, .0230)]
+    ys = near(h/2)+list(np.linspace(-.135, .135, 31))+[-.042+tall-.0040, -.042]+[-.042-tall-t for t in (-.0040, .0040, .0100, .0165, .0240, .0340)]+[.053+s*(.0268+t) for s in (-1, 1) for t in (.0030, .0090, .0170)]
+    for a, b, r, deep in spots:
+        xs += [a+t*r for t in (-1.05, -.6, -.25, .1, .45, .85, 1.25)]; ys += [b+t*r for t in (-1.05, -.6, -.25, .1, .45, .85, 1.25)]
+    apart = lambda v, half: [k for i, k in enumerate(sorted(v)) if abs(k) < half-.006 and (i == 0 or k-sorted(v)[i-1] > .0022)]
+    m = box(w, h, .023, .0036 if look == "flat" else .0026, seg=2 if look == "flat" else 1, inner=.005, skip="Z", cut=(apart(xs, w/2), apart(ys, h/2), 0))
 
     def press(p):
         q = p.copy()
@@ -176,32 +190,38 @@ def front(w, h, look, spots, seed):
         if look == "field": q[:, 2] += face*.0024*field
         if look == "flat": q[:, 2] -= face*.0008*field
         if look == "step": q[:, 2] += face*(-.0030*field+.0034*smooth(.044, .049, inside))
-        q[:, 2] += face*(.0013*wave(p)+.0004*slow(p))*field
+        q[:, 2] += face*.0005*wave(p)*field
         for a, b, r, deep in spots: q[:, 2] -= face*deep*bump(p*[1, 1, 0], (a, b, 0), r)
         return q
     m = m.warp(press)
     inside = np.minimum(w/2-abs(m.p[:, 0]), h/2-abs(m.p[:, 1]))
     ridge = np.exp(-((inside-border[1])/.0022)**2)*(m.p[:, 2] > .008)
     m.e = m.e*(1-(.42 if look == "field" else .25)*ridge)
-    # Nails and rings have gone through the coat round the pull, and shoes low down.
+    # Nails and rings have gone through the coat round the pull.
     rough = lumps(seed+7, .055)
-    worn = .62*bump(m.p*[.62, 1.5, 0], (0, -.066, 0), .060)*smooth(-.9, .8, rough(m.p))
+    worn = .55*bump(m.p*[.62, 1.5, 0], (0, -.066, 0), .045)*smooth(-.9, .8, rough(m.p))
     m.e = m.e*(1-worn)
     return m
 
 
-def grime(seed):
-    """Hands have left a dark patch under every pull, and the top edge keeps its dust."""
-    slow = lumps(seed+3, .19)
-    return lambda p: (1-.24*bump(p*[.55, 1.2, 0], (.012, -.085, 0), .070)-.13*bump(p*[.5, 1, 0], (0, -.040, 0), .11))*(1-.10*smooth(-.2, 1., slow(p)))
+def eaten(p, *spots, foot=0., line=0.):
+    """How far rust and knocks have got, 0 to 1. A spot is a place, its reach along each
+    axis and its depth. Foot is how high the mop and the river have reached."""
+    out = np.zeros(len(p))
+    for at, reach, much in spots: out = np.maximum(out, much*np.exp(-(((p-np.asarray(at, float))/np.asarray(reach, float))**2).sum(1)))
+    if foot: out = np.maximum(out, line*smooth(foot, .15*foot, p[:, 1]))
+    return out
 
 
 def frame(fx, stock, y, z, card, turn=0., slip=0.):
     """Pressed card holder with its window. One end is open, so the card has crept."""
     a, b = .1075, .0268
-    edge = [(.0100, 0), (.0098, .0034, .0012), (.0058, .0056, .0014), (.0014, .0046, .0010), (.0002, .0022)]
+    # One round bead, wide enough to be seen as a line from the desk.
+    edge = [(.0092, 0, 0), (.0091, .0020, 0), (.0078, .0038, 0), (.0050, .0047, 0), (.0024, .0040, 0), (.0008, .0024, 0), (.0004, .0006, 0)]
     place = lambda m: m.turn("z", turn).move(0, y, z)
-    fx.add(stock, place(shy(mitred(edge, [(-a, -b), (a, -b), (a, b), (-a, b)], r=.0009, cuts=2).handled(.42), .60)))
+    bead = mitred(edge, [(-a, -b), (a, -b), (a, b), (-a, b)], r=.0009, cuts=2)
+    bead.e = np.full(len(bead.p), .30)
+    fx.add(stock, place(bead))
     bow = .0011
     slip = place(sheet(lambda u, v: ((u-.5)*2*a+slip, (v-.5)*2*b, .0021+bow*np.sin(u*pi)*(1-.4*v)), 6, 2, cell(f"card_{card}"), back=False).turn("z", -turn*.6))
     slip.least = .72
@@ -216,8 +236,8 @@ def bow_pull(fx, stock, y, z, half=.0820, out=.0330):
                   (.0490*k, 0, out-.0025), (.0628*k, 0, .0245), (half, 0, .0140), (half, 0, .0005)], 2)
     across = .0048+.0036*np.cos(np.clip(path[:, 0]/half, -1, 1)*pi/2)**.5
     pull = tube(path, .0037, across, 9, up=(0, 1, 0), power=.90, e=.7)
-    pull.e = .12+.75*smooth(.52*half, .98*half, abs(pull.p[:, 0]))
-    fx.add(stock, gleam(pull).move(0, y, z))
+    pull.e = .10+.70*smooth(.62*half, 1.02*half, abs(pull.p[:, 0]))
+    fx.add(stock, pull.move(0, y, z))
     for s in (-1, 1):
         fx.add(stock, plate(rounded(.0240, .0280, .0045, 3), .0023, .0007).move(s*half, y, z).kept(.2))
         fix(fx, "nickel", [(s*(half+.0068), y+.0088*t) for t in (-1, 1)], z+.0016, .0024, 5000+int(1000*y)+s)
@@ -260,8 +280,8 @@ def bail_pull(fx, stock, y, z, half=.0760):
         fix(fx, stock, [(s*half, y+.0160*t) for t in (-1, 1)], z+.0032, .0032, 5000+int(1000*y)+3*s)
     bar = [(0, -half-.0085), (.0052, -half-.0080, .001), (.0064, -half-.0040), (.0056, -half*.86), (.0068, -half*.4), (.0072, 0), (.0068, half*.4), (.0056, half*.86), (.0064, half+.0040), (.0052, half+.0080, .001), (0, half+.0085)]
     m = lathe(bar, 14, .0010, axis="x")
-    m.e = .10+.70*smooth(.40*half, 1.02*half, abs(m.p[:, 0]))
-    fx.add(stock, gleam(m).move(0, y-.0030, z+.0322))
+    m.e = .08+.66*smooth(.55*half, 1.05*half, abs(m.p[:, 0]))
+    fx.add(stock, m.move(0, y-.0030, z+.0322))
 
 
 # The steel sheet has one bad patch of rust. It comes through on three fronts, each time in another corner.
@@ -273,16 +293,31 @@ def sheet_place(tint, n, seed):
     if (tint, n) in RUSTED:
         x, y = RUSTED[tint, n]
         return .526-x, .338+y
-    rng = np.random.default_rng(seed+17)
+    rng = np.random.default_rng(seed+280)
     return rng.uniform(0, .76), rng.uniform(.62, .97) if n % 2 else rng.uniform(1.365, 1.475)
+
+
+# Where the coat of each front has gone: place, reach and depth. The two lowest stood in the river.
+BITTEN = {
+    ("grey", 0): (((-.292, -.150), (.050, .050), .66), ((.250, -.166), (.090, .014), .52), ((-.10, -.168), (.10, .009), .50)),
+    ("grey", 1): (((.292, -.160), (.034, .040), .60), ((-.293, .06), (.012, .070), .46)),
+    ("grey", 2): (((-.290, .164), (.040, .016), .50),), ("grey", 3): (((.291, .162), (.030, .022), .56),),
+    ("green", 0): (((.286, -.158), (.070, .034), .70), ((-.284, -.166), (.034, .020), .55)),
+    ("green", 1): (((-.292, -.120), (.016, .080), .54),), ("green", 2): (((.293, .150), (.022, .030), .50),),
+    ("green", 3): (((-.05, .168), (.070, .010), .50),),
+    ("brown", 0): (((-.288, -.156), (.060, .048), .72), ((.12, -.167), (.150, .013), .60), ((.292, .02), (.012, .060), .48)),
+    ("brown", 1): (((.288, -.158), (.052, .030), .62), ((-.20, .166), (.050, .010), .52)),
+    ("brown", 2): (((-.291, -.160), (.030, .030), .54),), ("brown", 3): (((.290, .160), (.046, .030), .62), ((-.291, .163), (.022, .026), .50)),
+}
 
 
 def drawer(fx, look, tint, metal, pull, n, seed, card, spots=(), lean=0., lock=False, shade=1.):
     """One front with its ironmongery, about the middle of the drawer."""
     z = FRONT+.0215
-    m = front(FACE, HIGH, look, spots, seed).shade(dirt(seed+11, .23, .20)).shade(grime(seed)).shade(shade)
+    m = front(FACE, HIGH, look, spots, seed, pull).shade(shade)
     m = lay(shy(m, .12, True).turn("z", lean).move(0, 0, FRONT+.0100), sheet_place(tint, n, seed))
-    m.grease = np.clip(bump(m.p*[.5, 1., 0], (0, -.075, 0), .085)+.4*bump(m.p*[1, 1, 0], (.03, -.135, 0), .05), 0, 1)
+    # Fingers go under the pull and leave their skin there. Nothing else on a front is dark.
+    m.grease = np.clip(.62*bump(m.p*[.5, 1.3, 0], (.010, -.090, 0), .042), 0, 1)-eaten(m.p*[1, 1, 0], *[((*at, 0), (*reach, 1), much) for at, reach, much in BITTEN.get((tint, n), ())])
     fx.add(tint, m)
     fx.add("seal", box(FACE-.020, HIGH-.020, .012, .001).move(0, 0, FRONT-.004))
     ledge = {"field": .0024, "flat": -.0008, "step": .0004}[look]
@@ -300,7 +335,7 @@ def drawer(fx, look, tint, metal, pull, n, seed, card, spots=(), lean=0., lock=F
         fx.add("seal", box(.0020, .0098, .0006, .0002).turn("z", 11).move(.221, .113, z+ledge+.0040))
 
 
-def carcase(fx, tint, seed, crown, sides, tall=TALL, dents=(), knocks=()):
+def carcase(fx, tint, seed, crown, sides, tall=TALL, dents=(), knocks=(), gone={}):
     """Folded case: two sides, posts, rails, a top that has carried boxes for years, and the back in the dark."""
     wave, fine, rubbed = lumps(seed, .60), lumps(seed+1, .13), lumps(seed+2, .17)
     deep, h = FRONT-.010, tall
@@ -321,17 +356,19 @@ def carcase(fx, tint, seed, crown, sides, tall=TALL, dents=(), knocks=()):
         worn = smooth(-.02, .30, side.p[:, 2]-.30+.10*rubbed(side.p))*smooth(.16, .45, side.p[:, 1])*smooth(1.30, .80, side.p[:, 1])
         worn = np.maximum(worn, .9*smooth(.13, .02, side.p[:, 1]+.03*rubbed(side.p)))
         side.e = side.e*(1-.56*worn*smooth(-.25, .8, rubbed(side.p+7.)))
-        side = side.shade(dirt(seed+21+s, .42, .24, .30, .05))
+        side.grease = -eaten(side.p, *[((s*W/2, y, z), (1, ry, rz), much) for y, z, ry, rz, much in gone.get(s, ())], foot=.15, line=.66)
         fx.add(tint, lay(side, (.02, .11*seed)))
-        post = box(.0205, h-.040, .016, .0016, cut=(0, 18 if shown else 7, 0), skip="Z").move(s*(W/2-.0106), h/2-.018, FRONT-.008)
-        fx.add(tint, lay(facing(rubs(post, seed+41+s, .23), .86, .46), (.41, .05*seed)))
+        post = rubs(box(.0205, h-.040, .016, .0016, cut=(0, 26 if shown else 9, 0), skip="Z").move(s*(W/2-.0106), h/2-.018, FRONT-.008), seed+41+s, .23)
+        post.grease = -eaten(post.p, *[((s*W/2, y, FRONT), (1, ry, 1), much-.06) for y, z, ry, rz, much in gone.get(s, ()) if z > .5], foot=.13, line=.70)
+        fx.add(tint, lay(facing(post, .96, .60), (.41, .05*seed)))
     for k in range(5):
         y = FIRST-PITCH/2+PITCH*k
         if k < 4: fx.add(tint, lay(shy(box(W-.040, .0215, .014, .0012, cut=(6, 0, 0)).move(0, y, FRONT-.0085).shade(.80), .10), (.40, .2*k)))
     # Toe board, kicked for thirty-six years.
     toe = box(W-.040, .066, .004, .0010, cut=(9, 2, 0)).move(0, .036, FRONT-.024)
     toe.e = toe.e*(1-.75*smooth(-.4, .7, rubbed(toe.p*2.))*smooth(.065, .02, toe.p[:, 1]))
-    fx.add(tint, lay(toe.shade(.52), (.40, .9)))
+    toe.grease = -.62*smooth(.075, .0, toe.p[:, 1])
+    fx.add(tint, lay(toe.shade(.62), (.40, .9)))
     fx.add("seal", box(W-.030, .010, deep-.03, .002).move(0, .006, mid-.01))
     def sag(p):
         q = p.copy()
@@ -343,7 +380,9 @@ def carcase(fx, tint, seed, crown, sides, tall=TALL, dents=(), knocks=()):
     ends = sorted({round(v, 4) for v in np.linspace(-.28, .28, 9)} | {round(a[0]+t*r, 4) for a, r, _ in knocks for t in (-.5, .5) if abs(a[0]+t*r) < .30})
     top = box(W+.006, .0380, deep+.018, crown, seg=4 if crown > .010 else 3, inner=.006, cut=(ends, (), list(np.linspace(-.26, .26, 7))))
     top = top.move(0, h-.0190, mid+.003).warp(sag)
-    fx.add(tint, lay(facing(rubs(top, seed+43, .11).shade(dirt(seed+29, .15, .20)), 1., .72, .74), (.44, .3)))
+    top = rubs(top, seed+43, .11)
+    top.grease = -eaten(top.p, *[(at, (r*1.6, r*.8, r*1.2), .74) for at, r, _ in knocks])
+    fx.add(tint, lay(facing(top, 1., .80, .84), (.44, .3)))
     fx.add(tint, lay(shy(box(W-.006, .0040, deep+.006, .0012).move(0, h-.0400, mid+.001).shade(.40)), (.44, .3)))
 
 
@@ -362,7 +401,8 @@ def files():
     front_edge = FRONT+.012
     grey = Fixture("file_grey", *STACKS["grey"])
     carcase(grey, "grey", 301, .0085, (1,), TALL, ((.62, .47, .070, .0060), (1.02, .20, .10, .0042), (.31, .52, .045, .0050)),
-            (((-.240, TALL, front_edge), .024, .0050), ((.085, TALL, front_edge), .016, .0036), ((W/2, TALL, .18), .030, .0034)))
+            (((-.240, TALL, front_edge), .024, .0050), ((.085, TALL, front_edge), .016, .0036), ((W/2, TALL, .18), .030, .0034)),
+            {1: ((1.02, .60, .185, .070, .78), (.83, .53, .060, .045, .66), (.42, .60, .100, .024, .62), (.30, .10, .040, .050, .55), (1.48, .60, .040, .060, .60), (.95, .05, .11, .05, .58))})
     dents = {0: [(-.190, -.090, .034, .0052), (.12, .04, .06, .0018)], 1: [(.225, -.120, .026, .0058)], 2: [(-.09, -.115, .045, .0026)], 3: [(.250, .130, .020, .0036)]}
     for n in range(4):
         one = Fixture(None)
@@ -384,7 +424,8 @@ def files():
     tall = TALL+.006
     brown = Fixture("file_brown", *STACKS["brown"])
     carcase(brown, "brown", 361, .0180, (-1,), tall, ((.44, .40, .09, .0055), (.92, .55, .05, .0040)),
-            (((-.12, tall, front_edge), .028, .0040), ((.27, tall, front_edge), .030, .0066), ((-W/2, tall, .30), .040, .0040)))
+            (((-.12, tall, front_edge), .028, .0040), ((.27, tall, front_edge), .030, .0066), ((-W/2, tall, .30), .040, .0040)),
+            {-1: ((.62, .60, .120, .050, .76), (1.30, .60, .060, .030, .64), (.90, .30, .035, .060, .58), (.34, .02, .080, .060, .62), (1.50, .10, .030, .090, .60))})
     moving = Fixture("drawer_brown", (STACKS["brown"][0][0], FIRST+PITCH*MOVES, STACKS["brown"][0][2]), STACKS["brown"][1])
     dents = {0: [(-.11, -.10, .075, .0075), (.21, .09, .030, .0040)], 1: [(.245, -.05, .040, .0034)], 2: [(.19, -.125, .026, .0030)], 3: []}
     for n in range(4):
@@ -1030,23 +1071,25 @@ def call_board():
     at, yaw = (1.809, 1.377, .341-1.7), -90
     fx = Fixture("call_board", at, yaw)
     w, h = .5120, .8780
-    frame_of(fx, "varnish", w, h, [(-.0050, .0060), (-.0050, .0400, .002), (.0030, .0460, .003), (.0150, .0480, .005), (.0240, .0420, .004), (.0270, .0300, .002), (.0270, -.0230)], 1501, .94, cuts=6)
-    fx.add("seal", box(w+.03, h+.03, .044, .001, skip="Z").move(0, 0, -.0020))
-    fx.add("papers", corked(w, h, 1503).move(0, 0, .0340))
-    fix(fx, "brass", [(s*.2700, t*.3600) for s in (-1, 1) for t in (-1, 1)], .0462, .0040, 1502)
+    # Thin battens on the plaster, which begins 32 mm behind the middle of the board.
+    back = -.0320
+    frame_of(fx, "varnish", w, h, [(-.0050, back+.0060), (-.0050, back+.0130, .001), (.0020, back+.0170, .002), (.0150, back+.0185, .003), (.0240, back+.0160, .002), (.0270, back+.0110, .002), (.0270, back)], 1501, .94, cuts=6)
+    fx.add("seal", box(w+.03, h+.03, .0060, .001, skip="Z").move(0, 0, back+.0040))
+    fx.add("papers", corked(w, h, 1503).move(0, 0, back+.0090))
+    fix(fx, "brass", [(s*.2700, t*.3600) for s in (-1, 1) for t in (-1, 1)], back+.0184, .0040, 1502)
     prints = Fixture("call_sheets", at, yaw)
     for (x, y, z, wide, index, turn, pin), (foot, left, right) in zip((
             (-.128, .218, .0355, .205, 0, -2.1, "brass"), (.108, .202, .0355, .212, 1, 3.2, "oxblood"), (-.186, -.156, .0380, .246, 2, 2.7, "oxblood"),
             (.072, -.124, .0365, .207, 3, -.5, "ivory"), (.139, -.278, .0480, .121, 4, -5.1, "green")),
             ((.024, .8, .1), (.020, .0, .7), (.030, .2, .6), (.018, .9, .0), (.026, .1, .6))):
         tall = wide*1.295
-        m = curled(wide, tall, WATCH(index), 1510+7*index, foot, left, right, belly=.0030, nu=9 if index == 2 else 7, nv=9).turn("z", turn).move(x, y, z)
+        m = curled(wide, tall, WATCH(index), 1510+7*index, foot, left, right, belly=.0030, nu=9 if index == 2 else 7, nv=9).turn("z", turn).move(x, y, z-.0250+back)
         # The list of contacts is wider than the cork left for it and climbs over the frame.
         if index == 2: m = m.warp(lambda p: p+np.stack([0*p[:, 0], 0*p[:, 0], .19*.006*np.log1p(np.exp(np.clip((-.2060-p[:, 0])/.006, -30, 30)))], 1))
         prints.add("sheet", m)
         a = np.radians(turn)
         px, py = -wide*.071, tall*.445
-        tack(fx, x+px*cos(a)-py*sin(a), y+px*sin(a)+py*cos(a), z+.0022, pin, 1520+index)
+        tack(fx, x+px*cos(a)-py*sin(a), y+px*sin(a)+py*cos(a), z-.0250+back+.0022, pin, 1520+index)
     return fx
 
 
@@ -1075,9 +1118,11 @@ def counter():
     # Frame and end panels.
     for s in (-1, 1):
         end = box(.0190, y1-.012, z1-.010, .0014, cut=(0, 7, 5), skip="x" if s < 0 else "X").move(s*(x1-.0095), y1/2+.006, z1/2)
-        fx.add("cream", lay(end.shade(dirt(1612+s, .30, .26, .22)).shade(.82), (.1, .2)))
-    fx.add("cream", *[lay(m.shade(.62), (.3, .4)) for m in (box(1.840, .0360, .0190, .0012, cut=(8, 0, 0)).move(0, y1-.020, z1-.0100), box(1.840, .0320, .0190, .0012, cut=(8, 0, 0)).move(0, .0940, z1-.0100))])
-    for x in (-.9080, -.4540, 0, .4540, .9080): fx.add("cream", lay(box(.0340, y1-.120, .0190, .0012, cut=(0, 5, 0)).move(x, (y1+.100)/2-.010, z1-.0107).shade(.62), (.3, .4)))
+        end.grease = -eaten(end.p, ((s*x1, .30, z1), (1, .09, .030), .62), ((s*x1, .70, z1-.01), (1, .04, .018), .60), ((s*x1, .02, .30), (1, .05, .16), .60), foot=.10, line=.55)
+        fx.add("brushed", lay(end, (.1, .2), "y"))
+    rails = [box(1.840, .0360, .0190, .0012, cut=(8, 0, 0)).move(0, y1-.020, z1-.0100), box(1.840, .0320, .0190, .0012, cut=(8, 0, 0)).move(0, .0940, z1-.0100)]
+    fx.add("brushed", *[lay(m.shade(.80), (.3, .4), "x") for m in rails])
+    for x in (-.9080, -.4540, 0, .4540, .9080): fx.add("brushed", lay(box(.0340, y1-.120, .0190, .0012, cut=(0, 5, 0)).move(x, (y1+.100)/2-.010, z1-.0107).shade(.80), (.3+x, .4), "y"))
     toe = box(1.840, .0790, .0120, .0010, cut=(12, 2, 0)).move(0, .0400, z1-.0620)
     toe.e = toe.e*(1-.8*smooth(-.5, .6, worn(toe.p))*smooth(.08, .02, toe.p[:, 1]))
     fx.add("seal", toe.shade(.7), box(1.830, y1-.05, .004, .001).move(0, y1/2+.02, z1-.0300).shade(.3))
@@ -1085,18 +1130,23 @@ def counter():
     for i in range(4):
         x, hand = -.681+i*.454, 1 if i % 2 == 0 else -1
         w, h = .4400, .7360
-        f = lumps(1620+i, .30)
-        m = box(w, h, .0180, .0060, seg=2, inner=.004, skip="Z", cut=(lines(w/2, .009, .05)+[-.08, .08], lines(h/2, .009, .05)+list(np.linspace(-.26, .26, 7)), 0))
-        m = m.warp(lambda p: p+np.stack([0*p[:, 0], 0*p[:, 0], .0024*f(p)+.0040*(p[:, 0]/w)*(p[:, 1]/h)*(-1)**i], 1))
+        f = lumps(1620+i, 1.1)
         knob = np.array([.168*hand, .2830, 0])
-        rub = np.maximum(bump(m.p*[1, .8, 0], knob*[1, .8, 0], .085), .8*smooth(-.30, -.37, m.p[:, 1])*smooth(-.4, .5, worn(m.p)))
-        m.e = m.e*(1-.62*rub*smooth(-.8, .6, worn(m.p*1.7)))
-        m = lay(m.shade(dirt(1630+i, .20, .22, .28, -h/2)), (.13*i, .37*i))
-        m.grease = np.clip(1.15*bump(m.p*[1, .7, 0], knob*[1, .7, 0], .11)*(.6+.4*worn(m.p*2.)), 0, 1)
+        xs = lines(w/2, .009, .03)+[-.08, .08]+[knob[0]+t for t in (-.030, -.020, -.012, .012, .020, .030)]
+        ys = lines(h/2, .009, .03)+list(np.linspace(-.26, .20, 6))+[knob[1]+t for t in (-.070, -.052, -.038, -.026, -.014, .014, .028)]
+        m = box(w, h, .0180, .0045, seg=2, inner=.004, skip="Z", cut=(xs, ys, 0))
+        # Flat boards. They have only wound a little out of true.
+        m = m.warp(lambda p: p+np.stack([0*p[:, 0], 0*p[:, 0], .0010*f(p)+.0040*(p[:, 0]/w)*(p[:, 1]/h)*(-1)**i], 1))
+        rub = np.maximum(bump(m.p*[1, .8, 0], knob*[1, .8, 0], .050), .8*smooth(-.30, -.37, m.p[:, 1])*smooth(-.4, .5, worn(m.p)))
+        m.e = m.e*(1-.30*rub*smooth(-.8, .6, worn(m.p*1.7)))
+        # Shoes along the foot, nails at the corner that is pulled, and the river.
+        gone = (((-.10*hand, -h/2, 0), (.12, .022, 1), .66), ((hand*w/2, -h/2, 0), (.030, .060, 1), .74), ((hand*w/2, h/2-.05, 0), (.014, .050, 1), .66), ((-hand*w/2, .12-.2*(i % 2), 0), (.010, .050, 1), .62))
+        m.grease = np.clip(1.10*bump(m.p*[1, .7, 0], (knob+[0, -.012, 0])*[1, .7, 0], .055), 0, 1)-eaten(m.p*[1, 1, 0], *gone[i % 2:])
+        m = lay(m, (.13*i, .37*i), "y")
         hinge = (-hand*(w/2), 0, 0)
         ajar, drop = ((0, 0), (0, .35), (hand*5.5, -.9), (0, -.2))[i]
         aim = lambda m, x=x, hinge=hinge, ajar=ajar, drop=drop: m.turn("z", drop, hinge).turn("y", -ajar, hinge).move(x, .4660, .5735)
-        fx.add("cream", aim(m))
+        fx.add("brushed", aim(m))
         turned = [(0, .0370), (.0085, .0366, .003), (.0150, .0320, .004), (.0162, .0270, .003), (.0110, .0200, .004), (.0068, .0120, .003), (.0100, .0085, .001), (0, .0080)]
         fx.add("brass", aim(lathe(turned[::-1], 16, .0010, axis="z").handled(.42).move(*knob)))
         for y in (-.270, .270):
@@ -1511,17 +1561,17 @@ def convector():
     for s in (-1, 1):
         m = box(.0200, y1-y0, .1200, .0060, seg=2, cut=(0, 5, 0), skip="Z").move(s*(a-.0100), (y0+y1)/2, .0610)
         m.e = m.e*(1-.7*smooth(y0+.05, y0, m.p[:, 1])*smooth(-.6, .5, warp(m.p*5)))
-        fx.add("cream", lay(m.warp(bent).shade(dirt(2302+s, .3, .3, .35, y0)).shade(tone), (.3*s, .2)))
+        m.grease = -eaten(m.p, ((s*a, y1, .12), (.05, .030, .030), .60), ((s*a, .40, .12), (.02, .09, .012), .55), foot=.24, line=.72)
+        fx.add("cream", lay(m.warp(bent).shade(tone), (.3*s, .2)))
     bar = [(.0990, -.0060), (.1210, -.0060, .001), (.1215, .0040, .006), (.1130, .0100, .004), (.0920, .0100, .0015), (.0920, .0020)]
-    fx.add("cream", lay(run(bar, -a, a, .002, seg=2, ticks=np.linspace(-.5, .5, 7)).move(0, y1-.0100, 0).warp(bent).shade(dirt(2305, .25, .3)).shade(tone), (.1, .3), "x"))
-    fx.add("cream", lay(block(2*a, .0100, .0260, .002).move(0, y1-.0050, .0130).shade(dirt(2306, .3, .3)).shade(tone), (.5, .1), "x"))
-    fx.add("seal", sheet(lambda u, v: ((u-.5)*(2*a-.03), y1-.0170+0*u, .092-.066*v), 1, 1, back=False).shade(.25))
-    # Outlet grille: thin bars with fluff on them, one pushed in.
-    for i in range(6):
-        t = .030+.0105*i
-        m = tube([(x, y1-.0040-(.0060*np.exp(-((x-.21)/.05)**2) if i == 3 else 0), t) for x in np.linspace(-a+.02, a-.02, 9 if i == 3 else 3)], .0011, .0044, 4, up=(0, 1, 0), e=.6)
-        fx.add("cream", m.shade(tone*.8))
-    for i in range(-3, 4): fx.add("cream", block(.0120, .0060, .0680, .0012).move(i*.202, y1-.0050, .0590).shade(tone*.92))
+    lip = run(bar, -a, a, .002, seg=2, ticks=np.linspace(-.62, .62, 27)).move(0, y1-.0100, 0)
+    lip.grease = -eaten(lip.p, ((.47, y1, .118), (.070, .012, .016), .66), ((.05, y1, .121), (.150, .008, .012), .58), ((-.42, y1, .121), (.028, .010, .014), .64))
+    fx.add("cream", lay(lip.warp(bent).shade(tone), (.1, 1.05), "x"))
+    # The top is one flat sheet folded over the front. What was put there to dry has left
+    # its rust, and the front edge is bare where people have warmed themselves against it.
+    top = box(2*a, .0100, .1000, .0012, cut=(26, 0, 5), skip="YZ").move(0, y1-.0050, .0500)
+    top.grease = -eaten(top.p, ((-.20, y1, .058), (.030, .020, .022), .52), ((.47, y1, .10), (.060, .020, .012), .60), ((.05, y1, .10), (.110, .020, .007), .54))
+    fx.add("cream", lay(top.warp(bent).shade(tone), (.5, 1.30), "x"))
     # Louvres in the front, over the dark slots of the print.
     for x0, x1 in ((69., 233.), (260., 747.), (775., 1262.), (1290., 1466.)):
         ys = [port(0, 58+j*25)[1] for j in range(8)]
@@ -1588,7 +1638,8 @@ def lights():
             lens = sheet(lambda u, v: ((u-.5)*1.158, sag((u-.5)*1.158, (v-.5)*.505), (v-.5)*.505), 16 if "dead" in name else 12, 8 if "dead" in name else 6, (0, 0, 1, 1), back=False, rim=1.)
             if "dead" in name:
                 lens.uv, lens.whole = lens.uv*0, True
-                door.append(("lens", lay(lens.shade(dirt(seed+5, .18, .3)), (.2, .2))))
+                low = smooth(-.0830, -.0905, lens.p[:, 1])
+                door.append(("lens", lay(lens.shade(1-low[:, None]*np.array([.30, .34, .42])), (.2, .2))))
                 for i in range(26):
                     x, z = rng.normal(0, .17), rng.normal(0, .075)
                     if i > 20: x, z = rng.uniform(-.55, .55), .2400*np.sign(rng.normal())
@@ -1761,8 +1812,15 @@ def tapes(fx, rng):
 
 # --- Shelter and export -------------------------------------------------
 
+# Where the light in the room comes from, for the near shadows: middle, half sizes and
+# strength of the two ceiling lights that work, the windows and the exit sign.
+SOURCES = (((.617, 2.829, .865), (.579, 0, .2525), 9.4), ((-1.850, 2.829, 2.575), (.579, 0, .2525), 9.4),
+           ((0, 1.70, -1.70), (1.90, .55, 0), .10), ((0, 2.42, 3.94), (.20, .10, 0), 1.6))
+
+
 def shelter(rays=128, reach=.12):
-    """Share of the near surroundings each point can see, among everything it stands by."""
+    """Share of the light each point gets past everything it stands by. The traced light is
+    read some centimetres off a face, so it knows nothing of what a pull or a lip shades."""
     import mitsuba as mi
     import drjit as dr
     mi.set_variant("llvm_ad_rgb")
@@ -1796,7 +1854,7 @@ def shelter(rays=128, reach=.12):
     side = np.where(abs(normals[:, 1:2]) < .9, [[0., 1., 0.]], [[1., 0., 0.]])
     tx = np.cross(side, normals); tx /= np.maximum(np.linalg.norm(tx, axis=1, keepdims=True), 1e-9)
     ty = np.cross(normals, tx)
-    seen, block = np.zeros(len(points)), 20000
+    seen, block = np.zeros(len(points)), 8000
     for s in [k[i:i+block] for k in (np.flatnonzero(~inside), np.flatnonzero(inside)) for i in range(0, len(k), block)]:
         o = points[s]+normals[s]*.0009
         spin = rng.random(len(o))*2*pi
@@ -1808,14 +1866,30 @@ def shelter(rays=128, reach=.12):
         hit = room[bool(inside[s[0]])].ray_intersect_preliminary(ray)
         t = np.array(dr.select(hit.is_valid(), hit.t, 1e6)).reshape(-1, rays)
         seen[s] = np.clip(t/reach, 0, 1).mean(1)
+        # Most of it comes straight from the lamps. That part casts a shadow with a direction.
+        came, past = np.zeros(len(s)), np.zeros(len(s))
+        for middle, half, power in SOURCES:
+            face = np.array([0, 0, 1.]) if half[2] == 0 else np.array([0, 1., 0])
+            for n in range(24):
+                spot = middle+np.array(half)*(2*rng.random((len(s), 3))-1)
+                way = spot-points[s]
+                far = np.linalg.norm(way, axis=1, keepdims=True)
+                way /= far
+                much = power*half[0]*max(half[1], half[2])*np.clip((way*normals[s]).sum(1), 0, None)*np.abs(way@face)/far[:, 0]**2
+                ray = mi.Ray3f(mi.Point3f((points[s]+normals[s]*.0009).T.astype("f4")), mi.Vector3f(way.T.astype("f4")))
+                hit = room[bool(inside[s[0]])].ray_intersect_preliminary(ray)
+                t = np.array(dr.select(hit.is_valid(), hit.t, 1e6))
+                came += much; past += much*np.clip((t-.10)/.08, 0, 1)
+        straight = .72*np.clip(came/.012, 0, 1)
+        seen[s] = (1-straight)*seen[s]+straight*past/np.maximum(came, 1e-9)
     start = 0
-    for _, m in items:
+    for fx, m in items:
         a = seen[start:start+len(m.p)]
         start += len(m.p)
         # A single point buried under a screw would draw a dark star over the whole panel.
         i, j = m.t.ravel(), np.roll(m.t, -1, 1).ravel()
         near = (np.bincount(i, a[j], len(a))+np.bincount(j, a[i], len(a)))/np.maximum(np.bincount(i, None, len(a))+np.bincount(j, None, len(a)), 1)
-        a = np.maximum(np.maximum(a, .66*near), getattr(m, "least", 0.))
+        a = np.maximum(np.maximum(a, (.48 if fx.name.startswith(FLAT) else .66)*near), getattr(m, "least", 0.))
         # Light also creeps round corners, so nothing goes fully dark.
         m.tone = m.tone*(np.clip(.10+.95*a, 0, 1)**(1/2.2))[:, None]
 
@@ -1911,8 +1985,10 @@ def export():
             stay = np.concatenate([np.random.default_rng(1).uniform(0, 1, len(q.p)) if hasattr(q, "whole") else np.zeros(len(q.p)) for q in parts if len(q.p)])
             hard = kind == "works"
             before[name, kind], far = len(m.t), FAR.get(name, 1.)
-            m.t = thin(m.p, m.t, [(m.n, min(.5, .30*far)), (m.tone, .06 if name.startswith(("file", "drawer")) else .10*min(far, 1.4)), (m.e, .22*min(far, 1.6) if hard else .5), (m.uv, .008*far if hard else .0007),
-                                  (m.second[:, 0], .001), (m.second[:, 1], .2 if name != "switch" else .06), (stay, .001)], (.0006 if hard else .0003)*far)
+            # The near shadow of a pull is all that models a flat front, so it is kept with care.
+            flat = name.startswith(FLAT)
+            m.t = thin(m.p, m.t, [(m.n, min(.5, .30*far)), (m.tone, .034 if flat else .10*min(far, 1.4)), (m.e, .22*min(far, 1.6) if hard else .5), (m.uv, .008*far if hard else .0007),
+                                  (m.second[:, 0], .001), (m.second[:, 1], .07 if flat or name == "switch" else .2), (stay, .001)], (.0006 if hard else .0003)*far)
             ready[name, kind] = m
     seen, total = unseen(ready), 0
     for (name, kind), m in ready.items():

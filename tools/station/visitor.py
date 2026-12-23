@@ -22,9 +22,8 @@ plate=('898575',1,.56)
 bolt=('b0b1a5',1,.38)
 rust=('775939',1,.58)
 rubber=('161c1d',5,.82)
-tweed=('35464b',2,.87)
-piping=('212e32',3,.64)
-thread=('777258',3,.87)
+tweed=('3c5059',2,.87)
+piping=('34464e',3,.80)
 plastic=('252b2c',4,.53)
 edge=('474231',4,.62)
 spindle=('6e7976',1,.41)
@@ -97,12 +96,11 @@ def cushion(p):
         y+=(-.024*dip-.005*groove+.005*abs(u)**3-.012*max(v,0.)**3)*lifted
         y+=wrinkle*r**3
         return V((x,y,z))
-    def ring(r,y): return [pad(r,y,k*pi/28) for k in range(56)]
+    def ring(r,y): return [pad(r,y,k*pi/44) for k in range(88)]
     p.skin([ring(r,y) for r,y in [(.52,.391),(.86,.394),(.935,.403),(.953,.417),(.94,.424)]],nylon)
     p.skin([ring(r,y) for r,y in [(.923,.419),(.974,.43),(.996,.456),(1.,.473),(.992,.49),(.946,.511),(.853,.521),(.767,.524),(.671,.527),(.564,.529),(.456,.53),(.34,.532),(.22,.534),(.104,.534)]],tweed)
-    p.tube(ring(.994,.487),.0026,piping,6,True)
-    p.tube(ring(.953,.412),.0021,iron,5,True)
-    p.tube(ring(.98,.433),.0021,piping,5,True)
+    # One cord in the seam, covered with the same cloth.
+    p.tube(ring(.998,.476),.0048,piping,8,True)
 
 
 def back(p):
@@ -125,16 +123,11 @@ def back(p):
         z=-.241+depth-.151*(y-.814)+.044*(x/.262)**2-d
         z+=.0022*s*s*sin(t*22.+.27*y)
         return V((x,y,z))
-    def ring(s,depth): return [point(s,depth,k*pi/32) for k in range(64)]
+    def ring(s,depth): return [point(s,depth,k*pi/48) for k in range(96)]
     p.skin([ring(s,z) for s,z in [(.11,-.056),(.7,-.053),(.876,-.046),(.951,-.038),(.994,-.023),(.999,-.014),(.978,.001)]],plastic)
     p.skin([ring(s,z) for s,z in [(.959,-.006),(.988,.007),(.997,.022),(.978,.038),(.915,.053),(.818,.061),(.735,.064),(.64,.066),(.524,.069),(.414,.071),(.308,.071),(.194,.07),(.086,.071)]],tweed)
-    p.tube(ring(.998,.017),.0028,piping,6,True)
-    p.tube(ring(.985,.035),.0017,piping,6,True)
-    p.tube(ring(.991,-.026),.0019,iron,6,True)
-    # A few loose stitches where the missing piping revealed the old seam.
-    for i in range(15):
-        a=1.92+.028*i
-        p.tube([point(.987,.035,t) for t in (a,a+.011)],.00149,thread,5)
+    # The same cord goes round the back, where the cloth is pulled over the shell.
+    p.tube(ring(.997,.012),.0048,piping,8,True)
     for side in [-1.,1.]:
         for t in [1.16,2.11]:
             pos=point(.759,-.055,t*side)

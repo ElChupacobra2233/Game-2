@@ -45,14 +45,14 @@ void fragment() {
 		float weave = field.r-.431;
 		vec2 at = back ? (p.xy-vec2(0.,.814))/vec2(.262,.179) : p.xz/vec2(.273,.257);
 		float rim = smoothstep(.72,1.,length(at));
-		// Coats have pressed the nap flat where people sit and lean. The front
-		// edge is down to its warp, which was never dyed as dark.
+		// One bolt of cloth, once blue. Coats have pressed the nap flat where people
+		// sit and lean, and the cord in the seam has rubbed through in places.
 		float sat = exp(-dot(at-vec2(0.,back ? -.15 : -.1),at-vec2(0.,back ? -.15 : -.1))*2.1);
-		float bare = back ? rim*smoothstep(.3,.9,at.y) : rim*smoothstep(.1,.8,at.y);
-		bare *= smoothstep(.36,.62,far.y+.30*weave);
-		dye *= .62+.9*weave+.42*(field.b-.44)+.55*wear.y;
-		dye = mix(dye,dye*1.35+vec3(.006),.6*sat);
-		dye = mix(dye,vec3(.155,.142,.108)*(.75+weave),.8*bare);
+		float cord = finish==3 ? 1. : 0.;
+		float bare = cord*smoothstep(back ? .1 : -.2,.8,at.y)*smoothstep(.40,.66,far.y+.30*weave);
+		dye *= .80+.9*weave+.30*(field.b-.44)+.22*wear.y;
+		dye = mix(dye,dye*1.18+vec3(.004),.5*sat);
+		dye = mix(dye,vec3(.118,.122,.108)*(.75+weave),.7*bare);
 		// Somebody waited here with a cup. Water has carried the brown to the edge of the mark.
 		vec2 spill = (p.xz-vec2(.085,.062))*(1.+.30*(far.xy-.45));
 		float tide = length(spill)-.062-.030*(wear.y-.45)-.022*(far.y-.45);

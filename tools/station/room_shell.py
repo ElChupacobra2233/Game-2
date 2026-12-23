@@ -88,14 +88,22 @@ def add(wall, stock, mesh, grain='x', kind=0, tired=0., dust=0., laid=False, see
     pieces.append((stock, wall.place(mesh), {0: 0., 2: .5, 1: 1.}[wall.way(grain)], COATS[kind] if isinstance(kind, str) else kind, worn, lies))
 
 
-def moulding(outline, x0, x1, r=.0012, ticks=(), caps='both', inner=.006, seg=1):
-    """A run along X with the sheet laid round its section by the length of it."""
+def moulding(outline, x0, x1, r=.0012, ticks=(), caps='both', inner=.006, seg=1, mitre=(0, 0)):
+    """A run along X with the sheet laid round its section by the length of it. At a
+    mitred end X names the corner of the wall. The joint has opened and holds dirt."""
     q, n, e = section(outline, r, False, seg, inner)
     arc = np.concatenate([[0.], np.cumsum(np.hypot(*np.diff(q, axis=0).T))])
+    ticks = [*ticks, *([x0 + .0035] if mitre[0] else []), *([x1 - .0035] if mitre[1] else [])]
     xs = np.array(sorted({x0, x1, *[t for t in ticks if x0 < t < x1]}))
     rows = np.stack([np.stack([np.full(len(q), x), q[:, 1], q[:, 0]], 1) for x in xs])
+    rows[0, :, 0] -= mitre[0] * (q[:, 0] - .0002)
+    rows[-1, :, 0] += mitre[1] * (q[:, 0] - .0002)
+    if mitre[0]: rows[1, :, 0] -= q[:, 0]
+    if mitre[1]: rows[-2, :, 0] += q[:, 0]
     normals = np.broadcast_to(np.stack([np.zeros(len(q)), n[:, 1], n[:, 0]], 1), rows.shape)
     mesh = strip(rows, normals, e)
+    for end, k in enumerate(mitre):
+        if k: mesh.tone[(0 if end == 0 else len(xs) - 1) * len(q):][:len(q)] *= .30
     mesh.uv = np.stack([np.repeat(xs, len(q)), np.tile(arc, len(xs))], 1)
     for x, side in ((x0, -1), (x1, 1)):
         if caps not in ('both', 'left' if side < 0 else 'right'): continue
@@ -162,23 +170,23 @@ def joinery():
     """Skirting, quarter round, cap rail and the moulding under the ceiling."""
     side = DOOR + .1075
     chase, half, deep = CHASE
-    runs = [(NORTH, [(-3.7, chase - half), (chase + half, 3.7)], None, 1), (WEST, [(-3.76, 1.94)], .868, 2), (EAST, [(-2.85, 2.85)], .868, 3),
-            (SOUTH, [(-3.7, -side), (side, 3.7)], .868, 4),
-            (Wall((chase - half, 0., -1.7 + deep * .5), -90), [(-deep * .5, deep * .5 + .046)], .862, 5),
-            (Wall((chase + half, 0., -1.7 + deep * .5), 90), [(-deep * .5 - .046, deep * .5)], .862, 6),
-            (Wall((chase, 0., -1.7 + deep), 0), [(-half - .046, half + .046)], .862, 7)]
-    for wall, spans, top, seed in runs:
+    runs = [(NORTH, [(-3.7, chase - half), (chase + half, 3.7)], None, 1, (0, 0)), (WEST, [(-3.76, 1.94)], .868, 2, (0, 0)), (EAST, [(-2.85, 2.85)], .868, 3, (0, 0)),
+            (SOUTH, [(-3.7, -side), (side, 3.7)], .868, 4, (0, 0)),
+            (Wall((chase - half, 0., -1.7 + deep * .5), -90), [(-deep * .5, deep * .5)], .862, 5, (0, 1)),
+            (Wall((chase + half, 0., -1.7 + deep * .5), 90), [(-deep * .5, deep * .5)], .862, 6, (1, 0)),
+            (Wall((chase, 0., -1.7 + deep), 0), [(-half, half)], .862, 7, (1, 1))]
+    for wall, spans, top, seed, mitre in runs:
         for x0, x1 in spans:
             ticks = np.arange(x0, x1, .40)[1:]
             hits = np.random.default_rng(seed * 17).uniform(x0, x1, round(1.1 * (x1 - x0)))
             ticks = np.concatenate([ticks, *[[h - .008, h, h + .008] for h in hits]])
             low = lambda p: .25 + .5 * smooth(.09, .0, p[:, 1])
-            add(wall, 'fir', knocked(moulding(BOARD, x0, x1, .0015, ticks, ''), x0, x1, .106, seed), tired=low, laid=True, dust=.5)
-            add(wall, 'fir', moulding(SHOE, x0, x1, .0015, np.arange(x0, x1, .4)[1:], ''), tired=.7, laid=True, dust=.5)
-            if top: add(wall, 'fir', knocked(moulding([(a, b + top, *c) for a, b, *c in CAP], x0, x1, .0012, ticks, 'both'), x0, x1, top - .018, seed + 40), tired=.2, laid=True, dust=.35)
+            add(wall, 'fir', knocked(moulding(BOARD, x0, x1, .0015, ticks, '', mitre=mitre), x0, x1, .106, seed), tired=low, laid=True, dust=.5)
+            add(wall, 'fir', moulding(SHOE, x0, x1, .0015, np.arange(x0, x1, .4)[1:], '', mitre=mitre), tired=.7, laid=True, dust=.5)
+            if top: add(wall, 'fir', knocked(moulding([(a, b + top, *c) for a, b, *c in CAP], x0, x1, .0012, ticks, '' if any(mitre) else 'both', mitre=mitre), x0, x1, top - .018, seed + 40), tired=.2, laid=True, dust=.35)
         full = [(-3.7, 3.7)] if wall is SOUTH else spans
         for x0, x1 in full:
-            add(wall, 'fir', moulding([(a, b + H, *c) for a, b, *c in CROWN], x0, x1, .0010, np.arange(x0, x1, .5)[1:], ''), laid=True, tired=.1)
+            add(wall, 'fir', moulding([(a, b + H, *c) for a, b, *c in CROWN], x0, x1, .0010, np.arange(x0, x1, .5)[1:], '', mitre=mitre), laid=True, tired=.1)
     # The rail on the window wall runs into the ends of the sill.
     for x0, x1 in ((-3.7, -2.1915), (1.2715, chase - half), (chase + half, 3.7)):
         add(NORTH, 'fir', knocked(moulding([(a, b + .808, *c) for a, b, *c in CAP], x0, x1, .0012, np.arange(x0, x1, .2)[1:], ''), x0, x1, .790, 50), tired=.2, laid=True, dust=.4)

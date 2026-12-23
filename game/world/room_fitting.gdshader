@@ -3,6 +3,7 @@ shader_type spatial;
 // from tools/station/room_shell.py, which says what their vertices carry.
 #include "res://world/room_light.gdshaderinc"
 #include "res://world/room_lay.gdshaderinc"
+#include "res://world/room_tide.gdshaderinc"
 uniform vec2 sheet = vec2(1.6,.4);	// Metres covered by the sheet, X with the grain.
 uniform bool enamelled = false;		// Steel under coats of paint. Fir otherwise.
 uniform float close_up = .05;
@@ -140,6 +141,13 @@ void fragment() {
 			colour *= mix(1.,1.45,drop);
 			pool = max(pool,drop);
 		}
+	}
+	if (!enamelled || UV2.x<1.5) {
+		// Wood goes black where it has stood in water. In a groove no brush gets at the silt.
+		vec3 tide = room_tide(p,length(vec2(px.y,py.y)));
+		colour *= mix(vec3(1.),vec3(.70,.70,.72),tide.y);
+		colour = mix(colour,SILT*(.92+.2*pores.z),min(tide.x*(.62+.5*(1.-shelter)),.85));
+		rough = mix(rough,.90,max(.35*tide.y,.8*tide.x));
 	}
 	lies *= .86+.14*smoothstep(-.6,.7,pores.z)+.30*(1.-shelter);
 	colour = mix(colour,DUST,clamp(.62*lies,0.,.85));
