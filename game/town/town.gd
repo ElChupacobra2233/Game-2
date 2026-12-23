@@ -118,6 +118,9 @@ func _move(new_way: String, data: Variant = null) -> bool:
 	get_parent().add_child(place)
 	place.position = Vector3.ZERO if place.grounds() else Place.ORIGIN
 	place._open()
+	# Physics hears of a new position at the next frame only. Until then every
+	# box would stand in the middle of the place and push the player aside.
+	for body in place.find_children("*","CollisionObject3D",true,false): body.force_update_transform()
 	place.environment.tonemap_exposure = exposure
 	if not place.grounds(): player.camera.environment = place.environment
 	var known: Variant = data if data!=null else _kept.get(to)
@@ -206,6 +209,12 @@ func hints() -> Array: return place.hints() if place else []
 func heard(scene: String) -> void:
 	if place: place.heard(scene)
 
+func looked(what: String) -> void:
+	if place: place.looked(what)
+
+## A sound in a scene is due. True when the place makes it itself.
+func cue(sound_id: String) -> bool: return place.cue(sound_id) if place else false
+
 ## The name of a thing for the prompt.
 func word(what: String) -> String:
 	if not place: return ""
@@ -282,3 +291,11 @@ func level(handle: int, gain: float) -> void:
 
 func carry(handle: int, at: Vector3) -> void:
 	if sound and sound.has_method("place_carry"): sound.place_carry(handle,at)
+
+func voice(scene: String, at: Vector3, channel: String) -> void:
+	if log_sounds: print("TOWN  voice ",scene," through the ",channel," at %s" % (at-(place.position if place else Vector3.ZERO)))
+	if sound and sound.has_method("place_voice"): sound.place_voice(night.takes(scene) if night.has_method("takes") else [],at,channel)
+
+func mouth(channel: String, at: Vector3) -> void:
+	if log_sounds: print("TOWN  the ",channel," speaks from %s" % (at-(place.position if place else Vector3.ZERO)))
+	if sound and sound.has_method("place_mouth"): sound.place_mouth(channel,at)

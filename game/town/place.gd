@@ -42,6 +42,14 @@ func use(_what: String) -> bool: return false
 ## A scene has been spoken to its end, or skipped.
 func heard(_scene: String) -> void: pass
 
+## The eyes have rested on a thing for more than half a second.
+func looked(_what: String) -> void: pass
+
+## A sound in square brackets is due in the scene that is being spoken. True
+## when the place makes it itself, where it belongs. Otherwise it is played as it
+## was recorded.
+func cue(_sound_id: String) -> bool: return false
+
 func frame(_dt: float) -> void: pass
 
 ## One short sentence: what to do now.
@@ -176,6 +184,14 @@ func level(handle: int, gain: float) -> void: town.level(handle,gain)
 
 ## Move a loop, for something that goes by.
 func carry(handle: int, at: Vector3) -> void: town.carry(handle,to_global(at))
+
+## The recorded lines of a scene come from a point, as phone, door, loudspeaker
+## or radio, beside whatever is being said. No caption, and nobody waits for it.
+func voice(scene: String, at: Vector3, channel: String) -> void: town.voice(scene,to_global(at),channel)
+
+## From now on everything that is said through this channel comes from here:
+## local, door, loudspeaker, intercom, phone. Without it a voice is close.
+func mouth(channel: String, at: Vector3) -> void: town.mouth(channel,to_global(at))
 
 # Lamps of outdoor finishes. --------------------------------------------------
 
