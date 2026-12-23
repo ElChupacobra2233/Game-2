@@ -7,7 +7,6 @@
 
 ## Checked
 
-`tools/qa/verify.sh` with `HWH_OLD_NIGHTS=1` on af2308f: 230 of 231 stages pass. `rehearsal` fails because
-the shaders of the town are not drawn before the title; `game/town/warm.gd` is to answer that. Nothing in
-`game/storm` failed. Later changes there (the glare of the flashlight, the rim of the
-water at the legs) have only been through `test_storm.gd` and the walks, so run it once more at the end.
+Merged with d60fb1d. `tools/qa/verify.sh` with `HWH_OLD_NIGHTS=1`: 231 of 231 stages pass. `tools/town/qa/run.py`: 9 of
+10, `engine` asks `town/story.gd` for `_step`, which only `town/night.gd` has. Whole new night with the real yard and gray
+rooms (`bot.sh`): shut, open and out play to the title without a fault.
