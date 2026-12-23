@@ -14,6 +14,21 @@
   "loop": false,
   "source": "tools/town/school/sounds.py"
  },
+ "chair_far": {
+  "how": "A small chair pushed back, a long way off",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "chair_right": {
+  "how": "Another behind a classroom door",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "chair_up": {
+  "how": "Another on the floor above: only what goes through the ceiling",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
  "child_shift": {
   "how": "Somebody small shifts in a cupboard: cloth, a heel on plywood",
   "loop": false,

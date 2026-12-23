@@ -43,6 +43,7 @@ var _afloat: Array[Node3D] = []
 var _hum := -1
 var _lights := {}
 var _gray := {}
+var _faces := {}
 
 func build() -> void:
 	for table in [Plan.FLOORS,Plan.WALLS,Plan.CEILINGS]:
@@ -51,6 +52,7 @@ func build() -> void:
 			var ground := "" if table!=Plan.FLOORS else "asphalt" if title in ["yard","side"] else "tile" if title in ["landing","closet"] else "water"
 			var seen_ := _shape(Plan.centre(table[title]),Plan.size(table[title]),tone)
 			if table==Plan.FLOORS and title not in ["yard","side"]: seen_.layers = Mirror.UNDER
+			if title not in ["yard","side"]: seen_.material_override = _faced(0 if table==Plan.WALLS else 1 if table==Plan.FLOORS else 2)
 			if title.begins_with("step"): continue	# A slope lies over the steps, so that nobody stumbles.
 			# A centimetre over each edge, so that no ray falls between two floors.
 			var body := _hit(self,Plan.centre(table[title]),Plan.size(table[title])+(Vector3(.02,0.,.02) if ground else Vector3.ZERO))
@@ -305,7 +307,7 @@ func _hang(share: float) -> void:
 
 ## A sound out of a scene that somebody in the building makes.
 func cue(sound_id: String) -> bool:
-	var from := {"here_far":Vector3(-9.,.6,-3.6),"here_right":Vector3(-13.,.6,-3.6),"here_up":Vector3(-1.,3.4,0.),
+	var from := {"chair_far":Vector3(-9.,.2,-3.6),"chair_right":Vector3(3.,.2,-3.6),"chair_up":Vector3(-1.,3.4,0.),
 		"here_left":Plan.BOY+Vector3(0.,.4,0.),"here_last":Vector3(-12.6,.7,-.9)}
 	if sound_id not in from or not ResourceLoader.exists("res://sound/town/school/%s.ogg"%sound_id): return false
 	play(sound_id,from[sound_id]); return true
@@ -406,6 +408,16 @@ func _equip() -> void:
 		if i==2: _guard = body
 	_made.night_light = _put("night_light",Vector3(-14.9,-.016,12.08))
 	_made.owen = _put("owen",Plan.BOY,.12)
+
+## Tiles, paint and plaster for what the building is made of. 0 wall, 1 floor, 2 ceiling.
+func _faced(kind: int) -> ShaderMaterial:
+	var title: String = ["wall","floor","top"][kind]
+	if not _faces.has(title):
+		var m := ShaderMaterial.new(); m.shader = load("res://town/school/walls.gdshader")
+		m.set_shader_parameter("kind",kind)
+		for part in ["tone","shape"]: m.set_shader_parameter(part,load("res://town/school/%s_%s.webp" % [title,part]))
+		_faces[title] = m
+	return _faces[title]
 
 ## Gray boxes. They go when the real thing stands there.
 func _paint(tone: float) -> StandardMaterial3D:

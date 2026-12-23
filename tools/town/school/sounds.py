@@ -180,6 +180,24 @@ def flag_rope(rng):
 	for at, g in [(0,1),(.42,.5),(.61,.8),(1.3,.6)]: put(x, at, ring(1.2, [(412,.5,1),(1131,.35,.6),(2217,.2,.3),(3660,.1,.15)]), g)
 	return x
 
+def _chair(rng, s, load, f0):
+	"""Four rubber feet on tiles under water, stick and slip; it stands with a knock."""
+	n = int(R*s); k = t(s); grip = band(noise(rng, s), 3, 22); grip = np.clip(.5+grip/grip.std()*.5, 0, None)
+	push = np.sin(np.pi*np.clip(k/(s*.8), 0, 1))**.6
+	groan = np.sin(2*np.pi*np.cumsum(f0*(1+.10*grip))/R)+.5*np.sin(2*np.pi*np.cumsum(2.02*f0*(1+.10*grip))/R)
+	x = (groan*.35+band(noise(rng, s), 260, 1500)*.8)*grip*push*load
+	put(x, s*.83, ring(.16, [(172,.03,1),(395,.02,.5),(930,.01,.25)]), 1.1)
+	return x
+
+@sound("A small chair pushed back, a long way off", peak=.22)
+def chair_far(rng): return band(room(_chair(rng, .9, .7, 190.), rng, 2.2, .9, 1500), 90, 1500)
+
+@sound("Another behind a classroom door", peak=.32)
+def chair_right(rng): return band(room(_chair(rng, .7, .8, 235.), rng, 1.6, .5, 2000), 90, 2100)
+
+@sound("Another on the floor above: only what goes through the ceiling", peak=.34)
+def chair_up(rng): return band(room(_chair(rng, 1.1, .8, 160.), rng, 1.4, .4, 900), 50, 620)
+
 def main():
 	OUT.mkdir(parents=True, exist_ok=True)
 	want = sys.argv[1:] or list(SOUNDS)
