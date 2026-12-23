@@ -1151,7 +1151,7 @@ def lantern():
 
 
 def closet():
-    """Leaf and casing of the line-room door: a flush steel leaf, a vent, a steel knob."""
+    """Leaf and casing of the line-room door: a flush steel leaf, a sign, a vent, a steel knob."""
     fx = Fixture("closet", (.890, 0, 5.630), -90)
     line = [(.4190, 0), (.4190, 2.1000), (-.4190, 2.1000), (-.4190, 0)]
     casing = [(0, .0300), (0, .0720, .0020), (.0090, .0720, .0010), (.0090, .0800, .0022), (.0170, .0862, .0020), (.0250, .0862, .0020), (.0300, .0820, .0010), (.0480, .0816, .0010), (.0500, .0850, .0020), (.0580, .0850, .0026), (.0580, 0)]
@@ -1160,19 +1160,22 @@ def closet():
     wave = lumps(180, .7)
 
     def pressed(p):
-        # One sheet of steel over the whole leaf, dented by trolleys and boots.
+        # One sheet of steel over the whole leaf, dented by trolleys and boots, and cut out behind the vent.
         q = p.copy()
         face = smooth(.05, .06, p[:, 2])
         q[:, 2] += face*(.0014*wave(p)+.0006*wave(p*2.3+1.7))
         for at, r, deep in (((.21, .32), .050, .0046), ((-.17, .70), .036, .0032), ((.26, .74), .028, .0030), ((-.05, 1.33), .022, .0018), ((.31, 1.05), .030, .0026)):
             q[:, 2] -= face*deep*bump(p*[1, 1, 0], (*at, 0), r)
+        q[:, 2] -= face*.0125*smooth(.2500, .2360, abs(p[:, 0]))*smooth(.1320, .1180, abs(p[:, 1]-.4250))
         return q
-    leaf = box(.8320, 2.0920, .0300, .0040, seg=2, cut=(list(np.linspace(-.36, .36, 19)), [t-1.049 for t in np.linspace(.06, 1.98, 36)], 0), skip="Z")
+    across = [*np.linspace(-.36, .36, 19), -.2500, -.2360, .2360, .2500]
+    upright = [t-1.049 for t in (*np.linspace(.06, 1.98, 36), .2930, .3070, .5430, .5570)]
+    leaf = box(.8320, 2.0920, .0300, .0040, seg=2, cut=(across, upright, 0), skip="Z")
     leaf = leaf.move(0, 1.0490, .0520).warp(pressed)
     fx.add("register", leaf.shade(dirt(183, .33, .07, .42, .05)).shade(lambda p: 1-.20*bump(p*[1, .7, 0], (-.35, .70, 0), .15)))
     fx.add("seal", box(.8400, .0100, .0300, .001).move(0, .0040, .0460))
     frame = [(0, 0), (.0170, 0), (.0170, .0026), (.0130, .0046), (.0040, .0050), (.0006, .0036)]
-    fx.add("register", mitred(frame, [(-.2350, .3080), (.2350, .3080), (.2350, .5420), (-.2350, .5420)], r=.0009).move(0, 0, .0590))
+    fx.add("register", mitred(frame, [(-.2350, .3080), (.2350, .3080), (.2350, .5420), (-.2350, .5420)], r=.0009).move(0, 0, .0662))
     fx.add("seal", box(.4740, .2380, .0008, .0002).move(0, .4250, .0598))
     for k in range(9):
         fx.add("register", box(.4680, .0250, .0012, .0004).turn("x", -36).move(0, .3200+k*.0263, .0640))
@@ -1183,9 +1186,10 @@ def closet():
            gleam(lathe(knob, 24, .0010, 1, "z", .004).handled(.3), (.1, .42, .9), .15, .40, 1., 2.).move(x, y))
     fx.add("satin", plate(rounded(.0260, .0480, .0100, 4, x, .9120), .0018, .0006).move(0, 0, .0668).kept(.3).shade(.45))
     fx.add("seal", box(.0036, .0130, .0006, .0002).move(x, .9110, .0688), lathe([(0, 0), (.0035, 0), (0, .0002)], 10, .0001, axis="z").move(x, .9185, .0688))
-    fx.add("iron", plate(rounded(.5200, .0890, .0060, 3), .0012, .0004).move(0, 1.6200, .0600))
-    fx.add("papers", sheet(lambda u, v: ((u-.5)*.5150, (v-.5)*.0840, 0*u+.0014), 2, 1, cell("sign"), back=False).move(0, 1.6200, .0600))
-    fix(fx, "tinned", [(s*.2480, 1.6200+t*.0330) for s in (-1, 1) for t in (-1, 1)], .0612, .0030, 181)
+    # The sign has a turned edge that takes up the dents of the leaf.
+    fx.add("iron", plate(rounded(.5200, .0890, .0060, 3), .0036, .0004).move(0, 1.6200, .0654))
+    fx.add("papers", sheet(lambda u, v: ((u-.5)*.5150, (v-.5)*.0840, 0*u+.0014), 2, 1, cell("sign"), back=False).move(0, 1.6200, .0678))
+    fix(fx, "tinned", [(s*.2480, 1.6200+t*.0330) for s in (-1, 1) for t in (-1, 1)], .0690, .0030, 181)
     for y in (.2900, 1.0600, 1.8300):
         fx.add("register", knuckle(.0062, .0206, 5, 10).kept(.2).move(.4180, y, .0740))
     return fx

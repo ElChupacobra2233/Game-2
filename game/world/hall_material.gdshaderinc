@@ -144,10 +144,6 @@ vec3 hall_mirrored(vec3 p, vec3 r, vec3 eye, vec3 card, float rough) {
 	return mix(image,room*mix(.10,1.,body),seen.x*seen.y);
 }
 
-// Even the darkest corner of a glossy coat shows a little of the rest of the hall,
-// and by night that is grey.
-const vec3 HALL_DUSK = vec3(.00060,.00074,.00086);
-
 // Runs, laps and grain all stand upright on a wall. It draws the lantern out up and
 // down, this many times as far as across, and breaks it into streaks. No streak is
 // brighter than what the coat can mirror of the jar.

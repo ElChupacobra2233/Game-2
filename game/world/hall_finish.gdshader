@@ -42,6 +42,12 @@ float along_board(float plank, float y) {
 	return mix(lot(i),lot(i+1.),f*f*(3.-2.*f));
 }
 
+// What has run down a wall, side by side.
+float run_down(float x, float y) {
+	float i = floor(x), f = fract(x);
+	return mix(along_board(i,y),along_board(i+1.,y),f*f*(3.-2.*f));
+}
+
 void fragment() {
 	vec3 g = normalize(hall_normal);
 	vec3 p = hall_position;
@@ -66,7 +72,7 @@ void fragment() {
 		uv.x = turn.x*(uv.x-run+floor(16.*fract(run*.381+.13*sign(g.x)))/16.);
 	} else {
 		// The end of the partition has a piece of the sheet to itself.
-		uv.x -= stagger*max(round(-g.x),0.)+(flank ? .69 : 0.);
+		uv.x -= stagger*max(round(-g.x),0.)+(flank ? .334 : 0.);
 	}
 	// Rain has found its way in over the front door and round the riser. The nearer
 	// a wall is to them, the more of the runs on it are wet tonight.
@@ -90,8 +96,10 @@ void fragment() {
 		// places and along its grain. Mops have blackened the feet, some higher than others.
 		float plank = floor((at.x-pin.x)/PITCH)+41.*g.x+17.*g.z;
 		bare = .56*along_board(plank,p.y*4.3+3.*lot(plank))+.44*along_board(plank+51.,p.y*15.);
-		bare = smoothstep(.50,.69,bare+2.2*(dot(paint.rgb,vec3(.3,.6,.1))-.229)+.08*smoothstep(.75,.25,p.y));
-		albedo *= mix(vec3(.88,.86,.84),vec3(1.37,1.27,1.09),bare)*(1.-.42*smoothstep(.10+.16*lot(plank*3.7),.02,p.y-.135+.02*pores.z));
+		bare = smoothstep(.50,.69,bare+1.2*(dot(paint.rgb,vec3(.3,.6,.1))-.229)+.08*smoothstep(.75,.25,p.y));
+		// Thirty-six years of smoke have brought one board closer to the next.
+		albedo *= pow(max(dot(albedo,vec3(.3,.6,.1)),.004)/.049,-.36);
+		albedo *= mix(vec3(.90,.88,.86),vec3(1.20,1.14,1.02),bare)*(1.-.42*smoothstep(.10+.16*lot(plank*3.7),.02,p.y-.135+.02*pores.z));
 		// Dirt and old varnish have filled the bottom of the joints.
 		albedo = max(albedo,vec3(.013,.0085,.0060));
 		shape.a = mix(shape.a,1.,.3);
@@ -99,11 +107,22 @@ void fragment() {
 	// The lantern has baked the varnish on its own side, and the boards beside the door
 	// have been wet every autumn. Coats have rubbed the ones under them bright, and the
 	// end of the partition has seen the most hands and the most soap.
-	if (boarded) albedo *= abs(g.z)>.7 ? vec3(.86,.75,.66) : flank ? vec3(1.30,1.33,1.36) : g.x>0. ? vec3(1.52,1.37,1.28) : vec3(1.10,1.,.66);
+	if (boarded) albedo *= abs(g.z)>.7 ? vec3(.86,.75,.66) : flank ? vec3(1.40,1.31,1.24)*mix(.96,1.14,bare) : g.x>0. ? vec3(1.38,1.38,1.20) : vec3(.96,.88,.64);
 	else if (flank) {
 		// Everybody who comes round it holds on to its corners.
 		float rim = smoothstep(.055+.014*sin(p.y*19.+1.)+.008*sin(p.y*47.),.0,min(4.982-p.z,p.z-4.704));
-		albedo *= vec3(1.03,1.08,.88)*mix(vec3(1.),vec3(.60,.54,.44),rim*(.25+.60*exp(-(p.y-1.32)*(p.y-1.32)/.09)));
+		albedo *= vec3(1.20,1.24,1.00)*mix(vec3(1.),vec3(.60,.54,.44),rim*(.25+.60*exp(-(p.y-1.32)*(p.y-1.32)/.09)));
+		// Soap has run down it for years and dried there, and the wet cloth beside it
+		// has left its marks.
+		float over = p.z+.004*sin(p.z*173.)+.003*sin(p.y*7.+p.z*60.);
+		float plain = smoothstep(.0055,.0018,max(length(dx),length(dy)));	// From afar it is one green.
+		albedo *= 1.+.20*(run_down(over*52.,p.y*2.3)-.5)+.17*plain*(run_down(over*190.+9.,p.y*9.)-.5);
+		vec2 cell = vec2(p.z*71.,p.y*23.+3.*lot(floor(p.z*71.)));
+		float luck = lot(floor(cell.x)+61.*floor(cell.y));
+		vec2 off = fract(cell)-vec2(.3+.4*lot(luck*977.),.5);
+		float mark = step(luck,.05+.30*smoothstep(1.50,1.05,p.y)*smoothstep(4.80,4.95,p.z))
+				*smoothstep(.17,.03,abs(off.x+.07*sin(p.y*210.)))*smoothstep(.50,.12,abs(off.y));
+		albedo *= 1.-.62*plain*mark*fract(luck*331.);
 	}
 	else if (soaks>0. && abs(g.y)<.7) {
 		// Thirty-six years of cigarettes, most of them under the lantern, and coats and

@@ -16,7 +16,7 @@ uniform vec2 pin = vec2(.546,-1.42);		// Its drawers, and the floor.
 const vec3 STOVED = vec3(.1120,.1180,.1100);	// Its own colour, linear.
 const vec3 OLIVE = vec3(.034,.034,.026);		// The stop inside the casing.
 const vec3 FRAME = vec3(.043,.050,.040);		// The steel frame inside it.
-// On the side door, in z and y: where a sign was, half its size, and the knob.
+// On the side door, in z and y: the sign and half its size, and the knob.
 const vec4 SIGN = vec4(5.63,1.62,.258,.0445);
 const vec2 KNOB = vec2(5.274,1.014);
 varying vec3 part;
@@ -55,8 +55,10 @@ void fragment() {
 	bool fixed = p.z>7.86 && abs(p.x)<.622 && p.y>.034 && p.y<2.26;
 	bool casing = kind==6. || fixed && kind==2.;
 	if ((kind==2. || kind==9.) && !casing) {
-		// Varnished fir. Rails run along the wall and everything else stands up.
-		bool lying = kind==9. || p.y<.17 && (p.x>-.58 || p.z>5.) || abs(p.y-.966)<.046 && (p.z>4.7035 || abs(p.x)>.6) || (p.x<-.78 && p.y>1.87 && p.y<2.04);
+		// Varnished fir. Rails run along the wall and everything else stands up, the posts
+		// of the side door too.
+		bool post = p.x>.8 && abs(abs(p.z-5.630)-.448)<.031;
+		bool lying = kind==9. || !post && (p.y<.17 && (p.x>-.58 || p.z>5.) || abs(p.y-.966)<.046 && (p.z>4.7035 || abs(p.x)>.6)) || (p.x<-.78 && p.y>1.87 && p.y<2.04);
 		vec2 way = lying ? at : at.yx;
 		vec2 wx = lying ? dx : dx.yx, wy = lying ? dy : dy.yx;
 		vec2 scale = vec2(.625,2.5);
@@ -84,7 +86,7 @@ void fragment() {
 			float foot = smoothstep(.0155,.0105,p.y);
 			albedo *= 1.-.6*max(foot,.7*smoothstep(.045,.0,p.y-.02*pores.z));
 			albedo *= mix(.72,1.34,smoothstep(.55,1.55,dot(albedo,vec3(.3,.5,.2))/.0245));	// Sixty years of dirt have settled in the grain.
-			albedo *= p.y>.5 ? vec3(1.46,1.04,.52) : vec3(1.42,1.16,.94);	// Mahogany stain on the one, floor polish on the other.
+			albedo *= mix(p.y>.5 ? vec3(1.46,1.04,.52) : vec3(1.42,1.16,.94),vec3(.92,.88,.78),bare);	// Mahogany stain on the one, floor polish on the other.
 			rough -= .22;
 			if (radius>0. && abs(f.z)<.3) {
 				rough = mix(.46,.38,lengths);
@@ -169,12 +171,22 @@ void fragment() {
 		vec4 shape = textureGrad(relief,uv,gx,gy);
 		vec3 coat = hall_linear(paint.rgb);
 		float bare = 1.-shape.b;	// Up to .3 the enamel is rubbed thin, above that it is gone.
+		// Doors and frames are touched in some places and in others never.
+		float rub = .86+.60*(textureGrad(grit,at.yx*vec2(.42,1.3),dx.yx*vec2(.42,1.3),dy.yx*vec2(.42,1.3)).z-.5);
 		// The cabinet that the sheet was made for. Its side has not been wiped
 		// since it was put there.
 		if (kind==7.) {
 			stock *= abs(f.z)>.7 ? vec3(1.12,.80,.56)*(1.+.80*smoothstep(.02,.28,bare)) : vec3(.93,.74,.51);
-			arris = smoothstep(.70,1.,arris);	// The sheet has worn its faces already.
-			glare = .48;	// Stoved enamel is smoother than anything put on with a brush.
+			// The sheet has worn its faces already, and trolleys meet its corners now and then.
+			arris = smoothstep(.70,1.,arris)*mix(.16,1.,smoothstep(-.06,.20,rub-.86+.07*pores.z));
+			glare = .42;	// Stoved enamel is smoother than anything put on with a brush.
+			if (f.x<-.7) {
+				// Knuckles have darkened every drawer behind its pull, and it keeps
+				// the light off what is under it.
+				vec2 pull_at = vec2(p.z-4.892,mod(p.y-.025,.285)-.1425);
+				vec2 behind = (pull_at+vec2(.006,.021))/vec2(.090,.030);
+				stock *= 1.-.52*exp(-dot(behind,behind)*(1.-.35*pores.z))-.16*smoothstep(-.02,-.24,rub-.86);
+			}
 		}
 		else if (kind==6.) stock *= fixed ? vec3(.54,.54,.43)*mix(.70,1.,smoothstep(.15,1.2,p.y)) : vec3(.85);	// Hands have darkened the one round the door, and boots its foot.
 		else if (casing) stock = OLIVE;
@@ -188,31 +200,26 @@ void fragment() {
 		}
 		// The latch side is wiped by everybody and the hinge side by nobody.
 		if (casing || fixed) stock *= mix(.60,1.,smoothstep(-.50,.10,p.x));
-		// Doors and frames are touched in some places and in others never.
-		float rub = .86+.60*(textureGrad(grit,at.yx*vec2(.42,1.3),dx.yx*vec2(.42,1.3),dy.yx*vec2(.42,1.3)).z-.5);
 		float gone = smoothstep(.50,.66,arris*rub+.62*(paint.a-.45)+.16*pores.z);
 		if (leaf) {
-			// Somebody has unscrewed the sign. The paint under it is lighter, with dirt
-			// round it. Hands have gone round the knob, and trolleys along the foot.
+			// Dust has settled round the sign and run down from it. Hands have gone round
+			// the knob, and trolleys along the foot.
 			vec2 edge = abs(p.zy-SIGN.xy)-SIGN.zw;
-			float frame = max(edge.x,edge.y), blur = .0012+.7*length(dx);
-			float ghost = smoothstep(blur,-blur,frame)*.8;
-			float rim = exp(-pow(max(frame,0.)/.009,2.))*step(0.,frame);
-			vec2 screw = vec2(abs(p.z-SIGN.x)-.248,abs(p.y-SIGN.y)-.033);
-			float hole = smoothstep(.0036+blur,.0030-blur,length(screw))*.0009/(.0009+blur*blur*60.);
+			float rim = exp(-pow(max(max(edge.x,edge.y),0.)/.010,2.));
+			rim = max(rim,smoothstep(.02,-.06,edge.x)*smoothstep(.30,.0,-SIGN.w-p.y+SIGN.y)*step(p.y,SIGN.y)*smoothstep(-.10,.34,rub-.86+.12*pores.x));
 			vec2 reach = (p.zy-KNOB-vec2(.02,.03))/vec2(.085,.15);
 			float hands = exp(-dot(reach,reach))*clamp(.75+1.1*pores.z+1.4*(rub-.86),0.,1.);
 			float knocks = smoothstep(.10,.30,rub-.86+.10*pores.z)*smoothstep(.95,.35,p.y)*smoothstep(.04,.16,p.y);
-			stock *= mix(vec3(1.),vec3(1.34,1.30,1.16),ghost)*(1.-.34*rim)*(1.-.92*hole)*(1.-.46*hands)*(1.-.45*knocks);
+			stock *= (1.-.38*rim)*(1.-.46*hands)*(1.-.45*knocks);
 			stock *= .86+.50*smoothstep(-.30,.30,rub-.86);
-			glare += .30*hands+.08*ghost;
+			glare += .30*hands;
 		}
 		// The casing sweats like the walls. The lantern finds the runs on its own side.
 		if (casing) damp = .24*smoothstep(-.24,.36,rub-.86)*smoothstep(.0,.3,p.x);
 		albedo = mix(stock*coat/STOVED,coat,smoothstep(.42,.90,bare));
 		// Drawers rub each other bright, and knees and trolleys the corners of the case.
 		vec3 iron = casing || fixed ? vec3(.098,.083,.062) : vec3(.108,.090,.069);
-		if (kind==7.) iron = mix(iron,vec3(.30,.285,.25),smoothstep(.55,.95,arris));
+		if (kind==7.) iron = mix(iron,vec3(.23,.215,.185),smoothstep(.55,.95,arris));
 		albedo = mix(albedo,iron,.8*gone*(kind==7. ? 1. : 1.-.5*smoothstep(.75,1.,arris)));
 		slope = (shape.rg*2.-1.)*turn*(leaf ? .5 : 1.)+pores.xy*.05;	// The leaf is new and flat beside the cabinet.
 		rough = clamp(paint.a+.5*(UV2.x-.52)*shape.b+.06*pores.w,.2,.92);

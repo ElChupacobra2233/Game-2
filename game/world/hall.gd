@@ -45,7 +45,7 @@ const STUFF := {"steel":1,"chrome":1,"pewter":1,"nickel":1,"tinned":1,"rivets":1
 ## tubes when the work light is on, or the battery lights in an outage.
 const LAMP := Vector3(1.,.87,.68)
 const TUBES := Vector3(.80,.95,.78)
-const STANDBY := Vector3(1.,.21,.09)
+const STANDBY := Vector3(1.,.38,.22)
 
 var materials: Array[ShaderMaterial] = []
 var special := {}
