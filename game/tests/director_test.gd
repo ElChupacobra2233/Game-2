@@ -122,6 +122,7 @@ func run() -> void:
 	_in_the_window(preload("res://sim/shift.gd").new())
 	_boots_and_calls(preload("res://sim/shift.gd").new(),player,items)
 	_window_and_calls(preload("res://sim/shift.gd").new(),player,items)
+	_door_and_visitor(preload("res://sim/shift.gd").new(),player)
 	print("Director ",total," checks, ",failed," failures")
 	quit(int(failed>0))
 
@@ -480,3 +481,27 @@ func _window_and_calls(shift,player,items:Dictionary) -> void:
 		run.call(false,8.)
 		check(director.stood>=0.,"But after it")
 	items.receiver=""
+
+## The door of the line room comes half way on her third time at the board. A
+## save opened there does not count, and nothing moves in the visitor's minutes.
+func _door_and_visitor(shift,player) -> void:
+	var Director := preload("res://director.gd")
+	var night := {"chapter":5,"active":["self"]}
+	shift.state.merge(night,true)
+	player.position=Vector3(3.05,0.,5.9)
+	player.camera.look_at_from_position(Vector3(3.05,1.5,5.9),Vector3(6.,1.5,5.9))
+	var director := Director.new()
+	var visit := func():
+		director.ajar(shift,player,false,true)
+		director.ajar(shift,player,true,true)
+	for i in 4: visit.call()
+	check(not director.memory.has("ajar"),"Not while somebody is at the front door")
+	shift.state.active=[]
+	director.restore()
+	visit.call()
+	for i in 4:
+		director.restore(director.memory)
+		director.ajar(shift,player,true,true)
+	check(director.memory.boards==1 and not director.memory.has("ajar"),"Loading at the board is no visit")
+	for i in 2: visit.call()
+	check(director.memory.has("ajar"),"Her third time is")

@@ -98,7 +98,7 @@ func restore(data:Dictionary={}) -> void:
 	stood = -1
 	outlook = 0
 	gazing = 0
-	at_board = false
+	at_board = true	# A save opened at the board is no new visit.
 
 ## Something in the room that has to be seen or heard at its own speed.
 func occupied()->bool:
@@ -272,6 +272,8 @@ func ajar(shift,player,board:bool,free:bool) -> void:
 	var before:Variant = memory.get("boards",0)
 	memory.boards = (clampi(before,0,99) if before is int or before is float else 0)+1
 	if memory.boards<3 or shift.state.get("chapter",1)<5 or shift.ending!="" or not free or memory.hold>0. or occupied(): return
+	# While somebody waits at the front door, that is the one to think of.
+	if "self" in shift.state.get("active",[]): return
 	if Vector2(player.position.x,player.position.z).distance_to(PINS)<REACH or not last.unseen(player.camera,SWEEP): return
 	memory.ajar = true
 	postpone(24.)
