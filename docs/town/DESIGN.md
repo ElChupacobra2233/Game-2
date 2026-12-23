@@ -22,8 +22,9 @@ It is your first night on the dispatch desk of a flooding town. The phone rings 
 - He speaks from the phone's SPEAKER at the desk, from the radio outside (key T), from other people's telephones, from a school loudspeaker, from a cell-block intercom.
 - He never explains more than one thing at a time and goes on the moment you have done it. He says where to look, never what you will find. When asked for help he first asks back, then names the spot, then says it outright. After that he repeats the last. Nobody can get stuck, and nobody has to ask.
 - His caption reads KIT until the real Kit has called. After that his lines have no name.
-- **One sound behind his voice.** A loose downspout knocks outside your window all night. Very low, behind everything he says, the same pipe knocks. At the desk nobody notices. Out at the school, two kilometres from home, it is still there behind him. On your first walk through the yard you can push the pipe back into its clip: silence outside, and he says "Thank you. That's been driving me up the wall," and behind him it knocks. At the very end, in the call box, it knocks beside you.
-- "There you are." He says it on every red tape at the end, very low, when you put on your light, when you come out of the kitchen, and at the door.
+- **One sound behind his voice.** A loose downspout knocks outside your window all night. Very low, behind everything he says, the same pipe knocks. At the desk nobody notices. Out at the school, two kilometres from home, it is still there behind him. On your first walk through the yard he asks a favor, the only one of the night: push that pipe back into its clip. Silence outside. "Thank you. That's been driving me up the wall." And then, for a few seconds in which nobody speaks, it goes on knocking behind him. At the very end it is the only answer you still get: after "All right." the key T brings no word any more, only that knock, and the same knock runs along the pipe on the wall to the cord. In the call box it knocks beside you.
+- **"There you are." Four times and no more:** when your flashlight goes on; as the last thing on your own tape; at Kit's gate, where that tape has come true; and when your light falls on the glass of the south door.
+- **Until your phone rings the tenth time he is only kind.** The house may be strange before Owen, he may not. The player has to like him first.
 
 ## 4. How the player always knows what to do
 
@@ -65,7 +66,9 @@ You drive a county truck: hold to go, let go to stop, look where you want to tur
 
 The water closes the ring behind you: Cider Bridge (introduction), the school branch (after Owen), the walkway and Fire 2 (after Ora), the highway east of the junction with our road (after Dell), Kit's lane and your truck (after Lyle, on the way to the exchange). You walk home from the exchange along the poles.
 
-**Along the road, never remarked on:** a yellow roof with its lights on under the water at Cider Bridge, while Cal is alive on the phone. Folded blankets with a cup on top on dark porches, one more on every trip. A picking ladder in the orchard that stands one tree nearer the road each time. A cut cable hanging into the ditch, from the very first trip. A county car like Kit's standing in the oncoming lane, empty, dome light on, gone when you come back.
+**One rescue at a time.** While somebody sits in the truck the other places stay shut: "One at a time. Let's get that one on the sheet."
+
+**Along the road, never remarked on:** a yellow roof with its lights on under the water at Cider Bridge, while Cal is alive on the phone. A picking ladder in the orchard that stands one tree nearer the road each time. A cut cable hanging into the ditch, from the very first trip. No other car anywhere: Kit's is seen for the first time under the water.
 
 ## 7. The night
 
@@ -76,26 +79,26 @@ Goal lines in quotation marks are exactly what the player reads. Scene names in 
 | Beat | What happens | Goal line | Slightly wrong |
 |---|---|---|---|
 | Arrive | Black, rain, a phone ringing in a building. You stand inside the south door, the bolt shut behind you, and look up the hall to the lit room. Small keys for walking and looking | "Answer the phone." | Wet boot prints lead up the hall ahead of you. None come back. The cup on the desk is steaming |
-| First words | You sit down and lift the beige receiver. `intro_first`, first answer to choose | "Talk to Kit." | He does not say he is Kit |
+| First words | You sit down and lift the beige receiver. `intro_first`, first answer to choose | "Answer." | He does not say he is Kit |
 | Speaker | `intro_speaker`. The receiver goes back on its hook, he is in the room | "Press SPEAKER on the phone." | Your own chair is warm: `did:sit` was not needed, it had been turned to you |
-| The map | `intro_room`, `intro_map`. He goes on the moment you look at it | "Look at the map on your right." | He did not ask whether you had found it |
+| The map | `intro_room`, `intro_map`. He goes on the moment you look at it | "Look at the wall to your right." | He did not ask whether you had found it |
 | The sheet | `intro_sheet`, `intro_lines`. Your pencil writes the date | "Date the sheet under the lamp." | The last column: HANDED OVER TO |
 | The clock | `intro_clock`. Sixteen clacks, 00:03 | "Look at the clock." | |
-| The red phone | `intro_red`, then the old recording `bus_river`: Bus 7 goes into the river with nine children. `after_red` | "Pick up the red phone." | `after_red`, when the line is full of water |
+| The red phone | `intro_red`, then the old recording `bus_river`: Bus 7 goes into the river with nine children | "Pick up the red phone." | |
 | Not yet | `intro_notyet`. On the pad: rail bell, fire siren twice, apple bins. `intro_bridge` | "Find the bridge on the map: rail bell, fire siren, apples." | |
 | Cal | Pin at Cider Bridge. Directory: Mercer, 2174. Dial. The old recordings `bus_present`, `bus_clue`, `bus_warn` | "Call Bus 7. The number is in the green book." | |
 | The bridge | Nine clacks. Outside, far off: the rail bell, the siren twice, a long crash. Across the river a row of lamps goes out one by one. `bus_saved`, first two lines, then `intro_nobody` | "Look out of the window." | On the tape they still drown |
-| Up | `intro_stand`, `intro_light`, `intro_there`, `intro_radio`, `intro_loud` | "Take the flashlight by the hall." "Turn on the light." "Take the radio. Press T." | In the line room: a cot, on it a folded gray blanket, on that a cup, upside down |
+| Up | `intro_stand`, `intro_light`, `intro_there`, `intro_radio`, `intro_loud` | "Take the flashlight by the hall." "Turn on the light." "Take the radio beside it." "Talk to him on the radio." | In the line room: a cot, on it a folded gray blanket, on that a cup, upside down |
 | Out | `intro_coat` at the yellow coat, `intro_hall` | "Go down the hall and open the door." | |
-| The yard | Rain, black water round the ankles, the call box ringing. `yard_ring`, `yard_lift`, `yard_seen` | "Answer the call box." "Look at your window." "Try the coin return." | The box is fogged from inside. Your window is the only light on this bank, and the chair in it faces you. You left it facing the hall. The pipe by the steps: push it back into its clip, and it goes on knocking behind him |
-| The tenth | `yard_keys`, a second before the phone rings. `cal_ten`. Then the red phone, `owen_red`. `owen_go` | "Go in and answer." "Pick up the red phone." "Put a pin where Owen is." | He knew it before it rang |
+| The yard | Rain, black water round the ankles, the call box ringing. `yard_ring`, `yard_lift`, `yard_seen` | "Answer the call box." "Turn around. Look at your window." "Try the coin return." | The box is fogged from inside. Your window is the only light on this bank, and the chair in it faces you. You left it facing the hall. He asks for the pipe (`yard_ask`, goal "Push the pipe back into its clip."), `yard_pipe`, five seconds without a word: it goes on knocking behind him |
+| The tenth | `yard_keys`, a second before the phone rings. `cal_ten`. Then the red phone, `owen_red`. `owen_go` | "Go in and answer the phone." "Pick up the red phone." "Put a pin where Owen is." | He knew it before it rang |
 
 ### 1. Owen, seven. Bellwether Elementary, 14 minutes, 00:17 to 00:44
 
 The kitchen side is open. Behind it the corridor is knee-deep, the water shivers and hums as it did on the tape: it is live. **Follow the humming pipe to the gray switch and pull it**: no hum, no light. The way: paper fish hang in the left passage, a sun with glasses is painted over the kindergarten, light shows under the third of three small cupboard doors. He opens only to somebody who knows his rabbit. **An empty cage has a name card: BISCUIT. Push it under the door.** You carry him out.
-- *Wrong there:* with the power off, the loudspeaker clicks on and he calls the roll. Empty rooms answer "Here." One answer comes from the left, and it leads you to him. On the way back: "Is that everybody?" And from the far end of the building a child: "Here." Owen: "That's not anybody."
-- *Clue:* in the office a receiver hangs beside a crayon drawing: fish, a sun, three little doors, a tall yellow man. On the back: WAIT. SOMEBODY IS COMING.
-- *Home:* Cal: "He'd have needed somebody to lift him."
+- *Wrong there:* with the power off, the loudspeaker clicks on and he calls the roll: "Stand up when you hear your name." Three names, and three times a small chair is pushed back in an empty room, the last one overhead. Only Owen's name gets a voice, from the left, and it leads you to him. On the way back: "Is that everybody?" And from the far end of the building a child: "Here." Owen: "That's not anybody."
+- *Clue:* in the office a receiver hangs beside a crayon drawing: fish, a sun, three little doors, a tall yellow man. On the back, in crayon: WAIT. SOMEBODY IS COMING.
+- *Home:* the drawing on the corkboard has a gold star stuck on its corner. Cal: "He'd have needed somebody to lift him."
 
 ### Two at once
 
@@ -104,23 +107,23 @@ After Owen you sit down when you are ready. The red phone rings twice in a row, 
 ### 2. Alice Dunn, 81. The last house on West Bench, 11 minutes
 
 On the red phone she whispers that somebody is in her house: a screen door, china breaking, the fifth stair that cries, a hand on her door handle. You drive out. The screen door slaps behind you. Her platter rolls off the drainboard and breaks at your feet. The fifth stair cries. **You are the burglar.** Her door is bolted, and she does not believe you: "I've got dispatch right here on the telephone." **What would no burglar do? The chart on the icebox says what she takes at ten: HALF of the white one, with water. Push it under the door.** Then she wants somebody to look behind the parlor curtain.
-- *Wrong there:* behind the curtain stands a pair of rubber boots, toes to the room, wet inside. Lift the kitchen extension and you hear him, very gently, telling her not to open to anybody, somebody's coming. Press T meanwhile and he answers from both. When you go down with her, the boots are gone.
-- *Clue:* on the back of the chart, in her hand: "Bolt the door. Don't open to anybody. Wait there. Somebody's coming."
+- *Wrong there:* the kitchen receiver hangs off its hook and mutters. Lift it and you hear him, very gently, telling her not to open to anybody, somebody's coming. She: "Are you still there?" He: "I'm right here," out of the receiver and out of your own radio in the same instant. Behind the parlor curtain stands a pair of rubber boots, toes to the room, wet inside. When you come down with her they stand on the mat by the kitchen door, side by side. "Oh. That's where he always left them."
+- *Clue:* on the back of the chart, in her hand: "10:52. Dispatch called. Bolt the door. Don't open to anybody."
 - *Home:* "I heard you come up. And go down. And come up again. Who was the other one?"
 
 ### 3 and 4. Ora Bell and Sol Levin. Pine Rest, 17 minutes
 
 Ora's husband Amos in room six is out of oxygen (`motel_alarm`, old recording). On the red phone somebody knocks and she is relieved. **Three green bottles stand in the medics' shed in your own yard: two ring when you knock on them, the full one thuds.** Carrying one takes both arms, so there is no light. On the walkway one step sounds wrong: **put the bottle down, go ahead with the light, lay the loose plank over the gap, come back for it.** Room six is locked, the key board has no 6, but there are only eight doors and it has a 9. **Turn it over.** In the room an old man lies turned to the wall, and a woman in a cardigan sits close to him with her back to you, holding his hand. **Shut the old valve, move the collar across with the wrench, open the new one slowly.** His breath gets long.
-- *Wrong there:* Ora rings from upstairs, happy: she can hear him breathe. "What lady?" You hold the ladder for her. When you come to six together the bed is made, on it a folded gray blanket, on that a cup, upside down; the chair is empty and wet. "Well, then he's gone with the man. He said he'd take Amos first." On the walkway she comes behind you with a hand on your shoulder, and the planks answer three pairs of feet. If you turn round there is only Ora, standing still.
+- *Wrong there:* while you lay the plank you hear the bottle being set down behind you a second time. It stands six steps nearer than you left it, upright. Ora rings from upstairs, happy: she can hear him breathe. "Oh, good. So somebody did come." You hold the ladder for her. When you come to six together the bed is made, on it a folded gray blanket, on that a cup, upside down; the chair is empty and wet. "Well, then he's gone with the man. He said he'd take Amos first." On the walkway she comes behind you with a hand on your shoulder, and the planks answer three pairs of feet. If you turn round there is only Ora, standing still.
 - *On the way home* a man stands under the one lamp at the apple packing sheds with a blanket over his arm. You stop. "Fella on the phone told me right where to stand."
-- *Clue:* the motel pad: "Sit up. Slow breaths. Chain off. Wait there. Somebody's coming."
+- *Clue:* the motel pad: "10:52. Sit up. Slow breaths. Chain off."
 - *Home:* Ora's father set out cups, upside down, and never said for whom.
 
 ### Kit, 4 minutes, about 01:28
 
 As soon as four names stand on the sheet.
 
-The beige phone, with a man coughing cold: `kit_first`. "Who's been helping you?" "There's no speaker on that phone." The line drowns. You look: where the SPEAKER key was there is a smooth plate with four letters worn off, and out of the phone he asks, "Who was that?" From now on his captions have no name.
+The beige phone, with a man coughing cold: `kit_first`. "Who's been helping you?" Whatever you answer first, the second answer is always "You're on the speaker." "What speaker? There's no speaker on that phone." And then a whole, harmless sentence: "If somebody knocks, that'll be me. I'm not far." The line drowns. You look: where the SPEAKER key was there is a smooth plate with four letters worn off, and out of the phone he asks, "Who was that?" From now on his captions have no name.
 
 ### Two at once again
 
@@ -129,14 +132,14 @@ Vega about a prisoner she forgot, and Kit about the key in his kitchen. Again yo
 ### 5. Dell Haskins. The sheriff's cells, 12 minutes
 
 Vega has forgotten a prisoner. On the tape he is told to lie down and be quiet, and he hammers instead. The office has a blue lamp, the cells lie five steps lower, and the water climbs the steps. **The gate has a round keyhole; of the keys on the board one is hollow.** Cell two is jammed. **On the wall a square stub sticks out under a plate, EMERGENCY RELEASE, ALL CELLS. The crooked iron that holds the front door open has a square end.** Take it, and the door falls shut behind you. Turn it, and all three cells roll open.
-- *Wrong there:* across the bars of three hangs a gray blanket, from the inside. Behind it a made bunk, a folded blanket, a cup. Vega: "Three's been empty since August."
-- *Clue:* Dell is in for copper. The cable he cut on Tuesday lies in his pickup behind the office, and on it is a lead tag: 0009. "So you tell me how he's calling you." You take the end with you.
+- *Wrong there:* across the bars of three hangs a gray blanket, from the inside. Behind it a rolled mattress, as in any cell nobody uses, and on the wall toward Dell, as high as a forehead, one damp spot. Vega: "Three's been empty since August."
+- *Clue:* Dell is in for copper. The cable he cut on Tuesday lies in his pickup behind the office, and on it is a lead tag: 0009. "Take the end with the tag. That line's been dead since Tuesday. I made sure." You take it with you and read the number alone.
 - *Home:* you lay it beside the beige phone. The phone rings. "That's only the wire. Did you think I was in the wire?"
 
 ### 6. The caller is you. Kit's kitchen, 10 minutes
 
 Kit wants the last cord in the old exchange pulled. The key is in his kitchen. "Where are you?" "In the car. The phone still works." Then the red phone: a gate, gas catching, a pencil, and your own voice, softly: "Third pot. The key's in the cup. Sit down a minute." A second chair is pushed back. You do what you heard yourself do: **the gate squeaks, the house key is under the third flowerpot, the light is dead but the gas stove is not, the exchange key is in the cup. Pour it out.**
-- *Wrong there:* the lane ends in the river, and under the water, nose down, stands a county car with its lights on and its wipers going. The dash clock says 10:52. On the inside of the windshield is the print of a hand with a short ring finger. The car phone hangs out of the window with its little green lamp. It is the car he is calling from. In the kitchen the table is laid for two, and the pad is in **your** handwriting. The whole night is on it: Biscuit, half the white one, the nine that is a six, the iron from the door. Everything you worked out alone. Below that, what is still to come: "The exchange. Clear the six. Home. Down the hall. Turn the bolt and pull." Whenever your back is turned, the second chair has moved.
+- *Wrong there:* the lane ends in the river, and under the water, nose down, stands a county car with its lights on and its wipers going. The dash clock says 10:52, the minute that stands on all the other papers. Against the inside of the windshield float two paper cups with lids. The car phone hangs out of the window with its little green lamp. It is the car he is calling from. Nobody says a word here, and T is silent too. In the kitchen the table is laid for two, and the pad is in **your** handwriting. The whole night is on it: Biscuit, half the white one, the nine that is a six, the iron from the door. Everything you worked out alone. Below that, what is still to come: "The exchange. Clear the six. Home. Down the hall. Turn the bolt and pull." When you lay the pad down the wall phone rings, the one whose cord ends in the air. One answer is on the screen, your own sentence from the tape, and it is the same recording. After "Sit down a minute." the second chair is pushed back behind you. It stays like that. At the gate: "There you are."
 - *On the lane* an old man with a lantern stands at the mailbox: Lyle Fitch, telephones. 
 - *Home,* whenever the sixth name is written: "That's your sheet full. Sit down. You've earned it. It won't be long now." There are six people next door and seven beds.
 
@@ -152,13 +155,13 @@ You walk home along the poles while he reads your six names over the radio, and 
 
 The red phone, in your own voice: "Whatever you do, don't open the door." The beige phone, Kit: "Is there somebody at your door? What have they got on?" A yellow coat. "Mine's hanging in your hall." It is.
 
-Three knocks. **The owner's picture:** the wet hall, the red lamp, the coats, a figure behind the glass, a palm on the pane, exactly on the print your own hand has left. Whoever it is says nothing. He speaks from the desk behind you, and only in his first sentences: the light, the hall, the bolt. The six stand in the doorway of the line room and talk to each other in the dark (`door_…`). There is no menu. You decide with your hands and your feet:
+Three knocks. **The owner's picture:** the wet hall, the red lamp, the coats, a figure behind the glass, a palm on the pane, exactly on the print your own hand has left. Whoever it is says nothing. He speaks from the desk behind you, only in his first sentences, in the same order, the same recordings: "Put it on." When your light falls on the glass: "There you are." Nobody could say to whom. "Down the hall, straight on. There's a bolt. Turn it and pull." The six stand in the doorway of the line room. Ora, Dell and Alice say one sentence each, with ten seconds of rain after each. Owen comes last, very low: "That's not anybody." There is no menu. You decide with your hands and your feet:
 
-- **The bolt stays.** You turn away and leave it. "All right." It is 03:32, and it stays 03:32. The goal line on the screen is gone, for the first time tonight. Nobody tells you what to do. From the twitching clock a pipe runs along the wall into the line room and ends in a cord marked 0009. Pull it. The clock ticks by itself. Two minutes later it is light. The six are asleep. Vega: "That's Kit coming up to your door. Let him in, would you?" Three knocks. You turn the bolt. "Morning. I see you found the chair." Black.
-- **You open and step aside.** Rain, an empty step. Nobody passes you. Next door: six folded blankets, six cups. On your sheet the last column is filled in, in your hand. The phone rings. "Hello? Kit? It's my first night." There is one answer. "Evening. I see you found the chair." Black.
-- **You open, go out and pull it shut behind you.** The yard is empty. The call box rings. "Hello? Kit?" Whatever you choose to say, his words come out. Through the rain you see your window, your lamp, and somebody in your chair with the receiver up. Then they ask: "There's somebody at the door. What do I do?" This time you say what you choose. Black. Kit, by daylight: "I never got to train anyone."
+- **The bolt stays.** You turn away and leave it. "All right." It is 03:32, and it stays 03:32. The goal line on the screen is gone, for the first time tonight. Nobody tells you what to do. T brings only the knock you know from behind his voice, and the same knock runs along the pipe on the wall, from the twitching clock into the line room, to a cord marked 0009. Pull it. The clock ticks by itself. Two minutes later it is light. Vega: "That's Kit coming up to your door. Let him in, would you?" On your way there the line room stands open. Six are asleep. The seventh bed has been slept in. Three knocks. You turn the bolt. "Morning. I see you found the chair." Black.
+- **You open and step aside.** Rain, an empty step. Nobody passes you. Next door: six folded blankets, six cups, and the seventh bed is turned down. On your sheet the last column is filled in, in your hand. The phone rings. It is Cal: "I can't sleep. Is Owen all right?" There is one answer: "Somebody came for him." "Oh, good. Who?" Black.
+- **You open, go out and pull it shut behind you.** The yard is empty. The call box rings. "Hello? Kit?" Whatever you choose to say, his words come out. Through the rain you see your window, your lamp, and somebody in your chair with the receiver up. Then they ask: "There's somebody at the door. What do I do?" This time you say what you choose. Black. Kit, by daylight: "Six people, and every one of them fine. Seven beds, though. I never got to train anyone."
 
-**The next night** begins the same way, except that he says about the door what you said (`again_shut`, `again_open`). The game remembers.
+**The next night** begins the same way, except that he says about the door what you told the next one in the call box (`again_shut`, `again_open`). The game remembers.
 
 **Unanswered for ever:** who he is. Whether he kept them alive or collected them. Where Amos and the six men went. Whose palm it was. Whom you let in, in the morning.
 
@@ -169,7 +172,7 @@ The line room is the waiting room. Its door stands half open. After each trip th
 | After | Next door | In the room | He |
 |---|---|---|---|
 | Handover | cot, blanket, cup | cup refilled, chair turned to the hall | sentences short and friendly |
-| Owen | Owen asleep on the cot, his cup the right way up, steaming; a second cot | the drawing on the corkboard; since you looked last the yellow man stands nearer to the doors | asks whether he helped |
+| Owen | Owen asleep on the cot, his cup the right way up, steaming; a second cot | the drawing on the corkboard, a gold star stuck on its corner | asks whether he helped |
 | Alice | Alice in the chair by the heater, back to the door, holding a telephone cord that goes nowhere; a third | wet prints of boots from the hall to your chair | knows which chair she wants |
 | Ora, Sol | Ora sets out cups; Sol stands | SPEAKER key gone after Kit's call | no name in the captions |
 | Dell | Dell has put his chair against the wall, facing the door | the cable end beside the phone | "Five." |
@@ -188,13 +191,13 @@ Plans are in metres and may be improved, not shrunk to nothing. Events are what 
 
 **school**. Bus loop with a flag rope slapping, brick front of 1951, chained doors, kitchen door on the right held open by a book bag. Inside: landing with three steps down to the corridor, 26 m long and 2.6 wide, coat hooks at child height with names, knee-deep water with a live shiver; closet with the switch behind the landing; office with a window to the corridor, dangling receiver, drawing; left passage with paper fish on strings; kindergarten 6 by 7 m: sun with glasses over the door, small chairs, cage by the window, three cupboards, light under the third. Exit sign on battery. States: live, dark, carrying. Events: `school_shock`, `switch`, `roll_done`, `drawing`, `card`, `owen_out`, `everybody`.
 
-**house**. Small white farmhouse, porch, one lit window upstairs, path round to the back porch and its screen door. Kitchen 3.4 by 3.8 (icebox with chart, drainboard with the platter, table with a pillbox of seven days, tablets, a cutter, glasses, wall phone), open to a parlor 3.6 by 4 (two curtains, plastic on the sofa, the boots), twelve stairs, landing with a bolted door, a gap of light under it, a straight chair. Events: `platter`, `stair5`, `knob`, `pill_half|whole|yellow`, `curtain`, `boots_gone`, `extension`, `alice_out`.
+**house**. Small white farmhouse, porch, one lit window upstairs, path round to the back porch and its screen door. Kitchen 3.4 by 3.8 (icebox with chart, drainboard with the platter, table with a pillbox of seven days, tablets, a cutter, glasses, wall phone), open to a parlor 3.6 by 4 (two curtains, plastic on the sofa, the boots; a mat by the kitchen door, on which they stand later), twelve stairs, landing with a bolted door, a gap of light under it, a straight chair. Events: `platter`, `stair5`, `knob`, `pill_half|whole|yellow`, `curtain`, `boots_gone`, `extension`, `alice_out`.
 
 **motel**. Behind Fire 2 (empty bay, red lamp out) the walkway on a water pipe, 38 m, grating and planks, rope of cable for a rail, black water; the gap and the loose plank; court with eight doors under a gallery, a green neon fir that blinks, ice machine, lobby with the key board, ladder to the upper window, room six in its two states (see BUILD notes to the builder). Events: `plank`, `key9`, `door6`, `old_shut`, `collar`, `new_open`, `phone6`, `ladder`, `made_bed`, `back_over`.
 
 **cells**. Brick front with a blue lamp, office 5 by 6 m with counter, desk, key board, radio, gun rack (empty), front door held by the iron. Gate, five steps down, cell corridor 1.4 by 7.5 m with three cells, water rising from the first step to the knees in four stages, intercom, release under its plate, pipe on the wall. Dell as a shape at the bars, an arm up against your light. Behind the building his pickup under a tarp with the reel of cable. Events: `gate`, `iron`, `release`, `three`, `dell_out`, `cable`.
 
-**kit**. Lane of 40 m with a mailbox, one good headlight behind you, gate that squeaks, porch with five flowerpots, kitchen 3.4 by 4.2 (gas stove as the only light, table laid for two, two chairs, cup, pad, wall phone whose cord ends in the air, a uniform shirt on a hanger). Beside the gate six wooden steps down to a small landing on the river: the county car nose down, lights and wipers on, clock, palm, receiver. Events: `car`, `pot3`, `stove`, `pad`, `cup`, `lyle`.
+**kit**. Lane of 40 m with a mailbox, one good headlight behind you, gate that squeaks, porch with five flowerpots, kitchen 3.4 by 4.2 (gas stove as the only light, table laid for two, two chairs, cup, pad, wall phone whose cord ends in the air, a uniform shirt on a hanger). Beside the gate six wooden steps down to a small landing on the river: the county car nose down, lights and wipers on, dash clock at 10:52, two paper cups with lids against the windshield, the receiver out of the window. Events: `car`, `pot3`, `stove`, `pad`, `cup`, `lyle`.
 
 **exchange**. The building of the photograph on your desk (`game/art/photo.png`): double doors, apple tree, meter; steps under water. Coat hall with twelve coats and one that drips. Switch room 6 by 8 m, high windows to the valley, a cord board of twelve positions with one lit, headset, sheet of 1965, photograph beneath it, brass key, the master clock whose pendulum hangs still. Through the windows: a valley of dark roofs whose lamps go on, one after another, and climb. Events: `headset`, `line_1..6`, `seven`, `sirens`, `photo65`.
 
@@ -204,7 +207,11 @@ Plans are in metres and may be improved, not shrunk to nothing. Events are what 
 
 ## 10. Signs that repeat
 
-A gray wool blanket folded square with a cup upside down on it: line room, porches, motel, cell three, kitchen (on the second chair), the police photograph. "Wait there. Somebody's coming.": drawing, chart, pad, a chalk line in cell two that Dell has scratched out, Lyle's work order, your own pad. The yellow coat. Wet boots. A clock that jumps.
+Each sign keeps its force only if it is rare.
+- **A gray wool blanket folded square with a cup upside down on it:** the line room, room six, and then six of them in the police photograph of 1965. Nowhere else.
+- **"Somebody's coming":** three times before the old board: on Owen's drawing, in Alice's kitchen telephone, on Dell's tape. Then seven times out of your own mouth. After that once more, in the past tense, to Cal.
+- **10:52:** on Alice's chart, on the motel pad, on Lyle's work order ("10:52. Stand by the mailbox. One good headlight."), later side by side on the corkboard, and on the dash clock in the river. Nobody mentions it.
+- The yellow coat. A clock that jumps. The downspout.
 
 ## 11. Used again, dropped
 
