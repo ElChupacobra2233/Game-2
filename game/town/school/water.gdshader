@@ -9,7 +9,7 @@ uniform vec3 origin = vec3(-700.,0.,-100.);
 uniform vec4 wader = vec4(0.,0.,0.,0.);	// x and z of who walks in it, how much she stirs it.
 uniform sampler2D depths : hint_depth_texture, filter_nearest, repeat_disable;
 uniform sampler2D mirror : filter_linear, repeat_disable;	// mirror.gd: linear light, upside down.
-uniform vec3 deep : source_color = vec3(.26,.235,.175);
+uniform vec3 deep : source_color = vec3(.17,.15,.112);
 varying vec3 at;
 
 void vertex() { at = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz-origin; }
@@ -34,7 +34,9 @@ void fragment() {
 	float swell = .72+.28*sin(TIME*2.9-near*1.2);
 	// Two pictures, never quite in step, so that it crawls and does not blink.
 	float beat = sin(TIME*47.);
-	vec2 fine = shiver(p,.35,250.)*beat+shiver(p+.013,1.25,212.)*sin(TIME*43.+1.)*.7;
+	// The walls throw it back crooked: no square stays a square for long.
+	vec2 q = p+.021*vec2(sin(p.y*17.+p.x*5.),sin(p.x*13.-p.y*7.))+.006*vec2(sin(p.y*61.),sin(p.x*53.));
+	vec2 fine = shiver(q,.35,250.)*beat+shiver(q+.013,1.25,177.)*sin(TIME*43.+1.)*.7;
 	// A pixel that covers several ripples sees them as dullness, not as lines.
 	float blur = max(length(dFdx(p)),length(dFdy(p)));
 	float seen = 1.-smoothstep(.004,.014,blur);
@@ -50,7 +52,8 @@ void fragment() {
 	// the more so the further away the thing is that stands there.
 	vec3 eye = (INV_VIEW_MATRIX*vec4(0.,0.,0.,1.)).xyz-origin;
 	float far_off = length(eye-at);
-	vec3 side = (VIEW_MATRIX*vec4(slope.x,0.,slope.y,0.)).xyz;
+	vec2 tilt = slope-fine*shake*.075*seen*.55;
+	vec3 side = (VIEW_MATRIX*vec4(tilt.x,0.,tilt.y,0.)).xyz;
 	vec2 bend = vec2(-side.x,side.y+side.z*.6)*vec2(.55,1.1)*min(1.,2.5/far_off+.28);
 	vec2 look_up = vec2(SCREEN_UV.x,1.-SCREEN_UV.y)+bend;
 	// Nothing in here is still: a hand of blur upwards and downwards.
@@ -58,7 +61,8 @@ void fragment() {
 	float spread = (.0016+.010*shake*(1.-seen))*(1.+far_off*.12);
 	for (int i = 0; i<5; i++) there += texture(mirror,clamp(look_up+vec2(.12,1.)*spread*float(i-2),.001,.999)).rgb*.2;
 	float glance = clamp(dot(normalize(eye-at),n),0.,1.);
-	float share = .02+.98*pow(1.-glance,5.);
+	// A little more than clean water would: river water carries a skin of oil and dust.
+	float share = .05+.95*pow(1.-glance,3.4);
 	EMISSION = there*share;
 	ALBEDO = deep;
 	ROUGHNESS = .03+.20*shake*(1.-seen);
