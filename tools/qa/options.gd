@@ -53,6 +53,34 @@ func controls_fit()->void:
 		for other in m.widgets:
 			if other!=id: check(not rect.intersects(m.widgets[other].get_global_rect()),"Overlap "+str(id))
 
+## Whatever key Use has, the bar over the desk map keeps its word.
+func desk_map_keys()->void:
+	var kept:Dictionary=g.prefs.keys_map.duplicate()
+	for code in [KEY_U,KEY_SPACE,KEY_Q,KEY_T,KEY_M,KEY_H]:
+		g.prefs.keys_map=Keys.STANDARD.duplicate()
+		Keys.assign(g.prefs.keys_map,"use",code)
+		g._apply()
+		g.items.markers.clear()
+		var view=g.field_view
+		var name_of:=Keys.name_of(code)
+		g.use("atlas")
+		var legends:Array=view._labels().map(func(l): return l.get_slice("  ",0))
+		check(legends.all(func(l): return legends.count(l)==1),"One word for each key, Use on %s: %s"%[name_of,legends])
+		await press(code)
+		match code:
+			KEY_U: check(g.items.markers.size()==1,"U marks")
+			KEY_SPACE,KEY_Q,KEY_T: check(g.modal=="map" and g.items.markers.is_empty(),name_of+" turns to the page")
+			KEY_M: check(view.held and g.items.markers.is_empty(),"M lifts the bus")
+			KEY_H: check(g.items.markers.is_empty(),"H is for the controls")
+		if code==KEY_M: await press(code)
+		if g.modal=="atlas" and code!=KEY_U:
+			await press(KEY_ENTER)
+			check(legends[0]==Keys.name_of(KEY_ENTER) and g.items.markers.size()==1,"Enter marks")
+		while g.modal!="": g._close()
+	g.items.markers.clear()
+	g.prefs.keys_map=kept
+	g._apply()
+
 func run()->void:
 	DirAccess.make_dir_recursive_absolute(output)
 	g=preload("res://main.tscn").instantiate()
@@ -136,6 +164,7 @@ func run()->void:
 	g._command("help_page|1")
 	await screenshot("desk_help")
 	g._command("back")
+	g._command("back")
 	g._command("credits")
 	await screenshot("credits")
 	g._command("back")
@@ -177,6 +206,7 @@ func run()->void:
 	check(g.mode=="pause","Pause with new key")
 	await press(KEY_L)
 	check(g.mode=="play","Resume with new key")
+	await desk_map_keys()
 	g.gamepad=true
 	g._controller(5)
 	g._controller_status(2,false)

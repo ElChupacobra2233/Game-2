@@ -473,8 +473,11 @@ func _mouse(event:InputEventMouse) -> bool:
 		_: return false
 	return true
 
+## A letter that stands for something else on this bar stays with it. Enter
+## marks as well, and then the bar says so.
 func _interact_key() -> int:
-	return settings.get("keys_map",{}).get("use",KEY_E)
+	var use:int = settings.get("keys_map",{}).get("use",KEY_E)
+	return KEY_ENTER if use in [KEY_SPACE,KEY_Q,KEY_T,KEY_M,KEY_H] else use
 
 func handle(event:InputEvent) -> bool:
 	if not camera: return false
