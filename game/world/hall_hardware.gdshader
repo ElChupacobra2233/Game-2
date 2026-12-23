@@ -16,7 +16,7 @@ uniform vec2 pin = vec2(.546,-1.42);		// Its drawers, and the floor.
 const vec3 STOVED = vec3(.1120,.1180,.1100);	// Its own colour, linear.
 const vec3 OLIVE = vec3(.034,.034,.026);		// The stop inside the casing.
 const vec3 FRAME = vec3(.043,.050,.040);		// The steel frame inside it.
-// On the side door, in z and y: where a sign was, half its size, and the knob.
+// On the side door, in z and y: the sign and half its size, and the knob.
 const vec4 SIGN = vec4(5.63,1.62,.258,.0445);
 const vec2 KNOB = vec2(5.274,1.014);
 varying vec3 part;
@@ -202,18 +202,15 @@ void fragment() {
 		if (casing || fixed) stock *= mix(.60,1.,smoothstep(-.50,.10,p.x));
 		float gone = smoothstep(.50,.66,arris*rub+.62*(paint.a-.45)+.16*pores.z);
 		if (leaf) {
-			// Somebody has unscrewed the sign. The paint under it is lighter, with dirt
-			// round it. Hands have gone round the knob, and trolleys along the foot.
+			// Dust has settled round the sign and run down from it. Hands have gone round
+			// the knob, and trolleys along the foot.
 			vec2 edge = abs(p.zy-SIGN.xy)-SIGN.zw;
-			float frame = max(edge.x,edge.y), blur = .0012+.7*length(dx);
-			float ghost = smoothstep(blur,-blur,frame)*.8;
-			float rim = exp(-pow(max(frame,0.)/.009,2.))*step(0.,frame);
-			vec2 screw = vec2(abs(p.z-SIGN.x)-.248,abs(p.y-SIGN.y)-.033);
-			float hole = smoothstep(.0036+blur,.0030-blur,length(screw))*.0009/(.0009+blur*blur*60.);
+			float rim = exp(-pow(max(max(edge.x,edge.y),0.)/.010,2.));
+			rim = max(rim,smoothstep(.02,-.06,edge.x)*smoothstep(.30,.0,-SIGN.w-p.y+SIGN.y)*step(p.y,SIGN.y)*smoothstep(-.10,.34,rub-.86+.12*pores.x));
 			vec2 reach = (p.zy-KNOB-vec2(.02,.03))/vec2(.085,.15);
 			float hands = exp(-dot(reach,reach))*clamp(.75+1.1*pores.z+1.4*(rub-.86),0.,1.);
 			float knocks = smoothstep(.10,.30,rub-.86+.10*pores.z)*smoothstep(.95,.35,p.y)*smoothstep(.04,.16,p.y);
-			stock *= mix(vec3(1.),vec3(1.34,1.30,1.16),ghost)*(1.-.34*rim)*(1.-.92*hole)*(1.-.46*hands)*(1.-.45*knocks);
+			stock *= (1.-.38*rim)*(1.-.46*hands)*(1.-.45*knocks);
 			stock *= .86+.50*smoothstep(-.30,.30,rub-.86);
 			glare += .30*hands;
 		}
