@@ -103,12 +103,12 @@ def gauge(sheet):
         mud += s*.22*smooth(line-.05,line,y)*(y<line)
     p.lay(np.clip(mud,0.,1.)*(.35+.65*p.cloud(.03,.002))*.62,"4d4230",.8)
     # Below that the brown water has left its silt, thicker towards the foot,
-    # and the rain has washed it down in runs.
+    # and the rain has washed it down in runs. The 1 still shows through it.
     low = (1.-smooth(.50,.735,y))*(.30+.70*p.cloud(.05,.002,1.3))
-    p.lay(low*.42,"3d3525",.42)
+    p.lay(low*.28,"3d3525",.36)
     runs = smooth(.34,.74,p.cloud(.05,.002,1.1,(.40,2.6))*.75+.40*(1.-smooth(.16,.62,y)))
-    p.lay((1.-smooth(.30,.69,y+.10*(p.cloud(.09)-.5)))*runs*.58*(1.-.6*ink),"352d1f",.40,0.)
-    p.lay((1.-smooth(.05,.40,y))*smooth(.35,.7,p.cloud(.04,.002))*.6,"2b2d1b",.55)
+    p.lay((1.-smooth(.30,.69,y+.10*(p.cloud(.09)-.5)))*runs*.36*(1.-.6*ink),"352d1f",.36,.12)
+    p.lay((1.-smooth(.02,.27,y))*smooth(.35,.7,p.cloud(.04,.002))*.6,"2b2d1b",.55)
     p.lay(smooth(.5,.8,p.cloud(.16))*.20,"6b614b",.5)
     p.lay(p.scratch(60,.10,.0005,0.,1.2,(60,190))*.5,"5b574c",.5)
     p.height += (p.cloud(.45,.05,2.)-.5)*.0011+(p.cloud(.03,.008,1.4)-.5)*.00008

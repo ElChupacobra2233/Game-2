@@ -23,7 +23,8 @@ varying float lot_image;	// More than 1 for what only the water shows.
 	}
 
 // Light from a wet thing. Tone is a tint and how much of the sky it can see.
-// Mud is how much silt the flood has left on it, 1 where it has stood all night.
+// Mud is how much silt the flood has left on it, 1 where it has stood all night,
+// and next to nothing for what drinks no water at all.
 vec3 lot_seen(vec2 uv, vec3 p, vec3 eye, vec3 flat_, vec4 tone, float metal, float mud, float now) {
 	vec4 coat = texture(sheet,uv);
 	vec4 form = texture(relief,uv);
@@ -43,7 +44,8 @@ vec3 lot_seen(vec2 uv, vec3 p, vec3 eye, vec3 flat_, vec4 tone, float metal, flo
 	float string_ = smoothstep(.50,.72,run)*upright;
 	float wet = clamp(.45+.45*string_+.55*level,0.,1.)*mix(.6,1.,storm_state.z);
 	// Whatever is rough drinks it and goes dark.
-	float thirst = smoothstep(.30,.78,rough);
+	float drinks = smoothstep(0.,.12,mud);
+	float thirst = smoothstep(.30,.78,rough)*drinks;
 	paint *= mix(1.,.58,wet*thirst);
 	rough = mix(rough,mix(.13,.34,thirst),wet*.85);
 	rough = mix(rough,.07,max(level*.75,string_*smoothstep(.45,.62,bead)*.8*(1.-.7*thirst)));
@@ -57,8 +59,8 @@ vec3 lot_seen(vec2 uv, vec3 p, vec3 eye, vec3 flat_, vec4 tone, float metal, flo
 	float above = p.y-storm_state.w;
 	float silt = mud*(1.-smoothstep(.015,.21,above+.11*(broad.r-.55)+.05*(run-.5)));
 	// A hand's breadth above the water it is soaked, black and glossy. Where that
-	// ends is a matter of the last few waves.
-	float soak = 1.-smoothstep(-.012,.014,above-(.085+.10*(broad.r-.5)+.07*(run-.5)+.05*(broad.g-.5)));
+	// ends is a matter of the last few waves. On enamel it is a narrow wet line.
+	float soak = 1.-smoothstep(-.012,.014,above-(.085+.10*(broad.r-.5)+.07*(run-.5)+.05*(broad.g-.5))*mix(.15,1.,drinks));
 	soak *= mix(.55,1.,mud);
 	paint = mix(paint,vec3(.034,.027,.0185),silt*mix(.38,.78,thirst));
 	paint *= mix(1.,mix(.55,.34,thirst),soak);
