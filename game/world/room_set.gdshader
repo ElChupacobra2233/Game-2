@@ -1,5 +1,6 @@
 shader_type spatial;
 #define ROOM_OWN_VERTEX
+#define ROOM_FAR
 #include "res://world/room_light.gdshaderinc"
 #include "res://world/room_tide.gdshaderinc"
 // Everything hard that stands along the walls, joined into one mesh when the

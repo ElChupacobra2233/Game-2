@@ -26,7 +26,12 @@
 #endif
 
 global uniform sampler3D room_field : filter_linear, repeat_disable;
+// Direct3D 11 and a Mac give a stage sixteen textures, and the renderer keeps
+// the last three for itself. A finish with seven sheets of its own leaves out
+// the fine field, which ends a hand's breadth round the desk: ROOM_FAR.
+#ifndef ROOM_FAR
 global uniform sampler3D room_desk : filter_linear, repeat_disable;
+#endif
 global uniform sampler2D room_faces : filter_linear, repeat_disable;
 global uniform sampler2D room_shares : filter_linear, repeat_disable;
 global uniform sampler2D room_small : filter_linear, repeat_disable;
@@ -102,10 +107,12 @@ struct RoomLight {
 };
 
 vec4 room_tile(bool fine, vec3 at, float tile) {
+#ifndef ROOM_FAR
 	if (fine) {
 		float edge = .5/ROOM_FINE_CELLS.x;
 		return texture(room_desk,vec3((clamp(at.x,edge,1.-edge)+tile)/ROOM_TILES,at.yz));
 	}
+#endif
 	float edge = .5/ROOM_FIELD_CELLS.x;
 	return texture(room_field,vec3((clamp(at.x,edge,1.-edge)+tile)/ROOM_TILES,at.yz));
 }
@@ -237,6 +244,9 @@ RoomLight room_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 	vec3 margin = (.5*ROOM_FINE_SPAN-inside)/.06;
 	float fine = clamp(min(margin.x,min(margin.y+.35,margin.z)),0.,1.);
 	RoomLight light;
+#ifdef ROOM_FAR
+	fine = 0.;
+#endif
 	if (fine>0.) {
 		light = room_volume(true,p,g,n,r,turn,turn_red);
 		if (fine<1.) {
