@@ -125,7 +125,7 @@ func _slab(p: Vector3, size: Vector3, colour: String, walked := "", rough := .85
 	it.visible = _looks.get(_part)==null
 	if stop:
 		var body := _hit(self,p,size)
-		if walked: surface(body,walked)
+		if walked: body.set_meta("surface",walked)	# place.gd does not know grating yet, see WISHES.md.
 	return it
 
 ## The look of one part, or null while it is gray.
@@ -204,7 +204,8 @@ func _walkway() -> void:
 			for y: float in [.55,1.]: air.wire(Vector3(x*WIDE*.5,y,NEAR),Vector3(x*WIDE*.5,y,-NEAR),.02,.014)
 	# The gap. Its stop lets one foot over it.
 	_gap_stop = _hit(self,Vector3(0.,1.,(GAP.x+GAP.y)*.5-.02),Vector3(WIDE,2.,GAP.x-GAP.y-.12))
-	_gap_floor = surface(_hit(self,Vector3(0.,-.02,(GAP.x+GAP.y)*.5),Vector3(WIDE,.04,GAP.x-GAP.y+.1)),"planks")
+	_gap_floor = _hit(self,Vector3(0.,-.02,(GAP.x+GAP.y)*.5),Vector3(WIDE,.04,GAP.x-GAP.y+.1))
+	_gap_floor.set_meta("surface","planks")
 	_gap_use = _soft(self,Vector3(0.,.02,GAP.x+.1),Vector3(WIDE,.1,.5),"gap")
 	named("gap","Lay the plank over the gap")
 	_board = _at(self,Vector3.ZERO,0.,true)
