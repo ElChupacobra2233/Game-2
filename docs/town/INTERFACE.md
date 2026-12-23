@@ -68,3 +68,21 @@ town_wood_way={
 - (L) At home the next call only comes when the player sits down ("It rings when you sit down"): event `did:sit`, and `use:chair` counts as the same.
 - (L) Behind everything the trainer says there is one sound, very low, through the same telephone or radio filter: the loose downspout outside the station window (`sound.gd` `_shot("downspout",…)` is that sound). At the desk it knocks a tenth of a second after the real one. Away from the station it knocks by itself every few seconds while he speaks and half a second after he has stopped. `state.pipe_fixed` silences the real one, never the one behind him. Key of his voice is the speaker `Voice`.
 - (L) Place ids are now: yard, ride, poles, school, house, motel, cells, kit, exchange. `street`, `bus`, `dam`, `quarry` are gone.
+- (L) **One rescue at a time in the truck.** While `night.state.aboard` holds anybody, the turnouts of all other places stay shut and he says once `ride_home_first`. Sol (on the way home with Ora) and Lyle (at the mailbox) still get in, because they stand at the road.
+- (L) The story sets in `night.state`: `box` ("ringing", "lifted", ""), `barred` (south door bolted from inside), `finale` ("" , names, outside, inside, knock, opened, shut, still, dawn, kit, open, out, black), `speaker` (he is on the loudspeaker), `speaker_gone`, `torch`, `radio`, `truck_key`, `cable`, `sheet`, `sheet_date`, `guests`, `aboard`.
+- (L) Places tell the story: yard `box_lift`, `window_seen`, `truck_key`, `pipe`, `south_door`. Everything else in a place is its own business.
+- (L) place.gd gets `cue(sound_id) -> bool` (a bracketed sound of a scene is due; true = the place plays it itself at its spot) and `voice(scene, at, channel)` (a recorded scene from a point of the place, beside the running dialogue).
+
+## Host, second round (core, 18:30 UTC)
+- (C) Loading a save: `restore(data.shift)`, then `restored_speech(queue, log) -> Array` returns the lines that shall go on (`[]` for none), then `act("begin")`. `host.queued(scene)` is true while a line of that scene is spoken or waits, so that `begin` need not say it a second time. Reason: a save in the middle of a scene.
+- (C) A scene that has come to its end reaches the place through the host: the story calls `host.heard(scene)` right where it makes `heard:<scene>` for itself (also for scenes made of old recordings, `= bus_saved_0`). Reason: only the story knows which line was the last.
+- (C) After `dropped` the host puts the receiver down and `act("hangup")` follows, as if the player had done it. When a receiver is lifted, whatever was being spoken is cut off without `heard`.
+- (C) `did:` events the host sends: `sit stand walk turn torch torch_off step_out turn_away`. `turn` = more than 126 degrees away from where she looked when the step began, `walk` = two metres. `sit`, `stand`, `torch` come every time. The host keeps `state.seated`.
+- (C) `look:<id>` also reaches the place: `func looked(what)`. Reason: things that happen when they are seen.
+- (C) `place.gd`: `cue(sound_id) -> bool`, `voice(scene, at, channel)`, `mouth(channel, at)` (everything said through `local door loudspeaker intercom phone` comes from there from now on). The hub has the same through the host: `host.mouth(channel, world_position)`, `host.voice(scene, world_position, channel)`.
+- (C) The story offers `takes(scene) -> Array` (ids of its recorded lines) for that, and `cue_of(line_id) -> String` (the word after `|`, "" for spoken lines).
+- (C) `host.remember(key, value)` and `host.recall(key)` outlast the night (a file of their own beside the saves).
+- (C) `state.torch` false or missing: the light key does nothing. `state.radio` false or missing: key T is silent away from the station.
+- (C) A `way` to a place that does not exist ("station>morning") is not travelled, the door arrives as `act("door")`.
+- (C) `effect("bridge")`, `effect("knock")`, `effect("bolt")` as the lead has asked. While `state.finale` is `knock` somebody stands behind the glass. `opened`: using the door or walking through it leads out into the yard, and `did:step_out` follows `there:yard`.
+- (C) `hub.gd` may bring any of the ids `speaker flashlight handset sheet cord bolt`. What it does not bring stands there as a plain box.

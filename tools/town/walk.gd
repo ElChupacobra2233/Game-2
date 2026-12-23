@@ -23,7 +23,7 @@ const HELP := """
   survey          a map of everywhere the player can get to, holes, ways, things
   save            remember this moment.  load: come back to it as after a restart
   flag NAME [off] water 0.6    lights on|off
-  goal            print the goal.  hint: ask the trainer
+  goal            print the goal.  hint: ask the trainer.  where: feet and heading
   expect flag NAME | no flag NAME | goal TEXT | place ID | at X,Z | target ID
   cost            triangles, draws, materials, sheets
   # anything      a remark in the log
@@ -58,6 +58,12 @@ func run() -> void:
 		elif arg.begins_with("--cell="): _survey_cell = arg.trim_prefix("--cell=").to_float()
 		elif arg.begins_with("--script="):
 			var path := arg.trim_prefix("--script=")
+			# Godot stands in game/, whoever typed the path did not.
+			if path.is_relative_path():
+				for from in [OS.get_environment("WALK_FROM"),ProjectSettings.globalize_path("res://").path_join("..")]:
+					if from and FileAccess.file_exists(from.path_join(path)):
+						path = from.path_join(path)
+						break
 			if not FileAccess.file_exists(path):
 				print("FAIL  There is no script ",path)
 				quit(1)
@@ -107,7 +113,7 @@ func run() -> void:
 		_end()
 		return
 	print("WALK  built in %.1f s, the player stands at %s" % [(Time.get_ticks_msec()-before)/1000.,_where(player.global_position)])
-	if town.goal()=="": fail("goal() is empty")
+	if town.goal()=="": print("WALK  goal() is empty here, the night puts its own")
 	elif not quiet: print("WALK  goal: ",town.goal())
 	for command in commands:
 		steps += 1
@@ -215,6 +221,7 @@ func _do(command: String) -> void:
 		"water": night.water = rest.to_float()
 		"lights": night.lights(rest!="off")
 		"goal": print("WALK  goal: ",town.goal())
+		"where": print("WALK  feet at %.4v, looks %.1f degrees round, %.1f up" % [town.place.here() if town.place else player.global_position,rad_to_deg(player.rotation.y),rad_to_deg(player.pitch)])
 		"hint": print("WALK  hints: ",town.hints())
 		"expect": _expect(rest)
 		"cost": await _cost()
@@ -572,45 +579,62 @@ class Ear extends Logger:
 
 ## A night that only remembers and prints. It answers to everything a place asks.
 class Stub extends RefCounted:
-	var state := {"flags":{},"place":"","time":60.,"power":true}
+	var state := {"flags":{},"place":"","time":60.,"power":true,"aboard":[],"beat":"free"}
 	var water := .3
 	var offered := {}
 	var hands_free := false
 	var town
 	var _scenes := {}
-	var _speaking: Array[String] = []
+	var _queue: Array[Dictionary] = []	# Lines that are still to be said.
 	var _left := 0.
 	func _init() -> void:
 		var path := "res://town/lines.json"
 		if FileAccess.file_exists(path):
 			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 			if data is Dictionary: _scenes = data.get("scenes",data)
+		if _scenes.is_empty(): _read(FileAccess.get_file_as_string("res://../docs/town/night.txt"))
+	## The lines as they are written down, until lines.json is made from them.
+	func _read(text: String) -> void:
+		var scene := ""
+		for row in text.split("\n"):
+			var line := row.strip_edges()
+			if line.begins_with("== "):
+				scene = line.trim_prefix("== ").get_slice("|",0).strip_edges()
+				_scenes[scene] = []
+			elif scene=="" or line=="" or line.begins_with("#"): continue
+			elif line.begins_with("= "): _scenes[scene].append({"speaker":"","text":line})
+			elif line.begins_with("["):
+				_scenes[scene].append({"speaker":"","text":line.get_slice(" | ",0),"cue":line.get_slice(" | ",1) if " | " in line else ""})
+			elif ": " in line: _scenes[scene].append({"speaker":line.get_slice(": ",0),"text":line.get_slice(": ",1)})
 	func flag(id: String, on := true) -> void:
 		if on: state.flags[id] = true
 		else: state.flags.erase(id)
 	func has(id: String) -> bool: return state.flags.has(id)
-	func busy() -> bool: return not _speaking.is_empty()
+	func busy() -> bool: return not _queue.is_empty()
 	func say(scene: String) -> void:
-		_speaking.append(scene)
-		if _left<=0.: _left = _length(scene)
-		print("SAY   ",scene,"" if _scenes.has(scene) else "   (not in lines.json yet)")
-	func _length(scene: String) -> float:
-		var letters := 0
-		var lines: Variant = _scenes.get(scene)
+		var idle := _queue.is_empty()
+		print("SAY   ",scene,"" if _scenes.has(scene) else "   (there is no such scene in night.txt)")
+		var lines: Variant = _scenes.get(scene,[])
 		if lines is Dictionary: lines = lines.get("lines",[])
-		if lines is Array:
-			for each in lines:
-				var text := str(each.get("text","")) if each is Dictionary else str(each[-1]) if each is Array and each else str(each)
-				letters += text.length()
-				print("      \"",text,"\"")
-		return maxf(1.5,letters/15.)
+		for each in lines:
+			_queue.append({"scene":scene,"who":str(each.get("speaker","")),"text":str(each.get("text","")),"cue":str(each.get("cue",""))})
+		if lines.is_empty(): _queue.append({"scene":scene,"who":"","text":"","cue":""})
+		_queue[-1].last = true
+		if idle: _start()
+	func _start() -> void:
+		if _queue.is_empty(): return
+		var line := _queue[0]
+		_left = clampf(line.text.length()/15.,1.5,8.)
+		var here: bool = line.cue!="" and town!=null and town.cue(line.cue)
+		if line.text: print("      ",line.who+": " if line.who else "",line.text,"  <"+line.cue+", made by the place>" if here else "  <"+line.cue+">" if line.cue else "")
 	func tick(dt: float) -> void:
-		if _speaking.is_empty(): return
+		if _queue.is_empty(): return
 		_left -= dt
 		if _left>0.: return
-		var done: String = _speaking.pop_front()
-		if _speaking: _left = _length(_speaking[0])
-		if town: town.heard(done)
+		var done: Dictionary = _queue.pop_front()
+		_start()
+		if done.get("last",false) and town: town.heard(done.scene)
+	func takes(_scene: String) -> Array: return []
 	func offer(answers: Dictionary) -> void:
 		offered = answers
 		for id in answers: print("ASK   ",id,": ",answers[id])
@@ -622,3 +646,6 @@ class Stub extends RefCounted:
 		state.power = on
 		print("LIGHT ","on" if on else "off")
 	func tell(word: String) -> void: print("TELL  ",word)
+	func board(who: String) -> void:
+		if who not in state.aboard: state.aboard.append(who)
+		print("ABOARD ",", ".join(state.aboard))

@@ -42,6 +42,14 @@ func use(_what: String) -> bool: return false
 ## A scene has been spoken to its end, or skipped.
 func heard(_scene: String) -> void: pass
 
+## The eyes have rested on a thing for more than half a second.
+func looked(_what: String) -> void: pass
+
+## A sound in square brackets is due in the scene that is being spoken. True
+## when the place makes it itself, where it belongs. Otherwise it is played as it
+## was recorded.
+func cue(_sound_id: String) -> bool: return false
+
 func frame(_dt: float) -> void: pass
 
 ## One short sentence: what to do now.
@@ -177,12 +185,21 @@ func level(handle: int, gain: float) -> void: town.level(handle,gain)
 ## Move a loop, for something that goes by.
 func carry(handle: int, at: Vector3) -> void: town.carry(handle,to_global(at))
 
+## The recorded lines of a scene come from a point, as phone, door, loudspeaker
+## or radio, beside whatever is being said. No caption, and nobody waits for it.
+func voice(scene: String, at: Vector3, channel: String) -> void: town.voice(scene,to_global(at),channel)
+
+## From now on everything that is said through this channel comes from here:
+## local, door, loudspeaker, intercom, phone. Without it a voice is close.
+func mouth(channel: String, at: Vector3) -> void: town.mouth(channel,to_global(at))
+
 # Lamps of outdoor finishes. --------------------------------------------------
 
 ## One of eight lamps in the texture town_lamps. Colour is radiant intensity
 ## along the axis. Shade holds the cosines between which it cuts the light off.
-## Haze is its share in the rain, baked the shade map that belongs to it.
-func lamp(index: int, at: Vector3, colour: Vector3, aim := Vector3.DOWN, shade := Vector2(-.03,.40), haze := 1., baked := -1, radius := .2) -> void:
+## Haze is its share in the rain, baked the shade map that belongs to it. Kind 2
+## is a head lamp on low beam: aim is the way the car looks, and it has no shade.
+func lamp(index: int, at: Vector3, colour: Vector3, aim := Vector3.DOWN, shade := Vector2(-.03,.40), haze := 1., baked := -1, radius := .2, kind := 1.) -> void:
 	if index<0 or index>=LAMPS:
 		push_error("%s: there are lamps 0 to %d, not %d" % [id,LAMPS-1,index])
 		return
@@ -197,7 +214,7 @@ func lamp(index: int, at: Vector3, colour: Vector3, aim := Vector3.DOWN, shade :
 	_colours[index] = colour
 	_lamps.set_pixel(index,0,Color(p.x,p.y,p.z,radius))
 	_lamps.set_pixel(index,2,Color(way.x,way.y,way.z,shade.x))
-	_lamps.set_pixel(index,3,Color(shade.y,haze,float(index if baked<0 else baked),1.))
+	_lamps.set_pixel(index,3,Color(shade.y,haze,float(index if baked<0 else baked),kind))
 	_burn(index)
 
 ## 0 is out, 1 is as it was set up.
