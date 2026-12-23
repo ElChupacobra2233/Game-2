@@ -1,6 +1,26 @@
 extends "cup_test.gd"
 ## Measure the cable as actually drawn, including the steep drop over the
 ## front lip. The renderer remaps phase to distance along the same guide.
+const Bend := preload("res://../tools/desk/skin_bend.gd")
+const GRIP := .016
+const JOINTS := preload("res://desk/skin_joints.gd")
+
+# The points of the hand as grip.gdshader draws them, fingers opened as far as
+# the turn of the handset asks. The push off the casting is left out: it
+# lifts single pads by up to 11 mm, but no further than the handle's surface.
+func posed(skin: MeshInstance3D, side: String) -> PackedVector3Array:
+	var mat: ShaderMaterial = skin.get_surface_override_material(0)
+	var hand := Bend.skin(skin.mesh,5)
+	var loose: float = mat.get_shader_parameter("looseness")
+	var slack: float = mat.get_shader_parameter("slack")
+	var out := PackedVector3Array()
+	for j in hand.points.size():
+		var share: Vector4 = hand.shares[j]
+		var digit := int(share.w+.5)
+		var amount := maxf(loose+Bend.LATE[digit]*loose*(1.-loose),slack)
+		var p := Bend.flex(hand.points[j]+hand.springs[j]*amount,share,-Bend.OPEN[digit]*amount,JOINTS.PIVOTS[side],JOINTS.HINGES[side])
+		out.append(Bend.wrist(p,mat.get_shader_parameter("joint"),mat.get_shader_parameter("arm"),mat.get_shader_parameter("hem")))
+	return out
 
 func unroll(phase: float, knots: PackedVector2Array) -> float:
 	var q := phase*float(knots.size()-1)
@@ -59,7 +79,9 @@ func probe(state: Dictionary, side: String, eye: Vector3, target: Vector3, label
 		ticks += 1
 		var skin: MeshInstance3D = phone.arm._hand
 		var bounds := skin.custom_aabb
-		# The whole grip bounds include the travel of the fingers.
+		# The whole grip bounds include the travel of the fingers. They also
+		# hold empty corners: a coil inside them is measured to the skin.
+		var drawn := PackedVector3Array()
 		var grip := skin.global_transform.affine_inverse()
 		var plug: Vector3 = phone.handset.to_global(phone.plug)
 		var outlet: Vector3 = mat.get_shader_parameter("outlet")
@@ -103,6 +125,11 @@ func probe(state: Dictionary, side: String, eye: Vector3, target: Vector3, label
 				face_gap = minf(face_gap,red_plate_gap(body,outer))
 			var local := grip*p
 			var to_hand := local.distance_to(local.clamp(bounds.position,bounds.end))-outer
+			if to_hand<GRIP:
+				if drawn.is_empty(): drawn = posed(skin,side)
+				to_hand = INF
+				for v in drawn: to_hand = minf(to_hand,local.distance_squared_to(v))
+				to_hand = sqrt(to_hand)-outer
 			grip_gap = minf(grip_gap,to_hand)
 			turn += p.distance_to(prev)
 			prev = p
@@ -126,7 +153,7 @@ func probe(state: Dictionary, side: String, eye: Vector3, target: Vector3, label
 	verify(desk_gap>.0002,name_+" rubber clears the front lip")
 	verify(cup_gap>.0,name_+" rubber clears the cup and handle")
 	if red: verify(face_gap>.0,name_+" rubber clears the keys and casing")
-	verify(grip_gap>.016,name_+" coil clears the grip")
+	verify(grip_gap>GRIP,name_+" coil clears the grip")
 	# A trip around the side pulls more line across the plate.
 	var limit := .081 if label=="rear" else (.057 if label=="flank" else .046)
 	verify(tight>.008 and tight<=longest and longest<limit,name_+" suspended turns share tension")
