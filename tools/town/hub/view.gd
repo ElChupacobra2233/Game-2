@@ -1,0 +1,135 @@
+extends SceneTree
+## Photographs of what stands in the station on the new night, in the running
+## game. It stays open and reads its orders from a file, because one start takes
+## minutes on a software renderer:
+##
+##   tools/town/hub/view.sh start          opens it once
+##   tools/town/hub/view.sh "stage owen" "at .2,1.5,1.2 .6,.8,0 40" "shot desk"
+##
+## stage NAME       a moment of the night, see stages.gd
+## set KEY=JSON     one entry of the state on top of it
+## at EYE AIM FOV   three numbers each
+## seat             the player's own eye at the desk
+## torch on|off, lights on|off, power on|off, flash
+## reload           scripts, shaders and models anew, after an import
+## run SECONDS      lets the hub's own time pass
+## use ID           a thing is used
+## shot NAME        saves build/hub/NAME.png
+## quit
+var game
+var hub: Node
+var stages
+var cam := Camera3D.new()
+var state := {}
+var torch := false
+var flash := false
+var dir := ProjectSettings.globalize_path("res://../build/hub/")
+
+func _init() -> void: run.call_deferred()
+
+func run() -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	game = load("res://main.tscn").instantiate()
+	game.record.directory = "user://hub_view"
+	DirAccess.make_dir_recursive_absolute(game.record.directory)
+	game.record.erase("auto")
+	game.record.erase("settings")
+	root.add_child(game)
+	for i in 3: await process_frame
+	game.begin({},true)
+	game.curtain = 0
+	for key in ["intro_timer","help_timer","task_timer"]: game.hud.set(key,0.)
+	game.hud.visible = false
+	game.set_process(false)
+	game.world.add_child(cam)
+	cam.cull_mask = game.player.camera.cull_mask
+	cam.near = .02
+	cam.far = 300.
+	game.player.set_physics_process(false)
+	for i in 3: await process_frame
+	reload()
+	RenderingServer.render_loop_enabled = false
+	print("READY")
+	var orders := dir+"orders.txt"
+	while true:
+		if FileAccess.file_exists(orders):
+			var lines := FileAccess.get_file_as_string(orders).split("\n",false)
+			DirAccess.remove_absolute(orders)
+			for line in lines:
+				await obey(line)
+				if line=="quit":
+					quit()
+					return
+			var done := FileAccess.open(dir+"done.txt",FileAccess.WRITE)
+			done.store_string("done")
+			done.close()
+		OS.delay_msec(60)
+		await process_frame
+
+func reload() -> void:
+	if is_instance_valid(hub): hub.free()
+	hub = null
+	if not FileAccess.file_exists("res://town/hub/hub.gd"): return
+	for file in DirAccess.get_files_at("res://town/hub"):
+		if file.get_extension() in ["gdshaderinc","gdshader","png","glb","gd"]:
+			ResourceLoader.load("res://town/hub/"+file,"",ResourceLoader.CACHE_MODE_REPLACE)
+	load("res://world/wing.gd")._shaders.clear()
+	stages = ResourceLoader.load(ProjectSettings.globalize_path("res://../tools/town/hub/stages.gd"),"",ResourceLoader.CACHE_MODE_IGNORE)
+	hub = load("res://town/hub/hub.gd").new()
+	hub.name = "Hub"
+	game.station.add_child(hub)
+	hub.build(game.station)
+	hub.sync(state)
+
+func three(text: String) -> Vector3:
+	var v := text.split_floats(",")
+	return Vector3(v[0],v[1],v[2])
+
+func obey(line: String) -> void:
+	var bits := line.split(" ",false)
+	match bits[0]:
+		"reload": reload()
+		"stage":
+			state = stages.of(bits[1])
+			if hub: hub.sync(state)
+		"set":
+			var cut := line.substr(4)
+			state[cut.get_slice("=",0)] = JSON.parse_string(cut.substr(cut.find("=")+1))
+			if hub: hub.sync(state)
+		"use": print("USE ",bits[1]," ",hub.use(bits[1]))
+		"run":
+			for i in ceili(bits[1].to_float()*60.): hub.frame(1./60.)
+		"at":
+			cam.global_position = three(bits[1])
+			cam.look_at(three(bits[2]),Vector3.UP if absf((three(bits[2])-three(bits[1])).normalized().y)<.98 else Vector3.FORWARD)
+			cam.fov = bits[3].to_float() if bits.size()>3 else 60.
+			cam.make_current()
+		"seat": game.player.camera.make_current()
+		"torch": torch = bits[1]=="on"
+		"flash": flash = true
+		"lights": game.items.lights = bits[1]=="on"
+		"lamp": game.items.lamp = bits[1]=="on"
+		"power":
+			game.shift.state.power = bits[1]=="on"
+			game.shift.power = bits[1]=="on"
+		"shot": await shot(bits[1])
+	if bits[0] in ["lights","lamp","power"]: game._sync(0.)
+
+func shot(title: String) -> void:
+	game._sync(0.)
+	if hub:
+		hub.sync(state)
+		hub.frame(0.)
+	var light: SpotLight3D = game.player.torch
+	light.visible = torch
+	if torch: light.get_parent().global_transform = root.get_camera_3d().global_transform
+	for i in 2: await physics_frame
+	for i in 3: await process_frame
+	if flash: game.storm._set_flash(1.)
+	load("res://world/room.gd").adapt(20.)
+	RenderingServer.force_draw(true,.02)
+	RenderingServer.force_draw(true,.02)
+	root.get_texture().get_image().save_png(dir+title+".png")
+	print("SHOT ",title)
+	if flash: game.storm._set_flash(0.)
+	flash = false
