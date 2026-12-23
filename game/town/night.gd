@@ -99,7 +99,9 @@ func _steps(list: String) -> Array:
 			["drop"],
 			["cross","Bus 7. Rail bell. Fire siren, twice. Apple bins."],
 			["ask","intro_job","look:window|use:window|still:20","Look out of the window."],
+			# Bell, siren, crash and the lamps over there take nine seconds, the clocks less than four.
 			["call","_bridge_goes"],
+			["wait",5],
 			["flag","bus_saved"],
 			["say","bus_seen"],
 			["say","intro_nobody"],
