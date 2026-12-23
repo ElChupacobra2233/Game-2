@@ -34,8 +34,6 @@ go -2.41,-5.1
 go -1.0,-5.3
 go -1.1,-6.3
 use chart
-use chart
-use chart
 go .3,-4.9
 use yellow
 go -2.2,-5.2
@@ -57,19 +55,6 @@ use cutter
 go -2.2,-5.2
 go -2.41,-1.4
 use gap
-wait 5
-expect goal glass
-go -2.41,-5.1
-go .3,-4.9
-use white
-use cutter
-use glass
-go .6,-6.7
-use tap
-go -.4,-5.4
-go -2.2,-5.2
-go -2.41,-1.4
-use gap
 wait quiet
 expect goal curtain
 go -2.41,-5.1
@@ -83,37 +68,19 @@ go -2.41,-1.4
 use knob
 say boots
 wait quiet
-wait 3
+expect goal go down first
+wait 6
+expect goal go down first
 torch on
-look -1.45,4.1,-1.1
+look -1.72,4.1,-1.1
 wait .6
-shot d1_alice_door
-go -2.41,-2.6
-wait 2.5
-look -2.41,3.8,-.9
-wait .6
-shot d2_alice_stairs
+shot d1_door_ajar
 go -2.41,-5.1
-wait 2
-look -2.41,2.2,-3.5
-wait .5
-shot d3_alice_below
 go -.6,-5.1
-wait 2
-go .6,-6.4
-wait 3
-look -.6,1.4,-5.3
-wait .6
-shot d4_alice_kitchen
+go -.2,-2.4
+look -1.86,1.3,-3.6
+wait 9
+shot d2_hem
 torch off
-wait .3
-shot d5_alice_dark
-go -.4,-5.6
-torch on
-look .1,.5,-7.5
-wait .5
-shot d6_mat
-go -.7,-5.9
-look -1.74,1.1,-6.15
-wait .4
-shot d7_hanging
+wait .2
+shot d3_hem_dark

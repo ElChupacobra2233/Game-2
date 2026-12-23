@@ -11,9 +11,6 @@ torch on
 look -1.415,1.56,-7.02
 shot c1_chart
 use chart
-use chart
-wait .4
-shot c2_back
 go .1,-6.1
 look .86,.36,-6.1
 shot c3_shards

@@ -105,35 +105,22 @@ def chart_front():
     lines = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(lines)
     left, right = 120, W-120
-    rows = [560, 860, 1160, 1520, 1700]
+    rows = [560, 800, 1000, 1320, 1320]
     for y in rows: d.line((left, y, right, y), 255, 4)
     for x in (left, 560, right): d.line((x, rows[0], x, rows[3]), 255, 4)
-    d.line((left, rows[3], left, rows[4]), 255, 4); d.line((right, rows[3], right, rows[4]), 255, 4)
     d.line((left, 330, right, 330), 255, 7)
     page = ink(page, lines, (70, 88, 96), .8)
     text = [("BELLWETHER COUNTY VISITING NURSE", 150, 130), ("MEDICATION CHART", 150, 210),
             ("NAME   Dunn, Alice", 150, 380), ("WEEK   Nov. 10 to 16, 1997", 150, 460),
-            ("MORNING", 155, 620), ("YELLOW, one whole", 610, 620), ("with breakfast", 610, 690),
-            ("NOON", 155, 920), ("nothing", 610, 920),
-            ("10 P.M.", 155, 1220), ("WHITE,", 610, 1220), ("HALF", 875, 1220), ("of one", 1050, 1220), ("with a glass of water", 610, 1325),
-            ("Do not give a whole white tablet.", 155, 1580)]
+            ("MORNING", 155, 610), ("YELLOW, one whole", 610, 610), ("with breakfast", 610, 680),
+            ("NOON", 155, 860), ("nothing", 610, 860),
+            ("10 PM", 155, 1070), ("HALF", 610, 1070), ("of the white one.", 785, 1070)]
     page = ink(page, typed((W, H), text, 58), (20, 19, 25))
-    hand = written((W, H), [("NOT a whole one!!", 640, 1405, 96, 2.), ("Kit rings at ten to remind me", 210, 1830, 108, 1.5)], 6)
-    stroke(hand, [(862, 1288), (960, 1282), (1026, 1286)], 8, 1)
-    stroke(hand, [(856, 1304), (950, 1299), (1032, 1301)], 8, 2)
+    hand = written((W, H), [("NOT a whole one!!", 640, 1175, 92, 2.),
+                            ("10:52. Dispatch called.", 175, 1390, 150, .8), ("Bolt the door.", 190, 1590, 158, 1.4), ("Don't open to anybody.", 180, 1790, 152, -.6)], 6)
+    stroke(hand, [(597, 1140), (690, 1133), (757, 1137)], 8, 1)
+    stroke(hand, [(592, 1157), (690, 1150), (762, 1153)], 8, 2)
     page = ink(page, hand, (30, 44, 110), .86)
-    return page
-
-
-def chart_back():
-    page = paper(W, H, (226, 216, 188))
-    # The typing has bruised the page: it can be felt from behind.
-    front = typed((W, H), [("WHITE,", 610, 1220), ("HALF", 964, 1220), ("with a glass of water", 610, 1300), ("MEDICATION CHART", 150, 210)], 58)
-    page *= (1-.05*np.asarray(front.transpose(Image.FLIP_LEFT_RIGHT), float)/255)[..., None]
-    pencil = written((W, H), [("10:52", 200, 300, 235, 1.6), ("Dispatch called.", 190, 660, 205, -1.),
-                              ("Bolt the door.", 210, 1040, 215, 1.2), ("Don't open to anybody.", 180, 1430, 178, -.9)], 9)
-    grain = np.clip(.72+.5*rng.normal(0, 1, (H, W)), 0, 1)
-    page = ink(page, np.asarray(pencil)*grain, (44, 43, 47), .95)
     return page
 
 
@@ -141,7 +128,7 @@ def label(kind):
     w, h = 640, 480
     page = paper(w, h, (236, 232, 220))
     top = {"white": "WHITE TABLET", "yellow": "YELLOW TABLET"}[kind]
-    when = {"white": ("Take HALF at 10 PM", "with water"), "yellow": ("Take ONE in the", "morning")}[kind]
+    when = {"white": ("Take HALF at 10 PM", ""), "yellow": ("Take ONE in the", "morning")}[kind]
     text = [("BELLWETHER DRUG", 90, 40), ("DUNN, ALICE", 90, 130), (top, 90, 200), (when[0], 90, 290), (when[1], 90, 350)]
     page = ink(page, typed((w, h), text, 40, 4), (30, 30, 36))
     page[92:100, 60:580] = (120, 40, 50) if kind == "white" else (60, 80, 60)
@@ -227,7 +214,6 @@ def photographs():
 
 if __name__ == "__main__":
     save(chart_front(), "chart_front.png", (864, 1120))
-    save(chart_back(), "chart_back.png", (864, 1120))
     save(np.concatenate([label("white"), label("yellow")], 0), "labels.png", (512, 768))
     save(glaze(), "platter.png")
     save(photographs(), "photographs.png")

@@ -320,6 +320,23 @@ def murmur(small=False):
     return d.seam(x+.01*d.noise(t, 110, 500)), -27
 
 
+def slipper():
+    """A felt slipper set down on a tread by somebody who holds on to the rail."""
+    t = d.ticks(.75)
+    x = .30*d.noise(t, 700, 4200)*np.exp(-((t-.10)/.055)**2)            # felt over the edge
+    thump(x, .19, .8, 62., click=.05)
+    thump(x, .27, .35, 88., click=.03)
+    x += .10*d.noise(t, 300, 2500)*np.exp(-((t-.40)/.07)**2)            # a sleeve along the rail
+    return x, -29
+
+
+def hum():
+    """A line with nobody on it."""
+    t = d.ticks(6.75)
+    x = sum(a*np.sin(2*np.pi*f*t+p) for f, a, p in ((120, .5, 0), (180, 1., 1.), (300, .55, 2.), (420, .25, .5), (540, .12, 3.)))
+    return d.seam(d.band(x, 160, 3000)+.10*d.noise(t, 400, 3000)), -31
+
+
 CALL = {"screen": .010, "platter": .012, "stair": .02, "handle": .012}
 ALL = {
     "screen": (screen, "wood stopped by wood three times, hook, wire cloth and spring from damped modes"),
@@ -348,9 +365,11 @@ ALL = {
     "rain": (rain, "loop: rain on shingles and a gutter"),
     "drip": (drip, "loop: a leak into an enamel pan"),
     "murmur": (murmur, "loop: the cadence of a man on the telephone behind a door, no words"),
+    "slipper": (slipper, "felt on a wooden tread"),
+    "hum": (hum, "loop: mains hum on an open telephone line"),
     "mutter": (lambda: murmur(True), "loop: the same voice, the same moment, out of a receiver that hangs on its cord"),
 }
-LOOPS = ("rain", "drip", "murmur", "mutter")
+LOOPS = ("rain", "drip", "murmur", "mutter", "hum")
 
 
 def main():
