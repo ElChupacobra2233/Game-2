@@ -70,7 +70,9 @@ def main():
     takes = NEW / "takes.json"
     takes = json.loads(takes.read_text(encoding="utf-8")) if takes.exists() else {}
     unrecorded, fresh = [], []
-    committed = set(subprocess.run(["git", "ls-files", "game/sound"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\n"))
+    committed = None  # A copy that package.py has made is a commit as a whole.
+    if (ROOT / ".git").exists():
+        committed = set(subprocess.run(["git", "ls-files", "game/sound"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\n"))
     spoken = {row["id"]: row for rows in scenes.values() for row in rows if row["speaker"]}
     for name, row in spoken.items():
         here = next((folder / f"{name}.ogg" for folder in (NEW, OLD) if (folder / f"{name}.ogg").exists()), None)
@@ -79,7 +81,7 @@ def main():
             continue
         if not pathlib.Path(f"{here}.import").exists():
             # Fresh from the recorder it has none before the next import. Committed without one it is lost.
-            if here.relative_to(ROOT).as_posix() in committed:
+            if committed is None or here.relative_to(ROOT).as_posix() in committed:
                 wrong.append(f"{here.relative_to(ROOT)} is committed without its .import")
             else:
                 fresh.append(name)
@@ -101,7 +103,7 @@ def main():
         to_come.append(f"{len(silent)} of {len(scenes)} scenes are said by nobody")
     if gray:
         to_come.append("only a gray room yet: " + ", ".join(gray))
-    if not HEARD.exists():
+    if silent and not HEARD.exists():
         to_come.append("the clumsy players have not run yet (tools/town/qa/night.gd), so a scene may be named here that is heard")
     if "--list" in sys.argv:
         print("Without a recording:", " ".join(unrecorded) or "none")

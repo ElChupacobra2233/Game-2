@@ -548,6 +548,39 @@ def _wear(plan, places, model, touch, buried):
     return out
 
 
+def rewear(place, state=""):
+    """Only the wear of the plan again, over light that is there already: seconds."""
+    global mi
+    import mitsuba as mi
+    mi.set_variant("scalar_rgb")
+    start = time.time()
+    plan = plan_of(place)
+    plan.STATE = state
+    folder = ROOT/"game/town"/place/("light"+("_"+state if state else ""))
+    with np.load(ROOT/"build/town"/place/"model.npz") as z: model = {k: z[k] for k in z.files}
+    if f'MODEL := "{model["digest"]}"' not in (folder/"numbers.gd").read_text(): raise SystemExit("this light belongs to another model: trace it")
+    states = [str(s) for s in model["states"]]
+    places = Places(model, 2, states.index(state) if state in states else 0)
+    marks = np.asarray(Image.open(folder/"marks.png"), "f4")/255
+    high = marks.shape[0]//4
+    table = np.array(mi.Bitmap(str(folder/"corners.exr")).convert(mi.Bitmap.PixelFormat.RGBA, mi.Struct.Type.Float32, False)).astype("f4")
+    c = table.reshape(-1, 5, 4)
+    # Whoever is not seen comes last and may have changed since.
+    n = min(len(model["points"]), len(c))
+    near = np.ones((len(model["points"]), 1), "f4")
+    near[:n] = c[:n, 3, 2:3]
+    touch = _back(places, marks[2*high:3*high][..., 2:3].repeat(2, 0).repeat(2, 1), near)[:, 0]
+    sheet, corner = places.spread(_wear(plan, places, model, touch, np.zeros(len(touch), bool)))
+    marks[3*high:] = (sheet[0::2, 0::2]+sheet[1::2, 0::2]+sheet[0::2, 1::2]+sheet[1::2, 1::2])/4
+    c[:n, 4] = corner[:n]
+    desk = ROOT/"build/town"/place/"writing"
+    desk.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(np.clip(marks*255+.5, 0, 255).astype("u1")).save(desk/"marks.png", compress_level=6)
+    mi.Bitmap(table).convert(mi.Bitmap.PixelFormat.RGBA, mi.Struct.Type.Float16, False).write(str(desk/"corners.exr"))
+    for name in ("marks.png", "corners.exr"): (desk/name).replace(folder/name)
+    print(f"wear of {folder.relative_to(ROOT)} in {time.time()-start:.1f} s")
+
+
 SHARP, SATIN, DULL = (0, 0, 256), (256, 0, 128), (256, 128, 64)
 
 
@@ -753,6 +786,8 @@ if __name__ == "__main__":
     ask = argparse.ArgumentParser()
     ask.add_argument("place"); ask.add_argument("--draft", action="store_true"); ask.add_argument("--middle", action="store_true")
     ask.add_argument("--state", default=""); ask.add_argument("--threads", type=int, default=2)
+    ask.add_argument("--wear", action="store_true", help="only grime, damp and wear again")
     a = ask.parse_args()
+    if a.wear: raise SystemExit(rewear(a.place, a.state))
     dose = dict(DRAFT if a.draft else MIDDLE if a.middle else FINE, name="draft" if a.draft else "middle" if a.middle else "fine")
     bake(a.place, dose, a.threads, a.state)

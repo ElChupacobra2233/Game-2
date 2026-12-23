@@ -5,7 +5,7 @@ seat    height of what somebody sits on over the floor
 import numpy as np
 
 import bodies
-from bodies import PEOPLE, joints, lying, on_floor, sitting, standing
+from bodies import PEOPLE, STAND, joints, lying, on_floor, sitting, standing, unit
 
 # The bench of a pickup: a cushion, a little lower at the back, and a backrest that leans.
 # The origin of whoever sits is on the cushion under the pelvis.
@@ -69,9 +69,14 @@ def lyle_stands():
 
 
 def ora_stands():
+    """both hands in the pockets of her cardigan"""
     b = PEOPLE['ora']
-    p = standing(b, hips=(4., -2., 2.), loin=(0., -2., -2.), ribs=(0., 8., -1.), neck=(0., 6., 2.), head=(6., 4., 4.),
-                 arm_l=(.30, -.95, .05), fore_l=(.05, -.95, .25), arm_r=(-.30, -.95, .05), fore_r=(-.05, -.95, .25))
+    p = standing(b, hips=(4., -3., 2.5), loin=(0., -1., -2.), ribs=(0., 10., -1.5), neck=(0., 8., 1.), head=(5., 4., 3.5))
+    p['foot_l'] = (.095, b.foot, .025); p['foot_r'] = (-.090, b.foot, -.015); p['toe_l'] = (.30, 0., 1.); p['toe_r'] = (-.22, 0., 1.)
+    j, f = joints(b, p)
+    for s, k in ((1, 'l'), (-1, 'r')):
+        p['grip_' + k] = j['pelvis'] + f['pelvis'] @ np.array([s * .172, .040 + s * .008, .150]); p['pole_' + k] = (s * .9, -.5, -.55)
+        p['hand_' + k] = (-s * .45, -.75, .30)
     return b, p
 
 
@@ -85,6 +90,24 @@ def dell_stands():
     p['grip_r'] = j['atlas'] + f['head'] @ np.array([.06, .10, .23]); p['pole_r'] = (-1., -.10, .35)
     p['hand_r'] = (.95, .25, -.05)
     return b, p
+
+
+def owen_crouches():
+    """on his knees and heels on the floor of a low cupboard, bent over them, his back to whoever opens it, his left
+    shoulder in the corner. Third: how he knelt before, with his arms out, to be dressed"""
+    b = PEOPLE['owen']
+    p = dict(STAND, pelvis=(-.02, .215, -.075), hips=(4., 13., 4.), loin=(3., 10., 5.), ribs=(3., 9., 6.), neck=(3., 8., 6.), head=(10., 12., 10.),
+             thigh_l=(.20, -.53, .83), thigh_r=(-.20, -.53, .83), shin_l=(.04, .22, -.97), shin_r=(-.04, .22, -.97),
+             toe_l=(.10, -1., .10), toe_r=(-.10, -1., .10), sole_l=(.05, -.12, -1.), sole_r=(-.05, -.12, -1.))
+    j, f = joints(b, p)
+    for s, k in ((1, 'l'), (-1, 'r')):
+        p['grip_' + k] = j['ribs'] + f['ribs'] @ np.array([s * .04, -.09, .25]) * b.k; p['pole_' + k] = (s * 1., -.5, -.2)
+        p['hand_' + k] = (-s * 1., -.2, .1)
+    way = dict(p, pelvis=(0., .075 + b.thigh + .03, .09), hips=(0., 0., 0.), loin=(0., 0., 0.), ribs=(0., 0., 0.), neck=(0., 0., 0.), head=(0., 0., 0.), thigh_l=(.10, -1., 0.), thigh_r=(-.10, -1., 0.))
+    for s, k in ((1, 'l'), (-1, 'r')):
+        del way['grip_' + k], way['pole_' + k]
+        way['arm_' + k] = unit(np.array([s * .74, -.62, .06])); way['fore_' + k] = unit(np.array([s * .66, -.66, .20])); way['hand_' + k] = way['fore_' + k]
+    return b, p, way
 
 
 LIES = {'amos': dict(knees=48., bend=66., drop=20., curl=22.), 'owen': dict(knees=74., bend=92., drop=26., curl=30.),

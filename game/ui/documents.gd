@@ -456,11 +456,11 @@ func _dividers() -> void:
 	elif active in EVIDENCE:
 		here = INDEX.find(original(active))
 		for i in INDEX.size(): tabs.append(Rect2(2,144+58*i,103,51))
-	elif active=="map":
+	elif active=="map" and not open_town:
 		for i in TRACES.size():
 			var end := Rect2(1156,157+56*i,100+(i*3)%5,52)
 			_flag(end.grow_individual(64.,0.,0.,0.),end,Color("c9bfa4").darkened(.05*((i*2)%3)),.25*sin(i*2.7),Vector4(2.,6.,6.,2.))
-	if active in COUNTY: _flag(Rect2(6,197,190,89),Rect2(6,197,128,89),Color("cbb98f"),-1.1,Vector4(2.,2.,2.,2.))
+	if active in COUNTY and not open_town: _flag(Rect2(6,197,190,89),Rect2(6,197,128,89),Color("cbb98f"),-1.1,Vector4(2.,2.,2.,2.))
 	if tabs.is_empty(): return
 	_card(Rect2(rest.position+Vector2(-15,15),rest.size-Vector2(0,20)),Color("a99b7c"),-.5,Vector4(2.,2.,2.,9.))
 	for i in tabs.size():
@@ -559,7 +559,8 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 			button(transcript,"aim|"+aim,route_choices[key],Rect2(41+index*325,548,313,46),"dark",18,true)
 			index+=1
 	transcript.visible = false
-	if id in COUNTY: _county_tabs()
+	# The road card and the traces belong to the dispatching of the old nights.
+	if id in COUNTY and not open_town: _county_tabs()
 	if id in BINDER:
 		# Tabs are siblings of the paper. Panning a large sheet never hides them.
 		for i in BINDER.size():
@@ -657,7 +658,7 @@ func flip_card()->void:
 	hints()
 
 func county_input(key:int,pad:int)->bool:
-	if active not in COUNTY: return false
+	if active not in COUNTY or open_town: return false
 	if key==KEY_Q or (not reading and pad==JOY_BUTTON_DPAD_UP):
 		send("road_card")
 		return true
@@ -849,7 +850,7 @@ func hints() -> void:
 		else:
 			# Once the crew has left, its mark is still visible in large print.
 			instructions.text+="    /    "+("Crew approach  " if routing else "Marked  ")+current
-	if active in COUNTY:
+	if active in COUNTY and not open_town:
 		road_flap.text=("Road card" if active=="map" else "Road map")+("\nD-pad ↑" if use_pad and not reading else ("" if use_pad else "\n[Q]"))
 		# In text mode arrows belong to the focus graph and the transcript.
 		if active=="map" and not reading: instructions.text+="    D-pad ← →  Trace" if use_pad else "    ← →  Trace"
@@ -946,7 +947,8 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 			bar.add_theme_stylebox_override(state,rub)
 	# Nothing to press is on the page. It all stands on the pad below the book.
 	journal_write=button(self,"write_notes","Write",Rect2(115,622,76,31),box,17,true)
-	var copy := button(self,"review|duty","Duty form",Rect2(199,622,106,31),box,17,true)
+	# Nobody hands in a duty form in the night that leaves the station.
+	if not open_town: button(self,"review|duty","Duty form",Rect2(199,622,106,31),box,17,true)
 	journal_time = label(self,"DISPATCH   /   "+time,Rect2(330,622,250,31),16,CREAM if plain else PALE,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	journal_toggle = button(self,"listen_log","Voices",Rect2(668,622,104,31),box,17,true)
 	button(self,"notes_smaller","A−",Rect2(812,622,50,31),box,18,true)
