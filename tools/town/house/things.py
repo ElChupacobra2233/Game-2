@@ -243,11 +243,18 @@ def phone():
         cup = lathe([(0, -.002), (.026, -.002), (.030, .002), (.030, .012), (.022, .022), (.0, .026)], 26, .002, 2, axis="x").move(-.022, 0, 0).turn("z", -12*s).move(0, .092*s, 0)
         add(r, "ivory", cup)
         for k in range(6): add(r, "void", lathe([(0, .0003), (.0018, .0003)], 6, axis="x").turn("z", 180).move(-.0243, .092*s+.010*cos(k*pi/3), .010*sin(k*pi/3)))
-    t = np.linspace(0, 1, 672)
-    hang = curve([(x+.05, y-.115, z-.045), (x+.055, y-.35, z-.05), (x+.06, y-.60, z-.02), (x+.055, y-.36, z+.02), (x+.07, y-.13, z+.005)], 60)
+    add("cord_down", "ivory", coil([(0, 0, 0), (.004, -.02, 0), (.002, -.30, 0), (0, -.60, 0), (0, -.625, 0)], 78))
+    # Its own origin is where the cord leaves the set. The receiver hangs by its mouthpiece.
+    hang = [(x+.05, y-.115, z-.045), (x+.055, y-.35, z-.05), (x+.06, y-.60, z-.02), (x+.055, y-.36, z+.02), (x+.07, y-.13, z+.005)]
+    add("cord_up", "ivory", coil(hang, 112))
+
+
+def coil(points, turns):
+    t = np.linspace(0, 1, turns*6)
+    hang = curve(points, 60)
     path = np.stack([np.interp(t, np.linspace(0, 1, len(hang)), hang[:, i]) for i in range(3)], 1)
-    a = t*2*pi*112
-    add(n, "ivory", tube(path+.0062*np.stack([np.cos(a), 0*a, np.sin(a)], 1), .0016, n=4).shade(.85))
+    a = t*2*pi*turns
+    return tube(path+.0062*np.stack([np.cos(a), 0*a, np.sin(a)], 1), .0016, n=4).shade(.85)
 
 
 def pan():
@@ -424,6 +431,12 @@ def boots():
     add("wet_marks", "water", plate(ring, .0004, .0001).turn("x", -90).move(0, 0, -.05))
 
 
+def mat():
+    """A rubber mat by the kitchen door, ribbed. Its origin is its middle."""
+    add("mat", "rubber", plate(rounded(.62, .40, .02, 4), .006, .001).turn("x", -90))
+    for k in range(20): add("mat", "rubber", block((-.29, .005, -.181+k*.0190), (.29, .0095, -.172+k*.0190), .001).shade(1.12))
+
+
 def sofa():
     n = "sofa"
     y = FLOOR
@@ -569,5 +582,5 @@ def export():
 
 
 if __name__ == "__main__":
-    for make in (icebox, drainboard, platter, table, phone, pan, stairs, her_door, chair, curtains, boots, sofa, photographs, alice): make()
+    for make in (icebox, drainboard, platter, table, phone, pan, stairs, her_door, chair, curtains, boots, mat, sofa, photographs, alice): make()
     export()

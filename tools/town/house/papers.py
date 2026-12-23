@@ -130,8 +130,8 @@ def chart_back():
     # The typing has bruised the page: it can be felt from behind.
     front = typed((W, H), [("WHITE,", 610, 1220), ("HALF", 964, 1220), ("with a glass of water", 610, 1300), ("MEDICATION CHART", 150, 210)], 58)
     page *= (1-.05*np.asarray(front.transpose(Image.FLIP_LEFT_RIGHT), float)/255)[..., None]
-    pencil = written((W, H), [("Bolt the door.", 190, 330, 215, 1.2), ("Don't open to anybody.", 180, 680, 178, -.8),
-                              ("Wait there.", 210, 1060, 215, 1.6), ("Somebody's coming.", 180, 1430, 196, -1.4)], 9)
+    pencil = written((W, H), [("10:52", 200, 300, 235, 1.6), ("Dispatch called.", 190, 660, 205, -1.),
+                              ("Bolt the door.", 210, 1040, 215, 1.2), ("Don't open to anybody.", 180, 1430, 178, -.9)], 9)
     grain = np.clip(.72+.5*rng.normal(0, 1, (H, W)), 0, 1)
     page = ink(page, np.asarray(pencil)*grain, (44, 43, 47), .95)
     return page

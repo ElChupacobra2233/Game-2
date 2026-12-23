@@ -10,6 +10,9 @@ const TREAD := .24
 const FOOT := -4.6			# z of the first riser. The stair climbs south
 const STAIR_X := -2.41
 const PAN := Vector3(-.55,FLOOR+.05,-7.35)	# under the leak in the kitchen roof
+const PHONE := Vector3(-1.745,1.505,-6.15)	# where the cord leaves the set in the kitchen
+const DANGLE := .725				# from there to the middle of the receiver
+const MAT := Vector3(.10,FLOOR,-7.54)
 const SHUT := .8			# the screen door slaps behind you, this far past it
 const WAY_DOWN: Array[Vector3] = [Vector3(-1.45,UPPER,-1.1), Vector3(-2.41,UPPER,-1.2),
 	Vector3(-2.41,UPPER,-1.96), Vector3(-2.41,FLOOR,-4.62), Vector3(-2.3,FLOOR,-5.2),
@@ -46,11 +49,16 @@ var _drape: Node3D
 var _drawn: Node3D
 var _boots: Node3D
 var _wet: Node3D
+var _wet_mat: Node3D
 var _bolted: StaticBody3D
 var _door: Node3D
 var _alice: Node3D
 var _given: Node3D
-var _receiver: Node3D
+var _receiver: Node3D		# on its hook
+var _hanging: Node3D		# on its cord, where she left it
+var _cord: Node3D
+var _swayed := 0.			# seconds since it was let go
+var _due := -1.				# until he answers her
 var _tumbler: Node3D
 var _screen_box: StaticBody3D
 var _ajar := 0.				# of the screen door, 0..1
@@ -66,7 +74,8 @@ var _length := 0.
 var _hers: OmniLight3D		# her bedside lamp, and what of it comes under the door
 var _gap: OmniLight3D
 var _pane: Node3D
-var _talk := -1
+var _talk := -1				# he, behind her door
+var _mutter := -1			# and in the kitchen
 var _parts_of := {}			# fixture: its nodes in things.glb
 var _stock := {}
 var _other := 0.
@@ -98,6 +107,7 @@ func build() -> void:
 	loop("rain")
 	loop("drip",PAN,7.)
 	_talk = loop("murmur",Vector3(-1.2,UPPER+.9,-1.1),3.6)		# he is still on her telephone
+	_mutter = loop("mutter",PHONE+Vector3.DOWN*(DANGLE+.09),4.2)
 
 
 # ---------------------------------------------------------------- models
@@ -295,6 +305,13 @@ func _kitchen() -> void:
 	# The wall phone by the way to the stair. Its other end is upstairs.
 	_model("phone")
 	_receiver = _model("receiver",null,Vector3(-1.69,1.63,-6.205))
+	_cord = _model("cord_up")
+	_hanging = Node3D.new()
+	_hanging.position = PHONE
+	add_child(_hanging)
+	_model("cord_down",_hanging)
+	_model("receiver",_hanging,Vector3(-.022,-DANGLE,0)).rotation = Vector3(PI,.7,0)
+	_soft(self,PHONE+Vector3.DOWN*DANGLE,Vector3(.2,.34,.26),"extension")
 	_soft(self,Vector3(-1.73,1.62,-6.15),Vector3(.16,.3,.24),"extension")
 
 
@@ -311,6 +328,9 @@ func _parlor() -> void:
 	_soft(self,Vector3(-.85,1.4,-.36),Vector3(.95,2.05,.08),"curtain_right")
 	_boots = _model("boots",null,Vector3(.85,FLOOR,-.17))
 	_wet = _model("wet_marks",null,_boots.position)
+	_model("mat",null,MAT)
+	_wet_mat = _model("wet_marks",null,MAT+Vector3(0,.0095,0))
+	_wet_mat.rotation.y = PI
 
 
 func _upstairs() -> void:
@@ -344,7 +364,7 @@ func _people() -> void:
 func _names() -> void:
 	for pair in [["screen","Screen door"],["front","Front door"],["chart","Chart"],["tap","Tap"],["pillbox","Pillbox"],
 			["white","White tablets"],["yellow","Yellow tablets"],["cutter","Tablet cutter"],["glass","Water glass"],
-			["extension","Kitchen phone"],["curtain","Left curtain"],["curtain_right","Right curtain"],["knob","Alice's door"],
+			["extension","Telephone"],["curtain","Left curtain"],["curtain_right","Right curtain"],["knob","Alice's door"],
 			["gap","Under the door"],["chair","Chair"]]:
 		named(pair[0],pair[1])
 
@@ -357,7 +377,7 @@ func enter(_way: String) -> Dictionary:
 
 
 func leave() -> void:
-	_hang_up()
+	_let_go()
 
 
 ## Every movable thing where `did` says it is.
@@ -372,27 +392,21 @@ func _settle() -> void:
 	_shards.visible = did.get("platter",false)
 	_part_curtain(1. if did.get("curtain",false) else 0.)
 	_tumbler.visible = not did.get("glass",false)
-	_wet.visible = true
-	_boots.visible = not did.get("boots_gone",false)
-	# Whoever comes back after she has gone finds her window dark, and the boots
-	# on the back porch, toes to the door.
+	_stand_boots()
+	_hang()
+	# Whoever comes back after she has gone finds her window dark. The mat is wet
+	# and there is nothing on it.
 	var over: bool = did.get("left",false)
 	lamp_level(0,0. if over else 1.)
 	_hers.visible = not over
 	_gap.visible = not over
 	_pane.visible = not over
-	if over:
-		stop(_talk)
-		_alice.visible = false
-		_boots.visible = true
-		_boots.position = Vector3(1.55,FLOOR,-8.2)
-		_boots.rotation.y = PI
 	_given.visible = false
 	_door.rotation.y = 1.45 if did.get("open",false) else 0.
 	_free(_bolted,did.get("open",false))
 	_alice.visible = did.get("open",false) and not over
 	_set_alice()
-	if did.get("open",false): stop(_talk)
+	if did.get("open",false): _line_over()
 	_write_chart()
 	_was_y = INF
 	mouth("door",Vector3(-1.75,UPPER+1.15,-1.1))
@@ -462,7 +476,7 @@ func use(what: String) -> bool:
 			else:
 				play("click",Vector3(1.16,1.13,-4.72))
 		"extension":
-			if did.get("lifted",false): _hang_up()
+			if did.get("lifted",false): _let_go()
 			else: _lift()
 		"curtain":
 			if not did.get("curtain",false):
@@ -553,20 +567,51 @@ func _push() -> void:
 	pill = ""
 
 
+## Whoever puts it to an ear hears him with Alice, and he is on the radio as well.
 func _lift() -> void:
 	did.lifted = true
-	mouth("phone",_receiver.position)
-	night.tell("extension")
-	_receiver.visible = false
-	play("receiver_up",_receiver.position)
-	night.say("house_extension")
+	mouth("phone",PHONE+Vector3(.12,.1,0))
+	play("receiver_up",PHONE)
+	_hang()
+	if _can() and not did.get("both",false) and not did.get("open",false):
+		level(_mutter,-60.)
+		night.tell("extension")
+		night.say("house_extension")
+	else: level(_mutter,6.)
 
 
-func _hang_up() -> void:
+## Back on the cord. Nobody hangs up on Alice.
+func _let_go() -> void:
 	if not did.get("lifted",false): return
 	did.lifted = false
-	_receiver.visible = true
-	play("receiver_down",_receiver.position)
+	_swayed = 0.
+	level(_mutter,0.)
+	mouth("phone",PHONE+Vector3.DOWN*(DANGLE+.09))
+	play("receiver_down",PHONE+Vector3.DOWN*.5,-8.)
+	_hang()
+
+
+func _hang() -> void:
+	var up: bool = did.get("lifted",false)
+	var hooked: bool = did.get("left",false)			# somebody has put it back since
+	_receiver.visible = hooked
+	_cord.visible = hooked
+	_hanging.visible = not up and not hooked
+
+
+## She has laid her end down.
+func _line_over() -> void:
+	stop(_talk)
+	stop(_mutter)
+
+
+## Behind the curtain, until the player is on the way down with her.
+func _stand_boots() -> void:
+	var gone: bool = did.get("boots_gone",false)
+	_boots.visible = not did.get("left",false)
+	_boots.position = MAT+Vector3(0,.0095,-.03) if gone else Vector3(.85,FLOOR,-.17)
+	_boots.rotation.y = PI if gone else 0.				# heels to the wall, as he always did
+	_wet_mat.visible = gone
 
 
 func _write_chart() -> void:
@@ -589,6 +634,10 @@ func heard(scene: String) -> void:
 				night.say("house_prove")
 		"alice_waited":
 			night.say("house_prove")
+		"house_extension":
+			_due = 1.1
+		"house_both":
+			level(_mutter,6. if did.get("lifted",false) else 0.)
 		"house_boots":
 			did.told = true
 			night.say("house_open")
@@ -596,10 +645,11 @@ func heard(scene: String) -> void:
 			_come_out()
 
 
-## He is on the radio and on her telephone, with one voice.
-func spoken(scene: String) -> void:
-	if scene=="house_both" and did.get("lifted",false) and has_method("voice"):
-		call("voice",scene,_receiver.position,"phone")
+## Out of the receiver and out of the player's own radio in the same instant.
+func _right_here() -> void:
+	did.both = true
+	voice("house_both",eye()+Vector3(0,-.45,0),"radio")
+	night.say("house_both")
 
 
 func _come_out() -> void:
@@ -608,7 +658,7 @@ func _come_out() -> void:
 	play("bolt",_door.position+Vector3(0,1.2,.7))
 	_free(_bolted,true)
 	play("door",_door.position+Vector3(0,1.,.4))
-	stop(_talk)
+	_line_over()
 	create_tween().tween_property(_door,"rotation:y",1.45,1.8).set_delay(.7)
 	_alice.visible = true
 	along = 0.
@@ -645,9 +695,9 @@ func _follow(dt: float) -> void:
 		else: _alice.rotation.y = rotate_toward(_alice.rotation.y,want,dt*2.2)
 
 
-func _seen(point: Vector3) -> bool:
+func _seen(point: Vector3, narrow := .45) -> bool:
 	var ahead: Vector3 = -player.camera.global_basis.z
-	return ahead.dot((point-eye()).normalized())>.45
+	return ahead.dot((point-eye()).normalized())>narrow
 
 
 func _set_alice() -> void:
@@ -679,8 +729,14 @@ func frame(dt: float) -> void:
 		_given.position.x = lerpf(-1.9,-2.08,smoothstep(1.5,3.2,_back))
 		if _back>9.: _back = -1.
 	elif _given.visible: _given.visible = false
+	_swayed += dt
+	_hanging.rotation.x = .16*exp(-_swayed/14.)*sin(_swayed*3.7)+.012*sin(_swayed*.9)
+	_hanging.rotation.y = .5*sin(_swayed*.43)
+	if _due>=0.:
+		_due -= dt
+		if _due<0.: _right_here()
 	if did.get("lifted",false) and at.distance_to(Vector3(-1.7,FLOOR,-6.15))>1.5:
-		_hang_up()
+		_let_go()
 	if did.get("half",false) and did.get("curtain",false) and not did.get("second_step",false) \
 			and at.y<1. and at.z>-2.2 and not night.busy():
 		_other += dt
@@ -752,12 +808,14 @@ func _down(at: Vector3, dt: float) -> void:
 	if at.y<UPPER-.3 and not did.get("mind",false):
 		did.mind = true
 		night.say("house_down")
-	if at.y<1.2 and not did.get("boots_gone",false):
+		# He has put them back where they belong. Nobody was down here.
 		did.boots_gone = true
-		_boots.visible = false
+		_stand_boots()
 		night.tell("boots_gone")
-	if did.get("boots_gone",false) and not night.has("house_done") and _alice.position.y<FLOOR+.1 and at.z<-4.9 and at.x>-1.7 and not night.busy():
-		if night.has_method("board"): night.board("alice")
+	var mat := Vector2(at.x-MAT.x,at.z-MAT.z).length()
+	var sees := at.z<-4.7 and mat<4. and _seen(MAT+Vector3(0,.2,0),.86)
+	if did.get("boots_gone",false) and not night.has("house_done") and at.y<1. and at.x>-1.75 and (sees or at.z<-6.6) and not night.busy():
+		night.board("alice")
 		night.flag("house_done")
 		night.say("house_parlor")
 
@@ -787,7 +845,6 @@ func goal() -> String:
 
 func hints() -> Array:
 	if not _can(): return []
-	if did.get("lifted",false): return ["house_both","house_both","house_both"]
 	if not did.get("screen",false): return ["house_there_1","house_there_2","house_there_2"]
 	if not did.get("half",false): return ["house_prove_1","house_prove_2","house_prove_3"] if did.get("prove",false) else []
 	if not did.get("curtain",false): return ["house_curtain_1","house_curtain_2","house_curtain_2"]

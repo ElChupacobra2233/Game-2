@@ -25,7 +25,9 @@ screen door slaps, platter breaks, fifth stair cries, handle turns, half a table
 - Half a tablet without water comes back out from under the door without a word.
 - After the curtain is drawn the fifth stair cries once with nobody on it.
 - Alice only walks while nobody looks at her. Whoever turns round sees her standing, with her back to them. If they walk round her she turns away, at most 2.2 rad/s: a fast player may see the front of her head for a moment. There is hair in shadow and no face.
-- The boots go when the player is down the stairs with her. The wet marks stay.
+- The kitchen receiver hangs on its cord and mutters: the same take as behind her door, at the same moment. Lifted, it plays `house_extension`, and 1.1 s later he answers out of the receiver and the player's own radio at once (`voice` and `say` in one frame). Once only, and whoever has walked off by then hears it all the same.
+- The boots change places as soon as the player starts down the stairs with her, out of sight. They stand on the mat by the kitchen door, heels to the wall. The wet marks behind the curtain stay. `house_parlor` waits until the player looks at the mat or comes near the door.
+- On a return visit the mat is wet and empty, her window is dark, the receiver is on its hook.
 
 ## Check
 
@@ -44,7 +46,7 @@ Synthesized, mono, 24 kHz. Levels and spectra are measured. **Nobody has listene
 
 ## Things
 
-    python tools/town/house/things.py         # numpy: things.glb, 147,557 triangles
+    python tools/town/house/things.py         # numpy: things.glb, 152,951 triangles, some of them never in the same picture
     python tools/town/house/papers.py         # Pillow: chart (two sides), labels, platter, photographs
 
 `plain.gdshader` is a stand-in until the room kit is here. Its lamps have a shoulder, because the flashlight burned the chart out from near.
@@ -53,4 +55,4 @@ Measured on the landing: 116,771 triangles in the picture, 46 draws, 96 material
 
 ## Not done
 
-Traced light and finishes, the shell (casings, baseboards, windows, wallpaper), outdoors, the plastic on the sofa does not mirror the flashlight yet, chrome is black without reflections, her room, his voice from the kitchen phone and the radio at once (see WISHES.md).
+Traced light and finishes, the shell (casings, baseboards, windows, wallpaper), outdoors, the plastic on the sofa does not mirror the flashlight yet, chrome is black without reflections, her room.

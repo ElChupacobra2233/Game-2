@@ -290,7 +290,7 @@ def drip():
     return d.wet(d.seam(x+.004*d.noise(d.ticks(13.5), 100, 900)), .023, .3), -31
 
 
-def murmur():
+def murmur(small=False):
     """A man's voice on a telephone behind a door. There are no words in it."""
     t = d.ticks(14.75)
     n = len(t)
@@ -312,6 +312,10 @@ def murmur():
         centre = d.contour(t, rate, low, high)
         for f in np.linspace(low, high, 6):                              # formants that move
             x += gain*np.exp(-((centre-f)/(.13*f))**2)*d.norm(d.band(glottis, f*.9, f*1.1))
+    if small:            # out of a receiver that hangs on its cord: a disc of tin the size of a coin
+        x = np.tanh(2.2*d.norm(d.band(x*speak, 480, 2900, 3)))
+        for f in (1150, 2100): x = x+.7*d.band(x, f*.93, f*1.07)
+        return d.seam(x+.012*d.noise(t, 500, 3000)), -27
     x = d.band(x*speak, 110, 760, 3)                                     # an inch of fir
     return d.seam(x+.01*d.noise(t, 110, 500)), -27
 
@@ -344,14 +348,15 @@ ALL = {
     "rain": (rain, "loop: rain on shingles and a gutter"),
     "drip": (drip, "loop: a leak into an enamel pan"),
     "murmur": (murmur, "loop: the cadence of a man on the telephone behind a door, no words"),
+    "mutter": (lambda: murmur(True), "loop: the same voice, the same moment, out of a receiver that hangs on its cord"),
 }
-LOOPS = ("rain", "drip", "murmur")
+LOOPS = ("rain", "drip", "murmur", "mutter")
 
 
 def main():
     want = sys.argv[1:] or list(ALL)
     for name in want:
-        d.seed("house "+name)
+        d.seed("house "+("murmur" if name == "mutter" else name))        # he says one thing
         make, _ = ALL[name]
         x, rms = make()
         d.write(OUT/f"{name}.ogg", d.master(x, rms, loop=name in LOOPS))
