@@ -96,6 +96,9 @@ func _ready() -> void:
 	_hall = preload("res://world/hall.gd").new()
 	_traced = true
 	_palette()
+	# Thick amber glass, nearly black until the alert burns behind it.
+	_mat.ruby.albedo_color = Color("35160a")
+	_mat.ruby.roughness = .2
 	Shell.stocks(self)
 	threshold.stocks(self)
 	fittings.stocks(self)
@@ -458,7 +461,7 @@ func _call_notices(root: Node3D) -> void:
 	fittings.place(self,_at(end,Vector3(0,1.58,0)),"speaker")
 	_printed(end,Vector3(0,1.632,.034),Vector2(.083,.106),5,0.,0.,"watch",2,3)
 	var board := _at(root,Vector3(1.809,1.377,.341),-90.)
-	_shade(board,Vector3(.003,-.019,-.029),Vector2(.679,1.184),true,true)
+	_shade(board,Vector3(.004,-.011,-.030),Vector2(.603,.985),true,true)
 	fittings.place(self,board,"call_board")
 	# Carbon sheets from the day watch. The ring around Ora's number
 	# and the sticky on the index belong to the same hand.
