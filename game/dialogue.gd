@@ -5,6 +5,10 @@ signal started(id:String,speaker:String,words:String)
 signal finished
 var sound
 var speaker_name:=Callable()
+# Only in the night that leaves the station: what a line is heard through, and
+# whether a place makes the sound of a line in brackets itself.
+var channel_of:=Callable()
+var made:=Callable()
 var hud
 var queue:Array = []
 var current := {}
@@ -45,7 +49,9 @@ func tick(dt:float) -> void:
 		if queue.is_empty() or gap>0: return
 		current = queue.pop_front()
 		_start_frame = Engine.get_process_frames()
-		remaining = sound.voice(current.id)
+		if current.speaker=="" and made.is_valid() and made.call(current.id): remaining = sound.length(current.id)
+		elif channel_of.is_valid(): remaining = sound.voice(current.id,current.speaker,channel_of.call(current.id),queue.is_empty() or queue[0].speaker!=current.speaker)
+		else: remaining = sound.voice(current.id)
 		if not current.get("logged",false):
 			started.emit(current.id,current.speaker,current.text)
 			current.logged = true
@@ -140,6 +146,15 @@ func skip() -> void:
 		gap = 1.10
 	heard.emit(id)
 	if queue.is_empty(): finished.emit()
+
+## These lines are not said any more. The others stay.
+func drop(ids: Array) -> void:
+	queue = queue.filter(func(row: Dictionary) -> bool: return row.id not in ids)
+	if current.is_empty() or current.id not in ids: return
+	current = {}
+	sound.stop_voice()
+	hud.caption("","",21)
+	gap = .16
 
 func clear() -> void:
 	current = {}

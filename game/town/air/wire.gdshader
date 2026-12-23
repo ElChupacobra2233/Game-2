@@ -27,7 +27,7 @@ void fragment() {
 	vec3 v = normalize(CAMERA_POSITION_WORLD-air_point);
 	vec3 n = normalize(air_face+vec3(0.,.4,0.));
 	AirLit lit = air_lamps(air_point,n,v,.35,vec3(.05),vec4(1.));
-	vec3 torch = torch_at.w>0. ? torch_falling(air_point) : vec3(0.);
+	vec3 torch = torch_at.w>0. ? air_torch(air_point) : vec3(0.);
 	vec3 seen = colour*(night_dome(n)+lit.matt+torch)+lit.gloss*.5+night_dome(vec3(0.,1.,0.))*.05;
 	ALBEDO = night_film(air_through(CAMERA_POSITION_WORLD,air_point,seen));
 	ALPHA = thin;

@@ -97,9 +97,10 @@ void fragment() {
 	vec3 back = vec3(0.);
 	if (film>.02) {
 		back = paint*(film*film_gain*60.);
-		light += back*air_lamps(p,flat_,v,1.,vec3(0.),seen).bead/NIGHT_PI;
+		light += air_sign(back,film_gain,air_lamps(p,flat_,v,1.,vec3(0.),seen).bead);
 		light += paint*NIGHT_BOLT*(film*storm_state.x*.05);
 	}
 	AIR_HAND(n,light,paint*(1.-UV2.y),f0,rough,0.)
 	air_film = back;
+	air_most = max(1.,film_gain);
 }

@@ -1,0 +1,628 @@
+{
+  "t_intro_bridge_0": {
+    "frames": 149504,
+    "made": "87b076d6e20eb7b09a203d566178d7fa1993c48fe21add3db7d0e7c195ff70b7",
+    "rests": [
+      [
+        2.285,
+        2.981
+      ],
+      [
+        3.948,
+        4.656
+      ]
+    ],
+    "said": 6.017,
+    "speaker": "Voice",
+    "text": "One bridge in this county has all three. Put a pin in it. If you're stuck, ask me."
+  },
+  "t_intro_bridge_1_0": {
+    "frames": 53537,
+    "made": "fea329c4ff02fd2fe941fb8747ee83dbe0ca3072ece4217048b59c156bfc12a6",
+    "rests": [],
+    "said": 1.96,
+    "speaker": "Voice",
+    "text": "What rings when there's a train coming?"
+  },
+  "t_intro_bridge_2_0": {
+    "frames": 105888,
+    "made": "2d3400c03f976050529564832a444db422881b6f12ae6ceb48fc5d0e8ce0057b",
+    "rests": [
+      [
+        1.957,
+        2.655
+      ]
+    ],
+    "said": 4.13,
+    "speaker": "Voice",
+    "text": "Find where the tracks cross the highway. Then go right, to the river."
+  },
+  "t_intro_bridge_3_0": {
+    "frames": 84523,
+    "made": "e17d55e4429f4014b65307f1f58380391e373797777d167025190d4d35225d34",
+    "rests": [
+      [
+        1.066,
+        1.761
+      ]
+    ],
+    "said": 3.303,
+    "speaker": "Voice",
+    "text": "Cider Bridge. Right next to the packing shed."
+  },
+  "t_intro_cal_1_0": {
+    "frames": 42204,
+    "made": "9cf4ec2c984e9365ff622b384b330e473b2258ef64e09488e95290b11671a212",
+    "rests": [],
+    "said": 1.481,
+    "speaker": "Voice",
+    "text": "Who drives Bus 7?"
+  },
+  "t_intro_cal_2_0": {
+    "frames": 114989,
+    "made": "14c309f84bf1c0d36174faac34077d211a51e233642a095c12a5a4303b9aa3aa",
+    "rests": [
+      [
+        1.459,
+        2.211
+      ],
+      [
+        3.022,
+        3.7
+      ]
+    ],
+    "said": 4.566,
+    "speaker": "Voice",
+    "text": "Green book, by the phone. First line. Bus 7."
+  },
+  "t_intro_cal_3_0": {
+    "frames": 75064,
+    "made": "cb5f13e06446b3a1c05aa1c9a1c36303f70da635b8593277bfafa725ba489387",
+    "rests": [
+      [
+        1.461,
+        2.143
+      ]
+    ],
+    "said": 2.911,
+    "speaker": "Voice",
+    "text": "Two one seven four. Dial it."
+  },
+  "t_intro_cider_0": {
+    "frames": 104189,
+    "made": "75b7a137b4e80cc38ce005b355116a340c22136ddaffd7a53423a00020ee07ff",
+    "rests": [
+      [
+        1.066,
+        1.753
+      ],
+      [
+        2.499,
+        3.173
+      ]
+    ],
+    "said": 4.094,
+    "speaker": "Voice",
+    "text": "Cider Bridge. That's it. Now tell him."
+  },
+  "t_intro_cider_1": {
+    "frames": 97944,
+    "made": "793cd09e14affe3121fd810a219902c3972c507e5c9782561b7760e010882513",
+    "rests": [
+      [
+        1.436,
+        2.129
+      ]
+    ],
+    "said": 3.849,
+    "speaker": "Voice",
+    "text": "He drives Bus 7. The numbers are in the green book."
+  },
+  "t_intro_clock_0": {
+    "frames": 163987,
+    "made": "ef06f9d1e1661644202443b23d05983b8cd2480ddb0e5695bebe02cec9d6dec8",
+    "rests": [
+      [
+        0.814,
+        1.515
+      ],
+      [
+        2.419,
+        3.115
+      ],
+      [
+        4.03,
+        4.747
+      ]
+    ],
+    "said": 6.609,
+    "speaker": "Voice",
+    "text": "Hear that? That's the clock. It doesn't run. It jumps when you've got something done."
+  },
+  "t_intro_clock_1": {
+    "frames": 93746,
+    "made": "091e797bb133875fb1cb91d2f726a02844b82984f9a06677bd345605d27b740c",
+    "rests": [
+      [
+        1.271,
+        1.963
+      ]
+    ],
+    "said": 3.663,
+    "speaker": "Voice",
+    "text": "So take your time. It's not going to get any later."
+  },
+  "t_intro_coat_0": {
+    "frames": 73336,
+    "made": "8cc79f5e7cae6ac64909c12e1e2818e9751a582cc54080a069440a8479f7f704",
+    "rests": [
+      [
+        1.033,
+        1.727
+      ]
+    ],
+    "said": 2.833,
+    "speaker": "Voice",
+    "text": "Leave that one. It's spoken for."
+  },
+  "t_intro_first_0": {
+    "frames": 74609,
+    "made": "cc3af2c881e2f139f67498055708abeffed57576a79950cb2f336530708ad1ce",
+    "rests": [
+      [
+        0.784,
+        1.476
+      ]
+    ],
+    "said": 2.838,
+    "speaker": "Voice",
+    "text": "Evening. I see you found the chair."
+  },
+  "t_intro_first_1": {
+    "frames": 41280,
+    "made": "fe4585469874019164cee675e34321e89c839193420614de95039f431fad05e3",
+    "rests": [],
+    "said": 0.636,
+    "speaker": "You",
+    "text": "Kit?"
+  },
+  "t_intro_first_2": {
+    "frames": 65569,
+    "made": "42dee4d8be1613fa10c67faf32345a41557f22327ba1b8b346eaddf10cb79058",
+    "rests": [
+      [
+        0.92,
+        1.634
+      ]
+    ],
+    "said": 2.52,
+    "speaker": "Voice",
+    "text": "That'll do. First night?"
+  },
+  "t_intro_first_a_0": {
+    "frames": 79132,
+    "made": "8fbea405bc16fbfb9aed75113d72ce1972e4fc41961f0b0e8a1ae92da4c65e8f",
+    "rests": [
+      [
+        1.344,
+        2.049
+      ]
+    ],
+    "said": 3.064,
+    "speaker": "Voice",
+    "text": "Everybody gets one. You'll do fine."
+  },
+  "t_intro_first_b_0": {
+    "frames": 73118,
+    "made": "6244c247dbebc033b059368e37e707f2a6a9482b477c7282e8b4464075e9bc44",
+    "rests": [
+      [
+        1.089,
+        1.803
+      ]
+    ],
+    "said": 2.816,
+    "speaker": "Voice",
+    "text": "I know you have. You'll do fine."
+  },
+  "t_intro_first_c_0": {
+    "frames": 100908,
+    "made": "bead6ccc3f8f9a7b831aeed3f9868f4f909f9661e69349cb23fff15b73ff56a8",
+    "rests": [
+      [
+        1.037,
+        1.752
+      ]
+    ],
+    "said": 3.981,
+    "speaker": "Voice",
+    "text": "That's all right. Nobody knows what to say the first night."
+  },
+  "t_intro_hall_0": {
+    "frames": 119993,
+    "made": "ac597c207060418a32dd6e37e31a7d0e5e2b4c9223706f2f012fe2c50984dc2c",
+    "rests": [
+      [
+        1.493,
+        2.178
+      ],
+      [
+        3.082,
+        3.8
+      ]
+    ],
+    "said": 4.784,
+    "speaker": "Voice",
+    "text": "Down the hall, straight on. There's a bolt. Turn it and pull."
+  },
+  "t_intro_hall_1_0": {
+    "frames": 41280,
+    "made": "c861f7911dafe589eb3a1f843dc545928bd96d3d7436e3bc5e87a1deb2149524",
+    "rests": [],
+    "said": 1.21,
+    "speaker": "Voice",
+    "text": "How did you come in?"
+  },
+  "t_intro_hall_2_0": {
+    "frames": 78480,
+    "made": "7dbc08090e8f6b95001d47217671983e21ea12a96a60eb2f902c3873ad5a31d3",
+    "rests": [
+      [
+        1.206,
+        1.922
+      ]
+    ],
+    "said": 3.043,
+    "speaker": "Voice",
+    "text": "The door at the end. With the glass in it."
+  },
+  "t_intro_job_0": {
+    "frames": 149891,
+    "made": "15cc3fea67d4dcfba7b7894d2f8b7630d13c628515ba1c25f7ba2e631488354d",
+    "rests": [
+      [
+        0.629,
+        1.307
+      ],
+      [
+        2.285,
+        2.971
+      ]
+    ],
+    "said": 6.015,
+    "speaker": "Voice",
+    "text": "There. That's the job. Somebody's headed for the wrong place, and you get there first."
+  },
+  "t_intro_light_0": {
+    "frames": 41280,
+    "made": "2f4db3b37b6e4dfa12327664bd5b2ff1da6a1a49bdec6db14ff7c00c1a4e1ffa",
+    "rests": [],
+    "said": 0.854,
+    "speaker": "Voice",
+    "text": "Put it on."
+  },
+  "t_intro_lines_0": {
+    "frames": 202832,
+    "made": "8cebccdabb4eefb46310a886101d13bd0907dd3471dde3862a66d028ddeb6e1b",
+    "rests": [
+      [
+        1.032,
+        1.711
+      ],
+      [
+        3.141,
+        3.839
+      ],
+      [
+        6.032,
+        6.705
+      ]
+    ],
+    "said": 8.213,
+    "speaker": "Voice",
+    "text": "Six lines. That's all the county prints. One for everybody you bring in tonight. When it's full, you go home."
+  },
+  "t_intro_lines_1": {
+    "frames": 92534,
+    "made": "5fe6b44bc32e29e420ada6d2f81617d404bc41cd4fcc271bc6eabc387d896c72",
+    "rests": [
+      [
+        1.369,
+        2.071
+      ]
+    ],
+    "said": 3.606,
+    "speaker": "Voice",
+    "text": "Leave the last column. That gets filled in at the end."
+  },
+  "t_intro_loud_0": {
+    "frames": 87518,
+    "made": "05c84ba08635db77a52644d5adc84e4cce1985bcefb816a411ccbfa1e71fd6b7",
+    "rests": [
+      [
+        1.074,
+        1.804
+      ]
+    ],
+    "said": 3.417,
+    "speaker": "Voice",
+    "text": "Loud and clear. If once won't do, ask again."
+  },
+  "t_intro_map_0": {
+    "frames": 147090,
+    "made": "1d9f1b4f5ead7289ae15316be4d0b32ace4e8027c4e03d57edcb632fd5fa5c3e",
+    "rests": [
+      [
+        0.973,
+        1.676
+      ],
+      [
+        2.784,
+        3.476
+      ]
+    ],
+    "said": 5.892,
+    "speaker": "Voice",
+    "text": "That's the one. The whole county. When somebody needs you, that's where you put the pin."
+  },
+  "t_intro_nobody_0": {
+    "frames": 108180,
+    "made": "1466894b9a37068b932907a81e1f4ca499873ef8926148b120c4fd55c079d66d",
+    "rests": [
+      [
+        2.369,
+        3.049
+      ]
+    ],
+    "said": 4.265,
+    "speaker": "Voice",
+    "text": "Nobody's ever going to know you did that. You get used to it."
+  },
+  "t_intro_nobody_1": {
+    "frames": 136378,
+    "made": "2b92e9ece75c44284031966cb24f88b070310213b9ad2a06ca68def691c0466f",
+    "rests": [
+      [
+        3.221,
+        3.908
+      ]
+    ],
+    "said": 5.456,
+    "speaker": "Voice",
+    "text": "Everybody with a siren was on the far side when it went. This side's only got you."
+  },
+  "t_intro_notyet_0": {
+    "frames": 59249,
+    "made": "6c3269cbd706ad073bdc5d00d9f93d48f5e43459610751d1f89ad7cc4147805c",
+    "rests": [
+      [
+        0.916,
+        1.636
+      ]
+    ],
+    "said": 2.245,
+    "speaker": "Voice",
+    "text": "Put it down. Breathe."
+  },
+  "t_intro_notyet_1": {
+    "frames": 152533,
+    "made": "9bbdb75b7f0934f17c722a427f5fc4df0783bb9322a3d7badb0a5714c8bcc948",
+    "rests": [
+      [
+        1.025,
+        1.739
+      ],
+      [
+        3.322,
+        4.009
+      ]
+    ],
+    "said": 6.128,
+    "speaker": "Voice",
+    "text": "He isn't dead. Not for another nine minutes. That phone is always nine minutes early."
+  },
+  "t_intro_notyet_2": {
+    "frames": 138385,
+    "made": "0371c2c62831949116a18b51c99c03491ceed8278a487f7c0f4277a9b7e3e0e7",
+    "rests": [
+      [
+        1.391,
+        2.105
+      ],
+      [
+        3.498,
+        4.247
+      ]
+    ],
+    "said": 5.534,
+    "speaker": "Voice",
+    "text": "Don't tell me what he said. Tell me what was behind him. You can play it again."
+  },
+  "t_intro_nowhere_0": {
+    "frames": 96003,
+    "made": "7b4c395244e10474ea4e3ff1b505252c88c9a81b9ebbfe1d46b589fe14ad3c6b",
+    "rests": [
+      [
+        1.366,
+        2.07
+      ]
+    ],
+    "said": 3.771,
+    "speaker": "Voice",
+    "text": "It's a bridge we want. Which one's closest to the tracks?"
+  },
+  "t_intro_quarry_0": {
+    "frames": 90738,
+    "made": "8da9797adcaf3076d1b6adade267f874262467f67ca6faebd37600c629f9f1a1",
+    "rests": [
+      [
+        1.371,
+        2.077
+      ]
+    ],
+    "said": 3.545,
+    "speaker": "Voice",
+    "text": "No tracks at Quarry. Play it again, if you like."
+  },
+  "t_intro_radio_0": {
+    "frames": 148112,
+    "made": "086d1cf3a66ba72a7c336e8df755222b3aeb57f990db09dae024c47faa927714",
+    "rests": [
+      [
+        1.589,
+        2.283
+      ],
+      [
+        3.944,
+        4.635
+      ]
+    ],
+    "said": 5.933,
+    "speaker": "Voice",
+    "text": "Take the radio, too. When you're stuck out there, ask me. I'll tell you where to look."
+  },
+  "t_intro_red_0": {
+    "frames": 129408,
+    "made": "a9cf6f8c980ef29fff9c2e8185c81c0e7138d759793a401c2f9ef8e65f12053c",
+    "rests": [
+      [
+        1.171,
+        1.874
+      ],
+      [
+        3.405,
+        4.109
+      ]
+    ],
+    "said": 5.17,
+    "speaker": "Voice",
+    "text": "That's the red one. Pick it up and just listen. He can't hear you."
+  },
+  "t_intro_room_0": {
+    "frames": 107074,
+    "made": "9ca0233075195b3829b8240a90f448aaed959d8f46132a625376b82d7fa93976",
+    "rests": [
+      [
+        0.628,
+        1.306
+      ],
+      [
+        2.099,
+        2.804
+      ]
+    ],
+    "said": 4.226,
+    "speaker": "Voice",
+    "text": "There. That's better. Now you can put me down."
+  },
+  "t_intro_room_1": {
+    "frames": 45832,
+    "made": "8162d8f20277ee8450f4c927560b6ac5e7bb4179ad871287f48eb297defaf809",
+    "rests": [],
+    "said": 1.647,
+    "speaker": "Voice",
+    "text": "What's on the wall to your right?"
+  },
+  "t_intro_sheet_0": {
+    "frames": 86133,
+    "made": "d48c5169ed2888da6b8bea0f4518014f2bfe288e5ec3ed3df9851626bda9a44a",
+    "rests": [
+      [
+        1.479,
+        2.225
+      ]
+    ],
+    "said": 3.367,
+    "speaker": "Voice",
+    "text": "There's a sheet under the lamp. Put the date on it."
+  },
+  "t_intro_speaker_0": {
+    "frames": 133261,
+    "made": "76b68c92b11d82fa63ca3508bf749c8081cb9c62139dd901cafdac7c44f94585",
+    "rests": [
+      [
+        1.715,
+        2.399
+      ],
+      [
+        3.922,
+        4.632
+      ]
+    ],
+    "said": 5.345,
+    "speaker": "Voice",
+    "text": "You'll want both hands tonight. There's a key marked SPEAKER. Press it."
+  },
+  "t_intro_speaker_1_0": {
+    "frames": 71985,
+    "made": "94eff30243c8fb28d791124691e0e03753f8192f43f7cb163b4d6d456ec65252",
+    "rests": [
+      [
+        1.07,
+        1.775
+      ]
+    ],
+    "said": 2.726,
+    "speaker": "Voice",
+    "text": "Look at the phone. Bottom corner."
+  },
+  "t_intro_speaker_2_0": {
+    "frames": 80552,
+    "made": "bdbe8a7cc9a1d114b908e908296c922023340084d3ccfd6ebf01e44f55c06ad1",
+    "rests": [
+      [
+        1.423,
+        2.121
+      ]
+    ],
+    "said": 3.119,
+    "speaker": "Voice",
+    "text": "The key marked SPEAKER. Under the numbers."
+  },
+  "t_intro_stand_0": {
+    "frames": 131292,
+    "made": "507f75f833244383916af2c23d36147cc8e72b299405030f14a311b44fd62955",
+    "rests": [
+      [
+        0.735,
+        1.416
+      ],
+      [
+        2.485,
+        3.196
+      ]
+    ],
+    "said": 5.228,
+    "speaker": "Voice",
+    "text": "Get up. Stretch your legs. There's a flashlight on the hook by the hall."
+  },
+  "t_intro_stand_1_0": {
+    "frames": 89419,
+    "made": "20162ada56e17c649ddd94ad3608c61219f51b399b3aceb27ea137b15f162a8d",
+    "rests": [
+      [
+        1.549,
+        2.268
+      ]
+    ],
+    "said": 3.466,
+    "speaker": "Voice",
+    "text": "You can stand up, you know. The chair won't mind."
+  },
+  "t_intro_stand_2_0": {
+    "frames": 54667,
+    "made": "50421eb968e1f3b02dc72f3e651ef684fa9f4c9019f7a2ef9ce2fdf519bb3fad",
+    "rests": [],
+    "said": 2.015,
+    "speaker": "Voice",
+    "text": "On the wall, right where the hall starts."
+  },
+  "t_intro_there_0": {
+    "frames": 41280,
+    "made": "3d7633e08f6841c525595995873fbac7331b60b565ab0480907365617d646fae",
+    "rests": [],
+    "said": 0.9,
+    "speaker": "Voice",
+    "text": "There you are."
+  }
+}

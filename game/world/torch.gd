@@ -19,6 +19,8 @@ const REACH := 11.
 const WARM := .09			# Seconds for the coil to come up.
 
 var sway := 1.
+## Somebody else holds it, there and pointing this way (-z). Null is her own hand.
+var elsewhere: Variant = null
 var _aim := Quaternion.IDENTITY
 var _held := false
 var _heat := 0.
@@ -71,6 +73,11 @@ func _process(delta: float) -> void:
 func _follow(delta: float) -> void:
 	var eye: Node3D = get_parent()
 	if not eye: return
+	if elsewhere is Transform3D:
+		global_transform = elsewhere
+		_held = false
+		return
+	position = HAND
 	var want := (eye.global_basis*Basis.looking_at(Vector3(0.,0.,-MEET)-HAND)).get_rotation_quaternion()
 	if not _held:
 		_held = true

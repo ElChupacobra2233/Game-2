@@ -84,6 +84,25 @@ func front(saved:bool,archive:bool=false,extended:bool=false,night:String="open"
 	label(self,"HEADPHONES RECOMMENDED",Rect2(80,658,430,26),15,PALE,MONO)
 	focus_first()
 
+## The title of the night that leaves the station.
+func night(open:bool) -> void:
+	clear()
+	active = "title"
+	if in_hall: _hall_back()
+	else: gradient_back()
+	_station_name(41)
+	picture(self,TITLE,Rect2(75,86,450,249))
+	label(self,"SOMEBODY'S COMING",Rect2(80,350,300,24),15,AMBER,MONO)
+	var items := {"night_continue":"Continue"} if open else {}
+	items.merge({"night":"Begin the night","settings":"Settings","help":"Controls","credits":"Credits","quit":"Quit"})
+	var y := 382
+	for id in items:
+		var top := y==382
+		button(self,id,items[id],Rect2(67,y,250,42 if top else 40),"menu",22 if top else 20)
+		y += 50 if top else 42
+	label(self,"HEADPHONES RECOMMENDED",Rect2(80,658,430,26),15,PALE,MONO)
+	focus_first()
+
 func _spot() -> Button:
 	# Shares the Settings row, clear of both lists of shifts.
 	return actions[1] if actions.size()>1 else first
