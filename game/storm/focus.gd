@@ -41,7 +41,10 @@ func bind(panes: Array[MeshInstance3D], in_frame: Callable) -> void:
 	for pane in panes:
 		pane.layers = GLASS
 		_panes.append(pane)
-	if DisplayServer.get_name()=="headless": return
+	if DisplayServer.get_name()!="headless": _wire(panes)
+
+## The second camera and its pictures. A test without a display calls it too.
+func _wire(panes: Array) -> void:
 	view = SubViewport.new()
 	view.name = "Yard"
 	view.size = Vector2i(16,9)
@@ -78,7 +81,7 @@ func bind(panes: Array[MeshInstance3D], in_frame: Callable) -> void:
 	black.albedo_color = Color.BLACK
 	black.cull_mode = BaseMaterial3D.CULL_DISABLED
 	black.disable_fog = true
-	for pane in panes:
+	for pane: MeshInstance3D in panes:
 		pane.material_override.set_shader_parameter("yard",view.get_texture())
 		pane.material_override.set_shader_parameter("soft",soft.get_texture())
 		var size: Vector2 = pane.mesh.size

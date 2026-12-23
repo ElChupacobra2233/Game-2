@@ -14,6 +14,16 @@ func check(ok: bool, label: String) -> void:
 		errors += 1
 		push_error(label)
 
+## Frames of play. Without a display nobody asks the storm which panes are in
+## view, so ask it here.
+func rest(count: int) -> void:
+	for i in count:
+		await process_frame
+		if DisplayServer.get_name()=="headless": game.storm._frame(game.player.camera)
+	# The end of a frame, before the next step of the player.
+	if DisplayServer.get_name()=="headless": await create_timer(0.).timeout
+	else: await RenderingServer.frame_post_draw
+
 func run() -> void:
 	var folder := "user://qa-focus-"+str(OS.get_process_id())
 	game = preload("res://main.tscn").instantiate()
@@ -50,22 +60,26 @@ func run() -> void:
 
 	if DisplayServer.get_name()=="headless":
 		check(eye.cull_mask&OUTSIDE==OUTSIDE and focus.view==null,"nothing to draw, so nothing is taken away")
-	else:
-		game.begin({},false)
-		for i in 20: await process_frame
-		await RenderingServer.frame_post_draw
-		check(focus.active and eye.cull_mask&OUTSIDE==0,"from the chair the second camera has the yard")
-		check(focus.lens.global_transform.is_equal_approx(eye.global_transform) and is_equal_approx(focus.lens.fov,eye.fov),"with the same view")
-		check(focus.view.size==root.size,"at the same size: %s in %s" % [focus.view.size,root.size])
-		check(focus.power>.5,"focused on the desk: %.2f dioptres" % focus.power)
-		game.player.rotation.y = PI
-		for i in 6: await process_frame
-		check(not focus.active and eye.cull_mask&OUTSIDE==OUTSIDE,"facing the hall it hands the yard back")
-		game.player.rotation.y = 0.
-		for i in 6: await process_frame
-		game.prefs.focus = false
-		for i in 6: await process_frame
-		check(not focus.active and eye.cull_mask&OUTSIDE==OUTSIDE,"and when the setting is off")
+		# The camera is the same without a picture, so build it all the same.
+		root.size = Vector2i(1280,720)
+		focus._wire(focus._panes)
+	game.begin({},false)
+	await rest(20)
+	check(focus.active and eye.cull_mask&OUTSIDE==0,"from the chair the second camera has the yard")
+	check(focus.lens.global_transform.is_equal_approx(eye.global_transform) and is_equal_approx(focus.lens.fov,eye.fov),"with the same view")
+	check(focus.view.size==root.size,"at the same size: %s in %s" % [focus.view.size,root.size])
+	check(focus.power>.5,"focused on the desk: %.2f dioptres" % focus.power)
+	check(focus.view.render_target_update_mode==SubViewport.UPDATE_ALWAYS and focus._panes.all(func(pane): return pane.material_override.get_shader_parameter("through")==true),"and the panes show its picture")
+	game.player.rotation.y = PI
+	await rest(6)
+	check(not focus.active and eye.cull_mask&OUTSIDE==OUTSIDE,"facing the hall it hands the yard back")
+	check(focus.view.render_target_update_mode==SubViewport.UPDATE_DISABLED and focus._panes.all(func(pane): return pane.material_override.get_shader_parameter("through")==false),"and draws nothing")
+	game.player.rotation.y = 0.
+	await rest(6)
+	check(focus.active and eye.cull_mask&OUTSIDE==0,"and takes it again at the desk")
+	game.prefs.focus = false
+	await rest(6)
+	check(not focus.active and eye.cull_mask&OUTSIDE==OUTSIDE,"the setting hands it back too")
 	game.quitting = true
 	await game.sound.drain()
 	game.queue_free()
