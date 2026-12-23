@@ -131,7 +131,7 @@ def walls():
     def kitchen(y):
         reach = WING if y < 2.72 else N-(3.30-y)/(3.30-2.72)*(N-WING)
         return [(reach, N)] if N-reach > .05 else []
-    skins.append(clad((E_, 0, 0), (0, 0, 1), (1, 0, 0), gable([], kitchen), FLOOR+.02, 2))
+    skins.append(clad((E_, 0, 0), (0, 0, 1), (1, 0, 0), gable([], lambda y: [(WING, -7.34), (-6.38, N)] if 1.56 < y < 2.60 else kitchen(y)), FLOOR+.02, 2))
     skins.append(clad((W, 0, 0), (0, 0, 1), (-1, 0, 0), gable([(-3.42, -2.78, 3.3, 4.3)]), FLOOR+.02, 3))
     skins.append(clad((WING_W, 0, 0), (0, 0, 1), (-1, 0, 0), lambda y: kitchen(y) if y < 3.25 else None, FLOOR+.02, 4))
     skins.append(clad((0, 0, WING), (1, 0, 0), (0, 0, -1), lambda y: cut(WING_W, E_, [(.40, 1.44, 0, 2.50)])(y) if y < 2.72 else None, FLOOR+.02, 5))
@@ -370,6 +370,8 @@ if __name__ == "__main__":
     for x in (-.85, .85): window("window", (x, 1.0, S), .80, 1.35, "s")
     window("lit", (.35, 3.75, S), .80, 1.0, "s", lit=True)
     window("window", (W, 3.42, -3.1), .44, .76, "w")
+    window("window", (E_, 1.68, -6.86), .72, .78, "e")
+    add("window", "void", crate((E_-.008, 1.66, -7.24), (E_-.004, 2.48, -6.48)))
     add("window", "void", crate((W+.004, 3.40, -3.33), (W+.008, 4.20, -2.87)))
     things.export()
     sheets()

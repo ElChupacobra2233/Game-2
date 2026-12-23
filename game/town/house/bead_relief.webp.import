@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://brqkhylkq8lb5"
-path.bptc="res://.godot/imported/chart_front.png-acdb9dc9166d40d538e1cf65858c07fc.bptc.ctex"
+uid="uid://cyg855fokd1ui"
+path.bptc="res://.godot/imported/bead_relief.webp-13b6a27690a5f360cb351fbab4e83d3a.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://town/house/chart_front.png"
-dest_files=["res://.godot/imported/chart_front.png-acdb9dc9166d40d538e1cf65858c07fc.bptc.ctex"]
+source_file="res://town/house/bead_relief.webp"
+dest_files=["res://.godot/imported/bead_relief.webp-13b6a27690a5f360cb351fbab4e83d3a.bptc.ctex"]
 
 [params]
 
@@ -32,10 +32,10 @@ process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2
 process/channel_remap/alpha=3
-process/fix_alpha_border=true
+process/fix_alpha_border=false
 process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

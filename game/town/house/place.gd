@@ -4,6 +4,7 @@ extends "res://town/place.gd"
 ## Nobody says so.
 
 const OpenAir := preload("res://town/open_air.gd")
+const PlaceLight := preload("res://town/place_light.gd")
 const FLOOR := .36			# two porch steps above the grass
 const UPPER := 2.94			# twelve risers of 21.5 cm above that
 const RISE := .215
@@ -16,24 +17,10 @@ const DANGLE := .725				# from there to the middle of the receiver
 const MAT := Vector3(.10,FLOOR,-7.54)
 const AJAR := .13				# her door, a hand's width
 const SHUT := .8			# the screen door slaps behind you, this far past it
-# In the wall between parlor and stair, low, with spindles. Whoever stands on the
-# fourth stair is seen through it up to the hem, from anywhere in the parlor.
-const SLOT := [Vector3(-1.92,1.05,-3.92),Vector3(-1.80,1.55,-3.22)]
+# The tread on which she stops. The low opening between parlor and stair shows
+# whoever stands there up to the hem, and no further.
 const HEM := 4
 const PACE := .95			# seconds that she takes for a stair
-
-# Stock of things.glb: albedo, roughness, metal, opacity. Colours are sRGB.
-const STOCKS := {
-	"enamel":["d9d6c8",.28,0.,1.], "rubber":["3a3935",.8,0.,1.], "chrome":["b9bbba",.22,1.,1.], "steel":["8d9192",.35,1.,1.],
-	"china":["dddbd0",.18,0.,1.], "laminate":["8f9a8c",.3,0.,1.], "bluebox":["4f7690",.35,0.,1.], "void":["050505",.9,0.,1.],
-	"amber":["a8551a",.12,0.,.62], "ivory":["cdc19c",.32,0.,1.], "white":["e4e1d8",.7,0.,1.], "yolk":["d3a52c",.6,0.,1.],
-	"glass":["c9d6d4",.05,0.,.22], "glass_green":["4d6a50",.08,0.,.6], "brass":["857049",.34,1.,1.], "chimney":["e8e4d6",.05,0.,.15],
-	"flame":["ffb45a",1.,0.,1.], "water":["10171a",.04,0.,.55], "tread":["5c4a39",.42,0.,1.], "riser":["9c9a8d",.55,0.,1.],
-	"rail":["35291f",.3,0.,1.], "iron":["2b2a28",.5,.7,1.], "paint":["b3b09f",.45,0.,1.], "porcelain":["d6d2c2",.14,0.,1.],
-	"oak":["5a4938",.45,0.,1.], "velvet":["4c4338",.92,0.,1.], "rubber_wet":["0e100f",.16,0.,1.], "brocade":["7a7352",.85,0.,1.],
-	"plastic":["d6dad2",.07,0.,.16], "cotton":["c6bfae",.95,0.,1.], "gown":["8f8c86",.95,0.,1.], "knit":["474a4c",.97,0.,1.],
-	"shade":["14110f",.95,0.,1.], "hair":["7d7b77",.5,0.,1.], "slipper":["6f5a63",.95,0.,1.],
-	"platter":["ffffff",.16,0.,1.], "photo":["ffffff",.12,0.,1.], "label_white":["ffffff",.7,0.,1.], "label_yellow":["ffffff",.7,0.,1.]}
 
 # Stock of outside.glb: colour as on a screen, and what air/plain.gdshader knows.
 const WEATHERED := {
@@ -41,9 +28,9 @@ const WEATHERED := {
 	"boards":["8f9188",{"rough":.75,"grain":.7,"rain":.1}], "deck":["6a6c69",{"rough":.6,"grain":.8}], "stone":["6e6c66",{"rough":.9}],
 	"brick":["6b4a40",{"rough":.9}], "iron":["4a4d4c",{"rough":.5,"metal":.6}], "door":["3e4f47",{"rough":.4,"grain":.3,"rain":.2}],
 	"void":["060708",{"rough":.9,"rain":0.}]}
-# Fixed things, by where they can be seen from.
-const IN_KITCHEN := ["icebox","pan","drainboard","table","pillbox","white","yellow","cutter","glasses","oil","phone","mat"]
-const BEYOND := ["stairs","sofa","photographs","rods","chair","casing","drape_right"]
+const CHART := Vector3(-1.415,1.56,-7.02)
+# Lamps of the rooms, as plan.py groups them.
+enum {OIL,HER_LAMP,HEADLIGHT,NIGHT}
 const TRUCK := Vector3(0,0,17.72)
 const LENS := Vector3(.72,.93,-2.47)		# the good one
 
@@ -56,24 +43,21 @@ var _screen: Node3D
 var _platter: Node3D
 var _shards: Node3D
 var _knob: Node3D
-var _chart: Node3D
 var _drape: Node3D
 var _drawn: Node3D
 var _boots: Node3D
 var _wet: Node3D
 var _wet_mat: Node3D
-var _bolted: StaticBody3D
 var _door: Node3D
 var _alice: Node3D
 var _given: Node3D
-var _receiver: Node3D		# on its hook
 var _hanging: Node3D		# on its cord, where she left it
-var _cord: Node3D
 var _swayed := 0.			# seconds since it was let go
 var _due := -1.				# until he answers her
 var _screen_box: StaticBody3D
 var _ajar := 0.				# of the screen door, 0..1
 var _swing := 0.
+var _hung := 0.
 var _from := -1.				# the side it was opened from: -1 porch, 1 kitchen
 var _roll := -1.			# seconds since the platter began to move
 var _turn := 0.
@@ -84,36 +68,31 @@ var _still_at := Vector3.ZERO
 var _pace := 0.
 var _waits := 0.
 var _opening := -1.			# seconds since she said that the player goes first
-var _hers: OmniLight3D		# her bedside lamp, and what of it comes under the door
-var _gap: OmniLight3D
-var _pane: Node3D
 var _talk := -1				# he, behind her door
 var _mutter := -1			# and in the kitchen
 var _hum := -1
-var _parts_of := {}			# fixture: its nodes in things.glb
-var _stock := {}
 var air := OpenAir.new()
 var _truck: Node3D
-var _things := {}				# Fixtures by name, for what is drawn from where
+var _set: Node3D
+var light
 var _other := 0.
 
 
 func build() -> void:
 	add_child(air)
 	air.build(self)
-	var things: Node = load("res://town/house/things.glb").instantiate()
-	for node in things.find_children("*","MeshInstance3D",true,false):
-		_parts_of.get_or_add(String(node.name).get_slice("__",0),[]).append(node)
+	light = PlaceLight.new(self,"res://town/house")
+	_set = load("res://town/house/set.glb").instantiate()
+	add_child(_set)
+	light.dress(_set)
 	_outside()
 	_shell()
 	_stairs()
 	_kitchen()
 	_parlor()
 	_upstairs()
-	_people()
+	_alice = _set.get_node("alice")
 	_names()
-	_parts_of.clear()
-	things.free()
 	room(Vector3(-.5,1.6,-3.9),Vector3(4.8,2.6,7.8),.3)
 	room(Vector3(-2.4,3.6,-1.6),Vector3(1.1,2.6,3.4),.35)
 	# What comes out of the house: her window, and the oil lamp through the screen
@@ -122,9 +101,6 @@ func build() -> void:
 	lamp(1,Vector3(.92,1.45,-8.02),Vector3(1.0,.60,.28)*.45,Vector3(0,-.25,-1.),Vector2(.0,.5),.3)
 	lamp(2,TRUCK+LENS,air.LOW_BEAM*.55,Vector3(0,-.02,-1.),Vector2.ZERO,1.,-1,.075,2.)
 	air._halo(2,TRUCK+LENS,1.4)
-	_hers = _bulb(self,Vector3(.35,4.25,-.55),"ffb060",1.6,6.)
-	_bulb(self,Vector3(1.2,1.75,-5.),"ffc080",.7,5.)
-	_gap = _bulb(self,Vector3(-2.2,3.3,-1.1),"ffb060",.25,2.2)		# what comes under her door
 	loop("rain")
 	loop("drip",PAN,7.)
 	_hum = loop("hum",PHONE+Vector3.DOWN*(DANGLE+.09),1.6,-60.)
@@ -132,97 +108,9 @@ func build() -> void:
 	_mutter = loop("mutter",PHONE+Vector3.DOWN*(DANGLE+.09),4.2)
 
 
-# ---------------------------------------------------------------- models
-
-func _plain(tint: Color, rough: float, metal := 0., path := "", toned := false) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://town/house/plain.gdshader")
-	m.set_shader_parameter("tint",tint)
-	m.set_shader_parameter("rough",rough)
-	m.set_shader_parameter("metal",metal)
-	m.set_shader_parameter("tone",1.275 if toned else 1.)
-	if path: m.set_shader_parameter("print_",load(path))
-	return m
-
-
-func _stuff_of(kind: String) -> Material:
-	if _stock.has(kind): return _stock[kind]
-	var row: Array = STOCKS[kind]
-	if row[3]>=1. and kind!="flame":
-		var path := ""
-		match kind:
-			"platter": path = "res://town/house/platter.png"
-			"photo": path = "res://town/house/photographs.png"
-			"label_white","label_yellow": path = "res://town/house/labels.png"
-		var solid := _plain(Color(row[0]),row[1],row[2],path,true)
-		if kind.begins_with("label"): solid.set_shader_parameter("part",Vector4(1.,.5,0.,0. if kind=="label_white" else .5))
-		_stock[kind] = solid
-	else:
-		var clear := StandardMaterial3D.new()
-		clear.albedo_color = Color(row[0])
-		clear.albedo_color.a = row[3]
-		clear.roughness = row[1]
-		if kind=="flame":
-			clear.emission_enabled = true
-			clear.emission = Color(row[0])
-			clear.emission_energy_multiplier = 3.
-		else: clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_stock[kind] = clear
-	return _stock[kind]
-
-
-## A fixture of things.glb. Fixed ones already stand where they belong.
-func _model(title: String, parent: Node3D = null, at := Vector3.ZERO) -> Node3D:
-	var root := Node3D.new()
-	root.name = title.to_pascal_case()
-	root.position = at
-	(parent if parent else self).add_child(root)
-	for part in _parts_of[title]:
-		var node := MeshInstance3D.new()
-		node.mesh = part.mesh
-		var kind := String(part.name).get_slice("__",1)
-		node.material_override = _stuff_of(kind)
-		if STOCKS[kind][3]<1. or kind=="flame": node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(node)
-	dress(root)
-	if title in IN_KITCHEN or title in BEYOND: _things[title] = root
-	return root
-
-
-## Only the obstacle. What is seen there is modelled.
+## Only the obstacle. What is seen there is modelled in tools/town/house/set.py.
 func _bar(from: Vector3, to: Vector3, action := "") -> StaticBody3D:
 	return _hit(self,(from+to)/2,(to-from).abs(),action)
-
-
-func _page(path: String) -> void:
-	var quad := QuadMesh.new()
-	quad.size = Vector2(.216,.28)
-	quad.material = _plain(Color.WHITE,.9,0.,path)
-	var node := MeshInstance3D.new()
-	node.mesh = quad
-	_chart.add_child(node)
-	dress(node)
-
-
-# ---------------------------------------------------------------- gray boxes
-
-func _mass(size: Vector3, colour: Color, at := Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mesh.material = _plain(colour,.9)
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.position = at
-	(parent if parent else self).add_child(node)
-	dress(node)
-	return node
-
-
-func _block(from: Vector3, to: Vector3, colour := Color(.42,.42,.40), action := "") -> StaticBody3D:
-	var centre := (from+to)/2
-	var size := (to-from).abs()
-	_mass(size,colour,centre)
-	return _hit(self,centre,size,action)
 
 
 func _outside() -> void:
@@ -231,7 +119,12 @@ func _outside() -> void:
 	air.ground(plain,"res://town/house/yard",{},"")
 	surface(_bar(Vector3(-16,-.3,-24),Vector3(16,0,24)),"mud")
 	# Under the trees, as far as the eye gets.
-	var floor_ := _mass(Vector3(150,.02,150),Color.BLACK,Vector3(0,-.05,0))
+	var floor_ := MeshInstance3D.new()
+	floor_.mesh = BoxMesh.new()
+	floor_.mesh.size = Vector3(150,.02,150)
+	floor_.position.y = -.05
+	add_child(floor_)
+	dress(floor_)
 	floor_.material_override = air.plain(Color("23251f"),{"rough":.95})
 	surface(_soft_floor(Vector3(-2.6,0,9.),Vector3(2.6,.004,21.)),"gravel")
 	for wall in [[Vector3(-11,0,-15),Vector3(-10.8,2.4,21)],[Vector3(10.8,0,-15),Vector3(11,2.4,21)],
@@ -328,44 +221,23 @@ func _soft_floor(from: Vector3, to: Vector3) -> StaticBody3D: return _bar(from,t
 
 
 func _shell() -> void:
-	var white := Color(.55,.56,.53)
-	surface(_block(Vector3(-2.98,0,-7.92),Vector3(1.86,FLOOR,.12),Color(.25,.24,.21)),"lino")
-	# Kitchen: north wall with the door, east wall, west wall with the way to the stair.
-	_block(Vector3(-1.86,FLOOR,-7.92),Vector3(.48,2.74,-7.80),white)
-	_block(Vector3(1.36,FLOOR,-7.92),Vector3(1.86,2.74,-7.80),white)
-	_block(Vector3(.48,2.42,-7.92),Vector3(1.36,2.74,-7.80),white)
-	_block(Vector3(1.70,FLOOR,-7.92),Vector3(1.86,2.74,-3.94),white)
-	_block(Vector3(-1.92,FLOOR,-7.92),Vector3(-1.80,2.74,-5.62),white)
-	_block(Vector3(-1.92,2.42,-5.62),Vector3(-1.80,2.74,-4.72),white)
-	# Between kitchen and parlor, an opening 2.2 m wide.
-	_block(Vector3(-1.86,FLOOR,-4.06),Vector3(-1.1,2.74,-3.94),white)
-	_block(Vector3(1.1,FLOOR,-4.06),Vector3(1.86,2.74,-3.94),white)
-	_block(Vector3(-1.1,2.45,-4.06),Vector3(1.1,2.74,-3.94),white)
-	# Parlor and what stands on it.
-	_block(Vector3(1.80,FLOOR,-4.06),Vector3(1.92,5.4,.12),white)
-	_block(Vector3(-1.92,FLOOR,-4.72),Vector3(-1.80,UPPER,SLOT[0].z),white)
-	_block(Vector3(-1.92,FLOOR,SLOT[1].z),Vector3(-1.80,UPPER,0),white)
-	_block(Vector3(-1.92,FLOOR,SLOT[0].z),Vector3(-1.80,SLOT[0].y,SLOT[1].z),white)
-	_block(Vector3(-1.92,SLOT[1].y,SLOT[0].z),Vector3(-1.80,UPPER,SLOT[1].z),white)
-	_bar(Vector3(-1.88,SLOT[0].y,SLOT[0].z),Vector3(-1.84,SLOT[1].y,SLOT[1].z))
-	for i in 5: _mass(Vector3(.022,.5,.022),white,Vector3(-1.86,1.3,-3.80+i*.115))
-	_block(Vector3(-2.98,FLOOR,0),Vector3(1.92,1.0,.12),white)
-	_block(Vector3(-2.98,2.35,0),Vector3(1.92,3.75,.12),white)
-	_block(Vector3(-2.98,4.75,0),Vector3(1.92,5.4,.12),white)
-	for x in [[-2.98,-1.25],[-.45,.45],[1.25,1.92]]: _block(Vector3(x[0],1.0,0),Vector3(x[1],2.35,.12),white)
-	for x in [[-2.98,-.05],[.75,1.92]]: _block(Vector3(x[0],3.75,0),Vector3(x[1],4.75,.12),white)
-	for x in [-.85,.85]: _block(Vector3(x-.4,1.0,.05),Vector3(x+.4,2.35,.07),Color(.03,.04,.05))
-	_pane = _mass(Vector3(.8,1.,.02),Color(.9,.6,.3),Vector3(.35,4.25,.06))
-	_block(Vector3(-3.04,FLOOR,-5.74),Vector3(-2.92,5.4,.12),white)
-	_block(Vector3(-2.98,FLOOR,-5.74),Vector3(-1.86,5.4,-5.62),white)
-	_mass(Vector3(3.6,.12,4.),Color(.5,.5,.47),Vector3(0,2.80,-2.))
-	_mass(Vector3(3.6,.12,3.9),Color(.5,.5,.47),Vector3(0,2.80,-5.9))
-	_mass(Vector3(4.9,.05,5.8),Color(.5,.5,.47),Vector3(-.55,5.37,-2.85))
+	surface(_bar(Vector3(-2.98,0,-7.92),Vector3(1.86,FLOOR,-3.94)),"lino")
+	surface(_bar(Vector3(-1.86,0,-3.94),Vector3(1.86,FLOOR,.12)),"wood")
+	for wall in [
+			# Kitchen: north wall with the door, east wall, west wall with the way to the stair.
+			[-1.86,FLOOR,-7.92,.48,2.74,-7.80],[1.36,FLOOR,-7.92,1.86,2.74,-7.80],[.48,2.42,-7.92,1.36,2.74,-7.80],
+			[1.70,FLOOR,-7.92,1.86,2.74,-3.94],[-1.92,FLOOR,-7.92,-1.80,2.74,-5.62],[-1.92,2.42,-5.62,-1.80,2.74,-4.72],
+			# Between kitchen and parlor, an opening 2.2 m wide. Then the parlor.
+			[-1.86,FLOOR,-4.06,-1.1,2.74,-3.94],[1.1,FLOOR,-4.06,1.86,2.74,-3.94],[-1.1,2.45,-4.06,1.1,2.74,-3.94],
+			[1.80,FLOOR,-4.06,1.92,5.4,.12],[-1.92,FLOOR,-4.72,-1.80,UPPER,0.],[-2.98,FLOOR,0.,1.92,5.4,.12],
+			# The stair, and what lies over it.
+			[-3.04,FLOOR,-5.74,-2.92,5.4,.12],[-2.98,FLOOR,-5.74,-1.86,5.4,-5.62],
+			[-1.92,UPPER,-5.74,-1.80,5.4,-1.52],[-1.92,UPPER,-.68,-1.80,5.4,.12],[-1.92,UPPER+2.02,-1.52,-1.80,5.4,-.68],
+			[-1.80,2.74,-7.8,1.80,2.86,0.],[-2.98,5.34,-5.74,-1.80,5.4,.12]]:
+		_bar(Vector3(wall[0],wall[1],wall[2]),Vector3(wall[3],wall[4],wall[5]))
 
 
 func _stairs() -> void:
-	_model("stairs")
-	_mass(Vector3(.98,.06,1.87),Color(.24,.20,.16),Vector3(STAIR_X,UPPER-.03,-.935))	# the landing
 	# One slope over the treads. The landing carries by itself.
 	_ramp(self,Vector3(STAIR_X,FLOOR,FOOT-TREAD),Vector3(STAIR_X,UPPER,FOOT+11*TREAD),.98,"wood")
 	surface(_hit(self,Vector3(STAIR_X,UPPER-.06,-.98),Vector3(1.0,.12,1.96),""),"wood")
@@ -373,97 +245,52 @@ func _stairs() -> void:
 
 func _kitchen() -> void:
 	# The screen door. It opens out over the porch and a spring pulls it shut.
-	_screen = Node3D.new()
-	_screen.position = Vector3(1.34,FLOOR,-7.9)
-	add_child(_screen)
-	for bar in [[Vector3(-.42,.05,0),Vector3(.84,.1,.03)],[Vector3(-.42,2.,0),Vector3(.84,.08,.03)],
-			[Vector3(-.03,1.02,0),Vector3(.06,2.04,.03)],[Vector3(-.81,1.02,0),Vector3(.06,2.04,.03)],[Vector3(-.42,.95,0),Vector3(.84,.07,.03)]]:
-		_mass(bar[1],Color(.5,.5,.46),bar[0],_screen).material_override = air.plain(Color("a5a396"),{"rough":.6,"grain":.4,"rain":.2})
+	_screen = _set.get_node("screen")
 	_screen_box = _hit(self,Vector3(.92,1.4,-7.9),Vector3(.88,2.06,.05),"screen")
-	# Icebox and what hangs on it.
-	_model("icebox")
+	_bar(Vector3(-.41,FLOOR,-7.80),Vector3(.46,2.4,-7.75))		# the other leaf, open against the wall
 	_bar(Vector3(-1.78,FLOOR,-7.72),Vector3(-1.05,1.95,-7.05))
-	_chart = Node3D.new()
-	_chart.position = Vector3(-1.415,1.56,-7.024)
-	add_child(_chart)
-	_page("res://town/house/chart_front.png")
-	_soft(self,Vector3(-1.415,1.56,-7.01),Vector3(.24,.3,.04),"chart")
-	_model("pan")
-	# Drainboard under the window, the platter on its edge against the wall.
-	_model("drainboard")
+	_soft(self,CHART,Vector3(.24,.3,.04),"chart")
+	# Drainboard and range under the window, the platter on its edge against the wall.
 	_bar(Vector3(1.12,FLOOR,-7.5),Vector3(1.70,1.27,-5.75))
-	_platter = Node3D.new()
-	add_child(_platter)
-	_model("platter",_platter).rotation.x = -PI/2
-	_shards = _model("shards",null,Vector3(.86,FLOOR,-6.1))
+	_bar(Vector3(1.04,FLOOR,-5.74),Vector3(1.70,1.27,-5.26))
+	_platter = _set.get_node("platter")
+	_shards = _set.get_node("shards")
 	# Table with the pills.
 	_bar(Vector3(.72,FLOOR,-5.25),Vector3(1.66,1.10,-4.25))
-	for title in ["table","pillbox","white","yellow","cutter","glasses","oil"]: _model(title)
-	_model("glass")
 	_soft(self,Vector3(1.04,1.13,-4.95),Vector3(.24,.08,.09),"pillbox")
 	for bottle in [["white",Vector3(.86,1.14,-4.72)],["yellow",Vector3(.98,1.14,-4.62)]]:
 		_soft(self,bottle[1],Vector3(.09,.12,.09),bottle[0])
 	_soft(self,Vector3(1.16,1.13,-4.72),Vector3(.11,.09,.12),"cutter")
 	# The wall phone by the way to the stair. Its other end is upstairs.
-	_model("phone")
-	_receiver = _model("receiver",null,Vector3(-1.69,1.63,-6.205))
-	_cord = _model("cord_up")
-	_hanging = Node3D.new()
-	_hanging.position = PHONE
-	add_child(_hanging)
-	_model("cord_down",_hanging)
-	_model("receiver",_hanging,Vector3(-.022,-DANGLE,0)).rotation = Vector3(PI,.7,0)
+	_hanging = _set.get_node("receiver")
 	_soft(self,PHONE+Vector3.DOWN*DANGLE,Vector3(.2,.34,.26),"extension")
 	_soft(self,Vector3(-1.73,1.62,-6.15),Vector3(.16,.3,.24),"extension")
 
 
 func _parlor() -> void:
-	for title in ["sofa","photographs","rods"]: _model(title)
 	_bar(Vector3(-1.78,FLOOR,-3.12),Vector3(-.98,.80,-1.18))
 	_bar(Vector3(-1.78,.8,-3.12),Vector3(-1.55,1.25,-1.18))
 	_bar(Vector3(1.05,FLOOR,-2.6),Vector3(1.75,.81,-1.9))
+	_bar(Vector3(1.23,FLOOR,-3.73),Vector3(1.80,1.22,-2.99))
+	_bar(Vector3(-1.62,FLOOR,-.72),Vector3(-1.34,1.8,-.44))
 	# Two curtains to the floor. Behind the left one, as she would see it, the boots.
-	_drape = _model("drape_left",null,Vector3(.85,FLOOR,-.36))
-	_drawn = _model("drape_drawn",null,Vector3(.85,FLOOR,-.36))
+	_drape = _set.get_node("drape")
+	_drawn = _set.get_node("drawn")
 	_soft(self,Vector3(.85,1.4,-.36),Vector3(.95,2.05,.08),"curtain")
-	_model("drape_right",null,Vector3(-.85,FLOOR,-.36))
 	_soft(self,Vector3(-.85,1.4,-.36),Vector3(.95,2.05,.08),"curtain_right")
-	_boots = _model("boots",null,Vector3(.85,FLOOR,-.17))
-	_wet = _model("wet_marks",null,_boots.position)
-	_model("mat",null,MAT)
-	_wet_mat = _model("wet_marks",null,MAT+Vector3(0,.0095,0))
-	_wet_mat.rotation.y = PI
+	_boots = _set.get_node("boots")
+	_wet = _set.get_node("wet")
+	_wet_mat = _set.get_node("wet_mat")
 
 
 func _upstairs() -> void:
-	var white := Color(.55,.56,.53)
-	_block(Vector3(-1.92,UPPER,-5.74),Vector3(-1.80,5.4,-1.52),white)
-	_block(Vector3(-1.92,UPPER,-.68),Vector3(-1.80,5.4,.12),white)
-	_block(Vector3(-1.92,UPPER+2.02,-1.52),Vector3(-1.80,5.4,-.68),white)
-	# Her door, 2 cm above the floor. It opens inwards.
-	_door = Node3D.new()
-	_door.position = Vector3(-1.86,UPPER,-1.51)
-	add_child(_door)
-	_model("her_door",_door)
-	_model("casing")
-	_knob = _model("knob",_door,Vector3(-.022,.97,.75))
-	_bolted = _hit(self,Vector3(-1.86,UPPER+1.05,-1.1),Vector3(.06,1.9,.84),"knob")
+	_door = _set.get_node("door")
+	_knob = _door.get_node("knob")
+	_hit(self,Vector3(-1.86,UPPER+1.05,-1.1),Vector3(.06,1.9,.84),"knob")
 	_soft(self,Vector3(-1.94,UPPER+.05,-1.1),Vector3(.16,.12,.8),"gap")
-	_given = _mass(Vector3(.011,.004,.006),Color(.9,.9,.88),Vector3(-2.02,UPPER+.004,-1.1))
+	_given = _set.get_node("given")
 	# A straight chair at the end of the landing.
-	_model("chair")
 	_bar(Vector3(-2.88,UPPER,-.44),Vector3(-2.46,UPPER+.45,-.04),"chair")
-	# The door only ever opens by a hand's width. Behind it nothing gives light back.
-	_mass(Vector3(.02,2.2,1.3),Color(0,0,0),Vector3(-1.72,UPPER+1.05,-1.1))
-	_mass(Vector3(3.6,.02,3.9),Color(.33,.25,.18),Vector3(0,UPPER,-1.95))
-	_mass(Vector3(3.6,2.4,.05),white,Vector3(0,UPPER+1.2,-3.9))
-
-
-func _people() -> void:
-	# A hem and two slippers. There is no more of her to see. people/ will bring its own.
-	_parts_of.alice = _parts_of.alice.filter(func(part) -> bool: return String(part.name).get_slice("__",1) in ["gown","slipper"])
-	_alice = _model("alice")
-	_alice.position = _tread(HEM)-Vector3(0,0,.02)
 
 
 func _names() -> void:
@@ -483,6 +310,7 @@ func enter(_way: String) -> Dictionary:
 
 func leave() -> void:
 	_let_go()
+	light.close()
 
 
 ## Every movable thing where `did` says it is.
@@ -502,9 +330,7 @@ func _settle() -> void:
 	# and there is nothing on it.
 	var over: bool = did.get("left",false)
 	lamp_level(0,0. if over else 1.)
-	_hers.visible = not over
-	_gap.visible = not over
-	_pane.visible = not over
+	light.level(HER_LAMP,0. if over else 1.)
 	_given.visible = false
 	_door.rotation.y = AJAR if did.get("open",false) else 0.
 	_alice.visible = false
@@ -553,7 +379,7 @@ func use(what: String) -> bool:
 			did.chart = true
 			night.tell("chart")
 			night.note("At ten: HALF of the white one.")
-			play("paper",_chart.position)
+			play("paper",CHART)
 		"pillbox":
 			play("pillbox",Vector3(1.04,1.13,-4.95))
 		"white","yellow":
@@ -598,6 +424,8 @@ func _part_curtain(how: float) -> void:
 	_drawn.visible = how>=1.
 	_drape.scale.x = lerpf(1.,.32,how)
 	_drape.position.x = lerpf(.85,1.17,how)
+	# With the cloth drawn the headlight of the truck lies on the boots.
+	if how==0. or how>=1.: light.turn_to("b" if how>=1. else "")
 
 
 func _at_her_door(what: String) -> void:
@@ -672,10 +500,7 @@ func _let_go() -> void:
 
 func _hang() -> void:
 	var up: bool = did.get("lifted",false)
-	var hooked: bool = did.get("left",false)			# somebody has put it back since
-	_receiver.visible = hooked
-	_cord.visible = hooked
-	_hanging.visible = not up and not hooked
+	_hanging.visible = not up
 
 
 ## She has laid her end down.
@@ -690,7 +515,9 @@ func _stand_boots() -> void:
 	_boots.visible = not did.get("left",false)
 	_boots.position = MAT+Vector3(0,.0095,-.03) if gone else Vector3(.85,FLOOR,-.17)
 	_boots.rotation.y = PI if gone else 0.				# heels to the wall, as he always did
+	_wet.visible = did.get("curtain",false)
 	_wet_mat.visible = gone
+	light.loose(_boots,1. if gone else 0.)
 
 
 # ---------------------------------------------------------------- her side of the door
@@ -749,10 +576,7 @@ func _come_out(dt: float) -> void:
 
 func _dark_upstairs() -> void:
 	lamp_level(0,0.)
-	_hers.visible = false
-	_gap.visible = false
-	_pane.visible = false
-
+	light.level(HER_LAMP,0.)
 
 ## She comes when the player is down, and is only heard. When somebody steps back
 ## to the stair she waits, and there is nobody to be seen on it.
@@ -841,11 +665,12 @@ func frame(dt: float) -> void:
 func _sort(at: Vector3) -> void:
 	var indoors := at.z<.1 and at.z>-7.95 and at.x>-3. and at.x<1.9
 	_truck.visible = not indoors and (at.z>-7.9 or at.x>2.7)
-	var door := indoors or at.z<-7.9 and at.x<4.2
-	if _things.icebox.visible!=door:
-		for title in IN_KITCHEN: _things[title].visible = door
-	if _things.sofa.visible!=indoors:
-		for title in BEYOND: _things[title].visible = indoors
+	var near := at.z<-7.9 and at.x<4.2
+	var up := at.y>UPPER-.6
+	for pair in [["kitchen",indoors or near],["parlor",(indoors or near) and not up],["stair",indoors]]:
+		if _set.get_node(pair[0]).visible!=pair[1]:
+			_set.get_node(pair[0]).visible = pair[1]
+			_set.get_node(pair[0]+"_trim").visible = pair[1]
 
 
 func _screen_door(at: Vector3, dt: float) -> void:
@@ -866,7 +691,10 @@ func _screen_door(at: Vector3, dt: float) -> void:
 			if at.z>-7.9 and not did.get("screen",false):
 				_true("screen")
 				_roll = 0.
-	_screen.rotation.y = -1.5*_ajar
+	if _ajar!=_hung:
+		_hung = _ajar
+		_screen.rotation.y = -1.5*_ajar
+		light.loose(_screen,minf(1.,_ajar*3.))
 
 
 ## On its rim along the drainboard, over the edge, down in front of whoever came in.
@@ -913,7 +741,7 @@ func _nudge() -> void:
 	if not _can(): return
 	if not did.get("screen",false): play("latch",Vector3(.6,1.3,-7.9))
 	elif not did.get("knob",false): play("wood",_tread(12))
-	elif not did.get("half",false): play("paper",_chart.position)
+	elif not did.get("half",false): play("paper",CHART)
 	elif not did.get("curtain",false): play("curtain",_drape.position,-10.)
 
 

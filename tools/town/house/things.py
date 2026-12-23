@@ -16,8 +16,8 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT/"tools/station"))
-from hall_shapes import Mesh, box, curve, dirt, join, lathe, lumps, mitred, plate, rounded, sheet, smooth, strip, tube
+sys.path.insert(0, str(ROOT/"tools/kit"))
+from shapes import Mesh, box, curve, dirt, join, lathe, lumps, mitred, plate, rounded, sheet, smooth, strip, tube
 
 OUT = ROOT/"game/town/house/things.glb"
 FLOOR, UPPER, RISE, TREAD, FOOT, STAIR_X = .36, 2.94, .215, .24, -4.6, -2.41
@@ -48,8 +48,8 @@ def icebox():
     x0, x1, z0, z1 = -1.78, -1.05, -7.72, -7.05
     cx = (x0+x1)/2
     # A round-shouldered refrigerator of 1941. The door is a shell in front of the box.
-    add(n, "enamel", box(.73, 1.50, .55, .055, 6).move(cx, FLOOR+.86, z0+.275).shade(dirt(3, .5, .12, FLOOR+.4, FLOOR+.1)))
-    door = box(.715, 1.26, .092, .042, 6, cut=(7, 9, 0))
+    add(n, "enamel", box(.73, 1.50, .55, .055, 4).move(cx, FLOOR+.86, z0+.275).shade(dirt(3, .5, .12, FLOOR+.4, FLOOR+.1)))
+    door = box(.715, 1.26, .092, .042, 4, cut=(4, 6, 0))
     door = door.warp(lambda p: p+np.stack([0*p[:, 0], 0*p[:, 0], .014*(1-(p[:, 0]/.36)**2)*(p[:, 2] > 0)], 1))
     add(n, "enamel", door.move(cx, FLOOR+.97, z1-.052).shade(dirt(4, .4, .10)))
     add(n, "rubber", block((x0+.02, FLOOR+.36, z0+.54), (x1-.02, FLOOR+1.58, z1-.09)))
@@ -193,9 +193,9 @@ def table():
         m.uv = np.array([[(i/14, 1-j) for j in (0, 1)] for i in range(15)]).reshape(-1, 2)
         add(name, "label_"+name, m)
         rng = np.random.default_rng(len(name))
-        for _ in range(16):
+        for _ in range(11):
             a, r = rng.uniform(0, 2*pi), rng.uniform(0, .010)
-            t = lathe([(0, 0), (.004, 0), (.0045, .001), (.0045, .0022), (.004, .0032), (0, .0036)], 10).turn("x", rng.uniform(-60, 60))
+            t = lathe([(0, 0), (.004, 0), (.0045, .001), (.0045, .0022), (.004, .0032), (0, .0036)], 7).turn("x", rng.uniform(-60, 60))
             add(name, pill, t.move(x+r*sin(a), top+rng.uniform(.004, .022), z+r*cos(a)))
     add("cutter", "bluebox", block((1.135, top, -4.765), (1.185, top+.018, -4.675), .004, 3))
     add("cutter", "bluebox", block((-.024, 0, -.044), (.024, .009, .044), .004, 3).move(0, 0, .044).turn("x", -48).move(1.16, top+.019, -4.764).shade(1.1))
@@ -250,7 +250,7 @@ def phone():
 
 
 def coil(points, turns):
-    t = np.linspace(0, 1, turns*6)
+    t = np.linspace(0, 1, turns*5)
     hang = curve(points, 60)
     path = np.stack([np.interp(t, np.linspace(0, 1, len(hang)), hang[:, i]) for i in range(3)], 1)
     a = t*2*pi*turns
@@ -271,7 +271,7 @@ def stairs():
     for i in range(1, 13):
         y, z = FLOOR+i*RISE, FOOT+(i-1)*TREAD
         deep = TREAD+.026 if i < 12 else .09
-        board = box(w, .030, deep, .009, 2, cut=(14, 0, 3))
+        board = box(w, .030, deep, .009, 1, cut=(11, 0, 2))
         off = rng.uniform(-.05, .05)
 
         # Seventy years of the same two feet: dished either side of the middle, the nose worst.
@@ -379,12 +379,12 @@ def drape(name, x0, x1, seed, full=1.62):
         x = x0+w*u+.30*a*np.sin(4*pi*s)+.006*np.sin(6*v+seed)*(1-v)
         y = .012+2.05*v+.010*np.sin(2*pi*s+1)*(1-v)**4
         return x, y, z
-    m = sheet(f, folds*11, 13, thick=.0025)
+    m = sheet(f, folds*9, 9, thick=.0025)
     m = m.shade(lambda p: np.clip(.62+.38*(p[:, 2]/max(amp, .01)*.5+.5), .35, 1.))
     add(name, "velvet", m)
     for k in range(folds+1):
-        ring = [(x0+w*k/folds, 2.085+.020*cos(a), .020*sin(a)) for a in np.linspace(0, 2*pi, 11)[:-1]]
-        add(name, "brass", tube(ring, .0022, n=4, closed=True))
+        ring = [(x0+w*k/folds, 2.085+.020*cos(a), .020*sin(a)) for a in np.linspace(0, 2*pi, 9)[:-1]]
+        add(name, "brass", tube(ring, .0022, n=3, closed=True))
 
 
 def curtains():
@@ -447,13 +447,13 @@ def sofa():
     crease = lumps(77, .11, 9), lumps(78, .045, 9)
     for a, b, r in parts:
         size = np.subtract(b, a)
-        cut = tuple(int(max(2, s/.13)) for s in size)
-        m = box(*size, r, 3, cut=cut).move(*(np.add(a, b)/2))
+        cut = tuple(int(max(2, s/.19)) for s in size)
+        m = box(*size, r, 2, cut=cut).move(*(np.add(a, b)/2))
         soft = lambda p, a=np.array(a), b=np.array(b): p+np.stack([0*p[:, 0], .014*np.prod(np.sin(pi*np.clip((p[:, [0, 2]]-a[[0, 2]])/(b-a)[[0, 2]], 0, 1)), 1)*(p[:, 1] > a[1]+.05), 0*p[:, 0]], 1)
         m = m.warp(soft)
         add(n, "brocade", m)
         size = size+.012
-        film = box(*size, r+.005, 3, cut=tuple(int(max(3, s/.085)) for s in size)).move(*(np.add(a, b)/2)).warp(soft)
+        film = box(*size, r+.005, 3, cut=tuple(int(max(3, s/.11)) for s in size)).move(*(np.add(a, b)/2)).warp(soft)
         film = film.warp(lambda p: p*1.+.0030*crease[0](p)[:, None]*np.array([.4, 1, .4])+.0012*np.abs(crease[1](p))[:, None]*np.array([.5, 1, .5]))
         add(n, "plastic", film)
     for z in (-3.02, -1.28):
