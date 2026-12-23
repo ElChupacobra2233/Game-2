@@ -34,7 +34,6 @@ func tasks() -> Array:
 func use(what: String) -> bool:
 	var about := _about()
 	if about.get("things",{}).has(what):
-		if what=="pipe": night.state.pipe_fixed = true
 		if what=="bottle_full": night.flag("bottle_full")
 		night.tell(what)
 		return true

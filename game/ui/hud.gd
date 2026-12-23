@@ -67,9 +67,9 @@ var _row_high := 0.
 ## The first keys of all, below everything, each until she has used it once.
 var first_row:Control
 var _first_shows := "none"
-## An open map or book leaves a strip on the left. The goal, how a pin is placed and
-## the keys stand there one below the other.
-const STRIP := Rect2(18,66,142,0)
+## An open map or book is moved to the right (main.gd). The goal stands beside it at the
+## top left, as large as everywhere, below it the keys and how a pin is placed.
+const STRIP := Rect2(40,34,280,0)
 var _beside := false
 var strip_back:Panel
 var pin_words:Label
@@ -134,9 +134,9 @@ func _ready() -> void:
 	plate_help=label(plate,"",Rect2(16,54,768,36),16,AMBER,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	for i in 3: impacts.append(fill(plate,Rect2(320+i*58,9,43,3),PALE))
 	plate.visible=false
-	strip_back = card(self,Rect2(STRIP.position-Vector2(10,12),Vector2(STRIP.size.x+18.,100.)),Color("0b1213e6"),3,6)
+	strip_back = card(self,Rect2(STRIP.position-Vector2(16,14),Vector2(STRIP.size.x+24.,100.)),Color("0b1213e6"),3,6)
 	strip_back.visible = false
-	pin_words = label(self,"",Rect2(STRIP.position,Vector2(STRIP.size.x,20)),15,AMBER,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	pin_words = label(self,"",Rect2(STRIP.position,Vector2(STRIP.size.x,20)),19,AMBER,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	pin_words.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	pin_words.visible = false
 	quiet_goal = label(self,"",Rect2(CORNER,Vector2(560,60)),16,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
@@ -280,10 +280,10 @@ func opening() -> void:
 	shown_task = ""
 
 ## The first picture: rain, a phone, and which keys to walk with.
-func opening_night() -> void:
+func opening_night(first := true) -> void:
 	intro.position.y = 0
 	dateline.text = "SAT   15 NOV 1997      /      11:47 PM"
-	title.text = "FIRST NIGHT"
+	title.text = "FIRST NIGHT" if first else ""
 	intro_timer = 5.2
 	help_timer = 30.
 	alert_timer = 0
@@ -295,7 +295,7 @@ func opening_night() -> void:
 func with_keys(text:String) -> String:
 	if not "{" in text: return text
 	var pad := {"walk":"Left stick","look":"Right stick","rise":"Left stick","use":"A","light":"Y","help":"D-pad up","replay":"D-pad left","goal":"View","lower":"Left stick","seat":"D-pad down","skip":"X","hurry":"Left stick"}
-	var typed := {"walk":keys.walk,"look":"Mouse","rise":keys.walk,"use":keys.use,"light":keys.light,"help":"T","replay":keys.turn,"goal":keys.log,"lower":keys.lower,"seat":keys.seat,"skip":keys.skip,"hurry":"Shift"}
+	var typed := {"walk":keys.walk,"look":"Mouse","rise":keys.walk,"use":keys.use,"light":keys.light,"help":keys.get("help","T"),"replay":keys.turn,"goal":keys.log,"lower":keys.lower,"seat":keys.seat,"skip":keys.skip,"hurry":"Shift"}
 	return text.format(pad if use_pad else typed)
 
 func _goal_line(dt:float,text:String,stays:bool,ahead:bool,clear_:bool) -> void:
@@ -311,13 +311,16 @@ func _goal_line(dt:float,text:String,stays:bool,ahead:bool,clear_:bool) -> void:
 		front_goal.text = words
 	var there := 1. if clear_ and words!="" else 0.
 	var small := (.62 if stays else 0.)*(1.-smoothstep(0.,.7,near))*there
-	if _beside: small = there if stays or near>0. else 0.
+	var large := smoothstep(.25,1.,near)*there
+	if _beside:
+		small = 0.
+		large = there if stays or near>0. else 0.
 	quiet_goal.modulate.a = move_toward(quiet_goal.modulate.a,small,dt*4.)
-	front_goal.modulate.a = move_toward(front_goal.modulate.a,0. if _beside else smoothstep(.25,1.,near)*there,dt*5.)
+	front_goal.modulate.a = move_toward(front_goal.modulate.a,large,dt*5.)
 	solid_back.visible = solid_back.get_meta("enabled",false) and maxf(quiet_goal.modulate.a,front_goal.modulate.a)>.05
 	solid_back.modulate.a = maxf(quiet_goal.modulate.a,front_goal.modulate.a)
 
-const KEY_WORDS := {"help":"Ask him","replay":"Hear the call again","light":"Flashlight","rise":"Stand up",
+const KEY_WORDS := {"help":"Ask him","replay":"Hear the call again","light":"Flashlight","rise":"Stand up","seat":"Sit down",
 	"walk":"Walk","look":"Look","use":"Use"}
 
 ## The keys that are new to her stand under the goal, as they are on the keyboard
@@ -326,9 +329,11 @@ func _key_hints(dt:float,ids:Array) -> void:
 	var shows := "%s %s %s %s" % [ids,use_pad,keys,_beside]
 	if shows!=_row_shows:
 		_row_shows = shows
-		_row_high = _caps(key_row,ids,STRIP.size.x if _beside else 0.).y
+		var takes := _caps(key_row,ids,0.)
+		if _beside and takes.x>STRIP.size.x: takes = _caps(key_row,ids,STRIP.size.x)
+		_row_high = maxf(22.,takes.y)
 	if _beside:
-		key_row.modulate.a = 0. if ids.is_empty() else quiet_goal.modulate.a
+		key_row.modulate.a = 0. if ids.is_empty() else front_goal.modulate.a
 		return
 	# Below whichever of the two lines can still be seen. It goes down at once and
 	# comes up only when the large one is gone.
@@ -366,9 +371,9 @@ func _caps(into:Control,ids:Array,room:float) -> Vector2:
 func _stand_beside(paper:bool) -> void:
 	if paper==_beside: return
 	_beside = paper
-	quiet_goal.position = STRIP.position if paper else CORNER
-	quiet_goal.vertical_alignment = VERTICAL_ALIGNMENT_TOP if paper else VERTICAL_ALIGNMENT_CENTER
-	quiet_goal.size = Vector2(STRIP.size.x,20.) if paper else Vector2(560.,60.)
+	front_goal.position = STRIP.position if paper else CORNER
+	front_goal.vertical_alignment = VERTICAL_ALIGNMENT_TOP if paper else VERTICAL_ALIGNMENT_CENTER
+	front_goal.size = Vector2(STRIP.size.x,20.) if paper else Vector2(640.,90.)
 	quiet_goal.modulate.a = 0.
 	front_goal.modulate.a = 0.
 	key_row.modulate.a = 0.
@@ -379,15 +384,15 @@ func _down_the_strip(map:bool,listed:bool) -> void:
 	pin_words.visible = _beside and map
 	if not _beside: return
 	var y := STRIP.position.y
-	if quiet_goal.modulate.a>0.: y = lines_end(quiet_goal)+12.
+	if front_goal.modulate.a>0.: y = lines_end(front_goal)+9.
+	key_row.position = Vector2(STRIP.position.x+1.,y)
+	if key_row.modulate.a>0.: y += _row_high+14.
 	if map:
 		pin_words.text = ("Choose a place in the list to put a pin in it." if listed else
 			"Move the ring with the left stick. A puts a pin there." if use_pad else "Click a place on the map to put a pin in it.")
 		pin_words.position = Vector2(STRIP.position.x,y)
-		y = lines_end(pin_words)+13.
-	key_row.position = Vector2(STRIP.position.x,y)
-	if key_row.modulate.a>0.: y += _row_high
-	strip_back.size.y = y-strip_back.position.y+4.
+		y = lines_end(pin_words)+8.
+	strip_back.size.y = y-strip_back.position.y+6.
 
 func _first_keys(ids:Array,clear_:bool) -> void:
 	first_row.visible = clear_ and not ids.is_empty()
@@ -432,7 +437,7 @@ func night_frame(dt:float,d:Dictionary) -> void:
 	_stand_beside(d.modal in ["map","directory"])
 	var clear_:bool = d.dark<.4 and (d.free or _beside or d.modal in ["atlas","window","dial"])
 	objective.visible = false
-	_goal_line(dt,d.goal,d.guide,d.asked>0.,clear_)
+	_goal_line(dt,d.goal,d.guide,d.asked>0. or (d.guide and d.stay),clear_)
 	_key_hints(dt,d.keys)
 	_down_the_strip(d.modal=="map",d.get("listed",false))
 	_first_keys(d.get("first",[]),d.free and d.dark<.4 and d.answers.is_empty())

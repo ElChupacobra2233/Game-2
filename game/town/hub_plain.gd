@@ -9,10 +9,21 @@ const THINGS := {
 	"sheet":[Vector3(.60,.7625,.13),Vector3(.216,.003,.279),"ivory"],
 	"flashlight":[Vector3(-.85,1.45,4.32),Vector3(.07,.21,.07),"red"],
 	"handset":[Vector3(-.85,1.45,4.6),Vector3(.05,.19,.07),"iron"],
-	"cord":[Vector3(2.6,1.3,4.2),Vector3(.05,.4,.05),"ivory"],
+	# Out of the gap of the door to the line room, to be pulled from the hall.
+	"cord":[Vector3(.85,1.12,5.2),Vector3(.04,.56,.05),"ivory"],
 	"bolt":[Vector3(.386,1.206,7.86),Vector3(.2,.12,.1),""],
-	"coat":[Vector3(.78,1.35,5.78),Vector3(.24,.9,.42),""],
+	"coat":[Vector3(-.74,1.13,5.78),Vector3(.31,1.14,.72),""],
+	# It rolls. follow() keeps this where it stands.
+	"chair":[Vector3(-.448,.52,1.683),Vector3(.54,.98,.54),""],
+	# Whoever has been brought home, under a blanket next door.
+	"owen":[Vector3(2.1,.36,4.56),Vector3(1.5,.3,.5),"iron"],
+	"alice":[Vector3(3.05,.6,5.15),Vector3(.46,1.2,.46),"iron"],
+	"ora":[Vector3(3.3,.74,7.2),Vector3(.42,1.48,.34),"iron"],
+	"sol":[Vector3(2.5,.84,7.2),Vector3(.44,1.68,.34),"iron"],
+	"dell":[Vector3(3.95,.6,6.0),Vector3(.46,1.2,.46),"iron"],
+	"lyle":[Vector3(1.42,.6,7.3),Vector3(.46,1.2,.46),"iron"],
 }
+const GUESTS := ["owen","alice","ora","sol","dell","lyle"]
 
 var _things := {}
 var _shapes := {}
@@ -53,4 +64,11 @@ func sync(state: Dictionary, on_speaker: bool) -> void:
 	_there("speaker",not state.get("speaker_gone",false))
 	_there("flashlight",not state.get("torch",false))
 	_there("handset",not state.get("radio",false))
+	_there("cord",state.get("finale","") in ["shut","still"])
+	for who: String in GUESTS: _there(who,who in state.get("guests",[]))
 	if _lamp: _lamp.visible = on_speaker
+
+## Nobody aims at a chair she sits on.
+func follow(chair: Node3D, taken: bool) -> void:
+	_there("chair",not taken)
+	if _things.has("chair"): _things.chair.position = chair.global_position+Vector3.UP*.52
