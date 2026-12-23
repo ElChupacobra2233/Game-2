@@ -34,6 +34,7 @@ const UPPER := 2.85			# Floor of the gallery.
 const STAIR := Vector3(16.6,0.,-33.2)
 const BOARD := Vector3(1.86,1.45,FACE+.03)
 const HOOKS := [3,1,8,5,9,4,2,7]	# As the guests have hung them. The nine is a six.
+const People := preload("res://town/people/people.gd")
 ## Her light seen from in front: colour, how narrow, how much of it hangs in the air.
 const GLARE := Vector3(34.,27.6,18.)
 const CONE := Vector2(.95,.995)
@@ -70,7 +71,6 @@ var _ora: Node3D
 var _ora_stop: StaticBody3D
 var _chain: Node3D
 var _chain_stop: StaticBody3D
-var _hand: SpotLight3D	# Her light, as long as nothing else puts the lamp there.
 var _bell := -1
 var _hiss := -1
 var _open_rain := -1
@@ -194,7 +194,7 @@ func _walkway() -> void:
 	for each: Array in [[NEAR,GAP.x],[GAP.y,-NEAR]]:
 		var from: float = each[0]
 		var to: float = each[1]
-		var it := _slab(Vector3(0.,-.04,(from+to)*.5),Vector3(WIDE,.08,from-to),"4b4f4b","iron",.6)
+		var it := _slab(Vector3(0.,-.04,(from+to)*.5),Vector3(WIDE,.08,from-to),"4b4f4b","grating",.6)
 		if not done: air.rain_on(it.mesh,it.transform)
 	for x: float in [-1.,1.]:
 		_hit(self,Vector3(x*(WIDE*.5+.04),1.,0.),Vector3(.08,2.2,NEAR*2.))
@@ -204,7 +204,7 @@ func _walkway() -> void:
 			for y: float in [.55,1.]: air.wire(Vector3(x*WIDE*.5,y,NEAR),Vector3(x*WIDE*.5,y,-NEAR),.02,.014)
 	# The gap. Its stop lets one foot over it.
 	_gap_stop = _hit(self,Vector3(0.,1.,(GAP.x+GAP.y)*.5-.02),Vector3(WIDE,2.,GAP.x-GAP.y-.12))
-	_gap_floor = surface(_hit(self,Vector3(0.,-.02,(GAP.x+GAP.y)*.5),Vector3(WIDE,.04,GAP.x-GAP.y+.1)),"wood")
+	_gap_floor = surface(_hit(self,Vector3(0.,-.02,(GAP.x+GAP.y)*.5),Vector3(WIDE,.04,GAP.x-GAP.y+.1)),"planks")
 	_gap_use = _soft(self,Vector3(0.,.02,GAP.x+.1),Vector3(WIDE,.1,.5),"gap")
 	named("gap","Lay the plank over the gap")
 	_board = _at(self,Vector3.ZERO,0.,true)
@@ -333,19 +333,8 @@ func _door_six() -> void:
 	room(DOOR6+Vector3(0.,1.3,-3.2),Vector3(5.5,2.8,6.1),.2)
 
 func _people() -> void:
-	# One outline. The builder of the people makes the real one.
-	_ora = Node3D.new()
-	add_child(_ora)
-	for part: Array in [[Vector3(0.,.62,0.),Vector3(.46,1.24,.3)],[Vector3(0.,1.22,0.),Vector3(.4,.3,.24)],[Vector3(0.,1.5,0.),Vector3(.19,.24,.21)]]:
-		var it := MeshInstance3D.new()
-		var ball := CapsuleMesh.new()
-		ball.radius = part[1].x*.5
-		ball.height = maxf(part[1].y,part[1].x)
-		it.mesh = ball
-		it.scale.z = part[1].z/part[1].x
-		it.position = part[0]
-		it.material_override = _paint("15161a",.95)
-		_ora.add_child(it)
+	# One outline and nothing more: no face, no hand.
+	_ora = People.outline(self,Vector3.ZERO,0.,{"solid":false,"seen":Vector4.ZERO,"sky":.12})
 	_ora_stop = _hit(_ora,Vector3(0.,.8,0.),Vector3(.5,1.6,.4))
 
 func _bottle_made() -> void:
@@ -438,8 +427,7 @@ func restore(data: Dictionary) -> void:
 	_show()
 
 func leave() -> void:
-	set("light_at",null)
-	if _hand_lent: _give_back()
+	light_at = null
 	if six is RefCounted and six.has_method("close"): six.close()
 
 ## Everything as _s says.
@@ -887,31 +875,14 @@ func _light(feet: Vector3, looks: bool) -> void:
 	var at: Vector3 = _s.ora+Vector3(.45 if feet.x<.1 else -.45,1.42,0.)
 	var to: Vector3 = eye() if looks else feet+(feet-_s.ora).normalized()*1.1
 	var pose := Transform3D(Basis.IDENTITY,at).looking_at(to+shake*at.distance_to(to)*.5,Vector3.UP)
-	player.torch.visible = true
 	lamp(7,at,GLARE,-pose.basis.z,CONE,HAZE if looks else .2)
 	lamp_level(7,1.)
-	if "light_at" in self: set("light_at",pose)
-	else: _lend(pose)
-
-var _hand_lent := false
-## Until place.gd knows light_at: the lamp itself is put into her hand.
-func _lend(pose: Transform3D) -> void:
-	_hand_lent = true
-	player.torch.set_process(false)
-	player.torch.global_transform = global_transform*pose
-	player.torch._heat = 1.
-	player.torch._tell()
-
-func _give_back() -> void:
-	_hand_lent = false
-	player.torch.position = player.torch.HAND
-	player.torch.set_process(true)
+	light_at = pose
 
 func _over() -> void:
 	_go("over")
-	set("light_at",null)
+	light_at = null
 	lamp_level(7,0.)
-	if _hand_lent: _give_back()
 	_s.ora = Vector3.INF
 	night.board("ora")
 	night.flag("motel_done")
