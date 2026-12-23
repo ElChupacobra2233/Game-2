@@ -141,6 +141,10 @@ Voice: Turn the bolt. Then pull.
 == door_early | speaker
 Voice: Not yet. You only just got here.
 
+# Whoever wants to go out while a call is waiting.
+== door_later | speaker
+Voice: Get the phone first.
+
 == yard_ring | radio
 Voice: Hear that? If you can get to a ringing phone, you can get to anybody.
 
@@ -158,7 +162,7 @@ Voice: That's all there is to it.
 Voice: Now turn around. That's what you look like from out here.
 
 == yard_seen | phone
-Voice: Yours is the only light on this bank. They can see it for miles.
+Voice: Leave that lamp on. They can see it for miles.
 Voice: Try the coin return. That's where they leave the truck key.
 
 == yard_ask | radio
@@ -288,7 +292,7 @@ Voice: There's a cage by the window. Read the card.
 Voice: Biscuit. Push the card under his door.
 
 == owen_yes | door
-Owen (whisper): Okay.
+Owen (whisper): Okay. I'll hold the light.
 Owen (whisper): He said to keep my eyes shut till we're outside.
 
 == school_everybody | loudspeaker
@@ -437,6 +441,7 @@ Alice (whisper): Are you still there?
 Voice: I'm right here.
 
 == house_down | local
+Alice: You go first. I don't like anybody behind me on the stairs.
 Alice: Mind the fifth one.
 
 == house_parlor | local
@@ -554,7 +559,7 @@ Ora: Oh, good. So somebody did come.
 Ora: Is he all by himself down there?
 
 == six_phone_c | phone
-Ora: I'm coming down. The stair's gone. You'll have to hold the ladder.
+Ora: He told me to stay put. Well, I'm coming down. Don't you leave him.
 
 == six_empty | local
 Ora: Oh.
@@ -562,7 +567,7 @@ Ora: Well, then he's gone with the man.
 Ora: He said he'd take Amos first. He was so nice about it. He said you'd be along for me.
 
 == catwalk_back | local
-Ora (whisper): Don't turn around, hon. I'll lose my nerve.
+Ora (whisper): Let me hold the light. You go in front. Don't turn around, hon. I'll lose my nerve.
 
 == catwalk_turn | local
 Ora (whisper): I said don't.
@@ -832,10 +837,10 @@ Manny: I'll hold.
 Glen: I'll hold.
 
 == line_seven | headset
-Owen: Is somebody coming?
+Owen (whisper): Is somebody coming?
 
 == line_seven_a | headset
-Owen: Okay.
+Owen (whisper): Okay.
 
 == exchange_sirens | headset
 Voice: Listen to that. The whole valley's gone up the hill.
@@ -845,7 +850,7 @@ Voice: Just us now.
 
 == walk_names | radio
 Voice: Owen Marr.
-Owen: Here.
+Owen (whisper): Here.
 Voice: Alice Dunn.
 Alice: Here.
 Voice: Ora Bell.
@@ -934,7 +939,7 @@ You: Leave it shut.
 You: Open it. That's what we're for.
 
 == out_kit | radio
-Kit: Six people, and every one of them fine. Seven beds, though.
+Kit: Six people, and every one of them fine. One bed too many, though.
 Kit: I never got to train anyone.
 
 ######## The second night and every one after it
