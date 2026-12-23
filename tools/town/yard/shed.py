@@ -260,7 +260,7 @@ class Room:
             self.kind(metal=.7); m.slab((.004,.826,.012),(.010,.0050,.060),"chrome",bevel=.0012); m.pipe([(.004,.826,.040),(.004,.829,.040)],.009,"chrome",10)
         # A paper tag on a wire round the neck.
         self.kind(metal=.4); a = np.linspace(0.,2*np.pi,17); m.pipe(np.stack([np.cos(a)*.0190,.700+.003*np.sin(a*2.),np.sin(a)*.0190],-1),.0008,"iron",3,caps=False)
-        self.kind(); m.slab((.018,.664,-.0465),(.034,.058,.0006),("roller",(.05,.40),(.18,.98)) if k==2 else ("gauze",(.02,.30),(.05,.55)),"plain",axes=turn(.18,-.70 if k==2 else -.62,.10*k-.2)@NORTH,bevel=.0002)
+        self.kind(); m.slab((.012,.663,-.0445),(.034,.058,.0006),("roller",(.05,.40),(.18,.98)) if k==2 else ("gauze",(.02,.30),(.05,.55)),"plain",axes=turn(.20,-.47,.10*k-.2)@NORTH,bevel=.0002)
         m.pose()
         self.lit(2.6 if k==2 else 2.3)
         self.use("Shed")
@@ -318,7 +318,7 @@ class Room:
         old = m.within((-4.690,d[3]+.004,12.76),turn(np.pi*.5+.35))
         dome = lambda q: q*np.array([.92,1.,1.16])
         m.lathe([(.108,.05),(.113,.006),(.128,.004),(.131,.007),(.128,.010),(.117,.016),(.115,.050),(.108,.088),(.090,.119),(.062,.139),(.030,.1485),(.001,.150)],"hat",30,shape=dome,hard=.2,across=.30)
-        for s in (-.030,0.,.030): a = np.linspace(-1.05,1.05,11); m.pipe(np.stack([np.full(11,s),.032+np.cos(a)*(.119-abs(s)*.22),np.sin(a)*.122],-1),np.sin(np.linspace(.15,np.pi-.15,11))*.0065,"hat",7,caps=False)
+        for s in (-.030,0.,.030): a = np.linspace(-1.05,1.05,11); m.pipe(np.stack([np.full(11,s),.037+np.cos(a)*(.119-abs(s)*.22),np.sin(a)*.122],-1),np.sin(np.linspace(.15,np.pi-.15,11))*.0065,"hat",7,caps=False)
         th = np.linspace(-.85,.85,9)		# Peak
         P = np.stack([np.stack([np.sin(th)*r*.92,np.full(9,y),np.cos(th)*r*1.16],-1) for r,y in ((.116,.014),(.150,.004))]); m._quads(P,np.broadcast_to([0.,1.,.2],P.shape),np.broadcast_to([1.,0.,0.],P.shape),m.sheet.at("hat",.5+P[...,0]/.34,.5-P[...,2]/.36)); P2 = P-[0.,.003,0.]; m._quads(P2,np.broadcast_to([0.,-1.,0.],P.shape),np.broadcast_to([1.,0.,0.],P.shape),m.sheet.at("hat",.5+P[...,0]/.34,.5-P[...,2]/.36))
         m.frame = old; self.lit(1.6)
