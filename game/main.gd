@@ -2246,7 +2246,7 @@ func _standby_frame(dt:float) -> void:
 	if shift.options("crt").has("advance"): _watch("advance")
 
 func _exception_logged(number:String,at:float) -> void:
-	items.log.append({"at":shift._clock(at,true),"who":"Line 1","words":"[ "+number+" dialled. Receiver in cradle. See CRT line test. ]","cue":"line_exception"})
+	items.log.append({"at":shift._clock(at,true),"who":"Line 1","words":"[ "+number+" dialed. Receiver in cradle. See CRT line test. ]","cue":"line_exception"})
 	if items.log.size()>250: items.log.pop_front()
 	if documents.active=="notes" and documents.log_voices: documents.refresh_log()
 

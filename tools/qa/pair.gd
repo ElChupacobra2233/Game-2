@@ -87,6 +87,7 @@ func run() -> void:
 	go(.5)
 	check(pair.shown and filed.size()==1 and tones.is_empty(),"No automatic overlap with a field report")
 	check(game.items.log.back().cue=="line_exception" or game.items.log[-2].cue=="line_exception","Recorded on paper")
+	check(game.items.log.any(func(row): return "2174 dialed." in row.words),"Spelled as everywhere else in the county")
 	game.dialogue.clear()
 	game.use("crt")
 	check(game.console.current_options.has("pair"),"Reachable line test")
