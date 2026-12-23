@@ -1,0 +1,204 @@
+{
+ "source": "tools/town/motel_out/sounds.py",
+ "licence": "Original synthesis for this game, no foreign material",
+ "format": "mono, 24000 Hz, OGG Vorbis",
+ "listened": "Judged by measurement and spectrogram only, by nobody's ears",
+ "files": {
+  "bed_cough": {
+   "loop": false,
+   "made": "One weak breath through a wall: noise shaped by a throat, drawn in unevenly, let go with two small catches, nothing above 1 kHz."
+  },
+  "bottle_down": {
+   "loop": false,
+   "made": "Eight kilograms on iron grating: a falling thud of 68 Hz, the dull ring of a full cylinder, bars that answer, and the foot rim that rocks once."
+  },
+  "bottle_ring": {
+   "loop": false,
+   "made": "Only the ring of the steel, begun so softly that no blow is heard."
+  },
+  "bottle_touch": {
+   "loop": false,
+   "made": "The flat of a hand on a full cylinder: a dull pat that the skin damps at once."
+  },
+  "bottle_up": {
+   "loop": false,
+   "made": "The foot rim grinds over a bar and is free, a short ring, a canvas strap that takes the weight."
+  },
+  "breath_catch": {
+   "loop": false,
+   "made": "Air drawn in through a half open mouth and stopped short; noise only, no tone in it."
+  },
+  "chain_rattle": {
+   "loop": false,
+   "made": "A chain across a walkway, lifted and let go: some thirty links, close and then thinner, and two swings against the post."
+  },
+  "chain_slide": {
+   "loop": false,
+   "made": "A door chain drawn along its rail in one pull, dropping out and swinging against the wood twice, all of it dulled by a floor."
+  },
+  "cloth": {
+   "loop": false,
+   "made": "A wool blanket drawn straight and folded once, with the soft push of air under it."
+  },
+  "collar_move": {
+   "loop": false,
+   "made": "The wrench bites and the thread gives in three pulls, a grating of brass on brass in each, then the collar seats."
+  },
+  "collar_stuck": {
+   "loop": false,
+   "made": "The wrench bites, brass creaks under load, nothing turns, and the jaw slips back."
+  },
+  "cup_down": {
+   "loop": false,
+   "made": "China mouth down on folded wool: a soft low push, a trace of glaze, and the wool that gives."
+  },
+  "done_click": {
+   "loop": false,
+   "made": "One small click of metal that is already home."
+  },
+  "door_above": {
+   "loop": false,
+   "made": "The latch, the leaf and the hinge of the door upstairs, and the boards that take a first step, below 800 Hz."
+  },
+  "door_locked": {
+   "loop": false,
+   "made": "The knob turns a little and stops, and the door gives twice against its bolt without opening."
+  },
+  "door_open": {
+   "loop": false,
+   "made": "The latch, a swollen door that comes off its rubber, and a hinge that has had salt air for thirty years, low and slow."
+  },
+  "door_shut": {
+   "loop": false,
+   "made": "A push of air, the leaf against its rubber, the latch behind it: pressed to by the rain and not thrown."
+  },
+  "fir_hum": {
+   "loop": true,
+   "made": "Mains tone of 120 Hz with its overtones, and noise that is let through for a moment twice in every cycle, like arcing behind dirty glass."
+  },
+  "foot_over": {
+   "loop": false,
+   "made": "A rubber sole drags over an iron edge and the weight finds nothing; the grit it pushed off reaches the water later."
+  },
+  "hose_sigh": {
+   "loop": false,
+   "made": "Gas moves in a rubber hose and stops again: soft noise with one hollow place, up and down once."
+  },
+  "ice_drop": {
+   "loop": false,
+   "made": "Four cubes slide off the tray into the bin of the machine, heard through its steel door."
+  },
+  "ice_machine": {
+   "loop": true,
+   "made": "A piston compressor at 29 turns a second with every other stroke weaker, a fan with a bent blade, a loose grille and a slow drip."
+  },
+  "key_back": {
+   "loop": false,
+   "made": "Lifted a finger's width and let go: the ring on its brass hook, the tag against the board, twice more and less."
+  },
+  "key_take": {
+   "loop": false,
+   "made": "A brass key comes off its hook, swings against its tag and is closed in a hand."
+  },
+  "key_turn": {
+   "loop": false,
+   "made": "Five pins ride over the key, a breath of nothing, then the cylinder turns and the bolt goes back."
+  },
+  "knock_soft": {
+   "loop": false,
+   "made": "One knuckle on a floor, and what a ceiling leaves of it: 92, 171 and 288 Hz and a little of the bone."
+  },
+  "old_hiss": {
+   "loop": true,
+   "made": "Thin noise between 2 and 8 kHz with a narrow whistle that wanders and a flutter where the washer gives."
+  },
+  "paper": {
+   "loop": false,
+   "made": "A pad turned to the lamp: short bursts of stiff noise where the sheet buckles."
+  },
+  "phone_ring": {
+   "loop": true,
+   "made": "Two brass gongs struck in turn by a clapper at 20 Hz for two seconds, the coil and the case under them, then four seconds of nothing but the gongs dying away."
+  },
+  "plank_creak": {
+   "loop": false,
+   "made": "Wet wood that sticks to a nail and lets go in jumps, slower towards the end."
+  },
+  "plank_lay": {
+   "loop": false,
+   "made": "The near end of the board on steel, the board pushed over the gap, the far end with one small bounce, and nothing more."
+  },
+  "plank_lift": {
+   "loop": false,
+   "made": "A board drawn off a steel edge, a knock when its end comes free, and a little water that runs from it."
+  },
+  "plank_rock": {
+   "loop": false,
+   "made": "A board that tips: one hollow end and then the other, each with its own pitch, and loose grating that jumps under it."
+  },
+  "rain": {
+   "loop": true,
+   "made": "Dense hits on wet asphalt, a wide hiss off the river and three loose sheets of tin, the wind moving slowly between them."
+  },
+  "rain_door": {
+   "loop": true,
+   "made": "The rain from outside with a doorway around it, and in front of it single drops off the lintel into a puddle on concrete."
+  },
+  "receiver_dead": {
+   "loop": false,
+   "made": "Lifted, the fork pressed twice, only the thin rustle of a capsule without a line, and laid back."
+  },
+  "receiver_down": {
+   "loop": false,
+   "made": "The receiver laid back on its fork, the same springs the other way, and a last trace of both gongs."
+  },
+  "receiver_up": {
+   "loop": false,
+   "made": "The station's own bakelite and fork springs, and the gongs of the case that hum very faintly with it."
+  },
+  "river": {
+   "loop": true,
+   "made": "Low noise that swells slowly, eddies behind the steel legs of the walkway and bubbles which close late."
+  },
+  "slipper": {
+   "loop": false,
+   "made": "An old woman's slipper on wet concrete: a soft pat, then the felt that drags a quarter of a second."
+  },
+  "slipper_deck": {
+   "loop": false,
+   "made": "The same slipper on wet planks over grating: hollow wood under the pat, a little water pressed out, one bar that ticks."
+  },
+  "slipper_iron": {
+   "loop": false,
+   "made": "The same slipper on an iron tread, and the whole stair that sings with it very faintly for a second."
+  },
+  "tag_turn": {
+   "loop": false,
+   "made": "A plastic tag scrapes half round on its nail and lies flat again, the other side out."
+  },
+  "third_step": {
+   "loop": false,
+   "made": "A heavy foot without a shoe on the same planks: more weight and no edge, water that is pressed out, and skin that comes off the wood late."
+  },
+  "valve_open": {
+   "loop": false,
+   "made": "The wheel gives in small steps, and out of nothing a steady flow of gas begins, rises for two seconds and settles."
+  },
+  "valve_shut": {
+   "loop": false,
+   "made": "Three short turns of a dry hand wheel, the leak under it thinner with each and gone with the last."
+  },
+  "valve_sigh": {
+   "loop": false,
+   "made": "The wheel moves a little, and the short breath of gas that stood in the neck comes out."
+  },
+  "valve_stiff": {
+   "loop": false,
+   "made": "A hand strains at a wheel that does not turn: skin, a short creak, let go."
+  },
+  "water_under": {
+   "loop": false,
+   "made": "The river closes over a hollow behind a leg: low bubbles, one slap against steel, a run of small ones."
+  }
+ }
+}
