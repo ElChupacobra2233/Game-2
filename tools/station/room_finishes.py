@@ -290,13 +290,19 @@ def paint():
         side = np.full(s.shape, 9., dtype=F)
         for kind, x, y, *rest in SPOTS[k]:
             if kind == 'plume':
-                # Warm air climbs from the heater and leaves its dust on the wall.
+                # Warm air climbs from the grille in tongues, one from each run of louvres. It
+                # drops its dust where it slows down: thick at the foot, combed out at the top.
                 wide, tall = rest
-                rise = np.clip((up - y) / tall, 0., 1.)
-                bend = .05 * s.noise(.7, .25, 1.3)
-                off = np.abs(along - x + bend) / (wide * (.80 + .35 * rise))
-                body = (1. - fade(.35, 1.15, off)) * (1. - rise)**.9 * (up > y - .05)
-                dirt += .40 * body * (1. + .20 * s.noise(.09, .020, .9, (1., 12.)))
+                comb = s.noise(.085, .022, 1.1, (1., 11.))
+                lean = .040 * s.noise(.9, .24, 1.3)
+                body = np.zeros(s.shape, dtype=F)
+                for a, b, c in ((-.66, .37, .70), (-.02, .47, 1.), (.63, .33, .56)):
+                    rise = np.clip((up - y) / (tall * c), 0., 1.3)
+                    off = np.abs(along - x - a * wide + lean * (.2 + rise)) / (b * wide * (1.05 - .38 * rise))
+                    tongue = (1. - fade(.52, 1.06, off + .06 * comb)) * (1. - fade(.18, 1.04, rise + .09 * comb))
+                    body = np.maximum(body, tongue)
+                foot = np.exp(-np.clip(up - y, 0., 9.) / .10) * (1. - fade(.94, 1.06, np.abs(along - x) / (1.06 * wide) + .02 * comb))
+                dirt += (.52 * body * (1. + .22 * comb) + .22 * foot) * (up > y - .05)
             if kind == 'ghost':
                 wide, tall, clean = rest
                 q = np.maximum(abs(along - x) - wide * .5, abs(up - y) - tall * .5)
