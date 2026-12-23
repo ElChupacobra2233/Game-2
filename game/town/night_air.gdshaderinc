@@ -167,7 +167,14 @@ const vec3 AIR_TORCH = vec3(1.,1.13,1.40);	// Whiter than indoors, where the eye
 vec3 air_torch(vec3 p) {
 	float d = distance(p,torch_at.xyz);
 	float far = min(d,11.);
-	return torch_falling(p)*AIR_TORCH*((1.1+.50*far*far)*(1.-smoothstep(12.,34.,d)));
+	// Round its beam a mirror throws a wide weak light. Outdoors that is the
+	// ground a step ahead of the feet.
+	vec3 to = p-torch_at.xyz;
+	float along = max(dot(to,torch_along.xyz),.001);
+	float aside = length(to-torch_along.xyz*along)/along;
+	float round_ = .075*smoothstep(1.06,.25,aside)*(1.-smoothstep(3.,9.,d));
+	vec3 falls = torch_falling(p)+TORCH_COLOUR*(torch_at.w*round_/((d+TORCH_NEAR)*(d+TORCH_NEAR)));
+	return falls*AIR_TORCH*((1.1+.50*far*far)*(1.-smoothstep(12.,34.,d)));
 }
 
 // The flashlight goes on where the renderer's lamp ends. There it has no shadow.
