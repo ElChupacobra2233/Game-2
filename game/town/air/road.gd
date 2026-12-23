@@ -12,7 +12,7 @@ extends Node3D
 const PIECE := 24.
 const ROW := 2.
 ## The columns of its mesh, metres from the middle.
-const COLUMNS := [0.,1.6,3.05,3.5,4.1,4.8,5.5,6.2,7.,8.2,10.,13.,17.,22.]
+const COLUMNS := [0.,1.6,3.05,3.5,4.1,4.8,5.3,5.8,6.3,6.8,7.3,7.9,8.8,10.4,13.,17.,22.]
 const LEFT := 0
 const RIGHT := 1
 
@@ -110,6 +110,10 @@ func _again(from: float, to: float) -> void:
 func _rough(x: float, y: float) -> float:
 	return sin(x*1.1+sin(y*.7)*1.3)*.5+sin(y*1.7+x*.6+2.)*.3+sin(x*2.9-y*2.3)*.2
 
+## How far from the edge of the asphalt the sod breaks off over a bank.
+func brink(d: float, side: float) -> float:
+	return 3.95+.26*sin(d*.47+side)+.14*sin(d*1.13+2.*side)
+
 ## How high the ground lies over the middle of the road, side metres to the right.
 func section(side: float, d: float) -> float:
 	var a := absf(side)
@@ -134,8 +138,10 @@ func section(side: float, d: float) -> float:
 			beside_ += (.72+.25*wave)*smoothstep(3.2,5.2,out)
 			beside_ += .05*maxf(0.,out-5.2)
 		"bank":
+			# Earth that has slid lies at the foot of the cut, over it the face is steep.
+			var foot := brink(d,side)-1.45
 			beside_ = -.05*minf(out,.9)-.22*smoothstep(.9,1.6,out)
-			beside_ += (1.9+.45*wave)*smoothstep(2.,5.6,out)+.16*maxf(0.,out-5.6)
+			beside_ += (1.9+.45*wave)*(.20*smoothstep(1.6,foot+.45,out)+.70*smoothstep(foot,foot+1.45,out)+.10*smoothstep(foot+1.2,foot+2.8,out))+.16*maxf(0.,out-5.6)
 		"drop":
 			beside_ = -.05*minf(out,1.2)-2.6*smoothstep(1.3,8.,out)-.10*maxf(0.,out-8.)
 		_:
@@ -158,7 +164,7 @@ func _stuff(side: float, d: float) -> Array:
 		grass *= 1.-mud
 	elif sides[k]=="bank":
 		# A cut: bare earth that slides, dead grass hanging over its edge.
-		mud = smoothstep(4.6,5.6,a)*(1.-smoothstep(7.2+wave,8.8+wave,a))*(.80+.2*wave)
+		mud = smoothstep(4.6,5.6,a)*(1.-smoothstep(brink(d,side)+3.45,brink(d,side)+3.95,a))*(.86+.14*wave)
 		grass *= (1.-mud)*.8
 	var lines := 1.
 	for spot in spots:

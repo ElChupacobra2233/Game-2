@@ -1,6 +1,6 @@
 extends "res://ui/options.gd"
 const TITLE = preload("res://ui/title.png")
-var open_town := false	# The night that leaves the station is the one that is played.
+const NIGHT := "SOMEBODY’S COMING"	# The night that leaves the station.
 var help_page:=0
 var in_hall:=false	# The title is seen from the doorway and not from the desk.
 const HAND := preload("res://ui/fonts/Caveat.ttf")
@@ -93,14 +93,27 @@ func night(open:bool) -> void:
 	else: gradient_back()
 	_station_name(41)
 	picture(self,TITLE,Rect2(75,86,450,249))
-	var items := {"night_continue":"Continue"} if open else {}
-	items.merge({"night":"Begin the night","settings":"Settings","help":"Controls","credits":"Credits","quit":"Quit"})
+	label(self,NIGHT,Rect2(80,350,300,24),15,AMBER,MONO)
+	var items := {"night_continue":"Continue","night":"Start over"} if open else {"night":"Begin the night"}
+	items.merge({"settings":"Settings","help":"Controls","credits":"Credits","quit":"Quit"})
 	var y := 382
 	for id in items:
 		var top := y==382
 		button(self,id,items[id],Rect2(67,y,250,42 if top else 40),"menu",22 if top else 20)
 		y += 50 if top else 42
 	label(self,"HEADPHONES RECOMMENDED",Rect2(80,658,430,26),15,PALE,MONO)
+	focus_first()
+
+## The version that ends at the south door says so.
+func part_over() -> void:
+	clear()
+	active = "part"
+	var sheet := Rect2(300,213,680,294)
+	behind(sheet,.45)
+	var p := card(self,sheet,DARK)
+	label(p,"This is as far as this version goes.",Rect2(40,32,600,44),29,CREAM,BOLD)
+	label(p,"Outside are the yard, the truck and six people who are still waiting. They come with the next version.",Rect2(40,90,600,96),22,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	button(p,"back","Back to the title",Rect2(424,218,216,46),"primary",20,true)
 	focus_first()
 
 func _spot() -> Button:
@@ -218,17 +231,19 @@ func pause_menu(manual:bool, retry:bool, time:String, objective:String) -> void:
 	active = "pause"
 	gradient_back()
 	label(self,"B E L L W E T H E R     /     D I S P A T C H",Rect2(80,74,630,25),15,AMBER,MONO)
-	label(self,"SHIFT PAUSED",Rect2(76,110,515,93),78,CREAM,DISPLAY)
-	label(self,time,Rect2(80,222,350,24),18,AMBER,MONO)
+	label(self,"PAUSED" if open_town else "SHIFT PAUSED",Rect2(76,110,515,93),78,CREAM,DISPLAY)
+	# The clocks of that night jump from one minute to another and have no seconds.
+	label(self,time.left(5) if open_town else time,Rect2(80,222,350,24),18,AMBER,MONO)
 	label(self,objective,Rect2(80,252,490,65),21,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
-	var items := {"resume":"Resume","save":"Save shift"}
-	if manual: items["load"] = "Load saved shift"
-	if retry: items["retry"] = "Retry from checkpoint"
-	items.merge({"settings":"Settings","help":"Controls","title":"End shift","quit":"Quit to desktop"})
+	var items := {"resume":"Resume","save":"Save the night" if open_town else "Save shift"}
+	if manual: items["load"] = "Load the saved night" if open_town else "Load saved shift"
+	if retry: items["retry"] = "Back to the last call" if open_town else "Retry from checkpoint"
+	items.merge({"settings":"Settings","help":"Controls","title":"Leave the night" if open_town else "End shift","quit":"Quit to desktop"})
 	var y := 331
 	for id in items:
 		button(self,id,items[id],Rect2(67,y,293,40),"menu",21)
 		y += 42
+	if open_town: label(self,"The night is saved when you leave it.",Rect2(80,y+5,480,26),17,PALE)
 	focus_first()
 
 func help(legends:Dictionary={},page:int=0) -> void:
@@ -236,6 +251,9 @@ func help(legends:Dictionary={},page:int=0) -> void:
 	active = "help"
 	help_page=page
 	var k := Keys.names(Keys.STANDARD) if legends.is_empty() else legends
+	if open_town:
+		_help_tonight(k)
+		return
 	var rows := [
 		[
 			["Walk",k.walk,"Left stick"],
@@ -267,11 +285,10 @@ func help(legends:Dictionary={},page:int=0) -> void:
 			["Pause at equipment",k.pause,"Menu"]
 		]
 	]
-	if open_town: rows = _open_rows(k)
 	behind(Rect2(126,38,1028,644))
 	var p:=card(self,Rect2(126,38,1028,644),DARK)
 	label(p,"CONTROLS",Rect2(42,16,341,72),48,CREAM,DISPLAY)
-	button(p,"help_page|0","On your feet" if open_town else "Around the room",Rect2(500,32,228,45),"amber" if page==0 else "dark",19,true)
+	button(p,"help_page|0","Around the room",Rect2(500,32,228,45),"amber" if page==0 else "dark",19,true)
 	button(p,"help_page|1","At the desk",Rect2(741,32,237,45),"amber" if page==1 else "dark",19,true)
 	label(p,"ACTION",Rect2(45,93,251,25),15,AMBER,MONO)
 	label(p,"KEYBOARD",Rect2(376,93,261,25),15,AMBER,MONO)
@@ -284,40 +301,77 @@ func help(legends:Dictionary={},page:int=0) -> void:
 		label(p,row[2],Rect2(742,y,237,32),17,PALE,MONO)
 		y+=32
 	var tip:="Change keys in Settings. Your shift log always keeps the current task." if page==0 else "The clock runs while you work. Use the terminal to replay calls or wait for reports."
-	if open_town: tip = "Change keys in Settings. What to do next stands in the upper left corner." if page==0 else "All the numbers are in the green book."
 	label(p,tip,Rect2(45,557,727,67),19,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	first=button(p,"back","Back",Rect2(813,570,165,45),"primary",20,true)
 	focus_first()
 
-func _open_rows(k:Dictionary) -> Array:
-	return [
-		[
-			["Walk",k.walk,"Left stick"],
-			["Hurry, outside","Shift","Left stick press"],
-			["Look","Mouse","Right stick"],
-			["Use / lift / put down",k.use+"  or  Left click","A"],
-			["Answer","1–4  or  Wheel","D-pad  +  A"],
-			["Ask him","T","D-pad up"],
-			["Hear the call again",k.turn,"D-pad left"],
-			["What to do next",k.log,"View"],
-			["Flashlight",k.light,"Y"],
-			["Sit / stand at desk",k.seat,"D-pad down"],
-			["Skip current line",k.skip,"X"],
-			["Pause / settings","Esc  or  "+k.pause,"Menu"],
-			["Quick save / load",k.save+"  /  "+k.load,"Pause menu"]
-		],[
-			["Hang up / put away","Esc  or  Right click","B"],
-			["Inspect closely","Hold right click" if holds else "Right click","Left trigger"],
-			["Lower viewpoint",("Hold " if holds else "")+k.lower,"Left stick press"],
-			["Dial","0–9  or  Click","D-pad  +  A"],
-			["Erase digit","Backspace","LB"],
-			["Place call","Enter  or  Call","RB"],
-			["Place or lift a pin","Click","Left stick  +  A"],
-			["Read the map as a list","T","Y"],
-			["Zoom paper","Wheel  or  + / –","LB  /  RB"],
-			["Pan paper","Drag","Right stick"]
-		]
+## The keys of the night that leaves the station. What the first minutes ask for is
+## on one page, in that order. A row: what it does, the keyboard, the controller.
+func _help_tonight(k:Dictionary) -> void:
+	var hold := "Hold" if holds else "Press"
+	var rows := [
+		["Look around",["Mouse"],["R","stick"]],
+		["Walk",[k.forward,"",k.left,"",k.backward,"",k.right],["L","stick"]],
+		["Use what you look at",[k.use,"or","Left click"],["A"]],
+		["Give an answer",["1","","2","","3","or","Wheel","then","Left click"],["↓","D-pad, then","A"]],
+		["Hear the call again",[k.turn],["←","D-pad"]],
+		["Ask him, the man on the phone",[k.help],["↑","D-pad"]],
+		["See what to do next",[k.log],["View"]],
+		["Put a pin in a map, or take it out",["Left click"],["L","stick, then","A"]],
+		["Dial a number",["0","to","9","then","Enter"],["","D-pad and","A","then","RB"]],
+		["Hang up, put away, step back",["Esc"],["B"]],
+		["Stand up or sit down",[k.seat],["↓","D-pad"]],
+		["Flashlight",[k.light],["Y"]],
+		["Skip a line",[k.skip],["X"]],
+		["Pause",[k.pause,"or","Esc"],["Menu"]]
+	] if help_page==0 else [
+		["Look closer",["",hold,"Right click"],["",hold,"LT"]],
+		["Hurry, outside",["",hold,k.hurry],["",hold+" down","L"]],
+		["Bend down",["",hold,k.lower],["",hold+" down","L","inside"]],
+		["Turn around",["Mouse"],["","Press","R"]],
+		["Drive the truck",["",hold,k.forward,"and look where to turn"],["L","stick, and look"]],
+		["Erase a digit",["Backspace"],["LB"]],
+		["Read a paper as plain text",["V"],["Y"]],
+		["Bring a paper closer",["Wheel","or","+","","–"],["LB","","RB"]],
+		["Move a paper",["","Drag with the mouse"],["R","stick"]],
+		["Save the night",[k.save],["","In the pause menu"]],
+		["Load the saved night",[k.load],["","In the pause menu"]]
 	]
+	behind(Rect2(126,38,1028,644))
+	var p := card(self,Rect2(126,38,1028,644),DARK)
+	label(p,"CONTROLS",Rect2(42,16,341,72),48,CREAM,DISPLAY)
+	button(p,"help_page|0","The first minutes",Rect2(500,32,228,45),"amber" if help_page==0 else "dark",19,true)
+	button(p,"help_page|1","Later on",Rect2(741,32,237,45),"amber" if help_page==1 else "dark",19,true)
+	label(p,"IN THE ORDER YOU NEED THEM" if help_page==0 else "GOOD TO KNOW",Rect2(45,93,320,25),15,AMBER,MONO)
+	label(p,"KEYBOARD AND MOUSE",Rect2(376,93,261,25),15,AMBER,MONO)
+	label(p,"CONTROLLER",Rect2(742,93,198,25),15,AMBER,MONO)
+	var y := 124
+	var high := mini(39,434/rows.size())
+	for row in rows:
+		fill(p,Rect2(45,y,936,1),Color("394040"))
+		label(p,row[0],Rect2(45,y,326,high),19)
+		_caps(p,Vector2(376,y+(high-21)/2),row[1])
+		_caps(p,Vector2(742,y+(high-21)/2),row[2])
+		y += high
+	label(p,"You do not have to learn these. Most stand on the screen when you need them." if help_page==0 else
+		"You can change the keys in Settings. The buttons of a controller stay as they are.",Rect2(45,568,700,58),18,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	first = button(p,"back","Back",Rect2(813,577,165,45),"primary",20,true)
+	focus_first()
+
+## Keys as they stand under a goal, see hud.gd. A key, a word, a key and so on.
+func _caps(into:Control,at:Vector2,parts:Array) -> void:
+	for i in parts.size():
+		var words:String = parts[i]
+		if words=="": continue
+		if i%2:
+			var long := BODY.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+2.
+			label(into,words,Rect2(at.x,at.y-2.,long,25),17,PALE)
+			at.x += long+8.
+		else:
+			var wide := maxf(24.,MONO.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+13.)
+			var cap := card(into,Rect2(at.x,at.y,wide,22),Color("22302fee"),3,2)
+			label(cap,words,Rect2(0,1,wide,20),15,AMBER,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+			at.x += wide+8.
 
 func confirm(id:String,question:String,confirm_text:String) -> void:
 	confirm_origin=active
@@ -345,7 +399,7 @@ func credits() -> void:
 	behind(Rect2(212,65,856,590))
 	var p := card(self,Rect2(212,65,856,590),DARK)
 	picture(p,TITLE,Rect2(45,43,250,138)).texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	label(p,"BELLWETHER   /   NIGHT SHIFT",Rect2(48,202,736,50),32,CREAM,DISPLAY)
+	label(p,NIGHT if open_town else "BELLWETHER   /   NIGHT SHIFT",Rect2(48,202,736,50),32,CREAM,DISPLAY)
 	label(p,"A work of fiction set in the Washington Cascades.\n\nCreated in Godot with original models, materials, writing and sound.\nTemporary synthetic voices. Some photographs use generated imagery.\n\nHands    MakeHuman base mesh, CC0\nType      Barlow, Barlow Condensed, IBM Plex Mono and Caveat\nThe licenses are included in the Notices folder.",Rect2(48,264,774,219),20,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	button(p,"back","Back",Rect2(658,511,148,44),"primary",20,true)
 	focus_first()

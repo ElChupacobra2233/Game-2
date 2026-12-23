@@ -28,10 +28,13 @@ SITS = {
     'owen': (dict(look=62., bent=20., drop=16., tilt=6., apart=.05), dict(on='floor', up=.75, bent=26., drop=30., tilt=5., look=10.)),
     'alice': (dict(look=34., bent=30., drop=26., lean=-6., apart=.05), dict(on='chair', bent=34., drop=30., lean=4., apart=.05, hands='lap')),
     'ora': (dict(look=40., bent=12., drop=12., lean=-12., apart=.12), dict(on='chair', bent=14., drop=14., lean=0., apart=.12, hands='lap', tilt=3.)),
-    'sol': (dict(look=44., bent=24., drop=22., lean=-10., apart=.10), dict(on='chair', bent=30., drop=34., lean=26., apart=.14, hands='thighs')),
+    'sol': (dict(look=44., bent=24., drop=22., lean=-10., apart=.10), dict(on='chair', bent=20., drop=15., lean=8., apart=.12, hands='lap')),
     'dell': (dict(look=38., bent=14., drop=10., lean=-16., apart=.17), dict(on='chair', bent=16., drop=18., lean=6., apart=.19, hands='breast')),
     'lyle': (dict(look=52., bent=20., drop=16., lean=-10., apart=.10), dict(on='floor', up=.45, bent=24., drop=26., tilt=-6., look=-8.)),
 }
+
+# with a blanket over his head he hangs it
+BOWED = {'sol': dict(on='chair', bent=30., drop=34., lean=26., apart=.14, hands='thighs')}
 
 
 def seated(who, on):
@@ -53,7 +56,8 @@ def sol_stands():
     p['foot_l'] = (.075, b.foot, .02); p['foot_r'] = (-.115, b.foot, -.03); p['toe_r'] = (-.35, 0., 1.); p['toe_l'] = (.22, 0., 1.)
     p['pelvis'] = (.030, p['pelvis'][1] - .012, 0.)
     j, f = joints(b, p)
-    p['grip_r'] = j['ribs'] + f['ribs'] @ np.array([-.10, -.03, .30]); p['pole_r'] = (-.55, -.85, -.25)
+    # the elbow a little out from his side, so that what hangs over the arm shows from behind
+    p['grip_r'] = j['ribs'] + f['ribs'] @ np.array([-.275, -.075, .275]); p['pole_r'] = (-.80, -.70, -.35)
     return b, p
 
 
@@ -81,14 +85,15 @@ def ora_stands():
 
 
 def dell_stands():
-    """behind the bars, one forearm up before his eyes"""
+    """behind the bars, woken by a light in his face: one forearm across his eyes from the side, its shoulder drawn up, his
+    head turned away behind it"""
     b = PEOPLE['dell']
-    p = standing(b, hips=(6., 2., 0.), loin=(0., 4., 0.), ribs=(6., 8., 0.), neck=(10., 6., 0.), head=(14., 6., 0.),
-                 arm_l=(.22, -.97, .06), fore_l=(.02, -.95, .30))
-    p['foot_l'] = (.17, b.foot, .03); p['foot_r'] = (-.15, b.foot, -.05)
+    p = standing(b, hips=(-3., 2., 0.), loin=(-2., 5., 2.), ribs=(-3., 11., 3.), neck=(9., 10., 0.), head=(13., 10., 5.),
+                 shrug_r=(-.012, .050, .030), shrug_l=(0., .012, .012), arm_l=(.24, -.94, .10), fore_l=(.04, -.88, .48))
+    p['foot_l'] = (.17, b.foot, .05); p['foot_r'] = (-.15, b.foot, -.07)
     j, f = joints(b, p)
-    p['grip_r'] = j['atlas'] + f['head'] @ np.array([.06, .10, .23]); p['pole_r'] = (-1., -.10, .35)
-    p['hand_r'] = (.95, .25, -.05)
+    p['grip_r'] = j['atlas'] + f['head'] @ np.array([.045, .195, .165]); p['pole_r'] = (-1., -.22, .28)
+    p['hand_r'] = (.70, -.62, .02)
     return b, p
 
 

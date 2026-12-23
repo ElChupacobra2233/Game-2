@@ -336,7 +336,8 @@ LIVES = {
     "timecard": dict(old=.0, pulp=.5, rough=.12, slant=2, tint=(.8, .95, 1.12), grime=22.,
                      marks=[("thumb", .90, .955, 62, .9), ("thumb", .085, .93, 56, .6), ("smear", .55, .985, 260, .5)]),
 }
-for _twin, _of in (("carbon_named", "carbon"), ("sol_late", "sol"), ("timecard_late", "timecard")):
+for _twin, _of in (("carbon_named", "carbon"), ("sol_late", "sol"), ("timecard_late", "timecard"),
+                   ("directory_town", "directory")):
     LIVES[_twin] = LIVES[_of]
 
 

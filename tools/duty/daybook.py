@@ -1,5 +1,6 @@
 """Three-part dispatch form, fibreboard and spring clip. --canary prints only
-the second sheet of the set, game/art/duty.png.
+the second sheet of the set, game/art/duty.png, and --evening only the pad that
+lies there in the new night, game/duty/docket_town.png.
 
 The pencil is shared with the hand, including its moving shadow.
 
@@ -36,6 +37,13 @@ ROWS=[
     ('23.47','K.','Leave one line free.','')
 ]
 
+# In the new night Kit never came in. The evening desk took these two in its own
+# hand and went home. No date is printed or stamped, since she writes it herself.
+EVENING=[
+    ('21.15','Works','Low road, 4 in. standing','watch'),
+    ('22.30','Vega','Downtown cleared','10-8')
+]
+
 def carbon_text():
     entries=[]
     for time,who,what,status in ROWS:
@@ -51,7 +59,9 @@ def carbon_text():
             "The space for callbacks is blank on this carbon.\n\n"
             "White   Desk      /      Canary   Sheriff’s Office      /      Pink   Records")
 
-def letterpress():
+def letterpress(evening=False):
+    # The board further down wants the same splinters, however many forms are drawn.
+    dice=np.random.default_rng(582) if evening else rng
     ratio=2
     w,h=1100*ratio,1390*ratio
     W,H=w//2,h//2
@@ -82,12 +92,13 @@ def letterpress():
         line(x,j+207,x,j+214,blue,3)
     line(74,220,155,219,blue,2)
     text(208,118,"BELLWETHER COUNTY",29,'mono',blue)
-    text(208,146,"DISPATCH  •  DUTY LOG",59,'display',black)
+    text(208,146,"DISPATCH  •  CALL NOTES" if evening else "DISPATCH  •  DUTY LOG",59,'display',black)
     text(211,223,"COMMUNICATIONS     /     SHERIFF'S OFFICE",17,'mono',blue)
-    rect(828,134,1040,240,red,3)
-    text(860,141,"NIGHT SHIFT",22,'mono',red)
-    text(851,174,"11/15/97",35,'mono',red)
-    text(840,70,"Form 14   REV. 6/89",17,'mono',blue)
+    if not evening:
+        rect(828,134,1040,240,red,3)
+        text(860,141,"NIGHT SHIFT",22,'mono',red)
+        text(851,174,"11/15/97",35,'mono',red)
+    text(840,70,"Form 12   REV. 6/89" if evening else "Form 14   REV. 6/89",17,'mono',blue)
     line(51,267,1042,267,blue,4)
     for row in [275,325,403,478,553,628]:line(51,row,1042,row,blue,2)
     for x in [51,190,455,859,1042]:line(x,274,x,628,blue,2)
@@ -100,7 +111,15 @@ def letterpress():
         ImageDraw.Draw(key).text((8,0),s,font=face,fill=246,stroke_width=1)
         ink=key.rotate(roll,resample=Image.Resampling.BICUBIC)
         im.paste(pencil,(round((x+dx)*2),round(y*2),round((x+dx)*2)+key.width,round(y*2)+key.height),ink)
-    for i,(t,who,what,status) in enumerate(ROWS):
+    if evening:
+        sys.path.insert(0,str(base/'tools'/'map'))
+        import hands
+        from types import SimpleNamespace
+        sheet=SimpleNamespace(img=im,seed=2130)
+        for i,row in enumerate(EVENING):
+            for x,s in zip((70,207,474,884),row):
+                hands.write(sheet,2*x,2*(367+75*i),s,2*39,'evening','#3b3d44','lm',[.5,-.4][i],2*352 if len(s)>20 else None)
+    for i,(t,who,what,status) in enumerate([] if evening else ROWS):
         y=330+75*i
         lean=[-.6,1.2,-.4,.6][i]
         note(61,y+2,t,44,lean)
@@ -108,13 +127,13 @@ def letterpress():
         note(463,y+3,what,41 if i!=3 else 44,lean)
         note(879,y+3,status,43,lean-1.1)
     # Wax skips on turns. Relief and the final instruction are Kit's own marks.
-    for i in range(113):
+    for i in range(0 if evening else 113):
         def loop(t):
             return (round(1853+119*cos(t)+3*sin(t*3.)),
                     round(1027+56*sin(t)-8*cos(t)+2*cos(t*5.)))
         a=-.97+i*.064
         pp.line([loop(a),loop(a+.065)],fill=red,width=6+(i//5)%3)
-    for first,last in [(951,1479),(1214,1451)]:
+    for first,last in [] if evening else [(951,1479),(1214,1451)]:
         off=0 if first==951 else 7
         pp.line([(v,1223+off+round(sin(v*.017)*1.8+(v-1270)*.009)) for v in range(first,last,4)],
                 fill=pencil,width=4 if not off else 2)
@@ -126,11 +145,11 @@ def letterpress():
         y=690+73*i
         line(51,y,1042,y,faded,2)
     text(54,1309,'WHITE   DESK        CANARY   S.O.        PINK   RECORDS',16,'mono',blue)
-    text(841,1301,'No.   0582',24,'mono',red)
+    text(841,1301,'No.   0307' if evening else 'No.   0582',24,'mono',red)
     im=im.resize((W,H),Image.Resampling.LANCZOS)
     stock=np.asarray(im).astype(np.float32)
     def stain(y,x):
-        return np.asarray(Image.fromarray(rng.standard_normal((y,x),dtype=np.float32)).resize((W,H),Image.Resampling.BICUBIC))
+        return np.asarray(Image.fromarray(dice.standard_normal((y,x),dtype=np.float32)).resize((W,H),Image.Resampling.BICUBIC))
     y,x=np.mgrid[:H,:W].astype(np.float32)
     # Temporary damp and graphite from the duplicate on the back.
     lip=np.minimum(np.minimum(x,W-x),np.minimum(y,H-y))
@@ -154,7 +173,7 @@ def letterpress():
     n-=wet*(11.*np.exp(-((setting-236)/9)**2)+13.*np.exp(-((setting-228)/2.)**2))
     # Keep the paper clean when the pencil is lifted.
     stock+=n[:,:,None]*np.array([.69,.91,1.16],np.float32)
-    Image.fromarray(np.uint8(np.clip(stock,0,255))).save(out/'docket.png',compress_level=7)
+    Image.fromarray(np.uint8(np.clip(stock,0,255))).save(out/('docket_town.png' if evening else 'docket.png'),compress_level=7)
 
 def canary():
     """The second sheet of the set, folded in half to travel. The press gave it
@@ -301,6 +320,9 @@ def clip():
 if __name__=='__main__':
     if '--canary' in sys.argv:
         canary()
+        sys.exit()
+    letterpress(evening=True)
+    if '--evening' in sys.argv:
         sys.exit()
     letterpress()
     canary()

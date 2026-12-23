@@ -27,6 +27,7 @@ uniform bool reflection = false;
 uniform vec3 capture_eye = vec3(.0);
 uniform vec3 plumb = vec3(0.,0.,1.);	// which way the glass itself faces, pane.gd
 uniform float visitor = 0.;	// Somebody stands at the south door, but only in here.
+uniform int wears = 2;	// What the outline in the glass has on its head: nothing, a rain hat, a headset.
 uniform bool task_light = false;
 uniform float rain = .63;
 uniform float flash = .0;
@@ -201,20 +202,44 @@ vec2 screen(vec2 at, vec2 here, float depth) {
 float within(float d, float s) { return smoothstep(-s,s,d); }
 
 // Metres to the outline of whoever sits at the desk, from where her eyes are: a
-// headset, a neck that runs out into round shoulders, arms that lie on the desk.
-// The head hangs a little to one side and one shoulder is lower.
+// head, a neck that runs out into round shoulders, arms that lie on the desk. The
+// head hangs a little to one side and one shoulder is lower. In the new night it is
+// at first not hers. It has the hat of the yellow coat on, and the collar is up.
 float outline(vec2 p) {
 	vec2 q = p+vec2(.055*p.y+.004,-.055*p.x);
-	float a = abs(q.x);
-	float head = (length(q/vec2(.074,.116))-1.)*.082;
-	float cups = length(vec2(a-.082,(q.y+.014)*.74))-.027;
-	float band = max(abs(length(q/vec2(.087,.133))-1.)*.1-.006,-q.y);
-	a = abs(p.x+.006);
+	float side = abs(q.x);
+	float a = abs(p.x+.006);
 	float down = -p.y-.034*p.x;
-	float neck = max(a-.045-.55*max(0.,down-.112),.05-down);
-	vec2 arm = vec2((.150+.40*a-down)*.93,a-.226-.10*max(0.,down-.30))+.085;
+	float head, neck;
+	vec3 coat;	// how broad it is, how far under the eyes it begins, how steeply it falls
+	if (wears==1) {
+		head = (length((q+vec2(0.,.006))/vec2(.069,.113))-1.)*.080;
+		head = min(head,max((length((q-vec2(.003,.015))/vec2(.088,.103))-1.)*.090,-.010-q.y));
+		// Seen from the front the brim falls on both sides, and behind the neck it hangs
+		// lowest. The post of the window may cover one side: the other is still a hat.
+		float far = side/(q.x>0. ? 1.10 : 1.);
+		float bend = max(0.,far-.10);
+		float up = .030-.62*max(0.,far-.062)-2.4*bend*bend;
+		float low = -.078+.52*max(0.,far-.092);
+		vec2 felt = vec2(far-.153,abs(q.y-.5*(up+low))-.5*(up-low))+.008;
+		head = min(head,length(max(felt,vec2(0.)))+min(max(felt.x,felt.y),0.)-.008);
+		neck = max(a-.076-.30*max(0.,down-.100)-.05*max(0.,.125-down),.100-down+.22*a);
+		coat = vec3(.246,.150,.42);
+	} else if (wears==0) {
+		head = (length(vec2(q.x/(.0785-.0185*smoothstep(0.,.115,-q.y)),(q.y-.003)/.121))-1.)*.080;
+		head = min(head,(length(vec2(side-.073,q.y+.010)/vec2(.009,.024))-1.)*.009);
+		neck = max(a-.051-.52*max(0.,down-.126),.05-down);
+		coat = vec3(.212,.158,.42);
+	} else {
+		head = (length(q/vec2(.074,.116))-1.)*.082;
+		head = min(head,length(vec2(side-.082,(q.y+.014)*.74))-.027);
+		head = min(head,max(abs(length(q/vec2(.087,.133))-1.)*.1-.006,-q.y));
+		neck = max(a-.045-.55*max(0.,down-.112),.05-down);
+		coat = vec3(.226,.150,.40);
+	}
+	vec2 arm = vec2((coat.y+coat.z*a-down)*.93,a-coat.x-.10*max(0.,down-.30))+.085;
 	float body = length(max(arm,vec2(0.)))+min(max(arm.x,arm.y),0.)-.085;
-	return min(min(min(head,cups),band),min(max(neck,down-.24),body));
+	return min(head,min(max(neck,down-.24),body));
 }
 
 // The room as the glass gives it back. What burns in there is far brighter than

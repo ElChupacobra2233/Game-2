@@ -187,12 +187,27 @@ def oilskin(b, p, h, long=1.075, hood=True, ease=1.16, wide=1.25, sleeve=1., shu
         c.doubled('hood_m', 'face', .025, 3.)
     x = c.place(wd.lay_coat(m, None, j=joints(b, p)[0], panels=P))
     ties = wd.snaps(c, m, np.linspace(.12, long * .72, 6))
-    for k in shut:                          # a cuff that he holds shut from the inside
-        n = 'sleeve_' + k
-        w = np.linspace(.01, m['wrist'] - .008, 9)
-        a, d = c.at(n, [(q, m['sleeve'] - .012) for q in w]), c.at(n, [(-q, m['sleeve'] - .012) for q in w])
-        ties = np.r_[ties[0], np.stack([a, d], 1)], np.r_[ties[1], np.full(len(a), .010)]
-    return c, x, ties, None
+    held = []
+    for k_ in shut:                         # a cuff whose end he holds in his fist, from the inside
+        n = 'sleeve_' + k_
+        w = np.linspace(-(m['wrist'] - .008), m['wrist'] - .008, 21)
+        a = np.array(c.at(n, [(q, m['sleeve'] - .010) for q in w]))
+        held.append((k_, a, np.linspace(-np.pi, np.pi, 21)))
+    if not held:
+        return c, x, ties, None
+
+    def there(q):
+        """where the cuffs are in a pose"""
+        j_, _ = joints(b, q)
+        out_ = []
+        for k_, a, w in held:
+            d = unit(np.asarray(q.get('hand_' + k_, j_['wrist_' + k_] - j_['elbow_' + k_]), float))
+            u = unit(np.cross(d, [.3, .2, 1.])); v = np.cross(d, u)
+            r = .017 + .007 * np.sin(5 * w)
+            out_.append(j_['wrist_' + k_] + d * .128 * b.k + (r * np.cos(w))[:, None] * u + (r * np.sin(w))[:, None] * v + d * (.006 * np.sin(3 * w))[:, None])
+        return np.concatenate(out_)
+    i = np.concatenate([a for _, a, _ in held])
+    return c, x, ties, lambda x_, p_, q_: (i, x_[i] if p_ is q_ else there(p_), there(q_))
 
 
 def slacks(b, p, h, ease=1.):
@@ -243,7 +258,8 @@ def worn(who, pose, what, sizes=(.024, .0125), cut=(), wet=(), steps=14, B=3e-5,
 # What has been cut for whom
 JACKET = ('owen', 'owen_crouches', 'oilskin'), dict(cut=(('long', .62), ('hood', True), ('ease', 1.30), ('wide', 1.26), ('sleeve', 1.14), ('density', .42), ('tight', .90), ('brim', -.026)), steps=18, pad=.012, B=1.7e-5)
 LYLE_COAT = ('lyle', 'lyle_stands', 'oilskin'), dict(cut=(('long', 1.05), ('hood', False), ('ease', 1.24), ('wide', 1.42), ('sleeve', 1.19), ('shut', 'l'), ('density', .62)), steps=14, pad=.022, B=4.2e-5)
-DELL_COAT = ('dell', 'dell_stands', 'oilskin'), dict(cut=(('long', .90), ('hood', False), ('ease', 1.10), ('wide', 1.08), ('sleeve', 1.17), ('shut', 'r'), ('density', .50)), steps=16, pad=.022, B=6e-5)
+SOL_COAT = ('sol', 'sol_stands', 'oilskin'), dict(cut=(('long', 1.20), ('hood', False), ('ease', 1.20), ('wide', 1.36), ('sleeve', 1.17), ('shut', 'lr'), ('density', .60)), steps=14, pad=.020, B=3.4e-5)
+DELL_COAT = ('dell', 'dell_stands', 'oilskin'), dict(cut=(('long', .92), ('hood', False), ('ease', 1.13), ('wide', 1.08), ('sleeve', 1.13), ('shut', 'lr'), ('density', .50)), steps=18, pad=.020, B=3e-5)
 
 
 # The woman in the cardigan. The patterns, the body and the chair are those of tools/storm/figure/seated.py:

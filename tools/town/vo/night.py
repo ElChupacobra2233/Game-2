@@ -64,13 +64,42 @@ SPELLING = {
     "Vega": "Vayga", "Amos": "Aimus", "Loomis": "Loomiss", "Tomás Ríos": "Tomas Reeohss", "Romero": "Rohmero",
     r"\bhon\b": "hun", "rabbit live": "rabbit liv", "used to it": "yoost to it",
     "made it in to": "made it in, to", "It says me": "It says, me",
+    "I'm not lying": "I'm nott lying",  # He leans on that word.
+    "oh oh oh nine": "oh. Oh. Oh. Nine", "road's under all": "road's under, all",  # So that they can be counted.
 }
-# A few of the trainer's lines have a pace, a share of the melody, a register and a lowest note of their own.
+# A few lines have a pace, a share of the melody, a register and a lowest note of their own, some also a note to end on.
 OWN = {
     "t_owen_told_0": (1.08, 1., 1.04, -4.),  # Friendly, a little pleased, and no darker than anything before it.
     "t_owen_way_0": (1.16, .95, 1.02, -4.5),  # Quick, ordinary, kind.
+    "t_intro_room_1": (1.1, .95, 1.03, -4.5),  # In passing, as if it were nothing.
     "t_intro_light_0": (.95, .6, 1., -3.5),  # Plain and close. It also stands alone in silence, in the last scene.
+    "t_intro_there_0": (.95, 1., 1.03, -3.5),  # He is pleased. So does this one.
+    "t_owen_go_0": (.96, .8, 1., -5.),  # Calm. He takes his time over the first word.
+    "t_line_hold_4_0": (.9,),
+    # Next door, low, to somebody who has come up behind them. Nobody is frightened.
+    "t_room_owen_0": (.95, 1., 1., -5., 4.),  # He really wants to know.
+    "t_room_alice_0": (1., 1., .97, -5.),  # Friendly, and quite clear in her head.
+    "t_room_ora_0": (.95, 1., .97, -5., 2.),  # Kind. She waits for the answer.
+    "t_room_sol_0": (.95, .7, .96, -4.5),  # Dry.
+    "t_room_dell_0": (.96, 1.1, .96),  # Stubborn, he goes all the way down.
+    "t_room_lyle_0": (1., .75, .98, -4.5),  # A plain fact.
 }
+# The word somebody leans on where the reader does not: the second it is spoken at, and semitones.
+LEAN = {"t_room_ora_0": (.87, 3.4)}
+# How much air there is in a low voice.
+AIR = {"Dell": .035, "Sol": .05, "Lyle": .03}
+# Close and quiet, the lights have just gone out.
+QUIET = {"t_intro_light_0", "t_intro_there_0"}
+# A smile draws the lips back, and the mouth gets a little shorter.
+SMILE = {"t_intro_there_0": 1.035}
+# Names, numbers and places that were misheard. Every sentence is read alone and ends with its last sound.
+CLEAR = {f"t_{key}" for key in """school_roll_7 tape_school_1 walk_owen_0 walk_ora_0 kit_first_0 kit_last_0 kit_second_1
+    court_2_0 count_five_0 school_find_2_0 line_hold_4_0 intro_first_2
+    intro_room_0 intro_speaker_1_0 intro_notyet_1 intro_notyet_2 desk_owen_b_0 desk_cable_0 desk_sheet_1_0
+    catwalk_there_0 house_there_3_0 shed_2_0 six_2_0 pin_wrong_0 dell_pin_1_0 ride_school_0 ride_ora_out_0
+    school_everybody_0 sheet_full_1 out_you_2_0""".split()}
+# Seconds between two sentences, where a line has pauses of its own.
+RESTS = {"t_intro_room_1": (.30,), "t_owen_go_0": (1.05, .62, .80), "t_kit_second_0": (.15, .15, .15, .42, .42, .42)}
 # Seconds between two sentences.
 PAUSE = {"Voice": .58, "Owen": .44, "Lyle": .42, "Alice": .36, "Tomas": .36}
 LEVEL = -16.5  # Of the speech itself, as in the recordings the game already has.
@@ -137,16 +166,19 @@ def read(studio, scene, line, words):
     who = line["speaker"]
     texts = re.split(r"(?<=[.?!]) ", words)
     asks = [wants_answer(line, text) for text in texts]
-    if not any(asks) and (who != "Voice" or len(texts) == 1):
+    clear, alone = line["id"] in CLEAR, line["id"] in CLEAR or line["id"] in RESTS
+    if not any(asks) and not alone and (who != "Voice" or len(texts) == 1):
         whole = studio.take(scene, dict(line, say=words))
         if len(stops(whole)) >= len(texts) - 1:
             return whole
     out = []
-    for text, asking in zip(texts, asks):
-        x = question(studio, line, text) if asking else studio.take(scene, dict(line, say=text))
+    rests = RESTS.get(line["id"], ()) + (PAUSE.get(who, .31),) * len(texts)
+    for text, asking, rest in zip(texts, asks, rests):
+        x = (question(studio, line, text) if asking else closed(studio, line, text) if clear
+             else studio.take(scene, dict(line, say=text)))
         start, end = edges(x)
         x = x[max(0, start - round(.03 * d.SR)):end + round(.05 * d.SR)]
-        out += [x * d.ramp(np.arange(len(x)) / d.SR, .012, .045), d.zero(PAUSE.get(who, .31))]
+        out += [x * d.ramp(np.arange(len(x)) / d.SR, .012, .045), d.zero(rest)]
     return np.concatenate(out[:-1])
 
 
@@ -160,12 +192,58 @@ def breathed(line):
     return line["speaker"] in ("Owen", "Woman") and line["delivery"] == "whisper"
 
 
-def question(studio, line, text):
-    """The reader lets a question fall. Before an "or" he has to stay up, and there he is cut off."""
+def timed(studio, line, text):
+    """The reading together with the moments at which its sounds begin and end."""
     _, speed, blend = actors.performance("c2_", line)
     voice = sum(studio.tts.voices[name] * share for name, share in blend.items())
+    x, _, sounds = studio.tts.create_timed(text, voice, speed=speed, lang="en-us", sentence_pause=0.)
+    return x.astype(float), sounds
+
+
+def closed(studio, line, text):
+    """One sentence that ends with its last sound. The reader likes to let a hiss or a hum follow, and swallows a t."""
+    x, sounds = timed(studio, line, text)
+    sounds = [sound for sound in sounds if sound.phoneme not in "ˈˌː.,?!… "]
+    first, last = sounds[0], sounds[-1]
+    t = np.arange(len(x)) / d.SR
+    pitch = pm.Sound(x, d.SR).to_pitch_ac(time_step=.005, pitch_floor=62., pitch_ceiling=480.)
+    sung = pitch.xs()[pitch.selected_array["frequency"] > 0]
+    if first.phoneme == "f":  # He hums it like a v. Air instead, and as much of it as survives the line.
+        level = loudness(d.band(x, 80, 1000))
+        vowel = t[np.argmax(level > .5 * level.max())]
+        front = np.interp(t, [vowel - .035, vowel + .005], [1., 0.])
+        lips = d.noise(t, 900, 7000) * d.shape(t, [0., max(.01, vowel - .11), vowel - .03, vowel + .01], [0., .4, 1., 0.])
+        x = x * (1. - front) + .4 * shade(x, [700., 1400.], [-50., 0.]) * front + .17 * level.max() * lips
+    if last.phoneme in "ptk":
+        level = loudness(x)
+        level[t > last.start] = 0.
+        peak = np.argmax(np.where(t > last.start - .22, level, 0.))
+        shut = t[peak + np.argmax(level[peak:] < .45 * level[peak])]  # The mark comes late, the vowel is over before it.
+        loud = np.sqrt(np.mean(x[(t > shut - .10) & (t < shut)]**2))
+        x = x[:round(shut * d.SR)] * np.interp(t[:round(shut * d.SR)], [shut - .014, shut], [1., 0.])
+        s = d.ticks(.075)
+        low, high, much = {"p": (450, 2300, .30), "t": (1900, 5200, .55), "k": (1300, 3600, .36)}[last.phoneme]
+        puff = d.noise(s, low, high) * np.exp(-s / .017) * d.ramp(s, .001, .03)
+        if line["speaker"] == "Voice":  # He never hisses.
+            low, high, much = 2300, 6200, .273
+        return np.concatenate((x, d.zero(.062), puff * much * loud))
+    if last.phoneme in "szʃʒfθ":
+        hiss = loudness(d.band(x, 1700, 8000))
+        peak = np.argmax(np.where(t > last.start - .16, hiss, 0.))
+        over = t[min(len(t) - 1, peak + np.argmax(np.append(hiss[peak:], 0.) < .3 * hiss[peak]))]
+        thin = shade(x, [350., 900.], [-50., 0.])
+        away = np.interp(t, [t[peak] - .02, t[peak] + .02], [0., 1.])
+        return (x * (1. - away) + thin * away) * np.interp(t, [over, over + .045], [1., 0.])
+    after = sung[-1] - .012
+    dull = shade(x, [700., 1700.], [0., -50.])
+    away = np.interp(t, [after, after + .016], [0., 1.])
+    return (x * (1. - away) + dull * away) * np.interp(t, [after + .03, after + .13], [1., 0.])
+
+
+def question(studio, line, text):
+    """The reader lets a question fall. Before an "or" he has to stay up, and there he is cut off."""
     for more in (", or what?", "... or what?"):
-        x, _, spoken = studio.tts.create_timed(text[:-1] + more, voice, speed=speed, lang="en-us", sentence_pause=0.)
+        x, spoken = timed(studio, line, text[:-1] + more)
         mark = [sound for sound in spoken if sound.phoneme in ",…."][-1]
         start, end = round((mark.start - .04) * d.SR), round((mark.end + .06) * d.SR)
         level = loudness(x) / np.percentile(loudness(x), 95)
@@ -205,11 +283,11 @@ def melody(x, share, register=1., lowest=-99.):
     return tune(x, change, .7 if lowest < -90 else .5)  # The lowest notes are the ones to be lifted.
 
 
-def rise(x):
+def rise(x, by=3.2):
     """Whoever wants a yes or a no goes up at the end."""
     def change(at, hz):
         middle, end = np.exp(np.mean(np.log(hz))), np.median(hz[-6:])
-        goal = middle * 2**(3.2 / 12)
+        goal = middle * 2**(by / 12)
         if end >= goal:
             return hz
         turn = np.interp([at[-1] - .34, at[-1] - .20], at, hz)
@@ -221,6 +299,12 @@ def rise(x):
     return tune(x, change)
 
 
+def lean(x, second, by):
+    """Put weight on the word that is spoken at this moment."""
+    x = tune(x, lambda at, hz: hz * 2**(by / 12 * np.exp(-((at - second) / .085)**2)))
+    return x * d.db(1.5 * np.exp(-((np.arange(len(x)) / d.SR - second) / .11)**2))
+
+
 def steady(x, *manner):
     """He keeps the same distance, the same tone and all the time in the world."""
     x = melody(x, *(manner or (.74,)))
@@ -228,6 +312,18 @@ def steady(x, *manner):
     even = (level / np.percentile(level, 80)).clip(.12, None)**-.34
     x = x * ndimage.gaussian_filter1d(even, .03 * d.SR)
     return x + .30 * d.band(x, 150, 420)  # Close to the ear.
+
+
+def shade(x, hz, gain):
+    """More of this and less of that, and nothing moves in time."""
+    f = np.fft.rfftfreq(len(x), 1. / d.SR).clip(20.)
+    return np.fft.irfft(np.fft.rfft(x) * d.db(np.interp(np.log(f), np.log(hz), gain)), len(x))
+
+
+def low(x, air):
+    """Under the breath. The voice gives less, so the top of it goes first, and air comes in."""
+    breath = d.noise(np.arange(len(x)) / d.SR, 1500, 5800) * loudness(x, .012)
+    return shade(x, [90., 260., 900., 2200., 5200.], [1., 2., 0., -3., -4.5]) + air * breath
 
 
 def hushed(x, voiced=.03):
@@ -264,27 +360,43 @@ def act(studio, scene, line):
     words = spoken(line)
     shh = words.startswith("Shh. ")
     pace, *manner = OWN.get(line["id"], (1.,))
+    smile = SMILE.get(line["id"], 1.)
     speed, blend = actors.ACTORS[who]
     try:
-        actors.ACTORS[who] = speed * pace, blend
+        actors.ACTORS[who] = speed * pace / smile, blend
         raw = read(studio, scene, line, words.removeprefix("Shh. "))
     finally:
         actors.ACTORS[who] = speed, blend
-    if who in SIZE:
-        raw = signal.resample(raw, round(len(raw) / SIZE[who]))
+    size = SIZE.get(who, 1.) * smile
+    if size != 1.:
+        raw = signal.resample(raw, round(len(raw) / size))
     if who == "Child":
         # The same word twice. Once he says it. Once it is only repeated, level and without a breath.
         x = d.norm(mix.perform(scene, dict(line, delivery=""), raw))
         return melody(x, .15) if delivery == "here_last" else x + .10 * hushed(x, 0.)
     x = mix.perform(scene, dict(line, delivery="" if breathed(line) else delivery), raw)
+    if manner and who != "Voice":
+        x = melody(x, *manner[:3])
+        if len(manner) > 3:
+            x = rise(x, manner[3])
+    if line["id"] in LEAN:
+        x = lean(x, *LEAN[line["id"]])
     if breathed(line):
-        x = hushed(x)
+        # If he wants to know, there is a little voice in the last word.
+        t = (np.arange(len(x)) - edges(x)[1]) / d.SR
+        x = hushed(x, .03 + (1. if manner else 0.) * ((t + .5) / .26).clip(0, 1))
     elif who == "Voice":
+        if smile != 1.:
+            manner[1] /= smile
         x = steady(x, *manner)
+        if line["id"] in QUIET:
+            x = low(x, .03)
     elif who == "Kit" and line["channel"] == "phone":
         x = shiver(x)
     elif who == "Alice":
         x = aged(x)
+    if manner and who != "Voice" and not breathed(line):
+        x = low(x, AIR.get(who, .07))
     if shh:
         x = np.concatenate((d.zero(.06), .55 * hush(), d.zero(.31), x))
     return d.norm(x)
@@ -331,6 +443,11 @@ def room(x):
     return finish(d.wet(d.band(x, 84, 9300), .0117, .13), -18.)
 
 
+def wool(x):
+    """An arm's length off, under a blanket, the face to the wall. All that comes back is the wall."""
+    return finish(d.wet(shade(x, [900., 3000., 7000.], [0., -1., -4.]), .0031, .11), -19.5)
+
+
 def door(x):
     """Wood takes the edges off. What is left of them comes through the gap below."""
     x = d.band(x, 95, 1150, 1) + .33 * d.band(x, 1150, 5200, 1)
@@ -342,7 +459,7 @@ def hall(x, delivery):
     x = d.band(x, 190, 3100, 2)
     if delivery == "here_left":
         return finish(wire.room(d.wet(x, .053, .30), 1.9, 1.3, 1700., .031), -21.)
-    x = wire.room(d.wet(x[::-1], .053, .30), 1.9, 1.3, 1700., .031)[::-1]
+    x = wire.room(d.wet(x[::-1], .053, .30), 1.9, .4, 1700., .031)[::-1]  # More echo, and nobody understands the word.
     t = np.arange(edges(x)[1] + round(.02 * d.SR)) / d.SR
     return finish(np.concatenate((x[:len(t)] * d.ramp(t, .5, .03), d.zero(.5))), -21.)  # And after it nothing at all.
 
@@ -366,9 +483,12 @@ def carry(scene, line, x):
     if who == "Voice":
         if scene == "c2_t_tape_school":  # The loudspeaker in the hall, heard through a telephone.
             x = d.norm(his("loudspeaker", x))
-        return his(channel, x)
+        return his(channel, x) * d.db(-2. if line["id"] in QUIET else 0.)
+    if who == "You" and channel == "speaker":  # She sits before it and says it into the room.
+        return room(x)
     if channel in ("local", "door", "headset"):
-        return {"local": room, "door": door, "headset": headset}[channel](x) * d.db(air)
+        beside = wool if scene.startswith("c2_t_room_") else room
+        return {"local": beside, "door": door, "headset": headset}[channel](x) * d.db(air)
     if who == "Kit" and channel == "phone":
         x = drowned(x)
     if who == "Cal" and "_open_" in scene:  # At home there is no bus round him.
@@ -377,7 +497,9 @@ def carry(scene, line, x):
 
 
 def made(line):
-    parts = [line, spoken(line), actors.ACTORS[line["speaker"]], *OWN.get(line["id"], ())]
+    key = line["id"]
+    parts = [line, spoken(line), actors.ACTORS[line["speaker"]], *OWN.get(key, ()), *LEAN.get(key, ()),
+             *RESTS.get(key, ()), *(["clear"] if key in CLEAR else []), *(["quiet"] if key in QUIET else []), *([SMILE[key]] if key in SMILE else [])]
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 

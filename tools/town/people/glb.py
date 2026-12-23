@@ -9,6 +9,7 @@ tint    colour of the cloth here as on a screen, 1 is as dyed
 open_   share of the half space over the face that nothing of the figure hides
 see     nine numbers: which way the light can come from (cloth_sees() in cloth.gdshaderinc)
 breath  how far it goes with a breath, metres
+edge    metres to the two nearest borders of a whole piece, for a stripe woven into it. 0: none
 """
 import json
 import struct
@@ -80,7 +81,7 @@ class Model:
     def __init__(s, made_by='tools/town/people'):
         s.nodes, s.by = [], made_by
 
-    def add(s, node, stuff, p, n, f, t=None, uv=None, tint=1., open_=1., see=None, breath=None, at=(0, 0, 0)):
+    def add(s, node, stuff, p, n, f, t=None, uv=None, tint=1., open_=1., see=None, breath=None, at=(0, 0, 0), edge=None):
         """at: the pivot of the node, for what moves"""
         k = len(p)
         n = normals(p, f) if n is None else n
@@ -91,7 +92,7 @@ class Model:
         see = np.c_[see, np.zeros((k, 3)) if breath is None else breath]
         if uv is None:                      # good enough for what has no weave to show
             uv = np.stack([p[:, 0] - .7 * p[:, 2], p[:, 1]], 1)
-        s.nodes.append(dict(name=node, stuff=stuff, p=np.asarray(p, float) - at, n=n, f=np.asarray(f, int), t=t, uv=uv, tint=np.c_[full(tint, 3), np.broadcast_to(open_, k)], see=see, at=at))
+        s.nodes.append(dict(name=node, stuff=stuff, p=np.asarray(p, float) - at, n=n, f=np.asarray(f, int), t=t, uv=uv, edge=np.zeros((k, 2)) if edge is None else edge, tint=np.c_[full(tint, 3), np.broadcast_to(open_, k)], see=see, at=at))
         return s
 
     def count(s):
@@ -122,7 +123,7 @@ class Model:
             prims = []
             for n in parts:
                 at = dict(POSITION=put(f4(n['p']), 5126, 'VEC3', mm=True), NORMAL=put(f4(n['n']), 5126, 'VEC3'), TANGENT=put(f4(n['t']), 5126, 'VEC4'),
-                          TEXCOORD_0=put(f4(n['uv']), 5126, 'VEC2'), TEXCOORD_1=put(f4(n['uv'] * 0), 5126, 'VEC2'),
+                          TEXCOORD_0=put(f4(n['uv']), 5126, 'VEC2'), TEXCOORD_1=put(f4(n['edge']), 5126, 'VEC2'),
                           COLOR_0=put((n['tint'].clip(0, 1) * 65535 + .5).astype('<u2'), 5123, 'VEC4', norm=True))
                 for i in range(6):
                     at['TEXCOORD_%d' % (i + 2)] = put(f4(n['see'][:, 2 * i:2 * i + 2]), 5126, 'VEC2')

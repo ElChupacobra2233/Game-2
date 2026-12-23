@@ -11,7 +11,7 @@ const ROWS := [
 		["subtitles","Speech captions"],
 		["caption_size","Caption size",18,34,1]
 	],[
-		["brightness","Exposure",.65,1.8,.05],
+		["brightness","Brightness",.65,1.8,.05],
 		["fullscreen","Full screen"],
 		["limit","Frame limit",["Off","30","40","60","90","120","144"]],
 		["drawn","3D resolution",["Automatic","100%","90%","80%","70%","60%"]],
@@ -42,6 +42,9 @@ const ROWS := [
 		["pace","Time passes while you sit still"]
 	],[]
 ]
+## These have nothing to do in the night that leaves the station. Its clock never
+## runs, it jumps, and nobody calls after it.
+const OLD_NIGHTS := ["after_hours","pace"]
 const HINTS := {
 	"master":"Sets the level of every sound in the station.",
 	"speech":"Adjusts callers, tape recordings and dispatch radio voices.",
@@ -75,12 +78,30 @@ const HINTS := {
 	"pace":"Any movement brings the clock back to normal speed.",
 	"contrast":"Larger prompts on a dark background, and papers without shadows."
 }
+## The same in the night that leaves the station, where something else is true.
+const TONIGHT := {
+	"master":"Sets the level of every sound.",
+	"speech":"Adjusts his voice, the callers and everybody you meet.",
+	"ambience":"Adjusts the storm, the water, everything that hums, and the music.",
+	"effects":"Adjusts the telephones, your footsteps, knocks and everything you touch.",
+	"msaa":"Smooths jagged edges.",
+	"reflections":"Show the room reflected in the wet windows and floor of the station.",
+	"field":"A wider angle shows more of what is around you.",
+	"hands":"Show your hands at the telephones and on the map.",
+	"hold":"For hurrying, bending down, looking closer and driving. Off: press once to start, once more to stop.",
+	"flash_reduce":"Soften lightning and flickering lights.",
+	"physical":"Turn off for a larger keypad and a flat map in place of the ones on the desk.",
+	"stay":"Keeps what to do next large until it is done. Needs “Show current task” as well."
+}
 const FPS := [0,30,40,60,90,120,144]
 const DRAWN := [0.,1.,.9,.8,.7,.6]
 const KEY_PAGE := 4
+const SAMPLE := "Desk, this is County. Can you hear me?"
+const SAMPLE_TONIGHT := "Stay on the line with me. Somebody’s coming."
 const STRIP := Color("111918")
 const SURFACE := Color("182220")
 const DEPTH := preload("res://ui/depth.gdshader")
+var open_town := false	# The night that leaves the station is the one that is played.
 var plain := false	# High contrast.
 var holds := true	# Off for whoever presses once to start and once to stop.
 var film := 0.	# Grain for whatever is held up to the eyes, see film.gdshaderinc.
@@ -97,6 +118,10 @@ var tab_controls:Array[Button]
 var widgets:Dictionary
 var default_button:Button
 var done_button:Button
+var column := 7	# Keys one below the other.
+
+func rows_of(page:int) -> Array:
+	return ROWS[page].filter(func(row): return not open_town or row[0] not in OLD_NIGHTS)
 
 ## Whoever reads a page has the eyes on it. The room behind goes out of focus.
 func behind(page:Rect2,level:float=.62) -> void:
@@ -127,6 +152,8 @@ func intercept(event:InputEvent) -> bool:
 			if event is InputEventKey:
 				var code:=Keys.physical(event)
 				if code in [KEY_ESCAPE,KEY_ENTER,KEY_KP_ENTER]: finish_capture()
+				elif open_town and Keys.allowed(code) and Keys.refusal(options_data.keys_map,capture_key,code)!="":
+					capture_note.text=Keys.refusal(options_data.keys_map,capture_key,code)
 				elif Keys.allowed(code): command.emit("assign|"+str(code))
 				else: capture_note.text="That key is reserved. Try a letter or function key, or cancel with Esc or B."
 			elif event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_B]:
@@ -176,8 +203,9 @@ func settings(prefs:Dictionary,page:int=0) -> void:
 		_key_page(left,prefs.keys_map)
 	else:
 		var i:=0
-		for row in ROWS[category]:
-			var y:=93+i*(42 if ROWS[category].size()>8 else 48)
+		var list:=rows_of(category)
+		for row in list:
+			var y:=93+i*(42 if list.size()>8 else 48)
 			label(left,row[1],Rect2(340,y,319,45),21,CREAM)
 			var id:String=row[0]
 			var node:Control
@@ -196,7 +224,7 @@ func settings(prefs:Dictionary,page:int=0) -> void:
 			i+=1
 	if category==0:
 		preview=card(left,Rect2(341,393,724,77),Color("0a100f"),3,2)
-		preview_text=label(preview,"Desk, this is County. Can you hear me?",Rect2(8,0,708,77),int(prefs.caption_size),CREAM,BOLD,HORIZONTAL_ALIGNMENT_CENTER,true)
+		preview_text=label(preview,SAMPLE_TONIGHT if open_town else SAMPLE,Rect2(8,0,708,77),int(prefs.caption_size),CREAM,BOLD,HORIZONTAL_ALIGNMENT_CENTER,true)
 	else: preview_text=null
 	detail=label(left,"",Rect2(340,476,729,58),18,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	fill(left,Rect2(23,538,1044,1),Color("4d5550"))
@@ -217,13 +245,13 @@ func _connect_focus() -> void:
 	for i in nodes.size():
 		var c:Control=nodes[i]
 		var tab:Button=tab_controls[category]
-		var top:=i==0 or (category==KEY_PAGE and i==7)
-		var bottom:=i==nodes.size()-1 or (category==KEY_PAGE and i==6)
+		var top:=i==0 or (category==KEY_PAGE and i==column)
+		var bottom:=i==nodes.size()-1 or (category==KEY_PAGE and i==column-1)
 		c.focus_neighbor_top=c.get_path_to(tab if top else nodes[i-1])
 		c.focus_neighbor_bottom=c.get_path_to(done_button if bottom else nodes[i+1])
 		if c is Button:
-			c.focus_neighbor_left=c.get_path_to(nodes[i-7] if i>=7 and category==KEY_PAGE else tab)
-			if category==KEY_PAGE and i<7: c.focus_neighbor_right=c.get_path_to(nodes[i+7])
+			c.focus_neighbor_left=c.get_path_to(nodes[i-column] if i>=column and category==KEY_PAGE else tab)
+			if category==KEY_PAGE and i<column: c.focus_neighbor_right=c.get_path_to(nodes[mini(i+column,nodes.size()-1)])
 	done_button.focus_neighbor_left=done_button.get_path_to(default_button)
 	done_button.focus_neighbor_top=done_button.get_path_to(nodes.back())
 	default_button.focus_neighbor_right=default_button.get_path_to(done_button)
@@ -261,19 +289,21 @@ func _number(n:float,id:String,node:Label) -> void:
 
 func _hint(id:String) -> void:
 	if not is_instance_valid(detail): return
-	detail.text=HINTS.get(id,"")
+	detail.text=TONIGHT.get(id,HINTS[id]) if open_town else HINTS[id]
 	if id=="caption_size" and category==3:
 		detail.text="Affects speech and sound cues. Preview your changes in Sound."
 
 func _key_page(left:Control,keys:Dictionary) -> void:
 	var i:=0
-	for id in Keys.STANDARD:
-		var x:=340+372*(i/7)
-		var y:=103+49*(i%7)
-		label(left,Keys.LABELS[id],Rect2(x,y,188,43),19,CREAM)
+	var names:=Keys.labels(open_town)
+	column=ceili(names.size()*.5)
+	for id in names:
+		var x:=340+372*(i/column)
+		var y:=(103+49*(i%column)) if column<8 else (94+47*(i%column))
+		label(left,names[id],Rect2(x,y,188,43),19,CREAM)
 		var node:=button(left,"bind|"+id,Keys.name_of(keys[id]),Rect2(x+183,y,157,40),"dark",17,true)
 		node.focus_entered.connect(func():
-			if is_instance_valid(detail): detail.text="Select a key to change it. Choosing an occupied key swaps the two assignments."
+			if is_instance_valid(detail): detail.text="Select a key to change it. If something else has the new key, the two change places."
 		)
 		widgets[id]=node
 		i+=1
@@ -286,7 +316,7 @@ func start_capture(id:String) -> void:
 	capture_dialog.mouse_filter=Control.MOUSE_FILTER_STOP
 	fill(capture_dialog,Rect2(0,0,6000,4000),Color("020607d0"))
 	var pop:=card(capture_dialog,Rect2(2618,1734,644,252),DARK)
-	label(pop,Keys.LABELS[id].to_upper(),Rect2(32,16,563,64),37,CREAM,DISPLAY)
+	label(pop,Keys.labels(open_town)[id].to_upper(),Rect2(32,16,563,64),37,CREAM,DISPLAY)
 	capture_note=label(pop,"Press a letter, an arrow or a function key. Cancel with Esc or B on the controller.",Rect2(34,80,576,76),20,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	var cancel:=button(pop,"cancel_bind","Cancel",Rect2(223,176,198,46),"dark",20,true)
 	cancel.grab_focus()
@@ -301,8 +331,9 @@ func finish_capture(swap:String="") -> void:
 	capture_dialog.queue_free()
 	for target in widgets: widgets[target].text=Keys.name_of(options_data.keys_map[target])
 	widgets[id].grab_focus()
-	if swap!="":
-		detail.text=Keys.LABELS[id]+" and "+Keys.LABELS[swap].to_lower()+" exchanged keys."
+	# The other one may belong to a night that is not on offer.
+	var names:=Keys.labels(open_town)
+	if names.has(swap): detail.text="“%s” and “%s” exchanged keys." % [names[id],names[swap]]
 
 func update_choice(id:String) -> void:
 	if not widgets.has(id): return

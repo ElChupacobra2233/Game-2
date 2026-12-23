@@ -84,6 +84,9 @@ func fit(casting: float) -> void:
 	# The fingers wrap further around the smaller beige set. Keep the
 	# operator's hand, cuff and wrist the same physical size for both.
 	if casting<.9: _shape(SMALL,"beige")
+	else:
+		# The red one is held right beside the brass lamp.
+		for mat in _materials.values(): mat.set_shader_parameter("beside",1.)
 	for key in ["Palm","Nail"]:
 		_materials[key].set_shader_parameter("casting",casting)
 

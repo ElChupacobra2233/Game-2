@@ -16,7 +16,8 @@ func _ready()->void:
 
 func sync(state:Dictionary)->void:
 	var title:bool=state.get("title",false)
+	survey.clear_bus(state.has("place"))
 	survey.sync([] if title else state.get("markers",[]),{} if title else state.get("field",{}))
 	clipboard.sync("" if title else state.get("notes",""), null if title else state.get("context",{}).get("seen"))
-	clipboard.rest(not state.get("writing",false))
+	clipboard.rest(not state.get("writing",false),state.has("place"))
 	names.sync([] if title else state.get("names",[]),null if title else state.get("context",{}).get("seen"))

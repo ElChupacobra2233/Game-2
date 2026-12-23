@@ -54,7 +54,7 @@ func open(owner: Node) -> void:
 	known = main.after.book.get("left",0)>0 or main.profile.has_file(true) or saved.any(func(data): return not data.is_empty()) \
 			or not main._progress("town").is_empty()
 	met = not main.profile.reports.is_empty() or main.profile.earned.has("RELIEF") \
-			or saved.any(func(data): return not data.is_empty() and data.shift.state.seen.has("knocked"))
+			or saved.any(func(data): return not data.is_empty() and data.shift.state.seen.has("knocked")) or main.host.recall("ended")!=null
 	gone = 0.
 	nearer = 0.
 	_idle = 0.
