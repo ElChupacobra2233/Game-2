@@ -63,6 +63,7 @@ class Struck extends Control:
 			draw_texture_rect_region(BARS,Rect2(hit.at+ROUND.position*hit.size,ROUND.size*hit.size),
 				Rect2(CELL*Vector2(bar%COLUMNS_OF_BARS,bar/COLUMNS_OF_BARS),CELL),hit.ink)
 
+var both := Control.new()	# The sheets, crooked. What is behind them is not.
 var top := Control.new()
 var under:Names
 var turned := false
@@ -81,11 +82,12 @@ var _light := ColorRect.new()
 func fill_in(subject:String,narrative:String,shift) -> void:
 	var closed:float = shift.time
 	_dice.seed = hash(narrative)
-	pivot_offset = PLACE.get_center()
-	rotation_degrees = LIES
+	_lay(both,Rect2(0,0,1280,720))
+	both.pivot_offset = PLACE.get_center()
+	both.rotation_degrees = LIES
 	_face = FACE.duplicate()
 	_face.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
-	_lay(top,PLACE)
+	_lay(top,PLACE,both)
 	top.pivot_offset = PLACE.size*.5
 	var whole := Rect2(Vector2.ZERO,PLACE.size)
 	_sheet.texture = BLANK
@@ -139,8 +141,8 @@ func attach(names:Array,remarks:=[]) -> void:
 			left -= 1
 	under = Names.new()
 	under.film = film
-	_lay(under,PLACE)
-	move_child(under,top.get_index())
+	_lay(under,PLACE,both)
+	both.move_child(under,0)
 	under.pivot_offset = PLACE.size*.5
 	under.fill_in(names,type,PLACE)
 	# What the upper sheet keeps from the lower one.
@@ -184,7 +186,7 @@ func _move() -> void:
 ## page from the desk sticks out of the second one.
 func aside(at:Vector2) -> bool:
 	var other:Control = top if turned else under
-	at = get_transform().affine_inverse()*at
+	at = both.get_transform().affine_inverse()*at
 	if other==null or PLACE.has_point(at): return false
 	return Rect2(Vector2.ZERO,PLACE.size).expand(Names.LEAF.position).grow(4.).has_point(other.get_transform().affine_inverse()*at)
 

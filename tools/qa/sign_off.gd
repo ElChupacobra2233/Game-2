@@ -162,6 +162,8 @@ func names(kind:String) -> void:
 	var page = menu.report
 	var sheet = page.under
 	check(page.turned and page._way==1. and page.under.position.is_equal_approx(page.PLACE.position) and page.under.rotation==0.,kind+" / the second sheet lies where the first one lay")
+	# A picture of the desk that was turned with the sheets would not be drawn.
+	check(page.get_global_transform().x.y==0. and page.both.rotation!=0.,kind+" / only the sheets lie crooked")
 	var strip:Rect2 = page.top.get_transform()*Rect2(Vector2.ZERO,page.PLACE.size)
 	check(strip.end.x>40. and strip.end.x<page.PLACE.position.x+sheet.LEAF.position.x,kind+" / the first one has gone aside and is still there")
 	check(sheet.names==rows,kind+" / the page as it was left")
