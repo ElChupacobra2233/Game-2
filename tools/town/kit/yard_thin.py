@@ -64,6 +64,8 @@ def unseen(parts,at,look,rng):
 			for a,b in [spots[i] for i in rng.permutation(7)[:3]]:
 				q = t[todo,0]*(1-a-b)+t[todo,1]*a+t[todo,2]*b+n[todo]*.0006; d = e-q; far = np.linalg.norm(d,axis=1)
 				hit = scene.run(q.astype(np.float32),(d/far[:,None]).astype(np.float32),query="DISTANCE"); seen[todo[(hit>far-.01)|(hit<0.)]] = True
+		# The gable shows only slivers between its claps and the porch roof: too narrow for chance to find.
+		if name=="House": c = t.mean(1); seen |= (c[:,0]>-8.62)&(c[:,1]>2.75)&(n[:,0]>-.3)
 		# What touches something seen stays, so that no edge shows a gap.
 		_,v = np.unique(np.round(p*5e3).astype(np.int64),axis=0,return_inverse=True); v = v.reshape(-1); touched = np.zeros(v.max()+1,bool); touched[v[f[seen]]] = True
 		side = lambda i,j: touched[v[f[:,i]]]&touched[v[f[:,j]]]

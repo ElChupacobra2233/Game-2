@@ -615,7 +615,9 @@ def landing(m,rng):
 		for _ in range(3): d = unit(d+rng.normal(size=3)*[.3,.1,.12]-UP*.4); p = p+d*rng.uniform(.03,.07); line.append(p)
 		m.strap(line,rng.uniform(.006,.016)*np.array([.6,1.,.8,.1]),-Z,"weed",(0.,.7))
 	# Low rail to the river, high ones at the sides.
-	m.board(V(-1.08,low+.018,-7.0),V(.33,low+.004,-7.0),UP,.105,.040,"plank",(.25,.5),.05,3,-.004,soft=4,ease=.009,tone=(.98,.94,.86)); m.board(V(.332,low+.004,-7.0),V(1.68,low+.022,-7.0),UP,.105,.040,"plank",(.0,.25),.1,3,-.003,soft=4,ease=.009,tone=(.90,.87,.80))
+	m.board(V(-1.08,low+.018,-7.0),V(.33,low+.004,-7.0),UP,.105,.040,"plank",(.25,.5),.05,3,-.004,soft=4,ease=.009,tone=(.98,.94,.86))
+	# The car has taken the other half with it. A stump is left at either end.
+	for a_,b_ in ((.332,.47),(1.52,1.68)): m.board(V(a_,low+.004,-7.0),V(b_,low+(.004 if a_<1. else .022),-7.0),UP,.105,.040,"plank",(.0,.25),.1,3,-.003,soft=4,ease=.009,tone=(.90,.87,.80))
 	m.board(V(.30,LANDING,-7.0),V(.30,low-.014,-7.0),Z,.085,.075,"plank",(.5,.75),.3,1,soft=4,tone=(.8,.77,.68))
 	for s,x in ((-1.,-1.0),(1.,1.6)):
 		tops = []

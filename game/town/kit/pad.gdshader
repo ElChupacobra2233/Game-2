@@ -8,6 +8,13 @@ uniform sampler2D page : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D relief : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;	// pad_relief.png: slope, slope, roughness, tea
 uniform float wet : hint_range(0.,1.) = 0.;
 
+uniform sampler2D hand : filter_linear_mipmap_anisotropic, repeat_disable;	// pad_hand.png: lead, and its groove both ways. A strip for each line.
+uniform int lines[13];			// Which strip stands on each second rule, from the top. -1 is none.
+uniform float strips = 9.;
+
+const float TOP = 34.2;				// Where the first strip begins,
+const float TALL = 17.4;			// how far they are apart, and how they are cut.
+const vec2 STRIP = vec2(184.,18.);
 const vec2 SIZE = vec2(210.,300.);	// Millimetres.
 
 float hash(vec2 p) {
@@ -28,6 +35,18 @@ void fragment() {
 	float px = max(length(dx),length(dy));
 	vec3 paper = texture(page,UV).rgb;
 	vec4 made = texture(relief,UV);
+	vec3 pen = vec3(0.,.5,.5);
+	float row = floor((on.y-TOP)/TALL);
+	int which = row>=0. && row<13. ? lines[int(row)] : -1;
+	if (which>=0 && on.x>26.5) {
+		vec2 q = vec2(on.x-26.,on.y-TOP-row*TALL+.6)/STRIP;
+		q.y = clamp(q.y,.05,.94);
+		vec2 part = vec2(1.,1./strips);
+		if (q.y>.05 && q.y<.94) pen = textureGrad(hand,(q+vec2(0.,float(which)))*part,dx/STRIP*part,dy/STRIP*part).rgb;
+	}
+	paper = mix(paper,vec3(.050,.052,.058),.93*pen.r);
+	made.b = mix(made.b,.44,.85*pen.r);
+	made.rg += (pen.gb*255.-128.)/255.;
 	// Fibres, as long as they are larger than a pixel.
 	float near = 1.-smoothstep(.10,.34,px);
 	float fibre = (grain(on*vec2(3.1,5.3))+grain(on.yx*vec2(6.7,2.9)+7.)-1.)*near;

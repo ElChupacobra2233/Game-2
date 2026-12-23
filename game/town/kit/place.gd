@@ -27,10 +27,12 @@ const AWAY := .62			# How far it is pushed back, once.
 const PHONE := Vector3(-9.85,FLOOR+1.42,1.62)
 const PAD := Vector3(TABLE.x+.16,TOP,TABLE.z+.05)
 const OpenAir := preload("res://town/open_air.gd")
+const People := preload("res://town/people/people.gd")
 const HERE := "res://town/kit/"
 const FLAME := STOVE+Vector3(.17,1.02,.12)
 const PENCIL := Vector3(TABLE.x+.02,TOP+.004,TABLE.z+.12)
-const BEAM := Vector3(.92,.93,31.24)		# The truck has one good head lamp.
+const BEAM := Vector3(-.56,.93,31.24)	# The truck has one good head lamp.
+const LYLE := Vector3(1.15,0.,28.2)
 const BEAM_WAY := Vector3(-.03,-.035,-1.)
 const CAR := Vector3(.95,-1.62,-8.45)	# The middle of its windshield.
 
@@ -200,13 +202,15 @@ func _put_in(name_: String) -> void:
 		mesh.owner = null
 		mesh.get_parent().remove_child(mesh)
 		_holder(title).add_child(mesh)
-		mesh.transform = Transform3D(Basis.IDENTITY,-PAD) if title.begins_with("Pad") else still
+		mesh.transform = Transform3D(Basis.IDENTITY,-PAD+Vector3.UP*(.0016 if title=="PadFace" else 0.)) if title.begins_with("Pad") else still
 		# Rain and the lamps of the lane fall on whatever stands out there.
 		mesh.material_override = wet if name_=="yard" and title!="Door" else finish
 		mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		match title:
 			"PadFace":
 				mesh.material_override = _dye("pad",false)
+				_write_pad(mesh.material_override)
+				mesh.material_override.set_shader_parameter("hand",load(HERE+"pad_hand.png"))
 				mesh.material_override.set_shader_parameter("page",load(HERE+"pad_page.png"))
 				mesh.material_override.set_shader_parameter("relief",load(HERE+"pad_relief.png"))
 			"Tea","Spill":
@@ -217,6 +221,20 @@ func _put_in(name_: String) -> void:
 				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_parts[title] = mesh
 	model.free()
+
+## What stands on the pad the story knows: what she has done, in her order, and
+## after a gap what is still to come.
+func _write_pad(page: ShaderMaterial) -> void:
+	var known: Array = JSON.parse_string(FileAccess.get_file_as_string(HERE+"pad.json")).lines
+	var says: Dictionary = night.pad() if night.has_method("pad") else {"done":known.slice(0,4),"coming":known.slice(4)}
+	var rows := PackedInt32Array()
+	for text: String in says.done+["",""]+says.coming:
+		rows.append(known.find(text))
+		if text and rows[-1]<0: push_error("Nobody has written this on the pad yet: "+text)
+	rows.resize(13)
+	for i in range(says.done.size()+2+says.coming.size(),13): rows[i] = -1
+	page.set_shader_parameter("lines",rows)
+	page.set_shader_parameter("strips",float(known.size()))
 
 func _dye(name_: String, outside: bool) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -407,6 +425,7 @@ func use(what: String) -> bool:
 		"pad":
 			if _holds: _lay_down()
 			elif night.has("kit_stove") or player.torch.visible:
+				_write_pad(_parts.PadFace.material_override)
 				_holds = true
 				_held_at = here()
 				play("pencil",TABLE+Vector3(0.,.77,.15))
@@ -417,11 +436,11 @@ func use(what: String) -> bool:
 			if not _step("cup"): return true
 			_pour = .001
 			play("pour",TABLE+Vector3(.25,.80,-.12))
+			night.flag("exchange_key")
 			night.tell("cup")
 		"exchange_key":
 			if not _step("exchange_key"): return true
 			play("key_up",TABLE+Vector3(.17,.76,-.07))
-			night.flag("exchange_key")
 			night.note("The key to the old exchange.")
 			night.clack(1)
 			# It lay on the pad. Nobody can have it without seeing whose hand that is.
@@ -477,7 +496,7 @@ func goal() -> String:
 	if night.has("kit_exchange_key"): return "Take the key and go."
 	if night.has("kit_cup"): return "Take the key."
 	if night.has("kit_stove"): return "Find the key to the old exchange."
-	if night.has("kit_door"): return "Get a light going."
+	if night.has("kit_door"): return "Light the stove."
 	if night.has("kit_key"): return "Unlock the kitchen door."
 	if night.has("kit_gate"): return "Look under the third pot."
 	return "Do what you heard yourself do. The gate first."
@@ -512,6 +531,7 @@ func frame(dt: float) -> void:
 	_bell(dt)
 	var feet := here()
 	if feet.z<-5.2 and _looks_at(CAR,.80): _near_the_car()
+	if _parts.has("lyle") and feet.distance_to(LYLE)<8.5 and not night.busy() and _step("lyle"): night.say("lyle_lane")
 	# What she heard first on the tape is what she comes to last.
 	if feet.x>-3.6 and night.has("kit_exchange_key") and night.has("kit_chair") and not night.has("kit_done"):
 		_step("done")
@@ -618,6 +638,10 @@ func _show(now := false) -> void:
 		_flame = 1. if _burns() else 0.
 	_parts.house_key.visible = _lift[2]>0. and not night.has("kit_key")
 	_parts.house_key_zone.collision_layer = 1 if _parts.house_key.visible else 0
+	# He was sent to stand here, and he has. When he is in the truck nobody comes back.
+	if night.has("kit_done") and not _parts.has("lyle") and "lyle" not in night.state.get("aboard",[]) and "lyle" not in night.state.get("guests",[]):
+		_parts.lyle = People.standing(self,"lyle",LYLE,-.52)
+		air.lamp(1,LYLE+Basis(Vector3.UP,-.52)*Vector3(.17,.92,.50),OpenAir.BULB*.8,Vector3.DOWN,Vector2(-1.5,-1.2),.9)
 	if _parts.has("WorkOrder"): _parts.WorkOrder.visible = night.has("kit_done")
 	_parts.order_zone.collision_layer = 1 if night.has("kit_done") else 0
 	_parts.cup_zone.collision_layer = 0 if night.has("kit_cup") else 1

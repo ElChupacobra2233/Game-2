@@ -4,8 +4,8 @@ The letters are the centre-line strokes of tools/desk/pencil.py, out of which
 the font on the dispatch desk is made. Here every letter is drawn afresh, so no
 two are alike, and the lead catches on the tooth of the paper.
 
-    python tools/town/kit/pad.py            writes game/town/kit/pad_page.png, pad_relief.png, pad.json
-    python tools/town/kit/pad.py --preview  pictures in build/town/kit/models/ too
+    python tools/town/kit/pad.py            writes game/town/kit/pad_page.png, pad_relief.png,
+                                            pad_hand.png (one strip for each line) and pad.json
 
 Lengths are millimetres on the sheet, seen from above with its head at y 0.
 """
@@ -29,21 +29,19 @@ SHEET=(210.,300.)
 # The ruling. The hand writes on every second rule, as people do who write big.
 FIRST,PITCH,RULES,MARGIN=46.,8.7,28,31.
 STEP=2
-GAP=6               # Rules left empty before what is still to come.
 # One line is drawn from LEFT to the paper's right edge, and round its rule.
 LEFT,ABOVE,BELOW=26.,12.4,5.6
 FINE=7.5            # Pixels per millimetre,
 OVER=3              # and how much finer it is drawn.
 UNIT=.76            # A capital is ten units high.
 LINES=[
-    # text, still to come, starts at, slope, pressure
-    ('Rail bell. Siren twice. Apples.',False,35.5,-.004,.93),
+    # text, pressed harder for what is to come, starts at, slope, pressure
     ('Biscuit.',False,35.2,-.006,.95),
-    ('HALF the white one.',False,37.4,-.009,1.0),
-    ('The nine is a six.',False,38.0,-.010,1.02),
-    ('The iron from the front door,',False,36.0,-.005,1.0),
-    ('square end.',False,43.5,.003,.97),
-    ('The exchange. Clear the six.',True,36.4,-.003,1.2),
+    ('Half the white one.',False,37.4,-.009,1.0),
+    ('The nine that is a six.',False,38.0,-.010,1.02),
+    ('The iron from the door.',False,36.0,-.005,1.0),
+    ('The exchange.',True,36.4,-.003,1.2),
+    ('Clear the six.',True,36.9,-.004,1.2),
     ('Home.',True,37.2,-.006,1.24),
     ('Down the hall.',True,36.0,.002,1.26),
     ('Turn the bolt and pull.',True,37.5,-.005,1.36),
@@ -163,19 +161,9 @@ def write(index):
     return np.clip(lead,0,1),nx,ny
 
 def writing():
-    """The whole page: lead, and the slope of the groove both ways."""
-    page=np.zeros((int(SHEET[1]*FINE),int(SHEET[0]*FINE),3))
-    rule=0
-    for index in range(len(LINES)):
-        if index and LINES[index][1] and not LINES[index-1][1]: rule+=GAP
-        lead,nx,ny=write(index)
-        y=int(round((FIRST+PITCH*rule-ABOVE)*FINE)); x=int(LEFT*FINE)
-        spot=page[y:y+lead.shape[0],x:x+lead.shape[1]]
-        spot[...,0]=np.maximum(spot[...,0],lead)
-        spot[...,1]+=nx
-        spot[...,2]+=ny
-        rule+=STEP
-    return page
+    """Every line in a strip of its own, one below the other: lead, and the slope
+    of its groove both ways. Which of them stand on the page the story says."""
+    return np.concatenate([np.dstack(write(index)) for index in range(len(LINES))])
 
 # The sheet. -------------------------------------------------------------------
 
@@ -261,50 +249,31 @@ def large(a):
 def bake():
     """The colour of the page. And its relief: R and G slope to the right and to
     the reader, .5 is level, B roughness, A when the tea gets there."""
-    worn=wear(); pen=writing()
-    lead=pen[...,:1]
+    worn=wear()
     page=large(paper(worn))**2.2
-    page=page*(1-.93*lead)+.93*lead*np.array([.050,.052,.058])
     page=np.clip(page,0,1)**(1/2.2)*255
     page=np.clip(np.round(page/2)*2,0,255)
     used=large(worn)
     grease,tea,lie=used[...,0],used[...,1],gaussian_filter(used[...,2],3)
     ny,nx=np.gradient(lie)
     # In steps of two, and what is almost level is level. The files stay small.
-    slope=lambda pressed,lies:np.clip(128+2*np.round((pressed*np.clip(np.abs(pressed)*60,0,1)*128-lies*2200)/2),0,255)
+    slope=lambda lies:np.clip(128-2*np.round(lies*1100),0,255)
     y=np.mgrid[0:len(page),0:1][0]/FINE
     dull=.93-.23*grease
     dull=np.where(y<13.,.62,dull)
-    dull+=(.44-dull)*.85*lead[...,0]
     # Kept off zero, so that no importer takes it for a hole in the picture.
-    relief=np.dstack([slope(pen[...,1],nx),slope(pen[...,2],ny),np.round(dull*51)*5,40+2*np.round(tea*107)])
+    relief=np.dstack([slope(nx),slope(ny),np.round(dull*51)*5,40+2*np.round(tea*107)])
     return page.astype(np.uint8),relief.astype(np.uint8)
-
-def preview(page,relief,wet):
-    """As the shader does it, in even bluish light."""
-    light=(page/255.)**2.2
-    front=(wet*.96-(relief[...,3:]-40.)/215)*60.
-    soak=step(-1.,1.,front)*(wet>0)
-    light*=1-soak*np.array([.22,.37,.58])
-    light*=1-soak*np.exp(-np.clip(front,0,99)*.55)*np.array([.15,.23,.30])
-    slope=relief[...,:2]/128.-1
-    light*=np.clip(1+.6*(slope[...,:1]-slope[...,1:]),.4,1.6)*np.array([.90,.97,1.])
-    return Image.fromarray((np.clip(light,0,1)**(1/2.2)*255).astype(np.uint8))
 
 def build():
     page,relief=bake()
-    for name,data in (('page',page),('relief',relief)):
+    pen=writing()
+    groove=lambda a:np.clip(128+2*np.round(a*np.clip(np.abs(a)*60,0,1)*64),0,255)
+    hand=np.dstack([np.round(pen[...,0]*127)*2,groove(pen[...,1]),groove(pen[...,2])]).astype(np.uint8)
+    for name,data in (('page',page),('relief',relief),('hand',hand)):
         path=OUT/('pad_%s.png'%name)
         Image.fromarray(data).save(path,optimize=True)
         print(path.relative_to(ROOT),data.shape,path.stat().st_size//1024,'KB')
-    # As it is read out: what runs over two rules is one sentence.
-    said=[]
-    for text,*_ in LINES:
-        if said and said[-1].endswith(','): said[-1]+=' '+text
-        else: said.append(text)
-    (OUT/'pad.json').write_text(json.dumps({'lines':said},indent='\t')+'\n')
-    if '--preview' in sys.argv:
-        SHOW.mkdir(parents=True,exist_ok=True)
-        for name,wet in (('dry',0.),('half',.5),('wet',1.)): preview(page,relief,wet).save(SHOW/('pad_%s.png'%name))
+    (OUT/'pad.json').write_text(json.dumps({'lines':[line[0] for line in LINES]},indent='\t')+'\n')
 
 if __name__=='__main__': build()
