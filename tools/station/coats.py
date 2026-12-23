@@ -21,8 +21,10 @@ Cloth never falls the same way twice when anything about it changes, so the
 three falls that hang in the game are stored in coat/falls. Run python
 tools/station/coats.py to build models and sheet from them. Other parts: drape
 computes new falls into build/coats, which then come first and take about half
-an hour, look shows them in clay, and keep stores them. Needs numpy, scipy,
-pillow, mitsuba and g++.
+an hour, look shows them in clay, and keep moves them to coat/falls. The models
+in the game are built after that, from the stored falls. When the sheet has
+changed, run relief.py too: the slicker over the dispatcher's chair is dyed from
+it. Needs numpy, scipy, pillow, mitsuba and g++.
 """
 import argparse
 import sys
@@ -155,12 +157,14 @@ def drape(names):
 
 
 def keep(names):
-    """to a sixtieth of a millimetre"""
+    """to a sixtieth of a millimetre; the models are then built from this and not from the finer drape"""
     FALLS.mkdir(exist_ok=True)
     for name in names:
-        x = np.load(KEEP / f'{name}_{COATS[name]["grains"]}.npy')
+        new = KEEP / f'{name}_{COATS[name]["grains"]}.npy'
+        x = np.load(new)
         low, step = x.min(0), np.ptp(x, 0) / 65535
         np.savez_compressed(FALLS / (name + '.npz'), x=((x - low) / step + .5).astype(np.uint16), low=low, step=step)
+        new.unlink()
 
 
 def hung():
