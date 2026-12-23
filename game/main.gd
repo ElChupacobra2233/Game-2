@@ -294,7 +294,7 @@ func _bind_shift() -> void:
 	shift.line.connect(dialogue.enqueue)
 	shift.effect.connect(_effect)
 	shift.trace.connect(_trace)
-	dialogue.speaker_name=shift.speaker_label
+	dialogue.speaker_name=host.who if open_town else shift.speaker_label
 	shift.alert.connect(_notice)
 	shift.checkpoint.connect(_checkpoint)
 
@@ -1390,7 +1390,7 @@ func _speech_started(id:String,who:String,words:String) -> void:
 
 func _append_transcript(id:String,who:String,words:String) -> void:
 	if not in_game: return
-	items.log.append({"at":clock_text(),"who":"Sound" if who.is_empty() else shift.speaker_label(who),"words":words,"cue":id})
+	items.log.append({"at":clock_text(),"who":"Sound" if who.is_empty() else host.who(who,id) if open_town else shift.speaker_label(who),"words":words,"cue":id})
 	if items.log.size()>250: items.log.pop_front()
 	if documents.active=="notes" and documents.log_voices: documents.refresh_log()
 

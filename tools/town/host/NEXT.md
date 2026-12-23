@@ -9,6 +9,9 @@ The host is `game/town/host.gd` between the story (`story.gd`, `night.gd`), the 
 - `run.sh bot.gd 900` plays the whole night from the title to the end, about four minutes without a picture:
   `ENDING=shut`, `open` or `out`, `HWH_PLAIN_PLACES=1` for gray rooms, `UNTIL=home` to stop early,
   `SAVES=1` to save and load at every step, `KEEPS=1` to keep a save of every step.
+- `HWH_FIRST_PART=1 ENDING=first run.sh bot.gd` plays the version that ends at the south door, up to its last page,
+  back through "Continue", and into a new night. With `PAD=1` on a controller. `first.gd` photographs what can be
+  looked at in it.
 - `run.sh loads.gd` tries the first call with keys, mouse and controller, the keys over the maps and the keypad,
   and every way to load, also with damaged saves. A minute and a half.
 - `run.sh still.gd` tells what there is to see and hear when she stands still and does nothing.

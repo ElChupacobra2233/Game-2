@@ -285,30 +285,32 @@ func _still_there() -> void:
 	_pass(9.)
 	check(ear._duck>.97,"The room does not come back: %.2f" % ear._duck)
 
-## For the first time she presses the key of the radio. Three seconds, and then he answers.
+## He has said that she is there. For three seconds the line is open: his key, the pipe
+## behind him, the telephone outside. Then he says which telephone that is.
 func _called() -> void:
 	var steps: Array = load("res://town/night.gd").new()._steps("handover")
-	var wait := -1
-	for i in range(1,steps.size()):
-		if steps[i]==["wait",3] and steps[i-1][0]=="ask" and "help" in steps[i-1][2]: wait = i
-	check(wait>0 and steps[wait+1]==["say","yard_ring"],"The opening has changed: %s" % [steps.slice(maxi(0,wait-1),wait+2)])
+	var open: int = steps.find(["set","open_line",true])
+	check(open>0 and steps.slice(open+1,open+4)==[["wait",3],["set","open_line",false],["say","yard_ring"]],"The opening has changed: %s" % [steps.slice(maxi(0,open),open+4)])
 	for fixed in [false,true]:
 		# It has been ringing outside for a while, and she stands in the dark.
 		var dark: Dictionary = HOME.merged({"power":false,"lights":false})
-		var night := {"list":"handover","radio":false,"pipe_fixed":fixed,"box":"ringing"}
-		for i in range(maxi(0,wait-4),wait):
-			night.step = i
-			night.radio = i>=wait-1
-			_again(dark,night)
-			_heard()
-			_pass(.5)
-			check(not _heard().any(func(each): return each[0]=="radio_key"),"The line opens before she has pressed the key")
-		_pass(4.)
+		var night := {"list":"handover","radio":true,"open_line":false,"pipe_fixed":fixed,"box":"ringing"}
+		_again(dark,night)
 		_heard()
+		_pass(4.5)
+		# It would ring in the middle of it. While he says "There you are." it waits.
+		_heard()
+		ear.voice("t_intro_there_0","Voice","radio")
+		knocks.clear()
+		_pass(ear.length("t_intro_there_0"))
+		ear.stop_voice()
+		_pass(.17)
+		check(knocks.is_empty(),"It knocks right before the line opens: %s" % [knocks])
+		check(not _heard().any(func(each): return each[0] in ["radio_key","booth_ring_door"]),"The line opens too soon, or it rings into his words")
 		said.clear()
 		knocks.clear()
 		now = 0.
-		night.step = wait
+		night.open_line = true
 		# The fan, the ceiling and the drip have waited long enough, and have to wait on.
 		ear._detail_rest = 0.
 		ear._drip_at = 0.
@@ -317,29 +319,55 @@ func _called() -> void:
 		check(_heard().map(func(each): return each[0]).count("radio_key")==1,"The line opens without a click")
 		_pass(3.)
 		var his := _all("his")
-		check(his.size()==2 and absf(now_of(0)-.8)<.03 and his[1][0]<2.7,"Three seconds of open line: %s" % [knocks])
+		check(his.size()==2 and absf(his[0][0]-.5)<.03 and his[1][0]<2.6,"Three seconds of open line: %s" % [knocks])
 		check(_all("real").size()==(0 if fixed else 2),"The pipe outside in these three seconds: %s" % [knocks])
 		check(said==["[ On the line, a pipe knocks. ]"],"In print: %s" % [said])
 		check(not is_instance_valid(ear._detail) and ear._drip_at<=0.,"Something else is heard on the open line")
-		check(not _heard().any(func(each): return each[0]=="booth_ring_door"),"The telephone outside begins to ring into the open line")
+		check(_heard().map(func(each): return each[0]).count("booth_ring_door")==1,"He is going to say what rings there, and it has not rung once")
 		check(ear._duck<.6,"The room does not step back for the open line")
 		check(ear.there.pipe._way.bus==("shoulder"),"The line opens somewhere else than on the radio")
-		# He answers. The beat behind him is the one that was there before. "Hear that?"
+		# "That's the phone booth." The beat behind him is the one that was there before.
 		var next: float = ear.there.pipe._gust
-		night.step = wait+1
+		night.open_line = false
 		_be(dark,night)
 		ear.voice("t_none_0","Voice","radio")
 		check(is_equal_approx(ear.there.pipe._gust,next),"He begins, and the beat begins again")
-		_pass(.8)
-		check(not _heard().any(func(each): return each[0]=="booth_ring_door"),"It rings before he has asked whether she hears it")
-		_pass(.2)
-		check(_heard().any(func(each): return each[0]=="booth_ring_door"),"He asks whether she hears it, and nothing rings")
-		_pass(3.)
+		_pass(4.)
+		check(not _heard().any(func(each): return each[0] in ["booth_ring_door","radio_key"]),"It rings again at once, or the line opens twice")
 		check(_all("his").size()==(3 if next<4. else 2),"The beat has changed with his first word")
 		while _all("his").size()<3 and now<15.: _pass(.5)
 		check(is_equal_approx(his[0][3],ear.there.pipe.OPENLY*_all("his")[2][3]),"The open line is not plainer than behind his voice")
-		check(_heard().map(func(each): return each[0]).count("radio_key")==0,"The line opens twice")
 		ear.stop_voice()
+	# She was quick, and it has begun to ring half a second before the line opens.
+	var quick := {"list":"handover","radio":true,"open_line":false,"box":"ringing"}
+	_again(HOME.merged({"power":false,"lights":false}))
+	_heard()
+	_be(HOME.merged({"power":false,"lights":false}),quick)
+	_pass(.5)
+	check(_heard().any(func(each): return each[0]=="booth_ring_door"),"It does not ring")
+	quick.open_line = true
+	_be(HOME.merged({"power":false,"lights":false}),quick)
+	_pass(2.6)
+	check(not _heard().any(func(each): return each[0]=="booth_ring_door"),"Two peals become one")
+	_pass(.4)
+	check(_heard().any(func(each): return each[0]=="booth_ring_door"),"It has not rung when he speaks of it")
+	# In the first part nothing rings out there, he says nothing, and the light comes back.
+	var first := {"list":"handover","radio":true,"open_line":false,"box":""}
+	_again(HOME.merged({"power":false,"lights":false}))
+	_be(HOME.merged({"power":false,"lights":false}),first)
+	_heard()
+	first.open_line = true
+	knocks.clear()
+	_be(HOME.merged({"power":false,"lights":false}),first)
+	_pass(3.)
+	check(_all("his").size()==2 and not _heard().any(func(each): return each[0]=="booth_ring_door"),"The open line without a telephone outside: %s" % [knocks])
+	first.open_line = false
+	_be(HOME.merged({"power":true,"lights":true}),first)
+	var switch: Array = ear.get_children().filter(func(each): return each.get_meta("transient","")=="breaker")
+	check(switch.size()==1,"The light comes back without a sound, or with two")
+	for each in switch: each.free()
+	_pass(1.5)
+	for id in ["hum","transformer","tubes"]: check(ear._tracks[id].volume_linear>.05,"The light is there again, and no %s" % id)
 
 ## "Don't mind the knocking." There has to be some, and nobody may miss it: in the pauses
 ## of his two sentences, as loud as after he has thanked her.
@@ -372,8 +400,8 @@ func _planted() -> void:
 			for i in range(1,his.size()): check(absf(his[i][0]-his[i-1][0]-pipe.BEAT)<.03,"It is out of its beat")
 		check(said==["[ A pipe knocks outside. ]"],"In print: %s" % [said])
 		# And then it is as far away as ever.
-		knocks.clear()
 		_pass(.17)
+		knocks.clear()
 		_says(20.,"t_intro_sheet_0","speaker")
 		check(_all("his").size()>2 and _all("his").all(func(row): return row[3]<1.01*usual),"It stays loud: %s" % [knocks])
 
@@ -396,6 +424,19 @@ func _dark() -> void:
 	check(ear._motor<=0.,"The fan turns on without a current")
 	_pass(3.)
 	check(ear._duck>.9 and ear._tracks.roof.volume_linear>.05,"The rain does not come back: %.2f" % ear._duck)
+	# The telephone outside would ring into the silence. It waits until the rain is there again.
+	for before in [.3,2.,5.7]:
+		_again(lit)
+		var rings: Dictionary = {"list":"handover","box":"ringing"}
+		_be(lit,rings)
+		_pass(before)
+		_heard()
+		_be(dark,rings)
+		_pass(1.9)
+		check(count.call("booth_ring_door")==0,"The lights go out, and it rings into the silence (%.1f)" % before)
+		_pass(1.2)
+		check(count.call("booth_ring_door")==1,"The rain is back, and it does not ring (%.1f)" % before)
+	_again(dark)
 	# She is out in the yard when it comes back, and nobody hears that out there.
 	_be(YARD.merged({"power":false,"lights":false}))
 	_pass(1.)

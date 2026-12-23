@@ -174,12 +174,25 @@ func _in_the_dark():
 	await _dark("after a load")
 	await quiet()
 	await key(KEY_F)
+	# In the first part he sends her nowhere before the lights are back.
+	if night.first_part:
+		g._load_slot("spare","town")
+		night = g.shift
+		await frames(20)
+		if not night.power or not g.station._line: fail("the lights are still out after a load of an older save")
+		return
 	var from := Time.get_ticks_msec()
 	while not _waits("there:yard") and Time.get_ticks_msec()-from<40000:
 		if g.dialogue.busy(): g.dialogue.skip()
-		elif _waits("help|there:yard"): await key(KEY_T)
 		await process_frame
-	# She walks past it while he is still telling her the way.
+	# The key for asking him stands there until she has done it once. She walks past the coat
+	# while he is still telling her the way.
+	await quiet()
+	await frames(3)
+	if not "help" in g.host._keys(): fail("in the dark hall no key stands there for asking him")
+	await key(KEY_T)
+	await frames(2)
+	if g.host._teaches_help(): fail("she has asked him, and is still told how")
 	g.player.position = Vector3(.1,.005,4.8)
 	g.player.face(PI,0.)
 	await hold(KEY_W,.9)
@@ -374,14 +387,6 @@ func _small_things():
 	g.prefs.subtitles = captions
 class Wheel extends "res://town/place.gd":
 	func drives() -> bool: return true
-func button(index: int):
-	for down in [true,false]:
-		var e := InputEventJoypadButton.new()
-		e.button_index = index
-		e.pressed = down
-		Input.parse_input_event(e)
-		await process_frame
-		await process_frame
 ## True when the picture came closer meanwhile.
 func mouse(which: int, seconds: float) -> bool:
 	var near := false
@@ -495,9 +500,6 @@ func _answer_on_the_hook():
 		else: note("after %s he rings, and then asks the same again" % how)
 		await secs(.5)
 	_slow = 0
-func _until(so: Callable):
-	var from := Time.get_ticks_msec()
-	while not so.call() and Time.get_ticks_msec()-from<12000: await process_frame
 func _damage(what: String):
 	for file in DirAccess.get_files_at("user://"):
 		if file.begins_with(what) and ".hwh" in file:

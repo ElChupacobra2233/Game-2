@@ -2,7 +2,7 @@
 ## What somebody hears who plays this part of the night, from its first ring to its last
 ## word: hear.gd plays, hear.py listens, and FOLDER/SCENE.mp3 is there to send.
 ##
-##     bash tools/town/common/hear.sh FOLDER [intro|house|school|...] [SECONDS AT MOST]
+##     bash tools/town/common/hear.sh FOLDER [intro|first|house|school|...] [SECONDS AT MOST]
 ##
 ## Movie mode wants a display, and a picture it can write down fast. So FOLDER/game is
 ## the game in links, with a project file of its own that makes the picture 32 by 18.

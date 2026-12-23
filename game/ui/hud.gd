@@ -174,7 +174,7 @@ func _ready() -> void:
 	plate.visible=false
 	strip_back = card(self,Rect2(STRIP.position-Vector2(16,14),Vector2(STRIP.size.x+24.,100.)),Color("0b1213e6"),3,6)
 	strip_back.visible = false
-	pin_words = label(self,"",Rect2(STRIP.position,Vector2(STRIP.size.x,20)),19,AMBER,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	pin_words = label(self,"",Rect2(STRIP.position,Vector2(STRIP.size.x,20)),16,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	pin_words.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	pin_words.visible = false
 	quiet_goal = label(self,"",Rect2(CORNER,Vector2(560,60)),16,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
@@ -217,7 +217,7 @@ func _grow(speech_size:int) -> void:
 	_grown = maxf(1.,speech_size/23.)
 	quiet_goal.add_theme_font_size_override("font_size",roundi(16*_grown))
 	front_goal.add_theme_font_size_override("font_size",maxi(25,speech_size))
-	pin_words.add_theme_font_size_override("font_size",roundi(19*_grown))
+	pin_words.add_theme_font_size_override("font_size",roundi(16*_grown))
 	# Over a page there is one strip free for the sounds, and beside it the bell.
 	alert.add_theme_font_size_override("font_size",clampi(speech_size-2,21,28))
 	bell.add_theme_font_size_override("font_size",mini(roundi(18*_grown),21))
@@ -295,7 +295,8 @@ func place_caption() -> void:
 	set_caption_width()
 	caption_bg.reset_size()
 	var base := _floor
-	if reading and not answer_box.visible: base = 716.0
+	# Under an open map or book its own line of keys stands where captions stand otherwise.
+	if (reading or _beside) and not answer_box.visible: base = 716.0
 	if instrument in ["remote","feeds"]: base = 513.0
 	if instrument in ["patch","telemetry","base"] or _real_keypad: base = 710.0
 	var center := 942 if instrument in ["call","dial","radio","cabinet","door"] and not _real_keypad else 640

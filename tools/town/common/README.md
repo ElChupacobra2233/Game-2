@@ -25,7 +25,8 @@ first, then here.
 | the wipers of the truck | `town.sound.beat()` at every stroke, or `play("wiper...")` |
 | the pipe to run along a wall | `town.sound.pipe.along(points)`, for the hub. Without it: from the clock down the hall to the cord |
 | the loose pipe to hang elsewhere | `mouth("pipe", at)` in `build()`, for the yard. Never knock yourself. The clip snaps by itself when `pipe_fixed` becomes true |
-| the telephone in the yard | it rings by itself while `box` is "ringing": in the lot, dull through the south door, louder down the hall. While she listens into the open line it waits, and rings when he asks "Hear that?". `mouth("booth", at)` says where it stands, `town.sound.booth(false)` that you ring it yourself with `booth_ring` |
+| the telephone in the yard | it rings by itself while `box` is "ringing": in the lot, dull through the south door, louder down the hall. Into the open line it rings once, before he says what it is. `mouth("booth", at)` says where it stands, `town.sound.booth(false)` that you ring it yourself with `booth_ring` |
+| his line to stay open while nobody speaks | nothing but the story: `state.open_line` is true for three seconds. His key, the pipe behind him, the telephone in the yard if it rings, the pipe again. After "There you are." (`intro_there`) nothing else knocks or rings before that |
 | the lights to go out | nothing. When `mains` becomes false in the station the main switch falls, whatever hums stops with it, and the rain holds its breath for a second. Leave him two seconds before he speaks. Away from the station nobody hears the switch |
 
 Surfaces: asphalt, gravel, concrete (wet), stairs (wood), wood, boards (old, they creak), planks
@@ -59,7 +60,7 @@ two are never one beat (at least .2 s apart).
 two sentences and the one before, it knocks five times, 1.8 s apart, in his pauses and as loud as
 it will be after he has thanked her. So she knows it again there. The beat is counted from his last
 word in `t_intro_room_0`; if that is recorded anew, look whether the pauses still fit. In the open
-line before "Hear that?" it is 5.6 dB louder than behind his voice. For somebody who cannot hear it
+line after "There you are." it is 5.6 dB louder than behind his voice. For somebody who cannot hear it
 "[ A pipe knocks outside. ]" stands there first, later "On the line," and in the end "Behind him,".
 
 **He does not hang up.** After his last word, or when he is cut short, the pipe knocks on in
@@ -157,8 +158,9 @@ heard and how far the speech stands above the rain.
     bash tools/town/common/hear.sh FOLDER intro
 
 plays a part of the night and leaves `FOLDER/intro.mp3`, with everything that is heard: she
-sits, gets up, walks down the hall and across the lot. `intro` goes from the first ring to the end
-of Owen's call, `school` from there on. `FOLDER/intro.json` says when what begins: lines, goals,
+sits, gets up, walks down the hall and across the lot. `intro` goes from the first ring until
+she knows where the truck is, `first` is the same in the version that ends at the south door,
+`school` goes on from there. `FOLDER/intro.json` says when what begins: lines, goals,
 answers, what is in print and where she stands (all kinds are listed on top of hear.gd). The
 rooms are missing, a place that is not built is its echo, its rain and its telephone. Then
 `hear.py` tells what somebody would notice in it: silence, clicks, loops, hiss, a line that

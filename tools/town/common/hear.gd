@@ -16,7 +16,9 @@ extends "res://../tools/town/test_story.gd"
 ##   goal, answers   what stands on her screen from now on, "" when it goes away
 ##   rings, booth    which telephone on the desk rings from now on, and the one in the yard,
 ##                   "" when it is over
+##   peal            the one in the yard begins to ring once more
 ##   mains           "off" and "on" again
+##   opens           his line is open, and nobody says a word
 ##   does, goes      what she does, and where she walks (SPOTS)
 ##   black           so many seconds without a picture, on the way to another place
 ##   reads           a sound in print, for those who cannot hear it
@@ -41,7 +43,8 @@ const SPOTS := {
 const CORNER := Vector3(-2.6,0,9.4)	# Round the end of the hall.
 const SAYS := ["way"]	# Of these answers she takes this one, else the first.
 ## After these words it is over. The introduction goes on until she knows where the truck is.
-const LAST := {"intro":"owen_drive"}
+const LAST := {"intro":"owen_drive","first":"owen_drive"}
+const FROM_THE_FIRST_RING := ["intro","first"]	# The second is the version that ends at the south door.
 const RINGS := 4.4	# Nobody lifts a receiver before it has rung.
 const WHERE := {"use:flashlight":"hook","did:torch":"hook","use:handset":"hook","help":"hook","there:yard":"south",
 	"look:map":"map","use:map":"map","pin":"map","place:box_lift":"booth","place:window_seen":"window","place:truck_key":"booth",
@@ -74,6 +77,8 @@ class Listener extends Desk:
 	var _rings := ""
 	var _booth := ""
 	var _mains := true
+	var _open := false
+	var _peal := 0.
 	var _dials := 0.
 	var _dialled := ""
 
@@ -215,9 +220,14 @@ class Listener extends Desk:
 		if booth!=_booth:
 			_booth = booth
 			note("booth",booth)
+		if ear.there._peal>_peal and ear.there._peal>ear.there.PEAL-.1: note("peal","booth")
+		_peal = ear.there._peal
 		if night.power!=_mains:
 			_mains = night.power
 			note("mains","on" if _mains else "off")
+		if night.state.get("open_line",false)!=_open:
+			_open = not _open
+			if _open: note("opens","radio")
 	func walk(count: int) -> void:
 		for i in count: steps.append(randf_range(.50,.57))
 		rest = count*.55+.3
@@ -321,7 +331,7 @@ func _listen() -> void:
 	ear.there._make()
 	var night = Night.new()
 	var data := {}
-	if scene!="intro":
+	if scene not in FROM_THE_FIRST_RING:
 		# Up to there in a hurry and without a sound.
 		var before := Desk.new(Night.new())
 		before.night.act("begin")
@@ -339,6 +349,7 @@ func _listen() -> void:
 	she.eyes = camera
 	she.last = LAST.get(scene,"")
 	if data: night.restore(data.shift)
+	night.first_part = scene=="first"
 	she.show()
 	await create_timer(2.).timeout
 	var nothing := AudioStreamWAV.new()
@@ -360,7 +371,7 @@ func _listen() -> void:
 	night.act("begin")
 	she.early = false
 	var plan := []
-	var idle := -6.1 if scene=="intro" else 0.	# It rings a second time before she can see the telephone.
+	var idle := -6.1 if scene in FROM_THE_FIRST_RING else 0.	# It rings a second time before she can see the telephone.
 	var pace := 1.6
 	var last := Time.get_ticks_usec()
 	var over := INF

@@ -94,7 +94,10 @@ QUIET = {"t_intro_light_0", "t_intro_there_0"}
 SMILE = {"t_intro_there_0": 1.035}
 # Names, numbers and places that were misheard. Every sentence is read alone and ends with its last sound.
 CLEAR = {f"t_{key}" for key in """school_roll_7 tape_school_1 walk_owen_0 walk_ora_0 kit_first_0 kit_last_0 kit_second_1
-    court_2_0 count_five_0 school_find_2_0 line_hold_4_0 intro_first_2""".split()}
+    court_2_0 count_five_0 school_find_2_0 line_hold_4_0 intro_first_2
+    intro_room_0 intro_speaker_1_0 intro_notyet_1 intro_notyet_2 desk_owen_b_0 desk_cable_0 desk_sheet_1_0
+    catwalk_there_0 house_there_3_0 shed_2_0 six_2_0 pin_wrong_0 dell_pin_1_0 ride_school_0 ride_ora_out_0
+    school_everybody_0 sheet_full_1 out_you_2_0""".split()}
 # Seconds between two sentences, where a line has pauses of its own.
 RESTS = {"t_intro_room_1": (.30,), "t_owen_go_0": (1.05, .62, .80), "t_kit_second_0": (.15, .15, .15, .42, .42, .42)}
 # Seconds between two sentences.

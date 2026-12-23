@@ -429,7 +429,9 @@ const SOUTH := Vector3(0.,1.25,7.95)	# The door between her and the yard.
 const PEAL := 6.	# Two seconds of bell, four of rain.
 ## File, gain, metres, at the most, and what the way takes of its brightness.
 const BELLS := [["booth_ring",1.,11.,1.,5000.,-8.],["booth_ring_door",.30,2.9,.30,1600.,-15.]]
-const HEAR := .88	# "Hear that?" And then it rings.
+const SOON := 1.05	# It rings into the open line as soon as he has knocked once,
+const APART := 3.2	# but never so soon after the last time that two peals become one.
+const LATER := 2.1	# After the lights have gone out the rain is there again by then.
 var ringing := false	# The story says so,
 var _ours := true	# and the yard does not do it itself.
 var _peal := 0.
@@ -437,6 +439,12 @@ var _open := 0.		# 1 outside, 0 behind the door.
 var _bells := []
 var _in_print := 0
 var _was_out := false
+
+## Nobody speaks for three seconds, but the line is open: the pipe behind him, then the
+## telephone in the yard, and then he says which telephone that is.
+func opens() -> void:
+	pipe.opens(route("radio"))
+	_peal = maxf(SOON,_peal-PEAL+APART)
 
 ## booth(false): this yard rings its telephone itself, until she leaves.
 func booth(ours := true) -> void: _ours = ours
@@ -447,8 +455,7 @@ func _booth(dt: float) -> void:
 	_peal -= dt
 	_open = move_toward(_open,1. if away and _hold<=0. else 0.,dt/.3)
 	var on := ringing and (place=="yard" and _ours or place=="")
-	# She listens into the open line. What is out there steps back, and waits for his question.
-	if ear._waiting: _peal = HEAR
+	if pipe._scene==pipe.BEFORE and pipe._there and pipe._since<2.5: _peal = maxf(_peal,.1)
 	if away!=_was_out:
 		_was_out = away
 		_in_print = 0
@@ -466,8 +473,9 @@ func _booth(dt: float) -> void:
 			bell.max_db = linear_to_db(row[3])
 			bell.attenuation_filter_cutoff_hz = row[4]
 			bell.attenuation_filter_db = row[5]
-		# Whoever cannot hear it reads it, as soon as nobody speaks.
-		if _in_print<3 and not ear._speaking():
+		# Whoever cannot hear it reads it, as soon as nobody speaks. On the open line the pipe
+		# is in print, and one would take the place of the other.
+		if _in_print<3 and not ear._speaking() and not ear._waiting:
 			_in_print += 1
 			ear.sound_caption.emit("[ A telephone rings outside. ]" if not away else "[ The telephone in the booth rings. ]")
 	if not on:
@@ -482,14 +490,16 @@ func _booth(dt: float) -> void:
 
 func _ring(i: int) -> float:
 	var much: float = BELLS[i][1]*left("booth")*(_open if i==0 else 1.-_open)
-	return much*(.35 if ear._waiting else .45 if ear._speaking() and i==0 else 1.)
+	return much*(.45 if ear._speaking() and i==0 else 1.)
 
 # The mains fail. -------------------------------------------------------------
 
-## A hand of iron falls back on its stop, and everything that hummed is gone.
+## A hand of iron falls back on its stop, and everything that hummed is gone. The rain comes
+## back first, and then the telephone in the yard. It does not ring into the silence.
 func lights_out(at: Vector3) -> void:
 	var clunk := strike(load(COMMON % "mains_out"),at,1.,5.5)
 	if clunk is AudioStreamPlayer3D: clunk.max_db = 4.	# For once as loud as somebody who speaks.
+	_peal = maxf(LATER,_peal-PEAL+APART)
 
 # In the dark between two places. ---------------------------------------------
 
@@ -545,8 +555,9 @@ func _then(seconds: float, id: String, gain: float, on := "", pitch := 1.) -> vo
 ## solved a riddle by these sounds, so each has to be known again through the rain.
 func bridge(seconds: float) -> void:
 	var beat := seconds/9.
-	# It breaks loudest two seconds after it has begun, and that must be over when Cal speaks of it.
-	for row in [[0.,"bridge_bell",.75],[.7,"siren_twice",.8],[4.6,"bridge_crash",1.4]]:
+	# It breaks loudest two seconds after it has begun. The siren has called twice by then, and
+	# the lamps over there have their nine seconds.
+	for row in [[0.,"bridge_bell",.75],[.7,"siren_twice",.8],[5.4,"bridge_crash",1.4]]:
 		later(row[0]*beat,func() -> void:
 			var player := strike(load(COMMON % row[1]),ACROSS if not away else Vector3.INF,row[2],9.)
 			if player: player.bus = bus("weather"))

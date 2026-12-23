@@ -88,7 +88,7 @@ const TONIGHT := {
 	"reflections":"Show the room reflected in the wet windows and floor of the station.",
 	"field":"A wider angle shows more of what is around you.",
 	"hands":"Show your hands at the telephones and on the map.",
-	"hold":"For hurrying, bending down and looking closer. Off: press once to start, once more to stop.",
+	"hold":"For hurrying, bending down, looking closer and driving. Off: press once to start, once more to stop.",
 	"flash_reduce":"Soften lightning and flickering lights.",
 	"physical":"Turn off for a larger keypad and a flat map in place of the ones on the desk.",
 	"stay":"Keeps what to do next large until it is done. Needs “Show current task” as well."

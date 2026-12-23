@@ -3,6 +3,8 @@ extends SceneTree
 ## with keys, feet and eyes what it waits for. Tells where a player would be stuck.
 ##
 ##	UNTIL=home		stops when this list of steps begins
+##	PAD=1			with a controller, all but the number and the pin
+##	ENDING=first HWH_FIRST_PART=1	the version that ends at the south door
 ##	ENDING=shut		what she does at the door: shut, open or out
 ##	SAVES=1			saves and loads at every step, and everything has to be the same
 ##	KEEPS=1			keeps a save of every step for shots.gd
@@ -24,7 +26,27 @@ func frames(n):
 func secs(s):
 	var t := Time.get_ticks_msec()+int(s*1000.)
 	while Time.get_ticks_msec()<t: await process_frame
+## The same on a controller.
+const PAD := {KEY_E:JOY_BUTTON_A,KEY_F:JOY_BUTTON_Y,KEY_T:JOY_BUTTON_DPAD_UP,KEY_R:JOY_BUTTON_DPAD_LEFT,KEY_ESCAPE:JOY_BUTTON_B,
+	KEY_TAB:JOY_BUTTON_BACK,KEY_SPACE:JOY_BUTTON_X}
+var _pad := OS.get_environment("PAD")!=""
+func button(index: int):
+	for down in [true,false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = index
+		e.pressed = down
+		Input.parse_input_event(e)
+		await frames(2)
 func key(code: Key):
+	if _pad and code==KEY_1:
+		await button(JOY_BUTTON_DPAD_DOWN)
+		await button(JOY_BUTTON_A)
+		return
+	if _pad and PAD.has(code):
+		await button(PAD[code])
+		return
+	await press(code)
+func press(code: Key):
 	for down in [true,false]:
 		var e := InputEventKey.new()
 		e.physical_keycode = code
@@ -61,6 +83,7 @@ func reach(id: String) -> bool:
 		for i in 12:
 			var angle := TAU*i/12.
 			var foot := Vector3(at.x+sin(angle)*radius,g.player.position.y,at.z+cos(angle)*radius)
+			if not g.town.away() and foot.z>7.65: continue	# Behind the south door.
 			if not g.player.can_stand(foot) if g.player.has_method("can_stand") else false: continue
 			var before = g.player.position
 			g.player.position = foot
@@ -83,7 +106,7 @@ func _why(id: String) -> String:
 func quiet(most := 60.):
 	## Skip everything that is said.
 	var t := 0.
-	while (g.dialogue.busy() or night.jumping() or g.town.travelling) and t<most:
+	while (g.dialogue.busy() or night.busy() or night.jumping() or g.town.travelling) and t<most:
 		keep()
 		if g.dialogue.busy(): g.dialogue.skip()
 		await process_frame
@@ -101,6 +124,7 @@ func run():
 	while g.in_game and night.ending=="":
 		keep()
 		await quiet()
+		if not g.in_game: break
 		keep()
 		var step: Array = night._step() if night.state.list!="" else []
 		var here := "%s:%s" % [night.state.list,night.state.step]
@@ -133,13 +157,52 @@ func run():
 	for part in _parts: note(part)
 	_silences.sort_custom(func(a,b): return a[0]>b[0])
 	for each in _silences.slice(0,8): note("%5.1f s without a word, a bell, a goal or an answer, up to %s" % each)
-	note("end: list %s step %s place %s ending %s stuck %d fails %d" % [night.state.list,night.state.step,night.state.place,night.ending,stuck,fails])
+	var ended: String = night.ending
+	if g.menu.active=="part": ended = await _first_part()
+	note("end: list %s step %s place %s ending %s stuck %d fails %d" % [night.state.list,night.state.step,night.state.place,ended,stuck,fails])
 	if night.ending!="":
 		await secs(4.5)
 		note("after the end: mode %s menu %s" % [g.mode,str(g.menu.actions.map(func(b): return b.get_meta("command","")))])
 	note("seconds each place took: "+str(g.town.took))
 	g._shut()
 	await create_timer(2.).timeout
+## The page at the end of the first part, back to the title, and once more from the save in
+## front of the door.
+func _first_part() -> String:
+	note("the page stands there after %.1f s of black" % _black)
+	if _black<3.8 or _black>5.: fail("the rain is alone for %.1f s" % _black)
+	if g.in_game or g.town.shade>0. or g.town.travelling: fail("the night goes on behind the page")
+	await secs(.5)
+	if _pad: await button(JOY_BUTTON_A)
+	else: await press(KEY_ENTER)
+	await frames(6)
+	if g.menu.active!="title": fail("the button does not lead to the title but to "+g.menu.active)
+	var offers: Array = g.menu.actions.map(func(b): return b.get_meta("command",""))
+	if not "night_continue" in offers or not "night" in offers: fail("the title offers %s" % [offers])
+	g._command("night_continue")
+	await secs(1.5)
+	night = g.shift
+	if not g.in_game or night.state.way!="station>yard" or g.host.goal()=="": fail("Continue does not lead back in front of the door")
+	note("Continue: '%s' at %.2v" % [g.host.goal(),g.player.position])
+	if _kept.is_empty() and g.player.position.z<5.: fail("Continue does not put her in front of the door")
+	await quiet()
+	await use("door")
+	await secs(6.)
+	if g.menu.active!="part": fail("the door does not lead to the page a second time")
+	await key(KEY_ESCAPE)
+	await frames(6)
+	g._command("night")
+	await frames(6)
+	if g.menu.active=="confirm": g._command("yes|night")
+	night = g.shift
+	await _until(func(): return night.ringing=="beige")
+	if not g.in_game or night.state.list!="handover" or not night.first_part: fail("no new night after the last page")
+	note("a new night: list %s step %s, %s" % [night.state.list,night.state.step,g.host.goal()])
+	return "first"
+func _until(so: Callable):
+	var from := Time.get_ticks_msec()
+	while not so.call() and Time.get_ticks_msec()-from<12000: await process_frame
+var _black := 0.
 ## How far the clock is after every list of steps, and how long nobody speaks,
 ## nothing rings and nothing is asked of her.
 var _parts := []
@@ -148,6 +211,7 @@ var _empty := 0.
 var _silences := []
 func _process(dt: float) -> bool:
 	if g==null or night==null or not g.in_game: return false
+	_black = 0. if g.town.shade<1. else _black+dt
 	var list: String = night.state.get("list","")
 	var here := "%s:%s@%s" % [list,night.state.step,night.state.place if night.state.place else "station"]
 	if list!="": _part[2][night.state.step] = true

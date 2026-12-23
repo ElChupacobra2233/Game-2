@@ -17,7 +17,7 @@ For whoever goes on. How to use it as the builder of a place is in README.md bes
 
 The pipe (at the desk .1 s after the real one, alone .5 s after his last word, never on a stroke
 of the wipers, plain where he speaks of it, six seconds after he has stopped, alone in the open
-line before "Hear that?"),
+line after "There you are."),
 every channel, clocks, 15 grounds and two depths of water, rain by place, doors, truck in the
 dark, bridge, the six sirens, silence, the bracketed sounds of the wire, the telephone in the
 yard, the lights that go out, table of levels.
@@ -41,8 +41,9 @@ yard, the lights that go out, table of levels.
    (-8.05, 1.35, 1.22).
 5. The headset, June and Lyle are recorded now, but not in the table of levels yet.
 6. Thunder is still the old one everywhere, also under a roof.
-7. The opening of `night.gd` must keep `["wait",3]` right behind the step in which she calls him
-   (`help|there:yard`): sound.gd finds the open line by that. test_sound.gd says so when it changes.
+7. The open line comes from the story (`state.open_line`). Its three seconds are full: the key,
+   one knock alone at .6 s, the telephone from 1 to 3 s, a second knock under it. Shorter, and
+   one of them is gone. test_sound.gd says so when the opening changes.
 8. The buzz of the tubes over the hook is there only from 1 m on (`TUBES`, `TUBES_GAIN` in
    sound.gd). It is made so that its end is noticed on small loudspeakers too, where the old hum
    at 120 Hz is not heard. Whether it is unpleasant before that, only an ear can say.
