@@ -180,11 +180,13 @@ void fragment() {
 	// Rubber under water hardly shines by itself.
 	hall_seen += (dry*(1.-.92*film)+gleam*broken*max(film,bead))*mix(cavity,1.,.3);
 
-	hall_base = albedo*seen.r;
-	hall_mirror = vec3(.04);
+	// A flashlight on amber finds the same: dull cloth, and a glint in as many
+	// pieces as there are drops.
+	hall_base = albedo*seen.r*(spare ? 1. : .86);
+	hall_mirror = vec3(.04*(spare ? 1. : mix(.15,min(broken,1.4),film)));
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
-	ROUGHNESS = mix(rough,skin,film);
+	ROUGHNESS = mix(rough,skin,spare ? film : smoothstep(0.,.3,film));
 	NORMAL = normalize(mat3(VIEW_MATRIX)*mix(n,wet,film));
 }
 #include "res://world/hall_torch.gdshaderinc"
