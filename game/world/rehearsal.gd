@@ -200,6 +200,8 @@ func _make_ready(game) -> void:
 		next_door._bevels = game.station._bevels
 		_spare.add_child(next_door)
 	_make_up_for(game)
+	# The console in the line room is made by the desk, when that edition begins.
+	if game._campaign_ready(): _spare.add_child(load("res://desk/telemetry.gd").new())
 
 ## Some finishes are first put on in the middle of a night: a ticket on its peg,
 ## the reels while they fly back, a coat on the monitor. A small leaf of each does
