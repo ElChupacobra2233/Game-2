@@ -5,7 +5,11 @@ extends RefCounted
 
 const Relief := preload("res://world/relief.gd")
 const AT := Vector3(-.115,0.,.9)	# Where the dispatcher of world/station.gd sits.
-const LEFT := Vector2(-.13,.96)	# The chair as she finds it from the call box.
+const LEFT := Vector2(-.13,.96)	# The chair as she finds it when she comes back in.
+# Seen from outside the sill hides all but the top of it. So as long as she is out
+# there it stands higher, before the lit map, and its back catches the desk lamp.
+const SHOWN := Vector2(-1.10,.80)
+const LIFT := .37
 const TURN := 2.3	# Radians a second, when somebody has just got up from it.
 
 const Roller := preload("res://world/roller.gd")
@@ -15,6 +19,7 @@ var place
 var _blinds: Node3D
 var figure: Node3D
 var gone := false	# She has looked away once, and the chair was empty after that.
+var _glow: OmniLight3D
 var _chair: Node3D	# Hers, in the real room. None without the station.
 var _mode := ""
 var _seen := 0.
@@ -28,6 +33,7 @@ func build(owner) -> void: place = owner
 func show(mode: String) -> void:
 	_find()
 	if mode==_mode: return
+	if _mode=="chair": _stand(LEFT,PI*.5)
 	_mode = mode
 	_clock = 0.
 	_seen = 0.
@@ -43,20 +49,37 @@ func show(mode: String) -> void:
 		figure.rotation.y = -1.22
 		_empty(gone and mode=="sits")
 		figure.visitor(0.)
-	if mode=="chair": _stand(LEFT,PI*.5)
+	if mode=="chair": _stand(SHOWN,PI*.5,LIFT)
 	_hide(there)
 	_draw_blinds(there)
 
 func _find() -> void:
 	if not _chair and place.is_inside_tree(): _chair = place.get_tree().root.find_child("OperatorChair",true,false)
 
-func _stand(at: Vector2, yaw: float) -> void:
+func _stand(at: Vector2, yaw: float, lift := 0.) -> void:
 	if not _chair or not _chair._initialized: return
 	_chair._loose = at
 	_chair._speed = Vector2.ZERO
 	_chair._spin = 0.
 	_chair._yaw = yaw
 	_chair._place(0.)
+	_chair.position.y = lift
+	_shine(lift>0.)
+
+## What the desk lamp would give to the side that faces the window.
+func _shine(on: bool) -> void:
+	if on==(_glow!=null): return
+	if not on:
+		_glow.queue_free()
+		_glow = null
+		return
+	_glow = OmniLight3D.new()
+	_glow.light_color = Color("#ffc68a")
+	_glow.light_energy = 1.
+	_glow.omni_range = 1.15
+	_glow.shadow_enabled = false
+	place.add_child(_glow)
+	_glow.global_position = Vector3(SHOWN.x-.7,1.2,SHOWN.y-.4)
 
 ## Down over the north window, so that the lamp is all there is behind her.
 func _draw_blinds(on: bool) -> void:
@@ -93,6 +116,8 @@ func _empty(on: bool) -> void:
 
 ## Looking is whether her eyes are on the place where it sits.
 func frame(dt: float, looking: bool) -> void:
+	# The chair minds its own floor (world/task_chair.gd advance()).
+	if _mode=="chair" and _chair and _chair._initialized and (_chair.position.y!=LIFT or _chair._loose!=SHOWN): _stand(SHOWN,PI*.5,LIFT)
 	if _mode not in ["sits","rings"] or not figure: return
 	if _mode=="rings":
 		if looking or _clock>0.: _clock += dt

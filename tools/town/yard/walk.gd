@@ -29,6 +29,7 @@ func _land(way: String, data: Variant = null) -> void:
 		rooms.add_child(unit)
 		for i in 2: unit.sync({"time":50.,"power":true,"rain":.75,"horror":0,"lamp":true,"watching":true,
 			"lights":true,"reflections":true,"operator_position":player.global_position,"screen":"","modal":""})
+	root.find_child("OperatorChair",true,false).sync({},true)
 	town.place.shell.sitter._mode = "?"
 	town.place._was = "?"
 	for i in 4: await _tick()

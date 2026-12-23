@@ -84,7 +84,8 @@ func at_the_door(what: String):
 ## So what belongs to the call may differ, nothing else, and she picks it up once more.
 var _tried := []
 func save_and_load(here: String):
-	if g.town.travelling or here in _tried: return
+	# In the last step the night is over already.
+	if g.town.travelling or here in _tried or (night._step() and str(night._step()[1]).begins_with("_end")): return
 	_tried.append(here)
 	var was: Dictionary = night.state.duplicate(true)
 	var before := [g.town.where,g.player.position,night.goal()]
