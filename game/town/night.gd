@@ -536,9 +536,12 @@ func on(event: String) -> void:
 				on(event)
 		"call": _during(step[1],event)
 
-## She pins, dials or goes out while he still waits for an answer. That is one.
+## She pins, dials or goes out while he still waits for an answer. That is one. The
+## answers stay where she was asked: whoever has gone does not see them any more.
 func _ahead(event: String) -> bool:
-	if event.get_slice(":",0) not in ["pin","dial","there"]: return false
+	var what := event.get_slice(":",0)
+	if what=="there": return works.offer!={} and works.offer.place!=state.place
+	if what not in ["pin","dial"]: return false
 	var steps := _steps(state.list)
 	var after: Array = steps[state.step+1] if state.step+1<steps.size() else []
 	return not after.is_empty() and after[0]=="ask" and _is(event,after[2])

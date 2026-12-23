@@ -10,6 +10,7 @@ extends "bot.gd"
 ##	SEED=3		which nonsense
 ##	ENDING=shut	what she does at the door: shut, open or out
 ##	PAST=shut	the end of the night before, for a second night
+##	MOOD=1		1 skips every sentence, 2 never answers of her own accord, 0 neither
 ##	MOST=4000	seconds of the game after which it is given up
 ##	TELL=1		prints every single thing she does
 
@@ -21,9 +22,13 @@ func on(event: String) -> void:
 """
 ## What she does wrong, and how often.
 const NONSENSE := {"keys":6.,"hang":4.,"phone":3.,"dial":2.,"pin":2.,"sit":3.,"paper":3.,"menu":3.,"wander":3.,"thing":3.,
-	"idle":.7,"save":2.,"load":2.,"twice":1.,"title":1.5,"retry":.4,"way":4.,"black":4.}
+	"idle":.7,"save":2.,"load":2.,"twice":1.,"title":1.5,"retry":.3,"way":4.,"black":3.,"ten":1.5}
+## While he waits for an answer.
+const UNANSWERED := {"way":6.,"hang":4.,"wander":3.,"pin":2.,"dial":2.,"ten":3.,"twice":2.,"title":2.,"sit":2.,"paper":2.,"idle":1.,"black":2.}
 ## In front of the door only what decides nothing.
-const HARMLESS := ["keys","paper","menu","idle","save","load","twice","title","hang"]
+const HARMLESS := ["keys","paper","menu","idle","save","load","twice","title","hang","ten"]
+## What he says whenever she does the same thing again.
+const REACTIONS := ["pin_wrong","line_dead","wrong","door_early","door_later","intro_quarry","intro_nowhere","kit_pin_2","motel","desk_sheet_1"]
 const KEYS := [KEY_T,KEY_R,KEY_F,KEY_C,KEY_TAB,KEY_SPACE,KEY_1,KEY_2,KEY_3,KEY_4,KEY_E,KEY_ENTER,KEY_Q,KEY_X]
 const QUIET_KEYS := [KEY_T,KEY_R,KEY_F,KEY_TAB,KEY_SPACE,KEY_1,KEY_2,KEY_3,KEY_4]
 const AREAS := ["School","Bench","Pine","Fire2","Sheriff","Kit","Exchange","Cider","Quarry","other"]
@@ -31,6 +36,7 @@ const PAPERS := ["notes","directory","map","atlas","window"]
 ## What may be another after a load: what is seen follows at once, and a call has to ring again.
 const LOOSE := ["contact","voice","stood","water","seated","door_reply","last_red","voice_log","rings","seen","tape","goal","rain","hands_free"]
 const CALLS := ["cut","step","spoken","answer","early","choices"]
+const LISTS := ["handover","school","house","motel","kit_first","cells","kit","exchange","door","shut","open","out"]
 const FIXED := ["door","loudspeaker","intercom","headset","phone","red"]
 const LONG_WAIT := 75.
 
@@ -42,6 +48,7 @@ var did := []		# What she did last,
 var events := []	# and what the story heard.
 var counts := {"right":0,"wrong":0,"loads":0}
 var saved := {}		# What was true when she saved.
+var _saved_at := -99.
 var _known := {}
 var _black := 0.
 var _mute := 0.
@@ -50,7 +57,12 @@ var _list := ""
 var _decided := -99.
 var _still_for := 0.
 var _spots := {}	# Where each scene was said.
-var _strange := ""
+var mood := 0
+var _said_ := {}	# Every line she has heard, and where.
+var _twice := {}
+var _late := {}
+var _asks := {}		# The steps to which a scene belongs that asks for something.
+var _digits := RegEx.create_from_string("[-0-9.]+")
 var _ear := Ear.new()
 
 class Ear extends Logger:
@@ -63,6 +75,10 @@ class Ear extends Logger:
 		wrong.append("%s (%s)" % [rationale if rationale else code,at])
 
 func hears(event: String) -> void:
+	if event=="hangup":
+		# A call begins again after that.
+		for id in _said_.keys():
+			if g.shift._rows.get(id,{}).get("channel","") in ["phone","red",""]: _said_.erase(id)
 	events.append("%.1f %s" % [second,event])
 	if events.size()>12: events.pop_front()
 
@@ -75,12 +91,47 @@ func secs(s):
 		t += g.get_process_delta_time()
 func fail(t):
 	var here := "%s:%s" % [night.state.get("list",""),night.state.get("step","")] if night else ""
-	if _known.has(str(t)+here): return
-	_known[str(t)+here] = true
+	# The same with other numbers in it is the same.
+	var kind := _digits.sub(str(t),"",true)
+	if _known.has(kind): return
+	_known[kind] = true
 	fails += 1
 	print("FAIL    seed %d, second %.0f, %s at %s: %s" % [dice.seed,second,here,g.town.where if g.town.where else "station",t])
 	print("        did    ",", ".join(did))
 	print("        heard  ",", ".join(events))
+## Somebody begins a sentence. Is it one that she knows, or one about a thing that is done?
+func _started(id: String, who: String, words: String) -> void:
+	var night_ = g.shift
+	if who=="" or night_.replaying or not g.open_town: return
+	var scene := ""
+	for entry in night_.works.saying:
+		if id in night_.takes(entry.scene): scene = entry.scene
+	if scene=="" or scene in REACTIONS: return
+	var spot: String = night_._spot()
+	var hints: Array = g.town.hints() if g.town.away() else []
+	if hints.is_empty(): hints = night_.hints()
+	if scene in hints: return
+	if _said_.has(id):
+		var line := "%s \"%s\", at %s and again at %s" % [id,words.left(50),_said_[id],spot]
+		if not _twice.has(line): note("TWICE   "+line)
+		_twice[line] = true
+	_said_[id] = spot
+	if _asks.has(scene) and spot not in _asks[scene] and id==night_.takes(scene)[0]:
+		var line := "%s \"%s\" at %s, belongs to %s, heard %s" % [scene,words.left(50),spot,_asks[scene],", ".join(events.slice(-4))]
+		note("LATE    "+line)
+		_late[line] = true
+
+func _read_asks() -> void:
+	for list in LISTS:
+		var steps: Array = night._steps(list)
+		for i in steps.size():
+			var step: Array = steps[i]
+			var scenes := []
+			if step[0]=="ask": scenes = [step[1]]+(step[4] if step.size()>4 else [])
+			elif step[0]=="ring": scenes = step.slice(4,5)+(step[5] if step.size()>5 else [])
+			for scene in scenes:
+				if scene is String and scene!="": _asks[scene] = _asks.get(scene,[])+["/%s/%d" % [list,i]]
+
 func did_(what: String):
 	did.append(what)
 	if did.size()>9: did.pop_front()
@@ -99,8 +150,11 @@ func run():
 	root.add_child(g)
 	while not g.ui_ready: await process_frame
 	if OS.get_environment("PAST")!="": g.host.remember("last",OS.get_environment("PAST"))
+	g.dialogue.started.connect(_started)
 	g._command("night")
 	night = g.shift
+	_read_asks()
+	mood = int(OS.get_environment("MOOD"))
 	await secs(1.)
 	var last := ""
 	var since := second
@@ -137,7 +191,7 @@ func run():
 			_known[text] = true
 			fails += 1
 			print("FAIL    a script reports: ",text)
-	print("NIGHT   seed %d  %s  faults %d" % [dice.seed,ending,fails])
+	print("NIGHT   seed %d  %s  faults %d  twice %d  late %d" % [dice.seed,ending,fails,_twice.size(),_late.size()])
 	OS.remove_logger(_ear)
 	g._shut()
 	await create_timer(2.).timeout
@@ -170,6 +224,7 @@ func _process(dt: float) -> bool:
 	if g.shift.time<_time-.01: fail("the clock went back from %.1f to %.1f" % [_time,g.shift.time])
 	_time = g.shift.time
 	if g.player.global_position.y<-4.: fail("below the floor, at %s" % g.player.global_position)
+	if mood==1 and g.dialogue.busy() and not g.shift.replaying and Engine.get_process_frames()%4==0: g.dialogue.skip()
 	_doubles(s)
 	_voices(s)
 	_silence(s,dt)
@@ -224,6 +279,7 @@ func _last_scene(s: Dictionary, dt: float) -> void:
 		var by: String = events.back().get_slice(" ",1) if events else ""
 		if second-_decided>4. and not (by=="still:40" and _still_for>=38.):
 			fail("%s after %s, and she has not decided (%s)" % [s.list,_list,by])
+	if _list!=s.list: note("%s  %s at %s, %d in the truck, %d on the sheet, %s" % ["now   ",s.list if s.list else "open town",s.place if s.place else "station",s.aboard.size(),s.sheet.size(),g.clock_text()])
 	_list = s.list
 
 # What is right. ---------------------------------------------------------------
@@ -237,13 +293,71 @@ func right(calm: bool):
 	if not g.in_game or night.ending!="" or g.town.travelling: return
 	if g.dialogue.busy() and not calm and dice.randf()<.6: return
 	var step: Array = night._step() if night.state.list!="" else []
+	if mood==2 and night.offered and not calm:
+		await nonsense()
+		return
 	if step and step[0]=="call" and step[1] in ["_knock","_opened"]: _decided = second
 	did_("right "+str(step).left(46)+("" if step else g.host.goal().left(30)))
 	# Whoever stands in the corner of a room cannot walk through the desk.
 	OS.set_environment("ENDING",ending)
-	await act(step)
+	var event := str(step[2]) if step and step[0]=="ask" else ""
+	if event.begins_with("place:") and g.town.where!="yard": await toward("yard")
+	elif event!="" and g.town.away() and event.get_slice(":",0) not in ["place","there","home","help","say"]: await toward("")
+	else: await act(step)
 	if step and step[0]=="call" and step[1] in ["_knock","_opened"]: _decided = second
 	await frames(6)
+
+## Something under her feet, and no wall on the way there.
+func footing(to: Vector3, through_walls := true) -> bool:
+	var space = g.player.get_world_3d().direct_space_state
+	var ray := PhysicsRayQueryParameters3D.create(to+Vector3.UP*.5,to+Vector3.DOWN*.4)
+	ray.exclude = [g.player.get_rid()]
+	if space.intersect_ray(ray).is_empty(): return false
+	if through_walls: return true
+	ray.from = g.player.global_position+Vector3.UP*.9
+	ray.to = to+Vector3.UP*.9
+	return space.intersect_ray(ray).is_empty()
+
+## As the bot does it, but never from where there is no floor.
+func reach(id: String) -> bool:
+	if g.player.target==id: return true
+	var node := find(id)
+	if not node: return false
+	var at := node.global_position
+	for shape in node.find_children("*","CollisionShape3D",true,false): at = shape.global_position
+	aim(at)
+	await frames(4)
+	if g.player.target==id: return true
+	if g.player.seated:
+		g.player.get_up()
+		await secs(1.3)
+	var before: Vector3 = g.player.global_position
+	for radius in [.75,1.05,1.35]:
+		for i in 12:
+			var angle := TAU*i/12.
+			var foot := Vector3(at.x+sin(angle)*radius,before.y,at.z+cos(angle)*radius)
+			if g.town.travelling or not footing(foot): continue
+			g.player.global_position = foot
+			await frames(2)
+			if g.player.global_position.distance_to(foot)<.2:
+				aim(at)
+				await frames(3)
+				if g.player.target==id: return true
+			if not g.town.travelling: g.player.global_position = before
+	return false
+
+## The bot has never been in a wrong place.
+func toward(want: String):
+	if not g.town.away():
+		await use("door")
+	else:
+		var ways: Array = g.town.place.ways.map(func(way): return str(way.id))
+		var best := ""
+		for to in [want if want else "station","station","yard","ride"]:
+			for id in ways:
+				if best=="" and id.get_slice(">",1).get_slice(":",0)==to: best = id
+		await use(best if best else ways[0])
+	await secs(1.2)
 
 ## Out of every menu and paper, and the receiver down when nobody is on it.
 func settle():
@@ -270,13 +384,15 @@ func use(id: String):
 	await frames(4)
 
 func answer(line: String):
+	if g.town.away():
+		await toward("")
+		return
 	var t := 0.
 	while g.shift.ringing!=line and t<6.:
 		await process_frame
 		t += g.get_process_delta_time()
 	if g.shift.ringing!=line: return
-	if g.town.away() and line in ["red","beige"]: await use(home_way())
-	else: await use(line)
+	await use(line)
 
 # What is wrong. ---------------------------------------------------------------
 
@@ -285,10 +401,11 @@ func _free() -> bool: return g.mode=="play" and g.in_game and g.modal=="" and g.
 func nonsense():
 	var all := {}
 	var sum := 0.
-	for each in NONSENSE:
+	var from := UNANSWERED if night.offered and dice.randf()<.75 else NONSENSE
+	for each in from:
 		if (finale() or night.state.list in ["opened","shut","open","out"]) and each not in HARMLESS: continue
-		all[each] = NONSENSE[each]
-		sum += NONSENSE[each]
+		all[each] = from[each]
+		sum += from[each]
 	var at := dice.randf()*sum
 	for each in all:
 		at -= all[each]
@@ -307,6 +424,13 @@ func _press(count: int):
 		await frames(dice.randi_range(0,12))
 	did_("keys "+" ".join(names))
 func _do_keys(): await _press(dice.randi_range(1,5))
+func _do_ten():
+	var code: Key = [KEY_T,KEY_R][dice.randi()%2]
+	did_("ten times "+OS.get_keycode_string(code))
+	for i in 10:
+		if not g.in_game or g.shift.ending!="": return
+		await key(code)
+		await frames(dice.randi_range(0,4))
 func _do_hang():
 	if g.items.receiver=="": return
 	did_("hangs up on "+g.items.receiver)
@@ -367,8 +491,8 @@ func _do_wander():
 	if not _free() or g.player.seated: return
 	var from: Vector3 = g.player.position
 	for i in 12:
-		var to: Vector3 = Vector3(dice.randf_range(-3.,3.),from.y,dice.randf_range(-3.,7.6)) if not g.town.away() else from+Vector3(dice.randf_range(-2.,2.),0.,dice.randf_range(-2.,2.))
-		if g.player.has_method("can_stand") and not g.player.can_stand(to): continue
+		var to := from+Vector3(dice.randf_range(-3.,3.),0.,dice.randf_range(-3.,3.))
+		if not footing(to,false): continue
 		g.player.position = to
 		break
 	g.player.face(dice.randf_range(-PI,PI),dice.randf_range(-.5,.4))
@@ -419,7 +543,9 @@ func _do_black():
 			await frames(3)
 			var before := photo()
 			g._command("save")
-			if g.mode=="play": saved = before
+			if g.mode=="play":
+				saved = before
+				_saved_at = second
 			await _do_load()
 		3: await _do_title()
 		4: await _do_load()
@@ -434,6 +560,7 @@ func photo() -> Dictionary:
 
 func compare(before: Dictionary, how: String):
 	counts.loads += 1
+	_said_.clear()
 	if not g.in_game or not g.open_town or g.mode!="play":
 		fail("%s: no night, but %s" % [how,g.mode])
 		return
@@ -457,11 +584,18 @@ func _do_save():
 	did_("saves")
 	await key(KEY_F5)
 	saved = photo()
+	_saved_at = second
 	await frames(2)
 	if g.hud.alert.text.begins_with("Unable"): fail("cannot save")
 func _do_load():
 	if g.mode=="play" and not g.in_game: return
-	if saved.is_empty() or g.shift.ending!="" or g.mode=="title": return
+	if g.shift.ending!="" or g.mode=="title": return
+	# An old one would only make the night longer.
+	if g.mode=="play" and (saved.is_empty() or second-_saved_at>60.):
+		if not _free(): return
+		await _do_save()
+		await secs(dice.randf_range(0.,6.))
+	if saved.is_empty() or not g.in_game or g.shift.ending!="": return
 	did_("loads")
 	if g.mode=="play": g._pause()
 	await frames(2)
@@ -502,4 +636,5 @@ func _do_retry():
 	g._command("yes|retry")
 	await frames(4)
 	night = g.shift
+	_said_.clear()
 	if g.mode!="play" or not g.in_game: fail("no night after the retry point")

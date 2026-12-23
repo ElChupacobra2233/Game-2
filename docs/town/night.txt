@@ -807,6 +807,26 @@ Lyle: It's cut, you know. I hooked my phone to it anyhow. A man said good evenin
 Voice: That makes six. That's your sheet full.
 Voice: Sit down. You've earned it. It won't be long now.
 
+# Next door, between the trips. Whoever is stood before and asked says this once, from
+# under the blanket and without turning round. After that there is only wool, or a cup.
+== room_owen | local
+Owen (whisper): Am I doing it right?
+
+== room_alice | local
+Alice: He goes right on talking when you're out, dear.
+
+== room_ora | local
+Ora: Where did you put Amos, hon?
+
+== room_sol | local
+Sol: He said bring a blanket. Said it might be a while.
+
+== room_dell | local
+Dell: I'm not lying down. You can tell him that.
+
+== room_lyle | local
+Lyle: I put that phone in, you know. It never had a speaker.
+
 ######## 8. Clear the six. The old exchange
 
 == june_call | radio

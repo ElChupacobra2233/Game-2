@@ -774,17 +774,17 @@
     "text": "When you're ready, sit down. It rings when you sit down. Don't ask me why."
   },
   "t_desk_truck_1_0": {
-    "frames": 101962,
-    "made": "ce84670321fb7ec784b8ac6d3d7135c12ca063990ff6b89a02ff0675f2287f77",
+    "frames": 102876,
+    "made": "b19339027c229d9b2b6e57b0e4935c4fa57558c81a65b5868fb8f9f579e685f1",
     "rests": [
       [
         1.024,
         1.728
       ]
     ],
-    "said": 4.026,
+    "said": 4.052,
     "speaker": "Voice",
-    "text": "Out in the lot. Past the call box, and on around the building."
+    "text": "Out in the lot. Past the phone booth, and on around the building."
   },
   "t_desk_truck_2_0": {
     "frames": 74398,
@@ -1477,19 +1477,6 @@
     "speaker": "Voice",
     "text": "Hear that? That's the clock. It doesn't run. It jumps when you've got something done."
   },
-  "t_intro_clock_1": {
-    "frames": 93746,
-    "made": "091e797bb133875fb1cb91d2f726a02844b82984f9a06677bd345605d27b740c",
-    "rests": [
-      [
-        1.271,
-        1.963
-      ]
-    ],
-    "said": 3.663,
-    "speaker": "Voice",
-    "text": "So take your time. It's not going to get any later."
-  },
   "t_intro_coat_0": {
     "frames": 73336,
     "made": "8cc79f5e7cae6ac64909c12e1e2818e9751a582cc54080a069440a8479f7f704",
@@ -1646,11 +1633,11 @@
   },
   "t_intro_light_0": {
     "frames": 41280,
-    "made": "2f4db3b37b6e4dfa12327664bd5b2ff1da6a1a49bdec6db14ff7c00c1a4e1ffa",
+    "made": "24e863006533fe8748dda2b1eb8ca755da60073554059773fe4e4297127c1ea0",
     "rests": [],
-    "said": 0.854,
+    "said": 1.046,
     "speaker": "Voice",
-    "text": "Put it on."
+    "text": "Turn it on."
   },
   "t_intro_lines_0": {
     "frames": 202832,
@@ -1773,8 +1760,16 @@
     "text": "He isn't dead. Not for another nine minutes. That phone is always nine minutes early."
   },
   "t_intro_notyet_2": {
+    "frames": 57449,
+    "made": "a98b20a3ac923f430ba1e0160413a89f1bf3cc57318c831af1a3fbc317bb2a95",
+    "rests": [],
+    "said": 2.141,
+    "speaker": "Voice",
+    "text": "And they only go when the clock goes."
+  },
+  "t_intro_notyet_3": {
     "frames": 138385,
-    "made": "0371c2c62831949116a18b51c99c03491ceed8278a487f7c0f4277a9b7e3e0e7",
+    "made": "ed77b2e2a620454c15ef3de4a03efdab0512ecff1921c6816107481ec2333105",
     "rests": [
       [
         1.391,
@@ -1849,6 +1844,19 @@
     "speaker": "Voice",
     "text": "That's the red one. Pick it up and just listen. He can't hear you."
   },
+  "t_intro_rest_0": {
+    "frames": 93746,
+    "made": "4e4e6c3dbf511df6d7568f4a3918f88828904420a550f38fde548683357516cd",
+    "rests": [
+      [
+        1.271,
+        1.963
+      ]
+    ],
+    "said": 3.663,
+    "speaker": "Voice",
+    "text": "So take your time. It's not going to get any later."
+  },
   "t_intro_room_0": {
     "frames": 107074,
     "made": "9ca0233075195b3829b8240a90f448aaed959d8f46132a625376b82d7fa93976",
@@ -1865,14 +1873,6 @@
     "said": 4.226,
     "speaker": "Voice",
     "text": "There. That's better. Now you can put me down."
-  },
-  "t_intro_room_1": {
-    "frames": 45832,
-    "made": "8162d8f20277ee8450f4c927560b6ac5e7bb4179ad871287f48eb297defaf809",
-    "rests": [],
-    "said": 1.647,
-    "speaker": "Voice",
-    "text": "What's on the wall to your right?"
   },
   "t_intro_sheet_0": {
     "frames": 86133,
@@ -1975,6 +1975,19 @@
     "said": 0.9,
     "speaker": "Voice",
     "text": "There you are."
+  },
+  "t_intro_wall_0": {
+    "frames": 74558,
+    "made": "f42a980fc33678f22ecb0a33e84fcb8ee2d130e0ce16c826298baad0ce003f07",
+    "rests": [
+      [
+        0.649,
+        1.347
+      ]
+    ],
+    "said": 2.885,
+    "speaker": "Voice",
+    "text": "Now. What's on the wall to your right?"
   },
   "t_june_call_0": {
     "frames": 111164,
@@ -2858,9 +2871,9 @@
     "speaker": "Voice",
     "text": "Well. You heard him. I'd go if I could."
   },
-  "t_owen_go_1": {
+  "t_owen_pin_0": {
     "frames": 72349,
-    "made": "b32997a05fc43b31cd325fd2311e8201ef6be1aaa9af4d3e9a76227af95b5a5c",
+    "made": "4e29c310003f813db1e356fcc1f13f84e7c9a5c7f8e14a589ae225b28e98e175",
     "rests": [
       [
         0.921,
@@ -2946,6 +2959,22 @@
     "said": 1.836,
     "speaker": "Owen",
     "text": "When's somebody coming?"
+  },
+  "t_owen_told_0": {
+    "frames": 42812,
+    "made": "a4f5140faca18de645a68c4da88dd55ab7237d53245750e6f2fb50a872292adb",
+    "rests": [],
+    "said": 1.522,
+    "speaker": "Voice",
+    "text": "Somebody who knew you'd come."
+  },
+  "t_owen_way_0": {
+    "frames": 41280,
+    "made": "8e3650d8d402c4a1f110d020e09dfeb1763d6a1164b29123cf574648d93d5113",
+    "rests": [],
+    "said": 0.985,
+    "speaker": "Voice",
+    "text": "I'll let him know."
   },
   "t_owen_who_0": {
     "frames": 44938,
@@ -4221,17 +4250,17 @@
     "text": "Round the corner of the building. There's a light in it."
   },
   "t_yard_ring_3_0": {
-    "frames": 92654,
-    "made": "378e60a41ae62114f10ae7180b1deb7c99219780a3e1f1dbb0e95bfa677982fe",
+    "frames": 92639,
+    "made": "681277e9f788e14b2c82c8e28bdfa080bc2fd3167952f55982de472692d402fd",
     "rests": [
       [
-        1.032,
-        1.729
+        1.045,
+        1.727
       ]
     ],
-    "said": 3.612,
+    "said": 3.609,
     "speaker": "Voice",
-    "text": "The call box. Right off the steps and along the wall."
+    "text": "The phone booth. Right off the steps and along the wall."
   },
   "t_yard_seen_0": {
     "frames": 87484,
