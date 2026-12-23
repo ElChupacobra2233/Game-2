@@ -75,7 +75,8 @@ var _last := {}
 var _depth := 0.
 var _due := []		# [seconds, what]
 var _clocks: Array = []
-var _on_the_way := []	# [seconds, recording, loudness]
+var _on_the_way := []	# [seconds, recording, loudness, bus, pitch]
+var _hold := 0.		# So long the old place is still heard, although she has gone.
 var _kept: Variant = ""
 var _still := 0.	# 1 when only that is left,
 var _fall := 0.		# and how fast it gets there.
@@ -425,6 +426,7 @@ func travel(way: String) -> float:
 	var from := way.get_slice(">",0)
 	var to := way.get_slice(">",1).get_slice(":",0)
 	_on_the_way.clear()
+	_hold = .9 if from=="station" else (1.25 if from=="ride" else .5)
 	var t := 0.
 	if from=="station":
 		_then(t,"bolt",.5)
@@ -436,10 +438,12 @@ func travel(way: String) -> float:
 	elif from=="yard" and to=="station": t = _boots(.05,"wet",2)
 	else: t = _boots(.05,"hard",2)
 	if to=="station":
+		_hold = t
 		t = _boots(t,"floor",2)
 		_then(t,"bolt",.42)
 		t += .5
 	elif to=="ride":
+		_hold = t+.72	# Until the door of the truck has shut.
 		t = _truck_door(t)
 		_then(t,"ride/engine_start",.5)
 		t += .6
@@ -543,6 +547,8 @@ func frame(dt: float) -> void:
 	pipe.frame(dt)
 	if not _made and not away: return
 	_make()
+	_hold = maxf(0.,_hold-minf(dt,.1))	# As the noises of the way are counted.
+	if _hold>0.: return
 	_weather(dt)
 	# A roof shuts the rain out. What is left of it is low.
 	_shelter = lerpf(_shelter,1. if away and echo>=0. else 0.,1.-exp(-dt*5.))
@@ -576,5 +582,6 @@ func close() -> void:
 	alone_again()
 	_on_the_way.clear()
 	_due.clear()
+	_hold = 0.
 	_still = 0.
 	_fall = 0.

@@ -284,6 +284,8 @@ func _campaign_ready() -> bool:
 
 func _bind_shift() -> void:
 	documents.open_town = open_town
+	field_view.read_key = documents.read_key
+	field_view.crossings = not open_town
 	if open_town: shift = host.story()
 	else: shift = load(FULL_SHIFT).new() if full_shift else Shift.new()
 	shift.passes = prefs.pace
@@ -1378,6 +1380,7 @@ func _speech_started(id:String,who:String,words:String) -> void:
 	# Avoid printing the measured delay in the log before it is played.
 	if id in dialogue.PENCIL: return
 	_append_transcript(id,who,words)
+	if open_town: host.begins(id)
 
 func _append_transcript(id:String,who:String,words:String) -> void:
 	if not in_game: return
@@ -1483,7 +1486,7 @@ func _input(event:InputEvent) -> void:
 	if event is InputEventMouseButton: mouse = event.button_index
 	var action:Variant=prefs.keys_map.find_key(Keys.physical(event)) if event is InputEventKey else null
 	if modal=="map" and key in [KEY_Q,KEY_LEFT,KEY_RIGHT]: action=null
-	if modal in Documents.SHEETS and (key==KEY_T or (key in [KEY_LEFT,KEY_RIGHT,KEY_Q,KEY_X] and (modal in Documents.BINDER or modal in Documents.EVIDENCE))):
+	if modal in Documents.SHEETS and (key in [KEY_T,documents.read_key] or (key in [KEY_LEFT,KEY_RIGHT,KEY_Q,KEY_X] and (modal in Documents.BINDER or modal in Documents.EVIDENCE))):
 		action=null
 	var cancel := key==KEY_ESCAPE or pad==JOY_BUTTON_B
 	var pause:bool = pad==JOY_BUTTON_START or action=="pause"
@@ -1529,7 +1532,8 @@ func _input(event:InputEvent) -> void:
 			use("notes",false)
 	elif typing: return
 	elif action=="skip" or pad==JOY_BUTTON_X:
-		if dialogue.busy(): dialogue.skip()
+		if open_town and host.keeps_on(): pass
+		elif dialogue.busy(): dialogue.skip()
 		# Space is also Godot's ui_accept. A second tap between lines
 		# must not sign a readback or send the desk into standby.
 		elif not event.is_action("ui_accept"): return
@@ -1570,7 +1574,7 @@ func _input(event:InputEvent) -> void:
 		elif modal in Documents.BINDER and (key in [KEY_X,KEY_RIGHT] or pad==JOY_BUTTON_DPAD_RIGHT):
 			_sheet(Documents.BINDER[posmod(Documents.BINDER.find(modal)+1,Documents.BINDER.size())])
 		elif modal in Documents.BINDER and number>=KEY_1 and number<=KEY_6: _sheet(Documents.BINDER[number-KEY_1])
-		elif key==KEY_T or pad==JOY_BUTTON_Y: documents.toggle_read()
+		elif key==documents.read_key or pad==JOY_BUTTON_Y: documents.toggle_read()
 		elif key in [KEY_EQUAL,KEY_PLUS] or pad==JOY_BUTTON_RIGHT_SHOULDER: documents.change_zoom(1.25,documents.cursor)
 		elif key==KEY_MINUS or pad==JOY_BUTTON_LEFT_SHOULDER: documents.change_zoom(0.8,documents.cursor)
 		elif pad==JOY_BUTTON_A and not documents.reading and (documents.active=="map" or documents.routing):
