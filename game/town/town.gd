@@ -1,0 +1,284 @@
+extends Node
+## Leaving the station and coming back. Loads one place at a time beside it, in
+## the same world and with the same player, and keeps what a place remembers.
+##
+## The screen is black in between. shade says how black, and whoever owns the
+## picture draws it (main.gd). Nothing in here needs the station, so that
+## tools/town/walk.gd can walk through a place alone.
+
+signal arrived(place_id: String)	# The player stands there. "" is the station.
+signal parted(place_id: String)		# And has just left there.
+
+const Place := preload("res://town/place.gd")
+const Atmosphere := preload("res://world/atmosphere.gd")
+const HOME := {"at":Vector3(0.,.005,7.2),"yaw":0.,"pitch":-.06}
+const OUT := .34	# Seconds until it is black.
+const UNDER := .55	# And stays so, at the least.
+const IN := .7
+
+var player
+var night
+var sound		# sound.gd, or null in a tool
+var place: Place
+var where := ""		# Id of the place. "" is the station.
+var way := ""		# How the player came here.
+var shade := 0.
+var travelling := false
+var exposure := Atmosphere.EXPOSURE*1.05
+var log_sounds := false
+var _parts: Array[Node3D] = []	# Of the station. Hidden while the player is away.
+var _kept := {}		# What each place remembered when it was left.
+var _turn := 0
+var _handles := 0
+var _missing := {}
+
+func _init() -> void:
+	name = "Town"
+	# After the player has moved, before the lamp in her hand and the sound.
+	process_priority = 700
+	process_physics_priority = 10
+
+func bind(operator, parts: Array[Node3D] = [], ear = null) -> void:
+	player = operator
+	_parts = parts
+	sound = ear
+
+func away() -> bool: return where!=""
+
+## A place can be left without a door, too: go("street>station").
+func go(new_way: String) -> void:
+	if travelling: return
+	travelling = true
+	_turn += 1
+	var turn := _turn
+	player.cinematic = true
+	player.velocity = Vector3.ZERO
+	while shade<1.:
+		await get_tree().process_frame
+		if turn!=_turn: return
+		shade = minf(1.,shade+get_process_delta_time()/OUT)
+	# One black picture first, or the work is seen as a frozen one.
+	await get_tree().process_frame
+	if turn!=_turn: return
+	_move(new_way)
+	player.cinematic = true
+	var dark := 0.
+	while dark<UNDER:
+		await get_tree().process_frame
+		if turn!=_turn: return
+		# Loading is one long frame. It does not count as waiting.
+		dark += minf(get_process_delta_time(),.1)
+	travelling = false
+	player.cinematic = false
+	arrived.emit(where)
+	while shade>0.:
+		await get_tree().process_frame
+		if turn!=_turn: return
+		shade = maxf(0.,shade-minf(get_process_delta_time(),.1)/IN)
+
+## Stand at the other end of a way at once, without a black screen. For saves
+## and tools. Data is what the place gave out in dump().
+func land(new_way: String, data: Variant = null) -> bool:
+	_halt()
+	return _move(new_way,data)
+
+func _halt() -> void:
+	_turn += 1
+	travelling = false
+	shade = 0.
+
+func _move(new_way: String, data: Variant = null) -> bool:
+	var to := new_way.get_slice(Place.WAY,1).get_slice(":",0)
+	if to=="station": to = ""
+	_part()
+	if to!="" and not ResourceLoader.exists("res://town/%s/place.gd" % to):
+		push_error("There is no place called "+to)
+		to = ""
+	where = to
+	way = new_way
+	if night: night.state.place = where
+	if to=="":
+		_show_station(true)
+		player.roam(false)
+		player.restore(HOME.merged({"torch":player.torch.visible}))
+		player.camera.environment = null
+		return true
+	place = load("res://town/%s/place.gd" % to).new()
+	place.id = to
+	place.name = "Place "+to
+	place.night = night
+	place.player = player
+	place.town = self
+	var air := Environment.new()
+	Atmosphere.fill(air)
+	air.background_color = Color.BLACK
+	air.fog_enabled = false
+	place.environment = air
+	_show_station(place.grounds())
+	get_parent().add_child(place)
+	place.position = Vector3.ZERO if place.grounds() else Place.ORIGIN
+	place._open()
+	place.environment.tonemap_exposure = exposure
+	if not place.grounds(): player.camera.environment = place.environment
+	var known: Variant = data if data!=null else _kept.get(to)
+	if known is Dictionary: place.restore(known.duplicate(true))
+	var stand: Dictionary = place.enter(new_way)
+	player.roam(true)
+	player.restore({"at":place.to_global(stand.at),"yaw":float(stand.get("yaw",0.)),
+		"pitch":float(stand.get("pitch",0.)),"torch":bool(stand.get("torch",player.torch.visible))})
+	player.driven = place.drives()
+	if place.drives(): _drive(0.)
+	_tell()
+	return true
+
+## Leave whatever place this is. What it knows is kept for the next visit.
+func _part() -> void:
+	if not place: return
+	var left := where
+	_kept[where] = place.dump()
+	place._close()
+	place.get_parent().remove_child(place)
+	place.free()
+	place = null
+	where = ""
+	player.driven = false
+	player.camera.environment = null
+	parted.emit(left)
+
+## Back at the desk with nothing remembered: a new night, or the title.
+func clear() -> void:
+	_halt()
+	_part()
+	_kept.clear()
+	where = ""
+	way = ""
+	if night: night.state.place = ""
+	_show_station(true)
+	if player:
+		player.roam(false)
+		player.camera.environment = null
+
+func _show_station(on: bool) -> void:
+	for part in _parts: part.visible = on
+
+func expose(value: float) -> void:
+	exposure = value
+	if place: place.environment.tonemap_exposure = value
+
+# Every frame. ----------------------------------------------------------------
+
+## Main calls this while the game runs, so that a pause holds a place as well.
+func frame(dt: float) -> void:
+	if not place or travelling: return
+	if place.drives(): _drive(dt)
+	place.frame(dt)
+
+func _drive(dt: float) -> void:
+	var wish: Vector2 = player.wish() if dt>0. else Vector2.ZERO
+	if dt>0.: place.steer(-wish.y,wish.x,dt)
+	player.ride(place.global_transform*place.seat())
+
+func _tell() -> void:
+	var room: Dictionary = place.inside(place.here())
+	player.outdoors = room.is_empty() and not place.drives()
+
+func _physics_process(_dt: float) -> void:
+	if not place or travelling: return
+	_tell()
+	if not player.walking or player.cinematic: return
+	var wish: Vector2 = player.wish()
+	var crossed := place._crossed(player.global_position,player.basis*Vector3(wish.x,0.,wish.y).normalized())
+	if crossed: use(crossed)
+
+## The place is asked first. A way that it does not keep shut is taken.
+func use(what: String) -> bool:
+	if not place or travelling: return false
+	if place.use(what): return true
+	if place and Place.WAY in what and not travelling:
+		go(what)
+		return true
+	return false
+
+func goal() -> String: return place.goal() if place else ""
+
+func hints() -> Array: return place.hints() if place else []
+
+func heard(scene: String) -> void:
+	if place: place.heard(scene)
+
+## The name of a thing for the prompt.
+func word(what: String) -> String:
+	if not place: return ""
+	if place.words.has(what): return place.words[what]
+	if Place.WAY in what:
+		var to: String = what.get_slice(Place.WAY,1).get_slice(":",0)
+		return "Back to the station" if to=="station" else "To the "+to.replace("_"," ")
+	return what.get_slice(":",0).replace("_"," ").capitalize() if what else ""
+
+# Saves. ----------------------------------------------------------------------
+
+func dump() -> Dictionary:
+	var out := {"id":where,"way":way,"kept":_kept.duplicate(true)}
+	if place:
+		out.data = place.dump()
+		out.at = place.here()
+		out.yaw = player.store().yaw
+		out.pitch = player.pitch
+		out.torch = player.torch.visible
+	return out
+
+## Called before the player is put down. True when that is done already.
+func restore(data: Dictionary) -> bool:
+	clear()
+	_kept = data.get("kept",{}).duplicate(true)
+	if data.get("id","")=="": return false
+	if not land(data.way,data.get("data",{})): return false
+	if where!=data.id: return false
+	if not place.drives():
+		player.restore({"at":place.to_global(data.at),"yaw":data.yaw,"pitch":data.pitch,"torch":data.torch})
+	else:
+		player.face(data.yaw,data.pitch)
+		player.torch.visible = data.torch
+	_tell()
+	return true
+
+## Whether a saved place can be stood in. Main asks this before it takes a save.
+static func valid(data: Variant) -> bool:
+	if not data is Dictionary or not data.get("id") is String or not data.get("kept",{}) is Dictionary: return false
+	if data.id=="": return true
+	if not ResourceLoader.exists("res://town/%s/place.gd" % data.id): return false
+	return data.get("way") is String and Place.WAY in data.way and data.get("data") is Dictionary \
+		and data.get("at") is Vector3 and data.at.is_finite() and data.get("yaw") is float and is_finite(data.yaw) \
+		and data.get("pitch") is float and is_finite(data.pitch) and data.get("torch") is bool
+
+# Sounds of a place. ----------------------------------------------------------
+
+static func sound_path(from: String, sound_id: String) -> String:
+	return "res://sound/town/%s/%s.ogg" % [from,sound_id]
+
+func _known(from: String, sound_id: String) -> bool:
+	var path := sound_path(from,sound_id)
+	if ResourceLoader.exists(path): return true
+	if not _missing.has(path):
+		_missing[path] = true
+		print("TOWN  sound not made yet: ",path.trim_prefix("res://"))
+	return false
+
+func shot(from: String, sound_id: String, at: Vector3, gain: float) -> void:
+	if log_sounds: print("TOWN  sound ",sound_id,"" if at==Vector3.INF else " at %s" % (at-(place.position if place else Vector3.ZERO)))
+	if _known(from,sound_id) and sound and sound.has_method("place_shot"): sound.place_shot(sound_path(from,sound_id),at,gain)
+
+func loop(from: String, sound_id: String, at: Vector3, reach: float, gain: float) -> int:
+	_handles += 1
+	if log_sounds: print("TOWN  loop  ",sound_id," handle ",_handles)
+	if _known(from,sound_id) and sound and sound.has_method("place_loop"): sound.place_loop(_handles,sound_path(from,sound_id),at,reach,gain)
+	return _handles
+
+func stop(handle: int) -> void:
+	if sound and sound.has_method("place_stop"): sound.place_stop(handle)
+
+func level(handle: int, gain: float) -> void:
+	if sound and sound.has_method("place_level"): sound.place_level(handle,gain)
+
+func carry(handle: int, at: Vector3) -> void:
+	if sound and sound.has_method("place_carry"): sound.place_carry(handle,at)

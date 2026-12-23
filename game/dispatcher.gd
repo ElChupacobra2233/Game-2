@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## Metres, +Y up. Pitch belongs to the camera head. Walking never tilts the collision hull.
 signal footfall
 signal chair_moved(in_seat:bool)
+signal fell(at:Vector3)	# She walked off the edge of a place and stands on safe ground again.
 
 const View = preload("res://duty/view.gd")
 const SEAT_TIME := .49
@@ -17,6 +18,9 @@ const START := Vector3(0,0.005,1.24)
 const SPEED := 1.92
 const SHORT := 1.95	# What either cord gives in any direction.
 const LONG := 3.6	# The red one pays out through the doorway behind the chair.
+const HURRY := 3.2	# Out of doors only.
+const STEP := .185	# The highest kerb or stair she takes without a ramp, away from the station.
+const FORWARD := .1	# The round foot of the hull stands on a kerb once it is this far over it.
 var seated := false
 var seat_blend := 0.
 var _phase := 1.
@@ -72,6 +76,20 @@ var _stray := Vector2.ZERO
 var turning := false
 var menu_clock := 0.0
 var oriented := true
+## Away from the station: kerbs, haste, and ground that may lie at any height.
+var roaming := false
+var outdoors := false
+var hurrying := false
+## The body belongs to a seat that moves. ride() sets it with every frame.
+var driven := false
+var ground := ""	# What the last step fell on.
+var _seat := Basis.IDENTITY
+var _facing := 0.	# Where she looks from that seat.
+var _lag := Vector3.ZERO	# How far the eyes are still behind feet that took a step.
+var _rushing := false
+var _safe := Vector3.ZERO
+var _safer := Vector3.ZERO	# The one before. The last may have been the very edge.
+var _falling := 0.
 
 func _ready() -> void:
 	name = "Dispatcher"
@@ -119,6 +137,17 @@ func reset() -> void:
 	bob = 0.0
 	_breath = 0.
 	velocity = Vector3.ZERO
+	_facing = 0.
+	_lag = Vector3.ZERO
+	_falling = 0.
+	hurrying = false
+
+## Out of the station, or back in it.
+func roam(on:bool) -> void:
+	roaming = on
+	outdoors = false
+	driven = false
+	floor_snap_length = STEP if on else .14
 
 # Seated optics frame both phones even on a 16:10 screen. Keep the usual
 # FOV slider active and allow the same zoom, mouse, and controller gestures.
@@ -176,6 +205,7 @@ func _set_eye() -> void:
 		head.rotation.x=pitch
 		_align=progress<1.
 		if not _align: _settle()
+	if driven: return
 	# Pivot at the operator's neck. Looking back cannot sweep the head through
 	# a prop or push it behind the seat when turning 180 degrees.
 	var offset:=Vector3.BACK*(View.EYE.z-START.z)*seat_blend
@@ -187,7 +217,7 @@ func _set_eye() -> void:
 		offset.y -= .009*weight*smoothstep(.51,.82,progress)*(1.-smoothstep(.82,1.,progress))
 	else:
 		offset.z -= .035*weight*smoothstep(0.,.24,progress)*(1.-smoothstep(.24,1.,progress))
-	head.position=basis.inverse()*offset
+	head.position=basis.inverse()*(offset+_lag)
 
 func title_camera(delta:float) -> void:
 	# Hold both the lamp and the rescue line in the clear side of the frame.
@@ -239,11 +269,38 @@ func look(motion:Vector2) -> void:
 		# Pressing the stick tilts it, and no hand on a mouse is quite still.
 		_stray += motion*factor
 		turning = _stray.length()<TAKES_OVER
-	rotate_y(-motion.x * factor)
+	_face_by(-motion.x * factor)
 	pitch = clampf(pitch - motion.y * factor * (-1 if invert else 1),-1.49,1.47)
 	head.rotation.x = pitch
 	if absf(rotation.y)>REST or absf(pitch-View.TILT)>REST: oriented=true
 	if seat_blend>0.: _set_eye()
+
+func _face_by(angle:float) -> void:
+	if driven:
+		_facing = wrapf(_facing+angle,-PI,PI)
+		basis = _seat*Basis(Vector3.UP,_facing)
+	else: rotate_y(angle)
+
+## Where she sits in something that moves: the eye of whoever drives. The view
+## turns with the cab, and looks where it likes inside it.
+func ride(at:Transform3D) -> void:
+	_seat = at.basis.orthonormalized()
+	basis = _seat*Basis(Vector3.UP,_facing)
+	position = at.origin-basis.y*EYE
+	head.position = Vector3.UP*EYE
+
+func face(yaw:float,up:float) -> void:
+	if driven: _facing = yaw
+	else: rotation.y = yaw
+	pitch = up
+	head.rotation.x = pitch
+
+## What the keys that walk ask for: x to the right, y backwards.
+func wish() -> Vector2:
+	if not walking or cinematic: return Vector2.ZERO
+	var move := Vector2(float(Input.is_physical_key_pressed(keys.right))-float(Input.is_physical_key_pressed(keys.left)),float(Input.is_physical_key_pressed(keys.backward))-float(Input.is_physical_key_pressed(keys.forward)))
+	move += _stick(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y)
+	return move.limit_length()
 
 func _stick(x:JoyAxis, y:JoyAxis) -> Vector2:
 	# A single radial dead zone keeps fine diagonal aim available around the
@@ -260,7 +317,13 @@ func _bend() -> void:
 	# A trigger that trembles on its way presses once.
 	var pulled := .25 if _inspecting and not holds else .45
 	var inspect := mouse or Input.get_joy_axis(device,JOY_AXIS_TRIGGER_LEFT)>pulled
-	var lower:bool = Input.is_physical_key_pressed(keys.lower) or Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_STICK)
+	var pressed := Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_STICK)
+	var lower:bool = Input.is_physical_key_pressed(keys.lower) or pressed and not outdoors
+	var rush:bool = outdoors and not driven and (pressed or Input.is_physical_key_pressed(KEY_SHIFT) and keys.lower!=KEY_SHIFT)
+	if holds: hurrying = rush
+	elif rush and not _rushing: hurrying = not hurrying
+	elif not outdoors: hurrying = false
+	_rushing = rush
 	if holds:
 		if walking:
 			zoom = inspect
@@ -291,18 +354,22 @@ func _physics_process(delta:float) -> void:
 			var prior := _turn_at(_turn_phase)
 			_turn_phase = minf(1.,_turn_phase+delta/TURN_TIME*PI/_turn.x)
 			var step := _turn*(_turn_at(_turn_phase)-prior)
-			rotate_y(step.x)
+			_face_by(step.x)
 			pitch += step.y
 			head.rotation.x = pitch
 			turning = _turn_phase<1.
 			if not turning: _settle()
-		move = Vector2(float(Input.is_physical_key_pressed(keys.right))-float(Input.is_physical_key_pressed(keys.left)),float(Input.is_physical_key_pressed(keys.backward))-float(Input.is_physical_key_pressed(keys.forward)))
-		move += _stick(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y)
-		move = move.limit_length()
+		move = wish()
+	if driven:
+		_ride_along(delta)
+		return
 	if seated and move.length_squared()>.0001:
 		get_up()
 	_phase=minf(1.,_phase+delta/SEAT_TIME)
 	var stride := (0.48 if crouch or zoom else 1.0)
+	# Pressed once to run: standing still ends it.
+	if not holds and move.is_zero_approx(): hurrying = false
+	var pace := HURRY if hurrying and stride==1. else SPEED
 	var direction := transform.basis * Vector3(move.x,0,move.y)
 	var horizontal := Vector2(position.x,position.z)
 	var out := Vector2(velocity.x,velocity.z)
@@ -310,7 +377,7 @@ func _physics_process(delta:float) -> void:
 		var at := _slide.lerp(Vector2(START.x,START.z),smoothstep(0.,1.,_phase))
 		out = ((at-horizontal)/maxf(delta,.001)).limit_length(4.)
 	else:
-		out = out.move_toward(Vector2(direction.x,direction.z)*SPEED*stride,delta*14.)
+		out = out.move_toward(Vector2(direction.x,direction.z)*pace*stride,delta*14.)
 	velocity.y = maxf(velocity.y - 10*delta,-6.0)
 	if tether:
 		# A receiver may be picked up from further away than its cord would let
@@ -327,16 +394,20 @@ func _physics_process(delta:float) -> void:
 	_tied = tether
 	velocity.x = out.x
 	velocity.z = out.y
+	var stood := position.y
+	var grounded := is_on_floor()
 	move_and_slide()
-	if position.y < -1:
-		reset()
 	var dist := 0. if seated else Vector2(get_position_delta().x,get_position_delta().z).length()
+	if roaming: _find_footing(Vector3(out.x,0.,out.y)*delta,stood,grounded,delta)
+	elif position.y < -1:
+		reset()
 	# Use a two-step cycle for the eyes and feet. Preserve the fractional
 	# step through a crouch and the distance left over after heel contact.
 	var previous_step := floori(travel)
-	travel += dist/(.48 if crouch else .75)
+	travel += dist/(.48 if crouch else .75 if pace==SPEED else 1.06)
 	if floori(travel)>previous_step:
 		travel = fmod(travel,2.)
+		if roaming: ground = _ground()
 		footfall.emit()
 	bob = lerpf(bob, minf(1,dist/maxf(delta,0.001)/SPEED),1-exp(-10*delta))
 	_height=lerpf(_height,1.04 if crouch else EYE,1-exp(-9*delta))
@@ -348,6 +419,75 @@ func _physics_process(delta:float) -> void:
 	camera.fov = lerpf(camera.fov,resting_fov() * (0.57 if zoom else 1.0),1-exp(-12*delta))
 	if walking:
 		target = ray_target()
+
+## Eyes and hands of somebody who is driven. The feet do nothing.
+func _ride_along(delta:float) -> void:
+	velocity = Vector3.ZERO
+	_height = EYE
+	bob = lerpf(bob,0.,1-exp(-10*delta))
+	_breath=fmod(_breath+delta*1.75,TAU)
+	camera.position = Vector3(0.,sin(_breath)*.0022*sway,0.)
+	camera.rotation.z = 0.
+	camera.fov = lerpf(camera.fov,field*(0.57 if zoom else 1.0),1-exp(-12*delta))
+	if walking: target = ray_target()
+
+## Kerbs, stairs and the edge of the world, for places other than the station.
+func _find_footing(motion:Vector3,stood:float,grounded:bool,delta:float) -> void:
+	_lag *= exp(-11.*delta)
+	if is_on_wall() and (grounded or is_on_floor()): _climb(motion)
+	elif grounded and is_on_floor():
+		# Down a stair the hull drops at once. The eyes take their time.
+		var drop := position.y-stood
+		if absf(drop)>motion.length()*1.1+.012: _lag.y = clampf(_lag.y-drop,-.3,.3)
+	if is_on_floor():
+		_falling = 0.
+		if _safe.distance_to(position)>.9:
+			_safer = _safe
+			_safe = position
+	else:
+		_falling += delta
+		if _falling>1.1:
+			var where_ := position
+			position = _safer
+			velocity = Vector3.ZERO
+			_lag = Vector3.ZERO
+			_safe = _safer
+			_falling = 0.
+			fell.emit(where_)
+
+## Feet that meet a kerb go up on it. The round foot of the hull rolls over
+## seven centimetres and stops at anything higher.
+func _climb(motion:Vector3) -> void:
+	if motion.length_squared()<.00001: return
+	var way := motion.normalized()*maxf(FORWARD,motion.length())
+	var from := global_transform
+	var up := Vector3.UP*(STEP+.02)
+	if test_move(from,up): return
+	from.origin += up
+	if test_move(from,way): return
+	from.origin += way
+	var hit := KinematicCollision3D.new()
+	if not test_move(from,-up,hit) or hit.get_normal().y<cos(floor_max_angle): return
+	var at := from.origin+hit.get_travel()
+	var rise := at.y-global_position.y
+	if rise<.015 or rise>STEP: return
+	# The hull is on the kerb with one jump. The eyes follow over a tenth of a second.
+	_lag -= at-global_position-motion*.5
+	_lag = _lag.limit_length(.32)
+	global_position = at
+
+## The surface under the feet. A puddle or a mat may lie on the floor proper.
+func _ground() -> String:
+	var space := get_world_3d().direct_space_state
+	var from := global_position+Vector3.UP*.35
+	var query := PhysicsRayQueryParameters3D.create(from,from+Vector3.DOWN*.75,0xffffffff,[get_rid()])
+	query.collide_with_areas = true
+	for i in 4:
+		var hit := space.intersect_ray(query)
+		if hit.is_empty(): return ""
+		if hit.collider.has_meta("surface"): return hit.collider.get_meta("surface")
+		query.exclude = query.exclude+[hit.rid]
+	return ""
 
 ## How far the cord lets the operator go in the direction of a point.
 func reach(at: Vector2) -> float:
@@ -371,11 +511,13 @@ func ray_target() -> String:
 	return id
 
 func store() -> Dictionary:
-	return {"at":position,"yaw":rotation.y,"pitch":pitch,"torch":torch.visible,"seated":seated}
+	return {"at":position,"yaw":_facing if driven else rotation.y,"pitch":pitch,"torch":torch.visible,"seated":seated}
 
 func restore(data:Dictionary) -> void:
 	reset()
 	position = data.at
+	_safe = position
+	_safer = position
 	if data.get("seated",false) and near_seat(): take_seat(true)
 	rotation.y = data.yaw
 	pitch = data.pitch

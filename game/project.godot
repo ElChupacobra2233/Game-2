@@ -81,6 +81,10 @@ wing_view={
 "type": "sampler2D",
 "value": ""
 }
+town_lamps={
+"type": "sampler2D",
+"value": ""
+}
 wing_power={
 "type": "vec4",
 "value": Vector4(14, 7, 0.35, 0.012)
