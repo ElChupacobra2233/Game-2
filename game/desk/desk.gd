@@ -33,6 +33,7 @@ const Display := preload("res://desk/terminal.gd")
 const Stock := preload("res://world/stock.gd")
 const Room := preload("res://world/room.gd")
 const ReceiverLead := preload("res://desk/receiver_lead.gd")
+const CapGroove := preload("res://desk/cap_groove.gd")
 # An open receiver, as the operator sees it on the right. The left hand holds the
 # other one as its mirror image. The way from the ear piece to the mouth piece,
 # and where both of them look: at the face. So the palm is behind the handle, the
@@ -198,6 +199,7 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 					resin.set_shader_parameter("bed",key.ends_with("Bed"))
 					resin.set_shader_parameter("iron",key in ["Iron","Rim"])
 					resin.set_shader_parameter("rim",key=="Rim")
+					if key=="RedLacquer": resin.set_shader_parameter("beside",1.)
 					_mats[key] = resin
 				"RedKeys","Keytops":
 					var keys := ShaderMaterial.new()
@@ -438,8 +440,11 @@ func _phone(kind: String, side: float) -> void:
 	glow.light_color = Color("ff5f23" if side > 0. else "ffad38")
 	glow.add_to_group(Room.LIVE)
 	glow.visible = false
+	var groove := CapGroove.new()
+	handset.add_child(groove)
+	groove.fit(cable_yaw,_mats.RedLacquer if side>0. else _mats.IvoryResin,handset.layers)
 	_phones[kind.to_lower()] = {
-		"hook":hook,"closed":hook.position,"body":body, "handset":handset, "hull":hull, "side":side, "cord":fixed_cord,
+		"groove":groove,"hook":hook,"closed":hook.position,"body":body, "handset":handset, "hull":hull, "side":side, "cord":fixed_cord,
 		"lead":lead, "rest":handset.transform, "home":body.position,
 		"axis":axis, "plug":plug, "casting":body.scale.x,
 		"seat":.0,"reach":.0,"arm":null,"clasp":.0,"lift":0.0,"about":Vector3.ZERO, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
@@ -839,6 +844,7 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float, re
 	var up: bool = p.lift > 0. and camera != null
 	p.cord.visible = not up
 	p.lead.visible = up
+	p.groove.visible = up
 	if not up:
 		(_mats.RedLacquer if p.side>0. else _mats.IvoryResin).set_shader_parameter("aloft",0.)
 		p.lead.on_hook()
