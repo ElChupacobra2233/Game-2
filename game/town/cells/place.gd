@@ -1,0 +1,698 @@
+extends "res://town/place.gd"
+## The sheriff's office of Bellwether County. Every deputy is across the river,
+## and Dell Haskins has been forgotten in cell two, five steps below the floor.
+##
+##	   cell corridor, floor -.96          z -14.55  release on the end wall
+##	   ┌────┬───────┐
+##	   │    │ three │  a blanket hangs across its bars, from the inside
+##	   │ 1.4├───────┤
+##	   │ by │  two  │  Dell
+##	   │ 7.5├───────┤          under a tarp: his pickup
+##	   │    │  one  │
+##	   ├────┴───────┘          z -7.05
+##	   │five steps
+##	┌──┴[gate]──────────────┐  z -5
+##	│     desk    key board │
+##	│  office               │
+##	│  counter ───          │
+##	└──────────────[front]──┘  z 0
+##	         lot                z 9  the road
+##
+## Nothing in here runs on a clock. The water takes a step when the player does.
+
+const FRONT := Vector3(1.95,0.,.26)	# Hinge of the front door. It opens outwards.
+const WEDGE := Vector3(1.76,.03,1.1)	# Where the iron keeps it open.
+const GATE := Vector3(-1.87,0.,-5.12)	# Hinge of the barred gate.
+const LOW := -.96
+const END := -14.55
+const STAIR := -5.65					# Edge of the landing. Treads of 28 cm go down from it.
+const CELLS := [-8.35,-10.8,-13.25]		# Middles, from the stair to the end.
+const DEEP := 1.6						# Back wall of the cells.
+const ROLL := .86						# How far a cell door runs.
+const LEVELS := [-.935,-.785,-.625,-.465,-.385]	# The river, one after each clack from the second to the fifth.
+const RELEASE := Vector3(-1.4,.36,-14.47)
+const TRUCK := Vector3(4.7,-.16,-8.6)
+const LAMP := Vector3(-1.4,1.32,-9.6)
+const YARD := -.16
+## The way out of cell two, by its corners: corridor, gate, counter, door, lot, pickup.
+const WALK: Array[Vector2] = [Vector2(.1,-11.55),Vector2(-1.35,-11.5),Vector2(-1.4,-4.5),Vector2(1.0,-4.25),Vector2(1.4,-2.4),Vector2(1.45,2.),Vector2(4.1,1.7),Vector2(3.3,-6.2)]
+const GAP := 1.75		# He stays that far behind.
+const KEYS := ["front","cars","evidence","cells","blank","boiler"]
+const WORDS := {
+	"front":"Key: FRONT","cars":"Key: CAR 2","evidence":"Key: EVIDENCE","cells":"Keys: CELLS",
+	"blank":"Key without a name","boiler":"Key: BOILER ROOM"}
+
+## All there is to remember.
+var s := {"key":"","seen":"","gate":false,"iron":0,"turned":false,"out":false,"tarp":false,"cable":false,
+	"clacks":0,"said":[],"dell":0.,"three":false}
+var _parts := {}		# Everything that moves, by name.
+var _doors: Array[Node3D] = []
+var _keys := {}
+var _slope: StaticBody3D
+var _steps: Array[StaticBody3D] = []
+var _front_loose := false
+var _door := 0.			# How far the front door stands open.
+var _swing := 0.		# And the gate,
+var _known := false		# The place, to the player.
+var _loose := false		# once its key has turned.
+var _rolled := [0.,0.,0.]
+var _rolling := [false,false,false]
+var _river := 0.
+var _iron := 0.			# How far the handle has turned.
+var _aside := 0.		# The blanket of cell three.
+var _pushed := 0.		# Seconds for which somebody holds the front door.
+var _still := 0.
+var _stood := Vector3.INF
+var _todo: Array = []	# [seconds, callable]
+var _room := 0.
+var _paced := 0.
+var _burns := 1.
+var _flicker := 0.
+var _hum := {}
+
+func build() -> void:
+	_palette()
+	_finish("ink","07080a",.35)
+	_lot()
+	_office()
+	_stairs()
+	_corridor()
+	_things()
+	_hum.rain = loop("rain_out",Vector3(1.4,2.,6.),26.,-3.)
+	_hum.inside = loop("rain_in",Vector3(0.,2.6,-2.5),9.,-6.)
+	_hum.burner = loop("burner",Vector3(-2.6,.95,-3.),3.2,-12.)
+	_hum.radio = loop("radio_idle",Vector3(-.3,.9,-3.5),5.,-14.)
+	_hum.blue = loop("lamp_buzz",Vector3(1.45,2.62,.5),4.,-14.)
+	_hum.water = loop("cell_water",Vector3(-1.4,LOW+.2,-11.),9.,-5.)
+	_hum.rill = loop("rill",Vector3(-1.4,-.4,-6.4),6.,-8.)
+	_hum.tarp = loop("tarp",TRUCK+Vector3(0.,1.4,0.),11.,-6.)
+	dress(self)
+
+func enter(_door_: String) -> Dictionary:
+	_door = 1. if s.iron==0 and not _shut_up() else 0.
+	_river = river()
+	_show()
+	return {"at":Vector3(1.3,YARD+.01,7.4),"yaw":0.,"pitch":-.02}
+
+# Ground and walls. -----------------------------------------------------------
+
+## As in fixtures.gd, but in its place before it enters the world. Otherwise it
+## stands in the middle of the lot for one frame and lifts whoever loads a save there.
+func _hit(parent: Node3D, p: Vector3, size: Vector3, action: String = "") -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.position = p
+	body.name = action.capitalize() if action else "Structure"
+	if action: body.set_meta("action",action)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	parent.add_child(body)
+	return body
+
+func _block(p: Vector3, size: Vector3, stock: String, action := "") -> Node3D:
+	_b(self,p,size,stock)
+	return _hit(self,p,size,action)
+
+## From one corner to the other.
+func _wall(a: Vector3, b: Vector3, stock := "wainscot") -> void:
+	_block((a+b)*.5,(b-a).abs(),stock)
+
+func _lot() -> void:
+	# The ground goes round the building, not under it.
+	surface(_block(Vector3(1.,YARD-.25,4.65),Vector3(17.,.5,9.3),"arch"),"gravel")
+	surface(_block(Vector3(6.1,YARD-.25,-7.2),Vector3(5.6,.5,14.4),"arch"),"gravel")
+	surface(_block(Vector3(2.35,YARD-.25,-9.8),Vector3(1.9,.5,9.1),"arch"),"gravel")
+	surface(_block(Vector3(1.45,-.08,.95),Vector3(1.9,.16,1.3),"khaki"),"tile")
+	_wall(Vector3(1.7,-.2,-6.85),Vector3(1.9,3.,-5.25),"khaki")
+	# Edges of the lot: fence and the neighbour's wall.
+	_wall(Vector3(-6.2,-.2,.2),Vector3(-6.,2.2,9.),"khaki")
+	_wall(Vector3(-6.,-.2,.1),Vector3(-3.3,2.2,.3),"khaki")
+	_wall(Vector3(8.7,-.2,-14.),Vector3(8.9,2.2,9.),"khaki")
+	_wall(Vector3(1.9,-.2,-14.2),Vector3(8.9,2.2,-14.),"khaki")
+	_hit(self,Vector3(1.3,1.,9.35),Vector3(15.,3.,.3))
+	exit(self,Vector3(1.3,.9,8.9),Vector3(4.,2.2,.5),"cells>ride")
+	named("cells>ride","The truck")
+
+func _office() -> void:
+	surface(_block(Vector3(0.,-.1,-2.4),Vector3(6.,.2,5.4),"lino"),"lino")
+	_wall(Vector3(-3.3,-.2,0.),Vector3(.95,3.,.3))
+	_wall(Vector3(1.95,-.2,0.),Vector3(3.3,3.,.3))
+	_wall(Vector3(.95,2.12,0.),Vector3(1.95,3.,.3))
+	_wall(Vector3(-3.3,-.2,-5.),Vector3(-3.,3.,0.))
+	_wall(Vector3(3.,-.2,-5.),Vector3(3.3,3.,0.))
+	# Back wall with the gate in it.
+	_wall(Vector3(-3.3,-.2,-5.25),Vector3(-1.9,3.,-5.))
+	_wall(Vector3(-.95,-.2,-5.25),Vector3(3.3,3.,-5.))
+	_wall(Vector3(-1.9,2.1,-5.25),Vector3(-.95,3.,-5.))
+	_block(Vector3(0.,2.9,-2.5),Vector3(6.6,.2,5.5),"iron")
+	room(Vector3(0.,1.4,-2.5),Vector3(6.2,3.,5.),.3)
+	# The public stands east of the counter. The way in is along the wall.
+	_block(Vector3(-1.05,.53,-1.75),Vector3(3.9,1.06,.55),"oak")
+	_block(Vector3(-.3,.38,-3.55),Vector3(1.5,.76,.75),"oak")
+	_block(Vector3(-2.68,.45,-3.05),Vector3(.6,.9,1.1),"oak")
+	_block(Vector3(2.86,1.35,-3.4),Vector3(.24,1.3,1.2),"oak")		# The gun rack.
+	_b(self,Vector3(-2.68,.97,-3.),Vector3(.28,.14,.34),"iron")		# The burner,
+	_c(self,Vector3(-2.68,1.12,-3.),.07,.16,"glass" if _mat.has("glass") else "ivory")
+	_block(Vector3(-.3,.86,-3.6),Vector3(.5,.2,.32),"enamel","radio")
+	named("radio","Sheriff's radio")
+
+func _stairs() -> void:
+	surface(_block(Vector3(-1.4,-.25,-5.42),Vector3(1.4,.5,.5),"khaki"),"tile")
+	for i in 5:
+		var top := -.16*(i+1)
+		var step := surface(_block(Vector3(-1.4,top-.25,STAIR-.14-.28*i),Vector3(1.4,.5,.28),"khaki"),"tile")
+		_steps.append(step)
+	# Feet go from nosing to nosing.
+	_slope = _ramp(self,Vector3(-1.4,LOW,STAIR-1.68),Vector3(-1.4,0.,STAIR),1.4,"tile")
+	_wall(Vector3(-2.35,-1.5,-7.05),Vector3(-2.1,2.4,-5.25))
+	_wall(Vector3(-.7,-1.5,-7.1),Vector3(-.45,2.4,-5.25))
+	_wall(Vector3(-2.35,2.4,-6.5),Vector3(-.45,2.6,-5.25))
+	_wall(Vector3(-2.35,1.45,-6.7),Vector3(-.45,2.6,-6.5))
+
+func _corridor() -> void:
+	var under := surface(_block(Vector3(-.35,LOW-.25,-10.83),Vector3(4.2,.5,7.56),"khaki"),"water")
+	_steps.append(under)
+	_wall(Vector3(-2.35,-1.5,-14.8),Vector3(-2.1,1.7,-7.05))
+	_wall(Vector3(-2.35,-1.5,-14.8),Vector3(1.9,1.7,END))
+	_wall(Vector3(DEEP,-1.5,-14.8),Vector3(1.9,1.7,-7.05))
+	_wall(Vector3(-.45,-1.5,-7.1),Vector3(1.9,1.7,-6.85))
+	_block(Vector3(-.2,1.55,-10.7),Vector3(4.4,.2,8.),"iron")
+	room(Vector3(-1.1,.1,-10.),Vector3(6.,4.9,9.6),.85)
+	for i in 3:
+		var z: float = CELLS[i]
+		if i>0: _wall(Vector3(-.7,-1.2,z+1.15),Vector3(DEEP,1.5,z+1.3))
+		# Bars that stand, in front of the southern half, and a door that rolls behind them.
+		_grating(self,Vector3(-.7,.245,z+.42),1.56)
+		_hit(self,Vector3(-.7,.245,z+.42),Vector3(.06,2.41,1.56),["cell_one","cell_two","cell_three"][i])
+		_hit(self,Vector3(-.7,.245,z-1.19),Vector3(.06,2.41,.1))
+		_b(self,Vector3(-.7,.245,z-1.19),Vector3(.06,2.41,.1),"iron")
+		var leaf := _at(self,Vector3(-.62,.245,z-.75),0.,true)
+		_grating(leaf,Vector3.ZERO,.86)
+		_hit(leaf,Vector3.ZERO,Vector3(.05,2.41,.86),["cell_one","cell_two","cell_three"][i])
+		_doors.append(leaf)
+		_block(Vector3(1.22,LOW+.45,z),Vector3(.74,.08,1.95),"iron")
+	named("cell_one","Cell one")
+	named("cell_two","Lock of cell two")
+	named("cell_three","Cell three")
+
+func _grating(parent: Node3D, p: Vector3, width: float) -> void:
+	var count := roundi(width/.115)
+	for i in count+1:
+		_c(parent,p+Vector3(0.,0.,-width*.5+width*i/count),.011,2.41,"iron")
+	for y: float in [-1.1,-.1,1.05]: _b(parent,p+Vector3(0.,y,0.),Vector3(.012,.05,width),"iron")
+
+# Things. ---------------------------------------------------------------------
+
+func _things() -> void:
+	# The front door, and the iron that holds it.
+	var front := _at(self,FRONT,0.,true)
+	_b(front,Vector3(-.5,1.05,0.),Vector3(.98,2.08,.045),"oak")
+	_parts.front = front
+	_parts.front_hit = _hit(front,Vector3(-.5,1.05,0.),Vector3(.98,2.08,.05),"front")
+	named("front","Front door")
+	var iron := _at(self,Vector3.ZERO,0.,true)
+	_c(iron,Vector3(0.,0.,0.),.011,.30,"brass",true)
+	_c(iron,Vector3(0.,.05,-.15),.011,.12,"brass")
+	_b(iron,Vector3(0.,.0,.17),Vector3(.019,.019,.05),"brass")
+	_parts.iron = iron
+	_parts.iron_hit = _soft(self,WEDGE+Vector3.UP*.07,Vector3(.3,.24,.4),"iron")
+	named("iron","Crooked iron under the door")
+	# The key board.
+	_block(Vector3(.75,1.45,-4.97),Vector3(.86,.5,.05),"oak")
+	for i in KEYS.size():
+		var hook := Vector3(.42+.133*i,1.5,-4.92)
+		var key := _at(self,hook,0.,true)
+		_c(key,Vector3(0.,-.05,.01),.006,.1,"brass")
+		_ring(key,Vector3(0.,.01,.01),.018,.004,"brass")
+		_b(key,Vector3(.012,-.09,.01),Vector3(.02,.016,.004),"brass")
+		_keys[KEYS[i]] = key
+		_soft(self,hook+Vector3(0.,-.03,.03),Vector3(.12,.26,.08),"key_"+KEYS[i])
+		named("key_"+KEYS[i],WORDS[KEYS[i]])
+	# The gate.
+	var gate := _at(self,GATE,0.,true)
+	for i in 9: _c(gate,Vector3(.03+.105*i,1.04,0.),.012,2.05,"iron")
+	for y: float in [.06,1.05,2.03]: _b(gate,Vector3(.45,y,0.),Vector3(.9,.05,.014),"iron")
+	_b(gate,Vector3(.82,1.05,.02),Vector3(.16,.22,.06),"brass")
+	_parts.gate = gate
+	_parts.gate_hit = _hit(gate,Vector3(.45,1.04,0.),Vector3(.92,2.08,.06),"gate")
+	named("gate","Barred gate with a round keyhole")
+	# Along the wall of the corridor.
+	_c(self,Vector3(-2.04,.72,-10.8),.03,7.4,"brass",true)
+	_soft(self,Vector3(-2.03,.72,-10.3),Vector3(.12,.2,6.2),"pipe")
+	named("pipe","Pipe")
+	_block(Vector3(-2.06,.32,-8.2),Vector3(.08,.3,.22),"enamel","box")
+	named("box","Talking box")
+	# The release: a stub on the end wall and a plate over it.
+	_b(self,RELEASE+Vector3(0.,.0,-.02),Vector3(.34,.34,.1),"enamel")
+	_b(self,RELEASE+Vector3(0.,.30,-.05),Vector3(.52,.16,.02),"ivory")
+	_b(self,RELEASE+Vector3(0.,0.,.06),Vector3(.018,.018,.07),"brass")
+	_soft(self,RELEASE+Vector3(0.,.08,.05),Vector3(.6,.7,.2),"release")
+	named("release","Square stub: EMERGENCY RELEASE, ALL CELLS")
+	# Cell two: a chalk line. Cell three: the blanket, the bunk, the cup.
+	_b(self,Vector3(DEEP-.02,.4,CELLS[1]),Vector3(.02,.2,1.2),"ivory")
+	var blanket := _at(self,Vector3(-.56,0.,CELLS[2]),0.,true)
+	_b(blanket,Vector3(0.,.3,0.),Vector3(.02,1.5,2.),"filing" if _mat.has("filing") else "iron")
+	_parts.blanket = blanket
+	_parts.blanket_hit = _soft(self,Vector3(-.5,.2,CELLS[2]-.75),Vector3(.08,1.6,.84),"blanket")
+	named("blanket","Gray blanket")
+	_b(self,Vector3(1.22,LOW+.55,CELLS[2]),Vector3(.7,.12,1.9),"ivory")
+	_b(self,Vector3(1.2,LOW+.65,CELLS[2]+.2),Vector3(.36,.08,.42),"iron")
+	_c(self,Vector3(1.2,LOW+.73,CELLS[2]+.2),.04,.09,"ivory")
+	# Water, one sheet for corridor, cells and stair.
+	var water := _at(self,Vector3(0.,LEVELS[0],0.),0.,true)
+	_b(water,Vector3(-.25,-.01,-10.1),Vector3(3.8,.02,9.),"ink")
+	_parts.water = water
+	# Lamps.
+	_parts.bulb = _bulb(self,LAMP,"ffc47a",1.5,8.5,true)
+	_ball(self,LAMP,Vector3.ONE*.1,"amber")
+	_parts.blue = _bulb(self,Vector3(1.45,2.62,.55),"5b7dff",1.4,8.,false)
+	_ball(self,Vector3(1.45,2.62,.45),Vector3.ONE*.16,"outside")
+	_bulb(self,Vector3(1.,7.,3.),"8fa3b8",.5,16.)
+	# Dell, who is never more than a shape.
+	var dell := _at(self,Vector3.ZERO,0.,true)
+	_b(dell,Vector3(0.,.78,0.),Vector3(.42,1.5,.26),"ink")
+	_ball(dell,Vector3(0.,1.62,0.),Vector3(.2,.25,.22),"ink")
+	_parts.dell = dell
+	_parts.arm = _b(dell,Vector3(-.12,1.5,.2),Vector3(.1,.42,.1),"ink")
+	# His pickup, the tarp and the reel.
+	_block(TRUCK+Vector3(0.,.75,-.6),Vector3(1.9,1.5,2.6),"green")
+	_block(TRUCK+Vector3(0.,.5,1.6),Vector3(1.9,.7,2.),"green")
+	var tarp := _at(self,TRUCK+Vector3(0.,.0,1.55),0.,true)
+	_b(tarp,Vector3(0.,1.1,0.),Vector3(1.96,.5,2.1),"box")
+	_parts.tarp = tarp
+	_parts.tarp_hit = _hit(self,TRUCK+Vector3(0.,1.1,1.7),Vector3(1.96,.5,2.),"tarp")
+	named("tarp","Tarp")
+	_c(self,TRUCK+Vector3(.1,1.12,1.5),.32,.5,"oak",true)
+	_parts.cable = _at(self,TRUCK+Vector3(.1,1.,2.3),0.,true)
+	_c(_parts.cable,Vector3.ZERO,.014,.4,"brass",true)
+	_b(_parts.cable,Vector3(0.,-.03,.16),Vector3(.05,.03,.004),"iron")
+	_parts.cable_hit = _soft(self,TRUCK+Vector3(.1,1.08,2.3),Vector3(.7,.4,.5),"cable")
+	named("cable","End of the cable. Lead tag: 0009")
+
+# Using things. ---------------------------------------------------------------
+
+func called() -> bool: return night.has("cells_called")
+func over() -> bool: return night.has("cells_done")
+## The front door has nobody and nothing to hold it.
+func _shut_up() -> bool: return not called() or over()
+
+func use(what: String) -> bool:
+	_still = 0.
+	if what.begins_with("key_"): return _take_key(what.trim_prefix("key_"))
+	match what:
+		"front": _use_front()
+		"iron": _take_iron()
+		"gate": _use_gate()
+		"cell_two": _use_lock()
+		"cell_one","cell_three": _look_in(what)
+		"release": _use_release()
+		"pipe": _knock()
+		"box","radio": play("radio_idle" if what=="radio" else "stub_hand",here()+Vector3.UP,-10.)
+		"blanket": _use_blanket()
+		"tarp": _use_tarp()
+		"cable": _use_cable()
+		_: return false
+	return true
+
+func _use_front() -> void:
+	if _shut_up():
+		play("gate_wrong",FRONT+Vector3(-.9,1.,0.),-8.)
+		if not called(): _after(1.6,func() -> void: play("answer_pipe",Vector3(-2.,.7,-9.),-16.))
+		return
+	if s.iron==0: return
+	if _pushed<=0.: play("door_push",FRONT+Vector3(-.9,1.,0.))
+	_pushed = 3.2
+
+func _take_iron() -> void:
+	if s.iron!=0 or _shut_up(): return
+	s.iron = 1
+	play("iron_scrape",WEDGE+Vector3.UP*.07)
+	_after(.5,func() -> void: play("door_shut",FRONT+Vector3(-.5,1.,0.)))
+	_right("iron")
+	_show()
+
+func _take_key(which: String) -> bool:
+	if not which in KEYS: return false
+	if which==s.key:
+		s.key = ""
+		play("key_hang",_keys[which].position)
+	elif s.gate and which=="blank": return true
+	else:
+		if s.key: play("key_hang",_keys[s.key].position,-4.)
+		s.key = which
+		play("key_take",_keys[which].position)
+		if which=="blank" and s.seen!="blank":
+			s.seen = "blank"
+			_right("key")
+	_show()
+	return true
+
+func _use_gate() -> void:
+	if s.gate: return
+	var lock := GATE+Vector3(.82,1.05,0.)
+	if s.key!="blank":
+		_mark("gate")
+		play("gate_wrong",lock)
+		return
+	s.gate = true
+	s.key = ""
+	play("gate_turn",lock)
+	_after(.7,func() -> void:
+		_loose = true
+		play("gate_open",GATE+Vector3(.4,1.,0.)))
+	_right("gate")
+	_show()
+
+func _use_lock() -> void:
+	if s.turned: return
+	play("lock_bent",Vector3(-.75,.1,CELLS[1]-.4))
+	if _mark("lock"): _after(.6,func() -> void: night.say("cells_lock"))
+
+## Bars one can take hold of. Nobody is in one, and in three there is a blanket.
+func _look_in(which: String) -> void:
+	if s.turned: return
+	play("stub_hand",here()+Vector3(.4,1.2,0.),-8.)
+	if which=="cell_three": _speak_of_three()
+
+func _use_release() -> void:
+	match int(s.iron):
+		0:
+			_mark("release")
+			play("stub_hand",RELEASE)
+			_speak_of_three()
+		1:
+			s.iron = 2
+			_mark("release")
+			play("release_fit",RELEASE)
+			named("release","Turn the iron")
+			_right("fit")
+		2:
+			if s.turned: return
+			s.turned = true
+			play("release_turn",RELEASE)
+			_right("turn")
+	_show()
+
+func _roll(i: int) -> void:
+	_rolling[i] = true
+	play("roll_%d" % (i+1),Vector3(-.65,.3,CELLS[i]-.4))
+
+func _knock() -> void:
+	var at := Vector3(-2.,.72,clampf(here().z,-14.,-7.3))
+	play("knock_pipe",at)
+	# Whoever answers is further along, not where Dell is.
+	_after(1.4,func() -> void: play("answer_pipe",Vector3(-2.,.72,END+.3)))
+
+func _speak_of_three() -> void:
+	if s.turned or night.busy(): return
+	if _mark("three"): night.say("cells_three")
+
+func _use_blanket() -> void:
+	if not s.turned or s.three: return
+	s.three = true
+	play("blanket",Vector3(-.5,.3,CELLS[2]-.4))
+	night.tell("three")
+	_show()
+
+func _use_tarp() -> void:
+	if s.tarp or not s.out: return
+	s.tarp = true
+	play("tarp_pull",TRUCK+Vector3(0.,1.1,1.6))
+	_after(.9,func() -> void: play("reel",TRUCK+Vector3(.1,1.1,1.5)))
+	_after(1.6,func() -> void: night.say("cells_cable"))
+	_show()
+
+func _use_cable() -> void:
+	if not s.tarp or s.cable: return
+	s.cable = true
+	play("cable_take",TRUCK+Vector3(.1,1.,2.3))
+	_right("cable")
+	night.tell("cable")
+	if night.has_method("board"): night.board("dell")	# The walking tool has no truck to sit in.
+	night.flag("cells_done")
+	_show()
+
+## Something was right. The clocks jump, and the next sound of the red call comes true:
+## iron on a pipe, water on the steps, a door that rolls, another, a third.
+func _right(step: String) -> void:
+	s.clacks += 1
+	night.clack(1)
+	night.tell(step)
+	match int(s.clacks):
+		1: _after(1.8,func() -> void: play("hammer",Vector3(-2.,.72,CELLS[1])))
+		2:
+			_after(1.5,func() -> void: play("pour",Vector3(-1.4,-.3,-6.4)))
+			_after(2.2,func() -> void: play("rise",Vector3(-1.4,LOW,-8.)))
+		3,4: _after(1.2,func() -> void: play("rise",Vector3(-1.4,LOW,-9.)))
+		5:
+			_after(2.6,_roll.bind(0))
+			_after(4.2,_roll.bind(1))
+			_after(6.6,_roll.bind(2))
+			_after(8.6,func() -> void: play("rise",Vector3(-1.4,LOW,-9.)))
+			_after(8.8,_come_out)
+
+func _come_out() -> void:
+	if s.out: return
+	s.out = true
+	s.dell = 0.
+	night.say("cells_out")
+	night.tell("dell_out")
+
+func heard(scene: String) -> void:
+	if scene=="cells_three" and _mark("vega"): _after(1.3,func() -> void: night.say("vega_three"))
+
+## True the first time.
+func _mark(what: String) -> bool:
+	if what in s.said: return false
+	s.said.append(what)
+	return true
+
+func _after(seconds: float, what: Callable) -> void: _todo.append([seconds,what])
+
+# Every frame. ----------------------------------------------------------------
+
+func river() -> float: return LEVELS[clampi(int(s.clacks)-1,0,4)]
+
+func frame(dt: float) -> void:
+	for job in _todo.duplicate():
+		job[0] -= dt
+		if job[0]<=0.:
+			_todo.erase(job)
+			job[1].call()
+	var feet := here()
+	if called()!=_known:
+		_known = called()
+		_show()
+	if called() and not over():
+		if feet.x<3. and feet.z<-.6 and feet.z>-6. and _mark("there"): night.say("cells_there")
+		if feet.z<-12. and "lock" in s.said: _speak_of_three()
+		_wait_for_somebody(feet,dt)
+	_move_doors(feet,dt)
+	_river = move_toward(_river,river(),dt*.075)
+	_parts.water.position.y = _river
+	for i in _steps.size():
+		var top: float = LOW if i==5 else -.16*(i+1)
+		surface(_steps[i],"water" if _river>top else "tile")
+	surface(_slope,"water" if feet.y<_river else "tile")
+	_burn_lamps(dt)
+	_dell(feet,dt)
+
+## After a minute on one spot something points at the next step. Never a push.
+func _wait_for_somebody(feet: Vector3, dt: float) -> void:
+	if feet.distance_to(_stood)>.6:
+		_stood = feet
+		_still = 0.
+	_still += dt
+	if _still<60. or night.busy(): return
+	_still = 0.
+	if s.out: play("tarp_pull",TRUCK+Vector3(0.,1.1,1.6),-8.)
+	elif not s.gate and s.key!="blank": play("key_hang",_keys.blank.position,-6.)
+	elif not s.gate: play("answer_pipe",Vector3(-2.,.72,CELLS[1]))
+	elif s.iron==0: play("iron_scrape",WEDGE+Vector3.UP*.07,-6.)
+	else: play("stub_hand",RELEASE,-4.)
+
+func _move_doors(feet: Vector3, dt: float) -> void:
+	_pushed = maxf(0.,_pushed-dt)
+	var near := absf(feet.x-1.45)<.8 and feet.z<1.7 and feet.z>-.5
+	if near and _pushed>0.: _pushed = maxf(_pushed,.3)
+	var held: bool = s.iron==0 and not _shut_up() or _pushed>0.
+	var before := _door
+	_door = move_toward(_door,1. if held else 0.,dt*(1.1 if held else 1.6))
+	if before>0. and _door==0. and s.iron!=0 and not _shut_up() and before!=_door:
+		play("door_shut",FRONT+Vector3(-.5,1.,0.),-3.)
+	_parts.front.rotation.y = _door*1.6
+	# A leaf that moves goes past people. One that stands is a wall.
+	var stands := _door==0. or _door==1.
+	if stands==_front_loose:
+		_front_loose = not stands
+		_usable(_parts.front_hit,stands)
+	# Whoever pulls it open takes a step back.
+	if _door>before and feet.z>.2 and feet.z<1.7 and absf(feet.x-1.3)<1.:
+		player.global_position.z += dt*1.5
+	_swing = move_toward(_swing,1. if _loose else 0.,dt*.55)
+	_parts.gate.rotation.y = smoothstep(0.,1.,_swing)*1.6
+	for i in 3:
+		var pace: float = [.62,.7,.34][i]
+		_rolled[i] = move_toward(_rolled[i],1. if _rolling[i] else 0.,dt*pace)
+		_doors[i].position.z = CELLS[i]-.75+smoothstep(0.,1.,_rolled[i])*ROLL
+	_iron = move_toward(_iron,1. if s.turned else 0.,dt*.45)
+	if s.iron==2: _parts.iron.basis = Basis(Vector3.BACK,-_iron*TAU*.75)*Basis(Vector3.UP,PI)
+	_aside = move_toward(_aside,1. if s.three else 0.,dt*.9)
+	_parts.blanket.scale.z = 1.-.72*smoothstep(0.,1.,_aside)
+	_parts.blanket.position.z = CELLS[2]+.72*smoothstep(0.,1.,_aside)
+
+func _burn_lamps(dt: float) -> void:
+	_flicker = maxf(0.,_flicker-dt)
+	if _flicker<=0. and randf()<dt*.12: _flicker = randf_range(.05,.35)
+	var dip := .45 if _flicker>0. and fmod(_flicker,.11)>.05 else 1.
+	_burns = 0. if over() else 1.
+	_parts.bulb.light_energy = 1.5*_burns*(1. if s.clacks<4 else dip)
+	_parts.blue.light_energy = (0. if over() else 1.4)*dip
+
+# Dell. -----------------------------------------------------------------------
+
+## In his cell he stands at the bars, an arm up against the light. Afterwards he
+## walks where the player has walked, two steps behind.
+func _dell(feet: Vector3, dt: float) -> void:
+	var dell: Node3D = _parts.dell
+	dell.visible = called() and not over()
+	if not dell.visible: return
+	if not s.out:
+		var back := 0. if feet.z>-9.4 or feet.x>-.5 else .35
+		dell.position = dell.position.lerp(Vector3(-.36+back,LOW,CELLS[1]+.35),1.-exp(-2.*dt))
+		dell.rotation.y = atan2(feet.x-dell.position.x,feet.z-dell.position.z)
+		_parts.arm.visible = player.torch.visible
+		return
+	var mine: float = s.dell
+	var hers := _along(feet)
+	var to := hers-GAP
+	# Once out of the door he knows where he is going, and waits for nobody.
+	if mine>_mark_at(5)-.3 or s.tarp: to = _mark_at(WALK.size()-1)
+	if to>mine:
+		var pace := minf(to-mine,dt*(1.7 if to-mine<1.6 else 2.5))
+		mine += pace
+		_paced += pace
+	s.dell = mine
+	var at := _spot(mine)
+	var ahead := _spot(mine+.3)-at
+	var flat := Vector3(feet.x-at.x,0.,feet.z-at.z)
+	# He makes room for somebody who comes back.
+	var side := ahead.normalized().cross(Vector3.UP)
+	_room = move_toward(_room,.42 if flat.length()<1.1 else 0.,dt)
+	at += side*_room
+	if ahead.length()>.01 and to>mine: dell.rotation.y = lerp_angle(dell.rotation.y,atan2(ahead.x,ahead.z),1.-exp(-6.*dt))
+	if mine>_mark_at(4)+1.6 and mine<_mark_at(5)+.4: _pushed = maxf(_pushed,.8)
+	if _paced>.72:
+		_paced = 0.
+		var wet := floor_at(at)<_river
+		play(("wade%d" if wet else "gravel%d" if at.z>1.6 or at.x>3.2 else "board%d" if at.z>-5.2 else "wet%d") % (randi()%4),at+Vector3.UP*.1,-7.)
+	dell.position = Vector3(at.x,lerpf(dell.position.y,floor_at(at),1.-exp(-9.*dt)),at.z)
+	_parts.arm.visible = player.torch.visible and flat.length()<4.
+
+## How far along the way out a corner lies.
+func _mark_at(corner: int) -> float:
+	var sum := 0.
+	for i in corner: sum += WALK[i].distance_to(WALK[i+1])
+	return sum
+
+func _spot(along: float) -> Vector3:
+	for i in WALK.size()-1:
+		var leg := WALK[i].distance_to(WALK[i+1])
+		if along<=leg or i==WALK.size()-2:
+			var p := WALK[i].lerp(WALK[i+1],clampf(along/leg,0.,1.))
+			return Vector3(p.x,0.,p.y)
+		along -= leg
+	return Vector3.ZERO
+
+## The point of the way that is nearest to somebody.
+func _along(p: Vector3) -> float:
+	var best := INF
+	var found := 0.
+	var sum := 0.
+	var flat := Vector2(p.x,p.z)
+	for i in WALK.size()-1:
+		var leg := WALK[i+1]-WALK[i]
+		var share := clampf((flat-WALK[i]).dot(leg)/leg.length_squared(),0.,1.)
+		var off := flat.distance_to(WALK[i]+leg*share)
+		if off<best-.01:
+			best = off
+			found = sum+leg.length()*share
+		sum += leg.length()
+	return found
+
+## Height of the ground, for whoever walks without a body.
+func floor_at(p: Vector3) -> float:
+	if p.x>2.2 and p.z<.2 and p.x>3.: return YARD
+	if p.z>1.6: return YARD
+	if p.z>-5.65: return 0.
+	return maxf(LOW,-.16*(1.+floorf((STAIR-p.z)/.28)))
+
+# What it all looks like now. -------------------------------------------------
+
+func _show() -> void:
+	for key: String in _keys: _keys[key].visible = key!=s.key and not (key=="blank" and s.gate)
+	_parts.iron.visible = s.iron!=1 and not _shut_up()
+	if s.iron==0: _parts.iron.transform = Transform3D(Basis(Vector3.UP,.5),WEDGE)
+	elif s.iron==2: _parts.iron.position = RELEASE+Vector3(0.,0.,.2)
+	_usable(_parts.iron_hit,s.iron==0 and not _shut_up())
+	_usable(_parts.blanket_hit,s.turned and not s.three)
+	_parts.tarp.scale.y = .25 if s.tarp else 1.
+	_parts.tarp.position.z = TRUCK.z+(.7 if s.tarp else 1.55)
+	_usable(_parts.tarp_hit,not s.tarp)
+	_usable(_parts.cable_hit,s.tarp and not s.cable)
+	_parts.cable.visible = not s.cable
+	if s.iron==2: named("release","Turn the iron")
+
+func _usable(thing: CollisionObject3D, on: bool) -> void:
+	for child in thing.get_children():
+		if child is CollisionShape3D: child.disabled = not on
+	# What cannot be used has no name either.
+	if on and thing.has_meta("was"): thing.set_meta("action",thing.get_meta("was"))
+	elif not on and thing.has_meta("action"):
+		thing.set_meta("was",thing.get_meta("action"))
+		thing.remove_meta("action")
+
+func goal() -> String:
+	if not called(): return "Go back to the truck. Nobody opens."
+	if over(): return "Take Dell back to the station."
+	if s.tarp: return "Read the tag and take the end of the cable."
+	if s.out: return "Look under the tarp behind the building."
+	if s.turned: return "Wait for Dell."
+	if s.iron==2: return "Turn the iron."
+	if s.gate and s.iron==1: return "Put the iron on the square stub."
+	if s.gate and "release" in s.said: return "Find a handle for the emergency release."
+	if s.gate and "lock" in s.said: return "Find another way to open cell two."
+	if s.gate: return "Get cell two open."
+	if s.key: return "Try the key in the barred gate."
+	if "gate" in s.said: return "Find the key to the barred gate."
+	return "Find the man in cell two."
+
+func hints() -> Array:
+	if _shut_up() or s.turned: return []
+	if not s.gate: return ["cells_gate_1","cells_gate_2","cells_gate_3"]
+	return ["cells_release_1","cells_release_2","cells_release_3"]
+
+func dump() -> Dictionary:
+	var out := {}
+	var names := s.keys()
+	names.sort()
+	for each in names: out[each] = s[each]
+	out.dell = snappedf(out.dell,.001)
+	# What had been set in motion is over when somebody comes back.
+	if out.turned: out.out = true
+	return out.duplicate(true)
+
+func restore(data: Dictionary) -> void:
+	s.merge(data.duplicate(true),true)
+	_door = 1. if s.iron==0 and not _shut_up() else 0.
+	_loose = s.gate
+	_swing = 1. if s.gate else 0.
+	for i in 3:
+		_rolling[i] = s.turned
+		_rolled[i] = 1. if s.turned else 0.
+	_iron = 1. if s.turned else 0.
+	_aside = 1. if s.three else 0.
+	_river = river()
+	_show()

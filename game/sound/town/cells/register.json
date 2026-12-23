@@ -1,0 +1,426 @@
+{
+ "rain_out": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Filtered noise and three sizes of short impact grains for gravel and brick, low noise and large bubbles for the river",
+  "loop": true,
+  "frames": 552000,
+  "sha256": "7742c7a2e920a052fa0591c3bed1a8f5e7497e63db2d7fbbaa6e2b7188bd81e5"
+ },
+ "rain_in": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Low noise and soft roof impacts below 1.3 kHz, a gutter of bubbles, small furnished room",
+  "loop": true,
+  "frames": 480000,
+  "sha256": "cafe1e10d9ba9977e3cf03eb7f2f08ad17b50a727298c7b34a23db9f95f2f972"
+ },
+ "cell_water": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Slow low swells with folded noise and Minnaert bubbles, seven drips, concrete corridor of 1.1 s",
+  "loop": true,
+  "frames": 552000,
+  "sha256": "bf3d0d45b3c8f96172f897883843a37c13a24af91ac1b53fe0cd95dd7d03eb8a"
+ },
+ "rill": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Four sizes of small bubbles over thin modulated noise, concrete corridor",
+  "loop": true,
+  "frames": 360000,
+  "sha256": "a84cfc91dba293caf52defc0de28747e5e96494ed597463e7e9a5860ccbb37f3"
+ },
+ "burner": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Sparse high impact grains and six ticks of warming sheet steel, small room; meant to be quiet",
+  "loop": true,
+  "frames": 408000,
+  "sha256": "9e4dfec13847f5bdf255fd3dead55917af37b467edf41ffe2f345a2af80ad2cc"
+ },
+ "radio_idle": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Band limited receiver noise with a trace of hum and seven uneven clicks, small room; meant to be very quiet",
+  "loop": true,
+  "frames": 504000,
+  "sha256": "5a7ceb02277ade2f8febde71a434e2ae9934651f924f23b898b35395df5ac84f"
+ },
+ "tarp": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Five gusts of fluttering low noise, each slap a short burst of cloth noise over pushed air, one brick reflection",
+  "loop": true,
+  "frames": 408000,
+  "sha256": "38f4aa4253b90e876938d8249b37f3499f6e885c7388606e89b957326d8df831"
+ },
+ "lamp_buzz": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Irregular pulse train near 131 Hz through six short resonances, sagging and flickering, concrete corridor; meant to be quiet",
+  "loop": true,
+  "frames": 360000,
+  "sha256": "dca220cdba370aaeaf6a313fe5c81286c10475ccd08ba022c90586aba036765b"
+ },
+ "key_take": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Eight small damped steel strikes and a short scrape on a hook, small room",
+  "loop": false,
+  "frames": 16627,
+  "sha256": "704287add97a109badebacd548df226a01c032cc5bb82bc095420f133edd2c16"
+ },
+ "key_hang": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Steel strike on a hook, then a key swinging against the board, each tick weaker, small room",
+  "loop": false,
+  "frames": 22699,
+  "sha256": "ba8812e5af600402a7f9caebb872f69dea5cfa65a3395593b23dd47c2b8fc8fb"
+ },
+ "gate_wrong": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Taps and scrapes on a lock case, two short rattles of the gate's 30 modes, concrete corridor",
+  "loop": false,
+  "frames": 61183,
+  "sha256": "de939edbe165a0df3dabb0cd4a9b1ed638ce24a372f6d262e961ab8d382e2952"
+ },
+ "gate_turn": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Scrape into the lock, tick over the pin, three levers, heavy bolt with a low thud, concrete corridor",
+  "loop": false,
+  "frames": 51762,
+  "sha256": "62091f5dc73004678b163982350d7ae16d736f412b54494b7553fa9a5d6a2ee1"
+ },
+ "gate_open": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Stick and slip in the hinge over low noise, at 2.3 s the gate's modes and a stone crack, concrete corridor",
+  "loop": false,
+  "frames": 93308,
+  "sha256": "9aba8f9d586f8d17084bc08b22c0a883185e80e99f5269a25e85082bf9eca20a"
+ },
+ "iron_scrape": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Two pulls of random grains through bar modes over floor noise, then the free end drops on tile, small room",
+  "loop": false,
+  "frames": 43337,
+  "sha256": "a8435c762ee26b9ee63b44405950b208852b23364cfae68d6c2b4ce797b1b072"
+ },
+ "door_shut": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Rain noise, falling air and hinge, heavy door modes at 0.95 s, after which only the dull part of the rain is left",
+  "loop": false,
+  "frames": 64067,
+  "sha256": "1a3217492f8f1bab262e902e19145cf97cea41836611a5f8bc8b80b5b5f37f4f"
+ },
+ "door_push": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Shoulder on heavy door modes, swollen frame, hinge, rain growing in the gap, small room",
+  "loop": false,
+  "frames": 41618,
+  "sha256": "919ff096dccb0e2ae203deace409e6e7b5a48055beae0e1d731d953ad5abc267"
+ },
+ "lock_bent": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Seven lock case strikes with grinding between them, one flat hand on the cell door, concrete corridor",
+  "loop": false,
+  "frames": 58797,
+  "sha256": "b21da92beb87ae97bfccd4074b2a0787c8555f0b2f9d237987c7a3e21ce9ca3a"
+ },
+ "stub_hand": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Soft hand strike, skin friction and a strained low creak, hand leaves again; meant to be quiet",
+  "loop": false,
+  "frames": 41934,
+  "sha256": "440e00ebb2d9d44d76cbbdc11e63ffbb454f11aa1c751bab68792587ed5b9d56"
+ },
+ "release_fit": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Bar strikes and scrape, then a seat of bolt modes with a low thud, concrete corridor",
+  "loop": false,
+  "frames": 36900,
+  "sha256": "2b62d729b05beac30bb4a54b601d2f4e4997b2e07332dd60606d2a3874d435e5"
+ },
+ "release_turn": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "About eleven pawl strikes, dulled chain links behind them, loaded creak, final drop at 2.44 s, concrete corridor",
+  "loop": false,
+  "frames": 88221,
+  "sha256": "4cf5141beca96fe65d081d4677405783d5bf276f8c7605f96d8a52768b1d1107"
+ },
+ "roll_1": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Nearest and lightest cell door: wheel rumble, rail joints, plate modes and stop at 1.45 s, concrete corridor",
+  "loop": false,
+  "frames": 65854,
+  "sha256": "bd9930f53a8f765e6af86ae542f5735fd4e33187ac43fb8c07d681afdb91dc54"
+ },
+ "roll_2": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Middle cell door: same recipe, heavier, duller, more room, stop at 1.85 s",
+  "loop": false,
+  "frames": 76182,
+  "sha256": "271f35a266d872919cacf6310ec62616dae638682dd9ad3188901e901b7a22fa"
+ },
+ "roll_3": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Last cell door: same recipe, heaviest, stalls once, ploughs through water, stop at 3.1 s",
+  "loop": false,
+  "frames": 108628,
+  "sha256": "758561ff80df8cadf50bd72350de7c02602a98c586b73782245cb1235b8a02c5"
+ },
+ "knock_pipe": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Twelve bending modes of one water pipe under a 2 ms knuckle contact, concrete corridor",
+  "loop": false,
+  "frames": 23051,
+  "sha256": "05cde70a1096cbf4734aec32c4971447742aabd7711eb37b066ed7b4682f3dfd"
+ },
+ "answer_pipe": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "The same twelve pipe modes struck twice from further along: duller, longer, mostly room; quieter than the knock. The game adds the pause before it",
+  "loop": false,
+  "frames": 44080,
+  "sha256": "d11e06647ab2a01036655b6e63f06c650ebc250ccb9eaa2b69019b5d9b6905cb"
+ },
+ "hammer": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "The same pipe under a hard 0.35 ms contact, about fifteen uneven blows, brackets thudding in the wall, concrete corridor",
+  "loop": false,
+  "frames": 106774,
+  "sha256": "6cf6e0b4c077ea171dce4be97f8f2789d0e12c87e7c72082d513be18685e4adc"
+ },
+ "rise": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Low noise swell, at 1.16 s a splash and the soft struck modes of a cell door, bubbles, concrete corridor",
+  "loop": false,
+  "frames": 74490,
+  "sha256": "87255a065ca02116c92ee55ddf2ba9582fa7a4cf19febdf55df12527c80c81bc"
+ },
+ "pour": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Broad noise surge, five splashes with thuds 0.15 s and more apart, return wave, over a thousand bubbles thinning out, concrete corridor",
+  "loop": false,
+  "frames": 107507,
+  "sha256": "2ddb8a8dab30acaefdddf7a4014e9b907309b46ff27f1f538c7c132f69be51e4"
+ },
+ "blanket": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Soft fibre noise with two low flaps of cloth; meant to be quiet",
+  "loop": false,
+  "frames": 37296,
+  "sha256": "c07ceb50745289de54bda75b564e3cd7c8252d6e28e431b30dfdea3272a1667e"
+ },
+ "tarp_pull": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Cloth noise and crackle, three canvas slaps, then the water from its folds, one brick reflection",
+  "loop": false,
+  "frames": 42441,
+  "sha256": "f0af3c8650b1e1855870542bffbeddcbf2c3af9ea880cff33c63e7a53e897867"
+ },
+ "reel": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Wood modes, rolling low noise and dry creak, half a turn that ends against its flange",
+  "loop": false,
+  "frames": 42626,
+  "sha256": "2c6162c885c03e9f3ce4a1e418202cce6621bd72d886f43663fb541b54494ea9"
+ },
+ "cable_take": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Coarse grains through short strand modes, six dull taps of a lead tag",
+  "loop": false,
+  "frames": 28484,
+  "sha256": "c560425add194ea3ba874a910abb5a925657cf4132b3b9f92e155e992bab4020"
+ },
+ "cup": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Soft contact on wool with a trace of damped china modes; meant to be almost nothing",
+  "loop": false,
+  "frames": 21461,
+  "sha256": "6f32d8c2f01aa7c0561077559917696bc3d29235c7512a74a143db87a99ee6be"
+ },
+ "under": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Low water noise below 760 Hz, four slow blows with an 11 ms contact, wool friction, large bubbles; dull on purpose",
+  "loop": false,
+  "frames": 155758,
+  "sha256": "24a631d42d1d5c2c9e1784b6d2735076668383b2918865329469d3c24eac4252"
+ },
+ "wade0": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "One step in knee deep water: pushed low noise, splash, boot on the floor, large bubbles, concrete corridor",
+  "loop": false,
+  "frames": 39421,
+  "sha256": "d8e561c70e464ef4e4de187aa569f267c288d2be687a07c31935384e54311a61"
+ },
+ "wade1": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "One step in knee deep water: pushed low noise, splash, boot on the floor, large bubbles, concrete corridor",
+  "loop": false,
+  "frames": 39157,
+  "sha256": "3faf539aef59d8a5288ee797e4adf1cc86180d3947ad26a0fbd2887fcb79b646"
+ },
+ "wade2": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "One step in knee deep water: pushed low noise, splash, boot on the floor, large bubbles, concrete corridor",
+  "loop": false,
+  "frames": 41940,
+  "sha256": "5f732cca9ed58ede378c98564e254653fa9a5830065cb00f8570814acc176ac5"
+ },
+ "wade3": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "One step in knee deep water: pushed low noise, splash, boot on the floor, large bubbles, concrete corridor",
+  "loop": false,
+  "frames": 38106,
+  "sha256": "a40076055d757f513318301a9d3eec204d8df78e368316dd835d5075f5ef452b"
+ },
+ "wet0": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "equipment.wet_step() with a lower heel, concrete corridor",
+  "loop": false,
+  "frames": 25582,
+  "sha256": "4196c7fe4949a9cb3a2c220d4f5a2f3feeae2c3fb786fbb9b784361dafd9b650"
+ },
+ "wet1": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "equipment.wet_step() with a lower heel, concrete corridor",
+  "loop": false,
+  "frames": 25979,
+  "sha256": "2f36d2b7ddc04f4f4e5c48fe0e4739d87b382985986974ed27601d93171590e2"
+ },
+ "wet2": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "equipment.wet_step() with a lower heel, concrete corridor",
+  "loop": false,
+  "frames": 26714,
+  "sha256": "ce732313a63b30d498bc1c5eeb5bb7a68ba665627c4455cc7d803f65a0729f41"
+ },
+ "wet3": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "equipment.wet_step() with a lower heel, concrete corridor",
+  "loop": false,
+  "frames": 25879,
+  "sha256": "be304e81d5df19a4bd30c67941de634dfe0a9f04c45e3bf54fb8d41504170476"
+ },
+ "gravel0": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "line_county.foot(gravel) with a low heel, wet crunch and a few bubbles, open air",
+  "loop": false,
+  "frames": 8426,
+  "sha256": "acf33d8d8d92ce10a458b42292a1cd7f0691dfd8fee9d536584107612f9126f6"
+ },
+ "gravel1": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "line_county.foot(gravel) with a low heel, wet crunch and a few bubbles, open air",
+  "loop": false,
+  "frames": 8439,
+  "sha256": "203a1d092cf8178a2d9d3d8e85228669eb5f2e0bf8530bb9d2b473e1895dde07"
+ },
+ "gravel2": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "line_county.foot(gravel) with a low heel, wet crunch and a few bubbles, open air",
+  "loop": false,
+  "frames": 8430,
+  "sha256": "bf56fb26f047db4c13910b7c6c02d7aae8b2a8e91c044306f4c5702132f8fb07"
+ },
+ "gravel3": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "line_county.foot(gravel) with a low heel, wet crunch and a few bubbles, open air",
+  "loop": false,
+  "frames": 8406,
+  "sha256": "faadbeac318f11ea1639aa6b2844d53c0d89da39f3f370ed1f06ce9f5f929e47"
+ },
+ "board0": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "line_county.foot(lino) with the weight of the concrete under it, small room",
+  "loop": false,
+  "frames": 9598,
+  "sha256": "3dcad73a37bb432b19427e927fe6786296aa9cf2face66d068ee2ffcd4263f36"
+ },
+ "board1": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "line_county.foot(lino) with the weight of the concrete under it, small room",
+  "loop": false,
+  "frames": 10199,
+  "sha256": "0d1a0f09f051c194ad45bf917699cf2b4ae371c8005faadb00846419594ddf5c"
+ },
+ "board2": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "line_county.foot(lino) with the weight of the concrete under it, small room",
+  "loop": false,
+  "frames": 10079,
+  "sha256": "bbb53543e412cc60fe2c732a63b5e797aa25c83537ca028541dfa981e861aa90"
+ },
+ "board3": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "line_county.foot(lino) with the weight of the concrete under it, small room",
+  "loop": false,
+  "frames": 9916,
+  "sha256": "854441ffae04d09814454b63f5820abe5037e262ac2cc60c00274185b0bc1058"
+ },
+ "call_hammer": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "The takes of hammer (same recipe and seed) through wire.carbon(), nothing else",
+  "loop": false,
+  "frames": 105012,
+  "sha256": "31d58eef8ea2e55ba0b32c7f6f0dc64784d790115c702d8fa819e372e20366d8"
+ },
+ "call_pour": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "The takes of pour (same recipe and seed) through wire.carbon(), nothing else",
+  "loop": false,
+  "frames": 106536,
+  "sha256": "ff2253ea12d81e511289ff0e5a45694ed7170b9741c6aa9a8f7deb170e18e61a"
+ },
+ "call_cells": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "The takes of roll_1, roll_2 and roll_3 one after another (same recipe and seed) through wire.carbon(), nothing else",
+  "loop": false,
+  "frames": 266469,
+  "sha256": "13310994eb601739953d38ac8095f9cbf51f62adadb61ff4ff9ca5635155b02a"
+ }
+}
