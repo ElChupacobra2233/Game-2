@@ -69,6 +69,7 @@ var _gap_floor: StaticBody3D
 var _gap_use: Area3D
 var _tags := {}
 var _leaf_shut: StaticBody3D
+var _far_six: Node3D
 var _set_here: Area3D
 var _ora: Node3D
 var _ora_stop: StaticBody3D
@@ -332,6 +333,9 @@ func _door_six() -> void:
 	named("set6","Beside the old bottle")
 	for what: Array in [["old_valve","Old valve"],["collar","Collar and wrench"],["new_valve","New valve"],["phone6","Room telephone"],["pad6","Motel pad"]]:
 		named(what[0],what[1])
+	_hit(self,Vector3(9.2,1.2,-21.72),Vector3(1.9,2.4,.35))
+	for x: float in [4.72,-4.85]: _hit(self,Vector3(x,.45,-33.51),Vector3(.6,.9,.6))
+	_far_six_made()
 	room(DOOR6+Vector3(1.02,1.3,-2.8),Vector3(3.9,2.8,5.6),.2)
 
 func _people() -> void:
@@ -708,6 +712,7 @@ func frame(dt: float) -> void:
 	_steps_due(dt)
 	if _waits(): _task(feet,dt)
 	_whose_light()
+	_cull(feet)
 	_was_z = feet.z
 	_breath = move_toward(_breath,1. if _s.work>=3 else .3,dt*.18)
 	six.breath(_breath)
@@ -892,6 +897,28 @@ func _along(feet: Vector3, dt: float) -> void:
 			_say("catwalk_turn")
 		if not looks and _t>14.: _step = 0
 		if feet.z>NEAR+.6: _over()
+
+## Room six is most of the triangles. From the walkway a door and a drawn curtain
+## stand for it, and behind the shut door nothing of the night is drawn.
+func _cull(feet: Vector3) -> void:
+	var near_ := feet.distance_to(DOOR6)<13.
+	six.model.visible = near_
+	_far_six.visible = not near_
+	var shut: bool = six.door<=0. and _in_six(feet) and feet.z<FACE-.6
+	for part: String in _looks:
+		if _looks[part]: _looks[part].visible = not shut
+
+func _far_six_made() -> void:
+	_far_six = Node3D.new()
+	add_child(_far_six)
+	for each: Array in [[Vector3(0.,1.02,-.05),Vector2(.9,2.05),"33463a"],[Vector3(1.845,1.485,-.05),Vector2(1.45,1.13),"5b4327"]]:
+		var card := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = each[1]
+		card.mesh = quad
+		card.material_override = _paint(each[2],.8)
+		card.position = DOOR6+each[0]
+		_far_six.add_child(card)
 
 var _lying := false
 var _taken := false
