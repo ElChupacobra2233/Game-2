@@ -200,22 +200,23 @@ void fragment() {
 		} else {
 			// Two coats of kitchen enamel, laid on thick along the grain with a
 			// wide brush. The hairs show as ridges, and dirt has settled between.
+			// One turn of the sheet is as wide as a door, or it would look woven.
 			float hair = dot(wood.rgb,vec3(1.3,2.0,1.4))-.576+.5*(wood.a-.73);
-			vec2 stroke = vec2(3.1,26.);
+			vec2 stroke = vec2(.17,3.7);
 			vec4 brush = textureGrad(grit,at*stroke,dx*stroke,dy*stroke)*2.-1.;
 			float fades = 1.-smoothstep(.0014,.0042,size);
 			colour = coat*(1.+.55*hair+.05*brush.z*fades)*mix(vec3(1.),vec3(.95,.90,.79),smoothstep(.40,.80,patchy));
-			slope.y += .17*brush.w*fades+.10*brush.z;
+			slope.y += (.05+.20*patchy)*brush.w*fades+.09*brush.z;
 			rough = clamp(make.y+.14*brush.z*fades+.10*(patchy-.5),.2,.95);
 			// It comes off in splinters, down to the green of 1961 and the wood.
-			float weak = patchy+.92*hurt+.62*smoothstep(.25,.95,arris)+.04*tide.z-1.10+.10*brush.z+.07*pores.z;
+			float weak = patchy+.92*hurt+.62*smoothstep(.25,.95,arris)+.04*tide.z-1.10+.10*brush.w+.07*pores.z;
 			float soft = .6*fwidth(weak);
 			float off = smoothstep(-soft,.012+soft,weak), deep = smoothstep(.06,.09+soft,weak);
 			colour = mix(colour,mix(vec3(.092,.112,.078),room_linear(wood.rgb)*2.6,deep),off);
 			colour *= 1.-.40*off*(1.-smoothstep(.012,.035+2.*soft,weak));
 			rough = mix(rough,.84,off);
 			// Fingers have gone round the knob for thirty years and wiped the paint grey.
-			float held = smoothstep(.34,.78,.72*grease+.42*patchy+.10*brush.z);
+			float held = smoothstep(.34,.78,.72*grease+.42*patchy+.12*brush.w);
 			colour = mix(colour,colour*vec3(.36,.31,.25),.80*held);
 			rough = mix(rough,.33,.7*held);
 			grease = 0.;

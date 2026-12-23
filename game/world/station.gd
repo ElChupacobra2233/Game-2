@@ -97,7 +97,7 @@ func _ready() -> void:
 	_traced = true
 	_palette()
 	# Thick amber glass, nearly black until the alert burns behind it.
-	_mat.ruby.albedo_color = Color("35160a")
+	_mat.ruby.albedo_color = Color("22100a")
 	_mat.ruby.roughness = .2
 	Shell.stocks(self)
 	threshold.stocks(self)

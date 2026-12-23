@@ -31,8 +31,9 @@ vec3 room_tide(vec3 p, float reach) {
 	vec2 wall = min(p.xz-vec2(-3.7,-1.7),vec2(3.7,4.)-p.xz);
 	float nook = max(wall.x,wall.y);
 	nook = min(nook,max(abs(abs(p.x-1.956)-.115),p.z+1.7));		// The cable chase,
-	nook = min(nook,max(abs(abs(p.x-2.211)-.961),4.-p.z));		// the files
-	nook = min(nook,max(abs(abs(p.x+2.553)-.969),4.-p.z));		// and the counter.
+	nook = min(nook,max(abs(abs(p.x-2.211)-.961),4.-p.z));		// the files,
+	nook = min(nook,max(abs(abs(p.x+2.553)-.969),4.-p.z));		// the counter
+	nook = min(nook,max(abs(abs(p.x)-.985),4.-p.z));			// and the casing of the doorway.
 	float kept = exp(-max(nook-.03,0.)/.15);
 	float left = .62*tide_hum(s*2.3+1.7)+.38*tide_hum(s*9.7);
 	// Every wipe of the cloth took some of it along. What it left is a crust as
