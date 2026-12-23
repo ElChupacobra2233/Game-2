@@ -55,8 +55,10 @@ void fragment() {
 	bool fixed = p.z>7.86 && abs(p.x)<.622 && p.y>.034 && p.y<2.26;
 	bool casing = kind==6. || fixed && kind==2.;
 	if ((kind==2. || kind==9.) && !casing) {
-		// Varnished fir. Rails run along the wall and everything else stands up.
-		bool lying = kind==9. || p.y<.17 && (p.x>-.58 || p.z>5.) || abs(p.y-.966)<.046 && (p.z>4.7035 || abs(p.x)>.6) || (p.x<-.78 && p.y>1.87 && p.y<2.04);
+		// Varnished fir. Rails run along the wall and everything else stands up, the posts
+		// of the side door too.
+		bool post = p.x>.8 && abs(abs(p.z-5.630)-.448)<.031;
+		bool lying = kind==9. || !post && (p.y<.17 && (p.x>-.58 || p.z>5.) || abs(p.y-.966)<.046 && (p.z>4.7035 || abs(p.x)>.6)) || (p.x<-.78 && p.y>1.87 && p.y<2.04);
 		vec2 way = lying ? at : at.yx;
 		vec2 wx = lying ? dx : dx.yx, wy = lying ? dy : dy.yx;
 		vec2 scale = vec2(.625,2.5);
@@ -84,7 +86,7 @@ void fragment() {
 			float foot = smoothstep(.0155,.0105,p.y);
 			albedo *= 1.-.6*max(foot,.7*smoothstep(.045,.0,p.y-.02*pores.z));
 			albedo *= mix(.72,1.34,smoothstep(.55,1.55,dot(albedo,vec3(.3,.5,.2))/.0245));	// Sixty years of dirt have settled in the grain.
-			albedo *= p.y>.5 ? vec3(1.46,1.04,.52) : vec3(1.42,1.16,.94);	// Mahogany stain on the one, floor polish on the other.
+			albedo *= mix(p.y>.5 ? vec3(1.46,1.04,.52) : vec3(1.42,1.16,.94),vec3(.92,.88,.78),bare);	// Mahogany stain on the one, floor polish on the other.
 			rough -= .22;
 			if (radius>0. && abs(f.z)<.3) {
 				rough = mix(.46,.38,lengths);
