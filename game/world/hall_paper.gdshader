@@ -16,10 +16,13 @@ void fragment() {
 	NORMAL = finish_normal(NORMAL,VERTEX,stock.rgb,.0007);
 	vec3 n = normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
 	vec3 v = normalize(CAMERA_POSITION_WORLD-hall_position);
-	// Smoke has dulled the enamel of the sign on the side door, or it would glow
-	// red in the light of the lantern.
-	if (hall_position.x>.8 && abs(hall_position.z-5.63)<.27) stock.a = .74;
 	hall_base = hall_linear(paint);
+	// Smoke and dust lie on the enamel of the sign on the side door. Clean, it would glow
+	// red beside the lantern and be a hole in the door when the lamps are out.
+	if (hall_position.x>.8 && abs(hall_position.z-5.63)<.27) {
+		stock.a = .74;
+		hall_base = mix(hall_base,vec3(.092,.092,.076),.45);
+	}
 	hall_mirror = vec3(.04);
 	hall_seen = hall_shade_stock(hall_position,g,n,v,hall_base,stock.a,0.,1.);
 	ALBEDO = vec3(0.);

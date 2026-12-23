@@ -279,6 +279,10 @@ vec3 hall_shade_surface(vec3 p, vec3 g, vec3 n, vec3 v, vec3 albedo, float rough
 	return seen;
 }
 
+// Even the darkest corner of a glossy coat shows a little of the rest of the hall,
+// and by night that is grey. Black ink is no darker.
+const vec3 HALL_DUSK = vec3(.00060,.00074,.00086);
+
 // The same for what hangs on these walls and hangs in their smoke.
 vec3 hall_shade_stock(vec3 p, vec3 g, vec3 n, vec3 v, vec3 albedo, float rough, float metal, float cavity) {
 	vec3 r = reflect(-v,n);
@@ -286,7 +290,8 @@ vec3 hall_shade_stock(vec3 p, vec3 g, vec3 n, vec3 v, vec3 albedo, float rough, 
 	hall_settle(h,p,g,n,metal,0.);
 	h.room *= HALL_WHITE;
 	vec3 f0 = mix(vec3(.04),albedo,metal);
-	return albedo*(1.-metal)*cavity*(h.glass+h.lantern+h.room)+hall_gloss(p,n,v,r,rough,f0,h)*mix(cavity,1.,.35);
+	return albedo*(1.-metal)*cavity*(h.glass+h.lantern+h.room)+hall_gloss(p,n,v,r,rough,f0,h)*mix(cavity,1.,.35)
+			+.8*HALL_DUSK*hall_power.x*mix(.4,1.,cavity);
 }
 
 // The curves of the renderer itself, for light that is added after encoding.
