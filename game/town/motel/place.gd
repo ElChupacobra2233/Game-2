@@ -34,7 +34,11 @@ const UPPER := 2.85			# Floor of the gallery.
 const STAIR := Vector3(16.6,0.,-33.2)
 const BOARD := Vector3(1.86,1.45,FACE+.03)
 const HOOKS := [3,1,8,5,9,4,2,7]	# As the guests have hung them. The nine is a six.
-const FIR := Vector3(6.9,2.5,-21.6)
+## Her light seen from in front: colour, how narrow, how much of it hangs in the air.
+const GLARE := Vector3(34.,27.6,18.)
+const CONE := Vector2(.95,.995)
+const HAZE := 5.
+const FIR := Vector3(9.2,2.5,-21.6)
 const ARMS := Vector3(0.,-.35,-.42)
 const SIX_STEPS := 4.5		# Metres.
 const TRAIL := 2.4			# How far behind the player she walks.
@@ -309,16 +313,17 @@ func _keys() -> void:
 		_tags[n] = tag
 
 func _door_six() -> void:
-	_leaf = _at(self,DOOR6+Vector3(-.44,0.,-.06),0.,true)
+	# It hangs on the side away from the telephone: open, it must not hide the fir.
+	_leaf = _at(self,DOOR6+Vector3(.44,0.,-.06),0.,true)
 	var wood := MeshInstance3D.new()
 	var shape := BoxMesh.new()
 	shape.size = LEAF
 	wood.mesh = shape
 	wood.material_override = _paint("47604f",.6)
-	wood.position = Vector3(.44,LEAF.y*.5,0.)
+	wood.position = Vector3(-.44,LEAF.y*.5,0.)
 	if not _thing("court","leaf",_leaf): _leaf.add_child(wood)
 	_leaf_shut = _hit(self,DOOR6+Vector3(0.,1.02,-.06),Vector3(.9,2.03,.08),"door6")
-	var held := _soft(_leaf,Vector3(.7,1.,0.),Vector3(.36,.5,.2),"door6")
+	var held := _soft(_leaf,Vector3(-.7,1.,0.),Vector3(.36,.5,.2),"door6")
 	held.name = "Leaf"
 	six = load(SIX if ResourceLoader.exists(SIX) else "res://town/motel/six_plain.gd").new()
 	if six is Node: add_child(six)
@@ -376,6 +381,10 @@ func _lights() -> void:
 	air.lamp(1,Vector3(-8.4,2.5,FACE+.9),air.BULB*.7,Vector3.DOWN,Vector2(-.1,.3),.9)
 	air.lamp(2,Vector3(.4,2.5,FACE+.3),air.TUBE*.35,Vector3.DOWN,Vector2(-.1,.3),.9)
 	air.lamp(3,DOOR6+Vector3(1.4,1.4,.2),air.BULB*.35,Vector3.BACK,Vector2(-.2,.4),.6)
+	# The flashlight in her hand, for whoever looks into it.
+	air.lamp(7,Vector3(0.,1.4,0.),GLARE,Vector3.DOWN,CONE,.8,HAZE)
+	lamp_level(7,0.)
+	_halos()
 	air.clearing(Vector3(0.,0.,0.),Vector2(180.,64.),0.,12.,.2)
 	# A pole, and the fir on it.
 	_slab(FIR-Vector3(0.,1.2,.12),Vector3(.12,FIR.y*2.-.2,.12),"4c4f4c")
@@ -383,6 +392,15 @@ func _lights() -> void:
 		var wide := 1.5-k*.34
 		_slab(FIR+Vector3(0.,-.65+k*.42,0.),Vector3(wide,.05,.04),"2f6b46","",.4,false)
 	if not done: _label("PINE REST",FIR+Vector3(0.,-1.05,.08),.003)
+
+## air/halo.gdshader writes where the lamp is in the world and forgets that the
+## card has a place of its own, so a halo hangs twice as far out. A card that
+## stands at nought is right, before and after that is repaired. See WISHES.md.
+func _halos() -> void:
+	for card in find_children("Halo *","MeshInstance3D",true,false):
+		card.top_level = true
+		card.global_transform = Transform3D.IDENTITY
+		card.custom_aabb = AABB(global_position-Vector3.ONE*50.,Vector3.ONE*100.)
 
 # Coming and going. -----------------------------------------------------------
 
@@ -472,7 +490,7 @@ func _swing(open_: bool, at_once := false) -> void:
 	_block(_leaf_shut,not open_)
 	_block(_leaf.get_node("Leaf"),open_ and _s.stage not in ["stands","gone"])
 	level(_open_rain,0. if open_ else -80.)
-	var to := 1.78 if open_ else 0.
+	var to := -1.78 if open_ else 0.
 	if at_once: _leaf.rotation.y = to
 	else: create_tween().tween_property(_leaf,"rotation:y",to,.45).set_trans(Tween.TRANS_SINE)
 
@@ -866,10 +884,12 @@ func _along(feet: Vector3, dt: float) -> void:
 ## the eyes of whoever turns round.
 func _light(feet: Vector3, looks: bool) -> void:
 	var shake := Vector3(sin(_clock*7.1)+.6*sin(_clock*11.3),sin(_clock*6.3+1.)+.5*sin(_clock*13.7),0.)*.035
-	var at: Vector3 = _s.ora+Vector3(.3 if feet.x<.1 else -.3,1.42,0.)
-	var to: Vector3 = eye() if looks else feet+(feet-_s.ora).normalized()*3.2+Vector3.UP*.1
+	var at: Vector3 = _s.ora+Vector3(.45 if feet.x<.1 else -.45,1.42,0.)
+	var to: Vector3 = eye() if looks else feet+(feet-_s.ora).normalized()*1.1
 	var pose := Transform3D(Basis.IDENTITY,at).looking_at(to+shake*at.distance_to(to)*.5,Vector3.UP)
 	player.torch.visible = true
+	lamp(7,at,GLARE,-pose.basis.z,CONE,HAZE if looks else .2)
+	lamp_level(7,1.)
 	if "light_at" in self: set("light_at",pose)
 	else: _lend(pose)
 
@@ -890,6 +910,7 @@ func _give_back() -> void:
 func _over() -> void:
 	_go("over")
 	set("light_at",null)
+	lamp_level(7,0.)
 	if _hand_lent: _give_back()
 	_s.ora = Vector3.INF
 	night.board("ora")
