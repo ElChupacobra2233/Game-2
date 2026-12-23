@@ -205,6 +205,7 @@ func _initialize() -> void:
 	_answers()
 	_help()
 	_recorder()
+	_after_red()
 	_paper()
 	_river()
 	_faults()
@@ -216,6 +217,7 @@ func _initialize() -> void:
 	_way_out()
 	_quick()
 	_ways()
+	_silences()
 	_asked_for()
 	_numbers()
 	_outside()
@@ -328,7 +330,9 @@ func _receivers() -> void:
 	night.hang_up()
 	_same(desk.dropped,0,"the other end waits for the last word")
 	desk.pass_by(1.)
-	_same([_take(desk),desk.dropped,desk.receiver],[["use:red","heard:red","hangup"],1,""],"then it hangs up, once")
+	_same([_take(desk),desk.dropped,desk.receiver],[["use:red"],0,"red"],"and for the silence after it")
+	desk.pass_by(Bare.HOLD)
+	_same([_take(desk),desk.dropped,desk.receiver],[["heard:red","hangup"],1,""],"then it hangs up, once")
 	night.hang_up()
 	desk.pass_by(1.)
 	_same([_take(desk),desk.dropped],[[],1],"nobody is there to hang up")
@@ -488,6 +492,46 @@ func _recorder() -> void:
 	_same(night.replaying,"","not with the red receiver in her hand")
 	desk.leave()
 
+## After the last word on the red phone nobody speaks, nothing rings, and the clock stands.
+func _after_red() -> void:
+	var desk := _red_is_over()
+	var night = desk.night
+	var clock: float = night.time
+	night.ring("beige","call")
+	night.help()
+	desk.pass_by(Bare.HOLD-.2)
+	_same([night.events,desk.speaking(),night.busy(),night.ringing,night.time,desk.receiver],[[],false,true,"",clock,"red"],"nothing at all")
+	desk.pass_by(.4)
+	_same([_take(desk),night.busy(),night.ringing],[["heard:red"],false,"beige"],"then it goes on")
+	desk.leave()
+	var ends := {"hangup":["heard:red","hangup"],"load":["heard:red","hangup"],"there:yard":["heard:red","hangup","there:yard"],"dial:2174":["heard:red","hangup","dial:2174"]}
+	for deed: String in ends:
+		desk = _red_is_over()
+		desk.pass_by(.5)
+		desk.do(deed)
+		desk.tick(STEP)
+		_same(_take(desk),ends[deed],"the silence ends with "+deed)
+		desk.leave()
+	desk = _red_is_over()
+	desk.pass_by(3.)
+	desk.do("replay")
+	_same([desk.night.replaying,desk.queue.size()],["red",2],"the call once more")
+	desk.pass_by(3.)
+	_same([_take(desk),desk.night.replaying,desk.night.busy()],[[],"",true],"and the silence from the beginning")
+	desk.pass_by(1.)
+	_same(_take(desk),["heard:red"],"it goes on once")
+	desk.leave()
+
+func _red_is_over() -> Desk:
+	var desk := _desk()
+	desk.night.ring("red","red")
+	desk.do("red")
+	desk.night.say("red")
+	# Skipping the words does not skip what comes after them.
+	while desk.speaking(): desk.do("skip")
+	desk.night.events.clear()
+	return desk
+
 func _paper() -> void:
 	var desk := _desk()
 	var night = desk.night
@@ -640,6 +684,45 @@ func _open_to(night, from: String) -> Array:
 			if to in out or night._is("there:"+to if to else "home",night.waits_for()): continue
 			out.append(to)
 	return out
+
+## The same in the night, after each red call: goal, keys, clocks and river stay as they
+## are, the pencil comes after a moment, and then he speaks or the next one rings.
+func _silences() -> void:
+	var held := {}
+	var last := [""]
+	_reach("the last call",func(night) -> bool:
+		var scene: String = night.works.hold.get("scene","")
+		if scene!="":
+			if not held.has(scene): held[scene] = {"ticks":0,"seen":{},"pad":night.state.pad.size(),"pencil":0,"then":0}
+			var row: Dictionary = held[scene]
+			row.ticks += 1
+			row.seen[str([night.goal(),night.keys(),night.time,night.water,night.ringing,night.offered,night.host.receiver,night.host.speaking()])] = true
+			if row.pencil==0 and night.state.pad.size()>row.pad: row.pencil = row.ticks-1
+			last[0] = scene
+		elif last[0]!="":
+			if night.host.speaking() or night.ringing: last[0] = ""
+			else: held[last[0]].then += 1
+		return night.state.finale=="knock" and night.ringing=="beige").leave()
+	var calls := held.keys()
+	calls.sort()
+	_same(calls,["alice_red","all_red","bus_river","dell_red","ora_red","owen_red","self","you_red"],"every red call has its silence")
+	for scene: String in held:
+		var row: Dictionary = held[scene]
+		var long: float = {"bus_river":5.,"owen_red":4.5,"you_red":5.,"all_red":5.}.get(scene,3.5)
+		_check(absf(row.ticks*STEP-long)<.15,"%s: %.1f seconds of silence" % [scene,row.ticks*STEP])
+		_same(row.seen.size(),1,scene+": nothing changes in the silence")
+		_check(scene=="self" or absf(row.pencil*STEP-1.4)<.15,"%s: the pencil after %.1f seconds" % [scene,row.pencil*STEP])
+		_check(row.then*STEP<=1.,"%s: %.1f seconds more until somebody speaks" % [scene,row.then*STEP])
+		for deed in ["hangup","load"]:
+			var desk := _reach("the silence after "+scene,func(night) -> bool: return night.works.hold.get("scene","")==scene)
+			desk.pass_by(.5)
+			var spot: String = desk.night._spot()
+			desk.do(deed)
+			for i in 11:
+				if desk.speaking() or desk.night.ringing: break
+				desk.tick(STEP)
+			_same([desk.night.works.hold,desk.night.state.cut,desk.night._spot()!=spot,desk.speaking() or desk.night.ringing=="beige"],[{},"",true,true],"%s in the silence after %s" % [deed,scene])
+			desk.leave()
 
 ## What the host asks before it shows a key or passes on a look.
 func _asked_for() -> void:

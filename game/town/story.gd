@@ -11,7 +11,8 @@ extends RefCounted
 ##	begin                the night starts, or a beat after go(). After a load only when the
 ##	                     save was made while on() was at work, by checkpoint.emit()
 ##	heard:<scene>        once for every say(): spoken to its end, skipped or cut off. Only
-##	                     hanging up on whoever speaks brings "hangup" and nothing else
+##	                     hanging up on whoever speaks brings "hangup" and nothing else.
+##	                     After a call on the red phone it comes when the silence is over
 ##	use:<thing>          red and beige when they are lifted, speaker, map, sheet, door ...
 ##	hangup               a receiver has gone down, whoever wanted it
 ##	dial:<number>   pin:<area>   say:<answer>   look:<thing>   did:<deed>   help
@@ -48,6 +49,8 @@ const STILL: Array[int] = [2,3,5,10,20,40,60,120]
 const UNASKED: Array[int] = [30,75]	# Seconds of silence after which he helps without being asked.
 const SILENT: Array[String] = ["door","opened","shut","open","out"]	# But not in the last scene.
 const BREATH := .9	# From the end of one call to the next bell.
+const HOLD := 3.5	# After the last word on the red phone nobody speaks for so long,
+const PENCIL := 1.4	# and after this much of it she writes down what she has heard.
 const CALL_BACK := 2.4	# Until somebody she hung up on tries again.
 const LOST := .5	# So long nobody speaks until a line is thought to be lost.
 const LINES_ON_SHEET := 6
@@ -69,7 +72,7 @@ const DEFAULTS := {
 }
 const WORKS := {
 	"due":["begin"], "midway":false, "saying":[], "offer":{}, "here":"", "stuck":0,
-	"bells":[], "rung":0, "pause":0., "talk":{}, "leaves":false, "number":"",
+	"bells":[], "rung":0, "pause":0., "talk":{}, "leaves":false, "number":"", "hold":{},
 	"jumps":0, "gap":JUMP, "wait":0., "running":false, "swept":0., "from":0.,
 	"still":0., "goal":"", "helped":0, "nudged":0
 }
@@ -177,6 +180,10 @@ func refuses(_way: String) -> bool: return false
 
 ## Has the story an answer to this just now? A pin in the wrong place has one.
 func replies(_event: String) -> bool: return false
+
+## How long nobody speaks after this call on the red phone, and what she writes meanwhile.
+func silence(_scene: String) -> float: return HOLD
+func jotted(_scene: String) -> String: return ""
 
 ## Does somebody wait for a pin in the map?
 func wants_pin() -> bool: return "pin:" in waits_for()
@@ -286,9 +293,10 @@ func say(scene: String) -> void:
 	state.voice = scene
 	if _live: _give(entry)
 
-## True while somebody speaks. The pocket recorder does not count.
+## True while somebody speaks, and in the silence after a red call. The pocket recorder
+## does not count.
 func busy() -> bool:
-	return not works.saying.is_empty() or replaying=="" and host!=null and host.speaking()
+	return works.hold or not works.saying.is_empty() or replaying=="" and host!=null and host.speaking()
 
 ## Whoever speaks breaks off.
 func quiet() -> void:
@@ -337,9 +345,26 @@ func finish_take(id: String) -> void:
 		entry.at = at+1
 		if entry.at==ids.size():
 			works.saying.erase(entry)
-			_send("heard:"+entry.scene)
+			if entry.phone=="red" and works.saying.is_empty(): works.hold = {"scene":entry.scene,"past":0.}
+			else: _send("heard:"+entry.scene)
 		return
 	if replaying and id==takes(replaying).back(): replaying = ""
+
+## The red phone has said its last word. Nobody speaks, nothing rings, the clocks stand,
+## the receiver stays at her ear, and after a moment there is only the pencil. Whoever
+## plays the call again hears the silence again, from the beginning.
+func _keep_silence(dt: float) -> void:
+	if not works.hold or replaying: return
+	var before: float = works.hold.past
+	works.hold.past += dt
+	if before<PENCIL and works.hold.past>=PENCIL and jotted(works.hold.scene): note(jotted(works.hold.scene))
+	if works.hold.past>=silence(works.hold.scene): _break_silence()
+
+## The night goes on from here, also when she hangs up.
+func _break_silence() -> void:
+	if not works.hold: return
+	works.due.append("heard:"+works.hold.scene)
+	works.hold = {}
 
 func _anyone(_entry: Dictionary) -> bool: return true
 
@@ -392,15 +417,16 @@ func restored_speech(saved: Array, transcript: Array) -> Array:
 func speaker_label(name: String) -> String: return state.voice_name if name=="Voice" else name
 
 ## Key R, the pocket recorder. The night does not hear of it, and it stops when
-## somebody speaks, or with the same key.
+## somebody speaks, or with the same key. Right after a red call it is that one.
 func replay() -> bool:
 	if replaying:
 		_stop_recorder()
 		return false
-	if ending or busy() or works.talk.get("phone","")=="red": return false
-	var scene := tape()
+	if ending or not works.hold and (busy() or works.talk.get("phone","")=="red"): return false
+	var scene: String = works.hold.scene if works.hold else tape()
 	if not knows(scene): return false
 	replaying = scene
+	if works.hold: works.hold.past = 0.
 	_give({"scene":scene,"at":0})
 	return true
 
@@ -486,7 +512,7 @@ func hang_up() -> void:
 	_leave_line()
 
 func _leave_line() -> void:
-	if not works.leaves or works.saying.any(func(entry: Dictionary) -> bool: return entry.phone!=""): return
+	if not works.leaves or works.hold or works.saying.any(func(entry: Dictionary) -> bool: return entry.phone!=""): return
 	dropped.emit()
 	# Unless the host has done it.
 	_lay_down()
@@ -537,6 +563,7 @@ func _lay_down() -> void:
 		works.saying.erase(entry)
 		gone.append(entry.scene)
 	if gone and _live: hush.emit(gone)
+	_break_silence()
 	_send("hangup")
 
 ## The SPEAKER key. It does something only when the night has an answer to it.
@@ -582,7 +609,7 @@ func _mind_phones(dt: float) -> void:
 ## The red phone goes first. In the yard they can still be heard, further out there
 ## is nobody to answer.
 func _show_bells() -> void:
-	var quiet_yet: bool = works.pause>0. or state.place not in ["","yard"]
+	var quiet_yet: bool = works.pause>0. or works.hold or state.place not in ["","yard"]
 	var red := {} if quiet_yet else _bell("red")
 	var beige := {} if quiet_yet else _bell("beige")
 	ringing = "red" if red else "beige" if beige else ""
@@ -660,6 +687,7 @@ func run_clock(on_its_own := true) -> void:
 	works.from = time
 
 func _pass_time(dt: float) -> void:
+	if works.hold: return
 	_shiver = fmod(_shiver+dt,1.)
 	var before := time
 	if works.jumps>0:
@@ -716,6 +744,7 @@ func tick(dt: float) -> void:
 	_wake()
 	_pass_time(dt)
 	_mind_voices(dt)
+	_keep_silence(dt)
 	_mind_phones(dt)
 	_count_silence(dt)
 	_run()

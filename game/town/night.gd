@@ -8,7 +8,8 @@ extends "res://town/story.gd"
 ##
 ## A step is an array. Its first word says what it is:
 ##   say    scene                                  spoken, then on
-##   ring   set, scene, goal                       rings until it is lifted, then the scene
+##   ring   set, scene, goal                       rings until it is lifted, then the scene.
+##                                                 After the red one nobody speaks for a while
 ##   ask    scene, event, goal, hints, replies     spoken, then waits until the player has done it
 ##   offer  answers, replies, last, goal           answers on the screen and what comes back
 ##   clack  minutes                                the clocks jump
@@ -596,6 +597,17 @@ func replies(event: String) -> bool:
 	return step.size()>5 and step[0]=="ask" and step[5].has(event)
 
 func wants_pin() -> bool: return super() or not _unpinned().is_empty()
+
+## After some of them it takes him longer.
+const SILENCES := {"bus_river":5.,"owen_red":4.5,"you_red":5.,"all_red":5.}
+func silence(scene: String) -> float: return SILENCES.get(scene,super(scene))
+
+## The note that stands behind the call. The step itself finds it written then.
+func jotted(_scene: String) -> String:
+	for step in _steps(state.list).slice(state.step+1):
+		if step[0]=="note": return step[1]
+		if step[0] not in ["drop","flag","set"]: break
+	return ""
 
 func _reply(words: Dictionary, event: String) -> void:
 	for each in words:
