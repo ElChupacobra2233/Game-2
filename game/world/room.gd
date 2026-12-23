@@ -86,6 +86,11 @@ static func _apply() -> void:
 		(EXIT.x if _mains else EXIT.y)*lerpf(1.,USED_TO.y,used))
 	var glow := Vector4(ALERT.x if _mains else ALERT.y,TERMINAL*_terminal*lerpf(1.,USED_TO.z,used),MONITOR*_monitor,STRIP if _tubes>0. else 0.)
 	Night.eyes(used)
+	# The haze in the air is lit by the lamps. With all of them out it would
+	# hang in front of every shadow as a blue veil.
+	var tree := Engine.get_main_loop() as SceneTree
+	var air := tree.root.find_world_3d().environment if tree else null
+	if air: air.fog_light_energy = 1.-used
 	if power!=_power:
 		_power = power
 		RenderingServer.global_shader_parameter_set("room_power",power)
