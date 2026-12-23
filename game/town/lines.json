@@ -148,6 +148,10 @@
 		{"id": "t_yard_lift_0", "channel": "phone", "speaker": "Voice", "text": "Only me."},
 		{"id": "t_yard_lift_1", "channel": "phone", "speaker": "Voice", "text": "Now turn around. That's what you look like from out here."}
 	],
+	"yard_looks": [
+		{"id": "t_yard_looks_0", "channel": "phone", "speaker": "Voice", "text": "Only me."},
+		{"id": "t_yard_looks_1", "channel": "phone", "speaker": "Voice", "text": "That's what you look like from out here."}
+	],
 	"yard_seen": [
 		{"id": "t_yard_seen_0", "channel": "phone", "speaker": "Voice", "text": "Lights are back."},
 		{"id": "t_yard_seen_1", "channel": "phone", "speaker": "Voice", "text": "Leave that lamp on. They can see it for miles."}

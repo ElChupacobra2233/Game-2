@@ -866,15 +866,38 @@ func _window() -> void:
 	desk.pass_by(1.)
 	_same([desk.asked.back(),night.goal()],["yard_key","Take the truck key out of the coin return."],"and of the key")
 	desk.leave()
-	for seconds in [.5,2.5,4.]:
-		desk = _reach("the booth",func(night_) -> bool: return night_.state.box=="lifted")
-		desk.pass_by(seconds)
-		if seconds==4.: desk.do("place:window_seen")
-		desk.do("place:truck_key")
-		_same([desk.night.state.truck_key,desk.night.state.box],[true,""],"the key at once")
-		desk.pass_by(30.)
-		_same([desk.asked.has("yard_seen"),desk.asked.has("yard_key"),desk.night.ringing],[false,false,"beige" if desk.night.state.pipe_fixed else ""],"and nothing more about it")
-		desk.leave()
+	# What she looks like from out here everybody hears once, whatever she does: when she turns
+	# round and when she takes the key, in seconds after the lifting, and with which words.
+	for how in [[-1.,.5,"yard_lift"],[-1.,2.1,"yard_lift"],[-1.,4.,"yard_lift"],[3.,4.,"yard_lift"],[2.1,2.2,"yard_lift"],
+			[.5,-1.,"yard_looks"],[1.7,-1.,"yard_looks"],[.5,.6,"yard_looks"],[.5,2.6,"yard_looks"],[.5,5.,"yard_looks"],[.6,.5,"yard_lift"]]:
+		for loading in [false,true]:
+			desk = _reach("the booth",func(night_) -> bool: return night_.state.box=="lifted")
+			var name_ := "turned at %s, key at %s%s: " % [how[0],how[1],", loaded" if loading else ""]
+			for i in 400:
+				var now := i*STEP
+				if how[0]>=0. and absf(now-how[0])<STEP*.5: desk.do("place:window_seen")
+				if how[1]>=0. and absf(now-how[1])<STEP*.5:
+					desk.do("place:truck_key")
+					_same(desk.night.state.truck_key,true,name_+"the key at once")
+					desk.do("place:truck_key")
+				if loading and i%7==3 and not desk.speaking(): desk.do("load")
+				desk.tick(STEP)
+				_check(desk.night.state.box!="" or desk.night.state.looked,name_+"the receiver is down and he has not said it")
+			var said: Array = desk.asked.filter(func(scene: String) -> bool: return scene in ["yard_lift","yard_looks"])
+			_same(said,[how[2]],name_+"what he says about her")
+			_same(desk.asked.has("yard_key"),how[1]<0.,name_+"and nothing about a key that she has")
+			_same(desk.night.state.box,"" if how[1]>=0. else "lifted",name_+"the receiver")
+			desk.leave()
+	# Whoever goes in with the key in the middle of it need not come out for the rest.
+	desk = _reach("the booth",func(night_) -> bool: return night_.state.box=="lifted")
+	desk.do("place:pipe")
+	desk.do("place:truck_key")
+	desk.tick(STEP)
+	_same(desk.speaking(),true,"he says it after the key")
+	desk.do("home")
+	desk.pass_by(20.)
+	_same([desk.night.state.box,desk.night.ringing],["","beige"],"and inside the phone rings")
+	desk.leave()
 
 ## Both phones stand indoors.
 func _outside() -> void:
@@ -1062,6 +1085,13 @@ func _first_part() -> void:
 		_check(seen[0]>20,"she has tried the door %d times" % seen[0])
 		var yard: Array = desk.asked.filter(func(scene: String) -> bool: return scene.begins_with("yard_") or scene.begins_with("intro_hall"))
 		_same([yard,desk.asked.has("door_early")],[[],true],"not a word about the yard, but that it is too early")
+		var saved: int = desk.asked.find("bus_seen")
+		_same(desk.asked.slice(saved).has("door_early"),false,"and that only before the bus is saved")
+		_same(desk.asked.slice(saved).has("door_later") and desk.asked.slice(desk.asked.find("owen_red")).count("owen_pin")>1,true,"then it is the phone, and the pin")
+		for i in 3:
+			desk.do("help")
+			desk.pass_by(1.)
+		_same(desk.asked.slice(-3),["intro_hall","intro_hall_1","intro_hall_3"],"and the way to the door")
 		_check(not goals.any(func(goal: String) -> bool: return goal.contains("yard") or goal.contains("booth") or goal.contains("hall and") or goal.contains("bolt")),"a goal sends her out: %s" % [goals])
 		_same(goals.has("Answer the phone.") and goals.has("Turn on your flashlight."),true,"the rest is there: %s" % [goals])
 		desk.leave()

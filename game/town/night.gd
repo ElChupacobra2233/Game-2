@@ -80,7 +80,7 @@ func _without_yard(steps: Array) -> Array:
 		if step[0]!="wait":
 			# The light has just come back.
 			if out and step[0]=="until": left.append(["wait",2])
-			out = step[0]=="set" and step[1] in ["box","way","truck_key"] or step[0]=="skip" and step[1]=="pipe_fixed" or \
+			out = step[0]=="set" and step[1] in ["box","way","truck_key"] or step[0]=="skip" and step[1] in ["looked","pipe_fixed"] or \
 				step[0]=="say" and step[1].begins_with("yard_") or step[0]=="ask" and step[2].get_slice(":",0) in ["there","place"]
 		# He would tell her to come in.
 		if step[0]=="ring" and step.size()>5 and "yard_keys_1" in step[5]: step = step.slice(0,5)
@@ -158,11 +158,16 @@ func _whole(list: String) -> Array:
 			# From here on the key counts, whenever she takes it.
 			["set","box","lifted"],
 			["wait",2],
-			["ask","yard_lift","place:window_seen","Turn around. Look at your window.",[],{"place:pipe":"yard_pipe"}],
+			# Whoever has turned round before he speaks need not be told to.
+			["say","yard_looks"] if state.turned else
+				["ask","yard_lift","place:window_seen","Turn around. Look at your window.",[],{"place:pipe":"yard_pipe"}],
 			["wait",4],
 			["say","yard_seen"],
 			["ask","yard_key","place:truck_key","Take the truck key out of the coin return.",[],{"place:pipe":"yard_pipe"}],
 			["set","truck_key",true],
+			# What she looks like from out here everybody hears, whoever was too quick for him now.
+			["skip","looked",1],
+			["say","yard_looks" if state.turned else "yard_lift"],
 			["set","box",""],
 			["skip","pipe_fixed",2],
 			["ask","yard_ask","place:pipe","Push the loose drainpipe by the steps back into its clip.",["yard_ask_1","yard_ask_1","yard_ask_1"]],
@@ -372,7 +377,7 @@ func _home() -> Array:
 
 func opening() -> void:
 	state.merge({"list":"","step":0,"spoken":false,"early":"","queue":[],"way":"","box":"","speaker":false,
-		"torch":false,"radio":false,"open_line":false,"truck_key":false,"helped":false,"speaker_gone":false,"cable":false,"barred":false,
+		"torch":false,"radio":false,"open_line":false,"truck_key":false,"turned":false,"looked":false,"helped":false,"speaker_gone":false,"cable":false,"barred":false,
 		"pipe_fixed":false,"print":false,"finale":"","sheet":[],"sheet_date":false,"handed":false,"aboard":[],"guests":[],"before":0,"come":[],"answer":"","knock":0,"cut":"","tape":-1})
 	start("handover")
 
@@ -533,7 +538,7 @@ func _cut_off() -> void:
 func on(event: String) -> void:
 	# He asks for it later on. It can be done before.
 	if event=="place:pipe": state.pipe_fixed = true
-	if event=="place:truck_key" and state.box=="lifted":
+	if event=="place:truck_key" and state.box=="lifted" and not state.truck_key:
 		while _step()[0]!="ask" or _step()[2]!=event: state.step += 1
 		_next()
 		return
@@ -556,10 +561,11 @@ func on(event: String) -> void:
 			state.cut = ""
 			_begin()
 		return
-	if state.box=="lifted" and (state.place!="yard" or event=="there:yard"):
+	if state.box=="lifted" and not state.truck_key and (state.place!="yard" or event=="there:yard"):
 		# The booth is out there. What he says into it waits until she is back.
 		if state.place=="yard" and _step()[0]!="wait" and not state.spoken: _begin()
 		return
+	if event in ["heard:yard_lift","heard:yard_looks"]: state.looked = true
 	if event=="still:5" and _lost():
 		return
 	if state.list=="":
@@ -573,6 +579,7 @@ func on(event: String) -> void:
 			if event=="clacked": _next()
 		"wait":
 			if event=="still:%d" % step[1]: _next()
+			elif event=="place:window_seen": state.turned = state.turned or _asked_next(event)
 			elif not event.begins_with("look:") and _asked_next(event):
 				# She does it before he has said a word.
 				state.step += 1
@@ -654,11 +661,13 @@ func _reply(words: Dictionary, event: String) -> void:
 
 ## The bolt is shut. He says why, and only when it is true.
 func _not_yet() -> String:
-	if state.list=="handover": return "door_early" if state.box=="" else "intro_light" if state.torch else "intro_stand_2"
 	var step := _step()
 	if state.cut!="" or (not step.is_empty() and step[0]=="ring"): return "door_later"
-	# So late the door is shut only in the first part.
-	if state.list=="school": return "door_early"
+	if state.list=="handover":
+		if not has("bus_saved"): return "door_early"
+		if not state.torch: return "intro_stand_2"
+		return "" if state.mains or state.open_line else "intro_light"
+	if state.list=="school" and waits_for()!="": return "owen_pin"
 	return "desk_sheet_1" if state.list=="home" else ""
 
 ## Numbers from the green book. Everybody else is across the river, and between
@@ -861,6 +870,8 @@ func hints() -> Array:
 		if pins: return PLACES[pins[0]].pins
 		if state.place in ["","yard"] and "motel" in _open_calls() and not has("bottle_full"): return ["shed_1","shed_2","shed_3"] if state.place!="" else ["ora_go","ora_go","ora_go"]
 		if state.place=="" and _open_calls().size()>1: return ["two_waiting_1","two_waiting_2","two_waiting_2"]
+		# In the first part she has never been outside.
+		if state.place=="" and _open_calls() and first_part and not has("school_done"): return ["intro_hall","intro_hall_1","intro_hall_3"]
 		if state.place in ["","yard"] and _open_calls(): return ["desk_truck_2","desk_truck_2","desk_truck_2"] if has("school_done") else ["desk_truck_1","desk_truck_1","desk_truck_1"]
 		if state.place=="" and state.queue: return ["desk_sit","desk_sit","desk_sit"]
 		return []

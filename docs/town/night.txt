@@ -165,6 +165,11 @@ Voice: The phone booth. Right off the steps and along the wall.
 Voice: Only me.
 Voice: Now turn around. That's what you look like from out here.
 
+# She has turned round before he could say a word.
+== yard_looks | phone
+Voice: Only me.
+Voice: That's what you look like from out here.
+
 # She has looked at her own window for as long as she likes, and nobody has said a word.
 == yard_seen | phone
 Voice: Lights are back.
