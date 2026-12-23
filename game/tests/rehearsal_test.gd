@@ -79,6 +79,8 @@ func run() -> void:
 	print("rehearsal: %d things, %d lights, %d steps"%[things.size(),way._lights.size(),way.steps])
 	var used := {}
 	for thing in things:
+		# A stroke that nobody has drawn yet has nothing to show its finish on.
+		if thing is MeshInstance3D and (thing.mesh==null or thing.mesh.get_surface_count()==0): continue
 		var stock := [thing.material_override,thing.material_overlay]
 		if thing is MeshInstance3D: for i in thing.get_surface_override_material_count(): stock.append(thing.get_active_material(i))
 		for material in stock:
@@ -102,7 +104,11 @@ func run() -> void:
 	paused = true
 	await process_frame
 	var before := station(game)
+	var seen := {}
+	way.child_entered_tree.connect(func(page):
+		if page is ColorRect and page.material: page.draw.connect(func(): if not page.is_queued_for_deletion(): seen[page.material.shader.resource_path] = true))
 	await way.run(game)
+	for path: String in Rehearsal.flat().map(func(shader): return shader.resource_path): check(seen.has(path),path+" is thrown away before it is drawn")
 	check(way.done==way.steps and not way.skipped,"It plays to the end: %d of %d"%[way.done,way.steps])
 	compare(before,station(game),"The rehearsal")
 	for thing in game.find_children("*","VisualInstance3D",true,false):

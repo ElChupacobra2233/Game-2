@@ -28,7 +28,10 @@ const LATER := ["res://desk/hand.gd","res://desk/tap.gd","res://desk/radio_reach
 	"res://desk/knock.gd","res://desk/pad.gd"]
 ## Where the pages, the pens and the camera pictures come from. They are drawn
 ## flat, and most of them do not exist before somebody opens one.
-const FLAT := ["res://ui","res://duty","res://campaign"]
+const FLAT := ["res://ui","res://duty","res://storm","res://campaign"]
+## What is written or drawn by hand is not laid on as a sheet only. Lines and
+## shapes have programs of their own.
+const STROKES := ["dateline","held_mark","ink","ink_wax","lit","typed","wax"]
 ## Where the finishes of solid things come from. Those of the line room are only
 ## needed by the longer edition.
 const SOLID := ["res://world","res://fixtures","res://desk","res://desk/pencil","res://storm","res://storm/relay","res://watch",
@@ -37,8 +40,9 @@ const NEXT_DOOR := "wing_"
 ## The cameras along the river, built when somebody tunes to them.
 const FIELD := preload("res://storm/relay.gd")
 ## Which lights burn. A thing meets no other mixture than one of these.
-enum Light {ALL, NONE, BULBS, CONES, AS_FOUND}
-const REHEARSED := [Light.NONE,Light.BULBS,Light.CONES,Light.ALL]
+## A lamp that throws a shadow counts apart from one that does not.
+enum Light {ALL, NONE, BULBS, CONES, LAMPS, ROOM, AS_FOUND}
+const REHEARSED := [Light.NONE,Light.BULBS,Light.LAMPS,Light.ROOM,Light.CONES,Light.ALL]
 
 var steps := 0
 var done := 0
@@ -52,6 +56,7 @@ var _lights: Array[Light3D] = []
 var _views := []		# [viewport, own camera, camera of the renderer]
 var _own: Array[RID] = []
 var _beam := RID()		# A flashlight that reaches everything.
+var _bulb := RID()		# And a bulb. What is picked up meets lamps it did not lie under.
 var _spare: Node3D		# Holds one of each thing that the station does not have yet.
 var _cover: ColorRect
 var _words: Label
@@ -160,14 +165,22 @@ func _leaf_through(pages: Array[Shader]) -> void:
 		scrap.material.shader = shader
 		scrap.size = Vector2(8.,8.)
 		scrap.position = Vector2(12.*scraps.size(),0.)
+		if shader.resource_path.get_file().get_basename() in STROKES: scrap.draw.connect(_scribble.bind(scrap))
 		add_child(scrap)
 		move_child(scrap,0)
 		scraps.append(scrap)
+	# A sheet reaches the renderer only at the end of the frame that made it.
+	await get_tree().process_frame
 	RenderingServer.force_draw(false,.02)
 	for scrap in scraps: scrap.queue_free()
 	done += 1
 	_tell()
 	await get_tree().process_frame
+
+static func _scribble(scrap: ColorRect) -> void:
+	var corners := PackedVector2Array([Vector2.ZERO,Vector2(8.,0.),Vector2(0.,8.)])
+	scrap.draw_colored_polygon(corners,Color.TRANSPARENT)
+	scrap.draw_primitive(corners,PackedColorArray([Color.TRANSPARENT]),corners)
 
 ## Some parts are made only when they are needed.
 func _make_ready(game) -> void:
@@ -194,6 +207,8 @@ func _make_ready(game) -> void:
 func _make_up_for(game) -> void:
 	var known := {}
 	for node in game.find_children("*","GeometryInstance3D",true,false):
+		# A stroke that nobody has drawn yet has a finish and no shape.
+		if node is MeshInstance3D and (node.mesh==null or node.mesh.get_surface_count()==0): continue
 		for material in worn(node):
 			if material is ShaderMaterial and material.shader: known[material.shader.resource_path] = true
 	for place: String in SOLID:
@@ -285,6 +300,13 @@ func _take_over(game) -> void:
 	_own.append(_beam)
 	RenderingServer.instance_set_layer_mask(_beam,torch.layers)
 	RenderingServer.instance_set_transform(_beam,Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0.,60.,0.)))
+	var bulb := RenderingServer.omni_light_create()
+	_own.append(bulb)
+	RenderingServer.light_set_cull_mask(bulb,torch.light_cull_mask)
+	RenderingServer.light_set_param(bulb,RenderingServer.LIGHT_PARAM_RANGE,HEIGHT)
+	_bulb = RenderingServer.instance_create2(bulb,world.scenario)
+	_own.append(_bulb)
+	RenderingServer.instance_set_layer_mask(_bulb,torch.layers)
 
 ## A thing held to the eye lies in a small world of its own, with one light. One
 ## picture of it is enough.
@@ -306,8 +328,11 @@ func _light(state: int) -> void:
 			Light.AS_FOUND: burns = light.is_visible_in_tree()
 			Light.BULBS: burns = light is OmniLight3D
 			Light.CONES: burns = light is SpotLight3D
+			Light.LAMPS: burns = light.shadow_enabled
+			Light.ROOM: burns = light is OmniLight3D or light.shadow_enabled
 		_say(light.get_instance(),burns)
-	if _beam.is_valid(): RenderingServer.instance_set_visible(_beam,state in [Light.ALL,Light.CONES])
+	if _beam.is_valid(): RenderingServer.instance_set_visible(_beam,state in [Light.ALL,Light.CONES,Light.LAMPS,Light.ROOM])
+	if _bulb.is_valid(): RenderingServer.instance_set_visible(_bulb,state in [Light.ALL,Light.BULBS,Light.ROOM])
 
 func _show(group: Array, on: bool) -> void:
 	for item: RID in group: _say(item,on)
@@ -326,6 +351,7 @@ func _give_back() -> void:
 		if entry[2].is_valid(): RenderingServer.viewport_attach_camera(view.get_viewport_rid(),entry[1].get_camera_rid())
 		if view is SubViewport: RenderingServer.viewport_set_update_mode(view.get_viewport_rid(),view.render_target_update_mode)
 	_beam = RID()
+	_bulb = RID()
 	_own.reverse()
 	for own in _own: RenderingServer.free_rid(own)
 	_own.clear()
@@ -337,6 +363,7 @@ func _lay_cover() -> void:
 	_cover = ColorRect.new()
 	_cover.color = Color("0b0f10")
 	_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cover.draw.connect(_scribble.bind(_cover))	# Lines without a finish of their own.
 	add_child(_cover)
 	_words = _line(Type.BODY,17,Color("9aa39d"),-64.)
 	_share = _line(Type.MONO,15,Color("c9a56a"),-92.)
