@@ -220,7 +220,8 @@ func _desk() -> void:
 	_lamp = stuff(SOLID,false,"speaker")
 	lens.name = "Lamp"
 	put(slope,"speaker_plate").name = "Plate"
-	touch(slope,"speaker",Vector3(-.004,0,.004),Vector3(.056,.024,.022))
+	# Turned so that the host's red point, (.027,.009,0) from here, lies on the lens.
+	touch(slope,"speaker",Vector3(.0007,0,-.0010),Vector3(.062,.034,.024)).rotation.x = PI/2.
 	page = Sheet.new()
 	add_child(page)
 	page.build(self)
