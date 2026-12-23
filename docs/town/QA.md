@@ -259,6 +259,10 @@ the title. The old two can still be built as long as the old nights are in the t
 `--why FILE` says who asks for a file. The files stay in the repository. The packer
 deletes them only in the copy that it has made of the commit.
 
+With `--first` the same for the version that ends at the south door: the surfaces, the
+road, room six, the people and the relief of the town stay out too, 173.6 MB. Its
+Windows archive is then below the 500 MiB that the chat takes.
+
 | | Files | As packed | Why |
 |---|---|---|---|
 | Pages of the old papers in `art/` | 17 | 113.2 MB | `ui/documents.gd` loads a page when somebody opens it, and in the new night nobody can: archive, booth, carbon, crossings, gates, inquest, pairs, relief, roster, routes, both of Sol and Wren, the second page of the report, the stub of the coat ticket |
