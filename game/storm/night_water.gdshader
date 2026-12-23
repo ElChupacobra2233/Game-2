@@ -80,7 +80,7 @@ bool lamp_in(vec3 at, vec3 candela, float share, vec3 p, vec3 v, float spread, f
 	float wide = 3.2*spread*spread+steep;
 	return max(power.r,power.g)*exp(-dot(need,need)/wide)>.0016*wide;
 }
-#define FLOOD_LAMP(AT,CANDELA,SHARE) if (lit<LIGHTS && lamp_in(AT,CANDELA,SHARE,p,v,whole,steep,need[lit],power[lit])) { edge[lit] = vec2(-1.,1.); lit++; }
+#define FLOOD_LAMP(AT,CANDELA,SHARE) if (lit<LIGHTS && lamp_in(AT,CANDELA,SHARE,p,v,whole,steep,need[lit],power[lit])) { edge[lit] = vec3(-1.,1.,0.); lit++; }
 
 // How deep a place lies in the shade that something standing in the lot throws,
 // and over what width that shade gives way to the light. Both in metres.
@@ -98,6 +98,13 @@ vec2 shade_of(int i, vec3 p, vec3 at) {
 	float hidden = min(min(inside.x,inside.y),stand_at[i].z-mix(p.y,at.y,enter));
 	// The glass of a lamp is a foot across, so the edge is soft farther off.
 	return vec2(hidden,.06+.42*enter/max(1.-enter,.1));
+}
+
+// How much of a lit window a ripple shows that leans towards it so far. The low
+// ones that run ahead catch a hint, the wall of a fresh crater most of it.
+float catch_light(float lean) {
+	float x = clamp((lean-.015)/.80,0.,1.);
+	return x*(.34+1.75*x*sqrt(x));
 }
 
 float kept_off(vec2 shade) {
@@ -281,7 +288,7 @@ void fragment() {
 			if (look.x>1. || look.y>1.) continue;
 			vec2 row = textureLod(ring,look,log2(max(1.,blur/(.0014*scale)))).rg;
 			float s = (row.r*255.-128.)/127.;
-			bend += offset/max(r,.001)*(.95*s*abs(s)*close);
+			bend += offset/max(r,.001)*(s*(.16+.84*abs(s))*close);
 			white += row.g*close;
 		}
 		// Now and then the air it took down comes up again, floats and bursts.
@@ -330,7 +337,7 @@ void fragment() {
 
 	vec2 need[LIGHTS];
 	vec3 power[LIGHTS];
-	vec2 edge[LIGHTS];
+	vec3 edge[LIGHTS];	// Its shade there, and how much of the slope it fills itself.
 	int lit = 0;
 	for (int i=0; i<NIGHT_LAMPS; i++) {
 		float share;
@@ -339,7 +346,7 @@ void fragment() {
 		// Every wave looks past the corner of a thing from a place of its own.
 		if (share<.0001 || shade[i].x>shade[i].y+.4 || lit>=LIGHTS) continue;
 		if (lamp_in(NIGHT_AT[i],NIGHT_LAMP[i],share*dot(way,way),p,v,whole,steep,need[lit],power[lit])) {
-			edge[lit] = shade[i];
+			edge[lit] = vec3(shade[i],0.);
 			lit++;
 		}
 	}
@@ -358,7 +365,11 @@ void fragment() {
 		// The panel looks down, so it is bright from the foot of the box and thin
 		// from the window.
 		vec3 down = normalize(BOX_PANEL-p);
-		FLOOD_LAMP(BOX_PANEL,BOX_COLD,BOX_FACE*max(0.,down.y)*box_open(p))
+		FLOOD_LAMP(BOX_PANEL,BOX_COLD,.25*BOX_FACE*max(0.,down.y)*box_open(p))
+		// The number over the door stands on its head in front of the step.
+		int number = lit;
+		FLOOD_LAMP(BOX_NUMBER,BOX_COLD,.24*BOX_SIGN*max(0.,normalize(p-BOX_NUMBER).x))
+		if (lit>number) edge[number].z = .0013;
 		if (payphone>0.) FLOOD_LAMP(BOX_RINGER,BOX_AMBER,payphone)
 	}
 
@@ -508,11 +519,14 @@ void fragment() {
 		// Light comes back from the first few centimetres, so the brown shows the
 		// slope of the waves, only softer.
 		vec3 body = matt*(1.-.72*here)*(night_dome(normalize(vec3(-soft.x,1.,-soft.y)))+max(level_-east*(soft.x+bend.x*catch_)-south*(soft.y+bend.y*catch_),level_*.10));
-		vec3 seen = (mirror*fresnel+body*(1.-fresnel)+PANES*(pane*smoothstep(.05,.36,-dot(slope-.65*wind_,sill))*.42))*show;
+		vec3 seen = (mirror*fresnel+body*(1.-fresnel)+PANES*(pane*catch_light(-dot(slope-.65*wind_,sill))))*show;
 		for (int i=0; i<lit; i++) {
 			vec2 miss = need[i]-slope;
 			float past = 1.-smoothstep(0.,1.,(edge[i].x+dot(slope,vec2(1.1,-.7)))/edge[i].y);
-			glint += power[i]*(weight*past*exp(-.5*dot(miss,miss)/lost)/(2.*NIGHT_PI*lost));
+			// The middle of a glint is white hot, and its edge runs out over the slope.
+			float width = lost+edge[i].z;
+			float off_ = dot(miss,miss)/width;
+			glint += power[i]*(weight*past*(1.8*exp(-1.5*off_)+.133*exp(-off_/6.))/(2.*NIGHT_PI*width));
 		}
 		sum += seen*weight;
 		area += vec2(show,max(turned(w.y-dot(w.xz,slope),sigma),1e-5))*weight;

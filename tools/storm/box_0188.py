@@ -16,6 +16,7 @@ which is the only light on the number. Axes are those of game/storm/booth.gd:
     python box_0188.py --draft      little light, to look at the model
     python box_0188.py --kept       keeps the light that is there, for a change
                                     that casts no other shadow
+    python box_0188.py --paint      the two sheets alone, when nothing on them moves
 
 Needs numpy, scipy, Pillow, embreex and bpy.
 """
@@ -162,23 +163,24 @@ def signs(sheet):
     """Opal acrylic, yellow at the edges, printed from outside."""
     def opal(wide,tall,density,seed):
         p = Paint(wide,tall,density,seed,"dcd8c2",.24)
-        n = p.cloud(.3,.01,1.4)
+        # The sheet is as smooth as a plate. What lies on it hangs down from the
+        # roof's edge in long soft runs, and what lies in it has fallen to its foot.
+        n = p.cloud(.6,.09,1.8)
         edge = np.minimum(np.minimum(p.X,wide-p.X),np.minimum(p.Y,tall-p.Y))
-        p.colour *= (.88+.14*n)[...,None]
-        p.lay(np.exp(-edge/.022)*.55,"8b7a4c",.4)
-        p.lay(smooth(.05,.0,p.Y)*(.35+.6*p.cloud(.04,.003))*.8,"3d3320",.5)		# Dead flies and dust along the foot
-        # Rain has washed it in streaks, algae hold on where it does not reach.
-        p.lay(p.runs([(p.rng.random()*wide,p.rng.uniform(.6,1.)*tall,p.rng.uniform(.3,1.)) for _ in range(int(46*wide))],tall*1.1,.006)*.34,"6e664a",.4)
-        p.lay(smooth(.60,.90,p.cloud(.14,.006))*.16,"6d6f52",.55)
-        flies = [(p.rng.random()*wide,abs(p.rng.normal())*.018+.006,p.rng.uniform(.0025,.0050)) for _ in range(int(60*wide))]
+        p.colour *= (.94+.08*n)[...,None]
+        p.lay(np.exp(-edge/.030)*.50,"8b7a4c",.4)
+        p.lay(p.runs([(p.rng.random()*wide,p.rng.uniform(.86,1.02)*tall,p.rng.uniform(.25,1.)) for _ in range(int(34*wide))],tall*1.15,.010,.006)*.30,"6b5f3e",.4)
+        p.lay(p.runs([(p.rng.random()*wide,tall,p.rng.uniform(.4,1.)) for _ in range(int(11*wide))],tall*.7,.004)*.42,"3c3524",.45)
+        heap = .010+.022*p.cloud(.32,.05,1.6)[-1:]
+        p.lay(smooth(1.35,.55,p.Y/heap)*.86,"2e2616",.5)		# Dead flies and dust along the foot
+        flies = [(p.rng.random()*wide,abs(p.rng.normal())*.012+.010,p.rng.uniform(.0025,.0055)) for _ in range(int(46*wide))]
+        flies += [(p.rng.random()*wide,p.rng.uniform(.03,.9)*tall,p.rng.uniform(.0018,.0032)) for _ in range(int(9*wide))]
         p.lay(smooth(.0,.4,blotches(p,flies,.5))*.85,"1c160c",.6)
         return p
     p = opal(.98,.262,480.,721)
     ink = p.text("0188",.49,.137,.150,"Barlow-SemiBold.ttf",.560,.010)
-    worn = ink*(1.-.55*smooth(.70,.85,p.cloud(.02,.0016,.9))*smooth(.45,.75,p.cloud(.2,.01)))
+    worn = ink*(1.-.42*smooth(.66,.80,p.cloud(.05,.0022,1.5))*smooth(.56,.74,p.cloud(.2,.02)))
     p.lay(worn,"121a24",.34)
-    line = p.brush(lambda pen,to,k: pen.rounded_rectangle([to(.026,.240),to(.954,.022)],int(.016*k),outline=255,width=int(.0045*k)))
-    p.lay(line*.85,"16384c",.34)
     p.lay(p.scratch(24,.10,.0008,0.,.4,(60,200))*.4,"b8b39c",.4)
     for x in (.012,.968):
         for y in (.13,): p.lay(1.-smooth(.0055,.0065,np.hypot(p.X-x,p.Y-y)),"33342f",.4,None,.001)
@@ -638,6 +640,7 @@ TUBE = 2.2		# Radiance of the tube behind the signs, where the panel under it ha
 
 
 def main():
+    if "--paint" in sys.argv: return sheets().save("box")
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True)
     pane()

@@ -6,7 +6,8 @@
 const vec3 BOX_PANEL = vec3(-7.68,1.53,1.22);	// Middle of the panel in the yard
 const vec2 BOX_HALF = vec2(.15,.33);			// and half its size.
 const vec3 BOX_COLD = vec3(2.35,2.87,2.56);		// What it sends out.
-const float BOX_SIGN = 3.2;						// As much more is behind the signs.
+const vec3 BOX_NUMBER = vec3(-7.053,1.688,1.22);	// Middle of the number over the door,
+const float BOX_SIGN = .50;						// and how bright it is right in front of its tube.
 const float BOX_FACE = .198;
 const vec3 BOX_LOW = vec3(-8.36,-.22,.69);		// Between the panes.
 const vec3 BOX_HIGH = vec3(-7.07,1.53,1.75);
@@ -29,6 +30,18 @@ float box_open(vec3 p) {
 	float high = p.y+way.y*enter;
 	float soft = .04+.30*enter;
 	return .78*smoothstep(.21-soft,.21+soft,high)*(1.-smoothstep(1.50-soft,1.50+.3*soft,high));
+}
+
+// A tube of its own stands a hand behind each sign: brightest along the middle,
+// spent at one end. The white tin round it gives back what misses the opal.
+float box_behind(vec3 p, bool front) {
+	vec2 q = front ? vec2(p.z-BOX_NUMBER.z,p.y-1.694) : vec2(p.x+7.728,p.y-1.694);
+	float half_ = front ? .42 : .54;
+	float r = sqrt(q.y*q.y+.0040);
+	vec2 end = vec2(half_-q.x,half_+q.x)/r;
+	end /= sqrt(1.+end*end);
+	float spent = 1.-.42*smoothstep(-.15,-half_-.02,q.x)-.16*smoothstep(half_-.16,half_,q.x);
+	return (.20+.80*(.0040/(r*r)))*(.16+.42*(end.x+end.y))*spent;
 }
 
 // It reaches the notice over the telephone, and not much below that.

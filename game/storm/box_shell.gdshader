@@ -157,7 +157,7 @@ void fragment() {
 	}
 	if (kind==1.) {
 		// Print on opal acrylic with the tube behind it, and the rain in front.
-		vec3 through = paint*traced.rgb*traced.rgb*(MOST*1.7*BOX_SIGN)*BOX_COLD;
+		vec3 through = paint*BOX_COLD*(BOX_SIGN*box_behind(p,abs(flat_.x)>.7));
 		through *= 1.+.55*tilt.y*rain.b-.18*strings;
 		seen = through+(night_deck(ray)*woods_open(p,ray)*open+street(1,p,skin,v,.2,vec3(.04))*clamp(street_*400.,0.,1.))*f;
 		seen += paint*(night_dome(n)*open*.6+box_room(p,n)*storm_state.y);
