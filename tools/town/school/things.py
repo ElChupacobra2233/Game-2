@@ -21,7 +21,7 @@ from hall_shapes import Mesh, box, curve, join, lathe, mitred, plate, rounded, s
 import prints
 
 shop.fixtures.clear()
-OAK, PLY, STEEL, BRASS = (.40, .27, .15), (.56, .41, .24), (.50, .50, .48), (.52, .40, .20)
+OAK, PLY, STEEL, BRASS = (.43, .325, .23), (.57, .465, .335), (.50, .50, .48), (.52, .40, .20)
 CREAM, GREEN, GRAY, BLACK = (.68, .63, .50), (.24, .36, .29), (.38, .39, .39), (.035, .034, .032)
 
 def cell(name, inset=2):
@@ -219,7 +219,7 @@ def owen():
     boots = np.minimum.reduce([melt([limb((.196, .15, s*.075), (.200, .045, s*.075), .050, .044), limb((.200, .034, s*.075), (.268, .030, s*.082), .040, .036)], .02) for s in (-1, 1)])
     boots = np.maximum(boots, -(g[..., 1]-.002)); legs = np.maximum(legs, -(coat+.004))
     f = Fixture("owen")
-    for d, stock, tone in ((coat, "cloth", (.105, .135, .20)), (legs, "cloth", (.12, .15, .21)), (boots, "rubber", (.09, .13, .10))):
+    for d, stock, tone in ((coat, "fleece", (.20, .245, .33)), (legs, "denim", (.16, .21, .31)), (boots, "rubber", (.09, .13, .10))):
         p, t, normal, _ = marching_cubes(np.pad(d, 1, constant_values=1.), 0., spacing=(step,)*3); p = p+low-step
         f.add(stock, Mesh(p, normal/np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-9), t).shade(tone))
 

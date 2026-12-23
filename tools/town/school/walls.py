@@ -156,7 +156,8 @@ def top():
     high = -.0018*joint-.0015*hole-sag+rng.normal(0, .006, (8, 8))[j, i]*(u-q/2)
     save("top", tone, high, np.full(s, .82), metre)
 
-if len(sys.argv) > 1: globals()[sys.argv[1]]()
+if __name__ != "__main__": pass
+elif len(sys.argv) > 1: globals()[sys.argv[1]]()
 else:
     import subprocess
     for part in [subprocess.Popen([sys.executable, __file__, each]) for each in ("wall", "floor", "top")]: part.wait()

@@ -212,6 +212,8 @@ func frame(dt: float) -> void:
 	_calm = maxf(0.,_calm-dt)
 	_move(dt,at)
 	if night.has("school_called")!=_called: _set_out()
+	# What the clouds give does not come in.
+	environment.ambient_light_energy = lerpf(environment.ambient_light_energy,.055 if within else .22,1.-exp(-dt*2.2))
 	if not _called or done: return
 	if within and not hummed:
 		hummed = true; night.clack(1)
@@ -320,16 +322,27 @@ func _put(title: String, at: Vector3, yaw := 0., label := "") -> Node3D:
 	if not _shelf.has(title): push_error("things.glb has no "+title)
 	for part in _shelf.get(title,[]):
 		var piece := MeshInstance3D.new()
-		piece.mesh = part.mesh; piece.material_override = _stock(part.stock)
+		piece.mesh = part.mesh; piece.material_override = _stock(part.stock,title)
 		holder.add_child(piece)
 	dress(holder)
 	return holder
 
-func _stock(kind: String) -> StandardMaterial3D:
-	if _stocks.has(kind): return _stocks[kind]
+const LONG := ["rail","cupboards","table","speaker"]	# Their grain lies level.
+func _stock(kind: String, title := "") -> StandardMaterial3D:
+	var level_ := kind=="wood" and title.get_slice("_",0) in LONG
+	var name_ := kind+("_level" if level_ else "")
+	if _stocks.has(name_): return _stocks[name_]
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
-	m.roughness = {"metal":.38,"iron":.55,"wood":.5,"paint":.42,"plastic":.4,"rubber":.75,"glass":.08,"pane":.06,"porcelain":.16,"opal":.22}.get(kind,.9)
+	m.roughness = {"metal":.38,"iron":.55,"plastic":.4,"rubber":.75,"glass":.08,"pane":.06,"porcelain":.16,"opal":.22}.get(kind,.9)
+	var stuff: String = {"wood":"oak","paint":"enamel","iron":"enamel","fleece":"fleece","denim":"denim"}.get(kind,"")
+	if stuff:
+		m.albedo_texture = load("res://town/school/%s_tone.webp" % stuff)
+		m.normal_enabled = true; m.normal_texture = load("res://town/school/%s_shape.webp" % stuff)
+		m.roughness = 1.; m.roughness_texture = m.normal_texture; m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+		m.uv1_triplanar = true; m.uv1_triplanar_sharpness = 6.
+		m.uv1_scale = Vector3.ONE/float({"oak":1.,"enamel":.5}.get(stuff,.12))
+		if level_: m.uv1_scale = Vector3(.12,2.4,.12)	# Drawn out along the board.
 	m.metallic = .85 if kind=="metal" else 0.
 	if kind in ["print","exit"]:
 		m.albedo_texture = _sheet; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = .5
@@ -338,7 +351,7 @@ func _stock(kind: String) -> StandardMaterial3D:
 	if kind=="glow":
 		m.emission_enabled = true; m.emission = Color("ffd08a"); m.emission_energy_multiplier = 2.5
 	if kind=="cloth": m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_stocks[kind] = m
+	_stocks[name_] = m
 	return m
 
 func _equip() -> void:
