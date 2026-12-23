@@ -139,11 +139,15 @@ void fragment() {
 				float lost = line-slip.x;
 				spot.x += jitter*.0011+step(0.,lost)*slip.z*exp(-lost/slip.y)*(1.+.5*jitter);
 			}
-			float middle = level(spot,wide,0.);
-			float before = level(spot-vec2(2.1*CELL*cheap,0.),wide,0.);
-			float after = level(spot+vec2(2.3*CELL*cheap,0.),wide,0.);
-			float left = level(spot-vec2((5.4+1.6*fine)*CELL,.7*CELL),wide,0.);
-			float right = level(spot+vec2((6.2+1.6*snow)*CELL,.7*CELL),wide,0.);
+			// The cheap one runs every stroke on into the next. A look is as wide there
+			// as the gap to the one beside it, or a letter would stand three times.
+			float soft = desk ? log2(max(.0021*tall,1.)) : 0.;
+			float gap = desk ? .68 : cheap;
+			float middle = level(spot,wide,soft);
+			float before = level(spot-vec2(2.1*CELL*gap,0.),wide,soft);
+			float after = level(spot+vec2(2.3*CELL*gap,0.),wide,soft);
+			float left = level(spot-vec2((5.4+1.6*fine)*CELL,.7*CELL),wide,soft);
+			float right = level(spot+vec2((6.2+1.6*snow)*CELL,.7*CELL),wide,soft);
 			float signal = .46*middle+.29*before+.25*after;
 			// Too much light spills into the cells beside it, and the cable rings
 			// behind every edge.
