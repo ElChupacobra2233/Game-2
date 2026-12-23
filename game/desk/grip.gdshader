@@ -2,10 +2,10 @@ shader_type spatial;
 #include "res://desk/skin.gdshaderinc"
 #include "res://desk/skin_joints.gdshaderinc"
 
-// The hand round a handset. roll is how far it has turned round the casting,
-// seat the roll that it was modelled at.
-uniform float roll = -2.793;
-uniform float seat = -2.793;
+// The hand round a handset. lie turns it into the space of the casting, slack
+// is how far the fingers let go while the casting turns under the palm.
+uniform mat3 lie;
+uniform float slack = 0.;
 uniform float casting = 1.;
 uniform float looseness = 0.;
 uniform float pressure = 0.;
@@ -30,8 +30,6 @@ void vertex() {
 	int digit = int(CUSTOM0.w+.5);
 	squeezed = CUSTOM0.z*pressure;
 	if (!knocking) {
-		// While the hand turns round the casting its fingers let go a little.
-		float slack = smoothstep(.02,.75,abs(roll-seat))*.20;
 		float open = max(looseness+LATE[digit]*looseness*(1.-looseness),slack);
 		// Before that the pads get back the shape they had without the casting.
 		VERTEX += CUSTOM1.xyz*open;
@@ -43,8 +41,7 @@ void vertex() {
 		skin_flex(digit,CUSTOM0.xyz,angles,VERTEX,NORMAL,TANGENT,BINORMAL);
 		// The section of the casting is the one in telephone.py. No pad goes
 		// through it, however the hand lies on it.
-		float angle = roll;
-		vec3 held = skin_turn(VERTEX,vec3(1.,0.,0.),angle);
+		vec3 held = lie*VERTEX;
 		float from_center = abs(held.x)/casting;
 		float taper = smoothstep(.018,.091,from_center);
 		float arch = (-.030*pow(from_center/.116,2.)-.012*taper*taper)*casting;
@@ -54,7 +51,7 @@ void vertex() {
 		float depth = pow(max(profile.x+profile.y,.001),1./3.1);
 		if (depth<1. && from_center<.075) {
 			held.yz += off*(min(1.002/depth,1.6)-1.);
-			VERTEX = skin_turn(held,vec3(1.,0.,0.),-angle);
+			VERTEX = held*lie;
 		}
 	}
 	skin_wrist(VERTEX,NORMAL,TANGENT,BINORMAL);

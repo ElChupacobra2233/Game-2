@@ -73,12 +73,13 @@ func clearance(arm: Node3D, grasp := false) -> float:
 			var points: PackedVector3Array = sleeve.mesh.surface_get_arrays(index)[Mesh.ARRAY_VERTEX]
 			for j in range(0,points.size(),29): vertices.append(points[j])
 	var low := INF
-	# Outer thumb joint in tools/desk/grip.py. Sample the visible edge
-	# of the sleeve across the knuckle as the hand takes the handset.
+	# Outer edge of the last thumb joint, from tools/desk/skin_poses.py. Sample the visible
+	# edge of the sleeve level with it as the hand takes the handset: the
+	# forearm comes in at the lower right, so all of it lies on that side.
 	var thumb := Vector2.ZERO
 	var screen := root.get_visible_rect().size
-	var right := -INF
-	if grasp: thumb = eye.unproject_position(arm._hand.to_global(Vector3(-.037,-.001,.032)))
+	var left := INF
+	if grasp: thumb = eye.unproject_position(arm._hand.to_global(Vector3(-.043,-.022,.024)))
 	for v in vertices:
 		var u := clampf((v.z-.018)/.088,0.,1.)
 		var normal := Vector3.BACK.lerp(direction,smoothstep(0.,1.,u)).normalized()
@@ -92,9 +93,9 @@ func clearance(arm: Node3D, grasp := false) -> float:
 			low = minf(low,point.y-.760)
 		if grasp and not eye.is_position_behind(point):
 			var pixel := eye.unproject_position(point)
-			if absf(pixel.y-thumb.y)<.02*screen.y: right = maxf(right,pixel.x)
+			if absf(pixel.y-thumb.y)<.02*screen.y: left = minf(left,pixel.x)
 	if grasp:
-		check(right<thumb.x-.012*screen.x,"The sleeve leaves the grasp visible from the chair")
+		check(left>thumb.x+.012*screen.x,"The sleeve leaves the grasp visible from the chair")
 	poses += 1
 	return low
 

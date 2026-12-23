@@ -23,13 +23,16 @@ const FRAME_HEIGHT := .215
 const DURATION := .235
 const HANGUP := 12
 ## The computer stands close on the right of the telephone and the keyboard in
-## front of it. The forearm comes up between them: its turn, how much that
-## changes from column to column with the elbow at rest, and its rise.
+## front of it. The hand comes up between them: its turn over the middle column,
+## how much that changes to the columns beside it on the first row, and its rise
+## over the keyboard at the last.
 ## tools/desk/dial_reach.gd feels for everything it could go through.
-const ELBOW := Vector3(-1.54,.20,.27)
-## Between two keys the finger waits here, from the middle of the 2: clear of
-## the last column, so that every figure can be read, and of the computer.
-const WAITING := Vector3(.088,.064,.105)
+const TURN := Vector3(-1.605,.435,.335)
+const ELBOW := Vector3(-.335,.89,.205)	# In the room, where the forearm comes from.
+## Between two keys the finger waits here, from the middle of the 2, and turned
+## so far: clear of the last column, so that every figure can be read.
+const WAITING := Vector3(.068,.0465,.0985)
+const ASIDE := -1.62
 
 var switches := ShaderMaterial.new()
 var lcd := ShaderMaterial.new()
@@ -400,7 +403,7 @@ func show_hands(enabled: bool, movement: float) -> void:
 	elif _sculpt==null:
 		# Load with the picking hand at shift start. Instancing waits for
 		# the close-up so the idle desk has no extra moving shadow casters.
-		_sculpt = load("res://desk/press.gd")
+		_sculpt = load("res://desk/tap.gd")
 
 func _withdraw() -> void:
 	_settled = false
@@ -420,7 +423,7 @@ func _strike(id: int) -> void:
 
 func _keytop(id: int) -> Vector3:
 	var y := PLANE-.00027+(.00055 if id==_focus else 0.)-.0054*_travel[id]
-	var local := Vector3((id%3-1)*.034+.0016,y,(id/3)*.026+.0026)
+	var local := Vector3((id%3-1)*.0318+.0004,y,(id/3)*.026-.0014)
 	return _body.to_global(CENTER+_axes*local)
 
 func _finger(delta: float) -> void:
@@ -441,7 +444,7 @@ func _finger(delta: float) -> void:
 		return
 	_settled = false
 	if not _index.visible:
-		_start = rest + axes*Vector3(.034,.014,.070)
+		_start = rest+axes*Vector3(.050,.044,.060)
 		_age = 0.
 	_age += delta
 	var flex := 1.
@@ -471,9 +474,12 @@ func _finger(delta: float) -> void:
 			tip = rest
 			_settled = true
 	var center := _body.to_global(CENTER+_axes.y*PLANE)
-	var angle := ELBOW.x-ELBOW.y*clampf((tip-center).dot(x)/.058,-1.,1.)
-	flex *= smoothstep(.004,.016,(tip-center).dot(axes.y))
-	_index.place(tip,axes,angle,flex,press,ELBOW.z)
+	var off := (tip-center)*axes
+	var low := smoothstep(.0,.078,off.z)
+	var angle := lerpf(TURN.x-TURN.y*(1.-low)*clampf(off.x/.052,-1.,1.),ASIDE,smoothstep(.004,.015,off.y)*smoothstep(.03,.09,off.z))
+	flex *= smoothstep(.004,.016,off.y)
+	_index.place(tip,axes,angle,flex,press,TURN.z*low)
+	_index.lean(ELBOW)
 	var inverse := _index.global_transform.affine_inverse()
 	for material in _mouldings:
 		material.set_shader_parameter("tap_space",inverse)

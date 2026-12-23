@@ -17,7 +17,7 @@ from skin_pose import Pose, Skin
 KEPT = Path(__file__).with_suffix(".json")
 LEAN = Path(__file__).resolve().parents[2]/"build"/"skin"/"lean.npz"
 CUFF = np.array([-6., -1., 0.])*SCALE	# The joint of the sleeve, on the hand.
-EYE = np.array([-37.85, -187.54, -506.53])	# The operator's, from the right-hand grip.
+EYE = np.array([-63.97, -205.85, 494.41])	# The operator's, from the right-hand grip.
 
 
 def centre(i, share=.5):
@@ -28,54 +28,61 @@ def centre(i, share=.5):
 # Where the sleeve is fastened in each space, and which way the arm leaves it.
 SLEEVE = {
 	"red": ((26.5, 35.5, 74.5), (.4069, 0., .9135)), "beige": ((26.5, 35.5, 74.5), (.4069, 0., .9135)), "fist": ((26.5, 35.5, 74.5), (.4069, 0., .9135)),
-	"point": ((151.3, 43.3, -21.1), (77., 1., 4.)), "pinch": ((121.2, 71.8, -.6), (.97, .01, .245)),
+	"point": ((151.3, 43.3, -21.1), (77., 1., 4.)), "tap": ((134.4, 102.2, -14.3), (.89, .454, 0.)), "pinch": ((138.4, 53.5, 11.8), (.840, .526, .133)),
 	"pencil": ((150.9, 30.6, 58.7), (43., -13., 57.))}
 
 
 def receiver(casting, roll, name):
 	a = np.radians(15.)
 	f = Fit([(-np.sin(a), 0., -np.cos(a)), (0., 1., 0.), (np.cos(a), 0., -np.sin(a))],
-		[(52, -2, 0, 54, 34), (56, -4, 0, 58, 36), (56, -5, 0, 60, 38), (54, -6, 0, 56, 36)], (22, -30, 20, 18, 30), (24, 35, 68), 8)
+		[(46, 2, 0, 58, 40), (54, -4, 0, 62, 42), (56, -5, 0, 62, 42), (52, -6, 0, 56, 38)], (-30, -40, -20, 15, 12), (24, 35, 68), 8)
 	f.solid = mould(casting, roll)
+	f.firm = True
 	for i in range(4):
-		f.contact(pad(i, .52), .9, 1.)
+		f.contact(pad(i, .52), (.85, .9, 1.1, .95)[i], 1.)
 		f.contact(middle(i, .5), .5, .6)
 	f.contact(pad(4, .5), .9, 1.)
-	f.contact(centre(4), np.array([-30., -6., 27.])*[1., casting, casting], .035)
+	f.contact(centre(4), np.zeros(3), 0.)
 	f.contact(CUFF, np.array(SLEEVE[name][0]), .3)
 	arm = np.array(SLEEVE[name][1])
 
 	def lanes(pose, p):
 		x, m = p[[0, 2, 4, 6], 0], p[[1, 3, 5, 7], 0]
-		out = [.10*(x-[-24., -5., 12., 28.]), .12*(np.diff(m)-18.6), .10*(np.diff(x)-17.6)]
-		# The nails look towards the operator, not at the floor.
-		out.append(.030*(pose.fingers[:, [0, 3, 4]].sum(1)-[136., 143., 143., 135.]))
-		out.append([26.*min(-(pose.basis[:, 0]@arm)-.90, 0.)])
-		# The thumb lies against the side that faces the wrist, its pad turned to the fingers.
-		q = p[9]-p[8]
-		out.append(.09*np.minimum(q[[2]]-4., 0.))
-		return np.concatenate([np.ravel(a) for a in out])
+		# The thumb lies along the near side, its nail to the operator.
+		nail = unit(p[9]-p[8])@unit(EYE)
+		return np.concatenate([np.ravel(a) for a in [
+			.10*(x-[-25.5, -6., 13., 31.]), .12*(np.diff(m)-18.6), .12*(np.diff(x)-[18.6, 18.2, 18.4]),
+			[26.*min(-(pose.basis[:, 0]@arm)-.90, 0.), 5.*min(nail-.72, 0.), .05*max(pose.thumb[4]-24., 0.)]]])
 	f.aim(lanes)
 	return f
 
 
-def red(): return receiver(1., -2.793, "red")
-def beige(): return receiver(.785, -2.725, "beige")
+def red(): return receiver(1., -.45, "red")
+def beige(): return receiver(.785, -.45, "beige")
+
+
+# The way of the knock in the space of the fist, and right and up for the operator who watches it.
+KNOCK, RIGHT, UP = np.array([[.05, -.59, -.81], [.76, .61, -.22], [-.61, .57, -.55]])
 
 
 def fist():
-	"""Knocking: the middle joints of the first two fingers go ahead of the rest,
-	the thumb closes the hand over the tip of the first."""
+	"""Knocking: the middle joints of the first two fingers go ahead of the rest. The thumb
+	lies folded along the side of the first, its end behind the knuckle."""
 	a = np.radians(20.)
-	f = Fit([(-np.sin(a), 0., -np.cos(a)), (0., 1., 0.), (np.cos(a), 0., -np.sin(a))],
-		[(64, 0, 0, 100, 50), (66, -2, 0, 102, 52), (70, -5, 0, 102, 52), (76, -9, 0, 96, 48)], (26, -24, 30, 26, 38), (25, 33, 62), 9, loose=.45)
-	i = DIGITS[0]
+	frame = np.array([(-np.sin(a), 0., -np.cos(a)), (0., 1., 0.), (np.cos(a), 0., -np.sin(a))])
+	f = Fit(frame, [(64, 0, 0, 100, 50), (66, -2, 0, 102, 52), (70, -5, 0, 102, 52), (76, -9, 0, 96, 48)], (20, -12, 10, 14, 16), (25, 33, 62), 9, loose=.45)
+	f.firm = True
+	i, arm = DIGITS[0], np.array(SLEEVE["fist"][1])
 	f.contact(CUFF, np.array(SLEEVE["fist"][0]), .4)
-	f.contact(pad(4, .55), np.zeros(3), 0.)
-	f.contact(spot(0, i.joints[2]+5., -62.), np.zeros(3), 0.)
-	f.contact(spot(0, i.joints[2]+5., -30.), np.zeros(3), 0.)
-	arm = np.array(SLEEVE["fist"][1])
-	f.aim(lambda pose, p: np.r_[26.*min(-(pose.basis[:, 0]@arm)-.93, 0.), .22*(p[1]-(.6*p[2]+.4*p[3])), .05*(pose.thumb[4]-40.)])
+	for q in (pad(4, .5), middle(0, .9, -130.), pad(4, 1.), spot(0, i.joints[1]-2., 0.), spot(0, i.joints[1]-1., -90.), pad(4, 1.05, 0.)):
+		f.contact(q, np.zeros(3), 0.)
+
+	def shape(pose, p):
+		thumb, side, end, knuckle, edge, nail = p[1:7]
+		return np.r_[26.*min(-(pose.basis[:, 0]@arm)-.93, 0.), 25.*(pose.basis[:, 0]-frame[0]), 25.*(pose.basis[:, 1]-frame[1]),
+			.5*(thumb-side), .25*(pose.thumb[3:]-[22., 30.]), .5*min((knuckle-end)@KNOCK-12., 0.),
+			.4*min((end-edge)@RIGHT+2., 0.), .4*min((nail-edge)@RIGHT+2., 0.), .5*min((edge-nail)@UP-10., 0.)]
+	f.aim(shape)
 	return f
 
 
@@ -119,12 +126,49 @@ def point():
 	return f
 
 
+STROKE = 5.4	# A key of the telephone goes down so far.
+
+
+def tap():
+	"""The first finger goes ahead to a key of the telephone, nearly straight, its nail in sight.
+	The others lie folded behind it, and the thumb against the second."""
+	slope, roll = np.radians((25., 27.))
+	x = np.array([-np.cos(slope), -np.sin(slope), 0.])
+	y = unit(np.array([0., 1., 0.])-x*x[1])
+	z = np.cross(x, y)
+	up = y*np.cos(roll)-z*np.sin(roll)
+	f = Fit([x, up, z*np.cos(roll)+y*np.sin(roll)],
+		[(5, 0, 0, 9, -13), (35, 0, 0, 102, 52), (42, -2, 0, 104, 54), (43, -6, 0, 100, 50)], (14, -4, 14, 14, 26), (127., 106., -14.), 6)
+
+	def key(p):
+		"""The cap that goes down under the finger, and those that stay up behind it."""
+		over = p[..., 1]-STROKE-.3
+		behind = np.maximum(over, 15.-p[..., 0])
+		edge = np.hypot(np.maximum(over, 0.), np.maximum(15.-p[..., 0], 0.))
+		return np.minimum(p[..., 1], np.where((over > 0.) & (p[..., 0] < 15.), edge, behind))
+	f.solid = key
+	f.contact(pad(0, .60), np.array([2., -.7, 0.]), 2.)
+	f.contact(CUFF, np.array(SLEEVE["tap"][0]), .10)
+	f.contact(pad(4, .55), np.zeros(3), 0.)
+	f.contact(middle(1, .45, -95.), np.zeros(3), 0.)
+	f.contact(middle(1, .8, -80.), np.zeros(3), 0.)
+
+	def shape(pose, p):
+		a = pose.fingers
+		return np.r_[.5*(a[0]-[5., 0., 0., 9., -14.]), .10*(a[1:, 0]-[35., 41., 43.]), .06*(a[1:, 3]-[102., 104., 100.]), .10*(a[1:, 1]-[0., -2., -6.]), .10*a[1:, 2],
+			.12*(p[2]-.5*(p[3]+p[4])), .12*np.minimum(pose.thumb[3:]-[8., 8.], 0.), 30.*(pose.basis[:, 0]-x), 20.*(pose.basis[:, 1]-up)]
+	f.aim(shape)
+	f.clear([0], .6)
+	f.spare([1, 2, 3, 4], 6., .9)
+	return f
+
+
 WHEEL_TURN = np.array([[1., 0., 0.], [0., 0., -1.], [0., 1., 0.]])
 
 
 BEND = (.445, .74, -.74)
 AXLE = np.array([17.922014, -15.553484, -27.812192])
-CLIMB = 20.	# How far finger and thumb stand round the collar, in degrees.
+ELBOW = (125., 48., 540.)	# From the middle of the wheel. LOW_ELBOW in radio_reach.gd.
 WHEEL = WHEEL_TURN@about((0, 1, 0), BEND[0])@about((0, 0, 1), BEND[1])@about((1, 0, 0), BEND[2])
 
 
@@ -153,49 +197,52 @@ def about_radio(q, turn):
 
 
 def pinch():
-	"""Finger and thumb on opposite sides of the tuning collar, the back of the hand to the operator."""
-	x = unit([-.98, -.12, -.16])
-	y = unit(np.array([-.16, -.03, .98])-x*(np.array([-.16, -.03, .98])@x))
-	f = Fit([x@WHEEL, y@WHEEL, np.cross(x, y)@WHEEL], [(33, 2, 0, 39, 16), (45, 0, 0, 54, 32), (51, -1, 0, 62, 37), (54, -4, 0, 64, 35)],
-		(-2, -24, 38, 0, 3), (np.array([97., 52., 66.])-AXLE)@WHEEL, 8, 3.)
+	"""The thumb over the tuning collar and two fingers under it, the hand on edge and to the right
+	of the wheel. The dial and its pointer stay in sight between them."""
+	x = unit([-.179, -.660, -.729])
+	y = unit(np.array([.893, -.421, .162])-x*(np.array([.893, -.421, .162])@x))
+	f = Fit([x@WHEEL, y@WHEEL, np.cross(x, y)@WHEEL], [(9, 22, -4, 65, 13), (27, 23, 13, 45, 23), (45, 2, 0, 51, 32), (38, -15, 0, 56, 36)],
+		(-6, -61, -41, -6, -11), (np.array([70.8, 34.9, 95.5])-AXLE)@WHEEL, 14, 1.3)
 
 	def ring(p):
 		"""The collar, the hub inside it and the flange they stand on."""
 		q = p@WHEEL.T+AXLE
 		r, z = np.hypot(q[..., 0], q[..., 1]), q[..., 2]
-		return np.minimum(np.minimum(np.maximum(r-24.43, z+2.35), np.maximum(r-19.4, z)), np.maximum(r-44., z+13.6))
+		return np.minimum(np.minimum(np.maximum(r-24.43, z+2.35), np.maximum(r-19.4, z)), np.maximum(r-44.8, z+13.4))
 	f.solid = ring
-	touch = np.array([[-10.8, 21.7, -5.], [11.8, -21.2, -5.]])@about((0, 0, 1), np.radians(CLIMB)).T
-	touch[:, :2] *= 24.1/np.linalg.norm(touch[:, :2], axis=1, keepdims=True)
-	f.contact(pad(0, .68), (touch[0]-AXLE)@WHEEL, 1.6)
-	f.contact(pad(4, .66), (touch[1]-AXLE)@WHEEL, 1.6)
-	f.contact(CUFF, np.array(SLEEVE["pinch"][0]), .06)
-	f.contact(centre(0, .68), np.zeros(3), 0.)
-	f.contact(centre(4, .66), np.zeros(3), 0.)
+	f.firm = True
+	holds = ((0, .80), (1, .78), (4, .64))
+	turn = np.radians([-65., -113., 65.])
+	touch = np.stack([24.1*np.cos(turn), 24.1*np.sin(turn), [-2.6, -3.5, -4.6]], 1)
+	for (i, share), at in zip(holds, touch): f.contact(pad(i, share), (at-AXLE)@WHEEL, 1.6)
+	for i, share in holds: f.contact(centre(i, share), np.zeros(3), 0.)
+	f.contact(CUFF, np.zeros(3), 0.)
 	# The tips end above the flange.
-	f.clear([0, 4])
-	for i in (0, 4):
-		for angle in (140., 180., 220.):
-			f.touch.append(pad(i, 1., angle))
-			f.need.append((None, (.1, 1.5)))
-	skin = Skin(np.array([spot(i, d.joints[1]*t, a) for i, d in enumerate(DIGITS) for t in (.5, 1., 1.3, 1.7, 2.1) if d.joints[1]*t < d.length for a in (0., 90., 180., 270.)]))
-	sleeve = np.array([(t, 39. if t < 40. else 50.) for t in (0., 15., 30., 45., 65., 90., 120.)])
+	f.clear([0, 1, 4])
+	for i in (0, 1, 4):
+		for along in (.9, 1., 1.08):
+			for angle in (100., 140., 180., 220., 260.):
+				f.touch.append(pad(i, along, angle))
+				f.need.append((None, (.55, 2.5)))
+	skin = Skin(np.array([spot(i, s, a) for i, d in enumerate(DIGITS) for s in (*(d.joints[1]*t for t in (.5, 1., 1.3, 1.7, 2.1)), d.length-8., d.length-2.) if s < d.length for a in (0., 90., 180., 270.)]))
+	hoops = [(t, 38. if t < 30. else 41. if t < 60. else 50., a) for t in (-6., 8., 25., 45., 70., 100., 140., 190.) for a in np.radians(np.arange(0., 360., 36.))]
+	along, wide, round_ = np.array(hoops).T
 
 	def face(pose, p):
-		a = unit((p[3]-p[0])@WHEEL.T)
-		b = unit((p[4]-p[1])@WHEEL.T)
-		first = pose.fingers[0]
-		return np.r_[1.8*(1.-a@unit([touch[0, 0], touch[0, 1], 7.])), 1.8*(1.-b@unit([touch[1, 0], touch[1, 1], 7.])),
-			.2*max(first[1]-20., 0.), .15*max(first[2]-20., 0.)]
+		out = [1.2*(1.-unit((p[3+k]-p[k])@WHEEL.T)@unit([touch[k, 0], touch[k, 1], 9.])) for k in range(3)]
+		g = pose.fingers
+		return np.r_[out, .10*np.minimum(g[:2, 4]-14., 0.), .15*np.maximum(np.abs(g[:, 1])-14., 0.), .1*np.maximum(np.abs(g[:, 2])-9., 0.)]
 
 	def room(pose, p):
-		"""The wheel turns the wrist between two stops. Hand and sleeve stay clear at both."""
-		q, joint = skin.bend(pose)@WHEEL.T+AXLE, p[2]@WHEEL.T+AXLE
-		arm = unit(np.array([464., 120., 618.])-joint)
-		out = [18.*min(-(WHEEL@pose.basis[:, 0])@arm-.86, 0.)]
-		for turn in (-.222, -.04, .142):
-			out.append(.45*np.minimum(about_radio(q, turn)-6., 0.))
-			out.append(.45*np.minimum(about_radio(joint+sleeve[:, :1]*arm, turn)-sleeve[:, 1]-5., 0.))
+		"""The wheel turns the wrist between two stops. Hand and sleeve stay clear at both and a little beyond."""
+		q, joint = skin.bend(pose)@WHEEL.T+AXLE, p[6]@WHEEL.T+AXLE
+		arm = unit(np.array(ELBOW)-joint)
+		u = unit(np.cross(arm, [0., 1., 0.]))
+		cloth = joint+along[:, None]*arm+wide[:, None]*(np.cos(round_)[:, None]*u+np.sin(round_)[:, None]*np.cross(u, arm))
+		out = [40.*min(-(WHEEL@pose.basis[:, 0])@arm-np.cos(np.radians(38.)), 0.)]
+		for turn in (-.25, -.04, .142):
+			out.append(.5*np.minimum(about_radio(q, turn)-3.7, 0.))
+			out.append(.25*np.minimum(about_radio(cloth, turn)-2.5, 0.))
 		return np.concatenate([np.atleast_1d(o) for o in out])
 	f.aim(face)
 	f.aim(room)
@@ -295,7 +342,7 @@ def pencil():
 	return f
 
 
-HOLDS = dict(red=red, beige=beige, fist=fist, point=point, pinch=pinch, pencil=pencil)
+HOLDS = dict(red=red, beige=beige, fist=fist, point=point, tap=tap, pinch=pinch, pencil=pencil)
 
 
 def load(name):

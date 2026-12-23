@@ -60,8 +60,8 @@ class Flesh:
 		return np.column_stack([lu.solve(w*push[:, i]) for i in range(push.shape[1])])
 
 
-def yield_to(p, n, flesh, solid, swell=.30, rounds=2):
-	"""The pads flatten against what is held and swell around its edge."""
+def yield_to(p, n, flesh, solid, hard, swell=.30, rounds=2):
+	"""The pads flatten against what is held and swell around its edge, not under a nail."""
 	for turn_ in range(rounds):
 		d = solid(p)
 		held = d < 0.
@@ -71,7 +71,7 @@ def yield_to(p, n, flesh, solid, swell=.30, rounds=2):
 		u = flesh.give(depth[:, None]*g, held)
 		if turn_ == 0:
 			ring = flesh.give(depth[:, None], held)[:, 0]*(~held)
-			u += n*(swell*ring*np.clip(1.-(n*-g).sum(1), 0., 1.))[:, None]
+			u += n*(swell*ring*(1.-hard)*np.clip(1.-(n*-g).sum(1), 0., 1.))[:, None]
 		p = p+u
 		d = solid(p)
 		p = p+np.maximum(-d, 0.)[:, None]*slope(solid, p)
@@ -89,8 +89,30 @@ def webbing(p, faces, rounds=22):
 	return part/part.sum(1, keepdims=True)
 
 
-def part_ways(p, start, faces, flesh, rounds=3):
-	"""Digits that lie against each other share the room between them."""
+def eased(p, start, faces, rounds=25):
+	"""The web of the thumb hangs in a curve from one digit to the other. Bent
+	with the two alone it meets the thumb in a square notch."""
+	x, y, z = start.T
+	w = ramp(52., 64., x)*ramp(100., 90., x)*ramp(-44., -34., y)*ramp(16., 6., y)*ramp(-70., -60., z)*ramp(-14., -24., z)
+	m = stiffness(faces, len(p))+identity(len(p))
+	for _ in range(rounds): p = p+(.6*w)[:, None]*(m@p-p)
+	return p
+
+
+def by_nails(p):
+	"""1 where skin at rest lies on a nail or in the folds round it. It cannot give."""
+	who, s, y, z = nearest(p)
+	out = np.zeros(len(p))
+	for i, d in enumerate(DIGITS):
+		start, long, wide, _ = d.nail
+		m = (who == i) & (y > 0.)
+		out[m] = (ramp(start-6., start-3., s)*ramp(start+long+2., start+long, s)*ramp(.5*wide+4., .5*wide+2., np.abs(z)))[m]
+	return out
+
+
+def part_ways(p, start, faces, flesh, hard, rounds=3):
+	"""Digits that lie against each other share the room between them. Where the
+	skin is hard the other one gives all of it."""
 	for _ in range(rounds):
 		n = normals(p, faces)
 		tree = cKDTree(p)
@@ -110,8 +132,8 @@ def part_ways(p, start, faces, flesh, rounds=3):
 		for a, b, c in zip(i[ok], j[ok], d[ok]):
 			if .12-c > best[a]:
 				best[a] = .12-c
-				push[a] = n[b]*(.12-c)*.55
-		p = p+flesh.give(push, best > 0.)
+				push[a] = n[b]*(.12-c)*(.55+.45*hard[b])*(1.-hard[a])
+		p = p+flesh.give(push, (best > 0.) | (hard > .95))
 	return p
 
 
@@ -318,7 +340,7 @@ def opened(name, rest_p, rest_n, closed, share, pose, arm, part=None):
 	to add to the closed one before its joints open, its normals, and the points."""
 	wide = type(pose)(pose.fingers, pose.thumb, pose.cup, pose.basis, pose.origin)
 	wide.fingers[:, [0, 3, 4]] -= np.degrees(OPEN[:4])
-	pivots, hinges = joints(name)
+	pivots, hinges, _ = joints(name)
 	pivots = pivots*1000.*(PENCIL_SCALE if name == "pencil" else 1.)
 	p, n, _, _, _, _ = carried(rest_p, rest_n, wide, arm, part)
 	# The root of the thumb swings another way than a pose can say. The skin
@@ -334,8 +356,8 @@ def opened(name, rest_p, rest_n, closed, share, pose, arm, part=None):
 
 def held(name):
 	from skin_fit import mould_mesh
-	if name == "red": return [mould_mesh(1., -2.793)]
-	if name == "beige": return [mould_mesh(.785, -2.725)]
+	if name == "red": return [mould_mesh(1., -.45)]
+	if name == "beige": return [mould_mesh(.785, -.45)]
 	if name in ("point", "pencil"):
 		q = np.array([[-90., 0., -140.], [250., 0., -140.], [250., 0., 140.], [-90., 0., 140.]])
 		out = [(q, np.array([[0, 2, 1], [0, 3, 2]]))] if name == "pencil" else []
@@ -360,8 +382,10 @@ def make(name):
 	part = webbing(p0, f)
 	p, n, su, sv, u, v = carried(p0, n0, pose, arm, part)
 	before, even = normals(p, f), p.copy()
-	p = part_ways(p, p0, f, flesh)
-	if hold.solid is not None: p = yield_to(p, n, flesh, hold.solid)
+	hard = by_nails(p0) if hold.firm else np.zeros(len(p0))
+	if name == "pencil": p = eased(p, p0, f)
+	p = part_ways(p, p0, f, flesh, hard)
+	if hold.solid is not None: p = yield_to(p, n, flesh, hold.solid, hard)
 	p = unfold(p, n, f, hold.solid)
 	# What the contacts changed, added to the exact normals of the pose.
 	change = normals(p, f)-before
@@ -438,7 +462,7 @@ def shares(s):
 
 
 def joints(name):
-	"""Where the joints lie in a pose and about which lines they bend, in metres."""
+	"""Where the joints lie in a pose, about which lines they bend and where the digits end, in metres."""
 	pose, arm = holds.load(name), holds.SLEEVE[name][1]
 	size = .001/(PENCIL_SCALE if name == "pencil" else 1.)
 
@@ -464,14 +488,16 @@ def joints(name):
 				b = b if np.cross(b, tips[4]-a)@away < 0. else -b
 			pivots.append(a*size)
 			hinges.append(b)
-	return np.array(pivots), np.array(hinges)
+	# The middle of the rounding at the end, as deep as test_hand_shade.py takes the rods.
+	ends = np.array([carry(d.out(d.length-(9.7 if i == 4 else 7.8), 0., 0.), i, 3) for i, d in enumerate(DIGITS)])
+	return np.array(pivots), np.array(hinges), ends*size
 
 
 def write_joints():
 	line = lambda q: ",\n\t\t".join("Vector3(%s)" % ",".join("%.6g" % round(float(c), 6) for c in v) for v in q)
-	text = "## The joints of the operator's hand in the poses it was modelled in, three to a\n## digit, thumb last. Written by tools/desk/skin_build.py.\n"
-	found = {k: joints(k) for k in ("red", "beige", "fist", "point", "pinch", "pencil")}
-	for i, name in enumerate(("PIVOTS", "HINGES")):
+	text = "## The joints of the operator's hand in the poses it was modelled in, three to a\n## digit, and the ends of the digits, thumb last. Written by tools/desk/skin_build.py.\n"
+	found = {k: joints(k) for k in holds.HOLDS}
+	for i, name in enumerate(("PIVOTS", "HINGES", "TIPS")):
 		text += "const %s := {\n" % name+",\n".join('\t"%s": [%s]' % (k, line(v[i])) for k, v in found.items())+"}\n"
 	(OUT/"skin_joints.gd").write_text(text)
 
@@ -499,7 +525,7 @@ def surface(q, unit_size):
 
 
 FILES = dict(red=("grip.glb", "grip.glb"), beige=("tuning.glb", "skin_beige.glb"), fist=("tuning.glb", "skin_fist.glb"),
-	point=("press.glb", "press.glb"), pinch=("tuning.glb", "tuning.glb"), pencil=("pencil/writing.glb", "pencil/writing.glb"))
+	point=("press.glb", "press.glb"), tap=("press.glb", "skin_tap.glb"), pinch=("tuning.glb", "tuning.glb"), pencil=("pencil/writing.glb", "pencil/writing.glb"))
 
 
 def write(name):

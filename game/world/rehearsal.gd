@@ -24,7 +24,7 @@ const ANGLE := 100.
 ## Seconds before the wait is explained, and before a key may cut it short.
 const PATIENCE := 1.2
 ## Made at the first touch.
-const LATER := ["res://desk/hand.gd","res://desk/press.gd","res://desk/radio_reach.gd","res://desk/pencil/writing.gd",
+const LATER := ["res://desk/hand.gd","res://desk/tap.gd","res://desk/radio_reach.gd","res://desk/pencil/writing.gd",
 	"res://desk/knock.gd","res://desk/pad.gd"]
 ## Where the pages, the pens and the camera pictures come from. They are drawn
 ## flat, and most of them do not exist before somebody opens one.

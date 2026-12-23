@@ -252,32 +252,32 @@ def tones(a, h):
 	thumb = a.who == 4
 	first = np.where(thumb, dip, pip)
 	w = a.wide
-	base = np.log(np.array([[.415, .272, .196]]))*a.back[:, None]+np.log(np.array([[.500, .312, .222]]))*a.front[:, None]
-	blood = .21*noise(p, 9., 1, 2)+.20*noise(p, 3.4, 2, 2)+.10*noise(p, 1.3, 5)
-	pigment = .12*noise(p, 13., 3, 2)+.10*noise(p, 2.2, 4, 2)
+	base = np.log(np.array([[.432, .264, .184]]))*a.back[:, None]+np.log(np.array([[.500, .312, .222]]))*a.front[:, None]
+	blood = .30*noise(p, 9., 1, 2)+.33*noise(p, 3.4, 2, 2)+.16*noise(p, 1.3, 5)
+	pigment = .16*noise(p, 13., 3, 2)+.15*noise(p, 2.2, 4, 2)
 	horn = .10*noise(p, 7., 5)
 	u = (s-first)/w
 	joint = bell(u/6.8)*bell(a.arc/w/9.5)*a.back*a.on
 	last = bell((s-dip)/w/4.6)*bell(a.arc/w/8.5)*a.back*a.on*(~thumb)
-	blood += .50*joint+.32*last
+	blood += .92*joint+.62*last
 	pigment += .20*joint+.10*last
 	for d in DIGITS:
 		c = d.root+d.a*1.5
 		near = bell(np.linalg.norm(a.q-c-[0., 9., 0.], axis=1)/9.5)*a.back
-		blood += .40*near
+		blood += .78*near
 		pigment += .10*near
 	# Blood stands in the fingertips and around the nails, the heel is mottled.
 	tip = ramp(dip+5., end-3., s)*a.on
-	blood += tip*(.62*a.front+.42*a.back)
+	blood += tip*(.88*a.front+.76*a.back)
 	start, long = a.nail[:, 0], a.nail[:, 1]
 	ring = bell((s-start+1.5)/3.)*bell(a.z/w/7.5)*a.back*a.on
-	blood += .30*ring
+	blood += .46*ring
 	heel = (1.-a.on)*a.front*(bell(np.hypot(a.x-28., a.side-24.)/17.)+bell(np.hypot(a.x-30., a.side+22.)/19.)+.7*bell((a.x-84.)/10.))
 	blood += heel*(.36+.55*noise(p, 3.6, 3, 2))
 	blood -= .16*(1.-a.on)*a.back*bell((a.x-46.)/22.)
 	# Between the joints the back of a finger is paler and yellower.
 	pale = a.on*a.back*(1.-joint)*(1.-tip)
-	blood -= .15*pale
+	blood -= .22*pale
 	blood += pale*(.17*noise(p, 2.7, 6, 2)+.12*noise(p, 6., 7))+.07*a.aslant+.30*a.root
 	pigment += pale*.12*noise(p, 1.7, 8)+.06*a.aslant+.42*a.root
 	horn += .32*a.front*(1.-tip)+.34*a.front*ramp(.03, .30, -h)

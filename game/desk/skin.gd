@@ -18,6 +18,14 @@ static func hinge(mat: ShaderMaterial, pose: String) -> void:
 	mat.set_shader_parameter("pivots",JOINTS.PIVOTS[pose])
 	mat.set_shader_parameter("hinges",JOINTS.HINGES[pose])
 
+## Its digits as four points each, from the root to the end, for what they shade.
+static func digits(pose: String) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in 5:
+		for k in 3: out.append(JOINTS.PIVOTS[pose][i*3+k])
+		out.append(JOINTS.TIPS[pose][i])
+	return out
+
 ## The skin of another pose, for a rig that is already dressed.
 static func shape(model: PackedScene) -> Mesh:
 	var pose := model.instantiate()

@@ -31,6 +31,9 @@ const vec3 SKIN_THROUGH = vec3(.62,.155,.055);
 // cut off the soft turn into the dark.
 const float SKIN_SHRINK = .0014;
 
+// How much of the lamp's light leaves by way of its shade.
+const float SKIN_BOWL = 1.;
+
 varying vec3 skin_smooth;	// The round form, in view space.
 varying vec4 skin_flesh;	// Openness, cavity, what passes through, pressure on the bed.
 
@@ -105,6 +108,19 @@ void skin_volume(bool fine, vec3 p, vec3 g, vec3 lined, vec3 r, float share, ino
 	light.other += share*(alarm*alert.z+little*small.z);
 }
 
+// The inside of the lamp's shade glows and lights whatever looks into it, long
+// after the bulb itself has gone behind the rim. The live lamp ends there.
+vec3 skin_bowl(vec3 p, vec3 g, vec3 lined) {
+	vec3 away = p-ROOM_BULB;
+	float square = max(dot(away,away),.01);
+	away *= inversesqrt(square);
+	float into = max(dot(away,vec3(-.249,-.968,.035)),0.);
+	vec3 facing = -mix(vec3(dot(away,g)),vec3(dot(away,lined)),vec3(.30,.66,.82));
+	vec3 ramp = clamp(facing+SKIN_REACH,vec3(0.),2.*SKIN_REACH);
+	vec3 lit = max(facing,ramp*ramp/(4.*SKIN_REACH));
+	return ROOM_LAMP*room_power.x*.318309886*SKIN_BOWL*into*(1.-smoothstep(.55,.90,into))/square*lit;
+}
+
 SkinLight skin_lit(vec3 p, vec3 g, vec3 lined, vec3 r) {
 	SkinLight light = SkinLight(vec3(0.),vec3(0.),vec4(0.),vec3(0.),vec3(0.));
 	vec3 inside = abs((p-ROOM_FINE_ORIGIN)/ROOM_FINE_SPAN-.5)*ROOM_FINE_SPAN;
@@ -112,7 +128,7 @@ SkinLight skin_lit(vec3 p, vec3 g, vec3 lined, vec3 r) {
 	float fine = clamp(min(margin.x,min(margin.y+.35,margin.z)),0.,1.);
 	if (fine>0.) skin_volume(true,p,g,lined,r,fine,light);
 	if (fine<1.) skin_volume(false,p,g,lined,r,1.-fine,light);
-	light.falling += torch_return(p,g);
+	light.falling += torch_return(p,g)+skin_bowl(p,g,lined);
 	return light;
 }
 
@@ -283,9 +299,10 @@ void light() {
 			float a = room_rough*room_rough;
 			float bulb = room_facet(nh,min(1.,a+(torch ? .022 : .035)));
 			float bowl = room_facet(nh,min(1.,a+(torch ? .06 : .16)));
-			// A little grease lies over the dry skin.
-			float grease = room_facet(nh,min(1.,a*.34+(torch ? .022 : .05)));
-			float shape = min(mix(mix(bulb,bowl,.45),grease,.11),42.);
+			// A little grease lies over the dry skin. The small bright reflector
+			// of the torch picks out every spot of it.
+			float grease = room_facet(nh,min(1.,torch ? a*.26+.014 : a*.34+.05));
+			float shape = min(mix(mix(bulb,bowl,.45),grease,torch ? .22 : .13),42.);
 			float wall = .5/(lined*mix(nv,1.,a)+nv*mix(lined,1.,a));
 			float fresnel = room_mirror.r+(1.-room_mirror.r)*pow(1.-clamp(dot(LIGHT,h),0.,1.),5.);
 			sum += fresnel*shape*wall*lined*shade*skin_flesh.y*smoothstep(-.05,.18,round_);
