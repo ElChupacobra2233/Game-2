@@ -430,7 +430,7 @@ func _use_cable() -> void:
 	play("cable_take",TRUCK+Vector3(.1,1.,2.3))
 	_right("cable")
 	night.tell("cable")
-	if night.has_method("board"): night.board("dell")	# The walking tool has no truck to sit in.
+	night.board("dell")
 	night.flag("cells_done")
 	_show()
 

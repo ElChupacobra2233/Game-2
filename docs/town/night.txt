@@ -212,7 +212,7 @@ Voice: Hold W. That's the pedal.
 Voice: Left out of the lot. Then it's only the one road.
 
 == ride_school | radio
-Voice: That's the sheriff's on your left. He's not in. None of them are.
+Voice: That's the sheriff's on your right. He's not in. None of them are.
 
 == school_there | radio
 Voice: They chain the front. I'd try the kitchen side.
@@ -459,6 +459,15 @@ Ora (whisper): Amos? I can't hear him. I can't hear him through the floor.
 Ora (relief): Oh. There. That'll be somebody now.
 [A door chain slides off.] | chain
 
+== ora_pin_1 | speaker
+Voice: Where do people go to sleep when it isn't home?
+
+== ora_pin_2 | speaker
+Voice: Across the river. Follow the green dots.
+
+== ora_pin_3 | speaker
+Voice: The Pine Rest. Up on the right side of the map.
+
 == ora_go | speaker
 Voice: There's oxygen in the medics' shed, right outside your door. Take a full one.
 Voice: You'll have to walk the last bit. It takes both arms.
@@ -476,7 +485,7 @@ Voice: The one that doesn't ring.
 Voice: That one's all bell. Try another.
 
 == ride_ora_out | radio
-Voice: Stop under the lamp, by the sheds. There's a walkway where the pipe goes over.
+Voice: Pull in behind Fire 2. The engine's gone. There's a walkway where the pipe goes over the river.
 
 == catwalk_there | radio
 Voice: Nobody can carry that and a light. So it'll have to be one, then the other.
@@ -589,8 +598,17 @@ Dell (urgent): The hell they are! Hey! Hey!
 == dell_go | speaker
 Voice: He doesn't listen. You'll see.
 
+== dell_pin_1 | speaker
+Voice: Where do they keep a man in a cell?
+
+== dell_pin_2 | speaker
+Voice: SO. Just north of us, on the right.
+
+== dell_pin_3 | speaker
+Voice: The sheriff's office. Put the pin on it.
+
 == ride_dell_out | radio
-Voice: You've driven past it twice. Blue lamp.
+Voice: You've been driving past it all night. Blue lamp.
 
 == cells_there | door
 Dell: Is that a person? Say something a person would say.
@@ -654,6 +672,12 @@ Kit (tired): In the car. The phone still works. That's about all that does.
 
 == kit_second_b | phone
 Kit (tired): I can see my own kitchen from here. Isn't that something.
+
+== kit_pin_1 | phone
+Kit (tired): I'm not on the map. I drew it in, once.
+
+== kit_pin_2 | phone
+Kit (tired): Behind the old exchange. Down by the river. It says me.
 
 == you_red | red
 [A gate. Gas catches. A pencil.] | kitchen
