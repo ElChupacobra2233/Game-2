@@ -1,0 +1,112 @@
+{
+ "card": {
+  "how": "Card out of a brass holder",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "card_under": {
+  "how": "Card pushed over linoleum under a door, taken from the other side",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "chain": {
+  "how": "A chain pulled through two door handles",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "child_shift": {
+  "how": "Somebody small shifts in a cupboard: cloth, a heel on plywood",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "door_shut": {
+  "how": "A steel door against its frame",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "flag_rope": {
+  "how": "A wet rope and its clip against a hollow flagpole, uneven",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "hum": {
+  "how": "60 Hz and its even partials, with a shiver of noise that opens at 120 Hz",
+  "loop": true,
+  "source": "tools/town/school/sounds.py"
+ },
+ "hum_swell": {
+  "how": "The hum climbing by a quarter over two seconds and sinking back",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "knock": {
+  "how": "Knuckles on a small plywood door, twice",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "lift": {
+  "how": "Wool and rubber boots picked up off a shelf, water running off",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "little_door": {
+  "how": "Plywood on a magnet latch, a dry hinge",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "paper": {
+  "how": "A drawing turned over on a counter",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "pipe_dead": {
+  "how": "The same pipe, dead",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "pipe_touch": {
+  "how": "A palm on an iron pipe that hums",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "rain": {
+  "how": "Rain on asphalt and on a flat roof",
+  "loop": true,
+  "source": "tools/town/school/sounds.py"
+ },
+ "receiver": {
+  "how": "A receiver knocking on the front of a counter, no tone in it",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "shock": {
+  "how": "Arc over water: a train of short cracks, the hum torn off, a hiss",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "spark": {
+  "how": "The hum climbs, a breaker cracks, the iron rings out. The end of the red call",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "speaker_tick": {
+  "how": "The relay of a loudspeaker, and its empty line for a moment",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "switch": {
+  "how": "A big knife switch pulled down: spring, blade, box",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "switch_stuck": {
+  "how": "The same switch pushed up against its stop",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "water": {
+  "how": "Slow water against tiles: noise under 700 Hz in swells, a few drops",
+  "loop": true,
+  "source": "tools/town/school/sounds.py"
+ }
+}

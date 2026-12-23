@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Every sound of the school, from nothing: NumPy, mono, 24 kHz, OGG.
+
+	python3 tools/town/school/sounds.py [name ...]
+
+Loops are made in the frequency domain or wrapped round, so they have no seam.
+Needs NumPy and ffmpeg. The whole set takes a few seconds.
+"""
+import json, pathlib, subprocess, sys, zlib
+import numpy as np
+
+R = 24000
+OUT = pathlib.Path(__file__).resolve().parents[3]/"game/sound/town/school"
+SOUNDS = {}
+
+def sound(note, loop=False, peak=.5):
+	def keep(f):
+		SOUNDS[f.__name__] = (f, note, loop, peak)
+		return f
+	return keep
+
+def t(s): return np.arange(int(R*s))/R
+def noise(rng, s): return rng.standard_normal(int(R*s))
+def band(x, low, high, soft=.25):
+	"""Circular, so whatever goes in as a loop comes out as one."""
+	f = np.fft.rfftfreq(len(x), 1/R)+1e-6
+	lo = 1/(1+np.exp(-np.log(f/low)/soft*2)) if low else 1
+	hi = 1/(1+np.exp(np.log(f/high)/soft*2)) if high else 1
+	return np.fft.irfft(np.fft.rfft(x)*lo*hi, len(x))
+def fall(s, tau, rise=.001): return (1-np.exp(-t(s)/rise))*np.exp(-t(s)/tau)
+def put(x, at, y, gain=1.):
+	i = int(at*R); n = min(len(y), len(x)-i)
+	if n > 0: x[i:i+n] += y[:n]*gain
+def ring(s, partials):
+	"""(frequency, seconds to fall, gain)"""
+	return sum(g*np.sin(2*np.pi*f*t(s)+i)*np.exp(-t(s)/d) for i, (f, d, g) in enumerate(partials))
+def room(x, rng, s=1.6, mix=.35, dull=2600, wrap=False):
+	"""Hard walls over water: dense, dull, long."""
+	tail = band(noise(rng, s), 120, dull)*np.exp(-t(s)/(s*.24)); tail /= np.sqrt(np.sum(tail**2))
+	n = len(x) if wrap else len(x)+len(tail)
+	if wrap:
+		pad = np.zeros(n); k = min(n, len(tail)); pad[:k] = tail[:k]
+		wet = np.fft.irfft(np.fft.rfft(x)*np.fft.rfft(pad), n)
+		return x+wet*mix
+	wet = np.fft.irfft(np.fft.rfft(x, n)*np.fft.rfft(tail, n), n)
+	return np.pad(x, (0, n-len(x)))+wet*mix
+def drip(rng, f=None):
+	f = f or rng.uniform(700, 1900); s = .12
+	sweep = f*(1+.5*t(s)/s)
+	return np.sin(2*np.pi*np.cumsum(sweep)/R)*fall(s, .022, .002)
+
+def _hum(rng, s, climb=0.):
+	"""Mains at 60 Hz through water and an iron pipe. Whole cycles in a loop."""
+	x = np.zeros(int(R*s)); k = t(s)
+	up = 1+climb*(k/s)**2
+	for n, g in [(1,.35),(2,1.),(3,.16),(4,.5),(6,.33),(8,.18),(10,.13),(14,.07),(20,.03)]:
+		wob = 1+.18*np.sin(2*np.pi*k*round((.3+n*.07)*s)/s+n)
+		x += g*wob*np.sin(2*np.pi*60*n*np.cumsum(up)/R+n*1.7)
+	shiver = band(noise(rng, s), 900, 4200)*(.5+.5*np.sin(2*np.pi*120*k))**3
+	return x+shiver*(.22+1.5*climb)
+
+@sound("60 Hz and its even partials, with a shiver of noise that opens at 120 Hz", True, .32)
+def hum(rng): return room(_hum(rng, 8.), rng, mix=.25, wrap=True)
+
+@sound("The hum climbing by a quarter over two seconds and sinking back", peak=.4)
+def hum_swell(rng):
+	x = _hum(rng, 2.4, .25)*np.sin(np.pi*t(2.4)/2.4)**1.5
+	return room(x, rng)
+
+@sound("Slow water against tiles: noise under 700 Hz in swells, a few drops", True, .22)
+def water(rng):
+	s = 14.; k = t(s); x = np.zeros(int(R*s))
+	for i in range(5):
+		x += band(noise(rng, s), 110*(i+1), 260*(i+1))*(.5+.5*np.sin(2*np.pi*k*(i+2)/s+i*2.1))**3/(i+1)
+	for i in range(11): put(x, rng.uniform(.2, s-.4), drip(rng), x.std()*rng.uniform(1.5, 4))
+	return room(x, rng, 2.2, .5, wrap=True)
+
+@sound("Rain on asphalt and on a flat roof", True, .3)
+def rain(rng):
+	s = 12.; k = t(s)
+	x = band(noise(rng, s), 500, 7000)*(1+.15*np.sin(2*np.pi*k*3/s))+.8*band(noise(rng, s), 90, 420)
+	level = x.std()
+	for i in range(500):
+		put(x, rng.uniform(0, s-.05), band(noise(rng, .03), 800, 6000)*fall(.03, .004), level*rng.uniform(.5, 3))
+	return x
+
+@sound("Arc over water: a train of short cracks, the hum torn off, a hiss", peak=.62)
+def shock(rng):
+	x = np.zeros(int(R*.75))
+	for i in range(26): put(x, abs(rng.normal(.0, .11)), band(noise(rng, .02), 1200, 9500)*fall(.02, .003, .0002), rng.uniform(.3, 1))
+	put(x, 0, _hum(rng, .3)*fall(.3, .09), .25); put(x, .05, band(noise(rng, .6), 2500, 7500)*fall(.6, .13, .03), .12)
+	return room(x, rng, mix=.4)
+
+@sound("The hum climbs, a breaker cracks, the iron rings out. The end of the red call", peak=.7)
+def spark(rng):
+	x = np.zeros(int(R*2.6)); put(x, 0, _hum(rng, .55, .5)*np.linspace(.3, 1, int(R*.55)), .14)
+	put(x, .55, band(noise(rng, .25), 180, 9000)*fall(.25, .018, .0002), 1.); put(x, .555, ring(1.6, [(93,.2,1),(211,.35,.4),(388,.5,.25),(761,.4,.12)]), .5)
+	put(x, .57, _hum(rng, 1.2)*np.exp(-t(1.2)/.16), .1)
+	return room(x, rng, 2.4, .6)
+
+@sound("A big knife switch pulled down: spring, blade, box", peak=.6)
+def switch(rng):
+	x = np.zeros(int(R*.8)); put(x, 0, band(noise(rng, .09), 700, 3200)*np.linspace(.1, 1, int(R*.09)), .12)
+	put(x, .1, band(noise(rng, .06), 300, 7000)*fall(.06, .006, .0002), 1); put(x, .1, ring(.6, [(142,.07,1),(333,.1,.5),(905,.08,.25),(1630,.05,.12)]), .7)
+	put(x, .16, band(noise(rng, .05), 400, 5000)*fall(.05, .005), .4)
+	return room(x, rng, .5, .2)
+
+@sound("The same switch pushed up against its stop", peak=.35)
+def switch_stuck(rng):
+	x = np.zeros(int(R*.4)); put(x, 0, ring(.35, [(170,.04,1),(410,.05,.5),(980,.03,.2)])); put(x, .07, ring(.3, [(165,.03,.5),(402,.04,.3)]))
+	return x+.1*band(noise(rng, .4), 500, 2500)*fall(.4, .05)
+
+@sound("A palm on an iron pipe that hums", peak=.35)
+def pipe_touch(rng):
+	x = _hum(rng, 1.5)*np.sin(np.pi*t(1.5)/1.5); put(x, .0, ring(.6, [(280,.12,1),(777,.2,.5),(1522,.15,.2)]), 1.2); return x
+
+@sound("The same pipe, dead", peak=.3)
+def pipe_dead(rng): return ring(.8, [(280,.12,1),(777,.2,.5),(1522,.15,.2)])*(1-np.exp(-t(.8)/.002))
+
+@sound("A chain pulled through two door handles", peak=.5)
+def chain(rng):
+	x = np.zeros(int(R*1.1))
+	for i in range(17):
+		f = rng.uniform(1500, 4200); put(x, .05+abs(rng.normal(.25, .19)), ring(.12, [(f,.02,1),(f*1.47,.014,.6),(f*2.2,.01,.3)]), rng.uniform(.2, 1))
+	put(x, .3, ring(.5, [(118,.09,1),(247,.12,.5)]), .9)
+	return x
+
+@sound("A steel door against its frame", peak=.45)
+def door_shut(rng):
+	x = ring(.8, [(74,.12,1),(161,.16,.6),(338,.1,.3),(690,.06,.12)]); put(x, 0, band(noise(rng, .08), 200, 3000)*fall(.08, .012), .7); return x
+
+@sound("Knuckles on a small plywood door, twice", peak=.45)
+def knock(rng):
+	x = np.zeros(int(R*.6))
+	for at, g in [(0,.8),(.21,1.)]: put(x, at, ring(.25, [(196,.03,1),(371,.035,.7),(820,.015,.3)])*fall(.25, .06), g)
+	return room(x, rng, .5, .15)
+
+@sound("Plywood on a magnet latch, a dry hinge", peak=.4)
+def little_door(rng):
+	x = np.zeros(int(R*1.1)); put(x, 0, ring(.2, [(310,.02,1),(940,.012,.5)])); k = t(.8)
+	put(x, .12, np.sin(2*np.pi*np.cumsum(620+130*np.sin(2*np.pi*k*1.1)+rng.standard_normal(len(k)).cumsum()*.12)/R)**5*np.sin(np.pi*k/.8)**2*(.6+.4*np.sin(2*np.pi*23*k)), .22)
+	return room(x, rng, .5, .2)
+
+@sound("Wool and rubber boots picked up off a shelf, water running off", peak=.35)
+def lift(rng):
+	x = band(noise(rng, 1.4), 250, 2400)*(np.exp(-((t(1.4)-.25)/.13)**2)+.6*np.exp(-((t(1.4)-.7)/.2)**2))
+	for i in range(12): put(x, .6+abs(rng.normal(.1, .25)), drip(rng), x.std()*rng.uniform(.6, 2))
+	return x
+
+@sound("A drawing turned over on a counter", peak=.3)
+def paper(rng):
+	x = band(noise(rng, .5), 1400, 8000)*np.abs(band(noise(rng, .5), 4, 45))*np.sin(np.pi*t(.5)/.5); return x
+
+@sound("Card out of a brass holder", peak=.3)
+def card(rng):
+	x = band(noise(rng, .35), 1800, 7000)*np.linspace(.2, 1, int(R*.35))**2*.3; put(x, .29, ring(.06, [(2100,.008,1),(3300,.006,.5)]), .5); return x
+
+@sound("Card pushed over linoleum under a door, taken from the other side", peak=.3)
+def card_under(rng):
+	x = np.zeros(int(R*1.6)); put(x, 0, band(noise(rng, .5), 1000, 5000)*np.sin(np.pi*t(.5)/.5), .4)
+	put(x, 1.05, band(noise(rng, .3), 1300, 6000)*np.sin(np.pi*t(.3)/.3)**2, .3); return x
+
+@sound("A receiver knocking on the front of a counter, no tone in it", peak=.4)
+def receiver(rng):
+	x = np.zeros(int(R*1.5))
+	for i, g in enumerate([1,.6,.38,.2,.1]): put(x, i*.27-.02*i*i, ring(.15, [(240,.025,1),(610,.02,.5),(1450,.01,.3)]), g)
+	return x
+
+@sound("The relay of a loudspeaker, and its empty line for a moment", peak=.3)
+def speaker_tick(rng):
+	x = band(noise(rng, 1.), 400, 2600)*.05*np.sin(np.pi*t(1.)); put(x, .1, ring(.05, [(1200,.005,1),(2700,.003,.5)])); return room(x, rng, 1.8, .5)
+
+@sound("Somebody small shifts in a cupboard: cloth, a heel on plywood", peak=.3)
+def child_shift(rng):
+	x = band(noise(rng, .9), 300, 1900)*np.exp(-((t(.9)-.3)/.12)**2)*.3; put(x, .5, ring(.2, [(150,.035,1),(290,.03,.5)])); return room(x, rng, .6, .2)
+
+@sound("A wet rope and its clip against a hollow flagpole, uneven", peak=.4)
+def flag_rope(rng):
+	x = np.zeros(int(R*2.6))
+	for at, g in [(0,1),(.42,.5),(.61,.8),(1.3,.6)]: put(x, at, ring(1.2, [(412,.5,1),(1131,.35,.6),(2217,.2,.3),(3660,.1,.15)]), g)
+	return x
+
+def main():
+	OUT.mkdir(parents=True, exist_ok=True)
+	want = sys.argv[1:] or list(SOUNDS)
+	for name in want:
+		f, note, loop, peak = SOUNDS[name]
+		x = np.asarray(f(np.random.default_rng(zlib.crc32(name.encode()))), float)
+		x -= x.mean(); x *= peak/np.abs(x).max()
+		if not loop:
+			n = int(R*.02); x[-n:] *= np.linspace(1, 0, n)
+		subprocess.run(["ffmpeg","-v","error","-y","-f","f32le","-ar",str(R),"-ac","1","-i","-","-c:a","libvorbis","-q:a","5","-map_metadata","-1","-fflags","+bitexact","-flags:a","+bitexact",str(OUT/(name+".ogg"))], input=x.astype("<f4").tobytes(), check=True)
+		seam = abs(x[0]-x[-1])/(np.abs(np.diff(x)).max()+1e-9) if loop else 0
+		print(f"{name:14s}{len(x)/R:6.2f} s  rms {np.sqrt((x**2).mean()):.3f}"+(f"  seam {seam:.2f} of the largest step" if loop else ""))
+	(OUT/"register.json").write_text(json.dumps({k: {"how": v[1], "loop": v[2], "source": "tools/town/school/sounds.py"} for k, v in sorted(SOUNDS.items())}, indent=1)+"\n")
+
+main()
