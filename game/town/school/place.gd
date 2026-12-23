@@ -8,6 +8,7 @@ extends "res://town/place.gd"
 
 const Plan := preload("res://town/school/plan.gd")
 const Mirror := preload("res://town/school/mirror.gd")
+const OpenAir := preload("res://town/open_air.gd")
 const IDLE := 60.			# after so long something small happens
 var live := true			# the water
 var hummed := false
@@ -40,19 +41,23 @@ var _stirred := 0.
 var _was := Vector3.ZERO
 var _clock := 0.
 var _afloat: Array[Node3D] = []
+var _drift: Array[Node3D] = []	# Letter blocks in the kindergarten.
 var _hum := -1
-var _lights := {}
-var _gray := {}
+var air := OpenAir.new()
+var _haze := -1.
+var _beam := Quaternion.IDENTITY	# Where the light on her shoulder looks.
+var _held := false
+var _down := 0.				# So long it still rests on the far end of the hall.
 var _faces := {}
 
 func build() -> void:
+	add_child(air)
+	air.build(self)
+	air.roof(Vector3(1.55,3.2,1.2),Vector2(29.8,8.8)); air.roof(Vector3(-11.7,3.2,9.6),Vector2(7.6,8.2))
 	for table in [Plan.FLOORS,Plan.WALLS,Plan.CEILINGS]:
 		for title in table:
-			var tone := .42 if table==Plan.FLOORS else .6
 			var ground := "" if table!=Plan.FLOORS else "asphalt" if title in ["yard","side"] else "tile" if title in ["landing","closet"] else "water"
-			var seen_ := _shape(Plan.centre(table[title]),Plan.size(table[title]),tone)
-			if table==Plan.FLOORS and title not in ["yard","side"]: seen_.layers = Mirror.UNDER
-			if title not in ["yard","side"]: seen_.material_override = _faced(0 if table==Plan.WALLS else 1 if table==Plan.FLOORS else 2)
+			if title in ["yard","side"]: _shape(Plan.centre(table[title]),Plan.size(table[title]),.42)
 			if title.begins_with("step"): continue	# A slope lies over the steps, so that nobody stumbles.
 			# A centimetre over each edge, so that no ray falls between two floors.
 			var body := _hit(self,Plan.centre(table[title]),Plan.size(table[title])+(Vector3(.02,0.,.02) if ground else Vector3.ZERO))
@@ -78,15 +83,13 @@ func build() -> void:
 	_soft(self,Vector3(8.,1.75,-1.24),Vector3(13.,.22,.12),"pipe"); named("pipe","Humming pipe")
 	_soft(self,Plan.SWITCH+Vector3(0,0,.03),Vector3(.5,.6,.24),"switch"); named("switch","Main switch")
 	_equip()
-	lamp(0,Vector3(-14.5,.0,11.7),Vector3(1.5,.92,.42),Vector3.RIGHT,Vector2(-.4,.3))
-	lamp(1,Vector3(-12.6,1.7,0.),Vector3(1.1,.05,.03))
-	lamp(2,Vector3(3.,5.,15.),Vector3(4.,3.1,1.9))
+	# bake.py knows where these are: his flashlight behind a shut door and an open one, sign, street.
+	lamp(0,Vector3(-14.86,.17,12.06),Vector3(1.9,1.2,.52),Vector3.RIGHT,Vector2(-3.,-2.),0.,0,.03)
+	lamp(3,Vector3(-14.86,.17,12.06),Vector3(1.9,1.2,.52),Vector3.RIGHT,Vector2(-3.,-2.),0.,1,.03)
+	lamp(1,Vector3(-12.88,1.95,0.),Vector3(.80,.062,.034),Vector3.RIGHT,Vector2(-.2,.3),0.,2,.09)
+	air.lamp(2,Vector3(3.,5.,15.),air.SODIUM*.35)
 	loop("water",Vector3(0.,-.1,0.),22.,-8.)
 	loop("rain",Vector3.INF,12.,-4.)
-	_lights.boy = _bulb(self,Vector3(-14.86,.17,12.06),"ffc27a",.9,5.,true)
-	_lights.sign = _bulb(self,Vector3(-12.7,1.8,0.),"ff3a20",.5,7.)
-	_lights.street = _bulb(self,Vector3(3.,5.,15.),"ffc890",3.,22.)
-	_lights.fill = _bulb(self,Vector3(20.,4.,2.),"8fa5c0",.6,16.)
 	_set_out()
 
 ## The one state of the things, from the variables alone. Safe to call at any time.
@@ -116,14 +119,15 @@ func _set_out() -> void:
 		_guard.queue_free(); _guard = null
 	_hang(_swing)
 	_pools.set_shader_parameter("live",1. if live else 0.)
-	lamp_level(0,0. if done else 1.)
+	lamp_level(0,0. if done or opened else 1.)
+	lamp_level(3,1. if opened and not done else 0.)
 	lamp_level(1,1.)
 	if live and _hum<0: _hum = loop("hum",Vector3(7.,.2,0.),24.)
 	elif not live and _hum>=0:
 		stop(_hum); _hum = -1
-	for title in _lights: _lights[title].visible = title!="boy" or not done
 
 func enter(way: String) -> Dictionary:
+	mouth("loudspeaker",Vector3(3.2,2.06,-1.15)); mouth("door",Plan.CUPBOARD[2]+Vector3(.3,0.,0.))
 	if way.begins_with("ride") and night.has("school_called") and not done and not night.has("school_there"):
 		night.flag("school_there"); night.say("school_there")
 	return {"at":Plan.TRUCK+Vector3(0,.02,-1.6),"yaw":0.,"pitch":0.}
@@ -213,7 +217,9 @@ func frame(dt: float) -> void:
 	_move(dt,at)
 	if night.has("school_called")!=_called: _set_out()
 	# What the clouds give does not come in.
-	environment.ambient_light_energy = lerpf(environment.ambient_light_energy,.055 if within else .22,1.-exp(-dt*2.2))
+	var thick := lerpf(_haze,.12 if within else 1.,1.-exp(-dt*2.2)) if _haze>=0. else 1.
+	if absf(thick-_haze)>.002:
+		_haze = thick; air.haze(thick)
 	if not _called or done: return
 	if within and not hummed:
 		hummed = true; night.clack(1)
@@ -223,7 +229,7 @@ func frame(dt: float) -> void:
 	if not live and not rolled and not _rolling and at.x<9.5 and within and not night.busy():
 		_rolling = true; night.say("school_roll")
 	if carried and not last and at.x>2. and at.z<1.5 and within:
-		last = true; night.tell("everybody"); night.clack(1); night.say("school_everybody")
+		last = true; _down = 30.; night.tell("everybody"); night.clack(1); night.say("school_everybody")
 	if carried and last and at.x>16.6 and not night.busy(): _farewell()
 	_still += dt
 	if _still>IDLE:
@@ -292,9 +298,14 @@ func _move(dt: float, at: Vector3) -> void:
 		piece.position.y = Plan.WATER+(.0 if i>2 else [.045,.03,.03][i])+.003*sin(_clock*1.1+i)
 		var tilt := 0. if i>2 else .10
 		piece.rotation = Vector3(tilt*sin(_clock*.9+i),piece.get_meta("yaw")+.3*sin(_clock*.07+i*3.),tilt*.8*sin(_clock*.7+i*2.))
+	for i in _drift.size():
+		var home: Vector3 = _drift[i].get_meta("home")
+		_drift[i].position = home+Vector3(.09*sin(_clock*.10+i*2.),.006+.002*sin(_clock*1.2+i),.09*cos(_clock*.08+i))
+		_drift[i].rotation = Vector3(.10*sin(_clock*.8+i),_clock*.03+i*1.3,.08*sin(_clock*.6+i*2.))
 	_made.receiver.rotation.x = .045*sin(_clock*2.9)*(.4+.6*sin(_clock*.17)**2)
 	if opened and _swing<1.:
 		_swing = minf(1.,_swing+dt/1.3); _hang(_swing)
+	_carry_light(dt)
 	var speed := Vector2(at.x-_was.x,at.z-_was.z).length()/maxf(dt,.001)
 	_was = at
 	# Only somebody in the building, or at its door, sees the water.
@@ -304,6 +315,24 @@ func _move(dt: float, at: Vector3) -> void:
 	_stirred = move_toward(_stirred,clampf(speed/1.9,0.,1.) if at.y<Plan.WATER else 0.,dt*1.6)
 	_pools.set_shader_parameter("wader",Vector4(at.x,at.z,_stirred,0.))
 
+## He sits on her back and holds the flashlight over her left shoulder. He looks
+## where she looks, a little late. Once he looks somewhere else.
+func _carry_light(dt: float) -> void:
+	if not carried or done:
+		if _held: _held = false; set("light_at",null)
+		return
+	var camera: Transform3D = global_transform.affine_inverse()*player.camera.global_transform
+	var from := camera*Vector3(-.17,-.03,.10)
+	var want := (camera.basis*Basis.looking_at(Vector3(.17,-.12,-3.6))).get_rotation_quaternion()
+	if _down>0.:
+		_down -= dt
+		want = Basis.looking_at(Vector3(-12.8,.35,0.)-from).get_rotation_quaternion()
+	if not _held: _held = true; _beam = want
+	_beam = _beam.slerp(want,1.-exp(-dt*(1.7 if _down>-1.5 and last else 5.)))
+	if _down<=0. and last: _down = maxf(-9.,_down-dt)
+	var breath := Basis.from_euler(Vector3(.009*sin(_clock*1.9),.007*sin(_clock*1.3+1.),0.))
+	set("light_at",Transform3D(Basis(_beam)*breath,from))
+
 func _hang(share: float) -> void:
 	_made.door_3.rotation.y = -deg_to_rad(104.)*smoothstep(0.,1.,share) if opened else 0.
 
@@ -311,10 +340,11 @@ func _hang(share: float) -> void:
 func cue(sound_id: String) -> bool:
 	var from := {"chair_far":Vector3(-9.,.2,-3.6),"chair_right":Vector3(3.,.2,-3.6),"chair_up":Vector3(-1.,3.4,0.),
 		"here_left":Plan.BOY+Vector3(0.,.4,0.),"here_last":Vector3(-12.6,.7,-.9)}
+	if sound_id=="here_last": _down = 2.2	# Then he takes the light back.
 	if sound_id not in from or not ResourceLoader.exists("res://sound/town/school/%s.ogg"%sound_id): return false
 	play(sound_id,from[sound_id]); return true
 
-## One fixture of things.glb. The finishes are stand-ins until the light is traced.
+## One fixture of things.glb, for what moves. What stands still is in still.glb.
 func _put(title: String, at: Vector3, yaw := 0., label := "") -> Node3D:
 	var holder := Node3D.new()
 	holder.name = (label if label else title).to_pascal_case()
@@ -322,37 +352,61 @@ func _put(title: String, at: Vector3, yaw := 0., label := "") -> Node3D:
 	if not _shelf.has(title): push_error("things.glb has no "+title)
 	for part in _shelf.get(title,[]):
 		var piece := MeshInstance3D.new()
-		piece.mesh = part.mesh; piece.material_override = _stock(part.stock,title)
+		piece.mesh = part.mesh; piece.material_override = _stock(part.stock,false)
 		holder.add_child(piece)
 	dress(holder)
 	return holder
 
-const LONG := ["rail","cupboards","table","speaker"]	# Their grain lies level.
-func _stock(kind: String, title := "") -> StandardMaterial3D:
-	var level_ := kind=="wood" and title.get_slice("_",0) in LONG
-	var name_ := kind+("_level" if level_ else "")
-	if _stocks.has(name_): return _stocks[name_]
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = {"metal":.38,"iron":.55,"plastic":.4,"rubber":.75,"glass":.08,"pane":.06,"porcelain":.16,"opal":.22}.get(kind,.9)
-	var stuff: String = {"wood":"oak","paint":"enamel","iron":"enamel","fleece":"fleece","denim":"denim"}.get(kind,"")
-	if stuff:
-		m.albedo_texture = load("res://town/school/%s_tone.webp" % stuff)
-		m.normal_enabled = true; m.normal_texture = load("res://town/school/%s_shape.webp" % stuff)
-		m.roughness = 1.; m.roughness_texture = m.normal_texture; m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
-		m.uv1_triplanar = true; m.uv1_triplanar_sharpness = 6.
-		m.uv1_scale = Vector3.ONE/float({"oak":1.,"enamel":.5}.get(stuff,.12))
-		if level_: m.uv1_scale = Vector3(.12,2.4,.12)	# Drawn out along the board.
-	m.metallic = .85 if kind=="metal" else 0.
-	if kind in ["print","exit"]:
-		m.albedo_texture = _sheet; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = .5
-	if kind=="exit":
-		m.emission_enabled = true; m.emission_texture = _sheet; m.emission_energy_multiplier = .8
-	if kind=="glow":
-		m.emission_enabled = true; m.emission = Color("ffd08a"); m.emission_energy_multiplier = 2.5
-	if kind=="cloth": m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_stocks[name_] = m
+const ROUGH := {"metal":.36,"iron":.5,"plastic":.38,"rubber":.72,"glass":.08,"pane":.06,"porcelain":.13,"opal":.2}
+const STUFF := {"wood":"oak","wood_level":"oak","paint":"enamel","iron":"enamel","fleece":"fleece","denim":"denim"}
+const WIDE := {"wood":Vector3(1.,1.,1.),"wood_level":Vector3(8.,.42,.42),"fleece":Vector3.ONE*.12,"denim":Vector3.ONE*.12}
+
+## The finish of a stock. Baked is for still.glb, whose corners know the lamps.
+func _stock(kind: String, baked: bool) -> ShaderMaterial:
+	var key := kind+(" still" if baked else "")
+	if _stocks.has(key): return _stocks[key]
+	var m := ShaderMaterial.new()
+	m.shader = load("res://town/school/%s.gdshader" % ("print" if kind in ["print","exit","scrap"] else "stuff"))
+	m.set_shader_parameter("baked",baked)
+	if kind in ["print","exit","scrap"]:
+		m.set_shader_parameter("sheet",load("res://town/school/class.png") if kind=="scrap" else _sheet)
+		if kind=="exit": m.set_shader_parameter("glow",Vector3.ONE*1.6)
+	else:
+		m.set_shader_parameter("rough",ROUGH.get(kind,.9))
+		m.set_shader_parameter("metal",.85 if kind=="metal" else 0.)
+		if STUFF.has(kind):
+			m.set_shader_parameter("dressed",true)
+			m.set_shader_parameter("metres",WIDE.get(kind,Vector3.ONE*.5))
+			for part in ["tone","shape"]: m.set_shader_parameter(part,load("res://town/school/%s_%s.webp" % [STUFF[kind],part]))
+		if kind=="glow":
+			m.set_shader_parameter("glow",Vector3(2.6,1.65,.72)); m.set_shader_parameter("burns",0)
+	_stocks[key] = m
 	return m
+
+## The building and what never moves in it, one mesh for each finish.
+func _raise() -> void:
+	var source: Node = load("res://town/school/still.glb").instantiate()
+	for node in source.find_children("*","MeshInstance3D",true,false):
+		var piece := MeshInstance3D.new()
+		var kind := str(node.name)
+		piece.name = "Still "+kind; piece.mesh = node.mesh
+		piece.material_override = _faced(kind.trim_prefix("shell_")) if kind.begins_with("shell_") else _stock(kind,true)
+		add_child(piece); dress(piece)
+		if kind=="shell_floor": piece.layers = Mirror.UNDER
+		if kind.begins_with("shell_"): piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	source.free()
+	# Shadows come out of the middle of the walls. Their own faces are too close
+	# to what the flashlight's shadow map can tell apart at ten metres.
+	for table in [Plan.WALLS,Plan.CEILINGS]:
+		for title in table:
+			var span := Plan.size(table[title])
+			var thin := span.min_axis_index()
+			if span[thin]>.25: thin = -1
+			if thin>=0: span[thin] = .06
+			var piece := MeshInstance3D.new()
+			var mesh := BoxMesh.new(); mesh.size = span
+			piece.mesh = mesh; piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			add_child(piece); piece.position = Plan.centre(table[title]); dress(piece)
 
 func _equip() -> void:
 	_sheet = load("res://town/school/prints.png")
@@ -362,56 +416,41 @@ func _equip() -> void:
 		if not _shelf.has(words_[0]): _shelf[words_[0]] = []
 		_shelf[words_[0]].append({"mesh":node.mesh,"stock":words_[1]})
 	source.free()
-	_put("pipe",Vector3.ZERO)
-	_put("switch",Vector3(Plan.SWITCH.x,Plan.SWITCH.y,-2.9))
+	_raise()
 	_made.lever = _put("lever",Vector3(Plan.SWITCH.x+.142,Plan.SWITCH.y,-2.845))
-	for i in 6:
-		_put("rail_%d"%i,Vector3(-9.6+i*1.2,.60,-1.3))
-		_put("rail_%d"%(i+6),Vector3(-9.6+i*1.2,.60,1.3),PI)
 	for i in 14:
-		var piece := _put("fish_%d"%i,Vector3(-12.6+fmod(i*.83,1.7),Plan.TOP,1.9+i*.33))
+		# Over the middle of the way they would hang before the sun.
+		var x := -12.6+fmod(i*.83,1.7)
+		if absf(x+11.8)<.42: x = -11.8+(.50 if x>-11.8 else -.50)
+		var piece := _put("fish_%d"%i,Vector3(x,Plan.TOP,1.9+i*.33))
 		piece.set_meta("yaw",.5*sin(i*2.7)+(PI if i%3==1 else 0.))
 		_made["fish_%d"%i] = piece
-	_put("exit",Vector3(-12.96,1.95,0.))
-	_put("speaker",Vector3(3.2,2.06,-1.3))
-	_put("speaker",Vector3(-10.6,2.06,9.),-PI/2,"speaker_k").position = Vector3(-8.2,2.06,8.3)
-	for x in [10.6,3.4,-1.2,-6.]: _put("classroom",Vector3(x,Plan.FLOOR,-1.298),0.,"classroom_n")
-	_put("classroom",Vector3(2.4,Plan.FLOOR,1.298),PI,"classroom_s")
-	_put("fountain",Vector3(-2.45,Plan.FLOOR,1.298),PI)
-	_put("alarm",Vector3(5.6,2.0,-1.3))
-	for x in [10.,4.,-2.,-8.]: _put("globe",Vector3(x,Plan.TOP,0.),0.,"globe")
-	_put("globe",Vector3(-11.8,Plan.TOP,9.9),0.,"globe_k")
+	for i in 4:
+		var piece := _put("block_%d"%i,Vector3([-13.9,-9.4,-12.3,-10.1][i],Plan.WATER,[8.4,12.6,10.4,8.3][i]))
+		piece.set_meta("home",piece.position); piece.set_meta("yaw",i*1.3)
+		_drift.append(piece)
 	for i in 9:
 		var title: String = ["lunch_0","ball","lunch_1","sheet_0","sheet_1","sheet_2","sheet_3","sheet_4","sheet_5"][i]
 		var piece := _put(title,Vector3([-1.6,-8.9,-11.2,9.2,5.1,1.2,-3.8,-6.9,-12.2][i],Plan.WATER,[-.8,.75,3.9,.55,-.7,.25,-.35,.6,5.1][i]))
 		piece.set_meta("home",piece.position); piece.set_meta("yaw",i*1.9)
 		_afloat.append(piece)
 	# The office.
-	_block(Vector3(7.2,0.,1.8),Vector3(2.6,1.05,.55),.45)
-	_put("phone",Vector3(6.4,Plan.COUNTER,1.86))
+	_hit(self,Vector3(7.2,0.,1.8),Vector3(2.6,1.05,.55))
 	_made.receiver = _put("receiver",Plan.RECEIVER)
 	_soft(self,Plan.RECEIVER+Vector3(0,-.3,.02),Vector3(.3,.66,.2),"receiver")
 	_soft(self,Vector3(6.4,Plan.COUNTER+.06,1.86),Vector3(.26,.14,.26),"receiver"); named("receiver","Telephone")
 	for title in ["drawing","drawing_back"]: _made[title] = _put(title,Plan.DRAWING,.12)
 	_soft(self,Plan.DRAWING+Vector3(0,.03,0),Vector3(.34,.08,.26),"drawing"); named("drawing","Drawing")
-	_put("notice",Vector3(9.8,1.05,1.297),PI)
-	_put("bell",Vector3(10.15,1.05,1.297),PI)
-	_put("menu",Vector3(10.5,1.03,1.297),PI)
 	# The kindergarten.
-	_put("sun",Vector3(-11.8,2.035,7.397),PI)
-	_put("plate_k",Vector3(-12.62,1.15,7.397),PI)
 	for i in 6:
 		var at := Vector3(-13.1+(i%3)*1.35,Plan.NURSERY,9.55+(i/3)*1.75)
-		_put("chair",at,[.3,-.2,2.8,PI+.1,.9,PI-.35][i],"chair_%d"%i)
 		_hit(self,at+Vector3(0,.27,0),Vector3(.32,.54,.32))
-	_put("table",Vector3(-11.75,Plan.NURSERY,12.55)); _hit(self,Vector3(-11.75,.06,12.55),Vector3(.9,.5,.9))
-	_block(Vector3(-8.62,.18,10.4),Vector3(.62,.72,.95),.5)
-	_put("cage",Vector3(-8.62,.54,10.4),-PI/2)
+	_hit(self,Vector3(-11.75,.06,12.55),Vector3(.9,.5,.9))
+	_hit(self,Vector3(-8.62,.18,10.4),Vector3(.62,.72,.95))
 	_hit(self,Vector3(-8.60,.74,10.4),Vector3(.44,.4,.72))
 	_made.card = _put("card",Plan.CARD,-PI/2)
 	_soft(self,Plan.CARD,Vector3(.10,.16,.26),"card"); named("card","Name card: BISCUIT")
-	_block(Plan.BENCH+Vector3(0.,-.07,0.),Vector3(.46,.14,3.7),.25)
-	_put("cupboards",Plan.BENCH)
+	_hit(self,Plan.BENCH+Vector3(0.,-.07,0.),Vector3(.46,.14,3.7))
 	_hit(self,Plan.BENCH+Vector3(-.2,.5,0.),Vector3(.06,1.,3.7))
 	for i in 3:
 		var id := "door_%d"%(i+1)
@@ -422,28 +461,21 @@ func _equip() -> void:
 	_made.night_light = _put("night_light",Vector3(-14.9,-.016,12.08))
 	_made.owen = _put("owen",Plan.BOY,.12)
 
-## Tiles, paint and plaster for what the building is made of. 0 wall, 1 floor, 2 ceiling.
-func _faced(kind: int) -> ShaderMaterial:
-	var title: String = ["wall","floor","top"][kind]
+## Tiles, paint and plaster for what the building is made of: wall, floor, top, brick.
+func _faced(title: String) -> ShaderMaterial:
 	if not _faces.has(title):
 		var m := ShaderMaterial.new(); m.shader = load("res://town/school/walls.gdshader")
-		m.set_shader_parameter("kind",kind)
+		m.set_shader_parameter("kind",{"wall":0,"brick":0,"floor":1,"top":2}[title])
+		if title=="brick": title = "wall"
 		for part in ["tone","shape"]: m.set_shader_parameter(part,load("res://town/school/%s_%s.webp" % [title,part]))
 		_faces[title] = m
 	return _faces[title]
 
 ## Gray boxes. They go when the real thing stands there.
-func _paint(tone: float) -> StandardMaterial3D:
-	if not _gray.has(tone):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(tone,tone,tone); m.roughness = .8
-		_gray[tone] = m
-	return _gray[tone]
-
 func _shape(at: Vector3, span: Vector3, tone: float) -> MeshInstance3D:
 	var piece := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
-	mesh.size = span; mesh.material = _paint(tone)
+	mesh.size = span; mesh.material = air.plain(Color(tone,tone,tone),{"rough":.85})
 	piece.mesh = mesh; add_child(piece); piece.position = at; dress(piece)
 	return piece
 
@@ -456,7 +488,7 @@ func _pond(b: Array) -> void:
 	var piece := MeshInstance3D.new()
 	var mesh := PlaneMesh.new(); mesh.size = Vector2(b[1]-b[0],b[3]-b[2])
 	if not _pools:
-		_pools = ShaderMaterial.new(); _pools.shader = load("res://town/school/water.gdshader")
+		_pools = ShaderMaterial.new(); _pools.shader = load("res://town/school/water.gdshader"); _pools.set_shader_parameter("baked",false)
 	mesh.material = _pools; piece.mesh = mesh; add_child(piece); dress(piece)
 	piece.layers = Mirror.UNDER
 	piece.position = Vector3((b[0]+b[1])*.5,Plan.WATER,(b[2]+b[3])*.5)

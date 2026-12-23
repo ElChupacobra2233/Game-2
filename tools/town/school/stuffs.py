@@ -22,14 +22,14 @@ def keep(name, tone, high, rough, metre):
 def oak():
     s = (1024, 1024); y, x = np.mgrid[0:1024, 0:1024]/1024
     # Boards of plain-sawn oak: slow arches, fine pores along them, varnish gone yellow.
-    warp = x+.030*noise(s, 60, 1, 5.)+.007*noise(s, 14, 2, 14.); rings = .5+.5*np.sin(2*np.pi*(warp*22+.5*np.sin(2*np.pi*y)))
+    warp = x+.030*noise(s, 60, 1, 5.)+.007*noise(s, 14, 2, 14.); rings = .5+.5*np.sin(2*np.pi*(warp*34+.5*np.sin(2*np.pi*y)))
     pore = step(1.0, 2.0, noise(s, .9, 3, 16.))*(.35+.65*rings); broad = noise(s, 70, 4, 3.)
-    a = np.ones(s+(3,))*[.86, .84, .82]; a *= (1-.24*rings**2-.34*pore+.05*broad)[..., None]
+    a = np.ones(s+(3,))*[.86, .84, .82]; a *= (1-.13*rings**2-.26*pore+.05*broad)[..., None]
     a[..., 2] *= 1-.10*rings; worn = step(1.3, 2.4, rough_noise(s, 30, 6))
     a *= (1-.18*worn)[..., None]; keep("oak", a, -.00012*pore-.00003*rings+.00025*noise(s, 60, 8), .26+.22*pore+.25*worn+.04*broad, 1024)
 
 def enamel():
-    s = (512, 512); dirt = rough_noise(s, 60, 11); chip = step(2.7, 2.85, rough_noise(s, 6, 13)); brush = noise(s, 1.6, 12, 14.)
+    s = (512, 512); dirt = rough_noise(s, 60, 11); chip = step(3.3, 3.5, rough_noise(s, 6, 13)); brush = noise(s, 1.6, 12, 14.)
     a = np.ones(s+(3,))*(.93+.05*dirt+.012*brush)[..., None]; a = a*(1-chip[..., None])+np.array([.42, .34, .26])*chip[..., None]
     keep("enamel", a, .00002*brush+.00010*noise(s, 10, 14)-.0003*chip, .34+.10*np.abs(dirt)+.4*chip, 1024)
 

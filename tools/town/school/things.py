@@ -18,11 +18,21 @@ sys.path[:0] = [str(ROOT/"tools/station"), str(ROOT/"tools/town/school")]
 import hall_set as shop
 from hall_set import Fixture, rivet, screw
 from hall_shapes import Mesh, box, curve, join, lathe, mitred, plate, rounded, sheet, tube
-import prints
+import classroom, prints
 
 shop.fixtures.clear()
 OAK, PLY, STEEL, BRASS = (.43, .325, .23), (.57, .465, .335), (.50, .50, .48), (.52, .40, .20)
 CREAM, GREEN, GRAY, BLACK = (.68, .63, .50), (.24, .36, .29), (.38, .39, .39), (.035, .034, .032)
+
+def plan(title):
+    """A table out of plan.gd."""
+    import ast, re
+    text = re.sub(r"#.*", "", (ROOT/"game/town/school/plan.gd").read_text())
+    at = text.index("const "+title+" :="); at = text.index("=", at)+1
+    opened, depth = text[at:].lstrip(), 0
+    for i, c in enumerate(opened):
+        depth += (c in "[{")-(c in "]}")
+        if depth == 0: return ast.literal_eval(opened[:i+1])
 
 def cell(name, inset=2):
     x, y, w, h = prints.CELLS[name]; s = prints.SIZE
@@ -49,9 +59,9 @@ def hooks():
         for j in range(4):
             x = -.45+.3*j
             for turn in (0, 1):
-                arm = curve([(0, .012, .02), (0, .004, .045), (0, .018, .066), (0, .042, .072)] if not turn else [(0, -.012, .02), (0, -.034, .034), (0, -.036, .05), (0, -.022, .058)], 5)
-                f.add("metal", tube(arm, .0042, .0034, 6, caps=True).move(x, -.02, 0).shade(BRASS))
-            f.add("metal", plate(rounded(.026, .062, .012), .0035).move(x, -.022, .019).shade(BRASS), *[m.move(x, -.022+s*.022, .0225).shade(BRASS) for s in (-1, 1) for m in screw(.0034, 20+s*37+j*50)])
+                arm = curve([(0, .012, .02), (0, .004, .045), (0, .018, .066), (0, .042, .072)] if not turn else [(0, -.012, .02), (0, -.034, .034), (0, -.036, .05), (0, -.022, .058)], 3)
+                f.add("metal", tube(arm, .0042, .0034, 5, caps=True).move(x, -.02, 0).shade(BRASS))
+            f.add("metal", plate(rounded(.026, .062, .012), .0035).move(x, -.022, .019).shade(BRASS), *[block(.007, .007, .002).turn("z", 45).move(x, -.022+s*.022, .0228).shade((.30, .24, .13)) for s in (-1, 1)])
             f.add("metal", mitred([(0, 0), (.004, 0), (.004, .003), (0, .003)], [(-.057, -.023), (.057, -.023), (.057, .023), (-.057, .023)], r=.0005).move(x, .042, .019).shade(BRASS))
             f.add("print", page(f"name_{k*4+j}", .112, .046, .0006, 2, 1, False).move(x, .042, .0205))
 
@@ -110,19 +120,85 @@ def furniture():
     for s in (-1, 1):
         c.add("metal", tube(curve([(s*.158, .006, .15), (s*.140, .268, .115), (s*.138, .270, -.10), (s*.140, .33, -.155), (s*.128, .52, -.176)], 6), .0085, n=8).shade(STEEL),
               tube([(s*.158, .006, -.165), (s*.139, .268, -.10)], .0085, n=8).shade(STEEL))
-        for z in (.15, -.165): c.add("rubber", lathe([(0, 0), (.013, 0), (.013, .022), (.009, .024)], 10).move(s*.158, 0, z).shade(BLACK))
+        for z in (.15, -.165): c.add("rubber", lathe([(0, 0), (.013, 0), (.013, .022), (.009, .024)], 6).move(s*.158, 0, z).shade(BLACK))
     c.add("metal", tube([(-.139, .262, -.09), (.139, .262, -.09)], .007, n=6).shade(STEEL), tube([(-.139, .262, .10), (.139, .262, .10)], .007, n=6).shade(STEEL))
     t = Fixture("table")
     t.add("paint", lathe([(0, .462), (.52, .462), (.52, .486), (0, .486)], 40, .004).shade((.60, .52, .36)))
     for k in range(4):
         a = pi/4+k*pi/2; t.add("metal", tube([(.44*cos(a), .004, .44*sin(a)), (.36*cos(a), .462, .36*sin(a))], .012, n=8).shade(STEEL))
 
+    c = Fixture("counter")			# Of the office, under its window. Paneled front to the corridor side.
+    c.add("wood", box(2.6, .035, .55, .006).move(0, 1.0475, 0).shade(OAK), box(2.56, 1.03, .50, .004).move(0, .515, 0).shade(OAK))
+    s = Fixture("stand"); s.add("wood", box(.62, .03, .95, .004).move(0, .705, 0).shade(PLY), *[box(.05, .69, .05, .004).move(a*.27, .345, b*.43).shade(PLY) for a in (-1, 1) for b in (-1, 1)], box(.56, .022, .88, .003).move(0, .22, 0).shade(PLY))
+    s.add("paint", box(.34, .24, .26, .01).move(.02, .352, -.22).shade((.34, .28, .19)), box(.30, .16, .30, .01).move(-.03, .312, .20).shade((.25, .30, .34)))
+    Fixture("plinth").add("paint", box(.44, .14, 3.68, .003).move(0, .07, 0).shade((.16, .17, .15)))
+
+def block(x, y, z):
+    """Six plain faces, for what stands in a row."""
+    P, N, T = [], [], []
+    for k in range(3):
+        for s in (-1, 1):
+            n = np.zeros(3); n[k] = s; q = np.array([[a if j == (k+1) % 3 else b if j == (k+2) % 3 else s for j in range(3)] for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])*np.array([x, y, z])/2
+            T += [[len(P)*4, len(P)*4+1, len(P)*4+2], [len(P)*4, len(P)*4+2, len(P)*4+3]]; P.append(q); N.append(np.tile(n, (4, 1)))
+    return Mesh(np.concatenate(P), np.concatenate(N), T)
+
+def scrap(name, w, h, curl=0., nu=1, nv=1):
+    """Like page(), out of classroom.py."""
+    x, y, a, b = classroom.CELLS[name]; s = classroom.SIZE
+    return sheet(lambda u, v: ((u-.5)*w, (v-.5)*h, curl*((2*u-1)**2*.6+(2*v-1)**2*.4*(2*u-.6))), nu, nv, ((x+2)/s[0], (y+2)/s[1], (a-4)/s[0], (b-4)/s[1]), back=False)
+
+def lessons():
+    """What hangs in the kindergarten, over the hooks and in the office. All of it looks towards +Z."""
+    r = np.random.default_rng(33)
+    f = Fixture("alphabet"); f.add("scrap", *[scrap(f"letter_{i}", .186, .219, .003, 3, 2).turn("z", r.normal(0, .7)).move((i-12.5)*.196, r.normal(0, .0015), .001) for i in range(26)])
+    f = Fixture("line")				# Eight paintings on a string, with clothespins.
+    at = lambda x: -.05*(1-(x/1.3)**2)
+    f.add("cloth", tube([(x, at(x), .02) for x in np.linspace(-1.3, 1.3, 14)], .0013, n=3).shade((.6, .58, .5)))
+    for i in range(8):
+        x = (i-3.5)*.318; f.add("scrap", scrap(f"paint_{i}", .29, .213, .010*(1 if i % 2 else -.7), 6, 4).turn("z", r.normal(0, 2.2)).move(x, at(x)-.107, .021))
+        f.add("wood", *[block(.010, .06, .013).move(x+s*.10, at(x)-.008, .021).shade(PLY) for s in (-1, 1)])
+    f = Fixture("cork"); f.add("scrap", scrap("cork", 1.7, .80).move(0, 0, .010), scrap("map", .26, .254, .004, 4, 4).move(.67, .20, .014), scrap("helpers", .27, .253, .004, 4, 4).move(.68, -.17, .013))
+    f.add("wood", mitred([(0, 0), (.022, 0), (.022, .016), (0, .020)], [(-.87, -.42), (.87, -.42), (.87, .42), (-.87, .42)], r=.002).shade(OAK))
+    for i in range(8): f.add("scrap", scrap(f"paint_{i+8}", .29, .213, .007*(1 if i % 3 else -1), 5, 3).turn("z", r.normal(0, 2.6)).move(-.68+.322*(i % 4)+r.normal(0, .008), .20-.36*(i//4)+r.normal(0, .010), .016))
+    f = Fixture("board"); f.add("scrap", scrap("board", 2.36, .688).move(0, 0, .012))
+    f.add("wood", mitred([(0, 0), (.045, 0), (.045, .012), (0, .022)], [(-1.21, -.375), (1.21, -.375), (1.21, .375), (-1.21, .375)], r=.002).shade(OAK), box(2.42, .014, .075, .003).move(0, -.385, .04).shade(OAK))
+    for i, x in enumerate((-.62, -.55, .31)): f.add("porcelain", lathe([(0, 0), (.0048, 0), (.0048, .05-.012*i), (0, .05-.012*i)], 7, axis="x").move(x, -.373, .045+.006*i).shade((.8, .8, .76)))
+    f.add("cloth", box(.13, .035, .05, .008).move(.62, -.36, .045).shade((.24, .23, .22)))
+    f = Fixture("clock"); f.add("scrap", scrap("clock", .33, .33).move(0, 0, .036)); f.add("iron", lathe([(.168, 0), (.176, .02), (.170, .044), (.158, .046), (.158, .036)], 30, axis="z").shade(BLACK))
+    f = Fixture("files")			# Four drawers, of steel.
+    f.add("paint", box(.46, 1.34, .62, .005).move(0, .67, .31).shade(GRAY), *[box(.42, .30, .014, .004).move(0, .19+.325*i, .627).shade((.41, .42, .41)) for i in range(4)])
+    f.add("metal", *[tube([(-.05, .20+.325*i, .636), (-.05, .20+.325*i, .66), (.05, .20+.325*i, .66), (.05, .20+.325*i, .636)], .005, n=5).shade(STEEL) for i in range(4)])
+    f.add("paint", box(.33, .10, .24, .006).move(-.02, 1.39, .33).shade((.30, .25, .17)))
+    f = Fixture("boxes")			# Where the teachers find their mail.
+    f.add("wood", *[block(.014, .80, .27).move(-.6+.24*i, 0, .135).shade(OAK) for i in range(6)], *[block(1.214, .014, .27).move(0, -.4+.16*i, .135).shade(OAK) for i in range(6)], box(1.21, .80, .006, .001).move(0, 0, .004).shade(PLY))
+    for i in range(11): f.add("cloth", block(.20, r.uniform(.006, .05), .22).move(-.48+.24*(i*7 % 5), -.372+.16*(i*3 % 5), .13+r.uniform(-.01, .02)).shade((.66, .64, .56)))
+    f = Fixture("mic")				# The one that speaks to all rooms.
+    f.add("iron", box(.15, .045, .13, .010).move(0, .0225, 0).shade((.20, .21, .20)), tube(curve([(0, .04, -.03), (0, .16, -.035), (0, .245, .0), (0, .262, .045)], 5), .0055, n=7).shade(STEEL))
+    f.add("metal", lathe([(0, -.03), (.017, -.03), (.021, -.01), (.023, .03), (.019, .04), (0, .042)], 16, axis="z").move(0, .262, .06).shade(STEEL)); f.add("plastic", box(.045, .012, .022, .003).move(.03, .05, .035).shade((.55, .10, .07)))
+    f = Fixture("shelf")			# Low, with picture books and a tray of crayons.
+    f.add("wood", *[box(.018, .70, .28, .003).move(s*.6, .35, .14).shade(PLY) for s in (-1, 0, 1)], *[box(1.2, .018, .28, .003).move(0, y, .14).shade(PLY) for y in (.02, .36, .70)], box(1.2, .70, .006, .001).move(0, .35, .004).shade(PLY))
+    for row in (0, 1):
+        x = -.575
+        while x < .55:
+            t, h = r.uniform(.006, .022), r.uniform(.19, .29)
+            if abs(x) > .03 and r.random() < .9: f.add("paint", block(t, h, .20).turn("z", r.normal(0, 1.4)).move(x+t/2, .03+.34*row+h/2, .14+r.uniform(-.02, .02)).shade(np.array(classroom.FISH[r.integers(7)])*r.uniform(.6, 1.)))
+            x += t+.0015
+    f.add("paint", box(.24, .05, .16, .004).move(-.3, .734, .14).shade((.26, .34, .42)))
+    # A paper chain from corner to corner.
+    f = Fixture("chain"); n = 74
+    for i in range(n):
+        u = (i+.5)/n; x = (u-.5)*7.3; y = -.42*(1-(2*u-1)**2); a = np.linspace(0, 2*pi, 8)
+        ring = tube(np.column_stack([.062*np.cos(a), .044*np.sin(a), 0*a]), .0004, .013, 4, up=(0, 0, 1)) if i % 2 else tube(np.column_stack([.062*np.cos(a), 0*a, .044*np.sin(a)]), .0004, .013, 4, up=(0, 1, 0))
+        f.add("cloth", ring.turn("z", np.degrees(np.arctan(.42*8*(u-.5)/7.3*1.0))).move(x, y, 0).shade(np.array(classroom.FISH[(i*3) % 7])*.95))
+    for i in range(4):				# Letter blocks. They float.
+        Fixture(f"block_{i}").add("wood", box(.045, .045, .045, .004).shade(np.array(classroom.FISH[i])*1.1))
+
 def wall_gear():
     f = Fixture("speaker")			# Oak box with a cloth front, it leans down. Looks towards +Z.
     side = [(0, -.13), (.085, -.13), (.125, .13), (0, .13)]
     for s in (-1, 1): f.add("wood", plate([(a, b) for a, b in side], .012).turn("y", -90).move(s*.15+(.006), 0, 0).shade(OAK))
     f.add("wood", box(.30, .012, .125, .002).move(0, .124, .0625).shade(OAK), box(.30, .012, .085, .002).move(0, -.124, .0425).shade(OAK))
-    cloth = sheet(lambda u, v: ((u-.5)*.288, (v-.5)*.24, .079+.040*v+.0012*np.sin(u*150)*np.sin(v*120)), 30, 24, back=False).shade((.30, .25, .17))
+    cloth = sheet(lambda u, v: ((u-.5)*.288, (v-.5)*.24, .079+.040*v+.0012*np.sin(u*150)*np.sin(v*120)), 10, 8, back=False).shade((.30, .25, .17))
     f.add("cloth", cloth); f.add("metal", box(.05, .012, .002, .0005).move(0, -.10, .088).shade(BRASS))
     e = Fixture("exit")				# On battery. Looks towards +X.
     e.add("paint", box(.075, .20, .36, .006).shade(GRAY)); e.add("exit", page("exit", .32, .123, 0, 1, 1, False).turn("y", 90).move(.0385, 0, 0))
@@ -155,7 +231,7 @@ def corridor():
     for q, m in (((w-.008, y0-.01, .036), (0, y0/2+.005, -.004)), ((w-.008, h-y1-.006, .036), (0, (h+y1)/2-.001, -.004)), ((w/2+x0-.004, y1-y0, .036), ((x0-w/2)/2, (y0+y1)/2, -.004)), ((w/2-x1-.004, y1-y0, .036), ((x1+w/2)/2, (y0+y1)/2, -.004))): d.add("wood", box(*q, .002).move(*m).shade(OAK))
     d.add("wood", mitred([(0, 0), (.018, 0), (.014, .010), (0, .012)], [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]).move(0, 0, .014).shade(OAK))
     d.add("pane", box(x1-x0, y1-y0, .006, .0005).move(0, (y0+y1)/2, 0).shade((.05, .06, .06)))
-    d.add("metal", *[tube([(x, y0, .0036), (x, y1, .0036)], .0005, n=3).shade(STEEL) for x in np.arange(x0+.02, x1, .028)], *[tube([(x0, y, .0036), (x1, y, .0036)], .0005, n=3).shade(STEEL) for y in np.arange(y0+.02, y1, .028)])
+    d.add("metal", *[tube([(x, y0, .0036), (x, y1, .0036)], .0005, n=3).shade(STEEL) for x in np.arange(x0+.02, x1, .036)], *[tube([(x0, y, .0036), (x1, y, .0036)], .0005, n=3).shade(STEEL) for y in np.arange(y0+.02, y1, .036)])
     d.add("metal", box(w-.06, .24, .0015, .0005).move(0, .15, .0145).shade(BRASS), box(.055, .20, .003, .001).move(.385, 1.02, .0155).shade(BRASS), lathe([(0, .062), (.022, .058), (.028, .044), (.024, .028), (.010, .022), (.010, 0), (.019, 0), (.019, -.004), (0, -.004)], 22, axis="z").move(.385, 1.05, .018).shade(BRASS))
     for y in (.22, 1.03, 1.86): d.add("metal", lathe([(0, -.05), (.007, -.05), (.007, .05), (0, .05)], 12).move(-w/2, y, .018).shade(BRASS))
     d.add("wood", box(.18, .035, .012, .002).move(0, 1.98, .018).shade((.12, .13, .12)))
@@ -164,8 +240,8 @@ def corridor():
     b.add("porcelain", bowl.warp(lambda p: p*[1.12, 1, .94]).move(0, .70, .20).shade((.76, .75, .70)), box(.36, .30, .035, .012).move(0, .74, .0175).shade((.76, .75, .70)), box(.16, .18, .12, .02).move(0, .60, .07).shade((.76, .75, .70)))
     b.add("metal", tube(curve([(-.11, .705, .10), (-.11, .745, .10), (-.09, .765, .12), (-.06, .765, .145)], 5), .008, n=10, caps=True).shade(STEEL), lathe([(0, .02), (.020, .018), (.022, .004), (.010, 0), (0, 0)], 16, axis="z").move(.13, .70, .37).shade(STEEL), tube(curve([(0, .53, .16), (0, .40, .16), (0, .34, .10), (0, .34, 0)], 6), .017, n=12).shade(STEEL), lathe([(0, 0), (.020, 0), (.020, .003), (0, .003)], 16).move(0, .612, .20).shade(STEEL))
     g = Fixture("globe")				# Schoolhouse lamp, dark. Hangs from the ceiling at y 0.
-    g.add("metal", lathe([(0, 0), (.062, 0), (.060, -.022), (.02, -.034), (.008, -.036), (.008, -.21), (.052, -.225), (.056, -.262), (0, -.262)], 24).shade(BRASS))
-    g.add("opal", lathe([(.050, -.255), (.058, -.268), (.108, -.300), (.150, -.355), (.148, -.400), (.105, -.450), (.040, -.476), (0, -.480)], 36, .006).shade((.70, .68, .60)))
+    g.add("metal", lathe([(0, 0), (.062, 0), (.060, -.022), (.02, -.034), (.008, -.036), (.008, -.21), (.052, -.225), (.056, -.262), (0, -.262)], 14).shade(BRASS))
+    g.add("opal", lathe([(.050, -.255), (.058, -.268), (.108, -.300), (.150, -.355), (.148, -.400), (.105, -.450), (.040, -.476), (0, -.480)], 22, .006).shade((.70, .68, .60)))
     k = Fixture("alarm")	# Ten-inch bell, gray like the switch.
     k.add("iron", lathe([(0, .062), (.03, .062), (.085, .050), (.118, .022), (.127, .004), (.127, 0), (0, 0)], 40, .002, axis="z").move(0, 0, .022).shade(GRAY), box(.10, .13, .024, .004).move(0, 0, .012).shade(GRAY))
     k.add("metal", *[m.move(0, 0, .0855).shade(STEEL) for m in screw(.008, 35)])
@@ -219,7 +295,7 @@ def owen():
     boots = np.minimum.reduce([melt([limb((.196, .15, s*.075), (.200, .045, s*.075), .050, .044), limb((.200, .034, s*.075), (.268, .030, s*.082), .040, .036)], .02) for s in (-1, 1)])
     boots = np.maximum(boots, -(g[..., 1]-.002)); legs = np.maximum(legs, -(coat+.004))
     f = Fixture("owen")
-    for d, stock, tone in ((coat, "fleece", (.20, .245, .33)), (legs, "denim", (.16, .21, .31)), (boots, "rubber", (.09, .13, .10))):
+    for d, stock, tone in ((coat, "fleece", (.115, .14, .20)), (legs, "denim", (.12, .155, .23)), (boots, "rubber", (.07, .085, .06))):
         p, t, normal, _ = marching_cubes(np.pad(d, 1, constant_values=1.), 0., spacing=(step,)*3); p = p+low-step
         f.add(stock, Mesh(p, normal/np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-9), t).shade(tone))
 
@@ -228,7 +304,7 @@ def slim():
     import fast_simplification as fs
     for parts in shop.fixtures["owen"].parts.values():
         for i, m in enumerate(parts):
-            p, t = fs.simplify(m.p.astype("f4"), m.t.astype("i4"), target_count=9000 if i == 0 and len(m.t) > 40000 else 3500)
+            p, t = fs.simplify(m.p.astype("f4"), m.t.astype("i4"), target_count=6500 if i == 0 and len(m.t) > 40000 else 2200)
             face = np.cross(p[t[:, 1]]-p[t[:, 0]], p[t[:, 2]]-p[t[:, 0]]); n = np.zeros(p.shape)
             for k in range(3): np.add.at(n, t[:, k], face)
             if np.sum((n*(p-p.mean(0))).sum(1) > 0) < len(p)/2: n = -n
@@ -252,8 +328,14 @@ def shelter(rays=72, reach=.35):
         seen = np.clip(.10+.95*seen/rays, 0, 1); start = 0
         for m in meshes: m.tone = m.tone*seen[start:start+len(m.p)][:, None]; start += len(m.p)
 
+def make_all():
+    for make in (fish, hooks, cage, cupboards, furniture, lessons, wall_gear, pipe, corridor, phone): make()
+
 def main():
-    for make in (fish, hooks, cage, cupboards, furniture, wall_gear, pipe, corridor, phone, owen, slim): make()
+    make_all()
+    owen(); slim()
+    still = {row[0] for row in plan("STILL")}
+    for name in still: shop.fixtures.pop(name)	# bake.py has those.
     if "--no-shelter" not in sys.argv: shelter()
     shop.export(ROOT/"game/town/school/things.glb", "tools/town/school/things.py")
 

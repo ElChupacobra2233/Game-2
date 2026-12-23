@@ -85,9 +85,9 @@ def wall():
     high_p = .00010*noise(s, 2.6, 17)+.00022*noise(s, 7, 18)+.0011*noise(s, 60, 19)+.0016*noise(s, 170, 20)   # roller, trowel, old wall
     rough_p = .46+.05*noise(s, 60, 21)+.02*noise(s, 2.5, 22)
     # Hairline cracks: where two slow fields are equal.
-    for k, amount in ((0, .42), (1, .3)):
+    for k, amount in ((0, .30),):
         f = rough_noise(s, 120, 50+4*k, 1.4)+.05*noise(s, 5, 52+4*k); g = np.hypot(*np.gradient(f))+1e-6
-        crack = (1-step(.5, 1.3, np.abs(f)/g))*step(1.0, 1.7, rough_noise(s, 150, 61+4*k))
+        crack = (1-step(.5, 1.3, np.abs(f)/g))*step(1.35, 1.9, rough_noise(s, 110, 61+4*k))
         plaster = mix(plaster, [.36, .32, .24], crack*amount); high_p -= .0006*crack
     # Damp from above: brown borders that dried, one inside the other, and runs.
     damp = rough_noise(s, 95, 71)+1.9*step(2.05, 2.9, Y)-1.35

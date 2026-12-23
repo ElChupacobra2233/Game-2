@@ -9,14 +9,13 @@ var _air := Environment.new()
 
 func _init() -> void:
 	name = "Mirror"
-	use_hdr_2d = true			# Light as it is, before the film.
 	msaa_3d = Viewport.MSAA_2X
 	positional_shadow_atlas_size = 1024
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_air.background_mode = Environment.BG_COLOR
 	_air.background_color = Color.BLACK
-	_air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_air.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	_air.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	_air.tonemap_mode = Environment.TONE_MAPPER_LINEAR	# The shader turns it back into light.
 	eye.environment = _air
 	add_child(eye)
 
@@ -34,8 +33,3 @@ func follow(camera: Camera3D, height: float, mask: int) -> void:
 	eye.fov = camera.fov; eye.near = camera.near; eye.far = 60.
 	eye.keep_aspect = camera.keep_aspect
 	eye.cull_mask = mask & ~UNDER	# Lamps too are only seen on layers of the camera.
-	var room := camera.get_world_3d().environment if not camera.environment else camera.environment
-	if room:
-		_air.ambient_light_color = room.ambient_light_color
-		_air.ambient_light_energy = room.ambient_light_energy
-		_air.ambient_light_source = room.ambient_light_source

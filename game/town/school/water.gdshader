@@ -1,18 +1,18 @@
 shader_type spatial;
-render_mode cull_back, depth_draw_opaque, specular_schlick_ggx;
+render_mode fog_disabled, depth_draw_opaque;
 // The river in the school. While the mains are on it stands in a fine shiver:
 // ripples two fingers wide that do not travel, strongest where the pipe goes
 // into the water, and they beat a little slower than the hum does.
+#include "res://town/school/inside.gdshaderinc"
 uniform float live : hint_range(0.,1.) = 0.;
 uniform vec2 source = vec2(1.,-1.24);	// Where the pipe goes in, x and z of the place.
 uniform vec3 origin = vec3(-700.,0.,-100.);
 uniform vec4 wader = vec4(0.,0.,0.,0.);	// x and z of who walks in it, how much she stirs it.
 uniform sampler2D depths : hint_depth_texture, filter_nearest, repeat_disable;
-uniform sampler2D mirror : filter_linear, repeat_disable;	// mirror.gd: linear light, upside down.
-uniform vec3 deep : source_color = vec3(.17,.15,.112);
-varying vec3 at;
+uniform sampler2D mirror : filter_linear, repeat_disable;	// mirror.gd: as on a screen, upside down.
+uniform vec3 deep = vec3(.17,.15,.112);
 
-void vertex() { at = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz-origin; }
+void vertex() { INSIDE_VERTEX }
 
 // Slope of a sine wave: direction and count per metre, height in metres.
 vec2 wave(vec2 p, vec2 k, float speed, float high) { return k*high*cos(dot(p,k)+TIME*speed); }
@@ -26,6 +26,7 @@ vec2 shiver(vec2 p, float turn, float fine) {
 }
 
 void fragment() {
+	vec3 at = air_point-origin;
 	vec2 p = at.xz;
 	vec2 slope = wave(p,vec2(2.1,.7),.8,.0016)+wave(p,vec2(-1.3,3.4),1.1,.0011)
 		+wave(p,vec2(5.2,-4.1),1.7,.0005)+wave(p,vec2(-8.3,-6.6),2.3,.00025);
@@ -46,8 +47,6 @@ void fragment() {
 	float far = length(off)+.001;
 	slope += off/far*cos(far*42.-TIME*11.)*.11*wader.z*exp(-far*2.1)*smoothstep(.12,.3,far);
 	vec3 n = normalize(vec3(-slope.x,1.,-slope.y));
-	NORMAL = normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
-	float look = clamp(dot(NORMAL,VIEW),0.,1.);
 	// The mirror shows a flat surface. A slope looks into it a little to the side,
 	// the more so the further away the thing is that stands there.
 	vec3 eye = (INV_VIEW_MATRIX*vec4(0.,0.,0.,1.)).xyz-origin;
@@ -59,14 +58,15 @@ void fragment() {
 	// Nothing in here is still: a hand of blur upwards and downwards.
 	vec3 there = vec3(0.);
 	float spread = (.0016+.010*shake*(1.-seen))*(1.+far_off*.12);
-	for (int i = 0; i<5; i++) there += texture(mirror,clamp(look_up+vec2(.12,1.)*spread*float(i-2),.001,.999)).rgb*.2;
+	for (int i = 0; i<5; i++) there += air_radiance(texture(mirror,clamp(look_up+vec2(.12,1.)*spread*float(i-2),.001,.999)).rgb)*.2;
 	float glance = clamp(dot(normalize(eye-at),n),0.,1.);
 	// A little more than clean water would: river water carries a skin of oil and dust.
 	float share = .05+.95*pow(1.-glance,3.4);
-	EMISSION = there*share;
-	ALBEDO = deep;
-	ROUGHNESS = .03+.20*shake*(1.-seen);
-	SPECULAR = .27;
+	INSIDE(n,night_linear(deep),.03+.20*shake*(1.-seen),0.,vec3(0.))
+	// The mirror has been through the air and the eye already.
+	air_seen = air_seen*(1.-share)+there*share;
+	IRRADIANCE = vec4(air_seen,1.);
+	air_mirror = vec3(.027);
 	// Brown water: a hand deep it still shows the floor, at the knee no more.
 	vec4 under = INV_PROJECTION_MATRIX*vec4(vec3(SCREEN_UV,texture(depths,SCREEN_UV).r)*2.-1.,1.);
 	float through = max(0.,length(under.xyz/under.w)-length(VERTEX));
