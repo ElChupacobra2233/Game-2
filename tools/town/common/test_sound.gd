@@ -97,6 +97,7 @@ func _run() -> void:
 	_boots()
 	_rain()
 	_on_the_way()
+	_in_the_truck()
 	_silence()
 	_old_nights()
 	await ear.drain()
@@ -308,6 +309,44 @@ func _channels() -> void:
 	there.BOTH_FOR_TEST = []
 	check("house_both" in there.BOTH,"house_both comes out of one thing")
 	ear.stop_voice()
+
+## In the truck he speaks out of the dash, the pipe with him, and never on a stroke
+## of the wipers.
+func _in_the_truck() -> void:
+	var there: Node = ear.there
+	_again(RIDE)
+	ear.voice(SPOKEN,"Voice","radio")
+	check(ear._speech is AudioStreamPlayer and ear._speech.bus==there.bus("dash"),"The radio of the truck hangs on her shoulder")
+	ear.stop_voice()
+	_again(SCHOOL)
+	check(there.route("radio").bus==there.bus("shoulder") or there.route("radio").bus=="shoulder","The dash follows her into the school")
+	for turns in [[.9,.9],[.74,.98],[1.35,1.35],[.5,.5]]:
+		_again(RIDE)
+		var strokes := []
+		var next := .4
+		var count := 0
+		var line := 2.
+		for i in roundi(240./STEP):
+			_pass(STEP)
+			next -= STEP
+			if next<=0.:
+				# Now and then the frame comes late.
+				next += turns[count%2]+randf_range(-.01,.01)
+				count += 1
+				there.beat()
+				strokes.append(now)
+			line -= STEP
+			if line<=0.:
+				line = randf_range(5.,16.)
+				ear.stop_voice()
+				there.pipe.begins("t_ride_0",there.route("radio"),true,randf_range(1.2,4.))
+		var his := knocks.filter(func(each): return each[1]=="his").map(func(each): return each[0]+there.pipe.LATE)
+		var nearest := INF
+		for at in his:
+			for stroke in strokes: nearest = minf(nearest,absf(at-stroke))
+		check(his.size()>26,"He knocks %d times in four minutes of driving" % his.size())
+		check(nearest>=minf(.18,.26*turns.min()),"The pipe comes %.3f s from a stroke, wipers %s" % [nearest,turns])
+		print("  wipers %s: %d knocks, the nearest %.2f s from a stroke" % [turns,his.size(),nearest])
 
 func _on_the_way() -> void:
 	for way in ["station>yard","station>ride","ride>station","yard>ride","ride>school","school>ride","yard>station","exchange>poles","poles>yard","blank>station:back"]:

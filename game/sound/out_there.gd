@@ -90,7 +90,7 @@ func setup(owner_) -> void:
 func _make() -> void:
 	if _made or not ear._buses.has("speech"): return
 	_made = true
-	for row in [["sky","weather"],["there","speech"],["set","there"],["wall","there"],["horn","there"],["shoulder","there"],["cans","speech"],["held","speech"],["seat","there"]]:
+	for row in [["sky","weather"],["there","speech"],["set","there"],["wall","there"],["horn","there"],["shoulder","there"],["cans","speech"],["held","speech"],["seat","there"],["dash","there"]]:
 		ear._add_bus(row[0],row[1])
 	_roof.cutoff_hz = 20000.
 	_put("sky",_roof)
@@ -111,7 +111,7 @@ func _make() -> void:
 	slap.tap2_level_db = -19.
 	slap.tap2_pan = .4
 	_put("horn",slap)
-	for each in [["shoulder",-.24],["cans",-.30],["held",.36],["seat",.46]]:
+	for each in [["shoulder",-.24],["cans",-.30],["held",.36],["seat",.46],["dash",.21]]:
 		var side := AudioEffectPanner.new()
 		side.pan = each[1]
 		_put(each[0],side)
@@ -177,6 +177,7 @@ func carry(handle: int, at: Vector3) -> void:
 func shot(path: String, at: Vector3, gain: float, reach := 34.) -> Node:
 	var stream: AudioStream = load(path)
 	if not stream: return null
+	if path.get_file().begins_with("wiper"): beat()
 	if "loop" in stream and stream.loop: stream.loop = false
 	var player := _source(at,reach,"room")
 	if player is AudioStreamPlayer3D: player.unit_size = 3.
@@ -282,6 +283,10 @@ func tread(kind: String, hurried: bool) -> void:
 ## What is said through this channel comes from this point, until she leaves.
 func mouth(channel: String, at: Vector3) -> void: _mouths[channel] = at
 
+## The wipers turn. The truck calls this at every stroke, or plays a sound whose
+## name begins with "wiper", which does the same.
+func beat() -> void: pipe.beat()
+
 func hush() -> void:
 	_mouths.clear()
 	_clocks = []
@@ -305,6 +310,8 @@ func route(channel: String, made := "") -> Dictionary:
 	var at := spot(channel)
 	var near := at==Vector3.INF
 	var out := {"channel":channel,"bus":way[0] if near else way[1],"at":at,"reach":way[2],"gain":1. if near else way[3],"pipe":way[4]}
+	# In the truck the radio is a loudspeaker in the dash, on her right.
+	if near and channel=="radio" and place=="ride": out.bus = "dash"
 	if out.bus in ["set","wall","horn"] and (made==channel or channel in SMALL and made in SMALL): out.bus = "there"
 	return out
 
