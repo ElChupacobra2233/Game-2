@@ -28,6 +28,8 @@ eye (`WALK_SIZE=960x540`), `cost` for the budget.
 `real.gd` walks the same scripts with the real `night.gd`; how to start it stands at its head. Both `walk` and `order`
 end there with Dell aboard and the pin on the board.
 
+`solve.gd` tells the bot of the whole night (`tools/town/qa/whole.py out`) what to do in here.
+
 ## Budget, measured with `cost.txt` and `pictures.txt`
 
 | from | triangles of 160,000 | draws of 500 |

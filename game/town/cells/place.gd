@@ -115,6 +115,8 @@ func enter(_door_: String) -> Dictionary:
 	_river = river()
 	_show()
 	if over(): _parts.dell.visible = false
+	# There is one way in, from the truck. Any other has been forgotten here.
+	if _door_!="ride>cells": push_warning("cells: nobody comes by "+_door_)
 	return {"at":Vector3(1.3,YARD+.01,7.4),"yaw":0.,"pitch":-.02}
 
 ## The models, and what they are made of.

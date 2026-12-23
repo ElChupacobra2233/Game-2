@@ -14,4 +14,5 @@
 8. Coming back later: once Dell is home the river stands at -.20, both lamps are out, the gray blanket hangs before
    cell two and something knocks behind it. `back.txt` plays it, with `real.gd` only. The keys and the reel stay as
    they were left. The desk may still offer `tape_cells`; nothing here speaks it.
-9. Run with the real `night.gd` from arrival to the truck. Not run: the whole game, a way through the station and the ride, a real graphics card, loudspeakers, a second pair of eyes.
+9. Run in the whole night by the bot, without a picture, with these cells and the other places gray, ending `out`. Not run:
+   the other two endings, the whole night with a picture, a real graphics card, loudspeakers, a second pair of eyes.
