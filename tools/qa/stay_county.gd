@@ -418,8 +418,15 @@ func on_file() -> void:
 	for id in ["cal","grange:yard","camp:trail","gravel:high","rescue:bus"]:
 		s.state.held[id] = {"from":-1.,"for":130.,"by":"them","at":float(1000+s.state.held.size()),"told":["bell"]}
 	s._finish()
-	check(s.remarks.size()==Stayed.LINES and s.remarks[0].begins_with("Cal / "),"Four at most, in the order of the night: "+str(s.remarks))
+	check(s.remarks==PackedStringArray(["Maris / you were on the line when she came back.","Bea / you were on the line when she got back.",
+		"Ira / you were on the line when he came back.","Cal / you were on the line when three men climbed in."]),"The last four, in the order of the night: "+str(s.remarks))
 	check(s.ending==s._ending_text(s.ending_id),"Nothing is added to the report itself")
+	s.state.held["rescue:bus"].merge({"by":"you","told":[]},true)
+	s._finish()
+	check(s.remarks.size()==4 and s.remarks[0]=="Cal / you were on the line at 00:12:00." and s.remarks[3].begins_with("Ira / "),"Minutes make room first: "+str(s.remarks))
+	for row in [[130.,["Cal / 2 minutes on an open line."]],[60.,["Cal / 1 minute on an open line."]],[59.,[]]]:
+		s.state.held = {"rescue:bus":{"from":-1.,"for":row[0],"by":"you","at":1004.,"told":[]}}
+		check(Stayed.lines(s)==PackedStringArray(row[1]),"%d seconds: %s" % [row[0],Stayed.lines(s)])
 	# What nobody leaves a receiver for.
 	for row in [["spur:drag","6550"],["ward:stairs","3103"]]:
 		reach(row[0])

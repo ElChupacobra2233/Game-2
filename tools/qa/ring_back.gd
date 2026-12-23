@@ -120,8 +120,10 @@ func red_line() -> void:
 	check(game.dialogue.busy(),"Fire 2 answers on the radio")
 	var from := clock
 	var quiet := 0.
+	var goal := ""
 	while game.shift.ringing=="" and clock-from<30.:
 		quiet = 0. if game.dialogue.busy() else quiet+DT
+		goal = game._goal()
 		frame()
 	print("   rescued at 00:09:36, last word %.2f s and bell %.2f s later" % [clock-from-quiet,clock-from])
 	check(game.shift.ringing=="red" and absf(clock-from-RingBack.SOON)<=2.*DT,"Eleven seconds after the order, not %.2f" % (clock-from))
@@ -131,11 +133,12 @@ func red_line() -> void:
 	var blank := []
 	var tasks := []
 	until(func():
+		if game.shift.ringing=="": return true
 		if clock>from and not (game.hud.bell.visible and game.hud.bell.text=="[ RED PHONE RINGING ]"): blank.append(clock-from)
-		if "telephone" in game._goal() or "tape" in game._goal().to_lower(): tasks.append(game._goal())
-		return game.shift.ringing=="",60.)
+		if game._goal()!=goal: tasks.append(game._goal())
+		return false,60.)
 	check(blank.is_empty(),"Without sound the screen says which phone it is "+str(blank.slice(0,3)))
-	check(tasks.is_empty(),"Nothing tells her to answer it "+str(tasks.slice(0,1)))
+	check(tasks.is_empty() and "telephone" not in goal,"Nothing tells her to answer it "+str([goal]+tasks.slice(0,1)))
 	check(absf(clock-from-RingBack.RING)<=2.*DT,"It rings for %.2f s" % (clock-from))
 	check(bursts.size()==7,"Seven bursts, not %d" % bursts.size())
 	for i in range(1,bursts.size()):
