@@ -94,6 +94,7 @@ verify window_memory -s res://tests/window_restore.gd
 verify window_host --fixed-fps 60 -s res://tests/window_host.gd
 verify integrated -s res://tests/integration.gd
 verify working_survey --fixed-fps 60 -s ../tools/look/chart.gd
+verify photo_pad --fixed-fps 60 -s ../tools/qa/photo_pad.gd
 verify video_cart --fixed-fps 60 -s ../tools/qa/player/monitor.gd
 verify video_pad --fixed-fps 60 -s ../tools/qa/player/monitor.gd -- --pad --size=1280x800
 verify wired_door -s ../tools/station/threshold_check.gd
