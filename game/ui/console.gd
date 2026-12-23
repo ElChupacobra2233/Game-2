@@ -10,10 +10,21 @@ var current_options:Dictionary
 var history_scroller:ScrollContainer
 var last_log := ""
 var action_scroller:ScrollContainer
+var page:CanvasGroup		# What the beam writes while the tube itself is looked at.
+var plain := false		# High contrast: nothing softens the letters.
+var steady := false		# Flashes reduced: one page simply takes the place of another.
+var _entry := ""
+var _stood := 0.		# Seconds since this page was cleared.
+var _writing := false
+
+func clear() -> void:
+	page = null
+	super()
 
 func exit() -> void:
 	clear()
 	active = ""
+	_entry = ""
 	digits = ""
 
 func dial() -> void:
@@ -178,38 +189,113 @@ func frame_terminal(cam:Camera3D) -> void:
 	cam.look_at(center,CRT_UP)
 	cam.fov=rad_to_deg(2.*atan(.5*h*pitch/STANDOFF))
 
+# The page is laid out flat, in greys that say how hard the beam writes. The
+# tube bends it, colours it and carries its light on into the case.
+const GLASS := preload("res://ui/glass.gdshader")
+const MIDDLE := Vector2(640.,FACE_Y)
+const BOW := .025
+const BLANK := .16		# Between two entries. The glass has nothing in it then but the room behind the chair.
+const LINE_RATE := 2700.	# How fast the line writes a page, in units of it a second.
+const BRIGHT := Color(.90,.90,.90)
+const DIM := Color(.60,.60,.60)
+
+## Whatever can be chosen on the tube is chosen where it is seen.
+class Seen extends Control:
+	## Which part of the page shows at this place on the glass.
+	static func behind(at:Vector2) -> Vector2:
+		var off := at-MIDDLE
+		return MIDDLE+off*(1.+BOW*off.length_squared()/(FACE_HEIGHT*FACE_HEIGHT*.25))/(1.+BOW)
+
+	func _has_point(at:Vector2) -> bool:
+		var tube:CanvasItem = get_parent()
+		while tube and not tube is CanvasGroup: tube = tube.get_parent() as CanvasItem
+		if tube:
+			var onto := tube.get_global_transform().affine_inverse()*get_global_transform()
+			at = onto.affine_inverse()*behind(onto*at)
+		return Rect2(Vector2.ZERO,size).has_point(at)
+
+func _tube() -> CanvasGroup:
+	var tube := CanvasGroup.new()
+	tube.material = ShaderMaterial.new()
+	tube.material.shader = GLASS
+	tube.material.set_shader_parameter("plain",1. if plain else 0.)
+	tube.draw.connect(func(): tube.draw_rect(Rect2(MIDDLE-Vector2(440.,352.),Vector2(880.,704.)),Color.WHITE))
+	add_child(tube)
+	return tube
+
 func _phosphor(text:String,rect:Rect2,fs:int=17,align:HorizontalAlignment=HORIZONTAL_ALIGNMENT_LEFT) -> Label:
-	var item := label(self,text,rect,fs,Color("ffd390"),MONO,align)
-	item.add_theme_color_override("font_shadow_color",Color("ff7c1c70"))
-	item.add_theme_constant_override("shadow_outline_size",2)
-	item.add_theme_constant_override("shadow_offset_x",0)
-	item.add_theme_constant_override("shadow_offset_y",0)
-	return item
+	return label(page,text,rect,fs,BRIGHT,MONO,align)
+
+func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dark",fs:int=19,centered:bool=false) -> Button:
+	var b := super(parent,id,caption,rect,theme_id,fs,centered)
+	if theme_id!="glass": return b
+	b.set_script(Seen)
+	# A row that is chosen is written the other way round, dark on light.
+	for state in ["normal","hover","pressed","focus","hover_pressed","disabled"]:
+		var hot:bool = state not in ["normal","disabled"]
+		var style:StyleBoxFlat = b.get_theme_stylebox(state)
+		style.draw_center = hot
+		style.bg_color = Color.WHITE
+		style.border_width_left = 0
+		style.content_margin_right = 8
+		style.set_corner_radius_all(0)
+		b.add_theme_color_override("font_"+("" if state=="normal" else state+"_")+"color",Color.BLACK if hot else BRIGHT)
+	return b
+
+func scroll_stack(parent:Node,rect:Rect2,spacing:int=6) -> VBoxContainer:
+	var list := super(parent,rect,spacing)
+	if parent!=page: return list
+	var area:ScrollContainer = list.get_parent()
+	area.set_script(Seen)
+	var bar := area.get_v_scroll_bar()
+	bar.set_script(Seen)
+	# The list makes room for as much as the empty track says it needs.
+	var bare := StyleBoxEmpty.new()
+	bare.content_margin_left = 13.
+	for part in ["scroll","scroll_focus","grabber","grabber_highlight","grabber_pressed"]:
+		bar.add_theme_stylebox_override(part,bare if part.begins_with("scroll") else StyleBoxEmpty.new())
+	bar.draw.connect(_scroll_mark.bind(bar))
+	return list
+
+## The tube has letters and nothing else: strokes down the side, and blanks
+## written the other way round for the part that can be seen.
+func _scroll_mark(bar:VScrollBar) -> void:
+	var rows := maxi(3,roundi(bar.size.y/19.5))
+	var high := bar.size.y/rows
+	var span := clampi(roundi(rows*bar.page/maxf(bar.max_value,1.)),1,rows)
+	var top := roundi((rows-span)*bar.value/maxf(bar.max_value-bar.page,1.))
+	for i in rows:
+		if i>=top and i<top+span: bar.draw_rect(Rect2(4.,i*high+1.,9.,high-2.),DIM)
+		else: bar.draw_rect(Rect2(7.6,i*high+3.,1.8,high-6.),DIM)
 
 func on_glass(screen:String,history:Array,options:Dictionary,heading:String="CALL RECORDS") -> void:
+	# A page that has stood for a while is cleared before the next is written.
+	_writing=_entry!="" and _entry!=heading+screen and _stood>.4 and not steady
+	_entry=heading+screen
+	_stood=0.
 	clear()
 	active="crt"
 	current_options=options.duplicate()
+	page=_tube()
 	_phosphor("BW-02  /  "+heading,Rect2(270,63,490,32),19)
 	current_time=_phosphor("",Rect2(782,63,229,32),19,HORIZONTAL_ALIGNMENT_RIGHT)
-	fill(self,Rect2(270,100,742,2),Color("f4ab54"))
+	fill(page,Rect2(270,100,742,2),BRIGHT)
 	screen_text=_phosphor(screen,Rect2(270,119,320,224),16)
 	screen_text.vertical_alignment=VERTICAL_ALIGNMENT_TOP
-	fill(self,Rect2(271,347,303,2),Color("cd883b"))
+	fill(page,Rect2(271,347,303,2),Color(.75,.75,.75))
 	_phosphor("RECENT TRAFFIC",Rect2(271,357,300,26),15)
 	# Three two-line entries fit before the bottom rule, including
 	# Cal’s bell when the siren and packing bins have just been logged.
-	var list:=scroll_stack(self,Rect2(271,385,307,156),6)
+	var list:=scroll_stack(page,Rect2(271,385,307,156),6)
 	history_scroller=list.get_parent()
 	add_traffic(history,true)
-	choice_list(self,options,Rect2(597,116,413,417),"glass",17,42)
+	choice_list(page,options,Rect2(597,116,413,417),"glass",17,42)
 	if actions.size()>0:
 		action_scroller=actions.front().get_parent().get_parent()
-	fill(self,Rect2(271,551,739,2),Color("cd883b"))
+	fill(page,Rect2(271,551,739,2.8),BRIGHT)
 	_phosphor("BELLWETHER COUNTY   /   DISPATCH",Rect2(271,565,483,29),15)
-	button(self,"close","[ Exit ]",Rect2(850,559,160,42),"glass",18,true)
-	for i in 136:
-		fill(self,Rect2(263,60+i*4,753,1),Color(.08,.017,.001,.055))
+	button(page,"close","[ Exit ]",Rect2(850,559,160,42),"glass",18,true)
+	if _writing: _write()
 	focus_first()
 
 func add_traffic(history:Array,glass:bool) -> void:
@@ -220,10 +306,32 @@ func add_traffic(history:Array,glass:bool) -> void:
 		list.remove_child(child)
 		child.queue_free()
 	var row:=Rect2(0,0,292,24) if glass else Rect2(0,0,419,27)
-	var ink:=Color("eab778") if glass else Color("7fc48a")
+	var ink:=Color(.72,.72,.72) if glass else Color("7fc48a")
 	for index in range(history.size()-1,maxi(history.size()-71,-1),-1):
 		label(list,str(history[index]),row,15 if glass else 14,ink,MONO,HORIZONTAL_ALIGNMENT_LEFT,true)
 
+func _write() -> void:
+	var low := maxf(0.,_stood-BLANK)*LINE_RATE
+	_writing = low<720.
+	page.material.set_shader_parameter("written",low if _writing else 4000.)
+
+## The row that is written the other way round is the one bright thing in the
+## tube. Its light is worked out from where it stands.
+func _light_row() -> void:
+	var lit := Vector4()
+	var at := get_viewport().gui_get_focus_owner()
+	if at is Button and page.is_ancestor_of(at):
+		var box:Rect2 = page.get_global_transform().affine_inverse()*at.get_global_rect()
+		if at.get_parent() is Container:
+			box = box.intersection(page.get_global_transform().affine_inverse()*action_scroller.get_global_rect())
+		var half := box.size*.5
+		if box.has_area(): lit = Vector4(box.position.x+half.x,box.position.y+half.y,half.x,half.y)
+	page.material.set_shader_parameter("chosen",lit)
+
 func _process(dt:float) -> void:
+	if page and is_visible_in_tree():
+		_light_row()
+		_stood+=dt
+		if _writing: _write()
 	if active in ["crt","units","pair"] and is_visible_in_tree() and is_instance_valid(history_scroller):
 		stick_scroll(history_scroller,dt*stick_axis(JOY_AXIS_RIGHT_Y)*590)

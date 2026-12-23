@@ -327,6 +327,8 @@ func _apply() -> void:
 	menu.plain=prefs.contrast
 	menu.film=documents.film
 	console.dead_zone=prefs.dead_zone
+	console.plain=prefs.contrast
+	console.steady=prefs.flash_reduce
 	hud.controls(Keys.names(prefs.keys_map),prefs.contrast,prefs.stay)
 
 	player.sensitivity = prefs.sensitivity
