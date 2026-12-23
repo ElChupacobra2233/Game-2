@@ -17,11 +17,12 @@ is the bearing of somebody who turns their back to an eye, `People.toward(at,poi
 | `lying(parent,who,at,turn)` amos owen sol ora | top of the mattress, under the hip | on the left side, looks along turn, the head to the left of whoever stands behind at turn PI (towards +x at 0). Amos 1.45 m long as he lies, .42 high; Owen 1.05 |
 | `seated(parent,who,at,turn,{"on":"wall"})` owen alice ora sol dell lyle | the top of the seat, or the floor | under a blanket from the crown down. `People.SEAT[who]` is the height of the seat: Owen and Lyle sit on the floor, the others on a chair of .45 |
 | `seated(...,{"on":"bench"})` | the cushion of the truck, under the hip | turned to the window on their left; `"mirror":true` turns them to the right. Cushion .34 over the floor, .50 deep, tilt 6 degrees, back leans 22 |
+| `crouched(parent,"owen",at,turn)` | the floor under his middle | on his knees and heels, .46 wide, .42 deep, .75 high, looks along turn into a wall, his left shoulder in the corner (`"mirror":true`: the right one). Seen from behind: hood, back, two soles |
 | `standing(parent,who,at,turn)` sol lyle | the ground between the feet | Sol 1.87 m, a blanket over his right arm. Lyle 1.73 m with a cap, a lantern in his left hand |
 | `cardigan(parent,at,turn,{"on":"bed"})` | the top of the seat | the woman, bent forward, her left arm goes in under a blanket. `"desk"`: in the dispatcher's chair |
 | `gap(parent,at,turn)` | the floor in the middle of the gap | wool .17 wide and 2.08 high for a gap of .11 x 2.03, seen from +z at 0 |
 | `hem(parent,at,turn)` | the tread, between the slippers | up to 1.0 m, the toes point along turn |
-| `outline(parent,at,turn)` | the floor between the feet | Ora, 1.58 m, looks along turn at whoever is inside |
+| `outline(parent,at,turn)` | the floor between the feet | Ora, 1.58 m, looks along turn at whoever is inside. Only against a light behind her, never where the player's beam reaches her front: she has no face |
 | `bars(parent,at,turn)` | the floor between the feet | Dell, 1.91 m, looks along turn, one forearm up. Bars about .35 before him |
 | `truck(parent,at,turn,{"lamps":3})` | the ground under its middle | 2.0 x 2.6 x 4.95, the nose along turn. `lamps` is the number of a lamp of the place for its one good head lamp, `level` how bright |
 | `wall_phone(parent,at,turn,{"hung":false})` | the middle of its back on the wall | .21 x .27, nodes `Receiver`, `Cord`. `phone.put("hook")`, `"dangling"`, `"taken"` |
@@ -33,6 +34,19 @@ and `sky` say how much of both gets there.
 
 The node breathes by itself: `pace` breaths a minute, `depth` 1. `hush()` stops it, `soak(.8)` wets the cloth.
 
+## From where
+
+Made and looked at so far: Owen in the cupboard, Lyle, Dell at the bars, Ora, the woman by the bed, Amos. All
+others are the plain shapes of the first day (`NEXT.md`). Their good sides:
+
+- `crouched`: from behind and from both sides, close by, in the beam.
+- `standing lyle`: from behind and from the side, 3 m and farther, against a light. His front has no face.
+- `bars`: from the front and half from the side, in the beam. His face is behind the sleeve, a beard and a cap.
+- `cardigan` "bed": from behind and half from behind. The left cuff is open and belongs under the blanket.
+- `lying`: from behind the back and from the foot. The face is towards the wall.
+- `seated` "bench": straight from behind or half from behind (180 and 220 in the clay pictures), as from the
+  driver's seat. From the front or the window one sees that nothing holds the blanket up.
+
 ## Tools
 
 `py` is the Python of `tools/kit/requirements.txt`.
@@ -40,8 +54,15 @@ The node breathes by itself: `pace` breaths a minute, `depth` 1. `hush()` stops 
 | | |
 |---|---|
 | `py tools/town/people/plain.py [name ...]` | plain shapes, right in size and pose |
+| `py tools/town/people/make.py [name ...]` | the real ones: hangs the cloth (kept in `build/people`), puts heads, boots and seams to it, writes the GLB |
+| `py tools/town/people/stuffs.py [name ...]` | the tiles of hair, curls, felt, weave and creases |
 | `py tools/town/people/look.py model.glb out.png [angle ...]` | clay pictures of a model |
 | `tools/town/people/shoot.sh sample_road --dir=OUT "put=standing sol 0,0,10 180" "p=0,1.5,18:a=0,1,10+torch"` | figures in a place that is there already |
 | `godot --headless --path game -s ../tools/town/people/check.gd` | calls everything once and lists the sizes |
 
-`bodies.py` holds the skeletons, `cast.py` who does what, `glb.py` the model file.
+`bodies.py` holds the skeletons, `cast.py` who does what, `clothes.py` the patterns and what is cut for whom,
+`hang.py` the blankets (threads: `cloth.cpp`), `finish.py` fewer triangles, hems and how open every corner lies,
+`glb.py` the model file. `plain.py` writes over the real ones if it is called without names.
+
+Finishes: `cloth_room.gdshader` in the rooms, `cloth_air.gdshader` out in the storm, both with
+`cloth.gdshaderinc`; `contact.gdshader` darkens the ground under somebody, `glow.gdshader` is the lantern.

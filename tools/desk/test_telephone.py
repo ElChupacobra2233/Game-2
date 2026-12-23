@@ -36,7 +36,7 @@ class Telephone(TestCase):
             points, normals, _, _, _ = model.objects["test_coil"]["lead"][0]
             centre = points.reshape((-1, telephone.SIDES, 3)).mean(axis=1)
             np.testing.assert_allclose(centre[0], telephone.RED_JACK if red else telephone.BEIGE_JACK, atol=.0001)
-            np.testing.assert_allclose(centre[-1], [-.138, .079, -.069], atol=.0001)
+            np.testing.assert_allclose(centre[-1], [.138 if red else -.138, .079, -.069], atol=.0001)
             np.testing.assert_allclose(np.linalg.norm(normals, axis=1), 1., atol=.0002)
             self.assertGreaterEqual(points[:, 1].min(), -.00005)
             self.assertLess(np.linalg.norm(np.diff(centre, axis=0), axis=1).max(), .004)
@@ -45,8 +45,9 @@ class Telephone(TestCase):
                 .00384 if red else .00346, atol=.00002
             )
             # Both instruments use a separate articulated lead when off hook.
-            # The desk lead has to end inside the moulded strain relief.
-            with model.node("test_receiver"):
+            # The desk lead has to end inside the moulded strain relief. The
+            # red receiver lies the other way round.
+            with model.node("test_receiver"), model.frame(rot=model.rot_y(np.pi) if red else model.I):
                 telephone.receiver(("ffffff", "resin"), ("ffffff", "trim"), ("ffffff", "tail"))
             tail = np.vstack([part[0] for part in model.objects["test_receiver"]["tail"]])
             tail -= [0., .064, .069]
@@ -79,18 +80,23 @@ class Telephone(TestCase):
             caps.flatten(again)
             self.assertEqual(again.read_bytes(), caps.MODEL.read_bytes())
 
-    def test_log_clearance(self):
-        # Project the actual scarlet coil into the coordinate system of
-        # the clip board. Even its upper-right curled leaf stays clear.
+    def test_lead_clearance(self):
+        # The scarlet coil lies in the open on the right of its set, clear of
+        # the foot of the lamp and of the line cord behind it.
         with model.node("desk_lead"), model.frame((.314,.7605,.349),model.rot_y(-.632)):
             telephone.spring(True, ("ffffff", "lead"))
         wire = model.objects["desk_lead"]["lead"][0][0]
-        local = (wire-[.012,.7602,.142]) @ model.rot_y(.225)
-        return_distance = np.max(np.abs(local)-[.112,.025,.145],axis=1)
-        self.assertGreater(return_distance.min(),.007)
+        self.assertGreater(np.hypot(wire[:,0]-.691,wire[:,2]+.14).min(),.102+.05)
+        line = np.array([(.379,.260),(.416,.184),(.498,.137),(.588,.106)])
+        for a, b in zip(line,line[1:]):
+            along = np.clip((wire[:,[0,2]]-a)@(b-a)/np.sum((b-a)**2),0.,1.)[:,None]
+            self.assertGreater(np.linalg.norm(wire[:,[0,2]]-a-along*(b-a),axis=1).min(),.05)
         self.assertGreater(wire[:,1].min(),.76019)
         self.assertLess(wire[:,1].min(),.761)
         self.assertLess(wire[:,2].max(),.498)
+        # All of it is in the picture from the chair, see game/duty/view.gd.
+        eye = (wire-[0.,1.015,1.095]) @ model.rot_x(-.061)
+        self.assertLess((eye[:,0]/-eye[:,2]).max(),np.tan(np.radians(44.5)*.5)*16./9.)
         # Check the entire outside of the coil from its socket collar, not
         # just its centreline. Every turn must stay outside the housing.
         local = (wire-[.314,.7605,.349]) @ model.rot_y(-.632)

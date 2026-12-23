@@ -145,3 +145,27 @@ place_power={
 - (K) A place makes `light = PlaceLight.new(self,"res://town/<id>")` in `build()`, calls `light.dress(node)` for its model and `light.close()` in `leave()`. `dress` puts everything on layer 1024. One light at a time: `close()` of the old place has to run before `build()` of the next.
 - (K) `game/tests/rehearsal_test.gd` fails for a spatial shader that is not drawn before the title. The seven `game/town/place_*.gdshader` need to be drawn once in `game/world/rehearsal.gd` (they compile in one to three seconds each on a slow card) or be excepted there.
 - (K) Shared finishes lie in `game/town/finishes`, written by `tools/kit/sheets.py`. Do not edit them by hand.
+
+## Story engine as it runs (S = builder of story.gd, 18:57 UTC, commit f784b08)
+- (S) A line that was spoken or skipped is reported by `finish_take(id)` alone. The ids come from `line`, `takes(scene)` and `lines.json` (`t_<scene>_<n>`, or the old name of a borrowed recording). `act("heard:...")` from outside is ignored. Reason: only the engine knows which line was the last.
+- (S) New signal `hush(scenes)`: these scenes stop at once and leave the dialogue queue, the others stay, nothing is reported. With it the open town needs no `dialogue.clear()` when a receiver goes up or down. Reason: he is cut off when she obeys "Put it down.", and what was lost is said again after half a second.
+- (S) `act("begin")` only wakes the engine after a new night or a load. The story hears "begin" once for a new night, and after a load only if the save was made in the middle of its own work (a mark step). Everything that was going on (speech, bells, jumps, answers) goes on by itself. Reason: a begun step must not ask for everything twice (second bridge, minutes twice).
+- (S) Both receivers are down after a load, so an open call reaches the story as `hangup`, and it rings again.
+- (S) `restored_speech(queue, log)` gives back whatever was being said, from the line that broke off, also when the saved queue is empty (retry points).
+- (S) SPEAKER does something only when the story has an answer to `use:speaker`. Then `hands_free` becomes true and the call ends without `hangup`. Please lay the receiver down in the same moment, before the next `dialogue.tick()`. Reason: his first line on the loudspeaker would start in the receiver.
+- (S) `offered` is empty while the player is in another place than the one where the answers were offered. Reason: nobody answers through a wall.
+- (S) Bells ring while the player is in the station or the yard. `ring()` for a receiver that is up already counts as answered.
+- (S) Key T: event `help`, then the hints of the place, then those of the story. No word and no goal, or a hint `""`, gives `effect("pipe")`. Unasked help after 45 and 120 seconds only speaks a hint. Reason: otherwise a step that waits for key T solves itself.
+- (S) When something the player does brings the story to its next step, whoever was still asking for it breaks off (`hush`). `say()` of a place waits until the one before is done. `quiet()` breaks off whoever speaks.
+- (S) `second_hand()` is where the second hand of every clock points: it stands at 50 and trembles between two clacks. Please never tremble with `time`. Reason: sound and storm start over when time goes back.
+- (S) `run_clock(true)`: the hands run round to 06:50 in 12 seconds (`time` rushes through three hours, `effect("clack")` at every quarter), `night.dawn` goes 0..1, `rain` goes to 0, three seconds later the event `clock:dawn`, then real seconds. Whatever ticks by the second must look at `night.jumping()`.
+- (S) `night.water` (0..1) rises with the clocks by itself until 03:05. Setting it takes it over. `state.water` stays the old reading in metres for the storm, `state.stood` is what can be seen of it.
+- (S) `state.sheet` = rows `{id,name,from,time}`, `state.pad` = rows `{text,at,done}`, `state.pins` = areas in the order they were pinned, `state.pin` the last. `state.works` does not exist: what the engine is busy with lies beside `state` in `night.works`.
+- (S) The clock starts at 23:47 as in the old nights (`time` 0). Reason: wall clock, punch clock, date on the monitor and stamps all count from there. The only thing a later start would bring is the faint tick of the desk clock before 00:03 (one condition in sound.gd).
+- (C) 19:06: environment for tests: `HWH_PLAIN_PLACES=1` puts a gray room with one box per event in the place of every real one (`town/blank/plain.gd`; `place.open_steps()` says what is to do now), `HWH_NIGHT=<path>` another story, `HWH_OLD_NIGHTS=1` the two old nights on the title.
+- (C) 19:06: `place.expect(id)`: say where she is heading and that place loads while she is still on the road. `town.took[id]` = the seconds each place took. `place.light_at` (Transform3D, local) while somebody else holds the lamp.
+- (C) 19:06: every `effect(id)` that comes while she is away asks `place.cue(id)` first. True means the place has made the sound.
+- (C) 19:06: `state.barred` is obeyed by the host: every way to the station stays shut and rattles, the place does nothing for it.
+- (C) 19:06: a goal may name a key as `{use} {light} {help} {replay} {goal} {hurry}`; the screen puts in the key or the button.
+- (C) 19:06: sounds of a place that do not lie in `sound/town/<place>/` are taken from `sound/town/common/`.
+- (C) 19:06: `state.second_hand` and `state.dawn` (0 to 1) are in what `station.sync` and `storm.sync` get. With `dawn` the panes of the storm turn gray. Whoever has the pane of the south door can read the same.

@@ -39,6 +39,7 @@ const CODA_LINES := "res://sound/coda/%s.ogg"
 const LINES := "res://sound/vo/%s.ogg"
 const CAMPAIGN_LINES := "res://sound/campaign/vo/%s.ogg"
 const TOWN_LINES := "res://sound/town/vo/%s.ogg"
+const TOWN_SCRIPT := "res://town/lines.json"
 const TOWN_TAKES := "res://sound/town/vo/takes.json"
 const CAMPAIGN_SCRIPT := "res://campaign/lines.json"
 const MAX_EFFECTS := 20
@@ -87,7 +88,12 @@ var far := preload("res://sound/far_end.gd").new()
 var there := preload("res://sound/out_there.gd").new()
 var _home := 1.	# None of the room is heard in a place.
 var _takes = null
+var _made_for := {}
+var _cues := {}
+var _reading := {}	# Seconds that the words in brackets need.
+var aboard := 0		# How many sit in the truck with her.
 var _shaking := 0.
+var _act := ""
 var _handset := AudioStreamPlayer.new()
 # The visitor reuses a single moving source. The two halves share a timeline,
 # including when the listener ends the peephole view during the silence.
@@ -285,7 +291,7 @@ func drain() -> void:
 	await tree.process_frame
 
 func _exit_tree() -> void:
-	for channel in ["shoulder", "horn", "wall", "set", "there", "sky", "wire", "speech", "room", "weather", "output"]:
+	for channel in ["dash", "seat", "held", "cans", "shoulder", "horn", "wall", "set", "there", "sky", "wire", "speech", "room", "weather", "output"]:
 		if _buses.has(channel) and _index(channel) > 0:
 			AudioServer.remove_bus(_index(channel))
 	_buses.clear()
@@ -341,7 +347,7 @@ func _loop(id: String, file: String, at := Vector3.INF, reach := 1.0, offset := 
 	_tracks[id] = player
 
 func _mix(id: String, gain: float, delta: float) -> void:
-	gain *= _presence * (1. if id == "title" else _home)
+	gain *= _presence * (1. if id == "title" else _home * there.left(id))
 	if _tracks.has(id):
 		var player = _tracks[id]
 		var previous: float = player.volume_linear
@@ -502,7 +508,7 @@ func sync(state: Dictionary) -> void:
 		var listening: bool = state.get("clock_heard", false)
 		if now >= 960.0 and int(now) != int(_last_time) and not state.get("hurried", false) and \
 				_listener().distance_to(CLOCK) < (3.4 if listening else 2.45):
-			_shot("tick", 0.9 if listening else 0.079, CLOCK, 1.12, 1.05 if int(now) % 2 == 0 else 0.95, "weather")
+			_shot("tick", (0.9 if listening else 0.079) * there.left("clock"), CLOCK, 1.12, 1.05 if int(now) % 2 == 0 else 0.95, "weather")
 	_pass_car(-1.0 if title else state.get("patrol_elapsed", -1.0), state.get("patrol_position", Vector3.ZERO))
 	_score.sync(state)
 	_service = state.get("campaign", false) and not title
@@ -536,6 +542,8 @@ func sync(state: Dictionary) -> void:
 	_shaking = hand
 	var night: Dictionary = state.get("context", {})
 	there.pipe.on = state.has("place") and not title
+	aboard = night.get("aboard", []).size() if night.get("aboard", []) is Array else 0
+	_finale(night.get("finale", "") if there.pipe.on else "")
 	there.pipe.fixed = state.get("pipe_fixed", night.get("pipe_fixed", false))
 	there.pipe.box = there.yard and night.get("box", "") == "lifted"
 	there.pipe.still = there.pipe.on and not there.away and night.get("finale", "") in ["shut", "still"]
@@ -609,10 +617,15 @@ func voice(id: String, who := "", channel := "", last := true) -> float:
 	stop_memory()
 	_stop_detail()
 	stop_voice(who == "Voice")
-	var way: Dictionary = there.route(channel) if channel != "" else {}
+	var way: Dictionary = there.route(channel, recorded_for(id)) if channel != "" else {}
 	if who == "Voice":
 		there.pipe.begins(id, way if way else there.route("phone"), last, said(id))
 	var path := take_path(id)
+	var cue := cue_of(id)
+	if cue != "" and not ResourceLoader.exists(path):
+		if there.ABOUT.has(cue):
+			return maxf(there.about(cue), _reading.get(id, 0.))
+		path = there.on_the_wire(cue)
 	if not ResourceLoader.exists(path):
 		# The lines of that night are recorded last. Until then they are read.
 		if not id.begins_with("t_"):
@@ -659,16 +672,26 @@ func voice(id: String, who := "", channel := "", last := true) -> float:
 	else:
 		_carrier = 0.39
 		_spooling = 0.0
+	var scene := id.trim_prefix("t_").left(id.trim_prefix("t_").rfind("_"))
 	if _speech == _handset:
-		_handset.bus = there.bus(way.bus) if way else _buses.speech
+		_handset.bus = there.bus("held" if there.out_of_both(scene) else way.bus) if way else _buses.speech
+		_handset.volume_linear = (.55 if there.out_of_both(scene) else way.gain) if way else 1.
 	_speech.stream = recording
-	_speech.play()
+	if way and there.beside(way, recording, scene):
+		# Two players of one recording have to begin in the same block of the mixer.
+		AudioServer.lock()
+		_speech.play()
+		there.beside_starts()
+		AudioServer.unlock()
+	else:
+		_speech.play()
 	var duration := recording.get_length()
 	if id == "self_0" and _receiver == "red":
 		# Waiting before answering must not spoil the three-second gap.
 		_live_warning = true
 		_silence = maxf(_silence, duration + 4.6)
-	return duration
+	# What stands in brackets has to be read as well.
+	return maxf(duration, _reading.get(id, 0.)) if cue != "" else duration
 
 ## How long the recording of a line is, for somebody else who plays it.
 func length(id: String) -> float:
@@ -683,6 +706,57 @@ func said(id: String) -> float:
 		var listing = JSON.parse_string(FileAccess.get_file_as_string(TOWN_TAKES)) if FileAccess.file_exists(TOWN_TAKES) else {}
 		_takes = listing if listing is Dictionary else {}
 	return float(_takes.get(id, _takes.get(id.trim_prefix("t_"), {})).get("said", 0.))
+
+## What a line of the new night was recorded for: "phone", "door", "local" ...
+## Everything older was made for a receiver.
+func recorded_for(id: String) -> String:
+	if _made_for.is_empty():
+		_made_for[""] = ""
+		var script = JSON.parse_string(FileAccess.get_file_as_string(TOWN_SCRIPT)) if FileAccess.file_exists(TOWN_SCRIPT) else {}
+		if script is Dictionary:
+			for scene in script:
+				for i in script[scene].size():
+					var row: Dictionary = script[scene][i]
+					var line: String = row.get("id", "t_%s_%d" % [scene, i])
+					_made_for[line] = row.get("channel", "")
+					if row.get("cue", "") != "":
+						_cues[line] = row.cue
+						_reading[line] = clampf(str(row.get("text", "")).length() / 19., 1.5, 5.)
+	return _made_for.get(id, "phone")
+
+## The name of the sound that stands in square brackets in this line, or "".
+func cue_of(id: String) -> String:
+	if not id.begins_with("t_"):
+		return ""
+	recorded_for(id)
+	return _cues.get(id, "")
+
+## The rain stops, and what is left is a clock that goes. Then nothing is.
+func _finale(now: String) -> void:
+	if now == _act:
+		return
+	_act = now
+	if now == "dawn":
+		only("clock", 7.)
+	elif now == "black":
+		only("", 2.5)
+	elif there._still > 0.:
+		back(5.)
+
+## See out_there.gd. What is heard while the screen is black, in seconds.
+func travel(way: String) -> float:
+	return 0. if _stopped else there.travel(way)
+
+func bridge_goes(seconds := 9.) -> void:
+	if not _stopped:
+		there.bridge(seconds)
+
+## Down to one remaining sound, and back.
+func only(what: Variant = "", seconds := 4.) -> void:
+	there.only(what, seconds)
+
+func back(seconds := 6.) -> void:
+	there.back(seconds)
 
 func _muffle(on: bool) -> void:
 	# The visitor is mixed on the recording, distance and all. The whisper
@@ -700,6 +774,7 @@ func stop_voice(he_goes_on := false) -> void:
 	if not he_goes_on:
 		there.pipe.ends()
 	_speech.stop()
+	there.alone_again()
 	_speech = _handset
 	if _muffled:
 		_muffle(false)
@@ -1025,6 +1100,14 @@ func fx(id: String, instrument := "") -> void:
 			_shot(_take(surface, 3 if surface == "runner" else 4), 0.28, Vector3.INF, 1.0, natural)
 		"clack":
 			there.clack()
+		"radio_key", "radio_off", "blanket_unfold", "blanket_lay", "cup_down":
+			there.strike(load(there.COMMON % id), Vector3.INF, .30)
+		"bridge":
+			bridge_goes()
+		"only_rain", "only_clock", "only_pipe", "only_nothing":
+			only(id.trim_prefix("only_").replace("nothing", ""))
+		"only_back":
+			back()
 		"pipe":
 			# He is asked and says nothing. Only the pipe behind him knocks.
 			there.pipe.once(there.route("radio" if there.away else ("phone" if _receiver != "" else "speaker")))

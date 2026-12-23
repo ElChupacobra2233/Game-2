@@ -34,9 +34,9 @@ CORNER = .16			# Metres between two corners that keep light.
 
 
 class Fixture:
-    def __init__(self, shop, name, at, yaw, moves, casts, states, parent, corner, density):
+    def __init__(self, shop, name, at, yaw, moves, casts, states, parent, corner, density, seen=True):
         self.shop, self.name, self.at, self.yaw, self.moves, self.casts = shop, name, tuple(map(float, at)), yaw, moves, casts
-        self.states, self.parent, self.corner, self.density, self.parts = states, parent, corner, density, {}
+        self.states, self.parent, self.corner, self.density, self.parts, self.seen = states, parent, corner, density, {}, seen
 
     def add(self, stock, *meshes):
         """Put shapes in, all of one stock. Gives the fixture back, so calls can follow."""
@@ -49,6 +49,24 @@ class Fixture:
         return self.shop.fixtures[self.parent].world(mesh) if self.parent else mesh
 
 
+def other(path):
+    """The shapes in a model file of somebody else, as one mesh."""
+    data = Path(path).read_bytes()
+    size = struct.unpack("<I", data[12:16])[0]
+    told, rest = json.loads(data[20:20+size]), data[28+size:]
+    kinds = {5126: "<f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}
+    def read(i):
+        a = told["accessors"][i]; v = told["bufferViews"][a["bufferView"]]
+        wide = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]
+        return np.frombuffer(rest, kinds[a["componentType"]], a["count"]*wide, v.get("byteOffset", 0)+a.get("byteOffset", 0)).reshape(-1, wide)
+    parts = []
+    for node in told["nodes"]:
+        if "mesh" not in node: continue
+        for p in told["meshes"][node["mesh"]]["primitives"]:
+            parts.append(Mesh(read(p["attributes"]["POSITION"])+np.array(node.get("translation", [0, 0, 0])), read(p["attributes"]["NORMAL"]), read(p["indices"]).reshape(-1, 3)))
+    return join(parts)
+
+
 class Shop:
     def __init__(self, place, density=128.):
         self.place, self.density = place, density
@@ -59,12 +77,13 @@ class Shop:
         self.stocks[name] = what
         return name
 
-    def fixture(self, name, at=(0, 0, 0), yaw=0., moves=False, casts=True, states=None, parent=None, corner=CORNER, density=None):
+    def fixture(self, name, at=(0, 0, 0), yaw=0., moves=False, casts=True, states=None, parent=None, corner=CORNER, density=None, seen=True):
         """states: names of the states of the place in which it is there, None for all.
         casts=False: throws no traced shade, for things that are carried away. corner: metres
-        between two corners that keep light. density: pixels of light for each metre."""
+        between two corners that keep light. density: pixels of light for each metre.
+        seen=False: only shades the traced light, like a person whose model comes later."""
         if name in self.fixtures: return self.fixtures[name]
-        fx = Fixture(self, name, at, yaw, moves, casts, (states,) if isinstance(states, str) else states, parent, corner, density or self.density)
+        fx = Fixture(self, name, at, yaw, moves, casts, (states,) if isinstance(states, str) else states, parent, corner, density or self.density, seen)
         self.fixtures[name] = fx
         return fx
 
@@ -116,7 +135,7 @@ class Shop:
             piece["owner"] = np.full(len(pick), ids.index(piece["stock"]))
             count += len(pick)
             piece["uv2"] = np.stack([-(piece["first"]+1.), np.zeros(len(m.p))], 1)
-        self._write(name, pieces, known)
+        self._write(name, [p for p in pieces if p["fx"].seen], known)
         points = np.concatenate(points) if points else np.zeros((0, 6))
         # For the tracer.
         P, N, T, S, UV, F, C, M, base = [], [], [], [], [], [], [], [], 0
@@ -147,7 +166,7 @@ class Shop:
                  down=np.array([c.down for c in all_charts]).reshape(-1, 3), out=np.array([c.out for c in all_charts]).reshape(-1, 3),
                  size=np.array([c.size for c in all_charts]).reshape(-1, 2), shape=np.array([c.shape for c in all_charts]).reshape(-1, 2),
                  at=np.array([c.at for c in all_charts]).reshape(-1, 2), chart_stock=chart_stock, chart_mask=chart_mask, point_mask=point_mask, digest=digest)
-        total = sum(len(p["mesh"].t) for p in pieces)
+        total = sum(len(p["mesh"].t) for p in pieces if p["fx"].seen)
         self.total = total
         if not quiet:
             worst = {}

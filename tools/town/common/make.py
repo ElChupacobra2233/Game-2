@@ -21,6 +21,7 @@ import soundfile as sf
 from scipy import signal
 
 import dsp as d
+import field
 import town
 import wire
 
@@ -439,7 +440,7 @@ def hinge(x, at, seconds, strength, low=160, high=310):
     creak(x, at, seconds, strength, low, high)
 
 
-@sound("door_wood_open", "a thumb latch, a panel door that comes off its stop, one hinge that wants oil", None, -7.)
+@sound("door_wood_open", "a thumb latch, a panel door that comes off its stop, one hinge that wants oil", None, -9.)
 def door_wood_open():
     x = d.zero(1.5)
     latch(x, .01, .34)
@@ -449,7 +450,7 @@ def door_wood_open():
     return hall(x, .45, .14)
 
 
-@sound("door_wood_shut", "the panel meets the stop, the latch falls in, the frame rattles once", None, -5.)
+@sound("door_wood_shut", "the panel meets the stop, the latch falls in, the frame rattles once", None, -7.5)
 def door_wood_shut():
     x = d.zero(1.1)
     slide(x, 0., .30, .035, 160, 1300, 24.)
@@ -459,7 +460,7 @@ def door_wood_shut():
     return hall(x, .5, .20)
 
 
-@sound("door_iron_open", "a lever the length of a hand, a steel leaf that comes away from its frame, a dry hinge", None, -6.)
+@sound("door_iron_open", "a lever the length of a hand, a steel leaf that comes away from its frame, a dry hinge", None, -8.)
 def door_iron_open():
     x = d.zero(2.4)
     struck(x, .01, .55, [420, 910, 1570, 2480], .034, 600, 5200, 130.)
@@ -469,7 +470,7 @@ def door_iron_open():
     return hall(x, 1.3, .26, 1900.)
 
 
-@sound("door_iron_shut", "a steel leaf falls into its frame, the lever drops, the building answers", None, -4.)
+@sound("door_iron_shut", "a steel leaf falls into its frame, the lever drops, the building answers", None, -7.)
 def door_iron_shut():
     x = d.zero(2.6)
     slide(x, 0., .34, .05, 200, 1700, 30.)
@@ -491,7 +492,7 @@ def door_screen_open():
     return hall(x, .35, .10)
 
 
-@sound("door_screen_shut", "the spring pulls it back: a slap, and two smaller ones", None, -6.)
+@sound("door_screen_shut", "the spring pulls it back: a slap, and two smaller ones", None, -8.5)
 def door_screen_shut():
     x = d.zero(1.1)
     for at, strength in [(.02, 1.), (.145, .38), (.232, .15)]:
@@ -501,7 +502,7 @@ def door_screen_shut():
     return hall(x, .35, .12)
 
 
-@sound("door_push", "the bar of a school door, two leaves that give, air behind them", None, -6.)
+@sound("door_push", "the bar of a school door, two leaves that give, air behind them", None, -8.)
 def door_push():
     x = d.zero(2.2)
     struck(x, .01, .62, [290, 640, 1180, 1990], .04, 400, 4200, 120.)
@@ -511,7 +512,7 @@ def door_push():
     return hall(x, 1.6, .34, 1700.)
 
 
-@sound("door_school_shut", "two leaves swing past each other and come to rest in a long corridor", None, -5.)
+@sound("door_school_shut", "two leaves swing past each other and come to rest in a long corridor", None, -7.5)
 def door_school_shut():
     x = d.zero(2.6)
     struck(x, .05, 1., [78, 147, 265, 441, 730], .10, 100, 1700, 58., .8)
@@ -531,7 +532,7 @@ def bolt():
     return hall(x, .9, .24, 2100.)
 
 
-@sound("gate", "a gate of bars rolls along its rail and runs into the wall", None, -4.)
+@sound("gate", "a gate of bars rolls along its rail and runs into the wall", None, -7.)
 def gate():
     x = d.zero(3.6)
     struck(x, .01, .40, [390, 870, 1600, 2640], .04, 500, 5200, 110.)
@@ -555,6 +556,453 @@ def lock_turn():
     return hall(x, .5, .12)
 
 
+# The truck --------------------------------------------------------------------------------
+# Only what is heard in the dark between two places. The drive itself belongs to the ride.
+
+def engine(rpm, load, rough=.2):
+    """Eight cylinders, no two of them alike, and an exhaust that ends under the floor."""
+    t = np.arange(len(rpm))/d.SR
+    fires = np.flatnonzero(np.diff(np.floor(np.cumsum(rpm)/60*4/d.SR)) > 0)
+    own = [1., .78, .93, .70, .97, .83, .88, .64]
+    k = d.ticks(.15)
+    beats = []
+    for _ in range(5):
+        beat = d.wave(k, 57*(1. + .4*np.exp(-60*k)))*np.exp(-k*31) + .6*d.wave(k, d.random(112, 121))*np.exp(-k*42)
+        beats.append((beat + .34*d.noise(k, 170, 1100)*np.exp(-k*64))*d.ramp(k, .0015, .03))
+    x = d.zero(len(rpm)/d.SR + .2)
+    for n, i in enumerate(fires):
+        d.add(x, beats[n % 5], i/d.SR + d.random(0., .0022), own[n % 8]*load[i]*d.random(1. - rough, 1. + rough))
+    x[:len(t)] += .045*d.noise(t, 160, 1500)*load*rpm/900.  # Fan and tappets.
+    return x
+
+
+def crank(x, at, seconds, first, last, strength=.30):
+    """The starter pulls the engine over one compression after another."""
+    struck(x, at, .34, [176, 402, 1290, 2210], .020, 260, 3800, 150., .2)
+    t = d.ticks(seconds)
+    push = .5 - .5*np.cos(2*np.pi*np.cumsum(d.shape(t, [0., seconds], [first, last]))/d.SR)
+    pitch = 236*(1. - .27*push)*d.shape(t, [0., .06, seconds], [.3, 1., 1.05])
+    whine = sum(np.sin(2*np.pi*np.cumsum(pitch*n)/d.SR + n)/n**.75 for n in (1, 2, 3, 5, 7))
+    whine = d.band(whine*(.5 + .5*push) + d.noise(t, 260, 1900)*(.3 + .5*push), 150, 2300)
+    whine += 1.6*push**5*d.noise(t, 45, 170)
+    d.add(x, whine*d.ramp(t, .012, .05), at + .02, strength)
+
+
+@sound("door", "the door of an old county truck: the button, the hinge, rain on the tin while it is open, the slam, the glass shakes in it", None, -5.)
+def truck_door():
+    x = d.zero(1.7)
+    struck(x, .01, .40, [330, 760, 1490, 2310], .014, 500, 5200, 190.)
+    struck(x, .055, .30, [205, 480, 1130], .03, 260, 3000, 110.)
+    hinge(x, .10, .42, .085, 148, 236)
+    for _ in range(52):
+        struck(x, d.random(.08, .73), .045*d.random(.25, 1.), np.array([410, 930, 1720, 2950])*d.random(.7, 1.4), .007, 700, 6500, 380.)
+    struck(x, .74, 1., [64, 97, 158, 246, 402, 655], .060, 90, 2100, 62., .85)
+    struck(x, .752, .40, [520, 1180, 1960, 3240], .018, 800, 6000, 170.)
+    for n in range(6):
+        struck(x, .79 + .022*n + d.random(0., .006), .15*.74**n, [880, 1730, 2600], .008, 700, 4800, 260.)
+    return hall(x, .16, .16, 1800.)
+
+
+@sound("engine_start", "a tired starter turns, gives up, turns again, and the engine catches, runs up and settles", None, -6.)
+def engine_start():
+    x = d.zero(5.2)
+    crank(x, .0, .62, 5.6, 7.4)
+    struck(x, .64, .10, [610, 1370, 2450], .03, 500, 4200, 90.)
+    crank(x, .86, .84, 6.0, 9.0)
+    t = d.ticks(3.7)
+    rpm = d.shape(t, [0., .16, .30, .62, 1.05, 1.7, 2.3, 3.7], [210, 420, 330, 1480, 1160, 800, 690, 690])
+    load = d.shape(t, [0., .10, .26, .60, 1.05, 1.7, 2.3, 3.7], [0., .8, .55, 1.15, .72, .60, .56, .56])*d.ramp(t, .02, 1.5)
+    d.add(x, engine(rpm*d.contour(t, 5., .97, 1.03), load, .34), 1.42, .62)
+    return hall(x, .2, .18, 1500.)
+
+
+@sound("engine_off", "the key: the engine runs on for a breath, shakes the truck and is gone; the hot pipe ticks in the rain", None, -7.)
+def engine_off():
+    x = d.zero(5.)
+    t = d.ticks(1.06)
+    rpm = d.shape(t, [0., .30, .52, .80, 1.06], [690, 690, 470, 250, 90])
+    load = d.shape(t, [0., .30, .34, .70, .98, 1.06], [.56, .56, .38, .62, .46, 0.])*d.ramp(t, .03, .02)
+    d.add(x, engine(rpm, load, .3), 0., .62)
+    struck(x, .295, .20, [940, 1880, 3150], .010, 900, 6200, 300.)
+    for at, strength in [(.93, .75), (1.07, .46), (1.19, .22)]:  # On its springs.
+        struck(x, at, strength, [34, 51, 88, 143], .075, 40, 420, 40., .5)
+    struck(x, 1.10, .07, [310, 640, 1450], .03, 300, 2600, 90.)
+    for at, strength in [(1.72, .085), (2.36, .060), (3.31, .070), (4.42, .045)]:
+        struck(x, at, strength, np.array([2380, 3910, 5230])*d.random(.94, 1.04), .013, 1800, 7000, 420.)
+    return hall(x, .2, .16, 1600.)
+
+
+# Far off, and small things -----------------------------------------------------------
+
+def over_water(x, lo, hi, seconds=2.6, level=.5):
+    """A kilometre of wet air and the slope on the other side."""
+    return hall(d.wet(d.band(x, lo, hi, 2), .33, .26), seconds, level, min(hi, 1500.), .11)
+
+
+@sound("bridge_bell", "the bell of a rail crossing a kilometre away, fourteen strokes, the wind takes two of them", None, -9.)
+def bridge_bell():
+    x = d.zero(8.6)
+    for n in range(14):
+        t = d.ticks(1.1)
+        d.add(x, field.crossing_bell(t, -96. + 7.*(n % 2)), .02 + .47*n, .8 + .2*(n % 2))
+    t = np.arange(len(x))/d.SR
+    return over_water(x*d.contour(t, .7, .22, 1.), 420, 2100, 2.2, .45)
+
+
+@sound("siren_rise", "a fire siren with one motor: it winds up, holds, and runs down, a kilometre away", None, -9.)
+def siren_rise():
+    t = d.ticks(8.4)
+    turn = d.shape(t, [0., .5, 1.3, 2.4, 3.6, 4.4, 5.6, 7., 8.4], [40, 150, 330, 452, 487, 478, 340, 190, 90])
+    turn *= d.contour(t, 3., .994, 1.006)
+    phase = 2*np.pi*np.cumsum(turn)/d.SR
+    chop = np.tanh(2.2*np.sin(phase)) + .34*np.sin(2*phase + .6) + .18*np.sin(3*phase)
+    chop *= (turn/487)**1.5
+    chop += .05*d.noise(t, 260, 1500)*(turn/487)**2
+    return over_water(chop*d.contour(t, .8, .5, 1.)*d.ramp(t, .4, 1.6), 170, 1250, 3., .55)
+
+
+@sound("bridge_crash", "timber and rails that go one after the other for four seconds, and then only the river", None, -7.)
+def bridge_crash():
+    x = d.zero(8.)
+    at = .05
+    for n in range(23):  # It gives slowly, then all at once, then the rest.
+        big = np.exp(-((at - 1.9)/1.1)**2)
+        struck(x, at, .25 + .85*big*d.random(.6, 1.), np.array([54, 88, 141, 230, 377, 610])*d.random(.8, 1.25), .10 + .12*big, 60, 900, 24., .8*big)
+        at += d.random(.07, .34)*(1.4 - .9*big)
+    t = d.ticks(3.4)
+    groan = np.maximum(0., d.wave(t, 71*(1. + .25*d.contour(t, 1.6, -1., 1.))))**3
+    d.add(x, d.norm(d.band(groan, 60, 620))*np.sin(np.pi*t/3.4).clip(0)**1.4, .1, .32)
+    t = d.ticks(5.6)  # The river takes it.
+    d.add(x, d.noise(t, 70, 700, 1)*d.shape(t, [0., .5, 1.6, 5.6], [0., 1., .5, 0.])*d.contour(t, 5., .5, 1.), 1.7, .34)
+    return over_water(x, 38, 760, 3.4, .6)
+
+
+@sound("radio_key", "her thumb on the key of the radio: a rubber cap, a contact, the carrier opens for a moment", None, -8.)
+def radio_key():
+    x = d.zero(.46)
+    struck(x, .004, .5, [820, 1640, 2700], .008, 500, 4200, 260.)
+    struck(x, .021, 1., [1480, 2660, 4300], .006, 1400, 7600, 420.)
+    t = d.ticks(.26)
+    d.add(x, d.band(np.tanh(1.6*d.noise(t, 420, 3400)), 340, 3300)*np.exp(-t*15)*d.ramp(t, .003, .05), .045, .26)
+    return x
+
+
+@sound("radio_off", "the key comes up, and the carrier falls shut", None, -9.)
+def radio_off():
+    x = d.zero(.36)
+    t = d.ticks(.075)
+    d.add(x, d.band(np.tanh(1.6*d.noise(t, 420, 3400)), 340, 3300)*d.ramp(t, .002, .004), .004, .34)
+    struck(x, .082, .8, [1310, 2380, 3900], .007, 1200, 6400, 380.)
+    struck(x, .10, .3, [760, 1500], .008, 500, 3600, 280.)
+    return x
+
+
+@sound("blanket_unfold", "a heavy wool blanket: taken up, opened twice in the air, laid down", None, -10.)
+def blanket_unfold():
+    x = d.zero(2.9)
+    slide(x, .02, .42, .20, 300, 3400, 26.)
+    for at, strength in [(.52, 1.), (1.12, .72)]:
+        t = d.ticks(.46)
+        flap = d.noise(t, 90, 780, 1)*d.shape(t, [0., .05, .12, .24, .46], [0., .5, 1., .35, 0.])
+        flap += .30*d.noise(t, 700, 3600, 1)*d.shape(t, [0., .08, .14, .30, .46], [0., .6, 1., .2, 0.])
+        d.add(x, flap*d.contour(t, 40., .5, 1.), at, .55*strength)
+    slide(x, 1.72, .85, .16, 220, 2600, 13.)
+    t = d.ticks(.3)
+    d.add(x, d.noise(t, 60, 340)*np.exp(-t*15)*d.ramp(t, .02, .1), 1.80, .34)
+    return x
+
+
+@sound("blanket_lay", "folded wool is put down on canvas", None, -13.)
+def blanket_lay():
+    x = d.zero(.8)
+    slide(x, .0, .30, .12, 260, 2600, 18.)
+    t = d.ticks(.34)
+    d.add(x, d.noise(t, 60, 420)*np.exp(-t*17)*d.ramp(t, .012, .1), .22, .5)
+    slide(x, .30, .34, .08, 300, 2400, 16.)
+    return x
+
+
+@sound("cup_down", "a china cup is set down upside down on wool, its rim first", None, -12.)
+def cup_down():
+    x = d.zero(.6)
+    struck(x, .01, .5, [1180, 2470, 3910], .020, 900, 5200, 260.)
+    struck(x, .075, .9, [1140, 2390, 3830], .034, 700, 4200, 220., .1)
+    slide(x, .08, .12, .03, 400, 2600, 30.)
+    return x
+
+
+# What is heard over the red line ----------------------------------------------------------
+# The bracketed sounds of lines.json, by their cue. They lie on the same wire as the voices.
+
+def wire_(x, hiss=.010, seconds=9.):
+    """A carbon capsule and nine kilometres of wire. After so many seconds she has heard enough."""
+    x = x[:round(seconds*d.SR)]
+    t = np.arange(len(x))/d.SR
+    x = d.norm(d.band(x, 240, 3700, 3))
+    x = np.tanh(.42*x)/.42
+    return (x + 4.*hiss*d.noise(t, 300, 3300))*d.ramp(t, .03, .16)
+
+
+def lapping(t, strength=1., often=2.1):
+    """Water that stands in a room and cannot get out."""
+    x = .55*d.noise(t, 300, 1700)*d.contour(t, often, 0., 1.)**2 + .8*d.noise(t, 90, 460)*d.contour(t, 1.2, .1, .8)
+    for _ in range(max(1, round(t[-1]*1.7))):
+        k = d.ticks(.13)
+        d.add(x, d.wave(k, d.random(430, 980)*(1. + .8*k/.13))*np.exp(-k*32)*d.ramp(k, .004, .03), d.random(0., max(.1, t[-1] - .2)), d.random(.25, .8))
+    return x*strength
+
+
+def humming(t, pitch):
+    """A transformer under water."""
+    x = sum(d.wave(t, pitch*n, n*.7)*a for n, a in ((2, 1.), (3, .30), (4, .62), (6, .34), (8, .20), (10, .12)))
+    return x*(1. + .16*d.contour(t, 7., -1., 1.)) + .16*d.noise(t, 500, 2600)*np.maximum(0., d.wave(t, pitch*2))**3
+
+
+@sound("line/hum", "red line: water in the switch room, a transformer below it", None, -13.)
+def line_hum():
+    t = d.ticks(3.6)
+    return wire_(lapping(t, .75) + .55*humming(t, 60.*d.contour(t, .8, .995, 1.005))*d.shape(t, [0., .9, 3.6], [.5, 1., 1.]))
+
+
+@sound("line/spark", "red line: the hum climbs, one arc and two small ones, then only water", None, -9.5)
+def line_spark():
+    t = d.ticks(4.4)
+    x = lapping(t, .6)
+    rise = d.shape(t, [0., 1.2, 1.95, 1.96, 4.4], [60., 66., 83., 60., 60.])
+    x += .62*humming(t, rise)*d.shape(t, [0., 1.3, 1.95, 1.96, 4.4], [.7, 1.1, 2.0, 0., 0.])
+    for at, strength in ((1.95, 7.), (2.09, 2.6), (2.16, 1.5)):
+        k = d.ticks(.16)
+        d.add(x, d.noise(k, 380, 6200)*np.exp(-k*46)*d.ramp(k, .0004, .03), at, strength)
+    return wire_(hall(x, 1.1, .22), seconds=4.3)
+
+
+@sound("line/hall_water", "red line: water in an empty hall, thirty metres long", None, -14.)
+def line_hall_water():
+    return wire_(hall(lapping(d.ticks(2.7), 1., 1.5), 2.1, .85, 1900.), seconds=3.4)
+
+
+@sound("line/screen", "red line: a screen door slaps, two rooms away", None, -9.)
+def line_screen():
+    x = d.zero(1.7)
+    for at, strength in ((.24, 1.), (.40, .50), (.51, .24), (.59, .10)):
+        struck(x, at, strength, [168, 337, 612, 1130, 1880], .024, 240, 3400, 85.)
+    return wire_(hall(x, .7, .5, 1700.), .014, seconds=1.9)
+
+
+@sound("line/platter", "red line: a heavy platter on a kitchen floor, one shard that turns round until it lies", None, -8.)
+def line_platter():
+    x = d.zero(2.4)
+    struck(x, .22, 1., [610, 1290, 2140, 3230], .035, 500, 5200, 70.)
+    for n in range(19):
+        struck(x, .23 + .38*d.random(0., 1.)**2, d.random(.15, .6), np.array([1240, 2070, 2930, 3560])*d.random(.75, 1.35), d.random(.02, .06), 1100, 6500, 190.)
+    at, step = .74, .125
+    while step > .017:
+        struck(x, at, .30*(step/.125)**.5, [1530, 2690, 3400], .022, 1300, 5200, 260.)
+        at, step = at + step, step*.86
+    return wire_(hall(x, .6, .4, 2400.), .014, seconds=2.5)
+
+
+@sound("line/stair", "red line: one step of a stair cries under a foot, and again when the foot leaves it", None, -8.)
+def line_stair():
+    x = d.zero(2.1)
+    struck(x, .18, .50, [128, 246, 410], .05, 140, 900, 60., .4)
+    creak(x, .24, .74, .85, 330, 420)
+    creak(x, 1.30, .34, .34, 430, 520)
+    return wire_(hall(x, .8, .45, 1700.), .014, seconds=2.2)
+
+
+@sound("line/stair_up", "red line: a step cries, and then the next one, higher and nearer", None, -8.)
+def line_stair_up():
+    x = d.zero(3.5)
+    for at, pitch, strength in ((.20, 330, .55), (1.78, 395, 1.)):
+        struck(x, at, .55*strength, [128, 246, 410], .05, 140, 900, 60., .4)
+        creak(x, at + .06, .78, .85*strength, pitch, pitch + 50)
+    return wire_(hall(x, .8, .40, 1800.), .014, seconds=3.6)
+
+
+@sound("line/handle", "red line: a door knob is turned slowly as far as it goes, and held there", None, -11.)
+def line_handle():
+    x = d.zero(1.9)
+    slide(x, .16, .92, .12, 420, 3000, 17., 1130.)
+    creak(x, .30, .60, .22, 620, 760)
+    struck(x, 1.12, .9, [590, 1240, 2260, 3080], .018, 500, 4600, 170.)
+    return wire_(hall(x, .4, .25), .016, seconds=2.0)
+
+
+@sound("line/breath_old", "beige line: an old woman breathes twice, close to the mouthpiece", None, -12.)
+def line_breath():
+    x = d.zero(4.7)
+    for at, seconds, lo, hi, strength in ((.15, 1.05, 760, 3300, .62), (1.38, 1.15, 330, 1900, 1.), (2.95, .92, 820, 3300, .55), (4.02, .60, 330, 1800, .7)):
+        t = d.ticks(seconds)
+        air = d.noise(t, lo, hi, 1)*np.sin(np.pi*(t/seconds)**(.8 if lo > 500 else .55))**1.4*d.contour(t, 13., .72, 1.)
+        air += .16*d.ring(air*.05, d.random(690, 840), .010)  # There is something in her chest.
+        d.add(x, air, at, strength)
+    return wire_(x, .013)
+
+
+@sound("line/knocks_soft", "red line: three knocks with one knuckle on a cottage door, heard from upstairs", None, -9.)
+def line_knocks():
+    x = d.zero(2.3)
+    for at, strength in ((.28, .82), (.80, .74), (1.34, .9)):
+        struck(x, at, strength, [212, 371, 588, 940], .034, 220, 1700, 75., .3)
+    return wire_(hall(x, .7, .55, 1500.), .014, seconds=2.4)
+
+
+@sound("line/chain", "red line: a door chain is pushed along its rail, falls out and swings against the wood", None, -9.)
+def line_chain():
+    x = d.zero(2.)
+    for n in range(17):
+        struck(x, .16 + .030*n + d.random(0., .012), d.random(.12, .34), np.array([1720, 2630, 3480])*d.random(.85, 1.15), .012, 1400, 6200, 300.)
+    slide(x, .16, .52, .10, 900, 4200, 40., 1900.)
+    for at, strength in ((.74, 1.), (.98, .42), (1.17, .24), (1.32, .12)):
+        struck(x, at, .55*strength, [233, 480, 860], .020, 260, 2200, 120.)
+        for n in range(3):
+            struck(x, at + .012*n, .4*strength, np.array([1610, 2480, 3390])*d.random(.9, 1.1), .018, 1300, 5800, 260.)
+    return wire_(hall(x, .5, .35), .014, seconds=2.1)
+
+
+@sound("line/cup", "red line: a wall heater ticks, somebody lifts a cup, turns it over and sets it down on its rim", None, -10.)
+def line_cup():
+    x = d.zero(4.4)
+    for at in (.12, .55, 1.06, 1.38, 2.04, 2.61, 3.43, 4.02):
+        struck(x, at, d.random(.20, .34), np.array([1190, 2140, 3300])*d.random(.96, 1.04), .012, 1000, 4600, 330.)
+    struck(x, 1.55, .32, [1180, 2470, 3580], .05, 900, 5200, 240.)
+    slide(x, 1.6, .42, .035, 700, 3000, 22.)
+    struck(x, 2.86, .85, [1140, 2390, 3510], .045, 700, 4600, 200.)
+    struck(x, 2.94, .30, [1150, 2410, 3530], .030, 700, 4600, 230.)
+    return wire_(hall(x, .45, .35, 2600.), .016, seconds=4.4)
+
+
+@sound("line/drown", "beige line: water comes into the cable, two gulps, and the line is dead", None, -11.)
+def line_drown():
+    t = d.ticks(2.15)
+    x = lapping(t, 1., 3.4)*d.shape(t, [0., .8, 1.8, 2.15], [.25, 1., 1.6, 1.5])
+    x += d.noise(t, 260, 820)*d.contour(t, 12., 0., 1.)**3*d.shape(t, [0., .5, 2.15], [0., .8, 1.8])
+    for at, pitch in ((1.12, 300), (1.62, 250)):
+        k = d.ticks(.36)
+        d.add(x, d.wave(k, pitch*(1. + 1.1*(k/.36)**2))*np.sin(np.pi*k/.36), at, 1.5)
+    x = np.concatenate((x*d.ramp(t, .1, .004), d.zero(.02)))
+    return wire_(x, .012)
+
+
+@sound("line/hammer", "red line: a bed iron on a water pipe, five times, and water that comes down steps", None, -9.)
+def line_hammer():
+    x = d.zero(3.9)
+    for at, strength in ((.18, .9), (.71, 1.), (1.20, .86), (2.02, 1.), (2.50, .94)):
+        struck(x, at, strength, [388, 731, 1284, 1990, 2870], .16, 300, 4200, 80.)
+    t = d.ticks(3.9)
+    fall = d.noise(t, 380, 3000, 1)*d.contour(t, 9., .5, 1.) + .7*d.noise(t, 200, 900)*d.contour(t, 5., .2, 1.)
+    return wire_(hall(x + .13*fall*d.shape(t, [0., 1.6, 3.9], [.5, 1., 1.3]), 1.3, .42, 1900.), seconds=4.1)
+
+
+@sound("line/cells", "red line: a barred door rolls and strikes its stop, then the next one, then the third, each nearer", None, -8.)
+def line_cells():
+    x = d.zero(5.6)
+    for at, strength in ((.10, .42), (1.78, .64), (3.46, 1.)):
+        t = d.ticks(1.12)
+        roll = d.noise(t, 210, 1500, 1)*(.45 + .55*np.maximum(0., d.wave(t, d.shape(t, [0., 1.12], [9., 15.])))**2)
+        roll += .4*d.ring(roll*.03, 610, .03)
+        d.add(x, roll*np.sin(np.pi*(t/1.12)**1.5).clip(0)**.6, at, .20*strength)
+        struck(x, at + 1.13, strength, [244, 431, 768, 1340, 2210], .15, 200, 3400, 60., .5)
+        struck(x, at + 1.20, .24*strength, [890, 1710, 2700], .04, 700, 4200, 150.)
+    return wire_(hall(x, 1.6, .55, 1700.), seconds=5.9)
+
+
+@sound("line/under", "red line: a cell full of water, and something that knocks slowly behind a wet blanket", None, -12.)
+def line_under():
+    t = d.ticks(4.6)
+    x = d.band(lapping(t, .55, 1.3), 80, 620, 2)
+    for at in (.52, 1.86, 3.24):
+        struck(x, at, 1.5, [118, 242, 366], .075, 110, 520, 36., .5)
+    return wire_(d.band(hall(x, 1.2, .6, 700.), 80, 760, 2), .016, 4.6)
+
+
+@sound("line/kitchen", "red line: a gate squeaks and falls to, a stove is lit, a pencil writes six words", None, -10.)
+def line_kitchen():
+    x = d.zero(5.2)
+    creak(x, .10, .52, .50, 540, 640)
+    struck(x, .74, .75, [310, 640, 1180, 2100], .05, 280, 3600, 90.)
+    for at in (1.72, 1.94, 2.13):
+        struck(x, at, .34, [1840, 2960], .006, 1500, 6200, 420.)
+    t = d.ticks(1.05)
+    d.add(x, d.noise(t, 130, 900, 1)*d.shape(t, [0., .05, .22, 1.05], [0., 1., .28, .16])*d.ramp(t, .01, .3), 2.17, .62)
+    at = 3.30
+    for word in range(6):
+        for _ in range(int(d.random(2, 5))):
+            seconds = d.random(.045, .085)
+            slide(x, at, seconds, .16, 1300, 4300, 60.)
+            at += seconds + d.random(.004, .02)
+        at += d.random(.05, .10)
+    return wire_(x, .014)
+
+
+@sound("line/chair", "red line: a kitchen chair is pushed back over boards", None, -8.)
+def line_chair():
+    x = d.zero(1.7)
+    creak(x, .20, .52, .9, 205, 260)
+    slide(x, .18, .60, .24, 260, 2100, 34., 520.)
+    creak(x, .74, .20, .40, 270, 330)
+    struck(x, .93, .42, [176, 330, 560], .035, 180, 1500, 90., .3)
+    return wire_(hall(x, .45, .30), .014, seconds=1.8)
+
+
+@sound("line/valley", "red line: everybody who has called tonight speaks at once; the water comes, and one after another stops in the middle of a word", None, -10.)
+def line_valley():
+    folder = OUT.parent/"vo"
+    lines = json.loads((OUT.parents[2]/"town/lines.json").read_text())
+    here = [row["id"] for rows in lines.values() for row in rows if row["channel"] in ("phone", "red") and row.get("speaker") not in ("", "Voice", "You", None) and (folder/f"{row['id']}.ogg").exists()]
+    here = [id for id in here if id != "t_owen_red_0"]
+    x = d.zero(8.2)
+    last = 6.3  # Owen's.
+    for n in range(22):
+        ends = 1.9 + (last - 1.9)*(n/21)**.8
+        at = 0.
+        while at < ends:
+            id = "t_owen_red_0" if n == 21 and at > 3.6 else here[int(d.random(0, len(here) - .01))]
+            take, rate = sf.read(folder/f"{id}.ogg")
+            take = signal.resample_poly(take, d.SR, rate) if rate != d.SR else take
+            if at == 0.:
+                take = take[round(d.random(.2, .8)*d.SR):]
+            take = take[:max(0, round((ends - at)*d.SR))]
+            if len(take) < 200:
+                break
+            t = np.arange(len(take))/d.SR
+            d.add(x, take*d.ramp(t, .02, .003), at, d.random(.55, 1.)*(1.25 if n > 18 else 1.))
+            at += len(take)/d.SR + d.random(.05, .3)
+    t = np.arange(len(x))/d.SR
+    x = d.norm(x)*.8 + lapping(t, 1., 2.4)*d.shape(t, [0., 1.6, 5., 6.4, 7.6, 8.2], [0., .10, .55, .60, .35, 0.])
+    return wire_(x, .008)
+
+
+# In the school. Nobody is there who could push them back.
+
+@sound("chair_far", "a small steel chair on lino, at the other end of the corridor", None, -9.)
+def chair_far():
+    x = d.zero(1.1)
+    creak(x, .04, .34, .8, 410, 520)
+    slide(x, .02, .42, .30, 500, 3600, 46., 930.)
+    struck(x, .47, .35, [540, 1090, 1980], .03, 500, 4000, 150.)
+    return hall(x, 2.1, .95, 1700., .034)
+
+
+@sound("chair_right", "another one, behind a classroom door", None, -9.)
+def chair_right():
+    x = d.zero(1.2)
+    creak(x, .05, .42, .9, 330, 420)
+    slide(x, .03, .50, .30, 420, 2800, 38., 760.)
+    struck(x, .57, .32, [430, 870, 1650], .03, 400, 3000, 140.)
+    return hall(d.band(x, 90, 1700, 1), 1.3, .5, 1500., .021)
+
+
+@sound("chair_up", "another one, on the floor above", None, -9.)
+def chair_up():
+    x = d.zero(1.2)
+    creak(x, .05, .40, .7, 300, 380)
+    slide(x, .03, .52, .45, 90, 900, 34.)
+    struck(x, .58, 1., [74, 133, 218], .07, 70, 600, 50., .6)
+    return hall(d.band(x, 50, 620, 2), 1.4, .4, 700., .018)
+
+
 # ---------------------------------------------------------------------------------------
 
 def finish(x, rms, peak, loop):
@@ -573,7 +1021,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("names", nargs="*", help="Beginnings of names")
     options = parser.parse_args()
-    (OUT/"step").mkdir(parents=True, exist_ok=True)
+    for folder in ("step", "line"):
+        (OUT/folder).mkdir(parents=True, exist_ok=True)
     register = OUT / "register.json"
     known = json.loads(register.read_text()) if register.exists() else {}
     for name, (recipe, rms, peak, loop, how, chance) in SOUNDS.items():

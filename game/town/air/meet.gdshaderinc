@@ -46,9 +46,13 @@ vec4 air_meet(vec3 p, vec3 ray, vec3 eye, mat4 lens, mat4 back, float blur) {
 				clip = lens*vec4(p+ray*m,1.);
 				at = clip.xy/clip.w*.5+.5;
 				hit = back*vec4(at*2.-1.,textureLod(deep,at,0.).r*2.-1.,1.);
-				if (distance(eye,p+ray*m)>distance(eye,hit.xyz/hit.w)) b = m;
+				stands = distance(eye,hit.xyz/hit.w);
+				// A sign before the water is not what the ray meets on its way.
+				if (distance(eye,p+ray*m)>stands && stands>was-.06-.03*was) b = m;
 				else a = m;
 			}
+			clip = lens*vec4(p+ray*b,1.);
+			at = clip.xy/clip.w*.5+.5;
 			return air_met(at,b,distance(eye,p)+b,blur,lens);
 		}
 		before = t;
@@ -61,6 +65,9 @@ vec4 air_meet(vec3 p, vec3 ray, vec3 eye, mat4 lens, mat4 back, float blur) {
 	if (clip.w<=.02) return vec4(0.);
 	vec2 at = clip.xy/clip.w*.5+.5;
 	if (abs(at.x-.5)>.499 || abs(at.y-.5)>.499) return vec4(0.);
+	// What stands before the water hides the sky from the eye, not from the water.
+	vec4 hit = back*vec4(at*2.-1.,textureLod(deep,at,0.).r*2.-1.,1.);
+	if (distance(eye,hit.xyz/hit.w)<distance(eye,p)+1.5) return vec4(0.);
 	return air_met(at,1.,1.,blur,lens);
 }
 

@@ -94,6 +94,11 @@ func run() -> void:
 	for i in 6: await process_frame
 	for shot in shots:
 		if shot.begins_with("put="): _put(shot.trim_prefix("put="))
+		elif shot.begins_with("lamp="):		# lamp=0 x,y,z r,g,b [haze]
+			var w := shot.trim_prefix("lamp=").split(" ",false)
+			var a := w[1].split_floats(",")
+			var c := w[2].split_floats(",")
+			place.air.lamp(int(w[0]),Vector3(a[0],a[1],a[2]),Vector3(c[0],c[1],c[2]),Vector3.DOWN,Vector2(-1.2,-1.1),.6,float(w[3]) if w.size()>3 else 1.)
 		elif shot=="clear":
 			for it in put: it.queue_free()
 			put.clear()

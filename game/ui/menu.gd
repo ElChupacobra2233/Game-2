@@ -1,5 +1,6 @@
 extends "res://ui/options.gd"
 const TITLE = preload("res://ui/title.png")
+var open_town := false	# The night that leaves the station is the one that is played.
 var help_page:=0
 var in_hall:=false	# The title is seen from the doorway and not from the desk.
 const HAND := preload("res://ui/fonts/Caveat.ttf")
@@ -92,7 +93,6 @@ func night(open:bool) -> void:
 	else: gradient_back()
 	_station_name(41)
 	picture(self,TITLE,Rect2(75,86,450,249))
-	label(self,"SOMEBODY'S COMING",Rect2(80,350,300,24),15,AMBER,MONO)
 	var items := {"night_continue":"Continue"} if open else {}
 	items.merge({"night":"Begin the night","settings":"Settings","help":"Controls","credits":"Credits","quit":"Quit"})
 	var y := 382
@@ -267,10 +267,11 @@ func help(legends:Dictionary={},page:int=0) -> void:
 			["Pause at equipment",k.pause,"Menu"]
 		]
 	]
+	if open_town: rows = _open_rows(k)
 	behind(Rect2(126,38,1028,644))
 	var p:=card(self,Rect2(126,38,1028,644),DARK)
 	label(p,"CONTROLS",Rect2(42,16,341,72),48,CREAM,DISPLAY)
-	button(p,"help_page|0","Around the room",Rect2(500,32,228,45),"amber" if page==0 else "dark",19,true)
+	button(p,"help_page|0","On your feet" if open_town else "Around the room",Rect2(500,32,228,45),"amber" if page==0 else "dark",19,true)
 	button(p,"help_page|1","At the desk",Rect2(741,32,237,45),"amber" if page==1 else "dark",19,true)
 	label(p,"ACTION",Rect2(45,93,251,25),15,AMBER,MONO)
 	label(p,"KEYBOARD",Rect2(376,93,261,25),15,AMBER,MONO)
@@ -283,9 +284,40 @@ func help(legends:Dictionary={},page:int=0) -> void:
 		label(p,row[2],Rect2(742,y,237,32),17,PALE,MONO)
 		y+=32
 	var tip:="Change keys in Settings. Your shift log always keeps the current task." if page==0 else "The clock runs while you work. Use the terminal to replay calls or wait for reports."
+	if open_town: tip = "Change keys in Settings. What to do next stands in the upper left corner." if page==0 else "All the numbers are in the green book."
 	label(p,tip,Rect2(45,557,727,67),19,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	first=button(p,"back","Back",Rect2(813,570,165,45),"primary",20,true)
 	focus_first()
+
+func _open_rows(k:Dictionary) -> Array:
+	return [
+		[
+			["Walk",k.walk,"Left stick"],
+			["Hurry, outside","Shift","Left stick press"],
+			["Look","Mouse","Right stick"],
+			["Use / lift / put down",k.use+"  or  Left click","A"],
+			["Answer","1–4  or  Wheel","D-pad  +  A"],
+			["Ask him","T","D-pad up"],
+			["Hear the call again",k.turn,"D-pad left"],
+			["What to do next",k.log,"View"],
+			["Flashlight",k.light,"Y"],
+			["Sit / stand at desk",k.seat,"D-pad down"],
+			["Skip current line",k.skip,"X"],
+			["Pause / settings","Esc  or  "+k.pause,"Menu"],
+			["Quick save / load",k.save+"  /  "+k.load,"Pause menu"]
+		],[
+			["Hang up / put away","Esc  or  Right click","B"],
+			["Inspect closely","Hold right click" if holds else "Right click","Left trigger"],
+			["Lower viewpoint",("Hold " if holds else "")+k.lower,"Left stick press"],
+			["Dial","0–9  or  Click","D-pad  +  A"],
+			["Erase digit","Backspace","LB"],
+			["Place call","Enter  or  Call","RB"],
+			["Place or lift a pin","Click","Left stick  +  A"],
+			["Read the map as a list","T","Y"],
+			["Zoom paper","Wheel  or  + / –","LB  /  RB"],
+			["Pan paper","Drag","Right stick"]
+		]
+	]
 
 func confirm(id:String,question:String,confirm_text:String) -> void:
 	confirm_origin=active

@@ -113,7 +113,7 @@ func make(key: String, what: Dictionary, shared := false) -> ShaderMaterial:
 			material.set_shader_parameter("relief",_load(sheet+"_relief.webp"))
 			material.set_shader_parameter("size",what.size)
 			material.set_shader_parameter("tint",_linear(what.tint))
-			material.set_shader_parameter("worn_to",_linear(_colour(what.worn)))
+			material.set_shader_parameter("worn_to",-Vector3.ONE if String(what.worn)=="base" else _linear(_colour(what.worn)))
 			for name in ["rough","wear","wet","spin"]: material.set_shader_parameter(name,what[name])
 			material.set_shader_parameter("deep",what.relief)
 			material.set_shader_parameter("grain",what.grit)
