@@ -19,7 +19,7 @@ const PICKED := 5.		# Seconds a lit answer stays lit.
 const LAST := 3.		# Black after the end, before the title.
 ## In the room, and of no use tonight. No name appears over them.
 const STILL := ["crt","watch","timecard","strike","patch","manual","telemetry","ticket","dub","breaker",
-	"cabinet","archive","radio","utility","fan","photo","drawer","names","peephole"]
+	"cabinet","archive","radio","utility","fan","drawer","names","peephole"]
 const WORDS := {"speaker":"SPEAKER","chair":"Sit down","door":"Front door","coat":"Yellow coat","atlas":"Map on the desk",
 	"map":"Wall map","notes":"Pad","tape":"Tape deck","directory":"Green book","clock":"Clock","sheet":"Sheet under the lamp",
 	"flashlight":"Flashlight","handset":"Radio","cord":"Cord marked 0009","bolt":"Bolt","switch":"Ceiling lights"}
@@ -100,6 +100,7 @@ func story() -> RefCounted:
 	town.night = night
 	if hub and "night" in hub: hub.night = night
 	if night.has_signal("dropped"): night.dropped.connect(_dropped)
+	if night.has_signal("hush"): night.hush.connect(_hush)
 	if night.has_signal("travel"): night.travel.connect(go)
 	return night
 
@@ -118,6 +119,12 @@ func queued(scene: String) -> bool:
 
 func heard(scene: String) -> void: town.heard(scene)
 
+## Nobody says these scenes any more, whoever is in the middle of one.
+func _hush(scenes: Array) -> void:
+	var takes := []
+	for scene: String in scenes: takes += main.shift.takes(scene)
+	main.dialogue.drop(takes)
+
 ## What a line is heard through where she is now. He is on the loudspeaker of the
 ## desk or in the receiver, and out there on the radio, whatever the script says.
 func channel(id: String) -> String:
@@ -126,8 +133,10 @@ func channel(id: String) -> String:
 	else:
 		if _channels.is_empty(): _read_channels()
 		out = _channels.get(id,"")
-	if out in ["phone","speaker"] and not town.away(): return "speaker" if main.items.receiver=="" and main.shift.hands_free else "phone"
-	return "radio" if out=="speaker" else out
+	if town.away(): return "radio" if out=="speaker" else out
+	if out=="": return "red" if main.items.receiver=="red" else "phone"
+	if out in ["phone","speaker"]: return "speaker" if main.shift.hands_free and main.items.receiver!="beige" else "phone"
+	return out
 
 func _read_channels() -> void:
 	_channels = {"":""}
@@ -222,7 +231,7 @@ func go(way: String) -> void:
 	if main.player.seated: main.player.get_up()
 	main._mouse()
 	main._sync()
-	main.sound.fx("latch")
+	if not main.sound.has_method("travel"): main.sound.fx("latch")
 	town.go(way)
 
 func _arrived(place: String) -> void:
@@ -280,9 +289,13 @@ func _speaker_line() -> void:
 		main.items.number = ""
 		main.sound.fx("hangup")
 
-## Whoever stands behind the glass of the south door.
+## Whoever stands behind the glass of the south door. When it stands open she
+## leaves by walking on.
 func _door(dt: float) -> void:
 	_bolt = move_toward(_bolt,_bolt_to,dt/.6)
+	var player = main.player
+	if main.shift.state.get("finale","")=="opened" and not town.away() and not town.travelling and player.walking \
+			and player.position.z>7.4 and absf(player.position.x)<.6 and player.velocity.z>.4: go("station>yard")
 	match str(main.shift.state.get("finale","")):
 		"knock": _glass = minf(maxf(_glass,0.)+dt,LETS_GO-.6)
 		"shut":
@@ -371,9 +384,14 @@ func use(id: String) -> bool:
 		"speaker":
 			if night.ringing=="beige": _lift("beige")
 			else: night.act("speaker")
+			_speaker_line()
 		"red","beige": _lift(id)
 		"chair":
 			if not main.player.seated: main.player.take_seat()
+		"tape":
+			# The deck beside the phones has the red line on it, like the recorder in her pocket.
+			main.sound.fx("cassette")
+			night.replay()
 		_:
 			if id not in STILL: return false
 			night.act(id)
@@ -384,7 +402,6 @@ func use(id: String) -> bool:
 func _lift(line: String) -> void:
 	var night = main.shift
 	var rings: bool = night.ringing==line
-	main.dialogue.clear()
 	main.items.receiver = line
 	main.items.number = ""
 	main.sound.fx("pickup",line)
@@ -395,6 +412,14 @@ func _lift(line: String) -> void:
 	else:
 		main._open_dial("")
 		main.sound.fx("dial")
+
+## She puts the receiver down. What came out of it ends there, the story sees to
+## that. A loudspeaker or the radio goes on speaking.
+func put_down() -> void:
+	main.items.receiver = ""
+	main.items.number = ""
+	main.sound.fx("hangup")
+	main.shift.act("hangup")
 
 func _dropped() -> void:
 	if main.items.receiver!="": main.line_dead()
@@ -430,8 +455,10 @@ func effect(id: String) -> bool:
 			main.hud.message("[ Three knocks at the front door. ]")
 			main.sound.fx("knock")
 		"bolt":
+			# Nobody sees the door move. The bolt is heard, then it stands open.
 			_bolt_to = 1.
-			main.sound.fx("handle")
+			main.sound.fx("bolt" if main.sound.has_method("travel") else "handle")
+			town.blink(1.3)
 		"bridge":
 			if main.storm.has_method("bridge_goes"): main.storm.bridge_goes(9.)
 			elif main.sound.has_method("bridge_goes"): main.sound.bridge_goes()

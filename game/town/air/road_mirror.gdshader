@@ -11,7 +11,7 @@ void fragment() {
 	vec3 eye = CAMERA_POSITION_WORLD;
 	if (distance(eye,p)>70. || abs(UV.x)>8.) discard;
 	Ground g = lane_ground(p,UV,UV2,normalize(air_face));
-	vec4 seen = ground_mirrored(g,p,eye,vec4(COLOR.a,vec3(road_more.w)),FRAGCOORD.xy,
+	vec4 seen = ground_mirrored(g,p,eye,vec4(COLOR.a,vec3(road_more.w)),
 			PROJECTION_MATRIX*VIEW_MATRIX,INV_VIEW_MATRIX*INV_PROJECTION_MATRIX);
 	if (seen.a<.02) discard;
 	ALBEDO = night_film_grain(air_through(eye,p,seen.rgb),FRAGCOORD.xy);

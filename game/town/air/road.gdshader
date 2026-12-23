@@ -16,6 +16,7 @@ void fragment() {
 	vec4 light = vec4(COLOR.a,vec3(road_more.w));
 	vec3 seen = ground_lit(air_point,normalize(air_face),eye,g,lane_paint(UV,UV2.x,air_point),beads,light,n,base,rough,film);
 	AIR_HAND(n,seen,base,vec3(.035),rough,g.leaf*.35)
-	air_lift = ground_lift(g);
+	air_lift = ground_hand(g);
 	air_film = film;
+	air_most = beads;
 }

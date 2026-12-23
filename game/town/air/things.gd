@@ -22,7 +22,7 @@ const SIGNS := {
 }
 
 static func add(air, parent: Node3D, mesh: Mesh, label: String, values: Dictionary, at := Vector3.ZERO) -> MeshInstance3D:
-	return air._add(mesh,label,air.finish("plain",{"weather":air.STORM+"weather.png"}.merged(values,true)),at,parent)
+	return air._add(mesh,label,air.finish("plain",{"weather":air.AIR+"noise.png"}.merged(values,true)),at,parent)
 
 static func sign_(air, parent: Node3D, kind: String) -> void:
 	var it: Array = SIGNS.get(kind,[[kind.to_upper()],Color(.05,.25,.12),Color(.85,.86,.82),Vector2(.09*kind.length()+.3,.28),2.2])

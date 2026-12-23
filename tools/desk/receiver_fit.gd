@@ -164,35 +164,77 @@ func hands_hidden(id: String) -> void:
 			if absf(plug.z)<.54: low=minf(low,plug.y-.772)
 	check(low>=0. and low<INF,id+" clears desktop with hands hidden")
 
-func silhouette(part: MeshInstance3D, material: String, bottom: bool) -> float:
-	var edge := -INF if bottom else INF
+## The outline of one material of a part in the picture, drawn in by a share.
+func outline(part: MeshInstance3D, material: String, inset := 0.) -> PackedVector2Array:
+	var seen := PackedVector2Array()
 	for index in part.mesh.get_surface_count():
 		if part.mesh.surface_get_material(index).resource_name!=material: continue
-		var points: PackedVector3Array = part.mesh.surface_get_arrays(index)[Mesh.ARRAY_VERTEX]
-		for point in points:
-			var height := eye.unproject_position(part.to_global(point)).y
-			edge = maxf(edge,height) if bottom else minf(edge,height)
-	return edge
+		for point in part.mesh.surface_get_arrays(index)[Mesh.ARRAY_VERTEX]:
+			seen.append(eye.unproject_position(part.to_global(point)))
+	seen = Geometry2D.convex_hull(seen)
+	seen.remove_at(seen.size()-1)
+	var middle := Vector2.ZERO
+	for point in seen: middle += point/seen.size()
+	for i in seen.size(): seen[i] = seen[i].lerp(middle,inset)
+	return seen
 
+## How far a part stays away from such an outline, in heights of the picture and
+## up to .1. Nothing where it covers some of it. Its faces count and not only
+## its corners: the lamp would fit behind one lid.
+func gap(part: MeshInstance3D, around: PackedVector2Array) -> float:
+	var height := root.get_visible_rect().size.y
+	var frame := Rect2(around[0],Vector2.ZERO)
+	for point in around: frame = frame.expand(point)
+	var near := frame.grow(.1*height)
+	var least := .1*height
+	for index in part.mesh.get_surface_count():
+		var arrays := part.mesh.surface_get_arrays(index)
+		var seen := PackedVector2Array()
+		for point in arrays[Mesh.ARRAY_VERTEX]:
+			var at := eye.unproject_position(part.to_global(point))
+			seen.append(at)
+			if not near.has_point(at): continue
+			for i in around.size():
+				least = minf(least,at.distance_to(Geometry2D.get_closest_point_to_segment(at,around[i-1],around[i])))
+		var faces: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for i in range(0,faces.size(),3):
+			var face := PackedVector2Array([seen[faces[i]],seen[faces[i+1]],seen[faces[i+2]]])
+			if maxf(face[0].x,maxf(face[1].x,face[2].x))<frame.position.x or minf(face[0].x,minf(face[1].x,face[2].x))>frame.end.x: continue
+			if maxf(face[0].y,maxf(face[1].y,face[2].y))<frame.position.y or minf(face[0].y,minf(face[1].y,face[2].y))>frame.end.y: continue
+			if not Geometry2D.intersect_polygons(face,around).is_empty(): return 0.
+	return least/height
+
+## A held receiver stands beside what the operator reads or sees by: the red one
+## beside the lit mouth of the lamp, the local one with its hand beside the
+## printed lines of the terminal. Breathing must not carry it over them either.
 func framing() -> void:
-	# At the top of a breath the red ear cap used to graze the lit rim.
-	root.size = preload("res://duty/view.gd").RESOLUTION
-	preload("res://duty/view.gd").seat(eye)
-	desk.sync({"director_memory":{},"receiver":"red","hands":true,"sway":1.})
-	for i in 54: desk._process(1./60.)
-	var metal := desk._fixture.lamp.find_child("Stationery",true,false) as MeshInstance3D
-	var shade := silhouette(metal,"Reflector",true)
-	var receiver := silhouette(desk._phones.red.handset,"RedLacquer",false)
-	var gap := (receiver-shade)/root.get_visible_rect().size.y
-	print("Rim to earpiece / %.2f percent of screen height" % [gap*100.])
-	check(is_finite(gap) and gap>.006,"Held red line stays separate from the lamp in the opening view")
-	desk.sync({"director_memory":{},"receiver":"beige","hands":true,"sway":1.})
-	for i in 54: desk._process(1./60.)
-	var glass := silhouette(desk._model.get_node("Computer"),"Terminal",true)
-	receiver = silhouette(desk._phones.beige.handset,"IvoryResin",false)
-	gap = (receiver-glass)/root.get_visible_rect().size.y
-	print("Glass to earpiece / %.2f percent of screen height" % [gap*100.])
-	check(is_finite(gap) and gap>.0,"Hold the local line clear of the monitor clock and incident stamp")
+	for size: Vector2i in [preload("res://duty/view.gd").RESOLUTION,Vector2i(1280,800)]:
+		root.size = size
+		preload("res://duty/view.gd").seat(eye)
+		for id in ["red","beige"]:
+			var phone: Dictionary = desk._phones[id]
+			desk.sync({"director_memory":{},"receiver":id,"hands":true,"sway":1.})
+			for i in 40: desk._process(1./60.)
+			var metal := desk._fixture.lamp.find_child("Stationery",true,false) as MeshInstance3D
+			# The page leaves a border of the glass free, see tube.gdshader.
+			var around := outline(metal,"Reflector") if id=="red" else outline(desk._model.get_node("Computer"),"Terminal",.1)
+			var least := INF
+			var height: float = phone.arm.offset.y
+			var rising := true
+			var turns := 0
+			# Two breaths, each at its highest and its lowest point.
+			for i in 470:
+				desk._process(1./60.)
+				var next: float = phone.arm.offset.y
+				if (next>height)!=rising:
+					rising = not rising
+					turns += 1
+					least = minf(least,gap(phone.handset,around))
+					if id=="beige": least = minf(least,gap(phone.arm._hand,around))
+				height = next
+			print("%s beside %s at %s / %.2f percent of its height apart, %d looks" % [id,"the lamp" if id=="red" else "the page",size,100.*least,turns])
+			check(phone.lift==1. and turns>=4 and around.size()>5,"Two breaths with a receiver at the ear")
+			check(least>.004,"Held red line leaves the lit mouth of the lamp in view" if id=="red" else "Held local line and its hand leave the lines of the terminal in view")
 
 func run() -> void:
 	root.add_child(eye)

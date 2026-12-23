@@ -47,7 +47,10 @@ def lantern():
     fx = shop.fixture("lantern", at=(1.05, .749, 1.5), moves=True)
     fx.add("enamel_green", lathe([(0, 0), (.055, 0, .004), (.055, .045, .004), (.030, .058), (0, .058)], 40), lathe([(0, .185), (.050, .185, .003), (.046, .205), (.020, .222), (0, .224)], 40))
     fx.add("glass", lathe([(.036, .058), (.040, .12), (.036, .185)], 40, .001))
-    fx.add("mantle", lathe([(.006, .075), (.013, .095), (.013, .150), (.005, .165)], 20))
+    # The burning tube: round, and nowhere quite as thick as elsewhere.
+    y = np.linspace(0, 1, 25)
+    thick = .0108*np.sqrt(np.clip(1-(2*y-1)**8, 0, 1))*(1+.05*np.sin(9*y+1)+.03*np.sin(23*y))
+    fx.add("mantle", lathe([(max(float(r), .0004), .076+.088*float(h), .004) for r, h in zip(thick, y)], 28, .004))
     fx.add("steel", tube([(-.052, .20, 0), (-.060, .27, 0), (0, .325, 0), (.060, .27, 0), (.052, .20, 0)], .0022, .0022, 8))
 
 
