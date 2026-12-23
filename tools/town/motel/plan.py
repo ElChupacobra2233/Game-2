@@ -16,7 +16,9 @@ CELL = .085
 DOOR = ((-.45, 0, 0), (.90, 0, 0), (0, 2.05, 0))
 WINDOW = ((1.14, .94, .015), (1.41, 0, 0), (0, 1.09, 0))
 FIR = pane((-2.7, .8, 12.5), (-2.0, 0, 0), (0, 3.0, 0), (.75, 8.4, 2.3), samples=48)
-GRAY = pane((2.55, .94, .06), (-1.41, 0, 0), (0, 1.09, 0), (.42, .52, .60), group=0, samples=48)
+# The white boards over the gallery catch the fir too, and light the first steps inside.
+SOFFIT = pane((-1.5, 2.45, .11), (3.0, 0, 0), (0, 0, 1.45), (.32, 2.9, .85), samples=48)
+GRAY = pane((2.55, .94, .06), (-1.41, 0, 0), (0, 1.09, 0), (.60, .65, .68), group=0, samples=48)
 
 
 def lamps(state):
@@ -24,7 +26,8 @@ def lamps(state):
     fir = lambda group, gate, mask=None: dict(through(FIR, *gate, mask), group=group)
     return [ball((-.71, 1.150, -4.69), .013, (.80, .455, .195), group=0),
             ball((1.64, .53, -.46), .020, (.050, .0175, .0050), group=0),
-            GRAY, fir(1, WINDOW), fir(2, DOOR), fir(3, DOOR, outline(ora, *DOOR))]
+            GRAY, fir(1, WINDOW), fir(2, DOOR), fir(3, DOOR, outline(ora, *DOOR)),
+            dict(through(SOFFIT, *DOOR), group=2), dict(through(SOFFIT, *DOOR, outline(ora, *DOOR)), group=3)]
 
 
 def wear(p, n, contact):
@@ -44,14 +47,23 @@ def wear(p, n, contact):
     # What boots and the rain carried in, and drops on the way to the chair.
     door = np.hypot(x/.72, (z+.18)/.86)*(1+.12*np.sin(np.arctan2(z+.2, x)*4+1))
     damp += floor*np.clip(1.5-1.25*door, 0, 1)
+    # Two wet soles, left and right, that stop at the chair and do not come back.
+    a, b = np.array([-.05, -.62]), np.array([.24, -3.30])
+    way = (b-a)/np.linalg.norm(b-a); side = np.array([-way[1], way[0]])
+    print_ = np.zeros_like(x)
+    for i in range(6):
+        m = a+(b-a)*i/5+side*(.085 if i % 2 else -.085)
+        u, v = (x-m[0])*way[0]+(z-m[1])*way[1], (x-m[0])*side[0]+(z-m[1])*side[1]
+        v = v-(.012 if i % 2 else -.012)*np.sign(u)
+        sole = np.maximum(1.2-np.hypot((u-.060)/.098, v/.046), 1.2-np.hypot((u+.108)/.040, v/.033))
+        sole = np.maximum(sole, 1.1-np.maximum(np.abs(u+.05)/.075, np.abs(v-(.014 if i % 2 else -.014))/.018))
+        print_ = np.maximum(print_, np.clip(sole*2.2, 0, 1)*(.95-.07*i))
+    damp = np.maximum(damp, floor*print_)
     rng = np.random.default_rng(6)
-    t = np.linspace(0, 1, 34)
-    drops = np.zeros_like(x)
-    ends = (.30, -3.25) if STATE == "gone" else (.72, -2.95)
-    for q in t:
-        cx, cz = .05+(ends[0]-.05)*q+rng.normal(0, .10), -.7+(ends[1]+.7)*q+rng.normal(0, .06)
-        drops = np.maximum(drops, .85*np.exp(-(((x-cx)**2+(z-cz)**2)/rng.uniform(.025, .075)**2)**2))
-    damp += floor*drops
-    if STATE == "gone": damp += floor*np.clip(1.6-1.5*np.hypot((x-.19)/.36, (z+3.68)/.30), 0, 1)
-    path = np.exp(-((x-.28-.10*np.sin(z*2))/.33)**2)*(z > -3.6)+.9*np.exp(-((x-1.9)/.30)**2-((z+3.1)/.8)**2)
-    return grime, damp, .85*path*floor, .7*(y > .5)*up
+    for i in range(9):
+        cx, cz = (a+(b-a)*rng.random()+side*rng.normal(0, .17)).tolist()
+        damp = np.maximum(damp, floor*.7*np.exp(-(((x-cx)**2+(z-cz)**2)/rng.uniform(.007, .014)**2)**2))
+    seat = (np.abs(y-.452) < .012)*np.clip(2.2-2.*np.hypot((x-.16)/.165, (z+3.765)/.155)*(1+.10*np.sin(np.arctan2(z+3.765, x-.16)*3)), 0, 1)
+    if STATE == "gone": damp = np.maximum(damp, .95*seat)+floor*np.clip(1.6-1.5*np.hypot((x-.19)/.36, (z+3.68)/.30), 0, 1)
+    path = np.exp(-((x-.28-.10*np.sin(z*2))/.52)**2)*(z > -3.6)+.7*np.exp(-((x-1.9)/.42)**2-((z+3.1)/.9)**2)
+    return grime, damp, .38*path*floor, .7*(y > .5)*up

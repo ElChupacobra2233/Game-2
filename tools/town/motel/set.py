@@ -26,10 +26,12 @@ shop = Shop("motel")
 
 shop.stock("painted", laid("plaster", (2.4, 2.4), tint=(.90, .97, .88), worn="b9b1a0"))
 shop.stock("bath_wall", laid("plaster", (2.4, 2.4), tint=(.95, 1.05, 1.02), worn="b9b1a0", rough=.7))
+shop.stock("carpet", laid("carpet", (.90, .90), tint=(1.30, 1.65, 2.30), worn="94866a", sheen=.25))
+shop.stock("panelling", laid("panelling", (1.22, 2.44), tint=(1.25, 1.50, 1.85), worn="8a6a45"))
 shop.stock("trim", laid("woodpaint", (.60, 2.40), by="uv", tint=(.78, .74, .62), worn="8a6a45"))
 shop.stock("drape", laid("curtain", (.60, .60), by="uv", tint=(.92, .86, .74), thin=.14, sheen=.2))
 shop.stock("mattress", laid("bedlinen", (.60, .60), by="uv", tint=(.80, .78, .72), sheen=.15))
-shop.stock("spread", laid("chenille", (.64, .64), by="uv", tint=(1.25, 1.18, 1.10), sheen=.35))
+shop.stock("spread", laid("chenille", (.64, .64), by="uv", tint=(1.05, 1.02, .98), sheen=.35))
 shop.stock("towel", laid("chenille", (.32, .32), by="uv", tint=(1.2, 1.25, 1.2), sheen=.3, relief=.5))
 shop.stock("bottle_green", part("3a5a42", .36, 0., "paint"))
 shop.stock("lantern_shell", part("2c3a31", .44, 0., "plastic"))
@@ -194,13 +196,13 @@ def made_bed():
     for d in (.04, .08, .12, .16, .19):
         p = rows[30 if len(rows) > 30 else -1].copy(); p[:, 1] = np.minimum(p[:, 1], .563-.05-d); rows.append(np.maximum(p, [-9, .333, -9]))
     p = np.array(rows)
-    fx.add("spread", grid(p, np.stack([p[..., 0], np.cumsum(np.r_[0, np.hypot(np.diff(p[12, :, 1]), np.diff(p[12, :, 2]))])[None].repeat(len(p), 0)], -1)))
+    fx.add("spread", outwards(grid(p, np.stack([p[..., 0], np.cumsum(np.r_[0, np.hypot(np.diff(p[12, :, 1]), np.diff(p[12, :, 2]))])[None].repeat(len(p), 0)], -1)), (0, 1, .2)))
     # The corner that is laid like an envelope.
     a, b, c = np.array([x1-.30, .520, z1+.004]), np.array([x1+.003, .520, z1+.004]), np.array([x1+.003, .335, z1+.005])
     s, t = np.meshgrid(np.linspace(0, 1, 8), np.linspace(0, 1, 6), indexing="ij")
     flap = a+(b-a)*s[..., None]+(c-b)*(s*t)[..., None]
     flap[..., 2] += .005*np.sin(s*pi)*t+.003
-    fx.add("spread", grid(flap, np.stack([flap[..., 0], flap[..., 1]], -1)), tube([tuple(flap[i, -1]) for i in range(8)], .004, .003, 7))
+    fx.add("spread", outwards(grid(flap, np.stack([flap[..., 0], flap[..., 1]], -1)), (0, 0, 1)), tube([tuple(flap[i, -1]) for i in range(8)], .004, .003, 7))
     relief.put(shop, at=(.20, .567, -4.86), yaw=172, states="gone", turn=30)
 
 
@@ -382,7 +384,7 @@ def dresser():
     o.add("glass", lathe([(.030, .012, .003), (.052, .010, .003), (.056, .030, .003), (.046, .030, .002), (.040, .014)], 28).move(-.09, 0, .30))
     p = shop.fixture("on_walls", corner=.4)
     p.add("walnut", mitred([(0, 0), (0, .016), (.022, .022), (.030, .014), (.030, 0)], [(-.25, -.18), (.25, -.18), (.25, .18), (-.25, .18)]).turn("y", -90).move(W1-.002, 1.56, -1.95))
-    p.add("print", papers.card("picture").turn("y", -90).move(W1-.008, 1.56, -1.95))
+    p.add("print", papers.card("picture").shade((.24, .23, .19)).turn("y", -90).move(W1-.008, 1.56, -1.95))
     p.add("glass", quad((0, -.18, -.25), (0, 0, .50), (0, .36, 0)).turn("y", 0).move(W1-.016, 1.56, -1.95))
     p.add("print", papers.card("calendar", bend=.006).move(1.345, 1.50, P0+.004), papers.card("oxygen").move(.945, 1.62, P0+.018) if False else papers.card("oxygen").turn("y", 90).move(W0+.004, 1.62, -3.30))
     p.add("walnut", mitred([(0, 0), (0, .012), (.014, .014), (.018, .008), (.018, 0)], [(-.1015, -.1395), (.1015, -.1395), (.1015, .1395), (-.1015, .1395)]).turn("y", 180).move(.80, 1.50, S-.001))
@@ -413,7 +415,7 @@ def dresser():
 
 
 shop.stock("ghost", laid("blanket", (.50, .50), by="uv", thin=.01))
-shop.stock("wool_coat", laid("blanket", (.50, .50), by="uv", tint=(.55, .48, .40), sheen=.35))
+shop.stock("wool_coat", laid("blanket", (.50, .50), by="uv", tint=(1.05, .88, .70), sheen=.35))
 
 
 def mirrored(mesh):

@@ -14,6 +14,7 @@ extends Node3D
 ##     work(0..3)            0 nothing, 1 old valve shut, 2 collar on the new one, 3 new valve open
 ##     bottle(on)            the new bottle stands beside the old one
 ##     breath(0..1)          from short and shallow to long
+##     lamp(on)              the lantern in the alcove burns or is out
 ##     open(on)              the door. green(0..1) the fir outside, ora(on) somebody stands in the light
 ##     receiver(off)         the telephone is lifted
 ##
@@ -34,6 +35,12 @@ const PHONE := Vector3(-.58,.71,-3.59)
 ## back to the pillow. The first two points move with the collar.
 const HOSE: Array[Vector3] = [Vector3(.53,.008,-3.46),Vector3(.50,.008,-3.92),Vector3(.55,.03,-4.115),Vector3(.555,.30,-4.135),Vector3(.53,.60,-4.20),Vector3(.40,.625,-4.33),Vector3(.05,.62,-4.40),Vector3(-.30,.64,-4.44),Vector3(-.50,.70,-4.58),Vector3(-.58,.76,-4.70)]
 const OPEN := 98.
+## How bright the fir comes in, over what was traced.
+const THROUGH_CURTAIN := 3.
+const THROUGH_DOOR := 1.7
+const LANTERN := 1.25
+## What is left without it: the gray in the curtain.
+const EMBER := .03
 
 var light: PlaceLight
 var model: Node3D
@@ -50,9 +57,13 @@ var _ora := 0.
 var _over := 0.			# 0 the collar sits on the old bottle, 1 on the new one.
 var _pressure := .16
 var _valves := Vector2(1.,0.)
+var _burning := 1.
+var _pilot: ShaderMaterial
+var _pilot_colour := Vector3.ZERO
 var _hose: MeshInstance3D
 var _run: Tween
 var _swing: Tween
+var _gust: Tween
 
 func build(place: Node3D, at: Transform3D) -> void:
 	_place = place
@@ -65,6 +76,9 @@ func build(place: Node3D, at: Transform3D) -> void:
 	add_child(model)
 	light.dress(model)
 	for node: Node3D in model.find_children("*","Node3D",true,false): _parts[String(node.name)] = node
+	for material in light.materials:
+		if material.resource_name=="pilot": _pilot = material
+	if _pilot: _pilot_colour = _pilot.get_shader_parameter("colour")
 	_hose = MeshInstance3D.new()
 	_hose.layers = PlaceLight.LAYER
 	_hose.material_override = light.make("hose",{"kind":"part"})
@@ -81,6 +95,7 @@ func build(place: Node3D, at: Transform3D) -> void:
 	work(0,0.)
 	breath(.15)
 	open(false,0.)
+	lamp(true)
 
 ## Everything goes with the place. This gives the pictures of the light back at once.
 func close() -> void:
@@ -88,6 +103,7 @@ func close() -> void:
 
 # What the course of the evening tells it. ------------------------------------------
 
+## Whoever stands in the door stays there: the room changes behind the back of the player.
 func show_state(which: String) -> void:
 	state = which
 	light.turn_to(which,model)
@@ -96,7 +112,6 @@ func show_state(which: String) -> void:
 		if it: it.visible = night
 	if _part("new_bottle"): _part("new_bottle").visible = night and _part("new_bottle").get_meta("here",false)
 	for action in ["old_valve","collar","new_valve"]: _reach(action,night and (action!="new_valve" or _part("new_bottle").get_meta("here",false)))
-	if not night: ora(false)
 
 ## 1 the old valve is shut, 2 the collar sits on the new bottle, 3 the new valve is open.
 func work(to: int, seconds := 1.) -> void:
@@ -126,6 +141,15 @@ func breath(level: float) -> void:
 	amos.pace = lerpf(23.,9.,clampf(level,0.,1.))
 	amos.depth = lerpf(.45,1.25,clampf(level,0.,1.))
 
+## A gust takes the flame in a few flutters.
+func lamp(on: bool, seconds := 0.) -> void:
+	if _gust: _gust.kill()
+	if seconds<=0.: _glow(1. if on else 0.)
+	else:
+		_gust = create_tween()
+		_gust.tween_method(func(x: float) -> void: _glow(x*(.72+.28*cos(x*31.)) if x<1. else 1.),_burning,1. if on else 0.,seconds)
+		_gust.tween_callback(_glow.bind(1. if on else 0.))
+
 func open(on: bool, seconds := 1.1) -> void:
 	if _swing: _swing.kill()
 	if seconds<=0.: _leaf(1. if on else 0.)
@@ -151,9 +175,17 @@ func _part(called: String) -> Node3D: return _parts.get(called)
 func _burn() -> void:
 	# A door that is ajar lets in less than its share, for the leaf stands in the way.
 	var way := smoothstep(.12,.95,door)
-	light.level(1,_green)
-	light.level(2,_green*way*(1.-_ora))
-	light.level(3,_green*way*_ora)
+	light.level(1,_green*THROUGH_CURTAIN)
+	light.level(2,_green*THROUGH_DOOR*way*(1.-_ora))
+	light.level(3,_green*THROUGH_DOOR*way*_ora)
+
+## The lantern shares its group with the gray in the window and the pilot flame of the
+## heater. The flame behind its little pane goes on burning when the lantern is out.
+func _glow(amount: float) -> void:
+	_burning = amount
+	var level := maxf(amount,EMBER)
+	light.level(0,LANTERN*level)
+	if _pilot: _pilot.set_shader_parameter("colour",_pilot_colour/level)
 
 func _leaf(amount: float) -> void:
 	door = amount
