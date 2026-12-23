@@ -607,6 +607,7 @@ func _free_goal() -> String:
 		var calls := PackedStringArray()
 		for who in state.aboard: calls.append(PEOPLE[who].call)
 		return "Take %s to the station." % " and ".join(calls)
+	if waiting.is_empty() and has("exchange_done"): return "Follow the poles home."
 	if waiting.is_empty(): return "Sit down when you are ready." if state.queue else ""
 	if state.place in ["","yard"]:
 		var pins := _unpinned() if state.place=="" else []
@@ -660,7 +661,10 @@ func goal() -> String:
 	if step.is_empty(): return ""
 	match step[0]:
 		"ring": return "Listen." if state.spoken else step[3]
-		"ask": return "Answer." if step.size()>6 else step[3]
+		"ask":
+			# The map hangs indoors. Whoever is out already may just as well drive.
+			if state.list=="school" and state.place!="": return "Go out to the truck."
+			return "Answer." if step.size()>6 else step[3]
 		"offer": return "Answer."
 	return ""
 
@@ -680,6 +684,7 @@ func _heard_red() -> bool:
 	return not step.is_empty() and step[0]=="ask" and (step[2]=="pin:Cider" or step[2].begins_with("dial:"))
 
 func hints() -> Array:
+	if state.cut!="": return _at_the_phone(state.cut)
 	if state.list=="":
 		var pins := _unpinned() if state.place=="" else []
 		if pins: return PLACES[pins[0]].pins
@@ -690,13 +695,20 @@ func hints() -> Array:
 		return []
 	var step := _step()
 	if step.is_empty(): return []
+	if state.list=="school" and step[0]=="ask" and state.place!="": return ["desk_truck_1","desk_truck_1","desk_truck_1"]
 	if step[0]=="ask" and step.size()>4 and step[4]: return step[4]
-	if step[0]=="ring" and step.size()>5: return step[5]
-	if step[0]=="ring" and step[1]=="red" and state.speaker: return ["desk_red_1","desk_red_1","desk_red_1"]
+	if step[0]=="ring": return step[5] if step.size()>5 else _at_the_phone(step[1])
 	if step[0]=="ask" and step[2].begins_with("use:sheet") and state.list=="home": return ["desk_sheet_1","desk_sheet_1","desk_sheet_1"]
-	# He says once more what he wants.
-	if step[0]=="ask" and step[1]!="" and state.list=="handover": return [step[1],step[1],step[1]]
+	# He says once more what he wants, and whoever has asked something asks again.
+	if step[0]=="ask" and step[1]!="" and (state.list=="handover" or step.size()>6): return [step[1],step[1],step[1]]
 	return []
+
+## About a phone that rings. Nobody can ask him before he is on the loudspeaker, and in
+## the end only the pipe answers.
+func _at_the_phone(phone: String) -> Array:
+	if not state.speaker: return []
+	if phone=="red": return ["desk_red_1","desk_red_1","desk_red_1"]
+	return [""] if state.finale!="" else ["door_later","door_later","door_later"]
 
 # Steps that are more than a word. ---------------------------------------------
 
