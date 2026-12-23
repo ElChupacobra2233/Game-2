@@ -17,8 +17,13 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT/"tools/station"), str(ROOT/"tools/town/school")]
 import hall_set as shop
 from hall_set import Fixture, rivet, screw
-from hall_shapes import Mesh, box, curve, join, lathe, mitred, plate, rounded, sheet, tube
+from hall_shapes import Mesh, box as whole_box, curve, join, lathe, mitred, plate, rounded, sheet, tube
 import classroom, prints
+
+
+def box(x, y, z, r=.0015, seg=1, *more):
+    """The arris is worn on so few pixels here that the lines beside it can go."""
+    return whole_box(x, y, z, r, seg, inner=9.)
 
 shop.fixtures.clear()
 OAK, PLY, STEEL, BRASS = (.43, .325, .23), (.57, .465, .335), (.50, .50, .48), (.52, .40, .20)
@@ -61,7 +66,7 @@ def hooks():
             for turn in (0, 1):
                 arm = curve([(0, .012, .02), (0, .006, .056), (0, .042, .072)] if not turn else [(0, -.012, .02), (0, -.036, .042), (0, -.022, .058)], 1)
                 f.add("metal", tube(arm, .0042, .0034, 4, caps=True).move(x, -.02, 0).shade(BRASS))
-            f.add("metal", plate(rounded(.026, .062, .012), .0035).move(x, -.022, .019).shade(BRASS), *[block(.007, .007, .002).turn("z", 45).move(x, -.022+s*.022, .0228).shade((.30, .24, .13)) for s in (-1, 1)])
+            f.add("metal", block(.024, .060, .0035).move(x, -.022, .0205).shade(BRASS), *[block(.007, .007, .002).turn("z", 45).move(x, -.022+s*.022, .0228).shade((.30, .24, .13)) for s in (-1, 1)])
             f.add("metal", *[block(.120, .005, .003).move(x, .042+s*.024, .0205).shade(BRASS) for s in (-1, 1)], *[block(.005, .043, .003).move(x+s*.0575, .042, .0205).shade(BRASS) for s in (-1, 1)])
             f.add("print", page(f"name_{k*4+j}", .112, .046, .0006, 2, 1, False).move(x, .042, .0205))
 

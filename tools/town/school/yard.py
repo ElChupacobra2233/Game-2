@@ -74,7 +74,7 @@ def truck():
     for (label, g), prim in zip(old.geometry.items(), tree["meshes"][0]["primitives"]):
         uv = read(prim["attributes"]["TEXCOORD_0"], 2, "<u2")/65535.; paint = read(prim["attributes"]["COLOR_0"], 4, "u1")/255.
         assert len(uv) == len(g.vertices); whole = trimesh.Trimesh(g.vertices, g.faces, process=False); welded = whole.copy(); welded.merge_vertices(merge_tex=True, merge_norm=True)
-        goal = min(len(g.faces), 7600 if len(g.faces) > 9000 else 360); p, t = fs.simplify(welded.vertices.astype("f4"), welded.faces.astype("i4"), target_count=goal, agg=4)
+        goal = min(len(g.faces), 23500 if len(g.faces) > 9000 else 700); p, t = fs.simplify(welded.vertices.astype("f4"), welded.faces.astype("i4"), target_count=goal, agg=4)
         corner = p[t]; mid = corner.mean(1); flat = np.cross(corner[:, 1]-corner[:, 0], corner[:, 2]-corner[:, 0]); keep = np.linalg.norm(flat, axis=1) > 1e-9; corner, mid, flat = corner[keep], mid[keep], flat[keep]
         flat /= np.linalg.norm(flat, axis=1, keepdims=True)
         # The old triangle under the middle of each new one says which part of the sheet it lies on.
