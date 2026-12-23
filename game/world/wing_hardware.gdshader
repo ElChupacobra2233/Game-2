@@ -117,9 +117,9 @@ void fragment() {
 		float top = smoothstep(.6,.95,room_normal.y);
 		float bloom = (.34+.62*smoothstep(.13,.30,up)+.34*smoothstep(.06,.0,up))*smoothstep(.16,.80,.55*veil.z+.55*worn.a+.10*pores.z);
 		bloom = clamp(bloom*(1.-pitch),0.,1.);
-		albedo = mix(stock*(1.+.3*pores.z)*mix(2.6,1.,pitch),mix(vec3(.196,.205,.200),vec3(.268,.282,.276),top),(.62+.20*top)*bloom);
-		albedo = mix(albedo,vec3(.205,.204,.190),.50*smoothstep(.35,1.,arris)*(1.-pitch));
-		rough = mix(rough+.22*bloom+.06*pores.w,rough+.16*smoothstep(.35,.75,worn.a)+.04*pores.z,pitch);
+		albedo = mix(stock*(1.+.3*pores.z)*mix(2.6,1.,pitch),mix(vec3(.166,.196,.206),vec3(.226,.270,.288),top),(.62+.20*top)*bloom);
+		albedo = mix(albedo,vec3(.190,.204,.204),.50*smoothstep(.35,1.,arris)*(1.-pitch));
+		rough = mix(rough-.03+.11*bloom+.06*pores.w,rough+.16*smoothstep(.35,.75,worn.a)+.04*pores.z,pitch);
 		slope = pores.xy*.03;
 		ledge *= pitch>.5 ? .35 : .55;
 		metal = 0.;
