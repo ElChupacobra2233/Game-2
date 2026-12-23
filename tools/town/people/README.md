@@ -21,7 +21,7 @@ is the bearing of somebody who turns their back to an eye, `People.toward(at,poi
 | `crouched(parent,"owen",at,turn)` | the floor under his middle | on his knees and heels, .46 wide, .42 deep, .75 high, looks along turn into a wall, his left shoulder in the corner (`"mirror":true`: the right one). Seen from behind: hood, back, two soles |
 | `standing(parent,who,at,turn)` sol lyle | the ground between the feet; on a road ask `road.beside(d,side)`, it climbs | Sol 1.87 m, bareheaded, a blanket over his right arm. Lyle 1.73 m with a cap, a lantern in his left hand |
 | `cardigan(parent,at,turn,{"on":"bed"})` | the top of the seat | the woman, bent forward, her left arm goes in under a blanket. `"desk"`: in the dispatcher's chair |
-| `gap(parent,at,turn)` | the floor in the middle of the gap | wool .17 wide and 2.08 high for a gap of .11 x 2.03, seen from +z at 0 |
+| `gap(parent,at,turn)` | the floor in the middle of the gap, in the front plane of the door | three people under blankets for a gap of .11 x 2.03 in a door 4 cm thick, seen from +z at 0. They need .40 in width and .27 in depth behind the door |
 | `hem(parent,at,turn)` | the tread, between the slippers | up to 1.0 m, the toes point along turn |
 | `outline(parent,at,turn)` | the floor between the feet | Ora, 1.58 m, looks along turn at whoever is inside. Only against a light behind her, never where the player's beam reaches her front: she has no face |
 | `bars(parent,at,turn)` | the floor between the feet | Dell, 1.91 m, looks along turn, one forearm up. Bars about .35 before him |
@@ -45,6 +45,8 @@ everybody who is seated. What is still plain stands in `NEXT.md`. Their good sid
 - `standing sol`: from behind, turned away by up to 35 degrees to either side, with his head against the sky.
 - `bars`: from the front and half from the side, in the beam. His face is behind the sleeve, a beard and a cap.
 - `cardigan` "bed": from behind and half from behind. The left cuff is open and belongs under the blanket.
+- `cardigan` "desk": from behind, best through a wet window. Both hands are before her on the desk, unseen.
+- `gap`: from straight in front and up to 45 degrees aside, the flashlight as straight into the gap as possible.
 - `lying`: from behind the back and from the foot. The face is towards the wall.
 - `seated`: from behind and half from behind (60 degrees to both sides), slightly from above. Never from the
   front: there is a head without a face. `"hood"` can be seen from all round.

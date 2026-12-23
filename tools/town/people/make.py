@@ -988,7 +988,7 @@ def sol():
     j, f = joints(b, p)
     t = clothes.worn('sol', 'sol_stands', 'slacks', steps=8, pad=.012)
     c = clothes.worn(*clothes.SOL_COAT[0], **clothes.SOL_COAT[1])
-    coat, slacks, shirt = (.075, .075, .086), (.066, .063, .068), (.34, .34, .34)
+    coat, slacks, shirt = (.070, .070, .080), (.040, .038, .042), (.34, .34, .34)
     # the two halves of the blanket come together under the arm
     q = rounded(hang.over_arm('sol', 'sol_stands'), .06)
     a, e = j['elbow_r'], j['wrist_r']
@@ -1003,7 +1003,7 @@ def sol():
               ('Blanket', 'wool', folded(q, 900, .90))]
     things += head_of(b, p, (.47, .37, .32), (.60, .59, .57), full=.0062, shag=.0022, low=.004, seed=5, most=1500, bald=.118)
     things.append(('Shirt', 'weave', thin_(torso(b, p, shirt, low=.14), 400)))
-    boots(b, p, things, 1.12, tint=(.105, .098, .092))
+    boots(b, p, things, 1.12, tint=(.058, .054, .050))
     done('standing_sol', things)
 
 

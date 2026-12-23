@@ -26,7 +26,8 @@ the truck.
 - Seen from the front nobody has a face. That cannot be repaired here: the places must not let the player in front.
 - The gap is dark in its upper half: Dell stands 10 cm behind the door (`hang.CROWD`), the flashlight gets there only
   from straight in front.
-- Sol's coat is stiff at the back; two long folds from the shoulders would help (`clothes.SOL_COAT`, `wide`).
+- Sol's coat is stiff at the back; two long folds from the shoulders would help (`clothes.SOL_COAT`, `wide`). His
+  trousers and boots were made darker after the last picture (at 5 m the low beams made them nearly white): look again.
 
 ## How it works
 

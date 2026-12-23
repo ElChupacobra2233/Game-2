@@ -94,8 +94,9 @@ static func crouched(parent: Node3D, who: String, at: Vector3, turn := 0., value
 	it.pace = 21.
 	return it
 
-## Out in the road. sol: wet coat, a gray blanket over his right arm. lyle: a lantern in
-## his left hand, its flame at the node "Flame".
+## Out in the road, on its surface: it climbs, road.beside(d,side) knows how high. sol: a
+## long dark coat, a bare head, a gray blanket over his right arm; put him where his head
+## is seen against the sky. lyle: a lantern in his left hand, its flame at the node "Flame".
 static func standing(parent: Node3D, who: String, at: Vector3, turn := 0., values := {}) -> Node3D:
 	var it := _put(parent,"standing_"+who,at,turn,values)
 	if values.get("solid",true): _stop(it,Vector3(0.,.9,0.),Vector3(.55,1.8,.45))
@@ -107,8 +108,9 @@ static func cardigan(parent: Node3D, at: Vector3, turn := 0., values := {}) -> N
 	return _put(parent,"cardigan_"+String(values.get("on","bed")),at,turn,values)
 
 ## Wool of several people behind a door that stands open by a hand. at is the middle of the
-## gap on the floor, in the plane of the door, and turn the side it is seen from: 0 from
-## the south. values.size is its width and height.
+## gap on the floor, in the front plane of the door, and turn the side it is seen from: 0
+## from the south. Made for a gap of .11 x 2.03 in a door 4 cm thick; behind it they need
+## .40 in width and .27 in depth.
 static func gap(parent: Node3D, at: Vector3, turn := 0., values := {}) -> Node3D:
 	var it := _put(parent,"gap",at,turn,values)
 	it.pace = 5.
