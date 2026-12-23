@@ -89,6 +89,8 @@ var there := preload("res://sound/out_there.gd").new()
 var _home := 1.	# None of the room is heard in a place.
 var _takes = null
 var _made_for := {}
+var _cues := {}
+var _reading := {}	# Seconds that the words in brackets need.
 var aboard := 0		# How many sit in the truck with her.
 var _shaking := 0.
 var _act := ""
@@ -289,7 +291,7 @@ func drain() -> void:
 	await tree.process_frame
 
 func _exit_tree() -> void:
-	for channel in ["held", "cans", "shoulder", "horn", "wall", "set", "there", "sky", "wire", "speech", "room", "weather", "output"]:
+	for channel in ["dash", "seat", "held", "cans", "shoulder", "horn", "wall", "set", "there", "sky", "wire", "speech", "room", "weather", "output"]:
 		if _buses.has(channel) and _index(channel) > 0:
 			AudioServer.remove_bus(_index(channel))
 	_buses.clear()
@@ -616,9 +618,16 @@ func voice(id: String, who := "", channel := "", last := true) -> float:
 	_stop_detail()
 	stop_voice(who == "Voice")
 	var way: Dictionary = there.route(channel, recorded_for(id)) if channel != "" else {}
+	if id.begins_with("t_"):
+		there._after(id.trim_prefix("t_").left(id.trim_prefix("t_").rfind("_")))
 	if who == "Voice":
 		there.pipe.begins(id, way if way else there.route("phone"), last, said(id))
 	var path := take_path(id)
+	var cue := cue_of(id)
+	if cue != "" and not ResourceLoader.exists(path):
+		if there.ABOUT.has(cue):
+			return maxf(there.about(cue), _reading.get(id, 0.))
+		path = there.on_the_wire(cue)
 	if not ResourceLoader.exists(path):
 		# The lines of that night are recorded last. Until then they are read.
 		if not id.begins_with("t_"):
@@ -668,6 +677,7 @@ func voice(id: String, who := "", channel := "", last := true) -> float:
 	var scene := id.trim_prefix("t_").left(id.trim_prefix("t_").rfind("_"))
 	if _speech == _handset:
 		_handset.bus = there.bus("held" if there.out_of_both(scene) else way.bus) if way else _buses.speech
+		_handset.volume_linear = (.55 if there.out_of_both(scene) else way.gain) if way else 1.
 	_speech.stream = recording
 	if way and there.beside(way, recording, scene):
 		# Two players of one recording have to begin in the same block of the mixer.
@@ -682,7 +692,8 @@ func voice(id: String, who := "", channel := "", last := true) -> float:
 		# Waiting before answering must not spoil the three-second gap.
 		_live_warning = true
 		_silence = maxf(_silence, duration + 4.6)
-	return duration
+	# What stands in brackets has to be read as well.
+	return maxf(duration, _reading.get(id, 0.)) if cue != "" else duration
 
 ## How long the recording of a line is, for somebody else who plays it.
 func length(id: String) -> float:
@@ -708,8 +719,19 @@ func recorded_for(id: String) -> String:
 			for scene in script:
 				for i in script[scene].size():
 					var row: Dictionary = script[scene][i]
-					_made_for[row.get("id", "t_%s_%d" % [scene, i])] = row.get("channel", "")
+					var line: String = row.get("id", "t_%s_%d" % [scene, i])
+					_made_for[line] = row.get("channel", "")
+					if row.get("cue", "") != "":
+						_cues[line] = row.cue
+						_reading[line] = clampf(str(row.get("text", "")).length() / 19., 1.5, 5.)
 	return _made_for.get(id, "phone")
+
+## The name of the sound that stands in square brackets in this line, or "".
+func cue_of(id: String) -> String:
+	if not id.begins_with("t_"):
+		return ""
+	recorded_for(id)
+	return _cues.get(id, "")
 
 ## The rain stops, and what is left is a clock that goes. Then nothing is.
 func _finale(now: String) -> void:

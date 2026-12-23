@@ -20,10 +20,14 @@ void vertex() {
 	vec3 high = cross(side,look);
 	float ahead = dot(-look,aim.xyz);
 	// From above and behind there is only the light on the drops, not the lamp.
-	float open = more.w>1.5 ? smoothstep(-.1,.9,ahead)+air_low_beam(-look,aim.xyz)*6. : mix(.25,1.,smoothstep(aim.w-.25,more.x,ahead));
+	// A head lamp sends most of its light under the eyes of whoever stands before it.
+	float open = more.w>1.5 ? .10*smoothstep(-.1,.9,ahead)+.9*min(air_low_beam(-look,aim.xyz),.5) : mix(.25,1.,smoothstep(aim.w-.25,more.x,ahead));
 	light = power.w>0. ? power.rgb*(gain*open*more.y) : vec3(0.);
-	seen = at.xyz+(side*(UV.x*2.-1.)+high*(1.-UV.y*2.))*wide-look*.22;
-	VERTEX = light.r+light.g>0. ? seen : CAMERA_POSITION_WORLD-look;
+	// The card stands before the lamp, so that a fender does not cut it in half.
+	float far = length(way);
+	float before = min(more.w>1.5 ? .9 : .22,far*.5);
+	seen = at.xyz+(side*(UV.x*2.-1.)+high*(1.-UV.y*2.))*(wide*(1.-before/far))-look*before;
+	VERTEX = light.r+light.g>0. ? (inverse(MODEL_MATRIX)*vec4(seen,1.)).xyz : vec3(0.);
 }
 
 void fragment() {

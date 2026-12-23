@@ -22,7 +22,7 @@ var bad := 0
 var ends := {}
 var orders := {}
 var said := {}
-var sum := {"saves":0,"hangups":0,"steps":0,"most":0,"nights":0}
+var sum := {"saves":0,"loads":0,"hangups":0,"steps":0,"most":0,"nights":0}
 
 func _initialize() -> void:
 	for each in OS.get_cmdline_user_args():
@@ -38,8 +38,8 @@ func _initialize() -> void:
 			wrong = true
 			print("nobody came to the ending ",end)
 	print("orders of the places: ",orders)
-	var line := "%d nights, %d stuck or wrong, endings %s, %d orders, %d saves, %d calls hung up, most steps %d, %.0f s" % [
-		sum.nights,bad,str(ends),orders.size(),sum.saves,sum.hangups,sum.most,.001*(Time.get_ticks_msec()-began)]
+	var line := "%d nights, %d stuck or wrong, endings %s, %d orders, %d saves, %d loads, %d calls hung up, most steps %d, %.0f s" % [
+		sum.nights,bad,str(ends),orders.size(),sum.saves,sum.loads,sum.hangups,sum.most,.001*(Time.get_ticks_msec()-began)]
 	_write_said()
 	print("NIGHT  ","NOT OK" if wrong else "ok","  ",line)
 	quit(1 if wrong else 0)
@@ -75,8 +75,10 @@ func _wrong(who: String, why: String, desk: Desk, loud := false) -> void:
 func _count(desk: Desk) -> void:
 	sum.nights += 1
 	sum.saves += desk.saves
+	sum.loads += desk.loads
 	sum.hangups += desk.hangups
 	desk.saves = 0
+	desk.loads = 0
 	desk.hangups = 0
 	ends[desk.night.ending_id] = int(ends.get(desk.night.ending_id,0))+1
 	var order := " ".join(desk.night.state.guests)

@@ -410,6 +410,13 @@ def sheet(f, nu, nv, cell=None, thick=.0005, back=True, rim=1., part=(0., 0., 1.
 
 # --- Added for the kit ---------------------------------------------------------
 
+def outwards(mesh, way=None):
+    """The same shape with its faces outwards, or, for an open sheet, towards way."""
+    a, b, c = (mesh.p[mesh.t[:, k]] for k in range(3))
+    right = (mesh.n@np.asarray(way, float)).sum() > 0 if way is not None else (a*np.cross(b, c)).sum() > 0
+    return mesh if right else Mesh(mesh.p, -mesh.n, mesh.t, mesh.e, mesh.uv, mesh.tone)
+
+
 def quad(corner, a, b, normal=None, cuts=(1, 1)):
     """A flat face from one corner along a and b. Without a normal it looks along a x b."""
     u, v = np.meshgrid(np.linspace(0, 1, cuts[0]+1), np.linspace(0, 1, cuts[1]+1), indexing="ij")
