@@ -68,6 +68,26 @@ const AT := {1:44, 2:62, 3:74, 4:88, 5:112, 6:136}
 # The lists. ------------------------------------------------------------------
 
 func _steps(list: String) -> Array:
+	return _without_yard(_whole(list)) if list=="handover" and first_part else _whole(list)
+
+## The first part ends at the south door. Nothing rings out there, and she is not sent out
+## in between. Whatever is changed above counts for both, only what has to do with the yard
+## is left out here, and a silence goes with the step before it.
+func _without_yard(steps: Array) -> Array:
+	var left := []
+	var out := false
+	for step: Array in steps:
+		if step[0]!="wait":
+			# The light has just come back.
+			if out and step[0]=="until": left.append(["wait",2])
+			out = step[0]=="set" and step[1] in ["box","way","truck_key"] or step[0]=="skip" and step[1]=="pipe_fixed" or \
+				step[0]=="say" and step[1].begins_with("yard_") or step[0]=="ask" and step[2].get_slice(":",0) in ["there","place"]
+		# He would tell her to come in.
+		if step[0]=="ring" and step.size()>5 and "yard_keys_1" in step[5]: step = step.slice(0,5)
+		if not out: left.append(step)
+	return left
+
+func _whole(list: String) -> Array:
 	match list:
 		"handover": return [
 			["ring","beige","intro_first","Answer the phone."],
@@ -528,7 +548,7 @@ func on(event: String) -> void:
 		var word := _not_yet()
 		if busy() or word=="": return
 		# He was about to say just that.
-		if _step()[0]=="wait" and _steps(state.list)[state.step+1][1]==word: _next()
+		if _step()[0]=="wait" and word in _steps(state.list)[state.step+1]: _next()
 		else: say(word)
 		return
 	if state.cut!="":
@@ -637,6 +657,8 @@ func _not_yet() -> String:
 	if state.list=="handover": return "door_early" if state.box=="" else "intro_light" if state.torch else "intro_stand_2"
 	var step := _step()
 	if state.cut!="" or (not step.is_empty() and step[0]=="ring"): return "door_later"
+	# So late the door is shut only in the first part.
+	if state.list=="school": return "door_early"
 	return "desk_sheet_1" if state.list=="home" else ""
 
 ## Numbers from the green book. Everybody else is across the river, and between

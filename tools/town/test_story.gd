@@ -225,6 +225,7 @@ func _initialize() -> void:
 	_bridge()
 	_window()
 	_dark()
+	_first_part()
 	_left_behind()
 	if "short" not in OS.get_cmdline_user_args():
 		_trial()
@@ -582,8 +583,9 @@ func _faults() -> void:
 # Places where the night could stop, and what others read from it. -------------
 
 ## The real night, played right until something is true.
-func _reach(what: String, there: Callable, ending := "shut") -> Desk:
+func _reach(what: String, there: Callable, ending := "shut", first := false) -> Desk:
 	var desk := Desk.new(Real.new())
+	desk.night.first_part = first
 	var plan := []
 	desk.night.act("begin")
 	for i in 60000:
@@ -1015,6 +1017,67 @@ func _left_behind() -> void:
 	desk.do("home")
 	_same(desk.speaking(),true,"whoever comes along speaks on")
 	desk.leave()
+
+## The first part ends at the south door. From the first ring until then nothing of the
+## yard comes up, and until then the door is shut.
+func _first_part() -> void:
+	var night := Real.new()
+	var whole: Array = night._steps("handover")
+	_same(night.first_part,false,"unless the host says so it is the whole night")
+	_same(whole,night._whole("handover"),"and nothing is left out")
+	night.first_part = true
+	var part: Array = night._steps("handover")
+	# What is left stands in the same order, and only what he says to the ring is different.
+	var at := 0
+	var new := []
+	for step in part:
+		var found := whole.find(step,at)
+		if found<0: new.append(step)
+		else: at = found+1
+	_same(new,[["ring","beige","cal_ten","Answer the phone.",""]],"nothing is added but that")
+	_same(part.slice(part.find(["say","intro_there"])+1),[["call","_again"],["set","open_line",true],["wait",3],["set","open_line",false],
+		["set","mains",true],["mark"],["wait",2],["until",17],["ring","beige","cal_ten","Answer the phone.",""]]+whole.slice(-3),"from the light in her hand to Cal")
+	for list in ["school","house"]: _same(night._steps(list),night._whole(list),"the other lists are the same")
+	for word in ["yard","box","place:","booth","drainpipe"]: _same(str(part).contains(word),false,"a step names the "+word)
+	for loading in [false,true]:
+		var goals := []
+		var tried := {}
+		var seen := [0]
+		var there := func(night_) -> bool:
+			var desk_: Desk = night_.host
+			if night_.state.way: return true
+			_check(night_.state.box=="" and night_.state.place=="","out there something rings, or she is out there")
+			if night_.goal() not in goals: goals.append(night_.goal())
+			var here := "%s %d" % [night_.state.list,night_.state.step]
+			if here in tried or not night_.state.speaker or desk_.speaking() or night_.busy(): return false
+			tried[here] = true
+			# At every step she tries the door, asks him, and goes on with a save.
+			seen[0] += 1
+			desk_.do("use:door")
+			desk_.do("help")
+			if loading: desk_.do("load")
+			return false
+		var desk := _reach("the end of the first part",there,"shut",true)
+		_same([desk.night.state.way,desk.night.state.list,desk.night.goal(),desk.asked.count("owen_drive")],["station>yard","","Go out to the truck.",1],"after he has said where the truck is")
+		_check(seen[0]>20,"she has tried the door %d times" % seen[0])
+		var yard: Array = desk.asked.filter(func(scene: String) -> bool: return scene.begins_with("yard_") or scene.begins_with("intro_hall"))
+		_same([yard,desk.asked.has("door_early")],[[],true],"not a word about the yard, but that it is too early")
+		_check(not goals.any(func(goal: String) -> bool: return goal.contains("yard") or goal.contains("booth") or goal.contains("hall and") or goal.contains("bolt")),"a goal sends her out: %s" % [goals])
+		_same(goals.has("Answer the phone.") and goals.has("Turn on your flashlight."),true,"the rest is there: %s" % [goals])
+		desk.leave()
+	# Such a save goes on in the whole game, from any moment.
+	for when in ["use:flashlight|use:handset","did:torch","pin:School|there:ride"]:
+		var desk := _reach(when,_waits(when),"shut",true)
+		desk.do("load")
+		_same([desk.night.first_part,desk.night.waits_for()],[true,when],"the night remembers it")
+		for i in 9000:
+			desk.tick(STEP)
+			if desk.night.state.place=="school": break
+			if desk.speaking() or desk.night.busy() or desk.night.jumping(): continue
+			for event in _real_plan(desk,{"ending":"shut"},0.):
+				if desk.night.state.place!="school": desk.do(event)
+		_same([desk.night.state.place,desk.night.has("school_pinned")],["school",true],"and so she gets to the school")
+		desk.leave()
 
 # Whole nights. ----------------------------------------------------------------
 

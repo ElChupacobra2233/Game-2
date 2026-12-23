@@ -68,7 +68,7 @@ const DEFAULTS := {
 	# The night, for places and hub to read. The host writes place and seated.
 	"beat":"", "flags":{}, "place":"", "way":"", "seated":false, "pins":[], "aboard":[], "guests":[],
 	"sheet":[], "pad":[], "last_red":"", "voice_name":"", "hands_free":false, "mains":true,
-	"level":-1., "stood":0., "rain":-1.
+	"level":-1., "stood":0., "rain":-1., "first_part":false
 }
 const WORKS := {
 	"due":["begin"], "midway":false, "saying":[], "offer":{}, "here":"", "stuck":0,
@@ -193,6 +193,12 @@ func hints() -> Array: return []
 
 ## The keys that stand small under the goal while they are new: "help", "replay".
 func keys() -> Array: return []
+
+## This version of the game ends at the south door. The host says so before the night begins,
+## and the night remembers it: such a save goes on in the whole game as well.
+var first_part: bool:
+	get: return state.first_part
+	set(value): state.first_part = value
 
 ## The one that she has to learn just now, "" for none.
 func teaches() -> String: return ""
