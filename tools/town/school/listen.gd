@@ -37,8 +37,8 @@ func go(x: float, z: float):
 		g.player.face(atan2(-way.x,-way.y),0.)
 		await process_frame
 		if not g.town.place or g.town.travelling: break
-		if Time.get_ticks_msec()-since>60000:
-			fail("did not come to %.1f,%.1f, stands at %.1f,%.1f" % [x,z,p.x,p.z]); break
+		if Time.get_ticks_msec()-since>30000:
+			fail("did not come to %.1f,%.1f, stands at %.1f,%.1f, modal '%s' cinematic %s walking %s receiver '%s'" % [x,z,p.x,p.z,g.modal,g.player.cinematic,g.player.walking,g.items.receiver]); break
 	press.call(false)
 
 func does(id: String):
@@ -60,7 +60,7 @@ func town():
 	mark("does","say"); await key(KEY_1); await secs(.5); await quiet()
 	for p in [Vector2(-14.,9.),Vector2(-10.2,8.9),Vector2(-9.7,10.2)]: await go(p.x,p.y)
 	await does("card"); await secs(1.)
-	for p in [Vector2(-10.2,8.9),Vector2(-13.6,9.),Vector2(-14.,11.7)]: await go(p.x,p.y)
+	for p in [Vector2(-9.4,8.9),Vector2(-13.6,8.9),Vector2(-14.,11.7)]: await go(p.x,p.y)
 	await does("door_3"); await secs(.5); await quiet(); await secs(2.5)
 	await does("owen"); await secs(2.6)
 	for p in [Vector2(-13.6,9.),Vector2(-11.8,8.4),Vector2(-11.8,0.),Vector2(9.,0.),Vector2(14.,0.),Vector2(18.,0.),Vector2(18.,8.),Vector2(12.,19.)]: await go(p.x,p.y)
@@ -93,3 +93,4 @@ func store():
 		_tapes[id].set_recording_active(false)
 		_tapes[id].get_recording().save_to_wav(out.path_join("school"+id+".wav"))
 	FileAccess.open(out.path_join("school.json"),FileAccess.WRITE).store_string(JSON.stringify(_marks))
+

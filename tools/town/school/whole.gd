@@ -12,7 +12,12 @@ func use(id: String):
 	if ">" in id: g.town.plain_places = not ">school" in id
 	await super(id)
 
+## SECOND=1: before she drives to the school she takes the second answer.
 func act(step: Array):
+	if night.state.list=="school" and night.offered.size()>1 and OS.get_environment("SECOND")!="":
+		note("answers %s" % [night.offered])
+		await key(KEY_2)
+		return
 	# The phone rings a little after the story has come to it.
 	if step and step[0]=="ring" and night.ringing=="" and night.state.cut=="":
 		var since := Time.get_ticks_msec()
