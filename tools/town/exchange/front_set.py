@@ -20,6 +20,7 @@ HERE = Path(__file__).resolve().parent
 for where in (HERE, HERE.parents[1]/"kit"):
     if str(where) not in sys.path: sys.path.append(str(where))
 import numpy as np
+from front_sheets import WOOD
 from house_set import (DOOR, FRONT, HEAD, LEAF, SILL, SHADE, between, brick, ceiling, front_sash, half, lean, leaf_parts, oriented, pressed, reveal, squares, threshold, turned)
 from shapes import Mesh, box, curve, dirt, join, lathe, lumps, mitred, plate, quad, rounded, run, sheet, smooth, strip, tube
 
@@ -29,14 +30,33 @@ GROUND = -.72
 WESTEND, EASTEND = -1.23, 10.40
 HINGE = (.78, 0, -.11)
 
-# stock: colour, rough, metal, grain. For air.plain(). block has sheets of its own and
-# takes air.solid(".../front", true, {"metres": 1.219}); its colour is only a tint.
+# stock: colour, rough, metal, grain. For air.plain(). Those in SHEETS have
+# sheets in game/town/exchange/front.gd, and their colour is only a tint.
 FINISH = {
-    "block": ("dcdacf", .9, 0, 0), "cement": ("77756b", .92, 0, 0), "door_wood": ("44301f", .62, 0, .55), "timber": ("4c4238", .85, 0, 1),
+    "block": ("dcdacf", .9, 0, 0), "cement": ("c9c7bc", .92, 0, 0), "door_wood": ("f4f4f4", .62, 0, .55), "timber": ("4c4238", .85, 0, 1),
     "sash_paint": ("4a5346", .6, .1, 0), "zinc": ("6e726f", .55, .8, 0), "iron": ("2a2624", .7, .5, 0), "brass": ("8a6f3e", .4, .9, 0),
     "enamel": ("2f4a3a", .3, 0, 0), "enamel_in": ("c9c6b8", .35, 0, 0), "felt": ("26272a", .95, 0, 0), "porcelain": ("8f938c", .25, 0, 0),
-    "bark": ("2f2a23", .95, 0, .8), "leaf": ("5d4a26", .8, 0, 0), "apple": ("1d1512", .55, 0, 0), "pane": ("10140f", .06, 0, 0), "bulb": ("e8dcc0", .3, 0, 0), "sign": ("2a2a28", .8, 0, 0),
+    "bark": ("e8e6e0", .95, 0, .8), "leaf": ("5d4a26", .8, 0, 0), "apple": ("1d1512", .55, 0, 0), "pane": ("10140f", .06, 0, 0), "bulb": ("e8dcc0", .3, 0, 0), "sign": ("2a2a28", .8, 0, 0),
 }
+
+
+SHEETS = ("block", "cement", "door_wood", "bark")
+
+
+def tangents(m):
+    """Which way u runs on every corner, and on which side of it the picture has its top."""
+    a, b, c = (m.p[m.t[:, k]] for k in range(3)); u, v, w = (m.uv[m.t[:, k]] for k in range(3))
+    (s1, t1), (s2, t2) = (v-u).T, (w-u).T
+    d = s1*t2-s2*t1; d = np.sign(d)
+    side, up = (((b-a)*t2[:, None]-(c-a)*t1[:, None])*d[:, None]), (-((c-a)*s1[:, None]-(b-a)*s2[:, None])*d[:, None])
+    T, U = np.zeros_like(m.p), np.zeros_like(m.p)
+    for k in range(3): np.add.at(T, m.t[:, k], side); np.add.at(U, m.t[:, k], up)
+    T -= m.n*(T*m.n).sum(1, keepdims=True)
+    size = np.linalg.norm(T, axis=1, keepdims=True)
+    lost = size[:, 0] < 1e-9
+    T[lost] = np.cross(np.where(abs(m.n[lost, 1:2]) < .9, [[0, 1., 0]], [[0, 0, -1.]]), m.n[lost])
+    T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9)
+    return np.c_[T, np.where((np.cross(m.n, T)*U).sum(1) < 0, -1., 1.)]
 
 
 class Front:
@@ -72,7 +92,7 @@ class Front:
                 tone = np.asarray(m.tone, float).reshape(len(m.p), -1)
                 colour = np.clip(srgb*tone[:, :1]**(1/2.2)*(1+.12*(1-np.asarray(m.e, float).reshape(-1, 1))*(stock not in ("leaf", "apple", "pane"))), 0, 1)
                 f = lambda a: np.ascontiguousarray(a, "<f4")
-                prims.append(dict(attributes=dict(POSITION=put(f(m.p), "VEC3", 34962, True), NORMAL=put(f(m.n/np.maximum(np.linalg.norm(m.n, axis=1, keepdims=True), 1e-9)), "VEC3", 34962), TEXCOORD_0=put(f(m.uv), "VEC2", 34962), COLOR_0=put(f(np.c_[colour, np.ones(len(colour))]), "VEC4", 34962)),
+                prims.append(dict(attributes=dict(POSITION=put(f(m.p), "VEC3", 34962, True), NORMAL=put(f(m.n/np.maximum(np.linalg.norm(m.n, axis=1, keepdims=True), 1e-9)), "VEC3", 34962), TEXCOORD_0=put(f(m.uv), "VEC2", 34962), COLOR_0=put(f(np.c_[colour, np.ones(len(colour))]), "VEC4", 34962), **(dict(TANGENT=put(f(tangents(m)), "VEC4", 34962)) if stock in ("door_wood", "bark") else {})),
                                   indices=put(np.ascontiguousarray(m.t.reshape(-1), "<u4"), "SCALAR", 34963), material=names.index(stock)))
             meshes.append(dict(name=name, primitives=prims))
             nodes.append(dict(name=name, mesh=len(meshes)-1, translation=list(map(float, self.at[name]))))
@@ -101,7 +121,7 @@ def walls(shop):
     fx = shop.fixture("front")
     top = 2.62
     holes = [(DOOR[0], DOOR[1], 0, DOOR[2])]+[(a, b, SILL, HEAD) for a, b in FRONT]
-    fx.add("block", squares([WESTEND, EASTEND, *[v for h in holes for v in h[:2]], *np.arange(-1, 10, 1.4)], [GROUND, -.10, .4, 2.145, 2.52, top, *[v for h in holes for v in h[2:]]], lambda u, v: np.stack([u, v, 0*u], 1), (0, 0, 1), holes).shade(lambda p: 1-.45*smooth(.25, -.72, p[:, 1])-.15*smooth(2.1, 2.6, p[:, 1])))
+    fx.add("block", squares([WESTEND, EASTEND, *[v for h in holes for v in h[:2]], *np.arange(-1, 10, 1.4)], [GROUND, -.10, .4, 2.145, 2.52, top, *[v for h in holes for v in h[2:]]], lambda u, v: np.stack([u, v, 0*u], 1), (0, 0, 1), holes).shade(lambda p: 1-.10*smooth(.25, -.72, p[:, 1])-.12*smooth(2.1, 2.6, p[:, 1])))
     for x, s in ((WESTEND, -1), (EASTEND, 1)):
         P = [(x, GROUND, 0), (x, GROUND, -6.4), (x, float(ceiling(-6.4)), -6.4), (x, float(ceiling(0)), 0)]
         fx.add("block", Mesh(P, [(s, 0, 0)]*4, [(0, 1, 2), (0, 2, 3)] if s < 0 else [(0, 2, 1), (0, 3, 2)], 1., [(p[2], p[1]) for p in P], .8))
@@ -163,11 +183,11 @@ def roof(shop):
     fx.add("timber", Mesh(under, [(0, -1, 0)]*4, [(0, 2, 1), (0, 3, 2)], 1., [(p[0], p[2]) for p in under], .55))
     fx.add("block", quad((WESTEND, 2.60, .0005), (EASTEND-WESTEND, 0, 0), (0, .06, 0)).shade(.45))
     # Felt: torn and curled along the edge, moss where the tree drips.
-    xs = np.linspace(a, b, 40)
+    xs = np.linspace(a, b, 24)
     rng = np.random.default_rng(9)
-    lip = .010+.030*rng.uniform(0, 1, 40)**3
+    lip = .010+.030*rng.uniform(0, 1, 24)**3
     rows = np.array([[P(x, back, .040) for x in xs], [P(x, eave-.05, .040) for x in xs], [(x, rise(eave)+.036+.4*l, eave+.012+l*.3) for x, l in zip(xs, lip)], [(x, rise(eave)-.006-l, eave+.022) for x, l in zip(xs, lip)]])
-    m = strip(rows, np.tile(np.array([[0, 1, -.15], [0, 1, 0], [0, .7, .7], [0, 0, 1]])[:, None], (1, 40, 1)), 1.)
+    m = strip(rows, np.tile(np.array([[0, 1, -.15], [0, 1, 0], [0, .7, .7], [0, 0, 1]])[:, None], (1, 24, 1)), 1.)
     if m.n[0]@np.cross(*(m.p[m.t[0, 1:]]-m.p[m.t[0, 0]])) < 0: m = Mesh(m.p, m.n, m.t[:, ::-1], m.e, m.uv, m.tone)
     fx.add("felt", m)
     for x, s in ((a, -1), (b, 1)):
@@ -196,23 +216,29 @@ def roof(shop):
 # --- Doors ------------------------------------------------------------------------------
 
 def doors(shop):
+    def laid(m, by=(0, 0, 0), sill=False):
+        """Its place on the picture of both doors. What lies flat goes on the strip under them."""
+        p = m.p+by
+        y = -.03+(p[:, 2]-.036)*.75 if sill else p[:, 1]
+        m.uv = np.stack([(p[:, 0]-WOOD[0])/WOOD[2], 1-(y-WOOD[1])/WOOD[3]], 1)
+        return m
     names = {"door_oak": "door_wood", "glass": "pane", "iron": "iron", "brass": "brass"}
-    out = lambda stock, m: half(m, 0, True).shade(dirt(760, .25, .30)) if stock != "glass" else half(m, 0, True)
+    out = lambda stock, m: half(m, 0, True).shade(dirt(760, .25, .12)) if stock != "glass" else half(m, 0, True)
     T = LEAF[2]/2
     fx = shop.fixture("leaf_front", HINGE)
-    for stock, m in leaf_parts(-1, 700): fx.add(names[stock], out(stock, m))
+    for stock, m in leaf_parts(-1, 700): fx.add(names[stock], laid(out(stock, m), HINGE))
     x = -LEAF[0]+.062
     fx.add("brass", plate(rounded(.072, .230, .003, 1, x, .861), .0018, .0006).move(0, 0, T).handled(.6))
     grip = [(x, .776, T), (x, .776, T+.034), (x, .790, T+.040), (x, .932, T+.040), (x, .946, T+.034), (x, .946, T)]
     fx.add("brass", tube(grip, .0075, n=7, e=.4), turned([(.017, 0), (.017, .004), (.010, .006), (0, .006)], 12, "z").kept(.5).move(x, 1.165, T))
     fx = shop.fixture("front")
     west = lambda m: m.move(-.78, 0, HINGE[2])
-    for stock, m in leaf_parts(1, 720, pressed): fx.add(names[stock], west(out(stock, m)))
-    fr = lambda lo, hi, sk: fx.add("door_wood", between(lo, hi, .002, sk).shade(.75))
+    for stock, m in leaf_parts(1, 720, pressed): fx.add(names[stock], laid(west(out(stock, m))))
+    fr = lambda lo, hi, sk: fx.add("door_wood", laid(between(lo, hi, .002, sk).shade(.75)))
     a, b, top = -.78, .78, 2.070
     fr((DOOR[0], 0, -.110), (a, DOOR[2], -.050), "XYyZ"); fr((b, 0, -.110), (DOOR[1], DOOR[2], -.050), "xYyZ"); fr((a, top, -.110), (b, DOOR[2], -.050), "yXxZ")
     fr((-.022, .016, HINGE[2]+T), (.018, 2.06, HINGE[2]+T+.012), "Z")		# Astragal on the leaf that never opens.
-    fx.add("door_wood", threshold(True, 7).shade(.7))
+    fx.add("door_wood", laid(threshold(True, 7).shade(.7), sill=True))
     fx.add("zinc", between((-.84, 2.098, 0), (.84, 2.103, .045), .001), between((-.84, 2.078, .041), (.84, 2.100, .045), .001))
 
 
@@ -222,7 +248,7 @@ def meter(shop):
     fx = shop.fixture("front")
     X, Y = 2.12, 1.06
     fx.add("zinc", box(.29, .375, .15, .008, inner=9.).move(X, Y, .077).shade(dirt(770, .1, .35)), lean(.30, .012, .17, .002).move(X, Y+.194, .085), lean(.262, .300, .006, .002).move(X+.004, Y-.01, .155))
-    fx.add("zinc", turned([(.098, 0), (.098, .018), (.088, .024)], 18, "z").move(X, Y+.03, .158), turned([(.070, .024), (.070, .060), (.055, .078), (0, .084)], 16, "z").shade(.35).move(X, Y+.03, .158))
+    fx.add("zinc", turned([(.098, 0), (.098, .018), (.088, .024)], 12, "z").move(X, Y+.03, .158), turned([(.070, .024), (.070, .060), (.055, .078), (0, .084)], 12, "z").shade(.35).move(X, Y+.03, .158))
     fx.add("iron", lean(.02, .034, .012, .002).move(X+.145, Y-.02, .152))
     pipe = lambda pts, r, n=6: fx.add("zinc", tube(curve(pts, 1), r, n=n, e=.9).shade(dirt(771, .2, .3)))
     top = float(ceiling(.40))+.075
@@ -245,7 +271,7 @@ def meter(shop):
 def lamp(shop):
     """The gooseneck. It is dead."""
     fx = shop.fixture("front")
-    n = 20
+    n = 14
     line = [(r*.98, h) for r, h in SHADE]
     out, inn = turned(line[:7][::-1], n), turned(line[6:][::-1], n)
     y, z = 2.262, .300
@@ -269,16 +295,38 @@ def tree(shop):
     rng = np.random.default_rng(1965)
     face = -.110+LEAF[2]/2
 
-    def limb(points, r, n, seed, step=2, gnarl=.10, caps=True):
+    def skin(m, line, n, r, turn=0.):
+        """Bark that goes round with the wood: whole tiles about it, and it winds as it grows."""
+        rows = len(line); far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+        k = max(1, round(2*pi*r/.30)); j = np.arange(n+1)/n
+        size = .60 if r > .02 else .30
+        uv = np.stack([np.tile(j*k, (rows, 1))+turn*far[:, None], np.tile(-far[:, None]/size, (1, n+1))], 2).reshape(-1, 2)
+        ends = m.p[len(uv):]
+        m.uv = np.r_[uv, ends[:, [0, 1]]/.3]
+        return m
+
+    def limb(points, r, n, seed, step=2, gnarl=.10, caps=True, turn=.45):
         """Knobbed wood along a line."""
         line = curve([(p[0], p[1], p[2]) for p in points], step)
         rr = np.interp(np.linspace(0, 1, len(line)), np.linspace(0, 1, len(r)), r)
         bumps = np.random.default_rng(seed).normal(0, 1, len(line))
         rr = rr*(1+gnarl*bumps*.8)
-        m = tube(line, rr, n=n, e=1., caps=caps)
+        m = skin(tube(line, rr, n=n, e=1., caps=caps), line, n, np.median(rr), turn)
         a = lumps(seed, .11)
         q = m.p+m.n*(a(m.p)*np.interp(np.linalg.norm(m.p-line[0], axis=1), [0, 3], [.8, .4])*np.median(rr)*.42)[:, None]
         return m.like(q, m.n), line
+
+    def knuckled(points, r, n, swell=1.42):
+        """Wood that turned at every bud it lost: straight between thick joints."""
+        p, line, rr = np.array(points, float), [], []
+        for i in range(len(p)):
+            if i:
+                line.append(p[i-1]*.5+p[i]*.5); rr.append((r[i-1]+r[i])*.5*.86)
+            line.append(p[i]); rr.append(r[i]*(swell if 0 < i < len(p)-1 else 1))
+            if 0 < i < len(p)-1:
+                line.append(p[i]+(p[i+1]-p[i])*min(.22, r[i]*1.1/np.linalg.norm(p[i+1]-p[i]))); rr.append(r[i]*1.12)
+        line = np.array(line)
+        return skin(tube(line, rr, n=n, e=1., caps=True), line, n, r[0], .8), line
     bark = lambda m, k: fx.add("bark", m.shade(dirt(790+k, .09, .45)))
     trunk, _ = limb([(-1.78, -.86, .78), (-1.75, -.62, .75), (-1.70, -.25, .74), (-1.76, .18, .68), (-1.69, .55, .62), (-1.62, .86, .58)], [.235, .168, .140, .132, .140, .120], 10, 1, 2, .05)
     bark(trunk, 0)
@@ -287,12 +335,26 @@ def tree(shop):
         m, _ = limb([np.array([-1.77, -.48, .765])+d*.09, np.array([-1.77, -.66, .765])+d*.20, np.array([-1.77, -.80, .765])+d*.42], [.075, .062, .02], 5, 20+k, 2)
         bark(m, 1)
     # The heavy limb: over the steps' west end, into the boards, and up again along them.
-    lean_, lead = limb([(-1.62, .80, .59), (-1.42, 1.02, .46), (-1.18, 1.10, .27), (-.93, 1.16, .115), (-.72, 1.225, .000), (-.50, 1.32, -.040), (-.28, 1.40, -.032), (-.10, 1.47, .045), (.02, 1.60, .150), (.05, 1.74, .27)], [.112, .095, .086, .080, .074, .066, .058, .047, .034, .024], 9, 2, 2, .07)
+    lean_, lead = limb([(-1.62, .80, .59), (-1.42, 1.02, .46), (-1.18, 1.10, .27), (-.93, 1.16, .115), (-.72, 1.225, .000), (-.50, 1.32, -.040), (-.28, 1.40, -.032), (-.17, 1.435, .005)], [.112, .095, .086, .080, .074, .066, .056, .047], 9, 2, 2, .09)
     # Where it lies in the door it has grown flat.
     q = lean_.p.copy()
     inside = (q[:, 0] > -.80) & (q[:, 0] < -.05)
     q[inside, 2] = np.maximum(q[inside, 2], face-.022)
     bark(Mesh(q, lean_.n, lean_.t, lean_.e, lean_.uv, lean_.tone), 2)
+    # Past the last board it is free, and old: knuckles, and long thin wood from each of them.
+    hand, _ = knuckled([(-.19, 1.43, -.002), (-.095, 1.475, .050), (-.045, 1.570, .085), (.030, 1.592, .130)], [.045, .037, .030, .023], 7)
+    bark(hand, 2)
+    for p, r in (([(.022, 1.590, .125), (.085, 1.560, .165), (.120, 1.475, .180), (.180, 1.440, .200), (.196, 1.365, .196)], .0135),
+                 ([(.026, 1.594, .130), (.070, 1.665, .175), (.150, 1.690, .200), (.185, 1.765, .235)], .0125),
+                 ([(-.045, 1.568, .085), (-.070, 1.655, .125), (-.030, 1.735, .165), (-.055, 1.820, .200)], .0110),
+                 ([(-.094, 1.472, .052), (-.050, 1.420, .100), (-.020, 1.330, .118), (.035, 1.285, .140), (.040, 1.215, .138)], .0120)):
+        m, _ = knuckled(p, np.linspace(r, .0032, len(p)), 5, 1.5)
+        bark(m, 2)
+    # Spurs along it, where it once bore fruit.
+    for (x, y, z), way in (((-.60, 1.325, .025), (.2, 1, .5)), ((-.36, 1.340, .040), (-.1, -.6, 1)), ((-.92, 1.215, .165), (.3, .5, 1)), ((-1.22, 1.17, .33), (-.3, 1, .4))):
+        p = np.array([x, y, z]); w = np.array(way)/np.linalg.norm(way)
+        m, _ = knuckled([p-w*.02, p+w*.030, p+w*.055+[.012, .012, 0]], [.017, .013, .010], 5, 1.25)
+        bark(m, 2)
     # Crown to the west and over the roof edge.
     big = [([(-1.62, .82, .58), (-1.66, 1.20, .66), (-1.90, 1.62, .78), (-2.02, 2.05, .74), (-2.32, 2.50, .80), (-2.42, 3.02, .72)], [.100, .080, .070, .055, .040, .020]),
            ([(-1.68, 1.22, .67), (-1.50, 1.60, .92), (-1.36, 2.05, 1.08), (-1.02, 2.42, 1.15), (-.72, 2.62, 1.22)], [.062, .055, .044, .030, .014]),
@@ -317,13 +379,13 @@ def tree(shop):
         bad = np.flatnonzero((q[:, 2] < .06) & (q[:, 1] < 2.95) & (np.arange(len(q)) > 1))
         if len(bad): q = q[:bad[0]]
         if len(q) < 3: return
-        fx.add("bark", tube(q, np.linspace(r, r*.35, len(q)), n=3, e=1.).shade(.8))
+        fx.add("bark", skin(tube(q, np.linspace(r, r*.35, len(q)), n=3, e=1.), q, 3, r).shade(.8))
         ends.append(q[-1])
         if deep < 1:
             for i in range(1, len(q)-1):
                 if rng.random() < .50: twig(q[i], w+rng.normal(0, .8, 3), long*rng.uniform(.3, .6), r*.55, deep+1)
     for k, line in enumerate(lines):
-        many = (8, 13, 11, 10, 10)[k]
+        many = (5, 11, 9, 9, 8)[k]
         for i in np.linspace(len(line)*(.2 if k else .0), len(line)-1, many).astype(int):
             out = rng.normal(0, 1, 3)*[1, .6, 1]+[0, .55, .25]
             twig(line[i], out, rng.uniform(.22, .62)*(.7 if k == 0 else 1), rng.uniform(.0045, .0085))
@@ -344,16 +406,6 @@ def tree(shop):
         m = turned([(0, -.55), (.7, -.6), (1., 0), (.7, .62), (0, .5)], 6); fx.add("apple", rough(m.like(m.p*r, m.n), 80+i, .03, .006).move(x, GROUND+r*.4, z))
 
 
-def sheets():
-    """The painted blocks of tools/kit, in the order that solid.gdshader reads them."""
-    from PIL import Image
-    kit = ROOT/"game"/"town"/"finishes"
-    small = lambda name: Image.open(kit/name).convert("RGBA").resize((1024, 1024), Image.LANCZOS)
-    small("block.webp").save(OUT/"front_sheet.png")
-    a = np.array(small("block_relief.webp")); a[..., 3] = 0		# It throws no light back.
-    Image.fromarray(a, "RGBA").save(OUT/"front_relief.png")
-
-
 ALL = (walls, steps, rail, roof, doors, meter, lamp, sign, tree)
 
 
@@ -367,7 +419,6 @@ def main(path=OUT/"front.glb"):
     # The headlight of the truck, and the lamp of the pole on the way home. The gooseneck is dead.
     lamps.write_text(json.dumps([dict(at=[2.78, .15, 8.95], group=0, size=.09, power=40), dict(at=[-36., 6.13, 13.3], group=2, size=.2, power=40)])+"\n")
     if "--plain" not in sys.argv:
-        sheets()
         subprocess.run([sys.executable, str(HERE.parents[1]/"kit"/"shade.py"), str(path), f"--lamps={lamps}", f"--ground={GROUND}"], check=True)
 
 

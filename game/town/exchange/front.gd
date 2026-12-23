@@ -7,9 +7,10 @@ extends RefCounted
 
 const HERE := "res://town/exchange/"
 ## Rough, metal, grain. The colours are in the model.
+## front_sheets.py and tools/kit made the sheets of the other four.
 const FINISH := {
-	"cement":[.92,0.,0.],"door_wood":[.62,0.,.55],"timber":[.85,0.,1.],"sash_paint":[.6,.1,0.],"zinc":[.55,.8,0.],"iron":[.7,.5,0.],"brass":[.4,.9,0.],
-	"enamel":[.3,0.,0.],"enamel_in":[.35,0.,0.],"felt":[.95,0.,0.],"porcelain":[.25,0.,0.],"bark":[.95,0.,.8],"leaf":[.8,0.,0.],"apple":[.55,0.,0.],"bulb":[.3,0.,0.],
+	"timber":[.85,0.,1.],"sash_paint":[.6,.1,0.],"zinc":[.55,.8,0.],"iron":[.7,.5,0.],"brass":[.4,.9,0.],
+	"enamel":[.3,0.,0.],"enamel_in":[.35,0.,0.],"felt":[.95,0.,0.],"porcelain":[.25,0.,0.],"leaf":[.8,0.,0.],"apple":[.55,0.,0.],"bulb":[.3,0.,0.],
 }
 
 static func build(air) -> Node3D:
@@ -22,7 +23,10 @@ static func build(air) -> Node3D:
 
 static func _finish(air, stock: String) -> Material:
 	match stock:
-		"block": return air.solid(HERE+"front",true,{"metres":1.219})
+		"block": return _laid(air,"res://town/finishes/block",{"metres":1.219,"tide":-.06})
+		"cement": return _laid(air,"res://town/finishes/concrete",{"metres":2.4,"tide":-.30})
+		"door_wood": return _laid(air,HERE+"front_wood",{"rain":.6})
+		"bark": return _laid(air,HERE+"front_bark",{})
 		"pane": return air.finish("glass",{"runs":air.STORM+"pane_runs.png","rain":.3,"dirt":.3})
 		"sign":
 			var paint := StandardMaterial3D.new()
@@ -32,3 +36,7 @@ static func _finish(air, stock: String) -> Material:
 			return paint
 	var f: Array = FINISH[stock]
 	return air.plain(Color.WHITE,{"rough":f[0],"metal":f[1],"grain":f[2],"baked":true})
+
+## tide is how high the river has soaked it, in metres of the place.
+static func _laid(air, path: String, values: Dictionary) -> Material:
+	return air.finish(HERE+"front.gdshader",{"sheet":path+".webp","relief":path+"_relief.webp","weather":air.AIR+"noise.png"}.merged(values))
