@@ -184,6 +184,8 @@ void fragment() {
 	// pieces as there are drops.
 	hall_base = albedo*seen.r*(spare ? 1. : .86);
 	hall_mirror = vec3(.04*(spare ? 1. : mix(.15,min(broken,1.4),film)));
+	// What is left of the night with the lamps out, as on the walls behind.
+	hall_seen += .8*side*HALL_DUSK*hall_struck(0.)*mix(.4,1.,cavity);
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
 	ROUGHNESS = mix(rough,skin,spare ? film : smoothstep(0.,.3,film));
