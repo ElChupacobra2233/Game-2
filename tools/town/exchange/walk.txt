@@ -109,3 +109,5 @@ go 0.4,-1.0
 go 0.4,3.0
 go -5,8
 survey
+go -7.4,8
+expect place poles
