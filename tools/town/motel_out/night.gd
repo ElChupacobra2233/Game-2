@@ -63,4 +63,6 @@ func _end() -> void:
 	print("NIGHT flags: ",", ".join(s.flags.keys()))
 	if "ora" not in s.aboard or not night.has("motel_done"): fail("Ora is not in the truck")
 	night.host = null
+	# Its own handler holds it.
+	for each: Dictionary in night.hush.get_connections()+night.line.get_connections(): each.signal.disconnect(each.callable)
 	await super()
