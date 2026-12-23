@@ -436,6 +436,7 @@ void fragment() {
 		} else calm = night_deck(normalize(ray+side*e.x+vec3(0.,e.y,0.)));
 		drop += calm*.47;
 	}
+	vec3 mist = drop;	// Its beads are too small to have a side.
 	// Large enough, a drop is dark above and has the sky along its lower rim. A
 	// thread is only dark.
 	drop *= clamp(1.+4.5*m.y*(1.-past),.35,2.2);
@@ -457,7 +458,7 @@ void fragment() {
 	outside += lamps.arriving[0]*(max(0.,dot(lamps.way[0],-n))/NIGHT_PI)+night_dome(-n);
 	// The tubes hang far back. White paper beside the window returns .03 of them.
 	vec3 inside_ = vec3(.82,.90,.84)*((north ? .11 : .08)*electricity)+(task_light ? vec3(.010,.0058,.0022) : vec3(0.));
-	light = light*(1.-dust)*(1.-breath)+drop*breath*.9;
+	light = light*(1.-dust)*(1.-breath)+mist*breath*.9;
 	light += veil(lamps,ray)*(pale+.5*breath)+outside*(.42*pale+.40*breath)+inside_*(.55*pale+.20*breath);
 	float paint = 1.-smoothstep(0.,.001+.0018*grit.b+px*sqrt(smear)*.7,rim);
 	light = mix(light,inside_*.25,paint);
