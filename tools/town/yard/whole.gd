@@ -69,7 +69,7 @@ func run() -> void:
 	await until(func() -> bool: return not night.busy(),40.)
 	await stand(Vector3(-7.5,-.21,1.22),Vector3(-3.72,1.69,.24))
 	check(await until(func() -> bool: return "coin" in goal(),20.),"She has seen her window")
-	check(await until(func() -> bool: return is_equal_approx(town.place.shell.sitter._yaw(),PI*.5),8.),"The chair has turned to her")
+	check(await until(func() -> bool: return is_equal_approx(town.place.shell.sitter._come,town.place.shell.sitter.ROUND),8.),"The chair has turned to her")
 	var saved: Dictionary = game._snapshot(true)
 	check(game._valid_save(saved,"town"),"The yard can be saved")
 	town.use("coin")

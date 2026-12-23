@@ -13,6 +13,7 @@ const LIFT := .49
 # While he talks to her she sees it from the back first, and then it comes round to
 # the window: a little, a halt, and the rest. It waits for her eyes.
 const ROUND := 4.2
+const ROUNDED := 2.62	# How far, 150 degrees. The empty seat is before her, and one arm of it.
 const TURN := 2.3	# Radians a second, when somebody has just got up from it.
 
 const Roller := preload("res://world/roller.gd")
@@ -74,7 +75,7 @@ func _stand(at: Vector2, yaw: float, lift := 0.) -> void:
 func _yaw() -> float:
 	if _come<=0.: return -PI*.5
 	var first := .30*smoothstep(0.,1.3,_come)
-	return -PI*.5+PI*(first+.70*smoothstep(1.9,ROUND,_come))
+	return -PI*.5+ROUNDED*(first+.70*smoothstep(1.9,ROUND,_come))
 
 func comes() -> bool: return _mode=="chair" and turned and _come<ROUND
 
@@ -133,6 +134,11 @@ func frame(dt: float, looking: bool) -> void:
 		if not turned: _come = 0.
 		elif looking: _come = minf(ROUND,_come+dt)
 		if _chair and _chair._initialized and (_chair.position.y!=LIFT or _chair._loose!=SHOWN or absf(angle_difference(_chair._yaw,_yaw()))>.0005): _stand(SHOWN,_yaw(),LIFT)
+		if _glow:
+			# Her vinyl is darker than the shell behind it, and the lamp stands to the north.
+			var on := smoothstep(.35,1.,(_yaw()+PI*.5)/ROUNDED)
+			_glow.light_energy = lerpf(1.,3.,on)
+			_glow.global_position = Vector3(SHOWN.x-lerpf(.7,.62,on),lerpf(1.2,1.36,on),SHOWN.y-.4)
 	if _mode not in ["sits","rings"] or not figure: return
 	if _mode=="rings":
 		if looking or _clock>0.: _clock += dt

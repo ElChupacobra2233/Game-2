@@ -66,6 +66,18 @@ func build(place: Node3D) -> void:
 		place.add_child(twin)
 		_twins.append([twin,part])
 	model.free()
+	var bead := MeshInstance3D.new()
+	bead.name = "Bead"
+	var strip := BoxMesh.new()
+	strip.size = Vector3(.030,.091,3.04)
+	bead.mesh = strip
+	var paint := ShaderMaterial.new()
+	paint.shader = load("res://town/yard/bead.gdshader")
+	paint.set_shader_parameter("weather",load("res://storm/weather.png"))
+	bead.material_override = paint
+	bead.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	place.add_child(bead)
+	bead.position = Vector3(-3.836,.929,.24)
 	_raise(-.24)
 
 func _dress(part: MeshInstance3D) -> void:
