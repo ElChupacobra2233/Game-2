@@ -349,6 +349,25 @@ def upcollar(b, p, tint, high=.088, out=.030, open_=48., seed=2, sink=.030):
     return join(outer, inner, *rim(outer, .0032, 5))
 
 
+def fold_collar(top, m, r, tint, high=.044, flare=.026, open_=42., seed=1):
+    """the fall of a shirt collar round a neck. top: its middle where it turns over, m: the frame of the neck, r: there"""
+    from glb import normals
+    from model import outward, strip
+    rows, cols = 5, 34
+    t = np.linspace(0, 1, rows)[:, None]
+    w = np.radians(np.linspace(-180 + open_, 180 - open_, cols))[None]
+    q = np.random.default_rng(seed).uniform(0, 6.28, 3)
+    R = r + flare * t ** .8 + t * .0022 * np.sin(3 * w + q[0]) + .010 * t * np.abs(w / np.pi) ** 3
+    H = -high * t * (1 + .55 * np.abs(w / np.pi) ** 4) + .0030 * np.sin(2 * w + q[1]) + .006 * np.cos(np.pi * t * .5) * 0
+    x = np.stack([R * 1.10 * np.sin(w), H, -R * np.cos(w)], -1) @ m.T + top
+    v, g = strip(x)
+    out = np.stack([np.sin(w) + 0 * t, .4 + 0 * w + 0 * t, -np.cos(w) + 0 * t], -1).reshape(-1, 3) @ m.T
+    g = outward(v, g, out)
+    uv = np.stack([(w * r + 0 * t).ravel(), (0 * w + t * high).ravel()], 1)
+    a = Part(v, g, normals(v, g), uv, tint)
+    return join(a, Part(v - a.n * .003, g[:, ::-1], -a.n, uv, np.asarray(tint) * .8), *rim(a, .0026, 5))
+
+
 def torso(b, p, tint, low=.12, pad=.010):
     """shirt or pyjamas as far as a blanket or a coat leaves them open"""
     rows = cones(b, p, pad=pad, hands=False, shoes=False)[0]
@@ -416,7 +435,8 @@ def contact(parts, y=0., grow=.26, cell=.055):
 def asleep(who, bed, name=None, skin=(.52, .40, .34), hair=(.62, .61, .58), shirt=(.46, .50, .58), blanket=9800, drape={}, **kw):
     b, p = cast.lies(who)
     d = hang.asleep(who, bed, **drape)
-    lift = d['lift']
+    lift = float(d['lift'])
+    case = d['case'].item() if isinstance(d['case'], np.ndarray) else d['case']
     lay = lambda q: q.turned(bodies.LAID, (0, lift, 0))
     wool = cloth(d, blanket, .98, .0032)
     # the breath goes in over the ribs
@@ -424,10 +444,12 @@ def asleep(who, bed, name=None, skin=(.52, .40, .34), hair=(.62, .61, .58), shir
     r = (j['ribs'] + f['ribs'] @ np.array([-.10, .04, 0]) * b.k) @ bodies.LAID.T + [0, lift, 0]
     w = np.exp(-(((wool.p - r) / [.26, .40, .24]) ** 2).sum(1))[:, None]
     wool.breath = w * np.array([0, .0075, -.0035]) * b.k
-    case = cloth(dict(x=d['case']['x'], uv=d['case']['uv'], f=d['case']['f']), 1300, (.60, .585, .55), .002)
+    case = cloth(case, 1300, (.60, .585, .55), .002)
     things = [('Blanket', 'wool', wool), ('Pillow', 'weave', case)]
     for n, stuff, q in head_of(b, p, skin, hair, **kw):
         things.append((n, stuff, lay(q)))
+    e = lay(Part(np.array([j['atlas'] + f['head'] @ np.array([-.078, .050, -.030]) * b.head] * 3), [[0, 1, 2]], np.eye(3)))
+    print('behind the upper ear', e.p[0].round(3))
     things += [('Collar', 'weave', lay(collar(b, p, shirt))), ('Shirt', 'weave', lay(torso(b, p, shirt)))]
     E = hang.BEDS[bed]
     m = lambda a: (a[0] + a[1]) / 2
@@ -435,7 +457,8 @@ def asleep(who, bed, name=None, skin=(.52, .40, .34), hair=(.62, .61, .58), shir
 
 
 def amos():
-    asleep('amos', 'motel')
+    """his blanket lies over the arm of the woman beside him"""
+    asleep('amos', 'motel', drape=dict(beside=clothes.her_arm_at()))
 
 
 def owen():
@@ -570,10 +593,10 @@ def dell():
     done('bars_dell', things)
 
 
-def boots(b, p, things, size, tint=(.15, .13, .115)):
+def boots(b, p, things, size, tint=(.20, .175, .155)):
     j, _ = joints(b, p)
     for side in 'lr':
-        things.append(('Boot_' + side, 'boot', shoe(j['ankle_' + side] * [1, 0, 1], p['toe_' + side], size, tint, wide=1.06, high=1.30)))
+        things.append(('Boot_' + side, 'boot', shoe(j['ankle_' + side] * [1, 0, 1], p['toe_' + side], size, tint, wide=1.06, high=1.30, sole=(.36, .32, .27))))
     things.append(('Contact', 'contact', contact([q[2] for q in things])))
 
 
@@ -645,7 +668,7 @@ def woman(how):
     ry = np.array([[np.cos(w), 0, np.sin(w)], [0, 1, 0], [-np.sin(w), 0, np.cos(w)]])
     about = np.diag([-1., 1., -1.])
     m = ry @ rx @ rz @ about
-    neck = clothes.tipped(chair.NECK, how)
+    neck = clothes.tipped(chair.NECK, how) - [0, .016, .004]
     p, f, n, way, along = hers.mane(72, 11)
     brown = np.array([.47, .40, .34])
     streak = 1 + .10 * np.sin(17 * way + 2 * np.sin(5 * way)) + .06 * np.sin(41 * way)
@@ -665,19 +688,14 @@ def woman(how):
         return blend(ball(q, (0, .150, -.002), (.066, .100, .086)), cone(q, (0, -.075, .012), (0, .060, .010), .052, .049), .03)
     face = shape(bare, np.array([-.11, -.10, -.12]), np.array([.11, .27, .11]), .012, .6, skin, most=520).turned(m, neck)
     things += [('Hair', 'hair', hair), ('Neck', 'skin', face)]
-    # the shirt under it, with its collar standing out of the cardigan
-    a0 = clothes.tipped(np.array([0, 1.085, .020]), how); a1 = clothes.tipped(np.array([0, 1.235, .054]), how)
+    # the shirt under it: its collar stands out of the cardigan
+    a0 = clothes.tipped(np.array([0, 1.110, .030]), how); a1 = clothes.tipped(np.array([0, 1.235, .054]), how)
     ax = unit(a1 - a0)
-
-    def band(q):
-        t_ = (q - a0) @ ax
-        g = np.linalg.norm(q - a0 - t_[..., None] * ax, axis=-1)
-        R = .066 + .22 * np.maximum(0, .062 - t_)
-        return np.maximum(np.abs(g - R) - .0052, np.abs(t_ - .060) - .034)
-    things.append(('Shirt', 'weave', shape(band, a0 - .15, a1 + .13, .0068, .5, (.50, .52, .55), most=900)))
+    side = np.array([1., 0, 0]); fr = np.stack([side, ax, unit(np.cross(side, ax))], 1)
+    things.append(('Shirt', 'weave', fold_collar(a0 + ax * .051, fr, .0610, (.40, .385, .36), high=.040, flare=.020)))
     # shoes, as far as they show under the chair
     for side, e in (('r', chair.ANKLE['r']), ('l', chair.ANKLE['l'])):
-        things.append(('Shoe_' + side, 'boot', shoe(e * [1, 0, 1], (.10 if side == 'l' else -.12, 0, 1.), .93, (.13, .115, .105), wide=.94, high=1.05)))
+        things.append(('Shoe_' + side, 'boot', shoe(e * [1, 0, 1] + [0, .004, 0], (.10 if side == 'l' else -.12, 0, 1.), 1.02, (.27, .225, .19), wide=1.0, high=1.18, sole=(.20, .18, .16))))
     things = [(n_, s_, q.turned(np.eye(3), down)) for n_, s_, q in things]
     if how == 'bed':
         # breath in the back

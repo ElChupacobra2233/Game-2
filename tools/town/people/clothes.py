@@ -267,6 +267,17 @@ def her_arms(how):
     return chair.arms(r, l)
 
 
+def her_arm_at(at=(.16, .455, -3.77), his=(.25, .55, -4.85)):
+    """her left forearm in the measures of whoever lies there: where the chair stands and where his hip is, both turned
+    by PI (room six). For hang.asleep(beside=)"""
+    j = her_arms('bed')
+    e, w = (tipped(j[k], 'bed') - [0, chair.CUSHION, 0] for k in ('elbow_l', 'wrist_l'))
+    go = lambda q: np.array([his[0] - at[0] + q[0], at[1] - his[1] + q[1], q[2] - at[2] + his[2]])
+    e, w = go(e), go(w)
+    hand = w + [.012, -.052, .120]
+    return tuple(tuple(float(round(v, 4)) for v in r) for r in ([*(w + (e - w) * .80), *w, .046, .040], [*w, *hand, .036, .044]))
+
+
 def _hers(how):
     import inspect
     return inspect.getsource(chair) + repr(WRISTS[how]) + repr(LEAN[how])

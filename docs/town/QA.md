@@ -202,20 +202,22 @@ own. It takes five to ten minutes. The engine's own test (`tools/town/test_story
 and the map's (`tools/map/town_pins.gd`) are stages there too.
 
 Each ends with one line, `NAME  ok` or `NAME  NOT OK`, and the exit code follows it.
-Only "first look" needs a picture. Those in GDScript run from the worktree with
+"First look" and "places" need a display. Those in GDScript run from the worktree with
 
     godot --headless --path game -s ../tools/town/qa/<file>.gd -- <arguments>
 
 | Stage | Command | What it proves | On 23 December |
 | --- | --- | --- | --- |
-| a story | `python3 tools/town/qa/story.py [--list] [--release]` | Every scene that a script says is written, `lines.json` is as new as `night.txt`, every recording still speaks the words of its line. It counts lines without a recording and scenes that nobody says; with `--release` these are faults too | 212 of 359 lines were not recorded yet, and 63 scenes wait for the places that say them |
-| notes | `python3 tools/town/qa/notes.py [COMMIT]` | Every committed recording, picture and model has its committed `.import`, every script and shader its `.uid`. In the working folder nobody notices that one is missing | NOT OK: it has happened twice, 3095b63 with two takes and 983abd9 with three |
+| a story | `python3 tools/town/qa/story.py [--list] [--release]` | Every scene that a script says is written, `lines.json` is as new as `night.txt`, every recording still speaks the words of its line. It counts lines without a recording and scenes that nobody says; with `--release` these are faults too | ok: all 359 spoken lines are recorded. 63 scenes wait for the places that say them |
+| notes | `python3 tools/town/qa/notes.py [COMMIT]` | Every committed recording, picture and model has its committed `.import`, every script and shader its `.uid`. In the working folder nobody notices that one is missing | ok at d60fb1d. It had happened twice, in 3095b63 with two takes and in 983abd9 with three |
 | b night | `night.gd [players=100] [first=0] [careful=6] [tell=NUMBER]` | Nobody gets stuck. Clumsy players hang up in the middle of a word, dial and pin anything, try the door too early, wait, save, load and retry, two nights each. Careful ones save and load once at every moment, and find everything as it was. Every night ends with six names and six guests | ok: 600 players and 12 careful ones, 1,212 nights, all three endings, nobody stuck. In the second half of them 9,084 loads |
 | c direction | `moments.gd direction [walks=8] [list=1]` | At every moment at which nobody speaks there is a goal or an answer on the screen, and what it asks for is possible. Key T brings a word, the pipe or the crackle of the radio. Silence is allowed only after the knocks, in "shut" and "open", on the way out to the call box, and in the pause before the pipe knocks | ok: 139 moments, all 52 steps that wait |
 | d time | `moments.gd time [walks=8] [list=1]` | Ten minutes without a touch at each of these moments: the clock stands, nothing is lost, nothing goes on by itself unless the step is made for it, and the night can still be played to its end. No step waits longer than 20 seconds | ok: 139 moments |
 | warm | `warm.gd [release] [place ...]` | On the way to a place `game/town/warm.gd` draws all that is in it, shown or not, and the renderer hears the truth again at the end, also when a save is loaded in the middle. Every solid shader of the town is worn in one of the nine places | ok for the gray rooms and for `sample_road`; the shaders can only be asked for when the places are built |
 | first look | `tools/town/qa/first_look.sh PLACE [cold]`, needs a display and Mesa, one to three minutes, 1 GB | After `warm.gd` the graphics driver has nothing left to build: not when she turns round, not when the flashlight comes on, not when a mission brings out what was hidden. It counts the programs that the driver writes down, so other programs on the machine do not disturb it | ok for `sample_road`: 80 programs on the way there, none afterwards. Without `warm.gd` the flashlight alone needs 8 new ones |
 | travel | `travel.gd [slow=3000]` | Every way of every place ends in a place that knows it, she stands on something there, some way leads out again, and all nine can be reached. The time each takes to come up | ok: 18 ways, but all nine are gray rooms still, so the times (.1 to .5 s) say nothing yet |
+| places | `python3 tools/town/qa/places.py [PLACE ...] [--release] [--look]`, needs a display, one to five minutes and 1.5 GB for each | A finished place: its own `walk.txt` runs through, with a save, a load and a way out; no hole in the floor, every way out can be walked into; 45 MB of files, 160,000 triangles, 500 draws and 60 MB on the graphics card are kept; import notes and script names are there, and nothing big is in a `preload` | all nine are gray rooms still. Tried on `sample_road`, where it found the open ends of that road: 36,142 triangles, 66 draws, 22 MB on the card |
+| g whole night | `python3 tools/town/qa/whole.py [shut] [open] [out] [--saves] [--pack ZIP]`, four minutes and 1.5 GB for each ending | The real game from the title to each of the three endings, with `tools/town/host/bot.gd` as the player, who has only keys, feet and eyes. All nine places are visited, neither the game nor the player reports a fault, no file is missing. `--pack` plays inside a finished download | ok: all three endings inside the draft of d60fb1d, and "shut" in the tree. No picture is drawn, what is said is skipped, and the places are gray rooms with a box for each task |
 | pins | `godot --headless --path game -s ../tools/map/town_pins.gd` (by the map's builder) | Pins on the ten places by mouse, keyboard and controller, and the old nights keep their four | ok |
 
 `tell=17` prints everything that happens to player 17, `list=1` every moment with its
@@ -231,6 +233,13 @@ Stage b plays with `tools/town/qa/desk.gd`, a stand-in for `main.gd`, `host.gd` 
 nine places that knows only words: speech lasts a second, a place is the list of its
 tasks from `game/town/blank/plain.gd`. So it proves the story, not the game around it.
 What the real host does with a receiver, a load or a door only stage g can show.
+
+What `warm.gd` costs was measured on `sample_road` in seconds of the processor, which
+draws here itself: with empty caches the first black takes 21.1 instead of 18.4, nearly
+all of it for building 93 programs, and the first flashlight then .9 instead of 3.6.
+Every later trip takes about 2 more in the black and 1.5 less at the flashlight. The
+game itself leaves `warm.gd` out on a machine that draws with its processor. On a real
+graphics card nobody has measured it yet.
 
 ## 3. The download
 
@@ -264,10 +273,17 @@ The tool refuses to leave out a file that a script which stays still names in fu
 unless somebody has looked there and said why in `NAMED`. The first trial showed why: the
 wall clock in the hall loads the coat's ticket, which was on the list.
 
-A copy of the tree without these files was tried without a picture: all 380 scripts,
-scenes and shaders load, and the real game went from the title through the handover, the
-school and the first rescue to the second red call without missing another file. The
-rest of the night has not been played that way.
+The download itself was then built and tried, without a picture. All 380 scripts, scenes
+and shaders in it load, and the real game was played inside it from the title to each of
+the three endings, through all nine places, without missing a file.
+
+| Built on 23 December | Linux | Windows | The pack inside |
+|---|---|---|---|
+| Draft of d60fb1d, one edition | 562.9 MB | 572.6 MB | 642.9 MB |
+| Extended, a80e83a | 532.2 MB | 541.9 MB | 598.2 MB |
+
+It will grow. Each of the nine places may bring 45 MB of files, and only the motel has
+brought a part of its own yet (26 MB).
 
 ### What could still go
 
