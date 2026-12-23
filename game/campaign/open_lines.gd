@@ -22,6 +22,10 @@ const RUNS_DOWN := {"id":"line", "wait":8.0, "lasts":6.0, "moves":[[0.0,"mill_li
 const ONE_PAIR := {"sound":"mill_back", "before":5.2}
 const HE_HANGS_UP := [{"sound":"mill_up", "hook":1.84, "says":[[1.75,"[ One pair of boots comes back. He hangs up. ]"]]}]
 
+## Nobody is left who could hang up and answer another call. Cal has the
+## telephone beside him on the dash.
+const EMPTY := ["grange:yard","camp:trail","wren:ice","gravel:high","gravel:spur","slope:empty","roll:walk"]
+
 const CALLS := {
     # The south exit. Four chairs, two walkers and a ramp by the stock pens.
     # The sign over the kitchen door goes out with the kettle, as she said.

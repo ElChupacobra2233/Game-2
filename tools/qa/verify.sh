@@ -234,7 +234,7 @@ if [[ -f game/campaign/campaign.gd && -f game/storm/relay.gd ]]; then
   verify open_lines_high --fixed-fps 60 -s ../tools/qa/stay_county.gd -- high spur booth
   verify open_lines_late --fixed-fps 60 -s ../tools/qa/stay_county.gd -- rescue slope
   verify open_lines_last --fixed-fps 60 -s ../tools/qa/stay_county.gd -- walk last_run chapter_one
-  verify open_lines_left --fixed-fps 60 -s ../tools/qa/stay_county.gd -- nobody bell window on_file
+  verify open_lines_left --fixed-fps 60 -s ../tools/qa/stay_county.gd -- nobody bell rung_up window on_file
   verify open_lines_files --fixed-fps 60 -s ../tools/qa/stay_county.gd -- files
   verify other_line --fixed-fps 60 -s ../tools/qa/stay_county.gd -- other
   verify all_names -s res://tests/campaign_names.gd

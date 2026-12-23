@@ -36,6 +36,8 @@ const GREETINGS := {
     "4419":"Repeat Bea’s greeting", "6211":"Repeat Ora’s greeting",
     "4820":"Repeat June’s greeting", "0188":"Repeat the answer on this line"
 }
+## In the place of a greeting, for as long as she listens to the tone.
+const BUSY := "busy"
 const CONTACTS := {
     "2174":"BUS 7", "6211":"PINE REST", "3103":"MEDIC 3", "6550":"PACKING",
     "4419":"BEA / MARKET", "5036":"FITCH", "4170":"GRANGE", "0009":"EXCHANGE",
@@ -761,6 +763,11 @@ func back_at(id: String) -> float:
 func left_open() -> String:
     var id := super.left_open()
     return "" if id == "other" and chapter != 4 else id
+
+## Nobody is in a room she has heard somebody run out of, until they are back.
+func _off_hook(number: String) -> bool:
+    return OpenLines.EMPTY.any(func(id):
+        return OpenLines.CALLS[id].number == number and state.held.has(id) and came_back(id) == "")
 
 func take_up(id: String) -> void:
     super.take_up(id)
@@ -1531,6 +1538,8 @@ func _call_options() -> Dictionary:
     var menu := {}
     if state.get("chapter", 1) == 1:
         menu = super._call_options()
+    elif state.greeting == BUSY:
+        return menu
     else:
         menu = _offers(state.contact)
         if state.contact == "0009":
@@ -1626,6 +1635,12 @@ func _dial(number: String) -> void:
         if _mark("medic_hold"):
             _log("West Bench   /   holding calls for Lenora")
         alert.emit("Medic 3 • calls held at Lenora’s request.")
+        effect.emit("click")
+        return
+    if _off_hook(number):
+        state.voice = ""
+        state.greeting = BUSY
+        alert.emit("%s • line busy." % number)
         effect.emit("click")
         return
     var lamp_answer: bool = number=="0188" and state.lamp.stage=="booth"

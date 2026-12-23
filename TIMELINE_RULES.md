@@ -100,6 +100,8 @@ His first call has no end of its own, because the phone for Medic 3 cuts it shor
 
 The red phone only takes her own receiver down. The other one still lies where it was laid, so whoever lifts the beige phone afterwards has the same line again, with no dial tone and with everything on it that has not happened yet. One press ends it, and the next lift has a tone, even if the red phone is still ringing. A line is gone once the other end has come back to it, or once she has answered another call on that set. The other line at the Grange is kept up until 02:28:00.
 
+Whoever has put it down and dials the same number again gets a busy line until they are back, with nothing to ask on the panel. Cal has the telephone beside him and answers. Whoever hung up before the receiver was laid down has been quicker than their boots and is answered as well.
+
 `haste` in stay.gd is the reason given to `_pace` meanwhile: what remains until eight seconds before the next ring, the change of the hour or the return, divided by 38 s and limited to 15×. It starts four seconds after the last word or bell, gathers speed for three, and is not worth it for less than twenty seconds of the night. She may turn round and walk as far as the cord reaches without stopping it. *Time passes while you sit still* turns this off as well. No sound ever runs faster.
 
 `next_for_listener` names what can still reach her: the red bell and the change of the hour. Stamps, arrivals and messages only go on file while she holds a line, and the director brings nobody.

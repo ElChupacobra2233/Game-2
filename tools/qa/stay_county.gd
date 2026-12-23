@@ -21,7 +21,7 @@ func scenes() -> Dictionary:
 	return {"yard":func(): stays("grange:yard"),"trail":func(): stays("camp:trail"),"ice":func(): stays("wren:ice"),
 		"high":func(): stays("gravel:high"),"spur":func(): stays("gravel:spur"),"booth":func(): stays("booth:sleeve"),
 		"rescue":func(): stays("rescue:bus"),"slope":func(): stays("slope:empty"),"walk":func(): stays("roll:walk"),
-		"last_run":func(): stays("roll:bus"),"nobody":nobody,"bell":bell,"window":window,"other":other,"files":files,
+		"last_run":func(): stays("roll:bus"),"nobody":nobody,"bell":bell,"rung_up":rung_up,"window":window,"other":other,"files":files,
 		"chapter_one":chapter_one,"on_file":on_file}
 
 ## The night up to a call, played on the simulation alone and once.
@@ -160,10 +160,38 @@ func bell() -> void:
 	open("found")
 	game._close()
 	# She does not lay it down a second time for the same drive.
+	listen()
 	dial("4419")
 	quiet()
+	frame()
+	check(voices.is_empty() and names(words)==["4419 • line busy."] and game.console.current_options.is_empty(),"Nobody picks up in an empty shop: "+str(names(voices)+names(words)))
 	check(folds(12.)==INF and game.modal=="call","A new connection is a call like any other")
 	game._close()
+
+## The same number again, while the receiver over there lies beside an empty
+## chair, and once they are back.
+func rung_up() -> void:
+	for id in Lines.EMPTY:
+		var number:String = Lines.CALLS[id].number
+		hold(id)
+		step(4.)
+		game._close()
+		listen()
+		dial(number)
+		quiet()
+		frame()
+		check(voices.is_empty() and names(words)==["%s • line busy." % number] and game.console.current_options.is_empty(),"%s: nobody is there to answer %s" % [id,names(voices)+names(words)])
+		check(folds(12.)==INF and game.modal=="call","%s: and nothing to listen to" % id)
+		remember("tone")
+		open("tone")
+		check(game.shift.options("call").is_empty(),"%s: nor in a file" % id)
+		game.shift.tick(game.shift.back_at(id)-game.shift.time)
+		check(game.shift.options("call").is_empty(),"%s: the tone does not turn into somebody" % id)
+		listen()
+		dial(number)
+		quiet()
+		check(not voices.is_empty() or not game.console.current_options.is_empty(),"%s: they are back at the telephone" % id)
+		game._close()
 
 ## The gutter at the desk, once in the night.
 func window() -> void:
