@@ -505,14 +505,15 @@ func _outside() -> void:
 	var row := [air.pole(Vector3(-34.,0.,33.4),PI/2),air.pole(Vector3(2.,0.,33.4),PI/2),air.pole(Vector3(38.,0.,33.4),PI/2)]
 	air.wires(row)
 	air.sign("school",Vector3(-3.5,0.,22.9),PI/2)
-	air.timber([Vector3(-38.,0.,-13.),Vector3(50.,0.,-13.)],8.,.075)
-	air.timber([Vector3(52.,0.,37.),Vector3(-34.,0.,37.)],7.,.07)
+	air.timber([Vector3(-38.,0.,-13.),Vector3(50.,0.,-13.)],8.,.066)
+	air.timber([Vector3(52.,0.,37.),Vector3(-34.,0.,37.)],7.,.062)
 	air.clearing(Vector3(10.,0.,14.),Vector2(100.,48.),0.)
-	var van: Node3D = load("res://town/school/truck.glb").instantiate()
+	var van: Node3D = load("res://storm/car_truck.glb").instantiate()
 	add_child(van); van.position = Plan.TRUCK+Vector3(0.,0.,1.75); van.rotation.y = PI/2
 	for piece: MeshInstance3D in van.find_children("*","MeshInstance3D",true,false):
-		var label := str(piece.name)
-		piece.material_override = air.solid("res://storm/car_truck",false,{"film_gain":0.}) if label!="Glass" else air.finish("glass",{"runs":load("res://storm/pane_runs.png")})
+		for i in piece.mesh.get_surface_count():
+			var glass: bool = piece.mesh.surface_get_material(i).resource_name=="Glass"
+			piece.set_surface_override_material(i,air.finish("glass",{"runs":load("res://storm/pane_runs.png")}) if glass else air.solid("res://storm/car_truck",false,{"film_gain":0.}))
 	dress(van)
 	_hit(self,Plan.TRUCK+Vector3(0.,.9,1.75),Vector3(5.,1.8,2.2))
 

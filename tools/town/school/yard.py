@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""The ground in front of the school and what the county truck looks like from there.
+"""The ground in front of the school and the letters over its doors.
 
-	/tmp/venv/bin/python tools/town/school/yard.py       12 s
+	/tmp/venv/bin/python tools/town/school/yard.py       4 s
 
 yard_stuff, yard_lie, yard_light .png: see tools/town/air/README.md, "A ground of
-your own". name.png: the letters over the doors. truck.glb: game/storm/car_truck.glb
-with a quarter of its triangles, on the same sheets.
+your own". name.png: the letters over the doors.
 """
-import json, struct, sys
+import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
-from scipy import ndimage as nd, spatial
+from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage as nd
 
 ROOT = Path(__file__).resolve().parents[3]; OUT = ROOT/"game/town/school"
 sys.path[:0] = [str(ROOT/"tools/town/school"), str(ROOT/"tools/kit")]
@@ -64,32 +63,6 @@ def name():
     lit = np.clip(a-nd.shift(a, (2, 1.5), order=1), 0, 1); bronze = np.array([.155, .125, .080])+lit[..., None]*.20
     Image.fromarray((np.clip(stone*(1-a[..., None])+bronze*a[..., None], 0, 1)*255).astype("u1")).save(OUT/"name.png", optimize=True)
 
-def truck():
-    """Collapse it with its seams closed, then read place on the sheet and normal off the old one."""
-    import fast_simplification as fs, trimesh, bake, things
-    old = trimesh.load(ROOT/"game/storm/car_truck.glb", process=False); new = {}
-    raw = (ROOT/"game/storm/car_truck.glb").read_bytes(); long = struct.unpack("<I", raw[12:16])[0]; tree = json.loads(raw[20:20+long]); blob = raw[28+long:]
-    def read(i, wide, kind):
-        a = tree["accessors"][i]; v = tree["bufferViews"][a["bufferView"]]; return np.frombuffer(blob, kind, a["count"]*wide, v.get("byteOffset", 0)+a.get("byteOffset", 0)).reshape(-1, wide)
-    for (label, g), prim in zip(old.geometry.items(), tree["meshes"][0]["primitives"]):
-        uv = read(prim["attributes"]["TEXCOORD_0"], 2, "<u2")/65535.; paint = read(prim["attributes"]["COLOR_0"], 4, "u1")/255.
-        assert len(uv) == len(g.vertices); whole = trimesh.Trimesh(g.vertices, g.faces, process=False); welded = whole.copy(); welded.merge_vertices(merge_tex=True, merge_norm=True)
-        goal = min(len(g.faces), 23500 if len(g.faces) > 9000 else 700); p, t = fs.simplify(welded.vertices.astype("f4"), welded.faces.astype("i4"), target_count=goal, agg=4)
-        corner = p[t]; mid = corner.mean(1); flat = np.cross(corner[:, 1]-corner[:, 0], corner[:, 2]-corner[:, 0]); keep = np.linalg.norm(flat, axis=1) > 1e-9; corner, mid, flat = corner[keep], mid[keep], flat[keep]
-        flat /= np.linalg.norm(flat, axis=1, keepdims=True)
-        # The old triangle under the middle of each new one says which part of the sheet it lies on.
-        spots, face = trimesh.sample.sample_surface(whole, 160000, seed=4); hit = face[spatial.cKDTree(np.c_[spots, .02*whole.face_normals[face]]).query(np.c_[mid, .02*flat])[1]]; tri = g.vertices[g.faces[hit]]; at = uv[g.faces[hit]]
-        a, b = tri[:, 1]-tri[:, 0], tri[:, 2]-tri[:, 0]; aa, ab, bb = (a*a).sum(1), (a*b).sum(1), (b*b).sum(1); det = np.maximum(aa*bb-ab*ab, 1e-14)
-        UV = np.zeros(corner.shape[:2]+(2,)); N = np.zeros_like(corner); C = np.zeros(corner.shape[:2]+(4,))
-        lo, hi = at.min(1)-.004, at.max(1)+.004
-        for k in range(3):
-            q = corner[:, k]-tri[:, 0]; qa, qb = (q*a).sum(1), (q*b).sum(1); u, v = (bb*qa-ab*qb)/det, (aa*qb-ab*qa)/det
-            UV[:, k] = at[:, 0]+u[:, None]*(at[:, 1]-at[:, 0])+v[:, None]*(at[:, 2]-at[:, 0]); reach = np.abs(UV[:, k]-at.mean(1)).max(1); far = reach > .06; UV[far, k] = np.clip(UV[far, k], lo[far], hi[far])
-            near_ = np.argsort(np.linalg.norm(tri-corner[:, k][:, None], axis=2), 1)[:, 0]; C[:, k] = paint[g.faces[hit][np.arange(len(hit)), near_]]; near = np.argsort(np.linalg.norm(tri-corner[:, k][:, None], axis=2), 1)[:, 0]; n = g.vertex_normals[g.faces[hit][np.arange(len(hit)), near]]; N[:, k] = np.where(((n*flat).sum(1) > .5)[:, None], n, flat)
-        m = things.Mesh(corner.reshape(-1, 3), N.reshape(-1, 3), np.arange(len(corner)*3).reshape(-1, 3), 1., UV.reshape(-1, 2))
-        new[["Enamel", "Glass", "Lens", "Amber"][len(new)]] = (m, C.reshape(-1, 4), np.zeros((len(m.p), 2)), np.zeros((len(m.p), 4))); print(label, len(g.faces), "to", len(corner))
-    bake.store(OUT/"truck.glb", new)
-
 if __name__ == "__main__":
-    for make in (ground, name, truck):
+    for make in (ground, name):
         if len(sys.argv) < 2 or make.__name__ in sys.argv[1:]: make()
