@@ -12,7 +12,8 @@ const NAMES := {"handover:0":"first_ring","handover:1":"answer_him","handover:2"
 	"handover:19":"call_bus_7","handover:21":"warn_him","handover:24":"look_out","handover:30":"flashlight_by_the_hall",
 	"handover:32":"turn_on_the_light","handover:34":"hand_radio","handover:36":"call_him","handover:41":"front_door",
 	"handover:43":"yard_call_box","handover:45":"your_window","handover:46":"coin_return","handover:50":"loose_pipe",
-	"handover:55":"phone_rings_inside","handover:56":"what_to_tell_cal","school:0":"red_phone_again","school:5":"first_pin",":0":"the_truck"}
+	"handover:55":"phone_rings_inside","handover:56":"what_to_tell_cal","school:0":"red_phone_again","school:5":"first_pin",
+	"door:17":"look_at_the_door","door:21":"he_knocks","shut:6":"the_morning","shut:9":"open_the_door"}
 func seconds(s: float):
 	for i in ceili(s*float(OS.get_environment("FPS") if OS.get_environment("FPS")!="" else "15")): await process_frame
 func picture(what: String):
@@ -79,7 +80,18 @@ func run():
 			await seconds(1.5)
 		await pose(each.step,here)
 		await seconds(.8)
+		if here=="shut:6":
+			# The hands need twelve seconds to ten to seven.
+			while night.dawn<.97 and night.state.step==each.name.get_slice("@",0).get_slice(":",1).to_int(): await process_frame
 		await picture(name_)
+		if here=="school:5":
+			g._panel_command("read")
+			await seconds(.2)
+			g._panel_command("pin|School")
+			await seconds(.2)
+			g._panel_command("read")
+			await seconds(.6)
+			await picture("the_school_is_marked")
 	g._shut()
 	await create_timer(1.).timeout
 func pose(step: Array, here: String):
@@ -87,6 +99,14 @@ func pose(step: Array, here: String):
 		if g.modal=="" and not g.town.away(): aim(find("red" if g.items.receiver=="red" else "beige").global_position)
 		return
 	var what := subject(step)
+	if here in ["door:17","door:21"]:
+		if g.player.seated:
+			g.player.get_up()
+			await seconds(1.4)
+		g.player.position = Vector3(.1,.005,5.2)
+		g.player.face(PI,-.02)
+		return
+	if here in ["shut:6","shut:9"]: what = "window"
 	if what=="" : return
 	if what=="door" and not g.town.away():
 		if g.player.seated:

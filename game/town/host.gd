@@ -20,6 +20,8 @@ const LAST := 3.		# Black after the end, before the title.
 ## In the room, and of no use tonight. No name appears over them.
 const STILL := ["crt","watch","timecard","strike","patch","manual","telemetry","ticket","dub","breaker",
 	"cabinet","archive","radio","utility","fan","drawer","names","peephole"]
+## Seconds without a word and without a hand on anything.
+const REMIND: Array[float] = [10.,30.,70.,100.]
 const WORDS := {"speaker":"SPEAKER","chair":"Sit down","door":"Front door","coat":"Yellow coat","atlas":"Map on the desk",
 	"map":"Wall map","notes":"Pad","tape":"Tape deck","directory":"Green book","clock":"Clock","sheet":"Sheet under the lamp",
 	"flashlight":"Flashlight","handset":"Radio","cord":"Cord marked 0009","bolt":"Bolt","switch":"Ceiling lights"}
@@ -47,6 +49,7 @@ var _step := ""
 var _state := 0
 var _on_speaker := false
 var _aimless := 0.
+var _rest := 0.
 var _asked := ""
 var _said := {}
 var _glass := -1.
@@ -272,6 +275,7 @@ func frame(dt: float) -> void:
 	_watch(dt)
 	_answers(dt)
 	asked = maxf(0.,asked-dt)
+	_remind(dt)
 	if town.away() and OS.is_debug_build(): _mind(dt)
 
 ## For whoever builds a place. The goal of the story stands on the screen as long as
@@ -551,7 +555,18 @@ func _move(by: int) -> void:
 # Keys. ------------------------------------------------------------------------
 
 ## Something was pressed or moved.
-func stir() -> void: pass
+func stir() -> void: _rest = 0.
+
+## Whoever stands still and does nothing for a while is told once more what is to do:
+## the goal comes forward, then he helps without being asked (story.gd UNASKED).
+func _remind(dt: float) -> void:
+	if main.modal!="" or town.travelling or main.dialogue.busy() or main.player.velocity.length_squared()>.01:
+		_rest = 0.
+		return
+	var before := _rest
+	_rest += dt
+	for after: float in REMIND:
+		if before<after and _rest>=after: asked = 4.
 
 ## True when the press has done its work.
 func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool:
@@ -606,7 +621,8 @@ func _call_him() -> void:
 	if town.away():
 		if not main.shift.state.get("radio",false): return
 		main.sound.fx("radio_key")
-	main.shift.help()
+	# Where he has nothing to add the goal says it once more.
+	if not main.shift.help(): asked = 4.
 
 # The picture. -----------------------------------------------------------------
 

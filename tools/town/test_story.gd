@@ -378,15 +378,15 @@ func _silence() -> void:
 	night.aim = ""
 	night.ways = []
 	desk.pass_by(130.)
-	_same(night.events,["still:5","still:10","still:20","still:40","still:60","still:120"],"silence is counted once")
+	_same(night.events,["still:3","still:5","still:10","still:20","still:40","still:60","still:120"],"silence is counted once")
 	night.events.clear()
 	desk.do("load")
 	night = desk.night
 	night.flag("new")
-	desk.pass_by(4.)
+	desk.pass_by(2.4)
 	night.say("b")
 	desk.pass_by(4.5)
-	_same(night.events,["heard:b"],"whatever happens begins the silence again")
+	_same(night.events.filter(func(event: String) -> bool: return event!="still:3"),["heard:b"],"whatever happens begins the silence again")
 	desk.leave()
 
 func _answers() -> void:
