@@ -137,9 +137,9 @@ void fragment() {
 			vec2 b = vec2(x,off.y+.052+lost.y)/vec2(.034,.030);
 			float bulb = exp(-dot(b,b)*dot(b,b));
 			// The wet glass draws it down, and the haze on it glows.
-			float drawn = exp(-x*x/(.060*.060))*exp(-abs(off.y+.05)/(off.y<-.05 ? .19 : .10))*(.15+1.7*film*film);
+			float drawn = exp(-x*x/(.060*.060))*exp(-abs(off.y+.05)/(off.y<-.05 ? .15 : .012))*(.15+1.7*film*film);
 			float veil = 1./(1.+dot(off,off)*26.);
-			seen += WARM*vec3(1.,1.05,1.15)*burning*(mouth*.085+bulb*.70+drawn*.070+dome*.030+veil*.0075)*(i==0 ? 1. : .38);
+			seen += WARM*vec3(1.,1.05,1.15)*burning*(mouth*.13+bulb*.42+drawn*.022+dome*.055+veil*.0085)*(i==0 ? 1. : .38);
 		}
 	}
 
