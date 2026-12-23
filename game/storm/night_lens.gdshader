@@ -39,6 +39,7 @@ void fragment() {
 	float dirt = .72+.28*sin(place.x*61.+2.*sin(place.z*47.))*sin(place.z*83.);
 	vec3 rim = light*vec3(1.,.66,.34);
 	vec3 seen = (light*(3.8*heart+.10*glow*glow*(1.+.45*rib))+rim*((.026+.075*glow)*dirt*(1.+.5*rib)))*mix(.30,1.,middle*middle)*storm_state.y;
-	seen += night_deck(reflect(-v,NIGHT_NORMAL))*(.04+.6*pow(1.-middle,4.));
+	// The rim sits in the dirt of its gasket. A clean edge would draw a line there.
+	seen += night_deck(reflect(-v,NIGHT_NORMAL))*(.04+.07*pow(1.-middle,4.));
 	ALBEDO = night_film(night_air(night_eye,night_point,seen));
 }

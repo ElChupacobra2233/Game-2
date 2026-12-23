@@ -503,6 +503,8 @@ void fragment() {
 		// thing is, the wider the ripples that no ray has seen tear it apart.
 		float off = found.z>0. ? found.z : 60.;
 		float torn = .9*calm*focal*off/(off+far);
+		// Crowns against the sky are so finely cut that this shows in them first.
+		torn *= 1.+1.4*smoothstep(.08,.26,r.y);
 		// The picture has one size only. Where those ripples would blur it, and
 		// beyond its edge, the wood and the sky over it are worked out. Or else each
 		// ray brings home another needle, and the water glitters like foil.
