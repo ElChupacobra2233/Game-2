@@ -29,7 +29,7 @@ A picture of it, with the flashlight:
 tools/town/air/look.sh x --dir=/tmp/x "d=8,1.5:a=n" "d=20,1.5:a=n+torch" "p=2,1.51,-4:a=0,1,-12+drive" "d=20,0:a=down+torch+cost"
 ```
 
-`d=20,1.5` stands 20 m along the road and 1.5 m to its right, `p=` is a point of the place, `a=` what is looked at (`n`, `s`, `up`, `down`, or a point; `a=44,-6.4:h=1.2` is 1.2 m over the ground there). After a plus: `torch`, `nobeam` (without what beams leave in the air), `drive` (head lamps of a moving car), `flash` (lightning), `dark` (lamps out), `rain=.3`, `seq=5`, `cost`, `lin`; `seq=6+step=.09` walks on by 9 cm from frame to frame. `LOOK_SIZE=1120x630` is three times as fast as the full 1600 x 900. `LOOK_GAME=copy/game` takes another copy of `game/`, for something that nobody else should meet yet. If a picture never comes, a script stopped with an error: read what it printed. The place needs no story for it. `tools/town/walk.sh` walks the same place.
+`d=20,1.5` stands 20 m along the road and 1.5 m to its right, `p=` is a point of the place, `a=` what is looked at (`n`, `s`, `up`, `down`, or a point; `a=44,-6.4:h=1.2` is 1.2 m over the ground there). After a plus: `torch`, `nobeam` (without what beams leave in the air), `drive` (head lamps of a moving car), `flash` (lightning), `dark` (lamps out), `calm` (the player has chosen Reduce flashes), `rain=.3`, `seq=5`, `cost`, `lin`; `seq=6+step=.09` walks on by 9 cm from frame to frame. `LOOK_SIZE=1120x630` is three times as fast as the full 1600 x 900. `LOOK_GAME=copy/game` takes another copy of `game/`, for something that nobody else should meet yet. If a picture never comes, a script stopped with an error: read what it printed. The place needs no story for it. `tools/town/walk.sh` walks the same place.
 
 If your ground is made of gray boxes, give them a finish that is wet and answers the flashlight: `mesh.material_override = air.plain(Color("6b675e"),{"rough":.85})` and `mesh.layers = 1024`.
 
@@ -51,17 +51,19 @@ These calls keep their names and arguments from now on. What they draw will get 
 | `air.river(points, width, speed := 1.6, values := {})` | water along a line, a ditch as well. `values`: `murk` 1.2 clear pool, 5 river; `silt`; `rough_`; `open` |
 | `air.sunk_lamp(index, at, level, colour, aim)` | a lamp that burns under water of that level. It lights the silt, and what stands in front of it is a shape |
 | `air.lamp(index, at, colour := air.SODIUM, aim := DOWN, shade := Vector2(-.03,.40), wide := 1.8, haze := 1., group := -1)` | one of eight, with its halo. `lamp_level(index, 0..1)` of the place dims it. `SODIUM MERCURY HALIDE TUBE BULB LOW_BEAM AMBER` |
+| `air.calm()`, `air.blink(seconds, on, shift := 0.)` | true when the player has chosen Reduce flashes; how bright something is right now that is lit for `on` of its `seconds`. With Reduce flashes it never switches, it swells between 35 and 100 per cent: `lamp_level(2,air.blink(2.4,1.6))` in every frame |
 | `air.car_lamps(first, at, way, level := 1.)` | a parked car with its lights on, takes two of the eight |
 | `air.headlights(at, way, level := 330.)` | the car the player drives, every frame, 0 is off. One lamp only: `apart` 0 and half the level |
 | `air.haze(share := 1., mist := 0., ground := 0., depth := 1.2)` | how thick the air is, and mist on the ground |
 | `air.clearing(centre, size, turn, height := 16., through := .3)` | the opening between the trees, for what wet things mirror |
 | `air.roof(at, size, turn := 0.)` | no rain below this. `at` is the middle of its top |
 | `air.rain_on(mesh, pose)` | rain splashes on it |
-| `air.timber(line, depth := 16., density := .10, open := .5)`, `air.brush(line, depth := 3., ...)` | forest and undergrowth on the left hand of a line, for the background |
-| `air.tree(kind, at, scale := 1.)` | `fir hemlock cedar pole snag alder sapling willow` |
+| `air.timber(line, depth := 16., density := .10, open := .5)`, `air.brush(line, depth := 3., ...)` | forest and undergrowth on the left hand of a line, for the background: they are plates |
+| `air.edge(line, open := .7)` | the first row of a wood on the left hand of a line, for where the player comes up to it: whole trees, ferns between them, grass, beaten grass, leaves and sticks before them. A road with timber has it already. Put `timber()` three metres behind it |
+| `air.tree(kind, at, scale := 1., open := .7)` | `fir` (24 m), `fir_middle` (9.5 m), `sapling` (3.3 m), `alder`, `fern`, `grass` are models one can touch. `hemlock cedar pole snag willow` are plates that turn to the eye: twelve metres away or more |
 | `air.sign(kind, at, turn)` | `school school_ahead west_bench cider_bridge quarry_road sheriff pine_rest road_closed high_water speed_35 stop`, `mile 14` (any number) for a mile marker, or any other text on a plain green one. The boards lean a little, each in its own way |
 | `air.pole(at, turn, lamp := -1, colour, tall := 8.4, reach := 1.9)`, `air.wires([pole, pole, ...])`, `air.wire(a, b, sag)` | |
-| `air.fence(points)`, `air.rail(points)`, `air.mailbox(at, turn, words)`, `air.barricade(at, turn, wide := 2.44, lamp := -1)` | with something to bump into. A guard rail turns its steel to the right of its line: lay it against the way of the road on the right side, along it on the left. The amber lamp of a barricade blinks by itself |
+| `air.fence(points)`, `air.rail(points)`, `air.mailbox(at, turn, words)`, `air.barricade(at, turn, wide := 2.44, lamp := -1)` | with something to bump into. A guard rail turns its steel to the right of its line: lay it against the way of the road on the right side, along it on the left. The amber lamp of a barricade blinks by itself, or swells with Reduce flashes |
 | `air.plain(colour, values)`, `air.solid(path, baked, values)`, `air.finish(name, values, priority)` | finishes without a sheet, with `path_sheet.png` and `path_relief.png` of `tools/storm/lot_kit.py`, or any shader in `game/town/air/` |
 
 Finishes by name: `solid plain ground paint road glass glow needles water rain halo beam timber thicket wire sky`. Their uniforms are explained at the top of each file.
@@ -89,8 +91,8 @@ Import them without VRAM compression. Water never stands on a slope.
 
 ## Budgets
 
-160,000 triangles, 60 MB of video memory, 500 draws for a whole place. The ground stacks are 22 MB of that, and everybody shares them. A road costs about 5 draws and 900 triangles for each 24 m with its timber, water one draw, a halo one. Blended finishes may read nine sheets, solid ones thirteen.
+160,000 triangles, 60 MB of video memory, 500 draws for a whole place. The ground stacks are 22 MB of that, and everybody shares them. A road costs about 5 draws and 900 triangles for each 24 m with its far timber. Within 23 m of the player trees are models of 2,100 to 4,600 triangles, and their sprays are drawn twice for a soft rim: 60,000 to 90,000 more in one view. Count with that when a place has a house as well. `sample_road` holds 30 MB on the card. Water is one draw, a halo one. Blended finishes may read nine sheets, solid ones thirteen.
 
 ## Making it again
 
-`python tools/town/air/ground.py` paints the eight stuffs (45 s), `noise.py` the clouds and small waves, `things.py` signs, wood, steel and tin (15 s). Nothing is downloaded. What is still missing stands in NEXT.md.
+`python tools/town/air/ground.py` paints the eight stuffs (45 s), `noise.py` the clouds and small waves, `things.py` signs, wood, steel and tin (15 s), `trees.py` needles, bark, trees, ferns and grass (25 s). Nothing is downloaded. What is still missing stands in NEXT.md.
