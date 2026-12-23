@@ -195,7 +195,7 @@ def glyph(char,form=0):
     """How far the hand moves on, and the outlines."""
     dice=np.random.default_rng([ord(char),form,1])
     loose=dice.normal(0,11.) if form else 0.
-    if char==' ': return 342+2.*loose,[]
+    if char==' ': return 366+2.*loose,[]
     mask=Image.new('L',(SCALE*19,SCALE*20))
     width=0.
     parts=another(char,form)
