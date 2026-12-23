@@ -109,7 +109,13 @@ func run() -> void:
 	await snap("ringing")
 	game._command("answer")
 	check(game.shift.ringing=="" and game.menu.active=="line","picking up stops the bell")
-	await frames(int(game.after.OPEN_LINE*60)+20)
+	var breath := [0,0]
+	for i in int(game.after.OPEN_LINE*60)+20:
+		await process_frame
+		if game.menu.active=="line" and printed("[ Open line. A breath, very close. ]"): breath[0] += 1
+		if game.sound.get_children().any(func(p): return p.get_meta("transient","")=="breath" and p.playing): breath[1] += 1
+		elif breath[1]==0: check(breath[0]==0,"no breath in print before there is one")
+	check(breath[1]>0 and breath[0]>=120,"the breath on the line is in print, %d frames"%breath[0])
 	check(game.menu.active=="slip" and not game.after.expected(),"open line leaves a slip")
 	await snap("answered")
 	game._command("back")

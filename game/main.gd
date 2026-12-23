@@ -996,7 +996,9 @@ func _title_line(dt:float) -> void:
 		return
 	if after_line>0.:
 		# The other end breathes once. Then it waits, the way she does.
-		if after_line>4. and after_line-dt<=4.: sound.fx("breath")
+		if after_line>4. and after_line-dt<=4.:
+			sound.fx("breath")
+			menu.open_line("[ Open line. A breath, very close. ]")
 		after_line -= dt
 		if after_line<=0.:
 			_apply()

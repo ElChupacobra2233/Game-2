@@ -109,10 +109,10 @@ func _aside(b:Button) -> void:
 	b.focus_neighbor_left = b.get_path_to(_spot())
 	focus_first()
 
-func open_line() -> void:
+func open_line(heard:String="[ Open line ]") -> void:
 	clear()
 	active = "line"
-	label(self,"[ Open line ]",Rect2(340,640,600,40),22,PALE,BODY,HORIZONTAL_ALIGNMENT_CENTER)
+	label(self,heard,Rect2(340,640,600,40),22,PALE,BODY,HORIZONTAL_ALIGNMENT_CENTER)
 
 ## Somebody took a call for this desk. BW-02 is the desk itself.
 func message_slip(data:Dictionary) -> void:
