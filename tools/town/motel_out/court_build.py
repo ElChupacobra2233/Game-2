@@ -220,7 +220,7 @@ def window(m, glass, cloth, c, y0, y1, upper, warm=None):
     for a, b, dz in ((x0+.03, c-.01, -.014), (c+.02, x1-.03, .006)):
         glass.flat((a, y0+.035, z+dz), X, Y, b-a, y1-y0-.07, "milk")
     # The curtain, in two halves that do not quite meet.
-    n = 32 if upper and warm is None else 90
+    n = 32 if upper and warm is None else 64
     gap = .006 if warm is None else .012
     for a, b, k in ((x0, c-gap+.01, 0), (c+gap+.01, x1, 1)):
         s = np.linspace(a, b, n//2)
@@ -263,9 +263,9 @@ def door(m, d, y0, n, own=True):
     plate(m, (d-s*.66, y0+1.58, f), n)
     if not own: return
     m.data = (PAINT, 0.)
-    for a in (-.475, .475): m.bar((d+a, y0, f-.092), (d+a, y0+2.10, f-.092), .05, .216, "cream", up=X, round_=.005)
-    m.bar((d-.45, y0+2.075, f-.092), (d+.45, y0+2.075, f-.092), .216, .05, "cream", round_=.005)
-    for a in (-.444, .444): m.bar((d+a, y0, f-.095), (d+a, y0+2.05, f-.095), .012, .022, "cream", up=X, round_=.002)
+    for a in (-.475, .475): m.bar((d+a, y0, f-.092), (d+a, y0+2.052, f-.092), .216, .05, "cream", up=X, round_=.005)
+    m.bar((d-.5, y0+2.075, f-.0915), (d+.5, y0+2.075, f-.0915), .216, .05, "cream", round_=.005)
+    for a in (-.444, .444): m.bar((d+a, y0, f-.095), (d+a, y0+2.05, f-.095), .022, .012, "cream", up=X, round_=.002)
     m.bar((d-.45, y0+2.044, f-.095), (d+.45, y0+2.044, f-.095), .022, .012, "cream", round_=.002)
     m.data = (0., .6)
     m.bar((d-.45, y0+.008, f-.085), (d+.45, y0+.008, f-.085), .19, .016, "alu", round_=.004)
@@ -465,7 +465,6 @@ def stair(wet):
 
 def niche(dry, lit2):
     dry.data = (PAINT, 0.)
-    dry.flat((-1.2, 0., FACE), -Z, Y, 1.2, 2.75, "blocks", .2) if False else None
     dry.flat((-1.2, 0., FACE-1.2), X, Y, 2.4, 2.75, "blocks", .6)
     dry.flat((-1.2, 0., FACE), -Z, Y, 1.2, 2.75, "blocks", 1.9)
     dry.flat((1.2, 0., FACE-1.2), Z, Y, 1.2, 2.75, "blocks", 2.6)
@@ -475,6 +474,10 @@ def niche(dry, lit2):
     c = -.45
     dry.data = (0., 0.)
     dry.slab((c, .87, f-.4), (1.1, 1.66, .8), "ice", "cream", bevel=.014)
+    # Its sides are plain: the lettering of the front begins at .6 of the patch.
+    for q, along, x0 in ((1., -Z, f-.014), (-1., Z, f-.786)):
+        dry.flat((c+q*.551, .054, x0), along, Y, .772, 1.632, "black")
+        dry.cols[3][-1][:] = dry.sheet.at("ice", [.02, .54, .54, .02], [.01, .01, .99, .99])
     for x in (-.93, .03):
         dry.slab((x, .02, f-.08), (.05, .05, .05), "black")
         dry.slab((x, .02, f-.70), (.05, .05, .05), "black")
@@ -721,7 +724,7 @@ def slim(glb):
 def bake(path, things):
     glb = shade.Glb(path)
     parts, shadow = [], shade.Shadow()
-    longest = dict(Walls=.46, Dry=1.3, Wet=2.5, Sign=.6)
+    longest = dict(Walls=.6, Dry=2.2, Wet=4., Sign=.6)
     for name, prim, m in glb.parts():
         columns = {k: glb.read(i) for k, i in prim["attributes"].items()}
         faces = glb.read(prim["indices"]).reshape(-1, 3).astype(int)
