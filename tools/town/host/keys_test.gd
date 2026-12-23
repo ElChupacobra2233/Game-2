@@ -42,13 +42,13 @@ func run():
 						"first":["walk","look","use"],"speaking":false,"shape":null,"dark":0.})
 				await process_frame
 				var words: Label = hud.pin_words
-				var ends := [hud.lines_end(hud.quiet_goal),words.position.y,hud.lines_end(words),hud.key_row.position.y,hud.key_row.position.y+hud._row_high]
+				var ends := [hud.lines_end(hud.front_goal),hud.key_row.position.y,hud.key_row.position.y+hud._row_high,words.position.y,hud.lines_end(words)]
 				deepest = maxf(deepest,ends.back())
 				for k in 4:
 					if ends[k+1]<ends[k]: _fault("in the strip one thing lies on the next: %s" % [ends])
-				if hud.quiet_goal.modulate.a<.9 or hud.front_goal.modulate.a>0.: _fault("beside the map the goal is not to be seen")
-				if hud.quiet_goal.text!=goal: _fault("the goal beside the map is another one")
-				for each: Label in [hud.quiet_goal,words]:
+				if hud.front_goal.modulate.a<.9 or hud.quiet_goal.modulate.a>0.: _fault("beside the map the goal is not to be seen")
+				if hud.front_goal.text!=goal: _fault("the goal beside the map is another one")
+				for each: Label in [hud.front_goal,words]:
 					if each.size.x>hud.STRIP.size.x+.5: _fault("'%s' is %.0f points wide" % [each.text.left(30),each.size.x])
 				if hud.first_row.visible: _fault("the first keys stand over the map")
 	if deepest>650.: _fault("the strip is %.0f points deep" % deepest)

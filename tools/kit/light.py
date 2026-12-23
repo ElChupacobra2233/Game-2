@@ -243,9 +243,11 @@ class Room:
             near[e], touch[e], dark[e] = rays/np.maximum(np.array(a), 1e-6), np.array(b)/rays, np.array(c)/rays
         return light, near, touch, dark, lean
 
-    def direct(self, points, normals, share, block=1 << 21):
+    def direct(self, points, normals, share, over=None, block=1 << 21):
         """Light straight from the lamps, as white paper sees it. With normals None the mean
-        over the sphere and its lean. Also the visible share of every group's lamps."""
+        over the sphere and its lean. Also the visible share of every group's lamps.
+        over: the two sides of what each point stands for. The rays start all over it, so
+        that the edge of a shadow has no teeth."""
         n, k = len(points), 3*self.groups
         light = np.zeros((n, k), "f4")
         lean = np.zeros((n, k), "f4") if normals is None else None
@@ -267,6 +269,7 @@ class Room:
             for s in range(0, n, block):
                 p = mi.Point3f(points[s:s+block].T.astype("f4"))
                 nn = None if normals is None else mi.Normal3f(normals[s:s+block].T.astype("f4"))
+                wide, high = (None, None) if over is None else (mi.Vector3f(a[s:s+block].T.astype("f4")) for a in over)
                 total = dr.opaque(mi.UInt32, len(P))
                 size = len(points[s:s+block])
 
@@ -276,6 +279,9 @@ class Room:
                     q = dr.gather(mi.Point3f, sp, i)
                     w = dr.gather(mi.Vector3f, sw, i)
                     o = p if nn is None else p+nn*.0012
+                    if wide is not None:
+                        x_, y_ = (mi.Float(i)+.5)*.7548776662, (mi.Float(i)+.5)*.5698402910
+                        o = o+wide*(x_-dr.floor(x_)-.5)+high*(y_-dr.floor(y_)-.5)
                     d = q-o
                     square = dr.maximum(dr.squared_norm(d), 1e-5)
                     far = dr.sqrt(square)
@@ -330,7 +336,7 @@ class Places:
     def __init__(self, model, step, state):
         self.m, self.step = model, step
         self.width, self.height = map(int, model["sheet"])
-        P, N, self.span = [], [], []
+        P, N, U, V, self.span = [], [], [], [], []
         base = 0
         self.alive = [(int(m) >> state) & 1 for m in model["chart_mask"]]
         for i in range(len(model["at"])):
@@ -342,12 +348,15 @@ class Places:
             u, v = np.meshgrid((np.arange(cw)+.5)/cw*sx, (np.arange(ch)+.5)/ch*sy)
             p = model["corner"][i]+u.reshape(-1, 1)*model["right"][i]+v.reshape(-1, 1)*model["down"][i]
             P.append(p); N.append(np.tile(model["out"][i], (len(p), 1)))
+            U.append(np.tile(model["right"][i]*sx/cw, (len(p), 1))); V.append(np.tile(model["down"][i]*sy/ch, (len(p), 1)))
             base += len(p)
         self.flat = base
         self.live = np.flatnonzero((model["point_mask"] >> state) & 1)
         corner = model["points"][self.live]
         self.p = np.concatenate(P+[corner[:, :3]]) if base or len(corner) else np.zeros((0, 3))
         self.n = np.concatenate(N+[corner[:, 3:]]) if base or len(corner) else np.zeros((0, 3))
+        none = np.zeros((len(corner), 3))
+        self.over = np.concatenate(U+[none]), np.concatenate(V+[none])
 
     def spread(self, values, soften=None, buried=None, smooth=False):
         """From the places to (sheet, corners). soften: texels of blur for each place."""
@@ -454,11 +463,8 @@ def bake(place, dose, threads=2, state="", out=None):
     say = lambda what: print(f"{time.time()-start:6.1f} s  {what}", flush=True)
     say(f"{places.flat} texels and {len(places.live)} corners, {len(room.lamps)} lamps in {room.groups} groups")
     k = 3*room.groups
-    lit, seen, _ = room.direct(places.p, places.n, dose["lamp"])
+    lit, seen, leaf, through = _straight(room, places, model, dose["lamp"])
     say("lamps")
-    through = np.concatenate([np.full((s[1]*s[2]), model["table"][model["chart_stock"][i], 3]) for i, s in enumerate(places.span) if s]+[model["table"][model["owner"][places.live], 3]]) if len(places.p) else np.zeros(0)
-    leaf = np.flatnonzero(through > 0)
-    if len(leaf): lit[leaf] += room.direct(places.p[leaf], -places.n[leaf], dose["lamp"])[0]*_pass(through[leaf], model, places, leaf)
     near_corner = _neighbours(model)
     density = np.concatenate([np.full(s[1]*s[2], s[1]/model["size"][i][0]) for i, s in enumerate(places.span) if s]+[np.zeros(len(places.live))])
     extra = np.zeros_like(lit)
@@ -481,8 +487,18 @@ def bake(place, dose, threads=2, state="", out=None):
         for _ in range(1 if last else 2): corner = corner*.5+(near_corner@corner)*.5
         extra = _back(places, sheet, corner)
         say(f"round {turn+1} of {dose['rounds']+1}, {rays} rays")
+    # Light from the walls is soft, a coarse step will do for it. Shadows of the lamps and wear
+    # have edges: they are always measured for every pixel of the sheet.
+    sheet, corner = places.spread(extra, buried=buried)
+    if dose["step"] > 1:
+        whole = Places(model, 1, number)
+        touch = _back(whole, *places.spread(touch[:, None], buried=buried))[:, 0]
+        buried = _back(whole, *places.spread(buried[:, None].astype("f4")))[:, 0] > .5
+        places = whole
+        lit, seen, _, _ = _straight(room, places, model, dose["lamp"])
     lit[buried] = 0
-    sheet, corner = places.spread(lit+extra, buried=buried)
+    more = places.spread(lit, buried=buried)
+    sheet, corner = sheet+more[0], corner+more[1]
     marks = np.column_stack([seen[:, 0], seen[:, 1] if room.groups > 1 else seen[:, 0]*0, touch, seen[:, 2] if room.groups > 2 else seen[:, 0]*0])
     mark_sheet, mark_corner = places.spread(marks, buried=buried)
     room.give(np.concatenate([sheet.reshape(-1, k), corner]))
@@ -513,6 +529,15 @@ def bake(place, dose, threads=2, state="", out=None):
     folder = out or ROOT/"game/town"/place/("light"+("_"+state if state else ""))
     _write(folder, place, plan, model, room, lamps, sheet, corner, mark_sheet, mark_corner, wear_sheet, wear_corner, block, cells, low, high, picture, eye, dose)
     say(f"done: {sum(f.stat().st_size for f in folder.iterdir())/1e6:.1f} MB in {folder.relative_to(ROOT) if folder.is_relative_to(ROOT) else folder}")
+
+
+def _straight(room, places, model, share):
+    """Light straight from the lamps at all places, also through thin cloth from behind."""
+    lit, seen, _ = room.direct(places.p, places.n, share, places.over)
+    through = np.concatenate([np.full((s[1]*s[2]), model["table"][model["chart_stock"][i], 3]) for i, s in enumerate(places.span) if s]+[model["table"][model["owner"][places.live], 3]]) if len(places.p) else np.zeros(0)
+    leaf = np.flatnonzero(through > 0)
+    if len(leaf): lit[leaf] += room.direct(places.p[leaf], -places.n[leaf], share, tuple(a[leaf] for a in places.over))[0]*_pass(through[leaf], model, places, leaf)
+    return lit, seen, leaf, through
 
 
 def _pass(through, model, places, leaf):
@@ -560,7 +585,7 @@ def rewear(place, state=""):
     with np.load(ROOT/"build/town"/place/"model.npz") as z: model = {k: z[k] for k in z.files}
     if f'MODEL := "{model["digest"]}"' not in (folder/"numbers.gd").read_text(): raise SystemExit("this light belongs to another model: trace it")
     states = [str(s) for s in model["states"]]
-    places = Places(model, 2, states.index(state) if state in states else 0)
+    places = Places(model, 1, states.index(state) if state in states else 0)
     marks = np.asarray(Image.open(folder/"marks.png"), "f4")/255
     high = marks.shape[0]//4
     table = np.array(mi.Bitmap(str(folder/"corners.exr")).convert(mi.Bitmap.PixelFormat.RGBA, mi.Struct.Type.Float32, False)).astype("f4")
@@ -573,7 +598,7 @@ def rewear(place, state=""):
     sheet, corner = places.spread(_wear(plan, places, model, touch, np.zeros(len(touch), bool)))
     marks[3*high:] = (sheet[0::2, 0::2]+sheet[1::2, 0::2]+sheet[0::2, 1::2]+sheet[1::2, 1::2])/4
     c[:n, 4] = corner[:n]
-    desk = ROOT/"build/town"/place/"writing"
+    desk = ROOT/"build/town"/place/("writing_"+folder.name)		# Two states may be traced side by side.
     desk.mkdir(parents=True, exist_ok=True)
     Image.fromarray(np.clip(marks*255+.5, 0, 255).astype("u1")).save(desk/"marks.png", compress_level=6)
     mi.Bitmap(table).convert(mi.Bitmap.PixelFormat.RGBA, mi.Struct.Type.Float16, False).write(str(desk/"corners.exr"))
@@ -692,7 +717,7 @@ def _slices(block, columns=8):
 def _write(folder, place, plan, model, room, lamps, sheet, corner, mark_sheet, mark_corner, wear_sheet, wear_corner, block, cells, low, high, picture, eye, dose):
     # Every file is made elsewhere and moved, so that an import never sees half a picture.
     folder.mkdir(parents=True, exist_ok=True)
-    desk = ROOT/"build/town"/place/"writing"
+    desk = ROOT/"build/town"/place/("writing_"+folder.name)
     desk.mkdir(parents=True, exist_ok=True)
     G = room.groups
     h, w = sheet.shape[:2]
@@ -749,7 +774,14 @@ def _write(folder, place, plan, model, room, lamps, sheet, corner, mark_sheet, m
     view_scale = np.array([top(p[..., g], .9995) for g in range(G)]+[1e-6]*(4-G))
     view = np.zeros((256, 384, 4), "f4")
     for (x, y, size), tile in zip((SHARP, SATIN, DULL), (p, _gloss(p, 128, .10), _gloss(p, 64, .26))): view[y:y+size, x:x+size, :G] = tile
-    save("view.png", np.stack([encode(view[..., g], view_scale[g]) for g in range(4)], -1), mode=0)
+    kept = np.stack([encode(view[..., g], view_scale[g]) for g in range(4)], -1)
+    # In the two free corners the colours of what is mirrored, two groups in each.
+    around = _gloss(picture.reshape(256, 256, G*3), 64, .10).reshape(64, 64, G, 3)
+    both = np.full((64, 64, 8), np.sqrt(1/3), "f4")
+    for g in range(G): both[..., 2*g:2*g+2] = shares(around[:, :, g])
+    both = np.clip(both*255+.5, 1, 255).astype("u1")
+    kept[128:192, 320:384], kept[192:256, 256:320] = both[..., :4], both[..., 4:]
+    save("view.png", kept, mode=0)
     # The numbers.
     dirs = _unfold(256)[1:-1, 1:-1]
     due, tilt = [], []

@@ -203,7 +203,7 @@ class Prints:
             self.cells[n] = (x+3, y+3, w, h)
             x += w+6; shelf = max(shelf, h+6)
         need = y+shelf
-        self.height = next(s for s in (128, 256, 512, 1024, 1536, 2048, 3072, 4096) if s >= need)
+        self.height = -(-need//128)*128
 
     def cell(self, name, inset=.6):
         """Left, top, width and height of a page as shares of the atlas."""

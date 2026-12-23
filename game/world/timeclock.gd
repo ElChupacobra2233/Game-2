@@ -146,7 +146,8 @@ func sync(state: Dictionary, hands: Array[Node3D], restored: bool) -> void:
 		_display(false)
 	_stamped=stamped
 	var claim: Dictionary = state.get("context",{}).get("coat",{})
-	var stage: String = claim.get("stage","blank") if state.get("campaign",false) and not title else "none"
+	# The ticket over the coat belongs to the old night, and so does its riddle.
+	var stage: String = claim.get("stage","blank") if state.get("campaign",false) and not title and not state.has("place") else "none"
 	_show_claim(stage,claim.get("cuts",0),int(claim.get("issued",-1.)))
 
 func punch() -> void:

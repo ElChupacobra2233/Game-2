@@ -4,13 +4,40 @@ extends RefCounted
 const STANDARD := {
 	"forward":KEY_W, "left":KEY_A, "backward":KEY_S, "right":KEY_D, "lower":KEY_CTRL,
 	"use":KEY_E, "light":KEY_F, "turn":KEY_R, "log":KEY_TAB, "skip":KEY_SPACE,
-	"pause":KEY_P, "save":KEY_F5, "load":KEY_F9, "seat":KEY_C
+	"pause":KEY_P, "save":KEY_F5, "load":KEY_F9, "seat":KEY_C,
+	"help":KEY_T, "hurry":KEY_SHIFT	# In the night that leaves the station: asks him, and runs outdoors.
 }
 const LABELS := {
 	"forward":"Forward", "left":"Left", "backward":"Back", "right":"Right", "lower":"Lower view",
 	"use":"Use", "light":"Flashlight", "turn":"Turn around", "log":"Shift log", "skip":"Skip speech",
 	"pause":"Pause", "save":"Quick save", "load":"Restore", "seat":"Sit / stand"
 }
+## The same keys in the night that leaves the station, in the order of its list.
+const TONIGHT := {
+	"forward":"Forward", "left":"Left", "backward":"Back", "right":"Right", "use":"Use", "seat":"Sit / stand",
+	"lower":"Bend down", "hurry":"Hurry, outside", "light":"Flashlight", "turn":"Hear the call again", "help":"Ask him",
+	"log":"What to do next", "skip":"Skip a line", "pause":"Pause", "save":"Save the night", "load":"Load the night"
+}
+
+## Over the maps, the book and the keypad these keys have a job of their own. What she
+## wants of him she wants there as well, so it cannot be put on them.
+const TAKEN := [KEY_W,KEY_A,KEY_S,KEY_D,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_E,KEY_H,KEY_SPACE]
+const THERE_TOO := ["help","turn","log","skip"]
+const READS := KEY_V	# See documents.gd.
+
+static func labels(tonight:bool) -> Dictionary: return TONIGHT if tonight else LABELS
+
+static func _taken(id:String,code:int) -> bool: return id in THERE_TOO and code in TAKEN and code!=STANDARD[id]
+
+## Why a key cannot be had for this in the night that leaves the station, in plain
+## words. "" when it can: whatever had it before then gets the key that is free now.
+static func refusal(keys:Dictionary,id:String,code:int) -> String:
+	if code==READS: return "%s shows a paper as plain text. Choose another key." % name_of(code)
+	if _taken(id,code): return "%s has a job on the map or on the telephone. Choose another key." % name_of(code)
+	var other:Variant=keys.find_key(code)
+	if other!=null and other!=id and (_taken(other,keys[id]) or keys[id]==READS):
+		return "%s is the key for “%s”. Give that another key first." % [name_of(code),TONIGHT[other]]
+	return ""
 
 static func name_of(key:int) -> String:
 	var code := key
@@ -45,15 +72,15 @@ static func validate(saved:Variant) -> Dictionary:
 	if not (saved is Dictionary): return STANDARD.duplicate()
 	var out:=STANDARD.duplicate()
 	var used:={}
-	# A pre-chair layout can already have C assigned. Carry that binding
-	# forward and use its former key for the new action.
-	if not saved.has("seat") and saved.find_key(KEY_C)!=null:
-		var free:int=KEY_C
-		for code in STANDARD.values():
-			if code not in saved.values():
-				free=code
+	# A layout from before the chair, the man on the phone or the roads can already
+	# have C, T or Shift assigned. Carry that binding forward and use its former key
+	# for the new action, or the next one that is free for it.
+	for late in ["seat","help","hurry"]:
+		if saved.has(late) or saved.find_key(STANDARD[late])==null: continue
+		for code in STANDARD.values()+[KEY_G,KEY_X,KEY_B]:
+			if code not in saved.values() and not _taken(late,code):
+				saved=saved.merged({late:code})
 				break
-		saved=saved.merged({"seat":free})
 	for id in STANDARD:
 		var value:Variant=saved.get(id,STANDARD[id])
 		if typeof(value)!=TYPE_INT or not allowed(value) or used.has(value): return STANDARD.duplicate()

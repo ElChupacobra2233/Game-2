@@ -41,8 +41,14 @@ def wear(p, n, contact):
     wave = .5+.5*np.sin(x*5.3+1.2)*np.sin(x*2.1+z*3.7)
     damp = np.clip(1.15-y/(.30+.32*wave), 0, 1)*side*(z > -.3)*.8
     damp += .75*np.clip(1-np.hypot((x-1.05)/.5, (y-2.44)/.45), 0, 1)*(z > -.3)
-    stain = np.hypot((x-2.05)/.62, (z+3.05)/.42)*(1+.16*np.sin(np.arctan2(z+3.05, x-2.05)*5))
-    damp += (y > 2.4)*(.55*np.exp(-((stain-1.)/.10)**2)+.28*(stain < 1))
+    # The roof has leaked twice. Each time the water left a brown edge where it dried last,
+    # strong on one side, and a little of its colour within.
+    for r, much, ox, oz, s, soft in ((1., .78, 0, 0, .0, .30), (.60, .66, -.12, .06, 3.7, .24)):
+        dx, dz = x-2.05-ox, z+3.05-oz
+        a = np.arctan2(dz, dx)
+        inside = r-np.hypot(dx/.64, dz/.40)/(1+.12*np.sin(2*a+.7+s)+.08*np.sin(3*a+2.1+2*s)+.05*np.sin(5*a+4+s)+.03*np.sin(9*a+1+3*s)+.022*np.sin(16*a+2*s)+.014*np.sin(27*a+s))
+        edge = np.where(inside > 0, .34+.66*np.exp(-np.maximum(inside, 0)/soft), np.exp(-(inside/.030)**2))
+        grime = np.maximum(grime, (y > 2.4)*much*edge*(.66+.34*np.sin(a+1.9*s+.6)))
     floor = up*(y < .02)
     # What boots and the rain carried in, and drops on the way to the chair.
     door = np.hypot(x/.72, (z+.18)/.86)*(1+.12*np.sin(np.arctan2(z+.2, x)*4+1))
@@ -63,7 +69,10 @@ def wear(p, n, contact):
     for i in range(9):
         cx, cz = (a+(b-a)*rng.random()+side*rng.normal(0, .17)).tolist()
         damp = np.maximum(damp, floor*.7*np.exp(-(((x-cx)**2+(z-cz)**2)/rng.uniform(.007, .014)**2)**2))
-    seat = (np.abs(y-.452) < .012)*np.clip(2.2-2.*np.hypot((x-.16)/.165, (z+3.765)/.155)*(1+.10*np.sin(np.arctan2(z+3.765, x-.16)*3)), 0, 1)
-    if STATE == "gone": damp = np.maximum(damp, .95*seat)+floor*np.clip(1.6-1.5*np.hypot((x-.19)/.36, (z+3.68)/.30), 0, 1)
+    if STATE == "gone":
+        # Where she sat, what ran off to the carpet, and where her arm lay on the bed.
+        seat = (np.abs(y-.452) < .012)*np.clip(2.3-2.*np.hypot((x-.125)/.185, (z+3.80)/.165)*(1+.10*np.sin(np.arctan2(z+3.80, x-.125)*3)), 0, 1)
+        arm = (np.abs(y-.60) < .16)*np.clip(1.7-1.3*np.hypot((x+.03)/.15, (z+4.23)/.13), 0, 1)
+        damp = np.maximum(np.maximum(damp, .95*seat), arm)+floor*np.clip(1.6-1.5*np.hypot((x-.19)/.36, (z+3.68)/.30), 0, 1)
     path = np.exp(-((x-.28-.10*np.sin(z*2))/.52)**2)*(z > -3.6)+.7*np.exp(-((x-1.9)/.42)**2-((z+3.1)/.9)**2)
     return grime, damp, .38*path*floor, .7*(y > .5)*up

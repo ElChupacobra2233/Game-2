@@ -45,9 +45,9 @@ def checksums(folder, prefix):
     return sums
 
 
-def guide(read, rev, edition, binary):
+def guide(read, rev, edition, binary, first=False):
     if edition == "town":
-        body = read("docs/town/PLAY.txt").decode().replace("{executable}", binary) + f"\nRevision {rev}\n"
+        body = read("docs/town/PLAY_FIRST.txt" if first else "docs/town/PLAY.txt").decode().replace("{executable}", binary) + f"\nRevision {rev}\n"
         return body.replace("\r\n", "\n").encode()
     title = "Demo   /   The Wrong Time" if edition == "demo" else "Extended shift   /   Includes the opening demo"
     body = read("docs/PLAY.txt").decode().replace("{executable}", binary).replace("{edition}", title)
@@ -138,7 +138,7 @@ def run_engine(engine, cwd, timeout, args, marker=None):
 def audit(opts):
     rev = git("rev-parse", "--verify", "--end-of-options", opts.ref + "^{commit}").decode().strip()
     town = opts.edition == "town"
-    prefix = "HighWaterHotline-" + ("" if town else opts.edition.title() + "-") + ("draft-" if opts.draft else "") + rev[:8]
+    prefix = "HighWaterHotline-" + ("" if town else opts.edition.title() + "-") + ("FirstPart-" if opts.first_part else "draft-" if opts.draft else "") + rev[:8]
     folder = opts.out.resolve()
     sums = checksums(folder, prefix)
     engine = shutil.which(opts.engine)
@@ -172,7 +172,7 @@ def audit(opts):
             name = f"{prefix}-{platform}-x64.zip"
             work = root / platform
             work.mkdir()
-            texts["PLAY.txt"] = guide(read, rev, opts.edition, binary)
+            texts["PLAY.txt"] = guide(read, rev, opts.edition, binary, opts.first_part)
             check_archive(folder / name, sums[name], platform, texts, work / PACK)
 
         audio = root / "test_audio.gd"
@@ -185,7 +185,7 @@ def audit(opts):
             work = root / platform
             args = ["--main-pack", work / PACK, "-s"]
             if town:
-                run_engine(engine, work, opts.timeout, [*args, probe, "--", *(["draft"] if opts.draft else []), *signatures],
+                run_engine(engine, work, opts.timeout, [*args, probe, "--", *(["draft"] if opts.draft or opts.first_part else []), *signatures],
                            r"^PACK  ok ")
                 continue
             run_engine(engine, work, opts.timeout, [*args, probe, "--", *campaign, *signatures],
@@ -200,6 +200,7 @@ if __name__ == "__main__":
     parser.add_argument("--ref", required=True)
     parser.add_argument("--edition", choices=("town", "demo", "extended"), required=True)
     parser.add_argument("--draft", action="store_true", help="town only: a private trial, as in tools/package.py")
+    parser.add_argument("--first-part", action="store_true", help="town only: the version that ends at the south door")
     parser.add_argument("--out", type=Path, default=ROOT / "build/packages")
     parser.add_argument("--engine", default="godot")
     parser.add_argument("--timeout", type=int, default=1800, help="seconds per host Godot process")
