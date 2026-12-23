@@ -306,7 +306,7 @@ void fragment() {
 			for (int i=0; i<2; i++) {
 				vec2 way = offset+(i==0 ? stance : -stance);
 				float d = max(length(way)-.065,0.);
-				rim = max(rim,exp(-d/.016)*.8);
+				rim = max(rim,exp(-d/.016)*.45);
 				bend += way/max(length(way),.01)*((.05+.13*walker.w)*sin(d*62.-21.*TIME+float(i)*2.3)*exp(-d/.24)/(1.+pow(texel/.03,2.)));
 			}
 			for (int i=0; i<6; i++) {

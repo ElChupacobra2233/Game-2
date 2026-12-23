@@ -178,7 +178,11 @@ vec3 night_held(vec3 p, vec3 n, vec3 v, vec3 matt, float rough, vec3 f0) {
 	if (night_hand()<=0.) return vec3(0.);
 	vec3 came;
 	vec3 l = night_carried(p,came);
-	return night_lit(came,l,n,v,matt,rough,f0);
+	vec3 seen = night_lit(came,l,n,v,matt,rough,f0);
+	// Lamp and eye are one hand apart, so a wet face straight ahead throws it
+	// right back. The eye closes against that before it goes white.
+	float glare = max(seen.r,.0001);
+	return seen*(min(glare,.16)+.34*(1.-exp(-max(glare-.16,0.)/.34)))/glare;
 }
 
 // What the rain in its beam sends back to the eye.
