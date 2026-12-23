@@ -172,7 +172,9 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 			hot = Color("b22c22")
 			font = BOLD
 		"primary":
-			bg = Color("b33026")
+			# Darker than what is chosen. Two bright red buttons side by side do
+			# not tell whoever holds a controller which one they are on.
+			bg = Color("74261e")
 		"glass":
 			font = MONO
 			fg = Color("ffd390")
