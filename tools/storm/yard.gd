@@ -12,6 +12,7 @@ extends SceneTree
 ##           The view of the call box looks past that place.
 ##   held    Mari stands in the call box, as in the extended shift
 ##   heard   the call out of the box has been answered, and its glass is clear
+##   test    the white pair of the line test burns on the ridge, "test=box" on the box
 ##   ring    the call box rings
 ##   car     Vega's car goes by, car=4 to catch her four seconds in
 ##   beam    the reserve car's lamps come up
@@ -95,6 +96,7 @@ func _take(shot: String, out: String) -> void:
 		state["context"] = {"relay_unit":"police","approach":"orchard","choices":[{"id":"relay_police","time":state.time-32.-at}]}
 	if flags.has("held"): state["context"] = {"active":["booth"]}
 	elif flags.has("heard"): state["context"] = {"seen":{"heard_booth":1.}}
+	elif flags.has("test"): state["context"] = {"flags":{"lot_reply" if flags.test=="box" else "ridge_reply":true}}
 	weather.reset_timeline()
 	for i in 2: weather.sync(state)
 	for pane in weather.focus._panes: pane.visible = not flags.has("bare")

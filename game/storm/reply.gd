@@ -7,11 +7,14 @@ const CASE := Color("333c42")
 const LENS := Color("667376")
 var ridge: MeshInstance3D
 var lot: MeshInstance3D
+var housing: ShaderMaterial	# The call box, which stands in the light of its own pair.
 var _glare := ShaderMaterial.new()
 
-func mount_tower(world, tower: Batch, top: Vector3) -> void:
+func _init() -> void:
 	_glare.shader = preload("res://storm/reply.gdshader")
 	_glare.render_priority = -1
+
+func mount_tower(world, tower: Batch, top: Vector3) -> void:
 	var base := top+Vector3(.0,-3.61,.694)
 	tower.box(base+Vector3.FORWARD*.381,Vector3(2.913,.086,.378),CASE)
 	for s: float in [-1.,1.]:
@@ -19,7 +22,13 @@ func mount_tower(world, tower: Batch, top: Vector3) -> void:
 	ridge = _lights(world,tower,Transform3D.IDENTITY,base,1.22,4.16)
 
 func mount_booth(world, booth: Batch, frame: Transform3D) -> void:
-	lot = _lights(world,booth,frame,Vector3(.0,1.934,1.056),.378,.721)
+	# These two lie flat behind the edge of the roof. All the station sees of them is
+	# what goes up into the rain, so the cards stand on that edge.
+	const WIDE := 1.06
+	lot = _lights(world,booth,frame,Vector3(.0,1.861,1.051),.378,WIDE)
+	var rising: ShaderMaterial = _glare.duplicate()
+	rising.set_shader_parameter("roof",WIDE)
+	lot.material_override = rising
 
 func _lights(world, support: Batch, frame: Transform3D, p: Vector3,
 		spacing: float, size: float) -> MeshInstance3D:
@@ -42,4 +51,6 @@ func _lights(world, support: Batch, frame: Transform3D, p: Vector3,
 func sync(flags: Dictionary) -> void:
 	var answer: bool = flags.get("lot_reply",false)
 	ridge.visible = flags.get("ridge_reply",false) and not answer
-	lot.visible = answer
+	if lot.visible!=answer:
+		lot.visible = answer
+		housing.set_shader_parameter("answer",1. if answer else 0.)

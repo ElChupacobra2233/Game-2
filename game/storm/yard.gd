@@ -66,6 +66,7 @@ func _payphone() -> void:
 	var frame := Transform3D(Basis(Vector3.UP,PI*.5),BOX_ORIGIN)
 	booth.build(_world,frame)
 	# The housings of the two white lamps are part of the box.
+	_world._reply.housing = booth._shell
 	_world._reply.mount_booth(_world,Batch.new(),frame)
 	var inside: OmniLight3D = _world._light("Call box canopy",frame*booth.CANOPY,BOX_COLOR,.83,1.851)
 	inside.light_cull_mask = 2
