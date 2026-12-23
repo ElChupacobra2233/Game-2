@@ -13,9 +13,10 @@ CELL = .10
 
 LAMPS = [
     ball((1.30, 1.305, -5.05), .010, (.70, .41, .185), group=0),			# oil lamp, wick low
-    rod((-1.755, 2.955, -1.46), (-1.755, 2.955, -.74), .005, (.16, .094, .040), group=1),	# what comes under her door
+    rod((-1.932, 2.958, -1.46), (-1.932, 2.958, -.74), .004, (.050, .029, .012), group=1, samples=96),	# what comes under her door
     ball((.72, .93, 15.25), .075, (190., 165., 120.), group=2, samples=16),		# the good headlight
     sky((.010, .0112, .0122), (.019, .0212, .0230), group=3),
+    pane((-2.935, 3.46, -2.92), (0, 0, -.36), (0, .68, 0), (1.0, 1.12, 1.2), group=3, samples=24),	# the small window on the stair
 ]
 
 

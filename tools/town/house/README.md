@@ -2,7 +2,7 @@
 
 The last house on West Bench. Everything the player hears on the red call is made by the player here, in the same order: screen door, platter, fifth stair, door handle.
 
-**State: things are modelled, the shell is still gray.** Walls, floors, porches, windows and her bed are boxes. Lamps and finishes are stand-ins. The task can be solved from start to end.
+**State: plays from the truck to the truck with the closed script. Rooms, outside and things are real, the light is a draft.** What comes next is in `NEXT.md`.
 
 ## Plan (metres, local, +x east, -z north, the road is south)
 
@@ -15,26 +15,31 @@ The last house on West Bench. Everything the player hears on the red call is mad
 | Kitchen 3.4 x 3.8 | x -1.7 to 1.7, z -7.8 to -4 |
 | Parlor 3.6 x 4 | x -1.8 to 1.8, z -4 to 0, curtains at x +.85 (left, seen from inside) and -.85 |
 | Stair, 12 risers of 21.5 cm | x -2.41, from z -4.6 up to the south. The floor above is at 2.94 |
+| Opening onto the stair | wall at x -1.86, z -3.8 to -3.0, height 1.30 to 1.83, five spindles |
 | Landing, her door | z -1.96 to 0, door in the east wall at z -1.1 |
 
-## The six minutes
+## The minutes
 
-screen door slaps, platter breaks, fifth stair cries, handle turns, half a tablet with water, she opens.
+Screen door slaps, platter breaks, fifth stair cries, handle turns, half a tablet, the curtain, she comes.
 
-- The slap shakes the drainboard: that is why the platter rolls. Nothing starts it but the player.
-- Half a tablet without water comes back out from under the door without a word.
+- The order of her call holds at any pace: whoever runs ahead makes the door fall shut and the platter drop sooner, and the stair counts only after the china.
+- `hints()` is `[""]` from the screen door until she has asked for proof.
+- A wrong pill comes back out from under the door without a word.
 - After the curtain is drawn the fifth stair cries once with nobody on it.
-- Alice only walks while nobody looks at her. Whoever turns round sees her standing, with her back to them. If they walk round her she turns away, at most 2.2 rad/s: a fast player may see the front of her head for a moment. There is hair in shadow and no face.
-- The kitchen receiver hangs on its cord and mutters: the same take as behind her door, at the same moment. Lifted, it plays `house_extension`, and 1.1 s later he answers out of the receiver and the player's own radio at once (`voice` and `say` in one frame). Once only, and whoever has walked off by then hears it all the same.
-- The boots change places as soon as the player starts down the stairs with her, out of sight. They stand on the mat by the kitchen door, heels to the wall. The wet marks behind the curtain stay. `house_parlor` waits until the player looks at the mat or comes near the door.
-- On a return visit the mat is wet and empty, her window is dark, the receiver is on its hook.
+- The kitchen receiver hangs on its cord and mutters: the same take as behind her door, at the same moment. Lifted, it plays `house_extension`, and 1.1 s later he answers out of the receiver and the player's own radio at once (`voice` and `say` in one frame). Once only. After `house_open` it only hums.
+- `house_down`: light out, bolt, the door stands a hand's width open onto black. She comes when the player is down, one stair in .95 s. The fifth cries and there she stops. Through the opening one sees a hem and two slippers. Whoever goes back to the stair finds nobody on it, and she waits.
+- The boots change places as soon as the player starts down, out of sight. They stand on the mat by the kitchen door, heels to the wall. `house_parlor` waits until the player looks at the hem or at the mat, at most nine seconds.
+- On a return visit her window is dark and the boots are gone from the wet mat. The receiver still hangs and hums.
 
 ## Check
 
     tools/town/walk.sh house --flags=house_called --script=$PWD/tools/town/house/walk.txt
     tools/town/walk.sh house --flags=house_called --script=$PWD/tools/town/house/look.txt
     ... close.txt      # every thing from near
-    ... alice.txt      # Alice from the door to the kitchen
+    ... alice.txt      # her door, the hem on the stair
+    ... yard.txt       # outside
+
+`WALK_SIZE=640x360 LP_NUM_THREADS=4` in front makes them finish in about half a minute.
 
 `survey` has two halves. With the screen door shut nothing indoors can be reached. With it open everything can, only the door itself cannot be used. Both are right.
 
@@ -44,15 +49,15 @@ screen door slaps, platter breaks, fifth stair cries, handle turns, half a table
 
 Synthesized, mono, 24 kHz. Levels and spectra are measured. **Nobody has listened to them yet.**
 
-## Things
+## Making it
 
-    python tools/town/house/things.py         # numpy: things.glb, 152,951 triangles, some of them never in the same picture
-    python tools/town/house/papers.py         # Pillow: chart (two sides), labels, platter, photographs
+    python tools/town/house/prints_of.py      # papers.py draws chart, labels, platter, photographs
+    python tools/town/house/sheets_of.py      # beaded boards, floor boards. Notes two colours in tools/kit/means.json
+    python tools/town/house/set.py            # the rooms, with the furniture of things.py
+    python tools/kit/light.py house --draft               # curtain closed
+    python tools/kit/light.py house --draft --state b     # curtain drawn: the headlight comes in
+    python tools/town/house/outside.py        # outside.glb on the open-air kit
 
-`plain.gdshader` is a stand-in until the room kit is here. Its lamps have a shoulder, because the flashlight burned the chart out from near.
+Each room is a node of its own (`kitchen`, `kitchen_trim`, ...). `_sort()` in `place.gd` draws only what can be seen.
 
-Measured on the landing: 116,771 triangles in the picture, 46 draws, 96 materials. Little is left of 160,000 for walls and outdoors: Alice, the sofa and the stairs are the first to thin.
-
-## Not done
-
-Traced light and finishes, the shell (casings, baseboards, windows, wallpaper), outdoors, the plastic on the sofa does not mirror the flashlight yet, chrome is black without reflections, her room.
+Measured in the kitchen: 159,355 triangles of 160,000, 55 draws. 40 MB of files. Nobody has seen it on a real graphics card yet.

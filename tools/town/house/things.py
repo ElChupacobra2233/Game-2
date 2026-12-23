@@ -33,6 +33,14 @@ def block(a, b, r=.003, seg=1):
     return box(*(b-a), r, seg).move(*((a+b)/2))
 
 
+def slab(a, b):
+    """A board of which nobody sees the arrises."""
+    a, b = np.minimum(a, b), np.maximum(a, b)
+    m = box(*(b-a), .001, inner=0)
+    m.e[:] = .8
+    return m.move(*((a+b)/2))
+
+
 def rod(a, b, r, n=8, r2=None):
     return tube([a, b], [r, r2 or r], n=n, caps=True)
 
@@ -70,10 +78,10 @@ def drainboard():
     # Cast iron under enamel: a frame round the bowl, a ribbed board falling towards it.
     for a, b in (((x0, z0), (x1, bowl[2])), ((x0, bowl[3]), (x1, z1)), ((x0, bowl[2]), (bowl[0], bowl[3])), ((bowl[1], bowl[2]), (x1, bowl[3]))):
         add(n, "enamel", block((a[0], top-.045, a[1]), (b[0], top, b[1]), .004, 2))
-    add(n, "enamel", block((x0-.012, top-.13, z0), (x0+.018, top+.004, z1), .012, 4))
-    add(n, "enamel", block((x1-.022, top, z0), (x1, top+.30, z1), .010, 3))
+    add(n, "enamel", block((x0-.012, top-.13, z0), (x0+.018, top+.004, z1), .012, 2))
+    add(n, "enamel", block((x1-.022, top, z0), (x1, top+.30, z1), .010, 2))
     for z in np.arange(bowl[3]+.10, z1-.05, .052):
-        add(n, "enamel", tube([(x0+.07, top+.001, z), (x1-.06, top+.001, z)], .008, .0035, 8, caps=True))
+        add(n, "enamel", tube([(x0+.07, top+.001, z), (x1-.06, top+.001, z)], .008, .0035, 6, caps=True))
     y = top-.19
     add(n, "enamel", block((bowl[0], y-.01, bowl[2]), (bowl[1], y, bowl[3])).shade(.82))
     for a, b in (((bowl[0]-.012, bowl[2]), (bowl[0], bowl[3])), ((bowl[1], bowl[2]), (bowl[1]+.012, bowl[3])),
@@ -81,7 +89,7 @@ def drainboard():
         add(n, "enamel", block((a[0], y-.01, a[1]), (b[0], top-.002, b[1])).shade(.88))
     add(n, "chrome", lathe([(.0, .002), (.026, .002), (.034, .005), (.037, .001)], 18).move(1.40, y, -6.90))
     # Swing spout and two cross handles on the splash.
-    add(n, "chrome", tube(curve([(1.675, top+.17, -6.9), (1.62, top+.175, -6.9), (1.52, top+.19, -6.9), (1.43, top+.18, -6.9), (1.415, top+.135, -6.9)], 6), .011, n=12, caps=True))
+    add(n, "chrome", tube(curve([(1.675, top+.17, -6.9), (1.62, top+.175, -6.9), (1.52, top+.19, -6.9), (1.43, top+.18, -6.9), (1.415, top+.135, -6.9)], 4), .011, n=9, caps=True))
     add(n, "chrome", rod((1.668, top+.17, -7.01), (1.668, top+.17, -6.79), .015, 12))
     for z in (-7.01, -6.79):
         add(n, "chrome", rod((1.668, top+.17, z), (1.625, top+.185, z), .009))
@@ -96,15 +104,15 @@ def drainboard():
         z = z0+.02+(z1-z0-.04)*u
         fold = .014*np.sin(z*92+1.8*np.sin(z*9))+.006*np.sin(z*171)
         return x0+.045-fold*(1.15-v*.75)-.012*(1-v), FLOOR+.04+(top-.17-FLOOR)*v, z
-    add(n, "cotton", sheet(skirt, 170, 6, thick=.0008))
+    add(n, "cotton", sheet(skirt, 130, 4, thick=.0008))
     for z in (z0+.05, z1-.05):
         add(n, "enamel", rod((x1-.08, FLOOR, z), (x1-.08, top-.05, z), .02), rod((x0+.10, FLOOR, z), (x0+.10, top-.05, z), .02))
     # A rack with two plates, a cup and a folded cloth. The good platter leaned beside it.
     for k in range(7):
         z = -6.50+k*.045
-        add(n, "steel", tube(curve([(1.30, top+.008, z), (1.31, top+.10, z), (1.45, top+.10, z), (1.46, top+.008, z)], 4), .0016, n=5))
+        add(n, "steel", tube(curve([(1.30, top+.008, z), (1.31, top+.10, z), (1.45, top+.10, z), (1.46, top+.008, z)], 3), .0016, n=4))
     for z in (-6.47, -6.38):
-        add(n, "china", lathe([(0, 0), (.055, .001), (.062, .006), (.108, .017), (.110, .019), (.060, .009), (0, .004)], 30).turn("x", 82).move(1.38, top+.115, z))
+        add(n, "china", lathe([(0, 0), (.055, .001), (.062, .006), (.108, .017), (.110, .019), (.060, .009), (0, .004)], 20).turn("x", 82).move(1.38, top+.115, z))
     add(n, "cotton", sheet(lambda u, v: (1.30+.26*u, top+.012+.004*np.sin(9*u+4*v), -5.98+.16*v), 12, 8, thick=.006))
 
 
@@ -171,7 +179,7 @@ def table():
     for sx in (-1, 1):
         for sz in (-1, 1):
             a, b = cx+sx*.36, cz+sz*.39
-            add(n, "chrome", tube(curve([(a-.05*sx, top-.04, b-.05*sz), (a, top-.10, b), (a+.02*sx, FLOOR+.35, b+.02*sz), (a+.035*sx, FLOOR+.008, b+.035*sz)], 5), .014, n=10))
+            add(n, "chrome", tube(curve([(a-.05*sx, top-.04, b-.05*sz), (a, top-.10, b), (a+.02*sx, FLOOR+.35, b+.02*sz), (a+.035*sx, FLOOR+.008, b+.035*sz)], 5), .014, n=8))
             add(n, "rubber", lathe([(0, 0), (.019, 0), (.018, .024), (.0, .026)], 10).move(a+.035*sx, FLOOR, b+.035*sz))
     add(n, "laminate", block((x0+.09, top-.09, z0+.09), (x1-.09, top-.028, z1-.09)).shade(.7))
     # Pillbox of seven days. Tonight's lid is the only one that is still shut.
@@ -208,14 +216,14 @@ def table():
 
 
 def tumbler():
-    return lathe([(0, .006), (.0245, .006), (.0275, .012), (.0330, .112), (.0338, .1135), (.0345, .112), (.0292, .002), (.027, 0), (0, 0)], 28, .0006)
+    return lathe([(0, .006), (.0245, .006), (.0275, .012), (.0330, .112), (.0338, .1135), (.0345, .112), (.0292, .002), (.027, 0), (0, 0)], 18, .0006)
 
 
 def lamp(name, x, y, z):
-    add(name, "glass_green", lathe([(0, 0), (.062, 0), (.065, .004), (.050, .016), (.022, .034), (.020, .050), (.052, .068), (.062, .092), (.055, .120), (.026, .134), (.022, .138)], 28, .002, 2).move(x, y, z))
+    add(name, "glass_green", lathe([(0, 0), (.062, 0), (.065, .004), (.050, .016), (.022, .034), (.020, .050), (.052, .068), (.062, .092), (.055, .120), (.026, .134), (.022, .138)], 24, .002).move(x, y, z))
     add(name, "brass", lathe([(.024, .136), (.028, .138), (.028, .156), (.034, .160), (.036, .176), (.022, .186), (.010, .192), (0, .193)], 24).move(x, y, z))
     add(name, "brass", rod((x+.030, y+.165, z), (x+.056, y+.165, z), .0018), lathe([(0, 0), (.010, 0), (.010, .003), (0, .003)], 12, axis="x").move(x+.056, y+.165, z))
-    add(name, "chimney", lathe([(.030, .170), (.034, .205), (.040, .228), (.036, .256), (.0245, .300), (.0235, .372), (.0250, .376)], 28, .001).move(x, y, z))
+    add(name, "chimney", lathe([(.030, .170), (.034, .205), (.040, .228), (.036, .256), (.0245, .300), (.0235, .372), (.0250, .376)], 20, .001).move(x, y, z))
     flame = lathe([(0, 0), (.0045, .003), (.0052, .008), (.003, .017), (0, .025)], 12)
     flame = flame.like(flame.p*[1.5, 1, .45], flame.n)
     add(name, "flame", flame.move(x, y+.193, z))
@@ -225,11 +233,11 @@ def phone():
     n = "phone"
     x, y, z = -1.80, 1.62, -6.15
     # Wall set of the fifties, ivory gone yellow. It faces +X.
-    shell = box(.150, .215, .085, .022, 6, cut=(5, 7, 0)).warp(lambda p: p*np.stack([1-.10*(p[:, 1]+.107)/.215*(p[:, 2] > 0), 1+0*p[:, 1], 1-.32*(p[:, 1]+.107)/.215], 1))
+    shell = box(.150, .215, .085, .022, 4, cut=(3, 4, 0)).warp(lambda p: p*np.stack([1-.10*(p[:, 1]+.107)/.215*(p[:, 2] > 0), 1+0*p[:, 1], 1-.32*(p[:, 1]+.107)/.215], 1))
     add(n, "ivory", shell.turn("y", 90).move(x+.043, y-.01, z).shade(dirt(8, .12, .18)))
-    dial = [lathe([(0, .004), (.017, .004), (.018, .0055), (.020, .003), (.036, .003), (.038, 0)], 40, axis="x")]
+    dial = [lathe([(0, .004), (.017, .004), (.018, .0055), (.020, .003), (.036, .003), (.038, 0)], 26, axis="x")]
     add(n, "chrome", dial[0].move(x+.082, y-.035, z))
-    add(n, "void", lathe([(0, .002), (.041, .002), (.044, 0)], 40, axis="x").move(x+.0805, y-.035, z).shade(3.))
+    add(n, "void", lathe([(0, .002), (.041, .002), (.044, 0)], 26, axis="x").move(x+.0805, y-.035, z).shade(3.))
     for k in range(10):
         a = .9+k*.52
         add(n, "ivory", lathe([(0, .0012), (.0048, .0012), (.0052, 0)], 12, axis="x").move(x+.0852, y-.035+.0275*cos(a), z+.0275*sin(a)).shade(.75))
@@ -271,7 +279,7 @@ def stairs():
     for i in range(1, 13):
         y, z = FLOOR+i*RISE, FOOT+(i-1)*TREAD
         deep = TREAD+.026 if i < 12 else .09
-        board = box(w, .030, deep, .009, 1, cut=(11, 0, 2))
+        board = box(w, .030, deep, .009, 1, cut=(8, 0, 0))
         off = rng.uniform(-.05, .05)
 
         # Seventy years of the same two feet: dished either side of the middle, the nose worst.
@@ -286,14 +294,19 @@ def stairs():
         board = board.shade(1.12-tone(board.p)*.12)
         board.e = np.minimum(board.e, np.where(board.p[:, 1] > .002, 1-.75*np.exp(-((board.p[:, 0]-off)/.21)**2), 1))
         add(n, "tread", board.move(STAIR_X, y-.015, z+deep/2-.026))
-        add(n, "riser", block((STAIR_X-w/2, y-RISE, z), (STAIR_X+w/2, y-.028, z+.018)).shade(dirt(40+i, .3, .25, y-RISE+.06, y-RISE)))
+        add(n, "riser", slab((STAIR_X-w/2, y-RISE, z), (STAIR_X+w/2, y-.028, z+.018)).shade(dirt(40+i, .3, .25, y-RISE+.06, y-RISE)))
         if i == 5:      # one nail stands proud
             add(n, "steel", lathe([(.0035, 0), (.0038, .0025), (0, .003)], 8).move(STAIR_X+.31, y, z+.03))
     up = np.array([0, 12*RISE, 12*TREAD])
-    for x in (STAIR_X-w/2+.008, STAIR_X+w/2-.008):
-        a = np.array([x, FLOOR+.10, FOOT-.02])
-        outline = [(-(FOOT-.05), FLOOR), (-(FOOT-.05), FLOOR+.24), (-(FOOT+11.6*TREAD), UPPER+.16), (-(FOOT+11.6*TREAD), UPPER-.2), (-(FOOT+.35), FLOOR)]
-        add(n, "riser", plate(outline, .016, .002).turn("y", 90).move(x-.008, 0, 0))
+    x = STAIR_X-w/2+.008
+    outline = [(-(FOOT-.05), FLOOR), (-(FOOT-.05), FLOOR+.24), (-(FOOT+11.6*TREAD), UPPER+.16), (-(FOOT+11.6*TREAD), UPPER-.2), (-(FOOT+.35), FLOOR)]
+    add(n, "riser", plate(outline, .016, .002).turn("y", 90).move(x-.008, 0, 0))
+    # Towards the parlor the string is cut to the steps, so that feet can be seen on them.
+    x = STAIR_X+w/2-.004
+    steps = []
+    for i in range(12): steps += [(-(FOOT+i*TREAD), FLOOR+i*RISE), (-(FOOT+i*TREAD), FLOOR+(i+1)*RISE-.031)]
+    outline = steps+[(-(FOOT+12*TREAD), UPPER-.031), (-(FOOT+12*TREAD), UPPER-1.2), (-(FOOT+1.3), FLOOR)]
+    add(n, "string", plate(outline, .012, .001).turn("y", 90).move(x-.008, 0, 0))
     # Rail on the outer wall, dark from hands.
     a, b = np.array([-2.885, FLOOR+.98, FOOT-.05]), np.array([-2.885, UPPER+.92, FOOT+11.2*TREAD])
     add(n, "rail", tube(np.linspace(a, b, 12), .020, .026, 14, caps=True))
@@ -379,7 +392,7 @@ def drape(name, x0, x1, seed, full=1.62):
         x = x0+w*u+.30*a*np.sin(4*pi*s)+.006*np.sin(6*v+seed)*(1-v)
         y = .012+2.05*v+.010*np.sin(2*pi*s+1)*(1-v)**4
         return x, y, z
-    m = sheet(f, folds*9, 9, thick=.0025)
+    m = sheet(f, folds*8, 7, thick=.0025)
     m = m.shade(lambda p: np.clip(.62+.38*(p[:, 2]/max(amp, .01)*.5+.5), .35, 1.))
     add(name, "velvet", m)
     for k in range(folds+1):
@@ -453,7 +466,7 @@ def sofa():
         m = m.warp(soft)
         add(n, "brocade", m)
         size = size+.012
-        film = box(*size, r+.005, 3, cut=tuple(int(max(3, s/.11)) for s in size)).move(*(np.add(a, b)/2)).warp(soft)
+        film = box(*size, r+.005, 3, cut=tuple(int(max(3, s/.15)) for s in size)).move(*(np.add(a, b)/2)).warp(soft)
         film = film.warp(lambda p: p*1.+.0030*crease[0](p)[:, None]*np.array([.4, 1, .4])+.0012*np.abs(crease[1](p))[:, None]*np.array([.5, 1, .5]))
         add(n, "plastic", film)
     for z in (-3.02, -1.28):

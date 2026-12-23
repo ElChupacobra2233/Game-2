@@ -9,7 +9,7 @@ const FINISH := {
 	"night": {"kind":"glow","colour":Vector3(0.5451,0.60392,0.63922),"group":3,"power":0.035,"cast":false},
 	"cafe": {"kind":"laid","sheet":"bedlinen","size":Vector2(0.6,0.6),"tint":Vector3(0.92,0.88,0.76),"rough":1,"relief":1,"by":"uv","thin":0.2,"sheen":0.15,"worn":"b9b1a0","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"paint": {"kind":"laid","sheet":"woodpaint","size":Vector2(0.6,2.4),"tint":Vector3(0.98,0.98,0.94),"rough":1,"relief":1,"by":"uv","thin":0,"sheen":0,"worn":"9a7a52","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
-	"print": {"kind":"print","rough":0.7,"thin":0,"relief":1,"cast":true},
+	"print": {"kind":"print","rough":0.7,"thin":0,"relief":1,"cast":true,"atlas":""},
 	"rug": {"kind":"laid","sheet":"carpet","size":Vector2(0.9,0.9),"tint":Vector3(1.05,1,0.92),"rough":1,"relief":1,"by":"place","thin":0,"sheen":0.25,"worn":"6b5a40","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"amber": {"kind":"glass","tint":Vector3(0.92,0.55,0.2),"rough":0.1,"haze":0.16,"cast":false},
 	"green_glass": {"kind":"glass","tint":Vector3(0.52,0.72,0.54),"rough":0.08,"haze":0.16,"cast":false},

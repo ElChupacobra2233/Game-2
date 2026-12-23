@@ -17,9 +17,9 @@ const DANGLE := .725				# from there to the middle of the receiver
 const MAT := Vector3(.10,FLOOR,-7.54)
 const AJAR := .13				# her door, a hand's width
 const SHUT := .8			# the screen door slaps behind you, this far past it
-# The tread on which she stops. The low opening between parlor and stair shows
+# The tread on which she stops, the one that cries. The low opening between parlor and stair shows
 # whoever stands there up to the hem, and no further.
-const HEM := 4
+const HEM := 5
 const PACE := .95			# seconds that she takes for a stair
 
 # Stock of outside.glb: colour as on a screen, and what air/plain.gdshader knows.
@@ -73,6 +73,9 @@ var _mutter := -1			# and in the kitchen
 var _hum := -1
 var air := OpenAir.new()
 var _truck: Node3D
+var _skin: Array[Node3D] = []		# Its clapboard
+var _front: Array[Node3D] = []	# The front porch
+var _far: Array[Node3D] = []		# What of the outside no window shows
 var _set: Node3D
 var light
 var _other := 0.
@@ -162,7 +165,14 @@ func _outside() -> void:
 	for p in [Vector2(-.3,-9.6),Vector2(1.85,-9.6)]: _bar(Vector3(p.x-.05,FLOOR,p.y-.05),Vector3(p.x+.05,2.5,p.y+.05))
 	_bar(Vector3(-.3,FLOOR,-9.64),Vector3(1.85,1.3,-9.56))
 	_bar(Vector3(-.34,FLOOR,-9.6),Vector3(-.26,1.3,-7.92))
+	for title in ["siding__*","trim__*","chimney__*"]:
+		for each in find_children(title,"MeshInstance3D",false,false): _skin.append(each)
+	for title in ["porch__*","front__*"]:
+		for each in find_children(title,"MeshInstance3D",false,false): _front.append(each)
+	var before := air.get_child_count()
 	_round_about()
+	for each in air.get_children().slice(before)+find_children("roof__*","MeshInstance3D",false,false):
+		if each is Node3D: _far.append(each)
 	# The truck waits where the lane ends, one headlight on the house.
 	_truck = load("res://storm/car_truck.glb").instantiate()
 	_truck.transform = Transform3D(Basis(Vector3.UP,PI),TRUCK)
@@ -665,9 +675,18 @@ func frame(dt: float) -> void:
 func _sort(at: Vector3) -> void:
 	var indoors := at.z<.1 and at.z>-7.95 and at.x>-3. and at.x<1.9
 	_truck.visible = not indoors and (at.z>-7.9 or at.x>2.7)
+	# Yard and trees show indoors only through the window whose curtain is drawn.
+	var yard: bool = not indoors or did.get("curtain",false) and at.y<1.5 and at.z>-5.5
+	for each in _skin: each.visible = not indoors
+	var drawn: bool = did.get("curtain",false)
+	for each in _front: each.visible = not indoors or drawn
+	_boots.visible = (drawn or not indoors) and not did.get("left",false)
+	_door.visible = _set.get_node("stair").visible and at.x<-1.
+	if _far.size() and _far[0].visible!=yard:
+		for each in _far: each.visible = yard
 	var near := at.z<-7.9 and at.x<4.2
 	var up := at.y>UPPER-.6
-	for pair in [["kitchen",indoors or near],["parlor",(indoors or near) and not up],["stair",indoors]]:
+	for pair in [["kitchen",indoors or near],["parlor",(indoors or near) and not up],["stair",indoors and (at.x<.9 or at.z>-4.2)]]:
 		if _set.get_node(pair[0]).visible!=pair[1]:
 			_set.get_node(pair[0]).visible = pair[1]
 			_set.get_node(pair[0]+"_trim").visible = pair[1]

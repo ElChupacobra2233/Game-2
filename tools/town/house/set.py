@@ -20,7 +20,7 @@ SHAFT = (-2.92, -1.92, -5.62, 0.)				# stair and landing
 SCREEN = (.48, FLOOR, 1.36, 2.42)				# openings as left, foot, right, top in the world
 WAY = (-5.62, FLOOR, -4.72, 2.42)				# kitchen to stair
 WIDE = (-1.1, FLOOR, 1.1, 2.45)					# kitchen to parlor
-LOW = (-3.80, .80, -3.12, 1.58)					# from the parlor onto the stair
+LOW = (-3.80, 1.30, -3.00, 1.83)					# from the parlor onto the stair
 HERS = (-1.52, UPPER, -.68, UPPER+2.02)
 SINK = (-7.22, 1.68, -6.50, 2.46)				# window over the sink
 UPSTAIRS = (-3.32, 3.42, -2.88, 4.18)				# small window half way up
@@ -42,13 +42,13 @@ for name, what in {
     "amber": glass((.92, .55, .20), .10, .16), "dark_water": glass((.72, .74, .72), .03, .02), "net": glass((.30, .31, .30), .6, .30),
     "icebox_white": part("d6d2c2", .26, 0., "paint"), "iron_white": part("d8d5c8", .18, 0., "plastic"),
     "laminate": part("8f9a8c", .26, 0., "plastic"), "blue": part("4f7690", .35, 0., "plastic"), "pill_white": part("e4e1d8", .7), "pill_yellow": part("d3a52c", .6),
-    "phone_ivory": part("cdc19c", .30, 0., "plastic"), "gown": part("a9a59b", .95, 0., "cloth"), "slipper": part("6f5a63", .95, 0., "cloth"),
-    "boot": part("131514", .20, 0., "rubber"), "tread": part("64503c", .46, 0., "wood"), "rail": part("3a2a1e", .28, 0., "wood"), "chintz": part("a9a78f", .92, 0., "cloth", .06),
+    "phone_ivory": part("cdc19c", .30, 0., "plastic"), "gown": part("bcc1c4", .95, 0., "cloth"), "slipper": part("6f5a63", .95, 0., "cloth"),
+    "boot": part("0a0b0a", .44, 0., "rubber"), "tread": part("64503c", .46, 0., "wood"), "rail": part("3a2a1e", .28, 0., "wood"), "chintz": part("a9a78f", .92, 0., "cloth", .06),
     "coat": part("4a4238", .94, 0., "cloth"), "kettle": part("5e7f86", .30, 0., "paint"), "red_wax": part("7a5a44", .5, 0., "wax"),
     "flame": glow("ffb45a", 0, 7.), "gap": glow("ffb060", 1, 1.3), "night": glow("8b9aa3", 3, .035),
 }.items(): shop.stock(name, what)
 
-ROOMS = {n: shop.fixture(n, moves=True, corner=.26) for n in ("kitchen", "parlor", "stair")}
+ROOMS = {n: shop.fixture(n, moves=True, corner=.36) for n in ("kitchen", "parlor", "stair")}
 # Painted boards are long and thin. Their faces keep light on the sheet, the arrises need little.
 TRIM = {n: shop.fixture(n+"_trim", moves=True, corner=1.1) for n in ROOMS}
 
@@ -74,7 +74,10 @@ def block(a, b, r=.0025, seg=1):
 
 
 def trim(room, a, b, r=.0025, axis=None, tone=None):
-    m = lay(block(a, b, r), axis)
+    a, b = np.minimum(a, b), np.maximum(a, b)
+    m = box(*(b-a), r, inner=0)			# 44 triangles. The chips are in the sheet of the paint.
+    m.e[:] = .8
+    m = lay(m.move(*((a+b)/2)), axis)
     TRIM[room].add("paint", m.shade(tone) if tone else m)
 
 
@@ -232,11 +235,11 @@ def stove():
     # Burners sunk in the top and their grates.
     for cx in (x0+.17, x0+.43):
         for cz in (z0+.125, z1-.125):
-            k.add("iron", lathe([(0, top+.004), (.030, top+.006), (.034, top+.002), (.034, top-.004)][::-1], 20).move(cx, 0, cz), lathe([(.070, top+.0005), (.090, top+.003), (.094, top)][::-1], 28).move(cx, 0, cz))
+            k.add("iron", lathe([(0, top+.004), (.030, top+.006), (.034, top+.002), (.034, top-.004)][::-1], 14).move(cx, 0, cz), lathe([(.070, top+.0005), (.090, top+.003), (.094, top)][::-1], 18).move(cx, 0, cz))
             for a in range(4):
                 d = np.array([cos(a*pi/2+pi/4), 0, sin(a*pi/2+pi/4)])
                 c = np.array([cx, 0, cz])
-                k.add("iron", tube([c+d*.028+[0, top+.020, 0], c+d*.085+[0, top+.020, 0], c+d*.096+[0, top+.002, 0]], .0042, n=6, caps=True))
+                k.add("iron", tube([c+d*.028+[0, top+.020, 0], c+d*.085+[0, top+.020, 0], c+d*.096+[0, top+.002, 0]], .0042, n=5, caps=True))
     kettle(x0+.17, top+.025, z0+.125)
 
 
@@ -271,11 +274,11 @@ def shelf():
         k.add(("red_wax", "linen", "walnut", "card")[i], lathe([(0, .004), (r-.003, .004), (r-.003, h*rng.uniform(.3, .75)), (0, h*.6)], 18).move(e-.085, 1.882, z))
         k.add("zinc", lathe([(0, h+.012), (r*.82, h+.012), (r*.82, h-.004)][::-1], 22, .001).move(e-.085, 1.882, z))
     for i in range(6):				# plates on edge, cups on hooks
-        k.add("porcelain", lathe([(0, 0), (.055, .001), (.062, .006), (.108, .017), (.110, .019), (.060, .009), (0, .004)], 28).turn("z", 80).move(e-.055-.012*(i % 2), 2.182+.112, z0+.13+i*.125) if i < 4 else lathe([(0, 0), (.028, 0), (.040, .045), (.043, .072), (.040, .070), (.034, .01), (0, .006)], 22).move(e-.09, 2.182, z0+.13+i*.125))
+        k.add("porcelain", lathe([(0, 0), (.055, .001), (.062, .006), (.108, .017), (.110, .019), (.060, .009), (0, .004)], 18).turn("z", 80).move(e-.055-.012*(i % 2), 2.182+.112, z0+.13+i*.125) if i < 4 else lathe([(0, 0), (.028, 0), (.040, .045), (.043, .072), (.040, .070), (.034, .01), (0, .006)], 14).move(e-.09, 2.182, z0+.13+i*.125))
     for i in range(5):
         z = z0+.13+i*.15
         if i == 3: continue			# One hook is empty.
-        cup = lathe([(0, 0), (.026, 0), (.038, .040), (.041, .068), (.038, .066), (.032, .008), (0, .005)], 22).turn("x", 62).move(e-.10, 1.770, z)
+        cup = lathe([(0, 0), (.026, 0), (.038, .040), (.041, .068), (.038, .066), (.032, .008), (0, .005)], 16).turn("x", 62).move(e-.10, 1.770, z)
         k.add("porcelain", cup, tube(curve([(e-.10, 1.785, z+.062), (e-.10, 1.822, z+.056), (e-.10, 1.812, z+.020)], 5), .0035, n=7))
         k.add("brass", tube(curve([(e-.10, 1.860, z+.045), (e-.10, 1.815, z+.045), (e-.10, 1.812, z+.060), (e-.10, 1.826, z+.066)], 4), .0014, n=5))
     k.add("brass", tube(curve([(e-.10, 1.860, z0+.625), (e-.10, 1.815, z0+.625), (e-.10, 1.812, z0+.640), (e-.10, 1.826, z0+.646)], 4), .0014, n=5))
@@ -292,8 +295,8 @@ def hooks():
     # A raincoat hung by its loop: shoulders fall from one point, the rest is weight.
     cx, top = x0+.27, y-.012
     f, g = lumps(41, .20, 7), lumps(42, .07, 7)
-    a = np.linspace(-pi/2, pi/2, 41)
-    t = np.linspace(0, 1, 22)
+    a = np.linspace(-pi/2, pi/2, 31)
+    t = np.linspace(0, 1, 15)
     A, T = np.meshgrid(a, t, indexing="ij")
     half = np.interp(T, [0, .05, .16, .4, 1], [.022, .075, .150, .165, .205])
     deep = np.interp(T, [0, .05, .16, .4, 1], [.030, .055, .080, .085, .100])
@@ -358,11 +361,11 @@ def parlor():
     casing(n, "w", LOW, w, .07, .020); lining(n, "x", LOW, -1.92, w, True)
     trim(n, (-1.90, LOW[1]-.02, LOW[0]), (-1.775, LOW[1]+.030, LOW[2]), .006, "z")
     span = LOW[2]-LOW[0]
-    for i in range(6):
-        z = LOW[0]+span*(i+.5)/6
+    for i in range(5):
+        z = LOW[0]+span*(i+.5)/5
         high = LOW[3]-LOW[1]-.03
-        shape = [(.013, 0), (.013, .10), (.017, .115), (.010, .135), (.015, .24), (.0165, .36), (.010, high-.17), (.016, high-.13), (.012, high-.11), (.013, high-.10), (.013, high)]
-        k.add("enamel_cream", lathe(shape, 14, .002).move(-1.86, LOW[1]+.03, z))
+        shape = [(.013, 0), (.013, .10), (.017, .115), (.010, .135), (.015, .24), (.0165, .30), (.010, high-.17), (.016, high-.13), (.012, high-.11), (.013, high-.10), (.013, high)]
+        k.add("enamel_cream", lathe(shape, 10, .002).move(-1.86, LOW[1]+.03, z))
     k.add("rug", block((-.82, FLOOR+.001, -3.30), (1.02, FLOOR+.012, -.85), .004))
     heater(); lamp_()
     # A clock and a dish on the sill of the right window would be behind the drape. Here is the radio.
@@ -426,7 +429,7 @@ def stair():
 
 STOCK = {"enamel": "iron_white", "rubber": "rubber", "chrome": "chrome", "steel": "steel", "china": "porcelain", "laminate": "laminate", "bluebox": "blue", "void": "seal",
          "amber": "amber", "ivory": "phone_ivory", "white": "pill_white", "yolk": "pill_yellow", "glass": "clear_glass", "glass_green": "green_glass", "brass": "brass",
-         "chimney": "clear_glass", "flame": "flame", "water": "dark_water", "tread": "tread", "riser": "paint", "rail": "rail", "iron": "iron", "paint": "paint",
+         "chimney": "clear_glass", "flame": "flame", "water": "dark_water", "tread": "tread", "riser": "paint", "string": "rail", "rail": "rail", "iron": "iron", "paint": "paint",
          "porcelain": "porcelain", "oak": "oak", "velvet": "drape", "rubber_wet": "boot", "brocade": "brocade", "plastic": "plastic", "cotton": "chintz", "gown": "gown",
          "slipper": "slipper"}
 WHERE = {"kitchen": ["icebox", "drainboard", "table", "pillbox", "white", "yellow", "cutter", "glasses", "glass", "oil", "phone", "pan", "mat"],
@@ -444,6 +447,7 @@ def bring(title, fx, change=lambda m: m):
     for kind, meshes in things.fixtures[title].items():
         for m in meshes:
             m = change(m)
+            if kind == "rubber_wet": m = Mesh(m.p, m.n, m.t, 1., m.uv, m.tone)		# whole, nothing rubbed through
             if kind in ("platter", "label_white", "label_yellow"): fx.add("print", printed_(m, kind))
             elif kind == "photo": fx.add("print", printed_(m, "photographs"))
             else:
@@ -477,7 +481,7 @@ def furniture():
     bring("cord_down", hang)
     bring("receiver", hang, lambda m: m.turn("x", 180).turn("y", 40).move(-.022, -.725, 0))
     # A hem and two slippers. There is no more of her.
-    hem = shop.fixture("alice", (STAIR_X, FLOOR+4*RISE, FOOT+3.5*TREAD-.02), moves=True, casts=False)
+    hem = shop.fixture("alice", (-2.16, FLOOR+5*RISE, FOOT+4.5*TREAD-.02), moves=True, casts=False)
     for kind in ("gown", "slipper"):
         for m in things.fixtures["alice"][kind]:
             keep = m.p[m.t].mean(1)[:, 1] < .82
