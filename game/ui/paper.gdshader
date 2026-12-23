@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 // A page held under the desk lamp. The print comes flat. This turns it in the
-// hand, folds it, buckles it, curls a corner, tires its edges and lets a
+// hand, folds it, buckles it, stands up a corner, tires its edges and lets a
 // photograph shine. How much light falls on it is up to page_light.gdshader,
 // which covers the marks as well.
 #include "res://ui/desk_light.gdshaderinc"
@@ -72,9 +72,9 @@ void fragment() {
 	vec3 pane = normalize(vec3(-1.,-.22,.55));
 	float raking = clamp(dot(n,pane)/pane.z,.0,2.4);
 	facing = mix(facing,mix(raking,1.,.35),spread>0. ? 1.-smoothstep(.05,.45,room_power.x) : 0.);
-	// What a thin sheet lets through from its other side.
-	facing = max(facing,.0)*.90+.10+.12*smoothstep(.9,1.7,roll);
+	facing = max(facing,.0)*.90+.10;
 	vec3 ink = print.rgb;
+	worn += .8*bent.w;
 	// Bare fibre where a crease has cracked the print.
 	ink = mix(ink,vec3(.80,.765,.67),clamp(worn,0.,1.)*.34*smoothstep(.30,.75,tooth));
 	ink *= pow(mix(1.,facing,.92),.4545);
@@ -95,5 +95,5 @@ void fragment() {
 	float ragged = (texture(relief,stock*.31+.4).b*.9+tooth*.5)*mix(.35,1.,limp);
 	float inside = within(at,page.zw,near)-ragged*near;
 	float one = max(fwidth(seen.x)+fwidth(seen.y),.001);
-	COLOR = vec4(ink,print.a*bent.w*smoothstep(0.,1.,inside/one));
+	COLOR = vec4(ink,print.a*smoothstep(0.,1.,inside/one));
 }
