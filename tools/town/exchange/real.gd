@@ -43,7 +43,9 @@ func _story() -> RefCounted:
 		var fetched: Array[String] = []
 		for i in 3000:
 			if host.over() or (host.night.has("exchange_called") and host.place=="ride" and host.quiet()): break
-			host.go_on()
+			host.settle()
+			if host.night.works.bells and host.night.ringing=="": host.wait(3.)
+			if not host.go_on(): host.wait(11.)
 			for each in ["school","house","motel","cells","kit"]:
 				if each not in fetched and host.night.has(each+"_done"): fetched.append(each)
 		if not host.over() and fetched.size()==5 and fetched[-1]==order:
@@ -106,7 +108,7 @@ func _end() -> void:
 		var steps_left := 3000
 		while not host.over() and steps_left>0:
 			steps_left -= 1
-			if not host.go_on(): host.wait(5.)
+			if not host.go_on(): host.wait(11.)
 		if not host.over(): fail("The night does not end: "+host.facts())
 		elif night.ending_id!=ending: fail("The ending is %s" % night.ending_id)
 		print("REAL  ending %s, %d names, %s, %d faults" % [night.ending_id,night.state.sheet.size(),host.clock(),host.faults.size()])

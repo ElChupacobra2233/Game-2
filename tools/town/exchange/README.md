@@ -46,3 +46,5 @@ to the turnout, `real.txt` is walked in the real place with that story, then the
 
 `drowned_truck.py` cuts `truck.glb` out of `storm/car_truck.glb`: what shows over the water, 3,400 of 33,400 triangles. It borrows
 the sheets of the truck. After it: import, no light to trace.
+
+`solve.gd` tells the bot of the whole game (tools/town/host/bot.gd) what to do here.

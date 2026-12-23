@@ -127,6 +127,7 @@ func part(title: String) -> Node3D: return set_.find_child(title,true,false)
 func called() -> bool: return night.has("exchange_called")
 func done() -> bool: return night.has("exchange_done")
 
+## "ride>exchange" is the only way in. She steps down beside the driver's door.
 func enter(_door: String) -> Dictionary:
 	return {"at":Vector3(1.4,shell.GROUND+.01,12.2),"yaw":0.12,"pitch":.02}
 
@@ -275,11 +276,12 @@ func _pull() -> void:
 	_show()
 
 func _unplug(loud: bool) -> void:
-	if plugged>=0 and loud: play("plug_out",board.jack(plugged))
+	if plugged>=0:
+		if loud: play("plug_out",board.jack(plugged))
+		night.offer({})
 	plugged = -1
 	told = false
 	_waiting = ""
-	night.offer({})
 	_show()
 
 func _turn_key() -> void:
@@ -311,7 +313,8 @@ func goal() -> String:
 	if not called(): return "It's locked. Go back to the truck."
 	if done(): return "Go home along the poles."
 	if turned: return "Listen."
-	if silent(): return ""
+	# Without a goal of the place the story would send her for a drive.
+	if silent(): return "Listen." if board.child_done else "Pull the cord."
 	if here().z>-.25 and not opened: return "Go into the old exchange."
 	if not headset and cleared<6 and here().x<2.2: return "Find the light in the old exchange."
 	if board.child_done: return "Turn the brass key."
@@ -324,7 +327,8 @@ func goal() -> String:
 
 func hints() -> Array:
 	if not called() or done(): return []
-	if silent(): return [""]
+	# Not a word from him in this silence, unless she forgets the cord.
+	if silent() and (board.child_done or _quiet<SILENCE): return [""]
 	return ["exchange_1","exchange_2","exchange_3"]
 
 func frame(dt: float) -> void:
@@ -393,5 +397,5 @@ func restore(data: Dictionary) -> void:
 	_show()
 
 func leave() -> void:
-	night.offer({})
+	if plugged>=0: night.offer({})
 	light.close()
