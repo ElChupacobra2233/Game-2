@@ -1,15 +1,29 @@
 # tools/town/walk.sh "exchange>poles" --script=$PWD/tools/town/poles/walk.txt
-expect goal Walk home
-shot start
-wall 86,-9
-wall 86,9
-wall 96,0
-go 40,0
+shot 01_start
+wall 88,-10
+wall 88,10
+wall 101,0
+go 80,0
+wait quiet
+go 55,0
+shot 02_two_names
+wait quiet
 save
 load
-go 0,.5
-shot middle
-go -60,0
+go 30,0
 wait quiet
-shot near
+go 5,0
+wait quiet
+go -20,0
+wait quiet
+shot 03_five_names
+go -45,0
+wait quiet
+go -70,0
+wait quiet
+shot 04_and_you
+say here
+wait quiet
 go -92,0
+shot 05_window
+leave poles>yard

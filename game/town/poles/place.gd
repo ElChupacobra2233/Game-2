@@ -1,92 +1,140 @@
 extends "res://town/place.gd"
-## The walk home: 180 metres of flooded road from the old exchange to the
-## station, west along the telephone poles, towards the one lit window. He reads
-## the names on the sheet, and each of them answers.
+## The walk home: 190 metres of flooded road from the old exchange to the station,
+## west along the telephone poles, towards the one lit window. At every pole he
+## reads a name from her sheet, and it is answered. Then the lamp on that pole goes
+## out and one wire more stops humming. The last name is hers.
 ##
-##	exchange  x 92 ──pole──pole──pole──pole──pole──  x -90  station
+##	exchange  x 98 ──pole──pole──pole──pole──pole──pole──pole──  x -98  station
 
-const LONG := 90.
+const OpenAir := preload("res://town/open_air.gd")
+const Things := preload("res://town/air/things.gd")
+const Batch := preload("res://storm/batch.gd")
 const DEEP := -.34			# The road lies this far below the water.
-const POLES := [74.,38.,2.,-34.,-70.]
-const NAMES := 62.			# He begins here,
-const HERE := -52.			# and here is the last question answered.
-const HOME := Vector3(-101.,1.55,-3.4)
+const FIRST := 24.			# Metres along the road to the first pole that counts,
+const SPAN := 25.			# and from each to the next.
+const MOST := 7				# Six people and herself
+const HOME := Vector3(-111.7,1.55,-2.6)
+const STATION := Color(.22,.23,.23)
+const NIGHT := ["walk_owen","walk_alice","walk_ora","walk_sol","walk_dell","walk_lyle","walk_you"]	# Where no story runs
 
-var _window: OmniLight3D
-var _heard := {}
-
-var _sky: Sky
+var air := OpenAir.new()
+var road
+var poles := []
+var _said := 0			# Names read so far
+var _over := 0			# and answered
+var _told := false		# She has said that she is here
+var _wires := -1
+var _dim := PackedFloat32Array([1.,1.,1.,1.,1.,1.,1.,1.])
 
 func build() -> void:
-	_palette()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color("141b24")
-	_sky = environment.sky	# Held: let go here, the renderer leaks its reflection maps.
-	environment.sky = null
-	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	environment.ambient_light_color = Color("7d93ad")
-	environment.ambient_light_energy = .5
-	environment.fog_enabled = true
-	environment.fog_light_color = Color("0c141c")
-	environment.fog_density = .010
-	surface(_hit(self,Vector3(0,DEEP-.25,0),Vector3(2.*LONG+8.,.5,7.6)),"water")
-	_b(self,Vector3(0,DEEP-.25,0),Vector3(2.*LONG+8.,.5,7.),"iron")
-	for i in 15: _b(self,Vector3(84.-i*12.,DEEP+.004,0),Vector3(3.,.01,.12),"amber")
-	for side: float in [-1.,1.]:
-		# The shoulder falls into the ditch, and beyond it runs an orchard fence.
-		var bank := _ramp(self,Vector3(0,DEEP-.55,side*6.6),Vector3(0,DEEP,side*3.8),2.*LONG+8.,"mud")
-		bank.name = "Bank"
-		_hit(self,Vector3(0,DEEP-.8,side*6.8),Vector3(2.*LONG+8.,.5,1.4))
-		_hit(self,Vector3(0,.5,side*7.3),Vector3(2.*LONG+8.,2.6,.12))
-		for i in 47:
-			_b(self,Vector3(LONG+2.-i*4.,.35,side*7.3),Vector3(.09,1.7,.09),"box")
-		for y: float in [.30,.68,1.05]: _b(self,Vector3(0,y,side*7.3),Vector3(2.*LONG+8.,.012,.012),"steel")
-	_b(self,Vector3(0,-1.3,0),Vector3(700.,.1,700.),"iron")
-	var water := PlaneMesh.new(); water.size = Vector2(700,700)
-	var sheet := MeshInstance3D.new(); sheet.mesh = water; add_child(sheet)
-	var m := StandardMaterial3D.new(); m.albedo_color = Color(.03,.04,.05,.86); m.roughness = .07; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sheet.material_override = m
-	for x: float in POLES:
-		_b(self,Vector3(x,4.2,-5.2),Vector3(.26,9.8,.26),"strap")
-		_hit(self,Vector3(x,1.,-5.2),Vector3(.3,4.,.3))
-		_b(self,Vector3(x,8.4,-5.2),Vector3(.1,.12,2.2),"strap")
-	for i in POLES.size()-1:
-		for z: float in [-6.1,-4.3]: _line(Vector3(POLES[i],8.5,z),Vector3(POLES[i+1],8.5,z))
-	# Behind the player: the exchange, its doors shut. Ahead: the station.
-	_b(self,Vector3(LONG+7.,2.,0),Vector3(6.,5.2,16.),"trim")
-	_b(self,Vector3(LONG+3.95,1.,0),Vector3(.1,2.6,2.2),"oak")
-	_hit(self,Vector3(LONG+4.1,1.,0),Vector3(.2,4.,15.))
-	_b(self,Vector3(-111.,1.6,-3.),Vector3(12.,4.4,15.),"enamel")
-	_b(self,Vector3(HOME.x-3.95,HOME.y,HOME.z),Vector3(.1,1.1,1.9),"tube")
-	_window = _bulb(self,HOME,"ffd9a0",2.6,26.)
-	_window.light_cull_mask = LAYER
-	_hit(self,Vector3(-LONG-4.,1.,0),Vector3(.2,4.,15.))
-	exit(self,Vector3(-LONG-1.,.8,0),Vector3(2.,2.6,14.4),"poles>yard")
+	add_child(air)
+	air.build(self)
+	road = air.road([Vector3(106.,DEEP,0.),Vector3(66.,DEEP,1.4),Vector3(24.,DEEP,-1.2),Vector3(-18.,DEEP,.6),Vector3(-60.,DEEP,1.4),Vector3(-108.,DEEP,0.)],
+		{"right":"flat","left":"ditch","bare":.25,"traffic":.5})
+	air.pond(Rect2(-150.,-60.,300.,120.),0.,Vector2(.12,.04),{"murk":2.6,"open":.8})
+	air.haze(1.,.30,-.2,1.4)
+	air.clearing(Vector3.ZERO,Vector2(210.,17.),0.)
+	# The poles stand on her right, each with a lamp of the old kind.
+	for i in MOST:
+		var d := _along(i)
+		poles.append(air.pole(road.beside(d,5.6),road.across(d,5.6),i,OpenAir.SODIUM*.55,8.4,2.2))
+	var beyond: Node3D = air.pole(road.beside(2.,5.6),road.across(2.,5.6))
+	var last: Node3D = air.pole(road.beside(FIRST+MOST*SPAN,5.6),road.across(FIRST+MOST*SPAN,5.6))
+	air.wires([beyond]+poles+[last],.7)
+	for side: float in [-8.8,8.4]:
+		var posts := []
+		var d := 3.
+		while d<road.length-2.: posts.append(road.beside(d,side)); d += 4.
+		air.fence(posts)
+	_exchange()
+	_station()
+	_hit(self,Vector3(101.,1.,0.),Vector3(.4,4.,22.))
+	_hit(self,Vector3(-101.,1.,0.),Vector3(.4,4.,22.))
+	exit(self,Vector3(-97.,.8,0.),Vector3(2.,2.6,18.),"poles>yard")
 	loop("water")
-	loop("wires",Vector3(2.,8.,-5.2),60.)
+	_wires = loop("wires",Vector3(0.,8.,-5.4),130.)
 	dress(self)
 
-func _line(a: Vector3, b: Vector3) -> void:
-	for i in 8:
-		var p := a.lerp(b,i/8.)+Vector3.DOWN*3.6*(i/8.)*(1.-i/8.)
-		var q := a.lerp(b,(i+1)/8.)+Vector3.DOWN*3.6*((i+1)/8.)*(1.-(i+1)/8.)
-		var bar := _b(self,(p+q)*.5,Vector3((q-p).length(),.02,.02),"rubber")
-		bar.rotation.z = atan2(p.y-q.y,p.x-q.x)
+func _along(i: int) -> float: return FIRST+i*SPAN
 
-func enter(_door: String) -> Dictionary: return {"at":Vector3(LONG-2.,DEEP+.01,.6),"yaw":PI/2,"pitch":-.02}
+func _box(at: Vector3, size: Vector3, colour: Color, label: String, values := {}) -> void:
+	var it := Batch.new(); it.box(Vector3.ZERO,size,colour)
+	Things.add(air,self,it.mesh(),label,{"rough":.9}.merged(values,true),at)
 
-func frame(_dt: float) -> void:
-	var x := here().x
-	if x<NAMES: _once("walk_names")
-	if x<HERE and not night.busy(): _once("walk_here")
+## Behind her: brick, a door that has shut, no light.
+func _exchange() -> void:
+	_box(Vector3(108.,2.2,0.),Vector3(12.,6.,15.),Color(.17,.10,.08),"Exchange")
+	_box(Vector3(108.,5.3,0.),Vector3(12.6,.3,15.6),Color(.13,.13,.12),"Its roof")
+	_box(Vector3(101.96,.9,0.),Vector3(.1,2.5,2.),Color(.10,.12,.10),"Its door")
 
-func _once(scene: String) -> void:
-	if _heard.has(scene): return
-	_heard[scene] = true
-	night.say(scene)
+## Ahead: the building is a shape, and one window in it is lit.
+func _station() -> void:
+	var x := -111.7		# Its front
+	_box(Vector3(x-6.,1.2,-3.),Vector3(12.,3.6,17.),STATION,"Station")
+	_box(Vector3(x-5.8,3.12,-3.),Vector3(13.2,.22,18.2),Color(.12,.13,.13),"Its roof")
+	_box(Vector3(x-6.,3.7,-7.2),Vector3(2.4,1.1,1.8),Color(.16,.17,.17),"On the roof")
+	var trim := Batch.new()
+	var pale := Color(.34,.35,.33)
+	trim.box(Vector3(x+.62,2.96,-3.),Vector3(.14,.13,18.),pale)						# Gutter
+	for z: float in [-11.2,5.2]: trim.box(Vector3(x+.10,1.3,z),Vector3(.10,3.3,.10),pale)	# Downspouts
+	for each: Array in [[HOME.z,2.1,1.3],[-8.6,1.5,1.2],[1.9,1.5,1.2]]:					# Frames, and the bar in each
+		var z: float = each[0]; var w: float = each[1]; var h: float = each[2]
+		for e: float in [-.5,.5]:
+			trim.box(Vector3(x+.05,HOME.y,z+e*w),Vector3(.10,h+.1,.09),pale)
+			trim.box(Vector3(x+.05,HOME.y+e*h,z),Vector3(.10,.09,w+.1),pale)
+		trim.box(Vector3(x+.06,HOME.y,z),Vector3(.05,h,.05),pale)
+	# The blind hangs a third of the way down.
+	for k in 7: trim.box(Vector3(x+.045,HOME.y+.56-k*.065,HOME.z),Vector3(.02,.045,1.95),Color(.30,.27,.20))
+	trim.rod(Vector3(x-9.,3.,2.6),Vector3(x-9.,13.5,2.6),.07,pale,8,.03)					# The mast
+	for y: float in [7.,9.6,12.2]: trim.box(Vector3(x-9.,y,2.6),Vector3(.05,.05,2.2-.12*y),pale)
+	Things.add(air,self,trim.mesh(),"Trim",{"rough":.6})
+	for z: float in [-8.6,1.9]: _box(Vector3(x+.01,HOME.y,z),Vector3(.03,1.2,1.5),Color(.02,.025,.03),"Dark window",{"rough":.15})
+	var pane := QuadMesh.new(); pane.size = Vector2(2.,1.2)
+	var it := Things.add(air,self,pane,"Window",{"glow":Vector3.ONE*.8,"tint":Vector3(1.,.68,.36)},Vector3(x+.02,HOME.y,HOME.z))
+	it.rotation.y = PI/2.
+	air.lamp(7,HOME+Vector3(.5,0.,0.),OpenAir.BULB*3.,Vector3(1.,-.12,0.),Vector2(-1.2,-1.),1.)
+	# Woods all round it, or the water would run to the edge of the world.
+	air.timber([Vector3(-104.,-.4,-24.),Vector3(-128.,-.4,-22.),Vector3(-140.,-.4,-4.),Vector3(-138.,-.4,14.),Vector3(-104.,-.4,24.)],18.,.09,.4)
 
-func goal() -> String: return "Walk home. The lit window is yours."
+func enter(_door: String) -> Dictionary: return {"at":road.beside(10.,1.6)+Vector3.UP*.03,"yaw":PI/2.,"pitch":-.02}
 
-func dump() -> Dictionary: return _heard.duplicate()
+## The scenes of the roll. The last of them is always said at the last pole.
+func names() -> Array:
+	var got: Array = night.roll() if night.has_method("roll") else NIGHT
+	return got.slice(maxi(0,got.size()-MOST))
 
-func restore(data: Dictionary) -> void: _heard = data.duplicate()
+func frame(dt: float) -> void:
+	if town.get("sound"): town.sound.wade(maxf(0.,-here().y))
+	var roll := names()
+	if _said<roll.size() and _said==_over and not night.busy():
+		if road.near(here()).x>_along(MOST-roll.size()+_said)-3.:
+			_said += 1
+			night.say(roll[_said-1])
+	for i in MOST:
+		var out: bool = i<MOST-roll.size()+_over
+		_dim[i] = move_toward(_dim[i],0. if out else 1.,dt*(1.6 if out else 1.))
+		lamp_level(i,_dim[i])
+	level(_wires,-60. if _told else lerpf(0.,-16.,float(_over)/roll.size()))
+
+func heard(scene: String) -> void:
+	if _said==0 or _over==_said or scene!=names()[_said-1]: return
+	_over += 1
+	play("pole",(poles[MOST-names().size()+_over-1] as Node3D).position+Vector3.UP*4.)
+	if scene=="walk_you": night.offer({"here":"Here."})
+
+func use(what: String) -> bool:
+	if what!="say:here" or _told: return false
+	_told = true
+	night.offer({})
+	night.say("walk_here")
+	return true
+
+func dump() -> Dictionary: return {"over":_over,"told":_told}
+
+func restore(data: Dictionary) -> void:
+	_over = int(data.get("over",0))
+	_said = _over
+	_told = bool(data.get("told",false))
+	var gone := MOST-names().size()+_over
+	for i in MOST: _dim[i] = 0. if i<gone else 1.
+	if _over==names().size() and not _told: night.offer({"here":"Here."})
