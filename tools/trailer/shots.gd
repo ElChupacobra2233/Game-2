@@ -16,6 +16,7 @@ var county
 var sub
 var prior := -1.0
 var view := -1
+var yard: RID	# The blurred yard behind the glass, if it is to be drawn cheaply.
 
 func _init() -> void:
 	call_deferred("shoot")
@@ -63,8 +64,9 @@ func setup() -> void:
 	# The yard is out of focus from the desk, so a slow machine may draw it smaller.
 	for option in options:
 		if option.begins_with("--yard="):
-			for yard: SubViewport in root.find_children("Yard","SubViewport",true,false):
-				yard.scaling_3d_scale = option.trim_prefix("--yard=").to_float()
+			for view: SubViewport in root.find_children("Yard","SubViewport",true,false):
+				view.scaling_3d_scale = option.trim_prefix("--yard=").to_float()
+				yard = view.get_viewport_rid()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 func stamp(t:float) -> void:
@@ -172,6 +174,9 @@ func direct(t:float) -> void:
 	logo.scale = Vector2.ONE*lerpf(.96,1.02,smoothstep(53.,60.,t))
 	# Nobody can count the pixels of the room behind the dark card.
 	root.scaling_3d_scale = .5 if t>=53.7 else 1.
+	# Smooth edges out there cost half of a frame and are lost in the blur. The game
+	# copies the window's setting to that view, so this goes past it.
+	if yard.is_valid(): RenderingServer.viewport_set_msaa_3d(yard,RenderingServer.VIEWPORT_MSAA_DISABLED)
 	sub.modulate.a = dissolve(t,54.2,59.65,.72)
 	title.modulate.a = dissolve(t,53.04,59.91,.45)
 	var fade := maxf(1-smoothstep(.0,.75,t),smoothstep(58.8,59.8,t))
