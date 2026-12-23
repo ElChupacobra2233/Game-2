@@ -8,3 +8,9 @@
 6. Wall telephone and the steps and rain from `game/town/people/` and `game/sound/town/common/`. The hem is taken over, with a dye of our own.
 7. Look: the clapboard by torch is plain and gray, the corner left of the left curtain is black without the torch.
 8. Twenty pictures at 1600x900, a second pair of eyes, somebody who listens to the sounds.
+
+## Open after the round of the four moments
+- A small orange spot on the kitchen wall to the right below the telephone. It stands still when one walks, so it is in the traced light and not a reflection. Nothing of the model is there, and the pill bottles are not on the line from the lamp. Look again after the final trace.
+- `hear.sh` hears the spoken lines, the rain and the echo, not the sounds that `place.gd` plays. Nobody has listened to those yet.
+- `wrong.txt` leaves by the back door. Nobody can climb out of the window.
+- The house has not been played in the real night: the bot cannot solve it.
