@@ -525,7 +525,8 @@ func sync(state: Dictionary) -> void:
 	_fan = state.get("fan", true)
 	_horror = int(state.get("horror", 0))
 	_rain = clampf(float(state.get("rain", 0.8)), 0.0, 1.0)
-	there.away = state.get("place", "") != "" and not title
+	there.place = "" if title else state.get("place", "")
+	there.away = there.place != ""
 	there.yard = there.away and state.get("grounds", false)
 	there.echo = state.get("echo", -1.)
 	# In the new night the second hand stands at 50 and trembles once a second.
@@ -1014,6 +1015,8 @@ func fx(id: String, instrument := "") -> void:
 		"handle":
 			# From outside, slowly, and meant to be heard at the desk.
 			_shot("locked", 0.9, DOOR, 4.0, 0.86)
+		"bolt":
+			there.strike(load(there.COMMON % id), DOOR, .62, 4.6)
 		"step":
 			var ear := _listener()
 			var surface := "lino" if ear.z >= 4.0 else "step"

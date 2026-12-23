@@ -28,6 +28,12 @@ const DESK := Vector3(-.66,.80,.02)	# Where the telephone has its loudspeaker.
 ## Every clock hangs on the wire of the old exchange and jumps when the others do:
 ## the one at the desk, the one that stamps the cards, and one next door.
 const CLOCKS := [Vector3(1.528,1.703,-1.60),Vector3(.786,1.46,6.88),Vector3(4.3,2.1,7.4)]
+## The rain of a place under the open sky and in its rooms, until it says otherwise.
+## The truck has a roof and an engine of its own.
+const RAIN := {"yard":["rain_open","rain_in_kitchen"],"poles":["rain_forest","rain_in_kitchen"],"school":["rain_open","rain_in_school"],
+	"house":["rain_open","rain_in_kitchen"],"motel":["rain_gallery","rain_in_kitchen"],"cells":["rain_porch","rain_in_cells"],
+	"kit":["rain_porch","rain_in_kitchen"],"exchange":["rain_open","rain_in_school"],"ride":["",""]}
+const BED := {"rain_in_kitchen":.75,"rain_in_school":.68,"rain_in_cells":.62}
 const COMMON := "res://sound/town/common/%s.ogg"
 const RATTLE := .3	# Closer together than this, minutes are no longer single ones.
 const Pipe := preload("res://sound/town/common/pipe.gd")
@@ -46,6 +52,9 @@ var _reverb := AudioEffectReverb.new()
 var _roof := AudioEffectLowPassFilter.new()
 var _wet := 0.
 var _shelter := 0.
+var place := ""
+var _beds := {}		# id: player
+var _sky := []		# What this place wants to have above it, [] for the usual.
 var _last := {}
 var _depth := 0.
 var _due := []		# [seconds, what]
@@ -178,6 +187,37 @@ func _some(id: String, count: int) -> AudioStream:
 
 func later(seconds: float, what: Callable) -> void: _due.append([seconds,what])
 
+# Rain. -----------------------------------------------------------------------
+
+## One bed under the open sky and one for the rooms. Say it again when she stands
+## under something else, it fades over. "" is no rain at all. It follows the storm.
+func rain(outside := "rain_open", inside := "rain_in_kitchen") -> void: _sky = [outside,inside]
+
+func _weather(dt: float) -> void:
+	var goal := {}
+	if away:
+		var pair: Array = _sky if _sky else RAIN.get(place,["rain_open","rain_in_kitchen"])
+		var much: float = smoothstep(0.,.25,ear._rain)*lerpf(.55,1.,ear._rain)
+		for i in 2:
+			if pair[i]!="": goal[pair[i]] = maxf(goal.get(pair[i],0.),BED.get(pair[i],1.)*much*sqrt(_shelter if i==1 else 1.-_shelter))
+	for id: String in goal:
+		if _beds.has(id) or goal[id]<.01: continue
+		var player := AudioStreamPlayer.new()
+		player.stream = load(COMMON % id)
+		if not player.stream: continue
+		player.stream.loop = true
+		player.bus = bus("weather")
+		player.volume_db = -60.
+		add_child(player)
+		player.play(randf()*player.stream.get_length())
+		_beds[id] = player
+	for id: String in _beds.keys():
+		var player: AudioStreamPlayer = _beds[id]
+		player.volume_linear = maxf(lerpf(player.volume_linear,goal.get(id,0.),1.-exp(-dt*3.)),.00001)
+		if goal.get(id,0.)<.01 and player.volume_linear<.003:
+			_free(player)
+			_beds.erase(id)
+
 # Clocks. ---------------------------------------------------------------------
 
 ## Where the clocks of this place hang, in the world. Forgotten when she leaves.
@@ -226,6 +266,7 @@ func mouth(channel: String, at: Vector3) -> void: _mouths[channel] = at
 func hush() -> void:
 	_mouths.clear()
 	_clocks = []
+	_sky = []
 	_depth = 0.
 	_due.clear()
 	for each in _asides: _free(each.player)
@@ -319,7 +360,9 @@ func frame(dt: float) -> void:
 		each.player.play()
 		each.rest = .16
 	pipe.frame(dt)
-	if not _made: return
+	if not _made and not away: return
+	_make()
+	_weather(dt)
 	# A roof shuts the rain out. What is left of it is low.
 	_shelter = lerpf(_shelter,1. if away and echo>=0. else 0.,1.-exp(-dt*5.))
 	_roof.cutoff_hz = lerpf(20000.,900.,pow(_shelter,.35))
@@ -342,6 +385,8 @@ func close() -> void:
 	hush()
 	for row in _loops.values(): _free(row.player)
 	_loops.clear()
+	for each in _beds.values(): _free(each)
+	_beds.clear()
 	for player in get_children():
 		if player is AudioStreamPlayer or player is AudioStreamPlayer3D:
 			player.stop()

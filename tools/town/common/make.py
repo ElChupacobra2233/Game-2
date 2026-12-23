@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "tools/audio"))
 
 import numpy as np
 import soundfile as sf
+from scipy import signal
 
 import dsp as d
 import town
@@ -256,6 +257,302 @@ def wade(deep):
 
 boots("water", "to the ankle: the boot goes in, the water is pushed aside, air comes up, a few drops fall back", -22.)(lambda: wade(0.))
 boots("deep", "to the knee: no edge at all, a long push, more air, and the water runs after the leg", -21.5)(lambda: wade(1.))
+
+
+# Rain ---------------------------------------------------------------------------------
+#
+# A whisper has to be understood over all of this, for hours. So every bed gives way
+# between 1.4 and 3.2 kHz, falls off above, breathes slowly, and has no single drop
+# that one could know again when the loop comes round.
+
+LONG = 25.5  # Seconds, of which the seam takes 1.5.
+
+
+def patter(t, rate, contact, kinds=10, power=1.6):
+    """So many drops a second on one material. Each kind of drop is made once."""
+    out = np.zeros(len(t))
+    for _ in range(kinds):
+        out += signal.oaconvolve(d.impact(len(t), rate/kinds, power), contact())[:len(t)]
+    return d.norm(out)
+
+
+def on_water():
+    u = d.ticks(.05)
+    x = .5*d.noise(u, 1800, 8000)*np.exp(-u/.0012)
+    note = d.wave(u, d.random(700, 2600)*(1. + u*d.random(5., 24.)))*np.exp(-u/d.random(.004, .013))
+    return d.add(x, note, d.random(.002, .008), d.random(.5, 1.))*d.ramp(u, .0006, .01)
+
+
+def on_stone():
+    u = d.ticks(.02)
+    return d.noise(u, 1100, 8800)*np.exp(-u/d.random(.0011, .0032))*d.ramp(u, .0004, .004)
+
+
+def on_leaves():
+    u = d.ticks(.05)
+    x = d.noise(u, 420, d.random(2400, 4600))*np.exp(-u/d.random(.0028, .0065))
+    return (x + .6*d.wave(u, d.random(210, 640))*np.exp(-u/.008))*d.ramp(u, .0012, .01)
+
+
+def on_plate(low, spread, decay, hard=.5):
+    """A drop on something that rings: tin, a car, a board."""
+    def one():
+        u = d.ticks(min(.16, 6*decay))
+        x = d.modes(u, low*np.array([1., 1.62, 2.31, 3.37, 4.58, 6.9])*d.random(1. - spread, 1. + spread), decay, .03, .5)
+        return (x + hard*d.noise(u, 700, 5200)*np.exp(-u/.0019))*d.ramp(u, .0007, .02)
+    return one
+
+
+def leave_room(x):
+    """Step back where consonants are."""
+    x = x - .42*d.band(x, 1400, 3200, 1)
+    return x - .35*d.band(x, 4600, None, 1)
+
+
+def bed(x, t, low=48, high=7600, speed=.17, deep=.72):
+    gust = d.contour(t, speed, deep, 1.12)*d.contour(t, .61, .92, 1.05)
+    return d.seam(d.band(leave_room(x*gust), low, high), 1.5)
+
+
+def rain(name, how, rms=-27.):
+    return sound(name, how, rms, -8., loop=True)
+
+
+@rain("rain_open", "drops on wet ground and into puddles over a wide soft wash; gives way where speech is")
+def rain_open():
+    t = d.ticks(LONG)
+    wash = d.noise(t, 380, 4200, 1) + .45*d.noise(t, 120, 520)
+    x = .62*wash + .55*patter(t, 900., on_stone) + .50*patter(t, 160., on_water, 14, 2.2) + .14*d.noise(t, 55, 160)
+    return bed(x, t)
+
+
+@rain("rain_forest", "drops on leaves, heavier ones that fall from them, and slow wind in the crowns")
+def rain_forest():
+    t = d.ticks(LONG)
+    crowns = d.noise(t, 170, 900, 1)*d.contour(t, .23, .35, 1.25)
+    x = .55*crowns + .74*patter(t, 620., on_leaves, 14) + .30*patter(t, 46., on_leaves, 9, 1.1) + .30*d.noise(t, 500, 3400, 1)
+    return bed(x + .10*patter(t, 22., on_water, 9), t, high=5600)
+
+
+@rain("rain_porch", "a tin roof close overhead, open rain beyond its edge, a row of drops along the gutter")
+def rain_porch():
+    t = d.ticks(LONG)
+    tin = patter(t, 340., on_plate(262., .22, .021, .7), 16, 1.7)
+    edge = patter(t, 34., on_water, 9, .9)
+    x = .80*tin + .42*(d.noise(t, 380, 3900, 1) + .5*patter(t, 420., on_stone)) + .20*edge + .22*d.noise(t, 70, 240)
+    return bed(x, t, high=6200)
+
+
+@rain("rain_car", "the roof of a car from inside: thin steel over a small closed room, no treble")
+def rain_car():
+    t = d.ticks(LONG)
+    roof = patter(t, 300., on_plate(131., .20, .034, .35), 16, 1.8)
+    glass = patter(t, 120., on_plate(690., .25, .006, .8), 10, 1.5)
+    x = .85*roof + .24*glass + .40*d.noise(t, 60, 260) + .18*d.noise(t, 260, 1500, 1)
+    return bed(x, t, high=4300)
+
+
+@rain("rain_gallery", "a covered walk along a courtyard: rain in the yard and its return from the far wall, iron overhead")
+def rain_gallery():
+    t = d.ticks(LONG + 1.)
+    yard = .60*d.noise(t, 360, 3900, 1) + .45*patter(t, 620., on_stone) + .48*patter(t, 130., on_water, 14, 2.1)
+    x = d.wet(yard, .043, .30) + .34*patter(t, 90., on_plate(176., .2, .040, .3), 12, 1.6) + .16*d.noise(t, 60, 210)
+    return bed(x[:round(LONG*d.SR)], t[:round(LONG*d.SR)], high=6400)
+
+
+@rain("rain_in_kitchen", "the same rain from inside a small house: roof boards, one window, the walls take the rest", -29.)
+def rain_in_kitchen():
+    t = d.ticks(LONG)
+    roof = patter(t, 420., on_plate(150., .22, .016, .25), 14, 1.6)
+    pane = patter(t, 130., on_plate(620., .3, .005, .8), 12, 1.6)
+    x = d.band(.8*roof + .6*d.noise(t, 60, 420), 45, 900, 1) + .22*pane
+    return bed(x, t, high=4600)
+
+
+@rain("rain_in_school", "the same rain from a long corridor: a wide flat roof far above, and the corridor that carries it", -30.)
+def rain_in_school():
+    t = d.ticks(LONG + 1.8)
+    roof = d.band(patter(t, 520., on_plate(96., .25, .024, .2), 14, 1.5) + .8*d.noise(t, 50, 330), 40, 620, 1)
+    x = hall(roof, 1.7, .55, 900., .02)[:len(t)][round(1.8*d.SR):]
+    return bed(x, t[:len(x)], high=2600, deep=.8)
+
+
+@rain("rain_in_cells", "the same rain through half a metre of concrete: only its weight is left, and a pipe in the wall that carries it down", -31.)
+def rain_in_cells():
+    t = d.ticks(LONG)
+    x = d.noise(t, 38, 190) + .35*d.noise(t, 150, 420, 1)
+    return bed(x + .20*running(t, 210, 620, 26.), t, high=1500, deep=.84)
+
+
+def running(t, lo, hi, rate):
+    """Water that runs in something narrow."""
+    x = .5*d.noise(t, lo, hi, 1)*d.contour(t, 7., .45, 1.)
+    for _ in range(10):
+        u = d.ticks(.09)
+        gulp = d.wave(u, d.random(lo, hi)*(1. + u*d.random(1., 8.)))*np.exp(-u/d.random(.012, .030))*d.ramp(u, .002, .02)
+        x += signal.oaconvolve(d.impact(len(t), rate/10, 1.4), gulp)[:len(t)]*2.2
+    return d.norm(x)
+
+
+@rain("gutter", "a gutter that runs full: gulps of air in a tin channel")
+def gutter():
+    t = d.ticks(LONG)
+    x = .8*running(t, 260, 1500, 60.) + .35*patter(t, 60., on_plate(330., .2, .02, .4), 10)
+    return bed(x, t, low=140, high=4200, deep=.85)
+
+
+@rain("spout", "a pipe that empties into deep water: a steady pour, bubbles below it")
+def spout():
+    t = d.ticks(LONG)
+    x = .7*d.noise(t, 300, 2600, 1)*d.contour(t, 9., .7, 1.) + .8*running(t, 180, 900, 90.) + .3*patter(t, 120., on_water, 12)
+    return bed(x, t, low=110, high=5200, deep=.9)
+
+
+# Doors --------------------------------------------------------------------------------
+
+def struck(x, at, strength, tones, decay, lo=200, hi=3000, edge=90., low=0.):
+    """Something heavy meets something. Low is what the building gives back."""
+    t = d.ticks(min(1.6, 7*decay))
+    body = d.modes(t, np.array(tones)*d.random(.985, 1.015), decay, .006, .4)
+    body += .8*d.noise(t, lo, hi)*np.exp(-t*edge)
+    if low:
+        body += low*d.wave(t, 58*(1. + .5*np.exp(-60*t)))*np.exp(-t*13)
+    d.add(x, body*d.ramp(t, .001, .05), at, strength)
+
+
+def latch(x, at, strength=.3):
+    """A bolt the size of a thumb: it goes in, and it springs out again."""
+    struck(x, at, strength, [1240, 2130, 3370, 4900], .013, 1200, 7600, 260.)
+    struck(x, at + d.random(.045, .062), strength*.62, [1010, 1830, 2960], .015, 900, 6200, 220.)
+
+
+def slide(x, at, seconds, strength, lo, hi, rough=60., tone=0.):
+    """Metal or wood that moves along itself."""
+    t = d.ticks(seconds)
+    rub = d.noise(t, lo, hi)*d.contour(t, rough, .15, 1.)*np.sin(np.pi*(t/seconds)**.8).clip(0)**.7
+    if tone:
+        rub += .35*d.ring(rub*.02, tone, .02)
+    d.add(x, rub, at, strength)
+
+
+def hinge(x, at, seconds, strength, low=160, high=310):
+    creak(x, at, seconds, strength, low, high)
+
+
+@sound("door_wood_open", "a thumb latch, a panel door that comes off its stop, one hinge that wants oil", None, -7.)
+def door_wood_open():
+    x = d.zero(1.5)
+    latch(x, .01, .34)
+    struck(x, .16, .30, [138, 214, 331, 527], .05, 150, 1500, 70.)
+    slide(x, .20, .72, .045, 160, 1500, 24.)
+    hinge(x, .30, .62, .070)
+    return hall(x, .45, .14)
+
+
+@sound("door_wood_shut", "the panel meets the stop, the latch falls in, the frame rattles once", None, -5.)
+def door_wood_shut():
+    x = d.zero(1.1)
+    slide(x, 0., .30, .035, 160, 1300, 24.)
+    struck(x, .30, 1., [92, 141, 219, 338, 540], .075, 120, 1900, 60., .7)
+    latch(x, .315, .30)
+    struck(x, .39, .16, [268, 431, 760], .03, 300, 2400, 110.)
+    return hall(x, .5, .20)
+
+
+@sound("door_iron_open", "a lever the length of a hand, a steel leaf that comes away from its frame, a dry hinge", None, -6.)
+def door_iron_open():
+    x = d.zero(2.4)
+    struck(x, .01, .55, [420, 910, 1570, 2480], .034, 600, 5200, 130.)
+    struck(x, .19, .50, [118, 263, 455, 822, 1390], .11, 140, 1800, 60., .3)
+    slide(x, .24, 1.15, .06, 220, 2100, 30., 640.)
+    hinge(x, .42, .95, .11, 118, 205)
+    return hall(x, 1.3, .26, 1900.)
+
+
+@sound("door_iron_shut", "a steel leaf falls into its frame, the lever drops, the building answers", None, -4.)
+def door_iron_shut():
+    x = d.zero(2.6)
+    slide(x, 0., .34, .05, 200, 1700, 30.)
+    struck(x, .33, 1., [71, 128, 243, 419, 707, 1190], .19, 90, 2300, 48., 1.)
+    struck(x, .345, .32, [460, 980, 1660, 2540], .045, 700, 5400, 130.)
+    struck(x, .43, .14, [360, 810, 1340], .05, 500, 3600, 120.)
+    return hall(x, 1.7, .34, 1500.)
+
+
+@sound("door_screen_open", "a light screen door against its spring", None, -9.)
+def door_screen_open():
+    x = d.zero(1.3)
+    struck(x, .01, .4, [340, 690, 1240], .018, 500, 3600, 160.)
+    t = d.ticks(.85)
+    spring = d.wave(t, 196*(1. + .55*(t/.85)**1.4)*(1. + .01*d.contour(t, 30, -1., 1.)))
+    spring = d.band(np.tanh(3*spring)*d.contour(t, 34, .2, 1.), 300, 3400, 1)*np.sin(np.pi*t/.85).clip(0)
+    d.add(x, spring, .05, .12)
+    hinge(x, .12, .5, .05, 380, 620)
+    return hall(x, .35, .10)
+
+
+@sound("door_screen_shut", "the spring pulls it back: a slap, and two smaller ones", None, -6.)
+def door_screen_shut():
+    x = d.zero(1.1)
+    for at, strength in [(.02, 1.), (.145, .38), (.232, .15)]:
+        struck(x, at + d.random(0., .006), strength, [176, 305, 512, 870, 1430], .026, 260, 4200, 95.)
+        t = d.ticks(.18)  # The wire cloth.
+        d.add(x, d.noise(t, 1500, 6800)*np.exp(-t*34)*d.ramp(t, .002, .03), at, .10*strength)
+    return hall(x, .35, .12)
+
+
+@sound("door_push", "the bar of a school door, two leaves that give, air behind them", None, -6.)
+def door_push():
+    x = d.zero(2.2)
+    struck(x, .01, .62, [290, 640, 1180, 1990], .04, 400, 4200, 120.)
+    struck(x, .13, .60, [84, 156, 287, 470], .09, 110, 1400, 60., .5)
+    slide(x, .16, .80, .05, 130, 900, 14.)
+    struck(x, .52, .18, [240, 530, 990], .035, 300, 3000, 130.)
+    return hall(x, 1.6, .34, 1700.)
+
+
+@sound("door_school_shut", "two leaves swing past each other and come to rest in a long corridor", None, -5.)
+def door_school_shut():
+    x = d.zero(2.6)
+    struck(x, .05, 1., [78, 147, 265, 441, 730], .10, 100, 1700, 58., .8)
+    struck(x, .31, .46, [83, 151, 281, 462], .09, 100, 1500, 62., .4)
+    struck(x, .52, .15, [80, 149, 272], .08, 100, 1200, 66.)
+    struck(x, .07, .22, [310, 670, 1210], .04, 400, 4200, 130.)
+    return hall(x, 1.9, .40, 1600.)
+
+
+@sound("bolt", "the bolt of the south door: a square bar of iron leaves its staple, runs the length of a hand and stops", None, -5.)
+def bolt():
+    x = d.zero(1.5)
+    struck(x, .01, .34, [310, 720, 1330, 2250], .03, 400, 4600, 120.)
+    slide(x, .07, .34, .22, 260, 3600, 70., 1120.)
+    struck(x, .41, 1., [104, 233, 410, 788, 1420, 2310], .075, 160, 3900, 70., .6)
+    struck(x, .475, .24, [380, 860, 1510], .03, 500, 4200, 130.)
+    return hall(x, .9, .24, 2100.)
+
+
+@sound("gate", "a gate of bars rolls along its rail and runs into the wall", None, -4.)
+def gate():
+    x = d.zero(3.6)
+    struck(x, .01, .40, [390, 870, 1600, 2640], .04, 500, 5200, 110.)
+    t = d.ticks(1.25)
+    roll = d.noise(t, 70, 620)*(.55 + .45*d.wave(t, 11.*(1. + .5*t)))*d.shape(t, [0., .15, .95, 1.25], [0., .7, 1., .85])
+    roll += .22*d.modes(t, [523, 1187], 9., .001)*d.contour(t, 18, 0., 1.)*d.shape(t, [0., .3, 1.25], [0., .6, 1.])
+    d.add(x, roll, .08, .17)
+    struck(x, 1.33, 1., [97, 188, 347, 612, 1043, 1720, 2630], .24, 120, 3900, 52., .8)
+    struck(x, 1.45, .30, [362, 640, 1080, 1790], .16, 300, 3900, 90.)
+    return hall(x, 1.8, .36, 1700.)
+
+
+@sound("lock_turn", "a key goes in tooth by tooth and turns once", None, -9.)
+def lock_turn():
+    x = d.zero(1.1)
+    for n in range(5):
+        struck(x, .01 + .034*n + d.random(0., .008), .16 + .02*n, [2140, 3420, 5100], .006, 1800, 8200, 420.)
+    slide(x, .30, .16, .05, 900, 5200, 60.)
+    struck(x, .47, .85, [690, 1320, 2280, 3500], .022, 700, 6100, 170.)
+    struck(x, .51, .30, [240, 520], .03, 260, 1800, 110.)
+    return hall(x, .5, .12)
 
 
 # ---------------------------------------------------------------------------------------

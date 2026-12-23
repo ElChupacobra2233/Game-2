@@ -88,6 +88,7 @@ func _run() -> void:
 	_same_line()
 	_clocks()
 	_boots()
+	_rain()
 	_old_nights()
 	await ear.drain()
 	ear.queue_free()
@@ -325,6 +326,43 @@ func _boots() -> void:
 	_heard()
 	ear.tread("gravel",false)
 	check(_heard()[0][0].begins_with("gravel"),"The water has come along into the next place")
+
+func _bed_of(id: String) -> float: return ear.there._beds[id].volume_linear if ear.there._beds.has(id) else 0.
+
+func _rain() -> void:
+	var there: Node = ear.there
+	_again(HOME)
+	_pass(3.)
+	check(there._beds.is_empty() and ear._tracks.roof.volume_linear>.1,"At home the rain of a place is heard")
+	for row in [[YARD,"rain_open",""],[SCHOOL,"rain_in_school","rain_open"],[RIDE,"",""]]:
+		_be(row[0])
+		_pass(4.)
+		check(ear._tracks.roof.volume_linear<.01,"The roof of the station is heard out there")
+		check(there._beds.size()==(1 if row[1]!="" else 0),"%s in the %s" % [there._beds.keys(),row[0].place])
+		if row[1]!="": check(_bed_of(row[1])>.3,"No rain in the %s" % row[0].place)
+	# She steps out of the school, and the one becomes the other.
+	_be(SCHOOL)
+	_pass(4.)
+	var out := SCHOOL.duplicate()
+	out.echo = -1.
+	_be(out)
+	_pass(.35)
+	check(_bed_of("rain_open")>.05 and _bed_of("rain_in_school")>.05,"The rain jumps at the door")
+	_pass(4.)
+	check(_bed_of("rain_open")>.5 and _bed_of("rain_in_school")==0.,"The rain of the corridor goes on outside")
+	there.rain("rain_forest","rain_in_cells")
+	_pass(4.)
+	check(_bed_of("rain_forest")>.5 and _bed_of("rain_open")==0.,"A place cannot choose its rain")
+	out.rain = 0.
+	_be(out)
+	_pass(5.)
+	check(there._beds.is_empty(),"It has stopped raining and goes on")
+	there.hush()
+	_be(HOME)
+	_pass(4.)
+	check(there._beds.is_empty() and ear._tracks.roof.volume_linear>.1,"The rain at home does not come back")
+	ear.fx("bolt")
+	check(_heard()[-1][0]=="bolt","No bolt")
 
 func _old_nights() -> void:
 	ear.stop_voice()
