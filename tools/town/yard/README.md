@@ -27,6 +27,6 @@ the box at the very end. `STATION=1` puts the real rooms behind the windows.
 ## Limits
 
 - Nobody has listened to the sounds. They were measured and looked at.
-- Never walked inside the whole game, only in the walk tool.
+- `whole.gd` plays it inside the whole game without a picture; nobody has seen it there.
 - The figure at the desk is the dispatcher of the old night.
 - Truck, sedan and posts end at y -.47. The water never falls below that.
