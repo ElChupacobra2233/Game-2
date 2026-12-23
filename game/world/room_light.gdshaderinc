@@ -26,7 +26,11 @@
 #endif
 
 global uniform sampler3D room_field : filter_linear, repeat_disable;
+// A graphics card gives a program sixteen textures and the renderer keeps some
+// of them. What never comes near the desk defines ROOM_FAR and saves this one.
+#ifndef ROOM_FAR
 global uniform sampler3D room_desk : filter_linear, repeat_disable;
+#endif
 global uniform sampler2D room_faces : filter_linear, repeat_disable;
 global uniform sampler2D room_shares : filter_linear, repeat_disable;
 global uniform sampler2D room_small : filter_linear, repeat_disable;
@@ -88,10 +92,12 @@ struct RoomLight {
 };
 
 vec4 room_tile(bool fine, vec3 at, float tile) {
+#ifndef ROOM_FAR
 	if (fine) {
 		float edge = .5/ROOM_FINE_CELLS.x;
 		return texture(room_desk,vec3((clamp(at.x,edge,1.-edge)+tile)/ROOM_TILES,at.yz));
 	}
+#endif
 	float edge = .5/ROOM_FIELD_CELLS.x;
 	return texture(room_field,vec3((clamp(at.x,edge,1.-edge)+tile)/ROOM_TILES,at.yz));
 }
@@ -184,6 +190,9 @@ RoomLight room_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 	vec3 inside = abs((p-ROOM_FINE_ORIGIN)/ROOM_FINE_SPAN-.5)*ROOM_FINE_SPAN;
 	vec3 margin = (.5*ROOM_FINE_SPAN-inside)/.06;
 	float fine = clamp(min(margin.x,min(margin.y+.35,margin.z)),0.,1.);
+#ifdef ROOM_FAR
+	fine = 0.;
+#endif
 	RoomLight light;
 	if (fine>0.) {
 		light = room_volume(true,p,g,n,r,turn,turn_red);

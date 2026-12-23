@@ -1,5 +1,6 @@
 shader_type spatial;
 #define ROOM_OWN_VERTEX
+#define ROOM_FAR	// All of it stands along the walls.
 #include "res://world/room_light.gdshaderinc"
 #include "res://world/room_tide.gdshaderinc"
 // Everything hard that stands along the walls, joined into one mesh when the
@@ -36,7 +37,7 @@ const vec3 COAT[25] = {
 // What it is (0 enamel, 1 plated, 2 timber, 3 moulded, 4 wood under a brush),
 // its gloss, how much of it is metal and how much dust stays on it.
 const vec4 MAKE[25] = {
-	vec4(0.,.50,0.,.55),vec4(0.,.46,0.,.55),vec4(0.,.48,0.,.55),vec4(0.,.55,0.,.50),vec4(1.,.34,1.,.30),
+	vec4(0.,.50,0.,.55),vec4(0.,.46,0.,.55),vec4(0.,.48,0.,.55),vec4(0.,.55,0.,.50),vec4(1.,.26,1.,.30),
 	vec4(1.,.36,1.,.30),vec4(3.,.74,0.,.45),vec4(3.,.34,0.,.35),vec4(3.,.52,0.,.30),vec4(2.,.42,0.,.12),
 	vec4(2.,.60,0.,.40),vec4(0.,.44,0.,.50),vec4(0.,.36,0.,.10),vec4(1.,.42,1.,.35),vec4(1.,.22,1.,.20),
 	vec4(1.,.46,.5,.40),vec4(0.,.62,0.,.45),vec4(0.,.44,0.,.45),vec4(3.,.10,0.,.20),vec4(3.,.92,0.,.40),vec4(3.,.30,0.,.0),
@@ -142,8 +143,8 @@ void fragment() {
 		vec3 under = mix(PRIMER,RUST,smoothstep(.46,.62,patchy+.12*pores.z));
 		colour = mix(colour,under,.85*gone*(1.-.5*smoothstep(.75,1.,arris)));
 		slope = (shape.rg*2.-1.)+pores.xy*.05;
-		rough = clamp(paint.a+.6*(make.y-.52)*shape.b+.06*pores.w-.08*thin,.2,.92);
-		rough = mix(rough,.46,gone);
+		rough = clamp(paint.a+.6*(make.y-.52)*shape.b+.06*pores.w-.22*thin,.2,.92);		// Where it is rubbed it is polished.
+		rough = mix(rough,.40,gone);
 		// Rust and knocks go through the coat in flakes with a hard rim. It has
 		// run out over the paint round them, and they are oldest in the middle.
 		float weak = patchy+.95*hurt+.10*tide.z-1.02+.07*pores.z+.25*(paint.a-.45);
@@ -169,7 +170,7 @@ void fragment() {
 			// Brass that nobody polished. Thirty-six years of thumbs did, in places.
 			colour = room_linear(worn.rgb)*vec3(.80,.73,.60);
 			colour = mix(colour,vec3(.52,.37,.19),.72*held);
-			rough = mix(worn.a-.04,.27,held);
+			rough = mix(worn.a-.12,.24,held);
 			bare = mix(.70+.20*bare,1.,held);
 		} else {
 			// Plating goes grey, then brown where it has gone.
@@ -207,7 +208,7 @@ void fragment() {
 			slope.y += .17*brush.w*fades+.10*brush.z;
 			rough = clamp(make.y+.14*brush.z*fades+.10*(patchy-.5),.2,.95);
 			// It comes off in splinters, down to the green of 1961 and the wood.
-			float weak = patchy+.92*hurt+.62*smoothstep(.25,.95,arris)+.10*tide.z-1.10+.10*brush.z+.07*pores.z;
+			float weak = patchy+.92*hurt+.62*smoothstep(.25,.95,arris)+.04*tide.z-1.10+.10*brush.z+.07*pores.z;
 			float soft = .6*fwidth(weak);
 			float off = smoothstep(-soft,.012+soft,weak), deep = smoothstep(.06,.09+soft,weak);
 			colour = mix(colour,mix(vec3(.092,.112,.078),room_linear(wood.rgb)*2.6,deep),off);
