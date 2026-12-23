@@ -109,6 +109,8 @@ var _sway := 0.
 var _danger := 0.
 var _quiet := false
 var _ring := ""
+var _ring_call := ""
+var _covered := false
 var _lift_red := 0.
 var _fingers := 0.
 var _elevation := 0.
@@ -503,7 +505,13 @@ func sync(state: Dictionary) -> void:
 	_dialer.connected(str(state.get("number","")) if _hand=="beige" else str(state.get("caller","")))
 	_reduce_flashes = state.get("reduced_flashes",false)
 	var ring := str(state.get("ringing",""))
-	if _ring != ring or restored:
+	# The bell starts again for each new call on the red line (sound.gd).
+	var call := str(state.get("pending_red","")) if ring=="red" else ""
+	var covered: bool = call!="" and state.get("covered",false)
+	var again: bool = call!=_ring_call or (_covered and not covered)
+	_ring_call = call
+	_covered = covered
+	if _ring != ring or again or restored:
 		_ring = ring
 		_bell_time = float(state.get("ring_age",0.))
 	if restored:

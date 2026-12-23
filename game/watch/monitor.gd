@@ -221,7 +221,8 @@ func in_view(cam:Camera3D)->bool:
 # the stale field once. A partial view never counts as a deliberate
 # look for the director, and a stationary aisle does not keep drawing.
 func _stale_edge(cam:Camera3D,state:Dictionary)->bool:
-	if _last_pose<.0 or cam.cull_mask&BODY==0: return false
+	# Before the first picture there is nothing on the glass at all.
+	if (_last_pose<.0 and (captures>0 or view==null)) or cam.cull_mask&BODY==0: return false
 	if state.get("occupied",false) and _last_action==state.get("gesture","") and is_equal_approx(_last_pose,state.get("acted",.54)):
 		return false
 	if to_local(cam.global_position).z<.183: return false

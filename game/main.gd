@@ -2652,6 +2652,9 @@ func _fade_out(dt:float) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 		storm.set_witness(false)
 		closing.begin(self)
+		# Nothing in the hand may fly home through the first picture.
+		desk._timeline = {}
+		desk.held.shown = 0.
 	closing.advance(dt,self)
 	director.last.after(dt)
 	dialogue.tick(dt)
