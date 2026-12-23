@@ -27,12 +27,20 @@ func act(step: Array):
 			if at!="%s:%s" % [night.state.list,night.state.step]: return
 			await secs(.1)
 		fail("a minute at %s and nothing goes on" % at)
-	if night.state.cut!="" and not night.offered: await answer(night.state.cut)
+	if night.state.cut!="" and not night.offered:
+		for i in 300:
+			if night.ringing!="" or night.state.cut=="": break
+			await secs(.1)
+		if night.state.cut!="": await answer(night.state.cut)
 	else: await super(step)
 
+## Once at every step. A load ends a call that she has dialled, and she dials again.
+var _tried := {}
 func save_and_load(here: String):
 	_saved = here
-	if g.town.travelling: return
+	if g.town.travelling or _tried.has(here): return
+	_tried[here] = true
+	var dialled: bool = night.state.contact!="" and night.state.list=="handover"
 	if g.town.where=="school": g.town.plain_places = false
 	if not g._save("manual"): return fail("could not save at "+here)
 	var before := [night.state.duplicate(true),g.town.where,g.player.position]
@@ -40,9 +48,9 @@ func save_and_load(here: String):
 	g._load_slot("manual")
 	night = g.shift
 	await frames(8)
-	var cut: bool = night.state.cut!=""
+	var cut: bool = night.state.cut!="" or dialled
 	for key_ in before[0]:
-		if key_ in ["stood","water","seated","door_reply","cut"] or cut and key_=="contact": continue
+		if key_ in ["stood","water","seated","door_reply","cut"] or cut and key_=="contact" or dialled and key_ in ["step","spoken"]: continue
 		if night.state.get(key_)!=before[0][key_]:
 			fail("after a load at %s %s is %s and was %s" % [here,key_,str(night.state.get(key_)).left(80),str(before[0][key_]).left(80)])
 	if g.town.where!=before[1]: fail("after a load at %s she is at %s and was at %s" % [here,g.town.where,before[1]])
