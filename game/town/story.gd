@@ -138,7 +138,7 @@ var _known := 0
 
 func _init() -> void:
 	_clips = _book(TAPES)
-	_clips.merge(_book(LINES),true)
+	for book in [_book(LINES),lines()]: _clips.merge(book,true)
 	for scene in _clips:
 		for i in _clips[scene].size():
 			var row: Dictionary = _clips[scene][i]
@@ -157,6 +157,9 @@ static func _book(path: String) -> Dictionary:
 	return found if found is Dictionary else {}
 
 # What a night fills in. -------------------------------------------------------
+
+## Lines that a night brings along beside those of the script.
+func lines() -> Dictionary: return {}
 
 ## Once for a new night, before anything else. There is no host yet.
 func opening() -> void: pass
@@ -474,7 +477,7 @@ func _leave_line() -> void:
 func _open_line(phone: String, number: String) -> void:
 	works.talk = {"phone":phone}
 	works.leaves = false
-	state.contact = "red" if phone=="red" else number
+	state.contact = "red" if phone=="red" else number if number else "beige"
 
 func _lift(phone: String) -> void:
 	if works.talk.get("phone","")==phone: return
