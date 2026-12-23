@@ -1,0 +1,42 @@
+{
+ "pipe_loudspeaker": {
+  "made": "field/downspout.ogg, a tenth of a second late, through the loudspeaker filter of his voice",
+  "loop": false,
+  "seconds": 1.985
+ },
+ "pipe_phone": {
+  "made": "field/downspout.ogg, a tenth of a second late, through the phone filter of his voice",
+  "loop": false,
+  "seconds": 1.203
+ },
+ "pipe_radio": {
+  "made": "field/downspout.ogg, a tenth of a second late, through the radio filter of his voice",
+  "loop": false,
+  "seconds": 1.203
+ },
+ "pipe_run0": {
+  "made": "the seven tones of downspout with a short decay, as if clamped to a wall, and what runs on along the iron",
+  "loop": false,
+  "seconds": 0.68
+ },
+ "pipe_run1": {
+  "made": "the seven tones of downspout with a short decay, as if clamped to a wall, and what runs on along the iron",
+  "loop": false,
+  "seconds": 0.697
+ },
+ "pipe_run2": {
+  "made": "the seven tones of downspout with a short decay, as if clamped to a wall, and what runs on along the iron",
+  "loop": false,
+  "seconds": 0.705
+ },
+ "pipe_run3": {
+  "made": "the seven tones of downspout with a short decay, as if clamped to a wall, and what runs on along the iron",
+  "loop": false,
+  "seconds": 0.683
+ },
+ "pipe_speaker": {
+  "made": "field/downspout.ogg, a tenth of a second late, through the speaker filter of his voice",
+  "loop": false,
+  "seconds": 1.392
+ }
+}
