@@ -93,6 +93,7 @@ func run():
 	while g.in_game and night.ending=="":
 		keep()
 		await quiet()
+		keep()
 		var step: Array = night._step() if night.state.list!="" else []
 		var here := "%s:%s" % [night.state.list,night.state.step]
 		if g.host.goal()!=seen_goal:
