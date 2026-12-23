@@ -33,6 +33,7 @@ const RULE := 70.
 const PITCH := 28.
 const LEFT := 43.	# Where the lines begin on each leaf.
 const RIGHT := 561.
+const COLUMN := 454.	# How wide they are beside the scroll bar.
 const SWELL := Vector2(22,16)	# As far as the leaves carry the writing from its place.
 const PEN := Color(.19,.24,.50)	# A ballpoint takes this much of the light.
 const RED_PEN := Color(.66,.13,.11)
@@ -884,7 +885,7 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	editor.add_theme_color_override("font_placeholder_color",Color(.52,.52,.53) if not plain else Color("515955"))
 	editor.add_theme_color_override("caret_color",INK)
 	editor.add_theme_color_override("selection_color",Color(.70,.78,.84) if not plain else Color("9fbaaf"))
-	place(editor,journal_book,Rect2(LEFT-SWELL.x,RULE+6.*PITCH,454.+SWELL.x,280))
+	place(editor,journal_book,Rect2(LEFT-SWELL.x,RULE+6.*PITCH,COLUMN+SWELL.x,280))
 	if ink:
 		editor.gui_input.connect(_to_leaf)
 		for part in [editor,editor.get_v_scroll_bar(),editor.get_h_scroll_bar()]: part.material = ink
@@ -1267,7 +1268,10 @@ func refresh_log(bookmark:Dictionary={}) -> void:
 
 func _entry(list:Control,words:String,who:=false) -> void:
 	var points := penned(journal_size)
-	var l := label(list,words,Rect2(0,0,430,PITCH),points,PEN,MONO if plain else hand_of(words),HORIZONTAL_ALIGNMENT_LEFT,true)
+	# A line that knows how wide the column is knows its height at once. If it
+	# did not, a new one would take the place away from whoever reads older ones.
+	var wide := journal_rows.size.x if journal_rows.size.x>0. else COLUMN
+	var l := label(list,words,Rect2(0,0,wide,PITCH),points,PEN,MONO if plain else hand_of(words),HORIZONTAL_ALIGNMENT_LEFT,true)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	l.add_theme_constant_override("line_spacing",_spacing(points,HAND_FACE))
 	l.material = entry_ink
