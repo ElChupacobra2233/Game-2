@@ -32,6 +32,7 @@ var _left := Vector3.ZERO
 var _lift := -1.
 var _pin: Vector3
 var _body: Transform3D
+var _corner: Vector3	# Out over the front right corner of the set.
 var _bus_pose := Transform3D.IDENTITY
 var _roof := Vector3.ZERO
 var _lane := Vector2.RIGHT
@@ -40,7 +41,7 @@ var _distance := PackedFloat32Array()
 var _positions := PackedVector2Array()
 
 static func head(red: bool) -> Vector3:
-	return Vector3(-.1045,.0145,.142) if red else Vector3(-.094,.021,.046)
+	return Vector3(.110,.0145,-.008) if red else Vector3(-.094,.021,.046)
 
 func _init(jack: Vector3, side: float, align: Basis) -> void:
 	visible = false
@@ -69,9 +70,10 @@ func _init(jack: Vector3, side: float, align: Basis) -> void:
 		for i in _paper.size():
 			_paper[i] = data[3*i]*256+data[3*i+1]
 	_shared("align",align)
-	_pin = jack+align*(Vector3(-.138,.079,-.069)-socket)
+	_pin = jack+align*(Vector3(.138 if side>0. else -.138,.079,-.069)-socket)
 	_shared("return_pin",_pin)
 	_body = Transform3D(align,jack-align*socket).inverse()
+	_corner = align*Vector3(1.,0.,1.)
 	_red = side>0.
 	_trace(jack,align,socket)
 	material_override = material
@@ -205,12 +207,10 @@ func _wind(plug: Vector3, outlet: Vector3, left: Vector3, lift: float) -> void:
 	var sag := Vector3(0.,-.168-.11*tension,.081+.075*tension)*moving
 	var hold := smoothstep(.19,.81,lift)
 	var top := .77286 if _red else .76931
-	var set_x := .314 if _red else -.686
-	var front := .493 if _red else .065
-	# The first 11% is fixed at all times. Once the guide has climbed
-	# the keyplate, every sample before the first moving turn is also
-	# stationary. Round down in groups of eight so a small breath does
-	# not invalidate the prefix. Recompute all moving turns every frame.
+	# The first 11% is fixed at all times. Once the guide has left the
+	# set, every sample before the first moving turn is also stationary.
+	# Round down in groups of eight so a small breath does not
+	# invalidate the prefix. Recompute all moving turns every frame.
 	var skip := int(FIXED_SPAN*STEPS)
 	if moving==1.:
 		skip = maxi(skip,floori(delay*STEPS/8.)*8)
@@ -233,32 +233,28 @@ func _wind(plug: Vector3, outlet: Vector3, left: Vector3, lift: float) -> void:
 		if p.y<top:
 			var support := (1.-smoothstep(.5292,.5812,absf(p.z)))*(1.-smoothstep(1.33,1.375,absf(p.x)))
 			p.y += (top-p.y)*support*(1.-smoothstep(.88,1.,t))
-		# On diagonal reaches, the flex rides over the keyplate. Follow
-		# that short climb as well so the end turns do not open up.
-		if p.y<.939 and p.z<front and absf(p.x-set_x)<.174:
-			var casing := 1.-smoothstep(.103,.174,absf(p.x-set_x))
+		# On diagonal reaches, the beige flex passes in front of its set and
+		# the red one, below, round the right front corner of its own. Follow
+		# them there as well so the end turns do not open up.
+		if not _red and p.y<.939 and p.z<.065 and absf(p.x+.686)<.174:
+			var casing := 1.-smoothstep(.103,.174,absf(p.x+.686))
 			var below := 1.-smoothstep(.847,.939,p.y)
-			p.z += (front-p.z)*casing*below*smoothstep(.18,.46,t)*(1.-smoothstep(.72,1.,t))*moving
+			p.z += (.065-p.z)*casing*below*smoothstep(.18,.46,t)*(1.-smoothstep(.72,1.,t))*moving
 		if p.x>-.23 and p.y<1.07 and p.z<.46 and p.z<_rim.z+.125:
 			var d := p-_rim
 			var near := smoothstep(-.369,-.158,d.z)*(1.-smoothstep(.082,.284,absf(d.x)))
 			p.z += maxf(0.,.121-d.z)*near*(1.-smoothstep(.02,.16,d.y))*(1.-smoothstep(.84,1.,t))
 			var lip := 1.-smoothstep(.081,.124,Vector2(d.x,p.z-_rim.z).length())
 			p.y += maxf(0.,_rim.y+.024-p.y)*lip*(1.-smoothstep(.962,1.,t))
-		if _red and t>.045 and t<.995 and p.y<.904:
+		if _red and t>.045 and t<.995 and p.y<.93:
 			var local := _body*p
-			var edge := maxf(absf(local.x)-.095,absf(local.z-.010)-.120)
-			if edge<.106:
-				# At the tall back of the cradle, the flex takes a wider
-				# bend down to the wood. A sharp drop here puts almost
-				# the whole change in height on a single turn.
-				var span := lerpf(.106,.046,smoothstep(.0,.069,local.z))
-				var slip := Vector2(p.x-_rest[i].x,p.z-_rest[i].z).length()
-				var touch := (1.-smoothstep(.013,span,edge))*smoothstep(.0007,.0032,slip)
-				touch *= smoothstep(.045,.099,t)*(1.-smoothstep(.943,.995,t))
-				var across := 1.-smoothstep(.053,.092,absf(local.x))
-				var roof := clampf(.106-.471*local.z,.047,.115)+.015+across*.009
-				p.y += maxf(.0,roof-local.y)*touch
+			var aside := minf(.112-local.x,.147-local.z)
+			if aside>0.:
+				var above := local.y-clampf(.106-.471*local.z,.047,.115)
+				aside *= 1.-smoothstep(.016,.051,above)
+				aside *= smoothstep(-.170,-.112,local.x)*smoothstep(-.190,-.128,local.z)
+				aside *= smoothstep(.045,.099,t)*(1.-smoothstep(.943,.995,t))
+				p += _corner*aside
 		if p.x<.04 and p.y<.86 and p.z>-.04 and t>.025 and t<.99:
 			var paper := folded_height(p)-(.0 if _red else .0037)
 			if p.y<_roof.y+.014:
