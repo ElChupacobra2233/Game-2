@@ -12,8 +12,9 @@ const HOOK := Vector3(-.129,.913,.219)
 const FOOT := Vector3(-.150,.572,.134)
 const PAD := -.223
 const PANE := Vector2(.862,1.262)
-# As high as a mouth, between the handset and whoever looks from the station.
-const MOUTH := Vector2(.020,.348)
+# As high as a mouth, between the handset and whoever looks from the station, and
+# beside the pale notice, so that the two are not taken for one thing.
+const MOUTH := Vector2(-.052,.288)
 # Half the width of the patch, from one look to the next.
 const LOOKS := [.104,.091,.117,.098,.110,.087,.114]
 
