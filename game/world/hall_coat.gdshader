@@ -91,7 +91,7 @@ void fragment() {
 	if (spare) {
 		// Dirt that is darker than amber is lighter than black rubber.
 		float dirt = clamp(1.-3.*light,0.,1.);
-		albedo = mix(vec3(.064,.069,.056)*clamp(.45+1.6*light,.82,1.5),vec3(.084,.071,.053),.75*dirt);
+		albedo = mix(vec3(.037,.039,.030)*clamp(.45+1.6*light,.70,1.5),vec3(.052,.043,.030),.75*dirt);
 	}
 	// Amber that has soaked for a night is deeper than the dye on the sheet,
 	// under a bloom that rubber gets with age.

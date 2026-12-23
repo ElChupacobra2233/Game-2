@@ -35,6 +35,17 @@ FOLDS = {
                  ([(.046, .24), (.030, .45), (.028, .625)], -.013, .016), ([(.002, .26), (-.012, .640)], .010, .015),
                  ([(.120, .33), (.040, .39)], .006, .012), ([(.030, .30), (.085, .40)], -.005, .012),
                  ([(.062, .02), (.058, .23)], .0035, .020), ([(.012, .05), (.008, .24)], -.0035, .020)]}
+# A collar that hangs from one point falls in flutes, and a back that nobody fills in long folds.
+FLUTES = {
+    'leaf': [([(.045, -.100), (.026, .000)], .0075, .012), ([(.105, -.100), (.078, .004)], -.0080, .013),
+             ([(.165, -.100), (.128, .006)], .0085, .013), ([(.225, -.100), (.180, .006)], -.0070, .012),
+             ([(-.045, -.100), (-.026, .000)], -.0070, .012), ([(-.110, -.100), (-.082, .004)], .0085, .014),
+             ([(-.175, -.100), (-.138, .006)], -.0080, .012), ([(-.235, -.100), (-.190, .006)], .0070, .012)],
+    'back': [([(.040, .05), (.052, .45), (.058, .84)], .015, .015), ([(.100, .06), (.128, .45), (.138, .84)], -.014, .017),
+             ([(.170, .08), (.205, .45), (.222, .84)], .015, .015), ([(.235, .12), (.268, .45), (.290, .84)], -.013, .017),
+             ([(-.020, .05), (-.026, .45), (-.030, .84)], -.013, .017), ([(-.085, .06), (-.105, .45), (-.115, .84)], .015,
+             .015), ([(-.150, .08), (-.180, .45), (-.196, .84)], -.013, .017), ([(-.215, .10), (-.250, .45), (-.272, .84)],
+             .014, .015)]}
 # Folds of any arm, by where they lie across the side that shows (-1 to 1): first the upper arm, then the forearm.
 ARM = ([(.05, .014, .017), (.52, -.012, .017), (-.45, -.013, .017), (-.85, .006, .014)],
        [(.46, .012, .014), (.02, -.015, .015), (-.40, .012, .014), (-.80, -.009, .014)])
@@ -204,6 +215,30 @@ class Hands:
         s.v = None
         s.shape(s.on('sleeve_l', 'sleeve_r'))
 
+    def dried(s, arms, collar, body):
+        """it has dried as it hangs: every fold of now stays, and gives way less"""
+        s.ang = np.clip(wear.angles(s.x, s.C.H), -2.6, 2.6)
+        s.C.k = s.C.k0 * np.where(s.on('sleeve_l', 'sleeve_r'), arms, np.where(s.on('leaf', 'collar'), collar, body))
+
+    def fluted(s, much, *panels):
+        s.x = pressed(s.C, s.x, {k: FLUTES[k] for k in panels}, much)
+        s.v = None
+        s.shape(s.on(*panels), .9)
+
+    def ridges(s, side, *places):
+        """Folds that run from the shoulder to the cuff: where they lie at both ends across the side that shows (-1 to
+        1), height, half width."""
+        lv, mid, half = across(s.C, s.x, side)
+        v = np.linspace(.035, .655, 9)
+        r = np.random.default_rng(int(1000 * abs(places[0][0])) + ord(side))
+        lines = []
+        for a, b, high, wide in places:
+            u = np.interp(v, lv, mid) + np.interp(v, lv, half) * np.linspace(a, b, len(v)) + .002 * np.cumsum(r.normal(size=len(v)))
+            lines.append((np.c_[u, v], high, wide))
+        s.x = pressed(s.C, s.x, {'sleeve_' + side: lines})
+        s.v = None
+        s.shape(s.on('sleeve_' + side))
+
     def spin(s, deg, step=1.6):
         n = int(abs(deg) / step) + 1
         a = np.radians(deg / n)
@@ -355,6 +390,40 @@ class Hands:
         s.tied = s.tied + [(p[:, -1], apart), (seam[:, -1], .010)]
         s.tie()
         s.shape(s.on('collar'))
+
+    def snapped(s, frames=16, low=.105, high=.80, rows=9):
+        """the front closed, one edge against the other"""
+        v = np.linspace(low, high, rows)
+        l, r = (s.C.points('front_' + k, np.c_[0 * v, v]) for k in 'lr')
+        a, b = s.x[l].copy(), s.x[r].copy()
+        mid, off = (a + b) / 2, np.array([.0022, 0, 0])
+        for i in range(frames):
+            k = smooth((i + 1) / frames)
+            s.rest(1, 4., led=[(p[j:j + 1], q[j] + (mid[j] + o - q[j]) * k, .003) for p, q, o in ((l, a, -off), (r, b, off)) for j in range(rows)])
+        s.tied = s.tied + [(np.array(q), .0045) for q in zip(l, r)]
+        s.tie()
+        s.shape(s.on('front_l', 'front_r'), .6)
+
+    def lapped(s, by=.013, lift=.016, frames=(10, 14, 12), low=.03, high=.285):
+        """from the throat up to the hook one fold of the stand is laid over the other, and stays there"""
+        u = np.linspace(low, high, 12)
+        fold = lambda k: s.C.points('leaf', np.c_[cut.BOW * np.sin(k / cut.BOW), cut.BOW - cut.BOW * np.cos(k / cut.BOW)])
+        p = np.stack([fold(-u), fold(u)])
+        at = s.x[p].copy()
+        gap = (at[1] - at[0]) * [1, 0, 1]
+        gap = (gap / np.linalg.norm(gap, axis=1)[:, None]).mean(0)
+        gap /= np.linalg.norm(gap)
+        out = np.cross(gap, [0, 1., 0])
+        out *= np.sign(-out[2])
+        mid, w = at.mean(0), smooth((u - low + .015) / .06)[:, None]
+        for i in range(sum(frames)):
+            up, over, down = (smooth((i + 1 - a) / b) for a, b in zip(np.r_[0, np.cumsum(frames)], frames))
+            to = (at[0] * (1 - over * w) + (mid + gap * by) * over * w + out * (lift * (up - down) + .005 * down) * w,
+                  at[1] * (1 - over * w) + (mid - gap * by) * over * w - out * (.004 * up) * w)
+            s.rest(1, 4., led=[(p[k, j:j + 1], q[j], .003) for k, q in enumerate(to) for j in range(len(u))])
+        s.shape(s.on('collar'))
+        s.shape(s.on('leaf'), .8)
+        s.led = s.led + [(p[k, j:j + 1], q[j].copy(), .004) for k, q in enumerate(to) for j in range(1, len(u), 2)]
 
     def tie(s):
         """what a snap holds together stays together in every grain of the cloth"""

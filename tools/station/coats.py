@@ -53,6 +53,10 @@ KINKED = [('elbow', 'l', .11, .335, .09, .024, .012, .006, (.86, -.51)), ('rest'
 SOFT = [('elbow', 'l', .11, .335, .045, .028, .018, .010, (.86, -.51), .075, .095, 3., .011), ('rest', 16), ('calm',),
         ('packed', .8, 8.), ('dry', 3.), ('rest', 40), ('folds', .9, 31, 'l'), ('folds', .8, 32, 'r'), ('cuffs',),
         ('rest', 5, 20.), ('rest', 14), ('dry', .4), ('kept', .7), ('rest', 16), ('calm',)]
+# The dark ones have hung there for years and fall in long folds.
+LONG = [('dried', 7., 6., 3.), ('ridges', 'r', (-.62, -.50, .017, .013), (-.16, -.10, -.015, .014), (.30, .26, .017, .013),
+        (.74, .66, -.013, .014)), ('ridges', 'l', (-.45, -.40, .015, .013), (.05, .10, -.013, .014), (.50, .45, .015, .013)),
+        ('fluted', 1., 'back'), ('fluted', .85, 'leaf'), ('cuffs',), ('rest', 8, 6.), ('parted', 2), ('rest', 8), ('calm', 5)]
 COATS = {
     'coat_amber': dict(z=5.78, cloth=dict(WORN, B=3e-5, crumple=1.4, wseed=5, tape=.05), tucks=(0., 0.), kept=(.6, .35),
                        pose=dict(LAID, theta=88., roll=6., forward=(60., 50.), elbow=(38., 14.)),
@@ -61,8 +65,10 @@ COATS = {
                            ('elbow', 'l', .11, .335, .05, .036, .024, .014, (.60, -.80), .075, .095, 3., .012),
                            ('rest', 12), ('folds', .6, 41, 'l'), ('folds', .5, 42, 'r'), ('cuffs',), ('rest', 8),
                            ('parted', 2), ('calm', 5), ('swing', 60.), ('parted', 2), ('leaf', 'l', 1.8, 3.),
-                           ('leaf', 'r', 1.4, 8.), ('shut',), ('rest', 16), ('parted', 2), ('calm', 5)], grains=2,
-                       finest=dict(B=2.2e-5, cling=1., crumple=1.9, firm=4., collar=10., tuck=.05, gap=.012, tape=.05),
+                           ('leaf', 'r', 1.4, 8.), ('shut',), ('rest', 16), ('parted', 2), ('calm', 5),
+                           ('dried', 6., 5., 2.), ('snapped',), ('lapped',), ('fluted', 1., 'leaf'), ('rest', 10),
+                           ('corner', 'r', (.040, .012, -.020), 12), ('rest', 12), ('parted', 2), ('calm', 5)], grains=2,
+                       finest=dict(B=2.2e-5, cling=1., crumple=1.9, firm=4., collar=6., tuck=.05, gap=.012, tape=.05),
                        last=[('cuffs',), ('rest', 10), ('parted', 2, 4), ('calm', 4)]),
     'coat_dark_a': dict(z=6.38, cloth=dict(WORN, B=4e-5, crumple=1.6, wseed=5), tucks=(.09,),
                         pose=dict(LAID, theta=88., roll=6., forward=(80., 60.), elbow=(70., 8.)),
@@ -70,7 +76,7 @@ COATS = {
                         tidied=KINKED, turned=[
                             ('parted', 3), ('spin', 52.), ('leaf', 'l', 2.2, 2.5), ('leaf', 'r', 1.2, 14.), ('shut',),
                             ('folds', 1.2, 61, 'r'), ('folds', 1.1, 62, 'l'), ('rest', 14), ('parted', 2),
-                            ('calm', 5)], grains=1),
+                            ('calm', 5), *LONG], grains=1),
     'coat_dark_b': dict(z=6.66, cloth=dict(WORN, B=3e-5, crumple=1.3, wseed=22, cling=.4), tucks=(.02, .08),
                         pose=dict(LAID, theta=80., roll=-6., forward=(70., 80.), elbow=(20., 60.)),
                         finer=dict(B=2.6e-5, cling=.8, hug=.5, crumple=1.5),
@@ -78,7 +84,8 @@ COATS = {
                                 ('leaf', 'r', .9, 8.), ('leaf', 'l', 1.5, 4.), ('dry', .4), ('rest', 16), ('calm',)],
                         turned=[('parted', 3), ('spin', 14.), ('leaf', 'r', 1.4, 14.), ('leaf', 'l', 1.8, 3.), ('shut',),
                                 ('rest', 12), ('corner', 'r', (.03, .07, -.04), 12), ('parted', 2), ('calm', 5),
-                                ('slide', 'coat_dark_a', -.18, 18), ('rest', 6), ('parted', 1), ('calm', 5)], grains=1),
+                                ('slide', 'coat_dark_a', -.18, 18), ('rest', 6), ('parted', 1), ('calm', 5), *LONG],
+                        grains=1),
 }
 GRAIN = .024
 # How many triangles each coat may use before its hems and fittings.

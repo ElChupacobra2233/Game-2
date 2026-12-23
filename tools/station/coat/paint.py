@@ -194,13 +194,13 @@ def paint(seed=11):
     # crushed coating: soft dents, and fine creases where it was folded hard
     zone = np.clip(.55 + .45 * big, .12, 1.5)
     elbow = np.where(arm, np.exp(-((v - .35) / .075) ** 2), 0.)
-    zone = zone + 1.1 * elbow + np.where(leaf, .50, 0)
+    zone = zone + 1.1 * elbow + np.where(leaf, .85, 0)
     soft = zone * (.20 * n1 + .13 * n2) + (.5 + .5 * zone) * .095 * n3 + (.55 + .45 * zone) * .018 * n4
     H += soft
     crush, ridge = crushed(s)
     H += crush
     # tight ruffles across the folds, a finger wide: they cut the long glint of a ridge into a string of short ones
-    ruffle = step(-.7, 1.5, cloud(.075, seed + 14, .9)) * np.where(arm, 1., np.where(leaf, .95, .75))
+    ruffle = step(-.7, 1.5, cloud(.075, seed + 14, .9)) * np.where(arm, 1., np.where(leaf, 1.5, .75))
     ruffle = (.020 + .160 * ruffle) * band(.024, seed + 15, .32, stretch=.30)
     H += ruffle
     # seams: one side felled over the other, two rows of thread, cloth drawn up between them
@@ -243,7 +243,10 @@ def paint(seed=11):
     pale = np.clip(.7 * np.exp(-do / .0028) * (do < 8) + .75 * ridge, 0, 1) * step(-.6, .8, band(.018, seed + 24))
     A = A * (1 - .34 * pale[..., None]) + np.array([.55, .43, .225]) * .34 * pale[..., None]
     # road dirt climbs from the hem and the cuffs
-    low = np.where(body, step(.44, 1.04, v * L_), np.where(arm, .24 + .66 * step(.26, .69, v), .20))
+    low = np.where(body, step(.44, 1.04, v * L_), np.where(arm, .24 + .66 * step(.26, .69, v), .34))
+    # every hand takes the coat by its collar, and the fold there has lain against thirty winters of necks
+    neck = np.abs(np.hypot(u, cut.BOW - v) - cut.BOW)
+    held = np.where(leaf, .35 + .65 * step(.065, .004, neck), 0.) * np.clip(.85 + .30 * cloud(.055, seed + 64, 1.1), .3, 1.4)
     fine = band(.0062, seed + 37)
     patch = .5 + .31 * cloud(.15, seed + 30)
     # it settles in the valleys of old creases and is wiped off their ridges
@@ -258,16 +261,17 @@ def paint(seed=11):
     grime = np.clip(grime * (1 + .16 * speck + .34 * dip) + .10 * np.clip(dip, 0, 1) + gnear * (.75 + .24 * speck), 0, 1)
     soil = np.array([.058, .040, .021])
     # a dull film of dried road water under the darker dirt
-    dust = np.clip(step(.10, .85, low + .36 * cloud(.10, seed + 36, 1.1) + .05 * dip - .12), 0, 1) * np.where(leaf, .4, 1.)
+    dust = np.clip(step(.10, .85, low + .36 * cloud(.10, seed + 36, 1.1) + .05 * dip - .12), 0, 1) * np.where(leaf, .7, 1.)
     A = A * (1 - .46 * dust[..., None]) + np.array([.245, .165, .098]) * (.46 * dust)[..., None]
     A = A * (1 - .50 * grime[..., None]) + soil * (.50 * grime)[..., None] * (.8 + .25 * patch[..., None])
     # Thirty winters of hands, exhaust and drizzle: a greasy mottle everywhere, and a grey film that is thickest on the
-    # lower arms and hardly reaches the collar.
-    grey = np.clip(step(.2, 1.7, cloud(.075, seed + 60, 1.0) + 1.1 * low + .35 * n3), 0, 1) * np.where(leaf, .45, 1.)
+    # lower arms and thinner on the collar.
+    grey = np.clip(step(.2, 1.7, cloud(.075, seed + 60, 1.0) + 1.1 * low + .35 * n3), 0, 1) * np.where(leaf, .8, 1.)
     A = A * (1 - .34 * grey[..., None]) + np.array([.205, .165, .130]) * (.34 * grey)[..., None]
     greasy = np.clip(.10 + .55 * band(.0085, seed + 61) + .45 * band(.019, seed + 62) + .30 * cloud(.05, seed + 63), 0, 1.5)
-    greasy *= np.where(leaf, .13, .19) * (.6 + .8 * low)
+    greasy *= np.where(leaf, .17, .19) * (.6 + .8 * low)
     A = A * (1 - greasy[..., None]) + soil * greasy[..., None]
+    A = A * (1 - .46 * held[..., None]) + np.array([.115, .066, .026]) * (.46 * held)[..., None]
     # stains with a tide line
     for k in range(64):
         x, y = r.uniform(0, SIDE, 2)
@@ -289,7 +293,7 @@ def paint(seed=11):
     n = len(cy)
     burst = step(-.3, 2.1, 1.1 * cloud(.11, seed + 34, .9))
     # little of it gets as high as the collar
-    high = np.where(leaf, .35, 1.)
+    high = np.where(leaf, .6, 1.)
     for count, lo, hi, bias in ((21000, .0003, .0007, .34), (4600, .0006, .0014, .24), (2800, .0012, .0036, .32)):
         j = r.integers(0, n, count * 6)
         keep = r.random(len(j)) < np.clip((bias + .95 * low[cy[j], cx[j]] ** 1.4) * (.20 + 1.4 * burst[cy[j], cx[j]])
@@ -340,7 +344,7 @@ def paint(seed=11):
     A = A * (1 - .5 * tape[..., None] * thread[..., None])
     # ---- water: where it stands, and the tracks it leaves
     wet = np.where(body, .32 + .55 * step(.30, .02, v) + .45 * step(.62, 1.0, v * L_),
-            np.where(arm, .32 + .45 * step(.22, .0, v) + .55 * step(.42, .69, v), .62))
+            np.where(arm, .32 + .45 * step(.22, .0, v) + .55 * step(.42, .69, v), .74))
     wet = np.clip(wet + .17 * cloud(.09, seed + 50, 1.1), 0, 1)
     # the rubber has gone from the edges, and water does not cling to them; here and there it still does
     bare = edge * step(-1.0, .2, band(.026, seed + 46))
