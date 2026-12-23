@@ -30,8 +30,8 @@ CELLS = {
     "tape": (264, 516, 200, 124), "scuff_a": (468, 516, 272, 124), "scuff_b": (744, 516, 276, 124),
     "keep_clear": (1028, 202, 558, 107), "volts": (1028, 392, 150, 150), "amps": (1184, 392, 150, 150), "check": (1340, 392, 198, 374),
     "drawing": (1592, 530, 400, 110), "ring_a": (1592, 646, 120, 120), "ring_b": (1718, 646, 120, 120), "burn_a": (1844, 646, 100, 44), "burn_b": (1844, 696, 100, 44),
-    "acid_a": (1592, 772, 420, 240), "acid_b": (0, 796, 420, 220), "blister": (0, 648, 600, 140), "crust": (430, 796, 300, 110),
-    "run_a": (610, 648, 70, 140), "run_b": (688, 648, 70, 140), "run_c": (766, 648, 70, 140), "tape_b": (1790, 136, 250, 60),
+    "acid_a": (1592, 772, 420, 240), "acid_b": (0, 796, 420, 220), "blister": (0, 648, 600, 140), "leak": (430, 796, 300, 110),
+    "rag": (606, 644, 232, 144), "tape_b": (1790, 136, 250, 60),
     "lid_a": (844, 684, 236, 330), "lid_b": (1088, 684, 236, 330), "news": (1346, 772, 236, 168),
     "keyed": (1940, 202, 104, 216), "knock": (430, 912, 404, 108), "heels": (736, 796, 104, 112),
 }
@@ -401,7 +401,7 @@ def cell_label(i):
     key = f"cell_{i}"
     x, y, w, h = CELLS[key]
     seed = 900+11*i
-    page = np.ones((h, w, 3))*rgb("a89f84")*(1+.22*(noise(w, h, 80, seed)-.5))[..., None]
+    page = np.ones((h, w, 3))*rgb("a5a08f")*(1+.22*(noise(w, h, 80, seed)-.5))[..., None]
     m = engrave(w, h, [("EMERGENCY DC", w/2, .62*h, .34*h, .058*h, "m")], .2, seed)
     small = Image.new("L", (w, h), 0)
     d = ImageDraw.Draw(small)
@@ -411,8 +411,8 @@ def cell_label(i):
     page = page*(1-m[..., None])+rgb("1d1f1c")*m[..., None]
     page *= (1-.5*np.exp(-border(w, h)/4.))[..., None]
     eaten = smooth(.66, .80, noise(w, h, 44, seed+2, 5)+.22*np.exp(-np.mgrid[0:h, 0:w][0]/(.25*h)))
-    page = page*(1-.75*eaten[..., None])+rgb("6b6a5c")*(.6+.6*noise(w, h, 8, seed+3))[..., None]*.75*eaten[..., None]
-    return rubbed(page, .45, seed+4, "5a5344"), np.ones((h, w))
+    page = page*(1-.75*eaten[..., None])+rgb("6d6e67")*(.6+.6*noise(w, h, 8, seed+3))[..., None]*.75*eaten[..., None]
+    return rubbed(page, .45, seed+4, "55534a"), np.ones((h, w))
 
 
 def digit(n):
@@ -599,72 +599,96 @@ def acid(key, seed, pale):
 
 
 def lid(key, seed):
-    """Top of a cell, drawn as it is seen from above with its front edge below and laid
-    on its side in the sheet: pitch that was poured round the lid from a ladle,
-    dust that nobody lifts, the ring that hands keep clear round the cap, and
-    fifty years' charging spat out of it."""
+    """Top of a cell between its lines of pitch, drawn as it is seen from above with
+    its front edge below and laid on its side in the sheet: the grey bloom that acid
+    mist raises on hard rubber, densest round the posts, dust that nobody lifts, and
+    the ring that hands keep clear round the cap."""
     x, y, w, h = CELLS[key]
     w, h = h, w
-    s = w/.4170
     v, u = np.mgrid[0:h, 0:w].astype(float)
+    px, py = (u-w/2)*.3790/w, (v-h/2)*.2590/h
     rng = np.random.default_rng(seed)
-    cloud, fine = noise(w, h, 90, seed+1), noise(w, h, 14, seed+2, 4)
-    page, cover = np.ones((h, w, 3))*rgb("4d4531"), .34*smooth(.40, .75, cloud)
-
-    def lay(tint, much):
-        nonlocal page, cover
-        much = np.clip(much, 0, 1)
-        whole = much+cover*(1-much)
-        page = (rgb(tint)*np.ones((h, w, 3))*much[..., None]+page*(cover*(1-much))[..., None])/np.maximum(whole, 1e-4)[..., None]
-        cover = whole
-    # From the middle of the lid to the pitch, square with short corners.
-    ax, az = abs(u-w/2)/s, abs(v-h/2)/s
-    edge = np.maximum.reduce([ax-.1870, az-.1280, (ax+az-.3020)/2**.5])
-    cap = np.hypot(u-w/2, v-h/2-.0100*s)/s
-    hands = smooth(.075, .034, cap+.022*(noise(w, h, 60, seed+3)-.5))
-    front = smooth(0, .10, (v-h*.62)/h)
-    dust = (.10+1.05*cloud)*(.55+.45*smooth(.2, .8, 1-v/h))*(1-.85*hands)*(1-.45*front*smooth(.45, .60, noise(w, h, 80, seed+4)))
-    lay("7a705a", .62*dust*(.72+.5*fine))
-    # What boiled over ran the short way to the front, and dried in tide lines.
-    for k in range(3):
-        a, reach = rng.uniform(.2, 2.9), rng.uniform(.045, .085)
-        blob = np.hypot((u-w/2)/s-cos(a)*reach*.6, (v-h/2)/s-.010-sin(a)*reach*.5)/reach+.55*(noise(w, h, 40, seed+7+k, 4)-.5)
-        lay("231e15", (.12+.30*fine)*np.exp(-((blob-.62)/.075)**2)+.16*smooth(.66, .40, blob))
-    drop, ring = np.zeros((h, w)), np.zeros((h, w))
-    for k in range(130):
-        cx, cz, far = ((0, .010, .042), (-.138, -.030, .024), (.138, -.030, .024), (0, 0, .13))[min(3, k % 5)]
-        q = np.hypot((u-w/2)/s-rng.normal(cx, far), (v-h/2)/s-rng.normal(cz, far*.8))
-        r = min(.0032, .0007*np.exp(rng.normal(0, .62)))
-        drop = np.maximum(drop, rng.uniform(.4, 1.)*smooth(r+.0007, r-.0003, q))
-        ring = np.maximum(ring, smooth(.0014, .0002, abs(q-r-.0008))*(r > .0011))
-    lay("2a2419", .40*ring)
-    lay("9c9680", .66*drop*(.5+.8*fine))
-    # The pitch itself: never one width, slumped over the edge here and there.
-    wide = .0052+.0042*(noise(w, h, 46, seed+12)-.5)+.0024*(fine-.5)
-    slump = .0100*smooth(.60, .74, noise(w, h, 70, seed+13))
-    off = np.maximum(edge-.0010-slump, -edge-.0010-.4*slump)
-    lay("0f0d0a", .96*smooth(wide+.0008, wide-.0008, off))
-    lay("3d3627", .55*smooth(wide+.0040, wide, off)*(1-smooth(wide+.0008, wide-.0008, off)))
-    lay("6a6250", .50*smooth(.52, .70, noise(w, h, 22, seed+14, 4))*smooth(wide+.0008, wide-.0008, off))
-    # Corners and rims that jars and spanners have knocked.
-    rim = border(w, h)/s
-    lay("7d7257", .50*smooth(.56, .70, noise(w, h, 26, seed+15, 4)+.18*np.exp(-rim/.004)-.12)*smooth(.012, .002, rim))
-    return np.rot90(np.clip(page, 0, 1)), np.rot90(np.clip(cover, 0, .97))
+    cloud, broad, fine = noise(w, h, 74, seed+1), noise(w, h, 150, seed+6), noise(w, h, 11, seed+2, 4)
+    cap = np.hypot(px, py-.0100)+.020*(noise(w, h, 60, seed+3)-.5)
+    hands = smooth(.072, .036, cap)
+    posts = sum(np.exp(-(np.hypot(px-s*.138, (py+.030)/1.15)/(.052+.022*cloud))**2) for s in (-1, 1))
+    rim = np.minimum(.1895-abs(px), .1295-abs(py))
+    bloom = (.18+.52*smooth(.34, .72, cloud)+.75*np.clip(posts, 0, 1)+.35*np.exp(-rim/.016))*(1-.80*hands)*(.62+.76*fine)
+    page = np.ones((h, w, 3))*rgb("8f928c")*(.80+.36*broad)[..., None]
+    dust = smooth(.40, .75, noise(w, h, 120, seed+8, 5))*(1-hands)
+    page = page*(1-.45*dust[..., None])+rgb("7d786a")*.45*dust[..., None]
+    cover = .58*np.clip(bloom, 0, 1)**1.25+.16*dust
+    # Spray from the vent, dried where it fell. The larger drops left a ring.
+    for k in range(170):
+        cx, cz, far = ((0, .010, .044), (-.138, -.030, .026), (.138, -.030, .026), (0, 0, .13))[min(3, k % 5)]
+        q = np.hypot(px-rng.normal(cx, far), py-rng.normal(cz, far*.8))
+        r = min(.0030, .0006*np.exp(rng.normal(0, .60)))
+        spot = rng.uniform(.35, .95)*smooth(r+.0006, r-.0003, q)*(1 if r < .0014 else .35+.65*smooth(.0016, .0004, abs(q-r+.0004)))
+        page = page*(1-.7*spot[..., None])+rgb("b4b5ab")*.7*spot[..., None]
+        cover = np.maximum(cover, .62*spot)
+    # A sleeve or a rag has been across it once.
+    a = rng.uniform(-.5, .5)
+    across = (px*sin(a)+py*cos(a)-rng.uniform(-.05, .05))
+    cover *= 1-.45*np.exp(-(across/.018)**4)*smooth(.35, .6, noise(w, h, 44, seed+9))
+    return np.rot90(np.clip(page, 0, 1)), np.rot90(np.clip(cover, 0, .92))
 
 
-def crept(key, seed, tint):
-    """Salt that has crept down a jar from the post above it."""
-    x, y, w, h = CELLS[key]
+def leak():
+    """What has come out under the lid of the sixth cell for years: it runs down over
+    the figure and dries on the way, white where it is old and thick. Drawn upright
+    and laid on its side."""
+    x, y, w, h = CELLS["leak"]
+    w, h = h, w
     v, u = np.mgrid[0:h, 0:w].astype(float)
     down = v/h
-    lane = w*(.5+.16*np.sin(down*4.+seed)+.10*(noise(w, h, 60, seed)-.5))
-    long_ = smooth(.55, .95, down+.55*(noise(w, h, 22, seed+6, 3)-.5))
-    wide = w*(.34*(1-down)**1.2+.05)
-    body = smooth(1.15, .5, abs(u-lane)/wide+.9*(noise(w, h, 15, seed+1, 4)-.5))*(1-long_)
-    page = rgb(tint)*(.55+.65*noise(w, h, 7, seed+2, 3))[..., None]
-    green = smooth(.45, .7, noise(w, h, 30, seed+3))[..., None]
-    page = page*(1-.5*green)+rgb("6f9487")*(.6+.5*noise(w, h, 9, seed+4))[..., None]*.5*green
-    return np.clip(page, 0, 1), np.clip(.88*body, 0, 1)*smooth(0, 4, border(w, h))
+    body = np.zeros((h, w))
+    rng = np.random.default_rng(1201)
+    for k, (at, end, wide) in enumerate(((.52, 1.05, .150), (.36, .74, .085), (.66, .92, .070), (.24, .42, .050), (.80, .55, .045), (.45, 1.05, .060))):
+        lane = w*(at+.030*np.sin(down*5.+2.1*k)+.05*(noise(1, h, 70, 1210+k)-.5))
+        # It is widest under the rim, thins out, and every tongue ends in a drop.
+        half = w*wide*(.55+.9*np.exp(-down/.10)+.35*np.exp(-((down-end+.03)/.035)**2))
+        body = np.maximum(body, smooth(1.12, .72, abs(u-lane)/half+.55*(noise(w, h, 17, 1220+k, 4)-.5))*smooth(end+.012, end-.012, down))
+    body = np.maximum(body, smooth(.012, -.012, down-.085*(1-(2.1*(u/w-.5))**2)-.10*(noise(w, h, 22, 1231, 3)-.5)))
+    halo = np.clip(nd.gaussian_filter(body, 5.)*1.5-body, 0, 1)
+    old = smooth(.40, .66, noise(w, h, 24, 1232, 4)+.20*np.exp(-down/.2))
+    page = rgb("b9bab0")*(.62+.60*noise(w, h, 6, 1233, 3))[..., None]*np.ones((h, w, 3))
+    page = page*(1-.5*(1-old)[..., None])+rgb("6f746e")*.5*(1-old)[..., None]
+    copper = smooth(.52, .74, noise(w, h, 32, 1234, 4))*np.exp(-((down-.10)/.22)**2)
+    page = page*(1-.55*copper[..., None])+rgb("5f8f85")*(.6+.6*noise(w, h, 9, 1235))[..., None]*.55*copper[..., None]
+    lip = np.clip(body-nd.shift(body, (0, 1.6)), 0, 1)
+    page *= (1-.30*lip)[..., None]
+    cover = np.clip(np.maximum(.95*body*(.55+.45*old), .20*halo), 0, 1)*smooth(0, 5, border(w, h))
+    return np.rot90(np.clip(page, 0, 1)), np.rot90(cover)
+
+
+def rag():
+    """Glass cloth from the canteen, a millimetre to the pixel: blue stripes along both
+    sides, washed grey, and one corner bleached stiff where it has mopped up acid."""
+    x, y, w, h = CELLS["rag"]
+    v, u = np.mgrid[0:h, 0:w].astype(float)
+    r = np.random.default_rng(1301)
+    warp = nd.gaussian_filter1d(r.standard_normal((h, w)), 5, axis=1)
+    weft = nd.gaussian_filter1d(r.standard_normal((h, w)), 5, axis=0)
+    weave = .5*warp/warp.std()+.5*weft/weft.std()
+    plain = ((u.astype(int)+v.astype(int)) % 2)*2.-1.
+    base = rgb("8c8a7e")*np.ones((h, w, 3))*(1+.05*weave+.05*plain)[..., None]
+    stripe = np.zeros((h, w))
+    for c, half in ((14, 4), (24, 1.6), (h-15, 4), (h-25, 1.6), (h/2, 1.4)): stripe = np.maximum(stripe, smooth(half+.8, half-.8, abs(v-c)))
+    base = base*(1-.62*stripe[..., None])+rgb("44525e")*(1+.07*weave)[..., None]*.62*stripe[..., None]
+    # Grease and rust from the hands it was meant for.
+    dirt_ = smooth(.42, .74, noise(w, h, 62, 1302, 5))
+    base = base*(1-.50*dirt_[..., None])+rgb("4a4338")*.50*dirt_[..., None]
+    spots = smooth(.56, .86, noise(w, h, 19, 1303, 4))
+    base = base*(1-.42*spots[..., None])+rgb("4b3a2c")*.42*spots[..., None]
+    # One end has been in it: bleached, stiff and eaten.
+    far = np.hypot((u-w*.94)/70., (v-h*.80)/52.)+.45*(noise(w, h, 44, 1304, 4)-.5)
+    pale, tide = smooth(1.05, .72, far), np.exp(-((far-1.02)/.07)**2)
+    base = base*(1-.72*pale[..., None])+rgb("b8b6a6")*(1+.05*weave)[..., None]*.72*pale[..., None]
+    base = base*(1-.40*tide[..., None])+rgb("5c4a30")*.40*tide[..., None]
+    # Hem along the short ends, sewn twice.
+    hem = smooth(9, 8, np.minimum(u, w-1-u))
+    base *= (1-.10*hem-.28*np.exp(-((np.minimum(u, w-1-u)-7.5)/.7)**2)*((v.astype(int) % 4) < 2))[..., None]
+    return np.clip(base, 0, 1), np.ones((h, w))
 
 
 def blister():
@@ -681,16 +705,6 @@ def blister():
     rust = smooth(.6, .8, noise(w, h, 34, 995))*lost
     page = page*(1-.45*rust[..., None])+rgb("4a3322")*.45*rust[..., None]
     return np.clip(page, 0, 1), np.clip(np.maximum.reduce([.93*lost, .55*lip, .30*bubble]), 0, 1)*smooth(0, 8, border(w, h))
-
-
-def crust():
-    """Loose salt along the back edge of a shelf."""
-    x, y, w, h = CELLS["crust"]
-    v, u = np.mgrid[0:h, 0:w].astype(float)
-    bed = np.exp(-(np.maximum(0, abs(v-h*.5)-6)/(h*.16))**2)*(.35+noise(w, h, 70, 997))
-    grain = smooth(.60, .74, noise(w, h, 7, 998, 4)*.6+.42*bed)
-    page = rgb("a9a898")*(.55+.6*noise(w, h, 5, 999, 2))[..., None]
-    return np.clip(page, 0, 1), np.clip(.9*grain, 0, 1)*smooth(0, 8, border(w, h))
 
 
 def strip_card(i):
@@ -727,8 +741,7 @@ def equipment():
     out |= {f"cell_{i}": cell_label(i) for i in range(4)} | {f"digit_{n}": digit(n) for n in range(1, 9)} | {f"strip_{i}": strip_card(i) for i in range(4)}
     out |= {"volts": meter("volts", "VOLTS D.C.", 60, 47.5, 911), "amps": meter("amps", "AMPERES", 50, 6., 921), "check": check(), "drawing": drawing(),
             "ring_a": ring_mark("ring_a", 931, .35), "ring_b": ring_mark("ring_b", 938, .15), "burn_a": burn("burn_a", 941), "burn_b": burn("burn_b", 947),
-            "acid_a": acid("acid_a", 951, "8f8b78"), "acid_b": acid("acid_b", 955, "7f9086"), "blister": blister(), "crust": crust(),
-            "run_a": crept("run_a", 1001, "b5b4a4"), "run_b": crept("run_b", 1012, "a9aca0"), "run_c": crept("run_c", 1023, "93a89c"), "tape_b": masked(),
+            "acid_a": acid("acid_a", 951, "8f8b78"), "acid_b": acid("acid_b", 955, "7f9086"), "blister": blister(), "leak": leak(), "rag": rag(), "tape_b": masked(),
             "news": news(), "lid_a": lid("lid_a", 1101), "lid_b": lid("lid_b", 1130), "keyed": keyed(), "knock": knock(), "heels": heels(),
             "keep_clear": plate("keep_clear", "KEEP CLEAR", "b4a988", "1f211d", 471, 66, (7, 3, 3.4), .9)}
     return out

@@ -15,12 +15,30 @@ uniform vec2 pin = vec2(.546,-1.42);
 
 const vec3 STOVED = vec3(.1120,.1180,.1100);	// Its own colour, linear.
 const vec3 KEPT = vec3(1.10,1.24,1.44);		// The side of the cabinet has not yellowed.
+// The bottle on the top shelf: foot of the hydrometer in it, and which way that leans.
+const vec3 FLOAT_AT = vec3(2.077,.966,7.743);
+const vec3 FLOAT_UP = vec3(-.1220,.9902,-.0692);
+// The west side of the meter cabinet, where the hand lamp hangs.
+const float CABINET = 3.382;
 varying vec3 part;
 varying vec3 part_face;
+
+// What stands behind clear glass on that hook: the cabinet or the wall beside it.
+vec3 behind(vec3 p, vec3 way) {
+	float side = way.x>.02 ? (CABINET-p.x)/way.x : 9.;
+	float wall = way.z<-.02 ? (WING_WALLS.y-p.z)/way.z : 9.;
+	float far = min(side,wall);
+	if (far<0. || far>4.) return vec3(0.);
+	vec3 at = p+way*far, n = side<wall ? vec3(-1.,0.,0.) : vec3(0.,0.,1.);
+	return room_lit(at,n,n,n).falling*(side<wall ? vec3(.075,.094,.088) : vec3(.300,.272,.200));
+}
 
 void vertex() {
 	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
+	// Nickel only stands on the face of the board, half inside the dark cells of
+	// the volume behind it. Let it take its light from in front.
+	if (floor(UV.y+.5)==2.) room_position.x -= .034;
 	part = VERTEX;
 	part_face = NORMAL;
 }
@@ -37,7 +55,7 @@ void fragment() {
 	float arris = wing_arris(COLOR.a);
 	float rough = UV2.x, metal = UV2.y, cavity = 1.;
 	vec2 slope = vec2(0.);
-	vec3 albedo;
+	vec3 albedo, glow = vec3(0.);
 	// Dust comes down for thirty-six years and nobody wipes up there.
 	float ledge = smoothstep(.55,.95,room_normal.y)*(1.-smoothstep(.35,1.05,arris));
 	if (kind==1. || kind==5. || kind==6. || kind==8.) {
@@ -78,6 +96,71 @@ void fragment() {
 			metal = .25+.70*bare;
 		}
 		cavity = shape.a;
+	} else if (kind==2.) {
+		// Nickel on brass. Sleeves keep it bright, the brass comes through on the edges
+		// and a brown film sits where no sleeve gets to.
+		vec4 worn = textureGrad(brass,at*3.125,dx*3.125,dy*3.125);
+		float film = clamp((1.-dot(COLOR.rgb,vec3(.42)))*1.4+.55*(worn.a-.45),0.,1.);
+		albedo = mix(stock*1.06,vec3(.52,.37,.19),.42*smoothstep(.55,1.,arris+.4*(worn.a-.5)));
+		albedo = mix(albedo,vec3(.110,.082,.050),.60*film);
+		rough = rough+.26*film+.05*pores.w;
+		metal = mix(metal,.55,film);
+		slope = pores.xy*.02;
+	} else if (kind==10.) {
+		// Hard rubber. It was black once. Light, dust and acid mist have turned it grey
+		// from the outside in, most of all on top, under the rim and at the foot. Pitch is
+		// the glossy one: it was poured hot round the lids and has skinned over ever since.
+		float pitch = step(rough,.25);
+		vec4 worn = textureGrad(brass,at*1.3,dx*1.3,dy*1.3);
+		vec4 veil = textureGrad(grit,at*vec2(.93,.37),dx*vec2(.93,.37),dy*vec2(.93,.37));
+		float up = p.y-(p.y>.545 ? .549 : .142);
+		float top = smoothstep(.6,.95,room_normal.y);
+		float bloom = (.34+.62*smoothstep(.13,.30,up)+.34*smoothstep(.06,.0,up))*smoothstep(.16,.80,.55*veil.z+.55*worn.a+.10*pores.z);
+		bloom = clamp(bloom*(1.-pitch),0.,1.);
+		albedo = mix(stock*(1.+.3*pores.z)*mix(2.6,1.,pitch),mix(vec3(.196,.205,.200),vec3(.268,.282,.276),top),(.62+.20*top)*bloom);
+		albedo = mix(albedo,vec3(.205,.204,.190),.50*smoothstep(.35,1.,arris)*(1.-pitch));
+		rough = mix(rough+.22*bloom+.06*pores.w,rough+.16*smoothstep(.35,.75,worn.a)+.04*pores.z,pitch);
+		slope = pores.xy*.03;
+		ledge *= pitch>.5 ? .35 : .55;
+		metal = 0.;
+	} else if (kind==11.) {
+		// Glass. It is dark in the middle, where one looks through both walls into the
+		// dark behind it, and what light there is gathers in the rim and in the heel.
+		vec3 n = normalize(room_normal), v = normalize(CAMERA_POSITION_WORLD-p);
+		float rim = 1.-abs(dot(n,v));
+		vec2 round_ = normalize(n.xz+vec2(1e-5,0.));
+		float mid = dot(round_,normalize(v.xz));
+		vec3 through = stock*(.10+1.25*rim*rim*rim+.35*smoothstep(.62,.80,rim)-.40*smoothstep(.88,1.,rim));
+		if (p.z>7.) {
+			// Water up to a third. The hydrometer stands in it.
+			float up = p.y-.956;
+			through *= mix(1.,1.55,smoothstep(.0610,.0600,up))*(1.+1.2*exp(-up/.006));
+			through += stock*.50*room_bell((up-.0605)/.0011);
+			vec3 away = cross(FLOAT_UP,v);
+			float off = abs(dot(p-FLOAT_AT,away))/max(length(away),.05);
+			through += stock*(.42*smoothstep(.0088,.0070,off)-.24*smoothstep(.0062,.0045,off))*smoothstep(.120,.112,up);
+		} else {
+			// The lamp on its hook: a glass foot in the neck and a wire on two hooks.
+			float up = p.y-1.298;
+			float foot = smoothstep(.972,.996,mid)*smoothstep(.036,.030,up);
+			float wire = smoothstep(.93,.97,mid)*room_bell((up-.0450+.006*mid)/.0011)+smoothstep(.0045,.002,abs(sqrt(max(1.-mid*mid,0.))-.22+.10*smoothstep(.030,.045,up)))*step(.028,up)*step(up,.0450);
+			through = .30*through+vec3(.23,.23,.21)*foot+vec3(.20,.19,.17)*wire;
+			glow = behind(p,-v)*(.90-.72*smoothstep(.70,.98,rim))*(1.-.6*foot)*(1.-.8*min(wire,1.));
+		}
+		glow += max(through,vec3(0.))*(wing_power.x*.0021+wing_power.y*.00006);
+		albedo = stock*.03;
+		rough = .09+.10*smoothstep(.55,.95,textureGrad(grit,at*2.1,dx*2.1,dy*2.1).z)+.03*pores.w;
+		metal = 0.;
+	} else if (kind==12.) {
+		// Vitreous enamel, fired twice. It only goes where it was knocked, and then down
+		// to the black iron.
+		vec4 worn = textureGrad(brass,at*2.7,dx*2.7,dy*2.7);
+		float chip = smoothstep(.66,.73,.52*arris+.70*worn.a+.05*pores.z);
+		albedo = stock*mix(vec3(1.),vec3(.80,.72,.58),.35*smoothstep(.45,.75,worn.a));
+		albedo = mix(albedo,vec3(.016,.013,.011),chip);
+		rough = mix(rough+.10*smoothstep(.5,.8,worn.a)+.03*pores.w,.72,chip);
+		slope = pores.xy*.02;
+		metal = 0.;
 	} else if (kind==3. || kind==4.) {
 		// Rubber, plastic and cloth go grey with dust. Card goes brown at the edges.
 		float soil = .5+.5*pores.z;
@@ -135,10 +218,10 @@ void fragment() {
 		cavity = shape.a;
 	}
 	float dust = ledge*(.62+.25*pores.z)*smoothstep(.4,1.9,p.y);
-	albedo = mix(albedo,vec3(.082,.074,.060),clamp(dust,0.,.85));
+	albedo = mix(albedo,vec3(.118,.111,.096),clamp(dust,0.,.85));
 	rough = mix(rough,.95,dust);
 	metal *= 1.-dust;
 	vec3 n = normalize(MODEL_NORMAL_MATRIX*wing_bump(f,slope*(1.-.6*dust)));
 	NORMAL = mat3(VIEW_MATRIX)*n;
-	ROOM_SURFACE(albedo,clamp(rough,.14,.97),metal,cavity,vec3(0.))
+	ROOM_SURFACE(albedo,clamp(rough,.09,.97),metal,cavity,glow)
 }

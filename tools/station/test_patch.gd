@@ -214,5 +214,79 @@ func _run() -> void:
 	check(_aim(Vector3(2.314,1.51,1.872),Vector3(3.51,1.04,1.99))!="manual","Hidden manual still captures interaction.")
 	room.sync(state)
 	check(room.service.visible and room._partition.collision_layer==0,"The utility wing did not restore.")
+	await _behind_her()
 	print("Line room test: ",actions.size()," actions. Total failures: ",failures)
 	quit(1 if failures else 0)
+
+class Night:
+	var state := {"campaign":true,"chapter":5}
+	var ending := ""
+
+# How much of the doorway both panes of the board hold.
+func _held() -> float:
+	var edge: float = board._led.material_override.get_shader_parameter("leaf_edge")
+	for glass in [board._check_display.material_override,board._surface[board._mat.board]]:
+		check(is_equal_approx(glass.get_shader_parameter("leaf_edge"),edge),"The panes hold different doors.")
+	return clampf((edge-5.18)/.9,0.,1.)
+
+# How much of it the door itself leaves, seen from where the glass sees it.
+func _left() -> float:
+	var free := 0
+	for i in 90:
+		var far := Vector3(1.056,1.2,5.185+i*.01)
+		var ray := PhysicsRayQueryParameters3D.create(Vector3(5.889,1.2,6.01).lerp(far,.6),far)
+		if player.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(): free += 1
+	return free/90.
+
+func _walk(path: Array) -> bool:
+	for i in path.size()-1:
+		if player.test_move(Transform3D(Basis.IDENTITY,path[i]),path[i+1]-path[i]): return false
+	return true
+
+# The door behind whoever works the board comes to stand half way closed, once and
+# unseen. The glass tells the truth about it, and nobody is shut in.
+func _behind_her() -> void:
+	var director = load("res://director.gd").new()
+	var night := Night.new()
+	var here := Vector3(3.05,0.,5.9)
+	var visit := func(free := true) -> bool:
+		director.ajar(night,player,false,free)
+		director.ajar(night,player,true,free)
+		return director.memory.has("ajar")
+	player.position = here
+	room.enter(player.camera)
+	night.state.chapter = 4
+	for i in 4: check(not visit.call(),"The door moved in an early night.")
+	director.restore()
+	night.state.chapter = 5
+	for i in 2: check(not visit.call(),"The door moved before her third time at the board.")
+	check(not visit.call(false),"The door moved during a call.")
+	director.memory.hold = 3.
+	check(not visit.call(),"The door moved during another trace.")
+	director.memory.hold = 0.
+	player.position = Vector3(1.9,0.,5.5)
+	check(not visit.call(),"The door moved within her reach.")
+	player.position = here
+	var east: Transform3D = player.camera.global_transform
+	player.camera.look_at(Vector3(1.5,1.1,5.7))
+	check(not visit.call(),"The door moved before her eyes.")
+	player.camera.global_transform = east
+	director.ajar(night,player,true,true)
+	check(not director.memory.has("ajar"),"The door moved while she stood at the board.")
+	check(visit.call() and director.memory.hold>9.,"The door never moves.")
+	var saved = load("res://director.gd").new()
+	saved.restore(director.memory)
+	check(saved.memory.has("ajar"),"A saved night forgot the door.")
+	room.leave()
+	var way := [Vector3(0.,.01,5.63),Vector3(1.15,.01,5.46),Vector3(2.15,.01,5.3),here+Vector3(0.,.01,0.)]
+	var back := way.duplicate()
+	back.reverse()
+	var shares := []
+	for memory in [{},director.memory,{}]:
+		state.director_memory = memory
+		room.sync(state)
+		for i in 2: await physics_frame
+		shares.append(_held())
+		check(absf(_held()-_left())<.05,"The glass holds another door than the one behind her.")
+		check(_walk(way) and _walk(back),"The door of the line room is in the way.")
+	check(shares[0]>.9 and absf(shares[1]/shares[0]-.5)<.02 and shares[2]==shares[0],"The door is not half way closed.")

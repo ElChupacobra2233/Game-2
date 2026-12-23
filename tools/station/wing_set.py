@@ -582,6 +582,9 @@ def hood():
         cap = plate([(-z, y) for z, y in end] if s > 0 else [(z, y) for z, y in end], .0014, .0006)
         fx.add("hood", cap.turn("y", 90*s).move(x, 0, 0).kept(.3))
         fx.add("stoved", plate([(z, y) for z, y in end] if s > 0 else [(-z, y) for z, y in end], .0008, .0003).turn("y", -90*s).move(x, 0, 0).shade(.85))
+    # The lower edges are rolled over a wire. The room sees that roll as a line
+    # between the black of the back and the white inside.
+    for z in (front+.0012, back-.0012): fx.add("hood", tube(np.array([(x, 2.1662, z) for x in cuts.tolist()+[x1]][::-1]+[(x0, 2.1662, z)]), .0036, n=10, e=.55).warp(knock).shade(1.15))
     lx, ly = plan.LAMP_AT
     out = cx-lx
     fx.add("stoved", box(x1-x0-.02, .0140, .0300, .0020).move(0, 2.2750, -.0110))
@@ -652,16 +655,16 @@ def mats():
     """Ribbed rubber before the board and before the console."""
     fx = Fixture("mats")
 
-    def mat(cx, cz, w, d, seed, curl=None, thick=.0070):
+    def mat(cx, cz, w, d, seed, curl=None, thick=.0100):
         nx, nz = 16, 18
-        a = np.concatenate([[0, .006, .020], np.linspace(.06, .94, nx), [.980, .994, 1]])
-        b = np.concatenate([[0, .004, .012], np.linspace(.04, .96, nz), [.988, .996, 1]])
+        lines = lambda long, n: np.concatenate([[0, .0045/long, .0110/long, .0170/long], np.linspace(.05, .95, n), [1-.0170/long, 1-.0110/long, 1-.0045/long, 1]])
+        a, b = lines(w, nx), lines(d, nz)
         wave = lumps(seed, .6)
 
         def f(u, v):
             x, z = (u-.5)*w, (.5-v)*d
             rim = np.minimum(np.minimum(u, 1-u)*w, np.minimum(v, 1-v)*d)
-            y = thick*np.sqrt(np.clip(1-(1-np.clip(rim/.012, 0, 1))**2, 0, 1))+.0012*(1+wave(np.stack([x, 0*x, z], -1)))*smooth(0, .05, rim)
+            y = thick*(1-(1-np.clip(rim/.014, 0, 1))**1.7)+.0012*(1+wave(np.stack([x, 0*x, z], -1)))*smooth(0, .05, rim)
             if curl:
                 sx, sz, r, up = curl
                 k = np.maximum(0, 1-np.hypot(x-sx*w/2, z-sz*d/2)/r)
@@ -802,7 +805,7 @@ STANDS = ((1.08, 4.42), (.72, 1.86), (4.12, 7.92)), ((-.89, 1.08), (.72, 2.76), 
 # The part of the floor that is free, away from the door leaf.
 FREE = (1.30, 4.20), (4.95, 7.30)
 # Keys, counters and plugs move, and the light is traced from the lamps: they stay whole.
-WHOLE = {"board", "plug", "jewel", "striplight", "hood", "emergency"}
+WHOLE = {"board", "plug", "jewel", "striplight", "hood", "emergency", "door"}
 # Paper and dirt are drawn from both sides, and what lies behind them shows through.
 SHEER = {"prints", "cobweb"}
 

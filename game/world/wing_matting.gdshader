@@ -29,7 +29,7 @@ void fragment() {
 	float edge = min(UV.x,UV.y);
 	float plain = 1.-smoothstep(.040,.046,edge);		// The border is smooth.
 	float phase = lie.y/RIB;
-	float seen = (1.-smoothstep(.30,.85,step_))*(1.-plain);
+	float seen = (1.-smoothstep(.14,.42,step_))*(1.-plain);		// Before they swim.
 	float wave = cos(phase*6.2831853);
 	float groove = mix(.42,smoothstep(.10,-.62,wave),seen);
 	// Every groove has its own dirt, and streaks of it.
@@ -44,15 +44,19 @@ void fragment() {
 	// Heels have dragged grey lines over it, all of them from one place.
 	float drag = smoothstep(.72,.95,streak.x*.5+.5)*smoothstep(.25,.7,trod)*(1.-groove)*seen;
 	albedo = mix(albedo,vec3(.070,.064,.054),.55*drag);
-	// Yellow was painted along the edge in the eighties. Heels have had most of it.
+	// Yellow was painted along the edge in the eighties. Heels have had nearly all of it.
 	float line = smoothstep(.0015,.003,edge)*(1.-smoothstep(.030,.034,edge+.004*(torn.r-.5)));
 	// Long stretches are gone where feet turn. Elsewhere it is only thin.
-	float held = .72-.70*trod+.44*broad.z;
+	float held = .27-.55*trod+.62*broad.z;
 	float kept = 1.-smoothstep(held,held+.16,pow(torn.b,.16667)*.55+.24+.16*pores.z);
 	line *= kept;
 	float black = smoothstep(.35,.85,torn.g+.5*trod+.3*broad.y);
-	albedo = mix(albedo,YELLOW*(.55+.5*torn.r)*mix(1.,.45,max(.7*dust,black)),line);
+	albedo = mix(albedo,YELLOW*(.42+.4*torn.r)*mix(1.,.45,max(.8*dust,black)),line);
 	rough = mix(rough,.60+.25*dust,line);
+	// The edge is cut at a slant and rubbed bare. It is the only place with a gloss.
+	float slant = 1.-smoothstep(.010,.016,edge);
+	albedo = mix(albedo,RUBBER*1.4,.72*slant);
+	rough = mix(rough,.46+.10*pores.w,.7*slant);
 	float steep = -sin(phase*6.2831853)*seen*.50;
 	vec3 lean = runner ? vec3(1.,0.,0.) : vec3(0.,0.,1.);
 	vec3 n = normalize(g-lean*steep*sign(g.y)+vec3(pores.x,0.,-pores.y)*.10);

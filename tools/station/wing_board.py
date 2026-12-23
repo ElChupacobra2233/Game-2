@@ -51,7 +51,7 @@ PLATES = {
 }
 # Two of them came later, with the colours the other way round.
 PALE = ("help", "release")
-SCREWS = [(s*1.009, -.546+.273*i) for s in (-1, 1) for i in range(5)]+[(-.961+.961*i, s*.572) for s in (-1, 1) for i in range(3)]
+SCREWS = [(a*1.030, b*.2885) for a in (-1, 1) for b in (-2, -1, 0, 1, 2)]+[(a*.515, b*.578) for b in (-1, 1) for a in (-1, 0, 1)]
 # Figures of the counters lie under the glass of the display line, where nobody
 # sees them: 0 to 9 and a dash.
 FIGURES = (-.930, -.489, .0800, .0750)				# Left, foot, pitch, height.
@@ -119,7 +119,7 @@ def panel():
     # Smoke and grease have browned it, most of all high up.
     brown = .20+.30*smooth(-.2, .6, gy)*cloud
     paint = paint*(1-brown[..., None])+paint*rgb("c3a57a")*1.18*brown[..., None]
-    rough = .43+.10*(fine-.5)
+    rough = .37+.10*(fine-.5)
     # Things that sit on the panel collect dirt all round, and dust on top.
     solid = np.full((h, w), 9.)
     for x0, y0, x1, y1, _ in PLATES.values(): solid = np.minimum(solid, far((x0+x1)/2, (y0+y1)/2, (x1-x0)/2, (y1-y0)/2))
@@ -180,7 +180,9 @@ def panel():
     paint *= (1+.10*ghost)[..., None]
     face.colour[:], face.rough[:] = paint, np.clip(rough, .2, .9)
     face.metal[:] = np.clip(metal-.7*rust, 0, 1)
-    face.depth[:] = -.00016*primer-.00010*steel-.00022*fresh-.00008*long_
+    # The sheet steel under it is not quite flat, and the lamp breaks up over it.
+    wave = noise(w, h, 74, 51, 2)-.5+1.1*(noise(w, h, 210, 52, 2)-.5)
+    face.depth[:] = .0022*wave-.00016*primer-.00010*steel-.00022*fresh-.00008*long_
     face.kind[:] = 1-np.clip(primer+metal, 0, 1)
 
 
@@ -212,7 +214,7 @@ def designation(x0, x1, y, number, name, seed, chip=None):
     """Card in its holder: lettered with a pen along a template, under celluloid."""
     y0, y1 = y-.040, y+.040
     at, n, m = window(x0, y0, x1, y1)
-    page = paper(n, m, ("d2c6a2", "cbbf9d", "d6caa8")[seed % 3], seed, .50, 1+seed % 2)
+    page = paper(n, m, ("cfc9b8", "c8c2b0", "d3cdbd")[seed % 3], seed, .36, 1+seed % 2)
     tall = .0290 if chip else .0330
     pen = [(name, .067*S if chip else .098*S, m*.5+tall*S/2, tall*S, tall*.152*S)]
     if chip: pass
@@ -237,18 +239,18 @@ def designation(x0, x1, y, number, name, seed, chip=None):
         page *= (1-.35*np.exp(-(np.maximum(abs(u-b), 0)/1.2)**2))[..., None]
     else:
         page *= (1-.55*smooth(1.6, .6, abs(u-.0830*S))*(v > .012*S)*(v < m-.012*S))[..., None]
-    # The celluloid has gone yellow, has been wiped with a sleeve and has lifted at an end.
+    # The celluloid has gone dull, has been wiped with a sleeve and has lifted at an end.
     r = np.random.default_rng(seed+50)
     wiped = nd.gaussian_filter(r.standard_normal((m, n)), (.6, 22))
     wiped = smooth(1.6, 3.4, wiped/wiped.std())
-    page = page*np.array([.97, .93, .80])
+    page = page*np.array([.98, .96, .89])
     haze = .05+.10*smooth(.4, .8, noise(n, m, 70, seed+9))+.10*wiped
     edge = np.minimum(np.minimum(u, n-1-u), np.minimum(v, m-1-v)).astype(float)
     haze += .25*np.exp(-edge/3.)
-    page = page*(1-haze[..., None])+rgb("8d7c57")*.80*haze[..., None]
+    page = page*(1-haze[..., None])+rgb("857a62")*.80*haze[..., None]
     page *= (1-.35*np.exp(-edge/1.6))[..., None]
     prints = smooth(.62, .74, noise(n, m, 34, seed+12, 3))
-    put(at, np.clip(page, 0, 1), np.clip(.15+.22*haze+.10*prints+.25*wiped, .1, .8))
+    put(at, np.clip(page, 0, 1), np.clip(.54+.10*haze-.06*prints+.12*wiped, .1, .8))
 
 
 def keycap(x, y, wide, high, text, size, seed, ground, letters, worn, stroke=.17):
@@ -265,6 +267,44 @@ def keycap(x, y, wide, high, text, size, seed, ground, letters, worn, stroke=.17
     held = cut*(1-worn*middle*smooth(.40, .75, noise(n, m, 18, seed+5, 4)))
     page = page*(1-held[..., None])+rgb(letters)*(.85+.3*(fine-.5))[..., None]*held[..., None]
     put(at, np.clip(page, 0, 1), np.clip(.40-.17*middle+.30*grime+.18*cut, .16, .9), -.0004*cut)
+
+
+# Which cord has hung where, and for how long: from the origin, to the return.
+HUNG = ((0, 0, 1.), (1, 2, .85), (3, 3, .80), (4, 4, .42), (2, 1, .34), (5, 5, .55), (0, 2, .22))
+
+
+def hang(src, dst):
+    """The lowest cords rest on the plate. This is where one of them lies, on the
+    curve that patch_board.gd hangs it from."""
+    a, b = np.array([-SOCKET, ROWS[src]]), np.array([SOCKET, ROWS[dst]])
+    bow = np.array([.057, -.158-.013*src])
+    t = np.linspace(0, 1, 60)[:, None]
+    while bow[1] < -.040 and ((1-t)**3*a+3*(1-t)**2*t*(a+bow)+3*(1-t)*t*t*(b+bow*[-1, 1])+t**3*b)[:, 1].min() < -.392: bow[1] += .006
+    return (1-t)**3*a+3*(1-t)**2*t*(a+bow)+3*(1-t)*t*t*(b+bow*[-1, 1])+t**3*b
+
+
+def rubbing(n, m):
+    """Where cords have swung against the plate for thirty-six years: bundles of
+    broken arcs, dense where they touch and thin above and below."""
+    x0, y0, x1, y1 = FIELD
+    r = np.random.default_rng(407)
+    zoom = 3
+    total = np.zeros((m, n))
+    for src, dst, much in HUNG:
+        line = hang(src, dst)
+        page = Image.new("L", (n*zoom, m*zoom), 0)
+        d = ImageDraw.Draw(page)
+        for _ in range(int(44*much)+10):
+            # A plug that is let go of swings, and its cord goes up at both ends.
+            off = r.normal(0, .0060)+abs(r.normal(0, .0060))*(r.random() < .3)
+            tip = r.normal(0, .010)
+            t = np.linspace(-.5, .5, len(line))
+            way = line+np.stack([0*t, off+tip*t+.020*off/.006*t*t*.25], 1)
+            a = r.integers(0, len(line)-14); b = min(len(line), a+int(abs(r.normal(20, 13)))+5)
+            pts = [((x-x0)*S*zoom, (y1-y)*S*zoom) for x, y in way[a:b]]
+            d.line(pts, int(255*r.uniform(.10, .62)), max(1, round(r.uniform(.0004, .0016)*S*zoom)), joint="curve")
+        total = np.maximum(total, total*.6+much*np.asarray(page.resize((n, m), Image.BOX), float)/255)
+    return np.clip(total, 0, 1)
 
 
 def field():
@@ -284,19 +324,17 @@ def field():
     cut = np.asarray(mask.resize((n, m), Image.BOX), float)/255
     fade = 1-.45*smooth(.45, .75, noise(n, m, 60, 403, 4))
     page = page*(1-cut[..., None])+rgb("9b8f70")*(cut*fade)[..., None]+page*(cut*(1-fade))[..., None]
-    # The cords have hung against it and polished it where they swing.
-    v, u = np.mgrid[0:m, 0:n]
-    swing = noise(n, m, 150, 404)
-    r = np.random.default_rng(405)
-    combed = nd.gaussian_filter(r.standard_normal((m, n)), (1.0, 18))
-    polish = smooth(.45, .8, swing)*smooth(.6, 2.2, combed/combed.std())*.5
-    page = page*(1-.35*polish[..., None])+rgb("6b6759")*.35*polish[..., None]
     dust = .10+.16*smooth(.40, .8, noise(n, m, 90, 406))
-    page = page*(1-dust[..., None])+rgb("6e634c")*.62*dust[..., None]
+    page = page*(1-dust[..., None])+rgb("6b6557")*.62*dust[..., None]
+    # The cords hang against it. They have taken the tops off the wrinkles.
+    v, u = np.mgrid[0:m, 0:n]
+    arcs = rubbing(n, m)*(.62+.6*noise(n, m, 36, 408, 4))
+    polish = np.clip(1.25*nd.gaussian_filter(arcs, 5.)+.55*arcs, 0, 1)
+    page = page*(1-.62*arcs[..., None])+rgb("8c8674")*(.8+.4*fine)[..., None]*.62*arcs[..., None]
     edge = border(n, m)
     bare = smooth(.55, .8, np.exp(-edge/3.)+.45*(fine-.5))
     page = page*(1-bare[..., None])+rgb("8b8a80")*.8*bare[..., None]
-    put(at, np.clip(page, 0, 1), np.clip(.62-.25*polish+.15*dust-.2*bare, .25, .9), -.0004*cut, bare*.8, .5*(1-bare)*(1-cut))
+    put(at, np.clip(page, 0, 1), np.clip(.62-.24*polish+.15*dust-.2*bare, .25, .9), -.0004*cut, bare*.8, .5*(1-bare)*(1-cut)*(1-.55*polish))
 
 
 def bezel(x0, y0, x1, y1, t, seed, tint="1b1b19", rough=.42):
@@ -326,33 +364,32 @@ def figures():
 
 
 def hammer():
-    """Hammered enamel: the paint draws together into shallow domes with flakes in them."""
+    """Hammered enamel: round, shallow dimples with a soft rim, no two of one size,
+    that touch and run into one another. Slopes are a share of .62."""
     n = 256
     r = np.random.default_rng(77)
-    cell = 11
-    pts = []
-    for j in range(n//cell):
-        for i in range(n//cell): pts.append(((i+.5+r.uniform(-.42, .42))*n/(n//cell), (j+.5+r.uniform(-.42, .42))*n/(n//cell)))
-    pts = np.array(pts)
+    pts, count = np.zeros((2400, 3)), 0
+    for q in r.uniform((0, 0, 5.2), (n, n, 7.6), (26000, 3)):
+        off = abs(pts[:count, :2]-q[:2])
+        if (np.hypot(*np.minimum(off, n-off).T) > .48*(pts[:count, 2]+q[2])).all(): pts[count] = q; count += 1
     y, x = np.mgrid[0:n, 0:n]
-    near = np.full((n, n), 1e9); second = near.copy(); who = np.zeros((n, n), int)
-    for k, (px, py) in enumerate(pts):
+    deep, tone = np.zeros((n, n)), np.zeros((n, n))
+    for px, py, size in pts[:count]:
         dx, dy = abs(x-px), abs(y-py)
-        d = np.hypot(np.minimum(dx, n-dx), np.minimum(dy, n-dy))
-        closer = d < near
-        second = np.where(closer, near, np.minimum(second, d)); who = np.where(closer, k, who); near = np.where(closer, d, near)
-    seam = second-near
-    dome = np.sqrt(np.clip(seam/7., 0, 1))
-    dome = nd.gaussian_filter(dome, .7, mode="wrap")
-    ly, lx = np.gradient(np.pad(dome, 2, mode="wrap"))
-    ly, lx = ly[2:-2, 2:-2], lx[2:-2, 2:-2]
-    tone = r.uniform(.25, .75, len(pts))[who]*.5+.5*np.clip(dome, 0, 1)*.8
-    tone += .10*nd.gaussian_filter(r.standard_normal((n, n)), .6, mode="wrap")
+        d = np.hypot(np.minimum(dx, n-dx), np.minimum(dy, n-dy))/(.56*size)
+        bowl = np.exp(-d**2*1.25)
+        deep += bowl*size*r.uniform(.75, 1.1); tone += bowl*r.uniform(-1, 1)
+    deep = nd.gaussian_filter(deep, .5, mode="wrap")
+    ly, lx = (nd.sobel(deep, axis=k, mode="wrap")/8 for k in (0, 1))
+    # Mean slope of the walls of a dimple is about one in eight.
+    k = .5*.135/.62/np.sqrt((lx**2+ly**2).mean())
+    lx, ly = -lx*k, -ly*k
+    tone = .5+.16*tone+.10*(nd.gaussian_filter(r.standard_normal((n, n)), .7, mode="wrap")/.4)*.5
     # Wrinkle: a net of fine folds.
     a, b = (nd.gaussian_filter(r.standard_normal((n, n)), s, mode="wrap") for s in (1.5, 4.))
     fold = 1-abs(a/a.std()+.4*b/b.std())
     fold = np.clip(.5+.35*fold, 0, 1)
-    sheet = np.stack([.5-lx*1.15, .5+ly*1.15, np.clip(tone, 0, 1), fold], -1)
+    sheet = np.stack([.5-lx, .5+ly, np.clip(tone, 0, 1), fold], -1)
     Image.fromarray((np.clip(sheet, 0, 1)*255+.5).astype("u1"), "RGBA").save(OUT/"wing_hammer.png", optimize=True)
 
 
@@ -381,8 +418,8 @@ def build():
         designation(*CARDS[0], y, str(i+1), ORIGINS[i], 500+7*i, COLORS[i])
         designation(*CARDS[1], y, "0"+str(i+1), RETURNS[i], 560+7*i)
         for x, seed in ((TEST, 0), (CUT, 40)): bezel(x-KEY[0]/2-.0015, y-KEY[1]/2-.0015, x+KEY[0]/2+.0015, y+KEY[1]/2+.0015, .0085, 320+seed+i)
-        keycap(TEST, y, *KEY, "TEST", .0255, 700+9*i, "c9bd98", "1c1a17", .45)
-        keycap(CUT, y, *KEY, "CUT", .0270, 760+9*i, "24211d", "d0c39c", .40)
+        keycap(TEST, y, *KEY, "TEST", .0255, 700+9*i, "c6c0af", "1c1a17", .45)
+        keycap(CUT, y, *KEY, "CUT", .0270, 760+9*i, "24221f", "cfc7b0", .40)
         x, wide, high = COUNTER
         bezel(x-wide/2, y-high/2, x+wide/2, y+high/2, .0085, 360+i)
     bezel(BACK[0]-BACK_KEY[0]/2-.0015, BACK[1]-BACK_KEY[1]/2-.0015, BACK[0]+BACK_KEY[0]/2+.0015, BACK[1]+BACK_KEY[1]/2+.0015, .0100, 390)

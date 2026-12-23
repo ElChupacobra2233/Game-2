@@ -54,6 +54,21 @@ def stud(r, h, n=7):
     return lathe([(r, 0, 0), (r*.82, h*.7, 0), (0, h)], n, 0., axis="z").kept(.25)
 
 
+def dome(r, h, n=8, rings=2):
+    """Head of a screw or a nail as part of a ball, so that a lamp finds a place in it."""
+    ball = (r*r+h*h)/(2*h)
+    parts, rows, normals = [], [], []
+    a = np.arange(n+1)*2*pi/n
+    for k in range(rings, 0, -1):
+        far = r*k/rings
+        up = np.sqrt(ball**2-far**2)
+        rows.append(np.stack([far*np.cos(a), far*np.sin(a), 0*a+up-ball+h], 1)); normals.append(np.stack([far*np.cos(a), far*np.sin(a), 0*a+up], 1)/ball)
+    parts.append(strip(np.array(rows), np.array(normals), .5))
+    top = np.vstack([rows[-1][:-1], [0, 0, h]])
+    parts.append(Mesh(top, np.vstack([normals[-1][:-1], [0, 0, 1.]]), [(k, (k+1) % n, n) for k in range(n)], .5))
+    return join(parts)
+
+
 def slot(r, z, turn):
     """The cut of a screw head."""
     return slit(r*1.8, r*.34, 0, 0, 0).turn("z", turn).move(0, 0, z)
@@ -312,27 +327,31 @@ def lamp(fx):
     grip = [(0, -.3560), (.0120, -.3560, .003), (.0165, -.3420, .004), (.0150, -.3000), (.0172, -.2600), (.0150, -.2300), (.0178, -.2080, .004), (.0178, -.1960, .002), (0, -.1960)]
     add("stick", lathe([(a, b, 0) for a, b, *_ in grip], 12, 0.).kept(.4).move(0, 0, z).shade([.34, .20, .10]).shade(dirt(731, .05, .4)))
     add("steel", lathe([(.0190, -.1980, 0), (.0215, -.1960, 0), (.0215, -.1760, 0), (.0150, -.1720, 0)], 12, 0.).kept(.3).move(0, 0, z))
-    glass = [(.0110, -.1720), (.0150, -.1600, .006), (.0290, -.1250, .010), (.0300, -.1050, .010), (.0200, -.0800, .008), (0, -.0740)]
-    add("bulb", lathe(glass, 12, .0060, 1).move(0, 0, z))
+    glass = [(.0110, -.1720), (.0130, -.1620, .008), (.0285, -.1300, .022), (.0300, -.1060, .022), (.0200, -.0800, .012), (0, -.0740)]
+    add("bulb", lathe(glass, 20, .0060, 3).move(0, 0, z))
     for k in range(6):
         a = k*pi/3+.2
-        wire = [(.0205*cos(a), -.1780, .0205*sin(a)), (.0400*cos(a), -.1500, .0400*sin(a)), (.0425*cos(a), -.1050, .0425*sin(a)), (.0330*cos(a), -.0560, .0330*sin(a)), (.0040*cos(a), -.0330, .0040*sin(a))]
-        add("steel", tube(curve(wire, 2), .0012, n=3, e=.5).move(0, 0, z))
+        wire = [(.0205*cos(a), -.1780, .0205*sin(a)), (.0400*cos(a), -.1500, .0400*sin(a)), (.0425*cos(a), -.1050, .0425*sin(a)), (.0330*cos(a), -.0560, .0330*sin(a)), (0, -.0330, 0)]
+        add("steel", tube(curve(wire, 4), .0012, n=4, e=.5).move(0, 0, z))
     for y, r in ((-.1450, .0410), (-.1050, .0436), (-.0700, .0372)):
-        a = np.linspace(0, 2*pi, 13)[:-1]
-        add("steel", tube(np.stack([r*np.cos(a), 0*a+y, r*np.sin(a)], 1), .0012, n=3, closed=True, e=.5).move(0, 0, z))
-    a = np.linspace(-.5*pi, 1.5*pi, 11)[:-1]
-    add("steel", tube(np.stack([.0130*np.cos(a), -.0200+.0130*np.sin(a), 0*a], 1), .0016, n=4, closed=True, e=.5).move(0, 0, z-.0120))
-    # Seven metres of rubber flex in uneven loops over the same hook.
+        a = np.linspace(0, 2*pi, 21)[:-1]
+        add("steel", tube(np.stack([r*np.cos(a), 0*a+y, r*np.sin(a)], 1), .0012, n=4, closed=True, e=.5).move(0, 0, z))
+    a = np.linspace(-.5*pi, 1.5*pi, 15)[:-1]
+    add("steel", tube(np.stack([.0130*np.cos(a), -.0200+.0130*np.sin(a), 0*a], 1), .0016, n=5, closed=True, e=.5).move(0, 0, z-.0120))
+    # Seven metres of rubber flex, thrown over the same hook by somebody on his way
+    # out. No turn has the size of the last one, and they lie across each other.
     rng = np.random.default_rng(733)
-    path = [(.0100, -.3580, z), (.0160, -.3900, z-.004)]
+    path = [(.0100, -.3580, z), (.0170, -.3850, z-.004), (.0400, -.3300, .046), (.0420, -.1700, .044)]
+    order = (2, 0, 4, 1, 3)
     for k in range(5):
-        wide, drop, off = rng.uniform(.078, .112), rng.uniform(.395, .505), .0130+.0082*k
-        path += [(wide*.75, -drop*.86, off), (0, -drop, off+.003), (-wide*.80, -drop*.80, off), (-wide, -.45*drop, off), (-.030, -.0150+.003*k, off+.004), (.030, -.0140+.003*k, off+.006), (wide, -.45*drop, off+.004)]
-    path += [(.1160, -.330, .046), (.1240, -.470, .040), (.1200, -.560, .034)]
-    add("rubber", tube(curve(path, 2), .0036, n=5, e=.9).shade(1.5))
+        wide, drop, lean, off = rng.uniform(.066, .112), rng.uniform(.330, .500), rng.normal(0, .034), .0120+.0078*order[k]
+        for a in np.linspace(0, 2*pi, 13)[:-1]+.25:
+            down = (1-cos(a))/2
+            path.append((wide*sin(a)*(.42+.58*down)*(-1)**k+lean*down**1.5, -.0120+.003*k*(a < 1)-drop*down, off+.0050*sin(a+k)+.004*down))
+    path += [(.0700, -.1900, .050), (.1060, -.3300, .046), (.1240, -.4700, .040), (.1200, -.5600, .034)]
+    add("flex", tube(curve(path, 2), .0037, n=6, e=.9))
     plug_ = lathe([(.0110, 0, 0), (.0180, .0080, 0), (.0190, .0140, 0), (.0190, .0300, 0), (0, .0300, 0)], 12, 0.)
-    add("rubber", plug_.turn("x", 180).move(.1200, -.5600, .0340).shade(1.5))
+    add("flex", plug_.turn("x", 180).move(.1200, -.5600, .0340))
     for s in (-1, 1): add("brass", box(.0016, .0180, .0062, .0004).move(.1200+s*.0065, -.5980, .0340).kept(.3))
 
 
@@ -391,54 +410,90 @@ def battery():
     pipes(fx)
 
 
+def poured(w, d, y, seed):
+    """Pitch in the joint between a case and its lid. It was poured hot from a ladle,
+    so it stands up round and shining, wanders in width and lies over the rim where
+    the ladle was tipped too far."""
+    line = np.array(rounded(w-.0250, d-.0250, .0120, 2)+[(w/2-.0125, 0)])
+    line = np.roll(line, 1, 0)
+    ends = np.roll(line, -1, 0)
+    path = np.concatenate([p+(q-p)*np.arange(m)[:, None]/m for p, q in zip(line, ends) for m in [max(1, int(np.linalg.norm(q-p)/.0150))]])
+    way = np.roll(path, -1, 0)-np.roll(path, 1, 0)
+    out = np.stack([way[:, 1], -way[:, 0]], 1)/np.linalg.norm(way, axis=1, keepdims=True)
+    f, g, k = lumps(seed, .060), lumps(seed+1, .045), lumps(seed+2, .150)
+    at = np.column_stack([path, 0*path[:, 0]])
+    inner = .0062*(1+.30*f(at))
+    outer = .0060*(1+.30*g(at))+.0062*smooth(.35, .95, k(at))
+    high = .0034*(1+.35*f(at+5.))
+    rows, normals = [], []
+    for t in (1., .74, .30, -.25, -.74, -1.):
+        half, base = (outer, .0224) if t > 0 else (inner, .0212)
+        rise = np.sqrt(1-t*t)
+        p = path+out*(t*half)[:, None]
+        rows.append(np.column_stack([p[:, 0], y+(.0224+.0212)/2*(1-abs(t))+base*abs(t)+high*rise, -p[:, 1]]))
+        n = np.column_stack([out[:, 0]*t/half, rise/high, -out[:, 1]*t/half])
+        normals.append(n/np.linalg.norm(n, axis=1, keepdims=True))
+    return strip(np.array(rows), np.array(normals), 1., closed=True)
+
+
 def jar(put, n, rng):
-    """One cell: ribbed hard rubber, pitch round the lid, two posts and a vent."""
+    """One cell: a case of hard rubber with an open rim, the lid let into it, pitch in
+    the joint, two posts and a vent."""
     w, h, d = JAR
     r, outline = .0120, []
-    ribs = 11
+    ribs, swell = 11, (0, .34, .86, 1., .86, .34)
     for side in range(4):
         long, half = (w, d) if side % 2 == 0 else (d, w)
-        count = (ribs, 4, 3, 4)[side]
-        for q in np.linspace(-.5, .5, count*4+1)[:-1] if side in (0,) else np.linspace(-.5, .5, count+1)[:-1]:
-            out = .0036 if side == 0 and round((q+.5)*count*4) % 4 in (1, 2) else 0.
-            x, z = q*(long-2*r), half/2+out
+        count = (ribs*6, 4, 3, 4)[side]
+        for k in range(count):
+            x, z = (k/count-.5)*(long-2*r), half/2+(.0038*swell[k % 6] if side == 0 else 0.)
             outline.append([(x, z), (z, -x), (-x, -z), (-z, x)][side])
-    # Ribs only on the face that shows. They stop short of the lid and the foot.
+    # Ribs only on the face that shows. They stop short of the rim and the foot.
     p = np.array(outline)
     plain = np.array([(np.clip(x, -w/2, w/2), min(z, d/2)) for x, z in p])
-    levels = [(0, 0.), (.0160, 0.), (.0240, 1.), (h-.0560, 1.), (h-.0480, 0.), (h-.0040, 0.)]
+    levels = [(0, 0.), (.0160, 0.), (.0260, 1.), (h-.0620, 1.), (h-.0500, 0.), (h-.0300, 0.)]
     rows = np.array([np.column_stack([(plain+(p-plain)*k)[:, 0], np.full(len(p), y), (plain+(p-plain)*k)[:, 1]]) for y, k in levels])
     d0 = np.roll(rows, -1, 1)-np.roll(rows, 1, 1)
     normal = np.stack([-d0[..., 2], 0*d0[..., 0], d0[..., 0]], -1)
     normal *= np.sign((normal*rows).sum(-1, keepdims=True))+1e-9
     normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
-    edge = np.where((p[:, 1] > d/2+.001)[None, :], .55, 1.)*np.ones((len(levels), 1))
+    edge = np.where((p[:, 1] > d/2+.0030)[None, :], .55, 1.)*np.ones((len(levels), 1))
     shell = strip(rows, normal, edge, closed=True)
-    put("jar", shell.shade(dirt(870+n, .10, .30, .10, .0)))
-    lid = box(w+.0060, .0300, d+.0060, .0050, 1, (4, 0, 2), .008, "Y").move(0, h+.0080, 0)
-    put("jar", lid.shade(rng.uniform(.92, 1.10)))
-    # Pitch, dust and spatter, turned about so that no two lids are the same.
-    put("cobweb", flat(card("lid_"+"ab"[n % 2], .2970, .4170).turn("z", -90 if n % 4 < 2 else 90)).move(0, h+.0234, 0))
+    put("ebonite", shell.shade(dirt(870+n, .10, .30)))
+    # The rim is thick and round. It is what a hand gets hold of, and what shines.
+    rim = [(-.0010, h-.0350), (.0042, h-.0300, .0020), (.0042, h+.0225, .0046), (-.0080, h+.0225, .0022), (-.0080, h+.0100)]
+    put("ebonite", mitred(rim, rounded(w, d, r, 3), r=.0020, seg=3).turn("x", -90).kept(.45))
+    lid = box(w-.0340, .0240, d-.0340, .0050, 2, (4, 0, 2), .008, "Y").move(0, h+.0110, 0)
+    put("ebonite", lid.kept(.6).shade(rng.uniform(.85, 1.25)))
+    put("pitch", poured(w, d, h, 1330+3*n))
+    if n in (4, 6, 7):
+        # It has run down the front here before it set.
+        for x, deep, wide in (((-.092, .030, .0085),), ((.104, .022, .0070),), ((-.128, .038, .0075), (-.108, .016, .0060)))[n-5 if n > 4 else 0]:
+            drip = [(x, h+.0232, d/2-.0080), (x, h+.0240, d/2+.0005), (x+.001, h+.0196, d/2+.0056), (x+.001, h+.0110, d/2+.0056), (x, h+.0225-deep*.8, d/2+.0056), (x, h+.0225-deep, d/2+.0052)]
+            put("pitch", tube(curve(drip, 2), np.interp(np.linspace(0, 1, 11), (0, .3, .8, 1), (.0010, .0018, .0030, .0004)), np.interp(np.linspace(0, 1, 11), (0, .3, .8, 1), (wide*1.3, wide, wide*.62, .0010)), 8, up=(1, 0, 0), e=1.))
+    # Bloom, dust and spray, turned about so that no two lids are the same.
+    put("cobweb", flat(card("lid_"+"ab"[n % 2], .2590, .3790).turn("z", -90 if n % 4 < 2 else 90)).move(0, h+.0234, 0))
     top = h+.0230
     for s in (-1, 1):
         x, z = s*.1380, -.0300
-        put("strap_lead", outwards(lathe([(.0240, 0, 0), (.0235, .0040, 0), (.0160, .0085, 0), (.0132, .0360, 0)], 10, 0.)).kept(.3).move(x, top, z))
+        put("strap_lead", outwards(lathe([(.0240, 0, 0), (.0235, .0040, 0), (.0160, .0085, 0), (.0132, .0360, 0)], 12, 0.)).kept(.3).move(x, top, z))
         put("steel", nut(.0100, .0080, 6, 30*n+20*s).turn("x", -90).move(x, top+.0390, z))
     # Vent cap: a fluted collar to turn it by, a flat crown with its holes, and on
     # two cells the porcelain thimble that came with the last lot.
     late = n in (2, 5)
     a = np.arange(24)*pi/12
     collar = np.column_stack([a*0, a*0]) + np.stack([(.0270-.0016*(np.arange(24) % 2))*np.cos(a), (.0270-.0016*(np.arange(24) % 2))*np.sin(a)], 1)
-    put("jar", plate(collar[::-1]*[1, -1], .0150, .0012).turn("x", -90).kept(.3).move(0, top, .0100).shade((.62, .42, .75)[n % 3]).shade(dirt(890+n, .03, .45)))
+    put("ebonite", plate(collar[::-1]*[1, -1], .0150, .0022).turn("x", -90).kept(.3).move(0, top, .0100).shade(dirt(890+n, .03, .30)))
     if late: put("porcelain", lathe([(.0190, .0150, 0), (.0186, .0330, 0), (.0150, .0410, 0), (.0085, .0445, 0), (0, .0450)], 14, 0.).kept(.4).move(0, top, .0100).shade(.72).shade(dirt(895+n, .03, .45)))
     else:
-        put("jar", lathe([(.0115, .0150, 0), (.0105, .0190, 0), (0, .0200)], 10, 0.).kept(.3).move(0, top, .0100).shade((.62, .42, .75)[n % 3]))
+        put("ebonite", lathe([(.0115, .0150, 0), (.0105, .0190, 0), (0, .0200)], 10, 0.).kept(.3).move(0, top, .0100))
         for k in range(4): put("void", disc(.0020, .0175*cos(k*pi/2+.3+n), .0175*sin(k*pi/2+.3+n), 0, 5).turn("x", -90).move(0, top+.0153, .0100))
     if n != 5: put("bakelite", lathe([(.0125, 0, 0), (.0120, .0095, 0), (0, .0110)], 8, 0.).kept(.3).move(.0640, top, .0800))
     else: put("void", lathe([(.0095, .0006, 0), (0, .0008)], 8, 0.).move(.0640, top, .0800))
-    put("prints", card(f"cell_{n % 4}", .2320, .0512).turn("z", rng.normal(0, .5)).move(-.0400, .1010, d/2+.0046).shade(rng.uniform(.80, 1.)))
-    put("cobweb", card(f"digit_{n+1}", .0480, .0580).move(.1420, .1010, d/2+.0050))
-    for x in (-.1500, .0700): put("steel", stud(.0032, .0012, 6).move(x, .1010, d/2+.0046))
+    # No two plates in a column have the same places eaten.
+    put("prints", card(f"cell_{(n+2*(n > 3)) % 4}", .2320, .0512).turn("z", rng.normal(0, .5)).move(-.0400, .1010, d/2+.0048).shade(rng.uniform(.80, 1.)))
+    put("cobweb", card(f"digit_{n+1}", .0480, .0580).move(.1420, .1010, d/2+.0052))
+    for x in (-.1500, .0700): put("steel", dome(.0034, .0013, 7, 1).move(x, .1010, d/2+.0048))
 
 
 def ribbon_flat(path, wide, thick):
@@ -512,14 +567,29 @@ def crust(rng, r, green, on=None, step=.0028):
         for d in rng.normal(0, 1, (7, 3)):
             d[1] = abs(d[1])
             lump.append((*heart+d/np.linalg.norm(d)*size*.92, size*rng.uniform(.34, .58)))
+    return grown(lump, int(r*1e5)+901, green, step)
+
+
+def heap(rng, spots, size, green, seed, step=.0024):
+    """The same, wherever it was let grow: spots are the hearts of the lumps."""
+    lump = []
+    for heart in np.asarray(spots, float):
+        much = size*rng.uniform(.55, 1.15)
+        lump.append((*heart, much))
+        for d in rng.normal(0, 1, (5, 3)): lump.append((*heart+d/np.linalg.norm(d)*much*.92, much*rng.uniform(.34, .58)))
+    return grown(lump, seed, green, step, True)
+
+
+def grown(lump, seed, green, step, hung=False):
+    """Balls that have grown into one another, coloured from their folds outwards."""
     lump = np.array(lump)
-    coarse, fine = lumps(int(r*1e5)+901, .0100), lumps(int(r*1e5)+902, .0042)
+    coarse, fine = lumps(seed, .0100), lumps(seed+1, .0042)
 
     def field(p):
         d = np.linalg.norm(p[:, None]-lump[:, :3], axis=2)-lump[:, 3]
         return -.0005*np.log(np.exp(-np.clip(d, -.02, .05)/.0005).sum(1)+1e-300)-.0006*coarse(p)-.0006*fine(p)
     edge = lump[:, 3].max()+.0030
-    m = skin(field, lump[:, :3].min(0)-[edge, 0, edge], lump[:, :3].max(0)+edge, step)
+    m = skin(field, lump[:, :3].min(0)-[edge, edge*hung, edge], lump[:, :3].max(0)+edge, step)
     # Four millimetres out from a fold there is another lump, from a tip there is
     # none. The tips have dried white, the folds hold the colour, and dust lies on
     # what faces up. The copper has got into it in patches.
@@ -532,24 +602,42 @@ def crust(rng, r, green, on=None, step=.0028):
 
 
 def spill(fx, post_, rng):
-    """What thirty-six years of charging leave: salt on the posts, runs down the
-    jars, islands on the boards and on the floor, and paint lifted off the wall."""
-    heavy = {(5, 1): (.030, .9), (6, -1): (.026, .5), (1, 1): (.027, .2), (3, 1): (.020, .7), (4, -1): (.022, .1), (0, -1): (.018, .8), (7, 1): (.024, .3), (2, -1): (.016, .4), (6, 1): (.013, .1), (1, -1): (.012, .9)}
-    for (n, s), (r, green) in heavy.items():
+    """What thirty-six years of charging leave. Only the sixth cell has really leaked:
+    out from under its lid, down over the figure and across the shelf. The others
+    have a little salt on a post, and the wall has lost its paint to all of them."""
+    for (n, s), (r, green) in {(5, 1): (.031, .9), (6, -1): (.0135, .4), (4, 1): (.0120, .7), (1, 1): (.0140, .2), (3, -1): (.0120, .5)}.items():
         p = post_[n, s]
         # The lower cells stand under a shelf, where only their front shows.
         step = (.0028 if r > .02 else .0023)*(1.45 if n < 4 else 1.)
         fx.add("salt", crust(rng, r, green, step=step).move(p[0], p[1]-.0360, p[2]))
-        fx.add("cobweb", flat(card("acid_"+"ab"[n % 2], r*4.6, r*3.4).turn("z", rng.uniform(0, 360))).move(p[0], p[1]-.0352, p[2]+.0100))
         if r > .02: fx.add("salt", crust(rng, r*.42, green, .0120, step*.8).move(p[0], p[1]+.0036, p[2]))
-    for k, (n, s, wide) in enumerate(((5, 1, .062), (6, -1, .050), (1, 1, .056), (3, 1, .040), (0, -1, .044), (7, 1, .046))):
-        p = post_[n, s]
-        fx.add("cobweb", card("run_"+"abc"[k % 3], wide, wide*(2.3+.5*(k % 2))).move(p[0]+rng.uniform(-.02, .02), p[1]-.0900-wide*.9, .3850+JAR[2]/2+.0060))
-    for name, x, y, z, w, h, lean in (("acid_a", .30, .5512, .455, .56, .24, 3), ("acid_b", -.52, .5512, .470, .44, .20, 184), ("acid_b", .52, .1442, .470, .50, .20, -4), ("crust", -.05, .9640, .150, .62, .12, 1),
+    w, h, d = JAR
+    x, y, z = post_[5, 1]-[0, h+.0590, -.0300]
+    front = z+d/2
+    fx.add("cobweb", card("leak", .2640, .0960).turn("z", -90).move(x-.0060, y+h+.0160-.1320, front+.0068))
+    way = lambda count, wide: np.clip(rng.normal(0, wide*.45, count), -wide, wide)
+    lip = np.column_stack([x-.004+way(17, .046), y+h+.0170+rng.normal(0, .0045, 17), front+.0030+rng.uniform(-.004, .004, 17)])
+    joint = np.column_stack([x+way(11, .050), y+h+.0236+rng.uniform(-.001, .001, 11), front-.0120+rng.normal(0, .005, 11)])
+    fx.add("salt", heap(rng, lip, .0062, .75, 1341), heap(rng, joint, .0050, .85, 1343))
+    foot = np.column_stack([x+.006+way(26, .062), y+.0010+rng.uniform(-.002, .001, 26), front+.0080+abs(rng.normal(0, .016, 26))])
+    fx.add("salt", heap(rng, foot, .0066, .25, 1345, .0028))
+    for name, x, y, z, w, h, lean in (("acid_a", x+.010, .5512, .515, .40, .17, 3), ("acid_b", .52, .1442, .470, .50, .20, -4),
                                       ("acid_a", .18, .0012, .720, .86, .46, 184), ("acid_b", -.66, .0012, .660, .50, .30, 12)):
         fx.add("cobweb", flat(decal(name, w, h, lean)).move(x, y, z))
     # The wall behind it, from the paint line down.
     fx.add("cobweb", card("blister", 1.5400, .2500).move(.0400, .8150, -.0862), card("blister", 1.0000, .1700, v=(.1, .9)).turn("z", 180).move(-.3200, .4300, -.0862))
+
+
+def tide(r, seed):
+    """Salt that has dried round the foot of something wet: a low, ragged ring."""
+    f, g = lumps(seed, .030), lumps(seed+1, .012)
+    ring = lathe([(r-.0030, .0004, 0), (r+.0012, .0020, 0), (r+.0050, .0013, 0), (r+.0100, -.0006, 0)], 52, 0.)
+
+    def ragged(p):
+        far = np.hypot(p[:, 0], p[:, 2])[:, None]
+        push = (.0040*f(p)+.0014*g(p))[:, None]*np.clip((far-r)/.006, 0, 1)
+        return p*[1, 0, 1]*(1+push/far)+np.stack([0*p[:, 0], p[:, 1]*(1+.7*g(p*1.3))-.0011*(1+f(p+2.))*(p[:, 1] > 0), 0*p[:, 0]], 1)
+    return ring.warp(ragged)
 
 
 def bottles(fx):
@@ -557,42 +645,57 @@ def bottles(fx):
     y = .9560
     glass = [(0, .0020), (.0310, 0, .004), (.0330, .0060, .003), (.0330, .1000, .010), (.0260, .1230, .010), (.0150, .1360, .006), (.0140, .1600), (.0165, .1620, .001), (.0165, .1700, .002), (.0125, .1710)]
     b = (.6900, y, .1150)
-    fx.add("bottle", lathe(glass, 16, .0030, 1).move(*b))
+    fx.add("bottle", lathe(glass, 24, .0030, 2).move(*b))
     lean = lambda m: m.turn("z", -7).turn("x", 4).move(b[0]+.0060, y+.0100, b[2])
     fx.add("clear", lean(lathe([(0, .0200), (.0085, .0300, .004), (.0085, .2100, .004), (.0040, .2250, .002), (.0036, .2500), (0, .2500)], 10, .0010)))
     fx.add("rubber", lean(lathe([(.0048, .2380), (.0100, .2480, .004), (.0190, .2720, .010), (.0190, .2920, .010), (.0100, .3120, .006), (0, .3140)], 12, .0040, 1)).shade([1.7, 1.1, .8]))
     fx.add("prints", lean(card("strip_1", .0100, .0900, u=(0, .3)).move(0, .1500, .0092)))
     # Enamelled jug with a chipped lip.
-    jug = lathe([(0, .0010), (.0520, 0, .004), (.0560, .0060, .003), (.0540, .1200, .020), (.0440, .1620, .010), (.0470, .1860, .002), (.0440, .1850), (.0400, .1600)], 20, .0020, 1)
+    jug = lathe([(0, .0010), (.0520, 0, .004), (.0570, .0070, .004), (.0560, .1080, .030), (.0400, .1500, .018), (.0452, .1860, .002), (.0425, .1850), (.0370, .1500)], 28, .0020, 3)
     j = (.2100, y, .1080)
 
     def lip(p):
         q = p.copy()
-        k = smooth(.150, .186, p[:, 1])*bump(p*[1, 0, 1], (.047, 0, 0), .030)
+        k = smooth(.158, .186, p[:, 1])*bump(p*[1, 0, 1], (.045, 0, 0), .030)
         q[:, 0] += .022*k; q[:, 1] += .006*k
         return q
-    fx.add("stoved", jug.warp(lip).turn("y", 35).move(*j).shade(dirt(901, .12, .30)))
-    fx.add("enamel_black", lathe([(.0462, .1840, 0), (.0482, .1864, 0), (.0474, .1888, 0), (.0450, .1880, 0)], 20, 0.).warp(lip).turn("y", 35).move(*j))
-    grip = curve([(-.0440, .1580, 0), (-.0780, .1620, 0), (-.0900, .1200, 0), (-.0760, .0600, 0), (-.0520, .0420, 0)], 4)
-    fx.add("stoved", tube(grip, .0085, .0032, 8, up=(0, 0, 1), e=.6).turn("y", 35).move(*j))
-    fx.add("void", lathe([(.0420, .1700), (0, .1700)], 12, 0.).move(*j))
-    # A rag that dried stiff.
-    f, g = lumps(903, .060), lumps(904, .022)
+    fx.add("enamel", jug.warp(lip).turn("y", 35).move(*j).shade(dirt(901, .12, .22)))
+    fx.add("enamel_black", lathe([(.0444, .1840, 0), (.0464, .1864, 0), (.0456, .1888, 0), (.0432, .1880, 0)], 28, 0.).warp(lip).turn("y", 35).move(*j))
+    grip = curve([(-.0400, .1560, 0), (-.0720, .1640, 0), (-.0900, .1250, 0), (-.0780, .0640, 0), (-.0530, .0420, 0)], 5)
+    fx.add("enamel", tube(grip, .0085, .0034, 10, up=(0, 0, 1), e=.6).turn("y", 35).move(*j))
+    fx.add("void", lathe([(.0395, .1700), (0, .1700)], 12, 0.).move(*j))
+    fx.add("salt", tide(.0560, 1351).move(*j).shade([.70, .69, .62]))
+    # A cloth for wiping up, thrown down with one end over the edge. It has dried in
+    # the folds it was dropped in, and the corner that was in the acid stands off.
+    f, g = lumps(903, .110), lumps(904, .034)
+    edge, bend, lies = .2140, .0100, .1180
 
     def rag(u, v):
-        x, z = (u-.5)*.200, (.5-v)*.150
-        q = np.stack([x, 0*x, z], -1)
-        lift = .013*(1+f(q))*np.exp(-((x/.085)**4+(z/.07)**4))+.0030*(1+g(q))
-        return x+.012*f(q+3.), y+lift+.0010, z+.010*g(q+5.)+.1100
-    cloth = sheet(rag, 12, 9, back=False)
-    cloth.n = np.where(cloth.n[:, 1:2] < 0, -cloth.n, cloth.n)
-    fx.add("rag", cloth.turn("y", 9, (0, y, .11)).move(-.2100, 0, 0).shade([.52, .46, .38]).shade(dirt(905, .05, .5)))
+        # It lies askew, so one corner hangs lower than the other.
+        s_ = u*.2540+.034*(v-.5)
+        a = np.clip((s_-lies)/bend, 0, pi/2)
+        hung = np.maximum(s_-lies-bend*pi/2, 0)
+        x = (v-.5)*(.150+.022*np.sin(4.2*u+.6))-.030*(u-.5)-.12*np.maximum(lies-s_, 0)
+        z = np.where(s_ < lies, edge-bend-lies+s_, edge-bend+bend*np.sin(a))
+        high = y+.0008-bend*(1-np.cos(a))-hung
+        q = np.stack([x, 0*x, u*.25], -1)
+        fold = np.sin(2*pi*(2.3*v+.34*np.sin(2.6*u+.4)+.12*f(q)))
+        # The weight of the end pulls it flat over the edge. Below, the folds open.
+        much = (.0095+.0060*np.exp(-((u-.24)/.16)**2))*smooth(-.02, .16, u)*(1-.45*np.exp(-((s_-lies)/.022)**2))
+        off = much*(.5+.5*fold)**1.4+.0022*(1+.8*g(q))+.0200*np.exp(-((u-1.)/.17)**2-((v-.12)/.24)**2)
+        return x+.0019*g(q+3.), high+off*np.cos(a), z+off*np.sin(a)
+    # Close steps where it goes round the edge, so that it does not cut the corner.
+    steps = np.concatenate([np.linspace(0, .37, 13)[:-1], np.linspace(.37, .62, 22)[:-1], np.linspace(.62, 1, 14)])
+    cloth = sheet(rag, steps, 26, face("rag"), back=False)
+    cloth.e[:] = .5			# Tells the finish that it is cloth.
+    fx.add("prints", cloth.move(-.1950, 0, 0))
     # Two tins from somebody's kitchen, their labels soaked off.
     for k, (x, r, h) in enumerate(((-.6600, .0440, .1160), (-.7560, .0370, .0920))):
         beads = [(r-.0012*(j % 2), h*(.30+.060*j), 0) for j in range(7)]
         tin = lathe([(r+.0012, .0002, 0), (r+.0012, .0014, 0), (r, .0044, 0), *beads, (r, h-.0050, 0), (r+.0014, h-.0030, 0), (r+.0010, h, 0), (r-.0014, h, 0), (r-.0018, h*.45, 0), (0, h*.45)], 14, 0.).kept(.3)
         rust = dirt(906+k, .035, .75)
         fx.add("tin", tin.shade(lambda p: np.array([.60, .56, .48])*(1-.55*smooth(h*.98, h*.80, p[:, 1])*(np.hypot(p[:, 0], p[:, 2]) < r-.0012))[:, None]).shade(rust).turn("y", 50*k).move(x, y, .1040))
+        fx.add("salt", tide(r, 1361+2*k).move(x, y, .1040).shade([.62, .60, .52]))
     # A brush that went hard in one of them.
     brush = join([sheet(lambda u, v: ((u-.5)*(.0110+.0100*np.sin(pi*np.clip(v*1.15, 0, 1))**2), .040+.150*v, s*(.0030+.0010*np.sin(pi*v))), 3, 8, back=False).kept(.4) for s in (-1, 1)])
     fx.add("stick", brush.shade([.46, .33, .19]).shade(dirt(908, .03, .5)).turn("z", 13).turn("x", -8).turn("y", 25).move(-.7520, y, .1040))
@@ -601,15 +704,23 @@ def bottles(fx):
     fx.add("prints", card("check", .0900, .1700, .0030, True, 5).turn("z", -3).move(-.9880, .4740, .5810))
     # Enamel tray pushed under the lower board to catch what drips.
     tray = mitred([(0, .0030), (.0040, .0050, .003), (.0160, .0400, .004), (.0260, .0430, .002), (.0270, .0400), (.0190, .0370), (.0070, .0030)], rounded(.430, .270, .035, 2), r=0., cuts=1).turn("x", -90)
-    fx.add("stoved", tray.move(.3150, .0010, .4900).shade(.75).shade(dirt(907, .08, .45)))
+    fx.add("enamel", tray.move(.3150, .0010, .4900).shade(.70).shade(dirt(907, .08, .40)))
     fx.add("cobweb", flat(card("acid_b", .3600, .2100)).move(.3150, .0060, .4900))
 
 
 def pipes(fx):
     """Two conduits along the wall behind the stand, older than the stand."""
     for i, y in enumerate((.6210, .7310)):
-        line = [(-1.7110, y, -.0140), (1.7110, y, -.0140)]
+        line = [(-1.9770, y, -.0140), (1.7110, y, -.0140)]
         conduit(fx, line, .0380, "zinc", [((x, y, -.0140), (1, 0, 0)) for x in ((-1.32,), (1.36,))[i]], 911+i, 12)
+        # Holes were knocked through the blocks for them and closed by hand. The mortar
+        # has shrunk away from the steel.
+        for k, x in enumerate((-1.9770, 1.7110)):
+            wall = lambda m, x=x: m.turn("z", 90 if x < 0 else -90).move(x, y, -.0140)
+            ragged = lumps(917+2*i+k, .036)
+            ring = lathe([(.0415, -.0040, 0), (.0440, -.0085, 0), (.0560, -.0060, 0), (.0690, -.0012, 0), (.0720, .0010, 0)], 26, 0.)
+            fx.add("mortar", wall(ring.warp(lambda p, f=ragged: p+np.stack([.0055*f(p), .0012*f(p*2.), .0055*f(p+3.)], 1)).shade(.62)))
+            fx.add("void", wall(outwards(lathe([(.0450, -.0015, 0), (.0370, -.0015, 0)], 20, 0.))))
         for x in (-1.4600, 1.2600):
             band = [((.0405)*sin(t), .0405*cos(t)) for t in np.linspace(-.5*pi, .5*pi, 7)]
             rows = np.array([[(x+e, y+a, -.0140+b) for a, b in band] for e in (-.0110, .0110)])
@@ -814,16 +925,19 @@ def laid(m):
     return m
 
 
-def cap(x, y, w, h, z0, z1, r=.0075):
-    """Moulded key: drafted sides, a soft edge and a top that is a little hollow."""
+def cap(x, y, w, h, z0, z1, r=.0075, rolled=False):
+    """Moulded key: drafted sides, a soft edge and a top that is a little hollow. A
+    rolled one has the wide shoulder of the first years, which holds the lamp."""
     rings, normals = [], []
-    for inset, z, out, up in ((0, z0, 1., .05), (.0016, z1-.0070, 1., .08), (.0026, z1-.0024, .80, .55), (.0052, z1-.0002, .25, 1.), (.0120, z1-.0008, -.06, 1.)):
+    form = ((0, z0, 1., .05), (.0016, z1-.0070, 1., .08), (.0026, z1-.0024, .80, .55), (.0052, z1-.0002, .25, 1.), (.0120, z1-.0008, -.06, 1.))
+    if rolled: form = ((0, z0, 1., .05), (.0014, z1-.0092, 1., .10), (.0024, z1-.0054, .84, .55), (.0050, z1-.0024, .52, .85), (.0090, z1-.0008, .20, .98), (.0165, z1-.0006, -.05, 1.))
+    for inset, z, out, up in form:
         ring = np.array(rounded(w-2*inset, h-2*inset, max(r-.5*inset, .002), 2))
         way = np.roll(ring, -1, 0)-np.roll(ring, 1, 0)
         side = np.stack([way[:, 1], -way[:, 0]], 1)/np.linalg.norm(way, axis=1, keepdims=True)
         n = np.column_stack([side*out, np.full(len(ring), up)])
         rings.append(np.column_stack([ring, np.full(len(ring), z)])); normals.append(n/np.linalg.norm(n, axis=1, keepdims=True))
-    m = strip(np.array(rings), np.array(normals), np.array([[1.], [.8], [0.], [.2], [1.]]), True)
+    m = strip(np.array(rings), np.array(normals), np.array([[1.], [.8], [0.], [.2], [1.], [1.]][:len(form)]), True)
     k = len(rings[-1])
     top = np.vstack([rings[-1], [0, 0, z1-.0016]])
     m += Mesh(top, np.vstack([normals[-1], [0, 0, 1.]]), [(j, (j+1) % k, k) for j in range(k)])
@@ -854,10 +968,10 @@ def board():
         face_(slab_(x0, y0, x1, y1, .0030))
         for a in (x0+.0085, x1-.0085):
             for b in ((y0+.0085, y1-.0085) if y1-y0 > .06 else ((y0+y1)/2,)):
-                fx.add("tin", stud(.0034, .0012, 7).move(a, b, .0030)); fx.add("seal", slot(.0032, .0041, 700*a+300*b).move(a, b, 0))
+                fx.add("nickel", dome(.0036, .0014, 8, 1).move(a, b, .0030)); fx.add("seal", slot(.0032, .0046, 700*a+300*b).move(a, b, 0))
     face_(slab_(*art.FIELD, .0022))
     for a in (art.FIELD[0]+.012, art.FIELD[2]-.012):
-        for b in (art.FIELD[1]+.012, art.FIELD[3]-.012): fx.add("tin", stud(.0044, .0018, 8).move(a, b, .0022)); fx.add("seal", slot(.0042, .0039, 900*a+500*b).move(a, b, 0))
+        for b in (art.FIELD[1]+.012, art.FIELD[3]-.012): fx.add("nickel", dome(.0046, .0019, 9, 1).move(a, b, .0022)); fx.add("seal", slot(.0042, .0043, 900*a+500*b).move(a, b, 0))
     rim = lambda t, high: [(0, .0004), (0, high*.80), (t*.18, high), (t*.82, high), (t, high*.72), (t, 0)]
     face_(surround_(*art.WINDOW, rim(.016, .0120)), surround_(*art.CHECK, rim(.012, .0100)))
     # Dark glass in the header. The figures of the counters lie behind the other one.
@@ -866,7 +980,7 @@ def board():
     kw, kh = art.KEY
     for i, v in enumerate(art.ROWS):
         for u in (art.TEST, art.CUT):
-            face_(surround_(u-kw/2-.0015, v-kh/2-.0015, u+kw/2+.0015, v+kh/2+.0015, rim(.0085, .0170)), cap(u, v, kw, kh, .0060, .0450))
+            face_(surround_(u-kw/2-.0015, v-kh/2-.0015, u+kw/2+.0015, v+kh/2+.0015, rim(.0085, .0170)), cap(u, v, kw, kh, .0060, .0450, rolled=True))
         c, wide, high = art.COUNTER
         face_(surround_(c-wide/2, v-high/2, c+wide/2, v+high/2, rim(.0085, .0150)))
         for k in (0, 1):
@@ -881,20 +995,21 @@ def board():
             fx.add("drums", m)
         # Cards in folded holders.
         for x0, x1 in art.CARDS:
-            fx.add("steel", mitred([(-.0008, .0032), (.0008, .0050), (.0052, .0054), (.0072, .0040), (.0076, 0)], [(x0, v-.0400), (x1, v-.0400), (x1, v+.0400), (x0, v+.0400)], r=0.).handled(.8).shade(dirt(1301+i, .05, .35)))
+            fx.add("nickel", mitred([(-.0008, .0030), (.0006, .0050), (.0034, .0062), (.0062, .0050), (.0078, .0020), (.0080, 0)], [(x0, v-.0400), (x1, v-.0400), (x1, v+.0400), (x0, v+.0400)], r=0.).handled(.8).shade(dirt(1301+i, .05, .30)))
             face_(Mesh([[x0-.001, v-.041, .0030], [x1+.001, v-.041, .0030], [x1+.001, v+.041, .0034], [x0-.001, v+.041, .0034]], np.tile([0, 0, 1.], (4, 1)), [(0, 1, 2), (0, 2, 3)]))
-        fx.add("tin", jewel_seat().move(art.LAMP, v, 0))
+        fx.add("nickel", jewel_seat().move(art.LAMP, v, 0))
         socket(fx, art.SOCKET, v, i)
         # On the left the cords never leave their sockets.
         socket(fx, -art.SOCKET, v, 6+i)
         body, spring, grip = shell(np.array([int(art.COLORS[i][k:k+2], 16) for k in (0, 2, 4)])/255*.80)
         fx.add("bakelite", body.turn("z", 40*i).move(-art.SOCKET, v, 0)); fx.add("tin", spring.move(-art.SOCKET, v, 0)); fx.add("cord", grip.move(-art.SOCKET, v, 0))
-    fx.add("tin", jewel_seat(1.5).move(*art.PILOT, .0030))
+    fx.add("nickel", jewel_seat(1.5).move(*art.PILOT, .0030))
     (u, v), (bw, bh) = art.BACK, art.BACK_KEY
-    face_(surround_(u-bw/2-.0015, v-bh/2-.0015, u+bw/2+.0015, v+bh/2+.0015, rim(.0100, .0170)), cap(u, v, bw, bh, .0060, .0450, .009))
+    face_(surround_(u-bw/2-.0015, v-bh/2-.0015, u+bw/2+.0015, v+bh/2+.0015, rim(.0100, .0170)), cap(u, v, bw, bh, .0060, .0450, .009, True))
     for k, (u, v) in enumerate(art.SCREWS):
-        fx.add("tin", lathe([(.0125, .0002, 0), (.0118, .0022, 0), (.0085, .0030, 0), (.0082, .0044, 0), (.0040, .0060, 0), (0, .0063)], 12, 0., axis="z").kept(.3).move(u, v, 0))
-        fx.add("seal", slot(.0080, .0066, 47*k+k*k*13).move(u, v, 0))
+        # A raised head in a pressed cup.
+        fx.add("nickel", lathe([(.0126, .0002, 0), (.0120, .0020, 0), (.0104, .0030, 0), (.0088, .0024, 0)], 14, 0., axis="z").kept(.3).move(u, v, 0), dome(.0088, .0032, 14).move(u, v, .0024))
+        fx.add("seal", slot(.0080, .0058, 47*k+k*k*13).move(u, v, 0))
 
 
 def jewel_seat(k=1.):
@@ -903,8 +1018,8 @@ def jewel_seat(k=1.):
 
 def socket(fx, x, y, seed):
     """Quarter-inch jack: washer, nut and a sleeve that a thousand plugs have polished."""
-    fx.add("tin", lathe([(.0290, .0002, 0), (.0285, .0022, 0), (.0262, .0030, 0), (.0170, .0032, 0)], 18, 0., axis="z").kept(.45).shade(dirt(1320+seed, .02, .45)).move(x, y, 0))
-    fx.add("brass", lathe([(.0205, .0030, 0), (.0205, .0110, 0), (.0186, .0126, 0), (.0135, .0128, 0)], 6, 0., axis="z").kept(.2).turn("z", 23*seed).move(x, y, 0))
+    fx.add("nickel", lathe([(.0290, .0002, 0), (.0284, .0022, 0), (.0258, .0034, 0), (.0170, .0036, 0)], 20, 0., axis="z").kept(.45).shade(dirt(1320+seed, .02, .35)).move(x, y, 0))
+    fx.add("nickel", lathe([(.0205, .0030, 0), (.0205, .0104, 0), (.0186, .0126, 0), (.0135, .0130, 0)], 6, 0., axis="z").kept(.12).turn("z", 23*seed).move(x, y, 0))
     fx.add("brass", lathe([(.0136, .0120, 0), (.0136, .0192, 0), (.0126, .0206, 0), (.0094, .0206, 0), (.0084, .0194, 0), (.0082, .0060, 0)], 16, 0., axis="z").kept(.1).handled(.25).move(x, y, 0))
     fx.add("void", disc(.0084, x, y, .0062, 10))
 
