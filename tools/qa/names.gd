@@ -434,6 +434,21 @@ func a_new_row() -> void:
 	key(KEY_E,false)
 	check(row("bus").row.share==0.,"Her letters draw no line")
 	game._close()
+	# What she has crossed out is written again with the rest of the page.
+	for change in ["a row","larger type"]:
+		open("lost")
+		game.use("notes",false)
+		var line := row("bus")
+		line.grab_focus()
+		pad(JOY_BUTTON_A,true)
+		check(until(func(): return line.row.share>=1.,3.),"Crossed out")
+		pad(JOY_BUTTON_A,false)
+		if change=="a row": game.shift._log("Something new")
+		else: pad(JOY_BUTTON_RIGHT_SHOULDER,true)
+		frame()
+		check(row("bus")!=line and row("bus").row.share==1.,"The line stays after "+change)
+		pad(JOY_BUTTON_RIGHT_SHOULDER,false)
+		game._close()
 
 func one_ring() -> void:
 	open("late",2034.)

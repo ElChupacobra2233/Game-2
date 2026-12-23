@@ -1317,6 +1317,8 @@ func _write_name(row:Dictionary) -> void:
 	line.holds = holds
 	line.write(row.duplicate(),journal_size,430.,plain,BODY)
 	if ink: line.lay(HAND_FACE.get_height(penned(journal_size)),HAND_FACE.get_ascent(penned(journal_size))-_foot(penned(journal_size)),entry_ink,entry_wax)
+	# The page is written again with every new entry. The line stays on it.
+	line.drawn.connect(func(_id:String,share:float): row.share=share)
 	line.drawn.connect(crossed.emit)
 	line.moving.connect(stroke.emit)
 	line.approached.connect(_writing_hint)
