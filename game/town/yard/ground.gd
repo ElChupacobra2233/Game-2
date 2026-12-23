@@ -97,14 +97,17 @@ func _shed() -> void:
 	_box(Vector3(-2.60,ASPHALT,12.0),Vector3(-2.18,1.75,13.1))	# Transfer switch
 
 func _booth() -> void:
-	# A shell with its door to the east. The slab is a step too high to go in.
+	# Its door is to the east. She can step in, out of the rain, and from there
+	# she sees over the sill into her own room.
 	var a := Vector3(-8.80,ASPHALT,.60)
 	var b := Vector3(-7.06,1.6,1.84)
-	_box(a,Vector3(b.x,-.25,b.z))
-	_box(Vector3(a.x,-.25,a.z),Vector3(-8.02,b.y,b.z))
-	_box(Vector3(-8.02,-.25,a.z),Vector3(b.x,b.y,a.z+.11))
-	_box(Vector3(-8.02,-.25,b.z-.11),Vector3(b.x,b.y,b.z))
-	booth_leaf = _box(Vector3(-7.13,-.25,.74),Vector3(-7.06,b.y,1.70),"booth_door")
+	const PAD := -.223
+	place.surface(_box(a,Vector3(b.x,PAD,b.z)),"asphalt")
+	place._ramp(place,Vector3(-6.50,ASPHALT,1.22),Vector3(b.x,PAD,1.22),.94,"asphalt")
+	_box(Vector3(a.x,PAD,a.z),Vector3(-8.06,b.y,b.z))
+	_box(Vector3(-8.06,PAD,a.z),Vector3(b.x,b.y,a.z+.08))
+	_box(Vector3(-8.06,PAD,b.z-.08),Vector3(b.x,b.y,b.z))
+	booth_leaf = _box(Vector3(-7.13,PAD,.74),Vector3(-7.06,b.y,1.70),"booth_door")
 
 func _things() -> void:
 	var truck := StaticBody3D.new()

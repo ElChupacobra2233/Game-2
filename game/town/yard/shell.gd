@@ -3,10 +3,12 @@ extends RefCounted
 ## loose downspout and the inside of the shed.
 
 const Ground := preload("res://town/yard/ground.gd")
+const Sitter := preload("res://town/yard/sitter.gd")
 const CLIP := Vector3(-1.78,1.02,8.25)
 const TOP := Vector3(-1.78,2.86,8.25)
 
 var place
+var sitter := Sitter.new()
 var _pipe := Node3D.new()
 var _bottles := {}
 var _age := 0.
@@ -16,6 +18,7 @@ static func bottle_at(which: int) -> Vector3: return Vector3(-4.30+.36*(which-1)
 
 func build(owner) -> void:
 	place = owner
+	sitter.build(owner)
 	var stone := func(low: Vector3, high: Vector3, stock := "plaster") -> void: place._b(place,(low+high)*.5,(high-low).abs(),stock)
 	# Gray boxes with the two real windows and the door left open.
 	var n := -1.86
@@ -54,10 +57,12 @@ func build(owner) -> void:
 func knock(which: int) -> void: _knock = float(which)
 func wade(_at: Vector3, _speed: Vector2, _deep: float, _dt: float) -> void: pass
 
-func show(bottle: bool, _finale: String) -> void:
+func show(bottle: bool, finale: String) -> void:
 	_bottles[place.FULL].visible = not bottle
+	sitter.show({"outside":"sits","out":"rings","":"chair"}.get(finale,""))
 
-func frame(dt: float, fixed: bool, _shed: float) -> void:
+func frame(dt: float, fixed: bool, _shed: float, looking: bool) -> void:
+	sitter.frame(dt,looking)
 	_age += dt
 	# A pendulum with a wall on one side.
 	var swing := 0. if fixed else .035+.045*absf(sin(_age*1.9))*(.6+.4*sin(_age*.37))

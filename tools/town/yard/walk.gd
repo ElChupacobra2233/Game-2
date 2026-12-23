@@ -2,6 +2,7 @@ extends "../walk.gd"
 ## The walk tool with two more words for the yard, which reads the story's state:
 ##	state KEY VALUE		as the story would put it: state box "ringing"
 ##	expect told EVENT	the yard has told it since the last time
+## With STATION=1 in the environment the real rooms stand behind the windows.
 
 class Heard extends "../walk.gd".Stub:
 	var told := {}
@@ -10,6 +11,21 @@ class Heard extends "../walk.gd".Stub:
 		super(word)
 
 func _story() -> RefCounted: return Heard.new()
+
+func _land(way: String, data: Variant = null) -> void:
+	await super(way,data)
+	if OS.get_environment("STATION")=="" or root.has_node("Rooms"): return
+	var rooms := Node3D.new()
+	rooms.name = "Rooms"
+	root.add_child(rooms)
+	for part in ["res://world/station.gd","res://desk/desk.gd"]:
+		var unit: Node3D = load(part).new()
+		rooms.add_child(unit)
+		for i in 2: unit.sync({"time":50.,"power":true,"rain":.75,"horror":0,"lamp":true,"watching":true,
+			"lights":true,"reflections":true,"operator_position":player.global_position,"screen":"","modal":""})
+	town.place.shell.sitter._mode = "?"
+	town.place._was = "?"
+	for i in 4: await _tick()
 
 func _do(command: String) -> void:
 	if not command.begins_with("state "):

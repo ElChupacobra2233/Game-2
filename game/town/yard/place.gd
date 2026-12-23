@@ -40,6 +40,7 @@ var _knocked := 0		# Which bottle was knocked on last.
 var _bell := -1
 var _travel := 0.
 var _swing := 0.
+var _was := "?"		# The end as it was shown last.
 var _shown := {}
 
 func grounds() -> bool: return true
@@ -167,11 +168,14 @@ func frame(dt: float) -> void:
 		if not weather: return
 	_door = move_toward(_door,_door_to,dt/.7)
 	_shed = move_toward(_shed,_shed_to,dt/.8)
+	if _was!=_state("finale",""):
+		_was = _state("finale","")
+		_show()
 	_wade(dt)
 	_phone(dt)
 	_look(dt)
 	if _carries() and player.torch.visible: player.torch.visible = false
-	shell.frame(dt,_state("pipe_fixed",false),_shed)
+	shell.frame(dt,_state("pipe_fixed",false),_shed,_sees_desk())
 	_still += dt
 	if _still>60.:
 		_still = 0.
@@ -221,6 +225,10 @@ func _phone(dt: float) -> void:
 		_shown = with
 		weather.visit(with)
 
+func _sees_desk() -> bool:
+	if eye().z>4. and eye().x>-4.: return false
+	return (-player.camera.global_basis.z).dot((shell.sitter.AT+Vector3.UP-eye()).normalized())>.80
+
 ## With his voice at her ear she turns and finds her own window.
 func _look(dt: float) -> void:
 	if _seen or _state("box","")!="lifted": return
@@ -251,7 +259,7 @@ func goal() -> String:
 func hints() -> Array:
 	return ["shed_1","shed_2","shed_3"] if _wanted() else []
 
-func dump() -> Dictionary: return {"door":_door_to,"seen":_seen,"shed":_shed_to}
+func dump() -> Dictionary: return {"door":_door_to,"gone":shell.sitter.gone,"seen":_seen,"shed":_shed_to}
 
 func restore(data: Dictionary) -> void:
 	_door_to = data.get("door",0.)
@@ -259,8 +267,10 @@ func restore(data: Dictionary) -> void:
 	_shed_to = data.get("shed",0.)
 	_shed = _shed_to
 	_seen = data.get("seen",false)
+	shell.sitter.gone = data.get("gone",false)
 	_off = _state("box","")=="lifted"
 	_show()
 
 func leave() -> void:
+	shell.sitter.leave()
 	if weather: weather.visit({})
