@@ -9,8 +9,10 @@ extends "res://town/place.gd"
 const Plan := preload("res://town/school/plan.gd")
 const Mirror := preload("res://town/school/mirror.gd")
 const OpenAir := preload("res://town/open_air.gd")
+const SPEAKER := Vector3(3.2,2.06,-1.15)
 const IDLE := 60.			# after so long something small happens
 var live := true			# the water
+var greeted := false		# "They chain the front."
 var hummed := false
 var rolled := false			# the roll has been called to its end
 var seen := false			# his drawing was turned over: the fish are up, not the words
@@ -46,6 +48,7 @@ var _drift: Array[Node3D] = []	# Letter blocks in the kindergarten.
 var _hum := -1
 var air := OpenAir.new()
 var _haze := -1.
+var _strayed := ""			# a voice that is not in the loudspeaker just now
 var _flare := 9.			# since the hum came back
 var _beam := Quaternion.IDENTITY	# Where the light on her shoulder looks.
 var _held := false
@@ -126,10 +129,8 @@ func _set_out() -> void:
 	elif not live and _hum>=0:
 		stop(_hum); _hum = -1
 
-func enter(way: String) -> Dictionary:
-	mouth("loudspeaker",Vector3(3.2,2.06,-1.15)); mouth("door",Plan.CUPBOARD[2]+Vector3(.3,0.,0.))
-	if way.begins_with("ride") and night.has("school_called") and not done and not night.has("school_there"):
-		night.flag("school_there"); night.say("school_there")
+func enter(_way: String) -> Dictionary:
+	mouth("loudspeaker",SPEAKER); mouth("door",Plan.CUPBOARD[2]+Vector3(.3,0.,0.))
 	return {"at":Plan.TRUCK+Vector3(0,.02,-1.6),"yaw":0.,"pitch":0.}
 
 func use(id: String) -> bool:
@@ -189,6 +190,7 @@ func _knock() -> void:
 		_set_out()
 
 func heard(scene: String) -> void:
+	if _strayed: _strayed = ""; mouth("loudspeaker",SPEAKER)
 	match scene:
 		"school_roll":
 			_rolling = false; rolled = true; night.tell("roll_done"); night.clack(1)
@@ -222,6 +224,9 @@ func frame(dt: float) -> void:
 	if absf(thick-_haze)>.002:
 		_haze = thick; air.haze(thick)
 	if not _called or done: return
+	# The night counts her as here only once the screen is light.
+	if not greeted and _clock>.8 and not within:
+		greeted = true; night.say("school_there")
 	if within and not hummed:
 		hummed = true; night.clack(1)
 	if live and within and at.x<Plan.SHOCK_X+.05 and _calm<=0.:
@@ -237,6 +242,8 @@ func frame(dt: float) -> void:
 	if _flare<9.:
 		_flare += dt
 		lamp_level(1,.12+.5*absf(sin(_flare*47.)) if _flare>4.55 and _flare<4.95 else 1.)
+	# What he says about it he says at her ear.
+	if _strayed=="here_last" and _down<.5: mouth("loudspeaker",eye()+player.camera.global_basis*Vector3(-.16,-.05,.14))
 	if carried and last and at.x>16.6 and not night.busy(): _farewell()
 	_still += dt
 	if _still>IDLE:
@@ -273,7 +280,7 @@ func hints() -> Array:
 	return ["owen_ask_1","owen_ask_2","owen_ask_3"]
 
 func dump() -> Dictionary:
-	return {"back":back,"card":card,"carried":carried,"done":done,"hummed":hummed,"last":last,"live":live,"opened":opened,"passed":passed,"rolled":rolled,"seen":seen,"talk":talk}
+	return {"back":back,"card":card,"carried":carried,"done":done,"greeted":greeted,"hummed":hummed,"last":last,"live":live,"opened":opened,"passed":passed,"rolled":rolled,"seen":seen,"talk":talk}
 
 func restore(data: Dictionary) -> void:
 	for key in dump(): if data.has(key): set(key,data[key])
@@ -355,7 +362,11 @@ func cue(sound_id: String) -> bool:
 	var from := {"chair_far":Vector3(-9.,.2,-3.6),"chair_right":Vector3(3.,.2,-3.6),"chair_up":Vector3(-1.,3.4,0.),
 		"here_left":Plan.BOY+Vector3(0.,.4,0.),"here_last":Vector3(-12.6,.7,-.9)}
 	if sound_id=="here_last": _down = 2.2	# Then he takes the light back.
-	if sound_id not in from or not ResourceLoader.exists("res://sound/town/school/%s.ogg"%sound_id): return false
+	if sound_id not in from: return false
+	if not ResourceLoader.exists("res://sound/town/school/%s.ogg"%sound_id):
+		# It is among the recordings, and comes from there and not out of the box on the wall.
+		mouth("loudspeaker",from[sound_id]); _strayed = sound_id
+		return false
 	play(sound_id,from[sound_id]); return true
 
 ## One fixture of things.glb, for what moves. What stands still is in still.glb.
