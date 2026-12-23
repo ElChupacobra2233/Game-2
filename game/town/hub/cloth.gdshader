@@ -3,8 +3,8 @@ render_mode cull_disabled;
 #define ROOM_OWN_VERTEX
 #include "res://world/room_light.gdshaderinc"
 #include "res://town/people/cloth.gdshaderinc"
-// What the people of game/town/people wear when they sit in the station: their
-// own cloth, in the light that was traced in the line room.
+// Cloth of game/town/people in the light of the dispatch room, for the one at her
+// desk. Next door they have a finish of their own (values.light "line").
 
 // The one at the desk is a single undyed piece: hair above, a cardigan, trousers
 // below. Everybody else has all of that in the model, there it is 0.
@@ -19,7 +19,7 @@ void vertex() {
 }
 
 void fragment() {
-	Cloth c = cloth_read(UV,COLOR);
+	Cloth c = cloth_read(UV,COLOR,UV2);
 	vec3 n = normalize(NORMAL);
 	vec3 across = normalize((VIEW_MATRIX*vec4(cloth_across,0.)).xyz);
 	vec3 up = normalize((VIEW_MATRIX*vec4(cloth_up,0.)).xyz);

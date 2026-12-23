@@ -5,7 +5,6 @@ extends Node3D
 const VAPOR := preload("res://town/hub/steam.gdshader")
 const LAYER := 512
 const People := preload("res://town/people/people.gd")
-const CLOTH := "res://town/hub/cloth.gdshader"
 ## Owen's along the south wall, and the free one straight ahead, seen from the door.
 const COT := Vector3(2.80,0.,6.575)
 const FREE := Vector3(3.80,0.,5.42)
@@ -141,14 +140,14 @@ func _person(key: String, at: Vector3, degrees: float, chair: bool, lying := fal
 	node.name = key.to_pascal_case()
 	var who := key.get_slice("_",0)
 	var rest: Vector3 = Vector3.UP*(People.SEAT[who] if chair else at.y)
-	var made: Node3D = People.lying(node,who,rest,0.,{"light":"air"}) if lying else People.seated(node,who,rest,0.,{"on":"wall","light":"air"})
+	var made: Node3D = People.lying(node,who,rest,0.,{"light":"line","solid":false}) if lying else People.seated(node,who,rest,0.,{"on":"wall","light":"line","hood":true,"solid":false})
 	for part: MeshInstance3D in made.find_children("*","MeshInstance3D",true,false):
 		part.layers = LAYER
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for cloth in made.materials: cloth.shader = hub.Wing.shader(CLOTH)
 	made.pace = 7.+2.*fposmod(at.x*3.7,1.)
 	if chair:
-		hub.put(node,"chair",Vector3.ZERO,0.,true)
+		# A little slimmer than the empty ones, so that its back stays under the wool.
+		hub.put(node,"chair",Vector3(0,0,.055),0.,true).scale = Vector3(.80,.93,.85)
 		hub.ground(node,"chair",Vector3.ZERO,0.,true)
 	_folk[key] = node
 	_rest[node] = node.rotation.y
@@ -161,13 +160,15 @@ var _asks := {}
 func _askable(key: String, chair: bool, lying: bool) -> void:
 	var node: Node3D = _folk[key]
 	var id := key.get_slice("_",0)
-	var size := Vector3(.95,.32,.50) if lying else Vector3(.56,1.05,.56)
+	var size := Vector3(.95,.32,.50) if lying else Vector3(.66,1.12,.84)
 	var body: StaticBody3D = hub.touch(node,id,Vector3(0,TOP+.16 if lying else .74,0),size)
+	# One bumps into them only while they are there.
+	var stop: StaticBody3D = null if lying else hub._hit(node,Vector3(0,.55,.12),Vector3(.60,1.08,.78))
 	var head := Marker3D.new()
 	head.name = "Head"
 	node.add_child(head)
 	head.position = Vector3(-.55,TOP+.14,0.) if lying else Vector3(0.,1.20 if chair else 1.02,.04)
-	_asks[node] = [id,body,head]
+	_asks[node] = [id,body,head,stop]
 	hub.words[id] = NAMED[id]
 
 func _people() -> void:
@@ -301,7 +302,9 @@ func sync(state: Dictionary) -> void:
 		var on: bool = node.visible
 		_asks[node][1].collision_layer = 2 if on else 0
 		# The host takes the voice from the first body whose shape is in use.
-		for shape in _asks[node][1].find_children("*","CollisionShape3D",true,false): shape.set_deferred("disabled",not on)
+		for each in [1,3]:
+			if not _asks[node][each]: continue
+			for shape in _asks[node][each].find_children("*","CollisionShape3D",true,false): shape.set_deferred("disabled",not on)
 		if on: heads[_asks[node][0]] = _asks[node][2].global_position
 	for id in heads.keys():
 		if id not in guests or empty or gap: heads.erase(id)

@@ -308,17 +308,18 @@ def pillow():
 
 
 def chair():
-    """Steel folding chair of the county, seat towards +Z."""
+    """Steel folding chair of the county, seat towards +Z. Its back is low and narrow
+    enough to stand inside the blankets of game/town/people."""
     t = Thing("chair", .15, floor=0.)
     for s in (-1, 1):
         x = s*.205
-        t.add("grey", tube(curve([(x, .012, .235), (x, .26, .115), (x, .47, .000), (x, .66, -.115), (x, .84, -.165)], 5), .0105, n=8, caps=True))
+        t.add("grey", tube(curve([(x, .012, .235), (x, .26, .115), (s*.190, .47, -.020), (s*.160, .62, -.155), (s*.150, .722, -.188)], 5), .0105, n=8, caps=True))
         t.add("grey", tube(curve([(x-s*.022, .012, -.215), (x-s*.022, .24, -.060), (x-s*.022, .445, .110)], 5), .0100, n=8, caps=True))
         for z, dx in ((.238, 0), (-.219, -s*.022)): t.add("rubber", lathe([(0, 0), (.015, 0), (.0145, .022)], 10, .002).move(x+dx, 0, z))
-    t.add("grey", rod((-.183, .13, -.135), (.183, .13, -.135), .008, 8)); t.add("grey", tube(curve([(-.205, .84, -.165), (-.10, .872, -.178), (.10, .872, -.178), (.205, .84, -.165)], 5), .0105, n=8))
+    t.add("grey", rod((-.183, .13, -.135), (.183, .13, -.135), .008, 8)); t.add("grey", tube(curve([(-.150, .722, -.188), (-.08, .737, -.194), (.08, .737, -.194), (.150, .722, -.188)], 5), .0105, n=8))
     seat = lambda u, v: ((u-.5)*.375, .458-.010*np.sin(pi*u)*np.sin(pi*v)-.012*np.maximum(0, v-.8)**2*20*.05, .175-v*.345)
     t.add("grey", sheet(seat, 8, 8, None, thick=.008, back=True, rim=.2))
-    back = lambda u, v: ((u-.5)*.385, .655+v*.185, -.112-.050*v-.022*np.sin(pi*u))
+    back = lambda u, v: ((u-.5)*.300, .590+v*.130, -.150-.036*v-.012*np.sin(pi*u))
     t.add("grey", sheet(back, 8, 4, None, thick=.004, back=True, rim=.2))
     return t
 
