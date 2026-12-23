@@ -23,6 +23,9 @@ the truck.
 - `seated` `"on":"bench"` for Owen, Alice and Ora: the blanket is as large as Dell's and hangs over the edge of the
   cushion. `hang.hooded(who, "bench", wide=, long=)`: about 1.25 x 1.10 for Owen, 1.45 x 1.20 for Alice, 1.75 x 1.35
   for Ora.
+- Owen asleep is the weakest of those that are made: by flashlight from above one sees a striped blanket with a low
+  hump, hardly a child. His hair has to show at the pillow (`OWENS` in `make.py`: `up` smaller) and the shoulder has
+  to stand out more (thinner cloth, `B` smaller).
 - Seen from the front nobody has a face. That cannot be repaired here: the places must not let the player in front.
 - The gap is dark in its upper half: Dell stands 10 cm behind the door (`hang.CROWD`), the flashlight gets there only
   from straight in front.
