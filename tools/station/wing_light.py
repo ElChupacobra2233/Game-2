@@ -3,7 +3,7 @@
 Run wing_light.gd first to export the furnished room, then:
 
     python tools/station/wing_light.py --draft    # noisy, 4 minutes of processor time
-    python tools/station/wing_light.py            # full quality, roughly 25
+    python tools/station/wing_light.py            # full quality, 33 minutes on four shared cores
 
 Requires Mitsuba 3 (pip install mitsuba). Nothing here ships. The outputs are
 

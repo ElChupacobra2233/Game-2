@@ -1,18 +1,19 @@
 # Station rebuild and inspection
 
-Read [Art direction](../../ART_DIRECTION.md) for story and movement constraints. Run commands from the repository root. Runtime builds use the committed assets. Rebuilding requires Python with NumPy, Pillow, SciPy and DejaVu, plus Blender 4.3 for the meshes and Godot 4.7.2 for import. The [Caveat licence](../map/fonts/OFL.txt) covers the handwritten type.
+Read [Art direction](../../ART_DIRECTION.md) for story and movement constraints. Run commands from the repository root. Runtime builds use the committed assets. Rebuilding requires Python with NumPy, Pillow, SciPy and DejaVu, Mitsuba 3 for most models, and Godot 4.7.2 for import. The [viewing tools](../look/README.md) photograph the result. The [Caveat licence](../map/fonts/OFL.txt) covers the handwritten type.
 
 ## Source assets
 
-Use `python tools/station/north.py` for a Python generator and `blender -b --factory-startup -t 1 --python tools/station/brewer.py` for a Blender script. Substitute the file from the table. Run the Python generators before the corresponding mesh exports. `visitor_plate.py`, `task_chair.py`, `visitor.py` and `brewer.py` are plain Python and need the `bpy` and `mitsuba` modules. `relief.py` and `lap.py` are plain Python too and need `embreex` and g++.
+Every script is plain Python: `python3 tools/station/north.py`. Substitute the file from the table. No script of this folder runs inside Blender any more, but those in the last column need its Python module `bpy`. All of them but `relief.py` also need Mitsuba. `relief.py` and `lap.py` need `embreex` and g++. Run the scripts that draw a sheet before those that build a model with it.
 
-| Area | Python | Blender |
+| Area | Script | Script that needs `bpy` |
 |---|---|---|
 | Carpet, paint, metal and station prints | `make_finishes.py` | |
 | North fir, plaster, sash, dial, pinned forms | `north.py`, `watch_papers.py` | |
 | Forms, dossier, boxes, drawer plates | `paperwork.py`, `case_cards.py` | |
+| Crayon drawing below the station clock, both impressions | `field_trip.py` | |
 | Coffee counter and visitor chair | `breakroom.py` | `brewer.py`, `visitor.py` |
-| Uniform, relief dispatcher, the slicker over her chair | `relief.py`, `lap.py` | |
+| Uniform, relief dispatcher, the slicker over her chair | `lap.py` | `relief.py` |
 | Operator chair | `seat_hide.py` | `task_chair.py` |
 | Radio, gauges, fluorescents, battery and patch panel | `equipment.py`, `service_art.py` | |
 | Tile, enamel, brass, road files and wet prints | `vestibule.py`, `threshold.py`, `boot.py` | |
@@ -44,9 +45,21 @@ A tile is dry, soaked or under water, and `hall_floor.gdshader` keeps the three 
 
 All panels share one sheet: `coat_cloth.png` holds colour and roughness, `coat_relief.png` slope, cavity and standing water, `coat_rain.png` a tile of beads. `coat_stencil.png` holds both prints for the upper arm. Vertex colour is how much a point sees of the room, the desk lamp, the glass and the lantern. UV2 holds the light on the lining, and values above 1.5 mark a hanging drop. `STEEP` in `coat/paint.py` and in `hall_coat.gdshader` must agree. Import the data sheets without `fix_alpha_border`, or Godot paints over whatever lies under alpha 0.
 
+What `coats.py` calls lies in `coat/`. Nothing there is started by hand.
+
+| Script | What it does |
+|---|---|
+| `cut.py` | The pattern: flat panels in metres, seams and one particle for each sewn point |
+| `wear.py`, `lay.py` | The angles at which years of wear hold the cloth, and the start pose, laid out as worn |
+| `hang.py`, `drop.py`, `solver.py` | The sewn coat as particles, held at its loop and let fall. `solver.py` builds `fall.cpp` and `thin.cpp` with g++ into `build/coats` |
+| `dress.py`, `tidy.py`, `roll.py` | The coat put in order as if by hand, layers that poked through each other pulled apart, one leaf of the collar rolled under itself |
+| `finish.py`, `garment.py`, `hook.py`, `glb.py` | Thinned cloth with hems, flaps, snaps, loop and drops, the bronze hooks, and the writer of the models |
+| `bake.py`, `clay.py` | What each point sees of the room, the desk lamp, the door glass and the lantern, and a plain picture of a fall. Both need Mitsuba |
+| `atlas.py`, `paint.py`, `beads.py`, `letters.py` | The place of each panel on the sheet, the sheet, the tile of beads and the prints for the sleeve |
+
 ### Clothes on people
 
-`tools/storm/figure` cuts coats, a cardigan and trousers as flat panels, sews them round a body and lets them hang. Everybody wears clothes from there: `python tools/storm/figures.py watcher mari waiting` builds the people in the lot, `relief.py`, `lap.py` and `tools/look/raincape.py` those in the room. A drape takes one to three minutes and is kept in `build/figures`. Later runs only model and paint, and `--again` hangs the cloth anew. The same poses always give the same folds.
+`tools/storm/figure` cuts coats, a cardigan and trousers as flat panels, sews them round a body and lets them hang. Everybody wears clothes from there: `python tools/storm/figures.py watcher mari waiting` builds the people in the lot, `relief.py`, `lap.py` and `tools/look/raincape.py` those in the room. All of them need `embreex` and g++, and all but `lap.py` need `bpy`. A drape takes one to three minutes and is kept in `build/figures`. Later runs only model and paint, and `--again` hangs the cloth anew. The same poses always give the same folds.
 
 ### Dispatch room shell
 
@@ -67,7 +80,7 @@ godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --re
 
 The first command samples five gestures at both glance limits, checks the safe image area, tests settings changes during pause and returns to a saved pose. The second checks the tube, its enlarged return, both work lamps off, loss at the breaker and recovery. Keep `watch`, `emergency` and `outage` at 16:9 for the pixel check. Use `idle ports ports_out vents` to see the powered and unpowered cabinet from the room. For the bare 4:3 return use `--resolution 640x480` and `-- empty ivory left right listen write turn reach lean after`. Both display scripts accept `--dir=/absolute/folder` after `--`. The signal test compares static fields on both displays. In reduced mode the phosphor stays still while the rain, tower signals and train remain live.
 
-`game/ui/feed.gdshader` draws every enlarged return from a chip of 1988 with 236 lines. `desk` is set for CAM 03 alone, whose lens is stopped down by the lamp on the desk (`room_power`). While a return is open the world behind it is drawn with no more than 480 lines (`LINES` in `game/ui/surveillance.gd`, `limit` in `game/world/resolution.gd`): that pays for the five reads of the shader, and nobody can see the difference through such a camera.
+`game/ui/feed.gdshader` draws every enlarged return from a chip of 1988 with 236 lines, in the tube of the county's receiver. `python tools/look/receiver.py` pictures the front of that set with the five keys on its chin, once under each kind of light, into `game/ui/receiver.png`. The places of tube and keys are repeated in `game/ui/feed_lines.gdshaderinc` and `game/ui/surveillance.gd`. `desk` is set for CAM 03 alone, whose lens is stopped down by the lamp on the desk (`room_power`). While a return is open the world behind it is drawn with no more than 480 lines (`LINES` in `game/ui/surveillance.gd`, `limit` in `game/world/resolution.gd`): that pays for the shader, six reads for a pixel in the tube and eleven for one on the frame round it, and nobody can see the difference through such a camera. The lens and the film that lie over every other picture are off meanwhile.
 
 Use `godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --resolution 640x360 -s ../tools/station/sliver.gd` to crop one side of the tube with a narrow test lens. The source should advance once when the wet sleeve withdraws and once more when an empty room returns after an outage. The partial view must never count as a deliberate look or keep the camera drawing.
 
@@ -83,7 +96,7 @@ python tools/station/office_light.py --draft
 godot --headless --path game --import
 ```
 
-The first script of each pair writes the furnished room to `build/station`. The second traces it and packs the result into `game/world/finishes`. Leave out `--draft` for the final bake, which takes hours rather than minutes. `--source lantern` or `--layers lamp` repeats one source and keeps the others. What the hall gets from the dispatch room is a mixture of soft lights, listed with their shares under `SIDES` in `radiance.py`; after a change of shares alone, `--pack` writes the maps again without a trace. Run one bake at a time. `quiet.py` takes the grain out of the light of the dispatch room and keeps its sum. The mean colours of the finishes stand in `BOUNCE` in `radiance.py` and have to follow a repaint.
+The first script of each pair writes the furnished room to `build/station`. The second traces it and packs the result into `game/world/finishes`. Leave out `--draft` for the final bake. The last one took 51 minutes for the hall and four and a half hours for the dispatch room, on four cores shared with other work. `--source lantern` or `--layers lamp` repeats one source and keeps the others. What the hall gets from the dispatch room is a mixture of soft lights, listed with their shares under `SIDES` in `radiance.py`; after a change of shares alone, `--pack` writes the maps again without a trace. Run one bake at a time. `quiet.py` takes the grain out of the light of the dispatch room and keeps its sum. The mean colours of the finishes stand in `BOUNCE` in `radiance.py` and have to follow a repaint.
 
 Shaders of the hall light a surface with `hall_lit` and end in `hall_encode`. Shaders of the room end in `ROOM_SURFACE`. Engine lights are switched off for both, except those in the group `live`: the flashlight, the desk lamp's shadow, a ringing phone and the light that the water throws back through the window.
 
@@ -96,7 +109,7 @@ The room of the extended shift has its own traced light and its own shell. Nothi
 | Source | What it makes |
 |---|---|
 | `wing_plan.py` | Where the planes, the lamps, the ladder and the mats are. The scripts below read their places from it |
-| `wing_set.py`, `wing_prints.py` | `world/wing_set.glb`, the modelled shell, and the sheet with its plates, tags, pencil marks, screw holes, tape and cobwebs. About 80 seconds with Mitsuba on two shared cores, most of it for the faces that nobody sees. Run both after a change of the sheet's layout |
+| `wing_set.py`, `wing_prints.py` | `world/wing_set.glb`, the modelled shell, and the sheet with its plates, tags, pencil marks, screw holes, tape and cobwebs. About 80 seconds with Mitsuba on two shared cores before the repairs of `56fb955`, most of it for the faces that nobody sees. Run both after a change of the sheet's layout |
 | `wing_gear.py` | What stands and hangs in the room, called by `wing_set.py`: racks, battery, meter cabinet, terminal frame, stool, spare cords and the tie-line board |
 | `wing_board.py`, `wing_letters.py` | The sheet that lies flat over the whole tie-line board, and the letters of an engraving machine |
 | `wing_console.py` | The spillway console, both its sheet and `desk/spillway.glb`. Add `sheet` or `model` to make only that |
@@ -120,7 +133,9 @@ On the board and on the console a point takes its picture from the place where i
 
 `COLOR_0` of the models holds how much of its surroundings each corner of a mesh sees. Use `sheltered()` in `wing_set.py` for it and not the one of the hall: it gives a corner that lies behind a handle or a hood the tone of its neighbours, so that the dark of a small part does not run over a whole panel.
 
-The last step of `wing_set.py` is `in_sight()`. It leaves out the faces that no eye in the room or in the hall ever sees and no lamp falls on, about 17,500 of 152,000 triangles, and names every part that shows its back: such a part is not drawn and leaves a hole. A hollow outline does this, because `section()` in `hall_shapes.py` takes the outer side from the outline. Close it behind, or turn the piece with `outwards()`. `python tools/station/wing_set.py whole` keeps every face.
+The last step of `wing_set.py` is `in_sight()`. It leaves out the faces that no eye in the room or in the hall ever sees and no lamp falls on, and names every part that shows its back. Before `56fb955` that was about 17,500 of 152,000 triangles. The present file holds 157,132 after this step. A part that shows its back is not drawn and leaves a hole. A hollow outline does this, because `section()` in `hall_shapes.py` takes the outer side from the outline. Close it behind, or turn the piece with `outwards()`. `python tools/station/wing_set.py whole` keeps every face.
+
+The leaf of the door is a part of its own. `ajar()` in `game/director.gd` decides whether it has moved, `lean()` in `world/line_room.gd` turns it, and `behind()` in `world/patch_board.gd` tells the dark panes of the board how much of the doorway is left. `test_patch.gd` compares the panes with rays past the leaf.
 
 Shaders of this room include `wing_light.gdshaderinc` and end in `ROOM_SURFACE` like those of the dispatch room. A finish of the dispatch room can be used as it is: `Wing.shader(path)` in `world/wing.gd` compiles it with the light of this room. `line_views.gd` takes stills with the light and the grading of the game.
 
@@ -133,11 +148,15 @@ Run `godot --headless --fixed-fps 60 --path game -s ../tools/station/validate.gd
 | `validate.gd`, `geometry.gd`, `reach.gd` | Sightlines, interaction rays, 240 poses, chamfers, arm reach, chart and cable clearance |
 | `watch.gd`, `breakroom.gd`, `equipment_check.gd` | Clock and lamp circuits, carafe, receiver, needles and power states |
 | `chair.gd`, `seat_camera.gd` | 48 approaches, swivel, lift and restore, lap visibility, steep turns, 15–144 Hz west approach |
+| `return_seat.gd`, `seating_reload.gd` | Movement, a lifted copy and the swivel of the chair on one save, and a chair that is still turning when it is saved |
+| `room_test.gd` | One drawing under the clock, its optional change and both states after a restore |
 | `archive_access.gd`, `stencil_save.gd`, `tracks.gd` | Paper and handle access, both sides of saved changes, protected calls and edge-of-view suppression |
 | `payroll.gd`, `strike.gd` | Impressions, claim stages, rapid taps, lens and travel timing |
-| `test_patch.gd`, `test_carrier.gd` | All 36 combinations against an echo, then both live campaign carrier routes with projected mouse input |
+| `test_patch.gd`, `test_carrier.gd` | All 36 combinations against an echo, the door behind the operator (when it may move, out of reach and view, the save, the panes, the way in and out), then both live campaign carrier routes with projected mouse input |
 | `threshold_check.gd`, `threshold_host.gd` | Approach collisions in both modes, pressure and lighting, timing, skipped cue, both choices and typed restores |
 | `approach.gd` | Capsule sweeps and framing from 12 console and aisle positions |
+
+`python3 tools/qa/stages.py --list` prints which of them are stages of the suite and under what name. `geometry.gd`, `reach.gd`, `approach.gd`, `return_seat.gd` and `seating_reload.gd` are not. Start the last two by hand after a change to the chair or to saves. `room_test.gd` photographs both states of the drawing with `-- --dir=/absolute/folder` on a display. `seating_reload.gd` runs as one process, or as two with `--create` and then `--read` and the same `--run=number`. `traced.gd` is no test. It tells the other checks whether a finish takes the traced light.
 
 `walk.gd` tours the station by production input. `threshold_play.gd` advances the shift to stage the warning, then uses the same controls to answer, approach, look away, return and restore a held pressure mark. Append `-- --pad --size=1280x800` for the controller route. For pictures replace `--headless` with `--disable-render-loop --audio-driver Dummy` and include `--capture=/absolute/output` after `--`. Filter the walking tour with `--views=rack,meter,convector` and use `--flash` for a flashlight pass.
 
@@ -151,7 +170,9 @@ godot --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --re
 python tools/station/check_threshold.py
 ```
 
-Repeat the second and third commands at 1280×720, with distinct output folders when retaining both resolutions. Use `--dir=/absolute/path` after `--` and pass that folder to `check_threshold.py`. The first four views test the sweep, reflection, wire cage, four fingers and withdrawal. The additional views test the keeper, wet zinc below the enamel, nine prints, the water boundary, the stencil and the time dial. The kick plate shares one clockwise mesh with the inner paint. Keep it 14 mm proud of the leaf and let the same flood value drive its damp sheen and the floor beneath it.
+Repeat the second and third commands at 1280×720, with distinct output folders when retaining both resolutions. Use `--dir=/absolute/path` after `--` and pass that folder to `check_threshold.py`. The first four views test the sweep, reflection, wire cage, four fingers and withdrawal. The additional views test the keeper, wet zinc below the enamel, twelve prints, the water boundary, the stencil and the time dial. The kick plate shares one clockwise mesh with the inner paint. Keep it 14 mm proud of the leaf and let the same flood value drive its damp sheen and the floor beneath it.
+
+Two checks did not pass in full when they were last run. `check_threshold.py` stops at its first assertion, and did so before the floor was rebuilt. Its part about the kick plate passes. `check_cam03.py` stopped at "Lost the chair silhouette" in lamplight, with a contrast of 2.1 where it wants more than 3, and was not run again after the camera page got its receiver. Both compare rendered pictures and neither is a stage of the suite.
 
 | Script | Arguments following `--` |
 |---|---|
@@ -185,4 +206,50 @@ godot --audio-driver Dummy --disable-render-loop --fixed-fps 24 --path game --re
 godot --audio-driver Dummy --fixed-fps 24 --path game -s ../tools/storm/capture_relay.gd -- /tmp/relay
 ```
 
-For `glass.gd`, substitute `window`, `return`, `reply`, `booth`, `staff`, `patrol` or `hold` for `sighting`. With the render loop enabled, use `off`, `bench` or `frustum` without `force`. Use `force profile` with optional `deep` for synchronized measurements across reflection settings. For `capture_relay.gd`, append `raw` to bypass CRT processing or `ditch` for the Grange crest and recession.
+For `glass.gd`, substitute `window`, `return`, `reply`, `booth`, `staff`, `patrol` or `hold` for `sighting`. With the render loop enabled, use `off`, `bench` or `frustum` without `force`. Use `force profile` with optional `deep` for synchronized measurements across reflection settings. `capture.gd` with `signals` still expects glints of the desk lamp on the pane, which the present glass does not make, and reports two failures. For `capture_relay.gd`, append `raw` to bypass CRT processing or `ditch` for the Grange crest and recession.
+
+The rest of `tools/storm`. What has no stage is called by the scripts above and not started by hand, except `relay_signs.py` and `yard.gd`.
+
+| Script | What it does |
+|---|---|
+| `lot_kit.py`, `lot_paint.py` | Sheets, meshes and finishes of whatever stands in the lot |
+| `relay_signs.py` | The sheet of signs for the railroad, the dam, the Grange and the mast |
+| `land/bench.py`, `land/stratus.c` | Pictures of a tree under light from six sides, and the inner loops of `stratus.py`, which builds them with gcc |
+| `figure/body.py`, `wardrobe.py`, `sew.py`, `cloth.cpp` | A body with its poses, the patterns, the seams, and the solver that lets the cloth hang. `sew.py` builds it with g++ |
+| `figure/flesh.py`, `head.py`, `finish.py`, `model.py` | Skin over rounded shapes, the head of the relief dispatcher, thinned cloth with its folds, and the writer of models that move |
+| `figure/watcher.py`, `mari.py`, `listener.py`, `seated.py`, `uniform.py`, `slung.py` | One person or garment each: the figure in the lot, Mari, the listener on CAM 03, whoever sits at the desk, what she wears, the slicker over her chair |
+| `yard.gd` | Pictures of the yard alone. See the [viewing tools](../look/README.md#viewers-in-other-folders) |
+| `focus.gd` | Test: the second camera for the yard gives it back, and no lamp indoors lights it (stage `storm_focus`) |
+| `ridge_test.gd` | Test: the traffic on the ridge follows the calls of the night (stage `ridge_traffic`) |
+
+## Scripts that no other guide names
+
+Start a builder with Python from the repository root and import afterwards.
+
+| Builder | What it makes |
+|---|---|
+| `tools/duty/report.py`, `slip.py` | The blank sheets of the closing report, and the telephone slip that lies on the desk after a night |
+| `tools/ui/brand.py`, `paper.py`, `registry.py` | The stamp and the title, the relief of a sheet that has been carried, the four records of the closing shots |
+| `tools/desk/dial_art.py` | The worn legends of the telephone and the card that slides out below it |
+| `tools/textures/compress.py`, `measure.gd` | Which sheets are packed in video memory, and what each loses by it. See [rendering checks](../../docs/qa/performance.md#video-memory) |
+| `tools/audio/actors.py MODELS` | The synthetic performances, from a local folder of models. `--campaign` or `--coda` choose the bank, `--only` single cues |
+
+Modules, called by the builders next to them:
+
+- `tools/audio`: `dsp.py` holds the synthesis, `distress.py` the breath and the strain in a voice, `encounter.py` the open line and the visitor, `casting.py` the acting notes for the recording sheets.
+- `tools/desk`: `model.py` is the toolkit for hard surfaces, `surface_net.py` and `closed_skin.py` draw closed skins from a grid, `occlude.py` shades short distances with Blender's own Python, `keycaps.py` holds the keyboard. `skin_glb.py`, `skin_pose.py` and `skin_study.py` exchange the skin in a model, bend the hand and take a written model apart for its checks.
+
+| Test of the desk | What it checks | Stage |
+|---|---|---|
+| `dial_test.gd` | Dialing with the telephone in view: card, handset, key, display | `desk_dial_test` |
+| `dial_reach.gd` | The arm that dials goes through nothing that stands round the telephone | `dial_reach` |
+| `echo_test.gd` | The echo of the dispatcher can move real keycaps but never places a call | `handset_echo` |
+| `fold_test.gd`, `writing_test.gd` | Cord, handset, cuff and pencil against the folded map | `fold_contact`, `pen_contact` |
+| `hand_test.gd`, `cuff_test.gd` | Poses of both hands without a jump, and room for the wrist in the cuff | `desk_hand_test`, `desk_cuff_test` |
+| `knock_test.gd` | The finger follows the stroke on the contact plate and comes clear of it | `desk_knock_test` |
+| `kit_test.gd` | The keys of the cassette player, battery power and both hook switches | `kit_keys` |
+| `dub_test.gd` | The deck with the county tape by keys, controller and clicks, also without sound | `deck` |
+| `vhf_test.gd` | Channels, tuning and the folding microphone of the radio | `desk_vhf_test` |
+| `telemetry_test.gd` | The spillway console, and that the demo has none | `desk_telemetry_test` |
+| `pad_test.gd` | The notebook on the desk shows a bounded piece of the player's notes | none |
+| `tools/map/lens_test.gd` | Closer in, the map never loses paper, at five window shapes | `map_lens_test` |

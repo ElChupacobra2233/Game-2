@@ -2,7 +2,7 @@
 
 Run radiance.gd first to export the furnished station, then:
 
-    python tools/station/radiance.py            # full quality, a few minutes
+    python tools/station/radiance.py            # full quality, 51 minutes on four shared cores
     python tools/station/radiance.py --draft    # noisier, under a minute
     python tools/station/radiance.py --pack     # new shares in SIDES, no tracing
 

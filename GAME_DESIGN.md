@@ -14,7 +14,7 @@ The windows supply a view into the valley. During a flash, something can be seen
 
 The demo begins at 23:47. Before 00:03 the clock runs four times wall speed. Then decisions run in real time. A normal, unadvanced run reaches the final call near minute 29 and, with the bolt on, its stamp near minute 31. The deadline is anchored to the ring, so waiting to answer consumes part of the window. Only the pause menu stops time. The player may deliberately pass calls and continue through loss.
 
-A covered desk asks for nothing. Whoever sits still sees the clock on the wall start to run while the rain keeps falling at its own speed. It slows down before anything happens. After the first two or three times that is what the player watches it for: when the clock slows, something is close. Three times it slows and nothing had been due. The clock is the only sign of all this. No icon, number or sound of speed belongs here, and a movement always stops it. Waiting must never cost a second of anybody’s deadline.
+A covered desk asks for nothing. Whoever sits still sees the clock on the wall start to run while the rain keeps falling at its own speed. It slows down before anything happens. After the first two or three times that is what the player watches it for: when the clock slows, something is close. Once in the short shift and twice in the longer one it slows and nothing had been due. The clock is the only sign of all this. No icon, number or sound of speed belongs here, and a movement always stops it. Waiting must never cost a second of anybody’s deadline.
 
 The last nine minutes of the short shift belong to whoever kept the bolt on. The clock hurries while the dispatcher waits, most of all at the desk with her back to the door. Everything at the door happens behind her, one fact at a time, and stays as it is for as long as she looks. The half-turn from anything on the desk ends on the glass, and no task or prompt is written across it. The camera is never taken and nothing asks her to turn. Phones, radio, tapes, papers and the door itself keep working. Opening after all still ends the night at once.
 
@@ -42,12 +42,15 @@ A few things in the station are there for somebody who looks, and nothing else i
 - The first night has one flash in the misted pane of that door that shows more than the others.
 - The empty call box has breath on the inside of its glass, of another size at each look. It is gone once that telephone has been answered.
 - Whoever sits at the title long enough gets one stroke of lightning.
+- Once, after a while away from the desk, wet finger marks lie on the red receiver. At the second look they have dried, all but one.
+- Once somebody stands at the south door, but only in the window at the desk. The door itself is empty. With Window reflections off nobody ever stands there.
+- Late in the longer shift the door of the line room has come half way when the operator steps up to the board. It stays like that.
 
-They come at most once, off camera or at the edge of the picture, and they stay or go while nobody looks. Somebody who found one should not be sure of it. Somebody who hears of one from a friend should want to go back. Do not add to them because it is easy, and never hint at one.
+They come at most once, off camera or at the edge of the picture, and they stay or go while nobody looks. Only the figure in the window leaves while she watches it, after eight seconds. Somebody who found one should not be sure of it. Somebody who hears of one from a friend should want to go back. Do not add to them because it is easy, and never hint at one.
 
 ## The eyes
 
-The view belongs to the dispatcher’s own eyes. They rest on the desk, and the yard is a blur of lamps. They go to the window, and the drops on it go soft instead. A page held under the lamp puts the room behind it out of focus. When every lamp is out they get used to the dark in seven seconds, and red falls behind. Each of these can be switched off, and none of them ever hides a clue for longer than it takes to look at it.
+The view belongs to the dispatcher’s own eyes. They rest on the desk, and the yard is a blur of lamps. They go to the window, and the drops on it go soft instead. A page held under the lamp puts the room behind it out of focus. When every lamp is out they get used to the dark in seven seconds, and red falls behind. Depth of field in the settings switches the first two off, and High contrast prompts lay plain dark behind a page. Getting used to the dark has no setting. None of them ever hides a clue for longer than it takes to look at it.
 
 The red receiver leaves the desk as far as its cord goes. Whoever turns round with it at the ear sees it dark in the foreground and the door at the end of the hall behind it. Nothing asks for that.
 

@@ -1,3 +1,86 @@
+# The picture at the end of the hall
+
+Private development review • High Water Hotline • Godot 4.7.2
+
+State: `d69c36b`. This part covers the work after `56bc8e0`, done on the private branch `claude/upbeat-keller-rjg9zf`, which starts from `development` there. Operation First Impression, the older report, follows below.
+
+## What I need from you
+
+Two things that no script can give. Let one person who knows nothing about the story play the opening, alone, with the sound on. The [observer sheet](docs/qa/first-watch.md) is ready. And start the game on a Windows computer with a graphics card. Everything below was drawn by a processor and played by scripts, so neither the fear nor the frame rate is proven.
+
+## What was asked
+
+You asked for phenomenal graphics, great play and a game that stays with people after they switch it off. Then came a picture of our own south hall, as the least any view may look like, and the reason: it looks real. I compared every view with that picture. It is not in the repository.
+
+## Look at these first
+
+1. Finish a first shift. Then leave the title alone for half a minute.
+2. Turn round in the chair after midnight and look down the hall.
+3. Leave the bolt on until 00:37 and keep your back to the door.
+4. Once a tape has changed, keep the relief register open for half a minute and watch your own shadow on it.
+5. Talk Cal into the detour and do not hang up.
+6. Quit from the desk.
+
+## What changed to the eye
+
+| Place | Before | Now |
+| --- | --- | --- |
+| South hall | Lamps placed by hand, boxes with painted detail | Light traced through the furnished hall, one layer for each source. Cabinet, lantern, shelf, door and bolt are modelled and worn. The floor is dry, damp or under water, with a mirror image |
+| Outside the south door | A silhouette on a plane | A modelled figure behind moving water, with a palm that presses and lets go. The data hold no face |
+| Dispatch room | Flat walls, new furniture | Traced light, paint yellowed by smoke, cabinets of three makes, cartons, dust and the mark of the river at one height round the room |
+| Windows and lot | A painted backdrop | Waves, rain, five lamps, some 27,000 trees. The eye focuses on the wet glass or through it. The room is mirrored in it. One can look into the cabs of the vehicles |
+| People | Dolls in glowing outlines | Clothes cut, sewn and hung on bodies: a soaked coat in the flood, an apprentice in the call box, somebody in wet oilcloth on CAM 03 |
+| Raincoats | Stiff shapes on pegs | Three coats that fell onto their hooks as cloth. The amber one is snapped shut over its hook |
+| Desk | New things of one kind | Grease, dust and scratches on every object. The lamp shows its shape in the red telephone. The terminal is a glass tube with old letters burnt into it |
+| Hands | Rubber gloves that went through the computer | One pair with skin, nails and tendons. Every hold starts from where the operator sits and reaches round what stands on the desk. The hand shades the receiver, the tuning wheel and the brass at the door. No hand holds an open page |
+| Papers | Evenly lit pages | Pages in the light of the lamp that is burning, typed, photocopied or written by hand |
+| Security cameras | A clean green picture | A small grey receiver with five keys. 236 lines, burnt lamps and noise in the dark |
+| Line room, Extended only | A lit box | Traced light that also falls into the hall. Tie-line board, battery cells, terminal frame and spillway console |
+| Flashlight | A soft cone | The uneven disc of an old reflector, a little behind the turn of the head |
+| Every picture | Hard pixels, even corners | One lens: softer pixels, darker corners, grain. High contrast keeps the picture hard |
+
+The last round of repairs, at the desk, the light of the room, the windows, the screens, the line room, the furniture and the hands, was merged part by part up to `803a795`. The battery corner of the line room stayed nearly as dark as it was. In an outage the paper on the desk is still brighter than the sky in the window. The other points stand in [known issues](KNOWN_ISSUES.md). The hands were rebuilt once more after that and still do not look human enough. They were turned down, above all the one that dials. A hand that an artist modelled will take their place.
+
+## What changed in play
+
+- **The last nine minutes.** Whoever keeps the bolt on waits until 00:37 with the door behind them. Things happen there only while nobody is looking.
+- **A night that passes.** With nobody in danger the wall clock runs ahead for whoever sits still. It slows down before something happens. It also slows down for nothing, once in the short shift and twice in the longer one.
+- **Calls that come back.** Somebody the desk has helped rings a while later and mentions something that does not fit.
+- **A line through a name.** Tonight's names stand on the clipboard. The saved get a tick. The lost get nothing until the player crosses them out by hand. A name left open rings once, nine minutes after its stamp.
+- **Staying on the line.** Some callers lay the receiver down without hanging up, and the room they have left goes on. Nothing on the screen says that one may stay.
+- **Work at an empty desk.** Whoever does not sit hears the desk at work behind them. It is empty whenever they turn round.
+- **Three things that come once a night.** Wet finger marks on the red handset. Somebody at the south door who is only in the window glass. Late in Extended, the door of the line room half closed behind whoever works at the board. Nothing on the screen mentions them.
+- **Leaving.** The last line stays open until the player hangs up. Quitting signs the operator off in the log, and the red line rings once more.
+
+None of it is explained. The camera is never taken from the player.
+
+## What I would not claim
+
+- That it frightens anyone. No human has played it.
+- That it runs well. No real graphics card and no handheld has drawn a frame of it. The 3D picture drops to fewer pixels when frames are missed, but the cost on a card is unknown. Checked without one: no finish reads more textures than a card with sixteen units has room for. What else was checked: in either edition a scripted night asked for no shader that had not been built before the title, and a second compiler accepted every shader.
+- That it sounds right. Levels were set by measurement, and nobody has listened to it.
+- That it is well acted. The voices are synthetic. Cal is still my first casting priority.
+- That Windows works without Wine. It was only tried under Wine.
+- That people would agree about the pictures. The reviewers who ranked them were programs.
+
+## Evidence
+
+| Check of `d69c36b` | Standalone | Extended |
+| --- | --- | --- |
+| Stages passed | 182 of 182 | 230 of 230 |
+| Linux and Windows archives, audit | Passed. 0 failures, 178 captions checked | Passed. 0 failures, 693 captions checked |
+| Linux program, played by script | 21 of 21 pictures, closed by itself, exit code 0 | 22 of 22 pictures, closed by itself, exit code 0 |
+| Windows program under Wine, played by script | 21 of 21 pictures, closed by itself, exit code 0 | 22 of 22 pictures, closed by itself, exit code 0 |
+| Textures in video memory during play | 1,064 to 1,077 MiB at `a6768c9`, opening shift | 1,235 MiB with buffers in the line room, at `fed92da` |
+
+| Earlier complete runs | Standalone | Extended |
+| --- | --- | --- |
+| `9f7915d` | Stopped after 95 stages, all passed | 174 of 174 |
+| `cca2184` | 154 of 155 | 194 of 194 |
+| `e606035` | 171 of 174 | 216 of 221 |
+
+The stages that failed at `cca2184` and `e606035` passed when they were repeated. The [validation record](PLAYTEST_RESULTS.md) says why each one failed and lists the nights that a script played to the end. The [archive check](docs/qa/package-audit.md) has the hashes and the commands. [Known issues](KNOWN_ISSUES.md) lists what is open.
+
 # Operation First Impression
 
 Private development review • High Water Hotline • Godot 4.7.2
@@ -10,7 +93,7 @@ I would put the opening in front of a first-time player now, in private. I would
 
 **What still feels weak.** Cal sounds almost as composed in the river as he does at the wheel. His first distress call is my first casting priority. The quiet shift still depends heavily on the operator noticing standby or wanting to investigate. The worst ordinary wait fell from 278.8 to 212.0 seconds, yet total time in the longer pauses fell by just 17.4 seconds. The fastest automated operator spent most of the night in standby. Neither route tells us whether a new player will want to finish.
 
-The current game candidate is `a123f867` on private development. The comparisons below identify the source revision and the type of test. The decision about performance on a real PC or handheld remains open.
+The candidate of this older report is `a123f867`. The comparisons below identify the source revision and the type of test. The decision about performance on a real PC or handheld remains open.
 
 ## Intake at 924b2113
 
@@ -286,7 +369,7 @@ I also let the expert leave the red phone on its hook the whole night, with no s
 
 The lamp stayed live for the same amount of time with 73.9% fewer bell starts. Each run passed 135 checks with DISPATCH as the only replay. In the newer run Ruth asked her last question into the silence. Both reports were The Long Book. Even 539 rings could wear out someone who ignores every call. Listen for fatigue after the first covered rescue before slowing it any further.
 
-The current candidate `a123f867` reproduced every value in the right column, including the last action at 03:16:59. It passed the same 135 checks. In the final minute the operator had left no one in danger. At 03:32 the audio queue still had someone waiting for an answer. Ruth said “I’ll spell it again.” Then “Are you still there?” The two ending cues started in order. Whether a player finds that moment moving or punitive is the question for a blind session. Keep the rescue credit either way.
+The candidate `a123f867` reproduced every value in the right column, including the last action at 03:16:59. It passed the same 135 checks. In the final minute the operator had left no one in danger. At 03:32 the audio queue still had someone waiting for an answer. Ruth said “I’ll spell it again.” Then “Are you still there?” The two ending cues started in order. Whether a player finds that moment moving or punitive is the question for a blind session. Keep the rescue credit either way.
 
 ## Finish the sentence that was saved
 

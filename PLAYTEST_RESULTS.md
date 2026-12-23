@@ -1,8 +1,91 @@
 # Validation record
 
+## The picture at the end of the hall
+
+This section covers the work after `56bc8e0`, 22 and 23 December 2026. No human has played this version or listened to it. A script gave every input, a processor drew every picture, and most runs were headless.
+
+A stage is one test process. It passes if it ends with exit code 0 and its log has no error text. At `d69c36b` the table in `tools/qa/verify.sh` holds 182 stages for Standalone and 230 for Extended.
+
+### The final commit
+
+| Check of `d69c36b` | Standalone | Extended |
+| --- | --- | --- |
+| Stages passed | 182 of 182 | 230 of 230 |
+| Linux and Windows archives, audit | Passed. 0 failures, 178 captions checked | Passed. 0 failures, 693 captions checked |
+| Linux program, played by script | 21 of 21 pictures, closed by itself, exit code 0 | 22 of 22 pictures, closed by itself, exit code 0 |
+| Windows program under Wine, played by script | 21 of 21 pictures, closed by itself, exit code 0 | 22 of 22 pictures, closed by itself, exit code 0 |
+| Textures in video memory | 1,064 to 1,077 MiB at `a6768c9`, opening shift | 1,235 MiB with buffers in the line room, at `fed92da` |
+| Textures of one finish, against a card with sixteen units | At most 13 of 13, blended 9 of 9, at `59e8819` | The same count covers both |
+| Other limits of real cards, checked without one | No shader asked for after the title in a scripted night, `fed92da` | The same |
+
+Hashes and commands stand in [the archive check](docs/qa/package-audit.md).
+
+### Nights played by script
+
+Played at `fed92da`, one commit earlier. Only the picture of the hand at the radio wheel changed after it. The nights ran without a display, in a source tree and not in an exported build.
+
+| What | Result |
+| --- | --- |
+| 600 short and 100 longer nights with random orders in the simulation, saved and restored on the way | Every night reached an ending. No rule was broken |
+| The 8 endings of the short shift and the 7 of the longer one, forced in the running game | All reached, up to the report and the hang-up |
+| 14 whole short nights and 8 longer ones from a random chapter on, with random hands, manual saves and retries | No fault |
+| 261 saves of `56bc8e0` and 263 of `a6768c9` | All load. 39 were played on, and all reached their report |
+| One night of each length with "Hold buttons down" off, and one with all 14 keys changed | No fault |
+
+The longer nights skipped the quiet stretches between calls. What a second night takes over from the first was not played.
+
+### After the archives
+
+At `e9b22af`, with the first eight of them, all 230 stages of Extended and all 182 of Standalone passed. The ninth commit adds two lines to the preparation of the shaders. `rehearsal` passed again in the full tree, with 4,834 checks.
+
+### Complete runs on the way
+
+| Commit | Standalone | Extended | What failed |
+| --- | --- | --- | --- |
+| `9f7915d` | Stopped after 95 stages, all passed | 174 of 174 | Nothing. Both package runs were stopped before the export |
+| `cca2184` | 154 of 155 | 194 of 194 | `storm_test_storm` left Tess's bell ringing and still expected the patrol car on the second. The test now answers her and passes alone. The Standalone run was not repeated |
+| `e606035` | 171 of 174 | 216 of 221 | Two stages read pictures and could not pass on the light copy under test, which has small stand-ins for the large textures. Three had wrong expectations or left a sound behind at exit and were corrected. All passed when repeated, the two on the real files |
+
+After `2abb90b`, which followed `e606035`, only neighbouring stages were repeated: 26 of 26, 5 of 5 and 3 of 3.
+
+### Selected stages after a part was finished
+
+| Part | Tested at | Result |
+| --- | --- | --- |
+| Desk | before it was joined as `9643162` | 49 of 49, and 35 of 35 Python tests |
+| Line room | `9de2477` | 12 of 12 |
+| Hall floor | `8c8398b` | 17 of 17 |
+| Hall walls, lantern, side door | `3542876` | 13 of 13 |
+| Coats, people, CAM 03 | `471f67c` | 29 of 29, 16 of them repeated after the last change |
+| Lot, water, vehicles | `d9bdbe6` | 11 of 11 |
+| Papers and menus | `c8339c0`, then `19ba8cc` | 33 of 33, then 41 of 41 |
+| Floor and walls together | `ce07e2a` | 18 of 18 and 7 of 7 |
+| All of these joined | 23 December, 01:18 UTC | 49 of 52. `empty_desk`, `work_goes_on` and `camera_memory` failed, were corrected and passed. So did ten neighbours |
+| Every material shown before the title | `a6768c9` | 4,722 checks, none failed |
+| Everything joined again after the last repairs | `a6768c9` | 24 of 24 selected stages |
+
+### Whole nights, driven by a script
+
+The times are real seconds from 23:47 to a closing report. "Quiet" is the longest time without anything to do, see or hear. Sounds of the building count as something.
+
+| Player | Night | Quiet | Commit |
+| --- | ---: | ---: | --- |
+| Sits still whenever the game allows it | 1,104 s | at most 45 s | `cca2184` |
+| Never sits | 1,889 s | 76 s, before the change 122 s | `cca2184` |
+| Frightened, keeps turning round | 1,423 s | 80 s | `cca2184` |
+| Skips from call to call | 311 s | 46 s | `cca2184` |
+| Does nothing | 2,281 s | not measured | `cca2184` |
+| Saves everybody and stays on the line with Cal | 1,035 s | under 60 s | `2abb90b` |
+| Loses the bus, crosses out no name | 1,831 s | under 60 s | `2abb90b` |
+| Does everything late | 2,329 s | under 60 s | `2abb90b` |
+| Extended from 00:27:30, hangs up on everybody | 31.6 min | under 60 s | before `2abb90b` |
+| Extended from 00:27:30, stays on every line | 95.4 min | under 60 s | before `2abb90b` |
+
+A script reads nothing and never hesitates, so these lengths do not say how long a person needs. If sounds of the building do not count, Extended has stretches of 90 to 320 seconds while a case is left open.
+
 ## Operation First Impression
 
-The current [director’s report](DIRECTORS_REPORT.md) identifies the source of each comparison. The older paired builds below predate this work.
+This section belongs to `a123f867` and the commits before it. The lower part of the [director’s report](DIRECTORS_REPORT.md) identifies the source of each comparison. The older paired builds below predate this work.
 
 | Exercise | Result | Scope |
 | --- | --- | --- |

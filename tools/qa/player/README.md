@@ -11,6 +11,8 @@ godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/navigation.gd 
 
 Use a 60 Hz simulation for the scripted stick, mouse, collision and walking timings. Add `--verbose` after `--` to see each assertion. The script exits nonzero on failed checks. Check the log for engine errors too.
 
+Most of these routes are stages of `tools/qa/verify.sh`. `python3 tools/qa/stages.py --list` prints the name and the arguments of each, and `python3 tools/qa/stages.py NAME` runs one.
+
 ## Coverage
 
 Both `play.gd` paths set the optional flat keypad and radio controls in an isolated QA save folder before the scene starts. They open on the title, press actual menu controls, walk between objects and finish the night twice by retrying the last decision. They send native Godot input events through `Input.parse_input_event`. The script reads the camera, player location and UI focus to steer. It never teleports the player, injects a selected object, emits button signals directly or calls a gameplay action. The shift clock only advances through regular gameplay and the terminal’s standby command.
@@ -61,7 +63,7 @@ godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/notes_pad.gd -
 godot --headless --path game --fixed-fps 60 -s ../tools/map/typewriter.gd
 ```
 
-The notebook routes type a two-line personal note during handover, enlarge older testimony, follow the phone book link and save on the linked paper. Returning after load must restore the same position on the Voices page and focus the phone book link. Ctrl and plus or minus, the two shoulder buttons or the printed A− and A+ buttons adjust text. The controller route uses a keyboard for free text. Both paths open Kit’s duty carbon with the arrow keys or D-pad, save in the enlarged transcript and check that closing the reader restores the tab, note and caret. The mouse also passes over the carbon button while typing.
+The notebook routes type a two-line personal note during handover, enlarge older testimony, follow the phone book link and save on the linked paper. Returning after load must restore the same position on the Voices page and focus the phone book link. Ctrl and plus or minus, the two shoulder buttons or the printed A− and A+ buttons adjust text. The controller route uses a keyboard for free text. Both paths open Kit’s duty carbon with the arrow keys or D-pad, save in the enlarged transcript and check that closing the reader restores the tab, note and caret. The mouse also passes over the carbon button while typing. The two routes are the stages `note_keys` and `note_links`.
 
 `notes_pad.gd` chooses Write with a controller during Kit’s handover. It enters a number, adds a line, changes case and corrects the note without a physical keyboard. It pauses, saves and loads with the keys in use. It checks the active key, caret, paper copy and the first hardware keystroke when switching inputs. B, Escape and Done return focus to Write. The final visit appends to the note. Add `--contrast` after `--` to enable high contrast, 34 px captions and 32 px notebook text through the menu and shoulder buttons.
 
@@ -205,6 +207,63 @@ Run `godot --headless --path game --fixed-fps 60 -s ../tools/qa/player/receiver.
 `open_line.gd` gives Cal the warning about Cider Bridge and takes its hands off. The panel has to fold by itself. It then looks at the window, gets up, walks to the end of the cord with its back to the desk and hangs up with Escape or B. A second time it presses Use just as the panel folds, which must not hang up, and once more, which must. Add `-- --pad --size=1280x800` for the controller, or `--capture=/absolute/path` on a display.
 
 For the controller and audio soak, first import an Extended checkout and run `tools/qa/controller_soak.sh . 12` from the root. The third argument accepts an output directory. Each attempt launches a new headless process with an isolated profile, visits all seven reports in `night.gd` and checks for errors before continuing. Odd attempts use flat controls. Even attempts use the physical equipment. This accelerates the simulation and uses standby. Keep it separate from a real-time listening run and physical pad testing.
+
+## Routes without a section of their own
+
+All of them start like the examples above, and all but the last are stages of the suite.
+
+| Script | What it does | Stages |
+|---|---|---|
+| `monitor.gd` | From the chair to the monitor in the aisle at 00:09. It looks, walks, operates, saves, returns and restores. `--flat` takes the larger controls | `video_cart`, `video_pad`, `video_flat` |
+| `double.gd` | Extends `monitor.gd` with a look at the monitor after a rescue. The figure on the camera may use only what the player has used. `--ivory` dials on the beige telephone first, `--pencil` marks the map | `camera_memory`, `camera_memory_pad`, `camera_ordinary`, `camera_pencil` |
+| `held.gd` | The red receiver at the ear while the player turns away, walks to the end of the cord and comes back. The line stays open | `red_cord`, `red_cord_pad` |
+| `keypad.gd` | Extends `receiver.gd`. Dials 6211 on the telephone. The finger has to lie on the key and the key has to be down | `dial_keys`, `dial_stick` |
+| `detent.gd` | Extends `receiver.gd`. The keys and the tuning wheel of the radio through the player's camera. `--guide` stops at the first view | `tuning_keys`, `tuning_pad` |
+| `change_device.gd` | Extends `first.gd`. Keyboard to controller and back during a live call. The line, the notes and the printed keys have to follow | `switch_inputs` |
+| `motion.gd` | Sitting down, getting up, turning, footsteps, dead zone and the end of the cord on a bare floor without the station | `movement` |
+| `take.gd` | One continuous first minute on ordinary controls, for a recording. Start it with `--fixed-fps 24` and a temporary profile | none |
+
+## One folder up
+
+`tools/qa` holds the tests that set up a single moment of the game instead of walking there. Start one with `godot --headless --path game --fixed-fps 60 -s ../tools/qa/NAME.gd`, or start its stage. These are described nowhere else.
+
+| Script | What it checks | Stage |
+|---|---|---|
+| `first_impression.gd` | Title and seated introduction at supported window shapes. Every line fits and has its own space. `--dir=` saves pictures on a display | `first_impression` |
+| `front.gd` | Where the title is seen from, for a new operator, for one who has been on and for a call to come | `title_place` |
+| `options.gd` | Settings are stored, keys can be reassigned, a lost controller is noticed | `preferences` |
+| `held_keys.gd` | Key repeat, digits on shifted number rows and the closing pause | `held_keys` |
+| `guidance.gd` | When the current task appears, and that it never gives away the next step during a line | `guidance` |
+| `reference.gd` | Notes on a live line, clues that count once they were heard, captions and a clean retry | `reference` |
+| `standby_bell.gd` | An alert stays on the desk until the receiver is lifted | `standby_bell` |
+| `terminal.gd` | The screen of the terminal fills the view at every supported shape | `terminal` |
+| `files.gd` | The desk archive with records that change | `documents` |
+| `casebook.gd` | Case files shared by both editions, every spread with keyboard and controller | `personnel` |
+| `claim_host.gd` | Both endings of the time card in the short shift, and every paper of the garment claim at its largest | `timecard` |
+| `dub.gd` | The county tape keeps its place | `cassette` |
+| `pair.gd` | The echo of a dialed number on an idle pair. It never grants, repeats or undoes a reply | `line_echo` |
+| `entry_contact.gd` | The cue of three seconds and the pattern pressed on the contact plate, across saves | `contact` |
+| `patrol.gd` | The passing patrol car, in step with its sound after a restore | `passing_cruiser` |
+| `borrowed.gd` | All three pickups of the figure on CAM 03 at two frame rates. It never takes a real call | `camera_reach` |
+| `visitor.gd` | A chair in the visitors' bay moves once, unseen, and makes its sound once | `visitor` |
+| `pressed.gd` | The eye at the door glass, first on the pane and then through it. `--capture=DIR` takes pictures on a display | `at_the_glass` |
+| `afterhours.gd` | Calls booked on the clock of the player's own computer, through the real title and save folder | `afterhours`, `afterhours_title` |
+| `frame_budget.gd` | Loading, frame and memory counters for the views of [the rendering checks](../../../docs/qa/performance.md). Its head shows how to start it on a display | none |
+| `notices.gd` | Writes the licence notices of the engine. `tools/package.py` calls it | none |
+| `packed_shift.gd` | Reads a packed archive back. `package_audit.py` calls it | none |
+
+`machine.sh`, run as root, prepares a bare Ubuntu machine: the engine and its export templates, checked against their published sums, a virtual display, Wine, fonts and the first import. `--no-wine` and `--no-import` leave parts out.
+
+`samplers.py` counts the textures each finish of the 3D scene reads and fails if one has more than a card with sixteen units leaves it. `verify.sh` runs it before the stages.
+
+`stages.py` reads the table of `verify.sh` and runs any part of it. Import first. Logs lie in `build/qa`.
+
+```sh
+python3 tools/qa/stages.py --list
+python3 tools/qa/stages.py --jobs 4 red_cord red_cord_pad
+python3 tools/qa/stages.py --jobs 4 --like player/first
+python3 tools/qa/stages.py --all --shard 1/2
+```
 
 ## How much time does standby cover?
 

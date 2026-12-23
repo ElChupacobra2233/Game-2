@@ -2,6 +2,124 @@
 
 High Water Hotline uses Godot 4.7.2 in GL Compatibility. These are automated scene samples and visual inspections. No physical GPU, Steam Deck or human playtest has been measured here.
 
+## What a frame costs now
+
+These are counts of work and timings of a processor that draws in software. None of them is a frame rate of a graphics card.
+
+The sections after this one belong to the commits they name. The light, the furniture, the windows, the flood, the figures and the hands were rebuilt since then, so the old counts no longer describe the game.
+
+### Texture reads of one pixel
+
+Counted in the shader source at `a6768c9`. "At most" adds every read that stands there, all branches together and loops at full length. "Always" leaves out what stands under a condition. A pixel pays something between the two. Not counted are the engine's own reads of the shadow maps and the one that the flashlight adds for the shape of its beam.
+
+| Surface | At most | Always |
+|---|---:|---:|
+| Walls, ceiling, carpet, blinds and fittings of the dispatch room | 50–55 | 4–10 |
+| Its large furniture | 39 | 6 |
+| Things on the desk | 49–68 | 4–15 |
+| Folded county survey | 143 | 8 |
+| Leaf on the desk with the names of the night | 75 | 30 |
+| Relief dispatcher, on CAM 03 and behind the door glass | 90–104 | 0–5 |
+| Hand and sleeve in front of the eye | 34 | 4 |
+| Floor of the hall | 26 | 14 |
+| Coats in the hall | 19 | 15 |
+| Doors, walls, brass and prints of the hall | 8–19 | 5–11 |
+| Line room | 12–34 | 9–21 |
+| Glass of the windows | 28 | 4 |
+| Flood water | 36 | 12 |
+| Lens and film over the whole picture | 4 | 4 |
+| Room behind an open page | 11 | 11 |
+
+The light in the dispatch room lies in two volumes, a fine one round the desk and a coarse one for the rest. A pixel reads one of them seven times, and both in the seam of 6 cm between them. A flat face with a map of its own light takes three more. The rest is what a polished face mirrors, and the sheets of the finish itself.
+
+Followed by hand, a pixel of the window glass costs 9 reads dry and 11 wet while the eye is on the desk, and 6 and 8 with the eye on the yard. Window reflections add 8. Every lamp whose disc covers the pixel adds one, six at the most. Each corner of a pane looks at the yard 169 times for every lamp in the picture, again at most six.
+
+A count of 22 December had about 50 reads in the dispatch room, 19 to 23 on the floor of the hall, 8 to 19 on its other surfaces, about 11 on the coats, 32 on the water and 177 on the window glass. The glass fell at `bc7b071`, which moved the search inside a lamp's disc from every pixel to the corners of the pane.
+
+### Limits of real cards
+
+Read in the source, and in the engine's own list of the texture units it keeps. No graphics card has drawn this state.
+
+- Direct3D 11 and a Mac give a shader sixteen textures, and the renderer keeps the upper ones. A solid finish has room for 13 of its own, one that is drawn in the blended pass or reads the screen for 9. The fullest use exactly that many. The large furniture of the dispatch room had 14 before `2a3a347`. `tools/qa/samplers.py` counts them for all 152 finishes (`59e8819`), and `tools/qa/verify.sh` stops if one has too many.
+- `63db9c9` took out powers of negative numbers and other results that the shading language leaves to the driver.
+- The clock of the shaders starts over after four hours instead of one since `b457a9f`. It moves the rain, the water and the noise in the pictures.
+
+Two more checks at `fed92da`:
+
+- A scripted night (`tools/qa/first_use.gd`) asked for no shader program after the title. Extended builds 1,512 fragment and 1,518 vertex programs before it, Standalone 1,342 and 1,348. The run recorded the programs without compiling them, so it says nothing about how long that takes on a card.
+- A second compiler, glslang, accepted every program of both editions.
+
+One frame with everything that is drawn for it, reflections and screens included, taken at the player's eye at `fed92da`. Draw calls and triangles are those at 1600 × 900. Do not compare them with the next table, which comes from another tool.
+
+| View | Draw calls | Triangles | Video memory at 1600 × 900, MiB | At 1920 × 1080 |
+|---|---:|---:|---:|---:|
+| Title | 824 | 1,998,083 | 1,172 | 1,255 |
+| In the chair | 827 | 2,033,218 | 1,170 | 1,253 |
+| South hall | 270 | 1,119,707 | 1,172 | 1,256 |
+| West | 600 | 1,622,060 | 1,178 | 1,262 |
+| Yard, at the window | 665 | 1,713,387 | 1,171 | 1,255 |
+| Line room, Extended | 654 | 1,853,108 | 1,235 | 1,319 |
+
+### Draw calls and primitives
+
+`tools/look/room.gd` at 1600 × 900 on Mesa 25.2.8 llvmpipe with LLVM 20.1.2, at `d69c36b`. The counters include shadow work.
+
+| View | Draw calls | Primitives |
+|---|---:|---:|
+| From the chair | 812 | 2,038,796 |
+| South, toward the hall | 805 | 2,271,526 |
+| West | 1,179 | 2,784,191 |
+| East | 801 | 1,891,014 |
+| From the chair in an outage | 460 | 1,118,015 |
+| South in an outage | 445 | 1,356,778 |
+
+At `ca453a03` the seated view had 721 draw calls and 1,601,038 primitives. Edge smoothing uses 4× samples now. The older tables used 2× or none.
+
+### Video memory
+
+A running game at 1600 × 900 on llvmpipe, the engine's own counters in MiB. `de226d3` keeps 63 more sheets as BC7. "Before" was measured on 22 December, and its commit was not written down. "After" was measured at `a6768c9`.
+
+| Moment | Textures before | After | Buffers before | After | Together before | After |
+|---|---:|---:|---:|---:|---:|---:|
+| Title | 1,370 | 1,064 | 77 | 82 | 1,446 | 1,146 |
+| In the chair | 1,374 | 1,069 | 76 | 82 | 1,450 | 1,150 |
+| Directory open | 1,397 | 1,077 | 77 | 82 | 1,474 | 1,158 |
+
+Both runs play the short shift. The line room of the longer one stands in the table with all views above. The older tables below have 539 to 607 MiB of textures. The tools and the log write MB for the same unit.
+
+Calculated from their sizes, all textures of the game together went from 1,779 to 1,075 MiB at `de226d3`. That is another count. It holds sheets that a night never loads at once and leaves out the pictures the renderer draws into.
+
+A sheet qualifies if packing changes it by at most 2 of 255 on average and by at most 16 in one of a thousand places. Relief, maps of light, volumes and sheets that a script reads stay as they are. `tools/textures/compress.py` lists what it would change, `--write` sets it, and the project has to be imported afterwards. `--measure` measures every candidate again and writes `tools/textures/loss.txt`.
+
+### Main memory
+
+The packaged Extended program of `d69c36b` on llvmpipe at 1280 × 720 took 5.8 GB at the title with an empty shader cache and 6.7 GB at most. A later start with the same profile took 3.1 to 3.6 GB and stayed level at the pause menu for 200 seconds. Much of this is code that the software renderer writes for itself, so it says little about a machine with a card. Without drawing, the source grew by 0.3 MB in 40,000 frames, half of them at the title and half in the shift, and left no orphaned node. The memory of a driver over a long night has not been measured.
+
+### Packed sheets on a software renderer
+
+A processor has to unpack BC7 by itself, one dot at a time. A graphics card that knows BC7 does it in its texture units. So the packing that saves memory on a card makes every software frame several times slower. One frame of Standalone on the same machine at the same size, in milliseconds:
+
+| View | `729c6da`, before the packing | `a6768c9` | `a6768c9` with its 62 packed sheets unpacked again |
+|---|---:|---:|---:|
+| Title, 3D resolution 100% | 1,202 | 4,526 | 1,259 |
+| Title, 60% | 690 | 2,184 | 736 |
+| Desk, 100% | 1,268 | 4,631 | 1,356 |
+| Desk, 60% | 765 | 2,683 | 784 |
+
+The last column shows what the new shaders add: 2 to 7%. None of these numbers is a frame rate of a card, and the gain on one has not been measured. Launch tests on a software renderer need longer limits since then: `HWH_NATIVE_BOOT_TIMEOUT=900` and `HWH_NATIVE_FRAME_TIMEOUT=900`.
+
+### The flood
+
+The water and the rain in the yard were redrawn, last at `d9bdbe6`. The table has the processor time of one picture at 1280 × 800 on the software renderer, the least of four. It was taken two commits earlier, and those two add no reads.
+
+| View | Before, ms | After, ms |
+|---|---:|---:|
+| North | 2,250 | 2,210 |
+| West | 2,070 | 2,100 |
+| South | 3,420 | 3,410 |
+
+The runs to the south scattered by about a quarter. None of the three differences says that one is faster. The water follows three rays for each pixel. The share of them that no longer reads the picture is 59% in the north view, 40% close below the window, 35% in the west view and 4% in the south view.
+
 ## Where the work goes
 
 A held 512 × 288 room survey before 2eea6de used the ordinary camera transforms, the complete station and 3D scene, default shadows and grain, no MSAA, no window returns and a fixed clock. The December 20 working tree was under concurrent development. These counts identify expensive paths in that snapshot.
@@ -88,13 +206,13 @@ The first and last runs submitted the same geometry but differed by more than 2�
 
 ## Hallway
 
-The wired exterior door has an opaque weather shader. From the corridor the only sightline to the outdoor meshes is through the opening back to dispatch. The renderer can omit those meshes if a single frustum plane excludes the whole opening with a 15 cm border. Lightning and wet glass remain active. The view through the door glass and outdoor cameras are outside this check. A live monitor capture restores the complete exterior.
+Counted at `ca5b520`. The wired exterior door has an opaque weather shader. From the corridor the only sightline to the outdoor meshes is through the opening back to dispatch. The renderer can omit those meshes if a single frustum plane excludes the whole opening with a 15 cm border. Lightning and wet glass remain active. The view through the door glass and outdoor cameras are outside this check. A live monitor capture restores the complete exterior.
 
 At 512 × 288 with 2× MSAA and detailed glass, ten same-instant comparisons were pixel-identical. Seven views inside the hall omitted 44,452 to 84,602 visible primitives, including flashlight, lightning and visitor states. The view toward the rear door from z = 4.64 m fell from 160,878 to 93,702. A turn into dispatch, a glimpse past the jamb and the view through the door glass retained all visible geometry. Visible primitives isolate these changes from shadow redraws on motion and monitor captures.
 
 ## Local video loss
 
-When the mains fail, the full local CCTV screen shows opaque noise, the live clock, labels and controls. `game/ui/surveillance.gd` now suspends the hidden root 3D draw only while that film fills the viewport. The world and the 2D display still advance. Dismissing the screen, losing full coverage, pausing, restoring power or selecting a battery-backed county channel releases the draw restriction.
+Counted at `3f46ef2`. When the mains fail, the full local CCTV screen shows opaque noise, the live clock, labels and controls. `game/ui/surveillance.gd` now suspends the hidden root 3D draw only while that film fills the viewport. The world and the 2D display still advance. Dismissing the screen, losing full coverage, pausing, restoring power or selecting a battery-backed county channel releases the draw restriction.
 
 In held 640 × 360 pairs with 2× MSAA, the complete loss screens were pixel-identical. Each comparison rendered the same camera and noise phase with the 3D scene enabled and suspended. The remaining 17 server calls draw the 2D feed and overlays.
 
@@ -114,17 +232,21 @@ Two interleaved 800 × 450 llvmpipe comparisons isolated the mist, cycling throu
 
 ## Rain on the panes
 
-The panes read the picture of the yard themselves and draw over it. A pixel of the glass costs 12 texture reads where it is dry and 14 where it is wet, seen from the desk. With the eye on the yard it costs 9 and 11. The yard out of focus is gathered before that at half the size and only where the panes are. This adds 6 reads for each pixel on the screen from the desk and 1.5 with the eye on the yard, when only the drops use it. Inside the disc of a lamp, one or two percent of the picture from the desk, the glass takes 80 more looks at the yard.
+The panes read the picture of the yard themselves and draw over it. The yard out of focus is gathered before that at half the size and only where the panes are. This adds 6 reads for each pixel on the screen from the desk and 1.5 with the eye on the yard, when only the drops use it.
 
-The north pane in front of a recorded yard at 1280 × 800 used alternating variants and CPU time from Linux process ticks. The table shows the median of six samples of four frames, each with a readback. These are software rasterizer measurements under heavy load. Close to the glass, where it fills the picture, the new pane costs more than the one before. A real GPU has not been measured.
+At `79a1b21` a pixel of the glass cost 12 texture reads where it was dry and 14 where it was wet, seen from the desk, and 9 and 11 with the eye on the yard. Inside the disc of a lamp, one or two percent of the picture from the desk, it took 80 more looks at the yard. Those are gone since `bc7b071`. The present count stands under [What a frame costs now](#what-a-frame-costs-now).
 
-| View | No pane, ms | Before (`db68b34f`), ms | Now, ms |
+The north pane in front of a recorded yard at 1280 × 800 used alternating variants and CPU time from Linux process ticks. The table shows the median of six samples of four frames, each with a readback. These are software rasterizer measurements under heavy load. Close to the glass, where it fills the picture, the pane of `79a1b21` cost more than the one before. It was not timed again after `bc7b071`. A real GPU has not been measured.
+
+| View | No pane, ms | Before (`db68b34f`), ms | At `79a1b21`, ms |
 | --- | ---: | ---: | ---: |
 | Seated, blurred yard | 152 | 504 | 364 |
 | Standing, eye on the yard | 154 | 201 | 216 |
 | 0.41 m from the glass | 155 | 320 | 456 |
 
 The 640 × 360 image test compares the moving drops of an earlier commit with the present ones. It checks eight phases each at the seated view, close north and west panes, and reduced settings. Half of them look through the glass as the player does, in and out of focus.
+
+With Window reflections on, a pane draws the room once more. While the eye moves, that picture has 96 rows, or 192 with Detailed reflections, and is renewed every 0.22 or 0.14 seconds at the most. Once the eye has rested for 0.35 seconds one finer picture of 288 or 384 rows takes its place. The first picture on a pane is always the finer one.
 
 ## Handheld workload at 1280 × 800
 
@@ -216,17 +338,19 @@ done
 
 ## When the card is too slow
 
-[resolution.gd](../../game/world/resolution.gd) counts the frames of every second and a half of play. Two looks in a row below 92% of the wanted rate cost the 3D scale 5 to 25%, down to 60% in a small window and to about 620 lines on a large display. The wanted rate is 60, the refresh rate of the display or the frame limit, whichever is lowest. After thirty seconds of full speed it takes 5% back, provided the card's own timer says there is room. A step up that costs frames doubles the wait for the next one. If the lowest scale is not at least a tenth faster than the first slow look, the picture was not the reason and gets its pixels back.
+[resolution.gd](../../game/world/resolution.gd) counts the frames of every second and a half of play. Two looks in a row below 92% of the wanted rate cost the 3D scale 5 to 25%, down to 60% in a small window and to about 620 lines on a large display. Below 40% one look is enough. The wanted rate is 60, the refresh rate of the display or the frame limit, whichever is lowest. After thirty seconds of full speed it takes 5% back, provided the card's own timer says there is room. A step up that costs frames doubles the wait for the next one. If the lowest scale is not at least a tenth faster than the first slow look, the picture was not the reason and gets its pixels back. The next attempt comes after three more minutes of slow play, and that wait doubles each time. While a camera page is open, the world behind it is drawn with 480 lines at the most and the automatic pauses. It also pauses while the 3D picture is switched off, as behind a camera without a signal.
 
 `game/tests/resolution_test.gd` plays the frame times of six invented computers to it, with and without a timer and with and without display sync. In the running game on llvmpipe the scale went from 100 to 60% within the first six frames after the opening three seconds. No real card has been measured. A tool that brings its own scene tree always draws every pixel, so pictures and profiles do not depend on the machine. Settings, Picture has fixed values too.
 
 ## The first start
 
-The renderer builds a program for a material when it is first drawn, and another one for each kind of light that falls on it. With an empty cache on llvmpipe the title needed 477 of them. One night then asked for 166 more in the middle of play: 30 for the first look west, 35 for the hall door, 23 when the flashlight went on, 16 when the red phone rang. On a real card each of those moments would have stopped the picture.
+The renderer builds a program for a material when it is first drawn, and another one for each kind of light that falls on it. At `e8e4c4a`, with an empty cache on llvmpipe, the title needed 477 of them. One night then asked for 166 more in the middle of play: 30 for the first look west, 35 for the hall door, 23 when the flashlight went on, 16 when the red phone rang. On a real card each of those moments would have stopped the picture.
 
-[rehearsal.gd](../../game/world/rehearsal.gd) draws every material once before the title, without lamps, with bulbs, with cones and with all of them, while a dark page counts up. Nothing in the station is moved for it. Lights, cameras and visibility are only told to the renderer, which hears the truth again at the end. The programs stay on the disk, so later starts pass quickly. Any key ends the wait after 1.2 seconds. The game leaves it out when a processor does the drawing, and tools that bring their own scene tree never see it.
+[rehearsal.gd](../../game/world/rehearsal.gd) draws every material once before the title in each kind of light it can meet, while a dark page counts up: without lamps, with bulbs, with cones and with all of them. Since `a6768c9` the lamps that throw a shadow count apart, alone and together with the bulbs. Nothing in the station is moved for it. Lights, cameras and visibility are only told to the renderer, which hears the truth again at the end. The programs stay on the disk, so later starts pass quickly. Any key ends the wait after 1.2 seconds. The game leaves it out when a processor does the drawing, and tools that bring their own scene tree never see it.
 
-`game/tests/rehearsal_test.gd` checks headless that every drawable thing is shown at least once in each light and that nothing has changed afterwards. How long the first start takes on a real card has not been measured. These two runs show it, with the programs and the slowest frame at 28 moments of a night:
+Some finishes are first put on in the middle of a night, such as a ticket on its peg, the tape reels while they fly back or the coat on the monitor. Since `87af9fb` a small leaf of every finish that nothing in the station wears yet is drawn too. Pages, pens and the film on the camera pictures get a scrap each. What is written by hand also gets a shape since `a6768c9`, because lines have programs of their own. The finishes of the line room belong to the Extended shift only. The programs were not counted again after that.
+
+`game/tests/rehearsal_test.gd` checks headless that every drawable thing is shown at least once in each light and that nothing has changed afterwards. It fails when the game holds a shader that is never drawn before the title. How long the first start takes on a real card has not been measured. These two runs show it, with the programs and the slowest frame at 28 moments of a night:
 
 ```
 XDG_DATA_HOME=$(mktemp -d) godot --path game --disable-render-loop -s ../tools/qa/first_use.gd
@@ -245,7 +369,16 @@ Inspect the application log, controller log or input log, saved frames and both 
 
 For a separate early-input test, pass `--early-log` to `tools/qa/native.py`. Use a fresh profile. This route requires the bright chapter title, the red phone and the shading over the blotter together. It presses Tab during the 5.2-second card, checks both notebook pages, closes the book and requires the unobstructed desk. Save, walk, restore, terminal and optional motel checks then follow the normal path. The default route still waits for the entire card to fade before pressing Tab. Report which path ran. A slow software renderer may take minutes to draw the next fraction of a second.
 
-Start the Windows executable on a display larger than its window, for example 1600 × 900, because Wine takes the title bar off a window that fills the screen and the probe then finds no 16:9 picture. The Wine 9.0 of Ubuntu 24.04 needs two more things in a container. With `TMPDIR` set, its loader stops with `free(): invalid pointer`. Its own `dinput8` reads address zero before the pack is opened, even for `--version`, so leave that library out. Controllers cannot be tested this way.
+Start the Windows executable on a display larger than its window, for example 1600 × 900, because Wine takes the title bar off a window that fills the screen and the probe then finds no 16:9 picture. The Wine 9.0 of Ubuntu 24.04 runs the game if two things are kept out, as in the command below: a set `TMPDIR`, which ends its loader with `free(): invalid pointer`, and its own `dinput8`, which reads address zero before the pack is opened. One of three machines still stopped there, even with the bare Godot 4.7.2 template, in a call of `VirtualProtect` with an empty fourth argument. Wine 10.0 ran the untouched program on that machine. Controllers cannot be tested this way.
+
+Wine 10.0 comes with Ubuntu 25.10. A folder of its own holds that release beside 24.04:
+
+```sh
+debootstrap --variant=minbase --components=main,universe questing /opt/wine10 \
+  http://archive.ubuntu.com/ubuntu /usr/share/debootstrap/scripts/noble
+```
+
+Bind `/proc`, `/dev` and `/tmp/.X11-unix` into it, make `/run/user/0`, then install `wine`, `wine64` and the Mesa and X libraries there with `chroot`. `tools/qa/machine.sh` installs 9.0.
 
 ```
 env -u TMPDIR WINEDLLOVERRIDES="mscoree,mshtml,dinput8=" wine HighWaterHotline.exe --audio-driver Dummy --resolution 1280x720

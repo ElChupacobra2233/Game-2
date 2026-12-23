@@ -81,7 +81,7 @@ The dispatcher's own shadow lies along the lower edge, because the ceiling light
 
 Whoever stands in the lot, in the booth, behind the glass or beside the chair wears clothes that were cut flat, sewn and hung on a body. Wet cloth gives them away before an outline does. Keep faces out of the light. The data behind the south door hold none.
 
-The dispatcher has one pair of hands. They are the same on a receiver, a dial, a pencil, a page and the bolt, and they are lit by whatever is lit around them. They have worked: knuckles, tendons, short nails, an old scar and the mark of a ring.
+The dispatcher has one pair of hands. They are the same on a receiver, a dial, the radio, a pencil and the contact plate of the south door, and they are lit by whatever is lit around them. No hand holds an open page. They have worked: knuckles, tendons, short nails, an old scar and the mark of a ring.
 
 ## The security set
 
@@ -89,7 +89,7 @@ A camera of 1988 and a tube that has been on ever since. Some 240 lines, burnt l
 
 ## The line room
 
-The battery and line room of the extended shift belongs to the telephone company more than to the county. A hammered enamel board in an oak frame, paper labels under celluloid, eight ribbed glass jars with a green and white crust on their posts, terminals with laced cable, a spillway console with two needles. In an outage the lamp over the board burns on those batteries and the rest of the room is gone. Whoever worked here left a crossword on the stool, a tin and a jug. Its doorway lays a pale panel of light across the hall.
+The battery and line room of the extended shift belongs to the telephone company more than to the county. A hammered enamel board in an oak frame, paper labels under celluloid, eight ribbed cells of hard rubber sealed with pitch, with a green and white crust on their posts, terminals with laced cable, a spillway console with two needles. In an outage the lamp over the board burns on those batteries and the rest of the room is gone. Whoever worked here left a crossword on the stool, a tin and a jug. Its doorway lays a pale panel of light across the hall.
 
 ## The empty chair
 
