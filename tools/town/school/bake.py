@@ -47,7 +47,7 @@ def shell():
     every = [b for t in solid.values() for b in t.values()]
     for table, base in (("FLOORS", "floor"), ("WALLS", "wall"), ("CEILINGS", "top")):
         for title, b in solid[table].items():
-            near = title.startswith(("nursery", "sun", "over_nursery")); fine = (.20 if near else .36) if base == "wall" else (.24 if near else .50)
+            near = title.startswith(("nursery", "sun", "over_nursery")); fine = (.24 if near else .44) if base == "wall" else (.24 if near else .50)
             ticks = []
             for k in range(3):
                 cuts = sorted({round(v, 4) for q in every for v in (q[k], q[k+3]) if b[k]-1e-6 < v < b[k+3]+1e-6})

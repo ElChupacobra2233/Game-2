@@ -187,7 +187,7 @@ def lessons():
     # A paper chain from corner to corner.
     f = Fixture("chain"); n = 74
     for i in range(n):
-        u = (i+.5)/n; x = (u-.5)*7.3; y = -.42*(1-(2*u-1)**2); a = np.linspace(0, 2*pi, 8)
+        u = (i+.5)/n; x = (u-.5)*7.3; y = -.42*(1-(2*u-1)**2); a = np.linspace(0, 2*pi, 7)
         ring = tube(np.column_stack([.062*np.cos(a), .044*np.sin(a), 0*a]), .0004, .013, 4, up=(0, 0, 1)) if i % 2 else tube(np.column_stack([.062*np.cos(a), 0*a, .044*np.sin(a)]), .0004, .013, 4, up=(0, 1, 0))
         f.add("cloth", ring.turn("z", np.degrees(np.arctan(.42*8*(u-.5)/7.3*1.0))).move(x, y, 0).shade(np.array(classroom.FISH[(i*3) % 7])*.95))
     for i in range(4):				# Letter blocks. They float.
@@ -197,7 +197,7 @@ STONE = (.52, .49, .42)
 def outside():
     """The front of 1951: stone, steel sash, oak doors with a chain on them. Looks towards +Z."""
     f = Fixture("front")				# Foot at 0, 2.0 wide, 2.3 high, with the name over it.
-    f.add("stone", *[box(.30, 2.62, .20, .012).move(s*1.16, 1.31, .06).shade(STONE) for s in (-1, 1)], box(3.5, .50, .24, .012).move(0, 2.86, .07).shade(STONE), box(3.7, .09, .34, .01).move(0, 3.15, .10).shade(STONE), box(2.6, .10, .5, .01).move(0, .02, .2).shade(STONE))
+    f.add("stone", *[box(.30, 2.62, .20, .012).move(s*1.16, 1.31, .06).shade(STONE) for s in (-1, 1)], box(3.5, .50, .24, .012).move(0, 2.86, .07).shade(STONE), box(2.1, .36, .10, .004).move(0, 2.46, .03).shade(STONE), box(3.7, .09, .34, .01).move(0, 3.15, .10).shade(STONE), box(2.6, .10, .5, .01).move(0, .02, .2).shade(STONE))
     f.add("name", sheet(lambda u, v: ((u-.5)*3.3, (v-.5)*.31, 0), 8, 1, (0, 0, 1, 1), back=False).move(0, 2.86, .1925))
     f.add("wood", box(2.04, .10, .10, .004).move(0, 2.24, .03).shade(OAK))
     for s in (-1, 1):
@@ -283,8 +283,8 @@ def corridor():
     b.add("porcelain", bowl.warp(lambda p: p*[1.12, 1, .94]).move(0, .70, .20).shade((.76, .75, .70)), box(.36, .30, .035, .012).move(0, .74, .0175).shade((.76, .75, .70)), box(.16, .18, .12, .02).move(0, .60, .07).shade((.76, .75, .70)))
     b.add("metal", tube(curve([(-.11, .705, .10), (-.11, .745, .10), (-.09, .765, .12), (-.06, .765, .145)], 5), .008, n=10, caps=True).shade(STEEL), lathe([(0, .02), (.020, .018), (.022, .004), (.010, 0), (0, 0)], 16, axis="z").move(.13, .70, .37).shade(STEEL), tube(curve([(0, .53, .16), (0, .40, .16), (0, .34, .10), (0, .34, 0)], 6), .017, n=12).shade(STEEL), lathe([(0, 0), (.020, 0), (.020, .003), (0, .003)], 16).move(0, .612, .20).shade(STEEL))
     g = Fixture("globe")				# Schoolhouse lamp, dark. Hangs from the ceiling at y 0.
-    g.add("metal", lathe([(0, 0), (.062, 0), (.060, -.022), (.02, -.034), (.008, -.036), (.008, -.21), (.052, -.225), (.056, -.262), (0, -.262)], 14).shade(BRASS))
-    g.add("opal", lathe([(.050, -.255), (.058, -.268), (.108, -.300), (.150, -.355), (.148, -.400), (.105, -.450), (.040, -.476), (0, -.480)], 22, .006).shade((.70, .68, .60)))
+    g.add("metal", lathe([(0, 0), (.062, 0), (.060, -.022), (.02, -.034), (.008, -.036), (.008, -.21), (.052, -.225), (.056, -.262), (0, -.262)], 10).shade(BRASS))
+    g.add("opal", lathe([(.050, -.255), (.058, -.268), (.108, -.300), (.150, -.355), (.148, -.400), (.105, -.450), (.040, -.476), (0, -.480)], 14).shade((.70, .68, .60)))
     k = Fixture("alarm")	# Ten-inch bell, gray like the switch.
     k.add("iron", lathe([(0, .062), (.03, .062), (.085, .050), (.118, .022), (.127, .004), (.127, 0), (0, 0)], 40, .002, axis="z").move(0, 0, .022).shade(GRAY), box(.10, .13, .024, .004).move(0, 0, .012).shade(GRAY))
     k.add("metal", *[m.move(0, 0, .0855).shade(STEEL) for m in screw(.008, 35)])
@@ -347,7 +347,7 @@ def slim():
     import fast_simplification as fs
     for parts in shop.fixtures["owen"].parts.values():
         for i, m in enumerate(parts):
-            p, t = fs.simplify(m.p.astype("f4"), m.t.astype("i4"), target_count=6500 if i == 0 and len(m.t) > 40000 else 2200)
+            p, t = fs.simplify(m.p.astype("f4"), m.t.astype("i4"), target_count=5000 if len(m.t) > 90000 else 2600 if len(m.t) > 40000 else 1100)
             face = np.cross(p[t[:, 1]]-p[t[:, 0]], p[t[:, 2]]-p[t[:, 0]]); n = np.zeros(p.shape)
             for k in range(3): np.add.at(n, t[:, k], face)
             if np.sum((n*(p-p.mean(0))).sum(1) > 0) < len(p)/2: n = -n

@@ -87,7 +87,7 @@ func build() -> void:
 	lamp(0,Vector3(-14.86,.17,12.06),Vector3(1.9,1.2,.52),Vector3.RIGHT,Vector2(-3.,-2.),0.,0,.03)
 	lamp(3,Vector3(-14.86,.17,12.06),Vector3(1.9,1.2,.52),Vector3.RIGHT,Vector2(-3.,-2.),0.,1,.03)
 	lamp(1,Vector3(-12.88,1.95,0.),Vector3(.80,.062,.034),Vector3.RIGHT,Vector2(-.2,.3),0.,2,.09)
-	air.lamp(2,Plan.LAMP,air.SODIUM*.35,Vector3.DOWN,Vector2(-.03,.40),1.8,1.,3)
+	air.lamp(2,Plan.LAMP,air.SODIUM*.9,Vector3.DOWN,Vector2(-.03,.40),1.8,1.,3)
 	loop("water",Vector3(0.,-.1,0.),22.,-8.)
 	loop("rain",Vector3.INF,12.,-4.)
 	_set_out()
@@ -505,14 +505,14 @@ func _outside() -> void:
 	var row := [air.pole(Vector3(-34.,0.,33.4),PI/2),air.pole(Vector3(2.,0.,33.4),PI/2),air.pole(Vector3(38.,0.,33.4),PI/2)]
 	air.wires(row)
 	air.sign("school",Vector3(-3.5,0.,22.9),PI/2)
-	air.timber([Vector3(-44.,0.,-13.),Vector3(64.,0.,-13.)],14.)
-	air.timber([Vector3(64.,0.,37.),Vector3(-44.,0.,37.)],12.)
+	air.timber([Vector3(-38.,0.,-13.),Vector3(50.,0.,-13.)],8.,.075)
+	air.timber([Vector3(52.,0.,37.),Vector3(-34.,0.,37.)],7.,.07)
 	air.clearing(Vector3(10.,0.,14.),Vector2(100.,48.),0.)
 	var van: Node3D = load("res://town/school/truck.glb").instantiate()
 	add_child(van); van.position = Plan.TRUCK+Vector3(0.,0.,1.75); van.rotation.y = PI/2
 	for piece: MeshInstance3D in van.find_children("*","MeshInstance3D",true,false):
-		var label := piece.mesh.surface_get_material(0).resource_name
-		piece.material_override = air.solid("res://storm/car_truck") if not label.ends_with("_1") else air.finish("glass",{"runs":load("res://storm/pane_runs.png")})
+		var label := str(piece.name)
+		piece.material_override = air.solid("res://storm/car_truck",false,{"film_gain":0.}) if label!="Glass" else air.finish("glass",{"runs":load("res://storm/pane_runs.png")})
 	dress(van)
 	_hit(self,Plan.TRUCK+Vector3(0.,.9,1.75),Vector3(5.,1.8,2.2))
 
