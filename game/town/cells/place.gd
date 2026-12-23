@@ -65,6 +65,7 @@ var _still := 0.
 var _stood := Vector3.INF
 var _todo: Array = []	# [seconds, callable]
 var _room := 0.
+var _mouth := Vector3.INF
 var _paced := 0.
 var _burns := 1.
 var _flicker := 0.
@@ -73,6 +74,7 @@ var _hum := {}
 func build() -> void:
 	_palette()
 	_finish("ink","07080a",.35)
+	_goods()
 	_lot()
 	_office()
 	_stairs()
@@ -94,22 +96,30 @@ func enter(_door_: String) -> Dictionary:
 	_show()
 	return {"at":Vector3(1.3,YARD+.01,7.4),"yaw":0.,"pitch":-.02}
 
-# Ground and walls. -----------------------------------------------------------
+## The models, and what they are made of.
+const GOODS := ["block","office","outside","dell"]
+const STOCKS := {	# Colour, roughness, metal.
+	"block":["8d9384",.72,0.],"concrete":["77746d",.82,0.],"slab":["84837c",.9,0.],"bars":["59655f",.46,.1],"iron":["2a2725",.55,.6],
+	"zinc":["8f9290",.45,.8],"steel":["a19d95",.32,.9],"brass":["a5803f",.36,.9],"enamel":["6d736e",.42,0.],"ticking":["a39c8c",.95,0.],
+	"wool":["5b5c5e",.98,0.],"seal":["050505",.9,0.],"deadglass":["8c9088",.12,0.],"prints_block":["b8b19c",.5,0.]}
 
-## As in fixtures.gd, but in its place before it enters the world. Otherwise it
-## stands in the middle of the lot for one frame and lifts whoever loads a save there.
-func _hit(parent: Node3D, p: Vector3, size: Vector3, action: String = "") -> StaticBody3D:
-	var body := StaticBody3D.new()
-	body.position = p
-	body.name = action.capitalize() if action else "Structure"
-	if action: body.set_meta("action",action)
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = size
-	collision.shape = shape
-	body.add_child(collision)
-	parent.add_child(body)
-	return body
+func _goods() -> void:
+	for key: String in STOCKS:
+		var stock := _finish(key,STOCKS[key][0],STOCKS[key][1],STOCKS[key][2])
+		stock.vertex_color_use_as_albedo = true
+		if key=="wool": stock.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_glow("glow","ffc27a",2.6)
+	for title: String in GOODS:
+		var path := "res://town/cells/%s.glb" % title
+		if not ResourceLoader.exists(path): continue
+		var kit: Node = load(path).instantiate()
+		for part: MeshInstance3D in kit.find_children("*","MeshInstance3D",true,false):
+			var label := part.name.split("__")
+			if not _models.has(label[0]): _models[label[0]] = []
+			_models[label[0]].append([label[1],part.mesh])
+		kit.free()
+
+# Ground and walls. -----------------------------------------------------------
 
 func _block(p: Vector3, size: Vector3, stock: String, action := "") -> Node3D:
 	_b(self,p,size,stock)
@@ -158,50 +168,47 @@ func _office() -> void:
 	_block(Vector3(-.3,.86,-3.6),Vector3(.5,.2,.32),"enamel","radio")
 	named("radio","Sheriff's radio")
 
+## Only to be walked on or bumped into. Another file has modelled it.
+func _hull(a: Vector3, b: Vector3) -> void: _hit(self,(a+b)*.5,(b-a).abs())
+
 func _stairs() -> void:
-	surface(_block(Vector3(-1.4,-.25,-5.42),Vector3(1.4,.5,.5),"khaki"),"tile")
+	for title in ["shell","stair","track","wires","lamp","dead_0","dead_1","valve","drain","tray","gateframe","pipe","box","release"]: _fixture(self,title)
+	for i in 3:
+		for title in ["front_","bunk_","basin_","window_"]: _fixture(self,title+str(i+1))
+	surface(_hit(self,Vector3(-1.4,-.25,-5.42),Vector3(1.4,.5,.5)),"tile")
 	for i in 5:
 		var top := -.16*(i+1)
-		var step := surface(_block(Vector3(-1.4,top-.25,STAIR-.14-.28*i),Vector3(1.4,.5,.28),"khaki"),"tile")
-		_steps.append(step)
+		_steps.append(surface(_hit(self,Vector3(-1.4,top-.25,STAIR-.14-.28*i),Vector3(1.4,.5,.28)),"tile"))
 	# Feet go from nosing to nosing.
 	_slope = _ramp(self,Vector3(-1.4,LOW,STAIR-1.68),Vector3(-1.4,0.,STAIR),1.4,"tile")
-	_wall(Vector3(-2.35,-1.5,-7.05),Vector3(-2.1,2.4,-5.25))
-	_wall(Vector3(-.7,-1.5,-7.1),Vector3(-.45,2.4,-5.25))
-	_wall(Vector3(-2.35,2.4,-6.5),Vector3(-.45,2.6,-5.25))
-	_wall(Vector3(-2.35,1.45,-6.7),Vector3(-.45,2.6,-6.5))
+	_hull(Vector3(-2.35,-1.5,-7.05),Vector3(-2.1,2.4,-5.25))
+	_hull(Vector3(-.7,-1.5,-7.1),Vector3(-.45,2.4,-5.25))
+	_hull(Vector3(-2.35,2.4,-6.5),Vector3(-.45,2.6,-5.25))
+	_hull(Vector3(-2.35,1.45,-6.7),Vector3(-.45,2.6,-6.5))
 
 func _corridor() -> void:
-	var under := surface(_block(Vector3(-.35,LOW-.25,-10.83),Vector3(4.2,.5,7.56),"khaki"),"water")
-	_steps.append(under)
-	_wall(Vector3(-2.35,-1.5,-14.8),Vector3(-2.1,1.7,-7.05))
-	_wall(Vector3(-2.35,-1.5,-14.8),Vector3(1.9,1.7,END))
-	_wall(Vector3(DEEP,-1.5,-14.8),Vector3(1.9,1.7,-7.05))
-	_wall(Vector3(-.45,-1.5,-7.1),Vector3(1.9,1.7,-6.85))
-	_block(Vector3(-.2,1.55,-10.7),Vector3(4.4,.2,8.),"iron")
+	_steps.append(surface(_hit(self,Vector3(-.35,LOW-.25,-10.83),Vector3(4.2,.5,7.56)),"water"))
+	_hull(Vector3(-2.35,-1.5,-14.8),Vector3(-2.1,1.7,-7.05))
+	_hull(Vector3(-2.35,-1.5,-14.8),Vector3(1.9,1.7,END))
+	_hull(Vector3(DEEP,-1.5,-14.8),Vector3(1.9,1.7,-7.05))
+	_hull(Vector3(-.45,-1.5,-7.1),Vector3(1.9,1.7,-6.85))
+	_hull(Vector3(-2.4,1.45,-14.7),Vector3(2.,1.65,-6.7))
 	room(Vector3(-1.1,.1,-10.),Vector3(6.,4.9,9.6),.85)
 	for i in 3:
 		var z: float = CELLS[i]
-		if i>0: _wall(Vector3(-.7,-1.2,z+1.15),Vector3(DEEP,1.5,z+1.3))
-		# Bars that stand, in front of the southern half, and a door that rolls behind them.
-		_grating(self,Vector3(-.7,.245,z+.42),1.56)
-		_hit(self,Vector3(-.7,.245,z+.42),Vector3(.06,2.41,1.56),["cell_one","cell_two","cell_three"][i])
-		_hit(self,Vector3(-.7,.245,z-1.19),Vector3(.06,2.41,.1))
-		_b(self,Vector3(-.7,.245,z-1.19),Vector3(.06,2.41,.1),"iron")
+		if i>0: _hull(Vector3(-.7,-1.2,z+1.15),Vector3(DEEP,1.5,z+1.3))
+		# Bars that stand, in front of the southern part, and a door that rolls behind them.
+		_hit(self,Vector3(-.7,.245,z+.42),Vector3(.06,2.41,1.48),["cell_one","cell_two","cell_three"][i])
+		_hit(self,Vector3(-.7,.245,z-1.12),Vector3(.06,2.41,.07))
 		var leaf := _at(self,Vector3(-.62,.245,z-.75),0.,true)
-		_grating(leaf,Vector3.ZERO,.86)
+		_fixture(leaf,"celldoor")
 		_hit(leaf,Vector3.ZERO,Vector3(.05,2.41,.86),["cell_one","cell_two","cell_three"][i])
 		_doors.append(leaf)
-		_block(Vector3(1.22,LOW+.45,z),Vector3(.74,.08,1.95),"iron")
+		_hit(self,Vector3(1.22,LOW+.28,z),Vector3(.74,.56,1.95))
+		_hit(self,Vector3(1.32,LOW+.46,z-.86),Vector3(.56,.92,.40))
 	named("cell_one","Cell one")
 	named("cell_two","Lock of cell two")
 	named("cell_three","Cell three")
-
-func _grating(parent: Node3D, p: Vector3, width: float) -> void:
-	var count := roundi(width/.115)
-	for i in count+1:
-		_c(parent,p+Vector3(0.,0.,-width*.5+width*i/count),.011,2.41,"iron")
-	for y: float in [-1.1,-.1,1.05]: _b(parent,p+Vector3(0.,y,0.),Vector3(.012,.05,width),"iron")
 
 # Things. ---------------------------------------------------------------------
 
@@ -232,28 +239,25 @@ func _things() -> void:
 		named("key_"+KEYS[i],WORDS[KEYS[i]])
 	# The gate.
 	var gate := _at(self,GATE,0.,true)
-	for i in 9: _c(gate,Vector3(.03+.105*i,1.04,0.),.012,2.05,"iron")
-	for y: float in [.06,1.05,2.03]: _b(gate,Vector3(.45,y,0.),Vector3(.9,.05,.014),"iron")
-	_b(gate,Vector3(.82,1.05,.02),Vector3(.16,.22,.06),"brass")
+	_fixture(gate,"gate")
 	_parts.gate = gate
 	_parts.gate_hit = _hit(gate,Vector3(.45,1.04,0.),Vector3(.92,2.08,.06),"gate")
 	named("gate","Barred gate with a round keyhole")
 	# Along the wall of the corridor.
-	_c(self,Vector3(-2.04,.72,-10.8),.03,7.4,"brass",true)
 	_soft(self,Vector3(-2.03,.72,-10.3),Vector3(.12,.2,6.2),"pipe")
 	named("pipe","Pipe")
-	_block(Vector3(-2.06,.32,-8.2),Vector3(.08,.3,.22),"enamel","box")
+	_hit(self,Vector3(-2.06,.32,-8.2),Vector3(.08,.3,.22),"box")
 	named("box","Talking box")
 	# The release: a stub on the end wall and a plate over it.
-	_b(self,RELEASE+Vector3(0.,.0,-.02),Vector3(.34,.34,.1),"enamel")
-	_b(self,RELEASE+Vector3(0.,.30,-.05),Vector3(.52,.16,.02),"ivory")
-	_b(self,RELEASE+Vector3(0.,0.,.06),Vector3(.018,.018,.07),"brass")
 	_soft(self,RELEASE+Vector3(0.,.08,.05),Vector3(.6,.7,.2),"release")
 	named("release","Square stub: EMERGENCY RELEASE, ALL CELLS")
 	# Cell two: a chalk line. Cell three: the blanket, the bunk, the cup.
 	_b(self,Vector3(DEEP-.02,.4,CELLS[1]),Vector3(.02,.2,1.2),"ivory")
-	var blanket := _at(self,Vector3(-.56,0.,CELLS[2]),0.,true)
-	_b(blanket,Vector3(0.,.3,0.),Vector3(.02,1.5,2.),"filing" if _mat.has("filing") else "iron")
+	var blanket := _at(self,Vector3.ZERO,0.,true)
+	_fixture(blanket,"blanket")
+	var aside := _at(self,Vector3.ZERO,0.,true)
+	_fixture(aside,"blanket_aside")
+	_parts.aside = aside
 	_parts.blanket = blanket
 	_parts.blanket_hit = _soft(self,Vector3(-.5,.2,CELLS[2]-.75),Vector3(.08,1.6,.84),"blanket")
 	named("blanket","Gray blanket")
@@ -266,7 +270,6 @@ func _things() -> void:
 	_parts.water = water
 	# Lamps.
 	_parts.bulb = _bulb(self,LAMP,"ffc47a",1.5,8.5,true)
-	_ball(self,LAMP,Vector3.ONE*.1,"amber")
 	_parts.blue = _bulb(self,Vector3(1.45,2.62,.55),"5b7dff",1.4,8.,false)
 	_ball(self,Vector3(1.45,2.62,.45),Vector3.ONE*.16,"outside")
 	_bulb(self,Vector3(1.,7.,3.),"8fa3b8",.5,16.)
@@ -471,6 +474,10 @@ func _mark(what: String) -> bool:
 
 func _after(seconds: float, what: Callable) -> void: _todo.append([seconds,what])
 
+## Eyes that rest on the bars of three are enough for him to speak.
+func looked(what: String) -> void:
+	if what=="cell_three" and "lock" in s.said and not over(): _speak_of_three()
+
 # Every frame. ----------------------------------------------------------------
 
 func river() -> float: return LEVELS[clampi(int(s.clacks)-1,0,4)]
@@ -540,8 +547,16 @@ func _move_doors(feet: Vector3, dt: float) -> void:
 	_iron = move_toward(_iron,1. if s.turned else 0.,dt*.45)
 	if s.iron==2: _parts.iron.basis = Basis(Vector3.BACK,-_iron*TAU*.75)*Basis(Vector3.UP,PI)
 	_aside = move_toward(_aside,1. if s.three else 0.,dt*.9)
-	_parts.blanket.scale.z = 1.-.72*smoothstep(0.,1.,_aside)
-	_parts.blanket.position.z = CELLS[2]+.72*smoothstep(0.,1.,_aside)
+	var pulled := smoothstep(0.,1.,_aside)
+	_parts.blanket.visible = pulled<.55
+	_parts.aside.visible = not _parts.blanket.visible
+	# From one modelled state into the other, about the southern edge.
+	var pivot: float = CELLS[2]+1.04
+	var narrow := 1.-pulled*.7
+	_parts.blanket.scale.z = narrow
+	_parts.blanket.position.z = pivot*(1.-narrow)
+	_parts.aside.scale.z = narrow/.3
+	_parts.aside.position.z = pivot*(1.-narrow/.3)
 
 func _burn_lamps(dt: float) -> void:
 	_flicker = maxf(0.,_flicker-dt)
@@ -564,6 +579,7 @@ func _dell(feet: Vector3, dt: float) -> void:
 		dell.position = dell.position.lerp(Vector3(-.36+back,LOW,CELLS[1]+.35),1.-exp(-2.*dt))
 		dell.rotation.y = atan2(feet.x-dell.position.x,feet.z-dell.position.z)
 		_parts.arm.visible = player.torch.visible
+		_speaks_from(dell.position)
 		return
 	var mine: float = s.dell
 	var hers := _along(feet)
@@ -590,6 +606,13 @@ func _dell(feet: Vector3, dt: float) -> void:
 		play(("wade%d" if wet else "gravel%d" if at.z>1.6 or at.x>3.2 else "board%d" if at.z>-5.2 else "wet%d") % (randi()%4),at+Vector3.UP*.1,-7.)
 	dell.position = Vector3(at.x,lerpf(dell.position.y,floor_at(at),1.-exp(-9.*dt)),at.z)
 	_parts.arm.visible = player.torch.visible and flat.length()<4.
+	_speaks_from(dell.position)
+
+## His voice goes with him.
+func _speaks_from(at: Vector3) -> void:
+	if at.distance_to(_mouth)<.35: return
+	_mouth = at
+	for channel: String in ["local","door"]: mouth(channel,at+Vector3.UP*1.5)
 
 ## How far along the way out a corner lies.
 func _mark_at(corner: int) -> float:
