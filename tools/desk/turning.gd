@@ -37,12 +37,15 @@ func path(phone:Dictionary, fps:int, pitch:float, yaw:float, speed:float)->void:
 			sampled+=1
 		if picking:
 			var up:=camera.global_basis.y
-			if up.dot(grip.to_global(socket)-grip.global_position)>-.085: inverted+=1
+			# The local set comes out of a smaller casting.
+			if up.dot(grip.to_global(socket)-grip.global_position)>-.085*phone.casting: inverted+=1
 		elif not grip.transform.is_equal_approx(phone.rest):
 			push_error("Missed the hook after a turn")
 			spikes+=1
 
 func run()->void:
+	# A receiver is held at a place in the picture, and headless runs start with a square one.
+	root.size=View.RESOLUTION
 	desk=preload("res://desk/desk.gd").new()
 	root.add_child(camera)
 	root.add_child(desk)
