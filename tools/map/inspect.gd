@@ -314,7 +314,7 @@ func run() -> void:
 		panel.plain = true
 		panel.document(item, [])
 		expect(panel.light == null and panel.sheet.material == null, item + " stays flat with high contrast")
-		expect(panel.seen(Vector2(200,50)) == Vector2(200,50) and panel.thumb == null, item + " lies square with high contrast")
+		expect(panel.seen(Vector2(200,50)) == Vector2(200,50), item + " lies square with high contrast")
 		panel.plain = false
 		panel.document(item, [])
 		await process_frame

@@ -37,7 +37,6 @@ var pages:=1
 var night:=false
 var detail:=""
 var count:=0
-var film:=0.	# How much grain is on it.
 var book:Control
 var ink:ShaderMaterial
 var lines:Array[Label]=[]
@@ -57,7 +56,6 @@ func open(m,data,extended:bool,default_night:bool=false)->void:
 func _show(m,focus_id:String="")->void:
 	m.clear()
 	m.active="casebook"
-	m.shade(.72)
 	lines=[]
 	report_text=null
 	reports=profile.report_ids(night)
@@ -119,6 +117,7 @@ func _spread(m)->Control:
 	var leaves:=Leaves.new()
 	leaves.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	if m.plain:
+		m.behind(PLACE)
 		m.place(leaves,m,Pages.BOOK)
 		m.fill(leaves,Rect2(Vector2.ZERO,Pages.BOOK.size),m.PAPER)
 		m.fill(leaves,Rect2(Pages.BOOK.size.x*.5-1.,0,2,Pages.BOOK.size.y),Color("6f6a58"))
@@ -129,11 +128,12 @@ func _spread(m)->Control:
 	picture.material.set_shader_parameter("by_lamp",Pages.BY_LAMP)
 	picture.material.set_shader_parameter("from_above",Pages.FROM_ABOVE)
 	picture.material.set_shader_parameter("steady",1.)	# It burns on the title, too.
-	picture.material.set_shader_parameter("film",film)
+	picture.material.set_shader_parameter("film",m.film)
 	ink=Pages._made_of(Pages.PEN_LINE)
 	ink.set_shader_parameter("relief",Pages.RELIEF)
 	leaves.inks.append(ink)
 	m.place(leaves,m,Pages.BOOK)
+	leaves._process(0.)
 	return leaves
 
 ## Ink runs over the leaves, so it has to know where they are on the screen.

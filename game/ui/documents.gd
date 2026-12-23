@@ -43,8 +43,6 @@ const LIGHT := preload("res://ui/page_light.gdshader")
 const DEPTH := preload("res://ui/depth.gdshader")
 const CARD := preload("res://ui/card.gdshader")
 const MARK := preload("res://ui/held_mark.gdshader")
-const THUMB := preload("res://ui/thumb.gdshader")
-const HAND := preload("res://ui/thumb.png")
 const RELIEF := preload("res://ui/paper_relief.png")
 ## Where each page has been folded, down it and across it. The print carries
 ## the same creases, see "folds" in tools/map.
@@ -54,20 +52,19 @@ const CREASES := {
 	"pairs":[[.5143],[.7555]],"routes":[[.34,.6603],[]],"inquest":[[.5337],[.3695,.697]],
 	"relief":[[],[.552]],"carbon":[[],[.522]],"carbon_named":[[],[.522]],
 }
-## No two are held alike: degrees in the hand, how much narrower the far edge
-## comes out, how far down the left edge the thumb lies and how far it comes in.
-## Then the corner that stands up (0 lower left, 1 lower right, 2 upper left,
+## No two are held alike: degrees in the hand and how much narrower the far edge
+## comes out. Then the corner that stands up (0 lower left, 1 lower right, 2 upper left,
 ## 3 upper right), for how many pixels and degrees, and over which share of that
 ## way it is bent. Next to nothing is a crease.
 const HELD := {
-	"directory":[-1.05,.046,.90,60.,1,88.,46.,.85],"archive":[.86,.052,.86,64.,1,50.,56.,.06],"roster":[-.62,.040,.92,56.,1,54.,38.,.9],
-	"routes":[.94,.048,.91,30.,3,38.,50.,.06],"gates":[-1.25,.050,.94,24.,1,122.,54.,1.],"pairs":[.55,.042,.93,52.,3,60.,40.,.9],
-	"inquest":[-.90,.054,.91,58.,1,42.,62.,.05],"relief":[1.12,.040,.92,38.,1,46.,30.,1.],"carbon":[-.72,.044,.93,58.],
-	"booth":[.80,.046,.92,46.],"sol":[-1.10,.042,.92,42.],"photo":[1.30,.040,.86,44.,1,27.,38.,.05],
-	"wren":[-1.45,.044,.92,44.,3,24.,34.,.05],"map":[-.45,.034,.90,34.,1,46.,44.,.07],"crossings":[.70,.044,.94,24.,1,50.,36.,.9],
-	"duty":[-1.15,.040,.80,26.,1,62.,42.,.85],"timecard":[1.60,.036,.872,19.],
+	"directory":[-1.05,.046,1,88.,46.,.85],"archive":[.86,.052,1,50.,56.,.06],"roster":[-.62,.040,1,54.,38.,.9],
+	"routes":[.94,.048,3,38.,50.,.06],"gates":[-1.25,.050,1,122.,54.,1.],"pairs":[.55,.042,3,60.,40.,.9],
+	"inquest":[-.90,.054,1,42.,62.,.05],"relief":[1.12,.040,1,46.,30.,1.],"carbon":[-.72,.044],
+	"booth":[.80,.046],"sol":[-1.10,.042],"photo":[1.30,.040,1,27.,38.,.05],
+	"wren":[-1.45,.044,3,24.,34.,.05],"map":[-.45,.034,1,46.,44.,.07],"crossings":[.70,.044,1,50.,36.,.9],
+	"duty":[-1.15,.040,1,62.,42.,.85],"timecard":[1.60,.036],
 }
-const NOT_HELD := [0.,0.,.8,40.]
+const NOT_HELD := [0.,0.]
 const PHOTOGRAPHS := ["photo","photo_late","wren","wren_late"]
 const PRINTS := ["photo","photo_late"]
 const Glass := preload("res://art/exchange_glass.gd")
@@ -93,13 +90,10 @@ var leaning := false	# Close to the page, which then runs under the tabs.
 const PIVOT := Vector2(640,344.5)
 const HALF := 469.	# Of the width of a page. The shaders have it, too.
 const MANILA := Color("cdbb92")
-const GRIP := Vector2(.7814,.1756)
-const GRIP_WIDE := 578.
 const APART := 8	# Between two strips of tape on one tab.
 const OPEN := 2.15	# The room behind a page, out of focus and exposed for the dark.
 const VIEW := Rect2(0,32,1280,625)
 const ALL := Rect2(-960,-540,3200,1800)	# More than any window shows.
-var thumb:ColorRect
 ## High contrast keeps every page flat and evenly lit.
 var plain := false
 ## Grain, as much as the picture of the room has.
@@ -188,7 +182,6 @@ func close() -> void:
 	aperture = null
 	light = null
 	behind = null
-	thumb = null
 	on_print = null
 	plane = null
 	flags.clear()
@@ -272,9 +265,9 @@ func pointed(at:Vector2) -> Vector2:
 
 func _stand_up(mat:ShaderMaterial,id:String,near:=1.) -> void:
 	var way := _way(id)
-	if way.size()<8: return
-	mat.set_shader_parameter("curl",Vector3(way[4]%2,float(way[4]<2),way[5]*near))
-	mat.set_shader_parameter("bend",Vector2(deg_to_rad(way[6]),way[7]))
+	if way.size()<6: return
+	mat.set_shader_parameter("curl",Vector3(way[2]%2,float(way[2]<2),way[3]*near))
+	mat.set_shader_parameter("bend",Vector2(deg_to_rad(way[4]),way[5]))
 
 func _give_hold(mat:ShaderMaterial,now:Array) -> void:
 	mat.set_shader_parameter("turn",now[0])
@@ -348,9 +341,6 @@ func _frame() -> void:
 	_lean(zoom_factor>1.)
 	if behind: behind.material.set_shader_parameter("open",lerpf(.8,OPEN,away))	# Then the eyes are on the paper alone.
 	_stand_up(light.material,active,zoom_factor)
-	if thumb:
-		thumb.visible = ease>.4 and not reading
-		thumb.material.set_shader_parameter("grasp",smoothstep(.4,.9,ease))
 
 func _lean(near:bool) -> void:
 	if near==leaning: return
@@ -373,19 +363,6 @@ func _covered() -> bool:
 	if reading or not plane or not leaning: return false
 	var window := Rect2(-position/scale,get_viewport_rect().size/scale)
 	return sheet.get_rect().grow(-8.).encloses(window)
-
-## The left hand has the page by its margin. GRIP says where the tip of the
-## thumb lies in the picture and how wide the picture is, see tools/ui/thumb.py.
-func _grasp() -> void:
-	if plain: return
-	var way := _way(active)
-	var box := Rect2(rest.position+Vector2(way[3],rest.size.y*way[2])-GRIP*GRIP_WIDE,Vector2.ONE*GRIP_WIDE)
-	thumb = fill(self,box,Color.WHITE)
-	thumb.material = _made_of(THUMB)
-	thumb.material.set_shader_parameter("hand",HAND)
-	thumb.material.set_shader_parameter("box",_corners(box))
-	lit.append(thumb.material)
-	held.append(thumb.material)
 
 func _stock(id:String) -> ShaderMaterial:
 	if plain: return null
@@ -494,7 +471,6 @@ func _mount_print(texture:Texture2D) -> void:
 	(aperture if plain else self).add_child(plane)
 	sheet = picture(plane,texture,rest)
 	sheet.material = _stock(active)
-	_grasp()
 	_lamp_over(plane,ALL,rest)
 	if light: light.material.set_shader_parameter("opening",_corners(opening))
 	sheet.gui_input.connect(paper_input)

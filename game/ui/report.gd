@@ -59,6 +59,7 @@ var view:SubViewport
 var ground:Control
 var _face:FontFile
 var _dice := RandomNumberGenerator.new()
+var film := 0.	# Grain, see film.gdshaderinc.
 var _frames := 0
 var _way := 0.	# 1 once the first sheet is out of the way.
 var _sheet := TextureRect.new()
@@ -92,6 +93,7 @@ func fill_in(subject:String,narrative:String,shift) -> void:
 	_light.material.set_shader_parameter("field",_corners(PLACE))
 	_light.material.set_shader_parameter("page",_corners(PLACE))
 	_light.material.set_shader_parameter("steady",1.)
+	_light.material.set_shader_parameter("film",film)
 	for part in CORNER:
 		for one in [_sheet,_light]: one.material.set_shader_parameter(part,CORNER[part])
 	_lay(_light,whole,top)
@@ -123,6 +125,7 @@ func attach(names:Array,remarks:=[]) -> void:
 			at += LINE
 			left -= 1
 	under = Names.new()
+	under.film = film
 	_lay(under,PLACE)
 	move_child(under,top.get_index())
 	under.pivot_offset = PLACE.size*.5
@@ -228,15 +231,19 @@ func look_down(game) -> void:
 	move_child(ground,0)
 	ground.draw.connect(_draw_ground)
 	get_viewport().size_changed.connect(ground.queue_redraw,CONNECT_DEFERRED)
+	# The lens took its picture of the screen before there was a desk on it.
+	var taken := BackBufferCopy.new()
+	taken.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(taken)
+	move_child(taken,1)
 	var blur := ColorRect.new()
 	blur.material = ShaderMaterial.new()
 	blur.material.shader = DEPTH
 	blur.material.set_shader_parameter("page",_corners(PLACE))
 	blur.material.set_shader_parameter("level",1.05)
+	blur.material.set_shader_parameter("film",film)
 	_lay(blur,Rect2(-2500,-1600,6400,4000))
-	move_child(blur,1)
-	for part in find_children("*","ColorRect",true,false):
-		if part.material: part.material.set_shader_parameter("film",.021 if game.prefs.grain else 0.)
+	move_child(blur,2)
 	RenderingServer.frame_post_draw.connect(_drawn)
 
 func _drawn() -> void:
