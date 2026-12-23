@@ -20,11 +20,11 @@ func build(at_place, at: Transform3D) -> void:
 	name = "Room six"
 	place.surface(place._hit(self,Vector3(0.,-.1,-DEEP*.5),Vector3(WIDE,.2,DEEP)),"carpet")
 	place._b(self,Vector3(0.,-.1,-DEEP*.5),Vector3(WIDE,.2,DEEP),"arch")
-	_wall(Vector3(-WIDE*.5-.05,TALL*.5,-DEEP*.5),Vector3(.1,TALL,DEEP))
-	_wall(Vector3(WIDE*.5+.05,TALL*.5,-DEEP*.5),Vector3(.1,TALL,DEEP))
+	_wall(Vector3(-WIDE*.5-.05,TALL*.5,-DEEP*.5-.12),Vector3(.1,TALL,DEEP-.24))
+	_wall(Vector3(WIDE*.5+.05,TALL*.5,-DEEP*.5-.12),Vector3(.1,TALL,DEEP-.24))
 	_wall(Vector3(0.,TALL*.5,-DEEP-.05),Vector3(WIDE,TALL,.1))
 	for side: float in [-1.,1.]: _wall(Vector3(side*1.45,TALL*.5,-3.5),Vector3(.6,TALL,.1))
-	place._b(self,Vector3(0.,TALL+.05,-DEEP*.5),Vector3(WIDE,.1,DEEP),"plaster")
+	place._b(self,Vector3(0.,TALL+.05,-DEEP*.5-.12),Vector3(WIDE,.1,DEEP-.24),"plaster")
 	# The bed in its alcove, and what is in it.
 	place._b(self,Vector3(0.,.28,-4.6),Vector3(2.,.56,.95),"khaki")
 	place._hit(self,Vector3(0.,.4,-4.5),Vector3(2.4,.8,1.7))

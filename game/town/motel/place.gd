@@ -141,11 +141,11 @@ func _banks() -> void:
 		_hit(self,Vector3(x*17.2,1.5,FACE-.1),Vector3(3.4,3.,.2))
 		_hit(self,Vector3(x*(10. if x<0. else 4.6),1.5,25.),Vector3(.3,3.,13.))
 	_hit(self,Vector3(0.,1.5,30.6),Vector3(20.,3.,.3))
-	air.timber([Vector3(24.,0.,-50.),Vector3(-24.,0.,-50.)],16.)
-	air.timber([Vector3(-20.,0.,-48.),Vector3(-20.,0.,-22.)],14.)
-	air.timber([Vector3(22.,0.,-22.),Vector3(22.,0.,-48.)],14.)
-	air.timber([Vector3(-12.,0.,20.),Vector3(-12.,0.,40.)],14.)
-	air.timber([Vector3(-30.,0.,40.),Vector3(30.,0.,40.)],12.)
+	air.timber([Vector3(-40.,0.,-42.),Vector3(40.,0.,-42.)],16.)
+	air.timber([Vector3(-21.,0.,-21.),Vector3(-21.,0.,-42.)],14.)
+	air.timber([Vector3(21.,0.,-42.),Vector3(21.,0.,-21.)],14.)
+	air.timber([Vector3(-12.,0.,40.),Vector3(-12.,0.,21.)],14.)
+	air.timber([Vector3(30.,0.,40.),Vector3(-30.,0.,40.)],12.)
 
 func _walkway() -> void:
 	# The water pipe, and what is bolted on top of it.
