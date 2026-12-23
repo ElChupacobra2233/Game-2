@@ -32,10 +32,9 @@ end there with Dell aboard and the pin on the board.
 
 | from | triangles of 160,000 | draws of 500 |
 |---|---|---|
-| truck | 153,991 | 424 |
-| office by the door | 153,991 | 587 |
-| key board, front door open | 206,809 | 600 |
-| corridor | 149,838 | 359 |
+| truck | 155,397 | 331 |
+| office by the door | 155,397 | 485 |
+| key board, front door open | 154,861 | 419 |
+| corridor | 151,244 | 367 |
 
-20,200 of them are the rain of the open-air kit, about 34,000 the truck. `_hide` in `place.gd` takes away what stands round two corners. The office is over
-the line in draws, the key board in both, as long as the front door is open.
+20,200 of them are the rain of the open-air kit, about 34,000 the truck. `_hide` in `place.gd` takes away what stands round two corners.

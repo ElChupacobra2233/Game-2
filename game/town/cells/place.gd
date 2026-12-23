@@ -30,6 +30,7 @@ const CELLS := [-8.35,-10.8,-13.25]		# Middles, from the stair to the end.
 const DEEP := 1.6						# Back wall of the cells.
 const ROLL := .86						# How far a cell door runs.
 const LEVELS := [-.935,-.785,-.625,-.465,-.385]	# The river, one after each clack from the second to the fifth.
+const BOX := Vector3(-2.02,.32,-8.2)	# The intercom, whose loudspeaker is the radio's here.
 const RELEASE := Vector3(-1.4,.36,-14.47)
 const REEL := Vector3(.55,1.06,-1.75)	# The evidence on the counter.
 const LAMP := Vector3(-1.4,1.52,-9.6)
@@ -54,6 +55,7 @@ var s := {"key":"","seen":"","gate":false,"iron":0,"turned":false,"out":false,"c
 var air := OpenAir.new()
 var _falling := false
 var _knock_in := 3.
+var _boxed := false
 var _far := []			# What only somebody outdoors sees,
 var _deep := []			# and what only somebody near the gate sees.
 var _parts := {}		# Everything that moves, by name.
@@ -619,9 +621,20 @@ func frame(dt: float) -> void:
 		surface(_steps[i],"water" if _river>top else "tile")
 	surface(_slope,"water" if feet.y<_river else "tile")
 	_burn_lamps(dt)
+	_box_speaks(feet)
 	_hold(dt)
 	_dell(feet,dt)
 	if s.out and not over() and feet.z>-4.3 and feet.z<0. and not night.busy() and _mark("cable"): night.say("cells_cable")
+
+## Beside the cells the radio speaks out of the box on the wall. On the steps it
+## is back at her shoulder. The gap keeps it from jumping on one spot.
+func _box_speaks(feet: Vector3) -> void:
+	var there := feet.z<(-6.9 if _boxed else -7.3)
+	if there==_boxed: return
+	_boxed = there
+	# INF is no point, so it must not be turned with the place.
+	if there: mouth("radio",BOX)
+	else: town.mouth("radio",Vector3.INF)
 
 func _hold(dt: float) -> void:
 	if _held<=0.: return
