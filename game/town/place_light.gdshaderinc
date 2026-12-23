@@ -193,15 +193,16 @@ vec4 place_picture(vec2 at, vec3 tile) {
 // what stands there. The picture was taken in the middle of the room, so follow the
 // reflection to the wall it meets and look there. The volume then says whether
 // something is in the way.
-vec4 place_polish(vec3 p, vec3 r, float grit, float open, vec4 toward) {
-	float share = 1.-smoothstep(.45,.7,grit);
-	if (share<=0.) return toward;
+vec2 place_sight(vec3 p, vec3 r, out vec3 d) {
 	vec3 side = step(0.,r);
 	vec3 wall = (mix(place_plan[7].xyz,place_plan[8].xyz,side)-p)/(mix(vec3(-1.),vec3(1.),side)*max(abs(r),vec3(1e-4)));
-	vec3 d = normalize(p+r*max(0.,min(wall.x,min(wall.y,wall.z)))-place_plan[6].xyz);
+	d = normalize(p+r*max(0.,min(wall.x,min(wall.y,wall.z)))-place_plan[6].xyz);
 	vec2 at = d.xz/(abs(d.x)+abs(d.y)+abs(d.z));
 	if (d.y<0.) at = (1.-abs(at.yx))*mix(vec2(-1.),vec2(1.),step(0.,at));
-	at = at*.5+.5;
+	return at*.5+.5;
+}
+
+vec4 place_there(vec2 at, vec3 d, float grit, float open, vec4 toward) {
 	vec3 sharp = vec3(0.,0.,256.), satin = vec3(256.,0.,128.), dull = vec3(256.,128.,64.);
 	vec4 seen = grit<.35 ? mix(place_picture(at,sharp),place_picture(at,satin),smoothstep(.1,.35,grit))
 			: mix(place_picture(at,satin),place_picture(at,dull),smoothstep(.35,.55,grit));
@@ -209,8 +210,30 @@ vec4 place_polish(vec3 p, vec3 r, float grit, float open, vec4 toward) {
 	vec4 q = .5+.5*(place_plan[10]*d.x+place_plan[11]*d.y+place_plan[12]*d.z)/k;
 	vec4 a = (1.-k)/(1.+k);
 	vec4 due = place_plan[9]*(a+(1.-a)*(2.+2.*k)*pow(max(q,vec4(0.)),1.+2.*k));
-	seen *= smoothstep(vec4(.02),vec4(.35),toward/max(due,vec4(1e-7)))*open;
-	return mix(toward,seen,share);
+	return seen*smoothstep(vec4(.02),vec4(.35),toward/max(due,vec4(1e-7)))*open;
+}
+
+vec4 place_polish(vec3 p, vec3 r, float grit, float open, vec4 toward) {
+	float share = 1.-smoothstep(.45,.7,grit);
+	if (share<=0.) return toward;
+	vec3 d;
+	vec2 at = place_sight(p,r,d);
+	return mix(toward,place_there(at,d,grit,open,toward),share);
+}
+
+// The same in colour. A lamp at the other end of the room is as warm in the glass as it is
+// over there, whatever light the glass itself hangs in. Light that was traced before the
+// picture kept its colours has nothing in that corner: then the colours from here must do.
+vec3 place_mirrored(vec3 p, vec3 r, float grit, float open, PlaceLight light) {
+	vec3 here = place_mix(light.toward,light.tone);
+	float share = 1.-smoothstep(.45,.7,grit);
+	if (share<=0.) return here;
+	vec3 d;
+	vec2 at = place_sight(p,r,d);
+	vec4 near = textureLod(place_view,(vec2(321.,129.)+at*62.)/vec2(384.,256.),0.), far = textureLod(place_view,(vec2(257.,193.)+at*62.)/vec2(384.,256.),0.);
+	mat4 tone = near.x+near.y<.02 ? light.tone
+			: mat4(vec4(place_tone(near.xy),0.),vec4(place_tone(near.zw),0.),vec4(place_tone(far.xy),0.),vec4(place_tone(far.zw),0.));
+	return mix(here,place_mix(place_there(at,d,grit,open,light.toward),tone),share);
 }
 
 float place_below(float x) {
@@ -337,8 +360,7 @@ PlaceSurface place_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, ve
 	s.grit = mix(sqrt(sqrt(min(1.,s.grit*s.grit*s.grit*s.grit+spread))),1.,slight);
 	float facing = clamp(dot(n,v),.03,1.);
 	vec3 fresnel = s.mirror+(max(vec3(1.-s.grit),s.mirror)-s.mirror)*pow(1.-facing,5.);
-	vec4 toward = place_polish(place_at,r,s.grit,smoothstep(.1,.75,light.contact),light.toward);
-	vec3 around = place_mix(toward,light.tone);
+	vec3 around = place_mirrored(place_at,r,s.grit,smoothstep(.1,.75,light.contact),light);
 	// Where the normal turns half round inside one pixel, its direction there is
 	// a matter of luck. Do not let it find a lamp that the face does not see.
 	around = mix(around,min(around,light.falling),smoothstep(.12,.5,change));
