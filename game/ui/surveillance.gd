@@ -170,10 +170,12 @@ func update_frame(dt:float,shift,echo:bool) -> void:
 	stamp.text = "11/%02d/97   %02d:%02d:%02d" % [15+t/86400,(t/3600)%24,(t/60)%60,t%60]
 	status.text = "VIDEO LOSS" if failed else ""
 	if remote:
-		description.text = shift.camera_caption(channel+1)
-		# As many lines as it takes, the last always in the same place.
-		description.size.y = 0.
-		description.position.y = 668.-description.size.y
+		var words:String = shift.camera_caption(channel+1)
+		if description.text!=words:
+			# As many lines as it takes, the last always in the same place.
+			description.text = words
+			description.size.y = 0.
+			description.position.y = 668.-description.size.y
 	actions[4].text = actions[4].text.to_upper()
 
 ## Now and then the set loses the start of a line. Those below it are thrown to
