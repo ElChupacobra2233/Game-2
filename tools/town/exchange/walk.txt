@@ -1,0 +1,111 @@
+# Before its hour the place is shut, and the road leads back.
+goal
+shot arrive
+go 0.4,2.6
+go 0.4,0.5
+use entry
+wall 0.4,-1.5
+expect no flag exchange_done
+flag exchange_called
+use entry
+wait 1.6
+go 0.4,-1.0
+look 6.2,1.4,-4.6
+shot lamp_from_the_door
+go 0.9,-3.8
+use coats
+go 3.0,-3.8
+go 6.24,-4.1
+look 6.24,1.05,-4.95
+shot board
+use jack_1
+wait .4
+expect goal headset
+use valley_key
+use cut_cord
+use sheet
+wait 1
+shot sheet
+use sheet!
+wait 1
+use photo65
+wait 1
+shot photo
+use photo65!
+use headset
+# Wrong man first, right words: he holds.
+use jack_1
+wait quiet
+say coming
+wait quiet
+use jack_1
+# Right man, wrong words: he holds.
+use jack_3
+wait quiet
+say nobody
+wait quiet
+say coming
+wait quiet
+expect goal Pull
+use jack_3
+# A man who has been cleared does not come back.
+use jack_3
+use jack_5
+wait quiet
+say coming
+wait quiet
+use jack_5
+save
+load
+expect goal headset
+use headset
+use jack_1
+wait quiet
+say coming
+wait quiet
+use jack_1
+use valley_key
+use jack_6
+wait quiet
+say coming
+wait quiet
+use jack_6
+use jack_4
+wait quiet
+say coming
+wait quiet
+use jack_4
+use jack_7
+use jack_2
+wait quiet
+say coming
+wait quiet
+use jack_2
+expect goal last lamp
+use valley_key
+use jack_7
+wait quiet
+shot seven
+say coming
+wait quiet
+use jack_7
+expect goal key
+use valley_key
+expect goal Listen
+wait 24
+look 6.24,8,-60
+shot valley_half
+wait 24
+shot valley
+expect flag exchange_done
+wait quiet
+save
+load
+expect flag exchange_done
+expect goal poles
+go 3.0,-3.8
+go 0.9,-3.8
+go 0.4,-1.0
+go 0.4,3.0
+go -5,8
+survey

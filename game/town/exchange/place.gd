@@ -1,0 +1,297 @@
+extends "res://town/place.gd"
+## The telephone exchange of 1965, the building in the photograph on the desk.
+## Plan and measures: tools/town/exchange/PLAN.md. The rules of the task are in
+## here, everything that stands in the rooms is made by the parts below.
+##
+##	      valley windows
+##	  ┌──────┬───────────────────┐ z -6.2
+##	  │      │  behind the board │
+##	  │ coats│ ▓▓▓▓ cord board ▓ │ z -4.95
+##	  │     door   lamp          │
+##	  │      │            clock ─┤
+##	  └[door]┴─ window ─ window ─┘ z 0
+##	   steps       lot, water
+
+const Shell := preload("res://town/exchange/shell.gd")
+const Board := preload("res://town/exchange/board.gd")
+const Valley := preload("res://town/exchange/valley.gd")
+
+## In the order in which they called, which is the order of the old sheet.
+const MEN := ["tomas","pete","wesley","joe","manny","glen"]
+## Who is behind which lamp of the board, from left to right.
+const CALLERS := ["wesley","glen","tomas","manny","pete","joe"]
+const CHILD := 6	# The lamp of 14 West Bench.
+const COMING := {"coming":"Somebody's coming.","out":"Get out of there.","nobody":"Nobody came."}
+const LAST := {"coming":"Somebody's coming.","me":"I'm coming."}
+
+var shell		# Walls, doors, coats, clock, lamp.
+var board		# Cords, lamps, sheet, key.
+var valley		# Roofs, lights, sirens.
+
+var cleared := 0	# Men who have been told and unplugged, in order.
+var plugged := -1	# The jack the cord is in, or -1.
+var told := false	# Whoever is on the cord has been told.
+var headset := false
+var held := ""		# The paper in front of the eyes.
+var opened := false
+var aside := false	# The sheet no longer covers the photograph.
+var turned := false
+var sung := false	# The sirens have been heard to the end.
+var _still := 0.
+var _waiting := ""	# The scene that has to end before anything else can happen.
+
+func build() -> void:
+	_palette()
+	shell = Shell.new()
+	shell.name = "Shell"
+	add_child(shell)
+	shell.build(self)
+	board = Board.new()
+	board.name = "Board"
+	add_child(board)
+	board.build(self)
+	valley = Valley.new()
+	valley.name = "Valley"
+	add_child(valley)
+	valley.build(self)
+	room(Vector3(.485,1.4,-2.7),Vector3(3.03,3.4,5.),.55)
+	room(Vector3(6.2,1.4,-3.2),Vector3(8.4,3.8,6.),.7)
+	exit(self,Vector3(-7.2,.3,8.),Vector3(.8,3.,10.),"exchange>poles")
+	exit(self,Vector3(3.,.3,13.6),Vector3(20.,3.,.8),"exchange>ride")
+	named("exchange>poles","Home, along the poles")
+	named("exchange>ride","The truck")
+	for word in [["entry","Door"],["headset","Headset"],["sheet","Sheet of 1965"],["photo65","Photograph"],
+			["valley_key","ALL VALLEY"],["cut_cord","0009"],["raincoat","Raincoat"],["master_clock","Master clock"],["coats","Coats"]]:
+		named(word[0],word[1])
+	dress(self)
+	_show()
+
+func called() -> bool: return night.has("exchange_called")
+func done() -> bool: return night.has("exchange_done")
+
+func enter(_door: String) -> Dictionary:
+	return {"at":Vector3(1.4,shell.GROUND+.01,12.2),"yaw":0.12,"pitch":.02}
+
+# The task. --------------------------------------------------------------------
+
+func use(what: String) -> bool:
+	_still = 0.
+	if what.begins_with("say:"): return _answer(what.trim_prefix("say:"))
+	if what.begins_with("jack_"): return _jack(what.trim_prefix("jack_").to_int()-1)
+	match what:
+		"exchange>ride":
+			# The road is open until the hour strikes. After it the truck is under water.
+			if not called(): return false
+			play("truck_flooded",Vector3(3.,-.3,13.6))
+			return true
+		"exchange>poles":
+			return not done()
+		"entry":
+			if not called():
+				play("door_locked",Vector3(.4,1.1,0.))
+				return true
+			if not opened:
+				opened = true
+				play("door_open",Vector3(.4,1.1,0.))
+				_show()
+		"headset":
+			if turned: return true
+			headset = not headset
+			play("headset_on" if headset else "headset_off")
+			if headset and not night.has("exchange_headset"):
+				night.flag("exchange_headset")
+				night.tell("headset")
+			if not headset: _unplug(false)
+			_show()
+		"sheet": _hold("sheet")
+		"photo65":
+			_hold("photo65")
+			if held=="photo65" and not night.has("exchange_photo"):
+				night.flag("exchange_photo")
+				night.tell("photo65")
+		"valley_key": _turn_key()
+		"cut_cord":
+			play("cut_cord",board.CUT)
+			night.tell("cut_cord")
+			board.swing()
+		"raincoat": play("wet_cloth",shell.RAINCOAT)
+		"coats": play("dry_cloth",Vector3(-.9,1.3,here().z))
+		"master_clock": play("clock_case",shell.CLOCK)
+		_: return false
+	return true
+
+## A paper is lifted from the desk and laid back. The photograph lies under the
+## sheet, so whoever has read the sheet finds it.
+func _hold(what: String) -> void:
+	play("paper_down" if held==what else "paper_up")
+	held = "" if held==what else what
+	if held=="sheet": aside = true
+	_show()
+
+func _jack(index: int) -> bool:
+	if index<0 or index>CHILD: return false
+	if index==CHILD and cleared<6: return true
+	if _waiting: return true
+	if plugged==index:
+		_pull()
+		return true
+	if not headset:
+		# Nobody can be heard without it. The lamp blinks, and so does the headset.
+		play("relay",board.jack(index))
+		board.nudge("headset")
+		return true
+	if turned or _gone(index): return true
+	if plugged>=0: _unplug(true)
+	plugged = index
+	told = false
+	play("plug_in",board.jack(index))
+	_say("line_seven" if index==CHILD else "line_"+CALLERS[index])
+	_show()
+	return true
+
+func _gone(index: int) -> bool:
+	if index==CHILD: return board.child_done
+	return MEN.find(CALLERS[index])<cleared
+
+func _say(scene: String) -> void:
+	_waiting = scene
+	night.offer({})
+	night.say(scene)
+
+func heard(scene: String) -> void:
+	if scene!=_waiting: return
+	_waiting = ""
+	if plugged<0: return
+	if not told: night.offer(LAST if plugged==CHILD else COMING)
+	_show()
+
+func _answer(word: String) -> bool:
+	if plugged<0 or told or _waiting: return false
+	night.offer({})
+	if plugged==CHILD:
+		told = true
+		if word=="me": night.flag("exchange_said_me")
+		_say("line_seven_a")
+	elif word=="coming" and CALLERS[plugged]==MEN[cleared]:
+		told = true
+		_say("line_thanks_%d" % (cleared+1))
+	elif word=="coming":
+		# The right words to the wrong man. The board knows who called before him.
+		play("buzzer",board.jack(plugged))
+		board.nudge("sheet")
+		_say("line_hold")
+	else: _say("line_hold")
+	_show()
+	return true
+
+## The cord comes out. Whoever has been told is gone, whoever has not still holds.
+func _pull() -> void:
+	var index := plugged
+	var was_told := told
+	_unplug(true)
+	if not was_told: return
+	if index==CHILD:
+		board.child_done = true
+		night.tell("seven")
+		play("key_free",board.KEY)
+	else:
+		cleared += 1
+		night.tell("line_%d" % cleared)
+		night.clack(1)
+		if cleared==6: play("lamp_on",board.jack(CHILD))
+	_show()
+
+func _unplug(loud: bool) -> void:
+	if plugged>=0 and loud: play("plug_out",board.jack(plugged))
+	plugged = -1
+	told = false
+	_waiting = ""
+	night.offer({})
+	_show()
+
+func _turn_key() -> void:
+	if turned: return
+	if not board.child_done:
+		play("key_stuck",board.KEY)
+		board.nudge("plate")
+		return
+	turned = true
+	headset = false
+	held = ""
+	play("key_turn",board.KEY)
+	night.tell("sirens")
+	valley.wake()
+	_show()
+
+## The valley is awake. Called by valley.gd when the last siren has answered.
+func awake() -> void:
+	if sung: return
+	sung = true
+	night.say("exchange_sirens")
+	night.flag("exchange_done")
+	_show()
+
+# What the player reads and hears about it. -------------------------------------
+
+func goal() -> String:
+	if not called(): return "It's locked. Go back to the truck."
+	if done(): return "Go home along the poles."
+	if turned: return "Listen."
+	if here().z>-.25 and not opened: return "Go into the old exchange."
+	if not headset and cleared<6 and here().x<2.2: return "Find the light in the old exchange."
+	if board.child_done: return "Turn the brass key."
+	if not headset: return "Put on the headset."
+	if plugged>=0 and told: return "Pull the cord."
+	if cleared==6: return "Answer the last lamp."
+	if plugged<0: return "Clear the six lines in the order they called."
+	return "Tell him somebody's coming." if CALLERS[plugged]==MEN[cleared] else "Somebody called before him. Look at the sheet."
+
+func hints() -> Array:
+	if not called() or done(): return []
+	return ["exchange_1","exchange_2","exchange_3"]
+
+func frame(dt: float) -> void:
+	_still += dt
+	shell.frame(dt)
+	board.frame(dt)
+	valley.frame(dt)
+	# The cord of the headset is as long as an arm and a half.
+	if headset and here().distance_to(Vector3(board.SEAT.x,here().y,board.SEAT.z))>2.4:
+		headset = false
+		play("headset_off",board.HEADSET)
+		_unplug(false)
+	if held and here().distance_to(Vector3(board.SEAT.x,here().y,board.SEAT.z))>2.:
+		_hold(held)
+	if _still>60. and called() and not turned:
+		_still = 25.
+		board.nudge(_next())
+
+## The thing to look at next, for whoever stands still.
+func _next() -> String:
+	if board.child_done: return "key"
+	if not headset: return "headset"
+	if cleared==6: return "child"
+	return "sheet"
+
+func _show() -> void:
+	shell.show_state()
+	board.show_state()
+	valley.show_state()
+
+func dump() -> Dictionary:
+	return {"aside":aside,"child":board.child_done,"cleared":cleared,"opened":opened,"sung":sung,"turned":turned}
+
+func restore(data: Dictionary) -> void:
+	cleared = clampi(int(data.get("cleared",0)),0,6)
+	opened = bool(data.get("opened",false))
+	aside = bool(data.get("aside",false))
+	board.child_done = bool(data.get("child",false))
+	turned = bool(data.get("turned",false))
+	sung = bool(data.get("sung",false)) or done()
+	if turned:
+		valley.wake(true)
+		if not sung: awake()
+	_show()
+
+func leave() -> void:
+	night.offer({})
