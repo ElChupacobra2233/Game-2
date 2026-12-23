@@ -805,7 +805,7 @@ STANDS = ((1.08, 4.42), (.72, 1.86), (4.12, 7.92)), ((-.89, 1.08), (.72, 2.76), 
 # The part of the floor that is free, away from the door leaf.
 FREE = (1.30, 4.20), (4.95, 7.30)
 # Keys, counters and plugs move, and the light is traced from the lamps: they stay whole.
-WHOLE = {"board", "plug", "jewel", "striplight", "hood", "emergency"}
+WHOLE = {"board", "plug", "jewel", "striplight", "hood", "emergency", "door"}
 # Paper and dirt are drawn from both sides, and what lies behind them shows through.
 SHEER = {"prints", "cobweb"}
 

@@ -683,8 +683,10 @@ def bottles(fx):
         # The weight of the end pulls it flat over the edge. Below, the folds open.
         much = (.0095+.0060*np.exp(-((u-.24)/.16)**2))*smooth(-.02, .16, u)*(1-.45*np.exp(-((s_-lies)/.022)**2))
         off = much*(.5+.5*fold)**1.4+.0022*(1+.8*g(q))+.0200*np.exp(-((u-1.)/.17)**2-((v-.12)/.24)**2)
-        return x+.0050*g(q+3.), high+off*np.cos(a), z+off*np.sin(a)
-    cloth = sheet(rag, 34, 30, face("rag"), back=False)
+        return x+.0019*g(q+3.), high+off*np.cos(a), z+off*np.sin(a)
+    # Close steps where it goes round the edge, so that it does not cut the corner.
+    steps = np.concatenate([np.linspace(0, .37, 13)[:-1], np.linspace(.37, .62, 22)[:-1], np.linspace(.62, 1, 14)])
+    cloth = sheet(rag, steps, 26, face("rag"), back=False)
     cloth.e[:] = .5			# Tells the finish that it is cloth.
     fx.add("prints", cloth.move(-.1950, 0, 0))
     # Two tins from somebody's kitchen, their labels soaked off.
