@@ -45,7 +45,7 @@ const MORNING := 25380.	# 06:50. At the end the hands run round to there
 const SWEEP := 12.	# in so many seconds,
 const QUIET := 3.	# and for so long nothing is heard but the clock.
 const STILL: Array[int] = [3,5,10,20,40,60,120]
-const UNASKED: Array[int] = [45,120]	# Seconds of silence after which he helps without being asked.
+const UNASKED: Array[int] = [30,75]	# Seconds of silence after which he helps without being asked.
 const SILENT: Array[String] = ["door","opened","shut","open","out"]	# But not in the last scene.
 const BREATH := .9	# From the end of one call to the next bell.
 const CALL_BACK := 2.4	# Until somebody she hung up on tries again.
@@ -64,11 +64,11 @@ const DEFAULTS := {
 	"power":true, "voice":"", "ending":"", "ending_id":"", "water":2.1,
 	# The night, for places and hub to read. The host writes place and seated.
 	"beat":"", "flags":{}, "place":"", "way":"", "seated":false, "pins":[], "aboard":[], "guests":[],
-	"sheet":[], "pad":[], "last_red":"", "voice_name":"KIT", "hands_free":false, "mains":true,
+	"sheet":[], "pad":[], "last_red":"", "voice_name":"", "hands_free":false, "mains":true,
 	"level":-1., "stood":0., "rain":-1.
 }
 const WORKS := {
-	"due":["begin"], "midway":false, "saying":[], "offer":{},
+	"due":["begin"], "midway":false, "saying":[], "offer":{}, "here":"", "stuck":0,
 	"bells":[], "rung":0, "pause":0., "talk":{}, "leaves":false, "number":"",
 	"jumps":0, "gap":JUMP, "wait":0., "running":false, "swept":0., "from":0.,
 	"still":0., "goal":"", "helped":0, "nudged":0
@@ -171,6 +171,9 @@ func goal() -> String: return ""
 
 ## The event the story waits for now, "did:torch" or "pin:School|there:ride".
 func waits_for() -> String: return ""
+
+## Is this way shut now, although it is there? "exchange>poles" before the lines are clear.
+func refuses(_way: String) -> bool: return false
 
 ## Up to three scenes: he asks back, names the spot, says it outright. "" is silence.
 func hints() -> Array: return []
@@ -589,8 +592,16 @@ func _arrive(place: String) -> void:
 	state.place = place
 	state.stood = water
 	_lay_down()
-	_cut(func(entry: Dictionary) -> bool: return entry.place!=place and _channel(entry.scene) in FIXED)
+	works.here = place
+	_cut(func(entry: Dictionary) -> bool: return entry.place!=place and _stays(entry.scene))
 	_send("there:"+place if place else "home")
+
+## Does this voice belong to a place? Out of a room only that of somebody in the truck
+## comes along.
+func _stays(scene: String) -> bool:
+	var channel := _channel(scene)
+	if channel!="local": return channel in FIXED
+	return not _clips[scene].any(func(row: Dictionary) -> bool: return row.speaker.to_lower() in state.aboard)
 
 # Paper. -----------------------------------------------------------------------
 
@@ -715,6 +726,8 @@ func _wake() -> void:
 	for entry in works.saying:
 		if entry.scene not in _handed: _give(entry)
 	_handed = []
+	# Saved while it was black: she stands there already, and nobody has said so.
+	if works.here!=state.place: _arrive(state.place)
 
 func _count_silence(dt: float) -> void:
 	if busy() or replaying or jumping() or works.due: works.still = 0.
@@ -752,18 +765,36 @@ func act(id: String) -> void:
 		"there": _arrive(what)
 		"home": _arrive("")
 		"help": help()
-		"pin":
-			state.pin = what
-			state.pins.erase(what)
-			state.pins.append(what)
-			_send(id)
+		"pin": _stick(what)
 		"did":
 			if what in ["sit","stand"]: state.seated = what=="sit"
 			_send(id)
 		"heard","skip_cancel","skip_request","skip_accept","advance": return	# Of the old nights.
 		_:
-			if id in ["map","directory","archive"]: _mark(id)
+			if id in ["map","directory"]: _mark(id)
 			_send(id if ":" in id else "use:"+id)
+
+## A pin was set or lifted, and this is where the last one stands now, "none" when there
+## is no other. Lifting one is no answer, and nobody says anything about it.
+func _stick(area: String) -> void:
+	state.pin = area
+	var lifted: bool = area=="none"
+	if host!=null and host.has_method("pins"):
+		var all: Array = host.pins()
+		lifted = all.size()<works.stuck
+		works.stuck = all.size()
+		state.pins = []
+		for each in all:
+			if each not in state.pins: state.pins.append(each)
+	elif not lifted:
+		state.pins.erase(area)
+		state.pins.append(area)
+	if lifted: _run()
+	else: _send("pin:"+area)
+
+## Does a pin stand in one of these areas, "Pine|Fire2"?
+func pinned(areas: String) -> bool:
+	return Array(areas.split("|")).any(func(area: String) -> bool: return area in state.pins)
 
 func dump() -> Dictionary:
 	var out := {"version":2,"time":time,"state":state.duplicate(true),"works":works.duplicate(true),"history":history.duplicate()}

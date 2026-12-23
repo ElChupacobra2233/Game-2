@@ -48,7 +48,7 @@ AirLit cloth_lamps(vec3 p, vec3 n, vec3 v, float dull, vec3 f0, mat3 turn, inout
 }
 
 void fragment() {
-	Cloth c = cloth_read(UV,COLOR);
+	Cloth c = cloth_read(UV,COLOR,UV2);
 	float side = FRONT_FACING ? 1. : -1.;
 	vec3 n = normalize(AIR_NORMAL+(normalize(cloth_across)*c.slope.x+normalize(cloth_up)*c.slope.y)*side);
 	vec3 colour = c.colour*mix(1.,.42,wet);

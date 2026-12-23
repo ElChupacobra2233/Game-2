@@ -68,6 +68,9 @@ var _reflection_quality := 0
 var _update_glass := true
 var _room_lamp := false
 var _behind := .0	# Somebody at the south door, but only as the glass shows it.
+var _wears := 2	# What the outline in the glass has on its head, see glass.gdshader.
+var _tonight: Dictionary	# The night that belongs to. A saved one brings its own.
+var _faced := false	# The window has been in view since the bus was safe.
 var _next_pane := 0
 var _return_view: SubViewport
 var _spray: ShaderMaterial
@@ -425,6 +428,27 @@ func _move_traffic(lights: Vector4) -> void:
 func _light_flood() -> void:
 	_water.set_shader_parameter("room",.65*maxf(0.,_reflected_lights)+(.35 if _room_lamp else 0.))
 
+## Whose outline the window shows. In the old nights she has her headset on. The new
+## night begins with somebody else in the glass, with a rain hat. Once the bus is safe
+## and she has had that window in view and then out of it, it is she for good. A night
+## that was saved after the bus begins with her.
+func _dress(night: Dictionary, town: bool) -> void:
+	var now := 2
+	if town:
+		now = 0
+		if not night.get("flags",{}).has("bus_saved"):
+			now = 1
+			_faced = false
+		elif _wears==1 and is_same(_tonight,night):
+			var eyes := get_viewport().get_camera_3d()
+			var seen: bool = eyes!=null and _panes[0]._seen(eyes)
+			_faced = _faced or seen
+			if seen or not _faced: now = 1
+	_tonight = night
+	if now!=_wears:
+		_wears = now
+		_glass.set_shader_parameter("wears",now)
+
 ## Update from gameplay. "time" is dispatch time in seconds since 23:47.
 func sync(state: Dictionary) -> void:
 	var now := float(state.get("time",.0))
@@ -456,6 +480,7 @@ func sync(state: Dictionary) -> void:
 	if behind!=_behind:
 		_behind = behind
 		_glass.set_shader_parameter("visitor",behind)
+	_dress(state.get("context",{}),state.has("place"))
 	var lamp: bool = state.get("lamp",false) and state.get("power",true)
 	if lamp!=_room_lamp:
 		_room_lamp = lamp

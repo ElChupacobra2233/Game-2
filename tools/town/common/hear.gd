@@ -1,13 +1,17 @@
 extends "res://../tools/town/test_story.gd"
-## Somebody sits through a part of the night at her own pace, and what she hears is
-## written down. Story, lines, voices and mixer are those of the game, only the
-## rooms are missing: a place is its echo, its rain and the steps she takes there.
+## Somebody plays a part of the night at her own pace, and what she hears is written
+## down. Story, lines, voices, mixer, thunder and steps are those of the game. She walks
+## where the game wants her to: from the chair to the hook, down the hall, across the lot
+## to the booth. Only the rooms are missing. A place that is not built yet is its echo,
+## its rain and its telephone.
 ##
-##     godot --headless --path game --audio-driver Dummy -s ../tools/town/common/hear.gd -- FOLDER intro
+##     bash tools/town/common/hear.sh FOLDER intro
 ##     godot --headless --path game --audio-driver Dummy -s ../tools/town/common/hear.gd -- FOLDER school
 ##
-## Takes as long as the scene does. NAME.wav is what comes out, NAME_speech.wav and so
-## on are its parts, NAME.json tells who did what when. hear.py listens to them.
+## The first counts frames instead of seconds (movie mode), so that nothing stutters on a
+## busy machine, and takes half as long as the scene. The second takes as long as it does.
+## NAME.wav is what comes out, NAME_speech.wav and so on are its parts, NAME.json tells
+## who did what when. hear.py listens to them.
 
 const Night := preload("res://town/night.gd")
 const Mixer := preload("res://sound/sound.gd")
@@ -15,6 +19,20 @@ const Talk := preload("res://dialogue.gd")
 const LIFT := 1./preload("res://desk/desk.gd").REACH_SPEED+.35
 const PARTS := ["speech","weather","room"]
 const CHAIR := Vector3(0,1.3,1.08)
+const Body := preload("res://dispatcher.gd")
+const Lightning := preload("res://storm/atmosphere.gd")
+const PACE := .75	# One step, as in dispatcher.gd.
+
+## Where she stands in the station and in the lot round it, and what she looks at.
+const SPOTS := {
+	"chair":[Vector3(0,0,1.08),Vector3(0,1.2,-1.6)], "map":[Vector3(0,0,1.08),Vector3(2.4,1.5,.9)],
+	"hook":[Vector3(-.3,0,4.4),Vector3(-.89,1.45,4.45)], "south":[Vector3(0,0,7.35),Vector3(0,1.5,8.2)],
+	"landing":[Vector3(0,0,8.8),Vector3(0,1.5,8.)], "booth":[Vector3(-8.1,0,1.95),Vector3(-8.1,1.45,1.1)],
+	"window":[Vector3(-8.1,0,1.95),Vector3(-3.7,1.5,.3)], "clip":[Vector3(1.05,0,9.1),Vector3(1.2,1.4,8.3)]}
+const CORNER := Vector3(-2.6,0,9.4)	# Round the end of the hall.
+const WHERE := {"use:flashlight":"hook","did:torch":"hook","use:handset":"hook","help":"hook","there:yard":"south",
+	"look:map":"map","use:map":"map","pin":"map","place:box_lift":"booth","place:window_seen":"window","place:truck_key":"booth",
+	"place:pipe":"clip","home":"landing"}
 
 class Listener extends Desk:
 	var ear
@@ -24,6 +42,18 @@ class Listener extends Desk:
 	var rest := 0.		# Until her hands are free again.
 	var steps := []
 	var inside := false
+	var eyes: Camera3D
+	var feet: Vector3 = SPOTS.chair[0]
+	var stands := "chair"
+	var looks: Vector3 = SPOTS.chair[1]
+	var path := []
+	var height := CHAIR.y
+	var walked := 0.
+	var flash := 17.5	# As the storm has it.
+	var flashes := 0
+	var rumble := INF
+	var _dials := 0.
+	var _dialled := ""
 
 	func _init(story, mixer, clock_: Callable) -> void:
 		ear = mixer
@@ -37,6 +67,7 @@ class Listener extends Desk:
 			note("end",id)
 			night.finish_take(id))
 		ear.there.pipe.struck.connect(func(which,_at): note("pipe",which))
+		ear.sound_caption.connect(func(text): note("reads",text))
 		super(story)
 	func note(kind: String, what: String) -> void: marks.append([snappedf(clock.call(),.001),kind,what])
 	func caption(_who, _words, _size) -> void: pass
@@ -69,15 +100,76 @@ class Listener extends Desk:
 			state.echo = .12 if night.state.place=="ride" else (.5 if inside else -1.)
 		ear.sync(state)
 	func tick(dt: float) -> void:
+		if _dialled!="":
+			_dials -= dt
+			if _dials<=0.:
+				var number := _dialled
+				_dialled = ""
+				super.do(number)
 		night.tick(dt)
 		talk.tick(dt)
 		show()
 		rest = maxf(0.,rest-dt)
+		_move(dt)
+		_storm(dt)
 		if steps:
 			steps[0] -= dt
 			if steps[0]<=0.:
 				steps.pop_front()
 				ear.tread("tile" if inside else "asphalt" if night.state.place else "lino",false)
+	## At home and in the lot she really goes there. True as long as she is not there yet.
+	func goes(what: String) -> bool:
+		if night.state.place not in ["","yard"]: return false
+		var to: String = WHERE.get(what,WHERE.get(what.get_slice(":",0),"chair" if night.state.place=="" else stands))
+		if to==stands: return false
+		var from: Vector3 = SPOTS[stands][0]
+		if SPOTS[to][0]!=from:
+			if from==SPOTS.chair[0]:
+				ear.fx("rise")
+				rest = .7
+			path = [SPOTS[to][0]] if minf(from.x,SPOTS[to][0].x)>-2. else [CORNER,SPOTS[to][0]]
+		note("goes",to)
+		stands = to
+		looks = SPOTS[to][1]
+		rest = maxf(rest,.45)
+		return true
+	func arrive(at: String) -> void:
+		stands = at
+		feet = SPOTS[at][0]
+		path.clear()
+		looks = feet+Vector3(0,1.5,3. if at=="landing" else -3.)
+		_look(1.)
+	func _move(dt: float) -> void:
+		if not eyes or night.state.place not in ["","yard"]: return
+		var sits := stands in ["chair","map"] and path.is_empty()
+		height = lerpf(height,CHAIR.y if sits else Body.EYE,1.-exp(-dt*6.))
+		if path and rest<=.35:
+			var before := floori(walked/PACE)
+			var gone := minf(feet.distance_to(path[0]),Body.SPEED*dt)
+			feet = feet.move_toward(path[0],gone)
+			walked += gone
+			if floori(walked/PACE)>before: ear.tread("lino" if night.state.place=="" else "concrete" if feet.z>8.2 and absf(feet.x)<1.3 else "asphalt",false)
+			if feet.is_equal_approx(path[0]): path.pop_front()
+			if path.is_empty() and stands in ["chair","map"]: ear.fx("sit")
+		if path: rest = maxf(rest,.35)
+		_look(1.-exp(-dt*7.))
+	func _look(share: float) -> void:
+		eyes.position = feet+Vector3.UP*height
+		var way: Vector3 = (path[0] if path else looks)-feet
+		eyes.rotation.y = lerp_angle(eyes.rotation.y,atan2(-way.x,-way.z),share)
+	## storm.gd strikes by the same clock, from the same quarters of the sky.
+	func _storm(dt: float) -> void:
+		flash -= dt
+		rumble -= dt
+		if flash<=0.:
+			flash = randf_range(32.,69.)/(.57+night.rain*.74)
+			rumble = randf_range(1.8,4.7)
+		if rumble>0.: return
+		rumble = INF
+		var angle: float = Lightning.BANKS[flashes%Lightning.BANKS.size()]
+		flashes += 1
+		note("thunder","")
+		ear.thunder_at(Vector3(sin(angle),0.,-cos(angle))*13.2+Vector3.UP*5.41)
 	func walk(count: int) -> void:
 		for i in count: steps.append(randf_range(.50,.57))
 		rest = count*.55+.3
@@ -101,6 +193,9 @@ class Listener extends Desk:
 				ear.there.hush()
 				inside = false
 				super(what)
+				if to=="yard": arrive("landing")
+				elif to=="station": arrive("south")
+				elif eyes: eyes.transform = Transform3D(Basis.IDENTITY,CHAIR)
 				if to=="school":
 					ear.there.mouth("loudspeaker",CHAIR+Vector3(0,1.3,-7.))
 					ear.there.mouth("door",CHAIR+Vector3(0,.1,-1.3))
@@ -112,8 +207,27 @@ class Listener extends Desk:
 			"clack": night.clack(int(what.get_slice(":",1)))
 			"job": super(what)
 			"dial":
-				for i in 4: ear.there.later(.1+.34*i,func() -> void: ear.fx("dial_key"))
-				rest = 1.6
+				# A dial tone, four keys, and then it connects.
+				if receiver!="beige": ear.fx("pickup","beige")
+				receiver = "beige"
+				ear.there.later(.35,func() -> void: ear.fx("dial"))
+				var number := what.get_slice(":",1)
+				for i in number.length(): ear.there.later(1.5+.36*i,func() -> void: ear.fx("dial_"+number[i]))
+				_dials = 1.7+.36*number.length()
+				ear.there.later(_dials-.1,func() -> void: ear.fx("click"))
+				_dialled = what
+				rest = _dials+.1
+			"say":
+				ear.fx("click")
+				super(what)
+			"did":
+				if what.begins_with("did:torch"): ear.fx("switch")
+				super(what)
+			"help":
+				if night.state.place: ear.fx("radio_key")
+				super(what)
+			"place":
+				if what=="place:box_lift": ear.fx("pickup","beige")
 				super(what)
 			_: super(what)
 		show()
@@ -122,7 +236,13 @@ var _silent := AudioStreamPlayer.new()
 
 func _initialize() -> void: _listen.call_deferred()
 
-func _heard_so_far() -> float: return _silent.get_playback_position()+AudioServer.get_time_since_last_mix() if _silent.playing else 0.
+## In movie mode every frame is a sixtieth of a second, for the game and for the sound.
+var _film := OS.has_feature("movie")
+var _frames := 0
+
+func _heard_so_far() -> float:
+	if _film: return _frames/60.
+	return _silent.get_playback_position()+AudioServer.get_time_since_last_mix() if _silent.playing else 0.
 
 ## What the stand-in of a place asks for, as things she does.
 func _errands(place: String) -> Array:
@@ -167,6 +287,7 @@ func _listen() -> void:
 		data = bytes_to_var(before.save())
 		before.leave()
 	var she := Listener.new(night,ear,_heard_so_far)
+	she.eyes = camera
 	if data: night.restore(data.shift)
 	she.show()
 	await create_timer(2.).timeout
@@ -196,8 +317,9 @@ func _listen() -> void:
 	while true:
 		await process_frame
 		var now := Time.get_ticks_usec()
-		var dt := minf(.1,.000001*(now-last))
+		var dt := 1./60. if _film else minf(.1,.000001*(now-last))
 		last = now
+		_frames += 1
 		she.tick(dt)
 		over -= dt
 		if over<=0. or _heard_so_far()>most or night.ending!="": break
@@ -213,6 +335,7 @@ func _listen() -> void:
 			for i in range(plan.size()-1,-1,-1):
 				if plan[i].begins_with("job:"): plan = plan.slice(0,i)+_errands(plan[i].get_slice(":",1))+plan.slice(i)
 		if plan:
+			if she.goes(plan[0]): continue
 			she.do(plan.pop_front())
 			idle = 0.
 			pace = randf_range(1.1,2.8)

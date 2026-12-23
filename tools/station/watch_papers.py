@@ -108,7 +108,7 @@ for n in range(17):
     if n%2==0:
         text(x,467,str(15+n//2),14,"SansMono",INK,"mm")
 points=[]
-for n,value in enumerate([1.29,1.32,1.39,1.47,1.58,1.67,1.74,1.95,2.07]):
+for n,value in enumerate([1.29,1.32,1.39,1.47,1.58,1.67,1.74,1.95]):
     x=76+n*43
     y=447-(value-1.2)*226.7
     points.append((x,y))

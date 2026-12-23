@@ -22,6 +22,7 @@ var first:Control
 var actions := []
 var active := ""
 var dock := 0.0
+var aside := 0.	# So much further to the right than the middle.
 var use_top_margin := false
 
 func _ready() -> void:
@@ -37,9 +38,10 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(recenter)
 	recenter()
 
-func reserve(px:float) -> void:
-	if is_equal_approx(px,dock): return
+func reserve(px:float,to_the_right:=0.) -> void:
+	if is_equal_approx(px,dock) and is_equal_approx(to_the_right,aside): return
 	dock = px
+	aside = to_the_right
 	recenter()
 
 func stick_axis(axis:JoyAxis) -> float:
@@ -68,7 +70,7 @@ func recenter() -> void:
 	var top := (frame.y-size.y)*.5
 	var rise := minf(dock,maxf(top,0.)) if use_top_margin else 0.
 	scale = Vector2.ONE*(1.0-(dock-rise)/size.y)
-	position = Vector2((frame.x-size.x*scale.x)*.5,top-rise).round()
+	position = Vector2((frame.x-size.x*scale.x)*.5+aside,top-rise).round()
 
 func clear() -> void:
 	first = null

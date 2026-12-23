@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://xgditjdqppbo"
-path="res://.godot/imported/land_sky.webp-ef074bd4fa132357a918de5c28922b7c.ctex"
+path.bptc="res://.godot/imported/land_sky.webp-ef074bd4fa132357a918de5c28922b7c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://storm/land_sky.webp"
-dest_files=["res://.godot/imported/land_sky.webp-ef074bd4fa132357a918de5c28922b7c.ctex"]
+dest_files=["res://.godot/imported/land_sky.webp-ef074bd4fa132357a918de5c28922b7c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
