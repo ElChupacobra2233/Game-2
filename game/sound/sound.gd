@@ -63,7 +63,6 @@ const CHAIR_AT := 1.64
 const CHAIR_VOICE_AT := 2.45
 const DEFAULT_CHAIR := Vector3(-.732,.43,1.671)
 const BEYOND := Vector3(0,1.32,8.65)
-const NIGHT := "res://town/night.gd"
 ## The warning from the red line, once more, with a door in between.
 const OUTSIDE := "self_door_0"
 const MEMORY_NAMES := {
@@ -144,8 +143,7 @@ var _rng := RandomNumberGenerator.new()
 var _vol_weather := 1.0
 var _voice_enabled := true
 var _duck := 1.0
-var _answer := -1	# The step of the opening in which she waits for him to answer,
-var _waiting := false	# and whether that is now.
+var _waiting := false	# The line is open, and nobody says a word.
 var _stopped := false
 var _silence := 0.0
 var _live_warning := false
@@ -566,11 +564,12 @@ func sync(state: Dictionary) -> void:
 		there.pipe.hangs_up()
 	there.pipe.box = lifted
 	there.ringing = there.pipe.on and night.get("box", "") == "ringing"
-	var called: bool = there.pipe.on and _called(night)
-	if called and not _waiting:
+	# The story says when. He holds his key down, and does not speak yet.
+	var open: bool = there.pipe.on and night.get("open_line", false)
+	if open and not _waiting:
 		fx("radio_key")
-		there.pipe.opens(there.route("radio"))
-	_waiting = called
+		there.opens()
+	_waiting = open
 	there.pipe.still = there.pipe.on and not there.away and night.get("finale", "") in ["shut", "still"]
 	_muted = state.get("silent", false)
 	_receiver = state.get("receiver", "")
@@ -605,19 +604,6 @@ func sync(state: Dictionary) -> void:
 		stop_memory()
 	if is_instance_valid(_detail) and (_protected() or not _available(_detail.get_meta("transient"))):
 		_stop_detail()
-
-## She has called him on the radio for the first time, and he has not answered yet.
-## Which step of the night that is stands in night.gd: nobody says a word after "help".
-func _called(night: Dictionary) -> bool:
-	if night.get("list", "") != "handover":
-		return false
-	if _answer < 0:
-		_answer = 9999
-		var steps: Array = load(NIGHT).new()._steps("handover")
-		for i in range(1, steps.size()):
-			if steps[i][0] == "wait" and steps[i-1][0] == "ask" and "help" in steps[i-1][2].split("|"):
-				_answer = i
-	return night.get("radio", false) and int(night.get("step", -1)) == _answer
 
 static func campaign_take(id: String) -> bool:
 	return id.length() > 3 and id[0] == "c" and id[1] in ["2", "3", "4", "5", "6"] and id[2] == "_"

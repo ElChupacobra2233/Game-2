@@ -17,6 +17,7 @@ extends "res://../tools/town/test_story.gd"
 ##   rings, booth    which telephone on the desk rings from now on, and the one in the yard,
 ##                   "" when it is over
 ##   mains           "off" and "on" again
+##   opens           his line is open, and nobody says a word
 ##   does, goes      what she does, and where she walks (SPOTS)
 ##   black           so many seconds without a picture, on the way to another place
 ##   reads           a sound in print, for those who cannot hear it
@@ -74,6 +75,7 @@ class Listener extends Desk:
 	var _rings := ""
 	var _booth := ""
 	var _mains := true
+	var _open := false
 	var _dials := 0.
 	var _dialled := ""
 
@@ -218,6 +220,9 @@ class Listener extends Desk:
 		if night.power!=_mains:
 			_mains = night.power
 			note("mains","on" if _mains else "off")
+		if night.state.get("open_line",false)!=_open:
+			_open = not _open
+			if _open: note("opens","radio")
 	func walk(count: int) -> void:
 		for i in count: steps.append(randf_range(.50,.57))
 		rest = count*.55+.3

@@ -31,8 +31,10 @@ const CLEARLY := 2.
 const MINDS := "intro_room"
 const BEAT := 1.8
 const PLAINLY := 2.65
-## She has called him for the first time. The line is open, this comes, and then he does.
-const CALLED: Array[float] = [.8,1.75]	# Seconds to the first, and to the next.
+## "There you are." Then nobody speaks for three seconds, and the line is open. It knocks
+## once alone, and once under the telephone that rings outside.
+const CALLED: Array[float] = [.5,1.85]	# Seconds to the first, and to the next.
+const BEFORE := "intro_there"	# While he says that, and right after it, nothing knocks or rings.
 const OPENLY := 1.9
 ## For somebody who cannot hear it. First it is outside, and then it is not.
 const PRINT := {"outside":"[ A pipe knocks outside. ]","line":"[ On the line, a pipe knocks. ]","behind":"[ Behind him, a pipe knocks. ]"}
@@ -62,7 +64,7 @@ var _he := false	# He speaks,
 var _there := false	# or he is still on the line.
 var _since := 0.	# Seconds since his last word,
 var _going := 0		# and how many of the last two are over.
-var _waits := false	# He was called and has not said anything yet.
+var _waits := false	# The line is open, and he has not said anything yet.
 var _loud := 1.
 var _told := false	# In print, for somebody who cannot hear it.
 var _where := ""	# The place in which he was heard.
@@ -95,6 +97,7 @@ func begins(id: String, way: Dictionary, last := true, said := 0.) -> void:
 	_stay(way)
 	_he = true
 	_left = said if last and said>0. else INF
+	if _scene==BEFORE: _gust = maxf(_gust,3.)
 	if _scene!=MINDS: return
 	_loud = PLAINLY
 	_told = told and before==_scene
@@ -116,7 +119,7 @@ func _stops() -> void:
 	_he = false
 	_left = INF
 	_since = 0.
-	if _pauses: pass	# It is on its beat.
+	if _pauses or _scene==BEFORE: pass	# It is on its beat, or holds its breath.
 	elif not alone(): _gust = minf(_gust,randf_range(SOON.x,SOON.y))
 	elif THANKS.has(_scene):
 		_tail = THANKS[_scene].duplicate()

@@ -223,7 +223,7 @@ class Scene:
         rate, groups = self.rate, {}
         spans = sorted((a, b, id) for id, a, b in self.spans())
         struck = [t for t, kind, _ in self.marks if kind == "pipe"]
-        calls = [t for t, kind, what in self.marks if kind == "does" and what == "help"]
+        calls = [t for t, kind, what in self.marks if kind == "opens"]
         mono = self.x.mean(axis=1).astype(np.float64)
         thirds = [signal.butter(3, [f*2**(-1/6), f*2**(1/6)], "bandpass", fs=rate, output="sos") for f in 250*2**(np.arange(11)/3)]
         for t, kind, what in self.marks:
