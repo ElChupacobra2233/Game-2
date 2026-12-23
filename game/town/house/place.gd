@@ -48,6 +48,9 @@ var _was_y := 0.
 var _still := 0.
 var _still_at := Vector3.ZERO
 var _length := 0.
+var _hers: OmniLight3D		# her bedside lamp, and what of it comes under the door
+var _gap: OmniLight3D
+var _pane: Node3D
 var _talk := -1
 var _other := 0.
 
@@ -67,9 +70,9 @@ func build() -> void:
 	room(Vector3(-2.4,3.6,-1.6),Vector3(1.1,2.6,3.4),.35)
 	lamp(0,Vector3(.35,4.25,-.55),Vector3(1.0,.62,.30)*3.)		# her bedside lamp
 	lamp(1,Vector3(1.2,1.75,-5.),Vector3(1.0,.66,.36)*.9)		# the night light over the table
-	_bulb(self,Vector3(.35,4.25,-.55),"ffb060",1.6,6.)
+	_hers = _bulb(self,Vector3(.35,4.25,-.55),"ffb060",1.6,6.)
 	_bulb(self,Vector3(1.2,1.75,-5.),"ffc080",.7,5.)
-	_bulb(self,Vector3(-2.2,3.3,-1.1),"ffb060",.25,2.2)		# what comes under her door
+	_gap = _bulb(self,Vector3(-2.2,3.3,-1.1),"ffb060",.25,2.2)		# what comes under her door
 	loop("rain")
 	loop("drip",PAN,7.)
 	_talk = loop("murmur",Vector3(-1.2,UPPER+.9,-1.1),3.6)		# he is still on her telephone
@@ -144,7 +147,7 @@ func _shell() -> void:
 	for x in [[-2.98,-1.25],[-.45,.45],[1.25,1.92]]: _block(Vector3(x[0],1.0,0),Vector3(x[1],2.35,.12),white)
 	for x in [[-2.98,-.05],[.75,1.92]]: _block(Vector3(x[0],3.75,0),Vector3(x[1],4.75,.12),white)
 	for x in [-.85,.85]: _block(Vector3(x-.4,1.0,.05),Vector3(x+.4,2.35,.07),Color(.03,.04,.05))
-	_mass(Vector3(.8,1.,.02),Color(.9,.6,.3),Vector3(.35,4.25,.06))
+	_pane = _mass(Vector3(.8,1.,.02),Color(.9,.6,.3),Vector3(.35,4.25,.06))
 	_block(Vector3(-3.04,FLOOR,-5.74),Vector3(-2.92,5.4,.12),white)
 	_block(Vector3(-2.98,FLOOR,-5.74),Vector3(-1.86,5.4,-5.62),white)
 	_mass(Vector3(3.6,.12,4.),Color(.5,.5,.47),Vector3(0,2.80,-2.))
@@ -302,8 +305,6 @@ func _names() -> void:
 # ---------------------------------------------------------------- coming and going
 
 func enter(_way: String) -> Dictionary:
-	if night.has("house_done"):
-		lamp_level(0,0.)
 	_settle()
 	return {"at":Vector3(0,0,13.6),"yaw":0.,"pitch":.03}
 
@@ -326,10 +327,23 @@ func _settle() -> void:
 	_drape.position.x = 1.17 if did.get("curtain",false) else .85
 	_wet.visible = true
 	_boots.visible = not did.get("boots_gone",false)
+	# Whoever comes back after she has gone finds her window dark, and the boots
+	# on the back porch, toes to the door.
+	var over: bool = did.get("left",false)
+	lamp_level(0,0. if over else 1.)
+	_hers.visible = not over
+	_gap.visible = not over
+	_pane.visible = not over
+	if over:
+		stop(_talk)
+		_alice.visible = false
+		_boots.visible = true
+		_boots.position = Vector3(1.55,FLOOR,-8.2)
+		_boots.rotation.y = PI
 	_given.visible = false
 	_door.rotation.y = -1.45 if did.get("open",false) else 0.
 	_free(_bolted,did.get("open",false))
-	_alice.visible = did.get("open",false)
+	_alice.visible = did.get("open",false) and not over
 	_set_alice()
 	if did.get("open",false): stop(_talk)
 	_write_chart()
@@ -527,6 +541,12 @@ func heard(scene: String) -> void:
 			_come_out()
 
 
+## He is on the radio and on her telephone, with one voice.
+func spoken(scene: String) -> void:
+	if scene=="house_both" and did.get("lifted",false) and has_method("voice"):
+		call("voice",scene,_receiver.position,"phone")
+
+
 func _come_out() -> void:
 	if did.get("open",false): return
 	_true("open")
@@ -714,6 +734,7 @@ func hints() -> Array:
 func dump() -> Dictionary:
 	# In the order in which a file gives it back.
 	var kept := {}
+	if town.travelling and night.has("house_done"): did.left = true	# with her in the truck
 	var keys := did.keys().map(func(key) -> String: return str(key))
 	keys.sort()
 	for key in keys:

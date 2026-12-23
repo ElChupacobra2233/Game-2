@@ -98,3 +98,12 @@ go .92,-8.8
 go 3.6,-8.8
 go 3.6,3
 go 0,12.5
+go 0,15
+expect place ride
+leave house
+shot 12_after
+go 3.6,2.9
+go 3.6,-8.8
+look 1.55,.5,-8.2
+shot 13_porch_after
+wall .92,-7.5
