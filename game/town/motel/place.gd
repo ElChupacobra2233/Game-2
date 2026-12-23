@@ -70,6 +70,8 @@ var _gap_use: Area3D
 var _tags := {}
 var _leaf_shut: StaticBody3D
 var _far_six: Node3D
+var _lamp_lit := true
+var _built := false	# From then on what moves takes its time.
 var _set_here: Area3D
 var _ora: Node3D
 var _ora_stop: StaticBody3D
@@ -334,7 +336,7 @@ func _door_six() -> void:
 	for what: Array in [["old_valve","Old valve"],["collar","Collar and wrench"],["new_valve","New valve"],["phone6","Room telephone"],["pad6","Motel pad"]]:
 		named(what[0],what[1])
 	_hit(self,Vector3(9.2,1.2,-21.72),Vector3(1.9,2.4,.35))
-	for x: float in [4.72,-4.85]: _hit(self,Vector3(x,.45,-33.51),Vector3(.6,.9,.6))
+	for x: float in [4.72,-4.85]: _hit(self,Vector3(x,.45,-33.65),Vector3(.6,.9,.34))	# Slimmer than it looks: a post stands across from it.
 	_far_six_made()
 	room(DOOR6+Vector3(1.02,1.3,-2.8),Vector3(3.9,2.8,5.6),.2)
 
@@ -440,6 +442,7 @@ func restore(data: Dictionary) -> void:
 	_held = false
 	six.work(_s.work,0.)
 	if _s.work>=3: _breath = 1.
+	_built = false
 	_show()
 
 func leave() -> void:
@@ -473,10 +476,11 @@ func _show() -> void:
 	_swing(_s.open,true)
 	six.bottle(_s.beside)
 	_block(_set_here,not _s.beside and _s.stage!="over")
-	# The wind that opens the door puts the lamp out.
-	var lit: bool = _s.stage not in ["stands","gone","along","back","over"]
-	# It comes back a little on the empty bed, so that one sees it is made.
-	six.light.level(0,1. if lit else .2 if _s.stage=="stands" else .5)
+	# The wind that opens the door puts the lamp out. It comes back on a bed that
+	# is made, and goes for good when she takes the flashlight.
+	var lit: bool = _s.stage not in ["stands","along","back","over"]
+	if lit!=_lamp_lit: six.lamp(lit,(.9 if lit else .35) if _built else 0.)
+	_lamp_lit = lit
 	lamp_level(3,1. if lit else 0.)
 	var now := "gone" if _s.stage in ["gone","along","back","over"] else "night"
 	if six.state!=now: six.show_state(now)
@@ -703,6 +707,7 @@ func _in_view(p: Vector3, spare := 1.) -> bool:
 	return absf(to.x)<half*1.9*spare+.4 and absf(to.y)<half*spare+.9
 
 func frame(dt: float) -> void:
+	_built = true
 	_t += dt
 	_idle += dt
 	_clock += dt
