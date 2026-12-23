@@ -125,6 +125,10 @@ func use(what: String) -> bool:
 			play("shed_door",Ground.SHED_DOOR)
 		"bottle_1","bottle_2","bottle_3": _bottle(what.right(1).to_int())
 		"bottle_down": _pick_up()
+		"hangup":
+			# The dead line only. While he talks to her it stays at her ear.
+			if not _tone: return false
+			_tone = false
 		"yard>station":
 			if not _state("barred",false):
 				play("door_out",Vector3(0.,1.,8.2))
@@ -293,12 +297,15 @@ func _sees_desk() -> bool:
 
 ## With his voice at her ear she turns and finds her own window.
 func _look(dt: float) -> void:
-	if _seen or _state("box","")!="lifted": return
+	if _state("box","")!="lifted": return
 	var to := HATCH-eye()
 	var sees: bool = eye().x<-4.6 and (-player.camera.global_basis.z).dot(to.normalized())>.93
 	_gaze = _gaze+dt if sees else 0.
-	if _gaze>.6 and not night.busy():
+	if _gaze<=.6: return
+	# Also before he has said a word. And again as long as he still waits for it.
+	if not _seen or night.has_method("waits_for") and "window_seen" in night.waits_for():
 		_seen = true
+		_gaze = -.4
 		night.tell("window_seen")
 
 func _leaves() -> void:

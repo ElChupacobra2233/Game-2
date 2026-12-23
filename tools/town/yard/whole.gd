@@ -1,6 +1,7 @@
 extends SceneTree
 ## The yard inside the whole game, with the real story: from the bolt through the
 ## introduction to the phone that rings indoors, then the way home at the end.
+## With EARLY=1 she turns round before he speaks, and it ends at the pipe.
 ##	godot --headless --path game --audio-driver Dummy --fixed-fps 60 -s ../tools/town/yard/whole.gd
 
 var game
@@ -67,6 +68,18 @@ func run() -> void:
 	town.use("booth_door")
 	await stand(Vector3(-7.5,-.21,1.22),Vector3(-8.0,.9,1.35))
 	town.use("receiver")
+	if OS.get_environment("EARLY"):
+		# She looks round in the silence, before he has told her to.
+		await stand(Vector3(-7.5,-.21,1.22),Vector3(-3.72,1.69,.24))
+		check(await until(func() -> bool: return night.state.turned,2.),"The early look counts")
+		check(await until(func() -> bool: return "coin" in goal(),40.),"He goes on to the key")
+		town.use("coin")
+		check(night.state.truck_key,"The key after the early look")
+		check(await until(func() -> bool: return "pipe" in goal(),60.),"And to the pipe")
+		game.free()
+		print("Early look: %d checks, %d failures" % [checks,failures])
+		quit(1 if failures else 0)
+		return
 	check(await until(func() -> bool: return "window" in goal()),"Turn around")
 	await until(func() -> bool: return not night.busy(),40.)
 	await stand(Vector3(-7.5,-.21,1.22),Vector3(-3.72,1.69,.24))
